@@ -33,7 +33,7 @@ Reasons go to the error stream.
 | 0 | listed. Bytes after the last whole group are not listed; a line `torn end` on the error stream says how many |
 | 1 | wrong words |
 | 2 | no such folder (it is not made), or no `events.raw` in it |
-| 3 | the file cannot be read |
+| 3 | the folder or the file is there but cannot be read, for example without the right to open it, or `DIR` is not a folder |
 | 4 | the file is damaged, or not the log of this application. The lines before that place are printed already |
 | 5 | the list cannot be written |
 

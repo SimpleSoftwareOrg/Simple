@@ -90,8 +90,21 @@ static void t_a_file_that_cannot_be_read_is_an_error(ctest_t *test) {
     (void)snprintf(path, sizeof path, "%s/%s", folder, "events.raw");
     CHECK_EQ_I64(test, symlink("events.raw", path), 0);
     CHECK_EQ_I64(test, call(2, folder), FLEETLIST_READ);
-    CHECK_EQ_STR(test, errors, "fleetlist: events.raw cannot be read\n");
+    CHECK_EQ_STR(test, errors, "fleetlist: the folder or its events.raw cannot be read\n");
     remove_folder();
+}
+
+static void t_a_folder_that_cannot_be_opened_is_not_called_missing(ctest_t *test) {
+    CHECK(test, listkit_write_log() && listkit_read(&log_file) && make_folder() && put_log("events.raw"));
+    CHECK_EQ_I64(test, call(2, path), FLEETLIST_READ);
+    CHECK_EQ_STR(test, output, "");
+    CHECK_EQ_STR(test, errors, "fleetlist: the folder or its events.raw cannot be read\n");
+    remove_folder();
+}
+
+static void t_an_empty_name_is_a_missing_folder(ctest_t *test) {
+    char empty[] = "";
+    CHECK_EQ_I64(test, call(2, empty), FLEETLIST_MISSING);
 }
 
 static void t_wrong_words_are_an_error(ctest_t *test) {
@@ -114,5 +127,7 @@ CTEST_SUITE("fleetlist_main",
             {"the_program_lists_a_folder_and_says_a_torn_end", t_the_program_lists_a_folder_and_says_a_torn_end},
             {"a_missing_folder_is_not_made", t_a_missing_folder_is_not_made},
             {"a_file_that_cannot_be_read_is_an_error", t_a_file_that_cannot_be_read_is_an_error},
+            {"a_folder_that_cannot_be_opened_is_not_called_missing", t_a_folder_that_cannot_be_opened_is_not_called_missing},
+            {"an_empty_name_is_a_missing_folder", t_an_empty_name_is_a_missing_folder},
             {"wrong_words_are_an_error", t_wrong_words_are_an_error},
             {"a_full_disk_under_the_list_is_an_error", t_a_full_disk_under_the_list_is_an_error})

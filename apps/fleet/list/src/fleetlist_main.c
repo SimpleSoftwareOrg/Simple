@@ -14,9 +14,10 @@ static fleetlist main_list;
 static posix_fs_t main_files;
 
 static int64_t refuse_mkdir(void *context, const char *path, unsigned mode) {
-    (void)context;
+    bool *missing = context;
     (void)path;
     (void)mode;
+    *missing = true;
     return -EROFS;
 }
 
@@ -27,9 +28,12 @@ static bool write_text(void *context, const char *text, size_t length) {
 static fleetlist_rc list_folder(const char *path, FILE *output) {
     posix_fs_sys_t system = posix_fs_sys_libc;
     fleetlist_args args = {.write = write_text, .context = output};
+    bool missing = path[0] == '\0';
     fleetlist_rc result;
     system.mkdir = refuse_mkdir;
-    if (posix_fs_open(&main_files, &system, NULL, path, DIRECTORY_MODE) != PORTS_KFS_OK) return FLEETLIST_MISSING;
+    if (posix_fs_open(&main_files, &system, &missing, path, DIRECTORY_MODE) != PORTS_KFS_OK) {
+        return missing ? FLEETLIST_MISSING : FLEETLIST_READ;
+    }
     args.files = posix_fs_port(&main_files);
     result = fleetlist_run(&main_list, &args);
     posix_fs_close(&main_files);
@@ -42,7 +46,7 @@ int32_t fleetlist_main(int32_t count, char **words, FILE *output, FILE *errors) 
         [FLEETLIST_OK] = "",
         [FLEETLIST_USAGE] = "usage: fleetlist DIR",
         [FLEETLIST_MISSING] = "no folder of that name, or no events.raw in it",
-        [FLEETLIST_READ] = "events.raw cannot be read",
+        [FLEETLIST_READ] = "the folder or its events.raw cannot be read",
         [FLEETLIST_FOREIGN] = "events.raw is damaged or not the log of a head; the list ends before that place",
         [FLEETLIST_OUTPUT] = "the list cannot be written",
     };
