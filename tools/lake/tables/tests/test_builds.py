@@ -172,6 +172,73 @@ class Copy(Case):
         self.do_copy()
         self.assertEqual((self.raw(), self.err), ([log_name(NOW, 2)], ""))
 
+    def test_an_unfinished_log_is_copied_again_after_a_program_that_failed(self):
+        good = (self.home / "buck2").read_text(encoding="ascii")
+        for number, failing in enumerate(("echo 'no such program' >&2; exit 1", "kill -9 $$"), 1):
+            with self.subTest(failing):
+                (self.home / "buck2").write_text("#!/bin/sh\n%s\n" % failing, encoding="ascii")
+                self.log(NOW, number, action(NOW, "a"))
+                self.assertEqual(self.run_lake("copy"), lake.PROGRAM)
+                self.assertIn("cannot read 1 of these copies", self.err)
+                (self.home / "buck2").write_text(good, encoding="ascii")
+                self.do_import()
+                self.assertIn("builds: 0 logs read, 0 files written, 1 logs cannot be read", self.out)
+                self.log(NOW, number, action(NOW, "a"), action(NOW, "b"))
+                self.do_copy()
+                self.assertEqual(self.out, "0 logs copied, 1 unfinished, 0 passed over\n")
+                path = self.log(NOW, number, action(NOW, "a"), action(NOW, "b"), command_end(NOW))
+                self.do_copy()
+                self.assertEqual(self.out, "1 logs copied, 0 unfinished, 0 passed over\n")
+                self.assertEqual((self.lake / "raw" / "2023-11" / path.name).read_bytes(), path.read_bytes())
+                self.do_import()
+                self.assertEqual(self.ask("SELECT actions FROM builds WHERE build = '%s'" % build_id(number)), [("2",)])
+                shows = self.shows()
+                self.do_copy()
+                self.assertEqual((self.out, self.shows()), ("0 logs copied, 0 unfinished, 0 passed over\n", shows))
+
+    def test_a_smaller_log_of_the_same_build_does_not_replace_the_copy(self):
+        whole = self.log(NOW, 1, action(NOW), command_end(NOW))
+        self.do_copy()
+        self.log(NOW, 1, command_end(NOW), folder="with space/v2")
+        whole.unlink()
+        self.do_copy()
+        self.assertEqual(self.out, "0 logs copied, 0 unfinished, 0 passed over\n")
+        self.do_import()
+        self.assertEqual(self.ask("SELECT actions FROM builds"), [("1",)])
+
+    def test_a_log_that_may_not_be_read_is_passed_over(self):
+        closed = self.log(NOW - HOUR, 1, command_end(NOW))
+        closed.chmod(0)
+        self.log(NOW, 2, command_end(NOW))
+        self.assertEqual(self.run_lake("copy"), lake.SOURCE)
+        self.assertEqual((self.out, self.raw()), ("1 logs copied, 0 unfinished, 1 passed over\n", [log_name(NOW, 2)]))
+        closed.chmod(0o600)
+        self.do_copy()
+        self.assertEqual(self.raw(), [log_name(NOW - HOUR, 1), log_name(NOW, 2)])
+
+    def test_only_errors_of_the_source_are_passed_over(self):
+        self.log(NOW, 1, command_end(NOW))
+        self.log(NOW, 2, command_end(NOW))
+        failing = []
+
+        class Broken(io.BytesIO):
+            def read(self, *_):
+                raise OSError(5, "Input/output error")
+
+            def write(self, _):
+                raise OSError(28, "No space left on device")
+
+        def open_broken(path, mode="r", **more):
+            return Broken() if mode == failing[0] and (mode == "wb" or build_id(1) in path) else open(path, mode, **more)
+        lake_builds.open = open_broken
+        self.addCleanup(delattr, lake_builds, "open")
+        failing[:] = ["rb"]
+        self.assertEqual(self.run_lake("copy"), lake.SOURCE)
+        self.assertEqual((self.out, self.raw()), ("1 logs copied, 0 unfinished, 1 passed over\n", [log_name(NOW, 2)]))
+        failing[:] = ["wb"]
+        with self.assertRaisesRegex(OSError, "No space left"):
+            self.run_lake("copy")
+
     def test_a_stop_at_any_step_of_a_copy_is_repaired(self):
         self.log(NOW - DAY, 1, command_end(NOW))
         self.do_copy()
@@ -184,7 +251,7 @@ class Copy(Case):
         self.log(NOW, 1, action(NOW), command_end(NOW))
         self.log(NOW, 1, action(NOW), command_end(NOW), folder="with space/v2")
         self.do_copy()
-        self.assertEqual((self.raw(), self.out), ([log_name(NOW, 1)], "1 logs copied, 0 unfinished\n"))
+        self.assertEqual((self.raw(), self.out), ([log_name(NOW, 1)], "1 logs copied, 0 unfinished, 0 passed over\n"))
         self.do_import()
         self.assertEqual(self.ask("SELECT count(*) FROM builds"), [("1",)])
 
@@ -211,18 +278,20 @@ class Copy(Case):
             self.log(int(lake.time.time()) * 1000, len(waits), command_end(NOW))
             if len(waits) == 3:
                 raise KeyboardInterrupt
+        self.log(int(lake.time.time()) * 1000, 9, command_end(NOW)).chmod(0)
         real = lake.time.sleep
         lake.time.sleep = sleep
         self.addCleanup(setattr, lake.time, "sleep", real)
-        with contextlib.redirect_stdout(io.StringIO()):
+        with contextlib.redirect_stdout(io.StringIO()) as out:
             self.assertEqual(lake.main([str(self.home / "lake.conf"), "copy", "--every", "60"]), lake.DONE)
+        self.assertEqual(out.getvalue().splitlines(), ["%d logs copied, 0 unfinished, 1 passed over" % copied for copied in (0, 1, 1)])
         self.assertEqual((waits, len(self.raw())), ([60, 60, 60], 2))
 
     def test_it_needs_no_duckdb(self):
         self.log(int(lake.time.time()) * 1000, 1, command_end(NOW))
         done = subprocess.run([os.path.realpath(sys.executable), "-I", "-S", "-B", lake.__file__, str(self.home / "lake.conf"), "copy"],
                               capture_output=True, text=True, env={"LAKE_UV": "/bin/false", "PATH": "/usr/bin:/bin"}, check=False)
-        self.assertEqual((done.returncode, done.stdout), (0, "1 logs copied, 0 unfinished\n"), done.stderr)
+        self.assertEqual((done.returncode, done.stdout), (0, "1 logs copied, 0 unfinished, 0 passed over\n"), done.stderr)
 
 
 class Import(Case):

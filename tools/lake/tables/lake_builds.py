@@ -7,7 +7,6 @@ import itertools
 import json
 import os
 import re
-import shutil
 import subprocess
 import threading
 import time
@@ -17,10 +16,12 @@ from lake_files import FULL, GIGABYTE, PROGRAM, Stop
 
 LEVELS = 6
 READ_SECONDS = 600
+PIECE = 2**20
 DAY_SECONDS = 86400
 FRESH = "new_events.pb.zst"
 UNREADABLE = "unreadable.tsv"
 CUT_OFF = b"stream did not finish"
+WHOLE, DAMAGED, UNFINISHED, CLOSED, VANISHED = range(5)
 LOG = re.compile(r"([0-9]{8}-[0-9]{6})_([a-z][a-z0-9-]{0,31})_([0-9a-f]{8}(?:-[0-9a-f]{4}){3}-[0-9a-f]{12})_events\.pb\.zst")
 
 Log = collections.namedtuple("Log", "name path at command build")
@@ -114,56 +115,80 @@ def is_end(line):
         return False
 
 
-def is_unfinished(program, path):
-    """A log grows while its command runs, and for a moment after it. One that the program cannot read for another reason is not
-    unfinished: it is kept as it is."""
+def state_of(program, path):
+    """A log grows while its command runs, and for a moment after it: then it is unfinished. DAMAGED says that the program cannot read
+    it for another reason. That may be the fault of the program."""
     with shown(program, path) as process:
         ends = sum(is_end(line) for line in process.stdout)
-    return CUT_OFF in process.errors or (ends == 0 and process.returncode == 0)
+    if CUT_OFF in process.errors or (ends == 0 and process.returncode == 0):
+        return UNFINISHED
+    return WHOLE if process.returncode == 0 else DAMAGED
+
+
+class SourceError(Exception):
+    """A log cannot be read where Buck2 wrote it; `state` is CLOSED or VANISHED."""
+
+    def __init__(self, state):
+        super().__init__(state)
+        self.state = state
+
+
+def pieces(path):
+    """The content of a log. Only errors of the source become a SourceError, not those of the reader who writes the pieces."""
+    try:
+        with open(path, "rb") as source:
+            while piece := source.read(PIECE):
+                yield piece
+    except OSError as error:
+        raise SourceError(VANISHED if isinstance(error, FileNotFoundError) else CLOSED) from None
 
 
 class Copier:
-    """`waiting` holds the sizes of the unfinished logs: one is looked at again only when its size is another."""
+    """`waiting` holds the sizes of the unfinished logs: one is looked at again only when its size is another. `counts` has the states
+    of the logs of the last look."""
 
     def __init__(self, lake_folder, program, folders, days):
         self.lake_folder, self.program, self.folders, self.days = lake_folder, program, folders, days
         self.fresh = os.path.join(lake_folder, "raw", FRESH)
-        self.waiting = {}
+        self.waiting, self.counts = {}, collections.Counter()
 
     def look(self, now):
-        """The number of new copies."""
+        """The number of new copies. A log that is larger than its copy is copied again: a program that did not work for a moment may
+        have hidden that the log was unfinished."""
         os.makedirs(os.path.dirname(self.fresh), exist_ok=True)
-        known = {log.build for log in raw_logs(self.lake_folder)}
-        waiting, copied = {}, 0
+        known = dict(sorted((log.build, size_of(log.path) or 0) for log in raw_logs(self.lake_folder)))
+        waiting, self.counts = {}, collections.Counter()
         for log in [log for folder in self.folders for log in found_logs(folder)]:
-            if log.build in known or is_old(log, self.days, now):
-                continue
             size = size_of(log.path)
-            if size != self.waiting.get(log.path) and self.copy(log):
-                known.add(log.build)
-                copied += 1
-            elif size is not None:
+            if size is None or size <= known.get(log.build, -1) or is_old(log, self.days, now):
+                continue
+            state = UNFINISHED if size == self.waiting.get(log.path) else self.copy(log)
+            self.counts[state] += 1
+            if state == UNFINISHED:
                 waiting[log.path] = size
+            elif state in (WHOLE, DAMAGED):
+                known[log.build] = size
         self.waiting = waiting
-        return copied
+        return self.counts[WHOLE] + self.counts[DAMAGED]
 
     def copy(self, log):
         """Copied first and looked at then: the folder of a log can go at any moment."""
         try:
-            with open(log.path, "rb") as source:
-                with open(self.fresh, "wb") as target:
-                    shutil.copyfileobj(source, target)
-        except FileNotFoundError:
-            return False
-        if is_unfinished(self.program, self.fresh):
+            with open(self.fresh, "wb") as target:
+                for piece in pieces(log.path):
+                    target.write(piece)
+            state = state_of(self.program, self.fresh)
+        except SourceError as error:
+            state = error.state
+        if state in (WHOLE, DAMAGED):
+            lake_files.put(self.fresh, os.path.join(self.lake_folder, "raw", log.name[:4] + "-" + log.name[4:6], log.name))
+        else:
             os.unlink(self.fresh)
-            return False
-        lake_files.put(self.fresh, os.path.join(self.lake_folder, "raw", log.name[:4] + "-" + log.name[4:6], log.name))
-        return True
+        return state
 
 
 def read_unreadable(path):
-    """{build id: the version of the program that could not read its log}"""
+    """{build id: the size of the copy and the version of the program that could not read it}"""
     try:
         with open(path, encoding="utf-8") as stream:
             return dict(line.rstrip("\n").split("\t") for line in stream)
@@ -188,20 +213,25 @@ class Builds:
         self.version = version_of(program)
         self.path = os.path.join(lake.folder, UNREADABLE)
 
+    def mark(self, log):
+        """What must change before a log that cannot be read is read again. A larger copy may have taken its place."""
+        return "%s %s" % (size_of(log.path), self.version)
+
     def add(self):
         """(new builds, changed files, logs that cannot be read)"""
         logs = {log.build: log for log in raw_logs(self.lake.folder)}
         known = read_unreadable(self.path)
-        bad = {build: version for build, version in known.items() if build in logs}
+        bad = {build: mark for build, mark in known.items() if build in logs}
         done = {build for (build,) in self.lake.read("builds", "build")}
-        fresh = [log for log in logs.values() if log.build not in done and bad.get(log.build) != self.version]
+        fresh = [log for log in logs.values() if log.build not in done and bad.get(log.build) != self.mark(log)]
         written = 0
         for _, day in itertools.groupby(fresh, key=lambda log: log.name[:8]):
             self.lake.run("builds.sql")
             for log in day:
                 bad.pop(log.build, None)
+                mark = self.mark(log)
                 if not self.read(log):
-                    bad[log.build] = self.version
+                    bad[log.build] = mark
             written += self.write_day()
         if bad != known:
             self.write_unreadable(bad)

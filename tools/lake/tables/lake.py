@@ -195,21 +195,32 @@ def run_dry(config, now):
     return DONE
 
 
+def end_of_copy(copier):
+    """The exit code of a single copy. When a log could not be read, the program itself may be at fault: it is asked for its version."""
+    if copier.counts[lake_builds.DAMAGED]:
+        lake_builds.version_of(copier.program)
+    return SOURCE if copier.counts[lake_builds.CLOSED] else DONE
+
+
 def run_copy(config, now, every):
     if not config["buck2"]:
         raise Stop(CONFIG, "the configuration needs `buck2`")
     folder, (program, *folders) = config["lake"][0], config["buck2"][0]
     copier = lake_builds.Copier(folder, program, folders, config["raw-days"][0])
-    begin = time.monotonic()
+    begin, closed_before = time.monotonic(), 0
     while True:
         lake_files.check_room(folder, config["free"][0])
         with lake_files.open_lake(folder, "copy.lock"):
             lake_builds.check_size(folder, config["most"][0])
             copied = copier.look(now + round((time.monotonic() - begin) * 1000))
-        if copied or not every:
-            print("%d logs copied, %d unfinished" % (copied, len(copier.waiting)), flush=True)
+        closed, damaged = copier.counts[lake_builds.CLOSED], copier.counts[lake_builds.DAMAGED]
+        if copied or not every or closed != closed_before:
+            print("%d logs copied, %d unfinished, %d passed over" % (copied, len(copier.waiting), closed), flush=True)
+        if damaged:
+            say("`buck2` cannot read %d of these copies; the logs are copied again when they grow" % damaged)
         if not every:
-            return DONE
+            return end_of_copy(copier)
+        closed_before = closed
         time.sleep(every)
 
 

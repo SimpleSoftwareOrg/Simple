@@ -74,10 +74,14 @@ of its own; an import may work beside it.
   followed, and nothing is searched below an output folder that has logs.
 - A log is copied to `LAKE/raw/<yyyy-mm>/` under its own name, once per build id, when it holds the end of the command. An unfinished one
   is looked at again only when its size changed; a single `copy` does not remember the sizes.
-- A log that this Buck2 cannot read is copied too. One that is only cut off waits like an unfinished one, also when
-  it holds the end: Buck2 writes a log on for a moment after its command has ended.
+- A log that this Buck2 cannot read is copied too, and said on standard error: Buck2 itself may be at fault, for example when it was
+  killed. **A log that is larger than its copy is copied again**, so nothing is lost when Buck2 works again. A single `copy` then also
+  asks for `PROGRAM --version` and ends with code 6 when that fails; `--every` goes on. A program that cannot be started ends both.
+- A log that may not be read where it lies is passed over and counted, and the others go on. A single `copy` then ends with code 4.
+- A log that is only cut off waits like an unfinished one, also when it holds the end: Buck2 writes a log on for a
+  moment after its command has ended.
 - The import reads the copies with `PROGRAM log show FILE` through a pipe. Each log is read once. One that cannot be read is counted,
-  noted in `unreadable.tsv` and read again only when `PROGRAM --version` says something else.
+  noted in `unreadable.tsv` and read again only when `PROGRAM --version` says something else or a larger copy took its place.
 - **Builds whose folder was deleted before the next copy have no log. The complete list is the table `jobs`.** Each import prints both
   numbers for the last 14 days: jobs whose kind names `buck2`, and builds with a log.
 - Each import removes copies older than `raw-days`: only regular files directly in `LAKE/raw/<yyyy-mm>/` whose names have exactly the
