@@ -4,18 +4,31 @@
 #include <stdio.h>
 #include <string.h>
 
-enum { KIT_FILES = 6, KIT_FILE_BYTES = 8192, KIT_SLOTS = 1024, KIT_DATA_BYTES = 262144, KIT_TABLE_BYTES = 65536 };
+enum {
+    KIT_FILES = 6,
+    KIT_FILE_BYTES = 8192,
+    KIT_SLOTS = 1024,
+    KIT_DATA_BYTES = 262144,
+    KIT_TABLE_BYTES = 65536,
+    KIT_MARKS_BYTES = 4096,
+    KIT_CHANGES = 1000
+};
 
 typedef struct kit_file {
     char path[32];
     char text[KIT_FILE_BYTES];
     size_t length;
     uint64_t growth;
+    const char *word;
+    const char *names;
+    uint64_t inode;
+    uint32_t changes;
     bool gone;
 } kit_file;
 
-static const usage_list_kind *kit_kind;
 static kit_file kit_files[KIT_FILES];
+static uint32_t kit_opens;
+static uint32_t kit_listed;
 static uint32_t kit_file_count;
 static _Alignas(16) unsigned char kit_store[KIT_DATA_BYTES + 65536];
 static simfs_t kit_state;
@@ -28,12 +41,17 @@ static usage_source kit_sources[KIT_FILES];
 static slotindex kit_paths;
 static usage_list kit_list = {kit_sources, &kit_paths, KIT_FILES, 0, 0};
 static char kit_list_text[KIT_FILES * 128];
+static usage_source kit_marked[KIT_FILES];
+static usage_mark kit_marked_places[KIT_FILES];
+static slotindex kit_marked_paths;
+static char kit_marks[2][KIT_MARKS_BYTES];
 static char kit_table[KIT_TABLE_BYTES + 1];
 static char kit_row[USAGE_ANSWER_LINE_BYTES + 2];
 
 static bool read_file(void *context, core_str_t path, usage_piece *piece) {
     uint32_t index;
     (void)context;
+    kit_opens++;
     for (index = 0; index < kit_file_count; index++) {
         const kit_file *file = &kit_files[index];
         if (file->gone || !core_str_eq(path, core_str_from_cstr(file->path))) continue;
@@ -49,7 +67,7 @@ bool collect_kit_start(void) {
     memset(kit_files, 0, sizeof kit_files);
     memset(&kit_collect, 0, sizeof kit_collect);
     kit_file_count = 0;
-    kit_kind = usage_collect_kinds()->kinds;
+    kit_listed = KIT_FILES;
     if (!simfs_init(&kit_state, kit_store, sizeof kit_store, 4, KIT_DATA_BYTES)) return false;
     kit_collect.state = simfs_port(&kit_state);
     kit_collect.sources.read_at = read_file;
@@ -58,6 +76,9 @@ bool collect_kit_start(void) {
     kit_collect.window_bytes = sizeof kit_window;
     kit_collect.tables[USAGE_ANSWERS] = (usage_block){kit_rows[USAGE_ANSWERS], COLLECT_KIT_BLOCK_BYTES, {0}};
     kit_collect.tables[USAGE_REFUSALS] = (usage_block){kit_rows[USAGE_REFUSALS], COLLECT_KIT_BLOCK_BYTES, {0}};
+    kit_collect.marks = (usage_marks){{kit_marked, &kit_marked_paths, KIT_FILES, 0, 0}, kit_marked_places, 0};
+    kit_collect.marks_old = (usage_block){kit_marks[0], KIT_MARKS_BYTES, {0}};
+    kit_collect.marks_new = (usage_block){kit_marks[1], KIT_MARKS_BYTES, {0}};
     return true;
 }
 
@@ -85,11 +106,13 @@ void collect_kit_text(const char *path, const char *text) {
     if (length > sizeof file->text - file->length) length = sizeof file->text - file->length;
     memcpy(file->text + file->length, text, length);
     file->length += length;
+    file->changes++;
 }
 
 void collect_kit_file(const char *path, const char *text) {
     kit_file *file = file_of(path);
     file->length = 0;
+    file->changes++;
     file->gone = text == NULL;
     if (text != NULL) collect_kit_text(path, text);
 }
@@ -122,14 +145,34 @@ void collect_kit_growth(const char *path, uint64_t bytes) {
     file_of(path)->growth = bytes;
 }
 
+void collect_kit_kind(const char *path, const char *word, const char *names) {
+    file_of(path)->word = word;
+    file_of(path)->names = names;
+}
+
+void collect_kit_new_inode(const char *path) {
+    file_of(path)->inode++;
+}
+
+void collect_kit_list_only(uint32_t files) {
+    kit_listed = files;
+}
+
+uint32_t collect_kit_opens(void) {
+    return kit_opens;
+}
+
 usage_collect_rc collect_kit_run(void) {
     size_t length = 0;
     uint32_t index;
-    for (index = 0; index < kit_file_count; index++) {
+    kit_opens = 0;
+    for (index = 0; index < kit_file_count && index < kit_listed; index++) {
         const kit_file *file = &kit_files[index];
         uint64_t size = (file->gone ? 50 : file->length) - file->growth;
         length += (size_t)snprintf(kit_list_text + length, sizeof kit_list_text - length,
-                                   "%s\t-\t-\t1\t%" PRIu64 "\t%u\t%s\n", kit_kind->word, size, index, file->path);
+                                   "%s\t%s\t%" PRIu64 "\t%" PRIu64 "\t%u\t%s\n", file->word == NULL ? "claude" : file->word,
+                                   file->names == NULL ? "-\t-" : file->names, file->inode, size,
+                                   index * KIT_CHANGES + file->changes, file->path);
     }
     if (usage_list_read(&kit_list, (core_str_t){kit_list_text, length}, usage_collect_kinds()) != USAGE_LIST_OK) {
         return USAGE_COLLECT_LIST;
@@ -146,8 +189,12 @@ const char *collect_kit_table(const char *name) {
 }
 
 bool collect_kit_put_table(const char *name, const char *text) {
-    (void)simfs_remove(&kit_state, core_str_from_cstr(name));
+    collect_kit_drop_table(name);
     return simfs_append_sync(&kit_state, core_str_from_cstr(name), text, strlen(text)) == PORTS_KFS_OK;
+}
+
+void collect_kit_drop_table(const char *name) {
+    (void)simfs_remove(&kit_state, core_str_from_cstr(name));
 }
 
 uint32_t collect_kit_rows(const char *name) {

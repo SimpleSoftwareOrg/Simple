@@ -42,6 +42,10 @@ static usage_collect_rc load(usage_collect *collect, usage_table table) {
     return USAGE_COLLECT_OUTPUT;
 }
 
+bool usage_tables_size(const usage_collect *collect, usage_table table, uint64_t *bytes) {
+    return usage_file_size(&collect->state, usage_table_names[table], bytes);
+}
+
 usage_collect_rc usage_tables_load(usage_collect *collect) {
     usage_collect_rc result = load(collect, USAGE_ANSWERS);
     return result == USAGE_COLLECT_OK ? load(collect, USAGE_REFUSALS) : result;
