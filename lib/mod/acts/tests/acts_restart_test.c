@@ -47,7 +47,7 @@ static void perhaps_crash(story *told, int64_t now_us) {
 }
 
 static void do_what_is_agreed(story *told, int64_t now_us) {
-    for (uint32_t index = 0; index < ASKERS; index++) (void)acts_asker_acts(&askers[index], now_us);
+    for (uint32_t index = 0; index < ASKERS; index++) (void)acts_asker_ticks(&askers[index], now_us);
     told->done = askers[KEYS].done + askers[MONEY].done + askers[MACHINES].done;
     told->closed = askers[KEYS].closed + askers[MONEY].closed + askers[MACHINES].closed;
 }

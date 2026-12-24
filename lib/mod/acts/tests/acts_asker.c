@@ -24,6 +24,8 @@ static void on_accepted(acts_asker *asker, const unsigned char *payload) {
     acts_accepted event;
     memcpy(&event, payload, sizeof event);
     if (!asker->waits || event.reference != asker->asked.reference || event.asking_part != asker->asked.asking_part) return;
+    asker->last_seq++;
+    asker->clock.accepted_seq = asker->last_seq;
     asker->accepted = event;
     asker->heard = true;
 }
@@ -39,12 +41,22 @@ void acts_asker_hears(acts_asker *asker) {
     }
 }
 
-bool acts_asker_acts(acts_asker *asker, int64_t own_clock_us) {
+acts_use acts_asker_answer(const acts_asker *asker) {
+    return acts_may_use(&asker->asked, &asker->accepted, &asker->clock);
+}
+
+static bool act_once(acts_asker *asker) {
     acts_ended done = {.act = asker->accepted.act, .reference = asker->asked.reference, .how = ACTS_DONE,
                        .asking_part = asker->asked.asking_part};
-    if (!asker->waits || !asker->heard) return false;
-    if (acts_may_use(&asker->asked, &asker->accepted, own_clock_us) != ACTS_USE_NOW) return false;
+    if (!asker->waits || !asker->heard || acts_asker_answer(asker) != ACTS_USE_NOW) return false;
     asker->waits = false;
     asker->done++;
-    return acts_bench_end_with(&done, own_clock_us);
+    return acts_bench_end_with(&done, asker->clock.tick_time_us);
+}
+
+bool acts_asker_ticks(acts_asker *asker, int64_t time_us) {
+    asker->last_seq++;
+    asker->clock.tick_seq = asker->last_seq;
+    asker->clock.tick_time_us = time_us;
+    return act_once(asker);
 }

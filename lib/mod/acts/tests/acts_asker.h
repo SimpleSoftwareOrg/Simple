@@ -4,11 +4,13 @@
 #include <stdbool.h>
 #include <stdint.h>
 
-#include "lib/mod/acts/catalog/acts_catalog.h"
+#include "lib/mod/acts/catalog/acts_rules.h"
 
 typedef struct acts_asker {
     acts_asked asked;
     acts_accepted accepted;
+    acts_own_clock clock;
+    uint64_t last_seq;
     uint64_t last_reference;
     uint32_t done;
     uint32_t closed;
@@ -18,6 +20,7 @@ typedef struct acts_asker {
 
 uint64_t acts_asker_ask(acts_asker *asker, const acts_asked *wish, int64_t time_us);
 void acts_asker_hears(acts_asker *asker);
-bool acts_asker_acts(acts_asker *asker, int64_t own_clock_us);
+acts_use acts_asker_answer(const acts_asker *asker);
+bool acts_asker_ticks(acts_asker *asker, int64_t time_us);
 
 #endif

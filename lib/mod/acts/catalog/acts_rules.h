@@ -37,10 +37,17 @@ typedef enum acts_use {
     ACTS_USE_NOW = 0,
     ACTS_USE_NOT_MINE,
     ACTS_USE_OTHER_ACT,
+    ACTS_USE_OLD_CLOCK,
     ACTS_USE_NO_TIME,
     ACTS_USE_TOO_EARLY,
     ACTS_USE_TOO_LATE
 } acts_use;
+
+typedef struct acts_own_clock {
+    uint64_t accepted_seq;
+    uint64_t tick_seq;
+    int64_t tick_time_us;
+} acts_own_clock;
 
 typedef struct acts_rights {
     const people_members *members;
@@ -52,7 +59,7 @@ uint32_t acts_held(const acts_waiting *waiting);
 const acts_open *acts_of(const acts_waiting *waiting, uint64_t act);
 const acts_open *acts_listed(const acts_waiting *waiting, uint32_t index);
 
-int64_t acts_end_asked(int64_t wanted_us, int64_t asked_us);
+int64_t acts_end_asked(const acts_asked *event, int64_t asked_us);
 int64_t acts_end_agreed(int64_t agreed_us);
 bool acts_over(const acts_open *act, int64_t now_us);
 
@@ -61,7 +68,7 @@ acts_answer acts_may_agree(const acts_rights *rights, const acts_open *act, uint
 acts_answer acts_yes_fits(const acts_waiting *waiting, const acts_agreed *event, int64_t now_us);
 acts_answer acts_yes_allowed(const acts_rights *rights, const acts_open *act, const acts_agreed *event);
 
-acts_use acts_may_use(const acts_asked *asked, const acts_accepted *accepted, int64_t own_clock_us);
+acts_use acts_may_use(const acts_asked *asked, const acts_accepted *accepted, const acts_own_clock *clock);
 
 bool acts_wiring_good(const ev_application *application);
 

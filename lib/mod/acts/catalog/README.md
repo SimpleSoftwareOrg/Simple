@@ -46,7 +46,9 @@ Each field with its place, type and range. A field without a range takes every v
   lowest byte first. As a number it is `person + project * 2^32`. `agreed` and `ended` repeat it. `subject_digest` is the SHA-256 of
   these 8 bytes. This is the one kind whose reference comes again when the same person is asked for the same project a second time: the `late` of the
   first question then ends the second one for its asker, who has to ask once more. No yes is used for something else by that: digest, `whose` and the
-  own clock are compared as always.
+  own clock are compared as always. So that nobody shortens the question of somebody else by asking the same with an early end, **the module takes no
+  other end for this kind**: whatever `until_us` says, the act waits its 7 days. An `ended` (*withdrawn*) is not refused here: the asking system
+  writes one only by its own decision, never because a request names a person and a project.
 - `subject_digest` is the SHA-256 of what the act is about. For a new owner (kind 5) it is the `address_digest` of `members`, because anybody
   could try addresses against a digest without a key.
 - **The text** is shown whole to the person. Neither the text nor `scope` ever holds the name or the mail address of a person: people are
@@ -95,20 +97,23 @@ because modules and the edge may use a library catalog and not the module. **Who
 
 ## What an asker does
 
-It keeps the `acts_asked` it wrote, and acts only when `acts_may_use(asked, accepted, own_clock_us)` answers `ACTS_USE_NOW`. Nobody writes these
-comparisons by hand.
+It keeps the `acts_asked` it wrote, and acts only when `acts_may_use(asked, accepted, clock)` answers `ACTS_USE_NOW`. Nobody writes these
+comparisons by hand. `clock` is an `acts_own_clock` with three values from heads **in the asker's own system**: `accepted_seq`, the number of the
+`accepted`; `tick_seq` and `tick_time_us`, number and time of the last `clock.tick`.
 
 | Answer | Reason |
 |---|---|
 | `ACTS_USE_NOT_MINE` | reference or asking part are not those of the question |
 | `ACTS_USE_OTHER_ACT` | digest, kind or `whose` are not what was asked |
+| `ACTS_USE_OLD_CLOCK` | no `clock.tick` has come after the `accepted` (`tick_seq <= accepted_seq`): ask for one and wait for it |
 | `ACTS_USE_NO_TIME` | the asker does not know the time |
-| `ACTS_USE_TOO_EARLY` | the own clock is before the time of the yes: it was set back, or not read since |
+| `ACTS_USE_TOO_EARLY` | the own clock is before the time of the yes: it was set back |
 | `ACTS_USE_TOO_LATE` | the 10 minutes are over |
 
 - **The clock is the asker's own.** An event from another system keeps the time of its origin: compared with its own head, each yes looks good, also
-  one that arrives a day late. So the asker takes the time of a `clock.tick` or `clock.wake` of its own system that came after the `accepted`,
-  never the time of the `accepted` and never an older tick.
+  one that arrives a day late. So does a `clock.wake` that the asker writes in the step that hears the `accepted`: every event of a step carries the
+  same time. Only a `clock.tick` that came after the `accepted` counts. On an `accepted` the asker writes a `clock.wake` to get one, and decides on
+  that tick.
 - **A new question gets a new reference.** The asker does not know the number of its act, and the end of an earlier question can come after the new
   one was asked. An `accepted` or `ended` (*late*, *refused*) with a reference it no longer waits for is ignored.
 - It acts once for a yes, and writes `ended` (*done*) as soon as the act cannot be taken back.

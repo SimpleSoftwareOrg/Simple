@@ -36,7 +36,7 @@ static void drop_over(acts_waiting *waiting, int64_t now_us) {
 static void write_row(acts_open *row, const ev_head *head, const acts_asked *event, ev_bytes tail) {
     memset(row, 0, sizeof *row);
     row->act = head->seq;
-    row->until_us = acts_end_asked(event->until_us, head->time_us);
+    row->until_us = acts_end_asked(event, head->time_us);
     row->reference = event->reference;
     memcpy(row->subject_digest, event->subject_digest, sizeof row->subject_digest);
     row->asker = event->asker;

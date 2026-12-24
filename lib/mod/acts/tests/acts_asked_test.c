@@ -176,6 +176,32 @@ static void t_an_act_waits_seven_days_at_most(ctest_t *test) {
     CHECK_EQ_I64(test, acts_bench_row(acts_bench_ask(&event))->until_us, acts_bench_t0 + 1);
 }
 
+static void t_nobody_shortens_the_question_into_a_team(ctest_t *test) {
+    acts_asked theirs = acts_bench_question(ACTS_INTO_TEAM, ACTS_PART_PEOPLE, 7);
+    acts_asked ours = theirs;
+    int64_t week_us = acts_bench_t0 + acts_bench_week_us;
+    uint64_t act;
+    theirs.asker = ANNA;
+    theirs.until_us = acts_bench_t0 + 1;
+    ours.until_us = INT64_MAX;
+    CHECK(test, acts_bench_open(false));
+    act = acts_bench_ask(&theirs);
+    CHECK(test, acts_bench_ask(&ours) != 0u && acts_bench_waiting()->count == 1u);
+    CHECK(test, acts_bench_tick(week_us - 1) && acts_bench_count(ACTS_BENCH_ENDED) == 0u);
+    CHECK(test, acts_bench_row(act) != NULL && acts_bench_row(act)->until_us == week_us);
+    CHECK(test, acts_bench_tick(week_us) && acts_bench_said(act) == ACTS_LATE);
+}
+
+static void t_a_question_into_a_team_is_never_late(ctest_t *test) {
+    acts_asked event = acts_bench_question(ACTS_INTO_TEAM, ACTS_PART_PEOPLE, 7);
+    uint64_t act;
+    event.until_us = acts_bench_t0;
+    CHECK(test, acts_bench_open(false));
+    act = acts_bench_ask(&event);
+    CHECK_EQ_U64(test, acts_bench_said(act), 0);
+    CHECK(test, acts_bench_row(act) != NULL);
+}
+
 static void t_a_question_whose_end_is_over_is_late(ctest_t *test) {
     acts_asked event = acts_bench_question(ACTS_DELETE, ACTS_PART_APPLICATION, 1);
     uint64_t act;
@@ -219,6 +245,8 @@ CTEST_SUITE("acts_asked", {"the_text_is_kept_whole", t_the_text_is_kept_whole},
             {"the_17th_of_one_asker_is_refused", t_the_17th_of_one_asker_is_refused},
             {"the_65th_is_refused_and_nobody_is_pushed_out", t_the_65th_is_refused_and_nobody_is_pushed_out},
             {"an_act_waits_seven_days_at_most", t_an_act_waits_seven_days_at_most},
+            {"nobody_shortens_the_question_into_a_team", t_nobody_shortens_the_question_into_a_team},
+            {"a_question_into_a_team_is_never_late", t_a_question_into_a_team_is_never_late},
             {"a_question_whose_end_is_over_is_late", t_a_question_whose_end_is_over_is_late},
             {"a_question_without_a_time_is_refused", t_a_question_without_a_time_is_refused},
             {"an_act_behind_a_question_is_not_in_the_list_of_open_ones",

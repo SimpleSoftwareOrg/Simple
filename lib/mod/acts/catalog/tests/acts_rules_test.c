@@ -64,9 +64,10 @@ static void t_each_no_has_its_reason(ctest_t *test) {
 }
 
 static void t_an_end_stays_inside_its_range(ctest_t *test) {
+    acts_asked event = {.until_us = INT64_MAX, .kind = ACTS_DELETE};
     (void)clean();
     act.until_us = 5;
-    CHECK_EQ_I64(test, acts_end_asked(INT64_MAX, INT64_MAX - 1), INT64_MAX);
+    CHECK_EQ_I64(test, acts_end_asked(&event, INT64_MAX - 1), INT64_MAX);
     CHECK_EQ_I64(test, acts_end_agreed(INT64_MAX - 1), INT64_MAX);
     CHECK_EQ_I64(test, acts_end_agreed(0), ACTS_USE_MINUTES * minute_us);
     CHECK(test, !acts_over(&act, 4) && acts_over(&act, 5) && !acts_over(&act, INT64_MIN));

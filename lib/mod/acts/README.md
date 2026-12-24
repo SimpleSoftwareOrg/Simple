@@ -26,6 +26,7 @@ Everything it ends has `by_person` 0. It asks for the clock at the first end, at
 
 - **Silence is no.** An act ends at `until_us`, at exactly that time, and 7 days after the question at the latest. Who has no end to say
   writes `INT64_MAX`.
+  A question into a team (kind 11) always waits its 7 days, whatever end it names, so that nobody ends the same question of somebody else.
 - **An asker acts on `acts.accepted` and on nothing else**, and only when `acts_may_use` answers `ACTS_USE_NOW` (`catalog/README.md`, "What an asker
   does"). This module writes it when a yes counts, and it holds all that an asker needs. `acts.agreed`
   is the note of the driver that a person touched: it opens nothing, and no other module and no other system may hear it. `acts_wiring_good` holds
@@ -57,7 +58,8 @@ check the proof again.
 
 `acts_yes_test`, `acts_rights_test` and `acts_asked_test` have one test for each rule above, `acts_wake_test` holds the clock to the rules of
 `lib/rt/evtest`. `tests/acts_asker.c` is the example of an asker: a new reference for each question, deaf to the end of an earlier one, and it acts only by
-`acts_may_use`; `acts_asker_test` tries it with a late end, a yes that arrives a day late and a yes for another project. `acts_restart_test` stops a small story after each event and after each act that was done. The people in them come from a small
+`acts_may_use`; `acts_asker_test` tries it with a late end, a yes that arrives a day late, a yes for another project
+and a tick from before the yes. `acts_restart_test` stops a small story after each event and after each act that was done. The people in them come from a small
 stand-in for `members` (`tests/acts_people.c`), the passkeys from the real module. `acts_fuzz` mixes all events and checks after each step: no
 list over its limits, no question twice, one answer to each yes, no change by a yes that does not count, no yes of somebody who may not,
 nothing open after its end, and the same list after a refold.

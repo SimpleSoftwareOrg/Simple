@@ -27,9 +27,9 @@ static void t_the_end_of_an_earlier_question_does_not_close_the_new_one(ctest_t 
     CHECK_EQ_U64(test, acts_bench_said(first), ACTS_LATE);
     acts_asker_hears(&asker);
     CHECK(test, asker.waits && asker.closed == 0u);
-    CHECK(test, agreed_and_heard(&asker, second, again_us) && acts_asker_acts(&asker, again_us));
+    CHECK(test, agreed_and_heard(&asker, second, again_us) && acts_asker_ticks(&asker, again_us));
     CHECK_EQ_U64(test, asker.done, 1);
-    CHECK(test, !acts_asker_acts(&asker, again_us) && asker.done == 1u);
+    CHECK(test, !acts_asker_ticks(&asker, again_us) && asker.done == 1u);
     CHECK_EQ_U64(test, acts_bench_waiting()->count, 0);
 }
 
@@ -41,9 +41,9 @@ static void t_a_yes_that_arrives_a_day_late_starts_nothing(ctest_t *test) {
     CHECK(test, acts_bench_open_with_people());
     act = acts_asker_ask(&asker, &wish, acts_bench_t0);
     CHECK(test, agreed_and_heard(&asker, act, acts_bench_t0) && asker.heard);
-    CHECK_EQ_I64(test, acts_may_use(&asker.asked, &asker.accepted, acts_bench_t0), ACTS_USE_NOW);
-    CHECK_EQ_I64(test, acts_may_use(&asker.asked, &asker.accepted, next_day_us), ACTS_USE_TOO_LATE);
-    CHECK(test, !acts_asker_acts(&asker, next_day_us) && !acts_asker_acts(&asker, INT64_MIN) && asker.done == 0u);
+    CHECK(test, !acts_asker_ticks(&asker, next_day_us) && acts_asker_answer(&asker) == ACTS_USE_TOO_LATE);
+    CHECK(test, !acts_asker_ticks(&asker, INT64_MIN) && acts_asker_answer(&asker) == ACTS_USE_NO_TIME);
+    CHECK_EQ_U64(test, asker.done, 0);
 }
 
 static void t_a_yes_for_another_project_starts_nothing(ctest_t *test) {
@@ -56,11 +56,24 @@ static void t_a_yes_for_another_project_starts_nothing(ctest_t *test) {
     wish.whose = ACTS_BENCH_OTHER_TEAM;
     CHECK(test, acts_asker_ask(&asker, &wish, acts_bench_t0) != 0u && acts_bench_waiting()->count == 1u);
     CHECK(test, agreed_and_heard(&asker, act, acts_bench_t0) && asker.heard);
-    CHECK_EQ_I64(test, acts_may_use(&asker.asked, &asker.accepted, acts_bench_t0), ACTS_USE_OTHER_ACT);
-    CHECK(test, !acts_asker_acts(&asker, acts_bench_t0) && asker.done == 0u);
+    CHECK(test, !acts_asker_ticks(&asker, acts_bench_t0) && asker.done == 0u);
+    CHECK_EQ_I64(test, acts_asker_answer(&asker), ACTS_USE_OTHER_ACT);
+}
+
+static void t_a_tick_from_before_the_yes_starts_nothing(ctest_t *test) {
+    acts_asker asker = {.last_reference = 0};
+    acts_asked wish = acts_bench_question(ACTS_DELETE, ACTS_PART_APPLICATION, 1);
+    uint64_t act;
+    CHECK(test, acts_bench_open_with_people());
+    act = acts_asker_ask(&asker, &wish, acts_bench_t0);
+    CHECK(test, !acts_asker_ticks(&asker, acts_bench_t0));
+    CHECK(test, agreed_and_heard(&asker, act, acts_bench_t0) && asker.heard);
+    CHECK_EQ_I64(test, acts_asker_answer(&asker), ACTS_USE_OLD_CLOCK);
+    CHECK(test, acts_asker_ticks(&asker, acts_bench_t0) && asker.done == 1u);
 }
 
 CTEST_SUITE("acts_asker", {"the_end_of_an_earlier_question_does_not_close_the_new_one",
                            t_the_end_of_an_earlier_question_does_not_close_the_new_one},
             {"a_yes_that_arrives_a_day_late_starts_nothing", t_a_yes_that_arrives_a_day_late_starts_nothing},
-            {"a_yes_for_another_project_starts_nothing", t_a_yes_for_another_project_starts_nothing})
+            {"a_yes_for_another_project_starts_nothing", t_a_yes_for_another_project_starts_nothing},
+            {"a_tick_from_before_the_yes_starts_nothing", t_a_tick_from_before_the_yes_starts_nothing})

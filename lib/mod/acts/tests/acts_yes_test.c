@@ -90,12 +90,15 @@ static void t_a_second_yes_does_not_make_the_first_last_longer(ctest_t *test) {
 static void t_a_yes_ends_after_ten_minutes(ctest_t *test) {
     int64_t end_us = acts_bench_t0 + 10 * acts_bench_minute_us;
     acts_asked asked = acts_bench_question(ACTS_DELETE, ACTS_PART_APPLICATION, 1);
+    acts_own_clock clock = {.accepted_seq = 1, .tick_seq = 2, .tick_time_us = acts_bench_t0};
     acts_accepted heard;
     uint64_t act = one_open_act();
     CHECK(test, acts_bench_agree(act, ANNA, acts_bench_t0) && acts_bench_yes_heard(act, &heard));
-    CHECK_EQ_I64(test, acts_may_use(&asked, &heard, acts_bench_t0), ACTS_USE_NOW);
-    CHECK_EQ_I64(test, acts_may_use(&asked, &heard, end_us - 1), ACTS_USE_NOW);
-    CHECK_EQ_I64(test, acts_may_use(&asked, &heard, end_us), ACTS_USE_TOO_LATE);
+    CHECK_EQ_I64(test, acts_may_use(&asked, &heard, &clock), ACTS_USE_NOW);
+    clock.tick_time_us = end_us - 1;
+    CHECK_EQ_I64(test, acts_may_use(&asked, &heard, &clock), ACTS_USE_NOW);
+    clock.tick_time_us = end_us;
+    CHECK_EQ_I64(test, acts_may_use(&asked, &heard, &clock), ACTS_USE_TOO_LATE);
     CHECK(test, acts_bench_tick(end_us - 1));
     CHECK(test, acts_bench_agreed(act));
     CHECK(test, acts_bench_tick(end_us));

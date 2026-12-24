@@ -33,7 +33,8 @@ static int64_t later(int64_t from_us, int64_t wait) {
     return from_us > INT64_MAX - wait ? INT64_MAX : from_us + wait;
 }
 
-int64_t acts_end_asked(int64_t wanted_us, int64_t asked_us) {
+int64_t acts_end_asked(const acts_asked *event, int64_t asked_us) {
+    int64_t wanted_us = event->kind == ACTS_INTO_TEAM ? INT64_MAX : event->until_us;
     int64_t latest = later(asked_us, wait_us);
     return wanted_us < latest ? wanted_us : latest;
 }
@@ -63,7 +64,7 @@ acts_asking acts_may_ask(const acts_waiting *waiting, const acts_asked *event, i
         if (row->asker == event->asker && row->asker_class == event->asker_class) from_asker++;
     }
     if (now_us == INT64_MIN) return ACTS_CAME_WITHOUT_TIME;
-    if (event->until_us <= now_us) return ACTS_CAME_TOO_LATE;
+    if (acts_end_asked(event, now_us) <= now_us) return ACTS_CAME_TOO_LATE;
     if (from_asker >= ACTS_FROM_ONE_ASKER_MOST) return ACTS_ASKER_FULL;
     return open < ACTS_OPEN_MOST ? ACTS_IS_NEW : ACTS_ALL_FULL;
 }
