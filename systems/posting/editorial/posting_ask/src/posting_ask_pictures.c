@@ -5,7 +5,8 @@ posting_when_place posting_ask_place_of(const posting_ask_facts *facts, const po
     return (posting_when_place){.title = drafting_event_title(facts->drafting, entry->event_id),
                                 .channel_name = drafting_channel_name(facts->drafting, entry->channel),
                                 .channel = entry->channel,
-                                .mode = schedule_channel_mode(facts->schedule, entry->channel)};
+                                .mode = schedule_channel_mode(facts->schedule, entry->channel),
+                                .goes_nowhere = posting_content_goes_nowhere(facts->content, entry->post_id) ? 1u : 0u};
 }
 
 bool posting_ask_pictures_missing(const posting_ask_facts *facts, const posts_entry *entry, uint8_t *out_least) {

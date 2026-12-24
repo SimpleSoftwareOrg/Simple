@@ -2,6 +2,7 @@
 #include <stdint.h>
 #include <string.h>
 
+#include "systems/factory_work/run/brief/brief.h"
 #include "systems/factory_work/run/run_order/src/run_order_glue.h"
 
 _Static_assert(RUN_CLONE_HEX == RUN_RESULT_HEX, "a base is one sha1 in hex");
@@ -103,10 +104,22 @@ void run_order_on_start_asked(const ev_view *view, const ev_head *head, const ru
     answer_ask(view, head, &ask, out);
 }
 
-static bool patch_present(const ev_view *view, const run_again_asked *event, uint32_t want_bytes) {
+static bool patch_present(const ev_view *view, const run_ledger_row *row) {
     uint32_t bytes = 0;
-    const unsigned char *found = ev_view_blob(view, event->patch, &bytes);
-    return found != NULL && bytes == want_bytes;
+    const unsigned char *found = ev_view_blob(view, row->patch, &bytes);
+    return found != NULL && bytes == row->patch_bytes;
+}
+
+static bool note_shows(const ev_view *view) {
+    uint32_t bytes = 0;
+    const unsigned char *note = ev_view_tail(view, &bytes);
+    return brief_note_ok((const char *)note, bytes);
+}
+
+static uint8_t again_held(const ev_view *view, const ev_head *head, const run_order_ask *ask, const run_order_choice *choice) {
+    if (is_moved(view, head, ask, choice)) return RUN_ANSWER_UNREAD;
+    if (!note_shows(view)) return RUN_ANSWER_REFUSED;
+    return patch_present(view, choice->row) ? RUN_ANSWER_TAKEN : RUN_ANSWER_GONE;
 }
 
 static bool send_follows(const ev_view *view, const run_order_choice *choice, ev_out *out) {
@@ -131,10 +144,9 @@ void run_order_on_again_asked(const ev_view *view, const ev_head *head, const ru
     run_order_choice choice = run_order_choose_again(run_order_read_ledger(view), event, head->seq);
     run_answered answer = {.call_seq = event->call_seq, .run_id = choice.run_id, .issue = choice.issue,
                            .verb = RUN_VERB_RETRY, .source = event->source, .answer = choice.answer};
-    if (choice.answer == RUN_ANSWER_TAKEN && !patch_present(view, event, choice.row->patch_bytes)) {
-        answer.answer = RUN_ANSWER_GONE;
-        answer.run_id = event->run_id;
-    }
+    run_order_ask ask = {.run_id = event->run_id, .verb = RUN_VERB_RETRY, .source = event->source};
+    if (choice.answer == RUN_ANSWER_TAKEN) answer.answer = again_held(view, head, &ask, &choice);
+    if (choice.answer == RUN_ANSWER_TAKEN && answer.answer != RUN_ANSWER_TAKEN) answer.run_id = event->run_id;
     if (!run_order_emit_answered(out, &answer) || answer.answer != RUN_ANSWER_TAKEN) return;
     if (send_follows(view, &choice, out)) send_brief(out, &choice);
 }

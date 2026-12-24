@@ -16,6 +16,7 @@ static const keys_look_part KEYS_LOOK_TABLE[] = {
     {"who", "Text", "text", "{\"@path\":\"/who\"}"},
     {"who", "Text", "variant", "\"caption\""},
     {"answers", "Column", "children", "{\"path\":\"/answers\",\"componentId\":\"answer\"}"},
+    {"answers", "Column", "@accessibility", "{\"live\":\"polite\"}"},
     {"answer", "Card", "child", "\"answer_body\""},
     {"answer_body", "Column", "children", "[\"answer_head\",\"answer_text\",\"answer_buttons\"]"},
     {"answer_head", "Text", "text", "{\"@path\":\"head\"}"},

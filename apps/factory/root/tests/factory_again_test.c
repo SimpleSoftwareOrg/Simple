@@ -12,6 +12,7 @@
 
 enum { WORDS_BYTES = 128, NOTE_RECORDS = 7 };
 
+static const char NEVER[] = "its agent did not start";
 static const char FIRST_STEPS[] = "ihrbCpwuhsgAXWHS";
 static const char AGAIN_STEPS[] = "irnbCpwuhsgaDAXWHS";
 static const char PUBLISH_STEPS[] = "SeCwaMhTPfm";
@@ -19,6 +20,7 @@ static const char PUBLISH_STEPS[] = "SeCwaMhTPfm";
 typedef struct agent_end {
     int32_t code;
     int32_t exec_error;
+    const char *said;
 } agent_end;
 
 static char words_room[WORDS_BYTES];
@@ -98,11 +100,12 @@ static bool not_offered(const agent_end *end) {
     if (!continued() || !again_bench_waited()) return false;
     follower = *again_bench_row(follower.run_id);
     if (follower.phase != RUN_PHASE_READY || follower.verdict != RUN_PATCH_GOOD) return false;
-    return again_bench_refuses("publish", follower.run_id, "its agent did not start");
+    return again_bench_refuses("publish", follower.run_id, end->said);
 }
 
 static void check_never_started(ctest_t *test, uint8_t engine) {
-    static const agent_end ends[] = {{.exec_error = ENOENT}, {.code = 125}, {.code = 69}, {.code = 75}};
+    static const agent_end ends[] = {{.exec_error = ENOENT, .said = NEVER}, {.code = 125, .said = "its agent was cut off"},
+                                     {.code = 69, .said = NEVER}, {.code = 75, .said = NEVER}};
     for (size_t index = 0; index < sizeof ends / sizeof ends[0]; index++) {
         CHECK(test, first_ready(engine));
         CHECK(test, not_offered(&ends[index]));
@@ -116,6 +119,19 @@ static void t_a_never_started_note_with_opencode_is_not_published(ctest_t *test)
 
 static void t_a_never_started_note_with_agy_is_not_published(ctest_t *test) {
     check_never_started(test, AGAIN_AGY);
+}
+
+static bool said_unchanged(void) {
+    if (!continued()) return false;
+    again_bench_newer(false, false);
+    if (!again_bench_waited()) return false;
+    return again_bench_says("run", follower.run_id, with_run("No change against run ", parent.run_id));
+}
+
+static void t_a_note_that_changed_nothing_is_said_to_have(ctest_t *test) {
+    CHECK(test, first_ready(AGAIN_OPENCODE));
+    CHECK(test, said_unchanged());
+    CHECK(test, again_bench_close());
 }
 
 static void t_a_follow_up_with_opencode_goes_the_whole_way(ctest_t *test) {
@@ -183,6 +199,7 @@ static void t_a_report_that_repeats_the_note_is_shown_with_agy(ctest_t *test) {
 }
 
 CTEST_SUITE("factory_again",
+            {"a_note_that_changed_nothing_is_said_to_have", t_a_note_that_changed_nothing_is_said_to_have},
             {"a_never_started_note_with_opencode_is_not_published",
              t_a_never_started_note_with_opencode_is_not_published},
             {"a_never_started_note_with_agy_is_not_published",

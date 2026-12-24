@@ -101,6 +101,9 @@ static void t_hidden_characters_reach_no_brief(ctest_t *test) {
     CHECK_EQ_U64(test, render(0u, &len), BRIEF_OK);
     CHECK(test, holds(len, "\n> Title: az\n> Labels: label\n>\n> xy\n"));
     CHECK(test, holds(len, "holds:\n\n- [ ] One \xc3\xa9\n"));
+    card_of("Party \u2764\uFE0F!", "a\uFE0F\uFE0Fb", "\U0001F468\u200D\U0001F469\u200D\U0001F467\n## Done when\n- [ ] One\n");
+    CHECK_EQ_U64(test, render(0u, &len), BRIEF_OK);
+    CHECK(test, holds(len, "\n> Title: Party \u2764\uFE0F!\n> Labels: ab\n>\n> \U0001F468\u200D\U0001F469\u200D\U0001F467\n"));
 }
 
 static void t_a_missing_list_is_no_done(ctest_t *test) {

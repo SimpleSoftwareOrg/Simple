@@ -30,8 +30,12 @@ void run_screen_on_show_read(const ev_view *view, const ev_head *head, const run
 void run_screen_on_said_read(const ev_view *view, const ev_head *head, const run_said_read *event, ev_out *out);
 
 void run_screen_view_on_answered(run_view *screen, const ev_head *head, const run_answered *event);
+void run_screen_view_on_again_asked(run_view *screen, const ev_head *head, const run_again_asked *event);
 void run_screen_view_on_patch_ready(run_view *screen, const ev_head *head, const run_patch_ready *event, ev_bytes tail);
 void run_screen_view_on_window(run_view *screen, const ev_head *head, const run_output_window *event, ev_bytes tail);
+void run_screen_blank_note_page(run_screen_patch *patch, uint64_t key);
+void run_screen_view_on_brief_failed(run_view *screen, const ev_head *head, const run_brief_failed *event);
+void run_screen_view_on_follows(run_view *screen, const ev_head *head, const run_follows *event, ev_bytes tail);
 void run_screen_view_on_show_asked(run_view *screen, const ev_head *head, const run_show_asked *event);
 void run_screen_view_on_show_part(run_view *screen, const ev_head *head, const run_show_part *event, ev_bytes tail);
 void run_screen_view_on_tick(run_view *screen, const ev_head *head, const clock_tick *event);

@@ -71,5 +71,31 @@ static void t_a_mixed_text_passes_the_gate_key_for_key(ctest_t *test) {
     CHECK_EQ_U64(test, passed, steps);
 }
 
+static void typing_test_file_keys(ctest_t *test) {
+    uint32_t allowed = 0u;
+    for (uint16_t key = 0u; key <= GUEST_KEY_MAX; key++) {
+        allowed += guest_gate_file_key_allowed(key) ? 1u : 0u;
+    }
+    CHECK_EQ_U64(test, allowed, 50u);
+    CHECK(test, !guest_gate_file_key_allowed(GUEST_KEY_ENTER));
+    CHECK(test, !guest_gate_file_key_allowed(GUEST_KEY_TAB));
+    CHECK(test, !guest_gate_file_key_allowed(GUEST_KEY_ESCAPE));
+    CHECK(test, !guest_gate_file_key_allowed(GUEST_KEY_CTRL));
+}
+
+static void typing_test_file_keys_cover_the_plan(ctest_t *test) {
+    uint32_t outside = 0u;
+    for (uint32_t code_point = 0x20u; code_point <= 0x10FFFFu; code_point++) {
+        key_plan_step steps[KEY_PLAN_STEPS_MAX];
+        uint32_t count = key_plan_goes_in(code_point) ? key_plan_code_point(code_point, steps) : 0u;
+        for (uint32_t step = 0u; step < count; step++) {
+            outside += guest_gate_file_key_allowed(steps[step].key_code) ? 0u : 1u;
+        }
+    }
+    CHECK_EQ_U64(test, outside, 0u);
+}
+
 CTEST_SUITE("guest_gate_typing",
-            {"a_mixed_text_passes_the_gate_key_for_key", t_a_mixed_text_passes_the_gate_key_for_key})
+            {"a_mixed_text_passes_the_gate_key_for_key", t_a_mixed_text_passes_the_gate_key_for_key},
+            {"file_keys", typing_test_file_keys},
+            {"file_keys_cover_the_plan", typing_test_file_keys_cover_the_plan})

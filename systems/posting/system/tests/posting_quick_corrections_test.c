@@ -419,7 +419,7 @@ static void t_quick_a_lost_answer_ends_when_a_person_deleted(ctest_t *test) {
     approval_kit_move_place(test);
     CHECK(test, approval_kit_post_tool(test, POSTING_TOOL_WITHDRAW, "") && approval_kit_says("Simple has deleted nothing"));
     quick_expect(test, 1u, 2u);
-    CHECK(test, approval_kit_post_tool(test, POSTING_TOOL_WITHDRAW, ""));
+    CHECK(test, !approval_kit_post_tool(test, POSTING_TOOL_WITHDRAW, "") && approval_kit_deleted_by_hand(test));
     quick_expect(test, 0u, 0u);
     approval_kit_restart(test);
     quick_expect(test, 0u, 0u);

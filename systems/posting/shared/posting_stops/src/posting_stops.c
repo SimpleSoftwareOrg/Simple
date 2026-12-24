@@ -45,6 +45,19 @@ static bool stop_held(const posting_stop *stop, int64_t time_us) {
     return stop->from_us <= time_us && time_us < stop->until_us;
 }
 
+void posting_stops_pause(posting_stops *stops, uint8_t channel, int64_t time_us, uint32_t wait_s) {
+    const int64_t wait_us = (int64_t)wait_s * 1000000;
+    posting_stops_channel *slot = stops_of(stops, channel);
+    if (slot == NULL || time_us < 0 || time_us > INT64_MAX - wait_us) return;
+    if (time_us + wait_us > slot->paused_until_us) slot->paused_until_us = time_us + wait_us;
+}
+
+uint64_t posting_stops_pause_left_s(const posting_stops *stops, uint8_t channel, int64_t utc) {
+    const int64_t time_us = stops_us(utc);
+    if (channel == 0 || channel > POSTING_STOPS_CHANNELS || stops->channels[channel - 1u].paused_until_us <= time_us) return 0;
+    return ((uint64_t)(stops->channels[channel - 1u].paused_until_us - time_us) + 999999u) / 1000000u;
+}
+
 uint8_t posting_stops_at(const posting_stops *stops, uint8_t channel, int64_t utc) {
     const posting_stops_channel *slot;
     int64_t time_us = stops_us(utc);

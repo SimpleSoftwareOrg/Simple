@@ -14,6 +14,7 @@
 enum { SAID_BENCH_TASK = 7 };
 
 bool said_bench_open(void);
+const evtest *said_bench_view(void);
 evtest_rc said_bench_run(uint64_t run_id);
 evtest_rc said_bench_chunk(uint64_t run_id, uint8_t stream, uint32_t index);
 evtest_rc said_bench_exit(uint64_t run_id, uint32_t chunks, uint8_t truncated);

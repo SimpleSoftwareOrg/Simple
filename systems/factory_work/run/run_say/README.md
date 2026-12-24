@@ -6,7 +6,8 @@ the issue list, results, file names and titles. Pure: each function appends to a
 - `run_screen_sight`: the states of `run.screen`, `run.ledger` and `run.issues`; each may be NULL.
 - `run_screen_row`, `_full`, `_earlier`, `_issues_shown`, `_stopping`: what the sentences depend on, and the page (`../run_look`) as well.
 - `run_screen_say_...`: one sentence each. A state with nothing to say appends nothing.
-- `run_screen_not_started`, `_cut_off_press`: what is said of a run whose agent never started, and to a press of Publish on one that did not finish.
+- `run_screen_say_answer` (`src/run_screen_refusals.c`): the refused press; the table of answers ends with `RUN_ANSWER_GONE`, and an assert holds the two together.
+- `run_screen_say_not_started`, `_cut_off_press`: what is said of a run whose agent never started, and to a press of Publish on one that did not finish. A run that went on from another one is told to try again with a note, because Retry starts without it.
 - `RUN_SCREEN_TITLE_MAX` and the limits beside it: how much of a title or a path is shown, and how many issues are listed.
 
 Words that the tools say too are in `../run_words` and `../run_tools_text`. The states and the questions about them are in `../run_book`.

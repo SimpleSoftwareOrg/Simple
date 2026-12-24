@@ -18,6 +18,8 @@ code 0: done; 1: a clock or the output failed; 2: refused, with one line on stde
 | `hwloop.h` | waits for the next whole second of the steady clock and writes the line |
 | `hwprint.h` | the command `print` |
 | `hwsys.h` | the real files, clocks and output |
+| `hwburn.h` | does a known amount of work and measures it itself |
+| `hwjudge.h` | the line about that work, and its comparison with the report |
 
 ## Reading the numbers
 
@@ -33,6 +35,38 @@ code 0: done; 1: a clock or the output failed; 2: refused, with one line on stde
 - `cpu_ours_limit` and `mem_ours_limit` are the sum over the given groups, empty when one of them has no limit.
 - A late loop does not catch up: `span_ms` is the time that really passed, the rates use it, and `SECONDS` counts passed seconds, not lines.
 - `self_cpu_us` is the program's own processor time per second. Disks, network and temperature are not read yet; their fields are empty.
+
+- `bent` counts the dimensions of a line whose parts had to be cut to fit. That is normal on a busy machine while `others` is near 0: the
+  numbers are read a few milliseconds apart. A group that is a level and a given group too, such as `/` in a container, is read once.
+
+## Is the report right?
+
+`hwcheck` is a second program: it does a known amount of work, and the report must agree within 5%.
+
+    hwcheck burn KIND AMOUNT SECONDS [FOLDER]
+    hwcheck judge LINES TRUTH
+
+- `burn` prints one line of truth: `KIND START FULL END DID`. The times are UTC in milliseconds; from `FULL` on all of the work stands. `DID`
+  is what it measured itself, not what was asked for. `cpu` is thousandths of one thread (1 to 1000), by the process's own processor time.
+  `memory` is touched, `tmpfs` and `cache` are files in `FOLDER` (`.` when not given), each 1 to 512 MiB; `DID` is in KiB. The file loses its
+  name as soon as it is open, so nothing stays behind, also after a crash.
+- `judge` takes the lines that end in the 5 seconds before `START` off the lines between `FULL` and `END`, and prints one row per step.
+  `cpu` is compared with `cpu_ours`, `memory` and `tmpfs` with `mem_ours`; `cache` must leave `mem_ours` where it was. A missing second or an
+  empty field in this time is bad. Exit code of both
+  commands 0: good; 1: a bad step, or the work failed; 2: refused.
+
+`check.sh inside IMAGE PROGRAMS FOLDER` runs the sampler and four steps of 20 seconds in a container with 2 threads and 1 GiB, and checks that
+the sizes in the report are these limits. `PROGRAMS` is a folder with both programs, `IMAGE` any local image with `sh` that can run them;
+nothing is downloaded. `FOLDER` lies on a disk; what is written there (at most 300 MiB) is deleted at the end. It is not run in CI: shared
+machines are too noisy.
+
+By hand, once after a change of the arithmetic, the sampler runs outside the container:
+
+    check.sh outside IMAGE PROGRAMS FOLDER
+    check.sh outside IMAGE PROGRAMS FOLDER /init.scope
+
+The first run gives the sampler the group of the container, from `/proc/PID/cgroup` of its first process, and must be good. The second names a
+wrong group and must be bad.
 
 ## The parts
 

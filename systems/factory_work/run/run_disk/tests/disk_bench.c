@@ -94,6 +94,10 @@ static const evtest_need_config bench_clock = {
     .wake_kind = RUN_CLOCK_WAKE,
     .posters = BENCH_POSTERS};
 
+const evtest *disk_bench_view(void) {
+    return &bench_kit.bench;
+}
+
 bool disk_bench_open(void) {
     evtest_config config = {.system_name = "factory", .subsystem = &bench_subsystem, .module = "run.disk",
                             .area = bench_area, .area_bytes = sizeof bench_area,

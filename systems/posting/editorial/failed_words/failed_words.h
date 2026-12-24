@@ -11,7 +11,8 @@ typedef struct failed_words_case {
     core_str_t told;
     uint16_t http_status;
     uint8_t actor;
-    uint8_t reserved[5];
+    uint8_t held_why;
+    uint8_t reserved[4];
 } failed_words_case;
 
 void failed_words_why(posting_view_buf *buf, const failed_words_case *item);

@@ -120,10 +120,10 @@ static void t_content_bind_audit_state_done_driver_failure_fallback(ctest_t *tes
 }
 
 static void t_content_bind_audit_state_untypeable_answer_count(ctest_t *test) {
-    static const char bad_text[] = "{\"title\":\"Caf\xC3\xA9\"}";
+    static const char bad_text[] = "{\"title\":\"Caf\xE2\x80\xAE\"}";
     static const char envelope[] =
         "{\"jsonrpc\":\"2.0\",\"id\":1,\"result\":{\"content\":[{\"type\":\"text\","
-        "\"text\":\"{\\\"title\\\":\\\"Caf\xC3\xA9\\\"}\"}],\"isError\":false}}";
+        "\"text\":\"{\\\"title\\\":\\\"Caf\xE2\x80\xAE\\\"}\"}],\"isError\":false}}";
     const unsigned char *ptr = NULL;
     ev_head head;
     work_club_fail_detail detail;

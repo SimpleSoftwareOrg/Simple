@@ -378,8 +378,8 @@ static void t_cancel_without_delete_alerts(ctest_t *test) {
     follow_hex(post_id, hex);
     (void)snprintf(args, sizeof args, "{\"post_id\":\"%s\"}", hex);
     follow_call_tool(test, POSTING_TOOL_WITHDRAW, 20u, args);
-    CHECK(test, follow_records_contain("Withdrawn post "));
-    CHECK_EQ_U64(test, follow_alert_count(POSTING_ALERT_PUB_ATTENTION, 3u), 0u);
+    CHECK(test, !follow_records_contain("Withdrawn post ") && follow_records_contain("call resolve with pub_id="));
+    CHECK_EQ_U64(test, follow_alert_count(POSTING_ALERT_PUB_ATTENTION, 3u), 1u);
 }
 
 static void t_person_withdraw_deletes_live_with_can_delete(ctest_t *test) {

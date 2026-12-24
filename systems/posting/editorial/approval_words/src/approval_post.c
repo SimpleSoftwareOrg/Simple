@@ -154,10 +154,52 @@ static bool only_says_online(const approval_words_case *item, const approval_wor
     return item->why == POSTING_APPROVAL_OK && item->online != 0 && post->state == EDITORIAL_POST_DRAFT;
 }
 
+static bool ended_with_its_event(const approval_words_post *post) {
+    return post->reason == EDITORIAL_WITHDRAW_EVENT_CANCELLED || post->reason == EDITORIAL_WITHDRAW_EVENT_REMOVED;
+}
+
+static const char *why_it_goes(uint8_t withdrawn_for) {
+    if (withdrawn_for == EDITORIAL_FOLLOW_ALERT_PERSON) return "online: this post was withdrawn and its message is still online.";
+    if (withdrawn_for == EDITORIAL_FOLLOW_ALERT_CANCELLED) return "online: the event was cancelled, and the message of this post is still online.";
+    if (withdrawn_for == EDITORIAL_FOLLOW_ALERT_REMOVED) return "online: the event was removed, and the message of this post is still online.";
+    return "online: this post is to be taken down, and its message is still online.";
+}
+
+static bool stays_by_itself(const approval_words_post *post, uint8_t why) {
+    if (post->next.is_withdrawn == 0) return true;
+    return post->state == EDITORIAL_POST_WITHDRAWN_STATE && (why == POSTING_APPROVAL_OK || ended_with_its_event(post));
+}
+
+static bool may_be_approved(const approval_words_post *post, const approval_words_case *item) {
+    if (item->why == POSTING_APPROVAL_OLD_CAME) return item->found->approve_again != 0;
+    return post->state == EDITORIAL_POST_DRAFT && item->why == POSTING_APPROVAL_OK;
+}
+
+static bool brings_it_back(const approval_words_post *post, const approval_words_case *item) {
+    if (!may_be_approved(post, item)) return false;
+    return item->found->edits_live != 0 && post->next.typed.len == 0u && post->next.is_moved == 0;
+}
+
+static bool say_withdrawn(posting_view_buf *buf, const approval_words_post *post, const approval_words_case *item) {
+    if (stays_by_itself(post, item->why)) return false;
+    posting_view_buf_cstr(buf, why_it_goes(post->next.withdrawn_for));
+    posting_view_buf_cstr(buf, " To end it, ");
+    if (post->next.typed.len != 0u) posting_view_put_look_first(buf, post->next.typed, POSTING_LINES_LOOK_STEP);
+    posting_view_buf_cstr(buf, "delete it there by hand, then call resolve as `alerts` says.");
+    if (brings_it_back(post, item)) {
+        posting_view_buf_cstr(buf, " Or approve this new text: then the post is wanted again and the text changes the live message.");
+    } else if (item->why != POSTING_APPROVAL_OK) {
+        posting_view_buf_cstr(buf, " A new text does not go out: ");
+        approval_words_put_why(buf, item);
+    }
+    posting_view_buf_raw(buf, "\n", 1u);
+    return true;
+}
+
 static void say_state(posting_view_buf *buf, const approval_words_post *post, posting_content_approval *found) {
     approval_words_case item = case_of(post, found);
-    if (say_rejected(buf, post, found)) return;
-    item.online = found->is_live != 0 || found->older_live != 0 || found->without_number != 0 ? 1u : 0u;
+    if (say_withdrawn(buf, post, &item) || say_rejected(buf, post, found)) return;
+    item.online = posting_content_stays_online(found) || found->without_number != 0 ? 1u : 0u;
     if (only_says_online(&item, post, found)) {
         say_online(buf, &item);
         return;

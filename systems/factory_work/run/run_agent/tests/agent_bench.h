@@ -20,6 +20,7 @@ enum {
 };
 
 bool agent_bench_open(void);
+const evtest *agent_bench_view(void);
 evtest_rc agent_bench_want(uint64_t run_id);
 evtest_rc agent_bench_chunk(uint64_t run_id, uint32_t index, const char *bytes, uint32_t len);
 evtest_rc agent_bench_stderr(uint64_t run_id, uint32_t index, const char *bytes);

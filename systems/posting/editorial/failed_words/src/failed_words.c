@@ -4,6 +4,10 @@
 #include "systems/posting/editorial/post_moves/post_moves.h"
 #include "systems/posting/shared/posting_approval/posting_approval.h"
 
+static bool is_old_in_the_way(uint8_t held_why) {
+    return held_why == POSTING_APPROVAL_OLD_ONLINE || held_why == POSTING_APPROVAL_OLD_CAME || held_why == POSTING_APPROVAL_UNCLEAR;
+}
+
 void failed_words_why(posting_view_buf *buf, const failed_words_case *item) {
     if (item->told.len > 0 && item->told.ptr != NULL) {
         posting_view_buf_plain(buf, item->told.ptr, item->told.len);
@@ -14,6 +18,10 @@ void failed_words_why(posting_view_buf *buf, const failed_words_case *item) {
     } else if (item->http_status != 0) {
         posting_view_buf_cstr(buf, "the platform refused it with status ");
         posting_view_buf_u64(buf, item->http_status);
+    } else if (is_old_in_the_way(item->held_why)) {
+        posting_view_buf_cstr(buf, "Simple did not send it; an older message of this post may still be online, and a new text is not sent beside it");
+    } else if (item->held_why != POSTING_CONTENT_NOT_HELD) {
+        posting_view_buf_cstr(buf, "Simple did not send it, the reason is not known");
     } else {
         posting_view_buf_cstr(buf, "it was refused, no reason was given");
     }

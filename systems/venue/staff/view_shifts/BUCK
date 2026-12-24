@@ -140,3 +140,15 @@ c_fuzz(
     srcs = ["tests/view_shifts_fuzz.c"],
     deps = [":bench", ":model", "//lib/rt/evtest:evtest"],
 )
+
+c_test(
+    name = "view_shifts_mine_rows_test",
+    srcs = ["tests/view_shifts_mine_rows_test.c"],
+    deps = [":bench", "//lib/fmt/jw:jw", "//lib/rt/evtest:evtest"],
+)
+
+c_test(
+    name = "view_shifts_orphan_test",
+    srcs = ["tests/view_shifts_orphan_test.c"],
+    deps = [":bench", "//lib/rt/evtest:evtest"],
+)

@@ -5,7 +5,7 @@
 #include "systems/posting/shared/posting_phase/posting_phase.h"
 #include "systems/posting/shared/posting_picture_form/posting_picture_form.h"
 
-static char words_room[APPROVAL_WORDS_MAX];
+static char words_room[2 * APPROVAL_WORDS_MAX];
 static posting_content_state words_content;
 static posting_content_approval words_found;
 static char words_before[APPROVAL_WORDS_BEGUN + 1][APPROVAL_WORDS_MAX];
@@ -87,6 +87,12 @@ static void t_a_new_text_beside_the_old_post_is_not_planned(ctest_t *test) {
                           " it is; withdraw would take it back."));
 }
 
+static void t_an_older_message_that_came_is_changed_by_a_new_approval(ctest_t *test) {
+    CHECK(test, words_are(POSTING_APPROVAL_OLD_CAME, NULL,
+                          "Not planned: this text was approved as a new post, and then an older message of this post turned out to be online."
+                          " Look at it with show, then approve it again for that message."));
+}
+
 static void t_every_cause_has_its_own_words(ctest_t *test) {
     static const posting_content_approval found = {.written_start_utc = 1, .event_start_utc = 2};
     memset(&words_content, 0, sizeof words_content);
@@ -106,6 +112,9 @@ static void t_the_shown_cause_follows_the_state_of_the_post(ctest_t *test) {
     CHECK_EQ_U64(test, approval_words_why(&found, EDITORIAL_POST_STALE_STATE), 8);
     CHECK_EQ_U64(test, approval_words_why(&found, EDITORIAL_POST_WITHDRAWN_STATE), 8);
     CHECK_EQ_U64(test, approval_words_why(&found, EDITORIAL_POST_APPROVED_STATE), 7);
+    found = (posting_content_approval){.lost_why = POSTING_APPROVAL_OLD_CAME, .approve_again = 1};
+    CHECK_EQ_U64(test, approval_words_why(&found, EDITORIAL_POST_STALE_STATE), POSTING_APPROVAL_OLD_CAME);
+    found = (posting_content_approval){.send_why = 7, .edit_why = 10};
     found.for_edit = 1;
     CHECK_EQ_U64(test, approval_words_why(&found, EDITORIAL_POST_SCHEDULED_STATE), 7);
     found.edit_why = 0;
@@ -247,7 +256,7 @@ static bool words_hidden_by_hand(const char *typed, uint8_t is_moved) {
     approval_words_hidden(&buf, &post);
     return core_str_eq((core_str_t){words_room, buf.used},
                        core_str_from_cstr("the event is hidden in the calendar, but this post is still online. To take it down, delete it there by hand,"
-                                          " then call withdraw"));
+                                          " then call withdraw and do what its answer says"));
 }
 
 static void t_a_message_simple_cannot_delete_is_deleted_by_hand(ctest_t *test) {
@@ -262,7 +271,58 @@ static void t_a_message_simple_cannot_delete_is_deleted_by_hand(ctest_t *test) {
     CHECK(test, words_hidden_by_hand("", 0));
 }
 
+static bool words_promise_a_change(pub_follow_next next) {
+    static const uint8_t post_id[EDITORIAL_ID_BYTES] = {5};
+    static const char STAYS[] = "online: this post was withdrawn and its message is still online.";
+    const approval_words_post post = {.content = &words_content, .post_id = post_id, .event_id = words_content.posts[0].event_id, .next = next,
+                                      .revision = 2, .channel = 1, .state = EDITORIAL_POST_DRAFT};
+    posting_view_buf buf = {.data = words_room, .cap = sizeof words_room - 1u};
+    memset(words_room, 0, sizeof words_room);
+    approval_words_show(&buf, &post);
+    return strstr(words_room, STAYS) != NULL && strstr(words_room, "the text changes the live message") != NULL;
+}
+
+static void t_only_a_message_simple_can_change_is_promised_a_change(ctest_t *test) {
+    pub_follow_next next = {.is_withdrawn = 1, .withdrawn_for = EDITORIAL_FOLLOW_ALERT_PERSON};
+    posting_content_post *post = &words_content.posts[0];
+    memset(&words_content, 0, sizeof words_content);
+    words_content.channels[0] = (posting_content_channel){.has_desc = 1, .desc = {.flags = EDITORIAL_CHAN_CAN_EDIT, .mode = EDITORIAL_MODE_API}};
+    *post = (posting_content_post){.post_id = {5}, .revision = 2, .text_bytes = 4, .channel = 1, .state = EDITORIAL_POST_DRAFT, .lang = {'e', 'n'},
+                                   .older_live = 1, .used = 1, .text = "Text"};
+    posting_approval_mark_no_event(post->event_id);
+    CHECK(test, words_promise_a_change(next));
+    next.is_moved = 1;
+    CHECK(test, !words_promise_a_change(next));
+    next.is_moved = 0;
+    next.typed = core_str_from_cstr("42");
+    CHECK(test, !words_promise_a_change(next));
+    CHECK(test, strstr(words_room, "is still online. To end it, ") != NULL);
+}
+
+static bool words_of_a_cancelled_event(uint8_t state, uint8_t withdrawn_for, const char *needle) {
+    static const uint8_t post_id[EDITORIAL_ID_BYTES] = {5};
+    const approval_words_post post = {.content = &words_content, .post_id = post_id, .event_id = words_content.posts[0].event_id,
+                                      .next = {.is_withdrawn = 1, .withdrawn_for = withdrawn_for}, .revision = 2, .channel = 1, .state = state,
+                                      .reason = state == EDITORIAL_POST_WITHDRAWN_STATE ? EDITORIAL_WITHDRAW_EVENT_CANCELLED : 0};
+    posting_view_buf buf = {.data = words_room, .cap = sizeof words_room - 1u};
+    memset(words_room, 0, sizeof words_room);
+    approval_words_show(&buf, &post);
+    return strstr(words_room, needle) != NULL;
+}
+
+static void t_only_a_person_is_said_to_have_withdrawn_a_post(ctest_t *test) {
+    CHECK(test, words_of_a_cancelled_event(EDITORIAL_POST_DRAFT, EDITORIAL_FOLLOW_ALERT_PERSON, "online: this post was withdrawn and its message"));
+    CHECK(test, words_of_a_cancelled_event(EDITORIAL_POST_DRAFT, EDITORIAL_FOLLOW_ALERT_CANCELLED, "online: the event was cancelled, and the message"));
+    CHECK(test, words_of_a_cancelled_event(EDITORIAL_POST_DRAFT, EDITORIAL_FOLLOW_ALERT_REMOVED, "online: the event was removed, and the message"));
+    CHECK(test, words_of_a_cancelled_event(EDITORIAL_POST_DRAFT, EDITORIAL_FOLLOW_ALERT_PLACE_MOVED, "online: this post is to be taken down, and"));
+    CHECK(test, strstr(words_room, "withdrawn") == NULL);
+    CHECK(test, !words_of_a_cancelled_event(EDITORIAL_POST_WITHDRAWN_STATE, EDITORIAL_FOLLOW_ALERT_CANCELLED, " To end it, "));
+}
+
 CTEST_SUITE("approval_words",
+            {"only_a_person_is_said_to_have_withdrawn_a_post", t_only_a_person_is_said_to_have_withdrawn_a_post},
+            {"only_a_message_simple_can_change_is_promised_a_change", t_only_a_message_simple_can_change_is_promised_a_change},
+            {"an_older_message_that_came_is_changed_by_a_new_approval", t_an_older_message_that_came_is_changed_by_a_new_approval},
             {"a_new_text_beside_the_old_post_is_not_planned", t_a_new_text_beside_the_old_post_is_not_planned},
             {"the_end_of_an_event_outweighs_its_start", t_the_end_of_an_event_outweighs_its_start},
             {"a_message_simple_cannot_delete_is_deleted_by_hand", t_a_message_simple_cannot_delete_is_deleted_by_hand},

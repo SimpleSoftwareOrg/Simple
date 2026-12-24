@@ -109,6 +109,7 @@ static void open_world(const char *key, const char *toolchains) {
     dirs.key = key;
     dirs.toolchains = toolchains;
     dirs.model.sys = &fake_model;
+    dirs.scan = "/s/factory-scan";
     made_count = 0;
     opened_count = 0;
     closed_count = 0;
@@ -168,7 +169,6 @@ static void t_a_start_needs_the_key_file_and_the_toolchains(ctest_t *test) {
 static void t_a_start_needs_the_login_file(ctest_t *test) {
     open_world("/k/model.key", "");
     dirs.login = true;
-    dirs.scan = "/s/factory-scan";
     key_text = "not a key, and never read";
     CHECK(test, factory_dirs_refusal(&dirs) == NULL);
     CHECK_EQ_I64(test, factory_dirs_open(&dirs, "gh", 2u), OPENED_FD);
@@ -181,18 +181,35 @@ static void t_a_start_needs_the_login_file(ctest_t *test) {
     CHECK_EQ_I64(test, factory_dirs_open(&dirs, "gh", 2u), FACTORY_DIRS_FAILED);
 }
 
-static void t_a_scan_that_changed_ends_the_next_run(ctest_t *test) {
+static void check_changed_scan(ctest_t *test, bool login) {
     open_world("/k/model.key", "");
-    dirs.login = true;
-    dirs.scan = "/s/factory-scan";
+    dirs.login = login;
     CHECK_EQ_I64(test, factory_dirs_open(&dirs, "gh", 2u), OPENED_FD);
     rules_changed = true;
     CHECK(test, factory_leaks_refusal(&dirs.model, dirs.scan) != NULL);
     CHECK_EQ_STR(test, factory_dirs_refusal(&dirs), factory_leaks_refusal(&dirs.model, dirs.scan));
     CHECK_EQ_I64(test, factory_dirs_open(&dirs, "gh", 2u), FACTORY_DIRS_FAILED);
-    dirs.login = false;
-    CHECK_EQ_I64(test, factory_dirs_open(&dirs, "gh", 2u), OPENED_FD);
     rules_changed = false;
+    CHECK_EQ_I64(test, factory_dirs_open(&dirs, "gh", 2u), OPENED_FD);
+}
+
+static void t_a_scan_that_changed_ends_the_next_run(ctest_t *test) {
+    check_changed_scan(test, true);
+    check_changed_scan(test, false);
+}
+
+static void t_the_scan_for_the_key_alone_is_refused_by_name(ctest_t *test) {
+    const char *refusal;
+    open_world("/k/model.key", "");
+    dirs.scan = "/k/factory-scan";
+    refusal = factory_dirs_refusal(&dirs);
+    CHECK(test, refusal != NULL && strstr(refusal, "FACTORY_SCAN_FILE") != NULL);
+    CHECK(test, refusal != NULL && strstr(refusal, "as factory-scan-key (apps/factory/leaks/README.md)") != NULL);
+    CHECK_EQ_I64(test, factory_dirs_open(&dirs, "gh", 2u), FACTORY_DIRS_FAILED);
+    dirs.key = "";
+    CHECK(test, factory_dirs_refusal(&dirs) == NULL);
+    dirs.key = NULL;
+    CHECK(test, factory_dirs_refusal(&dirs) == NULL);
 }
 
 CTEST_SUITE("factory_dirs",
@@ -200,4 +217,5 @@ CTEST_SUITE("factory_dirs",
             {"a_run_gets_its_cache_and_the_toolchains_place", t_a_run_gets_its_cache_and_the_toolchains_place},
             {"a_start_needs_the_login_file", t_a_start_needs_the_login_file},
             {"a_scan_that_changed_ends_the_next_run", t_a_scan_that_changed_ends_the_next_run},
+            {"the_scan_for_the_key_alone_is_refused_by_name", t_the_scan_for_the_key_alone_is_refused_by_name},
             {"a_start_needs_the_key_file_and_the_toolchains", t_a_start_needs_the_key_file_and_the_toolchains})

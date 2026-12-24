@@ -13,7 +13,7 @@ This module maps `run_id` to `site_key` by folding `work.run_started` in a 64-en
 
 ## Stop classification
 
-`work.run_ended.stop_reason` is locked to `0..10` in `work.lock`.
+`work.run_ended.stop_reason` is locked to `0..11` in `work.lock`.
 `WORK_STOP_UNEXPECTED_SCREEN` (2) is the stop reason `run` emits for blockers, warnings, unexpected screens, and
 refusals (`WORK_QID_NO_BLOCKER`, `WORK_QID_SCREEN_MATCHES`, and guest refusals); it applies the warning rest.
 `WORK_STOP_VERIFIER_REFUSED` (10) also applies the same warning rest and records a warning for the site.

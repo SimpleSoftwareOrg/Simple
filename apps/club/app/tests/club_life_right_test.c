@@ -79,7 +79,8 @@ static void right_corrected(ctest_t *test, uint8_t channel, bool restarts) {
 static void right_taken_down(ctest_t *test, uint8_t channel) {
     CHECK(test, club_life_withdraw(right_post) && right_is_named(channel));
     CHECK(test, club_life_pass(RIGHT_SETTLE_S) && right_alert_names_it(channel));
-    CHECK(test, club_life_twins_remove(right_of[channel].right) && club_life_withdraw(right_post));
+    CHECK(test, club_life_twins_remove(right_of[channel].right));
+    CHECK(test, !club_life_withdraw(right_post) && club_life_advice_answer("not_online"));
 }
 
 static void right_withdrawn(ctest_t *test, uint8_t channel, bool restarts) {

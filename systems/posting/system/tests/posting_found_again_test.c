@@ -222,6 +222,25 @@ static void t_found_again_beside_the_new_one(ctest_t *test) {
     CHECK_EQ_U64(test, approval_kit_calls(), calls);
 }
 
+static void t_found_again_both_are_withdrawn(ctest_t *test) {
+    const e2e_chan_spec chan = {.channel = FOUND_GOOGLE, .mode = 1, .service = FOUND_GOOGLE, .flags = EDITORIAL_CHAN_CAN_EDIT, .image_max = 4,
+                                .outcome_class = 1};
+    found_closed(test);
+    found_new_goes(test);
+    found_answer(test, 200, FOUND_NEW);
+    found_confirmed(test);
+    CHECK_EQ_I64(test, e2e_set_channel(approval_kit_bench(), &chan), EVSTEP_DONE);
+    CHECK(test, approval_kit_post_tool(test, POSTING_TOOL_WITHDRAW, ""));
+    CHECK(test, approval_kit_tool(test, POSTING_TOOL_ALERTS, "{}"));
+    CHECK(test, approval_kit_says("reason=two posts are online: this old one and the new one old_message=old41 "));
+    CHECK(test, found_resolve(test, ""));
+    CHECK(test, approval_kit_says("Two posts are online: this old one and the new one. Delete the old one by hand"));
+    CHECK(test, found_resolve(test, ",\"outcome\":\"not_online\""));
+    CHECK(test, approval_kit_tool(test, POSTING_TOOL_ALERTS, "{}"));
+    CHECK(test, approval_kit_says("alerts: 1 "));
+    CHECK(test, !approval_kit_says("two posts are online"));
+}
+
 static void t_found_again_while_the_new_one_is_on_its_way(ctest_t *test) {
     found_closed(test);
     found_new_goes(test);
@@ -311,6 +330,7 @@ CTEST_SUITE("posting_found_again",
             {"an_approved_text_does_not_go_out", t_found_again_an_approved_text_does_not_go_out},
             {"a_planned_send_stops", t_found_again_a_planned_send_stops},
             {"withdraw_takes_it_down", t_found_again_withdraw_takes_it_down},
+            {"both_are_withdrawn", t_found_again_both_are_withdrawn},
             {"beside_the_new_one", t_found_again_beside_the_new_one},
             {"while_the_new_one_is_on_its_way", t_found_again_while_the_new_one_is_on_its_way},
             {"and_the_new_one_was_refused", t_found_again_and_the_new_one_was_refused},

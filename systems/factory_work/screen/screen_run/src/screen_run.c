@@ -3,6 +3,7 @@
 #include <stdint.h>
 #include <string.h>
 
+#include "lib/fmt/hmac/hmac.h"
 #include "systems/factory_work/screen/screen_run/src/screen_run_glue.h"
 
 enum { SCREEN_RUN_TEN = 10 };
@@ -109,8 +110,9 @@ static bool screen_run_limit(a2ui_scratch_t *scratch, core_str_t context, const 
 }
 
 static uint8_t screen_run_what(a2ui_scratch_t *scratch, core_str_t context) {
-    bool said = screen_run_open(scratch, context) && screen_run_member(&scratch->pull, "what", SCREEN_RUN_DIGITS) == RUN_SHOW_SAID;
-    return said ? RUN_SHOW_SAID : RUN_SHOW_PATCH;
+    uint64_t what = screen_run_open(scratch, context) ? screen_run_member(&scratch->pull, "what", SCREEN_RUN_DIGITS) : 0u;
+    if (what == RUN_SHOW_SAID) return RUN_SHOW_SAID;
+    return what == RUN_SHOW_NOTE ? RUN_SHOW_NOTE : RUN_SHOW_PATCH;
 }
 
 static bool screen_run_decode(screen_run_scratch *scratch, core_str_t line) {
@@ -150,6 +152,33 @@ bool screen_run_read_start(screen_run_scratch *scratch, core_str_t line, run_sta
     return true;
 }
 
+static core_str_t screen_run_text(a2ui_scratch_t *scratch, core_str_t context, const char *name) {
+    jpull_tok_t token = {.kind = JP_ERROR};
+    if (!screen_run_open(scratch, context) || !screen_run_find(&scratch->pull, name)) return (core_str_t){NULL, 0};
+    return jpull_next(&scratch->pull, &token) == JP_STRING ? token.text : (core_str_t){NULL, 0};
+}
+
+static bool screen_run_is(const a2ui_action_t *action, const char *name) {
+    return screen_run_same(action->surface_id, action->surface_id_len, "run") && screen_run_same(action->name, action->name_len, name);
+}
+
+bool screen_run_read_again(screen_run_scratch *scratch, core_str_t line, run_again_asked *asked) {
+    core_str_t context;
+    core_str_t hash;
+    core_str_t note;
+    *asked = (run_again_asked){.source = RUN_SOURCE_SCREEN};
+    if (!screen_run_decode(scratch, line) || !screen_run_is(&scratch->event.action, "again")) return false;
+    context = screen_run_context(&scratch->event.action, line);
+    asked->run_id = screen_run_id(&scratch->wire, context);
+    hash = screen_run_text(&scratch->wire, context, "patch");
+    if (asked->run_id == 0u || !hmac_hex_decode(hash.ptr, hash.len, asked->patch)) return false;
+    note = screen_run_text(&scratch->wire, context, "note");
+    if (note.ptr == NULL || note.len > sizeof scratch->note || core_str_trim(note).len == 0u) return false;
+    memcpy(scratch->note, note.ptr, note.len);
+    asked->note_bytes = note.len & UINT16_MAX;
+    return true;
+}
+
 bool screen_run_read_show(screen_run_scratch *scratch, core_str_t line, run_show_asked *asked) {
     const a2ui_action_t *action = &scratch->event.action;
     core_str_t context;
@@ -168,6 +197,13 @@ bool screen_run_read_show(screen_run_scratch *scratch, core_str_t line, run_show
     return true;
 }
 
+static void send_again(ev_out *out, const run_again_asked *asked, const char *note) {
+    unsigned char *tail = screen_run_emit_again(out, asked, asked->note_bytes);
+    if (tail == NULL) return;
+    memcpy(tail, note, asked->note_bytes);
+    ev_commit(out);
+}
+
 void screen_run_on_action(const ev_view *view, const ev_head *head, const ui_action *event, ev_out *out) {
     uint32_t scratch_bytes = 0;
     uint32_t tail_bytes = 0;
@@ -177,9 +213,11 @@ void screen_run_on_action(const ev_view *view, const ev_head *head, const ui_act
     run_asked asked;
     run_start_asked start;
     run_show_asked show;
+    run_again_asked again;
     (void)head;
     if (scratch == NULL || scratch_bytes < sizeof *scratch || tail == NULL || tail_bytes != event->bytes) return;
     if (screen_run_read(scratch, line, &asked)) (void)screen_run_emit_asked(out, &asked);
     else if (screen_run_read_start(scratch, line, &start)) (void)screen_run_emit_start(out, &start);
     else if (screen_run_read_show(scratch, line, &show)) (void)screen_run_emit_show(out, &show);
+    else if (screen_run_read_again(scratch, line, &again)) send_again(out, &again, scratch->note);
 }

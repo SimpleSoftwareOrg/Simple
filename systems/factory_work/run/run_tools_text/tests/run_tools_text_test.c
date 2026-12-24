@@ -267,12 +267,12 @@ static void t_a_patch_with_the_key_is_named_in_words(ctest_t *test) {
     fresh();
     run_tools_say_run(&text, &view);
     CHECK(test, core_str_starts_with(core_buf_str(&text), core_str_from_cstr(
-        "run: 9\nissue: 5\nstate: failed at harvest (the patch or the report contains the model key)\n")));
+        "run: 9\nissue: 5\nstate: failed at harvest (a key or a login token is in the patch or in the report)\n")));
     row.reason = PATCH_NOT_CHECKED;
     fresh();
     run_tools_say_run(&text, &view);
     CHECK(test, core_str_starts_with(core_buf_str(&text), core_str_from_cstr(
-        "run: 9\nissue: 5\nstate: failed at harvest (the check for the model key could not be done)\n")));
+        "run: 9\nissue: 5\nstate: failed at harvest (the patch and the report could not be checked for keys and login tokens)\n")));
 }
 
 static void hold_log(const char *lines, uint32_t count) {
@@ -390,7 +390,8 @@ static void t_every_word_is_known(ctest_t *test) {
     CHECK_EQ_STR(test, run_tools_phase_word(RUN_PHASE_DISCARDED + 1), "unknown");
     CHECK_EQ_STR(test, run_tools_outcome_word(&crashed), "crashed");
     CHECK_EQ_STR(test, run_tools_cause_word(RUN_AGENT_CAUSE_SILENT), "no result reported");
-    CHECK_EQ_STR(test, run_tools_cause_word(RUN_AGENT_CAUSE_SILENT + 1), "unknown");
+    CHECK_EQ_STR(test, run_tools_cause_word(RUN_AGENT_CAUSE_NO_ANSWER), "no answer from the service, the login is not to blame");
+    CHECK_EQ_STR(test, run_tools_cause_word(RUN_AGENT_CAUSE_NO_ANSWER + 1), "unknown");
     CHECK_EQ_STR(test, run_tools_verdict_word(RUN_PATCH_BAD_MODE), "a bad file mode");
     CHECK_EQ_STR(test, run_tools_pull_word(RUN_PULL_CLOSED), "closed");
     CHECK_EQ_STR(test, run_tools_stage_word(RUN_STAGE_DISCARD), "discard");
@@ -402,9 +403,9 @@ static void t_every_word_is_known(ctest_t *test) {
     CHECK_EQ_STR(test, run_tools_reason_word(RUN_STAGE_PUBLISH, RUN_WHY_BRANCH),
                  "the branch on the server was moved or does not stand on the base of the run");
     CHECK_EQ_STR(test, run_tools_reason_word(RUN_STAGE_PUBLISH, RUN_WHY_SECRET),
-                 "the patch or the text of the pull request contains the model key");
+                 "the patch or the text of the pull request contains a key or a login token");
     CHECK_EQ_STR(test, run_tools_reason_word(RUN_STAGE_PUBLISH, RUN_WHY_UNCHECKED),
-                 "the patch or the text of the pull request could not be checked for the model key, publish again");
+                 "the patch or the text of the pull request could not be checked for keys and login tokens, publish again");
     CHECK_EQ_STR(test, run_tools_reason_word(RUN_STAGE_BRIEF, RUN_BRIEF_WHY_NO_DONE), "the issue has no Done-when list");
     CHECK_EQ_STR(test, run_tools_reason_word(RUN_STAGE_BRIEF, RUN_BRIEF_WHY_STORE), "the brief cannot be stored");
     CHECK_EQ_STR(test, run_tools_reason_word(RUN_STAGE_BRIEF, RUN_BRIEF_WHY_STOPPED), "stopped by order");

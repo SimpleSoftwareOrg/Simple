@@ -6,12 +6,28 @@ void pub_follow_left_name(const publications_book *pubs, const publications_reco
     told->url = publications_url(pubs, record);
 }
 
-static void tell_what_holds(const pub_follow_facts *facts, const publications_record *record, resolve_words_deletion *told) {
+static bool is_told(const pub_follow_facts *facts, const publications_record *record) {
+    if (pub_follow_left_not_asked(facts, record)) return true;
+    return pub_follow_left_needs_word(facts, record);
+}
+
+static bool is_tried(const pub_follow_facts *facts, const posts_entry *entry, const publications_record *record) {
+    return entry->state == EDITORIAL_POST_WITHDRAWN_STATE || !pub_follow_left_not_asked(facts, record);
+}
+
+static bool is_not_known(const publications_record *record, pub_follow_hold hold) {
+    return record->remote_id_bytes == 0 && record->due_utc != 0 && hold != PUB_FOLLOW_HOLD_CHANNEL;
+}
+
+static void tell_what_holds(const pub_follow_facts *facts, const posts_entry *entry, const publications_record *record,
+                            resolve_words_deletion *told) {
     const pub_follow_hold hold = pub_follow_deletion_hold(facts->pubs, facts->content, record);
-    if (record->remote_id_bytes == 0 && record->due_utc != 0 && hold != PUB_FOLLOW_HOLD_CHANNEL) {
+    if (pub_follow_left_needs_word(facts, record)) told->gone_pub_id = record->pub_id;
+    if (is_not_known(record, hold)) {
         told->is_unknown = 1u;
         return;
     }
+    if (hold == PUB_FOLLOW_HOLD_NONE && is_tried(facts, entry, record)) told->is_stuck = 1u;
     if (hold == PUB_FOLLOW_HOLD_TYPED) told->is_typed = 1u;
     if (hold == PUB_FOLLOW_HOLD_CHANNEL) told->is_never = 1u;
     if (hold == PUB_FOLLOW_HOLD_PLACE) told->is_moved = 1u;
@@ -23,16 +39,16 @@ void pub_follow_left_tell(posting_view_buf *buf, const pub_follow_facts *facts, 
     uint32_t count = publications_count(facts->pubs);
     for (uint32_t index = 0; index < count; index++) {
         const publications_record *record = publications_at(facts->pubs, index);
-        if (pub_follow_left_of_post(record, entry) && pub_follow_left_not_asked(facts, record)) tell_what_holds(facts, record, &told);
+        if (pub_follow_left_of_post(record, entry) && is_told(facts, record)) tell_what_holds(facts, entry, record, &told);
     }
     resolve_words_put_deletion(buf, &told);
 }
 
 void pub_follow_left_say(posting_view_buf *buf, const pub_follow_left *left) {
     const publications_record *record = left->record;
-    resolve_words_old old = {.typed_number = pub_follow_typed_number_of(left->facts.pubs, record)};
+    resolve_words_old old = {.pub_id = record->pub_id, .is_beside = pub_follow_left_spares_new(left) ? 1u : 0u,
+                             .typed_number = pub_follow_typed_number_of(left->facts.pubs, record)};
     if (pub_follow_deletion_lost(left->facts.follow, record->pub_id, record->channel)) old.why = RESOLVE_WORDS_STAY_LOST;
     if (pub_follow_deletion_refused(left->facts.follow, record->pub_id, record->channel)) old.why = RESOLVE_WORDS_STAY_REFUSED;
-    if (pub_follow_left_spares_new(left)) old.beside_pub_id = record->pub_id;
     resolve_words_stays(buf, &old);
 }
