@@ -202,7 +202,55 @@ static void t_desk_keys_a_space_waits_while_the_input_state_cannot_be_read(ctest
     CHECK_EQ_U64(test, desk_kit_count_qmp_substr(&keys_kit, "\"data\":\"spc\""), 0u);
 }
 
+static const char keys_space_up[] = "\"data\":\"spc\"},\"down\":false";
+static const char keys_tab_down[] = "\"data\":\"tab\"},\"down\":true";
+static const char keys_tab_up[] = "\"data\":\"tab\"},\"down\":false";
+
+static size_t desk_keys_place(const char *needle) {
+    core_str_t sent = qmpsim_recorded(&keys_kit.qmp);
+    size_t length = strlen(needle);
+    for (size_t pos = 0u; pos + length <= sent.len; pos++) {
+        if (memcmp(sent.ptr + pos, needle, length) == 0) return pos + 1u;
+    }
+    return 0u;
+}
+
+static bool desk_keys_stop_with_a_space_down(uint8_t focus) {
+    if (!desk_keys_setup_unlocked_qmp() || !desk_keys_send(GUEST_KEY_SPACE, 1u, 90u)) return false;
+    keys_kit.app.mon_focus = focus;
+    desk_app_queue_cancel_monitor(&keys_kit.app);
+    return desk_kit_run_turns(&keys_kit, 16u, 50u);
+}
+
+static void t_desk_keys_the_focus_leaves_before_a_space_comes_up(ctest_t *test) {
+    CHECK(test, desk_keys_stop_with_a_space_down(DESK_FOCUS_UNCHECKED));
+    CHECK(test, desk_keys_place(keys_tab_down) != 0u);
+    CHECK(test, desk_keys_place(keys_tab_down) < desk_keys_place(keys_tab_up));
+    CHECK(test, desk_keys_place(keys_tab_up) < desk_keys_place(keys_space_up));
+    CHECK(test, !desk_app_keys_any(&keys_kit.app.mon_keys_down));
+}
+
+static void t_desk_keys_a_space_on_the_field_just_comes_up(ctest_t *test) {
+    CHECK(test, desk_keys_stop_with_a_space_down(DESK_FOCUS_ON_FIELD));
+    CHECK_EQ_U64(test, desk_kit_count_qmp_substr(&keys_kit, keys_tab_down), 0u);
+    CHECK_EQ_U64(test, desk_kit_count_qmp_substr(&keys_kit, keys_space_up), 1u);
+}
+
+static void t_desk_keys_no_space_up_while_the_focus_cannot_be_moved(ctest_t *test) {
+    CHECK(test, desk_keys_setup_unlocked_qmp());
+    CHECK(test, desk_keys_send(GUEST_KEY_SPACE, 1u, 90u));
+    keys_kit.qmp_refuse_tab = 1u;
+    desk_app_queue_cancel_monitor(&keys_kit.app);
+    CHECK(test, desk_kit_run_turns(&keys_kit, 40u, 50u));
+    CHECK_EQ_U64(test, desk_kit_count_qmp_substr(&keys_kit, keys_space_up), 0u);
+    CHECK_EQ_U64(test, desk_kit_count_qmp_substr(&keys_kit, keys_tab_down), DESK_APP_RELEASE_TRIES);
+}
+
 CTEST_SUITE("desk_root_typing_stops",
+            {"desk_keys_the_focus_leaves_before_a_space_comes_up", t_desk_keys_the_focus_leaves_before_a_space_comes_up},
+            {"desk_keys_a_space_on_the_field_just_comes_up", t_desk_keys_a_space_on_the_field_just_comes_up},
+            {"desk_keys_no_space_up_while_the_focus_cannot_be_moved",
+             t_desk_keys_no_space_up_while_the_focus_cannot_be_moved},
             {"desk_keys_a_space_waits_while_the_input_state_cannot_be_read",
              t_desk_keys_a_space_waits_while_the_input_state_cannot_be_read},
             {"desk_keys_a_lost_closing_key_leaves_the_number_half_typed",

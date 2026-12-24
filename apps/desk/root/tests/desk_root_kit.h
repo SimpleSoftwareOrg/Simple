@@ -114,6 +114,7 @@ typedef struct desk_root_kit {
     uint32_t qmp_send_seen;
     uint32_t qmp_recv_seen;
     uint32_t qmp_refuse_ups;
+    uint32_t qmp_refuse_tab;
     uint32_t lock_file_present;
     uint32_t lock_file_uid;
     uint32_t lock_probe_calls;
