@@ -1,0 +1,48 @@
+load("@gate//rules:c.bzl", "c_fuzz", "c_library", "c_test")
+
+c_library(
+    name = "layoutsheet",
+    srcs = [
+        "src/layoutsheet_change.c",
+        "src/layoutsheet_line.c",
+        "src/layoutsheet_read.c",
+        "src/layoutsheet_table.c",
+        "src/layoutsheet_write.c",
+    ],
+    headers = [
+        "layoutsheet.h",
+        "src/layoutsheet_internal.h",
+    ],
+    exported_deps = [
+        "//lib/base/core:core",
+        "//lib/view/layout:layout",
+    ],
+    visibility = ["PUBLIC"],
+)
+
+c_library(
+    name = "layoutsheet_kit",
+    srcs = [
+        "tests/layoutsheet_kit.c",
+        "tests/layoutsheet_walk.c",
+    ],
+    headers = ["tests/layoutsheet_kit.h"],
+    exported_deps = [":layoutsheet"],
+)
+
+c_test(name = "layoutsheet_read_test", srcs = ["tests/layoutsheet_read_test.c"], deps = [":layoutsheet_kit"])
+
+c_test(name = "layoutsheet_change_test", srcs = ["tests/layoutsheet_change_test.c"], deps = [":layoutsheet_kit"])
+
+c_test(name = "layoutsheet_limits_test", srcs = ["tests/layoutsheet_limits_test.c"], deps = [":layoutsheet_kit"])
+
+c_test(
+    name = "layoutsheet_random_test",
+    srcs = ["tests/layoutsheet_random_test.c"],
+    deps = [
+        ":layoutsheet_kit",
+        "//lib/sim/simrng:simrng",
+    ],
+)
+
+c_fuzz(name = "layoutsheet_fuzz", srcs = ["tests/layoutsheet_fuzz.c"], deps = [":layoutsheet_kit"])
