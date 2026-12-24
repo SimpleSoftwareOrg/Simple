@@ -41,6 +41,13 @@ static void t_view_words_of_a_refusal(ctest_t *test) {
     view_words_check(test, &ans, "", "Refused: the post cannot go out at this time.\n");
 }
 
+static void t_view_words_of_an_unknown_reason(ctest_t *test) {
+    editorial_posting_answered ans = view_words_answer(POSTING_TOOL_SCHEDULE, POSTING_REASON_MAX);
+    CHECK(test, posting_view_bench_open(&view_words_bench));
+    view_words_check(test, &ans, "", "Refused: unknown reason 63.\n");
+    CHECK_EQ_U64(test, view_words_bench.is_error, 1);
+}
+
 static void t_view_words_of_missing_pictures(ctest_t *test) {
     editorial_posting_answered ans = view_words_answer(POSTING_TOOL_APPROVE_PERIOD, POSTING_REASON_OK);
     const char *tail = "10000000000000000000000000000001 0 53 1 3\n10000000000000000000000000000002 0 53 0 1\n";
@@ -57,4 +64,5 @@ static void t_view_words_of_missing_pictures(ctest_t *test) {
 CTEST_SUITE("posting_view_words",
             {"of_an_accepted_schedule", t_view_words_of_an_accepted_schedule},
             {"of_a_refusal", t_view_words_of_a_refusal},
+            {"of_an_unknown_reason", t_view_words_of_an_unknown_reason},
             {"of_missing_pictures", t_view_words_of_missing_pictures})

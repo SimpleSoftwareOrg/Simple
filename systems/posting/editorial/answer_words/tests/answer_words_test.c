@@ -1,7 +1,9 @@
+#include <stdio.h>
 #include <string.h>
 
 #include "ctest/ctest.h"
 #include "systems/posting/editorial/answer_words/answer_words.h"
+#include "systems/posting/editorial/posting_words/posting_words.h"
 
 static const char WORDS_LINES[] =
     "05000000000000000000000000000000 1 0\n"
@@ -23,6 +25,12 @@ static const char *words_line(const char *line) {
     memcpy(bytes, line, len);
     answer_words_period_line(&buf, bytes, len);
     return words_room;
+}
+
+static const char *words_line_of(const char *line) {
+    char bare[128];
+    (void)snprintf(bare, sizeof bare, "%.*s", (int)strcspn(line, "\n"), line);
+    return words_line(bare);
 }
 
 static void t_answer_words_find_the_approved_lines(ctest_t *test) {
@@ -73,6 +81,37 @@ static void t_answer_words_put_what_the_line_reader_reads(ctest_t *test) {
     CHECK_EQ_STR(test, words_item(0, &item, &used) + 32, " 0 7\n");
     CHECK_EQ_STR(test, words_item(EDITORIAL_POSTING_TAIL_MAX - 63u, &item, &used), "");
     CHECK_EQ_U64(test, used, EDITORIAL_POSTING_TAIL_MAX - 63u);
+}
+
+static void t_answer_words_write_and_read_every_reason(ctest_t *test) {
+    static const uint8_t POST[EDITORIAL_ID_BYTES] = {6};
+    static char wanted[256];
+    uint16_t used = 0;
+    for (uint32_t reason = 1u; reason <= POSTING_REASON_READ_MAX; reason++) {
+        answer_words_item item = {.post_id = POST, .reason = (uint8_t)reason};
+        const char *line = words_item(0, &item, &used);
+        (void)snprintf(wanted, sizeof wanted, "06000000000000000000000000000000 0 %u\n", (unsigned)reason);
+        CHECK_EQ_STR(test, line, wanted);
+        if (reason == POSTING_REASON_BAD_TRANSITION) continue;
+        (void)snprintf(wanted, sizeof wanted, "06000000000000000000000000000000 refused: Refused: unknown reason %u.\n", (unsigned)reason);
+        if (posting_view_reason_known((uint8_t)reason)) {
+            (void)snprintf(wanted, sizeof wanted, "06000000000000000000000000000000 refused: %s\n", posting_view_reason_text((uint8_t)reason));
+        }
+        CHECK_EQ_STR(test, words_line_of(line), wanted);
+    }
+}
+
+static void t_answer_words_never_leave_a_reason_empty(ctest_t *test) {
+    static const char *const LINES[][2] = {
+        {" 0 63", " refused: Refused: unknown reason 63.\n"},   {" 0 128", " refused: Refused: unknown reason 128.\n"},
+        {" 0 255", " refused: Refused: unknown reason 255.\n"}, {" 0 256", " refused: Refused: unknown reason.\n"},
+        {" 0 0", " refused: Refused: unknown reason.\n"},       {" 0 ", " refused: Refused: unknown reason.\n"},
+        {" 0 x", " refused: Refused: unknown reason.\n"},       {" 0 99999999999", " refused: Refused: unknown reason.\n"}};
+    char line[64];
+    for (size_t row = 0; row < sizeof LINES / sizeof LINES[0]; row++) {
+        (void)snprintf(line, sizeof line, "06000000000000000000000000000000%s", LINES[row][0]);
+        CHECK_EQ_STR(test, words_line(line) + 32, LINES[row][1]);
+    }
 }
 
 static void t_answer_words_of_a_single_answer(ctest_t *test) {
@@ -201,6 +240,8 @@ CTEST_SUITE("answer_words",
             {"put_what_the_line_reader_reads", t_answer_words_put_what_the_line_reader_reads},
             {"find_the_approved_lines", t_answer_words_find_the_approved_lines},
             {"of_a_period_line", t_answer_words_of_a_period_line},
+            {"write_and_read_every_reason", t_answer_words_write_and_read_every_reason},
+            {"never_leave_a_reason_empty", t_answer_words_never_leave_a_reason_empty},
             {"of_a_single_answer", t_answer_words_of_a_single_answer},
             {"of_an_edit_during_a_call", t_answer_words_of_an_edit_during_a_call},
             {"of_a_shown_post", t_answer_words_of_a_shown_post},

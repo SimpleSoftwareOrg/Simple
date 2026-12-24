@@ -94,6 +94,25 @@ static void t_posting_setup_passes_foreign_tools_and_audits_spare(ctest_t *test)
     (void)audit;
 }
 
+static void t_posting_setup_audit_rows_above_the_written_range(ctest_t *test) {
+    editorial_setup_audited row = {.person = 1u, .action = 9u, .caller = 1u, .outcome = 2u, .reason = 64u};
+    evtest_event event = {.kind = EDITORIAL_SETUP_AUDITED, .len = sizeof row, .payload = &row, .time_us = 1};
+    const posting_setup_state *owners = posting_setup_bench_owners();
+    CHECK(test, posting_setup_bench_open(&setup_acc_bench));
+    CHECK_EQ_I64(test, evtest_kit_fold(&setup_acc_bench.kit, &event), EVTEST_INVALID);
+    CHECK_EQ_U64(test, posting_setup_audit_total(owners), 0u);
+    event.stored = true;
+    for (uint32_t reason = 0u; reason <= POSTING_REASON_READ_MAX; reason++) {
+        row.reason = (uint8_t)reason;
+        CHECK_EQ_I64(test, evtest_kit_fold(&setup_acc_bench.kit, &event), EVTEST_OK);
+        CHECK_EQ_U64(test, posting_setup_audit_total(owners), reason + 1u);
+    }
+    CHECK_EQ_U64(test, posting_setup_audit_last(owners)->reason, POSTING_REASON_READ_MAX);
+    row.reason = POSTING_REASON_READ_MAX + 1u;
+    CHECK_EQ_I64(test, evtest_kit_fold(&setup_acc_bench.kit, &event), EVTEST_OK);
+    CHECK_EQ_U64(test, posting_setup_audit_total(owners), POSTING_REASON_READ_MAX + 1u);
+}
+
 static void t_posting_setup_sizes_and_email_change_revokes(ctest_t *test) {
     posting_setup_acc_seed_default(test);
     CHECK_EQ_U64(test, sizeof(posting_setup_person), 88);
@@ -115,4 +134,5 @@ CTEST_SUITE("posting_setup_access",
             {"non_owner_and_callers_refused", t_posting_setup_non_owner_and_callers_refused},
             {"case_insensitive_owner_and_removal", t_posting_setup_case_insensitive_owner_and_removal},
             {"passes_foreign_tools_and_audits_spare", t_posting_setup_passes_foreign_tools_and_audits_spare},
+            {"audit_rows_above_the_written_range", t_posting_setup_audit_rows_above_the_written_range},
             {"sizes_and_email_change_revokes", t_posting_setup_sizes_and_email_change_revokes})
