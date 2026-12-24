@@ -271,6 +271,10 @@ static void t_the_largest_share_is_the_fullest(ctest_t *test) {
     CHECK(test, is_group_refused(CREW_WINDOW_HOURS, CREW_LIMIT_GOOGLE_GEMINI));
 }
 
+static bool see_and_refuse(const bench_line *pair) {
+    return see_pair(pair) && limits_bench_refuse(BENCH_FIRST, pair[0].reset_us);
+}
+
 static void check_new_reset(ctest_t *test, uint32_t week_used_ppm, uint32_t overage_used_ppm, bool is_week_meant) {
     bench_line pair[] = {{.window = "seven_day", .used_ppm = week_used_ppm},
                          {.window = "seven_day_overage_included", .used_ppm = overage_used_ppm}};
@@ -278,10 +282,10 @@ static void check_new_reset(ctest_t *test, uint32_t week_used_ppm, uint32_t over
     CHECK(test, open_with(CREW_ANTHROPIC));
     first_us = in_seconds(WEEK_LEFT_S);
     pair[0].reset_us = first_us;
-    CHECK(test, see_pair(pair) && limits_bench_refuse(BENCH_FIRST, first_us) && is_until("seven_day", first_us));
+    CHECK(test, see_and_refuse(pair) && is_until("seven_day", first_us));
     pair[0].reset_us = in_seconds(7 * BENCH_DAY_S);
     pair[1].reset_us = pair[0].reset_us;
-    CHECK(test, see_pair(pair) && limits_bench_refuse(BENCH_FIRST, pair[0].reset_us));
+    CHECK(test, see_and_refuse(pair));
     CHECK(test, is_until("seven_day", is_week_meant ? pair[0].reset_us : first_us));
     CHECK(test, is_until("seven_day_overage_included", is_week_meant ? 0 : pair[0].reset_us));
 }
