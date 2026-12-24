@@ -9,6 +9,16 @@ static bool starts_run(const run_answered *event) {
     return event->verb == RUN_VERB_START || event->verb == RUN_VERB_RETRY;
 }
 
+void run_screen_view_on_again_asked(run_view *screen, const ev_head *head, const run_again_asked *event) {
+    (void)head;
+    if (event->source == RUN_SOURCE_SCREEN) screen->again = RUN_SCREEN_AGAIN_ASKED;
+}
+
+static uint8_t again_after(const run_view *screen, const run_answered *event) {
+    if (screen->again != RUN_SCREEN_AGAIN_ASKED) return RUN_SCREEN_AGAIN_NONE;
+    return event->verb == RUN_VERB_RETRY ? RUN_SCREEN_AGAIN_ANSWERED : RUN_SCREEN_AGAIN_ASKED;
+}
+
 void run_screen_view_on_answered(run_view *screen, const ev_head *head, const run_answered *event) {
     bool taken = event->answer == RUN_ANSWER_TAKEN;
     if (starts_run(event)) run_screen_begin(screen, event->run_id);
@@ -16,6 +26,7 @@ void run_screen_view_on_answered(run_view *screen, const ev_head *head, const ru
     if (taken && event->verb == RUN_VERB_STOP && event->run_id == screen->run_id) screen->stopping = 1;
     if (event->source != RUN_SOURCE_SCREEN) return;
     screen->answer = taken ? 0u : event->answer;
+    screen->again = again_after(screen, event);
     screen->verb = event->verb;
     screen->refused_issue = event->issue;
     screen->refused_run = event->run_id;
@@ -49,4 +60,5 @@ void run_screen_view_on_boot(run_view *screen, const ev_head *head, const ev_sta
     screen->wake_s = 0;
     screen->now_us = head->time_us;
     screen->patch.read = (run_screen_read){.run_id = 0};
+    if (screen->again == RUN_SCREEN_AGAIN_ASKED) screen->again = RUN_SCREEN_AGAIN_NONE;
 }

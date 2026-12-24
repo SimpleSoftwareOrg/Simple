@@ -11,7 +11,6 @@
 
 enum {
     RUN_SCREEN_ROWS_MAX = 2048,
-    RUN_SCREEN_RESERVED = 1,
     RUN_SCREEN_PATCH_RESERVED = 5,
     RUN_SCREEN_PATCH_BYTES = 8160,
     RUN_SCREEN_VIEW_BYTES = 59624
@@ -25,6 +24,8 @@ enum {
     RUN_SCREEN_AGE_HOUR = 4,
     RUN_SCREEN_AGES = 5
 };
+
+enum { RUN_SCREEN_AGAIN_NONE = 0, RUN_SCREEN_AGAIN_ASKED = 1, RUN_SCREEN_AGAIN_ANSWERED = 2 };
 
 typedef struct run_screen_read {
     uint64_t run_id;
@@ -67,7 +68,7 @@ typedef struct run_view {
     uint8_t stopping;
     uint8_t answer;
     uint8_t verb;
-    uint8_t reserved[RUN_SCREEN_RESERVED];
+    uint8_t again;
     uint32_t refused_issue;
     char rows[RUN_SCREEN_ROWS_MAX];
     char text[RUN_OUTPUT_TEXT_MAX];

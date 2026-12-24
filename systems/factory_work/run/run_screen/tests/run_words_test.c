@@ -191,7 +191,7 @@ static void t_a_press_on_a_moved_page_is_explained(ctest_t *test) {
     look_kit_view.answer = RUN_ANSWER_UNREAD;
     CHECK(test, said(run_screen_say_answer, "Discard was refused: its patch can still be published and was only just opened, or is not open. "
                                          "Look at it and press again."));
-    look_kit_view.answer = RUN_ANSWER_UNREAD + 1u;
+    look_kit_view.answer = RUN_ANSWER_GONE + 1u;
     CHECK(test, said(run_screen_say_answer, ""));
     look_kit_view.answer = UINT8_MAX;
     CHECK(test, said(run_screen_say_answer, ""));

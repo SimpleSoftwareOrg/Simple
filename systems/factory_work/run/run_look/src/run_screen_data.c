@@ -42,6 +42,10 @@ static a2ui_view_rc_t put_empty(const uiscreens_draw *draw, const char *path) {
     return json_close(draw, path, &json);
 }
 
+static a2ui_view_rc_t put_fixed(const uiscreens_draw *draw, const char *path, const char *json) {
+    return a2ui_view_set_data_json(draw->out, draw->scratch, core_str_from_cstr(path), core_str_from_cstr(json));
+}
+
 static a2ui_view_rc_t data_status(const uiscreens_draw *draw, const run_screen_sight *sight, core_buf_t *words) {
     a2ui_view_rc_t step_rc;
     core_buf_truncate(words, 0);
@@ -251,6 +255,8 @@ static a2ui_view_rc_t data_form(const uiscreens_draw *draw) {
     a2ui_view_rc_t step_rc = put_empty(draw, "/issue");
     if (step_rc == A2UI_VIEW_OK) step_rc = put_empty(draw, "/minutes");
     if (step_rc == A2UI_VIEW_OK) step_rc = put_empty(draw, "/steps");
+    if (step_rc == A2UI_VIEW_OK) step_rc = put_fixed(draw, "/again", "{}");
+    if (step_rc == A2UI_VIEW_OK) step_rc = put_fixed(draw, "/nav", "{\"route\":\"read\",\"stack\":[]}");
     return step_rc;
 }
 

@@ -14,6 +14,7 @@ enum { SCREEN_RUN_NONE = 0, SCREEN_RUN_DIGITS = 8, SCREEN_RUN_ID_DIGITS = 19, SC
 typedef struct screen_run_scratch {
     a2ui_scratch_t wire;
     a2ui_in_event_t event;
+    char note[RUN_NOTE_MAX];
 } screen_run_scratch;
 
 extern const ev_module screen_run_module;
@@ -24,6 +25,7 @@ uint32_t screen_run_issue(a2ui_scratch_t *scratch, core_str_t context);
 uint64_t screen_run_id(a2ui_scratch_t *scratch, core_str_t context);
 bool screen_run_read(screen_run_scratch *scratch, core_str_t line, run_asked *asked);
 bool screen_run_read_start(screen_run_scratch *scratch, core_str_t line, run_start_asked *asked);
+bool screen_run_read_again(screen_run_scratch *scratch, core_str_t line, run_again_asked *asked);
 bool screen_run_read_show(screen_run_scratch *scratch, core_str_t line, run_show_asked *asked);
 
 #endif

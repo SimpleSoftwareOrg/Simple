@@ -1,0 +1,171 @@
+#include <stdbool.h>
+#include <stdint.h>
+#include <string.h>
+
+#include "ctest/ctest.h"
+#include "systems/factory_work/run/run_screen/tests/look_kit.h"
+
+enum { OLDER = 990, LATER = 2000 };
+
+static const char OFFERED[] = "\"patch_open\",\"patch_close\"]";
+static const char NOWHERE[] = "\"routes\":[\"read\",\"0-0\"]";
+
+static run_ledger_row *open_patch(void) {
+    run_ledger_row *row = look_kit_open(RUN_PHASE_READY);
+    (void)look_kit_patch(0, 1);
+    return row;
+}
+
+static void add_follower(uint8_t phase) {
+    run_ledger_row *row = look_kit_ledger.rows;
+    row[1] = row[0];
+    row[1].run_id = LATER;
+    row[1].parent = row[0].run_id;
+    row[1].phase = phase;
+    look_kit_ledger.used = 2;
+}
+
+static bool is_offered(const char *place) {
+    if (!look_kit_emits() || !look_kit_has(OFFERED) || !look_kit_has(place) || look_kit_has(NOWHERE)) return false;
+    return look_kit_has("\"patch_top\",\"run_log_area\",\"patch_low\"]");
+}
+
+static bool is_not_offered(void) {
+    if (!look_kit_emits() || look_kit_has(OFFERED) || !look_kit_has(NOWHERE)) return false;
+    return look_kit_has("\"children\":[\"patch_title\",\"patch_lines\",\"run_log_area\"");
+}
+
+static bool chain_is(const char *want) {
+    if (!look_kit_emits() || !look_kit_has(want)) return false;
+    return look_kit_has("\"patch_facts\",\"patch_chain\",");
+}
+
+static void t_the_button_stands_beside_a_whole_patch(ctest_t *test) {
+    run_ledger_row *row = open_patch();
+    CHECK(test, is_offered("\"routes\":[\"read\",\"1000-0\"]"));
+    row->tries = RUN_TRIES_MAX - 1u;
+    CHECK(test, is_offered("\"routes\":[\"read\",\"1000-0\"]"));
+    row->tries = RUN_TRIES_MAX;
+    CHECK(test, is_not_offered());
+    row->tries = 0;
+    add_follower(RUN_PHASE_DISCARDED);
+    look_kit_view.patch.run_id = LOOK_KIT_RUN;
+    CHECK(test, is_offered("\"routes\":[\"read\",\"1000-2000\"]"));
+}
+
+static void t_the_button_is_away_when_nothing_can_follow(ctest_t *test) {
+    run_ledger_row *row = open_patch();
+    row->refused = RUN_WHY_SECRET;
+    CHECK(test, is_not_offered());
+    row->refused = 0;
+    row->verdict = RUN_PATCH_EMPTY;
+    CHECK(test, is_not_offered());
+    row = open_patch();
+    look_kit_view.patch.what = RUN_SHOW_SAID;
+    CHECK(test, is_not_offered());
+    (void)look_kit_patch(0, 0);
+    look_kit_view.patch.status = RUN_SHOW_LOST;
+    CHECK(test, is_not_offered());
+    (void)look_kit_patch(0, 1);
+    row->phase = RUN_PHASE_PUBLISHED;
+    CHECK(test, is_not_offered());
+}
+
+static void t_a_working_follow_up_takes_the_buttons_away(ctest_t *test) {
+    static const uint8_t working[] = {RUN_PHASE_PREPARING, RUN_PHASE_RUNNING, RUN_PHASE_HARVESTING};
+    (void)open_patch();
+    CHECK(test, look_kit_emits() && look_kit_has("\"publish\":true"));
+    for (size_t index = 0; index < sizeof working; index++) {
+        (void)open_patch();
+        add_follower(working[index]);
+        CHECK(test, is_not_offered() && look_kit_has("\"publish\":false"));
+        CHECK(test, chain_is("\"chain\":\"Run 2000 is still at work on this patch. Wait for it, or stop it first.\""));
+    }
+}
+
+static void t_the_page_says_where_the_run_stands(ctest_t *test) {
+    run_ledger_row *row = open_patch();
+    CHECK(test, look_kit_emits() && look_kit_has("\"chain\":\"\"") && !look_kit_has("\"patch_facts\",\"patch_chain\""));
+    row->parent = OLDER;
+    CHECK(test, chain_is("\"chain\":\"Started from the patch of run 990.\""));
+    row->tries = RUN_TRIES_MAX;
+    CHECK(test, chain_is("\"chain\":\"Three tries were made from this patch. Finish it by hand, or start the issue again.\""));
+    add_follower(RUN_PHASE_FAILED);
+    CHECK(test, chain_is("\"chain\":\"Run 2000 continues this one.\"") && look_kit_has("\"publish\":true"));
+    look_kit_view.patch.what = RUN_SHOW_SAID;
+    CHECK(test, look_kit_emits() && look_kit_has("\"chain\":\"\"") && !look_kit_has("\"patch_facts\",\"patch_chain\""));
+}
+
+static void t_the_press_names_the_run_its_patch_and_its_own_text(ctest_t *test) {
+    (void)open_patch();
+    look_kit_view.patch.hash[0] = 0xF0;
+    CHECK(test, look_kit_emits());
+    CHECK(test, look_kit_has("\"event\":{\"name\":\"again\",\"context\":{\"run\":\"1000\",\"patch\":"
+                             "\"f01a1a1a1a1a1a1a1a1a1a1a1a1a1a1a1a1a1a1a1a1a1a1a1a1a1a1a1a1a1a1a\",\"note\":{\"@path\":\"/again/1000-0\"}}}"));
+    CHECK(test, look_kit_has("\"args\":{\"value\":{\"@path\":\"/again/1000-0\"},\"pattern\":\"\\\\S\"}},\"message\":\"Write a note first\"}]"));
+    CHECK(test, look_kit_has("\"maxLength\":500,\"value\":{\"@path\":\"/again/1000-0\"}}"));
+    CHECK(test, look_kit_has("\"args\":{\"route\":\"1000-0\",\"replace\":true}"));
+}
+
+static void t_the_next_run_has_a_field_of_its_own(ctest_t *test) {
+    run_ledger_row *row = open_patch();
+    CHECK(test, look_kit_emits() && look_kit_has("/again/1000-0"));
+    row->run_id = OLDER;
+    look_kit_view.patch.run_id = OLDER;
+    CHECK(test, look_kit_turns() && !look_kit_has("1000-0"));
+    CHECK(test, look_kit_has("\"routes\":[\"read\",\"990-0\"]") && look_kit_has("\"run\":\"990\",\"patch\":\""));
+    CHECK(test, look_kit_has("\"note\":{\"@path\":\"/again/990-0\"}") && look_kit_has("\"maxLength\":500,\"value\":{\"@path\":\"/again/990-0\"}}"));
+}
+
+static void t_an_ended_follow_up_empties_the_field(ctest_t *test) {
+    (void)open_patch();
+    CHECK(test, look_kit_emits() && look_kit_has("/again/1000-0"));
+    add_follower(RUN_PHASE_FAILED);
+    look_kit_view.patch.run_id = LOOK_KIT_RUN;
+    CHECK(test, look_kit_turns() && look_kit_has("\"maxLength\":500,\"value\":{\"@path\":\"/again/1000-2000\"}}") && !look_kit_has("1000-0"));
+}
+
+static void t_the_typed_text_is_never_sent_over(ctest_t *test) {
+    (void)open_patch();
+    CHECK(test, look_kit_emits() && look_kit_has("\"again\":{},\"nav\":{\"route\":\"read\",\"stack\":[]}"));
+    look_kit_view.now_us += LOOK_KIT_SECOND;
+    look_kit_view.verb = RUN_VERB_PUBLISH;
+    look_kit_view.answer = RUN_ANSWER_UNREAD;
+    CHECK(test, look_kit_turns() && look_kit_has("Publish was refused"));
+    CHECK(test, !look_kit_has("/again") && !look_kit_has("/nav") && !look_kit_has("routes"));
+    look_kit_view.patch.parts = 2;
+    look_kit_view.patch.part = 1;
+    CHECK(test, look_kit_turns() && look_kit_has("Part 2 of 2") && !look_kit_has("1000-0"));
+}
+
+static void t_only_an_answer_to_again_stands_at_the_field(ctest_t *test) {
+    (void)open_patch();
+    look_kit_view.verb = RUN_VERB_RETRY;
+    look_kit_view.answer = RUN_ANSWER_UNREAD;
+    look_kit_view.again = RUN_SCREEN_AGAIN_ANSWERED;
+    CHECK(test, look_kit_emits() && look_kit_has("\"children\":[\"patch_field\",\"patch_refused\",\"patch_warn\",\"patch_does\"]"));
+    CHECK(test, look_kit_has("\"patch_words\",\"run_answer\",\"patch_buttons\""));
+    look_kit_view.again = RUN_SCREEN_AGAIN_NONE;
+    CHECK(test, look_kit_emits() && look_kit_has("\"children\":[\"patch_field\",\"patch_warn\",\"patch_does\"]"));
+    look_kit_view.verb = RUN_VERB_PUBLISH;
+    look_kit_view.again = RUN_SCREEN_AGAIN_ASKED;
+    CHECK(test, look_kit_emits() && look_kit_has("\"children\":[\"patch_field\",\"patch_warn\",\"patch_does\"]"));
+    CHECK(test, look_kit_has("\"patch_words\",\"run_answer\",\"patch_buttons\""));
+}
+
+static void t_the_label_says_how_much_the_field_takes(ctest_t *test) {
+    (void)open_patch();
+    CHECK(test, look_kit_emits() && look_kit_has("\"label\":\"What should the agent change? (up to 500 letters)\"") && look_kit_has("\"maxLength\":500"));
+}
+
+CTEST_SUITE("run_again_look",
+            {"the_button_stands_beside_a_whole_patch", t_the_button_stands_beside_a_whole_patch},
+            {"the_button_is_away_when_nothing_can_follow", t_the_button_is_away_when_nothing_can_follow},
+            {"a_working_follow_up_takes_the_buttons_away", t_a_working_follow_up_takes_the_buttons_away},
+            {"the_page_says_where_the_run_stands", t_the_page_says_where_the_run_stands},
+            {"the_press_names_the_run_its_patch_and_its_own_text", t_the_press_names_the_run_its_patch_and_its_own_text},
+            {"the_next_run_has_a_field_of_its_own", t_the_next_run_has_a_field_of_its_own},
+            {"an_ended_follow_up_empties_the_field", t_an_ended_follow_up_empties_the_field},
+            {"the_typed_text_is_never_sent_over", t_the_typed_text_is_never_sent_over},
+            {"only_an_answer_to_again_stands_at_the_field", t_only_an_answer_to_again_stands_at_the_field},
+            {"the_label_says_how_much_the_field_takes", t_the_label_says_how_much_the_field_takes})
