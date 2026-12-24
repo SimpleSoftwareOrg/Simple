@@ -38,8 +38,9 @@ Ids are POS ids as a number or a string (`argtext_product_id`); `new-N` products
 | `list_missing_recipes` | the nights' head line, then `- id \| name \| category: 5 sold` per product sold with neither a recipe nor a supplier article of its own, or `Every product sold has a recipe.`; when products that drain themselves were left out, a last line says so |
 | `get_stock_drain` | the nights' head line, then per `Stock: ` category (in group order) its stock items, `- 201 \| House gin: 800 ml, 1 bottle of 700 ml and 100 ml` or `, no size yet`, and `Total <category>: ... ml and ... pieces`; stock in no `Stock: ` category last, where the products that drain themselves are, in pieces and the packs of their article; the number of products sold with neither a recipe nor an article |
 
-Nights for the last two: `date`, or `from` and `to` (`YYYY-MM-DD`, at most 400 nights, as the ring of `recipes.sold`).
-A `date` or `from` before the ring's oldest night is refused: `from must be on or after 2025-11-01: only the last 400
+Nights for the last two: `date`, or `from_date` and `to_date` (`YYYY-MM-DD`, at most 400 nights, as the ring of `recipes.sold`; the
+old `from`, `to` are still read).
+A `date` or `from_date` before the ring's oldest night is refused: `from_date must be on or after 2025-11-01: only the last 400
 nights of sales are kept`.
 Each night of the range that `recipes.sold` holds is drained with `trade_drain_run` by today's recipes, sizes and own articles (`recipes_book_tables` of `recipes.keep`) and
 added with `trade_drain_add`; more than 256 stock items or products in the sum, or a sum beyond 64 bits, fails with a

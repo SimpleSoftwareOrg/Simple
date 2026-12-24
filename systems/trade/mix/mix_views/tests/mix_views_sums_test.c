@@ -16,7 +16,7 @@ static void t_products_are_ranked_by_revenue_with_their_share(ctest_t *test) {
 }
 
 static void t_a_category_narrows_the_products(ctest_t *test) {
-    views_answer answer = views_ask(stock_night(), MIX_TOOL_PRODUCTS, "{\"from\":\"2026-01-09\",\"to\":\"2026-01-10\",\"category\":\"Beer\"}");
+    views_answer answer = views_ask(stock_night(), MIX_TOOL_PRODUCTS, "{\"from_date\":\"2026-01-09\",\"to_date\":\"2026-01-10\",\"category\":\"Beer\"}");
     CHECK_EQ_STR(test, answer.text,
                  "Sales per product, nights 2026-01-09 to 2026-01-10: total 22.50 EUR, bar income 31.00 EUR; category Beer\n"
                  "Lager: 5 for 22.50 EUR, 100.00%\n");
@@ -92,7 +92,7 @@ static void t_a_total_above_its_lines_is_said(ctest_t *test) {
 }
 
 static void t_categories_show_shares_comps_and_tips(ctest_t *test) {
-    views_answer answer = views_ask(stock_night(), MIX_TOOL_CATEGORIES, "{\"from\":\"2026-01-09\",\"to\":\"2026-01-10\"}");
+    views_answer answer = views_ask(stock_night(), MIX_TOOL_CATEGORIES, "{\"from_date\":\"2026-01-09\",\"to_date\":\"2026-01-10\"}");
     CHECK_EQ_STR(test, answer.text,
                  "Sales per category, nights 2026-01-09 to 2026-01-10: total 41.00 EUR\n"
                  "Beer 5 for 22.50 EUR, 54.87%\n"

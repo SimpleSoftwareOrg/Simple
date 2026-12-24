@@ -11,7 +11,7 @@ static bool seam_complete(const plis_sys_t *s) {
 
 static void reset(plis_t *p) {
     p->lfd = -1;
-    for (uint32_t i = 0; i < PLIS_MAX_CONN; i++) {
+    for (uint32_t i = 0; i < PLIS_ROOM_CONN; i++) {
         p->fd[i] = -1;
     }
 }
@@ -22,15 +22,26 @@ bool plis_init(plis_t *p, const plis_sys_t *sys, void *sys_ctx) {
     }
     p->sys = sys;
     p->sys_ctx = sys_ctx;
+    p->connections = PLIS_MAX_CONN;
+    p->backlog = PLIS_BACKLOG;
     reset(p);
     return true;
+}
+
+plis_rc_t plis_set_limits(plis_t *listener, uint32_t connections, uint32_t backlog) {
+    if (listener == NULL || listener->lfd >= 0) return PLIS_ARG;
+    if (connections == 0 || connections > PLIS_ROOM_CONN) return PLIS_ARG;
+    if (backlog == 0 || backlog > PLIS_ROOM_BACKLOG) return PLIS_ARG;
+    listener->connections = connections;
+    listener->backlog = backlog;
+    return PLIS_OK;
 }
 
 bool plis_init_real(plis_t *p) { return plis_init(p, &plis_sys_libc, NULL); }
 
 bool plis_is_listening(const plis_t *p) { return p != NULL && p->lfd >= 0; }
 
-bool plis_conn_open(const plis_t *p, uint32_t conn) { return p != NULL && conn < PLIS_MAX_CONN && p->fd[conn] >= 0; }
+bool plis_conn_open(const plis_t *p, uint32_t conn) { return p != NULL && conn < PLIS_ROOM_CONN && p->fd[conn] >= 0; }
 
 /* Map a negative seam result: AGAIN for -EAGAIN/-EINTR, NET otherwise. */
 static plis_rc_t map_err(int64_t r) { return (r == -(int64_t)EAGAIN || r == -(int64_t)EINTR) ? PLIS_AGAIN : PLIS_NET; }
@@ -45,7 +56,7 @@ static plis_rc_t listen_steps(plis_t *p, int f, uint16_t want, uint16_t *bound) 
     if (b == -(int64_t)EADDRINUSE && want != 0u) {
         return PLIS_INUSE;
     }
-    if (b < 0 || p->sys->listen(p->sys_ctx, f, PLIS_BACKLOG) < 0 || p->sys->getsockname(p->sys_ctx, f, bound) < 0 ||
+    if (b < 0 || p->sys->listen(p->sys_ctx, f, (int)p->backlog) < 0 || p->sys->getsockname(p->sys_ctx, f, bound) < 0 ||
         *bound == 0u || (want != 0u && *bound != want)) {
         return PLIS_NET;
     }
@@ -77,10 +88,10 @@ plis_rc_t plis_accept(plis_t *p, uint32_t *conn) {
         return PLIS_ARG;
     }
     uint32_t slot = 0u;
-    while (slot < PLIS_MAX_CONN && p->fd[slot] >= 0) {
+    while (slot < p->connections && p->fd[slot] >= 0) {
         slot++;
     }
-    if (slot == PLIS_MAX_CONN) {
+    if (slot >= p->connections) {
         return PLIS_AGAIN;
     }
     int64_t r = p->sys->accept(p->sys_ctx, p->lfd);
@@ -123,10 +134,10 @@ plis_rc_t plis_wait(plis_t *p, uint32_t timeout_ms) {
     if (p == NULL || p->lfd < 0) {
         return PLIS_ARG;
     }
-    int fds[1u + PLIS_MAX_CONN];
+    int fds[1u + PLIS_ROOM_CONN];
     size_t n = 0u;
     fds[n++] = p->lfd;
-    for (uint32_t i = 0; i < PLIS_MAX_CONN; i++) {
+    for (uint32_t i = 0; i < PLIS_ROOM_CONN; i++) {
         if (p->fd[i] >= 0) {
             fds[n++] = p->fd[i];
         }
@@ -143,7 +154,7 @@ static size_t watched_fds(const plis_t *p, uint32_t watch, int *fds) {
     if ((watch & PLIS_WATCH_LISTENER) != 0u) {
         fds[count++] = p->lfd;
     }
-    for (uint32_t slot = 0; slot < PLIS_MAX_CONN; slot++) {
+    for (uint32_t slot = 0; slot < PLIS_ROOM_CONN; slot++) {
         if ((watch & (1u << slot)) != 0u && p->fd[slot] >= 0) {
             fds[count++] = p->fd[slot];
         }
@@ -155,7 +166,7 @@ plis_rc_t plis_wait_some(plis_t *p, uint32_t watch, uint32_t timeout_ms) {
     if (p == NULL || p->lfd < 0) {
         return PLIS_ARG;
     }
-    int fds[1u + PLIS_MAX_CONN];
+    int fds[1u + PLIS_ROOM_CONN];
     size_t count = watched_fds(p, watch, fds);
     int64_t ready = p->sys->wait_readable(p->sys_ctx, fds, count, timeout_ms);
     if (ready < 0) {
@@ -188,7 +199,7 @@ plis_rc_t plis_close(plis_t *p) {
     if (!plis_is_listening(p)) {
         return PLIS_ARG;
     }
-    for (uint32_t i = 0; i < PLIS_MAX_CONN; i++) {
+    for (uint32_t i = 0; i < PLIS_ROOM_CONN; i++) {
         if (p->fd[i] >= 0) {
             (void)p->sys->close(p->sys_ctx, p->fd[i]);
         }

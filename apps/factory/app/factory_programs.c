@@ -3,7 +3,6 @@
 #include <string.h>
 
 #include "apps/factory/app/factory_programs.h"
-#include "apps/factory/container/container_policy.h"
 
 static uint8_t slot_of(uint8_t slot) {
     return slot == CONTAINER_FIXED ? PROCD_SLOT_NONE : PROCD_SLOT_UINT;
@@ -41,20 +40,9 @@ static bool container_rows_of(factory_programs *programs, const container_spec *
                   programs->templates[FACTORY_PROGRAM_KILL], &programs->rows[FACTORY_PROGRAM_KILL]);
 }
 
-static bool takes_login(const container_spec *spec) {
-    bool login = false;
-    for (uint32_t index = 0; index < spec->mount_count; index++) login = login || container_place_login(spec->mounts[index].target);
-    return login;
-}
-
-static bool second_row_of(factory_programs *programs, const container_spec *first) {
-    container_spec spec = *first;
-    programs->count = FACTORY_PROGRAM_SECOND;
-    if (takes_login(first)) return true;
-    spec.place = CONTAINER_SECOND_PLACE;
-    if (!container_run_list(&spec, &programs->second)) return false;
-    programs->count = FACTORY_PROGRAMS;
-    return row_of(&programs->second, container_program_of(spec.place), programs->second_templates,
+static bool second_row_of(factory_programs *programs, const container_spec *second) {
+    if (!container_run_list(second, &programs->second)) return false;
+    return row_of(&programs->second, container_program_of(second->place), programs->second_templates,
                   &programs->rows[FACTORY_PROGRAM_SECOND]);
 }
 
@@ -126,6 +114,6 @@ bool factory_programs_build(factory_programs *programs, const factory_programs_s
     memset(programs, 0, sizeof *programs);
     if (!container_rows_of(programs, &spec->container) || !clone_rows_of(programs, &spec->clone)) return false;
     if (!brief_rows_of(programs, &spec->brief) || !list_rows_of(programs, &spec->issues)) return false;
-    if (!second_row_of(programs, &spec->container)) return false;
+    if (!second_row_of(programs, &spec->second)) return false;
     return result_rows_of(programs, spec) && last_rows_of(programs, spec);
 }

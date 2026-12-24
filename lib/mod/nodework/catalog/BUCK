@@ -8,6 +8,18 @@ c_library(
     visibility = ["PUBLIC"],
 )
 
+c_library(
+    name = "book",
+    srcs = ["src/nodebook_compare.c", "src/nodebook_find.c", "src/nodebook_fold.c"],
+    headers = ["nodebook_book.h"],
+    exported_deps = [":catalog", "//lib/rt/evcontract:evcontract"],
+    visibility = ["PUBLIC"],
+)
+
+c_test(name = "nodebook_compare_test", srcs = ["tests/nodebook_compare_test.c"], deps = [":book"])
+
+c_test(name = "nodebook_fold_test", srcs = ["tests/nodebook_fold_test.c"], deps = [":book"])
+
 c_embed(name = "nodework_lock", src = "nodework.lock", symbol = "nodework_lock", max_bytes = 65536)
 
 c_test(

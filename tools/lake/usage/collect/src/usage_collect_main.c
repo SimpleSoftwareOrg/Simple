@@ -16,6 +16,7 @@ enum {
     USAGE_WINDOW_BYTES = 8388608,
     USAGE_LIST_BYTES = 8388608,
     USAGE_BLOCK_BYTES = 1048576,
+    USAGE_MARKS_BYTES = USAGE_LIST_BYTES + USAGE_BLOCK_BYTES,
     USAGE_STATE_MODE = 0700
 };
 
@@ -28,6 +29,10 @@ static char usage_path[USAGE_SOURCE_PATH_BYTES + 1];
 static usage_source usage_sources[USAGE_SOURCES];
 static slotindex usage_paths;
 static usage_list usage_files_listed = {usage_sources, &usage_paths, USAGE_SOURCES, 0, 0};
+static usage_source usage_marked[USAGE_SOURCES];
+static usage_mark usage_marked_places[USAGE_SOURCES];
+static slotindex usage_marked_paths;
+static char usage_marks_text[2][USAGE_MARKS_BYTES];
 static usage_collect usage_now;
 static posix_fs_t usage_state;
 
@@ -74,6 +79,9 @@ static usage_collect_rc collect_into(const char *directory) {
     usage_now.window_bytes = sizeof usage_window_bytes;
     usage_now.tables[USAGE_ANSWERS] = (usage_block){usage_rows[USAGE_ANSWERS], USAGE_BLOCK_BYTES, {0}};
     usage_now.tables[USAGE_REFUSALS] = (usage_block){usage_rows[USAGE_REFUSALS], USAGE_BLOCK_BYTES, {0}};
+    usage_now.marks = (usage_marks){{usage_marked, &usage_marked_paths, USAGE_SOURCES, 0, 0}, usage_marked_places, 0};
+    usage_now.marks_old = (usage_block){usage_marks_text[0], USAGE_MARKS_BYTES, {0}};
+    usage_now.marks_new = (usage_block){usage_marks_text[1], USAGE_MARKS_BYTES, {0}};
     result = usage_collect_run(&usage_now, &usage_files_listed);
     posix_fs_close(&usage_state);
     return result;
@@ -86,6 +94,8 @@ static void tell_counts(const usage_counts *counts) {
                   counts->odd);
     (void)fprintf(stderr, "malformed %" PRIu64 "\ntoo-long %" PRIu64 "\nrefused %" PRIu64 "\n", counts->malformed,
                   counts->too_long, counts->refused);
+    (void)fprintf(stderr, "unchanged %" PRIu64 "\nmarks-ignored %" PRIu64 "\n", counts->unchanged, counts->marks_ignored);
+    if (counts->marks_ignored > 0) (void)fputs("usage-collect: the marks cannot be used; all files are read again\n", stderr);
 }
 
 static int exit_of(usage_collect_rc result) {

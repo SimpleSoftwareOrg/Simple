@@ -1,7 +1,7 @@
 # tools/e2e/keys
 
 The key fixture of the parity proof (`plan/wave5/port.md` 6.1, task T600e) as data: one invented RS256 key as a JWKS
-document and tokens pre-signed with it, so the old runner and the new runner sign callers in for real, by the same keys.
+document, a second key that is never served, and tokens pre-signed with them, so the old runner and the new runner sign callers in for real, by the same keys.
 Both runners read the files through `c_embed` targets of this package (`//tools/e2e/keys:jwks`, `:tokens` and so on,
 symbols `e2e_jwks`, `e2e_tokens`, `e2e_emails`, `e2e_clock`, `e2e_config`, `e2e_other_jwks`), so no
 runner reads a file at run time.
@@ -20,12 +20,15 @@ the tokens cannot be extended later, so every odd token the identity cases need 
 | `tokens.txt` | one token per line: `name window keys token` (window and keys are defined below) |
 | `emails.txt` | one line per fixture email: `token-name email`; the token of that name carries exactly that email claim |
 | `clock.txt` | `from` and `to`: the interval the case clock stays inside |
-| `config.txt` | `issuer`, `audience`, `kid`, `reader_client_id`: the values the runners configure (`ACCESS_ISSUER`, `ACCESS_AUDIENCE`, `ACCESS_READER_CLIENT_ID`) |
+| `config.txt` | `issuer`, `audience`, `kid`, `reader_client_id` (the values the runners configure: `ACCESS_ISSUER`, `ACCESS_AUDIENCE`, `ACCESS_READER_CLIENT_ID`), `page_audience` and `fresh_audience` |
 
 Invented names, all under `example` domains: issuer `https://sign-in.example.com`, audience
 `3a9f0c71d2e84b65a0f1c3d5e7b92864`, reader client id `9c4e2b7a1d3f58e60a7b4c2d9e1f3a58.access`.
 Header of every token: `{"alg":"RS256","kid":...,"typ":"JWT"}`. Payload: `aud` (an array of the audience), `iss`, `iat`,
 `nbf`, `exp`, `sub`, and the claims named per token.
+
+The two other audiences are 64 lower-case hex signs each, invented, different from `audience` and from each other:
+`page_audience` is the one of the page's sign-in, `fresh_audience` the one of the path for a fresh sign-in.
 
 ## The case clock
 
@@ -87,11 +90,30 @@ Time, key and claim failures (email `caller01@example.org`, otherwise as `caller
 | `wrong_issuer` | covers, main | issuer `https://other.example.com` |
 | `wrong_audience` | covers, main | an audience that is not the configured one |
 
+## The page tokens
+
+Payload as `caller01` with the audience and the email named. All are `keys` main and window `covers` unless the row says
+otherwise. `nbf` and `exp` stay those of the window, only `iat` differs.
+
+| Name | Email | Audience | `iat` | Purpose |
+|---|---|---|---|---|
+| `page01` to `page16` | `callerNN@example.org` | `page_audience` | as `caller01` | sixteen signed-in people of the page |
+| `page01_young` | caller01 | `page_audience` | 1,800,044,700 | a first token just issued; it must not count as a fresh sign-in |
+| `page01_fresh` | caller01 | `fresh_audience` | 1,800,044,700 | a fresh sign-in |
+| `page01_stale` | caller01 | `fresh_audience` | 1,800,043,200 | a fresh sign-in of 30 minutes before |
+| `page02_fresh` | caller02 | `fresh_audience` | 1,800,044,700 | another person's fresh sign-in |
+| `page_expired` | caller01 | `page_audience` | as `expired` | window `past` |
+| `page_other_key` | caller01 | `page_audience` | as `caller01` | `keys` other, signed by the second key under the main kid |
+
+The page tokens have no line in `emails.txt`: those emails already name the caller tokens. The times 1,800,044,700 and
+1,800,043,200 are 5 and 30 minutes before 1,800,045,000.
+
 ## Tests
 
 `jwks_test` (`the_jwks_holds_one_rs256_key`), `tokens_test` (`every_token_verifies_against_the_jwks`, with
-`lib/io/rs256`; the two second-key tokens fail it and pass the second key; every name above is present and unique),
+`lib/io/rs256`; the three second-key tokens fail it and pass the second key; every name above is present and unique),
 `emails_test` (`every_fixture_email_has_a_token`, callers 1 to 16, the four lengths), `claims_test` (the odd claims are
 what the names say; issuer and audience), `clock_test` (`the_validity_covers_the_case_clock`: every token's window
 holds for the whole interval), `private_test` (`no_private_key_is_kept`: no PEM block and no private JWK member in any
-file of this directory). `tests/keyfx.*` is the test kit that reads the embedded files.
+file of this directory), `page_test` (the page tokens read by `lib/edge/tokencheck`: which audience passes which
+token, the expired and the other key, the issue times). `tests/keyfx.*` is the test kit that reads the embedded files.

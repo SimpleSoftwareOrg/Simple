@@ -23,17 +23,17 @@ const declare_tool mix_rows[MIX_TOOLS] = {
     {.name = "list_sales_products",
      .title = "Show sales per product",
      .description = "Shows, per product, the quantity sold, the revenue and its share of bar income, for one night (date) "
-                    "or for nights from and to (at most 62). Filter by category name. Says when the bar's receipt lines "
+                    "or for nights from_date to to_date (at most 62). Filter by category name. Says when the bar's receipt lines "
                     "and its payments disagree. Read-only.",
-     .schema = "{\"type\":\"object\",\"properties\":{\"date\":{\"type\":\"string\"},\"from\":{\"type\":\"string\"},"
-               "\"to\":{\"type\":\"string\"},\"category\":{\"type\":\"string\"}},\"additionalProperties\":false}",
+     .schema = "{\"type\":\"object\",\"properties\":{\"date\":{\"type\":\"string\"},\"from_date\":{\"type\":\"string\"},"
+               "\"to_date\":{\"type\":\"string\"},\"category\":{\"type\":\"string\"}},\"additionalProperties\":false}",
      .annotations = DECLARE_READ_ONLY},
     {.name = "list_sales_categories",
      .title = "Show sales per category",
      .description = "Shows, per point-of-sale category, the quantity sold, the revenue and its share, for one night (date) or "
-                    "for nights from and to (at most 62), with comps at the door and tips apart. Read-only.",
-     .schema = "{\"type\":\"object\",\"properties\":{\"date\":{\"type\":\"string\"},\"from\":{\"type\":\"string\"},"
-               "\"to\":{\"type\":\"string\"}},\"additionalProperties\":false}",
+                    "for nights from_date to to_date (at most 62), with comps at the door and tips apart. Read-only.",
+     .schema = "{\"type\":\"object\",\"properties\":{\"date\":{\"type\":\"string\"},\"from_date\":{\"type\":\"string\"},"
+               "\"to_date\":{\"type\":\"string\"}},\"additionalProperties\":false}",
      .annotations = DECLARE_READ_ONLY},
     {.name = "list_sales_hours",
      .title = "Show one night's sales per hour",
@@ -43,13 +43,13 @@ const declare_tool mix_rows[MIX_TOOLS] = {
      .annotations = DECLARE_READ_ONLY},
     {.name = "backfill_sales_lines",
      .title = "Read past receipt lines again from the point of sale",
-     .description = "Asks the server to read again, from the point of sale, the receipt lines of past nights from and to "
+     .description = "Asks the server to read again, from the point of sale, the receipt lines of past nights from_date to to_date "
                     "(YYYY-MM-DD, at most 92 nights), so the sales views cover them. It runs in the background, one call "
                     "every six seconds and never while an event is on, and may take hours; get_sales_status shows how far "
                     "it got. A new request replaces the one running. It changes no sales figure, only adds detail.",
-     .schema = "{\"type\":\"object\",\"properties\":{\"from\":{\"type\":\"string\",\"description\":\"the first "
-               "night, YYYY-MM-DD\"},\"to\":{\"type\":\"string\",\"description\":\"the last night, YYYY-MM-DD\"}},"
-               "\"required\":[\"from\",\"to\"],\"additionalProperties\":false}",
+     .schema = "{\"type\":\"object\",\"properties\":{\"from_date\":{\"type\":\"string\",\"description\":\"the first "
+               "night, YYYY-MM-DD\"},\"to_date\":{\"type\":\"string\",\"description\":\"the last night, YYYY-MM-DD\"}},"
+               "\"required\":[\"from_date\",\"to_date\"],\"additionalProperties\":false}",
      .annotations = DECLARE_IDEMPOTENT},
     {.name = "list_sales_attendance",
      .title = "Show one night's attendance by entry price and comps",
@@ -64,12 +64,12 @@ const declare_tool mix_rows[MIX_TOOLS] = {
      .annotations = DECLARE_READ_ONLY},
     {.name = "list_sales_nights",
      .title = "Show attendance and income per night",
-     .description = "Shows, for each night from and to (YYYY-MM-DD, at most 62 nights) that has sales, the paid entries, the "
+     .description = "Shows, for each night from_date to to_date (YYYY-MM-DD, at most 62 nights) that has sales, the paid entries, the "
                     "comps, the visitors, income, bar income, receipts and income and bar income per visitor, then the "
                     "totals over the range. It counts entry products as list_sales_attendance does. Read-only.",
-     .schema = "{\"type\":\"object\",\"properties\":{\"from\":{\"type\":\"string\",\"description\":\"the first "
-               "night, YYYY-MM-DD\"},\"to\":{\"type\":\"string\",\"description\":\"the last night, YYYY-MM-DD\"}},"
-               "\"required\":[\"from\",\"to\"],\"additionalProperties\":false}",
+     .schema = "{\"type\":\"object\",\"properties\":{\"from_date\":{\"type\":\"string\",\"description\":\"the first "
+               "night, YYYY-MM-DD\"},\"to_date\":{\"type\":\"string\",\"description\":\"the last night, YYYY-MM-DD\"}},"
+               "\"required\":[\"from_date\",\"to_date\"],\"additionalProperties\":false}",
      .annotations = DECLARE_READ_ONLY},
     {.name = "set_sales_entries",
      .title = "Set which products are entries",
@@ -83,16 +83,16 @@ const declare_tool mix_rows[MIX_TOOLS] = {
      .annotations = DECLARE_IDEMPOTENT},
     {.name = "set_sales_scheme",
      .title = "Set the visitors per entry ticket for a series or a night",
-     .description = "Sets how many visitors each entry ticket stands for, for every event of a calendar series (series, the id "
+     .description = "Sets how many visitors each entry ticket stands for, for every event of a calendar series (series_id, the id "
                     "the calendar tools show) or for one night (date). Each row has a product (a point-of-sale product "
                     "number), a price in euro or both, the visitors one ticket stands for (1 to 10) and who it is for. A "
-                    "night's scheme wins over its series; a row with a product wins over a row with a price alone. from "
+                    "night's scheme wins over its series; a row with a product wins over a row with a price alone. from_date "
                     "starts a series scheme on a later night and keeps the older one before it. The rows replace the ones set "
                     "before; an empty list removes the scheme. It changes no sales figure, only the visitors counted, on past "
                     "nights too.",
-     .schema = "{\"type\":\"object\",\"properties\":{\"series\":{\"type\":\"string\",\"description\":\"a series id; give "
-               "this or date\"},\"date\":{\"type\":\"string\",\"description\":\"one night, YYYY-MM-DD\"},\"from\":{\"type\":"
-               "\"string\",\"description\":\"with series: the first night it holds, YYYY-MM-DD\"},\"rows\":{\"type\":\"array\","
+     .schema = "{\"type\":\"object\",\"properties\":{\"series_id\":{\"type\":\"string\",\"description\":\"a series id; give "
+               "this or date\"},\"date\":{\"type\":\"string\",\"description\":\"one night, YYYY-MM-DD\"},\"from_date\":{\"type\":"
+               "\"string\",\"description\":\"with series_id: the first night it holds, YYYY-MM-DD\"},\"rows\":{\"type\":\"array\","
                "\"maxItems\":8,\"items\":{\"type\":\"object\",\"properties\":{\"who\":{\"type\":\"string\",\"description\":"
                "\"who the ticket is for, at most 31 bytes\"},\"product\":{\"type\":\"integer\",\"minimum\":1,\"maximum\":"
                "4294967295},\"price\":{\"type\":[\"number\",\"string\"],\"description\":\"euro, 0 to 1000\"},\"visitors\":"

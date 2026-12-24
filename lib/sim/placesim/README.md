@@ -14,7 +14,8 @@ about placing only: no network messages, no crashes, no node programs. Pure; all
 - **Order of events** at one time: jobs end, held disk space goes, new jobs come, waiting jobs are placed.
 - **The prognosis** is asked once when a job enters and again after each stop, with what was allowed before (unknown: never
   stopped for it). It gets each end and each stop when it happens. The forecast does not change while a job waits.
-- **The rule** sorts the waiting jobs and picks a machine for each; others may pass a job that does not fit.
+- **The rule** sorts the waiting jobs and picks a machine for each; others may pass a job that does not fit. It sees the speed of
+  each machine.
 - **Machine.** Jobs share the cores. A job uses processor time / run time threads. Threads beyond the cores add 30% of a core, up
   to twice the cores, and nothing after that. All jobs of a machine slow down alike. A speed of 500 needs twice the time.
 - **Own claim.** When the true memory or disk space passes the claim, the job is stopped after half of its work, whatever else

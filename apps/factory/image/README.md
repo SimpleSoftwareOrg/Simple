@@ -1,7 +1,8 @@
 # factory agent image
 
 What a factory run's container holds: a thin layer on a local base image that has OpenCode, Buck2 behind `b2`, `git`, `jq` and the
-tools JUI's checks call. The layer adds two commands, the log formatter and OpenCode's configuration. The base is built outside this
+tools JUI's checks call. The layer adds two commands, the log formatter and OpenCode's configuration. The Dockerfile names the OpenCode version of the base (`FACTORY_OPENCODE_VERSION`), and the image test
+compares it with what the program says of itself. The base is built outside this
 repository (issue #296 is the pinned, reproducible image); the build here downloads nothing and has no network.
 
 ```

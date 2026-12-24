@@ -1,0 +1,29 @@
+load("@gate//rules:c.bzl", "c_embed", "c_library", "c_test")
+
+c_library(
+    name = "catalog",
+    srcs = ["planwork_catalog.c"],
+    headers = ["planwork_catalog.h"],
+    exported_deps = ["//lib/rt/evdecl:evdecl"],
+    visibility = ["PUBLIC"],
+)
+
+c_embed(name = "planwork_lock", src = "planwork.lock", symbol = "planwork_lock", max_bytes = 65536)
+
+c_test(
+    name = "planwork_lock_test",
+    srcs = ["tests/planwork_lock_test.c"],
+    deps = [":catalog", ":planwork_lock", "//lib/rt/evcat:evcat"],
+)
+
+c_test(
+    name = "planwork_rows_test",
+    srcs = ["tests/planwork_rows_test.c"],
+    deps = [":catalog", "//lib/mod/nodework/catalog:catalog", "//lib/rt/evcat:evcat"],
+)
+
+c_test(
+    name = "planwork_payload_test",
+    srcs = ["tests/planwork_payload_test.c"],
+    deps = [":catalog", "//lib/rt/evcat:evcat"],
+)

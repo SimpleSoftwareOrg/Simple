@@ -96,7 +96,8 @@ bytes each (five `http.send` parts fit).
 
 Rules answer by host and path (`hostsim_rule_add`): the first rule whose host and path equal the request's and that
 has uses left (`times`, 0 for every exchange) answers with its outcome, status, `Retry-After`, body and `exchanged`;
-a `delay_ms` moves the clock, and one past the exchange's deadline is `TIMEOUT` with `exchanged` 1. A body longer than
+a `delay_ms` makes a slow peer: the answer comes after that time and the clock moves on by it, inside the turn of the
+HTTPS driver, so every other caller waits as long (`hostsim_slow_test`); one past the exchange's deadline is `TIMEOUT` with `exchanged` 1. A body longer than
 the driver's room is `TOO_LARGE`, `exchanged` 1, as `httpsx` answers. A request no rule takes goes to the
 configuration's `serve` (with `serve_context`) when one is set: it fills the reply and the answer room as a driver
 would and returns the outcome; the parity runner answers the outside services this way, from the request's whole
@@ -154,6 +155,8 @@ clock starts at 1,800,000,000, inside the fixture's case clock (1,700,000,000 to
 A client that `hostsim_client_keys(sim, client)` marks calls the port of the owners' key page (`KEYS_PORT`), all others the main
 port; `keys_port` is the bound one (0 without a page) and `keys_port_in_use` refuses the bind. `HOSTSIM_PLACE_KEYS` is the
 directory of `KEYS_DIR`. `hostsim_keylines_test`, `hostsim_keylost_test` and `hostsim_keypage_test` use both with a second system (`tests/vault.c`).
+`hostsim_client_pages`, `pages_port` and `pages_port_in_use` do the same for the pages (`PAGE_PORT`); `hostsim_pages_test` uses them with a
+stand-in page (`tests/pagestand.c`).
 
 `hostsim_files(sim, place)` gives the data, blob or credentials directory. The blob directory is a `simfs` of 8 MiB unless the configuration's `blobs` gives storage, its size and the data size (a place the storage cannot hold keeps the 8 MiB one): the blobs driver keeps the push mark free, so an application whose push mark is above 8 MiB (the club's is about 76 MB) stores no answer as a blob without it; the parity runner gives the push mark and 16 MiB. A configuration's `data_place` names the `simfs` behind its `data` port when the caller owns one: `hostsim_fault` arms it, its death is a crash and the next start revives it. `hostsim_fault` arms a `simfs` fault; a
 `DIE` that fires makes the process crash at the end of that turn (it never runs the exit path, as a power loss), and
@@ -179,7 +182,8 @@ runs `evreplay` over it; both use the template's memory and tables, which only a
 
 On a fixture application of their own (`tests/fixture_app.c`): Front with `outcall.queue`, `signin.check`,
 `signin.fetch` and a desk module that answers every request with its token verdict and email. `hostsim_serve_test`,
-`hostsim_listener_test` (the wait with nothing to watch, readiness, refused clients, no spin), `hostsim_https_test` (rules,
+`hostsim_slow_test` (a caller that arrives 100 ms into a 700 ms request is taken 600 ms later, the root's slow-turn line,
+the same event file without it), `hostsim_listener_test` (the wait with nothing to watch, readiness, refused clients, no spin), `hostsim_https_test` (rules,
 the `serve` hook for a request no rule takes, a blob place of the caller's size), `hostsim_wire_test` (the sent copy of
 up to four extra header pairs and truncation), `hostsim_keys_test`,
 `hostsim_life_test` (settles, lock, port, stop, crash and restart, a real-file port, a stall,

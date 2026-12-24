@@ -18,12 +18,20 @@ typedef struct desk_ctl_status_io {
     size_t out_len;
 } desk_ctl_status_io;
 
+typedef struct desk_cfg_read_req {
+    core_str_t file_name;
+    size_t max_bytes;
+} desk_cfg_read_req;
+
 bool desk_ctl_apply_next_setting(desk_app *app, desk_ctl_state *ctl);
 bool desk_ctl_settings_load(desk_app *app, desk_ctl_state *ctl, bool force);
 void desk_ctl_settings_record_error(desk_ctl_state *ctl, const desk_ctl_parse_err *err);
 bool desk_ctl_playbook_crops_ok(desk_app *app, desk_ctl_state *ctl, desk_ctl_parse_err *err);
 bool desk_ctl_playbook_checks_sync(desk_app *app, desk_ctl_state *ctl, bool *emitted);
 bool desk_ctl_control_checks_sync(desk_app *app, desk_ctl_state *ctl, bool *emitted);
+bool desk_cfg_read_checked(desk_ctl_state *ctl, const desk_cfg_read_req *req, size_t *out_len, desk_ctl_parse_err *err);
+bool desk_ctl_pages_load(desk_ctl_state *ctl, desk_ctl_parse_err *err);
+bool desk_ctl_pages_apply(desk_app *app, desk_ctl_state *ctl, bool *emitted);
 bool desk_ctl_books_apply(desk_app *app, desk_ctl_state *ctl, bool *emitted);
 
 bool desk_ctl_render_status(const desk_app *app, desk_ctl_state *ctl,

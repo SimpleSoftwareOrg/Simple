@@ -8,6 +8,7 @@
 #include "lib/base/ports/ports.h"
 #include "tools/lake/usage/lines/usage_lines.h"
 #include "tools/lake/usage/list/usage_list.h"
+#include "tools/lake/usage/marks/usage_marks.h"
 #include "tools/lake/usage/read/usage_read.h"
 #include "tools/lake/usage/seen/usage_seen.h"
 
@@ -32,6 +33,8 @@ typedef struct usage_block {
 typedef struct usage_counts {
     uint64_t files;
     uint64_t unreadable;
+    uint64_t unchanged;
+    uint64_t marks_ignored;
     uint64_t lines;
     uint64_t answers;
     uint64_t repeats;
@@ -49,6 +52,9 @@ typedef struct usage_collect {
     char *window;
     size_t window_bytes;
     usage_block tables[USAGE_TABLES];
+    usage_marks marks;
+    usage_block marks_old;
+    usage_block marks_new;
     usage_counts counts;
     usage_reading reading;
 } usage_collect;

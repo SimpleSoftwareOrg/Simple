@@ -95,7 +95,7 @@ c_test(
 c_fuzz(
     name = "money_values_fuzz",
     srcs = ["tests/money_values_fuzz.c"],
-    deps = [":catalog", "//lib/rt/evcat:evcat"],
+    deps = [":catalog", "//lib/rt/evcat:evcat", "//lib/rt/evcat:model_rows"],
 )
 
 c_embed(name = "money_before_wake", src = "tests/money_before_wake.lock", symbol = "money_before_wake", max_bytes = 65536)

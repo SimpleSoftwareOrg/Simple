@@ -7,6 +7,7 @@
 #include "apps/desk/root/desk_root.h"
 #include "lib/sim/qmpsim/qmpsim.h"
 #include "lib/sim/simclock/simclock.h"
+#include "lib/sim/simforeign/simforeign.h"
 #include "lib/sim/simfs/simfs.h"
 #include "lib/sim/simrng/simrng.h"
 #include "systems/desk/guest/console_lock/console_lock.h"
@@ -28,6 +29,7 @@ enum {
     DESK_KIT_STATUS_BYTES = 65536,
     DESK_KIT_SPOOL_BYTES = 65536,
     DESK_KIT_MEDIA_BYTES = 524288,
+    DESK_KIT_GUEST_BYTES = 65536,
     DESK_KIT_STAT_MAX = 24,
     DESK_KIT_SLACK = 65536,
     DESK_KIT_QMP_LOG_CAP = 32768,
@@ -82,11 +84,13 @@ typedef struct desk_root_kit {
     simfs_t data_fs;
     simfs_t blob_fs;
     simfs_t shots_fs;
+    simforeign shots_folder;
     simfs_t creds_fs;
     simfs_t settings_fs;
     simfs_t status_fs;
     simfs_t spool_fs;
     simfs_t media_fs;
+    simfs_t guest_fs;
     desk_kit_stat_entry stat_rows[DESK_KIT_STAT_MAX];
     uint32_t open_place_mask;
     uint32_t only_place;
@@ -110,6 +114,7 @@ typedef struct desk_root_kit {
     uint32_t qmp_send_seen;
     uint32_t qmp_recv_seen;
     uint32_t qmp_refuse_ups;
+    uint32_t qmp_refuse_tab;
     uint32_t lock_file_present;
     uint32_t lock_file_uid;
     uint32_t lock_probe_calls;
@@ -140,6 +145,7 @@ typedef struct desk_root_kit {
     _Alignas(16) unsigned char status_mem[DESK_KIT_STATUS_BYTES + DESK_KIT_SLACK];
     _Alignas(16) unsigned char spool_mem[DESK_KIT_SPOOL_BYTES + DESK_KIT_SLACK];
     _Alignas(16) unsigned char media_mem[DESK_KIT_MEDIA_BYTES + DESK_KIT_SLACK];
+    _Alignas(16) unsigned char guest_mem[DESK_KIT_GUEST_BYTES + DESK_KIT_SLACK];
     _Alignas(8) unsigned char pack_buf[8192];
     _Alignas(8) unsigned char scan_buf[DESK_KIT_DATA_BYTES];
     char rb_url[WORK_READBACK_URL_MAX];
@@ -161,6 +167,7 @@ bool desk_kit_load_playbook_and_rb(desk_root_kit *kit);
 bool desk_kit_configure_desk(desk_root_kit *kit);
 void desk_kit_answer_pending(desk_root_kit *kit);
 bool desk_kit_run_turns(desk_root_kit *kit, uint32_t turns, uint64_t step_ms);
+void desk_kit_show_one_colour(desk_root_kit *kit);
 void desk_kit_fill_bytes(uint8_t *dst, uint32_t count, uint8_t seed);
 bool desk_kit_has_bytes(const void *hay, size_t hay_len, const char *needle);
 bool desk_kit_has_raw(const void *hay, size_t hay_len, const void *needle, size_t nlen);

@@ -4,6 +4,7 @@
 
 #include "lib/drv/root/src/root_internal.h"
 #include "lib/drv/rootkeys/rootkeys.h"
+#include "lib/drv/rootpages/rootpages.h"
 #include "lib/mod/hooks/catalog/hooks_catalog.h"
 #include "lib/mod/io/catalog/io_catalog.h"
 
@@ -118,6 +119,8 @@ static void take_drivers(root_job *job) {
     job->memory->hooks.planned = hooks_requested(job->config);
     drivers = root_active_drivers(job->memory, &count);
     root_keys_seat(&crew, drivers, count);
+    drivers = root_active_drivers(job->memory, &count);
+    root_pages_seat(&crew, drivers, count);
 }
 
 int32_t root_wire(root_job *job) {
@@ -177,12 +180,14 @@ static int32_t start_drivers(root_job *job) {
     root_hosting_prepare(&crew, job->config->host);
     keep_front(job);
     root_keys_start(&crew, root_keys_of);
+    root_pages_start(&crew, root_keys_of);
     code = root_drivers_init(&crew);
     if (code == ROOT_GOING) code = root_events_open(&crew);
     if (code == ROOT_GOING) root_kept_mend(&crew);
     if (code == ROOT_GOING) code = root_outlets_bound(job);
     if (code == ROOT_GOING) code = root_settle(&crew, job->config->issuer_kind);
     if (code == ROOT_GOING) root_keys_clear(&crew);
+    if (code == ROOT_GOING) root_pages_open(&crew);
     return code;
 }
 

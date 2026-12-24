@@ -11,7 +11,7 @@
 static void t_guest_catalog_pins_limits_and_kinds(ctest_t *test) {
     CHECK_EQ_STR(test, guest_catalog.name, "desk.guest");
     CHECK_EQ_U64(test, guest_catalog.scope, 1);
-    CHECK_EQ_U64(test, guest_catalog.entry_count, 55);
+    CHECK_EQ_U64(test, guest_catalog.entry_count, 56);
     CHECK_EQ_U64(test, GUEST_INPUT_CLICK_WANTED, 4096);
     CHECK_EQ_U64(test, GUEST_INPUT_TYPE_WANTED, 4097);
     CHECK_EQ_U64(test, GUEST_INPUT_KEY_WANTED, 4098);
@@ -26,7 +26,7 @@ static void t_guest_catalog_pins_limits_and_kinds(ctest_t *test) {
     CHECK_EQ_U64(test, GUEST_INPUT_FRAME_SET, 4107);
     CHECK_EQ_U64(test, GUEST_INPUT_RUN_STARTED, 4108);
     CHECK_EQ_U64(test, GUEST_TEXT_MAX, 2048);
-    CHECK_EQ_U64(test, GUEST_KEY_MAX, 74);
+    CHECK_EQ_U64(test, GUEST_KEY_MAX, 75);
     CHECK_EQ_U64(test, GUEST_REFUSE_MAX, 12);
 }
 
@@ -198,7 +198,7 @@ static void t_guest_driver_entries_and_ranges(ctest_t *test) {
     CHECK_EQ_U64(test, GUEST_DRIVER_POINTER_MOVE, 4124);
     CHECK_EQ_U64(test, GUEST_DRIVER_BUTTON, 4125);
     CHECK_EQ_U64(test, GUEST_DRIVER_KEY, 4126);
-    CHECK_EQ_U64(test, GUEST_ENTRIES, 55);
+    CHECK_EQ_U64(test, GUEST_ENTRIES, 56);
     CHECK_EQ_I64(test, guest_catalog.entries[28]->border, EV_EXTERNAL);
     CHECK_EQ_I64(test, guest_catalog.entries[29]->border, EV_EXTERNAL);
     CHECK_EQ_I64(test, guest_catalog.entries[30]->border, EV_EXTERNAL);
@@ -207,7 +207,7 @@ static void t_guest_driver_entries_and_ranges(ctest_t *test) {
     CHECK_EQ_I64(test, evcat_values(&guest_driver_button_entry, raw_button, 16), EVCAT_VALID);
     CHECK_EQ_I64(test, evcat_values(&guest_driver_key_entry, raw_key, 16), EVCAT_VALID);
     button.button = 0;
-    key_event.key_code = 75;
+    key_event.key_code = GUEST_KEY_MAX + 1;
     memcpy(raw_button, &button, sizeof button);
     memcpy(raw_key, &key_event, sizeof key_event);
     CHECK_EQ_I64(test, evcat_values(&guest_driver_button_entry, raw_button, 16), EVCAT_OUT_OF_RANGE);
@@ -299,7 +299,7 @@ static const ev_entry *const desk_guest_driver_entries[13] = {
 };
 
 static void t_guest_catalog_binds_driver_libraries(ctest_t *test) {
-    CHECK_EQ_U64(test, guest_catalog.entry_count, 55);
+    CHECK_EQ_U64(test, guest_catalog.entry_count, 56);
     CHECK_EQ_U64(test, guest_catalog.library_count, 3);
     CHECK(test, guest_catalog.libraries[1] == &guestmon_library);
     CHECK(test, guest_catalog.libraries[2] == &consolelock_library);

@@ -70,7 +70,7 @@ c_test(
 c_fuzz(
     name = "calendar_values_fuzz",
     srcs = ["tests/calendar_values_fuzz.c"],
-    deps = [":catalog", "//lib/rt/evcat:evcat"],
+    deps = [":catalog", "//lib/rt/evcat:evcat", "//lib/rt/evcat:model_rows"],
 )
 
 c_embed(name = "calendar_before_wake", src = "tests/calendar_before_wake.lock", symbol = "calendar_before_wake", max_bytes = 65536)

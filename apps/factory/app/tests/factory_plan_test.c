@@ -5,8 +5,10 @@
 #include "ctest/ctest.h"
 #include "lib/rt/evplan/evplan.h"
 #include "lib/rt/evwire/evwire.h"
+#include "systems/factory_work/run/catalog/run_catalog.h"
+#include "systems/factory_work/screen/catalog/screen_catalog.h"
 
-enum { PINNED_START_BYTES = 1719328, ROOM_FLOOR_BYTES = 200000 };
+enum { PINNED_START_BYTES = 1719328, ROOM_FLOOR_BYTES = 200000, LOG_LOOKS = 6 };
 
 static _Alignas(8) evplan_kind plan_kinds[FACTORY_PLAN_KINDS];
 static _Alignas(8) evplan_ref plan_refs[FACTORY_PLAN_REFS];
@@ -68,11 +70,14 @@ static uint64_t larger(uint64_t first, uint64_t second) {
     return first > second ? first : second;
 }
 
+static uint64_t bound_of(uint16_t system, uint16_t kind) {
+    return larger(evplan_step_bound(&plan, system, kind, false), evplan_step_bound(&plan, system, kind, true));
+}
+
 static uint64_t worst_step(uint16_t system, uint16_t *worst_kind) {
     uint64_t worst = 0;
     for (uint32_t kind = 0; kind <= UINT16_MAX; kind++) {
-        uint64_t bound = larger(evplan_step_bound(&plan, system, (uint16_t)kind, false),
-                                evplan_step_bound(&plan, system, (uint16_t)kind, true));
+        uint64_t bound = bound_of(system, (uint16_t)kind);
         if (bound <= worst) continue;
         worst = bound;
         *worst_kind = (uint16_t)kind;
@@ -92,7 +97,21 @@ static void t_the_worst_step_leaves_room_to_grow(ctest_t *test) {
     }
 }
 
+static void t_six_looks_into_the_log_fit_a_step(ctest_t *test) {
+    static const uint16_t looks[] = {RUN_CLOCK_TICK, SCREEN_UI_ACTION};
+    CHECK_EQ_I64(test, build_plan(), EVPLAN_OK);
+    for (uint32_t index = 0; index < sizeof looks / sizeof looks[0]; index++) {
+        uint64_t bound = bound_of(FACTORY_TASK, looks[index]);
+        uint64_t used = bound + EV_STEP_REFUSAL_BYTES;
+        printf("factory_plan: kind %u takes at most %llu of %u bytes of a step\n", looks[index], (unsigned long long)used,
+               evplan_step_bytes(&plan, FACTORY_TASK));
+        CHECK(test, bound > (uint64_t)LOG_LOOKS * RUN_OUTPUT_TEXT_MAX);
+        CHECK(test, used + ROOM_FLOOR_BYTES <= evplan_step_bytes(&plan, FACTORY_TASK));
+    }
+}
+
 CTEST_SUITE("factory_plan",
+            {"six_looks_into_the_log_fit_a_step", t_six_looks_into_the_log_fit_a_step},
             {"the_worst_step_leaves_room_to_grow", t_the_worst_step_leaves_room_to_grow},
             {"a_step_fits_the_files_that_exist", t_a_step_fits_the_files_that_exist},
             {"factory_plan_sizes_and_build", t_factory_plan_sizes_and_build},

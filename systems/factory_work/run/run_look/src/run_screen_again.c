@@ -38,13 +38,27 @@ static void say_started(core_buf_t *into, const run_ledger_book *ledger, const r
     if (run_ledger_unchanged(ledger, row)) run_words_put(into, " No change against it.");
 }
 
+static bool say_later(core_buf_t *into, const run_screen_sight *sight, const run_ledger_row *row) {
+    const run_ledger_row *published = run_ledger_published_after(sight->ledger, row->run_id);
+    const run_ledger_row *publishing = run_ledger_publishing_after(sight->ledger, row->run_id);
+    const run_ledger_row *further = run_ledger_working_after(sight->ledger, row->run_id);
+    const run_ledger_row *follower = run_ledger_follower(sight->ledger, row->run_id);
+    if (published != NULL) {
+        run_words_count(into, "Publish is off: run ", published->run_id, ", which went on from this one, is published.");
+    } else if (publishing != NULL) {
+        run_words_count(into, "Run ", publishing->run_id, ", which went on from this one, is publishing.");
+    } else if (further != NULL) {
+        run_words_count(into, "Run ", further->run_id, ", which went on from this one, is still at work. Publish waits for it.");
+    } else if (follower != NULL) run_words_count(into, "Run ", follower->run_id, " went on from this one.");
+    return published != NULL || publishing != NULL || further != NULL || follower != NULL;
+}
+
 void run_screen_say_chain(core_buf_t *into, const run_screen_sight *sight) {
     const run_ledger_row *row = row_of(sight);
     if (row == NULL || run_screen_shown_patch(sight)->what != RUN_SHOW_PATCH) return;
     const run_ledger_row *working = run_ledger_continued_by(sight->ledger, row->run_id);
-    const run_ledger_row *follower = run_ledger_follower(sight->ledger, row->run_id);
     if (working != NULL) run_words_count(into, "Run ", working->run_id, " is still at work on this patch. Wait for it, or stop it first.");
-    else if (follower != NULL) run_words_count(into, "Run ", follower->run_id, " continues this one.");
+    else if (say_later(into, sight, row)) return;
     else if (row->tries >= RUN_TRIES_MAX) {
         run_words_put(into, "Three tries were made from this patch. Finish it by hand, or start the issue again.");
     } else say_started(into, sight->ledger, row);

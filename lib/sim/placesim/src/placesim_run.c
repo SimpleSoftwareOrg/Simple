@@ -39,7 +39,7 @@ static void start(placesim *sim, const placesim_plan *plan) {
     sim->now_ms = plan->jobs[0].asked_ms;
     for (uint32_t index = 0; index < plan->machine_count; index++) {
         const demand_claim *size = &plan->machines[index].size;
-        sim->seen[index] = (placerule_machine){.size = *size, .open = true};
+        sim->seen[index] = (placerule_machine){.size = *size, .speed_milli = plan->machines[index].speed_milli, .open = true};
         sim->hosts[index] = (placesim_host){.next_end_ms = PLACESIM_NEVER, .first = PLACESIM_NO_JOB, .held_first = PLACESIM_NO_JOB};
         sim->largest_memory_kib = larger(sim->largest_memory_kib, size->memory_kib);
         sim->largest_space_kib = larger(sim->largest_space_kib, size->space_kib);

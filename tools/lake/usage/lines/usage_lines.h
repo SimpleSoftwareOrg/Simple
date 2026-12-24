@@ -24,6 +24,7 @@ typedef struct usage_lines {
     usage_files files;
     core_str_t path;
     uint64_t size;
+    uint64_t from;
     char *bytes;
     size_t capacity;
     size_t start;

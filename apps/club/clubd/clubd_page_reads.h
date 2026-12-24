@@ -1,0 +1,22 @@
+#ifndef APPS_CLUB_CLUBD_CLUBD_PAGE_READS_H
+#define APPS_CLUB_CLUBD_CLUBD_PAGE_READS_H
+
+#include <stdbool.h>
+#include <stdint.h>
+
+#include "lib/drv/rootsetup/rootsetup.h"
+#include "lib/view/pagelook/pagelook.h"
+#include "systems/venue/people/people/people.h"
+#include "systems/venue/shared/venue_people/venue_people.h"
+
+enum { CLUBD_PAGE_READS = 2 };
+
+extern const screendoc_rules clubd_page_rules;
+
+const venue_people_people *clubd_page_people(const root_memory *memory);
+const people_owners *clubd_page_owners(const root_memory *memory);
+uint32_t clubd_page_owner(const root_memory *memory, uint32_t place);
+bool clubd_page_is_owner(const root_memory *memory, uint32_t person);
+pagelook_state clubd_page_read(const root_memory *memory, const pagelook_ask *ask, const pagelook_source *source, pagelook_answer *answer);
+
+#endif

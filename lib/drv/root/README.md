@@ -99,7 +99,8 @@ root's own `locked` flag (set when the real lock was taken), without calling the
 Each turn first asks the world whether a signal came (exit 0), retries a held issuer and held settings, and runs `drvloop_turn`. A
 host failure exits 3 (`appending to the event log failed; ...` for `EVHOST_IO` and `EVHOST_NO_SPACE`). Low space
 (`DRVLOOP_LOW_SPACE`) prints `low disk space: <free> bytes free, <P> needed to take new requests; waiting` from
-`evhost_space_read`, at most once a minute while it lasts, and `disk space recovered` once when it ends. Every exit
+`evhost_space_read`, at most once a minute while it lasts, and `disk space recovered` once when it ends. A driver's turn of
+more than 50 ms prints `slow turn: <driver> <n> ms`, at most once a minute for each driver. Every exit
 after the configuration check runs one path: `secrets_forget`, a wipe of the access values and the why buffer,
 `evhost_close`, `plis_close`, the lock released. The path first says `<program>: dropped <n>` when the drop binding
 counted any delivery (ruling AX7). A host stop reports its own cause: when the loop only saw a closed host, the root
@@ -147,6 +148,9 @@ The transport forwards the extra headers of `https_wire` (`header_count` up to 4
   socket's. `src/root_keydir.c` opens its directory (never makes it; refuses a link, another owner and any right for group or others, a `keys.book` that is a link or that
   others can use, and a directory that another server holds by `flock`; removes a temporary file that a crash left, and `keys.new` beside a `keys.book` it refuses) and
   `tests/root_keydir_test.c` runs the key book on a real directory.
+- `ROOT_DRIVER_PAGES` (11) serves the pages of the application (`lib/drv/rootpages`, `lib/drv/pageserve`). No binding names it and it is
+  in no application's table: when the `PAGE_*` lines are good and `root_config.club_page` is given, it gets a row before the socket's.
+  Its port opens after the replay.
 - `ROOT_DRIVER_DROP` (6) takes an outlet that has no driver in the binary: the loop counts each delivery in
   `root_memory.dropped` and drops it; nothing is pushed. `wire_one` refuses it for Front's http input kinds and for
   the entries `outcall.request`, `outcall.request_blobs`, `outcall.request_headers`, `io.blob_part`, `io.blob_close`,

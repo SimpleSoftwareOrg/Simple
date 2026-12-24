@@ -38,6 +38,15 @@ c_library(
     exported_deps = [":evcat"],
 )
 
+c_library(
+    name = "model_rows",
+    srcs = ["tests/model_rows.c"],
+    headers = ["tests/model_rows.h"],
+    deps = [],
+    exported_deps = [":evcat"],
+    visibility = ["PUBLIC"],
+)
+
 _KIT = [
     "tests/fixtures/fixtures.c",
     "tests/kit.c",
