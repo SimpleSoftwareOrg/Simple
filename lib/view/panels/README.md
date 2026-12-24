@@ -53,9 +53,9 @@ difference then sends the whole page anew.
 - A content that does not scroll itself is put into a List, `runsC`; the panel's first part is then `runsC_Body`. The List counts as a part.
 - Give the surface room for 512 components.
 
-A panel that is in the layout but not in the table is left out. When none is left in the centre, or the text cannot be read, the standard is shown. When
-that fails too, the answer is `A2UI_VIEW_BAD_ARG`. The number of a bar counts in the text that is shown, so a `share` line can mean another
-bar in a stored text with a panel that is gone. Take such panels out of the stored text first.
+A panel that is in the layout but not in the table is left out. When none is left in the centre, or the text cannot be read, the standard is
+shown. When that fails too, the answer is `A2UI_VIEW_BAD_ARG`. The number of a bar counts in the text that is shown, so a `share` line can
+mean another bar in a stored text with a panel that is gone. Take such panels out of the stored text first.
 An `add` with a name that is not in the table is valid for `lib/view/layout` and shows nothing. Ask `panels_can_take` before a change is
 applied and stored, and refuse what it refuses.
 

@@ -95,6 +95,7 @@ static layoutpage_rc change(const char *words) {
 static void t_a_side_and_tiles_reach_the_page(ctest_t *test) {
     CHECK_EQ_I64(test, begin(), LAYOUTPAGE_SHOWN);
     CHECK_EQ_I64(test, change("move cost side left"), LAYOUTPAGE_SHOWN);
+    CHECK(test, strstr(core_buf_cstr(&answer), "/closed") == NULL);
     CHECK_EQ_I64(test, change("tiles machines"), LAYOUTPAGE_SHOWN);
     CHECK_EQ_I64(test, change("phone cost 0"), LAYOUTPAGE_SHOWN);
     CHECK_EQ_STR(test, core_buf_cstr(&answer),

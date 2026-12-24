@@ -79,11 +79,14 @@ static void t_a_panel_that_is_not_in_the_table_is_left_out(ctest_t *test) {
 static void t_a_text_of_640_bytes_is_shown_whole(ctest_t *test) {
     static layout tree;
     core_str_t shown;
+    a2ui_view_rc_t fault;
     kit_begin();
     CHECK_EQ_U64(test, strlen(bytes_640), LAYOUT_TEXT_MAX);
     CHECK_EQ_I64(test, layout_read(&tree, core_str_from_cstr(bytes_640)), LAYOUT_OK);
     for (uint32_t panel = 0; panel < tree.panel_count; panel++) kit_row("runs")[panel].name = tree.panels[panel].name;
-    CHECK_EQ_I64(test, kit_show(bytes_640), A2UI_VIEW_OK);
+    fault = kit_show(bytes_640);
+    CHECK_EQ_I64(test, fault, A2UI_VIEW_OK);
+    if (fault != A2UI_VIEW_OK) return;
     shown = core_str_from_cstr(layout_shown());
     CHECK_EQ_U64(test, shown.len, LAYOUT_TEXT_MAX + 2);
     CHECK_EQ_MEM(test, shown.ptr + 1, LAYOUT_TEXT_MAX, bytes_640, LAYOUT_TEXT_MAX);
