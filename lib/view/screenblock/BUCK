@@ -1,0 +1,10 @@
+load("@gate//rules:c.bzl", "c_library", "c_test")
+
+c_library(
+    name = "screenblock",
+    headers = ["screenblock.h"],
+    deps = [],
+    visibility = ["PUBLIC"],
+)
+
+c_test(name = "screenblock_types_test", srcs = ["tests/screenblock_types_test.c"], deps = [":screenblock"])
