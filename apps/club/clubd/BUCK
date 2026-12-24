@@ -12,6 +12,12 @@ c_embed(name = "keys_style", src = "page/keys.css", symbol = "clubd_keys_style",
 
 c_embed(name = "keys_shell", src = "page/page_shell.js", symbol = "clubd_keys_shell", max_bytes = 8192)
 
+c_embed(name = "club_page", src = "page/club.html", symbol = "clubd_club_page", max_bytes = 4096)
+
+c_embed(name = "club_script", src = "page/club.js", symbol = "clubd_club_script", max_bytes = 24576)
+
+c_embed(name = "club_style", src = "page/club.css", symbol = "clubd_club_style", max_bytes = 8192)
+
 c_embed(name = "page_outside", src = "page/outside.txt", symbol = "clubd_page_outside", max_bytes = 4096)
 
 c_library(
@@ -167,6 +173,12 @@ c_test(
 )
 
 c_test(name = "main_test", srcs = ["tests/main_test.c"], deps = [":root", "//systems/house/system:system"])
+
+c_test(
+    name = "club_page_test",
+    srcs = ["tests/club_page_test.c"],
+    deps = [":club_page", ":club_script", ":club_style", "//lib/base/core:core"],
+)
 
 c_test(
     name = "page_test",
