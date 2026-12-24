@@ -9,7 +9,8 @@ enum { STREAM_EFFECTS = 10, STREAM_LEAVING, STREAM_UNSTEADY, STREAM_MAIN };
 static bool is_faults(const landworld_config *config) {
     const landworld_faults *faults = &config->faults;
     uint64_t shares = (uint64_t)faults->breaks_permille + faults->breaks_with_permille + faults->unsteadies_permille;
-    if (shares > LANDWORLD_PERMILLE || faults->unsteady_reds > faults->unsteady_runs) return false;
+    if (shares > LANDWORLD_PERMILLE) return false;
+    if (faults->unsteady_reds != 0 && faults->unsteady_reds >= faults->unsteady_runs) return false;
     if (faults->main_breaks > LANDWORLD_MAIN_BREAKS || faults->main_breaks > config->checks) return false;
     if (faults->repair_of_nothing && faults->main_breaks == 0) return false;
     return faults->main_breaks_at_s <= DAYS_S && faults->main_mended_after_s <= DAYS_S && faults->taken_back_within_s <= DAYS_S;
@@ -184,11 +185,16 @@ static uint32_t rows_of(const landworld_plan *plan) {
     return plan->config.changes + plan->added;
 }
 
+static bool does_touch(const landworld_plan *plan, const landworld_change *row, uint32_t check) {
+    return (touched_by(plan, row->edits) >> plan->checks[check].package & 1u) != 0;
+}
+
 static bool is_change(const landworld_plan *plan, const landworld_change *row) {
     if (row->edits >> (plan->config.packages - 1u) > 1u || row->partner >= LANDWORLD_ROWS) return false;
     if (row->effect == LANDWORLD_HARMLESS) return true;
-    if (row->check >= plan->config.checks) return false;
-    return (touched_by(plan, row->edits) >> plan->checks[row->check].package & 1u) != 0;
+    if (row->check >= plan->config.checks || !does_touch(plan, row, row->check)) return false;
+    if (row->effect != LANDWORLD_BREAKS_WITH && row->effect != LANDWORLD_BREAKS_UNTIL) return true;
+    return row->partner < rows_of(plan) && does_touch(plan, &plan->changes[row->partner], row->check);
 }
 
 static bool is_plan(const landworld_plan *plan) {

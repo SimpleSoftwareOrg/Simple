@@ -33,12 +33,13 @@ what a build costs. Everything follows from one seed. The storage is the caller'
 |---|---|
 | a change makes a check red | `LANDWORLD_BREAKS` with `check` |
 | two changes are red only together | `LANDWORLD_BREAKS_WITH`, `partner` is the other one; the nearest of the 16 before it with a common check, else nothing is planted |
-| a check is red now and then | `unsteady` on the check, or `LANDWORLD_UNSTEADIES` on a change; red in `unsteady_reds` of `unsteady_runs` runs |
+| a check is red now and then | `unsteady` on the check, or `LANDWORLD_UNSTEADIES` on a change; red in `unsteady_reds` of `unsteady_runs` runs, never in all of them |
 | main is broken from outside, in 1 or 2 checks | an `outside` change with `LANDWORLD_BREAKS_UNTIL`: red until its `partner` is there too, a `repair` or a second `outside` change. These rows stand behind the usual ones and count in `added` |
 | a repair mends nothing | a `repair` without an effect; it comes at half the time to the real one |
 | a bad machine | `LANDWORLD_SICK`: red for each check whose number `sick_one_in` divides; `LANDWORLD_FAILING`; `LANDWORLD_SILENT` |
 | an author takes a change back | it is no longer open from `leaves_s` on |
 
+- A plan is refused when a planted change, or its `partner`, does not touch the `check`: the key would hide the red.
 - `outside` changes go into main by themselves while the time moves. `landworld_advance` says false when the history has no
   room for one.
 - An answer has an `end`. Without `LANDWORLD_DONE` no check was seen; after `LANDWORLD_NO_END` the caller sets the time.

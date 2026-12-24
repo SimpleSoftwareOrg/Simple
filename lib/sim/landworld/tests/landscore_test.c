@@ -39,7 +39,7 @@ static void t_a_right_return_is_not_wrong_blame(ctest_t *test) {
 
 static void t_a_return_for_a_broken_main_is(ctest_t *test) {
     kit_plan_small();
-    plant(FIRST, LANDWORLD_BREAKS_UNTIL, KIT_CHANGES - 1);
+    plant(FIRST, LANDWORLD_BREAKS_UNTIL, KIT_CHANGES - 2);
     kit_plan.changes[FIRST].outside = true;
     plant(SECOND, LANDWORLD_BREAKS, 0);
     CHECK(test, start());
@@ -75,6 +75,26 @@ static void t_a_landing_that_breaks_main_is_wrong(ctest_t *test) {
     CHECK(test, start() && landscore_landed(&score, &kit_world, &pair));
     CHECK_EQ_U64(test, score.wrong_landings, 1);
     CHECK_EQ_U64(test, score.landed, 2);
+}
+
+static void t_a_landing_on_a_check_that_is_red_already_is_not_wrong(ctest_t *test) {
+    kit_plan_small();
+    plant(FIRST, LANDWORLD_BREAKS, 0);
+    plant(SECOND, LANDWORLD_BREAKS, 0);
+    CHECK(test, start() && land(FIRST, KIT_LATEST_S));
+    CHECK_EQ_U64(test, score.wrong_landings, 1);
+    CHECK(test, land(SECOND, KIT_LATEST_S));
+    CHECK_EQ_U64(test, score.wrong_landings, 1);
+    CHECK_EQ_U64(test, score.landed, 2);
+}
+
+static void t_the_harmless_half_of_a_pair_is_wrong_when_it_lands_last(ctest_t *test) {
+    kit_plan_small();
+    plant(SECOND, LANDWORLD_BREAKS_WITH, FIRST);
+    CHECK(test, start() && land(SECOND, KIT_LATEST_S));
+    CHECK_EQ_U64(test, score.wrong_landings, 0);
+    CHECK(test, land(FIRST, KIT_LATEST_S));
+    CHECK_EQ_U64(test, score.wrong_landings, 1);
 }
 
 static void t_a_landing_that_makes_a_check_unsteady_is_counted_apart(ctest_t *test) {
@@ -164,6 +184,8 @@ CTEST_SUITE("landscore",
             {"a_return_for_a_broken_main_is", t_a_return_for_a_broken_main_is},
             {"a_pair_red_only_together", t_a_pair_red_only_together},
             {"a_landing_that_breaks_main_is_wrong", t_a_landing_that_breaks_main_is_wrong},
+            {"a_landing_on_a_check_that_is_red_already_is_not_wrong", t_a_landing_on_a_check_that_is_red_already_is_not_wrong},
+            {"the_harmless_half_of_a_pair_is_wrong_when_it_lands_last", t_the_harmless_half_of_a_pair_is_wrong_when_it_lands_last},
             {"a_landing_that_makes_a_check_unsteady_is_counted_apart", t_a_landing_that_makes_a_check_unsteady_is_counted_apart},
             {"a_wrong_return_makes_the_wait_longer", t_a_wrong_return_makes_the_wait_longer},
             {"the_90th_of_100_of_ten_waits_is_the_ninth", t_the_90th_of_100_of_ten_waits_is_the_ninth},

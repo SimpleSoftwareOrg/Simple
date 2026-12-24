@@ -1,7 +1,7 @@
 #include "ctest/ctest.h"
 #include "lib/sim/landworld/tests/landworld_kit.h"
 
-enum { BREAKS_AT_S = 5000, MENDED_S = 6000, HALF_WAY_S = 5500, CHANGES = 400 };
+enum { BREAKS_AT_S = 5000, MENDED_S = 6000, HALF_WAY_S = 5500, CHANGES = 400, NEAR_PLACES = 16 };
 
 static const landworld_config calm = {.seed = 11, .packages = 40, .uses_most = 2, .checks = 300, .check_least_s = 5,
                                       .check_most_s = 90, .changes = CHANGES, .changes_an_hour = 10, .machines = 4,
@@ -186,6 +186,94 @@ static void t_a_fault_that_fits_no_world_is_refused(ctest_t *test) {
     CHECK(test, !kit_start_small());
 }
 
+static bool starts_unsteady(uint32_t reds, uint32_t runs) {
+    kit_plan_small();
+    kit_plan.config.faults.unsteady_reds = reds;
+    kit_plan.config.faults.unsteady_runs = runs;
+    return kit_start_small();
+}
+
+static void t_a_check_that_is_red_in_every_run_is_not_unsteady(ctest_t *test) {
+    landworld_config config = calm;
+    config.faults.unsteady_reds = 19;
+    config.faults.unsteady_runs = 19;
+    CHECK(test, !landworld_invent(&kit_plan, &config));
+    config.faults.unsteady_reds = 18;
+    CHECK(test, landworld_invent(&kit_plan, &config));
+    CHECK(test, !starts_unsteady(1, 1) && !starts_unsteady(1, 0) && !starts_unsteady(2, 1));
+    CHECK(test, starts_unsteady(1, 2) && starts_unsteady(0, 1) && starts_unsteady(0, 0));
+}
+
+static bool starts_with_partner(landworld_effect effect, uint16_t partner) {
+    kit_plan_small();
+    kit_plan.changes[KIT_TOP].effect = effect;
+    kit_plan.changes[KIT_TOP].check = KIT_TOP;
+    kit_plan.changes[KIT_TOP].partner = partner;
+    kit_plan.changes[KIT_CHANGES].edits = 1u << KIT_TOP;
+    return kit_start_small();
+}
+
+static void t_a_partner_must_touch_the_check(ctest_t *test) {
+    static const landworld_effect effects[] = {LANDWORLD_BREAKS_WITH, LANDWORLD_BREAKS_UNTIL};
+    for (uint32_t index = 0; index < 2; index++) {
+        CHECK(test, starts_with_partner(effects[index], KIT_BOTTOM));
+        CHECK(test, !starts_with_partner(effects[index], KIT_ASIDE));
+        CHECK(test, starts_with_partner(effects[index], KIT_CHANGES - 2));
+        CHECK(test, !starts_with_partner(effects[index], KIT_CHANGES));
+    }
+    CHECK(test, starts_with_partner(LANDWORLD_BREAKS, KIT_ASIDE));
+}
+
+static bool have_common_check(uint32_t change, uint32_t other) {
+    uint64_t common = kit_world.touched[change] & kit_world.touched[other];
+    for (uint32_t check = 0; check < kit_plan.config.checks; check++) {
+        if ((common >> kit_plan.checks[check].package & 1u) != 0) return true;
+    }
+    return false;
+}
+
+static uint32_t places_to_partner(uint32_t change) {
+    for (uint32_t back = 1; back <= change; back++) {
+        if (have_common_check(change, change - back)) return back;
+    }
+    return 0;
+}
+
+static bool is_red_only_together(uint16_t change) {
+    const landworld_change *row = &kit_plan.changes[change];
+    const landworld_stack pair = {.changes = {row->partner, change}, .count = 2};
+    const landworld_stack later = {.changes = {change}, .count = 1};
+    const landworld_stack earlier = {.changes = {row->partner}, .count = 1};
+    if (landworld_red(&kit_world, &later, row->check) || landworld_red(&kit_world, &earlier, row->check)) return false;
+    return landworld_red(&kit_world, &pair, row->check);
+}
+
+static void check_partner(ctest_t *test, uint16_t change, uint32_t back) {
+    const landworld_change *row = &kit_plan.changes[change];
+    if (back == 0 || back > NEAR_PLACES) {
+        CHECK_EQ_I64(test, row->effect, LANDWORLD_HARMLESS);
+        return;
+    }
+    CHECK_EQ_I64(test, row->effect, LANDWORLD_BREAKS_WITH);
+    CHECK_EQ_U64(test, change - row->partner, back);
+    CHECK(test, is_red_only_together(change));
+}
+
+static void t_an_invented_pair_is_with_the_nearest_of_16(ctest_t *test) {
+    landworld_config config = calm;
+    uint32_t rows[NEAR_PLACES + 2] = {0};
+    config.packages = 64;
+    config.uses_most = 0;
+    config.faults.breaks_with_permille = 1000;
+    CHECK(test, start(&kit_plan, &config, UINT32_MAX));
+    for (uint16_t change = 0; change < CHANGES; change++) {
+        uint32_t back = places_to_partner(change);
+        rows[back <= NEAR_PLACES ? back : NEAR_PLACES + 1]++;
+        check_partner(test, change, back);
+    }
+    CHECK(test, rows[1] > 0 && rows[NEAR_PLACES] > 0 && rows[NEAR_PLACES + 1] > 0);
+}
+
 CTEST_SUITE("landworld_plant",
             {"main_is_broken_from_outside", t_main_is_broken_from_outside},
             {"each_repair_mends_one_check", t_each_repair_mends_one_check},
@@ -195,4 +283,7 @@ CTEST_SUITE("landworld_plant",
             {"other_faults_leave_graph_and_arrivals_alone", t_other_faults_leave_graph_and_arrivals_alone},
             {"the_shares_are_about_those_asked_for", t_the_shares_are_about_those_asked_for},
             {"only_the_first_16_reds_are_named", t_only_the_first_16_reds_are_named},
-            {"a_fault_that_fits_no_world_is_refused", t_a_fault_that_fits_no_world_is_refused})
+            {"a_fault_that_fits_no_world_is_refused", t_a_fault_that_fits_no_world_is_refused},
+            {"a_check_that_is_red_in_every_run_is_not_unsteady", t_a_check_that_is_red_in_every_run_is_not_unsteady},
+            {"a_partner_must_touch_the_check", t_a_partner_must_touch_the_check},
+            {"an_invented_pair_is_with_the_nearest_of_16", t_an_invented_pair_is_with_the_nearest_of_16})
