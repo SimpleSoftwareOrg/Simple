@@ -1,0 +1,42 @@
+lock 1 crew.talk 2
+0 talk.said bd0aed86ae149ddc56c5d4b3dcb2afc061ff07c79b419578de5ac100cb1f7614
+range field from_run 1 9223372036854775807
+range field item 0 9223372036854775807
+range field goal 0 9223372036854775807
+range field about 0 9223372036854775807
+range field until_us 0 9223372036854775807
+range field text_bytes 1 4096
+range field kind 1 5
+range field choices 0 4
+range field default_choice 0 4
+range field can_undo 0 2
+1 talk.refused d66bf8987a631b1bd78c2aa383b0e2b003ddef2f6d88eac960d160d060400245
+range field from_run 1 9223372036854775807
+range field said 1 9223372036854775807
+range field reason 1 4
+2 talk.given 07e44a7c5ba36bb9aa3596dc4c29233a68e575cbcba155f834b43b9b2ab57b01
+range field said 1 9223372036854775807
+range field run 1 9223372036854775807
+range field how 1 3
+3 talk.answered 9c148276a2c5df7925b0101a32f45e024db869b9cfab9e4a9b2052cc8ffd76a5
+range field said 1 9223372036854775807
+range field author 0 9223372036854775807
+range field text_bytes 0 4096
+range field by_whom 1 4
+range field choice 0 4
+range field text_seal 0 255
+4 talk.wait_asked 7c1ea9d559de83ec8a42d04d366f637e0e5f576be7665c5f0ca940b635f22c35
+range field run 1 9223372036854775807
+range field about 0 9223372036854775807
+range field what 1 4
+5 talk.wait_over 175d5dfea4011b2a6f6599aeafa8b594d9b960526bec02f3e4cc2a37173e4c8e
+range field run 1 9223372036854775807
+range field result 0 9223372036854775807
+range field why 1 5
+6 talk.tool_called d72e64534e4230378f4cd15063219cfe5c6cdb8411b2cbc073f5bedc80332730
+range field run 1 9223372036854775807
+range field step 1 9223372036854775807
+range field result 1 4
+7 clock.tick 10114b5fba110f46a3959a4e70096c54f80fd9780913ebeb8b4cac8856aa7c75
+8 clock.wake 126082e466c2ca5e92926095df476974ca91dfa885ae225492a808ba66ffb803
+head 9 e1dc826ebd34d62b75446dc6308a25267916c185794edec44053344a19af062b
