@@ -137,6 +137,7 @@ static void t_another_picture_keeps_it_locked(ctest_t *test) {
     CHECK(test, desk_kit_count_qmp_substr(&real_kit, "\"screendump\"") >= 1u);
     CHECK(test, desk_app_host_locked(&real_kit.app));
     CHECK_EQ_U64(test, desk_kit_count_qmp_substr(&real_kit, "input-send-event"), 0);
+    CHECK_EQ_U64(test, real_kit.verifier_calls, 0);
 }
 
 CTEST_SUITE("desk_root_real_check",
