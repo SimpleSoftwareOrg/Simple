@@ -54,7 +54,7 @@ passed for the wrong reason. Code changes only for a cause that was seen, becaus
 
 - A quote line is `> ` and the line without its trailing blanks; an empty line is `>`. Control bytes but tab become
   spaces. In the title, the labels and every quoted line the characters that show as nothing or turn the reading
-  direction are left out (`json_utf8_hidden`).
+  direction are left out (`json_utf8_hidden`), but not the two signs inside an emoji (`json_utf8_in_emoji`).
 - The Done-when list is the section under the line `## Done when`, up to the next line starting with `#`, or the
   list under a line of its own, `Done when:`, `**Done when**`, `**Done when:**` or `**Done when**:`, up to a blank line
   after it or a line starting with `#`. The first of these lines counts. Its items are the lines `- [ ] text` and `- text`; the brief writes both as `- [ ] text`. None: `BRIEF_NO_DONE`. Over 6,144 bytes: `BRIEF_BAD_ISSUE`.

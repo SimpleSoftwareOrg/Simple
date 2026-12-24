@@ -65,6 +65,21 @@ static void patch_children(run_screen_children *list, const run_screen_sight *si
     add(list, run_screen_patch_writes(sight) ? "patch_low" : "patch_end", run_screen_patch_kept(sight));
 }
 
+static uint64_t refused_from(const run_screen_sight *sight) {
+    const run_view *screen = sight->screen;
+    if (run_screen_says_again(sight)) return screen->again_run;
+    if (screen->verb != RUN_VERB_PUBLISH || screen->answer != RUN_ANSWER_BUSY) return screen->refused_run;
+    const run_ledger_row *follower = run_ledger_find(sight->ledger, screen->refused_run);
+    return follower == NULL ? 0u : follower->parent;
+}
+
+static bool refused_here(const run_screen_sight *sight) {
+    const run_screen_patch *patch = run_screen_shown_patch(sight);
+    if (patch == NULL) return false;
+    if (sight->screen->verb == RUN_VERB_START || sight->screen->verb == RUN_VERB_ISSUES) return true;
+    return refused_from(sight) == patch->run_id;
+}
+
 static void line_children(run_screen_children *list, const run_screen_sight *sight, const run_screen_spoken *spoken) {
     if (run_screen_shown_patch(sight) == NULL) return;
     add(list, "patch_name", run_screen_patch_named(sight));
@@ -72,18 +87,13 @@ static void line_children(run_screen_children *list, const run_screen_sight *sig
     add(list, "patch_chain", spoken->chain);
     add(list, "patch_note", run_screen_patch_noted(sight));
     add(list, "patch_words", run_screen_shown_patch(sight)->what == RUN_SHOW_PATCH);
-    add(list, "run_answer", spoken->answer);
+    add(list, "run_answer", spoken->answer && refused_here(sight));
     add(list, "patch_buttons", true);
-}
-
-static bool refused_here(const run_screen_sight *sight) {
-    const run_screen_patch *patch = run_screen_shown_patch(sight);
-    return patch != NULL && run_screen_says_again(sight) && sight->screen->again_run == patch->run_id;
 }
 
 static void note_children(run_screen_children *list, const run_screen_sight *sight, const run_screen_spoken *spoken) {
     add(list, "patch_field", true);
-    add(list, "patch_refused", spoken->answer && refused_here(sight));
+    add(list, "patch_refused", spoken->answer && run_screen_says_again(sight) && refused_here(sight));
     add(list, "patch_held", spoken->held);
     add(list, "patch_warn", true);
     add(list, "patch_does", true);

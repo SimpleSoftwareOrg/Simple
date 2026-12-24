@@ -23,6 +23,7 @@ static const char *refused(uint8_t verb, uint8_t answer, uint8_t again) {
     look_kit_view.answer = answer;
     look_kit_view.again = again;
     look_kit_view.refused_run = LOOK_KIT_RUN;
+    look_kit_view.again_run = LOOK_KIT_RUN;
     look_kit_view.refused_issue = LOOK_KIT_ISSUE;
     return words();
 }
@@ -33,17 +34,19 @@ static const char *again(uint8_t answer) {
 
 static void t_a_refused_note_has_its_own_words(ctest_t *test) {
     (void)look_kit_open(RUN_PHASE_READY);
-    CHECK_EQ_STR(test, again(RUN_ANSWER_TRIES), "Trying again was refused: this is the third try in a row. Start the issue again.");
-    CHECK_EQ_STR(test, again(RUN_ANSWER_GONE), "Trying again was refused: its patch is no longer stored. Start the issue again.");
-    CHECK_EQ_STR(test, again(RUN_ANSWER_UNREAD), "Trying again was refused: the page had just changed. Press again.");
-    CHECK_EQ_STR(test, again(RUN_ANSWER_WRONG_STATE), "Trying again was refused: it has no good patch to go on from, or it changed since you read it. "
+    CHECK_EQ_STR(test, again(RUN_ANSWER_TRIES), "Trying again from run 1000 was refused: this is the third try in a row. Start the issue again.");
+    CHECK_EQ_STR(test, again(RUN_ANSWER_GONE), "Trying again from run 1000 was refused: its patch is no longer stored. Start the issue again.");
+    CHECK_EQ_STR(test, again(RUN_ANSWER_UNREAD), "Trying again from run 1000 was refused: the page had just changed. Press again.");
+    CHECK_EQ_STR(test, again(RUN_ANSWER_WRONG_STATE), "Trying again from run 1000 was refused: it has no good patch to go on from, or it has changed. "
                                                       "Look at the run again.");
     CHECK_EQ_STR(test, again(RUN_ANSWER_TAKEN), "");
 }
 
 static void t_a_refused_note_names_the_run_in_the_way(ctest_t *test) {
     (void)look_kit_open(RUN_PHASE_RUNNING);
-    CHECK_EQ_STR(test, again(RUN_ANSWER_BUSY), "Trying again was refused: issue #576 is being worked on already.");
+    CHECK_EQ_STR(test, again(RUN_ANSWER_BUSY), "Trying again from run 1000 was refused: issue #576 is being worked on already.");
+    look_kit_view.refused_run = OTHER;
+    CHECK_EQ_STR(test, words(), "Trying again from run 1000 was refused: issue #576 is being worked on already.");
 }
 
 static void t_a_retry_keeps_its_words(ctest_t *test) {

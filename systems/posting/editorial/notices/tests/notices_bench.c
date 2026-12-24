@@ -201,8 +201,9 @@ uint32_t notices_bench_raise(notices_bench *bench, const ev_handler *handler, ui
 uint32_t notices_bench_run(notices_bench *bench, int64_t from, int64_t until) {
     uint32_t sent = 0u;
     for (int64_t utc = from; utc < until;) {
+        const int64_t quiet_s = utc < from + NOTICES_BENCH_DAY ? 3600 : 6 * 3600;
         sent += notices_bench_tick(bench, utc) ? 1u : 0u;
-        utc += bench->wake_s > 0u ? bench->wake_s : 3600;
+        utc += bench->wake_s > 0u ? bench->wake_s : quiet_s;
     }
     return sent;
 }

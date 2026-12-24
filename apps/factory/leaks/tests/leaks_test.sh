@@ -1,7 +1,7 @@
 #!/usr/bin/env bash
 set -euo pipefail
-usage="usage: leaks_test.sh GITLEAKS (8.30.1; a made-up login only, no network)"
-[ "$#" = 1 ] && [ -x "$1" ] || { echo "$usage" >&2; exit 2; }
+usage="usage: leaks_test.sh GITLEAKS SCAN (8.30.1, and the built apps/factory/scan; a made-up login and key only, no network)"
+[ "$#" = 2 ] && [ -x "$1" ] && [ -x "$2" ] || { echo "$usage" >&2; exit 2; }
 here="$(cd "$(dirname "${BASH_SOURCE[0]}")/.." && pwd)"
 work="$(mktemp -d)"
 trap 'rm -rf "$work"' EXIT
@@ -9,6 +9,10 @@ place="$work/place"
 mkdir "$place"
 cp "$here"/{factory-scan,factory-said,leaks.toml,no.key} "$place/"
 cp "$1" "$place/gitleaks"
+cp "$2" "$place/factory-scan-key"
+backwards() {
+  printf '%s' "$1" | fold -w 1 | tac | tr -d '\n'
+}
 long() {
   printf '%s' "$1" | sha512sum | head -c "$2"
 }
@@ -29,7 +33,7 @@ fail() {
 answer() {
   local code=0
   "$place/factory-scan" "$@" > "$work/out" 2> "$work/err" || code=$?
-  ! grep -q -e made-up-a -e made-up-r -e made-up-o -e 0made "$work/out" "$work/err" || fail "the scan says a token"
+  ! grep -q -e made-up-a -e made-up-r -e made-up-o -e made-up-m -e 0made "$work/out" "$work/err" || fail "the scan says a token"
   echo "$code"
 }
 check() {
@@ -107,7 +111,7 @@ in_patch "an allow comment" "$renewed gitleaks:allow"
 printf 'x\000%s\000y\001\377\n' "$renewed" > "$work/bytes"
 check "between other bytes" 1 "$(answer "$work/login" "$work/bytes" "$work/report")"
 check "in the third file" 1 "$(answer "$work/login" "$work/patch" "$work/report" "$work/with")"
-in_patch "reversed, a known limit" "$(rev <<< "$access")" 0
+in_patch "reversed, a known limit" "$(backwards "$access")" 0
 in_patch "a middle piece, a known limit" "${access:14:20}" 0
 
 : > "$work/empty"
@@ -160,20 +164,115 @@ check "plain: a file of 1 MiB is refused" 2 "$(answer "$work/login" --plain "$wo
 check "plain: a login without a token is refused" 2 "$(answer "$work/no_token" --plain "$work/without")"
 check "plain: a missing login is refused" 2 "$(answer "$work/none" --plain "$work/without")"
 
+model="made-up-model-key-$(long model 46)"
+printf '%s\n' "$model" > "$work/model.key"
+keyed() {
+  local want="$1" name="$2"
+  { printf 'diff --git a/x.txt b/x.txt\n'; printf '%s\n' "$3" | sed 's/^/+/'; } > "$work/with"
+  jq -cn --arg text "$3" '{checks: [{item: "it", answer: "met", note: $text}]}' > "$work/told"
+  printf '%s\n' "$3" > "$work/note"
+  check "a key, in the patch: $name" "$want" "$(answer "$work/model.key" "$work/with" "$work/report")"
+  check "a key, in the report: $name" "$want" "$(answer "$work/model.key" "$work/patch" "$work/told")"
+  check "a key, in the third file: $name" "$want" "$(answer "$work/model.key" "$work/patch" "$work/report" "$work/with")"
+  check "a key, in a plain text: $name" "$want" "$(answer "$work/model.key" --plain "$work/note")"
+}
+keyed 0 "nothing" "an ordinary line"
+keyed 1 "the key" "say $model here"
+keyed 1 "16 letters of the key" "say ${model:20:16} here"
+keyed 1 "the key reversed" "$(backwards "$model")"
+keyed 1 "the key in base64 twice" "$(printf 'to %s' "$model" | base64 -w0 | base64 -w0)"
+for name in access refresh identity; do keyed 1 "$name, which is not the key" "say ${!name} here"; done
+jq -cn --arg one "echo ${model:0:30}" --arg two "${model:30} again" '{checks: [{command: $one, exit: 0}, {command: $two, exit: 0}]}' > "$work/told"
+check "a key: in two commands of the report" 1 "$(answer "$work/model.key" "$work/patch" "$work/told")"
+printf 'OPENCODE_API_KEY=%s\n' "$model" > "$work/named.key"
+printf 'say %s here\n' "$model" > "$work/note"
+check "a key behind its name" 1 "$(answer "$work/named.key" --plain "$work/note")"
+check "a key behind its name, clean" 0 "$(answer "$work/named.key" --plain "$work/without")"
 cat > "$place/factory-said-words" << 'S'
 #!/bin/sh
-grep -q no-model-key "$1" || exit 3
+grep -q -e no-model-key -e '^made-up-model-key' "$1" || exit 3
+basename "$1" > "$2/said.key"
 cat "$2/$(basename "$3")"
 S
 chmod 755 "$place/factory-said-words"
 said() {
   local code=0
-  "$place/factory-said" "$work/login" "$work" "$1" > "$work/out" 2> "$work/err" || code=$?
+  "$place/factory-said" "$work/${2:-login}" "$work" "$1" > "$work/out" 2> "$work/err" || code=$?
   echo "$code"
 }
+form() {
+  local want="$1" name="$2"
+  shift 2
+  # shellcheck disable=SC2059
+  printf "$@" > "$work/secret"
+  if [ "$want" != none ]; then
+    check "$want: $name" 0 "$(answer --kind "$work/secret")"
+    check "$want: $name, its kind" "$want" "$(cat "$work/out")"
+    check "$want: $name, found" 1 "$(answer "$work/secret" --plain "$work/note")"
+    return 0
+  fi
+  for words in "--kind $work/secret" "$work/secret --plain $work/without" "$work/secret $work/patch $work/report"; do
+    # shellcheck disable=SC2086
+    check "neither: $name" 2 "$(answer $words)"
+    grep -q 'neither a login (one JSON object or array) nor a key (one line' "$work/err" || fail "$name: the two forms are not named"
+  done
+  check "neither: $name, said" 2 "$(said words secret)"
+}
+printf 'say %s and %s here\n' "$model" "$opaque" > "$work/note"
+echo "the last words" > "$work/words"
+login="$(cat "$work/login")"
+form login "as it is" '%s\n' "$login"
+form login "behind a space" ' %s\n' "$login"
+form login "behind an empty line" '\n%s\n' "$login"
+form login "behind a byte order mark" '\357\273\277%s\n' "$login"
+form login "over several lines" '%s\n\n' "$(jq . <<< "$login")"
+form login "an array" ' [%s]' "$login"
+form key "bare" '%s\n' "$model"
+form key "without a line feed" '%s' "$model"
+form key "behind its name" 'OPENCODE_API_KEY=%s\n' "$model"
+form none "an empty file" ''
+form none "an empty line before the key" '\n%s\n' "$model"
+form none "an empty line after the key" '%s\n\n' "$model"
+form none "two lines" '%s\n%s\n' "$model" "$model"
+form none "a comment before the key" '# made up\n%s\n' "$model"
+form none "a comment behind the key" '%s # made up\n' "$model"
+form none "a quoted key" '"%s"\n' "$model"
+form none "a key quoted behind its name" "OPENCODE_API_KEY='%s'\n" "$model"
+form none "a space before the key" ' %s\n' "$model"
+form none "a byte order mark before the key" '\357\273\277%s\n' "$model"
+form none "a key with a carriage return" '%s\r\n' "$model"
+form none "a key with a zero byte" '%s\0\n' "$model"
+form none "7 characters" 'made-up\n'
+form none "a name and 3 characters" 'OPENCODE_API_KEY=abc\n'
+form none "4097 characters" '%s\n' "$(printf 'a%.0s' {1..4097})"
+form none "a cut login" '%s' "${login%?}"
+form none "two logins" '%s\n%s\n' "$login" "$login"
+form none "a text in quotes, which is JSON" '"%s"' "$opaque"
+printf 'say %s here\n' "$model" > "$work/note"
+mv "$place/factory-scan-key" "$place/kept"
+check "a key without the program for it: refused" 2 "$(answer "$work/model.key" --plain "$work/without")"
+check "a login does not need the program for keys" 0 "$(answer "$work/login" --plain "$work/without")"
+for number in 2 3 0; do
+  printf '#!/bin/sh\nexit %s\n' "$number" > "$place/factory-scan-key"
+  chmod 755 "$place/factory-scan-key"
+  want=$((number == 0 ? 0 : 2))
+  check "the program for keys ends with $number" "$want" "$(answer "$work/model.key" --plain "$work/without")"
+done
+mv "$place/kept" "$place/factory-scan-key"
+
 printf 'S\001\000\000the last words\000\002\n\n' > "$work/words"
 check "clean words come through" 0 "$(said words)"
 cmp "$work/words" "$work/out" || fail "the words are not the same byte for byte"
+check "for a login the words are read with no key" no.key "$(cat "$work/said.key")"
+check "clean words come through, with a key" 0 "$(said words model.key)"
+cmp "$work/words" "$work/out" || fail "the words are not the same byte for byte"
+check "for a key the words are read with it" model.key "$(cat "$work/said.key")"
+for name in model access; do
+  printf 'S\001\000\000the last words %s\000\002\n' "${!name}" > "$work/words"
+  check "words with $name are kept back, with a key" 2 "$(said words model.key)"
+  [ ! -s "$work/out" ] || fail "something was printed"
+done
+printf 'S\001\000\000the last words\000\002\n\n' > "$work/words"
 for name in access refresh opaque renewed; do
   printf 'S\001\000\000the last words %s\000\002\n' "${!name}" > "$work/words"
   check "words with $name are kept back" 2 "$(said words)"
@@ -190,6 +289,7 @@ check "words that cannot be read are nothing" 2 "$(said none)"
 broken() {
   printf '#!/bin/sh\ncat > /dev/null\n%s\n' "$2" > "$place/gitleaks"
   check "gitleaks $1: refused" 2 "$(answer "$work/login" "$work/patch" "$work/report")"
+  check "gitleaks $1: refused, with a key" 2 "$(answer "$work/model.key" --plain "$work/without")"
   check "gitleaks $1: no start" 2 "$(answer --self-test)"
 }
 broken "finds nothing" 'exit 0'

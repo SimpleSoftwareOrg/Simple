@@ -8,11 +8,17 @@ const posting_alert_record *posting_view_missed(const posting_view_facts *facts,
     return posting_alerts_missed_of(facts->alerts, entry->post_id);
 }
 
+void posting_facts_put_why_missed(posting_view_buf *buf, const posting_view_facts *facts, const posting_alert_record *missed) {
+    const bool is_missed = missed->kind == POSTING_ALERT_POST_MISSED;
+    if (is_missed && posting_content_goes_nowhere(facts->content, missed->post_id)) posting_view_buf_cstr(buf, "it has no destination; ");
+    posting_alerts_put_reason(buf, missed);
+}
+
 void posting_view_append_missed(posting_view_buf *buf, const posting_view_facts *facts, const posting_alert_record *missed) {
     posting_view_buf_cstr(buf, "missed");
     (void)posting_names_append_time(buf, facts, missed->due_utc, ", planned for ");
     posting_view_buf_cstr(buf, ", not sent: ");
-    posting_alerts_put_reason(buf, missed);
+    posting_facts_put_why_missed(buf, facts, missed);
 }
 
 const char *posting_view_no_step(const posting_view_facts *facts, const posts_entry *entry) {

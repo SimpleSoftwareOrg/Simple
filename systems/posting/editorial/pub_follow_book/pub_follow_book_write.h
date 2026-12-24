@@ -16,5 +16,9 @@ pub_follow_action *pub_follow_alloc_action(pub_follow_state *state, const uint8_
 void pub_follow_set_mark(pub_follow_state *state, const uint8_t pub_id[EDITORIAL_ID_BYTES], uint8_t channel,
                          pub_follow_mark_value value);
 void pub_follow_bump_dropped(pub_follow_state *state);
+void pub_follow_give_up_deletion(pub_follow_action *item, uint8_t reason, int64_t time_us);
+void pub_follow_leave_to_person(pub_follow_action *item, const editorial_pub_follow_alert *event, int64_t time_us);
+void pub_follow_note_withdrawal(pub_follow_action *item, uint8_t reason);
+void pub_follow_take_back(pub_follow_state *state, const uint8_t pub_id[EDITORIAL_ID_BYTES], uint8_t channel, int64_t time_us);
 
 #endif

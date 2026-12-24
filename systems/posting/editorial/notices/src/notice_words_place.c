@@ -1,6 +1,10 @@
+#include <string.h>
+
 #include "lib/fmt/jutf8/jutf8.h"
 #include "systems/posting/editorial/notices/notice_words.h"
 #include "systems/posting/editorial/posting_when/posting_when.h"
+
+static const char title_joiner[] = "\xE2\x80\x8D";
 
 static const posting_content_event *event_of(const posting_view_facts *facts, const posting_alert_record *record) {
     const posts_entry *entry = posts_find(facts->posts, record->post_id);
@@ -14,8 +18,10 @@ int64_t notice_words_start(const posting_view_facts *facts, const posting_alert_
     return entry == NULL ? 0 : entry->event_start_utc;
 }
 
-static bool is_blank(const unsigned char *bytes, size_t width) {
-    return bytes[0] <= 0x20u || bytes[0] == 0x7Fu || json_utf8_hidden(bytes, width);
+static bool is_blank(const unsigned char *text, size_t len, size_t place, size_t width) {
+    const unsigned char *bytes = text + place;
+    if (bytes[0] <= 0x20u || bytes[0] == 0x7Fu) return true;
+    return json_utf8_hidden(bytes, width) && !json_utf8_in_emoji(text, len, place);
 }
 
 typedef struct title_line {
@@ -24,9 +30,14 @@ typedef struct title_line {
     bool has_gap;
 } title_line;
 
+static bool is_joiner(const char *bytes, size_t width) {
+    return width == sizeof title_joiner - 1u && memcmp(bytes, title_joiner, width) == 0;
+}
+
 static bool put_title_character(title_line *line, const char *bytes, size_t width) {
     uint32_t wanted = line->has_gap ? 2u : 1u;
-    if (line->shown + wanted > NOTICE_WORDS_TITLE_CHARS) {
+    uint32_t room = is_joiner(bytes, width) ? wanted + 1u : wanted;
+    if (line->shown + room > NOTICE_WORDS_TITLE_CHARS) {
         posting_view_buf_cstr(line->buf, "...");
         return false;
     }
@@ -43,7 +54,7 @@ void notice_words_put_title(posting_view_buf *buf, const posting_content_event *
     title_line line = {.buf = buf};
     for (size_t place = 0u; place < len;) {
         size_t width = json_utf8_seq_len(name + place, len - place);
-        if (width == 0u || is_blank(name + place, width)) {
+        if (width == 0u || is_blank(name, len, place, width)) {
             line.has_gap = line.shown > 0u;
         } else if (!put_title_character(&line, event->name + place, width)) {
             return;

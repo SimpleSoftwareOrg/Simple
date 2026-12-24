@@ -303,7 +303,7 @@ static void t_posting_ask_desk_channel_refusals_and_api_ok(ctest_t *test) {
     posting_ask_act_setup(test);
     posting_ask_act_set_channel(1u, 1u);
     posting_ask_act_set_channel(7u, 3u);
-    posting_ask_act_seed_ch(1u, 7u, "HiddenBody \xC3\xA9", hash);
+    posting_ask_act_seed_ch(1u, 7u, "HiddenBody \xE2\x80\xAE", hash);
     posting_ask_act_approve_num(test, 1u, hash, &ans);
     CHECK_EQ_U64(test, ans.outcome, 2u);
     CHECK_EQ_U64(test, ans.reason, 50u);
@@ -312,13 +312,13 @@ static void t_posting_ask_desk_channel_refusals_and_api_ok(ctest_t *test) {
     posting_ask_act_seed_ch(2u, 7u, "Clean body", hash);
     CHECK(test, posting_ask_bench_seed_event_cut(posting_ask_bench_posts()->entries[1].event_id, 0u));
     ev_slot = &posting_ask_bench_drafting()->events[0];
-    memcpy(ev_slot->name, "Fact\xC3\xA9", 6u);
-    ev_slot->name_len = 6u;
+    memcpy(ev_slot->name, "Fact\xE2\x80\xAE", 7u);
+    ev_slot->name_len = 7u;
     posting_ask_act_approve_num(test, 2u, hash, &ans);
     CHECK_EQ_U64(test, ans.reason, 50u);
     CHECK_EQ_U64(test, ans.revision, 1u);
     posting_ask_act_check_desk_tail(test, "title", 1u, "Fact");
-    posting_ask_act_seed_ch(3u, 1u, "HiddenBody \xC3\xA9", hash);
+    posting_ask_act_seed_ch(3u, 1u, "HiddenBody \xE2\x80\xAE", hash);
     posting_ask_act_approve_num(test, 3u, hash, &ans);
     CHECK_EQ_U64(test, ans.outcome, 1u);
     CHECK(test, posting_ask_bench_audit(&ask_act_bench, &audit) && audit.reason == 0u);
@@ -341,6 +341,24 @@ static void t_posting_ask_desk_too_long_and_typeable(ctest_t *test) {
     CHECK_EQ_U64(test, ans.outcome, 1u);
 }
 
+static const char *const ask_act_texts[] = {"a\rb", "a\xC2\x85" "b", "a\xE2\x80\xAE" "b", "a\xE2\x81\xA9" "b",
+                                            "\" \\ <b> &", "\xD0\x92\xD1\x80\xD0\xB0\n\xF0\x9F\x8E\x89"};
+
+static void t_posting_ask_desk_texts_taken_and_refused(ctest_t *test) {
+    editorial_posting_answered ans;
+    uint8_t hash[32];
+    posting_ask_act_setup(test);
+    posting_ask_act_set_channel(7u, 3u);
+    for (uint32_t row = 0u; row < 6u; row++) {
+        posting_ask_act_seed_ch(row + 1u, 7u, ask_act_texts[row], hash);
+        posting_ask_act_approve_num(test, row + 1u, hash, &ans);
+        CHECK_EQ_U64(test, ans.outcome, row < 4u ? 2u : 1u);
+        if (row >= 4u) continue;
+        CHECK_EQ_U64(test, ans.reason, 50u);
+        posting_ask_act_check_desk_tail(test, "body_text", 1u, "a");
+    }
+}
+
 static void t_posting_ask_desk_period_refusal_keeps_api(ctest_t *test) {
     editorial_posting_answered ans;
     uint8_t hash_bad[32];
@@ -351,8 +369,8 @@ static void t_posting_ask_desk_period_refusal_keeps_api(ctest_t *test) {
     posting_ask_act_setup(test);
     posting_ask_act_set_channel(1u, 1u);
     posting_ask_act_set_channel(7u, 3u);
-    posting_ask_act_seed_ch(3u, 7u, "PeriodSecret \xC3\xA9", hash_bad);
-    posting_ask_act_seed_ch(4u, 1u, "PeriodSecret \xC3\xA9", hash_ok);
+    posting_ask_act_seed_ch(3u, 7u, "PeriodSecret \xE2\x80\xAE", hash_bad);
+    posting_ask_act_seed_ch(4u, 1u, "PeriodSecret \xE2\x80\xAE", hash_ok);
     used = (size_t)snprintf(ask_act_json, sizeof ask_act_json, "{\"from_utc\":%lld,\"to_utc\":%lld,\"items\":[",
                             (long long)POSTING_ASK_BENCH_START_UTC, (long long)(POSTING_ASK_BENCH_START_UTC + 200));
     used = posting_ask_act_add_pair(used, 3u, hash_bad, false);
@@ -462,6 +480,7 @@ static void t_posting_ask_waiting_all_action_and_roles(ctest_t *test) {
 }
 
 CTEST_SUITE("posting_ask_actions",
+            {"desk_texts_taken_and_refused", t_posting_ask_desk_texts_taken_and_refused},
             {"waiting_and_show", t_posting_ask_waiting_and_show},
             {"where_action", t_posting_ask_where_action},
             {"edit_blob_checks", t_posting_ask_edit_blob_checks},

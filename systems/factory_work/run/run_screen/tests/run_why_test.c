@@ -33,6 +33,7 @@ static bool why_is(int32_t exit_code, uint8_t cause, uint8_t verdict, const char
     row->cause = cause;
     row->exit_code = exit_code;
     row->verdict = verdict;
+    row->said = (run_ledger_said){.bytes = 90, .status = RUN_SAID_WHOLE};
     (void)core_buf_init(&text, room, sizeof room);
     run_screen_say_why(&text, &look_kit_sight);
     return !core_buf_overflow(&text) && strcmp(core_buf_cstr(&text), want) == 0;

@@ -55,7 +55,9 @@ static evreplay_rc refold_walk(evreplay *replay, uint16_t system, uint64_t end) 
 }
 
 evreplay_rc evreplay_refold(evreplay *replay, uint16_t system, uint64_t end) {
-    evreplay_rc result = refold_walk(replay, system, end);
+    evreplay_rc result;
+    if (!evreplay_sums_hold(replay)) return EVREPLAY_DIFFERENT;
+    result = refold_walk(replay, system, end);
     evstep_near_rescan(evreplay_near(replay));
     return result;
 }

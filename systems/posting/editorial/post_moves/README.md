@@ -19,6 +19,9 @@ While a post is online that the channel can not edit any more, a new text is not
 `withdraw` takes the old post down, then edit, approve and schedule. After the start a draft is closed with `reject`, and an approved text is
 left (`show`): `withdraw` would take back the post that is online, and that post may be right.
 
+A message that was withdrawn and is still being taken down is no such post: the new text takes the steps of a new post, and
+`posting_facts` lets an approved one wait (`show`) until the message is gone, or names `resolve` when the deletion was refused or lost.
+
 A post without an event has no start that ends it: its phase is always "ahead" (`posting_phase_start_of`).
 
 A stale post whose event no rule sends to the channel any more is written with `compose`. An event that posting does not hold for lack of room

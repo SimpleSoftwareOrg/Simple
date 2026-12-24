@@ -170,6 +170,7 @@ uint8_t posting_route_story_of(const posting_route_table *table, uint16_t route_
 const posting_route_ids *posting_route_ids_for(const posting_route_table *table, const posting_route_subject *subject);
 const posting_route_ids *posting_route_channel_ids(const posting_route_table *table, uint8_t channel);
 core_str_t posting_route_id_of(const posting_route_ids *ids, uint8_t kind);
+bool posting_route_names_place(const posting_route_ids *ids);
 bool posting_route_same_place(const posting_route_ids *left, const posting_route_ids *right);
 bool posting_route_apply(const posting_route_table *table, const posting_route_subject *subject, posting_route_applied *dest);
 void posting_route_note(posting_route_setup *setup, const posting_route_applied *now, int64_t time_us);

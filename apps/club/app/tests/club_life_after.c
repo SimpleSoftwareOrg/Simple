@@ -100,6 +100,12 @@ static bool after_bring(club_life_after_state state) {
     return after_live();
 }
 
+static bool after_plans_when_gone(void) {
+    if (club_life_twins_now(CLUB_LIFE_THIS_WEEK)) return false;
+    if (strstr(club_life_reply(), "otherwise wait until it is deleted. Then") == NULL) return false;
+    return club_life_pass(AFTER_SETTLE_S) && club_life_twins_online(CLUB_LIFE_THIS_WEEK) == 0u && club_life_twins_now(CLUB_LIFE_THIS_WEEK);
+}
+
 static bool after_edit(club_life_after_state state) {
     if (!club_life_twins_edit(CLUB_LIFE_THIS_WEEK, after_last_text)) {
         (void)fprintf(stderr, "edit refused: %.300s\n", club_life_reply());
@@ -109,7 +115,8 @@ static bool after_edit(club_life_after_state state) {
     }
     if (state == CLUB_LIFE_AFTER_UNCLEAR) return false;
     after_text = after_last_text;
-    return (state != CLUB_LIFE_AFTER_DELETING && state != CLUB_LIFE_AFTER_DELETE_LOST) || club_life_twins_now(CLUB_LIFE_THIS_WEEK);
+    if (state == CLUB_LIFE_AFTER_DELETING) return after_plans_when_gone();
+    return state != CLUB_LIFE_AFTER_DELETE_LOST;
 }
 
 static bool after_moved_withdrawn(void) {

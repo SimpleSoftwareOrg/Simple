@@ -277,6 +277,8 @@ run_ledger_row *room_kit_fullest_patch(void) {
     run_screen_patch *patch;
     run_ledger_row *row = room_kit_fullest(RUN_PHASE_READY, RUN_STAGE_PUBLISH, RUN_WHY_CONTENT);
     row->run_id = INT64_MAX;
+    look_kit_view.refused_run = INT64_MAX;
+    look_kit_view.again_run = INT64_MAX;
     row->issue = FIRST_ISSUE;
     row->outcome = RUN_AGENT_QUOTA;
     row->said = room_kit_said_at_most(FULLEST_SAID);

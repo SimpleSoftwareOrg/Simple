@@ -46,6 +46,10 @@ red there.
 
 `form` is `bot_token`, `number`, `long_key` or `short_secret`. `/answers` starts empty: the page fills it.
 
+Every item of a list has a field `id`. A key, and each row of its buttons, has `change * 256 + number`: the key and the state
+that is on the screen (L74). A press on a row that changed under the finger sends nothing. The order of the keys is by account,
+then number, and never by state.
+
 ## Layout rules (from a trial in JUI)
 
 The list is the last visible child of the page: nothing stands below it. Questions and warnings that are the same for

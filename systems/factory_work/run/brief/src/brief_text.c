@@ -36,21 +36,21 @@ static char clean_byte(char byte) {
     return byte;
 }
 
-static size_t put_character(brief_writer *writer, const char *bytes, size_t len) {
-    const unsigned char *raw = (const unsigned char *)bytes;
-    size_t size = json_utf8_seq_len(raw, len);
+static size_t put_character(brief_writer *writer, core_str_t text, size_t place) {
+    const unsigned char *raw = (const unsigned char *)text.ptr;
+    size_t size = json_utf8_seq_len(raw + place, text.len - place);
     if (size > 1u) {
-        if (!json_utf8_hidden(raw, size)) brief_put(writer, bytes, size);
+        if (!json_utf8_hidden(raw + place, size) || json_utf8_in_emoji(raw, text.len, place)) brief_put(writer, text.ptr + place, size);
         return size;
     }
-    char byte = clean_byte(bytes[0]);
+    char byte = clean_byte(text.ptr[place]);
     brief_put(writer, &byte, 1u);
     return 1;
 }
 
 void brief_put_clean(brief_writer *writer, const char *bytes, size_t len) {
     size_t index = 0;
-    while (index < len) index += put_character(writer, bytes + index, len - index);
+    while (index < len) index += put_character(writer, (core_str_t){.ptr = bytes, .len = len}, index);
 }
 
 bool brief_shows(const char *bytes, size_t len) {
@@ -58,7 +58,7 @@ bool brief_shows(const char *bytes, size_t len) {
     while (index < len) {
         char one[BRIEF_CHARACTER_MAX];
         brief_writer writer = {one, 0, sizeof one, false};
-        index += put_character(&writer, bytes + index, len - index);
+        index += put_character(&writer, (core_str_t){.ptr = bytes, .len = len}, index);
         if (brief_trimmed(one, writer.used) > 0u) return true;
     }
     return false;
