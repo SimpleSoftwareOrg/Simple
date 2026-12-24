@@ -8,7 +8,7 @@
 #include "systems/factory_work/run/run_screen/tests/look_golden.h"
 #include "systems/factory_work/run/run_screen/tests/look_kit.h"
 
-enum { OUT_BYTES = 65536, SHORT_STATE = 7, DATA_MOST = 32768, SHARE_MOST = 4116, FILE_IDS = 84, PATH_FILL = 240, ROWS_FULL = 8, FIRST_ISSUE = 99999900 };
+enum { OUT_BYTES = 65536, SHORT_STATE = 7, DATA_MOST = 32768, SHARE_MOST = 4962, FILE_IDS = 84, PATH_FILL = 240, ROWS_FULL = 8, FIRST_ISSUE = 99999900 };
 
 enum { OLDER_RUN = 990 };
 
@@ -450,7 +450,8 @@ static void t_the_lists_keep_to_their_share(ctest_t *test) {
     look_kit_ledger.rows[0].files = FILES_MOST;
     CHECK(test, emits(&look_kit_sight));
     CHECK_EQ_U64(test, count_of("{\"id\":\"999999"), RUN_SCREEN_ISSUES_MAX);
-    CHECK_EQ_U64(test, count_of("\"t\":\"WWWWWWWWWWWWWWWWWWWWWWWWWWWWWWWWWWWWWWWWWWWWWWWWWWWWWWWWWWWWWWWWWWWWWWWWWWWWW...\"}"), RUN_SCREEN_ISSUES_MAX);
+    CHECK_EQ_U64(test, count_of("\"t\":\"WWWWWWWWWWWWWWWWWWWWWWWWWWWWWWWWWWWWWWWWWWWWWWWWWWWWWWWWWWWW"
+                           "WWWWWWWWWWWWWWWWWWWWWWWWWWWWWWWWWWWWWWWWWWWWWWWWWWWWWWWWWWWW...\"}"), RUN_SCREEN_ISSUES_MAX);
     CHECK_EQ_U64(test, count_of("\"t\":\"M+x +1 -2 ..."), ROWS_FULL);
     CHECK_EQ_U64(test, file_ids(), FILE_IDS);
     CHECK(test, strlen(data_text()) < SHARE_MOST + file_ids());

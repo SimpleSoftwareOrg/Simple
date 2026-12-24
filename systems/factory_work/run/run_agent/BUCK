@@ -44,3 +44,12 @@ c_test(
     srcs = ["tests/run_agent_test.c"],
     deps = [":bench"],
 )
+
+c_test(
+    name = "run_agent_ends_test",
+    srcs = ["tests/run_agent_ends_test.c"],
+    deps = [
+        ":bench",
+        "//systems/factory_work/run/run_keep:ends_once",
+    ],
+)

@@ -1,0 +1,623 @@
+kind front call.reply 4122 3 6e2db871a2ed3e86
+kind front call.request_1 4105 3 d8648c701d086441
+kind front caller.ask 4125 1 42f26913a9700cd8
+kind front caller.known 4126 3 403be8553b80fee9
+kind front clock.tick 4096 33 84d433d5ff04df46
+kind front clock.wake 4142 99 1175e2311237ff62
+kind front endpoints.verdict 4124 480 97688f41499ae15e
+kind front http.closed 4103 3 1692b97cb4f5c892
+kind front http.received 4101 3 07611c188f9ae4e2
+kind front http.send 4104 3 798ba50077233670
+kind front io.line 4097 3 e73abf43b680b9a3
+kind front mcpserve.pending 4129 3 b89e6f05621b5ff0
+kind front mcpserve.resumed 4130 1 d8065dea36f5e380
+kind front notify.opened 8193 1 a5c917a59f69f91b
+kind front notify.raise 8192 1 5c34295d4459a6d1
+kind front outcall.answered 4141 1 1f8fa92d495842ae
+kind front outcall.done 4139 1 43587b322486df3a
+kind front outcall.go 4137 1 d2c8c99a24284561
+kind front outcall.request 4140 1 804f15ae47ddfe21
+kind front outcall.result 4138 1 444229bdc441296a
+kind front outcall.want 4136 1 e0f3b656a6f780ec
+kind front people.added 61440 2 c07602600eef6699
+kind front people.named 61441 1 69f29694aedc4a6c
+kind front rt.started 0001 1 5f7fa7a4b3675eb1
+kind front signin.fetch_status 4134 2 c9dc8ccaad0d7903
+kind front signin.hold 4143 1 c4da99f00d90e090
+kind front signin.issuer 4131 1 d5c815b32e2fed72
+kind front signin.keys_fetched 4135 1 8b51424f50c47a83
+kind house clock.tick 4104 2 9649b941338e3e72
+kind house clock.tick 8204 3 8b97a00a4046a810
+kind house clock.wake 4108 2 0a47c4c6fb85d419
+kind house clock.wake 8208 6 788b4c6159428912
+kind house endpoints.verdict 61441 480 234dca37f4b25af2
+kind house notify.opened 61442 1 fba5ae9ce6b0c105
+kind house people.added 61444 2 e8190a4298a25acf
+kind house people.named 61445 1 17d604354c2731e2
+kind house rt.started 0001 1 27a607a683818061
+kind inbox clock.tick 4109 3 c5b27dd4e96779b9
+kind inbox clock.tick 8202 2 9c7f1d04e14bb330
+kind inbox clock.wake 4139 3 59ae348ad4f56380
+kind inbox clock.wake 8203 2 5825f3647105a37e
+kind inbox endpoints.verdict 61441 480 097bd5e15a4f07ea
+kind inbox mail.waiting_for_posting 4157 1 e39af80f988b9c62
+kind inbox mail.waiting_summary 4156 1 e03a3037f7675e91
+kind inbox people.added 61442 2 2a5143b1623dcceb
+kind inbox people.named 61443 1 94c93b00cbbb673a
+kind inbox rt.started 0001 1 c2ef8826f20df056
+kind money clock.tick 12313 2 2e6278a94b61386a
+kind money clock.tick 16401 2 c22f1882889a534d
+kind money clock.tick 20520 3 f20ca16a4be28a5c
+kind money clock.tick 4119 2 1f02d936a3de50bc
+kind money clock.tick 8227 2 4dd3285949343b0d
+kind money clock.wake 12317 5 fd577df22c8e9400
+kind money clock.wake 16405 5 e188e6bdfcb93405
+kind money clock.wake 20524 11 8abf2a2dfb275821
+kind money clock.wake 4123 2 fd05dc5bda107538
+kind money clock.wake 8231 2 8841250f810f0f20
+kind money endpoints.verdict 61441 480 811e42af197d9603
+kind money notify.opened 61457 1 8d31f53d126e40c8
+kind money notify.raise 61456 1 bf34bd6084dfe62e
+kind money people.added 61447 2 e2cdb41eb7f031c5
+kind money people.named 61448 1 dcbd365d6d15520a
+kind money rt.started 0001 1 91a2cf5deb4afded
+kind outside clock.tick 12294 3 82b846810704da35
+kind outside clock.tick 16386 2 2b06c53bf7959754
+kind outside clock.tick 4101 5 827b1c0226dcc1a0
+kind outside clock.tick 8197 3 75dafc64ba84988f
+kind outside clock.wake 12303 6 acac392ccb37ef89
+kind outside clock.wake 16392 2 81d78930dd7e8c87
+kind outside clock.wake 4113 11 daf6c42fc1f4c2db
+kind outside clock.wake 8206 5 c05ae027ea846678
+kind outside d1.ended 8193 1 f28f2225b66a0231
+kind outside d1.started 8192 1 8eb0babe82b2a892
+kind outside endpoints.verdict 61441 480 e5aad203cc2e3beb
+kind outside icash.ended 4097 2 fce9282176841c58
+kind outside icash.started 4096 2 05054db9b6161a88
+kind outside notify.opened 61508 1 7d38cc04dcd4d548
+kind outside outcall.answered 12301 1 695df20c02381754
+kind outside outcall.answered 4108 1 1023cfb8b2db1d96
+kind outside outcall.answered 8204 1 bd2186fb95fe27f2
+kind outside outcall.done 12299 1 2d3a610a326fd525
+kind outside outcall.done 4106 3 09b28e4e26575963
+kind outside outcall.done 8202 1 2711dab6ffd25641
+kind outside outcall.go 12297 1 6f785a3d00c8e8cd
+kind outside outcall.go 4104 3 e8b765a04274ce27
+kind outside outcall.go 8200 1 552dfb725dcaf6c3
+kind outside outcall.request 12300 1 cf537d0bd2c5e748
+kind outside outcall.request 4107 1 8733978bb8694c5c
+kind outside outcall.request 8203 1 a243a02c001c4446
+kind outside outcall.result 12298 1 3f2991c3c6c97925
+kind outside outcall.result 4105 3 178fa2d3af77f722
+kind outside outcall.result 8201 1 1e539b91edeb5a72
+kind outside outcall.want 12296 1 595b67c6b046dbdb
+kind outside outcall.want 4103 3 a52981f566a57dc4
+kind outside outcall.want 8199 1 124b947188b312fb
+kind outside rt.started 0001 1 38ee93e8847ff2de
+kind outside signin.fetch_status 16391 2 ffff66ff7270855f
+kind outside viva.ended 12289 1 e8f109514b3678c0
+kind outside viva.started 12288 1 f72ea724a925c3b5
+kind posting clock.tick 16394 2 858f00dda0645b60
+kind posting clock.tick 4137 3 ddc15d63bdb4196f
+kind posting clock.tick 8198 2 c98c4332ca61770a
+kind posting clock.wake 16395 2 116e57568c0bb4a1
+kind posting clock.wake 4138 3 5ad5ba605cde98a7
+kind posting clock.wake 8199 2 0179510a913a1919
+kind posting endpoints.verdict 61448 480 1b871197890cf3f7
+kind posting mail.waiting_for_posting 61453 1 398ffabd3e73e77e
+kind posting people.added 61449 2 246150523b68b3b2
+kind posting rt.started 0001 1 a36c5f563587f127
+kind trade clock.tick 12291 2 835e30ab50189741
+kind trade clock.tick 4097 2 f3da36bf3c77170d
+kind trade clock.tick 8195 2 b3c132fc1a5d9147
+kind trade clock.wake 12295 2 b4bac9c2a48e51ce
+kind trade clock.wake 4101 2 4dd81b03de245cb3
+kind trade clock.wake 8199 2 58cf11cc4f391564
+kind trade endpoints.verdict 61441 480 dd39e34ae9e29139
+kind trade notify.opened 61456 1 5c34295d4459a6d1
+kind trade rt.started 0001 1 bfc428678aee9f49
+kind venue call.asked 8204 3 985ca8cba3608bfc
+kind venue call.reply 8205 3 fab55cc7cf9be76c
+kind venue call.request_1 61440 3 10e60ee2acc1f255
+kind venue caller.ask 8207 1 0411852efcae9f8a
+kind venue caller.known 8208 3 c51232c54fcfc100
+kind venue clock.tick 12308 2 2fe99282a6567dae
+kind venue clock.tick 16409 3 4aa0b9ae69fe5616
+kind venue clock.tick 20490 2 5b6fea9783e79384
+kind venue clock.tick 4116 2 09477f94c7239592
+kind venue clock.tick 8203 2 aface35f24fc9afc
+kind venue clock.wake 12312 2 25817fc56ee39e8c
+kind venue clock.wake 16413 11 a2f61e51e68aa7fd
+kind venue clock.wake 20494 2 b3e767c996daaf6b
+kind venue clock.wake 4120 2 7e879bd78ce18206
+kind venue clock.wake 8211 2 dfe1de2c4613916b
+kind venue endpoints.verdict 61441 480 52628570cfa6e2fd
+kind venue notify.opened 61445 1 7bc69ecf780d81bd
+kind venue people.add 8192 1 de18ec60957ffc69
+kind venue people.added 8195 2 23cb57c4a24f2498
+kind venue people.answered 8200 3 65f456a2f7dc7396
+kind venue people.named 8196 1 d1c7b143769a91b4
+kind venue people.seed_next 8201 1 6671162803ebbdc9
+kind venue people.update 8193 1 b41fb3791bb4c44c
+kind venue rt.started 0001 1 ddbf34fbcf0ec05d
+open 1 ab686c85ed073935
+row 01.1 tool 0000 list_upcoming_events 2 ec5d76d5ba27af08
+row 01.1 tool 0001 find_events 2 54f26c924fe73a4c
+row 01.1 tool 0002 list_series 2 dc0693c6e3cb6055
+row 01.1 tool 0003 get_event_content 2 92d8cda53b07b41d
+row 01.2 tool 0000 list_people 2 fb088df519ed88e4
+row 01.2 tool 0001 add_person 2 d7fecfa3f973dcd9
+row 01.2 tool 0002 update_person 2 c544891fce629758
+row 01.2 tool 0003 remove_person 2 034ccba0e371e96d
+row 01.3 tool 0000 list_reservations 2 2f4da51dbf699ae8
+row 01.3 tool 0001 get_reservation 2 257a1a52c0da07de
+row 01.3 tool 0002 update_reservation 2 fdf62e78c26be08b
+row 01.3 tool 0003 cancel_reservation 2 34719d6489dc722e
+row 01.3 tool 0004 reinstate_reservation 2 78ea1dedaffc13cd
+row 01.3 tool 0005 book_reservation 2 324543b9b614d276
+row 01.4 tool 0000 list_shifts 2 79fe101dee203861
+row 01.4 tool 0001 my_shifts 2 db5cc792d9682040
+row 01.4 tool 0002 assign_shift 2 e0ca4b141f7edcaf
+row 01.4 tool 0003 unassign_shift 2 dd90a6ff0744a676
+row 01.4 tool 0004 add_shift 2 19f5eb1e71100d01
+row 01.4 tool 0005 remove_shift 2 dfdb3c1c81384bef
+row 01.4 tool 0006 list_default_shifts 2 9d74ea86ba821550
+row 01.4 tool 0007 set_default_shifts 2 b56dccd45297e623
+row 01.4 tool 0008 list_positions 2 f90e322d9944e1a4
+row 01.4 tool 0009 set_position 2 0511f980cd7c9665
+row 01.4 tool 0010 list_contracts 2 ba64f2b8ab167159
+row 01.4 tool 0011 set_contract 2 393360c8c85927d8
+row 01.4 tool 0012 set_role 2 5b2122d8236c142c
+row 01.4 tool 0013 get_labour_report 2 e2180a79444079bf
+row 01.4 tool 0014 get_staff_coverage 2 23ac64ad1aef497d
+row 01.4 tool 0015 approve_schedule 2 e0d4f0424f4936ee
+row 01.4 tool 0016 export_schedule 2 29194ed385945a54
+row 01.5 tool 0000 request_feature 2 497d71d1e7c7e16a
+row 01.5 tool 0001 report_bug 2 f084a1299340e624
+row 01.5 tool 0002 list_requests 2 401e02a77fb59c65
+row 01.5 tool 0003 get_request 2 070ade9c424a1e69
+row 01.5 tool 0004 comment_on_request 2 6e0c489f286d3492
+row 01.5 tool 0005 edit_request 2 179cb800cef617c1
+row 01.5 tool 0006 withdraw_request 2 17dccd44a469645e
+row 01.5 tool 0007 set_request_status 2 afce78b107b4ff55
+row 02.1 tool 0000 get_night_income 2 a43a6196cb1505c6
+row 02.1 tool 0001 list_income 2 cfa98f1919ffb0e7
+row 02.1 tool 0002 set_night_forecast 2 21b2bbb47df35cdb
+row 02.1 tool 0003 list_cash_ledger 2 e552ca5b8accac3c
+row 02.1 tool 0004 get_cash_balance 2 6b5ff02c9bb5e751
+row 02.1 tool 0005 get_cash_summary 2 cc0d8619fc4d56f3
+row 02.1 tool 0006 list_cash_counts 2 17e8176093613f9c
+row 02.1 tool 0007 add_cash_entry 2 c4516f8bb8839e30
+row 02.1 tool 0008 void_cash_entry 2 a47d61e78355ce3c
+row 02.1 tool 0009 record_cash_count 2 a0fdd2a1c01c330c
+row 02.1 tool 0010 book_till_cash 2 6c949243389534d6
+row 02.2 tool 0000 list_products 2 15d1f4bfe9f6f3c0
+row 02.2 tool 0001 list_categories 2 14da4129b03b2174
+row 02.2 tool 0002 add_product 2 3eeb80fc7abbc5c7
+row 02.2 tool 0003 update_product 2 e75540addd842b33
+row 02.2 tool 0004 remove_product 2 cb4cce7b195c84ea
+row 02.2 tool 0005 restore_product 2 3ac7b87707f5472c
+row 02.2 tool 0006 get_product_change 2 043e0b2de6c65476
+row 02.2 tool 0007 add_category 2 cb65370102e7a8d6
+row 02.2 tool 0008 update_category 2 dbdb89a5ee2ca3be
+row 02.2 tool 0009 remove_category 2 27c6b6c539394723
+row 02.3 tool 0000 get_card_income 2 55d829382f438aea
+row 02.3 tool 0001 get_wallet 2 151bec11215bb6b5
+row 02.3 tool 0002 request_payment 2 e5e2fd79cdff0ecc
+row 02.3 tool 0003 list_payment_requests 2 bcd7b585efaf0e96
+row 02.3 tool 0004 mark_payment_paid 2 c46a155bae728c92
+row 02.3 tool 0005 cancel_payment_request 2 afa6d93cdbff2e05
+row 02.4 tool 0000 submit_invoice_file 2 1bf00963672032b7
+row 02.4 tool 0001 list_invoice_files_to_read 2 7fdfb9ec7eb4dcec
+row 02.4 tool 0002 submit_invoice_reading 2 ff5d333b9e4b365f
+row 02.4 tool 0003 list_invoices 2 74a9c38b17c6ce95
+row 02.4 tool 0004 get_invoice 2 6a5754a2ac9ee6e7
+row 02.4 tool 0005 correct_invoice 2 72ee5f4695ad91db
+row 02.4 tool 0006 link_invoice_payment 2 6e96e5ed170b6635
+row 02.4 tool 0007 unlink_invoice_payment 2 83028c28af506836
+row 02.4 tool 0008 mark_not_an_invoice 2 c70bd4e0daca97dd
+row 02.4 tool 0009 submit_invoice_lines 2 585cbe9c268e2780
+row 02.4 tool 0010 get_invoice_lines 2 5fb75bee2b577ecf
+row 02.5 tool 0000 list_bank_accounts 2 fb01190baace5724
+row 02.5 tool 0001 set_bank_account 2 d56c9e2369f7ae79
+row 02.5 tool 0002 submit_bank_statement 2 af79c8816b60b4cb
+row 02.5 tool 0003 submit_bank_lines 2 e0d0f58f49734bf1
+row 02.5 tool 0004 list_bank_lines 2 7d3404749d09cce8
+row 02.5 tool 0005 suggest_matches 2 3f734d4c94ab1961
+row 02.5 tool 0006 apply_certain_matches 2 a80fa5b7bcf8bdac
+row 02.5 tool 0007 match_money 2 2ad56c0108c5012c
+row 02.5 tool 0008 dissolve_match 2 df76335ca83adfc5
+row 02.5 tool 0009 void_bank_entry 2 df883eab62755c18
+row 02.5 tool 0010 get_month_status 2 c1433d18e244d4c1
+row 02.5 tool 0011 confirm_month_item 2 a67aae0171af43f9
+row 02.5 tool 0012 list_fiscal_devices 2 ee155057fde89677
+row 02.5 tool 0013 set_fiscal_device 2 00b3e80b6df8ce85
+row 02.5 tool 0014 submit_fiscal_report 2 a91dcd16b94d1a34
+row 02.5 tool 0015 get_fiscal_month 2 c0c9cacd55a5d7c1
+row 02.5 tool 0016 set_supplier_class 2 aa4025d5d0766af7
+row 02.5 tool 0017 get_month_pnl 2 f8c61b71b9f41789
+row 02.5 tool 0018 export_month 2 5565ff7ae75c5fc2
+row 02.5 tool 0019 close_month 2 d6178b1099b76a88
+row 02.5 tool 0020 reopen_month 2 88e054e2ad150622
+row 03.4 tool 0000 get_sync_status 2 7f032d49bb714d9b
+row 03.4 tool 0001 sync_now 2 03e71eb55464ed03
+row 04.1 action 0000 calendar upcoming 1 8d2eb96c908f2173
+row 04.1 action 0001 calendar find 1 a0deecf2d0be79c3
+row 04.1 action 0002 calendar series 1 9ea79d709ef1dab6
+row 04.1 action 0003 people list 1 c836dedfa6315e50
+row 04.1 action 0004 people add 1 c0b9cd9350460f22
+row 04.1 action 0005 people update 1 9dd5ce7e36583531
+row 04.1 action 0006 people remove 1 82a82ee62a24977c
+row 04.1 action 0007 sync status 1 3a5b5766485c59fb
+row 04.1 action 0008 sync run 1 69be990b60738269
+row 04.1 action 0009 feedback request 1 1fd25fc60680d457
+row 04.1 action 0010 feedback report 1 4000b0893020091e
+row 04.1 action 0011 feedback list 1 59a101860a26a91a
+row 04.1 action 0012 feedback get 1 19aa203a77ba73ab
+row 04.1 action 0013 feedback comment 1 645397888b383085
+row 04.1 action 0014 feedback edit 1 a94b0785dcd6fd63
+row 04.1 action 0015 feedback withdraw 1 480cf6b96d26a9f4
+row 04.1 action 0016 feedback set_status 1 de81d7cbddcd6f57
+row 04.1 action 0017 money get 1 725d57a4e9fd9112
+row 04.1 action 0018 money list 1 b5166807c338faa7
+row 04.1 action 0019 money set_forecast 1 65bc8150fc37d151
+row 04.1 action 0020 pos list_products 1 e40cbcffde80f53e
+row 04.1 action 0021 pos list_categories 1 750b73c8446cd978
+row 04.1 action 0022 pos add_product 1 93859f069eec49c4
+row 04.1 action 0023 pos update_product 1 ca74d1dbfa227da3
+row 04.1 action 0024 pos remove_product 1 3c28ed181c40ead4
+row 04.1 action 0025 pos restore_product 1 a2fbcec169b0b514
+row 04.1 action 0026 pos check_changes 1 d5823ccbab68698d
+row 04.1 action 0027 pos add_category 1 f8ad0cadb5864db3
+row 04.1 action 0028 pos update_category 1 ee6313210e466d4b
+row 04.1 action 0029 pos remove_category 1 139a8a554309e29c
+row 04.1 action 0030 reservations list 1 f71265867a1d8675
+row 04.1 action 0031 reservations get 1 47eb246c04e48076
+row 04.1 action 0032 reservations update 1 09cc4a974ceb019e
+row 04.1 action 0033 reservations cancel 1 9e9e57bef2d4745c
+row 04.1 action 0034 reservations reinstate 1 b11ed36797dd92db
+row 04.1 action 0035 reservations book 1 f44ff326a7d0f493
+row 04.1 action 0036 shifts list 1 4736a0000d52d909
+row 04.1 action 0037 shifts mine 1 5e37180d70b0b62f
+row 04.1 action 0038 shifts assign 1 196d72b1e57cd576
+row 04.1 action 0039 shifts unassign 1 103aed0094bf8053
+row 04.1 action 0040 shifts add 1 2e7f44929341c6c1
+row 04.1 action 0041 shifts remove 1 4c08b32119425f84
+row 04.1 action 0042 shifts list_defaults 1 3bf8c95c67c8a5b6
+row 04.1 action 0043 shifts set_defaults 1 9b300f4c2624259c
+row 04.1 action 0044 shifts list_positions 1 1423909991b298d3
+row 04.1 action 0045 shifts set_position 1 5ec16bfdfa3c99b2
+row 04.1 action 0046 cash list 1 f5e4dbc7b8ebecf1
+row 04.1 action 0047 cash balance 1 6514e455a271fb99
+row 04.1 action 0048 cash summary 1 61c328fe72b056a3
+row 04.1 action 0049 cash counts 1 e57f9dff4896aee8
+row 04.1 action 0050 cash add 1 f4503c0aa797eaed
+row 04.1 action 0051 cash void 1 84e31318a8a949e6
+row 04.1 action 0052 cash count 1 6b56b0be63128cd3
+row 04.1 action 0053 cash book_till 1 be4c9638973b1f02
+row 04.1 action 0054 notifications list 1 c3dc7d202ed0e8a5
+row 04.1 action 0055 notifications mark_done 1 277f6d5e3e34bdb2
+row 04.1 action 0056 bank card_income 1 bcc73de2ffce97b8
+row 04.1 action 0057 bank wallet 1 6906f360e43bc8f8
+row 04.1 action 0058 bank request_payment 1 a548a85cfe985cd1
+row 04.1 action 0059 bank list_requests 1 0c5c357cf0076225
+row 04.1 action 0060 bank mark_paid 1 cab72012094fc3ab
+row 04.1 action 0061 bank cancel_request 1 58bfe1cecac72ac6
+row 04.1 action 0062 invoices submit_file 1 2f156698e90d1bc3
+row 04.1 action 0063 invoices list_files 1 2382b1285c0c63bd
+row 04.1 action 0064 invoices submit_reading 1 d4a6194f9e1a252e
+row 04.1 action 0065 invoices list 1 ac9a3b29a92c8168
+row 04.1 action 0066 invoices get 1 36fa6acffe0319b8
+row 04.1 action 0067 invoices correct 1 8804056c30ab82d4
+row 04.1 action 0068 invoices link_payment 1 01c6a89d7cbeb890
+row 04.1 action 0069 invoices unlink_payment 1 90a647c6621a6db0
+row 04.1 action 0070 invoices mark_not_invoice 1 fe8eef2f9d48e764
+row 04.1 action 0071 books accounts 1 3d0fc0842d0769f7
+row 04.1 action 0072 books set_account 1 d5fdd1ba1537941c
+row 04.1 action 0073 books submit_statement 1 547267b4cfb200ba
+row 04.1 action 0074 books submit_lines 1 ef007365322bae3b
+row 04.1 action 0075 books lines 1 ca26906a8a6a06a2
+row 04.1 action 0076 books suggest 1 fd4dbfee8825babe
+row 04.1 action 0077 books apply_suggestions 1 b0492275c5e2acd6
+row 04.1 action 0078 books match 1 ebc9e18cffa2f53a
+row 04.1 action 0079 books unmatch 1 1c0fce5e043f9da3
+row 04.1 action 0080 books void 1 2e3afde788d868c6
+row 04.1 action 0081 monthend status 1 6852c8ce092475dc
+row 04.1 action 0082 monthend confirm 1 60dc26f52dae0c40
+row 04.1 action 0083 monthend devices 1 92459c6f491061f4
+row 04.1 action 0084 monthend set_device 1 55871e3c12f54904
+row 04.1 action 0085 monthend submit_fiscal_report 1 e59c6136420502db
+row 04.1 action 0086 monthend fiscal 1 dc5f0b37a5589add
+row 04.1 action 0087 monthend set_supplier_class 1 c62d6935be514709
+row 04.1 action 0088 monthend pnl 1 e31693a6a796362d
+row 04.1 action 0089 monthend export 1 50c68cc5afe3b6fd
+row 04.1 action 0090 monthend close 1 d9d3099a9c33ae6a
+row 04.1 action 0091 monthend reopen 1 559bd8f5c36e23eb
+row 04.1 action 0092 labour contracts 1 08bf2840725b5821
+row 04.1 action 0093 labour set_contract 1 4a2d73ebb4ab4185
+row 04.1 action 0094 labour set_role 1 4af86b9707ccfefd
+row 04.1 action 0095 labour report 1 42aeea6fa2b86a46
+row 04.1 action 0096 labour coverage 1 82ac009681718601
+row 04.1 action 0097 labour approve_schedule 1 00b492bd0898c184
+row 04.1 action 0098 labour export 1 631eb70823e56ac1
+row 04.1 action 0099 sales status 1 fd7fc8d2c75c0d5f
+row 04.1 action 0100 sales receipts 1 14e9fa98ed3f7c93
+row 04.1 action 0101 sales products 1 3298083b907a8cba
+row 04.1 action 0102 sales categories 1 416d728a969c7dcb
+row 04.1 action 0103 sales hours 1 ae6e12f9907550e6
+row 04.1 action 0104 knowhow status 1 90984b1eb88d36e5
+row 04.1 action 0105 recipes list 1 748ec47f378f2184
+row 04.1 action 0106 recipes get 1 c863234e5bc5ae67
+row 04.1 action 0107 recipes set 1 2dbc237bd59159fa
+row 04.1 action 0108 recipes remove 1 34d62797df335eec
+row 04.1 action 0109 recipes set_size 1 89e360f1055b2c83
+row 04.1 action 0110 recipes missing 1 7cec31cfe31a4ca5
+row 04.1 action 0111 recipes drain 1 ff7dd6c38e95c258
+row 04.1 action 0112 supply set_invoice_lines 1 ca6c32877fede5f7
+row 04.1 action 0113 supply invoice_lines 1 7d5e57d921df29f5
+row 04.1 action 0114 supply suppliers 1 4aadd48bb8cc048f
+row 04.1 action 0115 supply set_supplier 1 4385ce8cff444dd5
+row 04.1 action 0116 supply articles 1 e3da088452f5a673
+row 04.1 action 0117 supply set_article 1 57a7969e3b6a62ba
+row 04.1 action 0118 supply submit_prices 1 bd68c5a54e2851a6
+row 04.1 action 0119 supply prices 1 b7487f16fea5d167
+row 04.1 action 0120 sales backfill 1 558d25dca68e0d76
+row 04.1 action 0121 supply restock 1 a4a8f078ef70431b
+row 04.1 action 0122 supply contribution 1 662dc51a6fa76650
+row 04.1 action 0123 supply order 1 1f9ea7fa111cfd1d
+row 04.1 action 0124 knowhow create 1 f20def650022b148
+row 04.1 action 0125 knowhow update 1 b7cfc847151cda09
+row 04.1 action 0126 knowhow get 1 3cde996290980814
+row 04.1 action 0127 knowhow list 1 5a7d5406a4dc94d8
+row 04.1 action 0128 knowhow search 1 c40bc6decf2461d1
+row 04.1 action 0129 knowhow history 1 3a37178ad692222b
+row 04.1 action 0130 knowhow restore 1 6a657cbb8f6717be
+row 04.1 action 0131 sales attendance 1 569e3ed11d2b990c
+row 04.1 action 0132 sales nights 1 bcf3cc67717a3c85
+row 04.1 action 0133 sales set_entries 1 84917f5eed52ad88
+row 04.1 action 0134 knowhow link 1 c528f03b48afe0cb
+row 04.1 action 0135 knowhow check 1 5d94df5576c5d585
+row 04.1 action 0136 knowhow archive 1 5e747d154b535424
+row 04.1 action 0137 knowhow require 1 729d5214aa4553e4
+row 04.1 action 0138 knowhow read 1 be145b00391dbc34
+row 04.1 action 0139 cases open 1 667b6c48b7223df0
+row 04.1 action 0140 cases get 1 e5012f4ae3f1817f
+row 04.1 action 0141 cases list 1 00177d6bd56faa60
+row 04.1 action 0142 cases grant 1 ab03bb2d2038ae1b
+row 04.1 action 0143 cases revoke 1 7d9ad0b1f18f1a7f
+row 04.1 action 0144 cases status 1 947a9d0e36467d0f
+row 04.1 action 0145 sales set_scheme 1 0186396d6df87f0f
+row 04.1 action 0146 sales schemes 1 fefe57b5768c8f7c
+row 04.1 action 0147 cases set_person 1 2c9f60c3160939b4
+row 04.1 action 0148 cases person 1 38557cf3e8e6ec29
+row 04.1 action 0149 cases people 1 3f7937e9ece22b5b
+row 04.1 action 0150 cases role 1 f15d3eabdfc07f75
+row 04.1 action 0151 cases relate 1 757fa03d52076ccf
+row 04.1 action 0152 cases entry 1 439ec5ab86eb6414
+row 04.1 action 0153 cases entries 1 4027685ea7d0adfc
+row 04.1 action 0154 cases action 1 a3b90c7e883c641f
+row 04.1 action 0155 cases done 1 828c00204dd2e882
+row 04.1 action 0156 cases outcome 1 cd5979b387f7accd
+row 04.1 action 0157 cases bans 1 ebc985e532e9610c
+row 04.1 action 0158 cases audit 1 bdd1d2029c8b7cfe
+row 04.1 action 0159 cases erase 1 e7824a2d91e985fb
+row 04.1 action 0160 calendar content 1 7b988365a23190ef
+row 04.1 action 0161 posting waiting 1 e1bb160e1550a428
+row 04.1 action 0162 posting show 1 8efb6014e226d585
+row 04.1 action 0163 posting edit 1 69e1151fb41c43a5
+row 04.1 action 0164 posting approve 1 5eecab71a71c7611
+row 04.1 action 0165 posting approve_period 1 3b279cf3bfc87ba3
+row 04.1 action 0166 posting reject 1 89af9218bb526df7
+row 04.1 action 0167 posting withdraw 1 1e31344bf97270ba
+row 04.1 action 0168 posting schedule 1 237d75b6c4b58964
+row 04.1 action 0169 posting where 1 5c72247e32106d44
+row 04.1 action 0170 posting desk_claim 1 8b2fb48487c204e1
+row 04.1 action 0171 posting desk_report 1 8093f88e857c26b5
+row 04.1 action 0172 posting desk_renew 1 e71e5f95d29c2087
+row 04.1 action 0173 posting setup_show 1 d4a865a4c543a129
+row 04.1 action 0174 posting channel_set 1 ea7d548353c93044
+row 04.1 action 0175 posting channel_desc_set 1 a83e06a6b7f2cd38
+row 04.1 action 0176 posting route_set 1 5418f8536460a06b
+row 04.1 action 0177 posting route_ids_set 1 61853b7c600289d1
+row 04.1 action 0178 posting image_base_set 1 f017f16491ff0532
+row 04.1 action 0179 posting limits_set 1 d0772e62b00b3289
+row 04.1 action 0180 posting editors_set 1 dbc597cb2e25853c
+row 04.1 action 0181 posting approvers_set 1 cf9f32d9193d9bf5
+row 04.1 action 0182 posting rule_set 1 db9054c90b4bc797
+row 04.1 action 0183 posting chan_setup_show 1 b29a2815e408d17d
+row 04.1 action 0184 posting switch_set 1 d76f43cf7b819573
+row 04.1 action 0185 posting watch_set 1 5c45706a7248640a
+row 04.1 action 0186 posting desk_setup_show 1 83487d8b8ecab2c3
+row 04.1 action 0187 posting desk_caller_set 1 3c7c420de33f4ce9
+row 04.1 action 0188 posting desk_site_set 1 e5bb04082bc21cb1
+row 04.1 action 0189 posting desk_lease_set 1 0aa2a064b5462b58
+row 04.1 action 0190 posting playbook_set 1 21045c54d9988e3a
+row 04.1 action 0191 posting manual_list 1 64d8b81c8d0dc93e
+row 04.1 action 0192 posting manual_pack 1 d2dc4707a57e37b3
+row 04.1 action 0193 posting manual_posted 1 695fea175291f007
+row 04.1 action 0194 posting manual_skip 1 114e31642dec4969
+row 04.1 action 0195 posting desk_blob 1 d07e339eea5e7e68
+row 04.1 action 0196 posting alerts 1 a54081be9526495a
+row 04.1 action 0197 posting waiting_all 1 198c55eb9320c2d8
+row 04.1 action 0198 posting status 1 71ca0c715d7a07e3
+row 04.1 action 0199 posting clear 1 d34b5cf4b824d40d
+row 04.1 action 0200 inbox waiting 1 48c3dcc758d8b163
+row 04.1 action 0201 inbox get 1 884681dee8a5669b
+row 04.1 action 0202 inbox seen 1 c69a33f566dcd84d
+row 04.1 action 0203 inbox dismiss 1 2cffc667e20d4d91
+row 04.1 action 0204 inbox reply_draft 1 e4686aefb76d58aa
+row 04.1 action 0205 inbox reply_draft_model 1 0ae83a5dfdb63c8e
+row 04.1 action 0206 inbox reply_rewrite 1 8b7ddb41f7b34e09
+row 04.1 action 0207 inbox reply_approve 1 a8dfcc308996a688
+row 04.1 action 0208 inbox reply_withdraw 1 c23cca379d422108
+row 04.1 action 0209 inbox reply_resolve 1 d076e96f54f6194a
+row 04.1 action 0210 inbox audit 1 2d47583ee63cd502
+row 04.1 action 0211 inbox settings 1 e6882444dec72039
+row 04.1 action 0212 inbox access_grant 1 740ea1052fe4c1e8
+row 04.1 action 0213 inbox access_revoke 1 a8d851ee43723a17
+row 04.1 action 0214 inbox window_set 1 c2c22680e057d5e3
+row 04.1 action 0215 inbox retention_set 1 7789e2139480d145
+row 04.1 action 0216 inbox erase_thread 1 c9ca33f1faa30356
+row 04.1 action 0217 inbox link_thread_person 1 cfcae000b4efe4de
+row 04.1 action 0218 inbox unlink_thread_person 1 23d037f3b5503ed9
+row 04.1 action 0219 inbox submit 1 f1aaa6a0c479d3bf
+row 04.1 action 0220 inbox known 1 a191e76b0842d389
+row 04.1 action 0221 inbox source_settings 1 71ed44ebb04222c8
+row 04.1 action 0222 inbox source_set 1 1267925f559b9510
+row 04.1 action 0223 inbox caller_add 1 908322ca985bc6ad
+row 04.1 action 0224 inbox caller_remove 1 5999d0b55d1d624a
+row 04.1 action 0225 posting compose 1 ae5ca3fee42486eb
+row 04.1 action 0226 posting keys 1 d0e5700a67b42ce9
+row 04.1 action 0227 posting resolve 1 7b2a55508fbd53be
+row 04.1 endpoint 0000 /mcp 1 d7e10d816d32ae38
+row 04.1 family 0000 calendar 1 4adf02649b33a477
+row 04.1 family 0001 people 1 e22b94870dd171c2
+row 04.1 family 0002 sync 1 d582b79427cd0aae
+row 04.1 family 0003 feedback 1 2c7ef73298e77ca4
+row 04.1 family 0004 money 1 f523e3e2b5216836
+row 04.1 family 0005 pos 1 759c09a6ba629f87
+row 04.1 family 0006 reservations 1 cc84bc337ff4987b
+row 04.1 family 0007 shifts 1 1d10aa44a816c97b
+row 04.1 family 0008 cash 1 9bc6df7b820d8f6e
+row 04.1 family 0009 notifications 1 0e9127e920aa2ebb
+row 04.1 family 0010 bank 1 da7289c27ece8dab
+row 04.1 family 0011 invoices 1 ea6d0755c1f90ec6
+row 04.1 family 0012 books 1 5e6b4146fb1dc41b
+row 04.1 family 0013 monthend 1 98b264b30eeade47
+row 04.1 family 0014 labour 1 f9d5e5d86e9de027
+row 04.1 family 0015 sales 1 ac4735ce50fb8fef
+row 04.1 family 0016 knowhow 1 24422e2d73bbd54e
+row 04.1 family 0017 recipes 1 728037646001e485
+row 04.1 family 0018 supply 1 b8747bd958382438
+row 04.1 family 0019 cases 1 d5b01ced89ccfda6
+row 04.1 family 0020 posting 1 9e144741960a2eec
+row 04.1 family 0021 inbox 1 25266ce6269c5275
+row 04.1 server 0000 simple-club 1 700edc2cdba8b6e9
+row 04.1 tool 0000 list_notifications 1 e1218c8215e978bd
+row 04.1 tool 0001 mark_notification_done 1 79b4ea3150fd2b16
+row 05.1 tool 0000 get_sales_status 2 e2740f0e4e59dcbc
+row 05.1 tool 0001 list_sales_receipts 2 760fad88cba3ab92
+row 05.1 tool 0002 list_sales_products 2 096e79ee599169e1
+row 05.1 tool 0003 list_sales_categories 2 62118a12251fa5fa
+row 05.1 tool 0004 list_sales_hours 2 a7f4ffbd12c24730
+row 05.1 tool 0005 backfill_sales_lines 2 83f3c276163a6589
+row 05.1 tool 0006 list_sales_attendance 2 81606fd6d4c8e5d2
+row 05.1 tool 0007 list_sales_nights 2 22748232acb60fa1
+row 05.1 tool 0008 set_sales_entries 2 626a3a367a236088
+row 05.1 tool 0009 set_sales_scheme 2 7069ce4f7ad57328
+row 05.1 tool 0010 list_sales_schemes 2 5ca7360b26b1bf21
+row 05.2 tool 0000 list_recipes 2 bd19cbcd8188f387
+row 05.2 tool 0001 get_recipe 2 c8dd48429c739d06
+row 05.2 tool 0002 set_recipe 2 258e841cfeb32804
+row 05.2 tool 0003 remove_recipe 2 6ec803294ba6aa12
+row 05.2 tool 0004 set_stock_size 2 bd43f949c49b98c1
+row 05.2 tool 0005 list_missing_recipes 2 0ae2261ff9a091e8
+row 05.2 tool 0006 get_stock_drain 2 c1554247a0332ac8
+row 05.3 tool 0000 list_suppliers 2 190c5b7c4171ef25
+row 05.3 tool 0001 set_supplier 2 e3d1fed1c9751efe
+row 05.3 tool 0002 list_articles 2 e937bbae8d5094d9
+row 05.3 tool 0003 set_article 2 4164f88a354ef74c
+row 05.3 tool 0004 submit_prices 2 9c49e28e8315f14f
+row 05.3 tool 0005 get_prices 2 6d393bb8bb7cc113
+row 05.3 tool 0006 get_restock_cost 2 6143c208fd02fbbb
+row 05.3 tool 0007 get_contribution 2 4239140fe5cee0d3
+row 05.3 tool 0008 get_restock_order 2 3b6b7b5e095d7e58
+row 06.1 tool 0000 get_knowhow_status 2 bdb769cc8e88d5cb
+row 06.1 tool 0001 create_knowhow_article 2 e59e9ad0883efd6a
+row 06.1 tool 0002 update_knowhow_article 2 4e0ab49a0d7c0e21
+row 06.1 tool 0003 get_knowhow_article 2 f90b8a1f13cb520c
+row 06.1 tool 0004 list_knowhow_articles 2 541f24721577a1ab
+row 06.1 tool 0005 search_knowhow 2 ca4a88bc9f6599b9
+row 06.1 tool 0006 get_knowhow_history 2 54d8b9b04f25432a
+row 06.1 tool 0007 restore_knowhow_version 2 8b5b7edd070ea2ed
+row 06.1 tool 0008 link_knowhow_articles 2 ad8208ca783b5672
+row 06.1 tool 0009 check_knowhow_article 2 399d8abd2954b0d9
+row 06.1 tool 0010 archive_knowhow_article 2 7b84eff9c5a6ac95
+row 06.1 tool 0011 require_knowhow_reading 2 7ec4fbba56fb1d20
+row 06.1 tool 0012 mark_knowhow_read 2 7f590313f9135fd9
+row 06.2 tool 0000 open_case 2 c6a0892bce94c04a
+row 06.2 tool 0001 get_case 2 063b33d41f48ed79
+row 06.2 tool 0002 list_cases 2 573438dba37fb611
+row 06.2 tool 0003 grant_case_access 2 1a975054696ad5a3
+row 06.2 tool 0004 revoke_case_access 2 a53c34ecf8c42631
+row 06.2 tool 0005 get_cases_status 2 567be1b523fb1123
+row 06.2 tool 0006 set_case_person 2 962b7a7dd38551de
+row 06.2 tool 0007 get_case_person 2 6d5808f0a36741ba
+row 06.2 tool 0008 list_case_people 2 252b481c36724eb5
+row 06.2 tool 0009 set_case_role 2 8a27ac563462cc5f
+row 06.2 tool 0010 relate_cases 2 f5a5126f4370a39b
+row 06.2 tool 0011 add_case_entry 2 26ab70b9fb80cf8a
+row 06.2 tool 0012 list_case_entries 2 4ac1d83fce85de4d
+row 06.2 tool 0013 set_case_action 2 dfaaf01581afd4b6
+row 06.2 tool 0014 complete_case_action 2 c48090015deecaad
+row 06.2 tool 0015 set_case_outcome 2 dba88cc4306afc84
+row 06.2 tool 0016 list_case_bans 2 6e49c980e6d1c7ba
+row 06.2 tool 0017 get_case_audit 2 cc327b2d759b2797
+row 06.2 tool 0018 erase_case_data 2 174c3f2671691cc8
+row 07.1 tool 0000 posting_waiting 2 16d5bc078edc3ed1
+row 07.1 tool 0001 posting_show 2 cd4bce2690517535
+row 07.1 tool 0002 posting_edit 2 aa8c65dd32d86d63
+row 07.1 tool 0003 posting_approve 2 420a3a77e18b4328
+row 07.1 tool 0004 posting_approve_period 2 512752eea6bd8fb7
+row 07.1 tool 0005 posting_reject 2 3b852c52d3c42355
+row 07.1 tool 0006 posting_withdraw 2 3c5343e005ec7909
+row 07.1 tool 0007 posting_schedule 2 667f973bd16f2dce
+row 07.1 tool 0008 posting_where 2 ad51bdde840ffb89
+row 07.1 tool 0009 posting_setup_show 2 6e729b9d98accfa9
+row 07.1 tool 0010 posting_channel_set 2 94dfaed4a20555f3
+row 07.1 tool 0011 posting_channel_desc_set 2 6d74a76845916bf1
+row 07.1 tool 0012 posting_route_set 2 09648388824a62b4
+row 07.1 tool 0013 posting_route_ids_set 2 1de8953ec73d1ac5
+row 07.1 tool 0014 posting_image_base_set 2 0cd508448766b16b
+row 07.1 tool 0015 posting_limits_set 2 8d07bb6066c274c2
+row 07.1 tool 0016 posting_editors_set 2 15af984bb9228767
+row 07.1 tool 0017 posting_approvers_set 2 27cb4acd898f0724
+row 07.1 tool 0018 posting_rule_set 2 7470e682bb535da8
+row 07.1 tool 0019 posting_alerts 2 bc12b5a21925ca39
+row 07.1 tool 0020 posting_waiting_all 2 9d574c023b72ff17
+row 07.1 tool 0021 posting_clear 2 937edc7d6d195eb8
+row 07.1 tool 0022 posting_compose 2 0b0afcc2554bd39f
+row 07.1 tool 0023 posting_resolve 2 0068f8e163def99d
+row 07.2 tool 0000 posting_chan_setup_show 2 f950413bc0258c1e
+row 07.2 tool 0001 posting_switch_set 2 abe72af8e73a96b2
+row 07.2 tool 0002 posting_watch_set 2 9a80e6e0423c5267
+row 07.2 tool 0003 posting_status 2 b670e6dbf3987d2a
+row 07.2 tool 0004 posting_keys 2 be5e945f9c4e2e08
+row 07.4 tool 0000 posting_desk_claim 2 dc75f61004ec2498
+row 07.4 tool 0001 posting_desk_report 2 82893c97bcc73e7b
+row 07.4 tool 0002 posting_desk_renew 2 e6138f469f943811
+row 07.4 tool 0003 posting_desk_setup_show 2 e88e3cc819329e52
+row 07.4 tool 0004 posting_desk_caller_set 2 361e92af21af8990
+row 07.4 tool 0005 posting_desk_site_set 2 9839123f4af77f4e
+row 07.4 tool 0006 posting_desk_lease_set 2 a3fea1ae0ce7d53a
+row 07.4 tool 0007 posting_playbook_set 2 0ea01f3056073578
+row 07.4 tool 0008 posting_manual_list 2 5a8e50511419d4be
+row 07.4 tool 0009 posting_manual_pack 2 1de55e5a33a8de08
+row 07.4 tool 0010 posting_manual_posted 2 dfd90c9fc7b180f6
+row 07.4 tool 0011 posting_manual_skip 2 a67aa41300f09b8b
+row 07.4 tool 0012 posting_desk_blob 2 58436965c9bfa641
+row 08.1 tool 0000 inbox_waiting 2 b6a9a14252482bcb
+row 08.1 tool 0001 inbox_get 2 ab1c8bfdf592525b
+row 08.1 tool 0002 inbox_seen 2 21472f18294e0a1c
+row 08.1 tool 0003 inbox_dismiss 2 a481c1f5dfd57a20
+row 08.1 tool 0004 inbox_reply_draft 2 85809d99de13c924
+row 08.1 tool 0005 inbox_reply_draft_model 2 c02734dfd79c1ce1
+row 08.1 tool 0006 inbox_reply_rewrite 2 ecb9e8454f742633
+row 08.1 tool 0007 inbox_reply_approve 2 bb1d010e70305e5d
+row 08.1 tool 0008 inbox_reply_withdraw 2 b487ae60b0028284
+row 08.1 tool 0009 inbox_reply_resolve 2 16fcd8083b8625ef
+row 08.1 tool 0010 inbox_audit 2 be2665b5e05d9d21
+row 08.1 tool 0011 inbox_settings 2 70909115d2e05609
+row 08.1 tool 0012 inbox_access_grant 2 f5878c3f5ebfeda2
+row 08.1 tool 0013 inbox_access_revoke 2 3da339625a0bbdca
+row 08.1 tool 0014 inbox_window_set 2 ecd8a62ae21de8e6
+row 08.1 tool 0015 inbox_retention_set 2 35664ec5391cf5e6
+row 08.1 tool 0016 inbox_erase_thread 2 339cc2011cca5d91
+row 08.1 tool 0017 inbox_link_thread_person 2 a3f697c64552df18
+row 08.1 tool 0018 inbox_unlink_thread_person 2 9b1b3509da7d078c
+row 08.2 tool 0000 inbox_submit 2 cd2ebe9d36f81cb4
+row 08.2 tool 0001 inbox_known 2 597d27df064d543f
+row 08.2 tool 0002 inbox_source_settings 2 208f83488120429c
+row 08.2 tool 0003 inbox_source_set 2 e65569f9e446501d
+row 08.2 tool 0004 inbox_caller_add 2 f78c273f12352699
+row 08.2 tool 0005 inbox_caller_remove 2 2158fe16a579f759

@@ -6,6 +6,7 @@
 #include <stdint.h>
 
 bool phase3_file_read(const char *path, char *room, size_t capacity, size_t *length);
+bool phase3_file_write(const char *path, const char *bytes, size_t length);
 bool phase3_rounds_read(const char *text, uint32_t most, uint32_t *rounds);
 
 #endif

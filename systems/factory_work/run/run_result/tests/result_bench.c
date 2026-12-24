@@ -83,6 +83,10 @@ static const evtest_need_config bench_clock = {
     .need = bench_need, .wake_selector = "run.result", .wake_offset = offsetof(run_result_table, wake_s),
     .tick_kind = RUN_CLOCK_TICK, .wake_kind = RUN_CLOCK_WAKE};
 
+const evtest *result_bench_view(void) {
+    return &bench_kit.bench;
+}
+
 bool result_bench_open(void) {
     evtest_config config = {.system_name = "factory", .subsystem = &bench_subsystem, .module = "run.result",
                             .area = bench_area, .area_bytes = sizeof bench_area,

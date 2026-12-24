@@ -7,7 +7,7 @@ optional=(FACTORY_RUNS_AT_ONCE FACTORY_ISSUE_LABEL FACTORY_DISK_ROOTS FACTORY_EN
   FACTORY_AGY_OUT_DIR)
 dir="" factory="" jui="" settings="" port=18120 window=1 refresh=60 fetch_timeout=120
 mirror_line=+refs/heads/main:refs/heads/main
-factory_pid="" jui_pid="" refresh_pid="" fetch_pid="" stop=0
+factory_pid="" jui_pid="" refresh_pid="" fetch_pid="" stop=0 esbuild=""
 declare -A given=()
 problems=()
 
@@ -262,8 +262,27 @@ mirrors() {
   mirror "${given[FACTORY_GATE_URL]}" "$dir/work/gate-mirror"
 }
 
+esbuild_answer() {
+  local LC_ALL=C line="" size pins=main:tools/web/minify.sh folder="${given[FACTORY_TOOLCHAINS]}/jui-tools"
+  size="$(git -C "$dir/work/mirror" cat-file -s "$pins" 2> /dev/null)" || size=""
+  if [[ "$size" =~ ^[0-9]{1,5}$ ]] && [ "$size" -le 65536 ]; then
+    line="$(git -C "$dir/work/mirror" show "$pins" 2> /dev/null | grep '^version=')" || true
+  fi
+  if [[ ! "$line" =~ ^version=\"([0-9]{1,5}(\.[0-9]{1,5}){2})\"$ ]]; then
+    echo "esbuild could not be compared: tools/web/minify.sh of the local copy of JUI's main names no version"
+  elif [ ! -x "$folder/esbuild-${BASH_REMATCH[1]}/package/bin/esbuild" ]; then
+    echo "warning: JUI's main wants esbuild ${BASH_REMATCH[1]}, which is not in FACTORY_TOOLCHAINS:" \
+      "two checks of JUI's gate job fail in every run of agy, and each run of opencode downloads it;" \
+      "make the folder anew (tools-folder, README.md)"
+  fi
+}
+
+say_esbuild() {
+  [ -z "$esbuild" ] || say "$esbuild" || true
+}
+
 keep_fresh() {
-  local nap=""
+  local nap="" before
   trap 'stop=1; [ -z "$nap" ] || kill "$nap" 2> /dev/null || true; end_child "$fetch_pid"; exit 0' TERM
   while true; do
     sleep "$refresh" &
@@ -272,6 +291,9 @@ keep_fresh() {
     nap=""
     [ "$stop" = 0 ] || exit 0
     mirrors
+    before="$esbuild"
+    esbuild="$(esbuild_answer)"
+    [ "$esbuild" = "$before" ] || say_esbuild
   done
 }
 
@@ -377,10 +399,13 @@ main() {
   mirrors
   credentials
   [ "$stop" = 0 ] || exit 0
+  esbuild="$(esbuild_answer)"
   keep_fresh 9>&- &
   refresh_pid=$!
   start_factory
   [ "$stop" = 1 ] || start_window
+  esbuild="$(esbuild_answer)"
+  say_esbuild
   while [ "$stop" = 0 ] && alive "$factory_pid" && { [ "$window" = 0 ] || alive "$jui_pid"; }; do
     sleep 0.2 || true
   done

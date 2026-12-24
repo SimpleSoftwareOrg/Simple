@@ -204,7 +204,7 @@ static void fill_issues(void) {
     for (uint32_t index = 0; index < LISTING_ROWS_MAX; index++) {
         core_buf_put_u64(&rows, FIRST_ISSUE + index);
         core_buf_put_char(&rows, '\t');
-        for (uint32_t place = 0; place < LISTING_TITLE_MAX; place++) core_buf_put_char(&rows, 'W');
+        for (uint32_t place = 0; place < LISTING_TITLE_MAX / 4u; place++) core_buf_put_str(&rows, core_str_from_cstr("\xf0\x9d\x90\x96"));
         core_buf_put_char(&rows, '\n');
     }
     look_kit_list(list, LISTING_ROWS_MAX);

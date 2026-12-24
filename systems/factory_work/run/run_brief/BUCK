@@ -87,3 +87,12 @@ c_test(
         "//systems/factory_work/run/brief:issue_42",
     ],
 )
+
+c_test(
+    name = "run_brief_ends_test",
+    srcs = ["tests/run_brief_ends_test.c"],
+    deps = [
+        ":bench",
+        "//systems/factory_work/run/run_keep:ends_once",
+    ],
+)

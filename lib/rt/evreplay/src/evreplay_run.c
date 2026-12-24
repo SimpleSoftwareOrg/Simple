@@ -189,7 +189,7 @@ evreplay_rc evreplay_run(evreplay *replay, const evreplay_config *config, evrepl
     }
     result = run_once(replay, config);
     replay->reran = false;
-    if (replay->rerun || (replay->watched && result == EVREPLAY_DIFFERENT)) {
+    if (replay->rerun || (replay->watched && result == EVREPLAY_DIFFERENT && !config->first_difference)) {
         rawfile_close(&replay->file);
         steps = *config;
         steps.check_steps = true;
