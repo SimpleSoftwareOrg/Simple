@@ -1,0 +1,12 @@
+load("@gate//rules:c.bzl", "c_library")
+
+c_library(
+    name = "stopped_words",
+    srcs = ["src/stopped_words.c"],
+    headers = ["stopped_words.h"],
+    exported_deps = [
+        "//systems/posting/editorial/change_held:change_held",
+        "//systems/posting/editorial/posting_lines:posting_lines",
+    ],
+    visibility = ["PUBLIC"],
+)

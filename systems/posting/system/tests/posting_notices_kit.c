@@ -16,11 +16,15 @@ static void notices_kit_people(ctest_t *test, uint16_t kind, const void *head, u
                  EVSTEP_DONE);
 }
 
-void notices_kit_open(ctest_t *test) {
+void notices_kit_owner(ctest_t *test) {
     const people_added person = {.person = APPROVAL_KIT_PERSON, .name_bytes = 8u, .email_bytes = sizeof NOTICES_OWNER - 1u};
     const people_owners_seeded seed = {.count = 1u, .email_1_bytes = sizeof NOTICES_OWNER - 1u};
-    approval_kit_open(test, 1, 0);
     notices_kit_people(test, POSTING_FOREIGN_PEOPLE_ADDED, &person, sizeof person);
     notices_kit_people(test, POSTING_FOREIGN_PEOPLE_OWNERS_SEEDED, &seed, sizeof seed);
+}
+
+void notices_kit_open(ctest_t *test) {
+    approval_kit_open(test, 1, 0);
+    notices_kit_owner(test);
     approval_kit_draft(test, 1);
 }

@@ -7,6 +7,7 @@ c_library(
     deps = [
         "//lib/mod/clock/catalog:wake",
         "//lib/rt/evcontract:evcontract",
+        "//systems/posting/editorial/posting_out:posting_out",
     ],
     exported_deps = [
         "//lib/mod/clock/catalog:catalog",
@@ -38,6 +39,12 @@ c_library(
         "//systems/posting/editorial/posts:posts",
         "//systems/posting/foreign:foreign",
     ],
+)
+
+c_test(
+    name = "week_batch_late_test",
+    srcs = ["tests/week_batch_late_test.c"],
+    deps = [":bench"],
 )
 
 c_test(

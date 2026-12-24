@@ -132,6 +132,8 @@ kind rows per system, W = 64 handler rows + 8 × 64 fold rows per instance, 65 k
 - The routed refusal (its bound + 80) is checked against every system's budget, whether or not a route leaves it.
 - Kind 0 is never emitted (finding 13), so it has no edge into it and cannot be on a cascade cycle; its bound is
   solved with the other kind rows.
+- A state is reset 4,096 bytes at a time, and a part that already holds what it should is not written: a large state
+  that is mostly empty then costs no memory for the parts nobody has used.
 - `initial` is copied with `memmove`, which stays; an `initial` that overlaps any state, its own included, is now
   refused by `state-shared` (check 4), so the overlap case never reaches the copy.
 - A fault that the wiring checks should have made impossible (a row whose kind has no kind row, a table index past

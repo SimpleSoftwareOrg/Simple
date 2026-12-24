@@ -160,13 +160,16 @@ static publications_pending *queue_chan_ended(publications_book *book, const cha
     }
     return slot;
 }
+static bool ends_a_lost_send(const channels_ended *event) {
+    if (event->result == CHANNELS_RESULT_LIVE) return true;
+    return event->result == CHANNELS_RESULT_CONTENT_REFUSED && event->operation != CHANNELS_OP_SEND && event->operation != CHANNELS_OP_PUBLISH_STEP;
+}
 static bool chan_ended_applies(const publications_book *book, const publications_record *rec,
                                const channels_ended *event) {
-    bool settles = event->result == CHANNELS_RESULT_LIVE || event->result == CHANNELS_RESULT_CONTENT_REFUSED;
     if (rec->state == EDITORIAL_PUB_IN_FLIGHT_STATE) return true;
     if (rec->state == EDITORIAL_PUB_DUE_STATE && event->result == CHANNELS_RESULT_CONTENT_REFUSED && event->call == 0u) return true;
     if (has_pending_op(book, event->pub_id, PUBLICATIONS_OP_FLIGHT)) return true;
-    return rec->state == EDITORIAL_PUB_UNKNOWN_STATE && settles;
+    return rec->state == EDITORIAL_PUB_UNKNOWN_STATE && ends_a_lost_send(event);
 }
 static void note_answered_number(publications_book *book, const publications_record *rec, const channels_ended *event) {
     if (event->operation != CHANNELS_OP_SEND || event->result != CHANNELS_RESULT_LIVE || event->remote_id_bytes == 0 || rec->due_utc == 0) return;

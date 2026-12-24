@@ -36,8 +36,6 @@ const drafting_state *pub_follow_read_drafting(const ev_view *view);
 const posting_content_state *pub_follow_read_content(const ev_view *view);
 const pub_follow_state *pub_follow_read_follow(const ev_view *view);
 
-void pub_follow_point_newer_at(pub_follow_state *state, const pub_follow_action *landed, core_str_t number);
-bool pub_follow_is_overtaken(const pub_follow_state *state, const pub_follow_action *landed, core_str_t number);
 bool pub_follow_is_found(const pub_follow_state *state, const editorial_pub_live *event);
 bool pub_follow_emit_post_stale(ev_out *out, const editorial_post_stale *event);
 unsigned char *pub_follow_emit_edit(ev_out *out, const editorial_draft_wanted *event, uint32_t tail_bytes);
@@ -49,9 +47,6 @@ unsigned char *pub_follow_emit_pub_failed_report(ev_out *out, const editorial_pu
 bool pub_follow_emit_pub_follow_closed(ev_out *out, const editorial_pub_follow_closed *event);
 unsigned char *pub_follow_emit_address(ev_out *out, const channels_address *event, uint32_t tail_bytes);
 
-void pub_follow_book_on_op(void *state, const ev_head *head, const editorial_pub_follow_op *event, ev_bytes tail);
-void pub_follow_book_on_alert(void *state, const ev_head *head, const editorial_pub_follow_alert *event);
-void pub_follow_book_on_closed(void *state, const ev_head *head, const editorial_pub_follow_closed *event);
 void pub_follow_book_on_pub_live(void *state, const ev_head *head, const editorial_pub_live *event, ev_bytes tail);
 void pub_follow_book_on_pub_failed(void *state, const ev_head *head, const editorial_pub_failed *event);
 void pub_follow_book_on_pub_unknown(void *state, const ev_head *head, const editorial_pub_unknown *event);

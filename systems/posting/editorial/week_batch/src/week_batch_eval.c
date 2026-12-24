@@ -70,22 +70,6 @@ void week_batch_emit_wake(ev_out *out, const clock_tick *tick, const week_batch_
     }
 }
 
-static bool is_new_approval(const week_batch_eval *eval, const posts_entry *entry) {
-    const week_batch_override *override = eval->scan.override;
-    return override != NULL && override->has_post != 0u && override->post_state == EDITORIAL_POST_APPROVED_STATE &&
-           override->revision == entry->revision && memcmp(override->post_id, entry->post_id, EDITORIAL_ID_BYTES) == 0;
-}
-
-static week_batch_plan plan_for(const week_batch_eval *eval, const week_batch_group *group, int64_t deadline_utc) {
-    const week_batch_override *override = eval->scan.override;
-    week_batch_plan plan = {.scan = &eval->scan, .room = eval->room, .now_utc = eval->now_utc,
-                            .deadline_utc = deadline_utc};
-    if (group->blocking > 0u && (override == NULL || override->has_rule == 0u)) {
-        plan.at_deadline = 1u;
-    }
-    return plan;
-}
-
 static void note_due_wake(week_batch_eval *eval, int64_t due_utc) {
     uint32_t seconds = week_batch_wait_seconds(eval->now_utc, due_utc);
     week_batch_note_wake(&eval->need, seconds == 0u ? 1u : seconds, seconds != 0u);
@@ -101,151 +85,114 @@ static bool emit_planned(week_batch_eval *eval, const posts_entry *entry, int64_
     return true;
 }
 
-static void count_group(week_batch_eval *eval, const week_batch_group *group, week_batch_plan plan) {
-    uint32_t count = eval->scan.posts->count > POSTS_CAP ? POSTS_CAP : eval->scan.posts->count;
-    eval->planned = 0u;
-    eval->left_out = group->blocking;
-    week_batch_plan_open(&plan, group);
+typedef struct week_batch_release {
+    week_batch_eval *eval;
+    const posts_entry *own;
+    uint32_t room;
+    uint32_t planned;
+    uint32_t released;
+    uint16_t left_out;
+    uint8_t is_late;
+    uint8_t is_stopped;
+    const posts_entry *entries[WEEK_BATCH_EMIT_MAX];
+    int64_t dues[WEEK_BATCH_EMIT_MAX];
+} week_batch_release;
+
+static bool is_own_post(const week_batch_release *release, const posts_entry *entry) {
+    return release->own != NULL && memcmp(release->own->post_id, entry->post_id, EDITORIAL_ID_BYTES) == 0;
+}
+
+static void see_post(void *context, const posts_entry *entry, int64_t due_utc) {
+    week_batch_release *release = context;
+    if (due_utc == 0) {
+        if (!is_own_post(release, entry)) release->left_out += 1u;
+        return;
+    }
+    if (release->is_late != 0u) {
+        if (is_own_post(release, entry)) (void)emit_planned(release->eval, entry, due_utc);
+        return;
+    }
+    if (release->planned < release->room) {
+        release->entries[release->planned] = entry;
+        release->dues[release->planned] = due_utc;
+    }
+    release->planned += 1u;
+}
+
+static void emit_kept(week_batch_release *release, uint32_t count) {
     for (uint32_t index = 0u; index < count; index++) {
-        const posts_entry *entry = &eval->scan.posts->entries[index];
-        int64_t due_utc = 0;
-        if (!week_batch_in_group(&eval->scan, group, entry)) {
-            continue;
-        }
-        if (week_batch_plan_due(&plan, entry, &due_utc)) {
-            eval->planned += 1u;
-        } else if (!is_new_approval(eval, entry)) {
-            eval->left_out += 1u;
-        }
+        if (!emit_planned(release->eval, release->entries[index], release->dues[index])) return;
     }
 }
 
-static void emit_group(week_batch_eval *eval, const week_batch_group *group, week_batch_plan plan) {
-    uint32_t count = eval->scan.posts->count > POSTS_CAP ? POSTS_CAP : eval->scan.posts->count;
-    uint32_t emitted = 0u;
-    week_batch_plan_open(&plan, group);
-    for (uint32_t index = 0u; index < count && emitted < WEEK_BATCH_EMIT_MAX; index++) {
-        const posts_entry *entry = &eval->scan.posts->entries[index];
-        int64_t due_utc = 0;
-        if (week_batch_in_group(&eval->scan, group, entry) && week_batch_plan_due(&plan, entry, &due_utc)) {
-            if (!emit_planned(eval, entry, due_utc)) {
-                return;
-            }
-            emitted += 1u;
-        }
-    }
-}
-
-static bool emit_release_event(const week_batch_eval *eval, const week_batch_group *group) {
+static void end_week(week_batch_release *release, const week_batch_group *group) {
     editorial_week_batch_released event = {.week_day = group->week_day, .total = group->total,
-                                           .left_out = eval->left_out, .channel = group->channel};
-    return week_batch_emit_released(eval->out, &event);
-}
-
-static void release_group(week_batch_eval *eval, const week_batch_group *group, int64_t deadline_utc) {
-    week_batch_plan plan = plan_for(eval, group, deadline_utc);
-    count_group(eval, group, plan);
-    if (eval->planned > WEEK_BATCH_EMIT_MAX) {
-        week_batch_note_wake(&eval->need, 1u, false);
-    } else if (!emit_release_event(eval, group)) {
+                                           .left_out = release->left_out, .channel = group->channel};
+    if (release->is_stopped != 0u || release->planned > release->room) {
+        emit_kept(release, release->planned < release->room ? release->planned : release->room);
+        release->is_stopped = 1u;
+        release->room = 0u;
         return;
     }
-    emit_group(eval, group, plan);
+    if (!week_batch_emit_released(release->eval->out, &event)) return;
+    emit_kept(release, release->planned);
+    release->room -= release->planned;
+    release->released += 1u;
+    release->is_stopped = release->released >= WEEK_BATCH_RELEASED_MAX ? 1u : 0u;
 }
 
-static bool waits_for_batch(const week_batch_eval *eval, const posts_entry *entry) {
-    int32_t week_day = 0;
-    if (week_batch_effective_state(&eval->scan, entry) != EDITORIAL_POST_APPROVED_STATE ||
-        !week_batch_rule_on(eval->scan.rules, eval->scan.override, entry->channel)) {
-        return false;
-    }
-    if (entry->event_start_utc <= eval->now_utc - WEEK_BATCH_LOOK_BACK_S && !is_new_approval(eval, entry)) {
-        return false;
-    }
-    return rules_week_day(eval->scan.rules, entry->event_start_utc, &week_day) &&
-           !week_batch_is_released(eval->batch, entry->channel, week_day);
+static void release_week(week_batch_release *release, week_batch_walk *walk, const week_batch_group *group) {
+    release->is_late = walk->is_released;
+    release->planned = 0u;
+    release->left_out = group->blocking;
+    week_batch_walk_book(walk, group, see_post, release);
+    if (release->is_late == 0u) end_week(release, group);
 }
 
-static bool group_is_ready(week_batch_eval *eval, const week_batch_group *group, int64_t *out_deadline) {
-    if (!week_batch_deadline(eval->scan.rules, group->channel, group->earliest_start, out_deadline)) {
-        return false;
-    }
-    if (group->blocking == 0u || eval->now_utc >= *out_deadline) {
-        return true;
-    }
-    week_batch_note_wake(&eval->need, week_batch_wait_seconds(eval->now_utc, *out_deadline), true);
-    return false;
-}
-
-static bool seen_before(week_batch_weeks *weeks, uint8_t channel, int32_t week_day) {
-    for (uint32_t index = 0u; index < weeks->count; index++) {
-        if (weeks->seen[index].channel == channel && weeks->seen[index].week_day == week_day) {
-            return true;
-        }
-    }
-    if (weeks->count < WEEK_BATCH_SEEN_MAX) {
-        weeks->seen[weeks->count] = (week_batch_week){.week_day = week_day, .channel = channel};
-        weeks->count += 1u;
-    }
-    return false;
-}
-
-static bool next_week(const week_batch_eval *eval, week_batch_weeks *weeks, const posts_entry *entry,
-                      week_batch_group *group) {
-    int32_t week_day = 0;
-    return waits_for_batch(eval, entry) && rules_week_day(eval->scan.rules, entry->event_start_utc, &week_day) &&
-           !seen_before(weeks, entry->channel, week_day) && week_batch_entry_group(&eval->scan, entry, group);
-}
-
-static bool is_group(const week_batch_group *left, const week_batch_group *right) {
-    return left->channel == right->channel && left->week_day == right->week_day;
-}
-
-static bool pick_ready_group(week_batch_eval *eval, week_batch_group *chosen, int64_t *out_deadline) {
-    uint32_t count = eval->scan.posts->count > POSTS_CAP ? POSTS_CAP : eval->scan.posts->count;
-    week_batch_weeks weeks = {.count = 0u};
-    memset(chosen, 0, sizeof *chosen);
-    for (uint32_t index = 0u; index < count; index++) {
-        week_batch_group group;
-        int64_t deadline_utc = 0;
-        if (!next_week(eval, &weeks, &eval->scan.posts->entries[index], &group) ||
-            is_group(&group, chosen) || !group_is_ready(eval, &group, &deadline_utc)) {
-            continue;
-        }
-        if (chosen->has_any != 0u) {
-            week_batch_note_wake(&eval->need, 1u, false);
-            break;
-        }
-        *chosen = group;
-        *out_deadline = deadline_utc;
-    }
-    return chosen->has_any != 0u;
-}
-
-static void plan_late_approval(week_batch_eval *eval) {
-    const week_batch_override *override = eval->scan.override;
-    week_batch_plan plan = {.scan = &eval->scan, .room = eval->room, .now_utc = eval->now_utc};
-    const posts_entry *entry = NULL;
+static void release_channel(week_batch_release *release, uint8_t channel) {
+    week_batch_eval *eval = release->eval;
+    week_batch_walk walk = {.plan = {.scan = &eval->scan, .room = eval->room, .now_utc = eval->now_utc},
+                            .batch = eval->batch, .need = &eval->need, .now_us = eval->now_us};
     week_batch_group group;
-    int64_t due_utc = 0;
-    if (override == NULL || override->has_post == 0u) {
-        return;
+    week_batch_walk_open(&walk, channel);
+    while (week_batch_walk_next(&walk, &group)) {
+        release_week(release, &walk, &group);
     }
-    entry = posts_find(eval->scan.posts, override->post_id);
-    if (entry == NULL || !is_new_approval(eval, entry) || !week_batch_entry_group(&eval->scan, entry, &group) ||
-        !week_batch_in_group(&eval->scan, &group, entry) || !week_batch_is_released(eval->batch, group.channel, group.week_day)) {
-        return;
+}
+
+static const posts_entry *new_approval(const week_batch_eval *eval) {
+    const week_batch_override *override = eval->scan.override;
+    if (override == NULL || override->has_post == 0u || override->post_state != EDITORIAL_POST_APPROVED_STATE) return NULL;
+    return posts_find(eval->scan.posts, override->post_id);
+}
+
+static uint32_t emit_room(const week_batch_eval *eval, const posts_entry *own) {
+    int32_t week_day = 0;
+    if (own == NULL || !rules_week_day(eval->scan.rules, own->event_start_utc, &week_day) ||
+        !week_batch_is_released(eval->batch, own->channel, week_day)) {
+        return WEEK_BATCH_EMIT_MAX;
     }
-    week_batch_plan_open(&plan, &group);
-    if (week_batch_plan_due(&plan, entry, &due_utc)) {
-        (void)emit_planned(eval, entry, due_utc);
+    return WEEK_BATCH_EMIT_MAX - 1u;
+}
+
+static void release_all(week_batch_eval *eval) {
+    week_batch_release release = {.eval = eval, .own = new_approval(eval)};
+    release.room = emit_room(eval, release.own);
+    for (uint8_t channel = 1u; channel <= EDITORIAL_CHANNELS_MAX; channel++) {
+        release_channel(&release, channel);
     }
+    if (release.is_stopped != 0u) week_batch_note_wake(&eval->need, 1u, false);
 }
 
 static bool any_waits(const week_batch_eval *eval) {
-    uint32_t count = eval->scan.posts->count > POSTS_CAP ? POSTS_CAP : eval->scan.posts->count;
+    const uint32_t count = eval->scan.posts->count > POSTS_CAP ? POSTS_CAP : eval->scan.posts->count;
     for (uint32_t index = 0u; index < count; index++) {
-        if (waits_for_batch(eval, &eval->scan.posts->entries[index])) {
+        const posts_entry *entry = &eval->scan.posts->entries[index];
+        int32_t week_day = 0;
+        if (week_batch_rule_on(eval->scan.rules, eval->scan.override, entry->channel) &&
+            rules_week_day(eval->scan.rules, entry->event_start_utc, &week_day) &&
+            !week_batch_is_released(eval->batch, entry->channel, week_day) &&
+            week_batch_effective_state(&eval->scan, entry) == EDITORIAL_POST_APPROVED_STATE) {
             return true;
         }
     }
@@ -253,8 +200,6 @@ static bool any_waits(const week_batch_eval *eval) {
 }
 
 void week_batch_run(week_batch_eval *eval) {
-    week_batch_group group;
-    int64_t deadline_utc = 0;
     if (eval == NULL || eval->scan.posts == NULL || eval->scan.rules == NULL || eval->batch == NULL ||
         eval->out == NULL) {
         return;
@@ -265,10 +210,7 @@ void week_batch_run(week_batch_eval *eval) {
             week_batch_note_wake(&eval->need, CLOCKWAKE_UNKNOWN_S, false);
         }
     } else {
-        plan_late_approval(eval);
-        if (pick_ready_group(eval, &group, &deadline_utc)) {
-            release_group(eval, &group, deadline_utc);
-        }
+        release_all(eval);
     }
     week_batch_emit_wake(eval->out, eval->tick, eval->batch, &eval->need);
 }

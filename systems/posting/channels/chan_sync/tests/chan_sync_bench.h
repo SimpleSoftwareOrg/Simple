@@ -10,6 +10,7 @@
 #include "systems/posting/channels/catalog/channels_catalog.h"
 #include "systems/posting/channels/chan_sync/chan_sync.h"
 #include "systems/posting/editorial/catalog/editorial_catalog.h"
+#include "systems/posting/shared/posting_book/posting_book.h"
 
 enum {
     BENCH_SYSTEM = 7,
@@ -43,6 +44,7 @@ bool bench_set_switch(uint8_t channel, uint8_t enabled);
 bool bench_set_channel_enabled(uint8_t channel, uint8_t enabled);
 bool bench_set_gap(uint8_t channel, uint32_t min_gap_s);
 bool bench_set_missed_limit(uint32_t limit_s);
+posting_book_pub *bench_hold_message(uint32_t pub_num, uint32_t post_num, uint8_t channel);
 bool bench_queue_pub(uint32_t pub_num, uint8_t channel, uint8_t mode);
 bool bench_answer(const outcall_done *done);
 outcall_done bench_make_done(uint32_t call, uint8_t service, uint16_t operation, uint8_t outcome);

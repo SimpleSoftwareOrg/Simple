@@ -6,8 +6,6 @@
 #include "systems/posting/editorial/posting_length/posting_length.h"
 #include "systems/posting/shared/posting_utf8/posting_utf8.h"
 
-enum { POSTING_ASK_COMPOSE_TOOL = 22 };
-
 typedef struct posting_ask_work {
     core_arena_t arena;
     core_buf_t text;
@@ -27,12 +25,6 @@ static const posting_ask_tool_fn POSTING_ASK_HANDLERS[POSTING_TOOLS] = {
     [POSTING_TOOL_SCHEDULE] = posting_ask_do_schedule,
     [POSTING_TOOL_WHERE] = posting_ask_do_where,
 };
-
-static bool ticket_valid(const call_request *event) {
-    if (event->ticket.tool > CALL_TOOL_MAX || event->ticket.reserved != 0) return false;
-    if (event->ticket.caller < CALL_CALLER_PERSON || event->ticket.caller > CALL_CALLER_LOGGED) return false;
-    return event->args_bytes <= CALL_ARGS_MAX;
-}
 
 static bool address_own(const ev_view *view, const call_request *event) {
     uint32_t system = event->address.system;
@@ -67,33 +59,8 @@ static bool load_facts(const ev_view *view, ev_out *out, posting_ask_run *run) {
         .marks = posting_ask_read_marks(view),
         .alerts = posting_ask_read_alerts(view),
     };
+    if (run->facts.alerts == NULL) return false;
     return run->scratch != NULL && bytes >= sizeof *run->scratch && facts_are_whole(&run->facts);
-}
-
-static bool is_read_action(uint8_t action) {
-    return action == POSTING_TOOL_WAITING || action == POSTING_TOOL_SHOW || action == POSTING_TOOL_WHERE ||
-           action == POSTING_TOOL_ALERTS || action == POSTING_TOOL_WAITING_ALL;
-}
-
-static bool tool_known(uint16_t tool) {
-    return tool < POSTING_TOOLS || tool == POSTING_TOOL_ALERTS || tool == POSTING_TOOL_WAITING_ALL ||
-           tool == POSTING_TOOL_CLEAR || tool == POSTING_TOOL_RESOLVE;
-}
-
-static bool is_approver_action(uint8_t action) {
-    return action == POSTING_TOOL_APPROVE || action == POSTING_TOOL_APPROVE_PERIOD || action == POSTING_TOOL_CLEAR ||
-           action == POSTING_TOOL_RESOLVE;
-}
-
-static uint8_t authorize_action(const posting_ask_access *access, const call_ticket *ticket, uint8_t action) {
-    uint8_t role;
-    if (ticket->caller != CALL_CALLER_PERSON || ticket->person == 0) return POSTING_REASON_CALLER_CLASS;
-    if (is_approver_action(action)) {
-        return posting_ask_is_approver(access, ticket->person) ? POSTING_REASON_OK : POSTING_REASON_NOT_APPROVER;
-    }
-    role = posting_ask_role_of(access, ticket->person);
-    if (is_read_action(action)) return role >= POSTING_ROLE_READER ? POSTING_REASON_OK : POSTING_REASON_ROLE_DENIED;
-    return role >= POSTING_ROLE_EDITOR ? POSTING_REASON_OK : POSTING_REASON_ROLE_DENIED;
 }
 
 static bool open_reader(posting_ask_work *work, const ev_view *view, posting_ask_run *run) {
@@ -133,19 +100,14 @@ static void dispatch_call(const ev_view *view, posting_ask_run *run, posting_ask
         posting_ask_refuse(run, NULL, POSTING_OUTCOME_BROKEN, POSTING_REASON_UNAVAILABLE);
         return;
     }
-    if (!tool_known(run->call->ticket.tool)) {
+    if (!posting_ask_tool_known(run->call->ticket.tool)) {
         posting_ask_refuse(run, NULL, POSTING_OUTCOME_REFUSED, POSTING_REASON_UNKNOWN_TOOL);
         return;
     }
-    denied = authorize_action(run->facts.access, &run->call->ticket, run->action);
+    denied = posting_ask_authorize(run->facts.access, &run->call->ticket, run->action);
     if (denied != POSTING_REASON_OK) { posting_ask_refuse(run, NULL, POSTING_OUTCOME_REFUSED, denied); return; }
     if (!open_reader(work, view, run)) { refuse_unread(view, run, work); return; }
     run_known_tool(run);
-}
-
-static bool answered_elsewhere(uint16_t tool) {
-    if (tool >= EDITORIAL_SETUP_TOOL_FIRST && tool <= EDITORIAL_SETUP_TOOL_LAST) return true;
-    return tool == POSTING_ASK_COMPOSE_TOOL;
 }
 
 void posting_ask_on_call_asked(const ev_view *view, const ev_head *head, const call_request *event, ev_out *out) {
@@ -153,62 +115,62 @@ void posting_ask_on_call_asked(const ev_view *view, const ev_head *head, const c
     uint8_t action = POSTING_TOOL_UNKNOWN;
     posting_ask_run run;
     if (view == NULL || head == NULL || event == NULL || out == NULL) return;
-    if (!ticket_valid(event) || !address_own(view, event)) return;
-    if (answered_elsewhere(event->ticket.tool)) return;
-    if (tool_known(event->ticket.tool)) (void)posting_values_narrow_u8(event->ticket.tool, &action);
+    if (!posting_ask_ticket_valid(event) || !address_own(view, event)) return;
+    if (posting_ask_answered_elsewhere(event->ticket.tool)) return;
+    if (posting_ask_tool_known(event->ticket.tool)) (void)posting_values_narrow_u8(event->ticket.tool, &action);
     run = (posting_ask_run){.call = event, .now_us = head->time_us, .seq = head->seq, .out = out, .action = action};
     dispatch_call(view, &run, &work);
-}
-
-static void note_facts_of_today(const posting_ask_run *run, const posts_entry *entry, editorial_post_drafted *fact) {
-    draft_form_aim aim = {.content = run->facts.content, .channel = entry->channel, .lang = {entry->lang[0], entry->lang[1]}};
-    const drafting_event *event = drafting_event_find(run->facts.drafting, entry->event_id);
-    uint8_t now[EDITORIAL_HASH_BYTES];
-    if (event != NULL && event->has_core != 0 && drafting_source_hash(event, aim, now)) memcpy(fact->source_hash, now, sizeof now);
 }
 
 static void build_edit_req(const posting_ask_run *run, const editorial_posting_edit_blob *event,
                            const posts_entry *entry, const char *text) {
     posts_draft_req *req = &run->scratch->draft_req;
     approval_words_post post = posting_ask_words_post(run, entry);
+    const edit_fact_sources sources = {.drafting = run->facts.drafting, .content = run->facts.content};
     memset(req, 0, sizeof *req);
-    edit_fact_copy_identity(&req->fact, entry);
-    note_facts_of_today(run, entry, &req->fact);
+    edit_fact_of_edit(&req->fact, event, entry);
+    edit_fact_note_today(&sources, entry, &req->fact);
     req->fact.event_start_utc = approval_words_start(&post);
-    req->fact.revision = event->revision;
-    req->fact.editor = event->call.ticket.person;
-    req->fact.text_bytes = event->text_bytes;
-    req->fact.image_count = event->has_images != 0 ? event->image_count : entry->image_count;
-    memcpy(req->fact.images, event->has_images != 0 ? event->images : entry->images, EDITORIAL_IMAGES_BYTES);
     req->text = text;
     req->actor = POSTS_ACTOR_PERSON;
-    req->corrects_live = posting_ask_online(run, entry) != NULL ? 1u : 0u;
+    req->corrects_live = pub_follow_online_of(run->facts.pubs, run->facts.content, entry) != NULL ? 1u : 0u;
 }
 
 static bool leave_approval(const posting_ask_run *run, const posts_entry *entry) {
-    editorial_post_stale stale = {.cause_event_seq = run->seq, .revision = entry->revision, .reason = EDITORIAL_STALE_PERSON_EDITS};
+    const editorial_post_stale stale = edit_fact_stale(entry, run->seq);
     if (entry->state != EDITORIAL_POST_APPROVED_STATE && entry->state != EDITORIAL_POST_SCHEDULED_STATE) return true;
-    memcpy(stale.post_id, entry->post_id, EDITORIAL_ID_BYTES);
     return posting_ask_emit_post_stale(run->out, &stale);
+}
+
+static void answer_edited(const posting_ask_run *run, const editorial_posting_edit_blob *event, const posts_entry *entry, const char *text) {
+    const text_signs_found *signs = &run->scratch->signs;
+    posting_view_buf words = {.data = run->scratch->answer_tail, .cap = sizeof run->scratch->answer_tail};
+    posting_ask_answer_spec spec = {.post_id = event->post_id, .event_id = entry->event_id,
+                                    .revision = event->revision, .count = event->text_bytes,
+                                    .outcome = POSTING_OUTCOME_OK, .audit_outcome = POSTING_AUDIT_ALLOWED,
+                                    .has_blob = 1u, .tail = run->scratch->answer_tail, .tail_bytes = 64u};
+    if (signs->tabs + signs->breaks == 0u) {
+        posting_fields_format_hex(event->blob_hash, SHA256_BYTES, run->scratch->answer_tail);
+    } else {
+        text_signs_say_changed(&words, signs);
+        text_signs_put_stored(&words, (core_str_t){text, event->text_bytes});
+        spec.has_blob = 0u;
+        if (!posting_values_narrow_u16(words.used, &spec.tail_bytes)) return;
+    }
+    posting_ask_emit_reply(run, &spec);
 }
 
 static void emit_edit_ok(const posting_ask_run *run, const editorial_posting_edit_blob *event,
                          const posts_entry *entry, const char *text) {
     editorial_draft_wanted wanted;
     unsigned char *tail;
-    posting_ask_answer_spec spec;
     if (!leave_approval(run, entry)) return;
     edit_fact_pack(&wanted, &run->scratch->draft_fact);
     tail = posting_ask_emit_edit_wanted(run->out, &wanted, event->text_bytes);
     if (tail == NULL) return;
     if (event->text_bytes > 0) memcpy(tail, text, event->text_bytes);
     ev_commit(run->out);
-    posting_fields_format_hex(event->blob_hash, SHA256_BYTES, run->scratch->answer_tail);
-    spec = (posting_ask_answer_spec){.post_id = event->post_id, .event_id = entry->event_id,
-                                     .revision = event->revision, .count = event->text_bytes,
-                                     .outcome = POSTING_OUTCOME_OK, .audit_outcome = POSTING_AUDIT_ALLOWED,
-                                     .has_blob = 1u, .tail = run->scratch->answer_tail, .tail_bytes = 64u};
-    posting_ask_emit_reply(run, &spec);
+    answer_edited(run, event, entry, text);
 }
 
 static bool caption_refused(const posting_ask_run *run, const uint8_t post_id[EDITORIAL_ID_BYTES]) {
@@ -226,9 +188,33 @@ static bool new_picture_refused(const posting_ask_run *run, const uint8_t post_i
     return true;
 }
 
+static bool signs_are_refused(const posting_ask_run *run, core_str_t *text) {
+    posting_view_buf words = {.data = run->scratch->answer_tail, .cap = sizeof run->scratch->answer_tail};
+    text_signs_found *signs = &run->scratch->signs;
+    *signs = text_signs_look(*text);
+    if (signs->tabs + signs->breaks + signs->refused == 0u) return false;
+    if (text_signs_clean(text, (char *)run->scratch->edit_buf, sizeof run->scratch->edit_buf) &&
+        posting_values_narrow_u16(text->len, &run->scratch->edit_event.text_bytes)) return false;
+    text_signs_say_refused(&words, *text, signs);
+    posting_ask_refuse_saying(run, run->scratch->edit_event.post_id, POSTING_REASON_UNSEEN_SIGN, &words);
+    return true;
+}
+
+static void store_edit(const posting_ask_run *run, const posts_entry *entry, const editorial_posting_edit_blob *event, const char *text) {
+    if (event->has_images != 0 && new_picture_refused(run, event->post_id)) return;
+    build_edit_req(run, event, entry, text);
+    if (caption_refused(run, event->post_id)) return;
+    if (!posts_edit(run->facts.posts, &run->scratch->draft_req, &run->scratch->draft_fact, &run->scratch->rejected)) {
+        posting_ask_refuse(run, event->post_id, POSTING_OUTCOME_REFUSED, run->scratch->rejected.reason);
+        return;
+    }
+    emit_edit_ok(run, event, entry, text);
+}
+
 void posting_ask_finish_edit(const posting_ask_run *run, const editorial_posting_edit_blob *event,
                              const char *text) {
     const posts_entry *entry = posts_find(run->facts.posts, event->post_id);
+    core_str_t cleaned = {text, event->text_bytes};
     if (entry == NULL) {
         posting_ask_refuse(run, event->post_id, POSTING_OUTCOME_NOT_FOUND, POSTING_REASON_POST_NOT_FOUND);
         return;
@@ -238,14 +224,8 @@ void posting_ask_finish_edit(const posting_ask_run *run, const editorial_posting
         posting_ask_refuse(run, event->post_id, POSTING_OUTCOME_REFUSED, POSTING_REASON_NO_TEXT);
         return;
     }
-    if (event->has_images != 0 && new_picture_refused(run, event->post_id)) return;
-    build_edit_req(run, event, entry, text);
-    if (caption_refused(run, event->post_id)) return;
-    if (!posts_edit(run->facts.posts, &run->scratch->draft_req, &run->scratch->draft_fact, &run->scratch->rejected)) {
-        posting_ask_refuse(run, event->post_id, POSTING_OUTCOME_REFUSED, run->scratch->rejected.reason);
-        return;
-    }
-    emit_edit_ok(run, event, entry, text);
+    run->scratch->edit_event = *event;
+    if (!signs_are_refused(run, &cleaned)) store_edit(run, entry, &run->scratch->edit_event, cleaned.ptr);
 }
 
 void posting_ask_on_posting_edit_blob(const ev_view *view, const ev_head *head,

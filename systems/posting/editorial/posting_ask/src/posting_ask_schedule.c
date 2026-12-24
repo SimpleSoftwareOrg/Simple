@@ -1,20 +1,10 @@
 #include <string.h>
 
+#include "systems/posting/editorial/held_words/held_words.h"
 #include "systems/posting/editorial/posting_ask/src/posting_ask_internal.h"
-#include "systems/posting/editorial/schedule/schedule_choice.h"
 
 static posting_view_buf words_of(const posting_ask_run *run) {
     return (posting_view_buf){.data = run->scratch->answer_tail, .cap = sizeof run->scratch->answer_tail};
-}
-
-static bool still_open(const posting_ask_run *run, const posts_entry *entry, int64_t due_utc) {
-    schedule_req request = {.actor = POSTS_ACTOR_PERSON};
-    schedule_result result;
-    memcpy(request.fact.post_id, entry->post_id, EDITORIAL_ID_BYTES);
-    request.fact.due_utc = due_utc;
-    request.fact.revision = entry->revision;
-    request.fact.channel = entry->channel;
-    return schedule_request(run->facts.schedule, &request, &result);
 }
 
 static void emit_schedule_ok(const posting_ask_run *run, const posts_entry *entry, int64_t due_utc,
@@ -32,13 +22,9 @@ static void emit_schedule_ok(const posting_ask_run *run, const posts_entry *entr
 }
 
 static bool waits_for_week(const posting_ask_run *run, const posts_entry *entry, int64_t *out_latest_utc) {
-    week_batch_query query = {.posts = run->facts.posts, .rules = run->facts.rules, .batch = run->facts.week_batch,
-                              .content = run->facts.content, .post_id = entry->post_id};
-    week_batch_approvals approvals = {.now_us = run->now_us};
-    week_batch_outlook outlook;
-    week_batch_outlook_of(&query, &approvals, &outlook);
-    *out_latest_utc = outlook.latest_utc;
-    return outlook.kind == WEEK_BATCH_OUTLOOK_HELD;
+    const week_batch_query query = {.posts = run->facts.posts, .rules = run->facts.rules, .batch = run->facts.week_batch,
+                                    .content = run->facts.content, .post_id = entry->post_id};
+    return week_batch_waits(&query, run->now_us, out_latest_utc);
 }
 
 static void answer_waiting(const posting_ask_run *run, const posts_entry *entry, int64_t latest_utc) {
@@ -48,13 +34,13 @@ static void answer_waiting(const posting_ask_run *run, const posts_entry *entry,
     posting_ask_emit_reply(run, &spec);
 }
 
-static schedule_choice_facts choice_facts(const posting_ask_run *run) {
+schedule_choice_facts posting_ask_choice_facts(const posting_ask_run *run) {
     return (schedule_choice_facts){.rules = run->facts.rules, .posts = run->facts.posts, .pubs = run->facts.pubs,
                                    .schedule = run->facts.schedule, .room = &run->scratch->when_room};
 }
 
 static bool utc_is_after_start(const posting_ask_run *run, const posts_entry *entry, int64_t due_utc) {
-    schedule_choice_facts facts = choice_facts(run);
+    schedule_choice_facts facts = posting_ask_choice_facts(run);
     schedule_choice_wish ask = {.entry = entry, .now_us = run->now_us, .due_utc = due_utc, .form = POSTING_WHEN_FORM_UTC};
     posting_view_buf words = words_of(run);
     posting_when_place place = posting_ask_place_of(&run->facts, entry);
@@ -68,7 +54,7 @@ static void schedule_utc(const posting_ask_run *run, const posts_entry *entry, i
     posting_view_buf words = words_of(run);
     posting_when_answer *answer = &run->scratch->when_answer;
     posting_when_place place = posting_ask_place_of(&run->facts, entry);
-    bool is_open = still_open(run, entry, due_utc);
+    bool is_open = schedule_choice_is_open(run->facts.schedule, entry, due_utc);
     if (is_open && utc_is_after_start(run, entry, due_utc)) return;
     *answer = (posting_when_answer){.due = schedule_choice_moment(run->facts.rules, due_utc),
                                     .now_utc = run->now_us / 1000000, .form = POSTING_WHEN_FORM_UTC};
@@ -84,7 +70,7 @@ static void schedule_utc(const posting_ask_run *run, const posts_entry *entry, i
 
 static void schedule_chosen(const posting_ask_run *run, const posts_entry *entry, const posting_request_time *wish) {
     posting_view_buf words = words_of(run);
-    schedule_choice_facts facts = choice_facts(run);
+    schedule_choice_facts facts = posting_ask_choice_facts(run);
     schedule_choice_wish ask = {.entry = entry, .now_us = run->now_us, .local = wish->local, .form = wish->form};
     posting_when_place place = posting_ask_place_of(&run->facts, entry);
     posting_when_answer *answer = &run->scratch->when_answer;
@@ -99,51 +85,40 @@ static void schedule_chosen(const posting_ask_run *run, const posts_entry *entry
 
 static void refuse_state(const posting_ask_run *run, const posts_entry *entry) {
     posting_view_buf words = words_of(run);
-    approval_words_post post = posting_ask_words_post(run, entry);
+    const uint8_t reason = run->scratch->rejected.reason;
     bool closed = entry->state == EDITORIAL_POST_DRAFT || entry->state == EDITORIAL_POST_WITHDRAWN_STATE;
-    if (entry->state == EDITORIAL_POST_WITHDRAWN_STATE && approval_words_event_hidden(&post)) closed = false;
+    if (entry->state == EDITORIAL_POST_WITHDRAWN_STATE && posting_ask_event_hidden(run, entry)) closed = false;
     if (!closed && posting_ask_say_approval(run, entry, "Not planned: ")) return;
     posting_when_say_state(&words, entry->state, entry->reason);
-    posting_ask_refuse_saying(run, entry->post_id, run->scratch->rejected.reason, &words);
-}
-
-static uint8_t closed_way(const schedule_entry *plan) {
-    return plan != NULL && plan->fired != 0 ? POSTING_WHEN_CLOSED_SENT : POSTING_WHEN_CLOSED_UNKNOWN;
-}
-
-static bool plan_is_closed(const posting_ask_run *run, const posts_entry *entry, const posting_request_time *wish) {
-    if (still_open(run, entry, wish->due_utc)) return false;
-    return wish->form != POSTING_WHEN_FORM_UTC ||
-           closed_way(schedule_find(run->facts.schedule, entry->post_id)) == POSTING_WHEN_CLOSED_SENT;
+    posting_ask_refuse_saying(run, entry->post_id, reason, &words);
 }
 
 static void refuse_closed(const posting_ask_run *run, const posts_entry *entry) {
     const schedule_entry *plan = schedule_find(run->facts.schedule, entry->post_id);
     posting_when_moment due = schedule_choice_moment(run->facts.rules, plan == NULL ? 0 : plan->due_utc);
     posting_view_buf words = words_of(run);
-    posting_when_say_closed(&words, closed_way(plan), &due);
+    posting_when_say_closed(&words, schedule_choice_closed_way(plan), &due);
     posting_ask_refuse_saying(run, entry->post_id, POSTING_REASON_BAD_TRANSITION, &words);
 }
 
-static bool post_may_be_scheduled(const posting_ask_run *run, const posts_entry *entry, int64_t due_utc) {
-    posts_schedule_req req = {.actor = POSTS_ACTOR_PERSON};
-    editorial_post_scheduled fact;
-    memcpy(req.fact.post_id, entry->post_id, EDITORIAL_ID_BYTES);
-    req.fact.due_utc = due_utc;
-    req.fact.revision = entry->revision;
-    req.fact.channel = entry->channel;
-    return posts_schedule(run->facts.posts, &req, &fact, &run->scratch->rejected);
+static bool refuse_held_back(const posting_ask_run *run, const posts_entry *entry) {
+    const approval_words_post post = posting_ask_words_post(run, entry);
+    posting_view_buf words = words_of(run);
+    if (posting_ask_refuse_lost_change(run, entry->post_id)) return true;
+    if (post.next.typed.len != 0u || !held_words_refuse(&words, run->facts.content, entry->post_id, "Not planned: ")) return false;
+    posting_ask_refuse_saying(run, entry->post_id, POSTING_REASON_APPROVAL_REFUSED, &words);
+    return true;
 }
 
 static void schedule_approved(const posting_ask_run *run, const posts_entry *entry, const posting_request_time *wish) {
     int64_t latest_utc = 0;
     uint8_t least = 0u;
-    approval_words_post post = posting_ask_words_post(run, entry);
-    if (!approval_words_may_plan(&post, &run->scratch->approval)) {
+    if (refuse_held_back(run, entry)) return;
+    if (!posting_ask_may_plan(run, entry)) {
         (void)posting_ask_say_approval(run, entry, "Not planned: ");
-    } else if (run->scratch->approval.edits_live == 0 && posting_ask_pictures_missing(&run->facts, entry, &least)) {
+    } else if (run->scratch->approval.edits_live == 0 && need_words_pictures_missing(run->facts.content, entry, &least)) {
         posting_ask_refuse_pictures(run, wish->post_id);
-    } else if (plan_is_closed(run, entry, wish)) {
+    } else if (schedule_choice_is_closed(run->facts.schedule, entry, wish->due_utc, wish->form)) {
         refuse_closed(run, entry);
     } else if (wish->form == POSTING_WHEN_FORM_UTC) {
         schedule_utc(run, entry, wish->due_utc);
@@ -158,7 +133,9 @@ static void finish_schedule(const posting_ask_run *run, const posting_request_ti
     const posts_entry *entry = posts_find(run->facts.posts, wish->post_id);
     if (entry == NULL) {
         posting_ask_refuse(run, wish->post_id, POSTING_OUTCOME_NOT_FOUND, POSTING_REASON_POST_NOT_FOUND);
-    } else if (post_may_be_scheduled(run, entry, wish->due_utc)) {
+    } else if (posting_ask_is_being_sent(run, entry)) {
+        (void)posting_ask_say_approval(run, entry, "Not planned: ");
+    } else if (schedule_choice_may_plan(run->facts.posts, entry, wish->due_utc, &run->scratch->rejected)) {
         schedule_approved(run, entry, wish);
     } else if (wish->form == POSTING_WHEN_FORM_UTC) {
         posting_ask_refuse(run, wish->post_id, POSTING_OUTCOME_REFUSED, run->scratch->rejected.reason);

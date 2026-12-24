@@ -2,8 +2,7 @@
 
 #include "systems/posting/editorial/approval_words/approval_words.h"
 #include "systems/posting/editorial/message_number/message_number.h"
-#include "systems/posting/editorial/posting_facts/posting_facts.h"
-#include "systems/posting/editorial/posting_facts/src/posting_facts_internal.h"
+#include "systems/posting/editorial/posting_view/src/posting_view_internal.h"
 #include "systems/posting/editorial/sent_words/sent_words.h"
 
 static const pub_follow_mark *mark_of(const posting_view_facts *facts, const uint8_t pub_id[EDITORIAL_ID_BYTES],

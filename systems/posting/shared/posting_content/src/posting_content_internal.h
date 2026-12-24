@@ -18,11 +18,17 @@ void pc_check_approval(const posting_content_state *state, const posting_content
                        posting_content_approval *dest);
 bool pc_past_start(const posting_content_state *state, const posting_content_post *post, const posting_content_approval *found,
                    int64_t due_utc);
-void pc_take_approval(posting_content_state *state, uint32_t slot, const uint8_t hash[EDITORIAL_HASH_BYTES]);
+bool pc_take_approval(posting_content_state *state, uint32_t slot, const uint8_t hash[EDITORIAL_HASH_BYTES]);
 posting_route_counts pc_counts_of(const posting_content_state *state, uint8_t channel);
 bool pc_channel_has(const posting_content_state *state, uint8_t channel, uint16_t flag);
 void pc_note_changes(posting_content_state *state, int64_t time_us);
 void pc_judge_route(const posting_content_state *state, const posting_content_post *post, posting_content_approval *dest);
+bool pc_fresh_hash(const posting_content_state *state, const posting_content_post *post, posting_content_approval *dest);
+void pc_keep_hash(posting_content_state *state, uint32_t slot);
+void pc_keep_hashes_of_event(posting_content_state *state, const uint8_t event_id[EDITORIAL_ID_BYTES]);
+void pc_keep_hashes_of_channel(posting_content_state *state, uint8_t channel);
+void pc_keep_hashes_without_event(posting_content_state *state);
+void pc_note_held(posting_content_state *state, const uint8_t post_id[EDITORIAL_ID_BYTES]);
 void pc_drop_approval(posting_content_state *state, uint32_t slot, uint8_t new_state);
 const posting_content_route_ids *pc_route_ids_for(const posting_content_state *state, const posting_content_post *post);
 uint8_t pc_is_test(const posting_content_state *state, uint8_t channel);
@@ -35,7 +41,7 @@ posting_zone_setting pc_zone_setting(const editorial_rule_zone_set *zone);
 uint32_t pc_find_post(const posting_content_state *state, const uint8_t post_id[EDITORIAL_ID_BYTES]);
 uint32_t pc_find_pub(const posting_content_state *state, const uint8_t pub_id[EDITORIAL_ID_BYTES]);
 uint32_t pc_find_event(const posting_content_state *state, const uint8_t event_id[CALENDAR_ID_BYTES]);
-uint32_t pc_alloc_post(posting_content_state *state, const uint8_t post_id[EDITORIAL_ID_BYTES]);
+uint32_t pc_alloc_post(posting_content_state *state, const uint8_t post_id[EDITORIAL_ID_BYTES], uint32_t revision);
 uint32_t pc_alloc_pub(posting_content_state *state, const uint8_t pub_id[EDITORIAL_ID_BYTES]);
 
 #endif

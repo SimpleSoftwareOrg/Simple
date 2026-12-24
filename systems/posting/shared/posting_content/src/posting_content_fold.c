@@ -2,7 +2,7 @@
 #include <stdint.h>
 #include <string.h>
 
-#include "lib/mod/outcall/catalog/outcall_catalog.h"
+#include "systems/posting/shared/posting_calls/posting_calls.h"
 #include "systems/posting/shared/posting_content/src/posting_content_glue.h"
 #include "systems/posting/shared/posting_content/src/posting_content_internal.h"
 
@@ -27,6 +27,13 @@ _Static_assert(POSTING_BOOK_PUB_LIVE == EDITORIAL_PUB_LIVE_STATE, "the book know
 _Static_assert(POSTING_BOOK_MODE_API == EDITORIAL_MODE_API, "the book knows a send over the channel's own way");
 _Static_assert(POSTING_BOOK_MODE_DESK == EDITORIAL_MODE_DESK, "the book knows a send by a worker");
 _Static_assert(POSTING_BOOK_PUB_FAILED == EDITORIAL_PUB_FAILED_STATE, "the book knows a failed send");
+_Static_assert((int)POSTING_CALLS_SEND == (int)CHANNELS_OP_SEND && (int)POSTING_CALLS_EDIT == (int)CHANNELS_OP_EDIT, "a call that sends or changes");
+_Static_assert((int)POSTING_CALLS_DELETE == (int)CHANNELS_OP_DELETE && (int)POSTING_CALLS_PUBLISH == (int)CHANNELS_OP_PUBLISH_STEP, "or ends");
+_Static_assert((int)POSTING_CALLS_LIVE == (int)CHANNELS_RESULT_LIVE && (int)POSTING_CALLS_UNKNOWN == (int)CHANNELS_RESULT_UNKNOWN, "its result");
+_Static_assert((int)POSTING_CALLS_RATE_LIMITED == (int)CHANNELS_RESULT_RATE_LIMITED && (int)POSTING_CALLS_QUEUE_BUSY == (int)CHANNELS_RESULT_QUEUE_BUSY &&
+                   (int)POSTING_CALLS_CONTENT_REFUSED == (int)CHANNELS_RESULT_CONTENT_REFUSED &&
+                   (int)POSTING_CALLS_AUTH_REFUSED == (int)CHANNELS_RESULT_AUTH_REFUSED, "every refusal");
+_Static_assert((int)POSTING_CALLS_CONTAINER == (int)CHANNELS_STEP_CONTAINER && (int)POSTING_CALLS_NOT_SENT == (int)OUTCALL_OUTCOME_REFUSED, "and its step");
 
 void pc_bump_unapplied(posting_content_state *state) {
     if (state->unapplied < UINT32_MAX) state->unapplied++;
@@ -42,8 +49,8 @@ uint32_t pc_find_post(const posting_content_state *state, const uint8_t post_id[
     return slot < POSTING_CONTENT_POSTS_CAP ? slot : PC_NO_SLOT;
 }
 
-uint32_t pc_alloc_post(posting_content_state *state, const uint8_t post_id[EDITORIAL_ID_BYTES]) {
-    uint32_t slot = posting_book_place_post(state->posts, state->pubs, post_id);
+uint32_t pc_alloc_post(posting_content_state *state, const uint8_t post_id[EDITORIAL_ID_BYTES], uint32_t revision) {
+    uint32_t slot = revision == 1u ? posting_book_place_post(state->posts, post_id) : pc_find_post(state, post_id);
     if (slot < POSTING_CONTENT_POSTS_CAP) return slot;
     if (state->posts_dropped < UINT32_MAX) state->posts_dropped++;
     return PC_NO_SLOT;
@@ -83,7 +90,7 @@ void posting_content_book_on_draft(void *raw, const ev_head *head, const editori
     uint32_t slot;
     posting_event_times_see(&state->times, head->time_us);
     if (!draft_valid(event, tail)) { pc_bump_unapplied(state); return; }
-    slot = pc_alloc_post(state, event->post_id);
+    slot = pc_alloc_post(state, event->post_id, event->revision);
     if (slot == PC_NO_SLOT) return;
     draft.order = pc_take_order(state);
     posting_book_start_post(&state->posts[slot], &draft);
@@ -95,7 +102,6 @@ static void mark_post_inactive(posting_content_state *state, const uint8_t post_
     if (slot == PC_NO_SLOT) return;
     pc_drop_approval(state, slot, new_state);
     state->posts[slot].state = new_state;
-    state->posts[slot].final_order = pc_take_order(state);
 }
 
 void posting_content_book_on_stale(void *raw, const ev_head *head, const editorial_post_stale *event) {
@@ -112,7 +118,9 @@ void posting_content_book_on_appr(void *raw, const ev_head *head, const editoria
     if (event->revision == 0 || event->person == 0) { pc_bump_unapplied(state); return; }
     slot = posting_book_find_revision(state->posts, event->post_id, event->revision);
     if (slot == PC_NO_SLOT) return;
-    pc_take_approval(state, slot, event->content_hash);
+    posting_book_note_approved(state->pubs, event->post_id, pc_take_approval(state, slot, event->content_hash));
+    state->posts[slot].held = 0;
+    pc_note_held(state, event->post_id);
 }
 
 void posting_content_book_on_sched(void *raw, const ev_head *head, const editorial_post_scheduled *event) {
@@ -124,6 +132,7 @@ void posting_content_book_on_sched(void *raw, const ev_head *head, const editori
     if (slot == PC_NO_SLOT) return;
     state->posts[slot].state = EDITORIAL_POST_SCHEDULED_STATE;
     state->posts[slot].missed = 0;
+    state->posts[slot].held = 0;
 }
 
 void posting_content_book_on_rej(void *raw, const ev_head *head, const editorial_post_rejected *event,
@@ -155,6 +164,7 @@ void posting_content_book_on_wdr(void *raw, const ev_head *head, const editorial
     slot = posting_book_find_revision(state->posts, event->post_id, event->revision);
     if (event->reason != EDITORIAL_WITHDRAW_PERSON || slot == PC_NO_SLOT) return;
     posting_book_end_live(&state->posts[slot], stays_online(state, state->posts[slot].channel));
+    posting_book_note_unwanted(state->pubs, event->post_id, !stays_online(state, state->posts[slot].channel));
 }
 
 static const posting_route_ids *place_of(const posting_content_state *state, const posting_content_pub *pub,
@@ -219,16 +229,29 @@ void posting_content_book_on_started(void *raw, const ev_head *head, const chann
     posting_content_state *state = raw;
     uint32_t slot = pc_find_pub(state, event->pub_id);
     (void)head;
-    if (slot != PC_NO_SLOT && event->operation == CHANNELS_OP_SEND) state->pubs[slot].sent.is_under_way = 1u;
+    if (slot == PC_NO_SLOT) return;
+    posting_calls_note_started(&state->pubs[slot], event->operation);
+}
+
+void posting_content_book_on_go(void *raw, const ev_head *head, const outcall_go *event) {
+    posting_content_state *state = raw;
+    channels_call_arg arg;
+    uint32_t slot;
+    (void)head;
+    memcpy(&arg, event->arg, sizeof arg);
+    slot = pc_find_pub(state, arg.pub_id);
+    if (slot != PC_NO_SLOT) posting_calls_note_left(&state->pubs[slot], event->operation);
 }
 
 void posting_content_book_on_ended(void *raw, const ev_head *head, const channels_ended *event) {
+    const posting_calls_end end = {.operation = event->operation, .http_status = event->http_status, .step = event->step,
+                                   .result = event->result, .outcome = event->outcall_outcome};
     posting_content_state *state = raw;
     uint32_t slot = pc_find_pub(state, event->pub_id);
     (void)head;
     if (slot == PC_NO_SLOT) return;
-    state->pubs[slot].is_answered = event->result == CHANNELS_RESULT_LIVE || event->result == CHANNELS_RESULT_UNKNOWN ? 1u : 0u;
-    state->pubs[slot].sent.is_under_way &= state->pubs[slot].is_answered;
+    posting_calls_note_ended(&state->pubs[slot], &end);
+    pc_note_held(state, state->pubs[slot].post_id);
 }
 
 static bool pub_live_valid(const editorial_pub_live *event, ev_bytes tail) {
@@ -247,12 +270,13 @@ void posting_content_book_on_plive(void *raw, const ev_head *head, const editori
     slot = pc_find_pub(state, event->pub_id);
     if (slot == PC_NO_SLOT) return;
     pub = &state->pubs[slot];
-    pub->state = EDITORIAL_PUB_LIVE_STATE;
+    posting_book_note_arrived(pub);
+    posting_book_note_late_change(state->pubs, pub);
     if (event->confirmed != 0 && event->actor == EDITORIAL_PUB_ACTOR_SYSTEM) pub->is_closed = 0;
     posting_book_note_live(state->posts, pub);
     pub->is_final = 1;
-    pub->final_order = pc_take_order(state);
     if (event->remote_id_bytes > 0 && tail.bytes != NULL) posting_book_set_number(pub, tail.bytes, event->remote_id_bytes);
+    pc_note_held(state, pub->post_id);
 }
 
 static uint8_t why_held(const posting_content_state *state, const posting_content_pub *pub, const editorial_pub_failed *event) {
@@ -286,9 +310,11 @@ void posting_content_book_on_pfail(void *raw, const ev_head *head, const editori
     if (slot == PC_NO_SLOT) return;
     state->pubs[slot].sent.held_why = why_held(state, &state->pubs[slot], event);
     state->pubs[slot].state = EDITORIAL_PUB_FAILED_STATE;
+    if (event->actor == EDITORIAL_PUB_ACTOR_SYSTEM) posting_book_note_given_up(&state->pubs[slot]);
+    else posting_book_note_not_there(&state->pubs[slot]);
+    posting_book_note_settled(&state->pubs[slot]);
     state->pubs[slot].retryable = event->retryable;
     state->pubs[slot].is_final = event->retryable == 0 ? 1u : 0u;
-    if (event->retryable == 0) state->pubs[slot].final_order = pc_take_order(state);
 }
 
 void posting_content_book_on_punk(void *raw, const ev_head *head, const editorial_pub_unknown *event) {
@@ -300,6 +326,7 @@ void posting_content_book_on_punk(void *raw, const ev_head *head, const editoria
     if (slot == PC_NO_SLOT) return;
     state->pubs[slot].state = EDITORIAL_PUB_UNKNOWN_STATE;
     state->pubs[slot].is_final = 0;
+    pc_note_held(state, state->pubs[slot].post_id);
 }
 
 void posting_content_book_on_pwait(void *raw, const ev_head *head, const editorial_pub_waits_person *event,
@@ -351,6 +378,7 @@ void posting_content_book_on_cdesc(void *raw, const ev_head *head, const editori
         slot->mode = event->mode;
         slot->enabled = event->enabled;
     }
+    pc_keep_hashes_of_channel(state, event->channel);
 }
 
 void posting_content_book_on_ibase(void *raw, const ev_head *head, const editorial_image_base_set *event,

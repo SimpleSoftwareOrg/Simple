@@ -3,7 +3,6 @@
 
 #include "ctest/ctest.h"
 #include "lib/mod/outcall/catalog/outcall_catalog.h"
-#include "systems/posting/channels/catalog/channels_catalog.h"
 #include "systems/posting/shared/posting_content/tests/posting_content_kit.h"
 #include "systems/posting/shared/posting_phase/posting_phase.h"
 
@@ -189,52 +188,6 @@ static void t_a_post_whose_deletion_was_asked_waits_until_it_is_done(ctest_t *te
     CHECK_EQ_U64(test, online_found.send_why, POSTING_APPROVAL_OK);
 }
 
-static void online_call(uint16_t kind, uint16_t operation, uint8_t result) {
-    const channels_started started = {.pub_id = {1}, .operation = operation, .channel = ONLINE_CHANNEL};
-    const channels_ended ended = {.pub_id = {1}, .operation = operation, .channel = ONLINE_CHANNEL, .result = result};
-    if (kind == CHANNELS_STARTED) online_fold(kind, &started, sizeof started);
-    else online_fold(kind, &ended, sizeof ended);
-}
-
-static void online_plan_and_withdraw(ctest_t *test) {
-    const editorial_pub_due due = {.pub_id = {1}, .post_id = {9}, .due_utc = 1800000060, .revision = 1, .channel = ONLINE_CHANNEL, .mode = 1};
-    online_open(EDITORIAL_CHAN_CAN_EDIT | EDITORIAL_CHAN_CAN_DELETE, 0);
-    memset(online_state.pubs, 0, sizeof online_state.pubs);
-    memset(online_state.posts, 0, sizeof online_state.posts);
-    online_draft(1, 0);
-    online_fold(EDITORIAL_PUB_DUE, &due, sizeof due);
-    online_withdraw(1);
-    online_draft(2, 0);
-    CHECK(test, posting_content_kit_approve(&online_state, online_post));
-}
-
-static void t_a_new_text_waits_for_a_withdrawn_send_on_its_way(ctest_t *test) {
-    const editorial_pub_failed failed = {.pub_id = {1}};
-    online_plan_and_withdraw(test);
-    online_call(CHANNELS_STARTED, CHANNELS_OP_SEND, 0);
-    CHECK(test, online_look());
-    CHECK_EQ_U64(test, online_found.older_live, POSTING_CONTENT_LIVE_LEAVING);
-    CHECK_EQ_U64(test, online_found.edits_live, 0);
-    CHECK_EQ_U64(test, online_found.send_why, POSTING_APPROVAL_OLD_ONLINE);
-    online_fold(EDITORIAL_PUB_FAILED, &failed, sizeof failed);
-    CHECK(test, online_look());
-    CHECK_EQ_U64(test, online_found.older_live, 0);
-    CHECK_EQ_U64(test, online_found.send_why, POSTING_APPROVAL_OK);
-}
-
-static void t_a_withdrawn_send_without_an_open_call_holds_nothing_back(ctest_t *test) {
-    online_plan_and_withdraw(test);
-    CHECK(test, online_look() && online_found.send_why == POSTING_APPROVAL_OK);
-    online_call(CHANNELS_STARTED, CHANNELS_OP_EDIT, 0);
-    CHECK(test, online_look() && online_found.send_why == POSTING_APPROVAL_OK);
-    online_call(CHANNELS_STARTED, CHANNELS_OP_SEND, 0);
-    online_call(CHANNELS_ENDED, CHANNELS_OP_SEND, CHANNELS_RESULT_AUTH_REFUSED);
-    CHECK(test, online_look() && online_found.send_why == POSTING_APPROVAL_OK);
-    online_call(CHANNELS_STARTED, CHANNELS_OP_SEND, 0);
-    online_call(CHANNELS_ENDED, CHANNELS_OP_SEND, CHANNELS_RESULT_LIVE);
-    CHECK(test, online_look() && online_found.send_why == POSTING_APPROVAL_OLD_ONLINE);
-}
-
 static void t_a_deletion_asked_again_leaves_the_newer_post_online(ctest_t *test) {
     online_open(EDITORIAL_CHAN_CAN_EDIT | EDITORIAL_CHAN_CAN_DELETE, 0);
     online_delete(1, 1);
@@ -252,11 +205,21 @@ static void t_a_deletion_asked_again_leaves_the_newer_post_online(ctest_t *test)
     CHECK_EQ_U64(test, online_found.older_live, POSTING_CONTENT_LIVE_LEAVING);
 }
 
+static void t_an_older_send_that_is_replaced_leaves_the_newer_post_online(ctest_t *test) {
+    online_open(EDITORIAL_CHAN_CAN_EDIT | EDITORIAL_CHAN_CAN_DELETE, 0);
+    online_delete(1, 1);
+    online_draft(2, 0);
+    online_send(2, 2);
+    online_close(1, EDITORIAL_FOLLOW_CLOSED_SUPERSEDED);
+    CHECK(test, online_look() && online_found.is_live == 1);
+}
+
 static void t_an_approval_for_a_new_post_ends_when_an_older_message_comes(ctest_t *test) {
     editorial_post_stale stale = {.post_id = {9}, .revision = 2, .reason = EDITORIAL_STALE_EVENT_CHANGED};
     online_open(EDITORIAL_CHAN_CAN_EDIT, 0);
     memset(online_state.pubs, 0, sizeof online_state.pubs);
     memset(online_state.posts, 0, sizeof online_state.posts);
+    online_draft(1, 0);
     online_draft(2, 0);
     CHECK(test, posting_content_kit_approve(&online_state, online_post) && online_look());
     CHECK_EQ_U64(test, online_found.send_why, POSTING_APPROVAL_OK);
@@ -392,6 +355,7 @@ static bool online_open_new_text(const online_ask *ask) {
     online_has_event = ask->has_event != 0;
     if (online_has_event && !posting_content_kit_event(&online_state, online_event, ONLINE_START)) return false;
     if (!posting_content_kit_rule(&online_state, ONLINE_CHANNEL, "en")) return false;
+    online_draft(1, 0);
     online_draft(2, 0);
     if (!posting_content_kit_approve(&online_state, online_post)) return false;
     online_fold(EDITORIAL_PUB_DUE, &due, sizeof due);
@@ -440,12 +404,21 @@ static void t_a_send_that_simple_held_back_keeps_the_cause(ctest_t *test) {
     CHECK_EQ_U64(test, online_why_after(&failed), POSTING_CONTENT_HELD_UNKNOWN);
 }
 
+static void online_older(uint8_t older) {
+    static const uint8_t deletions[] = {POSTING_BOOK_DELETION_NONE, POSTING_BOOK_DELETION_NONE, POSTING_BOOK_DELETION_KEPT, POSTING_BOOK_DELETION_RUNS};
+    posting_content_pub *pub = &online_state.pubs[POSTING_CONTENT_PUBS_CAP - 1];
+    online_state.posts[posting_book_find_post(online_state.posts, online_post)].older_live = older;
+    *pub = (posting_content_pub){.used = 1, .pub_id = {1}, .due_utc = ONLINE_START, .revision = 1, .channel = ONLINE_CHANNEL, .mode = 1,
+                                 .state = EDITORIAL_PUB_LIVE_STATE, .remote_id_bytes = 2, .deletion = deletions[older]};
+    memcpy(pub->post_id, online_post, sizeof pub->post_id);
+}
+
 static void online_check_the_rule(ctest_t *test, const online_ask *ask) {
     CHECK(test, online_open_new_text(ask));
     CHECK(test, ask->change != 0 || online_new_text_may_go());
     online_change(ask->change);
     for (uint8_t older = 1; older <= POSTING_CONTENT_LIVE_LEAVING; older++) {
-        online_state.posts[posting_book_find_post(online_state.posts, online_post)].older_live = older;
+        online_older(older);
         CHECK(test, !online_new_text_may_go());
     }
 }
@@ -478,6 +451,5 @@ CTEST_SUITE("posting_content_live",
             {"a_withdrawn_post_stays_live_where_nothing_can_take_it_down", t_a_withdrawn_post_stays_live_where_nothing_can_take_it_down},
             {"a_withdrawn_post_is_sent_as_new_where_it_was_taken_down", t_a_withdrawn_post_is_sent_as_new_where_it_was_taken_down},
             {"a_post_whose_deletion_was_asked_waits_until_it_is_done", t_a_post_whose_deletion_was_asked_waits_until_it_is_done},
-            {"a_withdrawn_send_without_an_open_call_holds_nothing_back", t_a_withdrawn_send_without_an_open_call_holds_nothing_back},
-            {"a_new_text_waits_for_a_withdrawn_send_on_its_way", t_a_new_text_waits_for_a_withdrawn_send_on_its_way},
-            {"a_deletion_asked_again_leaves_the_newer_post_online", t_a_deletion_asked_again_leaves_the_newer_post_online})
+            {"a_deletion_asked_again_leaves_the_newer_post_online", t_a_deletion_asked_again_leaves_the_newer_post_online},
+            {"an_older_send_that_is_replaced_leaves_the_newer_post_online", t_an_older_send_that_is_replaced_leaves_the_newer_post_online})

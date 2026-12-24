@@ -36,7 +36,8 @@ typedef enum resolve_words_no {
     RESOLVE_WORDS_NO_TYPED = 20,
     RESOLVE_WORDS_NO_OPEN = 21,
     RESOLVE_WORDS_NO_WAITS = 22,
-    RESOLVE_WORDS_NO_MAX = 22
+    RESOLVE_WORDS_NO_STILL_LIVE = 23,
+    RESOLVE_WORDS_NO_MAX = 23
 } resolve_words_no;
 
 typedef enum resolve_words_next {
@@ -75,6 +76,7 @@ typedef struct resolve_words_deletion {
     const uint8_t *gone_pub_id;
     const char *held_by;
     uint8_t is_paused;
+    uint8_t is_disabled;
     uint8_t is_running;
     uint8_t is_asked;
     uint8_t is_moved;

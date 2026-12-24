@@ -1,6 +1,7 @@
 #include <string.h>
 
 #include "lib/view/rows/rows.h"
+#include "systems/posting/shared/posting_zone/posting_zone.h"
 #include "systems/posting/editorial/posting_compose/src/posting_compose_internal.h"
 
 static const char COMPOSE_HEX_DIGITS[16] = "0123456789abcdef";
@@ -77,6 +78,38 @@ static void put_shared(rows *builder, const posting_compose_shared *shared) {
     rows_literal(builder, " more posts with this key\n");
 }
 
+static void put_stored(rows *builder, core_str_t text) {
+    rows_literal(builder, "The text as stored:\n");
+    rows_text(builder, 0, text);
+}
+
+static void put_two_digits(rows *builder, uint32_t value) {
+    if (value < 10u) rows_literal(builder, "0");
+    rows_unsigned(builder, 0, value);
+}
+
+static void put_day(rows *builder, int32_t local_day) {
+    int32_t year = 0;
+    uint8_t month = 0;
+    uint8_t day = 0;
+    posting_zone_civil_from_day(local_day, &year, &month, &day);
+    rows_unsigned(builder, 0, (uint32_t)year);
+    rows_literal(builder, "-");
+    put_two_digits(builder, month);
+    rows_literal(builder, "-");
+    put_two_digits(builder, day);
+}
+
+static void put_watched(rows *builder, const posting_compose_answer *answer) {
+    const int32_t first = rules_local_day(answer->zone, answer->watch_start_utc);
+    rows_literal(builder, answer->watch_full ? "events of these days are not watched for this post: "
+                                              : "watched: a change to an event of ");
+    put_day(builder, first);
+    rows_literal(builder, " to ");
+    put_day(builder, first + POSTING_COMPOSE_WATCHED_DAYS - 1);
+    rows_literal(builder, answer->watch_full ? "; 32 hand-written posts are watched already\n" : " is listed in alerts\n");
+}
+
 static void fill_answer(rows *builder, const void *subject) {
     const posting_compose_answer *answer = subject;
     rows_begin(builder, 0);
@@ -87,6 +120,8 @@ static void fill_answer(rows *builder, const void *subject) {
     if (answer->created) rows_literal(builder, "revision: 1\n");
     if (answer->picture.len > 0) put_picture(builder, answer->picture);
     if (answer->next.len > 0) rows_text(builder, 0, answer->next);
+    if (answer->zone != NULL) put_watched(builder, answer);
+    if (answer->stored.len > 0) put_stored(builder, answer->stored);
 }
 
 static void send_audit(const posting_compose_run *run, const posting_compose_answer *answer) {

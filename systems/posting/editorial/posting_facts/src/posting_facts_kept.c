@@ -1,5 +1,6 @@
 #include <string.h>
 
+#include "systems/posting/editorial/approval_words/approval_words.h"
 #include "systems/posting/editorial/lost_words/lost_words.h"
 #include "systems/posting/editorial/posting_facts/posting_facts.h"
 #include "systems/posting/editorial/posting_facts/src/posting_facts_internal.h"
@@ -16,6 +17,14 @@ static bool counts_as_online(const posting_view_facts *facts, const publications
     return posting_facts_holds_a_new_post(facts, entry);
 }
 
+static bool spares_new(const posting_view_facts *facts, const publications_record *left, const posts_entry *entry) {
+    const pub_follow_left old = {.facts = {.follow = facts->follow, .pubs = facts->pubs, .content = facts->content}, .entry = entry, .record = left};
+    const post_stand stand = posting_facts_stand_of_a_message(facts, entry);
+    if (stand.message != left) return pub_follow_left_spares_new(&old);
+    if (pub_follow_newer_is_out(facts->follow, facts->pubs, left)) return true;
+    return stand.facts.value[POST_STEP_WANTED] == POST_STEP_WANTED_NEWER && stand.facts.value[POST_STEP_EVENT] == POST_STEP_EVENT_AHEAD;
+}
+
 static const char *gone_todo(const posting_view_facts *facts, const publications_record *left, const posts_entry *entry) {
     static const char *const TODO[2][2] = {
         {"delete it there by hand, then call resolve with outcome not_online; until then it counts as online",
@@ -24,8 +33,7 @@ static const char *gone_todo(const posting_view_facts *facts, const publications
          " counts as online",
          "look at the channel: if the old message is still there, delete it by hand; then call resolve with outcome not_online; do not call"
          " withdraw, it takes down the new text"}};
-    const pub_follow_left old = {.facts = {.follow = facts->follow, .pubs = facts->pubs, .content = facts->content}, .entry = entry, .record = left};
-    return TODO[pub_follow_deletion_lost(facts->follow, left->pub_id, left->channel) ? 1 : 0][pub_follow_left_spares_new(&old) ? 1 : 0];
+    return TODO[pub_follow_deletion_lost(facts->follow, left->pub_id, left->channel) ? 1 : 0][spares_new(facts, left, entry) ? 1 : 0];
 }
 
 static lost_words_step gone_step(const posting_view_facts *facts, const publications_record *left, const posts_entry *entry) {
@@ -58,9 +66,16 @@ static bool may_change_what_came(const posting_view_facts *facts, const posts_en
     return found.approve_again != 0 && found.lost_why == POSTING_APPROVAL_OLD_CAME;
 }
 
+bool posting_facts_is_being_sent(const posting_view_facts *facts, const posts_entry *entry) {
+    if (entry == NULL || text_is_kept(entry->state)) return false;
+    return approval_words_is_being_sent(facts->content, entry->post_id, entry->state, entry->revision);
+}
+
 lost_words_step posting_facts_kept_step(const posting_view_facts *facts, const posts_entry *entry) {
+    static const lost_words_step IS_SENT = {.action = "show", .todo = "nothing, it is being sent right now; wait a minute and look here again"};
     static const lost_words_step WAITS = {.action = "show", .todo = "nothing, the old message is deleted first; after that the new text can be planned"};
     lost_words_step step = step_on_its_way(facts, entry);
+    if (posting_facts_is_being_sent(facts, entry)) return IS_SENT;
     uint32_t count = facts->follow == NULL ? 0u : publications_count(facts->pubs);
     for (uint32_t index = 0; index < count; index++) {
         const publications_record *record = publications_at(facts->pubs, index);

@@ -63,7 +63,7 @@ static void t_cunclear_only_a_lost_send_counts(ctest_t *test) {
     for (uint8_t reason = 0; reason <= EDITORIAL_WAIT_UNKNOWN + 2; reason++) {
         cunclear_open(test, CUNCLEAR_DUE);
         cunclear_wait(reason);
-        CHECK_EQ_U64(test, cunclear_why(test, 2u), reason == EDITORIAL_WAIT_UNKNOWN ? POSTING_APPROVAL_UNCLEAR : POSTING_APPROVAL_OK);
+        CHECK_EQ_U64(test, cunclear_why(test, 2u), reason == EDITORIAL_WAIT_DESK_CONTENT ? POSTING_APPROVAL_OK : POSTING_APPROVAL_UNCLEAR);
     }
     cunclear_open(test, 0);
     cunclear_wait(EDITORIAL_WAIT_UNKNOWN);
@@ -95,7 +95,7 @@ static void cunclear_next(ctest_t *test, int64_t due_utc) {
 }
 
 static void t_cunclear_a_worker_may_hold_the_last_text_already(ctest_t *test) {
-    editorial_pub_waits_person event = {.pub_id = {5}, .reason = 0};
+    editorial_pub_waits_person event = {.pub_id = {5}, .reason = EDITORIAL_WAIT_DESK_CONTENT};
     cunclear_mode = EDITORIAL_MODE_DESK;
     cunclear_next(test, CUNCLEAR_DUE);
     CHECK(test, !cunclear_may_go(6));
@@ -104,6 +104,11 @@ static void t_cunclear_a_worker_may_hold_the_last_text_already(ctest_t *test) {
     cunclear_next(test, 0);
     CHECK(test, cunclear_may_go(6));
     cunclear_mode = EDITORIAL_MODE_API;
+}
+
+static void cunclear_failed(void) {
+    const editorial_pub_failed failed = {.pub_id = {5}, .channel = CUNCLEAR_CHANNEL};
+    cunclear_fold(EDITORIAL_PUB_FAILED, &failed, sizeof failed);
 }
 
 static void cunclear_ended(uint8_t result) {
@@ -117,7 +122,7 @@ static void t_cunclear_an_answer_counts_before_it_is_told(ctest_t *test) {
         cunclear_next(test, CUNCLEAR_DUE);
         cunclear_ended(results[index]);
         CHECK(test, !cunclear_may_go(6));
-        CHECK_EQ_U64(test, cunclear_why(test, 2u), POSTING_APPROVAL_OK);
+        CHECK_EQ_U64(test, cunclear_why(test, 2u), POSTING_APPROVAL_UNCLEAR);
         CHECK(test, posting_content_unclear_pub(&cunclear_state, cunclear_post, 2u) == NULL);
         cunclear_next(test, 0);
         cunclear_ended(results[index]);
@@ -133,6 +138,8 @@ static void t_cunclear_a_send_that_waits_for_its_next_try_does_not_count(ctest_t
     cunclear_ended(CHANNELS_RESULT_UNKNOWN);
     CHECK(test, !cunclear_may_go(6));
     cunclear_ended(CHANNELS_RESULT_CONTENT_REFUSED);
+    CHECK(test, !cunclear_may_go(6));
+    cunclear_failed();
     CHECK(test, cunclear_may_go(6));
 }
 

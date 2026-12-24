@@ -91,7 +91,8 @@ static void send_table_refusal(const posting_view_ctx *ctx) {
         posting_view_send_text(ctx, (core_str_t){buf.data, buf.used}, 1u);
         return;
     }
-    posting_view_buf_cstr(&buf, stale != NULL ? stale : posting_view_reason_text(ctx->answer->reason));
+    if (stale != NULL) posting_view_buf_cstr(&buf, stale);
+    else answer_words_reason(&buf, ctx->answer->reason);
     posting_view_buf_raw(&buf, "\n", 1u);
     posting_view_send_text(ctx, (core_str_t){buf.data, buf.used}, 1u);
 }

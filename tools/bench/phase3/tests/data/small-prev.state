@@ -86,14 +86,14 @@ state house cases.media ca0dd4cfd12c8afe
 state house cases.desk a01cd2deb3623a42
 state house cases.audit c135d9cc440fffb8
 state house cases.due 8b29d86614158c7a
-state posting posting.content 242a532d2de16e42
+state posting posting.content 7c921073e7d4c2ca
 state posting editorial.posts 3af0a1356d7af9e0
 state posting editorial.publications f4602288e17cd8f9
 state posting editorial.schedule 3b3870ceb50d5a09
 state posting editorial.rules 874ccd669dab1cf0
 state posting editorial.drafting 9b195d9934a5b71e
 state posting editorial.posting_access 57ad9ed0b75c4a91
-state posting editorial.posting_alerts 30c023eaeb6d7b89
+state posting editorial.posting_alerts 00cfa48034c4f450
 state posting editorial.setup_owners 31ba956a56c04294
 state posting editorial.pub_marks ce00217b82635f9b
 state posting editorial.pub_follow b0700ff143bba0d9

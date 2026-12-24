@@ -70,6 +70,7 @@ void posting_content_book_on_pics(void *raw, const ev_head *head, const editoria
     posting_pictures_change change = posting_pictures_change_of(event, tail.bytes, tail.len);
     (void)head;
     if (posting_pictures_set(&state->pictures, &change, &held) != POSTING_PICTURES_OK) pc_bump_unapplied(state);
+    pc_keep_hashes_without_event(state);
 }
 
 posting_pictures_why posting_content_pictures_check(const posting_content_state *state, const editorial_post_images_set *event,

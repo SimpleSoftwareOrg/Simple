@@ -2,6 +2,7 @@
 
 #include "systems/posting/editorial/posting_ask/src/posting_ask_internal.h"
 #include "systems/posting/editorial/pub_follow/pub_follow_left_words.h"
+#include "systems/posting/editorial/resolve_case/resolve_case.h"
 #include "systems/posting/editorial/resolve_words/resolve_words.h"
 
 typedef struct settle_tally {
@@ -12,13 +13,8 @@ typedef struct settle_tally {
 
 static bool ask_to_delete_again(const posting_ask_run *run, const publications_record *record) {
     const pub_follow_action *action = pub_follow_action_for(run->facts.follow, record->pub_id, record->channel);
-    editorial_pub_follow_op event = {.revision = action->revision, .operation = EDITORIAL_FOLLOW_OP_DELETE,
-                                     .channel = action->channel, .remote_id_bytes = action->remote_id_bytes};
-    unsigned char *tail;
-    memcpy(event.pub_id, action->pub_id, EDITORIAL_ID_BYTES);
-    memcpy(event.old_pub_id, action->old_pub_id, EDITORIAL_ID_BYTES);
-    memcpy(event.post_id, action->post_id, EDITORIAL_ID_BYTES);
-    tail = posting_ask_emit_follow_op(run->out, &event, event.remote_id_bytes);
+    const editorial_pub_follow_op event = resolve_case_delete_again(action);
+    unsigned char *tail = posting_ask_emit_follow_op(run->out, &event, event.remote_id_bytes);
     if (tail == NULL) return false;
     memcpy(tail, action->remote_id, action->remote_id_bytes);
     ev_commit(run->out);
@@ -27,17 +23,12 @@ static bool ask_to_delete_again(const posting_ask_run *run, const publications_r
 
 static bool leave_to_a_person(const posting_ask_run *run, const publications_record *record, uint8_t reason) {
     const posts_entry *entry = posts_find(run->facts.posts, record->post_id);
-    editorial_pub_follow_alert alert = {.revision = record->revision, .channel = record->channel, .reason = reason};
-    memcpy(alert.pub_id, record->pub_id, EDITORIAL_ID_BYTES);
-    memcpy(alert.post_id, record->post_id, EDITORIAL_ID_BYTES);
-    if (entry != NULL) memcpy(alert.event_id, entry->event_id, EDITORIAL_ID_BYTES);
+    const editorial_pub_follow_alert alert = resolve_case_to_a_person(record, entry, reason);
     return posting_ask_emit_follow_alert(run->out, &alert);
 }
 
 bool posting_ask_close_on_word(const posting_ask_run *run, const publications_record *record) {
-    editorial_pub_follow_closed closed = {.channel = record->channel, .reason = EDITORIAL_FOLLOW_CLOSED_WITHDRAWN};
-    memcpy(closed.pub_id, record->pub_id, EDITORIAL_ID_BYTES);
-    memcpy(closed.post_id, record->post_id, EDITORIAL_ID_BYTES);
+    const editorial_pub_follow_closed closed = resolve_case_closed(record);
     return posting_ask_emit_follow_closed(run->out, &closed);
 }
 
@@ -51,13 +42,14 @@ static bool take_step(const posting_ask_run *run, const publications_record *rec
 
 static void walk(const posting_ask_run *run, const posts_entry *entry, settle_tally *tally) {
     const pub_follow_facts facts = {.follow = run->facts.follow, .pubs = run->facts.pubs, .content = run->facts.content};
+    const change_held_facts held = posting_ask_held_facts(run);
     uint32_t count = publications_count(run->facts.pubs);
     uint32_t taken = 0;
     for (uint32_t index = 0; index < count && taken < POSTING_ASK_SETTLED_MAX; index++) {
         const publications_record *record = publications_at(run->facts.pubs, index);
         const uint32_t step = pub_follow_step_of(&facts, entry, record);
         if (step == PUB_FOLLOW_STEP_LEAVE || !take_step(run, record, step)) continue;
-        if (step == PUB_FOLLOW_STEP_WAITS && !posting_ask_note_held(run, record, &tally->told)) tally->told.is_running = 1u;
+        if (step == PUB_FOLLOW_STEP_WAITS && !resolve_case_note_held(&held, record, &tally->told)) tally->told.is_running = 1u;
         if (step >= PUB_FOLLOW_STEP_MOVED) pub_follow_left_name(run->facts.pubs, record, &tally->told);
         if (step >= PUB_FOLLOW_STEP_MOVED) tally->told.gone_pub_id = record->pub_id;
         tally->done[step] = 1u;

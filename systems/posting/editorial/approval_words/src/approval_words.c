@@ -33,6 +33,8 @@ static const char APPROVE_AGAIN[] = " To post it after all, approve it again, th
 
 static const char CHANGE_IT[] = " Look at it with show, then approve it again for that message.";
 
+static const char APPROVE_ALONE[] = " To post it after all, approve it again; `schedule` is not needed.";
+
 static const char NOT_NOW[] = " Nothing goes out for it for now.";
 
 static const char AS_NEW[] = " To send it as a new post, call withdraw first, then edit, then approve, then schedule.";
@@ -50,6 +52,8 @@ static const char WAIT_FOR_OLD[] = " If `alerts` says that the old post may stil
 
 static const char WRITE_TEXT[] = " Call edit with text set to the whole text of the post, then approve, then schedule.";
 
+static const char BY_HAND[] = " If it is online, correct or delete it there by hand.";
+
 static const char TOO_LONG[] = "with this channel's picture prefix, the address of a picture is too long, so the post would go out"
                                " without it.";
 
@@ -59,7 +63,11 @@ static const char REJECT_IT[] = " Call reject to close the new text, then the po
 
 static const char LEAVE_IT[] = " The post that is online stays as it is; withdraw would take it back.";
 
-static const char *const PLAIN_WORDS[APPROVAL_WORDS_BEGUN + 1] = {
+static const char WAIT_FOR_ANSWER[] = " Wait a minute, then call waiting: it names the next step.";
+
+static const char TELL_OPERATOR[] = " Tell the operator; it does not go out later by itself.";
+
+static const char *const PLAIN_WORDS[APPROVAL_WORDS_WHYS] = {
     [POSTING_APPROVAL_NOT_APPROVED] = "nobody has approved this post.",
     [POSTING_APPROVAL_OLD_FORM] = "this post was approved before an approval covered the event's time and the button's"
                                   " address.",
@@ -84,8 +92,11 @@ static const char *const PLAIN_WORDS[APPROVAL_WORDS_BEGUN + 1] = {
     [POSTING_APPROVAL_NO_TEXT] = "the text of this post is empty.",
     [POSTING_APPROVAL_OLD_ONLINE] = "this channel cannot change the post that is online, so the new text is not sent.",
     [POSTING_APPROVAL_OLD_CAME] = "this text was approved as a new post, and then an older message of this post turned out to be online.",
-    [APPROVAL_WORDS_NOT_HELD] = "the server keeps the newest 128 posts ready to send, and this one is not among them.",
-    [APPROVAL_WORDS_BEGUN] = "the event has begun, and a new post goes out only before the start, so nothing can go out for it any more."
+    [APPROVAL_WORDS_NOT_HELD] = "the server's list of posts is full and does not hold this one, so Simple can neither send it nor change"
+                                " or delete it.",
+    [APPROVAL_WORDS_BEGUN] = "the event has begun, and a new post goes out only before the start, so nothing can go out for it any more.",
+    [APPROVAL_WORDS_BEING_SENT] = "it is being sent right now, and the channel has not answered yet.",
+    [APPROVAL_WORDS_NO_ROOM] = "nothing was sent: Simple has no room for another message."
 };
 
 static bool zone_of(const posting_content_state *content, posting_zone_setting *zone) {
@@ -188,16 +199,17 @@ static void say_too_many(posting_view_buf *buf, const approval_words_case *item)
 }
 
 static const char *what_to_do(uint8_t why) {
-    static const char *const ways[APPROVAL_WORDS_BEGUN + 1] = {
+    static const char *const ways[APPROVAL_WORDS_WHYS] = {
         [POSTING_APPROVAL_PICTURE_UNUSABLE] = PICTURES, [POSTING_APPROVAL_PICTURES_OVER] = PICTURES,
         [POSTING_APPROVAL_EVENT_CANCELLED] = NOTHING, [POSTING_APPROVAL_EVENT_GONE] = NOTHING,
         [POSTING_APPROVAL_EVENT_OVER] = NOTHING, [POSTING_APPROVAL_EVENT_BEGUN] = NOTHING, [POSTING_APPROVAL_EVENT_NO_ROOM] = NOT_NOW,
         [POSTING_APPROVAL_EVENT_UNKNOWN] = NOT_NOW, [POSTING_APPROVAL_NO_ROUTE] = "",
         [POSTING_APPROVAL_OTHER_BRANDS] = "", [POSTING_APPROVAL_SETUP_CHANGED] = APPROVE_AGAIN,
         [POSTING_APPROVAL_EDIT_ONLY] = AS_NEW, [POSTING_APPROVAL_NO_TEXT] = WRITE_TEXT, [POSTING_APPROVAL_OLD_ONLINE] = OLD_DOWN_FIRST,
-        [POSTING_APPROVAL_OLD_CAME] = CHANGE_IT
+        [POSTING_APPROVAL_OLD_CAME] = CHANGE_IT, [APPROVAL_WORDS_BEING_SENT] = WAIT_FOR_ANSWER,
+        [APPROVAL_WORDS_NOT_HELD] = BY_HAND, [APPROVAL_WORDS_NO_ROOM] = TELL_OPERATOR
     };
-    return why > APPROVAL_WORDS_BEGUN || ways[why] == NULL ? AGAIN : ways[why];
+    return why >= APPROVAL_WORDS_WHYS || ways[why] == NULL ? AGAIN : ways[why];
 }
 
 static const char *form_advice(const approval_words_case *item) {
@@ -226,6 +238,7 @@ static const char *advice_of(const approval_words_case *item) {
     if (item->why == APPROVAL_WORDS_PICTURE_FORM) return form_advice(item);
     if (item->why == APPROVAL_WORDS_BEGUN) return begun_advice(item);
     if (item->why == POSTING_APPROVAL_PICTURE_UNUSABLE && item->composed != 0) return COMPOSED_PICTURE;
+    if (item->why == POSTING_APPROVAL_SETUP_CHANGED && item->will.kind > APPROVAL_WORDS_NEEDS_SCHEDULE) return APPROVE_ALONE;
     return item->found == NULL ? what_to_do(item->why) : old_post_advice(item);
 }
 
@@ -255,7 +268,7 @@ static void say_with_facts(posting_view_buf *buf, const approval_words_case *ite
 }
 
 void approval_words_put_why(posting_view_buf *buf, const approval_words_case *item) {
-    if (item->why == POSTING_APPROVAL_OK || item->why > APPROVAL_WORDS_BEGUN) return;
+    if (item->why == POSTING_APPROVAL_OK || item->why >= APPROVAL_WORDS_WHYS) return;
     if (item->found != NULL) say_with_facts(buf, item);
     if (plain_words_of(item) != NULL) posting_view_buf_cstr(buf, plain_words_of(item));
 }
@@ -265,10 +278,10 @@ static bool is_settled_first(const approval_words_case *item) {
 }
 
 void approval_words_say(posting_view_buf *buf, const approval_words_case *item) {
-    if (item->why == POSTING_APPROVAL_OK || item->why > APPROVAL_WORDS_BEGUN) return;
+    if (item->why == POSTING_APPROVAL_OK || item->why >= APPROVAL_WORDS_WHYS) return;
     posting_view_buf_cstr(buf, item->lead);
     approval_words_put_why(buf, item);
     if (is_settled_first(item)) resolve_words_settle(buf, item->settle_pub);
-    else if (item->online != 0 && !is_leaving(item)) approval_words_online(buf, item);
+    else if (item->online != 0 && !is_leaving(item) && item->why != APPROVAL_WORDS_BEING_SENT) approval_words_online(buf, item);
     else posting_view_buf_cstr(buf, advice_of(item));
 }

@@ -34,6 +34,7 @@ c_library(
         "//lib/rt/evtest:evtest",
         "//systems/posting/channels/catalog:catalog",
         "//systems/posting/editorial/catalog:catalog",
+        "//systems/posting/shared/posting_book:posting_book",
         "//systems/posting/shared/posting_content:posting_content",
     ],
     visibility = ["PUBLIC"],
@@ -115,6 +116,12 @@ c_fuzz(
 c_test(
     name = "chan_sync_late_test",
     srcs = ["tests/chan_sync_late_test.c"],
+    deps = [":bench"],
+)
+
+c_test(
+    name = "chan_sync_free_test",
+    srcs = ["tests/chan_sync_free_test.c"],
     deps = [":bench"],
 )
 

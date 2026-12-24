@@ -64,7 +64,7 @@ static void week_batch_state_thunk_clock_wake(void *state, const ev_head *head, 
 
 static const ev_emit week_batch_shared_emits[] = {
     {.kind = EDITORIAL_POST_SCHEDULED, .most = WEEK_BATCH_EMIT_MAX, .entry = &editorial_post_scheduled_entry},
-    {.kind = EDITORIAL_WEEK_BATCH_RELEASED, .most = 1, .entry = &editorial_week_batch_released_entry},
+    {.kind = EDITORIAL_WEEK_BATCH_RELEASED, .most = WEEK_BATCH_RELEASED_MAX, .entry = &editorial_week_batch_released_entry},
     {.kind = EDITORIAL_CLOCK_WAKE, .most = 1, .entry = &clock_wake_entry},
 };
 

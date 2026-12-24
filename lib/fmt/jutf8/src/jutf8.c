@@ -3,16 +3,15 @@
 #include <stdbool.h>
 #include <stdint.h>
 
+#include "lib/fmt/jutf8/src/jutf8_emoji.h"
+
 enum {
     NOT_OVERLONG_THREE_BYTE_SECOND_FIRST = 0xA0,
     NOT_SURROGATE_SECOND_LAST = 0x9F,
     NOT_OVERLONG_FOUR_BYTE_SECOND_FIRST = 0x90,
     UNICODE_MAX_SECOND_LAST = 0x8F,
     UTF8_LEAD_PAYLOAD = 0x7F,
-    SIGN_FIRST = 0x2190,
-    SIGN_LAST = 0x2BFF,
-    EMOJI_FIRST = 0x1F000,
-    EMOJI_LAST = 0x1FAFF,
+    KEY_CAP = 0x20E3,
     EMOJI_JOINER = 0x200D,
     EMOJI_LOOK = 0xFE0F
 };
@@ -91,10 +90,6 @@ bool json_utf8_hidden(const unsigned char *p, size_t len) {
     return false;
 }
 
-static bool is_emoji(uint32_t point) {
-    return (point >= SIGN_FIRST && point <= SIGN_LAST) || (point >= EMOJI_FIRST && point <= EMOJI_LAST);
-}
-
 static uint32_t point_at(const unsigned char *text, size_t len, size_t place) {
     size_t size = place < len ? json_utf8_seq_len(text + place, len - place) : 0;
     return size < UTF8_MULTIBYTE_MIN_LENGTH ? 0 : code_point(text + place, size);
@@ -109,19 +104,30 @@ static size_t start_before(const unsigned char *text, size_t place) {
     return place;
 }
 
-bool json_utf8_in_emoji(const unsigned char *text, size_t len, size_t place) {
-    uint32_t point = point_at(text, len, place);
-    if (point != EMOJI_LOOK && point != EMOJI_JOINER) {
+static bool is_key(unsigned char byte) { return (byte >= '0' && byte <= '9') || byte == '#' || byte == '*'; }
+
+static bool look_stands(const unsigned char *text, size_t len, size_t place) {
+    if (place > 0 && is_key(text[place - 1])) {
+        return point_at(text, len, place + UTF8_BMP_MAX_LENGTH) == KEY_CAP;
+    }
+    return jutf8_takes_look(point_at(text, place, start_before(text, place)));
+}
+
+static bool joiner_stands(const unsigned char *text, size_t len, size_t place) {
+    size_t before = start_before(text, place);
+    if (!jutf8_joins_the_one_before(point_at(text, len, place + UTF8_BMP_MAX_LENGTH))) {
         return false;
     }
-    size_t before = start_before(text, place);
-    if (point == EMOJI_JOINER) {
-        if (!is_emoji(point_at(text, len, place + UTF8_BMP_MAX_LENGTH))) {
-            return false;
-        }
-        if (point_at(text, place, before) == EMOJI_LOOK) {
-            before = start_before(text, before);
-        }
+    if (point_at(text, place, before) == EMOJI_LOOK) {
+        before = start_before(text, before);
     }
-    return is_emoji(point_at(text, place, before));
+    return jutf8_joins_the_next(point_at(text, place, before));
+}
+
+bool json_utf8_in_emoji(const unsigned char *text, size_t len, size_t place) {
+    uint32_t point = point_at(text, len, place);
+    if (point == EMOJI_LOOK) {
+        return look_stands(text, len, place);
+    }
+    return point == EMOJI_JOINER && joiner_stands(text, len, place);
 }

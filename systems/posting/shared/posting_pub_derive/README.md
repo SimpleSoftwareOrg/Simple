@@ -19,6 +19,7 @@ It owns no module state, emits no events and does no I/O.
   array, keeping the lowest `channel` and `revision` or the earliest `next_check_utc`.
 - `posting_pub_bounded_slice`, `posting_pub_desk_slice`, `posting_pub_desk_is_bg`, `posting_pub_pending_remote_len`,
   `posting_pub_fill_chan_live` and `posting_pub_write_fixed` are bounded copies and packing helpers.
+- `publications_unclear`: whether the answer to this publication's call was lost, before or after a person was asked.
 - `posting_pub_bump_counter`, `posting_pub_flight_actor_map`, `posting_pub_wait_allowed_in_fold` and
   `posting_pub_check_move_step` are stateless predicates used by folds and apply.
 

@@ -226,7 +226,79 @@ static void t_a_lost_first_post_that_was_closed_is_no_question(ctest_t *test) {
     CHECK(test, !left_asks(first) && pub_follow_lost_is_moot(pub_follow_bench_follow(), first));
 }
 
-CTEST_SUITE("pub_follow_left", {"a_lost_first_post_that_was_closed_is_no_question", t_a_lost_first_post_that_was_closed_is_no_question},
+static posts_entry left_entry;
+
+static bool left_by_hand(const publications_record *record) {
+    const pub_follow_left left = {.facts = {.follow = pub_follow_bench_follow(), .pubs = pub_follow_bench_pubs(), .content = pub_follow_bench_content()},
+                                  .entry = &left_entry, .record = record};
+    return pub_follow_left_only_a_hand(&left);
+}
+
+static publications_record *left_with_a_new_text(ctest_t *test, uint16_t flags, uint8_t is_typed) {
+    publications_record *record;
+    CHECK(test, pub_follow_bench_open());
+    record = left_send(1u, "42");
+    record->is_number_typed = is_typed;
+    left_entry = (posts_entry){.revision = 2u, .state = EDITORIAL_POST_APPROVED_STATE};
+    pub_follow_bench_set_channel(LEFT_CHANNEL, flags);
+    return record;
+}
+
+static void t_only_a_message_that_simple_cannot_reach_is_for_the_hand(ctest_t *test) {
+    for (uint16_t flags = 0; flags < 4u; flags++) {
+        const bool can_edit = (flags & EDITORIAL_CHAN_CAN_EDIT) != 0;
+        const bool can_delete = (flags & EDITORIAL_CHAN_CAN_DELETE) != 0;
+        CHECK(test, left_by_hand(left_with_a_new_text(test, flags, 0u)) == (!can_edit && !can_delete));
+        CHECK(test, !left_by_hand(left_with_a_new_text(test, flags, 1u)));
+    }
+}
+
+static void t_only_an_open_message_of_the_api_is_for_the_hand(ctest_t *test) {
+    publications_record *record = left_with_a_new_text(test, 0u, 0u);
+    CHECK(test, left_by_hand(record));
+    record->mode = EDITORIAL_MODE_DESK;
+    CHECK(test, !left_by_hand(record));
+    record->mode = EDITORIAL_MODE_API;
+    record->state = EDITORIAL_PUB_FAILED_STATE;
+    CHECK(test, !left_by_hand(record));
+    record->state = EDITORIAL_PUB_LIVE_STATE;
+    left_close(test, record);
+    CHECK(test, !left_by_hand(record));
+}
+
+static void t_a_message_is_for_the_hand_only_when_a_new_text_waits(ctest_t *test) {
+    const publications_record *record = left_with_a_new_text(test, 0u, 0u);
+    for (uint8_t state = EDITORIAL_POST_DRAFT; state <= EDITORIAL_POST_WITHDRAWN_STATE; state++) {
+        const bool waits = state != EDITORIAL_POST_REJECTED_STATE && state != EDITORIAL_POST_WITHDRAWN_STATE;
+        left_entry = (posts_entry){.revision = 2u, .state = state};
+        CHECK(test, left_by_hand(record) == waits);
+        left_entry.revision = 1u;
+        CHECK(test, !left_by_hand(record));
+    }
+}
+
+static void t_a_message_whose_new_text_was_handed_over_is_not_for_the_hand(ctest_t *test) {
+    static const uint8_t STATES[] = {EDITORIAL_PUB_DUE_STATE,  EDITORIAL_PUB_IN_FLIGHT_STATE, EDITORIAL_PUB_UNKNOWN_STATE,
+                                     EDITORIAL_PUB_LIVE_STATE, EDITORIAL_PUB_FAILED_STATE,    EDITORIAL_PUB_WAITS_PERSON_STATE};
+    const publications_record *record = left_with_a_new_text(test, 0u, 0u);
+    publications_record *newer = left_send(2u, NULL);
+    for (size_t index = 0; index < sizeof STATES; index++) {
+        newer->state = STATES[index];
+        CHECK(test, !left_by_hand(record));
+    }
+    newer->channel = LEFT_CHANNEL + 1u;
+    CHECK(test, left_by_hand(record));
+    newer->channel = LEFT_CHANNEL;
+    newer->post_id[0] ^= 1u;
+    CHECK(test, left_by_hand(record));
+}
+
+CTEST_SUITE("pub_follow_left", {"only_a_message_that_simple_cannot_reach_is_for_the_hand", t_only_a_message_that_simple_cannot_reach_is_for_the_hand},
+            {"only_an_open_message_of_the_api_is_for_the_hand", t_only_an_open_message_of_the_api_is_for_the_hand},
+            {"a_message_whose_new_text_was_handed_over_is_not_for_the_hand",
+             t_a_message_whose_new_text_was_handed_over_is_not_for_the_hand},
+            {"a_message_is_for_the_hand_only_when_a_new_text_waits", t_a_message_is_for_the_hand_only_when_a_new_text_waits},
+            {"a_lost_first_post_that_was_closed_is_no_question", t_a_lost_first_post_that_was_closed_is_no_question},
             {"a_lost_change_ends_with_the_later_change_of_its_message", t_a_lost_change_ends_with_the_later_change_of_its_message},
             {"a_lost_change_is_no_question_once_its_message_is_gone", t_a_lost_change_is_no_question_once_its_message_is_gone},
             {"a_lost_change_that_was_closed_itself_is_no_question", t_a_lost_change_that_was_closed_itself_is_no_question},

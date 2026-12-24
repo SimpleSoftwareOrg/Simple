@@ -72,6 +72,8 @@ When a day is quiet or full and no earlier free day exists, the first refusal re
 
 `rules_apply_week_batch` sets or clears one channel's `week_batch` flag (channel 1..16, enabled 0 or 1). Enabling
 requires a valid zone rule (`RULES_REFUSE_NO_ZONE`); clearing always succeeds. `rules_week_batch_enabled` reads it.
+`rules_setup_sum` is a short sum of every rule a person set for one event on one channel: cadence, quiet dates in any order, weekly batch, a time of
+its own, and the planning window and late limit that the caller hands in. It is never all zero and never stored.
 `rules_week_day` converts a UTC second through `rules_local_day` and returns the Monday local day number of its
 week, so a daylight-saving change inside a week keeps one week number. `rules_channel_lead_s` returns the channel
 cadence `lead_s` or 0 when no cadence is configured.
@@ -98,7 +100,7 @@ cadence `lead_s` or 0 when no cadence is configured.
 - `src/rules_state.c` — state initialization, setting folds, and selectors.
 - `src/rules_cadence.c` — cadence and channel-order scheduling.
 - `src/rules_utf8.c` — strict UTF-8 decoding, case folding, and word boundaries.
-- `src/rules_terms.c` — restricted-term matching and post text checks.
+- `src/rules_terms.c` — restricted-term matching and post text checks, and the posting reason for a refusal of the rules.
 - `src/rules_price.c` — currency price pattern detection.
 - `tests/` — `rules_time_test.c`, `rules_cadence_test.c`, `rules_terms_test.c`, `rules_price_test.c`,
   `rules_capacity_test.c`, `rules_week_test.c`, `rules_refusal_state_test.c`, `rules_refusal_term_test.c`,

@@ -41,6 +41,22 @@ an older build while any channel is on.
 - **Instead:** repair forward. Before going back, end every such alert: look on the channel, delete by hand, then `resolve`.
 - **Check afterwards:** look on the channel for two posts of the same event, and delete the older one by hand.
 
+### No message row is ever given away (from the change "posting.content keeps 2,048 posts and 4,096 messages")
+
+- **Applies** while any real channel is on and more than 128 posts were published. To see whether a build contains it: the directory
+  `systems/posting/editorial/posting_out`.
+- **What happens:** the older build keeps 128 posts and 128 messages and forgets the oldest. For a forgotten post it does not know that a
+  message is online: its next correction goes out as a second post.
+- **Instead:** repair forward. If the older build runs, call neither `edit` nor `approve` for a post that is already online.
+- **Check afterwards:** look on the channel for two posts of the same event, and delete the older one by hand.
+
+### An approved text that was given up (from the change "reject gives up a text that is held back")
+
+- **Applies** while any real channel is on and somebody used `reject` on an approved text.
+- **What happens:** the older build ignores that `reject`. The text counts as approved again and goes out when its way is free.
+- **Instead:** repair forward. Before going back, call `withdraw` for every such post whose old message is gone, or take the channel off.
+- **Check afterwards:** compare every post that is online with the text that `show` prints.
+
 ## Safe for the log, but with a trap
 
 ### Correcting a live post (from the change "a live post is corrected in place until the event is over")

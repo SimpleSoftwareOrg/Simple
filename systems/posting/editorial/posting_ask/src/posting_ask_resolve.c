@@ -3,7 +3,7 @@
 #include "systems/posting/channels/catalog/channels_catalog.h"
 #include "systems/posting/editorial/posting_ask/src/posting_ask_internal.h"
 #include "systems/posting/editorial/pub_follow/pub_follow_left_words.h"
-#include "systems/posting/editorial/schedule/schedule_choice.h"
+#include "systems/posting/editorial/resolve_case/resolve_case.h"
 #include "systems/posting/editorial/resolve_number/resolve_number.h"
 #include "systems/posting/editorial/resolve_words/resolve_words.h"
 #include "systems/posting/editorial/sent_place/sent_place.h"
@@ -65,9 +65,7 @@ static void settle_look(const posting_ask_run *run, posting_ask_unclear *item) {
 }
 
 static void settle_left(const posting_ask_run *run, posting_ask_unclear *item) {
-    editorial_pub_failed_report report = {.person = run->call->ticket.person, .channel = item->record->channel,
-                                          .actor = EDITORIAL_PUB_ACTOR_PERSON, .sender = EDITORIAL_PUB_ACTOR_PERSON};
-    memcpy(report.pub_id, item->record->pub_id, EDITORIAL_ID_BYTES);
+    const editorial_pub_failed_report report = resolve_case_left(item->record, run->call->ticket.person);
     if (!posting_ask_emit_pub_failed(run->out, &report)) return;
     resolve_words_left(&item->buf, &item->words);
     answer_settled(run, item);
@@ -105,11 +103,8 @@ static resolve_words_no choose_number(const posting_ask_run *run, posting_ask_un
 static bool emit_online(const posting_ask_run *run, const posting_ask_unclear *item) {
     core_str_t number = message_number_text(&item->number);
     core_str_t url = item->request.url;
-    editorial_pub_live_report report = {.live_utc = item->words.now_utc, .person = run->call->ticket.person,
-                                        .channel = item->record->channel, .actor = EDITORIAL_PUB_ACTOR_PERSON,
-                                        .sender = EDITORIAL_PUB_ACTOR_PERSON};
+    editorial_pub_live_report report = resolve_case_online(item->record, run->call->ticket.person, item->words.now_utc);
     unsigned char *tail;
-    memcpy(report.pub_id, item->record->pub_id, EDITORIAL_ID_BYTES);
     if (!posting_values_narrow_u16(number.len, &report.remote_id_bytes)) return false;
     if (!posting_values_narrow_u16(url.len, &report.url_bytes)) return false;
     tail = posting_ask_emit_pub_live(run->out, &report, (uint32_t)report.remote_id_bytes + report.url_bytes);
@@ -169,8 +164,9 @@ static pub_follow_left left_of(const posting_ask_run *run, const posting_ask_unc
 }
 
 static void say_left(const posting_ask_run *run, posting_ask_unclear *item, const pub_follow_left *left) {
+    const change_held_facts held = posting_ask_held_facts(run);
     if (item->request.outcome != 0) posting_view_buf_cstr(&item->buf, left == NULL ? "Nothing changed." : "Nothing changed. ");
-    if (left == NULL) posting_ask_put_held(run, item->record, &item->buf);
+    if (left == NULL) resolve_case_put_held(&held, item->record, &item->buf);
     else pub_follow_left_say(&item->buf, left);
     if (item->request.outcome == 0) answer_settled(run, item);
     else posting_ask_refuse_saying(run, item->record->post_id, POSTING_REASON_BAD_TRANSITION, &item->buf);
@@ -184,7 +180,8 @@ static void close_left(const posting_ask_run *run, posting_ask_unclear *item) {
 }
 
 static bool settle_held(const posting_ask_run *run, posting_ask_unclear *item) {
-    if (!posting_ask_is_held(run, item->record)) return false;
+    const change_held_facts held = posting_ask_held_facts(run);
+    if (!resolve_case_is_held(&held, item->record)) return false;
     if (item->request.outcome == POSTING_REQUEST_NOT_ONLINE) close_left(run, item);
     else say_left(run, item, NULL);
     return true;
@@ -192,7 +189,7 @@ static bool settle_held(const posting_ask_run *run, posting_ask_unclear *item) {
 
 static void settle_left_there(const posting_ask_run *run, posting_ask_unclear *item) {
     const pub_follow_left left = left_of(run, item);
-    if (item->request.outcome != POSTING_REQUEST_NOT_ONLINE || (!pub_follow_left_by_word(&left) && !pub_follow_left_spares_new(&left))) {
+    if (item->request.outcome != POSTING_REQUEST_NOT_ONLINE || !pub_follow_left_takes_word(&left)) {
         say_left(run, item, &left);
         return;
     }
@@ -221,18 +218,8 @@ static bool time_is_over(const posting_ask_run *run, posting_ask_unclear *item, 
     return true;
 }
 
-static resolve_words_no again_refusal(const posting_ask_unclear *item) {
-    if (item->words.is_edit != 0) return RESOLVE_WORDS_NO_EDIT_AGAIN;
-    if (item->record->mode != EDITORIAL_MODE_API) return RESOLVE_WORDS_NO_DESK_AGAIN;
-    if (item->words.is_withdrawn != 0) return RESOLVE_WORDS_NO_WITHDRAWN;
-    return item->words.is_newer != 0 ? RESOLVE_WORDS_NO_NEWER : RESOLVE_WORDS_NO_CLEAR;
-}
-
 static bool emit_again(const posting_ask_run *run, const publications_record *record) {
-    editorial_pub_due_wanted wanted = {.due_utc = record->due_utc, .revision = record->revision, .channel = record->channel,
-                                       .mode = record->mode, .actor = EDITORIAL_PUB_ACTOR_PERSON};
-    memcpy(wanted.pub_id, record->pub_id, EDITORIAL_ID_BYTES);
-    memcpy(wanted.post_id, record->post_id, EDITORIAL_ID_BYTES);
+    const editorial_pub_due_wanted wanted = resolve_case_due_again(record);
     return posting_ask_emit_pub_due_wanted(run->out, &wanted);
 }
 
@@ -245,7 +232,7 @@ static bool may_go_again(const posting_ask_run *run, posting_ask_unclear *item) 
         refuse_with_look(run, item, POSTING_REASON_APPROVAL_REFUSED);
         return false;
     }
-    if (posting_ask_pictures_missing(&run->facts, item->entry, &least)) {
+    if (need_words_pictures_missing(run->facts.content, item->entry, &least)) {
         posting_ask_refuse_pictures(run, item->entry->post_id);
         return false;
     }
@@ -255,7 +242,7 @@ static bool may_go_again(const posting_ask_run *run, posting_ask_unclear *item) 
 }
 
 static void settle_again(const posting_ask_run *run, posting_ask_unclear *item) {
-    resolve_words_no why = again_refusal(item);
+    resolve_words_no why = resolve_case_no_second_send(&item->words, item->record->mode);
     if (why != RESOLVE_WORDS_NO_CLEAR) {
         refuse_why(run, item, why, POSTING_REASON_BAD_TRANSITION);
         return;
@@ -265,43 +252,21 @@ static void settle_again(const posting_ask_run *run, posting_ask_unclear *item) 
     answer_settled(run, item);
 }
 
-static uint8_t next_step(const posts_entry *entry) {
-    if (entry->state == EDITORIAL_POST_DRAFT) return RESOLVE_WORDS_NEXT_APPROVE;
-    return entry->state == EDITORIAL_POST_STALE_STATE ? RESOLVE_WORDS_NEXT_EDIT : RESOLVE_WORDS_NEXT_NONE;
-}
-
-static void fill_channel(const posting_ask_run *run, posting_ask_unclear *item) {
-    posting_content_channel channel;
-    if (!posting_content_channel_of(run->facts.content, item->record->channel, &channel) || channel.has_desc == 0) return;
-    item->service = channel.desc.service;
-    if (item->record->mode != EDITORIAL_MODE_API) return;
-    item->words.can_edit = (channel.desc.flags & EDITORIAL_CHAN_CAN_EDIT) != 0 ? 1u : 0u;
-    item->words.can_delete = (channel.desc.flags & EDITORIAL_CHAN_CAN_DELETE) != 0 ? 1u : 0u;
-}
-
-static uint8_t has_begun(const posting_ask_run *run, const uint8_t post_id[EDITORIAL_ID_BYTES]) {
-    posting_content_approval *found = &run->scratch->approval;
-    return posting_content_approval_of(run->facts.content, post_id, found) && found->phase != POSTING_PHASE_AHEAD ? 1u : 0u;
-}
-
 static void fill_case(const posting_ask_run *run, posting_ask_unclear *item) {
     const publications_record *record = item->record;
     item->words = (resolve_words_case){.pub_id = record->pub_id, .place = {.channel = record->channel},
                                        .due = schedule_choice_moment(run->facts.rules, record->due_utc),
                                        .now_utc = run->now_us / 1000000, .is_edit = record->due_utc == 0 ? 1u : 0u,
                                        .is_withdrawn = 1u, .is_newer = 1u, .event = &run->scratch->event};
-    fill_channel(run, item);
+    item->service = resolve_case_channel(run->facts.content, record, &item->words);
     sent_words_read(run->facts.content, record->pub_id, &run->scratch->event);
     if (item->entry == NULL) return;
     item->words.place = posting_ask_place_of(&run->facts, item->entry);
     item->words.text = posts_text_of(run->facts.posts, item->entry->post_id);
-    item->words.next = next_step(item->entry);
-    item->words.is_begun = has_begun(run, item->entry->post_id);
-    item->words.is_moved = sent_place_stands(&(sent_place_source){.content = run->facts.content}, record);
+    resolve_case_note_post(&(resolve_case_sources){.content = run->facts.content, .approval = &run->scratch->approval}, record, item->entry,
+                           &item->words);
     item->words.place_changed = schedule_choice_moment(run->facts.rules, sent_place_changed_utc(item->words.is_moved, &run->scratch->approval));
     item->words.is_typed = record->due_utc == 0 && pub_follow_number_is_typed(run->facts.pubs, record) ? 1u : 0u;
-    item->words.is_newer = item->entry->revision != record->revision ? 1u : 0u;
-    item->words.is_withdrawn = item->entry->state == EDITORIAL_POST_WITHDRAWN_STATE ? 1u : 0u;
     item->words.may_edit = (item->words.is_newer | item->words.is_withdrawn) == 0u && posting_ask_edit_is_open(run, item->entry) ? 1u : 0u;
 }
 
@@ -338,11 +303,9 @@ static void settle_by_state(const posting_ask_run *run, posting_ask_unclear *ite
     else settle_unclear(run, item);
 }
 
-static resolve_words_no why_not_unclear(const publications_record *record) {
-    const bool is_open = record->state == EDITORIAL_PUB_DUE_STATE || record->state == EDITORIAL_PUB_IN_FLIGHT_STATE;
-    if (is_open) return RESOLVE_WORDS_NO_OPEN;
-    if (record->state != EDITORIAL_PUB_WAITS_PERSON_STATE || publications_unclear(record)) return RESOLVE_WORDS_NO_CLEAR;
-    return RESOLVE_WORDS_NO_WAITS;
+static bool takes_the_hand(const posting_ask_unclear *item, const pub_follow_left *left) {
+    if (pub_follow_left_to_the_hand(left)) return true;
+    return item->request.outcome == POSTING_REQUEST_NOT_ONLINE && pub_follow_left_only_a_hand(left);
 }
 
 static void settle(const posting_ask_run *run, posting_ask_unclear *item) {
@@ -353,10 +316,10 @@ static void settle(const posting_ask_run *run, posting_ask_unclear *item) {
     const bool lacks_number = (item->words.can_edit | item->words.can_delete) != 0u && pub_follow_left_unnumbered(&left);
     if (pub_follow_left_beside_new(&left)) {
         settle_double(run, item);
-    } else if (!is_refused && pub_follow_left_to_the_hand(&left)) {
+    } else if (!is_refused && takes_the_hand(item, &left)) {
         settle_left_there(run, item);
     } else if (!is_refused && !pub_follow_is_unclear(run->facts.follow, item->record) && !lacks_number) {
-        refuse_why(run, item, why_not_unclear(item->record), POSTING_REASON_BAD_TRANSITION);
+        refuse_why(run, item, pub_follow_left_why_clear(&left), POSTING_REASON_BAD_TRANSITION);
     } else if (run->now_us < 0) {
         refuse_why(run, item, RESOLVE_WORDS_NO_CLOCK, POSTING_REASON_TIME_REFUSED);
     } else {

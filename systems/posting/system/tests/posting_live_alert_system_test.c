@@ -172,9 +172,10 @@ static void t_a_channel_that_cannot_edit_deletes_and_sends_anew(ctest_t *test) {
     alert_go_live(test, ALERT_CAN_DELETE);
     alert_move(test, APPROVAL_KIT_START + ALERT_MOVE_S);
     CHECK(test, alert_says(test, " to 2027-01-15 13:00; the old text is still online ",
-                           " action=show post_id=10000000000000000000000000000029 do=this channel cannot change a post that is online;"
-                           " if its text is wrong, call withdraw to take it down, then edit, approve and schedule it"));
-    CHECK(test, !approval_kit_says("by hand"));
+                           " action=reject post_id=10000000000000000000000000000029 do=this channel cannot change a post that is online;"
+                           " if the old text is right, or you correct it there by hand, call reject; if it is wrong, call withdraw to take it down,"
+                           " then edit, approve and, when the event is public, schedule"));
+    CHECK(test, !approval_kit_says("remove it by hand"));
     CHECK(test, approval_kit_post_tool(test, POSTING_TOOL_WITHDRAW, ""));
     approval_kit_run_to_call(test);
     CHECK_EQ_U64(test, approval_kit_calls(), 2);
@@ -254,7 +255,7 @@ static void alert_asks_for_the_hand(ctest_t *test) {
 static void alert_asks_to_settle_the_old_one(ctest_t *test) {
     CHECK(test, alert_says(test, " kind=unknown_gave_up ",
                            " do=look at the channel: if the old message is still there, delete it by hand; then call resolve with outcome not_online;"
-                           " do not call withdraw, it takes down the new text "));
+                           " until then it counts as online "));
     CHECK(test, approval_kit_says(" action=resolve pub_id=") && !approval_kit_says("action=withdraw") && !approval_kit_says("action=edit"));
     alert_edit_waits_for_the_answer(test);
 }
@@ -418,8 +419,9 @@ static void t_by_hand_only_where_the_channel_can_do_nothing(ctest_t *test) {
     alert_go_live(test, 0);
     alert_move(test, APPROVAL_KIT_START + ALERT_MOVE_S);
     CHECK(test, alert_says(test, "; the old text is still online ",
-                           " do=this channel cannot change a post that is online; if its text is wrong, remove it by hand in the channel"
-                           " and call withdraw, then do what its answer says, then edit, approve and schedule it: it goes out as a new post"));
+                           " do=this channel cannot change a post that is online; if the old text is right, or you correct it there by hand,"
+                           " call reject; if it is wrong, call withdraw and do what its answer says; then edit, approve and, when the event is"
+                           " public, schedule"));
     CHECK(test, approval_kit_post_tool(test, POSTING_TOOL_WITHDRAW, "") && approval_kit_deleted_by_hand(test));
     alert_send_again(test, 2);
 }

@@ -112,6 +112,7 @@ chan_sync_after *chan_sync_begin(const ev_view *view, const ev_head *head, ev_ou
     after->refused_late = false;
     if (book == NULL) return NULL;
     memcpy(&after->book, book, sizeof after->book);
+    after->content = chan_sync_read_content(view);
     after->head = *head;
     after->begun = true;
     return after;

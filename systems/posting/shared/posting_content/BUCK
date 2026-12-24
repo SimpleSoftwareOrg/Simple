@@ -4,14 +4,14 @@ c_library(
     name = "posting_content",
     srcs = [
         "src/posting_content_approval.c",
-        "src/posting_content_busy.c",
         "src/posting_content_fold.c",
         "src/posting_content_fold_event.c",
         "src/posting_content_fold_route.c",
         "src/posting_content_follow.c",
         "src/posting_content_glue.c",
+        "src/posting_content_kept.c",
         "src/posting_content_missed.c",
-        "src/posting_content_nowhere.c",
+        "src/posting_content_out.c",
         "src/posting_content_pictures.c",
         "src/posting_content_role.c",
         "src/posting_content_route.c",
@@ -26,9 +26,9 @@ c_library(
     ],
     deps = [
         "//lib/mod/clock/catalog:catalog",
-        "//lib/mod/outcall/catalog:catalog",
         "//systems/posting/channels/catalog:catalog",
         "//systems/posting/foreign:foreign",
+        "//systems/posting/shared/posting_calls:posting_calls",
         "//systems/posting/shared/posting_event_texts:posting_event_texts",
         "//systems/posting/shared/posting_utf8:posting_utf8",
         "//systems/posting/shared/posting_missed:posting_missed",
@@ -55,6 +55,7 @@ c_library(
 _TEST_DEPS = [
     ":posting_content",
     "//lib/fmt/sha256:sha256",
+    "//lib/mod/outcall/catalog:catalog",
     "//systems/posting/channels/catalog:catalog",
     "//systems/posting/editorial/catalog:catalog",
     "//systems/posting/foreign:foreign",
@@ -82,10 +83,43 @@ c_library(
     visibility = ["PUBLIC"],
 )
 
+c_library(
+    name = "story_kit",
+    srcs = ["tests/posting_content_story_kit.c"],
+    headers = ["tests/posting_content_story_kit.h"],
+    deps = [
+        ":kit",
+        "//lib/sim/simrng:simrng",
+        "//systems/posting/channels/catalog:catalog",
+        "//systems/posting/foreign:foreign",
+        "//systems/posting/shared/posting_pictures:kit",
+    ],
+    exported_deps = [":posting_content"],
+    visibility = ["PUBLIC"],
+)
+
+c_test(
+    name = "posting_content_kept_test",
+    srcs = ["tests/posting_content_kept_test.c"],
+    deps = [
+        ":story_kit",
+        "//systems/posting/shared/posting_zone:posting_zone",
+    ],
+)
+
 c_test(
     name = "posting_content_unclear_test",
     srcs = ["tests/posting_content_unclear_test.c"],
     deps = _TEST_DEPS + [":kit"],
+)
+
+c_test(
+    name = "posting_content_out_test",
+    srcs = ["tests/posting_content_out_test.c"],
+    deps = _TEST_DEPS + [
+        ":kit",
+        "//systems/posting/editorial/editorial_follow:editorial_follow",
+    ],
 )
 
 c_test(
@@ -151,9 +185,15 @@ c_test(
 )
 
 c_test(
+    name = "posting_content_leaving_test",
+    srcs = ["tests/posting_content_leaving_test.c"],
+    deps = _TEST_DEPS + [":kit"],
+)
+
+c_test(
     name = "posting_content_place_test",
     srcs = ["tests/posting_content_place_test.c"],
-    deps = _TEST_DEPS + [":kit"],
+    deps = _TEST_DEPS + ["//systems/posting/editorial/posting_out:posting_out", ":kit"],
 )
 
 c_test(
@@ -166,6 +206,12 @@ c_test(
     name = "posting_content_evict_test",
     srcs = ["tests/posting_content_evict_test.c"],
     deps = _TEST_DEPS,
+)
+
+c_test(
+    name = "posting_content_room_test",
+    srcs = ["tests/posting_content_room_test.c"],
+    deps = _TEST_DEPS + [":kit"],
 )
 
 c_test(
@@ -214,5 +260,5 @@ c_fuzz(
 c_test(
     name = "posting_content_busy_test",
     srcs = ["tests/posting_content_busy_test.c"],
-    deps = _TEST_DEPS + [":kit"],
+    deps = _TEST_DEPS + ["//systems/posting/editorial/posting_out:posting_out", ":kit"],
 )

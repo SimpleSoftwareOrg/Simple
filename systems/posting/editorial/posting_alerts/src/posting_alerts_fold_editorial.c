@@ -14,7 +14,7 @@ static bool nonzero_id(const uint8_t *value) {
     return !posting_alerts_zero(value, EDITORIAL_ID_BYTES);
 }
 
-void posting_alerts_list_on_post_drafted(posting_alerts_state *state, const ev_head *head,
+void posting_alerts_drafted_rows(posting_alerts_state *state, const ev_head *head,
                                                    const editorial_post_drafted *event) {
     posting_alert_raise_req req = {.subject = event->post_id, .post_id = event->post_id, .time_us = head->time_us,
                                    .kind = POSTING_ALERT_DRAFT_WAIT, .channel = event->channel};
@@ -41,7 +41,7 @@ void posting_alerts_list_on_post_stale(posting_alerts_state *state, const ev_hea
     posting_alerts_raise_lost(state, head, event);
 }
 
-void posting_alerts_list_on_post_approved(posting_alerts_state *state, const ev_head *head,
+void posting_alerts_approved_rows(posting_alerts_state *state, const ev_head *head,
                                                     const editorial_post_approved *event) {
     if (!fixed_len(head, EDITORIAL_POST_APPROVED_BYTES) || !nonzero_id(event->post_id)) {
         posting_alerts_note_unapplied(state);
@@ -50,7 +50,7 @@ void posting_alerts_list_on_post_approved(posting_alerts_state *state, const ev_
     posting_alerts_close_subject(state, POSTING_ALERT_DRAFT_WAIT, event->post_id);
 }
 
-void posting_alerts_list_on_post_rejected(posting_alerts_state *state, const ev_head *head,
+void posting_alerts_rejected_rows(posting_alerts_state *state, const ev_head *head,
                                                     const editorial_post_rejected *event) {
     if (!tail_len(head, EDITORIAL_POST_REJECTED_BYTES, EDITORIAL_NOTE_MAX) || !nonzero_id(event->post_id) ||
         !posting_alerts_zero(event->reserved, sizeof event->reserved)) {
@@ -63,7 +63,7 @@ void posting_alerts_list_on_post_rejected(posting_alerts_state *state, const ev_
     posting_plans_ended(&state->plans, event->post_id);
 }
 
-void posting_alerts_list_on_post_withdrawn(posting_alerts_state *state, const ev_head *head,
+void posting_alerts_withdrawn_rows(posting_alerts_state *state, const ev_head *head,
                                                      const editorial_post_withdrawn *event) {
     if (!tail_len(head, EDITORIAL_POST_WITHDRAWN_BYTES, EDITORIAL_NOTE_MAX) || !nonzero_id(event->post_id) ||
         !posting_alerts_zero(event->reserved, sizeof event->reserved)) {
@@ -89,7 +89,7 @@ void posting_alerts_list_on_pub_due(posting_alerts_state *state, const ev_head *
     posting_alerts_close_subject(state, POSTING_ALERT_POST_FAILED, event->post_id);
 }
 
-void posting_alerts_list_on_pub_live(posting_alerts_state *state, const ev_head *head,
+void posting_alerts_live_rows(posting_alerts_state *state, const ev_head *head,
                                                const editorial_pub_live *event) {
     const posting_plan *plan;
     if (!tail_len(head, EDITORIAL_PUB_LIVE_BYTES, EDITORIAL_LIVE_TAIL_MAX) || !nonzero_id(event->pub_id) ||

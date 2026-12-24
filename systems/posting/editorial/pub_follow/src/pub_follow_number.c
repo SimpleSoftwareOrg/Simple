@@ -8,28 +8,18 @@ static bool is_live_of(const publications_record *record, const uint8_t post_id[
     return record != NULL && record->state == EDITORIAL_PUB_LIVE_STATE && memcmp(record->post_id, post_id, EDITORIAL_ID_BYTES) == 0;
 }
 
-static bool is_change_without_number(const publications_record *record) {
-    return record->due_utc == 0 && record->remote_id_bytes == 0;
-}
-
-static const publications_record *record_before(const publications_book *book, const publications_record *record) {
-    const publications_record *best = NULL;
-    uint32_t count = publications_count(book);
-    for (uint32_t index = 0; index < count; index++) {
-        const publications_record *other = publications_at(book, index);
-        if (!is_live_of(other, record->post_id) || other->channel != record->channel || other->revision >= record->revision) continue;
-        if (!is_change_without_number(other) && (best == NULL || other->revision > best->revision)) best = other;
-    }
-    return best;
+pub_follow_list pub_follow_list_of(const publications_book *book) {
+    return (pub_follow_list){.records = book == NULL ? NULL : book->records, .count = publications_count(book)};
 }
 
 static const publications_record *source_of(const publications_book *book, const publications_record *record) {
-    return is_change_without_number(record) ? record_before(book, record) : record;
+    const pub_follow_list list = pub_follow_list_of(book);
+    return pub_follow_list_source(&list, record);
 }
 
 bool pub_follow_number_is_typed(const publications_book *book, const publications_record *record) {
-    const publications_record *source = source_of(book, record);
-    return source != NULL && source->remote_id_bytes != 0 && source->is_number_typed != 0;
+    const pub_follow_list list = pub_follow_list_of(book);
+    return pub_follow_list_is_typed(&list, record);
 }
 
 core_str_t pub_follow_typed_number_of(const publications_book *book, const publications_record *record) {
@@ -57,11 +47,21 @@ const publications_record *pub_follow_live_before(const pub_follow_state *follow
     return best;
 }
 
+static void note_withdrawal(const pub_follow_facts *facts, const uint8_t post_id[EDITORIAL_ID_BYTES], pub_follow_next *next) {
+    const posting_book_pub *online = facts->content == NULL ? NULL : posting_book_online(facts->content->pubs, post_id);
+    const publications_record *record = online == NULL || facts->pubs == NULL ? NULL : publications_by_id(facts->pubs, online->pub_id);
+    if (record == NULL) return;
+    next->is_withdrawn = pub_follow_withdrawal_stands(facts->follow, record->pub_id, record->channel) ? 1u : 0u;
+    next->withdrawn_for = pub_follow_withdrawn_for(facts->follow, record->pub_id, record->channel);
+}
+
 pub_follow_next pub_follow_next_change(const pub_follow_facts *facts, const uint8_t post_id[EDITORIAL_ID_BYTES], uint8_t channel) {
     const pub_follow_before before = {.revision = UINT32_MAX, .channel = channel};
     const publications_record *live = pub_follow_live_before(facts->follow, facts->pubs, post_id, before);
-    pub_follow_next next = {0};
+    pub_follow_next next = {.hold = PUB_FOLLOW_HOLD_CHANNEL};
+    note_withdrawal(facts, post_id, &next);
     if (live == NULL) return next;
+    next.hold = pub_follow_send_hold(facts->pubs, facts->content, live);
     if (pub_follow_change_hold(facts->pubs, facts->content, live) == PUB_FOLLOW_HOLD_PLACE) {
         next.is_moved = sent_place_stands(&(sent_place_source){.content = facts->content}, live);
     }
@@ -99,6 +99,7 @@ const publications_record *pub_follow_number_owner(const pub_follow_state *state
 }
 
 core_str_t pub_follow_number_before(const publications_book *book, const publications_record *record) {
-    const publications_record *best = record_before(book, record);
+    const pub_follow_list list = pub_follow_list_of(book);
+    const publications_record *best = pub_follow_list_before(&list, record);
     return best == NULL ? (core_str_t){NULL, 0} : publications_remote_id(book, best);
 }

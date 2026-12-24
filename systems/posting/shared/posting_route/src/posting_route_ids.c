@@ -51,10 +51,15 @@ static bool names_a_slot(uint16_t route_id, uint8_t channel) {
     return route_id <= POSTING_ROUTE_ROUTES && channel >= 1 && channel <= POSTING_ROUTE_CHANNELS;
 }
 
+static void replace_ids(posting_route_ids *held, posting_route_ids *before, const posting_route_ids *ids) {
+    if (!posting_route_same_place(held, ids)) *before = *held;
+    *held = *ids;
+}
+
 bool posting_route_take_ids(posting_route_table *table, const posting_route_ids *ids) {
     if (!names_a_slot(ids->route_id, ids->channel)) return false;
-    if (ids->route_id == 0) table->channel_route_ids[ids->channel - 1u] = *ids;
-    else table->route_slot_ids[ids->route_id - 1u] = *ids;
+    if (ids->route_id == 0) replace_ids(&table->channel_route_ids[ids->channel - 1u], &table->channel_ids_before[ids->channel - 1u], ids);
+    else replace_ids(&table->route_slot_ids[ids->route_id - 1u], &table->route_ids_before[ids->route_id - 1u], ids);
     return true;
 }
 
