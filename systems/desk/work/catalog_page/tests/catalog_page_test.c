@@ -24,7 +24,9 @@ static void t_catalog_page_pins_layouts(ctest_t *test) {
     CHECK_EQ_U64(test, sizeof(work_site_looking_set), 80);
     CHECK_EQ_U64(test, offsetof(work_page_plan_loaded, reserved), 85);
     CHECK_EQ_U64(test, offsetof(work_site_looking_set, reserved), 78);
-    CHECK_EQ_U64(test, offsetof(work_page_asked, reserved), 82);
+    CHECK_EQ_U64(test, offsetof(work_page_asked, flags), 82);
+    CHECK_EQ_U64(test, offsetof(work_page_asked, reserved), 83);
+    CHECK_EQ_U64(test, offsetof(work_page_asked, at_y), 86);
 }
 
 static void t_catalog_page_pins_limits(ctest_t *test) {

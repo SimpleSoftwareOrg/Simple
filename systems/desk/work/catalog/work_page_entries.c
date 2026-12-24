@@ -64,7 +64,10 @@ static const ev_field work_page_asked_fields[] = {
      .bounded = true, .low = 0, .high = WORK_PAGE_PARTS_MAX - 1},
     {.name = "state", .scalar = EV_U8, .offset = offsetof(work_page_asked, state), .count = 1,
      .bounded = true, .low = WORK_PAGE_STATE_LOADING, .high = WORK_PAGE_STATE_MOST},
-    {.name = "reserved", .scalar = EV_U8, .role = EV_RESERVED, .offset = offsetof(work_page_asked, reserved), .count = 6},
+    {.name = "flags", .scalar = EV_U8, .offset = offsetof(work_page_asked, flags), .count = 1, .bounded = true, .low = 0, .high = WORK_PAGE_ASKED_FLAGS},
+    {.name = "reserved", .scalar = EV_U8, .role = EV_RESERVED, .offset = offsetof(work_page_asked, reserved), .count = 1},
+    {.name = "at_x", .scalar = EV_U16, .offset = offsetof(work_page_asked, at_x), .count = 1},
+    {.name = "at_y", .scalar = EV_U16, .offset = offsetof(work_page_asked, at_y), .count = 1},
 };
 
 static const ev_field work_page_stopped_fields[] = {

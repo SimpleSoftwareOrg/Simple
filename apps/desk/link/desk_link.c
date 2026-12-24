@@ -7,7 +7,7 @@ enum { DESK_LINK_MODE = 0644 };
 
 static const char desk_link_before[] =
     "<!doctype html><html lang=en><meta charset=utf-8><title>Desk start</title><h1>Desk</h1><p><a rel=noreferrer href=\"";
-static const char desk_link_after[] = "\">Open the job page</a></p></html>\n";
+static const char desk_link_after[] = "</a></p></html>\n";
 
 static core_str_t desk_link_name(const char *name) {
     return core_str_from_cstr(name);
@@ -61,6 +61,8 @@ bool desk_link_page(core_buf_t *out, const deskplan_start_t *start) {
     core_buf_put_str(out, desk_link_name("https://"));
     core_buf_put(out, start->host, start->host_len);
     core_buf_put_str(out, path);
+    core_buf_put_str(out, desk_link_name("\">"));
+    core_buf_put_str(out, desk_link_name(desk_pages_start_link));
     core_buf_put_str(out, desk_link_name(desk_link_after));
     return !core_buf_overflow(out);
 }
