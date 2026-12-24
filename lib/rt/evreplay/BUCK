@@ -78,6 +78,8 @@ c_test(name = "evreplay_steps_test", srcs = ["tests/evreplay_steps_test.c"], dep
 
 c_test(name = "evreplay_link_test", srcs = ["tests/evreplay_link_test.c"], deps = _TEST_DEPS)
 
+c_test(name = "evreplay_stride_test", srcs = ["tests/evreplay_stride_test.c"], deps = _TEST_DEPS)
+
 c_test(name = "evreplay_import_test", srcs = ["tests/evreplay_import_test.c"], deps = _TEST_DEPS)
 
 c_test(name = "evreplay_file_test", srcs = ["tests/evreplay_file_test.c"], deps = _TEST_DEPS)

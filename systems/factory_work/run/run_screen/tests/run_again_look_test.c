@@ -26,6 +26,13 @@ static void add_follower(uint8_t phase) {
     look_kit_ledger.used = 2;
 }
 
+static void keep_the_parent_patch(const run_ledger_row *row) {
+    look_kit_ledger.rows[1] = *row;
+    look_kit_ledger.rows[1].run_id = OLDER;
+    look_kit_ledger.rows[1].parent = 0;
+    look_kit_ledger.used = 2;
+}
+
 static bool is_offered(const char *place) {
     if (!look_kit_emits() || !look_kit_has(OFFERED) || !look_kit_has(place) || look_kit_has(NOWHERE)) return false;
     return look_kit_has("\"patch_top\",\"run_log_area\"");
@@ -92,6 +99,10 @@ static void t_the_page_says_where_the_run_stands(ctest_t *test) {
     run_ledger_row *row = open_patch();
     CHECK(test, chain_is_empty());
     row->parent = OLDER;
+    CHECK(test, chain_is("\"chain\":\"Started from the patch of run 990.\""));
+    keep_the_parent_patch(row);
+    CHECK(test, chain_is("\"chain\":\"Started from the patch of run 990. No change against it.\""));
+    look_kit_ledger.rows[1].patch[0]++;
     CHECK(test, chain_is("\"chain\":\"Started from the patch of run 990.\""));
     row->tries = RUN_TRIES_MAX;
     CHECK(test, chain_is("\"chain\":\"Three tries were made from this patch. Finish it by hand, or start the issue again.\""));

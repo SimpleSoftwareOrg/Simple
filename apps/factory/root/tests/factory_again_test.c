@@ -121,6 +121,19 @@ static void t_a_never_started_note_with_agy_is_not_published(ctest_t *test) {
     check_never_started(test, AGAIN_AGY);
 }
 
+static bool said_unchanged(void) {
+    if (!continued()) return false;
+    again_bench_newer(false, false);
+    if (!again_bench_waited()) return false;
+    return again_bench_says("run", follower.run_id, with_run("No change against run ", parent.run_id));
+}
+
+static void t_a_note_that_changed_nothing_is_said_to_have(ctest_t *test) {
+    CHECK(test, first_ready(AGAIN_OPENCODE));
+    CHECK(test, said_unchanged());
+    CHECK(test, again_bench_close());
+}
+
 static void t_a_follow_up_with_opencode_goes_the_whole_way(ctest_t *test) {
     check_follow_up(test, AGAIN_OPENCODE);
     check_publish(test, follower.run_id, true);
@@ -186,6 +199,7 @@ static void t_a_report_that_repeats_the_note_is_shown_with_agy(ctest_t *test) {
 }
 
 CTEST_SUITE("factory_again",
+            {"a_note_that_changed_nothing_is_said_to_have", t_a_note_that_changed_nothing_is_said_to_have},
             {"a_never_started_note_with_opencode_is_not_published",
              t_a_never_started_note_with_opencode_is_not_published},
             {"a_never_started_note_with_agy_is_not_published",

@@ -97,7 +97,7 @@ static void t_the_key_page_has_no_inline_script(ctest_t *test) {
     CHECK(test, has(keys_page_text(), "<script type=\"module\" src=\"/keys/app.js\"></script>"));
     CHECK(test, has(keys_page_text(), "<link rel=\"stylesheet\" href=\"/keys/app.css\">"));
     CHECK(test, has(keys_page_text(), "<a id=\"notice-link\" href=\"/keys\" hidden>"));
-    CHECK_EQ_U64(test, keys_count(keys_page_text(), "href=\""), 2);
+    CHECK_EQ_U64(test, keys_count(keys_page_text(), "href=\""), 7);
     CHECK_EQ_U64(test, keys_count(keys_page_text(), "src=\""), 1);
 }
 
@@ -106,7 +106,7 @@ static void t_the_key_field_is_the_browsers_own(ctest_t *test) {
     CHECK(test, has(keys_page_text(), "<dialog id=\"sheet\""));
     CHECK_EQ_U64(test, keys_count(keys_page_text(), "<input"), 1);
     CHECK(test, has(keys_script_text(), "byId(\"sheet\").showModal()"));
-    CHECK(test, has(keys_script_text(), "await openShell(\"keys\", deeds, byId(\"value\"))"));
+    CHECK(test, has(keys_script_text(), "await openShell(\"keys\", deeds, byId(\"value\"), [\"keys\", \"ask\"])"));
 }
 
 static void t_jui_gets_no_address_it_could_send_its_recording_to(ctest_t *test) {
@@ -116,7 +116,9 @@ static void t_jui_gets_no_address_it_could_send_its_recording_to(ctest_t *test) 
     CHECK(test, has(keys_shell_text(), "layout: `${base}catalogs/site.json`"));
     CHECK(test, has(keys_shell_text(), "window.addEventListener(\"paste\", guard, true)"));
     CHECK(test, has(keys_shell_text(), "window.addEventListener(\"drop\", guard, true)"));
-    CHECK(test, has(keys_page_text(), "<meta name=\"jui\" content=\"/ui/fdd6de178044/\">"));
+    CHECK(test, has(keys_page_text(), "<meta name=\"jui\" content=\"/ui/bdb39dca5386/\">"));
+    CHECK_EQ_U64(test, keys_count(keys_page_text(), "<link rel=\"modulepreload\" href=\"/ui/bdb39dca5386/js/"), 5);
+    CHECK_EQ_U64(test, keys_count(keys_page_text(), "rel=\"modulepreload\""), 5);
     CHECK(test, !has(keys_shell_text(), "keys"));
 }
 
@@ -180,7 +182,7 @@ typedef struct page_name {
     char text[PAGE_NAME_BYTES];
 } page_name;
 
-static const char *const browser_names[] = {"Blob", "Boolean", "Date", "Map", "Number", "Promise", "String", "fetch", "import",
+static const char *const browser_names[] = {"Blob", "Boolean", "Date", "Map", "Number", "Promise", "Set", "String", "fetch", "import",
                                             "matchMedia", "setTimeout", "clearTimeout"};
 
 static bool name_byte(unsigned char byte) {
