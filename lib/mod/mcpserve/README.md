@@ -53,7 +53,11 @@ record is folded.
    today's tool error with its text. The service reader may call only the tools of `service_tools` in Front's own server
    row (`declare.table`; no row or no list: none); any other call is answered `Refused: this service token may not use this
    action. Nothing changed.` before anything is parked, asked or sent, so the log holds the request with its identity 2
-   and the refusal (`http.send`). A reader is caller 2 with the service email, a logged caller 3, a signed-in
+   and the refusal (`http.send`). What the module answers without a call (5) reaches a verified service token of enforce
+   mode only when it is the reader's greeting: `initialize` or a notification. Everything else there, `tools/list`, `ping`,
+   an unknown method, tool or action, an old tool name and a broken body included, is a bare 403, and so is every such
+   request of another service token (`mcpserve_may_hear`, `src/mcpserve_hear.c`). People, callers without a verified
+   sign-in and log mode hear what they always heard. A reader is caller 2 with the service email, a logged caller 3, a signed-in
    person 1.
 7. A caller in `caller.emails` gets the envelope at once: `call.request {ticket {conn, person, tool row, caller},
    starts, address, args}` on the slot of the tool's system, then `mcpserve.pending {state 1}`. A caller not in the
@@ -162,6 +166,8 @@ bytes it is about to send, and the blob driver serves only content that hashes t
 | File | Proves |
 |---|---|
 | `tests/mcpserve_answer_test.c` | `initialize`, `tools/list`, notifications, broken bodies and empty headers as today; damage |
+| `tests/mcpserve_service_test.c` | the reader's calls: a listed tool sent, one not listed or no list refused with one answer and nothing parked or asked, a person not held to the list |
+| `tests/mcpserve_hear_test.c` | the reader greeted as a person is and given a bare 403 for 24 other requests, other protocol versions and a long id; another service token given nothing; a person, a logged and an expired caller answered as today |
 | `tests/mcpserve_call_test.c` | the envelope and its arguments as today, the book of its seq, readers, logged callers, refusals, 403, failures, a tool of an unbound system unknown |
 | `tests/mcpserve_park_test.c` | parking, the ask, resuming, refusals, T3, T4, a restart, an answer after the wait ended |
 | `tests/mcpserve_clock_test.c` | the wall clock set back and forward, long stalls, unknown time |

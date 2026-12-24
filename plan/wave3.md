@@ -80,7 +80,7 @@ The reader calls `clubd` as a person like any other caller: through the sign-in 
 credential, which maps to one person record named for the reader. Every invoice it submits is attributed to that
 person in `CLUB_CALLED`. It holds far fewer rights than a person: it may call only `invoices` `submit_file`,
 `list_files` and `submit_reading` (`service_tools` of Front's server row). Every other call is refused before it
-reaches a subsystem.
+reaches a subsystem. Of what the door answers by itself it gets the greeting (`initialize`, notifications) and nothing else.
 
 ## 5. Subsystems
 

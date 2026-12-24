@@ -90,7 +90,8 @@ today's `is_reader_email` against the reader's address.
 The token itself (signature, issuer, audience, times, the email and client claims, whether the client id is the
 reader's) is checked by `lib/edge/tokencheck` at the edge, which stores only the verdict, the class, the identity and
 the parts. Which tools an admitted service may call is `mcpserve`'s to decide (`declare_service_may`, `lib/view/declare`); it answers with
-`caller_refuse_action`, a `REFUSED` admission without an email. Whether an admitted email belongs to a person, and adding a new one, is the directory's (`caller.directory`
+`caller_refuse_action`, a `REFUSED` admission without an email. `caller_is_service(check)` is true for a verified service token of enforce
+mode, the reader or another one, and false for everybody else; log mode has no services. Whether an admitted email belongs to a person, and adding a new one, is the directory's (`caller.directory`
 and the `people` subsystem of the directory system); "no people list" comes after the admission, as in today's
 `find_caller`.
 
@@ -108,7 +109,7 @@ and the `people` subsystem of the directory system); "no people list" comes afte
 
 `caller_admit_test` (every row of the decision table, every text byte for byte), `caller_closed_test` (all 256
 values of `checked`, `present`, `mode`, `verdict` with every class, `verdict_class`, `identity`; NULL check, NULL
-parts, unreadable spans), `caller_email_test`, `caller_name_test`, `caller_words_test`, and the fuzz target
+parts, unreadable spans), `caller_email_test`, `caller_name_test`, `caller_words_test`, `caller_service_test`, and the fuzz target
 `caller_admit_fuzz` over arbitrary check bytes and parts: a pass only from a well-formed check that today's rule
 admits, the email of a pass is the span it came from, every refusal has its text, `caller_name` writes exactly the
 expected name or nothing, equality is symmetric, reflexive, case-blind for ASCII letters only and equals the reserved
