@@ -41,7 +41,7 @@ enum {
 enum { DESK_APP_WORD_WAIT_US = 5000000 };
 
 typedef struct desk_app_word {
-    int64_t deadline_us;
+    uint64_t deadline_ms;
     uint32_t number;
     uint8_t state;
 } desk_app_word;

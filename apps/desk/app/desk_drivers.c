@@ -287,6 +287,7 @@ static desk_app_mon_req desk_app_take_mon(desk_app *app) {
 
 void desk_app_fail_head(desk_app *app, uint32_t error_code) {
     desk_app_mon_req head = desk_app_take_mon(app);
+    app->mon_word.state = DESK_WORD_NONE;
     desk_app_send_fail_input(app, head.request_id, error_code);
 }
 
