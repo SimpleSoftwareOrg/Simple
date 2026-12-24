@@ -75,6 +75,10 @@ static bool spoken_schedule(spoken_turn *turn) {
     return spoken_call("schedule", turn, ",\"at\":\"now\"");
 }
 
+static bool spoken_reject(spoken_turn *turn) {
+    return spoken_call("reject", turn, "");
+}
+
 static bool spoken_withdraw(spoken_turn *turn) {
     return spoken_call("withdraw", turn, "");
 }
@@ -130,7 +134,7 @@ static const spoken_verb spoken_verbs[] = {
     {"show", spoken_show},         {"edit", spoken_edit},     {"approve", spoken_approve}, {"schedule", spoken_schedule},
     {"withdraw", spoken_withdraw}, {"delete", spoken_delete}, {"remove", spoken_delete}, {"resolve", spoken_resolve},
     {"correct", spoken_correct},   {"do what its answer says", spoken_do_the_answer},
-    {"route_ids_set", spoken_place},
+    {"route_ids_set", spoken_place}, {"reject", spoken_reject},
 };
 
 static bool spoken_is_word(const char *sentence, const char *place, size_t length) {
@@ -191,6 +195,15 @@ static void spoken_pub(const char *row, spoken_turn *turn) {
     if (place != NULL) (void)snprintf(turn->pub, sizeof turn->pub, "%.32s", strchr(place, '=') + 1);
 }
 
+static void spoken_first_way(char *words) {
+    static const char right[] = "if the old text is right, or ";
+    char *other;
+    if (strncmp(words, right, strlen(right)) != 0) return;
+    memmove(words, words + strlen(right), strlen(words + strlen(right)) + 1u);
+    other = strstr(words, "; if ");
+    if (other != NULL) *other = '\0';
+}
+
 static bool spoken_say(uint32_t number, const char *row, const char *sentence) {
     static char words[SPOKEN_SENTENCE];
     spoken_turn turn = {.number = number};
@@ -199,6 +212,7 @@ static bool spoken_say(uint32_t number, const char *row, const char *sentence) {
     (void)snprintf(words, sizeof words, "%s", sentence);
     spoken_pub(row, &turn);
     spoken_message(row, &turn);
+    spoken_first_way(words);
     spoken_cut(words);
     return spoken_steps(&turn, words);
 }
@@ -239,6 +253,13 @@ static bool spoken_row(uint32_t number, const char *row) {
 bool club_life_spoken_alert(uint32_t number) {
     static char row[CLUB_LIFE_ADVICE_BYTES];
     return spoken_find(number, false, row) && spoken_row(number, row);
+}
+
+bool club_life_spoken_alert_if_wrong(uint32_t number) {
+    static const char wrong[] = "; if it is wrong, ";
+    static char row[CLUB_LIFE_ADVICE_BYTES];
+    const char *way = spoken_find(number, false, row) ? strstr(row, wrong) : NULL;
+    return way != NULL && spoken_say(number, row, way + strlen(wrong));
 }
 
 bool club_life_spoken_waiting(uint32_t number) {
