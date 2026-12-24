@@ -29,10 +29,17 @@ static approval_words_will will_change(const posting_ask_run *run, const posts_e
     return (approval_words_will){.kind = APPROVAL_WORDS_CHANGES, .waits = waits_for(run, entry)};
 }
 
+static bool pause_holds(const posting_ask_outlook *found, int64_t ends_utc) {
+    const week_batch_outlook *leaves = &found->leaves;
+    if (found->post.will.kind == APPROVAL_WORDS_CHANGES) return true;
+    if (found->post.will.kind != APPROVAL_WORDS_GOES_OUT || (found->post.will.waits & APPROVAL_WORDS_WAITS_PERSON) != 0) return false;
+    return ends_utc > (leaves->kind == WEEK_BATCH_OUTLOOK_HELD ? leaves->latest_utc : leaves->due_utc);
+}
+
 static void note_pause(const posting_ask_run *run, const posts_entry *entry, posting_ask_outlook *found) {
     const int64_t now_utc = run->now_us / 1000000;
     const uint64_t left_s = posting_stops_pause_left_s(&run->facts.alerts->stops, entry->channel, now_utc);
-    if (left_s == 0 || found->post.will.kind != APPROVAL_WORDS_CHANGES) return;
+    if (left_s == 0 || !pause_holds(found, now_utc + (int64_t)left_s)) return;
     found->post.will.waits |= APPROVAL_WORDS_WAITS_PAUSE;
     found->leaves = (week_batch_outlook){.kind = WEEK_BATCH_OUTLOOK_PLANNED, .due_utc = now_utc + (int64_t)left_s};
 }
@@ -102,6 +109,7 @@ static void judge(const posting_ask_run *run, const posts_entry *entry, posting_
         found->post.will = (approval_words_will){.kind = APPROVAL_WORDS_DOES_NOTHING, .hold = PUB_FOLLOW_HOLD_CHANNEL};
     } else {
         will_send(run, entry, found);
+        note_pause(run, entry, found);
     }
 }
 

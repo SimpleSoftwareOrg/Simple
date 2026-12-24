@@ -48,6 +48,11 @@ static const after_row AFTER_NEW[] = {
     {.will = {.kind = APPROVAL_WORDS_GOES_OUT, .waits = APPROVAL_WORDS_WAITS_SWITCH | APPROVAL_WORDS_WAITS_STOPPED}, .plan = POSTING_WHEN_PLAN_TIME,
      .said = "after approve: nothing goes out while this channel is stopped, `alerts` says why, and while publishing is switched off; when all of this"
              " has changed in time, it goes out by itself on @\n"},
+    {.will = {.kind = APPROVAL_WORDS_GOES_OUT, .waits = APPROVAL_WORDS_WAITS_PAUSE}, .plan = POSTING_WHEN_PLAN_TIME,
+     .said = "after approve: it goes out by itself when the pause that this channel asked for is over, if that is in time, at the earliest on @\n"},
+    {.will = {.kind = APPROVAL_WORDS_GOES_OUT, .waits = APPROVAL_WORDS_WAITS_PAUSE | APPROVAL_WORDS_WAITS_SWITCH}, .plan = POSTING_WHEN_PLAN_TIME,
+     .said = "after approve: nothing goes out while publishing is switched off; when it is switched on in time, it goes out by itself when the pause"
+             " that this channel asked for is over, if that is in time, at the earliest on @\n"},
 };
 
 static const after_row AFTER_LIVE[] = {
@@ -58,10 +63,11 @@ static const after_row AFTER_LIVE[] = {
      .said = "after approve: nothing goes out while this channel is stopped, `alerts` says why; when it runs again in time, the change goes out by"
              " itself at once\n"},
     {.will = {.kind = APPROVAL_WORDS_CHANGES, .waits = APPROVAL_WORDS_WAITS_PAUSE}, .plan = POSTING_WHEN_PLAN_TIME,
-     .said = "after approve: the change goes out by itself when the pause that this channel asked for is over, at the earliest on @\n"},
+     .said = "after approve: the change goes out by itself when the pause that this channel asked for is over, if that is in time, at the"
+             " earliest on @\n"},
     {.will = {.kind = APPROVAL_WORDS_CHANGES, .waits = APPROVAL_WORDS_WAITS_PAUSE | APPROVAL_WORDS_WAITS_SWITCH}, .plan = POSTING_WHEN_PLAN_TIME,
      .said = "after approve: nothing goes out while publishing is switched off; when it is switched on in time, the change goes out by itself when"
-             " the pause that this channel asked for is over, at the earliest on @\n"},
+             " the pause that this channel asked for is over, if that is in time, at the earliest on @\n"},
     {.will = {.kind = APPROVAL_WORDS_DOES_NOTHING, .hold = PUB_FOLLOW_HOLD_TYPED},
      .said = "after approve: Simple changes nothing online, a person has to change the post there: the number of the message online was typed by"
              " hand\n"},

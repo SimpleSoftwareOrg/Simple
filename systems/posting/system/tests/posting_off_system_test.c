@@ -201,7 +201,7 @@ static void off_sheet_says(ctest_t *test, int64_t ends_utc) {
     const int64_t local = ends_utc + OFF_LOCAL_S;
     char words[256];
     (void)snprintf(words, sizeof words, "after approve: the change goes out by itself when the pause that this channel asked for is over,"
-                   " at the earliest on Friday, 15 January 2027 at %02u:%02u\n", (unsigned)(local / 3600 % 24), (unsigned)(local / 60 % 60));
+                   " if that is in time, at the earliest on Friday, 15 January 2027 at %02u:%02u\n", (unsigned)(local / 3600 % 24), (unsigned)(local / 60 % 60));
     CHECK(test, strstr(walk_now()->shown, ends_utc == 0 ? AT_ONCE : words) != NULL);
 }
 

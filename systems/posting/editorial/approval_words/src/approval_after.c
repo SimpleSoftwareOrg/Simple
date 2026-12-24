@@ -66,14 +66,16 @@ static void put_left(posting_view_buf *buf, const approval_words_will *will) {
     posting_view_buf_cstr(buf, LEFT_TO_A_PERSON[will->hold]);
 }
 
-static void put_change(posting_view_buf *buf, const approval_words_will *will, const posting_when_plan *plan) {
-    posting_view_buf_cstr(buf, "the change goes out by itself ");
-    if ((will->waits & APPROVAL_WORDS_WAITS_PAUSE) == 0) {
-        posting_view_buf_cstr(buf, "at once");
-        return;
-    }
-    posting_view_buf_cstr(buf, "when the pause that this channel asked for is over, at the earliest on ");
+static bool put_pause(posting_view_buf *buf, const approval_words_will *will, const posting_when_plan *plan) {
+    if ((will->waits & APPROVAL_WORDS_WAITS_PAUSE) == 0) return false;
+    posting_view_buf_cstr(buf, " when the pause that this channel asked for is over, if that is in time, at the earliest on ");
     posting_when_put_time(buf, &plan->leaves);
+    return true;
+}
+
+static void put_change(posting_view_buf *buf, const approval_words_will *will, const posting_when_plan *plan) {
+    posting_view_buf_cstr(buf, "the change goes out by itself");
+    if (!put_pause(buf, will, plan)) posting_view_buf_cstr(buf, " at once");
 }
 
 static void put_new(posting_view_buf *buf, const approval_words_will *will, const posting_when_plan *plan) {
@@ -82,7 +84,7 @@ static void put_new(posting_view_buf *buf, const approval_words_will *will, cons
         posting_view_buf_cstr(buf, "it still has to be scheduled");
     } else {
         posting_view_buf_cstr(buf, by_hand ? "it is planned by itself" : "it goes out by itself");
-        put_moment(buf, plan);
+        if (!put_pause(buf, will, plan)) put_moment(buf, plan);
     }
     if (by_hand) posting_view_buf_cstr(buf, BY_A_PERSON);
 }
