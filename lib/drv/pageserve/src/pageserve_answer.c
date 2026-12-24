@@ -1,0 +1,166 @@
+#include <stdbool.h>
+#include <stddef.h>
+#include <stdint.h>
+#include <string.h>
+
+#include "lib/drv/pageserve/src/pageserve_internal.h"
+
+typedef struct pageserve_reason {
+    uint16_t status;
+    const char *line;
+} pageserve_reason;
+
+static const pageserve_reason PAGESERVE_REASONS[] = {
+    {PAGESERVE_OK, "HTTP/1.1 200 OK\r\n"},
+    {PAGESERVE_BAD_REQUEST, "HTTP/1.1 400 Bad Request\r\n"},
+    {WEBHEAD_UNAUTHORIZED, "HTTP/1.1 401 Unauthorized\r\n"},
+    {PAGESERVE_FORBIDDEN, "HTTP/1.1 403 Forbidden\r\n"},
+    {PAGESERVE_NOT_FOUND, "HTTP/1.1 404 Not Found\r\n"},
+    {PAGESERVE_METHOD, "HTTP/1.1 405 Method Not Allowed\r\nAllow: GET\r\n"},
+    {PAGESERVE_TOO_MANY, "HTTP/1.1 429 Too Many Requests\r\nRetry-After: 10\r\n"},
+    {PAGESERVE_HEAD_TOO_LARGE, "HTTP/1.1 431 Request Header Fields Too Large\r\n"},
+    {PAGESERVE_UNAVAILABLE, "HTTP/1.1 503 Service Unavailable\r\nRetry-After: 2\r\n"}};
+
+static const char PAGESERVE_POLICY[] =
+    "default-src 'none'; script-src 'self' 'wasm-unsafe-eval'; worker-src 'self'; connect-src 'self' blob:; img-src 'self'; "
+    "style-src 'self' 'sha256-wWTPfh8lqGPmQYpjl/NBs/vuOlWkMcWNUo/aownqFNQ='; form-action 'none'; frame-ancestors 'none'; "
+    "base-uri 'none'";
+
+static const char PAGESERVE_SHIELD[] =
+    "Referrer-Policy: no-referrer\r\n"
+    "X-Content-Type-Options: nosniff\r\n"
+    "Cross-Origin-Resource-Policy: same-origin\r\n"
+    "Cross-Origin-Opener-Policy: same-origin\r\n"
+    "Strict-Transport-Security: max-age=31536000\r\n"
+    "Permissions-Policy: camera=(), microphone=(), geolocation=()\r\n"
+    "Connection: close\r\n";
+
+static const char PAGESERVE_NOT_KEPT[] = "Cache-Control: no-store\r\n";
+static const char PAGESERVE_KEPT[] = "Cache-Control: private, max-age=31536000, immutable\r\n";
+static const char PAGESERVE_JSON[] = "application/json";
+static const char PAGESERVE_HTML[] = "text/html; charset=utf-8";
+static const char PAGESERVE_NOTHING[] = "{}";
+static const char PAGESERVE_SIGNED_IN_PAGE[] =
+    "<!doctype html>\n<html lang=\"en\">\n<meta charset=\"utf-8\">\n"
+    "<meta name=\"viewport\" content=\"width=device-width, initial-scale=1\">\n"
+    "<title>Signed in</title>\n<p>You are signed in. Go back to the other page.</p>\n</html>\n";
+
+core_str_t pageserve_policy(void) {
+    return (core_str_t){.ptr = PAGESERVE_POLICY, .len = sizeof PAGESERVE_POLICY - 1u};
+}
+
+static const char *pageserve_status_line(uint16_t status) {
+    for (size_t index = 0; index < sizeof PAGESERVE_REASONS / sizeof PAGESERVE_REASONS[0]; index++) {
+        if (PAGESERVE_REASONS[index].status == status) return PAGESERVE_REASONS[index].line;
+    }
+    return PAGESERVE_REASONS[sizeof PAGESERVE_REASONS / sizeof PAGESERVE_REASONS[0] - 1u].line;
+}
+
+static void pageserve_put(core_buf_t *lead, const char *text) {
+    core_buf_put_str(lead, core_str_from_cstr(text));
+}
+
+static bool pageserve_lead_write(pageserve_slot *slot, const pageserve_reply *reply) {
+    core_buf_t lead;
+    if (!core_buf_init(&lead, slot->lead, sizeof slot->lead)) return false;
+    pageserve_put(&lead, pageserve_status_line(reply->status));
+    pageserve_put(&lead, "Content-Type: ");
+    pageserve_put(&lead, reply->type);
+    pageserve_put(&lead, "\r\nContent-Length: ");
+    core_buf_put_u64(&lead, reply->len);
+    pageserve_put(&lead, "\r\nContent-Security-Policy: ");
+    pageserve_put(&lead, PAGESERVE_POLICY);
+    pageserve_put(&lead, "\r\n");
+    pageserve_put(&lead, reply->kept ? PAGESERVE_KEPT : PAGESERVE_NOT_KEPT);
+    pageserve_put(&lead, PAGESERVE_SHIELD);
+    pageserve_put(&lead, "\r\n");
+    slot->lead_len = core_buf_len(&lead);
+    return !core_buf_overflow(&lead);
+}
+
+static void pageserve_begin_send(pageserve *driver, uint32_t index, const pageserve_reply *reply) {
+    pageserve_slot *slot = &driver->slots[index];
+    uint64_t now = pageserve_now(driver);
+    pageserve_wipe(slot->head, sizeof slot->head);
+    if (!pageserve_lead_write(slot, reply)) {
+        pageserve_close(driver, index);
+        return;
+    }
+    slot->rest = reply->bytes;
+    slot->rest_len = reply->len;
+    slot->lead_sent = 0;
+    slot->phase = PAGESERVE_SENDING;
+    slot->blocked = false;
+    slot->drain = reply->status != PAGESERVE_OK;
+    slot->deadline_ms = pageserve_later(now, PAGESERVE_STALL_MS);
+    slot->until_ms = pageserve_later(now, PAGESERVE_ANSWER_MS);
+}
+
+void pageserve_refuse(pageserve *driver, uint32_t index, uint16_t status) {
+    pageserve_reply reply = {.status = status, .kept = false, .type = PAGESERVE_JSON, .bytes = PAGESERVE_NOTHING,
+                             .len = sizeof PAGESERVE_NOTHING - 1u};
+    pageserve_begin_send(driver, index, &reply);
+}
+
+static void pageserve_answer_file(pageserve *driver, uint32_t index, const pageserve_place *place) {
+    pageserve_reply reply = {.status = PAGESERVE_OK, .kept = place->kept, .type = place->file->type, .bytes = NULL,
+                             .len = place->file->len};
+    memcpy(&reply.bytes, &place->file->bytes, sizeof reply.bytes);
+    pageserve_begin_send(driver, index, &reply);
+}
+
+void pageserve_answer(pageserve *driver, uint32_t index, const pageserve_place *place) {
+    pageserve_reply page = {.status = PAGESERVE_OK, .kept = false, .type = PAGESERVE_HTML, .bytes = driver->shell,
+                            .len = driver->shell_len};
+    if (place->route == PAGESERVE_ROUTE_FILE) {
+        pageserve_answer_file(driver, index, place);
+        return;
+    }
+    if (place->route == PAGESERVE_ROUTE_SIGNED_IN) {
+        page.bytes = PAGESERVE_SIGNED_IN_PAGE;
+        page.len = sizeof PAGESERVE_SIGNED_IN_PAGE - 1u;
+    }
+    pageserve_begin_send(driver, index, &page);
+}
+
+static plis_rc_t pageserve_send_some(pageserve *driver, uint32_t index) {
+    pageserve_slot *slot = &driver->slots[index];
+    bool leading = slot->lead_sent < slot->lead_len;
+    const char *bytes = leading ? slot->lead + slot->lead_sent : slot->rest;
+    size_t len = leading ? slot->lead_len - slot->lead_sent : slot->rest_len;
+    size_t taken = 0;
+    plis_rc_t sent = plis_send(driver->config.listener, index, bytes, len, &taken);
+    if (sent != PLIS_OK) return sent;
+    if (taken == 0 || taken > len) return PLIS_NET;
+    if (leading) {
+        slot->lead_sent += taken;
+    } else {
+        slot->rest += taken;
+        slot->rest_len -= taken;
+    }
+    slot->deadline_ms = pageserve_later(pageserve_now(driver), PAGESERVE_STALL_MS);
+    return PLIS_OK;
+}
+
+static void pageserve_sent(pageserve *driver, uint32_t index) {
+    pageserve_slot *slot = &driver->slots[index];
+    if (slot->drain && !slot->signed_in) (void)pageserve_discard_ended(driver, index);
+    if (!slot->drain || !slot->signed_in) {
+        pageserve_close(driver, index);
+        return;
+    }
+    slot->phase = PAGESERVE_DRAINING;
+    slot->deadline_ms = pageserve_later(pageserve_now(driver), PAGESERVE_DRAIN_MS);
+}
+
+void pageserve_send(pageserve *driver, uint32_t index) {
+    pageserve_slot *slot = &driver->slots[index];
+    plis_rc_t sent = PLIS_OK;
+    while (sent == PLIS_OK && (slot->lead_sent < slot->lead_len || slot->rest_len > 0)) sent = pageserve_send_some(driver, index);
+    slot->blocked = sent == PLIS_AGAIN;
+    if (sent == PLIS_OK) {
+        pageserve_sent(driver, index);
+    } else if (sent != PLIS_AGAIN || !slot->signed_in || pageserve_now(driver) >= slot->until_ms) {
+        pageserve_close(driver, index);
+    }
+}

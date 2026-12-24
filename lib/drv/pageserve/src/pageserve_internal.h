@@ -1,0 +1,67 @@
+#ifndef LIB_DRV_PAGESERVE_SRC_PAGESERVE_INTERNAL_H
+#define LIB_DRV_PAGESERVE_SRC_PAGESERVE_INTERNAL_H
+
+#include <stdbool.h>
+#include <stddef.h>
+#include <stdint.h>
+
+#include "lib/base/core/buf.h"
+#include "lib/drv/pageserve/pageserve.h"
+
+enum {
+    PAGESERVE_OK = 200,
+    PAGESERVE_BAD_REQUEST = 400,
+    PAGESERVE_FORBIDDEN = 403,
+    PAGESERVE_NOT_FOUND = 404,
+    PAGESERVE_METHOD = 405,
+    PAGESERVE_TOO_MANY = 429,
+    PAGESERVE_HEAD_TOO_LARGE = 431,
+    PAGESERVE_UNAVAILABLE = 503
+};
+
+typedef enum pageserve_route {
+    PAGESERVE_ROUTE_NONE = 0,
+    PAGESERVE_ROUTE_BAD,
+    PAGESERVE_ROUTE_SHELL,
+    PAGESERVE_ROUTE_SIGNED_IN,
+    PAGESERVE_ROUTE_FILE
+} pageserve_route;
+
+typedef struct pageserve_place {
+    pageserve_route route;
+    bool kept;
+    const pageserve_file *file;
+} pageserve_place;
+
+typedef struct pageserve_reply {
+    uint16_t status;
+    bool kept;
+    const char *type;
+    const char *bytes;
+    size_t len;
+} pageserve_reply;
+
+void pageserve_wipe(void *memory, size_t bytes);
+uint64_t pageserve_now(const pageserve *driver);
+uint64_t pageserve_later(uint64_t moment, uint64_t span);
+bool pageserve_wall(const pageserve *driver, int64_t *seconds);
+
+bool pageserve_files_sound(const pageserve_config *config);
+bool pageserve_shell_write(pageserve *driver);
+pageserve_place pageserve_file_place(const pageserve *driver, webhead_bytes rest);
+pageserve_place pageserve_place_of(const pageserve *driver, webhead_bytes target);
+
+void pageserve_accept(pageserve *driver);
+void pageserve_close(pageserve *driver, uint32_t index);
+void pageserve_close_all(pageserve *driver);
+void pageserve_restart(pageserve *driver, uint64_t starts);
+void pageserve_service(pageserve *driver, uint32_t index);
+bool pageserve_discard_ended(pageserve *driver, uint32_t index);
+
+void pageserve_read_head(pageserve *driver, uint32_t index);
+
+void pageserve_refuse(pageserve *driver, uint32_t index, uint16_t status);
+void pageserve_answer(pageserve *driver, uint32_t index, const pageserve_place *place);
+void pageserve_send(pageserve *driver, uint32_t index);
+
+#endif
