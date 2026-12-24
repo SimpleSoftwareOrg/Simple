@@ -21,7 +21,8 @@ void walk_name_post(char post_hex[WALK_HEX]) {
 
 bool walk_is_of_another_post(const char *row) {
     char post_hex[WALK_HEX];
-    if (!walk_has_no_event() || (strstr(row, "kind=draft_wait") == NULL && strncmp(row, "post ", 5) != 0)) return false;
+    if (!walk_has_no_event() && walk_now()->kind != WALK_BY_HAND) return false;
+    if (strstr(row, "kind=draft_wait") == NULL && strncmp(row, "post ", 5) != 0) return false;
     walk_name_post(post_hex);
     return strstr(row, post_hex) == NULL;
 }
