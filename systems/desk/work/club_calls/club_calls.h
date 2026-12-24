@@ -10,14 +10,15 @@
 #include "lib/mod/outcall/catalog/outcall_catalog.h"
 #include "lib/rt/evdecl/evdecl.h"
 #include "systems/desk/shared/club_calls_parse/club_calls_parse.h"
+#include "systems/desk/shared/club_request/club_request.h"
 #include "systems/desk/work/catalog/work_catalog.h"
 
 enum { CLUB_SERVICE = 1, CLUB_GO_SLOTS = 4 };
 enum { CLUB_PHASE_IDLE = 0, CLUB_PHASE_CLAIMING = 1, CLUB_PHASE_STARTING = 2, CLUB_PHASE_RUNNING = 3, CLUB_PHASE_REPORTING = 4 };
 enum {
-    CLUB_REQ_JSON_MAX = 4096, CLUB_REQ_PATH_MAX = 192, CLUB_REQ_AUTH_MAX = 192, CLUB_REQ_BODY_MAX = 4224,
+    CLUB_REQ_JSON_MAX = 4096, CLUB_REQ_PATH_MAX = 192, CLUB_REQ_AUTH_MAX = 192,
     CLUB_REQ_TAIL_MAX = 4992,
-    CLUB_REQ_ARENA_BYTES = CLUB_REQ_JSON_MAX + CLUB_REQ_PATH_MAX + CLUB_REQ_AUTH_MAX + CLUB_REQ_BODY_MAX,
+    CLUB_REQ_ARENA_BYTES = 2 * CLUB_REQ_JSON_MAX + CLUB_REQUEST_EXTRA_BYTES,
     CLUB_SCRATCH_BYTES = CLUB_PARSE_WORK_BYTES + CLUB_PARSE_OUT_ROOM
 };
 
@@ -78,12 +79,7 @@ typedef struct club_calls_req_in {
     const outcall_go *event;
 } club_calls_req_in;
 
-typedef struct club_calls_req_out {
-    outcall_request_headers fixed;
-    unsigned char *tail;
-    uint32_t tail_cap;
-    uint32_t tail_bytes;
-} club_calls_req_out;
+typedef club_request_built club_calls_req_out;
 
 typedef struct club_calls_parse_in {
     const outcall_answered_headers *event;

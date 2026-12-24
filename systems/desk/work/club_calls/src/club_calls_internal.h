@@ -55,7 +55,7 @@ bool club_calls_emit_claim_done(ev_out *out, const work_club_claim_done *event);
 
 uint32_t club_calls_sat_sub_u32(uint32_t left, uint64_t right); uint32_t club_calls_inc_u32(uint32_t value);
 void club_calls_hex_encode(const uint8_t *src, size_t count, char *dst);
-bool club_calls_path_valid(core_str_t path); bool club_calls_secret_name_valid(core_str_t name); bool club_calls_url_valid(core_str_t url);
+bool club_calls_url_valid(core_str_t url);
 bool club_calls_config_valid(const work_club_config_set *header, ev_bytes tail, club_calls_config_text *parts);
 const char *club_calls_report_reason_text(const work_club_report_queued *head); const char *club_calls_result_name(uint8_t result);
 uint32_t club_calls_effective_base_s(const club_calls_config *config); uint32_t club_calls_effective_max_s(const club_calls_config *config);

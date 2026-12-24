@@ -15,7 +15,6 @@ c_library(
         "src/club_calls_internal.h",
     ],
     deps = [
-        "//lib/fmt/cred:cred",
         "//lib/fmt/jpull:jpull",
         "//lib/fmt/jutf8:jutf8",
         "//lib/fmt/jw:jw",
@@ -31,6 +30,7 @@ c_library(
         "//lib/mod/outcall/catalog:catalog",
         "//lib/rt/evdecl:evdecl",
         "//systems/desk/shared/club_calls_parse:club_calls_parse",
+        "//systems/desk/shared/club_request:club_request",
         "//systems/desk/work/catalog:catalog",
     ],
     visibility = ["PUBLIC"],

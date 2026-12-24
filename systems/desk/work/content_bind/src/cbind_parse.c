@@ -1,37 +1,13 @@
 #include <string.h>
 
-#include "lib/base/core/buf.h"
-#include "lib/fmt/cred/cred.h"
 #include "lib/fmt/jpull/jpull.h"
-#include "lib/fmt/jw/jw.h"
 #include "lib/fmt/sha256/sha256.h"
 #include "lib/fmt/url/url.h"
 #include "systems/desk/work/content_bind/src/cbind_internal.h"
 
-enum { CBIND_HEADER_COUNT = 3, CBIND_HEADER_EXTRA_BYTES = 65 };
-
-static const core_str_t cbind_header_names[CBIND_HEADER_COUNT] = {
-    {.ptr = "MCP-Protocol-Version", .len = 20u},
-    {.ptr = "Mcp-Method", .len = 10u},
-    {.ptr = "Mcp-Name", .len = 8u}
-};
-
-static const core_str_t cbind_header_values[CBIND_HEADER_COUNT] = {
-    {.ptr = "2026-07-28", .len = 10u},
-    {.ptr = "tools/call", .len = 10u},
-    {.ptr = "posting", .len = 7u}
-};
-
 uint8_t cbind_u8_of(uint32_t value) {
     uint8_t out = 0u;
     uint32_t masked = value & 0xFFu;
-    memcpy(&out, &masked, sizeof out);
-    return out;
-}
-
-uint16_t cbind_u16_of(uint32_t value) {
-    uint16_t out = 0u;
-    uint32_t masked = value & 0xFFFFu;
     memcpy(&out, &masked, sizeof out);
     return out;
 }
@@ -46,29 +22,6 @@ uint32_t cbind_u32_of(size_t value) {
 bool cbind_all_zero(const uint8_t *bytes, size_t count) {
     for (size_t idx = 0u; idx < count; idx++) {
         if (bytes[idx] != 0u) return false;
-    }
-    return true;
-}
-
-void cbind_hex_encode(const uint8_t *src, size_t count, char *dst) {
-    static const char digits[] = "0123456789abcdef";
-    for (size_t idx = 0u; idx < count; idx++) {
-        dst[idx * 2u] = digits[(src[idx] >> 4u) & 0x0Fu];
-        dst[idx * 2u + 1u] = digits[src[idx] & 0x0Fu];
-    }
-}
-
-static bool cbind_secret_char_ok(unsigned char byte_val) {
-    if (byte_val >= 'A' && byte_val <= 'Z') return true;
-    if (byte_val >= 'a' && byte_val <= 'z') return true;
-    if (byte_val >= '0' && byte_val <= '9') return true;
-    return byte_val == '_' || byte_val == '-' || byte_val == '.';
-}
-
-static bool cbind_secret_name_ok(core_str_t name) {
-    if (name.len == 0u || name.len > WORK_CLUB_SECRET_MAX) return false;
-    for (size_t idx = 0u; idx < name.len; idx++) {
-        if (!cbind_secret_char_ok((unsigned char)name.ptr[idx])) return false;
     }
     return true;
 }
@@ -91,7 +44,7 @@ bool cbind_config_valid(const work_club_config_set *header, ev_bytes tail) {
     secret = (core_str_t){(const char *)(tail.bytes + header->host_bytes + header->path_bytes), header->secret_name_bytes};
     if (!http_host_valid(host)) return false;
     if (path.len > 0u && path.ptr[0] != '/') return false;
-    return secret.len == 0u || cbind_secret_name_ok(secret);
+    return secret.len == 0u || club_request_secret_name_ok(secret);
 }
 
 static uint32_t cbind_raw_json_str_len(core_str_t doc, size_t open_quote) {
@@ -188,168 +141,31 @@ bool cbind_parse_text_blob(core_str_t text, unsigned char *scratch, size_t scrat
     return cbind_run_parse_loop(&parser, &scan);
 }
 
-static void cbind_put_kv(json_writer_t *writer, const char *key, core_str_t val) {
-    json_w_key(writer, core_str_from_cstr(key));
-    json_w_string(writer, val);
+typedef struct cbind_blob_args {
+    const cbind_job *job;
+    uint8_t blob_hash[WORK_CONTENT_HASH_BYTES];
+} cbind_blob_args;
+
+static void cbind_write_blob_args(json_writer_t *writer, const void *context) {
+    const cbind_blob_args *args = context;
+    club_request_put_text(writer, "action", core_str_from_cstr("desk_blob"));
+    club_request_put_hash(writer, "job_id", args->job->job_id, WORK_CONTENT_ID_BYTES);
+    club_request_put_number(writer, "lease_seq", args->job->lease_seq);
+    club_request_put_hash(writer, "hash", args->blob_hash, WORK_CONTENT_HASH_BYTES);
 }
 
-static void cbind_put_hex(json_writer_t *writer, const char *key, const uint8_t *bytes, size_t count) {
-    char hex[64];
-    if (count > 32u) return;
-    cbind_hex_encode(bytes, count, hex);
-    cbind_put_kv(writer, key, (core_str_t){hex, count * 2u});
-}
-
-static void cbind_write_blob_args(json_writer_t *writer, const cbind_job *job, const uint8_t blob_hash[32]) {
-    json_w_key(writer, core_str_from_cstr("arguments"));
-    json_w_begin_object(writer);
-    cbind_put_kv(writer, "action", core_str_from_cstr("desk_blob"));
-    cbind_put_hex(writer, "job_id", job->job_id, WORK_CONTENT_ID_BYTES);
-    json_w_key(writer, core_str_from_cstr("lease_seq"));
-    json_w_u64(writer, job->lease_seq);
-    cbind_put_hex(writer, "hash", blob_hash, WORK_CONTENT_HASH_BYTES);
-    json_w_end_object(writer);
-}
-
-static void cbind_write_blob_meta(json_writer_t *writer) {
-    json_w_key(writer, core_str_from_cstr("_meta"));
-    json_w_begin_object(writer);
-    cbind_put_kv(writer, "io.modelcontextprotocol/protocolVersion", core_str_from_cstr("2026-07-28"));
-    json_w_key(writer, core_str_from_cstr("io.modelcontextprotocol/clientCapabilities"));
-    json_w_begin_object(writer);
-    json_w_end_object(writer);
-    json_w_end_object(writer);
-}
-
-static void cbind_write_blob_envelope(json_writer_t *writer, const content_bind_state *state, uint32_t call_id,
-                                      const uint8_t blob_hash[32]) {
-    json_w_begin_object(writer);
-    cbind_put_kv(writer, "jsonrpc", core_str_from_cstr("2.0"));
-    json_w_key(writer, core_str_from_cstr("id"));
-    json_w_u64(writer, call_id == 0u ? 1u : call_id);
-    cbind_put_kv(writer, "method", core_str_from_cstr("tools/call"));
-    json_w_key(writer, core_str_from_cstr("params"));
-    json_w_begin_object(writer);
-    cbind_put_kv(writer, "name", core_str_from_cstr("posting"));
-    cbind_write_blob_args(writer, &state->job, blob_hash);
-    cbind_write_blob_meta(writer);
-    json_w_end_object(writer);
-    json_w_end_object(writer);
-}
-
-static bool cbind_write_blob_body(const content_bind_state *state, uint32_t call_id, unsigned char *room, uint32_t *out_bytes) {
-    core_buf_t buf;
-    json_writer_t writer;
-    uint8_t blob_hash[32];
+uint32_t cbind_build_blob_req(const cbind_req_ctx *ctx, club_request_built *built) {
+    const content_bind_state *state = ctx->state;
+    const cbind_config *config = &state->config;
+    cbind_blob_args args = {.job = &state->job};
+    const club_request_call call = {
+        .host = {config->host, config->host_bytes}, .path = {config->path, config->path_bytes},
+        .secret_name = {config->secret_name, config->secret_name_bytes}, .event = ctx->event, .go_seq = ctx->head->seq,
+        .write_args = cbind_write_blob_args, .context = &args, .json_most = CBIND_REQ_JSON_MAX, .tail_most = CBIND_REQ_TAIL_MAX,
+        .to_blob = 1u};
     uint32_t expected_len = 0u;
-    if (!cbind_expected_blob(state, state->fetch_slot, blob_hash, &expected_len)) return false;
-    if (!core_buf_init(&buf, (char *)room, CBIND_REQ_JSON_MAX) || !json_w_init(&writer, &buf)) return false;
-    cbind_write_blob_envelope(&writer, state, call_id, blob_hash);
-    if (!json_w_done(&writer) || core_buf_len(&buf) > CBIND_REQ_JSON_MAX) return false;
-    *out_bytes = cbind_u32_of(core_buf_len(&buf));
-    return true;
-}
-
-static bool cbind_wrap_lit(unsigned char *room, size_t cap, core_str_t lit, uint32_t *out_bytes) {
-    core_buf_t buf;
-    cred_writer writer = {0};
-    if (!core_buf_init(&buf, (char *)room, cap)) return false;
-    writer.out = &buf;
-    cred_put_literal(&writer, lit);
-    if (core_buf_overflow(&buf) || writer.depth != 0u || core_buf_len(&buf) > cap) return false;
-    *out_bytes = cbind_u32_of(core_buf_len(&buf));
-    return true;
-}
-
-static bool cbind_wrap_auth(const cbind_config *cfg, unsigned char *room, uint32_t *out_bytes) {
-    core_buf_t buf;
-    cred_writer writer = {0};
-    core_str_t name = {cfg->secret_name, cfg->secret_name_bytes};
-    if (name.len == 0u) name = core_str_from_cstr("DESK_CLUB_TOKEN");
-    if (!core_buf_init(&buf, (char *)room, CBIND_REQ_AUTH_MAX)) return false;
-    writer.out = &buf;
-    cred_open(&writer, CRED_GROUP, 0u);
-    cred_put_literal(&writer, core_str_from_cstr("Bearer "));
-    cred_put_name(&writer, CRED_SECRET, name);
-    cred_close(&writer);
-    if (core_buf_overflow(&buf) || writer.depth != 0u || core_buf_len(&buf) > CBIND_REQ_AUTH_MAX) return false;
-    *out_bytes = cbind_u32_of(core_buf_len(&buf));
-    return true;
-}
-
-static unsigned char *cbind_append(unsigned char *dst, const void *src, size_t len) {
-    if (len > 0u) memcpy(dst, src, len);
-    return dst + len;
-}
-
-typedef struct cbind_req_rooms {
-    unsigned char *json_room;
-    unsigned char *path_room;
-    unsigned char *auth_room;
-    unsigned char *body_room;
-    uint32_t json_len;
-    uint32_t path_len;
-    uint32_t auth_len;
-    uint32_t body_len;
-} cbind_req_rooms;
-
-static void cbind_init_headers(outcall_request_headers *fixed) {
-    fixed->header_count = CBIND_HEADER_COUNT;
-    fixed->header_name_bytes_1 = 20u;
-    fixed->header_name_bytes_2 = 10u;
-    fixed->header_name_bytes_3 = 8u;
-    fixed->header_value_bytes_1 = 10u;
-    fixed->header_value_bytes_2 = 10u;
-    fixed->header_value_bytes_3 = 7u;
-}
-
-static void cbind_copy_base_tail(const cbind_config *cfg, const cbind_req_rooms *rooms, unsigned char *tail) {
-    unsigned char *cursor = cbind_append(tail, "POST", 4u);
-    cursor = cbind_append(cursor, cfg->host, cfg->host_bytes);
-    cursor = cbind_append(cursor, rooms->path_room, rooms->path_len);
-    cursor = cbind_append(cursor, "application/json", 16u);
-    cursor = cbind_append(cursor, rooms->auth_room, rooms->auth_len);
-    cursor = cbind_append(cursor, rooms->body_room, rooms->body_len);
-    for (size_t index = 0u; index < CBIND_HEADER_COUNT; index++)
-        cursor = cbind_append(cursor, cbind_header_names[index].ptr, cbind_header_names[index].len);
-    for (size_t index = 0u; index < CBIND_HEADER_COUNT; index++)
-        cursor = cbind_append(cursor, cbind_header_values[index].ptr, cbind_header_values[index].len);
-}
-
-static bool cbind_pack_blob_req(const cbind_req_ctx *ctx, const cbind_req_rooms *rooms, cbind_req_out *built) {
-    const cbind_config *cfg = &ctx->state->config;
-    size_t total = 20u + (size_t)cfg->host_bytes + rooms->path_len + rooms->auth_len + rooms->body_len +
-                   CBIND_HEADER_EXTRA_BYTES;
-    if (built->tail == NULL || total > built->tail_cap || total > CBIND_REQ_TAIL_MAX) return false;
-    built->fixed = (outcall_request_headers){
-        .starts = ctx->event->starts, .go_seq = ctx->head->seq, .start_by_us = ctx->event->start_by_us,
-        .deadline_us = ctx->event->deadline_us, .answer_max = OUTCALL_ANSWER_MAX, .method_bytes = 4u,
-        .budget_ms = ctx->event->budget_ms <= OUTCALL_BUDGET_MAX_MS ? ctx->event->budget_ms : OUTCALL_BUDGET_MAX_MS,
-        .host_bytes = cfg->host_bytes, .path_bytes = cbind_u16_of(rooms->path_len), .type_bytes = 16u,
-        .auth_bytes = cbind_u16_of(rooms->auth_len), .body_bytes = rooms->body_len, .to_blob = 1u};
-    cbind_init_headers(&built->fixed);
-    built->tail_bytes = cbind_u32_of(total);
-    cbind_copy_base_tail(cfg, rooms, built->tail);
-    return true;
-}
-
-uint32_t cbind_build_blob_req(const cbind_req_ctx *ctx, cbind_req_out *built) {
-    cbind_req_rooms rooms = {
-        .json_room = ctx->scratch, .path_room = ctx->scratch + CBIND_REQ_JSON_MAX,
-        .auth_room = ctx->scratch + CBIND_REQ_JSON_MAX + CBIND_REQ_PATH_MAX,
-        .body_room = ctx->scratch + CBIND_REQ_JSON_MAX + CBIND_REQ_PATH_MAX + CBIND_REQ_AUTH_MAX};
-    core_str_t path = {ctx->state->config.path, ctx->state->config.path_bytes};
-    if (ctx->state->config.configured == 0u) return OUTCALL_OUTCOME_NOT_CONFIGURED;
-    if (ctx->state->has_job == 0u || ctx->state->phase != CBIND_PHASE_FETCHING) return OUTCALL_OUTCOME_REFUSED;
-    if (path.len == 0u) path = core_str_from_cstr("/mcp");
-    if (!cbind_write_blob_body(ctx->state, ctx->event->call, rooms.json_room, &rooms.json_len)) {
-        return OUTCALL_OUTCOME_REFUSED;
-    }
-    if (!cbind_wrap_lit(rooms.path_room, CBIND_REQ_PATH_MAX, path, &rooms.path_len)) return OUTCALL_OUTCOME_NOT_CONFIGURED;
-    if (!cbind_wrap_auth(&ctx->state->config, rooms.auth_room, &rooms.auth_len)) return OUTCALL_OUTCOME_NOT_CONFIGURED;
-    if (!cbind_wrap_lit(rooms.body_room, CBIND_REQ_BODY_MAX,
-                        (core_str_t){(const char *)rooms.json_room, rooms.json_len}, &rooms.body_len)) {
-        return OUTCALL_OUTCOME_REFUSED;
-    }
-    return cbind_pack_blob_req(ctx, &rooms, built) ? OUTCALL_OUTCOME_OK : OUTCALL_OUTCOME_REFUSED;
+    if (config->configured == 0u) return OUTCALL_OUTCOME_NOT_CONFIGURED;
+    if (state->has_job == 0u || state->phase != CBIND_PHASE_FETCHING) return OUTCALL_OUTCOME_REFUSED;
+    if (!cbind_expected_blob(state, state->fetch_slot, args.blob_hash, &expected_len)) return OUTCALL_OUTCOME_REFUSED;
+    return club_request_build(&call, ctx->scratch, built);
 }

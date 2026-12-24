@@ -15,9 +15,7 @@ c_library(
         "src/cbind_internal.h",
     ],
     deps = [
-        "//lib/fmt/cred:cred",
         "//lib/fmt/jpull:jpull",
-        "//lib/fmt/jw:jw",
         "//lib/fmt/sha256:sha256",
         "//lib/fmt/url:url",
         "//lib/rt/evcontract:evcontract",
@@ -30,6 +28,7 @@ c_library(
         "//lib/mod/clock/catalog:wake",
         "//lib/mod/outcall/catalog:catalog",
         "//lib/rt/evdecl:evdecl",
+        "//systems/desk/shared/club_request:club_request",
         "//systems/desk/work/catalog:catalog",
     ],
     visibility = ["PUBLIC"],

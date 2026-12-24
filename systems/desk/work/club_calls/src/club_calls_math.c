@@ -24,27 +24,6 @@ void club_calls_hex_encode(const uint8_t *src, size_t count, char *dst) {
     }
 }
 
-bool club_calls_path_valid(core_str_t path) {
-    if (path.ptr == NULL || path.len == 0u || path.len > WORK_CLUB_PATH_MAX || path.ptr[0] != '/') return false;
-    for (size_t index = 0; index < path.len; index++) {
-        if (http_url_byte_bad((unsigned char)path.ptr[index])) return false;
-    }
-    return true;
-}
-
-static bool club_calls_name_byte_ok(unsigned char byte) {
-    if ((byte >= 65u && byte <= 90u) || (byte >= 97u && byte <= 122u)) return true;
-    return (byte >= 48u && byte <= 57u) || byte == 95u || byte == 45u || byte == 46u;
-}
-
-bool club_calls_secret_name_valid(core_str_t name) {
-    if (name.ptr == NULL || name.len == 0u || name.len > WORK_CLUB_SECRET_MAX) return false;
-    for (size_t index = 0; index < name.len; index++) {
-        if (!club_calls_name_byte_ok((unsigned char)name.ptr[index])) return false;
-    }
-    return true;
-}
-
 bool club_calls_url_valid(core_str_t url) {
     http_url_t split;
     return url.ptr != NULL && url.len > 0u && url.len <= WORK_CLUB_URL_MAX && http_url_split(url, &split) == HTTP_OK;
@@ -69,8 +48,8 @@ bool club_calls_config_valid(const work_club_config_set *header, ev_bytes tail, 
     parts->secret_name = (core_str_t){(const char *)(tail.bytes + header->host_bytes + header->path_bytes),
                                       header->secret_name_bytes};
     if (!http_host_valid(parts->host)) return false;
-    return (parts->path.len == 0u || club_calls_path_valid(parts->path)) &&
-           (parts->secret_name.len == 0u || club_calls_secret_name_valid(parts->secret_name));
+    return (parts->path.len == 0u || club_request_path_ok(parts->path)) &&
+           (parts->secret_name.len == 0u || club_request_secret_name_ok(parts->secret_name));
 }
 
 static bool club_calls_parts_match(const work_club_config_set *header, const club_calls_config_text *parts) {

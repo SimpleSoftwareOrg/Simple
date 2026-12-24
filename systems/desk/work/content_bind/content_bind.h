@@ -9,6 +9,7 @@
 #include "lib/mod/clock/catalog/clockwake.h"
 #include "lib/mod/outcall/catalog/outcall_catalog.h"
 #include "lib/rt/evdecl/evdecl.h"
+#include "systems/desk/shared/club_request/club_request.h"
 #include "systems/desk/work/catalog/work_catalog.h"
 
 enum {
@@ -21,11 +22,8 @@ enum {
     CBIND_VERDICT_OK = 1,
     CBIND_VERDICT_FAIL = 2,
     CBIND_REQ_JSON_MAX = 1024,
-    CBIND_REQ_PATH_MAX = 192,
-    CBIND_REQ_AUTH_MAX = 192,
-    CBIND_REQ_BODY_MAX = 1152,
     CBIND_REQ_TAIL_MAX = 2048,
-    CBIND_REQ_ARENA_BYTES = CBIND_REQ_JSON_MAX + CBIND_REQ_PATH_MAX + CBIND_REQ_AUTH_MAX + CBIND_REQ_BODY_MAX,
+    CBIND_REQ_ARENA_BYTES = 2 * CBIND_REQ_JSON_MAX + CLUB_REQUEST_EXTRA_BYTES,
     CBIND_JPULL_SCRATCH = 16384,
     CBIND_REPLY_TEXT_FACTOR = 6,
     CBIND_REPLY_ENVELOPE_MAX = 2048,

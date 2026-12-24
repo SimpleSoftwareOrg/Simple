@@ -4,6 +4,7 @@
 #include "lib/mod/clock/catalog/clock_catalog.h"
 #include "lib/rt/evcontract/evcontract.h"
 #include "systems/desk/guest/catalog/guest_catalog.h"
+#include "systems/desk/shared/club_request/club_request.h"
 #include "systems/desk/work/content_bind/content_bind.h"
 
 enum {
@@ -20,18 +21,9 @@ enum {
     CBIND_SLOT_MONITOR_DOWN = EV_SCOPE_SLOT * EV_SCOPE_KINDS + 10
 };
 
-typedef struct cbind_req_out {
-    outcall_request_headers fixed;
-    unsigned char *tail;
-    uint32_t tail_cap;
-    uint32_t tail_bytes;
-} cbind_req_out;
-
 uint8_t cbind_u8_of(uint32_t value);
-uint16_t cbind_u16_of(uint32_t value);
 uint32_t cbind_u32_of(size_t value);
 bool cbind_all_zero(const uint8_t *bytes, size_t count);
-void cbind_hex_encode(const uint8_t *src, size_t count, char *dst);
 bool cbind_config_valid(const work_club_config_set *header, ev_bytes tail);
 typedef struct cbind_req_ctx {
     const content_bind_state *state;
@@ -40,7 +32,7 @@ typedef struct cbind_req_ctx {
     unsigned char *scratch;
 } cbind_req_ctx;
 
-uint32_t cbind_build_blob_req(const cbind_req_ctx *ctx, cbind_req_out *built);
+uint32_t cbind_build_blob_req(const cbind_req_ctx *ctx, club_request_built *built);
 bool cbind_job_content_ok(const work_club_job_content *event, ev_bytes tail);
 uint8_t cbind_job_precheck(const work_club_job_content *event, const work_club_image_ref *images, uint8_t *out_slot);
 bool cbind_expected_blob(const content_bind_state *state, uint8_t slot, uint8_t out_hash[32], uint32_t *out_bytes);
