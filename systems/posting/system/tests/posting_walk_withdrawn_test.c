@@ -240,6 +240,44 @@ static void t_walk_a_withdrawal_leaves_the_rest_to_the_person(ctest_t *test) {
     }
 }
 
+static void walk_ends_after_one_deletion(ctest_t *test, uint32_t calls) {
+    walk_run();
+    walk_run();
+    CHECK_EQ_U64(test, approval_kit_calls(), calls);
+    CHECK(test, walk_post_tool(test, POSTING_TOOL_SHOW, ""));
+    CHECK(test, approval_kit_says("\nstate: withdrawn\n") && approval_kit_says(" rev=1 ch=1 state=withdrawn"));
+    CHECK(test, approval_kit_tool(test, POSTING_TOOL_ALERTS, "{}") && approval_kit_says("alerts: 0 "));
+    CHECK_EQ_U64(test, walk_online(), 0);
+}
+
+static void t_walk_a_restart_asks_no_second_deletion(ctest_t *test) {
+    static const char *const STORIES[] = {"nlVweaVSw", "nlVweaVwS", "nlVweaVSwS", "lVweaVSw", "lVweaVwS", "lVweaVSwS"};
+    for (size_t index = 0; index < sizeof STORIES / sizeof STORIES[0]; index++) {
+        CHECK(test, walk_is_clean(test, STORIES[index]));
+        CHECK(test, walk_play(test, STORIES[index]));
+        CHECK_EQ_U64(test, approval_kit_calls(), 1);
+        walk_run();
+        walk_asks_to_delete_only_the_old_message(test);
+        CHECK(test, walk_act(test, 'l'));
+        walk_ends_after_one_deletion(test, 2);
+    }
+}
+
+static void t_walk_a_restart_during_the_deletion_asks_no_second_one(ctest_t *test) {
+    static const char *const STORIES[] = {"nlVweaVw", "lVweaVw"};
+    for (size_t index = 0; index < 2u; index++) {
+        CHECK(test, walk_play(test, STORIES[index]));
+        walk_run();
+        walk_asks_to_delete_only_the_old_message(test);
+        CHECK(test, walk_act(test, 'Y'));
+        walk_run();
+        CHECK_EQ_U64(test, approval_kit_calls(), 2);
+        CHECK(test, approval_kit_tool(test, POSTING_TOOL_ALERTS, "{}") && approval_kit_says("answer to a deletion was lost"));
+        CHECK(test, walk_act(test, 'w'));
+        walk_ends_after_one_deletion(test, 2);
+    }
+}
+
 CTEST_SUITE("posting_walk_withdrawn",
             {"a_new_text_goes_out_after_the_deletion", t_walk_a_new_text_goes_out_after_the_deletion},
             {"an_old_message_beside_a_new_one_is_closed_alone", t_walk_an_old_message_beside_a_new_one_is_closed_alone},
@@ -257,4 +295,6 @@ CTEST_SUITE("posting_walk_withdrawn",
             {"a_message_that_arrives_late_asks_for_an_approval", t_walk_a_message_that_arrives_late_asks_for_an_approval},
             {"a_withdrawal_deletes_what_it_can_delete_by_now", t_walk_a_withdrawal_deletes_what_it_can_delete_by_now},
             {"a_withdrawal_leaves_the_rest_to_the_person", t_walk_a_withdrawal_leaves_the_rest_to_the_person},
+            {"a_restart_asks_no_second_deletion", t_walk_a_restart_asks_no_second_deletion},
+            {"a_restart_during_the_deletion_asks_no_second_one", t_walk_a_restart_during_the_deletion_asks_no_second_one},
             {"a_false_answer_does_not_take_a_withdrawal_back", t_walk_a_false_answer_does_not_take_a_withdrawal_back})
