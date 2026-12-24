@@ -3,9 +3,13 @@
 #include "systems/desk/work/run_rules/run_rules.h"
 #include "systems/desk/work/run_plan/run_plan.h"
 
+bool run_plan_is_page_plan(const run_state *state, const uint8_t plan_hash[WORK_HASH_BYTES]) {
+    return state != NULL && state->has_page_plan != 0u && memcmp(state->page_plan_hash, plan_hash, WORK_HASH_BYTES) == 0;
+}
+
 uint16_t run_plan_wanted_problem(const run_state *state, const work_run_wanted *event) {
     if (state == NULL || event == NULL) return WORK_REJECT_BAD_PLAYBOOK;
-    if (state->active != 0u) return WORK_REJECT_BUSY;
+    if (state->active != 0u || state->page_active != 0u || state->page_waits != 0u) return WORK_REJECT_BUSY;
     if ((event->flags & ~WORK_RUN_FLAG_MASK) != 0u) return WORK_REJECT_BAD_FLAGS;
     if (state->has_playbook == 0u) return WORK_REJECT_NO_PLAYBOOK;
     if (memcmp(event->playbook_hash, state->playbook_hash, WORK_HASH_BYTES) != 0) {

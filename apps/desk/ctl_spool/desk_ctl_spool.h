@@ -91,6 +91,7 @@ typedef struct desk_ctl_state {
     uint8_t has_settings;
     uint8_t has_status;
     uint8_t has_spool;
+    uint8_t has_reader;
     uint8_t settings_loaded;
     uint8_t settings_dirty_apply;
     uint8_t settings_hash_seen;
@@ -129,6 +130,8 @@ typedef struct desk_ctl_state {
     desk_ctl_parsed stage_settings;
     playbook_t playbook_scratch;
     unsigned char file_buf[DESK_CTL_SETTINGS_FILE_MAX + 1u];
+    char page_text[DESKPLAN_FILE_MAX];
+    desk_pages_plan stage_pages;
     unsigned char pack_buf[8192];
     char path_scratch[324];
     char status_buf[DESK_CTL_STATUS_BUF_MAX];
@@ -139,6 +142,7 @@ typedef struct desk_ctl_state {
     evidence_item ev_items[64];
 } desk_ctl_state;
 
+const char *desk_ctl_request_name(uint8_t kind);
 bool desk_ctl_parse_request(core_str_t text, desk_ctl_clear_req *out, desk_ctl_parse_err *err);
 bool desk_ctl_format_request(const desk_ctl_clear_req *req, core_buf_t *out);
 bool desk_ctl_write_request(ports_kfs_t spool_files, ports_wall_t wall, ports_random_t random,

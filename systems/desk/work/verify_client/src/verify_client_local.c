@@ -139,13 +139,20 @@ void verify_client_local_to_item(verify_client_state *state) {
     item->used = 1u;
 }
 
+static bool verify_client_landmark_refused(const verify_client_pending *pending, uint8_t outcome) {
+    return pending->question_kind == WORK_QKIND_LANDMARK && (pending->refused != 0u || outcome == FRAMECHECK_NO_MATCH);
+}
+
 static uint8_t verify_client_local_action(const verify_client_state *state, const framecheck_done *event,
                                           uint16_t *out_next, bool *out_has_next) {
     uint64_t request;
+    uint8_t action;
     bool has_next = verify_client_local_next(state, out_next);
     if (has_next && !verify_client_rules_request_next(state->frame_request_num, &request)) has_next = false;
     *out_has_next = has_next;
-    return screen_rules_after(event->outcome, has_next, state->pending.question_code);
+    action = screen_rules_after(event->outcome, has_next, state->pending.question_code);
+    if (action == SCREEN_RULES_ASK_MODEL && verify_client_landmark_refused(&state->pending, event->outcome)) return SCREEN_RULES_ANSWER_NO;
+    return action;
 }
 
 void verify_client_local_emit_replied(const verify_client_pending *pending, uint8_t answer, ev_out *out) {
@@ -219,6 +226,7 @@ static void verify_client_local_state_apply_done(verify_client_state *state, con
     bool has_next = false;
     uint8_t action = verify_client_local_action(state, event, &next_pos, &has_next);
     if (action == SCREEN_RULES_NEXT_LOCAL && has_next) {
+        if (event->outcome == FRAMECHECK_NO_MATCH) state->pending.refused = 1u;
         state->pending.record_pos = next_pos;
         state->pending.request_num = state->frame_request_num + 1u;
         state->frame_request_num = state->pending.request_num;

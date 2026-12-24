@@ -76,6 +76,7 @@ evtest_rc run_bench_gate_refuse(uint32_t run_id, uint16_t step_index, uint8_t re
 evtest_rc run_bench_lock(void);
 evtest_rc run_bench_unlock(void);
 evtest_rc run_bench_input_refused(uint16_t reason);
+evtest_rc run_bench_driver_refused(uint16_t detail);
 evtest_rc run_bench_screen_refused(uint16_t reason);
 evtest_rc run_bench_restart(void);
 

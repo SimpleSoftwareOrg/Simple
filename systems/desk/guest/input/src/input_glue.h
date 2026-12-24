@@ -73,6 +73,11 @@ void input_state_on_failed(input_state *state, const ev_head *head, const guest_
 void input_state_on_caps_set(input_state *state, const ev_head *head, const guest_input_caps_set *event);
 void input_state_on_seed_set(input_state *state, const ev_head *head, const guest_input_seed_set *event);
 void input_state_on_frame_set(input_state *state, const ev_head *head, const guest_input_frame_set *event);
+void input_state_on_end_wanted(input_state *state, const ev_head *head, const guest_input_end_wanted *event);
+void input_state_on_console_locked(input_state *state, const ev_head *head, const guest_console_locked *event);
+void input_state_on_console_unlocked(input_state *state, const ev_head *head, const guest_console_unlocked *event);
+void input_state_on_monitor_down(input_state *state, const ev_head *head, const guest_monitor_down *event);
+void input_state_on_started(input_state *state, const ev_head *head, const ev_started *event);
 void input_state_on_run_started(input_state *state, const ev_head *head, const guest_input_run_started *event);
 
 #endif

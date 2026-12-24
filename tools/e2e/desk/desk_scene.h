@@ -10,6 +10,7 @@
 #include "lib/fmt/playbook/playbook.h"
 #include "lib/sim/qmpsim/qmpsim.h"
 #include "lib/sim/simclock/simclock.h"
+#include "lib/sim/simforeign/simforeign.h"
 #include "lib/sim/simfs/simfs.h"
 #include "lib/sim/simrng/simrng.h"
 #include "systems/desk/guest/catalog/guest_catalog.h"
@@ -149,6 +150,7 @@ typedef struct desk_scene {
     simfs_t data_fs;
     simfs_t blob_fs;
     simfs_t shots_fs;
+    simforeign shots_folder;
     simfs_t creds_fs;
     simfs_t settings_fs;
     simfs_t status_fs;
@@ -169,7 +171,7 @@ typedef struct desk_scene {
     char field_object[256];
     uint32_t field_object_len;
     char field_hash_hex[65];
-    char screen_images[DESK_SCENE_SCREEN_COUNT][DESK_SCENE_IMAGE_BYTES];
+    unsigned char screen_images[DESK_SCENE_SCREEN_COUNT][DESK_SCENE_IMAGE_BYTES];
     const void *screen_data[DESK_SCENE_SCREEN_COUNT];
     uint32_t screen_data_len[DESK_SCENE_SCREEN_COUNT];
     uint8_t screen_hashes[DESK_SCENE_SCREEN_COUNT][WORK_HASH_BYTES];

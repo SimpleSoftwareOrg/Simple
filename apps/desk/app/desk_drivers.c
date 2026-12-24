@@ -3,6 +3,7 @@
 #include "apps/desk/app/desk_app.h"
 #include "lib/mod/clock/catalog/clock_catalog.h"
 #include "lib/mod/outcall/catalog/outcall_catalog.h"
+#include "systems/desk/guest/input/input.h"
 
 static bool desk_app_init_blobs(desk_app *app) {
     static const blobs_kinds rows[1] = {
@@ -64,6 +65,8 @@ static bool desk_app_init_guestmon(desk_app *app) {
         .port = app->config.qmp, .shots = app->config.shots_files,
         .blob_store = &app->blobs_drv, .kinds = desk_app_guestmon_kinds,
         .socket_path = app->config.socket_path, .shots_dir = app->config.shots_dir,
+        .shots_reader = app->config.shots_reader,
+        .shot_width = app->config.display_width, .shot_height = app->config.display_height,
         .timeout_ms = app->config.qmp_timeout_ms,
     };
     return guestmon_init(&app->guestmon_drv, &cfg);
@@ -100,19 +103,29 @@ static bool desk_app_init_consolelock(desk_app *app) {
     return consolelock_init(&app->consolelock_drv, &cfg);
 }
 
+static bool desk_app_init_pages(desk_app *app) {
+    desk_pages_port port = {
+        .host = &app->host, .mono = app->config.mono, .sys = app->config.reader_sys,
+        .sys_context = app->config.reader_context, .socket_path = app->config.reader_socket, .system = DESK_APP_SYSTEM,
+    };
+    app->memory->pages.ready = false;
+    return port.socket_path.len == 0u || desk_pages_init(&app->memory->pages, &port);
+}
+
 static bool desk_app_init_loop(desk_app *app) {
     drv drivers[DESK_APP_LOOP_DRIVERS] = {
         drvclock_driver(&app->clock_drv),
         blobs_driver(&app->blobs_drv),
         https_driver(&app->https_drv),
         framecheck_driver(&app->framecheck_drv),
+        pageread_driver(&app->memory->pages.reader),
     };
     drv_binding bindings[DESK_APP_LOOP_BINDINGS_MOST];
     uint16_t count = desk_app_fill_bindings(app, bindings);
     drvloop_config cfg = {
         .host = &app->host, .mono = app->config.mono,
         .drivers = drivers, .bindings = bindings,
-        .driver_count = DESK_APP_LOOP_DRIVERS, .binding_count = count,
+        .driver_count = app->memory->pages.ready ? DESK_APP_LOOP_DRIVERS : DESK_APP_LOOP_DRIVERS - 1u, .binding_count = count,
     };
     return drvloop_init(&app->loop, &cfg);
 }
@@ -121,7 +134,7 @@ bool desk_app_init_drivers(desk_app *app) {
     if (!desk_app_init_blobs(app) || !desk_app_init_https(app)) return false;
     if (!desk_app_init_clock(app)) return false;
     if (!desk_app_init_guestmon(app) || !desk_app_init_consolelock(app)) return false;
-    if (!desk_app_init_framecheck(app)) return false;
+    if (!desk_app_init_framecheck(app) || !desk_app_init_pages(app)) return false;
     app->guestmon_port = guestmon_driver(&app->guestmon_drv);
     app->consolelock_port = consolelock_driver(&app->consolelock_drv);
     evhost_set_blobs(&app->host, blobs_window, &app->blobs_drv);
@@ -175,11 +188,8 @@ typedef struct desk_app_mon_msg {
 static void desk_app_note_sent_key(desk_app *app, const desk_app_mon_msg *msg) {
     guestmon_key sent_key;
     memcpy(&sent_key, msg->payload, sizeof sent_key);
-    app->mon_active_key_code = sent_key.key_code;
-    app->mon_active_key_pressed = sent_key.pressed;
-    if (sent_key.pressed == 0u) return;
-    guest_gate_number_pressed(&app->mon_number, desk_app_number_key(app, sent_key.key_code));
-    desk_app_keys_set(&app->mon_keys_down, sent_key.key_code, true);
+    if (sent_key.pressed != 0u) guest_gate_number_pressed(&app->mon_number, desk_app_number_key(app, sent_key.key_code));
+    desk_keys_sent(&app->mon_keys_down, &app->mon_release, sent_key.key_code, sent_key.pressed);
 }
 
 static void desk_app_dispatch_mon_payload(desk_app *app, const desk_app_mon_req *req,
@@ -199,13 +209,11 @@ static void desk_app_dispatch_mon_payload(desk_app *app, const desk_app_mon_req 
 }
 
 static void desk_app_dispatch_button(desk_app *app, const desk_app_mon_req *req) {
-    uint8_t pressed = 0u;
-    guestmon_button btn;
-    desk_app_mon_msg msg;
-    if (req->key_or_pad != 0u) pressed = 1u;
-    btn = (guestmon_button){.request_num = app->next_mon_req_num,
-                            .button = req->button_or_pressed, .pressed = pressed};
-    msg = (desk_app_mon_msg){.driver_kind = GUEST_GUESTMON_BUTTON, .len = sizeof btn, .payload = &btn};
+    uint8_t pressed = req->key_or_pad != 0u ? 1u : 0u;
+    guestmon_button btn = {.request_num = app->next_mon_req_num, .button = req->button_or_pressed, .pressed = pressed};
+    desk_app_mon_msg msg = {.driver_kind = GUEST_GUESTMON_BUTTON, .len = sizeof btn, .payload = &btn};
+    if (pressed != 0u) app->opening.button_down = req->button_or_pressed;
+    app->mon_active_button = pressed;
     desk_app_dispatch_mon_payload(app, req, &msg);
 }
 
@@ -279,26 +287,37 @@ static desk_app_mon_req desk_app_take_mon(desk_app *app) {
 
 void desk_app_fail_head(desk_app *app, uint32_t error_code) {
     desk_app_mon_req head = desk_app_take_mon(app);
+    app->mon_word.state = DESK_WORD_NONE;
     desk_app_send_fail_input(app, head.request_id, error_code);
 }
 
 static void desk_app_send_release(desk_app *app, uint16_t code) {
-    guestmon_key key_ev = {.request_num = app->next_mon_req_num, .key_code = code, .pressed = 0u};
+    uint8_t pressed = 0u;
+    bool on_field = app->mon_focus == DESK_FOCUS_ON_FIELD;
+    uint16_t sent = desk_keys_release_with(&app->mon_release, code, on_field, &pressed);
+    guestmon_key key_ev = {.request_num = app->next_mon_req_num, .key_code = sent, .pressed = pressed};
     desk_app_mon_req req = {.kind = DESK_MON_KEY};
     desk_app_mon_msg msg = {.driver_kind = GUEST_GUESTMON_KEY, .len = sizeof key_ev, .payload = &key_ev};
-    app->mon_release_active = 1u;
+    desk_app_dispatch_mon_payload(app, &req, &msg);
+}
+
+static void desk_app_send_button_up(desk_app *app) {
+    guestmon_button button = {.request_num = app->next_mon_req_num, .button = app->opening.button_down, .pressed = 0u};
+    desk_app_mon_req req = {.kind = DESK_MON_BUTTON};
+    app->mon_active_button = 0u;
+    desk_app_mon_msg msg = {.driver_kind = GUEST_GUESTMON_BUTTON, .len = sizeof button, .payload = &button};
+    app->mon_release.active = 1u;
     desk_app_dispatch_mon_payload(app, &req, &msg);
 }
 
 static bool desk_app_dispatch_release(desk_app *app) {
-    uint16_t code = desk_app_keys_first(&app->mon_keys_down);
-    if (app->mon_release_pending == 0u || code == 0u) {
-        if (code == 0u) app->mon_release_pending = 0u;
-        return false;
-    }
-    if (app->mon_release_refused < DESK_APP_RELEASE_TRIES &&
+    uint16_t code = desk_keys_next(&app->mon_keys_down);
+    if (code == 0u && app->opening.button_down == 0u) app->mon_release_pending = 0u;
+    if (app->mon_release_pending == 0u) return false;
+    if (app->mon_release.refused < DESK_APP_RELEASE_TRIES &&
         guestmon_session_state(&app->guestmon_drv) == GUESTMON_ST_READY) {
-        desk_app_send_release(app, code);
+        if (code != 0u) desk_app_send_release(app, code);
+        else desk_app_send_button_up(app);
         return true;
     }
     if (app->mon_count == 0u || app->mon_q[app->mon_head].kind == DESK_MON_SHOT) return false;
@@ -323,22 +342,95 @@ static bool desk_app_close_number(desk_app *app) {
     guestmon_key key_ev = {.request_num = app->next_mon_req_num, .key_code = GUESTMON_KEY_ESCAPE, .pressed = 1u};
     desk_app_mon_req req = {.kind = DESK_MON_KEY};
     desk_app_mon_msg msg = {.driver_kind = GUEST_GUESTMON_KEY, .len = sizeof key_ev, .payload = &key_ev};
-    app->mon_release_active = 1u;
+    app->mon_release.active = 1u;
     app->mon_release_pending = 1u;
     desk_app_dispatch_mon_payload(app, &req, &msg);
     return true;
+}
+
+const input_state *desk_app_input_state(const desk_app *app) {
+    uint32_t bytes = 0u;
+    const input_state *input = desk_app_selector_state(app, app->sel_input, &bytes);
+    return bytes == sizeof *input ? input : NULL;
+}
+
+static bool desk_app_input_settled(const desk_app *app) {
+    return app->bridge_count == 0u && app->host_count == 0u && !evhost_has_input(&app->host);
+}
+
+static bool desk_app_part_is_live(const desk_app_mon_req *part, const input_state *input) {
+    return part->kind == DESK_MON_SHOT || (input->active_kind != INPUT_ACTIVE_IDLE && input->last_request_id == part->request_id);
+}
+
+static void desk_app_drop_ended_parts(desk_app *app, const input_state *input) {
+    for (uint32_t left = app->mon_count; left > 0u; left--) {
+        desk_app_mon_req part = desk_app_take_mon(app);
+        if (desk_app_part_is_live(&part, input)) {
+            (void)desk_app_enqueue_mon(app, &part);
+        } else {
+            app->mon_word.state = DESK_WORD_NONE;
+            app->counts.monitor_cancelled++;
+        }
+    }
+}
+
+static bool desk_app_part_waits(desk_app *app) {
+    const input_state *input = desk_app_input_state(app);
+    if (app->input_end_pending == 0u) return false;
+    if (input == NULL || !desk_app_input_settled(app)) return true;
+    app->input_end_pending = 0u;
+    desk_app_drop_ended_parts(app, input);
+    return false;
+}
+
+static bool desk_app_input_rests(desk_app *app) {
+    static const guest_input_end_wanted end = {{0}};
+    const input_state *input = desk_app_input_state(app);
+    bool under_way = app->mon_active_kind != DESK_MON_NONE && app->mon_release.active == 0u;
+    if (under_way || app->input_end_pending != 0u || !desk_app_input_settled(app) || input == NULL) return false;
+    if (input->active_kind == INPUT_ACTIVE_IDLE) return true;
+    (void)desk_app_enqueue_host(app, GUEST_INPUT_END_WANTED, &end, sizeof end);
+    return false;
+}
+
+static void desk_app_step_opening(desk_app *app) {
+    work_page_released released;
+    work_page_link_written written;
+    if (desk_opening_released(&app->opening, &app->mon_keys_down, &released) && desk_app_input_rests(app) &&
+        desk_app_enqueue_host(app, WORK_PAGE_RELEASED, &released, sizeof released)) {
+        app->opening.release_wanted = 0u;
+    }
+    if (desk_opening_link(&app->opening, &app->config.link, &app->memory->pages.loaded, &written)) {
+        (void)desk_app_enqueue_host(app, WORK_PAGE_LINK_WRITTEN, &written, sizeof written);
+    }
+}
+
+static bool desk_app_check_shot_waits(const desk_app *app) {
+    const desk_app_mon_req *head = &app->mon_q[app->mon_head];
+    return app->mon_count == 1u && head->kind == DESK_MON_SHOT && head->pos_x == (uint32_t)GUEST_SCREEN_LANDMARK_STEP &&
+           !consolelock_is_locked(&app->consolelock_drv);
+}
+
+static void desk_app_step_locked(desk_app *app) {
+    app->mon_number.person = 1u;
+    if (!desk_app_check_shot_waits(app)) {
+        desk_app_queue_cancel_monitor(app);
+    } else if (!guestmon_in_flight(&app->guestmon_drv)) {
+        desk_app_mon_req req = desk_app_take_mon(app);
+        desk_app_dispatch_mon(app, &req);
+    }
 }
 
 void desk_app_step_drivers(desk_app *app, uint32_t away_ms, bool low_space) {
     drv_turn turn = {.wait_ms = 0u, .away_ms = away_ms, .starts = evhost_starts(&app->host),
                      .accept = true, .low_space = low_space};
     desk_media_run_pending_stage(app);
+    desk_app_step_opening(app);
     app->consolelock_port.turn(app->consolelock_port.self, &turn);
     if (desk_app_host_locked(app)) {
-        desk_app_queue_cancel_monitor(app);
-        app->mon_number.person = 1u;
+        desk_app_step_locked(app);
     } else if (!guestmon_in_flight(&app->guestmon_drv) && !desk_app_dispatch_release(app) &&
-               !desk_app_close_number(app) &&
+               !desk_app_close_number(app) && !desk_app_part_waits(app) &&
                !desk_app_refuse_elsewhere(app) &&
                !desk_app_word_holds(app) && app->mon_count > 0u) {
         desk_app_mon_req req = desk_app_take_mon(app);

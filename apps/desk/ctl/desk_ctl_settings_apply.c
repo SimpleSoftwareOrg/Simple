@@ -254,6 +254,7 @@ static bool desk_apply_work_group(desk_app *app, desk_ctl_state *ctl, bool *emit
     if (!*emitted) (void)desk_apply_media_dir(app, ctl, emitted);
     if (!*emitted) (void)desk_apply_evidence_settings(app, ctl, emitted);
     if (!*emitted) (void)desk_ctl_books_apply(app, ctl, emitted);
+    if (!*emitted) (void)desk_ctl_pages_apply(app, ctl, emitted);
     return *emitted;
 }
 
@@ -268,11 +269,6 @@ bool desk_ctl_apply_next_setting(desk_app *app, desk_ctl_state *ctl) {
     if (!emitted) ctl->settings_dirty_apply = 0u;
     return emitted;
 }
-
-typedef struct desk_cfg_read_req {
-    core_str_t file_name;
-    size_t max_bytes;
-} desk_cfg_read_req;
 
 static bool desk_cfg_stat_ref(desk_ctl_state *ctl, core_str_t fname, desk_ctl_parse_err *err) {
     desk_ctl_stat_info info;
@@ -291,7 +287,7 @@ static bool desk_cfg_stat_ref(desk_ctl_state *ctl, core_str_t fname, desk_ctl_pa
     return true;
 }
 
-static bool desk_cfg_read_checked(desk_ctl_state *ctl, const desk_cfg_read_req *req,
+bool desk_cfg_read_checked(desk_ctl_state *ctl, const desk_cfg_read_req *req,
                                   size_t *out_len, desk_ctl_parse_err *err) {
     if (!desk_cfg_stat_ref(ctl, req->file_name, err)) return false;
     if (ctl->settings_files.ops->read_all(ctl->settings_files.ctx, req->file_name,
@@ -325,7 +321,8 @@ static bool desk_cfg_load_readback_ref(desk_ctl_state *ctl, desk_ctl_parse_err *
 
 static bool desk_cfg_read_refs(desk_ctl_state *ctl, desk_ctl_parse_err *err) {
     if (ctl->stage_settings.has_playbook_ref != 0u && !desk_cfg_load_playbook_ref(ctl, err)) return false;
-    return ctl->stage_settings.has_readback_ref == 0u || desk_cfg_load_readback_ref(ctl, err);
+    if (ctl->stage_settings.has_readback_ref != 0u && !desk_cfg_load_readback_ref(ctl, err)) return false;
+    return desk_ctl_pages_load(ctl, err);
 }
 
 static bool desk_cfg_validate_stat(desk_ctl_state *ctl, const desk_ctl_stat_info *info,
@@ -382,7 +379,8 @@ static bool desk_cfg_read_and_parse(desk_ctl_state *ctl, bool force, bool *uncha
            desk_cfg_read_refs(ctl, err);
 }
 
-static void desk_cfg_commit_stage(desk_ctl_state *ctl) {
+static void desk_cfg_commit_stage(desk_app *app, desk_ctl_state *ctl) {
+    app->memory->pages.loaded = ctl->stage_pages;
     ctl->active_settings = ctl->stage_settings;
     ctl->settings_loaded = 1u;
     ctl->settings_dirty_apply = 1u;
@@ -404,6 +402,6 @@ bool desk_ctl_settings_load(desk_app *app, desk_ctl_state *ctl, bool force) {
         desk_ctl_settings_record_error(ctl, &err);
         return false;
     }
-    if (!unchanged) desk_cfg_commit_stage(ctl);
+    if (!unchanged) desk_cfg_commit_stage(app, ctl);
     return true;
 }
