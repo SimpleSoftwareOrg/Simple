@@ -129,17 +129,25 @@ static bool exit_of_signal(const run_ledger_row *row) {
     return row->exit_code > RUN_LEDGER_SIGNAL_EXIT && row->exit_code <= RUN_LEDGER_SIGNAL_EXIT + RUN_LEDGER_SIGNALS;
 }
 
+static bool no_container(const run_ledger_row *row) {
+    return row->cause == RUN_AGENT_CAUSE_EXIT && row->exit_code == RUN_LEDGER_EXIT_NO_CONTAINER;
+}
+
+static bool did_nothing(const run_ledger_row *row) {
+    return run_ledger_has_said(row) && row->said.commands == 0u && row->said.message == 0u;
+}
+
 bool run_ledger_never_started(const run_ledger_row *row) {
     if (row == NULL) return false;
     if (row->cause == RUN_AGENT_CAUSE_REFUSED) return true;
     if (row->cause != RUN_AGENT_CAUSE_EXIT) return false;
-    if (row->exit_code == RUN_LEDGER_EXIT_NO_CONTAINER) return true;
+    if (no_container(row)) return did_nothing(row);
     return row->exit_code == RUN_LEDGER_EXIT_NO_WAY || row->exit_code == RUN_LEDGER_EXIT_HOUR_FULL;
 }
 
 bool run_ledger_cut_off(const run_ledger_row *row) {
     if (row == NULL) return false;
-    if (run_ledger_never_started(row)) return true;
+    if (run_ledger_never_started(row) || no_container(row)) return true;
     if (row->cause == RUN_AGENT_CAUSE_LOST || row->cause == RUN_AGENT_CAUSE_KILLED) return true;
     return row->cause == RUN_AGENT_CAUSE_SIGNAL || exit_of_signal(row);
 }

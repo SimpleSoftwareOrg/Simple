@@ -201,6 +201,7 @@ static void t_only_an_answer_to_again_stands_at_the_field(ctest_t *test) {
     look_kit_view.answer = RUN_ANSWER_UNREAD;
     look_kit_view.again = RUN_SCREEN_AGAIN_ANSWERED;
     look_kit_view.again_run = LOOK_KIT_RUN;
+    look_kit_view.refused_run = LOOK_KIT_RUN;
     CHECK(test, look_kit_emits() && look_kit_has("\"children\":[\"patch_field\",\"patch_refused\",\"patch_warn\",\"patch_does\"]"));
     CHECK(test, look_kit_has("\"patch_words\",\"run_answer\",\"patch_buttons\""));
     look_kit_view.again = RUN_SCREEN_AGAIN_NONE;
@@ -219,23 +220,50 @@ static void t_a_refused_note_stays_in_the_field_beside_the_reason(ctest_t *test)
     look_kit_view.refused_run = LOOK_KIT_RUN;
     look_kit_view.again = RUN_SCREEN_AGAIN_ANSWERED;
     look_kit_view.again_run = LOOK_KIT_RUN;
-    CHECK(test, look_kit_turns() && look_kit_has("Trying again was refused: a value was not allowed."));
+    CHECK(test, look_kit_turns() && look_kit_has("Trying again from run 1000 was refused: a value was not allowed."));
     CHECK(test, !look_kit_has("\"path\":\"/again") && !look_kit_has("\"path\":\"/nav"));
     CHECK(test, is_offered("\"children\":[\"patch_field\",\"patch_refused\",\"patch_warn\",\"patch_does\"]") && is_same_field());
 }
 
-static void t_a_refusal_stands_only_at_the_field_of_its_run(ctest_t *test) {
-    static const char beside[] = "\"children\":[\"patch_field\",\"patch_refused\",\"patch_warn\",\"patch_does\"]";
-    run_ledger_row *row = open_patch();
-    look_kit_view.verb = RUN_VERB_RETRY;
-    look_kit_view.answer = RUN_ANSWER_BUSY;
-    look_kit_view.refused_run = OLDER;
-    look_kit_view.again = RUN_SCREEN_AGAIN_ANSWERED;
+static bool stands_at(uint64_t shown, bool wanted) {
+    static const char line[] = "\"run_answer\",\"patch_buttons\"";
+    look_kit_ledger.rows[0].run_id = shown;
+    look_kit_view.patch.run_id = shown;
+    if (!look_kit_emits() || look_kit_has(line) != wanted) return false;
+    return look_kit_has("\"patch_field\",\"patch_refused\"") == (wanted && look_kit_view.verb == RUN_VERB_RETRY);
+}
+
+static void refuse(uint8_t verb, uint8_t answer, uint64_t refused_run) {
+    look_kit_view.verb = verb;
+    look_kit_view.answer = answer;
+    look_kit_view.refused_run = refused_run;
+    look_kit_view.again = verb == RUN_VERB_RETRY ? RUN_SCREEN_AGAIN_ANSWERED : RUN_SCREEN_AGAIN_NONE;
     look_kit_view.again_run = LOOK_KIT_RUN;
-    CHECK(test, look_kit_emits() && look_kit_has(beside));
-    row->run_id = OLDER;
-    look_kit_view.patch.run_id = OLDER;
-    CHECK(test, look_kit_emits() && look_kit_has("/again/990-0") && !look_kit_has(beside));
+}
+
+static void t_a_refusal_stands_only_on_the_page_of_its_run(ctest_t *test) {
+    (void)open_patch();
+    refuse(RUN_VERB_RETRY, RUN_ANSWER_WRONG_STATE, LOOK_KIT_RUN);
+    CHECK(test, stands_at(LOOK_KIT_RUN, true) && stands_at(OLDER, false));
+    refuse(RUN_VERB_RETRY, RUN_ANSWER_BUSY, OLDER);
+    CHECK(test, stands_at(LOOK_KIT_RUN, true) && stands_at(OLDER, false));
+    refuse(RUN_VERB_PUBLISH, RUN_ANSWER_UNREAD, LOOK_KIT_RUN);
+    CHECK(test, stands_at(LOOK_KIT_RUN, true) && stands_at(OLDER, false));
+    refuse(RUN_VERB_DISCARD, RUN_ANSWER_UNREAD, LOOK_KIT_RUN);
+    CHECK(test, stands_at(LOOK_KIT_RUN, true) && stands_at(OLDER, false));
+}
+
+static void t_a_publish_held_by_a_follow_up_stands_at_its_own_run(ctest_t *test) {
+    (void)open_patch();
+    add_follower(RUN_PHASE_RUNNING);
+    refuse(RUN_VERB_PUBLISH, RUN_ANSWER_BUSY, look_kit_ledger.rows[1].run_id);
+    CHECK(test, stands_at(LOOK_KIT_RUN, true) && stands_at(OLDER, false));
+}
+
+static void t_a_refused_start_stands_on_any_page(ctest_t *test) {
+    (void)open_patch();
+    refuse(RUN_VERB_START, RUN_ANSWER_BUSY, 0u);
+    CHECK(test, stands_at(LOOK_KIT_RUN, true) && stands_at(OLDER, true));
 }
 
 static void t_the_label_says_how_much_the_field_takes(ctest_t *test) {
@@ -256,5 +284,7 @@ CTEST_SUITE("run_again_look",
             {"the_typed_text_is_never_sent_over", t_the_typed_text_is_never_sent_over},
             {"only_an_answer_to_again_stands_at_the_field", t_only_an_answer_to_again_stands_at_the_field},
             {"a_refused_note_stays_in_the_field_beside_the_reason", t_a_refused_note_stays_in_the_field_beside_the_reason},
-            {"a_refusal_stands_only_at_the_field_of_its_run", t_a_refusal_stands_only_at_the_field_of_its_run},
+            {"a_refusal_stands_only_on_the_page_of_its_run", t_a_refusal_stands_only_on_the_page_of_its_run},
+            {"a_publish_held_by_a_follow_up_stands_at_its_own_run", t_a_publish_held_by_a_follow_up_stands_at_its_own_run},
+            {"a_refused_start_stands_on_any_page", t_a_refused_start_stands_on_any_page},
             {"the_label_says_how_much_the_field_takes", t_the_label_says_how_much_the_field_takes})

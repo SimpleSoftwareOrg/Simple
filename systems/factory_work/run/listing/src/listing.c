@@ -65,7 +65,8 @@ static void put_title(listing_list *list, core_str_t title) {
     while (index < cut) {
         size_t size = json_utf8_seq_len(bytes + index, cut - index);
         if (size == 0u) return;
-        if (!json_utf8_hidden(bytes + index, size)) put_character(list, bytes + index, size);
+        bool shows = !json_utf8_hidden(bytes + index, size) || json_utf8_in_emoji(bytes, cut, index);
+        if (shows) put_character(list, bytes + index, size);
         index += size;
     }
 }

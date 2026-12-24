@@ -62,6 +62,18 @@ static void t_notice_title_is_short_and_clean(ctest_t *test) {
                  "\xD0\x96\xD0\x96\xD0\x96\xD0\x96\xD0\x96\xD0\x96\xD0\x96\xD0\x96\xD0\x96\xD0\x96");
 }
 
+static void t_notice_title_keeps_an_emoji_whole(ctest_t *test) {
+    CHECK_EQ_STR(test, line_title("Party \u2764\uFE0F"), "Party \u2764\uFE0F");
+    CHECK_EQ_STR(test, line_title("Party \u2764\uFE0F!"), "Party \u2764\uFE0F!");
+    CHECK_EQ_STR(test, line_title("\U0001F468\u200D\U0001F469\u200D\U0001F467 Night"), "\U0001F468\u200D\U0001F469\u200D\U0001F467 Night");
+    CHECK_EQ_STR(test, line_title("a\uFE0Fb"), "a b");
+    CHECK_EQ_STR(test, line_title("\u2764\uFE0F\uFE0F\uFE0F\uFE0F\uFE0F\uFE0F\uFE0F\uFE0F\uFE0F\uFE0Fb"), "\u2764\uFE0F b");
+    CHECK_EQ_STR(test, line_title("12345678901234567890123456789012345678\U0001F468\u200D\U0001F469"),
+                 "12345678901234567890123456789012345678\U0001F468...");
+    CHECK_EQ_STR(test, line_title("1234567890123456789012345678901234567\U0001F468\u200D\U0001F469"),
+                 "1234567890123456789012345678901234567\U0001F468\u200D\U0001F469");
+}
+
 static void t_notice_many_drafts_are_one_line(ctest_t *test) {
     notice_bench_open(&line_bench);
     for (uint32_t num = 1u; num <= 23u; num++) (void)notice_bench_add(&line_bench, num, POSTING_ALERT_DRAFT_WAIT, 0u);
@@ -126,6 +138,7 @@ CTEST_SUITE("notice_words_line",
             {"says_what_happened_and_what_to_do", t_notice_line_says_what_happened_and_what_to_do},
             {"names_only_a_public_event", t_notice_line_names_only_a_public_event},
             {"title_is_short_and_clean", t_notice_title_is_short_and_clean},
+            {"title_keeps_an_emoji_whole", t_notice_title_keeps_an_emoji_whole},
             {"many_drafts_are_one_line", t_notice_many_drafts_are_one_line},
             {"posts_of_a_stopped_channel_stand_in_its_line", t_notice_posts_of_a_stopped_channel_stand_in_its_line},
             {"shows_five_lines_and_counts_the_rest", t_notice_shows_five_lines_and_counts_the_rest},

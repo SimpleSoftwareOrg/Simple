@@ -297,6 +297,7 @@ static void t_an_answer_shows_on_the_page(ctest_t *test) {
     (void)open_ready();
     (void)look_kit_patch(0, 1);
     look_kit_view.verb = RUN_VERB_PUBLISH;
+    look_kit_view.refused_run = LOOK_KIT_RUN;
     look_kit_view.answer = RUN_ANSWER_WRONG_STATE;
     CHECK(test, shows("[\"patch_name\",\"patch_facts\",\"patch_words\",\"run_answer\",\"patch_buttons\"]") && has(WITH_END));
 }
@@ -310,6 +311,7 @@ static void t_a_warning_and_a_refusal_leave_the_buttons(ctest_t *test) {
     patch->marked = 1;
     patch->lines[0] = 12;
     look_kit_view.verb = RUN_VERB_PUBLISH;
+    look_kit_view.refused_run = LOOK_KIT_RUN;
     look_kit_view.answer = RUN_ANSWER_UNREAD;
     CHECK(test, emits());
     CHECK(test, has(FULLEST_LINES) && has(WITH_END) && has(BOTH_ENDS));

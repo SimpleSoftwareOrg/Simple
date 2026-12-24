@@ -23,6 +23,7 @@ static const char publish_dash[] = "-";
 static const char publish_space[] = " ";
 static const char publish_odd[] = "?";
 static const char publish_marks[] = "#@[]";
+static const char publish_joiner[] = "\xE2\x80\x8D";
 static const char publish_untitled[] = "Work on issue ";
 
 size_t publish_name(const publish_card *card, char *text, size_t cap) {
@@ -89,11 +90,18 @@ static bool issue_dash(core_str_t before, core_str_t rest) {
     return next.len > 0u && digit(next.ptr[0]);
 }
 
+static size_t room_for(core_str_t rest, size_t size) {
+    const unsigned char *bytes = (const unsigned char *)rest.ptr;
+    if (size == 0u) return 1;
+    if (size != sizeof publish_joiner - 1u || rest.len == size || memcmp(bytes, publish_joiner, size) != 0) return size;
+    return size + json_utf8_seq_len(bytes + size, rest.len - size);
+}
+
 static size_t title_put(core_buf_t *title, core_str_t rest) {
     const unsigned char *bytes = (const unsigned char *)rest.ptr;
     size_t size = json_utf8_seq_len(bytes, rest.len);
     if (size == 0u && rest.len < UTF8_MAX_LENGTH && bytes[0] >= UTF8_TWO_BYTE_LEAD) return rest.len;
-    if (core_buf_len(title) + (size == 0u ? 1u : size) > PUBLISH_TITLE_MAX) return rest.len;
+    if (core_buf_len(title) + room_for(rest, size) > PUBLISH_TITLE_MAX) return rest.len;
     if (size == 0u) {
         core_buf_put(title, publish_odd, 1u);
         return 1;
@@ -106,8 +114,9 @@ static size_t title_put(core_buf_t *title, core_str_t rest) {
     return size;
 }
 
-static size_t title_step(core_buf_t *title, core_str_t rest) {
-    size_t gone = left_out(rest);
+static size_t title_step(core_buf_t *title, core_str_t whole, size_t place) {
+    core_str_t rest = {.ptr = whole.ptr + place, .len = whole.len - place};
+    size_t gone = json_utf8_in_emoji((const unsigned char *)whole.ptr, whole.len, place) ? 0u : left_out(rest);
     if (gone > 0u) return gone;
     if (link_colon(rest) || issue_dash(core_buf_str(title), rest)) return 1;
     return title_put(title, rest);
@@ -122,7 +131,7 @@ size_t publish_title(const publish_card *card, char *text, size_t cap) {
     size_t used = 0;
     if (!core_buf_init(&title, text, cap)) return 0;
     while (card->title != NULL && used < card->title_len) {
-        used += title_step(&title, (core_str_t){.ptr = card->title + used, .len = card->title_len - used});
+        used += title_step(&title, (core_str_t){.ptr = card->title, .len = card->title_len}, used);
     }
     if (blank(core_buf_str(&title))) {
         core_buf_truncate(&title, 0u);

@@ -404,6 +404,74 @@ static void t_hidden_characters(ctest_t *t) {
     CHECK(t, !json_utf8_hidden(bytes, 0));
 }
 
+static const char *kept_of(const char *text) {
+    static char kept[128];
+    const unsigned char *bytes = (const unsigned char *)text;
+    size_t len = strlen(text);
+    size_t used = 0;
+    for (size_t at = 0; at < len;) {
+        size_t size = json_utf8_seq_len(bytes + at, len - at);
+        if (size == 0u || size > sizeof kept - 1u - used) return "bad text";
+        if (!json_utf8_hidden(bytes + at, size) || json_utf8_in_emoji(bytes, len, at)) {
+            memcpy(kept + used, text + at, size);
+            used += size;
+        }
+        at += size;
+    }
+    kept[used] = '\0';
+    return kept;
+}
+
+static void t_emoji_stay_whole(ctest_t *t) {
+    static const char *const whole[] = {
+        "Party \u2764\uFE0F", "\u2764\uFE0F!", "\U0001F468\u200D\U0001F469\u200D\U0001F467", "\u2764\uFE0F\u200D\U0001F525",
+        "\U0001F469\U0001F3FD\u200D\U0001F680", "\U0001F3F3\uFE0F\u200D\U0001F308 Night"};
+    for (size_t i = 0; i < sizeof whole / sizeof whole[0]; i++) CHECK_EQ_STR(t, kept_of(whole[i]), whole[i]);
+}
+
+static void t_emoji_signs_elsewhere_stay_hidden(ctest_t *t) {
+    static const char *const pairs[][2] = {
+        {"a\uFE0Fb", "ab"}, {"\uFE0F", ""}, {"\u200D", ""}, {"1\uFE0F", "1"}, {"\u0416\uFE0F", "\u0416"}, {" \uFE0F", " "},
+        {"\uFE0F\uFE0F\uFE0F\uFE0F\uFE0F\uFE0F\uFE0F\uFE0F\uFE0F\uFE0F", ""},
+        {"\u2764\uFE0F\uFE0F\uFE0F\uFE0F\uFE0F\uFE0F\uFE0F\uFE0F\uFE0F\uFE0F", "\u2764\uFE0F"},
+        {"\u2764\uFE0F\uFE0F\u200D\U0001F469", "\u2764\uFE0F\U0001F469"},
+        {"\U0001F469\u200D\u200D\U0001F469", "\U0001F469\U0001F469"}, {"\U0001F469\u200D", "\U0001F469"},
+        {"\U0001F469\u200Da", "\U0001F469a"}, {"a\u200D\U0001F469", "a\U0001F469"}, {"a\uFE0F\u200D\U0001F469", "a\U0001F469"},
+        {"\u2764\u200B\uFE0F", "\u2764"}, {"\u2764\uFE0E", "\u2764"}, {"\u2764\U000E0041", "\u2764"}};
+    for (size_t i = 0; i < sizeof pairs / sizeof pairs[0]; i++) CHECK_EQ_STR(t, kept_of(pairs[i][0]), pairs[i][1]);
+}
+
+static bool takes_look(uint32_t point) {
+    unsigned char bytes[7];
+    size_t len = encode(point, bytes);
+    memcpy(bytes + len, "\uFE0F", 3u);
+    return json_utf8_in_emoji(bytes, len + 3u, len);
+}
+
+static void t_emoji_look_follows_only_signs_and_pictures(ctest_t *t) {
+    uint32_t wrong = 0;
+    for (uint32_t point = 0; point <= 0x10FFFFu; point++) {
+        if (point >= 0xD800u && point <= 0xDFFFu) continue;
+        bool emoji = (point >= 0x2190u && point <= 0x2BFFu) || (point >= 0x1F000u && point <= 0x1FAFFu);
+        if (takes_look(point) != emoji) wrong++;
+    }
+    CHECK_EQ_U64(t, wrong, 0);
+}
+
+static void t_emoji_cut_anywhere_reads_only_the_text(ctest_t *t) {
+    static const char family[] = "\U0001F468\u200D\U0001F469\u200D\U0001F467";
+    unsigned char room[sizeof family];
+    uint32_t found = 0;
+    for (size_t len = 0; len < sizeof family; len++) {
+        for (size_t from = 0; from <= len; from++) {
+            unsigned char *text = room + sizeof room - (len - from);
+            memcpy(text, family + from, len - from);
+            for (size_t at = 0; at <= len - from; at++) found += json_utf8_in_emoji(text, len - from, at) ? 1u : 0u;
+        }
+    }
+    CHECK_EQ_U64(t, found, 16);
+}
+
 CTEST_SUITE("jutf8",
             {"ascii", t_ascii},
             {"lead_bytes_alone", t_lead_bytes_alone},
@@ -420,4 +488,8 @@ CTEST_SUITE("jutf8",
             {"exhaustive_1_2", t_exhaustive_1_2},
             {"sample_3", t_sample_3},
             {"sample_4", t_sample_4},
-            {"hidden_characters", t_hidden_characters})
+            {"hidden_characters", t_hidden_characters},
+            {"emoji_stay_whole", t_emoji_stay_whole},
+            {"emoji_signs_elsewhere_stay_hidden", t_emoji_signs_elsewhere_stay_hidden},
+            {"emoji_look_follows_only_signs_and_pictures", t_emoji_look_follows_only_signs_and_pictures},
+            {"emoji_cut_anywhere_reads_only_the_text", t_emoji_cut_anywhere_reads_only_the_text})
