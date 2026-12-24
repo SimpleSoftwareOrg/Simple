@@ -101,6 +101,24 @@ static void t_a_word_ends_at_its_time(ctest_t *test) {
     CHECK_EQ_I64(test, row->word_until_us, 0);
 }
 
+static void t_only_a_word_has_an_end(ctest_t *test) {
+    static const crew_asked asks[] = {{.what = CREW_ASK_GOAL, .value = 700}, {.what = CREW_ASK_RESERVE, .value = 10},
+                                      {.what = CREW_ASK_RUNS, .value = 2}, {.what = CREW_ASK_WORD, .value = CREW_NO_WORD}};
+    uint64_t account;
+    CHECK(test, accounts_bench_open());
+    account = accounts_bench_add(BENCH_OWNER, CREW_ANTHROPIC);
+    for (uint32_t index = 0; index < 2 * sizeof asks / sizeof asks[0]; index++) {
+        crew_asked asked = asks[index / 2];
+        crew_account_changed changed = {.until_us = 1};
+        asked.person = BENCH_OWNER;
+        asked.about = account;
+        asked.until_us = index % 2 == 0 ? 1 : accounts_bench_now() + BENCH_SECOND_US;
+        CHECK_EQ_U64(test, accounts_bench_ask(&asked, ""), CREW_DONE);
+        CHECK(test, accounts_bench_output(CREW_KIND_ACCOUNT_CHANGED, 0, &changed, sizeof changed));
+        CHECK_EQ_I64(test, changed.until_us, 0);
+    }
+}
+
 static void t_a_vendor_rule_is_the_word_of_an_owner_of_the_factory(ctest_t *test) {
     static const char digest[] = "00ff00ff00ff00ff00ff00ff00ff00ff00ff00ff00ff00ff00ff00ff00ff00ff";
     crew_asked asked = {.what = CREW_ASK_VENDOR_RULE, .person = BENCH_GUEST, .about = 77,
@@ -147,5 +165,6 @@ CTEST_SUITE("accounts_value",
             {"each_value_has_its_edges", t_each_value_has_its_edges},
             {"an_account_with_a_bad_value_is_refused", t_an_account_with_a_bad_value_is_refused},
             {"a_word_ends_at_its_time", t_a_word_ends_at_its_time},
+            {"only_a_word_has_an_end", t_only_a_word_has_an_end},
             {"a_vendor_rule_is_the_word_of_an_owner_of_the_factory", t_a_vendor_rule_is_the_word_of_an_owner_of_the_factory},
             {"a_vendor_rule_with_a_bad_value_is_refused", t_a_vendor_rule_with_a_bad_value_is_refused})

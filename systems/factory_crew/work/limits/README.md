@@ -50,9 +50,14 @@ A run that ended with a limit is a sample "empty" with the source refusal. It sa
 reset is nearest to the one of the refusal and less than an hour away. Resets within a minute of the nearest count as the same:
 there the fullest limit is meant. Else it goes to the fullest one of the length that fits (6 hours, 8 days, longer); without a
 reset to the fullest of all. **A limit that is empty now is the fullest**, so the refusals of many runs close one limit, and one
-without a reset keeps the end that an earlier one gave. **But a reset an hour or more away from the known end of an empty
-limit means another limit:** the empty one comes last then. When a newer table gives it the reset of the refusal, its share
-counts.
+without a reset keeps the end that an earlier one gave. **A known reset that is still ahead and an hour or more away from the one
+of the refusal means another limit.** So the choice goes in this order:
+
+1. an empty limit with this end, or without a known one;
+2. a limit with this reset, or without a known one, by its share; also an empty one when a newer table gives it this reset;
+3. an open limit with another reset, by its share: the run was refused, and the table may be old;
+4. when all are empty with other ends, the one whose end is the nearest before the reset gets the new end. When all end
+   later, nothing is written: a refusal that fits no limit never says that work can go on earlier.
 
 Without any row it becomes a limit of the whole account, but not for a vendor that has none: there it is left out.
 `limits_refusal` keeps it until its reset, also when a later sample shows less (agents-R14).

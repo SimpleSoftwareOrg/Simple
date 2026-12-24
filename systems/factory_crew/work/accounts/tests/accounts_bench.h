@@ -22,6 +22,7 @@ const accounts_book *accounts_bench_book(void);
 int64_t accounts_bench_now(void);
 void accounts_bench_pass(uint32_t seconds);
 void accounts_bench_lose_time(void);
+void accounts_bench_find_time(int64_t time_us);
 
 uint64_t accounts_bench_next_number(void);
 uint8_t accounts_bench_ask(const crew_asked *asked, const char *text);

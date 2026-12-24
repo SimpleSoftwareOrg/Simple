@@ -35,6 +35,16 @@ static void t_the_65th_account_is_refused(ctest_t *test) {
     CHECK(test, accounts_bench_folds_again());
 }
 
+static void t_a_full_list_does_not_hide_the_reason(ctest_t *test) {
+    crew_asked asked = {.what = CREW_ASK_ACCOUNT, .person = BENCH_SECOND_OWNER,
+                        .value = CREW_ANTHROPIC | (uint64_t)CREW_BY_PLAN << 8u};
+    CHECK(test, accounts_bench_open() && fill_accounts() != 0);
+    asked.about = accounts_bench_book()->rows[0].login;
+    CHECK_EQ_U64(test, accounts_bench_ask(&asked, "not mine"), CREW_NOT_YOURS);
+    asked.person = BENCH_GUEST;
+    CHECK_EQ_U64(test, accounts_bench_ask(&asked, "no rule"), CREW_VENDOR_NOT_KNOWN);
+}
+
 static void t_the_oldest_closed_account_makes_room(ctest_t *test) {
     uint64_t first;
     uint64_t second;
@@ -104,6 +114,7 @@ static void t_the_same_log_gives_the_same_book(ctest_t *test) {
 
 CTEST_SUITE("accounts_full",
             {"the_65th_account_is_refused", t_the_65th_account_is_refused},
+            {"a_full_list_does_not_hide_the_reason", t_a_full_list_does_not_hide_the_reason},
             {"the_oldest_closed_account_makes_room", t_the_oldest_closed_account_makes_room},
             {"the_17th_vendor_is_refused", t_the_17th_vendor_is_refused},
             {"requests_for_others_get_no_answer_here", t_requests_for_others_get_no_answer_here},

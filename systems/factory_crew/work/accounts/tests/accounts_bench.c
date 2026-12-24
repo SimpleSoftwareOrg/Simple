@@ -69,6 +69,10 @@ void accounts_bench_lose_time(void) {
     now_us = INT64_MIN;
 }
 
+void accounts_bench_find_time(int64_t time_us) {
+    now_us = time_us;
+}
+
 static bool step(uint16_t kind, const void *payload, uint32_t bytes) {
     evtest_event event = {.kind = kind, .len = bytes, .payload = payload, .time_us = now_us};
     return evtest_kit_step(&kit, &event) == EVTEST_OK;

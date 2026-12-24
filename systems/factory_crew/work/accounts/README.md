@@ -27,4 +27,5 @@ It is not linked into a program yet.
   goal up to that one counts as seen. So a goal that ran may wait behind any number of others and changes nothing.
   An old goal whose first seat comes that late counts as seen too, and leaves "my next goal" waiting.
 - **Full.** The 65th account, 257th loan or 17th vendor is `full`. A closed account keeps its row until its place is
-  needed, the oldest first. A binding gives its place up after 35 days without a seat for its goal.
+  needed, the oldest first. A binding gives its place up after 35 days without a seat of its person for its goal, the
+  longest unused first. One used at an unknown time stays until it is used again.

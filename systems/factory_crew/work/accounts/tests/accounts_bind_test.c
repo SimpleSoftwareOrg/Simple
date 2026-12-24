@@ -167,6 +167,61 @@ static void t_a_full_list_gives_up_only_a_quiet_goal(ctest_t *test) {
     CHECK_EQ_U64(test, accounts_bench_bound(BENCH_OWNER, FIRST_MANY + 3, CREW_ANTHROPIC), 0);
 }
 
+static uint64_t open_with_full_bindings(void) {
+    uint64_t account = open_with_two(CREW_ANTHROPIC).first;
+    for (uint64_t goal = 0; goal < ACCOUNTS_BINDINGS; goal++) {
+        if (accounts_bench_bind(BENCH_OWNER, account, FIRST_MANY + goal) != CREW_DONE) return 0;
+    }
+    return account;
+}
+
+static void t_the_goal_that_was_quiet_longest_gives_up_first(ctest_t *test) {
+    uint64_t account = open_with_full_bindings();
+    CHECK(test, account != 0);
+    for (uint64_t goal = 0; goal < ACCOUNTS_BINDINGS; goal++) {
+        if (goal == 200) continue;
+        accounts_bench_pass(1);
+        CHECK(test, accounts_bench_goal(BENCH_OWNER, FIRST_MANY + (goal ^ 1u)));
+    }
+    accounts_bench_pass((ACCOUNTS_QUIET_DAYS + 1) * BENCH_DAY_S);
+    CHECK_EQ_U64(test, accounts_bench_bind(BENCH_OWNER, account, GOAL), CREW_DONE);
+    CHECK_EQ_U64(test, accounts_bench_bound(BENCH_OWNER, FIRST_MANY + 201, CREW_ANTHROPIC), 0);
+    CHECK_EQ_U64(test, accounts_bench_bound(BENCH_OWNER, FIRST_MANY + 1, CREW_ANTHROPIC), account);
+    CHECK_EQ_U64(test, accounts_bench_bind(BENCH_OWNER, account, NEXT_GOAL), CREW_DONE);
+    CHECK_EQ_U64(test, accounts_bench_bound(BENCH_OWNER, FIRST_MANY + 1, CREW_ANTHROPIC), 0);
+    CHECK_EQ_U64(test, accounts_bench_bound(BENCH_OWNER, FIRST_MANY, CREW_ANTHROPIC), account);
+}
+
+static void t_a_seat_of_another_person_keeps_no_binding(ctest_t *test) {
+    uint64_t account = open_with_full_bindings();
+    CHECK(test, account != 0);
+    accounts_bench_pass(BENCH_DAY_S);
+    CHECK(test, accounts_bench_goal(BENCH_SECOND_OWNER, FIRST_MANY));
+    CHECK(test, accounts_bench_goal(BENCH_OWNER, FIRST_MANY + 1));
+    accounts_bench_pass((ACCOUNTS_QUIET_DAYS - 1) * BENCH_DAY_S + 1);
+    CHECK_EQ_U64(test, accounts_bench_bind(BENCH_OWNER, account, GOAL), CREW_DONE);
+    CHECK_EQ_U64(test, accounts_bench_bound(BENCH_OWNER, FIRST_MANY, CREW_ANTHROPIC), 0);
+    CHECK_EQ_U64(test, accounts_bench_bind(BENCH_OWNER, account, NEXT_GOAL), CREW_DONE);
+    CHECK_EQ_U64(test, accounts_bench_bound(BENCH_OWNER, FIRST_MANY + 1, CREW_ANTHROPIC), account);
+    CHECK_EQ_U64(test, accounts_bench_bound(BENCH_OWNER, FIRST_MANY + 2, CREW_ANTHROPIC), 0);
+}
+
+static void t_a_use_at_an_unknown_time_does_not_count_as_old(ctest_t *test) {
+    uint64_t account = open_with_full_bindings();
+    int64_t start_us = accounts_bench_now();
+    CHECK(test, account != 0);
+    accounts_bench_lose_time();
+    CHECK(test, accounts_bench_goal(BENCH_OWNER, FIRST_MANY));
+    CHECK_EQ_U64(test, accounts_bench_bind(BENCH_OWNER, account, FIRST_MANY + 1), CREW_DONE);
+    CHECK_EQ_U64(test, accounts_bench_bind(BENCH_OWNER, account, GOAL), CREW_FULL);
+    accounts_bench_find_time(start_us);
+    accounts_bench_pass(ACCOUNTS_QUIET_DAYS * BENCH_DAY_S + 1);
+    CHECK_EQ_U64(test, accounts_bench_bind(BENCH_OWNER, account, GOAL), CREW_DONE);
+    CHECK_EQ_U64(test, accounts_bench_bound(BENCH_OWNER, FIRST_MANY, CREW_ANTHROPIC), account);
+    CHECK_EQ_U64(test, accounts_bench_bound(BENCH_OWNER, FIRST_MANY + 1, CREW_ANTHROPIC), account);
+    CHECK_EQ_U64(test, accounts_bench_bound(BENCH_OWNER, FIRST_MANY + 2, CREW_ANTHROPIC), 0);
+}
+
 static void t_a_goal_that_works_is_not_forgotten(ctest_t *test) {
     two_accounts two = open_with_two(CREW_ANTHROPIC);
     CHECK(test, accounts_bench_goal(BENCH_OWNER, GOAL));
@@ -188,4 +243,7 @@ CTEST_SUITE("accounts_bind",
             {"the_next_goal_waits_for_its_turn", t_the_next_goal_waits_for_its_turn},
             {"a_proposal_without_a_yes_binds_nothing", t_a_proposal_without_a_yes_binds_nothing},
             {"a_full_list_gives_up_only_a_quiet_goal", t_a_full_list_gives_up_only_a_quiet_goal},
+            {"the_goal_that_was_quiet_longest_gives_up_first", t_the_goal_that_was_quiet_longest_gives_up_first},
+            {"a_seat_of_another_person_keeps_no_binding", t_a_seat_of_another_person_keeps_no_binding},
+            {"a_use_at_an_unknown_time_does_not_count_as_old", t_a_use_at_an_unknown_time_does_not_count_as_old},
             {"a_goal_that_works_is_not_forgotten", t_a_goal_that_works_is_not_forgotten})
