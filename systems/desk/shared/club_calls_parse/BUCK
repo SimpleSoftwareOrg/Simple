@@ -6,12 +6,15 @@ c_library(
         "src/club_calls_json.c",
         "src/club_calls_outer.c",
         "src/club_calls_parse_util.c",
+        "src/club_go.c",
     ],
     headers = [
         "club_calls_parse.h",
+        "club_go.h",
         "src/club_calls_parse_internal.h",
     ],
     deps = [
+        "//lib/fmt/deskplan/names:names",
         "//lib/fmt/jpull:jpull",
         "//lib/fmt/sha256:sha256",
     ],
@@ -37,6 +40,24 @@ c_test(
         ":club_calls_parse",
         "//lib/base/core:core",
         "//lib/fmt/sha256:sha256",
+    ],
+)
+
+c_test(
+    name = "club_go_test",
+    srcs = ["tests/club_go_test.c"],
+    deps = [
+        ":club_calls_parse",
+        "//lib/base/core:core",
+    ],
+)
+
+c_fuzz(
+    name = "club_go_fuzz",
+    srcs = ["tests/club_go_fuzz.c"],
+    deps = [
+        ":club_calls_parse",
+        "//lib/base/core:core",
     ],
 )
 
