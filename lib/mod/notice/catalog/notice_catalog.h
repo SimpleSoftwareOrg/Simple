@@ -17,10 +17,11 @@ enum {
 };
 
 enum {
-    NOTICE_SEAL_BYTES = 40,
-    NOTICE_TITLE_HELD_MOST = NOTICE_TITLE_MOST + NOTICE_SEAL_BYTES,
-    NOTICE_WORDS_HELD_MOST = NOTICE_WORDS_MOST + NOTICE_SEAL_BYTES,
-    NOTICE_NOTE_HELD_MOST = NOTICE_NOTE_MOST + NOTICE_SEAL_BYTES,
+    NOTICE_SEAL_ADDS = 28,
+    NOTICE_SEAL_ROOM = 40,
+    NOTICE_TITLE_HELD_MOST = NOTICE_TITLE_MOST + NOTICE_SEAL_ROOM,
+    NOTICE_WORDS_HELD_MOST = NOTICE_WORDS_MOST + NOTICE_SEAL_ROOM,
+    NOTICE_NOTE_HELD_MOST = NOTICE_NOTE_MOST + NOTICE_SEAL_ROOM,
     NOTICE_TAIL_MOST = 1104
 };
 
@@ -126,7 +127,9 @@ typedef struct notice_raise {
     uint8_t can_undo;
     uint8_t text_seal;
     uint8_t state;
-    uint32_t spare[2];
+    uint8_t words_seal;
+    uint8_t spare_bytes[3];
+    uint32_t spare;
 } notice_raise;
 
 typedef struct notice_over {

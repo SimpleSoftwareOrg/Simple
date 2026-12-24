@@ -49,7 +49,9 @@ static const row_expect raise_rows[] = {
     {"can_undo", EV_U8, EV_PLAIN, 69, 1, true, 0, 1},
     {"text_seal", EV_U8, EV_PLAIN, 70, 1, true, 0, UINT8_MAX},
     {"state", EV_U8, EV_PLAIN, 71, 1, true, 0, 2},
-    {"spare", EV_U32, EV_PLAIN, 72, 2, true, 0, 0},
+    {"words_seal", EV_U8, EV_PLAIN, 72, 1, true, 0, UINT8_MAX},
+    {"spare_bytes", EV_U8, EV_PLAIN, 73, 3, true, 0, 0},
+    {"spare", EV_U32, EV_PLAIN, 76, 1, true, 0, 0},
 };
 
 static const row_expect over_rows[] = {
@@ -124,7 +126,9 @@ static const row_expect kept_rows[] = {
     {"raise.can_undo", EV_U8, EV_PLAIN, 85, 1, true, 0, 1},
     {"raise.text_seal", EV_U8, EV_PLAIN, 86, 1, true, 0, UINT8_MAX},
     {"raise.state", EV_U8, EV_PLAIN, 87, 1, true, 0, 2},
-    {"raise.spare", EV_U32, EV_PLAIN, 88, 2, true, 0, 0},
+    {"raise.words_seal", EV_U8, EV_PLAIN, 88, 1, true, 0, UINT8_MAX},
+    {"raise.spare_bytes", EV_U8, EV_PLAIN, 89, 3, true, 0, 0},
+    {"raise.spare", EV_U32, EV_PLAIN, 92, 1, true, 0, 0},
 };
 
 static const row_expect closed_rows[] = {

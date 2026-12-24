@@ -54,15 +54,22 @@ after this catalog. "List" below is what draws the rows for people and agents, "
 
 ## Sealed texts
 
-`docs/architecture.md` 9.5: personal data in a log is sealed for each person, so that losing the key erases it. `text_seal` says how a text is held:
-0 is plain, any other number is the version of the key of that person that sealed it.
+`docs/architecture.md` 9.5: personal data in a log is sealed for each person, so that losing the key erases it. Each text has a seal of its own: 0 is
+plain, any other number is the version of the key of that person that sealed it.
 
-| Entry | Sealed | Whose key |
+| Text | Its seal | Whose key |
 |---|---|---|
-| `raise`, `kept` | title and words, each for itself; no words, nothing to seal | `text_person` |
-| `answer`, `answered` | the note | `person`, who wrote it |
+| title in `raise`, `kept` | `text_seal` | `text_person` |
+| words in `raise`, `kept` | `words_seal` | `text_person` too |
+| note in `answer`, `answered` | `text_seal` | `person`, who wrote it |
 
-- One seal takes 40 bytes, so a sealed title has 41 to 136, sealed words 41 to 520 and a sealed note 41 to 2,040. The longest plain text still fits.
+- **A module can hand on a sealed title and add plain words.** It opens nothing. That is why title and words have two seals.
+- **What the kind says never stands in the title.** "Live, only for you", "Ready for review", "Done" come from the kind and stand in the words. The title
+  is the name of the thing alone, as the person wrote it, so it can stay sealed. Without such a name (a machine, a limit) the module writes a plain title.
+- A seal adds 28 bytes (`NOTICE_SEAL_ADDS`): 12 random ones before the text, a sum of 16 behind it. The layout leaves room for 40 (`NOTICE_SEAL_ROOM`),
+  as everywhere in this house. A sealed text has at least 29 bytes and at most its plain limit and 40. A sealed "yes" has 31.
+- A plain text ends at its plain limit: a title of 97 plain bytes is refused by the checks below, although the range of the field goes to 136.
+- An empty text has no seal.
 - **Choices are never sealed.** They come from the table of the kind, hold nothing about a person, and their line feeds must be readable.
 - A text that a person wrote, or that tells something about a person, is sealed. The edge seals and opens; no module does. Whoever cuts the texts with
   `notice_texts_read` gets the sealed bytes. The lead and silence have no key, so their notes are plain.
@@ -82,19 +89,22 @@ Numbers are written as in the structs here, lowest byte first. What is not named
 | anything else | the number of the thing itself | what tells two causes of this kind at one thing apart, else 0 | as the table of kinds says |
 
 - **A new round is a new question, so a new entry.** That is why these kinds take the question and not the piece of work: the entry of round 1 leaves
-  when its question is settled, and round 2 comes as its own.
+  when its question is settled, and round 2 comes as its own: "Live for you again: 3 remarks answered".
 - **The whole key of 16 bytes**, never the number alone: two clusters can give the same number. `opens_number` holds the number alone.
 - A limit without its group would make one entry of two weekly limits of one account.
 
 ## The state of a change and its place
 
-`state` in `raise` and `kept` speaks of a change that a person can look at. A row of places has two addresses, the application and the copy:
+`state` in `raise` and `kept` speaks of changes only. For everything else, also for mockups, examples and reviews, it is 0. The row of places of an
+application has two addresses, the application itself and the copy:
 
 | `state` | The entry opens | The words |
 |---|---|---|
 | 0 not known, or no change | the question or thing in `opens` | "ready for your last look", never guessed |
 | 1 live for the person | the application at `place` | may say "live, only for you" |
 | 2 only the copy | the copy at `place` | never say "live"; the reason stands in them |
+
+Mockups have a place too: the page of the factory, opened at exactly this question. The address holds only the number of the question.
 
 ## What an unset field means
 
@@ -116,9 +126,10 @@ Numbers are written as in the structs here, lowest byte first. What is not named
 | `proposal` | silence decides nothing, the entry waits |
 | `can_undo` | with choices: at least one cannot be undone. Without choices it says nothing and is always 0 |
 | `state` | not known, or the entry is about no change |
-| `text_seal` | the text is plain; `text_person` is then 0 |
+| `text_seal`, `words_seal` | the text is plain |
+| `text_person` | title and words are both plain |
 | `choice` in `answer`, `answered` | a note alone, which asks back; the entry stays open |
-| `act` | no act of a passkey belongs to the answer |
+| `act` | the answer came without a touch |
 | `source`, `source_system` in `closed` | no `over` ended it |
 | `number`, `subject`, `kind`, `change` in `refused` | not known, or it does not belong to the request |
 | `until_s` in `handed` | no next step |
@@ -146,6 +157,17 @@ Numbers are written as in the structs here, lowest byte first. What is not named
 Bits 1, 2 and 4 of `facts`, `level` and `way` are those of `lib/ds/noticerule`, `step` those of `lib/ds/noticeladder`. Both come later; a test compares
 them then. Bit 1 is for an act that has **not** been done yet. An act that perhaps happened already (kind "act with an unknown end") does not set it.
 
+## Who answers
+
+| `way` | `person` | `act` | Agent |
+|---|---|---|---|
+| 1 own sign-in | needed | 0 | none |
+| 2 own sign-in with a new touch | needed | needed | none |
+| 3 the lead | 0 | 0 | the lead itself is the agent; there is one, so it has no number here |
+| 4 silence, only in `answered` | 0 | 0 | none; `turn` writes it |
+
+`notice_way_holds` refuses everything else. In `repaired` and `kind_held` the column `person` holds too; they have no field for an act.
+
 ## Fields
 
 Each field with its place, type and range, who fills it and who reads it. Without a range it takes every value. "The same" is the line above.
@@ -164,7 +186,7 @@ Behind it: title, words, choices.
 | 40 `until_s` u32 | sender: end of the wait, or when a limit comes back; 0 for no end, and with bit 8 of `facts` for not known | `turn`, `answers`, list |
 | 44 `holds_up` u32 | sender: how many pieces of work do not go on because of it now, also when they may go elsewhere; with bit 16 of `facts` not known | list, for the order |
 | 48 `project` u32 | sender: the project of the thing | list: name, filter and address belong to it |
-| 52 `text_person` u32 | sender: whose key sealed title and words, 0 with `text_seal` 0 | the edge, to open them |
+| 52 `text_person` u32 | sender: whose key sealed the title, the words or both; 0 when both are plain | the edge, to open them |
 | 56 `kind` u16, not 0 | sender | all, to find the row of the kind |
 | 58 `title_bytes` u16, 1 to 136 | sender; above 96 only when sealed | all who read the texts |
 | 60 `words_bytes` u16, 0 to 520 | sender; above 480 only when sealed | the same |
@@ -175,9 +197,11 @@ Behind it: title, words, choices.
 | 67 `choices` u8, 0 to 5 | sender: number of choices, 0 when it is decided elsewhere or nothing is to decide | `answers`, list |
 | 68 `proposal` u8, 0 to 5 | sender: number of the choice that silence takes, 0 for none | `turn`, list |
 | 69 `can_undo` u8, 0 to 1 | sender: 1 when there are choices and each can be undone | `keep`, `turn`, `answers` |
-| 70 `text_seal` u8 | sender: version of the key, 0 for plain | the edge |
+| 70 `text_seal` u8 | sender: version of the key that sealed the title, 0 for plain | the edge |
 | 71 `state` u8, 0 to 2 | sender: whether a change is live for the person or stands on the copy | list and the tool that shows an entry |
-| 72 `spare` u32[2], 0 | nobody | nobody; for joining several causes later |
+| 72 `words_seal` u8 | sender: version of the key that sealed the words, 0 for plain | the edge |
+| 73 `spare_bytes` u8[3], 0 | nobody | nobody |
+| 76 `spare` u32, 0 | nobody | nobody; for joining several causes later |
 
 ### `notice.over`
 
@@ -197,7 +221,7 @@ Behind it: the note.
 | Field | Filled by | Read by |
 |---|---|---|
 | 0 `number` u64, 1 to 2^32 - 1 | the tool or page | `answers` |
-| 8 `act` u64, 0 to 2^63 - 1 | the tool: number of the `acts.asked` (of `lib/mod/acts`, later) whose touch belongs to the answer, 0 for none | `answers` |
+| 8 `act` u64, 0 to 2^63 - 1 | the tool: number of the `acts.asked` (of `lib/mod/acts`, later) whose touch belongs to the answer; never 0 with `way` 2, else 0 | `answers` |
 | 16 `person` u32 | the tool, from the sign-in and never from an argument; 0 for the lead | `answers`; the edge: its key opens the note |
 | 20 `change` u16, not 0 | the page: the change the person saw | `answers`: another one is refused |
 | 22 `note_bytes` u16, 0 to 2,040 | the tool or page; above 2,000 only when sealed | `answers` |
@@ -420,9 +444,10 @@ Behind it: the rows.
 
 | Function | False when |
 |---|---|
-| `notice_raise_holds` | there are no choices and `can_undo` is 1; a number stands beside its "not known"; a seal without `text_person` or the other way round; a title or words longer than plain or sealed allows |
-| `notice_answer_holds`, `notice_answered_holds` | a sealed note without a person or without text; a note longer than plain or sealed allows; an `act` with another `way` than 2 |
-| `notice_text_fits` | one text is longer than its plain limit, or, sealed, not longer than its seal or more than 40 bytes above the limit |
+| `notice_raise_holds` | there are no choices and `can_undo` is 1; a number stands beside its "not known"; one of the two seals without `text_person`, or `text_person` without a seal; title or words that do not fit |
+| `notice_answer_holds`, `notice_answered_holds` | the way does not fit to person and act; silence in `answer`; a sealed note without a person; a note that does not fit |
+| `notice_way_holds` | see "Who answers" |
+| `notice_text_fits` | a plain text is longer than its limit; a sealed one has 28 bytes or less, or more than its limit and 40 |
 
 ## Seven examples as stories
 
@@ -441,7 +466,7 @@ application, here made up. Fields that are 0 are left out, title and words are i
    2 "do it again", 3 "leave it", for every entry of this kind. Doing it again cannot be undone, so `can_undo` is 0 and silence decides nothing.
    `person` is 0: nobody asked for the run, so the kind says who hears it. Then `kept`, `handed` to the owners, `answer` 2, `answered`, `closed`.
 4. **Mockups.** Three drawings of a list of guests wait one day for person 3. `raise`: kind 4, `subject` question 4713/1/1, source 7/90260, opens 2/4713,
-   person 3, project 3, place 6, until_s 1900086400, holds_up 1. After the day the question is settled where it lives; `over` says how 3, and the
+   person 3, project 3, place 6, state 0, until_s 1900086400, holds_up 1. Place 6 is the page of the factory, opened at question 4713. After the day the question is settled where it lives; `over` says how 3, and the
    report has it under "decided without you".
 5. **A limit that is used up.** The weekly limit (window 2) of group 1 of account 2 is empty until a known time. Four pieces of work do not go on now;
    they wait or go to another account. `raise`: kind 12, `subject` account 2, window 2, group 1, source 8/90311, opens 5/2, person 1, until_s 1900190800,

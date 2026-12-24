@@ -8,7 +8,7 @@
 static bool lengths_fit(const notice_raise *raise, uint32_t bytes) {
     if (raise->title_bytes == 0 || raise->choices_bytes > NOTICE_CHOICES_BYTES_MOST) return false;
     if (!notice_text_fits(raise->text_seal, raise->title_bytes, NOTICE_TITLE_MOST)) return false;
-    if (!notice_text_fits(raise->text_seal, raise->words_bytes, NOTICE_WORDS_MOST)) return false;
+    if (!notice_text_fits(raise->words_seal, raise->words_bytes, NOTICE_WORDS_MOST)) return false;
     return (uint32_t)raise->title_bytes + raise->words_bytes + raise->choices_bytes == bytes;
 }
 

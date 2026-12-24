@@ -34,7 +34,11 @@ static const ev_field notice_raise_fields[] = {
      .bounded = true, .low = 0, .high = UINT8_MAX},
     {.name = "state", .scalar = EV_U8, .offset = offsetof(notice_raise, state), .count = 1,
      .bounded = true, .low = NOTICE_STATE_NOT_KNOWN, .high = NOTICE_STATE_COPY},
-    {.name = "spare", .scalar = EV_U32, .offset = offsetof(notice_raise, spare), .count = 2,
+    {.name = "words_seal", .scalar = EV_U8, .offset = offsetof(notice_raise, words_seal), .count = 1,
+     .bounded = true, .low = 0, .high = UINT8_MAX},
+    {.name = "spare_bytes", .scalar = EV_U8, .offset = offsetof(notice_raise, spare_bytes), .count = 3,
+     .bounded = true, .low = 0, .high = 0},
+    {.name = "spare", .scalar = EV_U32, .offset = offsetof(notice_raise, spare), .count = 1,
      .bounded = true, .low = 0, .high = 0},
 };
 
@@ -153,7 +157,11 @@ static const ev_field notice_kept_fields[] = {
      .bounded = true, .low = 0, .high = UINT8_MAX},
     {.name = "raise.state", .scalar = EV_U8, .offset = offsetof(notice_kept, raise.state), .count = 1,
      .bounded = true, .low = NOTICE_STATE_NOT_KNOWN, .high = NOTICE_STATE_COPY},
-    {.name = "raise.spare", .scalar = EV_U32, .offset = offsetof(notice_kept, raise.spare), .count = 2,
+    {.name = "raise.words_seal", .scalar = EV_U8, .offset = offsetof(notice_kept, raise.words_seal), .count = 1,
+     .bounded = true, .low = 0, .high = UINT8_MAX},
+    {.name = "raise.spare_bytes", .scalar = EV_U8, .offset = offsetof(notice_kept, raise.spare_bytes), .count = 3,
+     .bounded = true, .low = 0, .high = 0},
+    {.name = "raise.spare", .scalar = EV_U32, .offset = offsetof(notice_kept, raise.spare), .count = 1,
      .bounded = true, .low = 0, .high = 0},
 };
 

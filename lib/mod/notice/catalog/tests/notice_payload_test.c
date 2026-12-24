@@ -102,6 +102,7 @@ static const field_case field_cases[] = {
     {&notice_raise_entry, 69, 1, 0, 1},
     {&notice_raise_entry, 70, 1, 0, UINT8_MAX},
     {&notice_raise_entry, 71, 1, 0, 2},
+    {&notice_raise_entry, 72, 1, 0, UINT8_MAX},
     {&notice_over_entry, 0, 1, 0, UINT8_MAX},
     {&notice_over_entry, 15, 1, 0, UINT8_MAX},
     {&notice_over_entry, 16, 8, 1, INT64_MAX},
@@ -153,6 +154,7 @@ static const field_case field_cases[] = {
     {&notice_kept_entry, 85, 1, 0, 1},
     {&notice_kept_entry, 86, 1, 0, UINT8_MAX},
     {&notice_kept_entry, 87, 1, 0, 2},
+    {&notice_kept_entry, 88, 1, 0, UINT8_MAX},
     {&notice_closed_entry, 0, 8, 1, UINT32_MAX},
     {&notice_closed_entry, 8, 8, 0, INT64_MAX},
     {&notice_closed_entry, 16, 4, 0, UINT32_MAX},
@@ -232,12 +234,14 @@ static const field_case field_cases[] = {
 };
 
 static const spare_case spare_cases[] = {
-    {&notice_raise_entry, 72, 8},
+    {&notice_raise_entry, 73, 3},
+    {&notice_raise_entry, 76, 4},
     {&notice_answer_entry, 27, 1},
     {&notice_answer_entry, 28, 4},
     {&notice_habits_entry, 17, 7},
     {&notice_repaired_entry, 7, 9},
-    {&notice_kept_entry, 88, 8},
+    {&notice_kept_entry, 89, 3},
+    {&notice_kept_entry, 92, 4},
     {&notice_closed_entry, 22, 2},
     {&notice_refused_entry, 30, 2},
     {&notice_answered_entry, 63, 1},

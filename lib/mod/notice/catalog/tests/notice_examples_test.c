@@ -23,16 +23,16 @@ typedef struct example {
 static const example examples[] = {
     {.raise = {.subject = {103, 18, 0, 0, 0, 0, 0, 0, 1, 0, 0, 0, 1}, .source = 90101, .source_system = 7, .kind = 2, .opens = 2, .opens_number = 4711,
                .person = 3, .holds_up = 2, .project = 2},
-     .title = "Ready for review: why imports are slow",
-     .words = "Round 2: 3 remarks answered. Without an answer it waits here.",
+     .title = "Why imports are slow",
+     .words = "Ready for review. Round 2: 3 remarks answered. Without an answer it waits here.",
      .bytes = "67120000000000000100000001000000f55f01000000000067120000000000000300000000000000"
-              "00000000020000000200000000000000020026003d00000007020000000000000000000000000000"},
+              "00000000020000000200000000000000020014004f00000007020000000000000000000000000000"},
     {.raise = {.subject = {104, 18, 0, 0, 0, 0, 0, 0, 1, 0, 0, 0, 1}, .source = 90150, .source_system = 7, .kind = 1, .opens = 2, .opens_number = 4712,
                .person = 3, .place = 5, .project = 2, .state = NOTICE_STATE_LIVE},
-     .title = "Live, only for you: colours in the calendar",
-     .words = "You see it in the calendar. Nobody else has it yet. It stays here until you answer.",
+     .title = "Colours in the calendar",
+     .words = "Live, only for you. You see it in the calendar. Nobody else has it yet. It stays here until you answer.",
      .bytes = "68120000000000000100000001000000266001000000000068120000000000000300000005000000"
-              "0000000000000000020000000000000001002b005300000007020000000000010000000000000000"},
+              "00000000000000000200000000000000010017006700000007020000000000010000000000000000"},
     {.raise = {.subject = {88, 0, 0, 0, 0, 0, 0, 0, 2}, .source = 90202, .source_system = 2, .kind = 30, .opens = 6, .opens_number = 88,
                .holds_up = 1, .choices = 3},
      .title = "Nobody knows whether the upload of run 88 happened",
@@ -42,10 +42,10 @@ static const example examples[] = {
               "000000000100000000000000000000001e00320049002d0002060003000000000000000000000000"},
     {.raise = {.subject = {105, 18, 0, 0, 0, 0, 0, 0, 1, 0, 0, 0, 1}, .source = 90260, .source_system = 7, .kind = 4, .opens = 2, .opens_number = 4713,
                .person = 3, .place = 6, .until_s = 1900086400, .holds_up = 1, .project = 3},
-     .title = "3 mockups to look at: list of guests",
-     .words = "After one day the first one is built and marked \"nobody has looked\".",
+     .title = "List of guests",
+     .words = "3 mockups to look at. After one day the first one is built and marked \"nobody has looked\".",
      .bytes = "69120000000000000100000001000000946001000000000069120000000000000300000006000000"
-              "80044171010000000300000000000000040024004400000007020000000000000000000000000000"},
+              "8004417101000000030000000000000004000e005a00000007020000000000000000000000000000"},
     {.raise = {.subject = {2, 0, 0, 0, 0, 0, 0, 0, 2, 0, 0, 0, 1}, .source = 90311, .source_system = 8, .kind = 12, .opens = 5, .opens_number = 2,
                .person = 1, .until_s = 1900190800, .holds_up = 4},
      .title = "Account 2 is used up for this week",
@@ -59,10 +59,10 @@ static const example examples[] = {
               "00000000000000000000000000000000140019004400000009040000000000000000000000000000"},
     {.raise = {.subject = {82, 18, 0, 0, 0, 0, 0, 0, 1, 0, 0, 0, 1}, .source = 90415, .source_system = 7, .kind = 40, .opens = 1, .opens_number = 4690,
                .person = 3, .project = 2},
-     .title = "Done: export of the calendar",
-     .words = "It is in use by everybody.",
+     .title = "Export of the calendar",
+     .words = "Done. It is in use by everybody.",
      .bytes = "521200000000000001000000010000002f6101000000000052120000000000000300000000000000"
-              "0000000000000000020000000000000028001c001a00000007010000000000000000000000000000"},
+              "00000000000000000200000000000000280016002000000007010000000000000000000000000000"},
 };
 
 static unsigned char payload[FIXED + NOTICE_TAIL_MOST];
@@ -146,6 +146,7 @@ static void t_the_examples_say_what_the_design_asks(ctest_t *test) {
     CHECK_EQ_U64(test, unknown->choices, 3);
     CHECK_EQ_U64(test, unknown->can_undo + unknown->proposal + unknown->until_s, 0);
     CHECK(test, examples[MOCKUPS].raise.until_s != 0);
+    CHECK_EQ_U64(test, examples[MOCKUPS].raise.state, NOTICE_STATE_NOT_KNOWN);
     CHECK(test, examples[USED_UP].raise.until_s != 0);
     CHECK_EQ_U64(test, examples[LOST_MACHINE].raise.person, 0);
     CHECK_EQ_U64(test, examples[FINISHED].raise.choices, 0);

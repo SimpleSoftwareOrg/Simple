@@ -1,5 +1,5 @@
 lock 1 notice library
-0 notice.raise f8e52303d4dae2c742cd0ff2f10a86b49ea03b32fe7f0aed3d5d2fb3d676c6a0
+0 notice.raise 8ed0b0fda6b7d954fface210aecaff5e32f4c2a5adb2ed3ba47eca88d9f23c86
 range field source 1 9223372036854775807
 range field kind 1 65535
 range field title_bytes 1 136
@@ -12,6 +12,8 @@ range field proposal 0 5
 range field can_undo 0 1
 range field text_seal 0 255
 range field state 0 2
+range field words_seal 0 255
+range field spare_bytes 0 0
 range field spare 0 0
 1 notice.over 1f78bab0473dbac9e90b5c64c639ddd31d138d8818fb2d79853dc48e2909b9a4
 range field source 1 9223372036854775807
@@ -44,7 +46,7 @@ range field spare 0 0
 range field kind 1 65535
 range field way 1 3
 range field spare 0 0
-6 notice.kept 61cd26fe3f998a8478f0de9983a7d5ef8fc1f8f5e41cdb64b86b4eb0640c4299
+6 notice.kept b6290c91b2f6486e985049f9fc40092e4e106986cc6700894234d2d349579748
 range field number 1 4294967295
 range field since_s 1 4294967295
 range field change 1 65535
@@ -62,6 +64,8 @@ range field raise.proposal 0 5
 range field raise.can_undo 0 1
 range field raise.text_seal 0 255
 range field raise.state 0 2
+range field raise.words_seal 0 255
+range field raise.spare_bytes 0 0
 range field raise.spare 0 0
 7 notice.closed 86d1e9bf4732cef152a43f1efafbd9fc083b4485e13e9a9688dc0f4475f1e03f
 range field number 1 4294967295
@@ -137,4 +141,4 @@ range field kind 1 65535
 range field held 0 1
 range field way 0 3
 range field spare 0 0
-head 19 d0a4881dc7cdac7f0eb4db3f15b5f27acdac4a2bb212fa7a1c814e0181526f33
+head 19 90ccda0afc309e271bbf061060163e6487ee0bfff61bc47ebf5f997fb1d97742
