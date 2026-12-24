@@ -277,24 +277,31 @@ static void t_publish_on_parent_blocked_until_follow_up_ends(ctest_t *test) {
     check_publish_blocked(test, RUN_SOURCE_TOOL);
 }
 
-static void check_first_of_three(ctest_t *test, uint8_t source) {
-    static const uint8_t busy[] = {RUN_PHASE_PREPARING, RUN_PHASE_RUNNING, RUN_PHASE_HARVESTING, RUN_PHASE_PUBLISHING};
+static bool setup_three(void) {
     fill_ready(&work_row, PARENT_ID, 0u);
-    CHECK(test, setup_one(&work_row, true, PATCH_LEN) && order_bench_opened(0u, 1u, 1u));
+    if (!setup_one(&work_row, true, PATCH_LEN) || !order_bench_opened(0u, 1u, 1u)) return false;
     fill_ready(&extra_row, OTHER_ID, 1u);
     extra_row.parent = PARENT_ID;
-    CHECK(test, order_bench_set_row(1u, &extra_row));
+    if (!order_bench_set_row(1u, &extra_row)) return false;
     fill_ready(&extra_row, THIRD_ID, 2u);
     extra_row.parent = OTHER_ID;
+    return true;
+}
+
+static bool third_in(uint8_t phase) {
+    extra_row.phase = phase;
+    return order_bench_set_row(2u, &extra_row);
+}
+
+static void check_first_of_three(ctest_t *test, uint8_t source) {
+    static const uint8_t busy[] = {RUN_PHASE_PREPARING, RUN_PHASE_RUNNING, RUN_PHASE_HARVESTING, RUN_PHASE_PUBLISHING};
+    CHECK(test, setup_three());
     for (uint32_t index = 0; index < sizeof busy; index++) {
-        extra_row.phase = busy[index];
-        CHECK(test, order_bench_set_row(2u, &extra_row) && publish_is(source, RUN_ANSWER_BUSY, THIRD_ID));
+        CHECK(test, third_in(busy[index]) && publish_is(source, RUN_ANSWER_BUSY, THIRD_ID));
         CHECK_EQ_U64(test, order_bench_outputs(), 1u);
     }
-    extra_row.phase = RUN_PHASE_PUBLISHED;
-    CHECK(test, order_bench_set_row(2u, &extra_row) && publish_is(source, RUN_ANSWER_WRONG_STATE, PARENT_ID));
-    extra_row.phase = RUN_PHASE_FAILED;
-    CHECK(test, order_bench_set_row(2u, &extra_row) && publish_is(source, RUN_ANSWER_TAKEN, PARENT_ID));
+    CHECK(test, third_in(RUN_PHASE_PUBLISHED) && publish_is(source, RUN_ANSWER_WRONG_STATE, PARENT_ID));
+    CHECK(test, third_in(RUN_PHASE_FAILED) && publish_is(source, RUN_ANSWER_TAKEN, PARENT_ID));
 }
 
 static void t_the_first_of_three_waits_for_the_last(ctest_t *test) {

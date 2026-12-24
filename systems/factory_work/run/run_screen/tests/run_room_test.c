@@ -128,6 +128,14 @@ static void t_the_field_with_a_full_note_leaves_that_room(ctest_t *test) {
     }
 }
 
+static bool every_phase_has_room(run_ledger_row *row) {
+    for (uint8_t phase = RUN_PHASE_PREPARING; phase <= RUN_PHASE_DISCARDED; phase++) {
+        row->phase = phase;
+        if (!rows_have_room() || !page_has_room(ROOM_KIT_NOTE)) return false;
+    }
+    return true;
+}
+
 static void t_every_line_about_the_chain_leaves_that_room(ctest_t *test) {
     static run_ledger_row one;
     run_ledger_row *row = room_kit_fullest_patch();
@@ -142,19 +150,13 @@ static void t_every_line_about_the_chain_leaves_that_room(ctest_t *test) {
     one.parent = row->run_id;
     row[1] = one;
     look_kit_ledger.used = 2;
-    for (uint8_t phase = RUN_PHASE_PREPARING; phase <= RUN_PHASE_DISCARDED; phase++) {
-        row[1].phase = phase;
-        CHECK(test, rows_have_room() && page_has_room(ROOM_KIT_NOTE));
-    }
+    CHECK(test, every_phase_has_room(&row[1]));
     row[1].phase = RUN_PHASE_READY;
     one.run_id = UINT64_MAX;
     one.parent = row[1].run_id;
     row[2] = one;
     look_kit_ledger.used = 3;
-    for (uint8_t phase = RUN_PHASE_PREPARING; phase <= RUN_PHASE_DISCARDED; phase++) {
-        row[2].phase = phase;
-        CHECK(test, rows_have_room() && page_has_room(ROOM_KIT_NOTE));
-    }
+    CHECK(test, every_phase_has_room(&row[2]));
 }
 
 static void t_the_fullest_screen_leaves_room_for_the_log(ctest_t *test) {
