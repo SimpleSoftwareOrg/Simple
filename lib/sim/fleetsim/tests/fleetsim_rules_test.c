@@ -3,7 +3,7 @@
 #include "ctest/ctest.h"
 #include "lib/sim/fleetsim/tests/fleetkit.h"
 
-enum { SEED = 904, WORK_MS = 5000, START_MS = 3000, STALL_MS = 9000, STALL_SECONDS = 8, OPEN_STEPS = 6, SPEC_STEPS = 4, BOX_STEPS = 12 };
+enum { SEED = 904, WORK_MS = 5000, START_MS = 3000, STALL_MS = 9000, STALL_SECONDS = 8, OPEN_STEPS = 6, BEGIN_STEPS = 8, BOX_STEPS = 12 };
 
 static bool dies_at(uint16_t host, uint64_t step) {
     return simfs_fault(&fleetkit_world.fleet.machines[host].disk, &(simfs_fault_t){SIMFS_FAULT_DIE, step});
@@ -33,29 +33,35 @@ static void t_a_node_whose_disk_dies_while_it_opens_counts_and_starts_again(ctes
     CHECK(test, fleetkit_ask(WORK_MS, START_MS) && fleetkit_run(60) && fleetkit_each_job_ended_once());
 }
 
+static bool node_stopped_once(void) {
+    return !fleetkit_world.fleet.nodes[1].up && fleetkit_world.fleet.stops == 1u;
+}
+
+static bool node_loses_its_disk(uint64_t step) {
+    return fleetkit_open(SEED, 2) && fleetkit_run(5) && dies_at(1, step) && fleetkit_ask(WORK_MS, START_MS) && fleetkit_run(20);
+}
+
 static void t_a_node_stops_when_its_disk_dies_in_its_own_write_or_a_box_s(ctest_t *test) {
-    fleetsim *fleet = &fleetkit_world.fleet;
     for (uint64_t step = 1; step <= BOX_STEPS; step++) {
-        CHECK(test, fleetkit_open(SEED, 2) && fleetkit_run(5));
-        CHECK(test, dies_at(1, step));
-        CHECK(test, fleetkit_ask(WORK_MS, START_MS) && fleetkit_run(20));
-        CHECK_EQ_U64(test, fleetkit_world.try_count == 0 ? 0 : fleetkit_world.tries[0].begun, step > SPEC_STEPS + SPEC_STEPS);
-        CHECK(test, !fleet->nodes[1].up);
-        CHECK_EQ_U64(test, fleet->stops, 1);
-        CHECK(test, fleetkit_revive(1));
-        CHECK(test, fleetkit_run(120));
+        CHECK(test, node_loses_its_disk(step));
+        CHECK_EQ_U64(test, fleetkit_begun(), step > BEGIN_STEPS);
+        CHECK(test, node_stopped_once());
+        CHECK(test, fleetkit_revive(1) && fleetkit_run(120));
         CHECK_EQ_U64(test, fleetkit_world.jobs[0].results, 1);
     }
 }
 
+static bool one_write_of_the_node_fails(void) {
+    const simfs_fault_t fault = {SIMFS_FAULT_FSYNC_IO, 1};
+    return fleetkit_open(SEED, 2) && fleetkit_run(5) && simfs_fault(&fleetkit_world.fleet.machines[1].disk, &fault) &&
+           fleetkit_ask(WORK_MS, START_MS) && fleetkit_run(3);
+}
+
 static void t_a_node_stops_when_one_write_of_its_own_fails(ctest_t *test) {
-    fleetsim *fleet = &fleetkit_world.fleet;
-    CHECK(test, fleetkit_open(SEED, 2) && fleetkit_run(5));
-    CHECK(test, simfs_fault(&fleet->machines[1].disk, &(simfs_fault_t){SIMFS_FAULT_FSYNC_IO, 1}));
-    CHECK(test, fleetkit_ask(WORK_MS, START_MS) && fleetkit_run(1));
-    CHECK(test, machinesim_runs(&fleet->machines[1]) && !fleet->nodes[1].up);
-    CHECK_EQ_U64(test, fleet->stops, 1);
-    CHECK(test, fleetsim_start(fleet, 1));
+    CHECK(test, one_write_of_the_node_fails());
+    CHECK(test, machinesim_runs(&fleetkit_world.fleet.machines[1]));
+    CHECK(test, node_stopped_once());
+    CHECK(test, fleetsim_start(&fleetkit_world.fleet, 1));
     CHECK(test, fleetkit_run(60) && fleetkit_each_job_ended_once());
 }
 
