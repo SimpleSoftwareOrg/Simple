@@ -86,6 +86,8 @@ c_test(
 
 c_test(name = "screendoc_limits_test", srcs = ["tests/screendoc_limits_test.c"], deps = [":kit"])
 
+c_test(name = "screendoc_weight_test", srcs = ["tests/screendoc_weight_test.c"], deps = [":kit"])
+
 c_fuzz(
     name = "screendoc_fuzz",
     srcs = ["tests/screendoc_fuzz.c"],

@@ -90,4 +90,5 @@ With `feed == NULL` the counts take no data: no rows, and each `may` list drawn 
 | `screendoc_hidden_test` | ways to hide an alert: weight, width, cards, icons, long text; no setting for a colour, no part that covers |
 | `screendoc_verbatim_test` | each Text of four screens without `juiVerbatim`, or with another value |
 | `screendoc_limits_test` | each limit at its edge, the arena, unsound rules |
+| `screendoc_weight_test` | the two weights of a document at their edge, and which words count as computed |
 | `screendoc_fuzz` | edits of the four screens, or raw bytes; a document that passes also goes through the counts |
