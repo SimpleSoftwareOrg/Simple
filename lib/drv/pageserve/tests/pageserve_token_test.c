@@ -61,7 +61,7 @@ static void pageserve_every_address_asks_for_the_token(ctest_t *test) {
 static bool pageserve_token_wiped(void) {
     static const pageserve_work nothing;
     static const unsigned char no_head[WEBHEAD_BYTES_MAX];
-    if (memcmp(pageserve_kit_driver.work.scratch, nothing.scratch, sizeof nothing.scratch) != 0) return false;
+    if (memcmp(&pageserve_kit_driver.work, &nothing, sizeof nothing) != 0) return false;
     return memcmp(pageserve_kit_driver.slots[0].head, no_head, sizeof no_head) == 0;
 }
 
