@@ -5,6 +5,7 @@ const CANNOT = "The page could not be drawn. Load it again, or open it in a curr
 const SLOW = "Still loading. Keep this page open.";
 const SEEN_MS = 500;
 const DRAWN_MS = 2000;
+const TAP_PX = 10;
 
 const feeds = [];
 const waiting = new Map();
@@ -23,6 +24,7 @@ let changed = -Infinity;
 let undrawn = false;
 let pressed = 0;
 let stale = false;
+let from = null;
 
 const byId = (name) => document.getElementById(name);
 
@@ -96,14 +98,15 @@ function unsettled(since) {
   return moving.size > 0 || (undrawn && performance.now() - changed < DRAWN_MS) || changed > since - SEEN_MS;
 }
 
-function down() {
+function down(event) {
+  from = { x: event.clientX, y: event.clientY };
   pressed = performance.now();
   stale = unsettled(pressed);
 }
 
-function up() {
+function up(event) {
   stale = stale || unsettled(pressed + SEEN_MS);
-  if (stale) say("This page has just changed.", "Your press was not sent. Look at it again.", false);
+  if (stale && from && Math.hypot(event.clientX - from.x, event.clientY - from.y) <= TAP_PX) say("This page has just changed.", "Your press was not sent. Look at it again.", false);
 }
 
 function drawn() {
@@ -185,6 +188,7 @@ export async function openShell(name, table, keeps) {
   byId("screen").addEventListener("pointerdown", down);
   byId("screen").addEventListener("pointerup", up);
   window.addEventListener("keydown", () => { stale = false; }, true);
+  window.addEventListener("click", (event) => { if (event.detail === 0) stale = unsettled(performance.now()); }, true);
   timer = setTimeout(cannot, DRAW_MS);
   setTimeout(slow, SLOW_MS);
   const base = document.querySelector("meta[name=\"jui\"]").content;
