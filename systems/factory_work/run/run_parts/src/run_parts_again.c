@@ -63,6 +63,20 @@ static const run_screen_prop patch_read_label_props[] = {
     {"text", "\"Back\""},
 };
 
+static const run_screen_prop run_memo_props[] = {
+    {"child", "\"run_memo_label\""},
+    {"action", "{\"event\":{\"name\":\"patch\",\"context\":{\"run\":{\"@path\":\"id\"},\"what\":5}}}"},
+};
+static const run_screen_prop run_memo_label_props[] = {
+    {"text", "\"Note\""},
+};
+static const run_screen_prop patch_memo_props[] = {
+    {"child", "\"patch_memo_label\""},
+    {"action", "{\"event\":{\"name\":\"patch\",\"context\":{\"run\":{\"@path\":\"/patch/run\"},\"what\":5}}}"},
+};
+static const run_screen_prop patch_memo_label_props[] = {
+    {"text", "\"Note\""},
+};
 static const run_screen_part again_parts[] = {
     {"patch_lines", "Column", NULL, 0, RUN_SCREEN_LIVE_LINES},
     {"patch_top", "NavHost", patch_top_props, sizeof patch_top_props / sizeof patch_top_props[0], RUN_SCREEN_LIVE_SWITCH},
@@ -81,6 +95,12 @@ static const run_screen_part again_parts[] = {
     {"patch_go_label", "Text", patch_go_label_props, sizeof patch_go_label_props / sizeof patch_go_label_props[0], RUN_SCREEN_FIXED},
     {"patch_read", "Button", patch_read_props, sizeof patch_read_props / sizeof patch_read_props[0], RUN_SCREEN_FIXED},
     {"patch_read_label", "Text", patch_read_label_props, sizeof patch_read_label_props / sizeof patch_read_label_props[0], RUN_SCREEN_FIXED},
+    {"run_memo", "Button", run_memo_props, sizeof run_memo_props / sizeof run_memo_props[0], RUN_SCREEN_FIXED},
+    {"run_memo_label", "Text", run_memo_label_props, sizeof run_memo_label_props / sizeof run_memo_label_props[0],
+     RUN_SCREEN_FIXED},
+    {"patch_memo", "Button", patch_memo_props, sizeof patch_memo_props / sizeof patch_memo_props[0], RUN_SCREEN_FIXED},
+    {"patch_memo_label", "Text", patch_memo_label_props, sizeof patch_memo_label_props / sizeof patch_memo_label_props[0],
+     RUN_SCREEN_FIXED},
 };
 
 const run_screen_part *run_screen_again_part_at(uint32_t index) {

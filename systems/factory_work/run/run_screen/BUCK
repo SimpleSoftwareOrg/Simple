@@ -14,7 +14,9 @@ c_library(
         "src/run_screen_glue.h",
     ],
     deps = [
+        "//lib/fmt/jutf8:jutf8",
         "//lib/rt/evcontract:evcontract",
+        "//systems/factory_work/run/page_rows:page_rows",
         "//systems/factory_work/run/patch_page:patch_page",
     ],
     exported_deps = [

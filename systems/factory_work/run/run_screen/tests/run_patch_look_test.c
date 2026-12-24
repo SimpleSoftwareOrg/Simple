@@ -377,7 +377,49 @@ static void t_words_that_cannot_be_read_are_not_shown(ctest_t *test) {
     CHECK(test, has("\"facts\":\"Words of the agent, not checked by the factory.\"") && has("\"publish\":false"));
 }
 
+static run_ledger_row *open_note(uint8_t status) {
+    run_ledger_row *row = open_ready();
+    run_screen_patch *patch;
+    row->parent = OLDER_RUN;
+    patch = look_kit_patch(0, 1);
+    patch->what = RUN_SHOW_NOTE;
+    patch->status = status;
+    return row;
+}
+
+static void t_the_note_has_a_page_of_its_own(ctest_t *test) {
+    (void)open_note(RUN_SHOW_WHOLE);
+    CHECK(test, shows("\"title\":\"Note sent for run 1000\",\"facts\":\"Sent to start this run from the patch of run 990.\",\"note\":\"\""));
+    CHECK(test, has(PLAIN) && has("\"children\":[\"patch_facts\",\"patch_buttons\"]"));
+    CHECK(test, has("\"children\":[\"patch_show\",\"patch_close\"]") && has("\"publish\":false"));
+    CHECK(test, has("\"what\":\"5\"") && has("\"maxLines\":0,\"followTail\":false,\"diff\":false"));
+}
+
+static void t_a_follow_up_has_a_note_button(ctest_t *test) {
+    run_ledger_row *row = open_ready();
+    row->parent = OLDER_RUN;
+    look_kit_patch(0, 1)->open = 0;
+    CHECK(test, shows("\"run_show\",\"run_memo\","));
+    look_kit_patch(0, 1)->open = 1;
+    CHECK(test, shows("\"patch_memo\",\"patch_open\""));
+    row->parent = 0;
+    CHECK(test, emits() && !has("\"patch_memo\",\"patch_"));
+}
+
+static void t_a_note_that_is_not_shown_says_why(ctest_t *test) {
+    run_ledger_row *row = open_note(RUN_SHOW_LOST);
+    CHECK(test, shows("\"note\":\"The note is no longer kept.\""));
+    row->stage = RUN_STAGE_BRIEF;
+    row->reason = RUN_BRIEF_WHY_SECRET;
+    CHECK(test, shows("\"note\":\"Not shown: a key or a login token is in the note or in the issue.\""));
+    row->reason = RUN_BRIEF_WHY_UNCHECKED;
+    CHECK(test, shows("\"note\":\"Not shown: the note was not checked for a key.\""));
+}
+
 CTEST_SUITE("run_patch_look",
+            {"the_note_has_a_page_of_its_own", t_the_note_has_a_page_of_its_own},
+            {"a_follow_up_has_a_note_button", t_a_follow_up_has_a_note_button},
+            {"a_note_that_is_not_shown_says_why", t_a_note_that_is_not_shown_says_why},
             {"the_page_names_the_run_the_hash_and_the_part", t_the_page_names_the_run_the_hash_and_the_part},
             {"the_card_names_the_same_hash", t_the_card_names_the_same_hash},
             {"a_run_without_a_stored_patch_has_none_to_show", t_a_run_without_a_stored_patch_has_none_to_show},
