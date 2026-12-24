@@ -4,7 +4,12 @@ c_library(
     name = "resolve_case",
     srcs = ["src/resolve_case.c"],
     headers = ["resolve_case.h"],
+    deps = [
+        "//systems/posting/editorial/sent_place:sent_place",
+        "//systems/posting/shared/posting_phase:posting_phase",
+    ],
     exported_deps = [
+        "//systems/posting/editorial/change_held:change_held",
         "//systems/posting/editorial/catalog:catalog",
         "//systems/posting/editorial/posts_book:posts_book",
         "//systems/posting/editorial/pub_follow_book:pub_follow_book",

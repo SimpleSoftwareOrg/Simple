@@ -8,8 +8,8 @@ metadata-only `editorial.posting_audited` entry per call.
 Parts without state are in their own packages: the book of rights and audits in `../posting_rights`, hexadecimal ids and
 picture names in `../posting_fields`, the arguments of every action in `../posting_request`,
 reading and wording a time in `../posting_when`, the lines of `approve_period` in `../answer_words`, and the sentences of
-`resolve` in `../resolve_words`, with the number a person names in `../resolve_number`, what an edit takes over from the post in
-`../edit_fact`, and the answer and audit events in `../answer_fact`.
+`resolve` in `../resolve_words`, with its decisions and events in `../resolve_case` and the number a person names in `../resolve_number`,
+what an edit takes over from the post in `../edit_fact`, and the answer and audit events in `../answer_fact`.
 
 Tool family: `posting` (tools 0..8 in `editorial_posting_table.c`; tools 19, 20, 21 and 23 are `alerts`, `waiting_all`,
 `clear` and `resolve`).

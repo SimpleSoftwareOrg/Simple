@@ -1,5 +1,6 @@
 #include "systems/posting/editorial/answer_fact/answer_fact.h"
 
+#include <stdbool.h>
 #include <string.h>
 
 editorial_posting_answered answer_fact_answered(const answer_fact_call *asked, const answer_fact_spec *spec) {
@@ -32,6 +33,21 @@ editorial_posting_audited answer_fact_audited(const answer_fact_call *asked, con
     audited.outcome = spec->audit_outcome;
     audited.reason = spec->reason;
     return audited;
+}
+
+answer_fact_spec answer_fact_period(int64_t from_utc, int64_t to_utc, const answer_fact_counts *counts, const char *tail) {
+    const bool all_refused = counts->approved == 0 && counts->refused > 0;
+    return (answer_fact_spec){
+        .period_from_utc = from_utc,
+        .period_to_utc = to_utc,
+        .count = counts->approved,
+        .refused_count = counts->refused,
+        .outcome = all_refused ? POSTING_OUTCOME_REFUSED : POSTING_OUTCOME_OK,
+        .audit_outcome = all_refused ? POSTING_AUDIT_REFUSED : POSTING_AUDIT_ALLOWED,
+        .reason = counts->first_reason,
+        .tail = tail,
+        .tail_bytes = counts->tail_used,
+    };
 }
 
 answer_fact_spec answer_fact_desk(const uint8_t *post_id, const posting_desk_json_result *found) {

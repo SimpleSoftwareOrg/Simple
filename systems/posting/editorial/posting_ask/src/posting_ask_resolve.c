@@ -164,8 +164,9 @@ static pub_follow_left left_of(const posting_ask_run *run, const posting_ask_unc
 }
 
 static void say_left(const posting_ask_run *run, posting_ask_unclear *item, const pub_follow_left *left) {
+    const change_held_facts held = posting_ask_held_facts(run);
     if (item->request.outcome != 0) posting_view_buf_cstr(&item->buf, left == NULL ? "Nothing changed." : "Nothing changed. ");
-    if (left == NULL) posting_ask_put_held(run, item->record, &item->buf);
+    if (left == NULL) resolve_case_put_held(&held, item->record, &item->buf);
     else pub_follow_left_say(&item->buf, left);
     if (item->request.outcome == 0) answer_settled(run, item);
     else posting_ask_refuse_saying(run, item->record->post_id, POSTING_REASON_BAD_TRANSITION, &item->buf);
@@ -179,7 +180,8 @@ static void close_left(const posting_ask_run *run, posting_ask_unclear *item) {
 }
 
 static bool settle_held(const posting_ask_run *run, posting_ask_unclear *item) {
-    if (!posting_ask_is_held(run, item->record)) return false;
+    const change_held_facts held = posting_ask_held_facts(run);
+    if (!resolve_case_is_held(&held, item->record)) return false;
     if (item->request.outcome == POSTING_REQUEST_NOT_ONLINE) close_left(run, item);
     else say_left(run, item, NULL);
     return true;
@@ -250,11 +252,6 @@ static void settle_again(const posting_ask_run *run, posting_ask_unclear *item) 
     answer_settled(run, item);
 }
 
-static uint8_t has_begun(const posting_ask_run *run, const uint8_t post_id[EDITORIAL_ID_BYTES]) {
-    posting_content_approval *found = &run->scratch->approval;
-    return posting_content_approval_of(run->facts.content, post_id, found) && found->phase != POSTING_PHASE_AHEAD ? 1u : 0u;
-}
-
 static void fill_case(const posting_ask_run *run, posting_ask_unclear *item) {
     const publications_record *record = item->record;
     item->words = (resolve_words_case){.pub_id = record->pub_id, .place = {.channel = record->channel},
@@ -266,13 +263,10 @@ static void fill_case(const posting_ask_run *run, posting_ask_unclear *item) {
     if (item->entry == NULL) return;
     item->words.place = posting_ask_place_of(&run->facts, item->entry);
     item->words.text = posts_text_of(run->facts.posts, item->entry->post_id);
-    item->words.next = resolve_case_next_step(item->entry);
-    item->words.is_begun = has_begun(run, item->entry->post_id);
-    item->words.is_moved = sent_place_stands(&(sent_place_source){.content = run->facts.content}, record);
+    resolve_case_note_post(&(resolve_case_sources){.content = run->facts.content, .approval = &run->scratch->approval}, record, item->entry,
+                           &item->words);
     item->words.place_changed = schedule_choice_moment(run->facts.rules, sent_place_changed_utc(item->words.is_moved, &run->scratch->approval));
     item->words.is_typed = record->due_utc == 0 && pub_follow_number_is_typed(run->facts.pubs, record) ? 1u : 0u;
-    item->words.is_newer = item->entry->revision != record->revision ? 1u : 0u;
-    item->words.is_withdrawn = item->entry->state == EDITORIAL_POST_WITHDRAWN_STATE ? 1u : 0u;
     item->words.may_edit = (item->words.is_newer | item->words.is_withdrawn) == 0u && posting_ask_edit_is_open(run, item->entry) ? 1u : 0u;
 }
 
