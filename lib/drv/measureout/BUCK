@@ -59,6 +59,7 @@ c_test(
     name = "measureout_test",
     srcs = ["tests/measureout_test.c"],
     deps = [
+        ":measureframe_kit",
         ":measureout",
         ":measureout_kit",
     ],

@@ -4,9 +4,11 @@
 #include <string.h>
 
 #include "ctest/ctest.h"
+#include "lib/drv/measureout/tests/measureframe_kit.h"
 #include "lib/drv/measureout/tests/measureout_kit.h"
 
 enum { SECOND_MS = 1000, LEAST_BYTES = 512, STEPS_IN_LEAST = LEAST_BYTES / MEASUREOUT_KIT_STEP_FRAME, CALLS = 1000000, CALLS_A_TURN = 100 };
+enum { MACHINE_PLACE = 1, STEPS_BEFORE = 7, SMALL_AND_LOST = MEASUREOUT_LOST_BYTES + MEASUREOUT_KIT_STEP_FRAME };
 
 static measureout_kit kit;
 
@@ -72,6 +74,33 @@ static void t_a_full_buffer_drops_the_new_record(ctest_t *test) {
     CHECK_EQ_U64(test, kit.lost_records, 1);
     CHECK_EQ_U64(test, kit.dropped, 4);
     CHECK(test, measureout_kit_is_exact(&kit));
+}
+
+static void say_the_largest(ctest_t *test) {
+    measureframe_record record = measureframe_kit_record(MACHINE_PLACE, true);
+    CHECK(test, record.entry == &measure_machine_entry && record.len == MEASUREFRAME_BODY_MOST);
+    record.time_us = (int64_t)++kit.said;
+    measureout_say(&kit.out, &record);
+}
+
+static void check_small_after_large(ctest_t *test, uint32_t left, uint64_t dropped) {
+    CHECK(test, measureout_kit_open(&kit, STEPS_BEFORE * MEASUREOUT_KIT_STEP_FRAME + left));
+    measureout_kit_say(&kit, STEPS_BEFORE);
+    say_the_largest(test);
+    CHECK_EQ_U64(test, kit.out.dropped_total, 1);
+    measureout_kit_say(&kit, 1);
+    CHECK_EQ_U64(test, kit.out.dropped_total, dropped);
+    CHECK(test, kit.out.used <= kit.out.size);
+    if (kit.out.used > kit.out.size) return;
+    kit.is_there = true;
+    measureout_kit_turn(&kit, 0);
+    CHECK_EQ_U64(test, kit.arrived, STEPS_BEFORE + 2u - dropped);
+    CHECK(test, kit.lost_records == 1u && measureout_kit_is_exact(&kit));
+}
+
+static void t_a_small_one_after_a_large_dropped_one(ctest_t *test) {
+    for (uint32_t left = 0; left < SMALL_AND_LOST; left++) check_small_after_large(test, left, 2);
+    check_small_after_large(test, SMALL_AND_LOST, 1);
 }
 
 static void t_the_hole_is_told_where_it_was(ctest_t *test) {
@@ -152,6 +181,7 @@ CTEST_SUITE("measureout",
             {"r4_a_collector_that_never_reads_costs_nothing", t_r4_a_collector_that_never_reads_costs_nothing},
             {"a_collector_that_starts_later_is_found", t_a_collector_that_starts_later_is_found},
             {"a_full_buffer_drops_the_new_record", t_a_full_buffer_drops_the_new_record},
+            {"a_small_one_after_a_large_dropped_one", t_a_small_one_after_a_large_dropped_one},
             {"the_hole_is_told_where_it_was", t_the_hole_is_told_where_it_was},
             {"a_record_that_is_not_sound_is_counted", t_a_record_that_is_not_sound_is_counted},
             {"a_word_turns_it_off", t_a_word_turns_it_off},

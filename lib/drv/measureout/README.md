@@ -48,4 +48,5 @@ Not here: the collector, collecting a frame from pieces, reading a clock, what i
 
 `measureframe_test` has the smallest and the largest record of each entry and each refusal. `measureframe_fuzz` takes any bytes apart; what is
 accepted is written back to the same bytes. `measureout_test` and `measureout_break_test` use a made-up collector that checks each frame, number and
-hole: it takes nothing, a few bytes, starts late, and dies after every single byte, also twice. `measureout_real_test` uses real sockets.
+hole: it takes nothing, a few bytes, starts late, and dies after every single byte, also twice. A small record that follows a dropped large
+one finds each number of free bytes up to the one where it fits. `measureout_real_test` uses real sockets.
