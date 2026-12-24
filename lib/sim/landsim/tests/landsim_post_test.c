@@ -1,7 +1,7 @@
 #include "ctest/ctest.h"
 #include "lib/sim/landsim/tests/landsim_kit.h"
 
-enum { SIX = 6, COMMON = 0, FIRST = 0, SECOND = 1, HOUR_S = 3600, WORLDS = 40, CHANGES = 60, SEEDS = 20, BATCH = 4, SHORT_ONES = 40 };
+enum { SIX = 6, COMMON = 0, FIRST = 0, SECOND = 1, HOUR_S = 3600, WORLDS = 40, CHANGES = 60, SEEDS = 20, BATCH = 4, SHORT_ONES = 40, THREE = 3 };
 
 static uint8_t g_ends[KIT_RECORDS];
 
@@ -70,23 +70,49 @@ static void t_an_answer_after_the_hour_is_too_late(ctest_t *test) {
     check_each_job_ends_once(test);
 }
 
-static void t_an_answer_three_times_counts_once(ctest_t *test) {
-    uint32_t reds = 0;
-    for (uint32_t seed = 1; seed <= SEEDS; seed++) {
-        kit_small(SIX);
-        kit_plan.config.seed = seed;
-        kit_plan.changes[FIRST].edits |= 1u << COMMON;
-        kit_plan.checks[COMMON].unsteady = true;
-        kit_plan.config.faults.unsteady_reds = 1;
-        kit_plan.config.faults.unsteady_runs = 3;
-        kit_setup.post = (landsim_post){.repeats = 2, .again_s = 1};
-        CHECK(test, kit_run());
-        check_each_job_ends_once(test);
-        CHECK_EQ_U64(test, kit_score.sent_back, 0);
-        CHECK_EQ_U64(test, kit_score.landed, SIX);
-        for (uint32_t index = 0; index < kit_sim.records; index++) reds += kit_log[index].run.said == LANDBOOK_RED ? 1u : 0;
+static bool came_three_times(uint32_t number, uint32_t first_s) {
+    const landsim_job *job = kit_sim.jobs;
+    while (job < kit_sim.jobs + LANDSIM_JOBS && job->run.number != number) job++;
+    return job < kit_sim.jobs + LANDSIM_JOBS && job->times == 0 && job->comes_s == first_s + THREE * kit_setup.post.again_s;
+}
+
+static void check_each_answer_came_three_times(ctest_t *test) {
+    for (uint32_t index = 0; index < kit_sim.records; index++) {
+        const landsim_record *record = &kit_log[index];
+        const bool is_build = record->kind == LANDSIM_FACT && record->fact.kind == LANDLINE_BUILD_ENDED && record->fact.how == LANDLINE_DONE;
+        if (is_build) CHECK(test, came_three_times(record->fact.build, record->time_s));
+        if (record->kind == LANDSIM_RUN_ANSWERED) CHECK(test, came_three_times(record->run.number, record->time_s));
     }
-    CHECK(test, reds > 0);
+}
+
+static uint32_t count_reds_with_three_answers(ctest_t *test, uint32_t seed, uint32_t again_s) {
+    uint32_t reds = 0;
+    kit_small(SIX);
+    kit_plan.config.seed = seed;
+    kit_plan.changes[FIRST].edits |= 1u << COMMON;
+    kit_plan.checks[COMMON].unsteady = true;
+    kit_plan.config.faults.unsteady_reds = 1;
+    kit_plan.config.faults.unsteady_runs = 3;
+    kit_setup.post = (landsim_post){.repeats = THREE - 1, .again_s = again_s};
+    CHECK(test, kit_run());
+    check_each_job_ends_once(test);
+    CHECK_EQ_U64(test, kit_score.sent_back, 0);
+    CHECK_EQ_U64(test, kit_score.landed, SIX);
+    for (uint32_t index = 0; index < kit_sim.records; index++) reds += kit_log[index].fact.reds + (kit_log[index].run.said == LANDBOOK_RED ? 1u : 0);
+    return reds;
+}
+
+static void t_an_answer_three_times_counts_once(ctest_t *test) {
+    uint32_t single = 0;
+    uint32_t several = 0;
+    for (uint32_t seed = 1; seed <= SEEDS; seed++) {
+        const uint32_t reds = count_reds_with_three_answers(test, seed, HOUR_S);
+        check_each_answer_came_three_times(test);
+        single += reds == 1 ? 1u : 0;
+        several += reds > 1 ? 1u : 0;
+        count_reds_with_three_answers(test, seed, 1);
+    }
+    CHECK(test, single > 0 && several > 0);
 }
 
 static void t_an_answer_that_was_not_written_down_comes_again(ctest_t *test) {

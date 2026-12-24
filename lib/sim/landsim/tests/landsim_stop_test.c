@@ -148,6 +148,31 @@ static void t_a_change_is_sent_back_once_when_the_stop_came_first(ctest_t *test)
     CHECK(test, kit_world.sent_back[GUILTY]);
 }
 
+static void t_a_verdict_is_judged_by_the_main_of_its_time(ctest_t *test) {
+    static const landsim_moment moments[] = {LANDSIM_BEFORE_THE_ACTION, LANDSIM_AFTER_THE_ACTION};
+    for (uint32_t index = 0; index < sizeof moments / sizeof moments[0]; index++) {
+        const landsim_record *left;
+        uint32_t left_s;
+        kit_small(2);
+        kit_plant(GUILTY, LANDWORLD_BREAKS, COMMON, 0);
+        CHECK(test, stop_at(LANDLINE_LEFT, moments[index], LASTS_S));
+        left = &kit_log[kit_setup.stop.record - 1u];
+        left_s = left->time_s;
+        move_main_at(left_s + SOON_S);
+        kit_plan.changes[kit_plan.config.changes].effect = LANDWORLD_BREAKS;
+        kit_plan.changes[kit_plan.config.changes].check = COMMON;
+        CHECK(test, kit_run());
+        CHECK_EQ_U64(test, kit_sim.stops, 1);
+        CHECK_EQ_U64(test, left->fact.kind, LANDLINE_LEFT);
+        CHECK_EQ_U64(test, left->time_s, left_s);
+        CHECK_EQ_U64(test, kit_next(LANDLINE_MAIN_MOVED, 1), kit_setup.stop.record);
+        CHECK_EQ_U64(test, kit_score.sent_back, 1);
+        CHECK_EQ_U64(test, kit_score.wrongly_sent_back, 0);
+        CHECK_EQ_U64(test, kit_score.fates[GUILTY], LANDSCORE_SENT_BACK);
+        CHECK(test, kit_world.sent_back[GUILTY]);
+    }
+}
+
 static void t_a_build_goes_on_during_the_stop(ctest_t *test) {
     kit_small(1);
     CHECK(test, stop_at(LANDLINE_BUILD_STARTED, LANDSIM_AFTER_THE_ACTION, LASTS_S) && kit_run());
@@ -175,5 +200,6 @@ CTEST_SUITE("landsim_stop",
             {"a_change_taken_back_during_the_stop_leaves", t_a_change_taken_back_during_the_stop_leaves},
             {"a_change_taken_back_while_its_landing_is_open_lands", t_a_change_taken_back_while_its_landing_is_open_lands},
             {"a_change_is_sent_back_once_when_the_stop_came_first", t_a_change_is_sent_back_once_when_the_stop_came_first},
+            {"a_verdict_is_judged_by_the_main_of_its_time", t_a_verdict_is_judged_by_the_main_of_its_time},
             {"a_build_goes_on_during_the_stop", t_a_build_goes_on_during_the_stop},
             {"a_build_that_was_only_written_down_is_void_after_an_hour", t_a_build_that_was_only_written_down_is_void_after_an_hour})

@@ -34,11 +34,6 @@ void landsim_finish_landing(landsim *sim) {
     landsim_put_fact(sim, &fact);
 }
 
-void landsim_send_back(landsim *sim, uint32_t change) {
-    landscore_sent_back(sim->score, sim->world, change & UINT16_MAX);
-    landworld_send_back(sim->world, change);
-}
-
 void landsim_keep_lost(landsim *sim) {
     if (sim->setup->stop.lost != NULL) memcpy(sim->setup->stop.lost, &sim->state, sizeof sim->state);
 }
@@ -53,7 +48,7 @@ static void lose_all(landsim *sim) {
 
 static void do_the_last_action(landsim *sim) {
     const landline_fact *last = &sim->setup->log[sim->records - 1u].fact;
-    if (last->kind == LANDLINE_LEFT && last->why == LANDLINE_SENT_BACK) landsim_send_back(sim, last->change);
+    if (last->kind == LANDLINE_LEFT && last->why == LANDLINE_SENT_BACK) landworld_send_back(sim->world, last->change);
     landsim_finish_landing(sim);
 }
 

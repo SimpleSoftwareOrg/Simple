@@ -87,7 +87,8 @@ that was lost: it is the fold of the log up to there, byte for byte.
   `main moved` if somebody came after it. Main is still the old one: main is moved now. Otherwise `main moved`; the changes
   stay in the line and every build begins again. `landing` is not written a second time. A change that its author takes
   back while its landing is open lands.
-- **A change that was sent back** in the last record is closed in the world again; closing it twice does no harm.
+- **A change that was sent back** in the last record is closed in the world again; closing it twice does no harm. The score
+  judges the verdict when its record is written, against the main of that moment, not after the stop.
 - **Changes** that came or went in the meantime are found because the line is compared with the world's open changes.
 - **Jobs** go on in the world. Their answers are waiting when the driver is back, also the one that was not written down yet.
   A job that was written down but never started has no answer: it is void after 10 or 60 minutes.

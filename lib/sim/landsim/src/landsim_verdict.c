@@ -68,6 +68,15 @@ static bool is_between_repairs(const landline *line, const red_check *red, const
     return answer->kind == LANDBLAME_TOGETHER && line->mark_count > 0 && line->changes[red->depths[answer->step] - 1u].repair != 0;
 }
 
+static void put_verdict(landsim *sim) {
+    const landline_fact *fact = &sim->next.fact;
+    const uint32_t records = sim->records;
+    const bool may_act = landsim_put(sim);
+    if (fact->kind != LANDLINE_LEFT || sim->records == records) return;
+    landscore_sent_back(sim->score, sim->world, fact->change & UINT16_MAX);
+    if (may_act) landworld_send_back(sim->world, fact->change);
+}
+
 static void do_answer(landsim *sim, const red_check *red, const landblame_answer *answer) {
     static const landline_kind facts[] = {[LANDBLAME_CHANGE] = LANDLINE_LEFT, [LANDBLAME_TOGETHER] = LANDLINE_HELD,
                                           [LANDBLAME_UNSTEADY] = LANDLINE_RED_CLEARED, [LANDBLAME_MAIN] = LANDLINE_MAIN_RED};
@@ -85,7 +94,7 @@ static void do_answer(landsim *sim, const red_check *red, const landblame_answer
     fact->change = tree.count == 0 ? 0 : tree.changes[tree.count - 1u];
     fact->other_seat = tree.count == 0 ? 0 : changes[tree.count - 1u].blocker;
     if (fact->kind == LANDLINE_HELD) fact->other_seat = changes[red->depths[answer->step - 1u] - 1u].seat;
-    if (landsim_put(sim) && fact->kind == LANDLINE_LEFT) landsim_send_back(sim, fact->change);
+    put_verdict(sim);
 }
 
 static bool is_marked(const landline *line, uint32_t check) {

@@ -5,7 +5,6 @@
 
 bool landsim_put(landsim *sim);
 bool landsim_put_fact(landsim *sim, const landline_fact *fact);
-void landsim_send_back(landsim *sim, uint32_t change);
 void landsim_follow_main(landsim *sim);
 void landsim_finish_landing(landsim *sim);
 void landsim_keep_lost(landsim *sim);

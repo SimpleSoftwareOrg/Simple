@@ -41,7 +41,7 @@ static void check_changes(ctest_t *test) {
     }
     CHECK_EQ_U64(test, kit_score.landed + kit_score.sent_back + kit_score.taken_back, rows - outside);
     CHECK_EQ_U64(test, kit_score.left_over, 0);
-    CHECK_EQ_U64(test, kit_score.wrong_landings, 0);
+    CHECK_EQ_U64(test, kit_score.wrong_landings + kit_score.wrongly_sent_back, 0);
     CHECK_EQ_U64(test, kit_count(LANDLINE_LANDED), kit_world.move_count - 1u - outside);
 }
 
