@@ -135,12 +135,12 @@ Outside Simple, channels fall into three wire-deduplication tiers:
 | 429 / rate-limit body code | `LIMITED` (7) | 1 | Wait `max(Retry-After, 360 s)` <= 3,600 s; check first if unsure | `rate_limited`, next retry time |
 | Queue full / bad service | `LIMITED` (7), `attempts = 0` | 0 | Nothing sent; stay `pub_due`, wake next tick | `queued_busy`, waiting for slot |
 | 400, 403 policy, 404 (not Telegram), 406, 415, 422 | `REFUSED` (1) | 1 | No repeat; `pub_failed` (`retryable = 0`), sanitized reason | `refused`, reason, edit needed |
-| 413 or answer over buffer | `TOO_LARGE` (5) | 1 | No repeat; `pub_failed` (`retryable = 0`), sanitized reason | `refused`, size limit exceeded |
+| 413; an answer over the buffer in an Instagram step before publishing | `TOO_LARGE` (5) | 1 | No repeat; `pub_failed` (`retryable = 0`), sanitized reason | `refused`, size limit exceeded |
 | 401 / 403 auth; Telegram 404, and 400 for no such chat or no right there | `UNAUTHORIZED` (6) | 1 | Halt channel; 1 refresh, else the post waits | `waiting, the channel is stopped` |
 | Missing secret (`HTTPS_NO_SECRET`) | `NOT_CONFIGURED` (8) | 0 | Halt channel only + alert; the post waits | `waiting, the channel is stopped` |
 | Pre-write connect/TLS/start-by | `UNREACHABLE` (2), `TIMEOUT` (3) | 0 | Backoff 60..900 s; `retryable = 1` -> `pub_due` | `retrying`, next time |
 | 500, 502, 503, 504 | `REFUSED`/`TIMEOUT`/`UNKNOWN` | 1 | Outage: `pub_unknown` (`reason = 3`/`4`); honor `Retry-After` | `unknown`, outage, next check |
-| Restart, `AGAIN`, `LOST`, echo hit | `UNKNOWN`/`LOST`/`BAD_ANSWER` | 1 | Never repeat; `pub_unknown` (`1`/`2`/`4`), see §2 | `unknown`, check status |
+| Restart, `AGAIN`, `LOST`, echo hit, any other answer over the buffer or not stored | `UNKNOWN`/`LOST`/`BAD_ANSWER` | 1 | Never repeat; `pub_unknown` (`1`/`2`/`4`), see §2 | `unknown`, check status |
 | Build refusal (`http_status = 0`) | `REFUSED` (1) | 0 | Codec rejected before send; `pub_failed` (`retryable = 0`) | `refused`, local build error |
 
 Two safety rules apply across every row:

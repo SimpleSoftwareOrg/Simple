@@ -92,7 +92,7 @@ Every driver failure, `5xx`, garbled body, and ambiguous response reports `excha
 |---|---|---|---|
 | Driver `UNREACHABLE` / `TLS` | `UNREACHABLE` (2) | `NOT_SENT` if `exchanged == 0`, else `EXCHANGED` | Retry only when not sent |
 | Driver `TIMEOUT` | `TIMEOUT` (3) | `NOT_SENT` if `exchanged == 0`, else `EXCHANGED` | Unknown after send |
-| Driver `TOO_LARGE` / `NO_ROOM` | `TOO_LARGE` (5) | `EXCHANGED` | Never repeated |
+| Driver `TOO_LARGE` / `NO_ROOM` | by the HTTP status, as for a body that is not JSON; 200: `BAD_ANSWER` (4) | `EXCHANGED` | The answer cannot be read, so the post may be online: never repeated, a person looks |
 | Driver `BAD_ANSWER` | `BAD_ANSWER` (4) | `EXCHANGED` | Unknown (includes echo hit) |
 | Driver `NO_SECRET` | `NOT_CONFIGURED` (8) | `NOT_SENT` | Halts channel |
 | Driver `BUSY` | `LIMITED` (7) | `EXCHANGED` | Wait applied |
