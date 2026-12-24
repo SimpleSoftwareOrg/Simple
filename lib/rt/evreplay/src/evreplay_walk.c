@@ -100,7 +100,7 @@ bool evreplay_visit(void *context, const rawfile_record *record) {
     if (replay == NULL || record == NULL) return false;
     replay->report.records++;
     if (!replay->in_step && record->offset == record->group) {
-        if (!evreplay_group_holds(replay)) return false;
+        if (!evreplay_group_ends(replay, record->offset)) return false;
         new_group(replay);
     }
     result = replay->config.fold_only ? fold_only_record(replay, record) : take_record(replay, record);
@@ -117,7 +117,7 @@ static evreplay_rc unfinished_step(evreplay *replay) {
 evreplay_rc evreplay_after_walk(evreplay *replay) {
     evreplay_rc result;
     if (replay->in_step) return unfinished_step(replay);
-    if (!evreplay_group_holds(replay)) return EVREPLAY_DIFFERENT;
+    if (!evreplay_sums_hold(replay)) return EVREPLAY_DIFFERENT;
     new_group(replay);
     if (!replay->config.fold_only) {
         result = evreplay_unfinished_import(replay);

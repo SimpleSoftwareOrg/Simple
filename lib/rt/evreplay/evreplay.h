@@ -48,6 +48,7 @@ typedef struct evreplay_config {
     void *blob_context;
     bool fold_only;
     bool check_steps;
+    bool first_difference;
 } evreplay_config;
 
 enum { EVREPLAY_PAGES = 256, EVREPLAY_WATCHES = 512, EVREPLAY_PLANNED = 0x504C414E };
@@ -86,6 +87,9 @@ typedef struct evreplay {
     evreplay_report report;
     bool unrouted_step;
     uint8_t unrouted_reserved[7];
+    uint64_t summed_at;
+    uint32_t unsummed_groups;
+    uint32_t unsummed_reserved;
     evstep_near near;
     evstep_watch watches[EVREPLAY_WATCHES];
     evstep_page pages[EVREPLAY_PAGES];

@@ -54,20 +54,20 @@ static void posting_desk_json_audit_utf8_above_u10ffff_counted(ctest_t *test) {
 }
 
 static void posting_desk_json_audit_utf8_valid_multibyte_counts_once(ctest_t *test) {
-    posting_desk_json_audit_utf8_check_body(test, "\xC3\xA9", 1u);
-    posting_desk_json_audit_utf8_check_body(test, "\xE2\x82\xAC", 1u);
-    posting_desk_json_audit_utf8_check_body(test, "\xF0\x9F\x8E\xB5", 1u);
-    posting_desk_json_audit_utf8_check_body(test, "\xF4\x8F\xBF\xBF", 1u);
+    posting_desk_json_audit_utf8_check_body(test, "\xC2\x85", 1u);
+    posting_desk_json_audit_utf8_check_body(test, "\xE2\x80\xAE", 1u);
+    posting_desk_json_audit_utf8_check_body(test, "\xE2\x81\xA6", 1u);
+    posting_desk_json_audit_utf8_check_body(test, "a\x7F\rz", 2u);
 }
 
 static void posting_desk_json_audit_utf8_first_field_title_wins(ctest_t *test) {
-    posting_desk_json_ticket ticket = {.name = core_str_from_cstr("\xC3\xA9")};
+    posting_desk_json_ticket ticket = {.name = core_str_from_cstr("\xE2\x80\xAE")};
     posting_desk_json_fields fields = {
-        .title = core_str_from_cstr("\xC3\xA9"),
-        .short_text = core_str_from_cstr("\xC3\xA9"),
-        .body_text = core_str_from_cstr("\xC3\xA9"),
-        .lineup = core_str_from_cstr("\xC3\xA9"),
-        .dress_code = core_str_from_cstr("\xC3\xA9"),
+        .title = core_str_from_cstr("\xE2\x80\xAE"),
+        .short_text = core_str_from_cstr("\xE2\x80\xAE"),
+        .body_text = core_str_from_cstr("\xE2\x80\xAE"),
+        .lineup = core_str_from_cstr("\xE2\x80\xAE"),
+        .dress_code = core_str_from_cstr("\xE2\x80\xAE"),
         .tickets = &ticket,
         .ticket_count = 1u,
     };
@@ -80,13 +80,13 @@ static void posting_desk_json_audit_utf8_first_field_title_wins(ctest_t *test) {
 }
 
 static void posting_desk_json_audit_utf8_first_field_short_text_wins(ctest_t *test) {
-    posting_desk_json_ticket ticket = {.name = core_str_from_cstr("\xC3\xA9")};
+    posting_desk_json_ticket ticket = {.name = core_str_from_cstr("\xE2\x80\xAE")};
     posting_desk_json_fields fields = {
         .title = core_str_from_cstr("Clean"),
-        .short_text = core_str_from_cstr("\xC3\xA9"),
-        .body_text = core_str_from_cstr("\xC3\xA9"),
-        .lineup = core_str_from_cstr("\xC3\xA9"),
-        .dress_code = core_str_from_cstr("\xC3\xA9"),
+        .short_text = core_str_from_cstr("\xE2\x80\xAE"),
+        .body_text = core_str_from_cstr("\xE2\x80\xAE"),
+        .lineup = core_str_from_cstr("\xE2\x80\xAE"),
+        .dress_code = core_str_from_cstr("\xE2\x80\xAE"),
         .tickets = &ticket,
         .ticket_count = 1u,
     };
@@ -99,13 +99,13 @@ static void posting_desk_json_audit_utf8_first_field_short_text_wins(ctest_t *te
 }
 
 static void posting_desk_json_audit_utf8_first_field_lineup_wins(ctest_t *test) {
-    posting_desk_json_ticket ticket = {.name = core_str_from_cstr("\xC3\xA9")};
+    posting_desk_json_ticket ticket = {.name = core_str_from_cstr("\xE2\x80\xAE")};
     posting_desk_json_fields fields = {
         .title = core_str_from_cstr("Clean"),
         .short_text = core_str_from_cstr("Clean"),
         .body_text = core_str_from_cstr("Clean"),
-        .lineup = core_str_from_cstr("\xC3\xA9"),
-        .dress_code = core_str_from_cstr("\xC3\xA9"),
+        .lineup = core_str_from_cstr("\xE2\x80\xAE"),
+        .dress_code = core_str_from_cstr("\xE2\x80\xAE"),
         .tickets = &ticket,
         .ticket_count = 1u,
     };
@@ -118,13 +118,13 @@ static void posting_desk_json_audit_utf8_first_field_lineup_wins(ctest_t *test) 
 }
 
 static void posting_desk_json_audit_utf8_first_field_dress_code_wins(ctest_t *test) {
-    posting_desk_json_ticket ticket = {.name = core_str_from_cstr("\xC3\xA9")};
+    posting_desk_json_ticket ticket = {.name = core_str_from_cstr("\xE2\x80\xAE")};
     posting_desk_json_fields fields = {
         .title = core_str_from_cstr("Clean"),
         .short_text = core_str_from_cstr("Clean"),
         .body_text = core_str_from_cstr("Clean"),
         .lineup = core_str_from_cstr("Clean"),
-        .dress_code = core_str_from_cstr("\xC3\xA9"),
+        .dress_code = core_str_from_cstr("\xE2\x80\xAE"),
         .tickets = &ticket,
         .ticket_count = 1u,
     };

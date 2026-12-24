@@ -22,7 +22,7 @@ bool run_screen_says_again(const run_screen_sight *sight) {
 
 static bool say_again(core_buf_t *into, const run_screen_sight *sight) {
     if (!run_screen_says_again(sight) || sight->screen->answer != RUN_ANSWER_WRONG_STATE) return false;
-    run_words_put(into, "it has no good patch to go on from, or it changed since you read it. Look at the run again");
+    run_words_put(into, "it has no good patch to go on from, or it has changed. Look at the run again");
     return true;
 }
 
@@ -88,7 +88,8 @@ void run_screen_say_answer(core_buf_t *into, const run_screen_sight *sight) {
     const run_view *screen = sight == NULL ? NULL : sight->screen;
     if (screen == NULL || screen->answer <= RUN_ANSWER_TAKEN || screen->answer > RUN_ANSWER_GONE) return;
     if (screen->verb == 0u || screen->verb > RUN_VERB_ISSUES) return;
-    run_words_put(into, run_screen_says_again(sight) ? "Trying again" : run_screen_verbs[screen->verb]);
+    if (run_screen_says_again(sight)) run_words_count(into, "Trying again from run ", screen->again_run, "");
+    else run_words_put(into, run_screen_verbs[screen->verb]);
     run_words_put(into, " was refused: ");
     say_refusal(into, sight);
     run_words_put(into, ".");

@@ -87,6 +87,7 @@ static void t_an_event_whose_start_is_zero_is_no_notice(ctest_t *test) {
     schedule_choice_bench_entry()->event_start_utc = 0;
     CHECK_EQ_U64(test, schedule_choice_bench_choose(POSTING_WHEN_FORM_NOW, "").outcome, POSTING_WHEN_AFTER_START);
     CHECK_EQ_U64(test, schedule_choice_bench_choose(POSTING_WHEN_FORM_LOCAL, "2026-06-20 12:00").outcome, POSTING_WHEN_AFTER_START);
+    CHECK_EQ_I64(test, schedule_choice_bench_choose(POSTING_WHEN_FORM_NOW, "").start.utc, 0);
 }
 
 CTEST_SUITE("schedule_choice_notice",

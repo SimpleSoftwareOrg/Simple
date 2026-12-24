@@ -86,7 +86,7 @@ static void wrong_number_run(ctest_t *test, uint8_t channel, wrong_number_reads 
     CHECK(test, wrong_number_deletes(words, wrong_number_typed[channel]));
     CHECK_EQ_U64(test, club_life_twins_text(wrong_number_others), 1);
     CHECK_EQ_U64(test, club_life_twins_online(CLUB_LIFE_THIS_WEEK), 0);
-    CHECK(test, wrong_number_withdraw() && club_life_pass(WRONG_NUMBER_LONG_S));
+    CHECK(test, !wrong_number_withdraw() && club_life_advice_answer("not_online") && club_life_pass(WRONG_NUMBER_LONG_S));
     CHECK_EQ_U64(test, club_life_advice_open(), 0);
     CHECK_EQ_U64(test, club_life_twins_text(wrong_number_others), 1);
     CHECK_EQ_U64(test, club_life_twins_online(CLUB_LIFE_LAST_WEEK), 1);

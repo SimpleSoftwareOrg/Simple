@@ -255,7 +255,7 @@ static void unhalt_sys_answer_with_next_waiting(ctest_t *test, uint16_t status, 
     call.due_utc = POSTING_BENCH_START_UTC + (int64_t)unhalt_sys_bench.tick_at_s + 60;
     CHECK_EQ_I64(test, posting_bench_schedule_post(&unhalt_sys_bench, &call), EVSTEP_DONE);
     CHECK_EQ_I64(test, e2e_tick_kind(&unhalt_sys_bench, EDITORIAL_CLOCK_TICK, 90u), EVSTEP_DONE);
-    CHECK_EQ_U64(test, unhalt_sys_state(50u, 2u), EDITORIAL_PUB_DUE_STATE);
+    CHECK_EQ_U64(test, unhalt_sys_state(50u, 2u), 0);
     CHECK_EQ_I64(test, e2e_answer_latest_go(&unhalt_sys_bench, &answer), EVSTEP_DONE);
     CHECK_EQ_U64(test, unhalt_sys_state(50u, 1u), EDITORIAL_PUB_IN_FLIGHT_STATE);
     CHECK_EQ_I64(test, e2e_tick_channels(&unhalt_sys_bench, 1u), EVSTEP_DONE);
@@ -263,7 +263,7 @@ static void unhalt_sys_answer_with_next_waiting(ctest_t *test, uint16_t status, 
     e2e_drain_editorial(&unhalt_sys_bench, 3u);
     CHECK_EQ_I64(test, e2e_tick_channels(&unhalt_sys_bench, 600u), EVSTEP_DONE);
     e2e_drain_editorial(&unhalt_sys_bench, 3u);
-    CHECK_EQ_U64(test, unhalt_sys_state(50u, 2u), EDITORIAL_PUB_FAILED_STATE);
+    CHECK_EQ_U64(test, unhalt_sys_state(50u, 2u), 0);
 }
 
 static void t_unhalt_sys_nothing_leaves_before_an_answer_is_told(ctest_t *test) {
@@ -275,8 +275,9 @@ static void t_unhalt_sys_nothing_leaves_before_an_answer_is_told(ctest_t *test) 
     unhalt_sys_answer_with_next_waiting(test, 200u, unhalt_sys_live);
     CHECK_EQ_U64(test, unhalt_sys_requests(), 2u);
     CHECK_EQ_U64(test, unhalt_sys_state(50u, 1u), EDITORIAL_PUB_LIVE_STATE);
-    CHECK(test, e2e_area_has_request_text(&unhalt_sys_bench, "editMessageText"));
-    CHECK(test, e2e_area_has_request_text(&unhalt_sys_bench, "\"message_id\":42,\"text\":\"The corrected evening\""));
+    CHECK(test, e2e_area_has_request_text(&unhalt_sys_bench, "deleteMessage"));
+    CHECK(test, !e2e_area_has_request_text(&unhalt_sys_bench, "editMessageText"));
+    CHECK(test, !e2e_area_has_request_text(&unhalt_sys_bench, "The corrected evening"));
 }
 
 static void t_unhalt_sys_restart_keeps_the_stop(ctest_t *test) {

@@ -3,6 +3,7 @@
 #include <stdint.h>
 #include <string.h>
 
+#include "lib/mod/clock/catalog/clockwake.h"
 #include "systems/posting/editorial/publications/publications.h"
 #include "systems/posting/editorial/schedule/src/schedule_internal.h"
 
@@ -310,20 +311,28 @@ static void drain_missed_batch(const schedule_state *state, const schedule_batch
     }
 }
 
-static void collect_due_batches(const schedule_state *state, int64_t now_utc, schedule_batch *due_batch,
+typedef enum due_fate { DUE_IS_SENT, DUE_IS_MISSED, DUE_IS_HELD } due_fate;
+
+static due_fate fate_of(const schedule_sources *sources, const schedule_entry *entry, int64_t now_utc) {
+    if (posting_missed_is_late(entry->due_utc, now_utc, schedule_missed_limit(sources->state))) return DUE_IS_MISSED;
+    if (!posting_content_goes_nowhere(sources->content, entry->post_id)) return DUE_IS_SENT;
+    return schedule_start_has_begun(sources->posts, entry, now_utc) ? DUE_IS_MISSED : DUE_IS_HELD;
+}
+
+static bool collect_due_batches(const schedule_sources *sources, int64_t now_utc, schedule_batch *due_batch,
                                 schedule_batch *missed_batch) {
-    uint32_t limit_s = schedule_missed_limit(state);
-    uint32_t count = schedule_safe_post_count(state);
+    const schedule_state *state = sources->state;
+    const uint32_t count = schedule_safe_post_count(state);
+    bool is_held = false;
     memset(due_batch, 0, sizeof *due_batch);
     memset(missed_batch, 0, sizeof *missed_batch);
     for (uint32_t slot = 0; slot < count; slot++) {
         if (!is_due_candidate(state, slot, now_utc)) continue;
-        if (posting_missed_is_late(state->entries[slot].due_utc, now_utc, limit_s)) {
-            insert_sorted_slot(missed_batch, state, slot);
-        } else {
-            insert_sorted_slot(due_batch, state, slot);
-        }
+        const due_fate fate = fate_of(sources, &state->entries[slot], now_utc);
+        if (fate == DUE_IS_HELD) is_held = true;
+        else insert_sorted_slot(fate == DUE_IS_MISSED ? missed_batch : due_batch, state, slot);
     }
+    return is_held;
 }
 
 static void build_tick_wake(const schedule_state *state, int64_t now_utc, const clock_tick *tick,
@@ -337,6 +346,7 @@ static void build_tick_wake(const schedule_state *state, int64_t now_utc, const 
         if (!schedule_entry_waiting(entry) || entry->due_utc <= now_utc) continue;
         add_preview_time(&scan, entry->due_utc, now_utc, false);
     }
+    if (result->is_held) add_preview_time(&scan, now_utc + CLOCKWAKE_UNKNOWN_S, now_utc, false);
     if (result->more_waiting && !scan.has_earliest) {
         add_preview_time(&scan, now_utc, now_utc, false);
     }
@@ -347,6 +357,12 @@ static void build_tick_wake(const schedule_state *state, int64_t now_utc, const 
 
 bool schedule_on_tick(const schedule_state *state, const ev_head *head, const clock_tick *tick,
                       schedule_tick_result *result) {
+    const schedule_sources sources = {.state = state};
+    return schedule_tick_with(&sources, head, tick, result);
+}
+
+bool schedule_tick_with(const schedule_sources *sources, const ev_head *head, const clock_tick *tick, schedule_tick_result *result) {
+    const schedule_state *state = sources->state;
     schedule_batch due_batch;
     schedule_batch missed_batch;
     int64_t now_utc;
@@ -358,7 +374,7 @@ bool schedule_on_tick(const schedule_state *state, const ev_head *head, const cl
         return true;
     }
     now_utc = schedule_time_us_to_utc(head->time_us);
-    collect_due_batches(state, now_utc, &due_batch, &missed_batch);
+    result->is_held = collect_due_batches(sources, now_utc, &due_batch, &missed_batch);
     drain_due_batch(state, &due_batch, result);
     drain_missed_batch(state, &missed_batch, result);
     build_tick_wake(state, now_utc, tick, result);

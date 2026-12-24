@@ -204,7 +204,7 @@ static void fill_issues(void) {
     for (uint32_t index = 0; index < LISTING_ROWS_MAX; index++) {
         core_buf_put_u64(&rows, FIRST_ISSUE + index);
         core_buf_put_char(&rows, '\t');
-        for (uint32_t place = 0; place < LISTING_TITLE_MAX; place++) core_buf_put_char(&rows, 'W');
+        for (uint32_t place = 0; place < LISTING_TITLE_MAX / 4u; place++) core_buf_put_str(&rows, core_str_from_cstr("\xf0\x9d\x90\x96"));
         core_buf_put_char(&rows, '\n');
     }
     look_kit_list(list, LISTING_ROWS_MAX);
@@ -277,6 +277,8 @@ run_ledger_row *room_kit_fullest_patch(void) {
     run_screen_patch *patch;
     run_ledger_row *row = room_kit_fullest(RUN_PHASE_READY, RUN_STAGE_PUBLISH, RUN_WHY_CONTENT);
     row->run_id = INT64_MAX;
+    look_kit_view.refused_run = INT64_MAX;
+    look_kit_view.again_run = INT64_MAX;
     row->issue = FIRST_ISSUE;
     row->outcome = RUN_AGENT_QUOTA;
     row->said = room_kit_said_at_most(FULLEST_SAID);

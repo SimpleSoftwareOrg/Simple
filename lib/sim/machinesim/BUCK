@@ -1,0 +1,37 @@
+load("@gate//rules:c.bzl", "c_library", "c_test")
+
+c_library(
+    name = "machinesim",
+    srcs = [
+        "src/machinesim.c",
+        "src/machinesim_profile.c",
+    ],
+    headers = ["machinesim.h"],
+    deps = [],
+    exported_deps = [
+        "//lib/base/ports:ports",
+        "//lib/sim/simclock:simclock",
+        "//lib/sim/simfs:simfs",
+        "//lib/sim/simrng:simrng",
+    ],
+    visibility = ["PUBLIC"],
+)
+
+c_library(
+    name = "machinesim_kit",
+    srcs = ["tests/machinekit.c"],
+    headers = ["tests/machinekit.h"],
+    deps = ["//lib/base/core:core"],
+    exported_deps = [":machinesim"],
+)
+
+_DEPS = [
+    ":machinesim",
+    ":machinesim_kit",
+]
+
+c_test(name = "machinesim_crash_test", srcs = ["tests/machinesim_crash_test.c"], deps = _DEPS)
+
+c_test(name = "machinesim_time_test", srcs = ["tests/machinesim_time_test.c"], deps = _DEPS)
+
+c_test(name = "machinesim_profile_test", srcs = ["tests/machinesim_profile_test.c"], deps = _DEPS)

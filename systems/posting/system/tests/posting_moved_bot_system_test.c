@@ -50,6 +50,12 @@ static void moved_bot_withdraw_says(ctest_t *test, const char *words) {
     CHECK(test, approval_kit_says(words));
 }
 
+static void moved_bot_only_the_hand_closes(ctest_t *test) {
+    CHECK(test, !approval_kit_post_tool(test, POSTING_TOOL_WITHDRAW, "") && approval_kit_says("call resolve with pub_id="));
+    CHECK(test, approval_kit_tool(test, POSTING_TOOL_ALERTS, "{}") && approval_kit_says("alerts: 1 "));
+    CHECK(test, approval_kit_deleted_by_hand(test));
+}
+
 static void t_moved_bot_live_post_is_not_deleted_in_the_new_chat(ctest_t *test) {
     moved_bot_send(test, NULL, MOVED_BOT_ANSWER);
     approval_kit_move_place(test);
@@ -77,7 +83,7 @@ static void t_moved_bot_waiting_deletion_never_leaves_for_the_new_chat(ctest_t *
     moved_bot_no_call_leaves(test, 1);
     moved_bot_alert_says(test, MOVED_BOT_ALERT);
     CHECK(test, approval_kit_post_tool(test, POSTING_TOOL_SHOW, "") && approval_kit_says(", the message is still on the channel"));
-    moved_bot_withdraw_says(test, "Simple has deleted nothing with this call.");
+    moved_bot_only_the_hand_closes(test);
     moved_bot_no_call_leaves(test, 1);
     CHECK(test, approval_kit_tool(test, POSTING_TOOL_ALERTS, "{}") && approval_kit_says("alerts: 0 "));
 }
@@ -87,7 +93,7 @@ static void t_moved_bot_withdraw_does_not_say_wait_when_the_chat_has_changed(cte
     moved_bot_withdraw_says(test, "This channel has another destination since the message went out");
     moved_bot_no_call_leaves(test, 1);
     moved_bot_alert_says(test, MOVED_BOT_ALERT);
-    moved_bot_withdraw_says(test, "Simple has deleted nothing with this call.");
+    moved_bot_only_the_hand_closes(test);
     CHECK(test, approval_kit_tool(test, POSTING_TOOL_ALERTS, "{}") && approval_kit_says("alerts: 0 "));
 }
 

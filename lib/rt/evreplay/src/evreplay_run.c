@@ -173,7 +173,9 @@ static evreplay_rc run_once(evreplay *replay, const evreplay_config *config) {
     replay->rerun = false;
     for (uint16_t system = 0; system < EV_MAX_SYSTEMS; system++) replay->next_seq[system] = 1;
     result = prepare(replay);
-    if (result == EVREPLAY_SAME) result = walk(replay);
+    if (result != EVREPLAY_SAME) return result;
+    result = walk(replay);
+    if (result != EVREPLAY_SAME && result != EVREPLAY_DIFFERENT) (void)evreplay_sums_hold(replay);
     return result;
 }
 
@@ -187,7 +189,7 @@ evreplay_rc evreplay_run(evreplay *replay, const evreplay_config *config, evrepl
     }
     result = run_once(replay, config);
     replay->reran = false;
-    if (replay->rerun || (replay->watched && result == EVREPLAY_DIFFERENT)) {
+    if (replay->rerun || (replay->watched && result == EVREPLAY_DIFFERENT && !config->first_difference)) {
         rawfile_close(&replay->file);
         steps = *config;
         steps.check_steps = true;

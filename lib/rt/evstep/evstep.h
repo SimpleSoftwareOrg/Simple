@@ -108,7 +108,6 @@ bool evstep_near_init(evstep_near *near, const evstep_near_room *room, const evp
 bool evstep_near_holds(evstep_near *near);
 void evstep_near_rescan(evstep_near *near);
 void evstep_near_settle(evstep_near *near);
-void evstep_near_release(evstep_near *near);
 uint32_t evstep_reservation(const evplan *plan, uint16_t system, uint16_t kind, bool routed);
 
 #endif

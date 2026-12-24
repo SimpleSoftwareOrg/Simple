@@ -20,7 +20,8 @@ static bool text_ok(core_str_t text) {
     size_t place = 0;
     while (place < text.len) {
         size_t step = json_utf8_seq_len(bytes + place, text.len - place);
-        if (step == 0u || json_utf8_hidden(bytes + place, step)) return false;
+        if (step == 0u) return false;
+        if (json_utf8_hidden(bytes + place, step) && !json_utf8_in_emoji(bytes, text.len, place)) return false;
         place += step;
     }
     return true;

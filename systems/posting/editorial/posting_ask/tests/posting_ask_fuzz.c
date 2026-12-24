@@ -19,7 +19,7 @@ static void ask_fuzz_require(bool holds) {
 
 static const char *ask_fuzz_text(const uint8_t *data) {
     uint8_t flags = data[15] & 0x7Fu;
-    if ((flags & 0x20u) != 0u) return "desk \xC3\xA9 body";
+    if ((flags & 0x20u) != 0u) return "desk \xE2\x80\xAE body";
     if ((flags & 0x40u) != 0u) return "bad \xFF byte";
     if ((flags & 0x02u) != 0u) return "price 25 EUR";
     return "fuzz text";

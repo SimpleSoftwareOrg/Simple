@@ -75,10 +75,14 @@ static const char *dirs_secret_refusal(factory_dirs *dirs) {
     return result == FACTORY_MODEL_WIDE ? dirs_login_wide : dirs_login_unreadable;
 }
 
+static bool dirs_has_agent(const factory_dirs *dirs) {
+    return dirs->login || (dirs->key != NULL && dirs->key[0] != 0);
+}
+
 const char *factory_dirs_refusal(factory_dirs *dirs) {
     const char *refusal = dirs_secret_refusal(dirs);
     int64_t descriptor;
-    if (refusal == NULL && dirs->login) refusal = factory_leaks_refusal(&dirs->model, dirs->scan);
+    if (refusal == NULL && dirs_has_agent(dirs)) refusal = factory_leaks_refusal(&dirs->model, dirs->scan);
     if (refusal != NULL) return refusal;
     if (dirs->toolchains == NULL || dirs->toolchains[0] == 0) return NULL;
     descriptor = dirs->sys->open_dir(dirs->sys_ctx, dirs->toolchains);

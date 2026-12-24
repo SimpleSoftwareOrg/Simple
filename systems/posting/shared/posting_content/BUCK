@@ -11,6 +11,7 @@ c_library(
         "src/posting_content_follow.c",
         "src/posting_content_glue.c",
         "src/posting_content_missed.c",
+        "src/posting_content_nowhere.c",
         "src/posting_content_pictures.c",
         "src/posting_content_role.c",
         "src/posting_content_route.c",
@@ -25,6 +26,7 @@ c_library(
     ],
     deps = [
         "//lib/mod/clock/catalog:catalog",
+        "//lib/mod/outcall/catalog:catalog",
         "//systems/posting/channels/catalog:catalog",
         "//systems/posting/foreign:foreign",
         "//systems/posting/shared/posting_event_texts:posting_event_texts",
@@ -143,6 +145,7 @@ c_test(
     srcs = ["tests/posting_content_live_test.c"],
     deps = _TEST_DEPS + [
         ":kit",
+        "//lib/mod/outcall/catalog:catalog",
         "//systems/posting/shared/posting_phase:posting_phase",
     ],
 )

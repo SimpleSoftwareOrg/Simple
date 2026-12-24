@@ -268,6 +268,7 @@ static void t_held_week_batch_and_desk_alert_both_show(ctest_t *test) {
     CHECK_EQ_I64(test, posting_person_approve_chan7(&person_bench, 31u), EVSTEP_DONE);
     posting_person_call_tool(test, POSTING_TOOL_WAITING_ALL, 10u, "{}");
     CHECK(test, strstr(person_buf, "held_batches count=1") != NULL);
+    CHECK(test, strstr(strstr(person_buf, "held_batches"), "action=approve post_id=10000000000000000000000000000020") != NULL);
     CHECK(test, strstr(person_buf, "needs_person site=23 reason=sign-in needed") != NULL);
     CHECK(test, strstr(person_buf, "desk_runs count=1") != NULL);
     CHECK(test, strstr(person_buf, "action=clear site_id=23 reason=4") != NULL);

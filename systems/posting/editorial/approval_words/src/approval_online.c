@@ -26,9 +26,19 @@ static void put_way(posting_view_buf *buf, const approval_words_case *item) {
     posting_view_buf_cstr(buf, ".");
 }
 
+static void put_way_down(posting_view_buf *buf, const approval_words_case *item) {
+    posting_view_buf_cstr(buf, " If it should not stay online, ");
+    if (item->state != EDITORIAL_POST_WITHDRAWN_STATE) {
+        posting_view_buf_cstr(buf, "call withdraw to take it down.");
+        return;
+    }
+    if (item->typed_number.len > 0) posting_view_put_look_first(buf, item->typed_number, POSTING_LINES_LOOK_STEP);
+    posting_view_buf_cstr(buf, "delete it there by hand, then call resolve as `alerts` says.");
+}
+
 void approval_words_online(posting_view_buf *buf, const approval_words_case *item) {
     if (item->why == POSTING_APPROVAL_EVENT_CANCELLED || item->why == POSTING_APPROVAL_EVENT_GONE) {
-        posting_view_buf_cstr(buf, " If it should not stay online, call withdraw to take it down.");
+        put_way_down(buf, item);
         return;
     }
     posting_view_buf_cstr(buf, item->why == POSTING_APPROVAL_EVENT_MOVED
@@ -66,7 +76,7 @@ bool approval_words_no_new_picture(posting_view_buf *buf, const posting_content_
                                    const uint8_t post_id[EDITORIAL_ID_BYTES]) {
     posting_content_approval found;
     if (!posting_content_approval_of(content, post_id, &found) || found.can_edit == 0) return false;
-    if (found.is_live == 0 && found.older_live == 0) return false;
+    if (!posting_content_stays_online(&found)) return false;
     posting_view_buf_cstr(buf, "Refused: this post is live, and this channel cannot change the picture of a live post. Leave images out, or ");
     posting_view_buf_cstr(buf, new_picture_way(&found));
     posting_view_buf_cstr(buf, ".");
@@ -130,7 +140,7 @@ uint8_t approval_words_picture_form(const posting_content_state *content, const 
 void approval_words_picture_unknown(posting_view_buf *buf, const posting_content_state *content,
                                     const uint8_t post_id[EDITORIAL_ID_BYTES]) {
     posting_content_approval found;
-    if (!posting_content_approval_of(content, post_id, &found) || found.is_live != 0 || found.older_live != 0) return;
+    if (!posting_content_approval_of(content, post_id, &found) || posting_content_stays_online(&found)) return;
     if (first_form(content, post_id, true) == POSTING_PICTURE_FORM_OK) return;
     posting_view_buf_cstr(buf, "picture: the format of a picture could not be judged, because its address has no known ending."
                                " Open it and look before you approve.\n");
@@ -144,19 +154,19 @@ static bool lacks_number(const approval_words_post *post) {
 static const char *way_to_a_new_text(const approval_words_post *post, const posting_content_approval *found) {
     const editorial_channel_desc *desc = &post->content->channels[post->channel - 1u].desc;
     uint16_t flags = desc->mode == EDITORIAL_MODE_API && found->place_moved == 0 ? desc->flags : 0u;
-    if (found->is_live == 0 && found->older_live == 0) {
+    if (!posting_content_stays_online(found)) {
         return "Not changed: this post is approved. To change it, call withdraw, then edit, approve and schedule.";
     }
     if ((flags & EDITORIAL_CHAN_CAN_DELETE) != 0 && lacks_number(post)) {
         return "Not changed: this post is live, but the number of its message is not known, so Simple cannot change or delete it. Delete the"
-               " message there by hand, call withdraw, then edit, approve and schedule: it goes out as a new post.";
+               " message there by hand, call withdraw and do what its answer says, then edit, approve and schedule: it goes out as a new post.";
     }
     if ((flags & EDITORIAL_CHAN_CAN_DELETE) != 0) {
         return "Not changed: this post is live. To correct it, call withdraw, which takes it down, then edit, approve and schedule:"
                " it goes out as a new post.";
     }
     return "Not changed: this post is live, and Simple cannot change or delete it on this channel. Remove it there by hand, call"
-           " withdraw, then edit, approve and schedule: it goes out as a new post.";
+           " withdraw and do what its answer says, then edit, approve and schedule: it goes out as a new post.";
 }
 
 bool approval_words_closed_for_edit(posting_view_buf *buf, const approval_words_post *post) {

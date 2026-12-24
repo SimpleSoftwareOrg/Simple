@@ -1,0 +1,44 @@
+# lib/ds/placerule
+
+Which job is next and which machine takes it, as plain functions that a simulator and a real placement can both call. Pure,
+whole numbers only, no state.
+
+## Order: `placerule_before`
+
+Expected processor time / (1 + wait / 120 s), smallest first, then the smaller job number. It is computed by multiplying
+across in 64 bits. Waiting counts up to 2^30 ms. Unknown work (all ones) counts as the largest.
+
+No machine is held back for an old job: a smaller job that fits goes first when the large one does not fit. So a large job
+can wait long under heavy load.
+
+## Fit: `placerule_fits`
+
+| Reason | The job is refused when |
+|---|---|
+| `PLACERULE_NOT_OPEN` | the machine takes no new work |
+| `PLACERULE_MEMORY` | booked + claim + the two largest bursts, the new one included, > size |
+| `PLACERULE_SPACE` | booked + held by ended jobs + claim > size |
+| `PLACERULE_PROCESSOR`, `PLACERULE_DISK`, `PLACERULE_NETWORK` | booked + claim > size, where a job asks at most the machine's whole size |
+
+They are checked in this order. An ordinary job has a burst of 0, but it leaves the room for the bursts of others. So an open
+machine with nothing booked takes every job whose claim and burst fit its memory and whose disk claim fits the space that is
+left.
+
+The caller keeps the books. `burst_kib` holds the two largest bursts of the sessions on the machine, in any order. The
+`unknown` bits of sizes, booked amounts and claims are not read: an unknown figure is claimed as 0. `running` is the number of
+running jobs, for callers that look for idle machines; no rule reads it.
+
+## Place: `placerule_least_loaded`
+
+Of the machines that fit, the one with the lowest processor share after placing, then the lower number (the index). A machine
+of size 0 counts as full. When none fits, `machine` is `PLACERULE_NO_MACHINE` and the reason is the one of the machine that
+came furthest in the order above.
+
+## Tests
+
+| Test | Covers |
+|---|---|
+| `placerule_order_test` | waiting, unknown and largest work, 1,000 random jobs without a cycle or a tie |
+| `placerule_fits_test` | each reason at its edge, bursts, held space, too many threads |
+| `placerule_place_test` | shares, ties, reasons; 10,000 random questions against a second plain computation |
+| `placerule_fuzz` | the same second computation on any values |

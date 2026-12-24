@@ -199,19 +199,15 @@ a post and of its publication: each has an action that is accepted, and each act
   scheduled posts emit `withdraw_wanted`; so does a rejected one while a message of it is or may be online (the rejected text was a
   correction). Otherwise a rejected post is refused with reason `6` when no message of it is left to a person.
   A message whose deletion the channel refused gets `pub_follow_op` `DELETE` once more (`src/posting_ask_settle.c`; `pub_follow_step_of` decides). For a withdrawn
-  or rejected post that happens once; when it is refused again, the next `withdraw` closes it on the person's word.
-  One call closes at most 16 (`POSTING_ASK_SETTLED_MAX`) revisions, the ones that are not closed yet first, so a further `withdraw` ends the rest.
-  When the route names another place since then, nothing is asked, also when the deletion still waits:
-  `pub_follow_alert` reason `PLACE_MOVED`, and the next `withdraw` closes it.
-  The same for a number that a person typed (reason `PERSON`), also when a deletion of an older log waits. The first `withdraw` names each
-  of these cases in its answer (`posting_ask_tell_left`).
-  A deletion that still runs is neither asked nor closed; the tail says to wait. A call that asks, tells or waits closes nothing else, so a
-  lost deletion of the same post keeps its alert. A queued deletion of a channel that can no longer delete is not closed either:
-  `pub_follow_alert` reason `CANNOT_DELETE`, the tail says that Simple has deleted nothing and names the link or the number of the message,
-  and the post counts as online until the next `withdraw`.
-  When a publication is only closed, the tail says that Simple has deleted nothing with this call. A withdrawn post with live
-  publications emits one `pub_follow_closed` (reason `2`) per live publication, up to 16, emits no `withdraw_wanted`,
-  and answers OK; a withdrawn post without a live publication is refused with reason `6`.
+  or rejected post that happens once.
+  When the route names another place since then, nothing is asked, also when the deletion still waits: `pub_follow_alert` reason
+  `PLACE_MOVED`. The same for a number that a person typed (reason `PERSON`), and for a queued deletion of a channel that can no longer
+  delete (reason `CANNOT_DELETE`); the answer names the link or the number of the message.
+  A deletion that still runs is not asked again; the answer says to wait.
+  **`withdraw` never closes a message.** As long as Simple cannot prove that it is gone, it counts as online, no new text of the post goes
+  out, and one alert stays open until `resolve` with `not_online`, or until the channel itself proves it. A further `withdraw` that can do
+  nothing is refused with reason `6`: its answer says that the message may still be online, to look, to delete it by hand, and names the
+  `resolve` call with its `pub_id`. A withdrawn post without a message that may be online is refused with reason `6` as well.
 - `clear`: `site_id` (alias `site`) 1..65535 and `stop_reason` (alias `reason`) 1..11; emits one
   `editorial.desk_cleared` with the caller person, site id, and reason, and answers
   `Cleared stop site_id=<n> reason=<n>` with `revision` site id and `count` reason. The published schema names

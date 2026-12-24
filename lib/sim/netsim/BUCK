@@ -1,0 +1,29 @@
+load("@gate//rules:c.bzl", "c_library", "c_test")
+
+c_library(
+    name = "netsim",
+    srcs = ["src/netsim.c"],
+    headers = ["netsim.h"],
+    deps = [],
+    exported_deps = ["//lib/sim/simrng:simrng"],
+    visibility = ["PUBLIC"],
+)
+
+c_library(
+    name = "netsim_kit",
+    srcs = ["tests/netkit.c"],
+    headers = ["tests/netkit.h"],
+    deps = [],
+    exported_deps = [":netsim"],
+)
+
+_DEPS = [
+    ":netsim",
+    ":netsim_kit",
+]
+
+c_test(name = "netsim_link_test", srcs = ["tests/netsim_link_test.c"], deps = _DEPS)
+
+c_test(name = "netsim_break_test", srcs = ["tests/netsim_break_test.c"], deps = _DEPS)
+
+c_test(name = "netsim_seed_test", srcs = ["tests/netsim_seed_test.c"], deps = _DEPS)
