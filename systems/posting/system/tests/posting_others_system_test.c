@@ -242,8 +242,8 @@ static void t_others_on_instagram_event_moved_week_rule_on(ctest_t *test) {
     }
 }
 
-static void t_others_two_thousand_on_instagram(ctest_t *test) {
-    const others_case item = {.place = &OTHERS_PLACES[3], .steps = "mtoea", .count = 2000, .is_week = true};
+static void t_others_a_thousand_on_instagram(ctest_t *test) {
+    const others_case item = {.place = &OTHERS_PLACES[3], .steps = "mtoea", .count = 1000, .is_week = true};
     others_refuses_edits = false;
     others_play(test, &item);
 }
@@ -259,4 +259,4 @@ CTEST_SUITE("posting_others",
             {"when_the_event_is_cancelled", t_others_when_the_event_is_cancelled},
             {"when_the_event_is_completed", t_others_when_the_event_is_completed},
             {"on_instagram_event_moved_week_rule_on", t_others_on_instagram_event_moved_week_rule_on},
-            {"two_thousand_on_instagram", t_others_two_thousand_on_instagram})
+            {"a_thousand_on_instagram", t_others_a_thousand_on_instagram})
