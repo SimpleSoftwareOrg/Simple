@@ -169,6 +169,21 @@ c_library(
     exported_deps = [":kit", "//lib/drv/keyserve:keyserve"],
 )
 
+c_library(
+    name = "page_kit",
+    srcs = ["tests/page_kit.c"],
+    headers = ["tests/page_kit.h"],
+    deps = [
+        ":status",
+        "//apps/club/app:app",
+        "//lib/base/core:core",
+        "//systems/venue/shared/venue_people:venue_people",
+    ],
+    exported_deps = [":keys_kit", "//lib/fmt/sha256:sha256"],
+)
+
+c_test(name = "page_first_test", srcs = ["tests/page_first_test.c"], deps = [":page_kit"])
+
 c_test(name = "keys_flow_test", srcs = ["tests/keys_flow_test.c"], deps = [":keys_kit"])
 
 c_test(name = "keys_again_test", srcs = ["tests/keys_again_test.c"], deps = [":keys_kit"])

@@ -42,6 +42,19 @@ server runs on. `status` and `states` read no secret and stay as they were.
 connection, picture lost. It keeps nothing in the browser and types no colour: the ground is read from the renderer's own picture, the rest are the
 browser's own colour names. The version of the renderer stands only in `club.html`.
 
+The server's half is `clubd_page.c` (who asks, which page, its words) and `clubd_page_reads.c` (the reads). `/` shows the first page,
+`page/first.json`: the next shift in one sentence, ten coming nights, fourteen own shifts and the links of `PAGE_LINKS`; its title is the
+day, which changes at 07:00. The reads are `calendar.upcoming` and `shifts.mine`, taken from the state at the moment of the look: a look is
+no event, writes nothing and calls no other server.
+
+- A person is known by the e-mail of the sign-in, and only by it: nobody is added and nothing is changed. An unknown e-mail and a person who was
+  removed get one sentence and no data. Every other address has the sentence "There is no such page for you."
+- **Every known person of the club gets the page, not only an owner.** Until pages can be opened one by one, the sign-in list in front of
+  the server decides who comes in. `CLUB_OWNERS` decides here only that the port opens at all, that an unknown person reads whom to ask, and
+  that the link `keys` is shown to owners.
+- The hour's line names a look `tonight`, or `other` for everything else.
+- The lengths in `clubd_page.h` are those of the three files: change them together (`page_test`).
+
 ## The words for other programs
 
 `page/outside.txt` holds the words that programs outside this repository look for or write: the journal lines of the page server, the link
@@ -155,6 +168,7 @@ transport; `tests/kit.c` stops the process on its first turn after it listens) a
 | `people_test` | `serves_people_over_mcp_in_simulation`: a fixture token of `hostsim` (`tools/e2e/keys`, S2) signs `caller01` in; `people list`, `people add` and `people list` are answered over MCP and the file replays `SAME` |
 | `main_test` | the production `root_main` with this configuration: `import` is usage (exit 2); an unreadable credentials directory exits 1 and makes no directory |
 | `club_page_test` | the three files of the club page: sizes, no foreign address, no inline script, one version of the renderer, its words and what it asks |
+| `page_first_test` | the first page over the whole simulated server (`page_kit`: an invented club of five people, seven nights and three shifts): what a person sees, only the own shifts, nothing for another audience, an unknown or a removed person; 100 looks beside 50 tool calls leave the event file, every state and every next number equal; 200 openings leave no place taken; a restart in the middle; lines of later pages stop nothing; without the `PAGE_*` lines file, states and lines are as in a program without pages |
 | `outside_test` | `page/outside.txt` has its six lines; the server says its words for good and bad `PAGE_*` lines, takes each link name with 200 bytes and not with 201, and sends its policy |
 | `page_test` | the page and its script are the two files, whole; no inline style or script, no other address |
 | `status_newer_test` | `a_newer_log_is_read_and_the_skipped_records_are_said`: a served file with an added OPEN whose first catalog lists one more kind, and two records of that kind: exit 0, the line on standard error, the five lines on standard output; `the_states_of_a_newer_log_are_refused`: exit 1 and only the line |

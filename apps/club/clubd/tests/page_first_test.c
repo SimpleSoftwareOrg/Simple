@@ -1,0 +1,220 @@
+#include <stdbool.h>
+#include <stdint.h>
+#include <stdio.h>
+#include <string.h>
+
+#include "apps/club/clubd/tests/page_kit.h"
+#include "ctest/ctest.h"
+
+enum { CALLS = 50, LOOKERS = 4, OPENINGS = 200, AT_ONCE = 10, HOUR_MS = 3600000 };
+
+static const char NOTE_UNKNOWN[] = "The club does not know this e-mail yet. Ask an owner to add it: Owner Example.";
+static const char NOTE_LEFT[] = "You no longer have access to the club.";
+static const char NOTE_NO_PAGE[] = "There is no such page for you.";
+static const char FIRST_LINE[] = "{\"at\":\"/\",\"title\":\"Friday 15 January\",\"how\":\"new\",\"surface\":\"page\"}\n";
+static const char *const EVENING_DATA[] = {"Masks and Mirrors", "Velvet Saturday", "Paper Lanterns", "Bar", "Door", "Red Thread"};
+
+static bool first_ready(void) {
+    return page_kit_start("") && page_kit_club();
+}
+
+static bool first_says_nothing_of_the_club(void) {
+    for (size_t index = 0; index < sizeof EVENING_DATA / sizeof EVENING_DATA[0]; index++) {
+        if (page_kit_says(EVENING_DATA[index])) return false;
+    }
+    return !page_kit_says("calendar.upcoming") && !page_kit_says("shifts.mine");
+}
+
+static void t_a_known_person_gets_the_first_page(ctest_t *test) {
+    CHECK(test, first_ready());
+    CHECK_EQ_U64(test, kit_said("serving pages on http://127.0.0.1:18101/"), 1);
+    CHECK_EQ_U64(test, page_kit_get("/", "page02"), 200);
+    CHECK_EQ_U64(test, page_kit_get(page_kit_first, "page02"), 200);
+    CHECK(test, strncmp(page_kit_reply, FIRST_LINE, strlen(FIRST_LINE)) == 0);
+    CHECK(test, page_kit_says("\"As of 10:"));
+    CHECK(test, page_kit_says("Bar Example"));
+    CHECK(test, page_kit_says("\"Tonight, 21:30\"") && page_kit_says("\"Tomorrow, 21:30\"") && page_kit_says("\"Sun 17 Jan, 21:30\""));
+    CHECK(test, page_kit_says("Masks and Mirrors") && page_kit_says("Red Thread"));
+    CHECK(test, page_kit_says("### Coming nights") && page_kit_says("### My shifts"));
+    CHECK(test, page_kit_says("\"Tonight, Fri 15 Jan\"") && page_kit_says("\"21:30 to 01:30\""));
+    CHECK_EQ_U64(test, page_kit_get("/look?at=/&wide=359&line=30", "page02"), 200);
+    CHECK(test, page_kit_says("\"title\":\"Fri 15 Jan\""));
+}
+
+static void t_two_people_get_only_their_own_shifts(ctest_t *test) {
+    CHECK(test, first_ready());
+    CHECK_EQ_U64(test, page_kit_get(page_kit_first, "page02"), 200);
+    CHECK(test, page_kit_says("\"Bar\"") && !page_kit_says("\"Door\"") && !page_kit_says("Door Example"));
+    CHECK(test, page_kit_says("\"Sun 17 Jan\"") && !page_kit_says("zz-note-of-bar"));
+    CHECK_EQ_U64(test, page_kit_get(page_kit_first, "page03"), 200);
+    CHECK(test, page_kit_says("\"Door\"") && !page_kit_says("\"Bar\"") && !page_kit_says("Bar Example"));
+    CHECK(test, page_kit_says("\"Tomorrow, Sat 16 Jan\"") && !page_kit_says("\"Tonight, Fri 15 Jan\""));
+    CHECK_EQ_U64(test, page_kit_get(page_kit_first, "page04"), 200);
+    CHECK(test, page_kit_says("No shift is known for you.") && page_kit_says("Masks and Mirrors"));
+    CHECK(test, !page_kit_says("\"Door\"") && !page_kit_says("\"Bar\""));
+}
+
+static void t_another_audience_an_unknown_and_a_former_person_get_nothing(ctest_t *test) {
+    CHECK(test, first_ready());
+    CHECK_EQ_U64(test, page_kit_people_known(), 5);
+    CHECK_EQ_U64(test, page_kit_get(page_kit_first, "caller01"), 401);
+    CHECK_EQ_STR(test, page_kit_reply, "{}");
+    CHECK_EQ_U64(test, page_kit_get("/", "caller01"), 401);
+    CHECK_EQ_U64(test, page_kit_get(page_kit_first, "page06"), 200);
+    CHECK(test, page_kit_says(NOTE_UNKNOWN) && first_says_nothing_of_the_club());
+    CHECK_EQ_U64(test, page_kit_get(page_kit_first, "page05"), 200);
+    CHECK(test, page_kit_says(NOTE_LEFT) && !page_kit_says("Owner Example") && first_says_nothing_of_the_club());
+    CHECK_EQ_U64(test, page_kit_people_known(), 5);
+}
+
+static void t_a_known_person_who_is_no_owner_gets_the_page_too(ctest_t *test) {
+    CHECK(test, page_kit_start("PAGE_LINKS=keys=https://keys.example.org;staff=https://staff.example.org\n") && page_kit_club());
+    CHECK_EQ_U64(test, page_kit_get(page_kit_first, "page04"), 200);
+    CHECK(test, page_kit_says("Masks and Mirrors"));
+    CHECK(test, page_kit_says("https://staff.example.org") && !page_kit_says("keys.example.org"));
+    CHECK_EQ_U64(test, page_kit_get(page_kit_first, "page01"), 200);
+    CHECK(test, page_kit_says("https://staff.example.org") && page_kit_says("https://keys.example.org"));
+}
+
+static void t_an_address_without_a_page_has_the_calm_sentence(ctest_t *test) {
+    static const char *const targets[] = {"/look?at=/cases/12&wide=412&line=38", "/look?at=/night/2027-01-15&wide=412&line=38",
+                                          "/look?at=/guests?open=1&wide=412&line=38"};
+    CHECK(test, first_ready());
+    for (size_t index = 0; index < sizeof targets / sizeof targets[0]; index++) {
+        CHECK_EQ_U64(test, page_kit_get(targets[index], "page04"), 200);
+        CHECK(test, page_kit_says(NOTE_NO_PAGE) && page_kit_says("To Tonight") && page_kit_says("\"_go./\""));
+        CHECK(test, first_says_nothing_of_the_club());
+    }
+    CHECK_EQ_U64(test, page_kit_get("/look?at=/?open=1&wide=412&line=38", "page02"), 400);
+}
+
+static void t_an_empty_club_has_calm_words(ctest_t *test) {
+    CHECK(test, page_kit_start("PAGE_NOTE=Practice: nothing here is real.\n"));
+    CHECK_EQ_U64(test, page_kit_get(page_kit_first, "page02"), 200);
+    CHECK(test, page_kit_says("No shift is known for you.") && page_kit_says("No nights are planned yet."));
+    CHECK(test, page_kit_says("Practice: nothing here is real."));
+    CHECK_EQ_U64(test, page_kit_get(page_kit_first, "page09"), 200);
+    CHECK(test, page_kit_says("Practice: nothing here is real.") && page_kit_says("does not know this e-mail yet"));
+}
+
+static bool first_run(uint32_t looks, page_kit_record *record) {
+    static const char *const tokens[LOOKERS] = {"page01", "page02", "page03", "page04"};
+    if (!first_ready()) return false;
+    for (uint32_t call = 0; call < CALLS; call++) {
+        hostsim_request request = {.token = hostsim_token("caller02"), .body = core_str_from_cstr(
+            "{\"jsonrpc\":\"2.0\",\"id\":9,\"method\":\"tools/call\",\"params\":{\"name\":\"shifts\",\"arguments\":{\"action\":\"mine\"}}}")};
+        uint32_t answered = 0;
+        clubd_kit_sim.client_count = 0;
+        for (uint32_t look = 0; look < looks; look++) (void)page_kit_ask(page_kit_first, tokens[(call * looks + look) % LOOKERS]);
+        answered = hostsim_post(&clubd_kit_sim, hostsim_now(&clubd_kit_sim), &request);
+        if (!page_kit_wait() || !clubd_kit_answer_has(answered, "Masks and Mirrors")) return false;
+        for (uint32_t client = 1; client <= looks; client++) {
+            if (page_kit_status(client) != 200 || !page_kit_says("Masks and Mirrors")) return false;
+        }
+    }
+    return page_kit_stop(record);
+}
+
+static void t_a_hundred_looks_beside_fifty_calls_change_nothing(ctest_t *test) {
+    static page_kit_record without;
+    static page_kit_record with;
+    CHECK(test, first_run(0, &without));
+    CHECK(test, first_run(2, &with));
+    CHECK(test, without.next_seq[0] > 1 && without.log_bytes > 0 && without.state_count > 20);
+    for (uint32_t system = 0; system < PAGE_KIT_SYSTEMS; system++) CHECK_EQ_U64(test, with.next_seq[system], without.next_seq[system]);
+    CHECK_EQ_U64(test, with.log_bytes, without.log_bytes);
+    CHECK_EQ_MEM(test, with.log, sizeof with.log, without.log, sizeof without.log);
+    CHECK_EQ_MEM(test, with.states, sizeof with.states, without.states, sizeof without.states);
+    CHECK_EQ_U64(test, with.state_count, without.state_count);
+}
+
+static void first_open_some(ctest_t *test, uint32_t kind) {
+    static const char *const targets[] = {"/", "/look?at=/no/page&wide=412&line=38", "/press", "/a//b"};
+    clubd_kit_sim.client_count = 0;
+    for (uint32_t index = 0; index < AT_ONCE; index++) {
+        uint32_t client = page_kit_ask(targets[(index + kind) % 4], index % 3 == 0 ? "caller01" : "page02");
+        CHECK(test, client != 0);
+        if (index % 2 == 0) CHECK(test, hostsim_client_end(&clubd_kit_sim, client, hostsim_now(&clubd_kit_sim) + index));
+    }
+    CHECK(test, page_kit_wait() && page_kit_wait());
+}
+
+static void t_two_hundred_openings_leave_no_place_taken(ctest_t *test) {
+    CHECK(test, first_ready());
+    for (uint32_t opened = 0; opened < OPENINGS; opened += AT_ONCE) first_open_some(test, opened / AT_ONCE);
+    CHECK_EQ_I64(test, hostsim_run_for(&clubd_kit_sim, 61000), HOSTSIM_RUNNING);
+    CHECK_EQ_U64(test, page_kit_open(), 0);
+    CHECK_EQ_U64(test, page_kit_get(page_kit_first, "page02"), 200);
+    CHECK_EQ_U64(test, page_kit_open(), 0);
+}
+
+static void t_a_restart_in_the_middle_of_a_look_gives_the_same_page_again(ctest_t *test) {
+    static char before[PAGE_KIT_REPLY_BYTES];
+    uint32_t client;
+    CHECK(test, first_ready());
+    CHECK_EQ_U64(test, page_kit_get(page_kit_first, "page02"), 200);
+    memcpy(before, page_kit_reply, sizeof before);
+    clubd_kit_sim.client_count = 0;
+    client = page_kit_ask(page_kit_first, "page02");
+    for (uint32_t turn = 0; turn < 3; turn++) CHECK_EQ_I64(test, hostsim_turn(&clubd_kit_sim), HOSTSIM_RUNNING);
+    CHECK_EQ_U64(test, page_kit_open(), 1);
+    CHECK(test, clubd_kit_stopped());
+    CHECK_EQ_U64(test, hostsim_answer_of(&clubd_kit_sim, client).len, 0);
+    CHECK_EQ_I64(test, hostsim_start(&clubd_kit_sim), HOSTSIM_RUNNING);
+    CHECK(test, page_kit_wait());
+    CHECK_EQ_U64(test, page_kit_get(page_kit_first, "page02"), 200);
+    CHECK_EQ_STR(test, page_kit_reply, before);
+}
+
+static void t_the_hour_tells_page_names_only(ctest_t *test) {
+    CHECK(test, first_ready());
+    CHECK_EQ_U64(test, page_kit_get(page_kit_first, "page02"), 200);
+    CHECK_EQ_U64(test, page_kit_get("/look?at=/cases/12&wide=412&line=38", "page02"), 200);
+    CHECK_EQ_U64(test, page_kit_get(page_kit_first, "page06"), 200);
+    CHECK_EQ_I64(test, hostsim_run_for(&clubd_kit_sim, HOUR_MS), HOSTSIM_RUNNING);
+    CHECK_EQ_U64(test, page_kit_get("/", "page02"), 200);
+    CHECK_EQ_U64(test, kit_said("looks 10:00: tonight 1, other 2"), 1);
+    CHECK_EQ_U64(test, kit_said("slow 10:00: page tonight"), 1);
+    CHECK_EQ_U64(test, kit_said("example.org") + kit_said("cases"), 0);
+    CHECK_EQ_U64(test, keys_kit_found("wide=412") + keys_kit_found("page06"), 0);
+}
+
+static void t_lines_of_later_pages_do_not_stop_the_program(ctest_t *test) {
+    CHECK(test, page_kit_start("PAGE_OPEN=tonight=owners;cases=off;team=all\nPAGE_PRESS=till;price\n"));
+    CHECK_EQ_U64(test, kit_said("serving pages on http://127.0.0.1:18101/"), 1);
+    CHECK_EQ_U64(test, kit_said("PAGE_"), 0);
+    CHECK_EQ_U64(test, page_kit_get(page_kit_first, "page02"), 200);
+}
+
+static bool first_silent_run(const root_config *root, page_kit_record *record) {
+    if (!keys_kit_start_with(root, "") || !page_kit_club() || clubd_kit_sim.pages_port != 0) return false;
+    return kit_said("page") == 0 && page_kit_stop(record);
+}
+
+static void t_without_the_lines_the_server_is_as_before(ctest_t *test) {
+    static root_config older;
+    static page_kit_record before;
+    static page_kit_record now;
+    uint32_t lines;
+    older = clubd_root_config;
+    older.club_page = NULL;
+    CHECK(test, first_silent_run(&older, &before));
+    lines = hostsim_line_count(&clubd_kit_sim);
+    CHECK(test, first_silent_run(&clubd_root_config, &now));
+    CHECK_EQ_U64(test, hostsim_line_count(&clubd_kit_sim), lines);
+    CHECK_EQ_MEM(test, &now, sizeof now, &before, sizeof before);
+}
+
+CTEST_SUITE("clubd_page_first",
+            {"a_known_person_gets_the_first_page", t_a_known_person_gets_the_first_page},
+            {"two_people_get_only_their_own_shifts", t_two_people_get_only_their_own_shifts},
+            {"another_audience_an_unknown_and_a_former_person_get_nothing", t_another_audience_an_unknown_and_a_former_person_get_nothing},
+            {"a_known_person_who_is_no_owner_gets_the_page_too", t_a_known_person_who_is_no_owner_gets_the_page_too},
+            {"an_address_without_a_page_has_the_calm_sentence", t_an_address_without_a_page_has_the_calm_sentence},
+            {"an_empty_club_has_calm_words", t_an_empty_club_has_calm_words},
+            {"a_hundred_looks_beside_fifty_calls_change_nothing", t_a_hundred_looks_beside_fifty_calls_change_nothing},
+            {"two_hundred_openings_leave_no_place_taken", t_two_hundred_openings_leave_no_place_taken},
+            {"a_restart_in_the_middle_of_a_look_gives_the_same_page_again", t_a_restart_in_the_middle_of_a_look_gives_the_same_page_again},
+            {"the_hour_tells_page_names_only", t_the_hour_tells_page_names_only},
+            {"lines_of_later_pages_do_not_stop_the_program", t_lines_of_later_pages_do_not_stop_the_program},
+            {"without_the_lines_the_server_is_as_before", t_without_the_lines_the_server_is_as_before})
