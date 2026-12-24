@@ -35,7 +35,6 @@ int64_t simproc_sys_getpid(void *ctx);
 int64_t simproc_sys_getppid(void *ctx);
 int64_t simproc_sys_pipe2(void *ctx, int32_t fds[2], int32_t flags);
 int64_t simproc_sys_fork(void *ctx);
-int64_t simproc_sys_execve(void *ctx, const char *path, char *const argv[], char *const envp[]);
 int64_t simproc_sys_exit(void *ctx, int32_t code);
 int64_t simproc_sys_close(void *ctx, int64_t descriptor);
 int64_t simproc_sys_close_range(void *ctx, uint32_t first, uint32_t last, int32_t flags);

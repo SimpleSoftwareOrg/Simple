@@ -186,10 +186,10 @@ const declare_tool run_tools_rows[] = {
              "Starts a new run that continues the patch of a run that is ready. The new agent gets the old patch, already "
              "applied, and your note, and repairs what the note says. Say what is wrong, with file and line, and how one can see "
              "that it is right. The note goes to the model's provider. The factory does not put it into the pull request, but the "
-             "agent may repeat parts of it in its report, which is shown before 'publish'. Read the patch first with action "
-             "'patch'. At most three times in a row from one start. While the new run works, the old one cannot be published; "
-             "afterwards each can, by its own 'publish'. Returns 'run 1300 started for issue 576'. Next: action 'run', which says "
-             "what it continues, and 'log'.",
+             "agent may repeat parts of it in its report, which is shown before 'publish'. Do not write a key or a password into the "
+             "note: it is kept in the factory's log. Read the patch first with action 'patch'. At most three times in a row from "
+             "one start. While the new run works, the old one cannot be published; afterwards each can, by its own 'publish'. "
+             "Returns 'run 1300 started for issue 576'. Next: action 'run', which says what it continues, and 'log'.",
          .schema = again_arguments,
          .annotations = 0},
 };

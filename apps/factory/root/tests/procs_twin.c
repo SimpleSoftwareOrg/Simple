@@ -31,13 +31,28 @@ static bool twin_exec(void *ctx, const char *path) {
 
 static const factory_program_sys twin_program = {.kind_of = twin_kind, .can_exec = twin_exec};
 
-bool procs_twin_use_program(simproc *world, simclock_t *clock, const factory_program_sys *sys, void *ctx) {
-    factory_procs_ports ports = {.sys = simproc_table(), .sys_ctx = world, .scan = simproc_scan,
-                                 .dirs = {.open_dir = twin_open, .close_dir = twin_close, .ctx = NULL},
-                                 .program_sys = sys, .program_ctx = ctx};
+static factory_procs_ports ports_of(simproc *world) {
+    return (factory_procs_ports){.sys = simproc_table(), .sys_ctx = world, .scan = simproc_scan,
+                                 .dirs = {.open_dir = twin_open, .close_dir = twin_close, .ctx = NULL}};
+}
+
+static bool use_ports(simproc *world, simclock_t *clock, const factory_procs_ports *ports) {
     if (!simproc_init(world, simclock_port(clock), PROCS_TWIN_SEED)) return false;
-    factory_procs_use(&ports);
+    factory_procs_use(ports);
     return true;
+}
+
+bool procs_twin_use_program(simproc *world, simclock_t *clock, const factory_program_sys *sys, void *ctx) {
+    factory_procs_ports ports = ports_of(world);
+    ports.program_sys = sys;
+    ports.program_ctx = ctx;
+    return use_ports(world, clock, &ports);
+}
+
+bool procs_twin_use_table(simproc *world, simclock_t *clock, const pproc_sys_t *table) {
+    factory_procs_ports ports = ports_of(world);
+    ports.sys = table;
+    return use_ports(world, clock, &ports);
 }
 
 bool procs_twin_use(simproc *world, simclock_t *clock) {
