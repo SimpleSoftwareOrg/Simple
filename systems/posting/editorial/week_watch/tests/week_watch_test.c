@@ -1,0 +1,104 @@
+#include <string.h>
+
+#include "ctest/ctest.h"
+#include "systems/posting/editorial/week_watch/week_watch.h"
+
+enum { KIT_MONDAY = 1800230400, KIT_NOW = KIT_MONDAY, KIT_FRIDAY = KIT_MONDAY + 4 * 86400, KIT_HOUR = 3600 };
+
+static week_watch_state kit_state;
+static week_watch_change kit_changes[8];
+static const uint8_t kit_post[WEEK_WATCH_ID_BYTES] = {9};
+
+static void kit_event(uint8_t num, int64_t start_utc, uint8_t status) {
+    week_watch_event core = {.start_utc = start_utc, .end_utc = start_utc + KIT_HOUR, .status = status, .brand = 1u};
+    core.event_id[0] = num;
+    week_watch_event_core(&kit_state, &core);
+}
+
+static void kit_write(uint8_t text) {
+    uint8_t hash[WEEK_WATCH_HASH_BYTES] = {text};
+    week_watch_written written = {.post_id = kit_post, .text_hash = hash, .start_utc = KIT_MONDAY, .revision = text,
+                                  .brand = 1u, .channel = 1u};
+    week_watch_text(&kit_state, &written);
+}
+
+static void kit_open(void) {
+    static const uint8_t first[WEEK_WATCH_ID_BYTES] = {1};
+    memset(&kit_state, 0, sizeof kit_state);
+    kit_event(1u, KIT_FRIDAY, WEEK_WATCH_PUBLISHED);
+    week_watch_event_name(&kit_state, first, "Lantern Supper", 14u);
+    kit_write(1u);
+    week_watch_approved(&kit_state, kit_post);
+}
+
+static uint32_t kit_count(const week_watch_mark *mark) {
+    return week_watch_changes(&kit_state, week_watch_find(&kit_state, kit_post), mark, KIT_NOW, kit_changes, 8u);
+}
+
+static uint32_t kit_row(void) {
+    return kit_count(week_watch_row_mark(week_watch_find(&kit_state, kit_post)));
+}
+
+static void t_a_move_and_a_move_back(ctest_t *test) {
+    kit_open();
+    CHECK_EQ_U64(test, kit_row(), 0u);
+    kit_event(1u, KIT_FRIDAY + KIT_HOUR, WEEK_WATCH_PUBLISHED);
+    CHECK_EQ_U64(test, kit_row(), 1u);
+    CHECK_EQ_U64(test, kit_changes[0].kind, WEEK_WATCH_MOVED);
+    kit_event(1u, KIT_FRIDAY, WEEK_WATCH_PUBLISHED);
+    CHECK_EQ_U64(test, kit_row(), 0u);
+    kit_event(1u, KIT_FRIDAY, WEEK_WATCH_COMPLETED);
+    CHECK_EQ_U64(test, kit_row(), 0u);
+}
+
+static void t_out_of_the_week_and_into_it(ctest_t *test) {
+    kit_open();
+    kit_event(1u, KIT_FRIDAY + 30 * 86400, WEEK_WATCH_PUBLISHED);
+    CHECK_EQ_U64(test, kit_row(), 1u);
+    CHECK_EQ_U64(test, kit_changes[0].kind, WEEK_WATCH_MOVED);
+    kit_event(2u, KIT_FRIDAY, WEEK_WATCH_PUBLISHED);
+    CHECK_EQ_U64(test, kit_row(), 2u);
+    CHECK_EQ_U64(test, kit_changes[1].kind, WEEK_WATCH_NEW);
+}
+
+static void t_only_public_events_count(ctest_t *test) {
+    kit_open();
+    kit_event(2u, KIT_FRIDAY, 0u);
+    CHECK_EQ_U64(test, kit_row(), 0u);
+    kit_event(1u, KIT_FRIDAY, 4u);
+    CHECK_EQ_U64(test, kit_row(), 1u);
+    CHECK_EQ_U64(test, kit_changes[0].kind, WEEK_WATCH_NOT_PUBLIC);
+}
+
+static void t_the_online_text_keeps_its_row_until_the_new_one_is_online(ctest_t *test) {
+    kit_open();
+    week_watch_online(&kit_state, kit_post);
+    kit_event(1u, KIT_FRIDAY + KIT_HOUR, WEEK_WATCH_PUBLISHED);
+    kit_write(2u);
+    CHECK_EQ_U64(test, kit_row(), 1u);
+    week_watch_approved(&kit_state, kit_post);
+    CHECK_EQ_U64(test, kit_row(), 1u);
+    week_watch_online(&kit_state, kit_post);
+    CHECK_EQ_U64(test, kit_row(), 0u);
+}
+
+static void t_an_unchanged_text_keeps_the_mark_and_a_removal_is_told(ctest_t *test) {
+    static const uint8_t first[WEEK_WATCH_ID_BYTES] = {1};
+    kit_open();
+    kit_event(1u, KIT_FRIDAY + KIT_HOUR, WEEK_WATCH_PUBLISHED);
+    kit_write(1u);
+    CHECK_EQ_U64(test, kit_row(), 1u);
+    week_watch_event_removed(&kit_state, first);
+    CHECK_EQ_U64(test, kit_row(), 1u);
+    CHECK_EQ_U64(test, kit_changes[0].kind, WEEK_WATCH_REMOVED);
+    week_watch_drop(&kit_state, kit_post);
+    CHECK(test, week_watch_find(&kit_state, kit_post) == NULL);
+}
+
+CTEST_SUITE("week_watch", {"a_move_and_a_move_back", t_a_move_and_a_move_back},
+            {"out_of_the_week_and_into_it", t_out_of_the_week_and_into_it},
+            {"only_public_events_count", t_only_public_events_count},
+            {"the_online_text_keeps_its_row_until_the_new_one_is_online",
+             t_the_online_text_keeps_its_row_until_the_new_one_is_online},
+            {"an_unchanged_text_keeps_the_mark_and_a_removal_is_told",
+             t_an_unchanged_text_keeps_the_mark_and_a_removal_is_told})
