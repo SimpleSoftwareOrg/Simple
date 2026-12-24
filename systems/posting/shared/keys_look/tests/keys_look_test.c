@@ -70,7 +70,7 @@ static void t_set_by_you_by_another_owner_and_on_the_server(ctest_t *test) {
     CHECK(test, keys_look_holds("\"when\":\"Set by another owner on 23 Dec, 11:00. Check code 7c1e90ab (not the key)\""));
     CHECK(test, keys_look_holds("\"when\":\"Set on the server. Check code 7c1e90ab (not the key)\""));
     CHECK(test, keys_look_holds("\"title\":\"Telegram bot token, test\",\"when\":\"Set by you"));
-    CHECK(test, keys_look_holds("\"have\":[{\"id\":1,\"number\":1,"));
+    CHECK(test, keys_look_holds("\"have\":[{\"id\":769,\"number\":1,"));
     CHECK(test, !keys_look_holds("\"missing\""));
     ask.has_zone = false;
     CHECK(test, keys_look_kit_screen(&ask)[0] != '\0');
@@ -96,10 +96,10 @@ static void t_every_item_of_a_list_is_named_by_its_key(ctest_t *test) {
     CHECK_EQ_U64(test, keys_look_nameless(keys_look_kit_line(1u), "[{"), 0u);
     CHECK_EQ_U64(test, keys_look_nameless(keys_look_kit_line(1u), "},{"), 0u);
     CHECK(test, keys_look_holds("\"keys\":[{\"id\":1,"));
-    CHECK(test, keys_look_holds("},{\"id\":2,"));
+    CHECK(test, keys_look_holds("},{\"id\":770,"));
     CHECK(test, keys_look_holds("\"missing\":[{\"id\":1,\"number\":1,"));
-    CHECK(test, keys_look_holds("\"have\":[{\"id\":2,\"number\":2,"));
-    CHECK(test, keys_look_holds("\"back\":[{\"id\":2,"));
+    CHECK(test, keys_look_holds("\"have\":[{\"id\":770,\"number\":2,"));
+    CHECK(test, keys_look_holds("\"back\":[{\"id\":770,"));
 }
 
 static void t_a_removed_key_and_one_with_a_previous(ctest_t *test) {
@@ -114,7 +114,7 @@ static void t_a_removed_key_and_one_with_a_previous(ctest_t *test) {
     CHECK_EQ_STR(test, keys_look_kit_digest(keys_look_kit_screen(&ask)), KEYS_LOOK_PIN_USED_DIGEST);
     CHECK(test, keys_look_kit_screen(&ask)[0] != '\0');
     CHECK(test, keys_look_holds("\"alarm\":[{\"id\":\"alarm\",\"text\":\"Removed\"}],\"when\":\"From @BotFather\",\"missing\":[{"));
-    CHECK(test, keys_look_holds("\"back\":[{\"id\":2,\"title\":\"Telegram bot token, live\",\"number\":2,\"change\":3}]}]}"));
+    CHECK(test, keys_look_holds("\"back\":[{\"id\":770,\"title\":\"Telegram bot token, live\",\"number\":2,\"change\":3}]}]}"));
     CHECK(test, keys_look_holds("\"use\":[{\"id\":\"use\",\"text\":\"Used by: telegram_weekly (on)\"}]"));
     CHECK(test, keys_look_count(keys_look_kit_line(1u), "\"have\":[{") == 1u);
 }
@@ -152,8 +152,8 @@ static void t_the_staff_key_has_questions_of_its_own(ctest_t *test) {
     keys_look_fill(&keys[0], KEYS_LOOK_KIT_OWNER, KEYBOOK_SOURCE_PERSON);
     keys[0].has_previous = true;
     CHECK(test, keys_look_kit_screen(&ask)[0] != '\0');
-    CHECK(test, keys_look_count(keys_look_kit_line(1u), "\"staff\":[{\"id\":1,\"number\":1,\"change\":3,") == 1u);
-    CHECK(test, keys_look_holds("\"back\":[{\"id\":1,\"title\":\"Telegram bot token, staff group only\",\"number\":1,\"change\":3}]"));
+    CHECK(test, keys_look_count(keys_look_kit_line(1u), "\"staff\":[{\"id\":769,\"number\":1,\"change\":3,") == 1u);
+    CHECK(test, keys_look_holds("\"back\":[{\"id\":769,\"title\":\"Telegram bot token, staff group only\",\"number\":1,\"change\":3}]"));
     CHECK(test, keys_look_holds("\"missing\":[{\"id\":2,\"number\":2,") && !keys_look_holds("\"have\":[{"));
     CHECK(test, keys_look_shape_holds("{\"path\":\"staff\",\"componentId\":\"s\"}"));
     CHECK(test, keys_look_shape_holds("${title}. Staff messages stop until you set a new key and switch them on again"));

@@ -251,6 +251,7 @@ function openSheet(context) {
   asked = { run: context.run, number: context.number, change: context.change, deed: "set", form: context.form, hint: key ? key.hint : "" };
   asked.name = named(context.number, context.title);
   byId("sheet-title").textContent = `Paste the ${key ? shortName(key) : context.title}`;
+  byId("field-name").textContent = `Paste the ${key ? shortName(key) : context.title} here`;
   byId("sheet-note").textContent = live ? REPLACING : context.note;
   byId("save").textContent = key ? `${key.set ? "Replace" : "Save"} ${shortName(key)}` : "Save key";
   byId("value").value = "";

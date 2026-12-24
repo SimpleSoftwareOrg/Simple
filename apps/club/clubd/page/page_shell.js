@@ -3,6 +3,8 @@ const SLOW_MS = 8000;
 const READ_MS = 20000;
 const CANNOT = "The page could not be drawn. Load it again, or open it in a current Safari, Chrome, Edge or Firefox.";
 const SLOW = "Still loading. Keep this page open.";
+const SEEN_MS = 500;
+const DRAWN_MS = 2000;
 
 const feeds = [];
 const waiting = new Map();
@@ -15,6 +17,10 @@ let shown = false;
 let told = false;
 let tags = 0;
 let timer = 0;
+let changed = -Infinity;
+let undrawn = false;
+let pressed = 0;
+let stale = false;
 
 const byId = (name) => document.getElementById(name);
 
@@ -68,7 +74,29 @@ function feed(lines) {
   });
 }
 
+function unsettled(since) {
+  return feeds.length > 0 || (undrawn && performance.now() - changed < DRAWN_MS) || changed > since - SEEN_MS;
+}
+
+function down() {
+  pressed = performance.now();
+  stale = unsettled(pressed);
+}
+
+function up() {
+  stale = stale || unsettled(pressed + SEEN_MS);
+  if (stale) say("This page has just changed.", "Your press was not sent. Look at it again.", false);
+}
+
+function drawn() {
+  if (!undrawn) return;
+  undrawn = false;
+  changed = performance.now();
+}
+
 function streamed(tag) {
+  changed = performance.now();
+  undrawn = true;
   const finish = waiting.get(tag);
   if (!finish) return;
   waiting.delete(tag);
@@ -101,7 +129,7 @@ export function reload() {
 
 function acted(line) {
   const { action } = JSON.parse(line);
-  if (action && Object.hasOwn(deeds, action.name)) deeds[action.name](action.context);
+  if (!stale && action && Object.hasOwn(deeds, action.name)) deeds[action.name](action.context);
 }
 
 function picture() {
@@ -113,7 +141,10 @@ function picture() {
 }
 
 function heard(source, message) {
-  if (message.type === "a11y") picture();
+  if (message.type === "a11y") {
+    drawn();
+    picture();
+  }
   if (message.type === "streamed") streamed(message.tag);
   if (message.type === "error") cannot();
   if (message.type === "action") message.json.split("\n").filter(Boolean).forEach(acted);
@@ -131,6 +162,9 @@ export async function openShell(name, table, keeps) {
   field = keeps;
   window.addEventListener("paste", guard, true);
   window.addEventListener("drop", guard, true);
+  byId("screen").addEventListener("pointerdown", down);
+  byId("screen").addEventListener("pointerup", up);
+  window.addEventListener("keydown", () => { stale = false; }, true);
   timer = setTimeout(cannot, DRAW_MS);
   setTimeout(slow, SLOW_MS);
   const base = document.querySelector("meta[name=\"jui\"]").content;

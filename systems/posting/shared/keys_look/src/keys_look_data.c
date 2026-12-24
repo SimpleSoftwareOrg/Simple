@@ -14,6 +14,8 @@ static const keys_look_account KEYS_LOOK_ACCOUNTS[] = {
     [KEYBOOK_ACCOUNT_LIVE] = {"This key makes real posts. The next live post uses it.", 1u},
     [KEYBOOK_ACCOUNT_STAFF] = {"This key writes to your staff group only.", 3u}};
 
+enum { KEYS_LOOK_ID_STEP = 256 };
+
 static const char *const KEYS_LOOK_FORMS[] = {[KEYBOOK_FORM_BOT_TOKEN] = "bot_token",
                                               [KEYBOOK_FORM_NUMBER] = "number",
                                               [KEYBOOK_FORM_LONG_KEY] = "long_key",
@@ -34,7 +36,7 @@ static void keys_look_put_number(json_writer_t *json, const char *name, uint64_t
 }
 
 static void keys_look_put_id(json_writer_t *json, const keys_look_key *key) {
-    keys_look_put_number(json, "id", key->number);
+    keys_look_put_number(json, "id", key->change * KEYS_LOOK_ID_STEP + key->number);
 }
 
 static void keys_look_put_address(json_writer_t *json, const keys_look_key *key) {
