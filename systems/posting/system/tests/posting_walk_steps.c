@@ -1,7 +1,12 @@
 #include <stdio.h>
+#include <stdlib.h>
 #include <string.h>
 
+#include "lib/mod/call/catalog/call_catalog.h"
+#include "systems/posting/assist/catalog/assist_catalog.h"
 #include "systems/posting/system/tests/posting_walk_rules.h"
+
+enum { WALK_PACK_ARGS = 160, WALK_PACK_CONN = 9001 };
 
 bool walk_says(const char *row, const char *words) {
     return strstr(row, words) != NULL;
@@ -110,6 +115,64 @@ static bool walk_approve_as_told(ctest_t *test, const walk_step *step) {
     return true;
 }
 
+static const posting_bench_record *walk_pack_tool(ctest_t *test, uint8_t action, const char *args) {
+    static _Alignas(8) unsigned char room[sizeof(call_request) + WALK_PACK_ARGS];
+    const uint32_t length = (uint32_t)strlen(args);
+    const call_request request = {.ticket = {.conn = WALK_PACK_CONN, .person = APPROVAL_KIT_PERSON,
+                                             .tool = (uint16_t)(ASSIST_MANUAL_TOOL_FIRST + action), .caller = CALL_CALLER_PERSON},
+                                  .starts = approval_kit_count(EV_KIND_STARTED), .address = {.system = 1, .slot = ASSIST_SCOPE}, .args_bytes = length};
+    const posting_bench_record *record;
+    call_reply reply;
+    if (length > WALK_PACK_ARGS) return NULL;
+    memcpy(room, &request, sizeof request);
+    memcpy(room + sizeof request, args, length);
+    CHECK_EQ_I64(test, posting_bench_routed(approval_kit_bench(), POSTING_FOREIGN_CALL_REQUEST_7, room, (uint32_t)sizeof request + length),
+                 EVSTEP_DONE);
+    record = posting_bench_first_kind(approval_kit_bench(), ASSIST_CALL_REPLY);
+    if (record == NULL || record->head.len < sizeof reply) return NULL;
+    memcpy(&reply, record->payload, sizeof reply);
+    return reply.is_error == 0 ? record : NULL;
+}
+
+static uint32_t walk_text_in(const posting_bench_record *record) {
+    static const char label[] = "Text number ";
+    const uint32_t length = (uint32_t)sizeof label - 1u;
+    char number[12] = "";
+    for (uint32_t place = 0; place + length < record->head.len; place++) {
+        const uint32_t left = record->head.len - place - length;
+        if (memcmp((const char *)record->payload + place, label, length) != 0) continue;
+        memcpy(number, (const char *)record->payload + place + length, left < sizeof number ? left : sizeof number - 1u);
+        break;
+    }
+    return (uint32_t)strtoul(number, NULL, 10);
+}
+
+static void walk_judge_pack(uint32_t text) {
+    if (text != walk_now()->approved_text) walk_note(WALK_RULE_SHOWN, "a pack shows a text that is not the approved one", "");
+    if (walk_now()->is_withdrawn != 0) walk_note(WALK_RULE_WITHDRAW, "a person is told to post a withdrawn post", "");
+    if (walk_own_number() != 0) walk_note(WALK_RULE_SECOND_SEND, "a person is told to post while one is online", "");
+}
+
+static bool walk_post_the_pack(ctest_t *test, const walk_step *step) {
+    char args[WALK_PACK_ARGS];
+    const posting_bench_record *pack;
+    (void)snprintf(args, sizeof args, "{\"pub_id\":\"%s\"}", step->pub_id);
+    pack = walk_pack_tool(test, ASSIST_MANUAL_ACTION_PACK, args);
+    if (pack == NULL) return false;
+    walk_judge_pack(walk_text_in(pack));
+    walk_post_by_hand();
+    (void)snprintf(args, sizeof args, "{\"pub_id\":\"%s\",\"url\":\"https://chan.example.test/%u\"}", step->pub_id, (unsigned)walk_own_number());
+    return walk_pack_tool(test, ASSIST_MANUAL_ACTION_POSTED, args) != NULL;
+}
+
+static bool walk_skip_the_pack(ctest_t *test, const walk_step *step) {
+    char args[WALK_PACK_ARGS];
+    (void)snprintf(args, sizeof args, "{\"pub_id\":\"%s\",\"close_reason\":%u}", step->pub_id, (unsigned)ASSIST_MANUAL_CLOSE_SKIPPED);
+    if (walk_pack_tool(test, ASSIST_MANUAL_ACTION_SKIP, args) == NULL) return false;
+    if (walk_own_number() == 0) walk_now()->is_told = 1;
+    return true;
+}
+
 bool walk_take(ctest_t *test, const walk_step *step) {
     const size_t used = strlen(walk_now()->trail);
     (void)snprintf(walk_now()->trail + used, sizeof walk_now()->trail - used, "%s%s", used > 0 ? " " : "", step->name);
@@ -119,6 +182,8 @@ bool walk_take(ctest_t *test, const walk_step *step) {
     if (strcmp(step->name, "route_ids_set") == 0) return walk_act(test, 'U');
     if (strcmp(step->name, "schedule") == 0) return walk_act(test, 'p');
     if (strcmp(step->name, "resolve") == 0) return walk_resolve(test, step);
+    if (strcmp(step->name, "manual_posted") == 0) return walk_post_the_pack(test, step);
+    if (strcmp(step->name, "manual_skip") == 0) return walk_skip_the_pack(test, step);
     walk_do_by_hand(step);
     return strcmp(step->name, "show") == 0 || walk_act(test, 'w');
 }

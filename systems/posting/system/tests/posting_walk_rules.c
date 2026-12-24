@@ -64,7 +64,7 @@ static bool walk_has_step(const walk_step *step) {
 }
 
 static const char *walk_id_after(const char *row) {
-    static const char *const WORDS[] = {"action=resolve pub_id=", "outcome \"online\" and pub_id "};
+    static const char *const WORDS[] = {"action=resolve pub_id=", "outcome \"online\" and pub_id ", "action=manual_posted pub_id="};
     if (strncmp(row, "pub ", 4) == 0 && strstr(row, WORDS[0]) == NULL) return row + 4;
     for (size_t index = 0; index < sizeof WORDS / sizeof WORDS[0]; index++) {
         const char *found = strstr(row, WORDS[index]);
@@ -86,7 +86,7 @@ static void walk_add_step(const char *name, const char *row, uint8_t is_alert, u
 }
 
 static bool walk_is_an_act(const char *name) {
-    static const char *const ACTS[] = {"approve", "edit", "schedule", "resolve", "withdraw", "reject", "route_ids_set"};
+    static const char *const ACTS[] = {"approve", "edit", "schedule", "resolve", "withdraw", "reject", "route_ids_set", "manual_posted", "manual_skip"};
     for (size_t index = 0; index < sizeof ACTS / sizeof ACTS[0]; index++) {
         if (strncmp(name, ACTS[index], strlen(ACTS[index])) == 0) return true;
     }
@@ -105,6 +105,7 @@ static void walk_read_action(const char *row, const char *name, uint8_t is_alert
     walk_add_step(name, row, is_alert, 1);
     if (strncmp(name, "resolve", 7) == 0 && walk_says(row, "or call withdraw")) walk_add_step("withdraw", row, is_alert, 0);
     if (strncmp(name, "show", 4) == 0 && call != NULL) walk_add_step(call + 5, row, is_alert, 0);
+    if (strncmp(name, "manual_posted", 13) == 0 && walk_says(row, "or manual_skip")) walk_add_step("manual_skip", row, is_alert, 0);
 }
 
 static void walk_read_row(const char *line, size_t length, uint8_t is_alert) {
@@ -226,7 +227,7 @@ static const char *walk_lost_post(const walk_world *world) {
 static bool walk_tells_how_to_end(void) {
     for (uint32_t index = 0; index < lists.count; index++) {
         const walk_step *step = &lists.steps[index];
-        if (step->is_alert == 0 || walk_is_of_a_draft(step)) continue;
+        if (step->is_alert == 0 || walk_is_of_a_draft(step) || strcmp(step->name, "manual_posted") == 0) continue;
         if (strcmp(step->name, "withdraw") == 0 || strcmp(step->name, "resolve") == 0 || walk_says(step->row, "by hand")) return true;
     }
     return lists.looks > 0;

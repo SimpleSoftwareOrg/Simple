@@ -158,6 +158,38 @@ static void t_walk_a_withdrawal_that_simple_forgets_is_a_finding(ctest_t *test) 
     }
 }
 
+static bool walk_plans_a_pack(ctest_t *test) {
+    if (!walk_play(test, "Im")) return false;
+    if (!walk_act(test, 'e') || !walk_act(test, 'a') || !walk_act(test, 'p')) return false;
+    walk_settle(test);
+    return walk_online() == 0;
+}
+
+static void t_walk_a_person_posts_the_pack(ctest_t *test) {
+    static const char *const STORIES[] = {"Im", "IR", "xIm", "xIR", "hIm", "hIR"};
+    CHECK(test, walk_plans_a_pack(test) && walk_take_named(test, "manual_posted"));
+    CHECK_EQ_U64(test, walk_online(), 1);
+    CHECK_EQ_U64(test, walk_now()->finding_count, 0);
+    walk_settle(test);
+    CHECK(test, !walk_take_named(test, "manual_posted"));
+    for (size_t index = 0; index < sizeof STORIES / sizeof STORIES[0]; index++) CHECK(test, walk_is_clean(test, STORIES[index]));
+}
+
+static void t_walk_a_person_skips_the_pack(ctest_t *test) {
+    CHECK(test, walk_plans_a_pack(test) && walk_take_named(test, "manual_skip"));
+    walk_settle(test);
+    CHECK(test, !walk_take_named(test, "manual_posted"));
+    CHECK_EQ_U64(test, walk_online(), 0);
+}
+
+static void t_walk_a_pack_nobody_wants_is_a_finding(ctest_t *test) {
+    CHECK(test, walk_plans_a_pack(test));
+    walk_take_back();
+    CHECK(test, walk_take_named(test, "manual_posted"));
+    CHECK_EQ_U64(test, walk_now()->finding_count, 1);
+    CHECK_EQ_U64(test, walk_now()->findings[0].rule, WALK_RULE_WITHDRAW);
+}
+
 CTEST_SUITE("posting_walk_system",
             {"planned_post", t_walk_from_a_planned_post},
             {"live_post", t_walk_from_a_live_post},
@@ -187,4 +219,7 @@ CTEST_SUITE("posting_walk_system",
             {"a_message_that_stays_is_told_after_every_withdrawal", t_walk_a_message_that_stays_is_told_after_every_withdrawal},
             {"a_hidden_event_is_told_while_its_post_is_online", t_walk_a_hidden_event_is_told_while_its_post_is_online},
             {"a_withdrawal_that_simple_forgets_is_a_finding", t_walk_a_withdrawal_that_simple_forgets_is_a_finding},
-            {"an_event_shown_again_asks_for_no_withdrawal", t_walk_an_event_shown_again_asks_for_no_withdrawal})
+            {"an_event_shown_again_asks_for_no_withdrawal", t_walk_an_event_shown_again_asks_for_no_withdrawal},
+            {"a_person_posts_the_pack", t_walk_a_person_posts_the_pack},
+            {"a_person_skips_the_pack", t_walk_a_person_skips_the_pack},
+            {"a_pack_nobody_wants_is_a_finding", t_walk_a_pack_nobody_wants_is_a_finding})
