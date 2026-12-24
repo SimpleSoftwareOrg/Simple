@@ -155,7 +155,7 @@ static size_t digits_of(core_str_t name) {
 }
 
 bool room_kit_said(core_str_t key) {
-    static const char *const keys[] = {"text", "title", "label", "value", "accessibility"};
+    static const char *const keys[] = {"text", "title", "label", "value", "@accessibility"};
     for (size_t index = 0; index < sizeof keys / sizeof keys[0]; index++) {
         if (is_key(key, keys[index])) return true;
     }

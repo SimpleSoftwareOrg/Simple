@@ -460,7 +460,7 @@ static void t_the_start_of_a_list_row_names_its_issue(ctest_t *test) {
     (void)look_kit_open(RUN_PHASE_FREE);
     look_kit_list("576\tREADME: name the licence\n577\tSay \"hello\"\n", 2u);
     CHECK(test, emits(&look_kit_sight));
-    CHECK(test, has("{\"id\":\"issue_start\",\"component\":\"Button\",\"child\":\"issue_start_label\",\"accessibility\":{\"label\":"
+    CHECK(test, has("{\"id\":\"issue_start\",\"component\":\"Button\",\"child\":\"issue_start_label\",\"@accessibility\":{\"label\":"
                     "{\"@call\":\"formatString\",\"args\":{\"value\":\"Start ${id}\"}}},"));
     CHECK(test, has("{\"id\":\"576\",") && has("{\"id\":\"577\","));
 }
