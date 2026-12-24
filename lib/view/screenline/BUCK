@@ -1,0 +1,28 @@
+load("@gate//rules:c.bzl", "c_fuzz", "c_library", "c_test")
+
+c_library(
+    name = "screenline",
+    srcs = [
+        "src/screenline_read.c",
+        "src/screenline_words.c",
+        "src/screenline_write.c",
+    ],
+    headers = [
+        "screenline.h",
+        "screenreason.h",
+        "src/screenline_internal.h",
+    ],
+    deps = ["//lib/fmt/jutf8:jutf8"],
+    exported_deps = [
+        "//lib/base/core:core",
+    ],
+    visibility = ["PUBLIC"],
+)
+
+c_test(name = "screenline_read_test", srcs = ["tests/read_test.c"], deps = [":screenline"])
+
+c_test(name = "screenline_write_test", srcs = ["tests/write_test.c"], deps = [":screenline"])
+
+c_test(name = "screenline_words_test", srcs = ["tests/words_test.c"], deps = [":screenline"])
+
+c_fuzz(name = "screenline_fuzz", srcs = ["fuzz/screenline_fuzz.c"], deps = [":screenline"])
