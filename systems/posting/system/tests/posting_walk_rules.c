@@ -64,8 +64,8 @@ static bool walk_has_step(const walk_step *step) {
 }
 
 static const char *walk_id_after(const char *row) {
-    static const char *const WORDS[] = {"action=resolve pub_id=", "outcome \"online\" and pub_id "};
-    if (strncmp(row, "pub ", 4) == 0) return row + 4;
+    static const char *const WORDS[] = {"action=resolve pub_id=", "outcome \"online\" and pub_id ", "action=manual_posted pub_id="};
+    if (strncmp(row, "pub ", 4) == 0 && strstr(row, WORDS[0]) == NULL) return row + 4;
     for (size_t index = 0; index < sizeof WORDS / sizeof WORDS[0]; index++) {
         const char *found = strstr(row, WORDS[index]);
         if (found != NULL) return found + strlen(WORDS[index]);
@@ -86,7 +86,7 @@ static void walk_add_step(const char *name, const char *row, uint8_t is_alert, u
 }
 
 static bool walk_is_an_act(const char *name) {
-    static const char *const ACTS[] = {"approve", "edit", "schedule", "resolve", "withdraw", "reject", "route_ids_set"};
+    static const char *const ACTS[] = {"approve", "edit", "schedule", "resolve", "withdraw", "reject", "route_ids_set", "manual_posted", "manual_skip"};
     for (size_t index = 0; index < sizeof ACTS / sizeof ACTS[0]; index++) {
         if (strncmp(name, ACTS[index], strlen(ACTS[index])) == 0) return true;
     }
@@ -105,6 +105,7 @@ static void walk_read_action(const char *row, const char *name, uint8_t is_alert
     walk_add_step(name, row, is_alert, 1);
     if (strncmp(name, "resolve", 7) == 0 && walk_says(row, "or call withdraw")) walk_add_step("withdraw", row, is_alert, 0);
     if (strncmp(name, "show", 4) == 0 && call != NULL) walk_add_step(call + 5, row, is_alert, 0);
+    if (strncmp(name, "manual_posted", 13) == 0 && walk_says(row, "or manual_skip")) walk_add_step("manual_skip", row, is_alert, 0);
 }
 
 static void walk_read_row(const char *line, size_t length, uint8_t is_alert) {
@@ -226,7 +227,7 @@ static const char *walk_lost_post(const walk_world *world) {
 static bool walk_tells_how_to_end(void) {
     for (uint32_t index = 0; index < lists.count; index++) {
         const walk_step *step = &lists.steps[index];
-        if (step->is_alert == 0 || walk_is_of_a_draft(step)) continue;
+        if (step->is_alert == 0 || walk_is_of_a_draft(step) || strcmp(step->name, "manual_posted") == 0) continue;
         if (strcmp(step->name, "withdraw") == 0 || strcmp(step->name, "resolve") == 0 || walk_says(step->row, "by hand")) return true;
     }
     return lists.looks > 0;
@@ -268,9 +269,28 @@ static bool walk_is_fair_to_withdraw(const char *row) {
     return walk_says(row, "edit") && (walk_online() == 0 || walk_old_words() != NULL);
 }
 
+static bool walk_asks_to_remove_a_wanted_post(const char *row) {
+    static const char *const REMOVES[] = {"remove it by hand", "delete it there by hand", "delete it by hand", "delete the message there by hand"};
+    if (walk_online() == 0 || !walk_is_wanted() || walk_is_to_go()) return false;
+    if (walk_says(row, "correct the text there by hand") || walk_says(row, "change the message there by hand")) return false;
+    for (size_t index = 0; index < sizeof REMOVES / sizeof REMOVES[0]; index++) {
+        if (walk_says(row, REMOVES[index])) return true;
+    }
+    return false;
+}
+
+static const char *walk_what_to_do(const char *row) {
+    const char *found = strstr(row, " do=");
+    return found == NULL ? row : found + 1;
+}
+
 static void walk_judge_advice(const walk_step *step) {
     if (walk_now()->deletions == 0 && walk_says(step->row, "answer to a deletion")) {
         walk_keep(WALK_RULE_LOST_POST, "a row speaks of a deletion that was never asked: ", step->row);
+    }
+    if (walk_asks_to_remove_a_wanted_post(step->row)) {
+        walk_keep(WALK_RULE_LOST_POST, "a wanted post is to be removed by hand: ", walk_what_to_do(step->row));
+        return;
     }
     if (step->is_alert == 0 || step->is_first == 0 || strcmp(step->name, "withdraw") != 0) return;
     if (walk_is_fair_to_withdraw(step->row)) return;
@@ -378,11 +398,23 @@ static bool walk_names_the_place(ctest_t *test, uint16_t tool) {
     return approval_kit_says("action=route_ids_set");
 }
 
+static bool walk_own_row_says(const char *words) {
+    static char row[WALK_ROW];
+    char own[WALK_HEX];
+    walk_name_post(own);
+    for (const char *line = approval_kit_reply(); line != NULL; line = strchr(line, '\n')) {
+        line += *line == '\n' ? 1 : 0;
+        (void)snprintf(row, sizeof row, "%.*s", (int)strcspn(line, "\n"), line);
+        if (walk_says(row, own) && walk_says(row, words)) return true;
+    }
+    return false;
+}
+
 static bool walk_approval_has_ended(ctest_t *test) {
     CHECK(test, approval_kit_tool(test, POSTING_TOOL_ALERTS, "{}"));
-    if (!approval_kit_says("kind=approval_lost") || !approval_kit_says("the place this post goes to was changed")) return false;
+    if (!walk_own_row_says("the place this post goes to was changed")) return false;
     CHECK(test, approval_kit_tool(test, POSTING_TOOL_WAITING, "{}"));
-    return approval_kit_says("action=approve");
+    return walk_own_row_says("action=approve");
 }
 
 static void walk_judge_no_place(ctest_t *test) {
