@@ -154,3 +154,15 @@ bool verify_client_landmark_match(const verify_client_state *state, const work_v
     *out_screen_step = step;
     return true;
 }
+
+uint8_t verify_client_landmark_judge(const verify_client_state *state, const uint8_t playbook_hash[WORK_HASH_BYTES]) {
+    uint16_t step = 0u;
+    uint16_t position = 0u;
+    if (state == NULL || playbook_hash == NULL) return VERIFY_CLIENT_JUDGE_NOBODY;
+    if (!verify_client_landmark_step_of(state, playbook_hash, &step)) return VERIFY_CLIENT_JUDGE_NOBODY;
+    if (state->checks.valid == 0u || memcmp(state->checks.playbook_hash, playbook_hash, WORK_HASH_BYTES) != 0) {
+        return VERIFY_CLIENT_JUDGE_MODEL;
+    }
+    if (!screen_rules_first(state->checks.records, state->checks.count, step, &position)) return VERIFY_CLIENT_JUDGE_MODEL;
+    return VERIFY_CLIENT_JUDGE_PICTURE;
+}

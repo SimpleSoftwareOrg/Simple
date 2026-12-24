@@ -398,7 +398,7 @@ bool desk_ctl_settings_load(desk_app *app, desk_ctl_state *ctl, bool force) {
     stat_rc = ctl->stat_port.ops->probe(ctl->stat_port.context, ctl->settings_full_path, &info);
     if (!desk_cfg_validate_stat(ctl, &info, stat_rc)) return false;
     if (!desk_cfg_read_and_parse(ctl, force, &unchanged, &err)) { desk_ctl_settings_record_error(ctl, &err); return false; }
-    if (!unchanged && !desk_ctl_playbook_crops_ok(app, ctl, &err)) {
+    if (!unchanged && !(desk_ctl_landmarks_known(app, &ctl->stage_settings, &err) && desk_ctl_playbook_crops_ok(app, ctl, &err))) {
         desk_ctl_settings_record_error(ctl, &err);
         return false;
     }

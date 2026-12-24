@@ -944,7 +944,7 @@ max `32,768` B (`160` B per line). Read-back scripts are max `4,096` B (`readbac
 | `readback_wait` | `readback_wait TICKS` | `1..86400` (default `600`) |
 | `club_config` | `club_config HOST PATH SECRET RENEW BASE MAX BUDGET` | `RENEW<=7200`, `BASE<=600`, `MAX<=3600`, `BUDGET<=15000` ms; distinct secret |
 | `console_settings` | `console_settings PROBE REST` | `PROBE` `2..600` (default `10`), `REST` `0..3600` (default `30`) |
-| `console_landmark` | `console_landmark SITE SHA256HEX CODE` | Max `32`; without landmarks console stays locked (`no_landmark`) |
+| `console_landmark` | `console_landmark SITE SHA256HEX CODE` | Max `32`; `SHA256HEX` of the `playbook` line; without landmarks console stays locked (`no_landmark`) |
 | `input_caps` | `input_caps ACTIONS RUNS SUBMITS` | Per run / per UTC day / per site per UTC day |
 | `input_frame` | `input_frame W H` | `1..16384` |
 | `input_seed` | `input_seed SEED` | Read and ignored: the input pace is fixed (old settings files still load) |
@@ -970,7 +970,9 @@ screen_size 1280 800
 ```
 
 Only values differing from current state emit events. A bad settings file changes nothing and sets `settings_errors`,
-`settings_error_line`, and `settings_error_reason` in status. Playbooks using `Shift+Tab` are refused.
+`settings_error_line`, and `settings_error_reason` in status. One exception: refused at the start of the worker, it takes
+back the landmarks that an earlier start left in the log, and the console stays locked until settings load. Correct the
+file, or restart the worker when only a file that the settings name was wrong. Playbooks using `Shift+Tab` are refused.
 
 ### Reading status (`desk_worker status --status PATH [--max-age SEC] [--net-counter PATH]`)
 
@@ -986,9 +988,11 @@ Exit codes: `0` ok, `1` not running / stale / failure, `2` bad CLI usage.
   the status command still succeeds for a running worker.
 - `console_locked` / `console_lock_reason` / `console_lock_since_utc`: lockout state (`none`, `start`, `held`,
   `unknown`, `probe_timeout`, `rest`, `no_landmark`, `landmark_pending`, `signin`).
-- `landmark_check`: how the screen of a locked console is judged: `picture` (compared with the stored one), `none` (no
-  playbook is loaded), or `only a model can answer, without one the console stays locked`: give the landmark screen a
-  `hash` or `crop` check.
+- `landmark_check`: how the screen of a locked console is judged, by the landmarks bound now: `picture` (compared with the
+  stored one); `none` (no landmark is bound: the settings were refused at the start or name none; the console stays locked,
+  see `settings_error_reason`); `only a model can answer, without one the console stays locked`: give the landmark screen a
+  `hash` or `crop` check; or `no loaded playbook checks it, the console stays locked`: the `console_landmark` line names
+  another playbook than the `playbook` line.
 - `monitor`: `up` or `down`.
 - `input_events_since_lock`, `capture_events_since_lock`: must both be `0` while locked.
 - `half_typed`: shown only when the desk left a half-typed character open; do not click into the guest; press Escape once.

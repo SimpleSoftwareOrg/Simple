@@ -34,19 +34,3 @@ bool desk_pb_landmark_is_checked(const playbook_t *book, const desk_ctl_parsed *
     if (screen_index == book->landmark_screen) return true;
     return desk_pb_refuse_landmark("landmark check looks at: ", &book->screens[screen_index], err);
 }
-
-static bool desk_pb_step_has_picture(const desk_ctl_parsed *parsed, uint16_t step_index) {
-    uint16_t count = parsed->screen_checks_hdr.record_count;
-    for (uint16_t idx = 0u; idx < count && idx < WORK_SCREEN_CHECKS_MAX; idx++) {
-        if (parsed->screen_checks[idx].step_index == step_index) return true;
-    }
-    return false;
-}
-
-const char *desk_pb_landmark_way(const desk_ctl_parsed *parsed) {
-    uint16_t step_index = 0u;
-    if (parsed == NULL || parsed->has_playbook == 0u) return "none";
-    if (!desk_pb_landmark_step(parsed, &step_index)) return "none";
-    if (desk_pb_step_has_picture(parsed, step_index)) return "picture";
-    return "only a model can answer, without one the console stays locked";
-}

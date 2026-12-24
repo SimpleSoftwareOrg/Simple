@@ -269,6 +269,19 @@ static void desk_cfg_ctl_test_landmark_asked_on_another_screen_refused(ctest_t *
     CHECK_EQ_STR(test, desk_cfg_ctl_test_err.reason, "landmark check looks at: abcdefghijklmnopqrstuvwxyz012345");
 }
 
+static void desk_cfg_ctl_test_landmark_without_a_playbook_refused(ctest_t *test) {
+    static const char named[] =
+        "console_landmark 1 0000000000000000000000000000000000000000000000000000000000000001 1\n";
+    static const char empty[] =
+        "console_landmark 1 0000000000000000000000000000000000000000000000000000000000000000 1\n";
+    core_str_t none = {NULL, 0u};
+    memset(&desk_cfg_ctl_test_err, 0, sizeof desk_cfg_ctl_test_err);
+    CHECK(test, desk_ctl_parse_settings(core_str_from_cstr(named), none, &desk_cfg_ctl_test_parsed, &desk_cfg_ctl_test_err));
+    CHECK(test, !desk_ctl_parse_settings(core_str_from_cstr(empty), none, &desk_cfg_ctl_test_parsed, &desk_cfg_ctl_test_err));
+    CHECK_EQ_STR(test, desk_cfg_ctl_test_err.reason, "bad_console_landmark");
+    CHECK_EQ_U64(test, desk_cfg_ctl_test_err.line, 1);
+}
+
 static void desk_cfg_ctl_test_landmark_no_step_checks_refused(ctest_t *test) {
     core_str_t text = {desk_cfg_ctl_test_unchecked_text, sizeof desk_cfg_ctl_test_unchecked_text - 1u};
     CHECK(test, !desk_cfg_ctl_test_convert(text));
@@ -278,6 +291,7 @@ static void desk_cfg_ctl_test_landmark_no_step_checks_refused(ctest_t *test) {
 CTEST_SUITE("desk_cfg_ctl",
             {"four_controls_three_records", desk_cfg_ctl_test_four_controls_three_records},
             {"two_moves_one_control_two_records", desk_cfg_ctl_test_two_moves_one_control_two_records},
+            {"landmark_without_a_playbook_refused", desk_cfg_ctl_test_landmark_without_a_playbook_refused},
             {"landmark_no_step_checks_refused", desk_cfg_ctl_test_landmark_no_step_checks_refused},
             {"landmark_asked_on_another_screen_refused", desk_cfg_ctl_test_landmark_asked_on_another_screen_refused},
             {"label_64_bytes_carried_whole", desk_cfg_ctl_test_label_64_bytes_carried_whole},

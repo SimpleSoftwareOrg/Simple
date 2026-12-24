@@ -182,6 +182,7 @@ void desk_ctl_before_turn(desk_app *app, desk_ctl_state *ctl) {
     if (ctl->has_settings != 0u && desk_ctl_poll_due(ctl)) {
         (void)desk_ctl_settings_load(app, ctl, false);
     }
+    desk_ctl_landmarks_take_back(app, ctl);
     if (ctl->settings_dirty_apply != 0u) {
         (void)desk_ctl_apply_next_setting(app, ctl);
     }
