@@ -1,0 +1,39 @@
+load("@gate//rules:c.bzl", "c_fuzz", "c_library", "c_test")
+
+c_library(
+    name = "landquestion",
+    srcs = [
+        "src/landquestion.c",
+        "src/landquestion_rows.c",
+        "src/landquestion_values.c",
+    ],
+    headers = [
+        "landquestion.h",
+        "src/landquestion_rows.h",
+        "src/landquestion_values.h",
+    ],
+    deps = ["//lib/fmt/sha256:sha256"],
+    exported_deps = ["//lib/base/core:core"],
+    visibility = ["PUBLIC"],
+)
+
+c_library(
+    name = "landquestionkit",
+    srcs = ["tests/landquestionkit.c"],
+    headers = ["tests/landquestionkit.h"],
+    deps = ["//lib/fmt/sha256:sha256"],
+    exported_deps = [":landquestion"],
+)
+
+_DEPS = [
+    ":landquestion",
+    ":landquestionkit",
+]
+
+c_test(name = "landquestion_form_test", srcs = ["tests/landquestion_form_test.c"], deps = _DEPS)
+
+c_test(name = "landquestion_digest_test", srcs = ["tests/landquestion_digest_test.c"], deps = _DEPS)
+
+c_test(name = "landquestion_refusal_test", srcs = ["tests/landquestion_refusal_test.c"], deps = _DEPS)
+
+c_fuzz(name = "landquestion_fuzz", srcs = ["tests/landquestion_fuzz.c"], deps = _DEPS)
