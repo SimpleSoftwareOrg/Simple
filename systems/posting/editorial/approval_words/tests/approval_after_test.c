@@ -57,6 +57,11 @@ static const after_row AFTER_LIVE[] = {
     {.will = {.kind = APPROVAL_WORDS_CHANGES, .waits = APPROVAL_WORDS_WAITS_STOPPED},
      .said = "after approve: nothing goes out while this channel is stopped, `alerts` says why; when it runs again in time, the change goes out by"
              " itself at once\n"},
+    {.will = {.kind = APPROVAL_WORDS_CHANGES, .waits = APPROVAL_WORDS_WAITS_PAUSE}, .plan = POSTING_WHEN_PLAN_TIME,
+     .said = "after approve: the change goes out by itself when the pause that this channel asked for is over, at the earliest on @\n"},
+    {.will = {.kind = APPROVAL_WORDS_CHANGES, .waits = APPROVAL_WORDS_WAITS_PAUSE | APPROVAL_WORDS_WAITS_SWITCH}, .plan = POSTING_WHEN_PLAN_TIME,
+     .said = "after approve: nothing goes out while publishing is switched off; when it is switched on in time, the change goes out by itself when"
+             " the pause that this channel asked for is over, at the earliest on @\n"},
     {.will = {.kind = APPROVAL_WORDS_DOES_NOTHING, .hold = PUB_FOLLOW_HOLD_TYPED},
      .said = "after approve: Simple changes nothing online, a person has to change the post there: the number of the message online was typed by"
              " hand\n"},
