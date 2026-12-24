@@ -13,6 +13,7 @@ c_library(
     exported_deps = [
         "//lib/rt/evdecl:evdecl",
         "//systems/posting/editorial/catalog:catalog",
+        "//systems/posting/shared/posting_outgoing:posting_outgoing",
     ],
     visibility = ["PUBLIC"],
 )

@@ -9,6 +9,7 @@ c_library(
     ],
     headers = ["answer_words.h"],
     deps = [
+        "//systems/posting/shared/posting_outgoing:posting_outgoing",
         "//systems/posting/editorial/posting_fields:posting_fields",
         "//systems/posting/editorial/posting_values:posting_values",
         "//systems/posting/editorial/posting_words:posting_words",

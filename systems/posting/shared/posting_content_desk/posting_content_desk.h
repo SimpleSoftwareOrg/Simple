@@ -1,5 +1,5 @@
-#ifndef SYSTEMS_POSTING_ASSIST_POSTING_CONTENT_DESK_POSTING_CONTENT_DESK_H
-#define SYSTEMS_POSTING_ASSIST_POSTING_CONTENT_DESK_POSTING_CONTENT_DESK_H
+#ifndef SYSTEMS_POSTING_SHARED_POSTING_CONTENT_DESK_POSTING_CONTENT_DESK_H
+#define SYSTEMS_POSTING_SHARED_POSTING_CONTENT_DESK_POSTING_CONTENT_DESK_H
 
 #include <stdbool.h>
 #include <stdint.h>
@@ -25,5 +25,10 @@ typedef struct posting_content_desk_data {
 
 bool posting_content_desk_facts(const posting_content_state *state, const uint8_t pub_id[EDITORIAL_ID_BYTES],
                                 posting_content_desk_data *out);
+
+/* The calendar fields a desk plan of this event carries, in the Bulgarian or the English reading; the post text and nothing of a
+ * publication. false when the event is not held. */
+bool posting_content_desk_event_facts(const posting_content_state *state, const uint8_t event_id[CALENDAR_ID_BYTES], uint8_t use_bg,
+                                      posting_content_desk_data *out);
 
 #endif

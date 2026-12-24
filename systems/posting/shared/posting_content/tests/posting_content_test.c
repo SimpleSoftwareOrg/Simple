@@ -5,7 +5,7 @@
 #include "systems/posting/editorial/posts_checks/posts_checks.h"
 #include "systems/posting/foreign/posting_foreign.h"
 #include "systems/posting/shared/posting_content/tests/posting_content_kit.h"
-#include "systems/posting/assist/posting_content_desk/posting_content_desk.h"
+#include "systems/posting/shared/posting_content_desk/posting_content_desk.h"
 
 static posting_content_state state;
 static posting_content_view view;

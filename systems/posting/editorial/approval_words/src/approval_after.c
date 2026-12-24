@@ -88,6 +88,16 @@ void approval_words_put_after(posting_view_buf *buf, const approval_words_will *
     posting_view_buf_raw(buf, "\n", 1u);
 }
 
+void approval_words_put_after_post(posting_view_buf *buf, const approval_words_post *post, const posting_when_plan *plan) {
+    if (post->refused_words == NULL) {
+        approval_words_put_after(buf, &post->will, plan);
+        return;
+    }
+    posting_view_buf_cstr(buf, "after approve: nothing, `approve` refuses this post now: ");
+    posting_view_buf_cstr(buf, post->refused_words);
+    posting_view_buf_cstr(buf, ".\n");
+}
+
 void approval_words_other_day(posting_view_buf *buf, const posting_when_moment *now, const posting_when_moment *then) {
     posting_view_buf_cstr(buf, "Refused: this post would now go out on ");
     posting_when_put_time(buf, now);

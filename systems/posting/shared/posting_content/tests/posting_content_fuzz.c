@@ -3,7 +3,7 @@
 #include <string.h>
 
 #include "systems/posting/shared/posting_content/posting_content.h"
-#include "systems/posting/assist/posting_content_desk/posting_content_desk.h"
+#include "systems/posting/shared/posting_content_desk/posting_content_desk.h"
 
 static posting_content_state state;
 static posting_content_view fuzz_view;

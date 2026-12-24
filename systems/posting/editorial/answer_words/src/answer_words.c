@@ -1,6 +1,7 @@
 #include <string.h>
 
 #include "systems/posting/editorial/answer_words/answer_words.h"
+#include "systems/posting/shared/posting_outgoing/posting_outgoing.h"
 #include "systems/posting/editorial/posting_fields/posting_fields.h"
 #include "systems/posting/editorial/posting_words/posting_words.h"
 
@@ -95,6 +96,20 @@ static void put_other_refusal(posting_view_buf *buf, uint8_t reason) {
     posting_view_buf_raw(buf, "\n", 1u);
 }
 
+static bool put_field_refusal(posting_view_buf *buf, uint8_t reason, const unsigned char *rest, size_t len) {
+    const bool is_price = reason == POSTING_REASON_FORBIDDEN_PRICE;
+    const size_t split = find_space(rest, len);
+    posting_outgoing_refusal refusal = {.field = parse_decimal_u8(rest, split), .is_price = is_price ? 1u : 0u};
+    char words[POSTING_OUTGOING_WORDS_MAX];
+    if (len == 0u || (!is_price && reason != POSTING_REASON_RESTRICTED_TERM)) return false;
+    if (split + 1u < len) posting_outgoing_quote(&refusal, (core_str_t){(const char *)rest + split + 1u, len - split - 1u});
+    if (posting_outgoing_write(&refusal, words) == 0u) return false;
+    posting_view_buf_cstr(buf, words);
+    posting_view_buf_raw(buf, ".\n", 2u);
+    return true;
+}
+
+
 static void put_period_refusal(posting_view_buf *buf, uint8_t reason, const unsigned char *rest, size_t len) {
     if (reason == POSTING_REASON_DESK_UNTYPEABLE && len > 0u) {
         format_period_desk_refusal(buf, rest, len);
@@ -104,7 +119,7 @@ static void put_period_refusal(posting_view_buf *buf, uint8_t reason, const unsi
         format_period_pictures(buf, rest, len);
         return;
     }
-    put_other_refusal(buf, reason);
+    if (!put_field_refusal(buf, reason, rest, len)) put_other_refusal(buf, reason);
 }
 
 void answer_words_period_line(posting_view_buf *buf, const unsigned char *line, size_t len) {

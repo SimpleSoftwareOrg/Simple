@@ -43,6 +43,7 @@ c_library(
         "//lib/rt/evdecl:evdecl",
         "//systems/posting/editorial/catalog:catalog",
         "//systems/posting/editorial/editorial_rules:rules",
+        "//systems/posting/shared/posting_outgoing:posting_outgoing",
         "//systems/posting/editorial/posting_request:posting_request",
         "//systems/posting/editorial/posting_rights:posting_rights",
         "//systems/posting/editorial/posting_when:posting_when",

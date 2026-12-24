@@ -108,7 +108,7 @@ c_test(
     srcs = ["tests/posting_content_test.c"],
     deps = _TEST_DEPS + [
         ":kit",
-        "//systems/posting/assist/posting_content_desk:posting_content_desk",
+        "//systems/posting/shared/posting_content_desk:posting_content_desk",
         "//systems/posting/editorial/posts_checks:posts_checks",
     ],
 )
@@ -208,7 +208,7 @@ c_test(
 c_fuzz(
     name = "posting_content_fuzz",
     srcs = ["tests/posting_content_fuzz.c"],
-    deps = _TEST_DEPS + ["//systems/posting/assist/posting_content_desk:posting_content_desk"],
+    deps = _TEST_DEPS + ["//systems/posting/shared/posting_content_desk:posting_content_desk"],
 )
 
 c_test(

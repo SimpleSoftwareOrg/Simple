@@ -18,6 +18,10 @@ static void append_refused(const posting_ask_run *run, posting_ask_batch_counts 
         item.count = entry->image_count;
         item.least = least;
     }
+    if (posting_ask_names_a_field(run, reason)) {
+        item.count = run->scratch->outgoing.field;
+        item.field = run->scratch->outgoing.quoted;
+    }
     if (reason == POSTING_REASON_PLACE_CHANGED && entry != NULL) item.moved = posting_ask_moved(run, entry, pair->content_hash);
     answer_words_put_item(run->scratch->answer_tail, &counts->tail_used, &item);
 }

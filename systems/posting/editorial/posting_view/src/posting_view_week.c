@@ -76,7 +76,7 @@ void posting_view_say_proposed(posting_view_buf *buf, const posting_view_ctx *ct
         posting_when_put_proposed(buf, &plan);
         posting_view_buf_raw(buf, "\n", 1u);
     }
-    approval_words_put_after(buf, &after->post.will, &leaves);
+    approval_words_put_after_post(buf, &after->post, &leaves);
 }
 
 bool posting_view_is_near(const posting_view_ctx *ctx, const posts_entry *entry) {

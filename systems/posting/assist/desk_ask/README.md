@@ -96,6 +96,10 @@ Approval checks run before building the object: `posting_content_lookup`, `desk_
 `posting_content_post_hash` against `job->approval_hash`. `post->text` is bound by `content_hash`, and event fields
 (`name`, `start_utc`, `end_utc`, `djs`, teasers, dress code, tickets) are bound by `drafting`'s `source_hash` so edits
 after approval mark the post `stale`. Note that `editorial.rule_zone_set` is not included in `source_hash`.
+`source_hash` takes every event field a desk plan carries, whatever parts the route's form leaves out of the text
+(`draft_form_source_test`, `the_hash_follows_what_a_desk_plan_carries_without_the_form`). The hash of the approval
+itself does not: of the calendar it covers only what `posting_approval` names. A term or price in those fields is
+judged at approval (`editorial/outgoing_fields`); the claim does not judge it again.
 
 The compact JSON builder itself lives in the shared pure helper `systems/posting/shared/posting_desk_json`
 (`posting_desk_json_build`); `desk_ask_build_content_json` adapts `posting_content_desk_facts` to it.

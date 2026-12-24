@@ -80,6 +80,7 @@ typedef struct approval_words_post {
     uint8_t reason;
     uint8_t for_send;
     approval_words_will will;
+    const char *refused_words;
 } approval_words_post;
 
 bool approval_words_sheet_hash(const approval_words_post *post, const posting_content_approval *found,
@@ -91,6 +92,7 @@ int32_t approval_words_sheet_day(const uint8_t asked[EDITORIAL_HASH_BYTES]);
 void approval_words_other_day(posting_view_buf *buf, const posting_when_moment *now, const posting_when_moment *then);
 bool approval_words_may_approve(const approval_words_post *post, posting_content_approval *found);
 void approval_words_put_after(posting_view_buf *buf, const approval_words_will *will, const posting_when_plan *plan);
+void approval_words_put_after_post(posting_view_buf *buf, const approval_words_post *post, const posting_when_plan *plan);
 posting_lines_moved approval_words_sheet_moved(const approval_words_post *post, const posting_content_approval *found,
                                                const uint8_t asked[EDITORIAL_HASH_BYTES]);
 bool approval_words_may_plan(const approval_words_post *post, posting_content_approval *found);

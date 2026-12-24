@@ -47,8 +47,12 @@ static void append_batch_moved(char *dst, uint16_t *used, const answer_words_ite
     for (size_t idx = 0u; idx < len; idx++) put_batch_byte(dst, used, packed[idx]);
 }
 
+static bool names_a_field(const answer_words_item *item) {
+    return item->field != NULL && (item->reason == POSTING_REASON_RESTRICTED_TERM || item->reason == POSTING_REASON_FORBIDDEN_PRICE);
+}
+
 static void append_batch_facts(char *dst, uint16_t *used, const answer_words_item *item) {
-    if (item->reason == POSTING_REASON_DESK_UNTYPEABLE && item->field != NULL) append_batch_desk_info(dst, used, item);
+    if ((item->reason == POSTING_REASON_DESK_UNTYPEABLE && item->field != NULL) || names_a_field(item)) append_batch_desk_info(dst, used, item);
     if (item->reason == POSTING_REASON_TOO_FEW_PICTURES) append_batch_pictures(dst, used, item);
     if (item->reason == POSTING_REASON_OK && item->is_moved != 0) {
         put_batch_byte(dst, used, ' ');

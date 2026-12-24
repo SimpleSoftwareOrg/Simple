@@ -4,15 +4,12 @@
 #include "systems/posting/editorial/posting_ask/src/posting_ask_internal.h"
 
 static uint8_t check_rules_for_post(const posting_ask_run *run, const posts_entry *entry) {
-    core_str_t text = posts_text_of(run->facts.posts, entry->post_id);
-    rules_post_text_req req;
-    memset(&req, 0, sizeof req);
-    req.bytes = (const uint8_t *)text.ptr;
-    req.length = text.len;
-    req.channel = entry->channel;
-    rules_check_post_text(run->facts.rules, &req, &run->scratch->text_answer);
-    if (run->scratch->text_answer.allowed == 1u) return POSTING_REASON_OK;
-    return rules_posting_reason(run->scratch->text_answer.reason);
+    const posting_outgoing_post post = {.event_id = entry->event_id, .text = posts_text_of(run->facts.posts, entry->post_id),
+                                        .channel = entry->channel, .lang = {entry->lang[0], entry->lang[1]}};
+    posting_outgoing_read(run->facts.content, &post, &run->scratch->outgoing_list);
+    const uint8_t refused = rules_judge_outgoing(run->facts.rules, entry->channel, &run->scratch->outgoing_list,
+                                                 &run->scratch->outgoing);
+    return refused == RULES_OK ? POSTING_REASON_OK : rules_posting_reason(refused);
 }
 
 static uint8_t check_approve_via_posts(const posting_ask_run *run, const posts_entry *entry) {
@@ -98,10 +95,27 @@ static bool emit_approval(const posting_ask_run *run) {
     return posting_ask_emit_approve_wanted(run->out, &run->scratch->wanted);
 }
 
+bool posting_ask_names_a_field(const posting_ask_run *run, uint8_t reason) {
+    if (reason != POSTING_REASON_RESTRICTED_TERM && reason != POSTING_REASON_FORBIDDEN_PRICE) return false;
+    return run->scratch->outgoing.field != POSTING_OUTGOING_NONE;
+}
+
+static void refuse_field(const posting_ask_run *run, const uint8_t post_id[EDITORIAL_ID_BYTES], uint8_t reason) {
+    posting_view_buf words = {.data = run->scratch->answer_tail, .cap = sizeof run->scratch->answer_tail};
+    posting_view_buf_cstr(&words, "Refused: ");
+    posting_view_buf_cstr(&words, run->scratch->after.refused_words);
+    posting_view_buf_cstr(&words, ".");
+    posting_ask_refuse_saying(run, post_id, reason, &words);
+}
+
 static bool refuse_in_words(const posting_ask_run *run, const posting_request_pair *pair, uint8_t reason) {
     posting_ask_answer_spec desk;
     if (reason == POSTING_REASON_APPROVAL_REFUSED) {
         return posting_ask_say_approval(run, posts_find(run->facts.posts, pair->post_id), "Not approved: ");
+    }
+    if (posting_ask_names_a_field(run, reason)) {
+        refuse_field(run, pair->post_id, reason);
+        return true;
     }
     if (reason == POSTING_REASON_DESK_UNTYPEABLE) desk = answer_fact_desk(pair->post_id, &run->scratch->desk_result);
     if (reason == POSTING_REASON_DESK_UNTYPEABLE) posting_ask_emit_reply(run, &desk);

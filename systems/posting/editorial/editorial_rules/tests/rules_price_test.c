@@ -50,6 +50,28 @@ static void t_lev_latin_and_cyrillic_match(ctest_t *test) {
     CHECK_EQ_U64(test, answer.reason, RULES_REFUSE_PRICE);
 }
 
+static void t_dollars_and_whole_price_marks_are_prices(ctest_t *test) {
+    static const char *const prices[] = {"US$20", "US$ 20", "us$20 at the door", "20 US$", "20.- \xd0\xbb\xd0\xb2",
+        "20,- \xd0\xbb\xd0\xb2.", "20 \xd0\xb5\xd0\xb2\xd1\x80\xd0\xb0", "20 USD", "USD 20", "1 dollar", "20 dollars",
+        "1 \xd0\xb4\xd0\xbe\xd0\xbb\xd0\xb0\xd1\x80", "20 \xd0\xb4\xd0\xbe\xd0\xbb\xd0\xb0\xd1\x80\xd0\xb0",
+        "20 \xd0\xb4\xd0\xbe\xd0\xbb\xd0\xb0\xd1\x80\xd0\xb8", "1 euro", "20 euros"};
+    rules_text_answer answer;
+    for (size_t index = 0; index < sizeof prices / sizeof prices[0]; index++) {
+        check_price(prices[index], &answer);
+        CHECK_EQ_U64(test, answer.reason, RULES_REFUSE_PRICE);
+    }
+}
+
+static void t_near_misses_of_a_price_pass(ctest_t *test) {
+    static const char *const texts[] = {"we take USD", "20 \xd0\xb4\xd1\x83\xd1\x88\xd0\xb8", "doors 22:00",
+        "7 Ivan Vazov Street", "Euro Party", "Dollar night", "20 dollarwise", "bring 20 - maybe more", "US$ only"};
+    rules_text_answer answer;
+    for (size_t index = 0; index < sizeof texts / sizeof texts[0]; index++) {
+        check_price(texts[index], &answer);
+        CHECK_EQ_U64(test, answer.allowed, 1);
+    }
+}
+
 static void t_ordinary_words_and_numbers_are_allowed(ctest_t *test) {
     rules_text_answer answer;
     check_price("Europe tour on 2026-05-01 at 19:30", &answer);
@@ -119,4 +141,6 @@ CTEST_SUITE("rules_price",
             {"channel_price_flag_controls_check", t_channel_price_flag_controls_check},
             {"invalid_utf8_refused_in_price_check", t_invalid_utf8_refused_in_price_check},
             {"a_number_beside_every_written_currency_is_a_price", t_a_number_beside_every_written_currency_is_a_price},
-            {"ordinary_texts_are_not_prices", t_ordinary_texts_are_not_prices})
+            {"ordinary_texts_are_not_prices", t_ordinary_texts_are_not_prices},
+            {"dollars_and_whole_price_marks_are_prices", t_dollars_and_whole_price_marks_are_prices},
+            {"near_misses_of_a_price_pass", t_near_misses_of_a_price_pass})

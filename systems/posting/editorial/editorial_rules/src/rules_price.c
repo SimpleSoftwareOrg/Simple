@@ -16,12 +16,18 @@ static size_t match_digits_run(rules_span text, size_t offset, size_t max_digits
     return cursor;
 }
 
+static bool whole_price_mark(rules_span text, size_t offset) {
+    if (offset + 1u >= text.length || text.bytes[offset + 1u] != '-') return false;
+    return text.bytes[offset] == '.' || text.bytes[offset] == ',';
+}
+
 static size_t match_number(rules_span text, size_t offset) {
     size_t int_end = match_digits_run(text, offset, text.length - offset);
     size_t frac_end = 0;
     if (int_end == offset) {
         return 0;
     }
+    if (whole_price_mark(text, int_end)) return int_end + 2u;
     if (int_end + 1u < text.length && (text.bytes[int_end] == '.' || text.bytes[int_end] == ',')) {
         frac_end = match_digits_run(text, int_end + 1u, text.length - (int_end + 1u));
         if (frac_end > int_end + 1u) {
@@ -58,7 +64,15 @@ typedef struct price_currency {
 
 static const price_currency CURRENCIES[] = {
     {.word = "\xe2\x82\xac", .symbol = true},
+    {.word = "us$", .symbol = true},
     {.word = "$", .symbol = true},
+    {.word = "usd"},
+    {.word = "dollars", .apart = true},
+    {.word = "dollar", .apart = true},
+    {.word = "\xd0\xb4\xd0\xbe\xd0\xbb\xd0\xb0\xd1\x80\xd0\xb0", .apart = true},
+    {.word = "\xd0\xb4\xd0\xbe\xd0\xbb\xd0\xb0\xd1\x80\xd0\xb8", .apart = true},
+    {.word = "\xd0\xb4\xd0\xbe\xd0\xbb\xd0\xb0\xd1\x80", .apart = true},
+    {.word = "\xd0\xb5\xd0\xb2\xd1\x80\xd0\xb0", .apart = true},
     {.word = "euros", .apart = true},
     {.word = "euro", .apart = true},
     {.word = "eur"},

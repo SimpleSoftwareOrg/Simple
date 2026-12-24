@@ -61,7 +61,8 @@ typedef struct posting_ask_scratch {
     posts_draft_req draft_req;
     editorial_post_drafted draft_fact;
     editorial_rejected rejected;
-    rules_text_answer text_answer;
+    posting_outgoing_refusal outgoing;
+    posting_outgoing_list outgoing_list;
     posting_request_pair pairs[POSTING_APPROVE_PERIOD_MAX];
     unsigned char edit_buf[EDITORIAL_DRAFT_WANTED_BYTES + EDITORIAL_TEXT_MAX];
     text_signs_found signs;

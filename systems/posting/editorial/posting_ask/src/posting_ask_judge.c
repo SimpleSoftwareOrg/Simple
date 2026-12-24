@@ -77,16 +77,24 @@ static void will_send(const posting_ask_run *run, const posts_entry *entry, post
     hold_rules(run, entry, &found->post.will);
 }
 
+static void refused_will(const posting_ask_run *run, posting_ask_outlook *found, uint8_t why, bool may) {
+    found->post.will = (approval_words_will){.kind = APPROVAL_WORDS_CANNOT, .why = why, .is_lost = may && why == POSTING_REASON_APPROVAL_REFUSED ? 1u : 0u};
+    if (!posting_ask_names_a_field(run, why)) return;
+    (void)posting_outgoing_write(&run->scratch->outgoing, found->refused_words);
+    found->post.refused_words = found->refused_words;
+}
+
 static void judge(const posting_ask_run *run, const posts_entry *entry, posting_ask_outlook *found) {
     posting_content_approval *approval = &run->scratch->approval;
     uint8_t why = POSTING_REASON_APPROVAL_REFUSED;
     bool may;
     *found = (posting_ask_outlook){.post = posting_ask_words_post(run, entry), .leaves = leaves_of(run, entry)};
+    run->scratch->outgoing = (posting_outgoing_refusal){0};
     may = approval_words_may_approve(&found->post, approval);
     if (entry->state != EDITORIAL_POST_DRAFT && approval->approve_again == 0) return;
     if (may) why = posting_ask_gates(run, entry);
     if (why != POSTING_REASON_OK) {
-        found->post.will = (approval_words_will){.kind = APPROVAL_WORDS_CANNOT, .why = why, .is_lost = may && why == POSTING_REASON_APPROVAL_REFUSED ? 1u : 0u};
+        refused_will(run, found, why, may);
     } else if (approval->edits_live != 0) {
         found->post.will = will_change(run, entry, found->post.next.hold);
     } else if (approval->older_live != 0 && approval->older_live != POSTING_CONTENT_LIVE_LEAVING) {

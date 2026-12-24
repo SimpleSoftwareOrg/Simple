@@ -83,7 +83,7 @@ The notes below cover the design and operation; the posting, desk, inbox, desk-a
 | `systems/posting/assist/manual_ask` | `posting_manual_*` tool handler (list, pack, posted, skip) with role checks and audit |
 | `systems/posting/assist/desk_jobs` | `assist.desk_jobs` desk job queue, leases, playbook binding, reports, and expiry |
 | `systems/posting/assist/desk_ask` | posting desk actions (`desk_claim`, `desk_report`, `desk_renew`, `desk_blob`) with allow-list and audit |
-| `systems/posting/assist/posting_content_desk` | what `assist.desk_ask` needs of one publication, read from `posting.content` |
+| `systems/posting/shared/posting_content_desk` | what `assist.desk_ask` needs of one publication, read from `posting.content` |
 | `systems/posting/assist/desk_setup` | owner-only desk setup actions (`desk_setup`), playbook/caller/site/lease settings, and audit |
 | `systems/posting/foreign` | 13-entry `posting.foreign` catalog (7 calendar, `call.request_7`, `endpoints.verdict`, 4 people), lock |
 | `systems/posting/shared/posting_content` | shared `posting.content` selector folding editorial facts and mirrored calendar content |

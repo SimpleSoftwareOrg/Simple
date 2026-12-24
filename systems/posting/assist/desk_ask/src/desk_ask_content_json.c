@@ -1,7 +1,7 @@
 #include <string.h>
 
 #include "systems/posting/assist/desk_ask/src/desk_ask_internal.h"
-#include "systems/posting/assist/posting_content_desk/posting_content_desk.h"
+#include "systems/posting/shared/posting_content_desk/posting_content_desk.h"
 #include "systems/posting/shared/posting_desk_json/posting_desk_json.h"
 
 static void desk_ask_cj_put_tickets(posting_desk_json_writer *writer, const posting_content_desk_data *facts) {

@@ -14,7 +14,7 @@ c_library(
         "//lib/rt/evcontract:evcontract",
         "//lib/view/args:args",
         "//lib/view/rows:rows",
-        "//systems/posting/assist/posting_content_desk:posting_content_desk",
+        "//systems/posting/shared/posting_content_desk:posting_content_desk",
         "//systems/posting/shared/posting_desk_json:posting_desk_json",
     ],
     exported_deps = [

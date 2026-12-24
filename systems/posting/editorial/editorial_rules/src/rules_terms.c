@@ -142,6 +142,11 @@ static void scan_post_text(const rules_state *state, uint8_t channel, rules_span
     }
 }
 
+bool rules_forbids_prices(const rules_state *state, uint8_t channel) {
+    const rules_cadence_set *cadence = state == NULL ? NULL : rules_channel_of(state, channel);
+    return cadence != NULL && cadence->forbid_prices == 1u;
+}
+
 void rules_check_post_text(const rules_state *state, const rules_post_text_req *request, rules_text_answer *answer) {
     uint8_t problem = check_post_text_args(state, request);
     rules_span text = {0};

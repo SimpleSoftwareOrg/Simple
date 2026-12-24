@@ -1,0 +1,17 @@
+load("@gate//rules:c.bzl", "c_library")
+
+c_library(
+    name = "posting_outgoing",
+    srcs = [
+        "src/posting_outgoing.c",
+        "src/posting_outgoing_words.c",
+    ],
+    headers = ["posting_outgoing.h"],
+    deps = ["//systems/posting/shared/posting_desk_json:posting_desk_json"],
+    exported_deps = [
+        "//lib/base/core:core",
+        "//systems/posting/shared/posting_content:posting_content",
+        "//systems/posting/shared/posting_content_desk:posting_content_desk",
+    ],
+    visibility = ["PUBLIC"],
+)
