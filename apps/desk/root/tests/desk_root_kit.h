@@ -115,6 +115,8 @@ typedef struct desk_root_kit {
     uint32_t qmp_recv_seen;
     uint32_t qmp_refuse_ups;
     uint32_t qmp_refuse_tab;
+    const char *qmp_hold;
+    uint64_t qmp_held_id;
     uint32_t lock_file_present;
     uint32_t lock_file_uid;
     uint32_t lock_probe_calls;
@@ -175,6 +177,7 @@ bool desk_kit_scan_events_for(desk_root_kit *kit, const char *needle);
 bool desk_kit_scan_events_raw(desk_root_kit *kit, const void *needle, size_t nlen);
 bool desk_kit_req_has(const desk_root_kit *kit, uint32_t idx, const char *needle);
 bool desk_kit_req_has_mcp_headers(const desk_root_kit *kit, uint32_t idx);
+void desk_kit_answer_held(desk_root_kit *kit);
 uint32_t desk_kit_count_qmp_substr(const desk_root_kit *kit, const char *needle);
 uint32_t desk_kit_count_blobs(desk_root_kit *kit);
 uint32_t desk_kit_count_media(desk_root_kit *kit);

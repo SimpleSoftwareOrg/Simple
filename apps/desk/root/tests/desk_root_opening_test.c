@@ -4,11 +4,14 @@
 #include "ctest/ctest.h"
 #include "systems/desk/work/site_rest/site_rest.h"
 
+enum { CLICK_MONITOR_WAITS_SHORT_MS = 2000, CLICK_MONITOR_WAITS_LONG_MS = 20000 };
+
 static const char alt_down[] = "\"data\":\"alt\"},\"down\":true";
 static const char alt_up[] = "\"data\":\"alt\"},\"down\":false";
 static const char home_down[] = "\"data\":\"home\"},\"down\":true";
 static const char home_up[] = "\"data\":\"home\"},\"down\":false";
 static const char button_down[] = "\"button\":\"left\",\"down\":true";
+static const char button_up[] = "\"button\":\"left\",\"down\":false";
 static char start_page[2048];
 
 static bool start_page_has(const char *part) {
@@ -169,6 +172,44 @@ static void t_a_plan_that_types_opens_nothing(ctest_t *test) {
     CHECK(test, nothing_was_opened(before));
 }
 
+static bool click_given_up_while_held(const char *held, uint32_t monitor_waits_ms) {
+    if (!pages_begin_released(&pages_good) || !pages_want()) return false;
+    pages_kit.app.guestmon_drv.timeout_ms = monitor_waits_ms;
+    pages_kit.qmp_hold = held;
+    if (!pages_until(WORK_PAGE_STATE_START_CLICK) || !pages_turns(3u, 1u) || pages_kit.qmp_held_id == 0u) return false;
+    for (uint32_t turn = 0u; turn < 60u && pages_count(WORK_RUN_ENDED) == 0u; turn++) {
+        if (!pages_turns(1u, 200u)) return false;
+    }
+    return pages_count(WORK_RUN_ENDED) == 1u;
+}
+
+static void check_no_late_press(ctest_t *test, uint32_t monitor_waits_ms, uint64_t answers_missed) {
+    CHECK(test, click_given_up_while_held("\"axis\":\"x\"", monitor_waits_ms));
+    CHECK_EQ_U64(test, pages_kit.app.guestmon_drv.counts.timeouts, answers_missed);
+    CHECK_EQ_U64(test, desk_kit_count_qmp_substr(&pages_kit, button_down), 0);
+    desk_kit_answer_held(&pages_kit);
+    CHECK(test, pages_turns(30u, 1000u));
+    CHECK_EQ_U64(test, desk_kit_count_qmp_substr(&pages_kit, button_down), 0);
+}
+
+static void t_a_click_given_up_before_the_press_never_arrives(ctest_t *test) {
+    check_no_late_press(test, CLICK_MONITOR_WAITS_LONG_MS, 0u);
+}
+
+static void t_a_click_lost_with_the_monitor_never_arrives(ctest_t *test) {
+    check_no_late_press(test, CLICK_MONITOR_WAITS_SHORT_MS, 1u);
+}
+
+static void t_a_click_given_up_after_the_press_is_let_go(ctest_t *test) {
+    CHECK(test, click_given_up_while_held(button_down, CLICK_MONITOR_WAITS_LONG_MS));
+    CHECK_EQ_U64(test, desk_kit_count_qmp_substr(&pages_kit, button_down), 1);
+    uint32_t let_go = desk_kit_count_qmp_substr(&pages_kit, button_up);
+    desk_kit_answer_held(&pages_kit);
+    CHECK(test, pages_turns(30u, 1000u));
+    CHECK_EQ_U64(test, desk_kit_count_qmp_substr(&pages_kit, button_down), 1);
+    CHECK(test, desk_kit_count_qmp_substr(&pages_kit, button_up) > let_go);
+}
+
 static void t_only_the_host_app_says_released_or_written(ctest_t *test) {
     work_page_released released = {.request_num = 1u, .run_id = 1u};
     work_page_link_written written = {.request_num = 1u, .run_id = 1u, .answer = WORK_PAGE_LINK_GOOD};
@@ -186,4 +227,7 @@ CTEST_SUITE("desk_root_opening",
             {"an_open_plan_waits_for_the_release_of_its_site", t_an_open_plan_waits_for_the_release_of_its_site},
             {"a_released_site_that_is_not_our_test_page_opens_nothing", t_a_released_site_that_is_not_our_test_page_opens_nothing},
             {"a_plan_that_types_opens_nothing", t_a_plan_that_types_opens_nothing},
+            {"a_click_given_up_before_the_press_never_arrives", t_a_click_given_up_before_the_press_never_arrives},
+            {"a_click_lost_with_the_monitor_never_arrives", t_a_click_lost_with_the_monitor_never_arrives},
+            {"a_click_given_up_after_the_press_is_let_go", t_a_click_given_up_after_the_press_is_let_go},
             {"only_the_host_app_says_released_or_written", t_only_the_host_app_says_released_or_written})

@@ -114,7 +114,22 @@ static void desk_kit_format_error_reply(desk_root_kit *kit, uint64_t cmd_id) {
     kit->qmp.step_pos = 0u;
 }
 
+static bool desk_kit_hold_answer(desk_root_kit *kit, const char *text, size_t len, uint64_t cmd_id) {
+    if (kit->qmp_hold == NULL || !desk_kit_has_bytes(text, len, kit->qmp_hold)) return false;
+    kit->qmp_hold = NULL;
+    kit->qmp_held_id = cmd_id;
+    kit->qmp.config.step_count = 0u;
+    kit->qmp.step_pos = 0u;
+    return true;
+}
+
+void desk_kit_answer_held(desk_root_kit *kit) {
+    if (kit->qmp_held_id != 0u) desk_kit_format_ok_reply(kit, kit->qmp_held_id);
+    kit->qmp_held_id = 0u;
+}
+
 static void desk_kit_answer_command(desk_root_kit *kit, const char *text, size_t len, uint64_t cmd_id) {
+    if (desk_kit_hold_answer(kit, text, len, cmd_id)) return;
     if (kit->qmp_refuse_ups != 0u && desk_kit_has_bytes(text, len, "\"down\":false")) {
         kit->qmp_refuse_ups--;
         desk_kit_format_error_reply(kit, cmd_id);
