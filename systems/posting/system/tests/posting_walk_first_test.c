@@ -52,8 +52,11 @@ static void t_walk_a_changed_destination_hides_no_fault(ctest_t *test) {
 }
 
 static void t_walk_no_row_may_ask_to_remove_a_wanted_post(ctest_t *test) {
-    static const char *const STORIES[] = {"nlwf", "nlVw", "lVweaR", "lVweam", "nlVweapl"};
+    static const char *const STORIES[] = {"nlwf", "nlVw", "lVweaR", "lVweam", "nlVwea"};
     walk_each_is_clean(test, STORIES, sizeof STORIES / sizeof STORIES[0]);
+    CHECK(test, !walk_play(test, "nlVweapl"));
+    CHECK(test, walk_play(test, "nlVwea") && !walk_act(test, 'p'));
+    CHECK(test, strstr(approval_kit_reply(), "Not planned: the old post was withdrawn") != NULL);
     CHECK(test, walk_play(test, "nlwf"));
     walk_now()->is_withdrawn = 0;
     walk_now()->messages[0].is_taken_back = 0;
