@@ -53,6 +53,11 @@ SIZE_BUCK = 'load("@gate//rules:c.bzl", "c_library")\n\nc_library(name = "sub", 
 COUNTER_LINES = evborders.code_lines(os.path.join(FIXTURES, "demo"), COUNTER)
 
 
+def apart_list(names):
+    rows = " ".join(f"&{name}_application," for name in names)
+    return ("write", evborders.APART_TEST, f"static const ev_application *const declared[] = {{\n    {rows}\n}};\n")
+
+
 def edit(path, old, new):
     return ("edit", path, old, new)
 
@@ -134,6 +139,7 @@ CASES = [
     ("catalog-without-lock", [("remove", "lib/mod/probe/catalog/BUCK")]),
     ("application-without-wiring-test", [("remove", "apps/demo/app/tests/demo_wiring_test.c")]),
     ("application-without-wiring-test", [edit(APP_BUCK, "c_test(\n    name", "c_library(\n    name")]),
+    ("application-not-apart", [apart_list(["demo_served", "other"])]),
     ("raw-contract-call", [edit(f"{COUNTER}/src/counter_fold.c", "    state->changes++;",
                                 "    state->changes++;\n    (void)ev_view_state(NULL, 0, 0);")]),
     ("raw-contract-call", [edit(f"{COUNTER}/src/counter_on.c", "    (void)head;", "    (void)head;\n    out->commit(out);")]),
@@ -204,6 +210,7 @@ PASSING = [
     sized(EVSTEP, 2000, "evstep"),
     [("write", f"{COUNTER}/src/counter_big.h", code_text(2000 - COUNTER_LINES, "counter"))],
     open_slot(),
+    [apart_list(["demo", "demo_served"])],
     [test_dep(EVSTEP_BUCK, KIT_DEPS, "//lib/rt/evtest:evtest")],
     [edit("lib/rt/evcontract/BUCK", EVCONTRACT_TEST, 'deps = [":evcontract", "//lib/rt/evstep:kit"])')],
     [edit(EVSTEP_BUCK, KIT_FILES, 'srcs = [],\n    headers = ["tests/kit.h", "tests/fixtures/kit_rows.h"],')],

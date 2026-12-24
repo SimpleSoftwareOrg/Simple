@@ -6,8 +6,9 @@
 
 enum { TEXT_BYTES = LAYOUT_TEXT_MAX + 64, EDIT_BYTES = 3, CUT_MOST = 6 };
 
-static const char start[] = "row(600:tabs(a,b*),400:column(500:tabs(c),500:tabs(d)))";
-static const char *const pieces[] = {"row(500:", "column(500:", "),500:", ",500:", "tabs(", ")", ",", "*", "a", "e", "1", "0", "_", ""};
+static const char start[] = "left(280:tabs(f));bottom(-220:tabs(g));row(600:tabs(a,b*),400:column(500:tabs(c),500:tiles(2:d)));phone(b,f)";
+static const char *const pieces[] = {"row(500:", "column(500:", "),500:", ",500:", "tabs(", ")", ",", "*", "a", "e", "1", "0", "_", "",
+                                     "left(280:", "right(-960:", "bottom(159:", ";", "tiles(1:", ";phone(", "-", "2:"};
 
 int LLVMFuzzerTestOneInput(const uint8_t *data, size_t size);
 

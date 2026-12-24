@@ -20,13 +20,6 @@ static const char *day_of(usage_report *report) {
     return report->day;
 }
 
-static const char *account_of(const usage_report *report) {
-    const char *owner;
-    if (report->answer.account[0] != '\0') return report->answer.account;
-    owner = usage_owner_of(report->owners, report->answer.session);
-    return owner == NULL ? "" : owner;
-}
-
 static const char *key_of(usage_report *report, uint8_t dimension) {
     static const char *const none[USAGE_DIMENSIONS] = {"(no day)",     "(no model)", "(no account)",
                                                        "(no session)", "(no agent)", "(no agent type)"};
@@ -34,7 +27,7 @@ static const char *key_of(usage_report *report, uint8_t dimension) {
     const char *keys[USAGE_DIMENSIONS] = {NULL, answer->model, NULL, answer->session, answer->agent, answer->agent_type};
     const char *key = keys[dimension];
     if (dimension == USAGE_BY_DAY) key = day_of(report);
-    if (dimension == USAGE_BY_ACCOUNT) key = account_of(report);
+    if (dimension == USAGE_BY_ACCOUNT) key = usage_account_of(report->owners, answer);
     return key[0] == '\0' ? none[dimension] : key;
 }
 

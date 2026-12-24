@@ -17,6 +17,12 @@ nobody sees; more than two empty lines in a row or 12 lines in one text; more th
 
 - **Marks nobody sees** are those of `json_utf8_hidden`, and signs without a shape of their own: U+2800, private letters, rings around
   letters. U+200D passes only between two emoji, U+FE0F only right after one.
+- **Names of parts and sources** are small letters, digits and `_`, a letter first, without `__` and without `_` at the end (`screendoc_name_sound`).
+  `screenframe` joins its ids from them with `__`. So an id falls apart at its first `__` in one way only, and no two parts of a page can share one.
+- **Words from the data stand sign for sign.** A Text whose `text` is not written in the document needs `"juiVerbatim": true`, written so. Without it
+  the renderer reads Markdown: "# Friday" becomes a heading without its sign. No document can set it to anything else. `screendoc_text_stands`
+  answers this for one part; `screenframe` asks the same function for every part of a finished page. A renderer that does not know the
+  property drops it without a word, so the caller also asks `screenframe_draws_verbatim`.
 - **Addresses and telephone numbers** are looked for after folding: letters, digits, dots and dashes of other alphabets become the plain
   ones they look like. `evil.com`, `клуб.бг` and `name@evil.de` are addresses. A date (`31/12/2026`, `2026-12-31`) never counts as digits of
   a telephone number. The lists are not complete and cannot be: `evil dot com` passes.
@@ -50,7 +56,13 @@ A count looks at each drawn part at most four times, however wide its Row is (`w
 |---|---|---|
 | `screendoc_drawn` | parts the renderer draws, rows times parts | `SCREENDOC_DRAWN_MAX` |
 | `screendoc_stored` | bytes in the renderer's store of words: a word twice, on a button three times | `SCREENDOC_STORED_MAX` |
+| `screendoc_computed` | only the words the renderer computes itself: a template, a description, a label for a reader | the page's limit in `screenframe` |
 | `screendoc_found` | the rows of one read that a person really finds, one bit a row | |
+
+**The weight of the parts** (`lib/view/screenweight`): a screen may keep 16,384 bytes of settings and send 57,344; the rest of the renderer's room
+belongs to the page around it. A shorter list does not help here, so a screen over it is refused when it is stored, not when it is opened.
+
+**One name is kept for the page:** no source may be called `answers` (`screendoc_answers`). The page writes its own answers there.
 
 A row is found when its telling column (`says`) stands there as plain Text, word for word and with no other label for screen readers, in an
 open place and not too far down.
@@ -76,5 +88,7 @@ With `feed == NULL` the counts take no data: no rows, and each `may` list drawn 
 | `screendoc_refusals_test` | values, settings, paths, places, written words |
 | `screendoc_count_test` | the three counts |
 | `screendoc_hidden_test` | ways to hide an alert: weight, width, cards, icons, long text; no setting for a colour, no part that covers |
+| `screendoc_verbatim_test` | each Text of four screens without `juiVerbatim`, or with another value |
 | `screendoc_limits_test` | each limit at its edge, the arena, unsound rules |
+| `screendoc_weight_test` | the two weights of a document at their edge, and which words count as computed |
 | `screendoc_fuzz` | edits of the four screens, or raw bytes; a document that passes also goes through the counts |

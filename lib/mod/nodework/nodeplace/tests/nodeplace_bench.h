@@ -21,7 +21,7 @@ enum {
     FARM_JOB_DROPPED
 };
 
-enum { FARM_INPUTS = 4, FARM_CLUSTER = 7, FARM_FIGURES = 5, FARM_WALL_MS = 60000, FARM_START_US = 1000000 };
+enum { FARM_INPUTS = 4, FARM_CLUSTER = 7, FARM_FIGURES = 5, FARM_WALL_MS = 60000, FARM_START_US = 1000000, FARM_KIB = 1024 };
 
 typedef struct farm_placed {
     uint64_t seq;
@@ -35,6 +35,7 @@ typedef struct farm_end {
 } farm_end;
 
 bool farm_open(void);
+void farm_use_rule(uint32_t rule);
 bool farm_open_with(const ev_module *placement, const nodeplace_setup *setup);
 const ev_subsystem *farm_subsystem(void);
 const ev_kind_ref *farm_inputs(void);
@@ -46,6 +47,7 @@ void farm_set_time(int64_t time_us);
 nodework_demand farm_demand(uint32_t amount);
 void farm_set_figure(nodework_demand *demand, uint32_t figure, uint32_t amount);
 uint64_t farm_want_job(const nodework_demand *demand, uint8_t work_class);
+uint64_t farm_want_work(const nodework_demand *demand, uint8_t work_class, uint32_t processor_ms);
 void farm_set_size(uint16_t node, const nodework_demand *size);
 void farm_set_closed(uint16_t node, bool no_new_work);
 evtest_rc farm_health(uint16_t node, uint8_t health);

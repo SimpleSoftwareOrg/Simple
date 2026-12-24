@@ -13,6 +13,7 @@ static evtest_kit kit;
 static nodebook_state book;
 static nodeplace_state placement;
 static nodeplace_state initial;
+static uint32_t rule_used = NODEPLACE_FIRST_FIT;
 static int64_t now_us;
 static uint64_t report_number;
 static uint64_t starts;
@@ -62,8 +63,12 @@ bool farm_open_with(const ev_module *module, const nodeplace_setup *setup) {
     return evtest_kit_open(&kit, &config, &extra, NULL) == EVTEST_OK && farm_start() == EVTEST_OK;
 }
 
+void farm_use_rule(uint32_t rule) {
+    rule_used = rule;
+}
+
 bool farm_open(void) {
-    nodeplace_setup setup = {.rule = NODEPLACE_FIRST_FIT, .cluster = FARM_CLUSTER};
+    nodeplace_setup setup = {.rule = rule_used, .cluster = FARM_CLUSTER};
     return farm_open_with(&nodeplace_module, &setup);
 }
 
@@ -102,23 +107,27 @@ evtest_rc farm_start(void) {
 }
 
 nodework_demand farm_demand(uint32_t amount) {
-    return (nodework_demand){.memory_bytes = amount, .disk_bytes = amount, .network_bytes = amount, .cpu_milli = amount,
-                             .disk_operations = amount};
+    return (nodework_demand){.memory_bytes = (uint64_t)amount * FARM_KIB, .disk_bytes = (uint64_t)amount * FARM_KIB,
+                             .network_bytes = (uint64_t)amount * FARM_KIB, .cpu_milli = amount, .disk_operations = amount};
 }
 
 void farm_set_figure(nodework_demand *demand, uint32_t figure, uint32_t amount) {
-    if (figure == 0) demand->memory_bytes = amount;
-    if (figure == 1u) demand->disk_bytes = amount;
-    if (figure == 2u) demand->network_bytes = amount;
+    if (figure == 0) demand->memory_bytes = (uint64_t)amount * FARM_KIB;
+    if (figure == 1u) demand->disk_bytes = (uint64_t)amount * FARM_KIB;
+    if (figure == 2u) demand->network_bytes = (uint64_t)amount * FARM_KIB;
     if (figure == 3u) demand->cpu_milli = amount;
     if (figure == 4u) demand->disk_operations = amount;
 }
 
-uint64_t farm_want_job(const nodework_demand *demand, uint8_t work_class) {
+uint64_t farm_want_work(const nodework_demand *demand, uint8_t work_class, uint32_t processor_ms) {
     uint64_t number = evtest_next_seq(&kit.bench);
     nodework_job_wanted wanted = {.demand = *demand, .wall_limit_ms = FARM_WALL_MS, .run_ms = UINT32_MAX,
-                                  .processor_ms = UINT32_MAX, .work_class = work_class};
+                                  .processor_ms = processor_ms, .work_class = work_class};
     return step(FARM_JOB_WANTED, &wanted, sizeof wanted) == EVTEST_OK ? number : 0;
+}
+
+uint64_t farm_want_job(const nodework_demand *demand, uint8_t work_class) {
+    return farm_want_work(demand, work_class, UINT32_MAX);
 }
 
 void farm_set_size(uint16_t node, const nodework_demand *size) {
