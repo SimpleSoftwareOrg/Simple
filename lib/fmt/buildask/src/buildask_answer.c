@@ -11,12 +11,13 @@ static const char *const buildask_sayings[] = {"red", "green", "nothing", "did-n
 static const char *const buildask_whys[] = {"always", "trial", "drawn"};
 
 static const buildask_field buildask_answer_fields[] = {
-    {"build answer 1\nkey ", offsetof(buildask_answer, key), 0, NULL, BUILDASK_AS_DIGEST, false},
+    {"build answer 2\nkey ", offsetof(buildask_answer, key), 0, NULL, BUILDASK_AS_DIGEST, false},
     {"asker ", offsetof(buildask_answer, asker), 0, NULL, BUILDASK_AS_DIGEST, false},
     {"verdict ", offsetof(buildask_answer, verdict), BUILDASK_COUNT(buildask_verdicts), buildask_verdicts, BUILDASK_AS_WORD, false},
     {"level ", offsetof(buildask_answer, level), BUILDASK_COUNT(buildask_levels), buildask_levels, BUILDASK_AS_WORD, false},
     {"class ", offsetof(buildask_answer, engine_class), BUILDASK_COUNT(buildask_classes), buildask_classes, BUILDASK_AS_WORD, false},
     {"engine ", offsetof(buildask_answer, engine), 0, NULL, BUILDASK_AS_DIGEST, false},
+    {"machine ", offsetof(buildask_answer, machine), 0, NULL, BUILDASK_AS_NUMBER, false},
     {"required ", offsetof(buildask_answer, required), 0, NULL, BUILDASK_AS_NUMBER, false},
     {"covered ", offsetof(buildask_answer, covered), 0, NULL, BUILDASK_AS_NUMBER, false},
     {"ran ", offsetof(buildask_answer, ran), 0, NULL, BUILDASK_AS_NUMBER, false},
@@ -32,7 +33,8 @@ static const buildask_field buildask_answer_fields[] = {
     {"checks ", offsetof(buildask_answer, check_count), 0, NULL, BUILDASK_AS_NUMBER, false},
 };
 static const buildask_field buildask_red_fields[] = {
-    {"red ", offsetof(buildask_red, name), BUILDASK_NAME_BYTES, NULL, BUILDASK_AS_NAME, false},
+    {"red ", offsetof(buildask_red, machine), 0, NULL, BUILDASK_AS_NUMBER, true},
+    {"", offsetof(buildask_red, name), BUILDASK_NAME_BYTES, NULL, BUILDASK_AS_NAME, false},
     {"says ", offsetof(buildask_red, text), BUILDASK_TEXT_BYTES, NULL, BUILDASK_AS_TEXT, false},
 };
 static const buildask_field buildask_touched_fields[] = {
@@ -75,10 +77,20 @@ static bool buildask_answer_valid(const buildask_answer *answer) {
     return buildask_digest_set(&answer->key) && buildask_digest_set(&answer->engine) && answer->check_count <= BUILDASK_CHECKS;
 }
 
+static bool buildask_machines_valid(const buildask_answer *answer) {
+    for (uint64_t row = 0; row < buildask_least(answer->red, BUILDASK_REDS); row++) {
+        uint64_t machine = answer->reds[row].machine;
+        if (machine > BUILDASK_MACHINES || (answer->machine != 0u && machine != answer->machine)) {
+            return false;
+        }
+    }
+    return answer->machine <= BUILDASK_MACHINES;
+}
+
 static bool buildask_answer_put(core_buf_t *into, const buildask_answer *answer) {
     buildask_rows rows[BUILDASK_ROW_KINDS];
     buildask_rows_of(answer, rows);
-    if (!buildask_answer_valid(answer) || !buildask_put(into, answer, buildask_answer_line)) {
+    if (!buildask_answer_valid(answer) || !buildask_machines_valid(answer) || !buildask_put(into, answer, buildask_answer_line)) {
         return false;
     }
     for (size_t kind = 0; kind < BUILDASK_ROW_KINDS; kind++) {
@@ -104,7 +116,7 @@ static bool buildask_answer_take(core_str_t rest, buildask_answer *answer) {
             }
         }
     }
-    return rest.len == 0u;
+    return rest.len == 0u && buildask_machines_valid(answer);
 }
 
 bool buildask_answer_write(core_buf_t *into, const buildask_answer *answer) {
