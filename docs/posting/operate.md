@@ -702,6 +702,7 @@ When the other post needs something else first, such as a text, `action` names t
 | `it goes out by itself on ...` or `... with the week's batch, at the latest on ...` | the weekly batch plans and sends it, no other step is needed |
 | `it is planned by itself on ...; this channel is not posted through its API, so somebody has to put it up there` | the plan is made, a person posts it |
 | `the change goes out by itself at once` | the post is live and the approval changes it, also with the week's batch |
+| `the change goes out by itself when the pause that this channel asked for is over, at the earliest on ...` | the same, but the channel has just answered that it gets too many requests; nobody has to do anything. When a pause begins or ends after the look, `approve` asks for a new `show` |
 | `Simple changes nothing online, a person has to change the post there: ...` | the post is live, but the channel cannot change a post, the number was typed by hand, or it is not certain where the message is |
 | `nothing goes out while publishing is switched off; when it is switched on in time, ...` | the approval counts, and the post leaves later without another question; the same for a channel that is stopped or switched off in its settings. Several reasons are all named, joined by `, and while` |
 | ``nothing goes out while the old message of this post may still be online, `alerts` says what to do; when it is gone in time, ...`` | the post was withdrawn and has a new text; the new text waits until it is certain that the old message is gone |
@@ -799,9 +800,10 @@ quiet days, weekly batch, a time of its own, planning window, limit for late pos
 | The post leaves on another day | refused, and the refusal names the new day and the old one | a later day: approved, and named first in the answer. An earlier day, or no time left: refused, and the posts of its week wait for it |
 | The post leaves at another hour of the same day | approved; the answer names the time | approved; the answer names the time |
 
-What may move under the same hash is this list and nothing else: the hour in `proposed:` and `after approve:`; whether a new post waits for the
-batch or leaves alone; the rows about earlier publications; since when a withdrawn post is wanted again; the value of a number typed by hand; and,
-while the event of a live post is hidden, whether a person has to delete the post there before `withdraw`.
+What may move under the same hash is this list and nothing else: the hour in `proposed:` and `after approve:`; the time at which a pause of the
+channel ends; whether a new post waits for the batch or leaves alone; the rows about earlier publications; since when a withdrawn post is wanted
+again; the value of a number typed by hand; and, while the event of a live post is hidden, whether a person has to delete the post there before
+`withdraw`.
 Its second half is where the post goes: service, bot, chat, page, place or account, feed post or story, and the brand. Any change to one of
 them makes `approve` and `approve_period` refuse the old hash. When the destination changed, the refusal says so, and also whether something
 else on the sheet changed; when it can no longer tell for which place the sheet was shown, it only asks for a new `show`.
