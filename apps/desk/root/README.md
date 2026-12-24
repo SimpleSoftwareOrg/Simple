@@ -204,6 +204,8 @@ enable=virtio_input_queue_full
 - Guest folder: `--guest-folder` is the run folder of the guest. The worker reads `hosts` in it and writes
   `config/start.html`, nothing else, and never makes a folder. Both are opened anew for each link, because the folder is
   new after each start of the guest. Without that option no link is written, and a page run stops before its first key.
+  Until a person's yes for a run is built it opens pages below `.test.example` only: `page_run` refuses the start of any
+  other plan, and `apps/desk/link` writes no other link.
 - Net-counter file: read with a bounded read of at most `64` bytes; digits only, no overflow; format
   `refused_count <packets> <bytes>` written by the root counter service and timer from `tools/deskimage`.
   Install that generator's `# deskimage: counter` script as `/usr/local/libexec/desk-net-counter` (mode `0755`)

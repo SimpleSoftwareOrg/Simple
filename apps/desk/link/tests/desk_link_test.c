@@ -208,6 +208,24 @@ static void t_a_host_that_the_guest_may_not_reach_writes_nothing(ctest_t *test) 
     CHECK(test, link_close());
 }
 
+static void t_a_host_that_is_not_our_test_page_writes_nothing(ctest_t *test) {
+    static const char other[] = "house.example";
+    CHECK(test, link_open("form.test.example\nhouse.example\n"));
+    memcpy(link_loaded.plan.start.host, other, sizeof other);
+    link_loaded.plan.start.host_len = sizeof other - 1u;
+    CHECK_EQ_U64(test, link_write(), DESK_LINK_HOST_NOT_LISTED);
+    CHECK(test, link_put("hosts", "house.example\n"));
+    CHECK_EQ_U64(test, link_write(), DESK_LINK_HOST_NOT_LISTED);
+    CHECK(test, link_old_stays());
+    CHECK(test, link_close());
+    CHECK(test, link_open("form.test.example\n"));
+    memcpy(link_loaded.site.hosts[0].name, other, sizeof other);
+    link_loaded.site.hosts[0].len = sizeof other - 1u;
+    CHECK_EQ_U64(test, link_write(), DESK_LINK_HOST_NOT_LISTED);
+    CHECK(test, link_old_stays());
+    CHECK(test, link_close());
+}
+
 static bool link_point(const char *name) {
     static char path[LINK_PATH_MOST];
     core_buf_t room;
@@ -258,6 +276,7 @@ CTEST_SUITE("desk_link",
             {"the_link_of_the_loaded_plan_is_written", t_the_link_of_the_loaded_plan_is_written},
             {"another_plan_writes_nothing", t_another_plan_writes_nothing},
             {"a_host_that_the_guest_may_not_reach_writes_nothing", t_a_host_that_the_guest_may_not_reach_writes_nothing},
+            {"a_host_that_is_not_our_test_page_writes_nothing", t_a_host_that_is_not_our_test_page_writes_nothing},
             {"a_name_in_the_way_is_not_followed", t_a_name_in_the_way_is_not_followed},
             {"a_list_behind_another_name_is_not_read", t_a_list_behind_another_name_is_not_read},
             {"a_folder_in_the_way_is_refused", t_a_folder_in_the_way_is_refused})

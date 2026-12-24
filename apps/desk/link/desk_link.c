@@ -75,10 +75,10 @@ static bool desk_link_same_plan(const desk_pages_plan *loaded, const desk_link_p
 static bool desk_link_listed(ports_kfs_t run, desk_link_room *room, const desk_pages_plan *loaded) {
     size_t used = 0;
     core_str_t host = {loaded->plan.start.host, loaded->plan.start.host_len};
-    if (run.ops->read_all(run.ctx, desk_link_name("hosts"), room->hosts, sizeof room->hosts, &used) != PORTS_KFS_OK) {
+    if (!desk_pages_own_test(loaded) || run.ops->read_all(run.ctx, desk_link_name("hosts"), room->hosts, sizeof room->hosts, &used) != PORTS_KFS_OK) {
         return false;
     }
-    return desk_link_host_ok((core_str_t){room->hosts, used}, host, desk_pages_own_test(loaded));
+    return desk_link_host_ok((core_str_t){room->hosts, used}, host, true);
 }
 
 static bool desk_link_put(ports_kfs_t config, core_str_t page) {
