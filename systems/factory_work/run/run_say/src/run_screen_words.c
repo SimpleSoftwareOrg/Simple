@@ -3,6 +3,7 @@
 #include <stdint.h>
 #include <string.h>
 
+#include "systems/factory_work/run/listing/listing.h"
 #include "systems/factory_work/run/run_say/run_say.h"
 #include "systems/factory_work/run/run_tools_text/run_tools_text.h"
 #include "systems/factory_work/run/viewlog/viewlog.h"
@@ -154,6 +155,8 @@ void run_screen_say_time(core_buf_t *into, const run_screen_sight *sight) {
     if (row == NULL) return;
     run_words_span(into, run_ledger_seconds(row, sight->screen == NULL ? 0 : sight->screen->now_us));
 }
+
+enum { RUN_SCREEN_LISTED_FULL = LISTING_TITLE_MAX - 3 };
 
 static void put_title(core_buf_t *into, core_str_t title, size_t most) {
     size_t cut = most - RUN_SCREEN_DOTS;
@@ -376,7 +379,8 @@ static void put_path(core_buf_t *into, core_str_t path) {
 }
 
 void run_screen_say_title(core_buf_t *into, core_str_t title) {
-    put_title(into, title, RUN_SCREEN_TITLE_MAX);
+    core_buf_put_str(into, title);
+    if (title.len >= RUN_SCREEN_LISTED_FULL) run_words_put(into, "...");
 }
 
 void run_screen_say_file(core_buf_t *into, core_str_t row) {

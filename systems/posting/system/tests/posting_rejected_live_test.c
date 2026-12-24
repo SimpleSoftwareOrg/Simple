@@ -56,8 +56,7 @@ static void rejected_is_settled(ctest_t *test, const rejected_online *online) {
     CHECK_EQ_U64(test, approval_kit_calls(), 2);
     CHECK_EQ_U64(test, approval_kit_post()->state, EDITORIAL_POST_WITHDRAWN_STATE);
     CHECK(test, approval_kit_tool(test, POSTING_TOOL_ALERTS, "{}") && approval_kit_says("alerts: 0 "));
-    CHECK(test, approval_kit_post_tool(test, POSTING_TOOL_WITHDRAW, ""));
-    CHECK(test, approval_kit_says("Simple has deleted nothing with this call."));
+    CHECK(test, !approval_kit_post_tool(test, POSTING_TOOL_WITHDRAW, "") && !approval_kit_says("by hand"));
     rejected_rounds(test, REJECTED_ROUNDS);
     CHECK_EQ_U64(test, approval_kit_calls(), 2);
 }
@@ -110,6 +109,10 @@ static void t_rejected_first_draft_has_nothing_to_withdraw(ctest_t *test) {
     }
 }
 
+static bool rejected_alerts_say(ctest_t *test, const char *words) {
+    return approval_kit_tool(test, POSTING_TOOL_ALERTS, "{}") && approval_kit_says(words);
+}
+
 static void t_rejected_where_nothing_can_be_deleted_names_the_person(ctest_t *test) {
     for (uint32_t row = 0; row < REJECTED_SERVICES; row++) {
         rejected_live(test, &rejected_onlines[row], EDITORIAL_CHAN_CAN_EDIT);
@@ -117,9 +120,11 @@ static void t_rejected_where_nothing_can_be_deleted_names_the_person(ctest_t *te
         CHECK(test, approval_kit_says("by hand"));
         rejected_rounds(test, REJECTED_ROUNDS);
         CHECK_EQ_U64(test, approval_kit_calls(), 1);
-        CHECK(test, approval_kit_tool(test, POSTING_TOOL_ALERTS, "{}") && approval_kit_says("by hand"));
-        CHECK(test, approval_kit_post_tool(test, POSTING_TOOL_WITHDRAW, ""));
-        CHECK(test, approval_kit_tool(test, POSTING_TOOL_ALERTS, "{}") && approval_kit_says("alerts: 0 "));
+        CHECK(test, rejected_alerts_say(test, "by hand"));
+        CHECK(test, !approval_kit_post_tool(test, POSTING_TOOL_WITHDRAW, ""));
+        CHECK(test, rejected_alerts_say(test, "alerts: 1 "));
+        CHECK(test, approval_kit_deleted_by_hand(test));
+        CHECK(test, rejected_alerts_say(test, "alerts: 0 "));
     }
 }
 

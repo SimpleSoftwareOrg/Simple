@@ -237,6 +237,17 @@ static void club_psetup_configure_channel(ctest_t *test) {
                                          "\"action\":\"switch_set\",\"channel\":1,\"enabled\":true,\"old_publisher_stopped\":true"));
 }
 
+static void club_psetup_wrong_route_first(ctest_t *test) {
+    CHECK(test, club_psetup_call_ok("caller01", "posting",
+                                    "\"action\":\"route_set\",\"route_id\":2,\"channel\":1,\"brand\":0,"
+                                    "\"kind_mask\":0,\"enabled\":true,\"lang\":\"en\""));
+    CHECK(test, club_psetup_call_ok("caller01", "posting",
+                                    "\"action\":\"route_ids_set\",\"route_id\":2,\"channel\":1,"
+                                    "\"destinations\":[{\"kind\":1,\"value\":\"-1009998887776\"}]"));
+    CHECK(test, club_psetup_call_refused("caller01", "posting",
+                                         "\"action\":\"switch_set\",\"channel\":1,\"enabled\":true,\"old_publisher_stopped\":true"));
+}
+
 static void club_psetup_configure_roles_and_switch(ctest_t *test) {
     CHECK(test, club_psetup_call_ok("caller01", "posting",
                                     "\"action\":\"route_ids_set\",\"route_id\":0,\"channel\":1,"
@@ -359,6 +370,7 @@ static void club_psetup_t_full_path_through_endpoint(ctest_t *test) {
     static char hex_hash[65];
     CHECK(test, club_psetup_start());
     club_psetup_configure_channel(test);
+    club_psetup_wrong_route_first(test);
     club_psetup_configure_roles_and_switch(test);
     CHECK(test, club_psetup_publish_event());
     club_psetup_fetch_waiting_hash(test, hex_post, hex_hash);
@@ -373,6 +385,7 @@ static void club_psetup_reader_setup(ctest_t *test, char hex_post[33], char hex_
     CHECK(test, club_psetup_call_ok("caller01", "people",
                                     "\"action\":\"add\",\"name\":\"guest\",\"email\":\"caller02@example.org\""));
     club_psetup_configure_channel(test);
+    club_psetup_wrong_route_first(test);
     club_psetup_configure_roles_and_switch(test);
     CHECK(test, club_psetup_call_ok("caller01", "posting", "\"action\":\"editors_set\",\"person\":2,\"role\":1"));
     CHECK(test, club_psetup_publish_event());

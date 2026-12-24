@@ -33,7 +33,7 @@ exists.
 |---|---:|---|---|---|---|
 | `draft_wait` | 1 | person | post id | `E.post_drafted` | `E.post_approved`, `E.post_stale`, `E.post_rejected`, `E.post_withdrawn` |
 | `pub_wait` | 2 | person | publication id | `E.pub_waits_person` | `E.pub_live`, `E.pub_failed`, `E.pub_due`, `E.post_withdrawn`, `E.pub_follow_closed` (the message is gone) |
-| `unknown_gave_up` | 3 | person | publication id | `C.alert` 4 | `E.pub_failed`, `E.pub_waits_person`, `E.post_withdrawn`, `E.pub_follow_closed` |
+| `unknown_gave_up` | 3 | person | publication id | `C.alert` 4 | `E.pub_failed`, `E.pub_waits_person`, `E.pub_follow_closed` |
 | `channel_halted` | 4 | person | channel id | `C.alert` 1, 2, 3 | `C.switch_set` on, `C.ended` 9 |
 | `refresh_failed` | 5 | person | channel id | `C.ended` op 5 result 6 | `C.ended` 9, `C.switch_set` on |
 | `post_gone` | 6 | person | publication id | `C.alert` 5 | `E.pub_live`, `E.pub_failed`, `E.post_withdrawn`, `E.pub_follow_closed` 1 (a newer version took its place) |
@@ -119,7 +119,7 @@ reason in plain words, first and last UTC seconds, count, and the resolving acti
 `complete_challenge pub_id=...`, `refresh_auth pub_id=...`, `fix_desk_content pub_id=...`, `review pub_id=...`,
 `schedule post_id=...`, `switch_set channel=...`, `refresh_auth channel=...`, `withdraw post_id=...`, `desk_claim job_id=...`, or
 `clear site_id=... reason=...`. A `desk_stopped` row also prints `site=...` and the event id of its post.
-`withdraw post_id=...` is also the action of `unknown_gave_up`, a deletion whose answer was lost. While the lost
+`resolve pub_id=...` is also the action of `unknown_gave_up`, a deletion whose answer was lost. No withdrawal closes it. While the lost
 answer belongs to a send or a change, `../posting_facts` gives this row other words: nothing yet, and `resolve` a minute later.
 A withdrawal does not close a `pub_wait` alert whose reason is a lost answer: the message may still be online, so it stays until a person settles it.
 A `week_batch_incomplete` row appends `week=<YYYY-MM-DD> left_out=N total=M`.
@@ -135,8 +135,8 @@ followed by `needs_person_more=N` when more are open. It always stays inline and
 
 - Alert records: 512 (`POSTING_ALERTS_CAP`); a full table drops the oldest finished record, else the oldest lowest-severity alert, which it counts.
 - Publication and job link ring: 1,024 entries (`POSTING_ALERTS_LINKS`); the oldest link is overwritten.
-- Record size: 88 bytes; link size: 56 bytes; state size: 235,336 bytes: the alerts and links, the 16-entry channel-to-site
-  map, 2,048 plans of 64 bytes, then the stops of 16 channels (1,792 bytes).
+- Record size: 88 bytes; link size: 56 bytes; state size: 235,464 bytes: the alerts and links, the 16-entry channel-to-site
+  map, 2,048 plans of 64 bytes, then the stops of 16 channels (1,920 bytes).
   A record keeps `site_id` at 58, `person` at 60, `week_day` at 64, `left_out` at 68, `total` at 70 and
   `due_utc` at 72.
 - Invalid stored fields (wrong length, zero subject, channel outside 1..16, reason or result outside range,

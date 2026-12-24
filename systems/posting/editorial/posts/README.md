@@ -25,6 +25,7 @@ Design source: [docs/posting/records.md](../../../../docs/posting/records.md).
 | `posts_schedule` | Checks scheduling an approved post or rescheduling a scheduled post (person only). |
 | `posts_fold` | Folds one stored `editorial.post_*` event into `posts_state`. |
 | `posts_find` | Finds a post entry by `post_id`. |
+| `posts_wish_beside` | What a person still wants, seen from a message that is online: nothing, that same text, or a newer one. An approval sets it, a withdrawal ends it; a draft, a stale and a rejected text change nothing. Every row that offers to remove an old message asks it. |
 | `posts_text_of` | Returns the stored text slice for a post. |
 | `posts_note_of` | Returns the last reject or withdraw note slice for a post. |
 | `posts_for_event` | Lists all posts for one calendar `event_id`. |

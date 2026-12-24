@@ -4,6 +4,7 @@
 #include <stdio.h>
 #include <string.h>
 
+#include "apps/club/clubd/clubd_keys.h"
 #include "apps/club/clubd/clubd_root.h"
 #include "apps/club/clubd/keys_page.h"
 #include "apps/club/clubd/keys_script.h"
@@ -28,6 +29,15 @@ static void t_the_whole_page_and_script_are_served(ctest_t *test) {
     CHECK_EQ_U64(test, clubd_root_config.media_script.len, clubd_media_script_len);
     CHECK(test, clubd_root_config.media_page.bytes == clubd_media_page);
     CHECK(test, clubd_root_config.media_script.bytes == clubd_media_script);
+}
+
+static void t_the_keys_page_is_served_whole(ctest_t *test) {
+    CHECK_EQ_U64(test, clubd_key_page.page.len, clubd_keys_page_len);
+    CHECK_EQ_U64(test, clubd_key_page.script.len, clubd_keys_script_len);
+    CHECK_EQ_U64(test, clubd_key_page.style.len, clubd_keys_style_len);
+    CHECK_EQ_U64(test, clubd_key_page.shell.len, clubd_keys_shell_len);
+    CHECK(test, clubd_key_page.page.bytes == clubd_keys_page && clubd_key_page.script.bytes == clubd_keys_script);
+    CHECK(test, clubd_key_page.style.bytes == clubd_keys_style && clubd_key_page.shell.bytes == clubd_keys_shell);
 }
 
 static const char *const never[] = {"<style", "style=", "onclick", "http:", "https:", "innerHTML", "eval(", "location.", " download", "blob:"};
@@ -276,6 +286,7 @@ CTEST_SUITE("clubd_page",
             {"the_key_field_is_the_browsers_own", t_the_key_field_is_the_browsers_own},
             {"jui_gets_no_address_it_could_send_its_recording_to", t_jui_gets_no_address_it_could_send_its_recording_to},
             {"the_whole_page_and_script_are_served", t_the_whole_page_and_script_are_served},
+            {"the_keys_page_is_served_whole", t_the_keys_page_is_served_whole},
             {"the_page_loads_only_its_own_script", t_the_page_loads_only_its_own_script},
             {"the_script_knows_the_stores_video_brands", t_the_script_knows_the_stores_video_brands},
             {"the_key_page_files_stay_small", t_the_key_page_files_stay_small},

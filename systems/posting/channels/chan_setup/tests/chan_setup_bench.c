@@ -173,6 +173,10 @@ evtest_rc chan_setup_bench_seed_owners(chan_setup_bench *bench, const char *cons
     return chan_setup_bench_step(bench, &spec);
 }
 
+posting_content_route_ids chan_setup_bench_place(uint8_t channel) {
+    return (posting_content_route_ids){.present = 1u, .count = 1u, .channel = channel, .items = {{.kind = 1u, .len = 4u, .value = {'-', '1', '0', '1'}}}};
+}
+
 void chan_setup_bench_seed_ready_channel(uint8_t channel, uint8_t service, bool with_route, bool with_ids) {
     posting_content_channel *slot = &chan_bench_content_state.channels[channel - 1u];
     slot->has_desc = 1u; slot->has_set = 1u; slot->mode = 1u; slot->enabled = 1u;
@@ -180,11 +184,10 @@ void chan_setup_bench_seed_ready_channel(uint8_t channel, uint8_t service, bool 
     if (with_route) {
         chan_bench_content_state.places.routes[0].used = 1u; chan_bench_content_state.places.routes[0].route_id = 1u;
         chan_bench_content_state.places.routes[0].channel = channel; chan_bench_content_state.places.routes[0].enabled = 1u;
+        chan_bench_content_state.places.routes[0].kind_mask = 1u;
     }
     if (with_ids) {
-        chan_bench_content_state.places.channel_route_ids[channel - 1u].present = 1u;
-        chan_bench_content_state.places.channel_route_ids[channel - 1u].count = 1u;
-        chan_bench_content_state.places.channel_route_ids[channel - 1u].channel = channel;
+        chan_bench_content_state.places.channel_route_ids[channel - 1u] = chan_setup_bench_place(channel);
     }
 }
 

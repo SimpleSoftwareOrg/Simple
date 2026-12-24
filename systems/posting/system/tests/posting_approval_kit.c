@@ -298,6 +298,17 @@ bool approval_kit_post_tool(ctest_t *test, uint16_t tool, const char *more) {
     return approval_kit_tool(test, tool, args);
 }
 
+bool approval_kit_deleted_by_hand(ctest_t *test) {
+    static const char step[] = " action=resolve pub_id=";
+    char args[96];
+    const char *found;
+    CHECK(test, approval_kit_tool(test, POSTING_TOOL_ALERTS, "{}"));
+    found = strstr(approval_kit_reply_text, step);
+    if (found == NULL || strstr(found, "by hand") == NULL || strstr(found, "then call resolve with outcome not_online") == NULL) return false;
+    (void)snprintf(args, sizeof args, "{\"pub_id\":\"%.32s\",\"outcome\":\"not_online\"}", found + strlen(step));
+    return approval_kit_tool(test, POSTING_TOOL_RESOLVE, args);
+}
+
 bool approval_kit_approve(ctest_t *test) {
     static const char label[] = "content_hash: ";
     char more[96];

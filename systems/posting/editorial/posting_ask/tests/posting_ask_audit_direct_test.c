@@ -165,15 +165,16 @@ static void posting_ask_audit_direct_reads(ev_view_read *reads) {
     reads[7] = (ev_view_read){.state = posting_ask_bench_week_batch(), .bytes = sizeof(week_batch_state)};
     reads[8] = (ev_view_read){.state = posting_ask_bench_follow(), .bytes = sizeof(pub_follow_state)};
     reads[9] = (ev_view_read){.state = posting_ask_bench_marks(), .bytes = sizeof(pub_marks_state)};
+    reads[10] = (ev_view_read){.state = posting_ask_bench_alerts(), .bytes = sizeof(posting_alerts_state)};
 }
 
 static void t_posting_ask_audit_direct_reader_mismatch_refused(ctest_t *test) {
     static const unsigned char tail[] = "{}";
     call_request request = posting_ask_audit_direct_req(POSTING_TOOL_WAITING, 5u);
-    ev_view_read reads[10];
+    ev_view_read reads[11];
     ev_out out = posting_ask_audit_mock_out();
     ev_head head = {.kind = EDITORIAL_CALL_ASKED, .len = (uint32_t)sizeof request + 2u, .seq = 1u};
-    ev_view view = {.read_count = 10u, .tail = tail, .tail_bytes = 2u, .slot_count = 0u,
+    ev_view view = {.read_count = 11u, .tail = tail, .tail_bytes = 2u, .slot_count = 0u,
                     .system = 1u, .base = EDITORIAL_SCOPE * EV_SCOPE_KINDS};
     const unsigned char *answer_payload = NULL;
     uint32_t answer_len = 0u;

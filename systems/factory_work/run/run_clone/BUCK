@@ -59,3 +59,12 @@ c_test(
     srcs = ["tests/run_clone_follow_test.c"],
     deps = [":bench"],
 )
+
+c_test(
+    name = "run_clone_ends_test",
+    srcs = ["tests/run_clone_ends_test.c"],
+    deps = [
+        ":bench",
+        "//systems/factory_work/run/run_keep:ends_once",
+    ],
+)

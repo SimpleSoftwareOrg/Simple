@@ -56,7 +56,7 @@ static const char *posting_ask_audit_fuzz_text(void) {
         posting_ask_audit_fuzz_long_init();
         return posting_ask_audit_fuzz_long_text;
     }
-    if ((posting_ask_audit_fuzz.flags & 0x20u) != 0u) return "desk \xC3\xA9 body";
+    if ((posting_ask_audit_fuzz.flags & 0x20u) != 0u) return "desk \xE2\x80\xAE body";
     if ((posting_ask_audit_fuzz.flags & 0x40u) != 0u) return "bad \xFF byte";
     if ((posting_ask_audit_fuzz.flags & 0x02u) != 0u) return "price 25 EUR";
     return "fuzz text";

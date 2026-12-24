@@ -83,6 +83,9 @@ void posting_view_append_kept(posting_view_buf *buf, const posting_view_ctx *ctx
 void posting_view_render_period(const posting_view_ctx *ctx);
 void posting_view_render_simple(const posting_view_ctx *ctx);
 void posting_view_render_pages(const posting_view_ctx *ctx, const posting_view_pages *pages);
+uint32_t posting_view_more_alerts(const posting_view_facts *facts);
+void posting_view_more_next(const posting_view_facts *facts, const posting_order_key *cursor, posting_order_key *best);
+void posting_view_more_put(posting_view_buf *buf, const posting_view_facts *facts, uint32_t slot);
 void posting_view_render_alerts(const posting_view_ctx *ctx);
 void posting_view_render_waiting_all(const posting_view_ctx *ctx);
 bool posting_view_caller_is_owner(const posting_view_ctx *ctx);

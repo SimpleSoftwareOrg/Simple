@@ -3,7 +3,7 @@
 #include "systems/outside/shared/outside_status/src/outside_status_part.h"
 
 static bool is_read(uint16_t operation) {
-    return operation >= D1_OP_RESV_CHANGED && operation <= D1_OP_SERIES;
+    return (operation >= D1_OP_RESV_CHANGED && operation <= D1_OP_SERIES) || operation == D1_OP_EVENT_CONTENT;
 }
 
 static bool has_skipped(uint16_t operation) {

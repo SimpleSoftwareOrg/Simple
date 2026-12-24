@@ -72,7 +72,7 @@ static void put_left_typed(posting_view_buf *buf, const posting_view_facts *fact
     }
     posting_view_buf_cstr(buf, ": ");
     posting_view_put_look_first(buf, number, POSTING_LINES_LOOK_STEP);
-    posting_view_buf_cstr(buf, "delete it there by hand and call withdraw again");
+    posting_view_buf_cstr(buf, "delete it there by hand and call resolve as `alerts` says");
 }
 
 static void put_left_of_post(posting_view_buf *buf, const posting_view_facts *facts, const uint8_t post_id[EDITORIAL_ID_BYTES]) {

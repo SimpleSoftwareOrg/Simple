@@ -103,11 +103,13 @@ static void part_children(run_screen_children *list, const run_screen_sight *sig
     const run_screen_patch *patch = run_screen_shown_patch(sight);
     bool many = patch != NULL && patch->parts > 1u;
     bool said = patch != NULL && patch->what == RUN_SHOW_SAID;
+    bool note = patch != NULL && patch->what == RUN_SHOW_NOTE;
     const run_ledger_row *row = patch == NULL ? NULL : run_ledger_find(sight->ledger, patch->run_id);
     add(list, "patch_back", many);
     add(list, "patch_next", many);
-    add(list, "patch_show", said && run_ledger_has_patch(row));
+    add(list, "patch_show", (said || note) && run_ledger_has_patch(row));
     add(list, "patch_said", !said && run_ledger_has_words(row));
+    add(list, "patch_memo", !note && row != NULL && row->parent != 0u);
     add(list, "patch_open", run_screen_patch_offers(sight));
     add(list, "patch_close", true);
 }
@@ -186,6 +188,7 @@ static void button_children(run_screen_children *list, const run_screen_sight *s
     add(list, "run_publish", run_screen_can(sight, RUN_VERB_PUBLISH));
     add(list, "run_show", run_ledger_has_patch(row));
     add(list, "run_said", run_ledger_has_words(row));
+    add(list, "run_memo", row != NULL && row->parent != 0u);
     add(list, "run_retry", run_screen_can(sight, RUN_VERB_RETRY));
     add(list, "run_drop", run_ledger_worth_a_look(row));
     add(list, "run_discard", run_screen_can(sight, RUN_VERB_DISCARD) && !run_ledger_worth_a_look(row));

@@ -63,6 +63,10 @@ static const unsigned char *bench_blob_of(void *context, const unsigned char *ha
     return bench_bytes;
 }
 
+const evtest *said_bench_view(void) {
+    return &bench_kit.bench;
+}
+
 bool said_bench_open(void) {
     evtest_config config = {.system_name = "factory", .subsystem = &bench_subsystem, .module = "run.said",
                             .area = bench_area, .area_bytes = sizeof bench_area,
