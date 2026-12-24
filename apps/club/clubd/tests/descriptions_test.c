@@ -71,6 +71,12 @@ static uint32_t names_cut_off(const json_value_t *tool, core_str_t text) {
     return json_len(names) == 0 ? 1u : cut;
 }
 
+static bool cut_family(const json_value_t *tool, core_str_t *text) {
+    core_str_t family = {NULL, 0};
+    if (!json_get_str(member(tool, "name"), &family) || !json_get_str(member(tool, "description"), text)) return false;
+    return text->len > CLIENT_KEEPS && !core_str_eq(family, core_str_from_cstr(OWN_TEXT_LATER));
+}
+
 static void t_a_long_family_description_names_every_action_before_the_cut(ctest_t *test) {
     core_arena_t arena;
     const json_value_t *tools;
@@ -79,12 +85,9 @@ static void t_a_long_family_description_names_every_action_before_the_cut(ctest_
     tools = listed_tools(&arena);
     CHECK(test, json_len(tools) > 0);
     for (size_t index = 0; index < json_len(tools); index++) {
-        core_str_t family = {NULL, 0};
         core_str_t text = {NULL, 0};
-        const json_value_t *tool = json_at(tools, index);
-        if (!json_get_str(member(tool, "name"), &family) || !json_get_str(member(tool, "description"), &text)) continue;
-        if (text.len <= CLIENT_KEEPS || core_str_eq(family, core_str_from_cstr(OWN_TEXT_LATER))) continue;
-        CHECK_EQ_U64(test, names_cut_off(tool, text), 0);
+        if (!cut_family(json_at(tools, index), &text)) continue;
+        CHECK_EQ_U64(test, names_cut_off(json_at(tools, index), text), 0);
         over++;
     }
     CHECK(test, over > 0);
