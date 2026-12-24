@@ -1,0 +1,41 @@
+load("@gate//rules:c.bzl", "c_fuzz", "c_library", "c_test")
+
+c_library(
+    name = "stagetable",
+    srcs = [
+        "src/stagetable_digest.c",
+        "src/stagetable_next.c",
+        "src/stagetable_rows_other.c",
+        "src/stagetable_rows_part.c",
+        "src/stagetable_rows_whole.c",
+        "src/stagetable_sound.c",
+        "src/stagetable_tables.c",
+    ],
+    headers = [
+        "src/stagetable_internal.h",
+        "stagetable.h",
+    ],
+    deps = ["gate//third_party/mbedtls:mbedtls"],
+    visibility = ["PUBLIC"],
+)
+
+c_library(
+    name = "stagetable_kit",
+    srcs = ["tests/stagetable_kit.c"],
+    headers = ["tests/stagetable_kit.h"],
+    exported_deps = [":stagetable"],
+)
+
+c_test(name = "stagetable_sound_test", srcs = ["tests/stagetable_sound_test.c"], deps = [":stagetable_kit"])
+
+c_test(name = "stagetable_last_test", srcs = ["tests/stagetable_last_test.c"], deps = [":stagetable_kit"])
+
+c_test(name = "stagetable_way_test", srcs = ["tests/stagetable_way_test.c"], deps = [":stagetable_kit"])
+
+c_test(name = "stagetable_pick_test", srcs = ["tests/stagetable_pick_test.c"], deps = [":stagetable_kit"])
+
+c_test(name = "stagetable_walk_test", srcs = ["tests/stagetable_walk_test.c"], deps = [":stagetable_kit"])
+
+c_test(name = "stagetable_digest_test", srcs = ["tests/stagetable_digest_test.c"], deps = [":stagetable_kit"])
+
+c_fuzz(name = "stagetable_fuzz", srcs = ["tests/stagetable_fuzz.c"], deps = [":stagetable_kit"])

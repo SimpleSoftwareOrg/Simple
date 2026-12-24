@@ -1,0 +1,63 @@
+load("@gate//rules:c.bzl", "c_fuzz", "c_library", "c_test")
+
+c_library(
+    name = "answerbar",
+    srcs = [
+        "src/answerbar_draw.c",
+        "src/answerbar_layout.c",
+        "src/answerbar_offer.c",
+        "src/answerbar_parts.c",
+        "src/answerbar_read.c",
+        "src/answerbar_show.c",
+        "src/answerbar_take.c",
+        "src/answerbar_words.c",
+    ],
+    headers = [
+        "answerbar.h",
+        "src/answerbar_internal.h",
+    ],
+    deps = [
+        "//lib/fmt/jpull:jpull",
+        "//lib/fmt/jutf8:jutf8",
+        "//lib/fmt/jw:jw",
+        "//lib/fmt/sha256:sha256",
+    ],
+    exported_deps = [
+        "//lib/base/core:core",
+        "//lib/fmt/a2uiwire:a2uiwire",
+        "//lib/view/a2ui:a2ui",
+        "//lib/view/layout:layout",
+        "//lib/view/screenasks:screenasks",
+    ],
+    visibility = ["PUBLIC"],
+)
+
+c_library(
+    name = "kit",
+    srcs = [
+        "tests/answerbar_kit.c",
+        "tests/answerbar_page_kit.c",
+        "tests/answerbar_page_tap.c",
+    ],
+    headers = [
+        "tests/answerbar_kit.h",
+        "tests/answerbar_page_kit.h",
+    ],
+    exported_deps = [":answerbar"],
+)
+
+c_test(name = "answerbar_rules_test", srcs = ["tests/answerbar_rules_test.c"], deps = [":kit"])
+
+c_test(name = "answerbar_touch_test", srcs = ["tests/answerbar_touch_test.c"], deps = [":kit"])
+
+c_test(name = "answerbar_take_test", srcs = ["tests/answerbar_take_test.c"], deps = [":kit"])
+
+c_test(name = "answerbar_sound_test", srcs = ["tests/answerbar_sound_test.c"], deps = [":kit"])
+
+c_test(name = "answerbar_page_test", srcs = ["tests/answerbar_page_test.c"], deps = [":kit"])
+
+c_test(name = "answerbar_read_test", srcs = ["tests/answerbar_read_test.c"], deps = [":kit"])
+
+c_fuzz(name = "answerbar_fuzz", srcs = ["tests/answerbar_fuzz.c"], deps = [":kit"])
+
+c_fuzz(name = "answerbar_read_fuzz", srcs = ["tests/answerbar_read_fuzz.c"], deps = [":kit"])
