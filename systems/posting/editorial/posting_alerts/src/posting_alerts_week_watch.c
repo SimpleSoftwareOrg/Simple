@@ -4,18 +4,47 @@
 #include "systems/posting/editorial/posting_alerts/src/posting_alerts_internal.h"
 #include "systems/posting/shared/posting_approval/posting_approval.h"
 
-enum { WEEK_WATCH_US_PER_S = 1000000 };
+enum {
+    WEEK_WATCH_US_PER_S = 1000000,
+    WEEK_ROW_CHANGES = 16,
+    WEEK_ROW_PART = WEEK_WATCH_ID_BYTES + 9,
+    WEEK_ROW_OWN_BRAND = 1,
+    WEEK_ROW_OTHER_BRANDS = 2
+};
 
-static void posting_alerts_week_row(posting_alerts_state *state, const ev_head *head, const week_watch_post *post) {
-    posting_alert_raise_req req = {.subject = post->post_id, .post_id = post->post_id, .time_us = head->time_us,
-                                   .kind = POSTING_ALERT_WEEK_CHANGED, .channel = post->channel, .reason = 1u};
-    uint32_t changes = week_watch_changes(&state->week, post, week_watch_row_mark(post),
-                                          head->time_us / WEEK_WATCH_US_PER_S, NULL, 0u);
-    if (changes == 0u) {
-        posting_alerts_close_subject(state, POSTING_ALERT_WEEK_CHANGED, post->post_id);
-        return;
+/* What the chat was told of: the changes of the post's own brand. Zero when there is none. */
+static uint32_t week_row_mark_of_own(const week_watch_change *changes, uint32_t count, uint8_t brand) {
+    static uint8_t parts[WEEK_ROW_CHANGES * WEEK_ROW_PART];
+    uint8_t digest[SHA256_BYTES];
+    uint32_t used = 0;
+    uint32_t mark = 0;
+    for (uint32_t index = 0; index < count && index < WEEK_ROW_CHANGES; index++) {
+        const week_watch_event *event = changes[index].after != NULL ? changes[index].after : changes[index].before;
+        uint8_t *part = parts + used;
+        if (event->brand != brand) continue;
+        memcpy(part, event->event_id, WEEK_WATCH_ID_BYTES);
+        part[WEEK_WATCH_ID_BYTES] = (uint8_t)changes[index].kind;
+        memcpy(part + WEEK_WATCH_ID_BYTES + 1, &event->start_utc, sizeof event->start_utc);
+        used += WEEK_ROW_PART;
     }
-    if (!posting_alerts_is_open(state, POSTING_ALERT_WEEK_CHANGED, post->post_id)) posting_alerts_raise(state, &req);
+    if (used > 0 && sha256_of(parts, used, digest)) memcpy(&mark, digest, sizeof mark);
+    return mark;
+}
+
+/* The row is opened anew when the own-brand changes differ, so that each change is told once. */
+static void posting_alerts_week_row(posting_alerts_state *state, const ev_head *head, const week_watch_post *post) {
+    static week_watch_change changes[WEEK_ROW_CHANGES];
+    posting_alert_raise_req req = {.subject = post->post_id, .post_id = post->post_id, .time_us = head->time_us,
+                                   .kind = POSTING_ALERT_WEEK_CHANGED, .channel = post->channel};
+    const posting_alert_record *open = posting_alerts_record_of(state, POSTING_ALERT_WEEK_CHANGED, post->post_id);
+    uint32_t count = week_watch_changes(&state->week, post, week_watch_row_mark(post),
+                                        head->time_us / WEEK_WATCH_US_PER_S, changes, WEEK_ROW_CHANGES);
+    bool is_open = posting_alerts_is_open(state, POSTING_ALERT_WEEK_CHANGED, post->post_id);
+    req.limit_s = week_row_mark_of_own(changes, count, post->brand);
+    req.reason = req.limit_s != 0u ? WEEK_ROW_OWN_BRAND : WEEK_ROW_OTHER_BRANDS;
+    if (is_open && count > 0u && open != NULL && open->limit_s == req.limit_s) return;
+    if (is_open) posting_alerts_close_subject(state, POSTING_ALERT_WEEK_CHANGED, post->post_id);
+    if (count > 0u) posting_alerts_raise(state, &req);
 }
 
 static void posting_alerts_week_rows(posting_alerts_state *state, const ev_head *head) {

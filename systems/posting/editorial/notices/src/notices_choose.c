@@ -5,6 +5,8 @@
 enum { NOTICES_MINUTE_S = 60, NOTICES_DAY_S = 86400 };
 
 static const int64_t MICROS = 1000000;
+static const int64_t NOTICES_WEEK_NEWS_S = 3600;
+static const uint8_t NOTICES_WEEK_OWN_BRAND = 1;
 
 static const notices_class CLASSES[POSTING_ALERT_MAX + 1] = {
     [POSTING_ALERT_DRAFT_WAIT] = NOTICES_CLASS_DAILY, [POSTING_ALERT_PUB_WAIT] = NOTICES_CLASS_DAILY,
@@ -94,9 +96,16 @@ static notices_class class_of_wait(const notices_facts *facts, const posting_ale
     return by_time(facts, record);
 }
 
+/* Other brands' events stay in the lists. A change older than an hour is no news: a deploy replays old ones. */
+static notices_class class_of_week(const notices_facts *facts, const posting_alert_record *record) {
+    if (record->reason != NOTICES_WEEK_OWN_BRAND) return NOTICES_CLASS_NEVER;
+    return facts->now_us - record->first_us < NOTICES_WEEK_NEWS_S * MICROS ? NOTICES_CLASS_AT_ONCE : NOTICES_CLASS_DAILY;
+}
+
 static notices_class class_of_kind(const notices_facts *facts, const posting_alert_record *record) {
     if (record->kind > POSTING_ALERT_MAX || record->kind == POSTING_ALERT_WEEK_BATCH_INCOMPLETE) return NOTICES_CLASS_DAILY;
     if (posting_alerts_not_sent(record) || posting_rows_no_step(&facts->words, record) != NULL) return NOTICES_CLASS_DAILY;
+    if (record->kind == POSTING_ALERT_WEEK_CHANGED) return class_of_week(facts, record);
     if (record->kind == POSTING_ALERT_PUB_WAIT) return class_of_wait(facts, record);
     if (CLASSES[record->kind] == NOTICES_CLASS_DAILY) return by_time(facts, record);
     return CLASSES[record->kind];
@@ -104,6 +113,7 @@ static notices_class class_of_kind(const notices_facts *facts, const posting_ale
 
 notices_class notices_class_of(const notices_facts *facts, const posting_alert_record *record) {
     notices_class found = class_of_kind(facts, record);
+    if (record->kind == POSTING_ALERT_WEEK_CHANGED) return found;
     return found == NOTICES_CLASS_AT_ONCE && came_back(facts, record) ? NOTICES_CLASS_DAILY : found;
 }
 

@@ -118,7 +118,15 @@ static void t_an_online_post_keeps_the_row_until_the_new_text_is_online(ctest_t 
     CHECK(test, strstr(weekly_alerts(test), "kind=week_changed") == NULL);
 }
 
+static void t_a_change_of_another_brand_is_listed_with_its_brand(ctest_t *test) {
+    weekly_compose(test, 0u, 0u);
+    weekly_approve(test);
+    approval_kit_other_brand_event(test, WEEKLY_LATER, WEEKLY_PUBLISHED);
+    CHECK(test, strstr(weekly_alerts(test), "(brand 2)") != NULL);
+}
+
 CTEST_SUITE("posting_week_watch_system",
+            {"a_change_of_another_brand_is_listed_with_its_brand", t_a_change_of_another_brand_is_listed_with_its_brand},
             {"a_move_between_writing_and_approval_is_named", t_a_move_between_writing_and_approval_is_named},
             {"an_event_that_leaves_the_week_gives_a_row", t_an_event_that_leaves_the_week_gives_a_row},
             {"an_event_hidden_after_writing_is_not_named", t_an_event_hidden_after_writing_is_not_named},

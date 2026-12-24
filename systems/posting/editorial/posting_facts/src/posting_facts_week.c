@@ -59,6 +59,14 @@ static void week_put_change(posting_view_buf *buf, const week_watch_state *week,
     }
 }
 
+static void week_put_brand(posting_view_buf *buf, const week_watch_post *post, const week_watch_change *change) {
+    const week_watch_event *event = change->after != NULL ? change->after : change->before;
+    if (event->brand == post->brand) return;
+    posting_view_buf_cstr(buf, " (brand ");
+    posting_view_buf_u64(buf, event->brand);
+    posting_view_buf_cstr(buf, ")");
+}
+
 bool posting_facts_put_week(posting_view_buf *buf, const posting_view_facts *facts, const uint8_t *post_id,
                             const char *lead) {
     static week_watch_change changes[WEEK_LINES_CHANGES];
@@ -71,6 +79,7 @@ bool posting_facts_put_week(posting_view_buf *buf, const posting_view_facts *fac
     for (uint32_t index = 0; index < count && index < WEEK_LINES_CHANGES; index++) {
         posting_view_buf_cstr(buf, index == 0 ? lead : "; ");
         week_put_change(buf, week, &changes[index]);
+        week_put_brand(buf, post, &changes[index]);
     }
     if (count > WEEK_LINES_CHANGES) posting_view_buf_cstr(buf, "; and more");
     return count > 0;
