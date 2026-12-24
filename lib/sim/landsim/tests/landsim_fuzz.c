@@ -1,15 +1,17 @@
 #include <stddef.h>
 #include <stdlib.h>
+#include <string.h>
 
 #include "lib/sim/landsim/landsim.h"
 
-enum { HEAD = 20, RECORDS = 4096, MINUTE_S = 60 };
+enum { HEAD = 26, RECORDS = 4096, MINUTE_S = 60 };
 
 static landworld_plan g_plan;
 static landworld g_world;
 static landscore g_score;
 static landsim g_sim;
 static landsim_state g_again;
+static landsim_state g_lost;
 static landsim_record g_log[RECORDS];
 
 int LLVMFuzzerTestOneInput(const uint8_t *data, size_t size);
@@ -33,8 +35,13 @@ static landworld_config config_of(const uint8_t *data) {
 }
 
 static void check_end(void) {
+    const landsim_stop *stop = &g_sim.setup->stop;
+    const uint32_t kept = stop->moment == LANDSIM_BEFORE_THE_RECORD ? stop->record - 1u : stop->record;
     g_again = (landsim_state){.newest = 0};
-    for (uint32_t index = 0; index < g_sim.records; index++) require(landsim_fold(&g_again, &g_log[index]));
+    for (uint32_t index = 0; index < g_sim.records; index++) {
+        if (g_sim.stops > 0 && index == kept) require(memcmp(&g_again, &g_lost, sizeof g_lost) == 0);
+        require(landsim_fold(&g_again, &g_log[index]));
+    }
     require(g_again.newest == g_sim.state.newest && g_again.line.main_digest == g_sim.state.line.main_digest);
     require(g_again.line.count == g_sim.state.line.count);
     require(g_score.wrong_landings == 0);
@@ -49,6 +56,9 @@ int LLVMFuzzerTestOneInput(const uint8_t *data, size_t size) {
     setup.capacity = data[16] * 16u;
     setup.machine_slots = 1u + data[17];
     setup.ends_s = data[18] * 2u * MINUTE_S;
+    setup.post = (landsim_post){.late_one_in = data[19] % 8u, .late_s = data[20] * 32u, .repeats = data[21] % 3u, .again_s = data[22]};
+    setup.stop = (landsim_stop){.moment = (landsim_moment)(data[24] % 3u), .lasts_s = data[25] * 16u, .lost = &g_lost};
+    setup.stop.record = data[23] * 2u + (data[24] & 1u);
     require(landworld_invent(&g_plan, &config) && landworld_start(&g_world, &g_plan));
     if (landsim_run(&g_sim, &g_world, &setup, &g_score)) require(g_world.now_s == setup.ends_s);
     else require(g_sim.records == setup.capacity);

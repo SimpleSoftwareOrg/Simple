@@ -6,7 +6,7 @@ land), `landblame` (whose fault a red is), `landbook` (what each run said) and a
 Start a world, fill a `landsim_setup` (log, capacity, slots of a machine, end, the three functions of the rules) and call
 `landsim_run` once. It goes from event to event up to `ends_s` and closes the score. It says false when it had to stop
 before: the log was full, the world refused an order, or `blame` gave an answer that does not fit its question. All storage
-is the caller's. A `landsim` is about 86 KiB and a record about 330 bytes, so keep them in static storage.
+is the caller's. A `landsim` is about 101 KiB and a record about 330 bytes, so keep them in static storage.
 
 - **Log.** Each step is a record, written before anything is done about it: a fact of the line, `run asked` or `run
   answered`. `landsim_fold` is the only thing that changes the state; the same log gives the same bytes again. Builds and
@@ -18,7 +18,7 @@ is the caller's. A `landsim` is about 86 KiB and a record about 330 bytes, so ke
   is the oldest, a repeat first to one that was not asked for this check on this tree yet, or that has not tried this build.
   Which machine may get work: see below.
 - **Void.** A run without an answer after 10 minutes, a build after 60. Both are asked for again. A build that is no longer
-  current is stopped at once; the score counts its work in full.
+  current is stopped at once; the score counts its work in full. An answer that comes for it later changes nothing.
 - **Questions.** One for each red check that is not marked on main, about the shortest current stack in which it is red. 8
   reds are needed when the book saw the check unsteady or a change of the stack was held before, otherwise 3. A question
   about a stack that is gone is dropped; its runs stay in the book. The reds of builds leave the last of the 8 places
@@ -76,12 +76,40 @@ that are red for the same checks do not contradict each other: they are not foun
 
 Steady faults blamed nobody wrongly, and nothing landed that broke a check for good.
 
-Not here: repairing a machine, loads and sizes, a stop of the driver, late and repeated answers.
+## A stop
+
+`setup.stop` lets the driver lose its whole state once, at record number `record` (from 1; 0 is never) and one of three
+moments: before the record is written, after that and before its action, or after the action. The stop lasts `lasts_s`
+seconds, in which the world goes on. Then the state is folded from the log again. `lost`, when it is given, gets the state
+that was lost: it is the fold of the log up to there, byte for byte.
+
+- **An open landing** is settled by the whole history of main, not by its tip. The history holds our tree: `landed`, and then
+  `main moved` if somebody came after it. Main is still the old one: main is moved now. Otherwise `main moved`; the changes
+  stay in the line and every build begins again. `landing` is not written a second time. A change that its author takes
+  back while its landing is open lands.
+- **A change that was sent back** in the last record is closed in the world again; closing it twice does no harm.
+- **Changes** that came or went in the meantime are found because the line is compared with the world's open changes.
+- **Jobs** go on in the world. Their answers are waiting when the driver is back, also the one that was not written down yet.
+  A job that was written down but never started has no answer: it is void after 10 or 60 minutes.
+
+## Answers
+
+`setup.post` makes answers bad: one in `late_one_in` jobs, drawn from its number, answers `late_s` later, and each answer
+comes `repeats` times more, every `again_s` seconds. An answer carries the number of its job. It counts only while the
+driver waits for that number, so a late or repeated one leaves no record. The world remembers 32 jobs; when there are
+more, it forgets the oldest one that nobody waits for.
+
+Main moves from outside through the `outside` rows of the plan, during a stop also while a landing is open.
+
+Not here: repairing a machine, loads and sizes, a real log or disk, more than one stop in a run.
 
 `tests/landsim_fold_test.c` covers the fold, `tests/landsim_faults_test.c` each planted fault,
 `tests/landsim_flaky_test.c` unsteady checks and the table above, `tests/landsim_work_test.c` machines, void jobs, the full
 line and the full log, `tests/landsim_bad_rules_test.c` three bad rules that the score sees
 and answers that do not fit,
 `tests/landsim_machines_test.c` bad machines and doubts, `tests/landsim_pause_test.c` the pauses,
-`tests/landsim_random_test.c` 100 random worlds, `tests/landsim_fuzz.c` any world, also with bad machines. Its worlds are
+`tests/landsim_every_place_test.c` a stop at each record and each moment of a world with all faults,
+`tests/landsim_stop_test.c` what a stop must settle, and main moved from outside, `tests/landsim_post_test.c` old, late and
+repeated answers, `tests/landsim_random_test.c` 100 random worlds, `tests/landsim_fuzz.c` any world, also with bad machines,
+a stop and bad answers. Its worlds are
 short (at most 49 changes and 9 hours), so that 20,000 inputs end in minutes.

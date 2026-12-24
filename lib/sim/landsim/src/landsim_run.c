@@ -4,14 +4,24 @@
 
 enum { ROOM_FOR_REPAIRS = LANDLINE_REPAIR_STACK };
 
+static bool stops_at(const landsim *sim, uint32_t record, landsim_moment moment) {
+    const landsim_stop *stop = &sim->setup->stop;
+    return sim->stops == 0 && stop->record == record && stop->moment == moment;
+}
+
 bool landsim_put(landsim *sim) {
+    const bool is_before = stops_at(sim, sim->records + 1u, LANDSIM_BEFORE_THE_RECORD);
     if (sim->records == sim->setup->capacity) sim->stuck = true;
-    if (sim->stuck) return false;
+    if (sim->stuck || sim->stopped) return false;
+    if (is_before) landsim_keep_lost(sim);
     sim->next.time_s = sim->world->now_s;
     sim->setup->log[sim->records] = sim->next;
     if (!landsim_fold(&sim->state, &sim->next)) return false;
+    sim->stopped = is_before;
+    if (is_before) return false;
     sim->records++;
-    return true;
+    sim->stopped = stops_at(sim, sim->records, LANDSIM_BEFORE_THE_ACTION) || stops_at(sim, sim->records, LANDSIM_AFTER_THE_ACTION);
+    return !stops_at(sim, sim->records, LANDSIM_BEFORE_THE_ACTION);
 }
 
 bool landsim_put_fact(landsim *sim, const landline_fact *fact) {
@@ -23,13 +33,6 @@ landworld_stack landsim_stack(const landline *line, uint32_t depth) {
     landworld_stack stack = {.count = depth < LANDWORLD_STACK ? depth : LANDWORLD_STACK};
     for (uint32_t place = 0; place < stack.count; place++) stack.changes[place] = line->changes[place].change & UINT16_MAX;
     return stack;
-}
-
-static void follow_main(landsim *sim) {
-    const landline *line = &sim->state.line;
-    const landline_fact fact = {.kind = LANDLINE_MAIN_MOVED, .main_number = sim->world->move_count};
-    if (line->main_digest == sim->world->moves[fact.main_number - 1u].digest) return;
-    if (line->main_number != fact.main_number) landsim_put_fact(sim, &fact);
 }
 
 static bool is_open(const landsim *sim, uint32_t count, uint32_t change) {
@@ -61,13 +64,9 @@ static void follow_changes(landsim *sim) {
 
 static void land(landsim *sim) {
     const landline *line = &sim->state.line;
-    const landworld_stack stack = landsim_stack(line, sim->setup->may_land(line).depth);
-    landline_fact fact = {.kind = LANDLINE_LANDING, .digest = landline_digest(line, stack.count)};
-    if (stack.count == 0 || !landsim_put_fact(sim, &fact)) return;
-    landscore_landed(sim->score, sim->world, &stack);
-    if (landworld_move_main(sim->world, &stack, fact.digest) != LANDWORLD_OK) sim->stuck = true;
-    fact.kind = LANDLINE_LANDED;
-    landsim_put_fact(sim, &fact);
+    const uint32_t depth = sim->setup->may_land(line).depth;
+    const landline_fact fact = {.kind = LANDLINE_LANDING, .digest = landline_digest(line, depth)};
+    if (depth > 0 && landsim_put_fact(sim, &fact)) landsim_finish_landing(sim);
 }
 
 static void look_at_main(landsim *sim) {
@@ -99,17 +98,24 @@ static void do_all_now(landsim *sim) {
     do {
         records = sim->records;
         landsim_take_answers(sim);
-        follow_main(sim);
+        landsim_end_late_jobs(sim);
+        landsim_follow_main(sim);
         follow_changes(sim);
         land(sim);
         look_at_main(sim);
         if (sim->records == records) landsim_judge(sim);
         if (sim->records == records) landsim_start_build(sim);
-    } while (sim->records != records && !sim->stuck);
+    } while (sim->records != records && !sim->stuck && !sim->stopped);
 }
 
 static void take_earlier(const landsim *sim, uint32_t *next_s, uint32_t time_s) {
     if (time_s > sim->world->now_s && time_s < *next_s) *next_s = time_s;
+}
+
+static void take_next_answer(const landsim *sim, uint32_t *next_s) {
+    for (uint32_t index = 0; index < LANDSIM_JOBS; index++) {
+        if (sim->jobs[index].times > 0) take_earlier(sim, next_s, sim->jobs[index].comes_s);
+    }
 }
 
 static uint32_t next_time(const landsim *sim) {
@@ -121,11 +127,11 @@ static uint32_t next_time(const landsim *sim) {
         take_earlier(sim, &next_s, plan->changes[change].leaves_s);
     }
     for (uint32_t machine = 0; machine < LANDWORLD_MACHINES; machine++) {
-        take_earlier(sim, &next_s, sim->ends_s[machine]);
         take_earlier(sim, &next_s, sim->state.began_s[machine] + LANDSIM_VOID_S);
         take_earlier(sim, &next_s, sim->state.began_s[machine] + LANDRULE_VOID_S);
         take_earlier(sim, &next_s, sim->state.machines[machine].rests_until_s);
     }
+    take_next_answer(sim, &next_s);
     for (uint32_t check = 0; check < plan->config.checks && line->mark_count > 0; check++) {
         take_earlier(sim, &next_s, sim->state.looked_s[check] + LANDSIM_LOOK_S);
         take_earlier(sim, &next_s, sim->state.repairs_looked_s[check] + LANDSIM_LOOK_S);
@@ -140,9 +146,10 @@ bool landsim_run(landsim *sim, landworld *world, const landsim_setup *setup, lan
     sim->world = world;
     sim->score = score;
     do_all_now(sim);
-    while (!sim->stuck && world->now_s < setup->ends_s) {
-        if (landworld_advance(world, next_time(sim))) do_all_now(sim);
-        else sim->stuck = true;
+    while (!sim->stuck && (sim->stopped || world->now_s < setup->ends_s)) {
+        if (sim->stopped) landsim_start_again(sim);
+        else sim->stuck = !landworld_advance(world, next_time(sim));
+        do_all_now(sim);
     }
     landscore_end(score, world);
     return !sim->stuck;

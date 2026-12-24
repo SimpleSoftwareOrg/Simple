@@ -82,11 +82,10 @@ static void do_answer(landsim *sim, const red_check *red, const landblame_answer
     fact->time_s = sim->world->now_s;
     fact->why = LANDLINE_SENT_BACK;
     fact->seat = tree.count == 0 ? 0 : changes[tree.count - 1u].seat;
+    fact->change = tree.count == 0 ? 0 : tree.changes[tree.count - 1u];
     fact->other_seat = tree.count == 0 ? 0 : changes[tree.count - 1u].blocker;
     if (fact->kind == LANDLINE_HELD) fact->other_seat = changes[red->depths[answer->step - 1u] - 1u].seat;
-    if (!landsim_put(sim) || fact->kind != LANDLINE_LEFT) return;
-    landscore_sent_back(sim->score, sim->world, tree.changes[tree.count - 1u]);
-    landworld_send_back(sim->world, tree.changes[tree.count - 1u]);
+    if (landsim_put(sim) && fact->kind == LANDLINE_LEFT) landsim_send_back(sim, fact->change);
 }
 
 static bool is_marked(const landline *line, uint32_t check) {
