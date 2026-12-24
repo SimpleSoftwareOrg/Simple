@@ -470,26 +470,26 @@ case listed
  \\u000aGive action and that action's arguments; others are refused. Answers may name an action by its old tool name, shown in parentheses.
  \\u000a- status (get_sales_status): How much sales detail is kept. No arguments.
  \\u000a- receipts (list_sales_receipts): One night's receipts with their lines. Arguments: date (required), register, hour, offset.
- \\u000a- products (list_sales_products): Sales per product for a night or a range. Arguments: date, from, to, category.
- \\u000a- categories (list_sales_categories): Sales per category for a night or a range. Arguments: date, from, to.
+ \\u000a- products (list_sales_products): Sales per product for a night or a range. Arguments: date, from_date, to_date, category.
+ \\u000a- categories (list_sales_categories): Sales per category for a night or a range. Arguments: date, from_date, to_date.
  \\u000a- hours (list_sales_hours): One night's sales hour by hour. Arguments: date (required).
- \\u000a- backfill (backfill_sales_lines): Read past nights' receipt lines again from the point of sale. Arguments: from (required), to (required).
+ \\u000a- backfill (backfill_sales_lines): Read past nights' receipt lines again from the point of sale. Arguments: from_date (required), to_date (required).
  \\u000a- attendance (list_sales_attendance): One night's visitors by entry price, with comps. Arguments: date (required), hour.
- \\u000a- nights (list_sales_nights): Visitors and spend per visitor, night by night. Arguments: from (required), to (required).
+ \\u000a- nights (list_sales_nights): Visitors and spend per visitor, night by night. Arguments: from_date (required), to_date (required).
  \\u000a- set_entries (set_sales_entries): Add products to the entry products. Arguments: products (required).
- \\u000a- set_scheme (set_sales_scheme): Set the visitors per entry ticket for a series or a night. Arguments: series, date, from, rows (required).
+ \\u000a- set_scheme (set_sales_scheme): Set the visitors per entry ticket for a series or a night. Arguments: series_id, date, from_date, rows (required).
  \\u000a- schemes (list_sales_schemes): The visitors per entry ticket, per series and night. No arguments.
  ","inputSchema":{"type":"object","properties":{"action":{"type":"string","enum":["status","receipts","products","categories","hours","backfill","attendance","nights","set_entries","set_scheme","schemes"],"description":"What to do: one of the actions in the tool description."},
  "date":{"type":"string","description":"receipts, hours, attendance: the night, YYYY-MM-DD; products, categories. set_scheme: one night, YYYY-MM-DD"},
  "register":{"type":"string","enum":["door","bar","other"],"description":"receipts."},
  "hour":{"type":"integer","minimum":0,"maximum":23,"description":"receipts, attendance."},
  "offset":{"type":"integer","minimum":0,"maximum":16384,"description":"receipts."},
- "from":{"type":"string","description":"products, categories. backfill, nights: the first night, YYYY-MM-DD; set_scheme: with series: the first night it holds, YYYY-MM-DD"},
- "to":{"type":"string","description":"products, categories. backfill, nights: the last night, YYYY-MM-DD"},
+ "from_date":{"type":"string","description":"products, categories. backfill, nights: the first night, YYYY-MM-DD; set_scheme: with series_id: the first night it holds, YYYY-MM-DD"},
+ "to_date":{"type":"string","description":"products, categories. backfill, nights: the last night, YYYY-MM-DD"},
  "category":{"type":"string","description":"products."},
  "products":{"type":"array","maxItems":8,"uniqueItems":true,"items":{"type":"integer","minimum":1,"maximum":4294967295},
  "description":"set_entries."},
- "series":{"type":"string","description":"set_scheme: a series id; give this or date"},
+ "series_id":{"type":"string","description":"set_scheme: a series id; give this or date"},
  "rows":{"type":"array","maxItems":8,"items":{"type":"object","properties":{"who":{"type":"string","description":"who the ticket is for, at most 31 bytes"},
  "product":{"type":"integer","minimum":1,"maximum":4294967295},
  "price":{"type":["number","string"],"description":"euro, 0 to 1000"},
@@ -547,8 +547,8 @@ case listed
  \\u000a- set (set_recipe): Set what one sold product drains from stock. Arguments: product (required), components (required).
  \\u000a- remove (remove_recipe): Remove a product's recipe. Arguments: product (required).
  \\u000a- set_size (set_stock_size): Set a stock item's bottle or pack size. Arguments: stock (required), size (required), unit (required).
- \\u000a- missing (list_missing_recipes): Products sold on some nights that have no recipe, with quantities. Arguments: date, from, to.
- \\u000a- drain (get_stock_drain): What some nights' sales drained from stock, in bottles or packs. Arguments: date, from, to.
+ \\u000a- missing (list_missing_recipes): Products sold on some nights that have no recipe, with quantities. Arguments: date, from_date, to_date.
+ \\u000a- drain (get_stock_drain): What some nights' sales drained from stock, in bottles or packs. Arguments: date, from_date, to_date.
  ","inputSchema":{"type":"object","properties":{"action":{"type":"string","enum":["list","get","set","remove","set_size","missing","drain"],"description":"What to do: one of the actions in the tool description."},
  "category":{"type":["string","integer"],"description":"list: Only products of this POS category, by its name or number."},
  "missing_only":{"type":"boolean","default":false,"description":"list: Only menu products that have no recipe yet."},
@@ -561,9 +561,9 @@ case listed
  "stock":{"type":["integer","string"],"description":"set_size: The POS product id of a stock item."},
  "size":{"type":["number","string"],"description":"set_size: The bottle or pack: more than 0, at most 100000, at most three decimals."},
  "unit":{"type":"string","enum":["ml","piece"],"description":"set_size."},
- "date":{"type":"string","description":"missing, drain: One night, YYYY-MM-DD (the night that starts on that day). Instead of from and to."},
- "from":{"type":"string","description":"missing, drain: The first night, YYYY-MM-DD."},
- "to":{"type":"string","description":"missing, drain: The last night, YYYY-MM-DD; at most 400 nights after from."}},
+ "date":{"type":"string","description":"missing, drain: One night, YYYY-MM-DD (the night that starts on that day). Instead of from_date and to_date."},
+ "from_date":{"type":"string","description":"missing, drain: The first night, YYYY-MM-DD."},
+ "to_date":{"type":"string","description":"missing, drain: The last night, YYYY-MM-DD; at most 400 nights after from_date."}},
  "required":["action"],"additionalProperties":false},
  "annotations":{"readOnlyHint":false,"destructiveHint":true,"idempotentHint":true}},
  {"name":"supply","title":"Supply and prices","description":"Suppliers, their articles and net pack prices, from price lists and invoice lines. Changes are immediate.
