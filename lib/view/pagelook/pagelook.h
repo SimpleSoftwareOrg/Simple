@@ -22,7 +22,7 @@ enum {
 };
 
 typedef struct pagelook_ask {
-    core_str_t at;
+    core_str_t route;
     core_str_t title;
     core_str_t read_at;
     core_str_t person;

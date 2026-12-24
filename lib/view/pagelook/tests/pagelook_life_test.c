@@ -61,7 +61,7 @@ static void t_an_incomplete_question_does_not_begin(ctest_t *test) {
     ask.title = (core_str_t){0};
     CHECK(test, !pagelook_begin(look, &kit->page, &ask, &kit->asks));
     ask = kit->ask;
-    ask.at = (core_str_t){0};
+    ask.route = (core_str_t){0};
     CHECK(test, !pagelook_begin(look, &kit->page, &ask, &kit->asks));
     CHECK(test, !pagelook_begin(look, &kit->page, &kit->ask, &(pagelook_asks){0}));
     CHECK(test, !pagelook_begin(NULL, &kit->page, &kit->ask, &kit->asks) && !pagelook_open(NULL, life_long, 1));

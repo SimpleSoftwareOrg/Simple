@@ -81,14 +81,14 @@ static pagelook_state kit_read(void *context, const pagelook_ask *ask, const pag
     if (ask->number != kit->ask.number) return PAGELOOK_FAILED;
     if (read->state == PAGELOOK_READ && !rows_collect(&reply, answer->place, answer->capacity, &answer->bytes)) return PAGELOOK_FAILED;
     if (read->torn) answer->bytes--;
-    return (pagelook_state)read->state;
+    return read->state;
 }
 
 look_kit *look_kit_begin(void) {
     kit_all = (look_kit){0};
     kit_all.page = (pagelook_page){.document = core_str_from_cstr((const char *)first_json), .screen = core_str_from_cstr("first"),
                                    .owners = core_str_from_cstr("Linden"), .rules = &kit_rules, .words = look_kit_words, .word_count = KIT_READS};
-    kit_all.ask = (pagelook_ask){.at = core_str_from_cstr("/"), .title = core_str_from_cstr("Friday 26 December"), .number = 7,
+    kit_all.ask = (pagelook_ask){.route = core_str_from_cstr("/"), .title = core_str_from_cstr("Friday 26 December"), .number = 7,
                                  .read_at = core_str_from_cstr("23:40"), .person = core_str_from_cstr("Ash")};
     kit_all.asks = (pagelook_asks){.context = &kit_all, .read = kit_read};
     kit_all.reads[KIT_NEXT] = (look_kit_read){.title = "Winter Session", .count = 1, .state = PAGELOOK_READ};

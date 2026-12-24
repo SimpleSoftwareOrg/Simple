@@ -33,7 +33,7 @@ static bool look_page_whole(const pagelook_page *page) {
 }
 
 static bool look_ask_whole(const pagelook_ask *ask) {
-    return ask->at.len > 0 && ask->title.len > 0 && ask->person.len > 0;
+    return ask->route.len > 0 && ask->title.len > 0 && ask->person.len > 0;
 }
 
 bool pagelook_begin(pagelook *look, const pagelook_page *page, const pagelook_ask *ask, const pagelook_asks *asks) {
@@ -53,7 +53,7 @@ static void look_first_line(const pagelook *look, core_buf_t *lines) {
     (void)json_w_init(&writer, lines);
     json_w_begin_object(&writer);
     json_w_key(&writer, core_str_from_cstr("at"));
-    json_w_string(&writer, look->ask.at);
+    json_w_string(&writer, look->ask.route);
     json_w_key(&writer, core_str_from_cstr("title"));
     json_w_string(&writer, look->ask.title);
     json_w_key(&writer, core_str_from_cstr("how"));

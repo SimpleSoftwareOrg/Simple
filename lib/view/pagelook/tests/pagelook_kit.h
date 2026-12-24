@@ -12,9 +12,9 @@ typedef struct look_kit_read {
     uint32_t asked;
     uint32_t calls;
     int64_t brand;
-    uint8_t state;
+    pagelook_state state;
     bool torn;
-    uint8_t reserved[6];
+    uint8_t reserved[3];
 } look_kit_read;
 
 typedef struct look_kit {
