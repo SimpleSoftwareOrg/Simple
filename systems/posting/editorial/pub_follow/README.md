@@ -45,7 +45,8 @@ It owns the `editorial.pub_follow` selector and keeps bounded follow actions and
 - `pub_follow_left_*` (`src/pub_follow_left.c`) answer the questions of `posting_ask` about one message that is still on its channel: does it
   stand beside its newer text, does it wait for a person's hand, was the change to it refused, is its number unknown, and would a
   `withdraw` take down an approved or newer text instead. `pub_follow_left_by_word`: Simple cannot prove that this message is gone, so only
-  a person's `resolve` `not_online` closes it.
+  a person's `resolve` `not_online` closes it. `pub_follow_left_only_a_hand`: a new text waits that was never handed over, and Simple can neither
+  change nor delete the message (channel or place, not a typed number), so `resolve` `not_online` closes it too, without a `withdraw` before it. `pub_follow_left_why_clear` says why nothing is to be settled.
   `src/pub_follow_left_words.c` puts the answers together from the sentences of `../resolve_words`.
 - Right before every edit and deletion `sent_place_holds` is asked. When the route names another place since the message went out, no
   call goes there: an approved edit gives `CHANGED`, a withdrawal `PLACE_MOVED`. A waiting operation is asked for by the same two rules when it

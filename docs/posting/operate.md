@@ -635,6 +635,11 @@ the line `refused:` of `show` name the step.
   to the old place. The alert says so. Delete the message there by hand and call `resolve` as it says, or set the old destination again first:
   then Simple can change and delete it as before. To find the old place, see step 4 of the setup, `posting_route_ids_set`.
   Looks at the new place prove nothing about the old message: Simple does not say that it is gone, and takes no post there for its own.
+- **You removed the old message by hand while a new text waits**, and Simple can neither change nor delete that message (Viber, Instagram, or
+  another destination since then): `withdraw`, `resolve` with outcome `not_online`, then `edit`, `approve` and `schedule`, as the alert says.
+  Or shorter: `resolve` with outcome `not_online` at once. The new text then stays, and `waiting` names what it still needs. Simple has not
+  looked: the log keeps your word with your name and the time. The short way does not hold for a number that was typed by hand (Simple would
+  have to say what to look for first), nor once a correction of that message was handed over: then `withdraw` comes first.
 - **A refused correction** has an alert with `action=resolve pub_id=...`. Either correct the text there by hand and call `resolve`
   with outcome `online`: the approved text then counts as the one online, and nothing is sent. Or call `withdraw` to take the
   post down, then `edit`, `approve` and `schedule` it: it goes out as a new post.
