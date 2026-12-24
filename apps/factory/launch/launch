@@ -268,7 +268,9 @@ esbuild_answer() {
   if [[ ! "$line" =~ ^version=\"([0-9]+(\.[0-9]+){2})\"$ ]]; then
     echo "esbuild could not be compared: tools/web/minify.sh of the local copy of JUI's main names no version"
   elif [ ! -x "$folder/esbuild-${BASH_REMATCH[1]}/package/bin/esbuild" ]; then
-    echo "warning: JUI's main wants esbuild ${BASH_REMATCH[1]}, which is not in FACTORY_TOOLCHAINS: two checks of JUI's gate job fail in every run of agy, and each run of opencode downloads it; make the folder anew (tools-folder, README.md)"
+    echo "warning: JUI's main wants esbuild ${BASH_REMATCH[1]}, which is not in FACTORY_TOOLCHAINS:" \
+      "two checks of JUI's gate job fail in every run of agy, and each run of opencode downloads it;" \
+      "make the folder anew (tools-folder, README.md)"
   fi
 }
 
