@@ -154,9 +154,12 @@ static qmp_io_rc desk_kit_qmp_send(void *context, const void *buf, size_t len, s
     desk_root_kit *kit = context;
     const char *text = buf;
     uint64_t cmd_id = desk_kit_parse_cmd_id(text, len);
+    size_t recorded = kit->qmp.record_len;
+    bool hidden = kit->keep_start_release == 0u && kit->app.mon_start_release != 0u &&
+                  desk_kit_has_bytes(text, len, "input-send-event");
     desk_kit_note_qmp_site(kit, text, len);
     kit->qmp_send_seen++;
-    kit->qmp_cmd_count++;
+    kit->qmp_cmd_count += hidden ? 0u : 1u;
     if (desk_kit_has_bytes(text, len, "\"screendump\"")) desk_kit_write_fake_shot(kit, text, len);
     if (kit->qmp_close_armed != 0u && kit->qmp_cmd_count == kit->qmp_cmds_before_close) {
         kit->qmp_close_armed = 0u;
@@ -167,7 +170,12 @@ static qmp_io_rc desk_kit_qmp_send(void *context, const void *buf, size_t len, s
     } else {
         desk_kit_answer_command(kit, text, len, cmd_id);
     }
-    return qmpsim_send(&kit->qmp, buf, len, sent);
+    qmp_io_rc status = qmpsim_send(&kit->qmp, buf, len, sent);
+    if (hidden) {
+        memset(kit->qmp_record + recorded, 0, kit->qmp.record_len - recorded);
+        kit->qmp.record_len = recorded;
+    }
+    return status;
 }
 
 static qmp_io_rc desk_kit_qmp_recv(void *context, char *out_buf, size_t out_cap, size_t *out_len) {

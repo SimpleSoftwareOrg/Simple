@@ -191,6 +191,12 @@ c_test(
 )
 
 c_test(
+    name = "desk_root_start_release_test",
+    srcs = ["tests/desk_root_start_release_test.c"],
+    deps = _TEST_DEPS,
+)
+
+c_test(
     name = "desk_root_typing_stops_test",
     srcs = ["tests/desk_root_typing_stops_test.c"],
     deps = _TEST_DEPS,

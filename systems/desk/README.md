@@ -114,7 +114,7 @@ Legacy `work.tick` and `guest.console_tick` remain wired and folded so older sto
   `guest.driver_screen_wanted` (emitted only when `guest.screen` accepts a capture).
 - Monitor driver library entries (in and out): `guestmon.done`, `guestmon.shot_done`, `guestmon.failed`,
   `guestmon.up`, `guestmon.down`, `guestmon.vm_event`; requests `guestmon.pointer_move`, `guestmon.button`,
-  `guestmon.key`, `guestmon.screendump` are declared outlets.
+  `guestmon.key`, `guestmon.screendump`, `guestmon.release` are declared outlets.
 - Monitor and blob inputs (in): `guest.input_sent`, `guest.input_failed`, `guest.screen_captured`,
   `guest.screen_failed`, `guest.monitor_up`, `guest.monitor_down`, `guest.vm_event`.
 - Console driver library entries: `consolelock.locked` and `consolelock.unlocked` (in and out), and

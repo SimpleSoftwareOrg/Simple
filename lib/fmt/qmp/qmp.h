@@ -92,6 +92,8 @@ qmp_codec_rc qmp_encode_capabilities(core_buf_t *out);
 qmp_codec_rc qmp_encode_abs_move(core_buf_t *out, uint16_t pos_x, uint16_t pos_y);
 qmp_codec_rc qmp_encode_button(core_buf_t *out, qmp_button button, bool down);
 qmp_codec_rc qmp_encode_key(core_buf_t *out, core_str_t qcode, bool down);
+qmp_codec_rc qmp_encode_ups(core_buf_t *out, const core_str_t *keys, size_t key_count,
+                            const qmp_button *buttons, size_t button_count);
 qmp_codec_rc qmp_encode_screendump(core_buf_t *out, core_str_t filename);
 qmp_codec_rc qmp_parse_line(qmp_codec_scratch *scratch, core_str_t line, qmp_message *out);
 

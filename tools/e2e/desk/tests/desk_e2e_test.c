@@ -117,9 +117,9 @@ static void desk_stage_check_success_run(ctest_t *test) {
     CHECK(test, desk_scene_preview_matched(&stage_scene));
     CHECK(test, desk_scene_gate_opened(&stage_scene));
     CHECK_EQ_U64(test, desk_scene_qmp_count(&stage_scene, "\"button\":\"left\",\"down\":true"), 4u);
-    CHECK_EQ_U64(test, desk_scene_qmp_count(&stage_scene, "\"button\":\"left\",\"down\":false"), 4u);
+    CHECK_EQ_U64(test, desk_scene_qmp_count(&stage_scene, "\"button\":\"left\",\"down\":false"), 4u + DESK_SCENE_START_UPS);
     CHECK(test, core_buf_init(&keys, stage_keys, sizeof stage_keys));
-    CHECK(test, desk_scene_key_run(&stage_scene, 0u, &keys));
+    CHECK(test, desk_scene_key_run(&stage_scene, 1u, &keys));
     CHECK_EQ_STR(test, core_buf_cstr(&keys), desk_stage_title_keys);
     CHECK_EQ_U64(test, desk_scene_run_result(&stage_scene), WORK_RESULT_DONE);
     CHECK_EQ_U64(test, desk_scene_run_steps_taken(&stage_scene), 12u);
@@ -168,8 +168,8 @@ static void desk_stage_t_landmark_failed(ctest_t *test) {
     CHECK_EQ_U64(test, desk_scene_run_stop_reason(&stage_scene), WORK_STOP_LANDMARK_FAILED);
     CHECK_EQ_U64(test, desk_scene_run_next_action(&stage_scene), WORK_NEXT_PERSON);
     CHECK_EQ_U64(test, desk_scene_run_steps_taken(&stage_scene), 1u);
-    CHECK_EQ_U64(test, desk_scene_qmp_count(&stage_scene, "input-send-event"), 0u);
-    CHECK_EQ_U64(test, desk_scene_qmp_count(&stage_scene, "\"type\":\"qcode\""), 0u);
+    CHECK_EQ_U64(test, desk_scene_qmp_count(&stage_scene, "input-send-event"), DESK_SCENE_START_INPUTS);
+    CHECK_EQ_U64(test, desk_scene_qmp_count(&stage_scene, "\"down\":true"), 0u);
     CHECK(test, desk_scene_site_state(&stage_scene, &site));
     CHECK_EQ_U64(test, site.stopped, 1u);
     CHECK_EQ_U64(test, site.stop_reason, WORK_STOP_LANDMARK_FAILED);
@@ -185,7 +185,7 @@ static void desk_stage_t_kill_after_submit(ctest_t *test) {
     CHECK_EQ_U64(test, desk_scene_report_stop_reason(&stage_scene), WORK_CLUB_STOP_NONE);
     CHECK_EQ_STR(test, desk_scene_report_url(&stage_scene), "");
     CHECK_EQ_U64(test, desk_scene_qmp_count(&stage_scene, "\"button\":\"left\",\"down\":true"), 4u);
-    CHECK_EQ_U64(test, desk_scene_qmp_count(&stage_scene, "\"button\":\"left\",\"down\":false"), 4u);
+    CHECK_EQ_U64(test, desk_scene_qmp_count(&stage_scene, "\"button\":\"left\",\"down\":false"), 4u + DESK_SCENE_START_UPS);
     CHECK_EQ_U64(test, desk_scene_club_contains_count(&stage_scene, "\"action\":\"desk_claim\""), 1u);
     CHECK(test, stage_scene.restarted != 0u);
 }
@@ -201,7 +201,7 @@ static void desk_stage_t_prepare_only(ctest_t *test) {
     CHECK_EQ_U64(test, desk_scene_run_stop_reason(&stage_scene), WORK_STOP_NONE);
     CHECK_EQ_U64(test, desk_scene_run_next_action(&stage_scene), WORK_NEXT_PERSON);
     CHECK_EQ_U64(test, desk_scene_qmp_count(&stage_scene, "\"button\":\"left\",\"down\":true"), 3u);
-    CHECK_EQ_U64(test, desk_scene_qmp_count(&stage_scene, "\"button\":\"left\",\"down\":false"), 3u);
+    CHECK_EQ_U64(test, desk_scene_qmp_count(&stage_scene, "\"button\":\"left\",\"down\":false"), 3u + DESK_SCENE_START_UPS);
     CHECK(test, desk_scene_preview_matched(&stage_scene));
     CHECK(test, !desk_scene_gate_opened(&stage_scene));
     CHECK(test, desk_scene_site_state(&stage_scene, &site));

@@ -11,6 +11,7 @@ Each encoder writes one compact JSON object followed by `\n` into a caller-provi
 - `qmp_encode_abs_move`: `input-send-event` with absolute `x` and `y` axes (`0..32767`).
 - `qmp_encode_button`: `input-send-event` with button name (`left`, `middle`, `right`, `wheel-up`, `wheel-down`, `side`, `extra`) and `down` flag.
 - `qmp_encode_key`: `input-send-event` with qcode string (`[a-z0-9_]+`, at most 32 bytes) and `down` flag.
+- `qmp_encode_ups`: one `input-send-event` that lets go of the keys and then the buttons it is given.
 - `qmp_encode_screendump`: `{"execute":"screendump","arguments":{"filename":"...","format":"png"}}\n`.
 
 Encoding uses `lib/fmt/jw`.

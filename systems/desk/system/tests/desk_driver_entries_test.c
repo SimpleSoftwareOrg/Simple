@@ -30,8 +30,8 @@ static void desk_driver_entries_check_outlet(ctest_t *test, uint16_t kind, const
 
 static void t_desk_driver_entries_are_bound_in_system(ctest_t *test) {
     CHECK_EQ_U64(test, desk_system.input_count, 77);
-    CHECK_EQ_U64(test, desk_system.outlet_count, 69);
-    CHECK_EQ_U64(test, guest_catalog.entry_count, 56);
+    CHECK_EQ_U64(test, desk_system.outlet_count, 70);
+    CHECK_EQ_U64(test, guest_catalog.entry_count, 57);
     CHECK_EQ_U64(test, guest_catalog.library_count, 3);
     desk_driver_entries_check_outlet(test, GUEST_GUESTMON_POINTER_MOVE, &guestmon_pointer_move_entry);
     desk_driver_entries_check_outlet(test, GUEST_GUESTMON_BUTTON, &guestmon_button_entry);

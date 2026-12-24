@@ -35,7 +35,7 @@ static void t_guestmon_lock_matches_catalog(ctest_t *test) {
 static void t_guestmon_lock_names_every_entry_once(ctest_t *test) {
     CHECK_EQ_STR(test, guestmon_library.name, "guestmon");
     CHECK_EQ_U64(test, guestmon_library.scope, 16u);
-    CHECK_EQ_U64(test, guestmon_library.entry_count, 10u);
+    CHECK_EQ_U64(test, guestmon_library.entry_count, 11u);
     CHECK_EQ_U64(test, guestmon_lock_count("lock 1 guestmon library\n"), 1u);
     CHECK_EQ_U64(test, guestmon_lock_count("0 guestmon.pointer_move "), 1u);
     CHECK_EQ_U64(test, guestmon_lock_count("1 guestmon.button "), 1u);
@@ -47,7 +47,8 @@ static void t_guestmon_lock_names_every_entry_once(ctest_t *test) {
     CHECK_EQ_U64(test, guestmon_lock_count("7 guestmon.up "), 1u);
     CHECK_EQ_U64(test, guestmon_lock_count("8 guestmon.down "), 1u);
     CHECK_EQ_U64(test, guestmon_lock_count("9 guestmon.vm_event "), 1u);
-    CHECK_EQ_U64(test, guestmon_lock_count("head 10 "), 1u);
+    CHECK_EQ_U64(test, guestmon_lock_count("10 guestmon.release "), 1u);
+    CHECK_EQ_U64(test, guestmon_lock_count("head 11 "), 1u);
 }
 
 CTEST_SUITE("guestmon_lock",
