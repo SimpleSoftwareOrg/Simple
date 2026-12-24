@@ -3,7 +3,8 @@
 #include <stdint.h>
 #include <string.h>
 
-#include "systems/posting/editorial/pub_follow/src/pub_follow_internal.h"
+#include "systems/posting/editorial/pub_follow_book/pub_follow_book_write.h"
+#include "systems/posting/shared/posting_pub_derive/posting_pub_derive.h"
 
 _Static_assert(EDITORIAL_FOLLOW_CHANNELS_MAX == EDITORIAL_CHANNELS_MAX, "a follow-up names any channel of the catalog");
 
@@ -35,7 +36,7 @@ static void store_action_tail(pub_follow_action *item, const editorial_pub_follo
 
 static uint8_t times_asked_again(const pub_follow_action *item, const editorial_pub_follow_op *event) {
     uint8_t times = item->asked_again;
-    if (item->operation != CHANNELS_OP_DELETE || event->operation != EDITORIAL_FOLLOW_OP_DELETE) return 0;
+    if (item->operation != EDITORIAL_FOLLOW_OP_DELETE || event->operation != EDITORIAL_FOLLOW_OP_DELETE) return 0;
     if (item->status == PUB_FOLLOW_STATUS_FAILED && times < UINT8_MAX) times += 1u;
     return times;
 }
@@ -45,7 +46,7 @@ static void start_action(pub_follow_action *item, const editorial_pub_follow_op 
     memcpy(item->post_id, event->post_id, EDITORIAL_ID_BYTES);
     item->revision = event->revision;
     item->asked_again = times_asked_again(item, event);
-    item->operation = event->operation == EDITORIAL_FOLLOW_OP_EDIT ? CHANNELS_OP_EDIT : CHANNELS_OP_DELETE;
+    item->operation = event->operation == EDITORIAL_FOLLOW_OP_EDIT ? EDITORIAL_FOLLOW_OP_EDIT : EDITORIAL_FOLLOW_OP_DELETE;
     item->status = PUB_FOLLOW_STATUS_PENDING;
     item->reason = 0;
     item->withdrawn_for = 0;
@@ -88,9 +89,9 @@ static void note_change_left_to_person(pub_follow_state *book, const ev_head *he
     memcpy(item->old_pub_id, event->pub_id, EDITORIAL_ID_BYTES);
     memcpy(item->post_id, event->post_id, EDITORIAL_ID_BYTES);
     item->revision = event->revision;
-    item->operation = CHANNELS_OP_EDIT;
+    item->operation = EDITORIAL_FOLLOW_OP_EDIT;
     item->status = PUB_FOLLOW_STATUS_FAILED;
-    item->reason = CHANNELS_RESULT_CONTENT_REFUSED;
+    item->reason = PUB_FOLLOW_REFUSED_BY_CHANNEL;
     item->changed_us = head->time_us;
     pub_follow_take_back(book, event->pub_id, event->channel, head->time_us);
 }
@@ -106,7 +107,8 @@ void pub_follow_book_on_alert(void *state, const ev_head *head, const editorial_
     note_change_left_to_person(book, head, event);
     item = pub_follow_alloc_action(book, event->pub_id, event->channel);
     if (item == NULL) return;
-    if (item->operation == CHANNELS_OP_DELETE && pub_follow_ends_deletion(event->reason)) pub_follow_give_up_deletion(item, event->reason, head->time_us);
+    if (item->operation == EDITORIAL_FOLLOW_OP_DELETE && pub_follow_ends_deletion(event->reason))
+        pub_follow_give_up_deletion(item, event->reason, head->time_us);
     if (tells_a_withdrawal(event->reason)) pub_follow_note_withdrawal(item, event->reason);
     if (item->operation != 0) return;
     if (event->reason == EDITORIAL_FOLLOW_ALERT_CHANGED && pub_follow_is_withdrawn(item)) item->changed_since = 1u;

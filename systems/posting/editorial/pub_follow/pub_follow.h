@@ -30,6 +30,7 @@ enum {
 
 _Static_assert(EDITORIAL_FOLLOW_OP_EDIT == CHANNELS_OP_EDIT, "a kept operation is the one of the channel");
 _Static_assert(EDITORIAL_FOLLOW_OP_DELETE == CHANNELS_OP_DELETE, "a kept operation is the one of the channel");
+_Static_assert(PUB_FOLLOW_REFUSED_BY_CHANNEL == CHANNELS_RESULT_CONTENT_REFUSED, "a kept reason is the result of the channel");
 _Static_assert(PUB_FOLLOW_STATE_BYTES <= EV_MAX_STATE_BYTES, "pub_follow state fits the runtime cap");
 
 typedef struct pub_follow_facts {
@@ -46,7 +47,6 @@ typedef struct pub_follow_left {
 
 extern const ev_module pub_follow_module;
 
-void pub_follow_init(pub_follow_state *state);
 bool pub_follow_fold(pub_follow_state *state, const ev_head *head, const void *payload);
 const publications_record *pub_follow_open_loss(const pub_follow_state *state, const publications_book *book,
                                                 const uint8_t post_id[EDITORIAL_ID_BYTES]);

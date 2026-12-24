@@ -1,15 +1,18 @@
 # pub_follow_book
 
 What Simple noted about every change and deletion of a message that is online: the actions, the marks, how they are read and changed.
-A helper: no events, no clock, no writable data. `../pub_follow` keeps one `pub_follow_state` as its selector and folds the log into it.
+A helper: it emits no events, has no clock and no writable data. `../pub_follow` keeps one `pub_follow_state` as its selector and folds
+the log into it.
 
 - `pub_follow_book.h`: the state and the questions that need nothing else. `pub_follow.h` includes it, so a reader needs no second include.
-- `pub_follow_book_write.h`: a new action, a mark, the count of dropped ones. Only the folds of `pub_follow` use it.
+- `pub_follow_book_write.h`: a new action, a mark, the count of dropped ones, the folds of the three `pub_follow_*` events.
+  Only the folds of `pub_follow` use it.
 
 | File | Content |
 |---|---|
 | `src/pub_follow_book_find.c` | the action and the mark of a publication, the counts |
 | `src/pub_follow_book_open.c` | what is still open: a deletion refused, lost or waiting, a change refused, what was left to a person |
+| `src/pub_follow_book_fold.c` | what a new operation, an alert and a closed publication change in the kept state; `../pub_follow` calls it from its fold |
 | `src/pub_follow_book_gone.c` | whether the message of a publication, or the one that a change was made for, is gone |
 | `src/pub_follow_book_quick.c` | a change that landed while a newer one was on its way: which message the newer one points at |
 | `src/pub_follow_book_words.c` | the word for `show` |
