@@ -44,6 +44,7 @@ static void signs_refused(ctest_t *test, uint8_t reason, const char *lead) {
 
 static void t_signs_compose_stores_the_cleaned_text_and_shows_it(ctest_t *test) {
     static const char ENDING[] = "\nrevision: 1\nnext: show the post, then approve it with the content hash shown\n"
+                                 "watched: a change to an event of 2027-01-15 to 2027-01-21 is listed in alerts\n"
                                  "The text as stored:\nDoors 22:00\nDress code black\n";
     static const char LEAD[] = "changed: 2 tabs became spaces, 2 line ends CR LF became line breaks.\npost: ";
     uint8_t is_error = 1;
