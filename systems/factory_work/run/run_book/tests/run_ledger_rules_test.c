@@ -85,6 +85,30 @@ static void t_a_publish_refused_for_good_is_not_offered_again(ctest_t *test) {
     }
 }
 
+static run_ledger_row ended_row(uint8_t cause, int32_t exit_code, uint8_t verdict) {
+    return (run_ledger_row){.run_id = 9, .phase = RUN_PHASE_READY, .verdict = verdict, .outcome = RUN_AGENT_CRASHED,
+                            .cause = cause, .exit_code = exit_code, .patch = {1}, .patch_bytes = 1};
+}
+
+static bool only_thrown_away_or_tried_again(const run_ledger_row *row) {
+    if (run_ledger_can(row, RUN_VERB_PUBLISH)) return false;
+    return run_ledger_can(row, RUN_VERB_DISCARD) && run_ledger_can(row, RUN_VERB_RETRY);
+}
+
+static void t_a_run_whose_agent_never_started_cannot_be_published(ctest_t *test) {
+    static const int32_t codes[] = {69, 75, 125};
+    static run_ledger_row row;
+    row = ended_row(RUN_AGENT_CAUSE_REFUSED, 0, RUN_PATCH_GOOD);
+    CHECK(test, only_thrown_away_or_tried_again(&row));
+    CHECK(test, run_ledger_may_follow(&row));
+    for (size_t index = 0; index < sizeof codes / sizeof codes[0]; index++) {
+        row = ended_row(RUN_AGENT_CAUSE_EXIT, codes[index], RUN_PATCH_GOOD);
+        CHECK(test, only_thrown_away_or_tried_again(&row));
+    }
+    row = ended_row(RUN_AGENT_CAUSE_EXIT, 1, RUN_PATCH_GOOD);
+    CHECK(test, run_ledger_can(&row, RUN_VERB_PUBLISH));
+}
+
 static void t_readers_accept_null_and_empty(ctest_t *test) {
     (void)memset(&rules_book, 0, sizeof rules_book);
     CHECK(test, run_ledger_find(NULL, 1u) == NULL);
@@ -388,6 +412,7 @@ CTEST_SUITE("run_ledger_rules",
             {"can_matches_the_table", t_can_matches_the_table},
             {"can_edges", t_can_edges},
             {"the_claims_are_where_the_run_brought_them", t_the_claims_are_where_the_run_brought_them},
+            {"a_run_whose_agent_never_started_cannot_be_published", t_a_run_whose_agent_never_started_cannot_be_published},
             {"a_publish_refused_for_good_is_not_offered_again", t_a_publish_refused_for_good_is_not_offered_again},
             {"a_good_patch_of_an_agent_that_did_not_finish", t_a_good_patch_of_an_agent_that_did_not_finish},
             {"readers_accept_null_and_empty", t_readers_accept_null_and_empty},

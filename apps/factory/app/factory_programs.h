@@ -35,7 +35,8 @@ enum {
     FACTORY_PROGRAM_PULL = FACTORY_PROGRAM_DISCARD + DISCARD_ROWS_COUNT,
     FACTORY_PROGRAM_SAID = FACTORY_PROGRAM_PULL + 1,
     FACTORY_PROGRAM_DISK = FACTORY_PROGRAM_SAID + 1,
-    FACTORY_PROGRAMS = FACTORY_PROGRAM_DISK + 1
+    FACTORY_PROGRAM_SECOND = FACTORY_PROGRAM_DISK + 1,
+    FACTORY_PROGRAMS = FACTORY_PROGRAM_SECOND + 1
 };
 
 enum { FACTORY_LIVE_RUNS = 2, FACTORY_PROGRAMS_OF_A_RUN = 2, FACTORY_PULL_LOOKS = 1, FACTORY_ISSUE_LOOKS = 1,
@@ -67,6 +68,9 @@ typedef struct factory_programs {
     disk_rows disk;
     procd_template templates[FACTORY_PROGRAM_BRIEF][PROCD_TEMPLATES_MAX];
     procd_program rows[FACTORY_PROGRAMS];
+    procd_template second_templates[PROCD_TEMPLATES_MAX];
+    container_list second;
+    uint32_t count;
 } factory_programs;
 
 typedef struct factory_programs_spec {

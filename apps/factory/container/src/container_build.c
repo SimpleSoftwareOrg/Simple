@@ -22,6 +22,7 @@ typedef struct container_out {
 } container_out;
 
 const char container_run_program[] = "docker";
+const char container_second_program[] = "docker-2";
 const char container_kill_program[] = "docker-kill";
 
 static const char container_digit_text[] = "0123456789";
@@ -43,6 +44,10 @@ static const char mark_slash[] = "/";
 static const char mark_colon[] = ":";
 static const char mark_dot[] = ".";
 static const char mark_read_only[] = ":ro";
+
+const char *container_program_of(uint8_t place) {
+    return place == CONTAINER_SECOND_PLACE ? container_second_program : container_run_program;
+}
 
 size_t container_decimal(uint64_t value, char *out) {
     char reversed[CONTAINER_DIGITS_MAX];
@@ -191,12 +196,13 @@ static void add_options(container_writer *writer, const container_spec *spec, bo
     add_number(writer, flag_pids, spec->pids);
 }
 
-static bool policy_holds(container_list *list, bool harvest) {
+static bool policy_holds(container_list *list, bool harvest, uint8_t place) {
     container_fill fill = {.run_id = CONTAINER_PROBE_ID};
     size_t used = container_render(list, fill, list->probe, sizeof list->probe);
     if (used == 0u) return false;
     if (harvest) return container_policy_check_harvest(list->probe, used, CONTAINER_PROBE_ID) == CONTAINER_POLICY_OK;
-    return container_policy_check(list->probe, used, CONTAINER_PROBE_ID) == CONTAINER_POLICY_OK;
+    if (place == 0u) place = CONTAINER_FIRST_PLACE;
+    return container_policy_check(list->probe, used, CONTAINER_PROBE_ID, place) == CONTAINER_POLICY_OK;
 }
 
 static bool build_run(const container_spec *spec, container_list *list, bool harvest) {
@@ -205,7 +211,7 @@ static bool build_run(const container_spec *spec, container_list *list, bool har
     add_options(&writer, spec, harvest);
     add_fixed(&writer, spec->image, NULL);
     for (uint32_t index = 0; index < spec->command_count; index++) add_fixed(&writer, spec->command[index], NULL);
-    if (!writer.failed && !policy_holds(list, harvest)) writer.failed = true;
+    if (!writer.failed && !policy_holds(list, harvest, spec->place)) writer.failed = true;
     return done(&writer);
 }
 

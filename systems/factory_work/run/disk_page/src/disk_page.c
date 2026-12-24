@@ -5,7 +5,8 @@
 enum {
     DPAGE_LARGEST_MAX = 10,
     DPAGE_UNREAD_MAX = 3,
-    DPAGE_GARBAGE_MAX = 6
+    DPAGE_GARBAGE_MAX = 6,
+    DPAGE_NAME_STRETCH = 24
 };
 
 typedef struct dpage_sum {
@@ -40,9 +41,26 @@ static void dpage_put_said(dpage_ctx *ctx, const char *key) {
     dpage_put_words(ctx, key);
 }
 
-static void dpage_put_name(dpage_ctx *ctx, const disk_book_row *row) {
+static void dpage_cut_long_stretch(core_buf_t *words) {
+    core_str_t name = core_buf_str(words);
+    size_t stretch = 0u;
+    for (size_t index = 0u; index < name.len; index++) {
+        stretch = name.ptr[index] == ' ' || name.ptr[index] == '-' ? 0u : stretch + 1u;
+        if (stretch <= DPAGE_NAME_STRETCH) continue;
+        core_buf_truncate(words, index);
+        core_buf_put_str(words, core_str_from_cstr("..."));
+        return;
+    }
+}
+
+static void dpage_write_name(dpage_ctx *ctx, const disk_book_row *row) {
     core_buf_truncate(ctx->words, 0);
     disk_words_put_row_name(ctx->words, row);
+    dpage_cut_long_stretch(ctx->words);
+}
+
+static void dpage_put_name(dpage_ctx *ctx, const disk_book_row *row) {
+    dpage_write_name(ctx, row);
     if (row->hidden != 0u) disk_words_capital(ctx->words);
     dpage_put_words(ctx, "n");
 }
@@ -204,8 +222,7 @@ static size_t dpage_measure_garbage(dpage_ctx *ctx, const disk_book_row *row) {
     core_buf_truncate(ctx->words, 0);
     disk_words_put_row_size(ctx->words, row);
     total = core_buf_len(ctx->words);
-    core_buf_truncate(ctx->words, 0);
-    disk_words_put_row_name(ctx->words, row);
+    dpage_write_name(ctx, row);
     total += core_buf_len(ctx->words);
     core_buf_truncate(ctx->words, 0);
     disk_words_put_garbage_where(ctx->words, ctx->view->book, row);
@@ -271,8 +288,9 @@ static void dpage_put_garbage_rows(dpage_ctx *ctx) {
 static void dpage_put_places(dpage_ctx *ctx) {
     json_w_key(ctx->writer, core_str_from_cstr("places"));
     json_w_begin_array(ctx->writer);
-    for (uint8_t root = 0u; root < DISK_BOOK_ROOTS; root++) {
-        if (!disk_words_root_active(ctx->view->book, root)) continue;
+    uint32_t place = 0u;
+    uint8_t root = 0u;
+    while (disk_words_next_place(ctx->view->book, &place, &root)) {
         dpage_begin_numbered(ctx, 'p', root);
         disk_words_put_place_line(ctx->words, ctx->view, root);
         dpage_put_said(ctx, "t");

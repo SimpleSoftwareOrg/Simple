@@ -216,6 +216,12 @@ static void dpm_the_largest_never_give_way(ctest_t *test) {
     CHECK(test, dpm_sum_strings(root) <= DISK_PAGE_BYTES);
 }
 
+static void dpm_fill_words(char *name, char letter, size_t len) {
+    memset(name, letter, len);
+    for (size_t idx = 12u; idx < len; idx += 12u) name[idx] = ' ';
+    name[len] = '\0';
+}
+
 static void dpm_fill_exact_setup(size_t big_len, size_t trash_extra) {
     char name[RUN_DISK_NAME_MAX + 1];
     dpm_fill_exact_places();
@@ -223,8 +229,7 @@ static void dpm_fill_exact_setup(size_t big_len, size_t trash_extra) {
         run_disk_size row = {.number = 10u + idx, .bytes = UINT64_C(5000000000000000),
                              .root = (idx < 8u ? idx : 7u) & UINT8_MAX,
                              .label = DISK_LABEL_REBUILD, .reason = DISK_REASON_REBUILDABLE, .cut = 1u};
-        memset(name, 'l', big_len);
-        name[big_len] = '\0';
+        dpm_fill_words(name, 'l', big_len);
         dpm_add_folder(&row, name, 1);
         row.bytes = UINT64_C(10000000000000000);
         dpm_add_folder(&row, name, 1 + 2 * DPM_DAY_US);
@@ -234,8 +239,7 @@ static void dpm_fill_exact_setup(size_t big_len, size_t trash_extra) {
         run_disk_size row = {.number = 100u + idx, .bytes = DPM_ONE_GIB, .run_id = UINT64_C(18446744073709551000) + idx,
                              .root = 7u, .label = DISK_LABEL_GARBAGE,
                              .reason = DISK_REASON_MIRROR_TOO_NEW, .cut = 1u};
-        memset(name, 'g', len);
-        name[len] = '\0';
+        dpm_fill_words(name, 'g', len);
         dpm_add_folder(&row, name, 1 + 2 * DPM_DAY_US);
     }
 }
@@ -418,7 +422,7 @@ static void dpm_the_button_takes_the_nearest_place(ctest_t *test) {
                                    .root = 4u, .level = RUN_DISK_WARNING}, "/work/e", DPM_EPOCH_US);
     dpm_reset();
     CHECK_EQ_U64(test, disk_page_free(&dpm_btn_buf, &view), DISK_PAGE_TONE_WARNING);
-    CHECK_EQ_STR(test, core_buf_cstr(&dpm_btn_buf), "55 GiB free");
+    CHECK_EQ_STR(test, core_buf_cstr(&dpm_btn_buf), "Getting low: 55 GiB free");
 }
 
 static void dpm_the_button_takes_a_place_that_can_be_read(ctest_t *test) {
@@ -436,10 +440,10 @@ static void dpm_the_button_takes_a_place_that_can_be_read(ctest_t *test) {
                                    .root = 7u, .state = RUN_DISK_STATE_GONE, .level = RUN_DISK_BELOW}, "/work/h", DPM_EPOCH_US);
     dpm_reset();
     CHECK_EQ_U64(test, disk_page_free(&dpm_btn_buf, &view), DISK_PAGE_TONE_ERROR);
-    CHECK_EQ_STR(test, core_buf_cstr(&dpm_btn_buf), "40 GiB free");
+    CHECK_EQ_STR(test, core_buf_cstr(&dpm_btn_buf), "Low space: 40 GiB free");
 }
 
-static void dpm_the_button_has_14_bytes(ctest_t *test) {
+static void dpm_the_figure_has_14_bytes(ctest_t *test) {
     static const uint64_t values[] = {
         0u, DPM_ONE_GIB - 1u, 9999u * DPM_ONE_GIB, 10000u * DPM_ONE_GIB,
         9999u * DPM_ONE_TIB, 10000u * DPM_ONE_TIB, UINT64_MAX,
@@ -454,7 +458,7 @@ static void dpm_the_button_has_14_bytes(ctest_t *test) {
         dpm_add_place(&(run_disk_free){.free = values[idx], .size = UINT64_MAX, .root = 0u}, "/work/a", DPM_EPOCH_US - DPM_DAY_US);
         dpm_reset();
         CHECK_EQ_U64(test, disk_page_free(&dpm_btn_buf, &view), DISK_PAGE_TONE_PLAIN);
-        CHECK(test, core_buf_len(&dpm_btn_buf) <= DISK_PAGE_BUTTON_BYTES);
+        CHECK(test, core_buf_len(&dpm_btn_buf) <= 14u);
         CHECK_EQ_STR(test, core_buf_cstr(&dpm_btn_buf), wants[idx]);
     }
 }
@@ -490,5 +494,5 @@ CTEST_SUITE("disk_page_more",
             {"nothing_is_written_without_room", dpm_nothing_is_written_without_room},
             {"the_button_takes_the_nearest_place", dpm_the_button_takes_the_nearest_place},
             {"the_button_takes_a_place_that_can_be_read", dpm_the_button_takes_a_place_that_can_be_read},
-            {"the_button_has_14_bytes", dpm_the_button_has_14_bytes},
+            {"the_figure_has_14_bytes", dpm_the_figure_has_14_bytes},
             {"the_button_is_empty_when_off", dpm_the_button_is_empty_when_off})

@@ -38,7 +38,7 @@ static size_t pack(uint32_t count) {
 }
 
 static container_verdict check_words(uint32_t count) {
-    return container_policy_check(bytes, pack(count), RUN);
+    return container_policy_check(bytes, pack(count), RUN, CONTAINER_FIRST_PLACE);
 }
 
 static container_verdict replaced(uint32_t slot, const char *text) {
@@ -147,7 +147,7 @@ static void t_clone_mounts_outside_the_table_are_refused(ctest_t *test) {
     }
     CHECK_EQ_U64(test, replaced(CACHE_AT, good[CLONE_AT]), CONTAINER_POLICY_TWICE);
     memcpy(words, good, sizeof good);
-    CHECK_EQ_U64(test, container_policy_check(bytes, pack(WORDS), RUN - 1u), CONTAINER_POLICY_MOUNT);
+    CHECK_EQ_U64(test, container_policy_check(bytes, pack(WORDS), RUN - 1u, CONTAINER_FIRST_PLACE), CONTAINER_POLICY_MOUNT);
 }
 
 static void t_other_mounts_outside_the_table_are_refused(ctest_t *test) {
@@ -264,9 +264,9 @@ static void t_the_list_shape_is_checked(ctest_t *test) {
     memcpy(words, good, sizeof good);
     CHECK_EQ_U64(test, check_words(IMAGE_AT), CONTAINER_POLICY_NO_IMAGE);
     len = pack(WORDS);
-    CHECK_EQ_U64(test, container_policy_check(bytes, len - 1u, RUN), CONTAINER_POLICY_MALFORMED);
-    CHECK_EQ_U64(test, container_policy_check(bytes, 0u, RUN), CONTAINER_POLICY_MALFORMED);
-    CHECK_EQ_U64(test, container_policy_check(NULL, len, RUN), CONTAINER_POLICY_MALFORMED);
+    CHECK_EQ_U64(test, container_policy_check(bytes, len - 1u, RUN, CONTAINER_FIRST_PLACE), CONTAINER_POLICY_MALFORMED);
+    CHECK_EQ_U64(test, container_policy_check(bytes, 0u, RUN, CONTAINER_FIRST_PLACE), CONTAINER_POLICY_MALFORMED);
+    CHECK_EQ_U64(test, container_policy_check(NULL, len, RUN, CONTAINER_FIRST_PLACE), CONTAINER_POLICY_MALFORMED);
 }
 
 static void t_the_table_holds_the_policy(ctest_t *test) {

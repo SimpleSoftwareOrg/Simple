@@ -7,8 +7,6 @@
 #include "systems/factory_work/run/run_tools_text/run_tools_text.h"
 #include "systems/factory_work/run/viewlog/viewlog.h"
 
-enum { RUN_SCREEN_EXIT_NO_WAY = 69, RUN_SCREEN_EXIT_HOUR_FULL = 75 };
-
 enum { RUN_SCREEN_WORD_FIRST = 0x20, RUN_SCREEN_WORD_LAST = 0x7E };
 
 enum { RUN_SCREEN_FILE_PARTS = 3, RUN_SCREEN_DOTS = 3, RUN_SCREEN_LEAD_MASK = 0xc0, RUN_SCREEN_LEAD_INSIDE = 0x80 };
@@ -18,23 +16,17 @@ static const char *const run_screen_phases[] = {"", "Preparing", "Running", "Col
 
 static const char *const run_screen_endings[RUN_ENDING_KINDS] = {
     "", "Crashed: the factory was restarted", "Stopped", "Crashed", "Ran out of time", "The model's limit is reached",
-    "The agent failed", "Ended without changes", "The patch was refused",
+    "The agent failed", "Ended without changes", "The patch was refused", "The agent did not start",
 };
 
 static const char *const run_screen_unfinished[RUN_ENDING_KINDS] = {
     "", "the agent was cut off", "the agent was stopped", "the agent crashed", "the agent ran out of time",
-    "the model's limit is reached", "the agent failed", "", "",
+    "the model's limit is reached", "the agent failed", "", "", "the agent did not start",
 };
 
 static const char run_screen_stopped_word[] = "Stopping";
 
 static const char run_screen_again[] = " Retry starts the issue again, Discard removes the files of this run.";
-
-static const char run_screen_no_way[] = "The agent did not start: its way out does not answer. Run \"mvp.sh start\": it starts only what has stopped, "
-                                        "other runs go on. Then press Retry. Discard removes the files of this run.";
-
-static const char run_screen_hour_full[] = "The agent did not start: the hour's requests are used up, try again in an hour. "
-                                           "Then press Retry. Discard removes the files of this run.";
 
 static const char *const run_screen_stages[] = {"the run", "writing the brief", "cloning", "the run", "collecting the result",
                                                 "publishing", "discarding"};
@@ -205,14 +197,8 @@ static void say_failed(core_buf_t *into, uint8_t at_stage, uint8_t reason) {
     run_words_put(into, run_screen_again);
 }
 
-static const char *not_started(const run_ledger_row *row) {
-    if (row->cause != RUN_AGENT_CAUSE_EXIT || row->verdict != RUN_PATCH_EMPTY) return NULL;
-    if (row->exit_code == RUN_SCREEN_EXIT_NO_WAY) return run_screen_no_way;
-    return row->exit_code == RUN_SCREEN_EXIT_HOUR_FULL ? run_screen_hour_full : NULL;
-}
-
 static void say_no_patch(core_buf_t *into, const run_ledger_row *row) {
-    const char *words = not_started(row);
+    const char *words = run_screen_not_started(row);
     if (words != NULL) {
         run_words_put(into, words);
         return;
@@ -240,6 +226,10 @@ static void say_ready(core_buf_t *into, const run_ledger_row *row) {
     }
     if (row->refused != 0u) {
         say_failed(into, RUN_STAGE_PUBLISH, row->refused);
+        return;
+    }
+    if (run_ledger_never_started(row)) {
+        run_words_put(into, run_screen_not_started(row));
         return;
     }
     if (run_ledger_half_done(row)) {

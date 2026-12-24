@@ -27,6 +27,8 @@ uint64_t disk_words_sat_add(uint64_t total, uint64_t more);
 uint64_t disk_words_growth(const disk_book_row *row);
 bool disk_words_root_active(const disk_book *book, uint8_t root);
 bool disk_words_row_active(const disk_book *book, const disk_book_row *row);
+uint8_t disk_words_trouble(const disk_book_root *info);
+bool disk_words_next_place(const disk_book *book, uint32_t *place, uint8_t *root);
 
 void disk_words_capital(core_buf_t *buf);
 void disk_words_put_size(core_buf_t *buf, uint64_t bytes);

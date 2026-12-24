@@ -222,7 +222,7 @@ static void t_the_longest_lines_are_whole(ctest_t *test) {
     reset_out();
     disk_words_say(&out_buf, &view);
     CHECK(test, text_has("): cannot be read (19675 days ago), last known free 17179869183 GiB of 17179869183 GiB, "
-                         "limit 17179869183 GiB, below the limit\n"));
+                         "limit 17179869183 GiB\n"));
     CHECK(test, text_has("): 2 folders listed, at least 17179869183 GiB\n"));
     CHECK(test, text_has("), read 19675 days ago: "));
     CHECK(test, text_has("), can go, read 19675 days ago: "));

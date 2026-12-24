@@ -6,6 +6,7 @@
 enum { RUN_NAMES_BASE = 10 };
 
 const char run_names_docker[] = "docker";
+const char run_names_docker_second[] = "docker-2";
 const char run_names_docker_kill[] = "docker-kill";
 const char run_names_work_dir[] = "runs";
 

@@ -38,6 +38,7 @@ static const char *unread_discard(const run_ledger_row *row) {
 static const char *reason_of(const run_view *screen, const run_ledger_book *ledger) {
     const run_ledger_row *row = run_ledger_find(ledger, screen->refused_run);
     bool pressed = screen->answer == RUN_ANSWER_WRONG_STATE && screen->verb == RUN_VERB_PUBLISH;
+    if (pressed && run_ledger_never_started(row)) return run_screen_cut_off_press(row);
     if (pressed && run_ledger_half_done(row)) return cut_off_of(ledger, row);
     if (screen->answer != RUN_ANSWER_UNREAD || screen->verb == RUN_VERB_PUBLISH) return run_screen_answers[screen->answer];
     if (screen->verb == RUN_VERB_DISCARD && run_ledger_worth_a_look(row)) return unread_discard(row);

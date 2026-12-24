@@ -37,7 +37,8 @@ typedef enum {
     CONTAINER_POLICY_MISSING,
     CONTAINER_POLICY_MOUNT,
     CONTAINER_POLICY_NO_IMAGE,
-    CONTAINER_POLICY_SWAP
+    CONTAINER_POLICY_SWAP,
+    CONTAINER_POLICY_PLACE
 } container_verdict;
 
 typedef struct container_rule {
@@ -63,7 +64,7 @@ bool container_place_private(const char *target);
 bool container_place_login(const char *target);
 extern const char *const container_denied[CONTAINER_DENIED];
 
-container_verdict container_policy_check(const char *bytes, size_t len, uint64_t run_id);
+container_verdict container_policy_check(const char *bytes, size_t len, uint64_t run_id, uint8_t place);
 container_verdict container_policy_check_harvest(const char *bytes, size_t len, uint64_t run_id);
 
 #endif

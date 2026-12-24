@@ -11,6 +11,12 @@ settings (`container_spec`) it builds the two argument lists the factory runs th
 |---|---|---|
 | `container_run_list` | `docker` (`container_run_program`) | `docker run`, the run itself |
 | `container_kill_list` | `docker-kill` (`container_kill_program`) | `docker kill`, started by a stop as a second child |
+| `container_run_list` with `place` 2 | `docker-2` (`container_second_program`) | `docker run` of a run in the second place |
+
+`container_spec.place` is 1 (also when it is 0) or 2. `container_policy_check` is told the place of the row and refuses an
+argument list whose way out does not belong to it: place 2 wants the source of `/run/factory/out` to end in `/2/box` and
+the source of `/etc/hosts` to be that folder's `hosts`; place 1 never takes `/2/box`. Without the login's places both
+places have the same text.
 
 A list is a row of pieces. Each piece is fixed text with at most one number in it: the run id (filled by the driver
 from the request's `run_id`) or a value (filled from the request's argument). Piece 0 is the client path; the
