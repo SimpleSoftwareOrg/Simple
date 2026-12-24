@@ -9,7 +9,7 @@
 #include "lib/rt/evcat/tests/model_rows.h"
 #include "systems/desk/guest/catalog/guest_catalog.h"
 
-enum { OWN_ENTRIES = 55, PAYLOAD_CAP = 2100, HEADER_BYTES = 2, MODEL_ROWS_MAX = 64, RANGE_ROWS = 28 };
+enum { OWN_ENTRIES = 56, PAYLOAD_CAP = 2100, HEADER_BYTES = 2, MODEL_ROWS_MAX = 64, RANGE_ROWS = 28 };
 
 _Static_assert(OWN_ENTRIES == GUEST_ENTRIES, "guest_values_fuzz covers every entry");
 
@@ -64,6 +64,7 @@ static const shape shapes[OWN_ENTRIES] = {
     {8, 0, {0, 0}, {0, 0}},
     {16, 0, {9, 7}, {0, 0}},
     {8, 0, {0, 0}, {0, 0}},
+    {8, 0, {0, 8}, {0, 0}},
 };
 
 static const range_row ranges[RANGE_ROWS] = {

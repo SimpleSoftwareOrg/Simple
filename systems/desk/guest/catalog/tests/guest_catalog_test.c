@@ -11,7 +11,7 @@
 static void t_guest_catalog_pins_limits_and_kinds(ctest_t *test) {
     CHECK_EQ_STR(test, guest_catalog.name, "desk.guest");
     CHECK_EQ_U64(test, guest_catalog.scope, 1);
-    CHECK_EQ_U64(test, guest_catalog.entry_count, 55);
+    CHECK_EQ_U64(test, guest_catalog.entry_count, 56);
     CHECK_EQ_U64(test, GUEST_INPUT_CLICK_WANTED, 4096);
     CHECK_EQ_U64(test, GUEST_INPUT_TYPE_WANTED, 4097);
     CHECK_EQ_U64(test, GUEST_INPUT_KEY_WANTED, 4098);
@@ -198,7 +198,7 @@ static void t_guest_driver_entries_and_ranges(ctest_t *test) {
     CHECK_EQ_U64(test, GUEST_DRIVER_POINTER_MOVE, 4124);
     CHECK_EQ_U64(test, GUEST_DRIVER_BUTTON, 4125);
     CHECK_EQ_U64(test, GUEST_DRIVER_KEY, 4126);
-    CHECK_EQ_U64(test, GUEST_ENTRIES, 55);
+    CHECK_EQ_U64(test, GUEST_ENTRIES, 56);
     CHECK_EQ_I64(test, guest_catalog.entries[28]->border, EV_EXTERNAL);
     CHECK_EQ_I64(test, guest_catalog.entries[29]->border, EV_EXTERNAL);
     CHECK_EQ_I64(test, guest_catalog.entries[30]->border, EV_EXTERNAL);
@@ -299,7 +299,7 @@ static const ev_entry *const desk_guest_driver_entries[13] = {
 };
 
 static void t_guest_catalog_binds_driver_libraries(ctest_t *test) {
-    CHECK_EQ_U64(test, guest_catalog.entry_count, 55);
+    CHECK_EQ_U64(test, guest_catalog.entry_count, 56);
     CHECK_EQ_U64(test, guest_catalog.library_count, 3);
     CHECK(test, guest_catalog.libraries[1] == &guestmon_library);
     CHECK(test, guest_catalog.libraries[2] == &consolelock_library);

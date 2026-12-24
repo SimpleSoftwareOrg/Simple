@@ -32,6 +32,7 @@ Nothing links `apps/desk` or `lib/drv/guestmon` into `apps/club` or `apps/demo`.
 | `work.guest_key_wanted` | `guest.input_key_wanted` | Bridge table |
 | `work.guest_screen_wanted` | `guest.screen_wanted` | Bridge table |
 | `work.run_started` | `guest.input_run_started` | Bridge table (`run_id`, `site_id`) |
+| `work.run_ended`, `work.page_release_wanted` | `guest.input_end_wanted` | Bridge table (no field); parts of the ended act are dropped |
 | `guest.input_refused` | `work.guest_input_refused` | Bridge table |
 | `guest.input_done` | `work.guest_input_done` | Bridge table |
 | `guest.screen_frame` | `work.guest_screen_frame` | Bridge table (also direct fold to `evidence`) |

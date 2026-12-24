@@ -99,7 +99,7 @@ static void desk_wiring_check_rows_declared(ctest_t *test) {
 }
 
 static void t_desk_app_bridge_table_matches_system_ports(ctest_t *test) {
-    CHECK_EQ_U64(test, sizeof desk_app_bridge_table / sizeof desk_app_bridge_table[0], 16u);
+    CHECK_EQ_U64(test, sizeof desk_app_bridge_table / sizeof desk_app_bridge_table[0], 18u);
     for (size_t idx = 0u; idx < DESK_APP_BRIDGE_COUNT; idx++) {
         const desk_app_bridge_row *row = &desk_app_bridge_table[idx];
         CHECK(test, desk_app_has_ref(desk_system.outlets, desk_system.outlet_count, row->outlet_kind));

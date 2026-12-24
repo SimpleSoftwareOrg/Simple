@@ -66,7 +66,7 @@ enum {
                                    2 * DESK_APP_WINDOW_BYTES,
     DESK_APP_SCRATCH_BYTES = CBIND_SCRATCH_BYTES + 4096,
     DESK_APP_SECRET_NAMES = 2,
-    DESK_APP_BRIDGE_COUNT = 16,
+    DESK_APP_BRIDGE_COUNT = 18,
     DESK_APP_QUEUE_CAP = 64,
     DESK_APP_QUEUE_PAYLOAD_MAX = 2056,
     DESK_APP_ERR_NONE = 0,
@@ -76,7 +76,6 @@ enum {
     DESK_APP_ERR_STUCK_KEY = 5,
     DESK_APP_ERR_FOCUS_ELSEWHERE = 6,
     DESK_APP_ERR_WORD_NOT_SHOWN = 7,
-    DESK_APP_ERR_STOPPED = 8,
     DESK_APP_DEFAULT_WIDTH = 1280,
     DESK_APP_DEFAULT_HEIGHT = 800,
     DESK_APP_DEFAULT_VERIFIER_TIMEOUT_S = 5,
@@ -101,7 +100,8 @@ typedef enum desk_app_rc {
 
 typedef enum desk_app_bridge_form {
     DESK_BRIDGE_COPY = 1,
-    DESK_BRIDGE_RUN_STARTED = 2
+    DESK_BRIDGE_RUN_STARTED = 2,
+    DESK_BRIDGE_INPUT_END = 3
 } desk_app_bridge_form;
 
 typedef struct desk_app_bridge_row {
@@ -110,8 +110,6 @@ typedef struct desk_app_bridge_row {
     uint8_t form;
     uint8_t reserved[3];
 } desk_app_bridge_row;
-
-enum { DESK_APP_BUTTON_LEFT = 1 };
 
 typedef enum desk_app_mon_kind {
     DESK_MON_NONE = 0,
@@ -279,7 +277,8 @@ typedef struct desk_app {
     uint8_t probe_seen;
     uint8_t clock_started;
     uint8_t open;
-    uint8_t reserved_state[3];
+    uint8_t input_end_pending;
+    uint8_t reserved_state[2];
     uint64_t mon_active_req_id;
     uint64_t mon_active_req_num;
     desk_app_keys mon_keys_down;
@@ -291,7 +290,8 @@ typedef struct desk_app {
     uint8_t mon_release_pending;
     uint8_t mon_release_active;
     uint8_t mon_release_refused;
-    uint8_t mon_key_pad[2];
+    uint8_t mon_active_button;
+    uint8_t mon_key_pad;
     desk_opening opening;
     uint64_t next_mon_req_num;
     uint64_t next_probe_num;
@@ -366,6 +366,7 @@ evreplay_rc desk_app_replay(ports_kfs_t data_files, core_str_t file_name, desk_a
 bool desk_app_deliver(void *context, const evhost_delivery *delivery);
 void desk_app_queue_cancel_monitor(desk_app *app);
 bool desk_app_host_locked(const desk_app *app);
+bool desk_app_holds_any(const desk_app *app);
 uint8_t desk_app_number_key(const desk_app *app, uint16_t mon_key);
 bool desk_app_half_typed(const desk_app *app);
 bool desk_app_enqueue_host(desk_app *app, uint16_t kind, const void *payload, uint32_t len);

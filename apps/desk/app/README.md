@@ -21,6 +21,9 @@ maps, and external input gate.
 - `desk_app_push_input` refuses every internal, bridge-target, and driver-reply kind with `DESK_APP_E_FORBIDDEN`.
 - Unmapped desk keys and out-of-range coordinates fail before `guestmon` and push `guest.input_failed`.
 - Console lock cancels queued monitor requests before reaching `guestmon` and sends zero input while locked.
+- When a run ends or a page run wants everything released, `guest.input` is told first (`guest.input_end_wanted`). Until it has
+  heard, no key, move or button goes out; then every waiting part of an ended act is dropped, pictures stay.
+- A mouse button that went down is let go like a key: after a lock, a monitor that went down, a failed press or the end of a run.
 - Pressed monitor keys (`mon_keys_down`) are released (non-modifiers before modifiers) before any queued request
   after a run stop, driver failure, monitor reconnect, or console unlock.
 - `guestmon` and `consolelock` push their result entries into the desk host inlet; the app translates them to

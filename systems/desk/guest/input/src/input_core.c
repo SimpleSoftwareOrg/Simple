@@ -352,6 +352,36 @@ void input_state_on_failed(input_state *state, const ev_head *head, const guest_
     input_clear_active(state);
 }
 
+void input_state_on_end_wanted(input_state *state, const ev_head *head, const guest_input_end_wanted *event) {
+    (void)head;
+    (void)event;
+    input_clear_active(state);
+}
+
+void input_state_on_console_locked(input_state *state, const ev_head *head, const guest_console_locked *event) {
+    (void)head;
+    (void)event;
+    input_clear_active(state);
+}
+
+void input_state_on_console_unlocked(input_state *state, const ev_head *head, const guest_console_unlocked *event) {
+    (void)head;
+    (void)event;
+    input_clear_active(state);
+}
+
+void input_state_on_monitor_down(input_state *state, const ev_head *head, const guest_monitor_down *event) {
+    (void)head;
+    (void)event;
+    input_clear_active(state);
+}
+
+void input_state_on_started(input_state *state, const ev_head *head, const ev_started *event) {
+    (void)head;
+    (void)event;
+    input_clear_active(state);
+}
+
 void input_state_on_caps_set(input_state *state, const ev_head *head, const guest_input_caps_set *event) {
     input_apply_day(state, head->time_us);
     state->actions_cap = event->actions_per_run;

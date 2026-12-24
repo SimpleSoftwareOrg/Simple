@@ -14,6 +14,8 @@ const desk_app_bridge_row desk_app_bridge_table[DESK_APP_BRIDGE_COUNT] = {
     {WORK_GUEST_KEY_WANTED, GUEST_INPUT_KEY_WANTED, DESK_BRIDGE_COPY, {0}},
     {WORK_GUEST_SCREEN_WANTED, GUEST_SCREEN_WANTED, DESK_BRIDGE_COPY, {0}},
     {WORK_RUN_STARTED, GUEST_INPUT_RUN_STARTED, DESK_BRIDGE_RUN_STARTED, {0}},
+    {WORK_RUN_ENDED, GUEST_INPUT_END_WANTED, DESK_BRIDGE_INPUT_END, {0}},
+    {WORK_PAGE_RELEASE_WANTED, GUEST_INPUT_END_WANTED, DESK_BRIDGE_INPUT_END, {0}},
     {GUEST_INPUT_REFUSED, WORK_GUEST_INPUT_REFUSED, DESK_BRIDGE_COPY, {0}},
     {GUEST_SCREEN_FRAME, WORK_GUEST_SCREEN_FRAME, DESK_BRIDGE_COPY, {0}},
     {GUEST_SCREEN_REFUSED, WORK_GUEST_SCREEN_REFUSED, DESK_BRIDGE_COPY, {0}},
@@ -113,10 +115,8 @@ bool desk_app_translate_bridge(uint16_t outlet_kind, const unsigned char *payloa
         return desk_app_build_run_started(payload, len, out_entry);
     }
     out_entry->kind = row->input_kind;
-    out_entry->len = len;
-    if (len > 0u) {
-        memcpy(out_entry->payload, payload, len);
-    }
+    out_entry->len = row->form == DESK_BRIDGE_INPUT_END ? GUEST_INPUT_END_WANTED_BYTES : len;
+    if (row->form == DESK_BRIDGE_COPY && len > 0u) memcpy(out_entry->payload, payload, len);
     return true;
 }
 
@@ -177,7 +177,7 @@ void desk_app_queue_cancel_monitor(desk_app *app) {
     }
     app->mon_number.stopped = 1u;
     app->mon_word.state = DESK_WORD_NONE;
-    if (desk_app_keys_any(&app->mon_keys_down)) app->mon_release_pending = 1u;
+    if (desk_app_holds_any(app)) app->mon_release_pending = 1u;
 }
 
 bool desk_app_host_locked(const desk_app *app) {
@@ -376,6 +376,7 @@ static void desk_app_after_deliver(desk_app *app, const evhost_delivery *deliver
     } else if (delivery->head.kind == WORK_RUN_ENDED) {
         desk_app_queue_cancel_monitor(app);
     }
+    if (delivery->head.kind == WORK_RUN_ENDED || delivery->head.kind == WORK_PAGE_RELEASE_WANTED) app->input_end_pending = 1u;
     if (app->observer != NULL) app->observer(app->observer_context, delivery);
     desk_app_bridge_from_outlet(app, delivery);
     desk_app_observe_outlet(app, delivery->head.kind, delivery->payload, delivery->head.len);
