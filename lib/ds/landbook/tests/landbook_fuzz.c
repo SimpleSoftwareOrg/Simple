@@ -66,6 +66,20 @@ static landbook_rc enter(const landbook_run *run) {
     return LANDBOOK_ADDED;
 }
 
+static uint32_t keys_listed(void) {
+    uint32_t count = 0;
+    for (uint32_t index = 0; index < g_list.count; index++) {
+        uint32_t first = 0;
+        while (!same_key(&g_list.runs[first], &g_list.runs[index].key)) first++;
+        if (first == index) count++;
+    }
+    return count;
+}
+
+static bool may_push_out(uint32_t capacity) {
+    return keys_listed() > (capacity < LANDBOOK_SLOTS ? capacity : LANDBOOK_SLOTS);
+}
+
 static bool contradicted(uint32_t check, uint32_t machine) {
     for (uint32_t tree = 0; tree < TREES; tree++) {
         landbook_key key = {tree, check};
@@ -131,8 +145,8 @@ int LLVMFuzzerTestOneInput(const uint8_t *data, size_t size) {
         landbook_rc wanted = enter(run);
         landbook_rc answer = landbook_add(g_rows, capacity, run);
         require(memcmp(&g_rows[capacity], &guard, sizeof guard) == 0);
+        require(answer == wanted || (answer == LANDBOOK_PUSHED_OUT && wanted == LANDBOOK_ADDED && may_push_out(capacity)));
         if (answer == LANDBOOK_PUSHED_OUT) return 0;
-        require(answer == wanted);
     }
     compare(capacity);
     return 0;

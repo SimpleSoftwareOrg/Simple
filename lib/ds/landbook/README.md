@@ -27,5 +27,6 @@ bytes of plain data and all zero is empty.
 - **Eight reds of one machine fill a row.** A red of a second machine is then not kept. Who needs two machines sends the
   eighth run, at the latest, to another one.
 
-`tests/landbook_test.c` covers runs and rows, `tests/landbook_doubts_test.c` the doubts, and `tests/landbook_fuzz.c`
-compares the book with a plain list of runs while no row is pushed out.
+`tests/landbook_test.c` covers runs and rows, `tests/landbook_place_test.c` the 8 slots, `tests/landbook_doubts_test.c`
+the doubts, and `tests/landbook_fuzz.c` compares the book with a plain list of runs while no row is pushed out, and
+checks that none goes too early.

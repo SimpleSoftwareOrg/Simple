@@ -17,4 +17,6 @@ c_test(name = "landbook_test", srcs = ["tests/landbook_test.c"], deps = [":landb
 
 c_test(name = "landbook_doubts_test", srcs = ["tests/landbook_doubts_test.c"], deps = [":landbook"])
 
+c_test(name = "landbook_place_test", srcs = ["tests/landbook_place_test.c"], deps = [":landbook"])
+
 c_fuzz(name = "landbook_fuzz", srcs = ["tests/landbook_fuzz.c"], deps = [":landbook"])
