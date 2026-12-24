@@ -5,6 +5,8 @@
 #include "systems/posting/editorial/posts/src/posts_internal.h"
 #include "systems/posting/shared/posting_approval/posting_approval.h"
 
+_Static_assert((int)POSTS_CAP == (int)POSTING_CONTENT_POSTS_CAP, "posting.content has a row for every post");
+
 static bool actor_matches_origin(uint8_t actor, const editorial_post_drafted *draft, uint8_t *reason) {
     if (actor != POSTS_ACTOR_SYSTEM && actor != POSTS_ACTOR_PERSON) {
         *reason = EDITORIAL_REJECTED_BAD_TRANSITION;

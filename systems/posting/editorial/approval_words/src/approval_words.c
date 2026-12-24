@@ -52,6 +52,8 @@ static const char WAIT_FOR_OLD[] = " If `alerts` says that the old post may stil
 
 static const char WRITE_TEXT[] = " Call edit with text set to the whole text of the post, then approve, then schedule.";
 
+static const char BY_HAND[] = " If it is online, correct or delete it there by hand.";
+
 static const char TOO_LONG[] = "with this channel's picture prefix, the address of a picture is too long, so the post would go out"
                                " without it.";
 
@@ -86,7 +88,8 @@ static const char *const PLAIN_WORDS[APPROVAL_WORDS_BEGUN + 1] = {
     [POSTING_APPROVAL_NO_TEXT] = "the text of this post is empty.",
     [POSTING_APPROVAL_OLD_ONLINE] = "this channel cannot change the post that is online, so the new text is not sent.",
     [POSTING_APPROVAL_OLD_CAME] = "this text was approved as a new post, and then an older message of this post turned out to be online.",
-    [APPROVAL_WORDS_NOT_HELD] = "the server keeps the newest 128 posts ready to send, and this one is not among them.",
+    [APPROVAL_WORDS_NOT_HELD] = "the server's list of posts is full and does not hold this one, so Simple can neither send it nor change"
+                                " or delete it.",
     [APPROVAL_WORDS_BEGUN] = "the event has begun, and a new post goes out only before the start, so nothing can go out for it any more."
 };
 
@@ -197,7 +200,8 @@ static const char *what_to_do(uint8_t why) {
         [POSTING_APPROVAL_EVENT_UNKNOWN] = NOT_NOW, [POSTING_APPROVAL_NO_ROUTE] = "",
         [POSTING_APPROVAL_OTHER_BRANDS] = "", [POSTING_APPROVAL_SETUP_CHANGED] = APPROVE_AGAIN,
         [POSTING_APPROVAL_EDIT_ONLY] = AS_NEW, [POSTING_APPROVAL_NO_TEXT] = WRITE_TEXT, [POSTING_APPROVAL_OLD_ONLINE] = OLD_DOWN_FIRST,
-        [POSTING_APPROVAL_OLD_CAME] = CHANGE_IT
+        [POSTING_APPROVAL_OLD_CAME] = CHANGE_IT,
+        [APPROVAL_WORDS_NOT_HELD] = BY_HAND
     };
     return why > APPROVAL_WORDS_BEGUN || ways[why] == NULL ? AGAIN : ways[why];
 }

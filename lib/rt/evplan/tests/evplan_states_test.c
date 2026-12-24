@@ -9,6 +9,12 @@
 #include "lib/rt/evplan/tests/fixtures/fixtures.h"
 #include "lib/rt/evplan/tests/kit.h"
 
+enum { LONG_PAGE_BYTES = 4096, LONG_STATE_BYTES = 2 * LONG_PAGE_BYTES + 104, LONG_GUARD = 0xEE };
+
+static _Alignas(8) unsigned char long_with_start[LONG_STATE_BYTES + 8];
+static _Alignas(8) unsigned char long_without[LONG_STATE_BYTES + 8];
+static unsigned char long_initial[LONG_STATE_BYTES];
+
 static unsigned char *state_at(const ev_application *application, uint16_t system, uint16_t subsystem,
                                uint16_t index) {
     evwire_place place = {system, subsystem, index};
@@ -64,6 +70,44 @@ static void t_clear_states_copies_initial_content_again(ctest_t *test) {
     CHECK_EQ_MEM(test, sales, SMALL_STATE_BYTES, wide_sales_initial, SMALL_STATE_BYTES);
 }
 
+static void long_give(ev_instance *instance, unsigned char state[LONG_STATE_BYTES + 8], const unsigned char *initial) {
+    memset(state, LONG_GUARD, LONG_STATE_BYTES + 8);
+    instance->state = state;
+    instance->initial = initial;
+    instance->state_bytes = LONG_STATE_BYTES;
+}
+
+static bool long_build(void) {
+    const evwire_place with_start = {DEMO_KIOSK, 0, 1};
+    const evwire_place without = {DEMO_TALLY, 0, 1};
+    kit_app *kit = evplan_kit_demo();
+    for (uint32_t index = 0; index < LONG_STATE_BYTES; index++) long_initial[index] = (unsigned char)(index % 251u);
+    evplan_kit_module_named(kit, "roll.call")->module.state_bytes = LONG_STATE_BYTES;
+    long_give(evplan_kit_instance(kit, &with_start), long_with_start, long_initial);
+    long_give(evplan_kit_instance(kit, &without), long_without, NULL);
+    return box_build(&kit->application, EVWIRE_STRICT) == EVPLAN_OK;
+}
+
+static void long_check(ctest_t *test) {
+    CHECK_EQ_I64(test, memcmp(long_with_start, long_initial, LONG_STATE_BYTES), 0);
+    CHECK(test, filled_with(long_without, LONG_STATE_BYTES, 0));
+    CHECK(test, filled_with(long_with_start + LONG_STATE_BYTES, 8, LONG_GUARD));
+    CHECK(test, filled_with(long_without + LONG_STATE_BYTES, 8, LONG_GUARD));
+}
+
+static void t_one_changed_byte_of_a_long_state_is_reset(ctest_t *test) {
+    static const uint32_t places[] = {0, LONG_PAGE_BYTES - 1, LONG_PAGE_BYTES, 2 * LONG_PAGE_BYTES - 1, 2 * LONG_PAGE_BYTES, LONG_STATE_BYTES - 1};
+    CHECK(test, long_build());
+    long_check(test);
+    for (uint32_t index = 0; index < sizeof places / sizeof places[0]; index++) {
+        long_with_start[places[index]] ^= 0xFFu;
+        long_without[places[index]] ^= 0xFFu;
+        evplan_clear_states(box_plan(), DEMO_KIOSK);
+        evplan_clear_states(box_plan(), DEMO_TALLY);
+        long_check(test);
+    }
+}
+
 static void t_selector_named_by_name_or_by_subsystem(ctest_t *test) {
     const evplan *plan;
     CHECK_EQ_I64(test, box_build(&evplan_ledger_application, EVWIRE_STRICT), EVPLAN_OK);
@@ -111,6 +155,7 @@ CTEST_SUITE("evplan_states",
             {"failed_build_leaves_states_alone", t_failed_build_leaves_states_alone},
             {"clear_states_touches_one_system", t_clear_states_touches_one_system},
             {"clear_states_copies_initial_content_again", t_clear_states_copies_initial_content_again},
+            {"one_changed_byte_of_a_long_state_is_reset", t_one_changed_byte_of_a_long_state_is_reset},
             {"selector_named_by_name_or_by_subsystem", t_selector_named_by_name_or_by_subsystem},
             {"selector_named_refuses_ambiguous_and_absent_names", t_selector_named_refuses_ambiguous_and_absent_names},
             {"state_gives_the_selector_part", t_state_gives_the_selector_part})
