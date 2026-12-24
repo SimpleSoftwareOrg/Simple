@@ -26,6 +26,8 @@ enum {
     SCREENDOC_WORDS_MAX = 4096,
     SCREENDOC_DRAWN_MAX = 380,
     SCREENDOC_STORED_MAX = 5600,
+    SCREENDOC_KEPT_MAX = 16384,
+    SCREENDOC_SENT_MAX = 57344,
     SCREENDOC_LINES_BEFORE_MAX = 24
 };
 
@@ -139,9 +141,12 @@ typedef struct screendoc_input {
 } screendoc_input;
 
 bool screendoc_rules_sound(const screendoc_rules *rules);
+bool screendoc_text_stands(const json_value_t *part);
 bool screendoc_check(screendoc *doc, const screendoc_input *input, core_buf_t *reasons);
 size_t screendoc_drawn(screendoc *doc, const screendoc_feed *feed);
 size_t screendoc_stored(screendoc *doc, const screendoc_feed *feed);
+extern const char screendoc_answers[];
+size_t screendoc_computed(screendoc *doc, const screendoc_feed *feed);
 void screendoc_found(screendoc *doc, const screendoc_feed *feed, core_str_t read, uint64_t found[SCREENDOC_SOURCES_MAX]);
 
 #endif

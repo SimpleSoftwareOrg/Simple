@@ -1,0 +1,33 @@
+#ifndef LIB_VIEW_SCREENFRAME_TESTS_SCREENFRAME_PAGE_KIT_H
+#define LIB_VIEW_SCREENFRAME_TESTS_SCREENFRAME_PAGE_KIT_H
+
+#include "lib/view/screenframe/screenframe.h"
+
+enum { PAGE_KIT_ALERTS = 0, PAGE_KIT_WAITING, PAGE_KIT_SHIFTS, PAGE_KIT_NIGHTS, PAGE_KIT_SOURCES };
+
+typedef struct page_kit {
+    screenframe_page page;
+    screenframe_source sources[PAGE_KIT_SOURCES];
+    const json_value_t *data;
+    const json_value_t *parts;
+    screenframe_room room;
+} page_kit;
+
+page_kit *page_kit_begin(const char *document);
+const json_value_t *page_kit_rows(const char *unit, uint32_t first, uint32_t count);
+const char *page_kit_today(void);
+bool page_kit_read(page_kit *kit, core_str_t lines);
+bool page_kit_write(page_kit *kit);
+const char *page_kit_lines(void);
+const char *page_kit_word(const page_kit *kit, const char *name);
+const json_value_t *page_kit_part(const page_kit *kit, const char *name);
+size_t page_kit_shown(const page_kit *kit, const char *source);
+core_str_t page_kit_id(const page_kit *kit, const char *source, size_t row);
+
+extern const char page_kit_post[];
+extern const char page_kit_long[];
+extern const char page_kit_alert[];
+extern const char page_kit_shift[];
+extern const char page_kit_night[];
+
+#endif

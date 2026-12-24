@@ -1,0 +1,30 @@
+load("@gate//rules:c.bzl", "c_library", "c_test")
+
+c_library(
+    name = "screenquestion",
+    srcs = [
+        "src/screenquestion.c",
+        "src/screenquestion_data.c",
+        "src/screenquestion_judge.c",
+        "src/screenquestion_parts.c",
+        "src/screenquestion_table.c",
+    ],
+    headers = [
+        "screenquestion.h",
+        "src/screenquestion_work.h",
+    ],
+    exported_deps = ["//lib/view/screenframe:screenframe"],
+    visibility = ["PUBLIC"],
+)
+
+c_library(
+    name = "kit",
+    srcs = ["tests/screenquestion_kit.c"],
+    headers = ["tests/screenquestion_kit.h"],
+    deps = ["//lib/view/screenframe:kit"],
+    exported_deps = [":screenquestion", "//lib/view/screenframe:page_kit"],
+)
+
+c_test(name = "screenquestion_needs_test", srcs = ["tests/screenquestion_needs_test.c"], deps = [":kit"])
+
+c_test(name = "screenquestion_test", srcs = ["tests/screenquestion_test.c"], deps = [":kit"])
