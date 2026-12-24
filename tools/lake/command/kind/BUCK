@@ -1,0 +1,44 @@
+load("@gate//rules:c.bzl", "c_binary", "c_fuzz", "c_library", "c_test")
+
+c_library(
+    name = "kind",
+    srcs = [
+        "src/command_kind.c",
+        "src/command_kinds.c",
+        "src/command_list.c",
+        "src/command_names.c",
+        "src/command_quote.c",
+        "src/command_rules.c",
+        "src/command_word.c",
+    ],
+    headers = [
+        "command_kind.h",
+        "src/command_names.h",
+        "src/command_rules.h",
+        "src/command_scan.h",
+    ],
+    deps = [],
+    exported_deps = ["//lib/base/core:core"],
+    visibility = ["PUBLIC"],
+)
+
+c_binary(
+    name = "command-kind",
+    srcs = ["src/command_kind_main.c"],
+    deps = [":kind"],
+)
+
+c_library(
+    name = "kind_kit",
+    srcs = ["tests/kind_kit.c"],
+    headers = ["tests/kind_kit.h"],
+    exported_deps = [":kind"],
+)
+
+c_test(name = "command_kind_test", srcs = ["tests/command_kind_test.c"], deps = [":kind_kit"])
+
+c_test(name = "command_private_test", srcs = ["tests/command_private_test.c"], deps = [":kind_kit"])
+
+c_test(name = "command_kinds_test", srcs = ["tests/command_kinds_test.c"], deps = [":kind"])
+
+c_fuzz(name = "command_kind_fuzz", srcs = ["tests/command_kind_fuzz.c"], deps = [":kind"])

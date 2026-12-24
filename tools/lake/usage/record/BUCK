@@ -1,0 +1,23 @@
+load("@gate//rules:c.bzl", "c_fuzz", "c_library", "c_test")
+
+c_library(
+    name = "record",
+    srcs = [
+        "src/usage_answer.c",
+        "src/usage_fields.c",
+        "src/usage_limit.c",
+    ],
+    headers = [
+        "src/usage_fields.h",
+        "usage_record.h",
+    ],
+    deps = [],
+    exported_deps = ["//lib/base/core:core"],
+    visibility = ["PUBLIC"],
+)
+
+c_test(name = "usage_answer_test", srcs = ["tests/usage_answer_test.c"], deps = [":record"])
+
+c_test(name = "usage_limit_test", srcs = ["tests/usage_limit_test.c"], deps = [":record"])
+
+c_fuzz(name = "usage_record_fuzz", srcs = ["tests/usage_record_fuzz.c"], deps = [":record"])

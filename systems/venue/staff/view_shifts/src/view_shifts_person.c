@@ -22,13 +22,21 @@ static size_t view_shifts_append_orphan(const view_shifts_subject *subject, uint
     return kept;
 }
 
+static bool view_shifts_has_row_of(const shifts_entry *entry, uint32_t person) {
+    for (uint32_t index = 0; index < entry->n_rows && index < SHIFTS_PER_EVENT; index++) {
+        if (entry->row[index].person == person) return true;
+    }
+    return false;
+}
+
 static size_t view_shifts_collect_orphans(const view_shifts_subject *subject, uint32_t person, size_t start) {
     shifts_reader reader = view_shifts_reader(subject);
     size_t kept = 0;
     for (uint32_t index = 0; index < SHIFTS_EVENTS_CAP; index++) {
         const shifts_entry *entry = &subject->roster->event[index];
         shifts_event event;
-        if (entry->state != SHIFTS_ENTRY_OPEN || !shifts_event_of(&reader, entry->identity, &event)) continue;
+        if (entry->state != SHIFTS_ENTRY_OPEN || !view_shifts_has_row_of(entry, person)) continue;
+        if (!shifts_event_of(&reader, entry->identity, &event)) continue;
         if (event.state == SHIFTS_STATE_ORPHAN) kept += view_shifts_append_orphan(subject, person, &event, start + kept);
     }
     return kept;
@@ -48,7 +56,7 @@ static size_t view_shifts_collect_nights(const view_shifts_subject *subject, uin
     return kept;
 }
 
-static size_t view_shifts_collect_upcoming(const view_shifts_subject *subject, uint32_t person) {
+size_t view_shifts_collect_upcoming(const view_shifts_subject *subject, uint32_t person) {
     shifts_reader reader = view_shifts_reader(subject);
     shifts_query query = {.person = person, .from_utc = subject->now_utc, .to_utc = INT64_MAX};
     size_t found = shifts_of_person(&reader, &query, subject->scratch->mine, VIEW_SHIFTS_MINE_CAP);
