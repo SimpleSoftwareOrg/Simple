@@ -1,0 +1,41 @@
+load("@gate//rules:c.bzl", "c_fuzz", "c_library", "c_test")
+
+c_library(
+    name = "buildask",
+    srcs = [
+        "src/buildask_answer.c",
+        "src/buildask_fields.c",
+        "src/buildask_judge.c",
+        "src/buildask_list.c",
+        "src/buildask_question.c",
+    ],
+    headers = [
+        "buildask.h",
+        "src/buildask_fields.h",
+        "src/buildask_list.h",
+    ],
+    deps = ["//lib/fmt/sha256:sha256"],
+    exported_deps = ["//lib/base/core:core"],
+    visibility = ["PUBLIC"],
+)
+
+c_library(
+    name = "buildaskkit",
+    srcs = ["tests/buildaskkit.c"],
+    headers = ["tests/buildaskkit.h"],
+    deps = ["//lib/fmt/sha256:sha256"],
+    exported_deps = [":buildask"],
+)
+
+_DEPS = [
+    ":buildask",
+    ":buildaskkit",
+]
+
+c_test(name = "buildask_form_test", srcs = ["tests/buildask_form_test.c"], deps = _DEPS)
+
+c_test(name = "buildask_key_test", srcs = ["tests/buildask_key_test.c"], deps = _DEPS)
+
+c_test(name = "buildask_judge_test", srcs = ["tests/buildask_judge_test.c"], deps = _DEPS)
+
+c_fuzz(name = "buildask_fuzz", srcs = ["tests/buildask_fuzz.c"], deps = _DEPS)
