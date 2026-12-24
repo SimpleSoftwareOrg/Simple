@@ -13,4 +13,11 @@ is not one such object, for `checks` that is not an array, for broken UTF-8 and 
 `done_when`, a list of `{"item": .., "answer": .., "note": ..}`, gives the counts `met`, `not_met` and `not_checked`. Any entry whose
 `answer` is not exactly `met` or `not met` is not checked; a `done_when` that is not a list counts nothing.
 
+Each entry is also written out as one line, `<n>. met: <item> -- <note>`, into `done` (`done_notes` counts the entries that have a
+note: with none, nobody shows the list). The lines are the agent's words made literal: a byte outside printable ASCII, so also a
+letter that is not ASCII, becomes `?`, as do a backquote, `~`, `@` and `#`; a newline is a space, `"` is `'`, `\` is `/`, and the
+colon of `://` is left out, so that nothing closes an issue by address. An item or a note that `page_rows` marks as a key or a path
+of this machine is replaced whole by a sentence that says so. An item has 100 bytes, a note 800 and all lines together 5,600: a text
+that does not fit ends ` (cut)`, and the entries after it, and those after the twentieth, are only counted.
+
 `report_line` writes `agent reports N checks: P passed, F failed; Q open questions`, or `agent gave no report` for NULL.

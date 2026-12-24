@@ -5,6 +5,8 @@ Writes one part of the page "the agent says" (#302), for the screen and for `fac
 1. The checks the agent claims in its report, "not verified", and where they are (`claims`): "The pull request will say", "The pull request
    says", or "The agent claims, in no pull request". They are shown whole, because a publish makes them public;
    a row under a check says when it looks like a key or a path of this machine.
+   Its answers to the Done items follow, when the report has a note to one: the same lines, cut the same way, as the pull request
+   holds them, so that nobody approves another text than the one that is posted.
 2. Its last message, or why there is none: none left, hidden because it holds the model key, or not known because the end is missing.
 3. The commands, the last first, with exit code and time, each "according to the agent's output": the factory did not see them run. When the
    output was too long the counts say "at least".
