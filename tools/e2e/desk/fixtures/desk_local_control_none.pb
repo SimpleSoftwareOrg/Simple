@@ -2,13 +2,11 @@ playbook desk_local_form 1 1280 800
 host form.test.example
 precond session_alive
 precond console_unlocked
-landmark session_home
+landmark signed_in_home
 control title_input 240,180,640,40 45151c46a91aa47a0f82a461521528ff0cd217df1306d31be44289182f685615:5:5 none Title
 control date_input 240,260,320,40 none none Date
 control body_input 240,340,640,160 none none Description
 control submit_btn 920,660,160,44 none none Publish
-screen session_home
-check session_home model 0,0,1280,800 session_alive
 screen signed_in_home
 check signed_in_home hash 0,0,16,16 4462e8c454d303cc4d599629c2fb15dd678f11936d4ef83488a6fb8756eb2f1c
 check signed_in_home model 0,0,1280,800 session_alive

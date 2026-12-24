@@ -34,6 +34,15 @@ void verify_client_landmark_request_clear(verify_client_state *state) {
     state->landmark.wait_fresh = 0u;
 }
 
+bool verify_client_landmark_step(const work_playbook_loaded *event, ev_bytes steps, uint16_t *out_step) {
+    verify_client_rules_landmark_scan scan;
+    if (out_step == NULL) return false;
+    scan = verify_client_rules_landmark_scan_playbook(event, steps);
+    if (scan.valid == 0u || scan.has_step == 0u) return false;
+    *out_step = scan.step_index;
+    return true;
+}
+
 void verify_client_state_on_playbook(verify_client_state *state, const ev_head *head,
                                      const work_playbook_loaded *event, ev_bytes tail) {
     verify_client_rules_landmark_scan scan;
