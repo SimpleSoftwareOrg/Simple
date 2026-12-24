@@ -128,22 +128,50 @@ static void t_the_next_refusal_names_its_own_field(ctest_t *test) {
     CHECK(test, !approval_kit_says("the event's name"));
 }
 
-static void approval_in_period(ctest_t *test) {
-    char args[320];
-    const char *found;
+static void period_of_the_draft(ctest_t *test) {
+    static const char label[] = "content_hash: ";
+    static char args[512];
+    const posts_entry *post = approval_kit_post();
     CHECK(test, approval_kit_post_tool(test, POSTING_TOOL_SHOW, ""));
-    found = strstr(approval_kit_reply(), "content_hash: ");
+    const char *found = strstr(approval_kit_reply(), label);
     CHECK(test, found != NULL);
     if (found == NULL) return;
     (void)snprintf(args, sizeof args, "{\"from_utc\":1,\"to_utc\":4102444800,\"items\":[{\"post_id\":"
-                   "\"100000000000000000000000000000%02x\",\"content_hash\":\"%.64s\"}]}", APPROVAL_KIT_EVENT,
-                   found + strlen("content_hash: "));
+                   "\"100000000000000000000000000000%02x\",\"content_hash\":\"%.64s\"}]}", post->post_id[15],
+                   found + strlen(label));
     (void)approval_kit_tool(test, POSTING_TOOL_APPROVE_PERIOD, args);
+    e2e_drain_editorial(approval_kit_bench(), 6);
+}
+
+static void period_draft_with_term(ctest_t *test, const char *term) {
+    static _Alignas(8) unsigned char room[EDITORIAL_RULE_TERM_BYTES + EDITORIAL_RULE_TERM_MAX];
+    const editorial_rule_week_batch week = {.channel = 1u, .enabled = 1u};
+    editorial_rule_term rule = {0};
+    const size_t len = strlen(term);
+    approval_kit_open(test, 1, EDITORIAL_CHAN_CAN_EDIT | EDITORIAL_CHAN_CAN_DELETE);
+    CHECK_EQ_I64(test, posting_bench_step(approval_kit_bench(), EDITORIAL_RULE_WEEK_BATCH_SET, &week, sizeof week), EVSTEP_DONE);
+    memcpy(&rule.term_bytes, &len, sizeof rule.term_bytes);
+    memcpy(room, &rule, EDITORIAL_RULE_TERM_BYTES);
+    memcpy(room + EDITORIAL_RULE_TERM_BYTES, term, len);
+    CHECK_EQ_I64(test, posting_bench_step(approval_kit_bench(), EDITORIAL_RULE_TERM_ADDED, room,
+                                          (uint32_t)(EDITORIAL_RULE_TERM_BYTES + len)), EVSTEP_DONE);
+    approval_kit_draft(test, 1);
+    period_of_the_draft(test);
+}
+
+static void t_a_week_approval_refuses_a_draft_with_a_term(ctest_t *test) {
+    period_draft_with_term(test, "dance");
+    CHECK_EQ_U64(test, approval_kit_count(EDITORIAL_POST_APPROVED), 0u);
+}
+
+static void t_a_week_approval_takes_the_draft_without_it(ctest_t *test) {
+    period_draft_with_term(test, "casino");
+    CHECK_EQ_U64(test, approval_kit_count(EDITORIAL_POST_APPROVED), 1u);
 }
 
 static void t_an_approval_of_a_period_names_the_field_and_the_words(ctest_t *test) {
     approval_draft_with_words(test, APPROVAL_GOOGLE, "Winter Casino Show", "winter-show-01-15");
-    approval_in_period(test);
+    period_of_the_draft(test);
     CHECK(test, approval_kit_says("approved=0 refused=1"));
     CHECK(test, approval_kit_says("refused: the event's name has a restricted term (\"Casino\"): change it in the calendar"));
 }
@@ -201,26 +229,18 @@ static void t_every_calendar_text_of_a_desk_plan_is_judged(ctest_t *test) {
 }
 
 CTEST_SUITE("posting_outgoing_system",
-            {"a_google_post_is_refused_for_a_term_in_the_event_name",
-             t_a_google_post_is_refused_for_a_term_in_the_event_name},
-            {"a_google_post_is_refused_for_a_term_in_the_page_address",
-             t_a_google_post_is_refused_for_a_term_in_the_page_address},
-            {"a_google_post_with_clean_calendar_words_is_approved",
-             t_a_google_post_with_clean_calendar_words_is_approved},
-            {"a_channel_that_sends_no_event_name_does_not_judge_it",
-             t_a_channel_that_sends_no_event_name_does_not_judge_it},
-            {"show_says_before_the_approval_why_it_will_be_refused",
-             t_show_says_before_the_approval_why_it_will_be_refused},
-            {"a_desk_ticket_price_is_refused_where_prices_are_forbidden",
-             t_a_desk_ticket_price_is_refused_where_prices_are_forbidden},
-            {"a_desk_free_entry_passes_where_prices_are_forbidden",
-             t_a_desk_free_entry_passes_where_prices_are_forbidden},
-            {"a_desk_ticket_price_passes_where_prices_are_allowed",
-             t_a_desk_ticket_price_passes_where_prices_are_allowed},
-            {"a_desk_plan_is_refused_for_a_term_in_the_lineup",
-             t_a_desk_plan_is_refused_for_a_term_in_the_lineup},
+            {"a_google_post_is_refused_for_a_term_in_the_event_name", t_a_google_post_is_refused_for_a_term_in_the_event_name},
+            {"a_google_post_is_refused_for_a_term_in_the_page_address", t_a_google_post_is_refused_for_a_term_in_the_page_address},
+            {"a_google_post_with_clean_calendar_words_is_approved", t_a_google_post_with_clean_calendar_words_is_approved},
+            {"a_channel_that_sends_no_event_name_does_not_judge_it", t_a_channel_that_sends_no_event_name_does_not_judge_it},
+            {"show_says_before_the_approval_why_it_will_be_refused", t_show_says_before_the_approval_why_it_will_be_refused},
+            {"a_desk_ticket_price_is_refused_where_prices_are_forbidden", t_a_desk_ticket_price_is_refused_where_prices_are_forbidden},
+            {"a_desk_free_entry_passes_where_prices_are_forbidden", t_a_desk_free_entry_passes_where_prices_are_forbidden},
+            {"a_desk_ticket_price_passes_where_prices_are_allowed", t_a_desk_ticket_price_passes_where_prices_are_allowed},
+            {"a_desk_plan_is_refused_for_a_term_in_the_lineup", t_a_desk_plan_is_refused_for_a_term_in_the_lineup},
             {"the_next_refusal_names_its_own_field", t_the_next_refusal_names_its_own_field},
-            {"an_approval_of_a_period_names_the_field_and_the_words",
-             t_an_approval_of_a_period_names_the_field_and_the_words},
-            {"every_calendar_text_of_a_desk_plan_is_judged",
-             t_every_calendar_text_of_a_desk_plan_is_judged})
+            {"an_approval_of_a_period_names_the_field_and_the_words", t_an_approval_of_a_period_names_the_field_and_the_words},
+            {"every_calendar_text_of_a_desk_plan_is_judged", t_every_calendar_text_of_a_desk_plan_is_judged},
+            {"a_week_approval_names_the_field_in_its_line", t_a_week_approval_names_the_field_in_its_line},
+            {"a_week_approval_refuses_a_draft_with_a_term", t_a_week_approval_refuses_a_draft_with_a_term},
+            {"a_week_approval_takes_the_draft_without_it", t_a_week_approval_takes_the_draft_without_it})

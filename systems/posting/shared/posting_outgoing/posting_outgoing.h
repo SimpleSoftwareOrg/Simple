@@ -56,13 +56,10 @@ typedef struct posting_outgoing_refusal {
     char quoted[POSTING_OUTGOING_QUOTE_MAX + 1];
 } posting_outgoing_refusal;
 
-/* The values point into the content, the post's text and the list itself. */
 void posting_outgoing_read(const posting_content_state *content, const posting_outgoing_post *post, posting_outgoing_list *list);
 
-/* The words found, cut at a whole character; a line break or other control sign becomes a space. */
 void posting_outgoing_quote(posting_outgoing_refusal *refusal, core_str_t found);
 
-/* What is wrong, the words found and where they are changed, without a full stop. 0 for a refusal that names no field. */
 size_t posting_outgoing_write(const posting_outgoing_refusal *refusal, char out[POSTING_OUTGOING_WORDS_MAX]);
 
 #endif

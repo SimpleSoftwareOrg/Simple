@@ -240,7 +240,6 @@ void rules_check_prices(const uint8_t *bytes, size_t length, rules_text_answer *
 bool rules_forbids_prices(const rules_state *state, uint8_t channel);
 void rules_check_post_text(const rules_state *state, const rules_post_text_req *request, rules_text_answer *out);
 uint8_t rules_posting_reason(uint8_t rules_reason);
-/* The first field of the list that the rules of the channel refuse: its rules_refuse_reason, else RULES_OK. */
 uint8_t rules_judge_outgoing(const rules_state *state, uint8_t channel, const posting_outgoing_list *list,
                              posting_outgoing_refusal *out);
 

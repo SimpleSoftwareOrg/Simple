@@ -137,6 +137,9 @@ static void t_a_term_split_by_runs_of_blanks_or_hidden_signs_is_found(ctest_t *t
     CHECK(test, !narrow_passes(test, "free\xe2\xa0\x80""drinks"));
     CHECK(test, !narrow_passes(test, "ca\xe2\x80\x8b""sino"));
     CHECK(test, !narrow_passes(test, "ca\xc2\xad""sino"));
+}
+
+static void t_a_term_beside_a_hidden_or_narrow_blank_is_found(ctest_t *test) {
     CHECK(test, !narrow_passes(test, "ca\xe2\x80\x85""s\xe2\x80\x86i\xe2\x80\x88no"));
     CHECK(test, !narrow_passes(test, "x\xe2\x80\x89""casino"));
     CHECK(test, !narrow_passes(test, "casino\xe2\x80\x8bx"));
@@ -224,6 +227,7 @@ CTEST_SUITE("rules_terms",
             {"invalid_term_inputs_refused", t_invalid_term_inputs_refused},
             {"a_term_split_by_narrow_spaces_is_found", t_a_term_split_by_narrow_spaces_is_found},
             {"an_ordinary_text_with_narrow_spaces_is_accepted", t_an_ordinary_text_with_narrow_spaces_is_accepted},
+            {"a_term_beside_a_hidden_or_narrow_blank_is_found", t_a_term_beside_a_hidden_or_narrow_blank_is_found},
             {"a_term_split_by_runs_of_blanks_or_hidden_signs_is_found", t_a_term_split_by_runs_of_blanks_or_hidden_signs_is_found},
             {"a_term_kept_with_other_blanks_is_read_the_same_way", t_a_term_kept_with_other_blanks_is_read_the_same_way},
             {"words_a_wide_blank_apart_are_two_words", t_words_a_wide_blank_apart_are_two_words},
