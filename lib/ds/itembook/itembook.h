@@ -13,6 +13,8 @@ enum {
     ITEMBOOK_BELOW_MOST = 64,
     ITEMBOOK_PAIRS_MOST = 8192,
     ITEMBOOK_ROWS_MOST = 32768,
+    ITEMBOOK_ENDED_MOST = 16384,
+    ITEMBOOK_ENDED_DAYS = 30,
     ITEMBOOK_TITLE_BYTES = 200,
     ITEMBOOK_HASH_BYTES = 32,
     ITEMBOOK_STAYS_MS = 604800000
@@ -23,6 +25,13 @@ typedef struct itembook_key {
     uint32_t cluster;
     uint32_t epoch;
 } itembook_key;
+
+typedef struct itembook_cause {
+    uint64_t number;
+    uint32_t project;
+    uint8_t kind;
+    uint8_t reserved[3];
+} itembook_cause;
 
 typedef enum {
     ITEMBOOK_WISH = 1,
@@ -67,6 +76,8 @@ typedef struct itembook_item {
     uint32_t title_length;
     uint8_t words_hash[ITEMBOOK_HASH_BYTES];
     char title[ITEMBOOK_TITLE_BYTES];
+    uint8_t cause_kind;
+    uint8_t reserved[7];
 } itembook_item;
 
 typedef struct itembook_move {
@@ -103,18 +114,35 @@ typedef struct itembook_row {
     uint32_t walk;
 } itembook_row;
 
+typedef struct itembook_ended {
+    itembook_cause cause;
+    itembook_key item;
+    uint64_t closed_ms;
+    itembook_how how;
+    uint32_t older;
+    uint32_t newer;
+    uint32_t reserved;
+} itembook_ended;
+
 typedef struct itembook_state {
     uint32_t open;
     uint32_t first_free;
     uint32_t pair_count;
     uint32_t pairs[ITEMBOOK_PAIRS_MOST];
     slotindex index;
+    uint32_t ended_count;
+    uint32_t oldest;
+    uint32_t newest;
+    itembook_ended ended[ITEMBOOK_ENDED_MOST];
+    slotindex ended_index;
 } itembook_state;
 
 _Static_assert(sizeof(itembook_key) == 16, "a key is 16 bytes");
-_Static_assert(sizeof(itembook_item) == 328, "an item is 328 bytes without a gap");
-_Static_assert(sizeof(itembook_row) == 392, "a row is 392 bytes without a gap");
-_Static_assert(sizeof(itembook_state) == 557068, "a state is 557,068 bytes without a gap");
+_Static_assert(sizeof(itembook_cause) == 16, "a cause is 16 bytes without a gap");
+_Static_assert(sizeof(itembook_item) == 336, "an item is 336 bytes without a gap");
+_Static_assert(sizeof(itembook_row) == 400, "a row is 400 bytes without a gap");
+_Static_assert(sizeof(itembook_ended) == 56, "an ended cause is 56 bytes without a gap");
+_Static_assert(sizeof(itembook_state) == 1998872, "a state is 1,998,872 bytes without a gap");
 
 typedef struct itembook {
     itembook_state *state;
@@ -151,12 +179,21 @@ typedef struct itembook_answer {
     itembook_key there;
 } itembook_answer;
 
+typedef struct itembook_known {
+    itembook_key item;
+    itembook_how how;
+} itembook_known;
+
+typedef enum { ITEMBOOK_WAITS_NOT = 0, ITEMBOOK_WAITS_BY_NEED, ITEMBOOK_WAITS_BY_DOUBLE } itembook_why;
+
 itembook_answer itembook_opened(const itembook *book, const itembook_item *fact);
 itembook_rc itembook_moved(const itembook *book, const itembook_move *fact);
 itembook_rc itembook_needs(const itembook *book, const itembook_need *fact);
 itembook_rc itembook_closed(const itembook *book, const itembook_close *fact);
 uint32_t itembook_sweep(const itembook *book, uint64_t now_ms);
 const itembook_row *itembook_find(const itembook *book, const itembook_key *key);
+itembook_known itembook_knows(const itembook *book, const itembook_cause *cause, uint64_t now_ms);
 bool itembook_waits(const itembook *book, const itembook_key *key);
+itembook_why itembook_waits_for(const itembook *book, const itembook_key *item, const itembook_key *other);
 
 #endif

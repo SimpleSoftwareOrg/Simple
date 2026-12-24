@@ -3,6 +3,7 @@ load("@gate//rules:c.bzl", "c_fuzz", "c_library", "c_test")
 c_library(
     name = "itembook",
     srcs = [
+        "src/itembook_cause.c",
         "src/itembook_close.c",
         "src/itembook_find.c",
         "src/itembook_open.c",
@@ -32,5 +33,9 @@ c_test(name = "itembook_wait_test", srcs = ["tests/itembook_wait_test.c"], deps 
 c_test(name = "itembook_close_test", srcs = ["tests/itembook_close_test.c"], deps = [":itembook_kit"])
 
 c_test(name = "itembook_sweep_test", srcs = ["tests/itembook_sweep_test.c"], deps = [":itembook_kit"])
+
+c_test(name = "itembook_cause_test", srcs = ["tests/itembook_cause_test.c"], deps = [":itembook_kit"])
+
+c_test(name = "itembook_double_test", srcs = ["tests/itembook_double_test.c"], deps = [":itembook_kit"])
 
 c_fuzz(name = "itembook_fuzz", srcs = ["tests/itembook_fuzz.c"], deps = [":itembook"])

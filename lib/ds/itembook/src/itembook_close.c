@@ -23,8 +23,9 @@ itembook_rc itembook_closed(const itembook *book, const itembook_close *fact) {
     if (row->how != ITEMBOOK_OPEN) return ITEMBOOK_ITEM_CLOSED;
     if (fact->how < ITEMBOOK_APPROVED || fact->how > ITEMBOOK_ALREADY_DONE) return ITEMBOOK_UNKNOWN_VALUE;
     if (row->open_children != 0) return ITEMBOOK_CHILD_IS_OPEN;
+    if (fact->how == ITEMBOOK_DOUBLE) itembook_hand_over(book, slot, &fact->other);
     close_row(book, row, fact);
-    itembook_unlist_cause(book, slot);
+    itembook_end_cause(book, slot);
     itembook_drop_pairs(book->state, slot);
     book->state->open--;
     return ITEMBOOK_APPLIED;
