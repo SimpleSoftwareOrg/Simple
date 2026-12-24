@@ -110,11 +110,11 @@ static void check_never_started(ctest_t *test, uint8_t engine) {
     }
 }
 
-static void t_a_follow_up_whose_agent_never_started_is_not_published_with_opencode(ctest_t *test) {
+static void t_a_never_started_note_with_opencode_is_not_published(ctest_t *test) {
     check_never_started(test, AGAIN_OPENCODE);
 }
 
-static void t_a_follow_up_whose_agent_never_started_is_not_published_with_agy(ctest_t *test) {
+static void t_a_never_started_note_with_agy_is_not_published(ctest_t *test) {
     check_never_started(test, AGAIN_AGY);
 }
 
@@ -183,10 +183,10 @@ static void t_a_report_that_repeats_the_note_is_shown_with_agy(ctest_t *test) {
 }
 
 CTEST_SUITE("factory_again",
-            {"a_follow_up_whose_agent_never_started_is_not_published_with_opencode",
-             t_a_follow_up_whose_agent_never_started_is_not_published_with_opencode},
-            {"a_follow_up_whose_agent_never_started_is_not_published_with_agy",
-             t_a_follow_up_whose_agent_never_started_is_not_published_with_agy},
+            {"a_never_started_note_with_opencode_is_not_published",
+             t_a_never_started_note_with_opencode_is_not_published},
+            {"a_never_started_note_with_agy_is_not_published",
+             t_a_never_started_note_with_agy_is_not_published},
             {"a_follow_up_with_opencode_goes_the_whole_way", t_a_follow_up_with_opencode_goes_the_whole_way},
             {"a_follow_up_with_agy_goes_the_whole_way", t_a_follow_up_with_agy_goes_the_whole_way},
             {"the_note_with_opencode_is_only_in_the_brief", t_the_note_with_opencode_is_only_in_the_brief},
