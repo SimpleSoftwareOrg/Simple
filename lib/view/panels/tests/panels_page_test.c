@@ -106,6 +106,8 @@ static void t_panels_in_sides_and_tiles_are_open_too(ctest_t *test) {
     CHECK(test, kit_has("runsC_l001") && kit_has("costC_l001") && kit_has("p05C_l001"));
     CHECK(test, strstr(kit_sent(), "\"closed\":[{\"title\":\"runs_tab\",\"change\":\"add runs_tab\"},"
                                    "{\"title\":\"p06\",\"change\":\"add p06\"}]") != NULL);
+    CHECK(test, kit_can_take("add p06 side left"));
+    CHECK(test, !kit_can_take("add gone side left"));
     CHECK_EQ_I64(test, kit_show("left(280:tabs(cost));tabs(gone)"), A2UI_VIEW_OK);
     CHECK_EQ_STR(test, layout_shown(), "\"tabs(runs)\"");
 }
@@ -162,8 +164,8 @@ static void t_a_panel_draws_only_under_its_own_name(ctest_t *test) {
 static void t_only_a_panel_of_the_table_may_be_added(ctest_t *test) {
     kit_begin();
     kit_table_ends_before("p04");
-    CHECK(test, kit_can_take("add runs") && kit_can_take("add runs_tab left runs") && kit_can_take("add runs side left"));
-    CHECK(test, !kit_can_take("add p04") && !kit_can_take("add ghost left runs") && !kit_can_take("add ghost side left"));
+    CHECK(test, kit_can_take("add runs") && kit_can_take("add runs_tab left runs"));
+    CHECK(test, !kit_can_take("add p04") && !kit_can_take("add ghost left runs"));
     CHECK(test, !kit_can_take("add") && !kit_can_take("add  runs"));
     CHECK(test, kit_can_take("close ghost") && kit_can_take("undo") && kit_can_take("share 1 300"));
 }
