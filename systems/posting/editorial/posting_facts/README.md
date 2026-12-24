@@ -17,7 +17,6 @@ The selector keeps the name it had while it belonged to `posting_view`.
 | File in `src/` | Content |
 |---|---|
 | `posting_facts_names.c` | channel name, event date and title at the end of a row, and the rank of a row by its event |
-| `posting_facts_seen.c` | whether Simple can look at a channel, and whether a look has seen the post online |
 | `posting_facts_missed.c` | posts that missed their time |
 | `posting_facts_rows.c` | rows whose event has begun, is over, or is again as it was when the post went online, and need nobody, and the one line for posts that were not sent; a withdrawn post that a new text will correct in place is not to be removed any more; `approval_lost` stays away while the same post has the alert about its old message |
 | `posting_facts_stopped.c` | publications that wait because their channel is disabled, stopped, switched off or paused, or because the bot takes no call, and refusals in words |

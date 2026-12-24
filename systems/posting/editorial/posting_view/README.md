@@ -96,7 +96,7 @@ The reply buffer and the picture lines are in `../posting_lines`, the words that
 - `where`: lists channels, post states, publication states, and live addresses for one event, sorted by channel,
   language, and `post_id`. A live publication whose channel cannot be asked per `posting.content` prints
   `watch=unwatched (channel cannot be asked)`. `show` and `where` print `confirmed=` only for a channel that Simple can look at
-  (`../posting_facts/src/posting_facts_seen.c`); a live one with `confirmed=0` says `note=in review by Google, not yet seen online`
+  (`src/posting_view_seen.c`); a live one with `confirmed=0` says `note=in review by Google, not yet seen online`
   or `note=not yet seen online, look there`. A live publication with an `editorial.pub_marks` gone mark prints
   `gone=1 gone_utc=<seconds>` (`not_found=1 not_found_utc=<seconds>` when a person typed its number) and keeps its address.
   A publication with a `pub_follow` mark prints

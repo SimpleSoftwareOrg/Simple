@@ -1,5 +1,5 @@
 #include "systems/posting/channels/catalog/channels_catalog.h"
-#include "systems/posting/editorial/posting_facts/posting_facts.h"
+#include "systems/posting/editorial/posting_view/src/posting_view_internal.h"
 #include "systems/posting/shared/posting_phase/posting_phase.h"
 
 static bool has_looks(const posting_content_channel *channel) {

@@ -116,9 +116,6 @@ bool posting_view_facts_post_held(const posting_view_facts *facts, const posts_e
 bool posting_view_facts_pub_id(const posts_entry *entry, uint8_t out[EDITORIAL_ID_BYTES]);
 const posting_alert_record *posting_view_missed(const posting_view_facts *facts, const posts_entry *entry);
 void posting_view_append_missed(posting_view_buf *buf, const posting_view_facts *facts, const posting_alert_record *missed);
-bool posting_view_is_watched(const posting_view_facts *facts, uint8_t channel);
-void posting_view_put_unseen(posting_view_buf *buf, const posting_view_facts *facts);
-void posting_view_put_seen(posting_view_buf *buf, const posting_view_facts *facts, const publications_channel_view *item);
 bool posting_facts_is_online(const posting_view_facts *facts, const uint8_t post_id[EDITORIAL_ID_BYTES]);
 bool posting_facts_goes_nowhere(const posting_view_facts *facts, const posts_entry *entry);
 bool posting_facts_only_the_place_changed(const posting_view_facts *facts, const posts_entry *entry);
