@@ -10,8 +10,10 @@ A library's name stands in front of each of its entries (`lib/rt/evcat` refuses 
 | Index | Entry | In the plan | Bytes | Text behind it | Who writes it |
 |---|---|---|---|---|---|
 | 0 | `acts.asked` | `act.asked` | 64 | text shown (2,048), scope (128) | the system that wants the act |
-| 1 | `acts.agreed` | `act.agreed` | 32 | the proof: random bytes (32), device data (256), client data (1,024), signature (72) | the driver of the sign-in pages after a checked touch, and nobody else |
+| 1 | `acts.agreed` | `act.agreed` | 32 | the proof: random bytes (32), device data (256), client data (1,024), signature (72) | the driver of the sign-in pages after a checked touch, and nobody else; **only the module `acts` hears it** |
 | 2 | `acts.ended` | `act.ended` | 24 |  | the driver of the sign-in pages or the module that asks (refused), the module `acts` (late, or refused), the asking system (withdrawn, done, failed) |
+| 3 | `acts.accepted` | | 88 | | the module `acts`, and nobody else: a yes counts. **This is what an asker waits for** |
+| 4 | `acts.not_counted` | | 32 | | the module `acts`, and nobody else: a yes does not count, and why; the act stays as it was |
 
 ## Fields
 
@@ -22,6 +24,8 @@ Each field with its place, type and range. A field without a range takes every v
 | `asked` | 0 `subject_digest` u8[32]; 32 `until_us` i64, 1 to 2^63 - 1; 40 `reference` u64; 48 `asker` u32; 52 `whose` u32; 56 `kind` u16, 1 to 11; 58 `text_bytes` u16, 1 to 2,048; 60 `scope_bytes` u16, 0 to 128; 62 `asker_class` u8, 1 to 3; 63 `asking_part` u8, 1 to 5 |
 | `agreed` | 0 `act` u64, 1 to 2^63 - 1; 8 `reference` u64; 16 `person` u32, not 0; 20 `key` u32, not 0; 24 `random_bytes` u8, always 32; 25 `asking_part` u8, 1 to 5; 26 `device_bytes` u16, 37 to 256; 28 `client_bytes` u16, 1 to 1,024; 30 `signature_bytes` u16, 8 to 72 |
 | `ended` | 0 `act` u64, 1 to 2^63 - 1; 8 `reference` u64; 16 `by_person` u32; 20 `how` u8, 1 to 5; 21 `asking_part` u8, 1 to 5; 22 `reserved` u8[2] |
+| `accepted` | 0 `subject_digest` u8[32]; 32 `until_us` i64, 1 to 2^63 - 1; 40 `act` u64, 1 to 2^63 - 1; 48 `reference` u64; 56 `asker` u32; 60 `whose` u32; 64 `person` u32, not 0; 68 `kind` u16, 1 to 11; 70 `asker_class` u8, 1 to 3; 71 `asking_part` u8, 1 to 5; 72 `spare_number` u64, 80 `spare_mark` u32, 84 `spare_code` u32, each 0 to 0 |
+| `not_counted` | 0 `act` u64, 1 to 2^63 - 1; 8 `reference` u64; 16 `person` u32, not 0; 20 `why` u8, 1 to 6; 21 `asking_part` u8, 1 to 5; 22 `spare_code` u16, 24 `spare_number` u64, each 0 to 0 |
 
 ## Meaning of the fields
 
@@ -49,6 +53,14 @@ Each field with its place, type and range. A field without a range takes every v
   1,024, the most that is read of it), the signature (8 to 72). A record without one of them is refused. A proof is no secret: it is
   good for one challenge only. `random_bytes` is always 32. It stands where the plan has a spare byte, because all lengths together
   must give the text behind the event.
+- **`accepted`** repeats digest, reference, asker, class, `whose`, kind and asking part of `asked` as they were stored, so an asker in another system
+  needs no second event. `person` is who agreed. `until_us` is the first moment at which the yes is no longer good. `asker`, `whose` and `reference`
+  can be 0 and mean the same as in `asked`; no other field of it is ever 0.
+- **`not_counted`** repeats `act`, `reference`, `asking_part` and `person` of the `agreed` it answers, also when they fit no act. `why`: 1 no right
+  (not in the list, not theirs, no passkey of this person, an owner without a second one), 2 the act is over, 3 it has its yes already, 4 no such
+  act is open, 5 reference or asking part belong to another question, 6 the time is not known. New reasons come behind them.
+- **The spare fields** of both are plain fields that take only 0 today. 0 means "nothing said". Their range can grow, their place and hash cannot
+  change. A reader that knows no meaning for a value treats it like 0.
 - `how` in `ended`: 1 refused, 2 late, 3 withdrawn, 4 done, 5 failed. `by_person` is who ended it, 0 for nobody.
 
 `lib/rt/evcat` checks the ranges. It cannot check one event against another: a reference that differs from the question's is for the
@@ -57,7 +69,7 @@ module to refuse.
 ## State types
 
 `acts_waiting` (144,904 bytes) holds 64 rows `acts_open` (2,264); the first `count` are in use. `person` and `agreed_us` say who agreed and
-when, 0 while nobody has. A zeroed table is the empty one. State types are not part of the lock.
+when, 0 while nobody has. `until_us` is the end of the act, and after the yes the end of the yes. A zeroed table is the empty one. State types are not part of the lock.
 An application provides 144,904 bytes of static memory for them; its group, window and step hold no state (`lib/mod/members/catalog`).
 
 ## Rules to read the list by
@@ -67,16 +79,26 @@ because modules and the edge may use a library catalog and not the module. **Who
 
 | Question | Answer |
 |---|---|
-| `acts_may_ask` | is this question new, known already, too late, or is there no place for it |
+| `acts_may_ask` | is this question new, known already, too late, or is there no place for it; acts that are over do not count |
 | `acts_may_agree` | may this person agree to this act now, or why not |
 | `acts_yes_fits` | does this yes belong to an open act that waits for it, at this time |
 | `acts_yes_allowed` | is the passkey of the yes one of this person, and may the person agree |
 | `acts_yes_good` | may the act be done now: it has its yes, and 10 minutes are not over |
-| `acts_end_asked`, `acts_end_of` | the end of a question, 7 days at most; the end of an act, 10 minutes after its yes |
+| `acts_end_asked`, `acts_end_agreed` | the end of a question, 7 days at most; the end of a yes, 10 minutes after it |
+| `acts_over` | is this act over; a row stays in the list until the clock comes |
+| `acts_wiring_good` | does an application keep to who hears and writes what (below) |
 | `acts_listed` | the open acts one after the other, without those behind a question to a person |
+
+## Who hears what
+
+Every asker, in this or another system, hears `accepted` and `ended`; the page that asked for the touch hears `not_counted`. `agreed` is for the module
+`acts` alone. The runtime cannot say so: `lib/rt/evcat` refuses an internal event in a library catalog, and an internal event may only
+not cross a subsystem, while other modules of it still hear it. So `acts_wiring_good` answers it for a whole application: no route, no outlet and no
+other module takes `agreed`, no other module writes one of these three, and no driver pushes `accepted` or `not_counted`. **The wiring test of each
+application that links the module `acts` has to call it.** Nothing forces that yet.
 
 ## Files
 
 `acts.lock` is the output of `python3 -I -B tools/evlock.py write lib/mod/acts/catalog`; `acts_lock_test` holds it to the catalog.
 `acts_payload_test` tries for each entry its smallest and largest record, wrong lengths, each spare byte and each range at its edges. `acts_rules_test`
-tries the rules at their edges.
+tries the rules at their edges, `acts_wiring_test` each way on which `agreed` could get out.

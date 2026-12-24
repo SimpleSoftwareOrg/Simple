@@ -12,12 +12,16 @@ typedef struct story {
     uint32_t crash;
     uint32_t done;
     uint32_t heard[HOWS];
+    uint32_t accepted;
+    uint32_t refused;
     bool holds;
 } story;
 
 static acts_waiting before;
 
 static void listen(story *told) {
+    told->accepted += acts_bench_count(ACTS_BENCH_ACCEPTED);
+    told->refused += acts_bench_count(ACTS_BENCH_NOT_COUNTED);
     for (uint32_t index = 0; index < evtest_output_count(&acts_bench_kit()->bench); index++) {
         const unsigned char *payload = NULL;
         acts_ended ended;
@@ -33,6 +37,7 @@ static void perhaps_crash(story *told, int64_t now_us) {
     before = *acts_bench_waiting();
     told->holds = told->holds && evtest_kit_start(acts_bench_kit(), 2, now_us) == EVTEST_OK &&
                   acts_bench_count(ACTS_BENCH_ENDED) == 0u &&
+                  acts_bench_count(ACTS_BENCH_ACCEPTED) == 0u && acts_bench_count(ACTS_BENCH_NOT_COUNTED) == 0u &&
                   memcmp(&before, acts_bench_waiting(), sizeof before) == 0;
 }
 
@@ -85,8 +90,10 @@ static void t_a_restart_at_every_event_does_nothing_twice_and_loses_nothing(ctes
         CHECK(test, told.holds);
         CHECK_EQ_U64(test, told.place, PLACES);
         CHECK_EQ_U64(test, told.done, 1);
-        CHECK_EQ_U64(test, told.heard[ACTS_LATE], 1);
-        CHECK_EQ_U64(test, told.heard[ACTS_REFUSED], 1);
+        CHECK_EQ_U64(test, told.accepted, 1);
+        CHECK_EQ_U64(test, told.refused, 2);
+        CHECK_EQ_U64(test, told.heard[ACTS_LATE], 2);
+        CHECK_EQ_U64(test, told.heard[ACTS_REFUSED], 0);
         CHECK_EQ_U64(test, acts_bench_waiting()->count, 0);
     }
 }

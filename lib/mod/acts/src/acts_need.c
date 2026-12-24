@@ -19,7 +19,7 @@ clockwake_need acts_need(const acts_waiting *waiting, int64_t time_us) {
     if (waiting->count == 0u) return none;
     if (time_us == INT64_MIN) return clockwake_data(0, false);
     for (uint32_t index = 0; index < acts_held(waiting); index++) {
-        int64_t end_us = acts_end_of(&waiting->rows[index]);
+        int64_t end_us = waiting->rows[index].until_us;
         if (end_us < first_us) first_us = end_us;
     }
     return clockwake_data(seconds_until(first_us, time_us), true);

@@ -7,6 +7,7 @@
 #include "lib/mod/acts/catalog/acts_catalog.h"
 #include "lib/mod/members/catalog/members_catalog.h"
 #include "lib/mod/passkeys/catalog/passkeys_catalog.h"
+#include "lib/rt/evdecl/evdecl.h"
 
 enum { ACTS_FROM_ONE_ASKER_MOST = 16, ACTS_WAIT_DAYS = 7, ACTS_USE_MINUTES = 10 };
 
@@ -43,12 +44,15 @@ const acts_open *acts_of(const acts_waiting *waiting, uint64_t act);
 const acts_open *acts_listed(const acts_waiting *waiting, uint32_t index);
 
 int64_t acts_end_asked(int64_t wanted_us, int64_t asked_us);
-int64_t acts_end_of(const acts_open *act);
+int64_t acts_end_agreed(int64_t agreed_us);
+bool acts_over(const acts_open *act, int64_t now_us);
 bool acts_yes_good(const acts_open *act, int64_t now_us);
 
 acts_asking acts_may_ask(const acts_waiting *waiting, const acts_asked *event, int64_t now_us);
 acts_answer acts_may_agree(const acts_rights *rights, const acts_open *act, uint32_t person);
 acts_answer acts_yes_fits(const acts_waiting *waiting, const acts_agreed *event, int64_t now_us);
 acts_answer acts_yes_allowed(const acts_rights *rights, const acts_open *act, const acts_agreed *event);
+
+bool acts_wiring_good(const ev_application *application);
 
 #endif

@@ -10,13 +10,14 @@ c_library(
 
 c_library(
     name = "rules",
-    srcs = ["src/acts_rules_open.c", "src/acts_rules_yes.c"],
+    srcs = ["src/acts_rules_open.c", "src/acts_rules_wiring.c", "src/acts_rules_yes.c"],
     headers = ["acts_rules.h"],
     deps = ["//lib/mod/passkeys/catalog:rules"],
     exported_deps = [
         ":catalog",
         "//lib/mod/members/catalog:catalog",
         "//lib/mod/passkeys/catalog:catalog",
+        "//lib/rt/evdecl:evdecl",
     ],
     visibility = ["PUBLIC"],
 )
@@ -38,5 +39,11 @@ c_test(
 c_test(
     name = "acts_rules_test",
     srcs = ["tests/acts_rules_test.c"],
+    deps = [":rules"],
+)
+
+c_test(
+    name = "acts_wiring_test",
+    srcs = ["tests/acts_wiring_test.c"],
     deps = [":rules"],
 )

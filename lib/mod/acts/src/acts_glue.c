@@ -35,10 +35,10 @@ static void acts_waiting_thunk_asked(void *state, const ev_head *head, const uns
     acts_waiting_on_asked(state, head, &event, tail);
 }
 
-static void acts_waiting_thunk_agreed(void *state, const ev_head *head, const unsigned char *payload) {
-    acts_agreed event;
+static void acts_waiting_thunk_accepted(void *state, const ev_head *head, const unsigned char *payload) {
+    acts_accepted event;
     memcpy(&event, payload, sizeof event);
-    acts_waiting_on_agreed(state, head, &event);
+    acts_waiting_on_accepted(state, head, &event);
 }
 
 static void acts_waiting_thunk_ended(void *state, const ev_head *head, const unsigned char *payload) {
@@ -65,15 +65,17 @@ static void acts_clock_thunk_wake(void *state, const ev_head *head, const unsign
     acts_clock_on_wake(state, head, &event);
 }
 
-static const ev_entry *const acts_slots[] = {&acts_asked_entry, &acts_agreed_entry, &acts_ended_entry, &clock_tick_entry, &clock_wake_entry};
+static const ev_entry *const acts_slots[] = {&acts_asked_entry,       &acts_agreed_entry, &acts_ended_entry, &acts_accepted_entry,
+                                             &acts_not_counted_entry, &clock_tick_entry,  &clock_wake_entry};
 
 static const ev_emit acts_asked_emits[] = {
-    {.kind = ACTS_SLOT_ENDED, .most = 1, .entry = &acts_ended_entry},
+    {.kind = ACTS_SLOT_ENDED, .most = ACTS_OPEN_MOST, .entry = &acts_ended_entry},
     {.kind = ACTS_SLOT_WAKE, .most = 1, .entry = &clock_wake_entry},
 };
 
 static const ev_emit acts_agreed_emits[] = {
-    {.kind = ACTS_SLOT_ENDED, .most = 1, .entry = &acts_ended_entry},
+    {.kind = ACTS_SLOT_ACCEPTED, .most = 1, .entry = &acts_accepted_entry},
+    {.kind = ACTS_SLOT_NOT_COUNTED, .most = 1, .entry = &acts_not_counted_entry},
     {.kind = ACTS_SLOT_WAKE, .most = 1, .entry = &clock_wake_entry},
 };
 
@@ -99,7 +101,7 @@ static const ev_handler acts_handlers[] = {
 
 static const ev_fold acts_waiting_folds[] = {
     {.kind = ACTS_SLOT_ASKED, .least = sizeof(acts_asked), .entry = &acts_asked_entry, .fold = acts_waiting_thunk_asked},
-    {.kind = ACTS_SLOT_AGREED, .least = sizeof(acts_agreed), .entry = &acts_agreed_entry, .fold = acts_waiting_thunk_agreed},
+    {.kind = ACTS_SLOT_ACCEPTED, .least = sizeof(acts_accepted), .entry = &acts_accepted_entry, .fold = acts_waiting_thunk_accepted},
     {.kind = ACTS_SLOT_ENDED, .least = sizeof(acts_ended), .entry = &acts_ended_entry, .fold = acts_waiting_thunk_ended},
 };
 
@@ -160,6 +162,22 @@ const passkeys_keys *acts_read_keys(const ev_view *view) {
 
 bool acts_emit_ended(ev_out *out, const acts_ended *event) {
     unsigned char *payload = ev_reserve(out, ACTS_SLOT_ENDED, sizeof *event);
+    if (payload == NULL) return false;
+    memcpy(payload, event, sizeof *event);
+    ev_commit(out);
+    return true;
+}
+
+bool acts_emit_accepted(ev_out *out, const acts_accepted *event) {
+    unsigned char *payload = ev_reserve(out, ACTS_SLOT_ACCEPTED, sizeof *event);
+    if (payload == NULL) return false;
+    memcpy(payload, event, sizeof *event);
+    ev_commit(out);
+    return true;
+}
+
+bool acts_emit_not_counted(ev_out *out, const acts_not_counted *event) {
+    unsigned char *payload = ev_reserve(out, ACTS_SLOT_NOT_COUNTED, sizeof *event);
     if (payload == NULL) return false;
     memcpy(payload, event, sizeof *event);
     ev_commit(out);

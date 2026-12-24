@@ -3,6 +3,13 @@
 #include "lib/mod/acts/src/acts_glue.h"
 #include "lib/mod/acts/src/acts_inner.h"
 
+const acts_open *acts_first_over(const acts_waiting *waiting, int64_t now_us) {
+    for (uint32_t index = 0; index < acts_held(waiting); index++) {
+        if (acts_over(&waiting->rows[index], now_us)) return &waiting->rows[index];
+    }
+    return NULL;
+}
+
 void acts_drop(acts_waiting *waiting, uint64_t act) {
     const acts_open *found = acts_of(waiting, act);
     uint32_t last = acts_held(waiting) - 1u;
@@ -18,9 +25,18 @@ static bool texts_fit(const acts_asked *event, ev_bytes tail) {
     return tail.bytes != NULL && (uint32_t)event->text_bytes + event->scope_bytes <= tail.len;
 }
 
+static void drop_over(acts_waiting *waiting, int64_t now_us) {
+    const acts_open *row = acts_first_over(waiting, now_us);
+    while (row != NULL) {
+        acts_drop(waiting, row->act);
+        row = acts_first_over(waiting, now_us);
+    }
+}
+
 void acts_waiting_on_asked(acts_waiting *state, const ev_head *head, const acts_asked *event, ev_bytes tail) {
     acts_open *row;
     if (acts_may_ask(state, event, head->time_us) != ACTS_IS_NEW || !texts_fit(event, tail)) return;
+    drop_over(state, head->time_us);
     row = &state->rows[state->count];
     memset(row, 0, sizeof *row);
     row->act = head->seq;
@@ -39,18 +55,22 @@ void acts_waiting_on_asked(acts_waiting *state, const ev_head *head, const acts_
     state->count++;
 }
 
-void acts_waiting_on_agreed(acts_waiting *state, const ev_head *head, const acts_agreed *event) {
+static bool same_act(const acts_open *row, uint64_t reference, uint8_t asking_part) {
+    return row != NULL && row->reference == reference && row->asking_part == asking_part;
+}
+
+void acts_waiting_on_accepted(acts_waiting *state, const ev_head *head, const acts_accepted *event) {
     const acts_open *found = acts_of(state, event->act);
     acts_open *row;
-    if (found == NULL || acts_yes_fits(state, event, head->time_us) != ACTS_COUNTS) return;
+    if (!same_act(found, event->reference, event->asking_part) || found->person != 0u) return;
     row = &state->rows[found - state->rows];
     row->person = event->person;
     row->agreed_us = head->time_us;
+    row->until_us = event->until_us;
 }
 
 void acts_waiting_on_ended(acts_waiting *state, const ev_head *head, const acts_ended *event) {
     const acts_open *row = acts_of(state, event->act);
     (void)head;
-    if (row == NULL || row->reference != event->reference || row->asking_part != event->asking_part) return;
-    acts_drop(state, event->act);
+    if (same_act(row, event->reference, event->asking_part)) acts_drop(state, event->act);
 }

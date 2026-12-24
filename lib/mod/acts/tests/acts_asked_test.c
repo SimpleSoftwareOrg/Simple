@@ -64,6 +64,42 @@ static void t_the_same_question_is_the_same_act(ctest_t *test) {
     CHECK_EQ_U64(test, open_after(&event), 5);
 }
 
+static void t_the_first_text_and_end_stay_when_a_question_comes_again(ctest_t *test) {
+    acts_asked event = acts_bench_question(ACTS_DELETE, ACTS_PART_MONEY, 1);
+    int64_t end_us = event.until_us;
+    const acts_open *row;
+    uint64_t act;
+    CHECK(test, acts_bench_open(false));
+    act = acts_bench_ask_with(&event, "First.", "one", acts_bench_t0);
+    event.until_us = acts_bench_t0 + acts_bench_minute_us;
+    event.whose = 3;
+    CHECK(test, acts_bench_ask_with(&event, "Another text.", "other", acts_bench_t0 + 1) != 0u);
+    row = acts_bench_row(act);
+    CHECK(test, row != NULL && acts_bench_waiting()->count == 1u);
+    CHECK_EQ_I64(test, row->until_us, end_us);
+    CHECK_EQ_U64(test, row->text_bytes, 6);
+    CHECK_EQ_U64(test, row->scope_bytes, 3);
+    CHECK_EQ_U64(test, row->whose, 0);
+    CHECK(test, memcmp(row->text, "First.", 6) == 0 && memcmp(row->scope, "one", 3) == 0);
+}
+
+static void t_a_question_whose_act_is_over_is_new_before_the_clock_comes(ctest_t *test) {
+    acts_asked event = acts_bench_question(ACTS_DELETE, ACTS_PART_MONEY, 1);
+    uint64_t first;
+    uint64_t second;
+    event.until_us = acts_bench_t0 + 5;
+    CHECK(test, acts_bench_open(false));
+    first = acts_bench_ask(&event);
+    event.until_us = acts_bench_t0 + 9;
+    CHECK_EQ_I64(test, acts_may_ask(acts_bench_waiting(), &event, acts_bench_t0 + 4), ACTS_IS_KNOWN);
+    CHECK_EQ_I64(test, acts_may_ask(acts_bench_waiting(), &event, acts_bench_t0 + 5), ACTS_IS_NEW);
+    second = acts_bench_ask_with(&event, "Again.", "", acts_bench_t0 + 5);
+    CHECK_EQ_U64(test, acts_bench_said(first), ACTS_LATE);
+    CHECK_EQ_U64(test, acts_bench_said(second), 0);
+    CHECK(test, acts_bench_row(first) == NULL && acts_bench_row(second) != NULL);
+    CHECK_EQ_U64(test, acts_bench_waiting()->count, 1);
+}
+
 static void t_the_same_question_after_its_end_is_a_new_act(ctest_t *test) {
     uint64_t first = acts_bench_open(false) ? ask_for(ACTS_PART_QUESTIONS, 1) : 0u;
     uint64_t second;
@@ -113,6 +149,23 @@ static void t_the_65th_is_refused_and_nobody_is_pushed_out(ctest_t *test) {
     CHECK_EQ_U64(test, acts_bench_waiting()->count, 0);
 }
 
+static void t_acts_that_are_over_take_no_place(ctest_t *test) {
+    acts_asked event = acts_bench_question(ACTS_DELETE, ACTS_PART_APPLICATION, 1000);
+    int64_t end_us = acts_bench_t0 + acts_bench_week_us;
+    uint64_t act;
+    event.until_us = INT64_MAX;
+    event.asker = 1;
+    CHECK(test, acts_bench_open(false));
+    for (uint32_t asker = 1; asker <= 4u; asker++) CHECK(test, fill(asker * 100u, ACTS_FROM_ONE_ASKER_MOST, asker));
+    CHECK_EQ_I64(test, acts_may_ask(acts_bench_waiting(), &event, end_us - 1), ACTS_ASKER_FULL);
+    CHECK_EQ_I64(test, acts_may_ask(acts_bench_waiting(), &event, end_us), ACTS_IS_NEW);
+    act = acts_bench_ask_with(&event, "New.", "", end_us);
+    CHECK_EQ_U64(test, acts_bench_count(ACTS_BENCH_ENDED), ACTS_OPEN_MOST);
+    CHECK_EQ_U64(test, acts_bench_said(act), 0);
+    CHECK_EQ_U64(test, acts_bench_waiting()->count, 1);
+    CHECK_EQ_U64(test, acts_bench_waiting()->rows[0].act, act);
+}
+
 static void t_an_act_waits_seven_days_at_most(ctest_t *test) {
     acts_asked event = acts_bench_question(ACTS_DELETE, ACTS_PART_APPLICATION, 1);
     event.until_us = INT64_MAX;
@@ -157,6 +210,11 @@ static void t_an_act_behind_a_question_is_not_in_the_list_of_open_ones(ctest_t *
 CTEST_SUITE("acts_asked", {"the_text_is_kept_whole", t_the_text_is_kept_whole},
             {"the_act_says_who_asks_for_what", t_the_act_says_who_asks_for_what},
             {"the_same_question_is_the_same_act", t_the_same_question_is_the_same_act},
+            {"the_first_text_and_end_stay_when_a_question_comes_again",
+             t_the_first_text_and_end_stay_when_a_question_comes_again},
+            {"a_question_whose_act_is_over_is_new_before_the_clock_comes",
+             t_a_question_whose_act_is_over_is_new_before_the_clock_comes},
+            {"acts_that_are_over_take_no_place", t_acts_that_are_over_take_no_place},
             {"the_same_question_after_its_end_is_a_new_act", t_the_same_question_after_its_end_is_a_new_act},
             {"the_17th_of_one_asker_is_refused", t_the_17th_of_one_asker_is_refused},
             {"the_65th_is_refused_and_nobody_is_pushed_out", t_the_65th_is_refused_and_nobody_is_pushed_out},

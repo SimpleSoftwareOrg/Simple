@@ -43,6 +43,15 @@ enum { ACTS_ASKER_PERSON = 1, ACTS_ASKER_AGENT = 2, ACTS_ASKER_MACHINE = 3 };
 
 enum { ACTS_REFUSED = 1, ACTS_LATE = 2, ACTS_WITHDRAWN = 3, ACTS_DONE = 4, ACTS_FAILED = 5 };
 
+enum {
+    ACTS_WHY_NO_RIGHT = 1,
+    ACTS_WHY_OVER = 2,
+    ACTS_WHY_AGREED_ALREADY = 3,
+    ACTS_WHY_NO_SUCH_ACT = 4,
+    ACTS_WHY_OTHER_QUESTION = 5,
+    ACTS_WHY_NO_TIME = 6
+};
+
 typedef struct acts_asked {
     uint8_t subject_digest[ACTS_DIGEST_BYTES];
     int64_t until_us;
@@ -76,6 +85,32 @@ typedef struct acts_ended {
     uint8_t asking_part;
     uint8_t reserved[2];
 } acts_ended;
+
+typedef struct acts_accepted {
+    uint8_t subject_digest[ACTS_DIGEST_BYTES];
+    int64_t until_us;
+    uint64_t act;
+    uint64_t reference;
+    uint32_t asker;
+    uint32_t whose;
+    uint32_t person;
+    uint16_t kind;
+    uint8_t asker_class;
+    uint8_t asking_part;
+    uint64_t spare_number;
+    uint32_t spare_mark;
+    uint32_t spare_code;
+} acts_accepted;
+
+typedef struct acts_not_counted {
+    uint64_t act;
+    uint64_t reference;
+    uint32_t person;
+    uint8_t why;
+    uint8_t asking_part;
+    uint16_t spare_code;
+    uint64_t spare_number;
+} acts_not_counted;
 
 typedef struct acts_open {
     uint64_t act;
@@ -133,12 +168,38 @@ _Static_assert(offsetof(acts_ended, how) == 20, "acts_ended.how is at 20");
 _Static_assert(offsetof(acts_ended, asking_part) == 21, "acts_ended.asking_part is at 21");
 _Static_assert(offsetof(acts_ended, reserved) == 22, "acts_ended.reserved is at 22");
 
+_Static_assert(sizeof(acts_accepted) == 88, "acts_accepted is 88 bytes");
+_Static_assert(offsetof(acts_accepted, subject_digest) == 0, "acts_accepted.subject_digest is at 0");
+_Static_assert(offsetof(acts_accepted, until_us) == 32, "acts_accepted.until_us is at 32");
+_Static_assert(offsetof(acts_accepted, act) == 40, "acts_accepted.act is at 40");
+_Static_assert(offsetof(acts_accepted, reference) == 48, "acts_accepted.reference is at 48");
+_Static_assert(offsetof(acts_accepted, asker) == 56, "acts_accepted.asker is at 56");
+_Static_assert(offsetof(acts_accepted, whose) == 60, "acts_accepted.whose is at 60");
+_Static_assert(offsetof(acts_accepted, person) == 64, "acts_accepted.person is at 64");
+_Static_assert(offsetof(acts_accepted, kind) == 68, "acts_accepted.kind is at 68");
+_Static_assert(offsetof(acts_accepted, asker_class) == 70, "acts_accepted.asker_class is at 70");
+_Static_assert(offsetof(acts_accepted, asking_part) == 71, "acts_accepted.asking_part is at 71");
+_Static_assert(offsetof(acts_accepted, spare_number) == 72, "acts_accepted.spare_number is at 72");
+_Static_assert(offsetof(acts_accepted, spare_mark) == 80, "acts_accepted.spare_mark is at 80");
+_Static_assert(offsetof(acts_accepted, spare_code) == 84, "acts_accepted.spare_code is at 84");
+
+_Static_assert(sizeof(acts_not_counted) == 32, "acts_not_counted is 32 bytes");
+_Static_assert(offsetof(acts_not_counted, act) == 0, "acts_not_counted.act is at 0");
+_Static_assert(offsetof(acts_not_counted, reference) == 8, "acts_not_counted.reference is at 8");
+_Static_assert(offsetof(acts_not_counted, person) == 16, "acts_not_counted.person is at 16");
+_Static_assert(offsetof(acts_not_counted, why) == 20, "acts_not_counted.why is at 20");
+_Static_assert(offsetof(acts_not_counted, asking_part) == 21, "acts_not_counted.asking_part is at 21");
+_Static_assert(offsetof(acts_not_counted, spare_code) == 22, "acts_not_counted.spare_code is at 22");
+_Static_assert(offsetof(acts_not_counted, spare_number) == 24, "acts_not_counted.spare_number is at 24");
+
 _Static_assert(sizeof(acts_open) == 2264, "acts_open is 2264 bytes");
 _Static_assert(sizeof(acts_waiting) == 144904, "acts_waiting is 144904 bytes");
 
 extern const ev_entry acts_asked_entry;
 extern const ev_entry acts_agreed_entry;
 extern const ev_entry acts_ended_entry;
+extern const ev_entry acts_accepted_entry;
+extern const ev_entry acts_not_counted_entry;
 extern const ev_catalog acts_library;
 
 #endif

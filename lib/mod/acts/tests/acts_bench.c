@@ -24,7 +24,7 @@ static const ev_entry *const bench_entries[] = {
     &people_owner_accepted_entry,   &people_person_removed_entry, &people_team_joined_entry,   &people_team_left_entry,
     &passkeys_added_entry,          &passkeys_used_entry,         &passkeys_refused_entry,     &passkeys_removed_entry,
     &passkeys_session_opened_entry, &passkeys_session_kept_entry, &passkeys_session_ended_entry, &clock_tick_entry,
-    &clock_wake_entry};
+    &clock_wake_entry,              &acts_accepted_entry,         &acts_not_counted_entry};
 static const ev_catalog *const bench_libraries[] = {&acts_library, &people_library, &passkeys_library, &clock_library};
 static const ev_catalog bench_catalog = {.name = "bench.work", .scope = 1, .entries = bench_entries,
                                          .entry_count = sizeof bench_entries / sizeof bench_entries[0],
@@ -48,6 +48,7 @@ static const ev_kind_ref bench_inputs[] = {
     {.kind = ACTS_BENCH_KEY_ADDED, .entry = &passkeys_added_entry},
     {.kind = ACTS_BENCH_KEY_REMOVED, .entry = &passkeys_removed_entry},
     {.kind = ACTS_BENCH_TICK, .entry = &clock_tick_entry},
+    {.kind = ACTS_BENCH_ACCEPTED, .entry = &acts_accepted_entry},
 };
 
 static int64_t need_time;
@@ -139,16 +140,21 @@ static bool accept_owner(uint32_t person) {
     return acts_bench_step(ACTS_BENCH_OWNER_ACCEPTED, &event, sizeof event, acts_bench_t0) == EVTEST_OK;
 }
 
-bool acts_bench_add_person(uint32_t person, bool owner, uint32_t keys) {
+bool acts_bench_add_member(uint32_t person, bool owner) {
     people_person_added event = {.person = person, .address_bytes = 1, .digest_key = 1, .held = PEOPLE_PLAIN,
                                  .key_sort = PEOPLE_KEY_OF_PERSON};
     memcpy(record, &event, sizeof event);
     record[sizeof event] = 'x';
     if (acts_bench_step(ACTS_BENCH_PERSON_ADDED, record, sizeof event + 1, acts_bench_t0) != EVTEST_OK) return false;
+    return !owner || accept_owner(person);
+}
+
+bool acts_bench_add_person(uint32_t person, bool owner, uint32_t keys) {
+    if (!acts_bench_add_member(person, owner)) return false;
     for (uint32_t index = 0; index < keys; index++) {
         if (!acts_bench_add_key(acts_bench_key_of(person) + index, person)) return false;
     }
-    return !owner || accept_owner(person);
+    return true;
 }
 
 bool acts_bench_remove_person(uint32_t person) {
@@ -232,16 +238,40 @@ bool acts_bench_tick(int64_t time_us) {
     return acts_bench_step(ACTS_BENCH_TICK, &event, sizeof event, time_us) == EVTEST_OK;
 }
 
-bool acts_bench_heard(uint64_t act, acts_ended *ended) {
+static const unsigned char *output_about(uint16_t kind, size_t place, uint64_t act) {
     for (uint32_t index = 0; index < evtest_output_count(&kit.bench); index++) {
         const unsigned char *payload = NULL;
         ev_head head;
-        if (!evtest_output(&kit.bench, index, &head, &payload) || head.kind != ACTS_BENCH_ENDED) continue;
-        memcpy(ended, payload, sizeof *ended);
-        if (ended->act == act) return true;
+        if (!evtest_output(&kit.bench, index, &head, &payload) || head.kind != kind) continue;
+        if (memcmp(payload + place, &act, sizeof act) == 0) return payload;
     }
+    return NULL;
+}
+
+bool acts_bench_heard(uint64_t act, acts_ended *ended) {
+    const unsigned char *payload = output_about(ACTS_BENCH_ENDED, offsetof(acts_ended, act), act);
     memset(ended, 0, sizeof *ended);
-    return false;
+    if (payload != NULL) memcpy(ended, payload, sizeof *ended);
+    return payload != NULL;
+}
+
+bool acts_bench_yes_heard(uint64_t act, acts_accepted *accepted) {
+    const unsigned char *payload = output_about(ACTS_BENCH_ACCEPTED, offsetof(acts_accepted, act), act);
+    memset(accepted, 0, sizeof *accepted);
+    if (payload != NULL) memcpy(accepted, payload, sizeof *accepted);
+    return payload != NULL;
+}
+
+bool acts_bench_no_heard(uint64_t act, acts_not_counted *refused) {
+    const unsigned char *payload = output_about(ACTS_BENCH_NOT_COUNTED, offsetof(acts_not_counted, act), act);
+    memset(refused, 0, sizeof *refused);
+    if (payload != NULL) memcpy(refused, payload, sizeof *refused);
+    return payload != NULL;
+}
+
+uint32_t acts_bench_why(uint64_t act) {
+    acts_not_counted refused;
+    return acts_bench_no_heard(act, &refused) ? refused.why : 0u;
 }
 
 uint32_t acts_bench_said(uint64_t act) {

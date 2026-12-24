@@ -42,8 +42,8 @@ acts_answer acts_yes_fits(const acts_waiting *waiting, const acts_agreed *event,
     if (row == NULL) return ACTS_NOT_OPEN;
     if (row->reference != event->reference || row->asking_part != event->asking_part) return ACTS_OTHER_QUESTION;
     if (row->person != 0u) return ACTS_HAS_ITS_YES;
-    if (now_us == INT64_MIN) return ACTS_TIME_UNKNOWN;
-    return now_us < row->until_us ? ACTS_COUNTS : ACTS_IS_OVER;
+    if (now_us < 0) return ACTS_TIME_UNKNOWN;
+    return acts_over(row, now_us) ? ACTS_IS_OVER : ACTS_COUNTS;
 }
 
 acts_answer acts_yes_allowed(const acts_rights *rights, const acts_open *act, const acts_agreed *event) {

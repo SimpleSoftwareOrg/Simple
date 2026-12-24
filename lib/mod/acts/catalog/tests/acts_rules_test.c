@@ -66,14 +66,13 @@ static void t_each_no_has_its_reason(ctest_t *test) {
 static void t_an_end_stays_inside_its_range(ctest_t *test) {
     (void)clean();
     act.person = ANNA;
-    act.agreed_us = INT64_MAX - 1;
     act.until_us = 5;
     CHECK_EQ_I64(test, acts_end_asked(INT64_MAX, INT64_MAX - 1), INT64_MAX);
-    CHECK_EQ_I64(test, acts_end_of(&act), INT64_MAX);
-    act.agreed_us = 0;
-    CHECK_EQ_I64(test, acts_end_of(&act), ACTS_USE_MINUTES * minute_us);
+    CHECK_EQ_I64(test, acts_end_agreed(INT64_MAX - 1), INT64_MAX);
+    CHECK_EQ_I64(test, acts_end_agreed(0), ACTS_USE_MINUTES * minute_us);
+    CHECK(test, acts_yes_good(&act, 4) && !acts_yes_good(&act, 5) && !acts_yes_good(&act, INT64_MIN));
+    CHECK(test, !acts_over(&act, 4) && acts_over(&act, 5) && !acts_over(&act, INT64_MIN));
     act.person = 0;
-    CHECK_EQ_I64(test, acts_end_of(&act), 5);
     CHECK(test, !acts_yes_good(&act, 1));
 }
 

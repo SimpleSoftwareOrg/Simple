@@ -38,12 +38,16 @@ int64_t acts_end_asked(int64_t wanted_us, int64_t asked_us) {
     return wanted_us < latest ? wanted_us : latest;
 }
 
-int64_t acts_end_of(const acts_open *act) {
-    return act->person == 0u ? act->until_us : later(act->agreed_us, use_us);
+int64_t acts_end_agreed(int64_t agreed_us) {
+    return later(agreed_us, use_us);
+}
+
+bool acts_over(const acts_open *act, int64_t now_us) {
+    return now_us != INT64_MIN && now_us >= act->until_us;
 }
 
 bool acts_yes_good(const acts_open *act, int64_t now_us) {
-    return act->person != 0u && now_us != INT64_MIN && now_us < acts_end_of(act);
+    return act->person != 0u && now_us != INT64_MIN && !acts_over(act, now_us);
 }
 
 static bool same_question(const acts_open *row, const acts_asked *event) {
@@ -53,14 +57,17 @@ static bool same_question(const acts_open *row, const acts_asked *event) {
 
 acts_asking acts_may_ask(const acts_waiting *waiting, const acts_asked *event, int64_t now_us) {
     uint32_t count = acts_held(waiting);
+    uint32_t open = 0;
     uint32_t from_asker = 0;
     for (uint32_t index = 0; index < count; index++) {
         const acts_open *row = &waiting->rows[index];
+        if (acts_over(row, now_us)) continue;
+        open++;
         if (same_question(row, event)) return ACTS_IS_KNOWN;
         if (row->asker == event->asker && row->asker_class == event->asker_class) from_asker++;
     }
     if (now_us == INT64_MIN) return ACTS_CAME_WITHOUT_TIME;
     if (event->until_us <= now_us) return ACTS_CAME_TOO_LATE;
     if (from_asker >= ACTS_FROM_ONE_ASKER_MOST) return ACTS_ASKER_FULL;
-    return count < ACTS_OPEN_MOST ? ACTS_IS_NEW : ACTS_ALL_FULL;
+    return open < ACTS_OPEN_MOST ? ACTS_IS_NEW : ACTS_ALL_FULL;
 }

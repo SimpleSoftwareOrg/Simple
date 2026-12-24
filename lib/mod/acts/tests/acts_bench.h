@@ -22,7 +22,9 @@ enum {
     ACTS_BENCH_KEY_ADDED = 4104,
     ACTS_BENCH_KEY_REMOVED = 4107,
     ACTS_BENCH_TICK = 4111,
-    ACTS_BENCH_WAKE = 4112
+    ACTS_BENCH_WAKE = 4112,
+    ACTS_BENCH_ACCEPTED = 4113,
+    ACTS_BENCH_NOT_COUNTED = 4114
 };
 
 enum { ACTS_BENCH_SECOND = 1000000, ACTS_BENCH_MINUTE_S = 60, ACTS_BENCH_HOUR_S = 3600, ACTS_BENCH_DAY_S = 86400 };
@@ -56,6 +58,7 @@ bool acts_bench_add_key(uint32_t key, uint32_t person);
 bool acts_bench_remove_key(uint32_t key, uint32_t person);
 bool acts_bench_add_person(uint32_t person, bool owner, uint32_t keys);
 bool acts_bench_remove_person(uint32_t person);
+bool acts_bench_add_member(uint32_t person, bool owner);
 bool acts_bench_join(uint32_t person, uint32_t project);
 bool acts_bench_leave(uint32_t person, uint32_t project);
 
@@ -71,6 +74,9 @@ bool acts_bench_end(uint64_t act, uint8_t how, int64_t time_us);
 bool acts_bench_tick(int64_t time_us);
 bool acts_bench_heard(uint64_t act, acts_ended *ended);
 uint32_t acts_bench_said(uint64_t act);
+bool acts_bench_yes_heard(uint64_t act, acts_accepted *accepted);
+bool acts_bench_no_heard(uint64_t act, acts_not_counted *refused);
+uint32_t acts_bench_why(uint64_t act);
 uint32_t acts_bench_count(uint16_t kind);
 
 #endif
