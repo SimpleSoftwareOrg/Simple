@@ -30,6 +30,14 @@ static approval_words_will will_change(const posting_ask_run *run, const posts_e
     return (approval_words_will){.kind = APPROVAL_WORDS_CHANGES, .waits = waits_for(run, entry)};
 }
 
+static void note_pause(const posting_ask_run *run, const posts_entry *entry, posting_ask_outlook *found) {
+    const int64_t now_utc = run->now_us / 1000000;
+    const uint64_t left_s = posting_stops_pause_left_s(&run->facts.alerts->stops, entry->channel, now_utc);
+    if (left_s == 0 || found->post.will.kind != APPROVAL_WORDS_CHANGES) return;
+    found->post.will.waits |= APPROVAL_WORDS_WAITS_PAUSE;
+    found->leaves = (week_batch_outlook){.kind = WEEK_BATCH_OUTLOOK_PLANNED, .due_utc = now_utc + (int64_t)left_s};
+}
+
 static uint8_t time_of(const posting_ask_run *run, const posts_entry *entry) {
     const schedule_choice_facts facts = posting_ask_choice_facts(run);
     const schedule_choice_wish wish = {.entry = entry, .now_us = run->now_us, .form = POSTING_WHEN_FORM_RHYTHM};
@@ -90,6 +98,7 @@ static void judge(const posting_ask_run *run, const posts_entry *entry, posting_
         found->post.will = (approval_words_will){.kind = APPROVAL_WORDS_CANNOT, .why = why, .is_lost = may && why == POSTING_REASON_APPROVAL_REFUSED ? 1u : 0u};
     } else if (approval->edits_live != 0) {
         found->post.will = will_change(run, entry, found->post.next.hold);
+        note_pause(run, entry, found);
     } else if (approval->older_live != 0 && approval->older_live != POSTING_CONTENT_LIVE_LEAVING) {
         found->post.will = (approval_words_will){.kind = APPROVAL_WORDS_DOES_NOTHING, .hold = PUB_FOLLOW_HOLD_CHANNEL};
     } else {
