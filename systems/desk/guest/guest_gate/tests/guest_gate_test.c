@@ -350,6 +350,12 @@ static void t_a_number_is_closed_only_when_the_monitor_said_so(ctest_t *test) {
     CHECK(test, !guest_gate_closing_escape_allowed(&number) && !guest_gate_number_half_typed(&number));
 }
 
+static void t_no_escape_after_an_answer_that_was_lost(ctest_t *test) {
+    guest_gate_number number = gate_test_open_number(test);
+    guest_gate_number_unknown(&number);
+    CHECK(test, !guest_gate_closing_escape_allowed(&number) && guest_gate_number_half_typed(&number));
+}
+
 static void t_a_refused_escape_is_not_tried_again(ctest_t *test) {
     guest_gate_number number = gate_test_open_number(test);
     guest_gate_number_pressed(&number, GUEST_NUMBER_KEY_ESCAPE);
@@ -401,6 +407,7 @@ CTEST_SUITE("guest_gate",
             {"right_alt_refuses_every_other_key", t_right_alt_refuses_every_other_key},
             {"right_alt_refuses_every_other_modifier", t_right_alt_refuses_every_other_modifier},
             {"ctrl_alone_opens_nothing", t_ctrl_alone_opens_nothing},
+            {"no_escape_after_an_answer_that_was_lost", t_no_escape_after_an_answer_that_was_lost},
             {"ctrl_shift_opens_only_u", t_ctrl_shift_opens_only_u},
             {"a_number_begins_with_ctrl_shift_u", t_a_number_begins_with_ctrl_shift_u},
             {"no_other_order_opens_a_shortcut", t_no_other_order_opens_a_shortcut},

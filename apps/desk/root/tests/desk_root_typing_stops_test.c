@@ -163,9 +163,9 @@ static void t_desk_keys_the_wait_for_a_word_ignores_the_wall_clock(ctest_t *test
     CHECK_EQ_U64(test, desk_app_word_waiting(&keys_kit.app), 0u);
 }
 
-static bool desk_keys_lose_the_answer(uint16_t key_code) {
+static bool desk_keys_lose_the_answer(uint16_t key_code, uint32_t reason) {
     desk_app_mon_req req = {.kind = DESK_MON_KEY, .button_or_pressed = 1u, .key_or_pad = key_code, .request_id = 95u};
-    guestmon_failed failed = {.reason = GUESTMON_FAIL_TIMEOUT};
+    guestmon_failed failed = {.reason = (uint8_t)reason};
     unsigned char raw[sizeof failed];
     evhost_delivery answer = {.system = 0u, .again = false, .head = {.kind = GUEST_GUESTMON_FAILED, .len = sizeof failed}};
     memcpy(raw, &failed, sizeof failed);
@@ -180,17 +180,20 @@ static bool desk_keys_lose_the_answer(uint16_t key_code) {
 }
 
 static void t_desk_keys_a_lost_closing_key_leaves_the_number_half_typed(ctest_t *test) {
-    CHECK(test, desk_keys_setup_unlocked_qmp());
-    CHECK(test, desk_keys_half_type());
-    CHECK(test, desk_keys_lose_the_answer(GUEST_KEY_SPACE));
-    CHECK(test, desk_app_half_typed(&keys_kit.app));
-    CHECK_EQ_U64(test, desk_kit_count_qmp_substr(&keys_kit, keys_esc_down), 0u);
+    static const uint32_t lost[] = {GUESTMON_FAIL_TIMEOUT, GUESTMON_FAIL_CLOSED, GUESTMON_FAIL_NET};
+    for (size_t index = 0u; index < sizeof lost / sizeof lost[0]; index++) {
+        CHECK(test, desk_keys_setup_unlocked_qmp());
+        CHECK(test, desk_keys_half_type());
+        CHECK(test, desk_keys_lose_the_answer(GUEST_KEY_SPACE, lost[index]));
+        CHECK(test, desk_app_half_typed(&keys_kit.app));
+        CHECK_EQ_U64(test, desk_kit_count_qmp_substr(&keys_kit, keys_esc_down), 0u);
+    }
 }
 
 static void t_desk_keys_a_lost_opening_key_leaves_the_number_half_typed(ctest_t *test) {
     CHECK(test, desk_keys_setup_unlocked_qmp());
     CHECK(test, desk_keys_send(GUEST_KEY_CTRL, 1u, 50u) && desk_keys_send(GUEST_KEY_SHIFT, 1u, 51u));
-    CHECK(test, desk_keys_lose_the_answer(GUEST_KEY_U));
+    CHECK(test, desk_keys_lose_the_answer(GUEST_KEY_U, GUESTMON_FAIL_TIMEOUT));
     CHECK(test, desk_app_half_typed(&keys_kit.app));
 }
 
@@ -246,6 +249,33 @@ static void t_desk_keys_no_space_up_while_the_focus_cannot_be_moved(ctest_t *tes
     CHECK_EQ_U64(test, desk_kit_count_qmp_substr(&keys_kit, keys_tab_down), DESK_APP_RELEASE_TRIES);
 }
 
+static bool desk_keys_turn_until(const char *part) {
+    for (uint32_t turn = 0u; turn < 40u; turn++) {
+        if (desk_kit_count_qmp_substr(&keys_kit, part) != 0u) return true;
+        if (!desk_kit_run_turns(&keys_kit, 1u, 1u)) return false;
+    }
+    return false;
+}
+
+static bool desk_keys_lose_and_find_the_monitor(void) {
+    static const guestmon_down down = {.reason = 1u};
+    evhost_delivery lost = {.head = {.kind = GUEST_GUESTMON_DOWN, .len = sizeof down}, .payload = (const unsigned char *)&down};
+    evhost_delivery found = {.head = {.kind = GUEST_GUESTMON_UP, .len = 0u}, .payload = (const unsigned char *)&down};
+    return desk_app_handle_driver(&keys_kit.app, &lost) && desk_app_handle_driver(&keys_kit.app, &found);
+}
+
+static void t_desk_keys_after_a_lost_monitor_the_focus_leaves_again(ctest_t *test) {
+    CHECK(test, desk_keys_setup_unlocked_qmp());
+    CHECK(test, desk_keys_send(GUEST_KEY_SPACE, 1u, 90u));
+    desk_app_queue_cancel_monitor(&keys_kit.app);
+    CHECK(test, desk_keys_turn_until(keys_tab_up));
+    CHECK_EQ_U64(test, desk_kit_count_qmp_substr(&keys_kit, keys_space_up), 0u);
+    CHECK(test, desk_keys_lose_and_find_the_monitor());
+    CHECK(test, desk_kit_run_turns(&keys_kit, 16u, 50u));
+    CHECK_EQ_U64(test, desk_kit_count_qmp_substr(&keys_kit, keys_tab_down), 2u);
+    CHECK_EQ_U64(test, desk_kit_count_qmp_substr(&keys_kit, keys_space_up), 1u);
+}
+
 static void t_desk_keys_after_a_restart_mid_chord_all_is_let_go(ctest_t *test) {
     unsigned char wanted[sizeof(guest_input_type_wanted) + 2u] = {0};
     guest_input_type_wanted head = {.text_bytes = 2u};
@@ -265,6 +295,7 @@ static void t_desk_keys_after_a_restart_mid_chord_all_is_let_go(ctest_t *test) {
 }
 
 CTEST_SUITE("desk_root_typing_stops",
+            {"desk_keys_after_a_lost_monitor_the_focus_leaves_again", t_desk_keys_after_a_lost_monitor_the_focus_leaves_again},
             {"desk_keys_after_a_restart_mid_chord_all_is_let_go", t_desk_keys_after_a_restart_mid_chord_all_is_let_go},
             {"desk_keys_the_focus_leaves_before_a_space_comes_up", t_desk_keys_the_focus_leaves_before_a_space_comes_up},
             {"desk_keys_a_space_on_the_field_just_comes_up", t_desk_keys_a_space_on_the_field_just_comes_up},
