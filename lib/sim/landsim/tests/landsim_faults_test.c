@@ -1,7 +1,7 @@
 #include "ctest/ctest.h"
 #include "lib/sim/landsim/tests/landsim_kit.h"
 
-enum { SIX = 6, COMMON = 0, OTHER_COMMON = 7, FIRST = 1, SECOND = 3, BROKEN_S = 50, REPAIR_S = 7000, USELESS_S = 4000, LONG_S = 1000000, SEEDS = 20 };
+enum { SIX = 6, COMMON = 0, OTHER_COMMON = 7, FIRST = 1, SECOND = 3, BROKEN_S = 50, REPAIR_S = 7000, USELESS_S = 4000, LATE_S = 20000, LONG_S = 1000000, SEEDS = 20 };
 
 static void check_score(ctest_t *test, uint32_t landed, uint32_t sent_back) {
     CHECK_EQ_U64(test, kit_score.landed, landed);
@@ -164,6 +164,24 @@ static void t_a_repair_that_mends_nothing_lands_with_the_real_one(ctest_t *test)
     check_only_looks(test, 1u + (REPAIR_S - 1u - kit_log[ended].time_s) / LANDSIM_LOOK_S);
 }
 
+static void t_one_machine_looks_at_the_repairs_every_ten_minutes(ctest_t *test) {
+    uint32_t looked_s = 0;
+    uint32_t looks = 0;
+    break_main(1, false);
+    kit_plan.config.machines = 1;
+    kit_plan.changes[SIX + 1].arrives_s = LATE_S;
+    kit_plan.changes[SIX + 2] = (landworld_change){.edits = 1ull << COMMON, .arrives_s = USELESS_S, .repair = true};
+    kit_plan.added++;
+    CHECK(test, kit_run());
+    for (uint32_t index = 0; index < kit_sim.records; index++) {
+        if (kit_log[index].kind != LANDSIM_RUN_ASKED || !kit_log[index].run_is_on_repairs) continue;
+        if (looks++ > 0) CHECK_EQ_U64(test, kit_log[index].time_s, looked_s + LANDSIM_LOOK_S);
+        looked_s = kit_log[index].time_s;
+    }
+    CHECK(test, looks > 0 && looked_s + LANDSIM_LOOK_S >= LATE_S);
+    CHECK_EQ_U64(test, kit_score.left_over, 0);
+}
+
 static void t_a_main_mended_from_outside_lets_the_line_go_on(ctest_t *test) {
     break_main(1, true);
     CHECK(test, kit_run());
@@ -183,4 +201,5 @@ CTEST_SUITE("landsim_faults",
             {"a_flaky_check_that_is_broken_on_main_lands_with_its_repair", t_a_flaky_check_that_is_broken_on_main_lands_with_its_repair},
             {"two_faults_of_main_wait_for_both_repairs", t_two_faults_of_main_wait_for_both_repairs},
             {"a_repair_that_mends_nothing_lands_with_the_real_one", t_a_repair_that_mends_nothing_lands_with_the_real_one},
+            {"one_machine_looks_at_the_repairs_every_ten_minutes", t_one_machine_looks_at_the_repairs_every_ten_minutes},
             {"a_main_mended_from_outside_lets_the_line_go_on", t_a_main_mended_from_outside_lets_the_line_go_on})
