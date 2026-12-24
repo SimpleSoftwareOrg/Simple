@@ -4,6 +4,8 @@
 #include "ctest/ctest.h"
 #include "systems/posting/system/tests/posting_walk_kit.h"
 
+enum { OFF_PAUSE_S = 500, OFF_TURNS = 400, OFF_LOCAL_S = 7200 };
+
 static const char OFF_WHY[] = "the channel is switched off";
 static const char OFF_STEP[] = " action=resolve pub_id=";
 static const char OFF_SAID[] = "The message is still on the channel, and Simple does not delete it now: the channel is switched off. Delete it"
@@ -194,6 +196,39 @@ static void t_a_paused_correction_is_told(ctest_t *test) {
     off_lists_are_empty(test);
 }
 
+static void off_sheet_says(ctest_t *test, int64_t ends_utc) {
+    static const char AT_ONCE[] = "after approve: the change goes out by itself at once\n";
+    const int64_t local = ends_utc + OFF_LOCAL_S;
+    char words[256];
+    (void)snprintf(words, sizeof words, "after approve: the change goes out by itself when the pause that this channel asked for is over,"
+                   " at the earliest on Friday, 15 January 2027 at %02u:%02u\n", (unsigned)(local / 3600 % 24), (unsigned)(local / 60 % 60));
+    CHECK(test, strstr(walk_now()->shown, ends_utc == 0 ? AT_ONCE : words) != NULL);
+}
+
+static void t_the_sheet_of_a_change_names_the_end_of_a_pause(ctest_t *test) {
+    int64_t ends_utc;
+    CHECK(test, walk_play(test, "nleac"));
+    off_busy(test);
+    ends_utc = walk_clock() + OFF_PAUSE_S;
+    off_act(test, "ev");
+    off_sheet_says(test, ends_utc);
+    off_act(test, "b");
+    for (uint32_t turn = 0; turn < OFF_TURNS && approval_kit_calls() == 2u; turn++) walk_pass(1u);
+    CHECK_EQ_U64(test, approval_kit_calls(), 3u);
+    CHECK(test, walk_clock() >= ends_utc && walk_clock() < ends_utc + 60);
+    off_act(test, "lev");
+    off_sheet_says(test, 0);
+}
+
+static void t_a_pause_that_begins_after_the_look_ends_the_sheet(ctest_t *test) {
+    CHECK(test, walk_play(test, "nleac"));
+    off_act(test, "ev");
+    off_sheet_says(test, 0);
+    off_busy(test);
+    CHECK(test, !walk_act(test, 'b') && approval_kit_says("content hash does not match"));
+    off_act(test, "vb");
+}
+
 static void t_a_deletion_on_its_way_ends(ctest_t *test) {
     CHECK(test, walk_play(test, "nlwc"));
     off_switch(test, false);
@@ -213,4 +248,6 @@ CTEST_SUITE("posting_off_system",
             {"a_message_deleted_by_hand_ends_with_its_withdrawal", t_a_message_deleted_by_hand_ends_with_its_withdrawal},
             {"a_pause_of_the_channel_is_told", t_a_pause_of_the_channel_is_told},
             {"a_paused_correction_is_told", t_a_paused_correction_is_told},
+            {"the_sheet_of_a_change_names_the_end_of_a_pause", t_the_sheet_of_a_change_names_the_end_of_a_pause},
+            {"a_pause_after_the_look_ends_the_sheet", t_a_pause_that_begins_after_the_look_ends_the_sheet},
             {"a_deletion_on_its_way_ends", t_a_deletion_on_its_way_ends})

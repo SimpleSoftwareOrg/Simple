@@ -66,6 +66,16 @@ static void put_left(posting_view_buf *buf, const approval_words_will *will) {
     posting_view_buf_cstr(buf, LEFT_TO_A_PERSON[will->hold]);
 }
 
+static void put_change(posting_view_buf *buf, const approval_words_will *will, const posting_when_plan *plan) {
+    posting_view_buf_cstr(buf, "the change goes out by itself ");
+    if ((will->waits & APPROVAL_WORDS_WAITS_PAUSE) == 0) {
+        posting_view_buf_cstr(buf, "at once");
+        return;
+    }
+    posting_view_buf_cstr(buf, "when the pause that this channel asked for is over, at the earliest on ");
+    posting_when_put_time(buf, &plan->leaves);
+}
+
 static void put_new(posting_view_buf *buf, const approval_words_will *will, const posting_when_plan *plan) {
     const bool by_hand = (will->waits & APPROVAL_WORDS_WAITS_PERSON) != 0;
     if (will->kind == APPROVAL_WORDS_NEEDS_SCHEDULE) {
@@ -83,7 +93,7 @@ void approval_words_put_after(posting_view_buf *buf, const approval_words_will *
     put_waits(buf, will->waits);
     if (will->kind == APPROVAL_WORDS_CANNOT) put_refusal(buf, will);
     else if (will->kind == APPROVAL_WORDS_DOES_NOTHING) put_left(buf, will);
-    else if (will->kind == APPROVAL_WORDS_CHANGES) posting_view_buf_cstr(buf, "the change goes out by itself at once");
+    else if (will->kind == APPROVAL_WORDS_CHANGES) put_change(buf, will, plan);
     else put_new(buf, will, plan);
     posting_view_buf_raw(buf, "\n", 1u);
 }
