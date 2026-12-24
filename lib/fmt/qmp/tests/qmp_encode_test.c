@@ -78,7 +78,7 @@ static void test_key_press_and_release(ctest_t *test) {
 }
 
 static void test_many_ups_in_one_line(ctest_t *test) {
-    char room[512];
+    static char room[512];
     core_buf_t out;
     core_str_t keys[] = {core_str_from_cstr("shift"), core_str_from_cstr("spc")};
     core_str_t bad[] = {core_str_from_cstr("shift"), core_str_from_cstr("a-b")};
