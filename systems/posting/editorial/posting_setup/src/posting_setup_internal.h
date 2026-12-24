@@ -6,9 +6,11 @@
 #include "lib/base/core/str.h"
 #include "lib/rt/evcontract/evcontract.h"
 #include "lib/view/args/args.h"
+#include "systems/posting/editorial/posting_lines/posting_lines.h"
 #include "systems/posting/editorial/posting_setup/posting_setup.h"
 #include "systems/posting/editorial/posting_values/posting_values.h"
 #include "systems/posting/editorial/posts/posts.h"
+#include "systems/posting/editorial/week_batch/week_batch.h"
 #include "systems/posting/foreign/posting_foreign.h"
 
 enum {
@@ -21,7 +23,7 @@ enum {
 typedef struct posting_setup_facts {
     const posting_setup_state *owners; const posting_ask_access *access; const rules_state *rules;
     const drafting_state *drafting; const schedule_state *schedule; const posting_content_state *content;
-    const posts_state *posts;
+    const posts_state *posts; const week_batch_state *week_batch;
 } posting_setup_facts;
 
 typedef struct posting_setup_run {
@@ -55,6 +57,7 @@ const drafting_state *posting_setup_read_drafting(const ev_view *view);
 const schedule_state *posting_setup_read_schedule(const ev_view *view);
 const posting_content_state *posting_setup_read_content(const ev_view *view);
 const posts_state *posting_setup_read_posts(const ev_view *view);
+const week_batch_state *posting_setup_read_week_batch(const ev_view *view);
 
 unsigned char *posting_setup_emit_channel_set(ev_out *out, const editorial_channel_set *event, uint32_t tail_bytes);
 unsigned char *posting_setup_emit_channel_desc(ev_out *out, const editorial_channel_desc *event, uint32_t tail_bytes);

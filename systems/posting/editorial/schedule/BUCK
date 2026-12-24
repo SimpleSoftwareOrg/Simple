@@ -9,6 +9,7 @@ c_library(
         "//lib/mod/outcall/catalog:catalog",
         "//lib/rt/evcontract:evcontract",
         "//systems/posting/editorial/posting_out:posting_out",
+        "//systems/posting/shared/posting_channel_mode:posting_channel_mode",
         "//systems/posting/shared/posting_phase:posting_phase",
     ],
     exported_deps = [

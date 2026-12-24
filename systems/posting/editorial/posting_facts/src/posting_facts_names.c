@@ -31,14 +31,6 @@ uint8_t posting_names_phase(const posting_view_facts *facts, const posts_entry *
     return posting_phase_of(event->start_utc, event->end_utc, facts->now_utc);
 }
 
-static void names_stamp(posting_view_buf *buf, const rules_local_time *when) {
-    posting_view_buf_day(buf, when->year, when->month, when->day);
-    posting_view_buf_raw(buf, " ", 1u);
-    posting_view_buf_digits(buf, when->hour, 2u);
-    posting_view_buf_raw(buf, ":", 1u);
-    posting_view_buf_digits(buf, when->minute, 2u);
-}
-
 bool posting_names_append_time(posting_view_buf *buf, const posting_view_facts *facts, int64_t utc,
                                const char *label) {
     rules_local_time when;
@@ -46,7 +38,8 @@ bool posting_names_append_time(posting_view_buf *buf, const posting_view_facts *
     if (utc <= 0) return false;
     if (!rules_utc_to_local(local ? &facts->rules->zone : &NAMES_UTC, utc, &when)) return false;
     posting_view_buf_cstr(buf, label);
-    names_stamp(buf, &when);
+    posting_view_buf_day(buf, when.year, when.month, when.day);
+    posting_view_buf_clock(buf, when.hour, when.minute);
     if (!local) posting_view_buf_raw(buf, "Z", 1u);
     return true;
 }

@@ -12,6 +12,7 @@ c_library(
         "//lib/rt/evcontract:evcontract",
         "//systems/posting/editorial/approval_words:approval_words",
         "//systems/posting/editorial/change_held:change_held",
+        "//systems/posting/editorial/channel_side:channel_side",
         "//systems/posting/editorial/failed_words:failed_words",
         "//systems/posting/editorial/held_words:held_words",
         "//systems/posting/editorial/live_words:live_words",

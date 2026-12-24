@@ -4,6 +4,7 @@
 #include <string.h>
 
 #include "systems/posting/channels/chan_watch/src/chan_watch_glue.h"
+#include "systems/posting/shared/posting_channel_mode/posting_channel_mode.h"
 
 static const int64_t chan_watch_micros_per_s = 1000000;
 static const int64_t chan_watch_seconds_per_day = 86400;
@@ -14,7 +15,7 @@ bool chan_watch_valid_channel(uint8_t channel) {
 
 bool chan_watch_chan_watchable(const chan_watch_channel *chan) {
     if (chan == NULL || chan->has_desc == 0) return false;
-    if (chan->mode != EDITORIAL_MODE_API || chan->outcome_class != EDITORIAL_CLASS_LISTING) return false;
+    if (posting_channel_mode_of(chan->mode_said) != EDITORIAL_MODE_API || chan->outcome_class != EDITORIAL_CLASS_LISTING) return false;
     if (chan->service < 1 || chan->service > CHANNELS_SERVICES_MAX) return false;
     return chan->enabled != 0;
 }

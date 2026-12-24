@@ -100,7 +100,9 @@ void posting_alerts_live_rows(posting_alerts_state *state, const ev_head *head,
     }
     posting_alerts_close_online(state, event->pub_id);
     plan = posting_plans_is_live(&state->plans, event->pub_id);
-    if (plan != NULL) posting_alerts_close_subject(state, POSTING_ALERT_APPROVAL_LOST, plan->post_id);
+    if (plan == NULL) return;
+    posting_alerts_close_subject(state, POSTING_ALERT_APPROVAL_LOST, plan->post_id);
+    posting_alerts_close_subject(state, POSTING_ALERT_POST_FAILED, plan->post_id);
 }
 
 void posting_alerts_list_on_pub_failed(posting_alerts_state *state, const ev_head *head,

@@ -275,9 +275,9 @@ once, see below); if the message was still there after all, it is deleted then. 
 a channel wants a pause after too many calls (`the channel asked for a pause`): then Simple deletes the message by itself after the pause.
 A new post that is withdrawn while the channel is off is not sent later either; `held=` counts it until the channel is on again, and then it
 ends as `failed`.
-Use this switch to stop a channel, `posting_switch_set` with `"enabled":false`. **Never change a running channel to manual:** approved posts
-then do not go out, a withdrawn message can stay online, and nothing says so. Once the channel is back at the API, what waited can still
-go out by itself, late.
+Use this switch to stop a channel for a while, `posting_switch_set` with `"enabled":false`: what waits goes on when the channel is on again.
+**Changing a running channel to manual or desk is for good:** what waited then becomes work for a person, and Simple does not take it up again
+when the channel is back at the API. See "A channel set to be worked by hand" below.
 On `listing` channels (`outcome_class = 1`), read-only `CHECK` calls for `unknown` items still run while switched off.
 Resolve every `in_flight` and `unknown` publication before re-enabling the old publisher.
 
@@ -677,6 +677,22 @@ the line `refused:` of `show` name the step.
   - A newer message that Simple sent itself can be online beside it. Then `approve` and `show` name both: Simple changes its own message,
     and leaves the typed one alone. If the typed one is an old copy of the post, delete it there by hand; if not, leave it. Then call
     `resolve` as `alerts` says.
+- **A channel set to be worked by hand** (`posting_channel_set` or `posting_channel_desc_set` with mode 2, by hand, or 3, desk) gets nothing from
+  Simple any more, also not what was approved, planned or waiting before. One of the two calls is enough. To bring the channel back to the API,
+  both must say mode 1; the order does not matter. The answer of both calls says `Mode that counts: ...`. While only one side still says by hand,
+  the answer and every row in `alerts` and `waiting` about a post that was due name the one call that ends it. That call does not send those posts. A call that is already on its way ends, and its answer is noted. The rest is told in `alerts`:
+  - A post that was due: post it there by hand, then call `resolve` with outcome `online`, or `withdraw` if nobody shall post it.
+    If an older message of the same post is online or could be, the row does not ask for that: settle the older message first, as `alerts` says.
+  - A post planned for later becomes a `manual_pack` when its time comes: `manual_posted` or `manual_skip` ends it. If the channel is back at
+    mode 1 before that time, Simple sends the post at its time. The answer of the call that ends by hand names each such post with its title,
+    its time and the `withdraw` call that stops it, and then the posts that do not go out, because their time came before, each with its next step.
+    Did somebody post such a post by hand already, from the text in `show`? Simple cannot know that, and the answer asks it: call `withdraw` for it now.
+  - A post whose time came just before the switch back, so that nobody got it as a pack: it is not sent. `alerts` names it as missed;
+    schedule it again or withdraw it.
+  - A correction: correct the text there by hand, then call `resolve` with outcome `online`.
+  - A deletion: delete the message there by hand, then call `resolve` with outcome `not_online`.
+  - A lost answer: Simple does not look any more. Look there, then call `resolve` as `alerts` says.
+  Setting the channel back to mode 1 sends nothing of this by itself. Do what `alerts` says; a post that never went out can be scheduled again.
 - **A wrong or expired key** (401) stops the channel, also when the call was a deletion. The alert then says that the message is still
   online; its deletion runs by itself once the channel is switched on with the right key.
 

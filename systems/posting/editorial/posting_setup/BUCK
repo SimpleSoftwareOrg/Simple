@@ -13,10 +13,14 @@ c_library(
         "//lib/view/rows:rows",
         "//systems/posting/channels/catalog:catalog",
         "//systems/posting/editorial/channel_lines:channel_lines",
+        "//systems/posting/editorial/channel_side:channel_side",
         "//systems/posting/editorial/form_setup:words",
         "//systems/posting/editorial/post_names:post_names",
+        "//systems/posting/editorial/posting_lines:posting_lines",
         "//systems/posting/editorial/posting_values:posting_values",
         "//systems/posting/editorial/staff_chat:staff_chat",
+        "//systems/posting/shared/posting_channel_mode:posting_channel_mode",
+        "//systems/posting/shared/posting_phase:posting_phase",
     ],
     exported_deps = [
         "//lib/mod/call/catalog:catalog",
@@ -28,6 +32,7 @@ c_library(
         "//systems/posting/editorial/posting_ask:posting_ask",
         "//systems/posting/editorial/posts:posts",
         "//systems/posting/editorial/schedule:schedule",
+        "//systems/posting/editorial/week_batch:week_batch",
         "//systems/posting/foreign:foreign",
         "//systems/posting/shared/posting_content:posting_content",
         "//systems/venue/people/catalog:catalog",
@@ -56,6 +61,7 @@ c_library(
         "//systems/posting/editorial/posting_ask:posting_ask",
         "//systems/posting/editorial/posts:posts",
         "//systems/posting/editorial/schedule:schedule",
+        "//systems/posting/editorial/week_batch:week_batch",
         "//systems/posting/foreign:foreign",
         "//systems/posting/shared/posting_content:posting_content",
         "//systems/venue/people/catalog:catalog",
@@ -66,6 +72,22 @@ c_test(
     name = "posting_setup_access_test",
     srcs = ["tests/posting_setup_access_test.c"],
     deps = [":bench"],
+)
+
+c_test(
+    name = "posting_setup_back_test",
+    srcs = ["tests/posting_setup_back_test.c"],
+    deps = [
+        ":posting_setup",
+        "//lib/base/core:core",
+        "//lib/rt/evcontract:evcontract",
+        "//lib/view/args:args",
+        "//systems/posting/editorial/catalog:catalog",
+        "//systems/posting/editorial/channel_side:channel_side",
+        "//systems/posting/editorial/posting_lines:posting_lines",
+        "//systems/posting/editorial/posting_values:posting_values",
+        "//systems/posting/shared/posting_channel_mode:posting_channel_mode",
+    ],
 )
 
 c_test(

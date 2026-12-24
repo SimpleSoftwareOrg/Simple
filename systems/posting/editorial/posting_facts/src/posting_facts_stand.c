@@ -3,6 +3,7 @@
 #include "systems/posting/editorial/held_words/held_words.h"
 #include "systems/posting/editorial/posting_facts/posting_facts.h"
 #include "systems/posting/editorial/posting_facts/src/posting_facts_internal.h"
+#include "systems/posting/editorial/posting_out/posting_out.h"
 #include "systems/posting/editorial/stand_words/stand_words.h"
 
 static bool event_is_news(const posting_view_facts *facts, const posts_entry *entry) {
@@ -118,6 +119,11 @@ static const stand_words_step *words_of(const posting_view_facts *facts, const p
     return words == NULL || says_enough(facts, record, stand, words->row) ? NULL : words;
 }
 
+static bool may_keep_the_old(const posting_view_facts *facts, const posts_entry *entry, const stand_words_step *words) {
+    if (words->row != POST_STEP_ROW_CHANGE_REFUSED || !posting_content_by_hand(facts->content, entry->channel)) return false;
+    return posting_out_may_drop_text(facts->content, entry->post_id);
+}
+
 bool posting_facts_put_stand_action(posting_view_buf *buf, const posting_view_facts *facts, const posting_alert_record *record) {
     const posts_entry *entry = posts_find(facts->posts, record->post_id);
     const stand_words_step *words;
@@ -128,6 +134,7 @@ bool posting_facts_put_stand_action(posting_view_buf *buf, const posting_view_fa
     if (words == NULL) return false;
     put_step_of(buf, &stand, words->action, entry->post_id);
     put_stand_step(buf, &stand, words, number_of(facts, &stand));
+    if (may_keep_the_old(facts, entry, words)) posting_view_buf_cstr(buf, "; or call reject if the old text is right");
     if (words->row != POST_STEP_ROW_CHANGE_REFUSED || posting_facts_typed_number(facts, record->subject).len == 0u) return true;
     posting_facts_put_right_event(buf, facts, record);
     return true;

@@ -33,7 +33,7 @@ static uint32_t prepare_request(const ev_view *evview, const outcall_go *event, 
     if (work == NULL) return CHANNELS_REFUSE_OVER_LIMIT;
     memset(work, 0, sizeof *work);
     memcpy(&arg, event->arg, sizeof arg);
-    if (posting_content_lookup(viber_read_content(evview), arg.pub_id, &work->view_room)) {
+    if (posting_content_lookup_to_call(viber_read_content(evview), arg.pub_id, &work->view_room)) {
         loaded = &work->view_room;
     }
     err = viber_request_check_go(loaded, event, work);

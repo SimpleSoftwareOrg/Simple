@@ -23,6 +23,7 @@ static void t_missed_words_name_each_cause(ctest_t *test) {
     missed_words_expect(test, MISSED_WORDS_CHANNEL_OFF, "the channel was switched off; it was more than 1 h late");
     missed_words_expect(test, MISSED_WORDS_CHANNEL_STOPPED,
                         "the channel had stopped after a failure; it was more than 1 h late");
+    missed_words_expect(test, MISSED_WORDS_BY_HAND, "its time came while the channel was worked by hand");
     missed_words_expect(test, 0u, "it was more than 1 h late");
     missed_words_expect(test, 255u, "it was more than 1 h late");
 }

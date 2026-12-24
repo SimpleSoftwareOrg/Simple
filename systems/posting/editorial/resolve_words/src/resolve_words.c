@@ -42,6 +42,8 @@ static const char *const NO_WORDS[RESOLVE_WORDS_NO_MAX + 1] = {
                                  " message is gone. Correct it there by hand, then call resolve with outcome \"online\"; or call withdraw to take it down.",
     [RESOLVE_WORDS_NO_TYPED] = "Nothing changed: the number of this message was typed by hand, so Simple did not change it, and the old"
                                " text is still online, unless the message is gone.",
+    [RESOLVE_WORDS_NO_UNSENT] = "Nothing changed: Simple did not send this post, and it sends nothing on a channel that is worked by hand."
+                                " Post it there by hand, then call resolve with outcome \"online\"; or call withdraw if nobody shall post it.",
     [RESOLVE_WORDS_NO_ONLY_NUMBER] = "Nothing changed: this post is online, only its number is missing. Call resolve with only pub_id;"
                                      " it says what can be done.",
     [RESOLVE_WORDS_NO_NEW_TEXT] = "Nothing changed: this post is noted as online, and no new text of it waits. To take it down, call"
@@ -188,7 +190,7 @@ void resolve_words_typed_kept(posting_view_buf *buf, core_str_t number) {
     posting_view_buf_cstr(buf, "; or call withdraw, then delete it there by hand.");
 }
 
-static void put_text(posting_view_buf *buf, const resolve_words_case *item) {
+void resolve_words_put_text(posting_view_buf *buf, const resolve_words_case *item) {
     size_t shown = item->text.ptr == NULL ? 0u : posting_utf8_prefix(item->text.ptr, item->text.len, RESOLVE_WORDS_TEXT_MAX);
     if (item->is_newer != 0) {
         posting_view_buf_cstr(buf, "a post of this event with an earlier text");
@@ -222,7 +224,7 @@ void resolve_words_look(posting_view_buf *buf, const resolve_words_case *item) {
     posting_view_buf_cstr(buf, "How to check: open ");
     posting_when_put_channel(buf, &item->place);
     posting_view_buf_cstr(buf, " and look for ");
-    put_text(buf, item);
+    resolve_words_put_text(buf, item);
     if (sent_words_is_known(item->event) && !sent_words_differ(item->event)) sent_words_put_event(buf, item->event, ", for ");
     if (item->is_edit == 0) {
         posting_view_buf_cstr(buf, ", sent soon after ");
@@ -248,15 +250,12 @@ static void put_answers(posting_view_buf *buf, const resolve_words_case *item) {
 }
 
 static void ask_refused(posting_view_buf *buf, const resolve_words_case *item) {
-    posting_view_buf_cstr(buf, item->is_typed != 0 ? "Simple has changed nothing, because the number of this message was typed by hand: the old"
-                                                     " text is still online, unless the message is gone, on "
-                                                   : "The channel refused to change this message, so the old text is still online, unless the"
-                                                     " message is gone, on ");
+    posting_view_buf_cstr(buf, resolve_words_why_refused(item));
     posting_when_put_channel(buf, &item->place);
     posting_view_buf_cstr(buf, ". ");
     if (item->is_typed != 0) put_sentence_look(buf, item->number);
     posting_view_buf_cstr(buf, item->is_typed != 0 ? "either correct it there by hand, so that it is " : "Either correct it there by hand, so that it is ");
-    put_text(buf, item);
+    resolve_words_put_text(buf, item);
     sent_words_put_event(buf, item->event, ", for ");
     posting_view_buf_cstr(buf, ", then call resolve with pub_id=");
     posting_view_buf_hex(buf, item->pub_id, EDITORIAL_ID_BYTES);

@@ -87,6 +87,7 @@ The notes below cover the design and operation; the posting, desk, inbox, desk-a
 | `systems/posting/assist/desk_setup` | owner-only desk setup actions (`desk_setup`), playbook/caller/site/lease settings, and audit |
 | `systems/posting/foreign` | 13-entry `posting.foreign` catalog (7 calendar, `call.request_7`, `endpoints.verdict`, 4 people), lock |
 | `systems/posting/shared/posting_content` | shared `posting.content` selector folding editorial facts and mirrored calendar content |
+| `systems/posting/shared/posting_channel_mode` | which mode of a channel counts when its setting and its descriptor differ |
 | `systems/posting/shared/posting_desk_json` | compact desk JSON field builder and typeability checker (`posting_desk_json`) |
 | `systems/posting/shared/posting_halt` | the words for a stopped channel and the step that puts it right |
 | `systems/posting/shared/posting_keys` | constant table of the outside-service keys: number, name, form, allowed hosts, test or live |

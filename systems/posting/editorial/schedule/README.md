@@ -17,6 +17,7 @@ Design sources: [docs/posting/records.md](../../../../docs/posting/records.md) a
 | `schedule_fold` | Folds one stored `editorial.*` event into `schedule_state`. |
 | `schedule_fold_tick` | Folds a `clock.tick` and its UTC step time, ignoring `INT64_MIN`. |
 | `schedule_fold_wake` | Tracks pending relative wake seconds via `clockwake_fold`. |
+| `schedule_channel_mode` and the fold of a channel | The mode is the one that counts (`shared/posting_channel_mode`): a channel is back at API only when its setting and its descriptor both say so. A channel that goes from by hand or desk back to API keeps back every waiting post whose time has come (`SCHEDULE_KEPT_BACK`): the next tick reports it as missed. |
 | `schedule_mark_missed` | Marks a reported missed post so subsequent ticks skip it. |
 | `schedule_request` | Checks scheduling or rescheduling an approved post and returns the wanted wake. |
 | `schedule_tick_with` | `schedule_on_tick` with the tables it reads: the content of the posts and the posts. |
@@ -33,7 +34,7 @@ Design sources: [docs/posting/records.md](../../../../docs/posting/records.md) a
 | `schedule_missed_count` | Counts posts marked missed via `schedule_mark_missed`. |
 | `schedule_unapplied_count` | Counts invalid or refused records ignored during folds. |
 | `schedule_has_fired` | Reports whether a `pub_id` key already has an `editorial.pub_due`. |
-| `schedule_channel_mode` | Returns the channel mode (API default until configured by `channel_set` or `channel_desc`). |
+| `schedule_channel_mode` | Returns the mode that counts for the channel (API until `channel_set` or `channel_desc` says something else). |
 
 `schedule_module` exposes selector `editorial.schedule` folding `editorial.post_approved`, `editorial.post_scheduled`,
 `editorial.post_stale`, `editorial.post_withdrawn`, `editorial.post_rejected`, `editorial.pub_due`,

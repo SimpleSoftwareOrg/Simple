@@ -94,7 +94,7 @@ Each publication gets about `1 + 14 * 4 = 57` checks over a default 14-day watch
 ## Unwatched channels
 
 Channels whose `outcome_class` is not `1` (`listing`) — or that are manual, desk, disabled, or lack a descriptor —
-are never called. Their live publications are stored in the unwatched list (reason = `outcome_class`, or `255` if no
+are never called. The last `editorial.channel_set` or `editorial.channel_desc` says the mode. Their live publications are stored in the unwatched list (reason = `outcome_class`, or `255` if no
 descriptor has arrived yet). If a later `editorial.channel_desc` marks the channel watchable (`listing`, API, enabled),
 entries waiting with reason `255` move into the watch table.
 

@@ -4,6 +4,7 @@
 
 #include "systems/posting/channels/chan_sync/src/chan_sync_glue.h"
 #include "systems/posting/shared/posting_missed/posting_missed.h"
+#include "systems/posting/shared/posting_channel_mode/posting_channel_mode.h"
 
 static bool valid_channel(uint8_t channel) {
     return channel >= 1 && channel <= CHANNELS_CHANNELS_MAX;
@@ -147,6 +148,17 @@ void chan_sync_book_on_pub_due(chan_sync_book *book, const ev_head *head, const 
     fill_due_item(book, &book->items[index], event);
 }
 
+static void set_mode(chan_sync_book *book, uint8_t channel, uint8_t said) {
+    chan_sync_channel *chan = &book->channels[channel - 1];
+    chan->mode_said = said;
+    chan->mode = posting_channel_mode_of(said);
+    if (chan->mode == EDITORIAL_MODE_API) return;
+    for (uint32_t index = 0; index < CHAN_SYNC_QUEUE_CAP; index++) {
+        chan_sync_item *item = &book->items[index];
+        if (item->channel == channel && item->phase != CHAN_PHASE_FREE) item->is_for_a_hand = 1;
+    }
+}
+
 void chan_sync_book_on_channel_desc(chan_sync_book *book, const ev_head *head, const editorial_channel_desc *event) {
     (void)head;
     if (!valid_channel(event->channel) || event->mode < EDITORIAL_MODE_API || event->mode > EDITORIAL_MODE_DESK) return;
@@ -154,9 +166,9 @@ void chan_sync_book_on_channel_desc(chan_sync_book *book, const ev_head *head, c
     chan_sync_channel *chan = &book->channels[event->channel - 1];
     chan->channel = event->channel;
     chan->has_desc = 1;
-    chan->mode = event->mode;
+    set_mode(book, event->channel, posting_channel_mode_by_descriptor(chan->mode_said, event->mode));
     chan->outcome_class = event->outcome_class;
-    chan->service = event->service;
+    if (event->service != 0 || chan->mode == EDITORIAL_MODE_API) chan->service = event->service;
     chan->enabled = event->enabled <= 1 ? event->enabled : 0;
     chan->flags = event->flags & EDITORIAL_CHAN_FLAGS_ALL;
     chan->min_gap_s = event->min_gap_s;
@@ -173,5 +185,5 @@ void chan_sync_book_on_channel_set(chan_sync_book *book, const ev_head *head, co
     chan_sync_channel *chan = &book->channels[event->channel - 1];
     chan->channel = event->channel;
     chan->enabled = event->enabled <= 1 ? event->enabled : 0;
-    if (chan->has_desc == 0) chan->mode = event->mode;
+    set_mode(book, event->channel, posting_channel_mode_by_setting(chan->mode_said, event->mode));
 }

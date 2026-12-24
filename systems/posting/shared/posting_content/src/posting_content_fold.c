@@ -5,6 +5,7 @@
 #include "systems/posting/shared/posting_calls/posting_calls.h"
 #include "systems/posting/shared/posting_content/src/posting_content_glue.h"
 #include "systems/posting/shared/posting_content/src/posting_content_internal.h"
+#include "systems/posting/shared/posting_channel_mode/posting_channel_mode.h"
 
 _Static_assert(POSTING_BOOK_ID_BYTES == EDITORIAL_ID_BYTES, "a row holds a whole id");
 _Static_assert(POSTING_BOOK_HASH_BYTES == EDITORIAL_HASH_BYTES, "a row holds a whole hash");
@@ -322,6 +323,12 @@ void posting_content_book_on_pwait(void *raw, const ev_head *head, const editori
     state->pubs[slot].is_final = 0;
 }
 
+static void count_mode(posting_content_channel *slot, uint8_t said) {
+    slot->mode_said = said;
+    slot->mode = posting_channel_mode_of(said);
+    if (slot->has_desc != 0) slot->desc.mode = slot->mode;
+}
+
 void posting_content_book_on_cset(void *raw, const ev_head *head, const editorial_channel_set *event,
                                   ev_bytes tail) {
     posting_content_state *state = raw;
@@ -334,7 +341,7 @@ void posting_content_book_on_cset(void *raw, const ev_head *head, const editoria
     }
     slot = &state->channels[event->channel - 1u];
     slot->has_set = 1;
-    slot->mode = event->mode;
+    count_mode(slot, posting_channel_mode_by_setting(slot->mode_said, event->mode));
     slot->enabled = event->enabled;
 }
 
@@ -351,10 +358,8 @@ void posting_content_book_on_cdesc(void *raw, const ev_head *head, const editori
     slot = &state->channels[event->channel - 1u];
     slot->desc = *event;
     slot->has_desc = 1;
-    if (slot->has_set == 0) {
-        slot->mode = event->mode;
-        slot->enabled = event->enabled;
-    }
+    count_mode(slot, posting_channel_mode_by_descriptor(slot->mode_said, event->mode));
+    if (slot->has_set == 0) slot->enabled = event->enabled;
     pc_keep_hashes_of_channel(state, event->channel);
 }
 

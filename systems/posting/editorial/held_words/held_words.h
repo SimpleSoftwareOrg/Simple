@@ -48,7 +48,8 @@ typedef enum held_words_row {
     HELD_WORDS_STALE_HIDDEN = 17,
     HELD_WORDS_STALE_BEGUN = 18,
     HELD_WORDS_STALE_PUBLIC = 19,
-    HELD_WORDS_ROWS = 20
+    HELD_WORDS_BY_A_PERSON = 20,
+    HELD_WORDS_ROWS = 21
 } held_words_row;
 
 typedef struct held_words_step {

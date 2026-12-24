@@ -174,6 +174,7 @@ static void t_lost_words_settle_a_lost_answer_first(ctest_t *test) {
     lost_send_is_lost(EDITORIAL_PUB_LIVE_STATE);
     lost_content.posts[0].channel = 1;
     lost_content.pubs[0].channel = 1;
+    lost_content.pubs[0].mode = EDITORIAL_MODE_API;
     lost_content.channels[0] = (posting_content_channel){.has_desc = 1, .desc = {.flags = EDITORIAL_CHAN_CAN_EDIT, .mode = EDITORIAL_MODE_API}};
     CHECK(test, lost_step(EDITORIAL_POST_STALE_STATE, "edit", "call edit"));
     CHECK(test, lost_words_next(&lost_content, lost_post, EDITORIAL_POST_STALE_STATE).pub_id == NULL);

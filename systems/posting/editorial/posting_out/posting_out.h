@@ -33,6 +33,8 @@ typedef struct posting_out_text {
     uint8_t is_place_away;
     uint8_t can_edit;
     uint8_t can_delete;
+    uint8_t is_by_person;
+    uint8_t reserved[7];
 } posting_out_text;
 
 posting_content_busy posting_content_busy_of(const posting_content_state *state, uint8_t channel);

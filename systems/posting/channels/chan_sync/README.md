@@ -19,6 +19,7 @@ and handles restarts with calls in flight according to each channel's `outcome_c
 The module is pure: no allocation, no writable static data, no I/O, and no calls into other modules.
 Its event folds for started, ended, carousel ready, switch set, quota, looks and alerts are in the helper `systems/posting/channels/chan_sync_fold`,
 its public selectors in `systems/posting/channels/chan_sync_base`.
+A descriptor by hand that names no service leaves the last one in place, so the answer of a call that is still out is noted.
 It never compares channel names or channel numbers; it reads `mode`, `outcome_class`, `service`, `enabled`,
 and `flags` from folded `editorial.channel_desc` records. Manual (`mode = 2`) and desk (`mode = 3`) publications
 are ignored and counted in `ignored`.
@@ -147,6 +148,14 @@ Because subsystem `channels` may not depend on `editorial` module code, `chan_sy
 - **Nothing beside an older message:** right before every call that makes a post (send, container, publish) the sender asks
   `posting_content_out_of_pub`. Any answer but "nothing", or no row of its own and none free, and the call is refused before it is
   made. Changes and deletions do not ask.
+- **Worked by hand:** `shared/posting_channel_mode` says which mode of `editorial.channel_set` and `editorial.channel_desc` counts.
+  From the moment it is manual or desk nothing leaves for that channel, switched on or not. Each tick takes the oldest waiting item out of the
+  queue: a post, an edit or a delete ends like a
+  late post with its own words, a look that waits ends with `channels.alert(UNKNOWN_GAVE_UP)`. An edit and a delete end with the outcome
+  `OUTCALL_OUTCOME_REFUSED`, a post with `OUTCALL_OUTCOME_OK`, which says that no call was made for it. A call in flight stays and its answer is noted.
+  A call that the codec stopped at the last moment (`NOT_SENT`) goes back into the queue and is told by the next tick. Every item
+  that is in the queue at the switch is marked, so it is handed over also when the channel is back on API before the next tick; what is
+  put in after that goes out as usual. A post beside an older message ends with the words of the rule above, so nobody is asked to post it by hand.
 - **Gap between posts:** a new post waits until `min_gap_s` of the channel descriptor has passed since the last new post that
   went out or may have gone out (`last_post_utc`, folded from stored `channels.ended` times, so a stop and a restart keep it).
   Edits, deletes and a post past the missed limit do not wait. A held post counts as `ready` in `chan_sync_waiting`. After a

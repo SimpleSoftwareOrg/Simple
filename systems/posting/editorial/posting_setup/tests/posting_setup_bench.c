@@ -13,6 +13,7 @@ static drafting_state setup_bench_drafting_state;
 static schedule_state setup_bench_schedule_state;
 static posting_content_state setup_bench_content_state;
 static posts_state setup_bench_posts_state;
+static week_batch_state setup_bench_week_state;
 
 static _Alignas(16) unsigned char setup_bench_area[POSTING_SETUP_BENCH_AREA];
 static _Alignas(16) unsigned char setup_bench_journal[POSTING_SETUP_BENCH_JOURNAL];
@@ -28,11 +29,12 @@ static const ev_selector setup_stub_draft_sel[] = {
     {.name = "editorial.drafting", .bytes = sizeof(drafting_state)}};
 static const ev_selector setup_stub_sched_sel[] = {
     {.name = "editorial.schedule", .bytes = sizeof(schedule_state)}};
-static const ev_selector setup_stub_content_sel[] = {
-    {.name = "posting.content", .bytes = sizeof(posting_content_state)}};
-
 static const ev_selector setup_stub_posts_sel[] = {
     {.name = "editorial.posts", .bytes = sizeof(posts_state)}};
+static const ev_selector setup_stub_week_sel[] = {
+    {.name = "editorial.week_batch", .bytes = sizeof(week_batch_state)}};
+static const ev_selector setup_stub_content_sel[] = {
+    {.name = "posting.content", .bytes = sizeof(posting_content_state)}};
 
 static const ev_module setup_stub_access = {
     .name = "editorial.posting_access", .selectors = setup_stub_access_sel, .selector_count = 1,
@@ -46,13 +48,15 @@ static const ev_module setup_stub_draft = {
 static const ev_module setup_stub_sched = {
     .name = "editorial.schedule", .selectors = setup_stub_sched_sel, .selector_count = 1,
     .state_bytes = sizeof(schedule_state)};
-static const ev_module setup_stub_content = {
-    .name = "posting.content", .selectors = setup_stub_content_sel, .selector_count = 1,
-    .state_bytes = sizeof(posting_content_state)};
-
 static const ev_module setup_stub_posts = {
     .name = "editorial.posts", .selectors = setup_stub_posts_sel, .selector_count = 1,
     .state_bytes = sizeof(posts_state)};
+static const ev_module setup_stub_week = {
+    .name = "editorial.week_batch", .selectors = setup_stub_week_sel, .selector_count = 1,
+    .state_bytes = sizeof(week_batch_state)};
+static const ev_module setup_stub_content = {
+    .name = "posting.content", .selectors = setup_stub_content_sel, .selector_count = 1,
+    .state_bytes = sizeof(posting_content_state)};
 
 static const ev_instance setup_bench_shared[] = {
     {.module = &setup_stub_content, .state = &setup_bench_content_state,
@@ -72,6 +76,8 @@ static const ev_instance setup_bench_instances[] = {
      .state_bytes = sizeof setup_bench_schedule_state},
     {.module = &setup_stub_posts, .state = &setup_bench_posts_state,
      .state_bytes = sizeof setup_bench_posts_state},
+    {.module = &setup_stub_week, .state = &setup_bench_week_state,
+     .state_bytes = sizeof setup_bench_week_state},
 };
 
 static const ev_subsystem setup_bench_subsystem = {
@@ -113,6 +119,7 @@ static void posting_setup_bench_forget(void) {
     rules_state_init(&setup_bench_rules_state);
     drafting_init(&setup_bench_drafting_state);
     schedule_init(&setup_bench_schedule_state);
+    week_batch_init(&setup_bench_week_state);
     memset(&setup_bench_content_state, 0, sizeof setup_bench_content_state);
     memset(&setup_bench_posts_state, 0, sizeof setup_bench_posts_state);
 }

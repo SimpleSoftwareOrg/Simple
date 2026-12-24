@@ -15,12 +15,17 @@ static bool plan_is_open(const posting_view_facts *facts, const posts_entry *ent
     return facts->schedule != NULL && schedule_request(facts->schedule, &request, &result);
 }
 
+static bool is_corrected_by_hand(const posting_view_facts *facts, const held_words_case *item, uint8_t channel) {
+    return item->text.is_change != 0 && item->text.own == POSTING_OUT_OWN_UNSENT && posting_content_by_hand(facts->content, channel);
+}
+
 static held_words_row row_of(const posting_view_facts *facts, const posts_entry *entry) {
     held_words_case item;
     held_words_row row;
     if (!is_approved(entry) && entry->state != EDITORIAL_POST_STALE_STATE) return HELD_WORDS_NOTHING;
     if (!held_words_read(facts->content, entry->post_id, &item)) return HELD_WORDS_NOTHING;
     if (item.text.old_pub_id != NULL && posting_facts_typed_number(facts, item.text.old_pub_id).len > 0u) return HELD_WORDS_NOTHING;
+    if (is_corrected_by_hand(facts, &item, entry->channel)) return HELD_WORDS_NOTHING;
     row = held_words_row_of(&item);
     return row == HELD_WORDS_SEND_REFUSED && plan_is_open(facts, entry) ? HELD_WORDS_NOTHING : row;
 }
@@ -51,7 +56,9 @@ bool posting_facts_is_held_back(const posting_view_facts *facts, const posts_ent
 static bool was_left_online(const posting_view_facts *facts, const posting_alert_record *record) {
     const publications_record *old = publications_by_id(facts->pubs, record->subject);
     if (pub_follow_left_online(facts->follow, facts->pubs, record->subject) != NULL) return true;
-    return old != NULL && old->state == EDITORIAL_PUB_LIVE_STATE && record->reason == EDITORIAL_FOLLOW_ALERT_CHANGED;
+    if (old == NULL || old->state != EDITORIAL_PUB_LIVE_STATE) return false;
+    if (record->reason == POSTING_ALERT_REASON_CHANGE_REFUSED) return posting_facts_change_was_not_sent(facts, record);
+    return record->reason == EDITORIAL_FOLLOW_ALERT_CHANGED;
 }
 
 bool posting_facts_text_is_dropped(const posting_view_facts *facts, const posting_alert_record *record) {

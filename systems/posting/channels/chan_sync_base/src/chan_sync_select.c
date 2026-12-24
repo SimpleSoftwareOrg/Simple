@@ -122,6 +122,14 @@ bool chan_sync_chan_usable(const chan_sync_channel *chan) {
     return chan->enabled != 0 && chan->halted == 0;
 }
 
+bool chan_sync_is_by_hand(const chan_sync_channel *chan) {
+    return chan != NULL && (chan->mode == CHAN_SYNC_MODE_MANUAL || chan->mode == CHAN_SYNC_MODE_DESK);
+}
+
+bool chan_sync_is_for_a_hand(const chan_sync_book *book, const chan_sync_item *item) {
+    return item->is_for_a_hand != 0 || chan_sync_is_by_hand(&book->channels[item->channel - 1]);
+}
+
 bool chan_sync_refresh_due(const chan_sync_channel *chan) {
     if (chan == NULL || chan->has_desc == 0 || chan->mode != CHAN_SYNC_MODE_API) return false;
     if (chan->service < 1 || chan->service > CHANNELS_SERVICES_MAX) return false;

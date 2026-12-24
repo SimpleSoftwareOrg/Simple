@@ -92,6 +92,11 @@ static void see_week(const posting_ask_run *run, const posts_entry *entry, posti
     found->post.week_sum = found->week_sum;
 }
 
+static approval_words_will will_keep(const approval_words_post *post) {
+    const bool is_posted = post->next.hold == PUB_FOLLOW_HOLD_POSTED;
+    return (approval_words_will){.kind = APPROVAL_WORDS_DOES_NOTHING, .hold = is_posted ? PUB_FOLLOW_HOLD_POSTED : PUB_FOLLOW_HOLD_CHANNEL};
+}
+
 static void judge(const posting_ask_run *run, const posts_entry *entry, posting_ask_outlook *found) {
     posting_content_approval *approval = &run->scratch->approval;
     uint8_t why = POSTING_REASON_APPROVAL_REFUSED;
@@ -107,7 +112,7 @@ static void judge(const posting_ask_run *run, const posts_entry *entry, posting_
         found->post.will = will_change(run, entry, found->post.next.hold);
         note_pause(run, entry, found);
     } else if (approval->older_live != 0 && approval->older_live != POSTING_CONTENT_LIVE_LEAVING) {
-        found->post.will = (approval_words_will){.kind = APPROVAL_WORDS_DOES_NOTHING, .hold = PUB_FOLLOW_HOLD_CHANNEL};
+        found->post.will = will_keep(&found->post);
     } else {
         will_send(run, entry, found);
     }

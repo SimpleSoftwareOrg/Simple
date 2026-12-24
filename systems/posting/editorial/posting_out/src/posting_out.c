@@ -56,6 +56,7 @@ static void put_message(const posting_content_state *state, const posting_conten
     if (answer.pub == NULL) return;
     text->old_pub_id = answer.pub->pub_id;
     text->is_unwanted = answer.is_unwanted;
+    text->is_by_person = answer.pub->mode == POSTING_BOOK_MODE_API ? 0u : 1u;
     text->is_place_away = posting_content_place_held(state, answer.pub->pub_id) ? 0u : 1u;
 }
 

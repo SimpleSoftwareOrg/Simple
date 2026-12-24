@@ -29,6 +29,7 @@ c_library(
         "//systems/posting/channels/catalog:catalog",
         "//systems/posting/foreign:foreign",
         "//systems/posting/shared/posting_calls:posting_calls",
+        "//systems/posting/shared/posting_channel_mode:posting_channel_mode",
         "//systems/posting/shared/posting_event_texts:posting_event_texts",
         "//systems/posting/shared/posting_zone:posting_zone",
     ],
@@ -192,6 +193,12 @@ c_test(
     name = "posting_content_place_test",
     srcs = ["tests/posting_content_place_test.c"],
     deps = _TEST_DEPS + ["//systems/posting/editorial/posting_out:posting_out", ":kit"],
+)
+
+c_test(
+    name = "posting_content_hand_test",
+    srcs = ["tests/posting_content_hand_test.c"],
+    deps = _TEST_DEPS + [":kit"],
 )
 
 c_test(
