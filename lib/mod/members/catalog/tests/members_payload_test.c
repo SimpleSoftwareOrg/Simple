@@ -43,12 +43,12 @@ static const people_invite_ended least_invite_ended = {.invite = 1, .how = 1};
 static const people_owners_set most_owners_set = {.count = 8, .digest_key = 65535, .bytes = 256};
 static const people_owner_accepted most_owner_accepted = {.act = INT64_MAX, .person = UINT32_MAX, .how = 2};
 static const people_person_added most_person_added = {.act = INT64_MAX, .person = UINT32_MAX, .by_person = UINT32_MAX,
-    .invite = UINT32_MAX, .address_bytes = 294, .name_bytes = 168, .seal_key = UINT32_MAX, .digest_key = 65535, .held = 2};
-static const people_person_removed most_person_removed = {.person = UINT32_MAX, .by_person = UINT32_MAX, .why = 2};
+    .invite = UINT32_MAX, .address_bytes = 294, .name_bytes = 168, .digest_key = 65535, .held = 2, .seal_version = 255};
+static const people_person_removed most_person_removed = {.person = UINT32_MAX, .by_person = UINT32_MAX, .why = 3};
 static const people_team_joined most_team_joined = {.act = INT64_MAX, .person = UINT32_MAX, .project = UINT32_MAX};
 static const people_team_left most_team_left = {.person = UINT32_MAX, .project = UINT32_MAX, .by_person = UINT32_MAX, .why = 3};
 static const people_invite_made most_invite_made = {.until_us = INT64_MAX, .invite = UINT32_MAX, .by_person = UINT32_MAX,
-    .address_bytes = 294, .name_bytes = 168, .seal_key = UINT32_MAX, .digest_key = 65535, .held = 2};
+    .address_bytes = 294, .name_bytes = 168, .seal_key = UINT32_MAX, .digest_key = 65535, .held = 2, .seal_version = 255};
 static const people_invite_ended most_invite_ended = {.invite = UINT32_MAX, .by_person = UINT32_MAX, .how = 3, .why = 3};
 
 static const good_case good_cases[] = {
@@ -89,7 +89,7 @@ static const bad_case bad_cases[] = {
     {&people_person_removed_entry, offsetof(people_person_removed, person), 4, 0},
     {&people_person_removed_entry, offsetof(people_person_removed, by_person), 4, 0},
     {&people_person_removed_entry, offsetof(people_person_removed, why), 1, 0},
-    {&people_person_removed_entry, offsetof(people_person_removed, why), 1, 3},
+    {&people_person_removed_entry, offsetof(people_person_removed, why), 1, 4},
     {&people_team_joined_entry, offsetof(people_team_joined, act), 8, 0},
     {&people_team_joined_entry, offsetof(people_team_joined, act), 8, (uint64_t)INT64_MAX + 1u},
     {&people_team_joined_entry, offsetof(people_team_joined, person), 4, 0},
@@ -117,10 +117,10 @@ static const bad_case bad_cases[] = {
 static const spare_case spare_cases[] = {
     {&people_owners_set_entry, 1, 1},
     {&people_owner_accepted_entry, 13, 3},
-    {&people_person_added_entry, 31, 1},
+    {&people_person_added_entry, 60, 4},
     {&people_person_removed_entry, 9, 7},
     {&people_team_left_entry, 13, 3},
-    {&people_invite_made_entry, 91, 5},
+    {&people_invite_made_entry, 92, 4},
     {&people_invite_ended_entry, 10, 6},
 };
 
@@ -196,7 +196,7 @@ static void t_owner_accepted_refuses_wrong_lengths_spare_bytes_and_numbers(ctest
 }
 
 static void t_person_added_refuses_wrong_lengths_spare_bytes_and_numbers(ctest_t *test) {
-    expect_event(test, &people_person_added_entry, 1, 8);
+    expect_event(test, &people_person_added_entry, 4, 8);
 }
 
 static void t_person_removed_refuses_wrong_lengths_spare_bytes_and_numbers(ctest_t *test) {
@@ -212,7 +212,7 @@ static void t_team_left_refuses_wrong_lengths_spare_bytes_and_numbers(ctest_t *t
 }
 
 static void t_invite_made_refuses_wrong_lengths_spare_bytes_and_numbers(ctest_t *test) {
-    expect_event(test, &people_invite_made_entry, 5, 9);
+    expect_event(test, &people_invite_made_entry, 4, 9);
 }
 
 static void t_invite_ended_refuses_wrong_lengths_spare_bytes_and_numbers(ctest_t *test) {
@@ -228,12 +228,12 @@ static void t_the_list_of_owners_is_as_long_as_its_count(ctest_t *test) {
 }
 
 static void t_the_longest_address_and_name_fit_when_they_are_sealed(ctest_t *test) {
-    const people_person_added added = {.person = 1, .address_bytes = 254 + 40, .name_bytes = 128 + 40, .seal_key = 1,
-        .digest_key = 1, .held = PEOPLE_SEALED};
+    const people_person_added added = {.person = 1, .address_bytes = 254 + 40, .name_bytes = 128 + 40, .digest_key = 1,
+        .held = PEOPLE_SEALED, .seal_version = 1};
     const good_case person = {&people_person_added_entry, &added, 64, 294 + 168};
     CHECK_EQ_I64(test, verdict(person.entry, put(&person)), EVCAT_VALID);
     const people_invite_made made = {.until_us = 1, .invite = 1, .by_person = 1, .address_bytes = 254 + 40,
-        .name_bytes = 128 + 40, .seal_key = 1, .digest_key = 1, .held = PEOPLE_SEALED};
+        .name_bytes = 128 + 40, .seal_key = 1, .digest_key = 1, .held = PEOPLE_SEALED, .seal_version = 1};
     const good_case invite = {&people_invite_made_entry, &made, 96, 294 + 168};
     CHECK_EQ_I64(test, verdict(invite.entry, put(&invite)), EVCAT_VALID);
     CHECK_EQ_U64(test, evcat_payload_max(&people_person_added_entry), 64 + 254 + 40 + 128 + 40);
@@ -254,6 +254,7 @@ static void t_codes_keep_their_numbers(ctest_t *test) {
     CHECK_EQ_U64(test, PEOPLE_BY_TOUCH, 2);
     CHECK_EQ_U64(test, PEOPLE_TAKEN_OUT, 1);
     CHECK_EQ_U64(test, PEOPLE_LEFT, 2);
+    CHECK_EQ_U64(test, PEOPLE_ERASED, 3);
     CHECK_EQ_U64(test, PEOPLE_TEAM_TAKEN_OUT, 1);
     CHECK_EQ_U64(test, PEOPLE_TEAM_WENT, 2);
     CHECK_EQ_U64(test, PEOPLE_TEAM_REMOVED, 3);

@@ -7,7 +7,7 @@
 #include "lib/mod/members/catalog/members_catalog.h"
 #include "lib/rt/evcat/evcat.h"
 
-enum { LARGEST = 2288 };
+enum { LARGEST = 2240 };
 
 typedef struct good_case {
     const ev_entry *entry;
@@ -31,23 +31,21 @@ typedef struct spare_case {
 
 static unsigned char payload[LARGEST + 1];
 
-static const acts_asked least_asked = {.until_us = 1, .kind = 1, .text_bytes = 1, .asker_class = 1, .asking_part = 1,
-    .text_held = 1};
+static const acts_asked least_asked = {.until_us = 1, .kind = 1, .text_bytes = 1, .asker_class = 1, .asking_part = 1};
 static const acts_agreed least_agreed = {.act = 1, .person = 1, .key = 1, .random_bytes = 32, .asking_part = 1,
     .device_bytes = 37, .client_bytes = 1, .signature_bytes = 8};
 static const acts_ended least_ended = {.act = 1, .how = 1, .asking_part = 1};
 
 static const acts_asked most_asked = {.until_us = INT64_MAX, .reference = UINT64_MAX, .asker = UINT32_MAX,
-    .whose = UINT32_MAX, .kind = 11, .text_bytes = 2088, .scope_bytes = 128, .asker_class = 3, .asking_part = 5,
-    .seal_key = UINT32_MAX, .text_held = 2};
+    .whose = UINT32_MAX, .kind = 11, .text_bytes = 2048, .scope_bytes = 128, .asker_class = 3, .asking_part = 5};
 static const acts_agreed most_agreed = {.act = INT64_MAX, .reference = UINT64_MAX, .person = UINT32_MAX, .key = UINT32_MAX,
     .random_bytes = 32, .asking_part = 5, .device_bytes = 256, .client_bytes = 1024, .signature_bytes = 72};
 static const acts_ended most_ended = {.act = INT64_MAX, .reference = UINT64_MAX, .by_person = UINT32_MAX, .how = 5,
     .asking_part = 5};
 
 static const good_case good_cases[] = {
-    {&acts_asked_entry, &least_asked, 72, 1},
-    {&acts_asked_entry, &most_asked, 72, 2216},
+    {&acts_asked_entry, &least_asked, 64, 1},
+    {&acts_asked_entry, &most_asked, 64, 2176},
     {&acts_agreed_entry, &least_agreed, 32, 78},
     {&acts_agreed_entry, &most_agreed, 32, 1384},
     {&acts_ended_entry, &least_ended, 24, 0},
@@ -59,14 +57,12 @@ static const bad_case bad_cases[] = {
     {&acts_asked_entry, offsetof(acts_asked, kind), 2, 0},
     {&acts_asked_entry, offsetof(acts_asked, kind), 2, 12},
     {&acts_asked_entry, offsetof(acts_asked, text_bytes), 2, 0},
-    {&acts_asked_entry, offsetof(acts_asked, text_bytes), 2, 2089},
+    {&acts_asked_entry, offsetof(acts_asked, text_bytes), 2, 2049},
     {&acts_asked_entry, offsetof(acts_asked, scope_bytes), 2, 129},
     {&acts_asked_entry, offsetof(acts_asked, asker_class), 1, 0},
     {&acts_asked_entry, offsetof(acts_asked, asker_class), 1, 4},
     {&acts_asked_entry, offsetof(acts_asked, asking_part), 1, 0},
     {&acts_asked_entry, offsetof(acts_asked, asking_part), 1, 6},
-    {&acts_asked_entry, offsetof(acts_asked, text_held), 1, 0},
-    {&acts_asked_entry, offsetof(acts_asked, text_held), 1, 3},
     {&acts_agreed_entry, offsetof(acts_agreed, act), 8, 0},
     {&acts_agreed_entry, offsetof(acts_agreed, act), 8, (uint64_t)INT64_MAX + 1u},
     {&acts_agreed_entry, offsetof(acts_agreed, person), 4, 0},
@@ -90,7 +86,6 @@ static const bad_case bad_cases[] = {
 };
 
 static const spare_case spare_cases[] = {
-    {&acts_asked_entry, 69, 3},
     {&acts_ended_entry, 22, 2},
 };
 
@@ -157,8 +152,8 @@ static void expect_event(ctest_t *test, const ev_entry *entry, size_t spare_byte
     CHECK_EQ_U64(test, seen, 2);
 }
 
-static void t_asked_refuses_wrong_lengths_spare_bytes_and_numbers(ctest_t *test) {
-    expect_event(test, &acts_asked_entry, 3, 12);
+static void t_asked_refuses_wrong_lengths_and_numbers(ctest_t *test) {
+    expect_event(test, &acts_asked_entry, 0, 10);
 }
 
 static void t_agreed_refuses_wrong_lengths_and_numbers(ctest_t *test) {
@@ -226,7 +221,7 @@ static void t_the_reference_into_a_team_is_person_then_project(ctest_t *test) {
 }
 
 static void t_the_largest_events_stay_below_the_event_limit(ctest_t *test) {
-    CHECK_EQ_U64(test, evcat_payload_max(&acts_asked_entry), 72 + 2048 + 40 + 128);
+    CHECK_EQ_U64(test, evcat_payload_max(&acts_asked_entry), 64 + 2048 + 128);
     CHECK_EQ_U64(test, evcat_payload_max(&acts_agreed_entry), 32 + 32 + 256 + 1024 + 72);
     CHECK(test, evcat_payload_max(&acts_asked_entry) < EV_MAX_PAYLOAD_BYTES);
     CHECK(test, evcat_payload_max(&acts_agreed_entry) < EV_MAX_PAYLOAD_BYTES);
@@ -247,8 +242,6 @@ static void t_kinds_of_act_keep_their_numbers(ctest_t *test) {
 }
 
 static void t_codes_keep_their_numbers(ctest_t *test) {
-    CHECK_EQ_U64(test, ACTS_PLAIN, PEOPLE_PLAIN);
-    CHECK_EQ_U64(test, ACTS_SEALED, PEOPLE_SEALED);
     CHECK_EQ_U64(test, ACTS_PART_QUESTIONS, 1);
     CHECK_EQ_U64(test, ACTS_PART_MONEY, 2);
     CHECK_EQ_U64(test, ACTS_PART_KEYS, 3);
@@ -265,7 +258,7 @@ static void t_codes_keep_their_numbers(ctest_t *test) {
 }
 
 CTEST_SUITE("acts_payload",
-            {"asked_refuses_wrong_lengths_spare_bytes_and_numbers", t_asked_refuses_wrong_lengths_spare_bytes_and_numbers},
+            {"asked_refuses_wrong_lengths_and_numbers", t_asked_refuses_wrong_lengths_and_numbers},
             {"agreed_refuses_wrong_lengths_and_numbers", t_agreed_refuses_wrong_lengths_and_numbers},
             {"ended_refuses_wrong_lengths_spare_bytes_and_numbers", t_ended_refuses_wrong_lengths_spare_bytes_and_numbers},
             {"an_agreed_act_without_a_whole_proof_is_refused", t_an_agreed_act_without_a_whole_proof_is_refused},

@@ -39,7 +39,7 @@ static const passkeys_session_kept least_session_kept = {.until_us = 1, .session
 static const passkeys_session_ended least_session_ended = {.session = 1, .how = 1};
 
 static const passkeys_added most_added = {.act = INT64_MAX, .key = UINT32_MAX, .person = UINT32_MAX, .counter = UINT32_MAX,
-    .id_bytes = 1023, .name_bytes = 80, .how = 4, .flags = 255, .name_held = 2, .seal_key = UINT32_MAX};
+    .id_bytes = 1023, .name_bytes = 80, .how = 4, .flags = 255, .name_held = 2, .seal_version = 255};
 static const passkeys_used most_used = {.act = INT64_MAX, .key = UINT32_MAX, .person = UINT32_MAX, .counter = UINT32_MAX,
     .purpose = 2, .flags = 255};
 static const passkeys_refused most_refused = {.key = UINT32_MAX, .times = UINT32_MAX, .reason = 13, .purpose = 2};
@@ -106,7 +106,7 @@ static const bad_case bad_cases[] = {
 };
 
 static const spare_case spare_cases[] = {
-    {&passkeys_added_entry, 91, 1},
+    {&passkeys_added_entry, 92, 4},
     {&passkeys_used_entry, 22, 2},
     {&passkeys_refused_entry, 10, 6},
     {&passkeys_removed_entry, 13, 3},
@@ -179,7 +179,7 @@ static void expect_event(ctest_t *test, const ev_entry *entry, size_t spare_byte
 }
 
 static void t_added_refuses_wrong_lengths_spare_bytes_and_numbers(ctest_t *test) {
-    expect_event(test, &passkeys_added_entry, 1, 10);
+    expect_event(test, &passkeys_added_entry, 4, 10);
 }
 
 static void t_used_refuses_wrong_lengths_spare_bytes_and_numbers(ctest_t *test) {

@@ -27,11 +27,11 @@ Each field with its place, type and range. A field without a range takes every v
 |---|---|
 | `owners_set` | 0 `count` u8, 0 to 8; 1 `reserved` u8; 2 `digest_key` u16, not 0; 4 `bytes` u32, 0 to 256 |
 | `owner_accepted` | 0 `act` u64, 0 to 2^63 - 1; 8 `person` u32, not 0; 12 `how` u8, 1 to 2; 13 `reserved` u8[3] |
-| `person_added` | 0 `act` u64, 0 to 2^63 - 1; 8 `person` u32, not 0; 12 `by_person` u32; 16 `invite` u32; 20 `address_bytes` u16, 1 to 294; 22 `name_bytes` u16, 0 to 168; 24 `seal_key` u32; 28 `digest_key` u16, not 0; 30 `held` u8, 1 to 2; 31 `reserved` u8; 32 `address_digest` u8[32] |
-| `person_removed` | 0 `person` u32, not 0; 4 `by_person` u32, not 0; 8 `why` u8, 1 to 2; 9 `reserved` u8[7] |
+| `person_added` | 0 `act` u64, 0 to 2^63 - 1; 8 `person` u32, not 0; 12 `by_person` u32; 16 `invite` u32; 20 `address_bytes` u16, 1 to 294; 22 `name_bytes` u16, 0 to 168; 24 `address_digest` u8[32]; 56 `digest_key` u16, not 0; 58 `held` u8, 1 to 2; 59 `seal_version` u8; 60 `reserved` u8[4] |
+| `person_removed` | 0 `person` u32, not 0; 4 `by_person` u32, not 0; 8 `why` u8, 1 to 3; 9 `reserved` u8[7] |
 | `team_joined` | 0 `act` u64, 1 to 2^63 - 1; 8 `person` u32, not 0; 12 `project` u32, not 0 |
 | `team_left` | 0 `person` u32, not 0; 4 `project` u32, not 0; 8 `by_person` u32, not 0; 12 `why` u8, 1 to 3; 13 `reserved` u8[3] |
-| `invite_made` | 0 `until_us` i64, 1 to 2^63 - 1; 8 `invite` u32, not 0; 12 `by_person` u32, not 0; 16 `code_digest` u8[32]; 48 `address_digest` u8[32]; 80 `address_bytes` u16, 1 to 294; 82 `name_bytes` u16, 0 to 168; 84 `seal_key` u32; 88 `digest_key` u16, not 0; 90 `held` u8, 1 to 2; 91 `reserved` u8[5] |
+| `invite_made` | 0 `until_us` i64, 1 to 2^63 - 1; 8 `invite` u32, not 0; 12 `by_person` u32, not 0; 16 `code_digest` u8[32]; 48 `address_digest` u8[32]; 80 `address_bytes` u16, 1 to 294; 82 `name_bytes` u16, 0 to 168; 84 `seal_key` u32; 88 `digest_key` u16, not 0; 90 `held` u8, 1 to 2; 91 `seal_version` u8; 92 `reserved` u8[4] |
 | `invite_ended` | 0 `invite` u32, not 0; 4 `by_person` u32; 8 `how` u8, 1 to 3; 9 `why` u8, 0 to 3; 10 `reserved` u8[6] |
 
 ## Names and mail addresses
@@ -41,17 +41,17 @@ destroying their key (`docs/architecture.md`, 9.5).
 
 - `held` says how address and name are kept, both in the same way: 1 plain, 2 sealed. **Plain is for tests and invented people only.** The
   edge seals before it writes. The module never opens anything and keeps the bytes as they are.
-- `seal_key` is the number of the key in the store of keys, which lies outside of the events; 0 for plain. A number is never given twice.
-  It is not the number of the person, because an invitation has none yet: the key is made with the invitation (for the first owner
-  with the code), and `person_added` carries the same number. Destroying one key erases both. When an invitation ends unused, its key is destroyed.
-- **Sealed** is ChaCha20-Poly1305 of the pinned mbedTLS: a random nonce (12), the text, the tag (16), in this order; address and name each
-  have their own nonce. `lib` has no package that seals yet. An address has at most 254 bytes and a name 128, and each length leaves room
-  for 40 more, so that a nonce of 24 bytes would fit as well. An empty name stays empty.
+- **Which key.** Keys lie in a store outside of the events (`lib/drv/personkeys`), one for each person number, with versions. In
+  `person_added` it is the key of `person`. An invitation has no person yet, so its key has a number of its own, `seal_key` in
+  `invite_made`. When a person comes of it, the texts are sealed anew for the person, and the key of the invitation is destroyed; also when
+  the invitation ends unused. `seal_version` is the version of the key, from 1. For plain texts both fields are 0.
+- **Sealed** is ChaCha20-Poly1305 of the pinned mbedTLS: 12 random bytes, the text, a sum of 16, in this order, each text for itself.
+  An address has at most 254 bytes and a name 128. Each length leaves room for 40 more, 28 of them are used. An empty name stays empty.
 - `address_digest` is the HMAC-SHA256 (`lib/fmt/hmac`) of the address in small letters (only the 26 ASCII letters change, as in
   `caller_email_equal`), without blanks around it and without an end byte. Its key is one for all addresses, used for nothing else, and lies
   outside of the events; `digest_key` is its number, from 1. Two digests can be compared only when this number is the same. So the module
   can answer *is this address an owner, or invited already* without opening anything.
-- A digest stays when a person is erased. Without its key it says nothing; who has the key can still test an address they already know.
+- A digest in an old event stays when a person is erased. Without its key it says nothing; who has the key can still test an address they already know.
 
 ## Meaning of the fields
 
@@ -60,7 +60,8 @@ destroying their key (`docs/architecture.md`, 9.5).
 - People and invitations are numbered from 1; a number is never given twice. `by_person` is who did it. In `person_added`,
   `by_person` and `invite` 0 mean: nobody invited this person, it is the first owner with a code.
 - `act` is the number of the `acts.asked` that was agreed, 0 when there was none.
-- `how` in `owner_accepted`: 1 code, 2 touch of an owner. `why` in `person_removed`: 1 taken out by an owner, 2 left. `how` in
+- `how` in `owner_accepted`: 1 code, 2 touch of an owner. `why` in `person_removed`: 1 taken out by an owner, 2 left, 3 erased:
+  the key of the person is destroyed, and only the number stays. 3 can also come for a person who was removed before. `how` in
   `invite_ended`: 1 used, 2 withdrawn, 3 late. Only for 2 there are `by_person`, who withdrew it, and `why`: 1 by hand, 2 a newer
   invitation for the same address, 3 the person who invited was removed. Both are 0 when it was used or ran out.
 - **Teams.** From `team_joined` on, `person` belongs to the team of `project`, until `team_left`. **An owner belongs to every team without a

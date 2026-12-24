@@ -17,7 +17,7 @@ static const ev_field keyring_key_changed_fields[] = {
      .bounded = true, .low = 1, .high = KEYRING_NAME_HELD_MOST},
     {.name = "name_held", .scalar = EV_U8, .offset = offsetof(keyring_key_changed, name_held), .count = 1,
      .bounded = true, .low = KEYRING_PLAIN, .high = KEYRING_SEALED},
-    {.name = "reserved", .scalar = EV_U8, .role = EV_RESERVED, .offset = offsetof(keyring_key_changed, reserved), .count = 1},
+    {.name = "seal_version", .scalar = EV_U8, .offset = offsetof(keyring_key_changed, seal_version), .count = 1},
     {.name = "seal_key", .scalar = EV_U32, .offset = offsetof(keyring_key_changed, seal_key), .count = 1},
 };
 
@@ -59,9 +59,9 @@ static const ev_field keyring_opener_asked_fields[] = {
      .bounded = true, .low = KEYRING_ASKER_PERSON, .high = KEYRING_ASKER_MACHINE},
     {.name = "name_held", .scalar = EV_U8, .offset = offsetof(keyring_opener_asked, name_held), .count = 1,
      .bounded = true, .low = KEYRING_PLAIN, .high = KEYRING_SEALED},
-    {.name = "reserved", .scalar = EV_U8, .role = EV_RESERVED, .offset = offsetof(keyring_opener_asked, reserved), .count = 1},
+    {.name = "seal_version", .scalar = EV_U8, .offset = offsetof(keyring_opener_asked, seal_version), .count = 1},
     {.name = "seal_key", .scalar = EV_U32, .offset = offsetof(keyring_opener_asked, seal_key), .count = 1},
-    {.name = "spare", .scalar = EV_U8, .role = EV_RESERVED, .offset = offsetof(keyring_opener_asked, spare), .count = 4},
+    {.name = "reserved", .scalar = EV_U8, .role = EV_RESERVED, .offset = offsetof(keyring_opener_asked, reserved), .count = 4},
 };
 
 static const ev_field keyring_opener_added_fields[] = {
@@ -76,7 +76,8 @@ static const ev_field keyring_opener_added_fields[] = {
      .bounded = true, .low = KEYRING_MACHINE, .high = KEYRING_PAPER},
     {.name = "name_held", .scalar = EV_U8, .offset = offsetof(keyring_opener_added, name_held), .count = 1,
      .bounded = true, .low = KEYRING_PLAIN, .high = KEYRING_SEALED},
-    {.name = "reserved", .scalar = EV_U8, .role = EV_RESERVED, .offset = offsetof(keyring_opener_added, reserved), .count = 2},
+    {.name = "seal_version", .scalar = EV_U8, .offset = offsetof(keyring_opener_added, seal_version), .count = 1},
+    {.name = "reserved", .scalar = EV_U8, .role = EV_RESERVED, .offset = offsetof(keyring_opener_added, reserved), .count = 1},
     {.name = "public_bytes", .scalar = EV_U16, .role = EV_TAIL_PART, .offset = offsetof(keyring_opener_added, public_bytes), .count = 1,
      .bounded = true, .low = 1, .high = KEYRING_PUBLIC_MOST},
     {.name = "name_bytes", .scalar = EV_U16, .role = EV_TAIL_PART, .offset = offsetof(keyring_opener_added, name_bytes), .count = 1,

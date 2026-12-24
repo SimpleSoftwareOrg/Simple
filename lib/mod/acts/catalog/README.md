@@ -9,7 +9,7 @@ A library's name stands in front of each of its entries (`lib/rt/evcat` refuses 
 
 | Index | Entry | In the plan | Bytes | Text behind it | Who writes it |
 |---|---|---|---|---|---|
-| 0 | `acts.asked` | `act.asked` | 72 | text shown (2,088), scope (128) | the system that wants the act |
+| 0 | `acts.asked` | `act.asked` | 64 | text shown (2,048), scope (128) | the system that wants the act |
 | 1 | `acts.agreed` | `act.agreed` | 32 | the proof: random bytes (32), device data (256), client data (1,024), signature (72) | the driver of the sign-in pages after a checked touch, and nobody else |
 | 2 | `acts.ended` | `act.ended` | 24 |  | the driver of the sign-in pages or the module that asks (refused), the module `acts` (late), the asking system (withdrawn, done, failed) |
 
@@ -19,7 +19,7 @@ Each field with its place, type and range. A field without a range takes every v
 
 | Entry | Fields |
 |---|---|
-| `asked` | 0 `subject_digest` u8[32]; 32 `until_us` i64, 1 to 2^63 - 1; 40 `reference` u64; 48 `asker` u32; 52 `whose` u32; 56 `kind` u16, 1 to 11; 58 `text_bytes` u16, 1 to 2,088; 60 `scope_bytes` u16, 0 to 128; 62 `asker_class` u8, 1 to 3; 63 `asking_part` u8, 1 to 5; 64 `seal_key` u32; 68 `text_held` u8, 1 to 2; 69 `reserved` u8[3] |
+| `asked` | 0 `subject_digest` u8[32]; 32 `until_us` i64, 1 to 2^63 - 1; 40 `reference` u64; 48 `asker` u32; 52 `whose` u32; 56 `kind` u16, 1 to 11; 58 `text_bytes` u16, 1 to 2,048; 60 `scope_bytes` u16, 0 to 128; 62 `asker_class` u8, 1 to 3; 63 `asking_part` u8, 1 to 5 |
 | `agreed` | 0 `act` u64, 1 to 2^63 - 1; 8 `reference` u64; 16 `person` u32, not 0; 20 `key` u32, not 0; 24 `random_bytes` u8, always 32; 25 `asking_part` u8, 1 to 5; 26 `device_bytes` u16, 37 to 256; 28 `client_bytes` u16, 1 to 1,024; 30 `signature_bytes` u16, 8 to 72 |
 | `ended` | 0 `act` u64, 1 to 2^63 - 1; 8 `reference` u64; 16 `by_person` u32; 20 `how` u8, 1 to 5; 21 `asking_part` u8, 1 to 5; 22 `reserved` u8[2] |
 
@@ -42,10 +42,8 @@ Each field with its place, type and range. A field without a range takes every v
   these 8 bytes.
 - `subject_digest` is the SHA-256 of what the act is about. For a new owner (kind 5) it is the `address_digest` of `members`, because anybody
   could try addresses against a digest without a key.
-- **The text** is shown whole to the person and has at most 2,048 bytes. When it holds a name or a mail address, it is sealed: `text_held` 1
-  plain, 2 sealed with the key `seal_key`, as `lib/mod/members/catalog` describes it; the length leaves room for 40 more. A module
-  cannot seal, so it writes people by their number; then plain is right. When the key is destroyed, a sealed text cannot be shown again,
-  and the proof cannot be checked against it any more. `scope` never holds a name or an address.
+- **The text** is shown whole to the person. Neither the text nor `scope` ever holds the name or the mail address of a person: people are
+  named by their number, and the page writes the name beside it. So nothing here has to be sealed.
 - **The proof** in `agreed` is four parts, each with its length: 32 random bytes, the device data (37 to 256), the client data (1 to
   1,024, the most that is read of it), the signature (8 to 72). A record without one of them is refused. A proof is no secret: it is
   good for one challenge only.
@@ -57,7 +55,7 @@ module to refuse.
 
 ## State types
 
-`acts_waiting` (147,464 bytes) holds 64 rows `acts_open` (2,304); the first `count` are in use. `person` and `agreed_us` say who agreed and
+`acts_waiting` (144,904 bytes) holds 64 rows `acts_open` (2,264); the first `count` are in use. `person` and `agreed_us` say who agreed and
 when, 0 while nobody has. A zeroed table is the empty one. State types are not part of the lock.
 
 ## Files

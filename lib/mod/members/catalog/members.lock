@@ -7,7 +7,7 @@ range field bytes 0 256
 range field act 0 9223372036854775807
 range field person 1 4294967295
 range field how 1 2
-2 members.person_added c4ce49c9da60dfdbb75f39f80b42c2b4f6a99818428c7ea6a446d9186333df82
+2 members.person_added 0e7bd7b72a06f8c952375bdc7e9d15d848cc6a546b4782ab5d78a595ba551da3
 range field act 0 9223372036854775807
 range field person 1 4294967295
 range field address_bytes 1 294
@@ -17,7 +17,7 @@ range field held 1 2
 3 members.person_removed 7c026908b2c85beefec839ff550146f240d587e57755c36ea8381bf82c366765
 range field person 1 4294967295
 range field by_person 1 4294967295
-range field why 1 2
+range field why 1 3
 4 members.team_joined 1aeb1aab5089374932f5fd7b17e7e1ec955b456972ecf342c3338409e76a7971
 range field act 1 9223372036854775807
 range field person 1 4294967295
@@ -27,7 +27,7 @@ range field person 1 4294967295
 range field project 1 4294967295
 range field by_person 1 4294967295
 range field why 1 3
-6 members.invite_made 78162c538ef74702d8c22833589e45141717b043a75813bf5eae7b1eaf9858f7
+6 members.invite_made 114d5e3926387c72c0de686ae9c5d445f0b80bf0cb1e1bb65936f6e58eabd597
 range field until_us 1 9223372036854775807
 range field invite 1 4294967295
 range field by_person 1 4294967295
@@ -39,4 +39,4 @@ range field held 1 2
 range field invite 1 4294967295
 range field how 1 3
 range field why 0 3
-head 8 99b91c364b657ac235f56d909b2f80870d2192f67447c371b5ceb20a63fbea13
+head 8 82f4aa6bfba96eec1a918881c67a3d8012aca8680ebb7bf23c2dbb23c4e67d88

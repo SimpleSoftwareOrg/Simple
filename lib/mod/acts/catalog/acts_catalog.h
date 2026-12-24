@@ -6,11 +6,7 @@
 
 #include "lib/rt/evdecl/evdecl.h"
 
-enum { ACTS_DIGEST_BYTES = 32, ACTS_TEXT_MOST = 2048, ACTS_SEAL_MOST = 40, ACTS_SCOPE_MOST = 128, ACTS_OPEN_MOST = 64 };
-
-enum { ACTS_TEXT_HELD_MOST = ACTS_TEXT_MOST + ACTS_SEAL_MOST };
-
-enum { ACTS_PLAIN = 1, ACTS_SEALED = 2 };
+enum { ACTS_DIGEST_BYTES = 32, ACTS_TEXT_MOST = 2048, ACTS_SCOPE_MOST = 128, ACTS_OPEN_MOST = 64 };
 
 enum {
     ACTS_RANDOM_BYTES = 32,
@@ -58,9 +54,6 @@ typedef struct acts_asked {
     uint16_t scope_bytes;
     uint8_t asker_class;
     uint8_t asking_part;
-    uint32_t seal_key;
-    uint8_t text_held;
-    uint8_t reserved[3];
 } acts_asked;
 
 typedef struct acts_agreed {
@@ -93,14 +86,13 @@ typedef struct acts_open {
     uint32_t asker;
     uint32_t whose;
     uint32_t person;
-    uint32_t seal_key;
     uint16_t kind;
     uint16_t text_bytes;
     uint8_t scope_bytes;
     uint8_t asker_class;
     uint8_t asking_part;
-    uint8_t text_held;
-    char text[ACTS_TEXT_HELD_MOST];
+    uint8_t reserved[5];
+    char text[ACTS_TEXT_MOST];
     char scope[ACTS_SCOPE_MOST];
 } acts_open;
 
@@ -110,7 +102,7 @@ typedef struct acts_waiting {
     acts_open rows[ACTS_OPEN_MOST];
 } acts_waiting;
 
-_Static_assert(sizeof(acts_asked) == 72, "acts_asked is 72 bytes");
+_Static_assert(sizeof(acts_asked) == 64, "acts_asked is 64 bytes");
 _Static_assert(offsetof(acts_asked, subject_digest) == 0, "acts_asked.subject_digest is at 0");
 _Static_assert(offsetof(acts_asked, until_us) == 32, "acts_asked.until_us is at 32");
 _Static_assert(offsetof(acts_asked, reference) == 40, "acts_asked.reference is at 40");
@@ -121,9 +113,6 @@ _Static_assert(offsetof(acts_asked, text_bytes) == 58, "acts_asked.text_bytes is
 _Static_assert(offsetof(acts_asked, scope_bytes) == 60, "acts_asked.scope_bytes is at 60");
 _Static_assert(offsetof(acts_asked, asker_class) == 62, "acts_asked.asker_class is at 62");
 _Static_assert(offsetof(acts_asked, asking_part) == 63, "acts_asked.asking_part is at 63");
-_Static_assert(offsetof(acts_asked, seal_key) == 64, "acts_asked.seal_key is at 64");
-_Static_assert(offsetof(acts_asked, text_held) == 68, "acts_asked.text_held is at 68");
-_Static_assert(offsetof(acts_asked, reserved) == 69, "acts_asked.reserved is at 69");
 
 _Static_assert(sizeof(acts_agreed) == 32, "acts_agreed is 32 bytes");
 _Static_assert(offsetof(acts_agreed, act) == 0, "acts_agreed.act is at 0");
@@ -144,8 +133,8 @@ _Static_assert(offsetof(acts_ended, how) == 20, "acts_ended.how is at 20");
 _Static_assert(offsetof(acts_ended, asking_part) == 21, "acts_ended.asking_part is at 21");
 _Static_assert(offsetof(acts_ended, reserved) == 22, "acts_ended.reserved is at 22");
 
-_Static_assert(sizeof(acts_open) == 2304, "acts_open is 2304 bytes");
-_Static_assert(sizeof(acts_waiting) == 147464, "acts_waiting is 147464 bytes");
+_Static_assert(sizeof(acts_open) == 2264, "acts_open is 2264 bytes");
+_Static_assert(sizeof(acts_waiting) == 144904, "acts_waiting is 144904 bytes");
 
 extern const ev_entry acts_asked_entry;
 extern const ev_entry acts_agreed_entry;

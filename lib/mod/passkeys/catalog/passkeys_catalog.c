@@ -19,8 +19,8 @@ static const ev_field passkeys_added_fields[] = {
     {.name = "flags", .scalar = EV_U8, .offset = offsetof(passkeys_added, flags), .count = 1},
     {.name = "name_held", .scalar = EV_U8, .offset = offsetof(passkeys_added, name_held), .count = 1,
      .bounded = true, .low = PASSKEYS_PLAIN, .high = PASSKEYS_SEALED},
-    {.name = "reserved", .scalar = EV_U8, .role = EV_RESERVED, .offset = offsetof(passkeys_added, reserved), .count = 1},
-    {.name = "seal_key", .scalar = EV_U32, .offset = offsetof(passkeys_added, seal_key), .count = 1},
+    {.name = "seal_version", .scalar = EV_U8, .offset = offsetof(passkeys_added, seal_version), .count = 1},
+    {.name = "reserved", .scalar = EV_U8, .role = EV_RESERVED, .offset = offsetof(passkeys_added, reserved), .count = 4},
 };
 
 static const ev_field passkeys_used_fields[] = {

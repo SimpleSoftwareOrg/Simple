@@ -65,8 +65,8 @@ typedef struct passkeys_added {
     uint8_t how;
     uint8_t flags;
     uint8_t name_held;
-    uint8_t reserved;
-    uint32_t seal_key;
+    uint8_t seal_version;
+    uint8_t reserved[4];
 } passkeys_added;
 
 typedef struct passkeys_used {
@@ -125,11 +125,12 @@ typedef struct passkeys_key {
     uint32_t person;
     uint32_t counter;
     uint32_t refused;
-    uint32_t seal_key;
     uint16_t id_bytes;
     uint8_t name_bytes;
     uint8_t name_held;
+    uint8_t seal_version;
     uint8_t flags;
+    uint8_t reserved[3];
     uint8_t key_id[PASSKEYS_ID_MOST];
     char name[PASSKEYS_NAME_HELD_MOST];
 } passkeys_key;
@@ -168,8 +169,8 @@ _Static_assert(offsetof(passkeys_added, name_bytes) == 86, "passkeys_added.name_
 _Static_assert(offsetof(passkeys_added, how) == 88, "passkeys_added.how is at 88");
 _Static_assert(offsetof(passkeys_added, flags) == 89, "passkeys_added.flags is at 89");
 _Static_assert(offsetof(passkeys_added, name_held) == 90, "passkeys_added.name_held is at 90");
-_Static_assert(offsetof(passkeys_added, reserved) == 91, "passkeys_added.reserved is at 91");
-_Static_assert(offsetof(passkeys_added, seal_key) == 92, "passkeys_added.seal_key is at 92");
+_Static_assert(offsetof(passkeys_added, seal_version) == 91, "passkeys_added.seal_version is at 91");
+_Static_assert(offsetof(passkeys_added, reserved) == 92, "passkeys_added.reserved is at 92");
 
 _Static_assert(sizeof(passkeys_used) == 24, "passkeys_used is 24 bytes");
 _Static_assert(offsetof(passkeys_used, act) == 0, "passkeys_used.act is at 0");

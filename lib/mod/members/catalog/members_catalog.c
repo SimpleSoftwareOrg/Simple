@@ -35,13 +35,13 @@ static const ev_field people_person_added_fields[] = {
      .bounded = true, .low = 1, .high = PEOPLE_ADDRESS_HELD_MOST},
     {.name = "name_bytes", .scalar = EV_U16, .role = EV_TAIL_PART, .offset = offsetof(people_person_added, name_bytes), .count = 1,
      .bounded = true, .low = 0, .high = PEOPLE_NAME_HELD_MOST},
-    {.name = "seal_key", .scalar = EV_U32, .offset = offsetof(people_person_added, seal_key), .count = 1},
+    {.name = "address_digest", .scalar = EV_U8, .offset = offsetof(people_person_added, address_digest), .count = PEOPLE_DIGEST_BYTES},
     {.name = "digest_key", .scalar = EV_U16, .offset = offsetof(people_person_added, digest_key), .count = 1,
      .bounded = true, .low = 1, .high = UINT16_MAX},
     {.name = "held", .scalar = EV_U8, .offset = offsetof(people_person_added, held), .count = 1,
      .bounded = true, .low = PEOPLE_PLAIN, .high = PEOPLE_SEALED},
-    {.name = "reserved", .scalar = EV_U8, .role = EV_RESERVED, .offset = offsetof(people_person_added, reserved), .count = 1},
-    {.name = "address_digest", .scalar = EV_U8, .offset = offsetof(people_person_added, address_digest), .count = PEOPLE_DIGEST_BYTES},
+    {.name = "seal_version", .scalar = EV_U8, .offset = offsetof(people_person_added, seal_version), .count = 1},
+    {.name = "reserved", .scalar = EV_U8, .role = EV_RESERVED, .offset = offsetof(people_person_added, reserved), .count = 4},
 };
 
 static const ev_field people_person_removed_fields[] = {
@@ -50,7 +50,7 @@ static const ev_field people_person_removed_fields[] = {
     {.name = "by_person", .scalar = EV_U32, .offset = offsetof(people_person_removed, by_person), .count = 1,
      .bounded = true, .low = 1, .high = UINT32_MAX},
     {.name = "why", .scalar = EV_U8, .offset = offsetof(people_person_removed, why), .count = 1,
-     .bounded = true, .low = PEOPLE_TAKEN_OUT, .high = PEOPLE_LEFT},
+     .bounded = true, .low = PEOPLE_TAKEN_OUT, .high = PEOPLE_ERASED},
     {.name = "reserved", .scalar = EV_U8, .role = EV_RESERVED, .offset = offsetof(people_person_removed, reserved), .count = 7},
 };
 
@@ -93,7 +93,8 @@ static const ev_field people_invite_made_fields[] = {
      .bounded = true, .low = 1, .high = UINT16_MAX},
     {.name = "held", .scalar = EV_U8, .offset = offsetof(people_invite_made, held), .count = 1,
      .bounded = true, .low = PEOPLE_PLAIN, .high = PEOPLE_SEALED},
-    {.name = "reserved", .scalar = EV_U8, .role = EV_RESERVED, .offset = offsetof(people_invite_made, reserved), .count = 5},
+    {.name = "seal_version", .scalar = EV_U8, .offset = offsetof(people_invite_made, seal_version), .count = 1},
+    {.name = "reserved", .scalar = EV_U8, .role = EV_RESERVED, .offset = offsetof(people_invite_made, reserved), .count = 4},
 };
 
 static const ev_field people_invite_ended_fields[] = {
