@@ -28,7 +28,6 @@ static void book_test_fill(void) {
     for (uint32_t slot = 0; slot < POSTING_BOOK_PUBS; slot++) {
         memcpy(book_test_pubs[slot].pub_id, book_test_id_of(slot), POSTING_BOOK_ID_BYTES);
         memcpy(book_test_pubs[slot].post_id, book_test_id_of(slot), POSTING_BOOK_ID_BYTES);
-        book_test_pubs[slot].final_order = 1000u - slot;
         book_test_pubs[slot].state = BOOK_TEST_LIVE;
         book_test_pubs[slot].used = 1;
         book_test_pubs[slot].is_final = 1;
@@ -64,14 +63,13 @@ static void t_book_a_full_book_gives_no_post_away(ctest_t *test) {
     }
 }
 
-static void t_book_gives_the_oldest_failed_send_away_first(ctest_t *test) {
-    book_test_fill();
-    CHECK_EQ_U64(test, book_test_new_pub(), 127);
-    book_test_pubs[20].state = POSTING_BOOK_PUB_FAILED;
-    book_test_pubs[21].state = POSTING_BOOK_PUB_FAILED;
-    CHECK_EQ_U64(test, book_test_new_pub(), 21);
-    for (uint32_t slot = 0; slot < POSTING_BOOK_PUBS; slot++) book_test_pubs[slot].is_final = 0;
-    CHECK(test, book_test_new_pub() >= POSTING_BOOK_PUBS);
+static void t_book_a_full_book_gives_no_message_away(ctest_t *test) {
+    for (uint8_t state = POSTING_BOOK_PUB_DUE; state <= POSTING_BOOK_PUB_WAITS; state++) {
+        book_test_fill();
+        for (uint32_t slot = 0; slot < POSTING_BOOK_PUBS; slot++) book_test_pubs[slot].state = state;
+        CHECK_EQ_U64(test, book_test_new_pub(), UINT32_MAX);
+        CHECK_EQ_U64(test, posting_book_place_pub(book_test_pubs, book_test_id_of(POSTING_BOOK_PUBS - 1u)), POSTING_BOOK_PUBS - 1u);
+    }
 }
 
 static void t_book_a_new_revision_keeps_what_is_online(ctest_t *test) {
@@ -112,8 +110,8 @@ static void t_book_counts_what_is_used_and_final(ctest_t *test) {
     book_test_pubs[2].is_final = 0;
     counts = posting_book_count(book_test_posts, book_test_pubs);
     CHECK_EQ_U64(test, counts.posts_used, POSTING_BOOK_POSTS - 1u);
-    CHECK_EQ_U64(test, counts.pubs_used, 127);
-    CHECK_EQ_U64(test, counts.pubs_final, 126);
+    CHECK_EQ_U64(test, counts.pubs_used, POSTING_BOOK_PUBS - 1u);
+    CHECK_EQ_U64(test, counts.pubs_final, POSTING_BOOK_PUBS - 2u);
 }
 
 static void t_book_notes_which_revision_is_online(ctest_t *test) {
@@ -255,7 +253,7 @@ CTEST_SUITE("posting_book",
             {"the_message_of_an_edit_is_the_newest_with_a_number", t_book_the_message_of_an_edit_is_the_newest_with_a_number},
             {"keeps_a_known_row_and_takes_a_free_one", t_book_keeps_a_known_row_and_takes_a_free_one},
             {"a_full_book_gives_no_post_away", t_book_a_full_book_gives_no_post_away},
-            {"gives_the_oldest_failed_send_away_first", t_book_gives_the_oldest_failed_send_away_first},
+            {"a_full_book_gives_no_message_away", t_book_a_full_book_gives_no_message_away},
             {"a_new_revision_keeps_what_is_online", t_book_a_new_revision_keeps_what_is_online},
             {"finds_a_post_only_with_its_revision", t_book_finds_a_post_only_with_its_revision},
             {"counts_what_is_used_and_final", t_book_counts_what_is_used_and_final},

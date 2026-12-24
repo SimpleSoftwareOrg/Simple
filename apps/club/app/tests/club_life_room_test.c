@@ -6,7 +6,7 @@
 #include "ctest/ctest.h"
 #include "systems/posting/shared/posting_content/posting_content.h"
 
-enum { ROOM_OTHERS = 130, ROOM_PASS_S = 600, ROOM_LATER_S = 3600, ROOM_WORDS = 96 };
+enum { ROOM_OTHERS = 130, ROOM_PASS_S = 600, ROOM_LATER_S = 3600, ROOM_SOON_S = 300, ROOM_WORDS = 96 };
 
 static char room_post[CLUB_LIFE_POST_CHARS];
 static const char room_full[] = "list of posts is full and does not hold this one";
@@ -27,8 +27,22 @@ static bool room_write_others(void) {
     return true;
 }
 
+static bool room_publish_others(void) {
+    char key[CLUB_LIFE_POST_CHARS];
+    char other[CLUB_LIFE_POST_CHARS];
+    for (uint32_t number = 0; number < ROOM_OTHERS; number++) {
+        (void)snprintf(key, sizeof key, "sent-%u", (unsigned)number);
+        if (!club_life_compose(key, CLUB_LIFE_DAY_S, other) || !club_life_approve(other) || !club_life_schedule(other, ROOM_SOON_S)) return false;
+    }
+    return club_life_pass(ROOM_SOON_S + ROOM_LATER_S);
+}
+
 static uint32_t room_edits(void) {
     return club_life_telegram.edits + club_life_google.edits;
+}
+
+static uint32_t room_sends(void) {
+    return club_life_telegram.sends + club_life_google.posts;
 }
 
 static void room_unsent(ctest_t *test, uint8_t channel) {
@@ -59,6 +73,21 @@ static void room_corrected(ctest_t *test, uint8_t channel) {
     CHECK_EQ_U64(test, club_life_twins_online(CLUB_LIFE_THIS_WEEK), 1);
     CHECK(test, !club_life_twins_has_old_title(CLUB_LIFE_THIS_WEEK));
     room_withdrawn(test);
+}
+
+static bool room_moved_beside_others(uint8_t channel) {
+    if (!room_live(channel) || !club_life_twins_move(CLUB_LIFE_THIS_WEEK) || !club_life_pass(ROOM_PASS_S)) return false;
+    return room_publish_others() && club_life_twins_restart();
+}
+
+static void room_beside_messages(ctest_t *test, uint8_t channel) {
+    CHECK(test, room_moved_beside_others(channel));
+    CHECK_EQ_U64(test, room_sends(), ROOM_OTHERS + 1u);
+    CHECK(test, club_life_twins_draft(CLUB_LIFE_THIS_WEEK, "Band 02 plays later") && club_life_approve(room_post));
+    CHECK(test, club_life_pass(ROOM_LATER_S));
+    CHECK_EQ_U64(test, room_edits(), 1);
+    CHECK_EQ_U64(test, room_sends(), ROOM_OTHERS + 1u);
+    CHECK(test, club_life_withdraw(room_post) && club_life_pass(ROOM_PASS_S));
 }
 
 static void room_lose_rows(ctest_t *test) {
@@ -133,7 +162,19 @@ static void club_life_room_without_its_row_nothing_is_sent_on_google(ctest_t *te
     room_lost(test, CLUB_LIFE_TWINS_GOOGLE);
 }
 
+static void club_life_room_beside_many_messages_one_change_on_telegram(ctest_t *test) {
+    room_beside_messages(test, CLUB_LIFE_TWINS_TELEGRAM);
+    CHECK_EQ_U64(test, club_life_telegram.deletes, 1);
+}
+
+static void club_life_room_beside_many_messages_one_change_on_google(ctest_t *test) {
+    room_beside_messages(test, CLUB_LIFE_TWINS_GOOGLE);
+    CHECK_EQ_U64(test, club_life_twins_online(CLUB_LIFE_THIS_WEEK), 0);
+}
+
 CTEST_SUITE("club_life_room",
+            {"beside_many_messages_one_change_on_telegram", club_life_room_beside_many_messages_one_change_on_telegram},
+            {"beside_many_messages_one_change_on_google", club_life_room_beside_many_messages_one_change_on_google},
             {"unsent_posts_go_out_on_telegram", club_life_room_unsent_posts_go_out_on_telegram},
             {"unsent_posts_go_out_on_google", club_life_room_unsent_posts_go_out_on_google},
             {"a_live_post_is_corrected_on_telegram", club_life_room_a_live_post_is_corrected_on_telegram},

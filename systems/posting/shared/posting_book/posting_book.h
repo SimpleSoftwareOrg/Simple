@@ -9,7 +9,7 @@
 
 enum {
     POSTING_BOOK_POSTS = 2048,
-    POSTING_BOOK_PUBS = 128,
+    POSTING_BOOK_PUBS = 4096,
     POSTING_BOOK_ID_BYTES = 16,
     POSTING_BOOK_HASH_BYTES = 32,
     POSTING_BOOK_AROUND_BYTES = 16,
@@ -52,7 +52,6 @@ typedef struct posting_book_post {
     uint8_t approved_hash[POSTING_BOOK_HASH_BYTES];
     uint8_t approved_around[POSTING_BOOK_AROUND_BYTES];
     uint64_t order;
-    uint64_t final_order;
     int64_t event_start_utc;
     uint32_t revision;
     uint16_t text_bytes;
@@ -117,7 +116,6 @@ typedef struct posting_book_pub {
     uint8_t post_id[POSTING_BOOK_ID_BYTES];
     int64_t due_utc;
     uint64_t order;
-    uint64_t final_order;
     uint32_t revision;
     uint16_t remote_id_bytes;
     uint8_t channel;

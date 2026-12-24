@@ -35,27 +35,12 @@ uint32_t posting_book_find_pub(const posting_book_pub *pubs, const uint8_t pub_i
     return BOOK_NONE;
 }
 
-static uint32_t oldest_pub(const posting_book_pub *pubs, bool failed_only) {
-    uint32_t best = BOOK_NONE;
-    uint64_t best_order = UINT64_MAX;
-    for (uint32_t slot = 0; slot < POSTING_BOOK_PUBS; slot++) {
-        const posting_book_pub *pub = &pubs[slot];
-        if (pub->used == 0 || pub->is_final == 0) continue;
-        if ((failed_only && pub->state != POSTING_BOOK_PUB_FAILED) || pub->final_order >= best_order) continue;
-        best_order = pub->final_order;
-        best = slot;
-    }
-    return best;
-}
-
 uint32_t posting_book_place_pub(const posting_book_pub *pubs, const uint8_t pub_id[POSTING_BOOK_ID_BYTES]) {
-    uint32_t place = posting_book_find_pub(pubs, pub_id);
-    if (place != BOOK_NONE) return place;
-    for (uint32_t slot = 0; slot < POSTING_BOOK_PUBS; slot++) {
+    const uint32_t place = posting_book_find_pub(pubs, pub_id);
+    for (uint32_t slot = 0; place == BOOK_NONE && slot < POSTING_BOOK_PUBS; slot++) {
         if (pubs[slot].used == 0) return slot;
     }
-    place = oldest_pub(pubs, true);
-    return place != BOOK_NONE ? place : oldest_pub(pubs, false);
+    return place;
 }
 
 typedef struct book_marks {

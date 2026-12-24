@@ -12,8 +12,8 @@ events: `posting_content` keeps the two tables and calls these functions.
 - `posting_book_set_number` replaces the number of the message; one that is too long changes nothing.
 - `posting_book_place_post`: the row of a known post, else a free row, else a number past the table. No post ever gives up its
   row: an approved or planned post without one would not be sent, and the correction of a live one would go out as a second post.
-- `posting_book_place_pub`: the row of a known publication, else a free row, else the oldest failed one, else the oldest
-  final one; past the table when none is final.
+- `posting_book_place_pub`: the same for a publication. A sent message never gives up its row: without it an approved correction would
+  find no message to change.
 - `posting_book_is_unclear`: the answer to this send was lost, or (`with_answer`) it is known to the channel and not yet told, or a
   worker of a desk run holds it. `posting_book_other_send`: such a publication of another revision of the post, or `NULL`.
 - `posting_book_online`: the publication is live and was not closed as deleted by hand (`is_closed`).

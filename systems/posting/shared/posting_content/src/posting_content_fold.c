@@ -95,7 +95,6 @@ static void mark_post_inactive(posting_content_state *state, const uint8_t post_
     if (slot == PC_NO_SLOT) return;
     pc_drop_approval(state, slot);
     state->posts[slot].state = new_state;
-    state->posts[slot].final_order = pc_take_order(state);
 }
 
 void posting_content_book_on_stale(void *raw, const ev_head *head, const editorial_post_stale *event) {
@@ -251,7 +250,6 @@ void posting_content_book_on_plive(void *raw, const ev_head *head, const editori
     if (event->confirmed != 0 && event->actor == EDITORIAL_PUB_ACTOR_SYSTEM) pub->is_closed = 0;
     posting_book_note_live(state->posts, pub);
     pub->is_final = 1;
-    pub->final_order = pc_take_order(state);
     if (event->remote_id_bytes > 0 && tail.bytes != NULL) posting_book_set_number(pub, tail.bytes, event->remote_id_bytes);
 }
 
@@ -288,7 +286,6 @@ void posting_content_book_on_pfail(void *raw, const ev_head *head, const editori
     state->pubs[slot].state = EDITORIAL_PUB_FAILED_STATE;
     state->pubs[slot].retryable = event->retryable;
     state->pubs[slot].is_final = event->retryable == 0 ? 1u : 0u;
-    if (event->retryable == 0) state->pubs[slot].final_order = pc_take_order(state);
 }
 
 void posting_content_book_on_punk(void *raw, const ev_head *head, const editorial_pub_unknown *event) {
