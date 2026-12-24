@@ -26,7 +26,8 @@ enum {
     POSTING_COMPOSE_WORDS_BYTES = 256,
     POSTING_COMPOSE_HEX_BYTES = 32,
     POSTING_COMPOSE_NAME_BYTES = 6,
-    POSTING_COMPOSE_LISTED = 16
+    POSTING_COMPOSE_LISTED = 16,
+    POSTING_COMPOSE_WATCHED_DAYS = 7
 };
 
 typedef struct posting_compose_line {
@@ -101,6 +102,8 @@ typedef struct posting_compose_answer {
     bool pictured;
     bool created;
     uint8_t reserved[4];
+    int64_t watch_start_utc;
+    const rules_zone_set *zone;
 } posting_compose_answer;
 
 const posting_ask_access *posting_compose_read_access(const ev_view *view);

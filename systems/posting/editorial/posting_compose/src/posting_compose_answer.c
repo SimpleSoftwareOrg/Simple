@@ -1,6 +1,7 @@
 #include <string.h>
 
 #include "lib/view/rows/rows.h"
+#include "systems/posting/shared/posting_zone/posting_zone.h"
 #include "systems/posting/editorial/posting_compose/src/posting_compose_internal.h"
 
 static const char COMPOSE_HEX_DIGITS[16] = "0123456789abcdef";
@@ -82,6 +83,37 @@ static void put_stored(rows *builder, core_str_t text) {
     rows_text(builder, 0, text);
 }
 
+static void put_two_digits(rows *builder, uint32_t value) {
+    if (value < 10u) rows_literal(builder, "0");
+    rows_unsigned(builder, 0, value);
+}
+
+static void put_day(rows *builder, int32_t local_day) {
+    int32_t year = 0;
+    uint8_t month = 0;
+    uint8_t day = 0;
+    posting_zone_civil_from_day(local_day, &year, &month, &day);
+    rows_unsigned(builder, 0, (uint32_t)year);
+    rows_literal(builder, "-");
+    put_two_digits(builder, month);
+    rows_literal(builder, "-");
+    put_two_digits(builder, day);
+}
+
+/* The seven local days whose events a hand-written post is compared with. */
+static void put_watched(rows *builder, const posting_compose_answer *answer) {
+    rules_local_time local;
+    int32_t first = (int32_t)posting_zone_floor_div(answer->watch_start_utc, POSTING_ZONE_SECONDS_PER_DAY);
+    if (rules_utc_to_local(answer->zone, answer->watch_start_utc, &local)) {
+        first = posting_zone_day_from_civil(local.year, local.month, local.day);
+    }
+    rows_literal(builder, "watched: a change to an event of ");
+    put_day(builder, first);
+    rows_literal(builder, " to ");
+    put_day(builder, first + POSTING_COMPOSE_WATCHED_DAYS - 1);
+    rows_literal(builder, " is listed in alerts\n");
+}
+
 static void fill_answer(rows *builder, const void *subject) {
     const posting_compose_answer *answer = subject;
     rows_begin(builder, 0);
@@ -90,6 +122,7 @@ static void fill_answer(rows *builder, const void *subject) {
     if (answer->shared != NULL) put_shared(builder, answer->shared);
     if (answer->post_id != NULL) put_post(builder, answer->post_id);
     if (answer->created) rows_literal(builder, "revision: 1\n");
+    if (answer->zone != NULL) put_watched(builder, answer);
     if (answer->picture.len > 0) put_picture(builder, answer->picture);
     if (answer->next.len > 0) rows_text(builder, 0, answer->next);
     if (answer->stored.len > 0) put_stored(builder, answer->stored);
