@@ -25,6 +25,13 @@ void guest_gate_number_refused(guest_gate_number *number, uint8_t key_kind) {
     if (key_kind == GUEST_NUMBER_KEY_ESCAPE && number->phase == GUEST_NUMBER_ESCAPING) number->phase = GUEST_NUMBER_LEFT;
 }
 
+void guest_gate_number_unknown(guest_gate_number *number) {
+    if (number == NULL) return;
+    number->unsure = 1u;
+    number->stopped = 1u;
+    if (number->phase == GUEST_NUMBER_ESCAPING) number->phase = GUEST_NUMBER_LEFT;
+}
+
 bool guest_gate_closing_escape_allowed(const guest_gate_number *number) {
     if (number == NULL || number->phase != GUEST_NUMBER_OPEN) return false;
     return number->stopped != 0u && number->person == 0u && number->unsure == 0u;
