@@ -1,4 +1,4 @@
-{"surfaceId":"first","catalogId":"https://a2ui.org/specification/v1_0/catalogs/basic/catalog.json","metadata":{"extensions":{"simple_screen":{"title":"Tonight","icon":"home","sources":{"next":{"read":"shifts.mine","rows":1},"tonight":{"read":"calendar.tonight","rows":4},"nights":{"read":"calendar.later","rows":10},"shifts":{"read":"shifts.mine","rows":14}}}}},"components":[
+{"surfaceId":"first","catalogId":"https://a2ui.org/specification/v1_0/catalogs/basic/catalog.json","metadata":{"extensions":{"simple_screen":{"title":"Tonight","icon":"home","sources":{"next":{"read":"shifts.mine","rows":1},"tonight":{"read":"calendar.upcoming","args":{"later":0},"rows":4},"nights":{"read":"calendar.upcoming","args":{"later":1},"rows":10},"shifts":{"read":"shifts.mine","rows":14}}}}},"components":[
 {"id":"root","component":"Column","children":["next_may","tonight_may","nights_may","shifts_may"]},
 {"id":"next_may","component":"Column","children":{"path":"/next/may","componentId":"next"}},
 {"id":"next","component":"Column","children":["next_none","next_rows"]},

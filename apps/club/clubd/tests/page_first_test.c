@@ -54,15 +54,15 @@ static uint32_t first_count(const char *text) {
     return found;
 }
 
+static bool first_parted(const char *now, const char *later) {
+    if (now == NULL || later == NULL || now > later) return false;
+    return strstr(now, "Masks and Mirrors") < later && strstr(now, "Velvet Saturday") > later && strstr(later, "Masks and Mirrors") == NULL;
+}
+
 static void t_tonight_stands_before_the_other_nights(ctest_t *test) {
-    const char *now;
-    const char *later;
     CHECK(test, first_ready());
     CHECK_EQ_U64(test, page_kit_get(page_kit_first, "page04"), 200);
-    now = strstr(page_kit_reply, "\"tonight\":{");
-    later = strstr(page_kit_reply, "\"nights\":{");
-    CHECK(test, now != NULL && later != NULL && now < later);
-    CHECK(test, strstr(now, "Masks and Mirrors") < later && strstr(now, "Velvet Saturday") > later && strstr(later, "Masks and Mirrors") == NULL);
+    CHECK(test, first_parted(strstr(page_kit_reply, "\"tonight\":{"), strstr(page_kit_reply, "\"nights\":{")));
     CHECK(test, page_kit_says("\"text\":\"### Tonight\"") && page_kit_says("\"next_may\",\"tonight_may\",\"nights_may\""));
 }
 
@@ -78,12 +78,12 @@ static void t_a_narrow_page_has_each_name_below_its_day(ctest_t *test) {
 
 static bool first_may_differ(core_str_t line) {
     static const char *const ids[] = {"now", "now_day", "now_title", "night_line", "night_day", "night_title", "shift_line", "shift_day", "shift_what"};
-    core_str_t id = {0};
+    core_str_t named = {0};
     core_str_t rest = {0};
     if (!core_str_starts_with(line, core_str_from_cstr("{\"id\":\""))) return false;
-    (void)core_str_split_once((core_str_t){line.ptr + 7, line.len - 7}, core_str_from_cstr("\""), &id, &rest);
+    (void)core_str_split_once((core_str_t){line.ptr + 7, line.len - 7}, core_str_from_cstr("\""), &named, &rest);
     for (size_t index = 0; index < sizeof ids / sizeof ids[0]; index++) {
-        if (core_str_eq(id, core_str_from_cstr(ids[index]))) return true;
+        if (core_str_eq(named, core_str_from_cstr(ids[index]))) return true;
     }
     return false;
 }

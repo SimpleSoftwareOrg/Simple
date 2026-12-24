@@ -149,12 +149,16 @@ static bool upcoming_days(uint8_t days, uint8_t limit) {
     return calendar_view_upcoming_collect(&read, upcoming_place, sizeof upcoming_place, &upcoming_bytes);
 }
 
+static void upcoming_only(ctest_t *test, uint8_t days, const char *title, const char *other) {
+    CHECK(test, upcoming_days(days, 1));
+    CHECK_EQ_U64(test, upcoming_left_out(), 0);
+    CHECK(test, strstr(upcoming_written(), title) != NULL && strstr(upcoming_written(), other) == NULL);
+}
+
 static void t_this_day_and_the_later_ones_come_apart(ctest_t *test) {
     CHECK(test, nights());
-    CHECK(test, upcoming_days(CALENDAR_VIEW_THIS_DAY, 1) && upcoming_left_out() == 0);
-    CHECK(test, strstr(upcoming_written(), "Spring social") != NULL && strstr(upcoming_written(), "Odd") == NULL);
-    CHECK(test, upcoming_days(CALENDAR_VIEW_LATER_DAYS, 1) && upcoming_left_out() == 0);
-    CHECK(test, strstr(upcoming_written(), "Spring social") == NULL && strstr(upcoming_written(), "Odd") != NULL);
+    upcoming_only(test, CALENDAR_VIEW_THIS_DAY, "Spring social", "Odd");
+    upcoming_only(test, CALENDAR_VIEW_LATER_DAYS, "Odd", "Spring social");
     CHECK(test, upcoming_days(CALENDAR_VIEW_EVERY_DAY, 1) && upcoming_left_out() == 1);
     CHECK(test, !upcoming_days(3, 1));
 }
