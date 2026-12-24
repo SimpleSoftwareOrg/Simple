@@ -15,7 +15,8 @@ static bool change_waits(const landline *line, uint32_t change) {
 }
 
 static landline_rc join(landline *line, const landline_fact *fact) {
-    landline_change change = {.seat = fact->seat, .change = fact->change, .repair = fact->repair ? 1u : 0u};
+    landline_change change = {.seat = fact->seat, .change = fact->change, .repair = fact->repair, .alone = fact->alone ? 1u : 0u};
+    if (change.repair > LANDLINE_REPAIR_FOR_PRODUCTION) return LANDLINE_UNKNOWN_FACT;
     if (line->landing != 0) return LANDLINE_LANDING_OPEN;
     if (change.seat <= line->newest_seat) return LANDLINE_SEAT_USED;
     if (change_waits(line, change.change)) return LANDLINE_CHANGE_WAITS;

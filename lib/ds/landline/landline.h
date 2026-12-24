@@ -22,6 +22,8 @@ typedef enum {
     LANDLINE_HELD
 } landline_kind;
 
+typedef enum { LANDLINE_USUAL = 0, LANDLINE_REPAIR_OF_LATEST, LANDLINE_REPAIR_FOR_PRODUCTION } landline_repair;
+
 typedef enum { LANDLINE_WITHDRAWN = 0, LANDLINE_SENT_BACK } landline_why;
 
 typedef enum { LANDLINE_RUNNING = 0, LANDLINE_DONE, LANDLINE_MACHINE_FAILED, LANDLINE_VOID } landline_how;
@@ -49,13 +51,15 @@ typedef struct landline_fact {
     uint32_t seen;
     uint32_t reds;
     uint32_t named_reds[LANDLINE_NAMED_REDS];
-    bool repair;
+    uint16_t repair;
+    bool alone;
 } landline_fact;
 
 typedef struct landline_change {
     uint32_t seat;
     uint32_t change;
-    uint32_t repair;
+    uint16_t repair;
+    uint16_t alone;
     uint32_t place;
     uint32_t blocker;
 } landline_change;

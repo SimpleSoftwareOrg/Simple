@@ -1,15 +1,10 @@
 #include "lib/ds/landrule/tests/landrule_kit.h"
 
-#include <stdbool.h>
 #include <string.h>
 
 #include "lib/ds/landrule/landrule.h"
 
 enum { KIT_CHANGE = 1000 };
-
-static landline_rc join(landline *line, uint32_t seat, bool repair) {
-    return landline_apply(line, &(landline_fact){.kind = LANDLINE_JOINED, .seat = seat, .change = KIT_CHANGE + seat, .repair = repair});
-}
 
 void rulekit_begin(landline *line, uint32_t count) {
     memset(line, 0, sizeof *line);
@@ -39,11 +34,16 @@ void rulekit_begin_repairs(landline *line, uint32_t time_s) {
 }
 
 landline_rc rulekit_join(landline *line, uint32_t seat) {
-    return join(line, seat, false);
+    return rulekit_join_as(line, seat, LANDLINE_USUAL, false);
 }
 
 landline_rc rulekit_join_repair(landline *line, uint32_t seat) {
-    return join(line, seat, true);
+    return rulekit_join_as(line, seat, LANDLINE_REPAIR_OF_LATEST, false);
+}
+
+landline_rc rulekit_join_as(landline *line, uint32_t seat, uint16_t repair, bool alone) {
+    landline_fact fact = {.kind = LANDLINE_JOINED, .seat = seat, .change = KIT_CHANGE + seat, .repair = repair, .alone = alone};
+    return landline_apply(line, &fact);
 }
 
 landline_rc rulekit_leave(landline *line, uint32_t seat) {

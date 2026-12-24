@@ -8,7 +8,7 @@
 #include "lib/ds/landrule/landrule.h"
 #include "lib/ds/landrule/tests/landrule_kit.h"
 
-enum { START = 1, RECORD = 2, HALF = 128, KINDS = 14, CHECKS = 20, WAITING = 24, SECONDS = 16, STEPS = 4096 };
+enum { START = 1, RECORD = 2, HALF = 128, KINDS = 14, CHECKS = 20, WAITING = 24, SECONDS = 16, STEPS = 4096, CLASSES = 3, ALONE = 4 };
 
 static landline g_line;
 static landline g_before;
@@ -44,9 +44,13 @@ static bool is_current(const landline_build *build) {
     return build->number != 0 && landline_depth_of(&g_line, build->digest, &depth);
 }
 
+static void join_next(uint32_t detail) {
+    static const uint16_t repairs[CLASSES] = {LANDLINE_USUAL, LANDLINE_REPAIR_OF_LATEST, LANDLINE_REPAIR_FOR_PRODUCTION};
+    rulekit_join_as(&g_line, g_line.newest_seat + 1u, repairs[detail % CLASSES], detail / CLASSES % ALONE == 1);
+}
+
 static void join(uint8_t detail) {
-    if (detail >= HALF) rulekit_join_repair(&g_line, g_line.newest_seat + 1u);
-    if (detail < HALF) rulekit_join(&g_line, g_line.newest_seat + 1u);
+    join_next(detail);
 }
 
 static void leave(uint8_t detail) {
@@ -121,13 +125,19 @@ static bool mends_main(const landline_build *build, uint32_t depth) {
     return g_line.mark_count == 0 || (repair && after);
 }
 
+static bool may_stand(uint32_t depth) {
+    uint32_t alone = 0;
+    for (uint32_t index = 0; index < depth; index++) alone += g_line.changes[index].alone;
+    return depth == 1 || alone == 0;
+}
+
 static uint32_t deepest(void) {
     uint32_t most = 0;
     for (uint32_t index = 0; index < LANDLINE_BUILDS && g_line.landing == 0; index++) {
         const landline_build *build = &g_line.builds[index];
         uint32_t depth;
         if (build->number == 0 || !landline_depth_of(&g_line, build->digest, &depth)) continue;
-        if (depth > most && is_green(build) && mends_main(build, depth)) most = depth;
+        if (depth > most && may_stand(depth) && is_green(build) && mends_main(build, depth)) most = depth;
     }
     return most;
 }
@@ -160,7 +170,7 @@ static void check_start(const landrule_build *next) {
     uint32_t most = g_line.mark_count == 0 ? LANDRULE_BUILDS * LANDRULE_BATCH : LANDRULE_REPAIRS;
     uint32_t running = 0;
     require(next->digest != 0 && next->digest == landline_digest(&g_line, next->depth));
-    require(next->depth != 0 && next->depth <= most);
+    require(next->depth != 0 && next->depth <= most && may_stand(next->depth));
     require(g_line.mark_count == 0 || g_line.changes[next->depth - 1u].repair != 0);
     for (uint32_t index = 0; index < LANDLINE_BUILDS; index++) {
         if (is_current(&g_line.builds[index]) && g_line.builds[index].how == LANDLINE_RUNNING) running++;
@@ -213,7 +223,8 @@ static void check_that_all_land(void) {
 
 int LLVMFuzzerTestOneInput(const uint8_t *data, size_t size) {
     uint8_t first = size == 0 ? 0 : data[0];
-    rulekit_begin(&g_line, first % WAITING);
+    rulekit_begin(&g_line, 0);
+    for (uint32_t seat = 1; seat <= first % WAITING; seat++) join_next(seat * first);
     g_now = SECONDS;
     if (size == 0) rulekit_begin_repairs(&g_line, g_now);
     if (first >= HALF) memset(&g_line, 0, sizeof g_line);

@@ -30,4 +30,6 @@ c_test(name = "landline_build_test", srcs = ["tests/landline_build_test.c"], dep
 
 c_test(name = "landline_held_test", srcs = ["tests/landline_held_test.c"], deps = [":landline_kit"])
 
+c_test(name = "landline_order_test", srcs = ["tests/landline_order_test.c"], deps = [":landline_kit"])
+
 c_fuzz(name = "landline_fuzz", srcs = ["tests/landline_fuzz.c"], deps = [":landline"])
