@@ -1,0 +1,46 @@
+load("@gate//rules:c.bzl", "c_library", "c_test")
+
+c_library(
+    name = "passkeysim",
+    srcs = [
+        "src/passkeysim.c",
+        "src/passkeysim_bytes.c",
+        "src/passkeysim_curve.c",
+    ],
+    headers = [
+        "passkeysim.h",
+        "src/passkeysim_internal.h",
+    ],
+    deps = [
+        "//lib/fmt/sha256:sha256",
+        "gate//third_party/mbedtls:mbedtls",
+    ],
+    exported_deps = [
+        "//lib/base/core:core",
+        "//lib/sim/simrng:simrng",
+    ],
+    visibility = ["PUBLIC"],
+)
+
+c_library(
+    name = "testkit",
+    srcs = ["tests/passkeysim_kit.c"],
+    headers = ["tests/passkeysim_kit.h"],
+    deps = ["gate//third_party/mbedtls:mbedtls"],
+    exported_deps = [
+        ":passkeysim",
+        "//lib/fmt/passkeydata:passkeydata",
+    ],
+)
+
+c_test(
+    name = "passkeysim_test",
+    srcs = ["tests/passkeysim_test.c"],
+    deps = [":testkit"],
+)
+
+c_test(
+    name = "passkeysim_fault_test",
+    srcs = ["tests/passkeysim_fault_test.c"],
+    deps = [":testkit"],
+)
