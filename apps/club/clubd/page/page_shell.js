@@ -68,7 +68,7 @@ function slow() {
 
 function differs(name, value) {
   const text = JSON.stringify(value);
-  if (value === undefined || list[name] === text) return false;
+  if (value === undefined || (list[name] === text && value?.open !== true)) return false;
   list[name] = text;
   return true;
 }
