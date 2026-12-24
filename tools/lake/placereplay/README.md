@@ -77,6 +77,6 @@ Real job files name projects and their habits. They stay outside this repository
 |---|---|
 | `placereplay_read_test` | every field of all three files; what is unknown stays unknown |
 | `placereplay_refuse_test` | each refusal with its line number |
-| `placereplay_guess_test` | what each prognosis knows and when; copies; the lines of DECISIONS |
+| `placereplay_guess_test` | what each prognosis knows and when; copies; rows pushed out; the lines of DECISIONS |
 | `placereplay_play_test` | the whole output for 200 invented jobs, the goal, the arguments |
 | `placereplay_machines_fuzz`, `placereplay_classes_fuzz`, `placereplay_jobs_fuzz` | what is accepted lies within the limits |

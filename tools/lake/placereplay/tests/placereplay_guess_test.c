@@ -3,7 +3,7 @@
 #include "ctest/ctest.h"
 #include "tools/lake/placereplay/tests/play_kit.h"
 
-enum { MARGIN = 32768 };
+enum { MARGIN = 32768, PUSHED_OUT = 12, MANY_JOBS = 8000, ROWS_OF_MANY = MANY_JOBS - MANY_JOBS / KIT_KIND_EVERY + 1 };
 
 static placereplay_total g_total;
 static kit_written g_written;
@@ -101,6 +101,48 @@ static void t_with_true_memory_and_disk_space_no_job_is_stopped(ctest_t *test) {
     CHECK_EQ_U64(test, kit_work()->sim.result.stopped, 0);
 }
 
+static const char jobs_with_all_figures[] =
+    "0\t7\ttest\tnorth\texit\t1000\t1000\t700000\t50000\t64\t9000\t700\n"
+    "5000\t8\ttest\tnorth\texit\t2000\t2000\t800000\t90000\t32\t3000\t800\n";
+
+static void t_with_true_disk_space_no_job_is_stopped_for_it(ctest_t *test) {
+    const placereplay_input *input = kit_input(jobs_with_all_figures, 1, 1);
+    static const uint32_t true_kib[] = {50000, 90000};
+    run(test, input, PLACEREPLAY_FIXED);
+    CHECK(test, kit_work()->answers[0].allowed_space_kib != DEMAND_UNKNOWN);
+    run(test, input, PLACEREPLAY_TRUE_SPACE);
+    CHECK_EQ_U64(test, kit_work()->sim.result.stopped, 0);
+    CHECK_EQ_U64(test, kit_work()->sim.result.ended, 2);
+    for (uint32_t job = 0; job < 2; job++) {
+        CHECK_EQ_U64(test, kit_work()->answers[job].value.space_kib, true_kib[job]);
+        CHECK_EQ_U64(test, kit_work()->answers[job].value.safe_space_kib, true_kib[job]);
+    }
+    CHECK_EQ_U64(test, kit_work()->answers[0].value.disk_kib, DEMAND_UNKNOWN);
+}
+
+static void t_all_true_takes_every_recorded_figure(ctest_t *test) {
+    static const demand wanted = {1000, 1000, 700000, 50000, 64, 9000, 700, 700000, 50000};
+    run(test, kit_input(jobs_with_all_figures, 1, 1), PLACEREPLAY_ALL_TRUE);
+    CHECK_EQ_MEM(test, &kit_work()->answers[0].value, sizeof wanted, &wanted, sizeof wanted);
+    CHECK_EQ_U64(test, kit_work()->sim.result.stopped, 0);
+}
+
+static void t_a_full_table_loses_its_longest_unused_rows_and_counts_them(ctest_t *test) {
+    const placereplay *work = kit_work();
+    const placereplay_input *input = kit_many_kinds(MANY_JOBS);
+    uint32_t in_use = 0;
+    for (uint32_t again = 0; again < 2; again++) {
+        run(test, input, PLACEREPLAY_STATISTICS);
+        CHECK_EQ_U64(test, g_total.figures[PUSHED_OUT], ROWS_OF_MANY - PLACEREPLAY_ROWS);
+    }
+    for (uint32_t job = 0; job < work->count; job++) {
+        if (work->laid[job].kind != KIT_KIND_IN_USE) continue;
+        CHECK_EQ_U64(test, work->answers[job].source.of[COSTBOOK_RUN], in_use == 0 ? COSTBOOK_FROM_CLASS : COSTBOOK_FROM_KIND);
+        in_use++;
+    }
+    CHECK_EQ_U64(test, in_use, MANY_JOBS / KIT_KIND_EVERY);
+}
+
 static void t_a_job_without_memory_teaches_nothing_and_has_no_truth(ctest_t *test) {
     static const char rows[] =
         "0\t7\ttest\tnorth\tmemory\t1000\t1000\t3999999\t\t\t\t\n"
@@ -142,5 +184,8 @@ CTEST_SUITE("placereplay_guess",
             {"copies_are_moved_inside_the_day_and_sorted", t_copies_are_moved_inside_the_day_and_sorted},
             {"times_are_replayed_at_the_reference_speed", t_times_are_replayed_at_the_reference_speed},
             {"with_true_memory_and_disk_space_no_job_is_stopped", t_with_true_memory_and_disk_space_no_job_is_stopped},
+            {"with_true_disk_space_no_job_is_stopped_for_it", t_with_true_disk_space_no_job_is_stopped_for_it},
+            {"all_true_takes_every_recorded_figure", t_all_true_takes_every_recorded_figure},
+            {"a_full_table_loses_its_longest_unused_rows_and_counts_them", t_a_full_table_loses_its_longest_unused_rows_and_counts_them},
             {"a_job_without_memory_teaches_nothing_and_has_no_truth", t_a_job_without_memory_teaches_nothing_and_has_no_truth},
             {"a_stopped_job_has_a_line_with_its_row_for_each_try", t_a_stopped_job_has_a_line_with_its_row_for_each_try})

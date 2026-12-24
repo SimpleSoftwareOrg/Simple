@@ -6,7 +6,7 @@
 
 #include "tools/lake/placereplay/placereplay_play.h"
 
-enum { KIT_WRITTEN_BYTES = 262144 };
+enum { KIT_WRITTEN_BYTES = 262144, KIT_KIND_IN_USE = 1, KIT_KIND_EVERY = 10 };
 
 typedef struct kit_written {
     char text[KIT_WRITTEN_BYTES];
@@ -16,6 +16,7 @@ typedef struct kit_written {
 
 placereplay_input *kit_input(const char *job_rows, uint32_t copies, uint32_t seeds);
 placereplay_input *kit_invented_day(uint32_t copies, uint32_t seeds);
+placereplay_input *kit_many_kinds(uint32_t kinds);
 placereplay *kit_work(void);
 placereplay_out kit_out(kit_written *written);
 
