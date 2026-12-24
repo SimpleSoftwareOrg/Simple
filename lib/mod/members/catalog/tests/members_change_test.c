@@ -149,14 +149,19 @@ static void fold(const change_line *line) {
     if (line->entry == &people_invite_sealed_entry) fold_invite_sealed(line);
 }
 
-static void write_line(ctest_t *test, const ev_entry *entry, const void *fixed, const void *tail, uint32_t tail_bytes) {
+static uint32_t tail_length(const ev_entry *entry) {
+    return entry->tail == EV_TAIL_RECORDS ? entry->tail_record_bytes : TEXT_BYTES;
+}
+
+static void write_line(ctest_t *test, const ev_entry *entry, const void *fixed, const void *tail) {
     if (line_count == line_limit) return;
+    uint32_t tail_bytes = tail == NULL ? 0 : tail_length(entry);
     change_line *line = &lines[line_count++];
     memset(line, 0, sizeof *line);
     line->entry = entry;
     line->bytes = entry->fixed_bytes + tail_bytes;
     memcpy(line->payload, fixed, entry->fixed_bytes);
-    if (tail_bytes > 0) memcpy(line->payload + entry->fixed_bytes, tail, tail_bytes);
+    if (tail != NULL) memcpy(line->payload + entry->fixed_bytes, tail, tail_bytes);
     CHECK_EQ_I64(test, evcat_layout(entry, line->payload, line->bytes), EVCAT_VALID);
     CHECK_EQ_I64(test, evcat_values(entry, line->payload, line->bytes), EVCAT_VALID);
     fold(line);
@@ -166,7 +171,7 @@ static void write_owners(ctest_t *test, char address, uint16_t number) {
     const people_owners_set set = {.count = 1, .digest_key = number, .bytes = sizeof(people_owner)};
     people_owner owner;
     digest_of(address, number, owner.address_digest);
-    write_line(test, &people_owners_set_entry, &set, &owner, sizeof owner);
+    write_line(test, &people_owners_set_entry, &set, &owner);
 }
 
 static void write_person(ctest_t *test, uint32_t person, char address) {
@@ -174,7 +179,7 @@ static void write_person(ctest_t *test, uint32_t person, char address) {
         .seal_version = OLD_NUMBER, .key_sort = PEOPLE_KEY_OF_PERSON};
     const char text[TEXT_BYTES] = {OLD_NUMBER, address};
     digest_of(address, OLD_NUMBER, added.address_digest);
-    write_line(test, &people_person_added_entry, &added, text, TEXT_BYTES);
+    write_line(test, &people_person_added_entry, &added, text);
 }
 
 static void write_invite(ctest_t *test, uint32_t invite, char address) {
@@ -183,7 +188,7 @@ static void write_invite(ctest_t *test, uint32_t invite, char address) {
     const char text[TEXT_BYTES] = {OLD_NUMBER, address};
     memset(made.code_digest, 'k', sizeof made.code_digest);
     digest_of(address, OLD_NUMBER, made.address_digest);
-    write_line(test, &people_invite_made_entry, &made, text, TEXT_BYTES);
+    write_line(test, &people_invite_made_entry, &made, text);
 }
 
 static void write_person_sealed(ctest_t *test, uint32_t person, char address, uint16_t number) {
@@ -191,7 +196,7 @@ static void write_person_sealed(ctest_t *test, uint32_t person, char address, ui
         .seal_version = NEW_NUMBER, .key_sort = PEOPLE_KEY_OF_PERSON};
     const char text[TEXT_BYTES] = {NEW_NUMBER, address};
     digest_of(address, number, sealed.address_digest);
-    write_line(test, &people_person_sealed_entry, &sealed, text, TEXT_BYTES);
+    write_line(test, &people_person_sealed_entry, &sealed, text);
 }
 
 static void write_invite_sealed(ctest_t *test, uint32_t invite, char address, uint16_t number) {
@@ -199,7 +204,7 @@ static void write_invite_sealed(ctest_t *test, uint32_t invite, char address, ui
         .seal_version = NEW_NUMBER, .key_sort = PEOPLE_KEY_OF_INVITATION};
     const char text[TEXT_BYTES] = {NEW_NUMBER, address};
     digest_of(address, number, sealed.address_digest);
-    write_line(test, &people_invite_sealed_entry, &sealed, text, TEXT_BYTES);
+    write_line(test, &people_invite_sealed_entry, &sealed, text);
 }
 
 static void write_old_lines(ctest_t *test) {
@@ -211,13 +216,13 @@ static void write_old_lines(ctest_t *test) {
     line_limit = LINES_MOST;
     write_owners(test, 'c', OLD_NUMBER);
     write_person(test, OWNER, 'c');
-    write_line(test, &people_owner_accepted_entry, &accepted, NULL, 0);
+    write_line(test, &people_owner_accepted_entry, &accepted, NULL);
     write_person(test, GONE, 'e');
     write_person(test, GUEST, 'b');
-    write_line(test, &people_person_removed_entry, &removed, NULL, 0);
+    write_line(test, &people_person_removed_entry, &removed, NULL);
     write_invite(test, ENDED_INVITE, 'f');
     write_invite(test, OPEN_INVITE, 'a');
-    write_line(test, &people_invite_ended_entry, &ended, NULL, 0);
+    write_line(test, &people_invite_ended_entry, &ended, NULL);
 }
 
 static void start_with_new_number(ctest_t *test) {
