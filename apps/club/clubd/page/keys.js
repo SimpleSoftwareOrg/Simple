@@ -315,5 +315,5 @@ window.addEventListener("pageshow", (event) => {
   if (event.persisted) refresh(false);
 });
 
-await openShell("keys", deeds, byId("value"), ["keys"]);
+await openShell("keys", deeds, byId("value"), ["keys", "ask"]);
 await refresh(false);

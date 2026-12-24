@@ -1,7 +1,7 @@
 #ifndef SYSTEMS_POSTING_SHARED_KEYS_LOOK_TESTS_KEYS_LOOK_PINS_H
 #define SYSTEMS_POSTING_SHARED_KEYS_LOOK_TESTS_KEYS_LOOK_PINS_H
 
-enum { KEYS_LOOK_PIN_PART_BYTES = 7460 };
+enum { KEYS_LOOK_PIN_PART_BYTES = 7495 };
 
 static const char KEYS_LOOK_PIN_SURFACE[] =
     "{\"version\":\"1.0\",\"createSurface\":{\"surfaceId\":\"keys\",\"catalogId\":\"https://a2ui.org/specification/v1_0/catalogs/basic/catalog.json\"}}";
@@ -15,9 +15,9 @@ static const char KEYS_LOOK_PIN_UNSET[] =
     "ot token, live\",\"form\":\"bot_token\",\"note\":\"This key makes real posts. The next live post uses it.\"}]}]}}}";
 
 static const char KEYS_LOOK_PIN_PART_DIGEST[] =
-    "fe337a6e83a43504344bed60045fdfd8fab86ffde724ab967a49fd67871dc270";
-static const char KEYS_LOOK_PIN_SET_DIGEST[] = "84585ce00d904c894be905b15b6ca1f096593b74fb4bc6f6d2b06322b8792c1e";
-static const char KEYS_LOOK_PIN_USED_DIGEST[] = "a8422738470b031c147f86a952985b1de18a7f59381a2d452c2820b61b4c2dab";
-static const char KEYS_LOOK_PIN_LONG_DIGEST[] = "1ce99cbf42ee526e2d773820a29e0e91a9fc6fd237fc908a6d83bf0074469254";
+    "671e3c196eab6a7611b47e20905159b34f69eac2673f05069809e797e9b434db";
+static const char KEYS_LOOK_PIN_SET_DIGEST[] = "b10a50324e9884703e4a6858665756d06842e28cc2b5b2209164388dc6ca9c93";
+static const char KEYS_LOOK_PIN_USED_DIGEST[] = "f7468dc75009420e434b41627fb5ceb366550d136504f1c01278cb8cc4e1db5e";
+static const char KEYS_LOOK_PIN_LONG_DIGEST[] = "f1340e623d7eb6e085a359ddb2b0b63e342a2df2e62916f27b7041b6d03cfb86";
 
 #endif

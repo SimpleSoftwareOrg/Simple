@@ -16,6 +16,7 @@ let surface = "";
 let deeds = {};
 let field = null;
 let watched = [];
+let outcome = [];
 let fed = false;
 let shown = false;
 let told = false;
@@ -107,7 +108,7 @@ function down(event) {
 
 function up(event) {
   stale = stale || unsettled(pressed + SEEN_MS);
-  if (stale && from && Math.hypot(event.clientX - from.x, event.clientY - from.y) <= TAP_PX) say("This page has just changed.", "Your press was not sent. Look at it again.", false);
+  if (stale && from && Math.hypot(event.clientX - from.x, event.clientY - from.y) <= TAP_PX) held();
 }
 
 function drawn() {
@@ -134,9 +135,14 @@ export function set(path, value) {
 }
 
 export function say(head, words, signIn) {
-  if (shown) return set("/answers", head ? [{ id: "answer", head, text: words, signin: signIn ? [{ id: "signin" }] : [] }] : []);
+  outcome = head ? [{ id: "answer", head, text: words, signin: signIn ? [{ id: "signin" }] : [] }] : [];
+  if (shown) return set("/answers", outcome);
   if (head) tell(`${head} ${words}`.trim());
   return null;
+}
+
+function held() {
+  if (shown) set("/answers", [...outcome, { id: "held", head: "This page has just changed.", text: "Your press was not sent. Look at it again.", signin: [] }]);
 }
 
 export async function read(path) {
@@ -174,6 +180,12 @@ function heard(source, message) {
   if (message.type === "action") message.json.split("\n").filter(Boolean).forEach(acted);
 }
 
+function activated(event) {
+  if (!event.target.closest?.("[data-jui-a11y]")) return;
+  stale = unsettled(performance.now());
+  if (stale) held();
+}
+
 function guard(event) {
   if (event.target === field) return;
   event.stopImmediatePropagation();
@@ -190,7 +202,7 @@ export async function openShell(name, table, keeps, lists) {
   byId("screen").addEventListener("pointerdown", down);
   byId("screen").addEventListener("pointerup", up);
   window.addEventListener("keydown", () => { stale = false; }, true);
-  window.addEventListener("click", (event) => { if (event.detail === 0) stale = unsettled(performance.now()); }, true);
+  window.addEventListener("click", activated, true);
   timer = setTimeout(cannot, DRAW_MS);
   setTimeout(slow, SLOW_MS);
   const base = document.querySelector("meta[name=\"jui\"]").content;
