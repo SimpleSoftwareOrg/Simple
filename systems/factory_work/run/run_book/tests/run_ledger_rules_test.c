@@ -107,6 +107,8 @@ static void t_a_run_whose_agent_never_started_cannot_be_published(ctest_t *test)
     }
     row = ended_row(RUN_AGENT_CAUSE_EXIT, 1, RUN_PATCH_GOOD);
     CHECK(test, run_ledger_can(&row, RUN_VERB_PUBLISH));
+    row = ended_row(RUN_AGENT_CAUSE_NO_ANSWER, 76, RUN_PATCH_GOOD);
+    CHECK(test, run_ledger_can(&row, RUN_VERB_PUBLISH));
 }
 
 static void t_docker_s_exit_after_work_is_not_a_run_that_never_started(ctest_t *test) {
