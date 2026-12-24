@@ -4,9 +4,6 @@
 #include "systems/posting/editorial/form_setup/form_setup_words.h"
 #include "systems/posting/editorial/posting_setup/src/posting_setup_internal.h"
 
-static const char SETUP_HEX[16] = "0123456789abcdef";
-static const char SETUP_DIGITS[10] = "0123456789";
-
 typedef struct posting_setup_reply_ctx {
     core_str_t text;
 } posting_setup_reply_ctx;
@@ -74,48 +71,4 @@ void posting_setup_finish_fail(posting_setup_run *run, uint8_t outcome, uint8_t 
     }
     spec = (posting_setup_audit_spec){.outcome = outcome, .reason = reason, .is_error = 1u, .text = message};
     posting_setup_finish(run, &spec);
-}
-
-void posting_setup_buf_raw(posting_setup_buf *buf, const char *text, size_t len) {
-    if (text == NULL || len == 0u) return;
-    if (buf->used >= buf->cap || len > buf->cap - buf->used) { buf->overflow = true; return; }
-    memcpy(buf->data + buf->used, text, len);
-    buf->used += len;
-}
-
-void posting_setup_buf_cstr(posting_setup_buf *buf, const char *text) {
-    if (text != NULL) posting_setup_buf_raw(buf, text, strlen(text));
-}
-
-void posting_setup_buf_u64(posting_setup_buf *buf, uint64_t value) {
-    char digits[20];
-    size_t count = 0u;
-    if (value == 0u) { posting_setup_buf_raw(buf, "0", 1u); return; }
-    while (value > 0u && count < sizeof digits) {
-        digits[count] = SETUP_DIGITS[value % 10u];
-        count += 1u;
-        value /= 10u;
-    }
-    while (count > 0u) {
-        count -= 1u;
-        posting_setup_buf_raw(buf, &digits[count], 1u);
-    }
-}
-
-void posting_setup_buf_i64(posting_setup_buf *buf, int64_t value) {
-    if (value < 0) {
-        posting_setup_buf_raw(buf, "-", 1u);
-        posting_setup_buf_u64(buf, 0u - (uint64_t)value);
-        return;
-    }
-    posting_setup_buf_u64(buf, (uint64_t)value);
-}
-
-void posting_setup_buf_hex(posting_setup_buf *buf, const uint8_t *bytes, size_t len) {
-    char pair[2];
-    for (size_t idx = 0u; idx < len; idx++) {
-        pair[0] = SETUP_HEX[(bytes[idx] >> 4) & 0x0Fu];
-        pair[1] = SETUP_HEX[bytes[idx] & 0x0Fu];
-        posting_setup_buf_raw(buf, pair, 2u);
-    }
 }

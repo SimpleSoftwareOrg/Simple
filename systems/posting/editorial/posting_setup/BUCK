@@ -12,6 +12,7 @@ c_library(
         "//lib/view/args:args",
         "//lib/view/rows:rows",
         "//systems/posting/channels/catalog:catalog",
+        "//systems/posting/editorial/channel_lines:channel_lines",
         "//systems/posting/editorial/form_setup:words",
         "//systems/posting/editorial/post_names:post_names",
         "//systems/posting/editorial/posting_values:posting_values",

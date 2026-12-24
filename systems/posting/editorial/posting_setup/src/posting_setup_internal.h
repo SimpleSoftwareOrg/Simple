@@ -36,7 +36,6 @@ typedef struct posting_setup_run {
 } posting_setup_run;
 
 typedef struct posting_setup_quiet { int32_t local_day; uint8_t channel, weekdays, reserved[2]; } posting_setup_quiet;
-typedef struct posting_setup_buf { char *data; size_t cap, used; bool overflow; uint8_t reserved[7]; } posting_setup_buf;
 typedef struct posting_setup_audit_spec { uint8_t outcome, reason, is_error, reserved[5]; const char *text; } posting_setup_audit_spec;
 
 void posting_setup_owners_on_added(void *state, const ev_head *head, const people_added *event, ev_bytes tail);
@@ -87,12 +86,6 @@ void posting_setup_finish_approver(posting_setup_run *run, const posting_setup_a
 void posting_setup_finish_quiet(posting_setup_run *run, const posting_setup_audit_spec *spec, const posting_setup_quiet *quiet);
 void posting_setup_finish_fail(posting_setup_run *run, uint8_t outcome, uint8_t reason, const char *fallback);
 void posting_setup_emit_audit(const posting_setup_run *run, uint8_t outcome, uint8_t reason);
-
-void posting_setup_buf_raw(posting_setup_buf *buf, const char *text, size_t len);
-void posting_setup_buf_cstr(posting_setup_buf *buf, const char *text);
-void posting_setup_buf_u64(posting_setup_buf *buf, uint64_t value);
-void posting_setup_buf_i64(posting_setup_buf *buf, int64_t value);
-void posting_setup_buf_hex(posting_setup_buf *buf, const uint8_t *bytes, size_t len);
 
 void posting_setup_do_show(posting_setup_run *run); void posting_setup_do_channel(posting_setup_run *run);
 void posting_setup_do_desc(posting_setup_run *run); void posting_setup_do_route(posting_setup_run *run);
