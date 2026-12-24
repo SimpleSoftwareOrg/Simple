@@ -18,6 +18,8 @@ enum {
     CLUB_UTC_OFFSET_S = 7200
 };
 
+_Static_assert(ROOT_PAGE_LINK_BYTES <= SCREENFRAME_LINK_BYTES, "a link that the settings take fits on the page");
+
 typedef struct clubd_page_desk {
     const root_memory *memory;
     const root_page_link *links;

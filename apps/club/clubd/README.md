@@ -47,6 +47,9 @@ The server's half is `clubd_page.c` (who asks, which page, its words) and `clubd
 day, which changes at 07:00. The reads are `calendar.upcoming` and `shifts.mine`, taken from the state at the moment of the look: a look is
 no event, writes nothing and calls no other server.
 
+- Only the columns that `first.json` shows leave the server. The identity of the night in all three lists and the `title` of the next shift stay here,
+  because the page does not show them.
+- A link of `PAGE_LINKS` that cannot be opened safely is left out at the start, so the page itself always comes (`page_links_test`).
 - A person is known by the e-mail of the sign-in, and only by it: nobody is added and nothing is changed. An unknown e-mail and a person who was
   removed get the same page: "This sign-in is not known here. Ask an owner of the club.", without a name,
   a link or `PAGE_NOTE`. For somebody known every other address has the sentence "There is no such page for you."

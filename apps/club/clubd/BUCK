@@ -182,6 +182,8 @@ c_library(
     exported_deps = [":keys_kit", "//lib/fmt/sha256:sha256"],
 )
 
+c_test(name = "page_links_test", srcs = ["tests/page_links_test.c"], deps = [":page_kit"])
+
 c_test(name = "page_first_test", srcs = ["tests/page_first_test.c"], deps = [":page_kit"])
 
 c_test(
