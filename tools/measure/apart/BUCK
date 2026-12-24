@@ -1,0 +1,24 @@
+load("@gate//rules:c.bzl", "c_library", "c_test")
+
+c_library(
+    name = "apart",
+    srcs = ["src/measure_apart.c"],
+    headers = ["measure_apart.h"],
+    deps = ["//lib/mod/measure/catalog:catalog"],
+    exported_deps = ["//lib/rt/evdecl:evdecl"],
+    visibility = ["PUBLIC"],
+)
+
+c_test(
+    name = "measure_apart_test",
+    srcs = ["tests/measure_apart_test.c"],
+    deps = [
+        ":apart",
+        "//apps/club/app:app",
+        "//apps/demo/app:app",
+        "//apps/desk/app:app",
+        "//apps/factory/app:app",
+        "//lib/mod/measure/catalog:catalog",
+        "//lib/mod/roll/catalog:catalog",
+    ],
+)
