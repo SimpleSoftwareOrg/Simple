@@ -44,6 +44,7 @@ bool limits_name_of(uint8_t vendor, core_str_t text, limits_name *name);
 bool limits_has_whole(uint8_t vendor);
 
 uint32_t limits_place(const limits_account *account, uint8_t window, uint8_t group);
+bool limits_is_empty_row(const limits_row *row, int64_t now_us);
 bool limits_is_due(const limits_book *book, int64_t now_us);
 bool limits_held_ends(const limits_held *held, int64_t now_us);
 

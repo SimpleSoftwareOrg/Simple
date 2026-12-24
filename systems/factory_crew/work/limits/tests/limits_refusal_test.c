@@ -23,14 +23,32 @@ static bool see_both(int64_t hours_us, int64_t week_us, uint32_t hours_used_ppm)
     return limits_bench_read();
 }
 
+static bool see_pair(const char *first, bench_line line, const char *second, int64_t reset_us, uint32_t used_ppm) {
+    if (!limits_bench_ask()) return false;
+    line.account = BENCH_FIRST;
+    line.state = "lasts";
+    line.pace_ppm = PACE;
+    line.window = first;
+    limits_bench_line(&line);
+    line.window = second;
+    line.reset_us = reset_us;
+    line.used_ppm = used_ppm;
+    limits_bench_line(&line);
+    return limits_bench_read();
+}
+
 static bool open_with(uint8_t vendor) {
     return limits_bench_open() && limits_bench_add(BENCH_FIRST, BENCH_PERSON, vendor);
 }
 
-static bool is_refused(uint8_t window) {
-    const limits_row *row = limits_bench_row(BENCH_FIRST, window, 0);
+static bool is_group_refused(uint8_t window, uint8_t group) {
+    const limits_row *row = limits_bench_row(BENCH_FIRST, window, group);
     return row != NULL && limits_refusal(row).answered && row->seen.state == CREW_LIMIT_EMPTY &&
            row->seen.source == CREW_FROM_REFUSAL;
+}
+
+static bool is_refused(uint8_t window) {
+    return is_group_refused(window, CREW_LIMIT_WHOLE_ACCOUNT);
 }
 
 static void t_a_refusal_goes_to_the_limit_with_its_reset(ctest_t *test) {
@@ -106,6 +124,66 @@ static void t_the_same_refusal_of_many_runs_is_written_once(ctest_t *test) {
     CHECK_EQ_U64(test, limits_bench_total(CREW_KIND_LIMIT_SEEN), 1);
 }
 
+static void t_two_refusals_without_a_reset_close_one_limit(ctest_t *test) {
+    CHECK(test, open_and_see(HOURS_USED));
+    for (uint32_t run = 0; run < 5; run++) {
+        CHECK(test, limits_bench_refuse(BENCH_FIRST, 0));
+        limits_bench_pass(BENCH_MINUTE_S);
+    }
+    CHECK(test, is_refused(CREW_WINDOW_HOURS) && !is_refused(CREW_WINDOW_WEEK));
+    CHECK_EQ_U64(test, limits_bench_total(CREW_KIND_LIMIT_SEEN), 3);
+}
+
+static void t_a_refusal_without_a_reset_keeps_the_known_end(ctest_t *test) {
+    int64_t reset_us;
+    CHECK(test, open_and_see(WEEK_USED / 2));
+    reset_us = in_seconds(HOURS_LEFT_S);
+    CHECK(test, limits_bench_refuse(BENCH_FIRST, reset_us) && limits_bench_refuse(BENCH_FIRST, 0));
+    CHECK_EQ_U64(test, limits_bench_total(CREW_KIND_LIMIT_SEEN), 3);
+    CHECK(test, see_both(reset_us, in_seconds(WEEK_LEFT_S), WEEK_USED / 2) && limits_bench_refuse(BENCH_FIRST, 0));
+    CHECK(test, is_refused(CREW_WINDOW_HOURS) && !is_refused(CREW_WINDOW_WEEK));
+    CHECK_EQ_I64(test, limits_bench_row(BENCH_FIRST, CREW_WINDOW_HOURS, 0)->refused_until_us, reset_us);
+}
+
+static void t_a_limit_that_is_open_again_is_not_the_fullest(ctest_t *test) {
+    CHECK(test, open_with(CREW_ANTHROPIC) && limits_bench_refuse(BENCH_FIRST, in_seconds(BENCH_MINUTE_S)));
+    CHECK(test, limits_bench_refuse(BENCH_FIRST, in_seconds(WEEK_LEFT_S)));
+    limits_bench_pass(BENCH_MINUTE_S);
+    CHECK(test, limits_bench_refuse(BENCH_FIRST, 0));
+    CHECK_EQ_U64(test, limits_bench_count(CREW_KIND_LIMIT_SEEN), 0);
+}
+
+static void t_the_nearest_reset_is_meant(ctest_t *test) {
+    int64_t first_us;
+    int64_t second_us;
+    for (uint32_t index = 0; index < 2; index++) {
+        CHECK(test, open_with(CREW_GOOGLE));
+        first_us = in_seconds(HOURS_LEFT_S);
+        second_us = in_seconds(HOURS_LEFT_S + BENCH_HOUR_S / 2);
+        CHECK(test, see_pair("3p-5h", (bench_line){.reset_us = first_us, .used_ppm = index == 0 ? BENCH_POINT : HOURS_USED},
+                             "gemini-5h", second_us, index == 0 ? HOURS_USED : BENCH_POINT));
+        CHECK(test, limits_bench_refuse(BENCH_FIRST, second_us));
+        CHECK(test, is_group_refused(CREW_WINDOW_HOURS, CREW_LIMIT_GOOGLE_GEMINI));
+        CHECK(test, !is_group_refused(CREW_WINDOW_HOURS, CREW_LIMIT_GOOGLE_OTHERS));
+        CHECK(test, limits_bench_refuse(BENCH_FIRST, first_us));
+        CHECK(test, is_group_refused(CREW_WINDOW_HOURS, CREW_LIMIT_GOOGLE_OTHERS));
+    }
+}
+
+static void t_of_two_limits_with_one_reset_the_fullest_is_meant(ctest_t *test) {
+    static const int64_t shakes_s[] = {0, 5, -5};
+    for (uint32_t index = 0; index < sizeof shakes_s / sizeof shakes_s[0]; index++) {
+        int64_t reset_us;
+        CHECK(test, open_with(CREW_ANTHROPIC));
+        reset_us = in_seconds(WEEK_LEFT_S);
+        CHECK(test, see_pair("seven_day", (bench_line){.reset_us = reset_us, .used_ppm = WEEK_USED},
+                             "seven_day_overage_included", reset_us + shakes_s[index] * BENCH_SECOND_US, HOURS_USED));
+        CHECK(test, limits_bench_refuse(BENCH_FIRST, reset_us) && limits_bench_refuse(BENCH_FIRST, reset_us));
+        CHECK(test, is_group_refused(CREW_WINDOW_WEEK, CREW_LIMIT_ANTHROPIC_OVERAGE) && !is_refused(CREW_WINDOW_WEEK));
+        CHECK_EQ_U64(test, limits_bench_total(CREW_KIND_LIMIT_SEEN), 3);
+    }
+}
+
 static void t_an_older_table_does_not_lift_a_refusal(ctest_t *test) {
     bench_line line = {.account = BENCH_FIRST, .window = "seven_day", .state = "lasts", .used_ppm = WEEK_USED,
                        .pace_ppm = PACE, .age_s = LIMITS_ASK_S + 1};
@@ -140,6 +218,12 @@ CTEST_SUITE("limits_refusal",
              t_a_refusal_without_a_reset_goes_to_the_fullest_limit},
             {"r14_a_refusal_closes_until_the_reset", t_r14_a_refusal_closes_until_the_reset},
             {"the_same_refusal_of_many_runs_is_written_once", t_the_same_refusal_of_many_runs_is_written_once},
+            {"two_refusals_without_a_reset_close_one_limit", t_two_refusals_without_a_reset_close_one_limit},
+            {"a_refusal_without_a_reset_keeps_the_known_end", t_a_refusal_without_a_reset_keeps_the_known_end},
+            {"a_limit_that_is_open_again_is_not_the_fullest", t_a_limit_that_is_open_again_is_not_the_fullest},
+            {"the_nearest_reset_is_meant", t_the_nearest_reset_is_meant},
+            {"of_two_limits_with_one_reset_the_fullest_is_meant",
+             t_of_two_limits_with_one_reset_the_fullest_is_meant},
             {"an_older_table_does_not_lift_a_refusal", t_an_older_table_does_not_lift_a_refusal},
             {"a_vendor_without_a_whole_limit_gets_no_invented_one",
              t_a_vendor_without_a_whole_limit_gets_no_invented_one},

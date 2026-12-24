@@ -99,7 +99,7 @@ static void t_a_quiet_limit_is_written_before_an_hour_is_over(ctest_t *test) {
     CHECK(test, open_with(&line));
     for (uint32_t table = 1; table <= 10; table++) {
         CHECK(test, limits_bench_see(&line));
-        CHECK_EQ_U64(test, limits_bench_count(CREW_KIND_LIMIT_SEEN), table % 5 == 0 ? 1 : 0);
+        CHECK_EQ_U64(test, limits_bench_count(CREW_KIND_LIMIT_SEEN), table % 4 == 0 ? 1 : 0);
         CHECK(test, limits_bench_pace(BENCH_FIRST, CREW_WINDOW_WEEK, 0) != CREW_PACE_NOT_KNOWN);
     }
 }

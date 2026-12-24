@@ -31,7 +31,7 @@ text of a notice, no choice of an account. The rule of the pace is `lib/ds/pacel
 
 - The share moved by 1 point or more since the last written one, the state changed, or the reset moved by a minute or more,
   came or went. A vendor's reset may shake by seconds.
-- **Or the written sample is older than 48 minutes** and there is a newer one. So it stays below one hour until the next table,
+- **Or the written sample is 38 minutes old** and there is a newer one. So it stays below one hour also when one table is lost,
   and `paceline` finds no gap in the samples.
 - An older sample than the written one changes nothing, nor does one from the future.
 - One table writes at most 64 samples, those that are about to be too old first. The rest comes with the next table.
@@ -47,14 +47,18 @@ text of a notice, no choice of an account. The rule of the pace is `lib/ds/pacel
 ## Refusals
 
 A run that ended with a limit is a sample "empty" with the source refusal. It says no window, so it goes to the limit whose
-reset is less than an hour away from the one of the refusal; else to the fullest one of the length that fits (6 hours, 8 days,
-longer); without a reset to the fullest of all. Without any row it becomes a limit of the whole account, but not for a vendor
-that has none: there it is left out. `limits_refusal` keeps it until its reset, also when a later sample shows less (agents-R14).
+reset is nearest to the one of the refusal and less than an hour away. Resets within a minute of the nearest count as the same:
+there the fullest limit is meant. Else it goes to the fullest one of the length that fits (6 hours, 8 days, longer); without a
+reset to the fullest of all. **A limit that is empty now is the fullest**, so the refusals of many runs close one limit, and one
+without a reset keeps the end that an earlier one gave.
+
+Without any row it becomes a limit of the whole account, but not for a vendor that has none: there it is left out.
+`limits_refusal` keeps it until its reset, also when a later sample shows less (agents-R14).
 
 ## Resets not used yet
 
-The owner of the account notes them. **The same `reset_held` once more is the reminder**: when the account gets empty, and 48
-hours before the last day. The same note twice writes nothing, so a repeat is always a reminder. 0 in `until_us`: end not known.
+The owner of the account notes them. **The same `reset_held` once more is the reminder**: each time the account gets empty, and
+48 hours before the last day. The same note twice writes nothing, so a repeat is always a reminder. 0 in `until_us`: end not known.
 
 ## Tests
 

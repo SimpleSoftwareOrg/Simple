@@ -69,7 +69,7 @@ uint8_t limits_pace(const limits_account *account, const limits_row *row, int64_
     return row->line.pace & UINT8_MAX;
 }
 
-static bool is_empty_row(const limits_row *row, int64_t now_us) {
+bool limits_is_empty_row(const limits_row *row, int64_t now_us) {
     if (row->refused_until_us > now_us) return true;
     if (row->seen.state != CREW_LIMIT_EMPTY || row->seen.read_us > now_us) return false;
     if ((row->seen.known & CREW_LIMIT_KNOWN_RESET) != 0) return row->seen.resets_us > now_us;
@@ -78,7 +78,7 @@ static bool is_empty_row(const limits_row *row, int64_t now_us) {
 
 bool limits_is_empty(const limits_account *account, int64_t now_us) {
     for (uint32_t index = 0; index < LIMITS_ROWS; index++) {
-        if (is_empty_row(&account->rows[index], now_us)) return true;
+        if (limits_is_empty_row(&account->rows[index], now_us)) return true;
     }
     return false;
 }

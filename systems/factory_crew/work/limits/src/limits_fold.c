@@ -62,11 +62,16 @@ static void follow(const limits_account *account, limits_row *row, int64_t now_u
     (void)paceline_follow(&rule, &row->line, &reading, now_us);
 }
 
+static void forget_word(limits_account *account, int64_t now_us) {
+    if (!limits_is_empty(account, now_us)) account->held.said_empty = 0;
+}
+
 void limits_book_on_seen(limits_book *book, const ev_head *head, const crew_limit_seen *event) {
     limits_account *account = place_of(book, event->account);
     uint32_t place = account == NULL ? LIMITS_ROWS : limits_place(account, event->window, event->limit_group);
     limits_row *row;
     if (place == LIMITS_ROWS || account->is_closed != 0) return;
+    forget_word(account, head->time_us);
     row = &account->rows[place];
     row->seen = *event;
     if (event->source == CREW_FROM_REFUSAL) {
@@ -74,7 +79,7 @@ void limits_book_on_seen(limits_book *book, const ev_head *head, const crew_limi
         row->refused_until_us = event->resets_us;
     }
     follow(account, row, head->time_us);
-    if (!limits_is_empty(account, head->time_us)) account->held.said_empty = 0;
+    forget_word(account, head->time_us);
 }
 
 void limits_book_on_pace(limits_book *book, const ev_head *head, const crew_pace_changed *event) {

@@ -64,6 +64,26 @@ static void t_the_report_holds_owner_forecast_and_goal(ctest_t *test) {
     CHECK_EQ_U64(test, changed.window, CREW_WINDOW_WEEK);
 }
 
+static bool survives_a_lost_table(uint32_t tables, int64_t age_s) {
+    bench_line line;
+    int64_t since_us;
+    if (!open_with(&line, FAST_PACE)) return false;
+    line.age_s = age_s;
+    if (!see_tables(&line, tables) || pace_now() != CREW_PACE_FAST || !limits_bench_ask()) return false;
+    since_us = limits_bench_row(BENCH_FIRST, CREW_WINDOW_WEEK, 0)->line.since_us;
+    if (!limits_bench_ask() || pace_now() != CREW_PACE_FAST) return false;
+    limits_bench_line(&line);
+    if (!limits_bench_read() || !see_tables(&line, TABLES_IN_HOUR) || limits_bench_book()->lost_tables != 1) return false;
+    return limits_bench_row(BENCH_FIRST, CREW_WINDOW_WEEK, 0)->line.since_us == since_us &&
+           limits_bench_total(CREW_KIND_PACE_CHANGED) == 2;
+}
+
+static void t_one_lost_table_changes_no_pace(ctest_t *test) {
+    for (uint32_t tables = 10; tables < 10 + 2 * TABLES_IN_HOUR; tables++) {
+        for (int64_t minutes = 0; minutes < 20; minutes++) CHECK(test, survives_a_lost_table(tables, minutes * BENCH_MINUTE_S));
+    }
+}
+
 static void t_an_old_sample_is_unknown(ctest_t *test) {
     bench_line line;
     crew_pace_changed changed = {0};
@@ -147,6 +167,7 @@ static void t_a_clock_that_was_set_back_blocks_nothing(ctest_t *test) {
 CTEST_SUITE("limits_pace",
             {"the_pace_is_reported_once_and_taken_back", t_the_pace_is_reported_once_and_taken_back},
             {"the_report_holds_owner_forecast_and_goal", t_the_report_holds_owner_forecast_and_goal},
+            {"one_lost_table_changes_no_pace", t_one_lost_table_changes_no_pace},
             {"an_old_sample_is_unknown", t_an_old_sample_is_unknown},
             {"a_table_with_the_same_old_sample_does_not_make_it_young",
              t_a_table_with_the_same_old_sample_does_not_make_it_young},

@@ -74,6 +74,24 @@ static void t_an_unused_reset_is_named_when_the_account_is_empty(ctest_t *test) 
     CHECK_EQ_U64(test, limits_bench_count(CREW_KIND_RESET_HELD), 1);
 }
 
+static void t_the_second_emptiness_is_named_too(ctest_t *test) {
+    crew_asked note;
+    CHECK(test, limits_bench_open() && limits_bench_add(BENCH_FIRST, BENCH_PERSON, CREW_OPENCODE));
+    note = held_note(2, 10 * BENCH_DAY_S);
+    CHECK_EQ_U64(test, limits_bench_hold(&note), CREW_DONE);
+    for (uint32_t time = 0; time < 3; time++) {
+        CHECK(test, limits_bench_refuse(BENCH_FIRST, limits_bench_now() + 2 * BENCH_HOUR_S * BENCH_SECOND_US));
+        CHECK(test, repeats(&note) && limits_bench_count(CREW_KIND_RESET_HELD) == 1);
+        limits_bench_pass(BENCH_HOUR_S);
+        CHECK(test, limits_bench_refuse(BENCH_FIRST, limits_bench_now() + BENCH_HOUR_S * BENCH_SECOND_US));
+        CHECK_EQ_U64(test, limits_bench_count(CREW_KIND_LIMIT_SEEN), 1);
+        CHECK_EQ_U64(test, limits_bench_count(CREW_KIND_RESET_HELD), 0);
+        limits_bench_pass(20 * BENCH_HOUR_S);
+        CHECK(test, !limits_is_empty(limits_find(limits_bench_book(), BENCH_FIRST), limits_bench_now()));
+    }
+    CHECK(test, limits_bench_folds_again());
+}
+
 static void t_a_used_or_expired_reset_is_not_named(ctest_t *test) {
     crew_asked note;
     CHECK(test, open_first());
@@ -139,6 +157,7 @@ CTEST_SUITE("limits_held",
             {"exactly_48_hours_before_is_in_time", t_exactly_48_hours_before_is_in_time},
             {"an_unused_reset_is_named_when_the_account_is_empty",
              t_an_unused_reset_is_named_when_the_account_is_empty},
+            {"the_second_emptiness_is_named_too", t_the_second_emptiness_is_named_too},
             {"a_used_or_expired_reset_is_not_named", t_a_used_or_expired_reset_is_not_named},
             {"the_same_note_twice_does_not_use_up_the_word", t_the_same_note_twice_does_not_use_up_the_word},
             {"only_the_owner_notes_a_reset", t_only_the_owner_notes_a_reset},

@@ -71,9 +71,18 @@ void limits_take_table(limits_turn *turn, core_str_t table) {
     take_round(turn, table, false);
 }
 
-static bool resets_with(const limits_row *row, int64_t resets_us) {
-    if (row->seen.account == 0 || (row->seen.known & CREW_LIMIT_KNOWN_RESET) == 0) return false;
-    return resets_us != 0 && apart(row->seen.resets_us, resets_us) < LIMITS_SAME_RESET_S * LIMITS_SECOND_US;
+static uint64_t distance_of(const limits_row *row, int64_t resets_us) {
+    if (row->seen.account == 0 || (row->seen.known & CREW_LIMIT_KNOWN_RESET) == 0 || resets_us == 0) return UINT64_MAX;
+    return apart(row->seen.resets_us, resets_us);
+}
+
+static uint64_t nearest_of(const limits_account *account, int64_t resets_us) {
+    uint64_t nearest_us = UINT64_MAX;
+    for (uint32_t index = 0; index < LIMITS_ROWS; index++) {
+        uint64_t distance_us = distance_of(&account->rows[index], resets_us);
+        if (distance_us < nearest_us) nearest_us = distance_us;
+    }
+    return nearest_us;
 }
 
 static uint8_t window_for(int64_t left_us) {
@@ -81,13 +90,21 @@ static uint8_t window_for(int64_t left_us) {
     return left_us <= LIMITS_WEEK_MOST_S * LIMITS_SECOND_US ? CREW_WINDOW_WEEK : CREW_WINDOW_MONTH;
 }
 
-static const limits_row *refused_row(const limits_account *account, int64_t resets_us, uint8_t window) {
+static uint32_t fullness_of(const limits_row *row, int64_t now_us) {
+    return limits_is_empty_row(row, now_us) ? UINT32_MAX : row->seen.used_ppm;
+}
+
+static const limits_row *refused_row(const limits_account *account, int64_t resets_us, int64_t now_us) {
+    uint64_t nearest_us = nearest_of(account, resets_us);
+    bool is_near = nearest_us < (uint64_t)(LIMITS_SAME_RESET_S * LIMITS_SECOND_US);
+    uint8_t window = window_for(resets_us - now_us);
     const limits_row *fullest = NULL;
     for (uint32_t index = 0; index < LIMITS_ROWS; index++) {
         const limits_row *row = &account->rows[index];
-        if (resets_with(row, resets_us)) return row;
-        if (row->seen.account == 0 || (resets_us != 0 && row->seen.window != window)) continue;
-        if (fullest == NULL || row->seen.used_ppm > fullest->seen.used_ppm) fullest = row;
+        if (row->seen.account == 0) continue;
+        if (is_near && distance_of(row, resets_us) - nearest_us >= LIMITS_RESET_MOVED_S * LIMITS_SECOND_US) continue;
+        if (!is_near && resets_us != 0 && row->seen.window != window) continue;
+        if (fullest == NULL || fullness_of(row, now_us) > fullness_of(fullest, now_us)) fullest = row;
     }
     return fullest;
 }
@@ -96,14 +113,15 @@ void limits_take_refusal(limits_turn *turn, const crew_seat_ended *event) {
     const limits_account *account = limits_find(turn->after, event->account);
     int64_t now_us = turn->head->time_us;
     int64_t resets_us = event->resets_us > now_us ? event->resets_us : 0;
-    crew_limit_seen seen = {.account = event->account, .read_us = now_us, .resets_us = resets_us, .state = CREW_LIMIT_EMPTY,
-                            .known = resets_us == 0 ? 0 : CREW_LIMIT_KNOWN_RESET, .source = CREW_FROM_REFUSAL};
+    crew_limit_seen seen = {.account = event->account, .read_us = now_us, .state = CREW_LIMIT_EMPTY, .source = CREW_FROM_REFUSAL};
     const limits_row *row;
     if (account == NULL || account->is_closed != 0) return;
-    seen.window = window_for(resets_us - now_us);
-    row = refused_row(account, resets_us, seen.window);
-    if (row != NULL) seen.window = row->seen.window;
-    if (row != NULL) seen.limit_group = row->seen.limit_group;
+    row = refused_row(account, resets_us, now_us);
     if (row == NULL && !limits_has_whole(account->vendor)) return;
+    if (resets_us == 0 && row != NULL && row->refused_until_us > now_us) resets_us = row->refused_until_us;
+    seen.window = row == NULL ? window_for(resets_us - now_us) : row->seen.window;
+    seen.limit_group = row == NULL ? CREW_LIMIT_WHOLE_ACCOUNT : row->seen.limit_group;
+    seen.resets_us = resets_us;
+    seen.known = resets_us == 0 ? 0 : CREW_LIMIT_KNOWN_RESET;
     if (is_news(row, &seen, now_us)) send_seen(turn, &seen);
 }
