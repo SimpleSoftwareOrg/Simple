@@ -144,11 +144,12 @@ static void t_a_text_one_byte_too_long_is_refused(ctest_t *test) {
     size_t most = 0;
     memset(longest, 'x', sizeof longest);
     for (field = 0; field < 6; field++) {
+        char *text = text_of(&given, field, &most);
         fill(&given);
-        memset(text_of(&given, field, &most), 'x', most);
-        text_of(&given, field, &most)[most] = '\0';
+        memset(text, 'x', most);
+        text[most] = '\0';
         CHECK(test, writes(&given));
-        text_of(&given, field, &most)[most] = 'x';
+        text[most] = 'x';
         CHECK(test, !writes(&given));
         CHECK(test, reads_with(columns[field], longest, most));
         CHECK(test, !reads_with(columns[field], longest, most + 1));
@@ -230,8 +231,9 @@ static void fill_longest(usage_answer *answer) {
     size_t most = 0;
     fill(answer);
     for (field = 0; field < 6; field++) {
-        memset(text_of(answer, field, &most), 'x', most);
-        text_of(answer, field, &most)[most] = '\0';
+        char *text = text_of(answer, field, &most);
+        memset(text, 'x', most);
+        text[most] = '\0';
     }
     for (kind = 0; kind < USAGE_KINDS; kind++) answer->tokens[kind] = UINT64_MAX;
     answer->harness = USAGE_OPENCODE;

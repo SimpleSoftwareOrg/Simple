@@ -133,11 +133,12 @@ static void t_a_text_one_byte_too_long_is_refused(ctest_t *test) {
     size_t most = 0;
     memset(longest, 'x', sizeof longest);
     for (field = 0; field < 4; field++) {
+        char *text = text_of(&given, field, &most);
         fill(&given);
-        memset(text_of(&given, field, &most), 'x', most);
-        text_of(&given, field, &most)[most] = '\0';
+        memset(text, 'x', most);
+        text[most] = '\0';
         CHECK(test, same_after_writing());
-        text_of(&given, field, &most)[most] = 'x';
+        text[most] = 'x';
         CHECK(test, !writes(&given));
         CHECK(test, reads_with(columns[field], longest, most));
         CHECK(test, !reads_with(columns[field], longest, most + 1));
@@ -206,8 +207,9 @@ static void t_the_longest_line_fits_exactly(ctest_t *test) {
     size_t most = 0;
     fill(&given);
     for (field = 0; field < 4; field++) {
-        memset(text_of(&given, field, &most), 'x', most);
-        text_of(&given, field, &most)[most] = '\0';
+        char *text = text_of(&given, field, &most);
+        memset(text, 'x', most);
+        text[most] = '\0';
     }
     given.used_ppm = UINT32_MAX;
     given.time_ms = INT64_MAX;
