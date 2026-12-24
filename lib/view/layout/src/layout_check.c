@@ -63,11 +63,17 @@ static uint32_t depth_of(const layout *tree, uint32_t split) {
     return depth;
 }
 
+bool layout_is_deep(const layout *tree) {
+    for (uint32_t node = 0; node < tree->node_count; node++) {
+        if (tree->nodes[node].kind != LAYOUT_GROUP && depth_of(tree, node) > LAYOUT_DEPTH_MAX) return true;
+    }
+    return false;
+}
+
 static layout_rc check_split(const layout *tree, uint32_t split) {
     if (layout_parts(tree, split) == 1) return LAYOUT_SINGLE;
     if (split > 0 && tree->nodes[tree->nodes[split].parent].kind == tree->nodes[split].kind) return LAYOUT_SAME;
-    if (layout_sum(tree, split) != LAYOUT_WHOLE) return LAYOUT_SUM;
-    return depth_of(tree, split) > LAYOUT_DEPTH_MAX ? LAYOUT_DEPTH : LAYOUT_OK;
+    return layout_sum(tree, split) == LAYOUT_WHOLE ? LAYOUT_OK : LAYOUT_SUM;
 }
 
 static bool stands_before(const layout *tree, uint32_t panel) {
@@ -85,5 +91,5 @@ layout_rc layout_check(const layout *tree) {
         layout_rc fault = tree->nodes[node].kind == LAYOUT_GROUP ? LAYOUT_OK : check_split(tree, node);
         if (fault != LAYOUT_OK) return fault;
     }
-    return LAYOUT_OK;
+    return layout_is_deep(tree) ? LAYOUT_DEPTH : LAYOUT_OK;
 }

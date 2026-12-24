@@ -9,6 +9,7 @@
 
 enum {
     LAYOUT_TEXT_MAX = 512,
+    LAYOUT_CHANGE_MAX = 96,
     LAYOUT_NAME_MAX = 24,
     LAYOUT_PANELS_MAX = 12,
     LAYOUT_GROUPS_MAX = 8,
@@ -36,7 +37,14 @@ typedef enum {
     LAYOUT_TABS,
     LAYOUT_GROUPS,
     LAYOUT_SPLITS,
-    LAYOUT_DEPTH
+    LAYOUT_DEPTH,
+    LAYOUT_UNKNOWN,
+    LAYOUT_THERE,
+    LAYOUT_LAST,
+    LAYOUT_PLACE,
+    LAYOUT_BAR,
+    LAYOUT_OLD,
+    LAYOUT_NO_STEP
 } layout_rc;
 
 typedef enum { LAYOUT_GROUP = 0, LAYOUT_ROW, LAYOUT_COLUMN } layout_kind;
@@ -65,5 +73,6 @@ _Static_assert(sizeof(layout) == 404, "a layout is 404 bytes");
 
 layout_rc layout_read(layout *tree, core_str_t text);
 bool layout_write(const layout *tree, core_buf_t *text);
+layout_rc layout_change(layout *tree, core_str_t change, layout *spare);
 
 #endif
