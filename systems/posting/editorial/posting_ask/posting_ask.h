@@ -52,6 +52,7 @@ typedef struct posting_ask_outlook {
     approval_words_post post;
     week_batch_outlook leaves;
     posting_when_moment due;
+    uint8_t week_sum[EDITORIAL_HASH_BYTES];
 } posting_ask_outlook;
 
 typedef struct posting_ask_scratch {

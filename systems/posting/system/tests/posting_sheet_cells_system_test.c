@@ -32,7 +32,8 @@ typedef struct cells_row {
     void (*change)(ctest_t *test, uint8_t channel);
     uint8_t ends;
     uint8_t by_itself;
-    uint8_t reserved[6];
+    uint8_t names_week;
+    uint8_t reserved[5];
 } cells_row;
 
 typedef struct cells_case {
@@ -109,7 +110,7 @@ static const cells_row CELLS_ROWS[] = {
     {.what = "week rule switched off", .change = cells_batch_off, .ends = CELLS_ALL, .by_itself = 1},
     {.what = "hour of the week rule", .change = cells_other_hour, .ends = CELLS_NEW_EVENT | CELLS_NEW_WRITTEN, .by_itself = 1},
     {.what = "week rule, now by hand", .change = sheet_kit_mode, .ends = CELLS_ALL, .by_itself = 1},
-    {.what = "event hidden", .change = sheet_kit_hidden, .ends = CELLS_EVENT},
+    {.what = "event hidden", .change = sheet_kit_hidden, .ends = CELLS_ALL, .names_week = 1},
     {.what = "event over", .change = sheet_kit_over, .ends = CELLS_EVENT},
     {.what = "chat", .change = sheet_kit_chat, .ends = CELLS_ALL},
     {.what = "name of the channel", .change = sheet_kit_name, .ends = CELLS_ALL},
@@ -117,9 +118,9 @@ static const cells_row CELLS_ROWS[] = {
     {.what = "edit right", .change = cells_edit, .ends = CELLS_ONLINE},
     {.what = "delete right", .change = cells_delete, .ends = 0},
     {.what = "picture", .change = cells_picture, .ends = CELLS_ALL},
-    {.what = "start", .change = sheet_kit_start, .ends = CELLS_EVENT},
-    {.what = "end", .change = sheet_kit_end, .ends = CELLS_EVENT},
-    {.what = "title", .change = sheet_kit_title, .ends = CELLS_EVENT},
+    {.what = "start", .change = sheet_kit_start, .ends = CELLS_ALL, .names_week = 1},
+    {.what = "end", .change = sheet_kit_end, .ends = CELLS_ALL, .names_week = 1},
+    {.what = "title", .change = sheet_kit_title, .ends = CELLS_ALL, .names_week = 1},
     {.what = "brand", .change = sheet_kit_brand, .ends = CELLS_EVENT},
     {.what = "button address", .change = sheet_kit_button, .ends = CELLS_EVENT},
     {.what = "page of the event", .change = sheet_kit_slug, .ends = CELLS_EVENT},
@@ -220,6 +221,16 @@ static bool cells_ends(const cells_row *row) {
     return (row->ends & (1u << cells_now.kind)) != 0;
 }
 
+static void cells_only_the_week_line(ctest_t *test, const cells_row *row) {
+    char *line = strstr(cells_after, "\nweek: ");
+    if (row->names_week == 0 || (cells_now.kind & CELLS_WRITTEN) == 0) return;
+    CHECK(test, strstr(cells_before, "\nweek: ") == NULL);
+    CHECK(test, line != NULL);
+    if (line == NULL) return;
+    memmove(line, strchr(line + 1, '\n'), strlen(strchr(line + 1, '\n')) + 1u);
+    CHECK_EQ_STR(test, cells_after, cells_before);
+}
+
 static void cells_check(ctest_t *test, const cells_row *row) {
     const bool ends = cells_ends(row);
     char old[SHEET_KIT_HEX + 1] = {0};
@@ -231,6 +242,7 @@ static void cells_check(ctest_t *test, const cells_row *row) {
     sheet_kit_read(test, cells_after);
     CHECK_EQ_STR(test, memcmp(old, sheet_kit_hash(), SHEET_KIT_HEX) != 0 ? row->what : "", ends ? row->what : "");
     CHECK(test, ends || row->change == sheet_kit_mode || strcmp(cells_before, cells_after) == 0);
+    cells_only_the_week_line(test, row);
     CHECK(test, sheet_kit_give_back(test, old, cells_now.in_period != 0) != ends);
     cells_go(test, row, ends);
 }

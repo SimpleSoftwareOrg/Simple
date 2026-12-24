@@ -31,19 +31,24 @@ enum {
 };
 
 void posting_alerts_list_on_post_drafted(posting_alerts_state *state, const ev_head *head,
-                                                   const editorial_post_drafted *event);
+                                         const editorial_post_drafted *event, ev_bytes tail);
+void posting_alerts_drafted_rows(posting_alerts_state *state, const ev_head *head, const editorial_post_drafted *event);
 void posting_alerts_list_on_post_stale(posting_alerts_state *state, const ev_head *head,
                                                  const editorial_post_stale *event);
 void posting_alerts_list_on_post_approved(posting_alerts_state *state, const ev_head *head,
                                                     const editorial_post_approved *event);
+void posting_alerts_approved_rows(posting_alerts_state *state, const ev_head *head, const editorial_post_approved *event);
 void posting_alerts_list_on_post_rejected(posting_alerts_state *state, const ev_head *head,
                                                     const editorial_post_rejected *event);
+void posting_alerts_rejected_rows(posting_alerts_state *state, const ev_head *head, const editorial_post_rejected *event);
 void posting_alerts_list_on_post_withdrawn(posting_alerts_state *state, const ev_head *head,
                                                      const editorial_post_withdrawn *event);
+void posting_alerts_withdrawn_rows(posting_alerts_state *state, const ev_head *head, const editorial_post_withdrawn *event);
 void posting_alerts_list_on_pub_due(posting_alerts_state *state, const ev_head *head,
                                               const editorial_pub_due *event);
 void posting_alerts_list_on_pub_live(posting_alerts_state *state, const ev_head *head,
                                                const editorial_pub_live *event);
+void posting_alerts_live_rows(posting_alerts_state *state, const ev_head *head, const editorial_pub_live *event);
 void posting_alerts_list_on_pub_failed(posting_alerts_state *state, const ev_head *head,
                                                  const editorial_pub_failed *event);
 void posting_alerts_list_on_pub_unknown(posting_alerts_state *state, const ev_head *head,
@@ -78,6 +83,7 @@ void posting_alerts_list_on_story_refused(posting_alerts_state *state, const ev_
                                           const channels_story_refused *event);
 void posting_alerts_list_on_chan_ended(posting_alerts_state *state, const ev_head *head,
                                                  const channels_ended *event);
+void posting_alerts_chan_ended_rows(posting_alerts_state *state, const ev_head *head, const channels_ended *event);
 void posting_alerts_list_on_chan_confirmed(posting_alerts_state *state, const ev_head *head,
                                                      const channels_confirmed *event);
 void posting_alerts_list_on_manual_opened(posting_alerts_state *state, const ev_head *head,
@@ -101,16 +107,14 @@ void posting_alerts_list_on_notices_set(posting_alerts_state *state, const ev_he
 void posting_alerts_list_on_desk_cleared(posting_alerts_state *state, const ev_head *head,
                                          const editorial_desk_cleared *event);
 
-void posting_alerts_week_drafted(posting_alerts_state *state, const ev_head *head, const void *payload);
-void posting_alerts_week_approved(posting_alerts_state *state, const ev_head *head, const uint8_t *post_id);
-void posting_alerts_week_online(posting_alerts_state *state, const ev_head *head, const uint8_t *pub_id);
-void posting_alerts_week_editing(posting_alerts_state *state, const editorial_pub_follow_op *event);
-void posting_alerts_week_edited(posting_alerts_state *state, const ev_head *head, const channels_ended *event);
-void posting_alerts_week_dropped(posting_alerts_state *state, const uint8_t *post_id);
-void posting_alerts_week_on_event_set(posting_alerts_state *state, const ev_head *head, const calendar_event_set *event);
-void posting_alerts_week_on_event_named(posting_alerts_state *state, const ev_head *head, const void *payload);
-void posting_alerts_week_on_event_removed(posting_alerts_state *state, const ev_head *head,
+void posting_alerts_list_on_event_set(posting_alerts_state *state, const ev_head *head, const calendar_event_set *event);
+void posting_alerts_list_on_event_named(posting_alerts_state *state, const ev_head *head, const calendar_put_name *event,
+                                        ev_bytes tail);
+void posting_alerts_list_on_event_removed(posting_alerts_state *state, const ev_head *head,
                                           const calendar_drop_event *event);
-void posting_alerts_week_on_zone(posting_alerts_state *state, const editorial_rule_zone_set *event);
+void posting_alerts_list_on_zone_set(posting_alerts_state *state, const ev_head *head,
+                                     const editorial_rule_zone_set *event);
+void posting_alerts_list_on_follow_op(posting_alerts_state *state, const ev_head *head,
+                                      const editorial_pub_follow_op *event);
 
 #endif

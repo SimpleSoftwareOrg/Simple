@@ -8,7 +8,12 @@ post, the public events its week held when its text was written, and says what d
 - A row is measured from what people read when the post is online, else from the text as written.
 - An event that is hidden now is never named. An event pushed out of the 64 places is "not watched", never "removed".
 - An event that has begun by both its old and its new time gives nothing.
-- It never holds a post back and never changes one.
+- It never holds a post back and never changes one. An approved post keeps its yes.
+- `show` says it in one `week:` line, and what the line says is part of the sheet's hash
+  (`week_watch_sheet_sum`): every change, also those behind "and more", in the order of the event ids. So an event that
+  changes between `show` and `approve` ends that sheet. Without a line the hash is what it was before.
+- An event that begins between `show` and `approve` leaves the line by the clock. The old hash is then refused once
+  although nobody did anything; `show` again gives the new one.
 
 The rows are raised by `posting_alerts`, the words are written by `posting_facts`, and the chat is told of the changes of
 the post's own brand by `notices`.

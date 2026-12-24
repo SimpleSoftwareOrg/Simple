@@ -123,7 +123,11 @@ void approval_kit_approve_in_the_old_form(void) {
 }
 
 void approval_kit_event(ctest_t *test, int64_t start_utc, uint8_t status) {
-    calendar_event_set event = {.start_utc = start_utc, .end_utc = start_utc + 7200, .brand = 1, .status = status};
+    approval_kit_event_until(test, start_utc, start_utc + 7200, status);
+}
+
+void approval_kit_event_until(ctest_t *test, int64_t start_utc, int64_t end_utc, uint8_t status) {
+    calendar_event_set event = {.start_utc = start_utc, .end_utc = end_utc, .brand = 1, .status = status};
     posting_bench_id(event.event_id, 0x20u, APPROVAL_KIT_EVENT);
     CHECK_EQ_I64(test, posting_bench_routed(&approval_kit_system, POSTING_FOREIGN_CALENDAR_EVENT_SET, &event, sizeof event),
                  EVSTEP_DONE);

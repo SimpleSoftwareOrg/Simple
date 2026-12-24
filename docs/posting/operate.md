@@ -817,6 +817,11 @@ place that the sheet was shown for, too, when it is the current one with the oth
 changes it names only the new place.
 No hash sees a new token behind the same secret name. If you replace a token there, the new bot must be the same account or an
 administrator of the same chats, and every approved post goes out with it: look at `waiting` first.
+For a hand-written post it also covers what the `week:` line says: that an event of its week moved, got another end or name, was
+cancelled, removed, hidden or added since the text was written, or that the week is not watched. So `approve` and `approve_period` with a
+hash from before such a change are refused with `content hash does not match`: call `show` again. Without the line the hash is the same as
+before. An event that begins between `show` and `approve` leaves the line by the clock, so one refusal can come although nobody did
+anything. A post that is approved already keeps its yes and goes out; the change stands as a row in `alerts`.
 An approval that is already given is judged as before; when it is lost because the place or the time zone changed, call `show` before the
 new `approve`. A `content_hash` shown by a build from before this rule is refused once: call `show` again.
 Cut bits (`0..8`: `djs`, `description_en`, `description_bg`, `short_description_en`, `short_description_bg`, `dress_code`,

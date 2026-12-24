@@ -46,7 +46,6 @@ bool week_watch_was_removed(const week_watch_state *state, const uint8_t *event_
     return false;
 }
 
-/* A free place, else the place of the event that starts first. */
 static uint32_t week_watch_room(week_watch_state *state) {
     uint32_t first = 0;
     for (uint32_t index = 0; index < WEEK_WATCH_EVENTS; index++) {
@@ -86,11 +85,12 @@ void week_watch_event_name(week_watch_state *state, const uint8_t event_id[WEEK_
     uint32_t kept = len < WEEK_WATCH_NAME_MAX ? len : WEEK_WATCH_NAME_MAX;
     memset(seat->name, 0, sizeof seat->name);
     if (kept > 0) memcpy(seat->name, name, kept);
-    seat->name_len = (uint8_t)kept;
+    seat->name_len = kept;
 }
 
 void week_watch_event_removed(week_watch_state *state, const uint8_t event_id[WEEK_WATCH_ID_BYTES]) {
     uint32_t slot = week_watch_slot(state, event_id);
     if (slot < WEEK_WATCH_EVENTS) memset(&state->events[slot], 0, sizeof state->events[slot]);
-    memcpy(state->gone[state->next_gone++ % WEEK_WATCH_GONE], event_id, WEEK_WATCH_ID_BYTES);
+    memcpy(state->gone[state->next_gone % WEEK_WATCH_GONE], event_id, WEEK_WATCH_ID_BYTES);
+    state->next_gone += 1u;
 }

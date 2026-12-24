@@ -80,6 +80,7 @@ typedef struct approval_words_post {
     uint8_t reason;
     uint8_t for_send;
     approval_words_will will;
+    const uint8_t *week_sum;
 } approval_words_post;
 
 bool approval_words_sheet_hash(const approval_words_post *post, const posting_content_approval *found,

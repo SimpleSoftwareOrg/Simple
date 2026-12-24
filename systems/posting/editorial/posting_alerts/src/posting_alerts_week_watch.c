@@ -7,43 +7,43 @@
 enum {
     WEEK_WATCH_US_PER_S = 1000000,
     WEEK_ROW_CHANGES = 16,
-    WEEK_ROW_PART = WEEK_WATCH_ID_BYTES + 9,
+    WEEK_ROW_PART = WEEK_WATCH_ID_BYTES + 12,
     WEEK_ROW_OWN_BRAND = 1,
     WEEK_ROW_OTHER_BRANDS = 2,
     WEEK_ROW_LEFT_OUT = 3
 };
 
-/* One row for all posts that found no place in the watch; its subject is no post's id. */
 static const uint8_t week_left_out_subject[EDITORIAL_ID_BYTES] = {0xFE, 0xFE, 0xFE, 0xFE, 0xFE, 0xFE, 0xFE, 0xFE,
                                                                  0xFE, 0xFE, 0xFE, 0xFE, 0xFE, 0xFE, 0xFE, 0xFE};
 
-/* What the chat was told of: the changes of the post's own brand. Zero when there is none. */
 static uint32_t week_row_mark_of_own(const week_watch_change *changes, uint32_t count, uint8_t brand) {
     static uint8_t parts[WEEK_ROW_CHANGES * WEEK_ROW_PART];
     uint8_t digest[SHA256_BYTES];
     uint32_t used = 0;
     uint32_t mark = 0;
+    uint32_t kind;
     for (uint32_t index = 0; index < count && index < WEEK_ROW_CHANGES; index++) {
         const week_watch_event *event = changes[index].after != NULL ? changes[index].after : changes[index].before;
         uint8_t *part = parts + used;
         if (event->brand != brand) continue;
         memcpy(part, event->event_id, WEEK_WATCH_ID_BYTES);
-        part[WEEK_WATCH_ID_BYTES] = (uint8_t)changes[index].kind;
-        memcpy(part + WEEK_WATCH_ID_BYTES + 1, &event->start_utc, sizeof event->start_utc);
+        kind = (uint32_t)changes[index].kind;
+        memcpy(part + WEEK_WATCH_ID_BYTES, &kind, sizeof kind);
+        memcpy(part + WEEK_WATCH_ID_BYTES + sizeof kind, &event->start_utc, sizeof event->start_utc);
         used += WEEK_ROW_PART;
     }
     if (used > 0 && sha256_of(parts, used, digest)) memcpy(&mark, digest, sizeof mark);
     return mark;
 }
 
-/* The row is opened anew when the own-brand changes differ, so that each change is told once. */
 static void posting_alerts_week_row(posting_alerts_state *state, const ev_head *head, const week_watch_post *post) {
     static week_watch_change changes[WEEK_ROW_CHANGES];
     posting_alert_raise_req req = {.subject = post->post_id, .post_id = post->post_id, .time_us = head->time_us,
                                    .kind = POSTING_ALERT_WEEK_CHANGED, .channel = post->channel};
     const posting_alert_record *open = posting_alerts_record_of(state, POSTING_ALERT_WEEK_CHANGED, post->post_id);
-    uint32_t count = week_watch_changes(&state->week, post, week_watch_row_mark(post),
-                                        head->time_us / WEEK_WATCH_US_PER_S, changes, WEEK_ROW_CHANGES);
+    const week_watch_since since = {.post = post, .mark = week_watch_row_mark(post),
+                                    .now_utc = head->time_us / WEEK_WATCH_US_PER_S};
+    uint32_t count = week_watch_changes(&state->week, &since, changes, WEEK_ROW_CHANGES);
     bool is_open = posting_alerts_is_open(state, POSTING_ALERT_WEEK_CHANGED, post->post_id);
     req.limit_s = week_row_mark_of_own(changes, count, post->brand);
     req.reason = req.limit_s != 0u ? WEEK_ROW_OWN_BRAND : WEEK_ROW_OTHER_BRANDS;
@@ -64,7 +64,6 @@ static void posting_alerts_week_left_out_row(posting_alerts_state *state, const 
     if (count > 0u) posting_alerts_raise(state, &req);
 }
 
-/* Posts whose seven days have passed leave the watch, with their rows. */
 static void posting_alerts_week_expire(posting_alerts_state *state, const ev_head *head) {
     uint8_t post_id[EDITORIAL_ID_BYTES];
     while (week_watch_expire(&state->week, head->time_us / WEEK_WATCH_US_PER_S, post_id)) {
@@ -85,15 +84,11 @@ static void posting_alerts_week_row_of(posting_alerts_state *state, const ev_hea
     if (post != NULL) posting_alerts_week_row(state, head, post);
 }
 
-/* A hand-written post: no event of its own and a person's words. */
-void posting_alerts_week_drafted(posting_alerts_state *state, const ev_head *head, const void *payload) {
-    const editorial_post_drafted *event;
-    editorial_post_drafted drafted;
+static void posting_alerts_week_drafted(posting_alerts_state *state, const ev_head *head,
+                                        const editorial_post_drafted *event, ev_bytes tail) {
     uint8_t text_hash[SHA256_BYTES];
-    memcpy(&drafted, payload, sizeof drafted);
-    event = &drafted;
-    if (head->len < sizeof drafted || drafted.text_bytes > head->len - sizeof drafted) return;
-    if (!sha256_of((const char *)payload + sizeof drafted, drafted.text_bytes, text_hash)) return;
+    if (head->len < sizeof *event || event->text_bytes > tail.len) return;
+    if (!sha256_of(tail.bytes, event->text_bytes, text_hash)) return;
     week_watch_written written = {.post_id = event->post_id, .text_hash = text_hash,
                                   .start_utc = event->event_start_utc, .revision = event->revision,
                                   .brand = event->brand, .channel = event->channel};
@@ -105,35 +100,60 @@ void posting_alerts_week_drafted(posting_alerts_state *state, const ev_head *hea
     posting_alerts_week_row_of(state, head, event->post_id);
 }
 
-void posting_alerts_week_approved(posting_alerts_state *state, const ev_head *head, const uint8_t *post_id) {
-    week_watch_approved(&state->week, post_id);
-    posting_alerts_week_row_of(state, head, post_id);
+static void posting_alerts_week_dropped(posting_alerts_state *state, const uint8_t *post_id) {
+    week_watch_drop(&state->week, post_id);
+    posting_alerts_close_subject(state, POSTING_ALERT_WEEK_CHANGED, post_id);
 }
 
-void posting_alerts_week_online(posting_alerts_state *state, const ev_head *head, const uint8_t *pub_id) {
-    const posting_alert_link *link = posting_alerts_link_find(state, POSTING_ALERT_LINK_PUB, pub_id);
+void posting_alerts_list_on_post_drafted(posting_alerts_state *state, const ev_head *head,
+                                         const editorial_post_drafted *event, ev_bytes tail) {
+    posting_alerts_drafted_rows(state, head, event);
+    posting_alerts_week_drafted(state, head, event, tail);
+}
+
+void posting_alerts_list_on_post_approved(posting_alerts_state *state, const ev_head *head,
+                                          const editorial_post_approved *event) {
+    posting_alerts_approved_rows(state, head, event);
+    week_watch_approved(&state->week, event->post_id);
+    posting_alerts_week_row_of(state, head, event->post_id);
+}
+
+void posting_alerts_list_on_post_rejected(posting_alerts_state *state, const ev_head *head,
+                                          const editorial_post_rejected *event) {
+    posting_alerts_rejected_rows(state, head, event);
+    posting_alerts_week_dropped(state, event->post_id);
+}
+
+void posting_alerts_list_on_post_withdrawn(posting_alerts_state *state, const ev_head *head,
+                                           const editorial_post_withdrawn *event) {
+    posting_alerts_withdrawn_rows(state, head, event);
+    posting_alerts_week_dropped(state, event->post_id);
+}
+
+void posting_alerts_list_on_pub_live(posting_alerts_state *state, const ev_head *head, const editorial_pub_live *event) {
+    const posting_alert_link *link;
+    posting_alerts_live_rows(state, head, event);
+    link = posting_alerts_link_find(state, POSTING_ALERT_LINK_PUB, event->pub_id);
     if (link == NULL) return;
     week_watch_online(&state->week, link->post_id);
     posting_alerts_week_row_of(state, head, link->post_id);
 }
 
-void posting_alerts_week_editing(posting_alerts_state *state, const editorial_pub_follow_op *event) {
-    if (event->operation == CHANNELS_OP_EDIT) week_watch_editing(&state->week, event->post_id, event->pub_id);
-}
-
-void posting_alerts_week_edited(posting_alerts_state *state, const ev_head *head, const channels_ended *event) {
+void posting_alerts_list_on_chan_ended(posting_alerts_state *state, const ev_head *head, const channels_ended *event) {
     const uint8_t *post_id;
+    posting_alerts_chan_ended_rows(state, head, event);
     if (event->operation != CHANNELS_OP_EDIT || event->result != CHANNELS_RESULT_LIVE) return;
     post_id = week_watch_edited(&state->week, event->pub_id);
     if (post_id != NULL) posting_alerts_week_row_of(state, head, post_id);
 }
 
-void posting_alerts_week_dropped(posting_alerts_state *state, const uint8_t *post_id) {
-    week_watch_drop(&state->week, post_id);
-    posting_alerts_close_subject(state, POSTING_ALERT_WEEK_CHANGED, post_id);
+void posting_alerts_list_on_follow_op(posting_alerts_state *state, const ev_head *head,
+                                      const editorial_pub_follow_op *event) {
+    (void)head;
+    if (event->operation == CHANNELS_OP_EDIT) week_watch_editing(&state->week, event->post_id, event->pub_id);
 }
 
-void posting_alerts_week_on_event_set(posting_alerts_state *state, const ev_head *head, const calendar_event_set *event) {
+void posting_alerts_list_on_event_set(posting_alerts_state *state, const ev_head *head, const calendar_event_set *event) {
     week_watch_event core = {.start_utc = event->start_utc, .end_utc = event->end_utc, .status = event->status,
                              .brand = event->brand};
     memcpy(core.event_id, event->event_id, sizeof core.event_id);
@@ -141,25 +161,25 @@ void posting_alerts_week_on_event_set(posting_alerts_state *state, const ev_head
     posting_alerts_week_rows(state, head);
 }
 
-void posting_alerts_week_on_event_named(posting_alerts_state *state, const ev_head *head, const void *payload) {
-    calendar_put_name named;
-    const char *name = (const char *)payload + sizeof named;
-    memcpy(&named, payload, sizeof named);
-    if (head->len < sizeof named || named.text_bytes > head->len - sizeof named) return;
-    week_watch_event_name(&state->week, named.event_id, name, named.text_bytes);
+void posting_alerts_list_on_event_named(posting_alerts_state *state, const ev_head *head, const calendar_put_name *event,
+                                        ev_bytes tail) {
+    if (head->len < sizeof *event || event->text_bytes > tail.len) return;
+    week_watch_event_name(&state->week, event->event_id, (const char *)tail.bytes, event->text_bytes);
     posting_alerts_week_rows(state, head);
 }
 
-void posting_alerts_week_on_event_removed(posting_alerts_state *state, const ev_head *head,
+void posting_alerts_list_on_event_removed(posting_alerts_state *state, const ev_head *head,
                                           const calendar_drop_event *event) {
     week_watch_event_removed(&state->week, event->event_id);
     posting_alerts_week_rows(state, head);
 }
 
-void posting_alerts_week_on_zone(posting_alerts_state *state, const editorial_rule_zone_set *event) {
+void posting_alerts_list_on_zone_set(posting_alerts_state *state, const ev_head *head,
+                                     const editorial_rule_zone_set *event) {
     posting_zone_setting zone = {.std_offset_s = event->std_offset_s, .dst_offset_s = event->dst_offset_s,
                                  .dst_start_month = event->dst_start_month,
                                  .dst_start_hour_utc = event->dst_start_hour_utc,
                                  .dst_end_month = event->dst_end_month, .dst_end_hour_utc = event->dst_end_hour_utc};
+    (void)head;
     if (posting_zone_valid(&zone)) week_watch_zone(&state->week, &zone);
 }

@@ -27,7 +27,6 @@ static void shown_pick(int64_t utc) {
     notices_pick(&facts, NOTICES_CLASS_NEVER, &shown_list);
 }
 
-/* A week row whose changes are all of other brands (reason 2) stays in the lists and out of the chat. */
 static bool shown_is_silent(uint8_t kind, uint8_t reason) {
     if (kind == POSTING_ALERT_WEEK_CHANGED) return reason == 2u;
     return kind == POSTING_ALERT_DESK_JOB || kind == POSTING_ALERT_STAFF_BOT;
