@@ -1,0 +1,35 @@
+load("@gate//rules:c.bzl", "c_embed", "c_fuzz", "c_library", "c_test")
+
+c_embed(name = "closed_txt", src = "closed.txt", symbol = "writeright_closed_txt", max_bytes = 4096)
+
+c_library(
+    name = "writeright",
+    srcs = [
+        "src/writeright_may.c",
+        "src/writeright_path.c",
+        "src/writeright_read.c",
+        "src/writeright_say.c",
+    ],
+    headers = [
+        "src/writeright_internal.h",
+        "writeright.h",
+    ],
+    deps = [":closed_txt"],
+    exported_deps = ["//lib/base/core:core"],
+    visibility = ["PUBLIC"],
+)
+
+c_library(
+    name = "writeright_kit",
+    srcs = ["tests/writeright_kit.c"],
+    headers = ["tests/writeright_kit.h"],
+    exported_deps = [":writeright"],
+)
+
+c_test(name = "writeright_may_test", srcs = ["tests/writeright_may_test.c"], deps = [":writeright_kit"])
+
+c_test(name = "writeright_read_test", srcs = ["tests/writeright_read_test.c"], deps = [":writeright_kit"])
+
+c_test(name = "writeright_say_test", srcs = ["tests/writeright_say_test.c"], deps = [":writeright_kit"])
+
+c_fuzz(name = "writeright_fuzz", srcs = ["tests/writeright_fuzz.c"], deps = [":writeright_kit"])
