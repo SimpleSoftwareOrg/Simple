@@ -68,6 +68,16 @@ static void t_chan_setup_audit_fold_audited_invalid_fields_dropped(ctest_t *test
     CHECK(test, chan_setup_audit_last(&chan_setup_audit_fold_extra_state) == NULL);
 }
 
+static void t_chan_setup_audit_fold_audited_workers_kept(ctest_t *test) {
+    channels_setup_audited event = {.caller = 4u, .setting_kind = 1u, .outcome = 1u};
+    chan_setup_audit_fold_extra_reset();
+    CHECK(test, chan_setup_audit_fold_extra_event(CHANNELS_SETUP_AUDITED, &event, sizeof event, 100));
+    event.caller = 5u;
+    CHECK(test, chan_setup_audit_fold_extra_event(CHANNELS_SETUP_AUDITED, &event, sizeof event, 100));
+    CHECK_EQ_U64(test, chan_setup_audit_total(&chan_setup_audit_fold_extra_state), 2u);
+    CHECK_EQ_U64(test, chan_setup_unapplied_count(&chan_setup_audit_fold_extra_state), 0u);
+}
+
 static void t_chan_setup_audit_fold_audited_wrong_length_dropped(ctest_t *test) {
     channels_setup_audited event = {.caller = 1u, .setting_kind = 1u, .outcome = 1u};
     chan_setup_audit_fold_extra_reset();
@@ -124,6 +134,7 @@ static void t_chan_setup_audit_is_owner_removed_and_case_insensitive(ctest_t *te
 
 CTEST_SUITE("chan_setup_audit_fold_extra",
             {"fold_audited_invalid_fields_dropped", t_chan_setup_audit_fold_audited_invalid_fields_dropped},
+            {"fold_audited_workers_kept", t_chan_setup_audit_fold_audited_workers_kept},
             {"fold_audited_wrong_length_dropped", t_chan_setup_audit_fold_audited_wrong_length_dropped},
             {"fold_audited_ring_cap_keeps_last", t_chan_setup_audit_fold_audited_ring_cap_keeps_last},
             {"is_owner_rejects_invalid_ticket", t_chan_setup_audit_is_owner_rejects_invalid_ticket},
