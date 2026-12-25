@@ -89,7 +89,7 @@ static const pagelook_words clubd_page_sources[CLUBD_PAGE_SOURCES] = {
 
 static clubd_page_desk clubd_page_place;
 
-static void clubd_page_told(void *context, const root_page_facts *facts) {
+void clubd_page_told(void *context, const root_page_facts *facts) {
     clubd_page_desk *desk = context;
     pagelook_drop(&desk->look);
     desk->memory = facts->memory;
@@ -281,14 +281,14 @@ static bool clubd_page_begin(void *context, const pageserve_ask *ask) {
     return pagelook_begin(&desk->look, &page, &asked, &asks);
 }
 
-static pageserve_step clubd_page_step(void *context, core_buf_t *lines) {
+pageserve_step clubd_page_step(void *context, core_buf_t *lines) {
     clubd_page_desk *desk = context;
     pagelook_turn turn = pagelook_step(&desk->look, lines);
     if (turn == PAGELOOK_MORE) return PAGESERVE_MORE;
     return turn == PAGELOOK_DONE ? PAGESERVE_DONE : PAGESERVE_FAILED;
 }
 
-static void clubd_page_drop(void *context) {
+void clubd_page_drop(void *context) {
     clubd_page_desk *desk = context;
     pagelook_drop(&desk->look);
 }

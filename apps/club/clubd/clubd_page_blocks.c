@@ -51,7 +51,7 @@ static blocks_seat *blocks_seat_of(blocks_desk *desk) {
 
 static void blocks_told(void *context, const root_page_facts *facts) {
     blocks_desk *desk = context;
-    clubd_app_page.told(blocks_first()->context, facts);
+    clubd_page_told(blocks_first()->context, facts);
     desk->facts = (clubd_plan_facts){.memory = facts->memory, .links = facts->links, .link_count = facts->link_count, .note = facts->note};
     desk->seated = 0;
     desk->bound = clubd_plan_bind(desk->arena, sizeof desk->arena);
@@ -163,7 +163,7 @@ static bool blocks_first_free(const blocks_desk *desk) {
 static void blocks_drop(void *context) {
     blocks_desk *desk = context;
     blocks_seat *seat = blocks_seat_of(desk);
-    if (seat->turn == SEAT_FIRST) blocks_first()->drop(blocks_first()->context);
+    if (seat->turn == SEAT_FIRST) clubd_page_drop(blocks_first()->context);
     if (seat->turn == SEAT_BLOCKS) pageblocks_drop(&seat->look);
     seat->turn = SEAT_FREE;
 }
@@ -195,7 +195,7 @@ static bool blocks_begin(void *context, const pageserve_ask *ask) {
 
 static pageserve_step blocks_step_first(blocks_seat *seat, core_buf_t *lines) {
     const pageserve_asks *first = blocks_first();
-    pageserve_step step = first->step(first->context, lines);
+    pageserve_step step = clubd_page_step(first->context, lines);
     seat->slowest = first->slowest_read(first->context);
     if (step != PAGESERVE_MORE) seat->turn = SEAT_FREE;
     return step;
