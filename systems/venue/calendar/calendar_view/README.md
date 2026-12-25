@@ -149,11 +149,14 @@ until 09:00, and an event at 11:00 is never one of the evening before. What has 
 
 `calendar_view_night_collect` writes the rows of `calendar.night` (`calendar_view_night_table`): always exactly one row of the night (`id`
 YYYY-MM-DD, `night`, `day_words`, `count`, the links `earlier` and `later` with `earlier_words` and `later_words`), a list `calm` with one
-sentence when there is no event, and a list `events` with at most 8 of them by start, each with its `tickets` and `notes`. The rest is counted.
+sentence when there is no event or when there are more than 8, and a list `events` with at most 8 of them, each with its `tickets` and `notes`.
+Published, over and cancelled events stand first, then drafts and hidden ones, each kind by start. With more than 8 the rest is counted, and
+the sentence says how many are not shown and how to ask for all of them.
 
 - An event has one fixed night: the day of its start, a day beginning at 07:00, also while it runs. `night`, the link `to` of a coming
   event, `earlier`, `later` and `shifts.mine` all use it, so a link opens a night that has the event. A block of tonight that shows an event
-  still running from the night before says so in its own words (`day_words` of `calendar.upcoming`).
+  still running from the night before takes it from `calendar.upcoming`, which asks for no night, and says so in its own words
+  (`day_words`); the shift of such an event comes from `shifts.mine` without nights in the same way.
 - All events of the night are there, also drafts, hidden and cancelled ones, each with its state, as `find_events` tells them. `over` is set
   once the event has ended.
 - `earlier` and `later` are the nearest nights within 62 with an event that is published, over or cancelled; else the day before and after.
