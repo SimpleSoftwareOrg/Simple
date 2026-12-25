@@ -93,3 +93,23 @@ it is, what a second press would do, the read with the state before, and for a g
 - `club_deeds_exact` names the actions that must send the exact ids of the thing on the page.
 
 `deeds_all_test` compares the rows with the actions Front declares and judges them with `face_deeds_check`.
+
+## The reads of a day (`looks.h`, `face_collect_day.h`)
+
+`calendar.c` and `shifts.c` hold the row of each read a page may show (`face_look`, see `lib/view/face`). `face_collect_day` runs one of them over the
+states the caller hands in by name; it looks only, and keeps nothing. No right is decided here: that is done before a read is asked.
+
+| Read | Arguments of a page | Means |
+|---|---|---|
+| `calendar.night` | `date`, required | the night of that day |
+| `calendar.upcoming` | `limit` 1 to 50 | at most so many rows, never more than the page asks for |
+| | `later` 0 or 1 | 0: only the day shown as tonight; 1: only the days after it; left out: all, also a party that began before and still runs |
+| `shifts.mine` | `night` | the shifts of that one night |
+| | `days` 1 to 62 | so many nights from the one shown as tonight, or from the next one when `tonight_drawn` says that the page shows tonight in full |
+| | neither | from now on; the only way to a shift of a party that still runs after 07:00 |
+
+`later`, `night` and `days` are for pages only: no action takes them.
+
+False, and so "could not be read just now": a state that is missing or has another size, also the texts of the events; an argument of the wrong kind or
+outside its limits; `night` together with `days`; nobody who asks; an answer without room. `shifts.mine` always gets the place to look for shifts that
+overlap, so its note is never missing without a word. Only `calendar.upcoming` goes on after a row; the others say `gone`.

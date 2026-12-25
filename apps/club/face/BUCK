@@ -71,3 +71,60 @@ c_test(
     srcs = ["tests/deeds_all_test.c"],
     deps = [":deeds", ":deeds_pinned", "//lib/base/core:core", "//systems/front/system:needs", "//systems/front/system:table"],
 )
+
+c_library(
+    name = "looks",
+    srcs = [
+        "calendar.c",
+        "shifts.c",
+    ],
+    headers = ["looks.h"],
+    deps = [
+        "//systems/venue/calendar/calendar_view:calendar_view",
+        "//systems/venue/staff/view_shifts:view_shifts",
+    ],
+    exported_deps = ["//lib/view/face:face"],
+    visibility = ["PUBLIC"],
+)
+
+c_library(
+    name = "collect_day",
+    srcs = ["face_collect_day.c"],
+    headers = ["face_collect_day.h"],
+    deps = [
+        ":looks",
+        "//lib/fmt/eutime:eutime",
+        "//lib/view/words:words",
+        "//systems/venue/shared/venue_calendar:venue_calendar",
+        "//systems/venue/shared/venue_calendar_content:venue_calendar_content",
+        "//systems/venue/shared/venue_people:venue_people",
+        "//systems/venue/staff/shifts:shifts",
+    ],
+    exported_deps = [
+        "//lib/base/core:core",
+        "//lib/fmt/jdom:jdom",
+        "//lib/view/face:face",
+        "//systems/venue/calendar/calendar_view:calendar_view",
+        "//systems/venue/staff/view_shifts:view_shifts",
+    ],
+    visibility = ["PUBLIC"],
+)
+
+c_test(
+    name = "face_collect_day_test",
+    srcs = ["tests/face_collect_day_test.c"],
+    deps = [
+        ":collect_day",
+        ":looks",
+        "//lib/base/core:core",
+        "//lib/fmt/eutime:eutime",
+        "//lib/fmt/jdom:jdom",
+        "//lib/view/rows:rows",
+        "//systems/venue/calendar/catalog:catalog",
+        "//systems/venue/shared/venue_calendar:venue_calendar",
+        "//systems/venue/shared/venue_calendar_content:venue_calendar_content",
+        "//systems/venue/shared/venue_people:venue_people",
+        "//systems/venue/staff/catalog:catalog",
+        "//systems/venue/staff/shifts:shifts",
+    ],
+)
