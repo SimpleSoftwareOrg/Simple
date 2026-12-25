@@ -1,6 +1,7 @@
 """Tests of tools/checks/known.py: each rule of the three tables has a red and a green case, on small invented trees."""
 
 import contextlib
+import datetime
 import hashlib
 import importlib.util
 import io
@@ -35,6 +36,7 @@ FILES = {
     "tools/wave5-check.sh": 'run_check python3 "$tools/evlock.py" lint\n',
     "tools/checks/stage.tsv": "record\t2026-12-26\n",
     "tools/checks/corners.tsv": "# number\tpath\n1\t.\there\n2\tlib/ds\there\n3\tsystems/shop\there\n4\ttools/checks\there\n",
+    "tools/checks/gone.tsv": "# how many\tday\n",
 }
 GIT = {"GIT_CONFIG_GLOBAL": os.devnull, "GIT_CONFIG_NOSYSTEM": "1", "GIT_AUTHOR_NAME": "fixture", "GIT_AUTHOR_EMAIL": "fixture@example.invalid",
        "GIT_COMMITTER_NAME": "fixture", "GIT_COMMITTER_EMAIL": "fixture@example.invalid"}
@@ -243,6 +245,58 @@ class CornersTest(TreeTest):
         self.assert_red("tools/checks/corners.tsv: 201 corners, at most 200 are allowed")
 
 
+class GoneTest(TreeTest):
+    GOOD = "known.py: 4 lines, 3 tests, 2 checks of the gate: good"
+    WRONG = "tools/checks/gone.tsv:1: a whole number above 0 and the day it was written (YYYY-MM-DD) are needed"
+    NOTE = "tools/checks/gone.tsv:1: a note: this line is older than 14 days and counts no more, take it out"
+
+    def gone(self, text):
+        self.write("tools/checks/gone.tsv", text)
+
+    def check_on(self, day):
+        with unittest.mock.patch.object(known, "today", lambda: datetime.date.fromisoformat(day)):
+            return self.run_known("check")
+
+    def test_an_empty_file_is_green(self):
+        for text in ("", "\n", "# nothing\n"):
+            self.gone(text)
+            self.assertEqual(self.check_on("2026-12-26"), (0, [self.GOOD]))
+
+    def test_a_line_is_green(self):
+        for number in ("300", "1", "999999999"):
+            self.gone(f"{number}\t2026-12-26\n")
+            self.assertEqual(self.check_on("2026-12-26"), (0, [self.GOOD]))
+
+    def test_two_lines_are_red(self):
+        for text in ("300\t2026-12-26\n20\t2026-12-27\n", "300\t2026-12-26\n0\tnope\n"):
+            self.gone(text)
+            self.assertEqual(self.check_on("2026-12-26"), (1, ["tools/checks/gone.tsv: at most one line is allowed, not 2"]))
+
+    def test_a_number_of_0_is_red(self):
+        for number in ("0", "-1", "+5", "05", "1.5", "x", "", " 5", "1000000000"):
+            self.gone(f"{number}\t2026-12-26\n")
+            self.assertEqual(self.check_on("2026-12-26"), (1, [self.WRONG]))
+
+    def test_a_day_that_does_not_exist_is_red(self):
+        for text in ("300\t2026-02-30\n", "300\t26.12.2026\n", "300\t20261226\n", "300\n", "300\t2026-12-26\tmore\n"):
+            self.gone(text)
+            self.assertEqual(self.check_on("2026-12-26"), (1, [self.WRONG]))
+
+    def test_an_old_line_is_a_note_and_not_red(self):
+        self.gone("300\t2026-12-26\n")
+        self.assertEqual(self.check_on("2027-01-09"), (0, [self.GOOD]))
+        self.assertEqual(self.check_on("2027-01-10"), (0, [self.NOTE, self.GOOD]))
+
+    def test_a_day_ahead_is_green(self):
+        self.gone("300\t2027-06-01\n")
+        self.assertEqual(self.check_on("2026-12-26"), (0, [self.GOOD]))
+
+    def test_without_the_file_there_is_no_answer(self):
+        (self.root / "tools/checks/gone.tsv").unlink()
+        with self.assertRaisesRegex(known.InputError, "gone.tsv: cannot be read"):
+            self.run_known("check")
+
+
 class ListTest(TreeTest):
     def git(self, *words, day="2026-12-26T00:00:00Z"):
         environment = dict(os.environ, **GIT, GIT_AUTHOR_DATE=day, GIT_COMMITTER_DATE=day)
@@ -342,6 +396,57 @@ class ListTest(TreeTest):
         self.assertEqual(known.judged(lines, "check:fresh"), (None, "unknown"))
         self.assertEqual(known.judged(lines, "lib/ds/alpha:order_testx")[0].name, "*:*")
         self.assertFalse(known.Line(1, ["lib/d.:*", "test", "none", "always", "-", "x"]).covers("lib/ds:rule_test"))
+
+    def test_the_line_is_printed_with_its_commit(self):
+        self.git("init", "-q", "-b", "main")
+        self.commit("first")
+        self.write("tools/checks/gone.tsv", "# how many\tday\n300\t2026-12-26\n")
+        second = self.commit("second")
+        code, lines = self.run_known("list")
+        rows = [line.split("\t") for line in lines]
+        self.assertEqual(code, 0)
+        self.assertEqual(len(rows), 12)
+        self.assertEqual(rows[0][0], "stage")
+        self.assertEqual([row[0] for row in rows[1:5]], ["corner"] * 4)
+        self.assertEqual(rows[5], ["gone", "300", "2026-12-26", second])
+        self.assertEqual([row[0] for row in rows[6:]], ["check"] * 6)
+
+    def test_without_a_line_the_list_is_the_same(self):
+        self.git("init", "-q", "-b", "main")
+        self.commit("first")
+        before = self.run_known("list")
+        self.write("tools/checks/gone.tsv", "# how many\tday\n300\t2026-12-26\n")
+        self.commit("second")
+        self.write("tools/checks/gone.tsv", FILES["tools/checks/gone.tsv"])
+        self.commit("third")
+        after = self.run_known("list")
+        rows = [line.split("\t") for line in after[1]]
+        self.assertEqual(after, before)
+        self.assertEqual([row[0] for row in rows[4:6]], ["corner", "check"])
+
+    def test_a_line_not_committed_has_no_commit(self):
+        self.git("init", "-q", "-b", "main")
+        self.commit("first")
+        self.write("tools/checks/gone.tsv", "# how many\tday\n300\t2026-12-26\n")
+        rows = [line.split("\t") for line in self.run_known("list")[1]]
+        self.assertEqual(rows[5], ["gone", "300", "2026-12-26", "-"])
+
+    def test_a_wrong_line_gives_no_list(self):
+        self.git("init", "-q", "-b", "main")
+        self.write("tools/checks/gone.tsv", "0\t2026-12-26\n")
+        self.commit("first")
+        with self.assertRaisesRegex(known.InputError, "gone.tsv:1: a whole number above 0"):
+            self.run_known("list")
+
+    def test_an_old_line_is_still_printed(self):
+        self.git("init", "-q", "-b", "main")
+        self.commit("first")
+        self.write("tools/checks/gone.tsv", "5\t2020-01-01\n")
+        second = self.commit("second")
+        code, lines = self.run_known("list")
+        self.assertEqual(code, 0)
+        self.assertIn(f"gone\t5\t2020-01-01\t{second}", lines)
+        self.assertFalse(any("a note" in line for line in lines))
 
 
 class InputTest(TreeTest):
