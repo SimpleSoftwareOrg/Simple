@@ -7,15 +7,15 @@
 #include "apps/club/clubd/clubd_page_blocks.h"
 #include "apps/club/clubd/clubd_page_plan.h"
 #include "apps/club/clubd/clubd_page_reads.h"
+#include "apps/club/clubd/tests/look_kit.h"
 #include "apps/club/clubd/tests/till_kit.h"
 #include "apps/club/face/face_blocks.h"
 #include "apps/club/face/face_collect_day.h"
 #include "apps/club/face/face_states.h"
 #include "apps/club/face/looks.h"
 #include "ctest/ctest.h"
-#include "lib/drv/pageserve/pageserve.h"
 
-enum { BAR_READS = 10, BAR_PLACE_BYTES = 65488, BAR_ARENA_BYTES = 4096, BAR_STEPS = 256, BAR_ARTICLE_BYTES = 40 };
+enum { BAR_READS = 10, BAR_PLACE_BYTES = 65488, BAR_ARENA_BYTES = 4096, BAR_ARTICLE_BYTES = 40 };
 
 typedef struct bar_read {
     const face_look *look;
@@ -35,7 +35,6 @@ static const bar_read bar_reads[BAR_READS] = {{&club_look_calendar_upcoming, "{}
                                               {&club_look_knowhow_list, "{}", "Closing the bar"},
                                               {&club_look_knowhow_get, bar_article, "Wipe the counter."}};
 static uint32_t bar_asked;
-static uint32_t bar_steps;
 static uint32_t bar_missing;
 static const char *const *bar_declared;
 static uint32_t bar_declared_count;
@@ -43,7 +42,6 @@ static face_day_scratch bar_scratch;
 static _Alignas(16) unsigned char bar_place[BAR_PLACE_BYTES];
 static _Alignas(16) unsigned char bar_arena[BAR_ARENA_BYTES];
 static face_day_answer bar_answer;
-static char bar_lines[PAGE_KIT_REPLY_BYTES];
 static char bar_alone[PAGE_KIT_REPLY_BYTES];
 
 static const void *bar_state(void *context, const char *name, size_t bytes) {
@@ -154,22 +152,13 @@ static void t_a_change_moves_the_number_of_the_pages_that_read_it(ctest_t *test)
 }
 
 static bool bar_look_done(const char *address, uint32_t steps) {
-    const pageserve_asks *asks = &clubd_blocks_page.asks;
-    pageserve_ask ask = {.address = core_str_from_cstr(address), .email = core_str_from_cstr("caller01@example.org"),
-                         .person = {.number = 1, .standing = PAGESERVE_KNOWN}, .wide = 412, .line = 38,
-                         .now_utc = hostsim_wall_ms(&clubd_kit_sim) / 1000};
-    pageserve_step step = PAGESERVE_MORE;
-    core_buf_t lines;
-    memset(bar_lines, 0, sizeof bar_lines);
-    if (!core_buf_init(&lines, bar_lines, sizeof bar_lines - 1u)) return false;
-    asks->turn_to(asks->context, 0);
-    if (!asks->begin(asks->context, &ask)) return false;
-    for (uint32_t count = 0; count < BAR_STEPS && step == PAGESERVE_MORE; count++) {
+    bool more = look_kit_begin(0, address, 1);
+    if (!more) return false;
+    for (uint32_t count = 0; more; count++) {
         if (count == steps && !keys_kit_call("caller01", "pos", "\"action\":\"update_product\",\"product_id\":\"104\",\"price_cents\":777")) return false;
-        step = asks->step(asks->context, &lines);
-        bar_steps = count + 1;
+        more = look_kit_step(0);
     }
-    return step == PAGESERVE_DONE;
+    return look_kit_finish(0);
 }
 
 static void bar_check_alone(ctest_t *test, const char *address, uint32_t steps, uint32_t reads) {
@@ -180,7 +169,7 @@ static void bar_check_alone(ctest_t *test, const char *address, uint32_t steps, 
     CHECK_EQ_U64(test, clubd_blocks_reads() - before, reads);
     CHECK_EQ_U64(test, bar_events(CLUB_VENUE), venue);
     CHECK(test, bar_events(CLUB_MONEY) > money);
-    CHECK_EQ_STR(test, bar_lines, bar_alone);
+    CHECK_EQ_STR(test, look_kit_lines(0), bar_alone);
 }
 
 static void t_a_change_of_the_menu_leaves_the_live_pages_alone(ctest_t *test) {
@@ -188,10 +177,10 @@ static void t_a_change_of_the_menu_leaves_the_live_pages_alone(ctest_t *test) {
     CHECK(test, bar_club());
     for (size_t index = 0; index < sizeof addresses / sizeof addresses[0]; index++) {
         uint32_t before = clubd_blocks_reads();
-        CHECK(test, bar_look_done(addresses[index], BAR_STEPS));
+        CHECK(test, bar_look_done(addresses[index], LOOK_KIT_STEPS));
         uint32_t alone = clubd_blocks_reads() - before;
-        memcpy(bar_alone, bar_lines, sizeof bar_alone);
-        uint32_t all = bar_steps;
+        memcpy(bar_alone, look_kit_lines(0), sizeof bar_alone);
+        uint32_t all = look_kit_steps(0);
         CHECK(test, all > 1);
         for (uint32_t steps = 1; steps < all; steps++) bar_check_alone(test, addresses[index], steps, alone);
     }

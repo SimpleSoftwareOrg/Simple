@@ -91,8 +91,7 @@ static bool blocks_now(void *context, const pageblocks_ask *ask, pageblocks_mome
 
 static const void *blocks_state(void *context, const char *name, size_t bytes) {
     const blocks_desk *desk = context;
-    if ((desk->seats[desk->seated].homes & clubd_page_home(name)) == 0) return NULL;
-    return clubd_page_state(desk->facts.memory, name, bytes);
+    return clubd_page_counted(desk->facts.memory, desk->seats[desk->seated].homes, name, bytes);
 }
 
 static bool blocks_works_tonight(blocks_desk *desk, const pageblocks_ask *ask) {

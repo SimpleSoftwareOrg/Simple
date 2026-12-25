@@ -7,7 +7,7 @@ The pages of the club: what their blocks are built from.
 - `face_hours.h`: the hours, in venue time, at which a phase of the day starts, and at which "tonight" changes.
   Day 12, evening 18, night 23, close 4, morning 7. "Tonight" changes at 07:00; which day that is, is told by `words_shown_day` of `lib/view/words`.
 - `addresses.c`: the one table of addresses, for the server and, as one expression, for the script of the page: `/`, `/nights`, `/night/{night}`,
-  `/shifts`, `/menu`. `thing` says which links of a list lead to a page, `parent` where Back leads. A new page is a new row, and the line `ADDRESS` in
+  `/shifts`, `/bar`, `/bar/group/{till}`, `/bar/{till}`, `/knowhow`, `/knowhow/{line}`, `/menu`. `thing` says which links of a list lead to a page, `parent` where Back leads. A new page is a new row, and the line `ADDRESS` in
   `apps/club/clubd/page/club.js` with it; `page_addresses_test` in `apps/club/clubd` compares them.
 - `pages.c`: what the pages may show: the entries of the menu (`club_areas`), the reads, values and links a document may name (`club_documents`), and who sees which
   class of column (`club_class_needs`: `open` everyone, all others only owners; `class_needs_test` holds this approved table) with the words for what is left out.
