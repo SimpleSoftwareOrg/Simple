@@ -47,6 +47,23 @@ static bool derive_source(derive_work *work, const face_source *source) {
     return true;
 }
 
+static bool derive_handed_on(derive_work *work, const face_source *source, const face_from *from) {
+    for (const face_source *earlier = work->drawn->sources; earlier < source; earlier++) {
+        if (!core_str_eq(core_str_from_cstr(earlier->name), core_str_from_cstr(from->source))) continue;
+        const rows_field *column = face_column_named(earlier->look->thing, core_str_from_cstr(from->column));
+        derive_class(work, column);
+        return column != NULL;
+    }
+    return false;
+}
+
+static bool derive_arguments(derive_work *work, const face_source *source) {
+    for (uint32_t index = 0; index < source->from_count; index++) {
+        if (!derive_handed_on(work, source, &source->from[index])) return false;
+    }
+    return true;
+}
+
 static bool derive_columns(derive_work *work) {
     const screenblock_drawn *drawn = work->drawn;
     if (drawn->join != NULL) {
@@ -55,7 +72,7 @@ static bool derive_columns(derive_work *work) {
         return work->doc->source_count == 1 && derive_reads(&work->doc->sources[0], drawn->joined);
     }
     for (uint32_t index = 0; index < drawn->source_count; index++) {
-        if (!derive_source(work, &drawn->sources[index])) return false;
+        if (!derive_source(work, &drawn->sources[index]) || !derive_arguments(work, &drawn->sources[index])) return false;
     }
     return work->doc->source_count == drawn->source_count;
 }

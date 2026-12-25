@@ -176,6 +176,25 @@ static void t_two_levels_of_one_area_become_the_higher_one(ctest_t *test) {
     CHECK(test, need_found.term_count == 1 && need_has(DRAWN_SHELVES, 2));
 }
 
+static void t_a_value_handed_to_a_later_read_counts_as_shown(ctest_t *test) {
+    static const face_from from[] = {{.argument = "reader", .source = "loans", .column = "reader"}};
+    static const face_from unknown[] = {{.argument = "reader", .source = "loans", .column = "nobody"}};
+    static const face_from own[] = {{.argument = "reader", .source = "returns", .column = "reader"}};
+    drawn_kit *kit = drawn_kit_begin();
+    kit->drawn.source_count = 2;
+    kit->reads[1].need = kit->reads[0].need;
+    CHECK_EQ_U64(test, need_derived(kit, SHOWS_TITLE, SHOWS_TITLE), SCREENBLOCK_SOUND);
+    CHECK_EQ_U64(test, need_found.kind, SCREENBLOCK_BASIC);
+    kit->sources[1].from = from;
+    kit->sources[1].from_count = 1;
+    CHECK_EQ_U64(test, need_derived(kit, SHOWS_TITLE, SHOWS_TITLE), SCREENBLOCK_SOUND);
+    CHECK(test, need_found.term_count == 1 && need_has(DRAWN_READERS, 1));
+    kit->sources[1].from = unknown;
+    CHECK_EQ_U64(test, need_derived(kit, SHOWS_TITLE, SHOWS_TITLE), SCREENBLOCK_DOCUMENT_DIFFERS);
+    kit->sources[1].from = own;
+    CHECK_EQ_U64(test, need_derived(kit, SHOWS_TITLE, SHOWS_TITLE), SCREENBLOCK_DOCUMENT_DIFFERS);
+}
+
 static void t_a_need_is_sound_with_terms_exactly_for_areas(ctest_t *test) {
     screenblock_need need = drawn_kit_area(DRAWN_MONEY, SCREENBLOCK_SEE);
     CHECK(test, screenblock_need_sound(&need));
@@ -210,4 +229,5 @@ CTEST_SUITE("screenblock_need",
             {"a_need_is_sound_with_terms_exactly_for_areas", t_a_need_is_sound_with_terms_exactly_for_areas},
             {"a_joined_list_needs_what_its_own_columns_need", t_a_joined_list_needs_what_its_own_columns_need},
             {"either_of_two_areas_is_not_covered_by_a_lower_level", t_either_of_two_areas_is_not_covered_by_a_lower_level},
-            {"two_levels_of_one_area_become_the_higher_one", t_two_levels_of_one_area_become_the_higher_one})
+            {"two_levels_of_one_area_become_the_higher_one", t_two_levels_of_one_area_become_the_higher_one},
+            {"a_value_handed_to_a_later_read_counts_as_shown", t_a_value_handed_to_a_later_read_counts_as_shown})
