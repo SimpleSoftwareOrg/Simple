@@ -70,11 +70,12 @@ static void t_a_wide_page_is_one_column_of_720(ctest_t *test) {
         uint32_t wide;
         uint32_t column;
         uint32_t free;
-    } pages[] = {{4, 390, 1, 0}, {4, 768, 1, 0}, {4, 1015, 1, 0}, {4, 1016, 18, 1}, {4, 1280, 18, 7}, {1, 759, 1, 0}, {1, 760, 18, 1}, {1, 1280, 18, 14}};
+    } pages[] = {{4, 390, 1, 0}, {4, 768, 1, 0}, {4, 1015, 1, 0}, {4, 1016, 36, 1}, {4, 1280, 36, 7}, {1, 759, 1, 0}, {1, 760, 36, 1}, {1, 1280, 36, 14}};
     for (size_t index = 0; index < sizeof pages / sizeof *pages; index++) {
         blockpage_kit *kit = menu_page(pages[index].entries, pages[index].wide);
         CHECK(test, blockpage_kit_write(kit));
         CHECK_EQ_U64(test, menu_weight(kit, "_scroll"), pages[index].column);
+        CHECK_EQ_U64(test, menu_weight(kit, "_left"), pages[index].free);
         CHECK_EQ_U64(test, menu_weight(kit, "_right"), pages[index].free);
         CHECK_EQ_STR(test, blockpage_kit_children(kit, "_middle"), "_left _scroll _right");
     }

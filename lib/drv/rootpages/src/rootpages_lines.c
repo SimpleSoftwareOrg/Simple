@@ -18,6 +18,8 @@ enum {
 
 const char *const root_pages_link_names[ROOT_PAGE_LINKS] = {"keys", "staff", "shift_sheet", "site"};
 
+const char root_pages_need[] = "PAGE_LINKS asks for a need that is not known";
+
 static const char CLIENT_END[] = ".access";
 
 static const char TOGETHER[] = "PAGE_PORT, PAGE_ORIGIN and PAGE_AUDIENCE belong together";
@@ -108,6 +110,12 @@ static uint32_t root_pages_name_of(core_str_t name) {
     return found;
 }
 
+static void root_pages_need_split(core_str_t *name, root_pages_part *part) {
+    core_str_t whole = *name;
+    part->has_need = core_str_split_once(whole, core_str_from_cstr(":"), name, &part->need);
+    if (!part->has_need) *name = whole;
+}
+
 bool root_pages_link_next(core_str_t *rest, uint32_t *seen, root_pages_part *part) {
     core_str_t text;
     core_str_t tail = {NULL, 0};
@@ -118,13 +126,28 @@ bool root_pages_link_next(core_str_t *rest, uint32_t *seen, root_pages_part *par
         tail = (core_str_t){NULL, 0};
     }
     *rest = tail;
-    *part = (root_pages_part){.address = {NULL, 0}, .place = part->place + 1u, .name = ROOT_PAGE_LINKS, .good = false};
+    *part = (root_pages_part){.place = part->place + 1u, .name = ROOT_PAGE_LINKS};
     if (!core_str_split_once(text, core_str_from_cstr("="), &name, &part->address)) return true;
+    root_pages_need_split(&name, part);
     part->name = root_pages_name_of(name);
     if (part->name == ROOT_PAGE_LINKS || (*seen & (1u << part->name)) != 0) return true;
     part->good = root_pages_address_good(part->address);
     if (part->good) *seen |= 1u << part->name;
     return true;
+}
+
+bool root_pages_needs_known(core_str_t links, uint8_t (*need_of)(core_str_t name)) {
+    root_pages_part part = {.place = 0};
+    uint32_t seen = 0;
+    while (root_pages_link_next(&links, &seen, &part)) {
+        if (part.has_need && (need_of == NULL || need_of(part.need) == ROOT_PAGE_NEED_NONE)) return false;
+    }
+    return true;
+}
+
+root_pages_choice root_pages_chosen(core_str_t blocks) {
+    if (blocks.ptr == NULL || core_str_eq(blocks, core_str_from_cstr("off"))) return ROOT_PAGES_FIRST;
+    return core_str_eq(blocks, core_str_from_cstr("on")) ? ROOT_PAGES_SWITCHED : ROOT_PAGES_UNCLEAR;
 }
 
 bool root_pages_note_sound(core_str_t note) {

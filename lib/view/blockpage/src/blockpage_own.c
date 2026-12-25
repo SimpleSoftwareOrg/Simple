@@ -1,5 +1,7 @@
 #include "lib/view/blockpage/src/blockpage_internal.h"
 
+enum { OWN_SIDES = 2 };
+
 static const char own_shared[] =
     ",{'id':'_more','component':'Column','align':'start','children':['_more__t','_more__n']}"
     ",{'id':'_more__t','component':'Text','variant':'caption','juiVerbatim':true,'text':{'@path':'words'}}"
@@ -14,8 +16,7 @@ static const char own_shared[] =
 static const char own_foot[] =
     ",{'id':'_state','component':'Text','juiVerbatim':true,'text':{'@path':'text'}}"
     ",{'id':'_quiet','component':'Column','children':{'path':'/_/quiet','componentId':'_state'}}"
-    ",{'id':'_who','component':'Text','variant':'caption','juiVerbatim':true,'text':{'@path':'/_/who'}}"
-    ",{'id':'_left','component':'Column','children':[]}";
+    ",{'id':'_who','component':'Text','variant':'caption','juiVerbatim':true,'text':{'@path':'/_/who'}}";
 
 static void own_root(blockpage_work *work) {
     const blockpage *build = work->build;
@@ -40,9 +41,9 @@ static uint32_t own_spare(const blockpage *build) {
     return room > BLOCKPAGE_ROOM_MOST ? (room - BLOCKPAGE_ROOM_MOST) / BLOCKPAGE_ROOM_STEP : 0;
 }
 
-static void own_right(blockpage_work *work) {
+static void own_side(blockpage_work *work, const char *name) {
     uint32_t spare = own_spare(work->build);
-    frame_put(&work->parts, ",{'id':'_right','component':'Column','children':[]", (core_str_t){0});
+    frame_put(&work->parts, ",{'id':'~','component':'Column','children':[]", core_str_from_cstr(name));
     if (spare > 0) frame_put(&work->parts, ",'weight':", (core_str_t){0});
     if (spare > 0) core_buf_put_u64(&work->parts, spare);
     core_buf_put_char(&work->parts, '}');
@@ -53,7 +54,7 @@ static void own_scroll(blockpage_work *work) {
     core_buf_t *out = &work->parts;
     core_str_t none = {0};
     frame_put(out, ",{'id':'_scroll','component':'List','weight':", none);
-    core_buf_put_u64(out, own_spare(build) > 0 ? BLOCKPAGE_ROOM_MOST / BLOCKPAGE_ROOM_STEP : 1);
+    core_buf_put_u64(out, own_spare(build) > 0 ? OWN_SIDES * BLOCKPAGE_ROOM_MOST / BLOCKPAGE_ROOM_STEP : 1);
     frame_put(out, ",'children':['_head','_notes'", none);
     for (uint32_t index = 0; !build->has_body && index < build->count; index++) {
         frame_put(out, ",'_~'", (core_str_t){.ptr = build->pieces[index].key, .len = build->pieces[index].key_bytes});
@@ -66,7 +67,8 @@ static void own_parts(blockpage_work *work) {
     core_str_t none = {0};
     own_root(work);
     own_scroll(work);
-    own_right(work);
+    own_side(work, "_left");
+    own_side(work, "_right");
     blockpage_head_parts(work);
     blockpage_notes_parts(work);
     if (!work->build->has_body) frame_put(&work->parts, own_shared, none);

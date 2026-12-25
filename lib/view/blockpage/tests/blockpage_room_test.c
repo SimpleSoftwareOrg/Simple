@@ -185,9 +185,9 @@ static uint32_t room_settings_folds(size_t more) {
 }
 
 static void t_a_page_keeps_24576_bytes_of_settings_and_not_4_more(ctest_t *test) {
-    CHECK_EQ_U64(test, room_settings_folds(992), 0);
+    CHECK_EQ_U64(test, room_settings_folds(952), 0);
     CHECK_EQ_U64(test, blockpage_kit_build()->room.kept, 24576);
-    CHECK_EQ_U64(test, room_settings_folds(996), 1);
+    CHECK_EQ_U64(test, room_settings_folds(956), 1);
     CHECK(test, blockpage_kit_build()->room.kept < 24576);
 }
 

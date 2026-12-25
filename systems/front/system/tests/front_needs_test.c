@@ -105,7 +105,7 @@ static void t_no_changing_action_opens_for_the_viewer_even_when_named(ctest_t *t
     all.viewer_count = PINNED_ROWS;
     CHECK_EQ_U64(test, looks_of_the_viewer(test, &all, MAY_DOOR_PAGE), looks);
     CHECK_EQ_U64(test, looks_of_the_viewer(test, &all, MAY_DOOR_CLAUDE), 0);
-    CHECK_EQ_U64(test, looks, 13);
+    CHECK_EQ_U64(test, looks, 14);
 }
 
 static void t_no_need_is_tied_to_a_door_yet(ctest_t *test) {

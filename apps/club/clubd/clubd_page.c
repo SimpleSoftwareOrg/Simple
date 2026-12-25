@@ -7,6 +7,8 @@
 #include "apps/club/clubd/club_page.h"
 #include "apps/club/clubd/club_script.h"
 #include "apps/club/clubd/club_style.h"
+#include "apps/club/clubd/clubd_page_blocks.h"
+#include "apps/club/clubd/clubd_page_need.h"
 #include "apps/club/clubd/clubd_page_reads.h"
 #include "apps/club/clubd/page_first.h"
 #include "apps/club/clubd/page_first_narrow.h"
@@ -46,7 +48,6 @@ typedef struct clubd_page_desk {
 typedef struct clubd_link_words {
     const char *name;
     const char *words;
-    bool owners_only;
     bool viewer_too;
 } clubd_link_words;
 
@@ -56,7 +57,7 @@ typedef struct clubd_area_words {
 } clubd_area_words;
 
 static const clubd_link_words clubd_page_links[ROOT_PAGE_LINKS] = {
-    {.name = "keys", .words = "Keys for posting", .owners_only = true},
+    {.name = "keys", .words = "Keys for posting"},
     {.name = "staff", .words = "Staff app: door and seating"},
     {.name = "shift_sheet", .words = "Open the shift sheet"},
     {.name = "site", .words = "Our website", .viewer_too = true},
@@ -100,27 +101,19 @@ static void clubd_page_told(void *context, const root_page_facts *facts) {
 
 static bool clubd_page_owned(void *context) {
     const clubd_page_desk *desk = context;
-    const people_owners *owners = clubd_page_owners(desk->memory);
-    return owners != NULL && owners->count > 0;
+    return clubd_page_has_owner(desk->memory);
 }
 
 static pageserve_person clubd_page_person(void *context, core_str_t email) {
     const clubd_page_desk *desk = context;
-    const venue_people_people *people = clubd_page_people(desk->memory);
-    uint32_t number = venue_people_by_email(people, email);
-    if (number != 0 && venue_people_active(people, number)) return (pageserve_person){.number = number, .standing = PAGESERVE_KNOWN};
-    return (pageserve_person){.standing = PAGESERVE_NOBODY};
+    return clubd_page_person_of(desk->memory, email);
 }
 
-static bool clubd_page_link_shown(const clubd_page_desk *desk, const clubd_link_words *known, bool owner) {
-    if (desk->viewer) return known->viewer_too;
-    return owner || !known->owners_only;
-}
-
-static const char *clubd_page_link_words(const clubd_page_desk *desk, core_str_t name, bool owner) {
+static const char *clubd_page_link_words(const clubd_page_desk *desk, const root_page_link *link, bool owner) {
+    if (!clubd_page_link_met(link, owner)) return NULL;
     for (size_t index = 0; index < ROOT_PAGE_LINKS; index++) {
         const clubd_link_words *known = &clubd_page_links[index];
-        if (core_str_eq(name, core_str_from_cstr(known->name))) return clubd_page_link_shown(desk, known, owner) ? known->words : NULL;
+        if (core_str_eq(link->name, core_str_from_cstr(known->name))) return known->viewer_too || !desk->viewer ? known->words : NULL;
     }
     return NULL;
 }
@@ -129,7 +122,7 @@ static uint32_t clubd_page_put_links(clubd_page_desk *desk, uint32_t person) {
     bool owner = clubd_page_is_owner(desk->memory, person);
     uint32_t count = 0;
     for (size_t index = 0; index < desk->link_count && index < ROOT_PAGE_LINKS; index++) {
-        const char *words = clubd_page_link_words(desk, desk->links[index].name, owner);
+        const char *words = clubd_page_link_words(desk, &desk->links[index], owner);
         if (words == NULL) continue;
         desk->shown[count] = (screenframe_link){.words = core_str_from_cstr(words), .address = desk->links[index].address};
         count++;
@@ -320,6 +313,8 @@ const root_club_page clubd_app_page = {
              .drop = clubd_page_drop, .page_name = clubd_page_name, .slowest_read = clubd_page_slowest},
     .told = clubd_page_told,
     .owned = clubd_page_owned,
+    .need_of = clubd_page_need_of,
+    .switched = &clubd_blocks_page,
     .shell = {.bytes = clubd_club_page, .len = CLUBD_CLUB_SHELL_BYTES},
     .files = clubd_page_files,
     .file_count = sizeof clubd_page_files / sizeof clubd_page_files[0],

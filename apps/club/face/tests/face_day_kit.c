@@ -6,46 +6,22 @@
 #include "apps/club/face/face_collect_day.h"
 #include "apps/club/face/face_day_words.h"
 #include "apps/club/face/looks.h"
-#include "apps/club/face/mine/mine.h"
-#include "apps/club/face/night/night.h"
 #include "apps/club/face/screens_blocks.h"
 #include "lib/fmt/eutime/eutime.h"
 #include "lib/view/words/words.h"
 #include "systems/front/system/front_needs.h"
 
-enum { KIT_ADDRESSES = 3, KIT_READS = 5, KIT_LINKS = 4 };
+enum { KIT_ADDRESSES = 3 };
 
 const uint32_t face_day_kit_widths[DAY_KIT_WIDTHS] = {320, 390, 768, 1280};
-static const char *const kit_links[KIT_LINKS] = {"staff", "keys", "shift_sheet", "site"};
 static const pageaddress_row kit_addresses[KIT_ADDRESSES] = {
     {.name = "/", .pattern = "/", .title = "Tonight", .takes = 1 << PAGEADDRESS_AFTER},
     {.name = "/shifts", .pattern = "/shifts", .parent = "/", .title = "My shifts", .takes = 1 << PAGEADDRESS_AFTER},
     {.name = "/night/{night}", .pattern = "/night/{night}", .parent = "/", .title = "Night", .thing = "night", .takes = 1 << PAGEADDRESS_AFTER},
 };
-static const screendoc_argument kit_upcoming_asks[] = {
-    {.name = "limit", .least = 1, .most = CALENDAR_VIEW_LIMIT_MAX, .kind = SCREENDOC_ARGUMENT_NUMBER},
-    {.name = "later", .least = 0, .most = 1, .kind = SCREENDOC_ARGUMENT_NUMBER}};
-static const screendoc_argument kit_night_asks[] = {{.name = "night", .kind = SCREENDOC_ARGUMENT_NIGHT}};
-static const screendoc_argument kit_mine_asks[] = {{.name = "night", .kind = SCREENDOC_ARGUMENT_NIGHT},
-                                                   {.name = "days", .least = 1, .most = VIEW_SHIFTS_MINE_NIGHTS, .kind = SCREENDOC_ARGUMENT_NUMBER}};
-static const screendoc_read kit_reads[KIT_READS] = {
-    {.name = "calendar.upcoming", .table = &calendar_view_upcoming_table, .says = "title", .arguments = kit_upcoming_asks, .argument_count = 2},
-    {.name = "calendar.night", .table = &calendar_view_night_table, .says = "day_words", .arguments = kit_night_asks, .argument_count = 1},
-    {.name = "shifts.mine", .table = &view_shifts_mine_table, .says = "title", .arguments = kit_mine_asks, .argument_count = 2},
-    {.name = "club.night", .table = &night_table, .says = "day_words"},
-    {.name = "club.shifts", .table = &mine_table, .says = "position"},
-};
-static const screendoc_parameter kit_parameters[] = {
-    {.name = "night", .kind = SCREENDOC_ARGUMENT_NIGHT}, {.name = "days", .kind = SCREENDOC_ARGUMENT_NUMBER},
-    {.name = "rows", .kind = SCREENDOC_ARGUMENT_NUMBER}, {.name = "later", .kind = SCREENDOC_ARGUMENT_NUMBER}};
-const screendoc_rules face_day_kit_documents = {.reads = kit_reads, .parameters = kit_parameters, .links = kit_links, .read_count = KIT_READS,
-                                                .parameter_count = 4, .link_count = KIT_LINKS, .moves = true};
-static const char *const kit_class_words[SCREENBLOCK_CLASSES] = {"this", "the team", "pay", "the money", "guests", "contacts", "notes", "accounts", "keys"};
-
 static face_day_kit kit_one;
 static pageblocks kit_look;
 static face_day_scratch kit_scratch;
-static screenblock_need kit_classes[SCREENBLOCK_CLASSES];
 static _Alignas(CORE_ARENA_MAX_ALIGN) unsigned char kit_arena[PAGEBLOCKS_ARENA_BYTES];
 static char kit_lines[PAGEBLOCKS_LINES_BYTES];
 
@@ -113,10 +89,8 @@ static bool kit_leads(void *context, const pageblocks_ask *ask, const pageaddres
 }
 
 static void kit_rules(face_day_kit *kit) {
-    for (uint32_t index = 0; index < SCREENBLOCK_CLASSES; index++) kit_classes[index] = (screenblock_need){.kind = SCREENBLOCK_OWNER, .rule = SCREENBLOCK_ALL};
-    kit_classes[ROWS_CLASS_OPEN - 1].kind = SCREENBLOCK_BASIC;
-    kit->rules = (pageblocks_rules){.addresses = kit_addresses, .documents = &face_day_kit_documents, .needs = &front_needs, .classes = kit_classes,
-                                    .class_words = kit_class_words, .base_offset_s = VENUE_CALENDAR_UTC_OFFSET_S, .address_count = KIT_ADDRESSES};
+    kit->rules = (pageblocks_rules){.addresses = kit_addresses, .documents = &club_documents, .needs = &front_needs, .classes = club_class_needs,
+                                    .class_words = club_class_words, .base_offset_s = VENUE_CALENDAR_UTC_OFFSET_S, .address_count = KIT_ADDRESSES};
     kit->asks = (pageblocks_asks){.context = kit, .rules = &kit->rules, .now = kit_now, .plan = kit_plan, .read = kit_read, .leads = kit_leads};
 }
 
@@ -136,7 +110,7 @@ void face_day_kit_block(face_day_kit *kit, const char *block) {
     if (place == DAY_KIT_BLOCKS || row == NULL || drawn == NULL || !core_arena_init(&arena, kit_arena, sizeof kit_arena)) return;
     parts[place] = (pageblocks_part){.drawn = drawn, .words = kit_words_of(block), .settings = row->settings,
                                      .setting_count = row->setting_count};
-    (void)pageblocks_bind(&kit->bounds[place], &parts[place], &face_day_kit_documents, &arena);
+    (void)pageblocks_bind(&kit->bounds[place], &parts[place], &club_documents, &arena);
     kit->blocks[place] = (pageblocks_block){.key = core_str_from_cstr(keys[place]), .title = core_str_from_cstr(row->title),
                                             .self_titled = row->self_titled, .quiet = row->quiet};
     kit->block_count++;
@@ -168,10 +142,10 @@ face_day_kit *face_day_kit_begin(const char *block) {
 }
 
 void face_day_kit_all_links(face_day_kit *kit) {
-    for (uint32_t index = 0; index < KIT_LINKS; index++) {
-        kit->links[index] = (blockpage_link){.name = core_str_from_cstr(kit_links[index]), .address = core_str_from_cstr("https://club.example/outside")};
+    for (uint32_t index = 0; index < club_documents.link_count; index++) {
+        kit->links[index] = (blockpage_link){.name = core_str_from_cstr(club_documents.links[index]), .address = core_str_from_cstr("https://club.example/outside")};
     }
-    kit->link_count = KIT_LINKS;
+    kit->link_count = club_documents.link_count;
 }
 
 static bool kit_head(face_day_kit *kit) {

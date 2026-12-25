@@ -24,12 +24,14 @@ static root_pages_lines root_pages_read(const root_memory *memory) {
                               .audience = root_pages_line(memory, "PAGE_AUDIENCE"),
                               .links = root_pages_line(memory, "PAGE_LINKS"),
                               .note = root_pages_line(memory, "PAGE_NOTE"),
-                              .viewer = root_pages_line(memory, "PAGE_VIEWER_CLIENT_ID")};
+                              .viewer = root_pages_line(memory, "PAGE_VIEWER_CLIENT_ID"),
+                              .blocks = root_pages_line(memory, "PAGE_BLOCKS")};
 }
 
 static bool root_pages_any(const root_pages_lines *lines) {
     if (lines->port.ptr != NULL || lines->origin.ptr != NULL || lines->audience.ptr != NULL) return true;
-    return lines->links.ptr != NULL || lines->note.ptr != NULL || lines->viewer.ptr != NULL;
+    if (lines->links.ptr != NULL || lines->note.ptr != NULL) return true;
+    return lines->viewer.ptr != NULL || lines->blocks.ptr != NULL;
 }
 
 static void root_pages_beside(const root_memory *memory, root_pages_around *around) {
@@ -66,7 +68,8 @@ static void root_pages_link_keep(root_pages *pages, const root_pages_part *part)
     char *room = pages->link_bytes[pages->link_count];
     memcpy(room, part->address.ptr, part->address.len);
     pages->links[pages->link_count] = (root_page_link){.name = core_str_from_cstr(root_pages_link_names[part->name]),
-                                                       .address = {.ptr = room, .len = part->address.len}};
+                                                       .address = {.ptr = room, .len = part->address.len},
+                                                       .need = part->has_need ? pages->page->need_of(part->need) : ROOT_PAGE_NEED_NONE};
     pages->link_count++;
 }
 
@@ -112,19 +115,34 @@ static void root_pages_keep_site(root_pages *pages, const root_pages_lines *line
     pages->audience = (core_str_t){pages->audience_bytes, lines->audience.len};
 }
 
+static const root_club_page *root_pages_choose(const root_crew *crew, const root_club_page *page, core_str_t blocks) {
+    root_pages_choice choice = root_pages_chosen(blocks);
+    if (choice == ROOT_PAGES_FIRST) return page;
+    if (choice == ROOT_PAGES_SWITCHED && page->switched != NULL) return page->switched;
+    (void)root_fail(crew, "PAGE_BLOCKS is left out");
+    return page;
+}
+
+static root_pages_verdict root_pages_judged(const root_memory *memory, const root_pages_lines *lines, const root_club_page *page) {
+    root_pages_around around;
+    root_pages_verdict verdict;
+    root_pages_beside(memory, &around);
+    verdict = root_pages_judge(lines, &around);
+    if (verdict.problem == NULL && !root_pages_needs_known(lines->links, page->need_of)) verdict.problem = root_pages_need;
+    return verdict;
+}
+
 void root_pages_take(const root_crew *crew, const root_club_page *page) {
     root_memory *memory = crew->memory;
     root_pages_lines lines = root_pages_read(memory);
-    root_pages_around around;
     root_pages_verdict verdict;
     if (page == NULL || !root_pages_any(&lines)) return;
-    root_pages_beside(memory, &around);
-    verdict = root_pages_judge(&lines, &around);
+    verdict = root_pages_judged(memory, &lines, page);
     if (verdict.problem != NULL) {
         root_pages_say_off(crew, verdict.problem);
         return;
     }
-    memory->pages.page = page;
+    memory->pages.page = root_pages_choose(crew, page, lines.blocks);
     memory->pages.port = verdict.port;
     root_pages_keep_site(&memory->pages, &lines);
     root_pages_links_take(crew, lines.links);

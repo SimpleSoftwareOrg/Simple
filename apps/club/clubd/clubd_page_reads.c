@@ -22,7 +22,7 @@ const screendoc_rules clubd_page_rules = {.reads = clubd_page_read_rows, .read_c
 static calendar_view_scratch clubd_page_nights_scratch;
 static view_shifts_scratch clubd_page_shifts_scratch;
 
-static const void *clubd_page_state(const root_memory *memory, const char *name, size_t bytes) {
+const void *clubd_page_state(const root_memory *memory, const char *name, size_t bytes) {
     uint32_t found = 0;
     uint16_t selector = evhost_selector(&memory->host, CLUB_VENUE, name);
     const void *state;
@@ -54,6 +54,25 @@ bool clubd_page_is_owner(const root_memory *memory, uint32_t person) {
         if (person != 0 && clubd_page_owner(memory, place) == person) return true;
     }
     return false;
+}
+
+pageserve_person clubd_page_person_of(const root_memory *memory, core_str_t email) {
+    const venue_people_people *people = clubd_page_people(memory);
+    uint32_t number = venue_people_by_email(people, email);
+    if (number != 0 && venue_people_active(people, number)) return (pageserve_person){.number = number, .standing = PAGESERVE_KNOWN};
+    return (pageserve_person){.standing = PAGESERVE_NOBODY};
+}
+
+bool clubd_page_has_owner(const root_memory *memory) {
+    const people_owners *owners = clubd_page_owners(memory);
+    return owners != NULL && owners->count > 0;
+}
+
+bool clubd_page_rights(const root_memory *memory, uint32_t person, may_person *rights) {
+    *rights = (may_person){.person = person};
+    if (person == 0 || !venue_people_active(clubd_page_people(memory), person)) return false;
+    rights->flags = clubd_page_is_owner(memory, person) ? MAY_IS_ACTIVE | MAY_IS_OWNER : MAY_IS_ACTIVE;
+    return true;
 }
 
 bool clubd_page_evening_over(const root_memory *memory, int64_t now_utc) {
