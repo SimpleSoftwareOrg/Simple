@@ -1,0 +1,39 @@
+load("@gate//rules:c.bzl", "c_fuzz", "c_library", "c_test")
+
+c_library(
+    name = "marks",
+    srcs = [
+        "src/marks_find.c",
+        "src/marks_next.c",
+        "src/marks_take.c",
+        "src/marks_text.c",
+    ],
+    headers = ["marks.h"],
+    deps = ["//lib/fmt/jutf8:jutf8"],
+    exported_deps = ["//lib/base/core:core"],
+    visibility = ["PUBLIC"],
+)
+
+c_library(
+    name = "marks_kit",
+    srcs = ["tests/marks_kit.c"],
+    headers = ["tests/marks_kit.h"],
+    exported_deps = [":marks"],
+)
+
+c_test(name = "marks_take_test", srcs = ["tests/marks_take_test.c"], deps = [":marks_kit"])
+
+c_test(name = "marks_find_test", srcs = ["tests/marks_find_test.c"], deps = [":marks_kit"])
+
+c_test(name = "marks_text_test", srcs = ["tests/marks_text_test.c"], deps = [":marks_kit"])
+
+c_test(name = "marks_next_test", srcs = ["tests/marks_next_test.c"], deps = [":marks_kit"])
+
+c_fuzz(
+    name = "marks_fuzz",
+    srcs = ["tests/marks_fuzz.c"],
+    deps = [
+        ":marks_kit",
+        "//lib/fmt/jutf8:jutf8",
+    ],
+)

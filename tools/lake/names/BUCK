@@ -1,0 +1,73 @@
+load("@gate//rules:c.bzl", "c_binary", "c_embed", "c_library", "c_test")
+
+c_library(
+    name = "names",
+    srcs = [
+        "src/lakenames.c",
+        "src/lakenames_line.c",
+        "src/lakenames_program.c",
+    ],
+    headers = [
+        "lakenames.h",
+        "lakenames_program.h",
+        "src/lakenames_line.h",
+    ],
+    exported_deps = ["//lib/rt/evdecl:evdecl"],
+    visibility = ["PUBLIC"],
+)
+
+c_library(
+    name = "demo_places",
+    srcs = ["src/names_demo_places.c"],
+    headers = ["names_demo.h"],
+    deps = [
+        "//systems/demo_front/mcp/catalog:catalog",
+        "//systems/demo_kiosk/desk/catalog:catalog",
+        "//systems/demo_kiosk/foreign:foreign",
+        "//systems/demo_tally/counts/catalog:catalog",
+        "//systems/demo_tally/foreign:foreign",
+    ],
+    exported_deps = [
+        ":names",
+        "//apps/demo/app:app",
+    ],
+)
+
+c_binary(name = "names-demo", srcs = ["src/names_demo_main.c"], deps = [":demo_places"])
+
+c_embed(name = "made_names", src = "tests/made.names", symbol = "lakenames_made_text", max_bytes = 65536)
+
+c_embed(name = "demo_ask_names", src = "tests/demo_ask.names", symbol = "lakenames_demo_ask", max_bytes = 65536)
+
+c_library(
+    name = "lakenames_kit",
+    srcs = [
+        "tests/lakenames_kit.c",
+        "tests/lakenames_made.c",
+    ],
+    headers = [
+        "tests/lakenames_kit.h",
+        "tests/lakenames_made.h",
+    ],
+    exported_deps = [":names"],
+)
+
+c_test(
+    name = "lakenames_test",
+    srcs = ["tests/lakenames_test.c"],
+    deps = [
+        ":lakenames_kit",
+        ":made_names",
+        "//lib/rt/evcat:evcat",
+    ],
+)
+
+c_test(
+    name = "names_demo_test",
+    srcs = ["tests/demo/names_demo_test.c"],
+    deps = [
+        ":demo_ask_names",
+        ":demo_places",
+        ":lakenames_kit",
+    ],
+)
