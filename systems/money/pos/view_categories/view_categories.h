@@ -4,9 +4,15 @@
 #include <stdint.h>
 
 #include "lib/rt/evdecl/evdecl.h"
+#include "lib/view/rows/rows.h"
 #include "systems/money/pos/catalog/pos_catalog.h"
 
-enum { VIEW_CATEGORIES_SHAPE_HEAD = 1, VIEW_CATEGORIES_SHAPE_LINE = 2, VIEW_CATEGORIES_SHAPE_TEXT = 3 };
+enum {
+    VIEW_CATEGORIES_SHAPE_HEAD = 1,
+    VIEW_CATEGORIES_SHAPE_LINE = 2,
+    VIEW_CATEGORIES_SHAPE_TEXT = 3,
+    VIEW_CATEGORIES_SHAPE_CATEGORY = 4
+};
 
 enum {
     VIEW_CATEGORIES_KEY_TEXT = 1,
@@ -20,6 +26,17 @@ enum {
     VIEW_CATEGORIES_KEY_STAND = 9
 };
 
+enum {
+    VIEW_CATEGORIES_CATEGORY_KEY_ID = 1,
+    VIEW_CATEGORIES_CATEGORY_KEY_OPEN = 2,
+    VIEW_CATEGORIES_CATEGORY_KEY_NAME = 3,
+    VIEW_CATEGORIES_CATEGORY_KEY_ON_SALE = 4,
+    VIEW_CATEGORIES_CATEGORY_KEY_RETIRED = 5,
+    VIEW_CATEGORIES_CATEGORY_KEY_ORDER = 6,
+    VIEW_CATEGORIES_CATEGORY_KEY_SYNC = 7,
+    VIEW_CATEGORIES_CATEGORY_KEY_WHY = 8
+};
+
 enum { VIEW_CATEGORIES_TEXT_BUDGET = 24000, VIEW_CATEGORIES_CLOSING_RESERVE = 128 };
 
 typedef struct view_categories_scratch {
@@ -29,5 +46,6 @@ typedef struct view_categories_scratch {
 _Static_assert(sizeof(view_categories_scratch) == 2048, "the view scratch is 2,048 bytes");
 
 extern const ev_module view_categories_module;
+extern const rows_table view_categories_list_table;
 
 #endif
