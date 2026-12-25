@@ -20,15 +20,15 @@ static personkeys_kit_image found;
 static personkeys_kit_text kept[STORY_TEXTS];
 static size_t kept_count;
 
-static personkeys_rc make_eight(void) { return personkeys_make(personkeys_kit_store(), personkeys_kit_person(8)); }
+static personkeys_rc make_eight(void) { return personkeys_make(personkeys_kit_store(), personkeys_kit_person(8), PERSONKEYS_KIT_NOW); }
 
 static personkeys_rc change_seven(void) { return personkeys_change(personkeys_kit_store(), personkeys_kit_person(7)); }
 
-static personkeys_rc destroy_seven(void) { return personkeys_destroy(personkeys_kit_store(), personkeys_kit_person(7)); }
+static personkeys_rc destroy_seven(void) { return personkeys_destroy(personkeys_kit_store(), personkeys_kit_person(7), PERSONKEYS_KIT_NOW); }
 
-static personkeys_rc destroy_unknown(void) { return personkeys_destroy(personkeys_kit_store(), personkeys_kit_person(6)); }
+static personkeys_rc destroy_unknown(void) { return personkeys_destroy(personkeys_kit_store(), personkeys_kit_person(6), PERSONKEYS_KIT_NOW); }
 
-static personkeys_rc digest_begin(void) { return personkeys_digest_begin(personkeys_kit_store()); }
+static personkeys_rc digest_begin(void) { return personkeys_digest_begin(personkeys_kit_store(), 0); }
 
 static personkeys_rc digest_end(void) { return personkeys_digest_end(personkeys_kit_store()); }
 
@@ -37,15 +37,15 @@ static const crash_case crash_cases[] = {{make_eight, 4},      {change_seven, 4}
 
 static bool prepared(void) {
     personkeys *store = personkeys_kit_store();
-    if (!personkeys_kit_fresh() || personkeys_make(store, personkeys_kit_person(7)) != PERSONKEYS_OK) return false;
-    if (personkeys_make(store, personkeys_kit_person(9)) != PERSONKEYS_OK) return false;
-    if (personkeys_digest_begin(store) != PERSONKEYS_OK || personkeys_digest_end(store) != PERSONKEYS_OK) return false;
-    return personkeys_destroy(store, personkeys_kit_person(9)) == PERSONKEYS_OK;
+    if (!personkeys_kit_fresh() || personkeys_make(store, personkeys_kit_person(7), PERSONKEYS_KIT_NOW) != PERSONKEYS_OK) return false;
+    if (personkeys_make(store, personkeys_kit_person(9), PERSONKEYS_KIT_NOW) != PERSONKEYS_OK) return false;
+    if (personkeys_digest_begin(store, 0) != PERSONKEYS_OK || personkeys_digest_end(store) != PERSONKEYS_OK) return false;
+    return personkeys_destroy(store, personkeys_kit_person(9), PERSONKEYS_KIT_NOW) == PERSONKEYS_OK;
 }
 
 static bool prepared_for(crash_act act) {
     bool good = prepared();
-    if (act == digest_end) good = personkeys_digest_begin(personkeys_kit_store()) == PERSONKEYS_OK && good;
+    if (act == digest_end) good = personkeys_digest_begin(personkeys_kit_store(), 0) == PERSONKEYS_OK && good;
     return personkeys_kit_look(&old_files) && good;
 }
 
@@ -69,7 +69,7 @@ static bool each_is_whole(void) {
 }
 
 static bool nine_stays_destroyed(void) {
-    return personkeys_make(personkeys_kit_store(), personkeys_kit_person(9)) == PERSONKEYS_ERASED;
+    return personkeys_make(personkeys_kit_store(), personkeys_kit_person(9), PERSONKEYS_KIT_NOW) == PERSONKEYS_ERASED;
 }
 
 static void crash_at(ctest_t *test, const crash_case *crash, uint64_t step) {
@@ -112,7 +112,7 @@ static void t_first_start(ctest_t *test) {
     for (uint64_t step = 1; step <= 8u; step++) {
         CHECK(test, personkeys_kit_empty_disk() && personkeys_kit_fault(SIMFS_FAULT_DIE, step));
         CHECK_EQ_I64(test, first_start(), PERSONKEYS_E_FILE);
-        CHECK_EQ_I64(test, personkeys_make(personkeys_kit_store(), personkeys_kit_person(1)), PERSONKEYS_E_SHUT);
+        CHECK_EQ_I64(test, personkeys_make(personkeys_kit_store(), personkeys_kit_person(1), PERSONKEYS_KIT_NOW), PERSONKEYS_E_SHUT);
         CHECK_EQ_I64(test, personkeys_kit_begin(), PERSONKEYS_OK);
         CHECK(test, personkeys_kit_look(&found));
         CHECK_EQ_I64(test, personkeys_kit_restart(), PERSONKEYS_OK);
@@ -190,13 +190,13 @@ static void keep(uint32_t person) {
 static void texts_go_out(void) {
     personkeys *store = personkeys_kit_store();
     kept_count = 0;
-    (void)personkeys_make(store, personkeys_kit_person(1));
+    (void)personkeys_make(store, personkeys_kit_person(1), PERSONKEYS_KIT_NOW);
     keep(1);
     (void)personkeys_change(store, personkeys_kit_person(1));
     keep(1);
-    (void)personkeys_make(store, personkeys_kit_person(2));
+    (void)personkeys_make(store, personkeys_kit_person(2), PERSONKEYS_KIT_NOW);
     keep(2);
-    (void)personkeys_destroy(store, personkeys_kit_person(3));
+    (void)personkeys_destroy(store, personkeys_kit_person(3), PERSONKEYS_KIT_NOW);
     keep(1);
     (void)personkeys_change(store, personkeys_kit_person(2));
     keep(2);

@@ -6,7 +6,6 @@
 enum {
     WORDS_PLACE = 32,
     COUNT_LOW = 43,
-    HEAD_SPARE = 44,
     FIRST_DIGEST = 48,
     SECOND_DIGEST = 88,
     DIGEST_SPARE = 2,
@@ -18,11 +17,11 @@ enum {
     INVITATION = GONE + ROW,
     NUMBER_LOW = 4,
     VERSIONS = 5,
-    ROW_SPARE = 6,
+    ROW_DAY = 6,
     SECOND_KEY = PERSONKEYS_KIT_KEYS_PLACE + PERSONSEAL_KEY_BYTES,
     LIST_ROW = PERSONKEYS_KIT_HEAD_BYTES,
     LIST_SECOND = LIST_ROW + 8,
-    LIST_SPARE = 5,
+    LIST_LIVES = 5,
     CHANGES_MOST = 2
 };
 
@@ -38,10 +37,10 @@ static uint8_t zeros[PERSONKEYS_KIT_IMAGE_BYTES];
 static void good_files(ctest_t *test) {
     personkeys *store = personkeys_kit_store();
     CHECK(test, personkeys_kit_fresh());
-    CHECK_EQ_I64(test, personkeys_make(store, personkeys_kit_person(7)), PERSONKEYS_OK);
-    CHECK_EQ_I64(test, personkeys_destroy(store, personkeys_kit_person(9)), PERSONKEYS_OK);
-    CHECK_EQ_I64(test, personkeys_make(store, personkeys_kit_invitation(3)), PERSONKEYS_OK);
-    CHECK_EQ_I64(test, personkeys_destroy(store, personkeys_kit_invitation(4)), PERSONKEYS_OK);
+    CHECK_EQ_I64(test, personkeys_make(store, personkeys_kit_person(7), PERSONKEYS_KIT_NOW), PERSONKEYS_OK);
+    CHECK_EQ_I64(test, personkeys_destroy(store, personkeys_kit_person(9), PERSONKEYS_KIT_NOW), PERSONKEYS_OK);
+    CHECK_EQ_I64(test, personkeys_make(store, personkeys_kit_invitation(3), PERSONKEYS_KIT_NOW), PERSONKEYS_OK);
+    CHECK_EQ_I64(test, personkeys_destroy(store, personkeys_kit_invitation(4), PERSONKEYS_KIT_NOW), PERSONKEYS_OK);
     CHECK(test, personkeys_kit_look(&good));
     CHECK_EQ_U64(test, good.book_bytes, INSTALLATION + 5u * ROW);
     CHECK_EQ_U64(test, good.list_bytes, LIST_ROW + 16u);
@@ -114,7 +113,6 @@ static const damage store_damages[][CHANGES_MOST] = {
     {{COUNT_LOW, 4}},
     {{COUNT_LOW, 6}},
     {{COUNT_LOW - 2, 1}},
-    {{HEAD_SPARE, 1}},
     {{FIRST_DIGEST + 1, 0}},
     {{FIRST_DIGEST + DIGEST_SPARE, 1}},
     {{SECOND_DIGEST + 1, 1}},
@@ -124,15 +122,15 @@ static const damage store_damages[][CHANGES_MOST] = {
     {{INSTALLATION, 0}},
     {{INSTALLATION + NUMBER_LOW, 1}},
     {{INSTALLATION + VERSIONS, 0}},
-    {{INSTALLATION + ROW_SPARE, 1}},
+    {{INSTALLATION + ROW_DAY, 1}},
     {{PERSON, 0}},
     {{PERSON + NUMBER_LOW, 0}},
     {{PERSON + NUMBER_LOW, 9}},
     {{PERSON + NUMBER_LOW, 10}},
     {{PERSON + VERSIONS, 9}},
     {{PERSON + VERSIONS, 0}},
-    {{PERSON + ROW_SPARE, 1}},
-    {{PERSON + ROW_SPARE + 1, 1}},
+    {{PERSON + ROW_DAY, 1}},
+    {{PERSON + ROW_DAY + 1, 1}},
     {{PERSON + SECOND_KEY, 1}},
     {{PERSON + ROW - 1, 1}},
     {{GONE + PERSONKEYS_KIT_KEYS_PLACE, 1}},
@@ -160,14 +158,13 @@ static void t_list_with_a_right_sum(ctest_t *test) {
     static const damage damages[][CHANGES_MOST] = {
         {{WORDS_PLACE, 'P'}},
         {{COUNT_LOW, 1}},
-        {{HEAD_SPARE, 1}},
-        {{LIST_ROW, 0}},
+            {{LIST_ROW, 0}},
         {{LIST_ROW + NUMBER_LOW, 0}},
         {{LIST_ROW, 2}},
         {{LIST_ROW, 2}, {LIST_ROW + NUMBER_LOW, 4}},
-        {{LIST_ROW + LIST_SPARE, 1}},
+        {{LIST_ROW + LIST_LIVES, 1}},
         {{LIST_SECOND, 4}},
-        {{LIST_SECOND + LIST_SPARE + 2, 1}},
+        {{LIST_SECOND + LIST_LIVES + 2, 1}},
     };
     good_files(test);
     for (size_t index = 0; index < sizeof damages / sizeof damages[0]; index++) {

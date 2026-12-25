@@ -27,35 +27,45 @@ static personkeys_rc begin(personkeys *store) {
     return personkeys_draw(store, row->keys[0], sizeof row->keys[0]) ? PERSONKEYS_OK : PERSONKEYS_E_RANDOM;
 }
 
-static personkeys_rc read_both(personkeys *store, size_t *gone) {
+static personkeys_rc read_both(personkeys *store, size_t *listed) {
     personkeys_rc book = personkeys_book_load(store);
     bool new_store = book == PERSONKEYS_E_ABSENT && store->config.may_begin;
     if (book != PERSONKEYS_OK && !new_store) return book;
-    personkeys_rc list = personkeys_list_load(store, gone);
+    personkeys_rc list = personkeys_list_load(store, listed);
     if (list == PERSONKEYS_E_ABSENT && !new_store) return PERSONKEYS_E_LIST;
     if (list != PERSONKEYS_OK && list != PERSONKEYS_E_ABSENT) return list;
     return new_store ? begin(store) : PERSONKEYS_OK;
 }
 
-static personkeys_rc destroy_again(personkeys *store, size_t gone) {
-    for (size_t place = 0; place < gone; place++) {
-        const uint8_t *bytes = store->list.rows[place].owner;
-        personkeys_owner owner = {.number = personkeys_number(bytes + 1, sizeof owner.number), .sort = bytes[0]};
-        personkeys_rc result = personkeys_bury(store, owner);
+static personkeys_rc destroy_again(personkeys *store, size_t listed) {
+    for (size_t place = 0; place < listed; place++) {
+        const personkeys_gone *gone = &store->list.rows[place];
+        if (gone->lives > 0u) continue;
+        uint32_t day = personkeys_number(gone->day, sizeof gone->day);
+        personkeys_rc result = personkeys_bury(store, personkeys_owner_of(gone->owner), day);
         if (result != PERSONKEYS_OK) return result;
     }
-    if (personkeys_list_fill(store) != gone) store->settled = false;
     return PERSONKEYS_OK;
 }
 
+static void numbers_agree(personkeys *store, size_t listed) {
+    uint32_t in_list = personkeys_number(store->list.head.last_waiting, sizeof store->list.head.last_waiting);
+    if (in_list != store->last_waiting) store->settled = false;
+    if (in_list > store->last_waiting) store->last_waiting = in_list;
+    if (personkeys_list_fill(store) != listed) store->settled = false;
+}
+
 static personkeys_rc start(personkeys *store) {
-    size_t gone = 0;
+    size_t listed = 0;
     store->settled = true;
-    personkeys_rc result = read_both(store, &gone);
-    if (result == PERSONKEYS_OK) result = destroy_again(store, gone);
+    personkeys_rc result = read_both(store, &listed);
     if (result != PERSONKEYS_OK) return result;
+    personkeys_forget_unlisted(store, listed);
+    result = destroy_again(store, listed);
+    if (result != PERSONKEYS_OK) return result;
+    numbers_agree(store, listed);
     bool written = !store->settled;
-    store->erasures = gone & UINT32_MAX;
+    store->erasures = personkeys_erased(store);
     result = personkeys_settle(store);
     store->settled = written;
     return result;
