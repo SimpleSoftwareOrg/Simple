@@ -26,7 +26,7 @@ typedef struct moment_right {
 static const day_right days[] = {
     {"2026-12-31", 20818},      {"31.12.2026", 20818}, {"31.12.26", 20818},  {" 31.12.2026\xc2\xa0", 20818},
     {"1.1.2027", 20819},        {"1.02.26", 20485},    {"29.02.2028", 21243}, {"1.1.2000", 10957},
-    {"31.12.2099", 47481},
+    {"31.12.2099", 47481},   {"31.12.79", 40176},
 };
 
 static const text_wrong day_wrong[] = {
@@ -39,6 +39,8 @@ static const text_wrong day_wrong[] = {
     {"2026-02-30", "There is no such day."},
     {"31 Feb", "Write a day, for example 31.12.2026."},
     {"2026-12-31x", "Write a day, for example 31.12.2026."},
+    {"31.12.80", "Write a day, for example 31.12.2026."},
+    {"31.12.99", "Write a day, for example 31.12.2026."},
     {"31.12", "Write a day, for example 31.12.2026."},
     {"31/12/2026", "Write a day, for example 31.12.2026."},
     {"12-31-2026", "Write a day, for example 31.12.2026."},

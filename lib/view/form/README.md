@@ -17,7 +17,7 @@ or `FORM_FAULT` (`said` holds the sentence, the value is untouched). Empty is ne
 | `form_read_money` | `45`, `45,5`, `45.50`, `45,50 €`, `45.50 EUR`, `1 250`, `1.250,00`, `1,250.00`, a leading `-` | cents |
 | `form_read_decimal` | as money without a currency; 2 places, or 3 where the row says so | thousandths |
 | `form_read_number` | digits, a leading `-`, at most 18 digits | the number |
-| `form_read_day` | `2026-12-31`, `31.12.2026`, `1.2.26`, years 2000 to 2099 | days since 1970-01-01 |
+| `form_read_day` | `2026-12-31`, `31.12.2026`, `1.2.26`, years 2000 to 2099 (two digits: 00 to 79) | days since 1970-01-01 |
 | `form_read_clock` | `22:00`, `9:30`, `22.00`, `2200` | minutes of the day |
 | `form_read_moment` | a day, spaces, a clock, in the place given by its standard offset (EU summer time) | UTC seconds |
 | `form_read_words` | one line, or lines kept (`lines_kept`); at most `byte_limit` bytes | clean text in the caller's buffer |
@@ -30,7 +30,7 @@ Limits in sentences are written as a person types them, with a comma and no sign
 ## Rules that decide
 
 - One `.` or `,` before exactly three digits is always refused (it means 1250 to one person and 1.25 to another).
-  With two different signs, the first part thousands and the last one the cents.
+  With two different signs, the first part thousands and the last one the cents. Thousands never start with zero.
 - At most 12 whole digits. More is outside the row's limits.
 - A wall time that the spring change skips is refused. A wall time that comes twice in autumn is read as the first one,
   and `said` holds a sentence to show, with `FORM_READ`.

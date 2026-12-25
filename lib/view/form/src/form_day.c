@@ -13,6 +13,7 @@ enum {
     ISO_MONTH_PLACE = 5,
     ISO_DAY_PLACE = 8,
     CENTURY = 2000,
+    YEAR_SHORT_LAST = 79,
     MINUTES_PER_HOUR = 60,
     HOURS_PER_DAY = 24,
     SECONDS_PER_MINUTE = 60,
@@ -81,6 +82,7 @@ static bool date_dotted(core_str_t text, form_date *date) {
     month = digits_at(text, &place);
     if (!short_part(month) || !sign_at(text, &place, '.')) return false;
     year = digits_at(text, &place);
+    if (year.digits == YEAR_SHORT_DIGITS && year.value > YEAR_SHORT_LAST) return false;
     *date = (form_date){year.digits == YEAR_SHORT_DIGITS ? CENTURY + year.value : year.value, month.value, day.value};
     return (year.digits == YEAR_SHORT_DIGITS || year.digits == YEAR_LONG_DIGITS) && place == text.len;
 }

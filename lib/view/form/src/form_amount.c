@@ -64,7 +64,7 @@ static bool groups_split(core_str_t text, form_groups *found) {
 static bool parted_in_threes(const form_groups *found, uint32_t whole) {
     char separator = found->group[0].after;
     if (whole < 2) return true;
-    if (found->group[0].digits > GROUP_DIGITS) return false;
+    if (found->group[0].digits > GROUP_DIGITS || found->group[0].value == 0) return false;
     for (uint32_t index = 1; index < whole; index++) {
         if (found->group[index].digits != GROUP_DIGITS) return false;
         if (index + 1 < whole && found->group[index].after != separator) return false;
