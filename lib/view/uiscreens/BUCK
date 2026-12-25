@@ -1,4 +1,4 @@
-load("@gate//rules:c.bzl", "c_library", "c_test")
+load("@gate//rules:c.bzl", "c_fuzz", "c_library", "c_test")
 
 c_library(
     name = "uiscreens",
@@ -32,5 +32,25 @@ c_test(
     deps = [
         ":uilook",
         ":uiscreens",
+    ],
+)
+
+c_test(
+    name = "uiscreens_answered_test",
+    srcs = ["tests/uiscreens_answered_test.c"],
+    deps = [
+        ":uilook",
+        ":uiscreens",
+        "//lib/fmt/a2uiwire:a2uiwire",
+    ],
+)
+
+c_fuzz(
+    name = "uiscreens_fuzz",
+    srcs = ["tests/uiscreens_fuzz.c"],
+    deps = [
+        ":uilook",
+        ":uiscreens",
+        "//lib/fmt/a2uiwire:a2uiwire",
     ],
 )
