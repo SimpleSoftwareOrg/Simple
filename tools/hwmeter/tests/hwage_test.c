@@ -5,7 +5,7 @@
 #include "ctest/ctest.h"
 #include "tools/hwmeter/tests/hwfolder.h"
 
-enum { TEST_STEP_MS = 600000, TEST_STEPS_A_DAY = 144, TEST_HOUR_MS = 3600000, TEST_DAY_MS = 86400000, TEST_DAYS_A_YEAR = 365 };
+enum { TEST_STEP_MS = 600000, TEST_STEPS_A_DAY = 144, TEST_HOUR_MS = 3600000, TEST_DAY_MS = 86400000, TEST_DAYS_JUMPED = 730 };
 
 static const int64_t test_midnight_ms = HWFOLDER_START_S * INT64_C(1000) - TEST_DAY_MS / 2;
 static hwfolder_run test_run;
@@ -21,29 +21,53 @@ static void hwage_test_days(int64_t days) {
 static void hwage_test_eight_days(ctest_t *test) {
     hwfolder_begin(&test_run, hwfolder_open());
     hwage_test_days(8);
-    CHECK_EQ_I64(test, hwfolder_count(HWNAME_SECONDS).files, 7 * 24 + 1);
-    CHECK_EQ_I64(test, hwfolder_count(HWNAME_SECONDS).lines, (7 * 24 + 1) * 6);
+    CHECK_EQ_I64(test, hwfolder_count(HWNAME_SECONDS).files, 192);
+    CHECK_EQ_I64(test, hwfolder_count(HWNAME_SECONDS).lines, 1152);
     CHECK_EQ_I64(test, hwfolder_count(HWNAME_MINUTES).files, 8);
-    CHECK_EQ_I64(test, hwfolder_count(HWNAME_MINUTES).lines, 8 * TEST_STEPS_A_DAY * 3);
+    CHECK_EQ_I64(test, hwfolder_count(HWNAME_MINUTES).lines, 3456);
+    CHECK_EQ_I64(test, hwfolder_count(HWNAME_MINUTES).lost, 0);
+    hwfolder_first(HWNAME_SECONDS, test_first);
+    CHECK_EQ_STR(test, test_first, "hw1s-20260101T000000000.csv");
+}
+
+static void hwage_test_fifteen_days(ctest_t *test) {
+    hwfolder_begin(&test_run, hwfolder_open());
+    hwage_test_days(15);
+    CHECK_EQ_I64(test, hwfolder_count(HWNAME_SECONDS).files, 337);
+    CHECK_EQ_I64(test, hwfolder_count(HWNAME_SECONDS).lines, 2022);
+    CHECK_EQ_I64(test, hwfolder_count(HWNAME_MINUTES).files, 15);
+    CHECK_EQ_I64(test, hwfolder_count(HWNAME_MINUTES).lines, 6480);
     CHECK_EQ_I64(test, hwfolder_count(HWNAME_MINUTES).lost, 0);
     hwfolder_first(HWNAME_SECONDS, test_first);
     CHECK_EQ_STR(test, test_first, "hw1s-20260101T230000000.csv");
 }
 
-static void hwage_test_a_year(ctest_t *test) {
+static void hwage_test_other_days(ctest_t *test) {
     hwfolder_begin(&test_run, hwfolder_open());
-    for (int64_t day = 0; day < 370; day++) {
+    test_run.keep.days = (hwkeep_days){{3, 30}};
+    hwage_test_days(15);
+    CHECK_EQ_I64(test, hwfolder_count(HWNAME_SECONDS).files, 73);
+    CHECK_EQ_I64(test, hwfolder_count(HWNAME_SECONDS).lines, 438);
+    CHECK_EQ_I64(test, hwfolder_count(HWNAME_MINUTES).files, 15);
+    CHECK_EQ_I64(test, hwfolder_count(HWNAME_MINUTES).lines, 6480);
+    hwfolder_first(HWNAME_SECONDS, test_first);
+    CHECK_EQ_STR(test, test_first, "hw1s-20260112T230000000.csv");
+}
+
+static void hwage_test_two_years(ctest_t *test) {
+    hwfolder_begin(&test_run, hwfolder_open());
+    for (int64_t day = 0; day < 735; day++) {
         hwfolder_add(&test_run, test_midnight_ms + day * TEST_DAY_MS, TEST_STEP_MS);
     }
     (void)hwkeep_flush(&test_run.keep);
-    CHECK_EQ_I64(test, hwfolder_count(HWNAME_MINUTES).files, 367);
+    CHECK_EQ_I64(test, hwfolder_count(HWNAME_MINUTES).files, 732);
     hwfolder_first(HWNAME_MINUTES, test_first);
     CHECK_EQ_STR(test, test_first, "hw1m-20260104T000000000.csv");
-    CHECK_EQ_I64(test, hwfolder_count(HWNAME_SECONDS).files, 8);
+    CHECK_EQ_I64(test, hwfolder_count(HWNAME_SECONDS).files, 15);
 }
 
 static void hwage_test_clock_jumps(ctest_t *test) {
-    int64_t later_ms = test_midnight_ms + INT64_C(3) * TEST_DAY_MS + (int64_t)TEST_DAYS_A_YEAR * TEST_DAY_MS;
+    int64_t later_ms = test_midnight_ms + INT64_C(3) * TEST_DAY_MS + (int64_t)TEST_DAYS_JUMPED * TEST_DAY_MS;
     hwfolder_begin(&test_run, hwfolder_open());
     hwage_test_days(3);
     CHECK_EQ_I64(test, hwfolder_count(HWNAME_SECONDS).files, 72);
@@ -97,6 +121,8 @@ static void hwage_test_other_names(ctest_t *test) {
 CTEST_SUITE(
     "hwage",
     {"eight_days", hwage_test_eight_days},
-    {"a_year", hwage_test_a_year},
+    {"fifteen_days", hwage_test_fifteen_days},
+    {"other_days", hwage_test_other_days},
+    {"two_years", hwage_test_two_years},
     {"clock_jumps", hwage_test_clock_jumps},
     {"other_names", hwage_test_other_names})
