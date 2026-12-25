@@ -17,10 +17,11 @@
 # `status` until the VM's last result changes; it is never sent again. 4 opens or updates an issue `deploy:blocked`, 2/3/5/6, no result
 # and unreachable `deploy:failed`, 7 `deploy:urgent`. A deploy that ends deployed closes every open `deploy:failed` issue with a
 # comment naming it (close_failed, deploy-result.sh). Deployed with page=off or page=open is 10 here: red, no issue closed, `deploy:failed`
-# opened or updated; with page=unchecked it is deployed, with a warning on the run and in the summary.
+# opened or updated; with page=unchecked it is deployed, with a warning on the run and in the summary, and no issue is closed: an open one
+# may be about the page.
 # A commit older than main's head (a later push deploys that) or than the live one is not deployed. The job log of a public
-# repository is public: only the VM's own lines are printed (the VM composes them from checked numbers and fixed words), through
-# `public` (deploy-result.sh), which takes out how a page is wrong, and the host is masked.
+# repository is public: only the lines that the VM is known to say are printed, through `public`
+# (deploy-result.sh), which takes out how a page is wrong and puts one fixed sentence for any other line, an error of ssh too.
 set -euo pipefail
 dir="$1" commit="$2"
 : "${DEPLOY_KEY:?}" "${DEPLOY_KNOWN_HOSTS:?}" "${DEPLOY_HOST:?}" "${DEPLOY_PORT:?}" "${DEPLOY_USER:?}"
@@ -115,7 +116,10 @@ report() {
   note="$(page_note "$2")"
   line="$(public <<< "$2")"
   case "$code" in
-    0) close_failed "$repo" "$line" "$run_url"; say_summary "$line" "${3:-}"; exit 0 ;;
+    0) if [ "$(field "$2" page || true)" = unchecked ]; then echo "deploy: no deploy:failed issue is closed: the page was not checked"
+      else close_failed "$repo" "$line" "$run_url"; fi
+      say_summary "$line" "${3:-}"
+      exit 0 ;;
     4) issue deploy:blocked "Deploy blocked: $(blocked_why "$line") (production untouched)" "$line" ;;
     unreachable) issue deploy:failed "deploy: VM unreachable" "$line" ;;
     10) echo "::error title=deploy::$note"
@@ -165,18 +169,18 @@ not_connected() {
 }
 
 # status OUT: the VM's status into OUT. A connection that never reached the VM is tried again after each of reach_waits; then 254
-# (the VM is unreachable).
+# (the VM is unreachable). It speaks on stderr alone: what wait_result prints is taken as the result line.
 status() {
   local wait rc tries=0
   for wait in 0 "${reach_waits[@]}"; do
-    [ "$wait" = 0 ] || { echo "deploy: the VM is not reachable; status again in $wait s"; sleep "$wait"; }
+    [ "$wait" = 0 ] || { echo "deploy: the VM is not reachable; status again in $wait s" >&2; sleep "$wait"; }
     rc=0
     ssh_vm status < /dev/null > "$1" 2> "$work/status.err" || rc=$?
     [ "$rc" = 255 ] && not_connected "$work/status.err" || return "$rc"
     hand_over "the VM is not reachable (status)" "$tries"
     tries=$((tries + 1))
   done
-  tail -n 3 "$work/status.err" >&2
+  public < "$work/status.err" >&2
   return 254
 }
 
@@ -219,7 +223,7 @@ while :; do
   public < "$work/out"
   line="$(grep '^result=' "$work/out" | tail -n 1 || true)"
   if [ "$rc" = 255 ] && not_connected "$work/err"; then
-    tail -n 3 "$work/err" >&2
+    public < "$work/err" >&2
     hand_over "the VM is not reachable (deploy)" "$connects"
     connects=$((connects + 1))
     [ "$connects" -le "${#reach_waits[@]}" ] || fail "the VM is not reachable (deploy, ${#reach_waits[@]} retries)" unreachable unreachable

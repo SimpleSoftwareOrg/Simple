@@ -78,6 +78,109 @@ done << 'EOF'
 EOF
 [ "$bad" = 0 ] && echo "deploy-result: $n result lines read as expected"
 
+# public: every line the VM's deployer can say in an ordinary run comes through as it is; about the page only that it is ok
+said="$(sed -e "s/@S/$s/g" -e "s/@C/$c/g" << 'EOF'
+live binary @S, recorded: @S @C 2026-01-02T03:04:05Z
+clubd.prev @S, recorded: unknown unknown unknown
+service active; event file present
+interrupted run waiting for recovery: none
+last: none
+last: result=deployed sha=@S commit=@C live=@S reason=ok oneway=no watch=ok pulls=ok page=ok log=/x/20260102-030405-678-deploy.log
+last: result=rolled_back sha=@S live=@S reason=interrupted_by_reboot swapped=yes unverified=yes why=prev_cannot_open:code=20
+result=status sha=@S commit=@C prev=@S active=active held=no
+result=status sha=@S commit=@C prev=@S active=active
+received 7860856 bytes, sha256 matches, commit @C
+scripts: clubd-deploy-root @S, sandbox.sh @S
+provenance: built from @C by SimpleSoftwareOrg/Simple/.github/workflows/ci.yml on refs/heads/main (Sigstore bundle, verified offline)
+provenance: not checked (PROVENANCE=off)
+configured outside systems: pos access website viva
+configured outside systems: none
+rehearsal: live @S against new @S on copies of the live event file, reads 2026-01-02 to 2026-03-04, policy regressions
+  no work image: the copies go into memory
+  the live build deleted or replaced blobs of its copy
+  reads calls=812 equal=811 changed=1 strict_changed=0 regressed=0 removed=0 live_errors=24 verdict=pass policy=regressions
+  actions that no rehearsal reads (reads.py knows them neither as a read nor as a write): calendar.content,inbox.get
+  actions new in this binary, not compared: calendar.content
+  oneway=no (open no, after reads no)
+  oneway=unknown (open no, after reads unknown) unknown because reads_unanswered
+  the club page in the rehearsal: ok
+  the binary names no version of JUI's files
+  the files of JUI 0123456789ab are not there or not whole; no page is looked at, so this is only said
+status command: live yes, new yes; pull check on
+status command: live no, new failed:124; pull check unchecked
+pull check: no outside system configured; pulls unchecked
+pull check: off (PULL_CHECK=off); pulls unchecked
+pull check: status failed on a copy of the live file (clubd.prev 0, live 2)
+pull check by clubd.prev's status
+pull baseline: gated pos access; skipped website viva
+pull baseline: gated pos access website viva; skipped none
+pull viva skipped: not healthy before the stop (last successful pull 0, last failure 2026-01-02T03:04:05Z)
+pull viva ok (last successful pull 2026-01-02T03:04:05Z)
+pull viva: last_ok_utc -5 is not a time (negative, or after now + 60 s); not counted
+the new binary is safe to switch to; going on
+the club page before the stop: ok
+stopped the service at 03:04:05Z
+switched: clubd.prev is @S; started again after 2 s
+start: the live file is open
+start: the live file is open, a torn end was cut
+tools/list 200 after about 1 s
+health ok; clubd answered again 3 s after the stop
+the club page after the switch: ok
+watching for 60 s (every 5 s): no restart, clean journal, tools/list unchanged, event file growing
+watch ok: the event file grew; pulls ok
+watch ok: the event file grew; pulls unchecked
+WARNING: the service needs more memory than is good for it; the figures are in the log on the server
+WARNING: the new binary in the rehearsal needs more memory than is good for it; the figures are in the log on the server
+result=deployed sha=@S commit=@C live=@S reason=ok oneway=no watch=ok pulls=ok skipped=viva,website page=unchecked memory=warn log=/x/20260102-030405-678-deploy.log
+result=refused sha=@S commit=@C reason=held
+result=refused sha=@S commit=@C live=@S reason=config missing_config log=/x
+result=refused sha=@S commit=@C live=@S reason=config key=PULL_SYSTEMS log=/x
+result=refused sha=@S commit=@C live=@S reason=pull_check_unavailable status=yes/failed:124 log=/x
+result=blocked sha=@S commit=@C live=@S reason=format code=EVHOST_CATALOG log=/x
+ROLLBACK: watch:event_file_stalled
+ROLLBACK: pulls:no_pull:pos,viva
+the previous binary cannot open the file the new one left: restored the copy taken at the stop (new file kept in failed/20260102-030405-678)
+the previous binary cannot open the file the new one left and it was not restored (archive=failed)
+unexpected error after the switch (exit 1): rolling back
+an earlier run was interrupted in phase switched (new @S, old @S)
+clubd.prev opens the live data: put back
+clubd.prev does not open the live data (code 21): the new binary stays; a person must look
+recovered: the old binary serves
+recovery: the service is not healthy (old_health:no_start_line)
+unreadable state/phase: set aside
+state/phase is 9001 s old and from this boot: set aside as phase.stale-20260102-030405-678, not acted on
+  the work image is still attached: left for the next run or boot
+  the work image work.20260102-030405-678 is still in use: left alone
+  the work area of run 20260102-030405-678 is still in use: left alone
+EOF
+)"
+if ! diff <(echo "$said") <(public <<< "$said"); then echo "deploy-result: a known line of the VM does not come through (< is what it said)"; bad=1; fi
+
+# any other line, an error of ssh, sudo or bash above all, becomes one fixed sentence; in a result line only the word that does not fit goes
+while IFS= read -r line; do
+  [ "$(public <<< "$line")" = "$hidden" ] || { echo "deploy-result: public: $(public <<< "$line")"; bad=1; }
+done << 'EOF'
+sudo: unable to resolve host made-up-host: Name or service not known
+/made/up/helper: line 12: /made/up/file: No such file or directory
+bash: line 1: made-up-host: command not found
+Connection closed by 192.0.2.7 port 1022
+Connection closed by 2001:db8::7 port 1022
+ssh: connect to host made-up-host.example port 1022: Connection refused
+client_loop: send disconnect: Broken pipe
+the club page made-up-host: ok
+service active; event file present on made-up-host
+last: sudo: made-up-host
+::error title=x::made-up-host
+result=
+EOF
+[ "$(printf 'sudo: a\nsudo: b\nhealth ok; clubd answered again 3 s after the stop\nsudo: c' | public)" = "$hidden
+health ok; clubd answered again 3 s after the stop
+$hidden" ] || { echo "deploy-result: public: errors one after the other are not one sentence"; bad=1; }
+[ "$(public <<< "last: result=deployed sha=$s reason=ok why=made-up.example 192.0.2.7 * new=1 page=ok log=/x")" = \
+  "last: result=deployed sha=$s reason=ok why=? ? ? new=1 page=ok log=/x" ] || { echo "deploy-result: public: a result line with a foreign word"; bad=1; }
+[ "$(printf '\377\001 made-up-host' | public)" = "$hidden" ] && [ -z "$(public < /dev/null)" ] || { echo "deploy-result: public: bytes that are no text, or nothing"; bad=1; }
+[ "$bad" = 0 ] && echo "deploy-result: public lets the known lines through and no other"
+
 calls="$(mktemp)"
 trap 'rm -f "$calls"' EXIT
 gh() {
