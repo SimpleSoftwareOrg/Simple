@@ -79,14 +79,20 @@ static sheet_model_word walk_word(simrng_t *random) {
     return words[g_walk.style][walk_below(random, 8)];
 }
 
+static uint8_t walk_value(simrng_t *random, const sheet_model_line *line) {
+    bool hoards = g_walk.style == WALK_HOARDS;
+    if (line->word == SHEET_MODEL_TITLE) return (1 + walk_below(random, 2)) & UINT8_MAX;
+    if (line->word == SHEET_MODEL_SIZE) return hoards ? (1 + walk_below(random, 3)) & UINT8_MAX : walk_below(random, 4);
+    if (line->word != SHEET_MODEL_SET || walk_below(random, 4) == 0) return 0;
+    return line->key == 0 ? (3 + walk_below(random, 38)) & UINT8_MAX : (1 + walk_below(random, 2)) & UINT8_MAX;
+}
+
 static void walk_make_line(simrng_t *random, sheet_model_line *line) {
     *line = (sheet_model_line){.word = walk_word(random), .name = walk_pick(random), .target = walk_pick(random), .key = walk_below(random, 2)};
     if (walk_below(random, 4) == 0) line->target = SHEET_MODEL_PAGE;
-    if (line->word == SHEET_MODEL_MOVE || (line->word == SHEET_MODEL_ADD && walk_below(random, 2) == 0)) line->side = (1 + walk_below(random, 2)) & UINT8_MAX;
-    if (line->word == SHEET_MODEL_SIZE) line->value = g_walk.style == WALK_HOARDS ? (1 + walk_below(random, 3)) & UINT8_MAX : walk_below(random, 4);
-    if (line->word == SHEET_MODEL_TITLE) line->value = (1 + walk_below(random, 2)) & UINT8_MAX;
-    if (line->word != SHEET_MODEL_SET || walk_below(random, 4) == 0) return;
-    line->value = line->key == 0 ? (3 + walk_below(random, 38)) & UINT8_MAX : (1 + walk_below(random, 2)) & UINT8_MAX;
+    bool has_place = line->word == SHEET_MODEL_MOVE || (line->word == SHEET_MODEL_ADD && walk_below(random, 2) == 0);
+    if (has_place) line->side = (1 + walk_below(random, 2)) & UINT8_MAX;
+    line->value = walk_value(random, line);
 }
 
 static void walk_say(const char *word) {

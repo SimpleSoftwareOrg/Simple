@@ -104,18 +104,22 @@ const char *sheet_kit_shown(const sheet_kit_page *page) {
     return kit_put_shown(&g_kit_laid.shown);
 }
 
+static size_t kit_or_usual(size_t given, size_t usual) {
+    return given == 0 ? usual : given;
+}
+
 uint16_t sheet_kit_apply(const sheet_kit_try *how) {
     static const screenline_limits limits = {96, 16, 1552, 0};
     core_buf_t text;
     core_buf_t said;
     screenblock_table table = kit_blocks(how->without);
-    screenblock_page row = {.name = "tonight", .sheet = kit_compiled(how->compiled), .most = how->most == 0 ? 12 : how->most};
+    screenblock_page row = {.name = "tonight", .sheet = kit_compiled(how->compiled), .most = kit_or_usual(how->most, 12) & UINT16_MAX};
     core_str_t before = core_str_from_cstr(how->before == NULL ? "" : how->before);
     screensheet_asked asked = {.blocks = &table, .page = &row, .limits = &limits, .before = how->before == NULL ? NULL : &before};
     asked.club = how->is_own_page ? NULL : kit_read_sheet(&g_kit_club, how->club == NULL ? "" : how->club, 0);
     asked.present = core_str_from_cstr(kit_with_newlines(how->present, 1));
-    asked.sheet_max = how->sheet_max == 0 ? 1024 : how->sheet_max;
-    (void)core_buf_init(&g_kit_room.sheet.kept, g_kit_kept[2], how->kept_room == 0 ? SHEET_KIT_TEXT : how->kept_room);
+    asked.sheet_max = kit_or_usual(how->sheet_max, 1024);
+    (void)core_buf_init(&g_kit_room.sheet.kept, g_kit_kept[2], kit_or_usual(how->kept_room, SHEET_KIT_TEXT));
     (void)core_buf_init(&text, g_kit_out, asked.sheet_max + 2 < sizeof g_kit_out ? asked.sheet_max + 2 : sizeof g_kit_out);
     (void)core_buf_init(&said, g_kit_said, sizeof g_kit_said);
     core_buf_put_char(&text, '>');

@@ -13,6 +13,8 @@ typedef struct paper_step {
     bool is_free;
 } paper_step;
 
+typedef uint16_t (*paper_way)(const sheet_model_world *world, const sheet_model_line *line);
+
 static char g_paper_names[SHEET_MODEL_ITEMS][8];
 static char g_paper_number[4];
 static paper_step g_paper;
@@ -40,10 +42,10 @@ const char *sheet_model_value(uint8_t key, uint8_t value) {
     static const char digits[] = "0123456789";
     if (value == 0) return "standard";
     if (key == 1) return value % 2 == 0 ? "always" : "line";
-    size_t place = 0;
-    if (value > 9) g_paper_number[place++] = digits[value / 10];
-    g_paper_number[place++] = digits[value % 10];
-    g_paper_number[place] = '\0';
+    size_t place = value > 9 ? 1 : 0;
+    g_paper_number[0] = digits[value / 10];
+    g_paper_number[place] = digits[value % 10];
+    g_paper_number[place + 1] = '\0';
     return g_paper_number;
 }
 
@@ -104,22 +106,28 @@ static void paper_show(sheet_model_list *page, uint8_t place, uint8_t name, bool
     page->fresh[place] = is_fresh;
 }
 
-static void paper_lay(const sheet_model_world *world, const sheet_model_list *base, const sheet_model_sheet *sheet, sheet_model_list *page) {
-    bool is_free = world->kind != SHEET_MODEL_STANDARD && base->count == 0 && (sheet == &world->club || world->kind == SHEET_MODEL_OWN);
-    memset(page, 0, sizeof *page);
-    for (uint8_t index = 0; sheet->has_order && index < sheet->order.count; index++) {
+static bool paper_is_out(const sheet_model_world *world, const sheet_model_sheet *sheet, const sheet_model_list *page, uint8_t name) {
+    return world->gone[name] || sheet->closed[name] || sheet_model_has(page, name);
+}
+
+static void paper_lay_order(const sheet_model_world *world, const sheet_model_list *base, const sheet_model_sheet *sheet, sheet_model_list *page) {
+    bool is_free = world->kind == SHEET_MODEL_OWN || (world->kind == SHEET_MODEL_CLUB && sheet == &world->club);
+    for (uint8_t index = 0; index < sheet->order.count; index++) {
         uint8_t name = sheet->order.names[index];
         bool is_chosen = is_free || sheet->added[name] || sheet_model_has(base, name);
-        if (is_chosen && !world->gone[name] && !sheet->closed[name]) paper_show(page, page->count, name, false);
+        if (is_chosen && !paper_is_out(world, sheet, page, name)) paper_show(page, page->count, name, false);
     }
+}
+
+static void paper_lay(const sheet_model_world *world, const sheet_model_list *base, const sheet_model_sheet *sheet, sheet_model_list *page) {
+    memset(page, 0, sizeof *page);
+    if (sheet->has_order) paper_lay_order(world, base, sheet, page);
     for (uint8_t index = 0; index < base->count; index++) {
         uint8_t name = base->names[index];
-        if (world->gone[name] || sheet->closed[name] || sheet_model_has(page, name)) continue;
-        paper_show(page, paper_behind(base, name, page), name, sheet->has_order);
+        if (!paper_is_out(world, sheet, page, name)) paper_show(page, paper_behind(base, name, page), name, sheet->has_order);
     }
     for (uint8_t name = 0; name < SHEET_MODEL_ITEMS; name++) {
-        if (!sheet->added[name] || world->gone[name] || sheet->closed[name] || sheet_model_has(page, name)) continue;
-        paper_show(page, page->count, name, false);
+        if (sheet->added[name] && !paper_is_out(world, sheet, page, name)) paper_show(page, page->count, name, false);
     }
 }
 
@@ -208,25 +216,32 @@ static bool paper_no_target(const sheet_model_line *line) {
     return !sheet_model_has(&g_paper.page, line->target);
 }
 
-static uint16_t paper_add(const sheet_model_world *world, const sheet_model_line *line) {
+static uint16_t paper_add_gone(const sheet_model_line *line) {
+    bool *is_closed = &g_paper.sheet->closed[line->name];
+    if (!*is_closed || line->side != SHEET_MODEL_NOWHERE) return SCREENREASON_NO_BLOCK;
+    *is_closed = false;
+    return 0;
+}
+
+static uint16_t paper_add_fresh(const sheet_model_line *line) {
     sheet_model_sheet *sheet = g_paper.sheet;
-    bool was_closed = sheet->closed[line->name];
-    bool has_place = line->side != SHEET_MODEL_NOWHERE;
-    if (sheet_model_has(&g_paper.page, line->name)) return has_place ? SCREENREASON_ALREADY : paper_stand(line);
-    if (world->gone[line->name]) {
-        if (!has_place) sheet->closed[line->name] = false;
-        return was_closed && !has_place ? 0 : SCREENREASON_NO_BLOCK;
-    }
-    if (paper_no_target(line)) return SCREENREASON_TARGET;
-    if (g_paper.page.count >= world->most) return SCREENREASON_FULL;
     sheet->closed[line->name] = false;
-    if (sheet_model_has(&g_paper.base, line->name)) return has_place ? paper_stand(line) : 0;
+    if (sheet_model_has(&g_paper.base, line->name)) return line->side != SHEET_MODEL_NOWHERE ? paper_stand(line) : 0;
     if (!sheet->added[line->name] && paper_marked(sheet->added) == 12) return SCREENREASON_ADDED;
     sheet->added[line->name] = true;
     return paper_stand(line);
 }
 
-static uint16_t paper_close(uint8_t name) {
+static uint16_t paper_add(const sheet_model_world *world, const sheet_model_line *line) {
+    if (sheet_model_has(&g_paper.page, line->name)) return line->side != SHEET_MODEL_NOWHERE ? SCREENREASON_ALREADY : paper_stand(line);
+    if (world->gone[line->name]) return paper_add_gone(line);
+    if (paper_no_target(line)) return SCREENREASON_TARGET;
+    return g_paper.page.count >= world->most ? SCREENREASON_FULL : paper_add_fresh(line);
+}
+
+static uint16_t paper_close(const sheet_model_world *world, const sheet_model_line *line) {
+    uint8_t name = line->name;
+    (void)world;
     sheet_model_sheet *sheet = g_paper.sheet;
     bool is_there = sheet->added[name] || (sheet->has_order && sheet_model_has(&sheet->order, name));
     if (!is_there && !sheet_model_has(&g_paper.page, name)) return SCREENREASON_NOT_SHOWN;
@@ -239,23 +254,34 @@ static uint16_t paper_close(uint8_t name) {
     return 0;
 }
 
-static uint16_t paper_value(const sheet_model_line *line) {
-    sheet_model_sheet *sheet = g_paper.sheet;
-    bool is_set = line->word == SHEET_MODEL_SET;
-    uint8_t *value = is_set ? &sheet->values[line->key][line->name] : &sheet->sizes[line->name];
+static uint32_t paper_counted(const uint8_t *values) {
     uint32_t count = 0;
+    for (uint8_t name = 0; name < SHEET_MODEL_ITEMS; name++) count += values[name] > 0 ? 1 : 0;
+    return count;
+}
+
+static uint16_t paper_value(uint8_t *value, const sheet_model_line *line, uint16_t full) {
     bool takes_back = *value > 0 && line->value == 0;
     if (!takes_back && !sheet_model_has(&g_paper.page, line->name)) return SCREENREASON_NOT_SHOWN;
-    for (uint8_t name = 0; name < SHEET_MODEL_ITEMS; name++) {
-        if (is_set) count += (sheet->values[0][name] > 0 ? 1 : 0) + (sheet->values[1][name] > 0 ? 1 : 0);
-        if (!is_set) count += sheet->sizes[name] > 0 ? 1 : 0;
-    }
-    if (line->value > 0 && *value == 0 && count == (is_set ? 32 : 40)) return is_set ? SCREENREASON_SETS : SCREENREASON_SIZES;
+    if (line->value > 0 && *value == 0 && full != 0) return full;
     *value = line->value;
     return 0;
 }
 
-static uint16_t paper_move(const sheet_model_line *line) {
+static uint16_t paper_set(const sheet_model_world *world, const sheet_model_line *line) {
+    sheet_model_sheet *sheet = g_paper.sheet;
+    bool is_full = paper_counted(sheet->values[0]) + paper_counted(sheet->values[1]) == 32;
+    (void)world;
+    return paper_value(&sheet->values[line->key][line->name], line, is_full ? SCREENREASON_SETS : 0);
+}
+
+static uint16_t paper_size(const sheet_model_world *world, const sheet_model_line *line) {
+    (void)world;
+    return paper_value(&g_paper.sheet->sizes[line->name], line, paper_counted(g_paper.sheet->sizes) == 40 ? SCREENREASON_SIZES : 0);
+}
+
+static uint16_t paper_move(const sheet_model_world *world, const sheet_model_line *line) {
+    (void)world;
     if (!sheet_model_has(&g_paper.page, line->name)) return SCREENREASON_NOT_SHOWN;
     if (paper_no_target(line)) return SCREENREASON_TARGET;
     if (line->name == line->target) return SCREENREASON_SAME;
@@ -263,19 +289,25 @@ static uint16_t paper_move(const sheet_model_line *line) {
     return paper_stand(line);
 }
 
-static uint16_t paper_do(const sheet_model_world *world, const sheet_model_line *line) {
-    if (line->word == SHEET_MODEL_MOVE) return paper_move(line);
-    if (line->word == SHEET_MODEL_ADD) return paper_add(world, line);
-    if (line->word == SHEET_MODEL_CLOSE) return paper_close(line->name);
-    if (line->word == SHEET_MODEL_SET || line->word == SHEET_MODEL_SIZE) return paper_value(line);
-    if (line->word == SHEET_MODEL_TITLE) {
-        if (g_paper.is_free) g_paper.sheet->title = line->value;
-        return g_paper.is_free ? 0 : SCREENREASON_CLUB_TITLE;
-    }
+static uint16_t paper_title(const sheet_model_world *world, const sheet_model_line *line) {
+    (void)world;
+    if (!g_paper.is_free) return SCREENREASON_CLUB_TITLE;
+    g_paper.sheet->title = line->value;
+    return 0;
+}
+
+static uint16_t paper_follow(const sheet_model_world *world, const sheet_model_line *line) {
+    (void)world;
+    (void)line;
     if (g_paper.is_free || !g_paper.sheet->has_order) return SCREENREASON_SAME;
     g_paper.sheet->has_order = false;
     return 0;
 }
+
+static const paper_way paper_ways[] = {
+    [SHEET_MODEL_MOVE] = paper_move, [SHEET_MODEL_ADD] = paper_add,   [SHEET_MODEL_CLOSE] = paper_close,   [SHEET_MODEL_SET] = paper_set,
+    [SHEET_MODEL_SIZE] = paper_size, [SHEET_MODEL_TITLE] = paper_title, [SHEET_MODEL_FOLLOW] = paper_follow,
+};
 
 static bool paper_stays_out(const sheet_model_line *line, uint8_t name) {
     bool is_placed = line->word == SHEET_MODEL_MOVE || line->word == SHEET_MODEL_ADD;
@@ -283,23 +315,28 @@ static bool paper_stays_out(const sheet_model_line *line, uint8_t name) {
     return g_paper.old.has_order && !sheet_model_has(&g_paper.old.order, name);
 }
 
-static void paper_order(const sheet_model_line *line, uint8_t tightness) {
+static void paper_keep_missing(uint8_t tightness) {
     sheet_model_sheet *sheet = g_paper.sheet;
     const sheet_model_list *old = &g_paper.old.order;
-    memset(&sheet->order, 0, sizeof sheet->order);
-    for (uint8_t index = 0; index < g_paper.page.count; index++) {
-        uint8_t name = g_paper.page.names[index];
-        if (g_paper.is_free) sheet->added[name] = true;
-        if (tightness == 0 || !paper_stays_out(line, name)) sheet_model_put(&sheet->order, sheet->order.count, name);
-    }
     uint8_t shown = tightness == 0 ? sheet->order.count : g_paper.page.count;
-    for (uint8_t index = 0; g_paper.old.has_order && index < old->count; index++) {
+    for (uint8_t index = 0; index < old->count; index++) {
         uint8_t name = old->names[index];
         if (sheet_model_has(&g_paper.page, name)) continue;
         if (tightness == 2) sheet->added[name] = false;
         if (tightness < 2 && shown < SHEET_MODEL_SHOWN) sheet_model_put(&sheet->order, paper_behind(old, name, &sheet->order), name);
         shown++;
     }
+}
+
+static void paper_order(const sheet_model_line *line, uint8_t tightness) {
+    sheet_model_sheet *sheet = g_paper.sheet;
+    memset(&sheet->order, 0, sizeof sheet->order);
+    for (uint8_t index = 0; index < g_paper.page.count; index++) {
+        uint8_t name = g_paper.page.names[index];
+        if (g_paper.is_free) sheet->added[name] = true;
+        if (tightness == 0 || !paper_stays_out(line, name)) sheet_model_put(&sheet->order, sheet->order.count, name);
+    }
+    if (g_paper.old.has_order) paper_keep_missing(tightness);
     sheet->has_order = sheet->order.count > 0;
 }
 
@@ -320,6 +357,16 @@ static uint16_t paper_begin_again(const char *present, char *text) {
     return present[0] == '\0' ? SCREENREASON_SAME : 0;
 }
 
+static uint16_t paper_judge(const sheet_model_world *world, const sheet_model_line *line, const char *present, char *text) {
+    bool is_over = g_paper.page.count + g_paper.page.over > world->most;
+    uint16_t reason = is_over ? SCREENREASON_FULL : 0;
+    if (g_paper.page.count == 0) reason = SCREENREASON_EMPTY;
+    if (line->word == SHEET_MODEL_CLOSE) reason = 0;
+    if (!paper_fits(world, line, is_over, text)) return reason != 0 ? reason : SCREENREASON_SHEET;
+    if (strcmp(text, present) == 0) return SCREENREASON_SAME;
+    return strlen(text) < strlen(present) ? 0 : reason;
+}
+
 uint16_t sheet_model_apply(sheet_model_world *world, const sheet_model_line *line, const char *present, char *text) {
     g_paper.sheet = world->is_owner ? &world->club : &world->own;
     g_paper.old = *g_paper.sheet;
@@ -327,16 +374,9 @@ uint16_t sheet_model_apply(sheet_model_world *world, const sheet_model_line *lin
     if (line->word == SHEET_MODEL_AGAIN) return paper_begin_again(present, text);
     sheet_model_lay(world, &g_paper.base, &g_paper.page);
     bool was_empty = g_paper.page.count == 0;
-    uint16_t reason = paper_do(world, line);
+    uint16_t reason = paper_ways[line->word](world, line);
     if (reason != 0) return reason;
     sheet_model_lay(world, &g_paper.base, &g_paper.page);
-    bool is_empty = g_paper.page.count == 0;
-    bool is_over = g_paper.page.count + g_paper.page.over > world->most;
-    if (is_empty && !was_empty) return SCREENREASON_EMPTY;
-    if (is_over) reason = SCREENREASON_FULL;
-    if (is_empty) reason = SCREENREASON_EMPTY;
-    if (line->word == SHEET_MODEL_CLOSE) reason = 0;
-    if (!paper_fits(world, line, is_over, text)) return reason != 0 ? reason : SCREENREASON_SHEET;
-    if (strcmp(text, present) == 0) return SCREENREASON_SAME;
-    return strlen(text) < strlen(present) ? 0 : reason;
+    if (g_paper.page.count == 0 && !was_empty) return SCREENREASON_EMPTY;
+    return paper_judge(world, line, present, text);
 }

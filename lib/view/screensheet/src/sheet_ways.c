@@ -61,18 +61,37 @@ static bool screensheet_aim_plain(const screenline *line, screensheet_kind kind,
     return kind >= SCREENSHEET_BEGIN_AGAIN && index == 0;
 }
 
-static bool screensheet_aim(const screensheet_work *work, screensheet_kind kind, uint8_t index, screensheet_trial *trial) {
-    const screensheet *sheet = &work->room->sheet;
-    const screensheet_shown *shown = &work->room->laid.shown;
-    if (kind == SCREENSHEET_CLOSE_SHOWN) return index < shown->count && screensheet_aim_at(trial, SCREENLINE_CLOSE, &shown->names[index]);
-    if (kind == SCREENSHEET_CLOSE_ADDED) return index < sheet->added_count && screensheet_aim_at(trial, SCREENLINE_CLOSE, &sheet->added[index]);
-    if (kind == SCREENSHEET_ADD_CLOSED) return index < sheet->closed_count && screensheet_aim_at(trial, SCREENLINE_ADD, &sheet->closed[index]);
-    if (kind == SCREENSHEET_FREE_SIZE) return index < sheet->size_count && screensheet_aim_at(trial, SCREENLINE_SIZE, &sheet->sizes[index].block);
-    if (kind != SCREENSHEET_FREE_SET) return screensheet_aim_plain(work->line, kind, index, trial);
+static const screensheet_name *screensheet_aims(const screensheet_room *room, screensheet_kind kind, uint8_t *count) {
+    *count = 0;
+    if (kind == SCREENSHEET_CLOSE_SHOWN) {
+        *count = room->laid.shown.count;
+        return room->laid.shown.names;
+    }
+    if (kind == SCREENSHEET_CLOSE_ADDED) {
+        *count = room->sheet.added_count;
+        return room->sheet.added;
+    }
+    if (kind != SCREENSHEET_ADD_CLOSED) return NULL;
+    *count = room->sheet.closed_count;
+    return room->sheet.closed;
+}
+
+static bool screensheet_aim_set(const screensheet *sheet, uint8_t index, screensheet_trial *trial) {
     if (index >= sheet->set_count) return false;
     trial->key = sheet->sets[index].key;
     trial->line.key = screensheet_name_text(&trial->key);
     return screensheet_aim_at(trial, SCREENLINE_SET, &sheet->sets[index].block);
+}
+
+static bool screensheet_aim(const screensheet_work *work, screensheet_kind kind, uint8_t index, screensheet_trial *trial) {
+    const screensheet *sheet = &work->room->sheet;
+    uint8_t count = 0;
+    const screensheet_name *names = screensheet_aims(work->room, kind, &count);
+    uint8_t word = kind == SCREENSHEET_ADD_CLOSED ? SCREENLINE_ADD : SCREENLINE_CLOSE;
+    if (names != NULL) return index < count && screensheet_aim_at(trial, word, &names[index]);
+    if (kind == SCREENSHEET_FREE_SET) return screensheet_aim_set(sheet, index, trial);
+    if (kind != SCREENSHEET_FREE_SIZE) return screensheet_aim_plain(work->line, kind, index, trial);
+    return index < sheet->size_count && screensheet_aim_at(trial, SCREENLINE_SIZE, &sheet->sizes[index].block);
 }
 
 static bool screensheet_helps(const screensheet_work *work, const screenline *line, uint16_t reason, core_buf_t *text) {
