@@ -74,6 +74,21 @@ static void view_shifts_data_title(rows *builder, const shifts_event *event) {
     view_shifts_data(builder, VIEW_SHIFTS_KEY_TITLE, &title);
 }
 
+static bool view_shifts_runs_since_before(const view_shifts_subject *subject, const shifts_person_shift *item) {
+    if (!subject->tells_running || item->shift.start_utc > subject->now_utc || item->shift.end_utc <= subject->now_utc) return false;
+    return view_shifts_night_of(&item->event) < words_shown_day(subject->now_utc, VENUE_CALENDAR_UTC_OFFSET_S);
+}
+
+static void view_shifts_data_running(rows *builder, const shifts_shift *shift) {
+    char place[MINE_TEXT_BYTES];
+    char clock[WORDS_CLOCK_BYTES];
+    core_buf_t words;
+    (void)core_buf_init(&words, place, sizeof place);
+    core_buf_put_str(&words, core_str_from_cstr("Still running, until "));
+    core_buf_put_str(&words, (core_str_t){clock, words_clock_text(shift->end_utc, VENUE_CALENDAR_UTC_OFFSET_S, clock, sizeof clock)});
+    view_shifts_data(builder, VIEW_SHIFTS_KEY_DAY_WORDS, &words);
+}
+
 static void view_shifts_data_day(rows *builder, const view_shifts_subject *subject, const shifts_event *event) {
     char place[MINE_TEXT_BYTES];
     char day[WORDS_DAY_BYTES];
@@ -107,7 +122,8 @@ static void view_shifts_data_when(rows *builder, const view_shifts_subject *subj
         rows_text_data(builder, VIEW_SHIFTS_KEY_TIME_WORDS, core_str_from_cstr("no times"));
         return;
     }
-    view_shifts_data_day(builder, subject, &item->event);
+    if (view_shifts_runs_since_before(subject, item)) view_shifts_data_running(builder, &item->shift);
+    else view_shifts_data_day(builder, subject, &item->event);
     view_shifts_data_time(builder, &item->shift);
 }
 
@@ -284,10 +300,9 @@ static void view_shifts_put_mine_row(rows *builder, const view_shifts_subject *s
 
 typedef struct view_shifts_mine_asked {
     const view_shifts_subject *subject;
-    uint32_t person;
+    view_shifts_nights nights;
     uint32_t rows;
-    int32_t from_night;
-    int32_t to_night;
+    uint8_t reserved[4];
     view_shifts_overlaps *overlaps;
 } view_shifts_mine_asked;
 
@@ -296,9 +311,9 @@ static void view_shifts_fill_mine_rows(rows *builder, const void *asked_rows) {
     view_shifts_scratch *scratch = asked->subject->scratch;
     scratch->walks = 0;
     scratch->compared = 0;
-    bool upcoming = asked->from_night == 0 && asked->to_night == 0;
-    size_t found = upcoming ? view_shifts_collect_upcoming(asked->subject, asked->person)
-                            : view_shifts_collect_days(asked->subject, asked->person, asked->from_night, asked->to_night);
+    bool upcoming = asked->nights.from_night == 0 && asked->nights.to_night == 0;
+    size_t found = upcoming ? view_shifts_collect_upcoming(asked->subject, asked->nights.person)
+                            : view_shifts_collect_days(asked->subject, &asked->nights);
     size_t total = found + scratch->second;
     size_t kept = total < VIEW_SHIFTS_MINE_CAP ? total : VIEW_SHIFTS_MINE_CAP;
     size_t shown = kept < asked->rows ? kept : asked->rows;
@@ -315,7 +330,7 @@ static bool view_shifts_nights_sound(int32_t from_night, int32_t to_night) {
 }
 
 static bool view_shifts_read_whole(const view_shifts_mine_read *read) {
-    if (read == NULL || read->person == 0u || read->rows == 0u) return false;
+    if (read == NULL || read->person == 0u || read->rows == 0u || read->earlier > VIEW_SHIFTS_EARLIER_UNTOLD) return false;
     if (!view_shifts_nights_sound(read->from_night, read->to_night)) return false;
     return read->roster != NULL && read->calendar != NULL && read->people != NULL && read->scratch != NULL;
 }
@@ -324,10 +339,11 @@ bool view_shifts_mine_collect(const view_shifts_mine_read *read, unsigned char *
     if (bytes != NULL) *bytes = 0;
     if (!view_shifts_read_whole(read)) return false;
     view_shifts_subject subject = {.roster = read->roster, .calendar = read->calendar, .people = read->people,
-                                   .scratch = read->scratch, .now_utc = read->now_utc};
-    view_shifts_mine_asked asked = {.subject = &subject, .person = read->person, .rows = read->rows,
-                                    .from_night = read->from_night, .to_night = read->to_night,
-                                    .overlaps = read->overlaps};
+                                   .scratch = read->scratch, .now_utc = read->now_utc,
+                                   .tells_running = read->earlier != VIEW_SHIFTS_EARLIER_NONE};
+    view_shifts_mine_asked asked = {.subject = &subject, .rows = read->rows, .overlaps = read->overlaps,
+                                    .nights = {.person = read->person, .from_night = read->from_night, .to_night = read->to_night,
+                                               .earlier = read->earlier}};
     rows_reply reply = {.fill = view_shifts_fill_mine_rows, .subject = &asked};
     return rows_collect(&reply, place, capacity, bytes);
 }

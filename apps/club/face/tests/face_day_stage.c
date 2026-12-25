@@ -72,7 +72,7 @@ static void stage_put_shift(uint32_t event, uint8_t position, uint32_t person) {
         stage_id(event, entry->identity);
         entry->start_utc = stage_one.calendar.events[event].core.start_utc;
         entry->end_utc = stage_one.calendar.events[event].core.end_utc;
-        entry->state = 1;
+        entry->state = SHIFTS_ENTRY_OPEN;
         stage_one.roster.n_events++;
     }
     entry->row[entry->n_rows] = (shifts_row){.position = position, .slot = 1, .flags = STAFF_ROW_PAY_FIXED, .person = person, .pay_cents = STAGE_PAY};
@@ -117,6 +117,22 @@ void face_day_stage_nights(uint32_t count) {
 
 void face_day_stage_remove(uint32_t event) {
     memset(&stage_one.calendar.events[event], 0, sizeof stage_one.calendar.events[event]);
+}
+
+void face_day_stage_start(uint32_t event) {
+    stage_one.roster.event[event].state = SHIFTS_ENTRY_FROZEN;
+}
+
+void face_day_stage_move(uint32_t event, const char *day, int32_t from_hour, int32_t hours) {
+    venue_calendar_entry *entry = &stage_one.calendar.events[event];
+    entry->core.start_utc = face_day_stage_utc(day, from_hour);
+    entry->core.end_utc = entry->core.start_utc + (int64_t)hours * STAGE_HOUR;
+    stage_one.roster.event[event].start_utc = entry->core.start_utc;
+    stage_one.roster.event[event].end_utc = entry->core.end_utc;
+}
+
+void face_day_stage_work_until(uint32_t event, int16_t minutes) {
+    stage_one.roster.event[event].row[0].end_offset = minutes;
 }
 
 static uint8_t stage_ticket(calendar_ticket_row *ticket, core_str_t name, int64_t price) {

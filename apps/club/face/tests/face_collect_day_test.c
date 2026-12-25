@@ -201,7 +201,8 @@ static void t_an_event_that_goes_is_gone_in_both_reads(ctest_t *test) {
     face_day_stage_remove(STAGE_TODAY);
     CHECK(test, day_night("{\"night\":\"2027-01-15\"}") && !day_holds("Lantern Night"));
     CHECK(test, day_mine("2027-01-15", 21, "{\"night\":\"2027-01-15\"}"));
-    CHECK_EQ_U64(test, day_rows(&view_shifts_mine_table), 0);
+    CHECK_EQ_U64(test, day_rows(&view_shifts_mine_table), 1);
+    CHECK(test, day_holds("This event is no longer in the calendar.") && !day_holds("Lantern Night"));
     CHECK(test, day_mine("2027-01-15", 21, "{\"days\":14}"));
     CHECK(test, day_holds("This event is no longer in the calendar."));
 }

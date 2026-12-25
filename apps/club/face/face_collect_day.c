@@ -70,6 +70,7 @@ static bool day_mine_nights(const face_day_ask *ask, view_shifts_mine_read *read
     nights = count & UINT8_MAX;
     read->from_night = words_shown_day(ask->now_utc, VENUE_CALENDAR_UTC_OFFSET_S) + (ask->tonight_drawn ? 1 : 0);
     read->to_night = read->from_night + nights - 1;
+    read->earlier = ask->tonight_drawn ? VIEW_SHIFTS_EARLIER_UNTOLD : VIEW_SHIFTS_EARLIER_RUNNING;
     return true;
 }
 

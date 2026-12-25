@@ -81,12 +81,14 @@ static bool nights_crew(void) {
            vb_publish();
 }
 
-static void t_one_night_has_only_its_own_shifts(ctest_t *test) {
+static void t_one_night_has_its_own_shifts_and_those_without_a_night(ctest_t *test) {
     CHECK(test, nights_crew());
     const char *shown = nights_of("2026-12-04", "2026-12-04");
     CHECK(test, nights_holds(shown, "Velvet Friday") && !nights_holds(shown, "Quiet Sunday"));
-    CHECK(test, !nights_holds(shown, "\"gone\""));
-    CHECK(test, strcmp(nights_of("2026-12-05", "2026-12-05"), "[]") == 0);
+    CHECK(test, nights_holds(shown, "\"state\":\"gone\""));
+    shown = nights_of("2026-12-05", "2026-12-05");
+    CHECK(test, nights_holds(shown, "\"state\":\"gone\"") && !nights_holds(shown, "\"night\":"));
+    CHECK(test, !nights_holds(shown, "Velvet Friday") && !nights_holds(shown, "Quiet Sunday"));
 }
 
 static void t_several_nights_add_the_events_that_are_gone(ctest_t *test) {
@@ -233,7 +235,7 @@ CTEST_SUITE("view_shifts_mine_nights",
             {"an_overlap_names_the_other_event_and_the_moment", t_an_overlap_names_the_other_event_and_the_moment},
             {"an_overlap_with_an_event_without_a_name_is_told_without_it", t_an_overlap_with_an_event_without_a_name_is_told_without_it},
             {"an_event_that_is_gone_overlaps_nothing", t_an_event_that_is_gone_overlaps_nothing},
-            {"one_night_has_only_its_own_shifts", t_one_night_has_only_its_own_shifts},
+            {"one_night_has_its_own_shifts_and_those_without_a_night", t_one_night_has_its_own_shifts_and_those_without_a_night},
             {"several_nights_add_the_events_that_are_gone", t_several_nights_add_the_events_that_are_gone},
             {"nobody_sees_the_shift_of_another", t_nobody_sees_the_shift_of_another},
             {"nights_are_one_to_sixty_two", t_nights_are_one_to_sixty_two},
