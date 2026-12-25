@@ -133,7 +133,7 @@ static bool values_hold(const envelope *built) {
 static bool ticket_holds(const envelope *built) {
     const call_ticket *ticket = &built->request.ticket;
     return ticket->tool <= CALL_TOOL_MAX && ticket->reserved == 0u && ticket->caller >= CALL_CALLER_PERSON &&
-           ticket->caller <= CALL_CALLER_LOGGED;
+           ticket->caller <= CALL_CALLER_MAX;
 }
 
 static bool model_for_this_instance(const envelope *built) {

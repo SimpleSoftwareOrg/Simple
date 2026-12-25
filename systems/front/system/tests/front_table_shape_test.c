@@ -53,6 +53,33 @@ static void t_every_action_belongs_to_a_declared_family(ctest_t *test) {
     }
 }
 
+static bool tool_declared(const char *name) {
+    for (uint16_t index = 0; index < front_table.tool_count; index++) {
+        if (strcmp(front_table.tools[index].name, name) == 0) return true;
+    }
+    return false;
+}
+
+static void check_service(ctest_t *test, uint8_t identity, const char *email, const char *const *tools, uint8_t count) {
+    const declare_service *service = declare_service_of(&front_table, identity);
+    CHECK(test, service != NULL);
+    if (service == NULL) return;
+    CHECK_EQ_STR(test, service->email, email);
+    CHECK_EQ_U64(test, service->tool_count, count);
+    for (uint8_t index = 0; index < count && index < service->tool_count; index++) {
+        CHECK_EQ_STR(test, service->tools[index], tools[index]);
+        CHECK(test, tool_declared(tools[index]));
+    }
+}
+
+static void t_the_two_workers_may_call_exactly_these_tools(ctest_t *test) {
+    static const char *const desk[] = {"posting_desk_claim", "posting_desk_renew", "posting_desk_report", "posting_desk_blob"};
+    static const char *const inbox[] = {"inbox_submit", "inbox_known"};
+    CHECK_EQ_U64(test, front_server.service_count, 2);
+    check_service(test, 4, "desk-worker@service.invalid", desk, 4);
+    check_service(test, 5, "inbox-worker@service.invalid", inbox, 2);
+}
+
 static void t_the_mcp_endpoint_is_a_row(ctest_t *test) {
     unsigned char wire[64];
     const unsigned char expected[20] = {0x04, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 1, 1, '/', 'm', 'c', 'p'};
@@ -105,5 +132,6 @@ CTEST_SUITE("front_table_shape", {"the_fifteen_legacy_families_are_declared", t_
             {"the_legacy_families_are_golden_and_all_in_order", t_the_legacy_families_are_golden_and_all_in_order},
             {"every_action_belongs_to_a_declared_family", t_every_action_belongs_to_a_declared_family},
             {"the_mcp_endpoint_is_a_row", t_the_mcp_endpoint_is_a_row},
+            {"the_two_workers_may_call_exactly_these_tools", t_the_two_workers_may_call_exactly_these_tools},
             {"each_legacy_action_runs_a_golden_tool", t_every_action_runs_a_tool_of_the_golden_toolsets},
             {"declare_table_check_passes", t_declare_table_check_passes})

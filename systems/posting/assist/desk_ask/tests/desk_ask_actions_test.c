@@ -17,19 +17,19 @@ static void desk_ask_setup_act(ctest_t *test) {
 }
 
 static evtest_rc desk_ask_act_claim(uint64_t conn, int64_t now_utc, const char *args) {
-    desk_ask_bench_call call = {.tool = 0u, .caller = 2u, .person = DESK_ASK_BENCH_WORKER,
+    desk_ask_bench_call call = {.tool = 0u, .caller = 4u, .person = DESK_ASK_BENCH_WORKER,
                                 .conn = conn, .now_utc = now_utc, .args = args};
     return desk_ask_bench_ask(&act_bench, &call);
 }
 
 static evtest_rc desk_ask_act_report(uint64_t conn, int64_t now_utc, const char *args) {
-    desk_ask_bench_call call = {.tool = 1u, .caller = 2u, .person = DESK_ASK_BENCH_WORKER,
+    desk_ask_bench_call call = {.tool = 1u, .caller = 4u, .person = DESK_ASK_BENCH_WORKER,
                                 .conn = conn, .now_utc = now_utc, .args = args};
     return desk_ask_bench_ask(&act_bench, &call);
 }
 
 static evtest_rc desk_ask_act_renew(uint64_t conn, int64_t now_utc, const char *args) {
-    desk_ask_bench_call call = {.tool = 2u, .caller = 2u, .person = DESK_ASK_BENCH_WORKER,
+    desk_ask_bench_call call = {.tool = 2u, .caller = 4u, .person = DESK_ASK_BENCH_WORKER,
                                 .conn = conn, .now_utc = now_utc, .args = args};
     return desk_ask_bench_ask(&act_bench, &call);
 }

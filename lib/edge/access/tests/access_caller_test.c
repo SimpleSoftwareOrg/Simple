@@ -55,6 +55,24 @@ static void t_another_service_or_no_reader_id_is_identity_3(ctest_t *test) {
     CHECK_EQ_U64(test, g_outcome.check.identity, 3);
 }
 
+static uint8_t identity_with(edgekit_token token, const char *desk, const char *inbox) {
+    if (!edgekit_build_case(&(edgekit_case){0, token, EDGEKIT_NORMAL, ENFORCE})) return UINT8_MAX;
+    edgekit_config()->desk_client_id = core_str_from_cstr(desk);
+    edgekit_config()->inbox_client_id = core_str_from_cstr(inbox);
+    return edgekit_run(&g_outcome) == EDGE_RECEIVED ? g_outcome.check.identity : UINT8_MAX;
+}
+
+static void t_each_workers_service_token_has_its_own_identity(ctest_t *test) {
+    static const char other[] = "5d2a8f1c7e3b94a60d1c2e8f7a3b5946.access";
+    CHECK_EQ_U64(test, identity_with(EDGEKIT_OTHER, other, "somebody"), 4);
+    CHECK_EQ_U64(test, g_outcome.email.len + g_outcome.claim.len, 0);
+    CHECK_EQ_U64(test, identity_with(EDGEKIT_OTHER, "somebody", other), 5);
+    CHECK_EQ_U64(test, identity_with(EDGEKIT_OTHER, "", ""), 3);
+    CHECK_EQ_U64(test, identity_with(EDGEKIT_OTHER, "5d2a8f1c7e3b94a60d1c2e8f7a3b5946", "x"), 3);
+    CHECK_EQ_U64(test, identity_with(EDGEKIT_READER, edgekit_reader_client_id, edgekit_reader_client_id), 2);
+    CHECK_EQ_U64(test, identity_with(EDGEKIT_PERSON, other, edgekit_email), 1);
+}
+
 static void t_a_reserved_email_is_stored_and_refused_by_the_caller_view(ctest_t *test) {
     const edgekit_outcome *outcome = served(EDGEKIT_RESERVED, EDGEKIT_NORMAL, ENFORCE);
     CHECK_EQ_U64(test, outcome->check.identity, 1);
@@ -108,6 +126,7 @@ CTEST_SUITE("access_caller",
             {"a_person_is_identity_1_with_the_verified_email", t_a_person_is_identity_1_with_the_verified_email},
             {"the_readers_service_token_is_identity_2", t_the_readers_service_token_is_identity_2},
             {"another_service_or_no_reader_id_is_identity_3", t_another_service_or_no_reader_id_is_identity_3},
+            {"each_workers_service_token_has_its_own_identity", t_each_workers_service_token_has_its_own_identity},
             {"a_reserved_email_is_stored_and_refused_by_the_caller_view",
              t_a_reserved_email_is_stored_and_refused_by_the_caller_view},
             {"log_mode_stores_the_checked_email_on_ok_and_the_claim_otherwise",

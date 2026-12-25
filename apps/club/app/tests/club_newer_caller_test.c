@@ -15,7 +15,7 @@ enum {
     CLUB_NWC_REPLY_BYTES = 8192,
     CLUB_NWC_CUTS = 64,
     CLUB_NWC_BLOBS_STORE = 201326592,
-    CLUB_NWC_READER_NOW = 2
+    CLUB_NWC_WORKER_NOW = 4
 };
 
 typedef enum { CLUB_NWC_NONE = 0, CLUB_NWC_IDENTITY, CLUB_NWC_TICKET, CLUB_NWC_AUDIT, CLUB_NWC_PLACES } club_nwc_place;
@@ -55,6 +55,7 @@ static bool club_nwc_settings(void) {
     core_str_t reader = hostsim_setting("reader_client_id");
     int written = snprintf(club_nwc_text, sizeof club_nwc_text,
                            "ACCESS_ISSUER=%.*s\nACCESS_AUDIENCE=%.*s\nACCESS_READER_CLIENT_ID=%.*s\n"
+                           "ACCESS_DESK_CLIENT_ID=5d2a8f1c7e3b94a60d1c2e8f7a3b5946.access\n"
                            "ACCESS_MODE=enforce\nCLUB_OWNERS=%s\n",
                            (int)issuer.len, issuer.ptr, (int)audience.len, audience.ptr,
                            (int)reader.len, reader.ptr, club_nwc_owner);
@@ -94,18 +95,18 @@ static bool club_nwc_call(const char *token, const char *tool, const char *argum
     return club_sim_served(core_str_from_cstr(club_nwc_reply));
 }
 
-static void club_nwc_write_reader_log(ctest_t *test) {
+static void club_nwc_write_worker_log(ctest_t *test) {
     CHECK(test, club_nwc_start());
     CHECK(test, club_nwc_call("caller01", "people",
-                              "\"action\":\"add\",\"name\":\"desk\",\"email\":\"invoice-reader@service.invalid\""));
+                              "\"action\":\"add\",\"name\":\"desk\",\"email\":\"desk-worker@service.invalid\""));
     CHECK(test, club_nwc_call("caller01", "posting", "\"action\":\"desk_caller_set\",\"person\":2,\"enabled\":true"));
-    CHECK(test, club_nwc_call("service_reader", "posting", "\"action\":\"desk_claim\""));
+    CHECK(test, club_nwc_call("service_other", "posting", "\"action\":\"desk_claim\""));
     CHECK(test, strstr(club_nwc_reply, "none") != NULL);
-    (void)club_nwc_call("service_reader", "posting",
+    (void)club_nwc_call("service_other", "posting",
                         "\"action\":\"desk_blob\",\"job_id\":\"00000000000000000000000000000001\",\"lease_seq\":1,"
                         "\"hash\":\"abababababababababababababababababababababababababababababababab\"");
-    (void)club_nwc_call("service_reader", "inbox", "\"action\":\"known\"");
-    (void)club_nwc_call("service_reader", "invoices", "\"action\":\"list_files\"");
+    CHECK(test, club_nwc_call("service_other", "posting", "\"action\":\"desk_claim\""));
+    CHECK(test, club_nwc_call("service_other", "posting", "\"action\":\"desk_claim\""));
 }
 
 static club_nwc_place club_nwc_place_of(const char *name) {
@@ -121,7 +122,7 @@ static uint32_t club_nwc_change(club_nwc_rewrite *work, const ev_entry *entry, u
     for (uint16_t index = 0; index < entry->field_count; index++) {
         const ev_field *field = &entry->fields[index];
         club_nwc_place place = club_nwc_place_of(field->name);
-        if (place == CLUB_NWC_NONE || payload[field->offset] != CLUB_NWC_READER_NOW) continue;
+        if (place == CLUB_NWC_NONE || payload[field->offset] != CLUB_NWC_WORKER_NOW) continue;
         payload[field->offset] = work->value;
         work->changed[place]++;
         changed++;
@@ -184,11 +185,11 @@ static uint32_t club_nwc_desk_number(const char *which) {
 static void club_nwc_check_serves(ctest_t *test) {
     CHECK(test, hostsim_running(&club_sim_host));
     CHECK(test, club_nwc_call("caller01", "people", "\"action\":\"list\""));
-    CHECK(test, club_nwc_call("service_reader", "posting", "\"action\":\"desk_claim\""));
+    CHECK(test, club_nwc_call("service_other", "posting", "\"action\":\"desk_claim\""));
 }
 
 static void club_nwc_whole_log(ctest_t *test, uint8_t value) {
-    club_nwc_write_reader_log(test);
+    club_nwc_write_worker_log(test);
     CHECK_EQ_U64(test, club_nwc_desk_number("audits"), 1);
     CHECK(test, club_nwc_rewrite_log(value));
     CHECK(test, club_nwc_work.changed[CLUB_NWC_IDENTITY] >= 4u);
@@ -201,8 +202,8 @@ static void club_nwc_whole_log(ctest_t *test, uint8_t value) {
     CHECK_EQ_STR(test, club_sim_fold_differs(), "");
 }
 
-static void club_nwc_t_a_log_with_worker_four_starts_and_serves(ctest_t *test) {
-    club_nwc_whole_log(test, 4);
+static void club_nwc_t_a_log_with_the_reader_starts_and_serves(ctest_t *test) {
+    club_nwc_whole_log(test, 2);
 }
 
 static void club_nwc_t_a_log_with_worker_five_starts_and_serves(ctest_t *test) {
@@ -210,8 +211,8 @@ static void club_nwc_t_a_log_with_worker_five_starts_and_serves(ctest_t *test) {
 }
 
 static void club_nwc_t_a_log_cut_after_any_group_starts_and_serves(ctest_t *test) {
-    club_nwc_write_reader_log(test);
-    CHECK(test, club_nwc_rewrite_log(4));
+    club_nwc_write_worker_log(test);
+    CHECK(test, club_nwc_rewrite_log(5));
     CHECK(test, club_nwc_work.cuts >= 8u && club_nwc_work.cuts < CLUB_NWC_CUTS);
     for (uint32_t cut = 0; cut < club_nwc_work.cuts; cut++) {
         CHECK(test, club_nwc_put(club_nwc_work.ends[cut]));
@@ -222,13 +223,13 @@ static void club_nwc_t_a_log_cut_after_any_group_starts_and_serves(ctest_t *test
 }
 
 static void club_nwc_t_the_log_as_written_replays_the_same(ctest_t *test) {
-    club_nwc_write_reader_log(test);
+    club_nwc_write_worker_log(test);
     CHECK(test, club_sim_stopped());
     CHECK(test, club_sim_replays_same());
 }
 
 CTEST_SUITE("club_newer_caller",
-            {"a_log_with_worker_four_starts_and_serves", club_nwc_t_a_log_with_worker_four_starts_and_serves},
+            {"a_log_with_the_reader_starts_and_serves", club_nwc_t_a_log_with_the_reader_starts_and_serves},
             {"a_log_with_worker_five_starts_and_serves", club_nwc_t_a_log_with_worker_five_starts_and_serves},
             {"a_log_cut_after_any_group_starts_and_serves", club_nwc_t_a_log_cut_after_any_group_starts_and_serves},
             {"the_log_as_written_replays_the_same", club_nwc_t_the_log_as_written_replays_the_same})

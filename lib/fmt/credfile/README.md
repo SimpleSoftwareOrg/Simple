@@ -11,7 +11,8 @@ rulings J13, P (Q8) and BO (passages, T547c); review finding M9. The driver `lib
 **This is a copy** of the parser in `systems/club/root/app/src/credentials.c` (D28: the old code is copied, never
 edited). For every file without a `_HOSTS` key it must stay equal to the old parser, input for input: the same lines
 accepted and refused, the same names, values and offsets, the same limits and the same texts, byte for byte, until the
-old parser is deleted. The only additions are the host lines and, among them, the passages (T547c).
+old parser is deleted. The only additions are the host lines and, among them, the passages (T547c), and the two worker
+settings below, which refuse no file.
 
 ## Interface
 
@@ -44,6 +45,10 @@ short `why` keeps exactly the pieces the old code kept.
 
 Limits: 16,384 bytes, 96 keys (host lines count, they are keys of the file), keys of 64 bytes, values of 4,096 bytes,
 4 hosts per secret, hosts of 253 bytes. Names are matched byte for byte.
+
+`ACCESS_DESK_CLIENT_ID` and `ACCESS_INBOX_CLIENT_ID` never refuse the file. A line of one of them that has no `=`, no value,
+a value over 4,096 bytes, a NUL or a CR, or a name followed by another byte than `=`, and a name given twice, is kept as
+one entry with an empty value: `credfile_value` then gives a pointer and length 0. Past 96 keys such a line is dropped.
 
 ## Refusal texts
 

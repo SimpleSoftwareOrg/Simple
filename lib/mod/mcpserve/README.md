@@ -49,9 +49,10 @@ record is folded.
 5. `mcpwrap_route` answers everything but a resolved call; a failure is today's bare 500. The body is capped at
    262,144 bytes of buffer (262,143 of content, as today); the answer is sent as up to five `http.send` of 65,480
    bytes, the last one with `last` 1.
-6. A call is admitted by `caller_admit` with the table's service email: a forged token is a bare 403; a refusal is
-   today's tool error with its text; a reader is caller 2 with the service email, a logged caller 3, a signed-in
-   person 1.
+6. A call is admitted by `caller_admit_services` with the table's service email and the addresses in Front's services
+   (`declare_server.services`): a forged token is a bare 403; a refusal is today's tool error with its text; a reader is
+   caller 2 with the service email, a logged caller 3, a signed-in person 1, the desk worker 4 and the inbox worker 5. A
+   worker that names a tool off its own list is refused here, before anything is parked, asked or sent.
 7. A caller in `caller.emails` gets the envelope at once: `call.request {ticket {conn, person, tool row, caller},
    starts, address, args}` on the slot of the tool's system, then `mcpserve.pending {state 1}`. A caller not in the
    list is parked: `mcpserve.pending {state 2}` with the email and the arguments, and `caller.ask` unless another
@@ -148,7 +149,8 @@ bytes it is about to send, and the blob driver serves only content that hashes t
   `http.received` handler is at that cap, so a new emit there needs a row freed or the cap raised. It was
   13 before the wake (ruling CS1); the highest system number any application uses is 4.
 - Four calls at once: a tick or a refusal answers at most four (7.3), and each call holds its 65,464-byte tail.
-- A resumed call is sent as caller 1 or 2: `mcpserve.pending` carries no log-mode flag.
+- A resumed call is never sent as caller 3: `mcpserve.pending` carries no log-mode flag. Its `reader` is 1 for every
+  service; which one it was is read from the parked email.
 - A reader on a server with no people list is sent with person 0; a signed-in person there gets the "no people
   list" refusal.
 - The fold of `rt.step_refused` cannot compare `origin_system` with the system (folds see no view); the runtime routes
@@ -160,6 +162,7 @@ bytes it is about to send, and the blob driver serves only content that hashes t
 |---|---|
 | `tests/mcpserve_answer_test.c` | `initialize`, `tools/list`, notifications, broken bodies and empty headers as today; damage |
 | `tests/mcpserve_call_test.c` | the envelope and its arguments as today, the book of its seq, readers, logged callers, refusals, 403, failures, a tool of an unbound system unknown |
+| `tests/mcpserve_service_test.c` | each worker sent with its own class, at once and after parking; a tool off its list, a missing row and a person on a worker's address refused with nothing parked or sent |
 | `tests/mcpserve_park_test.c` | parking, the ask, resuming, refusals, T3, T4, a restart, an answer after the wait ended |
 | `tests/mcpserve_clock_test.c` | the wall clock set back and forward, long stalls, unknown time |
 | `tests/mcpserve_wake_test.c` | `a_call_opened_posts_1_unless_wake_s_is_1`, `a_parked_call_posts_1_only_when_its_person_is_known`, `a_routed_refused_call_posts_1`, `a_held_call_closed_by_timeout_is_counted` |

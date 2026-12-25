@@ -18,7 +18,7 @@ static void desk_ask_audit_claim_state_setup(ctest_t *test) {
 }
 
 static void desk_ask_audit_claim_state_claim(ctest_t *test, int64_t now_utc) {
-    desk_ask_bench_call call = {.tool = 0u, .caller = 2u, .person = DESK_ASK_BENCH_WORKER,
+    desk_ask_bench_call call = {.tool = 0u, .caller = 4u, .person = DESK_ASK_BENCH_WORKER,
                                 .conn = 1u, .now_utc = now_utc, .args = "{}"};
     CHECK_EQ_I64(test, desk_ask_bench_ask(&desk_ask_audit_claim_state_bench, &call), EVTEST_OK);
 }

@@ -6,7 +6,8 @@ clock, drop) to the host core, opens the raw event file, refuses to start on any
 driver loop until the start settles, listens, and then runs turns until a signal or a host failure. `root.h` grew from
 the block of section 4.12 of `plan/wave5/host.md`. `root_config` adds `identifiers` and `identifier_count`, the names of
 the numbers that are no secrets (`lib/drv/https/README.md`, "Identifiers"), and `bool local_access`, the app's own opt-in for
-the local mode of `lib/edge/access/README.md`. The application supplies the `root_config`: the
+the local mode of `lib/edge/access/README.md`, and `bool service_workers`, the app's opt-in for the desk and the inbox
+worker (step 2 below). The application supplies the `root_config`: the
 `evhost_config` template (application, tables, memory, group and window sizes), the bindings, the front system, the
 issuer kind, the two selector names, the optional start check, the optional settings (T679a), and the optional driver
 table (`drivers` / `driver_count`, at most `DRVLOOP_DRIVERS`, 16; `root_driver_spec` in
@@ -61,7 +62,11 @@ LOCK_NB)`; the root calls no `open` of its own.
 before any data directory, lock or file is touched. The checks are today's for every app: an app that does not set
 `root_config.local_access` ignores `ACCESS_LOCAL_TOKEN` and `ACCESS_LOCAL_EMAIL` and still requires `ACCESS_ISSUER`
 and `ACCESS_AUDIENCE`; an app that sets it may use `ACCESS_MODE=local` with `ACCESS_LOCAL_TOKEN` (32 to 128 printable
-ASCII bytes) and optionally `ACCESS_LOCAL_EMAIL` (see `lib/edge/access/README.md`). Then each row of `root_config.settings` (at most `ROOT_SETTINGS`
+ASCII bytes) and optionally `ACCESS_LOCAL_EMAIL` (see `lib/edge/access/README.md`). An app that sets
+`root_config.service_workers` may name two more service tokens, `ACCESS_DESK_CLIENT_ID` and `ACCESS_INBOX_CLIENT_ID`. They never
+stop the start: a setting that is missing, given twice, not 1 to 128 printable ASCII characters, equal to
+`ACCESS_READER_CLIENT_ID` or equal to the other one (then both) gives no worker and one line that names the setting and
+never its value. Then each row of `root_config.settings` (at most `ROOT_SETTINGS`
 7, `lib/drv/rootsetup/rootsetting.h`) runs its `make` on the loaded store without a state: `ROOT_SETTING_REFUSED`
 prints `<program>: the configuration value is invalid: <problem>` and exits 1, also before the open. 3. Wiring: each binding must fit its driver (a misfit is
 `the binding <system> <kind> does not fit the application`; `settle`, handed on to the HTTPS driver's row, fits no other driver); the front system's `http.received`, `http.refused` and

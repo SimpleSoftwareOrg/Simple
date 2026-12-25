@@ -6,8 +6,6 @@
 #include "lib/drv/rootsetup/rootsetup.h"
 #include "lib/fmt/keyset/keyset.h"
 
-enum { READER_FIRST_BYTE = 0x21, READER_LAST_BYTE = 0x7E };
-
 typedef struct root_access_values {
     core_str_t issuer;
     core_str_t audience;
@@ -77,17 +75,8 @@ static bool mode_of(core_str_t mode, uint8_t *chosen) {
     return core_str_eq(mode, core_str_from_cstr("log"));
 }
 
-static bool printable_ascii(core_str_t value, size_t max_len) {
-    if (value.len == 0 || value.len > max_len) return false;
-    for (size_t index = 0; index < value.len; index++) {
-        unsigned char byte = (unsigned char)value.ptr[index];
-        if (byte < READER_FIRST_BYTE || byte > READER_LAST_BYTE) return false;
-    }
-    return true;
-}
-
 static bool reader_ok(core_str_t reader) {
-    return reader.ptr == NULL || printable_ascii(reader, EDGETOKEN_AUDIENCE_MAX);
+    return reader.ptr == NULL || root_text_ok(reader, EDGETOKEN_AUDIENCE_MAX);
 }
 
 static bool local_mode_chosen(const root_access *access, core_str_t mode) {
@@ -95,14 +84,14 @@ static bool local_mode_chosen(const root_access *access, core_str_t mode) {
 }
 
 static bool local_token_ok(core_str_t token) {
-    return token.len >= EDGE_LOCAL_TOKEN_MIN && printable_ascii(token, EDGE_LOCAL_TOKEN_MAX);
+    return token.len >= EDGE_LOCAL_TOKEN_MIN && root_text_ok(token, EDGE_LOCAL_TOKEN_MAX);
 }
 
 static const char *local_problem_of(const root_access_values *values) {
     if (values->issuer.ptr != NULL || values->audience.ptr != NULL) return LOCAL_WITH_ISSUER;
     if (values->local_token.ptr == NULL) return NO_LOCAL_TOKEN;
     if (!local_token_ok(values->local_token)) return BAD_LOCAL_TOKEN;
-    if (values->local_email.ptr != NULL && !printable_ascii(values->local_email, EDGE_LOCAL_EMAIL_MAX)) {
+    if (values->local_email.ptr != NULL && !root_text_ok(values->local_email, EDGE_LOCAL_EMAIL_MAX)) {
         return BAD_LOCAL_EMAIL;
     }
     return NULL;
@@ -188,5 +177,6 @@ int32_t root_access_take(const root_crew *crew) {
     problem = problem_of(&values, &memory->access.mode);
     if (problem != NULL) return root_fail(crew, problem);
     fill_edge(memory, &values);
+    root_workers_take(crew);
     return ROOT_GOING;
 }

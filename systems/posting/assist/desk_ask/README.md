@@ -25,9 +25,10 @@ Tools `3..7` belong to `assist.desk_setup` and tools `8..11` belong to `assist.m
 
 ## Caller gating (fail closed)
 
-- Only `CALL_CALLER_READER` (`2`) with `person != 0` listed and enabled by `assist.desk_caller_set` is admitted.
+- Only `CALL_CALLER_DESK` (`4`) with `person != 0` listed and enabled by `assist.desk_caller_set` is admitted.
 - An empty allow-list refuses everyone.
-- `CALL_CALLER_PERSON` (`1`), `CALL_CALLER_LOGGED` (`3`), `person == 0`, and unlisted readers always receive
+- `CALL_CALLER_PERSON` (`1`), `CALL_CALLER_READER` (`2`), `CALL_CALLER_LOGGED` (`3`), `CALL_CALLER_INBOX` (`5`),
+  `person == 0`, and an unlisted desk worker always receive
   `not_allowed` (`is_error = 1`), regardless of what jobs exist.
 - Because `editorial.posting_ask` requires `CALL_CALLER_PERSON`, the desk's identity is refused by every other
   action of the `posting` family.

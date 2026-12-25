@@ -39,12 +39,12 @@ void mcpserve_resume(mcpserve_work *work, uint32_t index, uint32_t person) {
     const mcpserve_call *call = &work->calls->calls[index];
     mcpserve_stored stored;
     bool sound = mcpserve_call_parts(call, &stored);
-    uint8_t caller = call->pending.reader != 0u ? CALL_CALLER_READER : CALL_CALLER_PERSON;
-    mcpserve_dispatch dispatch = {call->pending.conn, person, call->pending.tool, caller, 0, {empty_text, 0}};
+    mcpserve_dispatch dispatch = {call->pending.conn, person, call->pending.tool, CALL_CALLER_PERSON, 0, {empty_text, 0}};
     mcpserve_resumed resumed = {call->pending.conn, person, MCPSERVE_RESUMED_SENT, {0}};
     work->conn = call->pending.conn;
     work->moved = index;
     if (sound) dispatch.args = stored.parts[MCPSERVE_PART_ARGS];
+    if (sound && call->pending.reader != 0u) dispatch.caller = mcpserve_service_class(work, stored.parts[MCPSERVE_PART_EMAIL]);
     if (!sound || !mcpserve_dispatch_possible(work, &dispatch)) {
         resumed.outcome = MCPSERVE_RESUMED_REFUSED;
         if (mcpserve_answer_stored(work, call, 1u, (core_str_t){empty_text, 0})) (void)mcpserve_emit_resumed(work->out, &resumed);

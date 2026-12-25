@@ -22,15 +22,24 @@ typedef struct caller_parts {
     core_str_t claim;
 } caller_parts;
 
+typedef struct caller_emails {
+    core_str_t reader;
+    core_str_t desk;
+    core_str_t inbox;
+} caller_emails;
+
 typedef struct caller_admission {
     uint8_t kind;
     uint8_t reader;
-    uint8_t reserved[6];
+    uint8_t service;
+    uint8_t reserved[5];
     core_str_t refusal;
     core_str_t email;
 } caller_admission;
 
 caller_admission caller_admit(const caller_check *check, const caller_parts *parts, core_str_t service_email);
+caller_admission caller_admit_services(const caller_check *check, const caller_parts *parts, const caller_emails *emails);
+core_str_t caller_action_refusal(void);
 bool caller_name(core_str_t email, bool reader, core_buf_t *name);
 const char *caller_service_name(uint8_t identity);
 bool caller_email_equal(core_str_t left, core_str_t right);

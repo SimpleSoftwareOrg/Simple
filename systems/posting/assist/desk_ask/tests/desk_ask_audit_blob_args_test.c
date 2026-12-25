@@ -9,7 +9,7 @@ static char desk_ask_audit_blob_args_hex[33];
 static char desk_ask_audit_blob_args_text[512];
 
 static void desk_ask_audit_blob_args_expect(ctest_t *test, const char *args) {
-    desk_ask_bench_call call = {.tool = 12u, .caller = 2u, .person = DESK_ASK_BENCH_WORKER,
+    desk_ask_bench_call call = {.tool = 12u, .caller = 4u, .person = DESK_ASK_BENCH_WORKER,
                                 .conn = 1u, .args = args};
     assist_desk_blob_audited audit;
     CHECK(test, desk_ask_bench_open(&desk_ask_audit_blob_args_bench));
@@ -142,7 +142,7 @@ static void desk_ask_audit_blob_state_setup(ctest_t *test) {
                                     .playbook_byte = 0xAAu};
     uint8_t job_id[ASSIST_ID_BYTES];
     uint8_t pub_id[ASSIST_ID_BYTES];
-    desk_ask_bench_call claim = {.tool = 0u, .caller = 2u, .person = DESK_ASK_BENCH_WORKER,
+    desk_ask_bench_call claim = {.tool = 0u, .caller = 4u, .person = DESK_ASK_BENCH_WORKER,
                                  .conn = 1u, .now_utc = DESK_ASK_BENCH_START_UTC, .args = "{}"};
     CHECK(test, desk_ask_bench_open(&desk_ask_audit_blob_args_bench));
     CHECK_EQ_I64(test, desk_ask_bench_set_caller(&desk_ask_audit_blob_args_bench,
@@ -162,7 +162,7 @@ static void t_desk_ask_audit_blob_job_not_active_not_found(ctest_t *test) {
                    "{\"job_id\":\"%s\",\"lease_seq\":1,"
                    "\"hash\":\"aaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaa\"}",
                    desk_ask_audit_blob_args_hex);
-    call = (desk_ask_bench_call){.tool = 12u, .caller = 2u, .person = DESK_ASK_BENCH_WORKER,
+    call = (desk_ask_bench_call){.tool = 12u, .caller = 4u, .person = DESK_ASK_BENCH_WORKER,
                                  .conn = 2u, .now_utc = DESK_ASK_BENCH_START_UTC + 10,
                                  .args = desk_ask_audit_blob_args_text};
     CHECK_EQ_I64(test, desk_ask_bench_ask(&desk_ask_audit_blob_args_bench, &call), EVTEST_OK);

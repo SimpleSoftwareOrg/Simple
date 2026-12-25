@@ -45,6 +45,8 @@ typedef struct edge_access_config {
     core_str_t issuer;
     core_str_t audience;
     core_str_t reader_client_id;
+    core_str_t desk_client_id;
+    core_str_t inbox_client_id;
     core_str_t origins[EDGE_ORIGINS];
     uint8_t origin_count;
     uint8_t mode;

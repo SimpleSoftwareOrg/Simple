@@ -1175,6 +1175,12 @@ c_test(
 )
 
 c_test(
+    name = "club_workers_test",
+    srcs = ["tests/club_workers_test.c", "tests/club_sim.c", "tests/club_sim_run.c"],
+    deps = [":sim_kit"],
+)
+
+c_test(
     name = "club_newer_caller_test",
     srcs = ["tests/club_newer_caller_test.c", "tests/club_sim.c", "tests/club_sim_run.c"],
     deps = [

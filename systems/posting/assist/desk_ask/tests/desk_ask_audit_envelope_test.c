@@ -119,7 +119,7 @@ static call_request desk_ask_audit_envelope_request(uint16_t tool, const char *a
     uint32_t bytes = 0u;
     memcpy(&bytes, &length, sizeof bytes);
     return (call_request){.ticket = {.conn = 33u, .person = DESK_ASK_BENCH_WORKER,
-                                     .tool = tool, .caller = 2u, .reserved = 0u},
+                                     .tool = tool, .caller = 4u, .reserved = 0u},
                           .starts = 100u, .address = {.system = 7u, .slot = ASSIST_SCOPE},
                           .args_bytes = bytes};
 }
@@ -223,15 +223,9 @@ static void t_desk_ask_audit_envelope_ticket_caller_zero_dropped(ctest_t *test) 
     desk_ask_audit_envelope_drop(test, &req);
 }
 
-static void t_desk_ask_audit_envelope_ticket_caller_four_dropped(ctest_t *test) {
+static void t_desk_ask_audit_envelope_ticket_caller_six_dropped(ctest_t *test) {
     call_request req = desk_ask_audit_envelope_request(0u, "{}");
-    req.ticket.caller = 4u;
-    desk_ask_audit_envelope_drop(test, &req);
-}
-
-static void t_desk_ask_audit_envelope_ticket_caller_five_dropped(ctest_t *test) {
-    call_request req = desk_ask_audit_envelope_request(0u, "{}");
-    req.ticket.caller = 5u;
+    req.ticket.caller = 6u;
     desk_ask_audit_envelope_drop(test, &req);
 }
 
@@ -350,7 +344,7 @@ static void t_desk_ask_audit_envelope_content_missing_unavailable(ctest_t *test)
 
 static void t_desk_ask_audit_envelope_now_zero_unavailable(ctest_t *test) {
     call_request req = {.ticket = {.conn = 1u, .person = DESK_ASK_BENCH_WORKER,
-                                   .tool = 0u, .caller = 2u, .reserved = 0u},
+                                   .tool = 0u, .caller = 4u, .reserved = 0u},
                         .starts = 0u, .address = {.system = 7u, .slot = ASSIST_SCOPE},
                         .args_bytes = 2u};
     assist_desk_audited audit;
@@ -372,8 +366,7 @@ CTEST_SUITE("desk_ask_audit_envelope",
             {"envelope_ticket_tool_160_dropped", t_desk_ask_audit_envelope_ticket_tool_160_dropped},
             {"envelope_ticket_reserved_dropped", t_desk_ask_audit_envelope_ticket_reserved_dropped},
             {"envelope_ticket_caller_zero_dropped", t_desk_ask_audit_envelope_ticket_caller_zero_dropped},
-            {"envelope_ticket_caller_four_dropped", t_desk_ask_audit_envelope_ticket_caller_four_dropped},
-            {"envelope_ticket_caller_five_dropped", t_desk_ask_audit_envelope_ticket_caller_five_dropped},
+            {"envelope_ticket_caller_six_dropped", t_desk_ask_audit_envelope_ticket_caller_six_dropped},
             {"envelope_args_bytes_over_max_dropped", t_desk_ask_audit_envelope_args_bytes_over_max_dropped},
             {"envelope_address_system_zero_dropped", t_desk_ask_audit_envelope_address_system_zero_dropped},
             {"envelope_address_system_seventeen_dropped",

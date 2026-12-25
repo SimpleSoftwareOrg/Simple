@@ -104,7 +104,7 @@ typedef struct mcpserve_taking {
     uint16_t tool;
     uint16_t family;
     uint16_t action;
-    uint8_t reader;
+    uint8_t service;
     uint8_t caller;
     core_str_t email;
 } mcpserve_taking;
@@ -124,6 +124,7 @@ void mcpserve_resume(mcpserve_work *work, uint32_t index, uint32_t person);
 void mcpserve_post_opened(const mcpserve_work *work);
 void mcpserve_post_known(const mcpserve_work *work, core_str_t email);
 void mcpserve_post_tick(const mcpserve_work *work, const clock_tick *tick);
+uint8_t mcpserve_service_class(const mcpserve_work *work, core_str_t email);
 uint32_t mcpserve_person_of(const mcpserve_directory *directory, core_str_t email);
 
 #endif

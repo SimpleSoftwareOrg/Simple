@@ -29,20 +29,20 @@ static void t_empty_worker_list_fails_closed(ctest_t *test) {
     CHECK_EQ_U64(test, submit_ask_refused_count(submit_ask_bench_book()), 1);
 }
 
-static void t_person_and_logged_classes_are_refused(ctest_t *test) {
-    static const char args[] = "{\"site\":\"mail_alpha\"}";
+static void t_every_other_class_is_refused_at_both_tools(ctest_t *test) {
+    static const uint8_t others[] = {1, 2, 3, 4};
     submit_ask_bench_call spec = {.conn = 1, .person = SUBMIT_ASK_BENCH_WORKER_ONE,
-                                  .tool = SUBMIT_ASK_TOOL_SUBMIT, .caller = CALL_CALLER_PERSON,
                                   .time_us = (int64_t)SUBMIT_ASK_BENCH_BASE_TIME_S * 1000000,
-                                  .args_json = args};
+                                  .args_json = "{\"site\":\"mail_alpha\"}"};
     CHECK(test, submit_ask_bench_open());
     CHECK(test, submit_ask_bench_configure_default());
-    CHECK(test, submit_ask_bench_send(&spec));
-    submit_ask_check_caller_refused(test);
-    spec.caller = CALL_CALLER_LOGGED;
-    CHECK(test, submit_ask_bench_send(&spec));
-    submit_ask_check_caller_refused(test);
-    CHECK_EQ_U64(test, submit_ask_refused_reason_count(submit_ask_bench_book(), 1), 2);
+    for (uint32_t pair = 0; pair < 8; pair++) {
+        spec.caller = others[pair / 2];
+        spec.tool = (uint16_t)(pair % 2);
+        CHECK(test, submit_ask_bench_send(&spec));
+        submit_ask_check_caller_refused(test);
+    }
+    CHECK_EQ_U64(test, submit_ask_refused_reason_count(submit_ask_bench_book(), 1), 8);
 }
 
 static void t_unlisted_reader_and_zero_person_refused_with_same_text(ctest_t *test) {
@@ -61,7 +61,7 @@ static void t_unlisted_reader_and_zero_person_refused_with_same_text(ctest_t *te
 
 static void t_bad_address_and_ticket_dropped_silently(ctest_t *test) {
     call_request req = {.ticket = {.conn = 1, .person = SUBMIT_ASK_BENCH_WORKER_ONE,
-                                   .tool = 0, .caller = CALL_CALLER_READER},
+                                   .tool = 0, .caller = CALL_CALLER_INBOX},
                         .starts = 1, .address = {.system = 1, .slot = 2}, .args_bytes = 2};
     CHECK(test, submit_ask_bench_open());
     CHECK(test, submit_ask_bench_configure_default());
@@ -77,19 +77,12 @@ static void t_bad_address_and_ticket_dropped_silently(ctest_t *test) {
     CHECK_EQ_U64(test, submit_ask_bench_outputs(), 0);
 }
 
-static void t_worker_classes_are_dropped_silently(ctest_t *test) {
-    submit_ask_bench_call spec = {.conn = 1, .person = SUBMIT_ASK_BENCH_WORKER_ONE,
-                                  .tool = SUBMIT_ASK_TOOL_SUBMIT,
-                                  .time_us = (int64_t)SUBMIT_ASK_BENCH_BASE_TIME_S * 1000000,
-                                  .args_json = "{\"site\":\"mail_alpha\"}"};
+static void t_a_class_past_the_last_is_dropped_silently(ctest_t *test) {
+    submit_ask_bench_call spec = {.conn = 1, .person = SUBMIT_ASK_BENCH_WORKER_ONE, .caller = 6,
+                                  .time_us = (int64_t)SUBMIT_ASK_BENCH_BASE_TIME_S * 1000000, .args_json = "{}"};
     CHECK(test, submit_ask_bench_open());
-    CHECK(test, submit_ask_bench_configure_default());
-    for (uint8_t caller = 4; caller <= 5; caller++) {
-        spec.caller = caller;
-        CHECK(test, submit_ask_bench_send(&spec));
-        CHECK_EQ_U64(test, submit_ask_bench_outputs(), 0);
-    }
-    CHECK_EQ_U64(test, submit_ask_refused_count(submit_ask_bench_book()), 0);
+    CHECK(test, !submit_ask_bench_send(&spec));
+    CHECK_EQ_U64(test, submit_ask_bench_outputs(), 0);
 }
 
 static void t_four_worker_allowlist_accepts_listed_only(ctest_t *test) {
@@ -115,9 +108,9 @@ static void t_four_worker_allowlist_accepts_listed_only(ctest_t *test) {
 
 CTEST_SUITE("submit_ask_auth",
             {"empty_worker_list_fails_closed", t_empty_worker_list_fails_closed},
-            {"person_and_logged_classes_are_refused", t_person_and_logged_classes_are_refused},
+            {"every_other_class_is_refused_at_both_tools", t_every_other_class_is_refused_at_both_tools},
             {"unlisted_reader_and_zero_person_refused_with_same_text",
              t_unlisted_reader_and_zero_person_refused_with_same_text},
             {"bad_address_and_ticket_dropped_silently", t_bad_address_and_ticket_dropped_silently},
-            {"worker_classes_are_dropped_silently", t_worker_classes_are_dropped_silently},
+            {"a_class_past_the_last_is_dropped_silently", t_a_class_past_the_last_is_dropped_silently},
             {"four_worker_allowlist_accepts_listed_only", t_four_worker_allowlist_accepts_listed_only})

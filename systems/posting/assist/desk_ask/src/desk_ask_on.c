@@ -10,7 +10,7 @@ typedef struct desk_ask_work {
 
 static bool desk_ask_ticket_valid(const call_request *event) {
     if (event->ticket.tool > CALL_TOOL_MAX || event->ticket.reserved != 0) return false;
-    if (event->ticket.caller < CALL_CALLER_PERSON || event->ticket.caller > CALL_CALLER_LOGGED) return false;
+    if (event->ticket.caller < CALL_CALLER_PERSON || event->ticket.caller > CALL_CALLER_MAX) return false;
     return event->args_bytes <= CALL_ARGS_MAX;
 }
 
@@ -34,7 +34,7 @@ static bool desk_ask_load_facts(const ev_view *view, ev_out *out, desk_ask_run *
 }
 
 static bool desk_ask_authorize(const desk_ask_run *run) {
-    if (run->call->ticket.caller != CALL_CALLER_READER) return false;
+    if (run->call->ticket.caller != CALL_CALLER_DESK) return false;
     if (run->call->ticket.person == 0) return false;
     return desk_ask_caller_allowed(run->facts.state, run->call->ticket.person);
 }

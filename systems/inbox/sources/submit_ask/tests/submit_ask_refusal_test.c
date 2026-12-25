@@ -61,7 +61,7 @@ static void submit_ask_refusal_t_malformed_json_args_field_refused(ctest_t *test
 
 static void submit_ask_refusal_t_tool_above_family_caller_refused(ctest_t *test) {
     submit_ask_bench_call spec = {.conn = 1, .person = SUBMIT_ASK_BENCH_WORKER_ONE, .tool = 6,
-                                  .caller = CALL_CALLER_READER,
+                                  .caller = CALL_CALLER_INBOX,
                                   .time_us = (int64_t)SUBMIT_ASK_BENCH_BASE_TIME_S * 1000000,
                                   .args_json = "{}"};
     CHECK(test, submit_ask_bench_open());
@@ -218,7 +218,7 @@ static void submit_ask_refusal_t_scratch_missing_unavailable_broken(ctest_t *tes
     static const char sentence[] = "refused: inbox submit is not available.";
     const ev_handler *handler = &submit_ask_module.handlers[0];
     call_request request = {.ticket = {.conn = 1, .person = SUBMIT_ASK_BENCH_WORKER_ONE,
-                                      .tool = SUBMIT_ASK_TOOL_SUBMIT, .caller = CALL_CALLER_READER},
+                                      .tool = SUBMIT_ASK_TOOL_SUBMIT, .caller = CALL_CALLER_INBOX},
                             .starts = 1, .address = {.system = SOURCES_SYSTEM_NUMBER, .slot = SOURCES_SCOPE},
                             .args_bytes = 2};
     unsigned char payload[CALL_REQUEST_BYTES];

@@ -18,6 +18,23 @@ static bool same_bytes(core_str_t left, core_str_t right) {
     return memcmp(left.ptr, right.ptr, left.len) == 0;
 }
 
+static bool names_service(core_str_t configured, core_str_t client_id) {
+    return configured.len > 0 && same_bytes(client_id, configured);
+}
+
+static uint8_t service_of(const edge_access_config *config, core_str_t client_id) {
+    if (names_service(config->reader_client_id, client_id)) {
+        return EDGE_IDENTITY_READER;
+    }
+    if (names_service(config->desk_client_id, client_id)) {
+        return EDGE_IDENTITY_DESK;
+    }
+    if (names_service(config->inbox_client_id, client_id)) {
+        return EDGE_IDENTITY_INBOX;
+    }
+    return EDGE_IDENTITY_OTHER;
+}
+
 static uint8_t identity_of(const edge_access_config *config, const edgetoken_result_t *result) {
     size_t client_id_bytes = result->client_id_len < EDGETOKEN_CLIENT_ID_BYTES ? result->client_id_len : 0u;
     core_str_t client_id = {result->client_id, client_id_bytes};
@@ -27,10 +44,7 @@ static uint8_t identity_of(const edge_access_config *config, const edgetoken_res
     if (result->identity != EDGETOKEN_IDENTITY_SERVICE) {
         return 0;
     }
-    if (config->reader_client_id.len > 0 && same_bytes(client_id, config->reader_client_id)) {
-        return EDGE_IDENTITY_READER;
-    }
-    return EDGE_IDENTITY_OTHER;
+    return service_of(config, client_id);
 }
 
 static uint8_t verdict_number(edgetoken_verdict_t verdict) {

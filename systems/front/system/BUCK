@@ -56,7 +56,7 @@ c_library(
         "front_families_trade.h",
         "front_table.h",
     ],
-    deps = ["//lib/fmt/httproute:httproute"],
+    deps = ["//lib/fmt/httproute:httproute", "//lib/mod/http/catalog:catalog"],
     exported_deps = ["//lib/view/declare:declare"],
     visibility = ["PUBLIC"],
 )

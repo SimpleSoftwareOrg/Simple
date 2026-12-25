@@ -70,7 +70,8 @@ static void t_enforce_ok_reader_is_the_service(ctest_t *test) {
     CHECK_EQ_U64(test, admission.reader, 1);
     CHECK_EQ_MEM(test, admission.email.ptr, admission.email.len, kit_service_email, strlen(kit_service_email));
     CHECK_EQ_U64(test, admission.refusal.len, 0);
-    CHECK_EQ_MEM(test, admission.reserved, sizeof admission.reserved, "\0\0\0\0\0\0", 6);
+    CHECK_EQ_MEM(test, admission.reserved, sizeof admission.reserved, "\0\0\0\0\0", 5);
+    CHECK_EQ_U64(test, admission.service, 2);
 }
 
 static void t_enforce_ok_reader_without_service_email_is_refused(ctest_t *test) {
@@ -180,6 +181,38 @@ static void t_log_reserved_claim_is_admitted_as_today(ctest_t *test) {
     expect_email(test, logged(KIT_SIGNATURE, KIT_IDENTITY_NONE, NULL, kit_service_email), kit_service_email);
 }
 
+static caller_admission with_workers(uint8_t identity, const char *email) {
+    caller_check check = kit_check(KIT_MODE_ENFORCE, KIT_OK, identity);
+    caller_parts parts = kit_parts(email, NULL);
+    caller_emails emails = {caller_kit_text(kit_service_email), caller_kit_text("desk@service.example"),
+                            caller_kit_text("inbox@service.example")};
+    return caller_admit_services(&check, &parts, &emails);
+}
+
+static void expect_service(ctest_t *test, uint8_t identity, const char *email) {
+    caller_admission admission = with_workers(identity, NULL);
+    CHECK_EQ_U64(test, admission.kind, CALLER_ADMIT_SERVICE);
+    CHECK_EQ_U64(test, admission.service, identity);
+    CHECK_EQ_U64(test, admission.reader, identity == KIT_IDENTITY_READER ? 1 : 0);
+    CHECK_EQ_MEM(test, admission.email.ptr, admission.email.len, email, strlen(email));
+    CHECK_EQ_U64(test, admission.refusal.len, 0);
+}
+
+static void t_each_service_is_admitted_under_its_own_address(ctest_t *test) {
+    expect_service(test, KIT_IDENTITY_READER, kit_service_email);
+    expect_service(test, 4, "desk@service.example");
+    expect_service(test, 5, "inbox@service.example");
+    expect_refused(test, with_workers(KIT_IDENTITY_OTHER, NULL), CALLER_ADMIT_REFUSED, kit_other_service);
+    CHECK_EQ_U64(test, with_workers(6, NULL).kind, CALLER_ADMIT_REFUSED);
+}
+
+static void t_every_services_address_is_reserved(ctest_t *test) {
+    expect_refused(test, with_workers(KIT_IDENTITY_EMAIL, "Desk@Service.example"), CALLER_ADMIT_REFUSED, kit_reserved);
+    expect_refused(test, with_workers(KIT_IDENTITY_EMAIL, "inbox@service.example"), CALLER_ADMIT_REFUSED, kit_reserved);
+    expect_refused(test, with_workers(KIT_IDENTITY_EMAIL, kit_service_email), CALLER_ADMIT_REFUSED, kit_reserved);
+    expect_email(test, with_workers(KIT_IDENTITY_EMAIL, kit_person_email), kit_person_email);
+}
+
 CTEST_SUITE("caller_admit", {"no_check_is_no_caller", t_no_check_is_no_caller},
             {"no_mode_is_no_caller", t_no_mode_is_no_caller}, {"zeroed_block_is_no_caller", t_zeroed_block_is_no_caller},
             {"enforce_ok_email_admits_the_email", t_enforce_ok_email_admits_the_email},
@@ -199,4 +232,6 @@ CTEST_SUITE("caller_admit", {"no_check_is_no_caller", t_no_check_is_no_caller},
             {"log_ok_service_is_no_caller", t_log_ok_service_is_no_caller},
             {"log_without_claim_is_no_caller", t_log_without_claim_is_no_caller},
             {"log_claim_of_254_bytes_passes_and_255_is_no_caller", t_log_claim_of_254_bytes_passes_and_255_is_no_caller},
-            {"log_reserved_claim_is_admitted_as_today", t_log_reserved_claim_is_admitted_as_today})
+            {"log_reserved_claim_is_admitted_as_today", t_log_reserved_claim_is_admitted_as_today},
+            {"each_service_is_admitted_under_its_own_address", t_each_service_is_admitted_under_its_own_address},
+            {"every_services_address_is_reserved", t_every_services_address_is_reserved})

@@ -23,7 +23,7 @@ The four entries of `plan/wave5/host.md` section 3.1 and `http.send_blob`.
 | 2 | `check.verdict` | u8, 0..15 | copied token verdict, meaningful when checked |
 | 3 | `check.verdict_class` | u8, 0..4 | copied token verdict class |
 | 4 | `check.mode` | u8, 0..2 | 0 none, 1 enforce, 2 log |
-| 5 | `check.identity` | u8, 0..5 | 0 none, 1 email, 2 service reader, 3 other service, 4 desk worker, 5 inbox worker, only on a pass; nothing writes 4 or 5 yet |
+| 5 | `check.identity` | u8, 0..5 | 0 none, 1 email, 2 service reader, 3 other service, 4 desk worker, 5 inbox worker, only on a pass |
 | 6 | `check.times` | u8, 0..3 | bit 1 `exp` present, bit 2 `nbf` present |
 | 7 | `check.reserved` | u8 | zero |
 | 8 | `check.exp_utc` | i64 | token expiry |

@@ -34,6 +34,14 @@ typedef struct declare_action {
     const char *tool;
 } declare_action;
 
+typedef struct declare_service {
+    const char *email;
+    const char *const *tools;
+    uint8_t identity;
+    uint8_t tool_count;
+    uint8_t reserved[6];
+} declare_service;
+
 typedef struct declare_server {
     const char *name;
     const char *version;
@@ -42,6 +50,8 @@ typedef struct declare_server {
     const char *service_name;
     uint8_t has_directory;
     uint8_t reserved[7];
+    const declare_service *services;
+    uint64_t service_count;
 } declare_server;
 
 typedef struct declare_endpoint {
@@ -96,6 +106,8 @@ uint32_t declare_wire_bytes(const declare_table *table, declare_ref ref);
 uint32_t declare_wire_write(const declare_table *table, declare_ref ref, unsigned char *wire, uint32_t capacity);
 bool declare_wire_read(const unsigned char *wire, uint32_t bytes, uint8_t row_kind, declare_view *view);
 void declare_wire_hash(const unsigned char *wire, uint32_t bytes, unsigned char *hash);
+const declare_service *declare_service_of(const declare_table *table, uint8_t identity);
+bool declare_service_calls(const declare_service *service, core_str_t tool);
 
 enum { DECLARE_TABLES_MAX = 80, DECLARE_TABLE_TOOLS_MAX = CALL_TOOL_MAX + 1 };
 

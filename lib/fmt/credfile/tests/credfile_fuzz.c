@@ -6,7 +6,7 @@
 
 #include "lib/fmt/credfile/credfile.h"
 
-enum { WHY_BYTES = 512, PROBE_BYTES = 72, SEED_COUNT = 21, BIG_ROOM = CREDFILE_BYTES + 1 };
+enum { WHY_BYTES = 512, PROBE_BYTES = 72, SEED_COUNT = 22, BIG_ROOM = CREDFILE_BYTES + 1 };
 
 static const char refusal_start[] = "the credentials file is ";
 static const char passage_suffix[] = "_TAKEN_HOSTS";
@@ -34,6 +34,7 @@ static const char *const seeds[SEED_COUNT] = {
     "A_TAKEN_HOSTS=one.example,two.example\nB_TAKEN_HOSTS=one.example,three.example\n",
     "A_TAKEN_HOSTS=one.example,one.example\n",
     "X_TAKEN=fake\nX_TAKEN_HOSTS=a.example,b.example\nY_TAKEN_HOSTS=b.example,a.example\nZ_TAKEN_HOSTS=c.example\n",
+    "ACCESS_DESK_CLIENT_ID=\r\nACCESS_INBOX_CLIENT_ID\nACCESS_DESK_CLIENT_ID=abc\nA=1\n",
 };
 
 static credfile fuzz_file;
@@ -79,9 +80,18 @@ static void check_line(const credfile *file, const credfile_entry *entry, core_s
     require(credfile_value(file, name).ptr == NULL && credfile_hosts_of(file, name).count == 0);
 }
 
+static bool worker_setting(core_str_t key) {
+    return core_str_eq(key, core_str_from_cstr("ACCESS_DESK_CLIENT_ID")) ||
+           core_str_eq(key, core_str_from_cstr("ACCESS_INBOX_CLIENT_ID"));
+}
+
 static void check_entry(const credfile *file, const credfile_entry *entry, core_str_t bytes) {
     core_str_t key = {bytes.ptr + entry->key_at, entry->key_len};
     core_str_t value = {bytes.ptr + entry->value_at, entry->value_len};
+    if (entry->value_len == 0) {
+        require(worker_setting(key) && entry->kind == CREDFILE_SECRET && entry->value_at == entry->key_at);
+        return;
+    }
     require(entry->key_len >= 1 && entry->key_len <= CREDFILE_KEY_MAX);
     require(entry->value_len >= 1 && entry->value_len <= CREDFILE_VALUE_MAX);
     require((size_t)entry->value_at + entry->value_len <= bytes.len && entry->key_at < entry->value_at);

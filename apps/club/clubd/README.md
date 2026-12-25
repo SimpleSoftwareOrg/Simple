@@ -167,7 +167,7 @@ transport; `tests/kit.c` stops the process on its first turn after it listens) a
 | `usage_test` | exit 2 and the usage line for each odd command line: no command, an unknown command, `import`, no `--dir`, no `--port`, a port of 0, above 65535, with a non-digit, of six digits, each of `--port`, `--dir` and `--credentials` twice, an unknown option, a value missing, a positional word, an empty value, a value of 4,097 bytes, a ninth origin |
 | `accepted_test` | the command lines that are not refused: any order, a port with leading zeros, eight origins, a value of 4,096 bytes |
 | `credentials_test` | exit 1 and the line for a missing credentials file, a path without a name, a missing directory, a file over 16,384 bytes, an invalid line (named by number, never a value), a file or a start without `ACCESS_ISSUER`, without `ACCESS_AUDIENCE` |
-| `access_test` | the `ACCESS_*` refusals (mode, issuer without https or host, audience too long or with a space, reader with a space) and the starts with `log` or no mode |
+| `access_test` | the `ACCESS_*` refusals (mode, issuer without https or host, audience too long or with a space, reader with a space) and the starts with `log`, no mode or a faulty worker setting |
 | `start_test` | data directory, blob directory, held lock, poisoned file, port in use (all exit 1 and no serving line), the serving line, a restart, a torn end cut and said |
 | `exit_test` | exit 0 and replay `SAME`, exit 3 on a failed append, a restart after it, the low-space line and its recovery |
 | `kept_test` | with a blob place as large as the data disk, `tools/list` asked three times leaves a `STORED` row; after a stop, `blobs/` emptied or each blob overwritten, the restart answers `tools/list` three times with status 200 and the first answer's bytes and says the rebuild once; with `blobs/` whole it rebuilds nothing |
@@ -189,4 +189,5 @@ transport; `tests/kit.c` stops the process on its first turn after it listens) a
 - `cannot start: the clock, the listener or the HTTPS client did not initialise` has the root's text,
   `root: cannot start: ...`; `cannot open the event log: ...` has the root's `cannot open the event file: <code>`.
 - The usage line has no `| clubd import ...` half.
-- Added by the root: `ACCESS_READER_CLIENT_ID must be 1 to 128 printable ASCII characters`.
+- Added by the root: `ACCESS_READER_CLIENT_ID must be 1 to 128 printable ASCII characters`. The two worker settings
+  (`ACCESS_DESK_CLIENT_ID`, `ACCESS_INBOX_CLIENT_ID`) refuse nothing: a faulty one is one line and no worker.

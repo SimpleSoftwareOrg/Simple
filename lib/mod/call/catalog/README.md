@@ -25,7 +25,7 @@ border.
 | 0 | `ticket.conn` | u64 | connection |
 | 8 | `ticket.person` | u32 | directory person (the service person for a reader, 0 without a directory) |
 | 12 | `ticket.tool` | u16, 0..159 | index of the tool in its subsystem's table |
-| 14 | `ticket.caller` | u8, 1..5 | 1 a person, 2 the service reader, 3 a caller admitted in log mode, 4 the desk worker, 5 the inbox worker; nothing writes 4 or 5 yet |
+| 14 | `ticket.caller` | u8, 1..5 | 1 a person, 2 the service reader, 3 a caller admitted in log mode, 4 the desk worker, 5 the inbox worker |
 | 15 | `ticket.reserved` | u8 | zero |
 | 16 | `starts` | u64 | start counter |
 | 24 | `address.system` | u16, 1..16 | system number |

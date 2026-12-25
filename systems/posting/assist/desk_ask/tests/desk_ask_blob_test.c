@@ -19,7 +19,7 @@ static void desk_ask_blob_open_claimed(ctest_t *test, const char *text, uint8_t 
     CHECK_EQ_I64(test, desk_ask_bench_set_caller(&blob_bench, DESK_ASK_BENCH_WORKER, 1u), EVTEST_OK);
     CHECK(test, desk_ask_bench_seed_job(&spec, job_id, pub_id));
     CHECK_EQ_I64(test, desk_ask_bench_ask(&blob_bench,
-                                          &(desk_ask_bench_call){.tool = 0u, .caller = 2u,
+                                          &(desk_ask_bench_call){.tool = 0u, .caller = 4u,
                                                                  .person = DESK_ASK_BENCH_WORKER,
                                                                  .conn = 1u, .args = "{}"}), EVTEST_OK);
     CHECK_EQ_U64(test, blob_bench.reply_error, 0u);
@@ -41,7 +41,7 @@ static void t_desk_ask_blob_returns_exact_text_of_held_job(ctest_t *test) {
     (void)snprintf(blob_args, sizeof blob_args,
                    "{\"job_id\":\"%s\",\"lease_seq\":1,\"hash\":\"%s\"}", job_hex, hash_hex);
     CHECK_EQ_I64(test, desk_ask_bench_ask(&blob_bench,
-                                          &(desk_ask_bench_call){.tool = 12u, .caller = 2u,
+                                          &(desk_ask_bench_call){.tool = 12u, .caller = 4u,
                                                                  .person = DESK_ASK_BENCH_WORKER,
                                                                  .conn = 2u, .args = blob_args}), EVTEST_OK);
     CHECK_EQ_U64(test, blob_bench.reply_error, 0u);
@@ -69,13 +69,13 @@ static void t_desk_ask_blob_hides_other_hashes_and_jobs_identically(ctest_t *tes
     (void)snprintf(blob_wrong_args, sizeof blob_wrong_args,
                    "{\"job_id\":\"%s\",\"lease_seq\":1,\"hash\":\"%s\"}", missing_hex, other_hex);
     CHECK_EQ_I64(test, desk_ask_bench_ask(&blob_bench,
-                                          &(desk_ask_bench_call){.tool = 12u, .caller = 2u,
+                                          &(desk_ask_bench_call){.tool = 12u, .caller = 4u,
                                                                  .person = DESK_ASK_BENCH_WORKER,
                                                                  .conn = 2u, .args = blob_args}), EVTEST_OK);
     CHECK_EQ_U64(test, blob_bench.reply_error, 1u);
     CHECK_EQ_STR(test, blob_bench.reply_text, "not_found");
     CHECK_EQ_I64(test, desk_ask_bench_ask(&blob_bench,
-                                          &(desk_ask_bench_call){.tool = 12u, .caller = 2u,
+                                          &(desk_ask_bench_call){.tool = 12u, .caller = 4u,
                                                                  .person = DESK_ASK_BENCH_WORKER,
                                                                  .conn = 3u, .args = blob_wrong_args}), EVTEST_OK);
     CHECK_EQ_U64(test, blob_bench.reply_error, 1u);
@@ -93,7 +93,7 @@ static void t_desk_ask_blob_refuses_other_worker_wrong_seq_and_person(ctest_t *t
     (void)snprintf(blob_args, sizeof blob_args,
                    "{\"job_id\":\"%s\",\"lease_seq\":1,\"hash\":\"%s\"}", job_hex, hash_hex);
     CHECK_EQ_I64(test, desk_ask_bench_ask(&blob_bench,
-                                          &(desk_ask_bench_call){.tool = 12u, .caller = 2u,
+                                          &(desk_ask_bench_call){.tool = 12u, .caller = 4u,
                                                                  .person = 88u, .conn = 2u, .args = blob_args}),
                  EVTEST_OK);
     CHECK_EQ_STR(test, blob_bench.reply_text, "not_found");
@@ -105,7 +105,7 @@ static void t_desk_ask_blob_refuses_other_worker_wrong_seq_and_person(ctest_t *t
     (void)snprintf(blob_wrong_args, sizeof blob_wrong_args,
                    "{\"job_id\":\"%s\",\"lease_seq\":2,\"hash\":\"%s\"}", job_hex, hash_hex);
     CHECK_EQ_I64(test, desk_ask_bench_ask(&blob_bench,
-                                          &(desk_ask_bench_call){.tool = 12u, .caller = 2u,
+                                          &(desk_ask_bench_call){.tool = 12u, .caller = 4u,
                                                                  .person = DESK_ASK_BENCH_WORKER,
                                                                  .conn = 4u, .args = blob_wrong_args}), EVTEST_OK);
     CHECK_EQ_STR(test, blob_bench.reply_text, "not_found");
@@ -121,14 +121,14 @@ static void t_desk_ask_blob_expires_stale_lease_and_checks_args(ctest_t *test) {
     (void)snprintf(blob_args, sizeof blob_args,
                    "{\"job_id\":\"%s\",\"lease_seq\":1,\"hash\":\"%s\",\"extra\":1}", job_hex, hash_hex);
     CHECK_EQ_I64(test, desk_ask_bench_ask(&blob_bench,
-                                          &(desk_ask_bench_call){.tool = 12u, .caller = 2u,
+                                          &(desk_ask_bench_call){.tool = 12u, .caller = 4u,
                                                                  .person = DESK_ASK_BENCH_WORKER,
                                                                  .conn = 2u, .args = blob_args}), EVTEST_OK);
     CHECK_EQ_STR(test, blob_bench.reply_text, "invalid_argument");
     (void)snprintf(blob_args, sizeof blob_args,
                    "{\"job_id\":\"%s\",\"lease_seq\":1,\"hash\":\"%s\"}", job_hex, hash_hex);
     CHECK_EQ_I64(test, desk_ask_bench_ask(&blob_bench,
-                                          &(desk_ask_bench_call){.tool = 12u, .caller = 2u,
+                                          &(desk_ask_bench_call){.tool = 12u, .caller = 4u,
                                                                  .person = DESK_ASK_BENCH_WORKER,
                                                                  .conn = 3u,
                                                                  .now_utc = DESK_ASK_BENCH_START_UTC + 900,
@@ -158,7 +158,7 @@ static void desk_ask_blob_seed_event(void) {
 
 static void desk_ask_blob_call_tool(uint16_t tool, uint64_t conn, const char *args) {
     (void)desk_ask_bench_ask(&blob_bench,
-                             &(desk_ask_bench_call){.tool = tool, .caller = 2u,
+                             &(desk_ask_bench_call){.tool = tool, .caller = 4u,
                                                     .person = DESK_ASK_BENCH_WORKER, .conn = conn, .args = args});
 }
 

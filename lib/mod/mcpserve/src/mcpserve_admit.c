@@ -11,8 +11,8 @@ static const char empty_text[] = "";
 static void identify(mcpserve_work *work, mcpserve_taking *call, const caller_admission *admission) {
     uint32_t person = 0;
     bool service = admission->kind == CALLER_ADMIT_SERVICE;
-    call->reader = service ? 1u : 0u;
-    call->caller = service ? CALL_CALLER_READER : CALL_CALLER_PERSON;
+    call->service = admission->service;
+    call->caller = service ? admission->service : CALL_CALLER_PERSON;
     if (!service && call->event->check.mode == MODE_LOG) call->caller = CALL_CALLER_LOGGED;
     call->email = admission->email;
     if (work->table->menu.server.has_directory != 1u) {
@@ -25,10 +25,36 @@ static void identify(mcpserve_work *work, mcpserve_taking *call, const caller_ad
     if (person == 0u) mcpserve_park(work, call);
 }
 
-static core_str_t service_email(const mcpserve_work *work) {
-    core_str_t email = {NULL, 1};
-    if (!served_text(work->table, work->table->menu.server.service_email, &email)) return (core_str_t){NULL, 1};
-    return email;
+static core_str_t worker_email(const mcpserve_work *work, uint8_t identity) {
+    const declare_service *worker = declare_service_of(mcpserve_read_front(work->view), identity);
+    return core_str_from_cstr(worker == NULL || worker->email == NULL ? empty_text : worker->email);
+}
+
+static caller_emails service_emails(const mcpserve_work *work) {
+    caller_emails emails = {{NULL, 1}, worker_email(work, HTTP_IDENTITY_DESK), worker_email(work, HTTP_IDENTITY_INBOX)};
+    if (!served_text(work->table, work->table->menu.server.service_email, &emails.reader)) emails.reader = (core_str_t){NULL, 1};
+    return emails;
+}
+
+uint8_t mcpserve_service_class(const mcpserve_work *work, core_str_t email) {
+    if (email.len > 0u && caller_email_equal(email, worker_email(work, HTTP_IDENTITY_DESK))) return CALL_CALLER_DESK;
+    if (email.len > 0u && caller_email_equal(email, worker_email(work, HTTP_IDENTITY_INBOX))) return CALL_CALLER_INBOX;
+    return CALL_CALLER_READER;
+}
+
+static bool may_call(const mcpserve_work *work, const caller_admission *admission, uint16_t tool) {
+    core_str_t name = {NULL, 0};
+    if (admission->kind != CALLER_ADMIT_SERVICE || admission->reader == 1u) return true;
+    if (!served_text(work->table, work->table->menu.tools[tool].name, &name)) return false;
+    return declare_service_calls(declare_service_of(mcpserve_read_front(work->view), admission->service), name);
+}
+
+static caller_admission admit(const mcpserve_work *work, const mcpserve_taking *call) {
+    caller_parts who = {call->parts->kid, call->parts->email, call->parts->claim};
+    caller_emails emails = service_emails(work);
+    caller_admission admission = caller_admit_services(&call->event->check, &who, &emails);
+    if (may_call(work, &admission, call->tool)) return admission;
+    return (caller_admission){.kind = CALLER_ADMIT_REFUSED, .refusal = caller_action_refusal()};
 }
 
 static mcpserve_taking taking_of(const mcpserve_work *work, const http_received *event, const mcpserve_parts *parts, const mcp_in_t *request) {
@@ -41,13 +67,12 @@ static mcpserve_taking taking_of(const mcpserve_work *work, const http_received 
 void mcpserve_take_call(mcpserve_work *work, const http_received *event, const mcpserve_parts *parts,
                         const mcp_in_t *request) {
     mcpserve_taking call = taking_of(work, event, parts, request);
-    caller_parts who = {parts->kid, parts->email, parts->claim};
     caller_admission admission;
     if (call.tool == SERVED_NO_SLOT || call.family == SERVED_NO_SLOT || call.action == SERVED_NO_SLOT) {
         mcpserve_answer_taking(work, &call, 1u, (core_str_t){empty_text, 0});
         return;
     }
-    admission = caller_admit(&event->check, &who, service_email(work));
+    admission = admit(work, &call);
     if (admission.kind == CALLER_ADMIT_FORGED) {
         (void)mcpserve_send_bare(work, MCPSERVE_STATUS_FORBIDDEN);
         return;

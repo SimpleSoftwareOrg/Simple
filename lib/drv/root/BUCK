@@ -142,6 +142,8 @@ c_test(
     deps = _DEPS + [":root_hooks_app", "//lib/fmt/hmac:hmac"],
 )
 c_test(name = "root_access_test", srcs = ["tests/root_access_test.c"], deps = _DEPS)
+
+c_test(name = "root_workers_test", srcs = ["tests/root_workers_test.c"], deps = _DEPS)
 c_test(name = "root_console_test", srcs = ["tests/root_console_test.c"], deps = _DEPS)
 c_test(name = "root_lock_test", srcs = ["tests/root_lock_test.c"], deps = _DEPS)
 c_test(name = "root_transport_test", srcs = ["tests/root_transport_test.c"], deps = _DEPS)

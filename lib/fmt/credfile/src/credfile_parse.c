@@ -2,6 +2,10 @@
 
 #include "lib/fmt/credfile/src/credfile_internal.h"
 
+enum { CREDFILE_SOFT_KEYS = 2 };
+
+static const char *const soft_keys[CREDFILE_SOFT_KEYS] = {"ACCESS_DESK_CLIENT_ID", "ACCESS_INBOX_CLIENT_ID"};
+
 _Static_assert(CREDFILE_BYTES < UINT16_MAX, "offsets and line numbers fit 16 bits");
 _Static_assert(CREDFILE_KEY_MAX <= UINT8_MAX, "a key length fits 8 bits");
 
@@ -87,8 +91,59 @@ static void keep_line(const credfile_scan *scan, credfile_kind kind) {
     scan->file->count++;
 }
 
+static bool find_soft_key(credfile_scan *scan) {
+    core_str_t line = {scan->bytes.ptr + scan->start, scan->end - scan->start};
+    for (size_t index = 0; index < CREDFILE_SOFT_KEYS; index++) {
+        core_str_t key = core_str_from_cstr(soft_keys[index]);
+        if (!core_str_starts_with(line, key) || (line.len > key.len && key_byte(line.ptr[key.len], false))) {
+            continue;
+        }
+        scan->equals = scan->start + key.len;
+        return true;
+    }
+    return false;
+}
+
+static bool soft_value_ok(const credfile_scan *scan) {
+    size_t from = scan->equals + 1u;
+    if (scan->equals == scan->end || scan->bytes.ptr[scan->equals] != '=' || from == scan->end) {
+        return false;
+    }
+    return scan->end - from <= CREDFILE_VALUE_MAX && !has_byte(scan, from, '\0') && !has_byte(scan, from, '\r');
+}
+
+static void empty_value(credfile_entry *entry) {
+    entry->value_at = entry->key_at;
+    entry->value_len = 0;
+}
+
+static bool take_soft_line(const credfile_scan *scan) {
+    credfile *file = scan->file;
+    size_t before = credfile_find(file, line_key(scan));
+    if (before != CREDFILE_NONE) {
+        empty_value(&file->entry[before]);
+        return true;
+    }
+    if (file->count >= CREDFILE_KEYS) {
+        return true;
+    }
+    if (soft_value_ok(scan)) {
+        keep_line(scan, CREDFILE_SECRET);
+        return true;
+    }
+    file->entry[file->count] = (credfile_entry){.key_at = (uint16_t)scan->start, .line = (uint16_t)scan->number,
+                                                .key_len = (uint8_t)(scan->equals - scan->start),
+                                                .kind = CREDFILE_SECRET};
+    empty_value(&file->entry[file->count]);
+    file->count++;
+    return true;
+}
+
 static bool take_line(credfile_scan *scan) {
     credfile_kind kind = CREDFILE_SECRET;
+    if (find_soft_key(scan)) {
+        return take_soft_line(scan);
+    }
     if (has_byte(scan, scan->start, '\r')) {
         return refuse_line(scan, CREDFILE_WHY_CARRIAGE_RETURN);
     }

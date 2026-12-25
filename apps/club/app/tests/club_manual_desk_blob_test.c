@@ -87,6 +87,7 @@ static bool club_mdb_write_creds(void) {
     core_str_t reader = hostsim_setting("reader_client_id");
     int written = snprintf(club_mdb_text, sizeof club_mdb_text,
                            "ACCESS_ISSUER=%.*s\nACCESS_AUDIENCE=%.*s\nACCESS_READER_CLIENT_ID=%.*s\n"
+                           "ACCESS_DESK_CLIENT_ID=5d2a8f1c7e3b94a60d1c2e8f7a3b5946.access\n"
                            "ACCESS_MODE=enforce\nCLUB_OWNERS=%s\n%s",
                            (int)issuer.len, issuer.ptr, (int)audience.len, audience.ptr,
                            (int)reader.len, reader.ptr, club_mdb_owner, club_mdb_creds_extra);
@@ -182,7 +183,7 @@ static void club_mdb_setup_channels(ctest_t *test) {
 }
 
 static void club_mdb_setup_desk(ctest_t *test) {
-    CHECK(test, club_mdb_ok("caller01", "people", "\"action\":\"add\",\"name\":\"desk\",\"email\":\"invoice-reader@service.invalid\""));
+    CHECK(test, club_mdb_ok("caller01", "people", "\"action\":\"add\",\"name\":\"desk\",\"email\":\"desk-worker@service.invalid\""));
     CHECK(test, club_mdb_ok("caller01", "posting",
                             "\"action\":\"channel_set\",\"channel\":3,\"mode\":3,\"enabled\":true,\"lang_count\":1,\"name\":\"site_desk\""));
     CHECK(test, club_mdb_ok("caller01", "posting",
@@ -373,7 +374,7 @@ static void club_mdb_check_wrong_hash_refused(ctest_t *test, const char *job_hex
     (void)snprintf(club_mdb_args, sizeof club_mdb_args,
                    "\"action\":\"desk_blob\",\"job_id\":\"%s\",\"lease_seq\":%llu,\"hash\":\"%s\"",
                    job_hex, (unsigned long long)lease_seq, other_hex);
-    CHECK(test, club_mdb_refused("service_reader", "posting", club_mdb_args));
+    CHECK(test, club_mdb_refused("service_other", "posting", club_mdb_args));
     CHECK(test, strstr(club_mdb_reply, "not_found") != NULL);
 }
 
@@ -382,7 +383,7 @@ static void club_mdb_check_desk_object_matches(ctest_t *test, const char *expect
     uint8_t actual_digest[32];
     uint64_t lease_seq = 0u, text_bytes = 0u;
     size_t unwrapped_len = 0u;
-    CHECK(test, club_mdb_ok("service_reader", "posting", "\"action\":\"desk_claim\""));
+    CHECK(test, club_mdb_ok("service_other", "posting", "\"action\":\"desk_claim\""));
     CHECK(test, club_mdb_extract_hex_from(club_mdb_reply, "\\\"job_id\\\":\\\"", job_hex, 32u));
     CHECK(test, club_mdb_extract_hex_from(club_mdb_reply, "\\\"text_hash\\\":\\\"", text_hash, 64u));
     CHECK(test, club_mdb_extract_u64("\\\"lease_seq\\\":", &lease_seq));
@@ -390,7 +391,7 @@ static void club_mdb_check_desk_object_matches(ctest_t *test, const char *expect
     (void)snprintf(club_mdb_args, sizeof club_mdb_args,
                    "\"action\":\"desk_blob\",\"job_id\":\"%s\",\"lease_seq\":%llu,\"hash\":\"%s\"",
                    job_hex, (unsigned long long)lease_seq, text_hash);
-    CHECK(test, club_mdb_ok("service_reader", "posting", club_mdb_args));
+    CHECK(test, club_mdb_ok("service_other", "posting", club_mdb_args));
     CHECK(test, club_mdb_unwrap_mcp_text(club_mdb_reply, club_mdb_unwrapped, &unwrapped_len));
     CHECK_EQ_U64(test, unwrapped_len, text_bytes);
     CHECK_EQ_MEM(test, club_mdb_unwrapped, unwrapped_len, expected, expected_len);
@@ -407,7 +408,7 @@ static void club_mdb_check_desk_blob_flow(ctest_t *test) {
     static char job_hex[33];
     uint64_t lease_seq = 0u;
     club_mdb_check_desk_object_matches(test, expected, sizeof expected - 1u);
-    CHECK(test, club_mdb_ok("service_reader", "posting", "\"action\":\"desk_claim\""));
+    CHECK(test, club_mdb_ok("service_other", "posting", "\"action\":\"desk_claim\""));
     CHECK(test, club_mdb_extract_hex_from(club_mdb_reply, "\\\"job_id\\\":\\\"", job_hex, 32u));
     CHECK(test, club_mdb_extract_u64("\\\"lease_seq\\\":", &lease_seq));
     club_mdb_check_wrong_hash_refused(test, job_hex, lease_seq);

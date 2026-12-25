@@ -24,7 +24,7 @@ static void desk_ask_audit_report_state_setup(ctest_t *test) {
 }
 
 static void desk_ask_audit_report_state_claim(ctest_t *test) {
-    desk_ask_bench_call call = {.tool = 0u, .caller = 2u, .person = DESK_ASK_BENCH_WORKER,
+    desk_ask_bench_call call = {.tool = 0u, .caller = 4u, .person = DESK_ASK_BENCH_WORKER,
                                 .conn = 1u, .now_utc = DESK_ASK_BENCH_START_UTC, .args = "{}"};
     CHECK_EQ_I64(test, desk_ask_bench_ask(&desk_ask_audit_report_state_bench, &call), EVTEST_OK);
     CHECK_EQ_U64(test, desk_ask_audit_report_state_bench.reply_error, 0u);
@@ -56,7 +56,7 @@ static void t_desk_ask_audit_report_pub_mismatch_invalid_argument(ctest_t *test)
     desk_ask_audit_report_state_claim(test);
     desk_ask_audit_report_state_build(desk_ask_audit_report_state_job_hex,
                                       "dddddddddddddddddddddddddddddddd", "1");
-    call = (desk_ask_bench_call){.tool = 1u, .caller = 2u, .person = DESK_ASK_BENCH_WORKER,
+    call = (desk_ask_bench_call){.tool = 1u, .caller = 4u, .person = DESK_ASK_BENCH_WORKER,
                                  .conn = 2u, .now_utc = DESK_ASK_BENCH_START_UTC + 10,
                                  .args = desk_ask_audit_report_state_args};
     CHECK_EQ_I64(test, desk_ask_bench_ask(&desk_ask_audit_report_state_bench, &call), EVTEST_OK);
@@ -70,7 +70,7 @@ static void t_desk_ask_audit_report_worker_mismatch_lease_lost(ctest_t *test) {
     CHECK_EQ_I64(test, desk_ask_bench_set_caller(&desk_ask_audit_report_state_bench, 88u, 1u), EVTEST_OK);
     desk_ask_audit_report_state_build(desk_ask_audit_report_state_job_hex,
                                       desk_ask_audit_report_state_pub_hex, "1");
-    call = (desk_ask_bench_call){.tool = 1u, .caller = 2u, .person = 88u,
+    call = (desk_ask_bench_call){.tool = 1u, .caller = 4u, .person = 88u,
                                  .conn = 2u, .now_utc = DESK_ASK_BENCH_START_UTC + 10,
                                  .args = desk_ask_audit_report_state_args};
     CHECK_EQ_I64(test, desk_ask_bench_ask(&desk_ask_audit_report_state_bench, &call), EVTEST_OK);
@@ -83,7 +83,7 @@ static void t_desk_ask_audit_report_lease_seq_mismatch_lease_lost(ctest_t *test)
     desk_ask_audit_report_state_claim(test);
     desk_ask_audit_report_state_build(desk_ask_audit_report_state_job_hex,
                                       desk_ask_audit_report_state_pub_hex, "2");
-    call = (desk_ask_bench_call){.tool = 1u, .caller = 2u, .person = DESK_ASK_BENCH_WORKER,
+    call = (desk_ask_bench_call){.tool = 1u, .caller = 4u, .person = DESK_ASK_BENCH_WORKER,
                                  .conn = 2u, .now_utc = DESK_ASK_BENCH_START_UTC + 10,
                                  .args = desk_ask_audit_report_state_args};
     CHECK_EQ_I64(test, desk_ask_bench_ask(&desk_ask_audit_report_state_bench, &call), EVTEST_OK);
@@ -97,7 +97,7 @@ static void t_desk_ask_audit_report_job_state_not_claimed_lease_lost(ctest_t *te
     desk_ask_bench_jobs()->open_jobs[0].state = DESK_JOB_UNCLAIMED;
     desk_ask_audit_report_state_build(desk_ask_audit_report_state_job_hex,
                                       desk_ask_audit_report_state_pub_hex, "1");
-    call = (desk_ask_bench_call){.tool = 1u, .caller = 2u, .person = DESK_ASK_BENCH_WORKER,
+    call = (desk_ask_bench_call){.tool = 1u, .caller = 4u, .person = DESK_ASK_BENCH_WORKER,
                                  .conn = 2u, .now_utc = DESK_ASK_BENCH_START_UTC + 10,
                                  .args = desk_ask_audit_report_state_args};
     CHECK_EQ_I64(test, desk_ask_bench_ask(&desk_ask_audit_report_state_bench, &call), EVTEST_OK);
@@ -111,7 +111,7 @@ static void t_desk_ask_audit_report_expired_lease_leaves_no_report(ctest_t *test
     desk_ask_audit_report_state_claim(test);
     desk_ask_audit_report_state_build(desk_ask_audit_report_state_job_hex,
                                       desk_ask_audit_report_state_pub_hex, "1");
-    call = (desk_ask_bench_call){.tool = 1u, .caller = 2u, .person = DESK_ASK_BENCH_WORKER,
+    call = (desk_ask_bench_call){.tool = 1u, .caller = 4u, .person = DESK_ASK_BENCH_WORKER,
                                  .conn = 2u, .now_utc = DESK_ASK_BENCH_START_UTC + 900,
                                  .args = desk_ask_audit_report_state_args};
     CHECK_EQ_I64(test, desk_ask_bench_ask(&desk_ask_audit_report_state_bench, &call), EVTEST_OK);
@@ -128,14 +128,14 @@ static void t_desk_ask_audit_report_history_wrong_seq_lease_lost(ctest_t *test) 
     desk_ask_audit_report_state_claim(test);
     desk_ask_audit_report_state_build(desk_ask_audit_report_state_job_hex,
                                       desk_ask_audit_report_state_pub_hex, "1");
-    first = (desk_ask_bench_call){.tool = 1u, .caller = 2u, .person = DESK_ASK_BENCH_WORKER,
+    first = (desk_ask_bench_call){.tool = 1u, .caller = 4u, .person = DESK_ASK_BENCH_WORKER,
                                   .conn = 2u, .now_utc = DESK_ASK_BENCH_START_UTC + 10,
                                   .args = desk_ask_audit_report_state_args};
     CHECK_EQ_I64(test, desk_ask_bench_ask(&desk_ask_audit_report_state_bench, &first), EVTEST_OK);
     CHECK_EQ_U64(test, desk_ask_audit_report_state_bench.reply_error, 0u);
     desk_ask_audit_report_state_build(desk_ask_audit_report_state_job_hex,
                                       desk_ask_audit_report_state_pub_hex, "2");
-    second = (desk_ask_bench_call){.tool = 1u, .caller = 2u, .person = DESK_ASK_BENCH_WORKER,
+    second = (desk_ask_bench_call){.tool = 1u, .caller = 4u, .person = DESK_ASK_BENCH_WORKER,
                                    .conn = 3u, .now_utc = DESK_ASK_BENCH_START_UTC + 20,
                                    .args = desk_ask_audit_report_state_args};
     CHECK_EQ_I64(test, desk_ask_bench_ask(&desk_ask_audit_report_state_bench, &second), EVTEST_OK);
@@ -149,13 +149,13 @@ static void t_desk_ask_audit_report_history_wrong_worker_lease_lost(ctest_t *tes
     desk_ask_audit_report_state_claim(test);
     desk_ask_audit_report_state_build(desk_ask_audit_report_state_job_hex,
                                       desk_ask_audit_report_state_pub_hex, "1");
-    first = (desk_ask_bench_call){.tool = 1u, .caller = 2u, .person = DESK_ASK_BENCH_WORKER,
+    first = (desk_ask_bench_call){.tool = 1u, .caller = 4u, .person = DESK_ASK_BENCH_WORKER,
                                   .conn = 2u, .now_utc = DESK_ASK_BENCH_START_UTC + 10,
                                   .args = desk_ask_audit_report_state_args};
     CHECK_EQ_I64(test, desk_ask_bench_ask(&desk_ask_audit_report_state_bench, &first), EVTEST_OK);
     CHECK_EQ_U64(test, desk_ask_audit_report_state_bench.reply_error, 0u);
     CHECK_EQ_I64(test, desk_ask_bench_set_caller(&desk_ask_audit_report_state_bench, 88u, 1u), EVTEST_OK);
-    second = (desk_ask_bench_call){.tool = 1u, .caller = 2u, .person = 88u,
+    second = (desk_ask_bench_call){.tool = 1u, .caller = 4u, .person = 88u,
                                    .conn = 3u, .now_utc = DESK_ASK_BENCH_START_UTC + 20,
                                    .args = desk_ask_audit_report_state_args};
     CHECK_EQ_I64(test, desk_ask_bench_ask(&desk_ask_audit_report_state_bench, &second), EVTEST_OK);
@@ -170,7 +170,7 @@ static void t_desk_ask_audit_report_expired_history_lease_lost(ctest_t *test) {
                                            DESK_ASK_BENCH_START_UTC + 900), EVTEST_OK);
     desk_ask_audit_report_state_build(desk_ask_audit_report_state_job_hex,
                                       desk_ask_audit_report_state_pub_hex, "1");
-    call = (desk_ask_bench_call){.tool = 1u, .caller = 2u, .person = DESK_ASK_BENCH_WORKER,
+    call = (desk_ask_bench_call){.tool = 1u, .caller = 4u, .person = DESK_ASK_BENCH_WORKER,
                                  .conn = 2u, .now_utc = DESK_ASK_BENCH_START_UTC + 901,
                                  .args = desk_ask_audit_report_state_args};
     CHECK_EQ_I64(test, desk_ask_bench_ask(&desk_ask_audit_report_state_bench, &call), EVTEST_OK);

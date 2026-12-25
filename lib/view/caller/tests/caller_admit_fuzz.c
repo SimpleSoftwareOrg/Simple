@@ -81,11 +81,11 @@ static void check_enforced_pass(const caller_check *check, const caller_parts *p
     require(check->verdict == 0);
     if (admission.kind == CALLER_ADMIT_SERVICE) {
         require(check->identity == 2 && same_span(admission.email, service) && usable(service));
-        require(admission.reader == 1);
+        require(admission.reader == 1 && admission.service == 2);
         return;
     }
     require(check->identity == 1 && same_span(admission.email, parts->email) && usable(parts->email));
-    require(!fuzz_equal(parts->email, service) && admission.reader == 0);
+    require(!fuzz_equal(parts->email, service) && admission.reader == 0 && admission.service == 0);
 }
 
 static void check_logged_pass(const caller_check *check, const caller_parts *parts, caller_admission admission) {
@@ -97,7 +97,7 @@ static void check_logged_pass(const caller_check *check, const caller_parts *par
 
 static void check_admission(const caller_check *check, const caller_parts *parts, core_str_t service) {
     caller_admission admission = caller_admit(check, parts, service);
-    static const uint8_t zero[6] = {0};
+    static const uint8_t zero[5] = {0};
     require(admission.kind <= CALLER_ADMIT_SERVICE && memcmp(admission.reserved, zero, sizeof zero) == 0);
     if (admission.kind != CALLER_ADMIT_EMAIL && admission.kind != CALLER_ADMIT_SERVICE) {
         require(admission.email.len == 0 && admission.reader == 0);

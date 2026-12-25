@@ -149,14 +149,14 @@ bool submit_ask_bench_send(const submit_ask_bench_call *spec) {
 
 bool submit_ask_bench_submit_json(uint32_t person, int64_t now_s, const char *args_json) {
     submit_ask_bench_call spec = {.conn = 1, .person = person, .tool = SUBMIT_ASK_TOOL_SUBMIT,
-                                  .caller = CALL_CALLER_READER, .time_us = now_s * 1000000,
+                                  .caller = CALL_CALLER_INBOX, .time_us = now_s * 1000000,
                                   .args_json = args_json};
     return submit_ask_bench_send(&spec);
 }
 
 bool submit_ask_bench_known_json(uint32_t person, int64_t now_s, const char *args_json) {
     submit_ask_bench_call spec = {.conn = 2, .person = person, .tool = SUBMIT_ASK_TOOL_KNOWN,
-                                  .caller = CALL_CALLER_READER, .time_us = now_s * 1000000,
+                                  .caller = CALL_CALLER_INBOX, .time_us = now_s * 1000000,
                                   .args_json = args_json};
     return submit_ask_bench_send(&spec);
 }

@@ -63,6 +63,7 @@ int32_t root_access_check(root_job *job) {
     root_crew crew = root_crew_of(job);
     int32_t code;
     job->memory->access.local_allowed = job->config->local_access;
+    job->memory->access.workers_wanted = job->config->service_workers;
     code = root_access_take(&crew);
     if (code != ROOT_GOING) return code;
     if (job->config->key_page != NULL) root_keys_take(&crew, job->config->key_page, job->config->host->application);

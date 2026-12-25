@@ -11,7 +11,7 @@ exports its row arrays (`front_server`, `front_families`, `front_actions`, `fron
 
 | Rows | Content |
 |---|---|
-| server (row 0) | the old server's `name`, `version` and `instructions` as in `tools/e2e/golden/rows/server.txt`; `has_directory` 1; `service_email` `invoice-reader@service.invalid` (ruling AS1); no service name |
+| server (row 0) | the old server's `name`, `version` and `instructions` as in `tools/e2e/golden/rows/server.txt`; `has_directory` 1; `service_email` `invoice-reader@service.invalid` (ruling AS1); no service name; `services`: the desk worker (`desk-worker@service.invalid`, the four `posting_desk_*` tools) and the inbox worker (`inbox-worker@service.invalid`, `inbox_submit` and `inbox_known`), not part of the row |
 | families | all 15, in registry order, the order field being the golden registry index: `calendar` (0), `people` (1), `sync` (2), `feedback` (3), `money` (4), `pos` (5), `reservations` (6), `shifts` (7), `cash` (8), `notifications` (9), `bank` (10), `invoices` (11), `books` (12), `monthend` (13), `labour` (14): Venue's (D45, T619a), Front's own `notifications` (T634b), Money's seven (T650d) and Outside's `sync` (T676d) |
 | actions | 99, in the order of the golden files: 3 `calendar`, 4 `people`, 2 `sync`, 8 `feedback`, 3 `money`, 10 `pos`, 6 `reservations`, 10 `shifts`, 8 `cash`, 2 `notifications`, 6 `bank`, 9 `invoices`, 10 `books`, 11 `monthend`, 7 `labour` |
 | endpoints | row 0: `/mcp`, `POST`, MCP, order 0 (host 5.5) |

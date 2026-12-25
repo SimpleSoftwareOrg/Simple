@@ -1,6 +1,7 @@
 #include "systems/front/system/front_table.h"
 
 #include "lib/fmt/httproute/httproute.h"
+#include "lib/mod/http/catalog/http_catalog.h"
 
 static const char front_instructions[] =
     "Runs one venue: its events, people, staff, money, point of sale, bank, supplier invoices, notifications and "
@@ -9,8 +10,19 @@ static const char front_instructions[] =
     "changes are immediate or wait for an outside system. Times are the venue's local time unless a tool says "
     "otherwise.";
 
+static const char *const front_desk_tools[] = {"posting_desk_claim", "posting_desk_renew", "posting_desk_report", "posting_desk_blob"};
+static const char *const front_inbox_tools[] = {"inbox_submit", "inbox_known"};
+
+static const declare_service front_services[] = {
+    {.email = "desk-worker@service.invalid", .tools = front_desk_tools, .identity = HTTP_IDENTITY_DESK,
+     .tool_count = sizeof front_desk_tools / sizeof front_desk_tools[0]},
+    {.email = "inbox-worker@service.invalid", .tools = front_inbox_tools, .identity = HTTP_IDENTITY_INBOX,
+     .tool_count = sizeof front_inbox_tools / sizeof front_inbox_tools[0]}};
+
 const declare_server front_server = {.name = "simple-club", .version = "0.2.0", .instructions = front_instructions,
-                                     .service_email = "invoice-reader@service.invalid", .has_directory = 1};
+                                     .service_email = "invoice-reader@service.invalid", .has_directory = 1,
+                                     .services = front_services,
+                                     .service_count = sizeof front_services / sizeof front_services[0]};
 
 const declare_tool front_tools[FRONT_TOOLS] = {
     {.name = "list_notifications",

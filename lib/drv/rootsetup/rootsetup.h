@@ -110,6 +110,8 @@ typedef struct root_access {
     char issuer[EDGETOKEN_ISSUER_MAX];
     char audience[EDGETOKEN_AUDIENCE_MAX];
     char reader[EDGETOKEN_CLIENT_ID_BYTES];
+    char desk[EDGETOKEN_CLIENT_ID_BYTES];
+    char inbox[EDGETOKEN_CLIENT_ID_BYTES];
     edge_local_table local;
     core_str_t host;
     const char *keys_selector;
@@ -119,7 +121,8 @@ typedef struct root_access {
     uint16_t front;
     uint8_t mode;
     bool local_allowed;
-    uint8_t reserved[4];
+    bool workers_wanted;
+    uint8_t reserved[3];
     edge_access_config edge;
 } root_access;
 
@@ -253,6 +256,8 @@ uint16_t root_port_named(const root_memory *memory, const char *name);
 
 int32_t root_credentials_load(const root_crew *crew);
 int32_t root_access_take(const root_crew *crew);
+bool root_text_ok(core_str_t value, size_t max_len);
+void root_workers_take(const root_crew *crew);
 
 void root_console_init(root_console *console, const root_world *world);
 drv root_console_driver(root_console *console);

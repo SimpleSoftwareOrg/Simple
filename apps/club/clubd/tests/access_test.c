@@ -79,6 +79,15 @@ static void t_an_unset_mode_starts(ctest_t *test) {
     check_serves(test);
 }
 
+static void t_a_faulty_worker_setting_starts(ctest_t *test) {
+    make("https://sign-in.example.com", "0123456789abcdef",
+         "ACCESS_DESK_CLIENT_ID=\nACCESS_INBOX_CLIENT_ID=two words\nACCESS_DESK_CLIENT_ID=again\n");
+    check_serves(test);
+    CHECK(test, kit_said_error("ACCESS_DESK_CLIENT_ID must be given once"));
+    CHECK(test, kit_said_error("ACCESS_INBOX_CLIENT_ID must be given once"));
+    CHECK(test, !kit_said_error("two words") && !kit_said_error("again"));
+}
+
 CTEST_SUITE("clubd_access",
             {"an_unknown_mode_is_refused", t_an_unknown_mode_is_refused},
             {"an_issuer_without_https_is_refused", t_an_issuer_without_https_is_refused},
@@ -87,4 +96,5 @@ CTEST_SUITE("clubd_access",
             {"an_audience_with_a_space_is_refused", t_an_audience_with_a_space_is_refused},
             {"a_reader_with_a_space_is_refused", t_a_reader_with_a_space_is_refused},
             {"log_mode_starts", t_log_mode_starts},
-            {"an_unset_mode_starts", t_an_unset_mode_starts})
+            {"an_unset_mode_starts", t_an_unset_mode_starts},
+            {"a_faulty_worker_setting_starts", t_a_faulty_worker_setting_starts})

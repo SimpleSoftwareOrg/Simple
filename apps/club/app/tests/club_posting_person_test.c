@@ -88,6 +88,7 @@ static bool cp_write_creds(void) {
     core_str_t reader = hostsim_setting("reader_client_id");
     int written = snprintf(cp_text, sizeof cp_text,
                            "ACCESS_ISSUER=%.*s\nACCESS_AUDIENCE=%.*s\nACCESS_READER_CLIENT_ID=%.*s\n"
+                           "ACCESS_DESK_CLIENT_ID=5d2a8f1c7e3b94a60d1c2e8f7a3b5946.access\n"
                            "ACCESS_MODE=enforce\nCLUB_OWNERS=%s\n%s",
                            (int)issuer.len, issuer.ptr, (int)audience.len, audience.ptr,
                            (int)reader.len, reader.ptr, cp_owner, cp_creds_extra);
@@ -171,7 +172,7 @@ static bool cp_extract_u64(const char *marker, uint64_t *out) {
 
 static void cp_setup_people(ctest_t *test) {
     CHECK(test, cp_ok("caller01", "people", "\"action\":\"add\",\"name\":\"guest\",\"email\":\"caller02@example.org\""));
-    CHECK(test, cp_ok("caller01", "people", "\"action\":\"add\",\"name\":\"desk\",\"email\":\"invoice-reader@service.invalid\""));
+    CHECK(test, cp_ok("caller01", "people", "\"action\":\"add\",\"name\":\"desk\",\"email\":\"desk-worker@service.invalid\""));
     CHECK(test, cp_ok("caller01", "posting", "\"action\":\"editors_set\",\"person\":1,\"role\":2"));
     CHECK(test, cp_ok("caller01", "posting", "\"action\":\"editors_set\",\"person\":2,\"role\":2"));
     CHECK(test, cp_ok("caller01", "posting", "\"action\":\"approvers_set\",\"person\":1,\"enabled\":true"));
@@ -222,7 +223,7 @@ static void cp_open_desk_job(ctest_t *test) {
 }
 
 static void cp_report_stopped(ctest_t *test) {
-    CHECK(test, cp_ok("service_reader", "posting", "\"action\":\"desk_claim\""));
+    CHECK(test, cp_ok("service_other", "posting", "\"action\":\"desk_claim\""));
     CHECK(test, cp_extract_hex("\\\"job_id\\\":\\\"", cp_job_hex, 32u));
     CHECK(test, cp_extract_hex("\\\"pub_id\\\":\\\"", cp_pub_hex, 32u));
     CHECK(test, cp_extract_u64("\\\"lease_seq\\\":", &cp_lease_seq));
@@ -230,7 +231,7 @@ static void cp_report_stopped(ctest_t *test) {
                    "\"action\":\"desk_report\",\"job_id\":\"%s\",\"pub_id\":\"%s\",\"lease_seq\":%llu,"
                    "\"result\":\"stopped\",\"stop_reason\":4,\"submitted\":false,\"evidence_hashes\":[]",
                    cp_job_hex, cp_pub_hex, (unsigned long long)cp_lease_seq);
-    CHECK(test, cp_ok("service_reader", "posting", cp_args));
+    CHECK(test, cp_ok("service_other", "posting", cp_args));
 }
 
 static void cp_check_alerts_view(ctest_t *test) {

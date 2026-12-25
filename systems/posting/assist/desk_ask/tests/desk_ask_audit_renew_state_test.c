@@ -24,7 +24,7 @@ static void desk_ask_audit_renew_state_setup(ctest_t *test) {
 }
 
 static void desk_ask_audit_renew_state_claim(ctest_t *test) {
-    desk_ask_bench_call call = {.tool = 0u, .caller = 2u, .person = DESK_ASK_BENCH_WORKER,
+    desk_ask_bench_call call = {.tool = 0u, .caller = 4u, .person = DESK_ASK_BENCH_WORKER,
                                 .conn = 1u, .now_utc = DESK_ASK_BENCH_START_UTC, .args = "{}"};
     CHECK_EQ_I64(test, desk_ask_bench_ask(&desk_ask_audit_renew_state_bench, &call), EVTEST_OK);
     CHECK_EQ_U64(test, desk_ask_audit_renew_state_bench.reply_error, 0u);
@@ -57,13 +57,13 @@ static void t_desk_ask_audit_renew_history_reported_lease_lost(ctest_t *test) {
                    "\"result\":\"failed\",\"stop_reason\":0,\"submitted\":false,"
                    "\"evidence_hashes\":[]}", desk_ask_audit_renew_state_job_hex,
                    desk_ask_audit_renew_state_pub_hex);
-    report = (desk_ask_bench_call){.tool = 1u, .caller = 2u, .person = DESK_ASK_BENCH_WORKER,
+    report = (desk_ask_bench_call){.tool = 1u, .caller = 4u, .person = DESK_ASK_BENCH_WORKER,
                                    .conn = 2u, .now_utc = DESK_ASK_BENCH_START_UTC + 10,
                                    .args = desk_ask_audit_renew_state_args};
     CHECK_EQ_I64(test, desk_ask_bench_ask(&desk_ask_audit_renew_state_bench, &report), EVTEST_OK);
     CHECK_EQ_U64(test, desk_ask_audit_renew_state_bench.reply_error, 0u);
     desk_ask_audit_renew_state_build(desk_ask_audit_renew_state_job_hex, "1");
-    renew = (desk_ask_bench_call){.tool = 2u, .caller = 2u, .person = DESK_ASK_BENCH_WORKER,
+    renew = (desk_ask_bench_call){.tool = 2u, .caller = 4u, .person = DESK_ASK_BENCH_WORKER,
                                   .conn = 3u, .now_utc = DESK_ASK_BENCH_START_UTC + 20,
                                   .args = desk_ask_audit_renew_state_args};
     CHECK_EQ_I64(test, desk_ask_bench_ask(&desk_ask_audit_renew_state_bench, &renew), EVTEST_OK);
@@ -74,7 +74,7 @@ static void t_desk_ask_audit_renew_missing_job_job_unknown(ctest_t *test) {
     desk_ask_bench_call renew;
     desk_ask_audit_renew_state_setup(test);
     desk_ask_audit_renew_state_build("99999999999999999999999999999999", "1");
-    renew = (desk_ask_bench_call){.tool = 2u, .caller = 2u, .person = DESK_ASK_BENCH_WORKER,
+    renew = (desk_ask_bench_call){.tool = 2u, .caller = 4u, .person = DESK_ASK_BENCH_WORKER,
                                   .conn = 2u, .now_utc = DESK_ASK_BENCH_START_UTC + 10,
                                   .args = desk_ask_audit_renew_state_args};
     CHECK_EQ_I64(test, desk_ask_bench_ask(&desk_ask_audit_renew_state_bench, &renew), EVTEST_OK);
@@ -85,7 +85,7 @@ static void t_desk_ask_audit_renew_unclaimed_job_lease_lost(ctest_t *test) {
     desk_ask_bench_call renew;
     desk_ask_audit_renew_state_setup(test);
     desk_ask_audit_renew_state_build(desk_ask_audit_renew_state_job_hex, "1");
-    renew = (desk_ask_bench_call){.tool = 2u, .caller = 2u, .person = DESK_ASK_BENCH_WORKER,
+    renew = (desk_ask_bench_call){.tool = 2u, .caller = 4u, .person = DESK_ASK_BENCH_WORKER,
                                   .conn = 2u, .now_utc = DESK_ASK_BENCH_START_UTC + 10,
                                   .args = desk_ask_audit_renew_state_args};
     CHECK_EQ_I64(test, desk_ask_bench_ask(&desk_ask_audit_renew_state_bench, &renew), EVTEST_OK);
@@ -98,7 +98,7 @@ static void t_desk_ask_audit_renew_worker_mismatch_lease_lost(ctest_t *test) {
     desk_ask_audit_renew_state_claim(test);
     CHECK_EQ_I64(test, desk_ask_bench_set_caller(&desk_ask_audit_renew_state_bench, 88u, 1u), EVTEST_OK);
     desk_ask_audit_renew_state_build(desk_ask_audit_renew_state_job_hex, "1");
-    renew = (desk_ask_bench_call){.tool = 2u, .caller = 2u, .person = 88u,
+    renew = (desk_ask_bench_call){.tool = 2u, .caller = 4u, .person = 88u,
                                   .conn = 2u, .now_utc = DESK_ASK_BENCH_START_UTC + 10,
                                   .args = desk_ask_audit_renew_state_args};
     CHECK_EQ_I64(test, desk_ask_bench_ask(&desk_ask_audit_renew_state_bench, &renew), EVTEST_OK);
@@ -110,7 +110,7 @@ static void t_desk_ask_audit_renew_lease_seq_mismatch_lease_lost(ctest_t *test) 
     desk_ask_audit_renew_state_setup(test);
     desk_ask_audit_renew_state_claim(test);
     desk_ask_audit_renew_state_build(desk_ask_audit_renew_state_job_hex, "2");
-    renew = (desk_ask_bench_call){.tool = 2u, .caller = 2u, .person = DESK_ASK_BENCH_WORKER,
+    renew = (desk_ask_bench_call){.tool = 2u, .caller = 4u, .person = DESK_ASK_BENCH_WORKER,
                                   .conn = 2u, .now_utc = DESK_ASK_BENCH_START_UTC + 10,
                                   .args = desk_ask_audit_renew_state_args};
     CHECK_EQ_I64(test, desk_ask_bench_ask(&desk_ask_audit_renew_state_bench, &renew), EVTEST_OK);
@@ -123,7 +123,7 @@ static void t_desk_ask_audit_renew_job_state_not_claimed_lease_lost(ctest_t *tes
     desk_ask_audit_renew_state_claim(test);
     desk_ask_bench_jobs()->open_jobs[0].state = DESK_JOB_UNCLAIMED;
     desk_ask_audit_renew_state_build(desk_ask_audit_renew_state_job_hex, "1");
-    renew = (desk_ask_bench_call){.tool = 2u, .caller = 2u, .person = DESK_ASK_BENCH_WORKER,
+    renew = (desk_ask_bench_call){.tool = 2u, .caller = 4u, .person = DESK_ASK_BENCH_WORKER,
                                   .conn = 2u, .now_utc = DESK_ASK_BENCH_START_UTC + 10,
                                   .args = desk_ask_audit_renew_state_args};
     CHECK_EQ_I64(test, desk_ask_bench_ask(&desk_ask_audit_renew_state_bench, &renew), EVTEST_OK);
@@ -136,7 +136,7 @@ static void t_desk_ask_audit_renew_expired_lease_leaves_no_renew(ctest_t *test) 
     desk_ask_audit_renew_state_setup(test);
     desk_ask_audit_renew_state_claim(test);
     desk_ask_audit_renew_state_build(desk_ask_audit_renew_state_job_hex, "1");
-    renew = (desk_ask_bench_call){.tool = 2u, .caller = 2u, .person = DESK_ASK_BENCH_WORKER,
+    renew = (desk_ask_bench_call){.tool = 2u, .caller = 4u, .person = DESK_ASK_BENCH_WORKER,
                                   .conn = 2u, .now_utc = DESK_ASK_BENCH_START_UTC + 900,
                                   .args = desk_ask_audit_renew_state_args};
     CHECK_EQ_I64(test, desk_ask_bench_ask(&desk_ask_audit_renew_state_bench, &renew), EVTEST_OK);

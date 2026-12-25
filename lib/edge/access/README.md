@@ -48,8 +48,9 @@ refused by row 4. The local check runs in enforce mode whatever `config->mode` s
 
 The block (`caller_check`, 24 bytes): `present`, `checked` (1 when the check ran), `verdict`, `verdict_class`, `mode`
 (2 when `config->mode` is 2 and `config->local` is NULL, else 1: any other value is enforce), `identity` (on verdict 0
-only: 1 email, 2 the reader when the token's client id is byte-equal to `config->reader_client_id`, 3 any other
-service), `times` and `exp_utc`, `nbf_utc` (each only when its bit is set). A framing refusal (rows 2a to 2d) has a
+only: 1 email, 2 the reader when the token's client id is byte-equal to `config->reader_client_id`, 4 the desk
+worker by `config->desk_client_id`, 5 the inbox worker by `config->inbox_client_id`, an empty setting matching nothing,
+3 any other service), `times` and `exp_utc`, `nbf_utc` (each only when its bit is set). A framing refusal (rows 2a to 2d) has a
 zero block; rows 3 and 3a write the block with `present` and `mode` and `checked` 0.
 
 Parts: `kid` when the check read a well-formed kid (128 bytes at most); `email` on verdict 0 with identity 1 (254 at

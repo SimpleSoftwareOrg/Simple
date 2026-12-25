@@ -28,7 +28,7 @@ uint32_t mcpserve_served_systems(const ev_view *view) {
 bool mcpserve_dispatch_possible(const mcpserve_work *work, const mcpserve_dispatch *dispatch) {
     const endpoints_tool *tool = tool_of(work, dispatch->tool);
     if (tool == NULL || dispatch->args.len > CALL_ARGS_MAX) return false;
-    if (dispatch->caller < CALL_CALLER_PERSON || dispatch->caller > CALL_CALLER_LOGGED) return false;
+    if (dispatch->caller < CALL_CALLER_PERSON || dispatch->caller > CALL_CALLER_MAX) return false;
     return ev_view_kind(work->view, envelope_slot(tool)) != EV_NO_KIND;
 }
 

@@ -34,7 +34,7 @@ static mcpserve_pending pending_of(const mcpserve_work *work, const mcpserve_tak
     pending.action = call->action;
     pending.tool = call->tool;
     pending.state = state;
-    pending.reader = call->reader;
+    pending.reader = call->service != 0u ? 1u : 0u;
     pending.id_bytes = (uint16_t)parts[MCPSERVE_PART_ID].len;
     pending.version_bytes = (uint16_t)parts[MCPSERVE_PART_VERSION].len;
     pending.method_bytes = (uint16_t)parts[MCPSERVE_PART_METHOD].len;
@@ -92,17 +92,22 @@ static bool someone_waits_on(const mcpserve_calls *calls, core_str_t email) {
     return false;
 }
 
+static bool name_of(const mcpserve_taking *call, core_buf_t *name) {
+    if (call->service == 0u) return caller_name(call->email, false, name);
+    core_buf_put_str(name, core_str_from_cstr(caller_service_name(call->service)));
+    return !core_buf_overflow(name);
+}
+
 static void send_ask(mcpserve_work *work, const mcpserve_taking *call) {
     char name_bytes[NAME_ROOM];
     core_buf_t name;
     caller_ask ask;
     unsigned char *tail = NULL;
     if (!core_buf_init(&name, name_bytes, sizeof name_bytes)) return;
-    if (!caller_name(call->email, call->reader != 0u, &name) && !core_buf_init(&name, name_bytes, sizeof name_bytes)) {
-        return;
-    }
+    if (!name_of(call, &name) && !core_buf_init(&name, name_bytes, sizeof name_bytes)) return;
     memset(&ask, 0, sizeof ask);
-    ask = (caller_ask){work->conn, (uint16_t)call->email.len, (uint16_t)core_buf_len(&name), call->reader, {0}};
+    ask = (caller_ask){work->conn, (uint16_t)call->email.len, (uint16_t)core_buf_len(&name),
+                       call->service != 0u ? 1u : 0u, {0}};
     tail = mcpserve_emit_ask(work->out, &ask, (uint32_t)(call->email.len + core_buf_len(&name)));
     if (tail == NULL) return;
     memcpy(tail, call->email.ptr, call->email.len);

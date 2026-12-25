@@ -33,11 +33,11 @@ That is why the worker must compute the digests first before sending the tool ca
 
 ## Caller gating
 
-Today `call_request.ticket` carries only a caller class (`CALL_CALLER_PERSON = 1`, `CALL_CALLER_READER = 2`,
-`CALL_CALLER_LOGGED = 3`) and a directory `person` id (`uint32_t`), not a cryptographic client identity hash.
+`call_request.ticket` carries only a caller class (1 a person, 2 the reader, 3 a logged caller, 4 the desk worker,
+5 the inbox worker) and a directory `person` id (`uint32_t`), not a cryptographic client identity hash.
 This module fails closed unless all three hold:
 
-- `ticket.caller == CALL_CALLER_READER` (2)
+- `ticket.caller == CALL_CALLER_INBOX` (5)
 - `ticket.person != 0`
 - `SHA-256("inbox:worker:" || u32_le(ticket.person))` is in the allow-list set by `sources.submit_settings` (max 4).
 

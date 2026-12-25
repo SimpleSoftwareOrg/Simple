@@ -20,6 +20,10 @@ A row's index in its array is its `row`; a tool's index is its `call_ticket.tool
 row keeps its index with an empty name. A `NULL` string is written as an empty one. Annotations are
 `DECLARE_READ_ONLY` 1, `DECLARE_DESTRUCTIVE` 2, `DECLARE_IDEMPOTENT` 4, the values of `MCP_TOOL_*`.
 
+`declare_server.services` lists the services besides the reader: identity, address and the exact names of the tools each
+may call (`declare_service_of`, `declare_service_calls`). It is read from the table itself and is in no row, so it is
+neither stored nor hashed.
+
 ## Wire form (stored for good in the event file)
 
 A 16-byte header, then the row's strings in the order above, without terminators and without padding. The

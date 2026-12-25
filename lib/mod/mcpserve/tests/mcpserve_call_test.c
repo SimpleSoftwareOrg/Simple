@@ -118,20 +118,6 @@ static void t_a_reader_is_sent_as_the_reader(ctest_t *test) {
     CHECK_EQ_U64(test, bench_call_of(24)->pending.reader, 1);
 }
 
-static void t_the_desk_and_inbox_workers_are_sent_nowhere(ctest_t *test) {
-    static const char refusal[] = "Refused: this service token is not allowed here.";
-    bench_http http = mcpserve_bench_call(24, NULL, ping_body);
-    for (uint8_t identity = 4; identity <= 5; identity++) {
-        CHECK(test, mcpserve_bench_open());
-        CHECK_EQ_I64(test, bench_known(0, 3, "reader@service.test"), EVTEST_OK);
-        http.check.identity = identity;
-        CHECK_EQ_I64(test, bench_step_http(&http), EVTEST_OK);
-        CHECK(test, mcpserve_bench_answer_has(24, refusal));
-        CHECK_EQ_U64(test, mcpserve_bench_count(BENCH_REQUEST_1), 0);
-        CHECK_EQ_U64(test, mcpserve_bench_count(BENCH_PENDING), 0);
-    }
-}
-
 static void t_a_logged_caller_is_sent_as_logged(ctest_t *test) {
     bench_http http = mcpserve_bench_call(25, known_email, ping_body);
     open_known(test);
@@ -207,7 +193,6 @@ CTEST_SUITE("mcpserve_call", {"a_known_caller_gets_the_envelope", t_a_known_call
             {"the_book_remembers_the_seq_of_its_own_envelope", t_the_book_remembers_the_seq_of_its_own_envelope},
             {"the_pending_record_keeps_the_request", t_the_pending_record_keeps_the_request},
             {"a_reader_is_sent_as_the_reader", t_a_reader_is_sent_as_the_reader},
-            {"the_desk_and_inbox_workers_are_sent_nowhere", t_the_desk_and_inbox_workers_are_sent_nowhere},
             {"a_logged_caller_is_sent_as_logged", t_a_logged_caller_is_sent_as_logged},
             {"a_caller_with_no_sign_in_is_refused_as_today", t_a_caller_with_no_sign_in_is_refused_as_today},
             {"a_forged_caller_gets_a_bare_403", t_a_forged_caller_gets_a_bare_403},

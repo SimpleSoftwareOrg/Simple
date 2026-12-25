@@ -11,11 +11,12 @@ The library is pure: no writable data, no I/O, no allocation, no recursion. It u
 and `caller` catalogs' types only. Every string it reads is a `core_str_t`; it reads no byte at or past `len`, and a
 span with a NULL pointer and a length above 0 is unreadable (never an email, never equal to anything).
 
-## The decision (`caller_admit`)
+## The decision (`caller_admit_services`, `caller_admit`)
 
 The input is the check block, the parts (`email`: the verified email, only on `OK`; `claim`: the unchecked claim,
 only in log mode when not `OK`; `kid` is not read) and the service email of Front's server row. `parts` NULL reads
-as three empty parts. The class is the class of the verdict (today's `tokencheck_class`: `ok` passes; `arg`,
+as three empty parts. `caller_admit_services` takes the addresses of all three services (`caller_emails`), and an empty
+one means that service does not exist here; `caller_admit` is the same call with the reader alone. The class is the class of the verdict (today's `tokencheck_class`: `ok` passes; `arg`,
 `clock`, `no_keys`, `kid_unknown`, `internal` cannot be checked; `not_yet`, `expired` are stale; `email` has no
 email; every other verdict, 16 to 255 included, is forged) and is used only when the stored `verdict_class` equals
 it.
@@ -24,11 +25,11 @@ it.
 |---|---|---|---|
 | `check` NULL, `checked` not 1, `present` not 1, or `mode` not 1 (enforce) or 2 (log) | `NONE` | no caller | none |
 | enforce; class pass; identity 1 (email); email 1 to 254 bytes; not the service email in any ASCII case | `EMAIL` | none | the email |
-| enforce; class pass; identity 1; the service email in any ASCII case | `REFUSED` | reserved email | none |
+| enforce; class pass; identity 1; the address of any of the three services in any ASCII case | `REFUSED` | reserved email | none |
 | enforce; class pass; identity 1; email empty, over 254 bytes or unreadable | `REFUSED` | no email | none |
 | enforce; class pass; identity 1; usable email; service email unreadable (NULL with a length) | `REFUSED` | cannot check | none |
-| enforce; class pass; identity 2 (service reader); service email 1 to 254 bytes | `SERVICE`, `reader` 1 | none | the service email |
-| enforce; class pass; identity 2 and no usable service email, or identity 3 (other service), 4 (desk worker) or 5 (inbox worker) | `REFUSED` | other service | none |
+| enforce; class pass; identity 2 (service reader), 4 (desk worker) or 5 (inbox worker); its own address 1 to 254 bytes | `SERVICE`, `service` the identity | none | that address |
+| enforce; class pass; identity 2, 4 or 5 and no usable address, or identity 3 (other service) | `REFUSED` | other service | none |
 | enforce; class pass; identity 0 or 6 to 255 (m4: none never passes) | `REFUSED` | no email | none |
 | enforce; class forged | `FORGED` | empty (today: a bare 403) | none |
 | enforce; class stale | `REFUSED` | expired | none |
@@ -40,9 +41,10 @@ it.
 | log; verdict not `ok`; claim 1 to 254 bytes, whatever the class (forged included) and even the service email | `EMAIL` | none | the claim |
 | log; verdict not `ok`; claim empty, over 254 bytes or unreadable | `NONE` | no caller | none |
 
-`reserved` is zero, `reader` is 1 only for `SERVICE`, `refusal` is empty for `EMAIL`, `SERVICE` and `FORGED`, and
+`reserved` is zero, `reader` is 1 only for identity 2, `service` is 0 but for `SERVICE`, `refusal` is empty for `EMAIL`, `SERVICE` and `FORGED`, and
 `email` is empty for every other kind; both spans always have a pointer. The email of a pass points into `parts` or
-into `service_email`, never into the library.
+into `service_email`, never into the library. `caller_action_refusal` is the text for a service that calls a tool off its
+list: `Refused: this service token may not use this action. Nothing changed.`
 
 The texts (`access.c` and `caller.c`):
 

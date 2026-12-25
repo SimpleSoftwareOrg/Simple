@@ -12,7 +12,7 @@ typedef struct submit_ask_work {
 
 static bool submit_ask_ticket_valid(const call_request *event) {
     if (event->ticket.tool > CALL_TOOL_MAX || event->ticket.reserved != 0) return false;
-    if (event->ticket.caller < CALL_CALLER_PERSON || event->ticket.caller > CALL_CALLER_LOGGED) return false;
+    if (event->ticket.caller < CALL_CALLER_PERSON || event->ticket.caller > CALL_CALLER_MAX) return false;
     return event->args_bytes <= CALL_ARGS_MAX;
 }
 
@@ -24,7 +24,7 @@ static bool submit_ask_address_own(const ev_view *view, const call_request *even
 }
 
 static bool submit_ask_authorize(submit_ask_run *run) {
-    if (run->call->ticket.caller != CALL_CALLER_READER) return false;
+    if (run->call->ticket.caller != CALL_CALLER_INBOX) return false;
     if (!submit_ask_worker_hash(run->call->ticket.person, run->worker_hash)) return false;
     return submit_ask_worker_allowed(run->book, run->worker_hash);
 }
