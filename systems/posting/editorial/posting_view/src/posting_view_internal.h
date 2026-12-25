@@ -13,6 +13,7 @@
 #include "lib/view/rows/rows.h"
 #include "systems/posting/editorial/drafting/drafting.h"
 #include "systems/posting/editorial/posting_alerts/posting_alerts.h"
+#include "systems/posting/editorial/posting_answer_lines/posting_answer_lines.h"
 #include "systems/posting/editorial/posting_facts/posting_facts.h"
 #include "systems/posting/editorial/posting_lines/posting_lines.h"
 #include "systems/posting/editorial/posting_order/posting_order.h"
@@ -81,8 +82,6 @@ void posting_view_render_where(const posting_view_ctx *ctx);
 void posting_view_append_undrafted(posting_view_buf *buf, const posting_view_facts *facts,
                                    const uint8_t event_id[EDITORIAL_ID_BYTES]);
 uint32_t posting_view_drafts_soon(const posting_view_ctx *ctx);
-void posting_view_put_written(posting_view_buf *buf, const posting_view_ctx *ctx, const posts_entry *entry);
-void posting_view_put_replaced(posting_view_buf *buf, const posting_view_ctx *ctx);
 void posting_view_append_kept(posting_view_buf *buf, const posting_view_ctx *ctx, const posts_entry *entry, core_str_t text);
 void posting_view_render_period(const posting_view_ctx *ctx);
 void posting_view_render_simple(const posting_view_ctx *ctx);
@@ -94,7 +93,6 @@ void posting_view_render_alerts(const posting_view_ctx *ctx);
 void posting_view_render_waiting_all(const posting_view_ctx *ctx);
 bool posting_view_caller_is_owner(const posting_view_ctx *ctx);
 void posting_view_append_messages(posting_view_buf *buf, const posting_view_ctx *ctx);
-void posting_view_append_needs(const posting_view_ctx *ctx, posting_view_buf *buf);
 bool posting_view_is_watched(const posting_view_facts *facts, uint8_t channel);
 void posting_view_put_unseen(posting_view_buf *buf, const posting_view_facts *facts);
 void posting_view_put_seen(posting_view_buf *buf, const posting_view_facts *facts, const publications_channel_view *item);

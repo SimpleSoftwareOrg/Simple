@@ -2,9 +2,7 @@
 
 #include "systems/posting/editorial/answer_words/answer_words.h"
 #include "systems/posting/editorial/approval_words/approval_words.h"
-#include "systems/posting/editorial/posting_fields/posting_fields.h"
 #include "systems/posting/editorial/posting_view/src/posting_view_internal.h"
-#include "systems/posting/editorial/posting_words/posting_words.h"
 #include "systems/posting/editorial/schedule/schedule_choice.h"
 
 static void say_nowhere(posting_view_buf *buf, const posting_view_ctx *ctx, const uint8_t post_id[EDITORIAL_ID_BYTES]) {
@@ -20,21 +18,8 @@ static void say_own(posting_view_buf *buf, const posting_view_ctx *ctx, uint32_t
 }
 
 static bool say_new_place(posting_view_buf *buf, const posting_view_ctx *ctx, const unsigned char *line, size_t len) {
-    static const char refused[] = " 0 57";
-    const size_t head = 32u + sizeof refused - 1u;
-    uint8_t post_id[EDITORIAL_ID_BYTES];
-    posting_lines_moved moved;
-    const posts_entry *entry;
-    if (len <= head + 1u || memcmp(line + 32u, refused, sizeof refused - 1u) != 0 || line[head] != ' ') return false;
-    if (!posting_fields_parse_hex((core_str_t){(const char *)line, 32u}, post_id, sizeof post_id)) return false;
-    if (!posting_lines_read_moved((core_str_t){(const char *)line + head + 1u, len - head - 1u}, &moved)) return false;
-    entry = posts_find(ctx->facts.posts, post_id);
-    posting_view_buf_plain(buf, (const char *)line, 32u);
-    posting_view_buf_cstr(buf, " refused: ");
-    posting_view_buf_cstr(buf, posting_view_reason_text(POSTING_REASON_PLACE_CHANGED));
-    posting_lines_put_moved(buf, &moved, entry == NULL ? (core_str_t){NULL, 0} : drafting_channel_name(ctx->facts.drafting, entry->channel));
-    posting_view_buf_raw(buf, "\n", 1u);
-    return true;
+    return posting_answer_lines_say_new_place(buf, ctx->facts.posts, ctx->facts.drafting,
+                                              (core_str_t){(const char *)line, len});
 }
 
 static void say_shown_day(posting_view_buf *buf, ev_bytes tail, size_t start, size_t end) {
@@ -44,8 +29,7 @@ static void say_shown_day(posting_view_buf *buf, ev_bytes tail, size_t start, si
     for (size_t idx = start + 37u; idx < end; idx++) day = day * 10 + (tail.bytes[idx] - '0');
     if (day == 0) return;
     shown = schedule_choice_day(day);
-    posting_view_buf_cstr(buf, ", and its sheet said ");
-    posting_when_put_day(buf, &shown);
+    posting_answer_lines_put_shown_day(buf, &shown);
 }
 
 static void format_period_line(posting_view_buf *buf, const posting_view_ctx *ctx, const unsigned char *line, size_t len) {
@@ -152,7 +136,7 @@ void posting_view_render_simple(const posting_view_ctx *ctx) {
     if (action == POSTING_TOOL_EDIT) {
         reply = (posting_view_buf){.data = ctx->scratch->show_buf, .cap = POSTING_VIEW_SHOW_MAX};
         answer_words_edited(&reply, ctx->answer, ctx->tail, is_sent_right_now(ctx));
-        posting_view_put_replaced(&reply, ctx);
+        posting_answer_lines_put_replaced(&reply, ctx->facts.content, ctx->facts.posts, ctx->answer);
         answer_words_changed_text(&reply, ctx->answer, ctx->tail);
     } else if (action == POSTING_TOOL_SCHEDULE) {
         render_schedule(&reply, ctx);

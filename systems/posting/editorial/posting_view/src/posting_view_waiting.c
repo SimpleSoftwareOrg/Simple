@@ -111,14 +111,8 @@ void posting_view_note_waiting(const posting_view_facts *facts) {
 }
 
 static size_t count_waiting(const posting_view_facts *facts) {
-    size_t total = 0;
-    for (size_t idx = 0; idx < POSTS_CAP; idx++) {
-        if (facts->order->post_waits[idx] != POSTING_VIEW_GROUP_NONE) total += 1u;
-    }
-    for (size_t idx = 0; idx < PUBLICATIONS_CAP; idx++) {
-        if (facts->order->pub_waits[idx] != POSTING_VIEW_GROUP_NONE) total += 1u;
-    }
-    return total;
+    return posting_answer_lines_count_waiting(facts->order->post_waits, POSTS_CAP,
+                                              facts->order->pub_waits, PUBLICATIONS_CAP);
 }
 
 static void order_waiting(const posting_view_facts *facts, int64_t now_utc) {
@@ -271,9 +265,7 @@ static void render_waiting_page(const posting_view_ctx *ctx, size_t total) {
 }
 
 static void append_waiting_head(posting_view_buf *buf, const posting_view_ctx *ctx, size_t total) {
-    posting_view_buf_cstr(buf, "waiting: ");
-    posting_view_buf_u64(buf, total);
-    posting_view_buf_raw(buf, "\n", 1u);
+    posting_answer_lines_put_waiting_head(buf, total);
     answer_words_drafts_soon(buf, posting_view_drafts_soon(ctx));
     posting_view_put_unseen(buf, &ctx->facts);
 }

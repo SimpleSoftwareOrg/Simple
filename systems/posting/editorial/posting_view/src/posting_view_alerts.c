@@ -1,7 +1,6 @@
 #include <string.h>
 
 #include "systems/posting/editorial/approval_words/approval_words.h"
-#include "systems/posting/editorial/message_number/message_number.h"
 #include "systems/posting/editorial/need_words/need_words.h"
 #include "systems/posting/editorial/posting_view/src/posting_view_internal.h"
 
@@ -21,25 +20,10 @@ static void rank_alerts(const posting_view_ctx *ctx) {
     }
 }
 
-static uint32_t leader_of(const posting_view_order *order, uint8_t channel, uint32_t *members) {
-    uint32_t leader = POSTING_ALERTS_CAP;
-    *members = 0;
-    for (uint32_t slot = 0; slot < POSTING_ALERTS_CAP; slot++) {
-        if (order->draft_member[slot] != channel) continue;
-        *members += 1u;
-        if (leader == POSTING_ALERTS_CAP || order->alert_rank[slot] < order->alert_rank[leader]) leader = slot;
-    }
-    return leader;
-}
-
 static void join_drafts(posting_view_order *order, uint8_t channel) {
-    uint32_t members = 0;
-    uint32_t leader = leader_of(order, channel, &members);
-    for (uint32_t slot = 0; slot < POSTING_ALERTS_CAP; slot++) {
-        if (order->draft_member[slot] != channel) continue;
-        if (members == 1u) order->draft_member[slot] = 0u;
-        else if (slot != leader) order->alert_rank[slot] = POSTING_ORDER_HIDDEN;
-    }
+    posting_answer_lines_draft_join join = {.ranks = order->alert_rank, .out_ranks = order->alert_rank,
+                                              .members = order->draft_member, .cap = POSTING_ALERTS_CAP, .channel = channel};
+    posting_answer_lines_join_drafts(&join);
 }
 
 static size_t order_alerts(const posting_view_ctx *ctx) {
@@ -82,13 +66,7 @@ static bool put_drafts_line(posting_view_buf *buf, const posting_view_ctx *ctx, 
 
 static void format_alert_identity(posting_view_buf *buf, const posting_view_ctx *ctx,
                                   const posting_alert_record *record) {
-    posting_view_buf_cstr(buf, "alert kind=");
-    posting_view_buf_cstr(buf, posting_alerts_kind_name(record->kind));
-    posting_view_buf_id(buf, " subject=", record->subject);
-    posting_alerts_put_place(buf, record, posting_view_event_of(&ctx->facts, record));
-    posting_view_buf_cstr(buf, " severity=");
-    posting_view_buf_cstr(buf, record->severity == POSTING_ALERT_SEVERITY_INFO ? "info" : "person");
-    posting_view_buf_cstr(buf, " reason=");
+    posting_answer_lines_alert_id(buf, record, posting_view_event_of(&ctx->facts, record));
     posting_view_put_alert_reason(buf, &ctx->facts, record);
 }
 
@@ -105,13 +83,10 @@ static void format_alert_names(posting_view_buf *buf, const posting_view_ctx *ct
 static void format_alert_address(posting_view_buf *buf, const posting_view_ctx *ctx,
                                  const posting_alert_record *record) {
     const publications_record *pub = publications_by_id(ctx->facts.pubs, record->subject);
-    core_str_t address = publications_url(ctx->facts.pubs, pub);
-    bool has_address = address.ptr != NULL && address.len > 0;
     if (record->kind != POSTING_ALERT_PUB_ATTENTION) return;
-    if (!has_address && posting_alerts_is_refusal(record->reason)) address = message_number_shown(publications_remote_id(ctx->facts.pubs, pub));
-    if (address.len == 0 || address.ptr == NULL) return;
-    posting_view_buf_cstr(buf, has_address ? " address=" : " message=");
-    posting_view_buf_plain(buf, address.ptr, address.len);
+    posting_answer_lines_alert_addr(buf, publications_url(ctx->facts.pubs, pub),
+                                        publications_remote_id(ctx->facts.pubs, pub),
+                                        posting_alerts_is_refusal(record->reason));
 }
 
 static void posting_view_put_alert_planned(posting_view_buf *buf, const posting_view_ctx *ctx, const posting_alert_record *record) {
@@ -168,11 +143,7 @@ static size_t collect_alert_rows(const posting_view_ctx *ctx, size_t offset, siz
 }
 
 static void append_alerts_header(posting_view_buf *buf, const posting_view_ctx *ctx, size_t total) {
-    posting_view_buf_cstr(buf, "alerts: ");
-    posting_view_buf_u64(buf, total);
-    posting_view_buf_cstr(buf, " dropped=");
-    posting_view_buf_u64(buf, posting_alerts_dropped(ctx->facts.alerts));
-    posting_view_buf_raw(buf, "\n", 1u);
+    posting_answer_lines_put_alerts_head(buf, total, posting_alerts_dropped(ctx->facts.alerts));
 }
 
 void posting_view_render_alerts(const posting_view_ctx *ctx) {

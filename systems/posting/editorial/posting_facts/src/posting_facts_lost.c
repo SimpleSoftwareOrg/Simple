@@ -3,8 +3,8 @@
 #include "systems/posting/editorial/failed_words/failed_words.h"
 #include "systems/posting/editorial/live_words/live_words.h"
 #include "systems/posting/editorial/lost_words/lost_words.h"
-#include "systems/posting/editorial/message_number/message_number.h"
 #include "systems/posting/editorial/need_words/need_words.h"
+#include "systems/posting/editorial/posting_answer_lines/posting_answer_lines.h"
 #include "systems/posting/editorial/posting_facts/posting_facts.h"
 #include "systems/posting/editorial/posting_facts/src/posting_facts_internal.h"
 #include "systems/posting/editorial/sent_place/sent_place.h"
@@ -174,10 +174,8 @@ bool posting_facts_left_online(const posting_view_facts *facts, const posting_al
 
 static void put_left_reason(posting_view_buf *buf, const posting_view_facts *facts, const posting_alert_record *record) {
     const publications_record *old = publications_by_id(facts->pubs, record->subject);
-    core_str_t number = message_number_shown(publications_remote_id(facts->pubs, old));
-    posting_view_buf_cstr(buf, live_words_left(posting_facts_is_double(facts, record)));
-    posting_view_buf_cstr(buf, " old_message=");
-    posting_view_buf_plain(buf, number.ptr, number.len);
+    posting_answer_lines_put_left_reason(buf, posting_facts_is_double(facts, record),
+                                         publications_remote_id(facts->pubs, old));
 }
 
 static void put_step(posting_view_buf *buf, const lost_words_step *step, const uint8_t post_id[EDITORIAL_ID_BYTES]) {
@@ -196,10 +194,7 @@ static void put_left_action(posting_view_buf *buf, const posting_view_facts *fac
     const live_words_case item = posting_facts_live_case(facts, record);
     if (put_gone_action(buf, facts, record) || posting_facts_put_nowhere_change(buf, facts, record)) return;
     if (posting_facts_is_double(facts, record)) {
-        posting_view_buf_part_cstr(buf, POSTING_PART_ACTION, " action=", "resolve");
-        posting_view_buf_part_id(buf, POSTING_PART_PUB, " pub_id=", record->subject);
-        posting_view_buf_part(buf, POSTING_PART_DO, " do=");
-        live_words_typed_step(buf, &item, "delete the old post there by hand, then call resolve with outcome not_online");
+        posting_answer_lines_put_double_left(buf, &item, record->subject);
         return;
     }
     if (item.is_typed == 0 && posting_facts_put_held_action(buf, facts, record)) return;
@@ -219,9 +214,7 @@ static void put_looks(posting_view_buf *buf, const posting_view_facts *facts, co
     sent_words_read(facts->content, record->subject, &event);
     sent_words_put_old(buf, &event);
     if (record->total == 0u) return;
-    posting_view_buf_cstr(buf, "; Simple looked ");
-    posting_view_buf_u64(buf, record->total);
-    posting_view_buf_cstr(buf, record->total == 1u ? " time" : " times");
+    posting_answer_lines_put_looks_count(buf, record->total);
     (void)posting_names_append_time(buf, facts, posting_view_utc(record->last_us), ", last at ");
     posting_view_buf_cstr(buf, ", and could not settle it");
 }
@@ -411,11 +404,7 @@ static lost_words_step text_step(const posting_view_facts *facts, const posting_
 }
 
 static bool put_missed_action(posting_view_buf *buf, const posting_alert_record *record) {
-    if (record->kind != POSTING_ALERT_POST_MISSED) return false;
-    posting_view_buf_part_cstr(buf, POSTING_PART_ACTION, " action=", posting_alerts_action(record->kind, record->reason, true).name);
-    posting_view_buf_part_id(buf, POSTING_PART_OTHER, " post_id=", record->post_id);
-    posting_view_buf_part_cstr(buf, POSTING_PART_DO, " do=", posting_alerts_advice(record->kind));
-    return true;
+    return posting_answer_lines_put_missed_action(buf, record);
 }
 
 void posting_view_put_alert_action(posting_view_buf *buf, const posting_view_facts *facts, const posting_alert_record *shown) {

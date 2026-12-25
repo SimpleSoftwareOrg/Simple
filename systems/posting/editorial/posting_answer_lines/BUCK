@@ -1,0 +1,46 @@
+load("@gate//rules:c.bzl", "c_library", "c_test")
+
+c_library(
+    name = "posting_answer_lines",
+    srcs = glob(["src/*.c"]),
+    headers = ["posting_answer_lines.h"],
+    deps = [
+        "//systems/posting/editorial/alert_lines:alert_lines",
+        "//systems/posting/editorial/alert_words:alert_words",
+        "//systems/posting/editorial/answer_words:answer_words",
+        "//systems/posting/editorial/approval_words:approval_words",
+        "//systems/posting/editorial/message_number:message_number",
+        "//systems/posting/editorial/posting_fields:posting_fields",
+        "//systems/posting/editorial/posting_order:posting_order",
+        "//systems/posting/editorial/posting_words:posting_words",
+        "//systems/posting/editorial/sent_words:sent_words",
+        "//systems/posting/shared/posting_book:posting_book",
+    ],
+    exported_deps = [
+        "//lib/base/core:core",
+        "//lib/mod/io/catalog:catalog",
+        "//systems/posting/editorial/alert_book:alert_book",
+        "//systems/posting/editorial/catalog:catalog",
+        "//systems/posting/editorial/change_held:change_held",
+        "//systems/posting/editorial/drafting_book:drafting_book",
+        "//systems/posting/editorial/live_words:live_words",
+        "//systems/posting/editorial/need_words:need_words",
+        "//systems/posting/editorial/posting_lines:posting_lines",
+        "//systems/posting/editorial/posting_when:posting_when",
+        "//systems/posting/editorial/posts_book:posts_book",
+        "//systems/posting/shared/posting_content:posting_content",
+    ],
+    visibility = ["PUBLIC"],
+)
+
+c_test(
+    name = "posting_answer_lines_test",
+    srcs = ["tests/posting_answer_lines_test.c"],
+    deps = [
+        ":posting_answer_lines",
+        "//systems/posting/editorial/alert_book:alert_book",
+        "//systems/posting/editorial/posting_lines:posting_lines",
+        "//systems/posting/editorial/posting_order:posting_order",
+        "//systems/posting/editorial/posts_book:posts_book",
+    ],
+)
