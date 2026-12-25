@@ -21,10 +21,11 @@ static void append_pub_step(posting_view_buf *buf, const posting_view_facts *fac
 
 static void append_pub_row(posting_view_buf *buf, const posting_view_facts *facts,
                            const publications_channel_view *item) {
+    const pub_marks_books books = {.marks = facts->marks, .follow = facts->follow, .pubs = facts->pubs};
     const posting_answer_lines_pub_row row = {.pub_id = item->pub_id, .revision = item->revision, .channel = item->channel};
     posting_answer_lines_put_pub_prefix(buf, &row);
     if (!posting_view_append_stopped(buf, facts, item->pub_id)) {
-        posting_view_buf_cstr(buf, posting_view_pub_word(facts, item));
+        posting_view_buf_cstr(buf, pub_marks_pub_word(&books, item));
     }
     posting_view_put_seen(buf, facts, item);
     append_pub_step(buf, facts, item);

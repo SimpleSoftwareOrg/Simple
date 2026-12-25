@@ -266,7 +266,8 @@ static void render_waiting_page(const posting_view_ctx *ctx, size_t total) {
 
 static void append_waiting_head(posting_view_buf *buf, const posting_view_ctx *ctx, size_t total) {
     posting_answer_lines_put_waiting_head(buf, total);
-    answer_words_drafts_soon(buf, posting_view_drafts_soon(ctx));
+    answer_words_drafts_soon(buf, drafting_count_soon(ctx->facts.drafting, ctx->facts.content,
+                                                      posting_view_utc(ctx->now_us)));
     posting_view_put_unseen(buf, &ctx->facts);
 }
 
