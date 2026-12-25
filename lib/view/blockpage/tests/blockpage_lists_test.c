@@ -67,7 +67,7 @@ static void t_an_id_that_fits_no_address_has_no_button(ctest_t *test) {
         kit->rows.cut = true;
         CHECK(test, blockpage_kit_write(kit));
         CHECK_EQ_U64(test, json_len(blockpage_kit_at(kit, "b1/nights/rows")), 5);
-        CHECK_EQ_STR(test, blockpage_kit_words(kit, "b1/nights/more/0/words"), "More nights. Ask Claude for the whole list.");
+        CHECK_EQ_STR(test, blockpage_kit_words(kit, "b1/nights/more/0/words"), "There are more nights. Ask Claude for the whole list.");
         CHECK_EQ_U64(test, json_len(blockpage_kit_at(kit, "b1/nights/more/0/next")), 0);
     }
 }
