@@ -80,6 +80,7 @@ bool blockpage_block_name(blockpage_work *work);
 bool blockpage_block_denied(const blockpage_work *work);
 bool blockpage_block_whole(blockpage_work *work);
 bool blockpage_line(blockpage_work *work, const char *why);
+bool blockpage_rule_waits(const blockpage_work *work);
 void blockpage_block_data(blockpage_work *work);
 void blockpage_line_data(blockpage_work *work, core_str_t line, bool open);
 

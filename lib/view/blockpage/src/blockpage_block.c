@@ -51,6 +51,23 @@ bool blockpage_block_name(blockpage_work *work) {
     return sound;
 }
 
+bool blockpage_rule_waits(const blockpage_work *work) {
+    for (uint32_t index = 0; index < work->index; index++) {
+        if (!work->build->pieces[index].quiet) return false;
+    }
+    return work->index > 0;
+}
+
+static void block_rule(blockpage_work *work) {
+    if (work->index == 0) return;
+    if (!blockpage_rule_waits(work)) {
+        frame_put(&work->parts, ",{'id':'_~__rule','component':'Divider'}", work->key);
+        return;
+    }
+    frame_put(&work->parts, ",{'id':'_~__rule','component':'Column','children':{'path':'/~/_rule','componentId':'_~__ruled'}}", work->key);
+    frame_put(&work->parts, ",{'id':'_~__ruled','component':'Divider'}", work->key);
+}
+
 static void block_children(blockpage_work *work) {
     const blockpage_block *block = work->block;
     frame_put(&work->parts, block->quiet ? ",{'id':'_~__body'" : ",{'id':'_~'", work->key);
@@ -66,7 +83,7 @@ static void block_parts(blockpage_work *work) {
     const blockpage_block *block = work->block;
     if (block->quiet) frame_put(&work->parts, ",{'id':'_~','component':'Column','children':{'path':'/~/_seen','componentId':'_~__body'}}", work->key);
     block_children(work);
-    if (work->index > 0) frame_put(&work->parts, ",{'id':'_~__rule','component':'Divider'}", work->key);
+    block_rule(work);
     if (!block->self_titled || work->denied) frame_put(&work->parts, block_title, work->key);
     frame_put(&work->parts, block_state, work->key);
     if (work->denied) return;
@@ -143,7 +160,7 @@ static void block_line_parts(blockpage_work *work, bool open) {
     frame_put(&work->parts, ",{'id':'_~','component':'Column','align':'start','children':[", work->key);
     if (work->index > 0) frame_put(&work->parts, "'_~__rule',", work->key);
     frame_put(&work->parts, open ? "'_~__line','_~__open']}" : "'_~__line']}", work->key);
-    if (work->index > 0) frame_put(&work->parts, ",{'id':'_~__rule','component':'Divider'}", work->key);
+    block_rule(work);
     frame_put(&work->parts, ",{'id':'_~__line','component':'Text','juiVerbatim':true,'text':{'@path':'/~/_line'}}", work->key);
     if (!open) return;
     frame_put(&work->parts, block_open, work->key);
