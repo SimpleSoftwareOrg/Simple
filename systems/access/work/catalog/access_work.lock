@@ -242,4 +242,14 @@ range field conn 4294967296 9223372036854775807
 range field digest_key 1 65535
 range field reason 1 6
 range field spare_byte 0 0
-head 46 e78c81d69638b20d22258cac52284dd256519aaa7c2f3ef2ebba745f400c3c9a
+46 work.answered e15e38cbe3a69d93972801c0ccd7bc6ca13f9e24dae3a075d14f3ed0b340ee1a
+range field call.ticket.tool 0 159
+range field call.ticket.caller 1 5
+range field call.address.system 1 16
+range field call.address.slot 1 5
+range field call.args_bytes 0 65472
+range field text_bytes 0 4096
+range field outcome 1 8
+range field refusal 0 20
+range field spare 0 0
+head 47 4322ccbccf8a6443e80c4ac8ab0e279457e25dbb9ac77e22761449c4278ea780
