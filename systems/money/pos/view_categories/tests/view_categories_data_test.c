@@ -47,14 +47,14 @@ static void view_categories_data_check_column(ctest_t *test, const rows_field *c
 
 static void view_categories_data_table_spec(ctest_t *test) {
     static const rows_field expected[8] = {
-        {"id", 4, 1, ROWS_COLUMN_IDENTITY, 3, 1, {0}, "Number"},
-        {"open", 4, 2, ROWS_COLUMN_LINK, 1, 1, {0}, "Open"},
-        {"name", 4, 3, ROWS_COLUMN_WORDS, 1, 1, {0}, "Category"},
-        {"on_sale", 4, 4, ROWS_COLUMN_NUMBER, 1, 1, {0}, "On sale"},
-        {"retired", 4, 5, ROWS_COLUMN_NUMBER, 2, 1, {0}, "Not on sale"},
-        {"order", 4, 6, ROWS_COLUMN_NUMBER, 3, 1, {0}, "Order"},
-        {"sync", 4, 7, ROWS_COLUMN_STATE, 2, 1, {0}, "Till"},
-        {"why", 4, 8, ROWS_COLUMN_WORDS, 3, 1, {0}, "What the till said"},
+        {"id", 4, 1, ROWS_COLUMN_IDENTITY, 3, 1, {0}, "Number", NULL},
+        {"open", 4, 2, ROWS_COLUMN_LINK, 1, 1, {0}, "Open", NULL},
+        {"name", 4, 3, ROWS_COLUMN_WORDS, 1, 1, {0}, "Category", NULL},
+        {"on_sale", 4, 4, ROWS_COLUMN_NUMBER, 1, 1, {0}, "On sale", NULL},
+        {"retired", 4, 5, ROWS_COLUMN_NUMBER, 2, 1, {0}, "Not on sale", NULL},
+        {"order", 4, 6, ROWS_COLUMN_NUMBER, 3, 1, {0}, "Order", NULL},
+        {"sync", 4, 7, ROWS_COLUMN_STATE, 2, 1, {0}, "Till", NULL},
+        {"why", 4, 8, ROWS_COLUMN_WORDS, 3, 1, {0}, "What the till said", NULL},
     };
     CHECK(test, rows_table_sound(&view_categories_list_table));
     CHECK(test, rows_table_told(&view_categories_list_table));
