@@ -19,12 +19,12 @@ typedef struct kit_news {
     bool early;
 } kit_news;
 
-placesim_plan *kit_begin(void);
-placesim_plan *kit_plan(void);
-placesim_machine *kit_machine(uint32_t processor_milli, uint32_t speed_milli);
-placesim_job *kit_job(uint64_t asked_ms, uint32_t run_ms, uint32_t processor_ms);
-placesim_rc kit_run(placesim_result *result);
-const kit_news *kit_heard(void);
-demand kit_expect_100(void *context, const placesim_question *question);
+placesim_plan *placesim_kit_begin(void);
+placesim_plan *placesim_kit_plan(void);
+placesim_machine *placesim_kit_machine(uint32_t processor_milli, uint32_t speed_milli);
+placesim_job *placesim_kit_job(uint64_t asked_ms, uint32_t run_ms, uint32_t processor_ms);
+placesim_rc placesim_kit_run(placesim_result *result);
+const kit_news *placesim_kit_heard(void);
+demand placesim_kit_expect_100(void *context, const placesim_question *question);
 
 #endif

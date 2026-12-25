@@ -1,4 +1,5 @@
 #include <stdbool.h>
+#include <stddef.h>
 #include <stdint.h>
 
 #include "lib/sim/placesim/src/placesim_internal.h"
@@ -19,11 +20,12 @@ static bool fits_an_empty_machine(const placesim *sim, const placerule_job *job)
 }
 
 void placesim_enter(placesim *sim, uint32_t job) {
-    const placesim_state *state = &sim->jobs[job];
+    placesim_state *state = &sim->jobs[job];
     const placesim_prognosis *prognosis = &sim->plan->prognosis;
     placesim_question question = {sim->now_ms, job, state->allowed_memory_kib, state->allowed_space_kib};
     demand expected = prognosis->expect(prognosis->context, &question);
     placerule_job *place = &sim->waiting[sim->waiting_count];
+    state->expected_run_ms = expected.run_ms;
     expected.safe_memory_kib = raised(expected.safe_memory_kib, state->allowed_memory_kib, sim->largest_memory_kib);
     expected.safe_space_kib = raised(expected.safe_space_kib, state->allowed_space_kib, sim->largest_space_kib);
     *place = (placerule_job){.number = job, .processor_ms = expected.processor_ms};
@@ -50,6 +52,22 @@ static bool fits_a_waiting_job(const placesim *sim, const placerule_machine *see
     return false;
 }
 
+static placerule_answer choose(placesim *sim, const placerule_question *question) {
+    const placesim_moving *moving = sim->plan->moving;
+    placesim_choice choice = {.place = *question, .missing_bytes = sim->missing_bytes, .link_bytes_per_s = sim->link_bytes_per_s};
+    uint32_t job = question->job.number;
+    uint32_t set;
+    if (moving == NULL || moving->place == NULL) return sim->plan->rule.place(question);
+    set = moving->inputs[job].set;
+    choice.input_bytes = set == 0 ? 0 : (uint64_t)moving->set_kib[set - 1u] * PLACESIM_KIB;
+    choice.run_ms = sim->jobs[job].expected_run_ms;
+    for (uint32_t index = 0; index < question->count; index++) {
+        sim->missing_bytes[index] = placesim_files_missing(sim, index, job);
+        sim->link_bytes_per_s[index] = placesim_free_link(sim, index);
+    }
+    return moving->place(&choice);
+}
+
 void placesim_place(placesim *sim) {
     placerule_question question = {.machines = sim->seen, .count = sim->plan->machine_count};
     uint32_t left = 0;
@@ -57,7 +75,7 @@ void placesim_place(placesim *sim) {
     for (uint32_t index = 0; index < sim->waiting_count; index++) {
         placerule_answer answer;
         question.job = sim->waiting[index];
-        answer = sim->plan->rule.place(&question);
+        answer = choose(sim, &question);
         if (answer.machine < question.count) {
             placesim_begin(sim, answer.machine, &question.job);
             continue;
