@@ -145,7 +145,7 @@ static void view_shifts_data_minutes(rows *builder, uint8_t key, int64_t utc) {
 }
 
 static void view_shifts_data_clocks(rows *builder, const shifts_person_shift *item) {
-    int32_t night = words_shown_day(item->event.start_utc, VENUE_CALENDAR_UTC_OFFSET_S);
+    int32_t night = view_shifts_night_of(&item->event);
     if (item->event.state == SHIFTS_STATE_ORPHAN) return;
     rows_unsigned_data(builder, VIEW_SHIFTS_KEY_NIGHT, night < 0 ? 0u : (uint64_t)night);
     view_shifts_data_minutes(builder, VIEW_SHIFTS_KEY_START, item->shift.start_utc);
@@ -167,8 +167,8 @@ static void view_shifts_data_link(rows *builder, const shifts_event *event) {
     char place[MINE_TEXT_BYTES];
     char date[WORDS_DATE_BYTES];
     core_buf_t words;
-    int32_t night = words_shown_day(event->start_utc, VENUE_CALENDAR_UTC_OFFSET_S);
     if (event->calendar == NULL) return;
+    int32_t night = view_shifts_night_of(event);
     (void)core_buf_init(&words, place, sizeof place);
     core_buf_put_str(&words, core_str_from_cstr("night:"));
     core_buf_put_str(&words, (core_str_t){date, words_date_text(night, date, sizeof date)});

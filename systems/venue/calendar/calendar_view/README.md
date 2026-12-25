@@ -151,7 +151,9 @@ until 09:00, and an event at 11:00 is never one of the evening before. What has 
 YYYY-MM-DD, `night`, `day_words`, `count`, the links `earlier` and `later` with `earlier_words` and `later_words`), a list `calm` with one
 sentence when there is no event, and a list `events` with at most 8 of them by start, each with its `tickets` and `notes`. The rest is counted.
 
-- An event belongs to the night of `words_span_day`: the day of its start, a day beginning at 07:00; while it runs, today.
+- An event has one fixed night: the day of its start, a day beginning at 07:00, also while it runs. `night`, the link `to` of a coming
+  event, `earlier`, `later` and `shifts.mine` all use it, so a link opens a night that has the event. A block of tonight that shows an event
+  still running from the night before says so in its own words (`day_words` of `calendar.upcoming`).
 - All events of the night are there, also drafts, hidden and cancelled ones, each with its state, as `find_events` tells them. `over` is set
   once the event has ended.
 - `earlier` and `later` are the nearest nights within 62 with an event that is published, over or cancelled; else the day before and after.

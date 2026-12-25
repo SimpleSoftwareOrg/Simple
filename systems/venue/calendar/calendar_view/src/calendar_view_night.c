@@ -89,9 +89,8 @@ typedef struct calendar_view_night_around {
     uint8_t reserved[6];
 } calendar_view_night_around;
 
-static int32_t calendar_view_night_of(const calendar_view_night_read *read, const venue_calendar_entry *event) {
-    words_span span = {.start_utc = event->core.start_utc, .end_utc = event->core.end_utc};
-    return words_span_day(span, read->now_utc, VENUE_CALENDAR_UTC_OFFSET_S);
+static int32_t calendar_view_night_of(const venue_calendar_entry *event) {
+    return words_shown_day(event->core.start_utc, VENUE_CALENDAR_UTC_OFFSET_S);
 }
 
 static void calendar_view_night_take_side(calendar_view_night_around *around, int32_t night, int32_t day) {
@@ -113,7 +112,7 @@ static calendar_view_night_around calendar_view_night_look_around(const calendar
     for (size_t index = 0; index < total; index++) {
         const venue_calendar_entry *event = read->scratch->events[index];
         uint8_t status = event->core.status;
-        int32_t day = calendar_view_night_of(read, event);
+        int32_t day = calendar_view_night_of(event);
         if (status < VENUE_CALENDAR_STATUS_PUBLISHED || status > NIGHT_STATUS_CANCELLED) continue;
         calendar_view_night_take_side(&around, night, day);
         if (status == VENUE_CALENDAR_STATUS_PUBLISHED && day > night && around.next == NULL) around.next = event;
@@ -125,7 +124,7 @@ static size_t calendar_view_night_keep(const calendar_view_night_read *read, siz
     const venue_calendar_entry **events = read->scratch->events;
     size_t kept = 0;
     for (size_t index = 0; index < total; index++) {
-        if (calendar_view_night_of(read, events[index]) != read->night) continue;
+        if (calendar_view_night_of(events[index]) != read->night) continue;
         events[kept] = events[index];
         kept++;
     }
@@ -189,7 +188,7 @@ static void calendar_view_night_put_calm(rows *builder, const calendar_view_nigh
         core_buf_put_str(&out, core_str_from_cstr(" Next: "));
         core_buf_put_str(&out, calendar_view_night_title(next));
         core_buf_put_str(&out, core_str_from_cstr(", "));
-        calendar_view_night_put_day_words(&out, &words, calendar_view_night_of(read, next));
+        calendar_view_night_put_day_words(&out, &words, calendar_view_night_of(next));
         core_buf_put_char(&out, '.');
     }
     rows_begin(builder, CALENDAR_VIEW_SHAPE_NIGHT_CALM);

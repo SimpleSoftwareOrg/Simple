@@ -169,12 +169,11 @@ static void t_the_arrows_reach_sixty_two_nights(ctest_t *test) {
     CHECK(test, night_says("2027-04-08", "2026-12-04 12:00:00", "\"earlier\":\"night:2027-04-07\""));
 }
 
-static void t_new_year_s_night_keeps_its_day_while_it_runs(ctest_t *test) {
+static void t_new_year_s_night_is_the_night_of_its_start_also_while_it_runs(ctest_t *test) {
     CHECK(test, vb_standard() && night_event(1, "2026-12-31 22:00:00", "2027-01-01 09:00:00", "New year") != NULL);
     CHECK(test, night_says("2026-12-31", "2027-01-01 06:59:59", "\"title\":\"New year\""));
-    CHECK(test, night_says("2027-01-01", "2027-01-01 08:00:00", "\"title\":\"New year\""));
-    CHECK(test, night_says("2026-12-31", "2027-01-01 08:00:00", "\"events\":[]"));
-    CHECK(test, night_says("2026-12-31", "2027-01-01 09:00:00", "\"title\":\"New year\""));
+    CHECK(test, night_says("2026-12-31", "2027-01-01 08:00:00", "\"title\":\"New year\""));
+    CHECK(test, night_says("2027-01-01", "2027-01-01 08:00:00", "\"events\":[]"));
     CHECK(test, night_says("2026-12-30", "2026-12-30 12:00:00", "\"later_words\":\"Thu 31 Dec\""));
     CHECK(test, night_says("2027-01-02", "2026-12-30 12:00:00", "\"day_words\":\"Sat 2 Jan 2027\""));
 }
@@ -216,6 +215,6 @@ CTEST_SUITE("calendar_view_night_rows",
             {"a_night_with_nothing_after_it_is_only_calm", t_a_night_with_nothing_after_it_is_only_calm},
             {"the_arrows_pass_over_drafts_and_hidden_nights", t_the_arrows_pass_over_drafts_and_hidden_nights},
             {"the_arrows_reach_sixty_two_nights", t_the_arrows_reach_sixty_two_nights},
-            {"new_year_s_night_keeps_its_day_while_it_runs", t_new_year_s_night_keeps_its_day_while_it_runs},
+            {"new_year_s_night_is_the_night_of_its_start_also_while_it_runs", t_new_year_s_night_is_the_night_of_its_start_also_while_it_runs},
             {"the_change_of_clocks_moves_no_hour", t_the_change_of_clocks_moves_no_hour},
             {"a_question_that_is_not_whole_gives_nothing", t_a_question_that_is_not_whole_gives_nothing})

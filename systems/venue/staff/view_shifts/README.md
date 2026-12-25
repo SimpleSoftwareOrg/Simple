@@ -109,11 +109,11 @@ the state and the time it is given; the columns are `view_shifts_mine_table`: `e
 ("21:00 to 06:00"), `position`, `id` (event, position and slot with dots), `night` (the day of the event's start, a day beginning at
 07:00), `start` and `end` (minutes after local midnight), `state` (`planned`, `cancelled`, `gone`), `overlap`, `to` (`night:<day>`),
 `work_words` ("You work: barman, 21:00 to 06:00") and a list `notes` with the sentences on a cancelled or gone event and on an
-overlap. An event that is gone has no `night`, `start`, `end` or `to`. Every column is of the open class; pay and notes on a shift are
+overlap. An event that is gone has no `to`, and one that was removed before it started has no `night`, `start` or `end`. Every column is of the open class; pay and notes on a shift are
 neither a column nor a byte of the rows. A cancelled event says so in its title as well.
 
 With `from_night` and `to_night` both 0 the rows are the shifts from now on, in the order of `my_shifts`. Else they are those of the
-events of these nights (`words_span_day`: while an event runs it belongs to today), and the events that are gone only when more than
+events of these nights (an event has one fixed night, the day of its start in the calendar, a day beginning at 07:00), and the events that are gone only when more than
 one night is asked for. False when `from_night` is after `to_night`, when they are more than 62 nights, or outside 0 to 84005, and
 for person 0. It writes at most `rows` of them and counts the rest (`rows_rest`). It is a fill of its own: the text of `my_shifts`
 is not touched.

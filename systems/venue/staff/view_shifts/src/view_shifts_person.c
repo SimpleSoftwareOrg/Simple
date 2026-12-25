@@ -65,13 +65,16 @@ size_t view_shifts_collect_upcoming(const view_shifts_subject *subject, uint32_t
     return found;
 }
 
+int32_t view_shifts_night_of(const shifts_event *event) {
+    int64_t start = event->calendar == NULL ? event->start_utc : event->calendar->core.start_utc;
+    return words_shown_day(start, VENUE_CALENDAR_UTC_OFFSET_S);
+}
+
 static size_t view_shifts_keep_days(const view_shifts_subject *subject, size_t found, int32_t from_night,
                                     int32_t to_night) {
     size_t kept = 0;
     for (size_t index = 0; index < found && index < VIEW_SHIFTS_MINE_CAP; index++) {
-        const shifts_event *event = &subject->scratch->mine[index].event;
-        words_span span = {.start_utc = event->start_utc, .end_utc = event->end_utc};
-        int32_t day = words_span_day(span, subject->now_utc, VENUE_CALENDAR_UTC_OFFSET_S);
+        int32_t day = view_shifts_night_of(&subject->scratch->mine[index].event);
         if (day < from_night || day > to_night) continue;
         subject->scratch->mine[kept] = subject->scratch->mine[index];
         kept++;

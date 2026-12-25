@@ -128,16 +128,14 @@ static void t_an_event_not_yet_published_is_listed_as_in_the_text(ctest_t *test)
     CHECK(test, nights_holds(nights_of("2026-12-04", "2026-12-04"), "\"state\":\"cancelled\""));
 }
 
-static void t_new_year_s_shift_keeps_to_its_night_while_it_runs(ctest_t *test) {
+static void t_new_year_s_shift_is_on_the_night_of_its_start_while_it_runs(ctest_t *test) {
     vb_event_spec year = {VB_LOUNGE, "2026-12-31", 22, 0, 900, "New year", NULL, 1};
     CHECK(test, nights_one(&year));
     view_shifts_mine_read read = nights_read(VB_SAM, "2026-12-31");
     CHECK(test, nights_holds(nights_between(&read, "2026-12-31", "2026-12-31"), "\"night\":20818,"));
     read.now_utc = vb_local("2027-01-01", 8, 0);
-    CHECK(test, nights_holds(nights_between(&read, "2027-01-01", "2027-01-01"), "New year"));
-    CHECK(test, strcmp(nights_between(&read, "2026-12-31", "2026-12-31"), "[]") == 0);
-    read.now_utc = vb_local("2027-01-01", 13, 0);
-    CHECK(test, nights_holds(nights_between(&read, "2026-12-31", "2026-12-31"), "New year"));
+    CHECK(test, nights_holds(nights_between(&read, "2026-12-31", "2026-12-31"), "\"to\":\"night:2026-12-31\""));
+    CHECK(test, strcmp(nights_between(&read, "2027-01-01", "2027-01-01"), "[]") == 0);
 }
 
 static void t_a_start_after_midnight_belongs_to_the_night_before(ctest_t *test) {
@@ -173,7 +171,7 @@ CTEST_SUITE("view_shifts_mine_nights",
             {"nobody_sees_the_shift_of_another", t_nobody_sees_the_shift_of_another},
             {"nights_are_one_to_sixty_two", t_nights_are_one_to_sixty_two},
             {"an_event_not_yet_published_is_listed_as_in_the_text", t_an_event_not_yet_published_is_listed_as_in_the_text},
-            {"new_year_s_shift_keeps_to_its_night_while_it_runs", t_new_year_s_shift_keeps_to_its_night_while_it_runs},
+            {"new_year_s_shift_is_on_the_night_of_its_start_while_it_runs", t_new_year_s_shift_is_on_the_night_of_its_start_while_it_runs},
             {"a_start_after_midnight_belongs_to_the_night_before", t_a_start_after_midnight_belongs_to_the_night_before},
             {"the_change_of_clocks_moves_no_hour_of_a_shift", t_the_change_of_clocks_moves_no_hour_of_a_shift},
             {"two_shifts_at_once_are_told_as_an_overlap", t_two_shifts_at_once_are_told_as_an_overlap})
