@@ -3,8 +3,10 @@ load("@gate//rules:c.bzl", "c_fuzz", "c_library", "c_test")
 c_library(
     name = "askbook",
     srcs = [
+        "src/askbook_alone.c",
         "src/askbook_apply.c",
         "src/askbook_enter.c",
+        "src/askbook_grant.c",
         "src/askbook_settle.c",
         "src/askbook_withdraw.c",
     ],
@@ -22,6 +24,13 @@ c_library(
     exported_deps = [":askbook"],
 )
 
+c_library(
+    name = "askbook_grant_kit",
+    srcs = ["tests/askbook_grant_kit.c"],
+    headers = ["tests/askbook_grant_kit.h"],
+    exported_deps = [":askbook_kit"],
+)
+
 c_test(name = "askbook_enter_test", srcs = ["tests/askbook_enter_test.c"], deps = [":askbook_kit"])
 
 c_test(name = "askbook_silence_test", srcs = ["tests/askbook_silence_test.c"], deps = [":askbook_kit"])
@@ -34,4 +43,14 @@ c_test(name = "askbook_agent_test", srcs = ["tests/askbook_agent_test.c"], deps 
 
 c_test(name = "askbook_withdraw_test", srcs = ["tests/askbook_withdraw_test.c"], deps = [":askbook_kit"])
 
+c_test(name = "askbook_grant_test", srcs = ["tests/askbook_grant_test.c"], deps = [":askbook_grant_kit"])
+
+c_test(name = "askbook_standing_test", srcs = ["tests/askbook_standing_test.c"], deps = [":askbook_grant_kit"])
+
+c_test(name = "askbook_alone_test", srcs = ["tests/askbook_alone_test.c"], deps = [":askbook_grant_kit"])
+
+c_test(name = "askbook_name_test", srcs = ["tests/askbook_name_test.c"], deps = [":askbook_grant_kit"])
+
 c_fuzz(name = "askbook_fuzz", srcs = ["tests/askbook_fuzz.c"], deps = [":askbook"])
+
+c_fuzz(name = "askbook_grant_fuzz", srcs = ["tests/askbook_grant_fuzz.c"], deps = [":askbook"])

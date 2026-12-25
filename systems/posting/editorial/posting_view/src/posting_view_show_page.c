@@ -76,6 +76,7 @@ static void show_get_place(const void *raw, uint32_t index, posting_page_show_pl
     *place = (posting_page_show_place){.channel_name = post_names_channel(facts->drafting, pub_view->channel),
                                        .address = pub_view->url,
                                        .since = rec != NULL ? posting_view_utc(rec->changed_us) : 0,
+                                       .version = pub_view->revision,
                                        .channel = pub_view->channel,
                                        .group = slot < PUBLICATIONS_CAP ? facts->order->pub_waits[slot] : 0u,
                                        .pub_state = pub_view->state};

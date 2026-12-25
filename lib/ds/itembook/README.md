@@ -3,8 +3,8 @@
 Everything that is to be done, in one book: a tree of items, what waits for what, and how a thing was closed. A large
 thing is an item with children. Pure, no clock. The state is a fold over facts, and a refused fact changes no byte.
 
-The memory belongs to the caller: `itembook` points at one `itembook_state` (2,146,328 bytes) and `capacity` rows (424
-bytes each, at most 32,768 count). With all rows the book has 16,039,960 bytes (computed). Both are plain data, all zero
+The memory belongs to the caller: `itembook` points at one `itembook_state` (2,244,640 bytes) and `capacity` rows (488
+bytes each, at most 32,768 count). With all rows the book has 18,235,424 bytes (computed). Both are plain data, all zero
 is the empty book. The caller may read the rows.
 
 | Fact | What it does | Refused when |
@@ -17,6 +17,13 @@ is the empty book. The caller may read the rows.
 | `itembook_needs` | an item waits for another one for one reason, or no longer for this reason | one of the two is unknown or closed, reason not 1 to 16, the pair has this reason already (or does not have it), a ring, a limit |
 | `itembook_closed` | says how, when and which other item | unknown, closed, unknown how, a child is open |
 | `itembook_sweep` | takes out whole trees that were closed more than 7 days ago, gives the number of items | |
+| `itembook_step_started` | marks a step as running on an open item | key without `seq`, unknown, closed, note, parked goal, empty root, stuck, step known, steps full |
+| `itembook_step_ended` | ends a running step, adds use to item and root, counts faults | unknown, closed, unknown `costs`, step not open or for another item |
+| `itembook_limited` | sets token, money and minute limits of an open item | unknown, closed, note |
+| `itembook_goes_on` | gives new tries of both kinds after a fault limit | unknown, closed, nothing to ask |
+| `itembook_goal_opened` | opens an item, and for a goal may park an open goal in the same fact | as `itembook_opened`, no such goal, goals full |
+| `itembook_goal_parked` | parks an open goal | unknown, closed, no such goal |
+| `itembook_goal_resumed` | resumes a parked goal, optionally parking another open goal | unknown, closed, no such goal, goals full |
 
 What stays how long:
 
@@ -36,6 +43,8 @@ What stays how long:
 | items below one root, open and closed, without the root | 64 | `ITEMBOOK_TREE_FULL` |
 | pairs "waits for" | 8,192 | `ITEMBOOK_PAIRS_FULL` |
 | causes of closed items | 16,384 | none, the one with the earliest close goes, or does not come in |
+| running steps | 4,096 | `ITEMBOOK_STEPS_FULL` |
+| open goals | 4 | `ITEMBOOK_GOALS_FULL` |
 
 - **Rows.** A closed item keeps its row until its tree leaves. So the caller needs rows for the open items and for all
   that is closed in a week.
@@ -80,13 +89,40 @@ What stays how long:
 - **Seven days** count from the latest close in the tree. At exactly 7 days it still stays.
 - **Private.** A child of a private item is entered as private, whatever the fact says. Sight 0 is private.
 
-Tries, limits of tokens and time, and which item comes next: not here.
+## Tries, limits and goals
+
+- **A step is started and ended.** Its end counts once: a second end, or one for a step that never began, is refused. A
+  key of a step is used once while the step is running; after it ends or its item closes, the book no longer knows it. A
+  close forgets the steps that run; whoever wants their figures ends them first.
+- **Tries.** A fault of the work costs one of 3, a fault from outside one of 5, all else none. The counts only grow.
+  "Goes on" gives new tries of both kinds, counted from there. It also counts while the root is empty or a goal above
+  is parked.
+- **Limits.** Tokens and minutes hold. Money is only kept: it stops nothing, its hard limit is a purse elsewhere. All
+  ones is "no limit" in a limit and "not known" in a figure; it is never added. A new item has no limit: the caller
+  gives it one.
+- **The root pays for all.** Each end is added to its item and to the root of the tree, not to the levels between. When
+  the root is empty nothing below it starts, and only the root asks. What an item below has to ask comes when the root
+  has room again.
+- **`itembook_asks`** gives the one question that is due: faults of the work, faults from outside, tokens, minutes, in
+  this order. The first two are answered by "goes on", the last two by a new limit.
+- **`itembook_may_start`** says whether a step may start, with the reason, and `itembook_step_started` obeys it. It
+  does not look at "waits for". A step that runs is never touched.
+- **`itembook_left`** gives the smaller of what the item and its root have left. Minutes are rounded up, so 0 means at
+  the limit.
+- **Goals.** At most 4 are open (`goals` in `itembook`, 0 means 4). A fifth names the one that is parked for it, in the
+  same fact. A parked goal holds all below it and asks nothing. The setting takes part in the fold: whoever folds old
+  facts again must not use a smaller one than was in force then.
+- **A note** is kept, never starts and takes no limit.
 
 `tests/itembook_open_test.c` covers opening and the table, `tests/itembook_stage_test.c` the open stages,
 `tests/itembook_words_test.c` new words and the same book twice, `tests/itembook_reason_test.c` the reasons of a pair,
 `tests/itembook_version_test.c` the version of a close, `tests/itembook_limits_test.c` each limit,
 `tests/itembook_wait_test.c` waiting and rings, `tests/itembook_close_test.c` closing, `tests/itembook_sweep_test.c` the
 seven days, `tests/itembook_cause_test.c` causes and the 30 days, `tests/itembook_double_test.c` who waits after a
-double. `tests/itembook_fuzz.c` applies random facts to 80 rows and compares rings, parents, counts, sweeps, causes,
-versions, stages, lengths of words and who waits for which reasons with a plain search; the applied facts alone must
-give the same bytes again.
+double, `tests/itembook_tries_test.c` tries and running steps, `tests/itembook_spend_test.c` limits and root spending,
+`tests/itembook_goal_test.c` open goals, parking and notes, `tests/itembook_stop_test.c` stopping and continuing at
+every fact. `tests/itembook_fuzz.c` applies random facts to 80 rows and compares rings, parents, counts, sweeps,
+causes, versions, stages, lengths of words and who waits for which reasons with a plain search; the applied facts alone
+must give the same bytes again. `tests/itembook_use_fuzz.c` applies random step, try, limit and goal facts to 16 rows
+and checks every row figure, open goal count, running step count, `itembook_may_start`, `itembook_asks` and
+`itembook_left` against a plain model; the applied facts alone must give the same bytes again.

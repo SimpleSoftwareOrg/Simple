@@ -153,7 +153,8 @@ void posting_view_send_show_page(const posting_view_ctx *ctx, posting_view_buf *
         .prices = scratch->show_prices, .prices_cap = sizeof scratch->show_prices,
         .ticket = scratch->show_ticket, .ticket_cap = sizeof scratch->show_ticket,
         .pic_addr = scratch->show_pic_addr[0], .pic_addr_cap = sizeof scratch->show_pic_addr[0],
-        .place_chan = scratch->show_place_chan[0], .place_chan_cap = sizeof scratch->show_place_chan[0]};
+        .place_chan = scratch->show_place_chan[0], .place_chan_cap = sizeof scratch->show_place_chan[0],
+        .work = ctx->show_work};
     posting_page_show_source src = {.input = input, .sheet = sheet, .room = &room};
     rows_reply reply = {.fill_data = posting_page_fill_show, .subject = &src,
                         .table = &posting_columns_show_table};

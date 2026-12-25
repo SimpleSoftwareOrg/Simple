@@ -67,7 +67,8 @@ static void begin_for(askbook_kind kind, uint32_t project) {
 static void t_a_team_settles_live_only_for_you(ctest_t *test) {
     static const askbook_answer words[] = {ASKBOOK_YES, ASKBOOK_SEND_BACK};
     for (uint32_t index = 0; index < sizeof words / sizeof words[0]; index++) {
-        askbook_fact fact = kit_word(FIRST, words[index]);
+        static askbook_fact fact;
+        fact = kit_word(FIRST, words[index]);
         begin_for(ASKBOOK_LIVE_ONLY_FOR_YOU, KIT_PROJECT);
         fact.person = KIT_OTHER;
         refused(test, &fact, ASKBOOK_MAY_NOT);
