@@ -1,0 +1,235 @@
+lock 1 faults.fault 1
+0 fault.opened 6d0a99e11fba86bb469372ac71e977c168834e9d1e9ade5838ac621e89c558bc
+range field item.seq 1 9223372036854775807
+range field item.cluster 1 4294967295
+range field item.epoch 1 4294967295
+range field back.seq 0 9223372036854775807
+range field back.cluster 0 4294967295
+range field back.epoch 0 4294967295
+range field project 1 4294967295
+range field item_number 1 4294967295
+range field when 1 8
+range field seen 0 16
+range field origin 1 4
+range field public 0 1
+range field later_1 0 0
+1 fault.refused bdf0e36d998729c0fda557d6b0ea683095db166e9eb101a150d0a75ddad5de74
+range field opened 1 9223372036854775807
+range field item.seq 1 9223372036854775807
+range field item.cluster 1 4294967295
+range field item.epoch 1 4294967295
+range field project 1 4294967295
+range field reason 1 16
+range field when 1 8
+range field public 0 1
+range field later_1 0 0
+2 fault.kinded fd35bf0d3d9ec117a2a16580b4e20560e8c942c8ca8160af31a2a6df477e7184
+range field fault 1 9223372036854775807
+range field writer 0 9223372036854775807
+range field run 0 9223372036854775807
+range field person 0 4294967295
+range field name_bytes 1 120
+range field tree_form 0 3
+range field written_by 1 8
+range field said_by 1 3
+range field origin 1 4
+range field later_1 0 0
+range field later_2 0 0
+3 fault.answered a57bb23de382b3dea85737c553969fc0d6a78a3e6e3eba2681aa56f843b122a1
+range field fault 1 9223372036854775807
+range field item.seq 1 9223372036854775807
+range field item.cluster 1 4294967295
+range field item.epoch 1 4294967295
+range field run 0 9223372036854775807
+range field person 0 4294967295
+range field check_name_bytes 0 256
+range field answer 1 16
+range field sees 0 8
+range field said_by 1 3
+range field origin 1 4
+range field later_1 0 0
+range field later_2 0 0
+4 fault.proven c99b43e73a0e385e0d5d81ba9bdfd8386de8d2f89ccf39044eeb30a192fde9c3
+range field fault 1 9223372036854775807
+range field answered 1 9223372036854775807
+range field proof_bytes 1 9223372036854775807
+range field good 0 4294967295
+range field good_wanted 0 4294967295
+range field person 0 4294967295
+range field repeats 0 65535
+range field real_finds 0 65535
+range field parts_wanted 1 65535
+range field parts_held 1 65535
+range field said_by 1 3
+range field later_1 0 0
+range field later_2 0 0
+5 fault.excuse_wanted d23ee9247de0dd69fe4511cacf880a70e300dc7982276c976330eefa463825f8
+range field fault 1 9223372036854775807
+range field item.seq 0 9223372036854775807
+range field item.cluster 0 4294967295
+range field item.epoch 0 4294967295
+range field run 0 9223372036854775807
+range field until_us 0 9223372036854775807
+range field person 0 4294967295
+range field project 1 4294967295
+range field item_number 1 4294967295
+range field name_bytes 0 120
+range field reason_bytes 1 2088
+range field reason_seal 0 255
+range field said_by 1 3
+range field origin 1 4
+range field public 0 1
+range field asks 1 8
+range field later_1 0 0
+range field later_2 0 0
+6 fault.excused a5cf0423a2b3755b304c8ca9a846a283e7edc8ebf5ad238175d18fa873eb948c
+range field fault 1 9223372036854775807
+range field ask.seq 1 9223372036854775807
+range field ask.cluster 1 4294967295
+range field ask.epoch 1 4294967295
+range field until_us 0 9223372036854775807
+range field person 1 4294967295
+range field asks 1 8
+range field later_1 0 0
+range field later_2 0 0
+7 fault.control_wanted 2f3530666f2c623386efa6f945045ece4a4fc633181dd5d16fcfd097b4c79b82
+range field fault 1 9223372036854775807
+range field item.seq 1 9223372036854775807
+range field item.cluster 1 4294967295
+range field item.epoch 1 4294967295
+range field writer 0 9223372036854775807
+range field words_bytes 1 9223372036854775807
+range field project 1 4294967295
+range field item_number 1 4294967295
+range field round 1 65535
+range field name_bytes 0 120
+range field what 1 8
+range field why 1 16
+range field origin 1 4
+range field public 0 1
+range field later_1 0 0
+range field later_2 0 0
+8 fault.sweep_wanted 68aa410aad6e3ec3353fd02281d2d255b303309afa987c4bbcd2667e67d85e9c
+range field first 1 9223372036854775807
+range field second 1 9223372036854775807
+range field writer_first 0 9223372036854775807
+range field writer_second 0 9223372036854775807
+range field item.seq 1 9223372036854775807
+range field item.cluster 1 4294967295
+range field item.epoch 1 4294967295
+range field words_bytes 1 9223372036854775807
+range field project 1 4294967295
+range field round 1 65535
+range field name_bytes 1 120
+range field origin 1 4
+range field public 0 1
+range field later_1 0 0
+range field later_2 0 0
+9 fault.work_closed c81d04768bf7cb8c80990b484bd90966e8d2edb80d3f95fb5f587821757a2bd4
+range field item.seq 1 9223372036854775807
+range field item.cluster 1 4294967295
+range field item.epoch 1 4294967295
+range field other.seq 0 9223372036854775807
+range field other.cluster 0 4294967295
+range field other.epoch 0 4294967295
+range field project 1 4294967295
+range field cause_kind 0 32
+range field item_how 1 16
+range field item_kind 1 32
+range field later_1 0 0
+10 fault.wish_lost 1f3d11154dc367027a4ed799182bcb92279cb5b741ced8b3769babedd999650a
+range field project 1 4294967295
+range field cause_kind 1 32
+range field lost_by 1 8
+range field code 1 64
+range field later_1 0 0
+range field later_2 0 0
+11 fault.excuse_lost 8f76df55ded8b9d0114f8955787b20b49c152649df5ff6aec91a669ba4c68f94
+range field fault 1 9223372036854775807
+range field until_us 0 9223372036854775807
+range field own 0 4294967295
+range field project 1 4294967295
+range field asks 1 8
+range field lost_by 1 8
+range field code 1 64
+range field later_1 0 0
+range field later_2 0 0
+12 fault.work_undone 0f2ad03abc4f2664083ad8cf04bb28b8e8ec749c06be1b20480a1acbe3a650b2
+range field item.seq 1 9223372036854775807
+range field item.cluster 1 4294967295
+range field item.epoch 1 4294967295
+range field undone_why 1 16
+range field later_1 0 0
+range field later_2 0 0
+range field later_3 0 0
+13 fault.closed b35fda1614a07ffc37608e43910251225ca7ec88995c9d3aba635589d26018b7
+range field fault 1 9223372036854775807
+range field item.seq 1 9223372036854775807
+range field item.cluster 1 4294967295
+range field item.epoch 1 4294967295
+range field because 1 9223372036854775807
+range field other 0 9223372036854775807
+range field until_us 0 9223372036854775807
+range field project 1 4294967295
+range field how 1 16
+range field how_before 0 16
+range field seen 0 16
+range field answer 0 16
+range field sees 0 8
+range field public 0 1
+range field later_1 0 0
+range field later_2 0 0
+14 fault.opened_again 7caf1ecf1f30c99b1e257c4ff0b597711b0d122a886f5cad2f6a1fd4dc90a1bf
+range field fault 1 9223372036854775807
+range field item.seq 1 9223372036854775807
+range field item.cluster 1 4294967295
+range field item.epoch 1 4294967295
+range field closed 1 9223372036854775807
+range field until_us 0 9223372036854775807
+range field project 1 4294967295
+range field reopened_by 1 16
+range field public 0 1
+range field later_1 0 0
+15 fault.guard_failed 6c3cc582555f1b3e9f21d26f857b6b7a7b666cc401805939ae66545f81308fd5
+range field fault 1 9223372036854775807
+range field again 1 9223372036854775807
+range field project 1 4294967295
+range field answer 1 16
+range field sees 0 8
+range field public 0 1
+range field later_1 0 0
+16 call.asked 9850136c1a5c4ea36bef23c3c071fef7293e6e1adedd85c57cb163f0c0b31018
+range field ticket.tool 0 159
+range field ticket.caller 1 3
+range field address.system 1 16
+range field address.slot 1 5
+range field args_bytes 0 65472
+17 call.reply 0347b3077ce31be7c80bf2b4209acb4d74ecf5f0d90389bfbc716cf622de170f
+range field is_error 0 1
+range field overflow 0 1
+range field bytes 0 65488
+18 declare.row 69c55a27836dbf97f4493c3b8f5c5803dd426261e398ac399169279a738b832b
+range field address.system 1 16
+range field address.slot 1 5
+range field row_kind 1 5
+range field row 0 255
+range field wire_bytes 0 32768
+19 caller.ask bb41264b79d2b72cd922b8fce910aea5b9b2ca2e3acf3f775a5540632e53597f
+range field email_bytes 0 254
+range field name_bytes 0 64
+range field reader 0 1
+20 caller.known 3ab1f0610c6d7ab2351acddec412d2b2205af684ac11463148621bb580551ff4
+range field email_bytes 0 254
+21 caller.refused c69397a3078459bdc56670eafc352a717ba1d4bba083d9e445672627245caee2
+range field email_bytes 0 254
+range field reason 1 3
+22 clock.tick 10114b5fba110f46a3959a4e70096c54f80fd9780913ebeb8b4cac8856aa7c75
+23 clock.wake 126082e466c2ca5e92926095df476974ca91dfa885ae225492a808ba66ffb803
+24 io.blob_part f6cd79f863bc5f350e15415098a2bce189c143d1f2d846a49f069002650e4089
+range field bytes 1 65480
+25 io.blob_close e5c3fddeb8b855a2108fdd32d07051cfba64cd9539b8e3c9d2d2ffc2b372f456
+26 io.blob_stored a2744d8b3a477e2abe88a941deb960852237408b57660752bec5169b57b5932c
+range field system 1 16
+range field source 1 2
+range field outcome 0 4
+head 27 0b3faba1c0b6df31dcce91ffdeb4613b03d099b28f24ec13d7294e3650c78913
