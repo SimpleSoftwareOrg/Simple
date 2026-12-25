@@ -98,24 +98,58 @@ static void view_products_data_put_group_id(rows *builder, core_buf_t *buffer, c
     rows_text(builder, VIEW_PRODUCTS_DATA_KEY_GROUP_ID, core_buf_str(buffer));
 }
 
-static const char *view_products_data_sale_word(uint8_t sale) {
-    if (sale == ITEMS_SALE_RETIRED) return "not on sale now";
-    if (sale == ITEMS_SALE_DELETED) return "deleted at the till";
-    if (sale == ITEMS_SALE_GONE) return "gone from the till";
-    return "on sale";
+typedef struct view_products_state_pair {
+    const char *key;
+    const char *words;
+} view_products_state_pair;
+
+static const view_products_state_pair view_products_sale_pairs[] = {
+    [ITEMS_SALE_ON] = {"on_sale", "On sale"},
+    [ITEMS_SALE_RETIRED] = {"not_on_sale", "Not on sale now"},
+    [ITEMS_SALE_DELETED] = {"deleted", "Deleted at the till"},
+    [ITEMS_SALE_GONE] = {"gone", "Gone from the till"},
+};
+
+static const view_products_state_pair view_products_sync_pairs[] = {
+    [VIEW_PRODUCTS_SYNC_IN_THE_TILL] = {"in_the_till", "In the till"},
+    [VIEW_PRODUCTS_SYNC_NOT_YET] = {"not_yet", "Not in the till yet"},
+    [VIEW_PRODUCTS_SYNC_REFUSED] = {"refused", "Refused by the till"},
+    [VIEW_PRODUCTS_SYNC_WAITS_FOR_CATEGORY] = {"waits_for_category", "Waiting for its category"},
+    [VIEW_PRODUCTS_SYNC_CATEGORY_REFUSED] = {"category_refused", "Its category was refused"},
+};
+
+static const view_products_state_pair *view_products_data_sale_pair(uint8_t sale) {
+    size_t count = sizeof view_products_sale_pairs / sizeof view_products_sale_pairs[0];
+    if (sale >= count || view_products_sale_pairs[sale].key == NULL) {
+        return &view_products_sale_pairs[ITEMS_SALE_ON];
+    }
+    return &view_products_sale_pairs[sale];
 }
 
-static const char *view_products_data_sync_word(uint8_t sync) {
-    if (sync == ITEMS_SYNC_ON_POS) return "in the till";
-    if (sync == ITEMS_SYNC_WAITING) return "not in the till yet";
-    if (sync == ITEMS_SYNC_FAILED) return "refused by the till";
-    return NULL;
+static const view_products_state_pair *view_products_data_sync_pair(uint8_t state) {
+    size_t count = sizeof view_products_sync_pairs / sizeof view_products_sync_pairs[0];
+    if (state >= count || view_products_sync_pairs[state].key == NULL) return NULL;
+    return &view_products_sync_pairs[state];
+}
+
+static uint8_t view_products_data_sync_code(uint8_t sync) {
+    if (sync == ITEMS_SYNC_ON_POS) return VIEW_PRODUCTS_SYNC_IN_THE_TILL;
+    if (sync == ITEMS_SYNC_WAITING) return VIEW_PRODUCTS_SYNC_NOT_YET;
+    if (sync == ITEMS_SYNC_FAILED) return VIEW_PRODUCTS_SYNC_REFUSED;
+    return VIEW_PRODUCTS_SYNC_NONE;
+}
+
+void view_products_data_put_sync_pair(rows *builder, uint8_t sync_key, uint8_t words_key, uint8_t state) {
+    const view_products_state_pair *pair = view_products_data_sync_pair(state);
+    if (pair == NULL) return;
+    rows_text(builder, sync_key, core_str_from_cstr(pair->key));
+    rows_text(builder, words_key, core_str_from_cstr(pair->words));
 }
 
 void view_products_data_put_sync(rows *builder, const items_view *shown) {
-    const char *sync_word = view_products_data_sync_word(shown->sync);
-    if (sync_word == NULL) return;
-    rows_text(builder, VIEW_PRODUCTS_DATA_KEY_SYNC, core_str_from_cstr(sync_word));
+    uint8_t state = view_products_data_sync_code(shown->sync);
+    if (state == VIEW_PRODUCTS_SYNC_NONE) return;
+    view_products_data_put_sync_pair(builder, VIEW_PRODUCTS_DATA_KEY_SYNC, VIEW_PRODUCTS_DATA_KEY_SYNC_WORDS, state);
     if (shown->sync != ITEMS_SYNC_FAILED) return;
     if (shown->reason.len == 0u) {
         rows_text(builder, VIEW_PRODUCTS_DATA_KEY_WHY, core_str_from_cstr("no reason given"));
@@ -127,13 +161,15 @@ void view_products_data_put_sync(rows *builder, const items_view *shown) {
 void view_products_data_put_product_base(rows *builder, const items_menu *menu, const items_view *shown) {
     char storage[VIEW_PRODUCTS_DATA_GROUPS_BUF_BYTES];
     core_buf_t buffer;
+    const view_products_state_pair *sale_pair = view_products_data_sale_pair(shown->sale);
     if (!core_buf_init(&buffer, storage, sizeof storage)) return;
     view_products_data_put_id_and_open(builder, &buffer, shown);
     view_products_data_put_name(builder, shown);
     rows_cents(builder, VIEW_PRODUCTS_DATA_KEY_PRICE, shown->price_cents);
     view_products_data_put_groups(builder, &buffer, menu, shown);
     view_products_data_put_group_id(builder, &buffer, shown);
-    rows_text(builder, VIEW_PRODUCTS_DATA_KEY_SALE, core_str_from_cstr(view_products_data_sale_word(shown->sale)));
+    rows_text(builder, VIEW_PRODUCTS_DATA_KEY_SALE, core_str_from_cstr(sale_pair->key));
+    rows_text(builder, VIEW_PRODUCTS_DATA_KEY_SALE_WORDS, core_str_from_cstr(sale_pair->words));
 }
 
 static void view_products_data_product_row(rows *builder, const items_menu *menu, uint32_t key) {

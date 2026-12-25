@@ -40,11 +40,21 @@ static void view_categories_data_put_name(rows *builder, core_str_t name) {
     view_categories_put_user(builder, VIEW_CATEGORIES_CATEGORY_KEY_NAME, name);
 }
 
-static const char *view_categories_data_sync_word(uint8_t sync) {
-    if (sync == ITEMS_SYNC_ON_POS) return "in the till";
-    if (sync == ITEMS_SYNC_WAITING) return "not in the till yet";
-    if (sync == ITEMS_SYNC_FAILED) return "refused by the till";
-    return NULL;
+typedef struct view_categories_state_pair {
+    const char *key;
+    const char *words;
+} view_categories_state_pair;
+
+static const view_categories_state_pair view_categories_sync_pairs[] = {
+    [ITEMS_SYNC_ON_POS] = {"in_the_till", "In the till"},
+    [ITEMS_SYNC_WAITING] = {"not_yet", "Not in the till yet"},
+    [ITEMS_SYNC_FAILED] = {"refused", "Refused by the till"},
+};
+
+static const view_categories_state_pair *view_categories_data_sync_pair(uint8_t sync) {
+    size_t count = sizeof view_categories_sync_pairs / sizeof view_categories_sync_pairs[0];
+    if (sync >= count || view_categories_sync_pairs[sync].key == NULL) return NULL;
+    return &view_categories_sync_pairs[sync];
 }
 
 static void view_categories_data_put_why(rows *builder, core_str_t reason) {
@@ -56,8 +66,11 @@ static void view_categories_data_put_why(rows *builder, core_str_t reason) {
 }
 
 static void view_categories_data_put_sync(rows *builder, const items_category_info *info) {
-    const char *word = view_categories_data_sync_word(info->sync);
-    if (word != NULL) rows_text(builder, VIEW_CATEGORIES_CATEGORY_KEY_SYNC, core_str_from_cstr(word));
+    const view_categories_state_pair *pair = view_categories_data_sync_pair(info->sync);
+    if (pair != NULL) {
+        rows_text(builder, VIEW_CATEGORIES_CATEGORY_KEY_SYNC, core_str_from_cstr(pair->key));
+        rows_text(builder, VIEW_CATEGORIES_CATEGORY_KEY_SYNC_WORDS, core_str_from_cstr(pair->words));
+    }
     if (info->sync == ITEMS_SYNC_FAILED) view_categories_data_put_why(builder, info->reason);
 }
 

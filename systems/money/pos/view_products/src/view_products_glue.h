@@ -14,6 +14,15 @@
 #include "systems/money/pos/items/items.h"
 #include "systems/money/pos/view_products/view_products.h"
 
+enum {
+    VIEW_PRODUCTS_SYNC_NONE = 0,
+    VIEW_PRODUCTS_SYNC_IN_THE_TILL = 1,
+    VIEW_PRODUCTS_SYNC_NOT_YET = 2,
+    VIEW_PRODUCTS_SYNC_REFUSED = 3,
+    VIEW_PRODUCTS_SYNC_WAITS_FOR_CATEGORY = 4,
+    VIEW_PRODUCTS_SYNC_CATEGORY_REFUSED = 5
+};
+
 typedef struct view_products_subject {
     const pos_answered_products *answered;
     const items_menu *menu;
@@ -64,6 +73,7 @@ void view_products_data_format_group_id(core_buf_t *buffer, uint32_t group);
 void view_products_data_append_group(core_buf_t *buffer, const items_menu *menu, uint32_t group);
 void view_products_data_put_id_open(rows *builder, uint32_t pos_id, uint32_t key);
 void view_products_data_put_sync(rows *builder, const items_view *shown);
+void view_products_data_put_sync_pair(rows *builder, uint8_t sync_key, uint8_t words_key, uint8_t state);
 void view_products_data_put_product_base(rows *builder, const items_menu *menu, const items_view *shown);
 bool view_products_waits_for_category(const items_change_info *change);
 

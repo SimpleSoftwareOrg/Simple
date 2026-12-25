@@ -98,11 +98,13 @@ and rest 24). An unread menu yields 0 rows and no error.
 | `on_sale` | 4 | number | On sale | 1 | open | `on_sale`, including `0` | never |
 | `retired` | 5 | number | Not on sale | 2 | open | `retired`, including `0` | never |
 | `order` | 6 | number | Order | 3 | open | `order`, may be below zero | `order_known` is false |
-| `sync` | 7 | state | Till | 2 | open | state word below | `ITEMS_SYNC_NONE` |
-| `why` | 8 | words | What the till said | 3 | open | failure reason (masked), or `no reason given` when empty | `sync` is not `refused by the till` |
+| `sync` | 7 | state | Till | 2 | open | state key below | `ITEMS_SYNC_NONE` |
+| `sync_words` | 9 | words | Till | 2 | open | state words below (`words_of` = 7) | `ITEMS_SYNC_NONE` |
+| `why` | 8 | words | What the till said | 3 | open | failure reason (masked), or `no reason given` when empty | `sync` is not `refused` |
 
-State words for `sync` (page mode only; the text answer keeps its existing wording): `in the till` (`ITEMS_SYNC_ON_POS`),
-`not in the till yet` (`ITEMS_SYNC_WAITING`), `refused by the till` (`ITEMS_SYNC_FAILED`).
+State key and words for `sync` / `sync_words` (page mode only, from `view_categories_sync_pairs`; the text answer keeps its existing
+wording): `in_the_till` / `In the till` (`ITEMS_SYNC_ON_POS`), `not_yet` / `Not in the till yet` (`ITEMS_SYNC_WAITING`),
+`refused` / `Refused by the till` (`ITEMS_SYNC_FAILED`).
 
 Left out on purpose (no column): stand name and number, tax group, unit, count of deleted products, flags (`POS_FLAG_NAME_CUT`,
 `POS_CATEGORY_FLAG_EXTRAS`, `POS_CATEGORY_FLAG_STAND_CUT`), and the reason of a waiting (held) change.

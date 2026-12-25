@@ -117,7 +117,6 @@ void recipes_ask_data_summary_add(recipes_ask_summary_buf *summary, core_str_t p
 core_str_t recipes_ask_data_summary_finish(const recipes_ask_summary_buf *summary);
 core_str_t recipes_ask_data_summary(const recipes_book *book, const trade_drain_recipe *recipe, char *place, size_t capacity);
 
-const char *recipes_ask_data_state(const recipes_book *book, const recipes_item *item, const trade_drain_recipe *recipe);
 void recipes_ask_fill_get_data(rows *builder, const void *subject);
 void recipes_ask_fill_list_data(rows *builder, const void *subject);
 

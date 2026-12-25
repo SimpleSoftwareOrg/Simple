@@ -119,9 +119,11 @@ The arguments (`postool_args_test`, `postool_price_test`), the table and bind ca
 | `price` | money | Price | 1 | open | `price_cents` as cents | never |
 | `groups` | words | Category | 2 | open | up to 4 names with `, `; `group 7` when unnamed or missing; `group new-1` when local and unnamed or missing; `no category` when none | never |
 | `group_id` | identity | Category number | 3 | open | first category id (`5` or `new-1`) | no category |
-| `sale` | state | On sale | 1 | open | `on sale`, `not on sale now` (retired), `deleted at the till`, `gone from the till` | never |
-| `sync` | state | Till | 2 | open | `in the till`, `not in the till yet` (waiting), `refused by the till` (failed) | `ITEMS_SYNC_NONE` |
-| `why` | words | What the till said | 3 | open | failure reason, or `no reason given` when empty | `sync` is not `refused by the till` |
+| `sale` | state | On sale | 1 | open | `on_sale`, `not_on_sale` (retired), `deleted`, `gone` | never |
+| `sale_words` | words | On sale | 1 | open | `On sale`, `Not on sale now`, `Deleted at the till`, `Gone from the till` (`words_of` = `sale`, key 11) | never |
+| `sync` | state | Till | 2 | open | `in_the_till`, `not_yet` (waiting), `refused` (failed) | `ITEMS_SYNC_NONE` |
+| `sync_words` | words | Till | 2 | open | `In the till`, `Not in the till yet`, `Refused by the till` (`words_of` = `sync`, key 12) | `ITEMS_SYNC_NONE` |
+| `why` | words | What the till said | 3 | open | failure reason, or `no reason given` when empty | `sync` is not `refused` |
 
 Left out on purpose (no column): inventory number (`inv`), tax group (`tax_group`), unit (`unit`), change number (`change`), item flags (`flags`, including `name shortened`), and the reason of a waiting (held) change.
 
@@ -136,12 +138,15 @@ Rows are written from `answered->offset` through the count; `lib/view/rows` enfo
 | `name` | words | Name | 1 | open | current product name, or the change name when missing or empty, or `(no name)` when both are empty | never |
 | `kind` | words | What | 1 | open | `new product` (ADD), `take off sale` or `put back on sale` when mask is exactly `POS_FIELD_SALES`, else `change` | never |
 | `asked` | words | Asked for | 1 | open | words of `view_products_asked_words` joined with `, ` (`name`, `category`, `price` without currency, `off sale`/`back on sale`), built in a 257-byte buffer cut on a UTF-8 boundary | empty |
-| `sync` | state | Till | 1 | open | `refused by the till`, `waiting for its category`, `its category was refused`, `not in the till yet` | never |
-| `why` | words | What the till said | 2 | open | change or category refusal reason, or `no reason given` when empty | `sync` is `waiting for its category` or `not in the till yet` (held reasons are never shown) |
+| `sync` | state | Till | 1 | open | `refused`, `waits_for_category`, `category_refused`, `not_yet` | never |
+| `sync_words` | words | Till | 1 | open | `Refused by the till`, `Waiting for its category`, `Its category was refused`, `Not in the till yet` (`words_of` = `sync`, key 8) | never |
+| `why` | words | What the till said | 2 | open | change or category refusal reason, or `no reason given` when empty | `sync` is `waits_for_category` or `not_yet` (held reasons are never shown) |
 
 ### Single product change (`view_products_one_table`, shape `VIEW_PRODUCTS_SHAPE_ONE = 6`)
 
-Uses all nine columns and keys (1 to 9) of `view_products_list_table`, plus `asked` (key 10, `WORDS`, label `Asked for`, rank 1, class `open`). When `items_change_of` finds a change, `sync` and `why` follow the change state words above and `asked` is written when non-empty. Without a change, `sync` and `why` match `list_products` and `asked` is left out.
+Uses all eleven columns and keys (1 to 9, 11, 12) of `view_products_list_table`, plus `asked` (key 10, `WORDS`, label `Asked for`, rank 1, class `open`). When `items_change_of` finds a change, `sync`, `sync_words` and `why` follow the change state pairs above and `asked` is written when non-empty. Without a change, `sync`, `sync_words` and `why` match `list_products` and `asked` is left out.
+
+Both `sale` and `sync` pairs come from single tables in `src/view_products_data.c` (`view_products_sale_pairs`, `view_products_sync_pairs`); `view_products_data_change.c` writes `sync` and `sync_words` through `view_products_sync_keys` and `view_products_data_put_sync_pair`.
 
 Left out on purpose for changes and single-product answers: tax group (`tax_group`), unit (`unit`), inventory number (`inv`), change number (`change`), revision (`rev`), and the reason of a waiting (held) change.
 
