@@ -15,7 +15,7 @@ static void put_head(rows *builder, const knowhow_ask_shown *shown) {
     rows_literal(builder, " of ");
     rows_unsigned(builder, KNOWHOW_ASK_KEY_NUMBER, shown->article->latest);
     rows_literal(builder, ", ");
-    knowhow_ask_put_time(builder, shown->version->time_us);
+    knowhow_columns_put_time(builder, KNOWHOW_ASK_KEY_TEXT, shown->version->time_us);
     rows_literal(builder, " by ");
     knowhow_ask_put_name(builder, shown->facts->roles, shown->version->editor);
     rows_literal(builder, "; category ");
@@ -77,7 +77,7 @@ static void put_body(rows *builder, const knowhow_ask_shown *shown) {
     uint32_t end = length;
     if (start >= length) return;
     room = rows_shown(builder) < room ? room - rows_shown(builder) : 1u;
-    if (length - start > room) end = knowhow_ask_boundary(body, start + room);
+    if (length - start > room) end = knowhow_columns_boundary(body, start + room);
     if (end <= start) end = length;
     rows_begin(builder, KNOWHOW_ASK_SHAPE_LINE);
     rows_literal(builder, "\n");

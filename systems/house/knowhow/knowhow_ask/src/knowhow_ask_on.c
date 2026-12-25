@@ -93,7 +93,7 @@ void knowhow_ask_reply(ev_out *out, uint64_t conn, const rows_reply *reply) {
     uint32_t bytes = rows_prepare(reply, conn, &fixed);
     unsigned char *tail = knowhow_ask_emit_call_reply(out, &fixed, bytes);
     if (tail == NULL) return;
-    if (bytes > 0u) rows_fill(reply, tail, bytes);
+    if (bytes > 0u) rows_fill_asked(reply, &fixed, tail);
     ev_commit(out);
 }
 

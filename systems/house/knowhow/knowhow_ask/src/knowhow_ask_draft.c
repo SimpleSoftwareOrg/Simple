@@ -34,7 +34,7 @@ static const args_field category_field = {.name = "category", .wrong = "category
 static const args_field access_field = {.name = "access", .wrong = "access must be staff or owners"};
 
 static bool item_holds(const list_spec *spec, core_str_t item) {
-    if (item.len == 0u || item.len > spec->item_max || !knowhow_ask_text_holds(item, false)) return false;
+    if (item.len == 0u || item.len > spec->item_max || !knowhow_columns_text_holds(item, false)) return false;
     return spec->separator != ',' || memchr(item.ptr, ',', item.len) == NULL;
 }
 
@@ -77,14 +77,14 @@ static bool read_title(args_reader *reader, bool creating, core_str_t *value) {
     args_field field = title_field;
     if (!creating) field.missing = NULL;
     if (args_string(reader, &field, value) != ARGS_GIVEN) return false;
-    if (value->len >= KNOWHOW_TITLE_MIN && value->len <= KNOWHOW_TITLE_MAX && knowhow_ask_text_holds(*value, false)) return true;
+    if (value->len >= KNOWHOW_TITLE_MIN && value->len <= KNOWHOW_TITLE_MAX && knowhow_columns_text_holds(*value, false)) return true;
     args_fail(reader, "title must be 1 to 160 bytes of UTF-8 text without control characters");
     return false;
 }
 
 static bool read_body(args_reader *reader, core_str_t *value) {
     if (args_string(reader, &body_field, value) != ARGS_GIVEN) return false;
-    if (value->len <= KNOWHOW_TEXT_MAX && knowhow_ask_text_holds(*value, true)) return true;
+    if (value->len <= KNOWHOW_TEXT_MAX && knowhow_columns_text_holds(*value, true)) return true;
     args_fail(reader, "body must be at most 60,000 bytes of UTF-8 text; new line and tab are its only control characters");
     return false;
 }
