@@ -6,7 +6,11 @@ enum { DELETE_SIGN = 0x7F, FIRST_PRINTED = 0x20, DIGIT_COUNT = 10 };
 
 static const char digit_signs[] = "0123456789";
 
-static const char *const spaces_wide[] = {"\xc2\xa0", "\xe2\x80\x87", "\xe2\x80\x89", "\xe2\x80\xaf", "\xe3\x80\x80"};
+static const char *const spaces_wide[] = {
+    "\xc2\xa0",     "\xe2\x80\x80", "\xe2\x80\x81", "\xe2\x80\x82", "\xe2\x80\x83", "\xe2\x80\x84",
+    "\xe2\x80\x85", "\xe2\x80\x86", "\xe2\x80\x87", "\xe2\x80\x88", "\xe2\x80\x89", "\xe2\x80\x8a",
+    "\xe2\x80\xaf", "\xe2\x81\x9f", "\xe2\xa0\x80", "\xe3\x80\x80",
+};
 static const char *const breaks_wide[] = {"\xc2\x85", "\xe2\x80\xa8", "\xe2\x80\xa9"};
 
 uint32_t form_digit_of(char symbol) {

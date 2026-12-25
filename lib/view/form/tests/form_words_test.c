@@ -89,6 +89,22 @@ static void t_required_words_that_clean_to_nothing_are_missing(ctest_t *test) {
     CHECK_EQ_STR(test, said.text, "Please fill this in.");
 }
 
+static const char *const blanks[] = {
+    "\xe2\x80\x83", "\xe2\x80\x82", "\xe2\x80\x8a", "\xe2\x81\x9f", "\xe2\xa0\x80", " \xe2\xa0\x80\xe2\x80\x8b\xe2\x80\x83 ",
+};
+
+static void t_required_words_of_blank_signs_only_are_missing(ctest_t *test) {
+    static char room[ROOM_BYTES];
+    form_words_rule rule = {52, false, true, {0}};
+    for (size_t index = 0; index < sizeof blanks / sizeof blanks[0]; index++) {
+        core_buf_t clean;
+        form_sentence said;
+        CHECK(test, core_buf_init(&clean, room, sizeof room));
+        CHECK_EQ_I64(test, form_read_words(typed_of(blanks[index]), &rule, &clean, &said), FORM_FAULT);
+        CHECK_EQ_STR(test, said.text, "Please fill this in.");
+    }
+}
+
 static void t_words_that_do_not_fit_the_room_are_too_long(ctest_t *test) {
     char room[4];
     core_buf_t clean;
@@ -157,7 +173,8 @@ static void t_yes_is_true_or_false_and_nothing_else(ctest_t *test) {
     }
 }
 
-CTEST_SUITE("form_words", {"words_are_cleaned_or_refused_row_by_row", t_words_are_cleaned_or_refused_row_by_row},
+CTEST_SUITE("form_words", {"required_words_of_blank_signs_only_are_missing", t_required_words_of_blank_signs_only_are_missing},
+            {"words_are_cleaned_or_refused_row_by_row", t_words_are_cleaned_or_refused_row_by_row},
             {"required_words_that_clean_to_nothing_are_missing", t_required_words_that_clean_to_nothing_are_missing},
             {"words_that_do_not_fit_the_room_are_too_long", t_words_that_do_not_fit_the_room_are_too_long},
             {"choice_takes_exactly_a_sent_value", t_choice_takes_exactly_a_sent_value},

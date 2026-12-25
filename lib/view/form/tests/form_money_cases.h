@@ -41,6 +41,7 @@ static const form_money_case form_money_right[] = {
     {"1,250.00", 0, FORM_CASES_HIGH, false, FORM_READ, 125000, "1,250.00 \xe2\x82\xac", ""},
     {"  12,50\xc2\xa0", 0, FORM_CASES_HIGH, false, FORM_READ, 1250, "12.50 \xe2\x82\xac", ""},
     {"1.234.567,89", 0, FORM_CASES_HIGH * 10, false, FORM_READ, 123456789, "1,234,567.89 \xe2\x82\xac", ""},
+    {"\xe2\x80\x83""12,50\xe2\xa0\x80", 0, FORM_CASES_HIGH, false, FORM_READ, 1250, "12.50 \xe2\x82\xac", ""},
     {"0", 0, FORM_CASES_HIGH, false, FORM_READ, 0, "0.00 \xe2\x82\xac", ""},
     {"0,00", 0, FORM_CASES_HIGH, false, FORM_READ, 0, "0.00 \xe2\x82\xac", ""},
     {"-1", -10000, FORM_CASES_HIGH, false, FORM_READ, -100, "-1.00 \xe2\x82\xac", ""},
