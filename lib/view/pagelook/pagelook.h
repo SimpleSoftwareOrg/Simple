@@ -79,6 +79,7 @@ typedef struct pagelook_page {
     core_str_t screen;
     core_str_t owners;
     core_str_t advice;
+    core_str_t closed;
     const screendoc_rules *rules;
     const pagelook_words *words;
     const screenframe_link *links;

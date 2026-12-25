@@ -33,7 +33,7 @@ says so with `rows_rest`.
 | `PAGELOOK_READ` without rows | the `calm` sentence of the source |
 | `PAGELOOK_READ` without rows, but some were left out | could not be read just now |
 | `PAGELOOK_FAILED`, or an answer that is not whole | could not be read just now |
-| `PAGELOOK_DENIED` | no access to the `area`, and who can give it |
+| `PAGELOOK_DENIED` | no access to the `area`, and who can give it; with the page's `closed` those words and the `area` alone |
 
 One source never takes the rest of the page with it.
 

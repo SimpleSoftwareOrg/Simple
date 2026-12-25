@@ -133,6 +133,12 @@ bool frame_source_words(core_buf_t *words, const screenframe_page *page, uint32_
         return true;
     }
     if (!frame_says_denied(page, index)) return false;
+    if (page->closed.len > 0) {
+        core_buf_put_str(words, page->closed);
+        frame_name(words, source->area);
+        core_buf_put_char(words, '.');
+        return true;
+    }
     core_buf_put_str(words, core_str_from_cstr("You do not have access to "));
     frame_name(words, source->area);
     core_buf_put_str(words, core_str_from_cstr(page->owners.len > 0 ? ". An owner can give it to you: " : ". An owner can give it to you"));
