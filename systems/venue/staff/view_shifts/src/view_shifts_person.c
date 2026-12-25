@@ -72,7 +72,9 @@ static size_t view_shifts_keep_days(const view_shifts_subject *subject, size_t f
         const shifts_event *event = &subject->scratch->mine[index].event;
         words_span span = {.start_utc = event->start_utc, .end_utc = event->end_utc};
         int32_t day = words_span_day(span, subject->now_utc, VENUE_CALENDAR_UTC_OFFSET_S);
-        if (day >= from_night && day <= to_night) subject->scratch->mine[kept++] = subject->scratch->mine[index];
+        if (day < from_night || day > to_night) continue;
+        subject->scratch->mine[kept] = subject->scratch->mine[index];
+        kept++;
     }
     return kept;
 }
@@ -85,8 +87,9 @@ size_t view_shifts_collect_days(const view_shifts_subject *subject, uint32_t per
     shifts_query query = {.person = person, .from_utc = first - DAY_SECONDS, .to_utc = last + DAYS_PAST_LAST * DAY_SECONDS};
     size_t found = shifts_of_person(&reader, &query, subject->scratch->mine, VIEW_SHIFTS_MINE_CAP);
     size_t kept = view_shifts_keep_days(subject, found, from_night, to_night);
-    subject->scratch->first = (uint32_t)kept;
-    subject->scratch->second = to_night > from_night ? (uint32_t)view_shifts_collect_orphans(subject, person, kept) : 0u;
+    size_t gone = to_night > from_night ? view_shifts_collect_orphans(subject, person, kept) : 0u;
+    subject->scratch->first = kept & UINT32_MAX;
+    subject->scratch->second = gone & UINT32_MAX;
     return kept;
 }
 

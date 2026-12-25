@@ -53,16 +53,16 @@ static view_shifts_mine_read nights_read(uint32_t person, const char *now) {
     return read;
 }
 
-static const char *nights_between(view_shifts_mine_read *read, const char *from, const char *to) {
-    read->from_night = vb_day(from);
-    read->to_night = vb_day(to);
+static const char *nights_between(view_shifts_mine_read *read, const char *first, const char *last) {
+    read->from_night = vb_day(first);
+    read->to_night = vb_day(last);
     if (!view_shifts_mine_collect(read, nights_place, sizeof nights_place, &nights_bytes)) return "not collected";
     return nights_written();
 }
 
-static const char *nights_of(const char *from, const char *to) {
+static const char *nights_of(const char *first, const char *last) {
     view_shifts_mine_read read = nights_read(VB_SAM, "2026-12-01");
-    return nights_between(&read, from, to);
+    return nights_between(&read, first, last);
 }
 
 static bool nights_holds(const char *json, const char *part) {
@@ -157,6 +157,16 @@ static void t_the_change_of_clocks_moves_no_hour_of_a_shift(ctest_t *test) {
     CHECK(test, nights_hours("2027-10-30", 420, "\"start\":1320,\"end\":240,"));
 }
 
+static void t_two_shifts_at_once_are_told_as_an_overlap(ctest_t *test) {
+    vb_row_spec barman = {VB_FRI, VB_BARMAN, 1, 0, VB_SAM};
+    vb_row_spec host = {VB_FRI, VB_HOST, 1, 0, VB_SAM};
+    CHECK(test, vb_scene() && vb_row(&barman) && vb_publish());
+    CHECK(test, nights_holds(nights_of("2026-12-04", "2026-12-04"), "\"overlap\":false"));
+    CHECK(test, vb_row(&host) && vb_publish());
+    CHECK(test, nights_holds(nights_of("2026-12-04", "2026-12-04"), "\"overlap\":true"));
+    CHECK(test, nights_holds(nights_json, "\"notes\":[{\"text\":\"This shift overlaps another one of yours.\"}]"));
+}
+
 CTEST_SUITE("view_shifts_mine_nights",
             {"one_night_has_only_its_own_shifts", t_one_night_has_only_its_own_shifts},
             {"several_nights_add_the_events_that_are_gone", t_several_nights_add_the_events_that_are_gone},
@@ -165,4 +175,5 @@ CTEST_SUITE("view_shifts_mine_nights",
             {"an_event_not_yet_published_is_listed_as_in_the_text", t_an_event_not_yet_published_is_listed_as_in_the_text},
             {"new_year_s_shift_keeps_to_its_night_while_it_runs", t_new_year_s_shift_keeps_to_its_night_while_it_runs},
             {"a_start_after_midnight_belongs_to_the_night_before", t_a_start_after_midnight_belongs_to_the_night_before},
-            {"the_change_of_clocks_moves_no_hour_of_a_shift", t_the_change_of_clocks_moves_no_hour_of_a_shift})
+            {"the_change_of_clocks_moves_no_hour_of_a_shift", t_the_change_of_clocks_moves_no_hour_of_a_shift},
+            {"two_shifts_at_once_are_told_as_an_overlap", t_two_shifts_at_once_are_told_as_an_overlap})
