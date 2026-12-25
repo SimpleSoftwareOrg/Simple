@@ -278,8 +278,13 @@ uint32_t blocks_kit_count(const char *words) {
 
 bool blocks_kit_leaks(void) {
     size_t length = strlen(blocks_kit_mark);
-    for (size_t place = 0; place + length <= sizeof kit_blocks_lines; place++) {
-        if (kit_blocks_lines[place] == blocks_kit_mark[0] && memcmp(kit_blocks_lines + place, blocks_kit_mark, length) == 0) return true;
+    size_t left = sizeof kit_blocks_lines;
+    for (const char *place = kit_blocks_lines; place != NULL && left >= length;) {
+        if (memcmp(place, blocks_kit_mark, length) == 0) return true;
+        left--;
+        const char *next = memchr(place + 1, blocks_kit_mark[0], left);
+        if (next != NULL) left -= (size_t)(next - place) - 1;
+        place = next;
     }
     return false;
 }

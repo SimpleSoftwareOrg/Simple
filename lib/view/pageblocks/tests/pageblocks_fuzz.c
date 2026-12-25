@@ -4,6 +4,7 @@
 #include "lib/view/pageblocks/tests/pageblocks_kit.h"
 
 enum { FUZZ_BLOCKS_EDIT = 3, FUZZ_BLOCKS_WAYS = 4, FUZZ_BLOCKS_ARENA = 400000 };
+enum { FUZZ_PARTS = 4, FUZZ_PAGES = 4 };
 enum { FUZZ_HOLDS = 0, FUZZ_ADDRESS, FUZZ_ANSWER, FUZZ_EDITED };
 
 typedef struct fuzz_blocks {
@@ -48,6 +49,14 @@ static pageblocks_state blocks_read(void *context, const pageblocks_ask *ask, co
     return state;
 }
 
+static void blocks_page(blocks_kit *kit, uint32_t page) {
+    static const uint32_t parts[FUZZ_PARTS] = {PART_LOANS, PART_TEAM, PART_ALL, PART_WIDE};
+    static const uint8_t pages[FUZZ_PAGES] = {15, 3, 4, 8};
+    for (uint32_t index = 0; index < FUZZ_PARTS; index++) {
+        if ((pages[page] >> index & 1) == 1) blocks_kit_block(kit, parts[index]);
+    }
+}
+
 int LLVMFuzzerTestOneInput(const uint8_t *data, size_t size);
 
 int LLVMFuzzerTestOneInput(const uint8_t *data, size_t size) {
@@ -57,10 +66,7 @@ int LLVMFuzzerTestOneInput(const uint8_t *data, size_t size) {
     fuzz_blocks raw = {.data = rest, .size = size > 1 ? size - 1 : 0, .way = size > 0 ? data[0] % FUZZ_BLOCKS_WAYS : 0, .whole = kit->asks};
     core_str_t text = {.ptr = (const char *)rest, .len = raw.size};
     if (raw.size > PAGEBLOCKS_ANSWER_BYTES) raw.size = PAGEBLOCKS_ANSWER_BYTES;
-    blocks_kit_block(kit, PART_LOANS);
-    blocks_kit_block(kit, PART_TEAM);
-    blocks_kit_block(kit, PART_ALL);
-    blocks_kit_block(kit, PART_WIDE);
+    blocks_page(kit, size > 0 ? data[0] / FUZZ_BLOCKS_WAYS % FUZZ_PAGES : 0);
     blocks_kit_give(kit, BLOCKS_SHELVES);
     blocks_kit_give(kit, BLOCKS_READERS);
     kit->arena = FUZZ_BLOCKS_ARENA;
