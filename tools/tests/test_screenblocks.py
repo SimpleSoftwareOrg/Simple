@@ -1,0 +1,211 @@
+"""Tests of tools/screenblocks.py: what it writes for a small invented club, that the same sources give the same bytes, what `check`
+sees, what a merge of two branches needs, and what is refused. The last class looks at the repository itself."""
+
+import contextlib
+import io
+import json
+import os
+import subprocess
+import tempfile
+import unittest
+from unittest import mock
+
+from fixturetree import REPOSITORY, git
+import screenblocks
+
+FAMILIES = "family shelf 1 3\nfamily screens 101 103\n"
+TEXT = [{"id": "root", "component": "Text", "text": "Книга \"one\"?"}]
+
+
+def block(name, **more):
+    value = {"name": name, "title": f"The {name}", "says": f"All about {name}.", "family": "shelf", "need": ["basic"], "pages": ["home"],
+             "needs_place": "", "self_titled": False, "quiet": False, "settings": [], "sources": [{"name": "rows", "read": "library.books"}]}
+    return value | more
+
+
+class Club:
+    """An invented library in a scratch tree: one page `home`, and the blocks a test puts there."""
+
+    def __init__(self, root):
+        self.root = root
+        self.put(screenblocks.LOCK, FAMILIES)
+        self.put(screenblocks.HELD, FAMILIES)
+        self.block("books")
+        self.page(["order books"])
+
+    def put(self, path, text):
+        whole = os.path.join(self.root, path)
+        os.makedirs(os.path.dirname(whole), exist_ok=True)
+        with open(whole, "w", encoding="utf-8") as handle:
+            handle.write(text)
+
+    def read(self, path):
+        with open(os.path.join(self.root, path), encoding="utf-8") as handle:
+            return handle.read()
+
+    def block(self, name, **more):
+        self.put(f"{screenblocks.BLOCKS}/{name}.json", json.dumps(block(name, **more)))
+
+    def page(self, sheet):
+        self.put(f"{screenblocks.PAGES}/home.json", json.dumps(
+            {"name": "home", "title": "Home", "family": "shelf", "need": ["basic"], "most": 12, "sheet": sheet}))
+
+    def run(self, way):
+        said = io.StringIO()
+        with mock.patch("sys.argv", ["screenblocks.py", "--root", self.root, way]), contextlib.redirect_stdout(said), \
+                contextlib.redirect_stderr(said):
+            return screenblocks.main(), said.getvalue()
+
+    def everything(self):
+        held = {}
+        for folder, _, files in os.walk(self.root):
+            held |= {os.path.join(folder, name): self.read(os.path.join(folder, name)) for name in files if ".git" not in folder}
+        return held
+
+
+class ScreenblocksTest(unittest.TestCase):
+    def setUp(self):
+        scratch = tempfile.TemporaryDirectory()
+        self.addCleanup(scratch.cleanup)
+        self.club = Club(scratch.name)
+
+    def written(self):
+        code, said = self.club.run("write")
+        self.assertEqual(code, 0, said)
+        return said
+
+    def refused(self, part):
+        before = self.club.everything()
+        code, said = self.club.run("write")
+        self.assertEqual(code, 2, said)
+        self.assertIn(part, said)
+        self.assertEqual(self.club.everything(), before)
+
+    def test_written_twice_gives_the_same_bytes(self):
+        self.club.block("days", settings=[{"key": "rows", "title": "How many", "counts": "days", "first": "5", "least": 3, "most": 40}])
+        self.written()
+        first = self.club.everything()
+        self.assertEqual(self.written(), "")
+        self.assertEqual(self.club.everything(), first)
+        self.assertEqual(self.club.run("check"), (0, ""))
+
+    def test_a_number_is_taken_from_the_lock_or_added_at_its_end(self):
+        self.written()
+        self.club.block("atlas")
+        self.written()
+        lock = self.club.read(screenblocks.LOCK)
+        self.assertEqual(lock, FAMILIES + "block shelf 1 books\nsource shelf 1 library.books\npage shelf 1 home\nblock shelf 2 atlas\n")
+        self.assertEqual(self.club.read(screenblocks.HELD), lock)
+        words = self.club.read(screenblocks.WORDS.format(1))
+        self.assertLess(words.index('.name = "books"'), words.index('.name = "atlas"'))
+        self.assertIn(".number = 2, .since = 2,", words)
+
+    def test_a_file_changed_by_hand_is_seen(self):
+        self.club.block("books", document=TEXT, weight=[1, 64, 1])
+        self.written()
+        for path in (screenblocks.WORDS.format(1), screenblocks.DRAWN.format(1), screenblocks.DRAWN_HEADER, screenblocks.HELD):
+            text = self.club.read(path)
+            self.club.put(path, text + "\n" if path != screenblocks.HELD else text[:text.rindex("page")])
+            code, said = self.club.run("check")
+            self.assertEqual((code, said.count("\n")), (1, 1))
+            self.assertIn(path, said)
+            self.written()
+            self.assertEqual(self.club.read(path), text)
+
+    def test_a_source_changed_without_writing_is_seen(self):
+        self.written()
+        self.club.block("books", title="Every book")
+        self.assertEqual(self.club.run("check")[0], 1)
+
+    def test_a_document_file_nobody_needs_goes_away(self):
+        self.club.block("books", document=TEXT, weight=[1, 64, 1])
+        self.written()
+        self.club.block("books")
+        self.written()
+        self.assertFalse(os.path.exists(os.path.join(self.club.root, screenblocks.DRAWN.format(1))))
+        self.assertFalse(os.path.exists(os.path.join(self.club.root, screenblocks.DRAWN_HEADER)))
+
+    def test_write_after_a_merge_repairs_two_branches_with_a_block_each(self):
+        self.written()
+        git(self.club.root, "init", "-q", "-b", "main")
+        self.commit()
+        for branch, name in (("ours", "atlas"), ("theirs", "maps")):
+            git(self.club.root, "checkout", "-q", "-b", branch, "main")
+            self.club.block(name)
+            self.written()
+            self.commit()
+        git(self.club.root, "checkout", "-q", "ours")
+        with self.assertRaises(subprocess.CalledProcessError):
+            git(self.club.root, "merge", "theirs")
+        self.assertIn("<<<<<<<", self.club.read(screenblocks.LOCK))
+        self.assertEqual(self.club.run("check")[0], 2)
+        self.written()
+        self.assertTrue(self.club.read(screenblocks.LOCK).endswith("block shelf 2 maps\nblock shelf 3 atlas\n"))
+        self.assertEqual(self.club.run("check"), (0, ""))
+
+    def commit(self):
+        git(self.club.root, "add", "-A")
+        git(self.club.root, "commit", "-q", "-m", "step")
+
+    def test_a_full_family_is_refused(self):
+        for name in ("atlas", "maps", "poems"):
+            self.club.block(name)
+        self.refused("the family 'shelf' has no free number for the block 'poems'")
+
+    def test_a_block_that_went_needs_its_last_title(self):
+        self.club.block("atlas")
+        self.written()
+        os.remove(os.path.join(self.club.root, screenblocks.BLOCKS, "atlas.json"))
+        self.refused("the block 'atlas' has a number, but no file")
+        self.club.put(screenblocks.GONE, json.dumps({"renames": [], "gone": [{"name": "atlas", "title": "The atlas"}]}))
+        self.written()
+        self.assertIn('{.name = "atlas", .title = "The atlas"}', self.club.read(screenblocks.WORDS.format(1)))
+
+    def test_a_removed_line_of_the_lock_is_refused(self):
+        self.written()
+        self.club.put(screenblocks.LOCK, self.club.read(screenblocks.LOCK).replace("source shelf 1 library.books\n", ""))
+        self.refused("lines are only added")
+
+    def test_a_sheet_names_only_blocks_that_have_a_file(self):
+        self.club.page(["order books atlas"])
+        self.refused("'order books atlas' is no order")
+
+    def test_words_that_nobody_knows_are_refused(self):
+        self.club.block("books", colour="red")
+        self.refused("'colour' is not known here")
+        self.club.block("books", need=["stock 3"])
+        self.refused("a need is")
+        self.club.block("books", says="x" * 81)
+        self.refused("'says' at most 80")
+
+    def test_a_document_keeps_its_bytes_and_its_parts(self):
+        self.club.block("books", document=TEXT, weight=[1, 64, 1])
+        self.written()
+        drawn = self.club.read(screenblocks.DRAWN.format(1))
+        self.assertIn("\\320\\232", drawn)
+        self.assertIn('\\\\\\"one\\\\\\"\\?', drawn)
+        self.assertIn(".look = &club_look_library_books", drawn)
+        self.club.block("books", document=TEXT * 61, weight=[61, 64, 61])
+        self.refused("61 parts, at most 4096 and 60")
+        self.club.block("books", document=[TEXT[0] | {"text": "x" * 4096}], weight=[1, 64, 1])
+        self.refused("at most 4096 and 60")
+
+    def test_a_joined_block_names_its_join_and_its_sources(self):
+        join = {"header": "apps/club/face/pair/pair.h", "fill": "pair_fill", "table": "pair_table"}
+        sources = [{"name": "one", "read": "library.books", "also": ["id"]},
+                   {"name": "two", "read": "library.loans", "from": [["book", "one", "id"]], "only": True}]
+        self.club.block("books", document=TEXT, weight=[1, 64, 1], join=join, sources=sources)
+        self.written()
+        drawn = self.club.read(screenblocks.DRAWN.format(1))
+        for part in ('#include "apps/club/face/pair/pair.h"', ".join = pair_fill, .joined = &pair_table,", '{{"book", "one", "id"}}',
+                     ".from_count = 1, .only = true}"):
+            self.assertIn(part, drawn)
+
+
+class RepositoryTest(unittest.TestCase):
+    def test_the_written_files_of_this_repository_are_those_of_its_sources(self):
+        self.assertEqual(Club.run(mock.Mock(root=REPOSITORY), "check"), (0, ""))
+
+
+if __name__ == "__main__":
+    unittest.main()

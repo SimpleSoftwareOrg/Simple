@@ -1,0 +1,479 @@
+#!/usr/bin/env python3
+"""Writes the tables of the blocks of the club's pages from one source file for each block and page.
+
+    tools/screenblocks.py [--root DIR] write
+    tools/screenblocks.py [--root DIR] check
+
+Read, written by hand: apps/club/face/blocks/<name>.json, apps/club/face/standard/<page>.json, and gone.json beside them when a block
+was renamed or removed. Written: the lock with its held copy, the words half and the document half (apps/club/face/README.md, "One source file").
+Exit 0: done, or nothing differs. Exit 1: `check` found files that `write` would change, one line each. Exit 2: a source file or the
+lock that cannot be used; nothing is written.
+"""
+
+import argparse
+import json
+import os
+import re
+import sys
+
+BLOCKS = "apps/club/face/blocks"
+PAGES = "apps/club/face/standard"
+GONE = "apps/club/face/gone.json"
+LOCK = "apps/club/face/screens.list"
+HELD = "apps/club/face/tests/screens.list.held"
+WORDS = "apps/club/face/screens_blocks_{}.c"
+DRAWN = "apps/club/face/face_blocks_{}.c"
+DRAWN_HEADER = "apps/club/face/face_blocks.h"
+CATALOG = "https://a2ui.org/specification/v1_0/catalogs/basic/catalog.json"
+SHARED_FAMILY = "screens"
+KINDS = ("block", "page", "setting", "source")
+FILE_LINES, LITERAL = 400, 120
+DOCUMENT_BYTES, DOCUMENT_PARTS = 4096, 60
+MOST = {"parts": 480, "kept": 24576, "drawn": 380}
+NAME = re.compile(r"[a-z][a-z0-9_]{0,23}")
+READ = re.compile(r"[a-z][a-z0-9_]*(\.[a-z][a-z0-9_]*)*")
+BLOCK_KEYS = {"name": str, "title": str, "says": str, "family": str, "need": list, "pages": list, "needs_place": str,
+              "self_titled": bool, "quiet": bool, "settings": list, "sources": list}
+BLOCK_MAY = {"any": bool, "weight": list, "join": dict, "document": list, "icon": str}
+PAGE_KEYS = {"name": str, "title": str, "family": str, "need": list, "most": int, "sheet": list}
+SETTING_KEYS = {"key": str, "title": str, "counts": str, "first": str}
+SETTING_MAY = {"least": int, "most": int, "step": int, "choices": list, "read": str}
+SOURCE_KEYS = {"name": str, "read": str}
+SOURCE_MAY = {"arguments": dict, "rows": int, "from": list, "also": list, "only": bool}
+JOIN_KEYS = {"header": str, "fill": str, "table": str}
+
+
+class InputError(Exception):
+    pass
+
+
+def read_text(root, path):
+    try:
+        with open(os.path.join(root, path), encoding="utf-8", newline="") as handle:
+            return handle.read()
+    except (OSError, UnicodeDecodeError) as error:
+        raise InputError(f"{path}: {error}") from error
+
+
+def once(pairs):
+    names = [name for name, _ in pairs]
+    if len(set(names)) != len(names):
+        raise ValueError("a name stands twice")
+    return dict(pairs)
+
+
+def read_json(root, path):
+    try:
+        return json.loads(read_text(root, path), object_pairs_hook=once)
+    except ValueError as error:
+        raise InputError(f"{path}: {error}") from error
+
+
+def shaped(value, needed, may, where):
+    if not isinstance(value, dict):
+        raise InputError(f"{where}: must be an object")
+    for name in needed:
+        if name not in value:
+            raise InputError(f"{where}: '{name}' is missing")
+    for name, held in value.items():
+        kind = needed.get(name) or may.get(name)
+        if kind is None:
+            raise InputError(f"{where}: '{name}' is not known here")
+        if not isinstance(held, kind) or (kind is int and isinstance(held, bool)):
+            raise InputError(f"{where}: '{name}' must be of the kind {kind.__name__}")
+    return value
+
+
+def sources_in(root, folder, needed, may):
+    found = {}
+    if not os.path.isdir(os.path.join(root, folder)):
+        return found
+    for file in sorted(os.listdir(os.path.join(root, folder))):
+        where = f"{folder}/{file}"
+        value = shaped(read_json(root, where), needed, may, where)
+        if file != value["name"] + ".json" or not NAME.fullmatch(value["name"]):
+            raise InputError(f"{where}: the file must be named after its 'name'")
+        found[value["name"]] = value
+    return found
+
+
+def check_block(block, pages):
+    where = f"{BLOCKS}/{block['name']}.json"
+    for setting in block["settings"]:
+        shaped(setting, SETTING_KEYS, SETTING_MAY, f"{where}: settings")
+    for source in block["sources"]:
+        shaped(source, SOURCE_KEYS, SOURCE_MAY, f"{where}: sources")
+        if not READ.fullmatch(source["read"]) or not NAME.fullmatch(source["name"]):
+            raise InputError(f"{where}: a source has a 'name' and a 'read'")
+        if any(not isinstance(entry, list) or [type(word) for word in entry] != [str] * 3 for entry in source.get("from", [])):
+            raise InputError(f"{where}: 'from' holds lists of three words: argument, source, column")
+    if len(block["title"].encode()) > 40 or len(block["says"].encode()) > 80:
+        raise InputError(f"{where}: a title has at most 40 bytes, 'says' at most 80")
+    if len(block["sources"]) > 3 or len(block["settings"]) > 8:
+        raise InputError(f"{where}: at most 3 sources and 8 settings")
+    if set(block["pages"]) - set(pages):
+        raise InputError(f"{where}: a page of 'pages' has no file in {PAGES}")
+    if "join" in block:
+        shaped(block["join"], JOIN_KEYS, {}, f"{where}: join")
+    if "document" in block and len(block.get("weight", [])) != 3:
+        raise InputError(f"{where}: a block with a document has a 'weight' of three numbers")
+
+
+def check_page(page, blocks):
+    for line in page["sheet"]:
+        words = line.split(" ") if isinstance(line, str) else [""]
+        named = words[1:] if words[0] == "order" else words[1:2]
+        if words[0] not in ("order", "set", "size") or not named or set(named) - set(blocks):
+            raise InputError(f"{PAGES}/{page['name']}.json: '{line}' is no order, set or size of blocks that have a file")
+
+
+def settled(text):
+    """The lock after a merge that stopped: the lines of the branch that was merged in stay, those of this branch are written anew."""
+    kept, side = [], None
+    for line in text.split("\n"):
+        if line.startswith("<<<<<<< "):
+            side = "ours"
+        elif side and (line.startswith("||||||| ") or line == "======="):
+            side = "theirs" if line == "=======" else "base"
+        elif side and line.startswith(">>>>>>> "):
+            side = None
+        elif side in (None, "theirs"):
+            kept.append(line)
+    return "\n".join(kept)
+
+
+class Lock:
+    def __init__(self, text):
+        self.lines = text.split("\n")[:-1]
+        self.ranges, self.numbers, self.places = {}, {kind: {} for kind in KINDS}, {}
+        for line in self.lines:
+            words = line.split(" ")
+            if len(words) != 4 or not words[2].isdecimal() or (words[0] == "family" and not words[3].isdecimal()):
+                raise InputError(f"{LOCK}: '{line}' is not a line of the lock")
+            if words[0] == "family":
+                self.ranges.setdefault(words[1], []).append((int(words[2]), int(words[3])))
+            else:
+                self.take(words[0], int(words[2]), words[3])
+
+    def take(self, kind, number, name):
+        if kind not in KINDS or name in self.numbers[kind] or number in self.numbers[kind].values():
+            raise InputError(f"{LOCK}: {kind} {number} {name}: an unknown kind, or a number or name that stands twice")
+        self.numbers[kind][name] = number
+        self.places[kind, name] = len(self.numbers["block"])
+
+    def number_of(self, kind, name, family):
+        if name not in self.numbers[kind]:
+            taken = set(self.numbers[kind].values())
+            free = [number for first, last in self.ranges.get(family, []) for number in range(first, last + 1) if number not in taken]
+            if not free:
+                raise InputError(f"{LOCK}: the family '{family}' has no free number for the {kind} '{name}'")
+            self.lines.append(f"{kind} {family} {free[0]} {name}")
+            self.take(kind, free[0], name)
+        return self.numbers[kind][name]
+
+    def text(self):
+        return "".join(line + "\n" for line in self.lines)
+
+
+def grown_lock(root, blocks, pages, gone, settle):
+    texts = [read_text(root, LOCK), read_text(root, HELD)]
+    lock, held = (Lock(settled(text) if settle else text) for text in texts)
+    if held.lines != lock.lines[:len(held.lines)]:
+        raise InputError(f"{HELD}: a line of it is not at its place in {LOCK}; lines are only added")
+    for name in lock.numbers["block"]:
+        if name not in blocks and name not in gone:
+            raise InputError(f"{LOCK}: the block '{name}' has a number, but no file in {BLOCKS} and no line in {GONE}")
+    for block in blocks.values():
+        lock.number_of("block", block["name"], block["family"])
+        for source in block["sources"]:
+            lock.number_of("source", source["read"], block["family"])
+        for setting in block["settings"]:
+            lock.number_of("setting", setting["key"], SHARED_FAMILY)
+    for page in pages.values():
+        lock.number_of("page", page["name"], page["family"])
+    return lock
+
+
+def escaped(text):
+    plain = {'"': '\\"', "\\": "\\\\", "\n": "\\n", "?": "\\?"}
+    return [plain.get(chr(byte)) or (chr(byte) if 32 <= byte < 127 else f"\\{byte:03o}") for byte in text.encode()]
+
+
+def literal(text):
+    return '"' + "".join(escaped(text)) + '"'
+
+
+def literal_lines(text):
+    lines, line = [], ""
+    for sign in escaped(text):
+        if len(line) + len(sign) > LITERAL:
+            lines.append(line)
+            line = ""
+        line += sign
+    return [f'    "{line}"' for line in lines + [line]]
+
+
+def need_words(terms, any_of, where):
+    if terms in (["basic"], ["own"], ["owner"]):
+        return f"{{.kind = SCREENBLOCK_{terms[0].upper()}, .rule = SCREENBLOCK_ALL}}"
+    parts = []
+    for term in terms:
+        found = re.fullmatch(r"([a-z]+) ([12])", term) if isinstance(term, str) else None
+        if found is None:
+            raise InputError(f"{where}: a need is 'basic', 'own', 'owner', or up to three of the form 'stock 1'")
+        level = "SCREENBLOCK_SEE" if found[2] == "1" else "SCREENBLOCK_CHANGE"
+        parts.append(f"{{.area = PEOPLE_AREA_{found[1].upper()}, .level = {level}}}")
+    if not 1 <= len(parts) <= 3:
+        raise InputError(f"{where}: a need has one to three terms")
+    rule = "SCREENBLOCK_ANY" if any_of else "SCREENBLOCK_ALL"
+    return f"{{.kind = SCREENBLOCK_AREA, .rule = {rule}, .term_count = {len(parts)}, .terms = {{{', '.join(parts)}}}}}"
+
+
+def setting_lines(setting, name):
+    lines = [f"    {{.key = {literal(setting['key'])}, .title = {literal(setting['title'])}, "
+             f".counting_word = {literal(setting['counts'])}, .first = {literal(setting['first'])},"]
+    if "choices" in setting:
+        lines.append(f"     .choices = {name}_{setting['key']}, .choice_count = {len(setting['choices'])}, .kind = SCREENBLOCK_CHOICE}},")
+    elif "read" in setting:
+        lines.append(f"     .read = {literal(setting['read'])}, .kind = SCREENBLOCK_FROM_READ}},")
+    else:
+        lines.append(f"     .least = {setting.get('least', 0)}, .most = {setting.get('most', 0)}, .step = {setting.get('step', 1)}, "
+                     f".kind = SCREENBLOCK_NUMBER}},")
+    return lines
+
+
+def lists_of(block, name):
+    lines = []
+    for setting in block["settings"]:
+        if "choices" in setting:
+            choices = ", ".join(literal(choice) for choice in setting["choices"])
+            lines.append(f"static const char *const {name}_{setting['key']}[] = {{{choices}}};")
+    if block["settings"]:
+        lines.append(f"static const screenblock_setting {name}_settings[] = {{")
+        lines += [line for setting in block["settings"] for line in setting_lines(setting, name)] + ["};"]
+    if block["pages"]:
+        lines.append(f"static const char *const {name}_pages[] = {{{', '.join(literal(page) for page in block['pages'])}}};")
+    return lines + [""] if lines else []
+
+
+def row_lines(block, lock, name):
+    where = f"{BLOCKS}/{block['name']}.json"
+    weight = "{" + ", ".join(f".{key} = {value}" for key, value in zip(MOST, block.get("weight", [0, 0, 0]))) + "}"
+    pages = f"{name}_pages" if block["pages"] else "NULL"
+    settings = f"{name}_settings" if block["settings"] else "NULL"
+    return [f"    {{.name = {literal(block['name'])}, .title = {literal(block['title'])},",
+            f"     .says = {literal(block['says'])},",
+            f"     .number = {lock.numbers['block'][block['name']]}, .since = {lock.places['block', block['name']]}, "
+            f".reads = {len(block['sources'])}, .self_titled = {str(block['self_titled']).lower()}, "
+            f".quiet = {str(block['quiet']).lower()},",
+            f"     .need = {need_words(block['need'], block.get('any', False), where)},",
+            f"     .weight = {weight}, .needs_place = {literal(block['needs_place'])},",
+            f"     .pages = {pages}, .page_count = {len(block['pages'])}, .settings = {settings}, "
+            f".setting_count = {len(block['settings'])}}},"]
+
+
+def page_lines(page, lock):
+    sheet = "\n".join(page["sheet"])
+    return [f"    {{.name = {literal(page['name'])}, .title = {literal(page['title'])}, "
+            f".since = {lock.places['page', page['name']]}, .most = {page['most']},",
+            f"     .need = {need_words(page['need'], False, PAGES + '/' + page['name'] + '.json')},",
+            f"     .sheet = {literal(sheet)}}},"]
+
+
+def gone_lines(gone, lock):
+    lines = []
+    if gone["renames"]:
+        lines.append("static const screenblock_rename screens_blocks_renames[] = {")
+        lines += [f"    {{.old_name = {literal(row['old'])}, .new_name = {literal(row['new'])}, "
+                  f".since = {lock.places['block', row['new']]}}}," for row in gone["renames"]] + ["};", ""]
+    if gone["gone"]:
+        lines.append("static const screenblock_gone screens_blocks_gone[] = {")
+        lines += [f"    {{.name = {literal(row['name'])}, .title = {literal(row['title'])}}}," for row in gone["gone"]] + ["};", ""]
+    return lines
+
+
+def table_lines(blocks, pages, gone):
+    most = ", ".join(f".{key} = {value}" for key, value in MOST.items())
+    lines = ["const screenblock_table screens_blocks = {", "    .rows = screens_blocks_rows,", f"    .row_count = {len(blocks)},",
+             "    .pages = screens_blocks_pages,", f"    .page_count = {len(pages)},"]
+    if gone["renames"]:
+        lines += ["    .renames = screens_blocks_renames,", f"    .rename_count = {len(gone['renames'])},"]
+    if gone["gone"]:
+        lines += ["    .gone = screens_blocks_gone,", f"    .gone_count = {len(gone['gone'])},"]
+    return lines + [f"    .most = {{{most}}},", "};"]
+
+
+def words_file(blocks, pages, gone, lock):
+    ordered = sorted(blocks.values(), key=lambda block: lock.numbers["block"][block["name"]])
+    lines = ['#include "apps/club/face/screens_blocks.h"', "", "#include <stddef.h>", ""]
+    if ".area = " in "".join(line for block in ordered for line in row_lines(block, lock, "")):
+        lines += ['#include "systems/venue/people/catalog/people_areas.h"', ""]
+    for block in ordered:
+        lines += lists_of(block, f"screens_blocks_{block['name']}")
+    lines.append("static const screenblock_row screens_blocks_rows[] = {")
+    for block in ordered:
+        lines += row_lines(block, lock, f"screens_blocks_{block['name']}")
+    lines += ["};", "", "static const screenblock_page screens_blocks_pages[] = {"]
+    for page in sorted(pages.values(), key=lambda page: lock.numbers["page"][page["name"]]):
+        lines += page_lines(page, lock)
+    lines += ["};", ""] + gone_lines(gone, lock) + table_lines(blocks, pages, gone)
+    if len(lines) > FILE_LINES:
+        raise InputError(f"{WORDS.format(1)}: would have {len(lines)} lines, at most {FILE_LINES}: the tool must learn to write a second one")
+    return "".join(line + "\n" for line in lines)
+
+
+def document_of(block):
+    sources = {}
+    for source in block["sources"]:
+        sources[source["name"]] = {"read": source["read"]}
+        if source.get("arguments"):
+            sources[source["name"]]["args"] = source["arguments"]
+        if "rows" in source:
+            sources[source["name"]]["rows"] = source["rows"]
+    screen = {"title": block["title"], "icon": block.get("icon", "home"), "sources": sources}
+    whole = {"surfaceId": block["name"], "catalogId": CATALOG, "metadata": {"extensions": {"simple_screen": screen}},
+             "components": block["document"]}
+    text = json.dumps(whole, ensure_ascii=False, separators=(",", ":"))
+    if len(text.encode()) > DOCUMENT_BYTES or len(block["document"]) > DOCUMENT_PARTS:
+        raise InputError(f"{BLOCKS}/{block['name']}.json: the document has {len(text.encode())} bytes and {len(block['document'])} parts, "
+                         f"at most {DOCUMENT_BYTES} and {DOCUMENT_PARTS}")
+    return text
+
+
+def source_lines(block, name):
+    before, rows = [], []
+    for source in block["sources"]:
+        parts = [f".name = {literal(source['name'])}", f".look = &club_look_{source['read'].replace('.', '_')}"]
+        for key, kind in (("from", "face_from"), ("also", "char *const")):
+            if not source.get(key):
+                continue
+            label = f"{name}_{source['name']}_{key}"
+            held = ", ".join("{" + ", ".join(literal(word) for word in entry) + "}" if key == "from" else literal(entry)
+                             for entry in source[key])
+            before.append(f"static const {kind} {label}[] = {{{held}}};")
+            parts += [f".{key} = {label}", f".{key}_count = {len(source[key])}"]
+        if source.get("only"):
+            parts.append(".only = true")
+        rows.append("    {" + ", ".join(parts) + "},")
+    return before + ([f"static const face_source {name}_sources[] = {{"] + rows + ["};"] if rows else [])
+
+
+def drawn_row(block, lock, name):
+    join = f" .join = {block['join']['fill']}, .joined = &{block['join']['table']}," if "join" in block else ""
+    sources = f"{name}_sources" if block["sources"] else "NULL"
+    return [f"    {{.name = {literal(block['name'])}, .document = {name}_document, .sources = {sources},{join}",
+            f"     .number = {lock.numbers['block'][block['name']]}, .source_count = {len(block['sources'])}}},"]
+
+
+def drawn_parts(blocks, lock):
+    """The blocks with a document, in the order of their numbers, in parts of at most FILE_LINES lines."""
+    parts, used = [], FILE_LINES
+    for block in sorted(blocks.values(), key=lambda block: lock.numbers["block"][block["name"]]):
+        if "document" not in block:
+            continue
+        name = f"face_block_{block['name']}"
+        text = [f"static const char {name}_document[] ="] + literal_lines(document_of(block))
+        text[-1] += ";"
+        text += source_lines(block, name) + [""]
+        if used + len(text) + 2 > FILE_LINES:
+            parts.append([])
+            used = 20
+        parts[-1].append((block, text))
+        used += len(text) + 2
+    return parts
+
+
+def drawn_file(part, number, lock):
+    headers = {"apps/club/face/looks.h"} | {block["join"]["header"] for block, _ in part if "join" in block}
+    lines = [f'#include "{DRAWN_HEADER}"', "", "#include <stddef.h>", ""] + [f'#include "{header}"' for header in sorted(headers)] + [""]
+    for _, text in part:
+        lines += text
+    lines.append(f"const screenblock_drawn face_blocks_{number}[FACE_BLOCKS_{number}] = {{")
+    for block, _ in part:
+        lines += drawn_row(block, lock, f"face_block_{block['name']}")
+    return "".join(line + "\n" for line in lines + ["};"])
+
+
+def drawn_header(parts):
+    guard = "APPS_CLUB_FACE_FACE_BLOCKS_H"
+    counts = [f"FACE_BLOCKS_{number} = {len(part)}" for number, part in enumerate(parts, 1)]
+    counts.append("FACE_BLOCKS_ALL = " + " + ".join(f"FACE_BLOCKS_{number}" for number in range(1, len(parts) + 1)))
+    lines = [f"#ifndef {guard}", f"#define {guard}", "", '#include "lib/view/screenblock/screenblock_drawn.h"', "", "enum {"]
+    lines += [f"    {count}," for count in counts] + ["};", ""]
+    lines += [f"extern const screenblock_drawn face_blocks_{number}[FACE_BLOCKS_{number}];" for number in range(1, len(parts) + 1)]
+    return "".join(line + "\n" for line in lines + ["", "#endif"])
+
+
+def gone_of(root):
+    gone = {"renames": [], "gone": []}
+    if os.path.exists(os.path.join(root, GONE)):
+        gone = shaped(read_json(root, GONE), {"renames": list, "gone": list}, {}, GONE)
+    for row in gone["renames"]:
+        shaped(row, {"old": str, "new": str}, {}, f"{GONE}: renames")
+    for row in gone["gone"]:
+        shaped(row, {"name": str, "title": str}, {}, f"{GONE}: gone")
+    return gone
+
+
+def outputs(root, settle):
+    """What every written file has to be: path to text, or to None for a file that must go."""
+    blocks = sources_in(root, BLOCKS, BLOCK_KEYS, BLOCK_MAY)
+    pages = sources_in(root, PAGES, PAGE_KEYS, {})
+    gone = gone_of(root)
+    names = {row["old"] for row in gone["renames"]} | {row["name"] for row in gone["gone"]}
+    if not blocks or not pages or names & set(blocks) or {row["new"] for row in gone["renames"]} - set(blocks):
+        raise InputError(f"{BLOCKS}, {PAGES}: no block or no page, or not in agreement with {GONE}")
+    for block in blocks.values():
+        check_block(block, pages)
+    for page in pages.values():
+        check_page(page, blocks)
+    lock = grown_lock(root, blocks, pages, names, settle)
+    parts = drawn_parts(blocks, lock)
+    folder, form = os.path.split(DRAWN)
+    old = [name for name in os.listdir(os.path.join(root, folder)) if re.fullmatch(form.replace("{}", "[0-9]+").replace(".", "\\."), name)]
+    files = {f"{folder}/{name}": None for name in old}
+    files |= {LOCK: lock.text(), HELD: lock.text(), WORDS.format(1): words_file(blocks, pages, gone, lock)}
+    files[DRAWN_HEADER] = drawn_header(parts) if parts else None
+    return files | {DRAWN.format(number): drawn_file(part, number, lock) for number, part in enumerate(parts, 1)}
+
+
+def differing(root, files):
+    found = []
+    for path, text in files.items():
+        there = os.path.exists(os.path.join(root, path))
+        if there != (text is not None) or (there and read_text(root, path) != text):
+            found.append(path)
+    return found
+
+
+def write_file(root, path, text):
+    whole = os.path.join(root, path)
+    if text is None:
+        os.remove(whole)
+        return
+    os.makedirs(os.path.dirname(whole), exist_ok=True)
+    with open(whole + ".new", "w", encoding="utf-8", newline="") as handle:
+        handle.write(text)
+    os.replace(whole + ".new", whole)
+
+
+def main():
+    parser = argparse.ArgumentParser(description=__doc__.split("\n", maxsplit=1)[0])
+    parser.add_argument("--root", default=os.path.dirname(os.path.dirname(os.path.abspath(__file__))))
+    parser.add_argument("way", choices=("write", "check"))
+    asked = parser.parse_args()
+    try:
+        files = outputs(asked.root, asked.way == "write")
+        changed = differing(asked.root, files)
+    except (InputError, ValueError) as error:
+        print(f"screenblocks: {error}", file=sys.stderr)
+        return 2
+    for path in changed:
+        print(f"{'wrote' if asked.way == 'write' else 'differs, run tools/screenblocks.py write:'} {path}")
+        if asked.way == "write":
+            write_file(asked.root, path, files[path])
+    return 1 if changed and asked.way == "check" else 0
+
+
+if __name__ == "__main__":
+    sys.exit(main())
