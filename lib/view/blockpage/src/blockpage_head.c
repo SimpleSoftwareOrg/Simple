@@ -9,19 +9,27 @@ static const char head_back[] =
     ",{'id':'_back__in','component':'Row','align':'center','children':['_back__sign','_back__t']}"
     ",{'id':'_back__sign','component':'Icon','name':'arrowBack'},{'id':'_back__t','component':'Text','juiVerbatim':true,'text':";
 
-static bool head_way_sound(const blockpage_way *way) {
-    if (way->address.len == 0) return way->says.len == 0;
-    return blockpage_address_sound(way->address) && blockpage_words_sound(way->says, BLOCKPAGE_TITLE_BYTES);
+static bool head_way_kept(blockpage_way *way) {
+    if (way->address.len == 0 && way->says.len == 0) return true;
+    if (blockpage_address_sound(way->address) && blockpage_says(way->says)) return true;
+    *way = (blockpage_way){0};
+    return false;
 }
 
-bool blockpage_ways_sound(const blockpage_page *page) {
-    return head_way_sound(&page->back) && head_way_sound(&page->earlier) && head_way_sound(&page->later);
+void blockpage_ways_keep(blockpage *build) {
+    blockpage_page *page = &build->page;
+    blockpage_way *const ways[] = {&page->back, &page->earlier, &page->later};
+    for (size_t index = 0; index < sizeof ways / sizeof *ways; index++) {
+        if (!head_way_kept(ways[index])) build->ways_lost++;
+    }
+    if (!blockpage_says(page->as_of)) page->as_of = (core_str_t){0};
+    if (!blockpage_says(page->title)) page->title = core_str_from_cstr("This page");
 }
 
 static void head_words(blockpage_work *work, const char *before, core_str_t words) {
     core_buf_truncate(&work->words, 0);
     core_buf_put_str(&work->words, core_str_from_cstr(before));
-    core_buf_put_str(&work->words, words);
+    blockpage_clean(&work->words, words, BLOCKPAGE_TITLE_BYTES);
     frame_put_string(&work->parts, core_buf_str(&work->words));
 }
 
@@ -71,7 +79,7 @@ static void head_ways(blockpage_work *work) {
     if (page->back.address.len > 0) {
         head_button(work, "_back", &page->back, "_back__in");
         frame_put(&work->parts, head_back, none);
-        frame_put_string(&work->parts, page->back.says);
+        head_words(work, "", page->back.says);
         core_buf_put_char(&work->parts, '}');
     }
     if (page->earlier.address.len > 0) {
@@ -100,7 +108,7 @@ static void head_data(blockpage_work *work, const char *name, const char *patter
     core_buf_truncate(&work->words, 0);
     for (const char *letter = pattern; *letter != '\0'; letter++) {
         if (*letter == '~') {
-            frame_name(&work->words, words);
+            blockpage_clean(&work->words, words, BLOCKPAGE_TITLE_BYTES);
         } else {
             core_buf_put_char(&work->words, *letter);
         }

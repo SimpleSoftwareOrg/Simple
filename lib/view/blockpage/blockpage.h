@@ -27,6 +27,7 @@ enum {
     BLOCKPAGE_WORDS_BYTES = 512,
     BLOCKPAGE_ACTION_BYTES = 64,
     BLOCKPAGE_NAME_BYTES = 32,
+    BLOCKPAGE_OWNERS_BYTES = 520,
     BLOCKPAGE_ROWS_LEAST = 3,
     BLOCKPAGE_SHORTER_MOST = 4,
     BLOCKPAGE_TEXT_BYTES = 64512,
@@ -159,12 +160,15 @@ typedef struct blockpage {
     uint8_t rows_most;
     uint8_t how;
     uint8_t below;
+    uint8_t ways_lost;
     bool open;
     bool has_body;
     bool body_foot;
-    uint8_t reserved[2];
+    uint8_t reserved[1];
+    const char *said;
     char stamp[BLOCKPAGE_STAMP];
     char surface[BLOCKPAGE_KEY];
+    char owners[BLOCKPAGE_OWNERS_BYTES];
     char parts_bytes[BLOCKPAGE_BUFFER_BYTES];
     char data_bytes[BLOCKPAGE_BUFFER_BYTES];
 } blockpage;

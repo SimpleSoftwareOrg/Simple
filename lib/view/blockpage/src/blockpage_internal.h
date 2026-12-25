@@ -51,11 +51,13 @@ typedef struct blockpage_work {
     uint32_t pictures;
     uint32_t rows_most;
     uint32_t member_count;
+    uint32_t entries_lost;
+    uint32_t notes_lost;
+    uint32_t buttons_lost;
     bool filled;
     bool denied;
     bool broken;
     bool full;
-    uint8_t reserved[4];
 } blockpage_work;
 
 blockpage_work *blockpage_work_new(blockpage *build, uint32_t index, core_arena_t *arena);
@@ -65,8 +67,8 @@ void blockpage_keep(blockpage_work *work, blockpage_piece *piece);
 
 bool blockpage_key_sound(core_str_t key);
 bool blockpage_address_sound(core_str_t address);
-bool blockpage_words_sound(core_str_t words, size_t most);
-bool blockpage_words_or_none(core_str_t words, size_t most);
+bool blockpage_says(core_str_t words);
+void blockpage_clean(core_buf_t *out, core_str_t words, size_t most);
 void blockpage_go(core_buf_t *out, core_str_t address);
 void blockpage_next(core_buf_t *out);
 void blockpage_document(blockpage_work *work);
@@ -87,14 +89,12 @@ void blockpage_sum(const blockpage *build, blockpage_cost *sum);
 bool blockpage_within(const blockpage_cost *sum);
 blockpage_end blockpage_shorten(blockpage *build);
 
-bool blockpage_ways_sound(const blockpage_page *page);
+void blockpage_ways_keep(blockpage *build);
 void blockpage_head_parts(blockpage_work *work);
 void blockpage_head_words(blockpage_work *work);
-bool blockpage_menu_sound(const blockpage_page *page);
 bool blockpage_has_menu(const blockpage *build);
 void blockpage_menu_parts(blockpage_work *work);
 void blockpage_menu_words(blockpage_work *work);
-bool blockpage_notes_sound(const blockpage_page *page);
 void blockpage_notes_parts(blockpage_work *work);
 void blockpage_notes_words(blockpage_work *work);
 bool blockpage_own(blockpage_work *work);

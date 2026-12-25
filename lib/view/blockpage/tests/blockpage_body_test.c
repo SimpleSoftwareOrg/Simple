@@ -31,7 +31,7 @@ static void t_a_finished_body_stands_without_a_menu(ctest_t *test) {
     blockpage_kit *kit = body_page();
     CHECK(test, blockpage_kit_finish(kit, body_with(""), body_data, false));
     CHECK_EQ_STR(test, blockpage_kit_children(kit, "root"), "_middle");
-    CHECK_EQ_STR(test, blockpage_kit_children(kit, "_scroll"), "_head _notes c_body _who _answers");
+    CHECK_EQ_STR(test, blockpage_kit_children(kit, "_scroll"), "_head _notes c_body _quiet _who _answers");
     CHECK(test, blockpage_kit_part(kit, "_menu") == NULL);
     CHECK_EQ_STR(test, blockpage_kit_words(kit, "asked/rows/0/text"), "One");
     CHECK(test, json_type(blockpage_kit_at(kit, "form")) == JSON_OBJECT);
@@ -82,6 +82,50 @@ static void t_a_body_writes_only_under_its_own_names(ctest_t *test) {
     CHECK(test, !blockpage_kit_finish(body_page(), body_with(""), "{\"a\":1,\"b\":2,\"c\":3,\"d\":4,\"e\":5,\"f\":6,\"g\":7,\"h\":8,\"i\":9}", false));
 }
 
+static const char *body_ask(uint32_t bytes) {
+    static char words[60000];
+    core_buf_t out;
+    core_buf_init(&out, words, sizeof words);
+    core_buf_put_str(&out, core_str_from_cstr("{\"asked\":{\"rows\":[{\"text\":\""));
+    for (uint32_t index = 0; index < bytes; index++) core_buf_put_char(&out, 'a');
+    core_buf_put_str(&out, core_str_from_cstr("\"}]}}"));
+    return core_buf_cstr(&out);
+}
+
+static void body_sentence(ctest_t *test, blockpage_kit *kit, const char *words) {
+    CHECK_EQ_STR(test, blockpage_kit_children(kit, "_scroll"), "_head _notes _quiet _who _answers");
+    CHECK_EQ_STR(test, blockpage_kit_words(kit, "_/quiet/0/text"), words);
+    CHECK_EQ_STR(test, blockpage_kit_children(kit, "root"), "_middle _menu");
+    CHECK(test, !blockpage_kit_shows(kit, "c_") && !blockpage_kit_shows(kit, "asked"));
+}
+
+static void t_a_body_with_a_text_too_long_leaves_the_page(ctest_t *test) {
+    CHECK(test, blockpage_kit_finish(body_page(), body_with(""), body_ask(8192), false));
+    blockpage_kit *kit = body_page();
+    CHECK(test, !blockpage_kit_finish(kit, body_with(""), body_ask(8193), false));
+    CHECK(test, blockpage_kit_close(kit) && kit->end.verdict == BLOCKPAGE_FITS);
+    body_sentence(test, kit, "This is too long to be shown here now.");
+}
+
+static void t_a_body_too_heavy_leaves_the_page(ctest_t *test) {
+    static char data[40000];
+    core_buf_t out;
+    core_buf_init(&out, data, sizeof data);
+    core_buf_put_str(&out, core_str_from_cstr("{\"asked\":{\"rows\":["));
+    for (uint32_t index = 0; index < 1001; index++) core_buf_put_str(&out, core_str_from_cstr(index == 0 ? "1" : ",1"));
+    core_buf_put_str(&out, core_str_from_cstr("]}}"));
+    blockpage_kit *kit = body_page();
+    CHECK(test, blockpage_kit_finish(kit, body_with(",{\"id\":\"c_foot\",\"component\":\"Row\",\"children\":[]}"), core_buf_cstr(&out), true));
+    body_sentence(test, kit, "This is too long to be shown here now.");
+}
+
+static void t_a_body_that_is_not_sound_leaves_the_page(ctest_t *test) {
+    blockpage_kit *kit = body_page();
+    CHECK(test, !blockpage_kit_finish(kit, "no parts", "{}", false));
+    CHECK(test, blockpage_kit_close(kit) && kit->end.verdict == BLOCKPAGE_FITS);
+    body_sentence(test, kit, "This could not be shown just now.");
+}
+
 static void t_a_page_has_blocks_or_a_body_never_both(ctest_t *test) {
     static _Alignas(CORE_ARENA_MAX_ALIGN) unsigned char bytes[BLOCKPAGE_SCRATCH_BYTES];
     core_arena_t scratch;
@@ -98,4 +142,7 @@ CTEST_SUITE("blockpage_body", {"a_finished_body_stands_without_a_menu", t_a_fini
             {"a_finished_body_is_refreshed_without_its_form", t_a_finished_body_is_refreshed_without_its_form},
             {"a_body_with_names_of_the_frame_is_refused", t_a_body_with_names_of_the_frame_is_refused},
             {"a_body_writes_only_under_its_own_names", t_a_body_writes_only_under_its_own_names},
+            {"a_body_with_a_text_too_long_leaves_the_page", t_a_body_with_a_text_too_long_leaves_the_page},
+            {"a_body_too_heavy_leaves_the_page", t_a_body_too_heavy_leaves_the_page},
+            {"a_body_that_is_not_sound_leaves_the_page", t_a_body_that_is_not_sound_leaves_the_page},
             {"a_page_has_blocks_or_a_body_never_both", t_a_page_has_blocks_or_a_body_never_both})

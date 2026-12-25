@@ -1,7 +1,6 @@
-#include "lib/fmt/jutf8/jutf8.h"
 #include "lib/view/blockpage/src/blockpage_internal.h"
 
-enum { NAMES_DIGITS = 5, NAMES_CONTROL = 0x20, NAMES_DELETE = 0x7F };
+enum { NAMES_DIGITS = 5 };
 
 static const char *const names_children[] = {"child", "trigger", "content"};
 static const char names_signs[] = "/_.-?=&%:+,";
@@ -38,22 +37,6 @@ bool blockpage_address_sound(core_str_t address) {
         if (!names_address_sign(address.ptr[place])) return false;
     }
     return true;
-}
-
-bool blockpage_words_sound(core_str_t words, size_t most) {
-    const unsigned char *bytes = (const unsigned char *)words.ptr;
-    size_t place = 0;
-    if (words.len == 0 || words.len > most) return false;
-    while (place < words.len) {
-        size_t taken = json_utf8_seq_len(bytes + place, words.len - place);
-        if (taken == 0 || bytes[place] < NAMES_CONTROL || bytes[place] == NAMES_DELETE) return false;
-        place += taken;
-    }
-    return true;
-}
-
-bool blockpage_words_or_none(core_str_t words, size_t most) {
-    return words.len == 0 || blockpage_words_sound(words, most);
 }
 
 void blockpage_go(core_buf_t *out, core_str_t address) {

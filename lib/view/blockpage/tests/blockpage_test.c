@@ -18,7 +18,7 @@ static void t_a_page_of_twelve_blocks_holds_every_name_once(ctest_t *test) {
     blockpage_kit *kit = blockpage_kit_begin(12);
     CHECK(test, blockpage_kit_write(kit));
     CHECK_EQ_STR(test, blockpage_kit_children(kit, "_scroll"),
-                 "_head _notes _b1 _b2 _b3 _b4 _b5 _b6 _b7 _b8 _b9 _b10 _b11 _b12 _who _answers");
+                 "_head _notes _b1 _b2 _b3 _b4 _b5 _b6 _b7 _b8 _b9 _b10 _b11 _b12 _quiet _who _answers");
     CHECK(test, kit->turns == 0 && kit->folds == 0 && kit->puts == 12);
     CHECK_EQ_STR(test, blockpage_kit_words(kit, "b12/nights/rows/1/title"), "Night 1");
     CHECK_EQ_U64(test, json_len(kit->data), 3 + 12);
@@ -112,7 +112,7 @@ static void t_a_block_that_fails_leaves_the_page_whole(ctest_t *test) {
     kit->blocks[4].source_count = 1;
     kit->blocks[4].title = test_str("Late nights");
     CHECK(test, blockpage_kit_write(kit));
-    CHECK_EQ_STR(test, blockpage_kit_children(kit, "_scroll"), "_head _notes _b1 _line__1 _b4 _line__3 _b5 _who _answers");
+    CHECK_EQ_STR(test, blockpage_kit_children(kit, "_scroll"), "_head _notes _b1 _line__1 _b4 _line__3 _b5 _quiet _who _answers");
     CHECK(test, strcmp(blockpage_kit_words(kit, "b1/_line"), "Coming nights: could not be shown just now.") == 0);
     CHECK(test, strcmp(blockpage_kit_words(kit, "b5/_line"), "Late nights: could not be shown just now.") == 0);
     CHECK_EQ_U64(test, json_len(blockpage_kit_at(kit, "b4/nights/rows")), 2);
@@ -135,26 +135,60 @@ static void t_the_longest_names_stand_and_one_letter_more_does_not(ctest_t *test
     }
 }
 
-static void t_a_title_of_161_letters_is_too_long(ctest_t *test) {
+static void t_a_title_of_161_letters_is_cut_with_a_sign(ctest_t *test) {
     blockpage_kit *kit = blockpage_kit_begin(1);
-    kit->blocks[0].title = test_long('a', 160);
-    CHECK(test, blockpage_kit_write(kit) && blockpage_kit_part(kit, "_b1__title") != NULL);
-    kit->blocks[0].title = test_long('a', 161);
+    kit->blocks[0].title = kit->page.title = test_long('a', 160);
     CHECK(test, blockpage_kit_write(kit));
-    CHECK(test, strcmp(blockpage_kit_words(kit, "b1/_line"), "A part of this page could not be shown just now.") == 0);
+    CHECK_EQ_U64(test, strlen(blockpage_kit_words(kit, "b1/_title")), strlen("### ") + 160);
+    CHECK_EQ_U64(test, strlen(blockpage_kit_words(kit, "_/title")), strlen("## ") + 160);
+    kit->blocks[0].title = kit->page.title = test_long('a', 161);
+    CHECK(test, blockpage_kit_write(kit));
+    const char *words = blockpage_kit_words(kit, "b1/_title");
+    CHECK_EQ_U64(test, strlen(words), strlen("### ") + 160);
+    CHECK_EQ_STR(test, words + strlen("### ") + 156, "a\u2026");
+    CHECK_EQ_STR(test, blockpage_kit_words(kit, "_/title") + strlen("## ") + 156, "a\u2026");
 }
 
-static void t_the_page_words_have_their_limits(ctest_t *test) {
-    blockpage_kit *kit = blockpage_kit_begin(1);
-    kit->page.title = test_long('a', 160);
+static void t_words_of_the_page_are_cleaned(ctest_t *test) {
+    static const struct {
+        const char *given;
+        const char *shown;
+    } cases[] = {
+        {"Two\nlines", "## Two lines"},         {"\n\tTo\u202enight ", "## Tonight"}, {"Late\u2028night", "## Late night"},
+        {"Late\u200b night\x7f", "## Late night"}, {"Ni\xffght", "## Ni?ght"},         {"\u2764\ufe0f", "## \u2764\ufe0f"},
+        {"\u202e", "## This page"},             {"", "## This page"},
+    };
+    for (size_t index = 0; index < sizeof cases / sizeof *cases; index++) {
+        blockpage_kit *kit = blockpage_kit_begin(1);
+        kit->page.title = test_str(cases[index].given);
+        kit->page.as_of = test_str("23\n40");
+        kit->page.owners = test_str("Lin\u202eden");
+        kit->rows.state = SCREENFRAME_DENIED;
+        CHECK(test, blockpage_kit_write(kit));
+        CHECK_EQ_STR(test, blockpage_kit_words(kit, "_/title"), cases[index].shown);
+        CHECK_EQ_STR(test, blockpage_kit_words(kit, "_/as_of"), "As of 23 40");
+        CHECK(test, blockpage_kit_shows(kit, "give it to you: Linden."));
+    }
+}
+
+static void t_words_of_a_block_are_cleaned(ctest_t *test) {
+    blockpage_kit *kit = blockpage_kit_begin(3);
+    kit->rows.state = SCREENFRAME_NONE;
+    kit->blocks[0].quiet = true;
+    kit->blocks[0].title = test_str("Co\u202eming\nnights");
+    kit->blocks[0].foot = test_str("One\ndraft");
+    kit->blocks[1].folded = true;
+    kit->blocks[1].line = test_str("2 of\n4 done");
+    kit->blocks[2].title = test_str("\u200b");
     CHECK(test, blockpage_kit_write(kit));
-    kit->page.title = test_long('a', 161);
-    CHECK(test, !blockpage_kit_write(kit));
-    kit->page.title = test_str("Two\nlines");
-    CHECK(test, !blockpage_kit_write(kit));
-    kit->page.title = (core_str_t){0};
-    CHECK(test, !blockpage_kit_write(kit));
-    kit = blockpage_kit_begin(1);
+    CHECK_EQ_STR(test, blockpage_kit_words(kit, "_/quiet/0/text"), "Nothing now: Coming nights.");
+    CHECK_EQ_STR(test, blockpage_kit_words(kit, "b1/_foot"), "One draft");
+    CHECK_EQ_STR(test, blockpage_kit_words(kit, "b2/_line"), "2 of 4 done");
+    CHECK_EQ_STR(test, blockpage_kit_words(kit, "b3/_line"), "A part of this page could not be shown just now.");
+}
+
+static void t_a_page_needs_an_address_and_a_person(ctest_t *test) {
+    blockpage_kit *kit = blockpage_kit_begin(1);
     kit->page.route = test_str("nights");
     CHECK(test, !blockpage_kit_write(kit));
     kit->page.route = test_str("//elsewhere");
@@ -162,6 +196,15 @@ static void t_the_page_words_have_their_limits(ctest_t *test) {
     kit = blockpage_kit_begin(1);
     kit->page.person = (core_str_t){0};
     CHECK(test, !blockpage_kit_write(kit));
+    kit->page.person = test_str("\u200b");
+    CHECK(test, !blockpage_kit_write(kit));
+}
+
+static void t_a_page_of_no_blocks_says_so(ctest_t *test) {
+    blockpage_kit *kit = blockpage_kit_begin(0);
+    CHECK(test, blockpage_kit_write(kit));
+    CHECK_EQ_STR(test, blockpage_kit_children(kit, "_scroll"), "_head _notes _quiet _who _answers");
+    CHECK_EQ_STR(test, blockpage_kit_words(kit, "_/quiet/0/text"), "There is nothing on this page yet.");
 }
 
 static void t_a_title_stands_above_its_block(ctest_t *test) {
@@ -286,8 +329,11 @@ CTEST_SUITE("blockpage", {"a_page_of_twelve_blocks_holds_every_name_once", t_a_p
             {"the_stamp_follows_the_arrangement_and_not_the_notes", t_the_stamp_follows_the_arrangement_and_not_the_notes},
             {"a_block_that_fails_leaves_the_page_whole", t_a_block_that_fails_leaves_the_page_whole},
             {"the_longest_names_stand_and_one_letter_more_does_not", t_the_longest_names_stand_and_one_letter_more_does_not},
-            {"a_title_of_161_letters_is_too_long", t_a_title_of_161_letters_is_too_long},
-            {"the_page_words_have_their_limits", t_the_page_words_have_their_limits},
+            {"a_title_of_161_letters_is_cut_with_a_sign", t_a_title_of_161_letters_is_cut_with_a_sign},
+            {"words_of_the_page_are_cleaned", t_words_of_the_page_are_cleaned},
+            {"words_of_a_block_are_cleaned", t_words_of_a_block_are_cleaned},
+            {"a_page_needs_an_address_and_a_person", t_a_page_needs_an_address_and_a_person},
+            {"a_page_of_no_blocks_says_so", t_a_page_of_no_blocks_says_so},
             {"a_title_stands_above_its_block", t_a_title_stands_above_its_block}, {"a_folded_block_is_its_line", t_a_folded_block_is_its_line},
             {"a_quiet_block_with_nothing_is_named_in_the_last_line", t_a_quiet_block_with_nothing_is_named_in_the_last_line},
             {"a_state_is_said_in_the_block", t_a_state_is_said_in_the_block},

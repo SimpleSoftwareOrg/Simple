@@ -22,53 +22,63 @@ static bool notes_action_sound(core_str_t action) {
     return action.len > 0 && action.len <= BLOCKPAGE_ACTION_BYTES;
 }
 
-static bool notes_buttons_sound(const blockpage_note *note) {
-    for (uint32_t index = 0; index < BLOCKPAGE_NOTE_BUTTONS; index++) {
-        const blockpage_button *button = &note->buttons[index];
-        if (button->words.len == 0 && button->action.len == 0) continue;
-        if (!blockpage_words_sound(button->words, BLOCKPAGE_TITLE_BYTES) || !notes_action_sound(button->action)) return false;
-        if (index > 0 && note->buttons[index - 1].words.len == 0) return false;
-    }
-    return true;
+static bool notes_button_sound(const blockpage_button *button) {
+    return blockpage_says(button->words) && notes_action_sound(button->action);
 }
 
-bool blockpage_notes_sound(const blockpage_page *page) {
-    if (page->note_count > BLOCKPAGE_NOTES || (page->note_count > 0 && page->notes == NULL)) return false;
-    for (uint32_t index = 0; index < page->note_count; index++) {
-        const blockpage_note *note = &page->notes[index];
-        if (!screendoc_name_sound(note->name, BLOCKPAGE_NAME_BYTES) || !blockpage_words_sound(note->words, BLOCKPAGE_WORDS_BYTES)) return false;
-        if (!notes_buttons_sound(note)) return false;
-        for (uint32_t before = 0; before < index; before++) {
-            if (core_str_eq(page->notes[before].name, note->name)) return false;
-        }
+static bool notes_sound(const blockpage_page *page, uint32_t index) {
+    const blockpage_note *note = &page->notes[index];
+    for (uint32_t before = 0; before < index; before++) {
+        if (core_str_eq(page->notes[before].name, note->name)) return false;
     }
-    return true;
+    return screendoc_name_sound(note->name, BLOCKPAGE_NAME_BYTES) && blockpage_says(note->words);
 }
 
 void blockpage_notes_parts(blockpage_work *work) {
     frame_put(&work->parts, notes_parts, (core_str_t){0});
 }
 
+static void notes_words(blockpage_work *work, core_str_t words, size_t most) {
+    core_buf_truncate(&work->words, 0);
+    blockpage_clean(&work->words, words, most);
+    frame_put_string(&work->data, core_buf_str(&work->words));
+}
+
+static void notes_button(blockpage_work *work, const blockpage_note *note, const blockpage_button *button) {
+    core_buf_t *out = &work->data;
+    if (button->words.len == 0 && button->action.len == 0) return;
+    if (!notes_button_sound(button)) {
+        work->buttons_lost++;
+        return;
+    }
+    blockpage_next(out);
+    frame_put(out, "{'id':'~','note':'", button->action);
+    frame_put(out, "~','words':", note->name);
+    notes_words(work, button->words, BLOCKPAGE_TITLE_BYTES);
+    frame_put(out, ",'press':'~'}", button->action);
+}
+
 static void notes_row(blockpage_work *work, const blockpage_note *note) {
     core_buf_t *out = &work->data;
     blockpage_next(out);
     frame_put(out, "{'id':'~','words':", note->name);
-    frame_put_string(out, note->words);
+    notes_words(work, note->words, BLOCKPAGE_WORDS_BYTES);
     frame_put(out, note->warns ? ",'warns':[{}],'buttons':[" : ",'warns':[],'buttons':[", note->name);
-    for (uint32_t index = 0; index < BLOCKPAGE_NOTE_BUTTONS && note->buttons[index].words.len > 0; index++) {
-        blockpage_next(out);
-        frame_put(out, "{'id':'~','note':'", note->buttons[index].action);
-        frame_put(out, "~','words':", note->name);
-        frame_put_string(out, note->buttons[index].words);
-        frame_put(out, ",'press':'~'}", note->buttons[index].action);
-    }
+    for (uint32_t index = 0; index < BLOCKPAGE_NOTE_BUTTONS; index++) notes_button(work, note, &note->buttons[index]);
     frame_put(out, "]}", note->name);
     work->extra += NOTES_DRAWN;
 }
 
 void blockpage_notes_words(blockpage_work *work) {
     const blockpage_page *page = &work->build->page;
+    uint32_t written = 0;
+    work->buttons_lost = 0;
     frame_put(&work->data, "'notes':[", (core_str_t){0});
-    for (uint32_t index = 0; index < page->note_count; index++) notes_row(work, &page->notes[index]);
+    for (uint32_t index = 0; page->notes != NULL && written < BLOCKPAGE_NOTES && index < page->note_count; index++) {
+        if (!notes_sound(page, index)) continue;
+        notes_row(work, &page->notes[index]);
+        written++;
+    }
     core_buf_put_char(&work->data, ']');
+    work->notes_lost = page->note_count - written;
 }

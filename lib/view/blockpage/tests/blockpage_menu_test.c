@@ -58,9 +58,30 @@ static void t_a_wide_page_has_its_menu_at_the_side(ctest_t *test) {
     }
 }
 
-static void t_fifteen_entries_stand_and_sixteen_do_not(ctest_t *test) {
-    CHECK(test, blockpage_kit_write(menu_page(15, 1280)));
-    CHECK(test, !blockpage_kit_write(menu_page(16, 1280)));
+static void t_a_sixteenth_entry_is_left_out_with_a_word(ctest_t *test) {
+    blockpage_kit *kit = menu_page(15, 1280);
+    CHECK(test, blockpage_kit_write(kit));
+    CHECK_EQ_U64(test, json_len(blockpage_kit_at(kit, "_/quiet")), 0);
+    kit = menu_page(16, 1280);
+    CHECK(test, blockpage_kit_write(kit));
+    CHECK_EQ_STR(test, menu_label(kit, "_go__14"), "Nights");
+    CHECK_EQ_STR(test, menu_label(kit, "_go__15"), "All pages");
+    CHECK_EQ_STR(test, blockpage_kit_words(kit, "_/quiet/0/text"), "Left out here: 1 entry of the menu.");
+}
+
+static void t_an_entry_that_is_not_sound_is_left_out(ctest_t *test) {
+    blockpage_kit *kit = menu_page(4, 390);
+    kit->entries[0].address = menu_str("nights");
+    kit->entries[1].title = menu_str("\n");
+    kit->entries[2].title = menu_str("Ni\u202eghts\nand days");
+    kit->entries[3].counts = true;
+    kit->entries[3].badge = 7;
+    kit->page.back = (blockpage_way){.address = menu_str("/nights")};
+    CHECK(test, blockpage_kit_write(kit));
+    CHECK_EQ_STR(test, blockpage_kit_children(kit, "_menu"), "_go__0 _go__1 _go__2");
+    CHECK_EQ_STR(test, menu_label(kit, "_go__0"), "Nights and days");
+    CHECK_EQ_STR(test, blockpage_kit_words(kit, "_/badge__1"), "7");
+    CHECK_EQ_STR(test, blockpage_kit_words(kit, "_/quiet/0/text"), "Left out here: 2 entries of the menu, 1 way to another page.");
 }
 
 static void t_one_entry_makes_no_menu(ctest_t *test) {
@@ -107,11 +128,11 @@ static void t_an_address_has_two_hundred_letters_at_most(ctest_t *test) {
     address[0] = '/';
     blockpage_kit *kit = menu_page(3, 390);
     kit->entries[2].address = (core_str_t){.ptr = address, .len = 200};
-    CHECK(test, blockpage_kit_write(kit));
+    CHECK(test, blockpage_kit_write(kit) && blockpage_kit_part(kit, "_go__3") != NULL);
     kit->entries[2].address.len = 201;
-    CHECK(test, !blockpage_kit_write(kit));
+    CHECK(test, blockpage_kit_write(kit) && blockpage_kit_part(kit, "_go__3") == NULL);
     kit->entries[2].address = menu_str("/a b");
-    CHECK(test, !blockpage_kit_write(kit));
+    CHECK(test, blockpage_kit_write(kit) && blockpage_kit_part(kit, "_go__3") == NULL);
 }
 
 static void t_a_page_without_ways_has_one_line_at_its_head(ctest_t *test) {
@@ -152,9 +173,10 @@ static void t_a_way_needs_an_address_and_a_word(ctest_t *test) {
     CHECK_EQ_STR(test, blockpage_kit_children(kit, "_head"), "_head__day");
     CHECK_EQ_STR(test, blockpage_kit_children(kit, "_head__day"), "_title _later");
     kit->page.later.says = (core_str_t){0};
-    CHECK(test, !blockpage_kit_write(kit));
+    CHECK(test, blockpage_kit_write(kit) && blockpage_kit_part(kit, "_later") == NULL);
     kit->page.later = (blockpage_way){.says = menu_str("Sunday 27 December")};
-    CHECK(test, !blockpage_kit_write(kit));
+    CHECK(test, blockpage_kit_write(kit) && blockpage_kit_part(kit, "_later") == NULL);
+    CHECK_EQ_STR(test, blockpage_kit_words(kit, "_/quiet/0/text"), "Left out here: 1 way to another page.");
 }
 
 static void t_only_the_first_filled_button_stays_filled(ctest_t *test) {
@@ -175,7 +197,8 @@ static void t_only_the_first_filled_button_stays_filled(ctest_t *test) {
 
 CTEST_SUITE("blockpage_menu", {"the_bar_has_room_for_the_width", t_the_bar_has_room_for_the_width},
             {"a_wide_page_has_its_menu_at_the_side", t_a_wide_page_has_its_menu_at_the_side},
-            {"fifteen_entries_stand_and_sixteen_do_not", t_fifteen_entries_stand_and_sixteen_do_not},
+            {"a_sixteenth_entry_is_left_out_with_a_word", t_a_sixteenth_entry_is_left_out_with_a_word},
+            {"an_entry_that_is_not_sound_is_left_out", t_an_entry_that_is_not_sound_is_left_out},
             {"one_entry_makes_no_menu", t_one_entry_makes_no_menu}, {"a_number_stands_on_its_entry", t_a_number_stands_on_its_entry},
             {"a_sign_the_menu_does_not_know_is_left_out", t_a_sign_the_menu_does_not_know_is_left_out},
             {"an_address_has_two_hundred_letters_at_most", t_an_address_has_two_hundred_letters_at_most},

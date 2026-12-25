@@ -15,6 +15,7 @@ c_library(
         "src/blockpage_send.c",
         "src/blockpage_shorten.c",
         "src/blockpage_weigh.c",
+        "src/blockpage_words.c",
         "src/blockpage_work.c",
     ],
     headers = [

@@ -113,7 +113,7 @@ static void data_states(blockpage_work *work) {
 static void data_said(blockpage_work *work, const char *before, core_str_t words, const char *after) {
     core_buf_truncate(&work->words, 0);
     core_buf_put_str(&work->words, core_str_from_cstr(before));
-    core_buf_put_str(&work->words, words);
+    blockpage_clean(&work->words, words, BLOCKPAGE_WORDS_BYTES);
     core_buf_put_str(&work->words, core_str_from_cstr(after));
     frame_put_string(&work->data, core_buf_str(&work->words));
 }
@@ -129,7 +129,7 @@ static void data_around(blockpage_work *work) {
         frame_put(out, ",'_title':", work->key);
         data_said(work, "### ", data_title(work), block->fresh && !work->denied ? " \u00b7 New" : "");
     }
-    if (block->foot.len == 0 || work->denied) return;
+    if (!blockpage_says(block->foot) || work->denied) return;
     frame_put(out, ",'_foot':", work->key);
     data_said(work, "", block->foot, "");
 }

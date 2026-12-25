@@ -13,24 +13,33 @@ static const char *const menu_icons[] = {
 
 static const char menu_bar[] = "'@catalogId':'io.github.simplesoftwareorg.jui.nav.v1','route':{'@path':'/nav/route'},'children':[";
 
-bool blockpage_menu_sound(const blockpage_page *page) {
-    if (page->entry_count > BLOCKPAGE_ENTRIES || (page->entry_count > 0 && page->entries == NULL)) return false;
-    for (uint32_t index = 0; index < page->entry_count; index++) {
+static const blockpage_entry *menu_entry(const blockpage_page *page, uint32_t wanted) {
+    uint32_t sound = 0;
+    for (uint32_t index = 0; page->entries != NULL && index < page->entry_count; index++) {
         const blockpage_entry *entry = &page->entries[index];
-        if (!blockpage_address_sound(entry->address) || !blockpage_words_sound(entry->title, BLOCKPAGE_TITLE_BYTES)) return false;
+        if (!blockpage_address_sound(entry->address) || !blockpage_says(entry->title)) continue;
+        if (sound == wanted) return entry;
+        sound++;
     }
-    return true;
+    return NULL;
+}
+
+static uint32_t menu_count(const blockpage_page *page) {
+    uint32_t count = 0;
+    while (count < BLOCKPAGE_ENTRIES && menu_entry(page, count) != NULL) count++;
+    return count;
 }
 
 bool blockpage_has_menu(const blockpage *build) {
-    return !build->has_body && build->page.entry_count > 1;
+    return !build->has_body && menu_count(&build->page) > 1;
 }
 
 static uint32_t menu_shown(const blockpage_page *page) {
+    uint32_t count = menu_count(page);
     uint32_t most = BLOCKPAGE_ENTRIES;
     if (page->wide < BLOCKPAGE_NARROW_BELOW) most = BLOCKPAGE_BAR;
     if (page->wide < BLOCKPAGE_SMALL_BELOW) most = BLOCKPAGE_BAR_SMALL;
-    return page->entry_count < most ? page->entry_count : most;
+    return count < most ? count : most;
 }
 
 static bool menu_icon_known(core_str_t icon) {
@@ -46,14 +55,17 @@ static void menu_id(core_buf_t *out, uint32_t index) {
     core_buf_put_char(out, '"');
 }
 
-static void menu_item(core_buf_t *out, const blockpage_entry *entry, uint32_t index) {
+static void menu_item(blockpage_work *work, const blockpage_entry *entry, uint32_t index) {
+    core_buf_t *out = &work->parts;
     core_str_t none = {0};
     frame_put(out, ",{'id':", none);
     menu_id(out, index);
     frame_put(out, ",'component':'NavItem','@catalogId':'io.github.simplesoftwareorg.jui.nav.v1','route':", none);
     frame_put_string(out, entry->address);
     frame_put(out, ",'label':", none);
-    frame_put_string(out, entry->title);
+    core_buf_truncate(&work->words, 0);
+    blockpage_clean(&work->words, entry->title, BLOCKPAGE_TITLE_BYTES);
+    frame_put_string(out, core_buf_str(&work->words));
     if (menu_icon_known(entry->icon)) frame_put(out, ",'icon':'~'", entry->icon);
     if (entry->counts) {
         frame_put(out, ",'badge':{'@path':'/_/badge__", none);
@@ -80,15 +92,17 @@ void blockpage_menu_parts(blockpage_work *work) {
     }
     menu_id(out, shown);
     frame_put(out, "]}", none);
-    for (uint32_t index = 0; index < shown; index++) menu_item(out, &page->entries[index], index);
-    menu_item(out, &more, shown);
+    for (uint32_t index = 0; index < shown; index++) menu_item(work, menu_entry(page, index), index);
+    menu_item(work, &more, shown);
 }
 
 void blockpage_menu_words(blockpage_work *work) {
     const blockpage_page *page = &work->build->page;
     core_buf_t *out = &work->data;
+    if (work->build->has_body) return;
+    work->entries_lost = page->entry_count - menu_count(page);
     for (uint32_t index = 0; blockpage_has_menu(work->build) && index < menu_shown(page); index++) {
-        const blockpage_entry *entry = &page->entries[index];
+        const blockpage_entry *entry = menu_entry(page, index);
         if (!entry->counts) continue;
         frame_put(out, "'badge__", (core_str_t){0});
         core_buf_put_u64(out, index);

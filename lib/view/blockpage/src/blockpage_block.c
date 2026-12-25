@@ -24,13 +24,6 @@ static bool block_sources_sound(const blockpage_block *block) {
     return block->source_count == 0 || block->sources != NULL;
 }
 
-bool blockpage_block_sound(const blockpage_work *work) {
-    const blockpage_block *block = work->block;
-    if (!blockpage_words_sound(block->title, BLOCKPAGE_TITLE_BYTES) || !blockpage_words_or_none(block->foot, BLOCKPAGE_WORDS_BYTES)) return false;
-    if (block->open.len > 0 && !blockpage_address_sound(block->open)) return false;
-    return block->folded ? blockpage_words_sound(block->line, BLOCKPAGE_WORDS_BYTES) : block_sources_sound(block);
-}
-
 bool blockpage_block_name(blockpage_work *work) {
     bool sound = blockpage_key_sound(work->block->key) && block_new_key(work);
     blockpage_piece *piece = &work->piece;
@@ -46,10 +39,10 @@ bool blockpage_block_name(blockpage_work *work) {
     piece->key_bytes = core_buf_len(&key);
     memcpy(piece->key, bytes, piece->key_bytes);
     work->key = (core_str_t){.ptr = piece->key, .len = piece->key_bytes};
-    if (blockpage_words_sound(work->block->title, BLOCKPAGE_TITLE_BYTES)) {
-        piece->title_bytes = work->block->title.len;
-        memcpy(piece->title, work->block->title.ptr, piece->title_bytes);
-    }
+    core_buf_truncate(&work->words, 0);
+    blockpage_clean(&work->words, work->block->title, BLOCKPAGE_TITLE_BYTES);
+    piece->title_bytes = core_buf_len(&work->words);
+    memcpy(piece->title, core_buf_str(&work->words).ptr, piece->title_bytes);
     return sound;
 }
 
@@ -61,7 +54,7 @@ static void block_children(blockpage_work *work) {
     if (!block->self_titled || work->denied) frame_put(&work->parts, "'_~__title',", work->key);
     frame_put(&work->parts, "'_~__state'", work->key);
     if (!work->denied) frame_put(&work->parts, ",'~__root'", work->key);
-    frame_put(&work->parts, block->foot.len > 0 && !work->denied ? ",'_~__foot']}" : "]}", work->key);
+    frame_put(&work->parts, blockpage_says(block->foot) && !work->denied ? ",'_~__foot']}" : "]}", work->key);
 }
 
 static void block_parts(blockpage_work *work) {
@@ -73,7 +66,7 @@ static void block_parts(blockpage_work *work) {
     frame_put(&work->parts, block_state, work->key);
     if (work->denied) return;
     blockpage_document(work);
-    if (block->foot.len > 0) frame_put(&work->parts, block_foot, work->key);
+    if (blockpage_says(block->foot)) frame_put(&work->parts, block_foot, work->key);
 }
 
 static screenframe_page block_view(const blockpage_work *work) {
@@ -84,6 +77,12 @@ static screenframe_page block_view(const blockpage_work *work) {
 bool blockpage_block_denied(const blockpage_work *work) {
     screenframe_page view = block_view(work);
     return block_sources_sound(work->block) && frame_all_denied(&view);
+}
+
+bool blockpage_block_sound(const blockpage_work *work) {
+    const blockpage_block *block = work->block;
+    if (work->piece.title_bytes == 0) return false;
+    return block->folded ? blockpage_says(block->line) || blockpage_block_denied(work) : block_sources_sound(block);
 }
 
 static void block_begin(blockpage_work *work) {
@@ -118,8 +117,11 @@ bool blockpage_block_whole(blockpage_work *work) {
 }
 
 static core_str_t block_why(blockpage_work *work, const char *why) {
-    if (why == NULL) return work->block->line;
     core_buf_truncate(&work->words, 0);
+    if (why == NULL) {
+        blockpage_clean(&work->words, work->block->line, BLOCKPAGE_WORDS_BYTES);
+        return core_buf_str(&work->words);
+    }
     core_buf_put_str(&work->words, (core_str_t){.ptr = work->piece.title, .len = work->piece.title_bytes});
     if (work->piece.title_bytes == 0) core_buf_put_str(&work->words, core_str_from_cstr("A part of this page"));
     core_buf_put_str(&work->words, core_str_from_cstr(work->piece.title_bytes == 0 ? " " : ": "));

@@ -107,30 +107,37 @@ static void t_a_note_has_up_to_two_buttons(ctest_t *test) {
     CHECK(test, blockpage_kit_shows(kit, "{\"name\":\"_note\",\"context\":{\"note\":{\"@path\":\"note\"},\"press\":{\"@path\":\"press\"}}}"));
 }
 
-static void t_six_notes_stand_and_seven_do_not(ctest_t *test) {
+static void t_a_seventh_note_is_left_out_with_a_word(ctest_t *test) {
     blockpage_kit *kit = blockpage_kit_begin(1);
     lists_notes(kit, 6);
     CHECK(test, blockpage_kit_write(kit) && json_len(blockpage_kit_at(kit, "_/notes")) == 6);
+    CHECK_EQ_U64(test, json_len(blockpage_kit_at(kit, "_/quiet")), 0);
     kit->page.note_count = 7;
-    CHECK(test, !blockpage_kit_write(kit));
+    CHECK(test, blockpage_kit_write(kit) && json_len(blockpage_kit_at(kit, "_/notes")) == 6);
+    CHECK_EQ_STR(test, blockpage_kit_words(kit, "_/quiet/0/text"), "Left out here: 1 note.");
 }
 
-static void t_a_note_that_says_nothing_or_presses_nothing_is_refused(ctest_t *test) {
+static void t_a_note_that_is_not_sound_leaves_the_page_whole(ctest_t *test) {
     static const blockpage_note wrong[] = {
         {.name = {"Try", 3}, .words = {"Words", 5}},
         {.name = {"alerts", 6}, .words = {"Words", 5}},
         {.name = {"try", 3}},
-        {.name = {"try", 3}, .words = {"Words", 5}, .buttons = {{.words = {"Show", 4}}}},
-        {.name = {"try", 3}, .words = {"Words", 5}, .buttons = {{.action = {"show", 4}}}},
-        {.name = {"try", 3}, .words = {"Words", 5}, .buttons = {{.words = {"Show", 4}, .action = {"Show it", 7}}}},
-        {.name = {"try", 3}, .words = {"Words", 5}, .buttons = {{.words = {0}}, {.words = {"Show", 4}, .action = {"show", 4}}}},
+        {.name = {"try", 3}, .words = {"\n", 1}},
     };
-    for (size_t index = 0; index < sizeof wrong / sizeof *wrong; index++) {
+    static const blockpage_button silent[] = {
+        {.words = {"Show", 4}}, {.action = {"show", 4}}, {.words = {"Show", 4}, .action = {"Show it", 7}}, {.words = {"\t", 1}, .action = {"show", 4}}};
+    for (size_t index = 0; index < 4; index++) {
         blockpage_kit *kit = blockpage_kit_begin(1);
-        lists_notes(kit, 2);
-        CHECK(test, blockpage_kit_write(kit));
+        lists_notes(kit, 3);
         kit->notes[1] = wrong[index];
-        CHECK(test, !blockpage_kit_write(kit));
+        CHECK(test, blockpage_kit_write(kit) && json_len(blockpage_kit_at(kit, "_/notes")) == 2);
+        CHECK_EQ_STR(test, blockpage_kit_words(kit, "_/quiet/0/text"), "Left out here: 1 note.");
+        lists_notes(kit, 2);
+        kit->notes[1].buttons[0] = silent[index];
+        kit->notes[1].buttons[1] = (blockpage_button){.words = lists_str("La\nter"), .action = lists_str("later")};
+        CHECK(test, blockpage_kit_write(kit) && json_len(blockpage_kit_at(kit, "_/notes/1/buttons")) == 1);
+        CHECK_EQ_STR(test, blockpage_kit_words(kit, "_/notes/1/buttons/0/words"), "La ter");
+        CHECK_EQ_STR(test, blockpage_kit_words(kit, "_/quiet/0/text"), "Left out here: 1 button.");
     }
 }
 
@@ -145,15 +152,30 @@ static void t_the_words_of_a_note_have_their_limits(ctest_t *test) {
         size_t name;
         size_t words;
         size_t action;
-        bool stands;
-    } cases[] = {{32, 512, 64, true}, {33, 512, 64, false}, {32, 513, 64, false}, {32, 512, 65, false}};
+        size_t notes;
+        size_t buttons;
+        const char *end;
+    } cases[] = {{32, 512, 64, 1, 1, "aa"}, {33, 512, 64, 0, 0, ""}, {32, 513, 64, 1, 1, "\u2026"}, {32, 512, 65, 1, 0, "aa"}};
     for (size_t index = 0; index < sizeof cases / sizeof *cases; index++) {
         blockpage_kit *kit = blockpage_kit_begin(1);
         kit->notes[0] = (blockpage_note){.name = lists_long(cases[index].name), .words = lists_long(cases[index].words)};
         kit->notes[0].buttons[0] = (blockpage_button){.words = lists_str("Show"), .action = lists_long(cases[index].action)};
         kit->page.note_count = 1;
-        CHECK(test, blockpage_kit_write(kit) == cases[index].stands);
+        CHECK(test, blockpage_kit_write(kit));
+        CHECK_EQ_U64(test, json_len(blockpage_kit_at(kit, "_/notes")), cases[index].notes);
+        CHECK_EQ_U64(test, json_len(blockpage_kit_at(kit, "_/notes/0/buttons")), cases[index].buttons);
+        const char *words = blockpage_kit_words(kit, "_/notes/0/words");
+        CHECK_EQ_U64(test, strlen(words), cases[index].notes * 512);
+        CHECK_EQ_STR(test, words + strlen(words) - strlen(cases[index].end), cases[index].end);
     }
+}
+
+static void t_a_line_break_in_a_note_is_a_space(ctest_t *test) {
+    blockpage_kit *kit = blockpage_kit_begin(1);
+    lists_notes(kit, 1);
+    kit->notes[0].words = lists_str("Something\r\nstands\u202e here.");
+    CHECK(test, blockpage_kit_write(kit));
+    CHECK_EQ_STR(test, blockpage_kit_words(kit, "_/notes/0/words"), "Something stands here.");
 }
 
 CTEST_SUITE("blockpage_lists", {"a_longer_list_offers_the_next_rows", t_a_longer_list_offers_the_next_rows},
@@ -162,6 +184,7 @@ CTEST_SUITE("blockpage_lists", {"a_longer_list_offers_the_next_rows", t_a_longer
             {"the_next_rows_do_not_change_the_page", t_the_next_rows_do_not_change_the_page},
             {"pictures_are_counted_over_the_whole_page", t_pictures_are_counted_over_the_whole_page},
             {"a_note_has_up_to_two_buttons", t_a_note_has_up_to_two_buttons},
-            {"six_notes_stand_and_seven_do_not", t_six_notes_stand_and_seven_do_not},
+            {"a_seventh_note_is_left_out_with_a_word", t_a_seventh_note_is_left_out_with_a_word},
             {"the_words_of_a_note_have_their_limits", t_the_words_of_a_note_have_their_limits},
-            {"a_note_that_says_nothing_or_presses_nothing_is_refused", t_a_note_that_says_nothing_or_presses_nothing_is_refused})
+            {"a_line_break_in_a_note_is_a_space", t_a_line_break_in_a_note_is_a_space},
+            {"a_note_that_is_not_sound_leaves_the_page_whole", t_a_note_that_is_not_sound_leaves_the_page_whole})

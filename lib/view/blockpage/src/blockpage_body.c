@@ -37,10 +37,16 @@ static bool body_part(const json_value_t *parts, const json_value_t *part) {
     return body_children(parts, json_obj_get(part, core_str_from_cstr("children")));
 }
 
+static bool body_read(blockpage_work *work, core_str_t text, const json_value_t **into) {
+    json_err_t end = json_parse(work->arena, text, NULL, into, NULL);
+    work->full = work->full || end == JSON_E_LIMIT || end == JSON_E_NOMEM;
+    return end == JSON_OK;
+}
+
 static bool body_parts(blockpage_work *work, const blockpage_body *body) {
     const json_value_t *parts = NULL;
     uint32_t filled = 0;
-    if (json_parse(work->arena, body->parts, NULL, &parts, NULL) != JSON_OK || json_type(parts) != JSON_ARRAY) return false;
+    if (!body_read(work, body->parts, &parts) || json_type(parts) != JSON_ARRAY) return false;
     if (json_len(parts) > SCREENFRAME_ROOM_COMPONENTS || body_named(parts, core_str_from_cstr("c_body")) != 1) return false;
     if (body_named(parts, core_str_from_cstr("c_foot")) != (body->foot ? 1 : 0)) return false;
     for (size_t index = 0; index < json_len(parts); index++) {
@@ -78,7 +84,7 @@ static void body_member(blockpage_work *work, core_str_t name, const json_value_
 static bool body_data(blockpage_work *work, const blockpage_body *body) {
     const json_value_t *data = NULL;
     work->build->body_members = 0;
-    if (json_parse(work->arena, body->data, NULL, &data, NULL) != JSON_OK || json_type(data) != JSON_OBJECT) return false;
+    if (!body_read(work, body->data, &data) || json_type(data) != JSON_OBJECT) return false;
     if (json_len(data) > BLOCKPAGE_BODY_MEMBERS) return false;
     for (size_t index = 0; index < json_len(data); index++) {
         if (!body_name_sound(json_key_at(data, index))) return false;
@@ -89,7 +95,8 @@ static bool body_data(blockpage_work *work, const blockpage_body *body) {
 }
 
 bool blockpage_body_whole(blockpage_work *work, const blockpage_body *body) {
-    if (!body_parts(work, body) || !body_data(work, body) || !blockpage_good(work)) return false;
+    if (!body_parts(work, body) || !body_data(work, body)) return false;
+    work->full = core_buf_overflow(&work->parts) || core_buf_overflow(&work->data);
     if (!blockpage_weigh_parts(work) || !blockpage_weigh_data(work, 0)) return false;
     work->piece.all.cost[BLOCKPAGE_DRAWN] = work->piece.all.cost[BLOCKPAGE_COMPONENTS];
     work->piece.all.cost[BLOCKPAGE_VALUES]--;

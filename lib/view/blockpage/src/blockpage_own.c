@@ -1,7 +1,6 @@
 #include "lib/view/blockpage/src/blockpage_internal.h"
 
 static const char own_shared[] =
-    ",{'id':'_state','component':'Text','juiVerbatim':true,'text':{'@path':'text'}}"
     ",{'id':'_more','component':'Column','align':'start','children':['_more__t','_more__n']}"
     ",{'id':'_more__t','component':'Text','variant':'caption','juiVerbatim':true,'text':{'@path':'words'}}"
     ",{'id':'_more__n','component':'Column','children':{'path':'next','componentId':'_next'}}"
@@ -13,15 +12,10 @@ static const char own_shared[] =
     "{'block':{'@path':'block'},'source':{'@path':'source'}}}}},{'id':'_first__t','component':'Text','text':'Back to the first'}";
 
 static const char own_foot[] =
+    ",{'id':'_state','component':'Text','juiVerbatim':true,'text':{'@path':'text'}}"
+    ",{'id':'_quiet','component':'Column','children':{'path':'/_/quiet','componentId':'_state'}}"
     ",{'id':'_who','component':'Text','variant':'caption','juiVerbatim':true,'text':{'@path':'/_/who'}}"
     ",{'id':'_left','component':'Column','children':[]},{'id':'_right','component':'Column','children':[]}";
-
-static bool own_quiet(const blockpage *build) {
-    for (uint32_t index = 0; index < build->count; index++) {
-        if (build->pieces[index].quiet) return true;
-    }
-    return false;
-}
 
 static void own_root(blockpage_work *work) {
     const blockpage *build = work->build;
@@ -48,8 +42,7 @@ static void own_scroll(blockpage_work *work) {
         frame_put(out, ",'_~'", (core_str_t){.ptr = build->pieces[index].key, .len = build->pieces[index].key_bytes});
     }
     if (build->has_body) frame_put(out, ",'c_body'", none);
-    if (own_quiet(build)) frame_put(out, ",'_quiet'", none);
-    frame_put(out, ",'_who','_answers']}", none);
+    frame_put(out, ",'_quiet','_who','_answers']}", none);
 }
 
 static void own_parts(blockpage_work *work) {
@@ -59,31 +52,52 @@ static void own_parts(blockpage_work *work) {
     blockpage_head_parts(work);
     blockpage_notes_parts(work);
     if (!work->build->has_body) frame_put(&work->parts, own_shared, none);
-    if (own_quiet(work->build)) {
-        frame_put(&work->parts, ",{'id':'_quiet','component':'Column','children':{'path':'/_/quiet','componentId':'_state'}}", none);
-    }
     if (blockpage_has_menu(work->build)) blockpage_menu_parts(work);
     frame_put(&work->parts, own_foot, none);
     frame_answers(&work->parts);
 }
 
+static void own_sentence(blockpage_work *work) {
+    if (core_buf_len(&work->words) == 0) return;
+    blockpage_next(&work->data);
+    frame_put(&work->data, "{'text':", (core_str_t){0});
+    frame_put_string(&work->data, core_buf_str(&work->words));
+    core_buf_put_char(&work->data, '}');
+    core_buf_truncate(&work->words, 0);
+    work->extra++;
+}
+
 static void own_nothing(blockpage_work *work) {
     const blockpage *build = work->build;
-    core_buf_truncate(&work->words, 0);
     for (uint32_t index = 0; index < build->count; index++) {
         const blockpage_piece *piece = &build->pieces[index];
         if (!piece->nothing) continue;
         core_buf_put_str(&work->words, core_str_from_cstr(core_buf_len(&work->words) == 0 ? "Nothing now: " : ", "));
         core_buf_put_str(&work->words, (core_str_t){.ptr = piece->title, .len = piece->title_bytes});
     }
+    if (core_buf_len(&work->words) > 0) core_buf_put_char(&work->words, '.');
+    own_sentence(work);
+}
+
+static void own_lost(blockpage_work *work, uint64_t count, const char *one, const char *many) {
+    if (count == 0) return;
+    core_buf_put_str(&work->words, core_str_from_cstr(core_buf_len(&work->words) == 0 ? "Left out here: " : ", "));
+    core_buf_put_u64(&work->words, count);
+    core_buf_put_str(&work->words, core_str_from_cstr(count == 1 ? one : many));
+}
+
+static void own_quiet(blockpage_work *work) {
     frame_put(&work->data, ",'quiet':[", (core_str_t){0});
-    if (core_buf_len(&work->words) > 0) {
-        core_buf_put_char(&work->words, '.');
-        frame_put(&work->data, "{'text':", (core_str_t){0});
-        frame_put_string(&work->data, core_buf_str(&work->words));
-        core_buf_put_char(&work->data, '}');
-        work->extra++;
-    }
+    core_buf_truncate(&work->words, 0);
+    own_nothing(work);
+    if (work->build->said != NULL) core_buf_put_str(&work->words, core_str_from_cstr(work->build->said));
+    own_sentence(work);
+    own_lost(work, work->entries_lost, " entry of the menu", " entries of the menu");
+    own_lost(work, work->notes_lost, " note", " notes");
+    own_lost(work, work->buttons_lost, " button", " buttons");
+    own_lost(work, work->build->ways_lost, " way to another page", " ways to other pages");
+    if (core_buf_len(&work->words) > 0) core_buf_put_char(&work->words, '.');
+    own_sentence(work);
     core_buf_put_char(&work->data, ']');
 }
 
@@ -101,7 +115,7 @@ static void own_data(blockpage_work *work) {
     blockpage_head_words(work);
     blockpage_menu_words(work);
     blockpage_notes_words(work);
-    own_nothing(work);
+    own_quiet(work);
     core_buf_put_char(out, '}');
     work->top = own_from(work, from);
     frame_put(out, ",'nav':", none);

@@ -5,7 +5,7 @@
 #include "lib/view/screendoc/tests/screendoc_kit.h"
 #include "lib/view/screenframe/tests/screenframe_page_kit.h"
 
-enum { ROOM_ROWS = 40, ROOM_DRAWN_ROWS = 30 };
+enum { ROOM_ROWS = 40, ROOM_DRAWN_ROWS = 30, ROOM_WORDS = 5 };
 
 static core_str_t room_str(const char *words) {
     return core_str_from_cstr(words);
@@ -100,6 +100,61 @@ static void t_a_page_of_one_heavy_block_keeps_its_head_and_menu(ctest_t *test) {
     CHECK(test, blockpage_kit_write(kit) && json_len(blockpage_kit_at(kit, "b1/nights/rows")) == 3);
 }
 
+static core_str_t room_long(const char *begin, size_t bytes) {
+    static char words[ROOM_WORDS][BLOCKPAGE_WORDS_BYTES];
+    static uint32_t turn;
+    turn = (turn + 1) % ROOM_WORDS;
+    memset(words[turn], 'a', sizeof words[turn]);
+    memcpy(words[turn], begin, strlen(begin));
+    return (core_str_t){.ptr = words[turn], .len = bytes};
+}
+
+static void room_fill(blockpage_kit *kit, size_t address, size_t title) {
+    static char names[BLOCKPAGE_NOTES][BLOCKPAGE_NAME_BYTES];
+    const blockpage_way way = {.address = room_long("/", address), .says = room_long("", title)};
+    const blockpage_button button = {.words = way.says, .action = room_long("", 64)};
+    const core_str_t words = room_long("", 512);
+    kit->page.title = kit->page.person = way.says;
+    kit->page.owners = words;
+    kit->page.route = way.address;
+    kit->page.as_of = room_long("", 32);
+    kit->page.back = kit->page.earlier = kit->page.later = way;
+    for (uint32_t index = 0; index < BLOCKPAGE_ENTRIES; index++) {
+        kit->entries[index] = (blockpage_entry){.address = way.address, .title = way.says, .icon = room_str("notificationsOff"), .counts = true, .badge = 100};
+    }
+    for (uint32_t index = 0; index < BLOCKPAGE_NOTES; index++) {
+        memset(names[index], 'a' + (int)index, sizeof names[index]);
+        kit->notes[index] = (blockpage_note){.name = {.ptr = names[index], .len = 32}, .words = words, .buttons = {button, button}, .warns = true};
+    }
+    for (uint32_t index = 0; index < BLOCKPAGE_BLOCKS; index++) {
+        kit->blocks[index] = (blockpage_block){.key = kit->blocks[index].key, .title = way.says, .line = words, .open = way.address, .folded = true};
+    }
+    kit->page.entry_count = BLOCKPAGE_ENTRIES;
+    kit->page.note_count = BLOCKPAGE_NOTES;
+    kit->page.wide = 1280;
+}
+
+static void t_a_full_menu_stands_around_twelve_lines(ctest_t *test) {
+    blockpage_kit *kit = blockpage_kit_begin(12);
+    room_fill(kit, 30, 30);
+    CHECK(test, blockpage_kit_write(kit) && kit->folds == 0);
+    CHECK_EQ_U64(test, json_len(blockpage_kit_at(kit, "_/notes")), 6);
+    CHECK_EQ_U64(test, json_len(blockpage_kit_at(kit, "_/quiet")), 0);
+    CHECK(test, blockpage_kit_part(kit, "_b12__open") != NULL);
+}
+
+static void t_the_largest_frame_stands_with_one_sentence(ctest_t *test) {
+    for (uint32_t folded = 0; folded < 2; folded++) {
+        blockpage_kit *kit = blockpage_kit_begin(12);
+        room_fill(kit, 200, 160);
+        for (uint32_t index = 0; index < 12; index++) kit->blocks[index].folded = folded == 1;
+        CHECK(test, blockpage_kit_write(kit));
+        CHECK_EQ_STR(test, blockpage_kit_children(kit, "_scroll"), "_head _notes _quiet _who _answers");
+        CHECK_EQ_STR(test, blockpage_kit_words(kit, "_/quiet/0/text"), "This is too long to be shown here now.");
+        CHECK(test, blockpage_kit_part(kit, "_go__15") != NULL && blockpage_kit_part(kit, "_later") != NULL);
+    }
+}
+
 static void t_the_first_block_folds_last(ctest_t *test) {
     blockpage_kit *kit = blockpage_kit_begin(3);
     kit->unit = room_words(5000);
@@ -162,6 +217,8 @@ CTEST_SUITE("blockpage_room", {"a_text_over_the_limit_of_the_renderer_stays_in_i
             {"a_block_too_heavy_folds_and_its_neighbours_stay", t_a_block_too_heavy_folds_and_its_neighbours_stay},
             {"a_first_block_too_heavy_leaves_the_others", t_a_first_block_too_heavy_leaves_the_others},
             {"a_page_of_one_heavy_block_keeps_its_head_and_menu", t_a_page_of_one_heavy_block_keeps_its_head_and_menu},
+            {"a_full_menu_stands_around_twelve_lines", t_a_full_menu_stands_around_twelve_lines},
+            {"the_largest_frame_stands_with_one_sentence", t_the_largest_frame_stands_with_one_sentence},
             {"the_first_block_folds_last", t_the_first_block_folds_last},
             {"large_documents_fold_from_the_end", t_large_documents_fold_from_the_end},
             {"drawn_parts_are_counted_with_their_rows", t_drawn_parts_are_counted_with_their_rows},

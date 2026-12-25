@@ -23,10 +23,9 @@ static void fuzz_page(core_str_t parts, core_str_t data, core_str_t route) {
     core_buf_init(&lines, written, sizeof written);
     if (!blockpage_open(&build, &page)) page.route = core_str_from_cstr("/");
     fuzz_require(blockpage_open(&build, &page));
-    if (!blockpage_finished(&build, &body, &arena)) return;
+    if (!blockpage_finished(&build, &body, &arena)) fuzz_require(build.said != NULL);
     blockpage_end end = blockpage_close(&build, &lines, &arena);
-    fuzz_require(core_arena_used(&arena) == 0 && (end.verdict == BLOCKPAGE_FITS || end.verdict == BLOCKPAGE_SPOILT));
-    if (end.verdict == BLOCKPAGE_SPOILT) return;
+    fuzz_require(core_arena_used(&arena) == 0 && end.verdict == BLOCKPAGE_FITS);
     fuzz_require(screenframe_room_of(&room, core_buf_str(&lines), &arena) && screenframe_room_enough(&room));
     fuzz_require(screenframe_room_at_once(&room));
     fuzz_require(room.values == build.room.values && room.components == build.room.components);
