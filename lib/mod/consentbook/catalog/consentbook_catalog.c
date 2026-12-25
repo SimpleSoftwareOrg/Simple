@@ -65,6 +65,19 @@ static const ev_field switched_fields[] = {
      .bounded = true, .low = 0, .high = 0},
 };
 
+static const ev_field forgotten_fields[] = {
+    {.name = "person", .scalar = EV_U32, .offset = offsetof(consentbook_forgotten, person), .count = 1,
+     .bounded = true, .low = 1, .high = UINT32_MAX},
+    {.name = "person_class", .scalar = EV_U8, .offset = offsetof(consentbook_forgotten, person_class), .count = 1,
+     .bounded = true, .low = CONSENTBOOK_STAFF, .high = CONSENTBOOK_GUEST},
+    {.name = "spare_byte", .scalar = EV_U8, .offset = offsetof(consentbook_forgotten, spare_byte), .count = 1,
+     .bounded = true, .low = 0, .high = 0},
+    {.name = "spare_code", .scalar = EV_U16, .offset = offsetof(consentbook_forgotten, spare_code), .count = 1,
+     .bounded = true, .low = 0, .high = 0},
+    {.name = "spare_whole", .scalar = EV_U64, .offset = offsetof(consentbook_forgotten, spare_whole), .count = 1,
+     .bounded = true, .low = 0, .high = 0},
+};
+
 const ev_entry consentbook_wanted_entry = {
     .name = "consentbook.wanted", .border = EV_EXTERNAL, .use = EV_CONSUMED, .fixed_bytes = sizeof(consentbook_wanted),
     .fields = wanted_fields, .field_count = sizeof wanted_fields / sizeof wanted_fields[0]};
@@ -81,8 +94,12 @@ const ev_entry consentbook_switched_entry = {
     .name = "consentbook.switched", .border = EV_EXTERNAL, .use = EV_CONSUMED, .fixed_bytes = sizeof(consentbook_switched),
     .fields = switched_fields, .field_count = sizeof switched_fields / sizeof switched_fields[0]};
 
+const ev_entry consentbook_forgotten_entry = {
+    .name = "consentbook.forgotten", .border = EV_EXTERNAL, .use = EV_CONSUMED, .fixed_bytes = sizeof(consentbook_forgotten),
+    .fields = forgotten_fields, .field_count = sizeof forgotten_fields / sizeof forgotten_fields[0]};
+
 static const ev_entry *const consentbook_entries[] = {&consentbook_wanted_entry, &consentbook_answered_entry, &consentbook_refused_entry,
-                                                      &consentbook_switched_entry};
+                                                      &consentbook_switched_entry, &consentbook_forgotten_entry};
 
 const ev_catalog consentbook_library = {
     .name = "consentbook",
