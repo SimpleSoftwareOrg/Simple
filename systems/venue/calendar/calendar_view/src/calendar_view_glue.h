@@ -55,6 +55,12 @@ core_str_t calendar_view_padded(const char *bytes, size_t capacity);
 bool calendar_view_valid_utf8(core_str_t text);
 const venue_calendar_brand *calendar_view_brand_record(const venue_calendar_calendar *calendar, uint8_t brand);
 
+void calendar_view_data_minutes(rows *builder, uint8_t key, int64_t utc);
+void calendar_view_data_kind(rows *builder, uint8_t kind);
+void calendar_view_data_state(rows *builder, const calendar_event_set *core);
+void calendar_view_data_series(rows *builder, const venue_calendar_calendar *calendar, const uint8_t series[16]);
+void calendar_view_data_link(rows *builder, uint8_t key, int64_t day);
+
 size_t calendar_view_matches(const calendar_view_subject *subject);
 size_t calendar_view_listed_series(const calendar_view_subject *subject);
 void calendar_view_put_json_string(rows *builder, const calendar_view_subject *subject, core_str_t text);

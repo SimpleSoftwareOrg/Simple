@@ -131,6 +131,10 @@ shown has "since 22:00" there, so that it is told from the one of the coming eve
 event's id as text once more, under the name that the frame of a page looks for. It writes at most `rows` (1 to 50) of them, in the order of
 `list_upcoming_events`, and counts the rest.
 
+Beside these a row has `night` (the number of the day of its start, by the same 07:00 rule), `end` (minutes after local midnight),
+`kind` ("Party", "Social", "Class" or empty), `series` (its name or empty), `state` (`open` or `sold_out`), `state_words` ("Sold out" or
+empty) and `to` (the link `night:<day>`). Only published events are coming ones. Every column is of the open class.
+
 `before` leaves out so many rows from the start, for a list that goes on. `calendar_view_upcoming_before` finds that number for the id of the row
 that was shown last, among the same days and at the same time. It says false, and 0, when that row is no longer among them or nothing stands
 behind it: then the list starts at the first one again.

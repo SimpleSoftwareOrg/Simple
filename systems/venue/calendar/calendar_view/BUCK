@@ -132,3 +132,17 @@ c_test(
     srcs = ["tests/calendar_view_upcoming_rows_test.c"],
     deps = [":bench", "//lib/fmt/eutime:eutime", "//lib/fmt/jw:jw", "//lib/rt/evtest:evtest"],
 )
+
+c_library(
+    name = "rows_kit",
+    srcs = ["tests/calendar_view_rows_kit.c"],
+    headers = ["tests/calendar_view_rows_kit.h"],
+    deps = ["//lib/fmt/eutime:eutime", "//lib/fmt/jw:jw"],
+    exported_deps = [":bench", "//lib/view/rows:rows"],
+)
+
+c_test(
+    name = "calendar_view_upcoming_facts_test",
+    srcs = ["tests/calendar_view_upcoming_facts_test.c"],
+    deps = [":rows_kit", "//lib/rt/evtest:evtest"],
+)
