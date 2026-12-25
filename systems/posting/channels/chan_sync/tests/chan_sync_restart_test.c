@@ -14,6 +14,7 @@ static outcall_want seed_in_flight_and_restart(ctest_t *test, uint8_t channel, u
     CHECK(test, bench_queue_pub(50, channel, EDITORIAL_MODE_API));
     CHECK(test, bench_tick(0));
     CHECK(test, bench_find_output(CHANNELS_OUTCALL_WANT, 0, &want, sizeof want));
+    CHECK(test, bench_leaves(channel));
     CHECK(test, chan_sync_bench_start(2));
     return want;
 }
@@ -172,6 +173,7 @@ static void t_restart_two_step_step2_checks_step2_only(ctest_t *test) {
     outcall_want check_want;
     channels_call_arg call_arg;
     start_two_step_step2(test);
+    CHECK(test, bench_leaves(5));
     CHECK(test, chan_sync_bench_start(2));
     CHECK(test, bench_tick(0));
     CHECK(test, bench_tick(59));
@@ -182,7 +184,84 @@ static void t_restart_two_step_step2_checks_step2_only(ctest_t *test) {
     CHECK_EQ_I64(test, memcmp(call_arg.ref, "c123", 4), 0);
 }
 
+static outcall_want queued_and_restart(ctest_t *test, uint8_t cls) {
+    outcall_want want = {0};
+    CHECK(test, chan_sync_bench_open());
+    CHECK(test, bench_add_channel(2, 2, cls, 0));
+    CHECK(test, bench_set_switch(2, 1));
+    CHECK(test, bench_queue_pub(50, 2, EDITORIAL_MODE_API));
+    CHECK(test, bench_tick(0));
+    CHECK(test, bench_find_output(CHANNELS_OUTCALL_WANT, 0, &want, sizeof want));
+    for (uint64_t starts = 2; starts < 4u; starts++) {
+        CHECK(test, chan_sync_bench_start(starts));
+        CHECK_EQ_U64(test, bench_count_kind(CHANNELS_ENDED), 0);
+        CHECK_EQ_U64(test, bench_count_kind(CHANNELS_ALERT), 0);
+        CHECK_EQ_U64(test, bench_count_kind(CHANNELS_CHECK_WANTED), 0);
+    }
+    return want;
+}
+
+static void t_restart_before_the_call_left_keeps_it(ctest_t *test) {
+    channels_done_arg arg = {.flags = CHANNELS_DONE_FLAG_EXCHANGED, .remote_id_bytes = 4, .remote_id = "ok77"};
+    for (uint8_t cls = 0; cls <= EDITORIAL_CLASS_DESK; cls++) {
+        outcall_want want = queued_and_restart(test, cls);
+        outcall_done done = bench_make_done(want.call, 2, want.operation, OUTCALL_OUTCOME_OK);
+        channels_ended ended = {0};
+        CHECK(test, bench_tick(0));
+        CHECK_EQ_U64(test, bench_count_kind(CHANNELS_OUTCALL_WANT), 0);
+        done = bench_done_with_arg(&done, &arg);
+        CHECK(test, bench_answer(&done));
+        CHECK(test, bench_find_output(CHANNELS_ENDED, 0, &ended, sizeof ended));
+        CHECK_EQ_U64(test, ended.result, CHANNELS_RESULT_LIVE);
+        CHECK(test, chan_sync_in_flight(bench_book(), 2) == NULL);
+    }
+}
+
+static void t_restart_after_a_kept_call_left_asks_again(ctest_t *test) {
+    (void)queued_and_restart(test, EDITORIAL_CLASS_RECORD_ONLY);
+    CHECK(test, bench_leaves(2));
+    CHECK(test, chan_sync_bench_start(4));
+    CHECK_EQ_U64(test, bench_count_kind(CHANNELS_ENDED), 1);
+    CHECK_EQ_U64(test, bench_count_kind(CHANNELS_ALERT), 1);
+}
+
+static void step_go(ctest_t *test, const outcall_want *want, uint32_t which) {
+    outcall_go event = {.starts = 1, .call = want->call, .service = want->service, .operation = want->operation, .budget_ms = 1, .attempt = 1};
+    if (which == 1u) event.call += 1u;
+    if (which == 2u) event.operation = CHANNELS_OP_CHECK;
+    CHECK(test, bench_step(CHANNELS_OUTCALL_GO, &event, sizeof event));
+}
+
+static void t_restart_only_its_own_go_says_that_a_call_left(ctest_t *test) {
+    outcall_want want = queued_and_restart(test, EDITORIAL_CLASS_RECORD_ONLY);
+    for (uint32_t which = 1; which < 3u; which++) step_go(test, &want, which);
+    CHECK(test, chan_sync_bench_start(4));
+    CHECK_EQ_U64(test, bench_count_kind(CHANNELS_ENDED), 0);
+    step_go(test, &want, 0);
+    CHECK(test, chan_sync_bench_start(5));
+    CHECK_EQ_U64(test, bench_count_kind(CHANNELS_ENDED), 1);
+}
+
+static void t_restart_a_call_keeps_its_answer_when_the_service_changes(ctest_t *test) {
+    channels_done_arg arg = {.flags = CHANNELS_DONE_FLAG_EXCHANGED, .remote_id_bytes = 4, .remote_id = "ok77"};
+    outcall_want want = queued_and_restart(test, EDITORIAL_CLASS_RECORD_ONLY);
+    outcall_done done = bench_make_done(want.call, 2, want.operation, OUTCALL_OUTCOME_OK);
+    channels_ended ended = {0};
+    CHECK(test, bench_add_channel(2, 4, EDITORIAL_CLASS_RECORD_ONLY, 0));
+    step_go(test, &want, 0);
+    CHECK_EQ_U64(test, chan_sync_in_flight(bench_book(), 2)->has_left, 1);
+    done = bench_done_with_arg(&done, &arg);
+    CHECK(test, bench_answer(&done));
+    CHECK(test, bench_find_output(CHANNELS_ENDED, 0, &ended, sizeof ended));
+    CHECK_EQ_U64(test, ended.result, CHANNELS_RESULT_LIVE);
+    CHECK(test, chan_sync_in_flight(bench_book(), 2) == NULL);
+}
+
 CTEST_SUITE("chan_sync_restart",
+            {"a_call_keeps_its_answer_when_the_service_changes", t_restart_a_call_keeps_its_answer_when_the_service_changes},
+            {"restart_before_the_call_left_keeps_it", t_restart_before_the_call_left_keeps_it},
+            {"restart_after_a_kept_call_left_asks_again", t_restart_after_a_kept_call_left_asks_again},
+            {"restart_only_its_own_go_says_that_a_call_left", t_restart_only_its_own_go_says_that_a_call_left},
             {"restart_with_listing_in_flight_runs_check_first", t_restart_with_listing_in_flight_runs_check_first},
             {"restart_listing_check_absent_looks_again_and_never_repeats",
              t_restart_listing_check_absent_looks_again_and_never_repeats},

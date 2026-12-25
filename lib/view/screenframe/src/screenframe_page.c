@@ -89,17 +89,17 @@ static bool page_feed(frame_work *work) {
     return true;
 }
 
-static uint8_t page_wanted(const frame_work *work, uint32_t index) {
+uint8_t frame_wanted(const screendoc_source *source, const screenframe_source *rows) {
     int64_t wanted = SCREENDOC_ROWS_MAX;
-    json_get_i64(json_obj_get(work->page->doc->sources[index].value, core_str_from_cstr("rows")), &wanted);
-    int64_t rows = (int64_t)json_len(work->page->sources[index].rows);
-    return (rows < wanted ? rows : wanted) & UINT8_MAX;
+    json_get_i64(json_obj_get(source->value, core_str_from_cstr("rows")), &wanted);
+    int64_t count = (int64_t)json_len(rows->rows);
+    return (count < wanted ? count : wanted) & UINT8_MAX;
 }
 
 static void page_begin(frame_work *work) {
     for (uint32_t index = 0; index < work->page->source_count; index++) {
         const screenframe_source *source = &work->page->sources[index];
-        work->feed.rows[index] = frame_state(source) == SCREENFRAME_ROWS ? page_wanted(work, index) : 0;
+        work->feed.rows[index] = frame_state(source) == SCREENFRAME_ROWS ? frame_wanted(&work->page->doc->sources[index], source) : 0;
     }
 }
 

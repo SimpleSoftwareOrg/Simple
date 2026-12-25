@@ -10,6 +10,7 @@ c_library(
         "src/posting_content_follow.c",
         "src/posting_content_glue.c",
         "src/posting_content_kept.c",
+        "src/posting_content_leaves.c",
         "src/posting_content_missed.c",
         "src/posting_content_out.c",
         "src/posting_content_pictures.c",
@@ -29,10 +30,8 @@ c_library(
         "//systems/posting/channels/catalog:catalog",
         "//systems/posting/foreign:foreign",
         "//systems/posting/shared/posting_calls:posting_calls",
+        "//systems/posting/shared/posting_channel_mode:posting_channel_mode",
         "//systems/posting/shared/posting_event_texts:posting_event_texts",
-        "//systems/posting/shared/posting_utf8:posting_utf8",
-        "//systems/posting/shared/posting_missed:posting_missed",
-        "//systems/posting/shared/posting_phase:posting_phase",
         "//systems/posting/shared/posting_zone:posting_zone",
     ],
     exported_deps = [
@@ -44,9 +43,11 @@ c_library(
         "//systems/posting/shared/posting_book:posting_book",
         "//systems/posting/shared/posting_event_book:posting_event_book",
         "//systems/posting/shared/posting_event_times:posting_event_times",
+        "//systems/posting/shared/posting_last_look:posting_last_look",
         "//systems/posting/shared/posting_pictures:posting_pictures",
         "//systems/posting/shared/posting_roles:posting_roles",
         "//systems/posting/shared/posting_route:posting_route",
+        "//systems/posting/shared/posting_send_check:posting_send_check",
         "//systems/venue/calendar/catalog:catalog",
     ],
     visibility = ["PUBLIC"],
@@ -194,6 +195,18 @@ c_test(
     name = "posting_content_place_test",
     srcs = ["tests/posting_content_place_test.c"],
     deps = _TEST_DEPS + ["//systems/posting/editorial/posting_out:posting_out", ":kit"],
+)
+
+c_test(
+    name = "posting_content_hand_test",
+    srcs = ["tests/posting_content_hand_test.c"],
+    deps = _TEST_DEPS + [":kit"],
+)
+
+c_test(
+    name = "posting_content_leaves_test",
+    srcs = ["tests/posting_content_leaves_test.c"],
+    deps = _TEST_DEPS + [":kit"],
 )
 
 c_test(

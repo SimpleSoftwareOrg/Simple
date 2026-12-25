@@ -238,8 +238,20 @@ static void put_looks(posting_view_buf *buf, const posting_view_facts *facts, co
     posting_view_buf_cstr(buf, ", and could not settle it");
 }
 
+static bool put_not_deleted(posting_view_buf *buf, const posting_view_facts *facts, const posting_alert_record *record) {
+    if (posting_content_by_hand(facts->content, record->channel) || posting_facts_live_case(facts, record).can_delete == 0) return false;
+    posting_view_buf_cstr(buf, "still online: Simple has deleted nothing, delete it there by hand");
+    return true;
+}
+
+static bool put_not_asked(posting_view_buf *buf, const posting_view_facts *facts, const posting_alert_record *record) {
+    if (is_refused_change(record)) return posting_facts_put_not_changed(buf, facts, record);
+    if (record->kind != POSTING_ALERT_PUB_ATTENTION || record->reason != POSTING_ALERT_REASON_CANNOT_DELETE) return false;
+    return put_not_deleted(buf, facts, record);
+}
+
 static bool put_typed_reason(posting_view_buf *buf, const posting_view_facts *facts, const posting_alert_record *record) {
-    if (posting_facts_typed_number(facts, record->subject).len == 0u) return false;
+    if (posting_facts_typed_number(facts, record->subject).len == 0u) return put_not_asked(buf, facts, record);
     if (is_refused_change(record)) live_words_typed_change(buf);
     else if (is_left_typed(facts, record)) live_words_typed_left(buf);
     else if (record->kind == POSTING_ALERT_POST_GONE) live_words_typed_not_found(buf);
@@ -403,6 +415,7 @@ static lost_words_step text_step(const posting_view_facts *facts, const posting_
     lost_words_step step = {0};
     if (!is_about_a_text(record, entry)) return step;
     step = posting_facts_first(facts, entry);
+    if (step.action == NULL && record->kind == POSTING_ALERT_POST_FAILED) step = posting_facts_hand_step(facts, entry);
     if (step.action == NULL) step = posting_facts_held_step(facts, entry);
     if (step.action != NULL || record->kind == POSTING_ALERT_POST_MISSED) return step;
     if (record->kind == POSTING_ALERT_POST_FAILED) return failed_words_next(facts->content, entry->post_id, entry->state);

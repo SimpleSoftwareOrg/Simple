@@ -126,6 +126,8 @@ static const ev_read posting_setup_reads[] = {
     {.selector = "editorial.drafting", .bytes = sizeof(drafting_state)},
     {.selector = "editorial.schedule", .bytes = sizeof(schedule_state)},
     {.selector = "posting.content", .bytes = sizeof(posting_content_state)},
+    {.selector = "editorial.posts", .bytes = sizeof(posts_state)},
+    {.selector = "editorial.week_batch", .bytes = sizeof(week_batch_state)},
 };
 
 const ev_module posting_setup_module = {
@@ -162,6 +164,14 @@ const schedule_state *posting_setup_read_schedule(const ev_view *view) {
 
 const posting_content_state *posting_setup_read_content(const ev_view *view) {
     return ev_view_state(view, 5, sizeof(posting_content_state));
+}
+
+const posts_state *posting_setup_read_posts(const ev_view *view) {
+    return ev_view_state(view, 6, sizeof(posts_state));
+}
+
+const week_batch_state *posting_setup_read_week_batch(const ev_view *view) {
+    return ev_view_state(view, 7, sizeof(week_batch_state));
 }
 
 unsigned char *posting_setup_emit_channel_set(ev_out *out, const editorial_channel_set *event, uint32_t tail_bytes) {

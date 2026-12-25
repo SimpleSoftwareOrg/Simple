@@ -5,70 +5,223 @@
 #include "lib/fmt/eutime/eutime.h"
 #include "systems/venue/calendar/calendar_view/src/calendar_view_glue.h"
 
-enum { UPCOMING_TEXT_BYTES = 40, UPCOMING_COLUMNS = 3 };
+enum { UPCOMING_TEXT_BYTES = 40, UPCOMING_COLUMNS = 12, UPCOMING_LINK_BYTES = 24 };
+enum { UPCOMING_DAY_SECONDS = 86400, UPCOMING_MINUTE_SECONDS = 60 };
+enum { UPCOMING_DRAFT = 0, UPCOMING_PUBLISHED = 1, UPCOMING_COMPLETED = 2, UPCOMING_CANCELLED = 3, UPCOMING_HIDDEN = 4 };
+
+typedef struct calendar_view_state_word {
+    const char *word;
+    const char *words;
+} calendar_view_state_word;
+
+static const calendar_view_state_word calendar_view_states[] = {
+    [UPCOMING_DRAFT] = {"draft", "Draft, not public"},
+    [UPCOMING_PUBLISHED] = {"open", ""},
+    [UPCOMING_COMPLETED] = {"completed", "Over"},
+    [UPCOMING_CANCELLED] = {"cancelled", "Cancelled"},
+    [UPCOMING_HIDDEN] = {"hidden", "Not public"},
+};
+
+static const calendar_view_state_word calendar_view_state_sold_out = {"sold_out", "Sold out"};
 
 static const rows_field calendar_view_upcoming_columns[UPCOMING_COLUMNS] = {
-    {.name = "event", .shape = CALENDAR_VIEW_SHAPE_UPCOMING, .key = CALENDAR_VIEW_KEY_EVENT, .kind = ROWS_COLUMN_IDENTITY},
-    {.name = "title", .shape = CALENDAR_VIEW_SHAPE_UPCOMING, .key = CALENDAR_VIEW_KEY_TITLE, .kind = ROWS_COLUMN_WORDS},
-    {.name = "day_words", .shape = CALENDAR_VIEW_SHAPE_UPCOMING, .key = CALENDAR_VIEW_KEY_DAY_WORDS,
-     .kind = ROWS_COLUMN_WORDS},
+    {.name = "event", .shape = CALENDAR_VIEW_SHAPE_UPCOMING, .key = CALENDAR_VIEW_KEY_EVENT, .kind = ROWS_COLUMN_IDENTITY,
+     .label = "Number", .rank = ROWS_RANK_THING, .class = ROWS_CLASS_OPEN},
+    {.name = "title", .shape = CALENDAR_VIEW_SHAPE_UPCOMING, .key = CALENDAR_VIEW_KEY_TITLE, .kind = ROWS_COLUMN_WORDS,
+     .label = "Event", .rank = ROWS_RANK_ALWAYS, .class = ROWS_CLASS_OPEN},
+    {.name = "day_words", .shape = CALENDAR_VIEW_SHAPE_UPCOMING, .key = CALENDAR_VIEW_KEY_DAY_WORDS, .kind = ROWS_COLUMN_WORDS,
+     .label = "When", .rank = ROWS_RANK_THING, .class = ROWS_CLASS_OPEN},
+    {.name = "start", .shape = CALENDAR_VIEW_SHAPE_UPCOMING, .key = CALENDAR_VIEW_KEY_START, .kind = ROWS_COLUMN_WORDS,
+     .label = "From", .rank = ROWS_RANK_WIDE, .class = ROWS_CLASS_OPEN},
+    {.name = "id", .shape = CALENDAR_VIEW_SHAPE_UPCOMING, .key = CALENDAR_VIEW_KEY_ROW, .kind = ROWS_COLUMN_IDENTITY,
+     .label = "Number", .rank = ROWS_RANK_THING, .class = ROWS_CLASS_OPEN},
+    {.name = "night", .shape = CALENDAR_VIEW_SHAPE_UPCOMING, .key = CALENDAR_VIEW_KEY_NIGHT, .kind = ROWS_COLUMN_DAY,
+     .label = "Night", .rank = ROWS_RANK_ALWAYS, .class = ROWS_CLASS_OPEN},
+    {.name = "end", .shape = CALENDAR_VIEW_SHAPE_UPCOMING, .key = CALENDAR_VIEW_KEY_END, .kind = ROWS_COLUMN_CLOCK,
+     .label = "To", .rank = ROWS_RANK_WIDE, .class = ROWS_CLASS_OPEN},
+    {.name = "kind", .shape = CALENDAR_VIEW_SHAPE_UPCOMING, .key = CALENDAR_VIEW_KEY_KIND, .kind = ROWS_COLUMN_WORDS,
+     .label = "Kind", .rank = ROWS_RANK_WIDE, .class = ROWS_CLASS_OPEN},
+    {.name = "series", .shape = CALENDAR_VIEW_SHAPE_UPCOMING, .key = CALENDAR_VIEW_KEY_SERIES, .kind = ROWS_COLUMN_WORDS,
+     .label = "Series", .rank = ROWS_RANK_WIDE, .class = ROWS_CLASS_OPEN},
+    {.name = "state", .shape = CALENDAR_VIEW_SHAPE_UPCOMING, .key = CALENDAR_VIEW_KEY_STATE, .kind = ROWS_COLUMN_STATE,
+     .label = "State", .rank = ROWS_RANK_ALWAYS, .class = ROWS_CLASS_OPEN},
+    {.name = "state_words", .shape = CALENDAR_VIEW_SHAPE_UPCOMING, .key = CALENDAR_VIEW_KEY_STATE_WORDS, .kind = ROWS_COLUMN_WORDS,
+     .label = "Status", .rank = ROWS_RANK_THING, .class = ROWS_CLASS_OPEN},
+    {.name = "to", .shape = CALENDAR_VIEW_SHAPE_UPCOMING, .key = CALENDAR_VIEW_KEY_TO, .kind = ROWS_COLUMN_LINK,
+     .label = "Open", .rank = ROWS_RANK_ALWAYS, .class = ROWS_CLASS_OPEN},
 };
 
 const rows_table calendar_view_upcoming_table = {.columns = calendar_view_upcoming_columns,
                                                  .shape = CALENDAR_VIEW_SHAPE_UPCOMING,
                                                  .column_count = UPCOMING_COLUMNS};
 
-static void calendar_view_data_day(rows *builder, int64_t now_utc, int64_t start_utc) {
+void calendar_view_data_minutes(rows *builder, uint8_t key, int64_t utc) {
+    int64_t local = utc + eutime_offset_s(utc, VENUE_CALENDAR_UTC_OFFSET_S);
+    int64_t second = (local % UPCOMING_DAY_SECONDS + UPCOMING_DAY_SECONDS) % UPCOMING_DAY_SECONDS;
+    rows_unsigned_data(builder, key, (uint64_t)second / UPCOMING_MINUTE_SECONDS);
+}
+
+void calendar_view_data_kind(rows *builder, uint8_t kind) {
+    static const char *const words[] = {"", "Party", "Social", "Class"};
+    const char *word = kind < sizeof words / sizeof words[0] ? words[kind] : "";
+    rows_text_data(builder, CALENDAR_VIEW_KEY_KIND, core_str_from_cstr(word));
+}
+
+static const calendar_view_state_word *calendar_view_state_of(const calendar_event_set *core) {
+    size_t known = sizeof calendar_view_states / sizeof calendar_view_states[0];
+    if (core->status >= known) return &calendar_view_states[UPCOMING_DRAFT];
+    if (core->status == UPCOMING_PUBLISHED && (core->flags & 1u) != 0u) return &calendar_view_state_sold_out;
+    return &calendar_view_states[core->status];
+}
+
+void calendar_view_data_state(rows *builder, const calendar_event_set *core) {
+    const calendar_view_state_word *state = calendar_view_state_of(core);
+    rows_text_data(builder, CALENDAR_VIEW_KEY_STATE, core_str_from_cstr(state->word));
+    rows_text_data(builder, CALENDAR_VIEW_KEY_STATE_WORDS, core_str_from_cstr(state->words));
+}
+
+void calendar_view_data_series(rows *builder, const venue_calendar_calendar *calendar, const uint8_t series[16]) {
+    core_str_t name = venue_calendar_series_name(calendar, series);
+    rows_text_data(builder, CALENDAR_VIEW_KEY_SERIES, name);
+}
+
+void calendar_view_data_link(rows *builder, uint8_t key, int64_t day) {
+    char place[UPCOMING_LINK_BYTES];
+    char date[WORDS_DATE_BYTES];
+    core_buf_t link;
+    (void)core_buf_init(&link, place, sizeof place);
+    core_buf_put_str(&link, core_str_from_cstr("night:"));
+    core_buf_put_str(&link, (core_str_t){date, words_date_text(day, date, sizeof date)});
+    rows_text_data(builder, key, core_buf_str(&link));
+}
+
+static words_span calendar_view_span(const venue_calendar_entry *entry) {
+    return (words_span){.start_utc = entry->core.start_utc, .end_utc = entry->core.end_utc};
+}
+
+static void calendar_view_data_start(rows *builder, int64_t now_utc, words_span span, core_str_t start) {
+    char place[UPCOMING_TEXT_BYTES];
+    core_buf_t words;
+    int32_t first = words_shown_day(span.start_utc, VENUE_CALENDAR_UTC_OFFSET_S);
+    bool before = first < words_span_day(span, now_utc, VENUE_CALENDAR_UTC_OFFSET_S);
+    (void)core_buf_init(&words, place, sizeof place);
+    core_buf_put_str(&words, core_str_from_cstr(before ? "since " : ""));
+    core_buf_put_str(&words, start);
+    rows_text_data(builder, CALENDAR_VIEW_KEY_START, core_buf_str(&words));
+}
+
+static void calendar_view_data_day(rows *builder, int64_t now_utc, words_span span) {
     char place[UPCOMING_TEXT_BYTES];
     char day[WORDS_DAY_BYTES];
     char clock[WORDS_CLOCK_BYTES];
     core_buf_t words;
-    int32_t night = eutime_night(start_utc, VENUE_CALENDAR_UTC_OFFSET_S);
-    const char *near = words_near_start(start_utc, now_utc, VENUE_CALENDAR_UTC_OFFSET_S);
+    int32_t first = words_shown_day(span.start_utc, VENUE_CALENDAR_UTC_OFFSET_S);
+    const char *near = words_near_span(span, now_utc, VENUE_CALENDAR_UTC_OFFSET_S);
     (void)core_buf_init(&words, place, sizeof place);
     if (near == NULL) {
-        core_buf_put_str(&words, (core_str_t){day, words_day_text(night, day, sizeof day)});
+        core_buf_put_str(&words, (core_str_t){day, words_day_text(first, day, sizeof day)});
     } else {
         core_buf_put_str(&words, core_str_from_cstr(near));
     }
     core_buf_put_str(&words, core_str_from_cstr(", "));
-    core_buf_put_str(&words, (core_str_t){clock, words_clock_text(start_utc, VENUE_CALENDAR_UTC_OFFSET_S, clock, sizeof clock)});
+    core_str_t start = {clock, words_clock_text(span.start_utc, VENUE_CALENDAR_UTC_OFFSET_S, clock, sizeof clock)};
+    core_buf_put_str(&words, start);
     rows_text_data(builder, CALENDAR_VIEW_KEY_DAY_WORDS, core_buf_str(&words));
+    calendar_view_data_start(builder, now_utc, span, start);
 }
 
-static void calendar_view_put_upcoming_row(rows *builder, int64_t now_utc, const venue_calendar_entry *entry) {
+static void calendar_view_put_upcoming_facts(rows *builder, const venue_calendar_calendar *calendar,
+                                             const venue_calendar_entry *entry) {
+    int32_t night = words_shown_day(entry->core.start_utc, VENUE_CALENDAR_UTC_OFFSET_S);
+    rows_unsigned_data(builder, CALENDAR_VIEW_KEY_NIGHT, night < 0 ? 0u : (uint64_t)night);
+    calendar_view_data_minutes(builder, CALENDAR_VIEW_KEY_END, entry->core.end_utc);
+    calendar_view_data_kind(builder, entry->core.kind);
+    calendar_view_data_series(builder, calendar, entry->series);
+    calendar_view_data_state(builder, &entry->core);
+    calendar_view_data_link(builder, CALENDAR_VIEW_KEY_TO, night);
+}
+
+static void calendar_view_put_upcoming_row(rows *builder, const calendar_view_upcoming_read *read,
+                                           const venue_calendar_entry *entry) {
     char uuid[WORDS_UUID_BYTES];
     core_str_t name = calendar_view_padded(entry->name, sizeof entry->name);
     rows_begin(builder, CALENDAR_VIEW_SHAPE_UPCOMING);
     size_t length = words_uuid_text(entry->core.event_id, uuid, sizeof uuid);
     rows_text_data(builder, CALENDAR_VIEW_KEY_EVENT, (core_str_t){uuid, length});
     rows_text_data(builder, CALENDAR_VIEW_KEY_TITLE, name.len == 0 ? core_str_from_cstr("(no name)") : name);
-    calendar_view_data_day(builder, now_utc, entry->core.start_utc);
+    calendar_view_data_day(builder, read->now_utc, calendar_view_span(entry));
+    rows_text_data(builder, CALENDAR_VIEW_KEY_ROW, (core_str_t){uuid, length});
+    calendar_view_put_upcoming_facts(builder, read->calendar, entry);
 }
 
 static bool calendar_view_day_asked(const calendar_view_upcoming_read *read, const venue_calendar_entry *entry) {
-    bool this_day = eutime_night(entry->core.start_utc, VENUE_CALENDAR_UTC_OFFSET_S) == words_shown_day(read->now_utc, VENUE_CALENDAR_UTC_OFFSET_S);
-    return read->days == CALENDAR_VIEW_EVERY_DAY || this_day == (read->days == CALENDAR_VIEW_THIS_DAY);
+    words_span span = calendar_view_span(entry);
+    int32_t shown = words_shown_day(read->now_utc, VENUE_CALENDAR_UTC_OFFSET_S);
+    bool this_day = words_span_day(span, read->now_utc, VENUE_CALENDAR_UTC_OFFSET_S) == shown;
+    if (read->days == CALENDAR_VIEW_EVERY_DAY) return true;
+    return span.end_utc > read->now_utc && this_day == (read->days == CALENDAR_VIEW_THIS_DAY);
+}
+
+static size_t calendar_view_asked_nights(const calendar_view_upcoming_read *read) {
+    const venue_calendar_entry **events = read->scratch->events;
+    venue_calendar_filter filter = {.now_utc = read->now_utc, .brand = read->brand};
+    size_t total = venue_calendar_upcoming(read->calendar, &filter, events, CALENDAR_VIEW_EVENTS_CAP);
+    size_t kept = 0;
+    for (size_t index = 0; index < total; index++) {
+        if (!calendar_view_day_asked(read, events[index])) continue;
+        events[kept] = events[index];
+        kept++;
+    }
+    return kept;
 }
 
 static void calendar_view_fill_upcoming_rows(rows *builder, const void *asked) {
     const calendar_view_upcoming_read *read = asked;
-    venue_calendar_filter filter = {.now_utc = read->now_utc, .brand = read->brand};
-    size_t total = venue_calendar_upcoming(read->calendar, &filter, read->scratch->events, CALENDAR_VIEW_EVENTS_CAP);
-    size_t asked_for = 0;
-    for (size_t index = 0; index < total; index++) {
-        if (!calendar_view_day_asked(read, read->scratch->events[index])) continue;
-        if (asked_for < read->rows) calendar_view_put_upcoming_row(builder, read->now_utc, read->scratch->events[index]);
-        asked_for++;
+    size_t total = calendar_view_asked_nights(read);
+    size_t first = read->before < total ? read->before : total;
+    size_t shown = total - first < read->rows ? total - first : read->rows;
+    for (size_t index = first; index < first + shown; index++) {
+        calendar_view_put_upcoming_row(builder, read, read->scratch->events[index]);
     }
-    rows_rest(builder, CALENDAR_VIEW_SHAPE_UPCOMING, asked_for > read->rows ? asked_for - read->rows : 0);
+    rows_rest(builder, CALENDAR_VIEW_SHAPE_UPCOMING, total - first - shown);
+}
+
+static bool calendar_view_read_whole(const calendar_view_upcoming_read *read) {
+    return read != NULL && read->calendar != NULL && read->scratch != NULL && read->days <= CALENDAR_VIEW_LATER_DAYS;
 }
 
 bool calendar_view_upcoming_collect(const calendar_view_upcoming_read *read, unsigned char *place, uint32_t capacity,
                                     uint32_t *bytes) {
     if (bytes != NULL) *bytes = 0;
-    if (read == NULL || read->calendar == NULL || read->scratch == NULL) return false;
-    if (read->rows < 1u || read->rows > CALENDAR_VIEW_LIMIT_MAX || read->days > CALENDAR_VIEW_LATER_DAYS) return false;
+    if (!calendar_view_read_whole(read) || read->rows < 1u || read->rows > CALENDAR_VIEW_LIMIT_MAX) return false;
     rows_reply reply = {.fill = calendar_view_fill_upcoming_rows, .subject = read};
     return rows_collect(&reply, place, capacity, bytes);
+}
+
+bool calendar_view_upcoming_before(const calendar_view_upcoming_read *read, core_str_t after, uint32_t *before) {
+    char uuid[WORDS_UUID_BYTES];
+    if (before == NULL) return false;
+    *before = 0;
+    if (!calendar_view_read_whole(read)) return false;
+    uint32_t total = calendar_view_asked_nights(read) & UINT32_MAX;
+    for (uint32_t index = 0; index + 1u < total; index++) {
+        size_t length = words_uuid_text(read->scratch->events[index]->core.event_id, uuid, sizeof uuid);
+        if (!core_str_eq((core_str_t){uuid, length}, after)) continue;
+        *before = index + 1u;
+        return true;
+    }
+    return false;
+}
+
+bool calendar_view_evening_over(const calendar_view_upcoming_read *read) {
+    if (!calendar_view_read_whole(read)) return false;
+    const venue_calendar_entry **events = read->scratch->events;
+    int32_t shown = words_shown_day(read->now_utc, VENUE_CALENDAR_UTC_OFFSET_S);
+    venue_calendar_filter filter = {.now_utc = eutime_local_to_utc(shown, WORDS_NIGHT_OVER_S, VENUE_CALENDAR_UTC_OFFSET_S), .brand = read->brand};
+    size_t total = venue_calendar_upcoming(read->calendar, &filter, events, CALENDAR_VIEW_EVENTS_CAP);
+    for (size_t index = 0; index < total; index++) {
+        words_span span = calendar_view_span(events[index]);
+        if (span.end_utc <= read->now_utc && words_shown_day(span.start_utc, VENUE_CALENDAR_UTC_OFFSET_S) == shown) return true;
+    }
+    return false;
 }

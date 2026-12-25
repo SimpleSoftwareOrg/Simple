@@ -1,0 +1,30 @@
+#include "systems/posting/editorial/posting_facts/posting_facts.h"
+#include "systems/posting/editorial/posting_facts/src/posting_facts_internal.h"
+
+bool posting_facts_day_turned_quiet(const posting_view_facts *facts, const uint8_t post_id[EDITORIAL_ID_BYTES]) {
+    const schedule_entry *plan = facts->schedule == NULL ? NULL : schedule_find(facts->schedule, post_id);
+    if (plan == NULL) return false;
+    if (schedule_day_turned_quiet(facts->schedule, facts->rules, plan, plan->due_utc)) return true;
+    return plan->due_utc <= facts->now_utc && schedule_day_turned_quiet(facts->schedule, facts->rules, plan, facts->now_utc);
+}
+
+bool posting_facts_goes_out_on_a_quiet_day(const posting_view_facts *facts, const publications_record *rec) {
+    const int32_t today = rules_local_day(&facts->rules->zone, facts->now_utc);
+    if (facts->schedule == NULL || rec->due_utc == 0) return false;
+    return rules_quiet_at(facts->rules, rec->channel, today) > schedule_planned_at(facts->schedule, rec->post_id);
+}
+
+bool posting_facts_waits_for_its_day(const posting_view_facts *facts, const posts_entry *entry) {
+    int64_t due_utc = 0;
+    if (entry->state != EDITORIAL_POST_SCHEDULED_STATE || facts->schedule == NULL) return false;
+    return schedule_due_utc(facts->schedule, entry->post_id, &due_utc) && posting_facts_day_turned_quiet(facts, entry->post_id);
+}
+
+void posting_facts_put_quiet_row(posting_view_buf *buf, const posting_view_facts *facts, const posts_entry *entry) {
+    const lost_words_step step = {.action = "withdraw", .todo = "withdraw it, or schedule it for a day that is not quiet"};
+    posting_view_buf_cstr(buf, " reason=its day became a quiet day after its time was set, so it does not go out on that day");
+    lost_words_put_action(buf, &step, entry->post_id);
+    posting_facts_put_todo(buf, &step);
+    posting_names_append_tail(buf, facts, entry, " channel=");
+    posting_view_buf_raw(buf, "\n", 1u);
+}

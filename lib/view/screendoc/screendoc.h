@@ -31,14 +31,38 @@ enum {
     SCREENDOC_LINES_BEFORE_MAX = 24,
     SCREENDOC_COLUMNS_MAX = 256,
     SCREENDOC_LISTS_MAX = 64,
-    SCREENDOC_MARK_BITS = 64
+    SCREENDOC_MARK_BITS = 64,
+    SCREENDOC_CHOICES_MAX = 16,
+    SCREENDOC_ARGUMENT_BYTES = 64,
+    SCREENDOC_PARAMETERS_MAX = 8
 };
+
+typedef enum {
+    SCREENDOC_ARGUMENT_NUMBER = 0,
+    SCREENDOC_ARGUMENT_NIGHT = 1,
+    SCREENDOC_ARGUMENT_RANGE = 2,
+    SCREENDOC_ARGUMENT_MONTH = 3,
+    SCREENDOC_ARGUMENT_CHOICE = 4,
+    SCREENDOC_ARGUMENT_PICK = 5,
+    SCREENDOC_ARGUMENT_WORDS = 6,
+    SCREENDOC_ARGUMENT_PLACE = 7
+} screendoc_argument_kind;
 
 typedef struct screendoc_argument {
     const char *name;
+    const char *const *choices;
     int32_t least;
     int32_t most;
+    uint16_t choice_count;
+    uint8_t kind;
+    uint8_t reserved[5];
 } screendoc_argument;
+
+typedef struct screendoc_parameter {
+    const char *name;
+    uint8_t kind;
+    uint8_t reserved[7];
+} screendoc_parameter;
 
 typedef struct screendoc_read {
     const char *name;
@@ -66,10 +90,13 @@ typedef struct screendoc_rules {
     const screendoc_read *reads;
     const rows_closed *closed;
     const screendoc_press *presses;
+    const screendoc_parameter *parameters;
     uint16_t read_count;
     uint16_t closed_count;
     uint16_t press_count;
-    uint8_t reserved[2];
+    uint16_t parameter_count;
+    bool moves;
+    uint8_t reserved[7];
 } screendoc_rules;
 
 typedef struct screendoc_marks {

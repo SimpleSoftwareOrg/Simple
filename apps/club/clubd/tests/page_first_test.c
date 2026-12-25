@@ -35,7 +35,7 @@ static void first_hides(ctest_t *test, const char *const *texts) {
 }
 
 static void t_a_known_person_gets_the_first_page(ctest_t *test) {
-    static const char *const shown[] = {"\"As of 10:", "Bar Example", "### Coming nights", "\"Tonight, 21:30\"", "\"Tomorrow, 21:30\"",
+    static const char *const shown[] = {"\"As of 10:", "Bar Example", "### Coming nights", "\"start\":\"21:30\"", "\"Tomorrow, 21:30\"",
                                         "\"Sun 17 Jan, 21:30\"", "Masks and Mirrors", "Red Thread", "### My shifts",
                                         "\"Tonight, Fri 15 Jan\"", "\"21:30 to 01:30\"", NULL};
     CHECK(test, first_ready());
@@ -63,6 +63,8 @@ static void t_tonight_stands_before_the_other_nights(ctest_t *test) {
     CHECK(test, first_ready());
     CHECK_EQ_U64(test, page_kit_get(page_kit_first, "page04"), 200);
     CHECK(test, first_parted(strstr(page_kit_reply, "\"tonight\":{"), strstr(page_kit_reply, "\"nights\":{")));
+    CHECK(test, page_kit_says("\"tonight\":{\"rows\":[{\"title\":\"Masks and Mirrors\",\"start\":\"21:30\"}]"));
+    CHECK(test, !page_kit_says("Tonight, 21:30") && first_count("\"start\":") == 1);
     CHECK(test, page_kit_says("\"text\":\"### Tonight\"") && page_kit_says("\"next_may\",\"tonight_may\",\"nights_may\""));
 }
 
@@ -106,8 +108,10 @@ static void t_the_two_documents_differ_only_in_their_rows(ctest_t *test) {
 static void t_only_the_columns_of_the_document_leave_the_club(ctest_t *test) {
     CHECK(test, first_ready());
     CHECK_EQ_U64(test, page_kit_get(page_kit_first, "page02"), 200);
-    CHECK(test, page_kit_says("Your next shift: ${day_words}"));
-    CHECK_EQ_U64(test, first_count("e1000000"), 0);
+    CHECK(test, page_kit_says("\"Your shift: ${day_words}, ${time_words}, ${position}.\"") && !page_kit_says("Your next shift"));
+    CHECK_EQ_U64(test, first_count("e1000000"), 6);
+    CHECK_EQ_U64(test, first_count("\"id\":\"e1000000-0000-0000-0000-0000000000"), 6);
+    CHECK_EQ_U64(test, first_count("e1000000-0000-0000-0000-000000000001") + first_count("\"event\":\""), 0);
     CHECK_EQ_U64(test, first_count("Masks and Mirrors"), 2);
 }
 
@@ -251,10 +255,21 @@ static void t_an_address_without_a_page_has_the_calm_sentence(ctest_t *test) {
 static void t_an_empty_club_has_calm_words(ctest_t *test) {
     CHECK(test, page_kit_start("PAGE_NOTE=Practice: nothing here is real.\n"));
     CHECK_EQ_U64(test, page_kit_get(page_kit_first, "page02"), 200);
-    CHECK(test, page_kit_says("No shift is known for you.") && page_kit_says("No nights are planned yet."));
+    CHECK(test, page_kit_says("No shift is known for you.") && page_kit_says("No later nights are planned yet."));
     CHECK(test, page_kit_says("Practice: nothing here is real."));
     CHECK_EQ_U64(test, page_kit_get(page_kit_first, "page09"), 200);
     CHECK(test, !page_kit_says("Practice") && page_kit_says(NOTE_UNKNOWN));
+}
+
+static void t_below_tonight_alone_no_later_nights_are_planned(ctest_t *test) {
+    static const char *const nights[] = {"Night A"};
+    CHECK(test, page_kit_start(""));
+    keys_kit_sent.nights = nights;
+    keys_kit_sent.events = 1;
+    CHECK(test, keys_kit_call("caller01", "sync", "\"action\":\"run\"") && hostsim_run_for(&clubd_kit_sim, 30000) == HOSTSIM_RUNNING);
+    CHECK_EQ_U64(test, page_kit_get(page_kit_first, "page02"), 200);
+    CHECK(test, page_kit_says("Night A") && !page_kit_says("No night is planned for tonight."));
+    CHECK(test, page_kit_says("No later nights are planned yet.") && !page_kit_says("No nights are planned yet."));
 }
 
 static void t_a_club_without_an_owner_opens_no_port(ctest_t *test) {
@@ -372,25 +387,91 @@ static void t_without_the_lines_the_server_is_as_before(ctest_t *test) {
     CHECK_EQ_MEM(test, &now, sizeof now, &before, sizeof before);
 }
 
-static void t_no_page_of_the_club_has_a_button_nobody_answers(ctest_t *test) {
+static bool first_thirteen(void) {
     static const char *const nights[] = {"Night A", "Night B", "Night C", "Night D", "Night E", "Night F", "Night G", "Night H", "Night I", "Night J",
                                          "Night K", "Night L", "Night M"};
-    static const char *const people[] = {"page02", "page03", "page04", "page05", "page06"};
-    CHECK(test, first_ready());
+    if (!first_ready()) return false;
     keys_kit_sent.nights = nights;
     keys_kit_sent.events = 13;
-    CHECK(test, keys_kit_call("caller01", "sync", "\"action\":\"run\"") && hostsim_run_for(&clubd_kit_sim, 30000) == HOSTSIM_RUNNING);
-    clubd_kit_sim.client_count = 0;
+    return keys_kit_call("caller01", "sync", "\"action\":\"run\"") && hostsim_run_for(&clubd_kit_sim, 30000) == HOSTSIM_RUNNING;
+}
+
+static uint32_t first_unanswered(void) {
+    static const char *const answered[] = {"\"name\":\"_again\"", "\"name\":\"_next\"", "\"name\":\"_first\"", "\"name\":\"_go./\"",
+                                           "\"name\":\"_signin\""};
+    uint32_t buttons = first_count("\"name\":\"_");
+    for (size_t index = 0; index < sizeof answered / sizeof answered[0]; index++) buttons -= first_count(answered[index]);
+    return buttons;
+}
+
+static void t_no_page_of_the_club_has_a_button_nobody_answers(ctest_t *test) {
+    static const char *const people[] = {"page02", "page03", "page04", "page05", "page06"};
+    CHECK(test, first_thirteen());
     for (uint32_t index = 0; index < 5; index++) {
         CHECK_EQ_U64(test, page_kit_get(page_kit_first, people[index]), 200);
-        CHECK_EQ_U64(test, page_kit_says("2 more nights. Ask Claude for the whole list."), index < 3);
-        CHECK(test, !page_kit_says("_next") && !page_kit_says("Show the next ones"));
+        CHECK_EQ_U64(test, first_unanswered(), 0);
+        CHECK_EQ_U64(test, first_count("\"name\":\"_next\""), index < 3);
+        CHECK_EQ_U64(test, first_count("Show the next ones"), index < 3);
+        CHECK_EQ_U64(test, page_kit_says("\"2 more nights.\""), index < 3);
+        CHECK(test, !page_kit_says("Ask Claude for the whole list") && !page_kit_says("\"_first\""));
+    }
+}
+
+static void t_the_next_ones_are_the_rest_of_the_nights(ctest_t *test) {
+    static const char rest[] = "/look?at=/?after=nights.e1000000-0000-0000-0000-000000000011&wide=412&line=38";
+    static const char *const shown[] = {"\"Night A\"", "\"Night L\"", "\"Night M\"", "\"You see 11 to 12 of 12.\"",
+                                        "Back to the first", "\"name\":\"_first\"", NULL};
+    static const char *const hidden[] = {"\"Night B\"", "\"Night K\"", "_next", "more nights", "This list has changed", NULL};
+    CHECK(test, first_thirteen());
+    CHECK_EQ_U64(test, page_kit_get(page_kit_first, "page04"), 200);
+    CHECK(test, page_kit_says("\"after__nights\":\"e1000000-0000-0000-0000-000000000011\"") && !page_kit_says("\"Night L\""));
+    CHECK_EQ_U64(test, page_kit_get(rest, "page04"), 200);
+    first_shows(test, shown);
+    first_hides(test, hidden);
+    CHECK_EQ_U64(test, first_unanswered(), 0);
+}
+
+static void t_a_night_that_is_gone_starts_the_list_at_the_first_one(ctest_t *test) {
+    static const char *const gone[] = {"/look?at=/?after=nights.e1000000-0000-0000-0000-000000000001&wide=412&line=38",
+                                       "/look?at=/?after=nights.e1000000-0000-0000-0000-000000000013&wide=412&line=38",
+                                       "/look?at=/?after=nights.e2000000-0000-0000-0000-000000000011&wide=412&line=38"};
+    CHECK(test, first_thirteen());
+    for (size_t index = 0; index < sizeof gone / sizeof gone[0]; index++) {
+        CHECK_EQ_U64(test, page_kit_get(gone[index], "page04"), 200);
+        CHECK(test, page_kit_says("This list has changed, so it starts at the first one again. You see 1 to 10 of 12."));
+        CHECK(test, page_kit_says("\"Night B\"") && page_kit_says("\"name\":\"_next\"") && !page_kit_says("\"_first\""));
+    }
+}
+
+static uint16_t first_status_of(const char *target) {
+    uint32_t client;
+    uint16_t status;
+    clubd_kit_sim.client_count = 0;
+    client = page_kit_ask(target, "page02");
+    if (client == 0 || !page_kit_wait()) return 0;
+    status = page_kit_status(client);
+    return hostsim_client_end(&clubd_kit_sim, client, hostsim_now(&clubd_kit_sim)) && page_kit_wait() ? status : 0;
+}
+
+static void t_another_name_behind_the_address_is_refused(ctest_t *test) {
+    static const char *const wrong[] = {"open=1", "after", "after=", "after=nights", "after=nights.", "before=nights.e1000000-0000-0000-0000-000000000011",
+                                        "after=tonight.e1000000-0000-0000-0000-000000000011", "after=shifts.e1000000-0000-0000-0000-000000000011",
+                                        "after=nights.e1000000-0000-0000-0000-00000000001", "after=nights.e1000000-0000-0000-0000-0000000000111", ""};
+    char target[160];
+    CHECK(test, first_ready());
+    for (size_t index = 0; index < sizeof wrong / sizeof wrong[0]; index++) {
+        (void)snprintf(target, sizeof target, "/look?at=/?%s&wide=412&line=38", wrong[index]);
+        CHECK_EQ_U64(test, first_status_of(target), 400);
+        CHECK_EQ_STR(test, page_kit_reply, "{}");
     }
 }
 
 CTEST_SUITE("clubd_page_first",
             {"a_known_person_gets_the_first_page", t_a_known_person_gets_the_first_page},
             {"no_page_of_the_club_has_a_button_nobody_answers", t_no_page_of_the_club_has_a_button_nobody_answers},
+            {"the_next_ones_are_the_rest_of_the_nights", t_the_next_ones_are_the_rest_of_the_nights},
+            {"a_night_that_is_gone_starts_the_list_at_the_first_one", t_a_night_that_is_gone_starts_the_list_at_the_first_one},
+            {"another_name_behind_the_address_is_refused", t_another_name_behind_the_address_is_refused},
             {"tonight_stands_before_the_other_nights", t_tonight_stands_before_the_other_nights},
             {"a_narrow_page_has_each_name_below_its_day", t_a_narrow_page_has_each_name_below_its_day},
             {"the_two_documents_differ_only_in_their_rows", t_the_two_documents_differ_only_in_their_rows},
@@ -404,6 +485,7 @@ CTEST_SUITE("clubd_page_first",
             {"the_pages_run_in_the_table_with_hooks_which_the_club_has", t_the_pages_run_in_the_table_with_hooks_which_the_club_has},
             {"an_address_without_a_page_has_the_calm_sentence", t_an_address_without_a_page_has_the_calm_sentence},
             {"an_empty_club_has_calm_words", t_an_empty_club_has_calm_words},
+            {"below_tonight_alone_no_later_nights_are_planned", t_below_tonight_alone_no_later_nights_are_planned},
             {"a_club_without_an_owner_opens_no_port", t_a_club_without_an_owner_opens_no_port},
             {"a_hundred_looks_beside_fifty_calls_change_nothing", t_a_hundred_looks_beside_fifty_calls_change_nothing},
             {"two_hundred_openings_leave_no_place_taken", t_two_hundred_openings_leave_no_place_taken},

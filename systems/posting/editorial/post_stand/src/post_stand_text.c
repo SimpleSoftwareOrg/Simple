@@ -94,11 +94,16 @@ static bool is_left_to_a_person(const post_stand_source *source, const publicati
     return pub_follow_list_is_typed(&source->pubs, message);
 }
 
+static bool is_for_a_hand(const post_stand_source *source, const publications_record *record) {
+    if (source->entry->state == EDITORIAL_POST_REJECTED_STATE) return false;
+    return posting_content_by_hand(source->content, record->channel) && pub_follow_change_refused(source->follow, record->pub_id, record->channel);
+}
+
 static uint8_t failed_state(const post_stand_source *source, const publications_record *record, const publications_record *message) {
     const bool is_change = record->due_utc == 0;
     if (record->actor == EDITORIAL_PUB_ACTOR_PERSON) return POST_STEP_RECORD_CLOSED;
-    if (is_change && record->http_status == 0) return is_left_to_a_person(source, message) ? POST_STEP_RECORD_REFUSED : POST_STEP_RECORD_CLOSED;
-    if (is_change) return POST_STEP_RECORD_REFUSED;
+    if (is_change && record->http_status != 0) return POST_STEP_RECORD_REFUSED;
+    if (is_change) return is_left_to_a_person(source, message) || is_for_a_hand(source, record) ? POST_STEP_RECORD_REFUSED : POST_STEP_RECORD_CLOSED;
     return posting_content_held_why(source->content, record->pub_id) != POSTING_CONTENT_NOT_HELD ? POST_STEP_RECORD_UNSENT : POST_STEP_RECORD_REFUSED;
 }
 

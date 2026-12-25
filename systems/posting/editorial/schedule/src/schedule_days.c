@@ -1,6 +1,7 @@
 #include <string.h>
 
 #include "systems/posting/editorial/schedule/schedule_choice.h"
+#include "systems/posting/editorial/schedule/src/schedule_internal.h"
 
 static bool same_id(const uint8_t left[EDITORIAL_ID_BYTES], const uint8_t right[EDITORIAL_ID_BYTES]) {
     return memcmp(left, right, EDITORIAL_ID_BYTES) == 0;
@@ -148,4 +149,15 @@ bool schedule_choice_nearest(const rules_state *room, const schedule_choice_span
         }
     }
     return false;
+}
+
+uint64_t schedule_planned_at(const schedule_state *state, const uint8_t post_id[EDITORIAL_ID_BYTES]) {
+    const uint32_t slot = schedule_find_post_slot(state, post_id);
+    return slot == SCHEDULE_NO_SLOT ? UINT64_MAX : state->planned_at[slot];
+}
+
+bool schedule_day_turned_quiet(const schedule_state *state, const rules_state *rules, const schedule_entry *entry, int64_t at_utc) {
+    const uint32_t slot = entry == NULL ? SCHEDULE_NO_SLOT : schedule_find_post_slot(state, entry->post_id);
+    if (rules == NULL || slot == SCHEDULE_NO_SLOT) return false;
+    return rules_quiet_at(rules, entry->channel, rules_local_day(&rules->zone, at_utc)) > state->planned_at[slot];
 }

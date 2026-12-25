@@ -96,7 +96,7 @@ void posting_ask_access_on_editor_set(posting_ask_access *access, const ev_head 
 }
 
 static bool audit_valid(const editorial_posting_audited *event) {
-    if (event->action > POSTING_TOOL_LAST || event->caller > CALL_CALLER_LOGGED) return false;
+    if (event->action > POSTING_TOOL_LAST || event->caller > CALL_CALLER_MAX) return false;
     if (event->outcome < POSTING_AUDIT_ALLOWED || event->outcome > POSTING_AUDIT_INVALID) return false;
     return event->reason <= POSTING_REASON_READ_MAX;
 }

@@ -3,6 +3,7 @@
 
 #include "ctest/ctest.h"
 #include "systems/posting/channels/chan_watch/tests/chan_watch_bench.h"
+#include "systems/posting/shared/posting_channel_mode/posting_channel_mode.h"
 
 static chan_watch_book preset_book;
 
@@ -10,7 +11,7 @@ static void fill_book_confirmed(void) {
     memset(&preset_book, 0, sizeof preset_book);
     preset_book.channels[2].channel = 3;
     preset_book.channels[2].has_desc = 1;
-    preset_book.channels[2].mode = EDITORIAL_MODE_API;
+    preset_book.channels[2].mode_said = posting_channel_mode_by_descriptor(0, EDITORIAL_MODE_API);
     preset_book.channels[2].outcome_class = EDITORIAL_CLASS_LISTING;
     preset_book.channels[2].service = 3;
     preset_book.channels[2].enabled = 1;

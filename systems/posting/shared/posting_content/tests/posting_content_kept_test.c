@@ -26,9 +26,10 @@ static uint32_t kept_slot(uint32_t number) {
 
 static bool kept_is_fresh(uint32_t slot, const posting_book_kept_hash *kept) {
     const posting_content_post *post = &story_kit_state()->posts[slot];
+    const posting_send_facts facts = pc_facts_of(story_kit_state(), post->channel);
     bool has_hash;
     memset(&kept_fresh, 0, sizeof kept_fresh);
-    has_hash = pc_fresh_hash(story_kit_state(), post, &kept_fresh);
+    has_hash = posting_send_hash(&facts, post, &kept_fresh);
     if (kept->state != (has_hash ? POSTING_BOOK_KEPT_HASH : POSTING_BOOK_KEPT_NO_HASH)) return false;
     return memcmp(kept->hash, kept_fresh.hash, sizeof kept->hash) == 0 && memcmp(kept->around, kept_fresh.around, sizeof kept->around) == 0;
 }

@@ -247,6 +247,7 @@ bool posting_book_is_unclear(const posting_book_pub *pub, bool with_answer);
 const uint8_t *posting_book_other_send(const posting_book_pub *pubs, const posting_book_send *send);
 bool posting_book_is_being_sent(const posting_book_pub *pubs, const uint8_t post_id[POSTING_BOOK_ID_BYTES], uint32_t own_revision);
 bool posting_book_withdrawn_send(const posting_book_pub *pubs, const uint8_t post_id[POSTING_BOOK_ID_BYTES], uint32_t revision);
+bool posting_book_is_out(const posting_book_pub *pub);
 const posting_book_pub *posting_book_online(const posting_book_pub *pubs, const uint8_t post_id[POSTING_BOOK_ID_BYTES]);
 const posting_book_sent *posting_book_sent_online(const posting_book_pub *pubs, const uint8_t post_id[POSTING_BOOK_ID_BYTES]);
 const uint8_t *posting_book_without_number(const posting_book_pub *pubs, const posting_book_post *post);

@@ -1,7 +1,8 @@
 # `screendoc`: may this document be a screen?
 
 A pure module. It reads one A2UI v1.0 document (a surface with its components and our extension `simple_screen`) and says whether it may
-be drawn as a screen. It knows no system: the reads with their columns, the presses and the closed reads come in as `screendoc_rules`.
+be drawn as a screen. What stands in the words themselves is seen by `lib/view/screentext`. It knows no system: the reads with their
+columns, the presses and the closed reads come in as `screendoc_rules`.
 
 - `screendoc_check(doc, input, reasons)` gives true, or false with one to eight sentences in `reasons`, one a line. Each names the place and
   says what to write instead. Words of the document come back in them only as printable ASCII.
@@ -42,6 +43,28 @@ Written words can still say something wrong, and the `label` for screen readers 
 the server asks on a page of its own before anything happens. An application must not start an action from a screen without that page.
 The lists above lean on it too: endings such as `evil.top` or `evil.fr` are not in them and pass. **Whoever wants to remove the question page or
 let an action skip it must first replace this check:** without the page a sentence on a screen is all a person has to go by.
+
+## Values and moves of the page
+
+An argument of a read has a kind (`screendoc_argument.kind`). A document writes its value, or `{"param":"night"}` for a value of the address.
+
+| Kind | Written in the document |
+|---|---|
+| `NUMBER` 0 | a whole number from `least` to `most` |
+| `NIGHT` 1, `MONTH` 3 | `"2026-12-31"`, `"2026-12"`, a day or month that exists |
+| `RANGE` 2 | `"week"`, `"month"`, `"last_month"` |
+| `CHOICE` 4 | one of 1 to 16 `choices` of the row |
+| `PICK` 5 | an id of `least` to `most` (at most 64) letters, digits and `.` `_` `-` |
+| `WORDS` 6 | `least` to `most` (at most 64) bytes of text with something to read and no marks nobody sees |
+| `PLACE` 7 | nothing: it comes only from the address |
+
+`screendoc_rules.parameters` lists the values the address of this page has, at most 8, each with its kind. A name that is not there, or a value of
+another kind, is refused with the name. The value itself never stands in the document: the caller takes it from the address it has read.
+
+With `screendoc_rules.moves` a button may also start one of five moves: `_go` with `{"to":{"@path":"open"}}`, where the column is a link of the
+row (`ROWS_COLUMN_LINK`), and `_back`, `_again`, `_next`, `_first` without a context. No action of the caller may have one of these names.
+A column that is a link is never shown as text.
+Without parameters and without `moves` a document is judged as before.
 
 "Close to it" names only what differs in one letter of four, or holds the word that was written. It looks through all reads and presses of
 the rules, so the caller passes only those this person may use.
@@ -103,5 +126,7 @@ With `feed == NULL` the counts take no data: no rows, and each `may` list drawn 
 | `screendoc_verbatim_test` | each Text of four screens without `juiVerbatim`, or with another value |
 | `screendoc_shown_test` | which columns and lists count as shown, two sources of one read, the most columns of a table |
 | `screendoc_limits_test` | each limit at its edge, the arena, unsound rules |
+| `screendoc_address_test` | each kind of argument, values of the address, the five moves, unsound rows |
 | `screendoc_weight_test` | the two weights of a document at their edge, and which words count as computed |
 | `screendoc_fuzz` | edits of the four screens, or raw bytes; a document that passes also goes through the counts |
+| `screendoc_address_fuzz` | raw bytes as arguments of a read and as the action of a button |

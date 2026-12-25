@@ -25,6 +25,7 @@ typedef struct views_receipt {
 } views_receipt;
 
 void views_sell(const views_receipt *receipt);
+views_answer views_ask_as(const mix_sales_book *book, uint8_t caller, uint16_t tool, const char *args);
 views_answer views_ask(const mix_sales_book *book, uint16_t tool, const char *args);
 
 #endif

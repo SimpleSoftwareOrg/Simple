@@ -86,6 +86,7 @@ static void column_words(const screendoc_spot *spot, const screendoc_column *col
         screendoc_say(spot->judge, spot->where, "is given a list, not a value. A list goes into children: {\"path\":\"...\",\"componentId\":\"...\"}.");
     }
     if (column->kind == ROWS_COLUMN_PICTURE) screendoc_say(spot->judge, spot->where, "the address of a picture is not shown as text.");
+    if (column->kind == ROWS_COLUMN_LINK) screendoc_say(spot->judge, spot->where, "a link is not shown as text. A button takes it: _go.");
 }
 
 static void column_formatted(const screendoc_spot *spot, const json_value_t *given) {

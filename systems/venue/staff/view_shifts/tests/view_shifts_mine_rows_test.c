@@ -12,16 +12,26 @@ enum { FULL_TEXT_BYTES = 23764, CALENDAR_NIGHTS = 200, BOOKED = 704, ID_TEXT = 4
 static const uint64_t full_text_hash = 11345157737949305845u;
 
 static const char golden_columns[] =
-    "[{\"event\":\"6b0f3c1e-4a2d-4c8e-9f10-2b7d5e8a1c33\",\"title\":\"Velvet Friday\",\"day_words\":\"Tomorrow, F"
-    "ri 4 Dec\",\"time_words\":\"21:00 to 06:00\",\"position\":\"barman\"},"
-    "{\"event\":\"6b0f3c1e-4a2d-4c8e-9f10-2b7d5e8a1c33\",\"title\":\"Velvet Friday\",\"day_words\":\"Tomorrow, Fr"
-    "i 4 Dec\",\"time_words\":\"21:30 to 05:00\",\"position\":\"host\"},"
-    "{\"event\":\"3c2b1a09-8f7e-4d6c-9b5a-4e3d2c1b0a99\",\"title\":\"Late Lounge (cancelled)\",\"day_words\":\"To"
-    "morrow, Fri 4 Dec\",\"time_words\":\"23:00 to 03:00\",\"position\":\"door\"},"
-    "{\"event\":\"0d9e7a52-1c3b-4f6d-8e2a-5b4c3d2e1f00\",\"title\":\"Quiet Sunday\",\"day_words\":\"Sun 6 Dec\","
-    "\"time_words\":\"18:00 to 22:00\",\"position\":\"security\"},"
-    "{\"event\":\"7e1d2c3b-4a59-4687-9a6b-5c4d3e2f1a10\",\"title\":\"(removed from the calendar)\",\"day_words\":"
-    "\"(no date)\",\"time_words\":\"no times\",\"position\":\"barman\"}]";
+    "[{\"event\":\"6b0f3c1e-4a2d-4c8e-9f10-2b7d5e8a1c33\",\"title\":\"Velvet Friday\",\"day_words\":\"Tomorrow, Fri "
+    "4 Dec\",\"time_words\":\"21:00 to 06:00\",\"position\":\"barman\",\"id\":\"6b0f3c1e-4a2d-4c8e-9f10-2b7d5e8a1c33."
+    "1.1\",\"night\":20791,\"start\":1260,\"end\":360,\"state\":\"planned\",\"overlap\":true,\"to\":\"night:2026-12-04\",\""
+    "work_words\":\"You work: barman, 21:00 to 06:00\",\"notes\":[{\"text\":\"This shift overlaps another one of "
+    "yours.\"}]},{\"event\":\"6b0f3c1e-4a2d-4c8e-9f10-2b7d5e8a1c33\",\"title\":\"Velvet Friday\",\"day_words\":\"Tomo"
+    "rrow, Fri 4 Dec\",\"time_words\":\"21:30 to 05:00\",\"position\":\"host\",\"id\":\"6b0f3c1e-4a2d-4c8e-9f10-2b7d5"
+    "e8a1c33.2.1\",\"night\":20791,\"start\":1290,\"end\":300,\"state\":\"planned\",\"overlap\":true,\"to\":\"night:2026-"
+    "12-04\",\"work_words\":\"You work: host, 21:30 to 05:00\",\"notes\":[{\"text\":\"This shift overlaps another o"
+    "ne of yours.\"}]},{\"event\":\"3c2b1a09-8f7e-4d6c-9b5a-4e3d2c1b0a99\",\"title\":\"Late Lounge (cancelled)\",\""
+    "day_words\":\"Tomorrow, Fri 4 Dec\",\"time_words\":\"23:00 to 03:00\",\"position\":\"door\",\"id\":\"3c2b1a09-8f7e"
+    "-4d6c-9b5a-4e3d2c1b0a99.4.1\",\"night\":20791,\"start\":1380,\"end\":180,\"state\":\"cancelled\",\"overlap\":true"
+    ",\"to\":\"night:2026-12-04\",\"work_words\":\"You work: door, 23:00 to 03:00\",\"notes\":[{\"text\":\"This event "
+    "is cancelled.\"},{\"text\":\"This shift overlaps another one of yours.\"}]},{\"event\":\"0d9e7a52-1c3b-4f6d-"
+    "8e2a-5b4c3d2e1f00\",\"title\":\"Quiet Sunday\",\"day_words\":\"Sun 6 Dec\",\"time_words\":\"18:00 to 22:00\",\"pos"
+    "ition\":\"security\",\"id\":\"0d9e7a52-1c3b-4f6d-8e2a-5b4c3d2e1f00.3.1\",\"night\":20793,\"start\":1080,\"end\":1"
+    "320,\"state\":\"planned\",\"overlap\":false,\"to\":\"night:2026-12-06\",\"work_words\":\"You work: security, 18:0"
+    "0 to 22:00\",\"notes\":[]},{\"event\":\"7e1d2c3b-4a59-4687-9a6b-5c4d3e2f1a10\",\"title\":\"(removed from the c"
+    "alendar)\",\"day_words\":\"(no date)\",\"time_words\":\"no times\",\"position\":\"barman\",\"id\":\"7e1d2c3b-4a59-46"
+    "87-9a6b-5c4d3e2f1a10.1.1\",\"state\":\"gone\",\"overlap\":false,\"work_words\":\"You work: barman\",\"notes\":[{\""
+    "text\":\"This event is no longer in the calendar. Ask who plans the shifts.\"}]}]";
 
 static const char golden_mine[] =
     "4 upcoming shifts for Sam Sample (#2).\n"
@@ -107,10 +117,13 @@ static core_str_t mine_shown(void *context, uint8_t kind, core_str_t text) {
     return text;
 }
 
+static view_shifts_overlaps mine_overlaps;
+
 static view_shifts_mine_read mine_read(uint32_t person, int64_t now_utc) {
     size_t scratch_bytes = 0;
     view_shifts_mine_read read = {.roster = vb_roster(), .calendar = vb_calendar(), .people = vb_people(),
-                                  .now_utc = now_utc, .person = person, .rows = ROWS_ASKED};
+                                  .now_utc = now_utc, .person = person, .rows = ROWS_ASKED,
+                                  .overlaps = &mine_overlaps};
     read.scratch = (view_shifts_scratch *)vb_scratch(&scratch_bytes);
     return read;
 }
@@ -164,6 +177,26 @@ static void t_a_shift_of_this_evening_is_tonight(ctest_t *test) {
     CHECK(test, strstr(mine_written(), "\"day_words\":\"Tomorrow, Fri 4 Dec\"") != NULL);
 }
 
+static bool mine_only(const vb_event_spec *event) {
+    vb_row_spec door = {VB_LOUNGE, VB_DOOR, 1, STAFF_ROW_ADDED, VB_SAM};
+    return vb_scene() && view_shifts_vb_event(event) && vb_row(&door) && vb_publish();
+}
+
+static bool mine_says_at(int64_t now_utc, const char *words) {
+    return mine_collect_at(VB_SAM, now_utc) && strstr(mine_written(), words) != NULL;
+}
+
+static void t_a_shift_has_the_day_of_its_night_until_it_ends(ctest_t *test) {
+    vb_event_spec night = {VB_LOUNGE, "2026-12-04", 22, 0, 660, "Long night", NULL, 1};
+    vb_event_spec brunch = {VB_LOUNGE, "2026-12-04", 11, 0, 240, "Brunch", NULL, 1};
+    CHECK(test, mine_only(&night));
+    CHECK(test, mine_says_at(vb_local("2026-12-05", 7, 0), "\"day_words\":\"Tonight, Fri 4 Dec\""));
+    CHECK(test, mine_says_at(vb_local("2026-12-05", 8, 59), "\"day_words\":\"Tonight, Fri 4 Dec\""));
+    CHECK(test, mine_only(&brunch));
+    CHECK(test, mine_says_at(vb_local("2026-12-03", 18, 0), "\"day_words\":\"Tomorrow, Fri 4 Dec\""));
+    CHECK(test, mine_says_at(vb_local("2026-12-04", 7, 0), "\"day_words\":\"Today, Fri 4 Dec\""));
+}
+
 static bool mine_column_is_safe(const char *name) {
     return strstr(name, "pay") == NULL && strstr(name, "note") == NULL && strstr(name, "money") == NULL;
 }
@@ -185,7 +218,7 @@ static bool mine_bytes_hold(const char *part) {
 }
 
 static bool mine_json_is_clean(void) {
-    static const char *const parts[] = {"EUR", "70.00", "65.00", "no pay", "guest list", "note"};
+    static const char *const parts[] = {"EUR", "70.00", "65.00", "no pay", "guest list", "\"note\"", "note:"};
     bool clean = true;
     for (size_t index = 0; index < sizeof parts / sizeof parts[0]; index++) clean = clean && !mine_holds(parts[index]);
     return clean;
@@ -229,6 +262,7 @@ CTEST_SUITE("view_shifts_mine_rows", {"the_text_of_my_shifts_is_unchanged", t_th
             {"the_text_of_a_full_book_is_unchanged", t_the_text_of_a_full_book_is_unchanged},
             {"my_shifts_gives_named_columns", t_my_shifts_gives_named_columns},
             {"a_shift_of_this_evening_is_tonight", t_a_shift_of_this_evening_is_tonight},
+            {"a_shift_has_the_day_of_its_night_until_it_ends", t_a_shift_has_the_day_of_its_night_until_it_ends},
             {"neither_pay_nor_a_note_reaches_a_column", t_neither_pay_nor_a_note_reaches_a_column},
             {"a_person_sees_only_their_own_rows", t_a_person_sees_only_their_own_rows},
             {"a_full_book_is_collected_and_measured", t_a_full_book_is_collected_and_measured})

@@ -17,13 +17,9 @@ typedef struct frame_work {
     uint8_t reserved[7];
 } frame_work;
 
-void frame_name(core_buf_t *out, core_str_t name);
 core_str_t frame_words(frame_work *work, const char *pattern, core_str_t name);
-core_str_t frame_key(const json_value_t *part, const char *key);
 
-screenframe_state frame_state(const screenframe_source *source);
 bool frame_asks_may(const screendoc *doc, core_str_t source);
-bool frame_all_denied(const screenframe_page *page);
 bool frame_nothing(const screenframe_page *page);
 bool frame_says_denied(const screenframe_page *page, uint32_t index);
 bool frame_says_failed(const screenframe_page *page, uint32_t index);
@@ -36,7 +32,6 @@ bool frame_list_next(const frame_work *work, uint32_t index);
 bool frame_list_head(const frame_work *work, uint32_t index);
 void frame_list_words(frame_work *work);
 void frame_list_part(frame_work *work, const screendoc_part *part, uint32_t index);
-uint32_t frame_list_of(const screendoc *doc, const json_value_t *part);
 
 bool frame_notes_sound(const screenframe_page *page);
 void frame_notes_words(frame_work *work);

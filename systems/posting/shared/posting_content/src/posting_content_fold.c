@@ -5,6 +5,7 @@
 #include "systems/posting/shared/posting_calls/posting_calls.h"
 #include "systems/posting/shared/posting_content/src/posting_content_glue.h"
 #include "systems/posting/shared/posting_content/src/posting_content_internal.h"
+#include "systems/posting/shared/posting_channel_mode/posting_channel_mode.h"
 
 _Static_assert(POSTING_BOOK_ID_BYTES == EDITORIAL_ID_BYTES, "a row holds a whole id");
 _Static_assert(POSTING_BOOK_HASH_BYTES == EDITORIAL_HASH_BYTES, "a row holds a whole hash");
@@ -167,32 +168,15 @@ void posting_content_book_on_wdr(void *raw, const ev_head *head, const editorial
     posting_book_note_unwanted(state->pubs, event->post_id, !stays_online(state, state->posts[slot].channel));
 }
 
-static const posting_route_ids *place_of(const posting_content_state *state, const posting_content_pub *pub,
-                                         const posting_content_post *post) {
-    const posting_content_pub *message = pub->due_utc == 0 ? posting_book_message_of(state->pubs, pub) : NULL;
-    if (pub->due_utc != 0) return post == NULL ? NULL : pc_route_ids_for(state, post);
-    return posting_book_sent_place(message);
+static void note_sent(const posting_content_state *state, posting_content_pub *pub, bool again) {
+    const posting_send_facts facts = pc_facts_of(state, pub->channel);
+    posting_send_note_sent(&facts, pub, again);
 }
 
-static uint8_t bot_of(const posting_content_state *state, const posting_content_pub *pub, const posting_route_ids *place) {
-    if (place == NULL) return 0u;
-    return pub->due_utc != 0 ? pc_is_test(state, pub->channel) : place->is_test;
-}
-
-static void note_sent(posting_content_state *state, posting_content_pub *pub, bool again) {
-    uint32_t slot = again ? PC_NO_SLOT : posting_book_find_revision(state->posts, pub->post_id, pub->revision);
-    const posting_content_post *post = slot == PC_NO_SLOT ? NULL : &state->posts[slot];
-    uint32_t place = post == NULL ? PC_NO_SLOT : pc_find_event(state, post->event_id);
-    const posting_content_event *event = place == PC_NO_SLOT ? NULL : &state->events[place];
-    posting_book_words words = {.post = post, .place = place_of(state, pub, post)};
-    words.is_test = bot_of(state, pub, words.place);
-    words.has_start = post != NULL && !posting_approval_has_no_event(post->event_id) ? 1u : 0u;
-    if (event != NULL && event->has_name != 0 && event->name_len <= CALENDAR_TEXT_MAX) {
-        words.has_title = 1;
-        words.title = event->name;
-        words.title_bytes = event->name_len;
-    }
-    posting_book_fill_sent(&pub->sent, &words);
+static bool due_can_be_read(const editorial_pub_due *event) {
+    if (pc_all_zero(event->pub_id, EDITORIAL_ID_BYTES) || event->revision == 0) return false;
+    if (event->channel < 1 || event->channel > EDITORIAL_CHANNELS_MAX) return false;
+    return event->mode >= EDITORIAL_MODE_API && event->mode <= EDITORIAL_MODE_DESK;
 }
 
 void posting_content_book_on_pdue(void *raw, const ev_head *head, const editorial_pub_due *event) {
@@ -201,14 +185,12 @@ void posting_content_book_on_pdue(void *raw, const ev_head *head, const editoria
     posting_content_state *state = raw;
     uint32_t slot;
     (void)head;
-    if (pc_all_zero(event->pub_id, EDITORIAL_ID_BYTES) || event->revision == 0 ||
-        event->channel < 1 || event->channel > EDITORIAL_CHANNELS_MAX ||
-        event->mode < EDITORIAL_MODE_API || event->mode > EDITORIAL_MODE_DESK) {
+    if (!due_can_be_read(event)) {
         pc_bump_unapplied(state);
         return;
     }
     slot = pc_alloc_pub(state, event->pub_id);
-    if (slot == PC_NO_SLOT) return;
+    if (slot == PC_NO_SLOT || (event->due_utc != 0 && posting_book_is_out(&state->pubs[slot]))) return;
     if (posting_book_is_unclear(&state->pubs[slot], false)) posting_book_note_again(state->posts, &state->pubs[slot]);
     send.order = pc_take_order(state);
     bool again = posting_book_start_pub(&state->pubs[slot], &send);
@@ -345,6 +327,12 @@ void posting_content_book_on_pwait(void *raw, const ev_head *head, const editori
     state->pubs[slot].is_final = 0;
 }
 
+static void count_mode(posting_content_channel *slot, uint8_t said) {
+    slot->mode_said = said;
+    slot->mode = posting_channel_mode_of(said);
+    if (slot->has_desc != 0) slot->desc.mode = slot->mode;
+}
+
 void posting_content_book_on_cset(void *raw, const ev_head *head, const editorial_channel_set *event,
                                   ev_bytes tail) {
     posting_content_state *state = raw;
@@ -357,8 +345,9 @@ void posting_content_book_on_cset(void *raw, const ev_head *head, const editoria
     }
     slot = &state->channels[event->channel - 1u];
     slot->has_set = 1;
-    slot->mode = event->mode;
+    count_mode(slot, posting_channel_mode_by_setting(slot->mode_said, event->mode));
     slot->enabled = event->enabled;
+    posting_last_look_enabled(&state->last_look, event->channel, event->enabled != 0);
 }
 
 void posting_content_book_on_cdesc(void *raw, const ev_head *head, const editorial_channel_desc *event,
@@ -374,10 +363,9 @@ void posting_content_book_on_cdesc(void *raw, const ev_head *head, const editori
     slot = &state->channels[event->channel - 1u];
     slot->desc = *event;
     slot->has_desc = 1;
-    if (slot->has_set == 0) {
-        slot->mode = event->mode;
-        slot->enabled = event->enabled;
-    }
+    count_mode(slot, posting_channel_mode_by_descriptor(slot->mode_said, event->mode));
+    if (slot->has_set == 0) slot->enabled = event->enabled;
+    posting_last_look_enabled(&state->last_look, event->channel, event->enabled != 0);
     pc_keep_hashes_of_channel(state, event->channel);
 }
 

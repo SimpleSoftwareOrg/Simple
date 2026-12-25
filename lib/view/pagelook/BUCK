@@ -11,6 +11,7 @@ c_library(
     ],
     headers = [
         "pagelook.h",
+        "src/pagelook_clean.h",
         "src/pagelook_internal.h",
     ],
     deps = [
@@ -21,6 +22,44 @@ c_library(
         "//lib/base/core:core",
         "//lib/fmt/jdom:jdom",
         "//lib/view/rows:rows",
+        "//lib/view/screendoc:screendoc",
+        "//lib/view/screenframe:screenframe",
+    ],
+    visibility = ["PUBLIC"],
+)
+
+c_library(
+    name = "blocks",
+    srcs = [
+        "src/pageblocks.c",
+        "src/pageblocks_asks.c",
+        "src/pageblocks_bind.c",
+        "src/pageblocks_close.c",
+        "src/pageblocks_place.c",
+        "src/pageblocks_plan.c",
+        "src/pageblocks_read.c",
+        "src/pageblocks_rights.c",
+        "src/pageblocks_rows.c",
+        "src/pageblocks_write.c",
+    ],
+    headers = [
+        "pageblocks.h",
+        "src/pageblocks_internal.h",
+    ],
+    deps = [
+        ":pagelook",
+        "//lib/fmt/eutime:eutime",
+        "//lib/fmt/jw:jw",
+    ],
+    exported_deps = [
+        "//lib/base/core:core",
+        "//lib/fmt/jdom:jdom",
+        "//lib/view/blockpage:blockpage",
+        "//lib/view/face:face",
+        "//lib/view/may:may",
+        "//lib/view/pageaddress:pageaddress",
+        "//lib/view/rows:rows",
+        "//lib/view/screenblock:drawn",
         "//lib/view/screendoc:screendoc",
         "//lib/view/screenframe:screenframe",
     ],
@@ -42,6 +81,37 @@ c_test(name = "pagelook_test", srcs = ["tests/pagelook_test.c"], deps = [":kit"]
 
 c_test(name = "pagelook_columns_test", srcs = ["tests/pagelook_columns_test.c"], deps = [":kit"])
 
+c_test(name = "pagelook_same_test", srcs = ["tests/pagelook_same_test.c"], deps = [":kit", "//lib/fmt/sha256:sha256"])
+
 c_test(name = "pagelook_life_test", srcs = ["tests/pagelook_life_test.c"], deps = [":kit"])
 
 c_fuzz(name = "pagelook_fuzz", srcs = ["tests/pagelook_fuzz.c"], deps = [":kit"])
+
+c_library(
+    name = "blocks_kit",
+    srcs = [
+        "tests/pageblocks_kit.c",
+        "tests/pageblocks_kit_parts.c",
+    ],
+    headers = [
+        "tests/pageblocks_kit.h",
+        "tests/pageblocks_kit_parts.h",
+    ],
+    deps = ["//lib/mod/call/catalog:catalog"],
+    exported_deps = [":blocks"],
+    visibility = ["//lib/view/pagelook/..."],
+)
+
+c_test(name = "pageblocks_test", srcs = ["tests/pageblocks_test.c"], deps = [":blocks_kit", "//lib/view/screenframe:kit"])
+
+c_test(name = "pageblocks_rights_test", srcs = ["tests/pageblocks_rights_test.c"], deps = [":blocks_kit"])
+
+c_test(name = "pageblocks_read_test", srcs = ["tests/pageblocks_read_test.c"], deps = [":blocks_kit"])
+
+c_test(name = "pageblocks_send_test", srcs = ["tests/pageblocks_send_test.c"], deps = [":blocks_kit"])
+
+c_test(name = "pageblocks_bind_test", srcs = ["tests/pageblocks_bind_test.c"], deps = [":blocks_kit"])
+
+c_test(name = "pageblocks_life_test", srcs = ["tests/pageblocks_life_test.c"], deps = [":blocks_kit"])
+
+c_fuzz(name = "pageblocks_fuzz", srcs = ["tests/pageblocks_fuzz.c"], deps = [":blocks_kit"])

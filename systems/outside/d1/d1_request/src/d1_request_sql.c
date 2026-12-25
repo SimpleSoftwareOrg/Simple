@@ -2,7 +2,8 @@
 
 static const char resv_changed_sql[] =
     "SELECT * FROM (SELECT strftime('%Y-%m-%dT%H:%M:%f', updated_at) AS k, "
-    "substr(id, 1, 40) AS id, substr(event_id, 1, 40) AS event, substr(table_id, 1, 20) AS tbl, "
+    "substr(id, 1, 40) AS id, substr(event_id, 1, 40) AS event, "
+    "CASE WHEN table_id LIKE 'none:%' THEN 'none' ELSE substr(table_id, 1, 20) END AS tbl, "
     "party_size AS party, substr(arrival_time, 1, 8) AS arrival, substr(status, 1, 16) AS status, "
     "substr(cancelled_at, 1, 40) AS cancelled, substr(created_at, 1, 40) AS created, "
     "substr(updated_at, 1, 40) AS updated, substr(language, 1, 8) AS lang, substr(name, 1, 128) AS name, "
@@ -12,7 +13,8 @@ static const char resv_changed_sql[] =
 
 static const char resv_all_sql[] =
     "SELECT * FROM (SELECT "
-    "substr(id, 1, 40) AS id, substr(event_id, 1, 40) AS event, substr(table_id, 1, 20) AS tbl, "
+    "substr(id, 1, 40) AS id, substr(event_id, 1, 40) AS event, "
+    "CASE WHEN table_id LIKE 'none:%' THEN 'none' ELSE substr(table_id, 1, 20) END AS tbl, "
     "party_size AS party, substr(arrival_time, 1, 8) AS arrival, substr(status, 1, 16) AS status, "
     "substr(cancelled_at, 1, 40) AS cancelled, substr(created_at, 1, 40) AS created, "
     "substr(updated_at, 1, 40) AS updated, substr(language, 1, 8) AS lang, substr(name, 1, 128) AS name, "
@@ -22,7 +24,8 @@ static const char resv_all_sql[] =
 
 static const char check_sql[] =
     "SELECT * FROM (SELECT "
-    "substr(id, 1, 40) AS id, substr(event_id, 1, 40) AS event, substr(table_id, 1, 20) AS tbl, "
+    "substr(id, 1, 40) AS id, substr(event_id, 1, 40) AS event, "
+    "CASE WHEN table_id LIKE 'none:%' THEN 'none' ELSE substr(table_id, 1, 20) END AS tbl, "
     "party_size AS party, substr(arrival_time, 1, 8) AS arrival, substr(status, 1, 16) AS status, "
     "substr(cancelled_at, 1, 40) AS cancelled, substr(created_at, 1, 40) AS created, "
     "substr(updated_at, 1, 40) AS updated, substr(language, 1, 8) AS lang, substr(name, 1, 128) AS name, "

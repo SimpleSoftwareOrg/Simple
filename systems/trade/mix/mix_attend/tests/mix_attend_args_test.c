@@ -57,6 +57,17 @@ static void t_a_reader_and_a_logged_caller_may_read(ctest_t *test) {
     }
 }
 
+static void t_a_worker_is_refused(ctest_t *test) {
+    static const char nights[] = "{\"from_date\":\"2026-01-09\",\"to_date\":\"2026-01-10\"}";
+    CHECK(test, attend_reset(attend_menu("x")));
+    for (uint8_t caller = 4; caller <= 5; caller++) {
+        attend_answer answer = attend_ask(MIX_TOOL_NIGHTS, caller, nights);
+        CHECK(test, answer.replied && answer.is_error);
+        CHECK_EQ_STR(test, answer.text, "Failed: the attendance views are not available.");
+    }
+}
+
 CTEST_SUITE("mix_attend_args", {"each_refusal_has_its_text", t_each_refusal_has_its_text},
             {"other_tools_are_not_answered_here", t_other_tools_are_not_answered_here},
-            {"a_reader_and_a_logged_caller_may_read", t_a_reader_and_a_logged_caller_may_read})
+            {"a_reader_and_a_logged_caller_may_read", t_a_reader_and_a_logged_caller_may_read},
+            {"a_worker_is_refused", t_a_worker_is_refused})

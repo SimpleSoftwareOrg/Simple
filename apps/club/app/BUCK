@@ -274,6 +274,14 @@ c_test(name = "club_tables_test", srcs = ["tests/club_tables_test.c"], deps = _D
     "//lib/mod/outcall:outcall",
 ])
 
+c_test(name = "club_needs_test", srcs = ["tests/club_needs_test.c"], deps = [
+    ":app",
+    "//lib/base/core:core",
+    "//lib/view/declare:declare",
+    "//systems/front/system:needs",
+    "//systems/front/system:table",
+])
+
 c_test(name = "club_host_test", srcs = ["tests/club_host_test.c"], deps = _DEPS + [
     ":kit",
     "//apps/demo/app:app",
@@ -315,6 +323,44 @@ c_library(
         "//systems/front/system:table",
     ],
     exported_deps = ["//lib/drv/root:root"],
+)
+
+c_library(
+    name = "life_window_kit",
+    srcs = ["tests/club_life_window.c"],
+    headers = ["tests/club_life_window.h"],
+    deps = [
+        ":sim_kit",
+        "//lib/mod/outcall:outcall",
+        "//systems/posting/assist/catalog:catalog",
+        "//systems/posting/channels/catalog:catalog",
+        "//systems/posting/channels/chan_sync_base:chan_sync_base",
+        "//systems/posting/editorial/catalog:catalog",
+        "//systems/posting/foreign:foreign",
+        "//systems/posting/system:system",
+    ],
+    exported_deps = [":life_kit"],
+)
+
+c_test(
+    name = "club_life_window_test",
+    srcs = ["tests/club_life_window_test.c", "tests/club_sim.c", "tests/club_sim_run.c"],
+    deps = [
+        ":life_kit",
+        ":life_window_kit",
+        ":sim_kit",
+    ],
+)
+
+c_test(
+    name = "club_life_last_look_test",
+    srcs = ["tests/club_life_last_look_test.c", "tests/club_sim.c", "tests/club_sim_run.c"],
+    deps = [
+        ":life_kit",
+        ":life_window_kit",
+        ":sim_kit",
+        "//systems/posting/channels/catalog:catalog",
+    ],
 )
 
 c_test(
@@ -1172,6 +1218,21 @@ c_test(
     name = "club_rights_order_test",
     srcs = ["tests/club_rights_order_test.c", "tests/club_sim.c", "tests/club_sim_run.c"],
     deps = [":sim_kit"],
+)
+
+c_test(
+    name = "club_newer_caller_test",
+    srcs = ["tests/club_newer_caller_test.c", "tests/club_sim.c", "tests/club_sim_run.c"],
+    deps = [
+        ":sim_kit",
+        "//lib/rt/evplan:evplan",
+        "//systems/posting/assist/catalog:catalog",
+        "//systems/posting/assist/desk_ask:desk_ask",
+        "//systems/posting/channels/catalog:catalog",
+        "//systems/posting/editorial/catalog:catalog",
+        "//systems/posting/foreign:foreign",
+        "//systems/posting/system:system",
+    ],
 )
 
 c_test(

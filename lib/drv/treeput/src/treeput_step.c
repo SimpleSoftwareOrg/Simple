@@ -3,8 +3,6 @@
 
 #include "lib/drv/treeput/src/treeput_parts.h"
 
-typedef treeput_rc (*treeput_act)(treeput *folder);
-
 static const char treeput_new[] = "new";
 
 static int treeput_make_new(treeput *folder, const treerows_row *row, core_str_t bytes) {
@@ -116,13 +114,13 @@ static treeput_rc treeput_lay(treeput *folder) {
     return treeput_replace(folder, &place, row, bytes);
 }
 
-static treeput_rc treeput_each(treeput *folder, treeput_act act) {
+static treeput_rc treeput_each(treeput *folder, bool lay) {
     treeput_walk *walk = &folder->walk;
     treeput_rc result = TREEPUT_OK;
     walk->order = 0;
     walk->held_cursor.length = 0;
     walk->wanted_cursor.length = 0;
-    while (result == TREEPUT_OK && treeput_next(walk)) result = act(folder);
+    while (result == TREEPUT_OK && treeput_next(walk)) result = lay ? treeput_lay(folder) : treeput_drop(folder);
     return result;
 }
 
@@ -130,8 +128,8 @@ treeput_rc treeput_step(treeput *folder, const treerows_view *held, const treero
     treeput_rc result = treeput_enter(folder);
     folder->walk.held = *held;
     folder->walk.wanted = *wanted;
-    if (result == TREEPUT_OK) result = treeput_each(folder, treeput_drop);
-    if (result == TREEPUT_OK) result = treeput_each(folder, treeput_lay);
+    if (result == TREEPUT_OK) result = treeput_each(folder, false);
+    if (result == TREEPUT_OK) result = treeput_each(folder, true);
     treeput_leave(folder);
     return result;
 }

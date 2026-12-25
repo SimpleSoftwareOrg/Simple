@@ -98,8 +98,18 @@ static void t_the_old_argument_names_are_still_read(ctest_t *test) {
     CHECK(test, !answer.scheme_sent);
 }
 
+static void t_a_worker_is_refused(ctest_t *test) {
+    CHECK(test, start_series());
+    for (uint8_t caller = 4; caller <= 5; caller++) {
+        attend_answer answer = attend_ask(MIX_TOOL_SCHEMES, caller, "{}");
+        CHECK(test, answer.replied && answer.is_error);
+        CHECK_EQ_STR(test, answer.text, "Failed: the price schemes are not available.");
+    }
+}
+
 CTEST_SUITE("mix_scheme_ask", {"a_series_scheme_is_set_shown_and_removed", t_a_series_scheme_is_set_shown_and_removed},
             {"a_night_scheme_and_a_later_series_scheme_are_named", t_a_night_scheme_and_a_later_series_scheme_are_named},
             {"bad_arguments_are_refused_with_their_reason", t_bad_arguments_are_refused_with_their_reason},
             {"only_a_person_sets_a_scheme", t_only_a_person_sets_a_scheme},
-            {"the_old_argument_names_are_still_read", t_the_old_argument_names_are_still_read})
+            {"the_old_argument_names_are_still_read", t_the_old_argument_names_are_still_read},
+            {"a_worker_is_refused", t_a_worker_is_refused})

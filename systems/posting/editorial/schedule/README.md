@@ -17,10 +17,13 @@ Design sources: [docs/posting/records.md](../../../../docs/posting/records.md) a
 | `schedule_fold` | Folds one stored `editorial.*` event into `schedule_state`. |
 | `schedule_fold_tick` | Folds a `clock.tick` and its UTC step time, ignoring `INT64_MIN`. |
 | `schedule_fold_wake` | Tracks pending relative wake seconds via `clockwake_fold`. |
+| `schedule_channel_mode` and the fold of a channel | The mode is the one that counts (`shared/posting_channel_mode`): a channel is back at API only when its setting and its descriptor both say so. A channel that goes from by hand or desk back to API keeps back every waiting post whose time has come (`SCHEDULE_KEPT_BACK`): the next tick reports it as missed. A new time before that tick counts, also for a post that was handed over once and then missed: it goes out once at the new time. |
 | `schedule_mark_missed` | Marks a reported missed post so subsequent ticks skip it. |
 | `schedule_request` | Checks scheduling or rescheduling an approved post and returns the wanted wake. |
 | `schedule_tick_with` | `schedule_on_tick` with the tables it reads: the content of the posts and the posts. |
 | `schedule_on_tick` | Emits up to 16 `editorial.pub_due` facts, reports up to 16 missed posts, and returns the next wake. |
+| `schedule_planned_at` | The place in the log of the approval or of the time, whichever came last. |
+| `schedule_day_turned_quiet` | Says whether a local day became quiet for the channel after the post got its time. |
 | `schedule_find` | Looks up a post entry by `post_id`. |
 | `schedule_due_utc` | Returns the UTC due second for a waiting scheduled post. |
 | `schedule_earliest_due` | Returns the earliest UTC due second among waiting scheduled posts. |
@@ -31,13 +34,13 @@ Design sources: [docs/posting/records.md](../../../../docs/posting/records.md) a
 | `schedule_missed_count` | Counts posts marked missed via `schedule_mark_missed`. |
 | `schedule_unapplied_count` | Counts invalid or refused records ignored during folds. |
 | `schedule_has_fired` | Reports whether a `pub_id` key already has an `editorial.pub_due`. |
-| `schedule_channel_mode` | Returns the channel mode (API default until configured by `channel_set` or `channel_desc`). |
+| `schedule_channel_mode` | Returns the mode that counts for the channel (API until `channel_set` or `channel_desc` says something else). |
 
 `schedule_module` exposes selector `editorial.schedule` folding `editorial.post_approved`, `editorial.post_scheduled`,
-`editorial.post_stale`, `editorial.post_withdrawn`, `editorial.post_rejected`, `editorial.pub_due`,
+`editorial.post_stale`, `editorial.post_withdrawn`, `editorial.post_rejected`, `editorial.pub_due`, `editorial.pub_live`,
 `editorial.channel_set`, `editorial.channel_desc`, `editorial.post_missed`, `editorial.missed_limit_set`,
-`clock.tick`, and `clock.wake`. It reads `editorial.schedule`, `editorial.posts`, `editorial.publications`
-and `posting.content`, and handles:
+`clock.tick`, and `clock.wake`. It reads `editorial.schedule`, `editorial.posts`, `editorial.publications`,
+`posting.content` and `editorial.rules`, and handles:
 
 | Request | Emits |
 |---|---|
@@ -56,6 +59,8 @@ Handler scratch holds `schedule_tick_result` via `ev_scratch`.
 - `editorial.post_scheduled` stores the UTC due second only when the matching revision is `approved`, or already
   `scheduled` with the same channel (reschedule); a post that was handed over only when it is marked missed, and then it goes
   out once more. `schedule_request` refuses `worker` actors and unapproved posts.
+- `editorial.pub_live` for the planned text ends its plan: the post is online, also when a person put it there after it was missed or
+  kept back, so neither its time nor a new `schedule` sends it once more.
 - `editorial.post_stale`, `editorial.post_withdrawn`, and `editorial.post_rejected` close the matching revision so it
   never becomes due.
 - On `schedule_on_tick`, waiting scheduled posts with `due_utc <= now_utc` are ordered by `(due_utc, post_id)`.
@@ -64,6 +69,10 @@ Handler scratch holds `schedule_tick_result` via `ev_scratch`.
   - A post that goes nowhere (`posting_content_goes_nowhere`) is not handed over: it stays planned, `schedule` looks again after
     `CLOCKWAKE_UNKNOWN_S` at the latest, and it is handed over once when its destination is set within the limit. It takes no place in the
     batch of 16, so it holds back no other post. When its event has begun it counts as missed at once.
+  - A post whose day became quiet after it got its time is not handed over either (`schedule_day_turned_quiet`): the place in the log of the
+    time (`planned_at`) is compared with the one of the quiet day, for the planned day and for today. It waits for a new time, for a
+    withdrawal, or for the day to be free again. A time given after the day became quiet was chosen on purpose and goes out.
+    A post that was handed over before the day became quiet is not looked at again here.
   - Posts whose age exceeds `missed_limit_s` are NOT sent; they are returned in `result->missed`.
   - Ticks with `head->time_us == INT64_MIN` (unsynced wall clock) are ignored.
 - At most 16 `editorial.pub_due` facts (and 16 missed items) are returned per tick. When more remain, `more_waiting`
@@ -133,4 +142,4 @@ or after the start.
 - `schedule_entry`: 32 bytes.
 - `schedule_channel`: 8 bytes.
 - `schedule_wake`: 24 bytes.
-- `schedule_state`: 155,848 bytes (zero implicit padding, fits `EV_MAX_STATE_BYTES`).
+- `schedule_state`: 172,232 bytes (zero implicit padding, fits `EV_MAX_STATE_BYTES`).

@@ -19,13 +19,22 @@ static void put_call(posting_view_buf *buf, uint8_t channel, uint16_t route_id) 
     posting_view_buf_u64(buf, channel);
 }
 
+static const char HOLDS_WITHOUT_A_BUTTON[] = "; the approval then still holds. If the post gets a button with it, the approval ends, and `waiting` names the"
+                                             " post again.\n";
+
+static bool may_get_a_button(const approval_words_post *post) {
+    posting_content_approval found;
+    if (!posting_content_approval_of(post->content, post->post_id, &found)) return false;
+    return found.event_start_utc != 0 && found.current.status == POSTING_CONTENT_BUTTON_NONE;
+}
+
 void approval_words_put_nowhere(posting_view_buf *buf, const approval_words_post *post) {
     uint16_t route_id = 0;
     if (!posting_content_has_no_place(post->content, post->post_id, &route_id)) return;
     posting_view_buf_cstr(buf, "This post goes nowhere yet and is not sent: ");
     put_missing(buf, post->channel, route_id);
     put_call(buf, post->channel, route_id);
-    posting_view_buf_cstr(buf, "; the approval then still holds.\n");
+    posting_view_buf_cstr(buf, may_get_a_button(post) ? HOLDS_WITHOUT_A_BUTTON : "; the approval then still holds.\n");
 }
 
 void approval_words_put_nowhere_note(posting_view_buf *buf, const approval_words_post *post) {
@@ -68,6 +77,10 @@ void approval_words_nowhere_step(posting_view_buf *buf, const approval_words_pos
 
 void approval_words_nowhere_held(posting_view_buf *buf, const approval_words_post *post) {
     put_step(buf, post, "; the post also waits for the other posts of its week");
+}
+
+void approval_words_nowhere_again(posting_view_buf *buf, const approval_words_post *post) {
+    put_step(buf, post, ", then look at it with show, approve it and schedule it again; or withdraw it");
 }
 
 void approval_words_nowhere_too_late(posting_view_buf *buf, const approval_words_post *post) {

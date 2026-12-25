@@ -30,6 +30,9 @@ static const held_words_step STEPS[HELD_WORDS_ROWS] = {
     [HELD_WORDS_NO_WAY] = {.reason = "this channel can neither change nor delete a post, so the new text is not sent", .action = "reject",
                            .todo = "if the old text is right, or you correct it there by hand, call reject; if it is wrong, call withdraw and do what its"
                                    " answer says; then edit, approve and, when the event is public, schedule"},
+    [HELD_WORDS_BY_A_PERSON] = {.reason = "a person posted this by hand, so Simple does not change it and the new text is not sent", .action = "reject",
+                                .todo = "if the old text is right, or you correct it there by hand, call reject; if it is wrong, call withdraw and do"
+                                        " what its answer says; then edit, approve and, when the event is public, schedule"},
     [HELD_WORDS_TOO_LATE] = {.reason = "not sent: the event has begun", .action = "none", .todo = "nothing, this row ends with the event"},
     [HELD_WORDS_HIDDEN] = {.reason = "the event is not published in the calendar", .action = "show",
                            .todo = "publish it there first; then edit, approve and schedule"},
@@ -49,7 +52,7 @@ static const held_words_step STEPS[HELD_WORDS_ROWS] = {
 };
 
 static bool cannot_change(const posting_out_text *text) {
-    return text->can_edit == 0 || text->is_place_away != 0;
+    return text->is_by_person != 0 || text->can_edit == 0 || text->is_place_away != 0;
 }
 
 static bool is_stale_by_event(uint8_t why) {
@@ -73,6 +76,7 @@ static held_words_row row_of_stale(const held_words_case *item) {
 }
 
 static held_words_row row_that_cannot_change(const posting_out_text *text) {
+    if (text->is_by_person != 0) return HELD_WORDS_BY_A_PERSON;
     if (text->can_edit == 0) return text->can_delete != 0 ? HELD_WORDS_NO_CHANGE : HELD_WORDS_NO_WAY;
     return text->is_change != 0 && text->own != POSTING_OUT_OWN_UNSENT ? HELD_WORDS_AWAY_WAITS : HELD_WORDS_AWAY;
 }

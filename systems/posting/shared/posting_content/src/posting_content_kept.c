@@ -4,14 +4,8 @@
 #include "systems/posting/shared/posting_content/src/posting_content_internal.h"
 
 void pc_keep_hash(posting_content_state *state, uint32_t slot) {
-    posting_content_post *post = &state->posts[slot];
-    posting_content_approval fresh;
-    memset(&fresh, 0, sizeof fresh);
-    memset(&post->kept, 0, sizeof post->kept);
-    if (post->used == 0 || post->has_approval == 0) return;
-    post->kept.state = pc_fresh_hash(state, post, &fresh) ? POSTING_BOOK_KEPT_HASH : POSTING_BOOK_KEPT_NO_HASH;
-    memcpy(post->kept.hash, fresh.hash, sizeof post->kept.hash);
-    memcpy(post->kept.around, fresh.around, sizeof post->kept.around);
+    const posting_send_facts facts = pc_facts_of(state, state->posts[slot].channel);
+    posting_send_keep_hash(&facts, &state->posts[slot]);
 }
 
 void pc_keep_hashes_of_event(posting_content_state *state, const uint8_t event_id[EDITORIAL_ID_BYTES]) {

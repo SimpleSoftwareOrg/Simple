@@ -5,7 +5,13 @@
 #include "lib/fmt/eutime/eutime.h"
 #include "systems/venue/staff/view_shifts/src/view_shifts_glue.h"
 
-enum { DAY_SECONDS = 86400 };
+enum { DAY_SECONDS = 86400, DAYS_PAST_LAST = 3 };
+
+size_t view_shifts_walk(const view_shifts_subject *subject, const shifts_query *query, shifts_person_shift *out) {
+    shifts_reader reader = view_shifts_reader(subject);
+    subject->scratch->walks++;
+    return shifts_of_person(&reader, query, out, VIEW_SHIFTS_MINE_CAP);
+}
 
 static size_t view_shifts_append_orphan(const view_shifts_subject *subject, uint32_t person, const shifts_event *event,
                                         size_t start) {
@@ -32,6 +38,7 @@ static bool view_shifts_has_row_of(const shifts_entry *entry, uint32_t person) {
 static size_t view_shifts_collect_orphans(const view_shifts_subject *subject, uint32_t person, size_t start) {
     shifts_reader reader = view_shifts_reader(subject);
     size_t kept = 0;
+    subject->scratch->walks++;
     for (uint32_t index = 0; index < SHIFTS_EVENTS_CAP; index++) {
         const shifts_entry *entry = &subject->roster->event[index];
         shifts_event event;
@@ -43,11 +50,10 @@ static size_t view_shifts_collect_orphans(const view_shifts_subject *subject, ui
 }
 
 static size_t view_shifts_collect_nights(const view_shifts_subject *subject, uint32_t person, const view_shifts_span *span) {
-    shifts_reader reader = view_shifts_reader(subject);
     int64_t first = eutime_night_start_utc(span->from_night, VENUE_CALENDAR_UTC_OFFSET_S);
     int64_t last = eutime_night_start_utc(span->to_night + 1, VENUE_CALENDAR_UTC_OFFSET_S);
     shifts_query query = {.person = person, .from_utc = first - DAY_SECONDS, .to_utc = last + DAY_SECONDS};
-    size_t found = shifts_of_person(&reader, &query, subject->scratch->mine, VIEW_SHIFTS_MINE_CAP);
+    size_t found = view_shifts_walk(subject, &query, subject->scratch->mine);
     size_t kept = 0;
     for (size_t index = 0; index < found && index < VIEW_SHIFTS_MINE_CAP; index++) {
         int64_t start = subject->scratch->mine[index].event.start_utc;
@@ -57,12 +63,41 @@ static size_t view_shifts_collect_nights(const view_shifts_subject *subject, uin
 }
 
 size_t view_shifts_collect_upcoming(const view_shifts_subject *subject, uint32_t person) {
-    shifts_reader reader = view_shifts_reader(subject);
     shifts_query query = {.person = person, .from_utc = subject->now_utc, .to_utc = INT64_MAX};
-    size_t found = shifts_of_person(&reader, &query, subject->scratch->mine, VIEW_SHIFTS_MINE_CAP);
+    size_t found = view_shifts_walk(subject, &query, subject->scratch->mine);
     subject->scratch->first = (uint32_t)(found < VIEW_SHIFTS_MINE_CAP ? found : VIEW_SHIFTS_MINE_CAP);
     subject->scratch->second = (uint32_t)view_shifts_collect_orphans(subject, person, subject->scratch->first);
     return found;
+}
+
+int32_t view_shifts_night_of(const shifts_event *event) {
+    int64_t start = event->calendar == NULL ? event->start_utc : event->calendar->core.start_utc;
+    return words_shown_day(start, VENUE_CALENDAR_UTC_OFFSET_S);
+}
+
+static size_t view_shifts_keep_days(const view_shifts_subject *subject, size_t found, int32_t from_night,
+                                    int32_t to_night) {
+    size_t kept = 0;
+    for (size_t index = 0; index < found && index < VIEW_SHIFTS_MINE_CAP; index++) {
+        int32_t day = view_shifts_night_of(&subject->scratch->mine[index].event);
+        if (day < from_night || day > to_night) continue;
+        subject->scratch->mine[kept] = subject->scratch->mine[index];
+        kept++;
+    }
+    return kept;
+}
+
+size_t view_shifts_collect_days(const view_shifts_subject *subject, uint32_t person, int32_t from_night,
+                                int32_t to_night) {
+    int64_t first = eutime_local_to_utc(from_night, 0, VENUE_CALENDAR_UTC_OFFSET_S);
+    int64_t last = eutime_local_to_utc(to_night, 0, VENUE_CALENDAR_UTC_OFFSET_S);
+    shifts_query query = {.person = person, .from_utc = first - DAY_SECONDS, .to_utc = last + DAYS_PAST_LAST * DAY_SECONDS};
+    size_t found = view_shifts_walk(subject, &query, subject->scratch->mine);
+    size_t kept = view_shifts_keep_days(subject, found, from_night, to_night);
+    size_t gone = to_night > from_night ? view_shifts_collect_orphans(subject, person, kept) : 0u;
+    subject->scratch->first = kept & UINT32_MAX;
+    subject->scratch->second = gone & UINT32_MAX;
+    return kept;
 }
 
 static bool view_shifts_person_item(const view_shifts_subject *subject, rows *builder, size_t index) {
@@ -159,7 +194,6 @@ static bool view_shifts_find_shift(const view_shifts_subject *subject, const shi
 
 void view_shifts_put_overlaps(rows *builder, const view_shifts_subject *subject, const shifts_event *event,
                               shifts_place place) {
-    shifts_reader reader = view_shifts_reader(subject);
     shifts_shift shift;
     shifts_query query;
     size_t count;
@@ -167,7 +201,7 @@ void view_shifts_put_overlaps(rows *builder, const view_shifts_subject *subject,
     if (!view_shifts_find_shift(subject, event, place, &shift) || shift.person == 0u) return;
     if (event->state == SHIFTS_STATE_ORPHAN) return;
     query = (shifts_query){.person = shift.person, .from_utc = shift.start_utc, .to_utc = shift.end_utc};
-    count = shifts_of_person(&reader, &query, subject->scratch->mine, VIEW_SHIFTS_MINE_CAP);
+    count = view_shifts_walk(subject, &query, subject->scratch->mine);
     count = view_shifts_others_only(subject, event, count);
     shown = view_shifts_items(subject, builder, &(view_shifts_range){.offset = 0, .total = count}, view_shifts_overlap_line);
     if (shown >= count) return;

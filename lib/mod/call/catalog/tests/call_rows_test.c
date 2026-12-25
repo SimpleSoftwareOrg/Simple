@@ -21,7 +21,7 @@ static const row_expect request_rows[] = {
     {"ticket.conn", EV_U64, EV_PLAIN, offsetof(call_request, ticket.conn), 1, false, 0, 0},
     {"ticket.person", EV_U32, EV_PLAIN, offsetof(call_request, ticket.person), 1, false, 0, 0},
     {"ticket.tool", EV_U16, EV_PLAIN, offsetof(call_request, ticket.tool), 1, true, 0, CALL_TOOL_MAX},
-    {"ticket.caller", EV_U8, EV_PLAIN, offsetof(call_request, ticket.caller), 1, true, CALL_CALLER_PERSON, CALL_CALLER_LOGGED},
+    {"ticket.caller", EV_U8, EV_PLAIN, offsetof(call_request, ticket.caller), 1, true, CALL_CALLER_PERSON, CALL_CALLER_MAX},
     {"ticket.reserved", EV_U8, EV_RESERVED, offsetof(call_request, ticket.reserved), 1, false, 0, 0},
     {"starts", EV_U64, EV_PLAIN, offsetof(call_request, starts), 1, false, 0, 0},
     {"address.system", EV_U16, EV_PLAIN, offsetof(call_request, address.system), 1, true, 1, CALL_SYSTEM_MAX},
@@ -162,6 +162,9 @@ static void t_request_ranges_equal_the_plan_constants(ctest_t *test) {
     CHECK_EQ_I64(test, CALL_CALLER_PERSON, 1);
     CHECK_EQ_I64(test, CALL_CALLER_READER, 2);
     CHECK_EQ_I64(test, CALL_CALLER_LOGGED, 3);
+    CHECK_EQ_I64(test, CALL_CALLER_DESK, 4);
+    CHECK_EQ_I64(test, CALL_CALLER_INBOX, 5);
+    CHECK_EQ_I64(test, CALL_CALLER_MAX, 5);
 }
 
 CTEST_SUITE("call_rows",

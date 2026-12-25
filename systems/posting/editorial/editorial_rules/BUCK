@@ -35,6 +35,12 @@ c_test(
 )
 
 c_test(
+    name = "rules_quiet_test",
+    srcs = ["tests/rules_quiet_test.c"],
+    deps = [":rules"],
+)
+
+c_test(
     name = "rules_cadence_test",
     srcs = ["tests/rules_cadence_test.c"],
     deps = [":rules"],

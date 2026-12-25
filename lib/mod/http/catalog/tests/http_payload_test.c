@@ -68,6 +68,20 @@ static void t_received_at_its_minimum_size_is_valid(ctest_t *test) {
     CHECK_EQ_I64(test, received_verdict(&none, 0), EVCAT_VALID);
 }
 
+static void t_identity_five_is_read_and_six_is_not(ctest_t *test) {
+    received_parts none = {0};
+    uint32_t received = received_build(&none);
+    payload[offsetof(http_received, check.identity)] = 5;
+    CHECK_EQ_I64(test, evcat_values(&http_received_entry, payload, received), EVCAT_VALID);
+    payload[offsetof(http_received, check.identity)] = 6;
+    CHECK_EQ_I64(test, evcat_values(&http_received_entry, payload, received), EVCAT_OUT_OF_RANGE);
+    uint32_t refused = refused_build(0, 0);
+    payload[offsetof(http_refused, check.identity)] = 5;
+    CHECK_EQ_I64(test, evcat_values(&http_refused_entry, payload, refused), EVCAT_VALID);
+    payload[offsetof(http_refused, check.identity)] = 6;
+    CHECK_EQ_I64(test, evcat_values(&http_refused_entry, payload, refused), EVCAT_OUT_OF_RANGE);
+}
+
 static void t_received_one_byte_short_of_its_fixed_part_is_short(ctest_t *test) {
     received_parts none = {0};
     uint32_t length = received_build(&none);
@@ -117,7 +131,7 @@ static void t_received_check_values_outside_their_ranges_fail_the_value_check(ct
     payload[offsetof(http_received, check.mode)] = 3;
     CHECK_EQ_I64(test, evcat_values(&http_received_entry, payload, length), EVCAT_OUT_OF_RANGE);
     payload[offsetof(http_received, check.mode)] = 2;
-    payload[offsetof(http_received, check.identity)] = 4;
+    payload[offsetof(http_received, check.identity)] = 6;
     CHECK_EQ_I64(test, evcat_values(&http_received_entry, payload, length), EVCAT_OUT_OF_RANGE);
     payload[offsetof(http_received, check.identity)] = 3;
     CHECK_EQ_I64(test, evcat_values(&http_received_entry, payload, length), EVCAT_VALID);
@@ -323,6 +337,7 @@ static void t_caller_check_codes_beyond_their_ranges_fail_the_value_check(ctest_
 
 CTEST_SUITE("http_payload",
             {"received_at_its_minimum_size_is_valid", t_received_at_its_minimum_size_is_valid},
+            {"identity_five_is_read_and_six_is_not", t_identity_five_is_read_and_six_is_not},
             {"received_one_byte_short_of_its_fixed_part_is_short", t_received_one_byte_short_of_its_fixed_part_is_short},
             {"received_at_its_maximum_size_is_valid", t_received_at_its_maximum_size_is_valid},
             {"received_one_byte_over_its_maximum_is_long", t_received_one_byte_over_its_maximum_is_long},

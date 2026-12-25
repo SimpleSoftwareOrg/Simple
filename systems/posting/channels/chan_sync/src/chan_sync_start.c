@@ -67,8 +67,7 @@ void chan_sync_on_rt_started(const ev_view *view, const ev_head *head, const ev_
     if (after == NULL) return;
     for (uint32_t index = 0; index < CHAN_SYNC_QUEUE_CAP; index++) {
         const chan_sync_item *item = &after->book.items[index];
-        bool flying = item->phase == CHAN_PHASE_IN_FLIGHT || item->phase == CHAN_PHASE_CHECK_IN_FLIGHT;
-        if (!flying || item->channel < 1 || item->channel > CHANNELS_CHANNELS_MAX) continue;
+        if (!chan_sync_ends_at_start(item)) continue;
         if (item->operation == CHANNELS_OP_TOKEN_REFRESH) {
             if (!chan_sync_takes_token(after->book.channels[item->channel - 1].service)) {
                 emit_restart_refresh_alert(item, out);

@@ -22,11 +22,19 @@ enum {
     ROWS_TAG_MASKED = 8,
     ROWS_TAG_DATA_TEXT = 9,
     ROWS_TAG_DATA_NUMBER = 10,
+    ROWS_TAG_DATA_SIGNED = 11,
+    ROWS_TAG_DATA_CENTS = 12,
     ROWS_MASK_SPACE = 1,
     ROWS_MASK_QUESTION = 2,
     ROWS_LEVELS_MAX = 3,
     ROWS_DIGITS_BYTES = 24,
-    ROWS_SHAPE_REST = 65535
+    ROWS_SHAPE_REST = 65535,
+    ROWS_LOOK_BIT = 62,
+    ROWS_LOOK_MARK = 3,
+    ROWS_PAGE_ROWS = 40,
+    ROWS_BOUND_WORDS = 2,
+    ROWS_BOUND_COLUMNS = 128,
+    ROWS_BOUND_ROWS = 64
 };
 
 typedef enum { ROWS_RENDERED = 0, ROWS_MALFORMED, ROWS_TOO_LONG } rows_render_rc;
@@ -35,8 +43,35 @@ typedef enum {
     ROWS_COLUMN_WORDS = 1,
     ROWS_COLUMN_IDENTITY = 2,
     ROWS_COLUMN_PICTURE = 3,
-    ROWS_COLUMN_SWITCH = 4
+    ROWS_COLUMN_SWITCH = 4,
+    ROWS_COLUMN_NUMBER = 5,
+    ROWS_COLUMN_MONEY = 6,
+    ROWS_COLUMN_DAY = 7,
+    ROWS_COLUMN_MOMENT = 8,
+    ROWS_COLUMN_CLOCK = 9,
+    ROWS_COLUMN_STATE = 10,
+    ROWS_COLUMN_LINK = 11
 } rows_column_kind;
+
+typedef enum {
+    ROWS_RANK_ALWAYS = 1,
+    ROWS_RANK_WIDE = 2,
+    ROWS_RANK_THING = 3
+} rows_column_rank;
+
+typedef enum {
+    ROWS_CLASS_OPEN = 1,
+    ROWS_CLASS_STAFF = 2,
+    ROWS_CLASS_PAY = 3,
+    ROWS_CLASS_MONEY = 4,
+    ROWS_CLASS_GUEST = 5,
+    ROWS_CLASS_CONTACT = 6,
+    ROWS_CLASS_SPECIAL = 7,
+    ROWS_CLASS_ACCOUNT = 8,
+    ROWS_CLASS_SIGNIN = 9
+} rows_column_class;
+
+typedef struct rows_page rows_page;
 
 typedef struct rows {
     unsigned char *bytes;
@@ -50,6 +85,7 @@ typedef struct rows {
     bool flat;
     bool data;
     uint8_t reserved[2];
+    rows_page *page;
 } rows;
 
 typedef void (*rows_fill_fn)(rows *builder, const void *subject);
@@ -59,6 +95,8 @@ typedef struct rows_reply {
     const void *subject;
     uint8_t is_error;
     uint8_t reserved[7];
+    rows_fill_fn fill_data;
+    const struct rows_table *table;
 } rows_reply;
 
 typedef struct rows_field {
@@ -66,7 +104,10 @@ typedef struct rows_field {
     uint16_t shape;
     uint8_t key;
     uint8_t kind;
-    uint8_t reserved[4];
+    uint8_t rank;
+    uint8_t class;
+    uint8_t reserved[2];
+    const char *label;
 } rows_field;
 
 typedef struct rows_list {
@@ -108,13 +149,23 @@ typedef struct rows_place {
 
 typedef core_str_t (*rows_words_fn)(void *context, uint8_t kind, core_str_t text);
 
+typedef core_str_t (*rows_told_fn)(void *context, uint8_t kind, int64_t value);
+
 typedef struct rows_words {
     char *place;
     size_t capacity;
     rows_words_fn shown;
     void *context;
     core_str_t broken;
+    rows_told_fn told;
 } rows_words;
+
+typedef struct rows_bound {
+    uint64_t columns[ROWS_BOUND_WORDS];
+    uint64_t rows;
+    uint32_t classes_left_out;
+    uint8_t reserved[4];
+} rows_bound;
 
 typedef struct rows_source {
     const char *read;
@@ -155,14 +206,20 @@ void rows_restore(rows *builder, const rows *mark);
 
 uint32_t rows_prepare(const rows_reply *reply, uint64_t conn, call_reply *fixed);
 void rows_fill(const rows_reply *reply, unsigned char *tail, uint32_t bytes);
+void rows_fill_asked(const rows_reply *reply, const call_reply *fixed, unsigned char *tail);
+bool rows_looked(uint64_t conn);
+const char *rows_look_why(const call_reply *fixed);
 rows_render_rc rows_render(const unsigned char *tail, uint32_t bytes, core_buf_t *text);
 
 void rows_text_data(rows *builder, uint8_t key, core_str_t text);
 void rows_unsigned_data(rows *builder, uint8_t key, uint64_t value);
+void rows_signed_data(rows *builder, uint8_t key, int64_t value);
+void rows_cents_data(rows *builder, uint8_t key, int64_t cents);
 void rows_rest(rows *builder, uint16_t shape, uint64_t count);
 bool rows_collect(const rows_reply *reply, unsigned char *place, uint32_t capacity, uint32_t *bytes);
 
 bool rows_table_sound(const rows_table *table);
+bool rows_table_told(const rows_table *table);
 const rows_field *rows_table_column(const rows_table *table, uint32_t shape, core_str_t name);
 const rows_list *rows_table_list(const rows_table *table, uint32_t parent, core_str_t name);
 
@@ -170,6 +227,8 @@ bool rows_data_open(rows_data *data, const unsigned char *tail, uint32_t bytes, 
 bool rows_data_next(const rows_data *data, rows_place *place);
 core_str_t rows_data_text(const rows_data *data, rows_place place, core_str_t name, char digits[ROWS_DIGITS_BYTES]);
 bool rows_data_write(const rows_data *data, rows_place place, const rows_words *words, json_writer_t *writer);
+bool rows_data_write_bound(const rows_data *data, const rows_bound *bound, const rows_words *words, json_writer_t *writer);
+bool rows_bound_misses(const rows_table *table, const rows_bound *bound);
 uint64_t rows_data_rest(const rows_data *data, rows_place place, uint16_t shape);
 bool rows_data_unnamed(const rows_data *data, rows_place *found);
 bool rows_table_ids(const rows_table *table, uint32_t shape);

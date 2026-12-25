@@ -7,7 +7,7 @@
 #include "lib/base/ports/ports.h"
 #include "lib/drv/loop/drvport.h"
 
-enum { DRVLOOP_DRIVERS = 16, DRVLOOP_BINDINGS = 128, DRVLOOP_WAIT_MAX_MS = 1000, DRVLOOP_WATCHES = 32 };
+enum { DRVLOOP_DRIVERS = 16, DRVLOOP_BINDINGS = 192, DRVLOOP_WAIT_MAX_MS = 1000, DRVLOOP_WATCHES = 32 };
 
 enum { DRVLOOP_RUN_STEPS = 64 };
 

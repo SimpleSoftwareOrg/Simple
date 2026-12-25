@@ -41,6 +41,7 @@ static bool begun_first(const posting_alerts_state *state, const editorial_post_
 
 static uint8_t why_missed(const posting_alerts_state *state, const editorial_post_missed *event, int64_t now_utc) {
     if (begun_first(state, event, now_utc)) return MISSED_WORDS_BEGUN;
+    if (!posting_missed_is_late(event->due_utc, now_utc, state->missed_limit_s)) return MISSED_WORDS_BY_HAND;
     int64_t last_utc = posting_missed_last(event->due_utc, state->missed_limit_s);
     uint8_t cause = posting_stops_at(&state->stops, event->channel, last_utc);
     if (cause == POSTING_STOPS_OFF) return MISSED_WORDS_CHANNEL_OFF;
