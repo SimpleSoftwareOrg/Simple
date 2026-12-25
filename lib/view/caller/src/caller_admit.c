@@ -37,7 +37,7 @@ static caller_admission take_identity(const caller_check *check, core_str_t emai
     if (check->identity == CALLER_IDENTITY_READER && email_usable(service_email, HTTP_EMAIL_MAX)) {
         return admitted(CALLER_ADMIT_SERVICE, service_email);
     }
-    if (check->identity == CALLER_IDENTITY_READER || check->identity == CALLER_IDENTITY_OTHER) {
+    if (check->identity >= CALLER_IDENTITY_READER && check->identity <= HTTP_IDENTITY_MAX) {
         return refused_with(other_service_text, sizeof other_service_text - 1u);
     }
     if (check->identity != CALLER_IDENTITY_EMAIL || !email_usable(email, HTTP_EMAIL_MAX)) {

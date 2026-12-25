@@ -3,7 +3,6 @@
 #include "lib/mod/caller/catalog/caller_catalog.h"
 #include "lib/view/caller/src/caller_internal.h"
 
-static const char reader_name[] = "Invoice reader";
 
 static char lower_ascii(char letter) {
     return letter >= 'A' && letter <= 'Z' ? (char)(letter - 'A' + 'a') : letter;
@@ -34,8 +33,21 @@ static core_str_t local_part(core_str_t email) {
     return email;
 }
 
+const char *caller_service_name(uint8_t identity) {
+    switch (identity) {
+    case CALLER_IDENTITY_READER:
+        return "Invoice reader";
+    case HTTP_IDENTITY_DESK:
+        return "Desk worker";
+    case HTTP_IDENTITY_INBOX:
+        return "Inbox worker";
+    default:
+        return "";
+    }
+}
+
 bool caller_name(core_str_t email, bool reader, core_buf_t *name) {
-    core_str_t text = {reader_name, sizeof reader_name - 1u};
+    core_str_t text = core_str_from_cstr(caller_service_name(CALLER_IDENTITY_READER));
     if (name == NULL || core_buf_overflow(name)) {
         return false;
     }

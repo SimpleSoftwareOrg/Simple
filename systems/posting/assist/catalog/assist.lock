@@ -45,7 +45,7 @@ range field channel 1 16
 11 clock.wake 126082e466c2ca5e92926095df476974ca91dfa885ae225492a808ba66ffb803
 12 call.asked 9850136c1a5c4ea36bef23c3c071fef7293e6e1adedd85c57cb163f0c0b31018
 range field ticket.tool 0 159
-range field ticket.caller 1 3
+range field ticket.caller 1 5
 range field address.system 1 16
 range field address.slot 1 5
 range field args_bytes 0 65472
@@ -73,12 +73,12 @@ range field lease_seq 1 9223372036854775807
 range field worker_id 1 4294967295
 19 assist.desk_audited 7f8c0fc4af60833e9bc7e9633bf41f82498b83fd14e4e303ffb1d509274e1d08
 range field action 0 3
-range field caller 0 3
+range field caller 0 5
 range field outcome 1 4
 range field reason 0 15
 20 assist.setup_audited 1bdf8964ce363dc2993d265da851946fd836bdbabe3a083f1688ab975c0a0e24
 range field action 0 159
-range field caller 0 3
+range field caller 0 5
 range field setting_kind 0 15
 range field outcome 1 4
 range field reason 0 63
@@ -91,12 +91,12 @@ range field source 1 2
 range field outcome 0 4
 24 assist.manual_audited 7520c7d22d7161ba340c442d4f9ca8a29cb25f6a42b7b018e8b810b3125a2fbc
 range field action 0 4
-range field caller 0 3
+range field caller 0 5
 range field outcome 1 4
 range field reason 0 15
 25 assist.desk_blob_audited 57c0ee7dea11a532cf59f3ccf3691668b07469543dc47cf5a9d9b9cf3aa93fc6
 range field action 0 0
-range field caller 0 3
+range field caller 0 5
 range field outcome 1 4
 range field reason 0 15
 head 26 ec9be26a3e096ddc91134825c1d24b5daf5700c4fc67058c4ccedc7e14b9a796
