@@ -62,6 +62,23 @@ static bool audience_good(const char *text) {
     return false;
 }
 
+static bool viewer_sound(const char *text) {
+    return root_pages_viewer_sound(pages_text(text), pages_text("11112222333344445555666677778888.access"));
+}
+
+static void t_a_viewer_is_one_client_id_and_not_the_reader(ctest_t *test) {
+    CHECK(test, viewer_sound("0123456789abcdef0123456789abcdef.access"));
+    CHECK(test, !viewer_sound("11112222333344445555666677778888.access"));
+    CHECK(test, !viewer_sound("0123456789abcdef0123456789abcde.access"));
+    CHECK(test, !viewer_sound("0123456789abcdef0123456789abcdef0.access"));
+    CHECK(test, !viewer_sound("0123456789abcdef0123456789abcdeF.access"));
+    CHECK(test, !viewer_sound("0123456789abcdef0123456789abcdeg.access"));
+    CHECK(test, !viewer_sound("0123456789abcdef0123456789abcdef.acces"));
+    CHECK(test, !viewer_sound("0123456789abcdef0123456789abcdef.accesx"));
+    CHECK(test, !viewer_sound("0123456789abcdef0123456789abcdef-access"));
+    CHECK(test, !viewer_sound("*") && !viewer_sound("") && !viewer_sound(NULL));
+}
+
 static void t_three_good_lines_pass(ctest_t *test) {
     root_pages_lines lines = pages_good();
     CHECK(test, pages_judged(&lines).problem == NULL);
@@ -205,6 +222,7 @@ static void t_the_note_has_1_to_80_printable_signs(ctest_t *test) {
 }
 
 CTEST_SUITE("rootpages_lines",
+            {"a_viewer_is_one_client_id_and_not_the_reader", t_a_viewer_is_one_client_id_and_not_the_reader},
             {"three_good_lines_pass", t_three_good_lines_pass},
             {"the_three_lines_belong_together", t_the_three_lines_belong_together},
             {"the_port_is_1024_to_65535_and_free", t_the_port_is_1024_to_65535_and_free},
