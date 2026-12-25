@@ -17,20 +17,21 @@ static void t_tonight_shows_the_event_and_the_own_shift(ctest_t *test) {
         CHECK(test, face_day_kit_says("You work: Bar, 22:00 to 04:00"));
         CHECK(test, face_day_kit_says("\"to\":\"/night/2027-01-15\""));
         CHECK(test, !face_day_kit_says("Velvet Hour"));
-        CHECK(test, !face_day_kit_says("still running"));
+        CHECK(test, !face_day_kit_says("Still running"));
     }
 }
 
-static void t_a_party_that_still_runs_after_seven_has_its_own_sentence(ctest_t *test) {
+static void t_a_party_that_still_runs_after_seven_has_its_own_part(ctest_t *test) {
     face_day_kit *kit = face_day_kit_begin("tonight");
     kit->ask.now_utc = face_day_stage_utc("2027-01-15", 8);
     CHECK(test, face_day_kit_run(kit) && face_day_kit_sound(kit));
-    CHECK_EQ_U64(test, face_day_kit_count("Paper Moon is still running, until 09:00."), 1);
+    CHECK_EQ_U64(test, face_day_kit_count("Still running, since 22:00 until 09:00"), 1);
+    CHECK(test, face_day_kit_says("\"title\":\"Paper Moon\""));
     CHECK(test, face_day_kit_says("You work: Bar, 22:00 to 09:00"));
     CHECK(test, face_day_kit_says("Lantern Night"));
     face_day_stage_remove(STAGE_YESTERDAY);
     CHECK(test, face_day_kit_run(kit) && face_day_kit_sound(kit));
-    CHECK(test, !face_day_kit_says("still running"));
+    CHECK(test, !face_day_kit_says("Still running"));
     CHECK(test, !face_day_kit_says("22:00 to 09:00"));
 }
 
@@ -121,7 +122,7 @@ static void t_line_up_dress_and_prices_stand_under_the_event(ctest_t *test) {
 
 CTEST_SUITE("face_day_night", {"line_up_dress_and_prices_stand_under_the_event", t_line_up_dress_and_prices_stand_under_the_event},
             {"tonight_shows_the_event_and_the_own_shift", t_tonight_shows_the_event_and_the_own_shift},
-            {"a_party_that_still_runs_after_seven_has_its_own_sentence", t_a_party_that_still_runs_after_seven_has_its_own_sentence},
+            {"a_party_that_still_runs_after_seven_has_its_own_part", t_a_party_that_still_runs_after_seven_has_its_own_part},
             {"an_event_that_is_over_is_said_and_not_left_out", t_an_event_that_is_over_is_said_and_not_left_out},
             {"a_night_without_events_says_so", t_a_night_without_events_says_so},
             {"a_night_shows_all_its_events_and_the_own_shifts", t_a_night_shows_all_its_events_and_the_own_shifts},

@@ -16,7 +16,8 @@ Outer shape: `NIGHT` (always exactly one row, `id = "night"`).
 | `NIGHT`, outer | `id`, `night` (day), `day_words`, `count` (number), `earlier` (link), `later` (link), `earlier_words`, `later_words` | open |
 | `CALM`, `calm` | `text` | open |
 | `TROUBLE`, `troubles` | `id` (`trouble-1`, ...), `text` | open |
-| `OVER`, `over` | `id`, `title`, `time_words` (source words + `, over`), `line_up`, `to` (link), `work_words` (first shift) | open |
+| `BEFORE`, `before` | `id`, `title`, `time_words`, `line_up`, `to` (link): what began before the rest and is still running or over | open |
+| `BEFORE_MINE`, `before_mine` in `BEFORE` | `id` (shift id), `text` (`work_words`) | open |
 | `EVENT`, `events` | `id`, `title`, `time_words`, `line_up`, `beginning`, `dress`, `to` (link) | open |
 | `TICKET`, `tickets` in `EVENT` | `id`, `name`, `price_words` | open |
 | `NOTE`, `notes` in `EVENT` | `text` | open |
@@ -29,8 +30,8 @@ Every column has label, rank (`ROWS_RANK_THING` for ids), and class. Missing or 
 
 The own shift is open because it is the asker's: `shifts.mine` holds nobody else. A column about other people would be `staff`.
 
-`running` (the read `calendar.upcoming`, optional) gives one sentence in `calm` for each event of an earlier night that has begun and is not over,
-and the asker's own work there. `NIGHT_NOT_ASKED` is the state of a source nobody asked.
+`running` (the read `calendar.upcoming`, optional) gives one row in `before` for each event of an earlier night that has begun and is not over,
+ahead of the events of this night that are over, and the asker's own work there. `NIGHT_NOT_ASKED` is the state of a source nobody asked.
 
 ## Sentences
 
@@ -42,7 +43,9 @@ and the asker's own work there. `NIGHT_NOT_ASKED` is the state of a source nobod
   `You have a shift on this night, but its event is no longer in the calendar.`
 - Unmatched shift of this night when events were left out (rest > 0):
   `You also work at another event of this night: <title>` (written with `rows_text_masked(..., ROWS_MASK_SPACE)` so control bytes and line breaks become spaces)
-- Over event `time_words`:
+- `time_words` of a party that still runs:
+  `Still running, since 22:00 until 09:00`
+- `time_words` of an event that is over:
   `<source time_words>, over`
 
 Each trouble sentence appears at most once; rule 5 compares the full shift titles before any cut.

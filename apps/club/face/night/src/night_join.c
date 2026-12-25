@@ -136,9 +136,9 @@ static void night_join_fill(rows *builder, const void *subject) {
         night_emit_cal_failed(builder);
         return;
     }
-    night_emit_running(builder, ctx);
     night_emit_calm(builder, ctx);
     night_emit_troubles(builder, ctx);
+    night_emit_running(builder, ctx);
     night_emit_over(builder, ctx);
     night_emit_events(builder, ctx);
     night_emit_ways(builder, ctx);

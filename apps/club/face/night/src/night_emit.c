@@ -129,16 +129,18 @@ void night_emit_troubles(rows *builder, const night_ctx *ctx) {
     }
 }
 
-static void night_emit_first_work(rows *builder, const night_ctx *ctx, core_str_t event_id) {
+void night_emit_work(rows *builder, const night_ctx *ctx, core_str_t event_id, uint64_t bits) {
     rows_place place = {0};
     char digits[ROWS_DIGITS_BYTES];
     if (ctx->shift_state != NIGHT_READ) return;
     for (uint32_t index = 0; index < NIGHT_SHIFT_ROWS_MAX && rows_data_next(&ctx->shift_data, &place); index++) {
         night_slot slot = {&ctx->shift_data, place};
-        if (!night_join_bit(ctx->shift_here_bits, index)) continue;
+        if (!night_join_bit(bits, index)) continue;
         if (!core_str_eq(night_read_cell(ctx, slot, "event", digits), event_id)) continue;
-        night_emit_copy(builder, ctx, slot, (night_emit_copy_pair){NIGHT_KEY_WORK_WORDS, {0}, "work_words"});
-        return;
+        if (night_read_cell(ctx, slot, "work_words", digits).len == 0) continue;
+        rows_begin(builder, NIGHT_SHAPE_BEFORE_MINE);
+        rows_text_data(builder, NIGHT_KEY_ROW, night_read_cell(ctx, slot, "id", digits));
+        night_emit_copy(builder, ctx, slot, (night_emit_copy_pair){NIGHT_KEY_TEXT, {0}, "work_words"});
     }
 }
 
@@ -147,7 +149,7 @@ static void night_emit_over_row(rows *builder, const night_ctx *ctx, night_slot 
     char id_digits[ROWS_DIGITS_BYTES];
     core_str_t row_id = night_read_cell(ctx, slot, "id", id_digits);
     core_str_t time_words;
-    rows_begin(builder, NIGHT_SHAPE_OVER);
+    rows_begin(builder, NIGHT_SHAPE_BEFORE);
     rows_text_data(builder, NIGHT_KEY_ROW, row_id);
     night_emit_copy(builder, ctx, slot, (night_emit_copy_pair){NIGHT_KEY_TITLE, {0}, "title"});
     time_words = night_read_cell(ctx, slot, "time_words", digits);
@@ -157,7 +159,7 @@ static void night_emit_over_row(rows *builder, const night_ctx *ctx, night_slot 
     }
     night_emit_copy(builder, ctx, slot, (night_emit_copy_pair){NIGHT_KEY_LINE_UP, {0}, "line_up"});
     night_emit_copy(builder, ctx, slot, (night_emit_copy_pair){NIGHT_KEY_LINK, {0}, "to"});
-    night_emit_first_work(builder, ctx, row_id);
+    night_emit_work(builder, ctx, row_id, ctx->shift_here_bits);
 }
 
 void night_emit_over(rows *builder, const night_ctx *ctx) {

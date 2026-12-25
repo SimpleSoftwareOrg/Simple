@@ -11,7 +11,8 @@ static venue_calendar_calendar running_copy;
 static calendar_view_scratch running_scratch;
 
 static const char running_now[] = "2026-12-05 08:00:00";
-static const char running_line[] = "Velvet is still running, until 09:05.";
+static const char running_line[] = "\"title\":\"Velvet\",\"time_words\":\"Still running, since 22:00 until 09:05\"";
+static const char running_work[] = "\"before_mine\":[{\"id\":\"e1000000-0000-0000-0000-000000000001.1.1\",\"text\":\"You work: barman, 22:00 to 09:05\"}]";
 
 typedef struct running_case {
     uint8_t state;
@@ -52,10 +53,11 @@ static const char *running_said(running_case one) {
     return night_kit_to_json(&running_out);
 }
 
-static void t_a_party_of_the_night_before_is_told_with_its_end(ctest_t *test) {
+static void t_a_party_of_the_night_before_has_its_own_part(ctest_t *test) {
     CHECK(test, running_seed(1, "2026-12-05 09:05:00"));
     const char *said = running_said((running_case){.state = NIGHT_READ});
-    CHECK(test, night_kit_json_has(said, "\"calm\":[{\"text\":\"Velvet is still running, until 09:05.\"},{\"text\":\"You work: barman, 22:00 to 09:05\"}]"));
+    CHECK(test, night_kit_json_has(said, running_line) && night_kit_json_has(said, running_work));
+    CHECK(test, night_kit_json_has(said, "\"calm\":[]"));
     CHECK(test, night_kit_json_has(said, "\"title\":\"Lounge\""));
     CHECK(test, night_kit_json_has(said, "\"ways\":[{\"id\":\"night\",\"to\":\"night:2026-12-05\"}]"));
     CHECK(test, !night_kit_json_has(said, "host"));
@@ -63,14 +65,14 @@ static void t_a_party_of_the_night_before_is_told_with_its_end(ctest_t *test) {
 
 static void t_a_party_of_the_shown_night_is_no_party_of_before(ctest_t *test) {
     CHECK(test, running_seed(1, "2026-12-05 09:05:00") && night_kit_collect_cal("2026-12-04", running_now, &running_cal));
-    CHECK(test, !night_kit_json_has(running_said((running_case){.state = NIGHT_READ}), "still running"));
+    CHECK(test, !night_kit_json_has(running_said((running_case){.state = NIGHT_READ}), "Still running"));
 }
 
 static void t_only_an_event_that_takes_place_is_told_as_running(ctest_t *test) {
     static const uint8_t others[] = {0, 2, 3, 4};
     for (size_t index = 0; index < sizeof others; index++) {
         CHECK(test, running_seed(others[index], "2026-12-05 09:05:00"));
-        CHECK(test, !night_kit_json_has(running_said((running_case){.state = NIGHT_READ}), "still running"));
+        CHECK(test, !night_kit_json_has(running_said((running_case){.state = NIGHT_READ}), "Still running"));
     }
 }
 
@@ -79,15 +81,23 @@ static void t_a_party_removed_or_ended_is_not_told(ctest_t *test) {
     running_copy.events[0].used = 0;
     CHECK(test, !night_kit_json_has(running_said((running_case){.state = NIGHT_READ}), "Velvet"));
     CHECK(test, running_seed(1, "2026-12-05 07:59:00"));
-    CHECK(test, !night_kit_json_has(running_said((running_case){.state = NIGHT_READ}), "still running"));
+    CHECK(test, !night_kit_json_has(running_said((running_case){.state = NIGHT_READ}), "Still running"));
 }
 
-static void t_a_shift_removed_leaves_the_sentence_alone(ctest_t *test) {
+static void t_a_shift_removed_leaves_the_party_alone(ctest_t *test) {
     CHECK(test, running_seed(1, "2026-12-05 09:05:00"));
     night_kit_drop_cal_event(1);
     const char *said = running_said((running_case){.state = NIGHT_READ});
     CHECK(test, night_kit_json_has(said, running_line));
     CHECK(test, !night_kit_json_has(said, "22:00 to 09:05"));
+}
+
+static void t_two_shifts_at_the_running_party_are_both_told(ctest_t *test) {
+    night_kit_shift_spec second = {1, NIGHT_KIT_POS_HOST, 2, 0, 0, NIGHT_KIT_PERSON_SAM};
+    CHECK(test, running_seed(1, "2026-12-05 09:05:00"));
+    night_kit_add_shift(&second);
+    const char *said = running_said((running_case){.state = NIGHT_READ});
+    CHECK(test, night_kit_json_has(said, "You work: barman, 22:00 to 09:05") && night_kit_json_has(said, "You work: host, 22:00 to 09:05"));
 }
 
 static void t_not_read_is_a_trouble_and_not_asked_is_nothing(ctest_t *test) {
@@ -96,13 +106,14 @@ static void t_not_read_is_a_trouble_and_not_asked_is_nothing(ctest_t *test) {
                                     "Whether an earlier event is still running could not be read just now."));
     CHECK(test, night_kit_json_has(running_said((running_case){.state = NIGHT_READ + 40}), "Whether an earlier event"));
     const char *said = running_said((running_case){.state = NIGHT_NOT_ASKED, .one_night = true});
-    CHECK(test, !night_kit_json_has(said, "running") && night_kit_json_has(said, "\"troubles\":[]"));
+    CHECK(test, !night_kit_json_has(said, "Still running") && night_kit_json_has(said, "\"before\":[]") && night_kit_json_has(said, "\"troubles\":[]"));
 }
 
 CTEST_SUITE("night_running",
-            {"a_party_of_the_night_before_is_told_with_its_end", t_a_party_of_the_night_before_is_told_with_its_end},
+            {"a_party_of_the_night_before_has_its_own_part", t_a_party_of_the_night_before_has_its_own_part},
             {"a_party_of_the_shown_night_is_no_party_of_before", t_a_party_of_the_shown_night_is_no_party_of_before},
             {"only_an_event_that_takes_place_is_told_as_running", t_only_an_event_that_takes_place_is_told_as_running},
             {"a_party_removed_or_ended_is_not_told", t_a_party_removed_or_ended_is_not_told},
-            {"a_shift_removed_leaves_the_sentence_alone", t_a_shift_removed_leaves_the_sentence_alone},
+            {"a_shift_removed_leaves_the_party_alone", t_a_shift_removed_leaves_the_party_alone},
+            {"two_shifts_at_the_running_party_are_both_told", t_two_shifts_at_the_running_party_are_both_told},
             {"not_read_is_a_trouble_and_not_asked_is_nothing", t_not_read_is_a_trouble_and_not_asked_is_nothing})

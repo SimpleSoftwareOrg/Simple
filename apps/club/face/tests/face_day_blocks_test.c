@@ -11,7 +11,7 @@ enum { TEST_ARENA_BYTES = 1048576, TEST_WORDS_BYTES = 4096, TEST_COLUMN_BYTES = 
 static const char *const test_blocks[] = {"tonight", "night_plan", "my_shifts", "coming", "links"};
 enum { TEST_BLOCKS = sizeof test_blocks / sizeof test_blocks[0] };
 static const char test_night[] =
-    "{\"night\":{\"none\":[],\"rows\":[{\"calm\":[{},{},{}],\"troubles\":[{},{},{}],\"over\":[{},{},{}],\"ways\":[{}],\"events\":["
+    "{\"night\":{\"none\":[],\"rows\":[{\"calm\":[{},{},{}],\"troubles\":[{},{},{}],\"before\":[{\"before_mine\":[{}]},{\"before_mine\":[{}]},{\"before_mine\":[{}]}],\"ways\":[{}],\"events\":["
     "{\"state_rows\":[{}],\"mine\":[{},{},{}],\"mine_notes\":[{},{},{}],\"tickets\":[{},{},{}],\"notes\":[{},{},{}]},"
     "{\"state_rows\":[{}],\"mine\":[{},{},{}],\"mine_notes\":[{},{},{}],\"tickets\":[{},{},{}],\"notes\":[{},{},{}]},"
     "{\"state_rows\":[{}],\"mine\":[{},{},{}],\"mine_notes\":[{},{},{}],\"tickets\":[{},{},{}],\"notes\":[{},{},{}]}"
@@ -92,9 +92,9 @@ static void t_my_shifts_shows_these_columns_and_no_other(ctest_t *test) {
 }
 
 static void t_a_night_shows_these_columns_and_no_other(ctest_t *test) {
-    CHECK_EQ_STR(test, test_shown("tonight", 0), "text text title time_words line_up work_words title time_words line_up name price_words text text text to ");
+    CHECK_EQ_STR(test, test_shown("tonight", 0), "text text title time_words text title time_words line_up name price_words text text text to ");
     CHECK_EQ_STR(test, test_shown("night_plan", 0),
-                 "text text title time_words line_up work_words title time_words line_up beginning dress name price_words text text text text ");
+                 "text text title time_words line_up text title time_words line_up beginning dress name price_words text text text text ");
 }
 
 static void t_coming_shows_these_columns_and_no_other(ctest_t *test) {

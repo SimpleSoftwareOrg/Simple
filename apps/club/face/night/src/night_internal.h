@@ -11,14 +11,15 @@ enum {
     NIGHT_SHAPE_NIGHT = 1,
     NIGHT_SHAPE_CALM = 2,
     NIGHT_SHAPE_TROUBLE = 3,
-    NIGHT_SHAPE_OVER = 4,
+    NIGHT_SHAPE_BEFORE = 4,
     NIGHT_SHAPE_EVENT = 5,
     NIGHT_SHAPE_TICKET = 6,
     NIGHT_SHAPE_NOTE = 7,
     NIGHT_SHAPE_STATE = 8,
     NIGHT_SHAPE_MINE = 9,
     NIGHT_SHAPE_MINE_NOTE = 10,
-    NIGHT_SHAPE_WAY = 11
+    NIGHT_SHAPE_WAY = 11,
+    NIGHT_SHAPE_BEFORE_MINE = 12
 };
 
 enum {
@@ -37,9 +38,8 @@ enum {
     NIGHT_KEY_BEGINNING = 13,
     NIGHT_KEY_DRESS = 14,
     NIGHT_KEY_LINK = 15,
-    NIGHT_KEY_WORK_WORDS = 16,
-    NIGHT_KEY_NAME = 17,
-    NIGHT_KEY_PRICE_WORDS = 18
+    NIGHT_KEY_NAME = 16,
+    NIGHT_KEY_PRICE_WORDS = 17
 };
 
 enum {
@@ -141,6 +141,7 @@ bool night_join_probed(const night_ask *ask, const night_target *target, const n
 void night_emit_put_trouble(rows *builder, uint32_t *counter, core_str_t prefix, core_str_t body);
 void night_emit_root(rows *builder, const night_ctx *ctx);
 void night_emit_running(rows *builder, const night_ctx *ctx);
+void night_emit_work(rows *builder, const night_ctx *ctx, core_str_t event_id, uint64_t bits);
 void night_emit_calm(rows *builder, const night_ctx *ctx);
 void night_emit_troubles(rows *builder, const night_ctx *ctx);
 void night_emit_over(rows *builder, const night_ctx *ctx);

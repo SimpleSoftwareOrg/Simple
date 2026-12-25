@@ -2,14 +2,16 @@
 #include "lib/base/core/buf.h"
 #include "lib/view/words/words.h"
 
-enum { RUNNING_WORDS_BYTES = 48, RUNNING_HOUR_MINUTES = 60, RUNNING_TEN = 10, RUNNING_DAY_MINUTES = 1440, RUNNING_LINK_BYTES = 24 };
+enum { RUNNING_WORDS_BYTES = 80, RUNNING_HOUR_MINUTES = 60, RUNNING_TEN = 10, RUNNING_DAY_MINUTES = 1440, RUNNING_LINK_BYTES = 24 };
 
 typedef struct running_event {
     core_str_t event_id;
     core_str_t title;
+    core_str_t start;
     int64_t end;
     char id_digits[ROWS_DIGITS_BYTES];
     char title_digits[ROWS_DIGITS_BYTES];
+    char start_digits[ROWS_DIGITS_BYTES];
 } running_event;
 
 static bool running_number(const night_ctx *ctx, night_slot slot, const char *name, int64_t *number) {
@@ -30,6 +32,7 @@ static bool running_read(const night_ctx *ctx, night_slot slot, running_event *e
     if (!running_from_before(ctx, slot)) return false;
     event->event_id = night_read_cell(ctx, slot, "event", event->id_digits);
     event->title = night_read_cell(ctx, slot, "title", event->title_digits);
+    event->start = night_read_cell(ctx, slot, "start", event->start_digits);
     if (event->event_id.len == 0 || event->title.len == 0) return false;
     return running_number(ctx, slot, "end", &event->end) && event->end >= 0 && event->end < RUNNING_DAY_MINUTES;
 }
@@ -44,28 +47,16 @@ static void running_say(rows *builder, const running_event *event) {
     core_buf_t words;
     uint64_t minutes = (uint64_t)event->end;
     if (!core_buf_init(&words, place, sizeof place)) return;
-    core_buf_put_str(&words, core_str_from_cstr(" is still running, until "));
+    core_buf_put_str(&words, core_str_from_cstr("Still running, "));
+    core_buf_put_str(&words, event->start);
+    core_buf_put_str(&words, core_str_from_cstr(" until "));
     running_two_digits(&words, minutes / RUNNING_HOUR_MINUTES);
     core_buf_put_char(&words, ':');
     running_two_digits(&words, minutes % RUNNING_HOUR_MINUTES);
-    core_buf_put_char(&words, '.');
-    rows_begin(builder, NIGHT_SHAPE_CALM);
-    night_read_put_suffix_cut(builder, NIGHT_KEY_TEXT, event->title, core_buf_str(&words));
-}
-
-static void running_say_work(rows *builder, const night_ctx *ctx, core_str_t event_id) {
-    rows_place place = {0};
-    char digits[ROWS_DIGITS_BYTES];
-    if (ctx->shift_state != NIGHT_READ) return;
-    for (uint32_t index = 0; index < NIGHT_SHIFT_ROWS_MAX && rows_data_next(&ctx->shift_data, &place); index++) {
-        night_slot slot = {&ctx->shift_data, place};
-        if (!night_join_bit(ctx->shift_first_bits, index)) continue;
-        if (!core_str_eq(night_read_cell(ctx, slot, "event", digits), event_id)) continue;
-        core_str_t work = night_read_cell(ctx, slot, "work_words", digits);
-        if (work.len == 0) continue;
-        rows_begin(builder, NIGHT_SHAPE_CALM);
-        rows_text_data(builder, NIGHT_KEY_TEXT, work);
-    }
+    rows_begin(builder, NIGHT_SHAPE_BEFORE);
+    rows_text_data(builder, NIGHT_KEY_ROW, event->event_id);
+    rows_text_data(builder, NIGHT_KEY_TITLE, event->title);
+    rows_text_data(builder, NIGHT_KEY_TIME_WORDS, core_buf_str(&words));
 }
 
 void night_emit_running(rows *builder, const night_ctx *ctx) {
@@ -75,7 +66,7 @@ void night_emit_running(rows *builder, const night_ctx *ctx) {
     for (uint32_t index = 0; index < NIGHT_EVENT_ROWS_MAX && rows_data_next(ctx->running, &place); index++) {
         if (!running_read(ctx, (night_slot){ctx->running, place}, &event)) continue;
         running_say(builder, &event);
-        running_say_work(builder, ctx, event.event_id);
+        night_emit_work(builder, ctx, event.event_id, ctx->shift_first_bits);
     }
 }
 

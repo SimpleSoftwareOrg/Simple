@@ -13,7 +13,7 @@ static const char golden_simple[] =
     "[{\"id\":\"night\",\"night\":20791,\"day_words\":\"Today, Fri 4 Dec\",\"count\":1,"
     "\"earlier\":\"night:2026-12-03\",\"later\":\"night:2026-12-05\","
     "\"earlier_words\":\"Thu 3 Dec\",\"later_words\":\"Sat 5 Dec\","
-    "\"calm\":[],\"troubles\":[],\"over\":[],"
+    "\"calm\":[],\"troubles\":[],\"before\":[],"
     "\"events\":[{\"id\":\"e1000000-0000-0000-0000-000000000001\",\"title\":\"Velvet\","
     "\"time_words\":\"22:00 to 06:00\",\"line_up\":\"DJ Alpha\",\"beginning\":\"Short EN\","
     "\"dress\":\"Black\",\"to\":\"event:e1000000-0000-0000-0000-000000000001\","
@@ -29,7 +29,7 @@ static const char golden_two[] =
     "[{\"id\":\"night\",\"night\":20791,\"day_words\":\"Today, Fri 4 Dec\",\"count\":2,"
     "\"earlier\":\"night:2026-12-03\",\"later\":\"night:2026-12-05\","
     "\"earlier_words\":\"Thu 3 Dec\",\"later_words\":\"Sat 5 Dec\","
-    "\"calm\":[],\"troubles\":[],\"over\":[],"
+    "\"calm\":[],\"troubles\":[],\"before\":[],"
     "\"events\":[{\"id\":\"e1000000-0000-0000-0000-000000000001\",\"title\":\"First\","
     "\"time_words\":\"20:00 to 23:00\",\"line_up\":\"Not in the calendar yet\","
     "\"beginning\":\"No text yet\",\"dress\":\"Not said\","
@@ -47,7 +47,7 @@ static const char golden_two[] =
 
 static const char golden_failed[] =
     "[{\"id\":\"night\",\"calm\":[],\"troubles\":[{\"id\":\"trouble-1\","
-    "\"text\":\"The events of this night could not be read just now.\"}],\"over\":[],\"events\":[],\"ways\":[]}]";
+    "\"text\":\"The events of this night could not be read just now.\"}],\"before\":[],\"events\":[],\"ways\":[]}]";
 
 static bool join_run(bool one_night) {
     rows_data cal_data;
@@ -140,7 +140,7 @@ static void t_no_shift_leaves_mine_empty(ctest_t *test) {
     CHECK(test, night_kit_collect_shifts(NIGHT_KIT_PERSON_SAM, "2026-12-04", "2026-12-04 12:00:00", &join_shifts));
     CHECK(test, join_run(true));
     json = night_kit_to_json(&join_out);
-    CHECK(test, night_kit_json_has(json, "\"troubles\":[],\"over\":[],\"events\":["));
+    CHECK(test, night_kit_json_has(json, "\"troubles\":[],\"before\":[],\"events\":["));
     CHECK(test, night_kit_json_has(json, "\"mine\":[],\"mine_notes\":[]"));
 }
 
@@ -174,7 +174,7 @@ static void t_over_event_beside_running_shows_work_and_no_trouble(ctest_t *test)
     json = night_kit_to_json(&join_out);
     CHECK(test, night_kit_json_has(json, "\"troubles\":[]"));
     CHECK(test, night_kit_json_has(json, "\"time_words\":\"10:00 to 12:00, over\""));
-    CHECK(test, night_kit_json_has(json, "\"work_words\":\"You work: barman, 10:00 to 12:00\""));
+    CHECK(test, night_kit_json_has(json, "\"text\":\"You work: barman, 10:00 to 12:00\"}]"));
     CHECK(test, night_kit_json_has(json, "\"title\":\"Late\""));
     CHECK(test, night_kit_json_has(json, "\"text\":\"You work: host, 22:00 to 06:00\""));
 }
