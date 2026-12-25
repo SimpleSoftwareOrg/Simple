@@ -88,10 +88,11 @@ static bool screensheet_fit(screensheet_work *work, core_buf_t *text) {
     size_t longest = screensheet_longest(work->asked);
     core_buf_t before = *text;
     if (screensheet_write(&work->room->sheet, longest, text)) return true;
+    *text = before;
     for (size_t index = 0; index < sizeof leave / sizeof leave[0]; index++) {
-        *text = before;
         leave[index](work);
         if (screensheet_write(&work->room->sheet, longest, text)) return true;
+        *text = before;
     }
     return false;
 }
