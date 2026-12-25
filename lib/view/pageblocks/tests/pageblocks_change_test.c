@@ -211,25 +211,29 @@ static void t_a_row_that_is_gone_is_not_asked_for_and_not_shown(ctest_t *test) {
     CHECK(test, false);
 }
 
-static void change_until(ctest_t *test, blocks_kit *kit, uint32_t changes) {
+static void change_until(ctest_t *test, blocks_kit *kit, uint32_t changes, bool rights) {
     pageblocks_turn turn = PAGEBLOCKS_MORE;
     CHECK(test, blocks_kit_start(kit));
     for (uint32_t change = 0; change < changes; change++) {
         CHECK_EQ_U64(test, blocks_kit_step(kit), PAGEBLOCKS_MORE);
         CHECK_EQ_U64(test, blocks_kit_step(kit), PAGEBLOCKS_MORE);
         kit->store++;
+        if (rights) kit->person.count ^= 1;
     }
     turn = change_rest(kit);
     CHECK_EQ_U64(test, turn, PAGEBLOCKS_DONE);
     CHECK(test, blocks_kit_sound() && blocks_kit_clean());
 }
 
-static void t_a_page_begins_anew_twice_and_then_says_one_sentence(ctest_t *test) {
+static void t_a_page_begins_anew_twice_and_then_ends_when_a_right_changes(ctest_t *test) {
     blocks_kit *kit = change_page();
-    change_until(test, kit, 2);
+    change_until(test, kit, 2, true);
     CHECK(test, blocks_kit_says("Lantern Book") && !blocks_kit_says("This page changed"));
     kit = change_page();
-    change_until(test, kit, 3);
+    change_until(test, kit, 3, false);
+    CHECK(test, blocks_kit_says("Lantern Book") && !blocks_kit_says("This page changed"));
+    kit = change_page();
+    change_until(test, kit, 3, true);
     CHECK_EQ_U64(test, kit->steps, 7);
     CHECK_EQ_U64(test, blocks_kit_count("This page changed while it was being made. Load it again."), 1);
     CHECK(test, !blocks_kit_says("Lantern Book") && !blocks_kit_says("Loans") && blocks_kit_says("Friday 26 December"));
@@ -336,7 +340,7 @@ CTEST_SUITE("pageblocks_change",
             {"a_right_that_ends_between_two_steps_is_no_right_any_more", t_a_right_that_ends_between_two_steps_is_no_right_any_more},
             {"who_is_gone_between_two_steps_gets_no_page", t_who_is_gone_between_two_steps_gets_no_page},
             {"a_row_that_is_gone_is_not_asked_for_and_not_shown", t_a_row_that_is_gone_is_not_asked_for_and_not_shown},
-            {"a_page_begins_anew_twice_and_then_says_one_sentence", t_a_page_begins_anew_twice_and_then_says_one_sentence},
+            {"a_page_begins_anew_twice_and_then_ends_when_a_right_changes", t_a_page_begins_anew_twice_and_then_ends_when_a_right_changes},
             {"a_recorded_look_is_written_down_once_when_the_page_begins_anew", t_a_recorded_look_is_written_down_once_when_the_page_begins_anew},
             {"writing_a_look_down_is_no_change_of_the_page", t_writing_a_look_down_is_no_change_of_the_page},
             {"the_longest_plan_has_room_and_what_is_left_out_is_counted", t_the_longest_plan_has_room_and_what_is_left_out_is_counted})

@@ -111,7 +111,8 @@ static pageblocks_state read_ask(pageblocks *look, const read_work *work) {
     (void)core_buf_cstr(&text);
     if (!read_recorded(look, work->index, &source)) return PAGEBLOCKS_FAILED;
     pageblocks_state state = look->own.asks.read(look->own.asks.context, &look->own.ask, &source, &look->held);
-    return look->held.bytes <= sizeof look->answer ? state : PAGEBLOCKS_FAILED;
+    if (!pageblocks_own_change(look) || look->held.bytes > sizeof look->answer) return PAGEBLOCKS_FAILED;
+    return state;
 }
 
 static void read_deny_block(pageblocks *look, const read_work *work) {

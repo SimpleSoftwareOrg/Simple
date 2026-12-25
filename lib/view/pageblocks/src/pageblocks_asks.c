@@ -35,6 +35,13 @@ static void asks_put(json_writer_t *writer, const face_look *look, const char *n
     }
 }
 
+static bool asks_chosen(const face_argument *argument, core_str_t value) {
+    for (uint32_t index = 0; index < argument->choice_count; index++) {
+        if (core_str_eq(core_str_from_cstr(argument->choices[index]), value)) return true;
+    }
+    return false;
+}
+
 static bool asks_fits(const face_look *look, const char *name, core_str_t value) {
     int32_t number = 0;
     const face_argument *argument = look->arguments;
@@ -43,6 +50,7 @@ static bool asks_fits(const face_look *look, const char *name, core_str_t value)
     if (value.len > SCREENDOC_ARGUMENT_BYTES) return false;
     if (argument->kind == FACE_ARGUMENT_NIGHT) return eutime_day_from_text(value, &number);
     if (argument->kind == FACE_ARGUMENT_MONTH) return eutime_month_from_text(value, &number);
+    if (argument->kind == FACE_ARGUMENT_CHOICE) return asks_chosen(argument, value);
     if (argument->kind != FACE_ARGUMENT_NUMBER) return true;
     return asks_number(value, &number) && number >= argument->least && number <= argument->most;
 }

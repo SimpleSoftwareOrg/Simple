@@ -12,6 +12,7 @@ typedef enum { PAGEBLOCKS_TIME_SAME = 0, PAGEBLOCKS_TIME_CHANGED, PAGEBLOCKS_TIM
 void pageblocks_own_ask(pageblocks *look, const pageblocks_ask *ask);
 bool pageblocks_own_plan(pageblocks *look);
 pageblocks_time pageblocks_moment_take(pageblocks *look, bool planned);
+bool pageblocks_own_change(pageblocks *look);
 bool pageblocks_record(pageblocks *look, const pageblocks_source *source);
 
 bool pageblocks_class_open(const pageblocks *look, uint32_t class);

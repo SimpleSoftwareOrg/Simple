@@ -108,6 +108,49 @@ static void t_a_joined_block_without_a_right_value_says_so(ctest_t *test) {
     CHECK(test, blocks_kit_says("Winter Hours") && blocks_kit_says("Some of this could not be read just now. Load the page again."));
 }
 
+typedef struct setting_choice {
+    pageblocks_bound bound;
+    pageblocks_part part;
+    screenblock_drawn drawn;
+    face_source sources[SCREENBLOCK_SOURCES];
+    face_look look;
+} setting_choice;
+
+static const pageblocks_bound *setting_chosen(const pageblocks_bound *known) {
+    static const char *const choices[] = {"new", "old"};
+    static const face_argument argument = {.name = "brand", .choices = choices, .choice_count = 2, .kind = FACE_ARGUMENT_CHOICE};
+    static const face_given given = {.argument = "brand", .parameter = "which"};
+    static setting_choice own;
+    own.bound = *known;
+    own.part = *known->part;
+    own.drawn = *known->part->drawn;
+    for (uint32_t place = 0; place < own.drawn.source_count; place++) own.sources[place] = known->part->drawn->sources[place];
+    own.look = *own.sources[0].look;
+    own.look.arguments = &argument;
+    own.look.argument_count = 1;
+    own.sources[0].look = &own.look;
+    own.sources[0].given = &given;
+    own.sources[0].given_count = 1;
+    own.drawn.sources = own.sources;
+    own.part.drawn = &own.drawn;
+    own.bound.part = &own.part;
+    own.bound.sources[0].given[0] = (pageblocks_given){.name = "brand", .parameter = "which", .kind = FACE_ARGUMENT_CHOICE};
+    own.bound.sources[0].given_count = 1;
+    return &own.bound;
+}
+
+static void t_a_choice_out_of_the_values_of_the_page_is_one_of_the_choices(ctest_t *test) {
+    static const char *const values[] = {"old", "ol", "older", "Old", "all"};
+    for (uint32_t index = 0; index < sizeof values / sizeof values[0]; index++) {
+        blocks_kit *kit = setting_page(PART_GIVEN);
+        kit->blocks[0].bound = setting_chosen(kit->blocks[0].bound);
+        kit->second = (pageblocks_value){.name = core_str_from_cstr("which"), .value = core_str_from_cstr(values[index])};
+        CHECK_EQ_U64(test, blocks_kit_run(kit), PAGEBLOCKS_DONE);
+        CHECK_EQ_U64(test, kit->reads[BLOCKS_LOANS].calls, index == 0 ? 1 : 0);
+        CHECK(test, blocks_kit_says("Some of this could not be read just now.") == (index != 0));
+    }
+}
+
 static void t_a_value_of_a_joined_block_needs_its_right(ctest_t *test) {
     blocks_kit *kit = blocks_kit_begin();
     blocks_kit_block(kit, PART_GIVEN);
@@ -148,6 +191,7 @@ CTEST_SUITE("pageblocks_setting", {"a_block_asks_with_its_own_value", t_a_block_
             {"a_block_has_8_values_at_most", t_a_block_has_8_values_at_most},
             {"a_joined_block_hands_values_to_its_reads", t_a_joined_block_hands_values_to_its_reads},
             {"a_joined_block_without_a_right_value_says_so", t_a_joined_block_without_a_right_value_says_so},
+            {"a_choice_out_of_the_values_of_the_page_is_one_of_the_choices", t_a_choice_out_of_the_values_of_the_page_is_one_of_the_choices},
             {"a_value_of_a_joined_block_needs_its_right", t_a_value_of_a_joined_block_needs_its_right},
             {"a_link_outside_opens_the_address_of_the_page", t_a_link_outside_opens_the_address_of_the_page},
             {"a_page_has_8_links_at_most", t_a_page_has_8_links_at_most})
