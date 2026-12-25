@@ -16,13 +16,14 @@ Every address needs somebody who is signed in for this page's own origin and aud
 
 ## The target of a look
 
-`/look?at=/night/2026-12-26&from=/nights&wide=412&line=38&ground=1&holds=p3.9f2c0d1e2a3b4c5d.212.640.9120`
+`/look?at=/night/2026-12-26&from=/nights&wide=412&line=38&ground=1&holds=p3.9f2c0d1e2a3b4c5d.212.640.9120.7311`
 
 The names stand in any order, each at most once; `at`, `wide` and `line` are needed. A value holds only letters, digits and `/ _ . , ? = -`; nothing is decoded.
 
 - `at`: the address of a page, at most 128 bytes. What follows its `?` goes to the page as it is, parted by `,`. `from`: the page before, by the same rule, or empty.
 - `wide`: 200 to 9,999. `line`: 6 to 80. `ground`: 1 for a coarse pointer, else 0.
-- `holds`: up to two entries `surface.stamp.components.values.bytes`, parted by `,`; at most 512 components, 2,047 values and 32,768 bytes each.
+- `holds`: up to two entries `surface.stamp.components.values.bytes.settings`, parted by `,`; at most 512 components, 2,047 values, 32,768 bytes and
+  32,768 bytes of settings each. The last number may be missing.
 - `trouble`: what the drawing engine reported since the last look, digits 1 to 8 parted by `,`, each once: 1 signs, 2 unsent, 3 left, 4 other, 5 refused, 6 lost, 7 broken, 8 package.
 - `a2uiRendererCapabilities`: accepted with up to 4,096 visible bytes and passed over, because the engine adds it to every address.
 

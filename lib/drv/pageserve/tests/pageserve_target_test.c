@@ -107,6 +107,14 @@ static void pageserve_a_line_is_6_to_80(ctest_t *test) {
     CHECK(test, !pageserve_target_text("at=/&wide=412&line=38&ground=2"));
 }
 
+static void pageserve_the_settings_of_a_page_are_the_fourth_number(ctest_t *test) {
+    CHECK(test, pageserve_target_text("at=/&wide=412&line=38&holds=p3.9f2c0d1e2a3b4c5d.512.2047.32768.32768"));
+    CHECK(test, !pageserve_target_text("at=/&wide=412&line=38&holds=p3.9f2c0d1e2a3b4c5d.512.2047.32768.32769"));
+    CHECK(test, pageserve_target_text("at=/&wide=412&line=38&holds=p123456789012345.9f2c0d1e2a3b4c5d.512.2047.32768.32768"
+                                      ",p123456789012346.9f2c0d1e2a3b4c5d.512.2047.32768.32768"));
+    CHECK_EQ_U64(test, target.holds_len, 109);
+}
+
 static void pageserve_holds_name_at_most_two_surfaces(ctest_t *test) {
     CHECK(test, pageserve_target_text("at=/&wide=412&line=38&holds=p3.9f2c0d1e2a3b4c5d.1.2.3,p4.0000000000000000.0.0.0"));
     CHECK_EQ_U64(test, target.holds_len, 51);
@@ -124,7 +132,8 @@ static void pageserve_a_hold_stays_in_the_engines_limits(ctest_t *test) {
 
 static void pageserve_a_hold_has_five_parts(ctest_t *test) {
     CHECK(test, !pageserve_target_text("at=/&wide=412&line=38&holds=p3.9f2c0d1e2a3b4c5d.1.2"));
-    CHECK(test, !pageserve_target_text("at=/&wide=412&line=38&holds=p3.9f2c0d1e2a3b4c5d.1.2.3.4"));
+    CHECK(test, !pageserve_target_text("at=/&wide=412&line=38&holds=p3.9f2c0d1e2a3b4c5d.1.2.3.4.5"));
+    CHECK(test, !pageserve_target_text("at=/&wide=412&line=38&holds=p3.9f2c0d1e2a3b4c5d.1.2.3."));
     CHECK(test, !pageserve_target_text("at=/&wide=412&line=38&holds=p3.9f2c0d1e2a3b4c5.1.2.3"));
     CHECK(test, !pageserve_target_text("at=/&wide=412&line=38&holds=p3.9F2C0D1E2A3B4C5D.1.2.3"));
     CHECK(test, !pageserve_target_text("at=/&wide=412&line=38&holds=.9f2c0d1e2a3b4c5d.1.2.3"));
@@ -154,6 +163,7 @@ CTEST_SUITE("pageserve_target", {"a_whole_target_reaches_the_club", pageserve_a_
             {"an_address_is_one_of_ours", pageserve_an_address_is_one_of_ours},
             {"an_address_has_at_most_128_bytes", pageserve_an_address_has_at_most_128_bytes},
             {"width_is_200_to_9999", pageserve_width_is_200_to_9999}, {"a_line_is_6_to_80", pageserve_a_line_is_6_to_80},
+            {"the_settings_of_a_page_are_the_fourth_number", pageserve_the_settings_of_a_page_are_the_fourth_number},
             {"holds_name_at_most_two_surfaces", pageserve_holds_name_at_most_two_surfaces},
             {"a_hold_stays_in_the_engines_limits", pageserve_a_hold_stays_in_the_engines_limits},
             {"a_hold_has_five_parts", pageserve_a_hold_has_five_parts},
