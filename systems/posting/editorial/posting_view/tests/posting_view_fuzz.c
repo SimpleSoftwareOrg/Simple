@@ -4,7 +4,9 @@
 #include <stdlib.h>
 #include <string.h>
 
+#include "lib/view/rows/rows.h"
 #include "systems/posting/editorial/approval_words/approval_words.h"
+#include "systems/posting/editorial/posting_columns/posting_columns.h"
 #include "systems/posting/editorial/posting_view/tests/posting_view_bench.h"
 
 int LLVMFuzzerTestOneInput(const uint8_t *data, size_t size);
@@ -153,6 +155,34 @@ static void view_fuzz_check_approval_show(const uint8_t *data, size_t size) {
     view_fuzz_check_spans(&with_buf);
 }
 
+static void view_fuzz_check_waiting_page(void) {
+    editorial_posting_answered ans;
+    ev_head head;
+    const unsigned char *payload = NULL;
+    call_reply reply;
+    rows_data data;
+    rows_place place = {0};
+    memset(&ans, 0, sizeof ans);
+    ans.call.ticket.conn = 13835058055282163719u;
+    ans.call.ticket.caller = 1u;
+    ans.call.address.system = 1u;
+    ans.call.address.slot = 1u;
+    ans.action = POSTING_TOOL_WAITING;
+    ans.outcome = POSTING_OUTCOME_OK;
+    if (posting_view_bench_render(&view_fuzz_bench, &ans, NULL, 0u) != EVTEST_OK) return;
+    view_fuzz_require(posting_view_bench_count(&view_fuzz_bench, EDITORIAL_CALL_REPLY) == 1u);
+    view_fuzz_require(posting_view_bench_count(&view_fuzz_bench, EDITORIAL_IO_BLOB_PART) == 0u);
+    view_fuzz_require(posting_view_bench_count(&view_fuzz_bench, EDITORIAL_IO_BLOB_CLOSE) == 0u);
+    if (!evtest_output(&view_fuzz_bench.kit.bench, 0u, &head, &payload) || head.len < CALL_REPLY_BYTES) abort();
+    memcpy(&reply, payload, sizeof reply);
+    view_fuzz_require(reply.is_error == 0u && reply.overflow == 0u);
+    if (head.len == CALL_REPLY_BYTES) return;
+    view_fuzz_require(rows_data_open(&data, payload + CALL_REPLY_BYTES, head.len - CALL_REPLY_BYTES,
+                                     &posting_columns_waiting_table));
+    while (rows_data_next(&data, &place)) {
+    }
+}
+
 int LLVMFuzzerTestOneInput(const uint8_t *data, size_t size) {
     editorial_posting_answered ans;
     uint32_t tail_len;
@@ -177,5 +207,6 @@ int LLVMFuzzerTestOneInput(const uint8_t *data, size_t size) {
     } else {
         view_fuzz_require(posting_view_bench_count(&view_fuzz_bench, EDITORIAL_CALL_REPLY) == 0u);
     }
+    view_fuzz_check_waiting_page();
     return 0;
 }

@@ -6,11 +6,6 @@
 #include "systems/posting/editorial/posting_view/src/posting_view_internal.h"
 #include "systems/posting/editorial/week_words/week_words.h"
 
-static size_t image_name_bytes(const posts_entry *entry) {
-    size_t count = entry->image_count <= EDITORIAL_IMAGES_MAX ? entry->image_count : EDITORIAL_IMAGES_MAX;
-    return count * EDITORIAL_IMAGE_NAME_BYTES;
-}
-
 static uint16_t shown_cuts(const posting_view_facts *facts, const posts_entry *entry) {
     draft_form_aim aim = {.content = facts->content, .channel = entry->channel, .lang = {entry->lang[0], entry->lang[1]}};
     return drafting_shown_cuts(drafting_event_find(facts->drafting, entry->event_id), aim, entry->image_count,
@@ -22,12 +17,6 @@ static void append_pub_step(posting_view_buf *buf, const posting_view_facts *fac
     if (rec == NULL || !pub_follow_is_unclear(facts->follow, rec)) return;
     posting_view_buf_cstr(buf, " action=");
     posting_view_buf_cstr(buf, posting_view_pub_action_name(rec->state, rec->reason));
-}
-
-static void append_pub_address(posting_view_buf *buf, const publications_channel_view *item) {
-    if (item->url.len == 0 || item->url.ptr == NULL) return;
-    posting_view_buf_cstr(buf, " address=");
-    posting_view_buf_plain(buf, item->url.ptr, item->url.len);
 }
 
 static void append_pub_row(posting_view_buf *buf, const posting_view_facts *facts,
@@ -45,7 +34,7 @@ static void append_pub_row(posting_view_buf *buf, const posting_view_facts *fact
     posting_view_put_seen(buf, facts, item);
     append_pub_step(buf, facts, item);
     posting_view_put_follow(buf, facts, item);
-    append_pub_address(buf, item);
+    posting_lines_put_address(buf, item->url);
     posting_view_buf_raw(buf, "\n", 1u);
 }
 
@@ -95,13 +84,6 @@ static void append_show_head(posting_view_buf *buf, const posting_view_facts *fa
     posting_view_put_no_step(buf, "do: ", posting_view_no_step(facts, entry), "\n");
 }
 
-static void append_taken_down(posting_view_buf *buf, const approval_words_post *post) {
-    if (post->will.kind == APPROVAL_WORDS_NOT_ASKED || (post->will.takes_back & PUB_FOLLOW_TAKEN_SOON) == 0) return;
-    posting_view_buf_part_cstr(buf, POSTING_PART_ONLINE, "online: ",
-                               "the post was withdrawn and its message is being taken down. What you approve now goes out as a new post.");
-    posting_lines_put_row_end(buf);
-}
-
 static void append_wanted_again(posting_view_buf *buf, const posting_view_facts *facts, const posts_entry *entry) {
     const int64_t since_us = posting_facts_wanted_since_us(facts, entry->post_id);
     if (since_us == 0) return;
@@ -123,12 +105,13 @@ static void append_show_approval(const posting_view_ctx *ctx, const posts_entry 
     posting_view_put_need(reply, &ctx->facts, entry, &labels);
     posting_view_say_proposed(reply, ctx, entry, after);
     approval_words_show(reply, &after->post, posts_text_of(ctx->facts.posts, entry->post_id));
-    append_taken_down(reply, &after->post);
+    posting_page_put_taken_down(reply, &after->post);
     append_wanted_again(reply, &ctx->facts, entry);
 }
 
 static void append_show_pictures(const posting_view_ctx *ctx, const posts_entry *entry, posting_view_buf *reply) {
-    posting_lines_pictures pictures = {.event_id = entry->event_id, .names = {entry->images, image_name_bytes(entry)},
+    posting_lines_pictures pictures = {.event_id = entry->event_id,
+                                       .names = {entry->images, posting_lines_image_name_bytes(entry->image_count)},
                                        .channel = entry->channel};
     approval_words_bare(reply, ctx->facts.content, entry->post_id);
     approval_words_picture_stays(reply, ctx->facts.content, entry->post_id);
@@ -151,7 +134,7 @@ static void render_show_found(const posting_view_ctx *ctx, const posts_entry *en
     append_show_head(reply, &ctx->facts, entry);
     append_show_approval(ctx, entry, reply);
     posting_names_append_show(reply, &ctx->facts, entry);
-    posting_view_put_blob_ref(reply, "text_blob", ctx->scratch->blob_hash, text_len);
+    posting_lines_put_blob_ref(reply, "text_blob", ctx->scratch->blob_hash, text_len);
     posting_lines_put_row_end(reply);
     append_show_pictures(ctx, entry, reply);
     answer_words_cuts(reply, shown_cuts(&ctx->facts, entry));

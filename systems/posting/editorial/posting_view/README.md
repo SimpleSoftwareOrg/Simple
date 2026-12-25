@@ -104,6 +104,13 @@ The reply buffer and the picture lines are in `../posting_lines`, the words that
   A publication whose answer was lost has `action=resolve` in its row of `show`, as in `waiting` and `alerts`.
   Until it is settled, every row and group of that post names `resolve` with the `pub_id` in place of `edit`, `approve` or `schedule`.
   Long lists are paged; see "Long lists".
+  When `rows_looked(conn)` is true, `waiting` answers with `posting_columns_waiting_table` data rows (no `io.blob_part`,
+  no `io.blob_close`, no header lines before rows, `limit` ignored, at most 40 rows from `offset`, remainder reported
+  via `rows_rest`). It chooses items once using `posting_view_note_waiting`, ranks and `posting_order_consider`, calls
+  `posting_view_fill_wait_row` once per row per pass (`rows_prepare` / `rows_fill_asked`) to extract `REASON`, `DO` and
+  `PROPOSED` via `posting_parts`, and builds cells via `../posting_page`. `can_approve` calls `posting_view_after_approve`,
+  `approval_words_sheet_hash` and `approval_words_sheet_why`. Pure helpers moved unchanged from this module live in
+  `../posting_lines/src/posting_lines_moved.c` and `../posting_page/src/posting_page_moved.c`.
 - `where`: lists channels, post states, publication states, and live addresses for one event, sorted by channel,
   language, and `post_id`. A live publication whose channel cannot be asked per `posting.content` prints
   `watch=unwatched (channel cannot be asked)`. `show` and `where` print `confirmed=` only for a channel that Simple can look at

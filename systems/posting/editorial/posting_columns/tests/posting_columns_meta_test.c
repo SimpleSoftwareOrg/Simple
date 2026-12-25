@@ -14,6 +14,7 @@ typedef struct posting_columns_meta_col_spec {
     uint8_t kind;
     uint8_t rank;
     uint8_t class;
+    uint8_t words_of;
 } posting_columns_meta_col_spec;
 
 static void posting_columns_meta_check_specs(ctest_t *test, const rows_field *cols,
@@ -24,19 +25,20 @@ static void posting_columns_meta_check_specs(ctest_t *test, const rows_field *co
         CHECK_EQ_U64(test, cols[index].kind, specs[index].kind);
         CHECK_EQ_U64(test, cols[index].rank, specs[index].rank);
         CHECK_EQ_U64(test, cols[index].class, specs[index].class);
+        CHECK_EQ_U64(test, cols[index].words_of, specs[index].words_of);
     }
 }
 
 static void posting_columns_meta_waiting_table(ctest_t *test) {
     static const posting_columns_meta_col_spec specs[] = {
-        {"id", "Number", 2, 3, 1}, {"open", "Open", 11, 1, 1}, {"post", "Post", 2, 3, 1},
-        {"pub", "Publication", 2, 3, 1}, {"title", "Event", 1, 1, 1}, {"night", "Night", 7, 1, 1},
-        {"channel", "Channel", 1, 1, 1}, {"state", "State", 10, 1, 1}, {"state_words", "State", 1, 1, 1},
-        {"leaves", "Goes out", 8, 1, 1}, {"leaves_words", "When", 1, 2, 1},
-        {"needs", "What is missing", 1, 1, 1}, {"step", "Next step", 1, 1, 1},
-        {"step_kind", "Kind of step", 5, 3, 1}, {"beginning", "Text", 1, 1, 1},
-        {"picture", "Picture", 3, 1, 1}, {"picture_state", "State of the picture", 5, 3, 1},
-        {"lang", "Language", 1, 2, 1}, {"test", "Test", 4, 1, 1}, {"can_approve", "May be approved", 4, 3, 1},
+        {"id", "Number", 2, 3, 1, 0}, {"open", "Open", 11, 1, 1, 0}, {"post", "Post", 2, 3, 1, 0},
+        {"pub", "Publication", 2, 3, 1, 0}, {"title", "Event", 1, 1, 1, 0}, {"night", "Night", 7, 1, 1, 0},
+        {"channel", "Channel", 1, 1, 1, 0}, {"state", "State", 10, 1, 1, 0}, {"state_words", "State", 1, 1, 1, 8},
+        {"leaves", "Goes out", 8, 1, 1, 0}, {"leaves_words", "When", 1, 2, 1, 0},
+        {"needs", "What is missing", 1, 1, 1, 0}, {"step", "Next step", 1, 1, 1, 0},
+        {"step_kind", "Kind of step", 5, 3, 1, 0}, {"beginning", "Text", 1, 1, 1, 0},
+        {"picture", "Picture", 3, 1, 1, 0}, {"picture_state", "State of the picture", 5, 3, 1, 0},
+        {"lang", "Language", 1, 2, 1, 0}, {"test", "Test", 4, 1, 1, 0}, {"can_approve", "May be approved", 4, 3, 1, 0},
     };
     CHECK(test, rows_table_sound(&posting_columns_waiting_table));
     CHECK(test, rows_table_told(&posting_columns_waiting_table));
@@ -47,25 +49,25 @@ static void posting_columns_meta_waiting_table(ctest_t *test) {
 }
 
 static const posting_columns_meta_col_spec posting_columns_meta_show_specs[] = {
-    {"id", "Number", 2, 3, 1}, {"open", "Open", 11, 1, 1}, {"post", "Post", 2, 3, 1},
-    {"pub", "Publication", 2, 3, 1}, {"title", "Event", 1, 1, 1}, {"night", "Night", 7, 1, 1},
-    {"channel", "Channel", 1, 1, 1}, {"state", "State", 10, 1, 1}, {"state_words", "State", 1, 1, 1},
-    {"leaves", "Goes out", 8, 1, 1}, {"leaves_words", "When", 1, 2, 1},
-    {"needs", "What is missing", 1, 1, 1}, {"step", "Next step", 1, 1, 1},
-    {"step_kind", "Kind of step", 5, 3, 1}, {"picture", "Picture", 3, 1, 1},
-    {"picture_state", "State of the picture", 5, 3, 1}, {"lang", "Language", 1, 2, 1},
-    {"test", "Test", 4, 1, 1}, {"can_approve", "May be approved", 4, 3, 1},
-    {"event", "Event number", 2, 3, 1}, {"revision", "Version", 5, 3, 1},
-    {"goes_to", "Goes to", 1, 1, 1}, {"day", "Day", 7, 2, 1}, {"starts", "Begins", 8, 2, 1},
-    {"ends", "Ends", 8, 2, 1}, {"prices", "Prices", 1, 2, 1}, {"button", "Button", 1, 2, 1},
-    {"deed", "Deed", 5, 3, 1}, {"deed_words", "What happens", 1, 1, 1},
-    {"written", "Written by", 1, 2, 1}, {"text", "Whole text", 1, 1, 1},
-    {"hash", "Text number", 2, 3, 1}, {"state_says", "In words", 1, 1, 1},
-    {"channel_state", "Channel is", 10, 2, 1}, {"channel_state_words", "Channel is", 1, 2, 1},
-    {"can_delete", "Can be deleted", 4, 3, 1}, {"unread", "Could not be read", 5, 3, 1},
-    {"id", "Number", 2, 3, 1}, {"picture", "Picture", 3, 1, 1}, {"name", "Name", 1, 1, 1},
-    {"id", "Number", 2, 3, 1}, {"channel", "Channel", 1, 1, 1}, {"state", "State", 10, 1, 1},
-    {"state_words", "State", 1, 1, 1}, {"since", "Since", 8, 1, 1}, {"address", "Address", 1, 2, 1},
+    {"id", "Number", 2, 3, 1, 0}, {"open", "Open", 11, 1, 1, 0}, {"post", "Post", 2, 3, 1, 0},
+    {"pub", "Publication", 2, 3, 1, 0}, {"title", "Event", 1, 1, 1, 0}, {"night", "Night", 7, 1, 1, 0},
+    {"channel", "Channel", 1, 1, 1, 0}, {"state", "State", 10, 1, 1, 0}, {"state_words", "State", 1, 1, 1, 8},
+    {"leaves", "Goes out", 8, 1, 1, 0}, {"leaves_words", "When", 1, 2, 1, 0},
+    {"needs", "What is missing", 1, 1, 1, 0}, {"step", "Next step", 1, 1, 1, 0},
+    {"step_kind", "Kind of step", 5, 3, 1, 0}, {"picture", "Picture", 3, 1, 1, 0},
+    {"picture_state", "State of the picture", 5, 3, 1, 0}, {"lang", "Language", 1, 2, 1, 0},
+    {"test", "Test", 4, 1, 1, 0}, {"can_approve", "May be approved", 4, 3, 1, 0},
+    {"event", "Event number", 2, 3, 1, 0}, {"revision", "Version", 5, 3, 1, 0},
+    {"goes_to", "Goes to", 1, 1, 1, 0}, {"day", "Day", 7, 2, 1, 0}, {"starts", "Begins", 8, 2, 1, 0},
+    {"ends", "Ends", 8, 2, 1, 0}, {"prices", "Prices", 1, 2, 1, 0}, {"button", "Button", 1, 2, 1, 0},
+    {"deed", "Deed", 5, 3, 1, 0}, {"deed_words", "What happens", 1, 1, 1, 0},
+    {"written", "Written by", 1, 2, 1, 0}, {"text", "Whole text", 1, 1, 1, 0},
+    {"hash", "Text number", 2, 3, 1, 0}, {"state_says", "In words", 1, 1, 1, 0},
+    {"channel_state", "Channel is", 10, 2, 1, 0}, {"channel_state_words", "Channel is", 1, 2, 1, 34},
+    {"can_delete", "Can be deleted", 4, 3, 1, 0}, {"unread", "Could not be read", 5, 3, 1, 0},
+    {"id", "Number", 2, 3, 1, 0}, {"picture", "Picture", 3, 1, 1, 0}, {"name", "Name", 1, 1, 1, 0},
+    {"id", "Number", 2, 3, 1, 0}, {"channel", "Channel", 1, 1, 1, 0}, {"state", "State", 10, 1, 1, 0},
+    {"state_words", "State", 1, 1, 1, 3}, {"since", "Since", 8, 1, 1, 0}, {"address", "Address", 1, 2, 1, 0},
 };
 
 static void posting_columns_meta_show_table(ctest_t *test) {

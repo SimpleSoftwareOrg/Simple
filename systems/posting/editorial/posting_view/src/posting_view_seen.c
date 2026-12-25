@@ -2,19 +2,13 @@
 #include "systems/posting/editorial/posting_view/src/posting_view_internal.h"
 #include "systems/posting/shared/posting_phase/posting_phase.h"
 
-static bool has_looks(const posting_content_channel *channel) {
-    if (channel->has_desc == 0u || channel->desc.mode != EDITORIAL_MODE_API) return false;
-    if (channel->desc.outcome_class != EDITORIAL_CLASS_LISTING) return false;
-    return channel->desc.service >= 1u && channel->desc.service <= EDITORIAL_SERVICES_MAX;
-}
-
 bool posting_view_is_watched(const posting_view_facts *facts, uint8_t channel) {
     posting_content_channel found;
-    return posting_content_channel_of(facts->content, channel, &found) && has_looks(&found) && found.desc.enabled != 0u;
+    return posting_content_channel_of(facts->content, channel, &found) && posting_lines_has_looks(&found) && found.desc.enabled != 0u;
 }
 
 static bool looks_at(const posting_view_facts *facts, uint8_t channel, posting_content_channel *found) {
-    return posting_content_channel_of(facts->content, channel, found) && has_looks(found);
+    return posting_content_channel_of(facts->content, channel, found) && posting_lines_has_looks(found);
 }
 
 static bool is_past(const posting_view_facts *facts, const uint8_t post_id[EDITORIAL_ID_BYTES]) {

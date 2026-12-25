@@ -1,0 +1,140 @@
+#include <string.h>
+
+#include "lib/view/words/words.h"
+#include "systems/posting/editorial/posting_page/posting_page.h"
+#include "systems/posting/shared/posting_pictures/posting_pictures.h"
+
+static void posting_page_put_night(const posting_page_wait_row *input, posting_columns_item *item) {
+    const posting_content_event *event = NULL;
+    int64_t start_utc = input->event_start_utc;
+    if (input->has_post_id == 0u) return;
+    if (input->content != NULL && input->event_id != NULL) {
+        event = posting_lines_event(input->content, input->event_id);
+        if (event != NULL && event->has_core != 0u) start_utc = event->start_utc;
+    }
+    if (start_utc <= 0) return;
+    item->has_night = 1u;
+    item->night = words_shown_day(start_utc, input->base_offset_s);
+}
+
+static void posting_page_put_leaves(const posting_page_wait_row *input, const posting_view_buf *text_buf,
+                                    posting_page_room *room, posting_columns_item *item) {
+    core_str_t proposed = posting_view_buf_part_of(text_buf, POSTING_PART_PROPOSED);
+    posting_view_buf moment_buf = {.data = room->moment, .cap = room->moment_cap};
+    if (proposed.len > 0u) {
+        item->leaves_words = proposed;
+        if (input->plan.kind == POSTING_WHEN_PLAN_NONE || input->plan.kind == POSTING_WHEN_PLAN_NO_TIME) return;
+        item->leaves = input->plan.has_whole_week != 0u && input->plan.whole_week.utc > 0
+                           ? input->plan.whole_week.utc
+                           : input->plan.leaves.utc;
+        return;
+    }
+    if (input->due_moment.utc <= 0) return;
+    item->leaves = input->due_moment.utc;
+    posting_when_put_time(&moment_buf, &input->due_moment);
+    if (!moment_buf.overflow && moment_buf.used > 0u) item->leaves_words = (core_str_t){room->moment, moment_buf.used};
+}
+
+static void posting_page_resolve_picture(const posting_page_wait_row *input, core_str_t variant,
+                                         posting_page_room *room, posting_columns_item *item) {
+    posting_pictures_list list;
+    posting_content_picture picture;
+    if (input->content == NULL || input->event_id == NULL ||
+        input->channel == 0u || input->channel > EDITORIAL_CHANNELS_MAX) {
+        item->picture_state = POSTING_COLUMNS_PICTURE_UNSHOWABLE;
+        return;
+    }
+    list = posting_content_pictures_of(input->content, input->event_id);
+    picture = (posting_content_picture){.event_id = input->event_id, .channel = input->channel,
+                                        .stored = posting_pictures_pick(list, variant)};
+    if (posting_content_picture_out(input->content, &picture, room->picture) && room->picture->len > 0u) {
+        item->picture_state = POSTING_COLUMNS_PICTURE_THERE;
+        item->picture = (core_str_t){room->picture->text, room->picture->len};
+        return;
+    }
+    item->picture_state = POSTING_COLUMNS_PICTURE_UNSHOWABLE;
+}
+
+static void posting_page_put_picture(const posting_page_wait_row *input, posting_page_room *room,
+                                     posting_columns_item *item) {
+    uint32_t count = input->image_count <= EDITORIAL_IMAGES_MAX ? input->image_count : EDITORIAL_IMAGES_MAX;
+    size_t max_bytes = (size_t)count * EDITORIAL_IMAGE_NAME_BYTES;
+    size_t limit = input->image_names.len < max_bytes ? input->image_names.len : max_bytes;
+    item->picture_state = POSTING_COLUMNS_PICTURE_NONE;
+    if (input->has_post_id == 0u || input->image_names.ptr == NULL) return;
+    for (size_t start = 0u; start + EDITORIAL_IMAGE_NAME_BYTES <= limit; start += EDITORIAL_IMAGE_NAME_BYTES) {
+        const char *slot = input->image_names.ptr + start;
+        core_str_t variant = {.ptr = slot, .len = posting_pictures_name_bytes(slot)};
+        if (variant.len == 0u) continue;
+        posting_page_resolve_picture(input, variant, room, item);
+        return;
+    }
+}
+
+static char posting_page_upper_ascii(char letter) {
+    static const char upper[] = "ABCDEFGHIJKLMNOPQRSTUVWXYZ";
+    unsigned char byte = (unsigned char)letter;
+    if (byte >= 'a' && byte <= 'z') return upper[byte - 'a'];
+    return letter;
+}
+
+static void posting_page_put_lang(const posting_page_wait_row *input, posting_page_room *room,
+                                  posting_columns_item *item) {
+    if (input->has_post_id == 0u) return;
+    if (input->lang[0] == '\0' && input->lang[1] == '\0') return;
+    room->lang[0] = posting_page_upper_ascii(input->lang[0]);
+    room->lang[1] = posting_page_upper_ascii(input->lang[1]);
+    item->lang = (core_str_t){room->lang, POSTING_PAGE_LANG_BYTES};
+}
+
+static void posting_page_put_words(const posting_page_wait_row *input, const posting_view_buf *text_buf,
+                                   posting_page_room *room, posting_columns_waiting *dest) {
+    posting_columns_item *item = &dest->item;
+    core_str_t reason = posting_view_buf_part_of(text_buf, POSTING_PART_REASON);
+    const char *fallback = posting_columns_state_long(item->state);
+    if (input->channel_name.len > 0u || input->channel > 0u) {
+        item->channel = posting_columns_channel_words(input->channel_name, input->channel,
+                                                      room->channel, room->channel_cap);
+    }
+    item->needs = reason.len > 0u ? reason : (fallback != NULL ? core_str_from_cstr(fallback) : (core_str_t){NULL, 0u});
+    item->step = posting_view_buf_part_of(text_buf, POSTING_PART_DO);
+    if (input->has_post_id != 0u && input->text.ptr != NULL && input->text.len > 0u) {
+        dest->beginning = posting_columns_beginning(input->text, room->beginning, room->beginning_cap);
+    }
+}
+
+static void posting_page_put_ids(const posting_page_wait_row *input, posting_columns_item *item) {
+    item->has_item_id = 1u;
+    memcpy(item->item_id, input->item_id, EDITORIAL_ID_BYTES);
+    item->has_post_id = input->has_post_id;
+    if (input->has_post_id != 0u) memcpy(item->post_id, input->post_id, EDITORIAL_ID_BYTES);
+    item->has_pub_id = input->has_pub_id;
+    if (input->has_pub_id != 0u) memcpy(item->pub_id, input->pub_id, EDITORIAL_ID_BYTES);
+}
+
+void posting_page_build_wait(const posting_page_wait_row *input, const posting_view_buf *text_buf,
+                             posting_page_room *room, posting_columns_waiting *dest) {
+    posting_columns_item *item = &dest->item;
+    *dest = (posting_columns_waiting){0};
+    if (input == NULL || text_buf == NULL || room == NULL) return;
+    posting_page_put_ids(input, item);
+    item->title = input->title;
+    item->state = posting_columns_state_of_group(input->group);
+    if (input->content != NULL && input->channel >= 1u && input->channel <= EDITORIAL_CHANNELS_MAX) {
+        item->test = posting_route_account_of(&input->content->places, input->channel) == EDITORIAL_ACCOUNT_TEST ? 1u : 0u;
+    }
+    item->can_approve = input->can_approve != 0u ? 1u : 0u;
+    posting_page_put_night(input, item);
+    posting_page_put_leaves(input, text_buf, room, item);
+    posting_page_put_picture(input, room, item);
+    posting_page_put_lang(input, room, item);
+    posting_page_put_words(input, text_buf, room, dest);
+}
+
+void posting_page_gather_and_build(const posting_page_wait_source *src, uint32_t index,
+                                   posting_view_buf *text_buf, posting_columns_waiting *dest) {
+    posting_page_wait_row input = {0};
+    *src->room->parts = (posting_parts){0};
+    src->gather(src->ctx, &src->chosen[index], &input, text_buf);
+    posting_page_build_wait(&input, text_buf, src->room, dest);
+}

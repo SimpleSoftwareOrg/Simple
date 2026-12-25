@@ -97,12 +97,6 @@ void posting_view_put_follow(posting_view_buf *buf, const posting_view_facts *fa
     posting_view_buf_cstr(buf, word);
 }
 
-static void format_where_address(posting_view_buf *buf, const publications_channel_view *item) {
-    if (item->url.len == 0 || item->url.ptr == NULL) return;
-    posting_view_buf_cstr(buf, " address=");
-    posting_view_buf_plain(buf, item->url.ptr, item->url.len);
-}
-
 static void format_where_published(const posting_view_ctx *ctx, posting_view_buf *buf, const posts_entry *entry,
                                    const publications_channel_view *item) {
     posting_view_buf_id(buf, " pub=", item->pub_id);
@@ -113,7 +107,7 @@ static void format_where_published(const posting_view_ctx *ctx, posting_view_buf
     posting_view_put_seen(buf, &ctx->facts, item);
     posting_view_put_follow(buf, &ctx->facts, item);
     format_where_marks(ctx, buf, item, entry->post_id);
-    format_where_address(buf, item);
+    posting_lines_put_address(buf, item->url);
 }
 
 static void format_where_pub(const posting_view_ctx *ctx, posting_view_buf *buf, const posts_entry *entry,
@@ -182,7 +176,7 @@ static void send_where_blob(const posting_view_ctx *ctx, size_t total) {
     posting_view_buf_cstr(&reply, " rows=");
     posting_view_buf_u64(&reply, total);
     posting_view_buf_raw(&reply, "\n", 1u);
-    posting_view_put_blob_ref(&reply, "list_blob", ctx->scratch->blob_hash, list_len);
+    posting_lines_put_blob_ref(&reply, "list_blob", ctx->scratch->blob_hash, list_len);
     if (truncated) posting_view_buf_cstr(&reply, " truncated=1");
     posting_view_buf_raw(&reply, "\n", 1u);
     posting_view_append_undrafted(&reply, &ctx->facts, ctx->answer->event_id);

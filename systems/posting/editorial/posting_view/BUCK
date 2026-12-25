@@ -20,6 +20,8 @@ c_library(
         "//systems/posting/editorial/message_number:message_number",
         "//systems/posting/editorial/missed_words:missed_words",
         "//systems/posting/editorial/need_words:need_words",
+        "//systems/posting/editorial/post_names:post_names",
+        "//systems/posting/editorial/posting_columns:posting_columns",
         "//systems/posting/editorial/posting_fields:posting_fields",
         "//systems/posting/editorial/posting_groups:posting_groups",
         "//systems/posting/editorial/posting_order:posting_order",
@@ -43,6 +45,7 @@ c_library(
         "//systems/posting/editorial/posting_ask:posting_ask",
         "//systems/posting/editorial/posting_facts:posting_facts",
         "//systems/posting/editorial/posting_lines:posting_lines",
+        "//systems/posting/editorial/posting_page:posting_page",
         "//systems/posting/editorial/posting_words:posting_words",
         "//lib/mod/io/catalog:catalog",
         "//lib/rt/evdecl:evdecl",
@@ -168,7 +171,12 @@ c_test(
 c_fuzz(
     name = "posting_view_fuzz",
     srcs = ["tests/posting_view_fuzz.c"],
-    deps = [":bench", "//systems/posting/editorial/approval_words:approval_words"],
+    deps = [
+        ":bench",
+        "//lib/view/rows:rows",
+        "//systems/posting/editorial/approval_words:approval_words",
+        "//systems/posting/editorial/posting_columns:posting_columns",
+    ],
 )
 
 c_test(
@@ -307,5 +315,37 @@ c_test(
         "//lib/rt/evcat:evcat",
         "//systems/posting/editorial/posting_ask:posting_ask",
         "//systems/posting/foreign:foreign",
+    ],
+)
+
+c_test(
+    name = "posting_view_waiting_rows_test",
+    srcs = ["tests/posting_view_waiting_rows_test.c"],
+    deps = [
+        ":waiting_kit",
+        "//lib/view/rows:rows",
+        "//systems/posting/editorial/posting_columns:posting_columns",
+    ],
+)
+
+c_test(
+    name = "posting_view_waiting_edge_test",
+    srcs = ["tests/posting_view_waiting_edge_test.c"],
+    deps = [
+        ":waiting_kit",
+        "//lib/view/rows:rows",
+        "//systems/posting/editorial/posting_columns:posting_columns",
+        "//systems/posting/shared/posting_content:kit",
+    ],
+)
+
+c_test(
+    name = "posting_view_waiting_time_test",
+    srcs = ["tests/posting_view_waiting_time_test.c"],
+    deps = [
+        ":waiting_kit",
+        "//lib/view/rows:rows",
+        "//lib/view/words:words",
+        "//systems/posting/editorial/posting_columns:posting_columns",
     ],
 )

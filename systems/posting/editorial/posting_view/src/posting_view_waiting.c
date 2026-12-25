@@ -1,7 +1,10 @@
 #include <string.h>
 
 #include "systems/posting/editorial/answer_words/answer_words.h"
+#include "systems/posting/editorial/approval_words/approval_words.h"
+#include "systems/posting/editorial/post_names/post_names.h"
 #include "systems/posting/editorial/posting_view/src/posting_view_internal.h"
+#include "systems/posting/editorial/schedule/schedule_choice.h"
 
 static void note_alerts(const posting_view_facts *facts) {
     memset(facts->order->post_told, 0, sizeof facts->order->post_told);
@@ -168,20 +171,103 @@ static bool append_whole_wait_row(const posting_view_ctx *ctx, const posting_ord
     return false;
 }
 
+static bool next_waiting(const posting_view_facts *facts, posting_order_key *cursor) {
+    posting_order_key best = {0};
+    scan_waiting_posts(facts, cursor, &best);
+    scan_waiting_pubs(facts, cursor, &best);
+    if (best.active == 0) return false;
+    *cursor = best;
+    return true;
+}
+
 static size_t collect_waiting_rows(const posting_view_ctx *ctx, size_t offset, size_t cap, posting_view_buf *buf) {
     posting_order_key cursor = {0};
     size_t emitted = 0;
-    for (size_t step = 0; emitted < cap; step++) {
-        posting_order_key best = {0};
-        scan_waiting_posts(&ctx->facts, &cursor, &best);
-        scan_waiting_pubs(&ctx->facts, &cursor, &best);
-        if (best.active == 0) break;
-        cursor = best;
+    for (size_t step = 0; emitted < cap && next_waiting(&ctx->facts, &cursor); step++) {
         if (step < offset) continue;
-        if (!append_whole_wait_row(ctx, &best, buf)) break;
+        if (!append_whole_wait_row(ctx, &cursor, buf)) break;
         emitted += 1u;
     }
     return emitted;
+}
+
+static uint32_t choose_waiting(const posting_view_facts *facts, size_t offset, posting_order_key *chosen) {
+    posting_order_key cursor = {0};
+    uint32_t count = 0u;
+    for (size_t step = 0; count < ROWS_PAGE_ROWS && next_waiting(facts, &cursor); step++) {
+        if (step < offset) continue;
+        chosen[count] = cursor;
+        count += 1u;
+    }
+    return count;
+}
+
+static bool can_approve_wait_post(const posting_view_ctx *ctx, const posts_entry *entry) {
+    const posting_ask_outlook *after;
+    uint8_t hash[EDITORIAL_HASH_BYTES];
+    if (entry == NULL || entry->state != EDITORIAL_POST_DRAFT) return false;
+    if (entry->channel == 0u || entry->channel > EDITORIAL_CHANNELS_MAX) return false;
+    after = posting_view_after_approve(ctx, entry);
+    if (after->post.will.kind == APPROVAL_WORDS_NOT_ASKED || after->post.will.kind == APPROVAL_WORDS_CANNOT) return false;
+    if (!approval_words_sheet_hash(&after->post, &ctx->scratch->judge_room.approval, hash)) return false;
+    return approval_words_sheet_why(&after->post, &ctx->scratch->judge_room.approval, hash) == POSTING_REASON_OK;
+}
+
+static void fill_wait_entry(const posting_view_ctx *ctx, const posts_entry *entry, posting_page_wait_row *row) {
+    const posting_view_facts *facts = &ctx->facts;
+    row->has_post_id = 1u;
+    memcpy(row->post_id, entry->post_id, EDITORIAL_ID_BYTES);
+    row->event_id = entry->event_id;
+    row->title = post_names_title(facts->content, entry);
+    row->channel = entry->channel;
+    row->channel_name = post_names_channel(facts->drafting, entry->channel);
+    row->text = posts_text_of(facts->posts, entry->post_id);
+    row->image_count = entry->image_count <= EDITORIAL_IMAGES_MAX ? entry->image_count : EDITORIAL_IMAGES_MAX;
+    row->image_names = (core_str_t){entry->images, (size_t)row->image_count * EDITORIAL_IMAGE_NAME_BYTES};
+    row->event_start_utc = entry->event_start_utc;
+    memcpy(row->lang, entry->lang, EDITORIAL_LANG_BYTES);
+    row->can_approve = can_approve_wait_post(ctx, entry) ? 1u : 0u;
+}
+
+static void fill_wait_due(const posting_view_facts *facts, const posting_order_key *item,
+                          const posts_entry *entry, posting_page_wait_row *row) {
+    const publications_record *rec = item->kind == POSTING_VIEW_ROW_PUB ? &facts->pubs->records[item->slot] : NULL;
+    int64_t due_utc = rec != NULL ? rec->due_utc : 0;
+    if (rec == NULL && entry != NULL && entry->state == EDITORIAL_POST_SCHEDULED_STATE) due_utc = entry->due_utc;
+    if (due_utc > 0) row->due_moment = schedule_choice_moment(facts->rules, due_utc);
+    if (rec != NULL || item->kind == POSTING_VIEW_ROW_HELD) row->has_pub_id = 1u;
+    if (row->has_pub_id != 0u) memcpy(row->pub_id, item->item_id, EDITORIAL_ID_BYTES);
+}
+
+static void gather_wait_row(const void *raw, const posting_order_key *item,
+                            posting_page_wait_row *row, posting_view_buf *text_buf) {
+    const posting_view_ctx *ctx = raw;
+    const posting_view_facts *facts = &ctx->facts;
+    const publications_record *rec = item->kind == POSTING_VIEW_ROW_PUB ? &facts->pubs->records[item->slot] : NULL;
+    const posts_entry *entry = rec == NULL ? &facts->posts->entries[item->slot] : posts_find(facts->posts, rec->post_id);
+    *row = (posting_page_wait_row){.content = facts->content,
+                                   .group = rec != NULL ? facts->order->pub_waits[item->slot] : facts->order->post_waits[item->slot],
+                                   .base_offset_s = facts->rules->zone_set != 0 ? facts->rules->zone.std_offset_s : 0};
+    memcpy(row->item_id, item->item_id, EDITORIAL_ID_BYTES);
+    if (item->kind == POSTING_VIEW_ROW_POST) row->plan = posting_view_proposal_of(ctx, entry);
+    if (entry != NULL) fill_wait_entry(ctx, entry, row);
+    else if (rec != NULL) row->channel = rec->channel;
+    fill_wait_due(facts, item, entry, row);
+    posting_view_fill_wait_row(facts, item, &row->plan, text_buf);
+}
+
+static void render_waiting_page(const posting_view_ctx *ctx, size_t total) {
+    posting_page_room room = {
+        .row_text = ctx->scratch->wait_text, .row_text_cap = sizeof ctx->scratch->wait_text,
+        .channel = ctx->scratch->wait_channel, .channel_cap = sizeof ctx->scratch->wait_channel,
+        .beginning = ctx->scratch->wait_beginning, .beginning_cap = sizeof ctx->scratch->wait_beginning,
+        .moment = ctx->scratch->wait_moment, .moment_cap = sizeof ctx->scratch->wait_moment,
+        .lang = ctx->scratch->wait_lang, .picture = &ctx->scratch->wait_picture, .parts = &ctx->scratch->wait_parts};
+    posting_page_wait_source src = {.ctx = ctx, .chosen = ctx->scratch->wait_chosen, .room = &room,
+                                    .gather = gather_wait_row, .offset = ctx->answer->revision, .total = total};
+    rows_reply reply = {.fill_data = posting_page_fill_wait, .subject = &src, .table = &posting_columns_waiting_table};
+    src.chosen_count = choose_waiting(&ctx->facts, src.offset, ctx->scratch->wait_chosen);
+    posting_view_send_reply(ctx, &reply);
 }
 
 static void append_waiting_head(posting_view_buf *buf, const posting_view_ctx *ctx, size_t total) {
@@ -197,5 +283,9 @@ void posting_view_render_waiting(const posting_view_ctx *ctx) {
     posting_view_note_waiting(&ctx->facts);
     pages.total = count_waiting(&ctx->facts);
     order_waiting(&ctx->facts, posting_view_utc(ctx->now_us));
+    if (rows_looked(ctx->answer->call.ticket.conn)) {
+        render_waiting_page(ctx, pages.total);
+        return;
+    }
     posting_view_render_pages(ctx, &pages);
 }

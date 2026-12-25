@@ -1,0 +1,39 @@
+load("@gate//rules:c.bzl", "c_library", "c_test")
+
+c_library(
+    name = "posting_page",
+    srcs = glob(["src/*.c"]),
+    headers = ["posting_page.h"],
+    deps = [
+        "//lib/view/words:words",
+        "//systems/posting/shared/posting_pictures:posting_pictures",
+    ],
+    exported_deps = [
+        "//lib/base/core:core",
+        "//lib/view/rows:rows",
+        "//systems/posting/editorial/approval_words:approval_words",
+        "//systems/posting/editorial/catalog:catalog",
+        "//systems/posting/editorial/held_words:held_words",
+        "//systems/posting/editorial/posting_columns:posting_columns",
+        "//systems/posting/editorial/posting_fields:posting_fields",
+        "//systems/posting/editorial/posting_lines:posting_lines",
+        "//systems/posting/editorial/posting_order:posting_order",
+        "//systems/posting/editorial/posting_when:posting_when",
+        "//systems/posting/shared/posting_book:posting_book",
+        "//systems/posting/shared/posting_content:posting_content",
+        "//systems/posting/shared/posting_route:posting_route",
+    ],
+    visibility = ["PUBLIC"],
+)
+
+c_test(
+    name = "posting_page_test",
+    srcs = ["tests/posting_page_test.c"],
+    deps = [
+        ":posting_page",
+        "//lib/fmt/eutime:eutime",
+        "//systems/posting/shared/posting_approval:posting_approval",
+        "//systems/posting/shared/posting_content:kit",
+        "//systems/posting/shared/posting_pictures:kit",
+    ],
+)

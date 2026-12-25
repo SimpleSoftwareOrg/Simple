@@ -6,6 +6,7 @@
 #include <stdint.h>
 
 #include "lib/base/core/str.h"
+#include "lib/mod/io/catalog/io_catalog.h"
 #include "systems/posting/editorial/catalog/editorial_catalog.h"
 #include "systems/posting/shared/posting_content/posting_content.h"
 #include "systems/posting/shared/posting_route/posting_route.h"
@@ -131,5 +132,16 @@ const char *posting_lines_gone_todo(bool is_lost, bool spares_new);
 void posting_lines_put_too_late(posting_view_buf *buf);
 void posting_lines_put_quiet_note(posting_view_buf *buf);
 void posting_lines_put_row_end(posting_view_buf *buf);
+
+uint64_t posting_lines_stream_from_hash(const uint8_t hash[IO_HASH_BYTES]);
+void posting_lines_put_blob_ref(posting_view_buf *buf, const char *label, const uint8_t hash[IO_HASH_BYTES],
+                                uint32_t bytes);
+bool posting_lines_has_looks(const posting_content_channel *channel);
+bool posting_lines_is_moved_line(ev_bytes tail, size_t start, size_t len);
+uint64_t posting_lines_messages_age_s(int64_t now_us, uint32_t waiting_count, int64_t oldest_received_utc);
+void posting_lines_put_messages(posting_view_buf *buf, int64_t now_us, uint32_t waiting_count,
+                                int64_t oldest_received_utc);
+void posting_lines_put_address(posting_view_buf *buf, core_str_t url);
+size_t posting_lines_image_name_bytes(uint32_t image_count);
 
 #endif

@@ -10,6 +10,7 @@ c_library(
     ],
     exported_deps = [
         "//lib/base/core:core",
+        "//lib/mod/io/catalog:catalog",
         "//systems/posting/editorial/catalog:catalog",
         "//systems/posting/shared/posting_content:posting_content",
         "//systems/posting/shared/posting_route:posting_route",

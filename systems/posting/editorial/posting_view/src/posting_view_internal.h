@@ -16,6 +16,7 @@
 #include "systems/posting/editorial/posting_facts/posting_facts.h"
 #include "systems/posting/editorial/posting_lines/posting_lines.h"
 #include "systems/posting/editorial/posting_order/posting_order.h"
+#include "systems/posting/editorial/posting_page/posting_page.h"
 #include "systems/posting/editorial/posting_setup/posting_setup.h"
 #include "systems/posting/editorial/posting_view/posting_view.h"
 #include "systems/posting/editorial/posts/posts.h"
@@ -69,11 +70,10 @@ unsigned char *posting_view_emit_call_reply(ev_out *out, const call_reply *event
 unsigned char *posting_view_emit_io_blob_part(ev_out *out, const io_blob_part *event, uint32_t tail_bytes);
 bool posting_view_emit_io_blob_close(ev_out *out, const io_blob_close *event);
 
+void posting_view_send_reply(const posting_view_ctx *ctx, const rows_reply *reply);
 void posting_view_send_text(const posting_view_ctx *ctx, core_str_t text, uint8_t is_error);
 bool posting_view_emit_blob(const posting_view_ctx *ctx, const unsigned char *bytes, uint32_t len,
                             uint8_t out_hash[IO_HASH_BYTES]);
-void posting_view_put_blob_ref(posting_view_buf *buf, const char *label, const uint8_t hash[IO_HASH_BYTES],
-                               uint32_t bytes);
 
 void posting_view_render_waiting(const posting_view_ctx *ctx);
 void posting_view_render_show(const posting_view_ctx *ctx);
