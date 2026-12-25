@@ -41,6 +41,8 @@ False means that this body is not sound or too long; `blockpage_close` still wri
   denied is not nothing.
 - **All sources denied**: the title and who can give access, folded or not. No foot, no "New", no line, no *Open*, no
   path of a source and no count goes out. Without its document it is "Close the night: you do not have access to this."
+- `missing` is one sentence about what is left out of the block, such as a column this person may not see. It stands with the states, is data, and a quiet
+  block that has one is drawn. A denied block does not say it.
 - The title, the foot and the line are data (`/b12/_title`, `_foot`, `_line`, `_open`), so other words leave the page as it is.
   `fresh` puts "New" behind the title. `self_titled` leaves the title to the document. Every block but the first has a line above it.
 - Pictures are counted over the whole page: `SCREENFRAME_PICTURES_MAX`.
@@ -51,8 +53,8 @@ Nothing a person has written takes the page away. Every word that is handed in i
 signs are left out except those of an emoji, a broken letter becomes `?`, and what is over the limit ends with `…`. A page without a title is "This page".
 
 An entry of the menu, a note, a button or a way without words or with an address or a name that is not sound is left out, and so is everything over the
-limit. One line at the end says so: "Left out here: 1 entry of the menu, 2 notes." That line, "Nothing now: …" and "There is nothing on this page yet." for
-a page without blocks stand in `_quiet`, which is always there.
+limit. One line at the end says so: "Left out here: 1 entry of the menu, 2 notes." That line, "Nothing now: …" and "There is nothing on this page yet."
+(or `page.empty`, the caller's own sentence) for a page without blocks stand in `_quiet`, which is always there.
 
 ## The stamp
 

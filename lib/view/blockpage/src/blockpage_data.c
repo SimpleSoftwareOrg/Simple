@@ -97,17 +97,24 @@ static void data_source(blockpage_work *work, uint32_t source) {
     core_buf_put_char(out, '}');
 }
 
-static void data_states(blockpage_work *work) {
+static void data_state(blockpage_work *work) {
     core_buf_t *out = &work->data;
+    blockpage_next(out);
+    frame_put(out, "{'text':", work->key);
+    frame_put_string(out, core_buf_str(&work->words));
+    core_buf_put_char(out, '}');
+    work->extra++;
+}
+
+static void data_states(blockpage_work *work) {
     for (uint32_t index = 0; index < work->block->source_count; index++) {
         core_buf_truncate(&work->words, 0);
-        if (!frame_source_words(&work->words, &work->view, index)) continue;
-        blockpage_next(out);
-        frame_put(out, "{'text':", work->key);
-        frame_put_string(out, core_buf_str(&work->words));
-        core_buf_put_char(out, '}');
-        work->extra++;
+        if (frame_source_words(&work->words, &work->view, index)) data_state(work);
     }
+    if (work->denied || !blockpage_says(work->block->missing)) return;
+    core_buf_truncate(&work->words, 0);
+    blockpage_clean(&work->words, work->block->missing, BLOCKPAGE_WORDS_BYTES);
+    data_state(work);
 }
 
 static void data_said(blockpage_work *work, const char *before, core_str_t words, const char *after) {

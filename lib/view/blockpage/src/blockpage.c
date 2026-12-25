@@ -132,7 +132,7 @@ blockpage_end blockpage_close(blockpage *build, core_buf_t *lines, core_arena_t 
     blockpage_end end = {.verdict = BLOCKPAGE_SPOILT};
     core_buf_truncate(lines, 0);
     if (!build->open || (!build->has_body && build->count < build->page.block_count)) return end;
-    if (!build->has_body && build->count == 0 && build->said == NULL) build->said = "There is nothing on this page yet.";
+    if (!build->has_body && build->count == 0 && build->said == NULL && !blockpage_says(build->page.empty)) build->said = "There is nothing on this page yet.";
     size_t mark = core_arena_mark(scratch);
     blockpage_work *work = blockpage_work_new(build, build->count, scratch);
     if (work != NULL) end = close_page(work, lines);

@@ -79,6 +79,15 @@ static void own_nothing(blockpage_work *work) {
     own_sentence(work);
 }
 
+static void own_said(blockpage_work *work) {
+    const blockpage *build = work->build;
+    if (build->said != NULL) {
+        core_buf_put_str(&work->words, core_str_from_cstr(build->said));
+    } else if (build->count == 0 && blockpage_says(build->page.empty)) {
+        blockpage_clean(&work->words, build->page.empty, BLOCKPAGE_WORDS_BYTES);
+    }
+}
+
 static void own_lost(blockpage_work *work, uint64_t count, const char *one, const char *many) {
     if (count == 0) return;
     core_buf_put_str(&work->words, core_str_from_cstr(core_buf_len(&work->words) == 0 ? "Left out here: " : ", "));
@@ -90,7 +99,7 @@ static void own_quiet(blockpage_work *work) {
     frame_put(&work->data, ",'quiet':[", (core_str_t){0});
     core_buf_truncate(&work->words, 0);
     own_nothing(work);
-    if (work->build->said != NULL) core_buf_put_str(&work->words, core_str_from_cstr(work->build->said));
+    own_said(work);
     own_sentence(work);
     own_lost(work, work->entries_lost, " entry of the menu", " entries of the menu");
     own_lost(work, work->notes_lost, " note", " notes");
