@@ -21,7 +21,7 @@ true for a new state, false for "stay". `CHECKRULE_QUIET` is the reason for beco
   nothing is removed either; a yes with its proof works from repair on. `checkrule_stage_may_follow(stage, asked, days, limits)`
   says whether a stage may end: only when somebody asks for the next one, and record only after 30 days. There is no way back.
 - **R4** Always to drawn needs all of: 300 runs of this version, 30 days, a chance of a catch of at most 1%, an average wait of 1
-  second or more, and fewer than two such moves in the last 7 days. A move of day 1 counts until day 7 and no longer on day 8.
+  second or more over the runs whose wait is known (without one it does not hold), and fewer than two such moves in the last 7 days. A move of day 1 counts until day 7 and no longer on day 8.
 - **R4, looks** It is looked at only when the runs reach 300, 600, 1,200, and then every 1,200. Totals come in steps, so a look
   happens when one of these numbers lies after `asked_runs` and not after `runs`. A look that says no, also because the week is
   full, is over: the next one is at the next number.
@@ -37,10 +37,11 @@ true for a new state, false for "stay". `CHECKRULE_QUIET` is the reason for beco
 
 ## What the caller gives
 
-- `runs`, `wait_ms` (sum of the waits), `catches`, `false_alarms`, `unsteady`: totals of this version. `first_day`: the day it
+- `runs`, `wait_timed` (the runs whose wait is known), `wait_ms` (the sum of these waits), `catches`, `false_alarms`, `unsteady`: totals of this version. `first_day`: the day it
   began. Days are numbers of the same calendar; without a run no day counts. `chance` is in millionths. 0 counts as not
   known, and a check whose chance is not known does not become rare.
 - `asked_runs`: the runs when this function was asked last. A caller that always gives 0 gets a look each time.
+  When the totals start again (another version, a new way of counting), it starts at 0 again.
 - `back_runs`: the runs at the last return to always.
 - `moves`: the days of the last moves to drawn, over all checks, at least all of the last 7 days. After each such answer the
   caller adds the move before it asks for the next check. A later day than `today` counts. `NULL` is fine when `move_count` is 0.

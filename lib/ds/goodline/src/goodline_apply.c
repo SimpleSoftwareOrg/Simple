@@ -7,21 +7,10 @@
 
 typedef goodline_rc (*fact_rule)(goodline *line, const goodline_fact *fact);
 
-static goodline_rc land(goodline *line, const goodline_fact *fact) {
-    goodline_landing row = {.number = fact->landing, .time_s = fact->time_s, .repair = fact->repair ? 1u : 0u};
-    if (fact->landing == 0) return GOODLINE_NOT_THE_NEXT;
-    if (line->newest != 0 && fact->landing != line->newest + 1u) return GOODLINE_NOT_THE_NEXT;
-    if (line->newest == 0) line->before = fact->landing - 1u;
-    memcpy(row.tree, fact->tree, sizeof row.tree);
-    line->landings[fact->landing % GOODLINE_LANDINGS] = row;
-    line->newest = fact->landing;
-    return GOODLINE_APPLIED;
-}
-
 static goodline_rc start_build(goodline *line, const goodline_fact *fact) {
-    goodline_landing *row = &line->landings[fact->landing % GOODLINE_LANDINGS];
+    goodline_landing *row = goodline_row(line, fact->landing);
     if (line->building != 0) return GOODLINE_BUILD_RUNS;
-    if (!goodline_knows(line, fact->landing)) return GOODLINE_NO_SUCH_LANDING;
+    if (row == 0) return GOODLINE_NO_SUCH_LANDING;
     if (row->answer == GOODLINE_BUILT) return GOODLINE_BUILT_ALREADY;
     if (fact->landing > goodline_farthest(line)) return GOODLINE_TOO_FAR;
     row->fresh = 1;
@@ -40,22 +29,26 @@ static void doubt(goodline *line) {
     for (uint32_t index = 0; index < GOODLINE_LANDINGS; index++) line->landings[index].fresh = 0;
 }
 
+static goodline_rc doubt_forgotten_good(goodline *line, uint32_t landing) {
+    const goodline_landing *oldest = goodline_at(line, goodline_oldest_rank(line));
+    bool is_forgotten = line->landed > GOODLINE_LANDINGS && landing < oldest->number;
+    if (landing == 0 || landing != line->good || !is_forgotten) return GOODLINE_NO_SUCH_LANDING;
+    if (line->doubted != 0) return GOODLINE_NO_ANSWER;
+    doubt(line);
+    return GOODLINE_APPLIED;
+}
+
 static goodline_rc withdraw(goodline *line, const goodline_fact *fact) {
-    goodline_landing *row = &line->landings[fact->landing % GOODLINE_LANDINGS];
-    bool is_good = fact->landing != 0 && fact->landing == line->good;
-    if (goodline_knows(line, fact->landing)) {
-        if (row->answer != GOODLINE_BUILT) return GOODLINE_NO_ANSWER;
-        row->answer = GOODLINE_ANSWER_GONE;
-        row->red_marks = 0;
-        row->held = 0;
-        row->unnamed = 0;
-        memset(row->named, 0, sizeof row->named);
-        for (uint32_t index = 0; index < GOODLINE_MARKS; index++) goodline_lose_green(line, index, fact->landing);
-    } else {
-        if (!is_good) return GOODLINE_NO_SUCH_LANDING;
-        if (line->doubted != 0) return GOODLINE_NO_ANSWER;
-    }
-    if (is_good) doubt(line);
+    goodline_landing *row = goodline_row(line, fact->landing);
+    if (row == 0) return doubt_forgotten_good(line, fact->landing);
+    if (row->answer != GOODLINE_BUILT) return GOODLINE_NO_ANSWER;
+    row->answer = GOODLINE_ANSWER_GONE;
+    row->red_marks = 0;
+    row->held = 0;
+    row->unnamed = 0;
+    memset(row->named, 0, sizeof row->named);
+    if (row->number == line->good && goodline_same_tree(row->tree, line->good_tree)) doubt(line);
+    for (uint32_t index = 0; index < GOODLINE_MARKS; index++) goodline_lose_green(line, index, fact->landing);
     return GOODLINE_APPLIED;
 }
 
@@ -72,12 +65,14 @@ void goodline_settle(goodline *line) {
         if (row->number > best) best = row->number;
     }
     if (line->doubted != 0 || best == line->good) return;
+    line->stands = GOODLINE_GOOD_BY_BUILD;
     line->good = best;
-    memcpy(line->good_tree, line->landings[best % GOODLINE_LANDINGS].tree, sizeof line->good_tree);
+    line->good_rank = goodline_rank(line, best);
+    memcpy(line->good_tree, goodline_at(line, line->good_rank)->tree, sizeof line->good_tree);
 }
 
 static const fact_rule rules[] = {
-    [GOODLINE_LANDED] = land,
+    [GOODLINE_LANDED] = goodline_land,
     [GOODLINE_BUILD_STARTED] = start_build,
     [GOODLINE_BUILD_ENDED] = goodline_end_build,
     [GOODLINE_BUILD_LOST] = lose_build,
@@ -85,6 +80,8 @@ static const fact_rule rules[] = {
     [GOODLINE_MARK_GONE] = goodline_end_mark,
     [GOODLINE_RED_CLEARED] = goodline_clear_red,
     [GOODLINE_WITHDRAWN] = withdraw,
+    [GOODLINE_LATEST_MOVED] = goodline_move_latest,
+    [GOODLINE_GOOD_MOVED] = goodline_move_good,
 };
 
 goodline_rc goodline_apply(goodline *line, const goodline_fact *fact) {

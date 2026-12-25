@@ -13,6 +13,7 @@ typedef struct fuzz_input {
     uint64_t yes;
     uint64_t proof;
     uint32_t runs;
+    uint32_t wait_timed;
     uint32_t asked_runs;
     uint32_t back_runs;
     uint32_t first_day;
@@ -50,7 +51,8 @@ static void bring_figures_near(void) {
     g_input.false_alarms %= FEW;
     g_input.unsteady %= FEW;
     g_input.chance %= WAITS * 6;
-    g_input.wait_ms = (uint64_t)g_input.runs * (g_input.wait_ms % WAITS);
+    g_input.wait_timed = g_input.bits / 8 % 4 == 0 ? g_input.runs : g_input.wait_timed % (g_input.runs + 1);
+    g_input.wait_ms = (uint64_t)g_input.wait_timed * (g_input.wait_ms % WAITS);
 }
 
 static void bring_facts_near(void) {
@@ -91,11 +93,14 @@ static bool old_enough(uint32_t days) {
     return g_input.runs != 0 && g_input.today >= (uint64_t)g_input.first_day + days;
 }
 
+static bool waits_long(void) {
+    return g_input.wait_timed != 0 && g_input.wait_ms >= (uint64_t)g_input.wait_timed * 1000;
+}
+
 static bool earns_rare(void) {
     bool ready = g_input.group == 1 && g_input.stage == 4 && g_input.share != 0 && g_input.share <= PER_EDIT;
     bool quiet = g_input.chance != 0 && g_input.chance <= 10000;
-    bool waits = g_input.wait_ms >= (uint64_t)g_input.runs * 1000;
-    return ready && quiet && waits && old_enough(30) && passed_a_look() && week_has_room();
+    return ready && quiet && waits_long() && old_enough(30) && passed_a_look() && week_has_room();
 }
 
 static bool earns_always(void) {
@@ -153,6 +158,7 @@ static checkrule_facts facts_of(void) {
 static checkrule_figures figures_of(void) {
     return (checkrule_figures){.wait_ms = g_input.wait_ms,
                                .runs = g_input.runs,
+                               .wait_timed = g_input.wait_timed,
                                .asked_runs = g_input.asked_runs,
                                .back_runs = g_input.back_runs,
                                .first_day = g_input.first_day,

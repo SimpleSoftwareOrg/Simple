@@ -28,6 +28,13 @@ good tiles(4:t0,3:t1,2:t2,1:t3,1:t4,1:t5,1:t6,1:t7)
 good column(500:tiles(1:a),500:tiles(2:b))
 good tabs(a,b);phone(b)
 good left(280:tabs(a));tabs(b,c);phone(c,a,b)
+good left(320:column(540:tabs(foryou,later),460:tabs(news,answered)));right(352:column(533:tabs(agents,myitems),205:tabs(accounts),262:tabs(machines,landing)));tabs(decision,talk,item);phone(foryou,news,agents,accounts,machines)
+good left(320:column(540:tabs(foryou,later),460:tabs(news,answered)));row(480:tabs(decision,talk,item),520:column(560:tabs(look,trace),440:tabs(code,checks,cost)))
+good left(320:column(600:tabs(foryou,later),400:tabs(news,answered)));bottom(-240:tabs(agents,item,code));tabs(decision,talk)
+good left(320:column(540:tabs(foryou,later),460:tabs(news,answered)));row(340:tabs(decision,talk,item),660:tabs(drawings))
+good left(-320:tabs(foryou,finds));right(352:column(520:tabs(plan,goal),480:tabs(files,limits)));column(560:tabs(work,agents,landing),440:tabs(log,talk,item))
+good left(320:tabs(versions,landing));right(424:column(620:tabs(trace),380:tabs(usage,finds)));column(680:tabs(release,item),320:tabs(live,log))
+good left(-320:tabs(foryou,news));column(610:row(600:tabs(accounts,tokens,keys),400:tabs(account)),390:row(600:tabs(machines,disks),400:tabs(machine,people)))
 bad word row
 bad word tabs
 bad word tabs(runs

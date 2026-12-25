@@ -6,7 +6,7 @@
 
 #include "lib/view/acttable/acttable.h"
 
-enum { SHAPES = 16, OFTEN = 4, FEW = 3, SETS = 128, ACTS = 14, REACHES = 6, KINDS = 5, QUESTIONS = 9, WHYS = 6 };
+enum { SHAPES = 17, OFTEN = 4, FEW = 3, SETS = 128, ACTS = 14, REACHES = 6, KINDS = 5, QUESTIONS = 9, WHYS = 6 };
 
 typedef struct shape {
     uint32_t question;
@@ -34,8 +34,9 @@ typedef struct fuzz_input {
 } fuzz_input;
 
 static const shape g_shapes[SHAPES] = {
-    {1, 9, 6, 2}, {2, 1, 8, 2}, {3, 1, 6, 3},  {3, 0, 6, 1},  {4, 7, 4, 2},  {5, 2, 4, 2}, {5, 3, 4, 2}, {5, 4, 4, 2},
-    {5, 5, 4, 2}, {5, 6, 2, 2}, {5, 10, 4, 2}, {5, 11, 4, 2}, {6, 0, 4, 1}, {0, 8, 4, 2}, {0, 0, 1, 1}, {0, 0, 16, 1},
+    {1, 9, 6, 2}, {2, 1, 8, 2}, {3, 1, 14, 3}, {3, 0, 14, 1},  {4, 7, 4, 2},  {5, 2, 4, 2}, {5, 3, 4, 2}, {5, 4, 4, 2},
+    {5, 5, 4, 2}, {5, 6, 2, 2}, {5, 10, 4, 2}, {5, 11, 4, 2}, {6, 0, 4, 1}, {7, 12, 4, 2}, {0, 8, 4, 2}, {0, 0, 1, 1},
+    {0, 0, 16, 1},
 };
 
 int LLVMFuzzerTestOneInput(const uint8_t *data, size_t size);

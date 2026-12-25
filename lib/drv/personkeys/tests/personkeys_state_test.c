@@ -31,8 +31,8 @@ static const saved_state *state_now(void) {
 
 static void two_people(ctest_t *test) {
     CHECK(test, personkeys_kit_fresh());
-    CHECK_EQ_I64(test, personkeys_make(personkeys_kit_store(), personkeys_kit_person(7)), PERSONKEYS_OK);
-    CHECK_EQ_I64(test, personkeys_make(personkeys_kit_store(), personkeys_kit_person(8)), PERSONKEYS_OK);
+    CHECK_EQ_I64(test, personkeys_make(personkeys_kit_store(), personkeys_kit_person(7), PERSONKEYS_KIT_NOW), PERSONKEYS_OK);
+    CHECK_EQ_I64(test, personkeys_make(personkeys_kit_store(), personkeys_kit_person(8), PERSONKEYS_KIT_NOW), PERSONKEYS_OK);
     CHECK_EQ_I64(test, personkeys_kit_seal(personkeys_kit_person(7), PERSONSEAL_NAME, ada_name, &lines[0]), PERSONKEYS_OK);
     CHECK_EQ_I64(test, personkeys_kit_seal(personkeys_kit_person(8), PERSONSEAL_NAME, ben_name, &lines[1]), PERSONKEYS_OK);
     memset(&saved, 0, sizeof saved);
@@ -44,7 +44,7 @@ static void two_people(ctest_t *test) {
 static void t_older_state(ctest_t *test) {
     two_people(test);
     saved_state older = saved;
-    CHECK_EQ_I64(test, personkeys_destroy(personkeys_kit_store(), personkeys_kit_person(7)), PERSONKEYS_OK);
+    CHECK_EQ_I64(test, personkeys_destroy(personkeys_kit_store(), personkeys_kit_person(7), PERSONKEYS_KIT_NOW), PERSONKEYS_OK);
     CHECK_EQ_STR(test, state_now()->names[0], "");
     CHECK_EQ_STR(test, state_now()->names[1], ben_name);
     saved = older;
@@ -57,12 +57,12 @@ static void t_each_erasure_counts(ctest_t *test) {
     personkeys *store = personkeys_kit_store();
     two_people(test);
     CHECK_EQ_U64(test, personkeys_erasures(store), 0);
-    CHECK_EQ_I64(test, personkeys_make(store, personkeys_kit_invitation(7)), PERSONKEYS_OK);
+    CHECK_EQ_I64(test, personkeys_make(store, personkeys_kit_invitation(7), PERSONKEYS_KIT_NOW), PERSONKEYS_OK);
     CHECK_EQ_I64(test, personkeys_change(store, personkeys_kit_person(7)), PERSONKEYS_OK);
     CHECK_EQ_U64(test, personkeys_erasures(store), 0);
-    CHECK_EQ_I64(test, personkeys_destroy(store, personkeys_kit_invitation(7)), PERSONKEYS_OK);
+    CHECK_EQ_I64(test, personkeys_destroy(store, personkeys_kit_invitation(7), PERSONKEYS_KIT_NOW), PERSONKEYS_OK);
     CHECK_EQ_U64(test, personkeys_erasures(store), 1);
-    CHECK_EQ_I64(test, personkeys_destroy(store, personkeys_kit_person(7)), PERSONKEYS_OK);
+    CHECK_EQ_I64(test, personkeys_destroy(store, personkeys_kit_person(7), PERSONKEYS_KIT_NOW), PERSONKEYS_OK);
     CHECK_EQ_U64(test, personkeys_erasures(store), 2);
     CHECK_EQ_I64(test, personkeys_kit_restart(), PERSONKEYS_OK);
     CHECK_EQ_U64(test, personkeys_erasures(store), 2);
@@ -72,10 +72,10 @@ static void t_after_a_failed_erasure(ctest_t *test) {
     personkeys *store = personkeys_kit_store();
     two_people(test);
     CHECK(test, personkeys_kit_fault(SIMFS_FAULT_NO_SPACE, 1));
-    CHECK_EQ_I64(test, personkeys_destroy(store, personkeys_kit_person(7)), PERSONKEYS_E_FILE);
+    CHECK_EQ_I64(test, personkeys_destroy(store, personkeys_kit_person(7), PERSONKEYS_KIT_NOW), PERSONKEYS_E_FILE);
     CHECK_EQ_U64(test, personkeys_erasures(store), 0);
     CHECK_EQ_I64(test, personkeys_kit_restart(), PERSONKEYS_OK);
-    CHECK_EQ_I64(test, personkeys_destroy(store, personkeys_kit_person(8)), PERSONKEYS_OK);
+    CHECK_EQ_I64(test, personkeys_destroy(store, personkeys_kit_person(8), PERSONKEYS_KIT_NOW), PERSONKEYS_OK);
     CHECK_EQ_STR(test, state_now()->names[0], ada_name);
     CHECK_EQ_STR(test, state_now()->names[1], "");
 }

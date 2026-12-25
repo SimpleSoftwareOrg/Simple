@@ -87,6 +87,30 @@ static void t_each_figure_counts_at_its_edge(ctest_t *test) {
     CHECK(test, checkrule_kit_stays(&given, CHECKRULE_SHORT_WAIT));
 }
 
+static void t_an_unknown_wait_does_not_make_a_check_cheap(ctest_t *test) {
+    checkrule_kit_case given = checkrule_kit_good();
+    given.figures.runs = 400;
+    given.figures.wait_timed = 40;
+    given.figures.wait_ms = 60000;
+    CHECK(test, becomes_drawn(&given));
+    given.figures.wait_ms = 40000;
+    CHECK(test, becomes_drawn(&given));
+    given.figures.wait_ms--;
+    CHECK(test, checkrule_kit_stays(&given, CHECKRULE_SHORT_WAIT));
+}
+
+static void t_no_known_wait_is_a_short_wait(ctest_t *test) {
+    checkrule_kit_case given = checkrule_kit_good();
+    given.figures.wait_timed = 0;
+    CHECK(test, checkrule_kit_stays(&given, CHECKRULE_SHORT_WAIT));
+    given.figures.wait_ms = 0;
+    CHECK(test, checkrule_kit_stays(&given, CHECKRULE_SHORT_WAIT));
+    given.limits.drawn_wait_ms = 0;
+    CHECK(test, checkrule_kit_stays(&given, CHECKRULE_SHORT_WAIT));
+    given.figures.wait_timed = 1;
+    CHECK(test, becomes_drawn(&given));
+}
+
 static void t_a_look_before_enough_runs_is_no_look(ctest_t *test) {
     checkrule_kit_case given = checkrule_kit_good();
     checkrule_kit_case empty = {.limits = {.start_share = 1}};
@@ -177,6 +201,8 @@ CTEST_SUITE("checkrule_rare",
             {"r3_nothing_becomes_rarer_while_we_only_record", t_nothing_becomes_rarer_while_we_only_record},
             {"r3_only_in_switch_and_with_that_reason", t_only_in_switch_and_with_that_reason},
             {"r4_each_figure_counts_at_its_edge", t_each_figure_counts_at_its_edge},
+            {"r4_an_unknown_wait_does_not_make_a_check_cheap", t_an_unknown_wait_does_not_make_a_check_cheap},
+            {"r4_no_known_wait_is_a_short_wait", t_no_known_wait_is_a_short_wait},
             {"r4_a_look_before_enough_runs_is_no_look", t_a_look_before_enough_runs_is_no_look},
             {"r4_looks_happen_only_at_300_600_1200", t_looks_happen_only_at_300_600_1200},
             {"r4_a_figure_that_is_good_at_350_waits_for_600", t_a_figure_that_is_good_at_350_waits_for_600},

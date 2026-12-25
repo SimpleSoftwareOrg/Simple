@@ -98,12 +98,13 @@ static const pageaddress_row *parent_row(const pageaddress_row *rows, uint16_t c
 
 static pageaddress_fault parent_fault(const pageaddress_row *rows, uint16_t count, const pageaddress_row *row) {
     const pageaddress_row *current = row;
-    for (uint16_t step = 0; step <= count; step++) {
-        if (current->parent == NULL) return PAGEADDRESS_SOUND;
+    if (row->parent != NULL && parent_row(rows, count, row->parent) == NULL) return PAGEADDRESS_NO_PARENT;
+    for (uint16_t step = 0; step < count; step++) {
+        if (current == NULL || current->parent == NULL) return PAGEADDRESS_SOUND;
         current = parent_row(rows, count, current->parent);
-        if (current == NULL) return PAGEADDRESS_NO_PARENT;
+        if (current == row) return PAGEADDRESS_CIRCLE;
     }
-    return PAGEADDRESS_CIRCLE;
+    return PAGEADDRESS_SOUND;
 }
 
 static pageaddress_fault row_alone(const pageaddress_row *row) {

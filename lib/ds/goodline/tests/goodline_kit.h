@@ -20,6 +20,8 @@ goodline_rc goodline_kit_gone(goodline *line, uint32_t check, uint32_t landing);
 goodline_rc goodline_kit_clear(goodline *line, uint32_t check, uint32_t landing);
 goodline_rc goodline_kit_since(goodline *line, uint32_t check, uint32_t landing, uint32_t since);
 goodline_rc goodline_kit_withdraw(goodline *line, uint32_t landing);
+goodline_rc goodline_kit_outside(goodline *line, uint32_t number);
+goodline_rc goodline_kit_good(goodline *line, uint32_t number, uint8_t sign);
 goodline_mark goodline_kit_of(const goodline *line, uint32_t check);
 
 #endif

@@ -1,0 +1,871 @@
+# One log, told in stories. Fields that are 0 are left out. d:x is a digest, n:x the number of a name, other words in a row are names.
+# Behind | stand the rows, a comma between two: a red is check/status/modes/machine, a row of a proof is tree/path/test/fits; <64> means 64 rows.
+# A line with > is a record of another catalog, shortened. A line with = says what the folds hold then: buildbook, tellbook, provebook, nightbook.
+## An edit is red, repaired, and goes on to `ws done`
+> 900 version_read digest=d:V1
+> 1010 opened version=900
+> 1100 called workspace=1010
+> 1130 edit_judged workspace=1010 edit=1 version=900 digest=d:T1
+# the folder engine is asked; its order is stored, then `planwork.work_asked` with own 1200
+> 1195 tick
+1200 asked key=d:k1 tree=d:T1 question=d:q1 required=d:F1 workspace=1010 edit=1 version=900 against=900 work=n:w1 project=1 question_bytes=633 kind=1 use=1 modes=3 part=1 parts=1 why=1 try=1 changed=3 targets=2
+= waits d:k1 1200
+> 1296 work_answered own=1200 outcome=1 result=d:a1
+1298 returned answer=d:a1 details=d:l1 asked=1200 own=1200
+1300 answered key=d:k1 answer=d:a1 details=d:l1 engine=d:quick image=d:i1 asked=1200 work=n:w1 peak_bytes=900000000 required=2 covered=2 red=1 ran=2 touched=2 waited_ms=300 first_red_ms=1200 ended_ms=1700 project=1 reds=1 verdict=2 level=2 engine_class=1 made=1 kind=1 use=1 tries=1 why=1 | x_test/1/3
+1310 told workspace=1010 call=1100 about=1300 edit=1 what=1 said=2
+> 1320 answered call=1100 end=1
+# the first red on this version: was it red before? Compared with nothing, for nobody alone
+> 1325 tick
+1330 asked key=d:k2 tree=d:V1 question=d:q2 required=d:F1 version=900 serves=1200 work=n:w1 project=1 question_bytes=633 kind=1 use=1 modes=3 part=1 parts=1 why=5 try=1 targets=2
+> 1336 work_answered own=1330 outcome=1 result=d:a2
+1338 returned answer=d:a2 details=d:l2 asked=1330 own=1330
+1340 answered key=d:k2 answer=d:a2 details=d:l2 engine=d:quick image=d:i1 asked=1330 work=n:w1 required=2 covered=2 stored=2 touched=900 ended_ms=90 project=1 verdict=1 level=2 engine_class=1 made=1 kind=1 use=1 tries=1 why=5
+# it was green: the red is the agent's own, and nothing has to be corrected
+= untold 1010 -
+> 1500 called workspace=1010
+> 1530 edit_judged workspace=1010 edit=2 version=900 digest=d:T2
+> 1595 tick
+1600 asked key=d:k3 tree=d:T2 question=d:q3 required=d:F1 workspace=1010 edit=2 version=900 against=900 work=n:w1 project=1 question_bytes=633 kind=1 use=1 modes=3 part=1 parts=1 why=1 try=1 changed=1 targets=2
+> 1606 work_answered own=1600 outcome=1 result=d:a3
+1608 returned answer=d:a3 details=d:l3 asked=1600 own=1600
+1610 answered key=d:k3 answer=d:a3 details=d:l3 engine=d:quick image=d:i1 asked=1600 work=n:w1 required=2 covered=2 ran=2 touched=2 waited_ms=40 ended_ms=1600 project=1 verdict=1 level=2 engine_class=1 made=1 kind=1 use=1 tries=1 why=1
+1620 told workspace=1010 call=1500 about=1610 edit=2 what=1 said=1
+# green, so the direct parents. Nothing changed since the last question
+> 1625 tick
+1630 asked key=d:k4 tree=d:T2 question=d:q4 required=d:F1 workspace=1010 edit=2 version=900 against=900 work=n:w2 project=1 question_bytes=634 kind=2 use=1 modes=3 part=1 parts=1 why=2 try=1 targets=2
+> 1700 version_read digest=d:V2
+> 1705 line_seen line=1 version=1700
+# "done" comes, and latest is another version by now: would it fit there?
+> 1707 done_said workspace=1010 edit=2
+1710 fit_wanted workspace=1010 edit=2 version=1700
+> 1715 answered call=1500 end=1
+> 1720 fitted workspace=1010 edit=2 version=1700 wanted=1710 result=1 digest=d:L2
+1730 asked key=d:k5 tree=d:L2 question=d:q5 required=d:F1 workspace=1010 edit=2 version=1700 against=1700 work=n:w2 project=1 question_bytes=634 kind=2 use=2 modes=3 part=1 parts=1 why=4 try=1 targets=2
+# a landing hangs on it: first the list, from another program than the judge
+> 1735 tick
+1740 asked key=d:k6 tree=d:L2 question=d:q6 workspace=1010 edit=2 version=1700 against=1700 serves=1730 work=n:w4 project=1 question_bytes=636 kind=4 use=1 modes=3 part=1 parts=1 why=4 try=1 helps=1
+> 1746 work_answered own=1630 outcome=1 result=d:a4
+1748 returned answer=d:a4 details=d:l4 asked=1630 own=1630
+1750 answered key=d:k4 answer=d:a4 details=d:l4 engine=d:quick image=d:i1 asked=1630 work=n:w2 required=66 covered=66 ran=60 stored=6 touched=2 waited_ms=40 ended_ms=14000 project=1 verdict=1 level=2 engine_class=1 made=1 kind=2 use=1 tries=1 why=2
+> 1756 work_answered own=1740 outcome=1 result=d:a6
+1758 returned answer=d:a6 details=d:N5 asked=1740 own=1740
+1760 answered key=d:k6 answer=d:a6 details=d:N5 engine=d:quick image=d:i1 asked=1740 work=n:w4 required=66 covered=66 ran=66 touched=2 waited_ms=40 ended_ms=60 project=1 verdict=1 level=2 engine_class=1 made=1 kind=4 use=1 tries=1 why=4
+# 33 names in 2 modes: 66. The list is taken up in a step of its own: 1769 names it, so its handler may open it.
+# Two parts, each with the digest of the whole list. The second text is longer than 8 KiB: first the blob, then the question
+> 1765 tick
+1769 list_taken list=d:N5 asked=1730 answered=1760 what=1
+1770 asked key=d:k7 tree=d:L2 question=d:q7 required=d:N5 workspace=1010 edit=2 version=1700 against=1700 serves=1730 work=n:w5 project=1 question_bytes=1300 kind=2 use=2 modes=3 part=1 parts=2 why=4 try=1 helps=2 targets=34
+> 1775 blob_stored stream=7078
+1780 asked key=d:k8 tree=d:L2 question=d:q8 required=d:N5 workspace=1010 edit=2 version=1700 against=1700 serves=1730 work=n:w6 project=1 kind=2 use=2 modes=3 part=2 parts=2 why=4 try=1 helps=2 targets=32
+> 1796 work_answered own=1780 outcome=1 result=d:a8
+1798 returned answer=d:a8 details=d:l8 asked=1780 own=1780
+1800 answered key=d:k8 answer=d:a8 details=d:l8 engine=d:buck image=d:i1 asked=1780 work=n:w6 required=32 covered=32 ran=32 touched=2 waited_ms=900 ended_ms=70000 project=1 verdict=1 level=2 engine_class=2 made=1 kind=2 use=2 tries=1 why=4
+> 1806 work_answered own=1770 outcome=1 result=d:a7
+1808 returned answer=d:a7 details=d:l7 asked=1770 own=1770
+1810 answered key=d:k7 answer=d:a7 details=d:l7 engine=d:buck image=d:i1 asked=1770 work=n:w5 required=34 covered=34 ran=34 touched=2 waited_ms=800 ended_ms=81000 project=1 checks=12 verdict=1 level=2 engine_class=2 made=1 kind=2 use=2 tries=1 why=4
+> 1815 tick
+1820 answered key=d:k5 engine=d:buck image=d:i1 asked=1730 work=n:w2 required=66 covered=66 ran=66 touched=2 waited_ms=2900 ended_ms=81000 project=1 checks=12 verdict=1 level=2 engine_class=2 made=3 kind=2 use=2 why=4
+> 1900 called workspace=1010
+1910 told workspace=1010 call=1900 about=1750 edit=2 what=1 said=1
+1920 told workspace=1010 call=1900 about=1820 edit=2 what=1 said=1
+> 1930 answered call=1900 end=1
+= book d:k5 1820
+= untold 1010 -
+## Two agents ask the same, one leaves, a third one comes later
+> 2010 opened version=1700
+> 2020 opened version=1700
+> 2100 called workspace=2010
+> 2110 edit_judged workspace=2010 edit=1 version=1700 digest=d:T5
+> 2120 called workspace=2020
+> 2130 edit_judged workspace=2020 edit=1 version=1700 digest=d:T5
+> 2195 tick
+2200 asked key=d:kA tree=d:T5 question=d:qA required=d:F2 workspace=2010 edit=1 version=1700 against=1700 work=n:w7 project=1 question_bytes=633 kind=1 use=1 modes=3 part=1 parts=1 why=1 try=1 changed=1 targets=2
+2210 asked key=d:kA tree=d:T5 question=d:qA required=d:F2 workspace=2020 edit=1 version=1700 against=1700 work=n:w7 project=1 question_bytes=633 kind=1 use=1 modes=3 part=1 parts=1 why=1 try=1 changed=1 targets=2
+2220 joined asked=2210 with=2200 waiting=2
+= waits d:kA 2200,2210
+# the first one writes on; the build goes on for the second one
+> 2230 answered call=2100 end=1
+> 2240 called workspace=2010
+> 2250 edit_judged workspace=2010 edit=2 version=1700 digest=d:T6
+2260 cancelled asked=2200 edit=2 why=1
+= waits d:kA 2210
+> 2265 tick
+2270 asked key=d:kB tree=d:T6 question=d:qB required=d:F2 workspace=2010 edit=2 version=1700 against=1700 work=n:w7 project=1 question_bytes=633 kind=1 use=1 modes=3 part=1 parts=1 why=1 try=1 changed=2 targets=2
+> 2296 work_answered own=2200 outcome=1 result=d:aA
+2298 returned answer=d:aA details=d:lA asked=2200 own=2200
+2300 answered key=d:kA answer=d:aA details=d:lA engine=d:quick image=d:i1 asked=2200 work=n:w7 required=2 covered=2 red=2 ran=2 touched=1 waited_ms=30 first_red_ms=800 ended_ms=900 project=1 reds=2 verdict=2 level=2 engine_class=1 made=1 kind=1 use=1 tries=1 why=1 | y_test/4/3 , structure/5/0
+2310 told workspace=2020 call=2120 about=2300 edit=1 what=1 said=2
+> 2320 answered call=2120 end=1
+# a third workspace with the same tree: nothing is built
+> 2400 opened version=1700
+> 2410 called workspace=2400
+> 2420 edit_judged workspace=2400 edit=1 version=1700 digest=d:T5
+> 2425 tick
+2430 asked key=d:kA tree=d:T5 question=d:qA required=d:F2 workspace=2400 edit=1 version=1700 against=1700 work=n:w7 project=1 question_bytes=633 kind=1 use=1 modes=3 part=1 parts=1 why=1 try=1 changed=1 targets=2
+2440 answered key=d:kA answer=d:aA details=d:lA engine=d:quick image=d:i1 waited_ms=4294967295 asked=2430 repeats=2300 work=n:w7 required=2 covered=2 red=2 stored=2 touched=1 project=1 reds=2 verdict=2 level=2 engine_class=1 made=2 kind=1 use=1 why=1 | y_test/4/3 , structure/5/0
+2450 told workspace=2400 call=2410 about=2440 edit=1 what=1 said=2
+> 2460 answered call=2410 end=1
+> 2470 closed workspace=2010
+2480 cancelled asked=2270 why=2
+> 2490 answered call=2240 end=1
+= waits d:kB -
+## Two agents hear the same green, and the second one no longer fits the latest
+> 2500 opened version=1700
+> 2505 opened version=1700
+> 2510 called workspace=2500
+> 2515 edit_judged workspace=2500 edit=1 version=1700 digest=d:TA
+> 2520 called workspace=2505
+> 2525 edit_judged workspace=2505 edit=1 version=1700 digest=d:TA
+> 2530 tick
+2535 asked key=d:kg1 tree=d:TA question=d:qg1 required=d:F2 workspace=2500 edit=1 version=1700 against=1700 work=n:wK project=1 question_bytes=633 kind=1 use=1 modes=3 part=1 parts=1 why=1 try=1 changed=1 targets=2
+2540 asked key=d:kg1 tree=d:TA question=d:qg1 required=d:F2 workspace=2505 edit=1 version=1700 against=1700 work=n:wK project=1 question_bytes=633 kind=1 use=1 modes=3 part=1 parts=1 why=1 try=1 changed=1 targets=2
+2545 joined asked=2540 with=2535 waiting=2
+> 2556 work_answered own=2535 outcome=1 result=d:ag1
+2558 returned answer=d:ag1 details=d:lg1 asked=2535 own=2535
+2560 answered key=d:kg1 answer=d:ag1 details=d:lg1 engine=d:quick image=d:i1 asked=2535 work=n:wK required=2 covered=2 ran=2 touched=1 ended_ms=900 project=1 verdict=1 level=2 engine_class=1 made=1 kind=1 use=1 tries=1 why=1
+2565 told workspace=2500 call=2510 about=2560 edit=1 what=1 said=1
+2570 told workspace=2505 call=2520 about=2560 edit=1 what=1 said=1
+> 2575 answered call=2510 end=1
+> 2580 answered call=2520 end=1
+> 2600 version_read digest=d:V7
+> 2605 line_seen line=1 version=2600
+2610 fit_wanted workspace=2505 edit=1 version=2600
+> 2620 fitted workspace=2505 edit=1 version=2600 wanted=2610 result=1 digest=d:LA
+2630 asked key=d:kg2 tree=d:LA question=d:qg2 required=d:F2 workspace=2505 edit=1 version=2600 against=2600 work=n:wK project=1 question_bytes=633 kind=1 use=1 modes=3 part=1 parts=1 why=3 try=1 targets=2
+> 2646 work_answered own=2630 outcome=1 result=d:ag2
+2648 returned answer=d:ag2 details=d:lg2 asked=2630 own=2630
+2650 answered key=d:kg2 answer=d:ag2 details=d:lg2 engine=d:quick image=d:i1 asked=2630 work=n:wK required=2 covered=2 red=1 ran=2 touched=1 first_red_ms=700 ended_ms=900 project=1 reds=1 verdict=2 level=2 engine_class=1 made=1 kind=1 use=1 tries=1 why=3 | x_test/1/3
+# 2560 names 2535, the first asker. That 2505 had this green too is seen by the key of 2540
+> 2660 called workspace=2505
+2665 told workspace=2505 call=2660 about=2650 edit=1 what=1 said=3
+> 2670 answered call=2660 end=1
+## A machine fails three times, with a restart and a late joiner
+> 3010 opened version=1700
+> 3100 called workspace=3010
+> 3110 edit_judged workspace=3010 edit=1 version=1700 digest=d:T7
+> 3195 tick
+3200 asked key=d:kC tree=d:T7 question=d:qC required=d:F3 workspace=3010 edit=1 version=1700 against=1700 work=n:w8 project=1 question_bytes=633 kind=1 use=1 modes=3 part=1 parts=1 why=1 try=1 changed=1 targets=2
+> 3205 work_answered own=3200 outcome=3
+3210 asked key=d:kC tree=d:T7 question=d:qC required=d:F3 workspace=3010 edit=1 version=1700 against=1700 first_try=3200 work=n:w8 project=1 kind=1 use=1 modes=3 part=1 parts=1 why=1 try=2 changed=1 targets=2
+# kill -9 and start: one question, second try, own number 3210 at the planner
+= waits d:kC 3200
+> 3220 opened version=1700
+> 3230 called workspace=3220
+> 3240 edit_judged workspace=3220 edit=1 version=1700 digest=d:T7
+> 3245 tick
+3250 asked key=d:kC tree=d:T7 question=d:qC required=d:F3 workspace=3220 edit=1 version=1700 against=1700 work=n:w8 project=1 question_bytes=633 kind=1 use=1 modes=3 part=1 parts=1 why=1 try=1 changed=1 targets=2
+3260 joined asked=3250 with=3200 waiting=2
+> 3265 work_answered own=3210 outcome=3
+3270 asked key=d:kC tree=d:T7 question=d:qC required=d:F3 workspace=3010 edit=1 version=1700 against=1700 first_try=3200 work=n:w8 project=1 kind=1 use=1 modes=3 part=1 parts=1 why=1 try=3 changed=1 targets=2
+# the third time the engine itself writes "machine fault" into its answer
+> 3295 work_answered own=3270 outcome=1 result=d:aC
+3298 returned answer=d:aC details=d:lC asked=3200 own=3270
+3300 answered key=d:kC answer=d:aC details=d:lC engine=d:quick image=d:i1 asked=3200 work=n:w8 waited_ms=9000 ended_ms=60000 project=1 verdict=4 level=2 engine_class=1 made=1 fault=1 kind=1 use=1 tries=3 why=1
+3310 told workspace=3010 call=3100 about=3300 edit=1 what=1 said=7
+3320 told workspace=3220 call=3230 about=3300 edit=1 what=1 said=7
+> 3330 answered call=3100 end=1
+> 3340 answered call=3230 end=1
+= book d:kC -
+## A result between two calls, and a call that was cut off
+> 4010 opened version=1700
+> 4100 called workspace=4010
+> 4110 edit_judged workspace=4010 edit=1 version=1700 digest=d:T8
+> 4195 tick
+4200 asked key=d:kD tree=d:T8 question=d:qD required=d:F4 workspace=4010 edit=1 version=1700 against=1700 work=n:w9 project=1 question_bytes=633 kind=1 use=1 modes=3 part=1 parts=1 why=1 try=1 changed=1 targets=2
+# two seconds are over, the write returns without a result
+> 4210 answered call=4100 end=1
+> 4296 work_answered own=4200 outcome=1 result=d:aD
+4298 returned answer=d:aD details=d:lD asked=4200 own=4200
+4300 answered key=d:kD answer=d:aD details=d:lD engine=d:quick image=d:i1 asked=4200 work=n:w9 required=2 covered=2 red=70 ran=2 touched=3 waited_ms=2000 first_red_ms=400 ended_ms=5000 project=1 reds=64 verdict=2 level=2 engine_class=1 made=1 kind=1 use=1 tries=1 why=1 | <64>
+> 4310 called workspace=4010
+> 4320 edit_judged workspace=4010 edit=2 version=1700 digest=d:T9
+> 4325 tick
+4330 asked key=d:kE tree=d:T9 question=d:qE required=d:F4 workspace=4010 edit=2 version=1700 against=1700 work=n:w9 project=1 question_bytes=633 kind=1 use=1 modes=3 part=1 parts=1 why=1 try=1 changed=32 targets=2
+# two seconds are over. "For edit 1, you are at 2: red" is stored, and then the client is gone
+> 4335 tick
+4340 told workspace=4010 call=4310 about=4300 edit=2 what=1 said=2
+= untold 4010 -
+> 4350 answered call=4310 end=5
+= untold 4010 4300
+# only a text changed, and no build file names it: nothing touched, and no more steps
+> 4356 work_answered own=4330 outcome=1 result=d:aE
+4358 returned answer=d:aE details=d:lE asked=4330 own=4330
+4360 answered key=d:kE answer=d:aE details=d:lE engine=d:quick image=d:i1 asked=4330 work=n:w9 required=2 ended_ms=12 project=1 verdict=3 reason=8 level=2 engine_class=1 made=1 kind=1 use=1 tries=1 why=1
+> 4400 called workspace=4010
+4410 told workspace=4010 call=4400 about=4300 edit=2 what=1 said=2
+> 4420 answered call=4400 end=1
+= untold 4010 -
+= book d:kE -
+## Right, but not with the latest; both sides changed the same place
+> 5010 opened version=1700
+> 5100 called workspace=5010
+> 5110 edit_judged workspace=5010 edit=1 version=1700 digest=d:U1
+> 5195 tick
+5200 asked key=d:kF tree=d:U1 question=d:qF required=d:F5 workspace=5010 edit=1 version=1700 against=1700 work=n:wA project=1 question_bytes=633 kind=1 use=1 modes=3 part=1 parts=1 why=1 try=1 changed=1 targets=2
+> 5206 work_answered own=5200 outcome=1 result=d:aF
+5208 returned answer=d:aF details=d:lF asked=5200 own=5200
+5210 answered key=d:kF answer=d:aF details=d:lF engine=d:quick image=d:i1 asked=5200 work=n:wA required=2 covered=2 ran=2 touched=1 waited_ms=20 ended_ms=1500 project=1 verdict=1 level=2 engine_class=1 made=1 kind=1 use=1 tries=1 why=1
+5220 told workspace=5010 call=5100 about=5210 edit=1 what=1 said=1
+> 5230 answered call=5100 end=1
+> 5300 version_read digest=d:V3
+> 5305 line_seen line=1 version=5300
+5310 fit_wanted workspace=5010 edit=1 version=5300
+> 5320 fitted workspace=5010 edit=1 version=5300 wanted=5310 result=1 digest=d:L5
+5330 asked key=d:kG tree=d:L5 question=d:qG required=d:F5 workspace=5010 edit=1 version=5300 against=5300 work=n:wA project=1 question_bytes=633 kind=1 use=1 modes=3 part=1 parts=1 why=3 try=1 targets=2
+> 5336 work_answered own=5330 outcome=1 result=d:aG
+5338 returned answer=d:aG details=d:lG asked=5330 own=5330
+5340 answered key=d:kG answer=d:aG details=d:lG engine=d:quick image=d:i1 asked=5330 work=n:wA required=2 covered=2 red=1 ran=2 touched=1 waited_ms=20 first_red_ms=700 ended_ms=800 project=1 reds=1 verdict=2 level=2 engine_class=1 made=1 kind=1 use=1 tries=1 why=3 | x_test/4/3
+> 5400 called workspace=5010
+5410 told workspace=5010 call=5400 about=5340 edit=1 what=1 said=3
+> 5420 answered call=5400 end=1
+# latest moves once more, and now the same line is changed
+> 5500 version_read digest=d:V4
+> 5505 line_seen line=1 version=5500
+5510 fit_wanted workspace=5010 edit=1 version=5500
+> 5520 fitted workspace=5010 edit=1 version=5500 wanted=5510 result=2
+> 5600 called workspace=5010
+5610 told workspace=5010 call=5600 about=5520 edit=1 what=2 said=5
+> 5620 answered call=5600 end=1
+# and a third time: the joining program failed. That is "not proven", and the next move of latest asks again
+> 5700 version_read digest=d:V8
+> 5705 line_seen line=1 version=5700
+5710 fit_wanted workspace=5010 edit=1 version=5700
+> 5720 fitted workspace=5010 edit=1 version=5700 wanted=5710 result=3 reason=3
+> 5800 called workspace=5010
+5810 told workspace=5010 call=5800 about=5720 edit=1 what=2 said=6
+> 5820 answered call=5800 end=1
+= untold 5010 -
+## Three rows of `ws prove`, three more that end at once, and a test that was red before
+> 6000 called workspace=5010
+# the driver has made two copies; row 3 breaks the same line as row 1 and names another test
+6010 proof_asked list=d:P1 tree=d:U1 workspace=5010 edit=1 version=1700 call=6000 project=1 rows=6 | d:C1/p1/x_test/1 , d:C2/p1/x_test/1 , d:C1/p1/y_fuzz/1 , 0/p2/x_test/3 , 0/p3/x_test/2 , 0/p1/x_tset/6
+6020 proof_answered proof=6010 row=4 outcome=4
+6030 proof_answered proof=6010 row=5 outcome=4
+# a typing error: no such test. Its name goes into no question, so the other rows do not suffer
+6032 proof_answered proof=6010 row=6 outcome=11
+# first the edit as it is, against nothing: every file counts. Then the two copies, all with the same two names
+6035 asked key=d:kX tree=d:U1 question=d:qX required=d:F6 workspace=5010 edit=1 version=1700 serves=6010 work=n:wB project=1 question_bytes=640 kind=1 use=1 modes=3 part=1 parts=1 why=6 try=1 targets=4
+6040 asked key=d:kH tree=d:C1 question=d:qH required=d:F6 workspace=5010 edit=1 version=1700 against=1700 serves=6010 work=n:wB project=1 question_bytes=640 kind=1 use=1 modes=3 part=1 parts=1 why=6 try=1 targets=4
+6050 asked key=d:kI tree=d:C2 question=d:qI required=d:F6 workspace=5010 edit=1 version=1700 against=1700 serves=6010 work=n:wB project=1 question_bytes=640 kind=1 use=1 modes=3 part=1 parts=1 why=6 try=1 targets=4
+> 6056 work_answered own=6040 outcome=1 result=d:aH
+6058 returned answer=d:aH details=d:lH asked=6040 own=6040
+6060 answered key=d:kH answer=d:aH details=d:lH engine=d:quick image=d:i1 asked=6040 work=n:wB required=4 covered=4 red=1 ran=4 touched=2 waited_ms=20 first_red_ms=700 ended_ms=900 project=1 reds=1 verdict=2 level=2 engine_class=1 made=1 kind=1 use=1 tries=1 why=6 | x_test/1/3
+# x_test is red on the copy. Whether that is a proof is not known yet: was it green before?
+> 6096 work_answered own=6035 outcome=1 result=d:aX
+6098 returned answer=d:aX details=d:lX asked=6035 own=6035
+6100 answered key=d:kX answer=d:aX details=d:lX engine=d:quick image=d:i1 asked=6035 work=n:wB required=4 covered=4 ran=2 stored=2 touched=900 waited_ms=30 ended_ms=1900 project=1 verdict=1 level=2 engine_class=1 made=1 kind=1 use=1 tries=1 why=6
+6110 proof_answered proof=6010 answer=6060 before=6100 test=n:x_test row=1 outcome=1
+6120 proof_answered proof=6010 answer=6060 before=6100 test=n:x_test row=3 outcome=5
+# in release a warning is an error there, so x_test has two rows: red in the sanitizer, not built in release
+> 6126 work_answered own=6050 outcome=1 result=d:aI
+6128 returned answer=d:aI details=d:lI asked=6050 own=6050
+6130 answered key=d:kI answer=d:aI details=d:lI engine=d:quick image=d:i1 asked=6050 work=n:wB required=4 covered=4 red=2 ran=4 touched=2 waited_ms=20 first_red_ms=300 ended_ms=300 project=1 reds=2 verdict=2 level=2 engine_class=1 made=1 kind=1 use=1 tries=1 why=6 | x_test/1/2 , x_test/4/1
+6140 proof_answered proof=6010 answer=6130 before=6100 row=2 outcome=3
+6150 told workspace=5010 call=6000 about=6020 edit=1 what=4 said=9
+6160 told workspace=5010 call=6000 about=6030 edit=1 what=4 said=9
+6165 told workspace=5010 call=6000 about=6032 edit=1 what=4 said=9
+6170 told workspace=5010 call=6000 about=6110 edit=1 what=4 said=9
+6180 told workspace=5010 call=6000 about=6120 edit=1 what=4 said=9
+6190 told workspace=5010 call=6000 about=6140 edit=1 what=4 said=9
+> 6200 answered call=6000 end=1
+= proof 6010 1:1 2:3 3:5 4:4 5:4 6:11
+# another list. z_test is red on the copy, and it was red already
+> 6300 called workspace=5010
+6310 proof_asked list=d:P2 tree=d:U1 workspace=5010 edit=1 version=1700 call=6300 project=1 rows=1 | d:C4/p4/z_test/1
+6320 asked key=d:kZ tree=d:U1 question=d:qZ required=d:F7 workspace=5010 edit=1 version=1700 serves=6310 work=n:wH project=1 question_bytes=640 kind=1 use=1 modes=3 part=1 parts=1 why=6 try=1 targets=2
+6330 asked key=d:kW tree=d:C4 question=d:qW required=d:F7 workspace=5010 edit=1 version=1700 against=1700 serves=6310 work=n:wH project=1 question_bytes=640 kind=1 use=1 modes=3 part=1 parts=1 why=6 try=1 targets=2
+> 6336 work_answered own=6320 outcome=1 result=d:aZ
+6338 returned answer=d:aZ details=d:lZ asked=6320 own=6320
+6340 answered key=d:kZ answer=d:aZ details=d:lZ engine=d:quick image=d:i1 asked=6320 work=n:wH required=2 covered=2 red=1 ran=2 touched=900 first_red_ms=400 ended_ms=400 project=1 reds=1 verdict=2 level=2 engine_class=1 made=1 kind=1 use=1 tries=1 why=6 | z_test/1/2
+> 6346 work_answered own=6330 outcome=1 result=d:aW
+6348 returned answer=d:aW details=d:lW asked=6330 own=6330
+6350 answered key=d:kW answer=d:aW details=d:lW engine=d:quick image=d:i1 asked=6330 work=n:wH required=2 covered=2 red=1 ran=2 touched=2 first_red_ms=400 ended_ms=400 project=1 reds=1 verdict=2 level=2 engine_class=1 made=1 kind=1 use=1 tries=1 why=6 | z_test/1/2
+6360 proof_answered proof=6310 answer=6350 before=6340 test=n:z_test row=1 outcome=9
+6370 told workspace=5010 call=6300 about=6360 edit=1 what=4 said=9
+> 6380 answered call=6300 end=1
+= proof 6310 1:9
+## A red proof outlives a newer edit, and ends when the workspace closes
+> 6400 called workspace=5010
+6405 proof_asked list=d:P3 tree=d:U1 workspace=5010 edit=1 version=1700 call=6400 project=1 rows=2 | d:C5/p5/x_test/1 , d:C6/p6/x_test/1
+6410 asked key=d:kpa tree=d:U1 question=d:qpa required=d:F6b workspace=5010 edit=1 version=1700 serves=6405 work=n:wI project=1 question_bytes=640 kind=1 use=1 modes=3 part=1 parts=1 why=6 try=1 targets=2
+6412 asked key=d:kpb tree=d:C5 question=d:qpb required=d:F6b workspace=5010 edit=1 version=1700 against=1700 serves=6405 work=n:wI project=1 question_bytes=640 kind=1 use=1 modes=3 part=1 parts=1 why=6 try=1 targets=2
+6414 asked key=d:kpc tree=d:C6 question=d:qpc required=d:F6b workspace=5010 edit=1 version=1700 against=1700 serves=6405 work=n:wI project=1 question_bytes=640 kind=1 use=1 modes=3 part=1 parts=1 why=6 try=1 targets=2
+> 6416 answered call=6400 end=1
+# the newer edit gets its own question, and the three go on: they are about edit 1
+> 6420 called workspace=5010
+> 6425 edit_judged workspace=5010 edit=2 version=1700 digest=d:U1b
+> 6432 work_answered own=6412 outcome=1 result=d:apb
+6434 returned answer=d:apb details=d:lpb asked=6412 own=6412
+6436 answered key=d:kpb answer=d:apb details=d:lpb engine=d:quick image=d:i1 asked=6412 work=n:wI required=2 covered=2 red=1 ran=2 touched=1 first_red_ms=700 ended_ms=900 project=1 reds=1 verdict=2 level=2 engine_class=1 made=1 kind=1 use=1 tries=1 why=6 | x_test/1/3
+> 6440 tick
+6442 asked key=d:kpd tree=d:U1b question=d:qpd required=d:F5 workspace=5010 edit=2 version=1700 against=1700 work=n:wA project=1 question_bytes=633 kind=1 use=1 modes=3 part=1 parts=1 why=1 try=1 changed=1 targets=2
+> 6450 closed workspace=5010
+# who asked cancels: `provebook` its two, `editwatch` the other one. Row 1 has an answer for the copy, but not the one before
+6452 cancelled asked=6410 why=2
+6454 cancelled asked=6414 why=2
+6456 cancelled asked=6442 why=2
+6458 proof_answered proof=6405 row=1 outcome=8
+6460 proof_answered proof=6405 row=2 outcome=8
+> 6465 answered call=6420 end=1
+= untold 5010 -
+## The first night: a list, a stop, one build, and nothing to compare with
+> 6495 tick
+6500 asked key=d:kn1 tree=d:V4 question=d:qn1 required=d:none version=5500 work=n:wC project=1 day=20811 question_bytes=640 kind=3 use=1 modes=7 part=1 parts=1 why=8 try=1 fresh=1
+# the list takes `day` and `fresh` from it. It is no second question of this night: `helps` says so
+> 6505 tick
+6506 asked key=d:klist-V4-0-7-1 question=d:qlist-V4-0-7-1 against=0 serves=6500 modes=7 question_bytes=640 kind=4 use=1 work=n:list7 part=1 parts=1 try=1 helps=1 why=8 version=5500 tree=d:V4 project=1 fresh=1 day=20811
+> 6507 work_answered own=6506 outcome=1 result=d:a6506
+6508 returned answer=d:a6506 details=d:N6 asked=6506 own=6506
+6509 answered key=d:klist-V4-0-7-1 engine=d:quick image=d:i1 asked=6506 project=1 why=8 kind=4 use=1 fresh=1 work=n:list7 required=5970 covered=5970 touched=1 verdict=1 level=2 engine_class=1 answer=d:a6506 details=d:N6 ran=5970 made=1 tries=1
+> 6510 tick
+6511 list_taken list=d:N6 asked=6500 answered=6509 what=1
+# a stop, and the order that 6511 made was not stored yet: the list is taken up once more
+> 6515 started
+> 6516 tick
+6517 list_taken list=d:N6 asked=6500 answered=6509 what=1
+# a look is never cut, so the question itself is built, with this list in its text
+> 6596 work_answered own=6500 outcome=1 result=d:an1
+6598 returned answer=d:an1 details=d:ln1 asked=6500 own=6500
+6600 answered key=d:kn1 answer=d:an1 details=d:ln1 engine=d:buck image=d:i1 asked=6500 work=n:wC required=5970 covered=5970 ran=5970 touched=12000 ended_ms=600000 project=1 checks=12 verdict=1 level=2 engine_class=2 made=1 kind=3 use=1 fresh=1 tries=1 machine=2 why=8
+# *good* came from elsewhere, and the book has no answer for this tree
+6630 night_judged asked=6500 answer=6600 version=5500 day=20811 project=1 result=5
+= book d:kn1 -
+= night 1 same 0
+= night 1 missed 0
+## The night finds a wrong answer in the book, while a landing in two parts is half done
+> 7000 version_read digest=d:G1
+# the landing order asks for this version. One part is enough, so the question itself is built, with its list
+7010 asked key=d:kJ tree=d:G1 question=d:qJ required=d:N7 asker=d:land7 version=7000 against=5500 answer_to=4294967310 work=n:wC project=1 question_bytes=640 kind=3 use=2 modes=7 part=1 parts=1 why=7 try=1
+> 7011 tick
+7012 asked key=d:klist-G1-0-7-0 question=d:qlist-G1-0-7-0 against=0 serves=7010 modes=7 question_bytes=640 kind=4 use=1 work=n:list7 part=1 parts=1 try=1 helps=1 why=7 version=7000 tree=d:G1 project=1
+> 7013 work_answered own=7012 outcome=1 result=d:a7012
+7014 returned answer=d:a7012 details=d:N7 asked=7012 own=7012
+7015 answered key=d:klist-G1-0-7-0 engine=d:quick image=d:i1 asked=7012 project=1 why=7 kind=4 use=1 fresh=0 work=n:list7 required=6000 covered=6000 touched=1 verdict=1 level=2 engine_class=1 answer=d:a7012 details=d:N7 ran=6000 made=1 tries=1
+> 7016 tick
+7017 list_taken list=d:N7 asked=7010 answered=7015 what=1
+> 7096 work_answered own=7010 outcome=1 result=d:aJ
+7098 returned answer=d:aJ details=d:lJ asked=7010 own=7010
+7100 answered key=d:kJ answer=d:aJ details=d:lJ engine=d:buck image=d:i1 asked=7010 work=n:wC required=6000 covered=6000 ran=6000 touched=3 ended_ms=600000 project=1 checks=12 verdict=1 level=2 engine_class=2 made=1 kind=3 use=2 tries=1 machine=2 why=7
+= book d:kJ 7100
+> 7195 tick
+7200 asked key=d:kK tree=d:G1 question=d:qK required=d:none version=7000 work=n:wC project=1 day=20812 question_bytes=640 kind=3 use=1 modes=7 part=1 parts=1 why=8 try=1 fresh=1
+> 7201 tick
+7202 asked key=d:klist-G1-0-7-1 question=d:qlist-G1-0-7-1 against=0 serves=7200 modes=7 question_bytes=640 kind=4 use=1 work=n:list7 part=1 parts=1 try=1 helps=1 why=8 version=7000 tree=d:G1 project=1 fresh=1 day=20812
+> 7203 work_answered own=7202 outcome=1 result=d:a7202
+7204 returned answer=d:a7202 details=d:N7 asked=7202 own=7202
+7205 answered key=d:klist-G1-0-7-1 engine=d:quick image=d:i1 asked=7202 project=1 why=8 kind=4 use=1 fresh=1 work=n:list7 required=6000 covered=6000 touched=1 verdict=1 level=2 engine_class=1 answer=d:a7202 details=d:N7 ran=6000 made=1 tries=1
+> 7206 tick
+7207 list_taken list=d:N7 asked=7200 answered=7205 what=1
+> 7216 work_answered own=7200 outcome=1 result=d:aK
+7218 returned answer=d:aK details=d:lK asked=7200 own=7200
+7220 answered key=d:kK answer=d:aK details=d:lK engine=d:buck image=d:i1 asked=7200 work=n:wC required=6000 covered=6000 red=1 ran=6000 touched=12000 first_red_ms=9000 ended_ms=600000 project=1 reds=1 checks=12 verdict=2 level=2 engine_class=2 made=1 kind=3 use=1 fresh=1 tries=1 machine=2 why=8 | y_fuzz/1/4/2
+# 7100 was green everywhere, so y_fuzz differs. Its name stands in the list, and that is taken up. Only this one is asked
+# again, up to three times, not on machine 2; the same key each time, and each time it is built
+> 7221 tick
+7222 list_taken list=d:N7 asked=7200 answered=7220 what=2 round=1
+7224 asked key=d:kL tree=d:G1 question=d:qL required=d:R1 version=7000 serves=7200 work=n:wD project=1 day=20812 question_bytes=660 kind=1 use=1 modes=7 part=1 parts=1 why=9 try=1 fresh=1 targets=3 not_machines=4
+> 7226 work_answered own=7224 outcome=1 result=d:aL
+7228 returned answer=d:aL details=d:lL asked=7224 own=7224
+7230 answered key=d:kL answer=d:aL details=d:lL engine=d:buck image=d:i1 asked=7224 work=n:wD required=3 covered=3 red=1 ran=3 touched=12000 first_red_ms=9000 ended_ms=9000 project=1 reds=1 verdict=2 level=2 engine_class=2 made=1 kind=1 use=1 fresh=1 tries=1 machine=3 why=9 | y_fuzz/1/4/3
+# meanwhile the landing order asks for another version: 33 names in 2 modes, cut by mode
+7240 asked key=d:kS tree=d:V4 question=d:qS required=d:N8 asker=d:land8 version=5500 against=5300 answer_to=4294967312 work=n:wS project=1 question_bytes=640 kind=2 use=2 modes=3 part=1 parts=1 why=7 try=1
+> 7241 tick
+7242 asked key=d:klist-V4-5300-3-0 question=d:qlist-V4-5300-3-0 against=5300 serves=7240 modes=3 question_bytes=640 kind=4 use=1 work=n:list3 part=1 parts=1 try=1 helps=1 why=7 version=5500 tree=d:V4 project=1
+> 7243 work_answered own=7242 outcome=1 result=d:a7242
+7244 returned answer=d:a7242 details=d:N8 asked=7242 own=7242
+7245 answered key=d:klist-V4-5300-3-0 engine=d:quick image=d:i1 asked=7242 project=1 why=7 kind=4 use=1 fresh=0 work=n:list3 required=66 covered=66 touched=1 verdict=1 level=2 engine_class=1 answer=d:a7242 details=d:N8 ran=66 made=1 tries=1
+> 7246 tick
+7247 list_taken list=d:N8 asked=7240 answered=7245 what=1
+7250 asked key=d:kS1 tree=d:V4 question=d:qS1 required=d:N8 version=5500 against=5300 serves=7240 work=n:wS1 project=1 question_bytes=1500 kind=2 use=2 modes=1 part=1 parts=2 why=7 try=1 helps=2 targets=33
+7252 asked key=d:kS2 tree=d:V4 question=d:qS2 required=d:N8 version=5500 against=5300 serves=7240 work=n:wS2 project=1 question_bytes=1500 kind=2 use=2 modes=2 part=2 parts=2 why=7 try=1 helps=2 targets=33
+> 7255 tick
+7256 list_taken list=d:N7 asked=7200 answered=7220 what=2 round=2
+7258 asked key=d:kL tree=d:G1 question=d:qL required=d:R1 version=7000 serves=7200 work=n:wD project=1 day=20812 question_bytes=660 kind=1 use=1 modes=7 part=1 parts=1 why=9 try=1 fresh=1 targets=3 not_machines=4
+> 7260 work_answered own=7258 outcome=1 result=d:aM
+7262 returned answer=d:aM details=d:lM asked=7258 own=7258
+7264 answered key=d:kL answer=d:aM details=d:lM engine=d:buck image=d:i1 asked=7258 work=n:wD required=3 covered=3 red=1 ran=3 touched=12000 first_red_ms=9000 ended_ms=9000 project=1 reds=1 verdict=2 level=2 engine_class=2 made=1 kind=1 use=1 fresh=1 tries=1 machine=3 why=9 | y_fuzz/1/4/3
+> 7266 work_answered own=7250 outcome=1 result=d:aS1
+7268 returned answer=d:aS1 details=d:lS1 asked=7250 own=7250
+7270 answered key=d:kS1 answer=d:aS1 details=d:lS1 engine=d:buck image=d:i1 asked=7250 work=n:wS1 required=33 covered=33 ran=33 touched=2 waited_ms=900 ended_ms=60000 project=1 checks=12 verdict=1 level=2 engine_class=2 made=1 kind=2 use=2 tries=1 machine=2 why=7
+= book d:kS1 7270
+> 7275 tick
+7276 list_taken list=d:N7 asked=7200 answered=7220 what=2 round=3
+7278 asked key=d:kL tree=d:G1 question=d:qL required=d:R1 version=7000 serves=7200 work=n:wD project=1 day=20812 question_bytes=660 kind=1 use=1 modes=7 part=1 parts=1 why=9 try=1 fresh=1 targets=3 not_machines=4
+> 7284 work_answered own=7278 outcome=1 result=d:aN
+7286 returned answer=d:aN details=d:lN asked=7278 own=7278
+7288 answered key=d:kL answer=d:aN details=d:lN engine=d:buck image=d:i1 asked=7278 work=n:wD required=3 covered=3 red=1 ran=3 touched=12000 first_red_ms=9000 ended_ms=9000 project=1 reds=1 verdict=2 level=2 engine_class=2 made=1 kind=1 use=1 fresh=1 tries=1 machine=3 why=9 | y_fuzz/1/4/3
+7289 night_judged asked=7200 answer=7220 compared=7100 version=7000 details=d:D1 day=20812 project=1 differs=1 result=2 repeats=3
+7290 withdrawn first=1 last=7288 witness=7220 night=7200 engine=d:buck image=d:i1 project=1 why=1 running=1
+= book d:kJ -
+= book d:k5 -
+= book d:kS1 -
+= book d:kF 5210
+# landing 7240 is still open. Part 2 was being built: stopped, and its next try goes out. Part 1 had its answer, and that
+# fell: it is asked again, as a new question. The list is another engine's and stays
+> 7292 tick
+7293 asked key=d:kS2 tree=d:V4 question=d:qS2 required=d:N8 version=5500 against=5300 serves=7240 first_try=7252 work=n:wS2 project=1 kind=2 use=2 modes=2 part=2 parts=2 why=7 try=2 helps=2 targets=33
+7294 asked key=d:kS1 tree=d:V4 question=d:qS1 required=d:N8 version=5500 against=5300 serves=7240 work=n:wS1 project=1 question_bytes=1500 kind=2 use=2 modes=1 part=1 parts=2 why=7 try=1 helps=2 targets=33
+= waits d:kS 7240
+> 7295 work_answered own=7252 outcome=5
+# the landing order hears 7290, shuts its door and asks for a build without any store: another text, another key
+7300 asked key=d:kR0 tree=d:G1 question=d:qR0 required=d:N7 asker=d:land7 version=7000 against=5500 answer_to=4294967311 work=n:wC project=1 question_bytes=640 kind=3 use=2 modes=7 part=1 parts=1 why=7 try=1 fresh=1
+> 7301 tick
+7302 asked key=d:klist-G1-0-7-1 question=d:qlist-G1-0-7-1 against=0 serves=7300 modes=7 question_bytes=640 kind=4 use=1 work=n:list7 part=1 parts=1 try=1 helps=1 why=7 version=7000 tree=d:G1 project=1 fresh=1
+> 7303 work_answered own=7302 outcome=1 result=d:a7302
+7304 returned answer=d:a7302 details=d:N7 asked=7302 own=7302
+7305 answered key=d:klist-G1-0-7-1 engine=d:quick image=d:i1 asked=7302 project=1 why=7 kind=4 use=1 fresh=1 work=n:list7 required=6000 covered=6000 touched=1 verdict=1 level=2 engine_class=1 answer=d:a7302 details=d:N7 ran=6000 made=1 tries=1
+> 7306 tick
+7307 list_taken list=d:N7 asked=7300 answered=7305 what=1
+> 7316 work_answered own=7294 outcome=1 result=d:aS3
+7318 returned answer=d:aS3 details=d:lS3 asked=7294 own=7294
+7320 answered key=d:kS1 answer=d:aS3 details=d:lS3 engine=d:buck image=d:i1 asked=7294 work=n:wS1 required=33 covered=33 ran=33 touched=2 waited_ms=300 ended_ms=60000 project=1 checks=12 verdict=1 level=2 engine_class=2 made=1 kind=2 use=2 tries=1 machine=3 why=7
+> 7326 work_answered own=7293 outcome=1 result=d:aS4
+7328 returned answer=d:aS4 details=d:lS4 asked=7252 own=7293
+7330 answered key=d:kS2 answer=d:aS4 details=d:lS4 engine=d:buck image=d:i1 asked=7252 work=n:wS2 required=33 covered=33 ran=33 touched=2 waited_ms=8000 ended_ms=80000 project=1 verdict=1 level=2 engine_class=2 made=1 kind=2 use=2 tries=2 machine=4 why=7
+> 7335 tick
+7340 answered key=d:kS engine=d:buck image=d:i1 asked=7240 work=n:wS required=66 covered=66 ran=66 touched=2 waited_ms=9000 ended_ms=81000 project=1 checks=12 verdict=1 level=2 engine_class=2 made=3 kind=2 use=2 why=7
+= book d:kS 7340
+> 7342 work_answered own=7300 outcome=1 result=d:aO
+7344 returned answer=d:aO details=d:lO asked=7300 own=7300
+7346 answered key=d:kR0 answer=d:aO details=d:lO engine=d:buck image=d:i1 asked=7300 work=n:wC required=6000 covered=6000 red=1 ran=6000 touched=3 first_red_ms=9000 ended_ms=600000 project=1 reds=1 checks=12 verdict=2 level=2 engine_class=2 made=1 kind=3 use=2 fresh=1 tries=1 machine=2 why=7 | y_fuzz/1/4/2
+= book d:kR0 -
+# later the landing order asks once more in the usual way, now in two parts. The list is in the book. This answer enters it
+7350 asked key=d:kJ tree=d:G1 question=d:qJ required=d:N7 asker=d:land10 version=7000 against=5500 answer_to=4294967313 work=n:wC project=1 question_bytes=640 kind=3 use=2 modes=7 part=1 parts=1 why=7 try=1
+> 7351 tick
+7352 asked key=d:klist-G1-0-7-0 question=d:qlist-G1-0-7-0 against=0 serves=7350 modes=7 question_bytes=640 kind=4 use=1 work=n:list7 part=1 parts=1 try=1 helps=1 why=7 version=7000 tree=d:G1 project=1
+7355 answered key=d:klist-G1-0-7-0 engine=d:quick image=d:i1 asked=7352 project=1 why=7 kind=4 use=1 fresh=0 work=n:list7 required=6000 covered=6000 touched=1 verdict=1 level=2 engine_class=1 answer=d:a7012 details=d:N7 stored=6000 repeats=7015 made=2 waited_ms=4294967295
+> 7356 tick
+7357 list_taken list=d:N7 asked=7350 answered=7355 what=1
+> 7360 blob_stored stream=29429
+7361 asked key=d:kJ1 tree=d:G1 question=d:qJ1 required=d:N7 version=7000 against=5500 serves=7350 work=n:wC1 project=1 kind=3 use=2 modes=7 part=1 parts=2 why=7 try=1 helps=2 targets=3000
+> 7362 blob_stored stream=29430
+7363 asked key=d:kJ2 tree=d:G1 question=d:qJ2 required=d:N7 version=7000 against=5500 serves=7350 work=n:wC2 project=1 kind=3 use=2 modes=7 part=2 parts=2 why=7 try=1 helps=2 targets=3000
+> 7366 work_answered own=7361 outcome=1 result=d:aU1
+7368 returned answer=d:aU1 details=d:lU1 asked=7361 own=7361
+7370 answered key=d:kJ1 answer=d:aU1 details=d:lU1 engine=d:buck image=d:i1 asked=7361 work=n:wC1 required=3000 covered=3000 ran=3000 touched=3 waited_ms=100 ended_ms=300000 project=1 checks=12 verdict=1 level=2 engine_class=2 made=1 kind=3 use=2 tries=1 machine=2 why=7
+> 7376 work_answered own=7363 outcome=1 result=d:aU2
+7378 returned answer=d:aU2 details=d:lU2 asked=7363 own=7363
+7380 answered key=d:kJ2 answer=d:aU2 details=d:lU2 engine=d:buck image=d:i1 asked=7363 work=n:wC2 required=3000 covered=3000 red=1 ran=3000 touched=3 waited_ms=100 first_red_ms=9000 ended_ms=310000 project=1 reds=1 verdict=2 level=2 engine_class=2 made=1 kind=3 use=2 tries=1 machine=3 why=7 | y_fuzz/1/4/3
+> 7385 tick
+7390 answered key=d:kJ engine=d:buck image=d:i1 asked=7350 work=n:wC required=6000 covered=6000 red=1 ran=6000 touched=3 waited_ms=4000 first_red_ms=9000 ended_ms=310000 project=1 reds=1 checks=12 verdict=2 level=2 engine_class=2 made=3 kind=3 use=2 why=7 | y_fuzz/1/4/3
+= book d:kJ 7390
+# workspace 1010 had heard "green" from 1820, which is out as well
+> 7400 called workspace=1010
+7410 told workspace=1010 call=7400 about=7290 edit=2 what=3 said=8
+> 7420 answered call=7400 end=1
+## Two nights without an answer, one that is unsteady, and one that is red and still the same
+# the first night: already the list is refused three times, too much is waiting. The night itself had no build
+> 7995 tick
+8000 asked key=d:kK tree=d:G1 question=d:qK required=d:none version=7000 work=n:wC project=1 day=20813 question_bytes=640 kind=3 use=1 modes=7 part=1 parts=1 why=8 try=1 fresh=1
+> 8001 tick
+8002 asked key=d:kQ1 tree=d:G1 question=d:qQ1 version=7000 serves=8000 work=n:wL project=1 day=20813 question_bytes=636 kind=4 use=1 modes=7 part=1 parts=1 why=8 try=1 fresh=1 helps=1
+> 8005 work_answered own=8002 outcome=4
+8010 asked key=d:kQ1 tree=d:G1 question=d:qQ1 version=7000 serves=8000 first_try=8002 work=n:wL project=1 day=20813 kind=4 use=1 modes=7 part=1 parts=1 why=8 try=2 fresh=1 helps=1
+> 8015 work_answered own=8010 outcome=4
+8020 asked key=d:kQ1 tree=d:G1 question=d:qQ1 version=7000 serves=8000 first_try=8002 work=n:wL project=1 day=20813 kind=4 use=1 modes=7 part=1 parts=1 why=8 try=3 fresh=1 helps=1
+> 8023 work_answered own=8020 outcome=4
+8025 answered key=d:kQ1 engine=d:quick image=d:i1 asked=8002 work=n:wL waited_ms=4294967295 project=1 verdict=4 made=4 fault=4 kind=4 use=1 fresh=1 tries=3 why=8
+> 8028 tick
+8030 answered key=d:kK engine=d:buck image=d:i1 asked=8000 work=n:wC waited_ms=4294967295 project=1 verdict=4 made=4 fault=4 kind=3 use=1 fresh=1 why=8
+8040 night_judged asked=8000 answer=8030 version=7000 day=20813 project=1 result=4 missed=1
+# the second night the service was off; written at the start, and said loudly
+> 8045 started
+8050 night_judged version=7000 day=20814 project=1 result=4 missed=2
+= night 1 missed 2
+# the third night: two reds. The stored answer 7390 is red too, but only with y_fuzz. So one target differs, not two
+> 8095 tick
+8100 asked key=d:kK tree=d:G1 question=d:qK required=d:none version=7000 work=n:wC project=1 day=20815 question_bytes=640 kind=3 use=1 modes=7 part=1 parts=1 why=8 try=1 fresh=1
+> 8101 tick
+8102 asked key=d:klist-G1-0-7-1 question=d:qlist-G1-0-7-1 against=0 serves=8100 modes=7 question_bytes=640 kind=4 use=1 work=n:list7 part=1 parts=1 try=1 helps=1 why=8 version=7000 tree=d:G1 project=1 fresh=1 day=20815
+> 8103 work_answered own=8102 outcome=1 result=d:a8102
+8104 returned answer=d:a8102 details=d:N7 asked=8102 own=8102
+8105 answered key=d:klist-G1-0-7-1 engine=d:quick image=d:i1 asked=8102 project=1 why=8 kind=4 use=1 fresh=1 work=n:list7 required=6000 covered=6000 touched=1 verdict=1 level=2 engine_class=1 answer=d:a8102 details=d:N7 ran=6000 made=1 tries=1
+> 8106 tick
+8107 list_taken list=d:N7 asked=8100 answered=8105 what=1
+> 8116 work_answered own=8100 outcome=1 result=d:aP
+8118 returned answer=d:aP details=d:lP asked=8100 own=8100
+8120 answered key=d:kK answer=d:aP details=d:lP engine=d:buck image=d:i1 asked=8100 work=n:wC required=6000 covered=6000 red=2 ran=6000 touched=12000 first_red_ms=9000 ended_ms=600000 project=1 reds=2 checks=12 verdict=2 level=2 engine_class=2 made=1 kind=3 use=1 fresh=1 tries=1 machine=2 why=8 | x_test/3/2/2 , y_fuzz/1/4/2
+> 8121 tick
+8122 list_taken list=d:N7 asked=8100 answered=8120 what=2 round=1
+8124 asked key=d:kM tree=d:G1 question=d:qM required=d:R2 version=7000 serves=8100 work=n:wE project=1 day=20815 question_bytes=660 kind=1 use=1 modes=7 part=1 parts=1 why=9 try=1 fresh=1 targets=3 not_machines=4
+> 8130 work_answered own=8124 outcome=1 result=d:aQ
+8132 returned answer=d:aQ details=d:lQ asked=8124 own=8124
+8134 answered key=d:kM answer=d:aQ details=d:lQ engine=d:buck image=d:i1 asked=8124 work=n:wE required=3 covered=3 ran=3 touched=12000 ended_ms=9000 project=1 verdict=1 level=2 engine_class=2 made=1 kind=1 use=1 fresh=1 tries=1 machine=3 why=9
+# this run gave the stored result: nothing is withdrawn, the items get the name
+8140 night_judged asked=8100 answer=8120 compared=7390 version=7000 details=d:D2 day=20815 project=1 differs=1 result=3 repeats=1
+= night 1 missed 0
+# on the next day a person has the whole of an older version built
+8150 asked key=d:kY tree=d:V3 question=d:qY required=d:none version=5300 answer_to=4294967314 work=n:wC project=1 person=7 question_bytes=640 kind=3 use=1 modes=7 part=1 parts=1 why=10 try=1
+> 8151 tick
+8152 asked key=d:klist-V3-0-7-0 question=d:qlist-V3-0-7-0 against=0 serves=8150 modes=7 question_bytes=640 kind=4 use=1 work=n:list7 part=1 parts=1 try=1 helps=1 why=10 version=5300 tree=d:V3 project=1 person=7
+> 8153 work_answered own=8152 outcome=1 result=d:a8152
+8154 returned answer=d:a8152 details=d:N10 asked=8152 own=8152
+8155 answered key=d:klist-V3-0-7-0 engine=d:quick image=d:i1 asked=8152 project=1 why=10 kind=4 use=1 fresh=0 work=n:list7 required=5940 covered=5940 touched=1 verdict=1 level=2 engine_class=1 answer=d:a8152 details=d:N10 ran=5940 made=1 tries=1
+> 8156 tick
+8157 list_taken list=d:N10 asked=8150 answered=8155 what=1
+> 8166 work_answered own=8150 outcome=1 result=d:aY
+8168 returned answer=d:aY details=d:lY asked=8150 own=8150
+8170 answered key=d:kY answer=d:aY details=d:lY engine=d:buck image=d:i1 asked=8150 work=n:wC required=5940 covered=5940 ran=1500 stored=4440 touched=12000 ended_ms=600000 project=1 checks=12 verdict=1 level=2 engine_class=2 made=1 kind=3 use=1 tries=1 machine=2 why=10
+# the fourth night. While it runs the person says `workctl fresh`: the same text, the same key, and a build of its own
+> 8195 tick
+8200 asked key=d:kK tree=d:G1 question=d:qK required=d:none version=7000 work=n:wC project=1 day=20816 question_bytes=640 kind=3 use=1 modes=7 part=1 parts=1 why=8 try=1 fresh=1
+8205 asked key=d:kK tree=d:G1 question=d:qK required=d:none version=7000 answer_to=4294967315 work=n:wC project=1 person=7 question_bytes=640 kind=3 use=1 modes=7 part=1 parts=1 why=10 try=1 fresh=1
+= waits d:kK 8200,8205
+> 8206 tick
+8207 asked key=d:klist-G1-0-7-1 question=d:qlist-G1-0-7-1 against=0 serves=8200 modes=7 question_bytes=640 kind=4 use=1 work=n:list7 part=1 parts=1 try=1 helps=1 why=8 version=7000 tree=d:G1 project=1 fresh=1 day=20816
+> 8208 work_answered own=8207 outcome=1 result=d:a8207
+8209 returned answer=d:a8207 details=d:N7 asked=8207 own=8207
+8210 answered key=d:klist-G1-0-7-1 engine=d:quick image=d:i1 asked=8207 project=1 why=8 kind=4 use=1 fresh=1 work=n:list7 required=6000 covered=6000 touched=1 verdict=1 level=2 engine_class=1 answer=d:a8207 details=d:N7 ran=6000 made=1 tries=1
+> 8211 tick
+8212 list_taken list=d:N7 asked=8200 answered=8210 what=1
+> 8213 tick
+8214 asked key=d:klist-G1-0-7-1 question=d:qlist-G1-0-7-1 against=0 serves=8205 modes=7 question_bytes=640 kind=4 use=1 work=n:list7 part=1 parts=1 try=1 helps=1 why=10 version=7000 tree=d:G1 project=1 fresh=1 person=7
+> 8215 work_answered own=8214 outcome=1 result=d:a8214
+8216 returned answer=d:a8214 details=d:N7 asked=8214 own=8214
+8217 answered key=d:klist-G1-0-7-1 engine=d:quick image=d:i1 asked=8214 project=1 why=10 kind=4 use=1 fresh=1 work=n:list7 required=6000 covered=6000 touched=1 verdict=1 level=2 engine_class=1 answer=d:a8214 details=d:N7 ran=6000 made=1 tries=1
+> 8218 tick
+8219 list_taken list=d:N7 asked=8205 answered=8217 what=1
+> 8226 work_answered own=8200 outcome=1 result=d:aR
+8228 returned answer=d:aR details=d:lR asked=8200 own=8200
+8230 answered key=d:kK answer=d:aR details=d:lR engine=d:buck image=d:i1 asked=8200 work=n:wC required=6000 covered=6000 red=1 ran=6000 touched=12000 first_red_ms=9000 ended_ms=600000 project=1 reds=1 checks=12 verdict=2 level=2 engine_class=2 made=1 kind=3 use=1 fresh=1 tries=1 machine=2 why=8 | y_fuzz/1/4/2
+# red, and the stored answer says the same red: a good night
+8232 night_judged asked=8200 answer=8230 compared=7390 version=7000 day=20816 project=1 result=1
+= night 1 same 8200
+= waits d:kK 8205
+> 8236 work_answered own=8205 outcome=1 result=d:aR5
+8238 returned answer=d:aR5 details=d:lR5 asked=8205 own=8205
+8240 answered key=d:kK answer=d:aR5 details=d:lR5 engine=d:buck image=d:i1 asked=8205 work=n:wC required=6000 covered=6000 red=1 ran=6000 touched=12000 first_red_ms=9000 ended_ms=600000 project=1 reds=1 checks=12 verdict=2 level=2 engine_class=2 made=1 kind=3 use=1 fresh=1 tries=1 machine=2 why=10 | y_fuzz/1/4/2
+## Stored red and fresh green; what falls with what; a check of the gate that differs
+# the same question as 8150 comes again. 8410 says once more what 8170 said, and that was before the good night
+8400 asked key=d:kY tree=d:V3 question=d:qY required=d:none version=5300 answer_to=4294967316 work=n:wC project=1 person=7 question_bytes=640 kind=3 use=1 modes=7 part=1 parts=1 why=10 try=1
+8410 answered key=d:kY answer=d:aY details=d:lY engine=d:buck image=d:i1 waited_ms=4294967295 asked=8400 repeats=8170 work=n:wC required=5940 covered=5940 stored=5940 touched=12000 project=1 checks=12 verdict=1 level=2 engine_class=2 made=2 kind=3 use=1 machine=2 why=10
+# a new answer after the good night
+8420 asked key=d:kV tree=d:V2 question=d:qV required=d:none version=1700 answer_to=4294967317 work=n:wC project=1 person=7 question_bytes=640 kind=3 use=1 modes=7 part=1 parts=1 why=10 try=1
+> 8421 tick
+8422 asked key=d:klist-V2-0-7-0 question=d:qlist-V2-0-7-0 against=0 serves=8420 modes=7 question_bytes=640 kind=4 use=1 work=n:list7 part=1 parts=1 try=1 helps=1 why=10 version=1700 tree=d:V2 project=1 person=7
+> 8423 work_answered own=8422 outcome=1 result=d:a8422
+8424 returned answer=d:a8422 details=d:N12 asked=8422 own=8422
+8425 answered key=d:klist-V2-0-7-0 engine=d:quick image=d:i1 asked=8422 project=1 why=10 kind=4 use=1 fresh=0 work=n:list7 required=5910 covered=5910 touched=1 verdict=1 level=2 engine_class=1 answer=d:a8422 details=d:N12 ran=5910 made=1 tries=1
+> 8426 tick
+8427 list_taken list=d:N12 asked=8420 answered=8425 what=1
+> 8436 work_answered own=8420 outcome=1 result=d:aV
+8438 returned answer=d:aV details=d:lV asked=8420 own=8420
+8440 answered key=d:kV answer=d:aV details=d:lV engine=d:buck image=d:i1 asked=8420 work=n:wC required=5910 covered=5910 ran=1200 stored=4710 touched=12000 ended_ms=600000 project=1 checks=12 verdict=1 level=2 engine_class=2 made=1 kind=3 use=1 tries=1 machine=2 why=10
+> 8495 tick
+8500 asked key=d:kK tree=d:G1 question=d:qK required=d:none version=7000 work=n:wC project=1 day=20817 question_bytes=640 kind=3 use=1 modes=7 part=1 parts=1 why=8 try=1 fresh=1
+> 8501 tick
+8502 asked key=d:klist-G1-0-7-1 question=d:qlist-G1-0-7-1 against=0 serves=8500 modes=7 question_bytes=640 kind=4 use=1 work=n:list7 part=1 parts=1 try=1 helps=1 why=8 version=7000 tree=d:G1 project=1 fresh=1 day=20817
+> 8503 work_answered own=8502 outcome=1 result=d:a8502
+8504 returned answer=d:a8502 details=d:N7 asked=8502 own=8502
+8505 answered key=d:klist-G1-0-7-1 engine=d:quick image=d:i1 asked=8502 project=1 why=8 kind=4 use=1 fresh=1 work=n:list7 required=6000 covered=6000 touched=1 verdict=1 level=2 engine_class=1 answer=d:a8502 details=d:N7 ran=6000 made=1 tries=1
+> 8506 tick
+8507 list_taken list=d:N7 asked=8500 answered=8505 what=1
+> 8510 work_answered own=8500 outcome=1 result=d:aT0
+8512 returned answer=d:aT0 details=d:lT0 asked=8500 own=8500
+8514 answered key=d:kK answer=d:aT0 details=d:lT0 engine=d:buck image=d:i1 asked=8500 work=n:wC required=6000 covered=6000 ran=6000 touched=12000 ended_ms=600000 project=1 checks=12 verdict=1 level=2 engine_class=2 made=1 kind=3 use=1 fresh=1 tries=1 machine=2 why=8
+# green, and the stored answer 7390 is red with y_fuzz: that is a difference too
+> 8515 tick
+8518 list_taken list=d:N7 asked=8500 answered=8514 what=2 round=1
+8520 asked key=d:kL tree=d:G1 question=d:qL required=d:R1 version=7000 serves=8500 work=n:wD project=1 day=20817 question_bytes=660 kind=1 use=1 modes=7 part=1 parts=1 why=9 try=1 fresh=1 targets=3 not_machines=4
+> 8526 work_answered own=8520 outcome=1 result=d:aT1
+8528 returned answer=d:aT1 details=d:lT1 asked=8520 own=8520
+8530 answered key=d:kL answer=d:aT1 details=d:lT1 engine=d:buck image=d:i1 asked=8520 work=n:wD required=3 covered=3 ran=3 touched=12000 ended_ms=9000 project=1 verdict=1 level=2 engine_class=2 made=1 kind=1 use=1 fresh=1 tries=1 machine=3 why=9
+> 8535 tick
+8538 list_taken list=d:N7 asked=8500 answered=8514 what=2 round=2
+8540 asked key=d:kL tree=d:G1 question=d:qL required=d:R1 version=7000 serves=8500 work=n:wD project=1 day=20817 question_bytes=660 kind=1 use=1 modes=7 part=1 parts=1 why=9 try=1 fresh=1 targets=3 not_machines=4
+> 8546 work_answered own=8540 outcome=1 result=d:aT2
+8548 returned answer=d:aT2 details=d:lT2 asked=8540 own=8540
+8550 answered key=d:kL answer=d:aT2 details=d:lT2 engine=d:buck image=d:i1 asked=8540 work=n:wD required=3 covered=3 ran=3 touched=12000 ended_ms=9000 project=1 verdict=1 level=2 engine_class=2 made=1 kind=1 use=1 fresh=1 tries=1 machine=3 why=9
+> 8555 tick
+8558 list_taken list=d:N7 asked=8500 answered=8514 what=2 round=3
+8560 asked key=d:kL tree=d:G1 question=d:qL required=d:R1 version=7000 serves=8500 work=n:wD project=1 day=20817 question_bytes=660 kind=1 use=1 modes=7 part=1 parts=1 why=9 try=1 fresh=1 targets=3 not_machines=4
+> 8566 work_answered own=8560 outcome=1 result=d:aT3
+8568 returned answer=d:aT3 details=d:lT3 asked=8560 own=8560
+8570 answered key=d:kL answer=d:aT3 details=d:lT3 engine=d:buck image=d:i1 asked=8560 work=n:wD required=3 covered=3 ran=3 touched=12000 ended_ms=9000 project=1 verdict=1 level=2 engine_class=2 made=1 kind=1 use=1 fresh=1 tries=1 machine=3 why=9
+8580 night_judged asked=8500 answer=8514 compared=7390 version=7000 since=8200 details=d:D3 day=20817 project=1 differs=1 result=2 repeats=3
+8590 withdrawn first=8201 last=8570 witness=8514 night=8500 engine=d:buck image=d:i1 project=1 why=1 running=1
+# the answer it was held against is older than this row, and it is wrong: a record of its own takes it out, with its parts
+8600 withdrawn first=7390 last=7390 witness=8514 night=8500 engine=d:buck image=d:i1 project=1 why=1
+= book d:kJ -
+= book d:kJ2 -
+= book d:kV -
+= book d:kY 8170
+# a person says that 8410 is wrong. It repeats 8170, so `workctl` writes that number
+8700 withdrawn first=8170 last=8170 engine=d:buck image=d:i1 person=7 project=1 why=2
+= book d:kY -
+# the landing order asks for the same version again. Nothing of 7390 is left in the book, so it is built
+8710 asked key=d:kJ tree=d:G1 question=d:qJ required=d:N7 asker=d:land11 version=7000 against=5500 answer_to=4294967318 work=n:wC project=1 question_bytes=640 kind=3 use=2 modes=7 part=1 parts=1 why=7 try=1
+> 8711 tick
+8712 asked key=d:klist-G1-0-7-0 question=d:qlist-G1-0-7-0 against=0 serves=8710 modes=7 question_bytes=640 kind=4 use=1 work=n:list7 part=1 parts=1 try=1 helps=1 why=7 version=7000 tree=d:G1 project=1
+8715 answered key=d:klist-G1-0-7-0 engine=d:quick image=d:i1 asked=8712 project=1 why=7 kind=4 use=1 fresh=0 work=n:list7 required=6000 covered=6000 touched=1 verdict=1 level=2 engine_class=1 answer=d:a7012 details=d:N7 stored=6000 repeats=7015 made=2 waited_ms=4294967295
+> 8716 tick
+8717 list_taken list=d:N7 asked=8710 answered=8715 what=1
+> 8726 work_answered own=8710 outcome=1 result=d:aJ9
+8728 returned answer=d:aJ9 details=d:lJ9 asked=8710 own=8710
+8730 answered key=d:kJ answer=d:aJ9 details=d:lJ9 engine=d:buck image=d:i1 asked=8710 work=n:wC required=6000 covered=6000 ran=6000 touched=3 ended_ms=600000 project=1 checks=12 verdict=1 level=2 engine_class=2 made=1 kind=3 use=2 tries=1 machine=2 why=7
+# the next night a check of the gate is red. It is no target and cannot be asked again: it counts at once
+> 8795 tick
+8800 asked key=d:kK tree=d:G1 question=d:qK required=d:none version=7000 work=n:wC project=1 day=20818 question_bytes=640 kind=3 use=1 modes=7 part=1 parts=1 why=8 try=1 fresh=1
+> 8801 tick
+8802 asked key=d:klist-G1-0-7-1 question=d:qlist-G1-0-7-1 against=0 serves=8800 modes=7 question_bytes=640 kind=4 use=1 work=n:list7 part=1 parts=1 try=1 helps=1 why=8 version=7000 tree=d:G1 project=1 fresh=1 day=20818
+> 8803 work_answered own=8802 outcome=1 result=d:a8802
+8804 returned answer=d:a8802 details=d:N7 asked=8802 own=8802
+8805 answered key=d:klist-G1-0-7-1 engine=d:quick image=d:i1 asked=8802 project=1 why=8 kind=4 use=1 fresh=1 work=n:list7 required=6000 covered=6000 touched=1 verdict=1 level=2 engine_class=1 answer=d:a8802 details=d:N7 ran=6000 made=1 tries=1
+> 8806 tick
+8807 list_taken list=d:N7 asked=8800 answered=8805 what=1
+> 8816 work_answered own=8800 outcome=1 result=d:aT5
+8818 returned answer=d:aT5 details=d:lT5 asked=8800 own=8800
+8820 answered key=d:kK answer=d:aT5 details=d:lT5 engine=d:buck image=d:i1 asked=8800 work=n:wC required=6000 covered=6000 red=1 ran=6000 touched=12000 first_red_ms=9000 ended_ms=600000 project=1 reds=1 checks=12 verdict=2 level=2 engine_class=2 made=1 kind=3 use=1 fresh=1 tries=1 machine=2 why=8 | structure/5/0/2
+8830 night_judged asked=8800 answer=8820 compared=8730 version=7000 since=8200 day=20818 project=1 differs=1 result=2
+8840 withdrawn first=8201 last=8820 witness=8820 night=8800 engine=d:buck image=d:i1 project=1 why=1 running=1
+= book d:kJ -
+## A foreign image, a full table, and a red that was there before
+> 9000 version_read digest=d:V5
+9010 asked key=d:kN tree=d:V5 question=d:qN required=d:N9 asker=d:land9 version=9000 against=7000 answer_to=4294967320 work=n:wC project=1 question_bytes=640 kind=3 use=2 modes=7 part=1 parts=1 why=7 try=1
+# R13: refused before anything runs. The landing order hears "not proven" with the reason
+9020 answered key=d:kN engine=d:buck image=d:iX asked=9010 work=n:wC waited_ms=4294967295 project=1 verdict=3 reason=1 made=4 kind=3 use=2 why=7
+# 256 questions are open: this one is not taken, and workctl says "try again later"
+9030 asked key=d:kO tree=d:V5 question=d:qO required=d:N9 asker=d:land10 version=9000 against=7000 answer_to=4294967321 work=n:wF project=1 question_bytes=640 kind=2 use=2 modes=3 part=1 parts=1 why=7 try=1
+9040 cancelled asked=9030 why=4
+> 9100 opened version=9000
+> 9110 called workspace=9100
+> 9120 edit_judged workspace=9100 edit=1 version=9000 digest=d:U5
+> 9125 tick
+9130 asked key=d:kP tree=d:U5 question=d:qP required=d:F9 workspace=9100 edit=1 version=9000 against=9000 work=n:wG project=1 question_bytes=633 kind=1 use=1 modes=3 part=1 parts=1 why=1 try=1 changed=1 targets=2
+> 9136 work_answered own=9130 outcome=1 result=d:aS
+9138 returned answer=d:aS details=d:lS asked=9130 own=9130
+9140 answered key=d:kP answer=d:aS details=d:lS engine=d:quick image=d:i1 asked=9130 work=n:wG required=2 covered=2 red=1 ran=2 touched=1 first_red_ms=900 ended_ms=1000 project=1 reds=1 verdict=2 level=2 engine_class=1 made=1 kind=1 use=1 tries=1 why=1 | y_test/1/1
+9150 told workspace=9100 call=9110 about=9140 edit=1 what=1 said=2
+> 9160 answered call=9110 end=1
+> 9165 tick
+9170 asked key=d:kQ tree=d:V5 question=d:qQ required=d:F9 version=9000 serves=9130 work=n:wG project=1 question_bytes=633 kind=1 use=1 modes=3 part=1 parts=1 why=5 try=1 targets=2
+> 9176 work_answered own=9170 outcome=1 result=d:aT
+9178 returned answer=d:aT details=d:lT asked=9170 own=9170
+9180 answered key=d:kQ answer=d:aT details=d:lT engine=d:quick image=d:i1 asked=9170 work=n:wG required=2 covered=2 red=1 ran=2 touched=900 first_red_ms=900 ended_ms=1000 project=1 reds=1 verdict=2 level=2 engine_class=1 made=1 kind=1 use=1 tries=1 why=5 | y_test/1/1
+= untold 9100 9180
+> 9200 called workspace=9100
+9210 told workspace=9100 call=9200 about=9180 edit=1 what=1 said=4
+> 9220 answered call=9200 end=1
+# a second workspace with a red on the same version asks nothing: 9180 has the same work and version
+> 9300 opened version=9000
+> 9310 called workspace=9300
+> 9320 edit_judged workspace=9300 edit=1 version=9000 digest=d:U6
+> 9325 tick
+9330 asked key=d:kR tree=d:U6 question=d:qR required=d:F9 workspace=9300 edit=1 version=9000 against=9000 work=n:wG project=1 question_bytes=633 kind=1 use=1 modes=3 part=1 parts=1 why=1 try=1 changed=1 targets=2
+> 9336 work_answered own=9330 outcome=1 result=d:aU
+9338 returned answer=d:aU details=d:lU asked=9330 own=9330
+9340 answered key=d:kR answer=d:aU details=d:lU engine=d:quick image=d:i1 asked=9330 work=n:wG required=2 covered=2 red=1 ran=2 touched=1 first_red_ms=900 ended_ms=1000 project=1 reds=1 verdict=2 level=2 engine_class=1 made=1 kind=1 use=1 tries=1 why=1 | y_test/1/1
+9350 told workspace=9300 call=9310 about=9340 edit=1 what=1 said=4
+> 9360 answered call=9310 end=1
+# its next edit has a red of its own beside the old one: "red", and about y_test "already red before you"
+> 9370 called workspace=9300
+> 9375 edit_judged workspace=9300 edit=2 version=9000 digest=d:U9
+> 9380 tick
+9385 asked key=d:kT tree=d:U9 question=d:qT required=d:F9 workspace=9300 edit=2 version=9000 against=9000 work=n:wG project=1 question_bytes=633 kind=1 use=1 modes=3 part=1 parts=1 why=1 try=1 changed=1 targets=2
+> 9391 work_answered own=9385 outcome=1 result=d:aT
+9393 returned answer=d:aT details=d:lT asked=9385 own=9385
+9395 answered key=d:kT answer=d:aT details=d:lT engine=d:quick image=d:i1 asked=9385 work=n:wG required=2 covered=2 red=2 ran=2 touched=1 first_red_ms=800 ended_ms=900 project=1 reds=2 verdict=2 level=2 engine_class=1 made=1 kind=1 use=1 tries=1 why=1 | x_test/1/3 , y_test/1/1
+9396 told workspace=9300 call=9370 about=9395 edit=2 what=1 said=2
+9397 told workspace=9300 call=9370 about=9180 edit=2 what=1 said=4
+> 9398 answered call=9370 end=1
+= untold 9300 -
+## The first asker leaves, and then the machine fails
+> 10000 opened version=9000
+> 10010 opened version=9000
+> 10020 called workspace=10000
+> 10030 edit_judged workspace=10000 edit=1 version=9000 digest=d:U7
+> 10040 called workspace=10010
+> 10050 edit_judged workspace=10010 edit=1 version=9000 digest=d:U7
+> 10095 tick
+10100 asked key=d:ka1 tree=d:U7 question=d:qa1 required=d:F8 workspace=10000 edit=1 version=9000 against=9000 work=n:wP project=1 question_bytes=633 kind=1 use=1 modes=3 part=1 parts=1 why=1 try=1 changed=1 targets=2
+10110 asked key=d:ka1 tree=d:U7 question=d:qa1 required=d:F8 workspace=10010 edit=1 version=9000 against=9000 work=n:wP project=1 question_bytes=633 kind=1 use=1 modes=3 part=1 parts=1 why=1 try=1 changed=1 targets=2
+10120 joined asked=10110 with=10100 waiting=2
+> 10130 closed workspace=10000
+10140 cancelled asked=10100 why=2
+> 10145 answered call=10020 end=1
+= waits d:ka1 10110
+# the machine is lost. The next try belongs to the oldest question that still waits, and so does the order
+> 10150 work_answered own=10100 outcome=3
+10160 asked key=d:ka1 tree=d:U7 question=d:qa1 required=d:F8 workspace=10010 edit=1 version=9000 against=9000 first_try=10110 work=n:wP project=1 kind=1 use=1 modes=3 part=1 parts=1 why=1 try=2 changed=1 targets=2
+> 10186 work_answered own=10160 outcome=1 result=d:aa1
+10188 returned answer=d:aa1 details=d:la1 asked=10110 own=10160
+10190 answered key=d:ka1 answer=d:aa1 details=d:la1 engine=d:quick image=d:i1 asked=10110 work=n:wP required=2 covered=2 ran=2 touched=1 waited_ms=4000 ended_ms=1500 project=1 verdict=1 level=2 engine_class=1 made=1 kind=1 use=1 tries=2 why=1
+10200 told workspace=10010 call=10040 about=10190 edit=1 what=1 said=1
+> 10210 answered call=10040 end=1
+## The parents are green on their own version and red on the latest, in three parts
+> 11000 opened version=9000
+> 11010 called workspace=11000
+> 11020 edit_judged workspace=11000 edit=1 version=9000 digest=d:U8
+> 11025 tick
+11030 asked key=d:kb1 tree=d:U8 question=d:qb1 required=d:F0 workspace=11000 edit=1 version=9000 against=9000 work=n:wQ project=1 question_bytes=633 kind=1 use=1 modes=3 part=1 parts=1 why=1 try=1 changed=1 targets=2
+> 11036 work_answered own=11030 outcome=1 result=d:ab1
+11038 returned answer=d:ab1 details=d:lb1 asked=11030 own=11030
+11040 answered key=d:kb1 answer=d:ab1 details=d:lb1 engine=d:quick image=d:i1 asked=11030 work=n:wQ required=2 covered=2 ran=2 touched=1 ended_ms=1500 project=1 verdict=1 level=2 engine_class=1 made=1 kind=1 use=1 tries=1 why=1
+11050 told workspace=11000 call=11010 about=11040 edit=1 what=1 said=1
+> 11055 tick
+11060 asked key=d:kb2 tree=d:U8 question=d:qb2 required=d:F0 workspace=11000 edit=1 version=9000 against=9000 work=n:wR project=1 question_bytes=634 kind=2 use=1 modes=3 part=1 parts=1 why=2 try=1 targets=2
+> 11066 work_answered own=11060 outcome=1 result=d:ab2
+11068 returned answer=d:ab2 details=d:lb2 asked=11060 own=11060
+11070 answered key=d:kb2 answer=d:ab2 details=d:lb2 engine=d:quick image=d:i1 asked=11060 work=n:wR required=100 covered=100 ran=100 touched=1 ended_ms=15000 project=1 verdict=1 level=2 engine_class=1 made=1 kind=2 use=1 tries=1 why=2
+11080 told workspace=11000 call=11010 about=11070 edit=1 what=1 said=1
+> 11100 version_read digest=d:V6
+> 11105 line_seen line=1 version=11100
+> 11110 done_said workspace=11000 edit=1
+11120 fit_wanted workspace=11000 edit=1 version=11100
+> 11130 answered call=11010 end=1
+> 11140 fitted workspace=11000 edit=1 version=11100 wanted=11120 result=1 digest=d:L8
+11150 asked key=d:kb3 tree=d:L8 question=d:qb3 required=d:F0 workspace=11000 edit=1 version=11100 against=11100 work=n:wR project=1 question_bytes=634 kind=2 use=2 modes=3 part=1 parts=1 why=4 try=1 targets=2
+> 11155 tick
+11160 asked key=d:kb4 tree=d:L8 question=d:qb4 workspace=11000 edit=1 version=11100 against=11100 serves=11150 work=n:wT project=1 question_bytes=636 kind=4 use=1 modes=3 part=1 parts=1 why=4 try=1 helps=1
+> 11166 work_answered own=11160 outcome=1 result=d:ab4
+11168 returned answer=d:ab4 details=d:N11 asked=11160 own=11160
+11170 answered key=d:kb4 answer=d:ab4 details=d:N11 engine=d:quick image=d:i1 asked=11160 work=n:wT required=100 covered=100 ran=100 touched=1 ended_ms=60 project=1 verdict=1 level=2 engine_class=1 made=1 kind=4 use=1 tries=1 why=4
+# 50 names in 2 modes: 100. Cut by mode first: all 50 in release, and the sanitizer in two halves
+> 11175 tick
+11180 list_taken list=d:N11 asked=11150 answered=11170 what=1
+11190 asked key=d:kb5 tree=d:L8 question=d:qb5 required=d:N11 workspace=11000 edit=1 version=11100 against=11100 serves=11150 work=n:wU project=1 question_bytes=2400 kind=2 use=2 modes=1 part=1 parts=3 why=4 try=1 helps=2 targets=50
+11200 asked key=d:kb6 tree=d:L8 question=d:qb6 required=d:N11 workspace=11000 edit=1 version=11100 against=11100 serves=11150 work=n:wV project=1 question_bytes=1500 kind=2 use=2 modes=2 part=2 parts=3 why=4 try=1 helps=2 targets=25
+11210 asked key=d:kb7 tree=d:L8 question=d:qb7 required=d:N11 workspace=11000 edit=1 version=11100 against=11100 serves=11150 work=n:wW project=1 question_bytes=1500 kind=2 use=2 modes=2 part=3 parts=3 why=4 try=1 helps=2 targets=25
+> 11226 work_answered own=11190 outcome=1 result=d:ab5
+11228 returned answer=d:ab5 details=d:lb5 asked=11190 own=11190
+11230 answered key=d:kb5 answer=d:ab5 details=d:lb5 engine=d:buck image=d:i1 asked=11190 work=n:wU required=50 covered=50 red=1 ran=50 touched=1 waited_ms=800 first_red_ms=30000 ended_ms=60000 project=1 reds=1 checks=12 verdict=2 level=2 engine_class=2 made=1 kind=2 use=2 tries=1 why=4 | x_test/1/1
+> 11236 work_answered own=11200 outcome=1 result=d:ab6
+11238 returned answer=d:ab6 details=d:lb6 asked=11200 own=11200
+11240 answered key=d:kb6 answer=d:ab6 details=d:lb6 engine=d:buck image=d:i1 asked=11200 work=n:wV required=25 covered=25 red=1 ran=25 touched=1 waited_ms=900 first_red_ms=29000 ended_ms=59000 project=1 reds=1 verdict=2 level=2 engine_class=2 made=1 kind=2 use=2 tries=1 why=4 | x_test/1/2
+# both came before the next tick. x_test failed in both, so that is one row and one red. The third part is not needed
+> 11245 tick
+11250 answered key=d:kb3 engine=d:buck image=d:i1 asked=11150 work=n:wR required=100 covered=75 red=1 ran=75 touched=1 waited_ms=3100 first_red_ms=29100 ended_ms=60000 project=1 reds=1 checks=12 verdict=2 level=2 engine_class=2 made=3 kind=2 use=2 why=4 | x_test/1/3
+11260 cancelled asked=11210 why=3
+= waits d:kb7 -
+> 11300 called workspace=11000
+11310 told workspace=11000 call=11300 about=11250 edit=1 what=1 said=3
+> 11320 answered call=11300 end=1
+= untold 11000 -
+## A part from before the good night is wrong
+> 12000 version_read digest=d:G8
+12002 asked key=d:kG8 tree=d:G8 question=d:qG8 required=d:N13 asker=d:land12 version=12000 against=7000 answer_to=4294967322 work=n:wC project=1 question_bytes=640 kind=3 use=2 modes=7 part=1 parts=1 why=7 try=1
+> 12003 tick
+12004 asked key=d:klist-G8-0-7-0 question=d:qlist-G8-0-7-0 against=0 serves=12002 modes=7 question_bytes=640 kind=4 use=1 work=n:list7 part=1 parts=1 try=1 helps=1 why=7 version=12000 tree=d:G8 project=1
+> 12005 work_answered own=12004 outcome=1 result=d:a12004
+12006 returned answer=d:a12004 details=d:N13 asked=12004 own=12004
+12007 answered key=d:klist-G8-0-7-0 engine=d:quick image=d:i1 asked=12004 project=1 why=7 kind=4 use=1 fresh=0 work=n:list7 required=6000 covered=6000 touched=1 verdict=1 level=2 engine_class=1 answer=d:a12004 details=d:N13 ran=6000 made=1 tries=1
+> 12008 tick
+12009 list_taken list=d:N13 asked=12002 answered=12007 what=1
+> 12012 work_answered own=12002 outcome=1 result=d:aG8
+12014 returned answer=d:aG8 details=d:laG8 asked=12002 own=12002
+12016 answered key=d:kG8 answer=d:aG8 details=d:laG8 engine=d:buck image=d:i1 asked=12002 work=n:wC required=6000 covered=6000 ran=6000 touched=3 ended_ms=600000 project=1 checks=12 verdict=1 level=2 engine_class=2 made=1 kind=3 use=2 tries=1 machine=2 why=7
+> 12020 version_read digest=d:G9
+12022 asked key=d:kG9 tree=d:G9 question=d:qG9 required=d:N14 asker=d:land13 version=12020 against=12000 answer_to=4294967323 work=n:wC project=1 question_bytes=640 kind=3 use=2 modes=7 part=1 parts=1 why=7 try=1
+> 12023 tick
+12024 asked key=d:klist-G9-0-7-0 question=d:qlist-G9-0-7-0 against=0 serves=12022 modes=7 question_bytes=640 kind=4 use=1 work=n:list7 part=1 parts=1 try=1 helps=1 why=7 version=12020 tree=d:G9 project=1
+> 12025 work_answered own=12024 outcome=1 result=d:a12024
+12026 returned answer=d:a12024 details=d:N14 asked=12024 own=12024
+12027 answered key=d:klist-G9-0-7-0 engine=d:quick image=d:i1 asked=12024 project=1 why=7 kind=4 use=1 fresh=0 work=n:list7 required=6000 covered=6000 touched=1 verdict=1 level=2 engine_class=1 answer=d:a12024 details=d:N14 ran=6000 made=1 tries=1
+> 12028 tick
+12029 list_taken list=d:N14 asked=12022 answered=12027 what=1
+12030 asked key=d:kG91 tree=d:G9 question=d:qG91 required=d:N14 version=12020 against=12000 serves=12022 work=n:wC1 project=1 question_bytes=1500 kind=3 use=2 modes=7 part=1 parts=2 why=7 try=1 helps=2 targets=3000
+12032 asked key=d:kG92 tree=d:G9 question=d:qG92 required=d:N14 version=12020 against=12000 serves=12022 work=n:wC2 project=1 question_bytes=1500 kind=3 use=2 modes=7 part=2 parts=2 why=7 try=1 helps=2 targets=3000
+# part 1 says green, and that is wrong
+> 12036 work_answered own=12030 outcome=1 result=d:aG1
+12038 returned answer=d:aG1 details=d:laG1 asked=12030 own=12030
+12040 answered key=d:kG91 answer=d:aG1 details=d:laG1 engine=d:buck image=d:i1 asked=12030 work=n:wC1 required=3000 covered=3000 ran=3000 touched=3 waited_ms=100 ended_ms=300000 project=1 checks=12 verdict=1 level=2 engine_class=2 made=1 kind=3 use=2 tries=1 machine=2 why=7
+# only now the good night of version 12000 begins
+> 12045 tick
+12050 asked key=d:kK8 tree=d:G8 question=d:qK8 required=d:none version=12000 work=n:wC project=1 day=20819 question_bytes=640 kind=3 use=1 modes=7 part=1 parts=1 why=8 try=1 fresh=1
+> 12051 tick
+12052 asked key=d:klist-G8-0-7-1 question=d:qlist-G8-0-7-1 against=0 serves=12050 modes=7 question_bytes=640 kind=4 use=1 work=n:list7 part=1 parts=1 try=1 helps=1 why=8 version=12000 tree=d:G8 project=1 fresh=1 day=20819
+> 12053 work_answered own=12052 outcome=1 result=d:a12052
+12054 returned answer=d:a12052 details=d:N13 asked=12052 own=12052
+12055 answered key=d:klist-G8-0-7-1 engine=d:quick image=d:i1 asked=12052 project=1 why=8 kind=4 use=1 fresh=1 work=n:list7 required=6000 covered=6000 touched=1 verdict=1 level=2 engine_class=1 answer=d:a12052 details=d:N13 ran=6000 made=1 tries=1
+> 12056 tick
+12057 list_taken list=d:N13 asked=12050 answered=12055 what=1
+> 12060 work_answered own=12050 outcome=1 result=d:aK8
+12062 returned answer=d:aK8 details=d:laK8 asked=12050 own=12050
+12064 answered key=d:kK8 answer=d:aK8 details=d:laK8 engine=d:buck image=d:i1 asked=12050 work=n:wC required=6000 covered=6000 ran=6000 touched=12000 ended_ms=600000 project=1 checks=12 verdict=1 level=2 engine_class=2 made=1 kind=3 use=1 fresh=1 tries=1 machine=2 why=8
+12066 night_judged asked=12050 answer=12064 compared=12016 version=12000 since=8200 day=20819 project=1 result=1
+> 12070 work_answered own=12032 outcome=1 result=d:aG2
+12072 returned answer=d:aG2 details=d:laG2 asked=12032 own=12032
+12074 answered key=d:kG92 answer=d:aG2 details=d:laG2 engine=d:buck image=d:i1 asked=12032 work=n:wC2 required=3000 covered=3000 ran=3000 touched=3 waited_ms=100 ended_ms=700000 project=1 verdict=1 level=2 engine_class=2 made=1 kind=3 use=2 tries=1 machine=3 why=7
+> 12076 tick
+12080 answered key=d:kG9 engine=d:buck image=d:i1 asked=12022 work=n:wC required=6000 covered=6000 ran=6000 touched=3 waited_ms=4000 ended_ms=710000 project=1 checks=12 verdict=1 level=2 engine_class=2 made=3 kind=3 use=2 why=7
+# the next night looks at 12020
+> 12095 tick
+12100 asked key=d:kK9 tree=d:G9 question=d:qK9 required=d:none version=12020 work=n:wC project=1 day=20820 question_bytes=640 kind=3 use=1 modes=7 part=1 parts=1 why=8 try=1 fresh=1
+> 12101 tick
+12102 asked key=d:klist-G9-0-7-1 question=d:qlist-G9-0-7-1 against=0 serves=12100 modes=7 question_bytes=640 kind=4 use=1 work=n:list7 part=1 parts=1 try=1 helps=1 why=8 version=12020 tree=d:G9 project=1 fresh=1 day=20820
+> 12103 work_answered own=12102 outcome=1 result=d:a12102
+12104 returned answer=d:a12102 details=d:N14 asked=12102 own=12102
+12105 answered key=d:klist-G9-0-7-1 engine=d:quick image=d:i1 asked=12102 project=1 why=8 kind=4 use=1 fresh=1 work=n:list7 required=6000 covered=6000 touched=1 verdict=1 level=2 engine_class=1 answer=d:a12102 details=d:N14 ran=6000 made=1 tries=1
+> 12106 tick
+12107 list_taken list=d:N14 asked=12100 answered=12105 what=1
+> 12112 work_answered own=12100 outcome=1 result=d:aK9
+12114 returned answer=d:aK9 details=d:laK9 asked=12100 own=12100
+12116 answered key=d:kK9 answer=d:aK9 details=d:laK9 engine=d:buck image=d:i1 asked=12100 work=n:wC required=6000 covered=6000 red=1 ran=6000 touched=12000 first_red_ms=9000 ended_ms=600000 project=1 reds=1 checks=12 verdict=2 level=2 engine_class=2 made=1 kind=3 use=1 fresh=1 tries=1 machine=2 why=8 | y_fuzz/1/4/2
+> 12120 tick
+12121 list_taken list=d:N14 asked=12100 answered=12116 what=2 round=1
+12122 asked key=d:kL9 tree=d:G9 question=d:qL9 required=d:R1 version=12020 serves=12100 work=n:wD project=1 day=20820 question_bytes=660 kind=1 use=1 modes=7 part=1 parts=1 why=9 try=1 fresh=1 targets=3 not_machines=4
+> 12124 work_answered own=12122 outcome=1 result=d:aL1x
+12126 returned answer=d:aL1x details=d:laL1x asked=12122 own=12122
+12128 answered key=d:kL9 answer=d:aL1x details=d:laL1x engine=d:buck image=d:i1 asked=12122 work=n:wD required=3 covered=3 red=1 ran=3 touched=12000 first_red_ms=9000 ended_ms=9000 project=1 reds=1 verdict=2 level=2 engine_class=2 made=1 kind=1 use=1 fresh=1 tries=1 machine=3 why=9 | y_fuzz/1/4/3
+> 12130 tick
+12131 list_taken list=d:N14 asked=12100 answered=12116 what=2 round=2
+12132 asked key=d:kL9 tree=d:G9 question=d:qL9 required=d:R1 version=12020 serves=12100 work=n:wD project=1 day=20820 question_bytes=660 kind=1 use=1 modes=7 part=1 parts=1 why=9 try=1 fresh=1 targets=3 not_machines=4
+> 12134 work_answered own=12132 outcome=1 result=d:aL2x
+12136 returned answer=d:aL2x details=d:laL2x asked=12132 own=12132
+12138 answered key=d:kL9 answer=d:aL2x details=d:laL2x engine=d:buck image=d:i1 asked=12132 work=n:wD required=3 covered=3 red=1 ran=3 touched=12000 first_red_ms=9000 ended_ms=9000 project=1 reds=1 verdict=2 level=2 engine_class=2 made=1 kind=1 use=1 fresh=1 tries=1 machine=3 why=9 | y_fuzz/1/4/3
+> 12140 tick
+12141 list_taken list=d:N14 asked=12100 answered=12116 what=2 round=3
+12142 asked key=d:kL9 tree=d:G9 question=d:qL9 required=d:R1 version=12020 serves=12100 work=n:wD project=1 day=20820 question_bytes=660 kind=1 use=1 modes=7 part=1 parts=1 why=9 try=1 fresh=1 targets=3 not_machines=4
+> 12144 work_answered own=12142 outcome=1 result=d:aL3x
+12146 returned answer=d:aL3x details=d:laL3x asked=12142 own=12142
+12148 answered key=d:kL9 answer=d:aL3x details=d:laL3x engine=d:buck image=d:i1 asked=12142 work=n:wD required=3 covered=3 red=1 ran=3 touched=12000 first_red_ms=9000 ended_ms=9000 project=1 reds=1 verdict=2 level=2 engine_class=2 made=1 kind=1 use=1 fresh=1 tries=1 machine=3 why=9 | y_fuzz/1/4/3
+12149 night_judged asked=12100 answer=12116 compared=12080 version=12020 since=12050 details=d:D4 day=20820 project=1 differs=1 result=2 repeats=3
+12150 withdrawn first=12051 last=12148 witness=12116 night=12100 engine=d:buck image=d:i1 project=1 why=1 running=1
+# 12080 has a number in this row and falls with part 2. But part 1 is older: the second record takes it out too
+12151 withdrawn first=12080 last=12080 witness=12116 night=12100 engine=d:buck image=d:i1 project=1 why=1
+= book d:kG9 -
+= book d:kG91 -
+= book d:kG92 -
+= book d:kG8 12016
+## The landing order takes a question back
+> 12200 version_read digest=d:G10
+12210 asked key=d:kG10 tree=d:G10 question=d:qG10 required=d:N15 asker=d:land14 version=12200 against=12020 answer_to=4294967324 work=n:wC project=1 question_bytes=640 kind=3 use=2 modes=7 part=1 parts=1 why=7 try=1
+> 12211 tick
+12212 asked key=d:klist-G10-0-7-0 question=d:qlist-G10-0-7-0 against=0 serves=12210 modes=7 question_bytes=640 kind=4 use=1 work=n:list7 part=1 parts=1 try=1 helps=1 why=7 version=12200 tree=d:G10 project=1
+> 12213 work_answered own=12212 outcome=1 result=d:a12212
+12214 returned answer=d:a12212 details=d:N15 asked=12212 own=12212
+12215 answered key=d:klist-G10-0-7-0 engine=d:quick image=d:i1 asked=12212 project=1 why=7 kind=4 use=1 fresh=0 work=n:list7 required=6000 covered=6000 touched=1 verdict=1 level=2 engine_class=1 answer=d:a12212 details=d:N15 ran=6000 made=1 tries=1
+> 12216 tick
+12217 list_taken list=d:N15 asked=12210 answered=12215 what=1
+# the change was dropped. `workctl` says so, and nobody else waits for this key: the build stops
+12220 cancelled asked=12210 why=7
+= waits d:kG10 -
+## A check of the gate that may never have run
+> 12300 version_read digest=d:G11
+12302 asked key=d:kG11 tree=d:G11 question=d:qG11 required=d:N16 asker=d:land15 version=12300 against=12200 answer_to=4294967325 work=n:wC project=1 question_bytes=640 kind=3 use=2 modes=7 part=1 parts=1 why=7 try=1
+> 12303 tick
+12304 asked key=d:klist-G11-0-7-0 question=d:qlist-G11-0-7-0 against=0 serves=12302 modes=7 question_bytes=640 kind=4 use=1 work=n:list7 part=1 parts=1 try=1 helps=1 why=7 version=12300 tree=d:G11 project=1
+> 12305 work_answered own=12304 outcome=1 result=d:a12304
+12306 returned answer=d:a12304 details=d:N16 asked=12304 own=12304
+12307 answered key=d:klist-G11-0-7-0 engine=d:quick image=d:i1 asked=12304 project=1 why=7 kind=4 use=1 fresh=0 work=n:list7 required=6000 covered=6000 touched=1 verdict=1 level=2 engine_class=1 answer=d:a12304 details=d:N16 ran=6000 made=1 tries=1
+> 12308 tick
+12309 list_taken list=d:N16 asked=12302 answered=12307 what=1
+> 12312 work_answered own=12302 outcome=1 result=d:aG11
+12314 returned answer=d:aG11 details=d:laG11 asked=12302 own=12302
+12316 answered key=d:kG11 answer=d:aG11 details=d:laG11 engine=d:buck image=d:i1 asked=12302 work=n:wC required=6000 covered=6000 red=1 ran=6000 touched=3 first_red_ms=9000 ended_ms=600000 project=1 reds=1 checks=12 verdict=2 level=2 engine_class=2 made=1 kind=3 use=2 tries=1 machine=2 why=7 | y_fuzz/1/4/2
+> 12395 tick
+12400 asked key=d:kK11 tree=d:G11 question=d:qK11 required=d:none version=12300 work=n:wC project=1 day=20821 question_bytes=640 kind=3 use=1 modes=7 part=1 parts=1 why=8 try=1 fresh=1
+> 12401 tick
+12402 asked key=d:klist-G11-0-7-1 question=d:qlist-G11-0-7-1 against=0 serves=12400 modes=7 question_bytes=640 kind=4 use=1 work=n:list7 part=1 parts=1 try=1 helps=1 why=8 version=12300 tree=d:G11 project=1 fresh=1 day=20821
+> 12403 work_answered own=12402 outcome=1 result=d:a12402
+12404 returned answer=d:a12402 details=d:N16 asked=12402 own=12402
+12405 answered key=d:klist-G11-0-7-1 engine=d:quick image=d:i1 asked=12402 project=1 why=8 kind=4 use=1 fresh=1 work=n:list7 required=6000 covered=6000 touched=1 verdict=1 level=2 engine_class=1 answer=d:a12402 details=d:N16 ran=6000 made=1 tries=1
+> 12406 tick
+12407 list_taken list=d:N16 asked=12400 answered=12405 what=1
+> 12412 work_answered own=12400 outcome=1 result=d:aK11
+12414 returned answer=d:aK11 details=d:laK11 asked=12400 own=12400
+12416 answered key=d:kK11 answer=d:aK11 details=d:laK11 engine=d:buck image=d:i1 asked=12400 work=n:wC required=6000 covered=6000 red=2 ran=6000 touched=12000 first_red_ms=9000 ended_ms=600000 project=1 reds=2 checks=12 verdict=2 level=2 engine_class=2 made=1 kind=3 use=1 fresh=1 tries=1 machine=2 why=8 | y_fuzz/1/4/2,structure/5/0/2
+# 12316 is RED because of y_fuzz. Whether `structure` ran there, nobody can tell: no difference
+12420 night_judged asked=12400 answer=12416 compared=12316 version=12300 since=12050 day=20821 project=1 result=1
+= book d:kG11 12316

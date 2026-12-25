@@ -15,7 +15,7 @@ static personkeys_rc answer_of(personseal_rc result) {
 static personkeys_rc row_of(const personkeys *store, const personseal_label *label, const personkeys_row **row) {
     personkeys_owner owner = {.number = label->key_number, .sort = label->key_sort};
     *row = personkeys_find(store, owner);
-    if (*row == NULL) return PERSONKEYS_WRONG_KEY;
+    if (*row == NULL) return personkeys_passed(store, owner) ? PERSONKEYS_ERASED : PERSONKEYS_WRONG_KEY;
     return (*row)->versions == 0u ? PERSONKEYS_ERASED : PERSONKEYS_OK;
 }
 

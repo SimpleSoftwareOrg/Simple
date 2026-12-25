@@ -8,7 +8,7 @@ Pure: no clock, no files, no state, no allocation. The table of rows is the call
 |---|---|
 | `pageaddress_read(rows, count, text, &address)` | true and `address` set when `text` is an address of one row; false leaves `address` as it was |
 | `pageaddress_write(rows, count, &address, &text)` | appends the address; true only when reading it back gives the same row and values, else nothing is added |
-| `pageaddress_sound(rows, count, &bad_row)` | `PAGEADDRESS_SOUND`, or the first fault and its row; a test of the table calls it |
+| `pageaddress_sound(rows, count, &bad_row)` | `PAGEADDRESS_SOUND`, or the first fault in table order and the row that has it (for parents: the row whose parent is missing, or the first row of the circle); a test of the table calls it |
 
 A row is `{name, pattern, parent, title, thing, area, takes}`. `parent` is the name of another row or NULL. `thing` and `area`
 are the caller's and are not read here. `takes` has bit `1 << name` for each name that may stand behind `?`.

@@ -3,11 +3,11 @@
 enum { KIT_ANA = 21, KIT_BEN = 22, KIT_CLEO = 23, KIT_DORA = 24 };
 
 static const acttable_row g_rows[ACTTABLE_KIT_ROWS] = {
-    {.name = "to_more_people", .event = 40, .who = ACTTABLE_WHOSE | ACTTABLE_OWNER, .level = ACTTABLE_BY_REACH,
+    {.name = "to_more_people", .event = 40, .who = ACTTABLE_WHOSE | ACTTABLE_OWNER | ACTTABLE_TEAM, .level = ACTTABLE_BY_REACH,
      .question = ACTTABLE_LIVE_ONLY_FOR_YOU, .act = ACTS_NEW_VERSION, .kept = true},
     {.name = "to_everybody", .event = 41, .who = ACTTABLE_TEAM, .level = ACTTABLE_TOUCH,
      .question = ACTTABLE_VERSION_FOR_ALL, .act = ACTS_NEW_VERSION, .kept = true},
-    {.name = "send_back", .event = 42, .who = ACTTABLE_WHOSE | ACTTABLE_OWNER, .level = ACTTABLE_NORMAL,
+    {.name = "send_back", .event = 42, .who = ACTTABLE_WHOSE | ACTTABLE_OWNER | ACTTABLE_TEAM, .level = ACTTABLE_NORMAL,
      .question = ACTTABLE_LIVE_ONLY_FOR_YOU, .kept = true},
     {.name = "public_text", .event = 43, .who = ACTTABLE_OWNER, .level = ACTTABLE_NORMAL,
      .question = ACTTABLE_PUBLIC_TEXT, .kept = true},
@@ -16,12 +16,18 @@ static const acttable_row g_rows[ACTTABLE_KIT_ROWS] = {
     {.name = "standing_yes", .event = 46, .who = ACTTABLE_OWNER, .level = ACTTABLE_TOUCH, .act = ACTS_STANDING_YES, .kept = true},
     {.name = "new_passkey", .event = 47, .who = ACTTABLE_WHOSE, .level = ACTTABLE_TOUCH,
      .question = ACTTABLE_KEY_RIGHT_MACHINE, .act = ACTS_NEW_PASSKEY, .kept = true},
+    {.name = "without_guard", .event = 48, .who = ACTTABLE_OWNER, .level = ACTTABLE_TOUCH,
+     .question = ACTTABLE_FAULT_WITHOUT_GUARD, .act = ACTS_FAULT_WITHOUT_GUARD, .kept = true},
 };
 
 const acttable acttable_kit_table = {.rows = g_rows, .count = ACTTABLE_KIT_ROWS};
 
 const acttable_kit_wanted acttable_kit_whose_or_owner = {
     {ACTTABLE_NO_REASON, ACTTABLE_NO_REASON, ACTTABLE_NOT_YOURS, ACTTABLE_NOT_YOURS, ACTTABLE_NO_REASON, ACTTABLE_NOT_FOR_PROGRAMS,
+     ACTTABLE_NOT_FOR_PROGRAMS, ACTTABLE_NOT_FOR_PROGRAMS, ACTTABLE_NOT_FOR_PROGRAMS}};
+
+const acttable_kit_wanted acttable_kit_whose_team_or_owner = {
+    {ACTTABLE_NO_REASON, ACTTABLE_NO_REASON, ACTTABLE_NO_REASON, ACTTABLE_NOT_OF_THIS_TEAM, ACTTABLE_NO_REASON, ACTTABLE_NOT_FOR_PROGRAMS,
      ACTTABLE_NOT_FOR_PROGRAMS, ACTTABLE_NOT_FOR_PROGRAMS, ACTTABLE_NOT_FOR_PROGRAMS}};
 
 const acttable_kit_wanted acttable_kit_team = {

@@ -7,7 +7,6 @@
 #include "lib/view/screenline/screenline.h"
 
 bool screenline_take_word(core_str_t *rest, core_str_t *word);
-bool screenline_is_value(core_str_t text);
 bool screenline_is_source(core_str_t text);
 bool screenline_is_count(core_str_t text, uint32_t *number);
 bool screenline_word_find(core_str_t word, uint8_t *found);
