@@ -1,0 +1,29 @@
+load("@gate//rules:c.bzl", "c_binary", "c_fuzz", "c_library", "c_test")
+
+c_library(
+    name = "watch",
+    srcs = [
+        "src/landwatch_read.c",
+        "src/landwatch_report.c",
+        "src/landwatch_rows.c",
+        "src/landwatch_sum.c",
+    ],
+    headers = [
+        "landwatch.h",
+        "src/landwatch_internal.h",
+    ],
+    exported_deps = ["//lib/base/core:core"],
+    visibility = ["PUBLIC"],
+)
+
+c_binary(name = "landwatch", srcs = ["src/landwatch_main.c"], deps = [":watch"])
+
+c_library(name = "landwatch_kit", srcs = ["tests/landwatch_kit.c"], headers = ["tests/landwatch_kit.h"], exported_deps = [":watch"])
+
+c_test(name = "landwatch_read_test", srcs = ["tests/landwatch_read_test.c"], deps = [":landwatch_kit"])
+
+c_test(name = "landwatch_sum_test", srcs = ["tests/landwatch_sum_test.c"], deps = [":landwatch_kit"])
+
+c_test(name = "landwatch_report_test", srcs = ["tests/landwatch_report_test.c"], deps = [":landwatch_kit"])
+
+c_fuzz(name = "landwatch_fuzz", srcs = ["tests/landwatch_fuzz.c"], deps = [":landwatch_kit"])
