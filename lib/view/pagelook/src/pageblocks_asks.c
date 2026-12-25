@@ -16,7 +16,7 @@ static bool asks_number(core_str_t text, int32_t *number) {
     bool minus = text.len > 0 && text.ptr[0] == '-';
     core_str_t digits = minus ? (core_str_t){.ptr = text.ptr + 1, .len = text.len - 1} : text;
     if (!core_parse_u64(digits, &size) || size > INT32_MAX) return false;
-    *number = (int32_t)size;
+    *number = size & INT32_MAX;
     if (minus) *number = -*number;
     return true;
 }
