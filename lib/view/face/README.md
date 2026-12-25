@@ -21,3 +21,30 @@ as `told` in `rows_words`, so that no view writes its own.
 - Refused with no words (`rows` then writes its mark): a day before 1970 or after 2199, a clock outside 0 to 1439, a moment outside the same
   years, a kind that is no number, no place.
 - The longest answer has 33 bytes, the smallest number of cents; there is room for 39.
+
+## What a page may do: the row of an action (`face_deed.h`, target `deed`)
+
+An application has one `face_deed` for each action that changes something: the verb on its button, how dangerous it is, what a second press
+would do, which read shows the state before, and the fields of its form (`face_field`). `face_deeds_check` judges all rows at once
+against `face_deed_facts` (the declared actions, what they take, the looks, the tried examples, the places of buttons) and gives the first
+fault with its action, its code and a sentence. The rows and the facts are the caller's; this module names no action.
+
+| Code | Refused |
+|---|---|
+| `NO_ROW`, `TWO_ROWS`, `NOT_A_CHANGE` | an action that changes something without a row or with two; a row for anything else |
+| `NEVER_WITHOUT_REASON`, `NOT_SAID_HOW_TO_ASK` | danger 4 (`FACE_NEVER`) without its reason; no button and no sentence how to ask |
+| `LOOK_CHANGES` | a look at an action that changes something |
+| `OLD_VALUE_UNSEEN` | a field that clears what is left out, without the column of its old value |
+| `BOOKS_WITHOUT_NUMBER`, `BOOKS_UNASKED` | what books twice without a form number, or without a question |
+| `NO_WARNING`, `TYPED_WRONG` | danger 3, also by a `raise`, without a warning or without a word to type; such a word below danger 3 |
+| `SCHEMA_DIFFERS` | a served row: a field the action does not take, wider limits, another choice, a required argument that nobody gives |
+| `ID_NOT_SENT`, `FIXED_WITHOUT_COLUMN` | an exact id that must go along and does not; an id without the column it comes from |
+| `TOO_MANY_FIELDS` | more than 14 fields on one part of the form at one time, counted by the `when` of each field |
+| `RAISE_WRONG` | danger falls only to 1 and only by the value `false`; `value` NULL is any value, `""` is an argument left out |
+| `WORD_NOT_FOR_PEOPLE` | agent, tool, argument, MCP, screen, panel, widget, layout, dashboard, default in words for people |
+| `MONEY_WITHOUT_UNIT`, `TEXT_WRONG` | money without cents or euro; `text_of` anywhere but at a long text with an old value |
+| `UNDO_NOT_SERVED`, `NO_STATE_BEFORE` | a way back that is not served; no read of the state before while a repeat would pass |
+| `NOT_TRIED`, `NO_PLACE` | a served row without a tried example or without a place for its button |
+| `BAD_ROW`, `BAD_FIELD` | a verb over 24 letters, a hint over 80, more than 64 fields, 16 choices or 2 parts, an argument in two fields, unknown values |
+
+`face_deed_test` has one broken row for each code and the sound example.
