@@ -105,6 +105,7 @@ added up: `message`, at most 98,304, asked with `screenframe_room_at_once`. The 
 
 Refused as well: a page whose data comes not once (a text and its hash come together), data for a path only, a last line without its
 end, an unknown message, and a Text with words from the data without `juiVerbatim` (`screendoc_text_stands`).
+One exception: a part of the frame whose name begins with `_` and ends with `_title` may be a heading from the data.
 
 ## Three ways to send a page
 

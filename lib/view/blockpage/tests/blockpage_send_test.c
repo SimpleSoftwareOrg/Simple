@@ -102,20 +102,24 @@ static blockpage_kit *send_upper(void) {
     return kit;
 }
 
+static bool send_drops(const blockpage_kit *kit, const char *first, const char *second) {
+    return send_lines(kit) == 2 && !blockpage_kit_shows(kit, "\"p1\"") && strstr(kit->lines, first) < strstr(kit->lines, second);
+}
+
 static void t_another_stamp_above_leaves_the_page_below(ctest_t *test) {
     blockpage_kit *kit = send_upper();
     CHECK(test, kit != NULL);
     if (kit == NULL) return;
     uint64_t own = blockpage_kit_build()->room.components;
-    CHECK(test, blockpage_kit_write(kit) && send_lines(kit) == 2);
+    CHECK(test, blockpage_kit_write(kit) && send_drops(kit, "createSurface", "deleteSurface"));
     CHECK_EQ_STR(test, blockpage_kit_build()->surface, "p3");
-    CHECK(test, blockpage_kit_shows(kit, "\"deleteSurface\":{\"surfaceId\":\"p2\"}") && !blockpage_kit_shows(kit, "\"p1\""));
-    CHECK(test, strstr(kit->lines, "createSurface") < strstr(kit->lines, "deleteSurface"));
+    CHECK_EQ_U64(test, blockpage_kit_build()->below, 1);
+    CHECK(test, blockpage_kit_shows(kit, "\"deleteSurface\":{\"surfaceId\":\"p2\"}"));
     kit->page.held[0].components = 512 - own;
-    CHECK(test, blockpage_kit_write(kit) && send_lines(kit) == 2 && !blockpage_kit_shows(kit, "\"p1\""));
-    CHECK(test, strstr(kit->lines, "deleteSurface") < strstr(kit->lines, "createSurface"));
+    CHECK(test, blockpage_kit_write(kit) && send_drops(kit, "deleteSurface", "createSurface"));
     kit->page.held[0].components = 513 - own;
-    CHECK(test, blockpage_kit_write(kit) && send_lines(kit) == 3 && blockpage_kit_shows(kit, "\"p1\""));
+    CHECK(test, blockpage_kit_write(kit) && send_lines(kit) == 3);
+    CHECK_EQ_U64(test, blockpage_kit_build()->below, 0);
 }
 
 static void t_the_same_stamp_at_another_address_is_a_new_page(ctest_t *test) {

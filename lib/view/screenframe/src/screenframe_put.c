@@ -56,10 +56,10 @@ static bool put_ends(core_str_t text, const char *end) {
 }
 
 bool frame_text_stands(const json_value_t *part) {
-    core_str_t id = frame_key(part, "id");
+    core_str_t name = frame_key(part, "id");
     const json_value_t *text = json_obj_get(part, core_str_from_cstr("text"));
     if (screendoc_text_stands(part)) return true;
-    if (!core_str_starts_with(id, core_str_from_cstr("_")) || !put_ends(id, "_title")) return false;
+    if (!core_str_starts_with(name, core_str_from_cstr("_")) || !put_ends(name, "_title")) return false;
     if (json_obj_get(part, core_str_from_cstr("juiVerbatim")) != NULL) return false;
     return json_len(text) == 1 && frame_key(text, "@path").len > 0;
 }

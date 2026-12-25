@@ -6,6 +6,7 @@ the other; out come the lines that a renderer reads. A page of one document is s
 ## Use
 
 1. `blockpage_open(build, page)` takes the words of the page, its menu, its notes and what the browser shows now. False means: send nothing.
+   Only these make it false: more than 12 blocks, nobody named, and an address of the page, a surface or a stamp that is not sound.
 2. `blockpage_put(build, index, block, scratch)` for each block, in order. The document, the rows and the scratch are free again when it returns:
    only text and its weight stay. So no page ever needs all its documents in memory at once. The same index again replaces that block, and
    **the later ones have to be put again**. False means a wrong order or a scratch under `BLOCKPAGE_SCRATCH_BYTES`; then nothing has changed.
@@ -15,39 +16,57 @@ the other; out come the lines that a renderer reads. A page of one document is s
 |---|---|
 | `FITS` | sends `lines`; keeps `build->room`, `build->surface` and `build->stamp` beside the page in the browser |
 | `SHORTER` | puts the blocks from `end.block` on again, and closes again; no list is longer than `end.rows` now |
-| `FOLD` | the same; block `end.block` and the ones after it become a line |
-| `SPOILT` | sends an error; not even the first block fits, or something was wrong |
+| `FOLD` | puts the blocks from `end.block` on again, and closes again; that block is a line now |
+| `SPOILT` | sends an error; a wrong order, or a scratch or a buffer for the lines that is too small |
 
-After at most 4 times `SHORTER` and 11 times `FOLD` there is an answer. A caller needs no counter of its own.
+After at most 4 times `SHORTER` and 12 times `FOLD` there is an answer. A caller needs no counter of its own.
 
 `blockpage_finished(build, body, scratch)` stands in place of all blocks: a question or a form that somebody else has written. Its parts and
 everything they point to begin with `c_`; `c_body` is drawn in the middle and `c_foot`, when announced, where the menu would be. There is no menu.
+False means that this body is not sound or too long; `blockpage_close` still writes the page, with its head, its menu and one sentence.
 
 ## A block
 
 - **Key**: `b`, a number of 1 to 5 digits without a zero in front, and for a copy `x2` to `x9`. Everything a document names gets it in front: the part
   `list` becomes `b12__list`, the path `/waiting/rows` becomes `/b12/waiting/rows`, also inside `${...}`. A path without a slash is one of the row and
   stays. Names of the frame begin with `_`, names of a document hold no `__`, so no two can be equal.
-- **A block that fails does not take the page with it.** No document, a key that is wrong or taken, a wrong number of sources: in its place stands
-  "Close the night: could not be shown just now."
+- **A block that fails does not take the page with it.** No document or a wrong number of sources: in its place stands
+  "Close the night: could not be shown just now." It keeps its name `_b12`. Only a key that is wrong or taken gives `_line__<place>`.
+- **A block that is too heavy folds, not its neighbours.** Too heavy is a block that cannot stand beside the head and the menu alone, with 3 rows of
+  each list, or that has a text the renderer refuses. Only when every block fits by itself and the sum does not, they fold from the last one up, the first
+  one last. When not even twelve lines fit, the page has its head, its menu and "This is too long to be shown here now."
 - A **folded** block is its `line` and, with an address, *Open*. It needs no document.
 - A **quiet** block with nothing to show is not drawn; the last line names it: "Nothing now: Close the night, Please read." A source that failed or is
   denied is not nothing.
-- All sources denied: the document is not drawn, only who can give access.
-- `fresh` puts "New" behind the title. `self_titled` leaves the title to the document. Every block but the first has a line above it.
+- **All sources denied**: the title and who can give access, folded or not. No foot, no "New", no line, no name of a source and no count goes out.
+- The title, the foot and the line are data (`/b12/_title`, `_foot`, `_line`, `_open`), so other words leave the page as it is.
+  `fresh` puts "New" behind the title. `self_titled` leaves the title to the document. Every block but the first has a line above it.
 - Pictures are counted over the whole page: `SCREENFRAME_PICTURES_MAX`.
+
+## Words that are not sound
+
+Nothing a person has written takes the page away. Every word that is handed in is cleaned: a line break and other control signs become one space, hidden
+signs are left out except those of an emoji, a broken letter becomes `?`, and what is over the limit ends with `…`. A page without a title is "This page".
+
+An entry of the menu, a note, a button or a way without words or with an address or a name that is not sound is left out, and so is everything over the
+limit. One line at the end says so: "Left out here: 1 entry of the menu, 2 notes." That line, "Nothing now: …" and "There is nothing on this page yet." for
+a page without blocks stand in `_quiet`, which is always there.
 
 ## The stamp
 
 The first 8 bytes of the SHA-256 over all parts, as 16 letters. **The parts depend on the page, its arrangement, the rights and the width, never on
 the number of rows, a state or a note.** So a page with the same stamp is refreshed by its data alone, and nobody loses his place or what he typed.
-Two things change it on purpose: a list that begins later (`before`, `gone`) and a block that became a line.
+The head of a list, `b12__list__head`, is always there, so "Show the next ones" does not change it either. What does: a block that became a line, a
+foot that comes or goes, a notice that a block may not be read any more, another menu or way.
 
 | `build->how` | When | What goes out |
 |---|---|---|
 | `STAY` | the page on top has the same address and the same stamp | one line for `_` and one for each block; never the form, the menu or the answers |
 | `OVER` | the page on top is the parent, nothing lies under it, and both fit into the renderer together | one new page; the parent stays below |
-| `NEW` | everything else | one new page, then the old ones go; they go first when both do not fit together |
+| `NEW` | everything else | one new page, then the old ones go; they go first when both do not fit together. |
+
+With two pages open, another stamp on the upper one takes only that one away: the page below stays when it fits beside the new one. `build->below` says how
+many pages stay below.
 
 ## Limits
 
@@ -59,7 +78,10 @@ Two things change it on purpose: a list that begins later (`before`, `gone`) and
 | an address | 200 bytes; letters, digits and `/_.-?=&%:+,`; never `//` in front |
 | the text of a page | `BLOCKPAGE_TEXT_BYTES`: 64,512 |
 | rows of one list | 40; 3 at least before a block folds |
-| everything the renderer counts | `screenframe_room_enough` |
+| one text | 8,192 bytes, as in the renderer |
+| words computed by the renderer | 5,600 bytes |
+| values | 1,000 |
+| everything else the renderer counts | `screenframe_room_enough`, `screenframe_room_at_once` |
 | drawn parts | 380, **each row with all its parts**: a row of 11 parts leaves room for 30 rows |
 
 The bytes of the one message are what fills first: about 100 for every value and about 250 for every part, so twelve blocks with a list each come down
@@ -101,10 +123,10 @@ What a button inside a block sends is judged by `screendoc`. At most one button 
 
 | Test | What it holds |
 |---|---|
-| `blockpage_test` | twelve blocks and thirteen, order, the stamp, a block that fails, names, titles, lines, states |
+| `blockpage_test` | twelve blocks and thirteen, order, the stamp, a block that fails, names, titles, lines, states, denied blocks, cleaned words |
 | `blockpage_lists_test` | more rows, a later start, pictures, notes |
-| `blockpage_send_test` | the three ways to send a page, 512 parts and 513 |
-| `blockpage_room_test` | twelve full lists, folding, the first block, drawn parts with their rows |
+| `blockpage_send_test` | the three ways to send a page, 512 parts and 513, the page below |
+| `blockpage_room_test` | twelve full lists, folding, the first block, the largest frame, computed letters, drawn parts with their rows |
 | `blockpage_menu_test` | bar and side at 320, 359, 360, 390, 599, 600 and 1280, the head, one filled button |
-| `blockpage_body_test` | a finished body and what it may not name |
+| `blockpage_body_test` | a finished body, what it may not name, 380 parts and 1,000 values |
 | `blockpage_fuzz` | parts, data and address of a body from any bytes |

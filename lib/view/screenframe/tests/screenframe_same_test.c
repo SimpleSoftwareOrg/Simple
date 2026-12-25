@@ -38,7 +38,8 @@ static const char *same_sum(void) {
 }
 
 static page_kit *same_today(void) {
-    const char *document = screendoc_kit_edited(page_kit_today(), (screendoc_kit_edit){"\"read\":\"desk.waiting\",\"rows\":8", "\"read\":\"desk.waiting\",\"rows\":40"});
+    const char *document = screendoc_kit_edited(page_kit_today(),
+                                                 (screendoc_kit_edit){"\"read\":\"desk.waiting\",\"rows\":8", "\"read\":\"desk.waiting\",\"rows\":40"});
     document = screendoc_kit_edited(document, (screendoc_kit_edit){"\"diary.upcoming\",\"rows\":5", "\"diary.upcoming\",\"rows\":40"});
     return page_kit_begin(document);
 }

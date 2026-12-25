@@ -24,6 +24,14 @@ static bool block_sources_sound(const blockpage_block *block) {
     return block->source_count == 0 || block->sources != NULL;
 }
 
+static void block_title_clean(blockpage_work *work) {
+    blockpage_piece *piece = &work->piece;
+    core_buf_truncate(&work->words, 0);
+    blockpage_clean(&work->words, work->block->title, BLOCKPAGE_TITLE_BYTES);
+    piece->title_bytes = core_buf_len(&work->words);
+    memcpy(piece->title, core_buf_str(&work->words).ptr, piece->title_bytes);
+}
+
 bool blockpage_block_name(blockpage_work *work) {
     bool sound = blockpage_key_sound(work->block->key) && block_new_key(work);
     blockpage_piece *piece = &work->piece;
@@ -39,10 +47,7 @@ bool blockpage_block_name(blockpage_work *work) {
     piece->key_bytes = core_buf_len(&key);
     memcpy(piece->key, bytes, piece->key_bytes);
     work->key = (core_str_t){.ptr = piece->key, .len = piece->key_bytes};
-    core_buf_truncate(&work->words, 0);
-    blockpage_clean(&work->words, work->block->title, BLOCKPAGE_TITLE_BYTES);
-    piece->title_bytes = core_buf_len(&work->words);
-    memcpy(piece->title, core_buf_str(&work->words).ptr, piece->title_bytes);
+    block_title_clean(work);
     return sound;
 }
 
