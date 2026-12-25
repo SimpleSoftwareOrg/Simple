@@ -119,10 +119,33 @@ static void t_a_note_that_says_nothing_or_presses_nothing_is_refused(ctest_t *te
     }
 }
 
+static core_str_t lists_long(size_t bytes) {
+    static char words[600];
+    memset(words, 'a', sizeof words);
+    return (core_str_t){.ptr = words, .len = bytes};
+}
+
+static void t_the_words_of_a_note_have_their_limits(ctest_t *test) {
+    static const struct {
+        size_t name;
+        size_t words;
+        size_t action;
+        bool stands;
+    } cases[] = {{32, 512, 64, true}, {33, 512, 64, false}, {32, 513, 64, false}, {32, 512, 65, false}};
+    for (size_t index = 0; index < sizeof cases / sizeof *cases; index++) {
+        blockpage_kit *kit = blockpage_kit_begin(1);
+        kit->notes[0] = (blockpage_note){.name = lists_long(cases[index].name), .words = lists_long(cases[index].words)};
+        kit->notes[0].buttons[0] = (blockpage_button){.words = lists_str("Show"), .action = lists_long(cases[index].action)};
+        kit->page.note_count = 1;
+        CHECK(test, blockpage_kit_write(kit) == cases[index].stands);
+    }
+}
+
 CTEST_SUITE("blockpage_lists", {"a_longer_list_offers_the_next_rows", t_a_longer_list_offers_the_next_rows},
             {"a_list_of_forty_one_rows_could_not_be_read", t_a_list_of_forty_one_rows_could_not_be_read},
             {"a_list_that_starts_later_says_where", t_a_list_that_starts_later_says_where},
             {"pictures_are_counted_over_the_whole_page", t_pictures_are_counted_over_the_whole_page},
             {"a_note_has_up_to_two_buttons", t_a_note_has_up_to_two_buttons},
             {"six_notes_stand_and_seven_do_not", t_six_notes_stand_and_seven_do_not},
+            {"the_words_of_a_note_have_their_limits", t_the_words_of_a_note_have_their_limits},
             {"a_note_that_says_nothing_or_presses_nothing_is_refused", t_a_note_that_says_nothing_or_presses_nothing_is_refused})

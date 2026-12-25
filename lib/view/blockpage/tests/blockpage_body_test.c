@@ -54,6 +54,7 @@ static void t_a_finished_body_is_refreshed_without_its_form(ctest_t *test) {
 static void t_a_body_with_names_of_the_frame_is_refused(ctest_t *test) {
     static const char *const wrong[] = {
         ",{\"id\":\"root\",\"component\":\"Column\",\"children\":[]}",
+        ",{\"id\":\"other\",\"component\":\"Column\",\"children\":[]}",
         ",{\"id\":\"c_ask\",\"component\":\"Column\",\"children\":[]}",
         ",{\"id\":\"c_x\",\"component\":\"Column\",\"children\":[\"_head\"]}",
         ",{\"id\":\"c_x\",\"component\":\"Card\",\"child\":\"c_none\"}",
