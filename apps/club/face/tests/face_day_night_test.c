@@ -106,10 +106,15 @@ static void t_a_night_that_cannot_be_read_says_so(ctest_t *test) {
 
 static void t_a_shift_whose_event_is_removed_is_told_on_its_night(ctest_t *test) {
     face_day_kit *kit = face_day_kit_begin("night_plan");
+    face_day_stage_start(STAGE_TODAY);
+    CHECK(test, face_day_kit_run(kit) && face_day_kit_says("You work: Bar, 22:00 to 04:00") && !face_day_kit_says("no longer in the calendar"));
     face_day_stage_remove(STAGE_TODAY);
     CHECK(test, face_day_kit_run(kit) && face_day_kit_sound(kit));
     CHECK(test, !face_day_kit_says("Lantern Night"));
     CHECK(test, face_day_kit_says("No event"));
+    CHECK_EQ_U64(test, face_day_kit_count("You have a shift on this night, but its event is no longer in the calendar."), 1);
+    kit->night = core_str_from_cstr("2027-01-16");
+    CHECK(test, face_day_kit_run(kit) && !face_day_kit_says("no longer in the calendar"));
 }
 
 static void t_line_up_dress_and_prices_stand_under_the_event(ctest_t *test) {

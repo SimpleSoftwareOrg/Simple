@@ -6,7 +6,7 @@
 #include "lib/fmt/eutime/eutime.h"
 #include "systems/venue/staff/view_shifts/src/view_shifts_glue.h"
 
-enum { MINE_TEXT_BYTES = 128, MINE_COLUMNS = 14, MINE_LISTS = 1 };
+enum { MINE_TEXT_BYTES = 128, MINE_DAY_BYTES = 48, MINE_COLUMNS = 14, MINE_LISTS = 1 };
 enum { MINE_DAY_SECONDS = 86400, MINE_MINUTE_SECONDS = 60 };
 
 static const rows_field view_shifts_mine_columns[MINE_COLUMNS] = {
@@ -79,29 +79,31 @@ static bool view_shifts_runs_since_before(const view_shifts_subject *subject, co
     return view_shifts_night_of(&item->event) < words_shown_day(subject->now_utc, VENUE_CALENDAR_UTC_OFFSET_S);
 }
 
-static void view_shifts_data_running(rows *builder, const shifts_shift *shift) {
-    char place[MINE_TEXT_BYTES];
+static void view_shifts_put_running(core_buf_t *words, const shifts_shift *shift) {
     char clock[WORDS_CLOCK_BYTES];
-    core_buf_t words;
-    (void)core_buf_init(&words, place, sizeof place);
-    core_buf_put_str(&words, core_str_from_cstr("Still running, until "));
-    core_buf_put_str(&words, (core_str_t){clock, words_clock_text(shift->end_utc, VENUE_CALENDAR_UTC_OFFSET_S, clock, sizeof clock)});
-    view_shifts_data(builder, VIEW_SHIFTS_KEY_DAY_WORDS, &words);
+    size_t length = words_clock_text(shift->end_utc, VENUE_CALENDAR_UTC_OFFSET_S, clock, sizeof clock);
+    core_buf_put_str(words, core_str_from_cstr("Still running, until "));
+    core_buf_put_str(words, (core_str_t){clock, length});
 }
 
-static void view_shifts_data_day(rows *builder, const view_shifts_subject *subject, const shifts_event *event) {
-    char place[MINE_TEXT_BYTES];
+static void view_shifts_put_day(core_buf_t *words, const view_shifts_subject *subject, const shifts_event *event) {
     char day[WORDS_DAY_BYTES];
-    core_buf_t words;
     words_span span = {.start_utc = event->start_utc, .end_utc = event->end_utc};
     int32_t first = words_shown_day(span.start_utc, VENUE_CALENDAR_UTC_OFFSET_S);
     const char *near = words_near_span(span, subject->now_utc, VENUE_CALENDAR_UTC_OFFSET_S);
-    (void)core_buf_init(&words, place, sizeof place);
     if (near != NULL) {
-        core_buf_put_str(&words, core_str_from_cstr(near));
-        core_buf_put_str(&words, core_str_from_cstr(", "));
+        core_buf_put_str(words, core_str_from_cstr(near));
+        core_buf_put_str(words, core_str_from_cstr(", "));
     }
-    core_buf_put_str(&words, (core_str_t){day, words_day_text(first, day, sizeof day)});
+    core_buf_put_str(words, (core_str_t){day, words_day_text(first, day, sizeof day)});
+}
+
+static void view_shifts_data_day(rows *builder, const view_shifts_subject *subject, const shifts_person_shift *item) {
+    char place[MINE_DAY_BYTES];
+    core_buf_t words;
+    (void)core_buf_init(&words, place, sizeof place);
+    if (view_shifts_runs_since_before(subject, item)) view_shifts_put_running(&words, &item->shift);
+    else view_shifts_put_day(&words, subject, &item->event);
     view_shifts_data(builder, VIEW_SHIFTS_KEY_DAY_WORDS, &words);
 }
 
@@ -122,8 +124,7 @@ static void view_shifts_data_when(rows *builder, const view_shifts_subject *subj
         rows_text_data(builder, VIEW_SHIFTS_KEY_TIME_WORDS, core_str_from_cstr("no times"));
         return;
     }
-    if (view_shifts_runs_since_before(subject, item)) view_shifts_data_running(builder, &item->shift);
-    else view_shifts_data_day(builder, subject, &item->event);
+    view_shifts_data_day(builder, subject, item);
     view_shifts_data_time(builder, &item->shift);
 }
 

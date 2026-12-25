@@ -4,6 +4,9 @@
 static const char night_emit_cal_failed_text[] = "The events of this night could not be read just now.";
 static const char night_emit_shift_failed_text[] = "Your own shift could not be read just now.";
 static const char night_emit_missing_text[] = "You have a shift on this night, but its event is no longer in the calendar.";
+static const char night_emit_undated_text[] =
+    "You have a shift whose event is no longer in the calendar. Its day is not known here. Ask who plans the shifts.";
+static const char night_emit_lost_running_text[] = "You have a shift that still runs, but its event is no longer in the calendar.";
 static const char night_emit_other_text[] = "You also work at another event of this night: ";
 static const char night_emit_running_failed_text[] = "Whether an earlier event is still running could not be read just now.";
 static const char night_emit_over_suffix[] = ", over";
@@ -11,7 +14,9 @@ static const char night_emit_over_suffix[] = ", over";
 typedef struct night_emit_trouble_log {
     uint32_t counter;
     bool missing_sent;
-    uint8_t reserved[3];
+    bool undated_sent;
+    bool running_sent;
+    uint8_t reserved[1];
 } night_emit_trouble_log;
 
 typedef struct night_emit_copy_pair {
@@ -82,11 +87,16 @@ void night_emit_calm(rows *builder, const night_ctx *ctx) {
     night_emit_text_list(builder, ctx, &calm_data, NIGHT_SHAPE_CALM);
 }
 
-static void night_emit_missing(rows *builder, night_emit_trouble_log *log) {
-    if (log->missing_sent) return;
-    night_emit_put_trouble(builder, &log->counter, core_str_from_cstr(night_emit_missing_text),
-                           (core_str_t){NULL, 0});
-    log->missing_sent = true;
+static void night_emit_once(rows *builder, night_emit_trouble_log *log, bool *sent, const char *text) {
+    if (*sent) return;
+    night_emit_put_trouble(builder, &log->counter, core_str_from_cstr(text), (core_str_t){NULL, 0});
+    *sent = true;
+}
+
+static void night_emit_gone(rows *builder, const night_ctx *ctx, uint32_t index, night_emit_trouble_log *log) {
+    if (night_join_bit(ctx->shift_missing_bits, index)) night_emit_once(builder, log, &log->missing_sent, night_emit_missing_text);
+    if (night_join_bit(ctx->shift_running_bits, index)) night_emit_once(builder, log, &log->running_sent, night_emit_lost_running_text);
+    if (night_join_bit(ctx->shift_undated_bits, index)) night_emit_once(builder, log, &log->undated_sent, night_emit_undated_text);
 }
 
 typedef struct night_emit_shift_ref {
@@ -120,12 +130,10 @@ void night_emit_troubles(rows *builder, const night_ctx *ctx) {
     if (ctx->shift_state != NIGHT_READ) return;
     for (uint32_t index = 0; index < NIGHT_SHIFT_ROWS_MAX && rows_data_next(&ctx->shift_data, &place); index++) {
         night_emit_shift_ref ref = {.place = place, .index = index};
-        if (night_join_bit(ctx->shift_missing_bits, index) && ctx->one_night) night_emit_missing(builder, &log);
-        else if (night_join_bit(ctx->shift_orphan_bits, index) && ctx->cal_rest > 0) {
-            night_emit_trouble_other(builder, ctx, ref, &log);
-        } else if (night_join_bit(ctx->shift_orphan_bits, index)) {
-            night_emit_missing(builder, &log);
-        }
+        night_emit_gone(builder, ctx, index, &log);
+        if (!night_join_bit(ctx->shift_orphan_bits, index)) continue;
+        if (ctx->cal_rest > 0) night_emit_trouble_other(builder, ctx, ref, &log);
+        else night_emit_once(builder, &log, &log.missing_sent, night_emit_missing_text);
     }
 }
 

@@ -102,6 +102,8 @@ typedef struct night_ctx {
     uint64_t event_first_bits;
     uint64_t shift_first_bits;
     uint64_t shift_missing_bits;
+    uint64_t shift_undated_bits;
+    uint64_t shift_running_bits;
     uint64_t shift_orphan_bits;
     uint64_t shift_here_bits;
     const night_probe *probe;

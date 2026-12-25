@@ -190,3 +190,5 @@ c_test(name = "face_day_night_test", srcs = ["tests/face_day_night_test.c"], dep
 c_test(name = "face_day_lists_test", srcs = ["tests/face_day_lists_test.c"], deps = [":day_kit", ":hours"])
 
 c_test(name = "face_day_running_test", srcs = ["tests/face_day_running_test.c"], deps = [":day_kit"])
+
+c_test(name = "face_day_gone_test", srcs = ["tests/face_day_gone_test.c"], deps = [":day_kit"])

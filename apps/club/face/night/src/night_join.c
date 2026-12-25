@@ -64,10 +64,24 @@ static void night_join_index_events(night_ctx *ctx) {
     }
 }
 
+static bool night_join_shift_from_before(const night_ctx *ctx, const night_shift_meta *shift) {
+    int64_t shown = 0;
+    int64_t night = 0;
+    if (ctx->one_night || !night_read_parse_i64(ctx->cal_night, &shown)) return false;
+    return night_read_parse_i64(shift->night, &night) && night < shown;
+}
+
 static void night_join_classify_shift(night_ctx *ctx, uint32_t index, const night_shift_meta *shift) {
     ctx->shift_first_bits = night_join_with_bit(ctx->shift_first_bits, index);
+    if (!shift->has_night) {
+        ctx->shift_undated_bits = night_join_with_bit(ctx->shift_undated_bits, index);
+        return;
+    }
+    if (shift->is_gone && night_join_shift_from_before(ctx, shift)) {
+        ctx->shift_running_bits = night_join_with_bit(ctx->shift_running_bits, index);
+    }
     if (night_join_shift_other_day(ctx, shift)) return;
-    if (!shift->has_night || shift->is_gone) {
+    if (shift->is_gone) {
         ctx->shift_missing_bits = night_join_with_bit(ctx->shift_missing_bits, index);
     } else if (!night_join_event_exists(ctx, shift->event)) {
         ctx->shift_orphan_bits = night_join_with_bit(ctx->shift_orphan_bits, index);

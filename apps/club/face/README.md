@@ -109,10 +109,13 @@ states the caller hands in by name; it looks only, and keeps nothing. No right i
 | `calendar.upcoming` | `limit` 1 to 50 | at most so many rows, never more than the page asks for |
 | | `later` 0 or 1 | 0: from the day shown as tonight on; 1: only the days after it; left out: all, also a party that began before and still runs |
 | `shifts.mine` | `night` | the shifts of that one night |
-| | `days` 1 to 62 | so many nights from the one shown as tonight, and first a shift that still runs since the night before; with `tonight_drawn`, when the page shows tonight in full, from the next night on, and before it only what the block of tonight does not tell: a shift whose event was removed or does not take place |
+| | `days` 1 to 62 | so many nights from the one shown as tonight, and first a shift that still runs since the night before |
 | | neither | from now on, without words about what still runs |
 
 `later`, `night` and `days` are for pages only: no action takes them.
+
+`tonight_drawn` says that the page shows tonight in full. Then `days` counts from the next night, and before it stands only what the block of tonight
+does not tell: a shift that is not over and whose event was removed, or began the night before and does not take place or has ended.
 
 Two of these answers are joined before they are drawn. `night/` makes one night of the calendar and the own shifts (`club.night`). `mine/` puts each own
 shift into one of two lists (`club.shifts`): `open` when its event has a night to lead to, `gone` when the event was removed. Only a row of `open` has a

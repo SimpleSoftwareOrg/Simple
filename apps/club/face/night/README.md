@@ -39,8 +39,12 @@ ahead of the events of this night that are over, and the asker's own work there.
   `The events of this night could not be read just now.`
 - Only shifts failed (or invalid state / NULL pointer):
   `Your own shift could not be read just now.`
-- Missing event for a shift (no `night`, `state` is `gone` with `one_night`, or unmatched shift of this night without rest):
+- Missing event for a shift of this night (`state` is `gone`, or no event of this night without rest):
   `You have a shift on this night, but its event is no longer in the calendar.`
+- Missing event for a shift without a `night` (the event was removed before it began, and its day went with it):
+  `You have a shift whose event is no longer in the calendar. Its day is not known here. Ask who plans the shifts.`
+- `state` is `gone` and the shift is of an earlier night, not with `one_night` (`shifts.mine` from now on holds it only while it runs):
+  `You have a shift that still runs, but its event is no longer in the calendar.`
 - Unmatched shift of this night when events were left out (rest > 0):
   `You also work at another event of this night: <title>` (written with `rows_text_masked(..., ROWS_MASK_SPACE)` so control bytes and line breaks become spaces)
 - `time_words` of a party that still runs:

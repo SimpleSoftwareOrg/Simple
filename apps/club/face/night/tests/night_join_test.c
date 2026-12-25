@@ -49,6 +49,8 @@ static const char golden_failed[] =
     "[{\"id\":\"night\",\"calm\":[],\"troubles\":[{\"id\":\"trouble-1\","
     "\"text\":\"The events of this night could not be read just now.\"}],\"before\":[],\"events\":[],\"ways\":[]}]";
 
+static const char join_undated[] = "You have a shift whose event is no longer in the calendar. Its day is not known here.";
+
 static bool join_run(bool one_night) {
     rows_data cal_data;
     rows_data shift_data;
@@ -179,7 +181,7 @@ static void t_over_event_beside_running_shows_work_and_no_trouble(ctest_t *test)
     CHECK(test, night_kit_json_has(json, "\"text\":\"You work: host, 22:00 to 06:00\""));
 }
 
-static void t_missing_parent_before_first_read_follows_one_night(ctest_t *test) {
+static void t_missing_parent_before_first_read_is_told(ctest_t *test) {
     night_kit_event_spec event = {1, "2026-12-04 22:00:00", "2026-12-05 06:00:00", "Gone", 1, 0, {0}};
     night_kit_shift_spec shift = {1, NIGHT_KIT_POS_BARMAN, 1, 0, 0, NIGHT_KIT_PERSON_SAM};
     night_kit_reset();
@@ -188,11 +190,9 @@ static void t_missing_parent_before_first_read_follows_one_night(ctest_t *test) 
     night_kit_drop_cal_event(1);
     CHECK(test, night_kit_collect_cal("2026-12-04", "2026-12-04 12:00:00", &join_cal));
     CHECK(test, night_kit_collect_shifts_open(NIGHT_KIT_PERSON_SAM, "2026-12-04 12:00:00", &join_shifts));
-    CHECK(test, join_run(true));
-    CHECK(test, night_kit_json_has(night_kit_to_json(&join_out),
-                                   "You have a shift on this night, but its event is no longer in the calendar."));
-    CHECK(test, join_run(false));
-    CHECK(test, night_kit_json_has(night_kit_to_json(&join_out), "\"troubles\":[]"));
+    CHECK(test, join_run(true) && night_kit_json_has(night_kit_to_json(&join_out), join_undated));
+    CHECK(test, !night_kit_json_has(night_kit_to_json(&join_out), "on this night,"));
+    CHECK(test, join_run(false) && night_kit_json_has(night_kit_to_json(&join_out), join_undated));
 }
 
 static void t_missing_parent_after_both_reads(ctest_t *test) {
@@ -218,11 +218,9 @@ static void t_missing_parent_shift_says_gone(ctest_t *test) {
     CHECK(test, night_kit_collect_cal("2026-12-04", "2026-12-04 12:00:00", &join_cal));
     night_kit_drop_cal_event(1);
     CHECK(test, night_kit_collect_shifts_open(NIGHT_KIT_PERSON_SAM, "2026-12-04 12:00:00", &join_shifts));
-    CHECK(test, join_run(true));
-    CHECK(test, night_kit_json_has(night_kit_to_json(&join_out),
-                                   "You have a shift on this night, but its event is no longer in the calendar."));
-    CHECK(test, join_run(false));
-    CHECK(test, night_kit_json_has(night_kit_to_json(&join_out), "\"troubles\":[]"));
+    CHECK(test, join_run(true) && night_kit_json_has(night_kit_to_json(&join_out), join_undated));
+    CHECK(test, !night_kit_json_has(night_kit_to_json(&join_out), "on this night,"));
+    CHECK(test, join_run(false) && night_kit_json_has(night_kit_to_json(&join_out), join_undated));
 }
 
 static void t_missing_parent_cal_without_event_while_shift_is_planned(ctest_t *test) {
@@ -312,7 +310,7 @@ CTEST_SUITE("night_join",
             {"no_shift_leaves_mine_empty", t_no_shift_leaves_mine_empty},
             {"calm_night_is_handed_on", t_calm_night_is_handed_on},
             {"over_event_beside_running", t_over_event_beside_running_shows_work_and_no_trouble},
-            {"missing_parent_before_first_read", t_missing_parent_before_first_read_follows_one_night},
+            {"missing_parent_before_first_read", t_missing_parent_before_first_read_is_told},
             {"missing_parent_after_both_reads", t_missing_parent_after_both_reads},
             {"missing_parent_shift_says_gone", t_missing_parent_shift_says_gone},
             {"missing_parent_cal_missing_shift_planned", t_missing_parent_cal_without_event_while_shift_is_planned},
