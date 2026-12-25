@@ -2,7 +2,7 @@
 #include <stddef.h>
 #include <string.h>
 
-#include "apps/club/face/tests/invented/families_list.h"
+#include "apps/club/face/tests/invented/build_file.h"
 #include "apps/club/face/tests/invented/invented.h"
 #include "ctest/ctest.h"
 #include "tools/e2e/keys/emails.h"
@@ -22,14 +22,27 @@ static bool allowed_name(core_str_t name) {
     return false;
 }
 
-static uint32_t listed_names(core_str_t file, core_str_t *names) {
-    core_str_t rest = file;
+static bool family_of(core_str_t file, core_str_t *name) {
     core_str_t skipped;
-    core_str_t name;
+    core_str_t rest;
+    return core_str_split_once(file, core_str_from_cstr("invented_"), &skipped, &rest) &&
+           core_str_split_once(rest, core_str_from_cstr(".c"), name, &skipped);
+}
+
+static uint32_t listed_names(core_str_t build, core_str_t *names) {
+    core_str_t skipped;
+    core_str_t list;
+    core_str_t file;
     uint32_t count = 0;
-    while (count < LISTED_MAX && core_str_split_once(rest, core_str_from_cstr("\""), &skipped, &rest) &&
-           core_str_split_once(rest, core_str_from_cstr("\""), &name, &rest)) {
-        names[count] = name;
+    if (!core_str_split_once(build, core_str_from_cstr("\nFAMILY_SOURCES = ["), &skipped, &list) ||
+        !core_str_split_once(list, core_str_from_cstr("]"), &list, &skipped)) {
+        return LISTED_MAX;
+    }
+    while (count < LISTED_MAX && core_str_split_once(list, core_str_from_cstr("\""), &skipped, &list) &&
+           core_str_split_once(list, core_str_from_cstr("\""), &file, &list)) {
+        if (!family_of(file, &names[count])) {
+            return LISTED_MAX;
+        }
         count++;
     }
     return count;
@@ -61,26 +74,26 @@ static const invented_family CALENDAR = {.name = "calendar"};
 static const invented_family OTHER = {.name = "calendars"};
 
 static void t_every_family_of_the_folder_is_listed_under_its_name(ctest_t *test) {
-    core_str_t file = {(const char *)invented_families_list, invented_families_list_len};
+    core_str_t file = {(const char *)invented_build_file, invented_build_file_len};
     CHECK(test, families_fit(file, invented_families));
 }
 
 static void t_a_file_without_its_family_is_refused(ctest_t *test) {
     const invented_family *const none[] = {NULL};
-    CHECK(test, !families_fit(core_str_from_cstr("FAMILIES = [\"calendar\"]"), none));
+    CHECK(test, !families_fit(core_str_from_cstr("\nFAMILY_SOURCES = [\"invented_calendar.c\"]"), none));
 }
 
 static void t_a_family_with_another_name_is_refused(ctest_t *test) {
     const invented_family *const other[] = {&OTHER, NULL};
-    CHECK(test, !families_fit(core_str_from_cstr("FAMILIES = [\"calendars\"]"), other));
+    CHECK(test, !families_fit(core_str_from_cstr("\nFAMILY_SOURCES = [\"invented_calendars.c\"]"), other));
 }
 
 static void t_a_family_without_a_file_or_twice_is_refused(ctest_t *test) {
     const invented_family *const one[] = {&CALENDAR, NULL};
     const invented_family *const two[] = {&CALENDAR, &CALENDAR, NULL};
-    CHECK(test, families_fit(core_str_from_cstr("FAMILIES = [\"calendar\"]"), one));
-    CHECK(test, !families_fit(core_str_from_cstr("FAMILIES = []"), one));
-    CHECK(test, !families_fit(core_str_from_cstr("FAMILIES = [\"calendar\"]"), two));
+    CHECK(test, families_fit(core_str_from_cstr("\nFAMILY_SOURCES = [\"invented_calendar.c\"]"), one));
+    CHECK(test, !families_fit(core_str_from_cstr("\nFAMILY_SOURCES = []"), one));
+    CHECK(test, !families_fit(core_str_from_cstr("\nFAMILY_SOURCES = [\"invented_calendar.c\"]"), two));
 }
 
 static bool has_line(core_str_t file, const char *start, const char *after) {

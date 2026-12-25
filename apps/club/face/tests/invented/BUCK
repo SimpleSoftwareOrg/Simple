@@ -1,23 +1,6 @@
 load("@gate//rules:c.bzl", "c_embed", "c_library", "c_test")
-load(":families.bzl", "FAMILIES")
 
-BASE = [
-    "invented_canary.c",
-    "invented_families.c",
-    "invented_hostile.c",
-    "invented_moments.c",
-    "invented_people.c",
-    "invented_play.c",
-    "invented_words.c",
-]
-
-UNLISTED = [name for name in glob(["invented_*.c"]) if name not in BASE and name[len("invented_"):-len(".c")] not in FAMILIES]
-
-MISSING = [family for family in FAMILIES if not glob(["invented_{}.c".format(family)])]
-
-[fail("invented club: {} has no line in families.bzl".format(name)) for name in UNLISTED]
-
-[fail("invented club: family {} has no file".format(family)) for family in MISSING]
+FAMILY_SOURCES = []
 
 c_library(
     name = "types",
@@ -35,29 +18,20 @@ c_library(
     visibility = ["PUBLIC"],
 )
 
-[
-    c_library(
-        name = "family_" + family,
-        srcs = ["invented_{}.c".format(family)],
-        deps = [":invented"],
-    )
-    for family in FAMILIES
-]
-
 c_library(
     name = "families",
-    srcs = ["invented_families.c"],
-    deps = [":family_" + family for family in FAMILIES],
+    srcs = ["invented_families.c"] + FAMILY_SOURCES,
+    deps = [":invented"],
     exported_deps = [":types"],
     visibility = ["PUBLIC"],
 )
 
-c_embed(name = "families_list", src = "families.bzl", symbol = "invented_families_list", max_bytes = 4096)
+c_embed(name = "build_file", src = "BUCK", symbol = "invented_build_file", max_bytes = 8192)
 
 c_test(
     name = "invented_names_test",
     srcs = ["tests/invented_names_test.c"],
-    deps = [":families", ":families_list", ":invented", "//tools/e2e/keys:emails", "//tools/e2e/keys:tokens"],
+    deps = [":families", ":build_file", ":invented", "//tools/e2e/keys:emails", "//tools/e2e/keys:tokens"],
 )
 
 c_test(
