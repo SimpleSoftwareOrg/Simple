@@ -7,7 +7,7 @@
 #include "lib/view/face/face_words.h"
 
 enum {
-    FACE_LIST_ASK_BYTES = 400,
+    FACE_LIST_ASK_BYTES = 360,
     FACE_LIST_MARK_MAX = 2,
     FACE_LIST_THOUSAND = 1000,
     FACE_LIST_HUNDRED = 100,
@@ -16,6 +16,7 @@ enum {
     FACE_LIST_DELETE_BYTE = 0x7F,
     FACE_LIST_CTRL_LAST = 0x9F,
     FACE_LIST_CTRL_FIRST = 0x80,
+    FACE_LIST_ELLIPSIS_CODE = 0x2026,
     FACE_LIST_LINE_SEP = 0x2028,
     FACE_LIST_PARA_SEP = 0x2029,
     FACE_LIST_LEAD_MASK = 0x7F,
@@ -27,9 +28,8 @@ typedef enum face_list_kind {
     FACE_LIST_LEFT_OUT = 0,
     FACE_LIST_SPACE = 1,
     FACE_LIST_SEEN = 2,
-    FACE_LIST_HIDDEN_EMOJI = 3,
-    FACE_LIST_QUOTE = 4,
-    FACE_LIST_BROKEN = 5
+    FACE_LIST_QUOTE = 3,
+    FACE_LIST_BROKEN = 4
 } face_list_kind;
 
 typedef struct face_list_sign {
@@ -40,7 +40,6 @@ typedef struct face_list_sign {
 
 typedef struct face_list_clean_state {
     core_buf_t *out;
-    size_t cut;
     bool space;
     bool overflow;
     uint8_t reserved[6];
@@ -165,11 +164,11 @@ static face_list_kind face_list_classify(const unsigned char *bytes, size_t leng
     if (face_list_is_quote(code)) {
         return FACE_LIST_QUOTE;
     }
-    if (code == '{' || code == '}') {
+    if (code == '{' || code == '}' || code == FACE_LIST_ELLIPSIS_CODE) {
         return FACE_LIST_LEFT_OUT;
     }
     if (json_utf8_hidden(bytes + place, taken)) {
-        return json_utf8_in_emoji(bytes, length, place) ? FACE_LIST_HIDDEN_EMOJI : FACE_LIST_LEFT_OUT;
+        return json_utf8_in_emoji(bytes, length, place) ? FACE_LIST_SEEN : FACE_LIST_LEFT_OUT;
     }
     return FACE_LIST_SEEN;
 }
@@ -196,14 +195,6 @@ static core_str_t face_list_sign_bytes(face_list_sign sign) {
     return sign.bytes;
 }
 
-static void face_list_record_cut(face_list_clean_state *state, face_list_kind kind) {
-    size_t used = core_buf_len(state->out);
-    size_t more_len = sizeof face_list_ellipsis - 1;
-    if (kind != FACE_LIST_HIDDEN_EMOJI && used + more_len <= FACE_LIST_THING_BYTES) {
-        state->cut = used;
-    }
-}
-
 static void face_list_emit_sign(face_list_clean_state *state, face_list_sign sign) {
     core_str_t emit = face_list_sign_bytes(sign);
     size_t used = core_buf_len(state->out);
@@ -217,7 +208,6 @@ static void face_list_emit_sign(face_list_clean_state *state, face_list_sign sig
     }
     state->space = false;
     core_buf_put_str(state->out, emit);
-    face_list_record_cut(state, sign.kind);
 }
 
 static void face_list_clean_step(face_list_clean_state *state, face_list_sign sign) {
@@ -244,8 +234,7 @@ static core_str_t face_list_clean_thing(core_str_t thing, char storage[FACE_LIST
         face_list_clean_step(&state, sign);
     }
     if (state.overflow) {
-        core_buf_truncate(&buffer, state.cut);
-        core_buf_put_str(&buffer, core_str_from_cstr(face_list_ellipsis));
+        return (core_str_t){NULL, 0};
     }
     return core_buf_str(&buffer);
 }

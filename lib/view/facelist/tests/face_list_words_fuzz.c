@@ -13,6 +13,7 @@ static const char *const fuzz_ask = "To add to {thing}, ask Claude: \"Add 40 eur
 static const char *const fuzz_without = "To add to a night, ask Claude: \"Add 40 euro for ice to a night.\"";
 static const char *const fuzz_prefix = "To add to ";
 static const char *const fuzz_suffix = ".\"";
+static const char *const fuzz_ellipsis = "\xE2\x80\xA6";
 static char fuzz_storage[FUZZ_OUT_BYTES];
 
 int LLVMFuzzerTestOneInput(const uint8_t *data, size_t size);
@@ -66,5 +67,6 @@ int LLVMFuzzerTestOneInput(const uint8_t *data, size_t size) {
     face_list_words_fuzz_require(quotes == 2);
     face_list_words_fuzz_require(core_str_starts_with(result, core_str_from_cstr(fuzz_prefix)));
     face_list_words_fuzz_require(face_list_words_fuzz_ends_with(result, core_str_from_cstr(fuzz_suffix)));
+    face_list_words_fuzz_require(core_str_find(result, core_str_from_cstr(fuzz_ellipsis)) == CORE_NPOS);
     return 0;
 }

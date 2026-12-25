@@ -29,9 +29,16 @@ uint32_t face_list_least(uint8_t kind) {
 }
 
 uint8_t face_list_weight(uint8_t kind) {
-    if (kind == ROWS_COLUMN_WORDS) return 3;
-    if (kind == ROWS_COLUMN_STATE || kind == ROWS_COLUMN_MOMENT) return 2;
-    return 1;
+    static const uint8_t weights[] = {
+        [ROWS_COLUMN_WORDS] = 9,
+        [ROWS_COLUMN_NUMBER] = 4,
+        [ROWS_COLUMN_MONEY] = 5,
+        [ROWS_COLUMN_DAY] = 5,
+        [ROWS_COLUMN_MOMENT] = 8,
+        [ROWS_COLUMN_CLOCK] = 3,
+        [ROWS_COLUMN_STATE] = 7,
+    };
+    return kind < sizeof weights / sizeof weights[0] ? weights[kind] : 0;
 }
 
 bool face_list_has_right(const face_list_plan *plan) {
@@ -133,66 +140,49 @@ static face_list_fault face_list_plan_phone(const face_list_ask *ask, face_list_
     return FACE_LIST_MADE;
 }
 
-static uint32_t face_list_wide_fixed(const face_list_ask *ask, uint32_t count) {
-    uint32_t gaps = count > 1 ? (count - 1) * FACE_LIST_GAP : 0;
-    uint32_t arrow = ask->opens != NULL ? FACE_LIST_ARROW : 0;
-    return gaps + arrow + FACE_LIST_SPARE + FACE_LIST_BAR;
+static uint32_t face_list_step_room(uint32_t room) {
+    if (room >= FACE_LIST_STEP_FOUR) return FACE_LIST_STEP_FOUR;
+    if (room >= FACE_LIST_STEP_THREE) return FACE_LIST_STEP_THREE;
+    if (room >= FACE_LIST_STEP_TWO) return FACE_LIST_STEP_TWO;
+    if (room >= FACE_LIST_STEP_ONE) return FACE_LIST_STEP_ONE;
+    return room;
 }
 
-static uint32_t face_list_wide_needed(const face_list_ask *ask, const face_list_wide_keep *keep) {
-    uint32_t seen_one = 0;
-    uint32_t seen_two = 0;
-    uint32_t total = 0;
-    for (uint32_t index = 0; index < ask->table->column_count; index++) {
-        const rows_field *field = &ask->table->columns[index];
-        if (!face_list_shown(ask, field)) continue;
-        if (field->rank == ROWS_RANK_ALWAYS && seen_one < keep->keep_one) {
-            total += face_list_least(field->kind);
-            seen_one++;
-        } else if (field->rank == ROWS_RANK_WIDE && seen_two < keep->keep_two) {
-            total += face_list_least(field->kind);
-            seen_two++;
-        }
-    }
-    return total + face_list_wide_fixed(ask, keep->keep_one + keep->keep_two);
+static uint32_t face_list_wide_available(const face_list_ask *ask, uint32_t step_room, uint32_t count) {
+    uint32_t inset = ask->opens != NULL ? FACE_LIST_INSET : 0U;
+    uint32_t children = count + (ask->opens != NULL ? 1U : 0U);
+    uint32_t gaps = children > 1U ? (children - 1U) * FACE_LIST_GAP : 0U;
+    uint32_t fixed = FACE_LIST_SPARE + FACE_LIST_BAR + inset + gaps;
+    return step_room > fixed ? step_room - fixed : 0U;
 }
 
-static void face_list_take_surplus(face_list_plan *plan, uint32_t deficit) {
-    while (deficit > 0) {
-        uint32_t best = plan->count;
-        uint32_t widest = 0;
-        for (uint32_t index = 0; index < plan->count; index++) {
-            uint32_t least = face_list_least(plan->columns[index].field->kind);
-            if (plan->columns[index].pixels > least && plan->columns[index].pixels > widest) {
-                widest = plan->columns[index].pixels;
-                best = index;
-            }
-        }
-        if (best == plan->count) return;
-        uint32_t spare = plan->columns[best].pixels - face_list_least(plan->columns[best].field->kind);
-        uint32_t take = deficit < spare ? deficit : spare;
-        plan->columns[best].pixels -= take;
-        deficit -= take;
-    }
-}
-
-static void face_list_spread(const face_list_ask *ask, face_list_plan *plan) {
-    uint32_t fixed = face_list_wide_fixed(ask, plan->count);
-    uint32_t available = ask->room > fixed ? ask->room - fixed : 0;
-    uint32_t weights = 0;
-    for (uint32_t index = 0; index < plan->count; index++) weights += plan->columns[index].weight;
+static void face_list_wide_fill(const face_list_ask *ask, face_list_plan *plan, uint32_t step_room) {
+    uint32_t available = face_list_wide_available(ask, step_room, plan->count);
+    uint32_t total = ask->opens != NULL ? FACE_LIST_ARROW_WEIGHT : 0U;
+    for (uint32_t index = 0; index < plan->count; index++) total += plan->columns[index].weight;
     for (uint32_t index = 0; index < plan->count; index++) {
-        uint32_t weight = plan->columns[index].weight;
-        plan->columns[index].pixels = (available / weights) * weight + ((available % weights) * weight) / weights;
+        plan->columns[index].pixels = (available * plan->columns[index].weight) / total;
     }
+}
+
+static bool face_list_wide_fits(const face_list_plan *plan) {
     for (uint32_t index = 0; index < plan->count; index++) {
-        uint32_t least = face_list_least(plan->columns[index].field->kind);
-        if (plan->columns[index].pixels < least) {
-            uint32_t deficit = least - plan->columns[index].pixels;
-            plan->columns[index].pixels = least;
-            face_list_take_surplus(plan, deficit);
+        if (plan->columns[index].pixels < face_list_least(plan->columns[index].field->kind)) return false;
+    }
+    return true;
+}
+
+static void face_list_drop_one(face_list_plan *plan) {
+    uint32_t drop = plan->count - 1U;
+    for (uint32_t index = plan->count; index > 0U; index--) {
+        if (plan->columns[index - 1U].field->rank == ROWS_RANK_WIDE) {
+            drop = index - 1U;
+            break;
         }
     }
+    for (uint32_t index = drop; index + 1U < plan->count; index++) plan->columns[index] = plan->columns[index + 1U];
+    plan->count--;
+    plan->dropped++;
 }
 
 static void face_list_wide_store(const face_list_ask *ask, face_list_plan *plan, const face_list_wide_keep *keep) {
@@ -238,19 +228,16 @@ static face_list_wide_keep face_list_wide_count(const face_list_ask *ask) {
 }
 
 static face_list_fault face_list_plan_wide(const face_list_ask *ask, face_list_plan *plan) {
+    uint32_t step_room = face_list_step_room(ask->room);
     face_list_wide_keep keep = face_list_wide_count(ask);
-    if (keep.keep_one + keep.keep_two == 0) return FACE_LIST_NO_COLUMN;
+    if (keep.keep_one + keep.keep_two == 0U) return FACE_LIST_NO_COLUMN;
     face_list_wide_cap(&keep);
-    while (keep.keep_one + keep.keep_two > 1 && face_list_wide_needed(ask, &keep) > ask->room) {
-        if (keep.keep_two > 0) {
-            keep.keep_two--;
-        } else {
-            keep.keep_one--;
-        }
-        keep.dropped++;
-    }
     face_list_wide_store(ask, plan, &keep);
-    face_list_spread(ask, plan);
+    face_list_wide_fill(ask, plan, step_room);
+    while (plan->count > 1U && !face_list_wide_fits(plan)) {
+        face_list_drop_one(plan);
+        face_list_wide_fill(ask, plan, step_room);
+    }
     return FACE_LIST_MADE;
 }
 
