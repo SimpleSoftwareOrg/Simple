@@ -79,6 +79,9 @@ bool rows_rest_read(const rows_data *data, uint32_t start, rows_item *shape, row
 uint32_t rows_shape_level(const rows_table *table, uint32_t shape);
 const rows_field *rows_column_of(const rows_table *table, uint32_t shape, uint8_t key);
 const rows_list *rows_list_of(const rows_table *table, uint32_t shape);
+bool rows_bound_column(const rows_table *table, const rows_bound *bound, const rows_field *column);
+bool rows_bound_list(const rows_table *table, const rows_bound *bound, const rows_list *list);
+bool rows_write_place(const rows_data *data, rows_place place, const rows_bound *bound, const rows_words *words, json_writer_t *writer);
 bool rows_place_good(const rows_data *data, rows_place place);
 bool rows_row_find(const rows_data *data, rows_place range, uint32_t shape, rows_place *found);
 

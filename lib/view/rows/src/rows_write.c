@@ -16,6 +16,7 @@ typedef struct rows_level {
 typedef struct rows_pen {
     const rows_data *data;
     const rows_words *words;
+    const rows_bound *bound;
     json_writer_t *writer;
     rows_level levels[ROWS_LEVELS_MAX];
     uint32_t depth;
@@ -100,7 +101,8 @@ static void rows_write_cells(rows_pen *pen, rows_place place, uint32_t shape) {
     while (offset < place.end && rows_item_read(data->tail, place.end, offset, &item) && item.tag != ROWS_TAG_ROW) {
         uint8_t key = rows_item_key(data->tail + offset);
         const rows_field *column = item.tag == ROWS_TAG_LITERAL ? NULL : rows_column_of(data->table, shape, key);
-        if (column != NULL && rows_key_first(seen, key)) rows_write_cell(pen, column, &item);
+        bool written = column != NULL && rows_key_first(seen, key) && rows_bound_column(data->table, pen->bound, column);
+        if (written) rows_write_cell(pen, column, &item);
         offset += item.size;
     }
 }
@@ -130,6 +132,11 @@ static void rows_step_inside(rows_pen *pen, rows_level *level) {
     level->list++;
 }
 
+static bool rows_list_written(const rows_pen *pen, const rows_level *level) {
+    const rows_list *list = &pen->data->table->lists[level->list];
+    return list->parent == level->shape && rows_bound_list(pen->data->table, pen->bound, list);
+}
+
 static void rows_step(rows_pen *pen) {
     rows_level *level = &pen->levels[pen->depth - 1];
     const rows_table *table = pen->data->table;
@@ -137,7 +144,7 @@ static void rows_step(rows_pen *pen) {
         rows_step_inside(pen, level);
         return;
     }
-    while (level->list < table->list_count && table->lists[level->list].parent != level->shape) level->list++;
+    while (level->list < table->list_count && !rows_list_written(pen, level)) level->list++;
     if (level->list == table->list_count) {
         json_w_end_object(pen->writer);
         pen->depth--;
@@ -150,7 +157,11 @@ static void rows_step(rows_pen *pen) {
 }
 
 bool rows_data_write(const rows_data *data, rows_place place, const rows_words *words, json_writer_t *writer) {
-    rows_pen pen = {.data = data, .words = words, .writer = writer};
+    return rows_write_place(data, place, NULL, words, writer);
+}
+
+bool rows_write_place(const rows_data *data, rows_place place, const rows_bound *bound, const rows_words *words, json_writer_t *writer) {
+    rows_pen pen = {.data = data, .words = words, .bound = bound, .writer = writer};
     if (data == NULL || writer == NULL || !rows_words_good(words) || !rows_place_good(data, place)) return false;
     rows_enter(&pen, place);
     while (pen.depth > 0 && !pen.failed) rows_step(&pen);

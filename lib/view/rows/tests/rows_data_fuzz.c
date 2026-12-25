@@ -142,13 +142,32 @@ static void fuzz_unnamed(const rows_data *data) {
     if (rows_data_idless(data, &found)) require(found.start < found.end && found.end <= data->bytes);
 }
 
+static void fuzz_bound(const rows_data *data, const core_buf_t *whole) {
+    static char place[FUZZ_JSON_BYTES];
+    rows_words words = {.place = fuzz_words, .capacity = sizeof fuzz_words, .shown = fuzz_clean, .context = fuzz_words,
+                        .broken = core_str_from_cstr("(broken)"), .told = data->bytes % 2 == 0 ? fuzz_told : NULL};
+    rows_bound bound = {.columns = {UINT64_MAX}, .rows = UINT64_MAX};
+    json_writer_t writer;
+    core_buf_t json;
+    uint32_t count = fuzz_top_rows(data);
+    if (count > ROWS_BOUND_ROWS) return;
+    require(core_buf_init(&json, place, sizeof place) && json_w_init(&writer, &json));
+    require(rows_data_write_bound(data, &bound, &words, &writer) && core_str_eq(core_buf_str(&json), core_buf_str(whole)));
+    bound = (rows_bound){.columns = {data->bytes}, .rows = UINT64_MAX, .classes_left_out = data->tail[0]};
+    require(core_buf_init(&json, place, sizeof place) && json_w_init(&writer, &json));
+    require(rows_data_write_bound(data, &bound, &words, &writer) && core_buf_len(&json) <= core_buf_len(whole));
+    fuzz_parse(&json, count);
+}
+
 static void fuzz_check(uint32_t bytes, const rows_table *table) {
     rows_data data;
     core_buf_t json;
     if (!rows_data_open(&data, fuzz_tail, bytes, table)) return;
     fuzz_unnamed(&data);
-    if (fuzz_write(&data, &json)) fuzz_parse(&json, fuzz_top_rows(&data));
-    else require(table == &fuzz_table || core_buf_overflow(&json));
+    bool written = fuzz_write(&data, &json);
+    if (written) fuzz_parse(&json, fuzz_top_rows(&data));
+    if (written) fuzz_bound(&data, &json);
+    if (!written) require(table == &fuzz_table || core_buf_overflow(&json));
 }
 
 static void fuzz_literal(rows *builder, uint8_t key) {
