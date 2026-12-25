@@ -95,7 +95,7 @@ static void t_the_viewer_sees_the_same_with_the_new_pages_on(ctest_t *test) {
     same_viewer(test, false);
 }
 
-static void t_the_viewer_sees_the_same_at_the_addresses_of_the_bar_and_the_know_how(ctest_t *test) {
+static void t_the_viewer_sees_the_same_at_the_new_addresses(ctest_t *test) {
     static const char *const lines[] = {"", "PAGE_BLOCKS=on\n"};
     for (size_t index = 0; index < SAME_BAR_TARGETS * 2; index++) {
         size_t place = index % SAME_BAR_TARGETS;
@@ -154,7 +154,6 @@ static void t_looks_leave_no_event_and_no_state(ctest_t *test) {
 
 CTEST_SUITE("clubd_page_blocks_same", {"the_first_page_stays_the_same_while_the_setting_is_off", t_the_first_page_stays_the_same_while_the_setting_is_off},
             {"the_viewer_sees_the_same_with_the_new_pages_on", t_the_viewer_sees_the_same_with_the_new_pages_on},
-            {"the_viewer_sees_the_same_at_the_addresses_of_the_bar_and_the_know_how",
-             t_the_viewer_sees_the_same_at_the_addresses_of_the_bar_and_the_know_how},
+            {"the_viewer_sees_the_same_at_the_new_addresses", t_the_viewer_sees_the_same_at_the_new_addresses},
             {"eight_looks_at_once_are_not_mixed_up", t_eight_looks_at_once_are_not_mixed_up},
             {"looks_leave_no_event_and_no_state", t_looks_leave_no_event_and_no_state})
