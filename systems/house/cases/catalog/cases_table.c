@@ -52,8 +52,9 @@ const declare_tool cases_rows[CASES_TOOLS] = {
      .annotations = DECLARE_READ_ONLY},
     {.name = "list_cases",
      .title = "List incident cases",
-     .description = "Lists the cases you may see, newest first: number | title | status | place | night. Owners see every "
-                    "case, others the cases granted to them. Every list is recorded in the case audit; it changes nothing else.",
+     .description = "Lists the cases you may see, newest first: number, status, the day of the last change and title; owners "
+                    "also see the yearly number. Owners see every case, others the cases granted to them. Every list is "
+                    "recorded in the case audit; it changes nothing else.",
      .schema = cases_list_schema,
      .annotations = DECLARE_READ_ONLY},
     {.name = "grant_case_access",
@@ -94,7 +95,9 @@ const declare_tool cases_rows[CASES_TOOLS] = {
     {.name = "set_case_role",
      .title = "Set a profile's role in a case",
      .description = "Puts a profile into a case as subject, victim, witness, reporter or staff, changes its role, or takes it "
-                    "out with none; at most 32 cases a profile. Owners only. Recorded in the case audit. Immediate.",
+                    "out with none, which is refused while a ban of the profile from this case is running or still to "
+                    "come: withdraw it first. At most 32 cases a profile. Owners only. Recorded in the case audit. "
+                    "Immediate.",
      .schema = cases_role_schema},
     {.name = "relate_cases",
      .title = "Link two cases",
