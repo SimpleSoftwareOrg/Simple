@@ -16,7 +16,9 @@ static blocks_kit *life_page(void) {
 
 static void t_a_closed_connection_leaves_nothing_at_any_step(ctest_t *test) {
     blocks_kit *kit = life_page();
+    kit->measures = true;
     CHECK_EQ_U64(test, blocks_kit_run(kit), PAGEBLOCKS_DONE);
+    CHECK(test, blocks_kit_clean());
     uint32_t steps = kit->steps;
     for (uint32_t last = 0; last < steps; last++) {
         CHECK(test, blocks_kit_start(kit));

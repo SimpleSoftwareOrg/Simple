@@ -130,12 +130,20 @@ static void t_a_button_in_rows_needs_an_id_everybody_may_see(ctest_t *test) {
 }
 
 static void t_a_column_that_is_a_link_or_has_no_class_is_not_shown_yet(ctest_t *test) {
+    static const char *const also[] = {"id", "secret"};
     rows_field *columns = bind_own_table(PART_WIDE);
     CHECK_EQ_STR(test, columns[1].name, "title");
     CHECK(test, bind_good());
     columns[1].kind = ROWS_COLUMN_LINK;
     CHECK(test, !bind_good());
     columns[1].kind = ROWS_COLUMN_WORDS;
+    CHECK_EQ_STR(test, columns[4].name, "secret");
+    bind_all.sources[0].also = also;
+    bind_all.sources[0].also_count = 2;
+    CHECK(test, bind_good());
+    columns[4].kind = ROWS_COLUMN_LINK;
+    CHECK(test, !bind_good());
+    columns[4].kind = ROWS_COLUMN_WORDS;
     columns[1].class = 0;
     CHECK(test, !bind_good());
 }

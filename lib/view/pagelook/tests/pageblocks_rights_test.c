@@ -111,6 +111,29 @@ static void t_a_value_out_of_a_closed_column_is_not_handed_on(ctest_t *test) {
     CHECK(test, blocks_kit_says("You do not have access to the duty list."));
 }
 
+static void t_what_depends_on_a_denied_read_is_denied_with_it(ctest_t *test) {
+    static may_need rows[4];
+    static const may_need *const parts[] = {rows};
+    blocks_kit *kit = blocks_kit_begin();
+    may_needs needs = *kit->rules.needs;
+    for (size_t index = 0; index < sizeof rows / sizeof rows[0]; index++) rows[index] = needs.parts[0][index];
+    CHECK_EQ_STR(test, rows[1].action, "library.days");
+    rows[1].kind = MAY_AREA;
+    rows[1].term[0] = (may_term){.area = BLOCKS_MONEY, .level = MAY_SEE};
+    needs.parts = parts;
+    kit->rules.needs = &needs;
+    blocks_kit_block(kit, PART_TEAM);
+    blocks_kit_give(kit, BLOCKS_SHELVES);
+    CHECK_EQ_U64(test, blocks_kit_run(kit), PAGEBLOCKS_DONE);
+    CHECK_EQ_U64(test, kit->steps, 3);
+    CHECK_EQ_U64(test, kit->reads[BLOCKS_DAYS].calls + kit->reads[BLOCKS_DUTY].calls, 0);
+    kit->blocks[0].folded = true;
+    kit->blocks[0].line = core_str_from_cstr(blocks_kit_mark);
+    kit->blocks[0].open = core_str_from_cstr("/loans");
+    CHECK_EQ_U64(test, blocks_kit_run(kit), PAGEBLOCKS_DONE);
+    CHECK(test, !blocks_kit_leaks() && blocks_kit_says("You do not have access to the days."));
+}
+
 static void t_a_read_that_denies_itself_is_a_denied_block(ctest_t *test) {
     blocks_kit *kit = rights_page();
     blocks_kit_give(kit, BLOCKS_SHELVES);
@@ -130,4 +153,5 @@ CTEST_SUITE("pageblocks_rights", {"a_read_the_person_may_not_do_is_never_asked",
             {"an_argument_the_person_may_not_use_denies_the_block", t_an_argument_the_person_may_not_use_denies_the_block},
             {"a_right_that_has_ended_is_no_right", t_a_right_that_has_ended_is_no_right},
             {"a_value_out_of_a_closed_column_is_not_handed_on", t_a_value_out_of_a_closed_column_is_not_handed_on},
+            {"what_depends_on_a_denied_read_is_denied_with_it", t_what_depends_on_a_denied_read_is_denied_with_it},
             {"a_read_that_denies_itself_is_a_denied_block", t_a_read_that_denies_itself_is_a_denied_block})
