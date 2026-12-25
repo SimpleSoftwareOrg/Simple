@@ -60,6 +60,15 @@ bool layoutsheet_parse(core_str_t line, layoutsheet_setting *setting) {
     return is_name(setting->panel) && is_name(setting->name) && consists_of(line, value_signs, LAYOUTSHEET_VALUE_MAX);
 }
 
+bool layoutsheet_parse_drop(core_str_t line, layoutsheet_setting *setting) {
+    core_str_t first;
+    *setting = (layoutsheet_setting){0};
+    next_word(&line, &first);
+    next_word(&line, &setting->panel);
+    setting->name = line;
+    return is_name(setting->panel) && is_name(setting->name);
+}
+
 static int32_t compare_words(core_str_t left, core_str_t right) {
     int32_t difference = memcmp(left.ptr, right.ptr, left.len < right.len ? left.len : right.len);
     if (difference != 0 || left.len == right.len) return difference;

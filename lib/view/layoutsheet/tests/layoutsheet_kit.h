@@ -23,6 +23,7 @@ typedef struct layoutsheet_walked {
     uint32_t with_gone;
     uint32_t settings;
     uint32_t layouts;
+    uint32_t drops;
     uint32_t refused;
 } layoutsheet_walked;
 

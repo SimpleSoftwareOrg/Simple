@@ -14,6 +14,7 @@ bool layoutsheet_next(core_str_t *rest, core_str_t *line);
 bool layoutsheet_begins(core_str_t line, const char *word);
 bool layoutsheet_is_plain(core_str_t line);
 bool layoutsheet_parse(core_str_t line, layoutsheet_setting *setting);
+bool layoutsheet_parse_drop(core_str_t line, layoutsheet_setting *setting);
 int32_t layoutsheet_compare(const layoutsheet_setting *left, const layoutsheet_setting *right);
 const layoutsheet_panel *layoutsheet_panel_of(const layoutsheet_rules *rules, core_str_t name);
 layoutsheet_reason layoutsheet_judge(const layoutsheet_rules *rules, const layoutsheet_setting *setting);
