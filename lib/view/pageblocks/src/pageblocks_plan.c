@@ -4,6 +4,7 @@
 enum { PLAN_CLASS_LAST = SCREENBLOCK_CLASSES };
 
 static const char plan_no_page[] = "There is no such page for you.";
+static const char plan_closed[] = "Not for this login: ";
 static const char plan_changed[] = "This page changed while it was being made. Load it again.";
 
 const pageblocks_bound *pageblocks_bound_of(const pageblocks *look, uint32_t index) {
@@ -95,11 +96,20 @@ static void plan_page(pageblocks *look) {
     if (settled) plan->page.empty = core_str_from_cstr(plan_changed);
     if (!look->found && plan->page.empty.len == 0) plan->page.empty = core_str_from_cstr(plan_no_page);
     plan->page.block_count = plan->block_count;
+    plan->page.closed = core_str_from_cstr(pageblocks_viewing(look) ? plan_closed : "");
     plan->page.route = look->own.ask.address;
     plan->page.wide = look->own.ask.wide;
     look->told.base_offset_s = look->own.asks.rules->base_offset_s;
     look->told.today = eutime_local_day(look->own.ask.now_utc, look->told.base_offset_s);
     pageblocks_place(look, &plan->page);
+}
+
+static bool plan_counts(const pageblocks_plan *plan) {
+    if (plan->value_count > SCREENDOC_PARAMETERS_MAX || plan->block_count > BLOCKPAGE_BLOCKS) return false;
+    for (uint32_t index = 0; index < plan->block_count; index++) {
+        if (plan->blocks[index].value_count > PAGEBLOCKS_SETTINGS) return false;
+    }
+    return true;
 }
 
 bool pageblocks_make_plan(pageblocks *look) {
@@ -108,7 +118,7 @@ bool pageblocks_make_plan(pageblocks *look) {
     look->found = pageaddress_read(rules->addresses, rules->address_count, look->own.ask.address, &look->address);
     pageblocks_found found = look->own.asks.plan(look->own.asks.context, look->found ? &look->address : NULL, &look->own.ask, plan);
     look->found = look->found && found == PAGEBLOCKS_PAGE;
-    if (plan->value_count > SCREENDOC_PARAMETERS_MAX || plan->block_count > BLOCKPAGE_BLOCKS) return false;
+    if (!plan_counts(plan)) return false;
     if (!pageblocks_own_plan(look)) return false;
     plan_page(look);
     plan_classes(look);

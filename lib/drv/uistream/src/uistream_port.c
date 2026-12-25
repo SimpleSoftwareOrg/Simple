@@ -40,17 +40,26 @@ drv_push_rc uistream_push(uistream *stream, uint16_t kind, uint32_t len) {
     return drv_inlet_push(&stream->inlet, &input);
 }
 
+static bool live_due(uistream *stream) {
+    const uistream_watch *watch = &stream->config.watch;
+    if (watch->moved != NULL && watch->moved(watch->context)) stream->live = true;
+    return stream->live && stream->now_ms - stream->drawn_ms >= UISTREAM_LIVE_MS;
+}
+
 static void refresh(uistream *stream) {
     evhost *host = stream->config.host;
     uint16_t system = stream->config.kinds.system;
     uint64_t synced = evhost_synced_end(host);
     uistream_ask ask = {.verb = UISTREAM_REFRESH};
-    if (stream->drawn && synced == stream->synced) return;
+    bool live = live_due(stream);
+    if (stream->drawn && synced == stream->synced && !live) return;
     if (stream->selector == EVHOST_NONE) stream->selector = evhost_selector(host, system, stream->config.selector);
     if (stream->selector != EVHOST_NONE) ask.state = evhost_state(host, system, stream->selector, &ask.bytes);
     if (ask.state == NULL) ask.bytes = 0u;
     stream->synced = synced;
     stream->drawn = true;
+    stream->drawn_ms = stream->now_ms;
+    stream->live = false;
     uistream_ask_screens(stream, &ask);
 }
 

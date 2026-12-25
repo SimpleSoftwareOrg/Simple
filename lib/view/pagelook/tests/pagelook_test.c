@@ -64,6 +64,16 @@ static void t_a_denied_source_names_who_can_give_it(ctest_t *test) {
     CHECK(test, !look_kit_says("could not be read") && !look_kit_says("No shift is known"));
 }
 
+static void t_the_words_of_the_page_stand_for_a_denied_source(ctest_t *test) {
+    look_kit *kit = look_kit_begin();
+    kit->page.closed = core_str_from_cstr("Not for this login: ");
+    kit->reads[KIT_NEXT].state = PAGELOOK_DENIED;
+    CHECK(test, look_kit_run(kit, PAGELOOK_ARENA_BYTES) == PAGELOOK_DONE);
+    CHECK(test, look_kit_says("Not for this login: the rota."));
+    CHECK(test, !look_kit_says("Linden"));
+    CHECK(test, !look_kit_says("You do not have access"));
+}
+
 static void t_an_empty_source_says_its_calm_sentence(ctest_t *test) {
     look_kit *kit = look_kit_begin();
     kit->reads[KIT_NEXT].count = 0;
@@ -174,6 +184,7 @@ CTEST_SUITE("pagelook", {"a_page_is_the_next_shift_the_nights_and_the_time_of_re
             {"a_source_gets_its_own_question", t_a_source_gets_its_own_question},
             {"a_failed_source_gives_its_words_and_the_rest_stays", t_a_failed_source_gives_its_words_and_the_rest_stays},
             {"a_denied_source_names_who_can_give_it", t_a_denied_source_names_who_can_give_it},
+            {"the_words_of_the_page_stand_for_a_denied_source", t_the_words_of_the_page_stand_for_a_denied_source},
             {"an_empty_source_says_its_calm_sentence", t_an_empty_source_says_its_calm_sentence},
             {"rows_left_out_are_told_and_never_called_none", t_rows_left_out_are_told_and_never_called_none},
             {"a_sentence_from_the_first_row_does_not_say_more", t_a_sentence_from_the_first_row_does_not_say_more},

@@ -53,6 +53,7 @@ typedef struct webhead_fields {
 typedef struct webhead_site {
     core_str_t origin;
     edgetoken_config_t token;
+    const core_str_t *viewer;
 } webhead_site;
 
 typedef struct webhead_asked {
@@ -74,6 +75,7 @@ typedef struct webhead_person {
     char *email;
     size_t email_cap;
     uint16_t email_len;
+    bool viewer;
 } webhead_person;
 
 __attribute__((warn_unused_result)) webhead_end_rc webhead_end(unsigned char *bytes, size_t len, size_t *end);

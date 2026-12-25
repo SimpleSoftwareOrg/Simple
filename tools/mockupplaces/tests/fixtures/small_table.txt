@@ -1,0 +1,35 @@
+#include "lib/view/mockup/mockup_places.h"
+
+const char *const mockup_catalogs[] = {
+    "example.small",
+};
+const uint32_t mockup_catalog_count = 1;
+
+const mockup_place mockup_places[] = {
+    {.name = "id", .kind = MOCKUP_PART}, {.name = "@catalogId", .kind = MOCKUP_PLAIN}, {.name = "@accessibility.label", .kind = MOCKUP_BOUND},
+    {.name = "@accessibility.description", .kind = MOCKUP_BOUND}, {.name = "@accessibility.live", .kind = MOCKUP_PLAIN},
+    {.name = "@accessibility.hidden", .kind = MOCKUP_BOUND},
+    {.name = "words", .kind = MOCKUP_BOUND}, {.name = "look", .kind = MOCKUP_PLAIN}, {.name = "size", .kind = MOCKUP_PLAIN},
+    {.name = "more", .kind = MOCKUP_BOUND},
+    {.name = "lists[].title", .kind = MOCKUP_BOUND}, {.name = "lists[].cards[].child", .kind = MOCKUP_PART},
+    {.name = "lists[].cards[].key", .kind = MOCKUP_PLAIN}, {.name = "children", .kind = MOCKUP_PARTS},
+    {.name = "@checks[].condition", .kind = MOCKUP_BOUND}, {.name = "@checks[].message", .kind = MOCKUP_PLAIN},
+    {.name = "tone", .kind = MOCKUP_BOUND}, {.name = "until", .kind = MOCKUP_BOUND}, {.name = "rows[].key", .kind = MOCKUP_PLAIN},
+    {.name = "rows", .kind = MOCKUP_BOUND}, {.name = "action", .kind = MOCKUP_ACTION},
+};
+const uint32_t mockup_place_count = 21;
+
+const mockup_component mockup_components[] = {
+    {.name = "", .catalog = 0, .first = 0, .count = 6},
+    {.name = "Label", .catalog = 0, .first = 6, .count = 4},
+    {.name = "Board", .catalog = 0, .first = 10, .count = 4},
+    {.name = "Press", .catalog = 0, .first = 14, .count = 7},
+};
+const uint32_t mockup_component_count = 4;
+
+const mockup_function mockup_functions[] = {
+    {.name = "double", .catalog = 0, .effect = MOCKUP_COMPUTES},
+    {.name = "leave", .catalog = 0, .effect = MOCKUP_OPENS},
+    {.name = "fetch", .catalog = 0, .effect = MOCKUP_ASKS},
+};
+const uint32_t mockup_function_count = 3;

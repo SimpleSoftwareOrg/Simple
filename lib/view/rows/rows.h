@@ -110,7 +110,8 @@ typedef struct rows_field {
     uint8_t kind;
     uint8_t rank;
     uint8_t class;
-    uint8_t reserved[2];
+    uint8_t words_of;
+    uint8_t reserved[1];
     const char *label;
 } rows_field;
 

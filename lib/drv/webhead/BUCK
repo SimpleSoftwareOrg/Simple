@@ -8,7 +8,7 @@ c_library(
         "src/webhead_scan.c",
     ],
     headers = ["webhead.h"],
-    deps = [],
+    deps = ["//lib/fmt/claims:claims"],
     exported_deps = [
         "//lib/base/core:core",
         "//lib/edge/tokencheck:tokencheck",
@@ -29,5 +29,15 @@ c_test(name = "webhead_head_test", srcs = ["tests/webhead_head_test.c"], deps = 
 c_test(name = "webhead_rules_test", srcs = ["tests/webhead_rules_test.c"], deps = _DEPS)
 
 c_test(name = "webhead_admit_test", srcs = ["tests/webhead_admit_test.c"], deps = _TOKEN_DEPS)
+
+c_test(
+    name = "webhead_viewer_test",
+    srcs = ["tests/webhead_viewer_test.c"],
+    deps = [
+        ":webhead",
+        "//lib/fmt/keyset:keyset",
+        "//lib/sim/hostsim:hostsim",
+    ],
+)
 
 c_fuzz(name = "webhead_fuzz", srcs = ["tests/webhead_fuzz.c"], deps = _TOKEN_DEPS)

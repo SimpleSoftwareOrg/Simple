@@ -26,14 +26,16 @@ static bind_try *bind_begin(uint32_t part) {
     const pageblocks_part *known = blocks_kit_part(part);
     memset(&bind_all, 0, sizeof bind_all);
     bind_all.drawn = *known->drawn;
-    bind_all.look = *known->drawn->sources[0].look;
+    if (known->drawn->source_count > 0) bind_all.look = *known->drawn->sources[0].look;
     for (uint32_t index = 0; index < known->drawn->source_count; index++) bind_all.sources[index] = known->drawn->sources[index];
     for (uint32_t index = 0; index < (known->drawn->join != NULL ? 1 : known->drawn->source_count); index++) bind_all.words[index] = known->words[index];
     for (uint32_t index = 0; index < BIND_READS; index++) bind_all.reads[index] = blocks_kit_documents.reads[index];
     bind_all.documents = blocks_kit_documents;
     bind_all.documents.reads = bind_all.reads;
     bind_all.drawn.sources = bind_all.sources;
-    bind_all.part = (pageblocks_part){.drawn = &bind_all.drawn, .words = bind_all.words};
+    bind_all.part = *known;
+    bind_all.part.drawn = &bind_all.drawn;
+    bind_all.part.words = bind_all.words;
     return &bind_all;
 }
 
@@ -154,6 +156,106 @@ static void t_a_column_that_is_a_link_or_has_no_class_is_not_shown_yet(ctest_t *
     CHECK(test, !bind_good());
 }
 
+static bool bind_set(screenblock_setting setting) {
+    static screenblock_setting settings[1];
+    (void)bind_begin(PART_SET);
+    settings[0] = setting;
+    bind_all.part.settings = settings;
+    bind_all.part.setting_count = 1;
+    return bind_good();
+}
+
+static void t_a_setting_is_sound_and_fits_the_argument_it_is_for(ctest_t *test) {
+    static const char *const choices[] = {"3", "4"};
+    const screenblock_setting known = blocks_kit_part(PART_SET)->settings[0];
+    screenblock_setting setting = known;
+    CHECK(test, bind_set(known));
+    setting.most = 10;
+    CHECK(test, !bind_set(setting));
+    setting = known;
+    setting.least = 0;
+    CHECK(test, !bind_set(setting));
+    setting = known;
+    setting.first = "10";
+    CHECK(test, !bind_set(setting));
+    setting = known;
+    setting.key = "some";
+    CHECK(test, !bind_set(setting));
+    setting = (screenblock_setting){.key = "many", .title = "How many", .first = "3", .choices = choices, .choice_count = 2, .kind = SCREENBLOCK_CHOICE};
+    CHECK(test, !bind_set(setting));
+}
+
+static void t_a_choice_is_one_the_argument_takes(ctest_t *test) {
+    static const char *const offered[] = {"new", "old"};
+    static const char *const choices[] = {"new", "old", "all"};
+    static const screenblock_setting setting = {.key = "many", .title = "Which", .first = "new", .choices = choices, .choice_count = 2,
+                                                .kind = SCREENBLOCK_CHOICE};
+    face_argument argument = {.name = "brand", .choices = offered, .choice_count = 2, .kind = FACE_ARGUMENT_CHOICE};
+    screendoc_argument shown = {.name = "brand", .choices = offered, .choice_count = 2, .kind = SCREENDOC_ARGUMENT_CHOICE};
+    screenblock_setting more = setting;
+    (void)bind_begin(PART_SET);
+    CHECK(test, bind_changed(",\"night\":{\"param\":\"night\"}", ""));
+    bind_all.look.arguments = &argument;
+    bind_all.look.argument_count = 1;
+    bind_all.sources[0].look = &bind_all.look;
+    bind_all.reads[0].arguments = &shown;
+    bind_all.reads[0].argument_count = 1;
+    bind_all.part.settings = &setting;
+    bind_all.part.setting_count = 1;
+    CHECK(test, bind_good());
+    more.choice_count = 3;
+    bind_all.part.settings = &more;
+    CHECK(test, !bind_good());
+}
+
+static void t_a_block_has_8_settings_of_different_names_at_most(ctest_t *test) {
+    static const char *const keys[] = {"many", "a", "b", "c", "d", "e", "f", "g", "h"};
+    static screenblock_setting settings[9];
+    for (uint32_t index = 0; index < 9; index++) {
+        settings[index] = blocks_kit_part(PART_SET)->settings[0];
+        settings[index].key = keys[index];
+    }
+    (void)bind_begin(PART_SET);
+    bind_all.part.settings = settings;
+    bind_all.part.setting_count = 7;
+    CHECK(test, bind_good());
+    settings[6].key = "a";
+    CHECK(test, !bind_good());
+    settings[6].key = "f";
+    bind_all.part.setting_count = 8;
+    CHECK(test, !bind_good());
+    bind_all.documents.parameter_count = 0;
+    CHECK(test, bind_edited(PART_SET, ",\"night\":{\"param\":\"night\"}", ""));
+    bind_all.part.settings = settings;
+    bind_all.part.setting_count = 8;
+    bind_all.documents.parameter_count = 0;
+    CHECK(test, bind_good());
+    bind_all.part.setting_count = 9;
+    CHECK(test, !bind_good());
+}
+
+static bool bind_joined_given(face_given given, uint16_t count) {
+    static face_given all[2];
+    (void)bind_begin(PART_GIVEN);
+    all[0] = given;
+    bind_all.sources[0].given = all;
+    bind_all.sources[0].given_count = count;
+    return bind_good();
+}
+
+static void t_a_joined_block_names_values_that_are_there(ctest_t *test) {
+    CHECK(test, bind_joined_given((face_given){.argument = "brand", .parameter = "many"}, 1));
+    CHECK(test, bind_joined_given((face_given){.argument = "night", .parameter = "night"}, 1));
+    CHECK(test, !bind_joined_given((face_given){.argument = "brand", .parameter = "night"}, 1));
+    CHECK(test, !bind_joined_given((face_given){.argument = "brand", .parameter = "nobody"}, 1));
+    CHECK(test, !bind_joined_given((face_given){.argument = "nothing", .parameter = "many"}, 1));
+    const face_given alone = {.argument = "brand", .parameter = "many"};
+    (void)bind_begin(PART_LOANS);
+    bind_all.sources[0].given = &alone;
+    bind_all.sources[0].given_count = 1;
+    CHECK(test, !bind_good());
+}
+
 static void t_a_document_has_4096_bytes_at_most(ctest_t *test) {
     static const char start[] = "{\"surfaceId\"";
     static char spaces[BIND_DOCUMENT + 1];
@@ -245,5 +347,9 @@ CTEST_SUITE("pageblocks_bind", {"a_copy_of_each_part_binds", t_a_copy_of_each_pa
             {"a_button_in_rows_needs_an_id_everybody_may_see", t_a_button_in_rows_needs_an_id_everybody_may_see},
             {"a_column_that_is_a_link_or_has_no_class_is_not_shown_yet", t_a_column_that_is_a_link_or_has_no_class_is_not_shown_yet},
             {"a_source_has_8_arguments_and_511_bytes_of_them_at_most", t_a_source_has_8_arguments_and_511_bytes_of_them_at_most},
+            {"a_setting_is_sound_and_fits_the_argument_it_is_for", t_a_setting_is_sound_and_fits_the_argument_it_is_for},
+            {"a_choice_is_one_the_argument_takes", t_a_choice_is_one_the_argument_takes},
+            {"a_block_has_8_settings_of_different_names_at_most", t_a_block_has_8_settings_of_different_names_at_most},
+            {"a_joined_block_names_values_that_are_there", t_a_joined_block_names_values_that_are_there},
             {"a_document_has_4096_bytes_at_most", t_a_document_has_4096_bytes_at_most},
             {"a_document_has_60_parts_at_most", t_a_document_has_60_parts_at_most})

@@ -12,6 +12,7 @@ enum { MAY_BASIC = 1, MAY_OWN = 2, MAY_OWNER = 3, MAY_AREA = 4 };
 enum { MAY_ALL = 1, MAY_ANY = 2 };
 enum { MAY_DOOR_CLAUDE = 1, MAY_DOOR_PAGE = 2 };
 enum { MAY_DOOR_ANY = 0, MAY_DOOR_PAGE_ONLY = 1, MAY_DOOR_HELD = 2 };
+enum { MAY_CALLER_VIEWER = 200 };
 enum { MAY_IS_OWNER = 1, MAY_IS_ACTIVE = 2 };
 enum { MAY_TERMS = 3, MAY_RIGHTS_MAX = 16, MAY_PEOPLE_MAX = 128, MAY_AREAS_MAX = 16, MAY_RIGHT_BYTES = 16 };
 
@@ -89,6 +90,8 @@ typedef struct may_needs {
     const may_areas *areas;
     const may_argument_row *arguments;
     size_t argument_count;
+    const char *const *viewer;
+    size_t viewer_count;
 } may_needs;
 
 typedef struct may_asking {

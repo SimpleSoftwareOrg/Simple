@@ -197,6 +197,13 @@ static void t_create_and_list_words_and_schema(ctest_t *test) {
                  "category | access | version | changed, flagged stale (not checked for 180 days), archived or required "
                  "reading; by category, tag, staleness or what you still must read. Archived articles are listed only "
                  "when asked for. Read-only.");
+    CHECK_EQ_STR(test, knowhow_rows[KNOWHOW_TOOL_GET].schema,
+                 "{\"type\":\"object\",\"properties\":{\"article\":{\"type\":\"integer\",\"description\":\"The article number.\"},"
+                 "\"version\":{\"type\":\"integer\",\"description\":\"An earlier version from get_knowhow_history; the current "
+                 "one when left out.\"},\"offset\":{\"type\":\"integer\",\"minimum\":0,\"default\":0,\"description\":\"Where the "
+                 "body starts; a long body ends with the offset of its next part.\"},\"piece\":{\"type\":\"integer\",\"minimum\":0,"
+                 "\"maximum\":4095,\"description\":\"Start at this step, heading or paragraph, counted from 0; instead of "
+                 "offset.\"}},\"required\":[\"article\"],\"additionalProperties\":false}");
     CHECK_EQ_STR(test, knowhow_rows[KNOWHOW_TOOL_LIST].schema,
                  "{\"type\":\"object\",\"properties\":{\"category\":{\"type\":\"integer\",\"minimum\":0,\"maximum\":255},\"tag\":{"
                  "\"type\":\"string\",\"description\":\"Only articles with this tag, ignoring the case of A to Z.\"},\"stale\":{"

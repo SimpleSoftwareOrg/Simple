@@ -144,8 +144,9 @@ static const screendoc_press kit_presses[] = {
     {.name = "desk.tell", .takes = kit_takes_words, .take_count = 2},
     {.name = "desk.withdraw", .takes = kit_takes_withdraw, .word = "Withdraw", .shown = "content_hash", .take_count = 2},
 };
-const screendoc_rules screendoc_kit_rules = {
-    .reads = kit_reads, .closed = kit_closed, .presses = kit_presses, .read_count = 6, .closed_count = 3, .press_count = 6};
+static const char *const kit_links[] = {"staff", "keys"};
+const screendoc_rules screendoc_kit_rules = {.reads = kit_reads, .closed = kit_closed, .presses = kit_presses, .links = kit_links, .read_count = 6,
+                                             .closed_count = 3, .press_count = 6, .link_count = 2, .moves = true};
 
 static char kit_texts[KIT_TEXTS][KIT_TEXT_BYTES];
 static uint32_t kit_turn;

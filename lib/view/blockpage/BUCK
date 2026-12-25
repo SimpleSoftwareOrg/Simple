@@ -8,6 +8,7 @@ c_library(
         "src/blockpage_body.c",
         "src/blockpage_data.c",
         "src/blockpage_head.c",
+        "src/blockpage_link.c",
         "src/blockpage_menu.c",
         "src/blockpage_names.c",
         "src/blockpage_notes.c",
@@ -26,6 +27,7 @@ c_library(
         "//lib/fmt/jdom:jdom",
         "//lib/fmt/jutf8:jutf8",
         "//lib/fmt/sha256:sha256",
+        "//lib/fmt/url:url",
         "//lib/view/screenweight:screenweight",
     ],
     exported_deps = [
@@ -48,6 +50,8 @@ c_library(
 c_test(name = "blockpage_test", srcs = ["tests/blockpage_test.c"], deps = [":kit", "//lib/view/screendoc:kit"])
 
 c_test(name = "blockpage_lists_test", srcs = ["tests/blockpage_lists_test.c"], deps = [":kit"])
+
+c_test(name = "blockpage_link_test", srcs = ["tests/blockpage_link_test.c"], deps = [":kit", "//lib/view/screendoc:kit"])
 
 c_test(name = "blockpage_send_test", srcs = ["tests/blockpage_send_test.c"], deps = [":kit"])
 

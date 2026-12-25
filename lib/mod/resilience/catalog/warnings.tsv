@@ -1,0 +1,22 @@
+1	machine_away	machine	sight	machine_seen.state=3	machine_seen.state=1	machine_seen.heard_us
+2	vote_missing	machine	sight	list_seen.votes	list_seen.votes	list_seen
+3	vote_forgotten	machine	sight	list_seen.forgot	list_seen.votes	list_seen
+4	one_copy	list	sight	copy_seen.state=2/3/4/5/6 machine_seen.state=3/4	copy_seen.state=1	copy_seen machine_seen
+5	nobody_writes	list	sight	list_seen.writer=0 list_seen.gap_from_us	list_seen.writer	list_seen list_seen.gap_from_us
+6	copy_differs	list machine	sight	copy_seen.state=3	copy_seen.state=1/2/4/5/6	copy_seen
+7	copy_late	list machine	sight	copy_seen.state=2/4/5	copy_seen.state=1/3 machine_seen.state=3	copy_seen machine_seen
+8	restart_late	machine about	restarts	restart_asked.wish=1	restart_now restart_done restart_asked.wish=2	restart_asked.latest_us
+9	not_back	machine about	restarts	restart_now	restart_done machine_seen.state=1 restart_asked.wish=2	restart_now
+10	outside_late	set	outside	outside_seen.taken_us	outside_seen.taken_us	outside_seen.taken_us
+11	outside_failed	set	outside	outside_seen.outcome=2	outside_seen.outcome=1	outside_seen
+12	restore_late	set	outside	outside_seen.restored_us	outside_seen.equal=1	outside_seen.restored_us
+13	restore_differs	set	outside	outside_seen.equal=2	outside_seen.equal=1	outside_seen.restored_us
+14	set_smaller	set	outside	outside_seen.bytes	outside_seen.bytes	outside_seen.taken_us
+15	one_place	set machine	sight	files_seen.place=2/3 files_seen.state=3	files_seen.state=1/2/4	files_seen
+16	files_late	set machine about	sight	files_seen.state=2	files_seen.state=1/3/4	files_seen
+17	drop_waits	set machine about	sight	files_seen.drops	files_seen.drops=0	files_seen
+18	files_left_out	set machine	sight	files_seen.left_out	files_seen.left_out=0	files_seen
+19	file_missing	list about	sight	file_missing.state=1	file_missing.state=2	file_missing
+20	way_lost	list about	sight	way_seen.state=2	way_seen.state=1/3	way_seen.heard_us
+21	no_room	list machine set	sight	machine_seen list_seen copy_seen files_seen	machine_seen.state=4 list_seen.state=2 copy_seen.state=6 files_seen.state=4	machine_seen list_seen copy_seen files_seen
+22	history_short	set	outside	outside_seen.oldest_us	outside_seen.oldest_us	outside_seen

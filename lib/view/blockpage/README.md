@@ -40,7 +40,8 @@ False means that this body is not sound or too long; `blockpage_close` still wri
 - A **quiet** block with nothing to show is not drawn; the last line names it: "Nothing now: Close the night, Please read." A source that failed or is
   denied is not nothing.
 - **All sources denied**: the title and who can give access, folded or not. No foot, no "New", no line, no *Open*, no
-  path of a source and no count goes out. Without its document it is "Close the night: you do not have access to this."
+  path of a source and no count goes out. With the page's `closed` those words and the area stand there, and no owner is
+  named. Without its document it is "Close the night: you do not have access to this."
 - `ends_here` has a bit for each source whose list nobody can go on with: its rest is named, without the button.
 - `missing` is one sentence about what is left out of the block, such as a column this person may not see. It stands with the states, is data, and a quiet
   block that has one is drawn. A denied block does not say it.
@@ -117,6 +118,7 @@ reader hears the day behind each.
 | Name | From | Context |
 |---|---|---|
 | `_go.<address>` | menu, *Back*, a day, *Open* | none |
+| `openUrl`, no event | a button that names `link:<name>`, with the address of `page.links` | the address |
 | `_again` | "As of" | none |
 | `_next` | "Show the next ones", only with `next_answered` | `block`, `source`, `after` |
 | `_first` | "Back to the first" | `block`, `source` |
@@ -131,6 +133,7 @@ What a button inside a block sends is judged by `screendoc`. At most one button 
 |---|---|
 | `blockpage_test` | twelve blocks and thirteen, order, the stamp, a block that fails, names, titles, lines, states, denied blocks, cleaned words |
 | `blockpage_lists_test` | more rows, a later start, pictures, notes |
+| `blockpage_link_test` | links out of the club: the address of the page, a name without one, unsafe addresses, 200 bytes |
 | `blockpage_send_test` | the three ways to send a page, 512 parts and 513, the page below |
 | `blockpage_room_test` | twelve full lists, folding, the first block, the largest frame, computed letters, drawn parts with their rows |
 | `blockpage_menu_test` | bar and side at 320, 359, 360, 390, 599, 600 and 1280, the head, one filled button |

@@ -1,0 +1,55 @@
+load("@gate//rules:c.bzl", "c_fuzz", "c_library", "c_test")
+
+c_library(
+    name = "treeput",
+    srcs = [
+        "src/treeput.c",
+        "src/treeput_clear.c",
+        "src/treeput_place.c",
+        "src/treeput_step.c",
+        "src/treeput_sys.c",
+    ],
+    headers = [
+        "src/treeput_parts.h",
+        "treeput.h",
+    ],
+    exported_deps = [
+        "//lib/base/core:core",
+        "//lib/ds/treerows:treerows",
+    ],
+    visibility = ["PUBLIC"],
+)
+
+c_library(
+    name = "treeput_kit",
+    srcs = ["tests/treeput_kit.c"],
+    headers = [
+        "tests/treeput_calls.h",
+        "tests/treeput_kit.h",
+        "tests/treeput_real.h",
+    ],
+    exported_deps = [
+        ":treeput",
+        "//lib/sim/simrng:simrng",
+    ],
+)
+
+_DEPS = [
+    ":treeput",
+    ":treeput_kit",
+]
+
+_REAL = [
+    "tests/treeput_real.c",
+    "tests/treeput_stop.c",
+]
+
+c_test(name = "treeput_steps_test", srcs = ["tests/treeput_steps_test.c"] + _REAL, deps = _DEPS)
+
+c_test(name = "treeput_stop_test", srcs = ["tests/treeput_stop_test.c"] + _REAL, deps = _DEPS)
+
+c_test(name = "treeput_foreign_test", srcs = ["tests/treeput_foreign_test.c"] + _REAL, deps = _DEPS)
+
+c_test(name = "treeput_refuse_test", srcs = ["tests/treeput_refuse_test.c"] + _REAL, deps = _DEPS)
+
+c_fuzz(name = "treeput_fuzz", srcs = ["tests/treeput_fuzz.c"], deps = _DEPS)

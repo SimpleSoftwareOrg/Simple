@@ -35,31 +35,28 @@ static void asks_put(json_writer_t *writer, const face_look *look, const char *n
     }
 }
 
-static const pageblocks_value *asks_value(const pageblocks *look, const char *name) {
-    for (uint32_t index = 0; index < look->plan.value_count; index++) {
-        if (core_str_eq(look->plan.values[index].name, core_str_from_cstr(name))) return &look->plan.values[index];
-    }
-    return NULL;
+static bool asks_fits(const face_look *look, const char *name, core_str_t value) {
+    int32_t number = 0;
+    const face_argument *argument = look->arguments;
+    while (!core_str_eq(core_str_from_cstr(argument->name), core_str_from_cstr(name))) argument++;
+    if (value.len == 0) return !argument->required;
+    if (value.len > SCREENDOC_ARGUMENT_BYTES) return false;
+    if (argument->kind == FACE_ARGUMENT_NIGHT) return eutime_day_from_text(value, &number);
+    if (argument->kind == FACE_ARGUMENT_MONTH) return eutime_month_from_text(value, &number);
+    if (argument->kind != FACE_ARGUMENT_NUMBER) return true;
+    return asks_number(value, &number) && number >= argument->least && number <= argument->most;
 }
 
-static bool asks_required(const face_look *look, const char *name) {
-    for (uint32_t index = 0; index < look->argument_count; index++) {
-        const face_argument *argument = &look->arguments[index];
-        if (argument->required && core_str_eq(core_str_from_cstr(argument->name), core_str_from_cstr(name))) return true;
-    }
-    return false;
-}
-
-static bool asks_given(const pageblocks *look, const pageblocks_bound_source *bound, const face_look *read, json_writer_t *writer) {
+static bool asks_given(const pageblocks *look, uint32_t index_of, json_writer_t *writer) {
+    const face_look *read = asks_source(look, index_of)->look;
+    const pageblocks_bound_source *bound = &pageblocks_bound_of(look, index_of / SCREENBLOCK_SOURCES)->sources[index_of % SCREENBLOCK_SOURCES];
     for (uint32_t index = 0; index < bound->given_count; index++) {
         const pageblocks_given *given = &bound->given[index];
         core_str_t text = {.ptr = bound->text + given->from, .len = given->bytes};
         if (given->parameter != NULL) {
-            const pageblocks_value *value = asks_value(look, given->parameter);
-            if (value == NULL || value->value.len > SCREENDOC_ARGUMENT_BYTES) return false;
-            if (value->value.len == 0 && asks_required(read, given->name)) return false;
-            if (value->value.len == 0) continue;
-            text = value->value;
+            if (!pageblocks_value_of(look, index_of / SCREENBLOCK_SOURCES, given->parameter, &text)) return false;
+            if (!asks_fits(read, given->name, text)) return false;
+            if (text.len == 0) continue;
         }
         asks_put(writer, read, given->name, text);
     }
@@ -70,10 +67,9 @@ bool pageblocks_ask_text(const pageblocks *look, uint32_t index, core_buf_t *out
     json_writer_t writer;
     const face_source *source = asks_source(look, index);
     const pageblocks_slot *slot = &look->slots[index];
-    const pageblocks_bound *bound = pageblocks_bound_of(look, index / SCREENBLOCK_SOURCES);
     if (!json_w_init(&writer, out)) return false;
     json_w_begin_object(&writer);
-    if (!asks_given(look, &bound->sources[index % SCREENBLOCK_SOURCES], source->look, &writer)) return false;
+    if (!asks_given(look, index, &writer)) return false;
     for (uint32_t place = 0; place < source->from_count; place++) {
         asks_put(&writer, source->look, source->from[place].argument, (core_str_t){.ptr = slot->handed[place], .len = slot->handed_bytes[place]});
     }

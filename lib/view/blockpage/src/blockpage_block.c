@@ -74,13 +74,18 @@ static void block_parts(blockpage_work *work) {
     if (blockpage_says(block->foot)) frame_put(&work->parts, block_foot, work->key);
 }
 
-static screenframe_page block_view(const blockpage_work *work) {
+static void block_view(blockpage_work *work) {
     const blockpage_block *block = work->block;
-    return (screenframe_page){.doc = block->doc, .sources = block->sources, .source_count = block->source_count, .owners = work->build->page.owners};
+    work->view = (screenframe_page){0};
+    work->view.doc = block->doc;
+    work->view.sources = block->sources;
+    work->view.source_count = block->source_count;
+    work->view.owners = work->build->page.owners;
+    work->view.closed = work->build->page.closed;
 }
 
 bool blockpage_block_denied(const blockpage_work *work) {
-    screenframe_page view = block_view(work);
+    screenframe_page view = {.sources = work->block->sources, .source_count = work->block->source_count};
     return view.sources != NULL && view.source_count <= SCREENDOC_SOURCES_MAX && frame_all_denied(&view);
 }
 
@@ -93,7 +98,7 @@ bool blockpage_block_sound(const blockpage_work *work) {
 static void block_begin(blockpage_work *work) {
     const blockpage_block *block = work->block;
     uint32_t calm = 0;
-    work->view = block_view(work);
+    block_view(work);
     work->denied = frame_all_denied(&work->view);
     for (uint32_t index = 0; index < block->source_count; index++) {
         screenframe_state state = frame_state(&block->sources[index]);

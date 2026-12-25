@@ -525,7 +525,7 @@ row 05.3 tool 0008 get_restock_order 2 15936ac190792865
 row 06.1 tool 0000 get_knowhow_status 2 bdb769cc8e88d5cb
 row 06.1 tool 0001 create_knowhow_article 2 80842bfc3082e229
 row 06.1 tool 0002 update_knowhow_article 2 4e0ab49a0d7c0e21
-row 06.1 tool 0003 get_knowhow_article 2 f90b8a1f13cb520c
+row 06.1 tool 0003 get_knowhow_article 2 e4551aa15c95463f
 row 06.1 tool 0004 list_knowhow_articles 2 fe20a5f8ceec23dc
 row 06.1 tool 0005 search_knowhow 2 ca4a88bc9f6599b9
 row 06.1 tool 0006 get_knowhow_history 2 54d8b9b04f25432a

@@ -39,15 +39,20 @@ static void knowhow_columns_add_whom(core_buf_t *buffer, const char *word) {
 
 static void knowhow_columns_put_check(rows *builder, const knowhow_columns_article *article) {
     if (article->stale != 0u) {
-        rows_text(builder, KNOWHOW_COLUMNS_KEY_CHECK, core_str_from_cstr("not checked for 180 days"));
+        knowhow_columns_put_state(builder, KNOWHOW_COLUMNS_KEY_CHECK, KNOWHOW_COLUMNS_KEY_CHECK_WORDS,
+                                  KNOWHOW_COLUMNS_STATE_NOT_CHECKED);
         return;
     }
-    if (article->checked != 0u) rows_text(builder, KNOWHOW_COLUMNS_KEY_CHECK, core_str_from_cstr("checked"));
+    if (article->checked != 0u) {
+        knowhow_columns_put_state(builder, KNOWHOW_COLUMNS_KEY_CHECK, KNOWHOW_COLUMNS_KEY_CHECK_WORDS,
+                                  KNOWHOW_COLUMNS_STATE_CHECKED);
+    }
 }
 
 static void knowhow_columns_put_read(rows *builder, const knowhow_columns_article *article) {
     if (article->asked == 0u) return;
-    rows_text(builder, KNOWHOW_COLUMNS_KEY_READ, core_str_from_cstr(article->read != 0u ? "read" : "must read"));
+    knowhow_columns_put_state(builder, KNOWHOW_COLUMNS_KEY_READ, KNOWHOW_COLUMNS_KEY_READ_WORDS,
+                              article->read != 0u ? KNOWHOW_COLUMNS_STATE_READ : KNOWHOW_COLUMNS_STATE_MUST_READ);
 }
 
 static void knowhow_columns_put_whom(rows *builder, const knowhow_columns_article *article) {
@@ -62,18 +67,23 @@ static void knowhow_columns_put_whom(rows *builder, const knowhow_columns_articl
     if (core_buf_len(&buffer) > 0u) rows_text(builder, KNOWHOW_COLUMNS_KEY_FOR_WHOM, core_buf_str(&buffer));
 }
 
-void knowhow_columns_put_article(rows *builder, const knowhow_columns_article *article) {
-    const char *access = NULL;
+void knowhow_columns_put_article_cells(rows *builder, const knowhow_columns_article *article) {
+    uint32_t access = 0;
     if (builder == NULL || article == NULL) return;
-    access = article->owners_only != 0u ? "owners only" : "staff";
-    rows_begin(builder, KNOWHOW_COLUMNS_SHAPE_ARTICLE);
+    access = article->owners_only != 0u ? KNOWHOW_COLUMNS_STATE_OWNERS_ONLY : KNOWHOW_COLUMNS_STATE_STAFF;
     knowhow_columns_put_head(builder, article->article, article->has_text != 0u, article->title);
     if (article->has_text != 0u) knowhow_columns_put_tags(builder, article->tags);
-    rows_text(builder, KNOWHOW_COLUMNS_KEY_ACCESS, core_str_from_cstr(access));
+    knowhow_columns_put_state(builder, KNOWHOW_COLUMNS_KEY_ACCESS, KNOWHOW_COLUMNS_KEY_ACCESS_WORDS, access);
     rows_signed(builder, KNOWHOW_COLUMNS_KEY_CHANGED, article->changed_day);
     knowhow_columns_put_by(builder, article->editor_name, article->editor);
     rows_unsigned(builder, KNOWHOW_COLUMNS_KEY_VERSION, article->version);
     knowhow_columns_put_check(builder, article);
     knowhow_columns_put_read(builder, article);
     knowhow_columns_put_whom(builder, article);
+}
+
+void knowhow_columns_put_article(rows *builder, const knowhow_columns_article *article) {
+    if (builder == NULL || article == NULL) return;
+    rows_begin(builder, KNOWHOW_COLUMNS_SHAPE_ARTICLE);
+    knowhow_columns_put_article_cells(builder, article);
 }

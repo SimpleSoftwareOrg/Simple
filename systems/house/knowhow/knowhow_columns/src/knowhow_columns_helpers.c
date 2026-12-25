@@ -57,11 +57,11 @@ bool knowhow_columns_span(core_str_t slice, core_str_t needle, uint32_t *start, 
     return true;
 }
 
-static void knowhow_columns_put_id(rows *builder, uint32_t article) {
+void knowhow_columns_put_id_value(rows *builder, uint32_t number) {
     char digits[KNOWHOW_COLUMNS_DIGITS_ROOM];
     core_buf_t buffer;
     if (!core_buf_init(&buffer, digits, sizeof digits)) return;
-    core_buf_put_u64(&buffer, article);
+    core_buf_put_u64(&buffer, number);
     rows_text(builder, KNOWHOW_COLUMNS_KEY_ID, core_buf_str(&buffer));
 }
 
@@ -75,7 +75,7 @@ static void knowhow_columns_put_open(rows *builder, uint32_t article) {
 }
 
 void knowhow_columns_put_head(rows *builder, uint32_t article, bool has_text, core_str_t title) {
-    knowhow_columns_put_id(builder, article);
+    knowhow_columns_put_id_value(builder, article);
     knowhow_columns_put_open(builder, article);
     if (!has_text || title.len == 0u) {
         rows_text(builder, KNOWHOW_COLUMNS_KEY_TITLE, core_str_from_cstr("(text not available)"));
@@ -84,17 +84,42 @@ void knowhow_columns_put_head(rows *builder, uint32_t article, bool has_text, co
     rows_text_masked(builder, KNOWHOW_COLUMNS_KEY_TITLE, title, ROWS_MASK_SPACE);
 }
 
-void knowhow_columns_put_by(rows *builder, core_str_t editor_name, uint32_t person) {
+void knowhow_columns_put_named_key(rows *builder, uint8_t key, core_str_t name, uint32_t person) {
     char fallback[KNOWHOW_COLUMNS_PERSON_ROOM];
     core_buf_t buffer;
-    if (editor_name.len > 0u) {
-        rows_text_masked(builder, KNOWHOW_COLUMNS_KEY_BY, editor_name, ROWS_MASK_SPACE);
+    if (name.len > 0u) {
+        rows_text_masked(builder, key, name, ROWS_MASK_SPACE);
         return;
     }
     if (!core_buf_init(&buffer, fallback, sizeof fallback)) return;
     core_buf_put_str(&buffer, core_str_from_cstr("person "));
     core_buf_put_u64(&buffer, person);
-    rows_text(builder, KNOWHOW_COLUMNS_KEY_BY, core_buf_str(&buffer));
+    rows_text(builder, key, core_buf_str(&buffer));
+}
+
+typedef struct knowhow_columns_state_pair {
+    const char *state_key;
+    const char *state_words;
+} knowhow_columns_state_pair;
+
+static const knowhow_columns_state_pair knowhow_columns_states[KNOWHOW_COLUMNS_STATE_COUNT] = {
+    {"staff", "Staff"},
+    {"owners_only", "Owners only"},
+    {"checked", "Checked"},
+    {"not_checked", "Not checked for 180 days"},
+    {"read", "Read"},
+    {"must_read", "Must read"},
+    {"archived", "Archived"},
+};
+
+void knowhow_columns_put_state(rows *builder, uint8_t state_key, uint8_t words_key, uint32_t state) {
+    if (builder == NULL || state >= KNOWHOW_COLUMNS_STATE_COUNT) return;
+    rows_text(builder, state_key, core_str_from_cstr(knowhow_columns_states[state].state_key));
+    rows_text(builder, words_key, core_str_from_cstr(knowhow_columns_states[state].state_words));
+}
+
+void knowhow_columns_put_by(rows *builder, core_str_t editor_name, uint32_t person) {
+    knowhow_columns_put_named_key(builder, KNOWHOW_COLUMNS_KEY_BY, editor_name, person);
 }
 
 void knowhow_columns_put_day(rows *builder, uint8_t key, int32_t day) {

@@ -1,0 +1,29 @@
+load("@gate//rules:c.bzl", "c_fuzz", "c_library", "c_test")
+
+c_library(
+    name = "verwire",
+    srcs = [
+        "src/verwire_crc.c",
+        "src/verwire_read.c",
+        "src/verwire_rows.c",
+        "src/verwire_write.c",
+    ],
+    headers = [
+        "verwire.h",
+        "src/verwire_internal.h",
+    ],
+    visibility = ["PUBLIC"],
+)
+
+c_library(
+    name = "verwirekit",
+    srcs = ["tests/verwirekit.c"],
+    headers = ["tests/verwirekit.h"],
+    exported_deps = [":verwire"],
+)
+
+c_test(name = "verwire_message_test", srcs = ["tests/verwire_message_test.c"], deps = [":verwirekit"])
+
+c_test(name = "verwire_refusal_test", srcs = ["tests/verwire_refusal_test.c"], deps = [":verwirekit"])
+
+c_fuzz(name = "verwire_fuzz", srcs = ["tests/verwire_fuzz.c"], deps = [":verwirekit"])

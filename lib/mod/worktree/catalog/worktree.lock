@@ -137,7 +137,7 @@ range field text_bytes 1 8192
 range field seal 0 0
 range field way 0 0
 range field late 0 1
-range field spare 0 0
+range field spare 0 255
 10 worktree.answered 7f4e74fdda64408abe36da27b46a6241b007cf6b004389383183196c50a29d13
 range field workspace 1 9223372036854775807
 range field call 1 9223372036854775807

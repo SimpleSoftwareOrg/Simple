@@ -40,4 +40,6 @@ c_test(name = "may_people_test", srcs = ["tests/may_people_test.c"], deps = [":m
 
 c_test(name = "may_check_test", srcs = ["tests/may_check_test.c"], deps = [":may", ":kit"])
 
+c_test(name = "may_viewer_test", srcs = ["tests/may_viewer_test.c"], deps = [":may", ":kit", "//lib/mod/call/catalog:catalog"])
+
 c_fuzz(name = "may_fuzz", srcs = ["tests/may_fuzz.c"], deps = [":may", ":kit"])

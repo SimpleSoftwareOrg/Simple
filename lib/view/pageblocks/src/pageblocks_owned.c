@@ -9,11 +9,13 @@ enum {
     OWNED_NOTE = BLOCKPAGE_NAME_BYTES + BLOCKPAGE_WORDS_BYTES + BLOCKPAGE_NOTE_BUTTONS * OWNED_BUTTON + 3,
     OWNED_BLOCK = BLOCKPAGE_KEY + BLOCKPAGE_TITLE_BYTES + 2 * BLOCKPAGE_WORDS_BYTES + BLOCKPAGE_ADDRESS_BYTES + 7,
     OWNED_WORDS = 4 * BLOCKPAGE_TITLE_BYTES + BLOCKPAGE_WORDS_BYTES + 5,
-    OWNED_VALUE = 2 * (SCREENDOC_ARGUMENT_BYTES + 2)
+    OWNED_VALUE = 2 * (SCREENDOC_ARGUMENT_BYTES + 2),
+    OWNED_VALUES = SCREENDOC_PARAMETERS_MAX + BLOCKPAGE_BLOCKS * PAGEBLOCKS_SETTINGS,
+    OWNED_LINK = SCREENDOC_LINK_NAME_BYTES + SCREENFRAME_LINK_BYTES + 4
 };
 
 _Static_assert(OWNED_PAGE + PAGEBLOCKS_ENTRIES * OWNED_ENTRY + PAGEBLOCKS_NOTES * OWNED_NOTE + BLOCKPAGE_BLOCKS * OWNED_BLOCK +
-                       PAGEBLOCKS_SOURCES * OWNED_WORDS + SCREENDOC_PARAMETERS_MAX * OWNED_VALUE + BLOCKPAGE_ADDRESS_BYTES + 2 <
+                       PAGEBLOCKS_SOURCES * OWNED_WORDS + OWNED_VALUES * OWNED_VALUE + PAGEBLOCKS_LINKS * OWNED_LINK + BLOCKPAGE_ADDRESS_BYTES + 2 <
                    PAGEBLOCKS_SAID_BYTES,
                "the longest texts of a plan fit together");
 
@@ -75,6 +77,26 @@ static void owned_entries(pageblocks *look, blockpage_page *page) {
     page->entries = look->entries;
 }
 
+static void owned_links(pageblocks *look, blockpage_page *page) {
+    core_buf_t *out = &look->said_text;
+    uint32_t count = page->links == NULL ? 0 : page->link_count;
+    if (count > PAGEBLOCKS_LINKS) count = PAGEBLOCKS_LINKS;
+    for (uint32_t index = 0; index < count; index++) {
+        look->links[index] = page->links[index];
+        owned_name(out, &look->links[index].name, SCREENDOC_LINK_NAME_BYTES);
+        owned_name(out, &look->links[index].address, SCREENFRAME_LINK_BYTES);
+    }
+    page->link_count = count;
+    page->links = look->links;
+}
+
+static void owned_values(core_buf_t *out, pageblocks_value *values, uint32_t count) {
+    for (uint32_t index = 0; index < count; index++) {
+        owned_name(out, &values[index].name, SCREENDOC_ARGUMENT_BYTES);
+        owned_name(out, &values[index].value, SCREENDOC_ARGUMENT_BYTES);
+    }
+}
+
 static void owned_note(core_buf_t *out, blockpage_note *note) {
     owned_name(out, &note->name, BLOCKPAGE_NAME_BYTES);
     owned_words(out, &note->words, BLOCKPAGE_WORDS_BYTES);
@@ -120,6 +142,7 @@ static void owned_block(pageblocks *look, uint32_t index) {
     owned_words(out, &block->foot, BLOCKPAGE_WORDS_BYTES);
     owned_words(out, &block->line, BLOCKPAGE_WORDS_BYTES);
     owned_name(out, &block->open, BLOCKPAGE_ADDRESS_BYTES);
+    owned_values(out, block->values, block->value_count);
     owned_source_words(look, block, index * SCREENBLOCK_SOURCES);
 }
 
@@ -130,10 +153,8 @@ bool pageblocks_own_plan(pageblocks *look) {
     owned_entries(look, &plan->page);
     owned_notes(look, &plan->page);
     owned_name(&look->said_text, &plan->thing, BLOCKPAGE_ADDRESS_BYTES);
-    for (uint32_t index = 0; index < plan->value_count; index++) {
-        owned_name(&look->said_text, &plan->values[index].name, SCREENDOC_ARGUMENT_BYTES);
-        owned_name(&look->said_text, &plan->values[index].value, SCREENDOC_ARGUMENT_BYTES);
-    }
+    owned_values(&look->said_text, plan->values, plan->value_count);
+    owned_links(look, &plan->page);
     for (uint32_t index = 0; index < plan->block_count; index++) owned_block(look, index);
     return !core_buf_overflow(&look->said_text);
 }
@@ -153,6 +174,6 @@ void pageblocks_own_ask(pageblocks *look, const pageblocks_ask *ask) {
     own->ask.from = owned_given(own->from, sizeof own->from, ask->from);
     own->ask.holds = ask->holds.len < sizeof own->holds ? owned_given(own->holds, sizeof own->holds, ask->holds) : (core_str_t){0};
     own->asking = *ask->asking;
-    own->asking.person = &own->moment.person;
+    if (!pageblocks_viewing(look)) own->asking.person = &own->moment.person;
     own->ask.asking = &own->asking;
 }

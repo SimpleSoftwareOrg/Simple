@@ -4,6 +4,7 @@ c_library(
     name = "list",
     srcs = [
         "src/face_list_args.c",
+        "src/face_list_parts.c",
         "src/face_list_plan.c",
         "src/face_list_write.c",
     ],
@@ -40,10 +41,20 @@ c_fuzz(
 )
 
 c_library(
+    name = "list_clean",
+    srcs = ["src/face_list_clean.c"],
+    headers = ["src/face_list_clean.h"],
+    deps = ["//lib/fmt/jutf8:jutf8"],
+    exported_deps = ["//lib/base/core:core"],
+    visibility = ["//lib/view/facelist/..."],
+)
+
+c_library(
     name = "list_words",
     srcs = ["src/face_list_words.c"],
     headers = ["face_list_words.h"],
     deps = [
+        ":list_clean",
         "//lib/fmt/jutf8:jutf8",
         "//lib/view/face:face",
     ],
@@ -52,5 +63,59 @@ c_library(
 )
 
 c_test(name = "face_list_words_test", srcs = ["tests/face_list_words_test.c"], deps = [":list_words"])
+
+c_library(
+    name = "detail",
+    srcs = [
+        "src/face_detail_name.c",
+        "src/face_detail_plan.c",
+        "src/face_detail_write.c",
+    ],
+    headers = [
+        "face_detail.h",
+        "src/face_detail_internal.h",
+    ],
+    deps = [
+        ":list_clean",
+        "//lib/fmt/jw:jw",
+        "//lib/view/screendoc:screendoc",
+    ],
+    exported_deps = [
+        ":list",
+        "//lib/base/core:core",
+        "//lib/view/rows:rows",
+    ],
+    visibility = ["PUBLIC"],
+)
+
+c_test(
+    name = "face_detail_test",
+    srcs = ["tests/face_detail_test.c"],
+    deps = [":detail", "//lib/fmt/jdom:jdom", "//lib/view/screendoc:screendoc", "//lib/view/screenweight:screenweight"],
+)
+
+c_test(
+    name = "face_detail_more_test",
+    srcs = ["tests/face_detail_more_test.c"],
+    deps = [":detail", "//lib/fmt/jdom:jdom", "//lib/view/screendoc:screendoc", "//lib/view/screenweight:screenweight"],
+)
+
+c_test(
+    name = "face_detail_name_test",
+    srcs = ["tests/face_detail_name_test.c"],
+    deps = [":detail"],
+)
+
+c_test(
+    name = "face_detail_pairs_test",
+    srcs = ["tests/face_detail_pairs_test.c"],
+    deps = [":detail"],
+)
+
+c_fuzz(
+    name = "face_detail_fuzz",
+    srcs = ["tests/face_detail_fuzz.c"],
+    deps = [":detail", "//lib/view/screendoc:screendoc"],
+)
 
 c_fuzz(name = "face_list_words_fuzz", srcs = ["tests/face_list_words_fuzz.c"], deps = [":list_words", "//lib/fmt/jutf8:jutf8"])
