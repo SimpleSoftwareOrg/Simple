@@ -8,7 +8,8 @@ enum { LINK_BYTES = 256, LINK_DOCUMENT = 8192 };
 
 static const char link_parts[] =
     "{\"id\":\"root\",\"component\":\"Column\",\"children\":[\"keys\",\"card\",\"list\"]},"
-    "{\"id\":\"keys\",\"component\":\"Button\",\"variant\":\"primary\",\"child\":\"keys_t\",\"action\":{\"event\":{\"name\":\"_go\",\"context\":{\"to\":\"link:keys\"}}}},"
+    "{\"id\":\"keys\",\"component\":\"Button\",\"variant\":\"primary\",\"child\":\"keys_t\","
+    "\"action\":{\"event\":{\"name\":\"_go\",\"context\":{\"to\":\"link:keys\"}}}},"
     "{\"id\":\"keys_t\",\"component\":\"Text\",\"text\":\"Open the keys\"},"
     "{\"id\":\"card\",\"component\":\"Card\",\"child\":\"staff\"},"
     "{\"id\":\"staff\",\"component\":\"Button\",\"child\":\"staff_r\",\"action\":{\"event\":{\"name\":\"_go\",\"context\":{\"to\":\"link:staff\"}}}},"

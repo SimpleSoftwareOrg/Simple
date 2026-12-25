@@ -55,7 +55,10 @@ static pageblocks_found kit_plan(void *context, const pageaddress *address, cons
     plan->thing = kit->thing;
     if (!kit->silent) plan->values[0] = kit->value;
     plan->value_count = kit->silent ? 0 : 1;
-    if (kit->second.name.len > 0) plan->values[plan->value_count++] = kit->second;
+    if (kit->second.name.len > 0) {
+        plan->values[plan->value_count] = kit->second;
+        plan->value_count++;
+    }
     return PAGEBLOCKS_PAGE;
 }
 
