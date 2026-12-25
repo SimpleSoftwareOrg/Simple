@@ -33,7 +33,10 @@ checkfigures_totals checkfigures_kit_month(void) {
                                  .unsteady = 7,
                                  .left_out = 11,
                                  .first_day = 100,
-                                 .last_day = 130};
+                                 .last_day = 130,
+                                 .wait_timed = 390,
+                                 .cpu_timed = 380,
+                                 .series = 3};
 }
 
 checkfigures_rc checkfigures_kit_put(const checkfigures_totals *totals) {
@@ -53,6 +56,10 @@ checkfigures_rc checkfigures_kit_miss(void) {
 
 checkfigures_rc checkfigures_kit_back(void) {
     return checkfigures_back(g_rows + 1, g_capacity, CHECKFIGURES_KIT_CHECK, CHECKFIGURES_KIT_CORNER);
+}
+
+checkfigures_rc checkfigures_kit_leave(uint64_t check) {
+    return checkfigures_leave(g_rows + 1, g_capacity, check);
 }
 
 checkfigures_row checkfigures_kit_row(uint64_t check, uint32_t corner) {

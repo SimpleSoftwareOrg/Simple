@@ -21,11 +21,14 @@ typedef struct checkfigures_row {
     uint32_t last_day;
     uint32_t misses;
     uint32_t back_runs;
-    uint16_t first_link;
-    uint16_t next_link;
+    uint32_t wait_timed;
+    uint32_t cpu_timed;
+    uint32_t series;
+    uint32_t first_link;
+    uint32_t next_link;
 } checkfigures_row;
 
-_Static_assert(sizeof(checkfigures_row) == 80, "a row is 80 bytes without a gap");
+_Static_assert(sizeof(checkfigures_row) == 96, "a row is 96 bytes without a gap");
 
 typedef struct checkfigures_totals {
     uint64_t check;
@@ -41,6 +44,9 @@ typedef struct checkfigures_totals {
     uint32_t left_out;
     uint32_t first_day;
     uint32_t last_day;
+    uint32_t wait_timed;
+    uint32_t cpu_timed;
+    uint32_t series;
 } checkfigures_totals;
 
 typedef enum {
@@ -50,12 +56,14 @@ typedef enum {
     CHECKFIGURES_INCOMPLETE,
     CHECKFIGURES_SMALLER,
     CHECKFIGURES_FULL,
-    CHECKFIGURES_NO_SUCH_ROW
+    CHECKFIGURES_NO_SUCH_ROW,
+    CHECKFIGURES_OLD_SERIES
 } checkfigures_rc;
 
 checkfigures_rc checkfigures_put(checkfigures_row *rows, uint32_t capacity, const checkfigures_totals *totals);
 checkfigures_rc checkfigures_miss(checkfigures_row *rows, uint32_t capacity, uint64_t check, uint32_t corner);
 checkfigures_rc checkfigures_back(checkfigures_row *rows, uint32_t capacity, uint64_t check, uint32_t corner);
+checkfigures_rc checkfigures_leave(checkfigures_row *rows, uint32_t capacity, uint64_t check);
 const checkfigures_row *checkfigures_find(const checkfigures_row *rows, uint32_t capacity, uint64_t check, uint32_t corner);
 uint32_t checkfigures_count(const checkfigures_row *rows, uint32_t capacity);
 uint32_t checkfigures_most(const checkfigures_row *row);

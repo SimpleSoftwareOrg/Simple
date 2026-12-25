@@ -48,6 +48,7 @@ typedef enum {
 typedef struct checkrule_figures {
     uint64_t wait_ms;
     uint32_t runs;
+    uint32_t wait_timed;
     uint32_t asked_runs;
     uint32_t back_runs;
     uint32_t first_day;
