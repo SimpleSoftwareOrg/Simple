@@ -24,7 +24,16 @@ enum {
     ROWS_NUMBER_TEXT_BYTES = 24,
     ROWS_REST_BYTES = ROWS_ROW_BYTES + 2 * ROWS_NUMBER_BYTES,
     ROWS_KEYS_WORDS = 4,
-    ROWS_KEYS_PER_WORD = 64
+    ROWS_KEYS_PER_WORD = 64,
+    ROWS_PAGE_PLACES = 65
+};
+
+struct rows_page {
+    const rows_table *table;
+    uint32_t skipped;
+    uint32_t rest[ROWS_PAGE_PLACES];
+    uint8_t seen[ROWS_PAGE_PLACES];
+    uint8_t reserved[7];
 };
 
 typedef enum {
@@ -61,6 +70,15 @@ uint8_t rows_item_number_tag(const rows_item *item);
 uint32_t rows_item_shape(const unsigned char *place);
 uint8_t rows_item_key(const unsigned char *place);
 bool rows_name_sound(core_str_t name);
+bool rows_page_open(rows_page *page, const rows_table *table);
+void rows_page_close(rows *builder, uint32_t level);
+bool rows_page_row(rows *builder, uint16_t shape);
+void rows_page_rest(rows *builder, uint16_t shape, uint64_t count);
+bool rows_page_cell(rows *builder, const rows_cell *cell);
+void rows_row_put(rows *builder, uint16_t shape);
+void rows_rest_put(rows *builder, uint32_t shape, uint64_t count);
+uint32_t rows_look_prepare(const rows_reply *reply, call_reply *fixed);
+void rows_fill_text(const rows_reply *reply, unsigned char *tail, uint32_t bytes);
 bool rows_id_named(core_str_t name);
 bool rows_id_plain(core_str_t text);
 bool rows_field_sound(const rows_field *column);

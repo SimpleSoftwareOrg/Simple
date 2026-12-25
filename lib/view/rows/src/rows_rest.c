@@ -7,7 +7,12 @@ enum { ROWS_REST_SHAPE_KEY = 1, ROWS_REST_COUNT_KEY = 2 };
 
 void rows_rest(rows *builder, uint16_t shape, uint64_t count) {
     if (builder == NULL || !builder->data || count == 0) return;
-    rows_begin(builder, ROWS_SHAPE_REST);
+    if (builder->page != NULL) rows_page_rest(builder, shape, count);
+    else rows_rest_put(builder, shape, count);
+}
+
+void rows_rest_put(rows *builder, uint32_t shape, uint64_t count) {
+    rows_row_put(builder, ROWS_SHAPE_REST);
     rows_unsigned_data(builder, ROWS_REST_SHAPE_KEY, shape);
     rows_unsigned_data(builder, ROWS_REST_COUNT_KEY, count);
 }

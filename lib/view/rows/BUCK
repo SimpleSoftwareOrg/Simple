@@ -13,6 +13,8 @@ c_library(
         "src/rows_kind.c",
         "src/rows_left.c",
         "src/rows_render.c",
+        "src/rows_look.c",
+        "src/rows_page.c",
         "src/rows_reply.c",
         "src/rows_rest.c",
         "src/rows_show.c",
@@ -77,6 +79,8 @@ c_test(name = "rows_masked_test", srcs = ["tests/rows_masked_test.c"], deps = ["
 c_test(name = "rows_collect_test", srcs = ["tests/rows_collect_test.c"], deps = [":rows", ":kit"])
 
 c_test(name = "rows_columns_test", srcs = ["tests/rows_columns_test.c"], deps = [":rows"])
+
+c_test(name = "rows_look_test", srcs = ["tests/rows_look_test.c"], deps = [":rows"])
 
 c_test(name = "rows_kinds_test", srcs = ["tests/rows_kinds_test.c"], deps = [":rows"])
 
