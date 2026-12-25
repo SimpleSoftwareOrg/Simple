@@ -20,11 +20,7 @@ static uint32_t bucket_of(uint64_t number) {
 }
 
 static itembook_answer enter(uint64_t seq, const itembook_cause *cause) {
-    itembook_item item = itembook_kit_item(seq, 0);
-    item.cause = cause->number;
-    item.project = cause->project;
-    item.cause_kind = cause->kind;
-    return itembook_kit_enter(&item);
+    return itembook_kit_enter_cause(seq, 0, cause);
 }
 
 static void enter_and_close(uint64_t seq, const itembook_cause *cause, uint64_t time_ms) {

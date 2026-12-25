@@ -76,7 +76,7 @@ void itembook_list_cause(const itembook *book, uint32_t slot) {
     if (cause.number != 0) slotindex_add(&book->state->index, bucket_of_number(cause.number), CAUSE_SLOTS + slot);
 }
 
-void itembook_end_cause(const itembook *book, uint32_t slot) {
+void itembook_end_cause(const itembook *book, uint32_t slot, const itembook_version *version) {
     const itembook_row *row = &book->rows[slot];
     itembook_state *state = book->state;
     itembook_cause cause = itembook_cause_of(&row->item);
@@ -86,6 +86,8 @@ void itembook_end_cause(const itembook *book, uint32_t slot) {
     place = free_ended(state, &cause, row->closed_ms);
     if (place == ITEMBOOK_NONE) return;
     state->ended[place] = (itembook_ended){.cause = cause, .item = row->item.key, .closed_ms = row->closed_ms, .how = row->how};
+    state->ended[place].version = version->number;
+    state->ended[place].version_kind = version->kind;
     line_up(state, place);
     slotindex_add(&state->ended_index, bucket_of_number(cause.number), place);
 }
@@ -98,5 +100,10 @@ itembook_known itembook_knows(const itembook *book, const itembook_cause *cause,
     if (slot == ITEMBOOK_NONE) return (itembook_known){0};
     ended = &book->state->ended[slot];
     if (now_ms > ended->closed_ms && now_ms - ended->closed_ms > ITEMBOOK_ENDED_DAYS * (uint64_t)DAY_MS) return (itembook_known){0};
-    return (itembook_known){.item = ended->item, .how = ended->how};
+    return (itembook_known){.item = ended->item, .version = {.number = ended->version, .kind = ended->version_kind}, .how = ended->how};
+}
+
+bool itembook_closed_for(const itembook *book, const itembook_cause *cause, const itembook_version *version, uint64_t now_ms) {
+    itembook_version last = itembook_knows(book, cause, now_ms).version;
+    return version->number != 0 && last.number == version->number && last.kind == version->kind;
 }

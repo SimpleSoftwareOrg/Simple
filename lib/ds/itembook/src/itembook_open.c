@@ -64,8 +64,8 @@ static void enter(const itembook *book, const itembook_item *fact, const place *
     itembook_row *row = &book->rows[slot];
     memset(row, 0, sizeof *row);
     row->item = *fact;
-    memset(row->item.title + fact->title_length, 0, ITEMBOOK_TITLE_BYTES - fact->title_length);
-    memset(row->item.reserved, 0, sizeof row->item.reserved);
+    itembook_end_title(&row->item);
+    row->item.reserved = 0;
     if (where->parent != ITEMBOOK_NONE) join_tree(book, slot, where);
     itembook_list_key(book, slot);
     itembook_list_cause(book, slot);
@@ -98,16 +98,4 @@ itembook_answer itembook_opened(const itembook *book, const itembook_item *fact)
     answer.rc = check_room(book, &where, slot);
     if (answer.rc == ITEMBOOK_APPLIED) enter(book, fact, &where, slot);
     return answer;
-}
-
-itembook_rc itembook_moved(const itembook *book, const itembook_move *fact) {
-    uint32_t slot = itembook_slot_of(book, &fact->item);
-    itembook_row *row;
-    if (slot == ITEMBOOK_NONE) return ITEMBOOK_NO_SUCH_ITEM;
-    row = &book->rows[slot];
-    if (row->how != ITEMBOOK_OPEN) return ITEMBOOK_ITEM_CLOSED;
-    if (row->item.table == fact->table && row->item.stage == fact->stage) return ITEMBOOK_SAME_STAGE;
-    row->item.table = fact->table;
-    row->item.stage = fact->stage;
-    return ITEMBOOK_APPLIED;
 }
