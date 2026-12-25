@@ -277,8 +277,10 @@ to `STATE` with `words_of` 0, the same `label` and `class`, and no second column
   name (to filter and count), `rows_data_write` the row as a JSON object. Every list of the table is there, also when it is empty; a column
   without a cell is not. Of two cells with one name the first counts.
 - **`rows_words`** is needed for every write: `place` and `capacity`, bytes in which masked text is prepared; `shown`, the cleaner every text goes
-  through (hidden marks, line breaks), with the kind of its column, so that it breaks lines in words and never in an identity; `broken`, the mark
-  that stands for a cell nobody can read. Without one of them nothing is written.
+  through (hidden marks, line breaks), with the kind of its column, so that it breaks lines in words and never in an identity; `shown_whole`, optional
+  cleaner used instead of `shown` for columns with `whole` set to 1 (a long text of kind `ROWS_COLUMN_WORDS`, without `words_of`); a text
+  that is not UTF-8 is handed to it as well, so that the view can note it, and `broken` stands in its place whatever it returns; `broken`, the mark
+  that stands for a cell nobody can read. Without `place`, `shown` or `broken` nothing is written.
 - **Rows a person can press in have an `id`.** The renderer keeps a held press and the focus on a row by the field `id` of its JSON. Without it they
   belong to the place, and a row that arrives in front moves them to the neighbour. So a table gives such rows, and every row around them, a
   column with the name `id`; it must be an identity. `rows_table_ids(table, shape)` says whether they have it. The view writes in it what the
@@ -382,6 +384,7 @@ Lines are the view's functions, from signature to closing brace; fixtures, oracl
 | `rows_look_test.c` | one read in both modes, what only the text says is nowhere in the data; bits 63 and 62 together, neither alone; not on a page yet; a refusal; 40 rows and 41, also in lists; what a data fill may not do; 64 lists and 65; 65,488 bytes and one more |
 | `rows_data_test.c` | the JSON of nested rows, empty lists, unknown rows and keys, masked words, exact numbers and their limit, switches, the cleaner and the kinds it gets, masks in every kind, the mark for a broken cell, nothing without a cleaner, the first of two cells, an inner row alone, every cut of a tail, no room |
 | `rows_closed_test.c` | a closed tool closes all its reads but one; similar names stay open; the first fault among sources; every broken or missing list closes all |
+| `rows_whole_test.c` | sound and unsound tables with `whole`; `shown_whole` called once for `whole` cells and fallback to `shown`; joins keep `whole` |
 | `rows_rest_test.c` | a shortened list says how many are missing, in one row and in all, and never in a text reply; what a table does not name is found, what it leaves out on purpose is not |
 | `rows_ids_test.c` | whose rows have an id, in the row and around it; an id is an identity; the same id twice in a list, also as number and text; missing, empty, too long, not plain |
 | `rows_data_fuzz.c` | arbitrary tails and built rows: opened or refused; the first thing without a name and the first row without an id as a second model finds them; what is written is JSON for another reader (`jdom`), with one element for each outer row |

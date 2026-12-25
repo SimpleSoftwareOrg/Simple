@@ -79,6 +79,17 @@ Inner list `parts`, rows `PART` (`get` only, at most 8, in recipe order, includi
 | `amount_number` | words | Amount | 3 | open | amount in thousandths (`40`, `2.5`, `0.125`, `1`) | never |
 | `unit` | words | Unit | 3 | open | `ml` or `piece` | unit unknown |
 
+### For a page
+
+`recipes_ask_product_collect` fills the rows of one product straight from the book, in a table of its own (`recipes_ask_page_table`).
+A product that is neither on the menu nor in a recipe has no row. Every column is open.
+
+| Place | Column | Value |
+|---|---|---|
+| the product | `id`, `name` | its number; its name, or `not on the menu` |
+| `notes` | `words` | `No recipe yet.`, `Uses no stock.`, or for a stock item `Stock item, bottle 700 ml, used by 2 recipes.` |
+| `parts` | `id`, `open`, `amount`, `name` | as in `get`; the link leads to a product and is left out for a part that is not in the book |
+
 Left out on purpose (no column): `item.status`, categories 2 to 4, and `link.eik`.
 
 State key and words pairs (in `recipes_ask_state_pairs`): `stock_item` / `Stock item`, `no_recipe_yet` / `No recipe yet`,
@@ -97,6 +108,7 @@ continuation bytes at most `limit` steps (196 for summary). `list` iterates at m
 | `tests/recipes_ask_write_test.c` | the facts by value with their answers, decimals, limits, every refusal text, full tables, person 0 |
 | `tests/recipes_ask_fuzz.c` | random books and nights and random or generated arguments: one answer, at most one valid fact only for a signed-in person, a book that stays sorted and drainable after the facts fold, and page-mode answers open cleanly with nothing unnamed or idless and no overflow |
 | `tests/recipes_ask_article_test.c` | the name and the code of a supplier article in a recipe, in the text and in the cells; the old words without a name or without the article; the longest name and code; a product of the menu keeps its own name |
+| `tests/recipes_ask_page_test.c` | the rows of a page: parts, the three notes, a product nobody knows, a recipe whose product or part is gone |
 | `tests/recipes_ask_golden_test.c` | golden text answers for `get_recipe` and `list_recipes` written and passed before the data changes |
 | `tests/recipes_ask_data_words_test.c` | `recipes_ask_data_put_amount` vs `recipes_ask_amount`, units and sizes, `summary` at 200 and 201 bytes, whole-part cut, single long UTF-8 cut, hostile continuation bytes |
 | `tests/recipes_ask_data_test.c` | table shape and columns, full rows, states, stock variants, 8 parts, missing and removed parents, 0/1/40/41/512 rows, offsets, text/data id agreement, text budget vs 40-row data cap, hostile text as valid JSON, no leakage of status/extra categories/eik, errors and writes in page mode |

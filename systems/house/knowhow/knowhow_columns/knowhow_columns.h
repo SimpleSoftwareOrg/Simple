@@ -20,7 +20,11 @@ enum {
     KNOWHOW_COLUMNS_SHAPE_BODY = 5,
     KNOWHOW_COLUMNS_SHAPE_LINK = 6,
     KNOWHOW_COLUMNS_SHAPE_FOUND = 7,
-    KNOWHOW_COLUMNS_SHAPE_VERSION = 8
+    KNOWHOW_COLUMNS_SHAPE_VERSION = 8,
+    KNOWHOW_COLUMNS_SHAPE_PAGE = 9,
+    KNOWHOW_COLUMNS_SHAPE_PAGE_NOTE = 10,
+    KNOWHOW_COLUMNS_SHAPE_PAGE_LINE = 11,
+    KNOWHOW_COLUMNS_SHAPE_PAGE_LINK = 12
 };
 
 enum {
@@ -32,6 +36,8 @@ enum {
     KNOWHOW_COLUMNS_READERS_SHOWN = 400,
     KNOWHOW_COLUMNS_LOOK_BYTES = 2400,
     KNOWHOW_COLUMNS_LOOK_PIECES = 40,
+    KNOWHOW_COLUMNS_PAGE_LINES = 40,
+    KNOWHOW_COLUMNS_PAGE_BYTES = 6000,
     KNOWHOW_COLUMNS_PIECE_MAX = 4095,
     KNOWHOW_COLUMNS_PIECE_ROOM = 832
 };
@@ -177,6 +183,17 @@ typedef struct knowhow_columns_detail {
     uint8_t reserved[6];
 } knowhow_columns_detail;
 
+typedef struct knowhow_columns_page {
+    const knowhow_columns_article *article;
+    core_str_t steps;
+    core_str_t body;
+    char *plain;
+    size_t plain_room;
+    uint32_t line;
+    uint8_t archived;
+    uint8_t reserved[3];
+} knowhow_columns_page;
+
 int32_t knowhow_columns_today(int64_t time_us);
 bool knowhow_columns_stale(int32_t checked_day, int64_t created_us, int32_t today);
 uint32_t knowhow_columns_boundary(core_str_t text, uint32_t place);
@@ -193,6 +210,9 @@ void knowhow_columns_put_article(rows *builder, const knowhow_columns_article *a
 void knowhow_columns_put_article_cells(rows *builder, const knowhow_columns_article *article);
 void knowhow_columns_put_detail(rows *builder, const knowhow_columns_detail *detail);
 void knowhow_columns_put_link_row(rows *builder, const knowhow_columns_link_item *link);
+void knowhow_columns_put_page_row(rows *builder, const knowhow_columns_article *article);
+void knowhow_columns_put_page(rows *builder, const knowhow_columns_page *page);
+void knowhow_columns_put_page_link(rows *builder, const knowhow_columns_link_item *link);
 void knowhow_columns_put_hit(rows *builder, const knowhow_columns_hit *hit);
 void knowhow_columns_put_day(rows *builder, uint8_t key, int32_t day);
 void knowhow_columns_put_time(rows *builder, uint8_t key, int64_t time_us);
@@ -217,5 +237,6 @@ void knowhow_columns_put_restored_line(rows *builder, uint32_t article, uint32_t
 extern const rows_table knowhow_columns_list_table;
 extern const rows_table knowhow_columns_found_table;
 extern const rows_table knowhow_columns_get_table;
+extern const rows_table knowhow_columns_page_table;
 
 #endif

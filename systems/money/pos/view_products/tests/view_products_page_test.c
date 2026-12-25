@@ -1,0 +1,155 @@
+#include <stdbool.h>
+#include <stdint.h>
+#include <stdio.h>
+#include <string.h>
+
+#include "ctest/ctest.h"
+#include "lib/base/core/str.h"
+#include "lib/fmt/jw/jw.h"
+#include "lib/view/rows/rows.h"
+#include "systems/money/pos/view_products/tests/view_products_bench.h"
+#include "systems/money/pos/view_products/tests/view_products_data_kit.h"
+
+enum { VP_PAGE_WORDS = 2048 };
+
+static view_products_scratch vp_page_scratch;
+static unsigned char vp_page_place[ROWS_TAIL_MAX];
+
+static view_products_read vp_page_make(uint32_t group, uint32_t product, uint32_t before, uint8_t rows) {
+    return (view_products_read){.menu = vp_image(), .scratch = &vp_page_scratch,
+                                .group = group, .product = product, .before = before, .rows = rows, .owner = true};
+}
+
+static core_str_t vp_page_kept(void *context, uint8_t kind, core_str_t text) {
+    (void)context;
+    (void)kind;
+    return text;
+}
+
+static const char *vp_page_page_says(uint32_t key, bool owner) {
+    static char cells[VP_PAGE_WORDS];
+    static char words[VP_PAGE_WORDS];
+    rows_data data;
+    rows_place place = {0};
+    core_buf_t out;
+    json_writer_t writer;
+    rows_words shown = {.place = cells, .capacity = sizeof cells, .shown = vp_page_kept, .broken = core_str_from_cstr("(broken)")};
+    uint32_t bytes = 0;
+    view_products_read read = vp_page_make(0, key, 0, 0);
+    read.owner = owner;
+    memset(words, 0, sizeof words);
+    if (!view_products_one_collect(&read, vp_page_place, sizeof vp_page_place, &bytes)) return "no answer";
+    if (bytes == 0u || !rows_data_open(&data, vp_page_place, bytes, &view_products_page_table) || !rows_data_next(&data, &place)) return "";
+    if (!core_buf_init(&out, words, sizeof words - 1u) || !json_w_init(&writer, &out)) return "no room";
+    return rows_data_write(&data, place, &shown, &writer) ? words : "not written";
+}
+
+static const char *vp_page_parts(uint32_t key, bool owner, const char *wanted) {
+    const char *said = vp_page_page_says(key, owner);
+    if (strcmp(said, wanted) == 0) return "";
+    while (*said != 0 && *said == *wanted) {
+        said++;
+        wanted++;
+    }
+    return *said == 0 ? "ends early" : said;
+}
+
+static bool vp_page_page_holds(const char *part) {
+    return view_products_kit_bytes_hold(vp_page_place, sizeof vp_page_place, part, strlen(part));
+}
+
+static void vp_page_check_same_for_staff(ctest_t *test, uint32_t pos_id) {
+    static char without[VP_PAGE_WORDS];
+    (void)snprintf(without, sizeof without, "%s", vp_page_page_says(vp_key_of(pos_id), false));
+    CHECK(test, strstr(without, "\"price\"") != NULL && strstr(without, "777") == NULL);
+    CHECK(test, vp_update(2, pos_id, POS_FIELD_PRICE, 777));
+    CHECK_EQ_STR(test, vp_page_page_says(vp_key_of(pos_id), false), without);
+    CHECK(test, vp_failed(2, 1, "Locked by the till"));
+    CHECK_EQ_STR(test, vp_page_page_says(vp_key_of(pos_id), false), without);
+}
+
+static void vp_page_test_a_price_that_waits_is_told_to_owners_only(ctest_t *test) {
+    CHECK(test, vp_menu());
+    vp_page_check_same_for_staff(test, 17);
+    CHECK(test, vp_menu());
+    CHECK(test, vp_update(2, 17, POS_FIELD_PRICE, 777));
+    CHECK_EQ_STR(test, vp_page_parts(vp_key_of(17), true, "{\"id\":\"17\",\"open\":\"product:17\","
+                 "\"name\":\"Gin tonic\",\"price\":650,\"notes\":[],\"waits\":[{\"words\":\"New price waiting\"}]}"), "");
+    CHECK(test, vp_failed(2, 1, "Locked by the till"));
+    CHECK_EQ_STR(test, vp_page_parts(vp_key_of(17), true, "{\"id\":\"17\",\"open\":\"product:17\","
+                 "\"name\":\"Gin tonic\",\"price\":650,\"notes\":[],\"waits\":[]}"), "");
+    CHECK(test, !vp_page_page_holds("Locked"));
+}
+
+static void vp_page_test_the_list_of_staff_stays_when_a_price_waits(ctest_t *test) {
+    static unsigned char kept[ROWS_TAIL_MAX];
+    uint32_t before = 0;
+    uint32_t after = 0;
+    CHECK(test, vp_menu());
+    view_products_read read = vp_page_make(0, 0, 0, 40);
+    read.owner = false;
+    CHECK(test, view_products_list_collect(&read, kept, sizeof kept, &before) && before > 0u);
+    CHECK(test, vp_update(2, 17, POS_FIELD_PRICE, 777));
+    CHECK(test, view_products_list_collect(&read, vp_page_place, sizeof vp_page_place, &after));
+    CHECK_EQ_MEM(test, vp_page_place, after, kept, before);
+    read.owner = true;
+    CHECK(test, view_products_list_collect(&read, vp_page_place, sizeof vp_page_place, &after) && after > before);
+}
+
+static void vp_page_test_what_the_till_lacks_has_no_price(ctest_t *test) {
+    CHECK(test, vp_menu() && vp_add_tonic(0));
+    CHECK_EQ_STR(test, vp_page_parts(8, false, "{\"id\":\"new-8\",\"open\":\"product:new-8\","
+                 "\"name\":\"Тоник\",\"notes\":[{\"words\":\"Not in the till yet\"}],\"waits\":[]}"), "");
+    CHECK(test, vp_applied(1, 8, 55));
+    CHECK_EQ_STR(test, vp_page_parts(8, false, "{\"id\":\"55\",\"open\":\"product:55\","
+                 "\"name\":\"Тоник\",\"price\":320,\"notes\":[],\"waits\":[]}"), "");
+}
+
+static void vp_page_test_a_name_that_waits_stands_with_a_note(ctest_t *test) {
+    vp_change_spec named = {.change = 2, .rev = 1, .kind = POS_CHANGE_UPDATE,
+                              .mask = POS_FIELD_NAME | POS_FIELD_PRICE, .price_cents = 777, .name = "New name"};
+    CHECK(test, vp_menu());
+    named.key = vp_key_of(17);
+    CHECK(test, vp_change(&named));
+    CHECK_EQ_STR(test, vp_page_parts(named.key, false, "{\"id\":\"17\",\"open\":\"product:17\","
+                 "\"name\":\"New name\",\"price\":650,\"notes\":[{\"words\":\"Not in the till yet\"}],\"waits\":[]}"), "");
+    CHECK(test, vp_failed(2, 1, "Name is taken"));
+    CHECK_EQ_STR(test, vp_page_parts(named.key, false, "{\"id\":\"17\",\"open\":\"product:17\","
+                 "\"name\":\"Gin tonic\",\"price\":650,\"notes\":[],\"waits\":[]}"), "");
+    CHECK(test, !vp_page_page_holds("taken"));
+}
+
+static void vp_page_test_what_is_off_sale_says_so(ctest_t *test) {
+    pos_put_item deleted = vp_put_of(70, 300, VP_SPECIALS);
+    deleted.status = POS_STATUS_DELETED;
+    CHECK(test, vp_menu() && vp_put(&deleted, "Old punch") && vp_retire(3, 17, 1));
+    CHECK_EQ_STR(test, vp_page_parts(vp_key_of(17), false, "{\"id\":\"17\",\"open\":\"product:17\","
+                 "\"name\":\"Gin tonic\",\"price\":650,\"notes\":[{\"words\":\"Not on sale now\"},{\"words\":\"Not in the till yet\"}],\"waits\":[]}"), "");
+    CHECK_EQ_STR(test, vp_page_parts(vp_key_of(70), false, "{\"id\":\"70\",\"open\":\"product:70\","
+                 "\"name\":\"Old punch\",\"price\":300,\"notes\":[{\"words\":\"Deleted at the till\"}],\"waits\":[]}"), "");
+    CHECK_EQ_STR(test, vp_page_page_says(999, false), "");
+}
+
+static bool vp_page_two_changes(void) {
+    return vp_menu() && vp_update(1, 17, POS_FIELD_PRICE, 600) && vp_update(2, 18, POS_FIELD_PRICE, 600);
+}
+
+static void vp_page_test_only_an_owner_reads_the_changes(ctest_t *test) {
+    uint32_t bytes = 9;
+    uint32_t before = 9;
+    CHECK(test, vp_page_two_changes());
+    view_products_read read = vp_page_make(0, 0, 0, 40);
+    CHECK(test, view_products_changes_collect(&read, vp_page_place, sizeof vp_page_place, &bytes) && bytes > 0u);
+    CHECK(test, view_products_changes_before(&read, core_str_from_cstr("17"), &before));
+    read.owner = false;
+    CHECK(test, !view_products_changes_collect(&read, vp_page_place, sizeof vp_page_place, &bytes) && bytes == 0u);
+    CHECK(test, !view_products_changes_before(&read, core_str_from_cstr("17"), &before) && before == 0u);
+}
+
+CTEST_SUITE("view_products_page",
+            {"a_price_that_waits_is_told_to_owners_only", vp_page_test_a_price_that_waits_is_told_to_owners_only},
+            {"the_list_of_staff_stays_when_a_price_waits", vp_page_test_the_list_of_staff_stays_when_a_price_waits},
+            {"what_the_till_lacks_has_no_price", vp_page_test_what_the_till_lacks_has_no_price},
+            {"a_name_that_waits_stands_with_a_note", vp_page_test_a_name_that_waits_stands_with_a_note},
+            {"what_is_off_sale_says_so", vp_page_test_what_is_off_sale_says_so},
+            {"only_an_owner_reads_the_changes", vp_page_test_only_an_owner_reads_the_changes})

@@ -5,6 +5,7 @@
 #include <stddef.h>
 #include <stdint.h>
 
+#include "lib/base/core/buf.h"
 #include "lib/base/core/str.h"
 #include "lib/rt/evcontract/evcontract.h"
 #include "lib/view/rows/rows.h"
@@ -63,6 +64,8 @@ void view_categories_put_refusal(rows *builder, const view_categories_subject *s
 size_t view_categories_listed(const items_menu *menu, uint32_t *groups);
 void view_categories_fill_list(rows *builder, const void *subject);
 void view_categories_data_list(rows *builder, const void *subject);
+void view_categories_data_append_id(core_buf_t *buffer, uint32_t group);
+void view_categories_data_put_head(rows *builder, const items_category_info *info);
 void view_categories_fill_changed(rows *builder, const void *subject);
 void view_categories_fill_unchanged(rows *builder, const void *subject);
 void view_categories_fill_dropped(rows *builder, const void *subject);

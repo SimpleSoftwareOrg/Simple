@@ -78,8 +78,7 @@ static size_t knowhow_columns_piece_prefix(const knowhow_piece *piece, char pref
     return 0;
 }
 
-static bool knowhow_columns_format_piece(const knowhow_columns_detail *detail, const knowhow_piece *piece,
-                                         core_str_t *words) {
+bool knowhow_columns_format_piece(const knowhow_columns_detail *detail, const knowhow_piece *piece, core_str_t *words) {
     core_str_t base = piece->kind == KNOWHOW_PIECE_STEP ? detail->steps : detail->body;
     char prefix[KNOWHOW_COLUMNS_PREFIX_BYTES];
     size_t prefix_len = 0;

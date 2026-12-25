@@ -128,7 +128,6 @@ void knowhow_ask_fill_article_data(rows *builder, const void *subject);
 const char *knowhow_ask_store_state(const knowhow_book *book, const knowhow_keep_version *version, int64_t now_us);
 bool knowhow_ask_open(const ev_view *view, const ev_head *head, ev_out *out, knowhow_ask_run *run);
 void knowhow_ask_put_required(rows *builder, const house_roles_book *people, const knowhow_keep_marks *marks);
-bool knowhow_ask_asked_of(const knowhow_keep_article *article, uint32_t person);
 void knowhow_ask_put_about(rows *builder, const knowhow_ask_shown *shown);
 bool knowhow_ask_split(const knowhow_keep_version *version, const unsigned char *bytes, uint32_t length,
                        knowhow_keep_parts *parts);

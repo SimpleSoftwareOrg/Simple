@@ -220,8 +220,8 @@ static core_str_t view_fuzz_shown(void *ctx, uint8_t kind, core_str_t in_text) {
 }
 
 static void view_fuzz_walk_show_lists(const rows_data *data, rows_place place) {
-    rows_words words = {.place = view_fuzz_clean, .capacity = sizeof view_fuzz_clean,
-                        .shown = view_fuzz_shown, .broken = core_str_from_cstr("broken")};
+    static const rows_words words = {.place = view_fuzz_clean, .capacity = sizeof view_fuzz_clean,
+                                     .shown = view_fuzz_shown, .broken = {.ptr = "broken", .len = 6u}};
     core_buf_t out;
     (void)core_buf_init(&out, view_fuzz_json, sizeof view_fuzz_json);
     (void)json_w_init(&view_fuzz_writer, &out);

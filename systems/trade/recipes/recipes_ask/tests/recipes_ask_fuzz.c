@@ -33,6 +33,7 @@ static const char *const values[] = {"1", "3", "7", "12", "\"7\"", "\"new-2\"", 
                                      "\"2026-12-01\"", "\"2026-12-07\"", "\"2025-11-01\"", "\"2026-02-30\""};
 
 static fuzz_json json;
+static unsigned char page_place[ROWS_TAIL_MAX];
 
 static uint8_t next_byte(fuzz_reader *reader) {
     if (reader->place >= reader->size) return 0;
@@ -185,11 +186,25 @@ static void fuzz_call(fuzz_reader *reader) {
     check_call(person);
 }
 
+static void check_page(uint32_t product) {
+    recipes_ask_place place = {.place = page_place, .capacity = sizeof page_place};
+    rows_data data;
+    rows_place row = {0};
+    require(recipes_ask_product_collect(bench_kept(), product, &place));
+    if (place.bytes == 0u) {
+        require(recipes_book_item(bench_kept(), product) == NULL && recipes_book_recipe(bench_kept(), product) == NULL);
+        return;
+    }
+    require(rows_data_open(&data, page_place, place.bytes, &recipes_ask_page_table));
+    require(rows_data_next(&data, &row) && !rows_data_next(&data, &row));
+}
+
 int LLVMFuzzerTestOneInput(const uint8_t *data, size_t size) {
     fuzz_reader reader = {.data = data, .size = size};
     require(bench_reset());
     stage_book(&reader);
     require(bench_preset());
     for (uint32_t calls = 0; calls < CALLS_MAX && reader.place < reader.size; calls++) fuzz_call(&reader);
+    for (uint32_t product = 1; product <= KEY_POOL + 1u; product++) check_page(product);
     return 0;
 }

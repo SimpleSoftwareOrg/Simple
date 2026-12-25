@@ -123,6 +123,18 @@ c_test(
     deps = [":bench"],
 )
 
+c_test(
+    name = "view_products_page_test",
+    srcs = ["tests/view_products_page_test.c"],
+    deps = [":bench", "//lib/fmt/jw:jw"],
+)
+
+c_test(
+    name = "view_products_read_test",
+    srcs = ["tests/view_products_read_test.c"],
+    deps = [":bench"],
+)
+
 c_library(
     name = "model",
     srcs = [

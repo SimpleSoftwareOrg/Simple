@@ -17,6 +17,7 @@ c_library(
         "src/pageblocks_rights.c",
         "src/pageblocks_rows.c",
         "src/pageblocks_value.c",
+        "src/pageblocks_whole.c",
         "src/pageblocks_write.c",
     ],
     headers = [
@@ -25,6 +26,7 @@ c_library(
     ],
     deps = [
         "//lib/fmt/eutime:eutime",
+        "//lib/fmt/jutf8:jutf8",
         "//lib/fmt/jw:jw",
         "//lib/fmt/sha256:sha256",
         "//lib/view/pagelook:pagelook",
@@ -93,4 +95,8 @@ c_test(name = "pageblocks_viewer_test", srcs = ["tests/pageblocks_viewer_test.c"
 
 c_test(name = "pageblocks_life_test", srcs = ["tests/pageblocks_life_test.c"], deps = [":kit"])
 
-c_fuzz(name = "pageblocks_fuzz", srcs = ["tests/pageblocks_fuzz.c"], deps = [":kit"])
+c_test(name = "pageblocks_whole_test", srcs = ["tests/pageblocks_whole_test.c"], deps = [":kit", "//lib/fmt/jutf8:jutf8", "//lib/view/screenframe:kit"])
+
+c_test(name = "pageblocks_whole_edge_test", srcs = ["tests/pageblocks_whole_edge_test.c"], deps = [":kit", "//lib/view/screenframe:kit"])
+
+c_fuzz(name = "pageblocks_fuzz", srcs = ["tests/pageblocks_fuzz.c"], deps = [":kit", "//lib/fmt/jutf8:jutf8"])
