@@ -200,13 +200,9 @@ static uint32_t shape_add(const fuzz_case *current, unsigned char *payload, uint
 
 static bool call_holds(const call_request *call) {
     return call->ticket.tool <= CALL_TOOL_MAX && call->ticket.caller >= CALL_CALLER_PERSON &&
-           call->ticket.caller <= CALL_CALLER_MAX && call->args_bytes <= CALL_ARGS_MAX &&
+           call->ticket.caller <= CALL_CALLER_LOGGED && call->args_bytes <= CALL_ARGS_MAX &&
            call->address.system >= 1 && call->address.system <= CALL_SYSTEM_MAX && call->address.slot >= 1 &&
            call->address.slot <= CALL_SLOT_MAX;
-}
-
-static bool module_takes(const call_request *call) {
-    return call_holds(call) && call->ticket.caller <= CALL_CALLER_LOGGED;
 }
 
 static bool answered_values_ok(const counts_answered *answered) {
@@ -264,7 +260,7 @@ static void check_ask(const fuzz_case *current, evtest_rc result, const counts_a
     require(result == (current->stored || ask_values_ok(ask, show) ? EVTEST_OK : EVTEST_INVALID));
     require(memcmp(counter_bench_totals(), &current->before, sizeof current->before) == 0);
     if (result != EVTEST_OK) return;
-    if (!module_takes(&ask->call)) {
+    if (!call_holds(&ask->call)) {
         require(evtest_output_count(counter_bench_get()) == 0);
         return;
     }
