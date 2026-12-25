@@ -1,0 +1,33 @@
+load("@gate//rules:c.bzl", "c_fuzz", "c_library", "c_test")
+
+c_library(
+    name = "drawnsigns",
+    srcs = [
+        "src/drawnsigns_bundle.c",
+        "src/drawnsigns_sentence.c",
+        "src/drawnsigns_walk.c",
+    ],
+    headers = [
+        "drawnsigns.h",
+        "src/drawnsigns_internal.h",
+    ],
+    deps = [
+        "//lib/fmt/jutf8:jutf8",
+    ],
+    exported_deps = [
+        "//lib/base/core:core",
+        "//lib/view/screenframe:screenframe",
+    ],
+    visibility = ["PUBLIC"],
+)
+
+c_library(
+    name = "drawnsigns_kit",
+    srcs = ["tests/drawnsigns_kit.c"],
+    headers = ["tests/drawnsigns_kit.h"],
+    exported_deps = [":drawnsigns"],
+)
+
+c_test(name = "drawnsigns_test", srcs = ["tests/drawnsigns_test.c"], deps = [":drawnsigns_kit"])
+
+c_fuzz(name = "drawnsigns_fuzz", srcs = ["tests/drawnsigns_fuzz.c"], deps = [":drawnsigns_kit"])

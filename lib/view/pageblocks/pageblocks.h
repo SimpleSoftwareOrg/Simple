@@ -10,6 +10,7 @@
 #include "lib/base/core/str.h"
 #include "lib/fmt/jdom/jdom.h"
 #include "lib/view/blockpage/blockpage.h"
+#include "lib/view/drawnsigns/drawnsigns.h"
 #include "lib/view/face/face.h"
 #include "lib/view/face/face_words.h"
 #include "lib/view/may/may.h"
@@ -141,6 +142,7 @@ typedef struct pageblocks_rules {
     const screenblock_need *classes;
     const char *const *class_words;
     const screenframe_letters *letters;
+    const drawnsigns_bundle *drawn;
     int32_t base_offset_s;
     uint16_t address_count;
     uint16_t viewer_classes;
@@ -225,6 +227,7 @@ typedef struct pageblocks {
     bool signs_lost;
     bool waits;
     uint32_t writing;
+    uint32_t drawn_used;
     _Alignas(CORE_ARENA_MAX_ALIGN) unsigned char answer[PAGEBLOCKS_ANSWER_BYTES];
     unsigned char kept[PAGEBLOCKS_KEPT_BYTES];
     char asked[PAGEBLOCKS_ASKED_BYTES];
