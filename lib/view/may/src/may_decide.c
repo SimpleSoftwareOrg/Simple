@@ -45,7 +45,7 @@ static const char *may_all_refusal(const may_areas *areas, const may_asking *ask
 
 static bool may_term_met(const may_areas *areas, const may_asking *asking, const may_term *term) {
     if (term->area == 0) return false;
-    if (asking->door == MAY_DOOR_CLAUDE) return may_person_has(asking, term->area, term->level);
+    if (asking->door == MAY_DOOR_CLAUDE) return may_person_has(areas, asking, term->area, term->level);
     return may_holds(areas, asking, term->area, term->level);
 }
 
@@ -58,7 +58,7 @@ static const char *may_any_refusal(const may_areas *areas, const may_asking *ask
 }
 
 static const char *may_person_refusal(const may_areas *areas, const may_asking *asking, const may_need *need) {
-    if (!may_person_listed(asking->person)) return may_says_unlisted;
+    if (!may_person_listed(areas, asking->person)) return may_says_unlisted;
     if (need->door == MAY_DOOR_PAGE_ONLY && asking->door == MAY_DOOR_CLAUDE) return may_says_page;
     if (need->kind == MAY_BASIC || need->kind == MAY_OWN) return NULL;
     if (need->kind == MAY_OWNER) return may_owner_refusal(areas, asking, need);

@@ -22,8 +22,10 @@ const may_areas *may_kit_areas(uint32_t armed) {
 const may_areas *may_kit_wide(void) {
     static may_area rows[KIT_WIDE];
     static may_areas areas;
-    for (uint16_t index = 0; index < KIT_WIDE; index++) {
-        rows[index] = (may_area){.number = (uint16_t)(index + 1), .armed = 1, .name = "wide", .says = "s", .no_see = "n", .no_change = "c"};
+    uint16_t number = 0;
+    for (uint32_t index = 0; index < KIT_WIDE; index++) {
+        number++;
+        rows[index] = (may_area){.number = number, .armed = 1, .name = "wide", .says = "s", .no_see = "n", .no_change = "c"};
     }
     areas = (may_areas){.rows = rows, .count = KIT_WIDE};
     return &areas;

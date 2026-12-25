@@ -31,6 +31,9 @@ that are repeated or not ascending, an area without a row in `areas` (a right to
 level other than 1 or 2, a reserved byte that is set, and an end that cannot be seconds: below 0 or above 4,102,444,799 (the last second of
 2099), as milliseconds and microseconds of today are.
 
+A list is looked at in the same way each time it is asked: one of another form, however it came into memory, counts as no list, and the
+person is refused at both doors, an owner too.
+
 ## A need
 
 `{action, kind, rule, writes, door, term[3]}`, exactly one row an action. The terms stand from the front without a gap.
@@ -49,7 +52,7 @@ level other than 1 or 2, a reserved byte that is set, and an end that cannot be 
 1. No need for the action, a need that is not understood, an unknown door or caller, the reader: refused.
 2. The logged caller (a server that does not check who calls): refused on the page; at Claude's door it reads, and a write is refused where
    its need is in force.
-3. No list for the person, a person who left: refused at both doors, whatever the need.
+3. No list for the person, a list of another form, a person who left: refused at both doors, whatever the need.
 4. A deed of the page asked at Claude's door: refused.
 5. Basic and own: allowed. Owner and area: by the table below. The sentence is that of the first term that is missing.
 

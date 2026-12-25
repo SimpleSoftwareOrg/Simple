@@ -55,8 +55,13 @@ static void fuzz_raw_state(const uint8_t *data, size_t size) {
     memset(&raw, 0, sizeof raw);
     memcpy(&raw, data, bytes);
     may_asking asking = may_kit_asks(&raw, MAY_DOOR_PAGE);
-    if ((raw.flags & 2) == 0) fuzz_require(!fuzz_allowed(&asking, "garden.look"));
-    if (raw.flags == 2 && raw.count > 16) fuzz_require(!fuzz_allowed(&asking, "garden.look"));
+    static may_person sound;
+    static unsigned char rights[MAY_RIGHTS_MAX * MAY_RIGHT_BYTES];
+    bool fits = raw.count <= MAY_RIGHTS_MAX;
+    may_records records = {.bytes = rights, .length = fits ? raw.count * 16u : 0};
+    memcpy(rights, raw.rights, sizeof rights);
+    if (fits) fits = may_person_read(may_kit_areas(1), &raw, records, &sound);
+    fuzz_require(fuzz_allowed(&asking, "garden.look") == (fits && fuzz_has(&raw, 1)));
 }
 
 int LLVMFuzzerTestOneInput(const uint8_t *data, size_t size) {

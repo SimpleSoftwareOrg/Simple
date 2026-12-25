@@ -21,7 +21,7 @@ static bool may_right_fits(const may_areas *areas, const may_right *right, uint1
     return (right->level == MAY_SEE || right->level == MAY_CHANGE) && may_end_fits(right->until_s);
 }
 
-static bool may_person_fits(const may_areas *areas, const may_person *person) {
+bool may_person_fits(const may_areas *areas, const may_person *person) {
     uint16_t before = 0;
     if (!may_head_fits(person)) return false;
     for (uint8_t index = 0; index < person->count; index++) {
