@@ -117,6 +117,7 @@ reader hears the day behind each.
 | Name | From | Context |
 |---|---|---|
 | `_go.<address>` | menu, *Back*, a day, *Open* | none |
+| `openUrl`, no event | a button that names `link:<name>`, with the address of `page.links` | the address |
 | `_again` | "As of" | none |
 | `_next` | "Show the next ones", only with `next_answered` | `block`, `source`, `after` |
 | `_first` | "Back to the first" | `block`, `source` |
@@ -131,6 +132,7 @@ What a button inside a block sends is judged by `screendoc`. At most one button 
 |---|---|
 | `blockpage_test` | twelve blocks and thirteen, order, the stamp, a block that fails, names, titles, lines, states, denied blocks, cleaned words |
 | `blockpage_lists_test` | more rows, a later start, pictures, notes |
+| `blockpage_link_test` | links out of the club: the address of the page, a name without one, unsafe addresses, 200 bytes |
 | `blockpage_send_test` | the three ways to send a page, 512 parts and 513, the page below |
 | `blockpage_room_test` | twelve full lists, folding, the first block, the largest frame, computed letters, drawn parts with their rows |
 | `blockpage_menu_test` | bar and side at 320, 359, 360, 390, 599, 600 and 1280, the head, one filled button |

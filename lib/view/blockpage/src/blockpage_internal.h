@@ -71,6 +71,9 @@ bool blockpage_says(core_str_t words);
 void blockpage_go(core_buf_t *out, core_str_t address);
 void blockpage_next(core_buf_t *out);
 void blockpage_document(blockpage_work *work);
+bool blockpage_link_gone(const blockpage_work *work, const screendoc_part *part);
+bool blockpage_name_gone(const blockpage_work *work, core_str_t name);
+bool blockpage_link_put(blockpage_work *work, const json_value_t *action);
 
 bool blockpage_block_sound(const blockpage_work *work);
 bool blockpage_block_name(blockpage_work *work);

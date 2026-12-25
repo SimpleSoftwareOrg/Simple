@@ -86,6 +86,21 @@ static void t_a_column_sent_beside_the_document_is_one_of_the_thing(ctest_t *tes
     CHECK_EQ_U64(test, face_sources_check(&source, 1, &source_where), FACE_SOURCE_BROKEN);
 }
 
+static void t_an_argument_may_come_from_a_value_by_name(ctest_t *test) {
+    face_given given[] = {{.argument = "night", .parameter = "days"}, {.argument = "night", .parameter = "night"}};
+    face_source source = {.name = "one", .look = &source_loans, .given = given, .given_count = 1};
+    CHECK_EQ_U64(test, face_sources_check(&source, 1, &source_where), FACE_SOUND);
+    source.given_count = 2;
+    CHECK_EQ_U64(test, face_sources_check(&source, 1, &source_where), FACE_SOURCE_BROKEN);
+    source.given_count = 1;
+    given[0].argument = "nothing";
+    CHECK_EQ_U64(test, face_sources_check(&source, 1, &source_where), FACE_ARGUMENT_STRANGE);
+    given[0] = (face_given){.argument = "night", .parameter = "Days"};
+    CHECK_EQ_U64(test, face_sources_check(&source, 1, &source_where), FACE_SOURCE_BROKEN);
+    source.given = NULL;
+    CHECK_EQ_U64(test, face_sources_check(&source, 1, &source_where), FACE_SOURCE_BROKEN);
+}
+
 static void t_a_source_is_a_look_with_rows(ctest_t *test) {
     face_source source = {.name = "debts", .look = &source_never};
     CHECK_EQ_U64(test, face_sources_check(&source, 1, &source_where), FACE_SOURCE_BROKEN);
@@ -116,5 +131,6 @@ CTEST_SUITE("face_source",
             {"an_argument_has_one_source", t_an_argument_has_one_source},
             {"one_row_only_needs_an_id", t_one_row_only_needs_an_id},
             {"a_column_sent_beside_the_document_is_one_of_the_thing", t_a_column_sent_beside_the_document_is_one_of_the_thing},
+            {"an_argument_may_come_from_a_value_by_name", t_an_argument_may_come_from_a_value_by_name},
             {"a_source_is_a_look_with_rows", t_a_source_is_a_look_with_rows},
             {"a_block_has_at_most_three_sources_of_different_names", t_a_block_has_at_most_three_sources_of_different_names})

@@ -20,8 +20,9 @@ static bool write_document(write_work *work) {
     core_buf_t reasons;
     core_arena_t *arena = &work->look->arena;
     const screenblock_drawn *drawn = work->bound->part->drawn;
-    screendoc_input input = {.text = write_word(drawn->document), .screen = write_word(drawn->name), .rules = work->look->own.asks.rules->documents,
-                             .arena = arena};
+    screendoc_rules rules = {0};
+    screendoc_input input = {.text = write_word(drawn->document), .screen = write_word(drawn->name), .rules = &rules, .arena = arena};
+    if (!pageblocks_documents(&rules, work->bound->part, work->look->own.asks.rules->documents, arena)) return false;
     work->doc = core_arena_alloc(arena, sizeof *work->doc, _Alignof(screendoc));
     work->shown = core_arena_alloc(arena, sizeof *work->shown * SCREENBLOCK_SOURCES, _Alignof(screenframe_source));
     if (work->doc == NULL || work->shown == NULL) return false;

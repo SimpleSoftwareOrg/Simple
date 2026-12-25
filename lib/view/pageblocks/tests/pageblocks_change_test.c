@@ -11,6 +11,7 @@ typedef struct change_lent {
     blockpage_entry entries[CHANGE_ENTRIES];
     blockpage_note notes[CHANGE_NOTES];
     pageblocks_words words[SCREENBLOCK_SOURCES];
+    blockpage_link links[PAGEBLOCKS_LINKS];
     bool gone;
     uint8_t reserved[7];
 } change_lent;
@@ -37,6 +38,9 @@ static void change_lend_block(pageblocks_block *block) {
     block->foot = change_lend(block->foot);
     block->line = change_lend(block->line);
     block->open = change_lend(block->open);
+    for (uint32_t index = 0; index < block->value_count; index++) {
+        block->values[index] = (pageblocks_value){.name = change_lend(block->values[index].name), .value = change_lend(block->values[index].value)};
+    }
 }
 
 static void change_lend_page(blockpage_page *page) {
@@ -62,6 +66,9 @@ static pageblocks_found change_plan(void *context, const pageaddress *address, c
     plan->thing = change_lend(plan->thing);
     plan->values[0] = (pageblocks_value){.name = change_lend(plan->values[0].name), .value = change_lend(plan->values[0].value)};
     for (uint32_t index = 0; index < plan->block_count; index++) change_lend_block(&plan->blocks[index]);
+    lent.links[0] = (blockpage_link){.name = change_lend_words("keys"), .address = change_lend_words("https://keys.example.org/")};
+    plan->page.links = lent.links;
+    plan->page.link_count = 1;
     lent.words[0] = (pageblocks_words){.name = change_lend_words("My loans").ptr, .area = change_lend_words("my shelf").ptr,
                                        .calm = change_lend_words("None of mine.").ptr, .one = change_lend_words("of mine").ptr,
                                        .many = change_lend_words("of ours").ptr};
@@ -75,6 +82,7 @@ static void change_scribble(void) {
     memset(lent.entries, 0, sizeof lent.entries);
     memset(lent.notes, 0, sizeof lent.notes);
     memset(lent.words, 0, sizeof lent.words);
+    memset(lent.links, 0, sizeof lent.links);
 }
 
 static blocks_kit *change_page(void) {
@@ -105,11 +113,15 @@ static void t_the_texts_of_a_plan_may_go_after_the_step_that_took_them(ctest_t *
     static char first[PAGEBLOCKS_LINES_BYTES];
     blocks_kit *kit = change_page();
     kit->blocks[1].foot = core_str_from_cstr("Two more are drafts");
+    blocks_kit_block(kit, PART_SET);
+    blocks_kit_block(kit, PART_LINKS);
+    kit->blocks[3].values[0] = (pageblocks_value){.name = core_str_from_cstr("many"), .value = core_str_from_cstr("8")};
+    kit->blocks[3].value_count = 1;
     change_kit_asks = kit->asks;
     kit->asks.plan = change_plan;
     CHECK_EQ_U64(test, blocks_kit_run(kit), PAGEBLOCKS_DONE);
     CHECK(test, blocks_kit_says("All loans") && blocks_kit_says("Welcome back") && blocks_kit_says("Two more are drafts"));
-    CHECK(test, blocks_kit_says("ore of ours"));
+    CHECK(test, blocks_kit_says("ore of ours") && blocks_kit_says("https://keys.example.org/"));
     memcpy(first, blocks_kit_lines(), sizeof first);
     CHECK(test, blocks_kit_start(kit));
     pageblocks_turn turn = blocks_kit_step(kit);
@@ -120,6 +132,7 @@ static void t_the_texts_of_a_plan_may_go_after_the_step_that_took_them(ctest_t *
     }
     CHECK_EQ_U64(test, turn, PAGEBLOCKS_DONE);
     CHECK_EQ_STR(test, blocks_kit_lines(), first);
+    CHECK_EQ_STR(test, kit->reads[BLOCKS_LOANS].asked, "{\"brand\":8,\"night\":\"2025-12-26\"}");
 }
 
 static void t_the_address_and_what_is_held_may_go_after_the_beginning(ctest_t *test) {
@@ -274,6 +287,8 @@ static void change_fill_blocks(pageblocks_plan *plan) {
         block->foot = change_long();
         block->line = change_long();
         block->open = change_long();
+        block->value_count = PAGEBLOCKS_SETTINGS;
+        for (uint32_t place = 0; place < PAGEBLOCKS_SETTINGS; place++) block->values[place] = (pageblocks_value){change_long(), change_long()};
     }
 }
 
@@ -296,6 +311,9 @@ static pageblocks_found change_full_plan(void *context, const pageaddress *addre
     plan->page.empty = text;
     plan->page.owners = text;
     plan->page.back = (blockpage_way){text, text};
+    for (uint32_t index = 0; index < PAGEBLOCKS_LINKS; index++) lent.links[index] = (blockpage_link){text, text};
+    plan->page.links = lent.links;
+    plan->page.link_count = PAGEBLOCKS_LINKS;
     change_fill_blocks(plan);
     return found;
 }
