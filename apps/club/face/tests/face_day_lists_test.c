@@ -143,7 +143,7 @@ static void t_the_coming_nights_stand_with_name_and_day(ctest_t *test) {
         CHECK_EQ_U64(test, face_day_kit_count("\"to\":\"/night/2027-01-22\""), 1);
         CHECK_EQ_U64(test, face_day_kit_count("Lantern Night"), 0);
         CHECK_EQ_U64(test, face_day_kit_count("Events are changed on the website, not here."), 1);
-        CHECK(test, !face_day_kit_says("More events."));
+        CHECK(test, !face_day_kit_says("more event"));
     }
 }
 
@@ -160,11 +160,11 @@ static void t_of_22_events_five_stand_and_the_next_are_one_press_away(ctest_t *t
     face_day_stage_nights(TEST_COMING - (STAGE_EVENTS - STAGE_TOMORROW));
     CHECK(test, face_day_kit_run(kit) && face_day_kit_sound(kit));
     CHECK_EQ_U64(test, face_day_kit_count("\"day_words\":"), 5);
-    CHECK(test, face_day_kit_says("More events.") && face_day_kit_says("_next"));
+    CHECK(test, face_day_kit_says("\"17 more events.\"") && face_day_kit_says("_next"));
     kit->rows = "40";
     CHECK(test, face_day_kit_run(kit) && face_day_kit_sound(kit));
     CHECK_EQ_U64(test, face_day_kit_count("\"day_words\":"), TEST_COMING);
-    CHECK(test, !face_day_kit_says("More events."));
+    CHECK(test, !face_day_kit_says("more event"));
 }
 
 static void t_sold_out_stands_only_when_true(ctest_t *test) {

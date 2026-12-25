@@ -54,7 +54,8 @@ typedef struct blocks_kit {
     uint64_t wait_ms;
     uint32_t waits;
     bool nobody;
-    uint8_t reserved[3];
+    bool cut;
+    uint8_t reserved[2];
     uint32_t block_count;
     uint32_t steps;
     uint32_t most_calls;

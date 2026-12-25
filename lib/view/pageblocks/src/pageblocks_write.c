@@ -39,7 +39,7 @@ static void write_source(write_work *work, uint32_t place) {
     limits.max_elements = PAGEBLOCKS_VALUES_MAX;
     *shown = (screenframe_source){.name = write_word(words->name), .area = write_word(words->area), .calm = write_word(words->calm),
                                   .one = write_word(words->one), .many = write_word(words->many), .before = slot->before, .state = slot->state,
-                                  .cut = slot->cut, .gone = slot->gone};
+                                  .rest = slot->rest, .cut = slot->cut, .gone = slot->gone};
     if (slot->state != SCREENFRAME_ROWS && slot->state != SCREENFRAME_NONE) return;
     core_str_t text = {.ptr = (const char *)look->kept + slot->from, .len = slot->bytes};
     if (slot->state == SCREENFRAME_NONE) text = write_word("[]");

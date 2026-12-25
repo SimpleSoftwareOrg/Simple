@@ -30,6 +30,17 @@ static void t_each_list_of_a_block_goes_on_by_itself(ctest_t *test) {
     CHECK_EQ_STR(test, kit->reads[BLOCKS_LOANS].after_text, "2");
 }
 
+static void t_the_rest_of_a_list_is_counted(ctest_t *test) {
+    blocks_kit *kit = list_page(PART_BOTH, 2, 2, "/");
+    kit->reads[BLOCKS_LOANS].rest = 17;
+    kit->reads[BLOCKS_DAYS].rest = 1;
+    CHECK_EQ_U64(test, blocks_kit_run(kit), PAGEBLOCKS_DONE);
+    CHECK(test, blocks_kit_says("\"17 more loans.\"") && blocks_kit_says("\"1 more day.\""));
+    kit->reads[BLOCKS_LOANS].rest = UINT32_MAX;
+    CHECK_EQ_U64(test, blocks_kit_run(kit), PAGEBLOCKS_DONE);
+    CHECK(test, blocks_kit_says("\"There are more loans.\""));
+}
+
 static void t_a_name_that_is_no_list_starts_at_the_first_row(ctest_t *test) {
     static const char *const addresses[] = {"/?after=b1_loans.2", "/?after=b2.2", "/?after=b1_day.2", "/?after=b1days.2", "/?after=days.2"};
     for (size_t index = 0; index < sizeof addresses / sizeof addresses[0]; index++) {
@@ -75,6 +86,7 @@ static void t_a_joined_list_ends_where_its_sources_were_cut(ctest_t *test) {
 }
 
 CTEST_SUITE("pageblocks_list", {"each_list_of_a_block_goes_on_by_itself", t_each_list_of_a_block_goes_on_by_itself},
+            {"the_rest_of_a_list_is_counted", t_the_rest_of_a_list_is_counted},
             {"a_name_that_is_no_list_starts_at_the_first_row", t_a_name_that_is_no_list_starts_at_the_first_row},
             {"a_joined_list_goes_on_behind_its_last_row", t_a_joined_list_goes_on_behind_its_last_row},
             {"a_joined_list_whose_row_is_gone_starts_again", t_a_joined_list_whose_row_is_gone_starts_again},

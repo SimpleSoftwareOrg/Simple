@@ -189,6 +189,7 @@ typedef struct pageblocks_slot {
     uint32_t from;
     uint32_t bytes;
     uint32_t before;
+    uint32_t rest;
     uint8_t state;
     uint8_t phase;
     bool denied;
@@ -196,7 +197,7 @@ typedef struct pageblocks_slot {
     bool gone;
     bool part_only;
     bool ends;
-    uint8_t reserved[1];
+    uint8_t reserved[5];
     uint8_t handed_bytes[PAGEBLOCKS_HANDED];
     char handed[PAGEBLOCKS_HANDED][SCREENDOC_ARGUMENT_BYTES];
 } pageblocks_slot;
