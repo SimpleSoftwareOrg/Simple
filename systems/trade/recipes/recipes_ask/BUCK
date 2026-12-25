@@ -64,6 +64,12 @@ c_library(
     ],
 )
 
+c_test(
+    name = "recipes_ask_page_test",
+    srcs = ["tests/recipes_ask_page_test.c"],
+    deps = [":data_kit", "//lib/fmt/jw:jw"],
+)
+
 c_fuzz(
     name = "recipes_ask_fuzz",
     srcs = ["tests/recipes_ask_fuzz.c"],
@@ -100,6 +106,12 @@ c_test(
     name = "recipes_ask_data_test",
     srcs = ["tests/recipes_ask_data_test.c"],
     deps = [":data_kit", "//lib/base/core:core", "//lib/fmt/jdom:jdom", "//lib/fmt/jw:jw", "//lib/view/rows:rows"],
+)
+
+c_test(
+    name = "recipes_ask_article_test",
+    srcs = ["tests/recipes_ask_article_test.c"],
+    deps = [":data_kit", "//lib/view/rows:rows"],
 )
 
 c_test(

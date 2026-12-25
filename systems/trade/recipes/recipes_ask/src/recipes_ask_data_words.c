@@ -9,7 +9,7 @@ enum {
     RECIPES_ASK_DECIMAL_BASE = 10,
     RECIPES_ASK_SUMMARY_SUFFIX = 4,
     RECIPES_ASK_SUMMARY_FIT = RECIPES_ASK_SUMMARY_MAX - RECIPES_ASK_SUMMARY_SUFFIX,
-    RECIPES_ASK_PART_TEXT_BYTES = 96
+    RECIPES_ASK_PART_TEXT_BYTES = 128
 };
 
 static const char recipes_ask_data_digits[] = "0123456789";
@@ -53,10 +53,12 @@ void recipes_ask_data_put_size(core_buf_t *buffer, const trade_drain_size *size)
     core_buf_put_str(buffer, core_str_from_cstr(recipes_ask_unit_word(size->unit, size->size_milli)));
 }
 
-static size_t recipes_ask_data_code_bytes(const recipes_link *link) {
-    size_t bytes = 0;
-    while (bytes < sizeof link->code && link->code[bytes] != 0) bytes++;
-    return bytes;
+static void recipes_ask_data_put_article(core_buf_t *buffer, const recipes_link *link) {
+    core_str_t name = recipes_ask_article_name(link);
+    core_buf_put_str(buffer, name.len == 0u ? core_str_from_cstr("supplier article ") : name);
+    if (name.len > 0u) core_buf_put_str(buffer, core_str_from_cstr(" ("));
+    core_buf_put_str(buffer, recipes_ask_article_code(link));
+    if (name.len > 0u) core_buf_put_char(buffer, ')');
 }
 
 void recipes_ask_data_put_part_name(core_buf_t *buffer, const recipes_book *book, uint32_t stock) {
@@ -64,8 +66,7 @@ void recipes_ask_data_put_part_name(core_buf_t *buffer, const recipes_book *book
     const recipes_link *link = item == NULL ? recipes_book_link(book, stock) : NULL;
     size_t bytes = 0;
     if (link != NULL) {
-        core_buf_put_str(buffer, core_str_from_cstr("supplier article "));
-        core_buf_put_str(buffer, (core_str_t){link->code, recipes_ask_data_code_bytes(link)});
+        recipes_ask_data_put_article(buffer, link);
         return;
     }
     bytes = item == NULL ? 0u : recipes_ask_name_bytes(item->name);
