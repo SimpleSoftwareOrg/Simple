@@ -1,0 +1,46 @@
+load("@gate//rules:c.bzl", "c_binary", "c_fuzz", "c_library", "c_test")
+
+c_library(
+    name = "make",
+    srcs = [
+        "src/farmmake_day.c",
+        "src/farmmake_kinds.c",
+        "src/farmmake_line.c",
+        "src/farmmake_machines.c",
+        "src/farmmake_request.c",
+    ],
+    headers = [
+        "farmmake.h",
+        "src/farmmake_internal.h",
+    ],
+    exported_deps = [
+        "//lib/base/core:core",
+        "//lib/sim/simrng:simrng",
+    ],
+    visibility = ["PUBLIC"],
+)
+
+c_binary(
+    name = "farmmake",
+    srcs = ["src/farmmake_main.c"],
+    deps = [":make"],
+)
+
+c_library(
+    name = "farmmake_kit",
+    srcs = ["tests/farmmake_kit.c"],
+    headers = ["tests/farmmake_kit.h"],
+    deps = ["//lib/fmt/sha256:sha256"],
+    exported_deps = [
+        ":make",
+        "//tools/lake/placereplay:read",
+    ],
+)
+
+c_test(name = "farmmake_bytes_test", srcs = ["tests/farmmake_bytes_test.c"], deps = [":farmmake_kit"])
+
+c_test(name = "farmmake_read_test", srcs = ["tests/farmmake_read_test.c"], deps = [":farmmake_kit"])
+
+c_test(name = "farmmake_request_test", srcs = ["tests/farmmake_request_test.c"], deps = [":farmmake_kit"])
+
+c_fuzz(name = "farmmake_fuzz", srcs = ["tests/farmmake_fuzz.c"], deps = [":farmmake_kit"])

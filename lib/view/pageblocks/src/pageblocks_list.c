@@ -8,7 +8,7 @@ static bool list_named(const pageblocks *look, uint32_t index, core_str_t name) 
     const pageblocks_bound *bound = pageblocks_bound_of(look, index / SCREENBLOCK_SOURCES);
     uint32_t list = index % SCREENBLOCK_SOURCES;
     bool first = true;
-    if (bound == NULL || list >= pageblocks_shown(bound) || bound->part->words[list].many == NULL) return false;
+    if (bound == NULL || list >= pageblocks_shown(bound->part) || bound->part->words[list].many == NULL) return false;
     for (uint32_t earlier = 0; earlier < list; earlier++) first = first && bound->part->words[earlier].many == NULL;
     if (!core_buf_init(&own, place, sizeof place)) return false;
     core_str_t source = first ? (core_str_t){0} : core_str_from_cstr(bound->part->drawn->sources[list].name);

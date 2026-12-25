@@ -1,0 +1,31 @@
+load("@gate//rules:c.bzl", "c_fuzz", "c_library", "c_test")
+
+c_library(
+    name = "listframe",
+    srcs = glob(["src/*.c"]),
+    headers = ["listframe.h"] + glob(["src/*.h"]),
+    exported_deps = ["//lib/base/core:core"],
+    visibility = ["PUBLIC"],
+)
+
+c_library(
+    name = "listframe_kit",
+    srcs = ["tests/listframe_kit.c"],
+    headers = ["tests/listframe_kit.h"],
+    exported_deps = [":listframe"],
+)
+
+_DEPS = [
+    ":listframe",
+    ":listframe_kit",
+]
+
+c_test(name = "listframe_frame_test", srcs = ["tests/listframe_frame_test.c"], deps = _DEPS)
+
+c_test(name = "listframe_refusal_test", srcs = ["tests/listframe_refusal_test.c"], deps = _DEPS)
+
+c_test(name = "listframe_number_test", srcs = ["tests/listframe_number_test.c"], deps = _DEPS)
+
+c_test(name = "listframe_group_test", srcs = ["tests/listframe_group_test.c"], deps = _DEPS)
+
+c_fuzz(name = "listframe_fuzz", srcs = ["tests/listframe_fuzz.c"], deps = _DEPS)

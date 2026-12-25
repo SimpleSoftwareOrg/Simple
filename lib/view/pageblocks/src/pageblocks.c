@@ -47,7 +47,8 @@ static bool blocks_rules_whole(const pageblocks_rules *rules) {
 }
 
 static bool blocks_ask_whole(const pageblocks_ask *ask) {
-    return ask != NULL && ask->asking != NULL && ask->asking->person != NULL;
+    if (ask == NULL || ask->asking == NULL) return false;
+    return (ask->asking->person == NULL) == (ask->asking->caller == MAY_CALLER_VIEWER);
 }
 
 static bool blocks_asks_whole(const pageblocks_asks *asks) {

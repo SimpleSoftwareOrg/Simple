@@ -33,7 +33,7 @@ Head, sign-in and origin, address, method, no body, target, counters. Then the l
 
 - 400: a head that cannot be read for certain, a body, a wrong target, or a name behind `?` that the page does not have (`begin` says no).
 - 401: no token, a bad or old one, or one made for another page.
-- 403: a look or a file asked for by another site, a token without an e-mail, or a `Host` that is not exactly the one of the page's own
+- 403: a look or a file asked for by another site, a token without an e-mail (but see The viewer), or a `Host` that is not exactly the one of the page's own
   origin, once and without a port; the proxy has to hand it on as it came. This is looked at after the token and before the person. A link from elsewhere may open the shell.
 - 404: a reserved address without an answer. 405: another method than `GET`; before that its `Origin` is checked like that of
   every change, so `HEAD` or `POST` without the page's own `Origin` is 403. 431: a head over 8,192 bytes.
@@ -47,6 +47,16 @@ Somebody who is signed in and whom the application does not know gets the shell 
 For each person in 60 seconds: 30 looks, 90 changes, 60 receipts, 200 pictures. None eats from another. The shell and the files are not counted, and a refused request is not counted.
 Only looks are asked today. 32 persons are counted at once; one more is refused with 429 until a counter is free. All persons with number 0 share one counter.
 There is no counter by address, because every request comes from the proxy.
+
+## The viewer
+
+`signin.site.viewer` may name the client id of one service token; NULL means that there is none, and then every service token is 403. This login is no person.
+It may only look: the shell, `/app/in`, the files and `/look`, and only with `GET`. The list of these addresses is closed, so a new kind of address is 403 for it until it is
+opened by name. `asks.person` is never called for it; the callbacks get the standing `PAGESERVE_VIEWER`, the number 0 and no e-mail.
+
+- Its counters are its own: 10 looks and 60 other requests in 60 seconds, one look at a time, at most four of the eight connections; above that 429. No person's counter is touched.
+- Each look that is let in is a line: `viewer 21:00: look 3`, with the count since the full hour. It is in no count of people, pages or troubles; only `failed` counts its failed looks.
+- With more than one place for looks the last free one is never its own: a look of it waits until two are free. So a look of it that takes long or `PAGESERVE_WAITS` holds no person up.
 
 ## Turns
 

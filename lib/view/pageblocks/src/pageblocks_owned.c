@@ -121,7 +121,7 @@ static void owned_notes(pageblocks *look, blockpage_page *page) {
 static void owned_source_words(pageblocks *look, pageblocks_block *block, uint32_t first) {
     core_buf_t *out = &look->said_text;
     if (block->words == NULL || block->bound == NULL || block->bound->part == NULL) return;
-    uint32_t count = pageblocks_shown(block->bound);
+    uint32_t count = pageblocks_shown(block->bound->part);
     for (uint32_t place = 0; place < count; place++) {
         pageblocks_words *words = &look->block_words[first + place];
         *words = block->words[place];
@@ -174,6 +174,6 @@ void pageblocks_own_ask(pageblocks *look, const pageblocks_ask *ask) {
     own->ask.from = owned_given(own->from, sizeof own->from, ask->from);
     own->ask.holds = ask->holds.len < sizeof own->holds ? owned_given(own->holds, sizeof own->holds, ask->holds) : (core_str_t){0};
     own->asking = *ask->asking;
-    own->asking.person = &own->moment.person;
+    if (!pageblocks_viewing(look)) own->asking.person = &own->moment.person;
     own->ask.asking = &own->asking;
 }
