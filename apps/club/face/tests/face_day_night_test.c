@@ -105,7 +105,22 @@ static void t_a_shift_whose_event_is_removed_is_told_on_its_night(ctest_t *test)
     CHECK(test, face_day_kit_says("No event"));
 }
 
-CTEST_SUITE("face_day_night", {"tonight_shows_the_event_and_the_own_shift", t_tonight_shows_the_event_and_the_own_shift},
+static void t_line_up_dress_and_prices_stand_under_the_event(ctest_t *test) {
+    face_day_kit *kit = face_day_kit_begin("night_plan");
+    face_day_stage_texts(STAGE_TODAY, core_str_from_cstr("Aster and Birch"));
+    face_day_stage_sell_out(STAGE_TODAY);
+    CHECK(test, face_day_kit_run(kit) && face_day_kit_sound(kit));
+    CHECK_EQ_U64(test, face_day_kit_count("Aster and Birch"), 4);
+    CHECK_EQ_U64(test, face_day_kit_count("Sold out"), 1);
+    CHECK_EQ_U64(test, face_day_kit_count("15.00") + face_day_kit_count("30.00"), 2);
+    CHECK_EQ_U64(test, face_day_kit_count("Not in the calendar yet") + face_day_kit_count("have not arrived"), 0);
+    face_day_stage_remove(STAGE_TODAY);
+    CHECK(test, face_day_kit_run(kit) && face_day_kit_sound(kit));
+    CHECK(test, !face_day_kit_says("Aster and Birch"));
+}
+
+CTEST_SUITE("face_day_night", {"line_up_dress_and_prices_stand_under_the_event", t_line_up_dress_and_prices_stand_under_the_event},
+            {"tonight_shows_the_event_and_the_own_shift", t_tonight_shows_the_event_and_the_own_shift},
             {"a_party_that_still_runs_after_seven_has_its_own_sentence", t_a_party_that_still_runs_after_seven_has_its_own_sentence},
             {"an_event_that_is_over_is_said_and_not_left_out", t_an_event_that_is_over_is_said_and_not_left_out},
             {"a_night_without_events_says_so", t_a_night_without_events_says_so},

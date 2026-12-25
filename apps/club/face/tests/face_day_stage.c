@@ -6,7 +6,7 @@
 #include "systems/venue/staff/catalog/staff_catalog.h"
 #include "systems/venue/staff/view_shifts/view_shifts.h"
 
-enum { STAGE_ID_BYTES = 16, STAGE_FAR_HOUR = 22, STAGE_FAR_HOURS = 6, STAGE_SOLD_OUT = 1 };
+enum { STAGE_ID_BYTES = 16, STAGE_FAR_HOUR = 22, STAGE_FAR_HOURS = 6, STAGE_SOLD_OUT = 1, STAGE_WORDS_BYTES = 60, STAGE_PRICE = 1500 };
 
 typedef struct stage_event {
     const char *title;
@@ -114,6 +114,33 @@ void face_day_stage_nights(uint32_t count) {
 
 void face_day_stage_remove(uint32_t event) {
     memset(&stage_one.calendar.events[event], 0, sizeof stage_one.calendar.events[event]);
+}
+
+static uint8_t stage_ticket(calendar_ticket_row *ticket, core_str_t name, int64_t price) {
+    stage_text(ticket->name_en, sizeof ticket->name_en, name);
+    ticket->en_len = (name.len < sizeof ticket->name_en ? name.len : sizeof ticket->name_en) & UINT8_MAX;
+    ticket->price = price;
+    return 1;
+}
+
+void face_day_stage_texts(uint32_t event, core_str_t words) {
+    venue_calendar_content_entry *entry = &stage_one.content.entries[stage_one.content.n_entries];
+    uint16_t length = (words.len < STAGE_WORDS_BYTES ? words.len : STAGE_WORDS_BYTES) & UINT16_MAX;
+    memset(entry, 0, sizeof *entry);
+    stage_id(event, entry->event_id);
+    entry->used = 1;
+    entry->has_content = 1;
+    entry->has_tickets = 1;
+    stage_text(entry->djs, STAGE_WORDS_BYTES, words);
+    entry->djs_bytes = length;
+    stage_text(entry->short_description_en, STAGE_WORDS_BYTES, words);
+    entry->short_description_en_bytes = length;
+    stage_text(entry->dress_code, STAGE_WORDS_BYTES, words);
+    entry->dress_code_bytes = length;
+    entry->tickets_count = stage_ticket(&entry->tickets[0], words, STAGE_PRICE);
+    entry->tickets_count += stage_ticket(&entry->tickets[1], core_str_from_cstr("Couple"), STAGE_PRICE * 2);
+    entry->tickets[1].per_couple = 1;
+    stage_one.content.n_entries++;
 }
 
 void face_day_stage_sell_out(uint32_t event) {
