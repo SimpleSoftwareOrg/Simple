@@ -118,7 +118,7 @@ static void knowhow_read_fuzz_check_data(const rows_table *table, uint32_t bytes
     knowhow_read_fuzz_require(knowhow_world_open_clean(table, fuzz_buf, bytes, &data));
     while (rows_data_next(&data, &place)) {
         knowhow_read_fuzz_check_id(knowhow_world_cell(&data, place, "id", digits), is_staff);
-        if (table == &knowhow_columns_page_table) knowhow_read_fuzz_check_links(&data, place, is_staff);
+        if (table == &knowhow_keep_page_table) knowhow_read_fuzz_check_links(&data, place, is_staff);
     }
 }
 
@@ -135,7 +135,7 @@ static void knowhow_read_fuzz_run_list(const knowhow_keep_read *read, uint32_t c
     bool list_ok = knowhow_keep_list_collect(read, fuzz_buf, capacity, &bytes);
     knowhow_read_fuzz_require(bytes <= capacity && bytes <= ROWS_TAIL_MAX);
     if (!opens || read->rows < 1u || read->rows > 40u) knowhow_read_fuzz_require(!list_ok && bytes == 0u);
-    if (list_ok) knowhow_read_fuzz_check_data(&knowhow_columns_page_table, bytes, is_staff);
+    if (list_ok) knowhow_read_fuzz_check_data(&knowhow_keep_page_table, bytes, is_staff);
 }
 
 static void knowhow_read_fuzz_run_article(const knowhow_keep_read *read, uint32_t capacity, bool opens, bool is_staff) {
@@ -143,7 +143,7 @@ static void knowhow_read_fuzz_run_article(const knowhow_keep_read *read, uint32_
     bool art_ok = knowhow_keep_article_collect(read, fuzz_buf, capacity, &bytes);
     knowhow_read_fuzz_require(bytes <= capacity && bytes <= ROWS_TAIL_MAX);
     if (!opens) knowhow_read_fuzz_require(!art_ok && bytes == 0u);
-    if (art_ok && bytes > 0u) knowhow_read_fuzz_check_data(&knowhow_columns_page_table, bytes, is_staff);
+    if (art_ok && bytes > 0u) knowhow_read_fuzz_check_data(&knowhow_keep_page_table, bytes, is_staff);
     if (is_staff && knowhow_read_fuzz_is_secret(read->article)) {
         knowhow_read_fuzz_require(!knowhow_keep_sees(read));
         knowhow_read_fuzz_require(art_ok && bytes == 0u);

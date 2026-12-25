@@ -51,7 +51,7 @@ static uint32_t both_page_ids(uint32_t person, bool to_read, uint32_t *ids) {
     rows_data data;
     uint32_t bytes = 0;
     if (!knowhow_keep_list_collect(&read, both_place, sizeof both_place, &bytes)) return UINT32_MAX;
-    if (!rows_data_open(&data, both_place, bytes, &knowhow_columns_page_table)) return UINT32_MAX;
+    if (!rows_data_open(&data, both_place, bytes, &knowhow_keep_page_table)) return UINT32_MAX;
     return knowhow_ask_dkit_page_ids(&data, ids, BOTH_IDS);
 }
 

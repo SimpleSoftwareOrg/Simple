@@ -63,10 +63,10 @@ counted); the first piece always goes in. `knowhow_columns_put_detail` makes two
 (one to count and find `next`, bounded by `KNOWHOW_PIECES_MAX` = 4,096; one to emit up to `next`, calling
 `knowhow_pieces_plain` at most 41 times to plan and 40 times to emit).
 
-## Page columns (`knowhow_columns_page_table`, shape 9 with lists `notes`, `text`, `links`, `ways`)
+## Page columns (`knowhow_keep_page_table`, shape 9 with lists `notes`, `text`, `links`, `ways`)
 
 For the pages of the club, in lists and for one article. It holds no name of a person: `id`, `open`, `title`, `tags`, `changed`
-and `version`.
+and `version`. This package writes the cells; `knowhow_keep` fills the rows and owns the table, because the club may use modules only.
 
 - `notes`: `Archived`, `Owners only`, `Required for the bar` (the words of `for_whom`), `Must read`. On the page of the article the last one also says how to confirm the reading, with the number and
   the version `mark_knowhow_read` takes; an archived article asks for nothing.
