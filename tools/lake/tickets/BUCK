@@ -1,0 +1,74 @@
+load("@gate//rules:c.bzl", "c_binary", "c_embed", "c_fuzz", "c_library", "c_test")
+
+c_library(
+    name = "tickets",
+    srcs = [
+        "src/laketickets_book.c",
+        "src/laketickets_finish.c",
+        "src/laketickets_judge.c",
+        "src/laketickets_print.c",
+        "src/laketickets_read.c",
+        "src/laketickets_ring.c",
+        "src/laketickets_ticket.c",
+    ],
+    headers = [
+        "laketickets.h",
+        "src/laketickets_internal.h",
+    ],
+    deps = [
+        "//lib/fmt/jutf8:jutf8",
+        "//lib/fmt/jw:jw",
+        "//lib/fmt/sha256:sha256",
+    ],
+    exported_deps = [
+        "//lib/base/core:core",
+        "//lib/fmt/issuetext:issuetext",
+        "//lib/fmt/jpull:jpull",
+    ],
+    visibility = ["PUBLIC"],
+)
+
+c_binary(
+    name = "lake-tickets",
+    srcs = ["src/laketickets_main.c"],
+    deps = [":tickets"],
+)
+
+c_embed(name = "amber_json", src = "tests/amber.json", symbol = "laketickets_amber")
+
+c_embed(name = "birch_json", src = "tests/birch.json", symbol = "laketickets_birch")
+
+c_embed(name = "members_txt", src = "tests/members.txt", symbol = "laketickets_members_text")
+
+c_embed(name = "hall_jsonl", src = "tests/hall.jsonl", symbol = "laketickets_hall_json")
+
+c_embed(name = "hall_tsv", src = "tests/hall.tsv", symbol = "laketickets_hall_table")
+
+c_library(
+    name = "tickets_kit",
+    srcs = ["tests/laketickets_kit.c"],
+    headers = ["tests/laketickets_kit.h"],
+    deps = ["//lib/fmt/jw:jw"],
+    exported_deps = [":tickets"],
+)
+
+c_test(
+    name = "laketickets_hall_test",
+    srcs = ["tests/laketickets_hall_test.c"],
+    deps = [
+        ":amber_json",
+        ":birch_json",
+        ":hall_jsonl",
+        ":hall_tsv",
+        ":members_txt",
+        ":tickets_kit",
+    ],
+)
+
+c_test(name = "laketickets_read_test", srcs = ["tests/laketickets_read_test.c"], deps = [":tickets_kit"])
+
+c_test(name = "laketickets_tie_test", srcs = ["tests/laketickets_tie_test.c"], deps = [":tickets_kit"])
+
+c_test(name = "laketickets_limits_test", srcs = ["tests/laketickets_limits_test.c"], deps = [":tickets_kit"])
+
+c_fuzz(name = "laketickets_fuzz", srcs = ["tests/laketickets_fuzz.c"], deps = [":tickets"])

@@ -1,0 +1,63 @@
+load("@gate//rules:c.bzl", "c_binary", "c_embed", "c_fuzz", "c_library", "c_test")
+
+c_library(
+    name = "toolwords",
+    srcs = [
+        "src/toolwords_calls.c",
+        "src/toolwords_kind.c",
+        "src/toolwords_line.c",
+        "src/toolwords_run.c",
+    ],
+    headers = [
+        "src/toolwords_internal.h",
+        "toolwords.h",
+    ],
+    deps = [
+        "//lib/mod/worktree/catalog:read",
+        "//lib/rt/evcat:evcat",
+    ],
+    exported_deps = [
+        "//lib/base/core:core",
+        "//lib/base/ports:ports",
+        "//lib/mod/worktree/catalog:catalog",
+        "//lib/rt/rawfile:rawfile",
+        "//tools/lake/command/kind:kind",
+    ],
+)
+
+c_binary(
+    name = "toolwords-rows",
+    srcs = ["src/toolwords_main.c"],
+    deps = [
+        ":toolwords",
+        "//lib/io/posix_fs:posix_fs",
+    ],
+)
+
+c_embed(name = "toolwords_rows_text", src = "tests/calls.tsv", symbol = "toolwords_rows_text")
+
+c_library(
+    name = "toolwords_kit",
+    srcs = ["tests/toolwords_kit.c"],
+    headers = ["tests/toolwords_kit.h"],
+    deps = [
+        "//lib/mod/worktree/catalog:read",
+        "//lib/rt/evcat:evcat",
+        "//lib/sim/simfs:simfs",
+        "//lib/sim/simrng:simrng",
+    ],
+    exported_deps = [":toolwords"],
+)
+
+c_test(
+    name = "toolwords_run_test",
+    srcs = ["tests/toolwords_run_test.c"],
+    deps = [
+        ":toolwords_kit",
+        ":toolwords_rows_text",
+    ],
+)
+
+c_test(name = "toolwords_kind_test", srcs = ["tests/toolwords_kind_test.c"], deps = [":toolwords"])
+
+c_fuzz(name = "toolwords_kind_fuzz", srcs = ["tests/toolwords_kind_fuzz.c"], deps = [":toolwords"])

@@ -1,0 +1,14 @@
+project	number	becomes	look	origin	sight	main	parent	waits for	ring	ticked	goal	done when	length	sha256	title
+amber	1	tree		user	public	main				0/0	yes	no	57	6b15bfa95c24	Epic: A hall for dances
+amber	2	part		user	public		amber#1 open	amber#3 closed		1/2	yes	yes	163	9007876c3ada	Count the chairs
+amber	4	part		foreign	public		amber#1 open			0/1	yes	yes	49	e9a543fee4f9	Paint the door
+amber	5	note		user	public					0/0	no	no	20	3284ad2c5307	An idea: lamps
+amber	6	look	parent closed	user	public		amber#3 closed			0/1	yes	yes	62	b9201ae51443	Oil the hinge
+amber	7	look	ring	user	public			amber#8 open	amber#7 > amber#8 > amber#9	0/1	yes	yes	69	381fd4486b1f	Lay the cable
+amber	8	look	ring	user	public			amber#9 open	amber#8 > amber#9 > amber#7	0/1	yes	yes	69	e25794f706d8	Build the stage
+amber	9	look	ring	user	public			amber#7 open	amber#9 > amber#7 > amber#8	0/1	yes	yes	69	17e0a61a01af	Wire the stage
+amber	10	task		user	public			amber#7 open		0/1	yes	yes	69	17e0a61a01af	Open the hall
+amber	11	look	order missing, order not given	user	public			amber#99 missing, birch#1 open, ?#5 not given		0/1	yes	yes	113	9e55baf91c92	Hang the curtain
+amber	12	look	no done when	user	public					0/0	yes	no	20	c6fb22e6cbf1	Buy "warm" lamps
+amber	13	look	parent missing	user	public		amber#98 missing			0/1	yes	yes	63	9138f9fd1a38	Sweep the floor
+birch	1	task		user	private					0/1	yes	yes	49	e9a543fee4f9	Plant a tree in the yard

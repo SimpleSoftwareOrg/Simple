@@ -1,0 +1,98 @@
+fields b	1	ffffffffffffffff	firefox	9999	android	2000	2000	motorola	1
+fields b	1	ffffffffffffffff	firefox	9999	android	2000	2000	motorola	
+fields b	1	ffffffffffffffff	firefox	9999	android	2000	2000
+value b	1	-	firefox	9999	android	2000	2000	motorola
+value b	1	ffffffffffffffff	-	9999	android	2000	2000	motorola
+value b	1	ffffffffffffffff	firefox	10000	android	2000	2000	motorola
+value b	1	ffffffffffffffff	firefox	-	android	2000	2000	motorola
+value b	1	ffffffffffffffff	firefox	9999	-	2000	2000	motorola
+value b	1	ffffffffffffffff	firefox	9999	android	2001	2000	motorola
+value b	1	ffffffffffffffff	firefox	9999	android	-	2000	motorola
+value b	1	ffffffffffffffff	firefox	9999	android	2000	2001	motorola
+value b	1	ffffffffffffffff	firefox	9999	android	2000	-	motorola
+fields e	1	ffffffffffffffff	86400	1
+fields e	1	ffffffffffffffff	86400	
+fields e	1	ffffffffffffffff
+value e	1	-	86400
+value e	1	ffffffffffffffff	86401
+value e	1	ffffffffffffffff	-
+fields s	1	ffffffffffffffff	1000000	ffffffff	ffffffff	1
+fields s	1	ffffffffffffffff	1000000	ffffffff	ffffffff	
+fields s	1	ffffffffffffffff	1000000	ffffffff
+value s	1	-	1000000	ffffffff	ffffffff
+value s	1	ffffffffffffffff	1000001	ffffffff	ffffffff
+value s	1	ffffffffffffffff	0	ffffffff	ffffffff
+value s	1	ffffffffffffffff	-	ffffffff	ffffffff
+value s	1	ffffffffffffffff	1000000	-	ffffffff
+fields u	1	ffffffffffffffff	1000000	ffffffff	ffffffff	1
+fields u	1	ffffffffffffffff	1000000	ffffffff	ffffffff	
+fields u	1	ffffffffffffffff	1000000	ffffffff
+value u	1	-	1000000	ffffffff	ffffffff
+value u	1	ffffffffffffffff	1000001	ffffffff	ffffffff
+value u	1	ffffffffffffffff	0	ffffffff	ffffffff
+value u	1	ffffffffffffffff	-	ffffffff	ffffffff
+value u	1	ffffffffffffffff	1000000	-	ffffffff
+fields g	1	ffffffffffffffff	1000000	6	ffffffff	ffffffff	1
+fields g	1	ffffffffffffffff	1000000	6	ffffffff	ffffffff	
+fields g	1	ffffffffffffffff	1000000	6	ffffffff
+value g	1	-	1000000	6	ffffffff	ffffffff
+value g	1	ffffffffffffffff	1000001	6	ffffffff	ffffffff
+value g	1	ffffffffffffffff	0	6	ffffffff	ffffffff
+value g	1	ffffffffffffffff	-	6	ffffffff	ffffffff
+value g	1	ffffffffffffffff	1000000	7	ffffffff	ffffffff
+value g	1	ffffffffffffffff	1000000	0	ffffffff	ffffffff
+value g	1	ffffffffffffffff	1000000	-	ffffffff	ffffffff
+value g	1	ffffffffffffffff	1000000	6	-	ffffffff
+fields l	1	ffffffffffffffff	1000000	255	ffffffff	ffffffff	1
+fields l	1	ffffffffffffffff	1000000	255	ffffffff	ffffffff	
+fields l	1	ffffffffffffffff	1000000	255	ffffffff
+value l	1	-	1000000	255	ffffffff	ffffffff
+value l	1	ffffffffffffffff	1000001	255	ffffffff	ffffffff
+value l	1	ffffffffffffffff	0	255	ffffffff	ffffffff
+value l	1	ffffffffffffffff	-	255	ffffffff	ffffffff
+value l	1	ffffffffffffffff	1000000	256	ffffffff	ffffffff
+value l	1	ffffffffffffffff	1000000	-	ffffffff	ffffffff
+value l	1	ffffffffffffffff	1000000	255	-	ffffffff
+fields t	1	ffffffffffffffff	4294967295	600000000	600000000	600000000	600000000	4	ffffffff	ffffffff	1
+fields t	1	ffffffffffffffff	4294967295	600000000	600000000	600000000	600000000	4	ffffffff	ffffffff	
+fields t	1	ffffffffffffffff	4294967295	600000000	600000000	600000000	600000000	4	ffffffff
+value t	1	-	4294967295	600000000	600000000	600000000	600000000	4	ffffffff	ffffffff
+value t	1	ffffffffffffffff	4294967296	600000000	600000000	600000000	600000000	4	ffffffff	ffffffff
+value t	1	ffffffffffffffff	0	600000000	600000000	600000000	600000000	4	ffffffff	ffffffff
+value t	1	ffffffffffffffff	-	600000000	600000000	600000000	600000000	4	ffffffff	ffffffff
+value t	1	ffffffffffffffff	4294967295	600000001	600000000	600000000	600000000	4	ffffffff	ffffffff
+value t	1	ffffffffffffffff	4294967295	600000000	600000001	600000000	600000000	4	ffffffff	ffffffff
+value t	1	ffffffffffffffff	4294967295	600000000	600000000	600000001	600000000	4	ffffffff	ffffffff
+value t	1	ffffffffffffffff	4294967295	600000000	600000000	600000000	600000001	4	ffffffff	ffffffff
+value t	1	ffffffffffffffff	4294967295	600000000	600000000	600000000	600000000	5	ffffffff	ffffffff
+value t	1	ffffffffffffffff	4294967295	600000000	600000000	600000000	600000000	0	ffffffff	ffffffff
+value t	1	ffffffffffffffff	4294967295	600000000	600000000	600000000	600000000	-	ffffffff	ffffffff
+value t	1	ffffffffffffffff	4294967295	600000000	600000000	600000000	600000000	4	-	ffffffff
+kind 
+kind x	1
+kind U	1	00000000000000a1	3	59ffbb85	c4adc675
+sign  u	1	00000000000000a1	3	59ffbb85	c4adc675
+kind uu	1	00000000000000a1	3	59ffbb85	c4adc675
+version u
+version u	
+version u	2	00000000000000a1	3	59ffbb85	c4adc675
+version u	01	00000000000000a1	3	59ffbb85	c4adc675
+value u	1	00000000000000a1	03	59ffbb85	c4adc675
+value u	1	00000000000000a1	+3	59ffbb85	c4adc675
+value u	1	00000000000000a1	-3	59ffbb85	c4adc675
+value u	1	00000000000000a1		59ffbb85	c4adc675
+value u	1	00000000000000a1	3.0	59ffbb85	c4adc675
+value u	1	00000000000000a1	18446744073709551619	59ffbb85	c4adc675
+value u	1	0000000000000a1	3	59ffbb85	c4adc675
+value u	1	000000000000000a1	3	59ffbb85	c4adc675
+value u	1	00000000000000A1	3	59ffbb85	c4adc675
+value u	1	00000000000000a1	3	59FFBB85	c4adc675
+value u	1	00000000000000a1	3	counts	c4adc675
+value u	1	00000000000000a1	3	9ffbb85	c4adc675
+sign u	1	00000000000000a1	3	59ffbb85	c4adc675 
+sign u	1	00000000000000a1	3 	59ffbb85	c4adc675
+value b	1	00000000000000a1	opera	140	android	41	89	samsung
+value b	1	00000000000000a1	Chrome	140	android	41	89	samsung
+value b	1	00000000000000a1	chrome	140	plan9	41	89	samsung
+value b	1	00000000000000a1	chrome	140	android	41	89	sm-g991b
+value b	1	00000000000000a1	chrom	140	android	41	89	samsung
