@@ -93,6 +93,12 @@ c_test(
 )
 
 c_test(
+    name = "worktree_pieces_test",
+    srcs = ["tests/worktree_pieces_test.c"],
+    deps = [":read", "//lib/rt/evcat:evcat"],
+)
+
+c_test(
     name = "worktree_stories_test",
     srcs = ["tests/worktree_stories_test.c"],
     deps = [":read", ":worktree_stories", "//lib/base/core:core", "//lib/rt/evcat:evcat"],
