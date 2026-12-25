@@ -47,10 +47,11 @@ typedef struct blocks_kit {
     uint32_t opened;
     uint32_t late_after;
     uint32_t arena_most;
+    uint32_t arena;
     bool opens;
     bool no_page;
     bool silent;
-    uint8_t reserved[5];
+    uint8_t reserved[1];
 } blocks_kit;
 
 extern const char blocks_kit_mark[];
@@ -60,6 +61,7 @@ blocks_kit *blocks_kit_begin(void);
 void blocks_kit_block(blocks_kit *kit, uint32_t part);
 void blocks_kit_give(blocks_kit *kit, uint16_t area);
 pageblocks *blocks_kit_look(size_t capacity);
+pageblocks *blocks_kit_held(void);
 bool blocks_kit_clean(void);
 bool blocks_kit_start(blocks_kit *kit);
 pageblocks_turn blocks_kit_step(blocks_kit *kit);

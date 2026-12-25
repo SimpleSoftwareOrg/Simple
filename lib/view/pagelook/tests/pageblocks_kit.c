@@ -139,6 +139,7 @@ blocks_kit *blocks_kit_begin(void) {
     kit->value = (pageblocks_value){.name = core_str_from_cstr("night"), .value = core_str_from_cstr("2025-12-26")};
     kit->late_after = BLOCKS_STEPS_MAX;
     kit->opens = true;
+    kit->arena = sizeof kit_blocks_arena;
     kit_rules(kit);
     kit_reads(kit);
     (void)core_arena_init(&arena, kit_blocks_arena, sizeof kit_blocks_arena);
@@ -164,6 +165,10 @@ pageblocks *blocks_kit_look(size_t capacity) {
     return &kit_blocks;
 }
 
+pageblocks *blocks_kit_held(void) {
+    return &kit_blocks;
+}
+
 static bool kit_zero(const unsigned char *bytes, size_t count) {
     for (size_t index = 0; index < count; index++) {
         if (bytes[index] != 0) return false;
@@ -174,7 +179,7 @@ static bool kit_zero(const unsigned char *bytes, size_t count) {
 bool blocks_kit_clean(void) {
     const pageblocks *look = &kit_blocks;
     bool own = look->plan.block_count == 0 && look->phase == 0 && look->page.count == 0;
-    return own && kit_zero(kit_blocks_arena, sizeof kit_blocks_arena) && kit_zero(look->answer, sizeof look->answer) &&
+    return own && kit_zero(kit_blocks_arena, look->capacity) && kit_zero(look->answer, sizeof look->answer) &&
            kit_zero(look->kept, sizeof look->kept) && kit_zero((const unsigned char *)look->page.data_bytes, sizeof look->page.data_bytes) &&
            kit_zero((const unsigned char *)look->words, sizeof look->words) && kit_zero((const unsigned char *)look->asked, sizeof look->asked);
 }
@@ -186,7 +191,7 @@ static uint32_t kit_calls(const blocks_kit *kit) {
 }
 
 bool blocks_kit_start(blocks_kit *kit) {
-    pageblocks *look = blocks_kit_look(sizeof kit_blocks_arena);
+    pageblocks *look = blocks_kit_look(kit->arena);
     memset(kit_blocks_lines, 0, sizeof kit_blocks_lines);
     memset(kit_blocks_arena, KIT_FILL, sizeof kit_blocks_arena);
     (void)core_buf_init(&kit->lines, kit_blocks_lines, sizeof kit_blocks_lines);

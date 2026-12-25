@@ -111,3 +111,7 @@ c_test(name = "pageblocks_read_test", srcs = ["tests/pageblocks_read_test.c"], d
 c_test(name = "pageblocks_send_test", srcs = ["tests/pageblocks_send_test.c"], deps = [":blocks_kit"])
 
 c_test(name = "pageblocks_bind_test", srcs = ["tests/pageblocks_bind_test.c"], deps = [":blocks_kit"])
+
+c_test(name = "pageblocks_life_test", srcs = ["tests/pageblocks_life_test.c"], deps = [":blocks_kit"])
+
+c_fuzz(name = "pageblocks_fuzz", srcs = ["tests/pageblocks_fuzz.c"], deps = [":blocks_kit"])
