@@ -138,6 +138,10 @@ quiet() { # quiet NAME
 try "a good deploy with errors around it" yes "loud loud up" "0, 1, 0, 0"
 quiet "a good deploy with errors around it"
 grep -q 'result=deployed .* why=? ' "$work/summary" || { bad=1; echo "deploy-test: the summary has no result line"; }
+try "the status after a good deploy has an error in it" yes "up up loud" "0, 1, 0, 0"
+quiet "the status after a good deploy has an error in it"
+[ "$(tail -n 4 "$work/said" | grep -c -e '^result=status sha=x ' -e '^last: result=deployed .* page=ok ')" = 2 ] ||
+  { bad=1; echo "deploy-test: the status after a good deploy is not printed"; }
 try "closed before the sign-in" no "shut" "1, 0, 1, 0"
 sed -i '/^shut /d' "$work/connections"; quiet "closed before the sign-in"
 try "status fails" no "lost" "1, 0, 1, 0"
