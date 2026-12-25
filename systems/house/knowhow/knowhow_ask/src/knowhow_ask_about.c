@@ -30,15 +30,10 @@ static void put_required(rows *builder, const knowhow_ask_shown *shown) {
     rows_literal(builder, ".\n");
 }
 
-bool knowhow_ask_asked_of(const knowhow_keep_article *article, uint32_t person) {
-    const knowhow_keep_marks *marks = &article->marks;
-    return marks->everyone != 0u || marks->roles != 0u || marks->positions != 0u || knowhow_keep_named(article, person);
-}
-
 static void put_own_read(rows *builder, const knowhow_ask_shown *shown) {
     const knowhow_keep_article *article = shown->article;
     bool read = knowhow_keep_has_read(shown->facts->receipts, article->article, article->latest, shown->caller.person);
-    knowhow_columns_put_own_read(builder, read, knowhow_ask_asked_of(article, shown->caller.person), article->latest);
+    knowhow_columns_put_own_read(builder, read, knowhow_keep_asked_of(article, shown->caller.person), article->latest);
 }
 
 static void put_readers(rows *builder, const knowhow_ask_shown *shown) {

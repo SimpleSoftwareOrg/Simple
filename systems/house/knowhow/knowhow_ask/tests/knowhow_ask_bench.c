@@ -137,6 +137,10 @@ const knowhow_receipts *bench_receipts(void) {
     return evtest_state(&kit.bench, "knowhow.receipts", &bytes);
 }
 
+const house_roles_book *bench_roles(void) {
+    return &roles_state.book;
+}
+
 evtest_rc bench_send(const call_request *call, const void *tail, uint32_t tail_bytes) {
     evtest_event event = {.kind = KNOWHOW_CALL_ASKED, .len = CALL_REQUEST_BYTES + tail_bytes, .payload = sent, .time_us = now_us,
                           .stored = true};
