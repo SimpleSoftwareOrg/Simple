@@ -78,6 +78,14 @@ static const char *face_list_fuzz_build(const uint8_t *data, size_t size, rows_t
     return says;
 }
 
+static uint32_t face_list_fuzz_step(uint32_t room) {
+    if (room >= 1200U) return 1200U;
+    if (room >= 960U) return 960U;
+    if (room >= 768U) return 768U;
+    if (room >= 600U) return 600U;
+    return room;
+}
+
 static void face_list_fuzz_check_plan(const face_list_ask *ask, const face_list_plan *plan) {
     face_list_fuzz_need(plan->count >= 1 && plan->count <= FACE_LIST_COLUMNS_MAX);
     uint32_t sum = 0;
@@ -86,10 +94,11 @@ static void face_list_fuzz_check_plan(const face_list_ask *ask, const face_list_
         face_list_fuzz_need(plan->columns[index].field->rank != ROWS_RANK_THING);
         sum += plan->columns[index].pixels;
     }
-    uint32_t gaps = plan->count > 1 ? (plan->count - 1) * FACE_LIST_GAP : 0;
-    uint32_t arrow = ask->opens != NULL ? 48 : 0;
+    uint32_t children = plan->count + (ask->opens != NULL ? 1U : 0U);
+    uint32_t gaps = children > 1U ? (children - 1U) * FACE_LIST_GAP : 0U;
+    uint32_t inset = ask->opens != NULL ? 32U : 0U;
     if (plan->wide) {
-        face_list_fuzz_need(sum + gaps + arrow <= ask->room - FACE_LIST_SPARE - FACE_LIST_BAR);
+        face_list_fuzz_need(sum + gaps + inset <= face_list_fuzz_step(ask->room) - FACE_LIST_SPARE - FACE_LIST_BAR);
     } else {
         face_list_fuzz_need(sum == 0);
     }

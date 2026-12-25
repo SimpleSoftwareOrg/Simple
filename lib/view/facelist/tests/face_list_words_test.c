@@ -10,6 +10,7 @@ enum { TEST_OUT_CAP = 700, TEST_GUARD = 0x5A };
 static const char *const test_ask_two = "To add to {thing}, ask Claude: \"Add 40 euro for ice to {thing}.\"";
 static const char *const test_without_two = "To add to a night, ask Claude: \"Add 40 euro for ice to a night.\"";
 static char test_storage[TEST_OUT_CAP];
+static char test_foot_buf[FACE_LIST_FOOT_BYTES];
 static char test_ask_buf[410];
 
 static face_list_foot face_list_words_test_foot(const char *ask, const char *without, const char *thing) {
@@ -43,26 +44,20 @@ static void face_list_words_test_fill_cyrillic(char *target, size_t letters, boo
     target[place] = '\0';
 }
 
-static void face_list_words_test_check_cut(ctest_t *test, size_t letters, bool extra_ascii, size_t expected_len) {
-    char thing[96];
+static void face_list_words_test_check_long(ctest_t *test, const char *thing, bool expect_without, size_t expected_len) {
     core_buf_t out;
-    face_list_words_test_fill_cyrillic(thing, letters, extra_ascii);
     face_list_foot foot = face_list_words_test_foot("Ask Claude: \"Fix {thing}.\"", "Ask Claude: \"Fix it.\"", thing);
     face_list_words_test_init(&out, test_storage, sizeof test_storage);
     CHECK(test, face_list_foot_write(&foot, &out));
-    char expected[160];
+    if (expect_without) {
+        CHECK(test, face_list_words_test_eq(&out, "Ask Claude: \"Fix it.\""));
+        return;
+    }
+    char expected[128];
     size_t prefix = strlen("Ask Claude: \"Fix ");
     memcpy(expected, "Ask Claude: \"Fix ", prefix);
-    if (expected_len == 79 && letters == 39 && extra_ascii) {
-        memcpy(expected + prefix, thing, 79);
-        memcpy(expected + prefix + 79, ".\"", 3);
-    } else if (expected_len == 80 && letters == 40 && !extra_ascii) {
-        memcpy(expected + prefix, thing, 80);
-        memcpy(expected + prefix + 80, ".\"", 3);
-    } else {
-        memcpy(expected + prefix, thing, 76);
-        memcpy(expected + prefix + 76, "\xE2\x80\xA6.\"", 6);
-    }
+    memcpy(expected + prefix, thing, expected_len);
+    memcpy(expected + prefix + expected_len, ".\"", 3);
     CHECK_EQ_STR(test, core_buf_cstr(&out), expected);
     CHECK_EQ_U64(test, core_buf_len(&out), prefix + expected_len + 2);
 }
@@ -229,27 +224,72 @@ static void t_face_list_thing_broken_utf8_and_removed(ctest_t *test) {
     CHECK(test, face_list_words_test_eq(&out, "Ask Claude: \"Fix a removed person.\""));
 }
 
-static void t_face_list_thing_cyrillic_cut_edges(ctest_t *test) {
-    face_list_words_test_check_cut(test, 39, true, 79);
-    face_list_words_test_check_cut(test, 40, false, 80);
-    face_list_words_test_check_cut(test, 40, true, 79);
-    face_list_words_test_check_cut(test, 41, false, 79);
+static void face_list_words_test_check_emoji_edges(ctest_t *test) {
+    char thing[96];
+    memset(thing, 'a', 69);
+    memcpy(thing + 69, "\xF0\x9F\x91\xA9\xE2\x80\x8D\xF0\x9F\x9A\x80", 12);
+    face_list_words_test_check_long(test, thing, false, 80);
+    memset(thing, 'a', 70);
+    memcpy(thing + 70, "\xF0\x9F\x91\xA9\xE2\x80\x8D\xF0\x9F\x9A\x80", 12);
+    face_list_words_test_check_long(test, thing, true, 0);
 }
 
-static void t_face_list_thing_emoji_cut_no_dangling_zwj(ctest_t *test) {
+static void t_face_list_long_thing_gives_without(ctest_t *test) {
     char thing[96];
-    core_buf_t out;
-    memset(thing, 'a', 70);
-    memcpy(thing + 70, "\xF0\x9F\x91\xA9\xE2\x80\x8D\xF0\x9F\x9A\x80", 11);
+    memset(thing, 'a', 80);
+    thing[80] = '\0';
+    face_list_words_test_check_long(test, thing, false, 80);
+    thing[80] = 'b';
     thing[81] = '\0';
-    face_list_foot foot = face_list_words_test_foot("Ask Claude: \"Fix {thing}.\"", "Ask Claude: \"Fix it.\"", thing);
-    face_list_words_test_init(&out, test_storage, sizeof test_storage);
+    face_list_words_test_check_long(test, thing, true, 0);
+    memcpy(thing + 80, "  \t\r\n", 6);
+    face_list_words_test_check_long(test, thing, false, 80);
+    memcpy(thing + 80, "\xE2\x80\x8B\xE2\x80\x8F", 7);
+    face_list_words_test_check_long(test, thing, false, 80);
+    face_list_words_test_fill_cyrillic(thing, 40, false);
+    face_list_words_test_check_long(test, thing, false, 80);
+    face_list_words_test_fill_cyrillic(thing, 41, false);
+    face_list_words_test_check_long(test, thing, true, 0);
+    face_list_words_test_check_emoji_edges(test);
+}
+
+static void t_face_list_every_quote_sign(ctest_t *test) {
+    static const char *const signs[] = {
+        "\x22", "\xC2\xAB", "\xC2\xBB", "\xE2\x80\x9C", "\xE2\x80\x9D", "\xE2\x80\x9E", "\xE2\x80\x9F",
+        "\xE2\x9D\x9D", "\xE2\x9D\x9E", "\xE3\x80\x9D", "\xE3\x80\x9E", "\xE3\x80\x9F", "\xEF\xBC\x82"
+    };
+    char thing[12];
+    core_buf_t out;
+    for (size_t index = 0; index < sizeof signs / sizeof signs[0]; index++) {
+        size_t len = strlen(signs[index]);
+        thing[0] = 'a';
+        memcpy(thing + 1, signs[index], len);
+        thing[1 + len] = 'b';
+        thing[2 + len] = '\0';
+        face_list_foot foot = face_list_words_test_foot("Ask Claude: \"Fix {thing}.\"", "Ask Claude: \"Fix it.\"", thing);
+        face_list_words_test_init(&out, test_storage, sizeof test_storage);
+        CHECK(test, face_list_foot_write(&foot, &out));
+        CHECK(test, face_list_words_test_eq(&out, "Ask Claude: \"Fix a'b.\""));
+    }
+}
+
+static void t_face_list_foot_always_fits(ctest_t *test) {
+    char thing[81];
+    core_buf_t out;
+    memset(thing, 'z', 80);
+    thing[80] = '\0';
+    memset(test_ask_buf, 'a', 360);
+    memcpy(test_ask_buf, "{thing} ", 8);
+    memcpy(test_ask_buf + 350, "\"{thing}.\"", 11);
+    face_list_foot foot = face_list_words_test_foot(test_ask_buf, "Ask Claude: \"Fix it.\"", thing);
+    CHECK(test, face_list_foot_sound(&foot));
+    face_list_words_test_init(&out, test_foot_buf, sizeof test_foot_buf);
     CHECK(test, face_list_foot_write(&foot, &out));
-    char expected[120];
-    memcpy(expected, "Ask Claude: \"Fix ", 17);
-    memset(expected + 17, 'a', 70);
-    memcpy(expected + 87, "\xF0\x9F\x91\xA9\xE2\x80\xA6.\"", 10);
-    CHECK_EQ_STR(test, core_buf_cstr(&out), expected);
+    CHECK_EQ_U64(test, core_buf_len(&out), 506);
+    memmove(test_ask_buf + 1, test_ask_buf, 361);
+    test_ask_buf[0] = 'x';
+    foot.ask = core_str_from_cstr(test_ask_buf);
+    CHECK(test, !face_list_foot_sound(&foot));
 }
 
 static void t_face_list_buffer_too_small_and_guard(ctest_t *test) {
@@ -295,17 +335,17 @@ static void t_face_list_null_pointers(ctest_t *test) {
 }
 
 static void t_face_list_sound_length_edges(ctest_t *test) {
-    memset(test_ask_buf, 'a', 400);
+    memset(test_ask_buf, 'a', 360);
     test_ask_buf[0] = '"';
-    test_ask_buf[398] = '.';
-    test_ask_buf[399] = '"';
-    test_ask_buf[400] = '\0';
+    test_ask_buf[358] = '.';
+    test_ask_buf[359] = '"';
+    test_ask_buf[360] = '\0';
     face_list_foot at_limit = face_list_words_test_foot(test_ask_buf, "", "");
     CHECK(test, face_list_foot_sound(&at_limit));
-    test_ask_buf[398] = 'a';
-    test_ask_buf[399] = '.';
-    test_ask_buf[400] = '"';
-    test_ask_buf[401] = '\0';
+    test_ask_buf[358] = 'a';
+    test_ask_buf[359] = '.';
+    test_ask_buf[360] = '"';
+    test_ask_buf[361] = '\0';
     face_list_foot over_limit = face_list_words_test_foot(test_ask_buf, "", "");
     CHECK(test, !face_list_foot_sound(&over_limit));
     face_list_foot empty_ask = face_list_words_test_foot("", "", "");
@@ -370,8 +410,9 @@ CTEST_SUITE("face_list_words",
             {"thing_breaks_and_blanks", t_face_list_thing_breaks_and_blanks},
             {"thing_hidden_and_emoji", t_face_list_thing_hidden_and_emoji},
             {"thing_broken_utf8_and_removed", t_face_list_thing_broken_utf8_and_removed},
-            {"thing_cyrillic_cut_edges", t_face_list_thing_cyrillic_cut_edges},
-            {"thing_emoji_cut_no_dangling_zwj", t_face_list_thing_emoji_cut_no_dangling_zwj},
+            {"long_thing_gives_without", t_face_list_long_thing_gives_without},
+            {"every_quote_sign", t_face_list_every_quote_sign},
+            {"foot_always_fits", t_face_list_foot_always_fits},
             {"buffer_too_small_and_guard", t_face_list_buffer_too_small_and_guard},
             {"null_pointers", t_face_list_null_pointers},
             {"sound_length_edges", t_face_list_sound_length_edges},
