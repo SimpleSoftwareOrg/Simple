@@ -1,0 +1,54 @@
+load("@gate//rules:c.bzl", "c_fuzz", "c_library", "c_test")
+
+c_library(
+    name = "list",
+    srcs = [
+        "src/face_list_args.c",
+        "src/face_list_plan.c",
+        "src/face_list_write.c",
+    ],
+    headers = [
+        "face_list.h",
+        "src/face_list_internal.h",
+    ],
+    deps = [
+        "//lib/fmt/jpull:jpull",
+        "//lib/fmt/jw:jw",
+        "//lib/view/screendoc:screendoc",
+    ],
+    exported_deps = [
+        "//lib/base/core:core",
+        "//lib/view/rows:rows",
+    ],
+    visibility = ["PUBLIC"],
+)
+
+c_test(name = "face_list_plan_test", srcs = ["tests/face_list_plan_test.c"], deps = [":list"])
+
+c_test(
+    name = "face_list_document_test",
+    srcs = ["tests/face_list_document_test.c"],
+    deps = [":list", "//lib/fmt/jdom:jdom", "//lib/view/screendoc:screendoc", "//lib/view/screenweight:screenweight"],
+)
+
+c_fuzz(
+    name = "face_list_fuzz",
+    srcs = ["tests/face_list_fuzz.c"],
+    deps = [":list", "//lib/view/screendoc:screendoc"],
+)
+
+c_library(
+    name = "list_words",
+    srcs = ["src/face_list_words.c"],
+    headers = ["face_list_words.h"],
+    deps = [
+        "//lib/fmt/jutf8:jutf8",
+        "//lib/view/face:face",
+    ],
+    exported_deps = ["//lib/base/core:core"],
+    visibility = ["PUBLIC"],
+)
+
+c_test(name = "face_list_words_test", srcs = ["tests/face_list_words_test.c"], deps = [":list_words"])
+
+c_fuzz(name = "face_list_words_fuzz", srcs = ["tests/face_list_words_fuzz.c"], deps = [":list_words", "//lib/fmt/jutf8:jutf8"])
