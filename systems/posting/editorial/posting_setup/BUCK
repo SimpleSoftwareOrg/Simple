@@ -17,6 +17,7 @@ c_library(
         "//systems/posting/editorial/form_setup:words",
         "//systems/posting/editorial/post_names:post_names",
         "//systems/posting/editorial/posting_lines:posting_lines",
+        "//systems/posting/editorial/posting_out:posting_out",
         "//systems/posting/editorial/posting_values:posting_values",
         "//systems/posting/editorial/staff_chat:staff_chat",
         "//systems/posting/shared/posting_channel_mode:posting_channel_mode",
@@ -87,6 +88,7 @@ c_test(
         "//systems/posting/editorial/posting_lines:posting_lines",
         "//systems/posting/editorial/posting_values:posting_values",
         "//systems/posting/shared/posting_channel_mode:posting_channel_mode",
+        "//systems/posting/shared/posting_content:kit",
     ],
 )
 

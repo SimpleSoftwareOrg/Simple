@@ -17,3 +17,5 @@ Pure helper: may the approved text of a post go out as a new post? It reads `pos
 - `posting_content_goes_nowhere`, `posting_content_has_no_place`, `posting_content_change_has_no_place`: the post has no destination.
   They read the same route as the approval check, so the lists, `schedule` and `approve` cannot disagree. Manual and desk channels
   never ask for a place.
+- `posting_content_would_go_nowhere`: the same as `posting_content_goes_nowhere`, but for the time when the channel is at the API, whatever
+  its mode is now. The answer of a switch back asks it before the new mode is folded.

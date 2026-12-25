@@ -686,6 +686,7 @@ the line `refused:` of `show` name the step.
   - A post planned for later becomes a `manual_pack` when its time comes: `manual_posted` or `manual_skip` ends it. If the channel is back at
     mode 1 before that time, Simple sends the post at its time. The answer of the call that ends by hand names each such post with its title,
     its time and the `withdraw` call that stops it, and then the posts that do not go out, because their time came before, each with its next step.
+    A post without a destination is named apart: it goes out only after one is set.
     Did somebody post such a post by hand already, from the text in `show`? Simple cannot know that, and the answer asks it: call `withdraw` for it now.
   - A post whose time came just before the switch back, so that nobody got it as a pack: it is not sent. `alerts` names it as missed;
     schedule it again or withdraw it.

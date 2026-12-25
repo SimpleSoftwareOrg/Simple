@@ -4,6 +4,7 @@
 #include "systems/posting/editorial/catalog/editorial_catalog.h"
 #include "systems/posting/editorial/posting_setup/src/posting_setup_switch.h"
 #include "systems/posting/shared/posting_channel_mode/posting_channel_mode.h"
+#include "systems/posting/shared/posting_content/tests/posting_content_kit.h"
 
 enum { BACK_CHANNEL = 3, BACK_NOW = 1797000000, BACK_AHEAD = BACK_NOW + 3600 };
 
@@ -44,6 +45,28 @@ static void back_plan(ctest_t *test, uint8_t channel, int64_t due_utc) {
     CHECK(test, schedule_fold(&back_schedule, &scheduled, &plan));
 }
 
+static void back_set_place(void) {
+    posting_route_ids *place = &back_content.places.channel_route_ids[BACK_CHANNEL - 1];
+    *place = (posting_route_ids){.present = 1, .count = 1, .channel = BACK_CHANNEL,
+                                 .items = {{.kind = EDITORIAL_ROUTE_ID_CHAT, .len = 1, .value = {'x'}}}};
+}
+
+static void back_hold_text(ctest_t *test, uint8_t mode) {
+    static const uint8_t event_id[EDITORIAL_ID_BYTES] = {5u};
+    posting_content_channel *channel = &back_content.channels[BACK_CHANNEL - 1];
+    editorial_post_drafted fact = {.event_start_utc = BACK_AHEAD + 3600, .revision = 1, .text_bytes = 4, .channel = BACK_CHANNEL,
+                                   .brand = 1, .lang = {'e', 'n'}};
+    memcpy(fact.post_id, back_posts.entries[0].post_id, sizeof fact.post_id);
+    memcpy(fact.event_id, event_id, sizeof fact.event_id);
+    channel->has_desc = 1;
+    channel->mode = mode;
+    channel->desc = (editorial_channel_desc){.channel = BACK_CHANNEL, .mode = mode, .service = 1, .enabled = 1};
+    CHECK(test, posting_content_kit_event(&back_content, event_id, fact.event_start_utc));
+    CHECK(test, posting_content_kit_rule(&back_content, BACK_CHANNEL, "en"));
+    CHECK(test, posting_content_kit_post(&back_content, &fact, "Text"));
+    CHECK(test, posting_content_kit_approve(&back_content, fact.post_id));
+}
+
 static const char *back_says(const posting_setup_switch *facts, size_t cap) {
     posting_view_buf buf = {.data = back_text, .cap = cap};
     memset(back_text, 0, sizeof back_text);
@@ -78,7 +101,23 @@ static void t_posting_setup_switch_counts_what_has_no_room(ctest_t *test) {
           " call where with the event_id of its event, or show with its post_id\n") != NULL);
 }
 
+static void t_posting_setup_switch_a_post_without_a_destination_does_not_go(ctest_t *test) {
+    for (uint8_t mode = EDITORIAL_MODE_API; mode <= EDITORIAL_MODE_DESK; mode++) {
+        back_clear();
+        back_plan(test, BACK_CHANNEL, BACK_AHEAD);
+        back_hold_text(test, mode);
+        CHECK_EQ_STR(test, back_says(&BACK_FACTS, sizeof back_text - 1u),
+                     "These posts have no destination, so they do not go out by themselves; alerts names the call that sets one:\n"
+                     "(written by a person): on 2026-12-11 15:40Z\n");
+        CHECK(test, strstr(back_says(&BACK_FACTS, POSTING_SETUP_SWITCH_ROOM), "and 1 more; alerts names them\n") != NULL);
+        back_set_place();
+        CHECK(test, strstr(back_says(&BACK_FACTS, sizeof back_text - 1u), "These posts go out by themselves again") != NULL);
+        CHECK(test, strstr(back_text, "no destination") == NULL);
+    }
+}
+
 CTEST_SUITE("posting_setup_switch",
             {"names_only_what_is_ahead_on_this_channel", t_posting_setup_switch_names_only_what_is_ahead_on_this_channel},
+            {"a_post_without_a_destination_does_not_go", t_posting_setup_switch_a_post_without_a_destination_does_not_go},
             {"says_that_the_channel_is_off", t_posting_setup_switch_says_that_the_channel_is_off},
             {"counts_what_has_no_room", t_posting_setup_switch_counts_what_has_no_room})

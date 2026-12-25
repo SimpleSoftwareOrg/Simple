@@ -2,6 +2,7 @@
 
 #include "systems/posting/editorial/catalog/editorial_catalog.h"
 #include "systems/posting/editorial/post_names/post_names.h"
+#include "systems/posting/editorial/posting_out/posting_out.h"
 #include "systems/posting/editorial/posting_setup/src/posting_setup_switch.h"
 
 static const rules_zone_set SWITCH_UTC = {0};
@@ -30,6 +31,11 @@ static bool waits_for_its_week(const posting_setup_switch *facts, const posts_en
     return plan->is_latest || outlook.kind == WEEK_BATCH_OUTLOOK_PLANNED;
 }
 
+static bool is_ahead(const posting_setup_switch *facts, const posts_entry *entry, switch_plan *plan) {
+    *plan = (switch_plan){0};
+    return planned_at(facts, entry, plan) || waits_for_its_week(facts, entry, plan);
+}
+
 uint32_t posting_setup_switch_posts(const posting_setup_switch *facts) {
     return facts->from->posts->count > POSTS_CAP ? POSTS_CAP : facts->from->posts->count;
 }
@@ -52,24 +58,34 @@ static void put_line(posting_view_buf *buf, const posting_setup_switch *facts, c
     posting_setup_switch_put_title(buf, facts, entry);
     posting_view_buf_cstr(buf, plan->is_latest ? ": when its week is complete, at the latest on " : ": on ");
     posting_setup_switch_put_time(buf, facts->from->rules, plan->utc);
-    posting_view_buf_id(buf, "; to stop it call withdraw with post_id=", entry->post_id);
-    posting_view_buf_cstr(buf, "\n");
 }
 
-void posting_setup_switch_put_going(posting_view_buf *buf, const posting_setup_switch *facts) {
+static void put_heading(posting_view_buf *buf, const posting_setup_switch *facts, bool has_place) {
+    if (has_place) channel_side_put_going(buf, facts->is_off != 0);
+    else posting_view_buf_cstr(buf, "These posts have no destination, so they do not go out by themselves; alerts names the call that sets one:\n");
+}
+
+static uint32_t put_ahead(posting_view_buf *buf, const posting_setup_switch *facts, bool has_place) {
     uint32_t named = 0;
     uint32_t left_out = 0;
     for (uint32_t slot = 0; slot < posting_setup_switch_posts(facts); slot++) {
         const posts_entry *entry = &facts->from->posts->entries[slot];
-        switch_plan plan = {0};
-        if (!planned_at(facts, entry, &plan) && !waits_for_its_week(facts, entry, &plan)) continue;
+        switch_plan plan;
+        if (!is_ahead(facts, entry, &plan) || posting_content_would_go_nowhere(facts->from->content, entry->post_id) == has_place) continue;
         if (buf->cap - buf->used < 2u * POSTING_SETUP_SWITCH_ROOM) {
             left_out += 1u;
             continue;
         }
-        if (named == 0) channel_side_put_going(buf, facts->is_off != 0);
+        if (named == 0) put_heading(buf, facts, has_place);
         put_line(buf, facts, entry, &plan);
+        if (has_place) posting_view_buf_id(buf, "; to stop it call withdraw with post_id=", entry->post_id);
+        posting_view_buf_cstr(buf, "\n");
         named += 1u;
     }
-    channel_side_put_more_going(buf, left_out);
+    return left_out;
+}
+
+void posting_setup_switch_put_going(posting_view_buf *buf, const posting_setup_switch *facts) {
+    channel_side_put_more_going(buf, put_ahead(buf, facts, true));
+    channel_side_put_more(buf, put_ahead(buf, facts, false), "alerts");
 }
