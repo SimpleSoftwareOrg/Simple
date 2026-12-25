@@ -3,13 +3,16 @@
 
 enum { PLACE_NUMBERS = 4 };
 
-static bool place_number(core_str_t *rest, uint64_t *number) {
-    core_str_t part = *rest;
+static bool place_part(core_str_t *rest, const char *mark, core_str_t *part) {
     core_str_t after = {0};
-    if (rest->len == 0) return false;
-    (void)core_str_split_once(*rest, core_str_from_cstr("."), &part, &after);
+    bool more = core_str_split_once(*rest, core_str_from_cstr(mark), part, &after);
     *rest = after;
-    return core_parse_u64(part, number);
+    return part->len > 0 && (!more || after.len > 0);
+}
+
+static bool place_number(core_str_t *rest, uint64_t *number) {
+    core_str_t part = {0};
+    return place_part(rest, ".", &part) && core_parse_u64(part, number);
 }
 
 static bool place_entry(core_str_t entry, blockpage_page *page) {
@@ -37,11 +40,8 @@ static bool place_entries(core_str_t holds, blockpage_page *page) {
     char bytes[BLOCKPAGE_KEY];
     core_buf_t name;
     while (rest.len > 0) {
-        core_str_t entry = rest;
-        core_str_t after = {0};
-        (void)core_str_split_once(rest, core_str_from_cstr(","), &entry, &after);
-        if (!place_entry(entry, page)) return false;
-        rest = after;
+        core_str_t entry = {0};
+        if (!place_part(&rest, ",", &entry) || !place_entry(entry, page)) return false;
     }
     return core_buf_init(&name, bytes, sizeof bytes) && screenframe_surface_next(&name, page->surfaces, page->surface_count);
 }

@@ -1,0 +1,201 @@
+#include <string.h>
+
+#include "ctest/ctest.h"
+#include "lib/view/pagelook/tests/pageblocks_kit.h"
+
+enum { BIND_BYTES = 8192, BIND_SOURCES = SCREENBLOCK_SOURCES, BIND_READS = 5, BIND_COLUMNS = 16, BIND_DOCUMENT = 4096, BIND_PARTS = 60, BIND_GROUP = 18 };
+
+typedef struct bind_try {
+    pageblocks_part part;
+    screenblock_drawn drawn;
+    face_source sources[BIND_SOURCES];
+    face_look look;
+    pageblocks_words words[BIND_SOURCES];
+    rows_table table;
+    rows_field columns[BIND_COLUMNS];
+    screendoc_read reads[BIND_READS];
+    screendoc_rules documents;
+} bind_try;
+
+static bind_try bind_all;
+static pageblocks_bound bind_bound;
+static _Alignas(CORE_ARENA_MAX_ALIGN) unsigned char bind_arena[PAGEBLOCKS_ARENA_BYTES];
+
+static bind_try *bind_begin(uint32_t part) {
+    const pageblocks_part *known = blocks_kit_part(part);
+    memset(&bind_all, 0, sizeof bind_all);
+    bind_all.drawn = *known->drawn;
+    bind_all.look = *known->drawn->sources[0].look;
+    for (uint32_t index = 0; index < known->drawn->source_count; index++) bind_all.sources[index] = known->drawn->sources[index];
+    for (uint32_t index = 0; index < (known->drawn->join != NULL ? 1 : known->drawn->source_count); index++) bind_all.words[index] = known->words[index];
+    for (uint32_t index = 0; index < BIND_READS; index++) bind_all.reads[index] = blocks_kit_documents.reads[index];
+    bind_all.documents = blocks_kit_documents;
+    bind_all.documents.reads = bind_all.reads;
+    bind_all.drawn.sources = bind_all.sources;
+    bind_all.part = (pageblocks_part){.drawn = &bind_all.drawn, .words = bind_all.words};
+    return &bind_all;
+}
+
+static bool bind_good(void) {
+    core_arena_t arena;
+    if (!core_arena_init(&arena, bind_arena, sizeof bind_arena)) return false;
+    bool good = pageblocks_bind(&bind_bound, &bind_all.part, &bind_all.documents, &arena);
+    return good && bind_bound.part == &bind_all.part && core_arena_used(&arena) == 0;
+}
+
+static bool bind_edited(uint32_t part, const char *old, const char *fresh) {
+    static char text[BIND_BYTES];
+    core_buf_t out;
+    core_str_t before = {0};
+    core_str_t after = {0};
+    bind_try *work = bind_begin(part);
+    if (!core_buf_init(&out, text, sizeof text)) return true;
+    if (!core_str_split_once(core_str_from_cstr(work->drawn.document), core_str_from_cstr(old), &before, &after)) return true;
+    core_buf_put_str(&out, before);
+    core_buf_put_str(&out, core_str_from_cstr(fresh));
+    core_buf_put_str(&out, after);
+    work->drawn.document = core_buf_cstr(&out);
+    return bind_good();
+}
+
+static void t_a_copy_of_each_part_binds(ctest_t *test) {
+    for (uint32_t part = 0; part < PART_COUNT; part++) {
+        (void)bind_begin(part);
+        CHECK(test, bind_good());
+    }
+    CHECK(test, bind_edited(PART_NEXT, "Next is", "Then"));
+}
+
+static void t_a_source_of_the_document_is_a_source_of_the_block(ctest_t *test) {
+    CHECK(test, !bind_edited(PART_NEXT, "\"loan\":{\"read\"", "\"lent\":{\"read\""));
+    CHECK(test, !bind_edited(PART_NEXT, "library.loans", "library.days"));
+    bind_begin(PART_TEAM)->drawn.source_count = 1;
+    CHECK(test, !bind_good());
+    bind_begin(PART_ALL)->drawn.joined = NULL;
+    CHECK(test, !bind_good());
+}
+
+static void t_arguments_are_known_given_once_and_none_is_missing(ctest_t *test) {
+    CHECK(test, !bind_edited(PART_NIGHT, "\"param\":\"night\"", "\"param\":\"month\""));
+    CHECK(test, !bind_edited(PART_TEAM, "\"read\":\"library.duty\"", "\"read\":\"library.duty\",\"args\":{\"night\":\"2025-12-26\"}"));
+    bind_begin(PART_TEAM)->sources[1].from_count = 0;
+    CHECK(test, !bind_good());
+}
+
+static void t_a_look_that_is_never_shown_is_no_source(ctest_t *test) {
+    bind_try *work = bind_begin(PART_NEXT);
+    work->sources[0].look = &work->look;
+    CHECK(test, bind_good());
+    work->look.class = FACE_NEVER;
+    CHECK(test, !bind_good());
+}
+
+static void t_a_sentence_from_one_row_asks_for_one(ctest_t *test) {
+    CHECK(test, !bind_edited(PART_NEXT, ",\"rows\":1", ""));
+    CHECK(test, !bind_edited(PART_NEXT, "\"rows\":1", "\"rows\":2"));
+    bind_begin(PART_LOANS)->words[0].one = NULL;
+    CHECK(test, !bind_good());
+    bind_begin(PART_LOANS)->words[0].calm = NULL;
+    CHECK(test, !bind_good());
+}
+
+static const char bind_reader[] = "{\"id\":\"reader\",\"component\":\"Text\"";
+static const char bind_reader_button[] =
+    "{\"id\":\"reader\",\"component\":\"Button\",\"child\":\"reader_t\",\"action\":{\"event\":{\"name\":\"library.open\","
+    "\"context\":{\"id\":{\"@path\":\"id\"}}}}},{\"id\":\"reader_t\",\"component\":\"Text\"";
+
+static rows_field *bind_own_table(uint32_t part) {
+    bind_try *work = bind_begin(part);
+    work->table = *work->look.thing;
+    for (uint32_t index = 0; index < work->table.column_count; index++) work->columns[index] = work->look.thing->columns[index];
+    work->table.columns = work->columns;
+    work->look.thing = &work->table;
+    work->sources[0].look = &work->look;
+    work->reads[0].table = &work->table;
+    return work->columns;
+}
+
+static void t_a_button_in_rows_needs_an_id_everybody_may_see(ctest_t *test) {
+    CHECK(test, bind_edited(PART_WIDE, bind_reader, bind_reader_button));
+    bind_all.sources[0].also_count = 0;
+    CHECK(test, !bind_good());
+    rows_field *columns = bind_own_table(PART_LOANS);
+    CHECK_EQ_STR(test, columns[0].name, "id");
+    CHECK(test, bind_good() && bind_bound.sources[0].pressed);
+    columns[0].class = ROWS_CLASS_GUEST;
+    CHECK(test, !bind_good());
+    columns = bind_own_table(PART_NIGHT);
+    columns[0].class = ROWS_CLASS_GUEST;
+    CHECK(test, bind_good() && !bind_bound.sources[0].pressed);
+}
+
+static void t_a_column_that_is_a_link_or_has_no_class_is_not_shown_yet(ctest_t *test) {
+    rows_field *columns = bind_own_table(PART_WIDE);
+    CHECK_EQ_STR(test, columns[1].name, "title");
+    CHECK(test, bind_good());
+    columns[1].kind = ROWS_COLUMN_LINK;
+    CHECK(test, !bind_good());
+    columns[1].kind = ROWS_COLUMN_WORDS;
+    columns[1].class = 0;
+    CHECK(test, !bind_good());
+}
+
+static void t_a_document_has_4096_bytes_at_most(ctest_t *test) {
+    static const char start[] = "{\"surfaceId\"";
+    static char spaces[BIND_DOCUMENT + 1];
+    core_buf_t out;
+    size_t left = BIND_DOCUMENT - core_str_from_cstr(blocks_kit_part(PART_NEXT)->drawn->document).len;
+    CHECK(test, left < BIND_DOCUMENT && core_buf_init(&out, spaces, sizeof spaces));
+    for (size_t index = 0; index < left; index++) core_buf_put_char(&out, ' ');
+    core_buf_put_str(&out, core_str_from_cstr(start));
+    CHECK(test, bind_edited(PART_NEXT, start, core_buf_cstr(&out)));
+    CHECK_EQ_U64(test, core_str_from_cstr(bind_all.drawn.document).len, 4096);
+    core_buf_truncate(&out, left);
+    core_buf_put_char(&out, ' ');
+    core_buf_put_str(&out, core_str_from_cstr(start));
+    CHECK(test, !bind_edited(PART_NEXT, start, core_buf_cstr(&out)));
+}
+
+static void bind_group(core_buf_t *out, uint32_t group, uint32_t count) {
+    core_buf_put_str(out, core_str_from_cstr("{\"id\":\"g"));
+    core_buf_put_u64(out, group);
+    core_buf_put_str(out, core_str_from_cstr("\",\"component\":\"Column\",\"children\":["));
+    for (uint32_t index = 0; index < count; index++) {
+        core_buf_put_str(out, core_str_from_cstr(index == 0 ? "\"x" : ",\"x"));
+        core_buf_put_u64(out, group * BIND_PARTS + index);
+        core_buf_put_char(out, '"');
+    }
+    core_buf_put_str(out, core_str_from_cstr("]},"));
+    for (uint32_t index = 0; index < count; index++) {
+        core_buf_put_str(out, core_str_from_cstr("{\"id\":\"x"));
+        core_buf_put_u64(out, group * BIND_PARTS + index);
+        core_buf_put_str(out, core_str_from_cstr("\",\"component\":\"Divider\"},"));
+    }
+}
+
+static const char *bind_many_parts(uint32_t last) {
+    static char text[BIND_DOCUMENT];
+    core_buf_t out;
+    if (!core_buf_init(&out, text, sizeof text)) return "";
+    core_buf_put_str(&out, core_str_from_cstr("[{\"id\":\"root\",\"component\":\"Column\",\"children\":[\"g0\",\"g1\",\"g2\",\"list\"]},"));
+    bind_group(&out, 0, BIND_GROUP);
+    bind_group(&out, 1, BIND_GROUP);
+    bind_group(&out, 2, last);
+    core_buf_put_str(&out, core_str_from_cstr("{\"id\":\"list\""));
+    return core_buf_cstr(&out);
+}
+
+static void t_a_document_has_60_parts_at_most(ctest_t *test) {
+    CHECK(test, bind_edited(PART_NEXT, "[{\"id\":\"root\"", bind_many_parts(BIND_GROUP)));
+    CHECK(test, !bind_edited(PART_NEXT, "[{\"id\":\"root\"", bind_many_parts(BIND_GROUP + 1)));
+}
+
+CTEST_SUITE("pageblocks_bind", {"a_copy_of_each_part_binds", t_a_copy_of_each_part_binds},
+            {"a_source_of_the_document_is_a_source_of_the_block", t_a_source_of_the_document_is_a_source_of_the_block},
+            {"arguments_are_known_given_once_and_none_is_missing", t_arguments_are_known_given_once_and_none_is_missing},
+            {"a_look_that_is_never_shown_is_no_source", t_a_look_that_is_never_shown_is_no_source},
+            {"a_sentence_from_one_row_asks_for_one", t_a_sentence_from_one_row_asks_for_one},
+            {"a_button_in_rows_needs_an_id_everybody_may_see", t_a_button_in_rows_needs_an_id_everybody_may_see},
+            {"a_column_that_is_a_link_or_has_no_class_is_not_shown_yet", t_a_column_that_is_a_link_or_has_no_class_is_not_shown_yet},
+            {"a_document_has_4096_bytes_at_most", t_a_document_has_4096_bytes_at_most},
+            {"a_document_has_60_parts_at_most", t_a_document_has_60_parts_at_most})

@@ -2,7 +2,7 @@
 
 #include "lib/view/pagelook/src/pageblocks_internal.h"
 
-enum { BIND_WORD_BITS = 64, BIND_DEPTH = 16 };
+enum { BIND_WORD_BITS = 64 };
 
 typedef struct bind_work {
     pageblocks_bound *bound;
@@ -30,18 +30,13 @@ static bool bind_shows(const uint64_t *columns, uint32_t index) {
 }
 
 static bool bind_document(bind_work *work) {
-    json_limits_t limits = json_limits_default();
-    const json_value_t *value = NULL;
     core_buf_t reasons;
     core_str_t text = core_str_from_cstr(work->drawn->document);
     char *said = core_arena_alloc(work->arena, SCREENDOC_REASONS_BYTES, 1);
     screendoc_input input = {.text = text, .screen = core_str_from_cstr(work->drawn->name), .rules = work->documents, .arena = work->arena};
-    limits.max_elements = PAGEBLOCKS_DOCUMENT_VALUES;
-    limits.max_input = PAGEBLOCKS_DOCUMENT_BYTES;
-    limits.max_depth = BIND_DEPTH;
+    if (text.len > PAGEBLOCKS_DOCUMENT_BYTES) return false;
     work->doc = core_arena_alloc(work->arena, sizeof *work->doc, _Alignof(screendoc));
     if (said == NULL || work->doc == NULL || !core_buf_init(&reasons, said, SCREENDOC_REASONS_BYTES)) return false;
-    if (json_parse(work->arena, text, &limits, &value, NULL) != JSON_OK) return false;
     return screendoc_check(work->doc, &input, &reasons) && work->doc->part_count <= PAGEBLOCKS_DOCUMENT_PARTS;
 }
 
