@@ -1,42 +1,51 @@
-#include <string.h>
-
+#include "lib/base/core/str.h"
 #include "lib/view/face/face_deed.h"
 
-enum { DEED_WORD_BYTES = 12 };
+enum { DEED_WORD_BYTES = 12, DEED_SMALL = 0x20 };
+
+typedef struct deed_word {
+    size_t length;
+    unsigned char letters[DEED_WORD_BYTES];
+    uint8_t reserved[4];
+} deed_word;
 
 static const char *const deed_words_inside[] = {"agent",  "tool",   "argument",  "mcp",     "screen",
                                                 "panel",  "widget", "layout",    "dashboard", "default"};
 
-static char deed_small(char letter) {
-    return letter >= 'A' && letter <= 'Z' ? (char)(letter - 'A' + 'a') : letter;
+static unsigned char deed_small(unsigned char letter) {
+    return letter >= 'A' && letter <= 'Z' ? (letter | DEED_SMALL) & UINT8_MAX : letter;
 }
 
-static bool deed_letter(char letter) {
+static bool deed_letter(unsigned char letter) {
     return deed_small(letter) >= 'a' && deed_small(letter) <= 'z';
 }
 
-static bool deed_word_inside(const char *word, size_t length) {
+static bool deed_word_is(const deed_word *word, core_str_t inside) {
+    if (word->length < inside.len || word->length > inside.len + 1) return false;
+    for (size_t index = 0; index < inside.len; index++) {
+        if (word->letters[index] != (unsigned char)inside.ptr[index]) return false;
+    }
+    return word->length == inside.len || word->letters[inside.len] == 's';
+}
+
+static bool deed_word_inside(const deed_word *word) {
     for (size_t index = 0; index < sizeof deed_words_inside / sizeof *deed_words_inside; index++) {
-        const char *inside = deed_words_inside[index];
-        size_t bytes = strlen(inside);
-        if (length != bytes && (length != bytes + 1 || word[bytes] != 's')) continue;
-        if (strncmp(word, inside, bytes) == 0) return true;
+        if (deed_word_is(word, core_str_from_cstr(deed_words_inside[index]))) return true;
     }
     return false;
 }
 
 bool face_deed_word_for_people(const char *text) {
-    char word[DEED_WORD_BYTES] = {0};
-    size_t length = 0;
-    if (text == NULL) return true;
-    for (const char *letter = text; *letter != '\0'; letter++) {
-        if (deed_letter(*letter)) {
-            if (length < DEED_WORD_BYTES) word[length] = deed_small(*letter);
-            length++;
+    deed_word word = {0};
+    for (const char *place = text; place != NULL && *place != '\0'; place++) {
+        unsigned char letter = (unsigned char)*place;
+        if (!deed_letter(letter)) {
+            if (deed_word_inside(&word)) return false;
+            word.length = 0;
             continue;
         }
-        if (deed_word_inside(word, length)) return false;
-        length = 0;
+        if (word.length < DEED_WORD_BYTES) word.letters[word.length] = deed_small(letter);
+        word.length++;
     }
-    return !deed_word_inside(word, length);
+    return !deed_word_inside(&word);
 }
