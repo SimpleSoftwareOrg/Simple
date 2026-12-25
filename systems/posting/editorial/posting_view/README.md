@@ -107,6 +107,7 @@ The reply buffer and the picture lines are in `../posting_lines`, the words that
   `state=withdrawn` or `superseded=1`, and a non-marked publication with a follow action prints `follow=<status>`
   (`edit_pending`, `edit_in_flight`, `edit_applied`, `edit_failed`, `edit_unknown`, `delete_pending`,
   `delete_in_flight`, `delete_applied`, `delete_failed`, `delete_unknown`, `withdrawn`, `manual_remove`).
+  In `waiting` a `failed` publication that Simple did not send, or that was refused, prints `reason=<plain words>`.
   A `waits_person` publication prints `waits for a person`
   with `reason=<plain words>` and, when an open desk stop covers its post, `site=<site id>` using the stop's
   reason; a `failed` publication with an open desk stop prints the same wait line. An approved post held by the
@@ -129,7 +130,8 @@ The reply buffer and the picture lines are in `../posting_lines`, the words that
   ends with `do=<the step that helps>` (`../live_words`): never a deletion where the channel can edit.
   Week batch alerts append `week=<YYYY-MM-DD> left_out=N total=M`, a `post_missed` row
   `planned=<date and time>`. Posts that were not sent because their channel was switched off have one line per channel,
-  `alert kind=posts_not_sent channel=<n> severity=info count=<n>`, for 7 days after the last of them. A post that a person put online after that is counted no more. An `approval_lost` row gives the reason in words, the same `planned=`, `, the time has passed` once it
+  `alert kind=posts_not_sent channel=<n> severity=info count=<n>`, for 7 days after the last of them. A post that a person put online after that is counted no more. While such a channel is
+  still switched off or disabled, `alert kind=posts_held channel=<n> severity=info count=<n>` counts the posts it holds that are too late by now. An `approval_lost` row gives the reason in words, the same `planned=`, `, the time has passed` once it
   has, and the action that is next for the post (`edit`, `approve` or `schedule`). A `post_failed` row gives the refusal in words,
   `planned=` and the next action (`withdraw`, then change and approve again). While it is open, `show` has the lines
   `not sent, it was planned for <time>: <words>` and `do: <next step>` with the same words. Paging uses
