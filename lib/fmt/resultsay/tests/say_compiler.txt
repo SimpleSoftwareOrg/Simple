@@ -1,0 +1,6 @@
+RED edit 7 on version 2201, first at lib/a/src/a.c:12:5
+error at lib/a/src/a.c:12:5
+> use of undeclared identifier 'total'
+error at simple://lib/a:a_test
+> undefined symbol: a_sum
+left out: errors 1; see all of it: ws results
