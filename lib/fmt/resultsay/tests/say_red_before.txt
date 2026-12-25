@@ -1,0 +1,3 @@
+RED BEFORE YOU edit 7 on version 2201, first at lib/d/tests/d_test.c:8: it is red without your edits too
+fail simple://lib/d:d_test counts at lib/d/tests/d_test.c:8
+> want 1, got 0
