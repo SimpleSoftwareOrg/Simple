@@ -102,7 +102,7 @@ static void t_every_block_is_sound_and_has_no_page_s_title(ctest_t *test) {
         CHECK_EQ_I64(test, screenblock_words_check(row), SCREENBLOCK_SOUND);
         CHECK(test, !sbt_title_of_a_page(row->title));
         CHECK(test, row->page_count > 0 && !row->quiet && row->need.kind == SCREENBLOCK_BASIC);
-        CHECK(test, row->self_titled == (strcmp(row->name, "tonight") == 0 || strcmp(row->name, "night_plan") == 0));
+        CHECK(test, !row->self_titled);
     }
 }
 
