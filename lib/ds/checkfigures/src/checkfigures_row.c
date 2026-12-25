@@ -36,8 +36,39 @@ uint32_t checkfigures_slot_or_new(checkfigures_row *rows, uint32_t capacity, uin
     rows[count].check = check;
     rows[count].corner = corner;
     rows[count].next_link = rows[bucket].first_link;
-    rows[bucket].first_link = (count + 1u) & UINT16_MAX;
+    rows[bucket].first_link = count + 1u;
     return count;
+}
+
+static uint32_t *link_to(checkfigures_row *rows, uint32_t capacity, uint32_t slot) {
+    uint32_t *link = &rows[bucket_of(capacity, rows[slot].check, rows[slot].corner)].first_link;
+    while (*link != slot + 1u) link = &rows[*link - 1u].next_link;
+    return link;
+}
+
+static void place(checkfigures_row *rows, uint32_t slot, checkfigures_row row) {
+    row.first_link = rows[slot].first_link;
+    rows[slot] = row;
+}
+
+static void take_out(checkfigures_row *rows, uint32_t capacity, uint32_t slot, uint32_t last) {
+    *link_to(rows, capacity, slot) = rows[slot].next_link;
+    if (slot != last) {
+        *link_to(rows, capacity, last) = slot + 1u;
+        place(rows, slot, rows[last]);
+    }
+    place(rows, last, (checkfigures_row){0});
+}
+
+checkfigures_rc checkfigures_leave(checkfigures_row *rows, uint32_t capacity, uint64_t check) {
+    uint32_t count = checkfigures_count(rows, capacity);
+    uint32_t left = count;
+    for (uint32_t slot = count; slot != 0; slot--) {
+        if (rows[slot - 1u].check != check) continue;
+        left--;
+        take_out(rows, capacity, slot - 1u, left);
+    }
+    return left == count ? CHECKFIGURES_NO_SUCH_ROW : CHECKFIGURES_APPLIED;
 }
 
 uint32_t checkfigures_count(const checkfigures_row *rows, uint32_t capacity) {

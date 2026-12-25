@@ -18,6 +18,7 @@
 #include "systems/posting/shared/posting_pictures/posting_pictures.h"
 #include "systems/posting/shared/posting_roles/posting_roles.h"
 #include "systems/posting/shared/posting_route/posting_route.h"
+#include "systems/posting/shared/posting_send_check/posting_send_check.h"
 #include "systems/venue/calendar/catalog/calendar_catalog.h"
 
 enum {
@@ -34,13 +35,6 @@ enum {
     POSTING_CONTENT_IMAGE_BASE_MAX = EDITORIAL_IMAGE_BASE_MAX,
     POSTING_CONTENT_SLUG_BYTES = POSTING_BUTTON_SLUG_MAX,
     POSTING_CONTENT_BUTTON_BYTES = POSTING_BUTTON_ADDRESS_MAX
-};
-
-enum {
-    POSTING_CONTENT_STATUS_PUBLISHED = 1,
-    POSTING_CONTENT_STATUS_COMPLETED = 2,
-    POSTING_CONTENT_STATUS_CANCELLED = 3,
-    POSTING_CONTENT_SERVICE_WITH_EVENT = 3
 };
 
 enum { POSTING_CONTENT_NOT_HELD = 0, POSTING_CONTENT_HELD_UNKNOWN = 255 };
@@ -134,18 +128,6 @@ typedef struct posting_content_view {
     uint8_t reserved[5];
 } posting_content_view;
 
-typedef struct posting_content_pictures {
-    uint8_t named;
-    uint8_t ready;
-} posting_content_pictures;
-
-typedef struct posting_content_picture {
-    const uint8_t *event_id;
-    core_str_t stored;
-    uint8_t channel;
-    uint8_t reserved[7];
-} posting_content_picture;
-
 typedef struct posting_content_counts {
     uint32_t posts_used;
     uint32_t pubs_used;
@@ -170,7 +152,6 @@ bool posting_content_approval_of(const posting_content_state *state, const uint8
                                  posting_content_approval *out);
 const posting_route_ids *posting_content_sent_place(const posting_content_state *state, const uint8_t pub_id[EDITORIAL_ID_BYTES]);
 bool posting_content_is_beside_live(const posting_content_state *state, const uint8_t post_id[EDITORIAL_ID_BYTES]);
-bool posting_content_stays_online(const posting_content_approval *found);
 uint8_t posting_content_held_why(const posting_content_state *state, const uint8_t pub_id[EDITORIAL_ID_BYTES]);
 bool posting_content_waits_only_for(const posting_content_state *state, const uint8_t pub_id[EDITORIAL_ID_BYTES]);
 bool posting_content_place_held(const posting_content_state *state, const uint8_t pub_id[EDITORIAL_ID_BYTES]);

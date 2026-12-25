@@ -61,6 +61,7 @@ uint16_t screenline_read(const screenline_limits *limits, core_str_t text, scree
 bool screenline_write(const screenline_limits *limits, const screenline *line, core_buf_t *text);
 bool screenline_next(core_str_t *rest, core_str_t *line);
 bool screenline_is_name(core_str_t text);
+bool screenline_is_value(core_str_t text);
 uint16_t screenline_title(core_str_t words);
 uint8_t screenline_copy_of(core_str_t name, core_str_t *block);
 

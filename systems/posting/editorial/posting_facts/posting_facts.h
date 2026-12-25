@@ -44,7 +44,8 @@ enum {
     POSTING_VIEW_GROUP_PAUSED = 16,
     POSTING_VIEW_GROUP_HELD_BACK = 17,
     POSTING_VIEW_GROUP_DISABLED = 18,
-    POSTING_VIEW_GROUPS = 19
+    POSTING_VIEW_GROUP_QUIET = 19,
+    POSTING_VIEW_GROUPS = 20
 };
 
 enum { POSTING_VIEW_ROW_POST = 0, POSTING_VIEW_ROW_PUB = 1, POSTING_VIEW_ROW_HELD = 2 };
@@ -116,17 +117,17 @@ bool posting_view_facts_post_held(const posting_view_facts *facts, const posts_e
 bool posting_view_facts_pub_id(const posts_entry *entry, uint8_t out[EDITORIAL_ID_BYTES]);
 const posting_alert_record *posting_view_missed(const posting_view_facts *facts, const posts_entry *entry);
 void posting_view_append_missed(posting_view_buf *buf, const posting_view_facts *facts, const posting_alert_record *missed);
-bool posting_view_is_watched(const posting_view_facts *facts, uint8_t channel);
-void posting_view_put_unseen(posting_view_buf *buf, const posting_view_facts *facts);
-void posting_view_put_seen(posting_view_buf *buf, const posting_view_facts *facts, const publications_channel_view *item);
 bool posting_facts_is_online(const posting_view_facts *facts, const uint8_t post_id[EDITORIAL_ID_BYTES]);
 bool posting_facts_goes_nowhere(const posting_view_facts *facts, const posts_entry *entry);
+bool posting_facts_lost_its_place(const posting_view_facts *facts, const posts_entry *entry);
+bool posting_facts_alerts_nowhere(const posting_view_facts *facts, const posts_entry *entry);
 bool posting_facts_only_the_place_changed(const posting_view_facts *facts, const posts_entry *entry);
 bool posting_facts_text_is_dropped(const posting_view_facts *facts, const posting_alert_record *record);
 bool posting_facts_alerts_held_back(const posting_view_facts *facts, const posts_entry *entry);
 bool posting_facts_is_held_back(const posting_view_facts *facts, const posts_entry *entry);
 void posting_facts_put_held_back(posting_view_buf *buf, const posting_view_facts *facts, const posts_entry *entry);
 void posting_view_put_held_back_alert(posting_view_buf *buf, const posting_view_facts *facts, const posts_entry *entry);
+bool posting_facts_waits_for_its_day(const posting_view_facts *facts, const posts_entry *entry);
 void posting_facts_put_nowhere_row(posting_view_buf *buf, const posting_view_facts *facts, const posts_entry *entry);
 void posting_view_put_nowhere_alert(posting_view_buf *buf, const posting_view_facts *facts, const posts_entry *entry);
 bool posting_facts_is_leaving(const posting_view_facts *facts, const publications_record *rec);

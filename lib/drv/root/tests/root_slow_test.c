@@ -43,6 +43,26 @@ static void t_a_slow_turn_is_one_line_with_the_driver_and_the_time(ctest_t *test
     if (line != NULL) CHECK_EQ_STR(test, line->text, "demo: slow turn: https 1234 ms");
 }
 
+static void t_the_split_of_an_exchange_stands_behind_https_alone(ctest_t *test) {
+    const fx_line *line;
+    CHECK(test, loop_started(NULL, 0));
+    fx_memory.counter.spent = (root_spent){{1, 20, 300, 4000000000}};
+    line = slow_line_of(ROOT_SLOT_HTTPS, 1234);
+    CHECK(test, line != NULL);
+    if (line != NULL) {
+        CHECK_EQ_STR(test, line->text, "demo: slow turn: https 1234 ms (look-up 1, connect 20, handshake 300, answer 4000000000)");
+    }
+    for (uint8_t slot = 0; slot < ROOT_SLOTS; slot++) {
+        CHECK(test, line_names(slot, SLOT_NAMES[slot]) == (slot != ROOT_SLOT_HTTPS));
+    }
+    for (uint8_t part = 0; part < ROOT_SPENT_PARTS; part++) {
+        fx_memory.counter.spent = (root_spent){{0}};
+        CHECK(test, line_names(ROOT_SLOT_HTTPS, "https"));
+        fx_memory.counter.spent.millis[part] = 1;
+        CHECK(test, !line_names(ROOT_SLOT_HTTPS, "https"));
+    }
+}
+
 static void t_every_built_in_driver_is_named(ctest_t *test) {
     CHECK(test, loop_started(NULL, 0));
     for (uint8_t slot = 0; slot < ROOT_SLOTS; slot++) CHECK(test, line_names(slot, SLOT_NAMES[slot]));
@@ -77,6 +97,7 @@ static void t_a_driver_of_the_application_is_named_by_its_number(ctest_t *test) 
 
 CTEST_SUITE("root_slow",
             {"a_slow_turn_is_one_line_with_the_driver_and_the_time", t_a_slow_turn_is_one_line_with_the_driver_and_the_time},
+            {"the_split_of_an_exchange_stands_behind_https_alone", t_the_split_of_an_exchange_stands_behind_https_alone},
             {"every_built_in_driver_is_named", t_every_built_in_driver_is_named},
             {"with_hooks_the_hooks_driver_and_the_socket_are_named", t_with_hooks_the_hooks_driver_and_the_socket_are_named},
             {"a_driver_of_the_application_is_named_by_its_number", t_a_driver_of_the_application_is_named_by_its_number})

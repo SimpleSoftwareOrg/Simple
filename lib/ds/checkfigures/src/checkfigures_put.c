@@ -5,34 +5,38 @@
 #include "lib/ds/checkfigures/checkfigures.h"
 #include "lib/ds/checkfigures/src/checkfigures_internal.h"
 
-static bool costs_fall(const checkfigures_row *row, const checkfigures_totals *totals) {
-    return totals->processor_ms < row->processor_ms || totals->wait_ms < row->wait_ms || totals->left_out < row->left_out ||
-           totals->last_day < row->last_day;
+static bool counts_fall(const checkfigures_row *row, const checkfigures_totals *totals) {
+    return totals->runs < row->runs || totals->wait_ms < row->wait_ms || totals->processor_ms < row->processor_ms ||
+           totals->wait_timed < row->wait_timed || totals->cpu_timed < row->cpu_timed;
 }
 
-static bool results_fall(const checkfigures_row *row, const checkfigures_totals *totals) {
-    return totals->runs < row->runs || totals->reds < row->reds || totals->catches < row->catches ||
-           totals->false_alarms < row->false_alarms || totals->unsteady < row->unsteady;
+static bool goes_on(const checkfigures_row *row, const checkfigures_totals *totals) {
+    return row->version == totals->version && row->series == totals->series;
+}
+
+static uint32_t begins_at(const checkfigures_row *row, const checkfigures_totals *totals) {
+    if (goes_on(row, totals)) return row->back_runs;
+    return row->version == 0 ? 0 : totals->runs;
 }
 
 static checkfigures_row next_of(const checkfigures_row *row, const checkfigures_totals *totals) {
-    return (checkfigures_row){.check = row->check,
-                              .version = totals->version,
-                              .processor_ms = totals->processor_ms,
-                              .wait_ms = totals->wait_ms,
-                              .corner = row->corner,
-                              .runs = totals->runs,
-                              .reds = totals->reds,
-                              .catches = totals->catches,
-                              .false_alarms = totals->false_alarms,
-                              .unsteady = totals->unsteady,
-                              .left_out = totals->left_out,
-                              .first_day = totals->first_day,
-                              .last_day = totals->last_day,
-                              .misses = row->misses,
-                              .back_runs = row->version == totals->version ? row->back_runs : 0,
-                              .first_link = row->first_link,
-                              .next_link = row->next_link};
+    checkfigures_row next = *row;
+    next.version = totals->version;
+    next.processor_ms = totals->processor_ms;
+    next.wait_ms = totals->wait_ms;
+    next.runs = totals->runs;
+    next.reds = totals->reds;
+    next.catches = totals->catches;
+    next.false_alarms = totals->false_alarms;
+    next.unsteady = totals->unsteady;
+    next.left_out = totals->left_out;
+    next.first_day = totals->first_day;
+    next.last_day = totals->last_day;
+    next.wait_timed = totals->wait_timed;
+    next.cpu_timed = totals->cpu_timed;
+    next.series = totals->series;
+    next.back_runs = begins_at(row, totals);
+    return next;
 }
 
 checkfigures_rc checkfigures_put(checkfigures_row *rows, uint32_t capacity, const checkfigures_totals *totals) {
@@ -45,7 +49,8 @@ checkfigures_rc checkfigures_put(checkfigures_row *rows, uint32_t capacity, cons
     before = rows[slot];
     next = next_of(&before, totals);
     if (memcmp(&before, &next, sizeof next) == 0) return CHECKFIGURES_REPEATED;
-    if (before.version == next.version && (results_fall(&before, totals) || costs_fall(&before, totals))) return CHECKFIGURES_SMALLER;
+    if (next.series < before.series) return CHECKFIGURES_OLD_SERIES;
+    if (goes_on(&before, totals) && counts_fall(&before, totals)) return CHECKFIGURES_SMALLER;
     rows[slot] = next;
     return before.version == 0 || before.version == next.version ? CHECKFIGURES_APPLIED : CHECKFIGURES_NEW_VERSION;
 }

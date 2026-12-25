@@ -8,6 +8,8 @@ c_library(
         "src/faultbook_guard.c",
         "src/faultbook_kind.c",
         "src/faultbook_open.c",
+        "src/faultbook_sweep.c",
+        "src/faultbook_work.c",
     ],
     headers = [
         "faultbook.h",
@@ -23,7 +25,24 @@ c_library(
     exported_deps = [":faultbook"],
 )
 
+c_library(
+    name = "faultbook_model",
+    srcs = [
+        "tests/faultbook_model.c",
+        "tests/faultbook_model_agrees.c",
+        "tests/faultbook_model_draw.c",
+    ],
+    headers = ["tests/faultbook_model.h"],
+    exported_deps = [":faultbook"],
+)
+
 c_test(name = "faultbook_r9_test", srcs = ["tests/faultbook_r9_test.c"], deps = [":faultbook_kit"])
+
+c_test(name = "faultbook_landing_test", srcs = ["tests/faultbook_landing_test.c"], deps = [":faultbook_kit"])
+
+c_test(name = "faultbook_back_test", srcs = ["tests/faultbook_back_test.c"], deps = [":faultbook_kit"])
+
+c_test(name = "faultbook_kind_test", srcs = ["tests/faultbook_kind_test.c"], deps = [":faultbook_kit"])
 
 c_test(name = "faultbook_r11_test", srcs = ["tests/faultbook_r11_test.c"], deps = [":faultbook_kit"])
 
@@ -31,4 +50,6 @@ c_test(name = "faultbook_return_test", srcs = ["tests/faultbook_return_test.c"],
 
 c_test(name = "faultbook_limits_test", srcs = ["tests/faultbook_limits_test.c"], deps = [":faultbook_kit"])
 
-c_fuzz(name = "faultbook_fuzz", srcs = ["tests/faultbook_fuzz.c"], deps = [":faultbook"])
+c_test(name = "faultbook_model_test", srcs = ["tests/faultbook_model_test.c"], deps = [":faultbook_model", "//lib/sim/simrng:simrng"])
+
+c_fuzz(name = "faultbook_fuzz", srcs = ["tests/faultbook_fuzz.c"], deps = [":faultbook_model"])

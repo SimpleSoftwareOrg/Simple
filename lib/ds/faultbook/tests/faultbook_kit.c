@@ -15,11 +15,23 @@ uint32_t faultbook_kit_try(faultbook *book, const faultbook_fact *fact) {
     return rc;
 }
 
+faultbook_item faultbook_kit_item(uint64_t seq) {
+    return (faultbook_item){.seq = seq, .cluster = 1, .epoch = 1};
+}
+
 faultbook_fact faultbook_kit_opening(uint64_t fault, uint64_t earlier) {
-    faultbook_fact fact = {.what = FAULTBOOK_OPENED, .fault = fault, .earlier = earlier, .day = FAULTBOOK_KIT_TODAY};
+    faultbook_fact fact = {.what = FAULTBOOK_OPENED, .fault = fault, .earlier = earlier, .item = faultbook_kit_item(fault)};
+    fact.project = FAULTBOOK_KIT_PROJECT;
     fact.writer = FAULTBOOK_KIT_WRITERS + fault;
     fact.seen = FAULTBOOK_SEEN_IN_PRODUCTION;
     fact.tree[0] = 1;
+    return fact;
+}
+
+faultbook_fact faultbook_kit_answer(uint64_t fault, uint64_t check, uint64_t made_in) {
+    faultbook_fact fact = {.what = FAULTBOOK_ANSWER_CHOSEN, .fault = fault, .answer = FAULTBOOK_NEW_CHECK, .check = check};
+    fact.answered = FAULTBOOK_KIT_ANSWERS + fault;
+    fact.item = faultbook_kit_item(made_in);
     return fact;
 }
 
@@ -34,33 +46,77 @@ uint32_t faultbook_kit_kind(faultbook *book, uint64_t fault, uint64_t kind) {
 }
 
 uint32_t faultbook_kit_choose(faultbook *book, uint64_t fault, faultbook_answer answer, uint64_t check) {
-    faultbook_fact fact = {.what = FAULTBOOK_ANSWER_CHOSEN, .fault = fault, .answer = answer, .check = check};
+    faultbook_fact fact = faultbook_kit_answer(fault, check, fault);
+    fact.answer = answer;
+    return faultbook_kit_try(book, &fact);
+}
+
+uint32_t faultbook_kit_choose_in(faultbook *book, uint64_t fault, uint64_t check, uint64_t made_in) {
+    faultbook_fact fact = faultbook_kit_answer(fault, check, made_in);
     return faultbook_kit_try(book, &fact);
 }
 
 uint32_t faultbook_kit_prove(faultbook *book, uint64_t fault, uint64_t check) {
-    faultbook_fact fact = {.what = FAULTBOOK_PROVEN, .fault = fault, .check = check, .day = FAULTBOOK_KIT_TODAY};
+    faultbook_fact fact = {.what = FAULTBOOK_PROVEN, .fault = fault, .check = check, .answered = FAULTBOOK_KIT_ANSWERS + fault};
     return faultbook_kit_try(book, &fact);
 }
 
-uint32_t faultbook_kit_excuse(faultbook *book, uint64_t fault, uint64_t yes, uint32_t until_day) {
-    faultbook_fact fact = {.what = FAULTBOOK_EXCUSED, .fault = fault, .yes = yes, .until_day = until_day};
-    fact.day = FAULTBOOK_KIT_TODAY;
+uint32_t faultbook_kit_excuse(faultbook *book, uint64_t fault, uint64_t yes, uint64_t until_us) {
+    faultbook_fact fact = {.what = FAULTBOOK_EXCUSED, .fault = fault, .yes = yes, .until_us = until_us};
+    fact.now_us = FAULTBOOK_KIT_NOW;
     return faultbook_kit_try(book, &fact);
 }
 
-uint32_t faultbook_kit_close(faultbook *book, uint64_t fault, uint32_t day) {
-    faultbook_fact fact = {.what = FAULTBOOK_ASKED_TO_CLOSE, .fault = fault, .day = day};
+uint32_t faultbook_kit_close(faultbook *book, uint64_t fault, uint64_t now_us) {
+    faultbook_fact fact = {.what = FAULTBOOK_ASKED_TO_CLOSE, .fault = fault, .now_us = now_us};
     return faultbook_kit_try(book, &fact);
 }
 
-uint32_t faultbook_kit_again(faultbook *book, uint64_t fault, uint32_t day) {
-    faultbook_fact fact = {.what = FAULTBOOK_OPENED_AGAIN, .fault = fault, .day = day};
+uint32_t faultbook_kit_again(faultbook *book, uint64_t fault, uint64_t now_us) {
+    faultbook_fact fact = {.what = FAULTBOOK_OPENED_AGAIN, .fault = fault, .now_us = now_us};
     return faultbook_kit_try(book, &fact);
 }
 
-uint32_t faultbook_kit_swept(faultbook *book, uint64_t kind) {
-    faultbook_fact fact = {.what = FAULTBOOK_SWEEP_FINISHED, .kind = kind};
+uint32_t faultbook_kit_none(faultbook *book, uint64_t fault, uint64_t yes) {
+    faultbook_fact fact = {.what = FAULTBOOK_WAS_NONE, .fault = fault, .yes = yes, .now_us = FAULTBOOK_KIT_NOW};
+    return faultbook_kit_try(book, &fact);
+}
+
+uint32_t faultbook_kit_double(faultbook *book, uint64_t fault, uint64_t other) {
+    faultbook_fact fact = {.what = FAULTBOOK_IS_A_DOUBLE, .fault = fault, .other = other, .now_us = FAULTBOOK_KIT_NOW};
+    return faultbook_kit_try(book, &fact);
+}
+
+uint32_t faultbook_kit_item_fact(faultbook *book, faultbook_what what, uint64_t item) {
+    faultbook_fact fact = {.what = what, .item = faultbook_kit_item(item)};
+    return faultbook_kit_try(book, &fact);
+}
+
+uint32_t faultbook_kit_wait(faultbook *book, uint64_t item) {
+    return faultbook_kit_item_fact(book, FAULTBOOK_ITEM_WAITS, item);
+}
+
+uint32_t faultbook_kit_land(faultbook *book, uint64_t item) {
+    faultbook_kit_item_fact(book, FAULTBOOK_ITEM_GOES_TO_LANDING, item);
+    return faultbook_kit_wait(book, item);
+}
+
+uint32_t faultbook_kit_back(faultbook *book, uint64_t item) {
+    return faultbook_kit_item_fact(book, FAULTBOOK_WORK_WENT_BACK, item);
+}
+
+uint32_t faultbook_kit_ended(faultbook *book, uint64_t item, faultbook_work work) {
+    faultbook_fact fact = {.what = FAULTBOOK_WORK_ENDED, .item = faultbook_kit_item(item), .work = work, .done = true};
+    return faultbook_kit_try(book, &fact);
+}
+
+uint32_t faultbook_kit_dropped(faultbook *book, uint64_t item, faultbook_work work) {
+    faultbook_fact fact = {.what = FAULTBOOK_WORK_ENDED, .item = faultbook_kit_item(item), .work = work};
+    return faultbook_kit_try(book, &fact);
+}
+
+uint32_t faultbook_kit_sweep(faultbook *book, faultbook_what what, uint32_t project, uint64_t now_us) {
+    faultbook_fact fact = {.what = what, .kind = FAULTBOOK_KIT_KIND, .project = project, .now_us = now_us};
     return faultbook_kit_try(book, &fact);
 }
 
@@ -73,5 +129,6 @@ uint32_t faultbook_kit_repair(faultbook *book, uint64_t fault, uint64_t kind, ui
 uint32_t faultbook_kit_guard(faultbook *book, uint64_t fault, uint64_t kind, uint64_t check) {
     faultbook_kit_repair(book, fault, kind, check);
     faultbook_kit_prove(book, fault, check);
-    return faultbook_kit_close(book, fault, FAULTBOOK_KIT_TODAY);
+    faultbook_kit_land(book, fault);
+    return faultbook_kit_close(book, fault, FAULTBOOK_KIT_NOW);
 }

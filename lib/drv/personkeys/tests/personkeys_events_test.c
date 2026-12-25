@@ -24,7 +24,7 @@ static size_t sealed_event(ctest_t *test) {
     static personkeys_kit_text name;
     personkeys_marks marks;
     CHECK(test, personkeys_kit_fresh());
-    CHECK_EQ_I64(test, personkeys_make(personkeys_kit_store(), personkeys_kit_person(7)), PERSONKEYS_OK);
+    CHECK_EQ_I64(test, personkeys_make(personkeys_kit_store(), personkeys_kit_person(7), PERSONKEYS_KIT_NOW), PERSONKEYS_OK);
     CHECK_EQ_I64(test, personkeys_kit_seal(personkeys_kit_person(7), PERSONSEAL_ADDRESS, ada_address, &address), PERSONKEYS_OK);
     CHECK_EQ_I64(test, personkeys_kit_seal(personkeys_kit_person(7), PERSONSEAL_NAME, ada_name, &name), PERSONKEYS_OK);
     CHECK_EQ_I64(test, personkeys_digests(personkeys_kit_store(), core_str_from_cstr(ada_address), &marks), PERSONKEYS_OK);

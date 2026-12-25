@@ -25,6 +25,7 @@ typedef enum {
     ACTTABLE_KIT_ASK_FOR_IT,
     ACTTABLE_KIT_STANDING_YES,
     ACTTABLE_KIT_NEW_PASSKEY,
+    ACTTABLE_KIT_WITHOUT_GUARD,
     ACTTABLE_KIT_ROWS
 } acttable_kit_place;
 
@@ -34,6 +35,7 @@ typedef struct acttable_kit_wanted {
 
 extern const acttable acttable_kit_table;
 extern const acttable_kit_wanted acttable_kit_whose_or_owner;
+extern const acttable_kit_wanted acttable_kit_whose_team_or_owner;
 extern const acttable_kit_wanted acttable_kit_team;
 extern const acttable_kit_wanted acttable_kit_owner;
 extern const acttable_kit_wanted acttable_kit_whose;

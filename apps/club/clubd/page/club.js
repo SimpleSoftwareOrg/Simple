@@ -42,6 +42,7 @@ let asking = false;
 let fresh = false;
 let again = false;
 let clock = "";
+let after = "";
 let failed = 0;
 let tries = 0;
 let retry = 0;
@@ -80,7 +81,7 @@ function address() {
   const wide = Math.min(Math.max(coarse() && innerHeight < FLAT ? Math.min(room, NARROW) : room, 200), 9999);
   const line = Math.min(Math.max(Math.round(wide / SIGN_WIDTH), 6), 80);
   const report = [...troubles].map((kind) => TROUBLE[kind]).sort().join(",");
-  return `/look?at=${location.pathname}&wide=${wide}&line=${line}&ground=${coarse() ? 1 : 0}${report ? `&trouble=${report}` : ""}`;
+  return `/look?at=${location.pathname}${after}&wide=${wide}&line=${line}&ground=${coarse() ? 1 : 0}${report ? `&trouble=${report}` : ""}`;
 }
 
 async function request(target) {
@@ -168,6 +169,7 @@ async function look() {
   if (asking || notes.cannot) return;
   asking = true;
   clearTimeout(retry);
+  const from = after;
   const asked = [...troubles];
   const line = setTimeout(() => byId("stage").classList.add("busy"), LINE_MS);
   const long = setTimeout(() => shown && say("wait", LONG), LONG_MS);
@@ -184,6 +186,12 @@ async function look() {
   } catch {
     refused(200);
   }
+  if (from !== after) look();
+}
+
+function listed(place) {
+  after = place;
+  look();
 }
 
 async function anew() {
@@ -222,6 +230,8 @@ function judged(error) {
 
 function acted({ action, error }) {
   if (action?.name === "_again") look();
+  if (action?.name === "_next") listed(`?after=${action.context.source}.${action.context.after}`);
+  if (action?.name === "_first") listed("");
   if (action?.name === "_signin") reload();
   if (action?.name === "_go./") location.assign("/");
   if (!error || error.code === "INVALID_ACTION") return;

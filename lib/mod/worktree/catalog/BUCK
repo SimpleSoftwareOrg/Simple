@@ -1,0 +1,109 @@
+load("@gate//rules:c.bzl", "c_embed", "c_fuzz", "c_library", "c_test")
+
+c_library(
+    name = "catalog",
+    srcs = ["worktree_catalog.c"],
+    headers = ["worktree_catalog.h"],
+    exported_deps = ["//lib/rt/evdecl:evdecl"],
+    visibility = ["PUBLIC"],
+)
+
+c_library(
+    name = "read",
+    srcs = [
+        "src/worktree_edit_rules.c",
+        "src/worktree_rules.c",
+        "src/worktree_texts.c",
+    ],
+    headers = [
+        "src/worktree_rules.h",
+        "worktree_read.h",
+    ],
+    deps = ["//lib/base/core:core", "//lib/ds/treerows:treerows"],
+    exported_deps = [":catalog", "//lib/rt/evcontract:evcontract"],
+    visibility = ["PUBLIC"],
+)
+
+c_library(
+    name = "wsbook_book",
+    srcs = ["src/wsbook_book.c"],
+    headers = ["wsbook_book.h"],
+    exported_deps = [":catalog"],
+    visibility = ["PUBLIC"],
+)
+
+c_library(
+    name = "wsedit_book",
+    srcs = ["src/wsedit_book.c"],
+    headers = ["wsedit_book.h"],
+    exported_deps = [":catalog"],
+    visibility = ["PUBLIC"],
+)
+
+c_embed(name = "worktree_lock", src = "worktree.lock", symbol = "worktree_lock", max_bytes = 65536)
+
+c_embed(
+    name = "worktree_stories",
+    src = "tests/worktree_stories.txt",
+    symbol = "worktree_stories",
+    max_bytes = 131072,
+    visibility = ["PUBLIC"],
+)
+
+c_test(
+    name = "worktree_lock_test",
+    srcs = ["tests/worktree_lock_test.c"],
+    deps = [":catalog", ":worktree_lock", "//lib/rt/evcat:evcat"],
+)
+
+c_test(
+    name = "worktree_rows_test",
+    srcs = ["tests/worktree_rows_test.c"],
+    deps = [":catalog", "//lib/mod/nodework/catalog:catalog", "//lib/rt/evcat:evcat"],
+)
+
+c_test(
+    name = "worktree_codes_test",
+    srcs = ["tests/worktree_codes_test.c"],
+    deps = [":catalog", "//lib/ds/treerows:treerows", "//lib/fmt/rowedit:rowedit"],
+)
+
+c_test(
+    name = "worktree_payload_test",
+    srcs = ["tests/worktree_payload_test.c"],
+    deps = [":catalog", "//lib/rt/evcat:evcat"],
+)
+
+c_test(
+    name = "worktree_read_test",
+    srcs = ["tests/worktree_read_test.c"],
+    deps = [":read", "//lib/rt/evcat:evcat"],
+)
+
+c_test(
+    name = "worktree_rules_test",
+    srcs = ["tests/worktree_rules_test.c"],
+    deps = [":read", "//lib/rt/evcat:evcat"],
+)
+
+c_test(
+    name = "worktree_edit_rules_test",
+    srcs = ["tests/worktree_edit_rules_test.c"],
+    deps = [":read", "//lib/rt/evcat:evcat"],
+)
+
+c_test(
+    name = "worktree_stories_test",
+    srcs = ["tests/worktree_stories_test.c"],
+    deps = [":read", ":worktree_stories", "//lib/base/core:core", "//lib/rt/evcat:evcat"],
+)
+
+c_test(name = "wsbook_book_test", srcs = ["tests/wsbook_book_test.c"], deps = [":wsbook_book"])
+
+c_test(name = "wsedit_book_test", srcs = ["tests/wsedit_book_test.c"], deps = [":wsedit_book"])
+
+c_fuzz(
+    name = "worktree_read_fuzz",
+    srcs = ["tests/worktree_read_fuzz.c"],
+    deps = [":read", "//lib/rt/evcat:evcat"],
+)

@@ -29,6 +29,11 @@ typedef struct words_noun {
     const char *many;
 } words_noun;
 
+typedef struct words_span {
+    int64_t start_utc;
+    int64_t end_utc;
+} words_span;
+
 size_t words_date_text(int64_t day, char *place, size_t capacity);
 size_t words_month_text(int64_t day, char *place, size_t capacity);
 size_t words_time_text(int64_t utc, int32_t base_offset_s, char *place, size_t capacity);
@@ -41,7 +46,8 @@ size_t words_day_text(int64_t day, char *place, size_t capacity);
 size_t words_long_day_text(int64_t day, char *place, size_t capacity);
 const char *words_near_day(int64_t day, int64_t today);
 int32_t words_shown_day(int64_t now_utc, int32_t base_offset_s);
-const char *words_near_start(int64_t start_utc, int64_t now_utc, int32_t base_offset_s);
+int32_t words_span_day(words_span span, int64_t now_utc, int32_t base_offset_s);
+const char *words_near_span(words_span span, int64_t now_utc, int32_t base_offset_s);
 
 void words_put_date(rows *builder, uint8_t key, int64_t day);
 void words_put_month(rows *builder, uint8_t key, int64_t day);

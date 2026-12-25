@@ -72,12 +72,18 @@ static const publications_record *message_of(const post_stand_source *source, co
     return newest;
 }
 
+static bool has_no_place(const post_stand_source *source, const post_stand *stand) {
+    const uint8_t *post_id = source->entry->post_id;
+    if (posting_content_waits_for_its_place(source->content, post_id)) return true;
+    return stand->record == NULL && posting_content_goes_nowhere(source->content, post_id);
+}
+
 static void note_no_message(const post_stand_source *source, const post_stand *stand, uint8_t *value) {
     const uint8_t may_be = POST_STEP_RECORD_OUT | POST_STEP_RECORD_LOST | POST_STEP_RECORD_JOB;
     const bool is_out = (value[POST_STEP_RECORD] & may_be) != 0;
     value[POST_STEP_MESSAGE] = is_out ? POST_STEP_MESSAGE_MAYBE : POST_STEP_MESSAGE_NONE;
     value[POST_STEP_WANTED] = value[POST_STEP_TEXT] == POST_STEP_TEXT_APPROVED ? POST_STEP_WANTED_NEWER : POST_STEP_WANTED_NOTHING;
-    if (stand->record == NULL && posting_content_goes_nowhere(source->content, source->entry->post_id)) value[POST_STEP_PLACE] = POST_STEP_PLACE_NONE;
+    if (has_no_place(source, stand)) value[POST_STEP_PLACE] = POST_STEP_PLACE_NONE;
 }
 
 post_stand post_stand_of(const post_stand_source *source) {

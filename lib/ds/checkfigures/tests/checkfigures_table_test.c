@@ -52,9 +52,9 @@ static void t_a_check_has_a_row_for_each_corner(ctest_t *test) {
     CHECK_EQ_U64(test, checkfigures_count(rows, ROWS), 3);
     CHECK_EQ_U64(test, checkfigures_kit_look().misses, 1);
     CHECK_EQ_U64(test, checkfigures_kit_look().back_runs, 400);
-    CHECK_EQ_U64(test, checkfigures_kit_row(CHECKFIGURES_KIT_CHECK, UINT32_MAX).misses, 0);
-    CHECK_EQ_U64(test, checkfigures_kit_row(CHECKFIGURES_KIT_CHECK, UINT32_MAX).back_runs, 0);
-    CHECK_EQ_U64(test, checkfigures_kit_row(CHECKFIGURES_KIT_CHECK + 1, CHECKFIGURES_KIT_CORNER).misses, 0);
+    CHECK_EQ_U64(test, rows[1].misses, 0);
+    CHECK_EQ_U64(test, rows[1].back_runs, 0);
+    CHECK_EQ_U64(test, rows[2].misses, 0);
     CHECK(test, checkfigures_find(rows, ROWS, CHECKFIGURES_KIT_CHECK, 0) == NULL);
     CHECK(test, checkfigures_find(rows, ROWS, 0, 0) == NULL);
 }

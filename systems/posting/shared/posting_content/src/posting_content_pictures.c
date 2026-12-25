@@ -13,41 +13,22 @@ core_str_t posting_content_image_base(const posting_content_state *state) {
 }
 
 posting_pictures_list posting_content_pictures_of(const posting_content_state *state, const uint8_t event_id[EDITORIAL_ID_BYTES]) {
-    const posting_content_event *event;
-    uint32_t slot;
-    if (posting_approval_has_no_event(event_id)) return posting_pictures_of(&state->pictures, event_id);
-    slot = pc_find_event(state, event_id);
-    if (slot == PC_NO_SLOT) return (posting_pictures_list){.count = 0};
-    event = &state->events[slot];
-    if (event->has_images == 0 || event->images_count > CALENDAR_IMAGES_MAX) return (posting_pictures_list){.count = 0};
-    return (posting_pictures_list){.images = event->images, .count = event->images_count};
+    const posting_send_facts facts = pc_facts_of(state, 0);
+    return posting_send_pictures_of(&facts, event_id);
 }
 
 bool posting_content_picture_out(const posting_content_state *state, const posting_content_picture *picture,
                                  posting_route_address *dest) {
-    posting_route_picture item = {.base = posting_content_image_base(state), .stored = picture->stored};
-    uint8_t channel = posting_approval_has_no_event(picture->event_id) ? 0u : picture->channel;
-    memset(dest, 0, sizeof *dest);
-    return posting_pictures_under_base(item.base, item.stored) && posting_route_outgoing(&state->places, channel, &item, dest);
+    const posting_send_facts facts = pc_facts_of(state, picture->channel);
+    return posting_send_picture_out(&facts, picture, dest);
 }
 
 bool posting_content_picture_count(const posting_content_state *state, const uint8_t post_id[EDITORIAL_ID_BYTES],
                                    posting_content_pictures *dest) {
     uint32_t slot = pc_find_post(state, post_id);
-    core_str_t urls[EDITORIAL_IMAGES_MAX];
-    posting_content_picture picture;
-    posting_route_address address;
-    const posting_content_post *post;
     if (slot == PC_NO_SLOT) return false;
-    post = &state->posts[slot];
-    dest->named = post->image_count;
-    dest->ready = 0;
-    picture = (posting_content_picture){.event_id = post->event_id, .channel = post->channel};
-    posting_pictures_addresses(posting_content_pictures_of(state, post->event_id), post->images, post->image_count, urls);
-    for (size_t index = 0; index < EDITORIAL_IMAGES_MAX; index++) {
-        picture.stored = urls[index];
-        if (posting_content_picture_out(state, &picture, &address)) dest->ready += 1u;
-    }
+    const posting_send_facts facts = pc_facts_of(state, state->posts[slot].channel);
+    posting_send_count_pictures(&facts, &state->posts[slot], dest);
     return true;
 }
 

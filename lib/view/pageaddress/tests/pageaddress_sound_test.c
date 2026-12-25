@@ -121,6 +121,22 @@ static void t_rows_that_are_each_others_parent_are_a_circle(ctest_t *test) {
     CHECK_EQ_I64(test, PAGEADDRESS_CIRCLE, 7);
 }
 
+static void t_the_row_at_fault_is_named(ctest_t *test) {
+    static pageaddress_row rows[3];
+    uint16_t bad = 9;
+    rows[0] = (pageaddress_row){"zero", "/a", "one", "t", "h", 0, 0};
+    rows[1] = (pageaddress_row){"one", "/b", "gone", "t", "h", 0, 0};
+    CHECK_EQ_I64(test, pageaddress_sound(rows, 2, &bad), PAGEADDRESS_NO_PARENT);
+    CHECK_EQ_U64(test, bad, 1);
+    rows[1].parent = "one";
+    CHECK_EQ_I64(test, pageaddress_sound(rows, 2, &bad), PAGEADDRESS_CIRCLE);
+    CHECK_EQ_U64(test, bad, 1);
+    rows[1].parent = "two";
+    rows[2] = (pageaddress_row){"two", "/c", "one", "t", "h", 0, 0};
+    CHECK_EQ_I64(test, pageaddress_sound(rows, 3, &bad), PAGEADDRESS_CIRCLE);
+    CHECK_EQ_U64(test, bad, 1);
+}
+
 static void t_a_row_needs_its_texts_and_known_names(ctest_t *test) {
     static pageaddress_row rows[2];
     uint16_t bad = 0;
@@ -177,6 +193,7 @@ CTEST_SUITE("pageaddress_sound",
     { "a_reserved_path_stops_the_table", t_a_reserved_path_stops_the_table },
     { "a_pattern_of_another_form_is_refused", t_a_pattern_of_another_form_is_refused },
     { "every_parent_exists", t_every_parent_exists },
+    { "the_row_at_fault_is_named", t_the_row_at_fault_is_named },
     { "rows_that_are_each_others_parent_are_a_circle", t_rows_that_are_each_others_parent_are_a_circle },
     { "a_row_needs_its_texts_and_known_names", t_a_row_needs_its_texts_and_known_names },
     { "the_longest_path_is_at_most_128_bytes", t_the_longest_path_is_at_most_128_bytes },

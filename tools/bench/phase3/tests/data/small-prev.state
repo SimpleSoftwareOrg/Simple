@@ -89,8 +89,8 @@ state house cases.due 8b29d86614158c7a
 state posting posting.content 7c921073e7d4c2ca
 state posting editorial.posts 3af0a1356d7af9e0
 state posting editorial.publications f4602288e17cd8f9
-state posting editorial.schedule 3b3870ceb50d5a09
-state posting editorial.rules 874ccd669dab1cf0
+state posting editorial.schedule f2d7d5a6b8e7941a
+state posting editorial.rules 704246a744b99d7c
 state posting editorial.drafting 9b195d9934a5b71e
 state posting editorial.posting_access 57ad9ed0b75c4a91
 state posting editorial.posting_alerts 00cfa48034c4f450

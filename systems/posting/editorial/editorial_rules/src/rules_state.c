@@ -98,6 +98,8 @@ uint8_t rules_apply_quiet_date_remove(rules_state *state, const rules_quiet_date
     last = state->quiet_count - 1u;
     state->quiet_dates[found] = state->quiet_dates[last];
     state->quiet_dates[last] = 0;
+    state->date_quiet_at[found] = state->date_quiet_at[last];
+    state->date_quiet_at[last] = 0;
     state->quiet_count = last;
     return RULES_OK;
 }

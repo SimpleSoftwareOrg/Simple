@@ -106,6 +106,20 @@ static void t_a_yes_ends_after_ten_minutes(ctest_t *test) {
     CHECK(test, acts_bench_row(act) == NULL);
 }
 
+static void t_a_fault_without_its_guard_ends_like_every_other_act(ctest_t *test) {
+    acts_asked event = acts_bench_question(ACTS_FAULT_WITHOUT_GUARD, ACTS_PART_QUESTIONS, 1);
+    uint64_t act;
+    event.until_us = INT64_MAX;
+    CHECK(test, acts_bench_open_with_people());
+    act = acts_bench_ask(&event);
+    CHECK_EQ_I64(test, acts_bench_row(act)->until_us, acts_bench_t0 + acts_bench_week_us);
+    CHECK(test, acts_bench_agree(act, ANNA, acts_bench_t0) && acts_bench_agreed(act));
+    CHECK_EQ_I64(test, acts_bench_row(act)->until_us, acts_bench_t0 + 10 * acts_bench_minute_us);
+    event.reference = 2;
+    event.until_us = acts_bench_t0 + 1;
+    CHECK_EQ_I64(test, acts_bench_row(acts_bench_ask(&event))->until_us, acts_bench_t0 + 1);
+}
+
 static void t_a_yes_in_the_last_minute_has_its_ten_minutes(ctest_t *test) {
     int64_t yes_us = acts_bench_t0 + acts_bench_week_us - acts_bench_minute_us;
     uint64_t act = one_open_act();
@@ -253,6 +267,7 @@ CTEST_SUITE("acts_yes", {"silence_ends_as_no", t_silence_ends_as_no},
             {"a_yes_works_once", t_a_yes_works_once},
             {"a_second_yes_does_not_make_the_first_last_longer", t_a_second_yes_does_not_make_the_first_last_longer},
             {"a_yes_ends_after_ten_minutes", t_a_yes_ends_after_ten_minutes},
+            {"a_fault_without_its_guard_ends_like_every_other_act", t_a_fault_without_its_guard_ends_like_every_other_act},
             {"a_yes_in_the_last_minute_has_its_ten_minutes", t_a_yes_in_the_last_minute_has_its_ten_minutes},
             {"two_askers_with_the_same_reference_hear_only_their_own_answer",
              t_two_askers_with_the_same_reference_hear_only_their_own_answer},

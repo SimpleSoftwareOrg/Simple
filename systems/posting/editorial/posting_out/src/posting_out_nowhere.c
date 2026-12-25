@@ -30,6 +30,11 @@ bool posting_content_has_no_place(const posting_content_state *state, const uint
     return true;
 }
 
+bool posting_content_waits_for_its_place(const posting_content_state *state, const uint8_t post_id[EDITORIAL_ID_BYTES]) {
+    posting_content_approval found;
+    return placeless(state, post_id, &found) != NULL && found.approve_again != 0 && found.place_moved != 0;
+}
+
 bool posting_content_goes_nowhere(const posting_content_state *state, const uint8_t post_id[EDITORIAL_ID_BYTES]) {
     posting_content_approval found;
     const posting_content_post *post = placeless(state, post_id, &found);

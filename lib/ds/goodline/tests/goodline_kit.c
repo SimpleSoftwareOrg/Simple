@@ -63,6 +63,18 @@ goodline_rc goodline_kit_withdraw(goodline *line, uint32_t landing) {
     return goodline_apply(line, &(goodline_fact){.kind = GOODLINE_WITHDRAWN, .landing = landing});
 }
 
+goodline_rc goodline_kit_outside(goodline *line, uint32_t number) {
+    goodline_fact fact = {.kind = GOODLINE_LATEST_MOVED, .landing = number, .time_s = GOODLINE_KIT_TIME + line->newest, .repair = true};
+    memcpy(fact.tree, &number, sizeof number);
+    return goodline_apply(line, &fact);
+}
+
+goodline_rc goodline_kit_good(goodline *line, uint32_t number, uint8_t sign) {
+    goodline_fact fact = {.kind = GOODLINE_GOOD_MOVED, .landing = number, .tree = {[GOODLINE_TREE_BYTES - 1] = sign}};
+    memcpy(fact.tree, &number, sizeof number);
+    return goodline_apply(line, &fact);
+}
+
 goodline_mark goodline_kit_of(const goodline *line, uint32_t check) {
     for (uint32_t index = 0; index < GOODLINE_MARKS; index++) {
         if (line->marks[index].state != GOODLINE_FREE && line->marks[index].check == check) return line->marks[index];

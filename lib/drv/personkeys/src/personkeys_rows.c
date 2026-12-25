@@ -24,6 +24,10 @@ static void owner_put(uint8_t bytes[PERSONKEYS_ID_BYTES], personkeys_owner owner
     personkeys_number_put(bytes + 1, sizeof owner.number, owner.number);
 }
 
+personkeys_owner personkeys_owner_of(const uint8_t bytes[PERSONKEYS_ID_BYTES]) {
+    return (personkeys_owner){.number = personkeys_number(bytes + 1, sizeof(uint32_t)), .sort = bytes[0]};
+}
+
 size_t personkeys_place(const personkeys *store, personkeys_owner owner) {
     uint8_t wanted[PERSONKEYS_ID_BYTES];
     size_t first = 0;
@@ -64,6 +68,7 @@ personkeys_row *personkeys_insert(personkeys *store, size_t place, personkeys_ow
     memset(row, 0, sizeof *row);
     owner_put(row->owner, owner);
     store->count++;
+    if (personkeys_waits(row) && owner.number > store->last_waiting) store->last_waiting = owner.number;
     return row;
 }
 
@@ -74,18 +79,23 @@ void personkeys_drop(personkeys *store, size_t place) {
     mbedtls_platform_zeroize(&store->book.rows[store->count], sizeof *row);
 }
 
-personkeys_rc personkeys_bury(personkeys *store, personkeys_owner owner) {
+static void date_put(personkeys *store, personkeys_row *row, uint32_t day) {
+    if (personkeys_waits(row)) personkeys_number_put(row->day, sizeof row->day, day);
+    store->settled = false;
+}
+
+personkeys_rc personkeys_bury(personkeys *store, personkeys_owner owner, uint32_t day) {
     size_t place = personkeys_place(store, owner);
     if (!personkeys_at(store, place, owner)) {
+        if (personkeys_passed(store, owner)) return PERSONKEYS_OK;
         if (personkeys_full(store, owner.sort)) return PERSONKEYS_E_FULL;
-        (void)personkeys_insert(store, place, owner);
-        store->settled = false;
+        date_put(store, personkeys_insert(store, place, owner), day);
         return PERSONKEYS_OK;
     }
     personkeys_row *row = &store->book.rows[place];
     if (row->versions == 0u) return PERSONKEYS_OK;
     mbedtls_platform_zeroize(row->keys, sizeof row->keys);
     row->versions = 0;
-    store->settled = false;
+    date_put(store, row, day);
     return PERSONKEYS_OK;
 }

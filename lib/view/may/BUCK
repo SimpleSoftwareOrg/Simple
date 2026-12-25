@@ -1,0 +1,43 @@
+load("@gate//rules:c.bzl", "c_fuzz", "c_library", "c_test")
+
+c_library(
+    name = "may",
+    srcs = [
+        "src/may_check.c",
+        "src/may_decide.c",
+        "src/may_holds.c",
+        "src/may_people.c",
+        "src/may_rows.c",
+    ],
+    headers = [
+        "may.h",
+        "src/may_internal.h",
+    ],
+    deps = ["//lib/mod/call/catalog:catalog"],
+    exported_deps = ["//lib/base/core:core"],
+    visibility = ["PUBLIC"],
+)
+
+c_library(
+    name = "kit",
+    srcs = ["tests/may_kit.c"],
+    headers = ["tests/may_kit.h"],
+    deps = ["//lib/mod/call/catalog:catalog"],
+    exported_deps = [":may"],
+)
+
+c_test(name = "may_cells_test", srcs = ["tests/may_cells_test.c"], deps = [":may", ":kit", "//lib/mod/call/catalog:catalog"])
+
+c_test(name = "may_decide_test", srcs = ["tests/may_decide_test.c"], deps = [":may", ":kit", "//lib/mod/call/catalog:catalog"])
+
+c_test(name = "may_or_test", srcs = ["tests/may_or_test.c"], deps = [":may", ":kit"])
+
+c_test(name = "may_holds_test", srcs = ["tests/may_holds_test.c"], deps = [":may", ":kit", "//lib/mod/call/catalog:catalog"])
+
+c_test(name = "may_argument_test", srcs = ["tests/may_argument_test.c"], deps = [":may", ":kit"])
+
+c_test(name = "may_people_test", srcs = ["tests/may_people_test.c"], deps = [":may", ":kit"])
+
+c_test(name = "may_check_test", srcs = ["tests/may_check_test.c"], deps = [":may", ":kit"])
+
+c_fuzz(name = "may_fuzz", srcs = ["tests/may_fuzz.c"], deps = [":may", ":kit"])

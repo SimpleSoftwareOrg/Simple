@@ -41,14 +41,14 @@ static const acts_accepted least_accepted = {.until_us = 1, .act = 1, .person = 
 static const acts_not_counted least_not_counted = {.act = 1, .person = 1, .why = 1, .asking_part = 1};
 
 static const acts_asked most_asked = {.until_us = INT64_MAX, .reference = UINT64_MAX, .asker = UINT32_MAX,
-    .whose = UINT32_MAX, .kind = 11, .text_bytes = 2048, .scope_bytes = 128, .asker_class = 3, .asking_part = 5};
+    .whose = UINT32_MAX, .kind = 12, .text_bytes = 2048, .scope_bytes = 128, .asker_class = 3, .asking_part = 5};
 static const acts_agreed most_agreed = {.act = INT64_MAX, .reference = UINT64_MAX, .person = UINT32_MAX, .key = UINT32_MAX,
     .random_bytes = 32, .asking_part = 5, .device_bytes = 256, .client_bytes = 1024, .signature_bytes = 72};
 static const acts_ended most_ended = {.act = INT64_MAX, .reference = UINT64_MAX, .by_person = UINT32_MAX, .how = 5,
     .asking_part = 5};
 
 static const acts_accepted most_accepted = {.until_us = INT64_MAX, .act = INT64_MAX, .reference = UINT64_MAX,
-    .asker = UINT32_MAX, .whose = UINT32_MAX, .person = UINT32_MAX, .kind = 11, .asker_class = 3, .asking_part = 5,
+    .asker = UINT32_MAX, .whose = UINT32_MAX, .person = UINT32_MAX, .kind = 12, .asker_class = 3, .asking_part = 5,
     .agreed = INT64_MAX, .key = UINT32_MAX};
 static const acts_not_counted most_not_counted = {.act = INT64_MAX, .reference = UINT64_MAX, .person = UINT32_MAX, .why = 6,
     .asking_part = 5};
@@ -69,7 +69,7 @@ static const good_case good_cases[] = {
 static const bad_case bad_cases[] = {
     {&acts_asked_entry, offsetof(acts_asked, until_us), 8, 0},
     {&acts_asked_entry, offsetof(acts_asked, kind), 2, 0},
-    {&acts_asked_entry, offsetof(acts_asked, kind), 2, 12},
+    {&acts_asked_entry, offsetof(acts_asked, kind), 2, 13},
     {&acts_asked_entry, offsetof(acts_asked, text_bytes), 2, 0},
     {&acts_asked_entry, offsetof(acts_asked, text_bytes), 2, 2049},
     {&acts_asked_entry, offsetof(acts_asked, scope_bytes), 2, 129},
@@ -102,7 +102,7 @@ static const bad_case bad_cases[] = {
     {&acts_accepted_entry, offsetof(acts_accepted, act), 8, (uint64_t)INT64_MAX + 1u},
     {&acts_accepted_entry, offsetof(acts_accepted, person), 4, 0},
     {&acts_accepted_entry, offsetof(acts_accepted, kind), 2, 0},
-    {&acts_accepted_entry, offsetof(acts_accepted, kind), 2, 12},
+    {&acts_accepted_entry, offsetof(acts_accepted, kind), 2, 13},
     {&acts_accepted_entry, offsetof(acts_accepted, asker_class), 1, 0},
     {&acts_accepted_entry, offsetof(acts_accepted, asker_class), 1, 4},
     {&acts_accepted_entry, offsetof(acts_accepted, asking_part), 1, 0},
@@ -272,7 +272,7 @@ static void t_the_largest_events_stay_below_the_event_limit(ctest_t *test) {
     CHECK(test, evcat_payload_max(&acts_agreed_entry) < EV_MAX_PAYLOAD_BYTES);
 }
 
-static void t_kinds_of_act_keep_their_numbers(ctest_t *test) {
+static void t_the_numbers_of_the_old_kinds_are_the_same(ctest_t *test) {
     CHECK_EQ_U64(test, ACTS_NEW_VERSION, 1);
     CHECK_EQ_U64(test, ACTS_KEY, 2);
     CHECK_EQ_U64(test, ACTS_MACHINE_IN, 3);
@@ -284,6 +284,29 @@ static void t_kinds_of_act_keep_their_numbers(ctest_t *test) {
     CHECK_EQ_U64(test, ACTS_MONEY_LIMIT, 9);
     CHECK_EQ_U64(test, ACTS_PAPER_OPENER, 10);
     CHECK_EQ_U64(test, ACTS_INTO_TEAM, 11);
+}
+
+static evcat_validity verdict_of_asked(uint16_t kind) {
+    acts_asked asked = least_asked;
+    const good_case question = {&acts_asked_entry, &asked, 64, 1};
+    asked.kind = kind;
+    return verdict(&acts_asked_entry, put(&question));
+}
+
+static evcat_validity verdict_of_accepted(uint16_t kind) {
+    acts_accepted accepted = least_accepted;
+    const good_case answer = {&acts_accepted_entry, &accepted, 88, 0};
+    accepted.kind = kind;
+    return verdict(&acts_accepted_entry, put(&answer));
+}
+
+static void t_twelve_kinds_pass_in_both_entries_and_no_more(ctest_t *test) {
+    CHECK_EQ_U64(test, ACTS_FAULT_WITHOUT_GUARD, 12);
+    for (uint16_t kind = 0; kind <= 14; kind++) {
+        evcat_validity wanted = kind >= 1 && kind <= 12 ? EVCAT_VALID : EVCAT_OUT_OF_RANGE;
+        CHECK_EQ_I64(test, verdict_of_asked(kind), wanted);
+        CHECK_EQ_I64(test, verdict_of_accepted(kind), wanted);
+    }
 }
 
 static void t_codes_keep_their_numbers(ctest_t *test) {
@@ -319,5 +342,6 @@ CTEST_SUITE("acts_payload",
             {"a_yes_is_consumed_and_not_only_recorded", t_a_yes_is_consumed_and_not_only_recorded},
             {"the_reference_into_a_team_is_person_then_project", t_the_reference_into_a_team_is_person_then_project},
             {"the_largest_events_stay_below_the_event_limit", t_the_largest_events_stay_below_the_event_limit},
-            {"kinds_of_act_keep_their_numbers", t_kinds_of_act_keep_their_numbers},
+            {"the_numbers_of_the_old_kinds_are_the_same", t_the_numbers_of_the_old_kinds_are_the_same},
+            {"twelve_kinds_pass_in_both_entries_and_no_more", t_twelve_kinds_pass_in_both_entries_and_no_more},
             {"codes_keep_their_numbers", t_codes_keep_their_numbers})

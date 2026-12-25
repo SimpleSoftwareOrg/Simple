@@ -1,3 +1,4 @@
+#include <stdbool.h>
 #include <stdint.h>
 
 #include "lib/base/core/buf.h"
@@ -64,9 +65,15 @@ int32_t words_shown_day(int64_t now_utc, int32_t base_offset_s) {
     return now_utc < eutime_local_to_utc(day, WORDS_NIGHT_OVER_S, base_offset_s) ? day - 1 : day;
 }
 
-const char *words_near_start(int64_t start_utc, int64_t now_utc, int32_t base_offset_s) {
-    int32_t night = eutime_night(start_utc, base_offset_s);
+int32_t words_span_day(words_span span, int64_t now_utc, int32_t base_offset_s) {
+    bool running = span.start_utc <= now_utc && now_utc < span.end_utc;
+    return words_shown_day(running ? now_utc : span.start_utc, base_offset_s);
+}
+
+const char *words_near_span(words_span span, int64_t now_utc, int32_t base_offset_s) {
+    int32_t day = words_span_day(span, now_utc, base_offset_s);
     int32_t shown = words_shown_day(now_utc, base_offset_s);
-    if (night != shown) return words_near_day(night, shown);
-    return start_utc < eutime_local_to_utc(night, WORDS_EVENING_FROM_S, base_offset_s) ? "Today" : "Tonight";
+    int32_t first = words_shown_day(span.start_utc, base_offset_s);
+    if (day != shown) return words_near_day(day, shown);
+    return span.start_utc < eutime_local_to_utc(first, WORDS_EVENING_FROM_S, base_offset_s) ? "Today" : "Tonight";
 }

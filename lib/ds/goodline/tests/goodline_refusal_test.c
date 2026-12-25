@@ -141,7 +141,7 @@ static void t_only_an_answer_can_be_withdrawn(ctest_t *test) {
 static void t_a_fact_without_a_kind(ctest_t *test) {
     begin();
     refused(test, goodline_apply(&g_line, &(goodline_fact){.kind = GOODLINE_NO_FACT}), GOODLINE_UNKNOWN_FACT);
-    refused(test, goodline_apply(&g_line, &(goodline_fact){.kind = (goodline_kind)(GOODLINE_WITHDRAWN + 1)}), GOODLINE_UNKNOWN_FACT);
+    refused(test, goodline_apply(&g_line, &(goodline_fact){.kind = (goodline_kind)(GOODLINE_GOOD_MOVED + 1)}), GOODLINE_UNKNOWN_FACT);
     refused(test, goodline_apply(&g_line, &(goodline_fact){.kind = (goodline_kind)NO_KIND}), GOODLINE_UNKNOWN_FACT);
 }
 

@@ -25,8 +25,8 @@ Each line has four words parted by one space and ends with a line feed. There ar
 | `KIND FAMILY NUMBER NAME` | one entry; `KIND` is `block`, `page`, `setting` or `source` |
 
 A name is 1 to 24 bytes, a lower-case letter and then lower-case letters, digits or `_`, without `__`. The name of a `source` may be
-several such names parted by dots (`pos.list_products`), at most 24 bytes together. No block and no page is named `new`, `first` or
-`all`, or begins with `my_`, `list_`, `all_` or `club_`; no block is named `menu`, which is a page, and no block ends in `_` and a
+several such names parted by dots (`pos.list_products`), at most 24 bytes together. No block and no page is named `new`, `first`,
+`all` or `list`, or begins with `my_`, `list_`, `all_` or `club_`; no block is named `menu`, which is a page, and no block ends in `_` and a
 digit, which marks a copy. A number is 1 to 65,535 without
 a leading zero. At most 16 `family` lines and 512 entries; the file is at most 32,768 bytes. Ranges of two `family` lines never overlap, also those
 of one family. Within one kind, a number and a name stand once. A number lies in one of the ranges of its family.

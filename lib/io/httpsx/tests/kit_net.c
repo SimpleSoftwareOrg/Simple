@@ -20,6 +20,7 @@ typedef struct net_t {
     kit_conn_t how[KIT_ADDRS];
     kit_identity_t id[KIT_ADDRS];
     uint32_t lookups;
+    uint64_t lookup_ms;
     uint8_t attempt[KIT_ATTEMPTS];
     uint32_t n_attempts;
     bool open[FD_MAX];
@@ -100,6 +101,11 @@ uint64_t kit_now(void)
     return g.now;
 }
 
+void kit_lookup_takes(uint64_t millis)
+{
+    g.lookup_ms = millis;
+}
+
 uint32_t kit_lookups(void)
 {
     return g.lookups;
@@ -154,6 +160,7 @@ static int64_t net_resolve(void *ctx, const char *host, pnet_addr_t *out, size_t
     size_t i;
     (void) ctx;
     g.lookups++;
+    g.now += g.lookup_ms;
     if (d == NULL || d->n > cap) {
         return -ENOENT;
     }

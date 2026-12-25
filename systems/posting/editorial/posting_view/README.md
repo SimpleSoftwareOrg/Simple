@@ -66,6 +66,9 @@ The reply buffer and the picture lines are in `../posting_lines`, the words that
   disabled or switched off by then; only `withdraw` stops it, and its row says so. Every other row names the delay up to which the post still goes
   out (the missed limit). Past that limit, or when the event has begun, it promises nothing more: `action=withdraw post_id=<hex>`. A correction or
   a deletion whose call has started and not left has no row.
+  A planned post whose day became quiet after it got its time has a row with `reason=its day became a quiet day after its time was set`
+  and `action=withdraw post_id=<hex>`; it does not go out on that day, but it may be scheduled for a day that is not quiet.
+  A post that was due already is not held. When it waits for another reason, its row ends with `quiet_day=today became a quiet day, ...`.
   The message of a withdrawn post that Simple cannot delete now, because the channel is disabled, off, stopped or wants a pause, has its row too:
   `state=the message is still online, its deletion waits: <why> action=resolve pub_id=<hex> do=...`, or `action=none` during a pause. A
   correction during a pause reads `state=waits, the channel asked for a pause`. `alerts` has the same deletion as `kind=pub_attention`, unless
@@ -96,7 +99,7 @@ The reply buffer and the picture lines are in `../posting_lines`, the words that
 - `where`: lists channels, post states, publication states, and live addresses for one event, sorted by channel,
   language, and `post_id`. A live publication whose channel cannot be asked per `posting.content` prints
   `watch=unwatched (channel cannot be asked)`. `show` and `where` print `confirmed=` only for a channel that Simple can look at
-  (`../posting_facts/src/posting_facts_seen.c`); a live one with `confirmed=0` says `note=in review by Google, not yet seen online`
+  (`src/posting_view_seen.c`); a live one with `confirmed=0` says `note=in review by Google, not yet seen online`
   or `note=not yet seen online, look there`. A live publication with an `editorial.pub_marks` gone mark prints
   `gone=1 gone_utc=<seconds>` (`not_found=1 not_found_utc=<seconds>` when a person typed its number) and keeps its address.
   A publication with a `pub_follow` mark prints
@@ -134,10 +137,10 @@ The reply buffer and the picture lines are in `../posting_lines`, the words that
   (`drafting_look_ahead`). Those drafts keep their state until then, so no row shows `stale` and vanishes a moment later.
 - `waiting` and `waiting_all` then say `not_seen_online count=<n> in_review_by_google=<n> action=none` while live posts of a channel that
   Simple can look at have not been seen online yet. It asks nothing of a person; `alerts` has a `not_seen` row when it takes too long.
-- `waiting_all`: one small inline answer. `posting_view_note_waiting` gives each row of `waiting` one of 17 groups, and both
+- `waiting_all`: one small inline answer. `posting_view_note_waiting` gives each row of `waiting` one of 19 groups, and both
   answers read that note, so the counts add up to the total of `waiting`: `pictures_missing`, `drafts`, `edited_texts_kept`, `stale`, `held_batches`, `publications_wait`,
   `unknown`, `manual_packs`, `posts_stopped`, `no_time`, `posts_missed`, `plans_lost`, `posts_failed`, `event_begun`, `no_destination`,
-  `changes_paused`, and `channels_disabled`, whose line is there only when something waits for such a channel. `desk_runs` and
+  `changes_paused`, `channels_disabled`, `held_back` and `quiet_days`; the last three have a line only when something waits there. `desk_runs` and
   `channels_halted` count alerts, not posts.
   Each group gives count, age of the oldest item, and resolving action (`desk_runs` uses
   `clear site_id=<n> reason=<n>`). For an active seeded owner (the posting setup owner rule), a `messages` group

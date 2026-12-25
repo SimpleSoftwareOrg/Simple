@@ -33,6 +33,17 @@ c_test(name = "checkfigures_put_test", srcs = ["tests/checkfigures_put_test.c"],
 
 c_test(name = "checkfigures_table_test", srcs = ["tests/checkfigures_table_test.c"], deps = [":checkfigures_kit"])
 
+c_test(name = "checkfigures_leave_test", srcs = ["tests/checkfigures_leave_test.c"], deps = [":checkfigures_kit"])
+
+c_test(
+    name = "checkfigures_right_test",
+    srcs = ["tests/checkfigures_right_test.c"],
+    deps = [
+        ":checkfigures_kit",
+        "//lib/ds/checkrule:checkrule",
+    ],
+)
+
 c_test(
     name = "checkfigures_random_test",
     srcs = ["tests/checkfigures_random_test.c"],
