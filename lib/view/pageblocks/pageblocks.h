@@ -30,6 +30,8 @@ enum {
     PAGEBLOCKS_DOCUMENT_BYTES = 4096,
     PAGEBLOCKS_DOCUMENT_PARTS = 60,
     PAGEBLOCKS_GIVEN = 8,
+    PAGEBLOCKS_SETTINGS = 8,
+    PAGEBLOCKS_LINKS = 8,
     PAGEBLOCKS_GIVEN_BYTES = 512,
     PAGEBLOCKS_HANDED = 2,
     PAGEBLOCKS_ASKED_BYTES = 2048,
@@ -40,7 +42,7 @@ enum {
     PAGEBLOCKS_SOURCE_MS = 1000,
     PAGEBLOCKS_MARK_BYTES = 32,
     PAGEBLOCKS_HOLDS_BYTES = 256,
-    PAGEBLOCKS_SAID_BYTES = 98304,
+    PAGEBLOCKS_SAID_BYTES = 114688,
     PAGEBLOCKS_WORDS_BYTES = 1024,
     PAGEBLOCKS_PAGE_WORDS = 2,
     PAGEBLOCKS_PLAIN_BYTES = 1536,
@@ -58,6 +60,9 @@ typedef struct pageblocks_words {
 typedef struct pageblocks_part {
     const screenblock_drawn *drawn;
     const pageblocks_words *words;
+    const screenblock_setting *settings;
+    uint8_t setting_count;
+    uint8_t reserved[7];
 } pageblocks_part;
 
 typedef struct pageblocks_given {
@@ -114,11 +119,12 @@ typedef struct pageblocks_block {
     core_str_t foot;
     core_str_t line;
     core_str_t open;
+    pageblocks_value values[PAGEBLOCKS_SETTINGS];
+    uint32_t value_count;
     bool folded;
     bool fresh;
     bool self_titled;
     bool quiet;
-    uint8_t reserved[4];
 } pageblocks_block;
 
 typedef struct pageblocks_plan {
@@ -220,6 +226,7 @@ typedef struct pageblocks {
     pageblocks_slot slots[PAGEBLOCKS_SOURCES];
     blockpage_entry entries[PAGEBLOCKS_ENTRIES];
     blockpage_note notes[PAGEBLOCKS_NOTES + 1];
+    blockpage_link links[PAGEBLOCKS_LINKS];
     pageblocks_words block_words[PAGEBLOCKS_SOURCES];
     core_buf_t said_text;
     blockpage page;

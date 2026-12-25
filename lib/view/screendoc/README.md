@@ -62,7 +62,7 @@ An argument of a read has a kind (`screendoc_argument.kind`). A document writes 
 another kind, is refused with the name. The value itself never stands in the document: the caller takes it from the address it has read.
 
 With `screendoc_rules.moves` a button may also start one of five moves: `_go` with `{"to":{"@path":"open"}}`, where the column is a link of the
-row (`ROWS_COLUMN_LINK`), and `_back`, `_again`, `_next`, `_first` without a context. No action of the caller may have one of these names.
+row (`ROWS_COLUMN_LINK`), or with `{"to":"link:staff"}`, a name of `screendoc_rules.links` (at most 8, 24 bytes each) for a page outside, and `_back`, `_again`, `_next`, `_first` without a context. No action of the caller may have one of these names.
 A column that is a link is never shown as text.
 Without parameters and without `moves` a document is judged as before.
 

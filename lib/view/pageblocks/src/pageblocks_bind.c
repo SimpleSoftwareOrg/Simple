@@ -7,7 +7,7 @@ enum { BIND_WORD_BITS = 64 };
 typedef struct bind_work {
     pageblocks_bound *bound;
     const screenblock_drawn *drawn;
-    const screendoc_rules *documents;
+    screendoc_rules documents;
     core_arena_t *arena;
     screendoc *doc;
 } bind_work;
@@ -37,7 +37,7 @@ static bool bind_document(bind_work *work) {
     core_buf_t reasons;
     core_str_t text = core_str_from_cstr(work->drawn->document);
     char *said = core_arena_alloc(work->arena, SCREENDOC_REASONS_BYTES, 1);
-    screendoc_input input = {.text = text, .screen = core_str_from_cstr(work->drawn->name), .rules = work->documents, .arena = work->arena};
+    screendoc_input input = {.text = text, .screen = core_str_from_cstr(work->drawn->name), .rules = &work->documents, .arena = work->arena};
     if (text.len > PAGEBLOCKS_DOCUMENT_BYTES) return false;
     work->doc = core_arena_alloc(work->arena, sizeof *work->doc, _Alignof(screendoc));
     if (said == NULL || work->doc == NULL || !core_buf_init(&reasons, said, SCREENDOC_REASONS_BYTES)) return false;
@@ -136,13 +136,18 @@ static const face_argument *bind_argument(const face_look *look, core_str_t name
     return NULL;
 }
 
+static const screendoc_parameter *bind_known(const bind_work *work, core_str_t name) {
+    for (uint32_t index = 0; index < work->documents.parameter_count; index++) {
+        if (core_str_eq(core_str_from_cstr(work->documents.parameters[index].name), name)) return &work->documents.parameters[index];
+    }
+    return NULL;
+}
+
 static const char *bind_parameter(const bind_work *work, const json_value_t *given) {
     core_str_t name = {0};
     if (!json_get_str(json_obj_get(given, core_str_from_cstr("param")), &name)) return NULL;
-    for (uint32_t index = 0; index < work->documents->parameter_count; index++) {
-        if (core_str_eq(core_str_from_cstr(work->documents->parameters[index].name), name)) return work->documents->parameters[index].name;
-    }
-    return NULL;
+    const screendoc_parameter *known = bind_known(work, name);
+    return known != NULL ? known->name : NULL;
 }
 
 static bool bind_value(pageblocks_bound_source *bound, pageblocks_given *given, const json_value_t *value, uint16_t *used) {
@@ -176,6 +181,22 @@ static bool bind_given(bind_work *work, uint32_t place) {
         if (argument == NULL) return false;
         *given = (pageblocks_given){.name = argument->name, .kind = argument->kind, .parameter = bind_parameter(work, json_at(args, index))};
         if (!bind_value(bound, given, json_at(args, index), &used)) return false;
+        if (given->parameter != NULL && !pageblocks_setting_fits(work->bound->part, given->parameter, argument)) return false;
+        bound->given_count++;
+    }
+    return true;
+}
+
+static bool bind_given_joined(bind_work *work, uint32_t place) {
+    const face_source *source = &work->drawn->sources[place];
+    pageblocks_bound_source *bound = &work->bound->sources[place];
+    if (source->given_count > PAGEBLOCKS_GIVEN) return false;
+    for (uint32_t index = 0; index < source->given_count; index++) {
+        const face_argument *argument = bind_argument(source->look, core_str_from_cstr(source->given[index].argument));
+        const screendoc_parameter *known = bind_known(work, core_str_from_cstr(source->given[index].parameter));
+        if (argument == NULL || known == NULL || known->kind != argument->kind) return false;
+        if (!pageblocks_setting_fits(work->bound->part, known->name, argument)) return false;
+        bound->given[index] = (pageblocks_given){.name = argument->name, .kind = argument->kind, .parameter = known->name};
         bound->given_count++;
     }
     return true;
@@ -225,7 +246,8 @@ static void bind_classes(const bind_work *work, uint32_t place) {
 static bool bind_look(bind_work *work, uint32_t place) {
     const face_source *source = &work->drawn->sources[place];
     if (source->look->class == FACE_NEVER || source->from_count > PAGEBLOCKS_HANDED || !rows_table_told(source->look->thing)) return false;
-    if (work->drawn->join == NULL && !bind_given(work, place)) return false;
+    if (work->drawn->join == NULL && source->given_count > 0) return false;
+    if (!(work->drawn->join == NULL ? bind_given(work, place) : bind_given_joined(work, place))) return false;
     bind_classes(work, place);
     return bind_arguments_once(work, place);
 }
@@ -251,7 +273,7 @@ static bool bind_all(bind_work *work) {
 }
 
 static bool bind_part_whole(const pageblocks_part *part) {
-    if (part == NULL || part->drawn == NULL) return false;
+    if (part == NULL || part->drawn == NULL || !pageblocks_settings_sound(part)) return false;
     const screenblock_drawn *drawn = part->drawn;
     if (drawn->document == NULL || drawn->name == NULL || (part->words == NULL && drawn->source_count > 0)) return false;
     if (drawn->join == NULL) return drawn->joined == NULL;
@@ -263,10 +285,10 @@ bool pageblocks_bind(pageblocks_bound *bound, const pageblocks_part *part, const
     memset(bound, 0, sizeof *bound);
     if (!bind_part_whole(part) || documents == NULL || arena == NULL) return false;
     if (face_sources_check(part->drawn->sources, part->drawn->source_count, &name) != FACE_SOUND) return false;
-    bind_work work = {.bound = bound, .drawn = part->drawn, .documents = documents, .arena = arena};
+    bind_work work = {.bound = bound, .drawn = part->drawn, .arena = arena};
     size_t mark = core_arena_mark(arena);
     bound->part = part;
-    bool good = bind_all(&work);
+    bool good = pageblocks_documents(&work.documents, part, documents, arena) && bind_all(&work);
     if (!core_arena_reset_to(arena, mark) || !good) bound->part = NULL;
     return bound->part != NULL;
 }

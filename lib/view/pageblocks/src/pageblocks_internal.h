@@ -31,6 +31,10 @@ bool pageblocks_make_plan(pageblocks *look);
 void pageblocks_place(const pageblocks *look, blockpage_page *page);
 
 const pageblocks_bound *pageblocks_bound_of(const pageblocks *look, uint32_t index);
+bool pageblocks_settings_sound(const pageblocks_part *part);
+bool pageblocks_documents(screendoc_rules *all, const pageblocks_part *part, const screendoc_rules *page, core_arena_t *arena);
+bool pageblocks_setting_fits(const pageblocks_part *part, const char *parameter, const face_argument *argument);
+bool pageblocks_value_of(const pageblocks *look, uint32_t block, const char *parameter, core_str_t *value);
 bool pageblocks_ask_text(const pageblocks *look, uint32_t index, core_buf_t *out);
 bool pageblocks_handed(const pageblocks *look, uint32_t index, uint8_t *state);
 void pageblocks_hand_on(pageblocks *look, uint32_t index, const rows_data *data, uint64_t kept);

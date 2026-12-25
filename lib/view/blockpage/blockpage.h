@@ -86,7 +86,13 @@ typedef struct blockpage_way {
     core_str_t says;
 } blockpage_way;
 
+typedef struct blockpage_link {
+    core_str_t name;
+    core_str_t address;
+} blockpage_link;
+
 typedef struct blockpage_page {
+    const blockpage_link *links;
     const blockpage_entry *entries;
     const blockpage_note *notes;
     const screenframe_letters *letters;
@@ -111,8 +117,9 @@ typedef struct blockpage_page {
     uint32_t notes_left;
     uint32_t block_count;
     uint32_t wide;
+    uint32_t link_count;
     bool next_answered;
-    uint8_t reserved[3];
+    uint8_t reserved[7];
 } blockpage_page;
 
 typedef struct blockpage_body {

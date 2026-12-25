@@ -59,8 +59,9 @@ static const screendoc_read parts_reads[] = {
 static const char *const parts_open_takes[] = {"id"};
 static const screendoc_press parts_presses[] = {{.name = "library.open", .takes = parts_open_takes, .take_count = 1}};
 static const screendoc_parameter parts_parameters[] = {{.name = "night", .kind = SCREENDOC_ARGUMENT_NIGHT}};
+static const char *const parts_links[] = {"staff", "keys"};
 const screendoc_rules blocks_kit_documents = {.reads = parts_reads, .presses = parts_presses, .parameters = parts_parameters, .read_count = 5,
-                                              .press_count = 1, .parameter_count = 1, .moves = true};
+                                              .press_count = 1, .parameter_count = 1, .links = parts_links, .link_count = 2, .moves = true};
 
 static const char parts_next_document[] =
     "{\"surfaceId\":\"next\",\"catalogId\":\"https://a2ui.org/specification/v1_0/catalogs/basic/catalog.json\",\"metadata\":{\"extensions\":{"
@@ -131,6 +132,20 @@ static const char parts_both_document[] =
     "{\"id\":\"loan\",\"component\":\"Text\",\"juiVerbatim\":true,\"text\":{\"@path\":\"title\"}},"
     "{\"id\":\"days\",\"component\":\"Column\",\"children\":{\"path\":\"/days/rows\",\"componentId\":\"day\"}},"
     "{\"id\":\"day\",\"component\":\"Text\",\"juiVerbatim\":true,\"text\":{\"@path\":\"title\"}}]}";
+static const char parts_set_document[] =
+    "{\"surfaceId\":\"set\",\"catalogId\":\"https://a2ui.org/specification/v1_0/catalogs/basic/catalog.json\",\"metadata\":{\"extensions\":{"
+    "\"simple_screen\":{\"title\":\"Set\",\"icon\":\"home\",\"sources\":{\"loans\":{\"read\":\"library.loans\","
+    "\"args\":{\"brand\":{\"param\":\"many\"},\"night\":{\"param\":\"night\"}}}}}}},\"components\":["
+    "{\"id\":\"root\",\"component\":\"Column\",\"children\":{\"path\":\"/loans/rows\",\"componentId\":\"loan\"}},"
+    "{\"id\":\"loan\",\"component\":\"Text\",\"juiVerbatim\":true,\"text\":{\"@path\":\"title\"}}]}";
+static const char parts_links_document[] =
+    "{\"surfaceId\":\"links\",\"catalogId\":\"https://a2ui.org/specification/v1_0/catalogs/basic/catalog.json\",\"metadata\":{\"extensions\":{"
+    "\"simple_screen\":{\"title\":\"Outside\",\"icon\":\"home\",\"sources\":{}}}},\"components\":["
+    "{\"id\":\"root\",\"component\":\"Column\",\"children\":[\"keys\",\"staff\"]},"
+    "{\"id\":\"keys\",\"component\":\"Button\",\"child\":\"keys_t\",\"action\":{\"event\":{\"name\":\"_go\",\"context\":{\"to\":\"link:keys\"}}}},"
+    "{\"id\":\"keys_t\",\"component\":\"Text\",\"text\":\"Open the keys\"},"
+    "{\"id\":\"staff\",\"component\":\"Button\",\"child\":\"staff_t\",\"action\":{\"event\":{\"name\":\"_go\",\"context\":{\"to\":\"link:staff\"}}}},"
+    "{\"id\":\"staff_t\",\"component\":\"Text\",\"text\":\"Open the door list\"}]}";
 
 static void parts_repeated(rows *builder, const char *words, uint32_t times) {
     static char bytes[PARTS_TITLE_BYTES];
@@ -217,6 +232,14 @@ static const face_source parts_both_sources[] = {
     {.name = "loans", .look = &parts_looks[BLOCKS_LOANS], .also = parts_also_id, .also_count = 1},
     {.name = "days", .look = &parts_looks[BLOCKS_DAYS], .also = parts_also_id, .also_count = 1},
 };
+static const face_given parts_given[] = {{.argument = "brand", .parameter = "many"}, {.argument = "night", .parameter = "night"}};
+static const face_source parts_given_sources[] = {
+    {.name = "loans", .look = &parts_looks[BLOCKS_LOANS], .given = parts_given, .given_count = 2},
+    {.name = "days", .look = &parts_looks[BLOCKS_DAYS]},
+};
+static const screenblock_setting parts_settings[] = {
+    {.key = "many", .title = "How many", .counting_word = "books", .first = "3", .least = 1, .most = PARTS_BRAND_MOST, .step = 1,
+     .kind = SCREENBLOCK_NUMBER}};
 static const face_source parts_case_sources[] = {{.name = "case", .look = &parts_looks[BLOCKS_CASE], .only = true}};
 static const pageblocks_words parts_next_words[] = {{.name = "The next loan", .area = "the shelves", .calm = "No loan."}};
 static const pageblocks_words parts_loans_words[] = {
@@ -242,6 +265,10 @@ static const screenblock_drawn parts_drawn[PART_COUNT] = {
     {.name = "wide", .document = parts_wide_document, .sources = parts_loans_sources, .number = 7, .source_count = 1},
     {.name = "go", .document = parts_go_document, .sources = parts_loans_sources, .number = 8, .source_count = 1},
     {.name = "both", .document = parts_both_document, .sources = parts_both_sources, .number = 9, .source_count = 2},
+    {.name = "set", .document = parts_set_document, .sources = parts_loans_sources, .number = 10, .source_count = 1},
+    {.name = "all", .document = parts_all_document, .sources = parts_given_sources, .join = parts_join, .joined = &parts_joined, .number = 11,
+     .source_count = 2},
+    {.name = "links", .document = parts_links_document, .number = 12},
 };
 static const pageblocks_part parts_all[PART_COUNT] = {
     {.drawn = &parts_drawn[PART_NEXT], .words = parts_next_words},   {.drawn = &parts_drawn[PART_LOANS], .words = parts_loans_words},
@@ -249,6 +276,9 @@ static const pageblocks_part parts_all[PART_COUNT] = {
     {.drawn = &parts_drawn[PART_CASE], .words = parts_case_words},   {.drawn = &parts_drawn[PART_NIGHT], .words = parts_loans_words},
     {.drawn = &parts_drawn[PART_WIDE], .words = parts_loans_words},  {.drawn = &parts_drawn[PART_GO], .words = parts_loans_words},
     {.drawn = &parts_drawn[PART_BOTH], .words = parts_both_words},
+    {.drawn = &parts_drawn[PART_SET], .words = parts_loans_words, .settings = parts_settings, .setting_count = 1},
+    {.drawn = &parts_drawn[PART_GIVEN], .words = parts_all_words, .settings = parts_settings, .setting_count = 1},
+    {.drawn = &parts_drawn[PART_LINKS]},
 };
 
 const pageblocks_part *blocks_kit_part(uint32_t part) {

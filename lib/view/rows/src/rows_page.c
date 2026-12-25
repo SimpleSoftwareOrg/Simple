@@ -62,6 +62,15 @@ void rows_page_close(rows *builder, uint32_t level) {
     }
 }
 
+static bool rows_page_took(rows_page *page, uint32_t place) {
+    if (page->seen[place] < ROWS_PAGE_ROWS) {
+        page->seen[place]++;
+        return true;
+    }
+    rows_page_count(page, place, 1);
+    return false;
+}
+
 bool rows_page_row(rows *builder, uint16_t shape) {
     rows_page *page = builder->page;
     uint32_t level = rows_shape_level(page->table, shape);
@@ -73,16 +82,8 @@ bool rows_page_row(rows *builder, uint16_t shape) {
     page->passing = level == 1 && rows_page_waits(page);
     if (page->skipped > 0 && level > page->skipped) return false;
     rows_page_close(builder, level);
-    if (page->passing) {
-        page->start->before++;
-        page->skipped = level;
-        return false;
-    }
-    if (page->seen[place] < ROWS_PAGE_ROWS) {
-        page->seen[place]++;
-        return true;
-    }
-    rows_page_count(page, place, 1);
+    if (page->passing) page->start->before++;
+    if (!page->passing && rows_page_took(page, place)) return true;
     page->skipped = level;
     return false;
 }

@@ -42,7 +42,8 @@ False means that this body is not sound or too long; `blockpage_close` still wri
 - **All sources denied**: the title and who can give access, folded or not. No foot, no "New", no line, no *Open*, no
   path of a source and no count goes out. Without its document it is "Close the night: you do not have access to this."
 - `ends_here` has a bit for each source whose list ends with the rows handed in: behind the last of them the rest is named, without the button.
-- `plain` has a bit for each of the first 64 parts: a button with one becomes its words alone. It is for a link to a page this person may not open.
+- `plain` has a bit for each of the first 64 parts: a button with one becomes its words alone, without an
+  `arrowForward` inside it. It is for a link to a page this person may not open.
 - `missing` is one sentence about what is left out of the block, such as a column this person may not see. It stands with the states, is data, and a quiet
   block that has one is drawn. A denied block does not say it.
 - The title, the foot and the line are data (`/b12/_title`, `_foot`, `_line`, `_open`), so other words leave the page as it is.
@@ -119,6 +120,7 @@ reader hears the day behind each.
 |---|---|---|
 | `_go.<address>` | menu, a day, *Open* | none |
 | `_back.<address>` | *Back*; the address is that of the page above | none |
+| `openUrl`, no event | a button that names `link:<name>`, with the address of `page.links` | the address |
 | `_again` | "As of" | none |
 | `_next` | "Show the next ones", only with `next_answered` | `list`, `after` |
 | `_first` | "Back to the first" | `list` |
@@ -136,6 +138,7 @@ What a button inside a block sends is judged by `screendoc`. At most one button 
 |---|---|
 | `blockpage_test` | twelve blocks and thirteen, order, the stamp, a block that fails, names, titles, lines, states, denied blocks, cleaned words |
 | `blockpage_lists_test` | more rows, a later start, pictures, notes |
+| `blockpage_link_test` | links out of the club: the address of the page, a name without one, unsafe addresses, 200 bytes |
 | `blockpage_send_test` | the three ways to send a page, 512 parts and 513, the page below |
 | `blockpage_room_test` | twelve full lists, folding, the first block, the largest frame, computed letters, drawn parts with their rows |
 | `blockpage_menu_test` | bar and side at 320, 359, 360, 390, 599, 600 and 1280, the head, one filled button |

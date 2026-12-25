@@ -28,8 +28,15 @@ screenblock_fault screenblock_words_check(const screenblock_row *row) {
     return screenblock_settings_sound(row) ? SCREENBLOCK_SOUND : SCREENBLOCK_SETTING_BROKEN;
 }
 
+static bool screenblock_gives_itself(const screenblock_drawn *drawn) {
+    for (uint32_t index = 0; index < drawn->source_count; index++) {
+        if (drawn->sources[index].given_count > 0) return true;
+    }
+    return false;
+}
+
 static bool screenblock_join_sound(const screenblock_drawn *drawn) {
-    if (drawn->join == NULL) return drawn->joined == NULL;
+    if (drawn->join == NULL) return drawn->joined == NULL && !screenblock_gives_itself(drawn);
     return drawn->source_count > 0 && rows_table_told(drawn->joined);
 }
 

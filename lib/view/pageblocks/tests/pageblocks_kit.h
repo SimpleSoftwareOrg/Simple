@@ -4,7 +4,7 @@
 #include "lib/view/pageblocks/pageblocks.h"
 
 enum { BLOCKS_LOANS = 0, BLOCKS_DAYS, BLOCKS_DUTY, BLOCKS_CASE, BLOCKS_READS };
-enum { PART_NEXT = 0, PART_LOANS, PART_TEAM, PART_ALL, PART_CASE, PART_NIGHT, PART_WIDE, PART_GO, PART_BOTH, PART_COUNT };
+enum { PART_NEXT = 0, PART_LOANS, PART_TEAM, PART_ALL, PART_CASE, PART_NIGHT, PART_WIDE, PART_GO, PART_BOTH, PART_SET, PART_GIVEN, PART_LINKS, PART_COUNT };
 enum { BLOCKS_SHELVES = 1, BLOCKS_MONEY = 2, BLOCKS_READERS = 3, BLOCKS_AREAS = 3 };
 enum { BLOCKS_STEPS_MAX = 200, BLOCKS_ASKED_BYTES = 128, BLOCKS_CLASS_ROWS = 9, BLOCKS_WAIT_MS = 10 };
 
@@ -44,6 +44,9 @@ typedef struct blocks_kit {
     pageblocks_bound bounds[PART_COUNT];
     pageblocks_block blocks[BLOCKPAGE_BLOCKS + 1];
     pageblocks_value value;
+    pageblocks_value second;
+    blockpage_link links[PAGEBLOCKS_LINKS + 1];
+    uint32_t link_count;
     core_str_t thing;
     core_buf_t lines;
     uint64_t store;

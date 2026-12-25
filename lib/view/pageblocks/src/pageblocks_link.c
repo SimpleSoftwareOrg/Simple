@@ -39,12 +39,12 @@ core_str_t pageblocks_link_led(void *context, core_str_t link) {
     const pageblocks_rules *rules = look->own.asks.rules;
     core_str_t thing = {0};
     core_buf_t out;
-    pageaddress to = {.path_count = 1};
-    if (!core_str_split_once(link, core_str_from_cstr(":"), &thing, &to.path[0])) return (core_str_t){0};
+    pageaddress target = {.path_count = 1};
+    if (!core_str_split_once(link, core_str_from_cstr(":"), &thing, &target.path[0])) return (core_str_t){0};
     uint32_t page = link_page_of(rules, thing);
     if (!link_page_open(look, page) || !core_buf_init(&out, look->words, sizeof look->words)) return (core_str_t){0};
-    to.row = &rules->addresses[page];
-    if (!pageaddress_write(rules->addresses, rules->address_count, &to, &out)) return (core_str_t){0};
+    target.row = &rules->addresses[page];
+    if (!pageaddress_write(rules->addresses, rules->address_count, &target, &out)) return (core_str_t){0};
     return core_buf_str(&out);
 }
 
