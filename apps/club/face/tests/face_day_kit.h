@@ -1,6 +1,7 @@
 #ifndef APPS_CLUB_FACE_TESTS_FACE_DAY_KIT_H
 #define APPS_CLUB_FACE_TESTS_FACE_DAY_KIT_H
 
+#include "apps/club/face/pages.h"
 #include "apps/club/face/tests/face_day_stage.h"
 #include "lib/view/pageblocks/pageblocks.h"
 
@@ -32,7 +33,6 @@ typedef struct face_day_kit {
     pageblocks_words words;
 } face_day_kit;
 
-extern const screendoc_rules face_day_kit_documents;
 extern const uint32_t face_day_kit_widths[DAY_KIT_WIDTHS];
 
 face_day_kit *face_day_kit_begin(const char *block);

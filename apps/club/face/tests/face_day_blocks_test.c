@@ -37,7 +37,7 @@ static const screendoc *test_checked(const char *block) {
     memset(test_reasons, 0, sizeof test_reasons);
     if (!core_buf_init(&reasons, test_reasons, sizeof test_reasons - 1)) return NULL;
     screendoc_input input = {.text = core_str_from_cstr(drawn->document), .screen = core_str_from_cstr(drawn->name),
-                             .rules = &face_day_kit_documents, .arena = &test_arena};
+                             .rules = &club_documents, .arena = &test_arena};
     return screendoc_check(&test_doc, &input, &reasons) ? &test_doc : NULL;
 }
 
@@ -60,7 +60,7 @@ static uint32_t test_rounded(size_t count, uint32_t step) {
 
 static void t_every_document_is_accepted_and_small(ctest_t *test) {
     (void)face_day_kit_begin("links");
-    CHECK(test, screendoc_rules_sound(&face_day_kit_documents));
+    CHECK(test, screendoc_rules_sound(&club_documents));
     for (uint32_t index = 0; index < TEST_BLOCKS; index++) {
         const screenblock_drawn *drawn = face_day_kit_drawn(test_blocks[index]);
         const screendoc *doc = test_checked(test_blocks[index]);

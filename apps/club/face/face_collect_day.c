@@ -87,6 +87,15 @@ static bool day_mine(const face_day_from *from, const face_day_ask *ask, face_da
     return day_mine_nights(ask, &read) && view_shifts_mine_collect(&read, answer->place, answer->capacity, &answer->bytes);
 }
 
+bool face_day_works_tonight(const face_day_from *from, const face_day_ask *ask) {
+    shifts_reader reader = {.roster = from->state(from->context, "staff.roster", sizeof(shifts_roster)), .calendar = day_calendar(from)};
+    int32_t tonight = words_shown_day(ask->now_utc, VENUE_CALENDAR_UTC_OFFSET_S);
+    shifts_query query = {.person = ask->person, .from_utc = INT64_MIN, .to_utc = INT64_MAX,
+                          .event_from_utc = eutime_local_to_utc(tonight, WORDS_NIGHT_OVER_S, VENUE_CALENDAR_UTC_OFFSET_S),
+                          .event_to_utc = eutime_local_to_utc(tonight + 1, WORDS_NIGHT_OVER_S, VENUE_CALENDAR_UTC_OFFSET_S)};
+    return reader.roster != NULL && reader.calendar != NULL && shifts_of_person(&reader, &query, NULL, 0) > 0;
+}
+
 bool face_collect_day(const face_day_from *from, const face_day_ask *ask, face_day_answer *answer) {
     if (answer == NULL) return false;
     answer->bytes = 0;

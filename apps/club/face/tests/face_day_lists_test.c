@@ -37,13 +37,26 @@ static void t_no_shift_is_said_with_the_number_of_days(ctest_t *test) {
         kit->ask.wide = face_day_kit_widths[index];
         memset(kit->stage->roster.event, 0, sizeof kit->stage->roster.event);
         CHECK(test, face_day_kit_run(kit) && face_day_kit_sound(kit));
-        CHECK(test, face_day_kit_says("No shift for you in the next 14 days."));
+        CHECK(test, face_day_kit_says("No shift in the next 14 days."));
         CHECK_EQ_U64(test, face_day_kit_count(test_sheet), 1);
         kit->tonight_drawn = true;
         kit->nights = 31;
         CHECK(test, face_day_kit_run(kit));
-        CHECK(test, face_day_kit_says("No other shift in the next 31 days."));
+        CHECK(test, face_day_kit_says("No shift in the next 31 days."));
     }
+}
+
+static void t_another_shift_is_only_named_beside_one_tonight(ctest_t *test) {
+    face_day_kit *kit = face_day_kit_begin("my_shifts");
+    kit->tonight_drawn = true;
+    for (uint32_t event = 0; event < STAGE_EVENTS; event++) {
+        if (event != STAGE_TODAY) memset(&kit->stage->roster.event[event], 0, sizeof kit->stage->roster.event[event]);
+    }
+    CHECK(test, face_day_kit_run(kit) && face_day_kit_sound(kit));
+    CHECK(test, face_day_kit_says("No other shift in the next 14 days."));
+    face_day_stage_remove(STAGE_TODAY);
+    CHECK(test, face_day_kit_run(kit));
+    CHECK(test, !face_day_kit_says("No other shift"));
 }
 
 static void t_the_button_of_the_shift_sheet_stands_only_with_its_address(ctest_t *test) {
@@ -85,7 +98,7 @@ static void t_what_cannot_be_read_is_said_and_never_shown_as_nothing(ctest_t *te
         kit->stage->without = states[index / DAY_KIT_WIDTHS];
         CHECK(test, face_day_kit_run(kit));
         CHECK(test, face_day_kit_says("Your shifts could not be read just now."));
-        CHECK(test, !face_day_kit_says("No shift for you"));
+        CHECK(test, !face_day_kit_says("No shift in"));
         CHECK(test, !face_day_kit_says("Velvet Hour"));
     }
 }
@@ -264,6 +277,7 @@ CTEST_SUITE("face_day_lists", {"a_shift_of_a_removed_event_is_said_without_a_way
             {"the_next_shifts_stand_with_day_time_place_and_event", t_the_next_shifts_stand_with_day_time_place_and_event},
             {"a_page_without_tonight_shows_the_shift_of_tonight", t_a_page_without_tonight_shows_the_shift_of_tonight},
             {"no_shift_is_said_with_the_number_of_days", t_no_shift_is_said_with_the_number_of_days},
+            {"another_shift_is_only_named_beside_one_tonight", t_another_shift_is_only_named_beside_one_tonight},
             {"the_button_of_the_shift_sheet_stands_only_with_its_address", t_the_button_of_the_shift_sheet_stands_only_with_its_address},
             {"a_cancelled_event_is_said", t_a_cancelled_event_is_said},
             {"what_cannot_be_read_is_said_and_never_shown_as_nothing", t_what_cannot_be_read_is_said_and_never_shown_as_nothing},

@@ -142,6 +142,11 @@ static const pages_case PAGES_CASES[] = {
      "PAGE_PORT, PAGE_ORIGIN and PAGE_AUDIENCE belong together"},
     {"PAGE_VIEWER_CLIENT_ID=0123456789abcdef0123456789abcdef.access\n",
      "PAGE_PORT, PAGE_ORIGIN and PAGE_AUDIENCE belong together"},
+    {"PAGE_BLOCKS=on\n",
+     "PAGE_PORT, PAGE_ORIGIN and PAGE_AUDIENCE belong together"},
+    {"PAGE_PORT=18101\nPAGE_ORIGIN=https://club.example.org\nPAGE_AUDIENCE=4af4f55d12dbe7fc2bf819ebf6f420147b1998dcd6d2da85103528d8da44a29c\n"
+     "PAGE_LINKS=site:boss=https://www.example.org\n",
+     "PAGE_LINKS asks for a need that is not known"},
     {"PAGE_NOTE=Practice\n",
      "PAGE_PORT, PAGE_ORIGIN and PAGE_AUDIENCE belong together"},
     {"PAGE_PORT=8080\nPAGE_ORIGIN=https://club.example.org\nPAGE_AUDIENCE=4af4f55d12dbe7fc2bf819ebf6f420147b1998dcd6d2da85103528d8da44a29c\n",

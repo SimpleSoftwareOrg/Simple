@@ -7,4 +7,8 @@ enum { CLUBD_CLUB_SHELL_BYTES = 967, CLUBD_CLUB_SCRIPT_BYTES = 14005, CLUBD_CLUB
 
 extern const root_club_page clubd_app_page;
 
+void clubd_page_told(void *context, const root_page_facts *facts);
+pageserve_step clubd_page_step(void *context, core_buf_t *lines);
+void clubd_page_drop(void *context);
+
 #endif

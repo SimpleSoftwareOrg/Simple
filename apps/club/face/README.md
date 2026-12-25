@@ -9,6 +9,8 @@ The pages of the club: what their blocks are built from.
 - `addresses.c`: the one table of addresses, for the server and, as one expression, for the script of the page: `/`, `/nights`, `/night/{night}`,
   `/shifts`, `/menu`. `thing` says which links of a list lead to a page, `parent` where Back leads. A new page is a new row, and the line `ADDRESS` in
   `apps/club/clubd/page/club.js` with it; `page_addresses_test` in `apps/club/clubd` compares them.
+- `pages.c`: what the pages may show: the entries of the menu (`club_areas`), the reads, values and links a document may name (`club_documents`), and who sees which
+  class of column (`club_class_needs`: `open` everyone, all others only owners; `class_needs_test` holds this approved table) with the words for what is left out.
 - `screens.list`: the lock, that is, the numbers and names of blocks, pages, settings and sources that are kept for ever.
 - `blocks/`, `standard/`: one source file for each block and each page, written by hand.
 - `tests/screens.list.held`: the second copy of the lock that the test compares with.

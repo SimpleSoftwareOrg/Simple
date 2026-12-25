@@ -18,6 +18,8 @@ c_embed(name = "club_script", src = "page/club.js", symbol = "clubd_club_script"
 
 c_embed(name = "club_style", src = "page/club.css", symbol = "clubd_club_style", max_bytes = 8192)
 
+c_embed(name = "club_style_wide", src = "page/club_wide.css", symbol = "clubd_club_style_wide", max_bytes = 8192)
+
 c_embed(name = "page_outside", src = "page/outside.txt", symbol = "clubd_page_outside", max_bytes = 4096)
 
 c_embed(name = "page_first_narrow", src = "page/first_narrow.json", symbol = "clubd_page_first_narrow", max_bytes = 16384)
@@ -46,25 +48,57 @@ c_library(
 
 c_library(
     name = "page",
-    srcs = ["clubd_page.c", "clubd_page_reads.c"],
-    headers = ["clubd_page.h", "clubd_page_reads.h"],
+    srcs = [
+        "clubd_page.c",
+        "clubd_page_blocks.c",
+        "clubd_page_need.c",
+        "clubd_page_plan.c",
+        "clubd_page_reads.c",
+    ],
+    headers = [
+        "clubd_page.h",
+        "clubd_page_blocks.h",
+        "clubd_page_need.h",
+        "clubd_page_plan.h",
+        "clubd_page_reads.h",
+    ],
     deps = [
         ":club_script",
         ":club_page",
         ":club_style",
+        ":club_style_wide",
         ":page_first",
         ":page_first_narrow",
         "//apps/club/app:app",
+        "//apps/club/face:addresses",
+        "//apps/club/face:blocks",
+        "//apps/club/face:collect_day",
+        "//apps/club/face:day_words",
+        "//apps/club/face:pages",
+        "//apps/club/face:screens_blocks",
+        "//lib/fmt/eutime:eutime",
+        "//lib/mod/call/catalog:catalog",
         "//lib/view/may:may",
+        "//lib/view/pageblocks:pageblocks",
         "//lib/view/pagelook:pagelook",
+        "//lib/view/screenmerge:screenmerge",
         "//lib/view/words:words",
         "//systems/front/system:needs",
         "//systems/venue/calendar/calendar_view:calendar_view",
         "//systems/venue/people/people:people",
+        "//systems/venue/shared/venue_calendar:venue_calendar",
         "//systems/venue/shared/venue_people:venue_people",
         "//systems/venue/staff/view_shifts:view_shifts",
     ],
     exported_deps = ["//lib/drv/rootsetup:rootsetup"],
+)
+
+c_library(
+    name = "page_compose",
+    srcs = ["clubd_page_compose.c"],
+    headers = ["clubd_page_compose.h"],
+    deps = [":page"],
+    exported_deps = ["//lib/base/core:core", "//lib/drv/rootsetup:rootsetup"],
 )
 
 c_library(
@@ -160,6 +194,7 @@ c_test(
     srcs = ["tests/outside_test.c"],
     deps = [
         ":kit",
+        ":page",
         ":page_outside",
         "//lib/base/core:core",
         "//lib/drv/pageserve:pageserve",
@@ -200,6 +235,32 @@ c_test(
     srcs = ["tests/page_viewer_test.c"],
     deps = [":page_kit", "//lib/base/core:core", "//lib/fmt/jdom:jdom"],
 )
+
+c_test(
+    name = "page_blocks_test",
+    srcs = ["tests/page_blocks_test.c"],
+    deps = [":page", ":page_kit", "//apps/club/face:pages", "//lib/view/pageblocks:pageblocks"],
+)
+
+c_test(
+    name = "page_blocks_same_test",
+    srcs = ["tests/page_blocks_same_test.c"],
+    deps = [":page", ":page_kit"],
+)
+
+c_test(
+    name = "page_blocks_desk_test",
+    srcs = ["tests/page_blocks_desk_test.c"],
+    deps = [":page", ":page_kit", "//lib/drv/pageserve:pageserve"],
+)
+
+c_test(
+    name = "page_blocks_time_test",
+    srcs = ["tests/page_blocks_time_test.c"],
+    deps = [":page", ":page_compose", ":page_kit", "//lib/drv/pageserve:pageserve"],
+)
+
+c_test(name = "page_flow_test", srcs = ["tests/page_flow_test.c"], deps = [":page_kit"])
 
 c_test(name = "page_tonight_test", srcs = ["tests/page_tonight_test.c"], deps = [":page_kit"])
 
@@ -256,6 +317,7 @@ c_test(
         ":club_page",
         ":club_script",
         ":club_style",
+        ":club_style_wide",
         ":keys",
         ":keys_page",
         ":keys_script",

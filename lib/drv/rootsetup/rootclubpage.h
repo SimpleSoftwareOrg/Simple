@@ -12,9 +12,13 @@ enum { ROOT_PAGE_LINKS = 4, ROOT_PAGE_LINK_BYTES = 200, ROOT_PAGE_NOTE_BYTES = 8
 
 struct root_memory;
 
+enum { ROOT_PAGE_NEED_NONE = 0 };
+
 typedef struct root_page_link {
     core_str_t name;
     core_str_t address;
+    uint8_t need;
+    uint8_t reserved[7];
 } root_page_link;
 
 typedef struct root_page_facts {
@@ -28,6 +32,8 @@ typedef struct root_club_page {
     pageserve_asks asks;
     void (*told)(void *context, const root_page_facts *facts);
     bool (*owned)(void *context);
+    uint8_t (*need_of)(core_str_t name);
+    const struct root_club_page *switched;
     pageserve_text shell;
     const pageserve_file *files;
     size_t file_count;

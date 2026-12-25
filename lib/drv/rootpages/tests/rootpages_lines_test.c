@@ -217,7 +217,49 @@ static void t_the_note_has_1_to_80_printable_signs(ctest_t *test) {
     CHECK(test, !root_pages_note_sound(pages_text("a\tb")) && !root_pages_note_sound(pages_text("\xc3\xa9")));
 }
 
+static uint8_t pages_need_of(core_str_t name) {
+    return core_str_eq(name, pages_text("everyone")) ? 1 : ROOT_PAGE_NEED_NONE;
+}
+
+static void t_a_link_may_name_its_need_before_the_address(ctest_t *test) {
+    static const char *const needs[] = {"owner", NULL, "", "a:b"};
+    CHECK_EQ_U64(test, split("keys:owner=https://a.example/x:y=1;staff=https://b.example;site:=https://c.example;shift_sheet:a:b=https://d.example"), 4);
+    for (uint32_t index = 0; index < 4; index++) {
+        CHECK(test, parts[index].good && parts[index].has_need == (needs[index] != NULL));
+        CHECK(test, core_str_eq(parts[index].need, pages_text(needs[index])));
+    }
+    CHECK(test, core_str_eq(parts[0].address, pages_text("https://a.example/x:y=1")));
+    CHECK_EQ_U64(test, split("keys:owner=https://a.example;keys:everyone=https://b.example"), 2);
+    CHECK(test, parts[0].good && !parts[1].good);
+}
+
+static void t_only_needs_that_the_program_knows_pass(ctest_t *test) {
+    static const char *const known[] = {"keys=https://a.example", "keys:everyone=https://a.example;site=https://b.example", "zz", NULL,
+                                        "site:everyone=http://left.out"};
+    static const char *const unknown[] = {"keys:owner=https://a.example", "site=https://b.example;keys:=https://a.example",
+                                          "keys:Everyone=https://a.example", "keys:everyone =https://a.example", "zz:owner=https://a.example"};
+    for (size_t index = 0; index < sizeof known / sizeof known[0]; index++) CHECK(test, root_pages_needs_known(pages_text(known[index]), pages_need_of));
+    for (size_t index = 0; index < sizeof unknown / sizeof unknown[0]; index++) {
+        CHECK(test, !root_pages_needs_known(pages_text(unknown[index]), pages_need_of));
+    }
+    CHECK(test, root_pages_needs_known(pages_text("keys=https://a.example"), NULL));
+    CHECK(test, !root_pages_needs_known(pages_text("keys:everyone=https://a.example"), NULL));
+}
+
+static void t_the_pages_of_several_blocks_are_chosen_by_one_word(ctest_t *test) {
+    static const char *const unclear[] = {"", "ON", "On", "on ", "1", "yes", "onn", "offf"};
+    CHECK_EQ_U64(test, root_pages_chosen(pages_text(NULL)), ROOT_PAGES_FIRST);
+    CHECK_EQ_U64(test, root_pages_chosen(pages_text("off")), ROOT_PAGES_FIRST);
+    CHECK_EQ_U64(test, root_pages_chosen(pages_text("on")), ROOT_PAGES_SWITCHED);
+    for (size_t index = 0; index < sizeof unclear / sizeof unclear[0]; index++) {
+        CHECK_EQ_U64(test, root_pages_chosen(pages_text(unclear[index])), ROOT_PAGES_UNCLEAR);
+    }
+}
+
 CTEST_SUITE("rootpages_lines",
+            {"a_link_may_name_its_need_before_the_address", t_a_link_may_name_its_need_before_the_address},
+            {"only_needs_that_the_program_knows_pass", t_only_needs_that_the_program_knows_pass},
+            {"the_pages_of_several_blocks_are_chosen_by_one_word", t_the_pages_of_several_blocks_are_chosen_by_one_word},
             {"a_viewer_is_one_client_id_and_not_the_reader", t_a_viewer_is_one_client_id_and_not_the_reader},
             {"three_good_lines_pass", t_three_good_lines_pass},
             {"the_three_lines_belong_together", t_the_three_lines_belong_together},

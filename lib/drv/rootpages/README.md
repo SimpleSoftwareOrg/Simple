@@ -30,13 +30,18 @@ With some of the three missing, or only one of the lines below: `PAGE_PORT, PAGE
 `ACCESS_ISSUER`: `it needs a sign-in with ACCESS_ISSUER`. Later: `no owner is set` (`owned` said no or is missing), `cannot listen on the port of PAGE_PORT`,
 `its driver did not start`, `the program has no place for its driver`.
 
-Three lines are optional. A fault in them is said without `no page server: `, because the pages run without the wrong part.
+Four lines are optional. A fault in them is said without `no page server: `, because the pages run without the wrong part.
 
 | Line | Must be | Journal line `<program>: ...` |
 |---|---|---|
 | `PAGE_LINKS` | `<name>=https://...` parted by `;`; the names `keys`, `staff`, `shift_sheet`, `site`, each once; an address of at most 200 bytes without a quote that `http_url_opens` (`lib/fmt/url`) accepts, the rule the page asks too: a sound host, a sound port and nobody named before the host, since such an address shows one place and opens another | `PAGE_LINKS: the link <name> is left out`; with an unknown name the number of the part, from 1 |
+| `PAGE_BLOCKS` | `on` or `off`; `on` serves `root_club_page.switched` in place of the pages the program names first. Missing is `off` | `PAGE_BLOCKS is left out`; then it is `off` |
 | `PAGE_NOTE` | 1 to 80 printable signs, a first line for practice pages | `PAGE_NOTE is left out` |
 | `PAGE_VIEWER_CLIENT_ID` | the client id of the one service token that may look: 32 signs of `0-9 a-f` and `.access`, not `ACCESS_READER_CLIENT_ID`; only in a program that sets `viewers` in its `root_club_page` | `PAGE_VIEWER_CLIENT_ID is left out`; then nobody is a viewer |
+
+**Who gets a link.** `<name>:<need>=https://...` says it for this link, such as `keys:owner=https://...`. The application knows the needs
+(`root_club_page.need_of`: the number of a need, 0 for none it knows) and gives a link without one its own. An unknown need is no small fault, since a link
+could go to the wrong people: `no page server: PAGE_LINKS asks for a need that is not known`, wherever in the line it stands.
 
 On success the server says exactly `serving pages on http://127.0.0.1:<port>/`. It listens on 127.0.0.1 only, for the proxy.
 

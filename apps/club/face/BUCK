@@ -142,6 +142,26 @@ c_library(
 )
 
 c_library(
+    name = "pages",
+    srcs = ["pages.c"],
+    headers = ["pages.h"],
+    deps = [
+        "//apps/club/face/mine:mine",
+        "//apps/club/face/night:night",
+        "//systems/venue/calendar/calendar_view:calendar_view",
+        "//systems/venue/staff/view_shifts:view_shifts",
+    ],
+    exported_deps = ["//lib/view/screenblock:drawn", "//lib/view/screendoc:screendoc"],
+    visibility = ["PUBLIC"],
+)
+
+c_test(
+    name = "class_needs_test",
+    srcs = ["tests/class_needs_test.c"],
+    deps = [":pages", "//lib/base/core:core", "//lib/view/rows:rows", "//lib/view/screenblock:screenblock"],
+)
+
+c_library(
     name = "day_words",
     srcs = ["face_day_words.c"],
     headers = ["face_day_words.h"],
@@ -173,14 +193,12 @@ c_library(
         ":day_words",
         ":looks",
         ":screens_blocks",
-        "//apps/club/face/mine:mine",
-        "//apps/club/face/night:night",
         "//lib/fmt/eutime:eutime",
         "//lib/mod/call/catalog:catalog",
         "//lib/view/words:words",
         "//systems/front/system:needs",
     ],
-    exported_deps = [":day_stage", "//lib/view/pageblocks:pageblocks"],
+    exported_deps = [":day_stage", ":pages", "//lib/view/pageblocks:pageblocks"],
 )
 
 c_test(
