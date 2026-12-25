@@ -3,6 +3,7 @@
 
 #include "ctest/ctest.h"
 #include "lib/fmt/eutime/eutime.h"
+#include "lib/view/words/words.h"
 #include "systems/venue/calendar/calendar_view/tests/calendar_view_rows_kit.h"
 
 enum { LINKS_EVENTS = 8, LINKS_ROUNDS = 400, LINKS_HOUR = 3600, LINKS_DAY = 86400, LINKS_ID = 36, LINKS_DATE = 10 };
