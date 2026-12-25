@@ -140,13 +140,15 @@ static void knowhow_columns_page_confirm(rows *builder, const knowhow_columns_ar
 }
 
 static void knowhow_columns_page_whom(rows *builder, const knowhow_columns_article *article) {
+    char names[KNOWHOW_COLUMNS_CONFIRM_ROOM];
     char words[KNOWHOW_COLUMNS_CONFIRM_ROOM];
+    core_buf_t whom;
     core_buf_t buffer;
-    if (!core_buf_init(&buffer, words, sizeof words)) return;
+    if (!core_buf_init(&whom, names, sizeof names) || !core_buf_init(&buffer, words, sizeof words)) return;
+    knowhow_columns_name_whom(&whom, article);
+    if (core_buf_len(&whom) == 0u) return;
     core_buf_put_str(&buffer, core_str_from_cstr("Required for "));
-    size_t begun = core_buf_len(&buffer);
-    knowhow_columns_name_whom(&buffer, article);
-    if (core_buf_len(&buffer) == begun) return;
+    core_buf_put_str(&buffer, core_buf_str(&whom));
     rows_begin(builder, KNOWHOW_COLUMNS_SHAPE_PAGE_NOTE);
     rows_text(builder, KNOWHOW_COLUMNS_KEY_WORDS, core_buf_str(&buffer));
 }
