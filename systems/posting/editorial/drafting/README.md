@@ -67,6 +67,9 @@ one event, and its drafts are still written in its own step.
   once when two rules reach it, and it leaves out what the tick leaves out.
 - `drafting_is_behind` says whether the next tick replaces one draft. `approve` and `approve_period` ask it, so nobody approves a text
   that is about to go. A stale post whose new text cannot be written is not behind: a person decides about it.
+- `drafting_put_undrafted` writes the `answer_words_no_draft` lines for each route matching one event that has no draft yet
+  and cannot be built (`src/drafting_undrafted.c`).
+- `drafting_count_soon` returns `fresh + anew` from `drafting_look_ahead` for one `(state, content, now_utc)`.
 
 ## Identity, content, and change rules
 
@@ -208,6 +211,8 @@ and `posting_event_times` keeps the one with the highest number. A record's time
   idempotent repeats with and without live publications and disabled channels.
 - `drafting_ahead_test` pins the count for two rules to one place, for a withdrawn post and for a draft that cannot be written. The
   gap between a setting and its drafts is in `posting_gap_system_test` and, with the real tools, in `club_life_tick_test`.
+- `drafting_undrafted_test` pins `drafting_put_undrafted` (no event, no route, one route without a draft) and
+  `drafting_count_soon` (none, one fresh event in window).
 - `drafting_form_test` pins a changed form and time zone for drafts, approved, edited, live, story and past posts, and for 17, 23
   and 40 drafts, over restarts and with a second change in the middle.
 - `drafting_audit_caps_test` pins sizes, batch caps, window boundary and saturation.

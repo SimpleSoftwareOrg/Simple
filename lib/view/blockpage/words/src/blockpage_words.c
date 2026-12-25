@@ -1,5 +1,6 @@
+#include "lib/view/blockpage/words/blockpage_words.h"
+
 #include "lib/fmt/jutf8/jutf8.h"
-#include "lib/view/blockpage/src/blockpage_internal.h"
 
 enum { WORDS_CONTROL = 0x20, WORDS_DELETE = 0x7F };
 

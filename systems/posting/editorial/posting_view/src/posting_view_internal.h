@@ -50,7 +50,6 @@ void posting_view_on_posting_answered(const ev_view *view, const ev_head *head,
 void posting_view_on_io_blob_stored(const ev_view *view, const ev_head *head,
                                     const io_blob_stored *event, ev_out *out);
 
-const char *posting_view_pub_word(const posting_view_facts *facts, const publications_channel_view *item);
 bool posting_view_put_old_version(posting_view_buf *buf, const posting_view_facts *facts, const posts_entry *entry, const char *lead);
 void posting_view_put_post_state(posting_view_buf *buf, const posting_view_facts *facts, const posts_entry *entry);
 
@@ -79,9 +78,6 @@ bool posting_view_emit_blob(const posting_view_ctx *ctx, const unsigned char *by
 void posting_view_render_waiting(const posting_view_ctx *ctx);
 void posting_view_render_show(const posting_view_ctx *ctx);
 void posting_view_render_where(const posting_view_ctx *ctx);
-void posting_view_append_undrafted(posting_view_buf *buf, const posting_view_facts *facts,
-                                   const uint8_t event_id[EDITORIAL_ID_BYTES]);
-uint32_t posting_view_drafts_soon(const posting_view_ctx *ctx);
 void posting_view_append_kept(posting_view_buf *buf, const posting_view_ctx *ctx, const posts_entry *entry, core_str_t text);
 void posting_view_render_period(const posting_view_ctx *ctx);
 void posting_view_render_simple(const posting_view_ctx *ctx);

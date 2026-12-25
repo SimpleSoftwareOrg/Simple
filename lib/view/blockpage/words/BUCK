@@ -1,0 +1,10 @@
+load("@gate//rules:c.bzl", "c_library")
+
+c_library(
+    name = "words",
+    srcs = ["src/blockpage_words.c"],
+    headers = ["blockpage_words.h"],
+    deps = ["//lib/fmt/jutf8:jutf8"],
+    exported_deps = ["//lib/base/core:core"],
+    visibility = ["//lib/view/blockpage/..."],
+)
