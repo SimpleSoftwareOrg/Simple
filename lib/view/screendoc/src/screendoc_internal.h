@@ -37,6 +37,8 @@ extern const char screendoc_catalog[];
 extern const screendoc_kind screendoc_kinds[];
 extern const uint32_t screendoc_kind_count;
 extern const char *const screendoc_icons[];
+extern const screendoc_press screendoc_moves[];
+extern const uint32_t screendoc_move_count;
 extern const uint32_t screendoc_icon_count;
 
 typedef struct screendoc_judge {
@@ -100,6 +102,7 @@ screendoc_names screendoc_names_text(const char *const *list, uint32_t count);
 screendoc_names screendoc_names_reads(const screendoc_rules *rules);
 screendoc_names screendoc_names_presses(const screendoc_rules *rules);
 screendoc_names screendoc_names_arguments(const screendoc_read *read);
+screendoc_names screendoc_names_parameters(const screendoc_rules *rules);
 screendoc_names screendoc_names_kinds(void);
 screendoc_names screendoc_names_settings(const screendoc_kind *kind);
 screendoc_names screendoc_names_sources(const screendoc *doc);
@@ -110,29 +113,13 @@ bool screendoc_only(screendoc_judge *judge, screendoc_where where, const json_va
 core_str_t screendoc_text(const json_value_t *value);
 const json_value_t *screendoc_get(const json_value_t *value, const char *key);
 bool screendoc_within(const json_value_t *value, int32_t least, int32_t most);
-size_t screendoc_letters(core_str_t text);
 bool screendoc_is(const json_value_t *part, const char *component);
 
-typedef struct screendoc_letter {
-    size_t bytes;
-    uint32_t code;
-    bool hidden;
-    uint8_t reserved[3];
-} screendoc_letter;
-
-screendoc_letter screendoc_letter_at(core_str_t text, size_t place);
-core_str_t screendoc_folded(screendoc *doc, core_str_t text);
-bool screendoc_blank(core_str_t text);
-uint32_t screendoc_sign_at(core_str_t folded, size_t place);
-bool screendoc_digit(uint32_t letter);
-bool screendoc_has_address(core_str_t folded);
-bool screendoc_has_telephone(core_str_t folded);
-bool screendoc_has_hidden(core_str_t text);
-bool screendoc_has_gap(core_str_t text);
 void screendoc_literal(screendoc_judge *judge, screendoc_where where, core_str_t text);
 
 void screendoc_about(screendoc_judge *judge, const json_value_t *root);
 void screendoc_source_judge(screendoc_judge *judge, screendoc_source *source);
+void screendoc_argument_judge(screendoc_judge *judge, screendoc_where where, const screendoc_argument *argument, const json_value_t *given);
 const screendoc_source *screendoc_source_named(const screendoc *doc, core_str_t name);
 
 void screendoc_mark_shown(screendoc_source *source, const rows_field *column, const rows_list *list);
@@ -141,6 +128,7 @@ const screendoc_kind *screendoc_kind_of(const json_value_t *part);
 uint32_t screendoc_part_named(const screendoc *doc, core_str_t name);
 void screendoc_buttons(screendoc_judge *judge);
 const screendoc_press *screendoc_press_named(const screendoc_rules *rules, core_str_t name);
+const screendoc_press *screendoc_move_named(core_str_t name);
 void screendoc_parts(screendoc_judge *judge, const json_value_t *list);
 void screendoc_place(const screendoc_spot *spot, const json_value_t *given, const screendoc_column *under);
 void screendoc_setting_judge(const screendoc_spot *spot, const screendoc_setting *setting, const json_value_t *given);

@@ -1,5 +1,5 @@
 #include "lib/fmt/jutf8/jutf8.h"
-#include "lib/view/screendoc/src/screendoc_internal.h"
+#include "lib/view/screentext/screentext.h"
 
 enum { FOLD_LEAD_TWO = 0x1F, FOLD_LEAD_THREE = 0x0F, FOLD_LEAD_FOUR = 0x07, FOLD_NOTHING = 0, FOLD_SIGN = 1, FOLD_LETTER = 0xFF };
 
@@ -28,19 +28,19 @@ static const fold_range fold_ranges[] = {
 static const unsigned char fold_cyrillic[] = {'a', 0x81, 0x82, 0x83, 0x84, 'e',  0x86, 0x87, 0x88, 0x89, 'k', 0x8B, 'm',  0x8D, 'o',  0x8F,
                                               'p', 'c',  't',  'y',  0x94, 'x',  0x96, 0x97, 0x98, 0x99, 0x9A, 0x9B, 0x9C, 0x9D, 0x9E, 0x9F};
 
-screendoc_letter screendoc_letter_at(core_str_t text, size_t place) {
+screentext_letter screentext_letter_at(core_str_t text, size_t place) {
     const unsigned char *bytes = (const unsigned char *)text.ptr + place;
     size_t length = json_utf8_seq_len(bytes, text.len - place);
     if (length <= 1) {
         bool hidden = length == 0 || bytes[0] == 0x7F || (bytes[0] < ' ' && bytes[0] != '\n');
-        return (screendoc_letter){.code = bytes[0], .bytes = 1, .hidden = hidden};
+        return (screentext_letter){.code = bytes[0], .bytes = 1, .hidden = hidden};
     }
     uint32_t lead = length == UTF8_MULTIBYTE_MIN_LENGTH ? FOLD_LEAD_TWO : length == UTF8_BMP_MAX_LENGTH ? FOLD_LEAD_THREE : FOLD_LEAD_FOUR;
     uint32_t code = bytes[0] & lead;
     for (size_t index = 1; index < length; index++) {
         code = code << UTF8_CONTINUATION_BITS | (bytes[index] & UTF8_CONTINUATION_MASK);
     }
-    return (screendoc_letter){.code = code, .bytes = length, .hidden = json_utf8_hidden(bytes, length)};
+    return (screentext_letter){.code = code, .bytes = length, .hidden = json_utf8_hidden(bytes, length)};
 }
 
 static uint32_t fold_code(uint32_t code) {
@@ -54,15 +54,15 @@ static uint32_t fold_code(uint32_t code) {
     return FOLD_LETTER;
 }
 
-core_str_t screendoc_folded(screendoc *doc, core_str_t text) {
+core_str_t screentext_folded(unsigned char *folded_text, size_t capacity, core_str_t text) {
     size_t length = 0;
-    for (size_t place = 0; place < text.len && length < sizeof doc->folded;) {
-        screendoc_letter letter = screendoc_letter_at(text, place);
+    for (size_t place = 0; place < text.len && length < capacity;) {
+        screentext_letter letter = screentext_letter_at(text, place);
         uint32_t folded = fold_code(letter.code);
         place += letter.bytes;
         if (folded == FOLD_NOTHING) continue;
-        doc->folded[length] = folded & UINT8_MAX;
+        folded_text[length] = folded & UINT8_MAX;
         length++;
     }
-    return (core_str_t){.ptr = (const char *)doc->folded, .len = length};
+    return (core_str_t){.ptr = (const char *)folded_text, .len = length};
 }

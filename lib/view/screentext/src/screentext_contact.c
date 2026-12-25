@@ -1,4 +1,4 @@
-#include "lib/view/screendoc/src/screendoc_internal.h"
+#include "lib/view/screentext/screentext.h"
 
 enum { DOMAIN_LETTERS = 2, LETTER_CASE = 0x20, OTHER_LETTERS = 0x80 };
 
@@ -14,12 +14,12 @@ static bool contact_letter(uint32_t letter) {
 }
 
 static bool contact_host(uint32_t letter) {
-    return contact_letter(letter) || screendoc_digit(letter) || letter == '-' || letter == '}';
+    return contact_letter(letter) || screentext_digit(letter) || letter == '-' || letter == '}';
 }
 
 static bool contact_begins(core_str_t text, size_t place, const char *word) {
     size_t index = 0;
-    while (word[index] != '\0' && contact_small(screendoc_sign_at(text, place + index)) == (unsigned char)word[index]) index++;
+    while (word[index] != '\0' && contact_small(screentext_sign_at(text, place + index)) == (unsigned char)word[index]) index++;
     return word[index] == '\0';
 }
 
@@ -32,22 +32,22 @@ static bool contact_known_domain(core_str_t text, size_t place, size_t length) {
 
 static bool contact_dot(core_str_t text, size_t dot) {
     size_t length = 0;
-    if (dot == 0 || !contact_host(screendoc_sign_at(text, dot - 1))) return false;
-    while (contact_letter(screendoc_sign_at(text, dot + 1 + length))) length++;
-    uint32_t next = screendoc_sign_at(text, dot + 1 + length);
+    if (dot == 0 || !contact_host(screentext_sign_at(text, dot - 1))) return false;
+    while (contact_letter(screentext_sign_at(text, dot + 1 + length))) length++;
+    uint32_t next = screentext_sign_at(text, dot + 1 + length);
     if (length >= DOMAIN_LETTERS && next == '/') return true;
-    if (screendoc_digit(next) || next == '_') return false;
+    if (screentext_digit(next) || next == '_') return false;
     return contact_known_domain(text, dot + 1, length);
 }
 
 static bool contact_mail(core_str_t text, size_t place) {
-    return screendoc_sign_at(text, place) == '@' && contact_host(screendoc_sign_at(text, place - 1)) && contact_host(screendoc_sign_at(text, place + 1));
+    return screentext_sign_at(text, place) == '@' && contact_host(screentext_sign_at(text, place - 1)) && contact_host(screentext_sign_at(text, place + 1));
 }
 
-bool screendoc_has_address(core_str_t folded) {
+bool screentext_has_address(core_str_t folded) {
     for (size_t place = 0; place < folded.len; place++) {
         if (contact_begins(folded, place, "://") || contact_begins(folded, place, "www.") || contact_mail(folded, place)) return true;
-        if (screendoc_sign_at(folded, place) == '.' && contact_dot(folded, place)) return true;
+        if (screentext_sign_at(folded, place) == '.' && contact_dot(folded, place)) return true;
     }
     return false;
 }
