@@ -155,6 +155,12 @@ c_library(
     visibility = ["PUBLIC"],
 )
 
+c_test(
+    name = "class_needs_test",
+    srcs = ["tests/class_needs_test.c"],
+    deps = [":pages", "//lib/base/core:core", "//lib/view/rows:rows", "//lib/view/screenblock:screenblock"],
+)
+
 c_library(
     name = "day_words",
     srcs = ["face_day_words.c"],
