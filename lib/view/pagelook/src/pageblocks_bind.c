@@ -238,15 +238,20 @@ static bool bind_all(bind_work *work) {
     return true;
 }
 
+static bool bind_part_whole(const pageblocks_part *part) {
+    if (part == NULL || part->drawn == NULL) return false;
+    const screenblock_drawn *drawn = part->drawn;
+    if (drawn->document == NULL || drawn->name == NULL || (part->words == NULL && drawn->source_count > 0)) return false;
+    if (drawn->join == NULL) return drawn->joined == NULL;
+    return drawn->joined != NULL && drawn->source_count > 0;
+}
+
 bool pageblocks_bind(pageblocks_bound *bound, const pageblocks_part *part, const screendoc_rules *documents, core_arena_t *arena) {
     const char *name = NULL;
     memset(bound, 0, sizeof *bound);
-    if (part == NULL || part->drawn == NULL || documents == NULL || arena == NULL) return false;
-    const screenblock_drawn *drawn = part->drawn;
-    if (drawn->document == NULL || drawn->name == NULL || (drawn->join == NULL) != (drawn->joined == NULL)) return false;
-    if ((part->words == NULL && drawn->source_count > 0) || (drawn->join != NULL && drawn->source_count == 0)) return false;
-    if (face_sources_check(drawn->sources, drawn->source_count, &name) != FACE_SOUND) return false;
-    bind_work work = {.bound = bound, .drawn = drawn, .documents = documents, .arena = arena};
+    if (!bind_part_whole(part) || documents == NULL || arena == NULL) return false;
+    if (face_sources_check(part->drawn->sources, part->drawn->source_count, &name) != FACE_SOUND) return false;
+    bind_work work = {.bound = bound, .drawn = part->drawn, .documents = documents, .arena = arena};
     size_t mark = core_arena_mark(arena);
     bound->part = part;
     bool good = bind_all(&work);

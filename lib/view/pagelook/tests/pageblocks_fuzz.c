@@ -3,7 +3,7 @@
 
 #include "lib/view/pagelook/tests/pageblocks_kit.h"
 
-enum { FUZZ_BLOCKS_EDIT = 3, FUZZ_BLOCKS_WAYS = 4 };
+enum { FUZZ_BLOCKS_EDIT = 3, FUZZ_BLOCKS_WAYS = 4, FUZZ_BLOCKS_ARENA = 400000 };
 enum { FUZZ_HOLDS = 0, FUZZ_ADDRESS, FUZZ_ANSWER, FUZZ_EDITED };
 
 typedef struct fuzz_blocks {
@@ -58,6 +58,7 @@ int LLVMFuzzerTestOneInput(const uint8_t *data, size_t size) {
     blocks_kit_block(kit, PART_WIDE);
     blocks_kit_give(kit, BLOCKS_SHELVES);
     blocks_kit_give(kit, BLOCKS_READERS);
+    kit->arena = FUZZ_BLOCKS_ARENA;
     kit->ask.from = kit->ask.address;
     if (raw.way == FUZZ_HOLDS) kit->ask.holds = text;
     if (raw.way == FUZZ_ADDRESS) kit->ask.from = text;

@@ -54,6 +54,7 @@ static void t_nothing_begins_when_something_is_missing(ctest_t *test) {
 
 static void t_twelve_long_blocks_stay_in_the_memory(ctest_t *test) {
     blocks_kit *kit = life_page();
+    kit->measures = true;
     while (kit->block_count < BLOCKPAGE_BLOCKS) blocks_kit_block(kit, kit->block_count % 2 == 0 ? PART_WIDE : PART_TEAM);
     for (uint32_t index = 0; index < BLOCKS_READS; index++) {
         kit->reads[index].count = LIFE_ROWS;
@@ -62,7 +63,7 @@ static void t_twelve_long_blocks_stay_in_the_memory(ctest_t *test) {
     }
     CHECK_EQ_U64(test, blocks_kit_run(kit), PAGEBLOCKS_DONE);
     CHECK(test, blocks_kit_sound() && blocks_kit_says("Lantern Book") && blocks_kit_says("Fern"));
-    CHECK(test, kit->arena_most < LIFE_ARENA_MOST);
+    CHECK(test, kit->arena_most > 0 && kit->arena_most < LIFE_ARENA_MOST);
 }
 
 static void t_without_memory_the_page_is_broken_and_nothing_stays(ctest_t *test) {

@@ -15,24 +15,23 @@ static bool place_number(core_str_t *rest, uint64_t *number) {
     return place_part(rest, ".", &part) && core_parse_u64(part, number);
 }
 
-static bool place_entry(core_str_t entry, blockpage_page *page) {
+static bool place_weight(core_str_t rest, screenframe_held *held) {
     uint64_t numbers[PLACE_NUMBERS] = {[PLACE_NUMBERS - 1] = SCREENFRAME_ROOM_KEPT};
-    core_str_t surface = {0};
-    core_str_t stamp = {0};
-    core_str_t rest = {0};
-    core_str_t left = {0};
-    if (page->surface_count == BLOCKPAGE_SURFACES) return false;
-    if (!core_str_split_once(entry, core_str_from_cstr("."), &surface, &left)) return false;
-    if (!core_str_split_once(left, core_str_from_cstr("."), &stamp, &rest) || stamp.len != BLOCKPAGE_STAMP) return false;
     for (uint32_t index = 0; index < PLACE_NUMBERS; index++) {
         if (rest.len == 0 && index == PLACE_NUMBERS - 1) break;
         if (!place_number(&rest, &numbers[index])) return false;
     }
-    page->surfaces[page->surface_count] = surface;
-    page->held[page->surface_count] = (screenframe_held){.components = numbers[0], .values = numbers[1], .bytes = numbers[2], .kept = numbers[3]};
-    page->stamp = stamp;
-    page->surface_count++;
+    *held = (screenframe_held){.components = numbers[0], .values = numbers[1], .bytes = numbers[2], .kept = numbers[3]};
     return rest.len == 0;
+}
+
+static bool place_entry(core_str_t entry, blockpage_page *page) {
+    core_str_t rest = entry;
+    uint32_t index = page->surface_count;
+    if (index == BLOCKPAGE_SURFACES || !place_part(&rest, ".", &page->surfaces[index])) return false;
+    if (!place_part(&rest, ".", &page->stamp) || page->stamp.len != BLOCKPAGE_STAMP) return false;
+    page->surface_count++;
+    return place_weight(rest, &page->held[index]);
 }
 
 static bool place_entries(core_str_t holds, blockpage_page *page) {

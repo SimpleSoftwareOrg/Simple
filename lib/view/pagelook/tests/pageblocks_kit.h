@@ -51,7 +51,7 @@ typedef struct blocks_kit {
     bool opens;
     bool no_page;
     bool silent;
-    uint8_t reserved[1];
+    bool measures;
 } blocks_kit;
 
 extern const char blocks_kit_mark[];

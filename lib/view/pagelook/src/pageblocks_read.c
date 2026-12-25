@@ -50,6 +50,7 @@ static uint32_t read_next(pageblocks *look, bool *held) {
 static uint64_t read_only_row(const pageblocks *look, const rows_data *data) {
     rows_place row = {0};
     char digits[ROWS_DIGITS_BYTES];
+    if (look->plan.thing.len == 0) return 0;
     for (uint32_t index = 0; index < ROWS_BOUND_ROWS && rows_data_next(data, &row); index++) {
         if (core_str_eq(rows_data_text(data, row, core_str_from_cstr("id"), digits), look->plan.thing)) return UINT64_C(1) << index;
     }
@@ -63,26 +64,32 @@ static bool read_only_whole(const rows_data *data) {
     return count <= ROWS_BOUND_ROWS && rows_data_rest(data, (rows_place){.end = data->bytes}, data->table->shape) == 0;
 }
 
+static bool read_open(pageblocks *look, const read_work *work, rows_data *data) {
+    rows_place found = {0};
+    if (!rows_data_open(data, look->answer, look->held.bytes, work->source->look->thing)) return false;
+    return pageblocks_joined(work->bound) || !work->bound->sources[work->place].pressed || !rows_data_idless(data, &found);
+}
+
+static bool read_keep(pageblocks *look, const read_work *work, const rows_data *data, uint64_t kept) {
+    if (!pageblocks_joined(work->bound)) return pageblocks_put_rows(look, work->index, data, kept);
+    pageblocks_keep_raw(look, work->index, data);
+    return true;
+}
+
 static void read_take(pageblocks *look, const read_work *work) {
     rows_data data = {0};
-    rows_place found = {0};
     pageblocks_slot *slot = &look->slots[work->index];
+    bool later = slot->after.len > 0;
     uint64_t kept = UINT64_MAX;
-    if (!rows_data_open(&data, look->answer, look->held.bytes, work->source->look->thing)) return;
-    if (work->bound->sources[work->place].pressed && !pageblocks_joined(work->bound) && rows_data_idless(&data, &found)) return;
-    slot->before = slot->after.len > 0 ? look->held.before : 0;
-    slot->gone = slot->after.len > 0 && look->held.gone;
-    if (work->source->only) {
-        kept = look->plan.thing.len > 0 ? read_only_row(look, &data) : 0;
-        if (kept == 0) slot->state = read_only_whole(&data) ? SCREENFRAME_NONE : SCREENFRAME_FAILED;
-        if (kept == 0) return;
+    if (!read_open(look, work, &data)) return;
+    slot->before = later ? look->held.before : 0;
+    slot->gone = later && look->held.gone;
+    if (work->source->only) kept = read_only_row(look, &data);
+    if (kept == 0) {
+        slot->state = read_only_whole(&data) ? SCREENFRAME_NONE : SCREENFRAME_FAILED;
+    } else if (read_keep(look, work, &data, kept)) {
+        pageblocks_hand_on(look, work->index, &data, kept);
     }
-    if (pageblocks_joined(work->bound)) {
-        pageblocks_keep_raw(look, work->index, &data);
-    } else if (!pageblocks_put_rows(look, work->index, &data, kept)) {
-        return;
-    }
-    pageblocks_hand_on(look, work->index, &data, kept);
 }
 
 static bool read_recorded(pageblocks *look, uint32_t index, const pageblocks_source *source) {
@@ -156,25 +163,29 @@ static void read_settle(pageblocks *look, const read_work *work, bool held) {
     if (look->held_state == PAGEBLOCKS_READ && back) read_take(look, work);
 }
 
+static void read_without(pageblocks *look, const read_work *work, uint8_t state) {
+    pageblocks_slot *slot = &look->slots[work->index];
+    slot->phase = PAGEBLOCKS_OVER;
+    slot->state = state;
+    if (state == SCREENFRAME_DENIED) read_deny_block(look, work);
+}
+
 void pageblocks_read_one(pageblocks *look) {
     bool held = false;
     uint8_t state = SCREENFRAME_FAILED;
     uint32_t index = read_next(look, &held);
-    if (index == READ_NONE) {
-        look->unread = 0;
-        return;
+    if (index != READ_NONE) {
+        read_work work = read_work_of(look, index);
+        look->turn = index;
+        (void)pageblocks_handed(look, index, &state);
+        if (state != SCREENFRAME_ROWS) {
+            read_without(look, &work, state);
+        } else if (!held && read_late(look)) {
+            read_without(look, &work, SCREENFRAME_FAILED);
+        } else {
+            read_settle(look, &work, held);
+        }
+        read_joined(look, &work);
     }
-    read_work work = read_work_of(look, index);
-    pageblocks_slot *slot = &look->slots[index];
-    look->turn = index;
-    bool handed = pageblocks_handed(look, index, &state) && state == SCREENFRAME_ROWS;
-    if (!handed || (!held && read_late(look))) {
-        slot->phase = PAGEBLOCKS_OVER;
-        slot->state = handed ? SCREENFRAME_FAILED : state;
-        if (slot->state == SCREENFRAME_DENIED) read_deny_block(look, &work);
-    } else {
-        read_settle(look, &work, held);
-    }
-    read_joined(look, &work);
     read_count(look);
 }

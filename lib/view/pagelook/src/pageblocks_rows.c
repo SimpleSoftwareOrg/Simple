@@ -90,24 +90,33 @@ static uint32_t rows_room(const pageblocks *look, uint32_t index) {
     return room < PAGEBLOCKS_TEXT_BYTES ? room : PAGEBLOCKS_TEXT_BYTES;
 }
 
+static bool rows_all_there(const rows_data *data, uint64_t wanted) {
+    return wanted != UINT64_MAX || rows_data_rest(data, (rows_place){.end = data->bytes}, data->table->shape) == 0;
+}
+
+static uint8_t rows_state(const rows_text_kept *kept, bool whole) {
+    if (kept->broken) return SCREENFRAME_FAILED;
+    if (kept->rows > 0) return SCREENFRAME_ROWS;
+    return whole ? SCREENFRAME_NONE : SCREENFRAME_FAILED;
+}
+
 bool pageblocks_put_rows(pageblocks *look, uint32_t index, const rows_data *data, uint64_t wanted) {
     pageblocks_slot *slot = &look->slots[index];
     const pageblocks_bound *bound = pageblocks_bound_of(look, index / SCREENBLOCK_SOURCES);
     uint32_t place = index % SCREENBLOCK_SOURCES;
-    uint32_t most = bound->part->words[place].many != NULL ? SCREENDOC_ROWS_MAX : 1;
+    bool many = bound->part->words[place].many != NULL;
     rows_text_kept kept = {.data = data, .place = (char *)look->kept + slot->from, .capacity = rows_room(look, index), .ends = look->ends};
     kept.bound.classes_left_out = look->classes_left_out;
     memcpy(kept.bound.columns, bound->sources[place].columns, sizeof kept.bound.columns);
     slot->state = SCREENFRAME_FAILED;
     if (kept.capacity < ROWS_NONE_BYTES) return false;
-    rows_place all = {.end = data->bytes};
-    bool whole = rows_all_kept(look, &kept, wanted, most) && (wanted != UINT64_MAX || rows_data_rest(data, all, data->table->shape) == 0);
-    whole = !kept.broken && rows_values_fit(look, &kept) && whole;
-    if (kept.broken || (kept.rows == 0 && !whole)) return false;
+    bool whole = rows_all_kept(look, &kept, wanted, many ? SCREENDOC_ROWS_MAX : 1);
+    whole = rows_all_there(data, wanted) && whole;
+    whole = rows_values_fit(look, &kept) && whole;
     slot->bytes = (kept.used & UINT32_MAX) + 1;
-    slot->cut = (slot->cut || !whole) && bound->part->words[place].many != NULL;
-    slot->state = kept.rows > 0 ? SCREENFRAME_ROWS : SCREENFRAME_NONE;
-    return true;
+    slot->cut = (slot->cut || !whole) && many;
+    slot->state = rows_state(&kept, whole);
+    return slot->state != SCREENFRAME_FAILED;
 }
 
 void pageblocks_keep_raw(pageblocks *look, uint32_t index, const rows_data *data) {
@@ -128,39 +137,50 @@ void pageblocks_keep_raw(pageblocks *look, uint32_t index, const rows_data *data
     slot->bytes = end;
 }
 
-static bool join_sources(pageblocks *look, uint32_t block, screenblock_joining *joining, bool *failed) {
-    const screenblock_drawn *drawn = pageblocks_bound_of(look, block)->part->drawn;
-    bool any = false;
+typedef struct join_work {
+    screenblock_joining joining;
+    const pageblocks_bound *bound;
+    uint32_t first;
+    bool any;
+    bool failed;
+    bool cut;
+    uint8_t reserved;
+} join_work;
+
+static void join_sources(const pageblocks *look, join_work *work) {
+    const screenblock_drawn *drawn = work->bound->part->drawn;
     for (uint32_t place = 0; place < drawn->source_count; place++) {
-        const pageblocks_slot *slot = &look->slots[block * SCREENBLOCK_SOURCES + place];
+        const pageblocks_slot *slot = &look->slots[work->first + place];
+        rows_data *source = &work->joining.sources[place];
         bool read = slot->state == SCREENFRAME_ROWS || slot->state == SCREENFRAME_NONE;
-        if (read) read = rows_data_open(&joining->sources[place], look->kept + slot->from, slot->bytes, drawn->sources[place].look->thing);
-        joining->read[place] = read;
-        *failed = *failed || !read;
-        any = any || read;
+        if (read) read = rows_data_open(source, look->kept + slot->from, slot->bytes, drawn->sources[place].look->thing);
+        work->joining.read[place] = read;
+        work->failed = work->failed || !read;
+        work->any = work->any || read;
+        work->cut = work->cut || slot->cut;
     }
-    return any;
+}
+
+static bool join_rows(pageblocks *look, join_work *work) {
+    rows_data joined = {0};
+    rows_place found = {0};
+    pageblocks_slot *slot = &look->slots[work->first];
+    if (!work->any || !screenblock_join_run(work->bound->part->drawn, &work->joining, &joined)) return false;
+    if (work->bound->sources[0].pressed && rows_data_idless(&joined, &found)) return false;
+    slot->cut = work->cut;
+    if (!pageblocks_put_rows(look, work->first, &joined, UINT64_MAX)) return false;
+    return slot->state == SCREENFRAME_ROWS || (!work->failed && !work->cut);
 }
 
 void pageblocks_join(pageblocks *look, uint32_t block) {
-    const pageblocks_bound *bound = pageblocks_bound_of(look, block);
-    uint32_t first = block * SCREENBLOCK_SOURCES;
-    screenblock_joining joining = {.capacity = PAGEBLOCKS_ANSWER_BYTES};
-    rows_data joined = {0};
-    rows_place found = {0};
-    bool failed = false;
-    bool cut = false;
+    join_work work = {.bound = pageblocks_bound_of(look, block), .first = block * SCREENBLOCK_SOURCES};
+    pageblocks_slot *slot = &look->slots[work.first];
     size_t mark = core_arena_mark(&look->arena);
-    joining.place = core_arena_alloc(&look->arena, joining.capacity, CORE_ARENA_MAX_ALIGN);
-    for (uint32_t place = 0; place < bound->part->drawn->source_count; place++) cut = cut || look->slots[first + place].cut;
-    bool good = joining.place != NULL && join_sources(look, block, &joining, &failed);
-    good = good && screenblock_join_run(bound->part->drawn, &joining, &joined);
-    if (good && bound->sources[0].pressed) good = !rows_data_idless(&joined, &found);
-    look->slots[first].cut = cut;
-    if (good) good = pageblocks_put_rows(look, first, &joined, UINT64_MAX);
-    if (good && failed && look->slots[first].state == SCREENFRAME_NONE) good = false;
-    if (good && cut && look->slots[first].state == SCREENFRAME_NONE) good = false;
-    if (!good) look->slots[first].state = SCREENFRAME_FAILED;
-    look->slots[first].part_only = good && failed;
-    if (!core_arena_reset_to(&look->arena, mark)) look->slots[first].state = SCREENFRAME_FAILED;
+    work.joining.capacity = PAGEBLOCKS_ANSWER_BYTES;
+    work.joining.place = core_arena_alloc(&look->arena, PAGEBLOCKS_ANSWER_BYTES, CORE_ARENA_MAX_ALIGN);
+    join_sources(look, &work);
+    bool good = work.joining.place != NULL && join_rows(look, &work);
+    good = core_arena_reset_to(&look->arena, mark) && good;
+    if (!good) slot->state = SCREENFRAME_FAILED;
+    slot->part_only = good && work.failed;
 }

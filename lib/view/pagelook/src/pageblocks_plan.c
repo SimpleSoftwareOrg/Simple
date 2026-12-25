@@ -86,6 +86,16 @@ static void plan_after(pageblocks *look) {
     }
 }
 
+static void plan_page(pageblocks *look) {
+    pageblocks_plan *plan = &look->plan;
+    if (!look->found) plan->block_count = 0;
+    if (!look->found && plan->page.empty.len == 0) plan->page.empty = core_str_from_cstr(plan_no_page);
+    plan->page.block_count = plan->block_count;
+    plan->page.route = look->ask.address;
+    plan->page.wide = look->ask.wide;
+    pageblocks_place(look, &plan->page);
+}
+
 bool pageblocks_make_plan(pageblocks *look) {
     const pageblocks_rules *rules = look->asks.rules;
     pageblocks_plan *plan = &look->plan;
@@ -93,14 +103,7 @@ bool pageblocks_make_plan(pageblocks *look) {
     pageblocks_found found = look->asks.plan(look->asks.context, look->found ? &look->address : NULL, &look->ask, plan);
     look->found = look->found && found == PAGEBLOCKS_PAGE;
     if (plan->value_count > SCREENDOC_PARAMETERS_MAX || plan->block_count > BLOCKPAGE_BLOCKS) return false;
-    if (!look->found) {
-        plan->block_count = 0;
-        if (plan->page.empty.len == 0) plan->page.empty = core_str_from_cstr(plan_no_page);
-    }
-    plan->page.block_count = plan->block_count;
-    plan->page.route = look->ask.address;
-    plan->page.wide = look->ask.wide;
-    pageblocks_place(look, &plan->page);
+    plan_page(look);
     plan_classes(look);
     for (uint32_t index = 0; index < plan->block_count; index++) plan_block(look, index);
     plan_slots(look);

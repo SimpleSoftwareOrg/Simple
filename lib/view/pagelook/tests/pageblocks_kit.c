@@ -128,8 +128,17 @@ static void kit_reads(blocks_kit *kit) {
     }
 }
 
-blocks_kit *blocks_kit_begin(void) {
+static void kit_bind(blocks_kit *kit) {
+    static pageblocks_bound bounds[PART_COUNT];
     core_arena_t arena;
+    (void)core_arena_init(&arena, kit_blocks_arena, sizeof kit_blocks_arena);
+    for (uint32_t part = 0; part < PART_COUNT; part++) {
+        if (bounds[part].part == NULL) (void)pageblocks_bind(&bounds[part], blocks_kit_part(part), &blocks_kit_documents, &arena);
+        kit->bounds[part] = bounds[part];
+    }
+}
+
+blocks_kit *blocks_kit_begin(void) {
     blocks_kit *kit = &kit_one;
     memset(kit, 0, sizeof *kit);
     kit->person = (may_person){.person = 7, .flags = MAY_IS_ACTIVE};
@@ -142,8 +151,7 @@ blocks_kit *blocks_kit_begin(void) {
     kit->arena = sizeof kit_blocks_arena;
     kit_rules(kit);
     kit_reads(kit);
-    (void)core_arena_init(&arena, kit_blocks_arena, sizeof kit_blocks_arena);
-    for (uint32_t part = 0; part < PART_COUNT; part++) (void)pageblocks_bind(&kit->bounds[part], blocks_kit_part(part), &blocks_kit_documents, &arena);
+    kit_bind(kit);
     return kit;
 }
 
@@ -170,10 +178,7 @@ pageblocks *blocks_kit_held(void) {
 }
 
 static bool kit_zero(const unsigned char *bytes, size_t count) {
-    for (size_t index = 0; index < count; index++) {
-        if (bytes[index] != 0) return false;
-    }
-    return true;
+    return count == 0 || (bytes[0] == 0 && memcmp(bytes, bytes + 1, count - 1) == 0);
 }
 
 bool blocks_kit_clean(void) {
@@ -193,7 +198,7 @@ static uint32_t kit_calls(const blocks_kit *kit) {
 bool blocks_kit_start(blocks_kit *kit) {
     pageblocks *look = blocks_kit_look(kit->arena);
     memset(kit_blocks_lines, 0, sizeof kit_blocks_lines);
-    memset(kit_blocks_arena, KIT_FILL, sizeof kit_blocks_arena);
+    if (kit->measures) memset(kit_blocks_arena, KIT_FILL, kit->arena);
     (void)core_buf_init(&kit->lines, kit_blocks_lines, sizeof kit_blocks_lines);
     kit->steps = 0;
     kit->most_calls = 0;
@@ -201,7 +206,7 @@ bool blocks_kit_start(blocks_kit *kit) {
 }
 
 static uint32_t kit_arena_used(void) {
-    uint32_t used = PAGEBLOCKS_ARENA_BYTES;
+    uint32_t used = kit_one.arena;
     while (used > 0 && kit_blocks_arena[used - 1] == KIT_FILL) used--;
     return used;
 }
@@ -212,7 +217,7 @@ pageblocks_turn blocks_kit_step(blocks_kit *kit) {
     uint32_t calls = kit_calls(kit) - before;
     if (calls > kit->most_calls) kit->most_calls = calls;
     if (turn == PAGEBLOCKS_MORE) {
-        uint32_t used = kit_arena_used();
+        uint32_t used = kit->measures ? kit_arena_used() : 0;
         if (used > kit->arena_most) kit->arena_most = used;
     }
     kit->steps++;
@@ -243,7 +248,7 @@ uint32_t blocks_kit_count(const char *words) {
 bool blocks_kit_leaks(void) {
     size_t length = strlen(blocks_kit_mark);
     for (size_t place = 0; place + length <= sizeof kit_blocks_lines; place++) {
-        if (memcmp(kit_blocks_lines + place, blocks_kit_mark, length) == 0) return true;
+        if (kit_blocks_lines[place] == blocks_kit_mark[0] && memcmp(kit_blocks_lines + place, blocks_kit_mark, length) == 0) return true;
     }
     return false;
 }
