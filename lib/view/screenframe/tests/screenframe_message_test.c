@@ -86,7 +86,7 @@ static void t_a_new_page_comes_before_the_old_one_goes(ctest_t *test) {
     message.drops[1] = message_str("p1");
     message.drop_count = 2;
     const char *lines = message_written(&message);
-    CHECK(test, strncmp(lines, "{\"version\":\"1.0\",\"createSurface\":{\"surfaceId\":\"p2\",", 52) == 0 && strstr(lines, message_catalog) != NULL);
+    CHECK(test, strncmp(lines, "{\"version\":\"1.0\",\"createSurface\":{\"surfaceId\":\"p2\",", 51) == 0 && strstr(lines, message_catalog) != NULL);
     CHECK(test, strstr(lines, "\"dataModel\":{\"_\":{\"title\":\"Now\"},\"b12\":{\"rows\":[]},\"form\":{}}}}\n"
                               "{\"version\":\"1.0\",\"deleteSurface\":{\"surfaceId\":\"page\"}}\n"
                               "{\"version\":\"1.0\",\"deleteSurface\":{\"surfaceId\":\"p1\"}}\n") != NULL);
