@@ -1,0 +1,37 @@
+load("@gate//rules:c.bzl", "c_fuzz", "c_library", "c_test")
+
+c_library(
+    name = "accountroom",
+    srcs = ["src/accountroom.c"],
+    headers = ["accountroom.h"],
+    visibility = ["PUBLIC"],
+)
+
+c_library(
+    name = "accountroom_kit",
+    srcs = ["tests/accountroom_kit.c"],
+    headers = ["tests/accountroom_kit.h"],
+    exported_deps = [":accountroom"],
+)
+
+c_test(name = "accountroom_windows_test", srcs = ["tests/accountroom_windows_test.c"], deps = [":accountroom_kit"])
+
+c_test(name = "accountroom_unknown_test", srcs = ["tests/accountroom_unknown_test.c"], deps = [":accountroom_kit"])
+
+c_test(
+    name = "accountroom_random_test",
+    srcs = ["tests/accountroom_random_test.c"],
+    deps = [
+        ":accountroom_kit",
+        "//lib/sim/simrng:simrng",
+    ],
+)
+
+c_fuzz(
+    name = "accountroom_fuzz",
+    srcs = ["tests/accountroom_fuzz.c"],
+    deps = [
+        ":accountroom",
+        "//lib/sim/simrng:simrng",
+    ],
+)
