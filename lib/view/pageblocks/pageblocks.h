@@ -30,6 +30,8 @@ enum {
     PAGEBLOCKS_DOCUMENT_BYTES = 4096,
     PAGEBLOCKS_DOCUMENT_PARTS = 60,
     PAGEBLOCKS_GIVEN = 8,
+    PAGEBLOCKS_SETTINGS = 8,
+    PAGEBLOCKS_LINKS = 8,
     PAGEBLOCKS_GIVEN_BYTES = 512,
     PAGEBLOCKS_HANDED = 2,
     PAGEBLOCKS_ASKED_BYTES = 2048,
@@ -40,8 +42,9 @@ enum {
     PAGEBLOCKS_SOURCE_MS = 1000,
     PAGEBLOCKS_MARK_BYTES = 32,
     PAGEBLOCKS_HOLDS_BYTES = 256,
-    PAGEBLOCKS_SAID_BYTES = 98304,
+    PAGEBLOCKS_SAID_BYTES = 114688,
     PAGEBLOCKS_WORDS_BYTES = 1024,
+    PAGEBLOCKS_PAGE_WORDS = 2,
     PAGEBLOCKS_PLAIN_BYTES = 1536,
     PAGEBLOCKS_MASKED_BYTES = 4096
 };
@@ -57,6 +60,9 @@ typedef struct pageblocks_words {
 typedef struct pageblocks_part {
     const screenblock_drawn *drawn;
     const pageblocks_words *words;
+    const screenblock_setting *settings;
+    uint8_t setting_count;
+    uint8_t reserved[7];
 } pageblocks_part;
 
 typedef struct pageblocks_given {
@@ -113,11 +119,12 @@ typedef struct pageblocks_block {
     core_str_t foot;
     core_str_t line;
     core_str_t open;
+    pageblocks_value values[PAGEBLOCKS_SETTINGS];
+    uint32_t value_count;
     bool folded;
     bool fresh;
     bool self_titled;
     bool quiet;
-    uint8_t reserved[4];
 } pageblocks_block;
 
 typedef struct pageblocks_plan {
@@ -172,6 +179,7 @@ typedef struct pageblocks_asks {
     pageblocks_found (*plan)(void *context, const pageaddress *address, const pageblocks_ask *ask, pageblocks_plan *plan);
     pageblocks_state (*read)(void *context, const pageblocks_ask *ask, const pageblocks_source *source, pageblocks_answer *answer);
     bool (*opened)(void *context, const pageblocks_ask *ask, const pageblocks_source *source);
+    bool (*leads)(void *context, const pageblocks_ask *ask, const pageaddress_row *page);
     bool (*late)(void *context);
 } pageblocks_asks;
 
@@ -187,7 +195,8 @@ typedef struct pageblocks_slot {
     bool cut;
     bool gone;
     bool part_only;
-    uint8_t reserved[2];
+    bool ends;
+    uint8_t reserved[1];
     uint8_t handed_bytes[PAGEBLOCKS_HANDED];
     char handed[PAGEBLOCKS_HANDED][SCREENDOC_ARGUMENT_BYTES];
 } pageblocks_slot;
@@ -209,12 +218,15 @@ typedef struct pageblocks {
     pageblocks_own own;
     pageblocks_plan plan;
     pageaddress address;
+    uint64_t pages_asked[PAGEBLOCKS_PAGE_WORDS];
+    uint64_t pages_open[PAGEBLOCKS_PAGE_WORDS];
     core_arena_t arena;
     unsigned char *bytes;
     size_t capacity;
     pageblocks_slot slots[PAGEBLOCKS_SOURCES];
     blockpage_entry entries[PAGEBLOCKS_ENTRIES];
     blockpage_note notes[PAGEBLOCKS_NOTES + 1];
+    blockpage_link links[PAGEBLOCKS_LINKS];
     pageblocks_words block_words[PAGEBLOCKS_SOURCES];
     core_buf_t said_text;
     blockpage page;

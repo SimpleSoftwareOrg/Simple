@@ -21,11 +21,20 @@ const rows_table *pageblocks_table(const pageblocks_bound *bound, uint32_t place
 bool pageblocks_class_open(const pageblocks *look, uint32_t class);
 bool pageblocks_may(const pageblocks *look, const pageblocks_bound *bound, uint32_t place);
 
-bool pageblocks_goes_on(const pageblocks_bound *bound, uint32_t place);
+bool pageblocks_link_open(pageblocks *look, const rows_field *column);
+core_str_t pageblocks_link_led(void *context, core_str_t link);
+uint64_t pageblocks_link_plain(pageblocks *look, const pageblocks_bound *bound, const screendoc *doc);
+
+core_str_t pageblocks_after(const pageblocks *look, uint32_t index);
+void pageblocks_after_plan(pageblocks *look);
 bool pageblocks_make_plan(pageblocks *look);
 void pageblocks_place(const pageblocks *look, blockpage_page *page);
 
 const pageblocks_bound *pageblocks_bound_of(const pageblocks *look, uint32_t index);
+bool pageblocks_settings_sound(const pageblocks_part *part);
+bool pageblocks_documents(screendoc_rules *all, const pageblocks_part *part, const screendoc_rules *page, core_arena_t *arena);
+bool pageblocks_setting_fits(const pageblocks_part *part, const char *parameter, const face_argument *argument);
+bool pageblocks_value_of(const pageblocks *look, uint32_t block, const char *parameter, core_str_t *value);
 bool pageblocks_ask_text(const pageblocks *look, uint32_t index, core_buf_t *out);
 bool pageblocks_handed(const pageblocks *look, uint32_t index, uint8_t *state);
 void pageblocks_hand_on(pageblocks *look, uint32_t index, const rows_data *data, uint64_t kept);

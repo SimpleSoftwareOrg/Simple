@@ -14,6 +14,13 @@ static bool names_copy(core_str_t end) {
     return end.len == 2 && end.ptr[0] == 'x' && names_digit(end.ptr[1]) && end.ptr[1] != '0' && end.ptr[1] != '1';
 }
 
+void blockpage_list_name(core_buf_t *out, core_str_t key, core_str_t source, bool first) {
+    core_buf_put_str(out, key);
+    if (first) return;
+    core_buf_put_char(out, '_');
+    core_buf_put_str(out, source);
+}
+
 bool blockpage_key_sound(core_str_t key) {
     size_t place = 1;
     if (key.len < 2 || key.len > BLOCKPAGE_KEY || key.ptr[0] != 'b' || key.ptr[1] == '0') return false;
@@ -39,8 +46,8 @@ bool blockpage_address_sound(core_str_t address) {
     return true;
 }
 
-void blockpage_go(core_buf_t *out, core_str_t address) {
-    frame_put(out, ",'action':{'event':{'name':'_go.", (core_str_t){0});
+void blockpage_go(core_buf_t *out, const char *name, core_str_t address) {
+    frame_put(out, ",'action':{'event':{'name':'~.", core_str_from_cstr(name));
     core_buf_put_str(out, address);
     frame_put(out, "','context':{}}}}", (core_str_t){0});
 }
@@ -142,7 +149,8 @@ static void names_list(blockpage_work *work, const json_value_t *children) {
     for (size_t index = 0; index < json_len(children); index++) {
         core_str_t name = {0};
         if (!json_get_str(json_at(children, index), &name)) work->broken = true;
-        if (index > 0) core_buf_put_char(&work->parts, ',');
+        if (blockpage_name_gone(work, name)) continue;
+        blockpage_next(&work->parts);
         names_id(work, name);
     }
     core_buf_put_char(&work->parts, ']');
@@ -175,7 +183,7 @@ static void names_member(blockpage_work *work, core_str_t key, const json_value_
         names_list(work, value);
     } else if (names_child(key) && json_get_str(value, &name)) {
         names_id(work, name);
-    } else {
+    } else if (!core_str_eq(key, core_str_from_cstr("action")) || !blockpage_link_put(work, value)) {
         names_value(work, value);
     }
 }
@@ -225,13 +233,37 @@ static void names_wrapped(blockpage_work *work, const screendoc_part *part, uint
     names_rest(work, part->value, "weight");
 }
 
+static bool names_plain(blockpage_work *work, const screendoc_part *part, uint32_t index) {
+    core_str_t child = {0};
+    if (!blockpage_part_plain(work, index)) return false;
+    if (!json_get_str(json_obj_get(part->value, core_str_from_cstr("child")), &child)) return false;
+    frame_put(&work->parts, ",'component':'Column'", work->key);
+    names_weight(work, part->value);
+    frame_put(&work->parts, ",'children':[", work->key);
+    if (!blockpage_name_gone(work, child)) names_id(work, child);
+    frame_put(&work->parts, "]}", work->key);
+    return true;
+}
+
+static void names_nothing(blockpage_work *work, const screendoc_part *part) {
+    if (part->button > 0) return;
+    frame_put(&work->parts, ",{'id':", (core_str_t){0});
+    names_id(work, part->name);
+    frame_put(&work->parts, ",'component':'Column','children':[]}", (core_str_t){0});
+}
+
 void blockpage_document(blockpage_work *work) {
     const screendoc *doc = work->block->doc;
     for (uint32_t index = 0; index < doc->part_count && !work->broken; index++) {
         const screendoc_part *part = &doc->parts[index];
         uint32_t source = frame_list_of(doc, part->value);
+        if (blockpage_link_gone(work, part)) {
+            names_nothing(work, part);
+            continue;
+        }
         frame_put(&work->parts, ",{'id':", (core_str_t){0});
         names_id(work, part->name);
+        if (names_plain(work, part, index)) continue;
         if (source < doc->source_count) {
             names_wrapped(work, part, source);
         } else {

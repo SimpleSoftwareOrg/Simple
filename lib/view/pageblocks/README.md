@@ -65,15 +65,39 @@ no other list.
   read. For every
   other look nothing is called. What `opened` writes down is not decided here. `FACE_NEVER` cannot be bound.
 
+## Links to other pages
+
+A column of the kind link holds `<thing>:<id>` and names in the table the one thing it leads to. A button takes it: `_go` with `to`.
+
+- `leads(context, ask, page)` says whether this person may open that page. It is asked **once for each page a block links to**, never for a row, in the
+  look's own steps; when the page begins anew it is asked again. Without `leads` nothing is a link.
+- Open: the cell becomes the address of the page row with that `thing`, whose pattern has exactly one value.
+- Closed, or no page has that thing, or the class of the column is closed: the button is its words alone, the column is not in the data, and nothing
+  stands beside it.
+- One cell that names another thing, or an id the address does not take, is the mark "(not readable)", and the browser does not follow it. So a view
+  writes the cell in every row.
+
 ## Sources
 
 - `from`: an argument takes the value of a column of the **first kept row** of an earlier source of the block; a day becomes `2025-12-26`. No row or no
   value: the later source is empty and is not asked. Longer than 64 bytes: could not be read.
-- `{"param":"night"}`: the value of that name from the plan. An empty value leaves an argument out that need not be there; a name the plan does not have
-  fails the source.
+- `{"param":"night"}`: the value of that name. An empty value leaves an argument out that need not be there. A name the plan does not have, or a value the
+  argument cannot take, fails the source, and the block says so.
+- **Settings of a block** (`part.settings`, from its words half): `{"param":"days"}` is looked up in `values` of **this block**, then in those of the page.
+  A value the setting does not take (`screenblock_setting_takes`), or none, is the setting's `first`. So a copy of a block has values of its own, and no
+  value from outside reaches a read unchecked. Values without a setting of that name are not looked at. A block binds only if everything its setting takes
+  is taken by the argument too. A choice of whole numbers with a counting word (7, 14 or 31 days) fills a number.
+- `given` of a joined block: `{argument, parameter}`, because its document cannot name the arguments of its reads. The same values, the same rights.
 - `only`: the one row whose `id` is `plan->thing`. Not found, but rows were left out: could not be read.
 - `join`: the answers are kept as they came, cut at whole rows, and joined after the last one. One missing: the rows of the others and "Some of this could
   not be read just now." No rows then: could not be read, never "nothing".
+
+## Links out of the club
+
+A button names an entry of the server's own table, never an address: `"action":{"event":{"name":"_go","context":{"to":"link:staff"}}}`. The names a
+document may use are `links` of the document rules. The plan hands over `page.links`, `{name, address}`, those this person gets. The page then carries the
+address in a call of `openUrl`, which the renderer opens in a new tab without telling where it came from. No entry, or an address that is not plain
+`https://`: the button and its words are not on the page, and the block stands.
 
 ## The first line
 
@@ -82,9 +106,12 @@ no other list.
 page counts as full in
 the fourth. What is not whole counts as nothing held.
 
-`?after=<key>.<id>` goes on with the first list of that block. A second list of a block, and a joined one, name their rest without a button.
+`?after=<key>.<id>` goes on with the first list of that block, `?after=<key>_<source>.<id>` with another one, such as `b3_shifts`. The source is the name
+in the document; a later list has at most 15 bytes, or the block does not bind. One list goes on at a time: the others start at their first row. A name
+that is no list of the page changes nothing. A joined list goes on in what its reads gave, so it ends, without the button, where one of them was cut.
 
-A page that is not there and one the person may not have say the same: "There is no such page for you."
+A page that is not there and one the person may not have say the same: "There is no such page for you." Unless the plan has a way back of its own, it
+leads to `/`, by the title of that row.
 
 Days, times and sums are written by `face_words` with `rules->base_offset_s` and the `now_utc` of the ask.
 
@@ -95,9 +122,11 @@ Days, times and sums are written by `face_words` with `rules->base_offset_s` and
 | blocks, sources of a block, open sources | 12, 3, 12 |
 | document of a block | 4,096 bytes, 60 parts |
 | arguments of a source, their fixed text | 8, 511 bytes |
+| settings of a block, with those of the page | 8 |
+| links out | 8, 200 bytes each |
 | value of the page, value handed on | 64 bytes |
 
-Not served yet: columns that are links (`pageblocks_bind` refuses them), arguments of the document for a joined block, `hide`.
+Not served yet: `hide`.
 
 Twelve blocks of long lists need less than 400,000 bytes of the arena.
 
@@ -107,6 +136,9 @@ Twelve blocks of long lists need less than 400,000 bytes of the arena.
 | `pageblocks_rights_test` | denied reads, arguments, columns, joined blocks; the same bytes whatever is behind them |
 | `pageblocks_read_test` | `from`, `only`, `join`, recorded looks, slow answers, ids of buttons |
 | `pageblocks_send_test` | the first line, `holds`, `after`, unknown addresses, a page made shorter |
+| `pageblocks_link_test` | links to open and closed pages, cells that lead nowhere, the way to the first page |
+| `pageblocks_list_test` | the next rows of a first, a second and a joined list |
+| `pageblocks_setting_test` | values of a block and of the page, `given` of a joined block, links out |
 | `pageblocks_bind_test` | what a block must have |
 | `pageblocks_change_test` | texts freed, rights taken or ended, a person gone, a row gone, between any two steps; two times anew; the longest plan |
 | `pageblocks_life_test` | nothing stays after a drop at any step, memory, 1,000 values, 12 open sources |

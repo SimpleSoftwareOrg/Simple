@@ -36,12 +36,13 @@ static void head_words(blockpage_work *work, const char *before, core_str_t word
 static void head_button(blockpage_work *work, const char *name, const blockpage_way *way, const char *child) {
     core_buf_t *out = &work->parts;
     core_str_t none = {0};
+    bool back = core_str_eq(core_str_from_cstr(name), core_str_from_cstr("_back"));
     frame_put(out, ",{'id':'~','component':'Button','variant':'borderless','child':'", core_str_from_cstr(name));
     frame_put(out, child, none);
     frame_put(out, "','@accessibility':{'label':", none);
-    head_words(work, core_str_eq(core_str_from_cstr(name), core_str_from_cstr("_back")) ? "Back to " : "", way->says);
+    head_words(work, back ? "Back to " : "", way->says);
     core_buf_put_char(out, '}');
-    blockpage_go(out, way->address);
+    blockpage_go(out, back ? "_back" : "_go", way->address);
 }
 
 static void head_title(blockpage_work *work) {

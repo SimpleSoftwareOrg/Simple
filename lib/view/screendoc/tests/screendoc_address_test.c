@@ -151,6 +151,43 @@ static void t_moves_are_refused_where_the_rules_do_not_allow_them(ctest_t *test)
     CHECK(test, screendoc_kit_holds(screendoc_kit_button(&still, "\"name\":\"_go\",\"context\":{\"to\":{\"@path\":\"open\"}}"), "\"_go\" is not an action"));
 }
 
+static const char *const address_links[] = {"staff", "keys", "a", "b", "c", "d", "e", "f", "g"};
+
+static void t_going_outside_names_a_link_that_is_set(ctest_t *test) {
+    screendoc_rules rules = screendoc_kit_address_rules;
+    rules.links = address_links;
+    rules.link_count = 2;
+    CHECK_EQ_STR(test, screendoc_kit_button(&rules, "\"name\":\"_go\",\"context\":{\"to\":\"link:keys\"}"), "");
+    static const char *const refused[] = {"link:site", "link:", "link:KEYS", "link:keys ", " link:keys", "https://evil.example.org", "/night", "keys"};
+    for (size_t index = 0; index < sizeof refused / sizeof *refused; index++) {
+        const char *given = screendoc_kit_joined("\"name\":\"_go\",\"context\":{\"to\":\"", refused[index], "\"}");
+        CHECK(test, screendoc_kit_button(&rules, given)[0] != '\0');
+    }
+    CHECK(test, screendoc_kit_holds(screendoc_kit_button(&rules, "\"name\":\"_go\",\"context\":{\"to\":\"link:site\"}"),
+                                    "\"link:site\" is not a page outside that is set here."));
+}
+
+static void t_at_most_8_links_with_names_of_24_bytes(ctest_t *test) {
+    static const char *const longest[] = {"abcdefghijklmnopqrstuvwx"};
+    static const char *const longer[] = {"abcdefghijklmnopqrstuvwxy"};
+    screendoc_rules rules = screendoc_kit_address_rules;
+    rules.links = address_links;
+    rules.link_count = 8;
+    CHECK(test, screendoc_rules_sound(&rules));
+    rules.link_count = 9;
+    CHECK(test, !screendoc_rules_sound(&rules));
+    rules.link_count = 1;
+    rules.links = longest;
+    CHECK(test, screendoc_rules_sound(&rules));
+    rules.moves = false;
+    CHECK(test, !screendoc_rules_sound(&rules));
+    rules.moves = true;
+    rules.links = longer;
+    CHECK(test, !screendoc_rules_sound(&rules));
+    rules.links = NULL;
+    CHECK(test, !screendoc_rules_sound(&rules));
+}
+
 static bool address_argument_sound(screendoc_argument argument) {
     screendoc_read read = screendoc_kit_address_rules.reads[0];
     screendoc_rules rules = screendoc_kit_address_rules;
@@ -192,6 +229,12 @@ static bool address_parameters_sound(const screendoc_parameter *parameters, uint
     return screendoc_rules_sound(&rules);
 }
 
+static void t_words_of_a_document_are_no_error_of_the_kit(ctest_t *test) {
+    const char *said = screendoc_kit_source(&screendoc_kit_address_rules, "\"do not fit\":\"\"");
+    CHECK(test, screendoc_kit_holds(said, "do not fit") && !screendoc_kit_broke(said));
+    CHECK(test, screendoc_kit_broke("the reasons do not fit") && screendoc_kit_broke("the answer and the reasons differ"));
+}
+
 static void t_unsound_values_of_the_address_are_noticed(ctest_t *test) {
     static const screendoc_parameter nine[] = {{.name = "a"}, {.name = "b"}, {.name = "c"}, {.name = "d"}, {.name = "e"},
                                                {.name = "f"}, {.name = "g"}, {.name = "h"}, {.name = "i"}};
@@ -230,10 +273,13 @@ CTEST_SUITE("screendoc_address", {"a_night_is_a_real_day_as_text", t_a_night_is_
             {"a_value_the_address_does_not_have_is_refused_by_name", t_a_value_the_address_does_not_have_is_refused_by_name},
             {"a_page_without_values_in_its_address_takes_none", t_a_page_without_values_in_its_address_takes_none},
             {"going_somewhere_takes_a_link_of_the_row", t_going_somewhere_takes_a_link_of_the_row},
+            {"going_outside_names_a_link_that_is_set", t_going_outside_names_a_link_that_is_set},
+            {"at_most_8_links_with_names_of_24_bytes", t_at_most_8_links_with_names_of_24_bytes},
             {"a_link_is_not_shown_as_text", t_a_link_is_not_shown_as_text},
             {"the_other_moves_take_nothing", t_the_other_moves_take_nothing},
             {"moves_are_refused_where_the_rules_do_not_allow_them", t_moves_are_refused_where_the_rules_do_not_allow_them},
             {"an_argument_has_at_most_sixteen_choices", t_an_argument_has_at_most_sixteen_choices},
             {"an_unsound_argument_is_noticed", t_an_unsound_argument_is_noticed},
+            {"words_of_a_document_are_no_error_of_the_kit", t_words_of_a_document_are_no_error_of_the_kit},
             {"unsound_values_of_the_address_are_noticed", t_unsound_values_of_the_address_are_noticed},
             {"no_action_may_take_the_name_of_a_move", t_no_action_may_take_the_name_of_a_move})

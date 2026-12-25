@@ -5,11 +5,11 @@ static const char own_shared[] =
     ",{'id':'_more__t','component':'Text','variant':'caption','juiVerbatim':true,'text':{'@path':'words'}}"
     ",{'id':'_more__n','component':'Column','children':{'path':'next','componentId':'_next'}}"
     ",{'id':'_next','component':'Button','child':'_next__t','action':{'event':{'name':'_next','context':"
-    "{'block':{'@path':'block'},'source':{'@path':'source'},'after':{'@path':'after'}}}}},{'id':'_next__t','component':'Text','text':'Show the next ones'}"
+    "{'list':{'@path':'list'},'after':{'@path':'after'}}}}},{'id':'_next__t','component':'Text','text':'Show the next ones'}"
     ",{'id':'_place','component':'Column','align':'start','children':['_more__t','_place__n']}"
     ",{'id':'_place__n','component':'Column','children':{'path':'first','componentId':'_first'}}"
     ",{'id':'_first','component':'Button','child':'_first__t','action':{'event':{'name':'_first','context':"
-    "{'block':{'@path':'block'},'source':{'@path':'source'}}}}},{'id':'_first__t','component':'Text','text':'Back to the first'}";
+    "{'list':{'@path':'list'}}}}},{'id':'_first__t','component':'Text','text':'Back to the first'}";
 
 static const char own_foot[] =
     ",{'id':'_state','component':'Text','juiVerbatim':true,'text':{'@path':'text'}}"

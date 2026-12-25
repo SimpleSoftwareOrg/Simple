@@ -13,6 +13,7 @@ bool rows_looked(uint64_t conn) {
 static bool rows_look_run(const rows_reply *reply, rows *builder) {
     rows_page page;
     if (!rows_page_open(&page, reply->table)) return false;
+    rows_page_start(&page, reply->start);
     builder->data = true;
     builder->page = &page;
     reply->fill_data(builder, reply->subject);

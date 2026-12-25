@@ -20,8 +20,9 @@ static bool write_document(write_work *work) {
     core_buf_t reasons;
     core_arena_t *arena = &work->look->arena;
     const screenblock_drawn *drawn = work->bound->part->drawn;
-    screendoc_input input = {.text = write_word(drawn->document), .screen = write_word(drawn->name), .rules = work->look->own.asks.rules->documents,
-                             .arena = arena};
+    screendoc_rules rules = {0};
+    screendoc_input input = {.text = write_word(drawn->document), .screen = write_word(drawn->name), .rules = &rules, .arena = arena};
+    if (!pageblocks_documents(&rules, work->bound->part, work->look->own.asks.rules->documents, arena)) return false;
     work->doc = core_arena_alloc(arena, sizeof *work->doc, _Alignof(screendoc));
     work->shown = core_arena_alloc(arena, sizeof *work->shown * SCREENBLOCK_SOURCES, _Alignof(screenframe_source));
     if (work->doc == NULL || work->shown == NULL) return false;
@@ -53,7 +54,7 @@ static uint32_t write_classes(const write_work *work) {
         if (work->shown[place].state != SCREENFRAME_ROWS) continue;
         for (uint32_t index = 0; index < table->column_count && index < ROWS_BOUND_COLUMNS; index++) {
             bool shown = (columns[index / WRITE_WORD_BITS] >> (index % WRITE_WORD_BITS) & 1) == 1;
-            if (shown) classes |= UINT32_C(1) << table->columns[index].class;
+            if (shown && table->columns[index].kind != ROWS_COLUMN_LINK) classes |= UINT32_C(1) << table->columns[index].class;
         }
     }
     return classes & work->look->classes_left_out;
@@ -107,9 +108,10 @@ static bool write_whole(write_work *work, blockpage_block *shown) {
     if (work->bound == NULL || !write_open(work) || !write_document(work)) return false;
     for (uint32_t place = 0; place < work->count; place++) {
         write_source(work, place);
-        if (!pageblocks_goes_on(work->bound, place)) shown->ends_here |= UINT32_C(1) << place;
+        if (work->look->slots[work->first + place].ends) shown->ends_here |= UINT32_C(1) << place;
     }
     shown->doc = work->doc;
+    shown->plain = pageblocks_link_plain(work->look, work->bound, work->doc);
     shown->sources = work->shown;
     shown->source_count = work->count;
     shown->missing = write_missing(work);

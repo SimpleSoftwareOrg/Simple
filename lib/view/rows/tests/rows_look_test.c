@@ -335,6 +335,46 @@ static void t_data_has_65488_bytes_and_never_becomes_text(ctest_t *test) {
     CHECK_EQ_U64(test, fixed.overflow, 1);
 }
 
+static void look_from(ctest_t *test, const look_subject *subject, rows_start *start, uint32_t rows) {
+    rows_reply reply = look_reply(subject);
+    call_reply fixed = {0};
+    rows_data data = {0};
+    reply.start = start;
+    CHECK(test, look_open(&reply, &data, &fixed));
+    CHECK_EQ_U64(test, look_rows(&data), rows);
+}
+
+static void t_a_look_goes_on_behind_a_row(ctest_t *test) {
+    look_subject subject = {.nights = 100, .tills = 2, .counts = 1, .guests = 1};
+    rows_start start = {.after = core_str_from_cstr("39")};
+    rows_place place = {0};
+    rows_data data;
+    char digits[ROWS_DIGITS_BYTES];
+    look_from(test, &subject, &start, 40);
+    CHECK(test, start.found);
+    CHECK_EQ_U64(test, start.before, 40);
+    rows_reply reply = look_reply(&subject);
+    call_reply fixed = {0};
+    reply.start = &start;
+    CHECK(test, look_open(&reply, &data, &fixed) && rows_data_next(&data, &place));
+    CHECK(test, core_str_eq(rows_data_text(&data, place, core_str_from_cstr("id"), digits), core_str_from_cstr("40")));
+    CHECK_EQ_U64(test, rows_data_rest(&data, (rows_place){.end = data.bytes}, LOOK_NIGHT), 20);
+    start.after = core_str_from_cstr("99");
+    look_from(test, &subject, &start, 0);
+    CHECK(test, start.found);
+    CHECK_EQ_U64(test, start.before, 100);
+}
+
+static void t_a_look_behind_a_row_that_is_gone_says_so(ctest_t *test) {
+    look_subject subject = {.nights = 5, .tills = 1, .counts = 1, .guests = 1};
+    rows_start start = {.after = core_str_from_cstr("Bar"), .found = true};
+    look_from(test, &subject, &start, 0);
+    CHECK(test, !start.found);
+    start = (rows_start){.before = 7, .found = true};
+    look_from(test, &subject, &start, 5);
+    CHECK_EQ_U64(test, start.before, 7);
+}
+
 CTEST_SUITE("rows_look", {"one_read_answers_in_both_modes", t_one_read_answers_in_both_modes},
             {"what_only_the_text_says_is_nowhere_in_the_data", t_what_only_the_text_says_is_nowhere_in_the_data},
             {"only_bits_63_and_62_together_ask_for_data", t_only_bits_63_and_62_together_ask_for_data},
@@ -348,4 +388,6 @@ CTEST_SUITE("rows_look", {"one_read_answers_in_both_modes", t_one_read_answers_i
             {"a_data_fill_that_would_lose_something_is_refused", t_a_data_fill_that_would_lose_something_is_refused},
             {"the_filling_function_of_before_refuses_a_reply_with_data", t_the_filling_function_of_before_refuses_a_reply_with_data},
             {"a_table_that_is_missing_or_has_65_lists_is_refused", t_a_table_that_is_missing_or_has_65_lists_is_refused},
-            {"data_has_65488_bytes_and_never_becomes_text", t_data_has_65488_bytes_and_never_becomes_text})
+            {"data_has_65488_bytes_and_never_becomes_text", t_data_has_65488_bytes_and_never_becomes_text},
+            {"a_look_goes_on_behind_a_row", t_a_look_goes_on_behind_a_row},
+            {"a_look_behind_a_row_that_is_gone_says_so", t_a_look_behind_a_row_that_is_gone_says_so})

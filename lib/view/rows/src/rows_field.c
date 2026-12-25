@@ -26,6 +26,7 @@ static bool rows_field_untold(const rows_field *column) {
 }
 
 bool rows_field_sound(const rows_field *column) {
+    if (column->thing != NULL && (column->kind != ROWS_COLUMN_LINK || !rows_name_sound(core_str_from_cstr(column->thing)))) return false;
     if (column->kind < ROWS_COLUMN_WORDS || column->kind > ROWS_COLUMN_LINK) return false;
     if (rows_field_told(column)) return true;
     return column->kind <= ROWS_COLUMN_SWITCH && rows_field_untold(column);

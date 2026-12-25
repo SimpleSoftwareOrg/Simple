@@ -156,7 +156,7 @@ static void t_a_page_below_leads_back_and_from_day_to_day(ctest_t *test) {
     CHECK_EQ_STR(test, blockpage_kit_children(kit, "_head"), "_head__top _head__day");
     CHECK_EQ_STR(test, blockpage_kit_children(kit, "_head__top"), "_back _again");
     CHECK_EQ_STR(test, blockpage_kit_children(kit, "_head__day"), "_title");
-    CHECK(test, blockpage_kit_shows(kit, "{\"label\":\"Back to Nights\"}") && blockpage_kit_shows(kit, "\"name\":\"_go./nights\""));
+    CHECK(test, blockpage_kit_shows(kit, "{\"label\":\"Back to Nights\"}") && blockpage_kit_shows(kit, "\"name\":\"_back./nights\""));
     kit->page.earlier = (blockpage_way){.address = menu_str("/nights/25"), .says = menu_str("Friday 25 December")};
     kit->page.later = (blockpage_way){.address = menu_str("/nights/27"), .says = menu_str("Sunday 27 December")};
     CHECK(test, blockpage_kit_write(kit));
@@ -179,20 +179,50 @@ static void t_a_way_needs_an_address_and_a_word(ctest_t *test) {
     CHECK_EQ_STR(test, blockpage_kit_words(kit, "_/quiet/0/text"), "Left out here: 1 way to another page.");
 }
 
+static const char menu_pressed[] =
+    "{\"id\":\"root\",\"component\":\"Column\",\"children\":{\"path\":\"/waiting/rows\",\"componentId\":\"post\"}},"
+    "{\"id\":\"post\",\"component\":\"Column\",\"children\":{\"path\":\"look\",\"componentId\":\"look\"}},"
+    "{\"id\":\"look\",\"component\":\"Button\",\"variant\":\"primary\",\"child\":\"look_t\",\"action\":{\"event\":{\"name\":\"desk.approve\","
+    "\"context\":{\"post\":{\"@path\":\"post\"},\"content_hash\":{\"@path\":\"content_hash\"}}}},"
+    "\"@accessibility\":{\"label\":{\"@path\":\"words_long\"}}},"
+    "{\"id\":\"look_t\",\"component\":\"Text\",\"juiVerbatim\":true,\"text\":{\"@path\":\"words\"}}";
+
 static void t_only_the_first_filled_button_stays_filled(ctest_t *test) {
-    static const char parts[] =
-        "{\"id\":\"root\",\"component\":\"Column\",\"children\":{\"path\":\"/waiting/rows\",\"componentId\":\"post\"}},"
-        "{\"id\":\"post\",\"component\":\"Column\",\"children\":{\"path\":\"look\",\"componentId\":\"look\"}},"
-        "{\"id\":\"look\",\"component\":\"Button\",\"variant\":\"primary\",\"child\":\"look_t\",\"action\":{\"event\":{\"name\":\"desk.approve\","
-        "\"context\":{\"post\":{\"@path\":\"post\"},\"content_hash\":{\"@path\":\"content_hash\"}}}},"
-        "\"@accessibility\":{\"label\":{\"@path\":\"words_long\"}}},"
-        "{\"id\":\"look_t\",\"component\":\"Text\",\"juiVerbatim\":true,\"text\":{\"@path\":\"words\"}}";
     blockpage_kit *kit = blockpage_kit_begin(2);
-    kit->documents[0] = screendoc_kit_small("\"waiting\":{\"read\":\"desk.waiting\"}", parts);
+    kit->documents[0] = screendoc_kit_small("\"waiting\":{\"read\":\"desk.waiting\"}", menu_pressed);
     kit->documents[1] = kit->documents[0];
     CHECK(test, blockpage_kit_write(kit));
     CHECK(test, core_str_eq(blockpage_kit_setting(kit, "b1__look", "variant"), menu_str("primary")));
     CHECK(test, blockpage_kit_part(kit, "b2__look") != NULL && blockpage_kit_setting(kit, "b2__look", "variant").len == 0);
+}
+
+static void t_a_button_can_be_only_its_words(ctest_t *test) {
+    blockpage_kit *kit = blockpage_kit_begin(1);
+    kit->documents[0] = screendoc_kit_small("\"waiting\":{\"read\":\"desk.waiting\"}", menu_pressed);
+    kit->blocks[0].plain = 1u << 1;
+    CHECK(test, blockpage_kit_write(kit));
+    CHECK(test, core_str_eq(blockpage_kit_setting(kit, "b1__look", "component"), menu_str("Button")));
+    kit->blocks[0].plain = 1u << 2;
+    CHECK(test, blockpage_kit_write(kit));
+    CHECK(test, core_str_eq(blockpage_kit_setting(kit, "b1__look", "component"), menu_str("Column")));
+    CHECK_EQ_STR(test, blockpage_kit_children(kit, "b1__look"), "b1__look_t");
+    CHECK(test, !blockpage_kit_shows(kit, "desk.approve"));
+}
+
+static void t_a_button_that_is_only_words_has_no_arrow(ctest_t *test) {
+    static const char row[] = "\"look_r\",\"action\"";
+    static const char parts[] =
+        ",{\"id\":\"look_r\",\"component\":\"Row\",\"children\":[\"look_h\",\"look_t\",\"look_a\"]},"
+        "{\"id\":\"look_h\",\"component\":\"Icon\",\"name\":\"home\"},{\"id\":\"look_a\",\"component\":\"Icon\",\"name\":\"arrowForward\"}";
+    blockpage_kit *kit = blockpage_kit_begin(1);
+    const char *pressed = screendoc_kit_edited(menu_pressed, (screendoc_kit_edit){"\"look_t\",\"action\"", row});
+    kit->documents[0] = screendoc_kit_small("\"waiting\":{\"read\":\"desk.waiting\"}", screendoc_kit_joined(pressed, parts, ""));
+    CHECK(test, blockpage_kit_write(kit));
+    CHECK_EQ_STR(test, blockpage_kit_children(kit, "b1__look_r"), "b1__look_h b1__look_t b1__look_a");
+    kit->blocks[0].plain = 1u << 2;
+    CHECK(test, blockpage_kit_write(kit));
+    CHECK_EQ_STR(test, blockpage_kit_children(kit, "b1__look_r"), "b1__look_h b1__look_t");
+    CHECK(test, blockpage_kit_part(kit, "b1__look_a") == NULL && !blockpage_kit_shows(kit, "arrowForward"));
 }
 
 CTEST_SUITE("blockpage_menu", {"the_bar_has_room_for_the_width", t_the_bar_has_room_for_the_width},
@@ -205,4 +235,6 @@ CTEST_SUITE("blockpage_menu", {"the_bar_has_room_for_the_width", t_the_bar_has_r
             {"a_page_without_ways_has_one_line_at_its_head", t_a_page_without_ways_has_one_line_at_its_head},
             {"a_page_below_leads_back_and_from_day_to_day", t_a_page_below_leads_back_and_from_day_to_day},
             {"a_way_needs_an_address_and_a_word", t_a_way_needs_an_address_and_a_word},
-            {"only_the_first_filled_button_stays_filled", t_only_the_first_filled_button_stays_filled})
+            {"only_the_first_filled_button_stays_filled", t_only_the_first_filled_button_stays_filled},
+            {"a_button_that_is_only_words_has_no_arrow", t_a_button_that_is_only_words_has_no_arrow},
+            {"a_button_can_be_only_its_words", t_a_button_can_be_only_its_words})
