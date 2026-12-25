@@ -12,7 +12,7 @@
 #include "systems/venue/staff/catalog/staff_tools.h"
 #include "systems/venue/staff/shifts/shifts.h"
 
-enum { VIEW_SHIFTS_SHAPE_HEAD = 1, VIEW_SHIFTS_SHAPE_LINE = 2, VIEW_SHIFTS_SHAPE_TEXT = 3, VIEW_SHIFTS_SHAPE_MINE = 4 };
+enum { VIEW_SHIFTS_SHAPE_HEAD = 1, VIEW_SHIFTS_SHAPE_LINE = 2, VIEW_SHIFTS_SHAPE_TEXT = 3, VIEW_SHIFTS_SHAPE_MINE = 4, VIEW_SHIFTS_SHAPE_MINE_NOTE = 5 };
 
 enum {
     VIEW_SHIFTS_KEY_NAME = 1,
@@ -28,7 +28,16 @@ enum {
     VIEW_SHIFTS_KEY_TITLE = 11,
     VIEW_SHIFTS_KEY_DAY_WORDS = 12,
     VIEW_SHIFTS_KEY_TIME_WORDS = 13,
-    VIEW_SHIFTS_KEY_POSITION = 14
+    VIEW_SHIFTS_KEY_POSITION = 14,
+    VIEW_SHIFTS_KEY_ROW = 15,
+    VIEW_SHIFTS_KEY_NIGHT = 16,
+    VIEW_SHIFTS_KEY_START = 17,
+    VIEW_SHIFTS_KEY_END = 18,
+    VIEW_SHIFTS_KEY_STATE = 19,
+    VIEW_SHIFTS_KEY_OVERLAP = 20,
+    VIEW_SHIFTS_KEY_TO = 21,
+    VIEW_SHIFTS_KEY_WORK_WORDS = 22,
+    VIEW_SHIFTS_KEY_NOTE_TEXT = 23
 };
 
 enum {
@@ -42,7 +51,8 @@ enum {
     VIEW_SHIFTS_DEFAULT_NIGHTS = 7,
     VIEW_SHIFTS_FOLLOW_DAYS = 366,
     VIEW_SHIFTS_CANCELLED = 3,
-    VIEW_SHIFTS_NIGHT_MAX = 84005
+    VIEW_SHIFTS_NIGHT_MAX = 84005,
+    VIEW_SHIFTS_MINE_NIGHTS = 62
 };
 
 typedef struct view_shifts_scratch {
@@ -54,8 +64,17 @@ typedef struct view_shifts_scratch {
     uint32_t first;
     uint32_t second;
     uint8_t second_started;
-    uint8_t reserved[7];
+    uint8_t reserved[3];
+    uint32_t walks;
+    uint32_t compared;
+    uint8_t reserved_end[4];
 } view_shifts_scratch;
+
+typedef struct view_shifts_overlaps {
+    shifts_person_shift others[VIEW_SHIFTS_MINE_CAP];
+    uint32_t count;
+    uint8_t reserved[4];
+} view_shifts_overlaps;
 
 typedef struct view_shifts_mine_read {
     const shifts_roster *roster;
@@ -65,6 +84,9 @@ typedef struct view_shifts_mine_read {
     int64_t now_utc;
     uint32_t person;
     uint32_t rows;
+    int32_t from_night;
+    int32_t to_night;
+    view_shifts_overlaps *overlaps;
 } view_shifts_mine_read;
 
 extern const rows_table view_shifts_mine_table;

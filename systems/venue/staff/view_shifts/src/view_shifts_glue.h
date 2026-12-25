@@ -107,6 +107,9 @@ bool view_shifts_fits(const rows *builder);
 shifts_event view_shifts_event_named(const view_shifts_subject *subject, const uint8_t identity[STAFF_ID_BYTES]);
 
 size_t view_shifts_collect_upcoming(const view_shifts_subject *subject, uint32_t person);
+size_t view_shifts_walk(const view_shifts_subject *subject, const shifts_query *query, shifts_person_shift *out);
+int32_t view_shifts_night_of(const shifts_event *event);
+size_t view_shifts_collect_days(const view_shifts_subject *subject, uint32_t person, int32_t from_night, int32_t to_night);
 void view_shifts_put_person_list(rows *builder, const view_shifts_subject *subject, const view_shifts_span *span);
 void view_shifts_put_overlaps(rows *builder, const view_shifts_subject *subject, const shifts_event *event,
                               shifts_place place);

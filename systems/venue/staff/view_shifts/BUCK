@@ -152,3 +152,28 @@ c_test(
     srcs = ["tests/view_shifts_orphan_test.c"],
     deps = [":bench", "//lib/rt/evtest:evtest"],
 )
+
+c_test(
+    name = "view_shifts_mine_nights_test",
+    srcs = ["tests/view_shifts_mine_nights_test.c"],
+    deps = [":bench", "//lib/fmt/jw:jw", "//lib/rt/evtest:evtest"],
+)
+
+c_test(
+    name = "view_shifts_mine_gone_test",
+    srcs = ["tests/view_shifts_mine_gone_test.c"],
+    deps = [":bench", "//lib/fmt/jw:jw", "//lib/rt/evtest:evtest"],
+)
+
+c_test(
+    name = "view_shifts_mine_links_test",
+    srcs = ["tests/view_shifts_mine_links_test.c"],
+    deps = [":bench", "//lib/fmt/eutime:eutime", "//lib/fmt/jw:jw", "//lib/rt/evtest:evtest",
+            "//lib/view/words:words"],
+)
+
+c_test(
+    name = "view_shifts_mine_steps_test",
+    srcs = ["tests/view_shifts_mine_steps_test.c"],
+    deps = [":bench", "//lib/rt/evtest:evtest"],
+)
