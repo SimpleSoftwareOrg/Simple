@@ -80,8 +80,8 @@ static bool steps_bytes_hold(uint32_t bytes, const char *part) {
 static void t_only_a_look_that_asks_is_told_of_an_overlap(ctest_t *test) {
     uint32_t bytes = 0;
     CHECK(test, steps_book(60, 2));
-    CHECK(test, steps_read(NULL, &bytes) != NULL && !steps_bytes_hold(bytes, "overlaps another"));
-    CHECK(test, steps_read(&steps_overlaps, &bytes) != NULL && steps_bytes_hold(bytes, "overlaps another"));
+    CHECK(test, steps_read(NULL, &bytes) != NULL && !steps_bytes_hold(bytes, "Overlaps Night, until 05:00."));
+    CHECK(test, steps_read(&steps_overlaps, &bytes) != NULL && steps_bytes_hold(bytes, "Overlaps Night, until 05:00."));
 }
 
 static void t_no_label_is_a_word_of_the_program(ctest_t *test) {

@@ -48,7 +48,7 @@ static const rows_field calendar_view_upcoming_columns[UPCOMING_COLUMNS] = {
     {.name = "state_words", .shape = CALENDAR_VIEW_SHAPE_UPCOMING, .key = CALENDAR_VIEW_KEY_STATE_WORDS, .kind = ROWS_COLUMN_WORDS,
      .label = "Status", .rank = ROWS_RANK_THING, .class = ROWS_CLASS_OPEN},
     {.name = "to", .shape = CALENDAR_VIEW_SHAPE_UPCOMING, .key = CALENDAR_VIEW_KEY_TO, .kind = ROWS_COLUMN_LINK,
-     .label = "Open", .rank = ROWS_RANK_ALWAYS, .class = ROWS_CLASS_OPEN},
+     .label = "Open", .rank = ROWS_RANK_ALWAYS, .class = ROWS_CLASS_OPEN, .thing = "night"},
 };
 
 const rows_table calendar_view_upcoming_table = {.columns = calendar_view_upcoming_columns,

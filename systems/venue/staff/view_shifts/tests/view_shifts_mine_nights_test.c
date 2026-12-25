@@ -201,8 +201,38 @@ static void t_a_person_with_800_shifts_finds_the_last_night_and_the_count(ctest_
     CHECK_EQ_U64(test, nights_rest(), 0);
 }
 
+static bool nights_two_events(const char *name) {
+    vb_event_spec lounge = {VB_LOUNGE, "2026-12-04", 23, 0, 240, name, NULL, 1};
+    vb_row_spec barman = {VB_FRI, VB_BARMAN, 1, 0, VB_SAM};
+    vb_row_spec door = {VB_LOUNGE, VB_DOOR, 1, STAFF_ROW_ADDED, VB_SAM};
+    return vb_scene() && view_shifts_vb_event(&lounge) && vb_row(&barman) && vb_row(&door) && vb_publish();
+}
+
+static void t_an_overlap_names_the_other_event_and_the_moment(ctest_t *test) {
+    CHECK(test, nights_two_events("Late Lounge") && nights_of("2026-12-04", "2026-12-04") != NULL);
+    CHECK(test, nights_holds(nights_json, "\"notes\":[{\"text\":\"Overlaps Late Lounge, from 23:00.\"}]"));
+    CHECK(test, nights_holds(nights_json, "\"notes\":[{\"text\":\"Overlaps Velvet Friday, until 06:00.\"}]"));
+    CHECK(test, !nights_holds(nights_json, "another one of yours"));
+}
+
+static void t_an_overlap_with_an_event_without_a_name_is_told_without_it(ctest_t *test) {
+    CHECK(test, nights_two_events("") && nights_of("2026-12-04", "2026-12-04") != NULL);
+    CHECK(test, nights_holds(nights_json, "\"notes\":[{\"text\":\"This shift overlaps another one of yours.\"}]"));
+    CHECK(test, nights_holds(nights_json, "\"notes\":[{\"text\":\"Overlaps Velvet Friday, until 06:00.\"}]"));
+}
+
+static void t_an_event_that_is_gone_overlaps_nothing(ctest_t *test) {
+    CHECK(test, nights_two_events("Late Lounge") && vb_drop_event(VB_LOUNGE) && vb_publish());
+    CHECK(test, nights_of("2026-12-04", "2026-12-04") != NULL);
+    CHECK(test, nights_holds(nights_json, "Velvet Friday"));
+    CHECK(test, !nights_holds(nights_json, "Overlaps") && !nights_holds(nights_json, "another one of yours"));
+}
+
 CTEST_SUITE("view_shifts_mine_nights",
             {"a_person_with_800_shifts_finds_the_last_night_and_the_count", t_a_person_with_800_shifts_finds_the_last_night_and_the_count},
+            {"an_overlap_names_the_other_event_and_the_moment", t_an_overlap_names_the_other_event_and_the_moment},
+            {"an_overlap_with_an_event_without_a_name_is_told_without_it", t_an_overlap_with_an_event_without_a_name_is_told_without_it},
+            {"an_event_that_is_gone_overlaps_nothing", t_an_event_that_is_gone_overlaps_nothing},
             {"one_night_has_only_its_own_shifts", t_one_night_has_only_its_own_shifts},
             {"several_nights_add_the_events_that_are_gone", t_several_nights_add_the_events_that_are_gone},
             {"nobody_sees_the_shift_of_another", t_nobody_sees_the_shift_of_another},

@@ -33,7 +33,7 @@ static const rows_field view_shifts_mine_columns[MINE_COLUMNS] = {
     {.name = "overlap", .shape = VIEW_SHIFTS_SHAPE_MINE, .key = VIEW_SHIFTS_KEY_OVERLAP, .kind = ROWS_COLUMN_SWITCH,
      .label = "Overlap", .rank = ROWS_RANK_THING, .class = ROWS_CLASS_OPEN},
     {.name = "to", .shape = VIEW_SHIFTS_SHAPE_MINE, .key = VIEW_SHIFTS_KEY_TO, .kind = ROWS_COLUMN_LINK,
-     .label = "Open", .rank = ROWS_RANK_ALWAYS, .class = ROWS_CLASS_OPEN},
+     .label = "Open", .rank = ROWS_RANK_ALWAYS, .class = ROWS_CLASS_OPEN, .thing = "night"},
     {.name = "work_words", .shape = VIEW_SHIFTS_SHAPE_MINE, .key = VIEW_SHIFTS_KEY_WORK_WORDS, .kind = ROWS_COLUMN_WORDS,
      .label = "Your work", .rank = ROWS_RANK_THING, .class = ROWS_CLASS_OPEN},
     {.name = "text", .shape = VIEW_SHIFTS_SHAPE_MINE_NOTE, .key = VIEW_SHIFTS_KEY_NOTE_TEXT, .kind = ROWS_COLUMN_WORDS,
@@ -178,16 +178,16 @@ static bool view_shifts_same_shift(const shifts_person_shift *left, const shifts
     return memcmp(left->event.identity, right->event.identity, STAFF_ID_BYTES) == 0;
 }
 
-static bool view_shifts_overlapping(const view_shifts_subject *subject, const view_shifts_overlaps *overlaps,
-                                    const shifts_person_shift *item) {
-    if (item->event.state == SHIFTS_STATE_ORPHAN) return false;
+static const shifts_person_shift *view_shifts_overlapping(const view_shifts_subject *subject, const view_shifts_overlaps *overlaps,
+                                                          const shifts_person_shift *item) {
+    if (item->event.state == SHIFTS_STATE_ORPHAN) return NULL;
     for (uint32_t index = 0; index < overlaps->count && index < VIEW_SHIFTS_MINE_CAP; index++) {
         const shifts_person_shift *other = &overlaps->others[index];
-        if (other->shift.start_utc >= item->shift.end_utc) return false;
+        if (other->shift.start_utc >= item->shift.end_utc) return NULL;
         subject->scratch->compared++;
-        if (other->shift.end_utc > item->shift.start_utc && !view_shifts_same_shift(other, item)) return true;
+        if (other->shift.end_utc > item->shift.start_utc && !view_shifts_same_shift(other, item)) return other;
     }
-    return false;
+    return NULL;
 }
 
 static void view_shifts_data_link(rows *builder, const shifts_event *event) {
@@ -230,17 +230,39 @@ static void view_shifts_data_note(rows *builder, const char *words) {
     rows_text_data(builder, VIEW_SHIFTS_KEY_NOTE_TEXT, core_str_from_cstr(words));
 }
 
-static void view_shifts_data_notes(rows *builder, const char *state, bool overlap) {
+static void view_shifts_data_overlap(rows *builder, const shifts_person_shift *item, const shifts_person_shift *other) {
+    char place[MINE_TEXT_BYTES];
+    char clock[WORDS_CLOCK_BYTES];
+    core_buf_t words;
+    bool earlier = other->shift.start_utc <= item->shift.start_utc;
+    int64_t moment = earlier ? other->shift.end_utc : other->shift.start_utc;
+    core_str_t name = {0};
+    bool same = memcmp(other->event.identity, item->event.identity, STAFF_ID_BYTES) == 0;
+    if (!same && other->event.calendar != NULL) name = view_shifts_padded(other->event.calendar->name, sizeof other->event.calendar->name);
+    if (name.len == 0) {
+        view_shifts_data_note(builder, "This shift overlaps another one of yours.");
+        return;
+    }
+    (void)core_buf_init(&words, place, sizeof place);
+    core_buf_put_str(&words, core_str_from_cstr("Overlaps "));
+    core_buf_put_str(&words, name);
+    core_buf_put_str(&words, core_str_from_cstr(earlier ? ", until " : ", from "));
+    core_buf_put_str(&words, (core_str_t){clock, words_clock_text(moment, VENUE_CALENDAR_UTC_OFFSET_S, clock, sizeof clock)});
+    core_buf_put_char(&words, '.');
+    rows_begin(builder, VIEW_SHIFTS_SHAPE_MINE_NOTE);
+    view_shifts_data(builder, VIEW_SHIFTS_KEY_NOTE_TEXT, &words);
+}
+
+static void view_shifts_data_notes(rows *builder, const char *state) {
     if (state[0] == 'c') view_shifts_data_note(builder, "This event is cancelled.");
     if (state[0] == 'g') view_shifts_data_note(builder, "This event is no longer in the calendar. Ask who plans the shifts.");
-    if (overlap) view_shifts_data_note(builder, "This shift overlaps another one of yours.");
 }
 
 static void view_shifts_put_mine_row(rows *builder, const view_shifts_subject *subject, const shifts_person_shift *item,
                                      const view_shifts_overlaps *overlaps) {
     char uuid[WORDS_UUID_BYTES];
     const char *state = view_shifts_state_word(&item->event);
-    bool overlap = overlaps != NULL && view_shifts_overlapping(subject, overlaps, item);
+    const shifts_person_shift *other = overlaps == NULL ? NULL : view_shifts_overlapping(subject, overlaps, item);
     rows_begin(builder, VIEW_SHIFTS_SHAPE_MINE);
     size_t length = words_uuid_text(item->event.identity, uuid, sizeof uuid);
     rows_text_data(builder, VIEW_SHIFTS_KEY_EVENT, (core_str_t){uuid, length});
@@ -250,10 +272,11 @@ static void view_shifts_put_mine_row(rows *builder, const view_shifts_subject *s
     view_shifts_data_identity(builder, item);
     view_shifts_data_clocks(builder, item);
     rows_text_data(builder, VIEW_SHIFTS_KEY_STATE, core_str_from_cstr(state));
-    if (overlaps != NULL) rows_unsigned_data(builder, VIEW_SHIFTS_KEY_OVERLAP, overlap ? 1u : 0u);
+    if (overlaps != NULL) rows_unsigned_data(builder, VIEW_SHIFTS_KEY_OVERLAP, other != NULL ? 1u : 0u);
     view_shifts_data_link(builder, &item->event);
     view_shifts_data_work(builder, subject, item);
-    view_shifts_data_notes(builder, state, overlap);
+    view_shifts_data_notes(builder, state);
+    if (other != NULL) view_shifts_data_overlap(builder, item, other);
 }
 
 typedef struct view_shifts_mine_asked {
