@@ -69,6 +69,8 @@ static bool clubd_page_nights(const root_memory *memory, const pagelook_ask *ask
                                         .now_utc = ask->now_utc,
                                         .rows = shown & UINT8_MAX,
                                         .days = clubd_page_days(source)};
+    if (source->after.len > 0) answer->gone = !calendar_view_upcoming_before(&read, source->after, &read.before);
+    answer->before = read.before;
     return calendar_view_upcoming_collect(&read, answer->place, answer->capacity, &answer->bytes);
 }
 

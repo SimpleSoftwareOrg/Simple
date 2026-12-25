@@ -121,7 +121,7 @@ static void t_the_script_has_words_for_every_trouble(ctest_t *test) {
     CHECK_EQ_U64(test, club_count(club_html(), ">Loading</p>"), 1);
 }
 
-static const char *const club_asks[] = {"`/look?at=${location.pathname}&wide=${wide}&line=${line}&ground=",
+static const char *const club_asks[] = {"`/look?at=${location.pathname}${after}&wide=${wide}&line=${line}&ground=",
                                         "\"X-Requested-With\": \"XMLHttpRequest\"",
                                         "redirect: \"manual\"",
                                         "cache: \"no-store\"",
@@ -138,6 +138,8 @@ static void t_the_script_asks_as_the_server_reads(ctest_t *test) {
 static void t_every_button_of_the_server_does_something(ctest_t *test) {
     CHECK_EQ_U64(test, club_count(club_js(), "if (action?.name === \"_again\") look();"), 1);
     CHECK_EQ_U64(test, club_count(club_js(), "if (action?.name === \"_signin\") reload();"), 1);
+    CHECK_EQ_U64(test, club_count(club_js(), "if (action?.name === \"_next\") listed(`?after=${action.context.source}.${action.context.after}`);"), 1);
+    CHECK_EQ_U64(test, club_count(club_js(), "if (action?.name === \"_first\") listed(\"\");"), 1);
     CHECK_EQ_U64(test, club_count(club_js(), "if (action?.name === \"_go./\") location.assign(\"/\");"), 1);
 }
 

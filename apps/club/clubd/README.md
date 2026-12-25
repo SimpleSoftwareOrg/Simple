@@ -51,8 +51,11 @@ whose argument `later` asks for the nights of this day (0) or of the later days 
 day until it ends, and an event of the morning belongs to its own day (`calendar_view`, "Named columns for a screen"). The reads are taken from the
 state at the moment of the look: a look is no event, writes nothing and calls no other server.
 
-- Only the columns that `first.json` shows leave the server. The identity of a night and the `title` of the next shift stay here,
-  because the page does not show them.
+- Only the columns that `first.json` shows leave the server, and the `id` of each coming night, which the button below the list sends back. The identity
+  of tonight's night and of a shift and the `title` of the next shift stay here, because the page does not need them.
+- "Show the next ones" stands below the coming nights when there are more than ten. The script then asks for `/?after=nights.<id of the last one>` and gets
+  the page with the nights behind it and the button "Back to the first"; the place stands in the script only, so a page loaded anew starts at the first
+  night. Any other name behind `?` is refused with 400. The other lists have no such button and say how many more there are.
 - A link of `PAGE_LINKS` that cannot be opened safely is left out at the start, so the page itself always comes (`page_links_test`).
 - A person is known by the e-mail of the sign-in, and only by it: nobody is added and nothing is changed. An unknown e-mail and a person who was
   removed get the same page: "This sign-in is not known here. Ask an owner of the club.", without a name,

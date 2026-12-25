@@ -92,11 +92,14 @@ void pagelook_read_next(pagelook *look) {
     pagelook_source asked = {.read = source->read, .arguments = json_obj_get(source->value, core_str_from_cstr("args")),
                              .name = source->name, .rows = list.most};
     pagelook_answer answer = {.place = look->answer, .capacity = sizeof look->answer};
+    if (core_str_eq(source->name, look->ask.after_source)) asked.after = look->ask.after;
     look->next++;
     pagelook_state state = look->asks.read(look->asks.context, &look->ask, &asked, &answer);
     if (state == PAGELOOK_DENIED) shown->state = SCREENFRAME_DENIED;
     if (state != PAGELOOK_READ || answer.bytes > sizeof look->answer) return;
     if (!rows_data_open(&list.data, look->answer, answer.bytes, source->read->table)) return;
     list.data.table = shows;
+    shown->before = asked.after.len > 0 ? answer.before : 0;
+    shown->gone = asked.after.len > 0 && answer.gone;
     read_take(look, &list, shown);
 }

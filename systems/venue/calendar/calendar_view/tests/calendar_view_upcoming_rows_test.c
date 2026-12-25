@@ -14,9 +14,9 @@ static const uint64_t full_text_hash = 630708814012868935u;
 
 static const char golden_columns[] =
     "[{\"event\":\"e1000000-0000-0000-0000-000000000001\",\"title\":\"Spring social\",\"day_words\":\"Tomorrow, 2"
-    "2:00\",\"start\":\"22:00\"},"
+    "2:00\",\"start\":\"22:00\",\"id\":\"e1000000-0000-0000-0000-000000000001\"},"
     "{\"event\":\"e1000000-0000-0000-0000-000000000002\",\"title\":\"Odd \\\"night\\\"\",\"day_words\":\"Sun 6 De"
-    "c, 23:00\",\"start\":\"23:00\"}]";
+    "c, 23:00\",\"start\":\"23:00\",\"id\":\"e1000000-0000-0000-0000-000000000002\"}]";
 
 static const char golden_upcoming[] =
     "{\"now_utc\":\"2026-12-04T10:00:00Z\",\"count\":2,\"events\":[{\"name\":\"Spring social\",\"start_utc\":\"2026"
@@ -214,8 +214,8 @@ static void upcoming_check(ctest_t *test, const upcoming_case *cases, size_t cou
 }
 
 static void t_the_start_is_the_hour_alone_in_venue_time(ctest_t *test) {
-    static const char *const starts[][2] = {{"2026-12-26 00:00:00", "\"start\":\"00:00\"}"}, {"2026-12-26 09:05:59", "\"start\":\"09:05\"}"},
-                                            {"2026-12-26 23:59:59", "\"start\":\"23:59\"}"}, {"2027-07-10 22:00:00", "\"start\":\"22:00\"}"}};
+    static const char *const starts[][2] = {{"2026-12-26 00:00:00", "\"start\":\"00:00\""}, {"2026-12-26 09:05:59", "\"start\":\"09:05\""},
+                                            {"2026-12-26 23:59:59", "\"start\":\"23:59\""}, {"2027-07-10 22:00:00", "\"start\":\"22:00\""}};
     for (size_t index = 0; index < sizeof starts / sizeof starts[0]; index++) {
         CHECK(test, upcoming_one(starts[index][0], "2027-07-11 04:00:00"));
         CHECK(test, strstr(upcoming_block(CALENDAR_VIEW_EVERY_DAY, "2026-12-24 12:00:00"), starts[index][1]) != NULL);
@@ -327,6 +327,79 @@ static void t_the_days_of_a_full_book_add_up(ctest_t *test) {
     CHECK_EQ_U64(test, today + upcoming_left_out() + 1, BOOKED);
 }
 
+enum { PAGE_ROWS = 10, ID_BYTES = 36 };
+
+static const char id_key[] = "\"id\":\"";
+
+static core_str_t upcoming_last_id(char room[ID_BYTES]) {
+    const char *found = NULL;
+    for (const char *place = strstr(upcoming_written(), id_key); place != NULL; place = strstr(place + 1, id_key)) found = place;
+    if (found == NULL) return (core_str_t){0};
+    memcpy(room, found + sizeof id_key - 1, ID_BYTES);
+    return (core_str_t){room, ID_BYTES};
+}
+
+static calendar_view_upcoming_read upcoming_later(uint32_t before) {
+    return (calendar_view_upcoming_read){.calendar = vb_staged(), .scratch = &upcoming_scratch, .now_utc = FIRST_START, .rows = PAGE_ROWS,
+                                         .days = CALENDAR_VIEW_LATER_DAYS, .before = before};
+}
+
+static bool upcoming_page(uint32_t before) {
+    calendar_view_upcoming_read read = upcoming_later(before);
+    return calendar_view_upcoming_collect(&read, upcoming_place, sizeof upcoming_place, &upcoming_bytes);
+}
+
+static void t_a_list_goes_on_behind_the_row_shown_last(ctest_t *test) {
+    char room[ID_BYTES];
+    calendar_view_upcoming_read read;
+    uint32_t before = 0;
+    uint32_t pages = 1;
+    CHECK(test, full_book() && upcoming_page(0));
+    uint64_t total = upcoming_left_out() + PAGE_ROWS;
+    read = upcoming_later(0);
+    while (upcoming_left_out() > 0) {
+        CHECK(test, calendar_view_upcoming_before(&read, upcoming_last_id(room), &before));
+        CHECK_EQ_U64(test, before, pages * 10);
+        CHECK(test, upcoming_page(before));
+        pages++;
+    }
+    CHECK_EQ_U64(test, pages, (total + 9) / 10);
+    CHECK(test, !calendar_view_upcoming_before(&read, upcoming_last_id(room), &before) && before == 0);
+}
+
+static bool upcoming_goes_on(const char *after, uint32_t wanted) {
+    calendar_view_upcoming_read read = upcoming_later(0);
+    uint32_t before = 99;
+    bool found = calendar_view_upcoming_before(&read, core_str_from_cstr(after), &before);
+    return found == (wanted > 0) && before == wanted;
+}
+
+static void t_a_row_that_is_gone_starts_the_list_anew(ctest_t *test) {
+    CHECK(test, nights() && vb_published(3, FIRST_START + 48 * APART, FIRST_START + 54 * APART, "Third"));
+    CHECK(test, calendar_view_vb_publish() == EVTEST_OK);
+    CHECK(test, upcoming_goes_on("e1000000-0000-0000-0000-000000000002", 1));
+    CHECK(test, upcoming_goes_on("e1000000-0000-0000-0000-000000000003", 0));
+    CHECK(test, upcoming_goes_on("e1000000-0000-0000-0000-000000000001", 0));
+    CHECK(test, upcoming_goes_on("e1000000-0000-0000-0000-00000000000", 0));
+    CHECK(test, upcoming_goes_on("", 0));
+    CHECK(test, upcoming_page(2) && upcoming_left_out() == 0);
+    CHECK_EQ_STR(test, upcoming_written(), NOT_THERE);
+    CHECK(test, upcoming_page(UINT32_MAX) && upcoming_left_out() == 0);
+}
+
+static void t_a_question_that_is_not_whole_finds_no_row(ctest_t *test) {
+    calendar_view_upcoming_read read;
+    uint32_t before = 99;
+    CHECK(test, nights());
+    read = upcoming_later(0);
+    CHECK(test, !calendar_view_upcoming_before(NULL, (core_str_t){0}, &before) && before == 0);
+    CHECK(test, !calendar_view_upcoming_before(&read, (core_str_t){0}, NULL));
+    read.days = 3;
+    CHECK(test, !calendar_view_upcoming_before(&read, core_str_from_cstr("e1000000-0000-0000-0000-000000000001"), &before));
+    read = (calendar_view_upcoming_read){.calendar = vb_staged(), .rows = PAGE_ROWS};
+    CHECK(test, !calendar_view_upcoming_before(&read, core_str_from_cstr("e1000000-0000-0000-0000-000000000001"), &before));
+}
+
 static int64_t upcoming_nanos(void) {
     struct timespec now;
     (void)timespec_get(&now, TIME_UTC);
@@ -358,4 +431,7 @@ CTEST_SUITE("calendar_view_upcoming_rows", {"the_text_of_upcoming_is_unchanged",
             {"new_year_s_morning_is_still_new_year_s_eve", t_new_year_s_morning_is_still_new_year_s_eve},
             {"the_text_of_upcoming_knows_nothing_of_tonight", t_the_text_of_upcoming_knows_nothing_of_tonight},
             {"the_days_of_a_full_book_add_up", t_the_days_of_a_full_book_add_up},
+            {"a_list_goes_on_behind_the_row_shown_last", t_a_list_goes_on_behind_the_row_shown_last},
+            {"a_row_that_is_gone_starts_the_list_anew", t_a_row_that_is_gone_starts_the_list_anew},
+            {"a_question_that_is_not_whole_finds_no_row", t_a_question_that_is_not_whole_finds_no_row},
             {"a_full_book_is_collected_and_measured", t_a_full_book_is_collected_and_measured})

@@ -49,12 +49,15 @@ static const clubd_link_words clubd_page_links[ROOT_PAGE_LINKS] = {
     {.name = "site", .words = "Our website"},
 };
 
+static const char CLUBD_PAGE_NIGHTS[] = "nights";
+static const char *const clubd_page_nights_also[] = {"id"};
+
 static const pagelook_words clubd_page_sources[] = {
     {.source = "next", .name = "Your next shift", .area = "the shifts", .calm = "No shift is known for you."},
     {.source = "tonight", .name = "Tonight", .area = "the calendar", .calm = "No night is planned for tonight.",
      .one = "night", .many = "nights"},
-    {.source = "nights", .name = "The coming nights", .area = "the calendar", .calm = "No later nights are planned yet.",
-     .one = "night", .many = "nights"},
+    {.source = CLUBD_PAGE_NIGHTS, .name = "The coming nights", .area = "the calendar", .calm = "No later nights are planned yet.",
+     .one = "night", .many = "nights", .also = clubd_page_nights_also, .also_count = 1},
     {.source = "shifts", .name = "Your shifts", .area = "the shifts", .calm = "New shifts stand here as soon as they are entered.",
      .one = "shift", .many = "shifts"},
 };
@@ -136,6 +139,7 @@ static pagelook_page clubd_page_of(clubd_page_desk *desk, const pageserve_ask *a
     page.document = clubd_page_document(ask->wide);
     page.rules = &clubd_page_rules;
     page.words = clubd_page_sources;
+    page.next_answered = true;
     page.word_count = sizeof clubd_page_sources / sizeof clubd_page_sources[0];
     page.link_count = clubd_page_put_links(desk, ask->person.number);
     return page;
@@ -174,18 +178,31 @@ static pagelook_state clubd_page_asked(void *context, const pagelook_ask *ask, c
     return state;
 }
 
+static bool clubd_page_after(core_str_t names, core_str_t *after) {
+    core_str_t name = {0};
+    core_str_t value = {0};
+    core_str_t source = {0};
+    if (!core_str_split_once(names, core_str_from_cstr("="), &name, &value)) return false;
+    if (!core_str_split_once(value, core_str_from_cstr("."), &source, after)) return false;
+    if (!core_str_eq(name, core_str_from_cstr("after")) || !core_str_eq(source, core_str_from_cstr(CLUBD_PAGE_NIGHTS))) return false;
+    return after->len == WORDS_UUID_BYTES;
+}
+
 static bool clubd_page_begin(void *context, const pageserve_ask *ask) {
     clubd_page_desk *desk = context;
     const pagelook_asks asks = {.context = desk, .read = clubd_page_asked};
     core_str_t path = ask->address;
     core_str_t names = {0};
+    core_str_t after = {0};
     bool more = core_str_split_once(ask->address, core_str_from_cstr("?"), &path, &names);
     bool first = ask->person.standing == PAGESERVE_KNOWN && core_str_eq(path, core_str_from_cstr("/"));
     pagelook_page page;
     pagelook_ask asked;
-    if (first && more) return false;
+    if (first && more && !clubd_page_after(names, &after)) return false;
     page = clubd_page_of(desk, ask, first);
     asked = clubd_page_ask(desk, ask);
+    asked.after = after;
+    asked.after_source = core_str_from_cstr(after.len > 0 ? CLUBD_PAGE_NIGHTS : "");
     desk->name = core_str_from_cstr(first ? "tonight" : "other");
     desk->slowest = (pageserve_read){0};
     return pagelook_begin(&desk->look, &page, &asked, &asks);

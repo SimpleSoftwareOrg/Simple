@@ -125,8 +125,14 @@ when the end is above the start.
 ## Named columns for a screen
 
 `calendar_view_upcoming_collect` writes the rows of `calendar.upcoming` for a screen (`lib/view/rows`, "Rows as data"); the
-columns are `calendar_view_upcoming_table`: `event`, `title`, `day_words` ("Tonight, 22:00", "Tomorrow, 22:00", "Sun 6 Dec, 23:00") and
-`start`, the hour alone ("22:00") for a list whose heading already says the day. Both are venue time. It writes at most `rows` (1 to 50) of them, in the order of `list_upcoming_events`, and counts the rest.
+columns are `calendar_view_upcoming_table`: `event`, `id`, `title`, `day_words` ("Tonight, 22:00", "Tomorrow, 22:00", "Sun 6 Dec, 23:00") and
+`start`, the hour alone ("22:00") for a list whose heading already says the day. Both are venue time. `id` is the
+event's id as text once more, under the name that the frame of a page looks for. It writes at most `rows` (1 to 50) of them, in the order of
+`list_upcoming_events`, and counts the rest.
+
+`before` leaves out so many rows from the start, for a list that goes on. `calendar_view_upcoming_before` finds that number for the id of the row
+that was shown last, among the same days and at the same time. It says false, and 0, when that row is no longer among them or nothing stands
+behind it: then the list starts at the first one again.
 
 `days` asks for every day, for this day only or for the later ones. This day and the words come from one rule, `words_span_day`: a day lasts from
 07:00 to 07:00, an event belongs to the day of its start, and while it runs it belongs to this day. So a night until 09:00 stays under "Tonight"
