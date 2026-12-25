@@ -5,29 +5,30 @@
 #include "lib/ds/itembook/itembook.h"
 #include "lib/ds/itembook/src/itembook_internal.h"
 
-enum { WAITER_SHIFT = 16, OTHER_SHIFT = 1, OTHER_MASK = 0x7FFF, BY_DOUBLE = 1 };
+enum { WAITER_SHIFT = 16, BY_DOUBLE = 1 << (ITEMBOOK_WHY_DOUBLE - 1) };
 
-_Static_assert(ITEMBOOK_ROWS_MOST == OTHER_MASK + 1, "a slot fits into its part of a pair");
+_Static_assert(ITEMBOOK_ROWS_MOST <= UINT16_MAX, "a slot fits into its part of a pair");
+_Static_assert(ITEMBOOK_WHY_MOST == 16, "each reason has its bit");
 
 typedef struct walk {
     const itembook *book;
     uint32_t last;
 } walk;
 
-static uint32_t pair_of(uint32_t waiter, uint32_t other) {
-    return waiter << WAITER_SHIFT | other << OTHER_SHIFT;
+static itembook_pair pair_of(uint32_t waiter, uint32_t other, uint32_t reasons) {
+    return (itembook_pair){.waiter = waiter & UINT16_MAX, .other = other & UINT16_MAX, .reasons = reasons & UINT16_MAX};
 }
 
-static uint32_t other_of(uint32_t pair) {
-    return pair >> OTHER_SHIFT & OTHER_MASK;
+static uint32_t order_of(const itembook_pair *pair) {
+    return (uint32_t)pair->waiter << WAITER_SHIFT | pair->other;
 }
 
-static uint32_t first_from(const itembook_state *state, uint32_t pair) {
+static uint32_t first_from(const itembook_state *state, uint32_t order) {
     uint32_t first = 0;
     uint32_t end = state->pair_count;
     while (first < end) {
         uint32_t middle = first + (end - first) / 2u;
-        if (state->pairs[middle] < pair) {
+        if (order_of(&state->pairs[middle]) < order) {
             first = middle + 1u;
         } else {
             end = middle;
@@ -37,11 +38,11 @@ static uint32_t first_from(const itembook_state *state, uint32_t pair) {
 }
 
 static bool is_pair_of(const itembook_state *state, uint32_t index, uint32_t waiter) {
-    return index < state->pair_count && state->pairs[index] >> WAITER_SHIFT == waiter;
+    return index < state->pair_count && state->pairs[index].waiter == waiter;
 }
 
-static bool same_pair(const itembook_state *state, uint32_t index, uint32_t pair) {
-    return index < state->pair_count && state->pairs[index] >> OTHER_SHIFT == pair >> OTHER_SHIFT;
+static bool same_pair(const itembook_state *state, uint32_t index, uint32_t order) {
+    return index < state->pair_count && order_of(&state->pairs[index]) == order;
 }
 
 static bool reached(const walk *way, uint32_t slot) {
@@ -72,8 +73,8 @@ static void reach_from(walk *way, uint32_t slot) {
     const itembook_state *state = way->book->state;
     uint32_t parent = way->book->rows[slot].parent;
     if (parent != 0) reach(way, parent - 1u);
-    for (uint32_t index = first_from(state, pair_of(slot, 0)); is_pair_of(state, index, slot); index++) {
-        reach_tree(way, other_of(state->pairs[index]));
+    for (uint32_t index = first_from(state, slot << WAITER_SHIFT); is_pair_of(state, index, slot); index++) {
+        reach_tree(way, state->pairs[index].other);
     }
 }
 
@@ -104,33 +105,45 @@ static bool makes_ring(const itembook *book, uint32_t waiter, uint32_t other) {
     return ring;
 }
 
-static itembook_rc add_pair(const itembook *book, uint32_t waiter, uint32_t other) {
+static itembook_rc add_pair(const itembook *book, uint32_t index, const itembook_pair *pair) {
     itembook_state *state = book->state;
-    uint32_t pair = pair_of(waiter, other);
-    uint32_t index = first_from(state, pair);
-    if (same_pair(state, index, pair)) return ITEMBOOK_WAITS_ALREADY;
-    if (makes_ring(book, waiter, other)) return ITEMBOOK_RING;
+    if (makes_ring(book, pair->waiter, pair->other)) return ITEMBOOK_RING;
     if (state->pair_count == ITEMBOOK_PAIRS_MOST) return ITEMBOOK_PAIRS_FULL;
     memmove(&state->pairs[index + 1u], &state->pairs[index], (state->pair_count - index) * sizeof state->pairs[0]);
-    state->pairs[index] = pair;
+    state->pairs[index] = *pair;
     state->pair_count++;
     return ITEMBOOK_APPLIED;
 }
 
-static itembook_rc drop_pair(itembook_state *state, uint32_t pair) {
-    uint32_t index = first_from(state, pair);
-    if (!same_pair(state, index, pair)) return ITEMBOOK_DOES_NOT_WAIT;
+static itembook_rc add_reason(const itembook *book, const itembook_pair *pair) {
+    uint32_t index = first_from(book->state, order_of(pair));
+    itembook_pair *there = &book->state->pairs[index];
+    if (!same_pair(book->state, index, order_of(pair))) return add_pair(book, index, pair);
+    if ((there->reasons & pair->reasons) != 0) return ITEMBOOK_WAITS_ALREADY;
+    there->reasons |= pair->reasons;
+    return ITEMBOOK_APPLIED;
+}
+
+static void take_out(itembook_state *state, uint32_t index) {
     state->pair_count--;
     memmove(&state->pairs[index], &state->pairs[index + 1u], (state->pair_count - index) * sizeof state->pairs[0]);
-    state->pairs[state->pair_count] = 0;
+    state->pairs[state->pair_count] = (itembook_pair){0};
+}
+
+static itembook_rc drop_reason(itembook_state *state, const itembook_pair *pair) {
+    uint32_t index = first_from(state, order_of(pair));
+    itembook_pair *there = &state->pairs[index];
+    if (!same_pair(state, index, order_of(pair)) || (there->reasons & pair->reasons) == 0) return ITEMBOOK_DOES_NOT_WAIT;
+    there->reasons ^= pair->reasons;
+    if (there->reasons == 0) take_out(state, index);
     return ITEMBOOK_APPLIED;
 }
 
 void itembook_drop_pairs(itembook_state *state, uint32_t slot) {
     uint32_t kept = 0;
     for (uint32_t index = 0; index < state->pair_count; index++) {
-        uint32_t pair = state->pairs[index];
-        if (pair >> WAITER_SHIFT == slot || other_of(pair) == slot) continue;
+        itembook_pair pair = state->pairs[index];
+        if (pair.waiter == slot || pair.other == slot) continue;
         state->pairs[kept] = pair;
         kept++;
     }
@@ -147,18 +160,24 @@ static uint32_t slot_of_matter(const itembook *book, const itembook_key *matter)
     return slot != ITEMBOOK_NONE && book->rows[slot].how == ITEMBOOK_OPEN ? slot : ITEMBOOK_NONE;
 }
 
-static void put_in_order(itembook_state *state, uint32_t index, uint32_t pair) {
-    for (; index > 0 && state->pairs[index - 1u] > pair; index--) state->pairs[index] = state->pairs[index - 1u];
-    for (; index + 1u < state->pair_count && state->pairs[index + 1u] < pair; index++) state->pairs[index] = state->pairs[index + 1u];
-    state->pairs[index] = pair;
+static void put_in_order(itembook_state *state, uint32_t index, const itembook_pair *pair) {
+    itembook_pair *pairs = state->pairs;
+    uint32_t order = order_of(pair);
+    for (; index > 0 && order_of(&pairs[index - 1u]) > order; index--) pairs[index] = pairs[index - 1u];
+    for (; index + 1u < state->pair_count && order_of(&pairs[index + 1u]) < order; index++) pairs[index] = pairs[index + 1u];
+    pairs[index] = *pair;
 }
 
 static void hand_over_pair(const walk *way, uint32_t index, uint32_t other) {
     itembook_state *state = way->book->state;
-    uint32_t waiter = state->pairs[index] >> WAITER_SHIFT;
-    uint32_t pair = pair_of(waiter, other);
-    if (reached(way, waiter) || same_pair(state, first_from(state, pair), pair)) return;
-    put_in_order(state, index, pair | BY_DOUBLE);
+    itembook_pair pair = pair_of(state->pairs[index].waiter, other, BY_DOUBLE);
+    uint32_t there = first_from(state, order_of(&pair));
+    if (reached(way, pair.waiter)) return;
+    if (same_pair(state, there, order_of(&pair))) {
+        state->pairs[there].reasons |= BY_DOUBLE;
+    } else {
+        put_in_order(state, index, &pair);
+    }
 }
 
 void itembook_hand_over(const itembook *book, uint32_t slot, const itembook_key *matter) {
@@ -167,7 +186,7 @@ void itembook_hand_over(const itembook *book, uint32_t slot, const itembook_key 
     if (other == ITEMBOOK_NONE) return;
     reach_until(&way, other, ITEMBOOK_NONE);
     for (uint32_t index = 0; index < book->state->pair_count; index++) {
-        if (other_of(book->state->pairs[index]) == slot) hand_over_pair(&way, index, other);
+        if (book->state->pairs[index].other == slot) hand_over_pair(&way, index, other);
     }
     forget_walk(book->rows, other);
 }
@@ -175,29 +194,31 @@ void itembook_hand_over(const itembook *book, uint32_t slot, const itembook_key 
 itembook_rc itembook_needs(const itembook *book, const itembook_need *fact) {
     uint32_t waiter = itembook_slot_of(book, &fact->item);
     uint32_t other = itembook_slot_of(book, &fact->other);
+    itembook_pair pair;
     if (waiter == ITEMBOOK_NONE || other == ITEMBOOK_NONE) return ITEMBOOK_NO_SUCH_ITEM;
     if (book->rows[waiter].how != ITEMBOOK_OPEN || book->rows[other].how != ITEMBOOK_OPEN) return ITEMBOOK_ITEM_CLOSED;
-    return fact->waits ? add_pair(book, waiter, other) : drop_pair(book->state, pair_of(waiter, other));
+    if (fact->why == 0 || fact->why > ITEMBOOK_WHY_MOST) return ITEMBOOK_UNKNOWN_VALUE;
+    pair = pair_of(waiter, other, 1u << (fact->why - 1u));
+    return fact->waits ? add_reason(book, &pair) : drop_reason(book->state, &pair);
 }
 
 bool itembook_waits(const itembook *book, const itembook_key *key) {
     uint32_t slot = itembook_slot_of(book, key);
     while (slot != ITEMBOOK_NONE) {
         uint32_t parent = book->rows[slot].parent;
-        if (is_pair_of(book->state, first_from(book->state, pair_of(slot, 0)), slot)) return true;
+        if (is_pair_of(book->state, first_from(book->state, slot << WAITER_SHIFT), slot)) return true;
         slot = parent == 0 ? ITEMBOOK_NONE : parent - 1u;
     }
     return false;
 }
 
-itembook_why itembook_waits_for(const itembook *book, const itembook_key *item, const itembook_key *other) {
+uint32_t itembook_waits_for(const itembook *book, const itembook_key *item, const itembook_key *other) {
     uint32_t waiter = itembook_slot_of(book, item);
     uint32_t awaited = itembook_slot_of(book, other);
-    uint32_t pair;
+    uint32_t order;
     uint32_t index;
-    if (waiter == ITEMBOOK_NONE || awaited == ITEMBOOK_NONE) return ITEMBOOK_WAITS_NOT;
-    pair = pair_of(waiter, awaited);
-    index = first_from(book->state, pair);
-    if (!same_pair(book->state, index, pair)) return ITEMBOOK_WAITS_NOT;
-    return book->state->pairs[index] == pair ? ITEMBOOK_WAITS_BY_NEED : ITEMBOOK_WAITS_BY_DOUBLE;
+    if (waiter == ITEMBOOK_NONE || awaited == ITEMBOOK_NONE) return 0;
+    order = waiter << WAITER_SHIFT | awaited;
+    index = first_from(book->state, order);
+    return same_pair(book->state, index, order) ? book->state->pairs[index].reasons : 0;
 }

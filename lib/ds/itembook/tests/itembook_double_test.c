@@ -17,7 +17,7 @@ static void t_who_waited_for_a_double_waits_for_the_other_one(ctest_t *test) {
     CHECK_EQ_U64(test, itembook_kit_double(TWICE, MATTER), ITEMBOOK_APPLIED);
     CHECK_EQ_U64(test, itembook_kit_state_pairs(), WAITERS);
     for (uint64_t seq = 1; seq <= WAITERS; seq++) {
-        CHECK_EQ_U64(test, itembook_kit_why(seq, MATTER), ITEMBOOK_WAITS_BY_DOUBLE);
+        CHECK_EQ_U64(test, itembook_kit_why(seq, MATTER), KIT_BY_DOUBLE);
         CHECK(test, itembook_kit_waits(seq));
     }
     CHECK(test, !itembook_kit_waits(MATTER) && !itembook_kit_waits(TWICE) && !itembook_kit_waits(WAITERS + 1));
@@ -34,8 +34,8 @@ static void t_a_double_makes_no_ring(ctest_t *test) {
     itembook_kit_wait(4, 2);
     CHECK_EQ_U64(test, itembook_kit_double(5, 6), ITEMBOOK_APPLIED);
     CHECK(test, itembook_kit_waits(6) && itembook_kit_waits(4) && !itembook_kit_waits(2));
-    CHECK_EQ_U64(test, itembook_kit_why(1, 6), ITEMBOOK_WAITS_BY_DOUBLE);
-    CHECK_EQ_U64(test, itembook_kit_why(3, 6), ITEMBOOK_WAITS_BY_DOUBLE);
+    CHECK_EQ_U64(test, itembook_kit_why(1, 6), KIT_BY_DOUBLE);
+    CHECK_EQ_U64(test, itembook_kit_why(3, 6), KIT_BY_DOUBLE);
     CHECK_EQ_U64(test, itembook_kit_state_pairs(), 4);
     itembook_kit_remember();
     CHECK_EQ_U64(test, itembook_kit_wait(2, 6), ITEMBOOK_RING);
@@ -50,7 +50,7 @@ static void t_nobody_waits_for_itself_or_its_own_family(ctest_t *test) {
     for (uint64_t seq = 1; seq <= 5; seq++) itembook_kit_wait(seq, 6);
     CHECK_EQ_U64(test, itembook_kit_double(6, 3), ITEMBOOK_APPLIED);
     CHECK_EQ_U64(test, itembook_kit_state_pairs(), 1);
-    CHECK_EQ_U64(test, itembook_kit_why(5, 3), ITEMBOOK_WAITS_BY_DOUBLE);
+    CHECK_EQ_U64(test, itembook_kit_why(5, 3), KIT_BY_DOUBLE);
     CHECK(test, !itembook_kit_waits(3) && !itembook_kit_waits(4));
 }
 
@@ -61,15 +61,17 @@ static void t_whoever_waits_for_both_waits_once(ctest_t *test) {
     itembook_kit_wait(1, 4);
     itembook_kit_double(2, 3);
     CHECK_EQ_U64(test, itembook_kit_state_pairs(), 2);
-    CHECK_EQ_U64(test, itembook_kit_why(1, 3), ITEMBOOK_WAITS_BY_NEED);
-    CHECK_EQ_U64(test, itembook_kit_why(1, 4), ITEMBOOK_WAITS_BY_NEED);
+    CHECK_EQ_U64(test, itembook_kit_why(1, 3), KIT_BY_NEED | KIT_BY_DOUBLE);
+    CHECK_EQ_U64(test, itembook_kit_why(1, 4), KIT_BY_NEED);
     itembook_kit_double(4, 5);
-    CHECK_EQ_U64(test, itembook_kit_why(1, 5), ITEMBOOK_WAITS_BY_DOUBLE);
-    CHECK_EQ_U64(test, itembook_kit_wait(1, 5), ITEMBOOK_WAITS_ALREADY);
+    CHECK_EQ_U64(test, itembook_kit_why(1, 5), KIT_BY_DOUBLE);
+    CHECK_EQ_U64(test, itembook_kit_wait_why(1, 5, ITEMBOOK_WHY_DOUBLE), ITEMBOOK_WAITS_ALREADY);
     itembook_kit_double(5, 3);
     CHECK_EQ_U64(test, itembook_kit_state_pairs(), 1);
-    CHECK_EQ_U64(test, itembook_kit_why(1, 3), ITEMBOOK_WAITS_BY_NEED);
+    CHECK_EQ_U64(test, itembook_kit_why(1, 3), KIT_BY_NEED | KIT_BY_DOUBLE);
     CHECK_EQ_U64(test, itembook_kit_free(1, 3), ITEMBOOK_APPLIED);
+    CHECK_EQ_U64(test, itembook_kit_why(1, 3), KIT_BY_DOUBLE);
+    CHECK_EQ_U64(test, itembook_kit_free_why(1, 3, ITEMBOOK_WHY_DOUBLE), ITEMBOOK_APPLIED);
     CHECK(test, !itembook_kit_waits(1));
 }
 
@@ -84,11 +86,13 @@ static void moved_among_others(ctest_t *test, uint64_t twice, uint64_t matter) {
     CHECK_EQ_U64(test, itembook_kit_state_pairs(), 12);
     for (uint64_t seq = 1; seq <= 3; seq++) {
         for (uint64_t other = 4; other <= 8; other++) {
-            itembook_why wanted = other == matter ? ITEMBOOK_WAITS_BY_DOUBLE : ITEMBOOK_WAITS_BY_NEED;
-            CHECK_EQ_U64(test, itembook_kit_why(seq, other), other == twice ? ITEMBOOK_WAITS_NOT : wanted);
+            uint32_t wanted = other == matter ? KIT_BY_DOUBLE : KIT_BY_NEED;
+            CHECK_EQ_U64(test, itembook_kit_why(seq, other), other == twice ? 0 : wanted);
         }
     }
-    for (uint64_t seq = 1; seq <= 3; seq++) CHECK_EQ_U64(test, itembook_kit_free(seq, matter), ITEMBOOK_APPLIED);
+    for (uint64_t seq = 1; seq <= 3; seq++) {
+        CHECK_EQ_U64(test, itembook_kit_free_why(seq, matter, ITEMBOOK_WHY_DOUBLE), ITEMBOOK_APPLIED);
+    }
 }
 
 static void t_other_waits_stay_as_they_are(ctest_t *test) {
@@ -105,7 +109,7 @@ static void t_a_double_of_a_double_waits_for_the_last_one(ctest_t *test) {
     itembook_kit_double(3, 4);
     itembook_kit_wait(1, 5);
     itembook_kit_double(5, 2);
-    CHECK_EQ_U64(test, itembook_kit_why(1, 4), ITEMBOOK_WAITS_BY_DOUBLE);
+    CHECK_EQ_U64(test, itembook_kit_why(1, 4), KIT_BY_DOUBLE);
 }
 
 static void waits_no_more(ctest_t *test, uint64_t other) {
@@ -142,10 +146,10 @@ static void t_only_a_double_moves_who_waits(ctest_t *test) {
 static void t_who_is_unknown_waits_for_nobody(ctest_t *test) {
     open_roots(2);
     itembook_kit_wait(1, 2);
-    CHECK_EQ_U64(test, itembook_kit_why(1, 2), ITEMBOOK_WAITS_BY_NEED);
-    CHECK_EQ_U64(test, itembook_kit_why(2, 1), ITEMBOOK_WAITS_NOT);
-    CHECK_EQ_U64(test, itembook_kit_why(UNKNOWN, 2), ITEMBOOK_WAITS_NOT);
-    CHECK_EQ_U64(test, itembook_kit_why(1, UNKNOWN), ITEMBOOK_WAITS_NOT);
+    CHECK_EQ_U64(test, itembook_kit_why(1, 2), KIT_BY_NEED);
+    CHECK_EQ_U64(test, itembook_kit_why(2, 1), 0);
+    CHECK_EQ_U64(test, itembook_kit_why(UNKNOWN, 2), 0);
+    CHECK_EQ_U64(test, itembook_kit_why(1, UNKNOWN), 0);
 }
 
 CTEST_SUITE("itembook_double",
