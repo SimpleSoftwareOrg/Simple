@@ -144,6 +144,8 @@ leads to `/`, by the title of that row.
 
 Days, times and sums are written by `face_words` with `rules->base_offset_s` and the `now_utc` of the ask.
 
+- **Whole-text columns (`whole = 1`).** `rows_whole_words` keeps `\n`, turns `\r\n` and lone `\r` into one `\n` (not counted as a change), turns `\t` into one space, drops other control bytes and hidden signs (except emoji joiners/selectors), and passes the result through `screenframe_plain`. Output with notices is at most `PAGEBLOCKS_WHOLE_BYTES` (8,192, tied to `SCREENFRAME_ROOM_TEXT`). If any tab, other control sign, hidden sign, or un-drawable letter was changed or dropped, `\n(This text holds signs that this page cannot show.)` is appended once and `slot->words_changed` is set. A text that is not UTF-8 shows "(not readable)" and sets it too. If the text still does not fit, it is cut at a UTF-8 boundary, `\n(The text goes on. This page cannot show all of it.)` is appended after the signs sentence when both apply, and `slot->words_cut` is set. Both flags live in `pageblocks_slot`, are cleared when the slot is read anew, and `signs_lost` keeps its meaning. A page that later asks a person for a yes must read both. Normalization and UTF-8 fitting are single linear passes over the input length (at most 65,535 bytes) and `PAGEBLOCKS_WHOLE_BYTES` (8,192 bytes); `json_utf8_in_emoji` looks at most two characters back and one ahead, `screenframe_plain` scans at most 8,192 bytes with fixed-bound emoji/font lookups (`SCREENFRAME_SPANS_MAX`).
+
 ## Limits
 
 | What | Most |
@@ -154,6 +156,9 @@ Days, times and sums are written by `face_words` with `rules->base_offset_s` and
 | settings of a block, with those of the page | 8 |
 | links out | 8, 200 bytes each |
 | value of the page, value handed on | 64 bytes |
+| whole-text column (`PAGEBLOCKS_WHOLE_BYTES`) | 8,192 shown bytes |
+
+`PAGEBLOCKS_TEXT_BYTES` (16,384 encoded JSON bytes per source) and `PAGEBLOCKS_KEPT_BYTES / open` (8,192 at 12 sources) bound the JSON-encoded kept rows; a row that does not fit is reported by `cut` or a failed block. `PAGEBLOCKS_MASKED_BYTES` (4,096) similarly fails a spaced/masked cell longer than 4,096 bytes.
 
 Not served yet: `hide`.
 
@@ -174,4 +179,6 @@ Twelve blocks of long lists need less than 400,000 bytes of the arena.
 | `pageblocks_change_test` | texts freed, rights taken or ended, a person gone, a row gone, between any two steps; two times anew; the longest plan |
 | `pageblocks_life_test` | nothing stays after a drop at any step, memory, 1,000 values, 12 open sources |
 | `pageblocks_viewer_test` | the viewer: only quiet looks and opened classes, no note, no name, also with late answers and when the page begins anew at any step |
-| `pageblocks_fuzz` | any bytes as an answer, in `holds` and as an address |
+| `pageblocks_whole_test` | `whole` columns: line breaks, `\r\n`/`\r`/`\t`/controls/hidden signs/boxes, exact sizes, UTF-8 borders, ordering, flags, non-`whole` unchanged |
+| `pageblocks_whole_edge_test` | `PAGEBLOCKS_TEXT_BYTES` and 12-source `PAGEBLOCKS_KEPT_BYTES` limits report failure or `cut` |
+| `pageblocks_fuzz` | any bytes as an answer, in `holds`, as an address, and in a `whole` column |

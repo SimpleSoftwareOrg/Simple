@@ -40,6 +40,7 @@ void pageblocks_hand_on(pageblocks *look, uint32_t index, const rows_data *data,
 
 void pageblocks_read_one(pageblocks *look);
 bool pageblocks_put_rows(pageblocks *look, uint32_t index, const rows_data *data, uint64_t kept);
+core_str_t pageblocks_whole_clean(pageblocks *look, core_str_t text, pageblocks_slot *slot);
 void pageblocks_keep_raw(pageblocks *look, uint32_t index, const rows_data *data);
 void pageblocks_join(pageblocks *look, uint32_t block);
 

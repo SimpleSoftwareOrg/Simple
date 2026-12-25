@@ -1,10 +1,11 @@
 #include <stdlib.h>
 #include <string.h>
 
+#include "lib/fmt/jutf8/jutf8.h"
 #include "lib/view/pageblocks/tests/pageblocks_kit.h"
 
-enum { FUZZ_BLOCKS_EDIT = 3, FUZZ_BLOCKS_WAYS = 4, FUZZ_BLOCKS_ARENA = 400000 };
-enum { FUZZ_PARTS = 4, FUZZ_PAGES = 4 };
+enum { FUZZ_BLOCKS_EDIT = 3, FUZZ_BLOCKS_WAYS = 4, FUZZ_BLOCKS_ARENA = 400000, FUZZ_WHOLE_SHAPE = 9, FUZZ_WHOLE_BODY = 2 };
+enum { FUZZ_PARTS = 4, FUZZ_PAGES = 4, FUZZ_WHOLE_NOW = 1766750400, FUZZ_WHOLE_PARSE = 262144 };
 enum { FUZZ_HOLDS = 0, FUZZ_ADDRESS, FUZZ_ANSWER, FUZZ_EDITED };
 
 typedef struct fuzz_blocks {
@@ -58,6 +59,151 @@ static void blocks_page(blocks_kit *kit, uint8_t first) {
     }
 }
 
+static const rows_field fuzz_whole_columns[2] = {
+    {.name = "id", .shape = FUZZ_WHOLE_SHAPE, .key = 1, .kind = ROWS_COLUMN_IDENTITY, .rank = 1, .class = ROWS_CLASS_OPEN, .label = "Id"},
+    {.name = "body",
+     .shape = FUZZ_WHOLE_SHAPE,
+     .key = FUZZ_WHOLE_BODY,
+     .kind = ROWS_COLUMN_WORDS,
+     .rank = 1,
+     .class = ROWS_CLASS_OPEN,
+     .whole = 1,
+     .label = "Body"},
+};
+static const rows_table fuzz_whole_table = {.columns = fuzz_whole_columns, .shape = FUZZ_WHOLE_SHAPE, .column_count = 2};
+static const char *const fuzz_whole_also[] = {"id"};
+static const face_look fuzz_whole_face = {.read = "fuzz.whole", .thing = &fuzz_whole_table, .way = FACE_COLLECT, .class = FACE_QUIET};
+static const face_source fuzz_whole_src[] = {{.name = "notes", .look = &fuzz_whole_face, .also = fuzz_whole_also, .also_count = 1}};
+static const screendoc_read fuzz_whole_reads[] = {{.name = "fuzz.whole", .table = &fuzz_whole_table, .says = "body"}};
+static const screendoc_rules fuzz_whole_docs = {.reads = fuzz_whole_reads, .read_count = 1};
+static const pageblocks_words fuzz_whole_words[] = {{.name = "Notes", .area = "notes", .calm = "None.", .one = "note", .many = "notes"}};
+static const char fuzz_whole_doc[] =
+    "{\"surfaceId\":\"notes\",\"catalogId\":\"https://a2ui.org/specification/v1_0/catalogs/basic/catalog.json\",\"metadata\":{\"extensions\":{"
+    "\"simple_screen\":{\"title\":\"Notes\",\"icon\":\"home\",\"sources\":{\"notes\":{\"read\":\"fuzz.whole\"}}}}},\"components\":["
+    "{\"id\":\"root\",\"component\":\"Column\",\"children\":{\"path\":\"/notes/rows\",\"componentId\":\"b\"}},"
+    "{\"id\":\"b\",\"component\":\"Text\",\"juiVerbatim\":true,\"text\":{\"@path\":\"body\"}}]}";
+static const screenblock_drawn fuzz_whole_drawn = {
+    .name = "notes", .document = fuzz_whole_doc, .sources = fuzz_whole_src, .number = 1, .source_count = 1};
+static const pageblocks_part fuzz_whole_part = {.drawn = &fuzz_whole_drawn, .words = fuzz_whole_words};
+static const pageaddress_row fuzz_whole_addr[] = {{.name = "/", .pattern = "/", .title = "Today", .thing = "today"}};
+static const may_area fuzz_whole_area_rows[1] = {{.number = 1, .armed = 1, .name = "s", .says = "S", .no_see = "no", .no_change = "no"}};
+static const may_areas fuzz_whole_areas = {.rows = fuzz_whole_area_rows, .count = 1};
+static const may_need fuzz_whole_need_rows[1] = {{.action = "fuzz.whole", .kind = MAY_BASIC, .rule = MAY_ALL}};
+static const may_need *const fuzz_whole_need_parts[] = {fuzz_whole_need_rows};
+static const size_t fuzz_whole_need_counts[] = {1};
+static const may_needs fuzz_whole_needs = {
+    .parts = fuzz_whole_need_parts, .part_counts = fuzz_whole_need_counts, .part_count = 1, .areas = &fuzz_whole_areas};
+static const char *const fuzz_whole_class_words[BLOCKS_CLASS_ROWS] = {"a", "b", "c", "d", "e", "f", "g", "h", "i"};
+static screenblock_need fuzz_whole_classes[BLOCKS_CLASS_ROWS];
+static pageblocks fuzz_whole_look;
+static pageblocks_bound fuzz_whole_bound;
+static _Alignas(CORE_ARENA_MAX_ALIGN) unsigned char fuzz_whole_arena[FUZZ_BLOCKS_ARENA];
+static _Alignas(CORE_ARENA_MAX_ALIGN) unsigned char fuzz_whole_parse[FUZZ_WHOLE_PARSE];
+static char fuzz_whole_lines[PAGEBLOCKS_LINES_BYTES];
+
+typedef struct fuzz_whole_ctx {
+    core_str_t body;
+    pageblocks_rules rules;
+    may_person person;
+    may_asking asking;
+} fuzz_whole_ctx;
+
+static void fuzz_whole_fill(rows *builder, const void *subject) {
+    const core_str_t *body = subject;
+    rows_begin(builder, FUZZ_WHOLE_SHAPE);
+    rows_unsigned_data(builder, 1, 1);
+    rows_text_data(builder, FUZZ_WHOLE_BODY, *body);
+}
+
+static bool fuzz_whole_now(void *context, const pageblocks_ask *ask, pageblocks_moment *moment) {
+    const fuzz_whole_ctx *ctx = context;
+    if (ask->asking == NULL) return false;
+    *moment = (pageblocks_moment){.store = 1, .now_ms = 1, .now_s = ctx->asking.now_s, .person = ctx->person};
+    return true;
+}
+
+static pageblocks_found fuzz_whole_plan(void *context, const pageaddress *address, const pageblocks_ask *ask, pageblocks_plan *plan) {
+    (void)context;
+    (void)ask;
+    if (address == NULL) return PAGEBLOCKS_NO_PAGE;
+    plan->page = (blockpage_page){.title = core_str_from_cstr("Notes"), .person = core_str_from_cstr("Ash"), .owners = core_str_from_cstr("Linden")};
+    plan->blocks[0] = (pageblocks_block){.bound = &fuzz_whole_bound, .key = core_str_from_cstr("b1"), .title = core_str_from_cstr("Notes")};
+    plan->block_count = 1;
+    return PAGEBLOCKS_PAGE;
+}
+
+static pageblocks_state fuzz_whole_read(void *context, const pageblocks_ask *ask, const pageblocks_source *source, pageblocks_answer *answer) {
+    const fuzz_whole_ctx *ctx = context;
+    (void)ask;
+    rows_reply reply = {.fill = fuzz_whole_fill, .subject = &ctx->body, .table = source->look->thing};
+    if (!rows_collect(&reply, answer->place, answer->capacity, &answer->bytes)) return PAGEBLOCKS_FAILED;
+    return PAGEBLOCKS_READ;
+}
+
+static void fuzz_whole_check_body(core_str_t body) {
+    blocks_require(body.len <= PAGEBLOCKS_WHOLE_BYTES);
+    blocks_require(memchr(body.ptr, '\r', body.len) == NULL);
+    blocks_require(memchr(body.ptr, '\t', body.len) == NULL);
+    for (size_t place = 0; place < body.len;) {
+        size_t step = json_utf8_seq_len((const unsigned char *)body.ptr + place, body.len - place);
+        blocks_require(step > 0);
+        place += step;
+    }
+}
+
+static void fuzz_whole_check_lines(void) {
+    core_str_t rest = core_str_from_cstr(fuzz_whole_lines);
+    core_str_t line = {0};
+    core_arena_t arena;
+    while (core_str_split_once(rest, core_str_from_cstr("\n"), &line, &rest)) {
+        const json_value_t *root = NULL;
+        blocks_require(core_arena_init(&arena, fuzz_whole_parse, sizeof fuzz_whole_parse));
+        blocks_require(json_parse(&arena, line, NULL, &root, NULL) == JSON_OK);
+        const json_value_t *model = json_obj_get(json_obj_get(root, core_str_from_cstr("createSurface")), core_str_from_cstr("dataModel"));
+        const json_value_t *rows = json_obj_get(json_obj_get(json_obj_get(model, core_str_from_cstr("b1")), core_str_from_cstr("notes")),
+                                                core_str_from_cstr("rows"));
+        core_str_t body = {0};
+        if (rows != NULL && json_len(rows) > 0 && json_get_str(json_obj_get(json_at(rows, 0), core_str_from_cstr("body")), &body)) {
+            fuzz_whole_check_body(body);
+        }
+    }
+}
+
+static void fuzz_whole_init(void) {
+    core_arena_t arena;
+    if (fuzz_whole_bound.part != NULL) return;
+    for (uint32_t index = 0; index < BLOCKS_CLASS_ROWS; index++) {
+        fuzz_whole_classes[index] = (screenblock_need){.kind = SCREENBLOCK_BASIC, .rule = SCREENBLOCK_ALL};
+    }
+    blocks_require(core_arena_init(&arena, fuzz_whole_arena, sizeof fuzz_whole_arena));
+    blocks_require(pageblocks_bind(&fuzz_whole_bound, &fuzz_whole_part, &fuzz_whole_docs, &arena));
+}
+
+static fuzz_whole_ctx fuzz_whole_state;
+
+static void fuzz_whole_run(const uint8_t *data, size_t size) {
+    fuzz_whole_ctx *ctx = &fuzz_whole_state;
+    core_buf_t lines;
+    pageblocks_turn turn = PAGEBLOCKS_MORE;
+    fuzz_whole_init();
+    size_t body_len = size > PAGEBLOCKS_WHOLE_BYTES + 128 ? PAGEBLOCKS_WHOLE_BYTES + 128 : size;
+    ctx->body = (core_str_t){.ptr = (const char *)data, .len = body_len};
+    ctx->person = (may_person){.person = 7, .flags = MAY_IS_ACTIVE};
+    ctx->asking = (may_asking){.person = &ctx->person, .now_s = FUZZ_WHOLE_NOW, .caller = CALL_CALLER_PERSON, .door = MAY_DOOR_PAGE};
+    ctx->rules = (pageblocks_rules){.addresses = fuzz_whole_addr, .address_count = 1, .documents = &fuzz_whole_docs,
+                                    .needs = &fuzz_whole_needs, .classes = fuzz_whole_classes, .class_words = fuzz_whole_class_words,
+                                    .base_offset_s = 7200};
+    pageblocks_ask ask = {.asking = &ctx->asking, .address = core_str_from_cstr("/"), .now_utc = FUZZ_WHOLE_NOW, .wide = 900};
+    pageblocks_asks asks = {.context = ctx, .rules = &ctx->rules, .now = fuzz_whole_now, .plan = fuzz_whole_plan, .read = fuzz_whole_read};
+    memset(fuzz_whole_lines, 0, sizeof fuzz_whole_lines);
+    blocks_require(core_buf_init(&lines, fuzz_whole_lines, sizeof fuzz_whole_lines));
+    blocks_require(pageblocks_open(&fuzz_whole_look, fuzz_whole_arena, sizeof fuzz_whole_arena));
+    blocks_require(pageblocks_begin(&fuzz_whole_look, &ask, &asks));
+    for (uint32_t step = 0; turn == PAGEBLOCKS_MORE && step < BLOCKS_STEPS_MAX; step++) turn = pageblocks_step(&fuzz_whole_look, &lines);
+    blocks_require(turn == PAGEBLOCKS_DONE);
+    fuzz_whole_check_lines();
+}
+
 int LLVMFuzzerTestOneInput(const uint8_t *data, size_t size);
 
 int LLVMFuzzerTestOneInput(const uint8_t *data, size_t size) {
@@ -80,5 +226,6 @@ int LLVMFuzzerTestOneInput(const uint8_t *data, size_t size) {
     blocks_require(blocks_kit_sound() && blocks_kit_clean());
     blocks_require(!blocks_kit_says("\"secret\":") && !blocks_kit_says("\"fee\":"));
     if (raw.way != FUZZ_EDITED) blocks_require(!blocks_kit_leaks());
+    fuzz_whole_run(rest, raw.size);
     return 0;
 }
