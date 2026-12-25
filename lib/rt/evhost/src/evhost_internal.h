@@ -58,6 +58,11 @@ bool evhost_is_outlet(const evhost *host, const rawfile_record *record);
 bool evhost_deliver_record(evhost *host, const rawfile_record *record, bool again);
 evhost_rc evhost_refold(evhost *host, uint16_t system);
 
+bool evhost_skip_rule_holds(const evhost_config *config);
+bool evhost_skip_allowed(const evhost_config *config, uint16_t system, uint16_t kind);
+void evhost_skip_forget(evhost *host);
+void evhost_skip_note(evhost *host, uint16_t system, uint16_t kind);
+
 bool evhost_waits_listed(const evhost_config *config);
 bool evhost_waits_hold(const evhost *host);
 bool evhost_wait_holds(const evhost *host, const evhost_input *input);

@@ -10,6 +10,7 @@ typedef struct evhost_walk {
     evhost *host;
     evhost_report *report;
     evhost_rc result;
+    bool counting;
 } evhost_walk;
 
 static const evhost_rc FILE_RESULTS[] = {
@@ -66,6 +67,13 @@ static evhost_rc check_event(const evhost *host, const rawfile_record *record, b
     return record->head.seq == host->next_seq[system] ? EVHOST_OK : EVHOST_SEQUENCE;
 }
 
+static evhost_rc skip_event(evhost_walk *walk, uint16_t system, uint16_t kind) {
+    walk->report->skipped++;
+    evhost_skip_note(walk->host, system, kind);
+    if (walk->counting || evhost_skip_allowed(&walk->host->config, system, kind)) return EVHOST_OK;
+    return EVHOST_UNREAD;
+}
+
 static evhost_rc recover_event(evhost_walk *walk, const rawfile_record *record) {
     evhost *host = walk->host;
     uint16_t system = (uint16_t)(record->system - 1u);
@@ -74,11 +82,10 @@ static evhost_rc recover_event(evhost_walk *walk, const rawfile_record *record) 
     evhost_rc result = check_event(host, record, &skip);
     if (result == EVHOST_OK) result = apply_link(walk, record);
     if (result != EVHOST_OK) return result;
-    if (!skip) evstep_fold(&host->plan, system, &head, record->payload);
-    if (skip) walk->report->skipped++;
+    if (!skip && !walk->counting) evstep_fold(&host->plan, system, &head, record->payload);
     host->next_seq[system] = record->head.seq + 1u;
     walk->report->records++;
-    return EVHOST_OK;
+    return skip ? skip_event(walk, system, record->head.kind) : EVHOST_OK;
 }
 
 static bool visit(void *context, const rawfile_record *record) {
@@ -109,18 +116,46 @@ static rawfile_open_args open_args(evhost *host, evhost_walk *walk) {
     return args;
 }
 
+static rawfile_rc count_unread(evhost_walk *walk, rawfile_open_args *args, rawfile_opened *opened) {
+    evhost_report *report = walk->report;
+    rawfile_rc result;
+    (void)evhost_layout(walk->host);
+    evhost_skip_forget(walk->host);
+    report->records = 0;
+    report->skipped = 0;
+    walk->result = EVHOST_OK;
+    walk->counting = true;
+    args->read_only = true;
+    result = rawfile_open(&walk->host->file, args, opened);
+    if (result == RAWFILE_OK || result == RAWFILE_REFUSED) return result;
+    report->system = EVHOST_NONE;
+    report->seq = 0;
+    report->offset = 0;
+    return result;
+}
+
+static void report_skipped(const evhost *host, evhost_report *report) {
+    report->future_systems = evlink_future_systems(&host->links);
+    report->ahead_catalogs = evlink_ahead_catalogs(&host->links);
+    report->skipped_kinds = host->skipped_kinds;
+    report->skipped_kind_count = host->skipped_kind_count;
+    report->more_skipped_kinds = host->more_skipped_kinds;
+}
+
 evhost_rc evhost_recover(evhost *host, evhost_report *report) {
-    evhost_walk walk = {.host = host, .report = report, .result = EVHOST_OK};
+    evhost_walk walk = {.host = host, .report = report, .result = EVHOST_OK, .counting = false};
     rawfile_open_args args = open_args(host, &walk);
     rawfile_opened opened = {.records = 0, .groups = 0, .end = 0, .torn_bytes = 0, .created = false};
     rawfile_rc result = rawfile_open(&host->file, &args, &opened);
+    bool unread = result == RAWFILE_REFUSED && walk.result == EVHOST_UNREAD;
+    if (unread) result = count_unread(&walk, &args, &opened);
     report->file = result;
     report->torn_bytes = opened.torn_bytes;
     report->saved = opened.saved;
     report->saved_at = opened.saved_at;
-    report->future_systems = evlink_future_systems(&host->links);
-    report->ahead_catalogs = evlink_ahead_catalogs(&host->links);
+    report_skipped(host, report);
     memset(host->area, 0, host->area_cap);
     if (result == RAWFILE_REFUSED) return walk.result;
+    if (unread && result == RAWFILE_OK) return EVHOST_UNREAD;
     return evhost_file_failure(result);
 }
