@@ -20,9 +20,51 @@ enum {
     FACE_LIST_PATH_MAX = 48
 };
 
+typedef struct face_list_meta {
+    core_str_t name;
+    core_str_t read;
+    core_str_t arguments;
+    core_str_t title;
+    core_str_t icon;
+    uint32_t rows;
+    uint8_t reserved[4];
+} face_list_meta;
+
+typedef struct face_list_shape_view {
+    const rows_table *table;
+    uint16_t shape;
+    uint8_t reserved[2];
+    uint32_t classes_left_out;
+} face_list_shape_view;
+
+typedef struct face_list_phone_pick {
+    const rows_field *top[FACE_LIST_TOP_MAX];
+    const rows_field *below[FACE_LIST_LINES_MAX];
+    uint32_t top_count;
+    uint32_t below_count;
+    uint32_t total;
+    uint8_t reserved[4];
+} face_list_phone_pick;
+
 uint32_t face_list_least(uint8_t kind);
 uint8_t face_list_weight(uint8_t kind);
 bool face_list_has_right(const face_list_plan *plan);
+bool face_list_class_left_out(uint32_t classes_left_out, uint8_t class_number);
+bool face_list_text_present(core_str_t text);
+bool face_list_check_meta(const face_list_meta *meta);
+face_list_meta face_list_ask_meta(const face_list_ask *ask);
+void face_list_pick_phone(const face_list_shape_view *view, face_list_phone_pick *pick);
 face_list_fault face_list_write_args(json_writer_t *writer, core_str_t arguments);
+void face_list_key_str(json_writer_t *writer, const char *key, core_str_t value);
+void face_list_key_cstr(json_writer_t *writer, const char *key, const char *value);
+void face_list_key_u64(json_writer_t *writer, const char *key, uint64_t value);
+void face_list_key_bool(json_writer_t *writer, const char *key, bool value);
+void face_list_str(json_writer_t *writer, const char *value);
+void face_list_path_binding(json_writer_t *writer, const char *key, const char *path);
+void face_list_source_path(char room[FACE_LIST_PATH_MAX], core_str_t name, const char *tail, core_str_t *path);
+face_list_fault face_list_write_meta(json_writer_t *writer, const face_list_meta *meta);
+void face_list_write_template(json_writer_t *writer, const char *part_id, core_str_t path, const char *child);
+void face_list_write_calm(json_writer_t *writer, core_str_t name);
+face_list_fault face_list_write_finish(json_writer_t *writer, core_buf_t *out, size_t start, face_list_fault fault);
 
 #endif

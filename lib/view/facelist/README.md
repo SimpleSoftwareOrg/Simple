@@ -79,3 +79,32 @@ while no button exists. Pure: no clock, no files, no state of its own.
 Outside `thing` text is sanitized before substitution: line breaks and control bytes become a single space, hidden signs are dropped except inside
 an emoji (`json_utf8_in_emoji`), straight and curly double quotes become `'`, `{`, `}` and `…` are dropped, outer blanks are removed, repeated blanks
 collapse to one, and broken UTF-8 becomes `?`. If an answer does not fit in `out`, `out` is truncated back to its prior length and the call returns `false`.
+
+## One thing (`face_detail.h`, target `detail`)
+
+Writes the A2UI v1.0 detail document for one thing (one row with `"rows":1` and optional named lists inside it) directly from a told `rows_table`.
+Pure: no clock, no files, no state of its own, and no `room` in the ask, so the same bytes stand at every width.
+
+- **Headline and list titles.** `screendoc` allows only `body` and `caption` for `Text.variant` (no heading variant exists); both leave `variant` out because the renderer defaults to `body`.
+- **Facts.** Shown kinds of the thing's shape (`WORDS`, `NUMBER`, `MONEY`, `DAY`, `MOMENT`, `CLOCK`, `STATE`), rank 1 then rank 2 then rank 3,
+  table order within each rank, at most 12 (`FACE_DETAIL_FACTS_MAX`); overflow is counted in `dropped`. Identities, links, switches and pictures
+  are never shown. Each fact is a `Row` with a literal `caption` label (weight 1) and a `juiVerbatim` value bound to the column (weight 2).
+- **Left out classes.** Same bits as `face_list_ask`. A left out fact keeps its label and place with literal value `not shown`, and its column
+  name stands nowhere in the document. A left out headline becomes the first ordinary fact with its label and `not shown` (counted toward the 12).
+  A column of class 0 or 32 or more counts as left out (and `rows_table_told` refuses tables with class 0 or above 9 as `FACE_LIST_UNTOLD`).
+  In a list, left out columns (including an `opens` link) are omitted; when no column remains, the title stands over literal `not shown` and
+  the list is named nowhere.
+- **Lists inside the thing.** At most 3 (`FACE_DETAIL_LISTS_MAX`), in ask order under all facts, using the phone form of `face_list` (rank 1 shown
+  kinds: first 2 non-state on top, up to 2 more below with states first). With `opens`, the line is a borderless `Button` with `_go` and `to`
+  bound to the link column plus `arrowForward`.
+- **Removed thing.** `calm` binds to `/<name>/none` with `calm_t` bound to `text`.
+- **Search bounds.** The rank loop scans `column_count` for 3 fixed ranks; list duplicate check compares at most 3 lists; list column selection
+  scans `column_count` 3 times with `in_top` bounded by 2.
+- **Measured size (`screenweight.kept`).** 9 facts and no list (with headline): 3,538 bytes (33 parts). 12 facts and 3 lists that open something
+  (4 rank-1 columns each, with headline): 8,712 bytes (75 parts). Both fit under `FACE_DETAIL_KEPT_MAX` (9,000) and `FACE_DETAIL_PARTS_MAX` (80).
+
+### What it does not do
+
+- A list that is empty shows its title and nothing below.
+- A fact without a value shows its label and nothing beside it.
+- Tone of a state (values are plain verbatim text).
