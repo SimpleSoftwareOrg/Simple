@@ -1,0 +1,146 @@
+#include <stdio.h>
+#include <string.h>
+
+#include "systems/posting/system/tests/posting_approval_kit.h"
+
+enum { ORDERS_BOT = 1, ORDERS_CAN_BOTH = 3, ORDERS_STEPS = 40, ORDERS_SEEDS = 20, ORDERS_ENDS = 16, ORDERS_ACTIONS = 16 };
+
+typedef struct orders_world {
+    uint64_t random;
+    uint32_t calls;
+    uint32_t online;
+    uint32_t windows;
+    uint32_t sent;
+    uint32_t twice;
+    uint32_t silent;
+    bool is_out;
+    bool reserved[7];
+} orders_world;
+
+static const char ORDERS_SENT[] = "{\"ok\":true,\"result\":{\"message_id\":42}}";
+static orders_world orders;
+
+static uint32_t orders_below(uint32_t limit) {
+    orders.random ^= orders.random << 13;
+    orders.random ^= orders.random >> 7;
+    orders.random ^= orders.random << 17;
+    return (uint32_t)((orders.random >> 11) % limit);
+}
+
+static void orders_look(void) {
+    const uint32_t calls = approval_kit_calls();
+    if (calls == orders.calls) return;
+    if (orders.online != 0 || orders.is_out || calls != orders.calls + 1u) orders.twice += 1u;
+    orders.is_out = true;
+    orders.calls = calls;
+}
+
+static void orders_tick(uint16_t kind, uint32_t seconds) {
+    (void)e2e_tick_kind(approval_kit_bench(), kind, seconds);
+    orders_look();
+}
+
+static void orders_answer(ctest_t *test) {
+    if (!orders.is_out) return;
+    orders.is_out = false;
+    orders.online += 1u;
+    orders.sent += 1u;
+    approval_kit_answer(test, ORDERS_SENT);
+}
+
+static void orders_resolve(ctest_t *test, const char *outcome) {
+    uint8_t pub_id[EDITORIAL_ID_BYTES] = {0};
+    char hex[33];
+    char args[96];
+    CHECK(test, publications_key(approval_kit_post()->post_id, 1u, ORDERS_BOT, pub_id));
+    for (uint32_t index = 0; index < EDITORIAL_ID_BYTES; index++) (void)snprintf(hex + 2u * index, 3u, "%02x", (unsigned)pub_id[index]);
+    (void)snprintf(args, sizeof args, "{\"pub_id\":\"%s\",\"outcome\":\"%s\"}", hex, outcome);
+    (void)approval_kit_tool(test, POSTING_TOOL_RESOLVE, args);
+}
+
+static void orders_press(ctest_t *test) {
+    if (orders.is_out) return;
+    if (orders.online != 0) orders_resolve(test, "online");
+    else orders_resolve(test, orders_below(4u) == 0 ? "not_online" : "send_again");
+}
+
+static bool orders_is_window(void) {
+    return !orders.is_out && chan_sync_in_flight(posting_bench_sync(approval_kit_bench()), ORDERS_BOT) != NULL;
+}
+
+static void orders_restart(ctest_t *test) {
+    const bool is_window = orders_is_window();
+    if (is_window) orders.windows += 1u;
+    approval_kit_restart(test);
+    if (orders.is_out && orders_below(2u) == 0) orders.online += 1u;
+    orders.is_out = false;
+    if (is_window || orders_below(2u) == 0) orders_press(test);
+}
+
+static void orders_change(ctest_t *test) {
+    if (orders_below(2u) == 0) (void)e2e_set_switch(approval_kit_bench(), ORDERS_BOT, orders_below(2u) == 0 ? 0u : 1u);
+    else approval_kit_mode(test, orders_below(2u) == 0 ? EDITORIAL_MODE_MANUAL : EDITORIAL_MODE_API);
+}
+
+static void orders_act(ctest_t *test) {
+    const uint32_t action = orders_below(ORDERS_ACTIONS);
+    if (action <= 4u) orders_tick(CHANNELS_CLOCK_TICK, 1u);
+    else if (action <= 6u) orders_tick(EDITORIAL_CLOCK_TICK, 1u + orders_below(20u));
+    else if (action <= 8u) orders_answer(test);
+    else if (action <= 11u) orders_restart(test);
+    else if (action <= 13u) orders_press(test);
+    else if (action == 14u) (void)approval_kit_post_tool(test, POSTING_TOOL_SCHEDULE, ",\"at\":\"now\"");
+    else orders_change(test);
+    orders_look();
+}
+
+static void orders_end(ctest_t *test) {
+    approval_kit_mode(test, EDITORIAL_MODE_API);
+    (void)e2e_set_switch(approval_kit_bench(), ORDERS_BOT, 1u);
+    for (uint32_t turn = 0; turn < ORDERS_ENDS; turn++) {
+        orders_tick(EDITORIAL_CLOCK_TICK, 5u);
+        orders_tick(CHANNELS_CLOCK_TICK, 1u);
+        orders_tick(CHANNELS_CLOCK_TICK, 1u);
+        orders_answer(test);
+    }
+    CHECK(test, approval_kit_tool(test, POSTING_TOOL_ALERTS, "{}"));
+    if (orders.online == 0 && approval_kit_says("alerts: 0")) orders.silent += 1u;
+}
+
+static void orders_play(ctest_t *test, uint64_t seed) {
+    orders.random = 0xD1B54A32D192ED03ULL * (seed + 1u);
+    orders.calls = 0;
+    orders.online = 0;
+    orders.is_out = false;
+    approval_kit_open(test, ORDERS_BOT, ORDERS_CAN_BOTH);
+    approval_kit_schedule(test, ORDERS_BOT, POSTING_BENCH_START_UTC + 90);
+    for (uint32_t step = 0; step < ORDERS_STEPS; step++) orders_act(test);
+    orders_end(test);
+}
+
+static void orders_judge(ctest_t *test, uint64_t first) {
+    memset(&orders, 0, sizeof orders);
+    for (uint64_t seed = first; seed < first + ORDERS_SEEDS; seed++) orders_play(test, seed);
+    CHECK_EQ_U64(test, orders.twice, 0);
+    CHECK_EQ_U64(test, orders.silent, 0);
+    CHECK(test, orders.windows >= 3u && orders.sent >= 3u);
+}
+
+static void t_restart_orders_first(ctest_t *test) { orders_judge(test, 1u); }
+static void t_restart_orders_second(ctest_t *test) { orders_judge(test, 1081u); }
+static void t_restart_orders_third(ctest_t *test) { orders_judge(test, 2001u); }
+static void t_restart_orders_fourth(ctest_t *test) { orders_judge(test, 3001u); }
+static void t_restart_orders_fifth(ctest_t *test) { orders_judge(test, 3021u); }
+static void t_restart_orders_sixth(ctest_t *test) { orders_judge(test, 5001u); }
+static void t_restart_orders_seventh(ctest_t *test) { orders_judge(test, 6001u); }
+static void t_restart_orders_eighth(ctest_t *test) { orders_judge(test, 7001u); }
+
+CTEST_SUITE("posting_restart_orders",
+            {"never_send_twice_first", t_restart_orders_first},
+            {"never_send_twice_second", t_restart_orders_second},
+            {"never_send_twice_third", t_restart_orders_third},
+            {"never_send_twice_fourth", t_restart_orders_fourth},
+            {"never_send_twice_fifth", t_restart_orders_fifth},
+            {"never_send_twice_sixth", t_restart_orders_sixth},
+            {"never_send_twice_seventh", t_restart_orders_seventh},
+            {"never_send_twice_eighth", t_restart_orders_eighth})

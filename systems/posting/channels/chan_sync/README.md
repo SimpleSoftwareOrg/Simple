@@ -96,8 +96,10 @@ Because subsystem `channels` may not depend on `editorial` module code, `chan_sy
       alert; the fifth failure in a row halts with `REPEATED_FAILURE`.
     - Refused refresh (400, 401, 403), a missing key, or an answer without a token: the channel halts, and nothing is asked
       again until a person switches it on.
-    - A restart with the refresh in flight drops it without a halt and asks again.
+    - A restart after the refresh has left drops it without a halt and asks again. A refresh that has not left stays.
     - `NOT_CONFIGURED` on a normal call means that the driver has no token: the call is repeated after a new refresh, once.
+      A call that waited over a restart leaves without the token, because the restart dropped it. It is repeated the same way,
+      also when the last refresh is younger than the refresh floor.
   - **Token refresh:** when an unauthorized answer carries `CHANNELS_DONE_FLAG_REFRESH`, the channel has not
     spent its current refresh (`refresh_used = 0`), and at least `CHAN_SYNC_REFRESH_FLOOR_S` (600) seconds of
     stored entry-head time have passed since the last refresh started, the channel halts, the answered call ends
@@ -128,7 +130,7 @@ Because subsystem `channels` may not depend on `editorial` module code, `chan_sy
     - The next three lines hold for a service that does not fetch its first token.
     - Refresh not captured, HTTP 400, bad answer, or timeout: the channel stays halted, one
       `channels.alert(AUTH_EXPIRED, stopped = 1)` is emitted, and nothing is retried.
-    - Restart (`rt.started`) with the refresh in flight: clears the refresh item, keeps the halt and
+    - Restart (`rt.started`) after the refresh has left: clears the refresh item, keeps the halt and
       `refresh_used = 1`, emits one `channels.alert(AUTH_EXPIRED, stopped = 1)`, and sends no second refresh.
       Restart before the refresh tick keeps `refresh_pending` and asks once on the next tick. Restart after a
       captured refresh and before the first authorized answer keeps `refresh_used = 1` and the cleared halt.
@@ -175,10 +177,13 @@ Because subsystem `channels` may not depend on `editorial` module code, `chan_sy
   a timer and a replay never clear a halt; only a captured refresh does, for an expired authorization.
 - **Live follow operations:** `editorial.pub_follow_op` queues `EDIT` or `DELETE` for one channel with the old
   remote id in the item's container field (31 bytes fit `channels_call_arg.ref`; a longer id falls back to the
-  publication's `posting.content` remote id in codecs). `EDIT`/`DELETE` are never repeated after `UNKNOWN` or a
-  restart in flight: restart ends the call `UNKNOWN` (`RESTART`) and emits `channels.alert(UNKNOWN_GAVE_UP)`. A
+  publication's `posting.content` remote id in codecs). `EDIT`/`DELETE` are never repeated after `UNKNOWN` or after a
+  restart once the call has left: the restart ends the call `UNKNOWN` (`RESTART`) and emits `channels.alert(UNKNOWN_GAVE_UP)`. A
   `DELETE` answered 404 is success and is not sent again, unless the codec says that the key was refused (Telegram).
-- **Unknown and restart:** on `rt.started` with a call in flight, the call becomes `UNKNOWN` (`RESTART`).
+- **A call that has not left:** the book folds `outcall.go`, so it knows which calls have left. On `rt.started` a call without a
+  go stays in flight. `outcall.queue` still holds it, sends it once and gives one `outcall.done`, which settles it as usual.
+  Nobody is asked, so no second call for the same post can come from an answer such as `send_again`.
+- **Unknown and restart:** on `rt.started` a call that has left becomes `UNKNOWN` (`RESTART`).
   - For `listing` (`outcome_class = 1`): read-only `CHECK` calls run first at 60, 120, 240, 480, and 900 s
     (even if the publish switch is off, so rollback resolves unknowns safely).
     `PRESENT` ends live (or advances step 1 to step 2). `ABSENT` is no proof that the post was not made, because a new
@@ -251,7 +256,7 @@ Because subsystem `channels` may not depend on `editorial` module code, `chan_sy
 | `tests/chan_sync_*_test.c` | flow, outcome, restart, refresh, re-arm, selector, carousel, quota, and entry tests |
 | `tests/chan_sync_refresh_test.c` | refresh request, capture, re-arm, loop bound, 10-minute floor, restart, replay |
 | `tests/chan_sync_look_token_test.c` | the token that a look at a live post needs |
-| `tests/chan_sync_token_test.c` | first token, its end, restart, refused key, side that is down, one refresh at a time |
+| `tests/chan_sync_token_test.c` | first token, its end, restart, a send that waited over a restart, refused key, side that is down, one refresh at a time |
 | `tests/chan_sync_late_test.c` | missed limit, gap, and own refusals in the failure streak |
 | `tests/chan_sync_room_test.c` | reserved places, room signal, repeated entries |
 | `tests/chan_sync_rearm_test.c` | answer classes that clear or keep `refresh_used` |

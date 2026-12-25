@@ -33,6 +33,7 @@ bool bench_preset(const chan_sync_book *book);
 bool bench_refold(void);
 bool bench_fold(uint16_t kind, const void *payload, uint32_t len);
 bool bench_step(uint16_t kind, const void *payload, uint32_t len);
+bool bench_leaves(uint8_t channel);
 bool chan_sync_bench_start(uint64_t starts);
 bool bench_tick(uint32_t missed);
 

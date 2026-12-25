@@ -318,6 +318,22 @@ c_library(
 )
 
 c_test(
+    name = "club_life_window_test",
+    srcs = ["tests/club_life_window_test.c", "tests/club_sim.c", "tests/club_sim_run.c"],
+    deps = [
+        ":life_kit",
+        ":sim_kit",
+        "//lib/mod/outcall:outcall",
+        "//systems/posting/assist/catalog:catalog",
+        "//systems/posting/channels/catalog:catalog",
+        "//systems/posting/channels/chan_sync_base:chan_sync_base",
+        "//systems/posting/editorial/catalog:catalog",
+        "//systems/posting/foreign:foreign",
+        "//systems/posting/system:system",
+    ],
+)
+
+c_test(
     name = "club_syncs_test",
     srcs = ["tests/club_syncs_test.c", "tests/club_sim.c", "tests/club_sim_run.c"],
     deps = [":sim_kit"],

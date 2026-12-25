@@ -169,6 +169,16 @@ bool bench_step(uint16_t kind, const void *payload, uint32_t len) {
     return opened && evtest_kit_step(&kit, &event) == EVTEST_OK;
 }
 
+bool bench_leaves(uint8_t channel) {
+    const chan_sync_item *item = chan_sync_in_flight(&bench_state.book, channel);
+    outcall_go event = {.starts = 1, .budget_ms = CHAN_SYNC_BUDGET_MS, .attempt = 1};
+    if (item == NULL) return false;
+    event.call = item->call;
+    event.operation = item->operation;
+    event.service = bench_state.book.channels[channel - 1u].service;
+    return bench_step(CHANNELS_OUTCALL_GO, &event, sizeof event);
+}
+
 bool chan_sync_bench_start(uint64_t starts) {
     bool started;
     memcpy(kept_pubs, bench_content_state.pubs, sizeof kept_pubs);

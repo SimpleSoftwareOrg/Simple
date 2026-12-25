@@ -134,7 +134,8 @@ typedef struct chan_sync_item {
     uint8_t stage;
     posting_media_carousel_state carousel;
     uint8_t is_for_a_hand;
-    uint8_t reserved[6];
+    uint8_t has_left;
+    uint8_t reserved[5];
 } chan_sync_item;
 
 typedef struct chan_sync_book {

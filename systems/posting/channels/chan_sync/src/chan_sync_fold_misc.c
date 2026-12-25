@@ -95,6 +95,23 @@ static void restart_one_item(chan_sync_book *book, chan_sync_item *item, int64_t
     restart_follow_item(chan, item);
 }
 
+static bool is_flying(const chan_sync_item *item) {
+    return (item->phase == CHAN_PHASE_IN_FLIGHT || item->phase == CHAN_PHASE_CHECK_IN_FLIGHT) && valid_channel(item->channel);
+}
+
+void chan_sync_book_on_outcall_go(chan_sync_book *book, const ev_head *head, const outcall_go *event) {
+    (void)head;
+    for (uint32_t index = 0; index < CHAN_SYNC_QUEUE_CAP; index++) {
+        chan_sync_item *item = &book->items[index];
+        if (!is_flying(item) || item->call != event->call || item->operation != event->operation) continue;
+        if (book->channels[item->channel - 1].service == event->service) item->has_left = 1;
+    }
+}
+
+bool chan_sync_ends_at_start(const chan_sync_item *item) {
+    return is_flying(item) && item->has_left != 0;
+}
+
 void chan_sync_book_on_rt_started(chan_sync_book *book, const ev_head *head, const ev_started *event) {
     (void)event;
     book->wake_s = 0;
@@ -104,9 +121,7 @@ void chan_sync_book_on_rt_started(chan_sync_book *book, const ev_head *head, con
     }
     for (uint32_t index = 0; index < CHAN_SYNC_QUEUE_CAP; index++) {
         chan_sync_item *item = &book->items[index];
-        bool flying = item->phase == CHAN_PHASE_IN_FLIGHT || item->phase == CHAN_PHASE_CHECK_IN_FLIGHT;
-        if (!flying || !valid_channel(item->channel)) continue;
-        restart_one_item(book, item, posting_media_time_utc(head->time_us));
+        if (chan_sync_ends_at_start(item)) restart_one_item(book, item, posting_media_time_utc(head->time_us));
     }
 }
 
