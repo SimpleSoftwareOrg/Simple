@@ -40,8 +40,9 @@ False means that this body is not sound or too long; `blockpage_close` still wri
 - A **quiet** block with nothing to show is not drawn; the last line names it: "Nothing now: Close the night, Please read." A source that failed or is
   denied is not nothing.
 - **All sources denied**: the title and who can give access, folded or not. No foot, no "New", no line, no *Open*, no
-  path of a source and no count goes out. Without its document it is "Close the night: you do not have access to this."
-- `ends_here` has a bit for each source whose list ends with the rows handed in: behind the last of them the rest is named, without the button.
+  path of a source and no count goes out. With the page's `closed` those words and the area stand there, and no owner is
+  named. Without its document it is "Close the night: you do not have access to this."
+- `ends_here` has a bit for each source whose list nobody can go on with: its rest is named, without the button.
 - `plain` has a bit for each of the first 64 parts: a button with one becomes its words alone, without an
   `arrowForward` inside it. It is for a link to a page this person may not open.
 - `missing` is one sentence about what is left out of the block, such as a column this person may not see. It stands with the states, is data, and a quiet

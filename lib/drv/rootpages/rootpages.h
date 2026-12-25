@@ -21,6 +21,7 @@ typedef struct root_pages_lines {
     core_str_t audience;
     core_str_t links;
     core_str_t note;
+    core_str_t viewer;
 } root_pages_lines;
 
 typedef struct root_pages_around {
@@ -45,6 +46,7 @@ typedef struct root_pages_part {
 root_pages_verdict root_pages_judge(const root_pages_lines *lines, const root_pages_around *around);
 bool root_pages_link_next(core_str_t *rest, uint32_t *seen, root_pages_part *part);
 bool root_pages_note_sound(core_str_t note);
+bool root_pages_viewer_sound(core_str_t viewer, core_str_t reader);
 
 void root_pages_take(const root_crew *crew, const root_club_page *page);
 void root_pages_seat(const root_crew *crew, const root_driver_spec *drivers, uint8_t count);

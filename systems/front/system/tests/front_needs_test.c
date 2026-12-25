@@ -71,6 +71,59 @@ static void t_the_needs_are_the_ones_written_here(ctest_t *test) {
     }
 }
 
+static uint32_t looks_of_the_viewer(ctest_t *test, const may_needs *needs, uint8_t door) {
+    may_asking asking = {.now_s = 1800000000, .caller = MAY_CALLER_VIEWER, .door = door};
+    uint32_t allowed = 0;
+    for (size_t index = 0; index < PINNED_ROWS; index++) {
+        core_str_t action = core_str_from_cstr(needs_pinned[index].action);
+        const may_need *need = may_need_of(needs, action);
+        bool passes = may_decide(needs, &asking, action).allowed;
+        CHECK(test, need != NULL);
+        CHECK_EQ_STR(test, passes && need->writes != 0 ? need->action : "", "");
+        allowed += passes ? 1u : 0u;
+    }
+    return allowed;
+}
+
+static void t_the_viewer_opens_the_coming_nights_and_nothing_else(ctest_t *test) {
+    may_asking asking = {.now_s = 1800000000, .caller = MAY_CALLER_VIEWER, .door = MAY_DOOR_PAGE};
+    CHECK_EQ_U64(test, looks_of_the_viewer(test, &front_needs, MAY_DOOR_PAGE), 1);
+    CHECK_EQ_U64(test, looks_of_the_viewer(test, &front_needs, MAY_DOOR_CLAUDE), 0);
+    CHECK(test, may_decide(&front_needs, &asking, core_str_from_cstr("calendar.upcoming")).allowed);
+}
+
+static void t_no_read_of_the_blocks_opens_for_the_viewer(ctest_t *test) {
+    static const char *const closed[] = {"calendar.night", "shifts.mine", "club.night", "club.shifts"};
+    static const char *const given[][2] = {{"calendar.night", "night"}, {"shifts.mine", "night"}, {"shifts.mine", "days"}};
+    may_asking asking = {.now_s = 1800000000, .caller = MAY_CALLER_VIEWER};
+    for (uint8_t door = MAY_DOOR_CLAUDE; door <= MAY_DOOR_PAGE; door++) {
+        asking.door = door;
+        for (size_t index = 0; index < sizeof closed / sizeof closed[0]; index++) {
+            const char *opened = may_decide(&front_needs, &asking, core_str_from_cstr(closed[index])).allowed ? closed[index] : "";
+            CHECK_EQ_STR(test, opened, "");
+        }
+        for (size_t index = 0; index < sizeof given / sizeof given[0]; index++) {
+            CHECK(test, !may_argument(&front_needs, &asking, core_str_from_cstr(given[index][0]), core_str_from_cstr(given[index][1])));
+        }
+    }
+}
+
+static void t_no_changing_action_opens_for_the_viewer_even_when_named(ctest_t *test) {
+    static const char *names[PINNED_ROWS];
+    may_needs all = front_needs;
+    uint32_t looks = 0;
+    for (size_t index = 0; index < PINNED_ROWS; index++) {
+        const may_need *need = may_need_of(&front_needs, core_str_from_cstr(needs_pinned[index].action));
+        names[index] = needs_pinned[index].action;
+        looks += need != NULL && need->kind == MAY_BASIC && need->writes == 0 ? 1u : 0u;
+    }
+    all.viewer = names;
+    all.viewer_count = PINNED_ROWS;
+    CHECK_EQ_U64(test, looks_of_the_viewer(test, &all, MAY_DOOR_PAGE), looks);
+    CHECK_EQ_U64(test, looks_of_the_viewer(test, &all, MAY_DOOR_CLAUDE), 0);
+    CHECK_EQ_U64(test, looks, 14);
+}
+
 static void t_no_need_is_tied_to_a_door_yet(ctest_t *test) {
     for (size_t part = 0; part < front_needs.part_count; part++) {
         for (size_t row = 0; row < front_needs.part_counts[part]; row++) {
@@ -197,6 +250,9 @@ static void t_a_reason_is_one_sentence_of_at_most_eighty_bytes(ctest_t *test) {
 CTEST_SUITE("front_needs", {"every_action_of_the_club_has_one_need_and_one_reason", t_every_action_of_the_club_has_one_need_and_one_reason},
             {"the_needs_are_sound", t_the_needs_are_sound},
             {"the_needs_are_the_ones_written_here", t_the_needs_are_the_ones_written_here},
+            {"the_viewer_opens_the_coming_nights_and_nothing_else", t_the_viewer_opens_the_coming_nights_and_nothing_else},
+            {"no_read_of_the_blocks_opens_for_the_viewer", t_no_read_of_the_blocks_opens_for_the_viewer},
+            {"no_changing_action_opens_for_the_viewer_even_when_named", t_no_changing_action_opens_for_the_viewer_even_when_named},
             {"no_need_is_tied_to_a_door_yet", t_no_need_is_tied_to_a_door_yet},
             {"seven_arguments_need_more_than_their_action", t_seven_arguments_need_more_than_their_action},
             {"five_arguments_need_no_more_than_their_action", t_five_arguments_need_no_more_than_their_action},

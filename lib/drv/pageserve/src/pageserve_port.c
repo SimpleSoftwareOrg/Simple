@@ -37,6 +37,8 @@ static bool pageserve_host_sound(core_str_t origin) {
 
 static bool pageserve_signin_sound(const pageserve_signin *signin) {
     core_str_t origin = signin->site.origin;
+    const core_str_t *viewer = signin->site.viewer;
+    if (viewer != NULL && (viewer->ptr == NULL || viewer->len == 0 || viewer->len > PAGESERVE_VIEWER_NAME_BYTES)) return false;
     if (signin->keys == NULL || !edgetoken_config_ok(&signin->site.token)) return false;
     if (!core_str_starts_with(origin, core_str_from_cstr(PAGESERVE_SCHEME))) return false;
     if (origin.len < sizeof PAGESERVE_SCHEME || origin.len > PAGESERVE_ORIGIN_BYTES) return false;

@@ -37,6 +37,7 @@ static uint16_t pageserve_token_status(pageserve *driver, pageserve_slot *slot, 
     if (status == 0 && !pageserve_host_ours(fields, signin->site.origin)) status = WEBHEAD_FORBIDDEN;
     slot->email_len = caller.email_len;
     slot->signed_in = status == 0;
+    if (status == 0 && caller.viewer) slot->person.standing = PAGESERVE_VIEWER;
     return status;
 }
 
@@ -45,6 +46,10 @@ static uint16_t pageserve_look_status(pageserve *driver, pageserve_slot *slot, w
     size_t front = pageserve_path_part(target).len + 1u;
     webhead_bytes query = {.bytes = target.bytes + front, .len = target.len - front};
     if (target.len <= front || !pageserve_target_read(query, &slot->target)) return PAGESERVE_BAD_REQUEST;
+    if (pageserve_viewing(slot)) {
+        slot->target.trouble_count = 0;
+        return 0;
+    }
     slot->person = asks->person(asks->context, (core_str_t){.ptr = slot->email, .len = slot->email_len});
     return pageserve_rate_take(driver, slot->person.number, PAGESERVE_KIND_LOOK) ? 0 : PAGESERVE_TOO_MANY;
 }
@@ -67,9 +72,9 @@ static uint16_t pageserve_head_status(pageserve *driver, pageserve_slot *slot, s
     if (status != 0) return status;
     pageserve_tally_roll(driver, slot->now_utc);
     status = pageserve_route_status(&fields, place);
-    if (status != 0 || place->route != PAGESERVE_ROUTE_LOOK) return status;
-    status = pageserve_look_status(driver, slot, fields.target);
-    if (status != 0) pageserve_tally_refused(driver, status);
+    if (status == 0 && place->route == PAGESERVE_ROUTE_LOOK) status = pageserve_look_status(driver, slot, fields.target);
+    if (pageserve_viewing(slot)) return pageserve_viewer_status(driver, slot, place->route, status);
+    if (status != 0 && place->route == PAGESERVE_ROUTE_LOOK) pageserve_tally_refused(driver, status);
     return status;
 }
 

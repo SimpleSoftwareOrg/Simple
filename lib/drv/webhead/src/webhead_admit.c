@@ -4,11 +4,15 @@
 #include <string.h>
 
 #include "lib/drv/webhead/webhead.h"
+#include "lib/fmt/claims/claims.h"
+
+enum { WEBHEAD_NAME_ROOM = 8 };
 
 static const char SAME_ORIGIN[] = "same-origin";
 static const char TYPED_ADDRESS[] = "none";
 static const char SAME_SITE[] = "same-site";
 static const char OTHER_SITE[] = "cross-site";
+static const char CLIENT_CLAIM[] = "common_name";
 
 static bool from_elsewhere(webhead_bytes fetch_site) {
     return webhead_equal(fetch_site, core_str_from_cstr(SAME_SITE)) || webhead_equal(fetch_site, core_str_from_cstr(OTHER_SITE));
@@ -39,21 +43,48 @@ static core_str_t token_text(webhead_bytes bytes) {
     return text;
 }
 
-static uint16_t verified(const webhead_signer *signer, webhead_bytes token, webhead_person *person) {
-    edgetoken_result_t *result = signer->result;
-    edgetoken_input_t input = {.token = token_text(token), .keys = signer->keys, .config = &signer->site->token, .now_utc = signer->now_utc};
-    if (edgetoken_run(&input, signer->scratch, signer->scratch_cap, result) != EDGETOKEN_OK) return WEBHEAD_UNAUTHORIZED;
-    if (result->identity != EDGETOKEN_IDENTITY_EMAIL || result->email_len >= person->email_cap) return WEBHEAD_FORBIDDEN;
+static bool names_a_client(const webhead_signer *signer, core_str_t token) {
+    char room[WEBHEAD_NAME_ROOM];
+    size_t len = 0;
+    claims_rc_t found = claims_string(token, CLAIMS_PAYLOAD, core_str_from_cstr(CLIENT_CLAIM), signer->scratch, signer->scratch_cap, room,
+                                      sizeof room, &len);
+    return found != CLAIMS_E_MISSING;
+}
+
+static bool is_the_viewer(const webhead_signer *signer) {
+    const core_str_t *viewer = signer->site->viewer;
+    core_str_t client = {.ptr = signer->result->client_id, .len = signer->result->client_id_len};
+    return viewer != NULL && viewer->len > 0 && core_str_eq(client, *viewer);
+}
+
+static uint16_t service_status(const webhead_signer *signer, bool reading, webhead_person *person) {
+    if (!reading || !is_the_viewer(signer)) return WEBHEAD_FORBIDDEN;
+    person->viewer = true;
+    return 0;
+}
+
+static uint16_t email_status(const webhead_signer *signer, core_str_t token, webhead_person *person) {
+    const edgetoken_result_t *result = signer->result;
+    if (result->email_len >= person->email_cap) return WEBHEAD_FORBIDDEN;
+    if (signer->site->viewer != NULL && names_a_client(signer, token)) return WEBHEAD_FORBIDDEN;
     memcpy(person->email, result->email, result->email_len);
     person->email[result->email_len] = '\0';
     person->email_len = result->email_len;
     return 0;
 }
 
-static uint16_t token_status(const webhead_signer *signer, const webhead_field *token, webhead_person *person) {
+static uint16_t verified(const webhead_signer *signer, webhead_bytes bytes, bool reading, webhead_person *person) {
+    core_str_t token = token_text(bytes);
+    edgetoken_input_t input = {.token = token, .keys = signer->keys, .config = &signer->site->token, .now_utc = signer->now_utc};
+    if (edgetoken_run(&input, signer->scratch, signer->scratch_cap, signer->result) != EDGETOKEN_OK) return WEBHEAD_UNAUTHORIZED;
+    if (signer->result->identity == EDGETOKEN_IDENTITY_SERVICE) return service_status(signer, reading, person);
+    return signer->result->identity == EDGETOKEN_IDENTITY_EMAIL ? email_status(signer, token, person) : WEBHEAD_FORBIDDEN;
+}
+
+static uint16_t token_status(const webhead_signer *signer, const webhead_field *token, bool reading, webhead_person *person) {
     uint16_t status;
     if (token->count != 1 || signer->scratch == NULL || signer->result == NULL) return WEBHEAD_UNAUTHORIZED;
-    status = verified(signer, token->value, person);
+    status = verified(signer, token->value, reading, person);
     memset(signer->result, 0, sizeof *signer->result);
     memset(signer->scratch, 0, signer->scratch_cap);
     return status;
@@ -64,9 +95,10 @@ uint16_t webhead_person_check(const webhead_fields *fields, const webhead_signer
     core_str_t origin = signer->site->origin;
     bool passes = asked->reading ? reading_passes(fields, origin, asked) : writing_passes(fields, origin);
     person->email_len = 0;
+    person->viewer = false;
     if (person->email_cap != 0) person->email[0] = '\0';
     if (!passes) return WEBHEAD_FORBIDDEN;
-    return token_status(signer, &fields->field[WEBHEAD_FIELD_TOKEN], person);
+    return token_status(signer, &fields->field[WEBHEAD_FIELD_TOKEN], asked->reading, person);
 }
 
 void webhead_wipe(unsigned char *bytes, size_t len, edgetoken_result_t *result) {

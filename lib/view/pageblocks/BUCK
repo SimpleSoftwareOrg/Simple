@@ -77,6 +77,8 @@ c_test(name = "pageblocks_bind_test", srcs = ["tests/pageblocks_bind_test.c"], d
 
 c_test(name = "pageblocks_change_test", srcs = ["tests/pageblocks_change_test.c"], deps = [":kit"])
 
+c_test(name = "pageblocks_viewer_test", srcs = ["tests/pageblocks_viewer_test.c"], deps = [":kit"])
+
 c_test(name = "pageblocks_life_test", srcs = ["tests/pageblocks_life_test.c"], deps = [":kit"])
 
 c_fuzz(name = "pageblocks_fuzz", srcs = ["tests/pageblocks_fuzz.c"], deps = [":kit"])

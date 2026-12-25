@@ -64,6 +64,9 @@ no other list.
 - **Looks that are recorded** (`FACE_STORED`) are read only after `opened` said yes; it is called once, before the read. Without `opened` they are not
   read. For every
   other look nothing is called. What `opened` writes down is not decided here. `FACE_NEVER` cannot be bound.
+- **The viewer** (`MAY_CALLER_VIEWER`, see `lib/view/may`) comes without a person; with one, or anybody else without one, no page begins. It reads only `FACE_QUIET`
+  looks that `needs->viewer` names, so `opened` is never called for it, also when a look that leaves a note is named by mistake. A class of columns is closed for it
+  until its bit is in `rules->viewer_classes`, and a class that needs an area stays closed. Its sentences say "Not for this login: ..." and name no owner.
 
 ## Links to other pages
 
@@ -142,4 +145,5 @@ Twelve blocks of long lists need less than 400,000 bytes of the arena.
 | `pageblocks_bind_test` | what a block must have |
 | `pageblocks_change_test` | texts freed, rights taken or ended, a person gone, a row gone, between any two steps; two times anew; the longest plan |
 | `pageblocks_life_test` | nothing stays after a drop at any step, memory, 1,000 values, 12 open sources |
+| `pageblocks_viewer_test` | the viewer: only quiet looks and opened classes, no note, no name, also with late answers and when the page begins anew at any step |
 | `pageblocks_fuzz` | any bytes as an answer, in `holds` and as an address |
