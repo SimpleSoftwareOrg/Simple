@@ -26,13 +26,17 @@ static bool tonight_at(int64_t utc_seconds) {
     return page_kit_get(page_kit_first, "page02") == 200;
 }
 
+static bool tonight_says_only(const char *said, const char *other) {
+    return page_kit_says(said) && !page_kit_says(other);
+}
+
 static void t_after_the_last_night_of_the_evening_nothing_more_is_planned(ctest_t *test) {
     CHECK(test, tonight_only());
-    CHECK(test, tonight_at(SATURDAY_01_29_00) && page_kit_says("Night A"));
-    CHECK(test, !page_kit_says(NOTHING_MORE) && !page_kit_says(NO_NIGHT));
-    CHECK(test, tonight_at(SATURDAY_01_30_00) && !page_kit_says("Night A"));
-    CHECK(test, page_kit_says(NOTHING_MORE) && !page_kit_says(NO_NIGHT));
-    CHECK(test, tonight_at(SATURDAY_06_59_00) && page_kit_says(NOTHING_MORE));
+    CHECK(test, tonight_at(SATURDAY_01_29_00) && tonight_says_only("Night A", NOTHING_MORE));
+    CHECK(test, !page_kit_says(NO_NIGHT));
+    CHECK(test, tonight_at(SATURDAY_01_30_00) && tonight_says_only(NOTHING_MORE, NO_NIGHT));
+    CHECK(test, !page_kit_says("Night A"));
+    CHECK(test, tonight_at(SATURDAY_06_59_00) && tonight_says_only(NOTHING_MORE, NO_NIGHT));
 }
 
 static void t_a_day_without_a_night_says_that_none_is_planned(ctest_t *test) {
