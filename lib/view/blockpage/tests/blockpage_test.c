@@ -207,6 +207,33 @@ static void t_a_page_of_no_blocks_says_so(ctest_t *test) {
     CHECK_EQ_STR(test, blockpage_kit_words(kit, "_/quiet/0/text"), "There is nothing on this page yet.");
 }
 
+static void t_a_page_of_no_blocks_says_the_words_of_its_caller(ctest_t *test) {
+    blockpage_kit *kit = blockpage_kit_begin(0);
+    kit->page.empty = test_str("There is no such\npage for you.");
+    CHECK(test, blockpage_kit_write(kit));
+    CHECK_EQ_STR(test, blockpage_kit_words(kit, "_/quiet/0/text"), "There is no such page for you.");
+    CHECK_EQ_U64(test, json_len(blockpage_kit_at(kit, "_/quiet")), 1);
+}
+
+static void t_a_block_says_what_is_missing_in_it(ctest_t *test) {
+    blockpage_kit *kit = blockpage_kit_begin(2);
+    CHECK(test, blockpage_kit_write(kit));
+    const char *stamp = blockpage_kit_stamp();
+    kit->blocks[1].missing = test_str("Not shown to you:\npay.");
+    CHECK(test, blockpage_kit_write(kit));
+    CHECK_EQ_STR(test, blockpage_kit_words(kit, "b2/_state/0/text"), "Not shown to you: pay.");
+    CHECK_EQ_U64(test, json_len(blockpage_kit_at(kit, "b1/_state")), 0);
+    CHECK_EQ_STR(test, blockpage_kit_stamp(), stamp);
+    kit->denied = 2;
+    CHECK(test, blockpage_kit_write(kit) && !blockpage_kit_shows(kit, "Not shown to you"));
+    kit->denied = 0;
+    kit->rows.state = SCREENFRAME_NONE;
+    kit->blocks[0].quiet = kit->blocks[1].quiet = true;
+    CHECK(test, blockpage_kit_write(kit));
+    CHECK_EQ_STR(test, blockpage_kit_words(kit, "_/quiet/0/text"), "Nothing now: Coming nights.");
+    CHECK_EQ_U64(test, json_len(blockpage_kit_at(kit, "b2/_seen")), 1);
+}
+
 static void t_a_title_stands_above_its_block(ctest_t *test) {
     blockpage_kit *kit = blockpage_kit_begin(3);
     kit->blocks[1].fresh = true;
@@ -348,6 +375,8 @@ CTEST_SUITE("blockpage", {"a_page_of_twelve_blocks_holds_every_name_once", t_a_p
             {"words_of_a_block_are_cleaned", t_words_of_a_block_are_cleaned},
             {"a_page_needs_an_address_and_a_person", t_a_page_needs_an_address_and_a_person},
             {"a_page_of_no_blocks_says_so", t_a_page_of_no_blocks_says_so},
+            {"a_page_of_no_blocks_says_the_words_of_its_caller", t_a_page_of_no_blocks_says_the_words_of_its_caller},
+            {"a_block_says_what_is_missing_in_it", t_a_block_says_what_is_missing_in_it},
             {"a_title_stands_above_its_block", t_a_title_stands_above_its_block}, {"a_folded_block_is_its_line", t_a_folded_block_is_its_line},
             {"a_quiet_block_with_nothing_is_named_in_the_last_line", t_a_quiet_block_with_nothing_is_named_in_the_last_line},
             {"a_state_is_said_in_the_block", t_a_state_is_said_in_the_block},

@@ -1,0 +1,34 @@
+#ifndef LIB_VIEW_PAGELOOK_SRC_PAGEBLOCKS_INTERNAL_H
+#define LIB_VIEW_PAGELOOK_SRC_PAGEBLOCKS_INTERNAL_H
+
+#include "lib/view/pagelook/pageblocks.h"
+
+enum { PAGEBLOCKS_HANDED_LONG = 255 };
+
+typedef enum { PAGEBLOCKS_CLOSED = 0, PAGEBLOCKS_WAITING, PAGEBLOCKS_ASKED, PAGEBLOCKS_OVER } pageblocks_phase;
+
+bool pageblocks_joined(const pageblocks_bound *bound);
+const rows_table *pageblocks_table(const pageblocks_bound *bound, uint32_t place);
+
+bool pageblocks_class_open(const pageblocks *look, uint32_t class);
+bool pageblocks_may(const pageblocks *look, const pageblocks_bound *bound, uint32_t place);
+
+bool pageblocks_goes_on(const pageblocks_bound *bound, uint32_t place);
+bool pageblocks_make_plan(pageblocks *look);
+void pageblocks_place(const pageblocks *look, blockpage_page *page);
+
+const pageblocks_bound *pageblocks_bound_of(const pageblocks *look, uint32_t index);
+bool pageblocks_ask_text(const pageblocks *look, uint32_t index, core_buf_t *out);
+bool pageblocks_handed(const pageblocks *look, uint32_t index, uint8_t *state);
+void pageblocks_hand_on(pageblocks *look, uint32_t index, const rows_data *data, uint64_t kept);
+
+void pageblocks_read_one(pageblocks *look);
+bool pageblocks_put_rows(pageblocks *look, uint32_t index, const rows_data *data, uint64_t kept);
+void pageblocks_keep_raw(pageblocks *look, uint32_t index, const rows_data *data);
+void pageblocks_join(pageblocks *look, uint32_t block);
+
+bool pageblocks_write_block(pageblocks *look, uint32_t index);
+bool pageblocks_page_open(pageblocks *look);
+pageblocks_turn pageblocks_close(pageblocks *look, core_buf_t *lines);
+
+#endif

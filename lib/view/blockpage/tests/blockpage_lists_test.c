@@ -178,7 +178,18 @@ static void t_a_line_break_in_a_note_is_a_space(ctest_t *test) {
     CHECK_EQ_STR(test, blockpage_kit_words(kit, "_/notes/0/words"), "Something stands here.");
 }
 
-CTEST_SUITE("blockpage_lists", {"a_longer_list_offers_the_next_rows", t_a_longer_list_offers_the_next_rows},
+static void t_a_list_nobody_can_go_on_with_has_no_button(ctest_t *test) {
+    blockpage_kit *kit = blockpage_kit_begin(2);
+    kit->rows.cut = true;
+    kit->blocks[1].ends_here = 1;
+    CHECK(test, blockpage_kit_write(kit));
+    CHECK_EQ_U64(test, json_len(blockpage_kit_at(kit, "b1/nights/more/0/next")), 1);
+    CHECK_EQ_U64(test, json_len(blockpage_kit_at(kit, "b2/nights/more/0/next")), 0);
+    CHECK_EQ_STR(test, blockpage_kit_words(kit, "b2/nights/more/0/words"), "More nights. Ask Claude for the whole list.");
+}
+
+CTEST_SUITE("blockpage_lists", {"a_list_nobody_can_go_on_with_has_no_button", t_a_list_nobody_can_go_on_with_has_no_button},
+            {"a_longer_list_offers_the_next_rows", t_a_longer_list_offers_the_next_rows},
             {"a_list_of_forty_one_rows_could_not_be_read", t_a_list_of_forty_one_rows_could_not_be_read},
             {"a_list_that_starts_later_says_where", t_a_list_that_starts_later_says_where},
             {"the_next_rows_do_not_change_the_page", t_the_next_rows_do_not_change_the_page},
