@@ -1,0 +1,166 @@
+#include <string.h>
+
+#include "lib/fmt/jw/jw.h"
+#include "lib/view/pagelook/src/pageblocks_internal.h"
+#include "lib/view/pagelook/src/pagelook_clean.h"
+
+enum { ROWS_NONE_BYTES = 2 };
+
+typedef struct rows_text_kept {
+    const rows_data *data;
+    rows_bound bound;
+    char *place;
+    size_t capacity;
+    size_t used;
+    uint32_t rows;
+    bool broken;
+    uint8_t reserved[3];
+    uint32_t *ends;
+} rows_text_kept;
+
+static core_str_t rows_shown_words(void *context, uint8_t kind, core_str_t text) {
+    pageblocks *look = context;
+    core_buf_t out;
+    core_str_t clean = pagelook_clean(look->words, sizeof look->words, text);
+    const screenframe_letters *letters = look->asks.rules->letters;
+    if (kind != ROWS_COLUMN_WORDS || letters == NULL || !core_buf_init(&out, look->plain, sizeof look->plain)) return clean;
+    bool lost = screenframe_plain(letters, clean, &out);
+    if (core_buf_overflow(&out)) return (core_str_t){0};
+    look->signs_lost = look->signs_lost || lost;
+    return core_buf_str(&out);
+}
+
+static core_str_t rows_told_words(void *context, uint8_t kind, int64_t value) {
+    const pageblocks *look = context;
+    return look->asks.rules->told(look->asks.rules->told_context, kind, value);
+}
+
+static bool rows_one_kept(pageblocks *look, rows_text_kept *kept) {
+    core_buf_t row;
+    json_writer_t writer;
+    rows_words words = {.place = look->masked, .capacity = sizeof look->masked, .shown = rows_shown_words, .context = look,
+                        .broken = core_str_from_cstr("(not readable)")};
+    if (look->asks.rules->told != NULL) words.told = rows_told_words;
+    if (!core_buf_init(&row, kept->place + kept->used, kept->capacity - kept->used)) return false;
+    (void)json_w_init(&writer, &row);
+    bool written = rows_data_write_bound(kept->data, &kept->bound, &words, &writer);
+    kept->broken = kept->broken || (!written && !core_buf_overflow(&row));
+    if (!written) return false;
+    if (kept->rows > 0) kept->place[kept->used] = ',';
+    kept->used += core_buf_len(&row) - 1;
+    kept->ends[kept->rows] = kept->used & UINT32_MAX;
+    kept->rows++;
+    return true;
+}
+
+static bool rows_all_kept(pageblocks *look, rows_text_kept *kept, uint64_t wanted, uint32_t most) {
+    rows_place place = {0};
+    bool whole = true;
+    for (uint32_t index = 0; whole && index < ROWS_BOUND_ROWS && rows_data_next(kept->data, &place); index++) {
+        if ((wanted >> index & 1) == 0) continue;
+        kept->bound.rows = UINT64_C(1) << index;
+        whole = kept->rows < most && rows_one_kept(look, kept);
+    }
+    if (kept->rows == 0) kept->place[0] = '[';
+    if (kept->rows == 0) kept->used = 1;
+    kept->place[kept->used] = ']';
+    return whole;
+}
+
+static bool rows_values_fit(pageblocks *look, rows_text_kept *kept) {
+    json_limits_t limits = json_limits_default();
+    const json_value_t *rows = NULL;
+    size_t mark = core_arena_mark(&look->arena);
+    size_t place = 0;
+    limits.max_elements = PAGEBLOCKS_VALUES_MAX;
+    json_err_t error = json_parse(&look->arena, (core_str_t){.ptr = kept->place, .len = kept->used + 1}, &limits, &rows, &place);
+    if (!core_arena_reset_to(&look->arena, mark) || (error != JSON_OK && error != JSON_E_LIMIT)) kept->broken = true;
+    if (error == JSON_OK) return true;
+    while (kept->rows > 0 && kept->ends[kept->rows - 1] > place) kept->rows--;
+    kept->used = kept->rows > 0 ? kept->ends[kept->rows - 1] : 1;
+    kept->place[kept->used] = ']';
+    return false;
+}
+
+static uint32_t rows_room(const pageblocks *look, uint32_t index) {
+    const pageblocks_bound *bound = pageblocks_bound_of(look, index / SCREENBLOCK_SOURCES);
+    uint32_t room = look->slot_bytes;
+    if (pageblocks_joined(bound)) room *= bound->part->drawn->source_count;
+    if (look->slots[index].from + room > PAGEBLOCKS_KEPT_BYTES) room = PAGEBLOCKS_KEPT_BYTES - look->slots[index].from;
+    return room < PAGEBLOCKS_TEXT_BYTES ? room : PAGEBLOCKS_TEXT_BYTES;
+}
+
+bool pageblocks_put_rows(pageblocks *look, uint32_t index, const rows_data *data, uint64_t wanted) {
+    pageblocks_slot *slot = &look->slots[index];
+    const pageblocks_bound *bound = pageblocks_bound_of(look, index / SCREENBLOCK_SOURCES);
+    uint32_t place = index % SCREENBLOCK_SOURCES;
+    uint32_t most = bound->part->words[place].many != NULL ? SCREENDOC_ROWS_MAX : 1;
+    rows_text_kept kept = {.data = data, .place = (char *)look->kept + slot->from, .capacity = rows_room(look, index), .ends = look->ends};
+    kept.bound.classes_left_out = look->classes_left_out;
+    memcpy(kept.bound.columns, bound->sources[place].columns, sizeof kept.bound.columns);
+    slot->state = SCREENFRAME_FAILED;
+    if (kept.capacity < ROWS_NONE_BYTES) return false;
+    rows_place all = {.end = data->bytes};
+    bool whole = rows_all_kept(look, &kept, wanted, most) && (wanted != UINT64_MAX || rows_data_rest(data, all, data->table->shape) == 0);
+    whole = !kept.broken && rows_values_fit(look, &kept) && whole;
+    if (kept.broken || (kept.rows == 0 && !whole)) return false;
+    slot->bytes = (kept.used & UINT32_MAX) + 1;
+    slot->cut = (slot->cut || !whole) && bound->part->words[place].many != NULL;
+    slot->state = kept.rows > 0 ? SCREENFRAME_ROWS : SCREENFRAME_NONE;
+    return true;
+}
+
+void pageblocks_keep_raw(pageblocks *look, uint32_t index, const rows_data *data) {
+    pageblocks_slot *slot = &look->slots[index];
+    rows_place place = {0};
+    rows_place all = {.end = data->bytes};
+    uint32_t end = 0;
+    uint32_t rows = 0;
+    slot->cut = rows_data_rest(data, all, data->table->shape) > 0;
+    while (rows_data_next(data, &place) && place.end <= look->slot_bytes) {
+        end = place.end;
+        rows++;
+    }
+    slot->cut = slot->cut || place.end > look->slot_bytes;
+    slot->state = rows > 0 ? SCREENFRAME_ROWS : SCREENFRAME_NONE;
+    if (rows == 0 && slot->cut) slot->state = SCREENFRAME_FAILED;
+    if (end > 0) memcpy(look->kept + slot->from, data->tail, end);
+    slot->bytes = end;
+}
+
+static bool join_sources(pageblocks *look, uint32_t block, screenblock_joining *joining, bool *failed) {
+    const screenblock_drawn *drawn = pageblocks_bound_of(look, block)->part->drawn;
+    bool any = false;
+    for (uint32_t place = 0; place < drawn->source_count; place++) {
+        const pageblocks_slot *slot = &look->slots[block * SCREENBLOCK_SOURCES + place];
+        bool read = slot->state == SCREENFRAME_ROWS || slot->state == SCREENFRAME_NONE;
+        if (read) read = rows_data_open(&joining->sources[place], look->kept + slot->from, slot->bytes, drawn->sources[place].look->thing);
+        joining->read[place] = read;
+        *failed = *failed || !read;
+        any = any || read;
+    }
+    return any;
+}
+
+void pageblocks_join(pageblocks *look, uint32_t block) {
+    const pageblocks_bound *bound = pageblocks_bound_of(look, block);
+    uint32_t first = block * SCREENBLOCK_SOURCES;
+    screenblock_joining joining = {.capacity = PAGEBLOCKS_ANSWER_BYTES};
+    rows_data joined = {0};
+    rows_place found = {0};
+    bool failed = false;
+    bool cut = false;
+    size_t mark = core_arena_mark(&look->arena);
+    joining.place = core_arena_alloc(&look->arena, joining.capacity, CORE_ARENA_MAX_ALIGN);
+    for (uint32_t place = 0; place < bound->part->drawn->source_count; place++) cut = cut || look->slots[first + place].cut;
+    bool good = joining.place != NULL && join_sources(look, block, &joining, &failed);
+    good = good && screenblock_join_run(bound->part->drawn, &joining, &joined);
+    if (good && bound->sources[0].pressed) good = !rows_data_idless(&joined, &found);
+    look->slots[first].cut = cut;
+    if (good) good = pageblocks_put_rows(look, first, &joined, UINT64_MAX);
+    if (good && failed && look->slots[first].state == SCREENFRAME_NONE) good = false;
+    if (good && cut && look->slots[first].state == SCREENFRAME_NONE) good = false;
+    if (!good) look->slots[first].state = SCREENFRAME_FAILED;
+    look->slots[first].part_only = good && failed;
+    if (!core_arena_reset_to(&look->arena, mark)) look->slots[first].state = SCREENFRAME_FAILED;
+}

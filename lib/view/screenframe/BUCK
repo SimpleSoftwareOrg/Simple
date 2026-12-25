@@ -52,7 +52,10 @@ c_library(
     headers = ["tests/screenframe_kit.h"],
     deps = [":signs_json"],
     exported_deps = [":screenframe"],
-    visibility = ["//lib/view/screenframe/..."],
+    visibility = [
+        "//lib/view/pagelook/...",
+        "//lib/view/screenframe/...",
+    ],
 )
 
 c_test(name = "screenframe_signs_test", srcs = ["tests/screenframe_signs_test.c"], deps = [":kit"])
