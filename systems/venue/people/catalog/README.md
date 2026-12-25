@@ -84,16 +84,48 @@ folds exactly the same state, and `people_owners_fold_test` (`a_rejection_of_rea
 that the folded `venue.people` is the same for reason 1 and reason 8. The new kind itself is unknown to an older binary and
 consumed by nothing there.
 
+## Areas of rights
+
+`:areas` (`people_areas.h`) is a target of its own beside `:catalog`: Front, Money and the other subsystems of Venue may use it, because a
+catalog package is what they are allowed to depend on. It holds tables only and moves no kind and no lock line.
+
+`people_areas` is the `may_areas` table of `lib/view/may`. A number and a name are for ever and never used again:
+
+| Number | Name | Covers |
+|---|---|---|
+| 1 | `guests` | bookings: name, party, time, table |
+| 2 | `contacts` | phone, e-mail and notes of guests |
+| 3 | `roster` | who works when |
+| 4 | `pay` | pay, contracts, labour cost |
+| 5 | `night` | takings, cash book and sales of a night, with advances paid to staff |
+| 6 | `bank` | bank, payment requests, invoices, books, month end |
+| 7 | `stock` | suppliers, orders, what was used; tells roughly what was sold |
+| 8 | `till` | count and pay out at closing, without expected sums |
+| 9 | (`sell`) | kept for the till: no row, so it is refused to everybody |
+| 10 | (`correct`) | kept for the till: no row, so it is refused to everybody |
+
+`armed` of a row is the only switch that brings an area into force. The list stands a second time in `tests/people_areas_test.c`, so a
+change of it always shows in two files.
+
+`people_pairs_that_tell` names areas that tell more together than each alone (stock and till). It is a warning for whoever gives the
+rights, not a refusal.
+
+`PEOPLE_FILL_FROM_S` and `PEOPLE_FILL_UNTIL_S` (seconds, UTC) are the window in which rights may be filled in; both 0 means closed. More
+than 12 hours, or an end before the beginning, does not compile. The numbers stand a second time in the test. No program reads any of
+these tables yet.
+
 ## Files
 
 | File | Content |
 |---|---|
 | `people_catalog.h`, `people_catalog.c` | structs, constants, field rows, entries and the catalog |
 | `people_table.c` | the four tool rows |
+| `people_areas.h`, `people_areas.c` | the areas of rights, the pairs and the filling window |
 | `people.lock` | produced by `python3 -I -B tools/evlock.py write systems/venue/people/catalog` |
 | `tests/people_lock_test.c` | layout and the lock against the catalog through `lib/rt/evcat` |
 | `tests/people_catalog_test.c` | name, scope, kind numbers, libraries, lock lines and head |
 | `tests/people_rows_test.c`, `tests/people_call_rows_test.c` | every row against its struct, borders, tails |
 | `tests/people_payload_test.c`, `tests/people_call_payload_test.c` | every range at its edge and one past, lengths, reserved bytes |
 | `tests/people_table_test.c` | the tool rows against the golden file and `declare_table_check` |
+| `tests/people_areas_test.c` | every area by number, name and sentence, the switch, each area against each other, the kept numbers, the window |
 | `tests/people_values_fuzz.c` | layout and value check of every own entry (`people.owners_seeded` included) against a model in standard C; repeatable run: `setarch -R <people_values_fuzz__bin> -seed=1 -runs=200000 -reload=0` |
