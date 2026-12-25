@@ -150,3 +150,73 @@ static bool all_zero(const void *from, size_t count) {
 bool itembook_kit_tree_is_zero(void) {
     return all_zero(&g_store.state, offsetof(itembook_state, ended_count)) && all_zero(g_store.rows, sizeof g_store.rows);
 }
+
+itembook_rc itembook_kit_start(uint64_t item, uint64_t step) {
+    return itembook_step_started(&g_book, &(itembook_begin){.item = {.seq = item}, .step = {.seq = step}});
+}
+
+itembook_rc itembook_kit_end(uint64_t item, uint64_t step, itembook_costs costs) {
+    return itembook_step_ended(&g_book, &(itembook_end){.item = {.seq = item}, .step = {.seq = step}, .costs = costs});
+}
+
+itembook_rc itembook_kit_spend(uint64_t item, uint64_t step, uint64_t tokens, uint32_t seconds) {
+    itembook_end fact = {.item = {.seq = item}, .step = {.seq = step}, .tokens = tokens, .money = UINT64_MAX, .seconds = seconds};
+    itembook_rc rc = itembook_kit_start(item, step);
+    if (rc != ITEMBOOK_APPLIED) return rc;
+    return itembook_step_ended(&g_book, &fact);
+}
+
+itembook_rc itembook_kit_limit(uint64_t item, uint64_t tokens, uint32_t minutes) {
+    itembook_limit fact = {.item = {.seq = item}, .tokens = tokens, .money = UINT64_MAX, .minutes = minutes};
+    return itembook_limited(&g_book, &fact);
+}
+
+itembook_rc itembook_kit_go_on(uint64_t item) {
+    itembook_key key = itembook_kit_key(item);
+    return itembook_goes_on(&g_book, &key);
+}
+
+itembook_rc itembook_kit_may_start(uint64_t item) {
+    itembook_key key = itembook_kit_key(item);
+    return itembook_may_start(&g_book, &key);
+}
+
+itembook_question itembook_kit_asks(uint64_t item) {
+    itembook_key key = itembook_kit_key(item);
+    return itembook_asks(&g_book, &key);
+}
+
+itembook_room itembook_kit_left(uint64_t item) {
+    itembook_key key = itembook_kit_key(item);
+    return itembook_left(&g_book, &key);
+}
+
+itembook_rc itembook_kit_goal(uint64_t seq, uint64_t parks) {
+    itembook_item item = itembook_kit_item(seq, 0);
+    itembook_key parked = itembook_kit_key(parks);
+    item.kind = ITEMBOOK_GOAL;
+    return itembook_goal_opened(&g_book, &item, &parked).rc;
+}
+
+itembook_rc itembook_kit_park(uint64_t seq) {
+    itembook_key key = itembook_kit_key(seq);
+    return itembook_goal_parked(&g_book, &key);
+}
+
+itembook_rc itembook_kit_resume(uint64_t seq, uint64_t parks) {
+    itembook_key key = itembook_kit_key(seq);
+    itembook_key parked = itembook_kit_key(parks);
+    return itembook_goal_resumed(&g_book, &key, &parked);
+}
+
+void itembook_kit_goals_most(uint32_t most) {
+    g_book.goals = most;
+}
+
+uint32_t itembook_kit_state_steps(void) {
+    return g_store.state.step_count;
+}
+
+uint32_t itembook_kit_state_goals(void) {
+    return g_store.state.goals;
+}

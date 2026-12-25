@@ -1,6 +1,7 @@
 #include "apps/club/clubd/clubd_page_reads.h"
 
 #include <stddef.h>
+#include <string.h>
 
 #include "apps/club/app/club_app.h"
 #include "systems/venue/calendar/calendar_view/calendar_view.h"
@@ -22,13 +23,45 @@ const screendoc_rules clubd_page_rules = {.reads = clubd_page_read_rows, .read_c
 static calendar_view_scratch clubd_page_nights_scratch;
 static view_shifts_scratch clubd_page_shifts_scratch;
 
+typedef struct reads_home {
+    const char *state;
+    uint16_t system;
+} reads_home;
+
+static const reads_home reads_homes[] = {
+    {"venue.people", CLUB_VENUE},           {"people.owners", CLUB_VENUE}, {"venue.calendar", CLUB_VENUE},
+    {"venue.calendar_content", CLUB_VENUE}, {"staff.roster", CLUB_VENUE},  {"pos.menu", CLUB_MONEY},
+    {"recipes.book", CLUB_TRADE},
+};
+
+static const reads_home *reads_home_of(const char *state) {
+    for (size_t index = 0; index < sizeof reads_homes / sizeof reads_homes[0]; index++) {
+        if (strcmp(reads_homes[index].state, state) == 0) return &reads_homes[index];
+    }
+    return NULL;
+}
+
+uint32_t clubd_page_home(const char *state) {
+    const reads_home *home = reads_home_of(state);
+    return home == NULL ? 0 : UINT32_C(1) << home->system;
+}
+
 const void *clubd_page_state(const root_memory *memory, const char *name, size_t bytes) {
+    const reads_home *home = reads_home_of(name);
     uint32_t found = 0;
-    uint16_t selector = evhost_selector(&memory->host, CLUB_VENUE, name);
-    const void *state;
+    if (home == NULL) return NULL;
+    uint16_t selector = evhost_selector(&memory->host, home->system, name);
     if (selector == EVHOST_NONE) return NULL;
-    state = evhost_state(&memory->host, CLUB_VENUE, selector, &found);
+    const void *state = evhost_state(&memory->host, home->system, selector, &found);
     return found == bytes ? state : NULL;
+}
+
+uint64_t clubd_page_store(const root_memory *memory, uint32_t homes) {
+    uint64_t events = 0;
+    for (uint16_t system = 0; system < CLUB_SYSTEMS; system++) {
+        if ((homes >> system & 1) != 0) events += evhost_next_seq(&memory->host, system);
+    }
+    return events;
 }
 
 const venue_people_people *clubd_page_people(const root_memory *memory) {

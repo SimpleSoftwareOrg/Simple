@@ -1,0 +1,22 @@
+load("@gate//rules:c.bzl", "c_fuzz", "c_library", "c_test")
+
+c_library(
+    name = "outsidemark",
+    srcs = ["src/outsidemark.c"],
+    headers = ["outsidemark.h"],
+    deps = ["//lib/mod/resilience/catalog:checks"],
+    exported_deps = ["//lib/mod/resilience/catalog:catalog"],
+    visibility = ["PUBLIC"],
+)
+
+c_test(
+    name = "outsidemark_test",
+    srcs = ["tests/outsidemark_test.c"],
+    deps = [":outsidemark", "//lib/mod/resilience/catalog:checks"],
+)
+
+c_fuzz(
+    name = "outsidemark_fuzz",
+    srcs = ["tests/outsidemark_fuzz.c"],
+    deps = [":outsidemark", "//lib/mod/resilience/catalog:checks"],
+)

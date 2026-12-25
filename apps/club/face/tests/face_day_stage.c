@@ -199,6 +199,10 @@ static const void *stage_place(const face_day_stage *stage, const char *name, si
     if (strcmp(name, "venue.calendar_content") == 0) return &stage->content;
     *bytes = sizeof stage->people;
     if (strcmp(name, "venue.people") == 0) return &stage->people;
+    *bytes = sizeof(items_menu);
+    if (strcmp(name, "pos.menu") == 0) return stage->menu;
+    *bytes = sizeof(recipes_book);
+    if (strcmp(name, "recipes.book") == 0) return stage->recipes;
     *bytes = sizeof stage->roster;
     return strcmp(name, "staff.roster") == 0 ? &stage->roster : NULL;
 }

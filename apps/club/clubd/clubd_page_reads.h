@@ -15,6 +15,8 @@ enum { CLUBD_PAGE_READS = 2 };
 extern const screendoc_rules clubd_page_rules;
 
 const void *clubd_page_state(const root_memory *memory, const char *name, size_t bytes);
+uint32_t clubd_page_home(const char *state);
+uint64_t clubd_page_store(const root_memory *memory, uint32_t homes);
 pageserve_person clubd_page_person_of(const root_memory *memory, core_str_t email);
 bool clubd_page_has_owner(const root_memory *memory);
 bool clubd_page_rights(const root_memory *memory, uint32_t person, may_person *rights);

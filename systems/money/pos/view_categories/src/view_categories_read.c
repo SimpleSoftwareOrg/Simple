@@ -42,9 +42,10 @@ static size_t read_selected(const view_categories_read *read) {
     return 0;
 }
 
-static bool read_note(const items_category_info *info) {
-    if (items_group_is_local(info->group)) return true;
-    return info->sync == ITEMS_SYNC_WAITING && (info->mask & POS_CATEGORY_FIELD_NAME) != 0;
+static const char *read_note(const items_category_info *info) {
+    if (items_group_is_local(info->group)) return "Not in the till yet";
+    if (info->sync == ITEMS_SYNC_WAITING && (info->mask & POS_CATEGORY_FIELD_NAME) != 0) return "Change not in the till yet";
+    return NULL;
 }
 
 static void read_row(rows *builder, const items_menu *menu, uint32_t group) {
@@ -52,9 +53,10 @@ static void read_row(rows *builder, const items_menu *menu, uint32_t group) {
     if (!items_category_describe(menu, group, &info)) return;
     rows_begin(builder, VIEW_CATEGORIES_SHAPE_PAGE);
     view_categories_data_put_head(builder, &info);
-    if (!read_note(&info)) return;
+    const char *note = read_note(&info);
+    if (note == NULL) return;
     rows_begin(builder, VIEW_CATEGORIES_SHAPE_PAGE_NOTE);
-    rows_text(builder, VIEW_CATEGORIES_PAGE_KEY_WORDS, core_str_from_cstr("Not in the till yet"));
+    rows_text(builder, VIEW_CATEGORIES_PAGE_KEY_WORDS, core_str_from_cstr(note));
 }
 
 static void read_fill(rows *builder, const void *asked) {

@@ -20,3 +20,15 @@ page day 4 nights
 block day 5 links
 page screens 101 menu
 setting screens 103 later
+block bar 21 categories
+source bar 21 pos.list_categories
+block bar 22 products
+source bar 22 pos.list_products
+page bar 21 bar
+page bar 22 group
+block bar 23 product
+source bar 23 pos.product
+source bar 24 recipes.get
+page bar 23 product
+block bar 24 till_changes
+source bar 25 pos.check_changes

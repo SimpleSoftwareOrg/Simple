@@ -1,6 +1,7 @@
 #include <stdio.h>
 #include <string.h>
 
+#include "apps/club/face/looks.h"
 #include "apps/club/face/tests/face_day_kit.h"
 #include "apps/club/face/tests/invented/invented.h"
 #include "ctest/ctest.h"
@@ -8,7 +9,8 @@
 
 enum { TEST_ARENA_BYTES = 1048576, TEST_WORDS_BYTES = 4096, TEST_COLUMN_BYTES = 256, TEST_SAID_BYTES = 64, TEST_STEP = 5, TEST_KEPT_STEP = 64 };
 
-static const char *const test_blocks[] = {"tonight", "night_plan", "my_shifts", "coming", "links"};
+static const char *const test_blocks[] = {"tonight", "night_plan", "my_shifts", "coming", "links",
+                                          "categories", "products", "product", "till_changes"};
 enum { TEST_BLOCKS = sizeof test_blocks / sizeof test_blocks[0] };
 static const char test_night[] =
     "{\"night\":{\"none\":[],\"rows\":[{\"calm\":[{},{},{}],\"troubles\":[{},{},{}],"
@@ -21,7 +23,12 @@ static const char *const test_three[TEST_BLOCKS] = {
     test_night, test_night,
     "{\"shifts\":{\"none\":[],\"rows\":[{\"open\":[{\"open_notes\":[{},{},{}]}],\"gone\":[]},"
     "{\"open\":[{\"open_notes\":[{},{},{}]}],\"gone\":[]},{\"open\":[{\"open_notes\":[{},{},{}]}],\"gone\":[]}]}}",
-    "{\"nights\":{\"none\":[],\"rows\":[{},{},{}]}}", "{}"};
+    "{\"nights\":{\"none\":[],\"rows\":[{},{},{}]}}", "{}",
+    "{\"groups\":{\"none\":[],\"rows\":[{\"notes\":[{},{},{}]},{\"notes\":[{},{},{}]},{\"notes\":[{},{},{}]}]}}",
+    "{\"group\":{\"none\":[],\"rows\":[{\"notes\":[{},{},{}]}]},"
+    "\"drinks\":{\"none\":[],\"rows\":[{\"notes\":[{},{},{}]},{\"notes\":[{},{},{}]},{\"notes\":[{},{},{}]}]}}",
+    "{\"drink\":{\"none\":[],\"rows\":[{\"notes\":[{},{},{}]}]},\"recipe\":{\"none\":[],\"rows\":[{\"notes\":[{},{},{}],\"parts\":[{},{},{}]}]}}",
+    "{\"changes\":{\"none\":[],\"rows\":[{},{},{}]}}"};
 
 static _Alignas(CORE_ARENA_MAX_ALIGN) unsigned char test_bytes[TEST_ARENA_BYTES];
 static core_arena_t test_arena;
@@ -103,6 +110,15 @@ static void t_coming_shows_these_columns_and_no_other(ctest_t *test) {
     CHECK_EQ_STR(test, test_shown("coming", 0), "title day_words state_words to ");
 }
 
+static void t_the_blocks_of_the_bar_show_these_columns_and_no_other(ctest_t *test) {
+    CHECK_EQ_STR(test, test_shown("categories", 0), "open name on_sale words ");
+    CHECK_EQ_STR(test, test_shown("products", 0), "name words ");
+    CHECK_EQ_STR(test, test_shown("products", 1), "open name price words ");
+    CHECK_EQ_STR(test, test_shown("product", 0), "name price words ");
+    CHECK_EQ_STR(test, test_shown("product", 1), "words open amount name ");
+    CHECK_EQ_STR(test, test_shown("till_changes", 0), "open name kind asked sync_words why ");
+}
+
 static core_str_t test_text(invented_words words, uint32_t number, uint32_t most) {
     core_buf_t room;
     memset(test_words, 0, sizeof test_words);
@@ -140,10 +156,47 @@ static void t_hostile_names_of_events_stay_words(ctest_t *test) {
     }
 }
 
-CTEST_SUITE("face_day_blocks", {"every_document_is_accepted_and_small", t_every_document_is_accepted_and_small},
+static const face_look *const page_looks[] = {&club_look_calendar_upcoming,   &club_look_calendar_night, &club_look_shifts_mine,
+                                              &club_look_pos_list_categories, &club_look_pos_list_products, &club_look_pos_product,
+                                              &club_look_pos_check_changes,   &club_look_recipes_get};
+
+static const face_argument *look_takes(const face_look *look, const char *name) {
+    for (uint32_t index = 0; index < look->argument_count; index++) {
+        if (strcmp(look->arguments[index].name, name) == 0) return &look->arguments[index];
+    }
+    return NULL;
+}
+
+static const face_argument *look_argument(const char *read, const char *name) {
+    for (uint32_t index = 0; index < sizeof page_looks / sizeof page_looks[0]; index++) {
+        if (strcmp(page_looks[index]->read, read) == 0) return look_takes(page_looks[index], name);
+    }
+    return NULL;
+}
+
+static void t_a_page_may_ask_what_the_look_takes(ctest_t *test) {
+    uint32_t compared = 0;
+    for (uint32_t index = 0; index < club_documents.read_count; index++) {
+        const screendoc_read *read = &club_documents.reads[index];
+        for (uint32_t place = 0; place < read->argument_count; place++) {
+            const screendoc_argument *asked = &read->arguments[place];
+            const face_argument *taken = look_argument(read->name, asked->name);
+            if (taken == NULL) continue;
+            compared++;
+            CHECK_EQ_U64(test, asked->kind, taken->kind);
+            CHECK_EQ_I64(test, asked->most, taken->kind == FACE_ARGUMENT_PICK ? taken->byte_limit : taken->most);
+        }
+    }
+    CHECK_EQ_U64(test, compared, 9);
+}
+
+CTEST_SUITE("face_day_blocks",
+            {"a_page_may_ask_what_the_look_takes", t_a_page_may_ask_what_the_look_takes},
+            {"every_document_is_accepted_and_small", t_every_document_is_accepted_and_small},
             {"the_weight_of_every_block_is_true", t_the_weight_of_every_block_is_true},
             {"my_shifts_shows_these_columns_and_no_other", t_my_shifts_shows_these_columns_and_no_other},
             {"a_night_shows_these_columns_and_no_other", t_a_night_shows_these_columns_and_no_other},
             {"coming_shows_these_columns_and_no_other", t_coming_shows_these_columns_and_no_other},
+            {"the_blocks_of_the_bar_show_these_columns_and_no_other", t_the_blocks_of_the_bar_show_these_columns_and_no_other},
             {"long_and_hostile_words_stay_words", t_long_and_hostile_words_stay_words},
             {"hostile_names_of_events_stay_words", t_hostile_names_of_events_stay_words})

@@ -34,6 +34,14 @@ bool items_till_price(const items_menu *menu, uint32_t key, int32_t *cents) {
     return true;
 }
 
+bool items_till_sells(const items_menu *menu, uint32_t key) {
+    if (menu == NULL || key == 0) return false;
+    uint32_t slot = items_item_at(menu, key);
+    if (slot == ITEMS_MISSING) return false;
+    const items_item *item = &menu->items[slot];
+    return (item->flags & (POS_FLAG_LOCAL | POS_FLAG_GONE)) == 0 && item->status != POS_STATUS_DELETED && item->forbid == 0;
+}
+
 static bool listed(const items_view *shown, const items_query *query) {
     if (query == NULL) return shown->sale == ITEMS_SALE_ON;
     if (!query->include_retired && shown->sale != ITEMS_SALE_ON) return false;

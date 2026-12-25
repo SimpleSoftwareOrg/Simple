@@ -2,6 +2,7 @@
 
 #include <string.h>
 
+#include "apps/club/face/face_bar_words.h"
 #include "apps/club/face/face_blocks.h"
 #include "apps/club/face/face_collect_day.h"
 #include "apps/club/face/face_day_words.h"
@@ -11,13 +12,17 @@
 #include "lib/view/words/words.h"
 #include "systems/front/system/front_needs.h"
 
-enum { KIT_ADDRESSES = 3 };
+enum { KIT_ADDRESSES = 6 };
 
 const uint32_t face_day_kit_widths[DAY_KIT_WIDTHS] = {320, 390, 768, 1280};
 static const pageaddress_row kit_addresses[KIT_ADDRESSES] = {
     {.name = "/", .pattern = "/", .title = "Tonight", .takes = 1 << PAGEADDRESS_AFTER},
     {.name = "/shifts", .pattern = "/shifts", .parent = "/", .title = "My shifts", .takes = 1 << PAGEADDRESS_AFTER},
     {.name = "/night/{night}", .pattern = "/night/{night}", .parent = "/", .title = "Night", .thing = "night", .takes = 1 << PAGEADDRESS_AFTER},
+    {.name = "/bar", .pattern = "/bar", .title = "Bar", .takes = 1 << PAGEADDRESS_AFTER},
+    {.name = "/bar/group/{till}", .pattern = "/bar/group/{till}", .parent = "/bar", .title = "Menu and prices", .thing = "group",
+     .takes = 1 << PAGEADDRESS_AFTER},
+    {.name = "/bar/{till}", .pattern = "/bar/{till}", .parent = "/bar", .title = "Menu and prices", .thing = "product", .takes = 1 << PAGEADDRESS_AFTER},
 };
 static face_day_kit kit_one;
 static pageblocks kit_look;
@@ -66,7 +71,8 @@ static pageblocks_found kit_plan(void *context, const pageaddress *address, cons
     for (uint32_t index = 0; index < kit->block_count; index++) kit_plan_block(kit, index, &plan->blocks[index]);
     plan->block_count = kit->block_count;
     plan->values[0] = (pageblocks_value){.name = core_str_from_cstr("night"), .value = kit->night};
-    plan->value_count = 1;
+    plan->values[1] = (pageblocks_value){.name = core_str_from_cstr("thing"), .value = core_str_from_cstr(kit->thing)};
+    plan->value_count = 2;
     return PAGEBLOCKS_PAGE;
 }
 
@@ -74,7 +80,8 @@ static pageblocks_state kit_read(void *context, const pageblocks_ask *ask, const
     const face_day_kit *kit = context;
     face_day_from from = {.context = kit->stage, .state = face_day_stage_state, .scratch = &kit_scratch};
     face_day_ask day = {.look = source->look, .arguments = source->arguments, .after = source->after, .now_utc = ask->now_utc,
-                        .person = ask->asking->person->person, .rows = source->rows, .tonight_drawn = kit->tonight_drawn};
+                        .person = ask->asking->person->person, .rows = source->rows, .tonight_drawn = kit->tonight_drawn,
+                        .owner = (ask->asking->person->flags & MAY_IS_OWNER) != 0};
     face_day_answer read = {.place = answer->place, .capacity = answer->capacity};
     bool whole = face_collect_day(&from, &day, &read);
     answer->bytes = read.bytes;
@@ -96,6 +103,10 @@ static void kit_rules(face_day_kit *kit) {
 
 static const pageblocks_words *kit_words_of(const char *block) {
     if (strcmp(block, "links") == 0) return NULL;
+    if (strcmp(block, "categories") == 0) return face_words_categories;
+    if (strcmp(block, "products") == 0) return face_words_products;
+    if (strcmp(block, "product") == 0) return face_words_product;
+    if (strcmp(block, "till_changes") == 0) return face_words_till_changes;
     if (strcmp(block, "coming") == 0) return face_words_coming;
     return strcmp(block, "my_shifts") == 0 ? face_words_my_shifts : face_words_night;
 }
@@ -133,6 +144,7 @@ face_day_kit *face_day_kit_begin(const char *block) {
     kit->night = core_str_from_cstr("2027-01-15");
     kit->nights = 14;
     kit->closed_page = "";
+    kit->thing = "";
     kit->rows = "5";
     kit->later = "0";
     kit_rules(kit);

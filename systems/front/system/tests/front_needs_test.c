@@ -124,6 +124,16 @@ static void t_no_changing_action_opens_for_the_viewer_even_when_named(ctest_t *t
     CHECK_EQ_U64(test, looks, 14);
 }
 
+static void t_the_reads_of_a_page_alone_need_what_their_family_needs(ctest_t *test) {
+    static const char *const pinned[] = {"calendar.night looks: basic", "pos.product looks: basic"};
+    CHECK_EQ_U64(test, FRONT_PAGE_READS, sizeof pinned / sizeof pinned[0]);
+    for (size_t index = 0; index < FRONT_PAGE_READS; index++) {
+        char text[NEED_TEXT_BYTES];
+        need_in_words(text, front_page_reads[index]);
+        CHECK_EQ_STR(test, text, pinned[index]);
+    }
+}
+
 static void t_no_need_is_tied_to_a_door_yet(ctest_t *test) {
     for (size_t part = 0; part < front_needs.part_count; part++) {
         for (size_t row = 0; row < front_needs.part_counts[part]; row++) {
@@ -137,7 +147,7 @@ static void t_seven_arguments_need_more_than_their_action(ctest_t *test) {
                                           "reservations.update notes contacts",    "reservations.book phone contacts",
                                           "reservations.book email contacts",      "reservations.book notes contacts",
                                           "cash.add replaces_entry_id night"};
-    CHECK_EQ_U64(test, front_needs.argument_count, 12);
+    CHECK_EQ_U64(test, front_needs.argument_count, 16);
     for (size_t index = 0; index < front_needs.argument_count && index < 7; index++) {
         char text[NEED_TEXT_BYTES];
         const may_argument_row *row = &front_needs.arguments[index];
@@ -153,12 +163,13 @@ static bool argument_open(const may_person *person, const char *action, const ch
     return may_argument(&front_needs, &asking, core_str_from_cstr(action), core_str_from_cstr(argument));
 }
 
-static void t_five_arguments_need_no_more_than_their_action(ctest_t *test) {
-    static const char *const pinned[5][2] = {
-        {"calendar.upcoming", "limit"}, {"calendar.upcoming", "later"}, {"calendar.night", "night"}, {"shifts.mine", "night"}, {"shifts.mine", "days"}};
+static void t_nine_arguments_need_no_more_than_their_action(ctest_t *test) {
+    static const char *const pinned[9][2] = {
+        {"calendar.upcoming", "limit"},   {"calendar.upcoming", "later"},    {"calendar.night", "night"}, {"shifts.mine", "night"},    {"shifts.mine", "days"},
+        {"pos.list_categories", "group"}, {"pos.list_products", "category"}, {"pos.product", "product"},  {"recipes.get", "product"}};
     static const may_person person = {.person = 1, .flags = MAY_IS_ACTIVE};
     static const may_person nobody = {.person = 1};
-    for (size_t index = 0; index < 5; index++) {
+    for (size_t index = 0; index < 9; index++) {
         const may_argument_row *row = &front_needs.arguments[7 + index];
         CHECK_EQ_STR(test, row->action, pinned[index][0]);
         CHECK_EQ_STR(test, row->argument, pinned[index][1]);
@@ -172,7 +183,8 @@ static void t_five_arguments_need_no_more_than_their_action(ctest_t *test) {
 static void t_an_argument_without_a_row_stays_refused(ctest_t *test) {
     static const char *const strange[][2] = {{"calendar.upcoming", "brand"}, {"calendar.upcoming", "date"}, {"calendar.night", "date"},
                                              {"calendar.night", "limit"},    {"shifts.mine", "person"},     {"shifts.mine", "offset"},
-                                             {"shifts.list", "night"},       {"calendar.find", "date"},     {"shifts.mine", ""}};
+                                             {"shifts.list", "night"},       {"calendar.find", "date"},     {"shifts.mine", ""},
+                                             {"pos.list_products", "group"}, {"pos.product", "category"},   {"recipes.set", "product"}};
     static const may_person person = {.person = 1, .flags = MAY_IS_ACTIVE};
     for (size_t index = 0; index < sizeof strange / sizeof strange[0]; index++) {
         CHECK(test, !argument_open(&person, strange[index][0], strange[index][1]));
@@ -253,9 +265,10 @@ CTEST_SUITE("front_needs", {"every_action_of_the_club_has_one_need_and_one_reaso
             {"the_viewer_opens_the_coming_nights_and_nothing_else", t_the_viewer_opens_the_coming_nights_and_nothing_else},
             {"no_read_of_the_blocks_opens_for_the_viewer", t_no_read_of_the_blocks_opens_for_the_viewer},
             {"no_changing_action_opens_for_the_viewer_even_when_named", t_no_changing_action_opens_for_the_viewer_even_when_named},
+            {"the_reads_of_a_page_alone_need_what_their_family_needs", t_the_reads_of_a_page_alone_need_what_their_family_needs},
             {"no_need_is_tied_to_a_door_yet", t_no_need_is_tied_to_a_door_yet},
             {"seven_arguments_need_more_than_their_action", t_seven_arguments_need_more_than_their_action},
-            {"five_arguments_need_no_more_than_their_action", t_five_arguments_need_no_more_than_their_action},
+            {"nine_arguments_need_no_more_than_their_action", t_nine_arguments_need_no_more_than_their_action},
             {"an_argument_without_a_row_stays_refused", t_an_argument_without_a_row_stays_refused},
             {"a_read_of_pages_only_has_a_need_and_is_no_action", t_a_read_of_pages_only_has_a_need_and_is_no_action},
             {"a_missing_or_double_need_breaks_the_rules", t_a_missing_or_double_need_breaks_the_rules},

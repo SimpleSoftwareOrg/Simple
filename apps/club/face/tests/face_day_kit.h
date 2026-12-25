@@ -21,6 +21,7 @@ typedef struct face_day_kit {
     uint32_t link_count;
     uint32_t nights;
     core_str_t night;
+    const char *thing;
     const char *closed_page;
     const char *rows;
     const char *later;

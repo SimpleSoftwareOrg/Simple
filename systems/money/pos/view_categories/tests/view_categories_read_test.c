@@ -146,7 +146,7 @@ static void vc_read_test_a_name_that_waits_has_a_note(ctest_t *test) {
                  "\"name\":\"Cocktails\",\"on_sale\":2,\"notes\":[]}");
     CHECK(test, vc_category_update(&renamed));
     CHECK_EQ_STR(test, vc_read_page_says(VC_COCKTAILS), "{\"id\":\"5\",\"open\":\"group:5\","
-                 "\"name\":\"Long drinks\",\"on_sale\":2,\"notes\":[{\"words\":\"Not in the till yet\"}]}");
+                 "\"name\":\"Long drinks\",\"on_sale\":2,\"notes\":[{\"words\":\"Change not in the till yet\"}]}");
     CHECK(test, vc_category_failed(4, "Name is taken"));
     CHECK_EQ_STR(test, vc_read_page_says(VC_COCKTAILS), "{\"id\":\"5\",\"open\":\"group:5\","
                  "\"name\":\"Cocktails\",\"on_sale\":2,\"notes\":[]}");
