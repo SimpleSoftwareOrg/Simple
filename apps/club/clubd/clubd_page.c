@@ -10,7 +10,9 @@
 #include "apps/club/clubd/clubd_page_reads.h"
 #include "apps/club/clubd/page_first.h"
 #include "apps/club/clubd/page_first_narrow.h"
+#include "lib/view/may/may.h"
 #include "lib/view/words/words.h"
+#include "systems/front/system/front_needs.h"
 
 enum {
     CLUB_NOTES = 2,
@@ -19,7 +21,7 @@ enum {
     CLUB_UTC_OFFSET_S = 7200
 };
 
-enum { CLUBD_PAGE_TONIGHT = 1, CLUBD_PAGE_SOURCES = 4 };
+enum { CLUBD_PAGE_TONIGHT = 1, CLUBD_PAGE_SOURCES = 4, CLUBD_PAGE_AREAS = 5 };
 
 _Static_assert(ROOT_PAGE_LINK_BYTES <= SCREENFRAME_LINK_BYTES, "a link that the settings take fits on the page");
 
@@ -30,6 +32,8 @@ typedef struct clubd_page_desk {
     core_str_t note;
     core_str_t name;
     pageserve_read slowest;
+    const char *area_words;
+    bool viewer;
     screenframe_note notes[CLUB_NOTES];
     screenframe_link shown[ROOT_PAGE_LINKS];
     pagelook_words words[CLUBD_PAGE_SOURCES];
@@ -43,15 +47,31 @@ typedef struct clubd_link_words {
     const char *name;
     const char *words;
     bool owners_only;
+    bool viewer_too;
 } clubd_link_words;
+
+typedef struct clubd_area_words {
+    const char *name;
+    const char *words;
+} clubd_area_words;
 
 static const clubd_link_words clubd_page_links[ROOT_PAGE_LINKS] = {
     {.name = "keys", .words = "Keys for posting", .owners_only = true},
     {.name = "staff", .words = "Staff app: door and seating"},
     {.name = "shift_sheet", .words = "Open the shift sheet"},
-    {.name = "site", .words = "Our website"},
+    {.name = "site", .words = "Our website", .viewer_too = true},
 };
 
+static const clubd_area_words clubd_page_areas[CLUBD_PAGE_AREAS] = {
+    {.name = "bar", .words = "The standard page of the bar. Today every area has the same one."},
+    {.name = "door", .words = "The standard page of the door. Today every area has the same one."},
+    {.name = "host", .words = "The standard page of the hosts. Today every area has the same one."},
+    {.name = "events", .words = "The standard page of the events. Today every area has the same one."},
+    {.name = "office", .words = "The standard page of the office. Today every area has the same one."},
+};
+
+static const char CLUBD_PAGE_VIEWER[] = "Viewer, look only";
+static const char CLUBD_PAGE_CLOSED[] = "Not for this login: ";
 static const char CLUBD_PAGE_NIGHTS[] = "nights";
 static const char *const clubd_page_nights_also[] = {"id"};
 
@@ -91,10 +111,15 @@ static pageserve_person clubd_page_person(void *context, core_str_t email) {
     return (pageserve_person){.standing = PAGESERVE_NOBODY};
 }
 
-static const char *clubd_page_link_words(core_str_t name, bool owner) {
+static bool clubd_page_link_shown(const clubd_page_desk *desk, const clubd_link_words *known, bool owner) {
+    if (desk->viewer) return known->viewer_too;
+    return owner || !known->owners_only;
+}
+
+static const char *clubd_page_link_words(const clubd_page_desk *desk, core_str_t name, bool owner) {
     for (size_t index = 0; index < ROOT_PAGE_LINKS; index++) {
         const clubd_link_words *known = &clubd_page_links[index];
-        if (core_str_eq(name, core_str_from_cstr(known->name))) return known->owners_only && !owner ? NULL : known->words;
+        if (core_str_eq(name, core_str_from_cstr(known->name))) return clubd_page_link_shown(desk, known, owner) ? known->words : NULL;
     }
     return NULL;
 }
@@ -103,7 +128,7 @@ static uint32_t clubd_page_put_links(clubd_page_desk *desk, uint32_t person) {
     bool owner = clubd_page_is_owner(desk->memory, person);
     uint32_t count = 0;
     for (size_t index = 0; index < desk->link_count && index < ROOT_PAGE_LINKS; index++) {
-        const char *words = clubd_page_link_words(desk->links[index].name, owner);
+        const char *words = clubd_page_link_words(desk, desk->links[index].name, owner);
         if (words == NULL) continue;
         desk->shown[count] = (screenframe_link){.words = core_str_from_cstr(words), .address = desk->links[index].address};
         count++;
@@ -111,8 +136,12 @@ static uint32_t clubd_page_put_links(clubd_page_desk *desk, uint32_t person) {
     return count;
 }
 
+static bool clubd_page_let_in(uint8_t standing) {
+    return standing == PAGESERVE_KNOWN || standing == PAGESERVE_VIEWER;
+}
+
 static screenframe_note clubd_page_words_note(uint8_t standing) {
-    if (standing == PAGESERVE_KNOWN) {
+    if (clubd_page_let_in(standing)) {
         return (screenframe_note){.name = core_str_from_cstr("no_page"), .words = core_str_from_cstr("There is no such page for you."),
                                   .button = core_str_from_cstr("To Tonight"), .action = core_str_from_cstr("_go./")};
     }
@@ -121,6 +150,10 @@ static screenframe_note clubd_page_words_note(uint8_t standing) {
 }
 
 static uint32_t clubd_page_put_note(clubd_page_desk *desk, uint8_t standing) {
+    if (desk->area_words != NULL) {
+        desk->notes[0] = (screenframe_note){.name = core_str_from_cstr("area"), .words = core_str_from_cstr(desk->area_words)};
+        return 1;
+    }
     if (standing != PAGESERVE_KNOWN || desk->note.len == 0) return 0;
     desk->notes[0] = (screenframe_note){.name = core_str_from_cstr("practice"), .words = desk->note};
     return 1;
@@ -140,7 +173,8 @@ static const pagelook_words *clubd_page_put_words(clubd_page_desk *desk, int64_t
 
 static pagelook_page clubd_page_of(clubd_page_desk *desk, const pageserve_ask *ask, bool first) {
     pagelook_page page = {.screen = core_str_from_cstr("first"), .notes = desk->notes, .links = desk->shown,
-                          .note_count = clubd_page_put_note(desk, ask->person.standing)};
+                          .note_count = clubd_page_put_note(desk, ask->person.standing),
+                          .closed = core_str_from_cstr(desk->viewer ? CLUBD_PAGE_CLOSED : "")};
     if (!first) {
         desk->notes[page.note_count] = clubd_page_words_note(ask->person.standing);
         page.note_count++;
@@ -162,12 +196,16 @@ static core_str_t clubd_page_title(clubd_page_desk *desk, const pageserve_ask *a
     return (core_str_t){desk->title, len};
 }
 
-static pagelook_ask clubd_page_ask(clubd_page_desk *desk, const pageserve_ask *ask) {
+static core_str_t clubd_page_asker(const clubd_page_desk *desk, const pageserve_ask *ask) {
     core_str_t name = venue_people_name(clubd_page_people(desk->memory), ask->person.number);
+    if (desk->viewer) return core_str_from_cstr(CLUBD_PAGE_VIEWER);
+    return ask->person.standing == PAGESERVE_KNOWN && name.len > 0 ? name : ask->email;
+}
+
+static pagelook_ask clubd_page_ask(clubd_page_desk *desk, const pageserve_ask *ask) {
     size_t clock_len = words_clock_text(ask->now_utc, CLUB_UTC_OFFSET_S, desk->clock, sizeof desk->clock);
-    bool named = ask->person.standing == PAGESERVE_KNOWN && name.len > 0;
     return (pagelook_ask){.route = ask->address, .title = clubd_page_title(desk, ask), .read_at = {desk->clock, clock_len},
-                          .person = named ? name : ask->email, .now_utc = ask->now_utc, .number = ask->person.number,
+                          .person = clubd_page_asker(desk, ask), .now_utc = ask->now_utc, .number = ask->person.number,
                           .held = ask->holds.len > 0};
 }
 
@@ -176,8 +214,14 @@ static uint64_t clubd_page_now(const clubd_page_desk *desk) {
     return mono->ops->now_ms(mono->ctx);
 }
 
+static bool clubd_page_open(const clubd_page_desk *desk, const pagelook_ask *ask, const pagelook_source *source) {
+    const may_asking asking = {.now_s = ask->now_utc, .caller = MAY_CALLER_VIEWER, .door = MAY_DOOR_PAGE};
+    return !desk->viewer || may_decide(&front_needs, &asking, core_str_from_cstr(source->read->name)).allowed;
+}
+
 static pagelook_state clubd_page_asked(void *context, const pagelook_ask *ask, const pagelook_source *source, pagelook_answer *answer) {
     clubd_page_desk *desk = context;
+    if (!clubd_page_open(desk, ask, source)) return PAGELOOK_DENIED;
     uint64_t start = clubd_page_now(desk);
     pagelook_state state = clubd_page_read(desk->memory, ask, source, answer);
     uint64_t micros = (clubd_page_now(desk) - start) * CLUB_MICROS;
@@ -198,6 +242,26 @@ static bool clubd_page_after(core_str_t names, core_str_t *after) {
     return after->len == WORDS_UUID_BYTES;
 }
 
+static bool clubd_page_area(clubd_page_desk *desk, core_str_t *names) {
+    static const char asked[] = "area=";
+    core_str_t name = {0};
+    core_str_t rest = {0};
+    if (!desk->viewer || !core_str_starts_with(*names, core_str_from_cstr(asked))) return true;
+    name = (core_str_t){.ptr = names->ptr + sizeof asked - 1u, .len = names->len - (sizeof asked - 1u)};
+    if (core_str_split_once(name, core_str_from_cstr(","), &name, &rest) && rest.len == 0) return false;
+    for (size_t index = 0; index < CLUBD_PAGE_AREAS; index++) {
+        if (core_str_eq(name, core_str_from_cstr(clubd_page_areas[index].name))) desk->area_words = clubd_page_areas[index].words;
+    }
+    *names = rest;
+    return desk->area_words != NULL;
+}
+
+static bool clubd_page_names(clubd_page_desk *desk, core_str_t names, core_str_t *after) {
+    if (!clubd_page_area(desk, &names)) return false;
+    if (names.len == 0 && desk->area_words != NULL) return true;
+    return clubd_page_after(names, after);
+}
+
 static bool clubd_page_begin(void *context, const pageserve_ask *ask) {
     clubd_page_desk *desk = context;
     const pagelook_asks asks = {.context = desk, .read = clubd_page_asked};
@@ -205,8 +269,10 @@ static bool clubd_page_begin(void *context, const pageserve_ask *ask) {
     core_str_t names = {0};
     core_str_t after = {0};
     bool more = core_str_split_once(ask->address, core_str_from_cstr("?"), &path, &names);
-    bool first = ask->person.standing == PAGESERVE_KNOWN && core_str_eq(path, core_str_from_cstr("/"));
-    if (first && more && !clubd_page_after(names, &after)) return false;
+    bool first = clubd_page_let_in(ask->person.standing) && core_str_eq(path, core_str_from_cstr("/"));
+    desk->viewer = ask->person.standing == PAGESERVE_VIEWER;
+    desk->area_words = NULL;
+    if (first && more && !clubd_page_names(desk, names, &after)) return false;
     pagelook_page page = clubd_page_of(desk, ask, first);
     pagelook_ask asked = clubd_page_ask(desk, ask);
     asked.after = after;
@@ -253,4 +319,5 @@ const root_club_page clubd_app_page = {
     .file_count = sizeof clubd_page_files / sizeof clubd_page_files[0],
     .files_mark = "000000000000",
     .base_offset_s = CLUB_UTC_OFFSET_S,
+    .viewers = true,
 };
