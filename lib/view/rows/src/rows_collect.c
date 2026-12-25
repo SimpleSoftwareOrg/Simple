@@ -12,16 +12,19 @@ bool rows_cell_open(const rows *builder, const rows_cell *cell) {
     return column != NULL && !rows_class_closed(builder->classes_left_out, column->class);
 }
 
+static const rows_field *rows_cell_column(const rows_data *data, uint32_t offset, uint8_t tag, uint32_t shape) {
+    if (tag == ROWS_TAG_ROW || tag == ROWS_TAG_LITERAL || shape == ROWS_SHAPE_REST) return NULL;
+    return rows_column_of(data->table, shape, rows_item_key(data->tail + offset));
+}
+
 bool rows_data_closed(const rows_data *data, uint32_t classes_left_out) {
     uint32_t offset = 0;
     uint32_t shape = 0;
     rows_item item;
     if (data == NULL || data->table == NULL) return false;
     while (offset < data->bytes && rows_item_read(data->tail, data->bytes, offset, &item)) {
-        const unsigned char *place = data->tail + offset;
-        if (item.tag == ROWS_TAG_ROW) shape = rows_item_shape(place);
-        bool cell = item.tag != ROWS_TAG_ROW && item.tag != ROWS_TAG_LITERAL && shape != ROWS_SHAPE_REST;
-        const rows_field *column = cell ? rows_column_of(data->table, shape, rows_item_key(place)) : NULL;
+        if (item.tag == ROWS_TAG_ROW) shape = rows_item_shape(data->tail + offset);
+        const rows_field *column = rows_cell_column(data, offset, item.tag, shape);
         if (column != NULL && rows_class_closed(classes_left_out, column->class)) return true;
         offset += item.size;
     }

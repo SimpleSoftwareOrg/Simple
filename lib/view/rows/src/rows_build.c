@@ -79,12 +79,16 @@ static core_str_t rows_payload(const rows_cell *cell) {
     return cell->copy == ROWS_COPY_NUMBER ? (core_str_t){NULL, 0} : cell->shown;
 }
 
+static bool rows_wanted(rows *builder, const rows_cell *cell) {
+    if (builder->page != NULL && !rows_page_cell(builder, cell)) return false;
+    return builder->open_table == NULL || rows_cell_open(builder, cell);
+}
+
 void rows_put(rows *builder, const rows_cell *cell) {
     uint32_t offset = 0;
     core_str_t payload = rows_payload(cell);
     uint64_t size = builder->flat ? cell->shown.len : (uint64_t)cell->head_bytes + payload.len;
-    if (builder->page != NULL && !rows_page_cell(builder, cell)) return;
-    if (builder->open_table != NULL && !rows_cell_open(builder, cell)) return;
+    if (!rows_wanted(builder, cell)) return;
     if (!rows_cell_valid(cell)) {
         builder->overflow = true;
         return;

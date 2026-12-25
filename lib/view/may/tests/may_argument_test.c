@@ -35,11 +35,18 @@ static void t_an_argument_needs_its_own_area_too(ctest_t *test) {
         CHECK(test, !argument_given(both, door, KIT_ALL_ARMED, "hose"));
         CHECK(test, argument_given(plants, door, KIT_ALL_ARMED, "colour"));
         CHECK(test, !argument_given(plants, door, KIT_ALL_ARMED, ""));
-        CHECK(test, !argument_given(plants, door, KIT_ALL_ARMED, "depth"));
-        CHECK(test, !argument_given(both, door, KIT_ALL_ARMED, "colours"));
     }
     CHECK(test, argument_given(plants, MAY_DOOR_CLAUDE, KIT_PLANTS_ARMED, "spade"));
     CHECK(test, !argument_given(both, MAY_DOOR_PAGE, KIT_PLANTS_ARMED, "spade"));
+}
+
+static void t_an_argument_without_a_row_is_refused(ctest_t *test) {
+    may_person *plants = may_kit_holder(1, 2, 0);
+    for (uint8_t door = 1; door <= 2; door++) {
+        CHECK(test, argument_given(plants, door, KIT_ALL_ARMED, "colour"));
+        CHECK(test, !argument_given(plants, door, KIT_ALL_ARMED, "depth"));
+        CHECK(test, !argument_given(plants, door, KIT_ALL_ARMED, "colours"));
+    }
 }
 
 static void t_an_argument_never_opens_its_action(ctest_t *test) {
@@ -66,5 +73,6 @@ static void t_an_argument_row_it_does_not_understand_refuses(ctest_t *test) {
 
 CTEST_SUITE("may_argument",
     { "an_argument_needs_its_own_area_too", t_an_argument_needs_its_own_area_too },
+    { "an_argument_without_a_row_is_refused", t_an_argument_without_a_row_is_refused },
     { "an_argument_never_opens_its_action", t_an_argument_never_opens_its_action },
     { "an_argument_row_it_does_not_understand_refuses", t_an_argument_row_it_does_not_understand_refuses })
