@@ -253,9 +253,9 @@ const char *blockpage_kit_children(const blockpage_kit *kit, const char *name) {
 }
 
 const char *blockpage_kit_stamp(void) {
-    static char stamps[4][BLOCKPAGE_STAMP + 1];
+    static char stamps[KIT_KEYS][BLOCKPAGE_STAMP + 1];
     static uint32_t turn;
-    turn = (turn + 1) % 4;
+    turn = (turn + 1) % KIT_KEYS;
     memcpy(stamps[turn], kit_built.stamp, BLOCKPAGE_STAMP);
     return stamps[turn];
 }

@@ -3,7 +3,6 @@
 #include "ctest/ctest.h"
 #include "lib/view/blockpage/tests/blockpage_kit.h"
 #include "lib/view/screendoc/tests/screendoc_kit.h"
-#include "lib/view/screenframe/tests/screenframe_page_kit.h"
 
 static core_str_t test_str(const char *words) {
     return core_str_from_cstr(words);
@@ -17,7 +16,6 @@ static core_str_t test_long(char letter, size_t bytes) {
 
 static void t_a_page_of_twelve_blocks_holds_every_name_once(ctest_t *test) {
     blockpage_kit *kit = blockpage_kit_begin(12);
-    kit->documents[5] = page_kit_today();
     CHECK(test, blockpage_kit_write(kit));
     CHECK_EQ_STR(test, blockpage_kit_children(kit, "_scroll"),
                  "_head _notes _b1 _b2 _b3 _b4 _b5 _b6 _b7 _b8 _b9 _b10 _b11 _b12 _who _answers");

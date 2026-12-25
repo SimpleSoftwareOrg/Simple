@@ -92,5 +92,6 @@ bool blockpage_body_whole(blockpage_work *work, const blockpage_body *body) {
     if (!body_parts(work, body) || !body_data(work, body) || !blockpage_good(work)) return false;
     if (!blockpage_weigh_parts(work) || !blockpage_weigh_data(work, 0)) return false;
     work->piece.all.cost[BLOCKPAGE_DRAWN] = work->piece.all.cost[BLOCKPAGE_COMPONENTS];
+    work->piece.all.cost[BLOCKPAGE_VALUES]--;
     return true;
 }

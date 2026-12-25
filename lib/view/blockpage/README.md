@@ -61,6 +61,9 @@ Two things change it on purpose: a list that begins later (`before`, `gone`) and
 | rows of one list | 40; 3 at least before a block folds |
 | everything the renderer counts | `screenframe_room_enough` |
 
+The bytes of the one message are what fills first: about 100 for every value and about 250 for every part, so twelve blocks with a list each come down
+to a few rows, and one document of 77 parts takes more than a third of a page.
+
 The weight of a page is the sum of its blocks. It is never read again as a whole; a test compares the sum with `screenframe_room_of` for every page
 it writes.
 

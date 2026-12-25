@@ -59,7 +59,7 @@ bool blockpage_words_or_none(core_str_t words, size_t most) {
 void blockpage_go(core_buf_t *out, core_str_t address) {
     frame_put(out, ",'action':{'event':{'name':'_go.", (core_str_t){0});
     core_buf_put_str(out, address);
-    frame_put(out, "','context':{}}}", (core_str_t){0});
+    frame_put(out, "','context':{}}}}", (core_str_t){0});
 }
 
 void blockpage_next(core_buf_t *out) {
