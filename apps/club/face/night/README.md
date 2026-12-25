@@ -1,0 +1,61 @@
+# night
+
+Pure package that joins two row reads for a single night page:
+
+- the night's calendar read (`calendar_view_night_table` from `systems/venue/calendar/calendar_view`)
+- the viewer's own shifts read (`view_shifts_mine_table` from `systems/venue/staff/view_shifts`)
+
+It holds no state, reads no clock, performs no I/O, allocates no memory, and makes no access decisions. All cells are read exclusively through `rows_data_text` over local small tables; the package never decodes the binary row format itself.
+
+## Table (`night_table`)
+
+Outer shape: `NIGHT` (always exactly one row, `id = "night"`).
+
+| Shape, list | Columns | Class |
+|---|---|---|
+| `NIGHT`, outer | `id`, `night` (day), `day_words`, `count` (number), `earlier` (link), `later` (link), `earlier_words`, `later_words` | open |
+| `CALM`, `calm` | `text` | open |
+| `TROUBLE`, `troubles` | `id` (`trouble-1`, ...), `text` | open |
+| `OVER`, `over` | `id`, `title`, `time_words` (source words + `, over`), `line_up`, `to` (link), `work_words` (first shift) | open; `work_words` staff |
+| `EVENT`, `events` | `id`, `title`, `time_words`, `line_up`, `beginning`, `dress`, `to` (link) | open |
+| `TICKET`, `tickets` in `EVENT` | `id`, `name`, `price_words` | open |
+| `NOTE`, `notes` in `EVENT` | `text` | open |
+| `STATE`, `state_rows` in `EVENT` | `text` (0 or 1 row, non-empty `state_words`) | open |
+| `MINE`, `mine` in `EVENT` | `id` (shift id), `text` (`work_words`) | staff |
+| `MINE_NOTE`, `mine_notes` in `EVENT` | `text` (notes of matching shifts in order) | staff |
+
+Every column has label, rank (`ROWS_RANK_THING` for ids), and class. Missing or empty source cells are omitted. Any `CALENDAR_VIEW_SHAPE_NIGHT_EVENT` rest count is forwarded as `EVENT` rest, together with any calendar event rows beyond the first 40.
+
+## Sentences
+
+- Calendar failed, `NIGHT_NOT_FOR_YOU`, invalid state, NULL pointer, or no `NIGHT` row:
+  `The events of this night could not be read just now.`
+- Only shifts failed (or invalid state / NULL pointer):
+  `Your own shift could not be read just now.`
+- Missing event for a shift (no `night`, `state` is `gone` with `one_night`, or unmatched shift of this night without rest):
+  `You have a shift on this night, but its event is no longer in the calendar.`
+- Unmatched shift of this night when events were left out (rest > 0):
+  `You also work at another event of this night: <title>` (written with `rows_text_masked(..., ROWS_MASK_SPACE)` so control bytes and line breaks become spaces)
+- Over event `time_words`:
+  `<source time_words>, over`
+
+Each trouble sentence appears at most once; rule 5 compares the full shift titles before any cut.
+
+## Left out of the output
+
+From the calendar source: `NIGHT.id` (replaced with `"night"`), `start`, `end`, `kind`, `series`, `state`, `over`, and ticket `price`.
+
+From the shifts source: `event`, `title` (used only in the rest trouble line), `day_words`, `time_words`, `position`, `night`, `start`, `end`, `state`, `overlap`, and `to`.
+
+Cells of another kind are taken as the text returned by `rows_data_text`: `night` values are compared as those digits, `over` is true for exactly `"1"`, and `night`/`count` are parsed into checked signed 64-bit integers (`core_parse_u64` with sign and overflow checks; overflowing values are omitted) before writing with `rows_signed_data`. Rows with an empty `id`, duplicate `id`, empty shift `event`, or non-numeric shift `night` are skipped; for duplicate ids the first valid row wins.
+
+## Limits and bounded work
+
+- `night_join` writes through `rows_collect` into the caller's buffer and never writes past `place + capacity`.
+- On any failure (NULL argument or buffer too small) it returns `false` and sets `*bytes = 0`.
+- Joined strings (`<time_words>, over` and the unmatched-with-rest trouble sentence) are built in a fixed 384-byte stack buffer. Cuts step back over UTF-8 continuation bytes so a multi-byte character is never split; the walk back is bounded by the available room (at most 384 bytes).
+- Row caps bound every search regardless of the 65,488-byte source size:
+  - `NIGHT_EVENT_ROWS_MAX` (40): at most 40 event rows are inspected; any rows past 40 are only counted once into `EVENT` rest via `rows_data_next` (zero cell reads).
+  - `NIGHT_SHIFT_ROWS_MAX` (40): at most 40 shift rows are inspected; any rows past 40 are ignored.
+  - `NIGHT_OTHER_ROWS_MAX` (40): at most 40 rows are read from `calm`, `tickets`, `notes`, and shift `mine_notes`.
+- All per-row deduplication, event existence checks, and rule 5 title checks operate strictly over those 40-row caps using bitmasks cached during indexing (`event_first_bits`, `shift_first_bits`, `shift_missing_bits`, `shift_orphan_bits`, `shift_here_bits`).

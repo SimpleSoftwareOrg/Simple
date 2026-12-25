@@ -1,0 +1,79 @@
+load("@gate//rules:c.bzl", "c_fuzz", "c_library", "c_test")
+
+c_library(
+    name = "night",
+    srcs = [
+        "src/night_emit.c",
+        "src/night_join.c",
+        "src/night_read.c",
+        "src/night_table.c",
+    ],
+    headers = [
+        "night.h",
+        "src/night_internal.h",
+    ],
+    deps = [
+        "//lib/base/core:core",
+        "//systems/venue/calendar/calendar_view:calendar_view",
+        "//systems/venue/staff/view_shifts:view_shifts",
+    ],
+    exported_deps = [
+        "//lib/view/rows:rows",
+    ],
+    visibility = ["PUBLIC"],
+)
+
+c_library(
+    name = "night_kit",
+    srcs = ["tests/night_kit.c"],
+    headers = ["tests/night_kit.h"],
+    deps = [
+        "//lib/base/core:core",
+        "//lib/fmt/eutime:eutime",
+        "//lib/fmt/jw:jw",
+    ],
+    exported_deps = [
+        ":night",
+        "//systems/venue/calendar/calendar_view:calendar_view",
+        "//systems/venue/shared/venue_calendar:venue_calendar",
+        "//systems/venue/shared/venue_calendar_content:venue_calendar_content",
+        "//systems/venue/shared/venue_people:venue_people",
+        "//systems/venue/staff/shifts:shifts",
+        "//systems/venue/staff/view_shifts:view_shifts",
+    ],
+)
+
+c_test(
+    name = "night_join_test",
+    srcs = ["tests/night_join_test.c"],
+    deps = [":night_kit"],
+)
+
+c_test(
+    name = "night_edge_test",
+    srcs = ["tests/night_edge_test.c"],
+    deps = [":night_kit"],
+)
+
+c_test(
+    name = "night_table_test",
+    srcs = ["tests/night_table_test.c"],
+    deps = [":night_kit"],
+)
+
+c_test(
+    name = "night_limits_test",
+    srcs = ["tests/night_limits_test.c"],
+    deps = [":night_kit"],
+)
+
+c_fuzz(
+    name = "night_join_fuzz",
+    srcs = ["tests/night_join_fuzz.c"],
+    deps = [
+        ":night",
+        "//lib/base/core:core",
+        "//systems/venue/calendar/calendar_view:calendar_view",
+        "//systems/venue/staff/view_shifts:view_shifts",
+    ],
+)
