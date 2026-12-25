@@ -50,3 +50,9 @@ c_test(
     srcs = ["tests/simkit.c", "tests/simproc_orphan_test.c"],
     deps = [":simproc", ":testkit"],
 )
+
+c_test(
+    name = "simproc_input_test",
+    srcs = ["tests/simkit.c", "tests/simproc_input_test.c"],
+    deps = [":simproc", ":testkit"],
+)

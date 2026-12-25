@@ -6,11 +6,13 @@ enum { HWKEEP_REMOVED_MAX = 2, HWKEEP_MINUTE_MS = 60000, HWKEEP_HOUR_MS = 360000
 
 static const uint64_t hwkeep_least_free = UINT64_C(2) << 30u;
 static const int64_t hwkeep_period_ms[HWNAME_KINDS] = {[HWNAME_SECONDS] = HWKEEP_HOUR_MS, [HWNAME_MINUTES] = HWKEEP_DAY_MS};
-static const int64_t hwkeep_days[HWNAME_KINDS] = {[HWNAME_SECONDS] = 7, [HWNAME_MINUTES] = 366};
 
-void hwkeep_open(hwkeep *keep, ports_kfs_t folder) {
+const hwkeep_days hwkeep_usual = {{[HWNAME_SECONDS] = 14, [HWNAME_MINUTES] = 731}};
+
+void hwkeep_open(hwkeep *keep, ports_kfs_t folder, const hwkeep_days *days) {
     memset(keep, 0, sizeof *keep);
     keep->folder = folder;
+    keep->days = *days;
     (void)core_buf_init(&keep->text, keep->storage, sizeof keep->storage);
     (void)hwline_write_header(&keep->text);
     keep->header = core_buf_len(&keep->text);
@@ -51,7 +53,7 @@ static uint32_t hwkeep_arrived(const hwkeep *keep, const hwkeep_file *file, core
 }
 
 static bool hwkeep_is_old(const hwkeep *keep, hwname_kind kind, int64_t began_ms) {
-    return began_ms <= keep->first_ms - hwkeep_period_ms[kind] - hwkeep_days[kind] * HWKEEP_DAY_MS;
+    return began_ms <= keep->first_ms - hwkeep_period_ms[kind] - keep->days.day[kind] * HWKEEP_DAY_MS;
 }
 
 static bool hwkeep_tidy_page(hwkeep *keep, hwname_kind kind, uint32_t count, uint32_t *left) {

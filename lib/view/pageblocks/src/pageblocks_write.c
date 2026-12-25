@@ -39,7 +39,7 @@ static void write_source(write_work *work, uint32_t place) {
     limits.max_elements = PAGEBLOCKS_VALUES_MAX;
     *shown = (screenframe_source){.name = write_word(words->name), .area = write_word(words->area), .calm = write_word(words->calm),
                                   .one = write_word(words->one), .many = write_word(words->many), .before = slot->before, .state = slot->state,
-                                  .cut = slot->cut, .gone = slot->gone};
+                                  .rest = slot->rest, .cut = slot->cut, .gone = slot->gone};
     if (slot->state != SCREENFRAME_ROWS && slot->state != SCREENFRAME_NONE) return;
     core_str_t text = {.ptr = (const char *)look->kept + slot->from, .len = slot->bytes};
     if (slot->state == SCREENFRAME_NONE) text = write_word("[]");
@@ -54,7 +54,7 @@ static uint32_t write_classes(const write_work *work) {
         if (work->shown[place].state != SCREENFRAME_ROWS) continue;
         for (uint32_t index = 0; index < table->column_count && index < ROWS_BOUND_COLUMNS; index++) {
             bool shown = (columns[index / WRITE_WORD_BITS] >> (index % WRITE_WORD_BITS) & 1) == 1;
-            if (shown) classes |= UINT32_C(1) << table->columns[index].class;
+            if (shown && table->columns[index].kind != ROWS_COLUMN_LINK) classes |= UINT32_C(1) << table->columns[index].class;
         }
     }
     return classes & work->look->classes_left_out;
@@ -111,9 +111,10 @@ static bool write_whole(write_work *work, blockpage_block *shown) {
     if (work->bound == NULL || !write_open(work) || !write_document(work)) return false;
     for (uint32_t place = 0; place < work->count; place++) {
         write_source(work, place);
-        if (!pageblocks_goes_on(work->bound, place)) shown->ends_here |= UINT32_C(1) << place;
+        if (work->look->slots[work->first + place].ends) shown->ends_here |= UINT32_C(1) << place;
     }
     shown->doc = work->doc;
+    shown->plain = pageblocks_link_plain(work->look, work->bound, work->doc);
     shown->sources = work->shown;
     shown->source_count = work->count;
     shown->missing = write_missing(work);
@@ -126,7 +127,7 @@ bool pageblocks_write_block(pageblocks *look, uint32_t index) {
     blockpage_block shown = {.key = block->key, .title = block->title, .foot = block->foot, .line = block->line, .open = block->open,
                              .folded = block->folded, .fresh = block->fresh, .self_titled = block->self_titled, .quiet = block->quiet};
     size_t mark = core_arena_mark(&look->arena);
-    if (work.bound != NULL) work.count = pageblocks_shown(work.bound);
+    if (work.bound != NULL) work.count = pageblocks_shown(work.bound->part);
     write_folded(&work, &shown);
     (void)write_whole(&work, &shown);
     bool good = blockpage_put(&look->page, index, &shown, &look->arena);

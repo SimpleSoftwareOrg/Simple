@@ -1,0 +1,33 @@
+load("@gate//rules:c.bzl", "c_fuzz", "c_library", "c_test")
+
+c_library(
+    name = "markpage",
+    srcs = [
+        "src/markpage.c",
+        "src/markpage_open.c",
+    ],
+    headers = [
+        "markpage.h",
+        "src/markpage_internal.h",
+    ],
+    deps = [],
+    visibility = ["PUBLIC"],
+)
+
+c_library(
+    name = "markpage_kit",
+    srcs = ["tests/markpage_kit.c"],
+    headers = ["tests/markpage_kit.h"],
+    exported_deps = [":markpage"],
+)
+
+_DEPS = [
+    ":markpage",
+    ":markpage_kit",
+]
+
+c_test(name = "markpage_page_test", srcs = ["tests/markpage_page_test.c"], deps = _DEPS)
+
+c_test(name = "markpage_file_test", srcs = ["tests/markpage_file_test.c"], deps = _DEPS)
+
+c_fuzz(name = "markpage_fuzz", srcs = ["tests/markpage_fuzz.c"], deps = _DEPS)

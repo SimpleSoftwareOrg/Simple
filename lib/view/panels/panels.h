@@ -56,10 +56,21 @@ typedef struct panels_row {
     uint8_t reserved[5];
 } panels_row;
 
+typedef a2ui_view_rc_t (*panels_frame_fn)(const void *context, a2ui_view_surface_t *out, a2ui_view_scratch_t *scratch);
+
+typedef struct panels_frame {
+    const char *children;
+    panels_frame_fn draw;
+    const void *context;
+    uint32_t parts;
+    uint8_t reserved[4];
+} panels_frame;
+
 typedef struct panels_page {
     const panels_row *rows;
     const void *context;
     panels_room *room;
+    const panels_frame *frame;
     core_str_t surface_id;
     core_str_t catalog_id;
     core_str_t layout;

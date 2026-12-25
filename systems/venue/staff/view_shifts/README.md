@@ -113,13 +113,17 @@ overlap. An event that is gone has no `to`, and one that was removed before it s
 neither a column nor a byte of the rows. A cancelled event says so in its title as well.
 
 With `from_night` and `to_night` both 0 the rows are the shifts from now on, in the order of `my_shifts`. Else they are those of the
-events of these nights (an event has one fixed night, the day of its start in the calendar, a day beginning at 07:00), and the events that are gone only when more than
-one night is asked for. An event moved in the calendar after it began stands on its new night; the words of its shift keep the
+events of these nights (an event has one fixed night, the day of its start in the calendar, a day beginning at 07:00), and the shifts of events that were
+removed before they started, whose night nobody knows any more: they stand in every such answer. An event moved in the calendar after it began stands on its new night; the words of its shift keep the
 hours that were worked. False when `from_night` is after `to_night`, when they are more than 62 nights, or outside 0 to 84005, and
 for person 0. It writes at most `rows` of them and counts the rest (`rows_rest`).
 
 A night that still runs after 07:00 is no longer "tonight", and a question for the new night has neither its event nor its shift.
 Whoever shows tonight finds it with the reads that ask for no night: `calendar.upcoming`, and here `from_night` and `to_night` both 0.
+`earlier` adds the shifts that are not over and whose event began before `from_night`, ahead of the others. `VIEW_SHIFTS_EARLIER_RUNNING` adds all of
+them. `VIEW_SHIFTS_EARLIER_UNTOLD` adds those a list of tonight's events does not tell: of an event that was removed, or, from a night before the one
+shown, of one that is not published or has ended before its shift. With either of them `day_words` of a shift that runs since a night before the one
+shown is "Still running, until 09:00".
 
 What a read computes. Without `overlaps` (the read of the first page today) it walks the roster once for the person's shifts and once
 for events that are gone, and writes each row from those; there is no search for overlaps, no `overlap` cell and no sentence on an

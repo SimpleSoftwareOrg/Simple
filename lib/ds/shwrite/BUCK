@@ -1,0 +1,60 @@
+load("@gate//rules:c.bzl", "c_fuzz", "c_library", "c_test")
+
+c_library(
+    name = "shwrite",
+    srcs = [
+        "src/shwrite.c",
+        "src/shwrite_files.c",
+        "src/shwrite_form.c",
+        "src/shwrite_hunk.c",
+        "src/shwrite_list.c",
+        "src/shwrite_near.c",
+        "src/shwrite_patch.c",
+        "src/shwrite_path.c",
+        "src/shwrite_replace.c",
+        "src/shwrite_say.c",
+        "src/shwrite_search.c",
+        "src/shwrite_walk.c",
+    ],
+    headers = [
+        "shwrite.h",
+        "src/shwrite_internal.h",
+    ],
+    exported_deps = [
+        "//lib/base/core:core",
+        "//lib/ds/treerows:treerows",
+    ],
+    visibility = ["PUBLIC"],
+)
+
+c_library(
+    name = "shwrite_kit",
+    srcs = [
+        "tests/shwrite_git.c",
+        "tests/shwrite_kit.c",
+    ],
+    headers = [
+        "tests/shwrite_git.h",
+        "tests/shwrite_kit.h",
+    ],
+    exported_deps = [":shwrite"],
+)
+
+c_test(name = "shwrite_write_test", srcs = ["tests/shwrite_write_test.c"], deps = [":shwrite_kit"])
+
+c_test(name = "shwrite_replace_test", srcs = ["tests/shwrite_replace_test.c"], deps = [":shwrite_kit"])
+
+c_test(name = "shwrite_patch_test", srcs = ["tests/shwrite_patch_test.c"], deps = [":shwrite_kit"])
+
+c_test(name = "shwrite_files_test", srcs = ["tests/shwrite_files_test.c"], deps = [":shwrite_kit"])
+
+c_fuzz(name = "shwrite_form_fuzz", srcs = ["tests/shwrite_form_fuzz.c"], deps = [":shwrite_kit"])
+
+c_fuzz(
+    name = "shwrite_patch_fuzz",
+    srcs = ["tests/shwrite_patch_fuzz.c"],
+    deps = [
+        ":shwrite_kit",
+        "//lib/fmt/textdiff:textdiff",
+    ],
+)

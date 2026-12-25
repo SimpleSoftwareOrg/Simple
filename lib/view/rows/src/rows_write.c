@@ -52,6 +52,11 @@ static core_str_t rows_masked_text(rows_pen *pen, const rows_item *item) {
     return (core_str_t){pen->words->place, item->length};
 }
 
+static void rows_write_led(rows_pen *pen, core_str_t link) {
+    core_str_t place = rows_link_sound(link) ? pen->words->led(pen->words->context, link) : (core_str_t){0};
+    json_w_string(pen->writer, place.len > 0 && rows_letters_good(place) ? place : pen->words->broken);
+}
+
 static void rows_write_clean(rows_pen *pen, uint8_t kind, core_str_t text, core_str_t raw) {
     core_str_t clean = pen->words->broken;
     if (rows_letters_good(text)) clean = pen->words->shown(pen->words->context, kind, text);
@@ -82,7 +87,8 @@ static void rows_write_cell(rows_pen *pen, const rows_field *column, const rows_
         rows_write_number(pen, column->kind, item);
     } else {
         core_str_t raw = {(const char *)item->payload, item->length};
-        rows_write_clean(pen, column->kind, rows_masked_text(pen, item), raw);
+        if (column->kind == ROWS_COLUMN_LINK && pen->words->led != NULL) rows_write_led(pen, raw);
+        else rows_write_clean(pen, column->kind, rows_masked_text(pen, item), raw);
     }
 }
 

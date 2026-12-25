@@ -12,7 +12,9 @@ typedef struct needs_rules_tables {
     const may_needs *needs;
     const front_whys *whys;
     const declare_action *actions;
+    const char *const *page_reads;
     uint16_t action_count;
+    uint16_t page_read_count;
 } needs_rules_tables;
 
 const char *needs_rules_broken(const needs_rules_tables *tables, const char **action);

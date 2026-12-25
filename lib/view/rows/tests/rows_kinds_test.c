@@ -186,6 +186,44 @@ static void t_the_callers_words_stand_for_a_number(ctest_t *test) {
     CHECK_EQ_STR(test, kinds_json_with(&builder, kinds_told), "{\"sum\":\"(broken)\"}");
 }
 
+static core_str_t kinds_led(void *context, core_str_t link) {
+    (void)context;
+    if (core_str_eq(link, core_str_from_cstr("night:20812"))) return core_str_from_cstr("/night/20812");
+    return core_str_eq(link, core_str_from_cstr("night:2")) ? core_str_from_cstr("/\xff") : (core_str_t){0};
+}
+
+static const char *kinds_way(const char *link) {
+    rows builder = kinds_begin();
+    rows_words words = {.place = kinds_words, .capacity = sizeof kinds_words, .shown = kinds_plain,
+                        .broken = core_str_from_cstr("(broken)"), .led = kinds_led};
+    json_writer_t writer;
+    rows_place place = {0};
+    rows_data data;
+    rows_text_data(&builder, KEY_LINK, core_str_from_cstr(link));
+    if (!rows_data_open(&data, kinds_tail, builder.used, &kinds_table) || !rows_data_next(&data, &place)) return "not opened";
+    if (!core_buf_init(&kinds_buffer, kinds_text, sizeof kinds_text) || !json_w_init(&writer, &kinds_buffer)) return "no writer";
+    return rows_data_write(&data, place, &words, &writer) ? core_buf_cstr(&kinds_buffer) : "not written";
+}
+
+static void t_a_link_becomes_what_the_caller_says(ctest_t *test) {
+    CHECK_EQ_STR(test, kinds_way("night:20812"), "{\"thing\":\"/night/20812\"}");
+    CHECK_EQ_STR(test, kinds_way("night:1"), "{\"thing\":\"(broken)\"}");
+    CHECK_EQ_STR(test, kinds_way("night:2"), "{\"thing\":\"(broken)\"}");
+    CHECK_EQ_STR(test, kinds_way("/night/20812"), "{\"thing\":\"(broken)\"}");
+}
+
+static void t_only_a_link_leads_to_a_thing(ctest_t *test) {
+    rows_field column = kinds_columns[KINDS_COLUMNS - 1];
+    const rows_table table = {.columns = &column, .shape = 1, .column_count = 1};
+    column.thing = "night";
+    CHECK(test, rows_table_sound(&table));
+    column.thing = "Night";
+    CHECK(test, !rows_table_sound(&table));
+    column.thing = "night";
+    column.kind = ROWS_COLUMN_STATE;
+    CHECK(test, !rows_table_sound(&table));
+}
+
 CTEST_SUITE("rows_kinds", {"each_kind_there_and_back", t_each_kind_there_and_back},
             {"the_cells_of_a_reply_fit_the_new_kinds_too", t_the_cells_of_a_reply_fit_the_new_kinds_too},
             {"signed_and_money_cells_have_their_own_bytes", t_signed_and_money_cells_have_their_own_bytes},
@@ -196,4 +234,6 @@ CTEST_SUITE("rows_kinds", {"each_kind_there_and_back", t_each_kind_there_and_bac
             {"a_number_a_browser_would_round_is_the_mark", t_a_number_a_browser_would_round_is_the_mark},
             {"a_clock_has_minutes_0_to_1439", t_a_clock_has_minutes_0_to_1439},
             {"a_link_is_a_thing_and_an_id", t_a_link_is_a_thing_and_an_id},
-            {"the_callers_words_stand_for_a_number", t_the_callers_words_stand_for_a_number})
+            {"the_callers_words_stand_for_a_number", t_the_callers_words_stand_for_a_number},
+            {"a_link_becomes_what_the_caller_says", t_a_link_becomes_what_the_caller_says},
+            {"only_a_link_leads_to_a_thing", t_only_a_link_leads_to_a_thing})

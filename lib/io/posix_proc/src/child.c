@@ -61,12 +61,19 @@ static int64_t child_group_cwd(const pproc_child_args_t *args) {
     return pproc_error_of(args->sys->fchdir(args->sys_ctx, args->spec->cwd_fd));
 }
 
-static int64_t child_stdio(const pproc_child_args_t *args) {
-    int64_t null_fd = args->sys->open(args->sys_ctx, "/dev/null", O_RDONLY, 0);
-    if (null_fd < 0) {
-        return pproc_error_of(null_fd);
+static int64_t child_input(const pproc_child_args_t *args) {
+    int64_t source = args->in_read;
+    if (source < 0) {
+        source = args->sys->open(args->sys_ctx, "/dev/null", O_RDONLY, 0);
     }
-    int64_t error = pproc_error_of(args->sys->dup2(args->sys_ctx, null_fd, 0));
+    if (source < 0) {
+        return pproc_error_of(source);
+    }
+    return pproc_error_of(args->sys->dup2(args->sys_ctx, source, 0));
+}
+
+static int64_t child_stdio(const pproc_child_args_t *args) {
+    int64_t error = child_input(args);
     if (error == 0) {
         error = pproc_error_of(args->sys->dup2(args->sys_ctx, args->out_write, 1));
     }

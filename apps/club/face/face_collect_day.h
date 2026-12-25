@@ -1,0 +1,48 @@
+#ifndef APPS_CLUB_FACE_FACE_COLLECT_DAY_H
+#define APPS_CLUB_FACE_FACE_COLLECT_DAY_H
+
+#include <stdbool.h>
+#include <stddef.h>
+#include <stdint.h>
+
+#include "lib/base/core/str.h"
+#include "lib/fmt/jdom/jdom.h"
+#include "lib/view/face/face.h"
+#include "systems/venue/calendar/calendar_view/calendar_view.h"
+#include "systems/venue/staff/view_shifts/view_shifts.h"
+
+typedef struct face_day_scratch {
+    calendar_view_scratch calendar;
+    view_shifts_scratch shifts;
+    view_shifts_overlaps overlaps;
+} face_day_scratch;
+
+typedef struct face_day_from {
+    void *context;
+    const void *(*state)(void *context, const char *name, size_t bytes);
+    face_day_scratch *scratch;
+} face_day_from;
+
+typedef struct face_day_ask {
+    const face_look *look;
+    const json_value_t *arguments;
+    core_str_t after;
+    int64_t now_utc;
+    uint32_t person;
+    uint32_t rows;
+    bool tonight_drawn;
+    uint8_t reserved[7];
+} face_day_ask;
+
+typedef struct face_day_answer {
+    unsigned char *place;
+    uint32_t capacity;
+    uint32_t bytes;
+    uint32_t before;
+    bool gone;
+    uint8_t reserved[3];
+} face_day_answer;
+
+bool face_collect_day(const face_day_from *from, const face_day_ask *ask, face_day_answer *answer);
+
+#endif

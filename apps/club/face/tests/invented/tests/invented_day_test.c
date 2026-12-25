@@ -117,13 +117,13 @@ static const char INVENTED_DAY_GOLDEN_MINE_TWO_OVERLAP[] =
     "\"id\":\"e1000000-0000-0000-0000-000000000003.1.1\",\"night\":20834,\"start\":1140,\"end\":1439,"
     "\"state\":\"planned\",\"overlap\":true,\"to\":\"night:2027-01-16\","
     "\"work_words\":\"You work: Bar, 19:00 to 23:59\","
-    "\"notes\":[{\"text\":\"This shift overlaps another one of yours.\"}]},"
+    "\"notes\":[{\"text\":\"Overlaps Next Plain Example, from 22:30.\"}]},"
     "{\"event\":\"e1000000-0000-0000-0000-000000000004\",\"title\":\"Next Plain Example\","
     "\"day_words\":\"Tomorrow, Sat 16 Jan\",\"time_words\":\"22:30 to 05:00\",\"position\":\"Bar\","
     "\"id\":\"e1000000-0000-0000-0000-000000000004.1.2\",\"night\":20834,\"start\":1350,\"end\":300,"
     "\"state\":\"planned\",\"overlap\":true,\"to\":\"night:2027-01-16\","
     "\"work_words\":\"You work: Bar, 22:30 to 05:00\","
-    "\"notes\":[{\"text\":\"This shift overlaps another one of yours.\"}]}]";
+    "\"notes\":[{\"text\":\"Overlaps Next Sold Out Example, until 23:59.\"}]}]";
 
 static const char INVENTED_DAY_GOLDEN_MINE_TWO_ALL[] =
     "[{\"event\":\"e1000000-0000-0000-0000-000000000002\",\"title\":\"Tonight Example\","
@@ -136,13 +136,13 @@ static const char INVENTED_DAY_GOLDEN_MINE_TWO_ALL[] =
     "\"id\":\"e1000000-0000-0000-0000-000000000003.1.1\",\"night\":20834,\"start\":1140,\"end\":1439,"
     "\"state\":\"planned\",\"overlap\":true,\"to\":\"night:2027-01-16\","
     "\"work_words\":\"You work: Bar, 19:00 to 23:59\","
-    "\"notes\":[{\"text\":\"This shift overlaps another one of yours.\"}]},"
+    "\"notes\":[{\"text\":\"Overlaps Next Plain Example, from 22:30.\"}]},"
     "{\"event\":\"e1000000-0000-0000-0000-000000000004\",\"title\":\"Next Plain Example\","
     "\"day_words\":\"Tomorrow, Sat 16 Jan\",\"time_words\":\"22:30 to 05:00\",\"position\":\"Bar\","
     "\"id\":\"e1000000-0000-0000-0000-000000000004.1.2\",\"night\":20834,\"start\":1350,\"end\":300,"
     "\"state\":\"planned\",\"overlap\":true,\"to\":\"night:2027-01-16\","
     "\"work_words\":\"You work: Bar, 22:30 to 05:00\","
-    "\"notes\":[{\"text\":\"This shift overlaps another one of yours.\"}]}]";
+    "\"notes\":[{\"text\":\"Overlaps Next Sold Out Example, until 23:59.\"}]}]";
 
 static void invented_day_golden_nights(ctest_t *test) {
     CHECK(test, invented_day_kit_load(&invented_day_main, INVENTED_SHORT));

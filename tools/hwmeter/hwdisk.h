@@ -47,6 +47,7 @@ typedef struct hwdisk_shot {
 } hwdisk_shot;
 
 void hwdisk_read(hwread *reader, const hwlevel_set *set, const hwdisk_folders *folders, hwdisk_shot *shot);
+void hwdisk_read_counters(hwread *reader, const hwlevel_set *set, const hwdisk_shot *before, hwdisk_shot *shot);
 void hwdisk_fill(const hwdisk_shot *before, const hwdisk_shot *after, hwline *line);
 
 #endif

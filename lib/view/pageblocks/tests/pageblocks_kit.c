@@ -14,10 +14,10 @@ static char kit_blocks_lines[PAGEBLOCKS_LINES_BYTES];
 static blocks_kit kit_one;
 
 static const pageaddress_row kit_addresses[] = {
-    {.name = "/", .pattern = "/", .title = "Today", .thing = "a day", .area = 0, .takes = 1 << PAGEADDRESS_AFTER},
-    {.name = "/night/{night}", .pattern = "/night/{night}", .parent = "/", .title = "Day", .thing = "a day", .takes = 1 << PAGEADDRESS_AFTER},
-    {.name = "/night/{night}/seal", .pattern = "/night/{night}/seal", .parent = "/night/{night}", .title = "Seal", .thing = "a day"},
-    {.name = "/loans", .pattern = "/loans", .parent = "/", .title = "Loans", .thing = "a loan", .takes = 1 << PAGEADDRESS_AFTER},
+    {.name = "/", .pattern = "/", .title = "Today", .thing = "today", .area = 0, .takes = 1 << PAGEADDRESS_AFTER},
+    {.name = "/night/{night}", .pattern = "/night/{night}", .parent = "/", .title = "Day", .thing = "night", .takes = 1 << PAGEADDRESS_AFTER},
+    {.name = "/night/{night}/seal", .pattern = "/night/{night}/seal", .parent = "/night/{night}", .title = "Seal", .thing = "seal"},
+    {.name = "/loans", .pattern = "/loans", .parent = "/", .title = "Loans", .thing = "loans", .takes = 1 << PAGEADDRESS_AFTER},
 };
 static const may_area kit_area_rows[BLOCKS_AREAS] = {
     {.number = BLOCKS_SHELVES, .armed = 1, .name = "shelves", .says = "Shelves", .no_see = "no", .no_change = "no"},
@@ -115,6 +115,13 @@ static bool kit_opened(void *context, const pageblocks_ask *ask, const pageblock
     return kit->opens;
 }
 
+static bool kit_leads(void *context, const pageblocks_ask *ask, const pageaddress_row *page) {
+    blocks_kit *kit = context;
+    kit->led++;
+    if (ask->asking->person->person != kit->person.person) return false;
+    return kit->closed == NULL || strcmp(kit->closed, page->name) != 0;
+}
+
 static bool kit_now(void *context, const pageblocks_ask *ask, pageblocks_moment *moment) {
     const blocks_kit *kit = context;
     if (ask->asking == NULL || kit->nobody) return false;
@@ -164,7 +171,7 @@ blocks_kit *blocks_kit_begin(void) {
     kit->asking = (may_asking){.person = &kit->person, .now_s = KIT_NOW, .caller = CALL_CALLER_PERSON, .door = MAY_DOOR_PAGE};
     kit->ask = (pageblocks_ask){.asking = &kit->asking, .address = core_str_from_cstr("/"), .now_utc = KIT_NOW, .wide = 900};
     kit->asks = (pageblocks_asks){.context = kit, .rules = &kit->rules, .plan = kit_plan, .read = kit_answer, .opened = kit_opened, .late = kit_late,
-                                  .now = kit_now};
+                                  .now = kit_now, .leads = kit_leads};
     kit->value = (pageblocks_value){.name = core_str_from_cstr("night"), .value = core_str_from_cstr("2025-12-26")};
     kit->late_after = BLOCKS_STEPS_MAX;
     kit->opens = true;
@@ -180,7 +187,8 @@ blocks_kit *blocks_kit_begin(void) {
 
 void blocks_kit_block(blocks_kit *kit, uint32_t part) {
     static const char *const keys[] = {"b1", "b2", "b3", "b4", "b5", "b6", "b7", "b8", "b9", "b10", "b11", "b12", "b13"};
-    static const char *const titles[PART_COUNT] = {"Next", "Loans", "Team", "All of it", "One case", "That night", "Wide", "So many", "Joined", "Outside"};
+    static const char *const titles[PART_COUNT] = {"Next", "Loans", "Team", "All of it", "One case", "That night", "Wide",
+                                                   "Ways", "Both", "So many", "Joined", "Outside"};
     kit->blocks[kit->block_count] = (pageblocks_block){.bound = &kit->bounds[part], .key = core_str_from_cstr(keys[kit->block_count]),
                                                        .title = core_str_from_cstr(titles[part])};
     kit->block_count++;
@@ -226,6 +234,7 @@ bool blocks_kit_start(blocks_kit *kit) {
     kit->steps = 0;
     kit->most_calls = 0;
     kit->waits = 0;
+    kit->cut = false;
     return look != NULL && pageblocks_begin(look, &kit->ask, &kit->asks);
 }
 
@@ -239,6 +248,7 @@ pageblocks_turn blocks_kit_step(blocks_kit *kit) {
     uint32_t before = kit_calls(kit);
     pageblocks_turn turn = pageblocks_step(&kit_blocks, &kit->lines);
     uint32_t calls = kit_calls(kit) - before;
+    kit->cut = kit->cut || kit_blocks.slots[0].cut;
     if (calls > kit->most_calls) kit->most_calls = calls;
     if (turn == PAGEBLOCKS_WAITS) {
         kit->waits++;

@@ -6,6 +6,7 @@ c_library(
         "src/night_emit.c",
         "src/night_join.c",
         "src/night_read.c",
+        "src/night_running.c",
         "src/night_table.c",
     ],
     headers = [
@@ -14,6 +15,7 @@ c_library(
     ],
     deps = [
         "//lib/base/core:core",
+        "//lib/view/words:words",
         "//systems/venue/calendar/calendar_view:calendar_view",
         "//systems/venue/staff/view_shifts:view_shifts",
     ],
@@ -64,6 +66,12 @@ c_test(
 c_test(
     name = "night_limits_test",
     srcs = ["tests/night_limits_test.c"],
+    deps = [":night_kit"],
+)
+
+c_test(
+    name = "night_running_test",
+    srcs = ["tests/night_running_test.c"],
     deps = [":night_kit"],
 )
 

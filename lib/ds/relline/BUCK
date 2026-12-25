@@ -1,0 +1,34 @@
+load("@gate//rules:c.bzl", "c_fuzz", "c_library", "c_test")
+
+c_library(
+    name = "relline",
+    srcs = [
+        "src/relline_between.c",
+        "src/relline_cut.c",
+        "src/relline_rows.c",
+    ],
+    headers = [
+        "relline.h",
+        "src/relline_internal.h",
+    ],
+    visibility = ["PUBLIC"],
+)
+
+c_library(
+    name = "relline_kit",
+    srcs = ["tests/relline_kit.c"],
+    headers = ["tests/relline_kit.h"],
+    exported_deps = [":relline"],
+)
+
+c_test(name = "relline_cut_test", srcs = ["tests/relline_cut_test.c"], deps = [":relline_kit"])
+
+c_test(name = "relline_repair_test", srcs = ["tests/relline_repair_test.c"], deps = [":relline_kit"])
+
+c_test(name = "relline_between_test", srcs = ["tests/relline_between_test.c"], deps = [":relline_kit"])
+
+c_test(name = "relline_limits_test", srcs = ["tests/relline_limits_test.c"], deps = [":relline_kit"])
+
+c_test(name = "relline_refusal_test", srcs = ["tests/relline_refusal_test.c"], deps = [":relline_kit"])
+
+c_fuzz(name = "relline_fuzz", srcs = ["tests/relline_fuzz.c"], deps = [":relline"])

@@ -55,6 +55,8 @@ enum {
     VIEW_SHIFTS_MINE_NIGHTS = 62
 };
 
+enum { VIEW_SHIFTS_EARLIER_NONE = 0, VIEW_SHIFTS_EARLIER_RUNNING = 1, VIEW_SHIFTS_EARLIER_UNTOLD = 2 };
+
 typedef struct view_shifts_scratch {
     shifts_event events[VIEW_SHIFTS_EVENTS_CAP];
     shifts_person_shift mine[VIEW_SHIFTS_MINE_CAP];
@@ -87,6 +89,8 @@ typedef struct view_shifts_mine_read {
     int32_t from_night;
     int32_t to_night;
     view_shifts_overlaps *overlaps;
+    uint8_t earlier;
+    uint8_t reserved[7];
 } view_shifts_mine_read;
 
 extern const rows_table view_shifts_mine_table;
