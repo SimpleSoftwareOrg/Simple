@@ -64,22 +64,61 @@ static knowhow_columns_article knowhow_columns_test_base_article(void) {
                                      .changed_day = knowhow_columns_today(columns_base_us)};
 }
 
+typedef struct knowhow_columns_test_state_want {
+    const char *key_col;
+    const char *words_col;
+    const char *want_key;
+    const char *want_words;
+} knowhow_columns_test_state_want;
+
+static bool knowhow_columns_test_key_char(char letter) {
+    if (letter >= 'a' && letter <= 'z') return true;
+    if (letter >= '0' && letter <= '9') return true;
+    return letter == '_';
+}
+
+static bool knowhow_columns_test_key_valid(core_str_t key) {
+    if (key.ptr == NULL || key.len == 0u) return false;
+    if (key.ptr[0] < 'a' || key.ptr[0] > 'z') return false;
+    for (size_t pos = 1; pos < key.len; pos++) {
+        if (!knowhow_columns_test_key_char(key.ptr[pos])) return false;
+    }
+    return true;
+}
+
+static void knowhow_columns_test_check_pair(ctest_t *test, const rows_data *data, rows_place place,
+                                            knowhow_columns_test_state_want want) {
+    core_str_t key = knowhow_columns_test_cell(data, place, want.key_col);
+    core_str_t words = knowhow_columns_test_cell(data, place, want.words_col);
+    CHECK(test, (key.ptr != NULL) == (words.ptr != NULL));
+    if (want.want_key == NULL) {
+        CHECK(test, key.ptr == NULL && words.ptr == NULL);
+        return;
+    }
+    CHECK(test, knowhow_columns_test_key_valid(key));
+    CHECK(test, key.ptr != NULL && core_str_eq(key, core_str_from_cstr(want.want_key)));
+    CHECK(test, words.ptr != NULL && core_str_eq(words, core_str_from_cstr(want.want_words)));
+}
+
 static void knowhow_columns_test_check_list_meta(ctest_t *test) {
-    static const char *const list_names[11] = {"id", "open", "title", "tags", "access", "changed", "by", "version", "check", "read", "for_whom"};
-    static const char *const list_labels[11] = {"Number", "Open", "Article", "Tags", "For", "Changed", "By", "Version", "Checked", "Reading",
-                                                "Required for"};
-    static const uint8_t list_kinds[11] = {2, 11, 1, 1, 10, 7, 1, 5, 10, 10, 1};
-    static const uint8_t list_ranks[11] = {3, 1, 1, 2, 2, 2, 3, 3, 2, 1, 1};
-    static const uint8_t list_classes[11] = {1, 1, 1, 1, 1, 1, 2, 1, 1, 1, 1};
+    static const char *const list_names[14] = {"id", "open", "title", "tags", "access", "access_words", "changed", "by", "version",
+                                               "check", "check_words", "read", "read_words", "for_whom"};
+    static const char *const list_labels[14] = {"Number", "Open", "Article", "Tags", "For", "For", "Changed", "By", "Version",
+                                                "Checked", "Checked", "Reading", "Reading", "Required for"};
+    static const uint8_t list_kinds[14] = {2, 11, 1, 1, 10, 1, 7, 1, 5, 10, 1, 10, 1, 1};
+    static const uint8_t list_ranks[14] = {3, 1, 1, 2, 2, 2, 2, 3, 3, 2, 2, 1, 1, 1};
+    static const uint8_t list_classes[14] = {1, 1, 1, 1, 1, 1, 1, 2, 1, 1, 1, 1, 1, 1};
+    static const uint8_t list_words_of[14] = {0, 0, 0, 0, 0, 5, 0, 0, 0, 0, 9, 0, 10, 0};
     CHECK(test, rows_table_sound(&knowhow_columns_list_table) && rows_table_told(&knowhow_columns_list_table));
-    CHECK_EQ_U64(test, knowhow_columns_list_table.column_count, 11);
-    for (uint32_t idx = 0; idx < 11u; idx++) {
+    CHECK_EQ_U64(test, knowhow_columns_list_table.column_count, 14);
+    for (uint32_t idx = 0; idx < 14u; idx++) {
         const rows_field *col = &knowhow_columns_list_table.columns[idx];
         CHECK_EQ_STR(test, col->name, list_names[idx]);
         CHECK_EQ_STR(test, col->label, list_labels[idx]);
         CHECK_EQ_U64(test, col->kind, list_kinds[idx]);
         CHECK_EQ_U64(test, col->rank, list_ranks[idx]);
         CHECK_EQ_U64(test, col->class, list_classes[idx]);
+        CHECK_EQ_U64(test, col->words_of, list_words_of[idx]);
     }
 }
 
@@ -116,45 +155,44 @@ static void knowhow_columns_test_all_flags_off(ctest_t *test) {
     rows_place place = {0};
     CHECK(test, knowhow_columns_test_run_article(&row, &data, &place));
     knowhow_columns_test_check_base_off(test, &data, place);
+    knowhow_columns_test_check_pair(test, &data, place, (knowhow_columns_test_state_want){"access", "access_words", "staff", "Staff"});
     CHECK(test, knowhow_columns_test_cell(&data, place, "tags").ptr == NULL);
-    CHECK(test, knowhow_columns_test_cell(&data, place, "check").ptr == NULL);
-    CHECK(test, knowhow_columns_test_cell(&data, place, "read").ptr == NULL);
+    knowhow_columns_test_check_pair(test, &data, place, (knowhow_columns_test_state_want){"check", "check_words", NULL, NULL});
+    knowhow_columns_test_check_pair(test, &data, place, (knowhow_columns_test_state_want){"read", "read_words", NULL, NULL});
     CHECK(test, knowhow_columns_test_cell(&data, place, "for_whom").ptr == NULL);
+}
+
+static void knowhow_columns_test_check_state_row(ctest_t *test, const knowhow_columns_article *row,
+                                                 knowhow_columns_test_state_want want) {
+    rows_data data;
+    rows_place place = {0};
+    CHECK(test, knowhow_columns_test_run_article(row, &data, &place));
+    knowhow_columns_test_check_pair(test, &data, place, want);
 }
 
 static void knowhow_columns_test_flag_access_and_check(ctest_t *test) {
     knowhow_columns_article row = knowhow_columns_test_base_article();
-    rows_data data;
-    rows_place place = {0};
+    knowhow_columns_test_state_want stale = {"check", "check_words", "not_checked", "Not checked for 180 days"};
     row.owners_only = 1;
-    CHECK(test, knowhow_columns_test_run_article(&row, &data, &place));
-    CHECK(test, knowhow_columns_test_cell_is(&data, place, "access", "owners only"));
+    knowhow_columns_test_check_state_row(test, &row, (knowhow_columns_test_state_want){"access", "access_words", "owners_only", "Owners only"});
     row = knowhow_columns_test_base_article();
     row.checked = 1;
-    CHECK(test, knowhow_columns_test_run_article(&row, &data, &place));
-    CHECK(test, knowhow_columns_test_cell_is(&data, place, "check", "checked"));
+    knowhow_columns_test_check_state_row(test, &row, (knowhow_columns_test_state_want){"check", "check_words", "checked", "Checked"});
     row.stale = 1;
-    CHECK(test, knowhow_columns_test_run_article(&row, &data, &place));
-    CHECK(test, knowhow_columns_test_cell_is(&data, place, "check", "not checked for 180 days"));
+    knowhow_columns_test_check_state_row(test, &row, stale);
     row = knowhow_columns_test_base_article();
     row.stale = 1;
-    CHECK(test, knowhow_columns_test_run_article(&row, &data, &place));
-    CHECK(test, knowhow_columns_test_cell_is(&data, place, "check", "not checked for 180 days"));
+    knowhow_columns_test_check_state_row(test, &row, stale);
 }
 
 static void knowhow_columns_test_flag_read(ctest_t *test) {
     knowhow_columns_article row = knowhow_columns_test_base_article();
-    rows_data data;
-    rows_place place = {0};
     row.read = 1;
-    CHECK(test, knowhow_columns_test_run_article(&row, &data, &place));
-    CHECK(test, knowhow_columns_test_cell(&data, place, "read").ptr == NULL);
+    knowhow_columns_test_check_state_row(test, &row, (knowhow_columns_test_state_want){"read", "read_words", NULL, NULL});
     row.asked = 1;
-    CHECK(test, knowhow_columns_test_run_article(&row, &data, &place));
-    CHECK(test, knowhow_columns_test_cell_is(&data, place, "read", "read"));
+    knowhow_columns_test_check_state_row(test, &row, (knowhow_columns_test_state_want){"read", "read_words", "read", "Read"});
     row.read = 0;
-    CHECK(test, knowhow_columns_test_run_article(&row, &data, &place));
-    CHECK(test, knowhow_columns_test_cell_is(&data, place, "read", "must read"));
+    knowhow_columns_test_check_state_row(test, &row, (knowhow_columns_test_state_want){"read", "read_words", "must_read", "Must read"});
 }
 
 static bool knowhow_columns_test_whom_is(const knowhow_columns_article *row, const char *want) {
