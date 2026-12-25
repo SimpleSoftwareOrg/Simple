@@ -14,8 +14,8 @@ int LLVMFuzzerTestOneInput(const uint8_t *data, size_t size) {
     if (length > 0) memcpy(address_fuzz_text, data, length);
     address_fuzz_text[length] = '\0';
     const char *said = screendoc_kit_source(&screendoc_kit_address_rules, address_fuzz_text);
-    if (screendoc_kit_holds(said, "do not fit") || screendoc_kit_holds(said, "reasons differ")) abort();
+    if (screendoc_kit_broke(said)) abort();
     said = screendoc_kit_button(&screendoc_kit_address_rules, address_fuzz_text);
-    if (screendoc_kit_holds(said, "do not fit") || screendoc_kit_holds(said, "reasons differ")) abort();
+    if (screendoc_kit_broke(said)) abort();
     return 0;
 }

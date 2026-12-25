@@ -192,6 +192,12 @@ static bool address_parameters_sound(const screendoc_parameter *parameters, uint
     return screendoc_rules_sound(&rules);
 }
 
+static void t_words_of_a_document_are_no_error_of_the_kit(ctest_t *test) {
+    const char *said = screendoc_kit_source(&screendoc_kit_address_rules, "\"do not fit\":\"\"");
+    CHECK(test, screendoc_kit_holds(said, "do not fit") && !screendoc_kit_broke(said));
+    CHECK(test, screendoc_kit_broke("the reasons do not fit") && screendoc_kit_broke("the answer and the reasons differ"));
+}
+
 static void t_unsound_values_of_the_address_are_noticed(ctest_t *test) {
     static const screendoc_parameter nine[] = {{.name = "a"}, {.name = "b"}, {.name = "c"}, {.name = "d"}, {.name = "e"},
                                                {.name = "f"}, {.name = "g"}, {.name = "h"}, {.name = "i"}};
@@ -235,5 +241,6 @@ CTEST_SUITE("screendoc_address", {"a_night_is_a_real_day_as_text", t_a_night_is_
             {"moves_are_refused_where_the_rules_do_not_allow_them", t_moves_are_refused_where_the_rules_do_not_allow_them},
             {"an_argument_has_at_most_sixteen_choices", t_an_argument_has_at_most_sixteen_choices},
             {"an_unsound_argument_is_noticed", t_an_unsound_argument_is_noticed},
+            {"words_of_a_document_are_no_error_of_the_kit", t_words_of_a_document_are_no_error_of_the_kit},
             {"unsound_values_of_the_address_are_noticed", t_unsound_values_of_the_address_are_noticed},
             {"no_action_may_take_the_name_of_a_move", t_no_action_may_take_the_name_of_a_move})
