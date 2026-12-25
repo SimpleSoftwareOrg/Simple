@@ -126,7 +126,8 @@ when the end is above the start.
 
 `calendar_view_upcoming_collect` writes the rows of `calendar.upcoming` for a screen (`lib/view/rows`, "Rows as data"); the
 columns are `calendar_view_upcoming_table`: `event`, `id`, `title`, `day_words` ("Tonight, 22:00", "Tomorrow, 22:00", "Sun 6 Dec, 23:00") and
-`start`, the hour alone ("22:00") for a list whose heading already says the day. Both are venue time. `id` is the
+`start`, the hour alone ("22:00") for a list whose heading already says the day; a night that still runs and began on an earlier day than the one
+shown has "since 22:00" there, so that it is told from the one of the coming evening. Both are venue time. `id` is the
 event's id as text once more, under the name that the frame of a page looks for. It writes at most `rows` (1 to 50) of them, in the order of
 `list_upcoming_events`, and counts the rest.
 

@@ -23,6 +23,17 @@ static words_span calendar_view_span(const venue_calendar_entry *entry) {
     return (words_span){.start_utc = entry->core.start_utc, .end_utc = entry->core.end_utc};
 }
 
+static void calendar_view_data_start(rows *builder, int64_t now_utc, words_span span, core_str_t start) {
+    char place[UPCOMING_TEXT_BYTES];
+    core_buf_t words;
+    int32_t first = words_shown_day(span.start_utc, VENUE_CALENDAR_UTC_OFFSET_S);
+    bool before = first < words_span_day(span, now_utc, VENUE_CALENDAR_UTC_OFFSET_S);
+    (void)core_buf_init(&words, place, sizeof place);
+    core_buf_put_str(&words, core_str_from_cstr(before ? "since " : ""));
+    core_buf_put_str(&words, start);
+    rows_text_data(builder, CALENDAR_VIEW_KEY_START, core_buf_str(&words));
+}
+
 static void calendar_view_data_day(rows *builder, int64_t now_utc, words_span span) {
     char place[UPCOMING_TEXT_BYTES];
     char day[WORDS_DAY_BYTES];
@@ -40,7 +51,7 @@ static void calendar_view_data_day(rows *builder, int64_t now_utc, words_span sp
     core_str_t start = {clock, words_clock_text(span.start_utc, VENUE_CALENDAR_UTC_OFFSET_S, clock, sizeof clock)};
     core_buf_put_str(&words, start);
     rows_text_data(builder, CALENDAR_VIEW_KEY_DAY_WORDS, core_buf_str(&words));
-    rows_text_data(builder, CALENDAR_VIEW_KEY_START, start);
+    calendar_view_data_start(builder, now_utc, span, start);
 }
 
 static void calendar_view_put_upcoming_row(rows *builder, int64_t now_utc, const venue_calendar_entry *entry) {

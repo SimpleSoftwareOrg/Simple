@@ -222,6 +222,33 @@ static void t_the_start_is_the_hour_alone_in_venue_time(ctest_t *test) {
     }
 }
 
+static bool upcoming_says_start(const char *now, const char *start) {
+    const char *shown = strstr(upcoming_block(CALENDAR_VIEW_THIS_DAY, now), "\"start\":\"");
+    return shown != NULL && strncmp(shown + 9, start, strlen(start)) == 0;
+}
+
+static void t_a_night_of_an_earlier_day_says_since_when_it_runs(ctest_t *test) {
+    CHECK(test, upcoming_one("2026-12-31 22:00:00", "2027-01-01 09:00:00"));
+    CHECK(test, upcoming_says_start("2026-12-31 21:59:59", "\"22:00\"") && upcoming_says_start("2027-01-01 00:00:00", "\"22:00\""));
+    CHECK(test, upcoming_says_start("2027-01-01 06:59:59", "\"22:00\""));
+    CHECK(test, upcoming_says_start("2027-01-01 07:00:00", "\"since 22:00\""));
+    CHECK(test, upcoming_says_start("2027-01-01 08:59:59", "\"since 22:00\""));
+    CHECK_EQ_STR(test, upcoming_block(CALENDAR_VIEW_THIS_DAY, "2027-01-01 09:00:00"), NOT_THERE);
+}
+
+static void t_two_nights_at_the_same_hour_are_told_apart(ctest_t *test) {
+    const char *shown;
+    CHECK(test, vb_standard());
+    CHECK(test, vb_published(1, upcoming_local("2026-12-31 22:00:00"), upcoming_local("2027-01-01 09:00:00"), "Old year"));
+    CHECK(test, vb_published(2, upcoming_local("2027-01-01 22:00:00"), upcoming_local("2027-01-02 05:00:00"), "New year"));
+    CHECK(test, calendar_view_vb_publish() == EVTEST_OK);
+    shown = upcoming_block(CALENDAR_VIEW_THIS_DAY, "2027-01-01 08:00:00");
+    CHECK(test, strstr(shown, "\"title\":\"Old year\",\"day_words\":\"Tonight, 22:00\",\"start\":\"since 22:00\"") != NULL);
+    CHECK(test, strstr(shown, "\"title\":\"New year\",\"day_words\":\"Tonight, 22:00\",\"start\":\"22:00\"") != NULL);
+    shown = upcoming_block(CALENDAR_VIEW_THIS_DAY, "2027-01-01 09:00:00");
+    CHECK(test, strstr(shown, "Old year") == NULL && strstr(shown, "\"start\":\"22:00\"") != NULL);
+}
+
 static void t_a_night_belongs_to_tonight_until_it_ends(ctest_t *test) {
     static const upcoming_case cases[] = {
         {"2026-12-25 22:00:00", "2026-12-26 09:00:00", "2026-12-25 06:59:59", NULL, "\"Tomorrow, 22:00\""},
@@ -434,6 +461,8 @@ CTEST_SUITE("calendar_view_upcoming_rows", {"the_text_of_upcoming_is_unchanged",
             {"an_evening_of_the_day_is_tonight", t_an_evening_of_the_day_is_tonight},
             {"this_day_and_the_later_ones_come_apart", t_this_day_and_the_later_ones_come_apart},
             {"the_start_is_the_hour_alone_in_venue_time", t_the_start_is_the_hour_alone_in_venue_time},
+            {"a_night_of_an_earlier_day_says_since_when_it_runs", t_a_night_of_an_earlier_day_says_since_when_it_runs},
+            {"two_nights_at_the_same_hour_are_told_apart", t_two_nights_at_the_same_hour_are_told_apart},
             {"a_night_belongs_to_tonight_until_it_ends", t_a_night_belongs_to_tonight_until_it_ends},
             {"a_start_belongs_to_its_own_day_from_seven_on", t_a_start_belongs_to_its_own_day_from_seven_on},
             {"midnight_does_not_part_a_night", t_midnight_does_not_part_a_night},
