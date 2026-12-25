@@ -2,7 +2,7 @@
 
 #include "apps/club/face/mine/mine.h"
 #include "apps/club/face/night/night.h"
-#include "systems/house/knowhow/knowhow_columns/knowhow_columns.h"
+#include "systems/house/knowhow/knowhow_keep/knowhow_keep.h"
 #include "systems/money/pos/view_categories/view_categories.h"
 #include "systems/money/pos/view_products/view_products.h"
 #include "systems/trade/recipes/recipes_ask/recipes_ask.h"
@@ -45,8 +45,8 @@ static const screendoc_read pages_reads[PAGES_READS] = {
     {.name = "pos.product", .table = &view_products_page_table, .says = "name", .arguments = pages_product_asks, .argument_count = 1},
     {.name = "pos.check_changes", .table = &view_products_changes_table, .says = "name"},
     {.name = "recipes.get", .table = &recipes_ask_page_table, .says = "name", .arguments = pages_product_asks, .argument_count = 1},
-    {.name = "knowhow.list", .table = &knowhow_columns_page_table, .says = "title", .arguments = pages_knowhow_asks, .argument_count = 1},
-    {.name = "knowhow.get", .table = &knowhow_columns_page_table, .says = "title", .arguments = pages_article_asks, .argument_count = 1},
+    {.name = "knowhow.list", .table = &knowhow_keep_page_table, .says = "title", .arguments = pages_knowhow_asks, .argument_count = 1},
+    {.name = "knowhow.get", .table = &knowhow_keep_page_table, .says = "title", .arguments = pages_article_asks, .argument_count = 1},
     {.name = "club.night", .table = &night_table, .says = "day_words"},
     {.name = "club.shifts", .table = &mine_table, .says = "position"},
 };

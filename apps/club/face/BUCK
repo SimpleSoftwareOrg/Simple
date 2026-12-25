@@ -90,7 +90,7 @@ c_library(
     ],
     headers = ["looks.h"],
     deps = [
-        "//systems/house/knowhow/knowhow_columns:knowhow_columns",
+        "//systems/house/knowhow/knowhow_keep:knowhow_keep",
         "//systems/money/pos/view_categories:view_categories",
         "//systems/money/pos/view_products:view_products",
         "//systems/trade/recipes/recipes_ask:recipes_ask",
@@ -158,7 +158,7 @@ c_library(
     deps = [
         "//apps/club/face/mine:mine",
         "//apps/club/face/night:night",
-        "//systems/house/knowhow/knowhow_columns:knowhow_columns",
+        "//systems/house/knowhow/knowhow_keep:knowhow_keep",
         "//systems/money/pos/view_categories:view_categories",
         "//systems/money/pos/view_products:view_products",
         "//systems/trade/recipes/recipes_ask:recipes_ask",

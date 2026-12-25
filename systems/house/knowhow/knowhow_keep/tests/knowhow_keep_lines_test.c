@@ -92,7 +92,7 @@ static bool lines_look(core_str_t *onward, core_str_t *first) {
     *onward = (core_str_t){0};
     *first = (core_str_t){0};
     if (!knowhow_keep_article_collect(&read, lines_place, sizeof lines_place, &bytes)) return false;
-    if (!knowhow_world_open_clean(&knowhow_columns_page_table, lines_place, bytes, &data) || !rows_data_next(&data, &place)) return false;
+    if (!knowhow_world_open_clean(&knowhow_keep_page_table, lines_place, bytes, &data) || !rows_data_next(&data, &place)) return false;
     const json_value_t *root = lines_written(&data, place);
     if (root == NULL || !lines_kept(root)) return false;
     lines_way(root, "Read on", onward);

@@ -161,6 +161,7 @@ _Static_assert(sizeof(knowhow_receipt) == KNOWHOW_KEEP_RECEIPT_BYTES, "a receipt
 _Static_assert(sizeof(knowhow_receipts) == KNOWHOW_KEEP_RECEIPTS_BYTES, "knowhow.receipts is 8,464 bytes");
 
 extern const ev_module knowhow_keep_module;
+extern const rows_table knowhow_keep_page_table;
 
 bool knowhow_keep_accepts(const knowhow_article_set *event, uint32_t tail_bytes);
 uint32_t knowhow_keep_total(const uint16_t *sizes);

@@ -40,7 +40,7 @@ static void knowhow_seen_test_must_read(ctest_t *test) {
     read = knowhow_world_read(&link_world, KNOWHOW_WORLD_STAFF, 0, 10);
     read.to_read = true;
     CHECK(test, knowhow_keep_list_collect(&read, link_buf, sizeof link_buf, &bytes));
-    CHECK(test, knowhow_world_open_clean(&knowhow_columns_page_table, link_buf, bytes, &data));
+    CHECK(test, knowhow_world_open_clean(&knowhow_keep_page_table, link_buf, bytes, &data));
     CHECK(test, rows_data_next(&data, &place) && knowhow_world_cell_is(&data, place, "id", "11"));
     CHECK(test, rows_data_next(&data, &place) && knowhow_world_cell_is(&data, place, "id", "13"));
     CHECK(test, !rows_data_next(&data, &place));
@@ -141,7 +141,7 @@ static void knowhow_seen_test_check_missing_in_list(ctest_t *test) {
     CHECK(test, knowhow_keep_article_collect(&read, link_buf, sizeof link_buf, &bytes));
     CHECK(test, knowhow_world_contains(link_buf, bytes, "(text not available)"));
     CHECK(test, knowhow_keep_list_collect(&read, link_buf, sizeof link_buf, &bytes));
-    CHECK(test, knowhow_world_open_clean(&knowhow_columns_page_table, link_buf, bytes, &data));
+    CHECK(test, knowhow_world_open_clean(&knowhow_keep_page_table, link_buf, bytes, &data));
     CHECK(test, rows_data_next(&data, &place));
     CHECK(test, knowhow_world_cell_is(&data, place, "id", "10"));
     CHECK(test, rows_data_next(&data, &place));
@@ -167,7 +167,7 @@ static void knowhow_seen_test_targets_and_missing_text(ctest_t *test) {
     knowhow_seen_test_seed_targets();
     read = knowhow_world_read(&link_world, KNOWHOW_WORLD_STAFF, 10, 10);
     CHECK(test, knowhow_keep_article_collect(&read, link_buf, sizeof link_buf, &bytes));
-    CHECK(test, knowhow_world_open_clean(&knowhow_columns_page_table, link_buf, bytes, &data));
+    CHECK(test, knowhow_world_open_clean(&knowhow_keep_page_table, link_buf, bytes, &data));
     CHECK(test, !knowhow_world_contains(link_buf, bytes, "ZQ-ONLY-OWNER"));
     CHECK(test, !knowhow_world_contains(link_buf, bytes, "999"));
     CHECK(test, !knowhow_world_contains(link_buf, bytes, "Old"));
@@ -217,7 +217,7 @@ static void knowhow_seen_test_piece_past_end_and_before(ctest_t *test) {
     read = knowhow_world_read(&link_world, KNOWHOW_WORLD_STAFF, 55, 10);
     read.line = 99;
     CHECK(test, knowhow_keep_article_collect(&read, link_buf, sizeof link_buf, &bytes));
-    CHECK(test, knowhow_world_open_clean(&knowhow_columns_page_table, link_buf, bytes, &data));
+    CHECK(test, knowhow_world_open_clean(&knowhow_keep_page_table, link_buf, bytes, &data));
     CHECK(test, rows_data_next(&data, &place));
     CHECK(test, !knowhow_world_contains(link_buf, bytes, "From the beginning") && !knowhow_world_contains(link_buf, bytes, "Read on"));
     CHECK(test, !knowhow_keep_list_before(&read, core_str_from_cstr("55"), &before) && before == 0u);
