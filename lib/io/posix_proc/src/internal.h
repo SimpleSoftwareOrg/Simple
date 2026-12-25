@@ -13,6 +13,7 @@ typedef struct pproc_child_args_t {
     int32_t out_write;
     int32_t err_write;
     int32_t error_write;
+    int32_t in_read;
 } pproc_child_args_t;
 
 void pproc_reset(pproc_t *proc);

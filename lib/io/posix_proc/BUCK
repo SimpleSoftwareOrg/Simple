@@ -64,3 +64,22 @@ c_test(
     srcs = ["tests/scan_real_test.c"],
     deps = [":posix_proc"],
 )
+
+c_test(
+    name = "input_test",
+    srcs = ["tests/input_test.c", "tests/kit.c"],
+    deps = [":posix_proc", ":testkit"],
+)
+
+c_library(
+    name = "input_real_sigkit",
+    srcs = ["os/tests/signal_kit.c"],
+    headers = ["os/tests/signal_kit.h"],
+    deps = [],
+)
+
+c_test(
+    name = "input_real_test",
+    srcs = ["tests/input_real_test.c"],
+    deps = [":posix_proc", ":input_real_sigkit"],
+)
