@@ -103,6 +103,12 @@ c_test(
 )
 
 c_test(
+    name = "recipes_ask_article_test",
+    srcs = ["tests/recipes_ask_article_test.c"],
+    deps = [":data_kit", "//lib/view/rows:rows"],
+)
+
+c_test(
     name = "recipes_ask_state_test",
     srcs = ["tests/recipes_ask_state_test.c"],
     deps = [":data_kit", "//lib/view/rows:rows"],

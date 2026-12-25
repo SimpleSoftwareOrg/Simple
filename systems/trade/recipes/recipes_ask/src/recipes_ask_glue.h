@@ -101,6 +101,8 @@ void recipes_ask_line(rows *builder, const char *literal);
 void recipes_ask_amount(rows *builder, int64_t milli);
 void recipes_ask_item_head(rows *builder, const recipes_book *book, uint32_t product);
 void recipes_ask_size_text(rows *builder, const trade_drain_size *size);
+core_str_t recipes_ask_article_name(const recipes_link *link);
+core_str_t recipes_ask_article_code(const recipes_link *link);
 void recipes_ask_stock_name(rows *builder, const recipes_book *book, uint32_t stock);
 void recipes_ask_part(rows *builder, const recipes_book *book, const trade_drain_part *part);
 void recipes_ask_parts(rows *builder, const recipes_book *book, const trade_drain_recipe *recipe);

@@ -74,7 +74,7 @@ Inner list `parts`, rows `PART` (`get` only, at most 8, in recipe order, includi
 | `id` | identity | Number | 3 | open | stock number as text | never |
 | `open` | link | Open | 1 | open | `product:<stock>` | no item with this number in the book |
 | `amount` | words | How much | 1 | open | `40 ml`, `2.5 pieces`, `1 piece`, or just the number without a known unit | never |
-| `name` | words | What | 1 | open | item name, `(no name)`, or `supplier article CODE` for a linked article without an item | never |
+| `name` | words | What | 1 | open | item name, `(no name)`, or, for a linked article without an item, its name and code (`House tonic (W-75)`) or `supplier article CODE` when the article has no name | never |
 | `pack` | words | Bottle or pack | 3 | open | size words from `recipes_book_pack`, or `no size` | never |
 | `amount_number` | words | Amount | 3 | open | amount in thousandths (`40`, `2.5`, `0.125`, `1`) | never |
 | `unit` | words | Unit | 3 | open | `ml` or `piece` | unit unknown |
@@ -96,6 +96,7 @@ continuation bytes at most `limit` steps (196 for summary). `list` iterates at m
 | `tests/recipes_ask_sold_test.c` | the drain of a night and a range, refunds, stock without a size or category, nights without sales, nights older than the ring, the missing list, a product its own article restocks, a supplier article as a part, the night arguments, 400 nights, the 256 limit |
 | `tests/recipes_ask_write_test.c` | the facts by value with their answers, decimals, limits, every refusal text, full tables, person 0 |
 | `tests/recipes_ask_fuzz.c` | random books and nights and random or generated arguments: one answer, at most one valid fact only for a signed-in person, a book that stays sorted and drainable after the facts fold, and page-mode answers open cleanly with nothing unnamed or idless and no overflow |
+| `tests/recipes_ask_article_test.c` | the name and the code of a supplier article in a recipe, in the text and in the cells; the old words without a name or without the article; the longest name and code; a product of the menu keeps its own name |
 | `tests/recipes_ask_golden_test.c` | golden text answers for `get_recipe` and `list_recipes` written and passed before the data changes |
 | `tests/recipes_ask_data_words_test.c` | `recipes_ask_data_put_amount` vs `recipes_ask_amount`, units and sizes, `summary` at 200 and 201 bytes, whole-part cut, single long UTF-8 cut, hostile continuation bytes |
 | `tests/recipes_ask_data_test.c` | table shape and columns, full rows, states, stock variants, 8 parts, missing and removed parents, 0/1/40/41/512 rows, offsets, text/data id agreement, text budget vs 40-row data cap, hostile text as valid JSON, no leakage of status/extra categories/eik, errors and writes in page mode |
