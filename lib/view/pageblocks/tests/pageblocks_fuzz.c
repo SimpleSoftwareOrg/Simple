@@ -1,7 +1,7 @@
 #include <stdlib.h>
 #include <string.h>
 
-#include "lib/view/pagelook/tests/pageblocks_kit.h"
+#include "lib/view/pageblocks/tests/pageblocks_kit.h"
 
 enum { FUZZ_BLOCKS_EDIT = 3, FUZZ_BLOCKS_WAYS = 4, FUZZ_BLOCKS_ARENA = 400000 };
 enum { FUZZ_HOLDS = 0, FUZZ_ADDRESS, FUZZ_ANSWER, FUZZ_EDITED };
@@ -29,6 +29,11 @@ static void blocks_edit(const fuzz_blocks *raw, pageblocks_answer *answer) {
 static pageblocks_found blocks_plan(void *context, const pageaddress *address, const pageblocks_ask *ask, pageblocks_plan *plan) {
     const fuzz_blocks *raw = context;
     return raw->whole.plan(raw->whole.context, address, ask, plan);
+}
+
+static bool blocks_now(void *context, const pageblocks_ask *ask, pageblocks_moment *moment) {
+    const fuzz_blocks *raw = context;
+    return raw->whole.now(raw->whole.context, ask, moment);
 }
 
 static pageblocks_state blocks_read(void *context, const pageblocks_ask *ask, const pageblocks_source *source, pageblocks_answer *answer) {
@@ -62,7 +67,7 @@ int LLVMFuzzerTestOneInput(const uint8_t *data, size_t size) {
     kit->ask.from = kit->ask.address;
     if (raw.way == FUZZ_HOLDS) kit->ask.holds = text;
     if (raw.way == FUZZ_ADDRESS) kit->ask.from = text;
-    kit->asks = (pageblocks_asks){.context = &raw, .rules = &kit->rules, .plan = blocks_plan, .read = blocks_read};
+    kit->asks = (pageblocks_asks){.context = &raw, .rules = &kit->rules, .now = blocks_now, .plan = blocks_plan, .read = blocks_read};
     blocks_require(blocks_kit_run(kit) == PAGEBLOCKS_DONE);
     blocks_require(blocks_kit_sound() && blocks_kit_clean());
     blocks_require(!blocks_kit_says("\"secret\":") && !blocks_kit_says("\"fee\":"));

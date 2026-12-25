@@ -1,8 +1,8 @@
 #include <string.h>
 
 #include "lib/fmt/jw/jw.h"
-#include "lib/view/pagelook/src/pageblocks_internal.h"
-#include "lib/view/pagelook/src/pagelook_clean.h"
+#include "lib/view/pageblocks/src/pageblocks_internal.h"
+#include "lib/view/pagelook/pagelook_clean.h"
 
 enum { ROWS_NONE_BYTES = 2 };
 
@@ -22,7 +22,7 @@ static core_str_t rows_shown_words(void *context, uint8_t kind, core_str_t text)
     pageblocks *look = context;
     core_buf_t out;
     core_str_t clean = pagelook_clean(look->words, sizeof look->words, text);
-    const screenframe_letters *letters = look->asks.rules->letters;
+    const screenframe_letters *letters = look->own.asks.rules->letters;
     if (kind != ROWS_COLUMN_WORDS || letters == NULL || !core_buf_init(&out, look->plain, sizeof look->plain)) return clean;
     bool lost = screenframe_plain(letters, clean, &out);
     if (core_buf_overflow(&out)) return (core_str_t){0};

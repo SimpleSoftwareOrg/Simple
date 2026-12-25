@@ -1,7 +1,7 @@
 #include <string.h>
 
 #include "ctest/ctest.h"
-#include "lib/view/pagelook/tests/pageblocks_kit.h"
+#include "lib/view/pageblocks/tests/pageblocks_kit.h"
 
 enum { BIND_BYTES = 8192, BIND_SOURCES = SCREENBLOCK_SOURCES, BIND_READS = 5, BIND_COLUMNS = 16, BIND_DOCUMENT = 4096 };
 enum { BIND_PARTS = 60, BIND_GROUP = 18, BIND_GIVEN = 9 };

@@ -1,5 +1,5 @@
-#ifndef LIB_VIEW_PAGELOOK_PAGEBLOCKS_H
-#define LIB_VIEW_PAGELOOK_PAGEBLOCKS_H
+#ifndef LIB_VIEW_PAGEBLOCKS_PAGEBLOCKS_H
+#define LIB_VIEW_PAGEBLOCKS_PAGEBLOCKS_H
 
 #include <stdbool.h>
 #include <stddef.h>
@@ -34,7 +34,13 @@ enum {
     PAGEBLOCKS_HANDED = 2,
     PAGEBLOCKS_ASKED_BYTES = 2048,
     PAGEBLOCKS_SOURCES = BLOCKPAGE_BLOCKS * SCREENBLOCK_SOURCES,
-    PAGEBLOCKS_NOTES = BLOCKPAGE_NOTES + 1,
+    PAGEBLOCKS_NOTES = 12,
+    PAGEBLOCKS_ENTRIES = 24,
+    PAGEBLOCKS_ANEW = 2,
+    PAGEBLOCKS_SOURCE_MS = 1000,
+    PAGEBLOCKS_MARK_BYTES = 32,
+    PAGEBLOCKS_HOLDS_BYTES = 256,
+    PAGEBLOCKS_SAID_BYTES = 98304,
     PAGEBLOCKS_WORDS_BYTES = 1024,
     PAGEBLOCKS_PLAIN_BYTES = 1536,
     PAGEBLOCKS_MASKED_BYTES = 4096
@@ -87,6 +93,13 @@ typedef struct pageblocks_ask {
     uint8_t reserved[4];
 } pageblocks_ask;
 
+typedef struct pageblocks_moment {
+    uint64_t store;
+    uint64_t now_ms;
+    int64_t now_s;
+    may_person person;
+} pageblocks_moment;
+
 typedef struct pageblocks_value {
     core_str_t name;
     core_str_t value;
@@ -122,7 +135,7 @@ typedef struct pageblocks_source {
     core_str_t only;
     core_str_t after;
     uint32_t rows;
-    uint8_t reserved[4];
+    uint32_t classes_left_out;
 } pageblocks_source;
 
 typedef struct pageblocks_answer {
@@ -138,7 +151,7 @@ typedef enum { PAGEBLOCKS_NO_PAGE = 0, PAGEBLOCKS_PAGE } pageblocks_found;
 
 typedef enum { PAGEBLOCKS_FAILED = 0, PAGEBLOCKS_DENIED, PAGEBLOCKS_READ, PAGEBLOCKS_LATER } pageblocks_state;
 
-typedef enum { PAGEBLOCKS_MORE = 0, PAGEBLOCKS_DONE, PAGEBLOCKS_BROKEN } pageblocks_turn;
+typedef enum { PAGEBLOCKS_MORE = 0, PAGEBLOCKS_DONE, PAGEBLOCKS_BROKEN, PAGEBLOCKS_WAITS } pageblocks_turn;
 
 typedef struct pageblocks_rules {
     const pageaddress_row *addresses;
@@ -155,6 +168,7 @@ typedef struct pageblocks_rules {
 typedef struct pageblocks_asks {
     void *context;
     const pageblocks_rules *rules;
+    bool (*now)(void *context, const pageblocks_ask *ask, pageblocks_moment *moment);
     pageblocks_found (*plan)(void *context, const pageaddress *address, const pageblocks_ask *ask, pageblocks_plan *plan);
     pageblocks_state (*read)(void *context, const pageblocks_ask *ask, const pageblocks_source *source, pageblocks_answer *answer);
     bool (*opened)(void *context, const pageblocks_ask *ask, const pageblocks_source *source);
@@ -163,6 +177,7 @@ typedef struct pageblocks_asks {
 
 typedef struct pageblocks_slot {
     core_str_t after;
+    uint64_t since_ms;
     uint32_t from;
     uint32_t bytes;
     uint32_t before;
@@ -177,16 +192,31 @@ typedef struct pageblocks_slot {
     char handed[PAGEBLOCKS_HANDED][SCREENDOC_ARGUMENT_BYTES];
 } pageblocks_slot;
 
-typedef struct pageblocks {
+typedef struct pageblocks_own {
     pageblocks_ask ask;
     pageblocks_asks asks;
+    may_asking asking;
+    pageblocks_moment moment;
+    uint32_t anew;
+    uint32_t opened_count;
+    uint8_t opened[PAGEBLOCKS_SOURCES][PAGEBLOCKS_MARK_BYTES];
+    char address[BLOCKPAGE_ADDRESS_BYTES + 2];
+    char from[BLOCKPAGE_ADDRESS_BYTES + 2];
+    char holds[PAGEBLOCKS_HOLDS_BYTES];
+} pageblocks_own;
+
+typedef struct pageblocks {
+    pageblocks_own own;
     pageblocks_plan plan;
     pageaddress address;
     core_arena_t arena;
     unsigned char *bytes;
     size_t capacity;
     pageblocks_slot slots[PAGEBLOCKS_SOURCES];
-    blockpage_note notes[PAGEBLOCKS_NOTES];
+    blockpage_entry entries[PAGEBLOCKS_ENTRIES];
+    blockpage_note notes[PAGEBLOCKS_NOTES + 1];
+    pageblocks_words block_words[PAGEBLOCKS_SOURCES];
+    core_buf_t said_text;
     blockpage page;
     uint32_t ends[SCREENDOC_ROWS_MAX];
     uint32_t classes_left_out;
@@ -202,7 +232,8 @@ typedef struct pageblocks {
     bool found;
     bool drawn;
     bool signs_lost;
-    uint8_t reserved[3];
+    bool waits;
+    uint8_t reserved[2];
     _Alignas(CORE_ARENA_MAX_ALIGN) unsigned char answer[PAGEBLOCKS_ANSWER_BYTES];
     unsigned char kept[PAGEBLOCKS_KEPT_BYTES];
     char asked[PAGEBLOCKS_ASKED_BYTES];
@@ -211,6 +242,7 @@ typedef struct pageblocks {
     char plain[PAGEBLOCKS_PLAIN_BYTES];
     char masked[PAGEBLOCKS_MASKED_BYTES];
     char missing[BLOCKPAGE_WORDS_BYTES];
+    char said[PAGEBLOCKS_SAID_BYTES];
 } pageblocks;
 
 bool pageblocks_bind(pageblocks_bound *bound, const pageblocks_part *part, const screendoc_rules *documents, core_arena_t *arena);

@@ -1,5 +1,5 @@
 #include "ctest/ctest.h"
-#include "lib/view/pagelook/tests/pageblocks_kit.h"
+#include "lib/view/pageblocks/tests/pageblocks_kit.h"
 
 enum { LIFE_ROWS = 40, LIFE_LONG = 5, LIFE_READERS = 6, LIFE_ARENA_MOST = 400000 };
 
@@ -30,6 +30,28 @@ static void t_a_closed_connection_leaves_nothing_at_any_step(ctest_t *test) {
     CHECK_EQ_U64(test, blocks_kit_run(kit), PAGEBLOCKS_DONE);
 }
 
+static void t_two_looks_in_turn_share_one_arena(ctest_t *test) {
+    static pageblocks looks[2];
+    static _Alignas(CORE_ARENA_MAX_ALIGN) unsigned char bytes[PAGEBLOCKS_ARENA_BYTES];
+    static char texts[2][PAGEBLOCKS_LINES_BYTES];
+    core_buf_t lines[2];
+    pageblocks_turn turns[2] = {PAGEBLOCKS_MORE, PAGEBLOCKS_MORE};
+    blocks_kit *kit = life_page();
+    CHECK_EQ_U64(test, blocks_kit_run(kit), PAGEBLOCKS_DONE);
+    for (uint32_t look = 0; look < 2; look++) {
+        CHECK(test, core_buf_init(&lines[look], texts[look], sizeof texts[look]));
+        CHECK(test, pageblocks_open(&looks[look], bytes, sizeof bytes) && pageblocks_begin(&looks[look], &kit->ask, &kit->asks));
+    }
+    for (uint32_t step = 0; step < BLOCKS_STEPS_MAX; step++) {
+        uint32_t look = step % 3 == 0 ? 0 : 1;
+        if (turns[look] == PAGEBLOCKS_MORE) turns[look] = pageblocks_step(&looks[look], &lines[look]);
+    }
+    CHECK_EQ_U64(test, turns[0], PAGEBLOCKS_DONE);
+    CHECK_EQ_U64(test, turns[1], PAGEBLOCKS_DONE);
+    CHECK_EQ_STR(test, texts[0], blocks_kit_lines());
+    CHECK_EQ_STR(test, texts[1], blocks_kit_lines());
+}
+
 static void t_nothing_begins_when_something_is_missing(ctest_t *test) {
     blocks_kit *kit = life_page();
     pageblocks_asks asks = kit->asks;
@@ -41,6 +63,9 @@ static void t_nothing_begins_when_something_is_missing(ctest_t *test) {
     CHECK(test, !blocks_kit_start(kit));
     kit->asks = asks;
     kit->asks.plan = NULL;
+    CHECK(test, !blocks_kit_start(kit));
+    kit->asks = asks;
+    kit->asks.now = NULL;
     CHECK(test, !blocks_kit_start(kit));
     kit->asks = asks;
     kit->rules.needs = NULL;
@@ -131,6 +156,7 @@ static void t_a_thirteenth_open_source_is_not_read(ctest_t *test) {
 }
 
 CTEST_SUITE("pageblocks_life", {"a_closed_connection_leaves_nothing_at_any_step", t_a_closed_connection_leaves_nothing_at_any_step},
+            {"two_looks_in_turn_share_one_arena", t_two_looks_in_turn_share_one_arena},
             {"nothing_begins_when_something_is_missing", t_nothing_begins_when_something_is_missing},
             {"twelve_long_blocks_stay_in_the_memory", t_twelve_long_blocks_stay_in_the_memory},
             {"without_memory_the_page_is_broken_and_nothing_stays", t_without_memory_the_page_is_broken_and_nothing_stays},

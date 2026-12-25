@@ -104,6 +104,8 @@ typedef struct blockpage_page {
     uint32_t same;
     uint32_t entry_count;
     uint32_t note_count;
+    uint32_t entries_left;
+    uint32_t notes_left;
     uint32_t block_count;
     uint32_t wide;
     bool next_answered;
@@ -180,6 +182,7 @@ typedef struct blockpage {
 bool blockpage_open(blockpage *build, const blockpage_page *page);
 bool blockpage_put(blockpage *build, uint32_t index, const blockpage_block *block, core_arena_t *scratch);
 bool blockpage_finished(blockpage *build, const blockpage_body *body, core_arena_t *scratch);
+void blockpage_clean(core_buf_t *out, core_str_t words, size_t most);
 blockpage_end blockpage_close(blockpage *build, core_buf_t *lines, core_arena_t *scratch);
 
 #endif
