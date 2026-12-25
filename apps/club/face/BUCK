@@ -29,3 +29,27 @@ c_test(
     srcs = ["tests/face_hours_test.c"],
     deps = [":hours"],
 )
+
+c_library(
+    name = "deeds",
+    srcs = [
+        "deeds_all.c",
+        "deeds_rest.c",
+    ],
+    headers = ["deeds_all.h"],
+    exported_deps = ["//lib/view/face:deed"],
+    visibility = ["PUBLIC"],
+)
+
+c_library(
+    name = "deeds_levels",
+    srcs = [],
+    headers = ["tests/deeds_levels.h"],
+    exported_deps = ["//lib/view/face:deed"],
+)
+
+c_test(
+    name = "deeds_all_test",
+    srcs = ["tests/deeds_all_test.c"],
+    deps = [":deeds", ":deeds_levels", "//lib/base/core:core", "//systems/front/system:needs", "//systems/front/system:table"],
+)
