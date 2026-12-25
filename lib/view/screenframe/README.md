@@ -96,12 +96,34 @@ below the renderer's. Measured with JUI 43def93c1, the first page of each kind t
 The limit of one message was seen once: a page of 480 components was refused at the 358th, where we count about 145,000 sent.
 These numbers belong to one version of the renderer. They are measured again with each new one.
 
-Each line is one message and holds only what is counted here: `createSurface` the surface and the catalog, `deleteSurface` the surface,
-`updateDataModel` the whole value, `updateComponents` the components. The renderer also takes components and data inside `createSurface`; here
-that is refused, because nothing would count or check them.
+Each line is one message and holds only what is counted here: `createSurface` the surface, the catalog, and if wanted the components and the whole data,
+`deleteSurface` the surface, `updateDataModel` the whole value, `updateComponents` the components. Anything else in them is refused, because
+nothing would count it.
 
-Refused as well: a page with no data line or with two (a text and its hash come together), data for a path only, a last line without its
+**One message** becomes at most 114,688 bytes of records in the renderer. A surface that brings its page puts components and data into one, so they are
+added up: `message`, at most 98,304, asked with `screenframe_room_at_once`. The page of one document sends two messages, so it does not ask. Data costs 56 bytes, its path and its text for each value; counted against JUI aedb2173ca53 it is exact.
+
+Refused as well: a page whose data comes not once (a text and its hash come together), data for a path only, a last line without its
 end, an unknown message, and a Text with words from the data without `juiVerbatim` (`screendoc_text_stands`).
+One exception: a part of the frame whose name begins with `_` and ends with `_title` may be a heading from the data.
+
+## Three ways to send a page
+
+`screenframe_message_write(lines, message)` writes the parts and the data of a page, in one of three forms. Nothing here is kept for a person.
+
+| `how` | When | Lines |
+|---|---|---|
+| `SCREENFRAME_NEW` | another page, or other parts | `createSurface` with parts and data, then `deleteSurface` for each; with `drop_first` the other way round |
+| `SCREENFRAME_OVER` | a page on top of the one it was opened from | the same; the page below is not named |
+| `SCREENFRAME_STAY` | the same page with the same parts | `updateDataModel` for each member of the data. Place, focus and typed words stay |
+
+- A refresh never writes `/form`, where a person types, and never writes without a path. Two members with one name, or one with another sign than small
+  letters, digits and `_`, make it false. So does a surface that is dropped and shown at once. At most 16 members and 2 dropped surfaces.
+- `screenframe_surface_next(name, held, count)` gives the name for a new surface: `p1` to `p999999`, one more than the highest that the page holds, then
+  the lowest that it does not hold. A held name that is not ours is refused.
+- `screenframe_room_refresh(room, lines, arena)` counts a refresh. Values and bytes are those of the whole page.
+- `screenframe_room_beside(room, held)` says whether the page fits **beside** what the browser still holds: 512 components, 2,047 values, 32,768 bytes of
+  data and as many of settings for all surfaces together. If not, the old one goes first.
 
 ## Each sign, the first answer counts
 
@@ -159,6 +181,8 @@ The file is taken whole or not at all: ranges in order, every `maxKerning` for a
 | `screenframe_able_test` | the capabilities lines of two real bundles, one with `juiVerbatim` and one without; wrong places, cut and too long ones |
 | `screenframe_bundle_test` | the name, one file changed, a cut name, lists that are not whole |
 | `screenframe_room_test` | the count, each limit at its edge, pages that are not whole, messages that are not counted, pages at the renderer's own edge |
+| `screenframe_same_test` | the page of one document, byte for byte as before the page of blocks: every length of list, state, start and note |
+| `screenframe_message_test` | the three forms count like the old one; order, names, members and what is refused |
 | `screenframe_page_test` | forty long posts, page by page; words that try to break out; no count in a button; the weight of parts; too much for one row each |
 | `screenframe_ids_test` | names that look alike, every id once and of the letters the renderer takes, a list that is the whole screen |
 | `screenframe_notes_test` | notes of the caller: words, order, limits, names; hostile text in a note, a tab and the surface stays one value |

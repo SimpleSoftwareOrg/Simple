@@ -9,12 +9,16 @@ enum {
     WEIGHT_KEPT_PART = 15,
     WEIGHT_SENT_PART = 64,
     WEIGHT_SENT_SETTING = 72,
-    WEIGHT_LINK = 4
+    WEIGHT_LINK = 4,
+    WEIGHT_WRITE = 56,
+    WEIGHT_WRITE_STEP = 8,
+    WEIGHT_TEN = 10
 };
 
 typedef struct weight_stop {
     const json_value_t *value;
     size_t next;
+    uint64_t path;
 } weight_stop;
 
 typedef struct weight_walk {
@@ -36,20 +40,39 @@ static void weight_key(screenweight_bulk *bulk, core_str_t key) {
     weight_text(bulk, key);
 }
 
-static void weight_enter(weight_walk *walk, screenweight_bulk *bulk, const json_value_t *value) {
+static uint64_t weight_whole(uint64_t bytes) {
+    return (bytes + WEIGHT_WRITE_STEP - 1) / WEIGHT_WRITE_STEP * WEIGHT_WRITE_STEP;
+}
+
+static uint64_t weight_step(const weight_stop *stop) {
+    uint64_t bytes = 2;
+    if (json_type(stop->value) == JSON_OBJECT) {
+        core_str_t key = json_key_at(stop->value, stop->next);
+        bytes = 1 + (uint64_t)key.len;
+        for (size_t index = 0; index < key.len; index++) {
+            if (key.ptr[index] == '/' || key.ptr[index] == '~') bytes++;
+        }
+        return bytes;
+    }
+    for (size_t left = stop->next / WEIGHT_TEN; left > 0; left /= WEIGHT_TEN) bytes++;
+    return bytes;
+}
+
+static void weight_enter(weight_walk *walk, screenweight_bulk *bulk, const json_value_t *value, uint64_t path) {
     core_str_t text = {0};
     bulk->values++;
     if (json_get_str(value, &text)) weight_text(bulk, text);
+    bulk->written += WEIGHT_WRITE + weight_whole(path) + weight_whole(text.len);
     if (json_obj_get(value, core_str_from_cstr("@path")) != NULL) bulk->paths++;
     if (json_type(value) != JSON_OBJECT && json_type(value) != JSON_ARRAY) return;
-    walk->stops[walk->depth] = (weight_stop){.value = value, .next = 0};
+    walk->stops[walk->depth] = (weight_stop){.value = value, .path = path};
     walk->depth++;
 }
 
-bool screenweight_bulk_of(screenweight_bulk *bulk, const json_value_t *root) {
+bool screenweight_bulk_under(screenweight_bulk *bulk, const json_value_t *root, uint64_t path) {
     weight_walk walk = {.depth = 0};
     *bulk = (screenweight_bulk){0};
-    weight_enter(&walk, bulk, root);
+    weight_enter(&walk, bulk, root, path);
     while (walk.depth > 0) {
         weight_stop *stop = &walk.stops[walk.depth - 1];
         if (stop->next == json_len(stop->value)) {
@@ -59,10 +82,15 @@ bool screenweight_bulk_of(screenweight_bulk *bulk, const json_value_t *root) {
         if (walk.depth == SCREENWEIGHT_DEPTH_MAX) return false;
         const json_value_t *child = json_at(stop->value, stop->next);
         if (json_type(stop->value) == JSON_OBJECT) weight_key(bulk, json_key_at(stop->value, stop->next));
+        uint64_t below = stop->path + weight_step(stop);
         stop->next++;
-        weight_enter(&walk, bulk, child);
+        weight_enter(&walk, bulk, child, below);
     }
     return true;
+}
+
+bool screenweight_bulk_of(screenweight_bulk *bulk, const json_value_t *root) {
+    return screenweight_bulk_under(bulk, root, 0);
 }
 
 static uint64_t weight_program(const screenweight_bulk *bulk, bool written) {
