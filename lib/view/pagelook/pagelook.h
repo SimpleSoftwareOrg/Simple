@@ -27,6 +27,8 @@ typedef struct pagelook_ask {
     core_str_t title;
     core_str_t read_at;
     core_str_t person;
+    core_str_t after_source;
+    core_str_t after;
     int64_t now_utc;
     uint32_t number;
     bool held;
@@ -37,6 +39,7 @@ typedef struct pagelook_source {
     const screendoc_read *read;
     const json_value_t *arguments;
     core_str_t name;
+    core_str_t after;
     uint32_t rows;
     uint8_t reserved[4];
 } pagelook_source;
@@ -45,6 +48,9 @@ typedef struct pagelook_answer {
     unsigned char *place;
     uint32_t capacity;
     uint32_t bytes;
+    uint32_t before;
+    bool gone;
+    uint8_t reserved[3];
 } pagelook_answer;
 
 typedef enum { PAGELOOK_FAILED = 0, PAGELOOK_DENIED, PAGELOOK_READ } pagelook_state;

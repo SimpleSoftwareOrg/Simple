@@ -60,6 +60,17 @@ static void t_a_service_token_prints_service(ctest_t *test) {
     CHECK(test, line_of(call, "clubd: access enforce verdict=ok kid=5c1f0e7a exp_in=400 email=no suppressed=0"));
 }
 
+static void t_the_desk_and_inbox_workers_are_named(ctest_t *test) {
+    signin_bench_call call = signin_bench_checked(0, 1, "5c1f0e7a");
+    CHECK(test, signin_bench_open());
+    call.check.identity = 4;
+    CHECK(test, line_of(call, "clubd: access enforce verdict=ok kid=5c1f0e7a exp_in=400 email=no service=desk "
+                              "suppressed=0"));
+    call.check.identity = 5;
+    CHECK(test, line_of(call, "clubd: access enforce verdict=ok kid=5c1f0e7a exp_in=400 email=no service=inbox "
+                              "suppressed=0"));
+}
+
 static void t_a_refused_request_is_logged_with_its_kid(ctest_t *test) {
     signin_bench_call call = without_times(8, "5c1f0e7a");
     CHECK(test, signin_bench_open());
@@ -145,6 +156,7 @@ CTEST_SUITE("signin_line", {"one_line_per_request_in_the_stated_form", t_one_lin
             {"the_enforce_line_names_its_mode", t_the_enforce_line_names_its_mode},
             {"an_expired_token_prints_a_negative_exp_in", t_an_expired_token_prints_a_negative_exp_in},
             {"a_service_token_prints_service", t_a_service_token_prints_service},
+            {"the_desk_and_inbox_workers_are_named", t_the_desk_and_inbox_workers_are_named},
             {"a_refused_request_is_logged_with_its_kid", t_a_refused_request_is_logged_with_its_kid},
             {"a_kid_that_is_not_a_kid_prints_a_dash", t_a_kid_that_is_not_a_kid_prints_a_dash},
             {"a_kid_past_its_bound_prints_a_dash", t_a_kid_past_its_bound_prints_a_dash},

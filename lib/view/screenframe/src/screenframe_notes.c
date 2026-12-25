@@ -125,20 +125,27 @@ static bool notes_card_at(const frame_work *work, uint32_t place, frame_card *ca
     return notes_given(card, &work->page->notes[place - NOTES_BEFORE_GIVEN]);
 }
 
-static void notes_source(frame_work *work, uint32_t index) {
-    const screenframe_source *source = &work->page->sources[index];
-    core_str_t name = work->page->doc->sources[index].name;
-    if (frame_says_failed(work->page, index)) {
-        frame_put(work->out, ",'state__~':", name);
-        frame_put_string(work->out, frame_words(work, "~ could not be read just now. Load the page again.", source->name));
-    } else if (frame_says_denied(work->page, index)) {
-        frame_put(work->out, ",'state__~':", name);
-        frame_words(work, "You do not have access to ~. An owner can give it to you", source->area);
-        if (work->page->owners.len > 0) core_buf_put_str(&work->words, core_str_from_cstr(": "));
-        frame_name(&work->words, work->page->owners);
-        core_buf_put_char(&work->words, '.');
-        frame_put_string(work->out, core_buf_str(&work->words));
+bool frame_source_words(core_buf_t *words, const screenframe_page *page, uint32_t index) {
+    const screenframe_source *source = &page->sources[index];
+    if (frame_says_failed(page, index)) {
+        frame_name(words, source->name);
+        core_buf_put_str(words, core_str_from_cstr(" could not be read just now. Load the page again."));
+        return true;
     }
+    if (!frame_says_denied(page, index)) return false;
+    core_buf_put_str(words, core_str_from_cstr("You do not have access to "));
+    frame_name(words, source->area);
+    core_buf_put_str(words, core_str_from_cstr(page->owners.len > 0 ? ". An owner can give it to you: " : ". An owner can give it to you"));
+    frame_name(words, page->owners);
+    core_buf_put_char(words, '.');
+    return true;
+}
+
+static void notes_source(frame_work *work, uint32_t index) {
+    core_buf_truncate(&work->words, 0);
+    if (!frame_source_words(&work->words, work->page, index)) return;
+    frame_put(work->out, ",'state__~':", work->page->doc->sources[index].name);
+    frame_put_string(work->out, core_buf_str(&work->words));
 }
 
 void frame_notes_words(frame_work *work) {

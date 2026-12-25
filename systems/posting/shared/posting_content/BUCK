@@ -30,9 +30,6 @@ c_library(
         "//systems/posting/foreign:foreign",
         "//systems/posting/shared/posting_calls:posting_calls",
         "//systems/posting/shared/posting_event_texts:posting_event_texts",
-        "//systems/posting/shared/posting_utf8:posting_utf8",
-        "//systems/posting/shared/posting_missed:posting_missed",
-        "//systems/posting/shared/posting_phase:posting_phase",
         "//systems/posting/shared/posting_zone:posting_zone",
     ],
     exported_deps = [
@@ -47,6 +44,7 @@ c_library(
         "//systems/posting/shared/posting_pictures:posting_pictures",
         "//systems/posting/shared/posting_roles:posting_roles",
         "//systems/posting/shared/posting_route:posting_route",
+        "//systems/posting/shared/posting_send_check:posting_send_check",
         "//systems/venue/calendar/catalog:catalog",
     ],
     visibility = ["PUBLIC"],

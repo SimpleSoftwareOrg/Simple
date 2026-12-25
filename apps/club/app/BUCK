@@ -1183,6 +1183,21 @@ c_test(
 )
 
 c_test(
+    name = "club_newer_caller_test",
+    srcs = ["tests/club_newer_caller_test.c", "tests/club_sim.c", "tests/club_sim_run.c"],
+    deps = [
+        ":sim_kit",
+        "//lib/rt/evplan:evplan",
+        "//systems/posting/assist/catalog:catalog",
+        "//systems/posting/assist/desk_ask:desk_ask",
+        "//systems/posting/channels/catalog:catalog",
+        "//systems/posting/editorial/catalog:catalog",
+        "//systems/posting/foreign:foreign",
+        "//systems/posting/system:system",
+    ],
+)
+
+c_test(
     name = "club_manual_desk_blob_test",
     srcs = ["tests/club_manual_desk_blob_test.c", "tests/club_sim.c", "tests/club_sim_run.c"],
     deps = [

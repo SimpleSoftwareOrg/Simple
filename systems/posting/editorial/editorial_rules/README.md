@@ -49,6 +49,9 @@ time. It enforces:
 - minimum gap from earlier-ranked channels and no conflict with later-ranked channels already scheduled for
   the same `event_id` (`RULES_REFUSE_CHANNEL_ORDER`, or `RULES_REFUSE_TOO_LATE` when shifting past event start).
 
+`rules_quiet_at` says since when a local day is quiet for a channel: the place in the log of the entry that made it so, the later one when
+the date and the weekday are both quiet, and 0 when the day is not quiet. A cadence stored again with the same quiet weekday keeps its place.
+
 When a day is quiet or full and no earlier free day exists, the first refusal reason encountered is returned.
 `rules_post_reject_reason` maps `RULES_REFUSE_QUIET_DAY`, `RULES_REFUSE_RESTRICTED_TERM`, and
 `RULES_REFUSE_CADENCE_LIMIT` to `EDITORIAL_POST_REJECT_*` constants.
@@ -81,7 +84,7 @@ cadence `lead_s` or 0 when no cadence is configured.
 ## Catalog and selector
 
 - `editorial_rules_module` (directory `editorial_rules` avoids colliding with `systems/money/books/rules`) exposes
-  selector `editorial.rules` (`rules_state`, 17,456 bytes) with no handlers and no reads.
+  selector `editorial.rules` (`rules_state`, 18,864 bytes) with no handlers and no reads.
 - It folds `editorial.rule_zone_set`, `editorial.rule_cadence_set`, `editorial.rule_quiet_date_set`,
   `editorial.rule_quiet_date_removed`, `editorial.rule_term_added`, `editorial.rule_term_removed`,
   `editorial.rule_slot_set`, `editorial.rule_slot_removed`, and `editorial.rule_week_batch_set`, validating reserved
@@ -96,6 +99,7 @@ cadence `lead_s` or 0 when no cadence is configured.
 - `src/rules_internal.h` — internal declarations shared by `src/*.c`.
 - `src/editorial_rules_glue.c` — `editorial_rules_module` and selector fold thunks.
 - `src/rules_on.c` — fold handlers and `rules_fold`.
+- `src/rules_quiet.c` — since which place in the log a local day is quiet for a channel.
 - `src/rules_time.c` — local time and wall-time matches; the calendar arithmetic is `shared/posting_zone`.
 - `src/rules_state.c` — state initialization, setting folds, and selectors.
 - `src/rules_cadence.c` — cadence and channel-order scheduling.

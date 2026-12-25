@@ -52,6 +52,12 @@ c_test(
 )
 
 c_test(
+    name = "schedule_quiet_test",
+    srcs = ["tests/schedule_quiet_test.c"],
+    deps = [":bench", "//lib/rt/evtest:evtest"],
+)
+
+c_test(
     name = "schedule_missed_test",
     srcs = ["tests/schedule_missed_test.c"],
     deps = [

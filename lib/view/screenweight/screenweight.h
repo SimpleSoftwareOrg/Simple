@@ -16,6 +16,7 @@ typedef struct screenweight_bulk {
     uint64_t pieces;
     uint64_t paths;
     uint64_t longest_key;
+    uint64_t written;
 } screenweight_bulk;
 
 typedef struct screenweight {
@@ -24,6 +25,7 @@ typedef struct screenweight {
 } screenweight;
 
 bool screenweight_bulk_of(screenweight_bulk *bulk, const json_value_t *root);
+bool screenweight_bulk_under(screenweight_bulk *bulk, const json_value_t *root, uint64_t path);
 bool screenweight_add(screenweight *weight, const json_value_t *part);
 
 #endif

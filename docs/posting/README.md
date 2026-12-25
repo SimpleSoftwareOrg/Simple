@@ -98,6 +98,7 @@ The notes below cover the design and operation; the posting, desk, inbox, desk-a
 | `systems/posting/shared/posting_pub_rules` | publication reason texts, catalog reason map, and transition rules |
 | `systems/posting/shared/posting_roles` | the table of who may read and who may edit posts |
 | `systems/posting/shared/posting_route` | the routes, the places they name, and which of them holds for a post |
+| `systems/posting/shared/posting_send_check` | whether a post may go out now, as a new message or as a change, and what is in the way |
 | `systems/posting/shared/posting_stops` | from when to when each channel was switched off or stopped |
 | `systems/posting/shared/posting_utf8` | bounded UTF-8 prefix length helper |
 | `systems/posting/channels/chan_whose` | whose the id of a listed post is: ours, another publication's, or not known |

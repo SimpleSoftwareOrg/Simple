@@ -185,9 +185,20 @@ static void t_manual_ask_audit_fold_audit_action_5_dropped(ctest_t *test) {
     manual_ask_audit_fold_audit_case(test, &spec);
 }
 
-static void t_manual_ask_audit_fold_audit_caller_4_dropped(ctest_t *test) {
-    static const manual_ask_audit_fold_audit_spec spec = {.action = 0u, .caller = 4u, .outcome = 1u, .reason = 0u};
+static void t_manual_ask_audit_fold_audit_caller_6_dropped(ctest_t *test) {
+    static const manual_ask_audit_fold_audit_spec spec = {.action = 0u, .caller = 6u, .outcome = 1u, .reason = 0u};
     manual_ask_audit_fold_audit_case(test, &spec);
+}
+
+static void t_manual_ask_audit_fold_audit_workers_kept(ctest_t *test) {
+    assist_manual_audited item = {.call_conn = 9u, .person = 5u, .caller = 4u, .outcome = 1u};
+    ev_head head = {.kind = ASSIST_MANUAL_AUDITED, .len = sizeof item, .time_us = 100};
+    manual_ask_audit_fold_reset();
+    CHECK(test, manual_ask_fold(&manual_ask_audit_fold_state, &head, &item));
+    CHECK(test, manual_ask_audit_last(&manual_ask_audit_fold_state) != NULL);
+    item.caller = 5u;
+    CHECK(test, manual_ask_fold(&manual_ask_audit_fold_state, &head, &item));
+    CHECK_EQ_U64(test, manual_ask_audit_fold_state.unapplied, 0u);
 }
 
 static void t_manual_ask_audit_fold_audit_outcome_0_dropped(ctest_t *test) {
@@ -247,7 +258,8 @@ CTEST_SUITE("manual_ask_audit_fold",
             {"fold_approver_add_disable", t_manual_ask_audit_fold_approver_add_disable},
             {"fold_audit_bad_len_refused", t_manual_ask_audit_fold_audit_bad_len_refused},
             {"fold_audit_action_5_dropped", t_manual_ask_audit_fold_audit_action_5_dropped},
-            {"fold_audit_caller_4_dropped", t_manual_ask_audit_fold_audit_caller_4_dropped},
+            {"fold_audit_caller_6_dropped", t_manual_ask_audit_fold_audit_caller_6_dropped},
+            {"fold_audit_workers_kept", t_manual_ask_audit_fold_audit_workers_kept},
             {"fold_audit_outcome_0_dropped", t_manual_ask_audit_fold_audit_outcome_0_dropped},
             {"fold_audit_outcome_5_dropped", t_manual_ask_audit_fold_audit_outcome_5_dropped},
             {"fold_audit_reason_16_dropped", t_manual_ask_audit_fold_audit_reason_16_dropped},

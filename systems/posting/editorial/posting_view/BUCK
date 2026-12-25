@@ -10,6 +10,7 @@ c_library(
         "//lib/mod/call/catalog:catalog",
         "//lib/rt/evcontract:evcontract",
         "//lib/view/rows:rows",
+        "//systems/posting/channels/catalog:catalog",
         "//systems/posting/editorial/answer_words:answer_words",
         "//systems/posting/editorial/approval_words:approval_words",
         "//systems/posting/editorial/drafting:drafting",
@@ -33,6 +34,7 @@ c_library(
         "//systems/posting/editorial/week_words:week_words",
         "//systems/posting/shared/posting_book:posting_book",
         "//systems/posting/shared/posting_content:posting_content",
+        "//systems/posting/shared/posting_phase:posting_phase",
     ],
     exported_deps = [
         "//systems/posting/editorial/posting_alerts:posting_alerts",

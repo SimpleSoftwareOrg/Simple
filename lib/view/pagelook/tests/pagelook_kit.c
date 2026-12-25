@@ -110,6 +110,9 @@ static pagelook_state kit_read(void *context, const pagelook_ask *ask, const pag
     rows_reply reply = {.fill = kit_fill, .subject = read};
     read->calls++;
     read->asked = source->rows;
+    read->after = source->after;
+    answer->before = read->before;
+    answer->gone = read->gone;
     read->brand = 0;
     (void)json_get_i64(json_obj_get(source->arguments, core_str_from_cstr("brand")), &read->brand);
     if (ask->number != kit->ask.number) return PAGELOOK_FAILED;
