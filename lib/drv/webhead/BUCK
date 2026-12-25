@@ -6,9 +6,17 @@ c_library(
         "src/webhead_admit.c",
         "src/webhead_rules.c",
         "src/webhead_scan.c",
+        "src/webhead_session.c",
     ],
-    headers = ["webhead.h"],
-    deps = ["//lib/fmt/claims:claims"],
+    headers = [
+        "src/webhead_parts.h",
+        "webhead.h",
+    ],
+    deps = [
+        "//lib/edge/sessioncheck:sessioncheck",
+        "//lib/fmt/claims:claims",
+        "//lib/mod/members/catalog:catalog",
+    ],
     exported_deps = [
         "//lib/base/core:core",
         "//lib/edge/tokencheck:tokencheck",
@@ -24,11 +32,32 @@ _TOKEN_DEPS = [
     "//lib/drv/media:media_kit",
 ]
 
+c_library(
+    name = "webhead_session_kit",
+    srcs = ["tests/webhead_session_kit.c"],
+    headers = ["tests/webhead_session_kit.h"],
+    exported_deps = [
+        ":webhead",
+        "//lib/drv/media:media_kit",
+        "//lib/edge/sessioncheck:sessioncheck",
+        "//lib/mod/members/catalog:catalog",
+    ],
+)
+
 c_test(name = "webhead_head_test", srcs = ["tests/webhead_head_test.c"], deps = _DEPS)
 
 c_test(name = "webhead_rules_test", srcs = ["tests/webhead_rules_test.c"], deps = _DEPS)
 
 c_test(name = "webhead_admit_test", srcs = ["tests/webhead_admit_test.c"], deps = _TOKEN_DEPS)
+
+c_test(
+    name = "webhead_session_test",
+    srcs = ["tests/webhead_session_test.c"],
+    deps = [
+        ":webhead",
+        ":webhead_session_kit",
+    ],
+)
 
 c_test(
     name = "webhead_viewer_test",
@@ -40,4 +69,12 @@ c_test(
     ],
 )
 
-c_fuzz(name = "webhead_fuzz", srcs = ["tests/webhead_fuzz.c"], deps = _TOKEN_DEPS)
+c_fuzz(
+    name = "webhead_fuzz",
+    srcs = ["tests/webhead_fuzz.c"],
+    deps = [
+        ":webhead",
+        ":webhead_session_kit",
+        "//lib/drv/media:media_kit",
+    ],
+)
