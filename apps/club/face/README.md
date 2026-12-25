@@ -6,10 +6,12 @@ The pages of the club: what their blocks are built from. Only the skeleton is he
 
 - `face_hours.h`: the hours, in venue time, at which a phase of the day starts, and at which "tonight" changes.
   Day 12, evening 18, night 23, close 4, morning 7. "Tonight" changes at 07:00.
+- `face_night.h`, `face_night.c`: the night shown as tonight (it changes at 07:00 venue time) and the night before it, for
+  display only; the ledger keeps noon to noon.
 - `screens.list`: the lock, that is, the numbers and names of blocks, pages, settings and sources that are kept for ever.
 - `tests/screens.list.held`: the second copy of the lock that the test compares with.
 - `tests/lockrules.*`: the reader and checker of the lock, used by the test only.
-- `tests/invented/`: the invented club of the tests. Empty here.
+- `tests/invented/`: the invented club of the tests: people, words and family files.
 
 ## `screens.list`
 
