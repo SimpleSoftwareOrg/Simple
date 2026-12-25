@@ -22,6 +22,8 @@ typedef struct str_slot_t {
     bool allow_trunc;
 } str_slot_t;
 
+bool a2ui_pull_start(a2ui_scratch_t *scratch, core_str_t text);
+void a2ui_press_find(a2ui_scratch_t *scratch, core_str_t line, a2ui_action_t *action);
 bool a2ui_check_utf8(core_str_t text, uint64_t *bad_offset);
 bool a2ui_str_eq_cstr(core_str_t text, const char *literal);
 bool a2ui_fail_event(a2ui_in_event_t *out, a2ui_in_reason_t reason, uint64_t offset);
