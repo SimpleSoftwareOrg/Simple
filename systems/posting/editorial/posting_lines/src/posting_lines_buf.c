@@ -137,7 +137,7 @@ void posting_view_buf_part(posting_view_buf *buf, posting_part part, const char 
     posting_view_buf_cstr(buf, label);
     if (buf->parts == NULL || buf->overflow || !posting_lines_part_valid(part)) return;
     if (posting_lines_part_seen(buf->parts, part)) {
-        if (part != POSTING_PART_OTHER) buf->parts->twice |= posting_lines_part_byte(1u << (uint32_t)part);
+        if (part != POSTING_PART_OTHER) buf->parts->twice |= 1u << (uint32_t)part;
         return;
     }
     if (!posting_view_narrow_u32(buf->used, &pos)) return;

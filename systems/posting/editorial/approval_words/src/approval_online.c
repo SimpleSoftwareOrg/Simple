@@ -54,7 +54,8 @@ static const char *new_picture_way(const posting_content_approval *found) {
 void approval_words_bare(posting_view_buf *buf, const posting_content_state *content,
                          const uint8_t post_id[EDITORIAL_ID_BYTES]) {
     if (!posting_content_goes_bare(content, post_id)) return;
-    posting_view_buf_cstr(buf, "This post has no text, as the form of its route says: it goes out as the event's title, date "
+    posting_view_buf_part_cstr(buf, POSTING_PART_OTHER, "",
+                               "This post has no text, as the form of its route says: it goes out as the event's title, date "
                                "and button with the pictures listed here.\n");
 }
 
@@ -63,13 +64,14 @@ void approval_words_picture_stays(posting_view_buf *buf, const posting_content_s
     posting_content_approval found;
     if (!posting_content_approval_of(content, post_id, &found) || found.edits_live == 0 || found.without_number != 0) return;
     if (found.live_picture == 0 && found.picture_count == 0) return;
-    posting_view_buf_cstr(buf, "picture: stays as it is online");
+    posting_view_buf_part_cstr(buf, POSTING_PART_OTHER, "picture: ", "stays as it is online");
     if (found.live_picture == 0) posting_view_buf_cstr(buf, " (none)");
     posting_view_buf_cstr(buf, ": this channel cannot change the picture of a live post.");
     if (found.picture_count > 0) posting_view_buf_cstr(buf, " The pictures named below are not sent.");
     posting_view_buf_cstr(buf, " To replace the picture too, ");
     posting_view_buf_cstr(buf, new_picture_way(&found));
-    posting_view_buf_cstr(buf, ".\n");
+    posting_view_buf_raw(buf, ".", 1u);
+    posting_lines_put_row_end(buf);
 }
 
 bool approval_words_no_new_picture(posting_view_buf *buf, const posting_content_state *content,
@@ -142,8 +144,10 @@ void approval_words_picture_unknown(posting_view_buf *buf, const posting_content
     posting_content_approval found;
     if (!posting_content_approval_of(content, post_id, &found) || posting_content_stays_online(&found)) return;
     if (first_form(content, post_id, true) == POSTING_PICTURE_FORM_OK) return;
-    posting_view_buf_cstr(buf, "picture: the format of a picture could not be judged, because its address has no known ending."
-                               " Open it and look before you approve.\n");
+    posting_view_buf_part_cstr(buf, POSTING_PART_OTHER, "picture: ",
+                               "the format of a picture could not be judged, because its address has no known ending."
+                               " Open it and look before you approve.");
+    posting_lines_put_row_end(buf);
 }
 
 static bool lacks_number(const approval_words_post *post) {

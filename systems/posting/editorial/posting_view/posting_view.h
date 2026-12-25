@@ -45,4 +45,7 @@ _Static_assert(POSTING_VIEW_SHOW_MAX == 24576, "show reply cap is 24576 bytes");
 
 extern const ev_module posting_view_module;
 
+bool posting_view_show_sheet(const posting_view_facts *facts, posting_view_scratch *scratch,
+                             const uint8_t post_id[EDITORIAL_ID_BYTES], posting_view_buf *reply);
+
 #endif

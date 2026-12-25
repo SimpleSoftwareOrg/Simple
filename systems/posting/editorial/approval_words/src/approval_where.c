@@ -127,22 +127,23 @@ void approval_words_approved_for(posting_view_buf *buf, const approval_words_pos
 }
 
 void approval_words_place_line(posting_view_buf *buf, const posting_content_state *content, const posting_content_approval *found) {
-    posting_view_buf_cstr(buf, "place: ");
+    posting_view_buf_part(buf, POSTING_PART_PLACE, "place: ");
     approval_words_goes_to(buf, content, found);
     if ((found->marks & POSTING_ROUTE_PLACE_CHANGED) != 0 && approval_words_has_zone(content)) {
         posting_view_buf_cstr(buf, " (the destination was changed on ");
         approval_words_moment(buf, content, found->place_changed_us / 1000000);
         posting_view_buf_cstr(buf, ")");
     }
-    posting_view_buf_raw(buf, "\n", 1u);
+    posting_lines_put_row_end(buf);
 }
 
 void approval_words_times(posting_view_buf *buf, const posting_content_state *content, const uint8_t *event_id) {
     const posting_content_event *event = posting_lines_event(content, event_id);
     if (event == NULL || event->has_core == 0) return;
-    posting_view_buf_cstr(buf, "starts: ");
+    posting_view_buf_part(buf, POSTING_PART_OTHER, "starts: ");
     approval_words_moment(buf, content, event->start_utc);
-    posting_view_buf_cstr(buf, "\nends: ");
+    posting_lines_put_row_end(buf);
+    posting_view_buf_part(buf, POSTING_PART_OTHER, "ends: ");
     approval_words_moment(buf, content, event->end_utc);
-    posting_view_buf_raw(buf, "\n", 1u);
+    posting_lines_put_row_end(buf);
 }
