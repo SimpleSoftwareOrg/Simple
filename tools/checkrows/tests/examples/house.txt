@@ -1,0 +1,21 @@
+evlock lint: 9 field arrays and 7 entries in 2 catalog sources checked, 0 findings
+evlock check: 2 catalogs with 7 entries checked against their lock files, 0 findings
+evlock grows: 2 catalog lock files of base main (0123456789ab) compared (*.lock under tests/ are fixtures), 0 findings
+raw-call lib/ds/due/src/due.c:4: read() is called
+raw-call lib/ds/due/src/due.c:9: write() is called
+evborders: 4 packages with 9 targets (0 test kits), 1 glue files, 2 catalog directories checked, the largest package lib/ds/due with 90 code lines; 0 legacy packages under no legacy root not checked; 2 findings
+wave5-check: '-I -B /made/up/tools/evborders.py --root /made/up' exited 1
+evlimits: 8 files under checked paths (3 in tests/) with 9 function definitions checked; 0 files under exempt paths and 0 unscoped files of base main not checked; 0 of 0 listed fragments not parsed; 0 of 0 allow entries in use; 0 findings
+debtcheck: 1 package(s) touched against main: lib/ds/due
+function-length	lib/ds/due:due	lib/ds/due/src/due.c:12	due_at	{"limit":50} value=61
+function-length	lib/ds/due:due	lib/ds/due/src/due.c:90	due_end	{"limit":50} value=55
+count	function-length	3 findings, 2 beyond the baseline
+credited	function-length	lib/ds/due:due	lib/ds/due/src/due.c:90	due_end	{"limit":50} value=55	old debt of lib/ds/due:due
+debtcheck: 1 finding(s) beyond the baseline credited as old debt, 1 remaining
+debtcheck: findings beyond tools/debt/baseline.tsv: fix them; the baseline only shrinks
+wave5-check: '/made/up/tools/debtcheck.sh main' exited 1
+untagged lib/ds/due/due.h:3: struct due_row
+array-typedef lib/ds/due/due.h:8: due_rows
+tagtypedefs: 8 files, 1 untagged, 0 refused, 0 pointer-or-array, 1 array typedefs
+wave5-check: '-I -B /made/up/tools/tagtypedefs.py --root /made/up --check lib apps systems tools' exited 1
+wave5-check: 3 of 7 checks failed against main

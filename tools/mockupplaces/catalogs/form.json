@@ -1,0 +1,496 @@
+{
+  "$schema": "https://json-schema.org/draft/2020-12/schema",
+  "$id": "io.github.simplesoftwareorg.jui.form.v1",
+  "protocolVersion": "1.0",
+  "title": "JUI Form Catalog",
+  "description": "Form inputs beyond Basic: searchable Select and AutoComplete, date range picker and Calendar (month and week views), MoneyInput in integer minor units, and Form/FormItem for label-field layouts with inline and summary validation messages.",
+  "catalogId": "io.github.simplesoftwareorg.jui.form.v1",
+  "instructions": "Wrap each input in a FormItem inside a Form; put the label, `required` and `help` on the FormItem and the value binding on the input; a TextField requires `label`, so give it an empty one there, or its label is drawn twice. Use Select with SelectOption children for a fixed list (`searchable` for long ones) and AutoComplete when the agent suggests as the user types. MoneyInput takes and writes an integer in minor units (450 for 4.50 EUR) with an ISO 4217 `currency`. To show such an amount in a Text, call `formatMinorUnits`: 450 in EUR reads €4.50, for example `[{\"id\":\"root\",\"component\":\"Column\",\"children\":[\"total\"]},{\"id\":\"total\",\"component\":\"Text\",\"text\":{\"@call\":\"formatMinorUnits\",\"catalogId\":\"io.github.simplesoftwareorg.jui.form.v1\",\"args\":{\"value\":{\"@path\":\"/total\"},\"currency\":\"EUR\"}}}]`. `formatCurrency` of the Basic catalog takes major units: for 4.50 EUR it gets 4.5, not the 450 of MoneyInput. Use Calendar for a visible month or week (reservations: `marked` days) and DateRangePicker for a compact from-to field. Validation messages go in FormItem `error`; `summary` repeats them above the form. Do not correct a field while it is typed in; answer on the action. In a list write a row's `id` first. With another catalog as the surface's `catalogId`, give each of these components `\"@catalogId\": \"io.github.simplesoftwareorg.jui.form.v1\"`: without it a Form is an unknown component type.",
+  "components": {
+    "Select": {
+      "type": "object",
+      "properties": {
+        "component": {
+          "const": "Select"
+        },
+        "label": {
+          "$ref": "common_types.json#/$defs/DynamicString",
+          "description": "The field label."
+        },
+        "value": {
+          "$ref": "common_types.json#/$defs/DynamicStringList",
+          "description": "The values of the chosen options, written by the select: one for `single`, any number for `multiple`."
+        },
+        "mode": {
+          "type": "string",
+          "description": "One choice or several (shown as chips).",
+          "enum": [
+            "single",
+            "multiple"
+          ],
+          "default": "single"
+        },
+        "placeholder": {
+          "$ref": "common_types.json#/$defs/DynamicString",
+          "description": "Shown while nothing is chosen."
+        },
+        "open": {
+          "$ref": "common_types.json#/$defs/DynamicBoolean",
+          "description": "Whether the option list is shown; the select writes it. A press, Enter, Space or ArrowDown opens it; a choice (single), Escape or a press outside closes it."
+        },
+        "searchable": {
+          "type": "boolean",
+          "description": "Typing filters the options by their labels (case-insensitive prefix of any word).",
+          "default": false
+        },
+        "children": {
+          "$ref": "common_types.json#/$defs/ChildList",
+          "description": "SelectOption components, written out or from a template over a list of the data model: one SelectOption with its label and value bound. Give each item a field `id`. About 400 options are the most a page holds."
+        },
+        "weight": {
+          "$ref": "#/$defs/Weight"
+        }
+      },
+      "required": [
+        "component",
+        "value",
+        "children"
+      ],
+      "metadata": {
+        "extensions": {
+          "juiSizeHint": {
+            "width": 0,
+            "height": 60
+          }
+        }
+      }
+    },
+    "SelectOption": {
+      "type": "object",
+      "properties": {
+        "component": {
+          "const": "SelectOption"
+        },
+        "label": {
+          "$ref": "common_types.json#/$defs/DynamicString",
+          "description": "The option text."
+        },
+        "value": {
+          "$ref": "common_types.json#/$defs/DynamicString",
+          "description": "The value written to the select's `value`, always as text: 17 is written as \"17\". Different for each option. An option whose path finds nothing cannot be chosen."
+        },
+        "weight": {
+          "$ref": "#/$defs/Weight"
+        }
+      },
+      "required": [
+        "component",
+        "label",
+        "value"
+      ]
+    },
+    "AutoComplete": {
+      "type": "object",
+      "properties": {
+        "component": {
+          "const": "AutoComplete"
+        },
+        "label": {
+          "$ref": "common_types.json#/$defs/DynamicString",
+          "description": "The field label."
+        },
+        "value": {
+          "$ref": "common_types.json#/$defs/DynamicString",
+          "description": "The text, edited by the user and written back; choosing a suggestion writes its label."
+        },
+        "placeholder": {
+          "$ref": "common_types.json#/$defs/DynamicString",
+          "description": "Shown while the text is empty."
+        },
+        "action": {
+          "$ref": "common_types.json#/$defs/Action",
+          "description": "Sent after each edit, for an agent that computes the suggestions: put the bound text in its context and answer with new SelectOption children."
+        },
+        "children": {
+          "$ref": "common_types.json#/$defs/ChildList",
+          "description": "SelectOption components: the suggestions, shown under the field while it has focus and text. From a template as for a Select."
+        },
+        "weight": {
+          "$ref": "#/$defs/Weight"
+        }
+      },
+      "required": [
+        "component",
+        "value"
+      ],
+      "metadata": {
+        "extensions": {
+          "juiSizeHint": {
+            "width": 0,
+            "height": 60
+          }
+        }
+      }
+    },
+    "DateRangePicker": {
+      "type": "object",
+      "properties": {
+        "component": {
+          "const": "DateRangePicker"
+        },
+        "label": {
+          "$ref": "common_types.json#/$defs/DynamicString",
+          "description": "The field label."
+        },
+        "start": {
+          "$ref": "common_types.json#/$defs/DynamicString",
+          "description": "The first day, ISO 8601 (YYYY-MM-DD), written by the picker."
+        },
+        "end": {
+          "$ref": "common_types.json#/$defs/DynamicString",
+          "description": "The last day, ISO 8601, written by the picker; equal to `start` for one day. Without a path here the picker is read-only, also when `start` has one."
+        },
+        "min": {
+          "type": "string",
+          "description": "The first day that can be chosen."
+        },
+        "max": {
+          "type": "string",
+          "description": "The last day that can be chosen."
+        },
+        "open": {
+          "$ref": "common_types.json#/$defs/DynamicBoolean",
+          "description": "Whether the calendar is shown; the picker writes it."
+        },
+        "firstDayOfWeek": {
+          "type": "string",
+          "description": "The weekday in the first column of the grid (locales differ: Monday in most of Europe, Sunday in the US, Saturday in parts of the Middle East).",
+          "enum": [
+            "monday",
+            "tuesday",
+            "wednesday",
+            "thursday",
+            "friday",
+            "saturday",
+            "sunday"
+          ],
+          "default": "monday"
+        },
+        "weight": {
+          "$ref": "#/$defs/Weight"
+        }
+      },
+      "required": [
+        "component",
+        "start",
+        "end"
+      ],
+      "metadata": {
+        "extensions": {
+          "juiSizeHint": {
+            "width": 0,
+            "height": 60
+          }
+        }
+      }
+    },
+    "Calendar": {
+      "type": "object",
+      "properties": {
+        "component": {
+          "const": "Calendar"
+        },
+        "value": {
+          "$ref": "common_types.json#/$defs/DynamicString",
+          "description": "The chosen day, ISO 8601, written by the calendar."
+        },
+        "rangeEnd": {
+          "$ref": "common_types.json#/$defs/DynamicString",
+          "description": "With `mode` range: the last day of the range; `value` is the first."
+        },
+        "month": {
+          "$ref": "common_types.json#/$defs/DynamicString",
+          "description": "The month shown, YYYY-MM, written when the user pages; defaults to the month of `value`."
+        },
+        "view": {
+          "type": "string",
+          "description": "A month grid, or one week with a row per hour band (for reservations).",
+          "enum": [
+            "month",
+            "week"
+          ],
+          "default": "month"
+        },
+        "mode": {
+          "type": "string",
+          "description": "Choose one day or a range.",
+          "enum": [
+            "single",
+            "range"
+          ],
+          "default": "single"
+        },
+        "marked": {
+          "$ref": "common_types.json#/$defs/DynamicStringList",
+          "description": "Days that carry a mark (for example, days with reservations), ISO 8601."
+        },
+        "action": {
+          "$ref": "common_types.json#/$defs/Action",
+          "description": "Sent after the user chooses a day or pages to another month."
+        },
+        "min": {
+          "type": "string",
+          "description": "The first day that can be chosen (YYYY-MM-DD); days before it are drawn disabled and refuse a tap or Enter."
+        },
+        "max": {
+          "type": "string",
+          "description": "The last day that can be chosen (YYYY-MM-DD); days after it are drawn disabled and refuse a tap or Enter."
+        },
+        "firstDayOfWeek": {
+          "type": "string",
+          "description": "The weekday in the first column of the grid (locales differ: Monday in most of Europe, Sunday in the US, Saturday in parts of the Middle East).",
+          "enum": [
+            "monday",
+            "tuesday",
+            "wednesday",
+            "thursday",
+            "friday",
+            "saturday",
+            "sunday"
+          ],
+          "default": "monday"
+        },
+        "weight": {
+          "$ref": "#/$defs/Weight"
+        }
+      },
+      "required": [
+        "component",
+        "value"
+      ],
+      "metadata": {
+        "extensions": {
+          "juiSizeHint": {
+            "width": 252,
+            "height": 288
+          }
+        }
+      }
+    },
+    "MoneyInput": {
+      "type": "object",
+      "properties": {
+        "component": {
+          "const": "MoneyInput"
+        },
+        "label": {
+          "$ref": "common_types.json#/$defs/DynamicString",
+          "description": "The field label."
+        },
+        "value": {
+          "$ref": "common_types.json#/$defs/DynamicNumber",
+          "description": "The amount as an integer in minor units (cents), 7500 for 75.00. The person edits it as text with a decimal sign. No floating point anywhere."
+        },
+        "currency": {
+          "type": "string",
+          "description": "ISO 4217 code; it fixes the minor digits (EUR 2, JPY 0, KWD 3)."
+        },
+        "locale": {
+          "type": "string",
+          "description": "BCP 47 locale for separators and the currency's place, for example bg-BG or en-GB."
+        },
+        "min": {
+          "type": "integer",
+          "description": "The smallest amount, in minor units. A smaller one is written too, and the field says the limit.",
+          "default": 0
+        },
+        "max": {
+          "type": "integer",
+          "description": "The largest amount, in minor units. A larger one is written too, and the field says the limit."
+        },
+        "placeholder": {
+          "$ref": "common_types.json#/$defs/DynamicString",
+          "description": "Shown while the amount is 0 or the field is empty."
+        },
+        "weight": {
+          "$ref": "#/$defs/Weight"
+        }
+      },
+      "required": [
+        "component",
+        "value",
+        "currency"
+      ],
+      "metadata": {
+        "extensions": {
+          "juiSizeHint": {
+            "width": 0,
+            "height": 60
+          }
+        }
+      }
+    },
+    "Form": {
+      "type": "object",
+      "properties": {
+        "component": {
+          "const": "Form"
+        },
+        "layout": {
+          "type": "string",
+          "description": "Labels beside the fields (a label column), above them, or all on one line.",
+          "enum": [
+            "horizontal",
+            "vertical",
+            "inline"
+          ],
+          "default": "horizontal"
+        },
+        "labelWidth": {
+          "type": "integer",
+          "description": "The label column's width in pixels (horizontal layout).",
+          "minimum": 0,
+          "default": 120
+        },
+        "summary": {
+          "type": "boolean",
+          "description": "Lists every item's `error` above the form, one line each; the lines are text, not links.",
+          "default": false
+        },
+        "children": {
+          "$ref": "common_types.json#/$defs/ChildList",
+          "description": "FormItem components, and Rows or Buttons for the actions."
+        },
+        "weight": {
+          "$ref": "#/$defs/Weight"
+        }
+      },
+      "required": [
+        "component",
+        "children"
+      ]
+    },
+    "FormItem": {
+      "type": "object",
+      "properties": {
+        "component": {
+          "const": "FormItem"
+        },
+        "label": {
+          "$ref": "common_types.json#/$defs/DynamicString",
+          "description": "The label of the field."
+        },
+        "required": {
+          "type": "boolean",
+          "description": "Marks the label; an empty field is an error when the form's action runs (with the field's own `checks`).",
+          "default": false
+        },
+        "help": {
+          "$ref": "common_types.json#/$defs/DynamicString",
+          "description": "A hint under the field."
+        },
+        "error": {
+          "$ref": "common_types.json#/$defs/DynamicString",
+          "description": "The validation message under the field. The agent writes it, or a field with `checks` shows its failed check's message there; Select, AutoComplete, MoneyInput and DateRangePicker take no `checks`. Empty means valid."
+        },
+        "child": {
+          "$ref": "common_types.json#/$defs/Child",
+          "description": "The field: any input component (TextField, Select, MoneyInput, DateRangePicker, ...)."
+        },
+        "weight": {
+          "$ref": "#/$defs/Weight"
+        }
+      },
+      "required": [
+        "component",
+        "child"
+      ]
+    }
+  },
+  "functions": {
+    "formatMinorUnits": {
+      "type": "object",
+      "description": "Writes an amount that is an integer in minor units, with its currency: 25047 in EUR reads €250.47, 1500 in JPY ¥1,500, 1234 in KWD KWD 1.234. For every amount this catalog takes; the Basic catalog's formatCurrency takes 250.47 instead.",
+      "returnType": "string",
+      "properties": {
+        "@call": {
+          "const": "formatMinorUnits"
+        },
+        "args": {
+          "type": "object",
+          "properties": {
+            "value": {
+              "$ref": "common_types.json#/$defs/DynamicNumber",
+              "description": "The amount as an integer in minor units (cents), 7500 for 75.00."
+            },
+            "currency": {
+              "$ref": "common_types.json#/$defs/DynamicString",
+              "description": "ISO 4217 code; it fixes the minor digits (EUR 2, JPY 0, KWD 3)."
+            },
+            "decimals": {
+              "$ref": "common_types.json#/$defs/DynamicNumber",
+              "description": "Decimals shown. Default: the currency's own."
+            },
+            "grouping": {
+              "$ref": "common_types.json#/$defs/DynamicBoolean",
+              "description": "Whether thousands are grouped. Default: true."
+            }
+          },
+          "required": [
+            "value",
+            "currency"
+          ],
+          "unevaluatedProperties": false
+        }
+      },
+      "required": [
+        "@call",
+        "args"
+      ]
+    }
+  },
+  "$defs": {
+    "Weight": {
+      "type": "number",
+      "description": "The relative weight of this component within a Row or Column, as in the Basic catalog."
+    },
+    "anyComponent": {
+      "oneOf": [
+        {
+          "$ref": "#/components/Select"
+        },
+        {
+          "$ref": "#/components/SelectOption"
+        },
+        {
+          "$ref": "#/components/AutoComplete"
+        },
+        {
+          "$ref": "#/components/DateRangePicker"
+        },
+        {
+          "$ref": "#/components/Calendar"
+        },
+        {
+          "$ref": "#/components/MoneyInput"
+        },
+        {
+          "$ref": "#/components/Form"
+        },
+        {
+          "$ref": "#/components/FormItem"
+        }
+      ],
+      "discriminator": {
+        "propertyName": "component"
+      }
+    },
+    "anyFunction": {
+      "oneOf": [
+        {
+          "$ref": "#/functions/formatMinorUnits"
+        }
+      ]
+    }
+  }
+}
