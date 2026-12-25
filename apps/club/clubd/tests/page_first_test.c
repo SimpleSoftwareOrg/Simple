@@ -108,7 +108,7 @@ static void t_the_two_documents_differ_only_in_their_rows(ctest_t *test) {
 static void t_only_the_columns_of_the_document_leave_the_club(ctest_t *test) {
     CHECK(test, first_ready());
     CHECK_EQ_U64(test, page_kit_get(page_kit_first, "page02"), 200);
-    CHECK(test, page_kit_says("Your next shift: ${day_words}"));
+    CHECK(test, page_kit_says("\"Your shift: ${day_words}, ${time_words}, ${position}.\"") && !page_kit_says("Your next shift"));
     CHECK_EQ_U64(test, first_count("e1000000"), 6);
     CHECK_EQ_U64(test, first_count("\"id\":\"e1000000-0000-0000-0000-0000000000"), 6);
     CHECK_EQ_U64(test, first_count("e1000000-0000-0000-0000-000000000001") + first_count("\"event\":\""), 0);
