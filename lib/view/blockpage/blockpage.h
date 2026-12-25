@@ -46,11 +46,14 @@ typedef struct blockpage_block {
     core_str_t foot;
     core_str_t line;
     core_str_t open;
+    core_str_t missing;
     uint32_t source_count;
+    uint32_t ends_here;
     bool folded;
     bool fresh;
     bool self_titled;
     bool quiet;
+    uint8_t reserved[4];
 } blockpage_block;
 
 typedef struct blockpage_entry {
@@ -89,6 +92,7 @@ typedef struct blockpage_page {
     core_str_t route;
     core_str_t person;
     core_str_t owners;
+    core_str_t empty;
     core_str_t stamp;
     blockpage_way back;
     blockpage_way earlier;

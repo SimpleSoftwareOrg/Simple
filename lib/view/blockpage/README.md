@@ -34,12 +34,16 @@ False means that this body is not sound or too long; `blockpage_close` still wri
   "Close the night: could not be shown just now." It keeps its name `_b12`. Only a key that is wrong or taken gives `_line__<place>`.
 - **A block that is too heavy folds, not its neighbours.** Too heavy is a block that cannot stand beside the head and the menu alone, with 3 rows of
   each list, or that has a text the renderer refuses. Only when every block fits by itself and the sum does not, they fold from the last one up, the first
-  one last. When not even twelve lines fit, the page has its head, its menu and "This is too long to be shown here now."
+  one last. When not even twelve lines fit, as many stand as there is room for, and the last line says "The rest of this page is too long to be shown
+  here now."
 - A **folded** block is its `line` and, with an address, *Open*. It needs no document.
 - A **quiet** block with nothing to show is not drawn; the last line names it: "Nothing now: Close the night, Please read." A source that failed or is
   denied is not nothing.
 - **All sources denied**: the title and who can give access, folded or not. No foot, no "New", no line, no *Open*, no
   path of a source and no count goes out. Without its document it is "Close the night: you do not have access to this."
+- `ends_here` has a bit for each source whose list nobody can go on with: its rest is named, without the button.
+- `missing` is one sentence about what is left out of the block, such as a column this person may not see. It stands with the states, is data, and a quiet
+  block that has one is drawn. A denied block does not say it.
 - The title, the foot and the line are data (`/b12/_title`, `_foot`, `_line`, `_open`), so other words leave the page as it is.
   `fresh` puts "New" behind the title. `self_titled` leaves the title to the document. Every block but the first has a line above it.
 - Pictures are counted over the whole page: `SCREENFRAME_PICTURES_MAX`.
@@ -50,8 +54,8 @@ Nothing a person has written takes the page away. Every word that is handed in i
 signs are left out except those of an emoji, a broken letter becomes `?`, and what is over the limit ends with `…`. A page without a title is "This page".
 
 An entry of the menu, a note, a button or a way without words or with an address or a name that is not sound is left out, and so is everything over the
-limit. One line at the end says so: "Left out here: 1 entry of the menu, 2 notes." That line, "Nothing now: …" and "There is nothing on this page yet." for
-a page without blocks stand in `_quiet`, which is always there.
+limit. One line at the end says so: "Left out here: 1 entry of the menu, 2 notes." That line, "Nothing now: …" and "There is nothing on this page yet."
+(or `page.empty`, the caller's own sentence) for a page without blocks stand in `_quiet`, which is always there.
 
 ## The stamp
 
@@ -66,8 +70,8 @@ foot that comes or goes, a notice that a block may not be read any more, another
 | `OVER` | the page on top is the parent, nothing lies under it, and both fit into the renderer together | one new page; the parent stays below |
 | `NEW` | everything else | one new page, then the old ones go; they go first when both do not fit together. |
 
-With two pages open, another stamp on the upper one takes only that one away: the page below stays when it fits beside the new one. `build->below` says how
-many pages stay below.
+With two pages open, another stamp on the upper one, or another page of the same parent (`parent` 1: the arrow to the next night), takes only the upper
+one away: the page below stays when it fits beside the new one. `build->below` says how many pages stay below.
 
 ## Limits
 
@@ -82,6 +86,7 @@ many pages stay below.
 | one text | 8,192 bytes, as in the renderer |
 | words computed by the renderer | 5,600 bytes |
 | values | 1,000 |
+| settings of all parts, as the renderer keeps them | 24,576 bytes |
 | everything else the renderer counts | `screenframe_room_enough`, `screenframe_room_at_once` |
 | drawn parts | 380, **each row with all its parts**: a row of 11 parts leaves room for 30 rows |
 

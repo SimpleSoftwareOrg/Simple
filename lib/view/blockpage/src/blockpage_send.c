@@ -46,7 +46,7 @@ static uint32_t send_below(const blockpage *build) {
     const blockpage_page *page = &build->page;
     uint32_t top = page->surface_count;
     uint32_t below = 0;
-    if (page->parent == top && top < BLOCKPAGE_SURFACES) below = top;
+    if (page->parent < BLOCKPAGE_SURFACES) below = page->parent;
     if (top > 0 && page->same == top) below = top - 1;
     return send_beside(build, below) ? below : 0;
 }

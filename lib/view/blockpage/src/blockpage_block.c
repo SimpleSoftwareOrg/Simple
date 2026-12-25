@@ -103,7 +103,7 @@ static void block_begin(blockpage_work *work) {
         if (state == SCREENFRAME_NONE) calm++;
     }
     work->piece.quiet = block->quiet;
-    work->piece.nothing = block->quiet && block->source_count > 0 && calm == block->source_count;
+    work->piece.nothing = block->quiet && block->source_count > 0 && calm == block->source_count && !blockpage_says(block->missing);
 }
 
 bool blockpage_block_whole(blockpage_work *work) {

@@ -143,16 +143,52 @@ static void t_a_full_menu_stands_around_twelve_lines(ctest_t *test) {
     CHECK(test, blockpage_kit_part(kit, "_b12__open") != NULL);
 }
 
-static void t_the_largest_frame_stands_with_one_sentence(ctest_t *test) {
+static void t_the_largest_frame_stands_with_one_line(ctest_t *test) {
     for (uint32_t folded = 0; folded < 2; folded++) {
         blockpage_kit *kit = blockpage_kit_begin(12);
         room_fill(kit, 200, 160);
         for (uint32_t index = 0; index < 12; index++) kit->blocks[index].folded = folded == 1;
         CHECK(test, blockpage_kit_write(kit));
-        CHECK_EQ_STR(test, blockpage_kit_children(kit, "_scroll"), "_head _notes _quiet _who _answers");
-        CHECK_EQ_STR(test, blockpage_kit_words(kit, "_/quiet/0/text"), "This is too long to be shown here now.");
+        CHECK_EQ_STR(test, blockpage_kit_children(kit, "_scroll"), "_head _notes _b1 _quiet _who _answers");
+        CHECK_EQ_STR(test, blockpage_kit_words(kit, "_/quiet/0/text"), "The rest of this page is too long to be shown here now.");
         CHECK(test, blockpage_kit_part(kit, "_go__15") != NULL && blockpage_kit_part(kit, "_later") != NULL);
     }
+}
+
+static void t_as_many_lines_as_fit_stand_before_the_rest_is_named(ctest_t *test) {
+    blockpage_kit *kit = blockpage_kit_begin(12);
+    room_fill(kit, 100, 60);
+    CHECK(test, blockpage_kit_write(kit));
+    uint32_t lines = blockpage_kit_build()->count;
+    CHECK_EQ_U64(test, lines, 8);
+    CHECK_EQ_STR(test, blockpage_kit_words(kit, "_/quiet/0/text"), "The rest of this page is too long to be shown here now.");
+    CHECK(test, blockpage_kit_part(kit, "_b1__open") != NULL && blockpage_kit_part(kit, "_b12__line") == NULL);
+    kit->page.block_count = lines;
+    CHECK(test, blockpage_kit_write(kit) && json_len(blockpage_kit_at(kit, "_/quiet")) == 0);
+    kit->page.block_count = lines + 1;
+    CHECK(test, blockpage_kit_write(kit) && json_len(blockpage_kit_at(kit, "_/quiet")) == 1);
+    CHECK_EQ_U64(test, blockpage_kit_build()->count, lines);
+}
+
+static uint32_t room_settings_folds(size_t more) {
+    blockpage_kit *kit = blockpage_kit_begin(12);
+    size_t left = more;
+    room_fill(kit, 40, 24);
+    kit->blocks[0] = (blockpage_block){.key = kit->blocks[0].key, .title = room_str("Nights")};
+    kit->blocks[10].open = kit->blocks[11].open = (core_str_t){0};
+    for (uint32_t index = 1; index < 10; index++) {
+        size_t taken = left < 160 ? left : 160;
+        kit->blocks[index].open = room_long("/", 40 + taken);
+        left -= taken;
+    }
+    return left == 0 && blockpage_kit_write(kit) ? kit->folds : ROOM_ROWS;
+}
+
+static void t_a_page_keeps_24576_bytes_of_settings_and_not_4_more(ctest_t *test) {
+    CHECK_EQ_U64(test, room_settings_folds(876), 0);
+    CHECK_EQ_U64(test, blockpage_kit_build()->room.kept, 24576);
+    CHECK_EQ_U64(test, room_settings_folds(880), 1);
+    CHECK(test, blockpage_kit_build()->room.kept < 24576);
 }
 
 static void t_the_first_block_folds_last(ctest_t *test) {
@@ -229,7 +265,9 @@ CTEST_SUITE("blockpage_room", {"a_text_over_the_limit_of_the_renderer_stays_in_i
             {"a_first_block_too_heavy_leaves_the_others", t_a_first_block_too_heavy_leaves_the_others},
             {"a_page_of_one_heavy_block_keeps_its_head_and_menu", t_a_page_of_one_heavy_block_keeps_its_head_and_menu},
             {"a_full_menu_stands_around_twelve_lines", t_a_full_menu_stands_around_twelve_lines},
-            {"the_largest_frame_stands_with_one_sentence", t_the_largest_frame_stands_with_one_sentence},
+            {"the_largest_frame_stands_with_one_line", t_the_largest_frame_stands_with_one_line},
+            {"as_many_lines_as_fit_stand_before_the_rest_is_named", t_as_many_lines_as_fit_stand_before_the_rest_is_named},
+            {"a_page_keeps_24576_bytes_of_settings_and_not_4_more", t_a_page_keeps_24576_bytes_of_settings_and_not_4_more},
             {"the_first_block_folds_last", t_the_first_block_folds_last},
             {"large_documents_fold_from_the_end", t_large_documents_fold_from_the_end},
             {"drawn_parts_are_counted_with_their_rows", t_drawn_parts_are_counted_with_their_rows},

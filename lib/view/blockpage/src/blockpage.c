@@ -41,6 +41,7 @@ static void put_back(blockpage *build, uint32_t index) {
 }
 
 static const char page_long[] = "This is too long to be shown here now.";
+static const char page_rest[] = "The rest of this page is too long to be shown here now.";
 
 static bool put_one(blockpage_work *work) {
     bool sound = blockpage_block_name(work) && blockpage_block_sound(work);
@@ -98,17 +99,26 @@ static bool close_sum(blockpage_work *work, blockpage_cost *sum) {
     return true;
 }
 
-static void close_sentence(blockpage_work *work) {
+static void close_less(blockpage_work *work) {
     blockpage *build = work->build;
+    uint32_t left = build->has_body || build->count == 0 ? 0 : build->count - 1;
     build->has_body = false;
     build->body_foot = false;
     build->body_members = 0;
-    build->count = 0;
-    build->said = page_long;
-    core_buf_truncate(&build->parts, 0);
-    core_buf_truncate(&build->data, 0);
-    work->index = 0;
+    build->said = left == 0 ? page_long : page_rest;
+    put_back(build, left);
+    work->index = left;
     blockpage_work_again(work);
+}
+
+static bool close_until_whole(blockpage_work *work, blockpage_cost *sum) {
+    blockpage *build = work->build;
+    while (build->has_body || build->count > 0) {
+        close_less(work);
+        if (!close_sum(work, sum)) return false;
+        if (close_whole(build, sum)) return true;
+    }
+    return false;
 }
 
 static blockpage_end close_page(blockpage_work *work, core_buf_t *lines) {
@@ -119,10 +129,7 @@ static blockpage_end close_page(blockpage_work *work, core_buf_t *lines) {
     bool whole = close_whole(build, &sum);
     if (!whole && !build->has_body) end = blockpage_shorten(build);
     if (end.verdict != BLOCKPAGE_SPOILT) return end;
-    if (!whole) {
-        close_sentence(work);
-        whole = close_sum(work, &sum) && close_whole(build, &sum);
-    }
+    whole = whole || close_until_whole(work, &sum);
     if (whole && blockpage_send(work, &sum, lines)) end.verdict = BLOCKPAGE_FITS;
     return end;
 }
@@ -131,7 +138,7 @@ blockpage_end blockpage_close(blockpage *build, core_buf_t *lines, core_arena_t 
     blockpage_end end = {.verdict = BLOCKPAGE_SPOILT};
     core_buf_truncate(lines, 0);
     if (!build->open || (!build->has_body && build->count < build->page.block_count)) return end;
-    if (!build->has_body && build->count == 0 && build->said == NULL) build->said = "There is nothing on this page yet.";
+    if (!build->has_body && build->count == 0 && build->said == NULL && !blockpage_says(build->page.empty)) build->said = "There is nothing on this page yet.";
     size_t mark = core_arena_mark(scratch);
     blockpage_work *work = blockpage_work_new(build, build->count, scratch);
     if (work != NULL) end = close_page(work, lines);
