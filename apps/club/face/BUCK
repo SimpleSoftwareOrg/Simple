@@ -42,14 +42,13 @@ c_library(
 )
 
 c_library(
-    name = "deeds_levels",
+    name = "deeds_pinned",
     srcs = [],
-    headers = ["tests/deeds_levels.h"],
-    exported_deps = ["//lib/view/face:deed"],
+    headers = ["tests/deeds_pinned.h"],
 )
 
 c_test(
     name = "deeds_all_test",
     srcs = ["tests/deeds_all_test.c"],
-    deps = [":deeds", ":deeds_levels", "//lib/base/core:core", "//systems/front/system:needs", "//systems/front/system:table"],
+    deps = [":deeds", ":deeds_pinned", "//lib/base/core:core", "//systems/front/system:needs", "//systems/front/system:table"],
 )

@@ -2,12 +2,14 @@
 #include <string.h>
 
 #include "apps/club/face/deeds_all.h"
-#include "apps/club/face/tests/deeds_levels.h"
+#include "apps/club/face/tests/deeds_pinned.h"
 #include "ctest/ctest.h"
 #include "systems/front/system/front_needs.h"
 #include "systems/front/system/front_table.h"
 
-enum { DEEDS_NAME_BYTES = 64, DEEDS_ACTIONS_MAX = 512, DEEDS_NEVER = 25 };
+enum { DEEDS_NAME_BYTES = 64, DEEDS_ACTIONS_MAX = 512, DEEDS_NEVER = 25, DEEDS_TOLD_BYTES = 128 };
+
+static const char *const deeds_dangers[] = {"at once", "asked", "with care", "typed", "never"};
 
 static char deeds_names[DEEDS_ACTIONS_MAX][DEEDS_NAME_BYTES];
 static face_deed_action deeds_actions[DEEDS_ACTIONS_MAX];
@@ -67,16 +69,55 @@ static void t_an_action_in_two_files_is_refused(ctest_t *test) {
     CHECK_EQ_STR(test, fault.action, club_deeds_rest[0].action);
 }
 
-static void t_the_danger_of_each_action_is_the_one_written_here(ctest_t *test) {
+static void deeds_tell(char *told, const char *words) {
+    size_t used = strlen(told);
+    (void)snprintf(told + used, DEEDS_TOLD_BYTES - used, "%s", words);
+}
+
+static const char *deeds_word(const char *const *words, uint32_t count, uint32_t value) {
+    return value < count ? words[value] : "?";
+}
+
+static void deeds_tell_raise(char *told, const face_raise *raise) {
+    if (raise->argument == NULL) return;
+    deeds_tell(told, "; ");
+    deeds_tell(told, raise->argument);
+    if (raise->value != NULL) {
+        deeds_tell(told, "=");
+        deeds_tell(told, raise->value);
+    }
+    deeds_tell(told, " ");
+    deeds_tell(told, deeds_word(deeds_dangers, FACE_NOT_OFFERED + 1, raise->danger));
+}
+
+static void deeds_in_words(char *told, const face_deed *deed) {
+    static const char *const twice[] = {"?", "harmless", "refused", "books twice"};
+    static const char *const finish[] = {"?", "done", "requested"};
+    told[0] = '\0';
+    deeds_tell(told, deeds_word(deeds_dangers, FACE_NOT_OFFERED + 1, deed->danger));
+    if (deed->danger != FACE_NOT_OFFERED || deed->twice != 0) {
+        deeds_tell(told, "; ");
+        deeds_tell(told, deeds_word(twice, sizeof twice / sizeof *twice, deed->twice));
+        deeds_tell(told, "; ");
+        deeds_tell(told, deeds_word(finish, sizeof finish / sizeof *finish, deed->finish));
+    }
+    if (deed->numbered != 0) deeds_tell(told, "; numbered");
+    for (uint32_t index = 0; index < FACE_RAISES; index++) deeds_tell_raise(told, &deed->raise[index]);
+}
+
+static void t_what_each_action_does_is_what_is_written_here(ctest_t *test) {
     size_t rows = 0;
     size_t never = 0;
     for (size_t part = 0; part < club_deeds.part_count; part++) rows += club_deeds.part_counts[part];
-    CHECK_EQ_U64(test, rows, sizeof deeds_levels / sizeof *deeds_levels);
-    for (size_t index = 0; index < sizeof deeds_levels / sizeof *deeds_levels; index++) {
-        const face_deed *deed = face_deed_named(&club_deeds, deeds_levels[index].action);
+    CHECK_EQ_U64(test, rows, sizeof deeds_pinned / sizeof *deeds_pinned);
+    for (size_t index = 0; index < sizeof deeds_pinned / sizeof *deeds_pinned; index++) {
+        char told[DEEDS_TOLD_BYTES] = "";
+        const face_deed *deed = face_deed_named(&club_deeds, deeds_pinned[index].action);
         CHECK(test, deed != NULL);
         if (deed == NULL) continue;
-        CHECK_EQ_U64(test, deed->danger, deeds_levels[index].danger);
+        deeds_in_words(told, deed);
+        CHECK_EQ_STR(test, told, deeds_pinned[index].told);
+        if (strcmp(told, deeds_pinned[index].told) != 0) CHECK_EQ_STR(test, deed->action, "");
         if (deed->danger == FACE_NOT_OFFERED) never++;
     }
     CHECK_EQ_U64(test, never, DEEDS_NEVER);
@@ -111,6 +152,6 @@ static void t_without_a_button_a_whole_sentence_says_how_to_ask(ctest_t *test) {
 CTEST_SUITE("deeds_all", {"every_changing_action_has_one_sound_row", t_every_changing_action_has_one_sound_row},
             {"a_row_moved_to_a_file_of_its_family_changes_nothing", t_a_row_moved_to_a_file_of_its_family_changes_nothing},
             {"an_action_in_two_files_is_refused", t_an_action_in_two_files_is_refused},
-            {"the_danger_of_each_action_is_the_one_written_here", t_the_danger_of_each_action_is_the_one_written_here},
+            {"what_each_action_does_is_what_is_written_here", t_what_each_action_does_is_what_is_written_here},
             {"the_state_before_is_a_read", t_the_state_before_is_a_read},
             {"without_a_button_a_whole_sentence_says_how_to_ask", t_without_a_button_a_whole_sentence_says_how_to_ask})
