@@ -4,18 +4,15 @@
 #include "ctest/ctest.h"
 #include "lib/fmt/eutime/eutime.h"
 #include "lib/fmt/jw/jw.h"
-#include "systems/venue/calendar/calendar_view/calendar_view.h"
+#include "lib/view/words/words.h"
 #include "systems/venue/staff/view_shifts/tests/view_shifts_bench.h"
 
 enum { WAYS_EVENTS = 4, WAYS_ROUNDS = 400, WAYS_ROWS = 20, WAYS_PLACE_BYTES = 65488, WAYS_JSON_BYTES = 65536 };
 enum { WAYS_HOUR = 3600, WAYS_ID = 36, WAYS_DATE = 10 };
 
 static unsigned char ways_place[WAYS_PLACE_BYTES];
-static unsigned char ways_night_place[WAYS_PLACE_BYTES];
 static char ways_json[WAYS_JSON_BYTES];
-static char ways_night_json[WAYS_JSON_BYTES];
 static char ways_clean[1024];
-static _Alignas(16) calendar_view_scratch ways_scratch;
 static uint32_t ways_state = 54321u;
 
 static const char *const ways_events[WAYS_EVENTS] = {VB_FRI, VB_LOUNGE, VB_SUN, VB_FRI2};
@@ -83,23 +80,23 @@ static bool ways_mine(int64_t now_utc, int32_t from_night, int32_t to_night) {
     return ways_written(ways_place, bytes, &view_shifts_mine_table, ways_json);
 }
 
-static bool ways_opens(const char *date, const char *identity, int64_t now_utc) {
-    calendar_view_night_read read = {.calendar = vb_calendar(), .scratch = &ways_scratch, .now_utc = now_utc};
-    char wanted[WAYS_ID + 8] = "\"id\":\"";
-    uint32_t bytes = 0;
-    if (!eutime_day_from_text((core_str_t){date, WAYS_DATE}, &read.night)) return false;
-    if (!calendar_view_night_collect(&read, ways_night_place, sizeof ways_night_place, &bytes)) return false;
-    if (!ways_written(ways_night_place, bytes, &calendar_view_night_table, ways_night_json)) return false;
-    memcpy(wanted + 6, identity, WAYS_ID);
-    return strstr(ways_night_json, wanted) != NULL;
+static bool ways_opens(const char *date, const char *identity) {
+    char text[WAYS_ID + 1] = {0};
+    uint8_t wanted[16];
+    int32_t night = 0;
+    memcpy(text, identity, WAYS_ID);
+    vb_id(wanted, text);
+    const venue_calendar_entry *entry = venue_calendar_event(vb_calendar(), wanted);
+    if (entry == NULL || !eutime_day_from_text((core_str_t){date, WAYS_DATE}, &night)) return false;
+    return night == words_shown_day(entry->core.start_utc, VENUE_CALENDAR_UTC_OFFSET_S);
 }
 
-static unsigned ways_followed(int64_t now_utc, unsigned *broken) {
+static unsigned ways_followed(unsigned *broken) {
     unsigned followed = 0;
     for (const char *link = strstr(ways_json, "\"to\":\"night:"); link != NULL; link = strstr(link + 1, "\"to\":\"night:")) {
         const char *row = link;
         while (row > ways_json && strncmp(row, "{\"event\":\"", 10) != 0) row--;
-        if (!ways_opens(link + 12, row + 10, now_utc)) (*broken)++;
+        if (!ways_opens(link + 12, row + 10)) (*broken)++;
         followed++;
     }
     return followed;
@@ -111,9 +108,9 @@ static void t_every_link_of_mine_opens_a_night_that_has_the_event(ctest_t *test)
     for (unsigned round = 0; round < WAYS_ROUNDS; round++) {
         int64_t now_utc = vb_local(ways_dates[ways_draw(4)], ways_draw(24), 0);
         if (!ways_book() || !ways_mine(now_utc, 0, 0)) broken++;
-        followed += ways_followed(now_utc, &broken);
+        followed += ways_followed(&broken);
         if (!ways_mine(now_utc, vb_day(ways_dates[0]), vb_day(ways_dates[3]))) broken++;
-        followed += ways_followed(now_utc, &broken);
+        followed += ways_followed(&broken);
     }
     CHECK_EQ_U64(test, broken, 0);
     CHECK(test, followed > WAYS_ROUNDS);

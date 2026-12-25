@@ -76,5 +76,45 @@ static void t_every_coming_link_opens_a_night_that_has_the_event(ctest_t *test) 
     CHECK(test, followed > LINKS_ROUNDS);
 }
 
+static bool links_book_of_any_status(int64_t base) {
+    if (!links_book(base)) return false;
+    for (size_t index = 0; index < LINKS_EVENTS; index++) {
+        venue_calendar_entry *entry = &vb_staged()->events[index];
+        if (entry->used != 0) entry->core.status = (uint8_t)links_draw(5);
+    }
+    return calendar_view_vb_publish() == EVTEST_OK;
+}
+
+static unsigned links_of_the_start(int64_t now_utc, unsigned *broken) {
+    char identity[LINKS_ID + 1];
+    char date[LINKS_DATE + 1];
+    unsigned followed = 0;
+    for (size_t index = 0; index < LINKS_EVENTS; index++) {
+        const venue_calendar_entry *entry = &vb_staged()->events[index];
+        if (entry->used == 0) continue;
+        int32_t night = words_shown_day(entry->core.start_utc, VENUE_CALENDAR_UTC_OFFSET_S);
+        (void)words_uuid_text(entry->core.event_id, identity, LINKS_ID);
+        (void)words_date_text(night, date, LINKS_DATE);
+        if (!links_opens(date, identity, now_utc)) (*broken)++;
+        followed++;
+    }
+    return followed;
+}
+
+static void t_the_night_of_a_start_has_the_event_whatever_the_hour_and_state(ctest_t *test) {
+    unsigned followed = 0;
+    unsigned broken = 0;
+    for (unsigned round = 0; round < LINKS_ROUNDS; round++) {
+        int64_t base = calendar_view_kit_local(links_bases[round % 3u]);
+        int64_t now_utc = base + links_draw(10 * 48) * (LINKS_HOUR / 2);
+        if (!links_book_of_any_status(base)) broken++;
+        followed += links_of_the_start(now_utc, &broken);
+    }
+    CHECK_EQ_U64(test, broken, 0);
+    CHECK(test, followed > LINKS_ROUNDS);
+}
+
 CTEST_SUITE("calendar_view_links",
+            {"the_night_of_a_start_has_the_event_whatever_the_hour_and_state",
+             t_the_night_of_a_start_has_the_event_whatever_the_hour_and_state},
             {"every_coming_link_opens_a_night_that_has_the_event", t_every_coming_link_opens_a_night_that_has_the_event})

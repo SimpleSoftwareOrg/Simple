@@ -169,5 +169,5 @@ c_test(
     name = "view_shifts_mine_links_test",
     srcs = ["tests/view_shifts_mine_links_test.c"],
     deps = [":bench", "//lib/fmt/eutime:eutime", "//lib/fmt/jw:jw", "//lib/rt/evtest:evtest",
-            "//systems/venue/calendar/calendar_view:calendar_view"],
+            "//lib/view/words:words"],
 )
