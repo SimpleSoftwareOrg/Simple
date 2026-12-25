@@ -47,14 +47,14 @@ static void view_categories_data_check_column(ctest_t *test, const rows_field *c
 
 static void view_categories_data_table_spec(ctest_t *test) {
     static const rows_field expected[8] = {
-        {"id", 4, 1, ROWS_COLUMN_IDENTITY, 3, 1, {0}, "Number"},
-        {"open", 4, 2, ROWS_COLUMN_LINK, 1, 1, {0}, "Open"},
-        {"name", 4, 3, ROWS_COLUMN_WORDS, 1, 1, {0}, "Category"},
-        {"on_sale", 4, 4, ROWS_COLUMN_NUMBER, 1, 1, {0}, "On sale"},
-        {"retired", 4, 5, ROWS_COLUMN_NUMBER, 2, 1, {0}, "Not on sale"},
-        {"order", 4, 6, ROWS_COLUMN_NUMBER, 3, 1, {0}, "Order"},
-        {"sync", 4, 7, ROWS_COLUMN_STATE, 2, 1, {0}, "Till"},
-        {"why", 4, 8, ROWS_COLUMN_WORDS, 3, 1, {0}, "What the till said"},
+        {.name = "id", .shape = 4, .key = 1, .kind = ROWS_COLUMN_IDENTITY, .rank = 3, .class = 1, .label = "Number"},
+        {.name = "open", .shape = 4, .key = 2, .kind = ROWS_COLUMN_LINK, .rank = 1, .class = 1, .label = "Open"},
+        {.name = "name", .shape = 4, .key = 3, .kind = ROWS_COLUMN_WORDS, .rank = 1, .class = 1, .label = "Category"},
+        {.name = "on_sale", .shape = 4, .key = 4, .kind = ROWS_COLUMN_NUMBER, .rank = 1, .class = 1, .label = "On sale"},
+        {.name = "retired", .shape = 4, .key = 5, .kind = ROWS_COLUMN_NUMBER, .rank = 2, .class = 1, .label = "Not on sale"},
+        {.name = "order", .shape = 4, .key = 6, .kind = ROWS_COLUMN_NUMBER, .rank = 3, .class = 1, .label = "Order"},
+        {.name = "sync", .shape = 4, .key = 7, .kind = ROWS_COLUMN_STATE, .rank = 2, .class = 1, .label = "Till"},
+        {.name = "why", .shape = 4, .key = 8, .kind = ROWS_COLUMN_WORDS, .rank = 3, .class = 1, .label = "What the till said"},
     };
     CHECK(test, rows_table_sound(&view_categories_list_table));
     CHECK(test, rows_table_told(&view_categories_list_table));
