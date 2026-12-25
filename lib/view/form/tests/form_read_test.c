@@ -197,21 +197,33 @@ static void decimal_reads_back(ctest_t *test, core_str_t part, int64_t expected)
     CHECK_EQ_I64(test, value, expected);
 }
 
-static void decimal_said_reads_back(ctest_t *test, const char *typed, const char *before, const char *after,
-                                    int64_t expected) {
+typedef struct said_cut {
+    const char *typed;
+    const char *before;
+    const char *after;
+    int64_t thousandths;
+} said_cut;
+
+static const said_cut decimal_cuts[] = {
+    {"0,1", "At least ", ".", 500},
+    {"2000", "At most ", ".", 1250500},
+    {"abc", "for example ", ".", 500},
+    {"1.250", "Write ", " or ", 1250000},
+    {"1.250", " or ", ":", 1250000},
+};
+
+static void decimal_said_reads_back(ctest_t *test, const said_cut *cut) {
     form_decimal_rule rule = {{500, 1250500, true, {0}}, 2, {0}};
     form_sentence said;
     int64_t value = 0;
-    CHECK_EQ_I64(test, form_read_decimal(typed_of(typed), &rule, &value, &said), FORM_FAULT);
-    decimal_reads_back(test, said_part(&said, before, after), expected);
+    CHECK_EQ_I64(test, form_read_decimal(typed_of(cut->typed), &rule, &value, &said), FORM_FAULT);
+    decimal_reads_back(test, said_part(&said, cut->before, cut->after), cut->thousandths);
 }
 
 static void t_decimal_limits_and_examples_are_read_back(ctest_t *test) {
-    decimal_said_reads_back(test, "0,1", "At least ", ".", 500);
-    decimal_said_reads_back(test, "2000", "At most ", ".", 1250500);
-    decimal_said_reads_back(test, "abc", "for example ", ".", 500);
-    decimal_said_reads_back(test, "1.250", "Write ", " or ", 1250000);
-    decimal_said_reads_back(test, "1.250", " or ", ":", 1250000);
+    for (size_t index = 0; index < sizeof decimal_cuts / sizeof decimal_cuts[0]; index++) {
+        decimal_said_reads_back(test, &decimal_cuts[index]);
+    }
 }
 
 static void number_said_reads_back(ctest_t *test, const char *before, const char *after, int64_t expected) {
