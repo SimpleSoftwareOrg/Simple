@@ -40,7 +40,17 @@ typedef struct pageserve_kit_ask {
     const char *host;
 } pageserve_kit_ask;
 
+typedef struct pageserve_kit_place {
+    uint32_t steps;
+    uint32_t waits;
+    char address[PAGESERVE_AT_BYTES + 1];
+} pageserve_kit_place;
+
 typedef struct pageserve_kit_club {
+    pageserve_kit_place places[PAGESERVE_CONNECTIONS];
+    uint32_t place;
+    uint32_t slow_steps;
+    uint32_t turned;
     pageserve_person person;
     bool refuses;
     uint32_t steps_needed;
@@ -53,7 +63,7 @@ typedef struct pageserve_kit_club {
     uint32_t begins;
     uint32_t steps;
     uint32_t drops;
-    uint32_t steps_of_look;
+    uint32_t dropped;
     pageserve_ask ask;
     char address[PAGESERVE_AT_BYTES + 1];
     char from[PAGESERVE_AT_BYTES + 1];
@@ -74,6 +84,7 @@ extern pageserve_kit_client pageserve_kit_clients[PAGESERVE_KIT_CLIENTS];
 
 pageserve_asks pageserve_kit_asks(void);
 void pageserve_kit_asks_reset(void);
+void pageserve_kit_open_places(uint32_t places);
 
 pageserve_config pageserve_kit_config(void);
 bool pageserve_kit_start(void);

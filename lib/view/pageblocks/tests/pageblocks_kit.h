@@ -1,0 +1,86 @@
+#ifndef LIB_VIEW_PAGEBLOCKS_TESTS_PAGEBLOCKS_KIT_H
+#define LIB_VIEW_PAGEBLOCKS_TESTS_PAGEBLOCKS_KIT_H
+
+#include "lib/view/pageblocks/pageblocks.h"
+
+enum { BLOCKS_LOANS = 0, BLOCKS_DAYS, BLOCKS_DUTY, BLOCKS_CASE, BLOCKS_READS };
+enum { PART_NEXT = 0, PART_LOANS, PART_TEAM, PART_ALL, PART_CASE, PART_NIGHT, PART_WIDE, PART_COUNT };
+enum { BLOCKS_SHELVES = 1, BLOCKS_MONEY = 2, BLOCKS_READERS = 3, BLOCKS_AREAS = 3 };
+enum { BLOCKS_STEPS_MAX = 200, BLOCKS_ASKED_BYTES = 128, BLOCKS_CLASS_ROWS = 9, BLOCKS_WAIT_MS = 10 };
+
+typedef struct blocks_kit_read {
+    const char *title;
+    const char *hidden;
+    const char *reader;
+    uint32_t reader_repeat;
+    uint32_t count;
+    uint32_t rest;
+    uint32_t readers;
+    uint32_t calls;
+    uint32_t later;
+    uint32_t before;
+    uint32_t title_repeat;
+    int64_t day;
+    pageblocks_state state;
+    bool gone;
+    bool torn;
+    bool same_ids;
+    bool careless;
+    core_str_t after;
+    core_str_t only;
+    char asked[BLOCKS_ASKED_BYTES];
+    char after_text[BLOCKS_ASKED_BYTES];
+    char only_text[BLOCKS_ASKED_BYTES];
+} blocks_kit_read;
+
+typedef struct blocks_kit {
+    pageblocks_ask ask;
+    pageblocks_asks asks;
+    pageblocks_rules rules;
+    may_asking asking;
+    may_person person;
+    blocks_kit_read reads[BLOCKS_READS];
+    pageblocks_bound bounds[PART_COUNT];
+    pageblocks_block blocks[BLOCKPAGE_BLOCKS + 1];
+    pageblocks_value value;
+    core_str_t thing;
+    core_buf_t lines;
+    uint64_t store;
+    uint64_t now_ms;
+    uint64_t wait_ms;
+    uint32_t waits;
+    bool nobody;
+    uint8_t reserved[3];
+    uint32_t block_count;
+    uint32_t steps;
+    uint32_t most_calls;
+    uint32_t opened;
+    uint32_t late_after;
+    uint32_t arena_most;
+    uint32_t arena;
+    bool opens;
+    bool no_page;
+    bool silent;
+    bool measures;
+} blocks_kit;
+
+extern const char blocks_kit_mark[];
+extern const screendoc_rules blocks_kit_documents;
+
+blocks_kit *blocks_kit_begin(void);
+void blocks_kit_block(blocks_kit *kit, uint32_t part);
+void blocks_kit_give(blocks_kit *kit, uint16_t area);
+pageblocks *blocks_kit_look(size_t capacity);
+pageblocks *blocks_kit_held(void);
+bool blocks_kit_clean(void);
+bool blocks_kit_start(blocks_kit *kit);
+pageblocks_turn blocks_kit_step(blocks_kit *kit);
+pageblocks_turn blocks_kit_run(blocks_kit *kit);
+const char *blocks_kit_lines(void);
+bool blocks_kit_says(const char *words);
+uint32_t blocks_kit_count(const char *words);
+bool blocks_kit_leaks(void);
+bool blocks_kit_sound(void);
+const pageblocks_part *blocks_kit_part(uint32_t part);
+
+#endif

@@ -84,8 +84,11 @@ typedef struct rows {
     bool overflow;
     bool flat;
     bool data;
-    uint8_t reserved[2];
+    uint16_t shape;
     rows_page *page;
+    const struct rows_table *open_table;
+    uint32_t classes_left_out;
+    uint8_t reserved[4];
 } rows;
 
 typedef void (*rows_fill_fn)(rows *builder, const void *subject);
@@ -94,7 +97,8 @@ typedef struct rows_reply {
     rows_fill_fn fill;
     const void *subject;
     uint8_t is_error;
-    uint8_t reserved[7];
+    uint8_t reserved[3];
+    uint32_t classes_left_out;
     rows_fill_fn fill_data;
     const struct rows_table *table;
 } rows_reply;
@@ -229,6 +233,7 @@ bool rows_data_next(const rows_data *data, rows_place *place);
 core_str_t rows_data_text(const rows_data *data, rows_place place, core_str_t name, char digits[ROWS_DIGITS_BYTES]);
 bool rows_data_write(const rows_data *data, rows_place place, const rows_words *words, json_writer_t *writer);
 bool rows_data_write_bound(const rows_data *data, const rows_bound *bound, const rows_words *words, json_writer_t *writer);
+bool rows_data_closed(const rows_data *data, uint32_t classes_left_out);
 bool rows_bound_misses(const rows_table *table, const rows_bound *bound);
 uint64_t rows_data_rest(const rows_data *data, rows_place place, uint16_t shape);
 bool rows_data_unnamed(const rows_data *data, rows_place *found);
