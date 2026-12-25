@@ -42,7 +42,7 @@ static void keep_banned(const cases_ask_run *run, const cases_person_role *event
     core_buf_put_str(run->reader->text, core_str_from_cstr("; withdraw it first; nothing was changed."));
 }
 
-static void check_role(const cases_ask_run *run, const cases_person_role *event) {
+static void guard_role(const cases_ask_run *run, const cases_person_role *event) {
     if (args_failing(run->reader)) return;
     if (event->role == CASES_ROLE_NONE) keep_banned(run, event);
     if (event->role != CASES_ROLE_NONE) link_room(run, event);
@@ -69,7 +69,7 @@ void cases_ask_role(const cases_ask_run *run) {
     (void)cases_ask_case(run, event.case_id, &ask);
     run->seen->profile = event.profile;
     cases_ask_kept_profile(run, event.profile);
-    check_role(run, &event);
+    guard_role(run, &event);
     if (cases_ask_refused(run)) return;
     if (event.role == CASES_ROLE_NONE) changed = cases_file_link_of(run->facts.people, event.case_id, event.profile) != NULL;
     if (changed && !cases_ask_emit(run, &record)) return;
