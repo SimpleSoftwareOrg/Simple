@@ -96,6 +96,13 @@ void channel_side_put_step(posting_view_buf *buf, channel_side_stay stay, const 
     posting_view_buf_cstr(buf, "\n");
 }
 
+void channel_side_put_more_going(posting_view_buf *buf, uint32_t left_out) {
+    if (left_out == 0) return;
+    posting_view_buf_cstr(buf, "and ");
+    posting_view_buf_u64(buf, left_out);
+    posting_view_buf_cstr(buf, " more; waiting does not list a planned post: call where with the event_id of its event, or show with its post_id\n");
+}
+
 void channel_side_put_more(posting_view_buf *buf, uint32_t left_out, const char *tool) {
     if (left_out == 0) return;
     posting_view_buf_cstr(buf, "and ");

@@ -115,6 +115,13 @@ static void t_channel_side_what_has_no_room_is_counted(ctest_t *test) {
     CHECK_EQ_STR(test, side_text, "");
     channel_side_put_more(&buf, 4u, "alerts");
     CHECK_EQ_STR(test, side_text, "and 4 more; alerts names them\n");
+    memset(side_text, 0, sizeof side_text);
+    buf.used = 0;
+    channel_side_put_more_going(&buf, 0);
+    CHECK_EQ_STR(test, side_text, "");
+    channel_side_put_more_going(&buf, 1u);
+    CHECK_EQ_STR(test, side_text,
+                 "and 1 more; waiting does not list a planned post: call where with the event_id of its event, or show with its post_id\n");
 }
 
 CTEST_SUITE("channel_side",

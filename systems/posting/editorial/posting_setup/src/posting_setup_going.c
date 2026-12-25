@@ -71,5 +71,5 @@ void posting_setup_switch_put_going(posting_view_buf *buf, const posting_setup_s
         put_line(buf, facts, entry, &plan);
         named += 1u;
     }
-    channel_side_put_more(buf, left_out, "waiting");
+    channel_side_put_more_going(buf, left_out);
 }

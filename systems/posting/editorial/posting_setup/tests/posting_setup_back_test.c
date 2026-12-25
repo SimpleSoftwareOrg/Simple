@@ -74,7 +74,8 @@ static void t_posting_setup_switch_says_that_the_channel_is_off(ctest_t *test) {
 static void t_posting_setup_switch_counts_what_has_no_room(ctest_t *test) {
     back_clear();
     for (uint32_t round = 0; round < 3u; round++) back_plan(test, BACK_CHANNEL, BACK_AHEAD);
-    CHECK(test, strstr(back_says(&BACK_FACTS, 2u * POSTING_SETUP_SWITCH_ROOM), "\nand 2 more; waiting names them\n") != NULL);
+    CHECK(test, strstr(back_says(&BACK_FACTS, 2u * POSTING_SETUP_SWITCH_ROOM), "\nand 2 more; waiting does not list a planned post:"
+          " call where with the event_id of its event, or show with its post_id\n") != NULL);
 }
 
 CTEST_SUITE("posting_setup_switch",
