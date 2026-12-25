@@ -11,9 +11,13 @@ static bool may_head_fits(const may_person *head) {
     return head->flags <= (MAY_IS_OWNER | MAY_IS_ACTIVE) && head->reserved == 0 && head->count <= MAY_RIGHTS_MAX;
 }
 
+static bool may_end_fits(int64_t until_s) {
+    return until_s >= 0 && until_s <= MAY_UNTIL_MOST_S;
+}
+
 static bool may_right_fits(const may_right *right, uint16_t before) {
     if (right->area <= before || right->reserved != 0 || right->reserved_end != 0) return false;
-    return (right->level == MAY_SEE || right->level == MAY_CHANGE) && right->until_utc >= 0;
+    return (right->level == MAY_SEE || right->level == MAY_CHANGE) && may_end_fits(right->until_s);
 }
 
 static bool may_person_fits(const may_person *person) {

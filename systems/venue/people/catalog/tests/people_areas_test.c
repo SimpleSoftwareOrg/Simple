@@ -42,7 +42,7 @@ static may_person area_person(uint16_t area, uint8_t level) {
 
 static void area_row(uint16_t held, uint8_t has, uint8_t asked, char *got) {
     may_person person = area_person(held, has);
-    may_asking asking = {.person = &person, .now_utc = 1000, .caller = CALL_CALLER_PERSON, .door = MAY_DOOR_PAGE};
+    may_asking asking = {.person = &person, .now_s = 1000, .caller = CALL_CALLER_PERSON, .door = MAY_DOOR_PAGE};
     for (uint16_t area = 1; area <= NUMBERS; area++) got[area - 1] = may_holds(areas_in_force(), &asking, area, asked) ? 'y' : '.';
 }
 
@@ -107,7 +107,7 @@ static void t_one_area_gives_no_other(ctest_t *test) {
 
 static void check_kept(ctest_t *test, const may_areas *areas, uint8_t door) {
     may_person owner = {.person = 4, .flags = MAY_IS_OWNER | MAY_IS_ACTIVE};
-    may_asking asking = {.person = &owner, .now_utc = 1000, .caller = CALL_CALLER_PERSON, .door = door};
+    may_asking asking = {.person = &owner, .now_s = 1000, .caller = CALL_CALLER_PERSON, .door = door};
     for (uint16_t area = 9; area <= 10; area++) {
         CHECK(test, may_area_of(areas, area) == NULL);
         CHECK(test, !may_holds(areas, &asking, area, 1));

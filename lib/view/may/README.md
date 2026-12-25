@@ -16,15 +16,19 @@ caller's; this module holds none and knows no name of a system. Closed by defaul
 | `may_people_put`, `may_people_find` | the book of 128 people; a refused list only adds 1 to `ignored` |
 | `may_needs_sound(needs, &problem)` | for a test of the tables: true, or the first fault as a sentence |
 
-`asking` is `{person, now_utc, caller, door}`. `caller` is the class of `lib/mod/call/catalog`. `now_utc` is `INT64_MAX` when the time is
+`asking` is `{person, now_s, caller, door}`. `caller` is the class of `lib/mod/call/catalog`. `now_s` is `INT64_MAX` when the time is
 not known: rights with an end then count as ended, and so they do for a time of 0 or less.
+
+**Every time here is in whole seconds since 1 January 1970, UTC**: `now_s` and `until_s`. The head of an event carries microseconds: divide
+by 1,000,000 before asking or storing.
 
 ## A person
 
 `may_person` is a head of 8 bytes and up to 16 rights of 16 bytes, always the whole list. Flags: 1 owner, 2 active. A right is
-`{area, level, until_utc}`: level 1 sees, 2 changes and sees, `until_utc` 0 is without end, else the right holds while `now < until_utc`.
+`{area, level, until_s}`: level 1 sees, 2 changes and sees, `until_s` 0 is without end, else the right holds while `now < until_s`.
 `may_person_read` refuses: a person outside 1 to 128, an unknown flag, more than 16 rights, a length that is not 16 bytes a right, areas
-that are 0, repeated or not ascending, a level other than 1 or 2, an end below 0, a reserved byte that is set.
+that are 0, repeated or not ascending, a level other than 1 or 2, a reserved byte that is set, and an end that cannot be seconds: below 0
+or above 4,102,444,799 (the last second of 2099), as milliseconds and microseconds of today are.
 
 ## A need
 

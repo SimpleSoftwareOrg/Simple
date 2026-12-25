@@ -48,12 +48,12 @@ static void t_an_area_not_in_force_is_held_by_nobody_on_the_page(ctest_t *test) 
     }
 }
 
-static bool holds_until(int64_t until_utc, int64_t now_utc) {
-    may_person *person = may_kit_holder(1, 2, until_utc);
+static bool holds_until(int64_t until_s, int64_t now_s) {
+    may_person *person = may_kit_holder(1, 2, until_s);
     may_asking page = may_kit_asks(person, MAY_DOOR_PAGE);
     may_asking claude = may_kit_asks(person, MAY_DOOR_CLAUDE);
-    page.now_utc = now_utc;
-    claude.now_utc = now_utc;
+    page.now_s = now_s;
+    claude.now_s = now_s;
     const may_areas *areas = may_kit_areas(KIT_ALL_ARMED);
     bool held = may_holds(areas, &page, 1, 2);
     return held == may_holds(areas, &claude, 1, 2) && held;

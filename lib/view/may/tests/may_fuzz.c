@@ -22,7 +22,7 @@ static bool fuzz_has(const may_person *person, uint8_t level) {
     if ((person->flags & 1) != 0) return true;
     for (uint8_t index = 0; index < person->count; index++) {
         const may_right *right = &person->rights[index];
-        bool lasts = right->until_utc == 0 || right->until_utc > 1000;
+        bool lasts = right->until_s == 0 || right->until_s > 1000;
         if (right->area == 1 && right->level >= level && lasts) return true;
     }
     return false;

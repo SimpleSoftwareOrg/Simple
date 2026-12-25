@@ -38,18 +38,18 @@ may_person *may_kit_person(uint8_t flags) {
     return person;
 }
 
-void may_kit_give(may_person *person, uint16_t area, uint8_t level, int64_t until_utc) {
+void may_kit_give(may_person *person, uint16_t area, uint8_t level, int64_t until_s) {
     if (person->count >= MAY_RIGHTS_MAX) return;
-    person->rights[person->count] = (may_right){.area = area, .level = level, .until_utc = until_utc};
+    person->rights[person->count] = (may_right){.area = area, .level = level, .until_s = until_s};
     person->count++;
 }
 
-may_person *may_kit_holder(uint16_t area, uint8_t level, int64_t until_utc) {
+may_person *may_kit_holder(uint16_t area, uint8_t level, int64_t until_s) {
     may_person *person = may_kit_person(MAY_IS_ACTIVE);
-    may_kit_give(person, area, level, until_utc);
+    may_kit_give(person, area, level, until_s);
     return person;
 }
 
 may_asking may_kit_asks(const may_person *person, uint8_t door) {
-    return (may_asking){.person = person, .now_utc = KIT_NOW, .caller = CALL_CALLER_PERSON, .door = door};
+    return (may_asking){.person = person, .now_s = KIT_NOW, .caller = CALL_CALLER_PERSON, .door = door};
 }

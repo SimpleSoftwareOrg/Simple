@@ -6,7 +6,7 @@
 enum { RECORDS_BYTES = 272 };
 
 static unsigned char records[RECORDS_BYTES];
-static const may_person kept = {.person = 9, .flags = 2, .count = 1, .rights = {{.area = 3, .level = 1, .until_utc = 7}}};
+static const may_person kept = {.person = 9, .flags = 2, .count = 1, .rights = {{.area = 3, .level = 1, .until_s = 7}}};
 
 static may_person *people_full(void) {
     may_person *person = may_kit_person(MAY_IS_ACTIVE);
@@ -65,7 +65,7 @@ static bool people_right_kept_out(may_right right) {
 }
 
 static void t_a_damaged_right_keeps_the_old_list(ctest_t *test) {
-    CHECK(test, !people_right_kept_out((may_right){.area = 3, .level = 2, .until_utc = 5}));
+    CHECK(test, !people_right_kept_out((may_right){.area = 3, .level = 2, .until_s = 5}));
     CHECK(test, people_right_kept_out((may_right){.area = 0, .level = 2}));
     CHECK(test, people_right_kept_out((may_right){.area = 1, .level = 2}));
     CHECK(test, people_right_kept_out((may_right){.area = 2, .level = 2}));
@@ -73,7 +73,28 @@ static void t_a_damaged_right_keeps_the_old_list(ctest_t *test) {
     CHECK(test, people_right_kept_out((may_right){.area = 3, .level = 3}));
     CHECK(test, people_right_kept_out((may_right){.area = 3, .level = 2, .reserved = 1}));
     CHECK(test, people_right_kept_out((may_right){.area = 3, .level = 2, .reserved_end = 1}));
-    CHECK(test, people_right_kept_out((may_right){.area = 3, .level = 2, .until_utc = -1}));
+    CHECK(test, people_right_kept_out((may_right){.area = 3, .level = 2, .until_s = -1}));
+}
+
+static bool people_end_kept_out(int64_t until_s) {
+    static may_people people;
+    may_person *person = may_kit_holder(3, 2, until_s);
+    bool put = may_people_put(&people, person);
+    uint32_t written = may_person_write(person, records, 16);
+    bool out = people_right_kept_out((may_right){.area = 3, .level = 2, .until_s = until_s});
+    return !put && written == 0 && out;
+}
+
+static void t_an_end_that_cannot_be_seconds_is_refused(ctest_t *test) {
+    may_person *last = may_kit_holder(3, 2, 4102444799);
+    CHECK_EQ_I64(test, MAY_UNTIL_MOST_S, 4102444799);
+    CHECK(test, people_reads(last, 16));
+    CHECK_EQ_U64(test, may_person_write(last, records, 16), 16);
+    CHECK(test, people_end_kept_out(4102444800));
+    CHECK(test, people_end_kept_out(1798797600000));
+    CHECK(test, people_end_kept_out(1798797600000000));
+    CHECK(test, people_end_kept_out(INT64_MAX));
+    CHECK(test, people_end_kept_out(-1));
 }
 
 static void t_missing_places_are_refused(ctest_t *test) {
@@ -139,6 +160,7 @@ CTEST_SUITE("may_people",
     { "lists_of_0_and_16_are_read", t_lists_of_0_and_16_are_read },
     { "a_damaged_head_keeps_the_old_list", t_a_damaged_head_keeps_the_old_list },
     { "a_damaged_right_keeps_the_old_list", t_a_damaged_right_keeps_the_old_list },
+    { "an_end_that_cannot_be_seconds_is_refused", t_an_end_that_cannot_be_seconds_is_refused },
     { "missing_places_are_refused", t_missing_places_are_refused },
     { "what_is_written_is_read_back", t_what_is_written_is_read_back },
     { "the_book_holds_people_1_to_128", t_the_book_holds_people_1_to_128 },

@@ -5,10 +5,10 @@ bool may_person_listed(const may_person *person) {
     return person != NULL && person->person != 0 && (person->flags & MAY_IS_ACTIVE) != 0;
 }
 
-static bool may_right_counts(const may_right *right, uint16_t area, uint8_t level, int64_t now_utc) {
+static bool may_right_counts(const may_right *right, uint16_t area, uint8_t level, int64_t now_s) {
     if (right->area != area || right->level < level || right->level > MAY_CHANGE) return false;
-    if (right->until_utc == 0) return true;
-    return now_utc > 0 && now_utc < right->until_utc;
+    if (right->until_s == 0) return true;
+    return now_s > 0 && now_s < right->until_s;
 }
 
 bool may_person_has(const may_asking *asking, uint16_t area, uint8_t level) {
@@ -17,7 +17,7 @@ bool may_person_has(const may_asking *asking, uint16_t area, uint8_t level) {
     if ((person->flags & MAY_IS_OWNER) != 0) return true;
     if (person->count > MAY_RIGHTS_MAX) return false;
     for (uint8_t index = 0; index < person->count; index++) {
-        if (may_right_counts(&person->rights[index], area, level, asking->now_utc)) return true;
+        if (may_right_counts(&person->rights[index], area, level, asking->now_s)) return true;
     }
     return false;
 }
