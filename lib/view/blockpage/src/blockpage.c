@@ -25,7 +25,6 @@ bool blockpage_open(blockpage *build, const blockpage_page *page) {
     memset(build, 0, sizeof *build);
     build->page = *page;
     build->rows_most = SCREENDOC_ROWS_MAX;
-    build->folded_from = BLOCKPAGE_BLOCKS;
     build->open = core_buf_init(&build->parts, build->parts_bytes, sizeof build->parts_bytes) &&
                   core_buf_init(&build->data, build->data_bytes, sizeof build->data_bytes);
     return build->open;
@@ -39,10 +38,9 @@ static void put_back(blockpage *build, uint32_t index) {
 }
 
 static bool put_one(blockpage_work *work) {
-    bool sound = blockpage_block_sound(work);
-    blockpage_block_name(work, sound);
+    bool sound = blockpage_block_name(work) && blockpage_block_sound(work);
     if (sound && work->block->folded) return blockpage_line(work, NULL);
-    if (sound && work->index >= work->build->folded_from) return blockpage_line(work, "too long for this page now.");
+    if (sound && (work->build->folded >> work->index & 1) == 1) return blockpage_line(work, "too long for this page now.");
     if (sound && blockpage_block_whole(work)) return true;
     return blockpage_line(work, work->full ? "too long for this page now." : "could not be shown just now.");
 }

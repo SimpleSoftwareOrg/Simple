@@ -83,13 +83,14 @@ static void data_source(blockpage_work *work, uint32_t source) {
     screenframe_state state = frame_state(rows);
     core_buf_t *out = &work->data;
     frame_put(out, ",'~':{'rows':[", work->block->doc->sources[source].name);
-    size_t from = core_buf_len(out);
+    size_t from = 0;
     for (uint32_t row = 0; row < work->feed.rows[source]; row++) {
         const json_value_t *one = json_at(rows->rows, row);
+        if (row == BLOCKPAGE_ROWS_LEAST) from = core_buf_len(out);
         if (row > 0) core_buf_put_char(out, ',');
         frame_row(out, one, data_pictures(work, one));
     }
-    work->rows_text[source] = core_buf_len(out) - from;
+    work->rows_text[source] = from == 0 ? 0 : core_buf_len(out) - from;
     data_calm(work, rows);
     frame_put(out, state == SCREENFRAME_ROWS || state == SCREENFRAME_NONE ? "],'may':[{}]" : "],'may':[]", work->key);
     data_place(work, source);

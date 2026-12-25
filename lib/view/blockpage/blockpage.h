@@ -153,7 +153,7 @@ typedef struct blockpage {
     core_buf_t parts;
     core_buf_t data;
     uint32_t count;
-    uint32_t folded_from;
+    uint32_t folded;
     uint32_t turns;
     uint32_t body_members;
     uint8_t rows_most;

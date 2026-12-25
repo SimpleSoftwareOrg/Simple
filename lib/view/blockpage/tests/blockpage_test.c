@@ -105,9 +105,9 @@ static void t_a_block_that_fails_leaves_the_page_whole(ctest_t *test) {
     kit->blocks[4].source_count = 1;
     kit->blocks[4].title = test_str("Late nights");
     CHECK(test, blockpage_kit_write(kit));
-    CHECK_EQ_STR(test, blockpage_kit_children(kit, "_scroll"), "_head _notes _line__0 _line__1 _b4 _line__3 _line__4 _who _answers");
-    CHECK(test, core_str_eq(blockpage_kit_setting(kit, "_line__0__line", "text"), test_str("Coming nights: could not be shown just now.")));
-    CHECK(test, core_str_eq(blockpage_kit_setting(kit, "_line__4__line", "text"), test_str("Late nights: could not be shown just now.")));
+    CHECK_EQ_STR(test, blockpage_kit_children(kit, "_scroll"), "_head _notes _b1 _line__1 _b4 _line__3 _b5 _who _answers");
+    CHECK(test, core_str_eq(blockpage_kit_setting(kit, "_b1__line", "text"), test_str("Coming nights: could not be shown just now.")));
+    CHECK(test, core_str_eq(blockpage_kit_setting(kit, "_b5__line", "text"), test_str("Late nights: could not be shown just now.")));
     CHECK_EQ_U64(test, json_len(blockpage_kit_at(kit, "b4/nights/rows")), 2);
     CHECK_EQ_U64(test, json_len(kit->data), 3 + 1);
 }
@@ -133,7 +133,7 @@ static void t_a_title_of_161_letters_is_too_long(ctest_t *test) {
     CHECK(test, blockpage_kit_write(kit) && blockpage_kit_part(kit, "_b1__title") != NULL);
     kit->blocks[0].title = test_long('a', 161);
     CHECK(test, blockpage_kit_write(kit));
-    CHECK(test, core_str_eq(blockpage_kit_setting(kit, "_line__0__line", "text"), test_str("A part of this page could not be shown just now.")));
+    CHECK(test, core_str_eq(blockpage_kit_setting(kit, "_b1__line", "text"), test_str("A part of this page could not be shown just now.")));
 }
 
 static void t_the_page_words_have_their_limits(ctest_t *test) {
@@ -181,7 +181,7 @@ static void t_a_folded_block_is_its_line(ctest_t *test) {
     CHECK(test, blockpage_kit_shows(kit, "{\"label\":\"Open Coming nights\"}"));
     CHECK(test, blockpage_kit_at(kit, "b2") == NULL);
     kit->blocks[1].line = (core_str_t){0};
-    CHECK(test, blockpage_kit_write(kit) && blockpage_kit_part(kit, "_line__1") != NULL);
+    CHECK(test, blockpage_kit_write(kit) && blockpage_kit_part(kit, "_b2__line") != NULL && blockpage_kit_part(kit, "b2__root") == NULL);
 }
 
 static void t_a_quiet_block_with_nothing_is_named_in_the_last_line(ctest_t *test) {

@@ -20,13 +20,13 @@ static bool block_sources_sound(const blockpage_block *block) {
 
 bool blockpage_block_sound(const blockpage_work *work) {
     const blockpage_block *block = work->block;
-    if (!blockpage_key_sound(block->key) || !block_new_key(work)) return false;
     if (!blockpage_words_sound(block->title, BLOCKPAGE_TITLE_BYTES) || !blockpage_words_or_none(block->foot, BLOCKPAGE_WORDS_BYTES)) return false;
     if (block->open.len > 0 && !blockpage_address_sound(block->open)) return false;
     return block->folded ? blockpage_words_sound(block->line, BLOCKPAGE_WORDS_BYTES) : block_sources_sound(block);
 }
 
-void blockpage_block_name(blockpage_work *work, bool sound) {
+bool blockpage_block_name(blockpage_work *work) {
+    bool sound = blockpage_key_sound(work->block->key) && block_new_key(work);
     blockpage_piece *piece = &work->piece;
     core_buf_t key;
     char bytes[BLOCKPAGE_KEY + 1];
@@ -40,9 +40,11 @@ void blockpage_block_name(blockpage_work *work, bool sound) {
     piece->key_bytes = core_buf_len(&key);
     memcpy(piece->key, bytes, piece->key_bytes);
     work->key = (core_str_t){.ptr = piece->key, .len = piece->key_bytes};
-    if (!blockpage_words_sound(work->block->title, BLOCKPAGE_TITLE_BYTES)) return;
-    piece->title_bytes = work->block->title.len;
-    memcpy(piece->title, work->block->title.ptr, piece->title_bytes);
+    if (blockpage_words_sound(work->block->title, BLOCKPAGE_TITLE_BYTES)) {
+        piece->title_bytes = work->block->title.len;
+        memcpy(piece->title, work->block->title.ptr, piece->title_bytes);
+    }
+    return sound;
 }
 
 static void block_text(blockpage_work *work, const char *pattern, core_str_t words) {

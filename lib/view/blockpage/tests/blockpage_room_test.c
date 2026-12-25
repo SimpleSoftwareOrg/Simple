@@ -65,14 +65,49 @@ static void t_long_rows_are_cut_and_the_last_blocks_fold(ctest_t *test) {
     CHECK(test, blockpage_kit_part(kit, "_b12__open") != NULL && blockpage_kit_part(kit, "_b11__open") == NULL);
 }
 
-static void t_the_first_block_is_never_folded(ctest_t *test) {
+static void t_a_block_too_heavy_folds_and_its_neighbours_stay(ctest_t *test) {
+    blockpage_kit *kit = room_with(12, 1, 5700);
+    kit->documents[2] = kit->documents[0];
+    kit->counts[1] = 40;
+    kit->units[2] = "{\"id\":\"n#\",\"title\":\"Night #\"}";
+    kit->counts[2] = 20;
+    CHECK(test, blockpage_kit_write(kit) && kit->turns == 0 && kit->folds == 1);
+    CHECK_EQ_STR(test, blockpage_kit_children(kit, "_b2"), "_b2__rule _b2__line");
+    CHECK(test, blockpage_kit_part(kit, "b1__root") != NULL);
+    CHECK(test, blockpage_kit_part(kit, "b12__root") != NULL);
+    CHECK_EQ_U64(test, json_len(blockpage_kit_at(kit, "b3/nights/rows")), 20);
+}
+
+static void t_a_first_block_too_heavy_leaves_the_others(ctest_t *test) {
+    blockpage_kit *kit = room_with(2, 0, 5700);
+    kit->documents[0] = kit->documents[1];
+    CHECK(test, blockpage_kit_write(kit) && kit->folds == 1);
+    CHECK_EQ_STR(test, blockpage_kit_children(kit, "_b1"), "_b1__line");
+    CHECK_EQ_U64(test, json_len(blockpage_kit_at(kit, "b2/nights/rows")), 2);
+}
+
+static void t_a_page_of_one_heavy_block_keeps_its_head_and_menu(ctest_t *test) {
+    static const blockpage_entry entries[] = {{.address = {"/", 1}, .title = {"Tonight", 7}}, {.address = {"/nights", 7}, .title = {"Nights", 6}}};
     blockpage_kit *kit = blockpage_kit_begin(1);
+    kit->page.entries = entries;
+    kit->page.entry_count = 2;
     kit->count = ROOM_ROWS;
     kit->unit = room_words(8100);
-    CHECK(test, !blockpage_kit_write(kit));
-    CHECK(test, kit->end.verdict == BLOCKPAGE_SPOILT && kit->folds == 0);
+    CHECK(test, blockpage_kit_write(kit) && kit->folds == 1);
+    CHECK_EQ_STR(test, blockpage_kit_children(kit, "_b1"), "_b1__line");
+    CHECK(test, blockpage_kit_part(kit, "_title") != NULL && blockpage_kit_part(kit, "_menu") != NULL);
     kit->unit = room_words(6000);
     CHECK(test, blockpage_kit_write(kit) && json_len(blockpage_kit_at(kit, "b1/nights/rows")) == 3);
+}
+
+static void t_the_first_block_folds_last(ctest_t *test) {
+    blockpage_kit *kit = blockpage_kit_begin(3);
+    kit->unit = room_words(5000);
+    kit->documents[1] = kit->documents[0];
+    kit->count = 3;
+    CHECK(test, blockpage_kit_write(kit) && kit->folds == 2);
+    CHECK_EQ_U64(test, json_len(blockpage_kit_at(kit, "b1/nights/rows")), 3);
+    CHECK_EQ_STR(test, blockpage_kit_children(kit, "_b2"), "_b2__rule _b2__line");
 }
 
 static void t_large_documents_fold_from_the_end(ctest_t *test) {
@@ -124,7 +159,10 @@ static void t_a_page_that_is_full_to_the_last_value_stands(ctest_t *test) {
 CTEST_SUITE("blockpage_room", {"a_text_over_the_limit_of_the_renderer_stays_in_its_block", t_a_text_over_the_limit_of_the_renderer_stays_in_its_block},
             {"twelve_full_lists_give_a_page", t_twelve_full_lists_give_a_page},
             {"long_rows_are_cut_and_the_last_blocks_fold", t_long_rows_are_cut_and_the_last_blocks_fold},
-            {"the_first_block_is_never_folded", t_the_first_block_is_never_folded},
+            {"a_block_too_heavy_folds_and_its_neighbours_stay", t_a_block_too_heavy_folds_and_its_neighbours_stay},
+            {"a_first_block_too_heavy_leaves_the_others", t_a_first_block_too_heavy_leaves_the_others},
+            {"a_page_of_one_heavy_block_keeps_its_head_and_menu", t_a_page_of_one_heavy_block_keeps_its_head_and_menu},
+            {"the_first_block_folds_last", t_the_first_block_folds_last},
             {"large_documents_fold_from_the_end", t_large_documents_fold_from_the_end},
             {"drawn_parts_are_counted_with_their_rows", t_drawn_parts_are_counted_with_their_rows},
             {"a_page_that_is_full_to_the_last_value_stands", t_a_page_that_is_full_to_the_last_value_stands})

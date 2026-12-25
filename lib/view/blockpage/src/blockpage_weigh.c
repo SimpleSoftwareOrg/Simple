@@ -6,6 +6,7 @@ enum {
     WEIGH_MESSAGE_HEAD = 512,
     WEIGH_ENVELOPE = 1024,
     WEIGH_NAME_SIGNS = 4,
+    WEIGH_TEN = 10,
     WEIGH_DEPTH = 13,
     WEIGH_ELEMENTS = 32768
 };
@@ -80,21 +81,29 @@ static void weigh_name(blockpage_work *work) {
     cost[BLOCKPAGE_TEXT] += work->key.len + WEIGH_NAME_SIGNS;
 }
 
+static bool weigh_each(blockpage_work *work, uint32_t source) {
+    core_str_t name = work->block->doc->sources[source].name;
+    const json_value_t *rows = json_obj_get(json_obj_get(work->read, name), core_str_from_cstr("rows"));
+    uint64_t path = work->key.len + name.len + sizeof "//rows/0";
+    for (size_t row = BLOCKPAGE_ROWS_LEAST; row < json_len(rows); row++) {
+        if (!weigh_value(&work->piece.rows[source], json_at(rows, row), row < WEIGH_TEN ? path : path + 1)) return false;
+    }
+    return true;
+}
+
 static bool weigh_rows(blockpage_work *work, uint32_t source) {
     screendoc *doc = work->block->doc;
     uint8_t shown = work->feed.rows[source];
-    blockpage_cost *cost = &work->piece.rows[source];
-    core_str_t name = doc->sources[source].name;
-    const json_value_t *rows = json_obj_get(json_obj_get(work->read, name), core_str_from_cstr("rows"));
-    if (shown == 0) return true;
-    cost->cost[BLOCKPAGE_TEXT] = work->rows_text[source];
-    work->feed.rows[source] = 0;
-    uint64_t drawn = screendoc_drawn(doc, &work->feed);
-    uint64_t computed = screendoc_computed(doc, &work->feed);
+    uint64_t *cost = work->piece.rows[source].cost;
+    if (shown <= BLOCKPAGE_ROWS_LEAST) return true;
+    cost[BLOCKPAGE_TEXT] = work->rows_text[source];
+    cost[BLOCKPAGE_DRAWN] = screendoc_drawn(doc, &work->feed);
+    cost[BLOCKPAGE_COMPUTED] = screendoc_computed(doc, &work->feed);
+    work->feed.rows[source] = BLOCKPAGE_ROWS_LEAST;
+    cost[BLOCKPAGE_DRAWN] -= screendoc_drawn(doc, &work->feed);
+    cost[BLOCKPAGE_COMPUTED] -= screendoc_computed(doc, &work->feed);
     work->feed.rows[source] = shown;
-    cost->cost[BLOCKPAGE_DRAWN] = screendoc_drawn(doc, &work->feed) - drawn;
-    cost->cost[BLOCKPAGE_COMPUTED] = screendoc_computed(doc, &work->feed) - computed;
-    return weigh_value(cost, rows, work->key.len + name.len + sizeof "//rows");
+    return weigh_each(work, source);
 }
 
 bool blockpage_weigh_block(blockpage_work *work) {
