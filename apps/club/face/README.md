@@ -136,7 +136,7 @@ overlap, so its note is never missing without a word. Only `calendar.upcoming` g
 
 | Read | Arguments of a page | Means |
 |---|---|---|
-| `pos.list_categories` | `group` | that one group; left out: all groups in the order of the till, 40 at most, and it goes on after a row |
+| `pos.list_categories` | `group` | that one group; left out: all groups by name, 40 at most, and it goes on after a row |
 | `pos.list_products` | `category`, required | what is on sale in one group, 40 at most, and it goes on after a row |
 | `pos.product` | `product`, required | one product, with a note when it is not on sale, gone, or a change waits. A page only, no action |
 | `pos.check_changes` | none | what waits for the till or was refused; read for an owner only, and `false` for anybody else |
