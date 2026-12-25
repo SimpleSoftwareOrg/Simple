@@ -197,6 +197,12 @@ static bool join_from(pageblocks *look, join_work *work, rows_data *joined) {
     return true;
 }
 
+static void join_cut(pageblocks_slot *slot) {
+    slot->ends = !slot->cut;
+    slot->cut = true;
+    slot->rest = 0;
+}
+
 static bool join_rows(pageblocks *look, join_work *work) {
     rows_data joined = {0};
     rows_place found = {0};
@@ -204,10 +210,9 @@ static bool join_rows(pageblocks *look, join_work *work) {
     if (!work->any || !join_from(look, work, &joined)) return false;
     if (work->bound->sources[0].pressed && rows_data_idless(&joined, &found)) return false;
     slot->cut = false;
+    slot->ends = false;
     if (!pageblocks_put_rows(look, work->first, &joined, UINT64_MAX)) return false;
-    slot->ends = work->cut && !slot->cut;
-    slot->cut = slot->cut || work->cut;
-    if (work->cut) slot->rest = 0;
+    if (work->cut) join_cut(slot);
     return slot->state == SCREENFRAME_ROWS || (!work->failed && !work->cut);
 }
 
