@@ -26,4 +26,10 @@ range field person_class 1 2
 range field word 0 2
 range field spare_code 0 0
 range field spare_whole 0 0
-head 4 0b3db5a6a17119662fdb0efd874a3faa5a4986363a59f50f3847282981ea5134
+4 consentbook.forgotten 8ab9d098a08dd2f69888939f7d4b71461c4348024d71b23a60b5754247999a17
+range field person 1 4294967295
+range field person_class 1 2
+range field spare_byte 0 0
+range field spare_code 0 0
+range field spare_whole 0 0
+head 5 c212c90849569531fd66765db2c41c39cd0a8e79829874803fdab0e90e20f8e1

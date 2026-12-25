@@ -10,10 +10,12 @@ c_library(
 
 c_library(
     name = "book",
-    srcs = ["src/consentbook_fold.c", "src/consentbook_read.c"],
+    srcs = ["src/consentbook_fold.c", "src/consentbook_lists.c", "src/consentbook_read.c"],
     headers = ["consentbook_book.h", "src/consentbook_inner.h"],
+    deps = ["//lib/fmt/sha256:sha256"],
     exported_deps = [
         ":catalog",
+        "//lib/base/core:core",
         "//lib/ds/slotindex:slotindex",
         "//lib/rt/evcontract:evcontract",
     ],
