@@ -49,20 +49,10 @@ void posting_setup_switch_put_time(posting_view_buf *buf, const rules_state *rul
     if (!is_local) posting_view_buf_cstr(buf, "Z");
 }
 
-void posting_setup_switch_put_title(posting_view_buf *buf, const posting_setup_switch *facts, const posts_entry *entry) {
-    const core_str_t title = post_names_title(facts->from->content, entry);
-    posting_view_buf_plain(buf, title.ptr, title.len);
-}
-
 static void put_line(posting_view_buf *buf, const posting_setup_switch *facts, const posts_entry *entry, const switch_plan *plan) {
-    posting_setup_switch_put_title(buf, facts, entry);
+    post_names_put_title(buf, facts->from->content, entry);
     posting_view_buf_cstr(buf, plan->is_latest ? ": when its week is complete, at the latest on " : ": on ");
     posting_setup_switch_put_time(buf, facts->from->rules, plan->utc);
-}
-
-static void put_heading(posting_view_buf *buf, const posting_setup_switch *facts, bool has_place) {
-    if (has_place) channel_side_put_going(buf, facts->is_off != 0);
-    else posting_view_buf_cstr(buf, "These posts have no destination, so they do not go out by themselves; alerts names the call that sets one:\n");
 }
 
 static uint32_t put_ahead(posting_view_buf *buf, const posting_setup_switch *facts, bool has_place) {
@@ -76,7 +66,7 @@ static uint32_t put_ahead(posting_view_buf *buf, const posting_setup_switch *fac
             left_out += 1u;
             continue;
         }
-        if (named == 0) put_heading(buf, facts, has_place);
+        if (named == 0) channel_side_put_ahead(buf, has_place, facts->is_off != 0);
         put_line(buf, facts, entry, &plan);
         if (has_place) posting_view_buf_id(buf, "; to stop it call withdraw with post_id=", entry->post_id);
         posting_view_buf_cstr(buf, "\n");

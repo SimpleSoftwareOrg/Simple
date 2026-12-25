@@ -48,6 +48,15 @@ static void t_the_name_of_the_event(ctest_t *test) {
     names_check(test, "(no name)");
 }
 
+static void t_the_name_is_written_behind_what_is_there(ctest_t *test) {
+    char text[64] = "";
+    posting_view_buf buf = {.data = text, .cap = sizeof text - 1u};
+    names_reset();
+    posting_view_buf_cstr(&buf, "post ");
+    post_names_put_title(&buf, &names_content, &names_entry);
+    CHECK_EQ_STR(test, text, "post (event not known)");
+}
+
 static void t_the_name_of_the_channel(ctest_t *test) {
     drafting_channel *channel = &names_drafting.channels[1];
     names_reset();
@@ -63,4 +72,5 @@ static void t_the_name_of_the_channel(ctest_t *test) {
 }
 
 CTEST_SUITE("post_names", {"without_an_event", t_without_an_event}, {"the_name_of_the_event", t_the_name_of_the_event},
+            {"the_name_is_written_behind_what_is_there", t_the_name_is_written_behind_what_is_there},
             {"the_name_of_the_channel", t_the_name_of_the_channel})

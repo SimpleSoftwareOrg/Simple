@@ -24,6 +24,7 @@ typedef struct post_names_list {
 } post_names_list;
 
 core_str_t post_names_title(const posting_content_state *content, const posts_entry *entry);
+void post_names_put_title(posting_view_buf *buf, const posting_content_state *content, const posts_entry *entry);
 core_str_t post_names_channel(const drafting_state *drafting, uint8_t channel);
 
 post_names_list post_names_list_open(char *room, size_t bytes, const char *text);

@@ -16,6 +16,11 @@ core_str_t post_names_title(const posting_content_state *content, const posts_en
     return core_str_from_cstr("(event not known)");
 }
 
+void post_names_put_title(posting_view_buf *buf, const posting_content_state *content, const posts_entry *entry) {
+    const core_str_t title = post_names_title(content, entry);
+    posting_view_buf_plain(buf, title.ptr, title.len);
+}
+
 core_str_t post_names_channel(const drafting_state *drafting, uint8_t channel) {
     for (uint32_t slot = 0; slot < DRAFTING_CHANNELS_CAP; slot++) {
         const drafting_channel *found = &drafting->channels[slot];

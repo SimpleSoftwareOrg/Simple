@@ -62,6 +62,22 @@ static const char *side_step(channel_side_stay stay) {
     return side_text;
 }
 
+static const char *side_ahead(bool has_place, bool is_off) {
+    posting_view_buf buf = {.data = side_text, .cap = sizeof side_text - 1u};
+    memset(side_text, 0, sizeof side_text);
+    channel_side_put_ahead(&buf, has_place, is_off);
+    return side_text;
+}
+
+static void t_channel_side_only_posts_with_a_place_go_out(ctest_t *test) {
+    CHECK(test, strncmp(side_ahead(true, false), "These posts go out by themselves again;", 39) == 0);
+    CHECK(test, strncmp(side_ahead(true, true), "These posts go out by themselves once the channel is switched on;", 65) == 0);
+    for (uint32_t is_off = 0; is_off < 2u; is_off++) {
+        CHECK_EQ_STR(test, side_ahead(false, is_off != 0),
+                     "These posts have no destination, so they do not go out by themselves; alerts names the call that sets one:\n");
+    }
+}
+
 static void t_channel_side_what_was_due_is_counted(ctest_t *test) {
     posting_view_buf buf = {.data = side_text, .cap = sizeof side_text - 1u};
     memset(side_text, 0, sizeof side_text);
@@ -125,6 +141,7 @@ static void t_channel_side_what_has_no_room_is_counted(ctest_t *test) {
 }
 
 CTEST_SUITE("channel_side",
+            {"only_posts_with_a_place_go_out", t_channel_side_only_posts_with_a_place_go_out},
             {"what_was_due_is_counted", t_channel_side_what_was_due_is_counted},
             {"a_post_that_stays_has_one_next_step", t_channel_side_a_post_that_stays_has_one_next_step},
             {"only_what_was_never_sent_has_a_step", t_channel_side_only_what_was_never_sent_has_a_step},

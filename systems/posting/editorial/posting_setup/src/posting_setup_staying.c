@@ -1,6 +1,7 @@
 #include <string.h>
 
 #include "systems/posting/editorial/catalog/editorial_catalog.h"
+#include "systems/posting/editorial/post_names/post_names.h"
 #include "systems/posting/editorial/posting_setup/src/posting_setup_switch.h"
 #include "systems/posting/shared/posting_phase/posting_phase.h"
 
@@ -44,7 +45,7 @@ uint32_t posting_setup_switch_count_due(const posting_setup_switch *facts) {
 }
 
 static void put_line(posting_view_buf *buf, const posting_setup_switch *facts, const posts_entry *entry, const posting_setup_switch_due *due) {
-    posting_setup_switch_put_title(buf, facts, entry);
+    post_names_put_title(buf, facts->from->content, entry);
     posting_view_buf_cstr(buf, due->due_utc > 0 ? ": its time was " : ": its new text was not sent");
     if (due->due_utc > 0) posting_setup_switch_put_time(buf, facts->from->rules, due->due_utc);
     channel_side_put_step(buf, due->stay, entry->post_id);

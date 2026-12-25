@@ -14,7 +14,6 @@ typedef struct posting_setup_switch {
 
 uint32_t posting_setup_switch_posts(const posting_setup_switch *facts);
 uint32_t posting_setup_switch_count_due(const posting_setup_switch *facts);
-void posting_setup_switch_put_title(posting_view_buf *buf, const posting_setup_switch *facts, const posts_entry *entry);
 void posting_setup_switch_put_time(posting_view_buf *buf, const rules_state *rules, int64_t utc);
 void posting_setup_switch_put_going(posting_view_buf *buf, const posting_setup_switch *facts);
 void posting_setup_switch_put_staying(posting_view_buf *buf, const posting_setup_switch *facts);
