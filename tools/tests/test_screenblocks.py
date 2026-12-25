@@ -212,15 +212,24 @@ class ScreenblocksTest(unittest.TestCase):
         self.refused("at most 4096 and 60")
 
     def test_a_joined_block_names_its_join_and_its_sources(self):
-        join = {"header": "apps/club/face/pair/pair.h", "fill": "pair_fill", "table": "pair_table"}
+        join = {"header": "apps/club/face/pair/pair.h", "fill": "pair_fill", "table": "pair_table", "name": "pair", "read": "library.pair", "rows": 1}
         sources = [{"name": "one", "read": "library.books", "also": ["id"]},
-                   {"name": "two", "read": "library.loans", "from": [["book", "one", "id"]], "only": True}]
+                   {"name": "two", "read": "library.loans", "from": [["book", "one", "id"]], "given": [["day", "night"]], "only": True}]
         self.club.block("books", document=TEXT, weight=[1, 64, 1], join=join, sources=sources)
         self.written()
         drawn = self.club.read(screenblocks.DRAWN.format(1))
         for part in ('#include "apps/club/face/pair/pair.h"', ".join = pair_fill, .joined = &pair_table,", '{{"book", "one", "id"}}',
-                     ".from_count = 1, .only = true}"):
+                     ".from_count = 1, .given = face_block_books_two_given, .given_count = 1, .only = true}",
+                     'static const face_given face_block_books_two_given[] = {{"day", "night"}};'):
             self.assertIn(part, drawn)
+        document = "".join(line.strip().strip(";").strip('"') for line in drawn.split("_document[] =")[1].split(";")[0].split("\n")).replace('\\"', '"')
+        self.assertIn('"sources":{"pair":{"read":"library.pair","rows":1}}', document)
+        self.club.block("books", document=TEXT, weight=[1, 64, 1], join=join, sources=[sources[0] | {"arguments": {"day": "2027-01-15"}}])
+        self.refused("a source of a joined block takes its values by 'given'")
+        self.club.block("books", document=TEXT, weight=[1, 64, 1], sources=[sources[1]])
+        self.refused("any other one by 'arguments'")
+        self.club.block("books", document=TEXT, weight=[1, 64, 1], join=join, sources=[sources[0] | {"given": [["day"]]}])
+        self.refused("'given' holds lists of two words")
 
 
 class RepositoryTest(unittest.TestCase):

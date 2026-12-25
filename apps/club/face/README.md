@@ -52,7 +52,9 @@ source.
 
 - **A block** has `name`, `title` (40 bytes), `says` (80 bytes), `family`, `need` (`["basic"]`, `["own"]`, `["owner"]`, or up to three such as
   `"stock 1"`, with `"any": true` when one is enough), `pages`, `needs_place`, `self_titled`, `quiet`, `settings`, `sources`; with a document
-  also `document` (its parts), `weight` (parts, kept bytes, drawn parts), and `join` when several reads become one list.
+  also `document` (its parts), `weight` (parts, kept bytes, drawn parts), and `join` when several reads become one list. A source of a joined block takes
+  its values by `given` (`[["date", "night"]]`: argument, name of the value), any other one by `arguments`; the document of a joined block sees one
+  source, `name` and `read` of `join`.
 - **A setting** has `key`, `title`, `counts` (the counted things: "nights"), `first`, and `least`, `most`, `step`, or `choices`, or `read`.
 - **A source** has `name`, `read`, and when needed `arguments`, `rows`, `from` (argument, source, column), `also`, `only`. The row of a read `a.b` is
   `club_look_a_b` in `looks.h`.

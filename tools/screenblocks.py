@@ -39,8 +39,9 @@ PAGE_KEYS = {"name": str, "title": str, "family": str, "need": list, "most": int
 SETTING_KEYS = {"key": str, "title": str, "counts": str, "first": str}
 SETTING_MAY = {"least": int, "most": int, "step": int, "choices": list, "read": str}
 SOURCE_KEYS = {"name": str, "read": str}
-SOURCE_MAY = {"arguments": dict, "rows": int, "from": list, "also": list, "only": bool}
-JOIN_KEYS = {"header": str, "fill": str, "table": str}
+SOURCE_MAY = {"arguments": dict, "rows": int, "from": list, "given": list, "also": list, "only": bool}
+JOIN_KEYS = {"header": str, "fill": str, "table": str, "name": str, "read": str}
+JOIN_MAY = {"rows": int}
 
 
 class InputError(Exception):
@@ -107,6 +108,10 @@ def check_block(block, pages):
             raise InputError(f"{where}: a source has a 'name' and a 'read'")
         if any(not isinstance(entry, list) or [type(word) for word in entry] != [str] * 3 for entry in source.get("from", [])):
             raise InputError(f"{where}: 'from' holds lists of three words: argument, source, column")
+        if any(not isinstance(entry, list) or [type(word) for word in entry] != [str] * 2 for entry in source.get("given", [])):
+            raise InputError(f"{where}: 'given' holds lists of two words: argument, name of the value")
+        if source.get("arguments" if "join" in block else "given"):
+            raise InputError(f"{where}: a source of a joined block takes its values by 'given', any other one by 'arguments'")
     if len(block["title"].encode()) > 40 or len(block["says"].encode()) > 80:
         raise InputError(f"{where}: a title has at most 40 bytes, 'says' at most 80")
     if len(block["sources"]) > 3 or len(block["settings"]) > 8:
@@ -114,7 +119,7 @@ def check_block(block, pages):
     if set(block["pages"]) - set(pages):
         raise InputError(f"{where}: a page of 'pages' has no file in {PAGES}")
     if "join" in block:
-        shaped(block["join"], JOIN_KEYS, {}, f"{where}: join")
+        shaped(block["join"], JOIN_KEYS, JOIN_MAY, f"{where}: join")
     if "document" in block and len(block.get("weight", [])) != 3:
         raise InputError(f"{where}: a block with a document has a 'weight' of three numbers")
 
@@ -324,7 +329,7 @@ def words_file(blocks, pages, gone, lock):
 
 def document_of(block):
     sources = {}
-    for source in block["sources"]:
+    for source in [block["join"]] if "join" in block else block["sources"]:
         sources[source["name"]] = {"read": source["read"]}
         if source.get("arguments"):
             sources[source["name"]]["args"] = source["arguments"]
@@ -344,11 +349,11 @@ def source_lines(block, name):
     before, rows = [], []
     for source in block["sources"]:
         parts = [f".name = {literal(source['name'])}", f".look = &club_look_{source['read'].replace('.', '_')}"]
-        for key, kind in (("from", "face_from"), ("also", "char *const")):
+        for key, kind in (("from", "face_from"), ("given", "face_given"), ("also", "char *const")):
             if not source.get(key):
                 continue
             label = f"{name}_{source['name']}_{key}"
-            held = ", ".join("{" + ", ".join(literal(word) for word in entry) + "}" if key == "from" else literal(entry)
+            held = ", ".join("{" + ", ".join(literal(word) for word in entry) + "}" if key != "also" else literal(entry)
                              for entry in source[key])
             before.append(f"static const {kind} {label}[] = {{{held}}};")
             parts += [f".{key} = {label}", f".{key}_count = {len(source[key])}"]
