@@ -178,6 +178,27 @@ class ScreenblocksTest(unittest.TestCase):
         self.club.block("books", says="x" * 81)
         self.refused("'says' at most 80")
 
+    def test_a_block_has_forty_bytes_of_title_three_sources_and_eight_settings(self):
+        settings = [{"key": f"key{place}", "title": "How many", "counts": "books", "first": "5", "least": 3, "most": 40} for place in range(9)]
+        sources = [{"name": f"rows{place}", "read": "library.books"} for place in range(4)]
+        self.club.put(screenblocks.LOCK, FAMILIES.replace("103", "120"))
+        self.club.put(screenblocks.HELD, FAMILIES.replace("103", "120"))
+        self.club.block("books", title="x" * 40, sources=sources[:3], settings=settings[:8])
+        self.written()
+        self.club.block("books", title="x" * 41)
+        self.refused("a title has at most 40 bytes")
+        self.club.block("books", sources=sources)
+        self.refused("at most 3 sources and 8 settings")
+        self.club.block("books", settings=settings)
+        self.refused("at most 3 sources and 8 settings")
+
+    def test_four_hundred_lines_of_words_are_enough(self):
+        self.club.put(screenblocks.LOCK, FAMILIES.replace(" 3", " 100"))
+        self.club.put(screenblocks.HELD, FAMILIES.replace(" 3", " 100"))
+        for place in range(50):
+            self.club.block(f"book{place}")
+        self.refused("lines, at most 400")
+
     def test_a_document_keeps_its_bytes_and_its_parts(self):
         self.club.block("books", document=TEXT, weight=[1, 64, 1])
         self.written()
