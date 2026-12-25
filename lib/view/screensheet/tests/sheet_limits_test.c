@@ -100,6 +100,23 @@ static void t_a_page_holds_12_blocks_and_13_is_refused(ctest_t *test) {
     CHECK_EQ_U64(test, limit_order(40, 40, "added x", "set n00 rows 5"), SCREENREASON_FULL);
 }
 
+static void t_a_full_page_of_ones_own_is_said_to_be_full(ctest_t *test) {
+    sheet_kit_try own = {.is_own_page = true, .present = limit_names(g_limit_present, "added ", 12), .instruction = "add x"};
+    CHECK_EQ_U64(test, sheet_kit_apply(&own), SCREENREASON_FULL);
+    CHECK_EQ_STR(test, sheet_kit_sentence(), "This page would have more than 12 blocks. Close one first.");
+    own.present = limit_names(g_limit_present, "added ", 11);
+    CHECK_EQ_U64(test, sheet_kit_apply(&own), 0);
+}
+
+static void t_undo_gives_any_text_back_that_fits(ctest_t *test) {
+    sheet_kit_try how = {.compiled = "a b", .present = "closed a", .instruction = "undo", .before = "no sheet at all", .sheet_max = 15};
+    CHECK_EQ_U64(test, sheet_kit_apply(&how), 0);
+    CHECK_EQ_STR(test, sheet_kit_text(), "no sheet at all");
+    how.sheet_max = 14;
+    CHECK_EQ_U64(test, sheet_kit_apply(&how), SCREENREASON_SHEET);
+    CHECK_EQ_STR(test, sheet_kit_text(), "");
+}
+
 static uint16_t limit_bytes(size_t kept, size_t sheet_max) {
     memset(g_limit_present, 'x', kept);
     memcpy(g_limit_present, "later ", 6);
@@ -145,6 +162,8 @@ CTEST_SUITE("screensheet_limits",
     { "40_widths_are_kept_and_41_refused", t_40_widths_are_kept_and_41_refused },
     { "an_order_holds_40_and_41_is_refused", t_an_order_holds_40_and_41_is_refused },
     { "a_page_holds_12_blocks_and_13_is_refused", t_a_page_holds_12_blocks_and_13_is_refused },
+    { "a_full_page_of_ones_own_is_said_to_be_full", t_a_full_page_of_ones_own_is_said_to_be_full },
+    { "undo_gives_any_text_back_that_fits", t_undo_gives_any_text_back_that_fits },
     { "a_sheet_of_1024_bytes_is_kept_and_1025_refused", t_a_sheet_of_1024_bytes_is_kept_and_1025_refused },
     { "the_setting_goes_up_to_4096_bytes", t_the_setting_goes_up_to_4096_bytes },
     { "lines_of_a_newer_version_stay_and_more_than_fit_stop_a_change", t_lines_of_a_newer_version_stay_and_more_than_fit_stop_a_change })

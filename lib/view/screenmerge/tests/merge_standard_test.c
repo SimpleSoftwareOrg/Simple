@@ -62,6 +62,9 @@ static void t_the_13th_block_and_the_13th_read_are_left_out_and_named(ctest_t *t
     CHECK(test, merge_kit_lay(&how));
     CHECK_EQ_U64(test, merge_kit_page()->count, 12);
     CHECK_EQ_STR(test, merge_kit_left_out(), "b12");
+    how.most = 40;
+    CHECK(test, merge_kit_lay(&how));
+    CHECK_EQ_U64(test, merge_kit_page()->count, 12);
     CHECK(test, merge_kit_lay(&(merge_kit_try){.compiled = "order b00 b01 b02 b03", .reads = 3}));
     CHECK_EQ_U64(test, merge_kit_page()->reads, 12);
     CHECK_EQ_STR(test, merge_kit_left_out(), "");
