@@ -199,9 +199,9 @@ static uint32_t choose_waiting(const posting_view_facts *facts, size_t offset, p
 bool posting_view_can_approve_post(const posting_view_ctx *ctx, const posts_entry *entry) {
     const posting_ask_outlook *after;
     uint8_t hash[EDITORIAL_HASH_BYTES];
-    if (entry == NULL || entry->state != EDITORIAL_POST_DRAFT) return false;
-    if (entry->channel == 0u || entry->channel > EDITORIAL_CHANNELS_MAX) return false;
+    if (entry == NULL || entry->channel == 0u || entry->channel > EDITORIAL_CHANNELS_MAX) return false;
     after = posting_view_after_approve(ctx, entry);
+    if (entry->state != EDITORIAL_POST_DRAFT && ctx->scratch->judge_room.approval.approve_again == 0u) return false;
     if (after->post.will.kind == APPROVAL_WORDS_NOT_ASKED || after->post.will.kind == APPROVAL_WORDS_CANNOT) return false;
     if (!approval_words_sheet_hash(&after->post, &ctx->scratch->judge_room.approval, hash)) return false;
     return approval_words_sheet_why(&after->post, &ctx->scratch->judge_room.approval, hash) == POSTING_REASON_OK;
@@ -233,6 +233,14 @@ static void fill_wait_due(const posting_view_facts *facts, const posting_order_k
     if (row->has_pub_id != 0u) memcpy(row->pub_id, item->item_id, EDITORIAL_ID_BYTES);
 }
 
+static void gather_wait_refuse(const posting_view_ctx *ctx, const posting_order_key *item,
+                               const posts_entry *entry, posting_page_wait_row *row) {
+    if (item->kind != POSTING_VIEW_ROW_POST || entry == NULL || entry->state != EDITORIAL_POST_DRAFT) return;
+    if (entry->channel == 0u || entry->channel > EDITORIAL_CHANNELS_MAX || row->can_approve != 0u) return;
+    row->refuse_post = &ctx->scratch->judge_room.after.post;
+    row->refuse_found = &ctx->scratch->judge_room.approval;
+}
+
 static void gather_wait_row(const void *raw, const posting_order_key *item,
                             posting_page_wait_row *row, posting_view_buf *text_buf) {
     const posting_view_ctx *ctx = raw;
@@ -248,6 +256,7 @@ static void gather_wait_row(const void *raw, const posting_order_key *item,
     else if (rec != NULL) row->channel = rec->channel;
     fill_wait_due(facts, item, entry, row);
     posting_view_fill_wait_row(facts, item, &row->plan, text_buf);
+    gather_wait_refuse(ctx, item, entry, row);
 }
 
 static void render_waiting_page(const posting_view_ctx *ctx, size_t total) {

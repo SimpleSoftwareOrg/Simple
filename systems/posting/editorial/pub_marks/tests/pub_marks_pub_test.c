@@ -213,6 +213,34 @@ static void t_pub_marks_pub_word_special_cases(ctest_t *test) {
     CHECK_EQ_STR(test, pub_marks_pub_word(&no_follow, &moot_view), "unknown");
 }
 
+static void t_pub_marks_word_kinds_and_mismatch(ctest_t *test) {
+    static const uint8_t pub_id[EDITORIAL_ID_BYTES] = {0x51u};
+    static const uint8_t other_id[EDITORIAL_ID_BYTES] = {0x52u};
+    pub_marks_books books = {.marks = &pub_test_marks, .follow = &pub_test_follow, .pubs = &pub_test_pubs};
+    pub_marks_books no_marks = {.marks = NULL, .follow = &pub_test_follow, .pubs = &pub_test_pubs};
+    pub_marks_books no_follow = {.marks = &pub_test_marks, .follow = NULL, .pubs = &pub_test_pubs};
+    pub_test_spec spec = {pub_id, "77", 2u, EDITORIAL_PUB_LIVE_STATE, EDITORIAL_PUB_ACTOR_SYSTEM, {0}};
+    publications_channel_view view = {.channel = 2u, .state = EDITORIAL_PUB_LIVE_STATE};
+    memcpy(view.pub_id, pub_id, EDITORIAL_ID_BYTES);
+    pub_test_reset();
+    pub_test_add_pub(&spec);
+    pub_test_add_gone(other_id, 2u, 3u);
+    pub_test_add_gone(pub_id, 3u, 3u);
+    pub_test_add_mark(other_id, 2u, PUB_FOLLOW_MARK_WITHDRAWN);
+    pub_test_add_mark(pub_id, 3u, PUB_FOLLOW_MARK_WITHDRAWN);
+    CHECK_EQ_U64(test, pub_marks_pub_word_kind(&books, &view), PUB_MARKS_WORD_STORED);
+    CHECK_EQ_U64(test, pub_marks_gone_word_kind(&books, &pub_test_pubs.records[0]), PUB_MARKS_WORD_STORED);
+    pub_test_add_gone(pub_id, 2u, 1u);
+    CHECK_EQ_U64(test, pub_marks_gone_word_kind(&books, &pub_test_pubs.records[0]), PUB_MARKS_WORD_GONE_CHANNEL);
+    CHECK_EQ_U64(test, pub_marks_gone_word_kind(&no_marks, &pub_test_pubs.records[0]), PUB_MARKS_WORD_STORED);
+    pub_test_pubs.records[0].is_number_typed = 1u;
+    CHECK_EQ_U64(test, pub_marks_gone_word_kind(&books, &pub_test_pubs.records[0]), PUB_MARKS_WORD_TYPED_UNSEEN);
+    CHECK_EQ_U64(test, pub_marks_pub_word_kind(&books, &view), PUB_MARKS_WORD_STORED);
+    pub_test_add_mark(pub_id, 2u, PUB_FOLLOW_MARK_WITHDRAWN);
+    CHECK_EQ_U64(test, pub_marks_pub_word_kind(&books, &view), PUB_MARKS_WORD_WITHDRAWN);
+    CHECK_EQ_U64(test, pub_marks_pub_word_kind(&no_follow, &view), PUB_MARKS_WORD_STORED);
+}
+
 CTEST_SUITE("pub_marks_pub",
             {"typed", t_pub_marks_typed},
             {"not_found", t_pub_marks_not_found},
@@ -221,4 +249,5 @@ CTEST_SUITE("pub_marks_pub",
             {"message_there_when_typed_and_gone", t_pub_marks_message_there_when_typed_and_gone},
             {"left_words_variants", t_pub_marks_left_words_variants},
             {"pub_word_state_names", t_pub_marks_pub_word_state_names},
-            {"pub_word_special_cases", t_pub_marks_pub_word_special_cases})
+            {"pub_word_special_cases", t_pub_marks_pub_word_special_cases},
+            {"word_kinds_and_mismatch", t_pub_marks_word_kinds_and_mismatch})

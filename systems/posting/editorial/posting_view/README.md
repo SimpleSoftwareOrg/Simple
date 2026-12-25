@@ -109,7 +109,11 @@ The reply buffer and the picture lines are in `../posting_lines`, the words that
   via `rows_rest`). It chooses items once using `posting_view_note_waiting`, ranks and `posting_order_consider`, calls
   `posting_view_fill_wait_row` once per row per pass (`rows_prepare` / `rows_fill_asked`) to extract `REASON`, `DO` and
   `PROPOSED` via `posting_parts`, and builds cells via `../posting_page`. `can_approve` calls `posting_view_after_approve`,
-  `approval_words_sheet_hash` and `approval_words_sheet_why`. Pure helpers moved unchanged from this module live in
+  `approval_words_sheet_hash` and `approval_words_sheet_why` (for drafts and posts with `approve_again != 0`).
+  `posting.show` and `posting.waiting` read the same `pub_marks_pub_word_kind` / `pub_marks_gone_word_kind` verdicts as
+  the text answers (a place whose message a look did not find is `gone` or `not_sure` too, although the line of the place
+  in the text says `state=live` and only the line `state:` above it says it), and ask `posting_alerts_stop_of` / `posting_stops_pause_left_s` / `publications_channel_of` directly
+  for the channel even when the post has no publication yet. Pure helpers moved unchanged from this module live in
   `../posting_lines/src/posting_lines_moved.c`, `../posting_page/src/posting_page_moved.c` and
   `../posting_answer_lines`. Undrafted-route formatting and soon-draft counting live in `../drafting/src/drafting_undrafted.c`
   (`drafting_put_undrafted`, `drafting_count_soon`); single-publication questions and the publication state word live in

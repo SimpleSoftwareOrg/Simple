@@ -282,7 +282,7 @@ static void posting_columns_test_check_absent(ctest_t *test, const rows_data *da
     rows_place place = {0};
     CHECK(test, rows_data_next(data, &place));
     for (uint32_t index = 0; index < count; index++) {
-        CHECK(test, posting_columns_test_cell(data, place, names[index]).ptr == NULL);
+        CHECK(test, names[index] == NULL || posting_columns_test_cell(data, place, names[index]).ptr == NULL);
     }
 }
 
@@ -307,13 +307,14 @@ static void posting_columns_test_check_one_bit(ctest_t *test, uint32_t bit,
 static void posting_columns_test_unread_bits(ctest_t *test) {
     static const uint32_t bits[12] = {1, 2, 4, 8, 16, 32, 64, 128, 256, 512, 1024, 2048};
     static const char *const first[12] = {
-        "goes_to", "leaves", "title", "day", "starts", "prices",
+        "goes_to", "leaves", "title", "day", "starts", NULL,
         "button", "text", "picture", "deed", "hash", NULL,
     };
     static const char *const second[12] = {
         NULL, "leaves_words", NULL, "night", "ends", NULL, NULL, NULL, "picture_state", "deed_words", NULL, NULL,
     };
     rows_data data;
+    rows_place place = {0};
     posting_columns_test_prepare_marks();
     for (uint32_t index = 0u; index < 12u; index++) {
         posting_columns_test_check_one_bit(test, bits[index], first[index], second[index]);
@@ -322,6 +323,8 @@ static void posting_columns_test_unread_bits(ctest_t *test) {
     CHECK(test, posting_columns_test_collect(posting_columns_test_fill_show, &posting_columns_test_show,
                                              &posting_columns_show_table, &data) != UINT32_MAX);
     posting_columns_test_check_absent(test, &data, first, 11u);
+    CHECK(test, rows_data_next(&data, &place));
+    CHECK(test, posting_columns_test_cell_is(&data, place, "prices", "MARK_PRICE"));
 }
 
 static void posting_columns_test_fill_cyrillic(void) {
@@ -411,7 +414,7 @@ static void posting_columns_test_check_channel_words(ctest_t *test) {
 static void posting_columns_test_state_and_channel_pairs(ctest_t *test) {
     rows_data data;
     posting_columns_test_init_show(&posting_columns_test_show);
-    for (uint8_t state = 1u; state <= 21u; state++) {
+    for (uint8_t state = 1u; state <= 22u; state++) {
         rows_place place = {0};
         posting_columns_test_show.item.state = state;
         CHECK(test, posting_columns_test_collect(posting_columns_test_fill_show, &posting_columns_test_show,

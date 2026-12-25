@@ -37,16 +37,30 @@ const char *pub_marks_left_words(const pub_marks_books *books, const publication
                : ", the message is still on the channel";
 }
 
-const char *pub_marks_pub_word(const pub_marks_books *books, const publications_channel_view *item) {
+uint8_t pub_marks_pub_word_kind(const pub_marks_books *books, const publications_channel_view *item) {
     const pub_follow_mark *mark;
     const publications_record *record;
-    if (books == NULL || item == NULL) return posting_view_pub_state_name(item != NULL ? item->state : 0u);
+    if (books == NULL || item == NULL) return PUB_MARKS_WORD_STORED;
+    if (pub_marks_pub_service_has_no(books, item->pub_id, item->channel)) return PUB_MARKS_WORD_GONE_SERVICE;
     mark = pub_marks_mark_of(books, item->pub_id, item->channel);
+    if (mark != NULL && mark->state == PUB_FOLLOW_MARK_WITHDRAWN) return PUB_MARKS_WORD_WITHDRAWN;
     record = books->pubs == NULL ? NULL : publications_by_id(books->pubs, item->pub_id);
-    if (pub_marks_pub_service_has_no(books, item->pub_id, item->channel)) {
-        return "gone, the service no longer has the post";
+    if (record != NULL && pub_follow_lost_is_moot(books->follow, record)) return PUB_MARKS_WORD_WITHDRAWN;
+    return PUB_MARKS_WORD_STORED;
+}
+
+uint8_t pub_marks_gone_word_kind(const pub_marks_books *books, const publications_record *record) {
+    if (books == NULL || record == NULL) return PUB_MARKS_WORD_STORED;
+    if (record->state != EDITORIAL_PUB_LIVE_STATE || !pub_marks_was_not_found(books, record)) {
+        return PUB_MARKS_WORD_STORED;
     }
-    if (mark != NULL && mark->state == PUB_FOLLOW_MARK_WITHDRAWN) return "withdrawn";
-    if (record != NULL && pub_follow_lost_is_moot(books->follow, record)) return "withdrawn";
-    return posting_view_pub_state_name(item->state);
+    if (pub_marks_pub_service_has_no(books, record->pub_id, record->channel)) return PUB_MARKS_WORD_GONE_SERVICE;
+    return pub_marks_is_typed(books, record) ? PUB_MARKS_WORD_TYPED_UNSEEN : PUB_MARKS_WORD_GONE_CHANNEL;
+}
+
+const char *pub_marks_pub_word(const pub_marks_books *books, const publications_channel_view *item) {
+    uint8_t kind = pub_marks_pub_word_kind(books, item);
+    if (kind == PUB_MARKS_WORD_GONE_SERVICE) return "gone, the service no longer has the post";
+    if (kind == PUB_MARKS_WORD_WITHDRAWN) return "withdrawn";
+    return posting_view_pub_state_name(item != NULL ? item->state : 0u);
 }

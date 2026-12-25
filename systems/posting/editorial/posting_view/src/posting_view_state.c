@@ -15,13 +15,11 @@ static void put_service_has_no(posting_view_buf *buf, const posting_view_facts *
 
 static bool put_gone(posting_view_buf *buf, const posting_view_facts *facts, const publications_record *rec) {
     const pub_marks_books books = pub_books(facts);
-    if (rec->state != EDITORIAL_PUB_LIVE_STATE || !pub_marks_was_not_found(&books, rec)) return false;
-    if (pub_marks_pub_service_has_no(&books, rec->pub_id, rec->channel)) {
-        put_service_has_no(buf, facts, rec);
-        return true;
-    }
-    posting_answer_lines_put_gone(buf, message_number_shown(publications_remote_id(facts->pubs, rec)),
-                                  pub_marks_is_typed(&books, rec));
+    uint8_t kind = pub_marks_gone_word_kind(&books, rec);
+    if (kind == PUB_MARKS_WORD_STORED) return false;
+    if (kind == PUB_MARKS_WORD_GONE_SERVICE) put_service_has_no(buf, facts, rec);
+    else posting_answer_lines_put_gone(buf, message_number_shown(publications_remote_id(facts->pubs, rec)),
+                                       kind == PUB_MARKS_WORD_TYPED_UNSEEN);
     return true;
 }
 
@@ -61,10 +59,14 @@ static void put_what_differs(posting_view_buf *buf, const posting_view_facts *fa
     posting_answer_lines_put_what_differs(buf, facts->content, online->pub_id);
 }
 
-bool posting_view_put_old_version(posting_view_buf *buf, const posting_view_facts *facts, const posts_entry *entry, const char *lead) {
+bool posting_view_is_old_version(const posting_view_facts *facts, const posts_entry *entry) {
     const publications_record *change = sent_revision(facts, entry);
     if (change == NULL || change->due_utc != 0 || change->state != EDITORIAL_PUB_FAILED_STATE) return false;
-    if (change->actor != EDITORIAL_PUB_ACTOR_PERSON || !posting_facts_is_online(facts, entry->post_id)) return false;
+    return change->actor == EDITORIAL_PUB_ACTOR_PERSON && posting_facts_is_online(facts, entry->post_id);
+}
+
+bool posting_view_put_old_version(posting_view_buf *buf, const posting_view_facts *facts, const posts_entry *entry, const char *lead) {
+    if (!posting_view_is_old_version(facts, entry)) return false;
     posting_view_buf_cstr(buf, lead);
     posting_view_buf_cstr(buf, "the old version, the change did not arrive");
     put_what_differs(buf, facts, entry->post_id);

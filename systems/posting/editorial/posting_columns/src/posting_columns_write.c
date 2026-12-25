@@ -145,7 +145,7 @@ static void posting_columns_put_show_when(rows *builder, const posting_columns_s
 }
 
 static void posting_columns_put_show_deed(rows *builder, const posting_columns_show *show, uint32_t unread) {
-    if ((unread & POSTING_COLUMNS_UNREAD_PRICES) == 0u) {
+    if ((unread & POSTING_COLUMNS_UNREAD_PRICES) == 0u || show->prices.len > 0u) {
         posting_columns_put_masked(builder, POSTING_COLUMNS_KEY_PRICES, show->prices);
     }
     if ((unread & POSTING_COLUMNS_UNREAD_BUTTON) == 0u) {
