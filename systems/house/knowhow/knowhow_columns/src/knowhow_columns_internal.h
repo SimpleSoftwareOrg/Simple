@@ -60,7 +60,7 @@ typedef enum knowhow_columns_state_choice {
 
 void knowhow_columns_put_head(rows *builder, uint32_t article, bool has_text, core_str_t title);
 void knowhow_columns_put_tags(rows *builder, core_str_t tags);
-void knowhow_columns_put_whom(rows *builder, const knowhow_columns_article *article);
+void knowhow_columns_name_whom(core_buf_t *buffer, const knowhow_columns_article *article);
 void knowhow_columns_put_at(rows *builder, uint32_t article, uint32_t line);
 bool knowhow_columns_format_piece(const knowhow_columns_detail *detail, const knowhow_piece *piece, core_str_t *words);
 void knowhow_columns_put_by(rows *builder, core_str_t editor_name, uint32_t person);

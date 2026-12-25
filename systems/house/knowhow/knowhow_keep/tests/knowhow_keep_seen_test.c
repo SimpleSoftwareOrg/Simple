@@ -232,6 +232,31 @@ static bool knowhow_seen_test_notes_are(uint32_t person, uint32_t article, bool 
            knowhow_world_contains(link_buf, bytes, "Must read") == must_read;
 }
 
+static bool knowhow_seen_test_whom_is(const char *words) {
+    knowhow_keep_read read = knowhow_world_read(&link_world, KNOWHOW_WORLD_STAFF, 10, 10);
+    uint32_t bytes = 0;
+    if (!knowhow_keep_article_collect(&read, link_buf, sizeof link_buf, &bytes) || !knowhow_world_contains(link_buf, bytes, words)) return false;
+    return knowhow_keep_list_collect(&read, link_buf, sizeof link_buf, &bytes) && knowhow_world_contains(link_buf, bytes, words);
+}
+
+static void knowhow_seen_test_who_must_read_is_a_note(ctest_t *test) {
+    knowhow_seen_test_seed_targets();
+    knowhow_keep_article *article = &link_world.book.articles[0];
+    CHECK_EQ_U64(test, article->article, 10);
+    CHECK(test, !knowhow_seen_test_whom_is("Required for"));
+    article->marks.roles = KNOWHOW_ROLE_BAR;
+    CHECK(test, knowhow_seen_test_whom_is("Required for the bar"));
+    article->marks.everyone = 1;
+    CHECK(test, knowhow_seen_test_whom_is("Required for everyone, the bar"));
+    article->marks.everyone = 0;
+    article->marks.roles = 0;
+    article->marks.reader_count = 1;
+    article->marks.readers[0] = KNOWHOW_WORLD_OWNER;
+    CHECK(test, !knowhow_seen_test_whom_is("Required for"));
+    article->marks.readers[0] = KNOWHOW_WORLD_STAFF;
+    CHECK(test, knowhow_seen_test_whom_is("Required for you"));
+}
+
 static void knowhow_seen_test_notes_stand_where_they_belong(ctest_t *test) {
     knowhow_world_text_spec spec = {"Key safe", "Body.", "", "", 15, 1};
     knowhow_seen_test_seed_must_read();
@@ -246,6 +271,7 @@ static void knowhow_seen_test_notes_stand_where_they_belong(ctest_t *test) {
 }
 
 CTEST_SUITE("knowhow_keep_seen",
+            {"who_must_read_is_a_note", knowhow_seen_test_who_must_read_is_a_note},
             {"must_read", knowhow_seen_test_must_read},
             {"notes_stand_where_they_belong", knowhow_seen_test_notes_stand_where_they_belong},
             {"capacity_and_refusals", knowhow_seen_test_capacity_and_refusals},

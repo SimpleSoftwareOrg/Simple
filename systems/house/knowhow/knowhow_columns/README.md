@@ -65,10 +65,10 @@ counted); the first piece always goes in. `knowhow_columns_put_detail` makes two
 
 ## Page columns (`knowhow_columns_page_table`, shape 9 with lists `notes`, `text`, `links`, `ways`)
 
-For the pages of the club, in lists and for one article. It holds no name of a person: `id`, `open`, `title`, `tags`, `changed`,
-`version` and `for_whom`.
+For the pages of the club, in lists and for one article. It holds no name of a person: `id`, `open`, `title`, `tags`, `changed`
+and `version`.
 
-- `notes`: `Archived`, `Owners only`, `Must read`. On the page of the article the last one also says how to confirm the reading, with the number and
+- `notes`: `Archived`, `Owners only`, `Required for the bar` (the words of `for_whom`), `Must read`. On the page of the article the last one also says how to confirm the reading, with the number and
   the version `mark_knowhow_read` takes; an archived article asks for nothing.
 - `text`: one row for each line that is written, because a page turns a line break inside a cell into a space. Marks are taken off
   as in the pieces of the tool. Only a single line above 800 bytes is cut, at a sentence or a word.

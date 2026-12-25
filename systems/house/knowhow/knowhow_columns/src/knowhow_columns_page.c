@@ -16,8 +16,6 @@ static const rows_field knowhow_columns_page_fields[] = {
      .rank = ROWS_RANK_WIDE, .class = ROWS_CLASS_OPEN, .label = "Changed"},
     {.name = "version", .shape = KNOWHOW_COLUMNS_SHAPE_PAGE, .key = KNOWHOW_COLUMNS_KEY_VERSION, .kind = ROWS_COLUMN_NUMBER,
      .rank = ROWS_RANK_THING, .class = ROWS_CLASS_OPEN, .label = "Version"},
-    {.name = "for_whom", .shape = KNOWHOW_COLUMNS_SHAPE_PAGE, .key = KNOWHOW_COLUMNS_KEY_FOR_WHOM, .kind = ROWS_COLUMN_WORDS,
-     .rank = ROWS_RANK_ALWAYS, .class = ROWS_CLASS_OPEN, .label = "Required for"},
     {.name = "words", .shape = KNOWHOW_COLUMNS_SHAPE_PAGE_NOTE, .key = KNOWHOW_COLUMNS_KEY_WORDS, .kind = ROWS_COLUMN_WORDS,
      .rank = ROWS_RANK_ALWAYS, .class = ROWS_CLASS_OPEN, .label = "Note"},
     {.name = "words", .shape = KNOWHOW_COLUMNS_SHAPE_PAGE_LINE, .key = KNOWHOW_COLUMNS_KEY_WORDS, .kind = ROWS_COLUMN_WORDS,
@@ -122,7 +120,6 @@ static void knowhow_columns_page_cells(rows *builder, const knowhow_columns_arti
     if (article->has_text != 0u) knowhow_columns_put_tags(builder, article->tags);
     rows_signed(builder, KNOWHOW_COLUMNS_KEY_CHANGED, article->changed_day);
     rows_unsigned(builder, KNOWHOW_COLUMNS_KEY_VERSION, article->version);
-    knowhow_columns_put_whom(builder, article);
 }
 
 static bool knowhow_columns_page_unread(const knowhow_columns_article *article) {
@@ -142,8 +139,21 @@ static void knowhow_columns_page_confirm(rows *builder, const knowhow_columns_ar
     rows_text(builder, KNOWHOW_COLUMNS_KEY_WORDS, core_buf_str(&buffer));
 }
 
+static void knowhow_columns_page_whom(rows *builder, const knowhow_columns_article *article) {
+    char words[KNOWHOW_COLUMNS_CONFIRM_ROOM];
+    core_buf_t buffer;
+    if (!core_buf_init(&buffer, words, sizeof words)) return;
+    core_buf_put_str(&buffer, core_str_from_cstr("Required for "));
+    size_t begun = core_buf_len(&buffer);
+    knowhow_columns_name_whom(&buffer, article);
+    if (core_buf_len(&buffer) == begun) return;
+    rows_begin(builder, KNOWHOW_COLUMNS_SHAPE_PAGE_NOTE);
+    rows_text(builder, KNOWHOW_COLUMNS_KEY_WORDS, core_buf_str(&buffer));
+}
+
 static void knowhow_columns_page_notes(rows *builder, const knowhow_columns_article *article) {
     if (article->owners_only != 0u) knowhow_columns_page_note(builder, "Owners only");
+    knowhow_columns_page_whom(builder, article);
 }
 
 static void knowhow_columns_page_way(rows *builder, uint32_t article, uint32_t line, const char *words) {

@@ -55,15 +55,19 @@ static void knowhow_columns_put_read(rows *builder, const knowhow_columns_articl
                               article->read != 0u ? KNOWHOW_COLUMNS_STATE_READ : KNOWHOW_COLUMNS_STATE_MUST_READ);
 }
 
-void knowhow_columns_put_whom(rows *builder, const knowhow_columns_article *article) {
+void knowhow_columns_name_whom(core_buf_t *buffer, const knowhow_columns_article *article) {
+    if (article->everyone != 0u) knowhow_columns_add_whom(buffer, "everyone");
+    if (article->you != 0u) knowhow_columns_add_whom(buffer, "you");
+    if (article->bar != 0u) knowhow_columns_add_whom(buffer, "the bar");
+    if (article->door != 0u) knowhow_columns_add_whom(buffer, "the door");
+    if (article->positions != 0u) knowhow_columns_add_whom(buffer, "some positions");
+}
+
+static void knowhow_columns_put_whom(rows *builder, const knowhow_columns_article *article) {
     char storage[KNOWHOW_COLUMNS_WHOM_ROOM];
     core_buf_t buffer;
     if (!core_buf_init(&buffer, storage, sizeof storage)) return;
-    if (article->everyone != 0u) knowhow_columns_add_whom(&buffer, "everyone");
-    if (article->you != 0u) knowhow_columns_add_whom(&buffer, "you");
-    if (article->bar != 0u) knowhow_columns_add_whom(&buffer, "the bar");
-    if (article->door != 0u) knowhow_columns_add_whom(&buffer, "the door");
-    if (article->positions != 0u) knowhow_columns_add_whom(&buffer, "some positions");
+    knowhow_columns_name_whom(&buffer, article);
     if (core_buf_len(&buffer) > 0u) rows_text(builder, KNOWHOW_COLUMNS_KEY_FOR_WHOM, core_buf_str(&buffer));
 }
 
