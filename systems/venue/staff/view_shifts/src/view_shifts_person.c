@@ -35,6 +35,29 @@ static bool view_shifts_has_row_of(const shifts_entry *entry, uint32_t person) {
     return false;
 }
 
+static bool view_shifts_takes_orphan(const view_shifts_subject *subject, shifts_event *event) {
+    venue_calendar_span last;
+    if (!subject->names_lost) return true;
+    uint8_t known = shifts_last_times(subject->roster, event->identity, &last);
+    if (known != SHIFTS_NIGHT_KNOWN) return known == SHIFTS_NIGHT_UNKNOWN;
+    event->start_utc = last.from_utc;
+    event->end_utc = last.to_utc;
+    int32_t night = view_shifts_night_of(event);
+    return night >= subject->lost_from && night <= subject->lost_to;
+}
+
+static void view_shifts_sort_orphans(const view_shifts_subject *subject, size_t start, size_t kept) {
+    shifts_person_shift *mine = subject->scratch->mine;
+    size_t end = start + kept < VIEW_SHIFTS_MINE_CAP ? start + kept : VIEW_SHIFTS_MINE_CAP;
+    if (!subject->names_lost) return;
+    for (size_t index = start + 1; index < end; index++) {
+        shifts_person_shift moved = mine[index];
+        size_t place = index;
+        for (; place > start && moved.event.start_utc < mine[place - 1].event.start_utc; place--) mine[place] = mine[place - 1];
+        mine[place] = moved;
+    }
+}
+
 static size_t view_shifts_collect_orphans(const view_shifts_subject *subject, uint32_t person, size_t start) {
     shifts_reader reader = view_shifts_reader(subject);
     size_t kept = 0;
@@ -44,8 +67,10 @@ static size_t view_shifts_collect_orphans(const view_shifts_subject *subject, ui
         shifts_event event;
         if (entry->state != SHIFTS_ENTRY_OPEN || !view_shifts_has_row_of(entry, person)) continue;
         if (!shifts_event_of(&reader, entry->identity, &event)) continue;
-        if (event.state == SHIFTS_STATE_ORPHAN) kept += view_shifts_append_orphan(subject, person, &event, start + kept);
+        if (event.state != SHIFTS_STATE_ORPHAN || !view_shifts_takes_orphan(subject, &event)) continue;
+        kept += view_shifts_append_orphan(subject, person, &event, start + kept);
     }
+    view_shifts_sort_orphans(subject, start, kept);
     return kept;
 }
 

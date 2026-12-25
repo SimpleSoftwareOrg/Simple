@@ -124,6 +124,9 @@ Whoever shows tonight finds it with the reads that ask for no night: `calendar.u
 them. `VIEW_SHIFTS_EARLIER_UNTOLD` adds those a list of tonight's events does not tell: of an event that was removed, or, from a night before the one
 shown, of one that is not published or has ended before its shift. With either of them `day_words` of a shift that runs since a night before the one
 shown is "Still running, until 09:00".
+`names_lost` asks for the night of a shift whose event was removed before it started. The roster keeps the times of that event: `day_words` and
+`night` then name its night, `time_words` stays "no times", because the hours came from the event's series. It stands behind the others by night, only
+in the nights asked for, and never when that night is over. Without `names_lost` such a shift is "(no date)" and stands in every answer, as before.
 
 What a read computes. Without `overlaps` (the read of the first page today) it walks the roster once for the person's shifts and once
 for events that are gone, and writes each row from those; there is no search for overlaps, no `overlap` cell and no sentence on an

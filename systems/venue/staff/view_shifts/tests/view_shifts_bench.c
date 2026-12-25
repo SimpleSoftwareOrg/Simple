@@ -215,7 +215,14 @@ bool view_shifts_vb_event(const vb_event_spec *event) {
     entry->core.kind = 1;
     memcpy(entry->name, event->name, strlen(event->name));
     if (event->series != NULL) vb_id(entry->series, event->series);
+    fold_roster(EV_SCOPE_SLOT * EV_SCOPE_KINDS + SHIFTS_BIND_EVENT_SET, &entry->core, sizeof entry->core, 0);
     return true;
+}
+
+static void tell_roster_removed(const uint8_t identity[16]) {
+    calendar_drop_event removed;
+    memcpy(removed.event_id, identity, sizeof removed.event_id);
+    fold_roster(EV_SCOPE_SLOT * EV_SCOPE_KINDS + SHIFTS_BIND_EVENT_REMOVED, &removed, sizeof removed, 0);
 }
 
 bool vb_drop_event(const char *event) {
@@ -225,6 +232,7 @@ bool vb_drop_event(const char *event) {
     entry = calendar_slot(identity);
     if (entry == NULL || entry->used == 0) return false;
     memset(entry, 0, sizeof *entry);
+    tell_roster_removed(identity);
     staged_calendar.n_events--;
     return true;
 }

@@ -82,6 +82,7 @@ static bool day_mine(const face_day_from *from, const face_day_ask *ask, face_da
                                   .now_utc = ask->now_utc,
                                   .person = ask->person,
                                   .rows = ask->rows,
+                                  .names_lost = true,
                                   .overlaps = &from->scratch->overlaps};
     return day_mine_nights(ask, &read) && view_shifts_mine_collect(&read, answer->place, answer->capacity, &answer->bytes);
 }

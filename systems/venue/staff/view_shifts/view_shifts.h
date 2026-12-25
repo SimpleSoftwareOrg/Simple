@@ -90,7 +90,8 @@ typedef struct view_shifts_mine_read {
     int32_t to_night;
     view_shifts_overlaps *overlaps;
     uint8_t earlier;
-    uint8_t reserved[7];
+    bool names_lost;
+    uint8_t reserved[6];
 } view_shifts_mine_read;
 
 extern const rows_table view_shifts_mine_table;

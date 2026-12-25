@@ -32,6 +32,7 @@ extern const face_day_texts face_day_stage_plain;
 face_day_stage *face_day_stage_begin(void);
 int64_t face_day_stage_utc(const char *day, int32_t hour);
 void face_day_stage_remove(uint32_t event);
+void face_day_stage_forget_night(uint32_t event);
 void face_day_stage_start(uint32_t event);
 void face_day_stage_move(uint32_t event, const char *day, int32_t from_hour, int32_t hours);
 void face_day_stage_work_until(uint32_t event, int16_t minutes);

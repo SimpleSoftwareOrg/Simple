@@ -21,7 +21,10 @@ typedef struct view_shifts_subject {
     core_str_t text;
     int64_t now_utc;
     bool tells_running;
-    uint8_t reserved[7];
+    bool names_lost;
+    uint8_t reserved[6];
+    int32_t lost_from;
+    int32_t lost_to;
 } view_shifts_subject;
 
 typedef struct view_shifts_plan {
