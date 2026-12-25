@@ -180,12 +180,13 @@ static bool edge_seen_once(const char *json, const char *needle) {
     return first != NULL && strstr(first + 1, needle) == NULL;
 }
 
+static const char *edge_dup_troubles(void) {
+    if (!edge_collect(edge_fill_rest_cal, NULL, &edge_cal) || !edge_collect(edge_fill_dup_troubles, NULL, &edge_shifts)) return "not collected";
+    return edge_join(NIGHT_READ, NIGHT_READ, true) ? night_kit_to_json(&edge_out) : "not joined";
+}
+
 static void t_duplicate_troubles_appear_once_each(ctest_t *test) {
-    const char *json = NULL;
-    CHECK(test, edge_collect(edge_fill_rest_cal, NULL, &edge_cal));
-    CHECK(test, edge_collect(edge_fill_dup_troubles, NULL, &edge_shifts));
-    CHECK(test, edge_join(NIGHT_READ, NIGHT_READ, true));
-    json = night_kit_to_json(&edge_out);
+    const char *json = edge_dup_troubles();
     CHECK(test, edge_seen_once(json, "Afterparty"));
     CHECK(test, edge_seen_once(json, "LateSet"));
     CHECK(test, !night_kit_json_has(json, "GoneSet"));

@@ -3,8 +3,17 @@
 #include "apps/club/face/tests/face_day_kit.h"
 #include "ctest/ctest.h"
 
-enum { TEST_CLEAN_UP_MINUTES = 120, TEST_SHORT_HOURS = 9 };
+enum { TEST_CLEAN_UP_MINUTES = 120, TEST_SHORT_HOURS = 9, TEST_CHANGES = 2 };
 
+typedef struct test_clock {
+    const char *eve;
+    const char *day;
+    int32_t hours;
+    uint8_t reserved[4];
+} test_clock;
+
+static const test_clock test_changes[TEST_CHANGES] = {{.eve = "2027-03-27", .day = "2027-03-28", .hours = 10},
+                                                      {.eve = "2027-10-30", .day = "2027-10-31", .hours = 12}};
 static const char test_still[] = "\"day_words\":\"Still running, until 09:00\"";
 
 static face_day_kit *test_at_eight(const char *block) {
@@ -68,6 +77,58 @@ static void t_what_tonight_does_not_tell_stands_in_my_shifts(ctest_t *test) {
     CHECK(test, face_day_kit_says(test_still) && !face_day_kit_says("Still running, since"));
 }
 
+static void t_a_sold_out_party_that_still_runs_is_told(ctest_t *test) {
+    face_day_kit *kit = test_at_eight("tonight");
+    face_day_stage_sell_out(STAGE_YESTERDAY);
+    CHECK(test, face_day_kit_run(kit) && face_day_kit_sound(kit));
+    CHECK_EQ_U64(test, face_day_kit_count("Still running, since 22:00 until 09:00"), 1);
+    CHECK(test, face_day_kit_says("\"title\":\"Paper Moon\"") && face_day_kit_says("You work: Bar, 22:00 to 09:00"));
+}
+
+static face_day_kit *test_change(const char *block, const test_clock *change, int32_t hour) {
+    face_day_kit *kit = face_day_kit_begin(block);
+    face_day_stage_move(STAGE_YESTERDAY, change->eve, 22, change->hours);
+    face_day_stage_move(STAGE_TODAY, change->day, 22, 6);
+    kit->night = core_str_from_cstr(hour < 7 || hour > 9 ? change->eve : change->day);
+    kit->ask.now_utc = face_day_stage_utc(hour > 9 ? change->eve : change->day, hour);
+    return kit;
+}
+
+static void t_tonight_is_right_on_both_nights_of_the_clock_change(ctest_t *test) {
+    for (uint32_t index = 0; index < TEST_CHANGES; index++) {
+        for (int32_t hour = 2; hour < 24; hour += 3) {
+            if (hour > 9 && hour < 23) continue;
+            face_day_kit *kit = test_change("tonight", &test_changes[index], hour);
+            CHECK(test, face_day_kit_run(kit) && face_day_kit_sound(kit));
+            CHECK_EQ_U64(test, face_day_kit_count("You work: Bar, 22:00 to 09:00"), 1);
+            CHECK_EQ_U64(test, face_day_kit_count("Still running, since 22:00 until 09:00"), hour == 8 ? 1 : 0);
+            CHECK_EQ_U64(test, face_day_kit_count("You work: Bar, 22:00 to 04:00"), hour == 8 ? 1 : 0);
+        }
+    }
+}
+
+static void test_my_shifts_around_seven(ctest_t *test, const test_clock *change) {
+    face_day_kit *kit = test_change("my_shifts", change, 6);
+    CHECK(test, face_day_kit_run(kit) && !face_day_kit_says("Still running"));
+    CHECK_EQ_U64(test, face_day_kit_count("22:00 to 09:00") + face_day_kit_count("22:00 to 04:00"), 2);
+    kit = test_change("my_shifts", change, 7);
+    CHECK(test, face_day_kit_run(kit) && face_day_kit_sound(kit));
+    CHECK(test, test_before(test_still, "\"title\":\"Lantern Night\""));
+}
+
+static void t_my_shifts_are_right_on_both_nights_of_the_clock_change(ctest_t *test) {
+    for (uint32_t index = 0; index < TEST_CHANGES; index++) {
+        test_my_shifts_around_seven(test, &test_changes[index]);
+        face_day_kit *kit = test_change("my_shifts", &test_changes[index], 7);
+        kit->tonight_drawn = true;
+        CHECK(test, face_day_kit_run(kit));
+        CHECK_EQ_U64(test, face_day_kit_count("Paper Moon") + face_day_kit_count("Lantern Night"), 0);
+        kit = test_change("my_shifts", &test_changes[index], 9);
+        CHECK(test, face_day_kit_run(kit) && !face_day_kit_says("Paper Moon"));
+        CHECK_EQ_U64(test, face_day_kit_count("Lantern Night"), 1);
+    }
+}
+
 static void t_nobody_sees_the_running_shift_of_another(ctest_t *test) {
     face_day_kit *kit = test_at_eight("my_shifts");
     kit->person = (may_person){.person = STAGE_BORIS, .flags = MAY_IS_ACTIVE};
@@ -79,4 +140,7 @@ CTEST_SUITE("face_day_running", {"a_shift_that_still_runs_is_the_first_of_my_shi
             {"a_shift_is_marked_only_while_it_runs_after_seven", t_a_shift_is_marked_only_while_it_runs_after_seven},
             {"a_page_with_tonight_tells_the_running_shift_once", t_a_page_with_tonight_tells_the_running_shift_once},
             {"what_tonight_does_not_tell_stands_in_my_shifts", t_what_tonight_does_not_tell_stands_in_my_shifts},
+            {"a_sold_out_party_that_still_runs_is_told", t_a_sold_out_party_that_still_runs_is_told},
+            {"tonight_is_right_on_both_nights_of_the_clock_change", t_tonight_is_right_on_both_nights_of_the_clock_change},
+            {"my_shifts_are_right_on_both_nights_of_the_clock_change", t_my_shifts_are_right_on_both_nights_of_the_clock_change},
             {"nobody_sees_the_running_shift_of_another", t_nobody_sees_the_running_shift_of_another})
