@@ -36,6 +36,9 @@
  * SOCK_STREAM, v4 and v6 results only, in getaddrinfo's order, at most PNET_ADDR_MAX; a lookup failure is a
  * negative errno), socket(SOCK_NONBLOCK|SOCK_CLOEXEC), connect, getsockopt, poll, send(MSG_NOSIGNAL), recv,
  * close and clock_gettime(CLOCK_MONOTONIC); it ignores ctx.
+ * Its connect first sets TCP_NODELAY on the fd. A TLS exchange is several small writes in a row; without the
+ * option the kernel holds back each one until the peer has acknowledged the one before, and the peer may take
+ * about 40 ms for that. When the option cannot be set, the connect goes on without it and nothing is reported.
  *
  * ---- Deadlines -----------------------------------------------------------------------------------------
  * A deadline is ABSOLUTE milliseconds on the seam's now_ms clock; PORTS_NO_DEADLINE (0) = none. WAIT is the

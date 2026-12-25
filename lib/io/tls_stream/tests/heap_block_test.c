@@ -329,6 +329,14 @@ static void t_bytes_that_look_like_a_header_are_refused(ctest_t *test)
     CHECK(test, refused_with_header(SIZE_MAX - 5, 0));
 }
 
+static void t_a_short_header_is_refused_when_the_one_behind_agrees(ctest_t *test)
+{
+    size_t headers[4] = {16 + 10, 0, 16 + 10, 16};
+    three_blocks();
+    memcpy(blocks[1] + 16, headers, sizeof headers);
+    CHECK(test, refused(blocks[1] + 32));
+}
+
 static bool refused_with_header_at(size_t offset, size_t size, size_t behind)
 {
     size_t marked = size + 10;
@@ -475,6 +483,7 @@ CTEST_SUITE("tls_stream_blocks",
     { "a_block_swallowed_by_its_neighbour_is_refused", t_a_block_swallowed_by_its_neighbour_is_refused },
     { "a_foreign_pointer_is_refused", t_a_foreign_pointer_is_refused },
     { "bytes_that_look_like_a_header_are_refused", t_bytes_that_look_like_a_header_are_refused },
+    { "a_short_header_is_refused_when_the_one_behind_agrees", t_a_short_header_is_refused_when_the_one_behind_agrees },
     { "a_header_in_a_wrong_place_is_refused", t_a_header_in_a_wrong_place_is_refused },
     { "the_other_blocks_can_still_be_given_back", t_the_other_blocks_can_still_be_given_back },
     { "giving_back_nothing_is_nothing", t_giving_back_nothing_is_nothing },
