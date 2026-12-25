@@ -117,3 +117,9 @@ c_fuzz(
         "//lib/view/rows:rows",
     ],
 )
+
+c_test(
+    name = "knowhow_ask_get_golden_test",
+    srcs = ["tests/knowhow_ask_get_golden_test.c"],
+    deps = [":bench"],
+)
