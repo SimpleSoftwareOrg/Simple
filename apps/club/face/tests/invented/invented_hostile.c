@@ -4,7 +4,7 @@
 
 enum { WORD_TWICE = 11, LONGEST_FIELD = 12, COMBINING = 13, BROKEN_BYTES = 15, COMBINING_MARKS = 40 };
 
-static const char BROKEN[] = {(char)0xC3, 0x28, 0x00, 0x1B};
+static const char BROKEN[] = "\xC3\x28\x00\x1B";
 
 static const char *const TEXTS[INVENTED_HOSTILES] = {
     "# Cancelled",
@@ -60,11 +60,7 @@ static void put_marks(core_buf_t *room, size_t start, uint32_t bytes_max) {
     }
 }
 
-core_str_t invented_hostile(uint32_t number, uint32_t bytes_max, core_buf_t *room) {
-    if (number == 0 || number > INVENTED_HOSTILES) {
-        return (core_str_t){NULL, 0};
-    }
-    size_t start = core_buf_len(room);
+static void put_numbered(core_buf_t *room, uint32_t number, size_t start, uint32_t bytes_max) {
     core_str_t text = core_str_from_cstr(TEXTS[number - 1]);
     if (number == WORD_TWICE) {
         put_twice(room, start, bytes_max);
@@ -73,9 +69,17 @@ core_str_t invented_hostile(uint32_t number, uint32_t bytes_max, core_buf_t *roo
     } else if (number == COMBINING) {
         put_marks(room, start, bytes_max);
     } else {
-        core_str_t broken = {BROKEN, sizeof BROKEN};
+        core_str_t broken = {BROKEN, sizeof BROKEN - 1};
         put_cut(room, number == BROKEN_BYTES ? broken : text, start, bytes_max);
     }
+}
+
+core_str_t invented_hostile(uint32_t number, uint32_t bytes_max, core_buf_t *room) {
+    if (number == 0 || number > INVENTED_HOSTILES) {
+        return (core_str_t){NULL, 0};
+    }
+    size_t start = core_buf_len(room);
+    put_numbered(room, number, start, bytes_max);
     if (core_buf_overflow(room)) {
         return (core_str_t){NULL, 0};
     }
