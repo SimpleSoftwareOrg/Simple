@@ -21,6 +21,9 @@ enum {
     BLOCKPAGE_BAR_SMALL = 3,
     BLOCKPAGE_SMALL_BELOW = 360,
     BLOCKPAGE_NARROW_BELOW = 600,
+    BLOCKPAGE_SIDE = 256,
+    BLOCKPAGE_ROOM_LEAST = 200,
+    BLOCKPAGE_ROOM_STEP = 40,
     BLOCKPAGE_KEY = 8,
     BLOCKPAGE_TITLE_BYTES = 160,
     BLOCKPAGE_ADDRESS_BYTES = 200,
@@ -189,6 +192,7 @@ typedef struct blockpage {
     char data_bytes[BLOCKPAGE_BUFFER_BYTES];
 } blockpage;
 
+uint32_t blockpage_room(const blockpage_page *page);
 bool blockpage_open(blockpage *build, const blockpage_page *page);
 bool blockpage_put(blockpage *build, uint32_t index, const blockpage_block *block, core_arena_t *scratch);
 bool blockpage_finished(blockpage *build, const blockpage_body *body, core_arena_t *scratch);

@@ -112,6 +112,8 @@ reader hears the day behind each.
 | 360 to 599 | a bar with 4 entries and *More* |
 | from 600 | all entries at the side and *All pages* |
 
+`blockpage_room` says what a block has beside the menu: 256 less with the menu at the side, rounded down to 40, at least 200.
+
 *More* and *All pages* lead to `/menu`. With one entry or none there is no menu. A sign that the renderer's menu does not know is left out.
 
 ## What a page can send

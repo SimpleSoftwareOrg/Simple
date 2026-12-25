@@ -1,7 +1,5 @@
 #include "lib/view/pageblocks/src/pageblocks_internal.h"
 
-enum { WRITE_WORD_BITS = 64 };
-
 typedef struct write_work {
     pageblocks *look;
     const pageblocks_bound *bound;
@@ -49,13 +47,7 @@ static void write_source(write_work *work, uint32_t place) {
 static uint32_t write_classes(const write_work *work) {
     uint32_t classes = 0;
     for (uint32_t place = 0; place < work->count; place++) {
-        const rows_table *table = pageblocks_table(work->bound, place);
-        const uint64_t *columns = work->bound->sources[place].columns;
-        if (work->shown[place].state != SCREENFRAME_ROWS) continue;
-        for (uint32_t index = 0; index < table->column_count && index < ROWS_BOUND_COLUMNS; index++) {
-            bool shown = (columns[index / WRITE_WORD_BITS] >> (index % WRITE_WORD_BITS) & 1) == 1;
-            if (shown && table->columns[index].kind != ROWS_COLUMN_LINK) classes |= UINT32_C(1) << table->columns[index].class;
-        }
+        if (work->shown[place].state == SCREENFRAME_ROWS) classes |= pageblocks_classes_shown(work->bound, place);
     }
     return classes & work->look->classes_left_out;
 }
@@ -124,7 +116,7 @@ bool pageblocks_write_block(pageblocks *look, uint32_t index) {
     blockpage_block shown = {.key = block->key, .title = block->title, .foot = block->foot, .line = block->line, .open = block->open,
                              .folded = block->folded, .fresh = block->fresh, .self_titled = block->self_titled, .quiet = block->quiet};
     size_t mark = core_arena_mark(&look->arena);
-    if (work.bound != NULL) work.count = pageblocks_shown(work.bound);
+    if (work.bound != NULL) work.count = pageblocks_shown(work.bound->part);
     write_folded(&work, &shown);
     (void)write_whole(&work, &shown);
     bool good = blockpage_put(&look->page, index, &shown, &look->arena);

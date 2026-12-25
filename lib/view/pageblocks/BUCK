@@ -5,8 +5,8 @@ c_library(
     srcs = [
         "src/pageblocks.c",
         "src/pageblocks_asks.c",
-        "src/pageblocks_bind.c",
         "src/pageblocks_close.c",
+        "src/pageblocks_form.c",
         "src/pageblocks_link.c",
         "src/pageblocks_list.c",
         "src/pageblocks_moment.c",
@@ -16,7 +16,7 @@ c_library(
         "src/pageblocks_read.c",
         "src/pageblocks_rights.c",
         "src/pageblocks_rows.c",
-        "src/pageblocks_setting.c",
+        "src/pageblocks_value.c",
         "src/pageblocks_write.c",
     ],
     headers = [
@@ -36,6 +36,7 @@ c_library(
         "//lib/view/face:face",
         "//lib/view/may:may",
         "//lib/view/pageaddress:pageaddress",
+        "//lib/view/pageblocks/bound:bound",
         "//lib/view/rows:rows",
         "//lib/view/screenblock:drawn",
         "//lib/view/screendoc:screendoc",
@@ -66,6 +67,15 @@ c_test(name = "pageblocks_rights_test", srcs = ["tests/pageblocks_rights_test.c"
 c_test(name = "pageblocks_read_test", srcs = ["tests/pageblocks_read_test.c"], deps = [":kit"])
 
 c_test(name = "pageblocks_send_test", srcs = ["tests/pageblocks_send_test.c"], deps = [":kit"])
+
+c_test(
+    name = "pageblocks_form_test",
+    srcs = ["tests/pageblocks_form_test.c"],
+    deps = [
+        ":kit",
+        "//lib/view/facelist:list",
+    ],
+)
 
 c_test(name = "pageblocks_link_test", srcs = ["tests/pageblocks_link_test.c"], deps = [":kit"])
 

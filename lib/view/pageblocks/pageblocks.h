@@ -14,6 +14,7 @@
 #include "lib/view/face/face_words.h"
 #include "lib/view/may/may.h"
 #include "lib/view/pageaddress/pageaddress.h"
+#include "lib/view/pageblocks/bound/pageblocks_bound.h"
 #include "lib/view/rows/rows.h"
 #include "lib/view/screenblock/screenblock_drawn.h"
 #include "lib/view/screendoc/screendoc.h"
@@ -27,13 +28,7 @@ enum {
     PAGEBLOCKS_TEXT_BYTES = 16384,
     PAGEBLOCKS_OPEN = 12,
     PAGEBLOCKS_VALUES_MAX = 1000,
-    PAGEBLOCKS_DOCUMENT_BYTES = 4096,
-    PAGEBLOCKS_DOCUMENT_PARTS = 60,
-    PAGEBLOCKS_GIVEN = 8,
-    PAGEBLOCKS_SETTINGS = 8,
     PAGEBLOCKS_LINKS = 8,
-    PAGEBLOCKS_GIVEN_BYTES = 512,
-    PAGEBLOCKS_HANDED = 2,
     PAGEBLOCKS_ASKED_BYTES = 2048,
     PAGEBLOCKS_SOURCES = BLOCKPAGE_BLOCKS * SCREENBLOCK_SOURCES,
     PAGEBLOCKS_NOTES = 12,
@@ -49,45 +44,20 @@ enum {
     PAGEBLOCKS_MASKED_BYTES = 4096
 };
 
-typedef struct pageblocks_words {
-    const char *name;
-    const char *area;
-    const char *calm;
-    const char *one;
-    const char *many;
-} pageblocks_words;
-
-typedef struct pageblocks_part {
-    const screenblock_drawn *drawn;
-    const pageblocks_words *words;
-    const screenblock_setting *settings;
-    uint8_t setting_count;
-    uint8_t reserved[7];
-} pageblocks_part;
-
-typedef struct pageblocks_given {
-    const char *name;
-    const char *parameter;
-    uint16_t from;
-    uint16_t bytes;
-    uint8_t kind;
-    uint8_t reserved[3];
-} pageblocks_given;
-
-typedef struct pageblocks_bound_source {
-    uint64_t columns[ROWS_BOUND_WORDS];
-    pageblocks_given given[PAGEBLOCKS_GIVEN];
-    uint32_t classes;
-    uint8_t given_count;
-    bool pressed;
-    uint8_t reserved[2];
-    char text[PAGEBLOCKS_GIVEN_BYTES];
-} pageblocks_bound_source;
-
-typedef struct pageblocks_bound {
+typedef struct pageblocks_form {
     const pageblocks_part *part;
-    pageblocks_bound_source sources[SCREENBLOCK_SOURCES];
-} pageblocks_bound;
+    core_str_t key;
+    uint32_t room;
+    uint32_t classes_left_out;
+} pageblocks_form;
+
+typedef struct pageblocks_formed {
+    pageblocks_bound bound;
+    pageblocks_part part;
+    screenblock_drawn drawn;
+    char document[PAGEBLOCKS_DOCUMENT_BYTES + 1];
+    uint8_t reserved[7];
+} pageblocks_formed;
 
 typedef struct pageblocks_ask {
     const may_asking *asking;
@@ -113,6 +83,7 @@ typedef struct pageblocks_value {
 
 typedef struct pageblocks_block {
     const pageblocks_bound *bound;
+    const pageblocks_part *part;
     const pageblocks_words *words;
     core_str_t key;
     core_str_t title;
@@ -179,6 +150,7 @@ typedef struct pageblocks_asks {
     pageblocks_found (*plan)(void *context, const pageaddress *address, const pageblocks_ask *ask, pageblocks_plan *plan);
     pageblocks_state (*read)(void *context, const pageblocks_ask *ask, const pageblocks_source *source, pageblocks_answer *answer);
     bool (*opened)(void *context, const pageblocks_ask *ask, const pageblocks_source *source);
+    bool (*document)(void *context, const pageblocks_ask *ask, const pageblocks_form *form, core_buf_t *out);
     bool (*leads)(void *context, const pageblocks_ask *ask, const pageaddress_row *page);
     bool (*late)(void *context);
 } pageblocks_asks;
@@ -228,6 +200,7 @@ typedef struct pageblocks {
     blockpage_note notes[PAGEBLOCKS_NOTES + 1];
     blockpage_link links[PAGEBLOCKS_LINKS];
     pageblocks_words block_words[PAGEBLOCKS_SOURCES];
+    pageblocks_formed formed[BLOCKPAGE_BLOCKS];
     core_buf_t said_text;
     blockpage page;
     uint32_t ends[SCREENDOC_ROWS_MAX];
@@ -257,7 +230,6 @@ typedef struct pageblocks {
     char said[PAGEBLOCKS_SAID_BYTES];
 } pageblocks;
 
-bool pageblocks_bind(pageblocks_bound *bound, const pageblocks_part *part, const screendoc_rules *documents, core_arena_t *arena);
 bool pageblocks_open(pageblocks *look, void *bytes, size_t capacity);
 bool pageblocks_begin(pageblocks *look, const pageblocks_ask *ask, const pageblocks_asks *asks);
 pageblocks_turn pageblocks_step(pageblocks *look, core_buf_t *lines);

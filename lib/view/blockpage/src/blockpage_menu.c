@@ -34,6 +34,13 @@ bool blockpage_has_menu(const blockpage *build) {
     return !build->has_body && menu_count(&build->page) > 1;
 }
 
+uint32_t blockpage_room(const blockpage_page *page) {
+    uint32_t room = page->wide;
+    if (room >= BLOCKPAGE_NARROW_BELOW && menu_count(page) > 1) room -= BLOCKPAGE_SIDE;
+    room -= room % BLOCKPAGE_ROOM_STEP;
+    return room < BLOCKPAGE_ROOM_LEAST ? BLOCKPAGE_ROOM_LEAST : room;
+}
+
 static uint32_t menu_shown(const blockpage_page *page) {
     uint32_t count = menu_count(page);
     uint32_t most = BLOCKPAGE_ENTRIES;

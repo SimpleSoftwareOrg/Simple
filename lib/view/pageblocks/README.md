@@ -6,7 +6,7 @@ no club: the caller gives the table of blocks, the one table of rights, the addr
 ## Use
 
 1. `pageblocks_bind(bound, part, documents, arena)` once for each block when the program starts. False: the block is not sound; it is a fault of the
-   program, and a page that has it all the same shows a line in its place.
+   program, and a page that has it all the same shows a line in its place. Binding is the package `bound`; `pageblocks.h` brings it along.
 2. `pageblocks_open`, `pageblocks_begin`, `pageblocks_step` until it no longer says `PAGEBLOCKS_MORE`, `pageblocks_drop` when nobody waits, as
    with `pagelook`. `lines` is as there too: begun anew for each look, and wiped by the caller. `PAGEBLOCKS_WAITS` is `PAGEBLOCKS_MORE` with nothing to do now: every
    source that is left has said `PAGEBLOCKS_LATER`. Serve somebody else and come back in some milliseconds.
@@ -64,6 +64,18 @@ no other list.
 - **Looks that are recorded** (`FACE_STORED`) are read only after `opened` said yes; it is called once, before the read. Without `opened` they are not
   read. For every
   other look nothing is called. What `opened` writes down is not decided here. `FACE_NEVER` cannot be bound.
+
+## A document that depends on the person
+
+A general list looks different on a phone and on a wide window, and without a column this person may not see. Such a block has no document when the
+program starts: the plan gives `part` instead of `bound`, and `document(context, ask, form, out)` writes it.
+
+- It is asked **once for each such block in a look**, in the first step, after the classes are decided and before the rights of its reads. The answer is
+  copied into the look and bound there, so one look never mixes two forms. When the page begins anew it is asked again.
+- `form` has the part, the key of the block, `classes_left_out` and `room`: what is left of the window beside the menu, rounded down to 40 pixels, at
+  least 200 (`blockpage_room`). So a window a little wider does not change the page.
+- No answer, more than 4,096 bytes, a zero byte, a document that does not bind, or one that shows a column of a closed class: could not be read, and
+  nothing is asked. The document of `part` is not looked at; everything else in it is a table of the program and stays where it is.
 
 ## Links to other pages
 
@@ -136,6 +148,7 @@ Twelve blocks of long lists need less than 400,000 bytes of the arena.
 | `pageblocks_rights_test` | denied reads, arguments, columns, joined blocks; the same bytes whatever is behind them |
 | `pageblocks_read_test` | `from`, `only`, `join`, recorded looks, slow answers, ids of buttons |
 | `pageblocks_send_test` | the first line, `holds`, `after`, unknown addresses, a page made shorter |
+| `pageblocks_form_test` | documents asked for by the look, with the general list of `lib/view/facelist` |
 | `pageblocks_link_test` | links to open and closed pages, cells that lead nowhere, the way to the first page |
 | `pageblocks_list_test` | the next rows of a first, a second and a joined list |
 | `pageblocks_setting_test` | values of a block and of the page, `given` of a joined block, links out |
