@@ -23,6 +23,7 @@ enum {
     SENDER = 1,
     RECEIVER = 2,
     STRANGER = 3,
+    VERSION_AT = 6,
     POISON_BYTES = 16,
     POISON = 0xA5
 };
@@ -240,6 +241,11 @@ static void remember_event(const unsigned char *where, const ev_head *head) {
     g_written.count++;
 }
 
+static void put_version(unsigned char *head, uint32_t len) {
+    head[VERSION_AT] = (unsigned char)(len % 5u);
+    head[VERSION_AT + 1u] = (unsigned char)(len % 7u);
+}
+
 static uint32_t put_event(fuzz_input *input, unsigned char *where, uint32_t cap, uint64_t seq) {
     rawfile_event event;
     uint32_t len = (uint32_t)take(input) * 3u;
@@ -253,6 +259,7 @@ static uint32_t put_event(fuzz_input *input, unsigned char *where, uint32_t cap,
     made = rawfile_put_event(where, cap, &event);
     if (made == 0) return 0;
     for (index = 0; index < len; index++) where[RAWFILE_EVENT_HEAD_AT + EV_HEAD_BYTES + index] = take(input);
+    put_version(where + RAWFILE_EVENT_HEAD_AT, len);
     if (!rawfile_seal(where, made)) return 0;
     remember_event(where, &event.head);
     return made;
@@ -300,6 +307,7 @@ static uint32_t put_received(fuzz_input *input, unsigned char *where, uint32_t c
     made = rawfile_put_event(where, cap, &event);
     if (made == 0) return 0;
     copy_payload(input, where + RAWFILE_RECEIVED_HEAD_AT + EV_HEAD_BYTES, source, event.head.len);
+    put_version(where + RAWFILE_RECEIVED_HEAD_AT, event.head.len);
     return rawfile_seal(where, made) ? made : 0;
 }
 
