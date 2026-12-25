@@ -44,29 +44,24 @@ bool posting_names_append_time(posting_view_buf *buf, const posting_view_facts *
     return true;
 }
 
-static void names_text(posting_view_buf *buf, const char *label, core_str_t value) {
-    posting_view_buf_cstr(buf, label);
-    posting_view_buf_plain(buf, value.ptr, value.len);
-}
-
 void posting_names_append_tail(posting_view_buf *buf, const posting_view_facts *facts,
                                    const posts_entry *entry, const char *channel_label) {
     core_str_t channel;
     if (entry == NULL) return;
     channel = post_names_channel(facts->drafting, entry->channel);
-    if (channel.len > 0) names_text(buf, channel_label, channel);
+    if (channel.len > 0) posting_lines_put_text(buf, channel_label, channel);
     if (posting_route_account_of(&facts->content->places, entry->channel) == EDITORIAL_ACCOUNT_TEST) posting_view_buf_cstr(buf, " bot=TEST");
     (void)posting_names_append_time(buf, facts, names_start_utc(facts, entry), " date=");
-    names_text(buf, " title=", post_names_title(facts->content, entry));
+    posting_lines_put_text(buf, " title=", post_names_title(facts->content, entry));
 }
 
 void posting_names_append_show(posting_view_buf *buf, const posting_view_facts *facts,
                                     const posts_entry *entry) {
     core_str_t channel = post_names_channel(facts->drafting, entry->channel);
-    names_text(buf, "title: ", post_names_title(facts->content, entry));
+    posting_lines_put_text(buf, "title: ", post_names_title(facts->content, entry));
     posting_view_buf_raw(buf, "\n", 1u);
     if (posting_names_append_time(buf, facts, names_start_utc(facts, entry), "date: ")) posting_view_buf_raw(buf, "\n", 1u);
     if (channel.len == 0) return;
-    names_text(buf, "channel_name: ", channel);
+    posting_lines_put_text(buf, "channel_name: ", channel);
     posting_view_buf_raw(buf, "\n", 1u);
 }

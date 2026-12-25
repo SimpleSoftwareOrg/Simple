@@ -4,6 +4,9 @@ Stateless line helpers of `editorial.posting_view`:
 
 - a bounded text buffer. A piece that does not fit sets `overflow` and is not written. Numbers, ids, days, lengths of time, and text with
   control bytes turned into spaces.
+- `posting_lines_wait.c`: plain-value waiting-row helpers moved from `posting_facts` (`posting_lines_text_is_kept`, `posting_view_put_no_step`,
+  `posting_lines_put_text`, `posting_lines_put_wait_head`, `posting_lines_put_wait_ids`, `posting_lines_put_todo`, `posting_lines_put_missing`,
+  `posting_lines_put_leaving_step`, `posting_lines_gone_todo`, `posting_lines_put_too_late`, `posting_lines_put_quiet_note`).
 - `posting_lines_event`: the calendar event `posting.content` holds for an id, or none.
 - `posting_lines_append_images`: one `image: <variant> <https address>` line per picture name (32-byte slots). The address is the one
   the service gets, with the channel's picture prefix (`posting_content_picture_out`). A picture that will not go out says so:

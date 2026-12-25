@@ -65,10 +65,6 @@ static void note_rights(live_words_case *item, const posting_view_facts *facts, 
     item->can_delete = sent_place_channel_can(facts->content, record->channel, EDITORIAL_CHAN_CAN_DELETE) ? 1u : 0u;
 }
 
-static bool text_is_kept(uint8_t post_state) {
-    return post_state == EDITORIAL_POST_APPROVED_STATE || post_state == EDITORIAL_POST_SCHEDULED_STATE;
-}
-
 static uint8_t has_begun(const posting_view_facts *facts, const posts_entry *entry) {
     return posting_rows_ahead(facts, entry) ? 0u : 1u;
 }
@@ -89,7 +85,7 @@ void posting_facts_put_right_event(posting_view_buf *buf, const posting_view_fac
 
 static bool is_for_a_new_post(const posting_view_facts *facts, const posts_entry *entry) {
     posting_content_approval found;
-    if (entry == NULL || text_is_kept(entry->state)) return true;
+    if (entry == NULL || posting_lines_text_is_kept(entry->state)) return true;
     return !posting_content_approval_of(facts->content, entry->post_id, &found) || found.edits_live == 0;
 }
 
@@ -158,7 +154,7 @@ static bool can_go_out_beside(const posting_view_facts *facts, const posts_entry
     posting_content_approval found;
     if (entry == NULL || !posting_content_approval_of(facts->content, entry->post_id, &found)) return true;
     if (found.event_why == POSTING_APPROVAL_EVENT_CANCELLED || found.event_why == POSTING_APPROVAL_EVENT_GONE) return false;
-    return text_is_kept(entry->state) || found.earlier_why != POSTING_APPROVAL_OLD_CAME;
+    return posting_lines_text_is_kept(entry->state) || found.earlier_why != POSTING_APPROVAL_OLD_CAME;
 }
 
 static bool is_beside_a_new_post(const posting_view_facts *facts, const posting_alert_record *record) {
@@ -185,15 +181,9 @@ static void put_left_reason(posting_view_buf *buf, const posting_view_facts *fac
     posting_view_buf_plain(buf, number.ptr, number.len);
 }
 
-void posting_facts_put_todo(posting_view_buf *buf, const lost_words_step *step) {
-    posting_view_buf_cstr(buf, " do=");
-    if (step->typed_number.len > 0u) posting_view_put_look_first(buf, step->typed_number, POSTING_LINES_LOOK_STEP);
-    posting_view_buf_cstr(buf, step->todo);
-}
-
 static void put_step(posting_view_buf *buf, const lost_words_step *step, const uint8_t post_id[EDITORIAL_ID_BYTES]) {
     lost_words_put_action(buf, step, post_id);
-    posting_facts_put_todo(buf, step);
+    posting_lines_put_todo(buf, step->typed_number, step->todo);
 }
 
 static bool put_gone_action(posting_view_buf *buf, const posting_view_facts *facts, const posting_alert_record *record) {

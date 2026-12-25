@@ -24,7 +24,7 @@ void posting_facts_put_quiet_row(posting_view_buf *buf, const posting_view_facts
     const lost_words_step step = {.action = "withdraw", .todo = "withdraw it, or schedule it for a day that is not quiet"};
     posting_view_buf_cstr(buf, " reason=its day became a quiet day after its time was set, so it does not go out on that day");
     lost_words_put_action(buf, &step, entry->post_id);
-    posting_facts_put_todo(buf, &step);
+    posting_lines_put_todo(buf, step.typed_number, step.todo);
     posting_names_append_tail(buf, facts, entry, " channel=");
     posting_view_buf_raw(buf, "\n", 1u);
 }

@@ -76,4 +76,19 @@ const posting_content_event *posting_lines_event(const posting_content_state *co
 void posting_lines_append_images(posting_view_buf *buf, const posting_content_state *content,
                                  const posting_lines_pictures *pictures);
 
+bool posting_lines_text_is_kept(uint8_t post_state);
+void posting_view_put_no_step(posting_view_buf *buf, const char *label, const char *note, const char *end);
+void posting_lines_put_text(posting_view_buf *buf, const char *label, core_str_t value);
+void posting_lines_put_wait_head(posting_view_buf *buf, uint32_t revision, uint8_t channel, const char *state);
+void posting_lines_put_wait_ids(posting_view_buf *buf, const uint8_t pub_id[EDITORIAL_ID_BYTES],
+                                const uint8_t post_id[EDITORIAL_ID_BYTES]);
+void posting_lines_put_todo(posting_view_buf *buf, core_str_t typed_number, const char *todo);
+void posting_lines_put_missing(posting_view_buf *buf, uint32_t count, const uint8_t post_id[EDITORIAL_ID_BYTES],
+                               bool is_approve);
+void posting_lines_put_leaving_step(posting_view_buf *buf, const uint8_t pub_id[EDITORIAL_ID_BYTES],
+                                    bool asks_nothing, bool goes_alone);
+const char *posting_lines_gone_todo(bool is_lost, bool spares_new);
+void posting_lines_put_too_late(posting_view_buf *buf);
+void posting_lines_put_quiet_note(posting_view_buf *buf);
+
 #endif
