@@ -190,8 +190,7 @@ static void t_missing_parent_before_first_read_is_told(ctest_t *test) {
     night_kit_drop_cal_event(1);
     CHECK(test, night_kit_collect_cal("2026-12-04", "2026-12-04 12:00:00", &join_cal));
     CHECK(test, night_kit_collect_shifts_open(NIGHT_KIT_PERSON_SAM, "2026-12-04 12:00:00", &join_shifts));
-    CHECK(test, join_run(true) && night_kit_json_has(night_kit_to_json(&join_out), join_undated));
-    CHECK(test, !night_kit_json_has(night_kit_to_json(&join_out), "on this night,"));
+    CHECK(test, join_run(true) && night_kit_json_has(night_kit_to_json(&join_out), "\"troubles\":[]"));
     CHECK(test, join_run(false) && night_kit_json_has(night_kit_to_json(&join_out), join_undated));
 }
 
@@ -218,8 +217,7 @@ static void t_missing_parent_shift_says_gone(ctest_t *test) {
     CHECK(test, night_kit_collect_cal("2026-12-04", "2026-12-04 12:00:00", &join_cal));
     night_kit_drop_cal_event(1);
     CHECK(test, night_kit_collect_shifts_open(NIGHT_KIT_PERSON_SAM, "2026-12-04 12:00:00", &join_shifts));
-    CHECK(test, join_run(true) && night_kit_json_has(night_kit_to_json(&join_out), join_undated));
-    CHECK(test, !night_kit_json_has(night_kit_to_json(&join_out), "on this night,"));
+    CHECK(test, join_run(true) && night_kit_json_has(night_kit_to_json(&join_out), "\"troubles\":[]"));
     CHECK(test, join_run(false) && night_kit_json_has(night_kit_to_json(&join_out), join_undated));
 }
 

@@ -74,6 +74,7 @@ static bool night_join_shift_from_before(const night_ctx *ctx, const night_shift
 static void night_join_classify_shift(night_ctx *ctx, uint32_t index, const night_shift_meta *shift) {
     ctx->shift_first_bits = night_join_with_bit(ctx->shift_first_bits, index);
     if (!shift->has_night) {
+        if (ctx->one_night) return;
         ctx->shift_undated_bits = night_join_with_bit(ctx->shift_undated_bits, index);
         return;
     }

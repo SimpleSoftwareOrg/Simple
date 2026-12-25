@@ -41,7 +41,8 @@ ahead of the events of this night that are over, and the asker's own work there.
   `Your own shift could not be read just now.`
 - Missing event for a shift of this night (`state` is `gone`, or no event of this night without rest):
   `You have a shift on this night, but its event is no longer in the calendar.`
-- Missing event for a shift without a `night` (the event was removed before it began, and its day went with it):
+- Missing event for a shift without a `night` (the event was removed before it began, and its day went with it), not with `one_night`, because nobody
+  knows that it is that night:
   `You have a shift whose event is no longer in the calendar. Its day is not known here. Ask who plans the shifts.`
 - `state` is `gone` and the shift is of an earlier night, not with `one_night` (`shifts.mine` from now on holds it only while it runs):
   `You have a shift that still runs, but its event is no longer in the calendar.`

@@ -26,10 +26,10 @@ static face_day_kit *gone_kit(const gone_place *place, const char *day, int32_t 
 }
 
 static void t_an_event_removed_before_it_began_swallows_no_shift(ctest_t *test) {
-    static const gone_place places[GONE_PLACES] = {
-        {.block = "tonight", .words = gone_undated}, {.block = "night_plan", .words = gone_undated},
-        {.block = "my_shifts", .words = gone_row}, {.block = "my_shifts", .tonight_drawn = true, .words = gone_row}};
-    for (uint32_t index = 0; index < GONE_PLACES; index++) {
+    static const gone_place places[] = {{.block = "tonight", .words = gone_undated},
+                                        {.block = "my_shifts", .words = gone_row},
+                                        {.block = "my_shifts", .tonight_drawn = true, .words = gone_row}};
+    for (uint32_t index = 0; index < sizeof places / sizeof places[0]; index++) {
         face_day_kit *kit = gone_kit(&places[index], "2027-01-15", 21);
         const venue_calendar_entry kept = kit->stage->calendar.events[STAGE_TODAY];
         CHECK(test, face_day_kit_run(kit) && !face_day_kit_says(gone_words));
@@ -39,6 +39,17 @@ static void t_an_event_removed_before_it_began_swallows_no_shift(ctest_t *test) 
         CHECK(test, !face_day_kit_says("Lantern Night") && !face_day_kit_says("on this night,"));
         kit->stage->calendar.events[STAGE_TODAY] = kept;
         CHECK(test, face_day_kit_run(kit) && !face_day_kit_says(gone_words));
+    }
+}
+
+static void t_no_page_of_a_night_claims_a_shift_without_a_day(ctest_t *test) {
+    static const char *const nights[] = {"2027-01-14", "2027-01-15", "2027-01-16", "2027-03-15"};
+    for (uint32_t index = 0; index < sizeof nights / sizeof nights[0]; index++) {
+        face_day_kit *kit = face_day_kit_begin("night_plan");
+        kit->night = core_str_from_cstr(nights[index]);
+        face_day_stage_remove(STAGE_TODAY);
+        CHECK(test, face_day_kit_run(kit) && face_day_kit_sound(kit));
+        CHECK(test, !face_day_kit_says(gone_words) && !face_day_kit_says("Its day is not known"));
     }
 }
 
@@ -87,6 +98,7 @@ static void t_nobody_is_told_of_the_lost_shift_of_another(ctest_t *test) {
 }
 
 CTEST_SUITE("face_day_gone", {"an_event_removed_before_it_began_swallows_no_shift", t_an_event_removed_before_it_began_swallows_no_shift},
+            {"no_page_of_a_night_claims_a_shift_without_a_day", t_no_page_of_a_night_claims_a_shift_without_a_day},
             {"an_event_removed_while_it_runs_swallows_no_shift", t_an_event_removed_while_it_runs_swallows_no_shift},
             {"a_shift_running_after_seven_outlives_its_event", t_a_shift_running_after_seven_outlives_its_event},
             {"nobody_is_told_of_the_lost_shift_of_another", t_nobody_is_told_of_the_lost_shift_of_another})
