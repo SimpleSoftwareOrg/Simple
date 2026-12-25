@@ -49,6 +49,8 @@ c_library(
 
 c_test(name = "blockpage_test", srcs = ["tests/blockpage_test.c"], deps = [":kit", "//lib/view/screendoc:kit"])
 
+c_test(name = "blockpage_rule_test", srcs = ["tests/blockpage_rule_test.c"], deps = [":kit", "//lib/fmt/sha256:sha256"])
+
 c_test(name = "blockpage_lists_test", srcs = ["tests/blockpage_lists_test.c"], deps = [":kit"])
 
 c_test(name = "blockpage_link_test", srcs = ["tests/blockpage_link_test.c"], deps = [":kit", "//lib/view/screendoc:kit"])
