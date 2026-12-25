@@ -9,6 +9,7 @@
 enum { VIEWER_NOW_HOUR_MS = 3600000, VIEWER_LONG = 129 };
 
 static const char VIEWER_LOOK[] = "/look?at=/&wide=412&line=38";
+static const char VIEWER_SLOW[] = "/look?at=/slow&wide=412&line=38";
 static const char VIEWER_SAID[] = "I viewer 10:00: look 1\n";
 
 static core_str_t viewer_named;
@@ -209,7 +210,81 @@ static void viewer_the_name_in_the_settings_fits(ctest_t *test) {
     CHECK(test, !pageserve_init(&driver, &config));
 }
 
+static pageserve_kit_client *viewer_person(const char *target) {
+    pageserve_kit_ask ask = viewer_ask(target, "caller01");
+    return pageserve_kit_send(&ask);
+}
+
+static bool viewer_slow(uint32_t places) {
+    if (!viewer_start()) return false;
+    pageserve_kit_open_places(places);
+    pageserve_kit_asked.slow_steps = UINT32_MAX;
+    pageserve_kit_asked.steps_needed = 3;
+    return true;
+}
+
+static void viewer_a_look_of_it_that_waits_holds_nobody_up(ctest_t *test) {
+    CHECK(test, viewer_slow(2));
+    pageserve_kit_client *slow = viewer_send(VIEWER_SLOW);
+    pageserve_kit_turns(2);
+    CHECK_EQ_U64(test, pageserve_kit_asked.ask.person.standing, PAGESERVE_VIEWER);
+    for (uint32_t index = 0; index < 5; index++) CHECK_EQ_U64(test, viewer_told(VIEWER_LOOK, "caller01"), 200);
+    CHECK_EQ_U64(test, pageserve_kit_asked.ask.person.standing, PAGESERVE_KNOWN);
+    CHECK_EQ_U64(test, viewer_told(VIEWER_LOOK, "service_reader"), 429);
+    CHECK_EQ_U64(test, pageserve_kit_status(slow), 0);
+    pageserve_kit_asked.slow_steps = 0;
+    pageserve_kit_wait(PAGESERVE_AGAIN_MS);
+    pageserve_kit_turns(5);
+    CHECK_EQ_U64(test, pageserve_kit_status(slow), 200);
+    CHECK_EQ_U64(test, pageserve_kit_asked.begins, 6);
+    CHECK_EQ_U64(test, pageserve_kit_asked.drops, 0);
+}
+
+static void viewer_the_last_place_is_for_people(ctest_t *test) {
+    CHECK(test, viewer_slow(2));
+    pageserve_kit_client *slow = viewer_person(VIEWER_SLOW);
+    pageserve_kit_turns(2);
+    pageserve_kit_client *look = viewer_send(VIEWER_LOOK);
+    pageserve_kit_turns(4);
+    CHECK_EQ_U64(test, pageserve_kit_asked.begins, 1);
+    CHECK_EQ_U64(test, pageserve_kit_idle(), PAGESERVE_POLL_MS);
+    CHECK_EQ_U64(test, viewer_told(VIEWER_LOOK, "caller01"), 200);
+    CHECK_EQ_U64(test, pageserve_kit_status(look), 0);
+    pageserve_kit_asked.slow_steps = 0;
+    pageserve_kit_wait(PAGESERVE_AGAIN_MS);
+    pageserve_kit_turns(12);
+    CHECK_EQ_U64(test, pageserve_kit_status(slow), 200);
+    CHECK_EQ_U64(test, pageserve_kit_status(look), 200);
+    CHECK_EQ_U64(test, pageserve_kit_asked.ask.person.standing, PAGESERVE_VIEWER);
+}
+
+static void viewer_a_look_of_it_that_is_late_or_left_is_dropped_in_its_own_place(ctest_t *test) {
+    CHECK(test, viewer_slow(3));
+    pageserve_kit_client *person = viewer_person(VIEWER_SLOW);
+    pageserve_kit_turns(2);
+    pageserve_kit_client *left = viewer_send(VIEWER_SLOW);
+    pageserve_kit_turns(2);
+    left->gone = true;
+    pageserve_kit_turns(1);
+    CHECK_EQ_U64(test, pageserve_kit_asked.drops, 1);
+    CHECK_EQ_U64(test, pageserve_kit_asked.dropped, 1);
+    pageserve_kit_wait(1000);
+    pageserve_kit_client *late = viewer_send(VIEWER_SLOW);
+    pageserve_kit_turns(2);
+    pageserve_kit_wait(4000);
+    pageserve_kit_turns(1);
+    CHECK_EQ_U64(test, pageserve_kit_status(person), 503);
+    pageserve_kit_wait(1000);
+    pageserve_kit_turns(1);
+    CHECK_EQ_U64(test, pageserve_kit_status(late), 503);
+    CHECK_EQ_U64(test, pageserve_kit_asked.drops, 3);
+    CHECK_EQ_U64(test, pageserve_kit_asked.dropped, 1);
+}
+
 CTEST_SUITE("pageserve_viewer",
+            {"a_look_of_it_that_waits_holds_nobody_up", viewer_a_look_of_it_that_waits_holds_nobody_up},
+            {"the_last_place_is_for_people", viewer_the_last_place_is_for_people},
+            {"a_look_of_it_that_is_late_or_left_is_dropped_in_its_own_place", viewer_a_look_of_it_that_is_late_or_left_is_dropped_in_its_own_place},
             {"the_one_login_of_the_settings_looks_and_is_no_person", viewer_the_one_login_of_the_settings_looks_and_is_no_person},
             {"without_the_setting_it_is_nobody", viewer_without_the_setting_it_is_nobody},
             {"every_other_login_of_a_program_is_refused", viewer_every_other_login_of_a_program_is_refused},

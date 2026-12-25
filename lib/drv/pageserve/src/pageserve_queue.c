@@ -45,13 +45,24 @@ static uint32_t pageserve_place_free(const pageserve *driver) {
     return place;
 }
 
+static uint32_t pageserve_places_left(const pageserve *driver) {
+    uint32_t left = 0;
+    for (uint32_t place = 0; place < pageserve_places(driver); place++) left += pageserve_place_taken(driver, place) ? 0u : 1u;
+    return left;
+}
+
+static bool pageserve_look_begins(const pageserve *driver, const pageserve_slot *slot, uint32_t left) {
+    if (slot->phase != PAGESERVE_WAITING) return false;
+    return left > (pageserve_viewing(slot) && pageserve_places(driver) > 1 ? 1u : 0u);
+}
+
 static uint32_t pageserve_look_next(const pageserve *driver) {
     uint32_t found = PAGESERVE_CONNECTIONS;
     uint64_t now = pageserve_now(driver);
-    bool begins = pageserve_place_free(driver) < pageserve_places(driver);
+    uint32_t left = pageserve_places_left(driver);
     for (uint32_t index = 0; index < PAGESERVE_CONNECTIONS; index++) {
         const pageserve_slot *slot = &driver->slots[index];
-        bool ready = (slot->phase == PAGESERVE_WORKING && now >= slot->again_ms) || (slot->phase == PAGESERVE_WAITING && begins);
+        bool ready = (slot->phase == PAGESERVE_WORKING && now >= slot->again_ms) || pageserve_look_begins(driver, slot, left);
         if (!ready) continue;
         if (found == PAGESERVE_CONNECTIONS || slot->order < driver->slots[found].order) found = index;
     }
