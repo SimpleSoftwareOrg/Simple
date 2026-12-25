@@ -24,13 +24,13 @@ enum {
 };
 
 static const rows_field fuzz_columns[] = {
-    {.name = "event", .shape = 1, .key = 0, .kind = ROWS_COLUMN_IDENTITY},
-    {.name = "title", .shape = 1, .key = 1, .kind = ROWS_COLUMN_WORDS},
-    {.name = "picture", .shape = 1, .key = 2, .kind = ROWS_COLUMN_PICTURE},
-    {.name = "text", .shape = 2, .key = 0, .kind = ROWS_COLUMN_WORDS},
-    {.name = "enabled", .shape = 2, .key = 1, .kind = ROWS_COLUMN_SWITCH},
-    {.name = "text", .shape = 3, .key = 0, .kind = ROWS_COLUMN_WORDS},
-    {.name = "step", .shape = 4, .key = 0, .kind = ROWS_COLUMN_IDENTITY},
+    {.name = "event", .shape = 1, .key = 0, .kind = ROWS_COLUMN_IDENTITY, .rank = 1, .class = 1, .label = "Told"},
+    {.name = "title", .shape = 1, .key = 1, .kind = ROWS_COLUMN_WORDS, .rank = 1, .class = 1, .label = "Told"},
+    {.name = "picture", .shape = 1, .key = 2, .kind = ROWS_COLUMN_PICTURE, .rank = 1, .class = 1, .label = "Told"},
+    {.name = "text", .shape = 2, .key = 0, .kind = ROWS_COLUMN_WORDS, .rank = 1, .class = 1, .label = "Told"},
+    {.name = "enabled", .shape = 2, .key = 1, .kind = ROWS_COLUMN_SWITCH, .rank = 1, .class = 1, .label = "Told"},
+    {.name = "text", .shape = 3, .key = 0, .kind = ROWS_COLUMN_WORDS, .rank = 1, .class = 1, .label = "Told"},
+    {.name = "step", .shape = 4, .key = 0, .kind = ROWS_COLUMN_IDENTITY, .rank = 1, .class = 1, .label = "Told"},
     {.name = "sum", .shape = 5, .key = 0, .kind = ROWS_COLUMN_MONEY, .rank = 1, .class = 4, .label = "Sum"},
     {.name = "clock", .shape = 5, .key = 1, .kind = ROWS_COLUMN_CLOCK, .rank = 1, .class = 1, .label = "From"},
     {.name = "state", .shape = 5, .key = 2, .kind = ROWS_COLUMN_STATE, .rank = 1, .class = 1, .label = "State"},
@@ -42,11 +42,11 @@ static const rows_list fuzz_lists[] = {
 static const rows_table fuzz_table = {
     .columns = fuzz_columns, .lists = fuzz_lists, .shape = 1, .column_count = 11, .list_count = 4};
 static const rows_field fuzz_plain_columns[] = {
-    {.name = "id", .shape = 1, .key = 0, .kind = ROWS_COLUMN_IDENTITY},
-    {.name = "title", .shape = 1, .key = 1, .kind = ROWS_COLUMN_WORDS},
-    {.name = "picture", .shape = 1, .key = 2, .kind = ROWS_COLUMN_PICTURE},
-    {.name = "text", .shape = 2, .key = 0, .kind = ROWS_COLUMN_WORDS},
-    {.name = "id", .shape = 2, .key = 2, .kind = ROWS_COLUMN_IDENTITY},
+    {.name = "id", .shape = 1, .key = 0, .kind = ROWS_COLUMN_IDENTITY, .rank = 1, .class = 1, .label = "Told"},
+    {.name = "title", .shape = 1, .key = 1, .kind = ROWS_COLUMN_WORDS, .rank = 1, .class = 1, .label = "Told"},
+    {.name = "picture", .shape = 1, .key = 2, .kind = ROWS_COLUMN_PICTURE, .rank = 1, .class = 1, .label = "Told"},
+    {.name = "text", .shape = 2, .key = 0, .kind = ROWS_COLUMN_WORDS, .rank = 1, .class = 1, .label = "Told"},
+    {.name = "id", .shape = 2, .key = 2, .kind = ROWS_COLUMN_IDENTITY, .rank = 1, .class = 1, .label = "Told"},
 };
 static const rows_left fuzz_plain_left[] = {
     {.shape = 3, .whole = true}, {.shape = 2, .key = 1}, {.words = " paid", .shape = 2}};

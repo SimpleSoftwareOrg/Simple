@@ -12,7 +12,7 @@ static bool rows_bound_asked(const rows_table *table, const rows_bound *bound, c
 }
 
 static bool rows_class_left_out(const rows_bound *bound, uint8_t class) {
-    return class >= ROWS_CLASS_BITS || (bound->classes_left_out >> class & 1U) != 0;
+    return class == 0 || class >= ROWS_CLASS_BITS || (bound->classes_left_out >> class & 1U) != 0;
 }
 
 bool rows_bound_column(const rows_table *table, const rows_bound *bound, const rows_field *column) {

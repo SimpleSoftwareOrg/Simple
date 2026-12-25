@@ -155,10 +155,11 @@ static void t_a_column_past_the_hundred_and_twenty_eighth_is_never_written(ctest
 }
 
 static const char *bound_lists(uint64_t columns) {
-    static const rows_field fields[] = {{.name = "night", .shape = 1, .key = 1, .kind = ROWS_COLUMN_WORDS},
-                                        {.name = "shift", .shape = 2, .key = 1, .kind = ROWS_COLUMN_WORDS},
-                                        {.name = "person", .shape = 3, .key = 1, .kind = ROWS_COLUMN_WORDS},
-                                        {.name = "note", .shape = 4, .key = 1, .kind = ROWS_COLUMN_WORDS}};
+    static const rows_field fields[] = {
+        {.name = "night", .shape = 1, .key = 1, .kind = ROWS_COLUMN_WORDS, .rank = 1, .class = ROWS_CLASS_OPEN, .label = "Night"},
+        {.name = "shift", .shape = 2, .key = 1, .kind = ROWS_COLUMN_WORDS, .rank = 1, .class = ROWS_CLASS_OPEN, .label = "Shift"},
+        {.name = "person", .shape = 3, .key = 1, .kind = ROWS_COLUMN_WORDS, .rank = 1, .class = ROWS_CLASS_OPEN, .label = "Person"},
+        {.name = "note", .shape = 4, .key = 1, .kind = ROWS_COLUMN_WORDS, .rank = 1, .class = ROWS_CLASS_OPEN, .label = "Note"}};
     static const rows_list lists[] = {{.name = "shifts", .shape = 2, .parent = 1}, {.name = "people", .shape = 3, .parent = 2},
                                       {.name = "notes", .shape = 4, .parent = 1}};
     rows_table table = {.columns = fields, .lists = lists, .shape = 1, .column_count = 4, .list_count = 3};
@@ -180,7 +181,8 @@ static void t_a_list_is_there_only_when_something_in_it_is_bound(ctest_t *test) 
 
 static void t_a_bound_word_is_the_word_of_the_text(ctest_t *test) {
     static char said[BOUND_VALUE_BYTES];
-    static const rows_field columns[] = {{.name = "title", .shape = 1, .key = 1, .kind = ROWS_COLUMN_WORDS}};
+    static const rows_field columns[] = {
+        {.name = "title", .shape = 1, .key = 1, .kind = ROWS_COLUMN_WORDS, .rank = 1, .class = ROWS_CLASS_OPEN, .label = "Words"}};
     rows_table table = {.columns = columns, .shape = 1, .column_count = 1};
     rows_bound bound = {.columns = {1}, .rows = 1};
     core_buf_t text;
@@ -211,6 +213,22 @@ static void t_without_data_or_room_nothing_is_said_to_be_written(ctest_t *test) 
     CHECK(test, !rows_bound_misses(NULL, &bound_everything) && !rows_bound_misses(&table, NULL));
 }
 
+static void t_a_column_that_tells_no_class_is_left_out_and_told(ctest_t *test) {
+    static const rows_field columns[] = {
+        {.name = "who", .shape = 1, .key = 1, .kind = ROWS_COLUMN_WORDS, .rank = 1, .class = ROWS_CLASS_OPEN, .label = "Words"},
+        {.name = "untold", .shape = 1, .key = 2, .kind = ROWS_COLUMN_WORDS}};
+    rows_table table = {.columns = columns, .shape = 1, .column_count = 2};
+    rows_bound bound = {.columns = {3}, .rows = 1};
+    rows builder = bound_begin();
+    rows_begin(&builder, 1);
+    rows_text_data(&builder, 1, core_str_from_cstr("Ash"));
+    rows_text_data(&builder, 2, core_str_from_cstr("marked"));
+    CHECK_EQ_STR(test, bound_written(&builder, &table, &bound), "[{\"who\":\"Ash\"}]");
+    CHECK(test, rows_bound_misses(&table, &bound));
+    bound.columns[0] = 1;
+    CHECK(test, !rows_bound_misses(&table, &bound));
+}
+
 CTEST_SUITE("rows_bound", {"forty_rows_of_sixty_columns_give_only_the_five_that_are_bound", t_forty_rows_of_sixty_columns_give_only_the_five_that_are_bound},
             {"with_every_column_the_rows_are_the_ones_of_the_whole_answer", t_with_every_column_the_rows_are_the_ones_of_the_whole_answer},
             {"a_class_left_out_is_nowhere_and_is_told", t_a_class_left_out_is_nowhere_and_is_told},
@@ -218,4 +236,5 @@ CTEST_SUITE("rows_bound", {"forty_rows_of_sixty_columns_give_only_the_five_that_
             {"a_column_past_the_hundred_and_twenty_eighth_is_never_written", t_a_column_past_the_hundred_and_twenty_eighth_is_never_written},
             {"a_list_is_there_only_when_something_in_it_is_bound", t_a_list_is_there_only_when_something_in_it_is_bound},
             {"a_bound_word_is_the_word_of_the_text", t_a_bound_word_is_the_word_of_the_text},
-            {"without_data_or_room_nothing_is_said_to_be_written", t_without_data_or_room_nothing_is_said_to_be_written})
+            {"without_data_or_room_nothing_is_said_to_be_written", t_without_data_or_room_nothing_is_said_to_be_written},
+            {"a_column_that_tells_no_class_is_left_out_and_told", t_a_column_that_tells_no_class_is_left_out_and_told})
