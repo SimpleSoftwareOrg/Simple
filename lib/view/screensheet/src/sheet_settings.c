@@ -89,12 +89,12 @@ uint16_t screensheet_change_set(screensheet_work *work) {
     screensheet *sheet = &work->room->sheet;
     bool is_there = false;
     if (core_str_eq(work->line->name, core_str_from_cstr("."))) return screensheet_follow_order(work->asked, sheet);
-    if (!screensheet_named_shown(work)) return SCREENREASON_NOT_SHOWN;
     uint8_t place = screensheet_set_place(sheet, work->line, &is_there);
     if (is_there && screensheet_is_standard(work->line->value)) {
         screensheet_drop_set(sheet, place);
         return SCREENREASON_NONE;
     }
+    if (!screensheet_named_shown(work)) return SCREENREASON_NOT_SHOWN;
     uint16_t reason = screensheet_allowed(work);
     if (reason != SCREENREASON_NONE || screensheet_is_standard(work->line->value)) return reason;
     return screensheet_keep_set(work, place, is_there);
@@ -118,12 +118,13 @@ static void screensheet_drop_size(screensheet *sheet, uint8_t place) {
 uint16_t screensheet_change_size(screensheet_work *work) {
     screensheet *sheet = &work->room->sheet;
     bool is_there = false;
-    if (!screensheet_named_shown(work)) return SCREENREASON_NOT_SHOWN;
     uint8_t place = screensheet_size_place(sheet, work->line->name, &is_there);
-    if (screensheet_is_standard(work->line->value)) {
-        if (is_there) screensheet_drop_size(sheet, place);
+    if (is_there && screensheet_is_standard(work->line->value)) {
+        screensheet_drop_size(sheet, place);
         return SCREENREASON_NONE;
     }
+    if (!screensheet_named_shown(work)) return SCREENREASON_NOT_SHOWN;
+    if (screensheet_is_standard(work->line->value)) return SCREENREASON_NONE;
     screensheet_size *size = &sheet->sizes[place];
     if (!is_there) {
         if (sheet->size_count >= SCREENSHEET_SIZES) return screensheet_refuse_count(work, SCREENREASON_SIZES, SCREENSHEET_SIZES);

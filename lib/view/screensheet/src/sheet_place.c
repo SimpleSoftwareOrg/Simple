@@ -61,12 +61,22 @@ static uint16_t screensheet_keep_shown(screensheet_work *work) {
     return SCREENREASON_NONE;
 }
 
-static uint16_t screensheet_can_add(screensheet_work *work) {
+static uint16_t screensheet_has_block(const screensheet_work *work) {
     const screenblock_row *row = screensheet_row_of(work->asked->blocks, work->line->name);
     if (row == NULL) return SCREENREASON_NO_BLOCK;
-    if (!screensheet_may_stand(row, work->asked->page)) return SCREENREASON_PLACE;
+    if (screensheet_on_page(&work->room->laid.base, work->line->name)) return SCREENREASON_NONE;
+    return screensheet_may_stand(row, work->asked->page) ? SCREENREASON_NONE : SCREENREASON_PLACE;
+}
+
+static uint16_t screensheet_can_add(screensheet_work *work) {
     if (work->line->side != SCREENLINE_NOWHERE) return screensheet_target_known(work);
     return SCREENREASON_NONE;
+}
+
+static bool screensheet_reopen(screensheet_work *work) {
+    screensheet *sheet = &work->room->sheet;
+    if (work->line->side != SCREENLINE_NOWHERE) return false;
+    return screensheet_drop_name(sheet->closed, &sheet->closed_count, work->line->name);
 }
 
 static uint16_t screensheet_bring(screensheet_work *work) {
@@ -84,7 +94,9 @@ static uint16_t screensheet_bring(screensheet_work *work) {
 uint16_t screensheet_add(screensheet_work *work) {
     const screensheet_shown *shown = &work->room->laid.shown;
     if (screensheet_on_page(shown, work->line->name)) return screensheet_keep_shown(work);
-    uint16_t reason = screensheet_can_add(work);
+    uint16_t reason = screensheet_has_block(work);
+    if (reason != SCREENREASON_NONE) return screensheet_reopen(work) ? SCREENREASON_NONE : reason;
+    reason = screensheet_can_add(work);
     if (reason != SCREENREASON_NONE) return reason;
     uint16_t most = screensheet_most(work->asked->page);
     if (shown->count >= most) return screensheet_refuse_count(work, SCREENREASON_FULL, most);
@@ -94,10 +106,10 @@ uint16_t screensheet_add(screensheet_work *work) {
 uint16_t screensheet_close(screensheet_work *work) {
     screensheet *sheet = &work->room->sheet;
     core_str_t name = work->line->name;
-    if (!screensheet_on_page(&work->room->laid.shown, name)) return SCREENREASON_NOT_SHOWN;
+    bool was_ordered = screensheet_drop_name(sheet->order, &sheet->order_count, name);
+    bool was_added = screensheet_drop_name(sheet->added, &sheet->added_count, name);
+    if (!was_ordered && !was_added && !screensheet_on_page(&work->room->laid.shown, name)) return SCREENREASON_NOT_SHOWN;
     (void)screensheet_drop_name(work->room->old.order, &work->room->old.order_count, name);
-    (void)screensheet_drop_name(sheet->order, &sheet->order_count, name);
-    (void)screensheet_drop_name(sheet->added, &sheet->added_count, name);
     if (!screensheet_on_page(&work->room->laid.base, name)) return SCREENREASON_NONE;
     if (screensheet_insert_sorted(sheet->closed, &sheet->closed_count, SCREENSHEET_NAMES, name)) return SCREENREASON_NONE;
     return screensheet_refuse_count(work, SCREENREASON_CLOSED, SCREENSHEET_NAMES);

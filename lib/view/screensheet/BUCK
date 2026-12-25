@@ -51,6 +51,8 @@ c_test(name = "screensheet_gone_test", srcs = ["tests/sheet_gone_test.c"], deps 
 
 c_test(name = "screensheet_tight_test", srcs = ["tests/sheet_tight_test.c"], deps = [":kit"])
 
+c_test(name = "screensheet_back_test", srcs = ["tests/sheet_back_test.c"], deps = [":kit"])
+
 c_test(name = "screensheet_says_test", srcs = ["tests/sheet_says_test.c"], deps = [":kit"])
 
 c_test(name = "screensheet_canon_test", srcs = ["tests/sheet_canon_test.c"], deps = [":kit", "//lib/sim/simrng:simrng"])
