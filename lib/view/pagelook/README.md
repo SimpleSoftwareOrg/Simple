@@ -154,6 +154,7 @@ Other people's work goes on between two steps, so nothing of the caller's is loo
   (`now_s`), and the list of rights of the person as it stands. When the store or the rights are not what they were, or a right has ended, all that was
   read is wiped and the page begins anew in the same step, with new rights. So nobody gets data read or written after the moment a right is taken.
 - After beginning anew twice, the third change ends the look: "This page changed while it was being made. Load it again.", written in that one step.
+- Between two steps the arena is empty. So several looks can share one: each needs its own `pageblocks`, and only one step runs at a time.
 - `now` says no when the person is not there any more: `PAGEBLOCKS_BROKEN`, and nothing is written.
 - `opened` is asked once for the same question, also when the page begins anew, and an event it writes itself is no change of the store.
 

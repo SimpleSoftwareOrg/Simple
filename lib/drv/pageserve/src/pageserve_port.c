@@ -19,6 +19,7 @@ static bool pageserve_ports_sound(const pageserve_config *config) {
 
 static bool pageserve_asks_sound(const pageserve_asks *asks) {
     if (asks->person == NULL || asks->begin == NULL || asks->step == NULL) return false;
+    if (asks->places > PAGESERVE_CONNECTIONS || (asks->turn_to == NULL ? asks->places > 1 : asks->places == 0)) return false;
     return asks->drop != NULL && asks->page_name != NULL;
 }
 
@@ -87,9 +88,10 @@ static uint32_t pageserve_idle(const void *self) {
     if (driver == NULL || !driver->listening) return UINT32_MAX;
     for (uint32_t index = 0; index < PAGESERVE_CONNECTIONS; index++) {
         const pageserve_slot *slot = &driver->slots[index];
-        if (pageserve_looking(slot) || (slot->phase == PAGESERVE_SENDING && !slot->blocked)) return 0;
+        if (slot->phase == PAGESERVE_SENDING && !slot->blocked) return 0;
         active = active || slot->phase != PAGESERVE_FREE;
     }
+    if (active && pageserve_look_due(driver)) return 0;
     return active || pageserve_awake(driver) ? PAGESERVE_POLL_MS : PAGESERVE_LISTEN_MS;
 }
 
