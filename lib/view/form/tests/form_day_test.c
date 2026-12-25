@@ -168,8 +168,10 @@ static void t_moments_refuse_the_skipped_hour_and_half_answers(ctest_t *test) {
 static void t_a_moment_of_a_minute_past_the_day_is_refused(ctest_t *test) {
     form_sentence said;
     int64_t utc = 0;
-    CHECK_EQ_I64(test, form_moment_at(20818, 1439, ZONE, &utc, &said), FORM_READ);
-    CHECK_EQ_I64(test, form_moment_at(20818, 1440, ZONE, &utc, &said), FORM_FAULT);
+    form_wall late = {20818, 1439, {0}};
+    CHECK_EQ_I64(test, form_moment_at(&late, ZONE, &utc, &said), FORM_READ);
+    late.minute = 1440;
+    CHECK_EQ_I64(test, form_moment_at(&late, ZONE, &utc, &said), FORM_FAULT);
 }
 
 CTEST_SUITE("form_day", {"days_are_read_in_three_spellings", t_days_are_read_in_three_spellings},

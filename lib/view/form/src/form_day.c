@@ -41,8 +41,8 @@ typedef struct form_date {
 
 static form_run digits_at(core_str_t text, size_t *place) {
     form_run run = {0, 0};
-    while (*place < text.len && text.ptr[*place] >= '0' && text.ptr[*place] <= '9' && run.digits <= YEAR_LONG_DIGITS) {
-        run.value = run.value * DECIMAL_BASE + (uint32_t)(text.ptr[*place] - '0');
+    while (*place < text.len && form_digit_of(text.ptr[*place]) != FORM_NOT_DIGIT && run.digits <= YEAR_LONG_DIGITS) {
+        run.value = run.value * DECIMAL_BASE + form_digit_of(text.ptr[*place]);
         run.digits++;
         *place += 1;
     }
@@ -87,7 +87,7 @@ static bool date_dotted(core_str_t text, form_date *date) {
 
 static void digits_put(char *out, size_t count, uint32_t value) {
     for (size_t index = count; index > 0; index--) {
-        out[index - 1] = (char)('0' + value % DECIMAL_BASE);
+        out[index - 1] = form_digit_sign(value);
         value /= DECIMAL_BASE;
     }
 }
@@ -139,9 +139,12 @@ static bool clock_parts(core_str_t text, uint32_t *hour, uint32_t *minute) {
 static bool clock_of(core_str_t bare, uint16_t *minute) {
     uint32_t hours = 0;
     uint32_t minutes = 0;
+    uint32_t total = 0;
     if (!clock_parts(bare, &hours, &minutes)) return false;
     if (hours >= HOURS_PER_DAY || minutes >= MINUTES_PER_HOUR) return false;
-    *minute = (uint16_t)(hours * MINUTES_PER_HOUR + minutes);
+    total = hours * MINUTES_PER_HOUR + minutes;
+    if (total > UINT16_MAX) return false;
+    *minute = (uint16_t)total;
     return true;
 }
 
@@ -156,12 +159,12 @@ static bool wall_is(int64_t utc, int32_t base_offset_s, int64_t wall) {
     return utc + eutime_offset_s(utc, base_offset_s) == wall;
 }
 
-form_rc form_moment_at(int32_t day, uint16_t minute, int32_t base_offset_s, int64_t *utc, form_sentence *said) {
-    int32_t second = (int32_t)minute * SECONDS_PER_MINUTE;
-    int64_t wall = (int64_t)day * SECONDS_PER_DAY + second;
-    int64_t found = eutime_local_to_utc(day, second, base_offset_s);
+form_rc form_moment_at(const form_wall *local, int32_t base_offset_s, int64_t *utc, form_sentence *said) {
+    int32_t second = (int32_t)local->minute * SECONDS_PER_MINUTE;
+    int64_t wall = (int64_t)local->day * SECONDS_PER_DAY + second;
+    int64_t found = eutime_local_to_utc(local->day, second, base_offset_s);
     said->text[0] = '\0';
-    if (minute >= HOURS_PER_DAY * MINUTES_PER_HOUR) return form_fault(said, clock_unreadable);
+    if (local->minute >= HOURS_PER_DAY * MINUTES_PER_HOUR) return form_fault(said, clock_unreadable);
     if (!wall_is(found, base_offset_s, wall)) return form_fault(said, hour_skipped);
     if (wall_is(found + REPEAT_SHIFT_S, base_offset_s, wall)) form_note(said, hour_twice);
     *utc = found;
@@ -180,14 +183,13 @@ static bool moment_split(core_str_t bare, core_str_t *day, core_str_t *clock) {
 static form_rc moment_of(core_str_t bare, int32_t base_offset_s, int64_t *utc, form_sentence *said) {
     core_str_t day_text = {NULL, 0};
     core_str_t clock_text = {NULL, 0};
-    int32_t day = 0;
-    uint16_t minute = 0;
+    form_wall local = {0, 0, {0}};
     form_rc found = FORM_FAULT;
     if (!moment_split(bare, &day_text, &clock_text)) return form_fault(said, moment_unreadable);
-    found = day_of(day_text, &day, said);
+    found = day_of(day_text, &local.day, said);
     if (found != FORM_READ) return found;
-    if (!clock_of(clock_text, &minute)) return form_fault(said, clock_unreadable);
-    return form_moment_at(day, minute, base_offset_s, utc, said);
+    if (!clock_of(clock_text, &local.minute)) return form_fault(said, clock_unreadable);
+    return form_moment_at(&local, base_offset_s, utc, said);
 }
 
 form_rc form_read_moment(core_str_t typed, const form_moment_rule *rule, int64_t *utc, form_sentence *said) {

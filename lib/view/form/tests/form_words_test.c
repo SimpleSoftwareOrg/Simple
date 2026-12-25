@@ -11,7 +11,7 @@ typedef struct words_case {
     const char *typed;
     uint32_t limit;
     bool lines_kept;
-    form_rc rc;
+    form_rc outcome;
     const char *clean;
     const char *said;
 } words_case;
@@ -70,9 +70,9 @@ static void words_one(ctest_t *test, const words_case *item) {
     form_words_rule rule = {item->limit, item->lines_kept, false, {0}};
     form_sentence said;
     CHECK(test, core_buf_init(&clean, room, sizeof room));
-    CHECK_EQ_I64(test, form_read_words(typed_of(item->typed), &rule, &clean, &said), item->rc);
+    CHECK_EQ_I64(test, form_read_words(typed_of(item->typed), &rule, &clean, &said), item->outcome);
     CHECK_EQ_STR(test, said.text, item->said);
-    if (item->rc == FORM_READ) CHECK_EQ_STR(test, core_buf_cstr(&clean), item->clean);
+    if (item->outcome == FORM_READ) CHECK_EQ_STR(test, core_buf_cstr(&clean), item->clean);
 }
 
 static void t_words_are_cleaned_or_refused_row_by_row(ctest_t *test) {

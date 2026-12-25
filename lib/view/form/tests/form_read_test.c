@@ -33,7 +33,7 @@ static const number_case number_wrong[] = {
 typedef struct decimal_case {
     const char *typed;
     uint8_t places;
-    form_rc rc;
+    form_rc outcome;
     int64_t thousandths;
     const char *said;
 } decimal_case;
@@ -70,10 +70,10 @@ static void money_one(ctest_t *test, const form_money_case *item) {
     char place[SHOWN_BYTES];
     int64_t cents = UNTOUCHED;
     form_rc result = form_read_money(typed_of(item->typed), &range, &cents, &said);
-    CHECK_EQ_I64(test, result, item->rc);
+    CHECK_EQ_I64(test, result, item->outcome);
     CHECK_EQ_STR(test, said.text, item->said);
-    CHECK_EQ_I64(test, cents, item->rc == FORM_READ ? item->cents : UNTOUCHED);
-    if (item->rc == FORM_READ) CHECK_EQ_STR(test, money_shown(cents, place), item->shown);
+    CHECK_EQ_I64(test, cents, item->outcome == FORM_READ ? item->cents : UNTOUCHED);
+    if (item->outcome == FORM_READ) CHECK_EQ_STR(test, money_shown(cents, place), item->shown);
 }
 
 static void t_money_reads_every_row_of_the_table(ctest_t *test) {
@@ -137,7 +137,7 @@ static void decimal_one(ctest_t *test, const decimal_case *item) {
     form_decimal_rule rule = {{500, 100000, false, {0}}, item->places, {0}};
     form_sentence said;
     int64_t value = UNTOUCHED;
-    form_rc expected = item->thousandths > rule.thousandths.high ? FORM_FAULT : item->rc;
+    form_rc expected = item->thousandths > rule.thousandths.high ? FORM_FAULT : item->outcome;
     CHECK_EQ_I64(test, form_read_decimal(typed_of(item->typed), &rule, &value, &said), expected);
     CHECK_EQ_STR(test, said.text, item->said);
     CHECK_EQ_I64(test, value, expected == FORM_READ ? item->thousandths : UNTOUCHED);

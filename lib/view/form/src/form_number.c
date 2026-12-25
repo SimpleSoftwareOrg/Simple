@@ -20,7 +20,7 @@ static void put_thousandths(core_buf_t *line, int64_t value) {
     form_say_u64(line, size / THOUSANDTHS);
     if (rest != 0) core_buf_put_char(line, '.');
     for (uint64_t unit = FRACTION_FIRST; rest != 0; unit /= DECIMAL_BASE) {
-        core_buf_put_char(line, (char)('0' + rest / unit));
+        core_buf_put_char(line, form_digit_sign(rest / unit));
         rest %= unit;
     }
 }
@@ -64,8 +64,9 @@ static bool whole_parse(core_str_t text, int64_t *number) {
     size_t first = text.len > 0 && text.ptr[0] == '-' ? 1 : 0;
     if (text.len == first || text.len - first > NUMBER_DIGITS_MOST) return false;
     for (size_t place = first; place < text.len; place++) {
-        if (text.ptr[place] < '0' || text.ptr[place] > '9') return false;
-        value = value * DECIMAL_BASE + (text.ptr[place] - '0');
+        uint32_t digit = form_digit_of(text.ptr[place]);
+        if (digit == FORM_NOT_DIGIT) return false;
+        value = value * DECIMAL_BASE + digit;
     }
     *number = first == 1 ? -value : value;
     return true;

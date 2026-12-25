@@ -16,9 +16,9 @@ typedef struct form_groups {
     uint8_t count;
 } form_groups;
 
-static void group_digit(form_group *group, char symbol) {
+static void group_digit(form_group *group, uint32_t digit) {
     if (group->digits >= DIGITS_KEPT) return;
-    group->value = group->value * DECIMAL_BASE + (uint64_t)(symbol - '0');
+    group->value = group->value * DECIMAL_BASE + digit;
     group->digits++;
 }
 
@@ -35,8 +35,9 @@ static bool groups_step(core_str_t text, size_t *place, form_groups *found) {
     char symbol = text.ptr[*place];
     char separator = '\0';
     size_t used = 0;
-    if (symbol >= '0' && symbol <= '9') {
-        group_digit(&found->group[found->count - 1], symbol);
+    uint32_t digit = form_digit_of(symbol);
+    if (digit != FORM_NOT_DIGIT) {
+        group_digit(&found->group[found->count - 1], digit);
         *place += 1;
         return true;
     }

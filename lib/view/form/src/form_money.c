@@ -23,7 +23,8 @@ static void put_thousands(core_buf_t *shown, uint64_t number) {
     char reversed[DIGITS_ROOM];
     size_t count = 0;
     do {
-        reversed[count++] = (char)('0' + number % DECIMAL_BASE);
+        reversed[count] = form_digit_sign(number);
+        count++;
         number /= DECIMAL_BASE;
     } while (number != 0);
     for (size_t index = count; index > 0; index--) {
@@ -38,8 +39,8 @@ bool form_money_show(int64_t cents, core_buf_t *shown) {
     if (cents < 0) core_buf_put_char(shown, '-');
     put_thousands(shown, size / CENTS_PER_EURO);
     core_buf_put_char(shown, '.');
-    core_buf_put_char(shown, (char)('0' + rest / DECIMAL_BASE));
-    core_buf_put_char(shown, (char)('0' + rest % DECIMAL_BASE));
+    core_buf_put_char(shown, form_digit_sign(rest / DECIMAL_BASE));
+    core_buf_put_char(shown, form_digit_sign(rest));
     form_say_text(shown, " \xe2\x82\xac");
     return !core_buf_overflow(shown);
 }

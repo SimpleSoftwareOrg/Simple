@@ -42,6 +42,12 @@ typedef struct form_moment_rule {
     uint8_t reserved[3];
 } form_moment_rule;
 
+typedef struct form_wall {
+    int32_t day;
+    uint16_t minute;
+    uint8_t reserved[2];
+} form_wall;
+
 typedef struct form_words_rule {
     uint32_t byte_limit;
     bool lines_kept;
@@ -69,7 +75,7 @@ bool form_money_show(int64_t cents, core_buf_t *shown);
 
 form_rc form_read_day(core_str_t typed, bool required, int32_t *day, form_sentence *said);
 form_rc form_read_clock(core_str_t typed, bool required, uint16_t *minute, form_sentence *said);
-form_rc form_moment_at(int32_t day, uint16_t minute, int32_t base_offset_s, int64_t *utc, form_sentence *said);
+form_rc form_moment_at(const form_wall *local, int32_t base_offset_s, int64_t *utc, form_sentence *said);
 form_rc form_read_moment(core_str_t typed, const form_moment_rule *rule, int64_t *utc, form_sentence *said);
 
 form_rc form_read_words(core_str_t typed, const form_words_rule *rule, core_buf_t *clean, form_sentence *said);

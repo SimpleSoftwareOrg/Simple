@@ -2,10 +2,24 @@
 
 #include "lib/fmt/jutf8/jutf8.h"
 
-enum { DELETE_SIGN = 0x7F, FIRST_PRINTED = 0x20 };
+enum { DELETE_SIGN = 0x7F, FIRST_PRINTED = 0x20, DIGIT_COUNT = 10 };
+
+static const char digit_signs[] = "0123456789";
 
 static const char *const spaces_wide[] = {"\xc2\xa0", "\xe2\x80\x87", "\xe2\x80\x89", "\xe2\x80\xaf", "\xe3\x80\x80"};
 static const char *const breaks_wide[] = {"\xc2\x85", "\xe2\x80\xa8", "\xe2\x80\xa9"};
+
+uint32_t form_digit_of(char symbol) {
+    unsigned char byte = (unsigned char)symbol;
+    for (uint32_t value = 0; value < DIGIT_COUNT; value++) {
+        if (byte == (unsigned char)digit_signs[value]) return value;
+    }
+    return FORM_NOT_DIGIT;
+}
+
+char form_digit_sign(uint64_t value) {
+    return digit_signs[value % DIGIT_COUNT];
+}
 
 static const unsigned char *form_bytes(core_str_t typed) {
     return (const unsigned char *)typed.ptr;
@@ -46,9 +60,9 @@ form_unit form_unit_at(core_str_t typed, size_t place) {
     form_unit unit = {1, FORM_SIGN_DROPPED};
     size_t length = json_utf8_seq_len(form_bytes(typed) + place, typed.len - place);
     if (length == 0) return unit;
-    unit.bytes = (uint8_t)(length > UINT8_MAX ? UINT8_MAX : length);
-    if (length == 1) unit.sign = (uint8_t)form_plain_sign(form_bytes(typed)[place]);
-    else unit.sign = (uint8_t)form_wide_sign(typed, place, length);
+    unit.bytes = length;
+    if (length == 1) unit.sign = form_plain_sign(form_bytes(typed)[place]);
+    else unit.sign = form_wide_sign(typed, place, length);
     return unit;
 }
 

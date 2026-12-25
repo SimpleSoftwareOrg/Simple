@@ -11,7 +11,7 @@ typedef struct form_money_case {
     int64_t low;
     int64_t high;
     bool required;
-    form_rc rc;
+    form_rc outcome;
     int64_t cents;
     const char *shown;
     const char *said;

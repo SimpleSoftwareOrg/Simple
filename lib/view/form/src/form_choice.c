@@ -24,16 +24,17 @@ form_rc form_read_choice(core_str_t typed, const form_choice_rule *rule, uint8_t
 }
 
 form_rc form_read_choices(const form_picked *typed, const form_choice_rule *rule, uint16_t *mask, form_sentence *said) {
-    uint16_t found = 0;
+    uint32_t found = 0;
     said->text[0] = '\0';
     if (typed->count == 0) return choice_none(rule, said);
     if (typed->count > FORM_CHOICES_MOST) return form_fault(said, choice_unknown);
     for (uint8_t item = 0; item < typed->count; item++) {
         uint8_t index = 0;
         if (!choice_find(typed->items[item], rule, &index)) return form_fault(said, choice_unknown);
-        found = (uint16_t)(found | (uint16_t)(1u << index));
+        found |= UINT32_C(1) << index;
     }
-    *mask = found;
+    if (found > UINT16_MAX) return form_fault(said, choice_unknown);
+    *mask = (uint16_t)found;
     return FORM_READ;
 }
 

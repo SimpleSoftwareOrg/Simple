@@ -10,10 +10,14 @@
 typedef enum form_sign { FORM_SIGN_KEPT = 0, FORM_SIGN_SPACE, FORM_SIGN_BREAK, FORM_SIGN_DROPPED } form_sign;
 
 typedef struct form_unit {
-    uint8_t bytes;
-    uint8_t sign;
+    size_t bytes;
+    form_sign sign;
 } form_unit;
 
+enum { FORM_NOT_DIGIT = 10 };
+
+uint32_t form_digit_of(char symbol);
+char form_digit_sign(uint64_t value);
 bool form_utf8_whole(core_str_t typed);
 form_unit form_unit_at(core_str_t typed, size_t place);
 core_str_t form_trimmed(core_str_t typed);
