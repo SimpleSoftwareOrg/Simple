@@ -133,7 +133,7 @@ static void vp_page_test_what_is_off_sale_says_so(ctest_t *test) {
     deleted.status = POS_STATUS_DELETED;
     CHECK(test, vp_menu() && vp_put(&deleted, "Old punch"));
     CHECK_EQ_STR(test, vp_page_parts(vp_key_of(70), false, "{\"id\":\"70\",\"open\":\"product:70\","
-                 "\"name\":\"Old punch\",\"price\":300,\"notes\":[{\"words\":\"Deleted at the till\"}],\"waits\":[]}"), "");
+                 "\"name\":\"Old punch\",\"notes\":[{\"words\":\"Deleted at the till\"}],\"waits\":[]}"), "");
     CHECK_EQ_STR(test, vp_page_page_says(999, false), "");
 }
 

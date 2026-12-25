@@ -3,13 +3,18 @@
 #include <string.h>
 
 #include "apps/club/app/club_app.h"
+#include "apps/club/clubd/clubd_page_blocks.h"
+#include "apps/club/clubd/clubd_page_plan.h"
 #include "apps/club/clubd/clubd_page_reads.h"
 #include "apps/club/clubd/tests/till_kit.h"
+#include "apps/club/face/face_blocks.h"
 #include "apps/club/face/face_collect_day.h"
+#include "apps/club/face/face_states.h"
 #include "apps/club/face/looks.h"
 #include "ctest/ctest.h"
+#include "lib/drv/pageserve/pageserve.h"
 
-enum { BAR_READS = 5, BAR_PLACE_BYTES = 65488, BAR_ARENA_BYTES = 4096, BAR_WAIT_MS = 120000 };
+enum { BAR_READS = 8, BAR_PLACE_BYTES = 65488, BAR_ARENA_BYTES = 4096, BAR_STEPS = 256 };
 
 typedef struct bar_read {
     const face_look *look;
@@ -17,18 +22,33 @@ typedef struct bar_read {
     const char *says;
 } bar_read;
 
-static const bar_read bar_reads[BAR_READS] = {{&club_look_pos_list_categories, "{}", "Long drinks"},
+static const bar_read bar_reads[BAR_READS] = {{&club_look_calendar_upcoming, "{}", "Velvet Saturday"},
+                                              {&club_look_calendar_night, "{\"night\":\"2027-01-17\"}", "Slow Music"},
+                                              {&club_look_shifts_mine, "{}", ""},
+                                              {&club_look_pos_list_categories, "{}", "Long drinks"},
                                               {&club_look_pos_list_products, "{\"category\":\"10\"}", "Paper Moon"},
                                               {&club_look_pos_product, "{\"product\":\"101\"}", "Paper Moon"},
                                               {&club_look_pos_check_changes, "{}", "Amber Ale"},
                                               {&club_look_recipes_get, "{\"product\":\"101\"}", "House gin"}};
+static uint32_t bar_asked;
+static uint32_t bar_steps;
+static uint32_t bar_missing;
+static const char *const *bar_declared;
+static uint32_t bar_declared_count;
 static face_day_scratch bar_scratch;
 static _Alignas(16) unsigned char bar_place[BAR_PLACE_BYTES];
 static _Alignas(16) unsigned char bar_arena[BAR_ARENA_BYTES];
 static face_day_answer bar_answer;
+static char bar_lines[PAGE_KIT_REPLY_BYTES];
+static char bar_alone[PAGE_KIT_REPLY_BYTES];
 
 static const void *bar_state(void *context, const char *name, size_t bytes) {
-    return clubd_page_state(context, name, bytes);
+    const void *state = clubd_page_state(context, name, bytes);
+    uint32_t place = 0;
+    while (place < bar_declared_count && strcmp(bar_declared[place], name) != 0) place++;
+    bar_asked |= UINT32_C(1) << place;
+    bar_missing += state == NULL || place == bar_declared_count ? 1 : 0;
+    return state;
 }
 
 static bool bar_club(void) {
@@ -38,10 +58,13 @@ static bool bar_club(void) {
 
 static bool bar_collected(const bar_read *read) {
     face_day_from from = {.context = &clubd_kit_sim.memory, .state = bar_state, .scratch = &bar_scratch};
-    face_day_ask ask = {.look = read->look, .rows = 40, .person = 1, .owner = true};
+    face_day_ask ask = {.look = read->look, .rows = 40, .now_utc = hostsim_wall_ms(&clubd_kit_sim) / 1000, .person = 1, .owner = true};
     core_arena_t arena;
     if (!core_arena_init(&arena, bar_arena, sizeof bar_arena)) return false;
     if (json_parse(&arena, core_str_from_cstr(read->arguments), NULL, &ask.arguments, NULL) != JSON_OK) return false;
+    bar_declared_count = face_states_of(read->look, &bar_declared);
+    bar_asked = 0;
+    bar_missing = 0;
     bar_answer = (face_day_answer){.place = bar_place, .capacity = sizeof bar_place};
     return face_collect_day(&from, &ask, &bar_answer);
 }
@@ -54,30 +77,113 @@ static bool bar_holds(const char *words) {
     return length == 0;
 }
 
-static void t_the_server_has_every_state_the_bar_reads(ctest_t *test) {
-    CHECK(test, bar_club());
+static const bar_read *bar_read_of(const face_look *look) {
     for (uint32_t index = 0; index < BAR_READS; index++) {
-        CHECK_EQ_STR(test, bar_collected(&bar_reads[index]) && bar_holds(bar_reads[index].says) ? "" : bar_reads[index].look->read, "");
+        if (bar_reads[index].look == look) return &bar_reads[index];
     }
+    return NULL;
+}
+
+static bool bar_sound(const bar_read *read) {
+    if (read == NULL || !bar_collected(read) || !bar_holds(read->says)) return false;
+    return bar_declared_count > 0 && bar_missing == 0 && bar_asked == (UINT32_C(1) << bar_declared_count) - 1;
+}
+
+static void t_every_read_of_every_block_finds_the_states_it_names(ctest_t *test) {
+    CHECK(test, bar_club());
+    for (uint32_t block = 0; block < FACE_BLOCKS_1; block++) {
+        for (uint32_t place = 0; place < face_blocks_1[block].source_count; place++) {
+            const face_look *look = face_blocks_1[block].sources[place].look;
+            CHECK_EQ_STR(test, bar_sound(bar_read_of(look)) ? "" : look->read, "");
+        }
+    }
+    CHECK(test, clubd_page_state(&clubd_kit_sim.memory, "venue.nothing", 8) == NULL && clubd_page_home("venue.nothing") == 0);
+}
+
+static void t_a_page_counts_the_systems_its_blocks_read(ctest_t *test) {
+    static const char *const live[] = {"tonight", "nights", "night", "shifts", "menu"};
+    const uint32_t venue = UINT32_C(1) << CLUB_VENUE;
+    const uint32_t menu = venue | UINT32_C(1) << CLUB_MONEY;
+    for (size_t index = 0; index < sizeof live / sizeof live[0]; index++) CHECK_EQ_U64(test, clubd_plan_homes(live[index]), venue);
+    CHECK_EQ_U64(test, clubd_plan_homes("bar"), menu);
+    CHECK_EQ_U64(test, clubd_plan_homes("group"), menu);
+    CHECK_EQ_U64(test, clubd_plan_homes("product"), menu | UINT32_C(1) << CLUB_TRADE);
+    CHECK_EQ_U64(test, clubd_plan_homes_at(core_str_from_cstr("/night/2027-01-17")), venue);
+    CHECK_EQ_U64(test, clubd_plan_homes_at(core_str_from_cstr("/no/such/page")), venue);
+}
+
+static uint64_t bar_store(const char *page) {
+    return clubd_page_store(&clubd_kit_sim.memory, clubd_plan_homes(page));
 }
 
 static uint64_t bar_events(uint16_t system) {
     return evhost_next_seq(&clubd_kit_sim.memory.host, system);
 }
 
-static void t_a_look_notices_a_change_of_the_menu_and_of_the_recipes(ctest_t *test) {
+static void t_a_change_moves_the_number_of_the_pages_that_read_it(ctest_t *test) {
     CHECK(test, bar_club());
-    uint64_t store = clubd_page_store(&clubd_kit_sim.memory);
+    uint64_t bar = bar_store("bar");
+    uint64_t product = bar_store("product");
+    uint64_t live = bar_store("tonight");
     uint64_t money = bar_events(CLUB_MONEY);
     uint64_t trade = bar_events(CLUB_TRADE);
     uint64_t venue = bar_events(CLUB_VENUE);
     CHECK(test, keys_kit_call("caller01", "pos", "\"action\":\"add_category\",\"name\":\"Ciders\",\"order\":3"));
-    CHECK(test, bar_events(CLUB_MONEY) > money && clubd_page_store(&clubd_kit_sim.memory) > store);
-    CHECK(test, hostsim_run_for(&clubd_kit_sim, BAR_WAIT_MS) == HOSTSIM_RUNNING);
-    CHECK(test, bar_events(CLUB_TRADE) > trade);
-    uint64_t more = bar_events(CLUB_MONEY) - money + bar_events(CLUB_TRADE) - trade + bar_events(CLUB_VENUE) - venue;
-    CHECK_EQ_U64(test, clubd_page_store(&clubd_kit_sim.memory) - store, more);
+    CHECK(test, keys_kit_call("caller01", "recipes", "\"action\":\"set\",\"product\":\"104\",\"components\":[{\"stock\":\"501\",\"amount\":20}]"));
+    money = bar_events(CLUB_MONEY) - money;
+    trade = bar_events(CLUB_TRADE) - trade;
+    venue = bar_events(CLUB_VENUE) - venue;
+    CHECK(test, money > 0 && trade > 0);
+    CHECK_EQ_U64(test, bar_store("tonight") - live, venue);
+    CHECK_EQ_U64(test, bar_store("bar") - bar, venue + money);
+    CHECK_EQ_U64(test, bar_store("product") - product, venue + money + trade);
 }
 
-CTEST_SUITE("clubd_page_bar", {"the_server_has_every_state_the_bar_reads", t_the_server_has_every_state_the_bar_reads},
-            {"a_look_notices_a_change_of_the_menu_and_of_the_recipes", t_a_look_notices_a_change_of_the_menu_and_of_the_recipes})
+static bool bar_look_done(const char *address, uint32_t steps) {
+    const pageserve_asks *asks = &clubd_blocks_page.asks;
+    pageserve_ask ask = {.address = core_str_from_cstr(address), .email = core_str_from_cstr("caller01@example.org"),
+                         .person = {.number = 1, .standing = PAGESERVE_KNOWN}, .wide = 412, .line = 38,
+                         .now_utc = hostsim_wall_ms(&clubd_kit_sim) / 1000};
+    pageserve_step step = PAGESERVE_MORE;
+    core_buf_t lines;
+    memset(bar_lines, 0, sizeof bar_lines);
+    if (!core_buf_init(&lines, bar_lines, sizeof bar_lines - 1u)) return false;
+    asks->turn_to(asks->context, 0);
+    if (!asks->begin(asks->context, &ask)) return false;
+    for (uint32_t count = 0; count < BAR_STEPS && step == PAGESERVE_MORE; count++) {
+        if (count == steps && !keys_kit_call("caller01", "pos", "\"action\":\"update_product\",\"product_id\":\"104\",\"price_cents\":777")) return false;
+        step = asks->step(asks->context, &lines);
+        bar_steps = count + 1;
+    }
+    return step == PAGESERVE_DONE;
+}
+
+static void bar_check_alone(ctest_t *test, const char *address, uint32_t steps, uint32_t reads) {
+    uint64_t venue = bar_events(CLUB_VENUE);
+    uint64_t money = bar_events(CLUB_MONEY);
+    uint32_t before = clubd_blocks_reads();
+    CHECK(test, bar_look_done(address, steps));
+    CHECK_EQ_U64(test, clubd_blocks_reads() - before, reads);
+    CHECK_EQ_U64(test, bar_events(CLUB_VENUE), venue);
+    CHECK(test, bar_events(CLUB_MONEY) > money);
+    CHECK_EQ_STR(test, bar_lines, bar_alone);
+}
+
+static void t_a_change_of_the_menu_leaves_the_live_pages_alone(ctest_t *test) {
+    static const char *const addresses[] = {"/", "/nights", "/night/2027-01-17", "/shifts", "/menu"};
+    CHECK(test, bar_club());
+    for (size_t index = 0; index < sizeof addresses / sizeof addresses[0]; index++) {
+        uint32_t before = clubd_blocks_reads();
+        CHECK(test, bar_look_done(addresses[index], BAR_STEPS));
+        uint32_t alone = clubd_blocks_reads() - before;
+        memcpy(bar_alone, bar_lines, sizeof bar_alone);
+        uint32_t all = bar_steps;
+        CHECK(test, all > 1);
+        for (uint32_t steps = 1; steps < all; steps++) bar_check_alone(test, addresses[index], steps, alone);
+    }
+}
+
+CTEST_SUITE("clubd_page_bar", {"every_read_of_every_block_finds_the_states_it_names", t_every_read_of_every_block_finds_the_states_it_names},
+            {"a_page_counts_the_systems_its_blocks_read", t_a_page_counts_the_systems_its_blocks_read},
+            {"a_change_moves_the_number_of_the_pages_that_read_it", t_a_change_moves_the_number_of_the_pages_that_read_it},
+            {"a_change_of_the_menu_leaves_the_live_pages_alone", t_a_change_of_the_menu_leaves_the_live_pages_alone})

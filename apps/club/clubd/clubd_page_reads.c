@@ -28,29 +28,38 @@ typedef struct reads_home {
     uint16_t system;
 } reads_home;
 
-static const reads_home reads_homes[] = {{"pos.menu", CLUB_MONEY}, {"recipes.book", CLUB_TRADE}};
+static const reads_home reads_homes[] = {
+    {"venue.people", CLUB_VENUE},           {"people.owners", CLUB_VENUE}, {"venue.calendar", CLUB_VENUE},
+    {"venue.calendar_content", CLUB_VENUE}, {"staff.roster", CLUB_VENUE},  {"pos.menu", CLUB_MONEY},
+    {"recipes.book", CLUB_TRADE},
+};
 
-static uint16_t reads_system(const char *name) {
+static const reads_home *reads_home_of(const char *state) {
     for (size_t index = 0; index < sizeof reads_homes / sizeof reads_homes[0]; index++) {
-        if (strcmp(reads_homes[index].state, name) == 0) return reads_homes[index].system;
+        if (strcmp(reads_homes[index].state, state) == 0) return &reads_homes[index];
     }
-    return CLUB_VENUE;
+    return NULL;
+}
+
+uint32_t clubd_page_home(const char *state) {
+    const reads_home *home = reads_home_of(state);
+    return home == NULL ? 0 : UINT32_C(1) << home->system;
 }
 
 const void *clubd_page_state(const root_memory *memory, const char *name, size_t bytes) {
+    const reads_home *home = reads_home_of(name);
     uint32_t found = 0;
-    uint16_t system = reads_system(name);
-    uint16_t selector = evhost_selector(&memory->host, system, name);
-    const void *state;
+    if (home == NULL) return NULL;
+    uint16_t selector = evhost_selector(&memory->host, home->system, name);
     if (selector == EVHOST_NONE) return NULL;
-    state = evhost_state(&memory->host, system, selector, &found);
+    const void *state = evhost_state(&memory->host, home->system, selector, &found);
     return found == bytes ? state : NULL;
 }
 
-uint64_t clubd_page_store(const root_memory *memory) {
-    uint64_t events = evhost_next_seq(&memory->host, CLUB_VENUE);
-    for (size_t index = 0; index < sizeof reads_homes / sizeof reads_homes[0]; index++) {
-        events += evhost_next_seq(&memory->host, reads_homes[index].system);
+uint64_t clubd_page_store(const root_memory *memory, uint32_t homes) {
+    uint64_t events = 0;
+    for (uint16_t system = 0; system < CLUB_SYSTEMS; system++) {
+        if ((homes >> system & 1) != 0) events += evhost_next_seq(&memory->host, system);
     }
     return events;
 }

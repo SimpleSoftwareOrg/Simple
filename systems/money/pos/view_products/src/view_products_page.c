@@ -50,6 +50,10 @@ static const char *page_sale(const items_menu *menu, const items_view *shown, bo
     return shown->sale < sizeof page_sale_words / sizeof page_sale_words[0] ? page_sale_words[shown->sale] : NULL;
 }
 
+static bool page_left(const items_view *shown) {
+    return shown->sale == ITEMS_SALE_GONE || shown->sale == ITEMS_SALE_DELETED;
+}
+
 static void page_notes(rows *builder, const view_products_read *read, const items_view *shown, bool in_till) {
     uint8_t waiting = page_waiting(read->menu, shown->key);
     const char *sale = page_sale(read->menu, shown, in_till);
@@ -73,6 +77,6 @@ void view_products_page_row(rows *builder, const view_products_read *read, uint3
     } else {
         view_products_put_user(builder, VIEW_PRODUCTS_PAGE_KEY_NAME, shown.name);
     }
-    if (in_till) rows_cents(builder, VIEW_PRODUCTS_PAGE_KEY_PRICE, cents);
+    if (in_till && !page_left(&shown)) rows_cents(builder, VIEW_PRODUCTS_PAGE_KEY_PRICE, cents);
     page_notes(builder, read, &shown, in_till);
 }
