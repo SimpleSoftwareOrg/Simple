@@ -1,0 +1,245 @@
+lock 1 access.work 1
+0 members.owners_set f5bc91b93a71c59e0cf600063deb01855efcab51251049d2d5618034f9afeca6
+range field count 0 8
+range field digest_key 1 65535
+range field bytes 0 256
+1 members.owner_accepted d81f40dbfc4c93804c9cbcc64327ecd0a686c6136376d5edbfdbbd208c9d46ac
+range field act 0 9223372036854775807
+range field person 1 4294967295
+range field how 1 2
+2 members.person_added 96ebb910deed571dd70aa80a98cd5193ccb9e7b8d61c1fce09ffe38490f092bd
+range field act 0 9223372036854775807
+range field person 1 4294967295
+range field address_bytes 1 294
+range field name_bytes 0 168
+range field digest_key 1 65535
+range field held 1 2
+range field key_sort 1 1
+3 members.person_removed 7c026908b2c85beefec839ff550146f240d587e57755c36ea8381bf82c366765
+range field person 1 4294967295
+range field by_person 1 4294967295
+range field why 1 3
+4 members.team_joined 1aeb1aab5089374932f5fd7b17e7e1ec955b456972ecf342c3338409e76a7971
+range field act 1 9223372036854775807
+range field person 1 4294967295
+range field project 1 4294967295
+5 members.team_left eff2db29bfef2e2651fd8570417aa959844e452896cb59b1a94a80ea59bc9ac8
+range field person 1 4294967295
+range field project 1 4294967295
+range field by_person 1 4294967295
+range field why 1 3
+6 members.invite_made 940ff3b77f4a197ee4b62949495b990e0498ae525b776d5b28e49000a1e9a2d5
+range field until_us 1 9223372036854775807
+range field invite 1 4294967295
+range field by_person 1 4294967295
+range field address_bytes 1 294
+range field name_bytes 0 168
+range field digest_key 1 65535
+range field held 1 2
+range field key_sort 2 2
+7 members.invite_ended 2095e597b5650fcbfd6f79692d40ba9ca615794273b7af7ee5c48ec115ff7520
+range field invite 1 4294967295
+range field how 1 3
+range field why 0 3
+8 members.person_sealed 4ce1302fe9114a5e66138b1b86f641349ec909a47a0421e4f4a9cf5a9f85e71d
+range field person 1 4294967295
+range field address_bytes 1 294
+range field name_bytes 0 168
+range field digest_key 1 65535
+range field held 1 2
+range field key_sort 1 1
+range field why 1 3
+9 members.invite_sealed ec51e58211aae3b04485188f5a26d893c9530668f9eb22db0bdf6d8d8ac42553
+range field invite 1 4294967295
+range field address_bytes 1 294
+range field name_bytes 0 168
+range field digest_key 1 65535
+range field held 1 2
+range field key_sort 2 2
+range field why 1 3
+10 passkeys.added 06ff693d07ba105eab45c80e253e0c7a58c969fe9a209c8659f43bce6b7a1327
+range field act 0 9223372036854775807
+range field key 1 4294967295
+range field person 1 4294967295
+range field id_bytes 16 1023
+range field name_bytes 0 80
+range field how 1 4
+range field name_held 1 2
+11 passkeys.used f0fc0d6818d8ccfa2ff95a66035a91883d7c550fd4ea150c94aa6187bc04ab9c
+range field act 0 9223372036854775807
+range field key 1 4294967295
+range field person 1 4294967295
+range field purpose 1 2
+12 passkeys.refused 42ccbc808e16678ef50a092841bb23914888f76751eb50effcf0677975db26c1
+range field times 1 4294967295
+range field reason 1 13
+range field purpose 1 2
+13 passkeys.removed ab7d6d67297a41068472f715c585ad9e375f8d814d062125586fe6fa6d7951be
+range field key 1 4294967295
+range field person 1 4294967295
+range field by_person 1 4294967295
+range field why 1 3
+14 passkeys.session_opened c35c0476fe77fdec78d35fee0878b9aad38901d2f53da22b088dea6b09f57e3f
+range field until_us 1 9223372036854775807
+range field session 1 4294967295
+range field person 1 4294967295
+range field key 1 4294967295
+range field kind 1 2
+15 passkeys.session_kept a0de20692139d47519c4d7f534b2147b1aa7fa15a24f326309931908051591f2
+range field until_us 1 9223372036854775807
+range field session 1 4294967295
+16 passkeys.session_ended 516c625b58f9422d7b64706a6ce00c69f0957a3836f738d2c35b48e09ed15f00
+range field session 1 4294967295
+range field how 1 6
+17 acts.asked 4f8d170c232f4a5fd729f8c5792962a107a2cc09bf30f04dada216dafae05e73
+range field until_us 1 9223372036854775807
+range field kind 1 12
+range field text_bytes 1 2048
+range field scope_bytes 0 128
+range field asker_class 1 3
+range field asking_part 1 5
+18 acts.agreed 972d7869cd69c18e360cfb65e3382669471949dec637dcf8439e22d1940a4ce3
+range field act 1 9223372036854775807
+range field person 1 4294967295
+range field key 1 4294967295
+range field random_bytes 32 32
+range field asking_part 1 5
+range field device_bytes 37 256
+range field client_bytes 1 1024
+range field signature_bytes 8 72
+19 acts.ended 7479725e7c3976a2ec77471c34b5a7181c7f8e5166855b4e46e7a93684e7780d
+range field act 1 9223372036854775807
+range field how 1 5
+range field asking_part 1 5
+20 acts.accepted 79987b5e3e0f6e64be963abdf96c1eca9ef37220b8c1a571bf3e2005a75898e3
+range field until_us 1 9223372036854775807
+range field act 1 9223372036854775807
+range field person 1 4294967295
+range field kind 1 12
+range field asker_class 1 3
+range field asking_part 1 5
+range field agreed 1 9223372036854775807
+range field key 1 4294967295
+range field spare_code 0 0
+21 acts.not_counted 0801e5e51fa61bcbc5ffeabd01b718d9394200365631c738ecada51458292f07
+range field act 1 9223372036854775807
+range field person 1 4294967295
+range field why 1 6
+range field asking_part 1 5
+range field spare_code 0 0
+range field spare_number 0 0
+22 keyring.key_changed f7cf0b3012e2416f4b50b3773918a4427994f56743472e58eb25ae3d00b1dfee
+range field act 0 9223372036854775807
+range field key 1 65535
+range field action 1 6
+range field form 1 2
+range field name_bytes 1 104
+range field name_held 1 2
+23 keyring.key_used 4841ddf1e7904bcfa6a9d0d4719fd3db94185f56e73d980b442e98d607b17af1
+range field last_us 1 9223372036854775807
+range field times 1 4294967295
+range field key 1 65535
+24 keyring.key_stale 299407639390cece7df876068dbaa491368005eb76295c86b8d6748162166053
+range field key 1 65535
+range field opener 1 32
+range field why 1 2
+25 keyring.opener_asked 6d6ba788d20eeade24346acd55739b15d77b6aeb5a320a7e67e2f110474b5032
+range field replaces 0 32
+range field public_bytes 1 2560
+range field name_bytes 1 104
+range field kind 1 2
+range field asker_class 1 3
+range field name_held 1 2
+range field seal_key 0 0
+26 keyring.opener_added 0ee7de954a8c638a94365ca0c69fffa6f9f5fd878ae9409049828702a3ddad55
+range field act 1 9223372036854775807
+range field person 1 4294967295
+range field opener 1 32
+range field kind 1 2
+range field name_held 1 2
+range field public_bytes 1 2560
+range field name_bytes 1 104
+range field seal_key 0 0
+27 keyring.opener_removed 2439c98ed409675b98178689f21e447c20135b39047d083d58a3497dd933eee6
+range field act 1 9223372036854775807
+range field opener 1 32
+range field why 1 3
+28 keyring.book_lock_wanted 5824fba32bb3e2d02f7535c0da447b04ab957068fd27ad4789a05f545b44dc75
+range field number 1 9223372036854775807
+range field openers 1 4294967295
+range field why 1 3
+29 keyring.book_locked 19c9db0441dc42272ed29f647a4dfe9818281df42423d982bbc42de8646b99a1
+range field number 1 9223372036854775807
+range field bytes 1 4294967295
+range field openers 1 4294967295
+30 keyring.book_not_locked b2c633b65b959677892d4053c52b74de7591c1072d8a2e4f5f551e3041cfcc3b
+range field number 1 9223372036854775807
+range field reason 1 6
+31 keyring.book_copied 3e3c9172ecfba92a66429c900874bbbf407e20a94df9757bb3dc315fe11402de
+range field number 1 9223372036854775807
+32 looks.asked e2c742c3310a6c59f795e5893c21a8399be41629fce13b52f192bd15d3002c25
+range field event 1 9223372036854775807
+range field system 1 16
+range field kind 0 65534
+range field why 1 3
+range field asker_class 1 3
+33 looks.noted aae7b30451fdea0a88976c35bc79236d6f143194620d3ef773148741ad1fff63
+range field asked 1 9223372036854775807
+range field event 1 9223372036854775807
+range field system 1 16
+range field kind 0 65534
+range field why 1 3
+range field answer 1 3
+34 caller.ask bb41264b79d2b72cd922b8fce910aea5b9b2ca2e3acf3f775a5540632e53597f
+range field email_bytes 0 254
+range field name_bytes 0 64
+range field reader 0 1
+35 caller.known 3ab1f0610c6d7ab2351acddec412d2b2205af684ac11463148621bb580551ff4
+range field email_bytes 0 254
+36 caller.gone 40aaaf63a2d1cbdae45461f6e62713d8aa31b9ee43ae66be74ee2a51a59c9c78
+37 caller.refused c69397a3078459bdc56670eafc352a717ba1d4bba083d9e445672627245caee2
+range field email_bytes 0 254
+range field reason 1 3
+38 call.asked 9850136c1a5c4ea36bef23c3c071fef7293e6e1adedd85c57cb163f0c0b31018
+range field ticket.tool 0 159
+range field ticket.caller 1 5
+range field address.system 1 16
+range field address.slot 1 5
+range field args_bytes 0 65472
+39 call.reply 0347b3077ce31be7c80bf2b4209acb4d74ecf5f0d90389bfbc716cf622de170f
+range field is_error 0 1
+range field overflow 0 1
+range field bytes 0 65488
+40 declare.row 69c55a27836dbf97f4493c3b8f5c5803dd426261e398ac399169279a738b832b
+range field address.system 1 16
+range field address.slot 1 5
+range field row_kind 1 5
+range field row 0 255
+range field wire_bytes 0 32768
+41 clock.tick 10114b5fba110f46a3959a4e70096c54f80fd9780913ebeb8b4cac8856aa7c75
+42 clock.wake 126082e466c2ca5e92926095df476974ca91dfa885ae225492a808ba66ffb803
+43 caller.ask_sealed a262e9067112491a7571ef1fe248417563d0c09bd213e6930b8c21366e020963
+range field conn 4294967296 9223372036854775807
+range field digest_key 1 65535
+range field address_bytes 0 294
+range field name_bytes 0 168
+range field key_sort 3 3
+range field caller 1 4
+range field spare_byte 0 0
+range field spare 0 0
+44 caller.known_sealed 577ce67e996361dbe2afd6f3a9c33f089b7df19b87ae7f2bd36301f724b61b31
+range field conn 4294967296 9223372036854775807
+range field person 1 4294967295
+range field digest_key 1 65535
+range field address_bytes 0 294
+range field name_bytes 0 168
+range field key_sort 1 3
+range field is_owner 0 2
+range field spare_byte 0 0
+range field spare_short 0 0
+45 caller.refused_sealed 04268f36d2672d5a5c66f521162afb3b98bdb2b01bc29da0c1218656cd286e6d
+range field conn 4294967296 9223372036854775807
+range field digest_key 1 65535
+range field reason 1 6
+range field spare_byte 0 0
+head 46 e78c81d69638b20d22258cac52284dd256519aaa7c2f3ef2ebba745f400c3c9a
