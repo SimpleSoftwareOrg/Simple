@@ -13,7 +13,7 @@ was read point into the text it was read from. The bytes carry no checksum: file
 `project`, `tree`, `against` (the version it is checked against), `kind`, `use`, `modes`, `targets`, `part N of M`, `required`, `engine`, `image`,
 `policy`, `wall` (ms), `memory` (bytes), `store`, `asker`.
 
-- `kind`: `folder`, `parents`, `whole`; `required` asks which targets must be green. The log of the answer to `required` is that list, so its
+- `kind`: `folder`, `parents`, `whole`; `required` asks which targets must be green. With `against` zeros it means the whole list; with another version the folders that changed and their direct parents, one step up and no further. The log of the answer to `required` is that list, so its
   digest is the `required` of the next question. A `required` question itself has zeros there and no targets.
 - `use`: `look`, or `land` when a landing hangs on it.
 - `targets`: names in the order of their bytes, each once, one space between them. Empty means "all required". A `land` question in one part is built
