@@ -146,3 +146,16 @@ until 09:00, and an event at 11:00 is never one of the evening before. What has 
 
 `calendar_view_evening_over` says whether an event of this day has ended already, so that an empty list of this day can say "nothing more" instead of
 "nothing". It looks at the same published events of the same brand; `days`, `rows` and `before` do not count.
+
+`calendar_view_night_collect` writes the rows of `calendar.night` (`calendar_view_night_table`): always exactly one row of the night (`id`
+YYYY-MM-DD, `night`, `day_words`, `count`, the links `earlier` and `later` with `earlier_words` and `later_words`), a list `calm` with one
+sentence when there is no event, and a list `events` with at most 8 of them by start, each with its `tickets` and `notes`. The rest is counted.
+
+- An event belongs to the night of `words_span_day`: the day of its start, a day beginning at 07:00; while it runs, today.
+- All events of the night are there, also drafts, hidden and cancelled ones, each with its state, as `find_events` tells them. `over` is set
+  once the event has ended.
+- `earlier` and `later` are the nearest nights within 62 with an event that is published, over or cancelled; else the day before and after.
+- `line_up` is at most 240 bytes of whole names and "and N more", `beginning` 280 and `dress` 160, cut at a space with "...". English stands
+  before Bulgarian. A text that is not UTF-8 is "(cannot be shown)".
+- `content` may be NULL; every event then has the note that the website's texts have not arrived. False for a missing pointer or a night
+  outside 0 to 84005. Every column is of the open class; the long text and the pictures are in none.

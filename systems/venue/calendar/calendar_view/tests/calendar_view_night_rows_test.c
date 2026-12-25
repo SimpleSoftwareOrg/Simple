@@ -1,0 +1,221 @@
+#include <stdbool.h>
+#include <string.h>
+
+#include "ctest/ctest.h"
+#include "systems/venue/calendar/calendar_view/tests/calendar_view_rows_kit.h"
+
+enum { NIGHT_HOUR = 3600, NIGHT_DECEMBER_4 = 20791, NIGHT_STATES = 5 };
+
+static calendar_view_kit_reply night_reply;
+static _Alignas(16) calendar_view_scratch night_scratch;
+
+static const char *night_shown(const char *date, const char *now) {
+    calendar_view_night_read read = {.calendar = vb_staged(), .content = vb_staged_content(), .scratch = &night_scratch,
+                                     .now_utc = calendar_view_kit_local(now), .night = calendar_view_vb_day(date)};
+    if (!calendar_view_night_collect(&read, night_reply.place, sizeof night_reply.place, &night_reply.bytes)) {
+        return "not collected";
+    }
+    return calendar_view_kit_written(&night_reply, &calendar_view_night_table);
+}
+
+static bool night_says(const char *date, const char *now, const char *part) {
+    return calendar_view_kit_holds(night_shown(date, now), part);
+}
+
+static venue_calendar_entry *night_event(unsigned number, const char *start, const char *end, const char *name) {
+    venue_calendar_entry *entry = vb_event(number, calendar_view_kit_local(start), calendar_view_kit_local(end), name);
+    if (entry == NULL || calendar_view_vb_publish() != EVTEST_OK) return NULL;
+    return entry;
+}
+
+static void night_stage_ticket(calendar_ticket_row *ticket, const char *name, int64_t price, uint8_t couple) {
+    ticket->en_len = (uint8_t)strlen(name);
+    memcpy(ticket->name_en, name, strlen(name));
+    ticket->price = price;
+    ticket->per_couple = couple;
+}
+
+static void night_stage_text(char *part, uint16_t *bytes, const char *text) {
+    *bytes = (uint16_t)strlen(text);
+    memcpy(part, text, strlen(text));
+}
+
+static bool night_stage_content(void) {
+    venue_calendar_content_entry *entry = &vb_staged_content()->entries[0];
+    memset(entry, 0, sizeof *entry);
+    vb_event_id(entry->event_id, 1);
+    entry->used = 1;
+    entry->has_content = 1;
+    entry->has_tickets = 1;
+    entry->tickets_count = 2;
+    night_stage_ticket(&entry->tickets[0], "Single", 1500, 0);
+    night_stage_ticket(&entry->tickets[1], "Couple", 2500, 1);
+    night_stage_text(entry->djs, &entry->djs_bytes, "DJ Alpha\nDJ Beta");
+    night_stage_text(entry->short_description_en, &entry->short_description_en_bytes, "Short EN");
+    night_stage_text(entry->dress_code, &entry->dress_code_bytes, "Black");
+    vb_staged_content()->n_entries = 1;
+    return calendar_view_vb_publish() == EVTEST_OK;
+}
+
+static const char golden_night[] =
+    "[{\"id\":\"2026-12-04\",\"night\":20791,\"day_words\":\"Today, Fri 4 Dec\",\"count\":1,\"earlier\":\"night:2026-12-03\","
+    "\"earlier_words\":\"Thu 3 Dec\",\"later\":\"night:2026-12-05\",\"later_words\":\"Sat 5 Dec\",\"calm\":[],"
+    "\"events\":[{\"id\":\"e1000000-0000-0000-0000-000000000001\",\"title\":\"Velvet\",\"time_words\":\"22:00 to 06:00\","
+    "\"start\":1320,\"end\":360,\"kind\":\"Party\",\"series\":\"\",\"state\":\"open\",\"state_words\":\"\",\"over\":false,"
+    "\"line_up\":\"DJ Alpha, DJ Beta\",\"beginning\":\"Short EN\",\"dress\":\"Black\","
+    "\"to\":\"event:e1000000-0000-0000-0000-000000000001\",\"tickets\":["
+    "{\"id\":\"e1000000-0000-0000-0000-000000000001.1\",\"name\":\"Single\",\"price\":1500,"
+    "\"price_words\":\"15.00\xC2\xA0\xE2\x82\xAC\"},"
+    "{\"id\":\"e1000000-0000-0000-0000-000000000001.2\",\"name\":\"Couple\",\"price\":2500,"
+    "\"price_words\":\"25.00\xC2\xA0\xE2\x82\xAC for two\"}],\"notes\":[]}]}]";
+
+static bool night_one(void) {
+    return vb_standard() && night_event(1, "2026-12-04 22:00:00", "2026-12-05 06:00:00", "Velvet") != NULL &&
+           night_stage_content();
+}
+
+static void t_a_night_with_one_event_has_all_its_facts(ctest_t *test) {
+    CHECK(test, night_one());
+    CHECK_EQ_STR(test, night_shown("2026-12-04", "2026-12-04 12:00:00"), golden_night);
+}
+
+static void t_an_event_that_has_ended_is_over(ctest_t *test) {
+    CHECK(test, night_one());
+    CHECK(test, night_says("2026-12-04", "2026-12-05 05:59:59", "\"over\":false"));
+    CHECK(test, night_says("2026-12-04", "2026-12-05 06:00:00", "\"over\":true"));
+    CHECK(test, night_says("2026-12-04", "2026-12-05 06:59:59", "\"day_words\":\"Today, Fri 4 Dec\""));
+    CHECK(test, night_says("2026-12-04", "2026-12-05 07:00:00", "\"day_words\":\"Fri 4 Dec\""));
+    CHECK(test, night_says("2026-12-05", "2026-12-04 12:00:00", "\"day_words\":\"Tomorrow, Sat 5 Dec\""));
+}
+
+static void t_two_events_of_an_evening_stand_by_their_start(ctest_t *test) {
+    CHECK(test, night_one());
+    CHECK(test, night_event(2, "2026-12-04 21:00:00", "2026-12-04 23:00:00", "Early") != NULL);
+    const char *shown = night_shown("2026-12-04", "2026-12-04 12:00:00");
+    CHECK(test, calendar_view_kit_holds(shown, "\"count\":2"));
+    CHECK(test, strstr(shown, "\"title\":\"Early\"") < strstr(shown, "\"title\":\"Velvet\""));
+}
+
+static void t_a_start_after_midnight_belongs_to_the_night_before(ctest_t *test) {
+    CHECK(test, vb_standard() && night_event(1, "2026-12-05 01:00:00", "2026-12-05 05:00:00", "Late") != NULL);
+    CHECK(test, night_says("2026-12-04", "2026-12-04 12:00:00", "\"title\":\"Late\""));
+    CHECK(test, night_says("2026-12-05", "2026-12-04 12:00:00", "\"events\":[]"));
+    CHECK(test, night_says("2026-12-05", "2026-12-04 12:00:00", "\"earlier\":\"night:2026-12-04\""));
+}
+
+static bool night_of_state(uint8_t status, uint8_t flags, const char *words) {
+    venue_calendar_entry *entry = vb_standard() ? night_event(1, "2026-12-04 22:00:00", "2026-12-05 06:00:00", "One") : NULL;
+    if (entry == NULL) return false;
+    entry->core.status = status;
+    entry->core.flags = flags;
+    if (calendar_view_vb_publish() != EVTEST_OK) return false;
+    return night_says("2026-12-04", "2026-12-04 12:00:00", words);
+}
+
+static void t_each_state_has_its_word(ctest_t *test) {
+    static const char *const words[NIGHT_STATES] = {
+        "\"state\":\"draft\",\"state_words\":\"Draft, not public\"", "\"state\":\"open\",\"state_words\":\"\"",
+        "\"state\":\"completed\",\"state_words\":\"Over\"", "\"state\":\"cancelled\",\"state_words\":\"Cancelled\"",
+        "\"state\":\"hidden\",\"state_words\":\"Not public\""};
+    for (uint8_t status = 0; status < NIGHT_STATES; status++) CHECK(test, night_of_state(status, 0, words[status]));
+    CHECK(test, night_of_state(9, 0, words[0]));
+}
+
+static void t_cancelled_wins_over_sold_out(ctest_t *test) {
+    CHECK(test, night_of_state(1, 1, "\"state\":\"sold_out\",\"state_words\":\"Sold out\""));
+    CHECK(test, night_of_state(3, 1, "\"state\":\"cancelled\""));
+    CHECK(test, night_of_state(0, 1, "\"state\":\"draft\""));
+}
+
+static void t_a_night_without_an_event_names_the_next_one(ctest_t *test) {
+    CHECK(test, vb_standard() && night_event(1, "2026-12-20 22:00:00", "2026-12-21 04:00:00", "Later") != NULL);
+    const char *shown = night_shown("2026-12-10", "2026-12-04 12:00:00");
+    CHECK(test, calendar_view_kit_holds(shown, "\"count\":0"));
+    CHECK(test, calendar_view_kit_holds(shown, "\"calm\":[{\"text\":\"No event on this night. Next: Later, Sun 20 Dec.\"}]"));
+    CHECK(test, calendar_view_kit_holds(shown, "\"later\":\"night:2026-12-20\""));
+    CHECK(test, calendar_view_kit_holds(shown, "\"earlier\":\"night:2026-12-09\""));
+}
+
+static void t_a_night_with_nothing_after_it_is_only_calm(ctest_t *test) {
+    venue_calendar_entry *entry = NULL;
+    CHECK(test, vb_standard());
+    CHECK(test, (entry = night_event(1, "2026-12-20 22:00:00", "2026-12-21 04:00:00", "Off")) != NULL);
+    entry->core.status = 3;
+    CHECK(test, calendar_view_vb_publish() == EVTEST_OK);
+    const char *shown = night_shown("2026-12-10", "2026-12-04 12:00:00");
+    CHECK(test, calendar_view_kit_holds(shown, "\"calm\":[{\"text\":\"No event on this night.\"}]"));
+    CHECK(test, calendar_view_kit_holds(shown, "\"later\":\"night:2026-12-20\""));
+}
+
+static bool night_around_hidden(uint8_t status) {
+    venue_calendar_entry *entry = vb_standard() ? night_event(1, "2026-12-07 22:00:00", "2026-12-08 04:00:00", "No") : NULL;
+    if (entry == NULL) return false;
+    entry->core.status = status;
+    return calendar_view_vb_publish() == EVTEST_OK &&
+           night_says("2026-12-05", "2026-12-04 12:00:00", "\"later\":\"night:2026-12-06\"");
+}
+
+static void t_the_arrows_pass_over_drafts_and_hidden_nights(ctest_t *test) {
+    CHECK(test, night_around_hidden(0));
+    CHECK(test, night_around_hidden(4));
+    CHECK(test, !night_around_hidden(2));
+}
+
+static void t_the_arrows_reach_sixty_two_nights(ctest_t *test) {
+    CHECK(test, vb_standard() && night_event(1, "2027-02-04 22:00:00", "2027-02-05 04:00:00", "Far") != NULL);
+    CHECK(test, night_says("2026-12-04", "2026-12-04 12:00:00", "\"later\":\"night:2027-02-04\""));
+    CHECK(test, night_says("2026-12-03", "2026-12-04 12:00:00", "\"later\":\"night:2026-12-04\""));
+    CHECK(test, night_says("2027-04-07", "2026-12-04 12:00:00", "\"earlier\":\"night:2027-02-04\""));
+    CHECK(test, night_says("2027-04-08", "2026-12-04 12:00:00", "\"earlier\":\"night:2027-04-07\""));
+}
+
+static void t_new_year_s_night_keeps_its_day_while_it_runs(ctest_t *test) {
+    CHECK(test, vb_standard() && night_event(1, "2026-12-31 22:00:00", "2027-01-01 09:00:00", "New year") != NULL);
+    CHECK(test, night_says("2026-12-31", "2027-01-01 06:59:59", "\"title\":\"New year\""));
+    CHECK(test, night_says("2027-01-01", "2027-01-01 08:00:00", "\"title\":\"New year\""));
+    CHECK(test, night_says("2026-12-31", "2027-01-01 08:00:00", "\"events\":[]"));
+    CHECK(test, night_says("2026-12-31", "2027-01-01 09:00:00", "\"title\":\"New year\""));
+    CHECK(test, night_says("2026-12-30", "2026-12-30 12:00:00", "\"later_words\":\"Thu 31 Dec\""));
+    CHECK(test, night_says("2027-01-02", "2026-12-30 12:00:00", "\"day_words\":\"Sat 2 Jan 2027\""));
+}
+
+static bool night_over_the_change(const char *start, const char *end, const char *date, const char *words) {
+    if (!vb_standard() || night_event(1, start, end, "Change") == NULL) return false;
+    return night_says(date, "2026-12-04 12:00:00", words);
+}
+
+static void t_the_change_of_clocks_moves_no_hour(ctest_t *test) {
+    CHECK(test, night_over_the_change("2027-03-27 22:00:00", "2027-03-28 07:00:00", "2027-03-27",
+                                      "\"time_words\":\"22:00 to 07:00\",\"start\":1320,\"end\":420"));
+    CHECK(test, night_over_the_change("2027-10-30 22:00:00", "2027-10-31 04:00:00", "2027-10-30",
+                                      "\"time_words\":\"22:00 to 04:00\",\"start\":1320,\"end\":240"));
+}
+
+static bool night_asked(int32_t night, bool with_calendar, bool with_scratch) {
+    calendar_view_night_read read = {.calendar = with_calendar ? vb_staged() : NULL,
+                                     .scratch = with_scratch ? &night_scratch : NULL, .night = night};
+    return calendar_view_night_collect(&read, night_reply.place, sizeof night_reply.place, &night_reply.bytes);
+}
+
+static void t_a_question_that_is_not_whole_gives_nothing(ctest_t *test) {
+    CHECK(test, vb_standard() && night_asked(0, true, true) && night_asked(84005, true, true));
+    CHECK(test, !night_asked(-1, true, true) && !night_asked(84006, true, true));
+    CHECK(test, !night_asked(NIGHT_DECEMBER_4, false, true));
+    CHECK(test, !night_asked(NIGHT_DECEMBER_4, true, false));
+    CHECK(test, !calendar_view_night_collect(NULL, night_reply.place, sizeof night_reply.place, &night_reply.bytes));
+}
+
+CTEST_SUITE("calendar_view_night_rows",
+            {"a_night_with_one_event_has_all_its_facts", t_a_night_with_one_event_has_all_its_facts},
+            {"an_event_that_has_ended_is_over", t_an_event_that_has_ended_is_over},
+            {"two_events_of_an_evening_stand_by_their_start", t_two_events_of_an_evening_stand_by_their_start},
+            {"a_start_after_midnight_belongs_to_the_night_before", t_a_start_after_midnight_belongs_to_the_night_before},
+            {"each_state_has_its_word", t_each_state_has_its_word},
+            {"cancelled_wins_over_sold_out", t_cancelled_wins_over_sold_out},
+            {"a_night_without_an_event_names_the_next_one", t_a_night_without_an_event_names_the_next_one},
+            {"a_night_with_nothing_after_it_is_only_calm", t_a_night_with_nothing_after_it_is_only_calm},
+            {"the_arrows_pass_over_drafts_and_hidden_nights", t_the_arrows_pass_over_drafts_and_hidden_nights},
+            {"the_arrows_reach_sixty_two_nights", t_the_arrows_reach_sixty_two_nights},
+            {"new_year_s_night_keeps_its_day_while_it_runs", t_new_year_s_night_keeps_its_day_while_it_runs},
+            {"the_change_of_clocks_moves_no_hour", t_the_change_of_clocks_moves_no_hour},
+            {"a_question_that_is_not_whole_gives_nothing", t_a_question_that_is_not_whole_gives_nothing})

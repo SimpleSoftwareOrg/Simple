@@ -61,6 +61,11 @@ void calendar_view_data_state(rows *builder, const calendar_event_set *core);
 void calendar_view_data_series(rows *builder, const venue_calendar_calendar *calendar, const uint8_t series[16]);
 void calendar_view_data_link(rows *builder, uint8_t key, int64_t day);
 
+core_str_t calendar_view_night_shown(core_str_t text);
+void calendar_view_night_texts(rows *builder, const calendar_view_night_read *read, const venue_calendar_entry *event);
+void calendar_view_night_tickets(rows *builder, const calendar_view_night_read *read, const venue_calendar_entry *event);
+void calendar_view_night_notes(rows *builder, const calendar_view_night_read *read, const venue_calendar_entry *event);
+
 size_t calendar_view_matches(const calendar_view_subject *subject);
 size_t calendar_view_listed_series(const calendar_view_subject *subject);
 void calendar_view_put_json_string(rows *builder, const calendar_view_subject *subject, core_str_t text);
