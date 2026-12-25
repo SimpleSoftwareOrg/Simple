@@ -118,6 +118,18 @@ int32_t guardfiles_line_number_order(const guardfiles_rule *rule, guardfiles_ite
     return order;
 }
 
+guardfiles_answer guardfiles_new_line(const guardfiles_rule *rule, guardfiles_item item) {
+    guardfiles_columns columns = {guardfiles_text_of(item), true};
+    core_str_t column;
+    if (rule->way == GUARDFILES_LINES_OPEN) return GUARDFILES_LOOSER;
+    if (rule->looser == 0) return GUARDFILES_STRICTER;
+    for (uint32_t index = 1; take(&columns, &column); index++) {
+        if (!in_mask(rule->looser, index)) continue;
+        return guardfiles_times_in(rule->looser_words, column) == 0 ? GUARDFILES_STRICTER : GUARDFILES_LOOSER;
+    }
+    return GUARDFILES_NOT_KNOWN;
+}
+
 guardfiles_answer guardfiles_line_pair(const guardfiles_rule *rule, guardfiles_item before, guardfiles_item after) {
     guardfiles_answer answer = GUARDFILES_EQUAL;
     for (uint32_t column = 1; column <= GUARDFILES_COLUMNS; column++) {
