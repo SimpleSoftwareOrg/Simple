@@ -48,6 +48,14 @@ typedef struct view_products_run {
     size_t count;
 } view_products_run;
 
+typedef struct view_products_range {
+    const items_menu *menu;
+    const uint32_t *ids;
+    size_t count;
+    size_t before;
+    size_t rows;
+} view_products_range;
+
 const items_menu *view_products_read_menu(const ev_view *view);
 unsigned char *view_products_emit_call_reply(ev_out *out, const call_reply *event, uint32_t tail_bytes);
 void view_products_on_answered(const ev_view *view, const ev_head *head, const pos_answered_products *event, ev_out *out);
@@ -75,6 +83,8 @@ void view_products_data_put_id_open(rows *builder, uint32_t pos_id, uint32_t key
 void view_products_data_put_sync(rows *builder, const items_view *shown);
 void view_products_data_put_sync_pair(rows *builder, uint8_t sync_key, uint8_t words_key, uint8_t state);
 void view_products_data_put_product_base(rows *builder, const items_menu *menu, const items_view *shown);
+size_t view_products_data_put_changes(rows *builder, const view_products_range *range);
+void view_products_page_row(rows *builder, const view_products_read *read, uint32_t key);
 bool view_products_waits_for_category(const items_change_info *change);
 
 void view_products_fill_list(rows *builder, const void *subject);

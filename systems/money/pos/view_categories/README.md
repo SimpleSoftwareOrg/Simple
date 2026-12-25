@@ -129,6 +129,12 @@ Left out on purpose (no column): stand name and number, tax group, unit, count o
 | `tests/view_categories_*_test.c` | the tests above |
 | `tests/view_categories_model*.c`, `.h`, `tests/view_categories_fuzz.c` | the model and the fuzz target (checks both text and page mode) |
 
+## Reads for the pages of the club
+
+`view_categories_list_collect` fills the categories of a page straight from the state, all of them or the one of `group`;
+`_before` finds the place after the last row a reader has seen. `view_categories_page_table` holds number, link, name, how many
+products are on sale, and the note "Not in the till yet" for a category the till does not have or whose new name waits.
+
 ## Fuzz and mutation check
 
 `view_categories_fuzz` builds a menu (the old fixture with a waiting add, a failed add, category and product changes, a deleted and a

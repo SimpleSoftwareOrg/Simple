@@ -78,6 +78,9 @@ T644b depends on this module. It handles the requests, `change_done`, `change_re
 
 The request, change, done/refused and category input cases go to T644b. The layout and compat cases went to the catalog (T640b).
 
+`items_till_price(menu, key, &cents)` gives the price the till holds now. It is false for a product the till does not have (not in the
+table, or local: made here and not yet told by the till). `items_item_view` differs: it shows the asked price while a change waits.
+
 ## Tests
 
 | Kind | Targets |

@@ -23,6 +23,17 @@ bool items_item_view(const items_menu *menu, uint32_t key, items_view *result) {
     return true;
 }
 
+bool items_till_price(const items_menu *menu, uint32_t key, int32_t *cents) {
+    if (cents == NULL) return false;
+    *cents = 0;
+    if (menu == NULL || key == 0) return false;
+    uint32_t slot = items_item_at(menu, key);
+    if (slot == ITEMS_MISSING) return false;
+    if ((menu->items[slot].flags & POS_FLAG_LOCAL) != 0) return false;
+    *cents = menu->items[slot].price_cents;
+    return true;
+}
+
 static bool listed(const items_view *shown, const items_query *query) {
     if (query == NULL) return shown->sale == ITEMS_SALE_ON;
     if (!query->include_retired && shown->sale != ITEMS_SALE_ON) return false;
