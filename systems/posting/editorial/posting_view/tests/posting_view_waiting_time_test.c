@@ -140,9 +140,9 @@ static void t_waiting_time_leaves_and_words(ctest_t *test) {
     wait_time_check_leaves_row(test, 0u, "1800781200", "2027-01-24 09:00");
     CHECK(test, posting_view_wait_kit_open(&wait_time_bench));
     posting_view_wait_kit_seed_plan(POSTING_VIEW_WAIT_KIT_PLAN_WHOLE_WEEK);
-    wait_time_check_leaves_row(test, 0u, "1800781200",
+    wait_time_check_leaves_row(test, 0u, "1800860400",
                                "2027-01-24 09:00 with the whole week, at the latest 2027-01-25 07:00");
-    wait_time_check_leaves_row(test, 1u, "1800694800",
+    wait_time_check_leaves_row(test, 1u, "1800860400",
                                "2027-01-23 09:00 with the whole week, at the latest 2027-01-25 07:00");
     CHECK(test, posting_view_wait_kit_open(&wait_time_bench));
     posting_view_wait_kit_seed_plan(POSTING_VIEW_WAIT_KIT_PLAN_NO_TIME);

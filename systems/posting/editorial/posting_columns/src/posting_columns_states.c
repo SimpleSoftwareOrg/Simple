@@ -25,6 +25,7 @@ static const face_state posting_columns_state_rows[] = {
     {.word = "waits", .shown = "Waits", .tone = FACE_NEEDED},
     {.word = "switched_off", .shown = "Switched off", .tone = FACE_NEEDED},
     {.word = "quiet_day", .shown = "Quiet day", .tone = FACE_NEEDED},
+    {.word = "gone", .shown = "Gone", .tone = FACE_BROKEN},
 };
 
 static const char *const posting_columns_state_longs[] = {
@@ -49,6 +50,7 @@ static const char *const posting_columns_state_longs[] = {
     "Waits until the older message is settled",
     "The channel is switched off",
     "Its day is a quiet day now",
+    "The message is no longer on the channel",
 };
 
 static const uint8_t posting_columns_group_states[] = {
@@ -83,9 +85,9 @@ static const posting_columns_channel_pair posting_columns_channel_rows[] = {
 };
 
 _Static_assert(sizeof posting_columns_state_rows / sizeof posting_columns_state_rows[0] == POSTING_COLUMNS_STATE_COUNT,
-               "posting_columns_state_rows holds 21 entries");
+               "posting_columns_state_rows holds 22 entries");
 _Static_assert(sizeof posting_columns_state_longs / sizeof posting_columns_state_longs[0] == POSTING_COLUMNS_STATE_COUNT,
-               "posting_columns_state_longs holds 21 entries");
+               "posting_columns_state_longs holds 22 entries");
 _Static_assert(sizeof posting_columns_group_states / sizeof posting_columns_group_states[0] == POSTING_COLUMNS_GROUPS,
                "posting_columns_group_states holds 20 entries");
 _Static_assert(sizeof posting_columns_channel_rows / sizeof posting_columns_channel_rows[0] == POSTING_COLUMNS_CHANNEL_DISABLED,

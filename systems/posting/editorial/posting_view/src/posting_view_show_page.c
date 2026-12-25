@@ -4,32 +4,51 @@
 #include "systems/posting/editorial/posting_view/src/posting_view_internal.h"
 #include "systems/posting/editorial/schedule/schedule_choice.h"
 
-static bool show_pub_is_stopped(const posting_view_facts *facts, const publications_record *rec,
-                                uint8_t group, uint8_t channel) {
-    if (!posting_view_pub_stopped(facts, rec->pub_id)) return false;
-    if (facts->alerts == NULL || !posting_alerts_switched_off(facts->alerts, channel)) return true;
-    if (group == POSTING_VIEW_GROUP_PAUSED || posting_alerts_stop_of(facts->alerts, channel) != NULL) return true;
-    return posting_stops_pause_left_s(&facts->alerts->stops, channel, facts->now_utc) > 0u;
+_Static_assert((int)PUB_MARKS_WORD_STORED == (int)POSTING_PAGE_WORD_STORED &&
+               (int)PUB_MARKS_WORD_WITHDRAWN == (int)POSTING_PAGE_WORD_WITHDRAWN &&
+               (int)PUB_MARKS_WORD_GONE_CHANNEL == (int)POSTING_PAGE_WORD_GONE_CHANNEL &&
+               (int)PUB_MARKS_WORD_GONE_SERVICE == (int)POSTING_PAGE_WORD_GONE_SERVICE &&
+               (int)PUB_MARKS_WORD_TYPED_UNSEEN == (int)POSTING_PAGE_WORD_TYPED_UNSEEN, "word kinds match");
+
+static void show_note_channel(const posting_view_facts *facts, const posts_entry *entry,
+                              posting_page_show_input *input) {
+    const publications_channel *pub_chan = publications_channel_of(facts->pubs, entry->channel);
+    if (pub_chan == NULL || pub_chan->enabled == 0u) input->pub_disabled = 1u;
+    if (facts->alerts == NULL) return;
+    if (posting_alerts_stop_of(facts->alerts, entry->channel) != NULL ||
+        posting_stops_pause_left_s(&facts->alerts->stops, entry->channel, facts->now_utc) > 0u) {
+        input->pub_stopped = 1u;
+    }
 }
 
-static void show_note_pub(const posting_view_facts *facts, const posts_entry *entry,
-                          uint32_t idx, posting_page_show_input *input) {
-    const publications_record *rec = &facts->pubs->records[idx];
-    uint8_t held;
-    if (rec->state == 0u || memcmp(rec->post_id, entry->post_id, EDITORIAL_ID_BYTES) != 0) return;
-    if (input->base.group == 0u && facts->order->pub_waits[idx] != 0u) input->base.group = facts->order->pub_waits[idx];
-    held = posting_view_held_group(facts, rec);
-    if (held == POSTING_VIEW_GROUP_DISABLED) input->pub_disabled = 1u;
-    if (show_pub_is_stopped(facts, rec, held, entry->channel)) input->pub_stopped = 1u;
+static void show_note_cur_pub(const posting_view_facts *facts, const publications_record *cur_pub,
+                              posting_page_show_input *input) {
+    const pub_marks_books books = {.marks = facts->marks, .follow = facts->follow, .pubs = facts->pubs};
+    size_t cur_slot = (size_t)(cur_pub - facts->pubs->records);
+    input->base.group = 0u;
+    input->pub_state = cur_pub->state;
+    input->pub_word_kind = pub_marks_gone_word_kind(&books, cur_pub);
+    if (!posting_view_pub_stopped(facts, cur_pub->pub_id) || cur_slot >= PUBLICATIONS_CAP) return;
+    input->base.group = facts->order->pub_waits[cur_slot];
+    if (input->base.group != POSTING_VIEW_GROUP_DISABLED && input->switched_off == 0u) input->pub_stopped = 1u;
 }
 
 static void show_scan_pubs(const posting_view_facts *facts, const posts_entry *entry,
                            const publications_record *cur_pub, posting_page_show_input *input) {
     size_t post_slot = (size_t)(entry - facts->posts->entries);
-    size_t cur_slot = cur_pub != NULL ? (size_t)(cur_pub - facts->pubs->records) : PUBLICATIONS_CAP;
+    bool sent = entry->state == EDITORIAL_POST_APPROVED_STATE || entry->state == EDITORIAL_POST_SCHEDULED_STATE;
     input->base.group = post_slot < POSTS_CAP ? facts->order->post_waits[post_slot] : 0u;
-    if (input->base.group == 0u && cur_slot < PUBLICATIONS_CAP) input->base.group = facts->order->pub_waits[cur_slot];
-    for (uint32_t idx = 0u; idx < PUBLICATIONS_CAP; idx++) show_note_pub(facts, entry, idx, input);
+    input->pub_state = 0u;
+    show_note_channel(facts, entry, input);
+    if (posting_view_missed(facts, entry) != NULL) {
+        input->base.group = POSTING_VIEW_GROUP_MISSED;
+        return;
+    }
+    if (posting_view_is_old_version(facts, entry)) {
+        input->pub_word_kind = POSTING_PAGE_WORD_OLD_CHANGE;
+        return;
+    }
+    if (sent && cur_pub != NULL) show_note_cur_pub(facts, cur_pub, input);
 }
 
 static void show_fill_event(const posting_view_facts *facts, const posts_entry *entry,
@@ -67,19 +86,28 @@ static void show_get_ticket(const void *raw, uint32_t index, posting_page_ticket
                                     .price = row->price, .per_couple = row->per_couple};
 }
 
+static uint8_t show_place_word(const pub_marks_books *books, const publications_channel_view *item,
+                               const publications_record *rec) {
+    uint8_t kind = pub_marks_pub_word_kind(books, item);
+    return kind == PUB_MARKS_WORD_STORED ? pub_marks_gone_word_kind(books, rec) : kind;
+}
+
 static void show_get_place(const void *raw, uint32_t index, posting_page_show_place *place) {
     const posting_view_ctx *ctx = raw;
     const posting_view_facts *facts = &ctx->facts;
+    const pub_marks_books books = {.marks = facts->marks, .follow = facts->follow, .pubs = facts->pubs};
     const publications_channel_view *pub_view = &ctx->scratch->pub_views[index];
     const publications_record *rec = publications_by_id(facts->pubs, pub_view->pub_id);
     size_t slot = rec != NULL ? (size_t)(rec - facts->pubs->records) : PUBLICATIONS_CAP;
+    bool stopped = posting_view_pub_stopped(facts, pub_view->pub_id);
     *place = (posting_page_show_place){.channel_name = post_names_channel(facts->drafting, pub_view->channel),
                                        .address = pub_view->url,
                                        .since = rec != NULL ? posting_view_utc(rec->changed_us) : 0,
                                        .version = pub_view->revision,
                                        .channel = pub_view->channel,
-                                       .group = slot < PUBLICATIONS_CAP ? facts->order->pub_waits[slot] : 0u,
-                                       .pub_state = pub_view->state};
+                                       .group = stopped && slot < PUBLICATIONS_CAP ? facts->order->pub_waits[slot] : 0u,
+                                       .pub_state = pub_view->state,
+                                       .word_kind = stopped ? 0u : show_place_word(&books, pub_view, rec)};
     memcpy(place->pub_id, pub_view->pub_id, EDITORIAL_ID_BYTES);
 }
 

@@ -40,6 +40,8 @@ bool posting_page_pub_parse_head(core_str_t line, uint8_t pub_id[EDITORIAL_ID_BY
 bool posting_page_said_check_part(const posting_columns_show *show, uint8_t target, core_str_t body);
 bool posting_page_said_check_fact(const posting_page_said_context *ctx, uint8_t fact,
                                   core_str_t line, core_str_t body);
+bool posting_page_said_starts(core_str_t text, const char *prefix);
+core_str_t posting_page_find_cannot(const posting_view_buf *sheet);
 void posting_page_fill_show_no_work(rows *builder, const posting_page_show_source *src);
 uint32_t posting_page_measure_show(const posting_columns_show *show);
 

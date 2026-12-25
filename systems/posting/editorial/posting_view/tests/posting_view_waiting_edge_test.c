@@ -257,8 +257,10 @@ static void t_waiting_edge_hostile_and_no_destination(ctest_t *test) {
     CHECK(test, rows_data_next(&data, &cursor.place));
     wait_edge_expect_cell(test, &cursor, "title", " do=x reason=y\x01\x7f");
     wait_edge_expect_cell(test, &cursor, "channel", "My chan");
-    wait_edge_expect_cell(test, &cursor, "needs", "Waits for a yes");
-    wait_edge_expect_cell(test, &cursor, "step", NULL);
+    wait_edge_expect_cell(test, &cursor, "needs",
+                          "the server's list of posts is full and does not hold this one, so Simple can neither send it"
+                          " nor change or delete it. If it is online, correct or delete it there by hand.");
+    wait_edge_expect_cell(test, &cursor, "step", "If it is online, correct or delete it there by hand.");
     CHECK_EQ_U64(test, wait_edge_cell(&data, cursor.place, "beginning").len, 243u);
     CHECK_EQ_I64(test, (int64_t)wait_edge_cell(&data, cursor.place, "night").len, 5);
 }

@@ -174,9 +174,10 @@ static void t_view_said_exact_cannot_go_out(ctest_t *test) {
     view_said_seed(test, SHOW_KIT_DRAFT_READY);
     view_said_kit_apply(VIEW_SAID_CHANGE_EVENT_CANCELLED);
     CHECK(test, view_said_oracle_render(&view_said_bench, &arena, &info));
-    CHECK(test, view_said_oracle_has_note(&info, "cannot_go_out",
-                                          "cannot go out: the event was cancelled. Nothing goes out for it. "
-                                          "If a post is still live, call withdraw to take it down."));
+    CHECK(test, core_str_eq(view_said_oracle_cell(&info, "needs"),
+                            core_str_from_cstr("the event was cancelled. Nothing goes out for it. "
+                                               "If a post is still live, call withdraw to take it down.")));
+    CHECK(test, !view_said_oracle_has_note_prefix(&info, "cannot_go_out", "cannot go out: "));
 }
 
 static void t_view_said_exact_cut_fields(ctest_t *test) {

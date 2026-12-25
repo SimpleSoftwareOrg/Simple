@@ -200,6 +200,12 @@ static bool view_said_or_check_line(const view_said_row_info *info, core_str_t l
         view_said_or_eq(line, "publications:")) {
         return true;
     }
+    if (view_said_or_starts(line, "cannot go out: ")) {
+        core_str_t body = {line.ptr + 15u, line.len - 15u};
+        if (core_str_eq(view_said_oracle_cell(info, "needs"), body) && !view_said_or_in_notes(info, line)) {
+            return true;
+        }
+    }
     covered = view_said_or_in_notes(info, line) || view_said_or_match_part(info, line) ||
               view_said_or_match_fact(info, line);
     return covered || (info->unread & POSTING_COLUMNS_UNREAD_SENTENCE) != 0u;

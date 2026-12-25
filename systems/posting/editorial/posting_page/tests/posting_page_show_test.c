@@ -375,6 +375,108 @@ static void t_show_page_channel_pairs(ctest_t *test) {
     CHECK_EQ_U64(test, show_page_built.channel_state, 5u);
 }
 
+static char show_page_ticket_name_buf[260];
+
+static void show_page_price_at_len(ctest_t *test, size_t name_len, size_t want_len, uint32_t want_unread) {
+    posting_page_show_input input;
+    show_page_reset();
+    show_page_base_input(&input);
+    show_page_room.ticket_cap = 300u;
+    show_page_room.ticket = show_page_long_part;
+    memset(show_page_ticket_name_buf, 'T', name_len);
+    show_page_ticket_name_buf[name_len] = '\0';
+    show_page_tickets[0] = (posting_page_ticket){
+        .name_en = {show_page_ticket_name_buf, name_len}, .price = 1000};
+    input.tickets = show_page_tickets;
+    input.ticket_count = 1u;
+    show_page_build_with_hash(&input);
+    CHECK_EQ_U64(test, show_page_built.prices.len, want_len);
+    CHECK_EQ_U64(test, show_page_built.unread & 32u, want_unread);
+}
+
+static void t_show_page_price_limits_255_256_257(ctest_t *test) {
+    posting_page_show_input input;
+    show_page_price_at_len(test, 244u, 255u, 0u);
+    show_page_price_at_len(test, 245u, 10u, 32u);
+    show_page_price_at_len(test, 246u, 10u, 32u);
+    show_page_reset();
+    show_page_base_input(&input);
+    input.tickets = NULL;
+    input.ticket_count = 2u;
+    show_page_build_with_hash(&input);
+    CHECK_EQ_U64(test, show_page_built.prices.len, 0u);
+    CHECK_EQ_U64(test, show_page_built.unread & 32u, 32u);
+    input.ticket_count = 0u;
+    show_page_build_with_hash(&input);
+    CHECK_EQ_U64(test, show_page_built.prices.len, 0u);
+    CHECK_EQ_U64(test, show_page_built.unread & 32u, 0u);
+}
+
+static void t_show_page_price_note_forms(ctest_t *test) {
+    static const char *const hits[] = {
+        "10\xe2\x82\xac", "10 \xe2\x82\xac", "\xe2\x82\xac\x31\x30", "\xe2\x82\xac 10",
+        "10EUR", "10 eur", "EUR 10", "10euro", "Euro 5", "5BGN", "5 bgn", "5\xd0\xbb\xd0\xb2", "\xd0\xbb\xd0\xb2 5"};
+    static const char *const misses[] = {
+        "10  \xe2\x82\xac", "10  EUR", "10\tEUR", "EUR", "2027", "no price here", ""};
+    posting_view_buf sheet = {.data = show_page_row_text, .cap = sizeof show_page_row_text};
+    posting_page_said_out out = {.notes = show_page_work.notes, .note_ids = show_page_work.note_ids[0],
+                                 .note_id_cap = POSTING_PAGE_NOTE_ID_BYTES, .note_cap = POSTING_PAGE_NOTES_MAX};
+    posting_page_said_context ctx = {.show = &show_page_built};
+    show_page_reset();
+    show_page_built = (posting_columns_show){0};
+    for (size_t idx = 0u; idx < sizeof hits / sizeof hits[0]; idx++) {
+        show_page_built.text = core_str_from_cstr(hits[idx]);
+        posting_page_said_walk(&sheet, &ctx, &out);
+        CHECK_EQ_U64(test, out.note_count, 1u);
+        CHECK_EQ_STR(test, out.notes[0].note_id.ptr, "price");
+        CHECK_EQ_STR(test, out.notes[0].text.ptr, "price: the text names an amount, the calendar has no prices");
+    }
+    for (size_t idx = 0u; idx < sizeof misses / sizeof misses[0]; idx++) {
+        show_page_built.text = core_str_from_cstr(misses[idx]);
+        posting_page_said_walk(&sheet, &ctx, &out);
+        CHECK_EQ_U64(test, out.note_count, 0u);
+    }
+}
+
+static void t_show_page_test_account_on_and_off(ctest_t *test) {
+    posting_page_show_input input;
+    show_page_reset();
+    show_page_base_input(&input);
+    CHECK(test, posting_route_take_account(&show_page_content.places, 1u, EDITORIAL_ACCOUNT_TEST));
+    show_page_build_with_hash(&input);
+    CHECK_EQ_U64(test, show_page_built.item.test, 1u);
+    CHECK_EQ_U64(test, show_page_built.channel_state, 1u);
+    input.switched_off = 1u;
+    show_page_build_with_hash(&input);
+    CHECK_EQ_U64(test, show_page_built.item.test, 1u);
+    CHECK_EQ_U64(test, show_page_built.channel_state, 2u);
+    input.deed_kind = APPROVAL_WORDS_DOES_NOTHING;
+    show_page_build_with_hash(&input);
+    CHECK_EQ_U64(test, show_page_built.deed, POSTING_COLUMNS_DEED_BY_HAND);
+    CHECK_EQ_U64(test, show_page_built.deed, 3u);
+}
+
+static void t_show_page_hostile_amount_scan(ctest_t *test) {
+    posting_view_buf sheet = {.data = show_page_row_text, .cap = sizeof show_page_row_text};
+    posting_page_said_out out = {.notes = show_page_work.notes, .note_ids = show_page_work.note_ids[0],
+                                 .note_id_cap = POSTING_PAGE_NOTE_ID_BYTES, .note_cap = POSTING_PAGE_NOTES_MAX};
+    posting_page_said_context ctx = {.show = &show_page_built};
+    show_page_reset();
+    show_page_built = (posting_columns_show){0};
+    memset(show_page_text, '1', 8192u);
+    show_page_built.text = (core_str_t){show_page_text, 8192u};
+    posting_page_said_walk(&sheet, &ctx, &out);
+    CHECK_EQ_U64(test, out.note_count, 0u);
+    memset(show_page_text, ' ', 8192u);
+    show_page_text[0] = '1';
+    show_page_text[8191] = 'E';
+    posting_page_said_walk(&sheet, &ctx, &out);
+    CHECK_EQ_U64(test, out.note_count, 0u);
+    for (size_t pos = 0u; pos + 3u <= 8192u; pos += 3u) memcpy(show_page_text + pos, "eur", 3u);
+    posting_page_said_walk(&sheet, &ctx, &out);
+    CHECK_EQ_U64(test, out.note_count, 0u);
+}
+
 CTEST_SUITE("posting_page_show",
             {"state_tables", t_show_page_state_tables},
             {"prices_format_and_cut", t_show_page_prices_format_and_cut},
@@ -385,4 +487,8 @@ CTEST_SUITE("posting_page_show",
             {"deeds", t_show_page_deeds},
             {"channel_states", t_show_page_channel_states},
             {"channel_disabled_pub", t_show_page_channel_disabled_pub},
-            {"channel_pairs", t_show_page_channel_pairs})
+            {"channel_pairs", t_show_page_channel_pairs},
+            {"price_limits_255_256_257", t_show_page_price_limits_255_256_257},
+            {"price_note_forms", t_show_page_price_note_forms},
+            {"test_account_on_and_off", t_show_page_test_account_on_and_off},
+            {"hostile_amount_scan", t_show_page_hostile_amount_scan})

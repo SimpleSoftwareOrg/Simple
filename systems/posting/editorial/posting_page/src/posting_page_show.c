@@ -28,8 +28,20 @@ uint8_t posting_page_state_of_post(uint8_t post_state, size_t text_len) {
     return POSTING_COLUMNS_STATE_NONE;
 }
 
+static uint8_t posting_page_state_of_word(uint8_t word_kind) {
+    if (word_kind == POSTING_PAGE_WORD_WITHDRAWN) return POSTING_COLUMNS_STATE_TAKEN_BACK;
+    if (word_kind == POSTING_PAGE_WORD_GONE_CHANNEL || word_kind == POSTING_PAGE_WORD_GONE_SERVICE) {
+        return POSTING_COLUMNS_STATE_GONE;
+    }
+    if (word_kind == POSTING_PAGE_WORD_TYPED_UNSEEN) return POSTING_COLUMNS_STATE_NOT_SURE;
+    if (word_kind == POSTING_PAGE_WORD_OLD_CHANGE) return POSTING_COLUMNS_STATE_NOT_SENT;
+    return POSTING_COLUMNS_STATE_NONE;
+}
+
 static uint8_t posting_page_show_state(const posting_page_show_input *input) {
-    uint8_t state = posting_columns_state_of_group(input->base.group);
+    uint8_t state = posting_page_state_of_word(input->pub_word_kind);
+    if (state != POSTING_COLUMNS_STATE_NONE) return state;
+    state = posting_columns_state_of_group(input->base.group);
     if (state != POSTING_COLUMNS_STATE_NONE) return state;
     state = posting_page_state_of_pub(input->pub_state);
     if (state != POSTING_COLUMNS_STATE_NONE) return state;
@@ -41,7 +53,7 @@ static uint8_t posting_page_deed_of(uint8_t will_kind) {
         return POSTING_COLUMNS_DEED_NEW;
     }
     if (will_kind == APPROVAL_WORDS_CHANGES) return POSTING_COLUMNS_DEED_CHANGE;
-    if (will_kind == APPROVAL_WORDS_DOES_NOTHING) return POSTING_COLUMNS_DEED_WAIT;
+    if (will_kind == APPROVAL_WORDS_DOES_NOTHING) return POSTING_COLUMNS_DEED_BY_HAND;
     return POSTING_COLUMNS_DEED_NONE;
 }
 
@@ -87,9 +99,20 @@ static void posting_page_put_more_tickets(core_buf_t *out, uint32_t remaining) {
     core_buf_put_str(out, core_str_from_cstr(" more"));
 }
 
+static bool posting_page_ticket_fits(const core_buf_t *out, size_t sep, size_t one_len, size_t keep) {
+    size_t usable = out->cap > 0u ? out->cap - 1u : 0u;
+    size_t avail = out->len < usable ? usable - out->len : 0u;
+    if (one_len == 0u || sep > avail || one_len > avail - sep) return false;
+    return keep <= avail - sep - one_len;
+}
+
+static uint32_t posting_page_ticket_cap(uint32_t count) {
+    return count <= POSTING_PAGE_TICKETS_MAX ? count : POSTING_PAGE_TICKETS_MAX;
+}
+
 static bool posting_page_append_ticket(const posting_page_show_input *input, uint32_t index,
                                        posting_page_show_room *room, core_buf_t *out) {
-    uint32_t total = input->ticket_count <= POSTING_PAGE_TICKETS_MAX ? input->ticket_count : POSTING_PAGE_TICKETS_MAX;
+    uint32_t total = posting_page_ticket_cap(input->ticket_count);
     posting_page_ticket local_ticket = {0};
     const posting_page_ticket *ticket = &local_ticket;
     core_str_t one;
@@ -99,25 +122,40 @@ static bool posting_page_append_ticket(const posting_page_show_input *input, uin
     else if (input->tickets != NULL) ticket = &input->tickets[index];
     one = posting_page_format_ticket(ticket, (size_t)index + 1u, input->base.base_offset_s, room);
     if (index + 1u < total) keep = posting_page_more_bytes(out->len + sep + one.len, total - index - 1u);
-    if (one.len == 0u || sep + one.len + keep > room->prices_cap - out->len) return false;
+    if (!posting_page_ticket_fits(out, sep, one.len, keep)) return false;
     if (sep > 0u) core_buf_put_str(out, core_str_from_cstr("; "));
     core_buf_put_str(out, one);
     return true;
 }
 
-static core_str_t posting_page_build_prices(const posting_page_show_input *input, posting_page_show_room *room) {
-    core_buf_t out;
-    uint32_t total = input->ticket_count <= POSTING_PAGE_TICKETS_MAX ? input->ticket_count : POSTING_PAGE_TICKETS_MAX;
+static uint32_t posting_page_fill_tickets(const posting_page_show_input *input, posting_page_show_room *room,
+                                          uint32_t total, core_buf_t *out) {
     uint32_t written = 0u;
-    if (input->has_event == 0u || (input->tickets == NULL && room->get_ticket == NULL) || total == 0u) {
+    for (uint32_t index = 0u; index < total; index++) {
+        if (!posting_page_append_ticket(input, index, room, out)) break;
+        written += 1u;
+    }
+    return written;
+}
+
+static core_str_t posting_page_build_prices(const posting_page_show_input *input, posting_page_show_room *room,
+                                            uint8_t *cut) {
+    core_buf_t out;
+    uint32_t total = posting_page_ticket_cap(input->ticket_count);
+    uint32_t written;
+    *cut = input->ticket_count > POSTING_PAGE_TICKETS_MAX ? 1u : 0u;
+    if (input->has_event == 0u || input->ticket_count == 0u) return (core_str_t){NULL, 0u};
+    if (input->tickets == NULL && room->get_ticket == NULL) {
+        *cut = 1u;
         return (core_str_t){NULL, 0u};
     }
     (void)core_buf_init(&out, room->prices, room->prices_cap);
-    for (uint32_t index = 0u; index < total; index++) {
-        if (!posting_page_append_ticket(input, index, room, &out)) break;
-        written += 1u;
+    written = posting_page_fill_tickets(input, room, total, &out);
+    if (written < total) {
+        *cut = 1u;
+        posting_page_put_more_tickets(&out, total - written);
     }
-    if (written < total) posting_page_put_more_tickets(&out, total - written);
+    if (out.overflow) *cut = 1u;
     return out.overflow ? (core_str_t){NULL, 0u} : core_buf_str(&out);
 }
 
@@ -156,6 +194,7 @@ static uint32_t posting_page_show_unread(const posting_page_show_input *input, c
 static void posting_page_put_sheet_parts(const posting_view_buf *sheet, posting_columns_show *show) {
     show->state_says = posting_view_buf_part_of(sheet, POSTING_PART_STATE);
     show->item.needs = posting_view_buf_part_of(sheet, POSTING_PART_REASON);
+    if (show->item.needs.len == 0u) show->item.needs = posting_page_find_cannot(sheet);
     show->item.step = posting_view_buf_part_of(sheet, POSTING_PART_DO);
     show->goes_to = posting_view_buf_part_of(sheet, POSTING_PART_PLACE);
     show->button = posting_view_buf_part_of(sheet, POSTING_PART_BUTTON);
@@ -214,7 +253,8 @@ static void posting_page_build_one_place(const posting_page_show_input *input, u
     char *chan_dst = room->place_chan + (size_t)index * room->place_chan_cap;
     if (room->get_place != NULL) room->get_place(room->place_ctx, index, &local_place);
     else if (input->places != NULL) src = &input->places[index];
-    state = posting_columns_state_of_group(src->group);
+    state = posting_page_state_of_word(src->word_kind);
+    if (state == POSTING_COLUMNS_STATE_NONE) state = posting_columns_state_of_group(src->group);
     *dest = (posting_columns_place){.has_item_id = 1u, .since = src->since,
                                     .address = src->address, .version = src->version};
     memcpy(dest->item_id, src->pub_id, EDITORIAL_ID_BYTES);
@@ -233,18 +273,13 @@ static const posting_content_channel *posting_page_known_channel(const posting_p
     return chan->has_desc == 0u && chan->has_set == 0u ? NULL : chan;
 }
 
-static bool posting_page_is_channel_off(const posting_page_show_input *input) {
-    if (input->switched_off != 0u) return true;
-    return posting_route_account_of(&input->base.content->places, input->base.channel) == EDITORIAL_ACCOUNT_TEST;
-}
-
 static uint8_t posting_page_channel_state_of(const posting_page_show_input *input) {
     const posting_content_channel *chan = posting_page_known_channel(input);
     if (chan == NULL) return 0u;
     if (chan->enabled == 0u || input->pub_disabled != 0u) return POSTING_COLUMNS_CHANNEL_DISABLED;
     if (posting_content_by_hand(input->base.content, input->base.channel)) return POSTING_COLUMNS_CHANNEL_BY_HAND;
     if (input->pub_stopped != 0u) return POSTING_COLUMNS_CHANNEL_STOPPED;
-    return posting_page_is_channel_off(input) ? POSTING_COLUMNS_CHANNEL_OFF : POSTING_COLUMNS_CHANNEL_ON;
+    return input->switched_off != 0u ? POSTING_COLUMNS_CHANNEL_OFF : POSTING_COLUMNS_CHANNEL_ON;
 }
 
 static uint8_t posting_page_can_delete_of(const posting_page_show_input *input) {
@@ -256,30 +291,33 @@ static uint8_t posting_page_can_delete_of(const posting_page_show_input *input) 
     return chan->has_desc != 0u && (chan->desc.flags & EDITORIAL_CHAN_CAN_DELETE) != 0u ? 1u : 0u;
 }
 
-static void posting_page_put_show_event(const posting_page_show_input *input, posting_page_show_room *room,
-                                        posting_columns_show *show) {
+static uint8_t posting_page_put_show_event(const posting_page_show_input *input, posting_page_show_room *room,
+                                           posting_columns_show *show) {
+    uint8_t prices_cut = 0u;
     if (input->base.event_id != NULL) {
         show->has_event_id = 1u;
         memcpy(show->event_id, input->base.event_id, EDITORIAL_ID_BYTES);
     }
     show->revision = input->revision;
-    if (input->has_event == 0u) return;
+    if (input->has_event == 0u) return 0u;
     show->has_day = input->has_day;
     show->day = input->day;
     show->starts = input->base.event_start_utc;
     show->ends = input->event_end_utc;
-    show->prices = posting_page_build_prices(input, room);
+    show->prices = posting_page_build_prices(input, room, &prices_cut);
+    return prices_cut;
 }
 
 static void posting_page_put_show_body(const posting_page_show_input *input, const posting_view_buf *sheet,
                                        posting_page_show_room *room, posting_columns_show *show) {
-    posting_page_put_show_event(input, room, show);
+    uint8_t prices_cut = posting_page_put_show_event(input, room, show);
     posting_page_put_sheet_parts(sheet, show);
     show->deed = posting_page_deed_of(input->deed_kind);
     show->text = input->base.text;
     show->channel_state = posting_page_channel_state_of(input);
     show->can_delete = posting_page_can_delete_of(input);
     show->unread = posting_page_show_unread(input, sheet, show);
+    if (prices_cut != 0u) show->unread |= POSTING_COLUMNS_UNREAD_PRICES;
 }
 
 static void posting_page_set_show_counts(const posting_page_show_input *input, posting_page_show_room *room) {
