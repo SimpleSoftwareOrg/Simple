@@ -212,6 +212,12 @@ class ScreenblocksTest(unittest.TestCase):
         code, said = self.club.run("write")
         self.assertEqual((code, said.count("\n")), (2, 1))
 
+    def test_a_number_that_stands_twice_is_refused(self):
+        for line in ("block shelf 1 atlas\n", "block shelf 2 books\n"):
+            for path in (screenblocks.LOCK, screenblocks.HELD):
+                self.club.put(path, FAMILIES + "block shelf 1 books\n" + line)
+            self.refused("a number or name that stands twice")
+
     def commit(self):
         git(self.club.root, "add", "-A")
         git(self.club.root, "commit", "-q", "-m", "step")
