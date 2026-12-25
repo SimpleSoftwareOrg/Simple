@@ -1,0 +1,7 @@
+lakenames	1	demo
+kind	1	4096	kiosk	kiosk.desk	desk.ask	internal	16	text	32	0	systems/demo_kiosk/desk/catalog
+field	request	u32	0	1	plain
+field	counter	u32	4	1	plain
+field	amount	i32	8	1	plain
+field	label_bytes	u16	12	1	part
+field	reserved	u8	14	2	reserved
