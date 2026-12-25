@@ -50,7 +50,7 @@ c_test(name = "blockpage_lists_test", srcs = ["tests/blockpage_lists_test.c"], d
 
 c_test(name = "blockpage_send_test", srcs = ["tests/blockpage_send_test.c"], deps = [":kit"])
 
-c_test(name = "blockpage_room_test", srcs = ["tests/blockpage_room_test.c"], deps = [":kit", "//lib/view/screenframe:page_kit"])
+c_test(name = "blockpage_room_test", srcs = ["tests/blockpage_room_test.c"], deps = [":kit", "//lib/view/screendoc:kit", "//lib/view/screenframe:page_kit"])
 
 c_test(name = "blockpage_menu_test", srcs = ["tests/blockpage_menu_test.c"], deps = [":kit", "//lib/view/screendoc:kit"])
 

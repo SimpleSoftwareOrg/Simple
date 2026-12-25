@@ -60,6 +60,7 @@ Two things change it on purpose: a list that begins later (`before`, `gone`) and
 | the text of a page | `BLOCKPAGE_TEXT_BYTES`: 64,512 |
 | rows of one list | 40; 3 at least before a block folds |
 | everything the renderer counts | `screenframe_room_enough` |
+| drawn parts | 380, **each row with all its parts**: a row of 11 parts leaves room for 30 rows |
 
 The bytes of the one message are what fills first: about 100 for every value and about 250 for every part, so twelve blocks with a list each come down
 to a few rows, and one document of 77 parts takes more than a third of a page.
@@ -103,7 +104,7 @@ What a button inside a block sends is judged by `screendoc`. At most one button 
 | `blockpage_test` | twelve blocks and thirteen, order, the stamp, a block that fails, names, titles, lines, states |
 | `blockpage_lists_test` | more rows, a later start, pictures, notes |
 | `blockpage_send_test` | the three ways to send a page, 512 parts and 513 |
-| `blockpage_room_test` | twelve full lists, folding, the first block |
+| `blockpage_room_test` | twelve full lists, folding, the first block, drawn parts with their rows |
 | `blockpage_menu_test` | bar and side at 320, 359, 360, 390, 599, 600 and 1280, the head, one filled button |
 | `blockpage_body_test` | a finished body and what it may not name |
 | `blockpage_fuzz` | parts, data and address of a body from any bytes |

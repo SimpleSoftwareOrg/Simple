@@ -2,9 +2,10 @@
 
 #include "ctest/ctest.h"
 #include "lib/view/blockpage/tests/blockpage_kit.h"
+#include "lib/view/screendoc/tests/screendoc_kit.h"
 #include "lib/view/screenframe/tests/screenframe_page_kit.h"
 
-enum { ROOM_ROWS = 40 };
+enum { ROOM_ROWS = 40, ROOM_DRAWN_ROWS = 30 };
 
 static core_str_t room_str(const char *words) {
     return core_str_from_cstr(words);
@@ -67,6 +68,23 @@ static void t_large_documents_fold_from_the_end(ctest_t *test) {
     CHECK(test, blockpage_kit_part(kit, "_b12__line") != NULL);
 }
 
+static void t_drawn_parts_are_counted_with_their_rows(ctest_t *test) {
+    static const char parts[] =
+        "{\"id\":\"root\",\"component\":\"Column\",\"children\":{\"path\":\"/nights/rows\",\"componentId\":\"night\"}},"
+        "{\"id\":\"night\",\"component\":\"Column\",\"children\":[\"name\",\"one\",\"two\",\"three\",\"four\",\"five\",\"six\",\"seven\",\"eight\",\"nine\"]},"
+        "{\"id\":\"name\",\"component\":\"Text\",\"juiVerbatim\":true,\"text\":{\"@path\":\"title\"}},"
+        "{\"id\":\"one\",\"component\":\"Divider\"},{\"id\":\"two\",\"component\":\"Divider\"},{\"id\":\"three\",\"component\":\"Divider\"},"
+        "{\"id\":\"four\",\"component\":\"Divider\"},{\"id\":\"five\",\"component\":\"Divider\"},{\"id\":\"six\",\"component\":\"Divider\"},"
+        "{\"id\":\"seven\",\"component\":\"Divider\"},{\"id\":\"eight\",\"component\":\"Divider\"},{\"id\":\"nine\",\"component\":\"Divider\"}";
+    blockpage_kit *kit = blockpage_kit_begin(1);
+    kit->documents[0] = screendoc_kit_small("\"nights\":{\"read\":\"diary.upcoming\"}", parts);
+    kit->unit = "{\"id\":\"n#\",\"title\":\"Night #\"}";
+    kit->count = ROOM_ROWS;
+    CHECK(test, blockpage_kit_write(kit));
+    CHECK_EQ_U64(test, json_len(blockpage_kit_at(kit, "b1/nights/rows")), ROOM_DRAWN_ROWS);
+    CHECK(test, blockpage_kit_build()->room.components < 100);
+}
+
 static uint32_t room_turns(uint32_t count) {
     blockpage_kit *kit = blockpage_kit_begin(9);
     kit->count = count;
@@ -89,4 +107,5 @@ CTEST_SUITE("blockpage_room", {"twelve_full_lists_give_a_page", t_twelve_full_li
             {"long_rows_are_cut_and_the_last_blocks_fold", t_long_rows_are_cut_and_the_last_blocks_fold},
             {"the_first_block_is_never_folded", t_the_first_block_is_never_folded},
             {"large_documents_fold_from_the_end", t_large_documents_fold_from_the_end},
+            {"drawn_parts_are_counted_with_their_rows", t_drawn_parts_are_counted_with_their_rows},
             {"a_page_that_is_full_to_the_last_value_stands", t_a_page_that_is_full_to_the_last_value_stands})
