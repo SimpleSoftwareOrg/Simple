@@ -26,6 +26,11 @@ name = "fleet"
 root = "apps/fleet"
 systems = ["systems/fleet"]
 
+[[application]]
+name = "door"
+root = "apps/door"
+systems = ["systems/access"]
+
 [libraries]
 module_may_use = ["lib/rt/evcontract", "lib/rt/evdecl", "lib/base/core", "lib/fmt", "lib/ds", "lib/view",
                   "lib/mod/*/catalog"]
