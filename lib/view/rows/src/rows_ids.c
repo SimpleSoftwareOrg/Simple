@@ -33,7 +33,7 @@ static core_str_t rows_id_at(const rows_ids *ids, uint32_t start, char digits[RO
     return rows_data_text(ids->data, (rows_place){start, ids->data->bytes}, core_str_from_cstr("id"), digits);
 }
 
-static bool rows_id_plain(core_str_t text) {
+bool rows_id_plain(core_str_t text) {
     if (text.len == 0 || text.len > ROWS_ID_MAX) return false;
     for (size_t position = 0; position < text.len; position++) {
         unsigned char byte = (unsigned char)text.ptr[position];

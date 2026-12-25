@@ -5,8 +5,6 @@
 #include "lib/view/rows/rows.h"
 #include "lib/view/rows/src/rows_internal.h"
 
-static const uint64_t rows_exact_max = 9007199254740991u;
-
 typedef struct rows_level {
     rows_place place;
     uint32_t cursor;
@@ -24,7 +22,7 @@ typedef struct rows_pen {
     bool failed;
 } rows_pen;
 
-static bool rows_letters_good(core_str_t text) {
+bool rows_letters_good(core_str_t text) {
     size_t place = 0;
     if (text.ptr == NULL) return text.len == 0;
     while (place < text.len) {
@@ -57,13 +55,8 @@ static void rows_write_clean(rows_pen *pen, uint8_t kind, core_str_t text, core_
     core_str_t clean = pen->words->broken;
     if (rows_letters_good(text)) clean = pen->words->shown(pen->words->context, kind, text);
     bool kept = rows_letters_good(clean) && (kind == ROWS_COLUMN_WORDS || core_str_eq(clean, raw));
+    if (kind == ROWS_COLUMN_LINK) kept = kept && rows_link_sound(raw);
     json_w_string(pen->writer, kept ? clean : pen->words->broken);
-}
-
-static bool rows_item_exact(const rows_item *item) {
-    bool negative = item->tag == ROWS_TAG_SIGNED && (item->value >> 63u) != 0;
-    uint64_t magnitude = negative ? 0u - item->value : item->value;
-    return item->tag != ROWS_TAG_CENTS && magnitude <= rows_exact_max;
 }
 
 static void rows_write_number(rows_pen *pen, uint8_t kind, const rows_item *item) {
@@ -71,7 +64,9 @@ static void rows_write_number(rows_pen *pen, uint8_t kind, const rows_item *item
     core_str_t text = {digits, rows_number_text(rows_item_number_tag(item), item->value, digits)};
     if (kind == ROWS_COLUMN_SWITCH) {
         json_w_bool(pen->writer, item->value != 0);
-    } else if (kind != ROWS_COLUMN_WORDS && rows_item_exact(item)) {
+    } else if (kind >= ROWS_COLUMN_NUMBER) {
+        rows_kind_write(pen->words, kind, item, pen->writer);
+    } else if (kind != ROWS_COLUMN_WORDS && rows_item_number_tag(item) != ROWS_TAG_CENTS && rows_item_exact(item)) {
         json_w_number_text(pen->writer, text);
     } else {
         rows_write_clean(pen, kind, text, text);
@@ -80,10 +75,10 @@ static void rows_write_number(rows_pen *pen, uint8_t kind, const rows_item *item
 
 static void rows_write_cell(rows_pen *pen, const rows_field *column, const rows_item *item) {
     json_w_key(pen->writer, core_str_from_cstr(column->name));
-    if (item->payload == NULL) {
-        rows_write_number(pen, column->kind, item);
-    } else if (column->kind == ROWS_COLUMN_SWITCH) {
+    if (!rows_kind_takes(column->kind, item)) {
         pen->failed = true;
+    } else if (item->payload == NULL) {
+        rows_write_number(pen, column->kind, item);
     } else {
         core_str_t raw = {(const char *)item->payload, item->length};
         rows_write_clean(pen, column->kind, rows_masked_text(pen, item), raw);
