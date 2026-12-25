@@ -17,7 +17,7 @@ Design sources: [docs/posting/records.md](../../../../docs/posting/records.md) a
 | `schedule_fold` | Folds one stored `editorial.*` event into `schedule_state`. |
 | `schedule_fold_tick` | Folds a `clock.tick` and its UTC step time, ignoring `INT64_MIN`. |
 | `schedule_fold_wake` | Tracks pending relative wake seconds via `clockwake_fold`. |
-| `schedule_channel_mode` and the fold of a channel | The mode is the one that counts (`shared/posting_channel_mode`): a channel is back at API only when its setting and its descriptor both say so. A channel that goes from by hand or desk back to API keeps back every waiting post whose time has come (`SCHEDULE_KEPT_BACK`): the next tick reports it as missed. |
+| `schedule_channel_mode` and the fold of a channel | The mode is the one that counts (`shared/posting_channel_mode`): a channel is back at API only when its setting and its descriptor both say so. A channel that goes from by hand or desk back to API keeps back every waiting post whose time has come (`SCHEDULE_KEPT_BACK`): the next tick reports it as missed. A new time before that tick counts, also for a post that was handed over once and then missed: it goes out once at the new time. |
 | `schedule_mark_missed` | Marks a reported missed post so subsequent ticks skip it. |
 | `schedule_request` | Checks scheduling or rescheduling an approved post and returns the wanted wake. |
 | `schedule_tick_with` | `schedule_on_tick` with the tables it reads: the content of the posts and the posts. |

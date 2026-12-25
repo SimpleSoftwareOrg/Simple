@@ -75,11 +75,15 @@ static bool valid_scheduled_fields(const editorial_post_scheduled *event) {
     return schedule_is_zero(event->reserved, sizeof event->reserved);
 }
 
+static bool may_leave_again(const schedule_entry *entry) {
+    return entry->missed != 0 || entry->fired == SCHEDULE_FIRED_AGAIN || entry->fired == SCHEDULE_KEPT_BACK;
+}
+
 static uint8_t fired_when_scheduled(const schedule_state *state, const schedule_entry *entry) {
     uint8_t pub_id[EDITORIAL_ID_BYTES];
     if (!publications_key(entry->post_id, entry->revision, entry->channel, pub_id) ||
         schedule_find_fired_slot(state, pub_id) == SCHEDULE_NO_SLOT) return SCHEDULE_NOT_FIRED;
-    return entry->missed != 0 || entry->fired == SCHEDULE_FIRED_AGAIN ? SCHEDULE_FIRED_AGAIN : SCHEDULE_FIRED;
+    return may_leave_again(entry) ? SCHEDULE_FIRED_AGAIN : SCHEDULE_FIRED;
 }
 
 static void apply_scheduled_slot(schedule_state *state, uint32_t slot, const editorial_post_scheduled *event) {

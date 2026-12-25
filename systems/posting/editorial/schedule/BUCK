@@ -70,6 +70,12 @@ c_test(
 )
 
 c_test(
+    name = "schedule_again_test",
+    srcs = ["tests/schedule_again_test.c"],
+    deps = [":bench", "//lib/rt/evtest:evtest"],
+)
+
+c_test(
     name = "schedule_restart_test",
     srcs = ["tests/schedule_restart_test.c"],
     deps = [":bench", "//lib/rt/evtest:evtest"],
