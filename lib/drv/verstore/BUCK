@@ -47,4 +47,6 @@ c_test(name = "verstore_files_test", srcs = ["tests/verstore_files_test.c"], dep
 
 c_test(name = "verstore_journal_test", srcs = ["tests/verstore_journal_test.c"], deps = _DEPS)
 
+c_test(name = "verstore_loss_test", srcs = ["tests/verstore_loss_test.c"], deps = _DEPS)
+
 c_fuzz(name = "verstore_fuzz", srcs = ["tests/verstore_fuzz.c"], deps = _DEPS)

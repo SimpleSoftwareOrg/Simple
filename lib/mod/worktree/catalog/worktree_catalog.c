@@ -218,7 +218,7 @@ static const ev_field worktree_called_fields[] = {
     {.name = "seal", .scalar = EV_U8, .offset = offsetof(worktree_called, seal), .count = 1, .bounded = true, .low = 0, .high = 0},
     {.name = "way", .scalar = EV_U8, .offset = offsetof(worktree_called, way), .count = 1, .bounded = true, .low = 0, .high = 0},
     {.name = "late", .scalar = EV_U8, .offset = offsetof(worktree_called, late), .count = 1, .bounded = true, .low = 0, .high = 1},
-    {.name = "spare", .scalar = EV_U8, .offset = offsetof(worktree_called, spare), .count = 7, .bounded = true, .low = 0, .high = 0},
+    {.name = "spare", .scalar = EV_U8, .offset = offsetof(worktree_called, spare), .count = 7, .bounded = true, .low = 0, .high = UINT8_MAX},
 };
 
 static const ev_field worktree_answered_fields[] = {

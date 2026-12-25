@@ -53,3 +53,28 @@ void consentbook_book_on_switched(consentbook_book *book, const ev_head *head, c
     }
     book->switched[event->person_class - CONSENTBOOK_STAFF] = *event;
 }
+
+static void take_out(consentbook_book *book, uint32_t place) {
+    const uint32_t last = book->count - 1u;
+    const uint32_t bucket = slotindex_of_number(book->entries[last].person.number);
+    slotindex_drop(&book->index, slotindex_of_number(book->entries[place].person.number), place);
+    if (place != last) {
+        slotindex_drop(&book->index, bucket, last);
+        book->entries[place] = book->entries[last];
+        slotindex_add(&book->index, bucket, place);
+    }
+    memset(&book->entries[last], 0, sizeof book->entries[last]);
+    book->count = last;
+}
+
+void consentbook_book_on_forgotten(consentbook_book *book, const ev_head *head, const consentbook_forgotten *event) {
+    const consentbook_person person = {.number = event->person, .person_class = event->person_class};
+    uint32_t place;
+    (void)head;
+    if (!consentbook_person_known(&person)) {
+        count_one(&book->ignored);
+        return;
+    }
+    place = consentbook_place(book, &person);
+    if (place < book->count) take_out(book, place);
+}

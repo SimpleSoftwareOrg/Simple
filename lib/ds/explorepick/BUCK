@@ -1,0 +1,22 @@
+load("@gate//rules:c.bzl", "c_fuzz", "c_library", "c_test")
+
+c_library(
+    name = "explorepick",
+    srcs = [
+        "src/explorepick_next.c",
+        "src/explorepick_row.c",
+    ],
+    headers = ["explorepick.h"],
+    visibility = ["PUBLIC"],
+)
+
+c_test(
+    name = "explorepick_test",
+    srcs = ["tests/explorepick_test.c"],
+    deps = [
+        ":explorepick",
+        "//lib/sim/simrng:simrng",
+    ],
+)
+
+c_fuzz(name = "explorepick_fuzz", srcs = ["tests/explorepick_fuzz.c"], deps = [":explorepick"])

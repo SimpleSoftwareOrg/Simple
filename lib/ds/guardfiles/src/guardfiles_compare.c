@@ -65,7 +65,8 @@ static void read_side(const guardfiles_rule *rule, guardfiles_side *side) {
 static guardfiles_answer single(const guardfiles_rule *rule, guardfiles_item item, bool added) {
     if (rule->way == GUARDFILES_TOML_LISTS) return guardfiles_toml_single(rule, item, added);
     if (!is_lines(rule)) return GUARDFILES_NOT_KNOWN;
-    return added == (rule->way == GUARDFILES_LINES_OPEN) ? GUARDFILES_LOOSER : GUARDFILES_STRICTER;
+    if (added) return guardfiles_new_line(rule, item);
+    return rule->way == GUARDFILES_LINES_OPEN ? GUARDFILES_STRICTER : GUARDFILES_LOOSER;
 }
 
 static guardfiles_answer pair(const guardfiles_rule *rule, guardfiles_item before, guardfiles_item after) {

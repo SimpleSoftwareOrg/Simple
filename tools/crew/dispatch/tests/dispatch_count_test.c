@@ -130,6 +130,20 @@ static void what_the_lead_got_or_nobody_wrote_down_is_not_decided(ctest_t *test)
     result_is(test, 1, &row, DISPATCH_NOT_DECIDED);
 }
 
+static void the_last_of_32_rules_is_counted_and_written(ctest_t *test) {
+    dispatch_out out = dispatch_kit_out(0);
+    start();
+    g_table.count = DISPATCHRULE_RULES_MOST;
+    g_table.rows[DISPATCHRULE_RULES_MOST - 1] = g_table.rows[RULE - 1];
+    g_table.rows[RULE - 1] = (dispatchrule_rule){0};
+    add_day(test, 1, true, HALF);
+    add_day(test, 2, true, HALF);
+    CHECK_EQ_U64(test, g_count.by_rule, DISPATCH_CASES_LEAST);
+    CHECK_EQ_U64(test, g_count.rules[DISPATCHRULE_RULES_MOST - 1].same, DISPATCH_CASES_LEAST);
+    CHECK(test, dispatch_write_count(&g_table, &g_count, &out));
+    CHECK(test, strstr(dispatch_kit_written(), "\n32\tcheck\twake\t20\t0\t0\t20\tready\n") != NULL);
+}
+
 CTEST_SUITE("dispatch_count",
             {"one_different_answer_blocks_the_rule", one_different_answer_blocks_the_rule},
             {"a_different_answer_on_a_part_of_a_day_blocks_too", a_different_answer_on_a_part_of_a_day_blocks_too},
@@ -137,4 +151,5 @@ CTEST_SUITE("dispatch_count",
             {"a_rule_needs_two_whole_days", a_rule_needs_two_whole_days},
             {"cases_of_a_part_of_a_day_do_not_count", cases_of_a_part_of_a_day_do_not_count},
             {"the_same_day_twice_or_an_older_one_is_refused", the_same_day_twice_or_an_older_one_is_refused},
-            {"what_the_lead_got_or_nobody_wrote_down_is_not_decided", what_the_lead_got_or_nobody_wrote_down_is_not_decided})
+            {"what_the_lead_got_or_nobody_wrote_down_is_not_decided", what_the_lead_got_or_nobody_wrote_down_is_not_decided},
+            {"the_last_of_32_rules_is_counted_and_written", the_last_of_32_rules_is_counted_and_written})

@@ -12,6 +12,7 @@ enum {
     GUARDFILES_ROWS = 65536,
     GUARDFILES_TABLES = 1024,
     GUARDFILES_COLUMNS = 32,
+    GUARDFILES_LOOSER_WORDS = 8,
     GUARDFILES_NAME_BYTES = 256
 };
 
@@ -68,9 +69,11 @@ typedef struct guardfiles_table {
 typedef struct guardfiles_rule {
     core_str_t path;
     core_str_t keys;
+    core_str_t looser_words;
     uint32_t way;
     uint32_t numbers;
     uint32_t words;
+    uint32_t looser;
 } guardfiles_rule;
 
 typedef struct guardfiles_side {

@@ -36,10 +36,18 @@ static void t_consentbook_lock_names_the_library_and_each_entry_once(ctest_t *te
     CHECK_EQ_U64(test, count_lines("1 consentbook.answered "), 1);
     CHECK_EQ_U64(test, count_lines("2 consentbook.refused "), 1);
     CHECK_EQ_U64(test, count_lines("3 consentbook.switched "), 1);
-    CHECK_EQ_U64(test, count_lines("head 4 "), 1);
+    CHECK_EQ_U64(test, count_lines("4 consentbook.forgotten "), 1);
+    CHECK_EQ_U64(test, count_lines("head 5 "), 1);
+}
+
+static void t_the_numbers_are_those_of_the_tickets(ctest_t *test) {
+    CHECK(test, CONSENTBOOK_OFF == 0 && CONSENTBOOK_ASK == 1 && CONSENTBOOK_ON == 2);
+    CHECK(test, CONSENTBOOK_STAFF == 1 && CONSENTBOOK_GUEST == 2);
+    CHECK(test, CONSENTBOOK_USE == 1 && CONSENTBOOK_TAPS == 2);
 }
 
 CTEST_SUITE("consentbook_lock",
             {"consentbook_catalog_layout_holds", t_consentbook_catalog_layout_holds},
             {"consentbook_lock_matches_catalog", t_consentbook_lock_matches_catalog},
-            {"consentbook_lock_names_the_library_and_each_entry_once", t_consentbook_lock_names_the_library_and_each_entry_once})
+            {"consentbook_lock_names_the_library_and_each_entry_once", t_consentbook_lock_names_the_library_and_each_entry_once},
+            {"the_numbers_are_those_of_the_tickets", t_the_numbers_are_those_of_the_tickets})

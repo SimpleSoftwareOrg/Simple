@@ -200,7 +200,7 @@ static const row_expect called_rows[] = {
     {"seal", EV_U8, EV_PLAIN, 102, 1, true, 0, 0},
     {"way", EV_U8, EV_PLAIN, 103, 1, true, 0, 0},
     {"late", EV_U8, EV_PLAIN, 104, 1, true, 0, 1},
-    {"spare", EV_U8, EV_PLAIN, 105, 7, true, 0, 0},
+    {"spare", EV_U8, EV_PLAIN, 105, 7, true, 0, UINT8_MAX},
 };
 
 static const row_expect answered_rows[] = {
@@ -368,7 +368,7 @@ static void t_a_field_that_may_only_be_zero_is_plain_and_can_grow(ctest_t *test)
             if (spare->bounded && spare->high == 0) found++;
         }
     }
-    CHECK_EQ_U64(test, found, 23);
+    CHECK_EQ_U64(test, found, 22);
 }
 
 static void t_a_piece_of_work_has_the_key_of_nodework(ctest_t *test) {

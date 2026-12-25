@@ -11,6 +11,7 @@ enum {
     CONSENTBOOK_ANSWERED_BYTES = 48,
     CONSENTBOOK_REFUSED_BYTES = 16,
     CONSENTBOOK_SWITCHED_BYTES = 80,
+    CONSENTBOOK_FORGOTTEN_BYTES = 16,
     CONSENTBOOK_DIGEST_BYTES = 32,
     CONSENTBOOK_LANGUAGE_BYTES = 2,
     CONSENTBOOK_DAY_LAST = 2932896
@@ -74,6 +75,14 @@ typedef struct consentbook_switched {
     uint64_t spare_whole;
 } consentbook_switched;
 
+typedef struct consentbook_forgotten {
+    uint32_t person;
+    uint8_t person_class;
+    uint8_t spare_byte;
+    uint16_t spare_code;
+    uint64_t spare_whole;
+} consentbook_forgotten;
+
 _Static_assert(sizeof(consentbook_wanted) == CONSENTBOOK_WANTED_BYTES, "consentbook_wanted is 48 bytes");
 _Static_assert(offsetof(consentbook_wanted, person_class) == 4, "consentbook_wanted.person_class is at 4");
 _Static_assert(offsetof(consentbook_wanted, sorts) == 5, "consentbook_wanted.sorts is at 5");
@@ -104,11 +113,17 @@ _Static_assert(offsetof(consentbook_switched, spare_code) == 6, "consentbook_swi
 _Static_assert(offsetof(consentbook_switched, reference) == 8, "consentbook_switched.reference is at 8");
 _Static_assert(offsetof(consentbook_switched, text) == 40, "consentbook_switched.text is at 40");
 _Static_assert(offsetof(consentbook_switched, spare_whole) == 72, "consentbook_switched.spare_whole is at 72");
+_Static_assert(sizeof(consentbook_forgotten) == CONSENTBOOK_FORGOTTEN_BYTES, "consentbook_forgotten is 16 bytes");
+_Static_assert(offsetof(consentbook_forgotten, person_class) == 4, "consentbook_forgotten.person_class is at 4");
+_Static_assert(offsetof(consentbook_forgotten, spare_byte) == 5, "consentbook_forgotten.spare_byte is at 5");
+_Static_assert(offsetof(consentbook_forgotten, spare_code) == 6, "consentbook_forgotten.spare_code is at 6");
+_Static_assert(offsetof(consentbook_forgotten, spare_whole) == 8, "consentbook_forgotten.spare_whole is at 8");
 
 extern const ev_entry consentbook_wanted_entry;
 extern const ev_entry consentbook_answered_entry;
 extern const ev_entry consentbook_refused_entry;
 extern const ev_entry consentbook_switched_entry;
+extern const ev_entry consentbook_forgotten_entry;
 extern const ev_catalog consentbook_library;
 
 #endif

@@ -1,0 +1,33 @@
+load("@gate//rules:c.bzl", "c_fuzz", "c_library", "c_test")
+
+c_library(
+    name = "splice",
+    srcs = ["src/splice.c"],
+    headers = ["splice.h"],
+    deps = ["//lib/fmt/jutf8:jutf8"],
+    exported_deps = ["//lib/base/core:core"],
+    visibility = ["PUBLIC"],
+)
+
+c_library(
+    name = "splice_kit",
+    srcs = ["tests/splice_kit.c"],
+    headers = ["tests/splice_kit.h"],
+    deps = ["//lib/fmt/jutf8:jutf8"],
+    exported_deps = [":splice"],
+)
+
+c_test(name = "splice_test", srcs = ["tests/splice_test.c"], deps = [":splice_kit"])
+
+c_test(name = "splice_apply_test", srcs = ["tests/splice_apply_test.c"], deps = [":splice_kit"])
+
+c_test(
+    name = "splice_random_test",
+    srcs = ["tests/splice_random_test.c"],
+    deps = [
+        ":splice_kit",
+        "//lib/sim/simrng:simrng",
+    ],
+)
+
+c_fuzz(name = "splice_fuzz", srcs = ["tests/splice_fuzz.c"], deps = [":splice_kit"])

@@ -209,6 +209,8 @@ static const field_case field_cases[] = {
     {&worktree_called_entry, 92, 4, 0, 8388608},
     {&worktree_called_entry, 96, 4, 0, 65536},
     {&worktree_called_entry, 104, 1, 0, 1},
+    {&worktree_called_entry, 105, 1, 0, UINT8_MAX},
+    {&worktree_called_entry, 111, 1, 0, UINT8_MAX},
     {&worktree_answered_entry, 0, 8, 1, INT64_MAX},
     {&worktree_answered_entry, 8, 8, 1, INT64_MAX},
     {&worktree_answered_entry, 16, 8, 0, INT64_MAX},
@@ -275,7 +277,6 @@ static const spare_case spare_cases[] = {
     {&worktree_fitted_entry, 74, 6},
     {&worktree_called_entry, 102, 1},
     {&worktree_called_entry, 103, 1},
-    {&worktree_called_entry, 105, 7},
     {&worktree_answered_entry, 81, 3},
     {&worktree_answered_entry, 84, 4},
     {&worktree_done_said_entry, 29, 1},
@@ -419,7 +420,7 @@ static void t_an_unknown_bit_is_refused(ctest_t *test) {
 }
 
 static void t_the_tables_name_every_field(ctest_t *test) {
-    const size_t both_ends_of_a_list = 16;
+    const size_t both_ends_of_a_list = 17;
     size_t fields = 0;
     for (size_t index = 0; index < worktree_library.entry_count; index++) {
         fields += worktree_library.entries[index]->field_count;
