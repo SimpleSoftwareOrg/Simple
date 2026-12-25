@@ -31,16 +31,15 @@ static core_str_t rows_shown_words(void *context, uint8_t kind, core_str_t text)
 }
 
 static core_str_t rows_told_words(void *context, uint8_t kind, int64_t value) {
-    const pageblocks *look = context;
-    return look->asks.rules->told(look->asks.rules->told_context, kind, value);
+    pageblocks *look = context;
+    return face_words_told(&look->told, kind, value);
 }
 
 static bool rows_one_kept(pageblocks *look, rows_text_kept *kept) {
     core_buf_t row;
     json_writer_t writer;
     rows_words words = {.place = look->masked, .capacity = sizeof look->masked, .shown = rows_shown_words, .context = look,
-                        .broken = core_str_from_cstr("(not readable)")};
-    if (look->asks.rules->told != NULL) words.told = rows_told_words;
+                        .told = rows_told_words, .broken = core_str_from_cstr("(not readable)")};
     if (!core_buf_init(&row, kept->place + kept->used, kept->capacity - kept->used)) return false;
     (void)json_w_init(&writer, &row);
     bool written = rows_data_write_bound(kept->data, &kept->bound, &words, &writer);

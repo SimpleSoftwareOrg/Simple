@@ -1,3 +1,4 @@
+#include "lib/fmt/eutime/eutime.h"
 #include "lib/view/pagelook/src/pageblocks_internal.h"
 
 enum { PLAN_CLASS_LAST = SCREENBLOCK_CLASSES };
@@ -93,6 +94,8 @@ static void plan_page(pageblocks *look) {
     plan->page.block_count = plan->block_count;
     plan->page.route = look->ask.address;
     plan->page.wide = look->ask.wide;
+    look->told.base_offset_s = look->asks.rules->base_offset_s;
+    look->told.today = eutime_local_day(look->ask.now_utc, look->told.base_offset_s);
     pageblocks_place(look, &plan->page);
 }
 

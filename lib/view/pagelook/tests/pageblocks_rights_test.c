@@ -60,14 +60,14 @@ static void t_a_column_the_person_may_not_see_is_left_out_and_named(ctest_t *tes
     blocks_kit *kit = rights_page();
     blocks_kit_block(kit, PART_WIDE);
     CHECK_EQ_U64(test, blocks_kit_run(kit), PAGEBLOCKS_DONE);
-    CHECK(test, blocks_kit_says("Lantern Book") && !blocks_kit_says("\"fee\":") && !blocks_kit_says("sum 1234"));
+    CHECK(test, blocks_kit_says("Lantern Book") && !blocks_kit_says("\"fee\":") && !blocks_kit_says("12.34"));
     CHECK(test, !blocks_kit_says("Reader Moss") && !blocks_kit_says("\"readers\":"));
     CHECK_EQ_U64(test, blocks_kit_count("You do not have access to the money. An owner can give it to you: Linden."), 1);
     CHECK_EQ_U64(test, blocks_kit_count("You do not have access to the readers. An owner can give it to you: Linden."), 1);
     blocks_kit_give(kit, BLOCKS_MONEY);
     blocks_kit_give(kit, BLOCKS_READERS);
     CHECK_EQ_U64(test, blocks_kit_run(kit), PAGEBLOCKS_DONE);
-    CHECK(test, blocks_kit_says("\"fee\":\"sum 1234\"") && blocks_kit_says("Reader Moss"));
+    CHECK(test, blocks_kit_says("\"fee\":\"12.34\u00a0\u20ac\"") && blocks_kit_says("Reader Moss"));
     CHECK(test, !blocks_kit_says("access to the money") && !blocks_kit_leaks());
 }
 

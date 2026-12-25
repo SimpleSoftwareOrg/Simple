@@ -104,7 +104,7 @@ bool pageblocks_handed(const pageblocks *look, uint32_t index, uint8_t *state) {
 
 static core_str_t asks_day(core_str_t digits, char text[ASKS_DAY_BYTES]) {
     int64_t day = 0;
-    if (!asks_number(digits, &day)) return (core_str_t){0};
+    if (!asks_number(digits, &day) || day < INT32_MIN || day > INT32_MAX) return (core_str_t){0};
     return (core_str_t){.ptr = text, .len = eutime_day_to_text((int32_t)day, text, ASKS_DAY_BYTES)};
 }
 

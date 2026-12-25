@@ -189,6 +189,8 @@ the fourth. What is not whole counts as nothing held.
 
 A page that is not there and one the person may not have say the same: "There is no such page for you."
 
+Days, times and sums are written by `face_words` with `rules->base_offset_s` and the `now_utc` of the ask.
+
 ## Limits
 
 | What | Most |

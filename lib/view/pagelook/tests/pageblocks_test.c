@@ -23,7 +23,7 @@ static void t_a_page_of_several_blocks_holds_the_rows_of_all(ctest_t *test) {
     blocks_kit *kit = four_blocks();
     CHECK_EQ_U64(test, blocks_kit_run(kit), PAGEBLOCKS_DONE);
     CHECK(test, blocks_kit_sound());
-    CHECK(test, blocks_kit_says("\"day\":\"day 20448\"") && blocks_kit_says("\"fee\":\"sum 1234\""));
+    CHECK(test, blocks_kit_says("Fri 26 Dec\"") && blocks_kit_says("\"fee\":\"12.34\u00a0\u20ac\""));
     CHECK(test, blocks_kit_says("Fern") && blocks_kit_says("Winter Hours"));
     CHECK(test, blocks_kit_says("b1") && blocks_kit_says("b4"));
     CHECK(test, !blocks_kit_leaks());

@@ -11,6 +11,7 @@
 #include "lib/fmt/jdom/jdom.h"
 #include "lib/view/blockpage/blockpage.h"
 #include "lib/view/face/face.h"
+#include "lib/view/face/face_words.h"
 #include "lib/view/may/may.h"
 #include "lib/view/pageaddress/pageaddress.h"
 #include "lib/view/rows/rows.h"
@@ -146,10 +147,9 @@ typedef struct pageblocks_rules {
     const screenblock_need *classes;
     const char *const *class_words;
     const screenframe_letters *letters;
-    rows_told_fn told;
-    void *told_context;
+    int32_t base_offset_s;
     uint16_t address_count;
-    uint8_t reserved[6];
+    uint8_t reserved[2];
 } pageblocks_rules;
 
 typedef struct pageblocks_asks {
@@ -196,6 +196,7 @@ typedef struct pageblocks {
     uint32_t next;
     uint32_t answered;
     pageblocks_answer held;
+    face_words told;
     uint8_t held_state;
     uint8_t phase;
     bool found;

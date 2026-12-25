@@ -100,15 +100,6 @@ static bool kit_late(void *context) {
     return kit->steps >= kit->late_after;
 }
 
-static core_str_t kit_told(void *context, uint8_t kind, int64_t value) {
-    static char words[BLOCKS_ASKED_BYTES];
-    core_buf_t out;
-    if (context != &kit_one || value < 0 || !core_buf_init(&out, words, sizeof words)) return (core_str_t){0};
-    core_buf_put_str(&out, core_str_from_cstr(kind == ROWS_COLUMN_DAY ? "day " : "sum "));
-    core_buf_put_u64(&out, (uint64_t)value);
-    return core_buf_str(&out);
-}
-
 static void kit_rules(blocks_kit *kit) {
     for (uint32_t index = 0; index < BLOCKS_CLASS_ROWS; index++) kit_classes[index] = (screenblock_need){.kind = SCREENBLOCK_BASIC, .rule = SCREENBLOCK_ALL};
     kit_classes[ROWS_CLASS_MONEY - 1] = (screenblock_need){.kind = SCREENBLOCK_AREA, .rule = SCREENBLOCK_ALL, .term_count = 1,
@@ -117,7 +108,7 @@ static void kit_rules(blocks_kit *kit) {
     kit_classes[ROWS_CLASS_GUEST - 1].terms[0].area = BLOCKS_READERS;
     kit->rules = (pageblocks_rules){.addresses = kit_addresses, .address_count = sizeof kit_addresses / sizeof kit_addresses[0],
                                     .documents = &blocks_kit_documents, .needs = &kit_needs, .classes = kit_classes,
-                                    .class_words = kit_class_words, .told = kit_told, .told_context = kit};
+                                    .class_words = kit_class_words, .base_offset_s = 7200};
 }
 
 static void kit_reads(blocks_kit *kit) {
