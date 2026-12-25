@@ -24,6 +24,23 @@ static void t_the_steps_and_ways_have_these_numbers(ctest_t *test) {
     CHECK_EQ_U64(test, sizeof(billbook), 304264);
 }
 
+static void t_the_reasons_troubles_moments_and_states_have_these_numbers(ctest_t *test) {
+    CHECK_EQ_I64(test, BILLBOOK_UNDONE, 0);
+    CHECK_EQ_I64(test, BILLBOOK_WRONG_ENTRY, 1);
+    CHECK_EQ_I64(test, BILLBOOK_CHANGED_MIND, 2);
+    CHECK_EQ_I64(test, BILLBOOK_NOT_SENT, 1);
+    CHECK_EQ_I64(test, BILLBOOK_REFUSED, 2);
+    CHECK_EQ_I64(test, BILLBOOK_UNKNOWN, 3);
+    CHECK_EQ_I64(test, BILLBOOK_UNSET, 0);
+    CHECK_EQ_I64(test, BILLBOOK_AT_FIRST_LINE, 1);
+    CHECK_EQ_I64(test, BILLBOOK_AT_PAYMENT, 2);
+    CHECK_EQ_I64(test, BILLBOOK_FILLING, 0);
+    CHECK_EQ_I64(test, BILLBOOK_CLOSING, 1);
+    CHECK_EQ_I64(test, BILLBOOK_NOT_KNOWN, 2);
+    CHECK_EQ_I64(test, BILLBOOK_NO_NUMBER, 3);
+    CHECK_EQ_I64(test, BILLBOOK_DISPUTED, 4);
+}
+
 static void t_a_payment_locks_the_bill_and_keeps_the_sum(ctest_t *test) {
     billbook_step step = {0};
     const billbook_bill *bill = NULL;
@@ -62,7 +79,7 @@ static void t_a_payment_of_another_sum_is_refused(ctest_t *test) {
     CHECK_EQ_U64(test, billbook_kit_state(1), BILLBOOK_FILLING);
 }
 
-static billbook_answer pay_giving(billbook_way way, int64_t given_cents) {
+static billbook_answer pay_giving(uint8_t way, int64_t given_cents) {
     billbook_step step = billbook_kit_payment(1, way);
     step.given_cents = given_cents;
     return billbook_kit_apply(&step);
@@ -149,6 +166,7 @@ static void t_a_bill_has_99_attempts(ctest_t *test) {
 }
 
 CTEST_SUITE("billbook_pay", {"the_steps_and_ways_have_these_numbers", t_the_steps_and_ways_have_these_numbers},
+            {"the_reasons_troubles_moments_and_states_have_these_numbers", t_the_reasons_troubles_moments_and_states_have_these_numbers},
             {"a_payment_locks_the_bill_and_keeps_the_sum", t_a_payment_locks_the_bill_and_keeps_the_sum},
             {"a_payment_needs_the_version_seen", t_a_payment_needs_the_version_seen},
             {"a_payment_of_another_sum_is_refused", t_a_payment_of_another_sum_is_refused},

@@ -20,14 +20,18 @@ const billbook_head *billbook_printed(const billbook *book, uint32_t number) {
     return NULL;
 }
 
+uint16_t billbook_pieces_left(const billbook_line *line) {
+    uint32_t left = line->sold.pieces > line->taken ? (uint32_t)line->sold.pieces - line->taken : 0;
+    return left > UINT16_MAX ? 0 : (uint16_t)left;
+}
+
 billsum_total billbook_total(const billbook_bill *bill) {
     billsum_total total = {0};
     (void)billsum_set_tip(&total, bill->tip_cents);
     for (uint32_t index = 0; index < BILLSUM_LINES && index < bill->lines; index++) {
         billsum_line left = bill->line[index].sold;
-        if (bill->line[index].taken >= left.pieces) continue;
-        left.pieces = (uint16_t)(left.pieces - bill->line[index].taken);
-        (void)billsum_add_line(&total, &left);
+        left.pieces = billbook_pieces_left(&bill->line[index]);
+        if (left.pieces != 0) (void)billsum_add_line(&total, &left);
     }
     return total;
 }

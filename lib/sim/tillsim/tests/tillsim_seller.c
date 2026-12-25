@@ -13,8 +13,8 @@ static void tell(tillsim_seller *seller, const tillsim_job *job, billbook_step *
     if (answer == BILLBOOK_IN_DISPUTE || answer == BILLBOOK_SECOND_RECEIPT) seller->in_dispute++;
 }
 
-static void end_clearly(tillsim_seller *seller, tillsim_job *job, billbook_problem problem, int64_t now_ms) {
-    billbook_step step = {.kind = BILLBOOK_TROUBLE, .choice = (uint8_t)problem};
+static void end_clearly(tillsim_seller *seller, tillsim_job *job, uint8_t problem, int64_t now_ms) {
+    billbook_step step = {.kind = BILLBOOK_TROUBLE, .choice = problem};
     tell(seller, job, &step, now_ms);
     *job = (tillsim_job){0};
 }
@@ -24,27 +24,28 @@ static bool next_line(const tillsim_seller *seller, tillsim_job *job, tillsim_ca
     if (bill == NULL) return false;
     for (; job->next_line < bill->lines; job->next_line++) {
         const billbook_line *line = &bill->line[job->next_line];
-        if (line->sold.reason != BILLSUM_SOLD || line->taken >= line->sold.pieces) continue;
+        if (line->sold.reason != BILLSUM_SOLD || billbook_pieces_left(line) == 0) continue;
         call->product = line->product;
         call->price_cents = line->sold.price_cents;
-        call->pieces = (uint16_t)(line->sold.pieces - line->taken);
+        call->pieces = billbook_pieces_left(line);
         call->percent_off = line->sold.percent_off;
         return true;
     }
-    if (job->next_line > bill->lines || bill->tip_cents == 0) return false;
+    if (job->next_line > bill->lines || bill->tip_cents <= 0 || bill->tip_cents > INT32_MAX) return false;
     *call = (tillsim_call){.act = TILLSIM_ADD, .sale = job->sale, .product = TIP_PRODUCT, .price_cents = (int32_t)bill->tip_cents, .pieces = 1};
     return true;
 }
 
+static uint8_t act_of(uint8_t stage) {
+    static const uint8_t acts[] = {0, TILLSIM_OPEN, TILLSIM_ADD, TILLSIM_LOOK, TILLSIM_CLOSE, TILLSIM_LOOK};
+    return acts[stage];
+}
+
 static void ask_next(tillsim_seller *seller, tillsim_job *job, int64_t now_ms) {
-    tillsim_call call = {.act = TILLSIM_OPEN, .seller = 1, .sale = job->sale, .way = job->way};
+    tillsim_call call = {.seller = 1, .sale = job->sale, .way = job->way};
     if (job->stage == TILLSIM_STAGE_OPEN) call.reference = billbook_reference(job->bill, job->attempt);
-    if (job->stage == TILLSIM_STAGE_LINES) {
-        call.act = TILLSIM_ADD;
-        if (!next_line(seller, job, &call)) job->stage = TILLSIM_STAGE_SUM;
-    }
-    if (job->stage == TILLSIM_STAGE_SUM || job->stage == TILLSIM_STAGE_LOOK) call.act = TILLSIM_LOOK;
-    if (job->stage == TILLSIM_STAGE_CLOSE) call.act = TILLSIM_CLOSE;
+    if (job->stage == TILLSIM_STAGE_LINES && !next_line(seller, job, &call)) job->stage = TILLSIM_STAGE_SUM;
+    call.act = act_of(job->stage);
     job->call = tillsim_ask(&seller->till, now_ms, &call);
     job->asked_ms = now_ms;
     if (job->stage == TILLSIM_STAGE_CLOSE && job->call != 0) seller->closes_sent++;

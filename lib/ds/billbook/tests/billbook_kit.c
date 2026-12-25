@@ -18,10 +18,10 @@ void billbook_kit_begin(void) {
     g_due_cents = 0;
 }
 
-billbook_step billbook_kit_step(billbook_kind kind, uint32_t bill) {
+billbook_step billbook_kit_step(uint8_t kind, uint32_t bill) {
     g_press++;
     return (billbook_step){.time_s = billbook_kit_now_s, .device = 1, .press = g_press, .person = BILLBOOK_KIT_SELLER, .bill = bill,
-                           .kind = (uint8_t)kind};
+                           .kind = kind};
 }
 
 billbook_answer billbook_kit_apply(const billbook_step *step) {
@@ -47,17 +47,17 @@ billbook_answer billbook_kit_give(uint32_t bill, uint8_t reason) {
     return billbook_kit_apply(&step);
 }
 
-billbook_step billbook_kit_payment(uint32_t bill, billbook_way way) {
+billbook_step billbook_kit_payment(uint32_t bill, uint8_t way) {
     const billbook_bill *found = billbook_find(&billbook_kit_book, bill);
     billbook_step step = billbook_kit_step(BILLBOOK_PAY, bill);
-    step.choice = (uint8_t)way;
+    step.choice = way;
     if (found == NULL) return step;
     step.version = found->version;
     step.cents = billbook_total(found).due_cents;
     return step;
 }
 
-billbook_answer billbook_kit_pay(uint32_t bill, billbook_way way) {
+billbook_answer billbook_kit_pay(uint32_t bill, uint8_t way) {
     billbook_step step = billbook_kit_payment(bill, way);
     g_due_cents = step.cents;
     return billbook_kit_apply(&step);

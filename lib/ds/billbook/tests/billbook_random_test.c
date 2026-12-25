@@ -155,19 +155,24 @@ static bool bill_adds_up(uint32_t number) {
            total.due_cents == wanted.turnover_cents + wanted.tip_cents && memcmp(total.pieces, wanted.pieces, sizeof total.pieces) == 0;
 }
 
+static void deliver_again(const billbook_step *step) {
+    bool looks = draw(LOOKBACK) == 0;
+    billbook_answer answer = BILLBOOK_DONE;
+    if (looks) g_before = billbook_kit_book;
+    answer = billbook_apply(&billbook_kit_book, step).answer;
+    g_night.repeats++;
+    expect(answer == BILLBOOK_REPEATED || answer == BILLBOOK_PRESS_OLD, "a press that came before is a repeat");
+    if (looks) expect(memcmp(&g_before, &billbook_kit_book, sizeof g_before) == 0, "a repeat changes no byte");
+}
+
 static void deliver(const billbook_step *step) {
     bool pressed = step->kind < BILLBOOK_CLOSED;
-    bool again = pressed && g_night.used[step->device][step->press];
-    bool looks = again && draw(LOOKBACK) == 0;
     billbook_result result = {0};
-    if (looks) g_before = billbook_kit_book;
-    result = billbook_apply(&billbook_kit_book, step);
-    if (again) {
-        g_night.repeats++;
-        expect(result.answer == BILLBOOK_REPEATED || result.answer == BILLBOOK_PRESS_OLD, "a press that came before is a repeat");
-        if (looks) expect(memcmp(&g_before, &billbook_kit_book, sizeof g_before) == 0, "a repeat changes no byte");
+    if (pressed && g_night.used[step->device][step->press]) {
+        deliver_again(step);
         return;
     }
+    result = billbook_apply(&billbook_kit_book, step);
     if (pressed && result.answer != BILLBOOK_PRESS_OLD) g_night.used[step->device][step->press] = true;
     if (result.answer == BILLBOOK_DONE) shadow_done(step, &result);
     expect(result.answer != BILLBOOK_SECOND_RECEIPT && result.answer != BILLBOOK_IN_DISPUTE, "an honest till makes no dispute");
@@ -236,19 +241,21 @@ static void book_one(void) {
     deliver(&step);
 }
 
+static void play_step(void) {
+    billbook_step step = any_press();
+    billbook_kit_now_s += draw(LONGEST_WAIT_S);
+    if (draw(ONE_IN_FOUR) != 0) deliver(&step);
+    if (draw(ONE_IN_FOUR) == 0 && g_night.in_bag < BAG / 2) put_in_bag(&step);
+    if (g_night.in_bag != 0 && draw(2) == 0) deliver_from_bag(draw(g_night.in_bag));
+    if (draw(ONE_IN_TEN) == 0) book_one();
+    while (g_night.in_bag > BAG - 8) deliver_from_bag(draw(g_night.in_bag));
+}
+
 static void play_night(uint64_t seed) {
     memset(&g_night, 0, sizeof g_night);
     simrng_seed(&g_night.random, seed);
     billbook_kit_begin();
-    for (uint32_t count = 0; count < STEPS; count++) {
-        billbook_step step = any_press();
-        billbook_kit_now_s += draw(LONGEST_WAIT_S);
-        if (draw(ONE_IN_FOUR) != 0) deliver(&step);
-        if (draw(ONE_IN_FOUR) == 0 && g_night.in_bag < BAG / 2) put_in_bag(&step);
-        if (g_night.in_bag != 0 && draw(2) == 0) deliver_from_bag(draw(g_night.in_bag));
-        if (draw(ONE_IN_TEN) == 0) book_one();
-        while (g_night.in_bag > BAG - 8) deliver_from_bag(draw(g_night.in_bag));
-    }
+    for (uint32_t count = 0; count < STEPS; count++) play_step();
     billbook_kit_now_s += BILLBOOK_KIT_START_S;
     for (uint32_t left = STEPS; left > 0 && g_night.in_bag != 0; left--) deliver_from_bag(draw(g_night.in_bag));
 }

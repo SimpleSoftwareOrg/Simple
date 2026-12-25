@@ -199,6 +199,7 @@ billbook_result billbook_apply(billbook *book, const billbook_step *step);
 const billbook_bill *billbook_find(const billbook *book, uint32_t number);
 const billbook_head *billbook_printed(const billbook *book, uint32_t number);
 billsum_total billbook_total(const billbook_bill *bill);
+uint16_t billbook_pieces_left(const billbook_line *line);
 uint32_t billbook_unclear(const billbook *book);
 uint32_t billbook_reference(uint32_t number, uint16_t attempt);
 

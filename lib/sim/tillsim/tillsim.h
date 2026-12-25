@@ -145,7 +145,7 @@ void tillsim_init(tillsim *till, uint64_t seed);
 uint32_t tillsim_ask(tillsim *till, int64_t now_ms, const tillsim_call *call);
 bool tillsim_take(tillsim *till, int64_t now_ms, tillsim_answer *answer);
 void tillsim_switch(tillsim *till, int64_t now_ms, bool is_on);
-bool tillsim_set_state(tillsim *till, uint32_t sale, tillsim_state state);
+bool tillsim_set_state(tillsim *till, uint32_t sale, uint8_t state);
 uint32_t tillsim_old_sale(tillsim *till, uint32_t reference, int32_t price_cents, int64_t printed_ms);
 const tillsim_sale *tillsim_find(const tillsim *till, uint32_t sale);
 int64_t tillsim_total(const tillsim *till, const tillsim_sale *sale);

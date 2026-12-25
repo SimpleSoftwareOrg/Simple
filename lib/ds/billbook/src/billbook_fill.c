@@ -46,13 +46,15 @@ static bool needs_reason(const billbook_bill *bill, const billbook_line *line, i
 
 billbook_answer billbook_take_back(billbook_bill *bill, const billbook_step *step) {
     billbook_line *line = NULL;
+    uint32_t taken = 0;
     if (bill->state != BILLBOOK_FILLING) return BILLBOOK_LOCKED;
     if (step->line_index >= bill->lines || step->line_index >= BILLSUM_LINES) return BILLBOOK_NO_LINE;
     line = &bill->line[step->line_index];
-    if (step->pieces == 0 || step->pieces > line->sold.pieces - line->taken) return BILLBOOK_BAD_PIECES;
+    taken = (uint32_t)line->taken + step->pieces;
+    if (step->pieces == 0 || taken > line->sold.pieces || taken > UINT16_MAX) return BILLBOOK_BAD_PIECES;
     if (step->choice >= BILLBOOK_WHYS) return BILLBOOK_NEEDS_REASON;
     if (step->choice == BILLBOOK_UNDONE && needs_reason(bill, line, step->time_s)) return BILLBOOK_NEEDS_REASON;
-    line->taken = (uint16_t)(line->taken + step->pieces);
+    line->taken = (uint16_t)taken;
     line->taken_s = step->time_s;
     line->taken_by = step->person;
     line->why = step->choice;

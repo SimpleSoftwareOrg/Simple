@@ -36,7 +36,7 @@ static bool is_open(const tillsim_sale *sale) {
     return sale != NULL && sale->receipts == 0 && (sale->state == TILLSIM_TEMP || sale->state == TILLSIM_POS_OPEN);
 }
 
-static tillsim_result open_sale(tillsim *till, const tillsim_call *call, tillsim_answer *answer) {
+static uint8_t open_sale(tillsim *till, const tillsim_call *call, tillsim_answer *answer) {
     tillsim_sale *sale = NULL;
     if (till->sale_count >= TILLSIM_SALES) return TILLSIM_REFUSED;
     till->sale_count++;
@@ -50,7 +50,7 @@ static tillsim_result open_sale(tillsim *till, const tillsim_call *call, tillsim
     return TILLSIM_DONE;
 }
 
-static tillsim_result add_line(tillsim *till, const tillsim_call *call, tillsim_answer *answer) {
+static uint8_t add_line(tillsim *till, const tillsim_call *call, tillsim_answer *answer) {
     tillsim_sale *sale = tillsim_sale_at(till, call->sale);
     if (!is_open(sale) || sale->lines >= TILLSIM_LINES) return TILLSIM_REFUSED;
     if (call->pieces == 0 || call->price_cents <= 0 || call->percent_off >= WHOLE_PERCENT) return TILLSIM_REFUSED;
@@ -62,7 +62,7 @@ static tillsim_result add_line(tillsim *till, const tillsim_call *call, tillsim_
     return TILLSIM_DONE;
 }
 
-static tillsim_result remove_line(tillsim *till, const tillsim_call *call, tillsim_answer *answer) {
+static uint8_t remove_line(tillsim *till, const tillsim_call *call, tillsim_answer *answer) {
     tillsim_sale *sale = tillsim_sale_at(till, call->sale);
     if (!is_open(sale)) return TILLSIM_REFUSED;
     for (uint32_t index = 0; index < sale->lines; index++) {
@@ -74,7 +74,7 @@ static tillsim_result remove_line(tillsim *till, const tillsim_call *call, tills
     return TILLSIM_REFUSED;
 }
 
-static tillsim_result close_sale(tillsim *till, const tillsim_event *event, tillsim_answer *answer) {
+static uint8_t close_sale(tillsim *till, const tillsim_event *event, tillsim_answer *answer) {
     tillsim_sale *sale = tillsim_sale_at(till, event->call.sale);
     tillsim_event print = {.call = event->call, .kind = TILLSIM_PRINTS, .fault = event->fault};
     if (sale == NULL || sale->state == TILLSIM_DELETED || tillsim_total(till, sale) <= 0) return TILLSIM_REFUSED;
@@ -124,11 +124,11 @@ void tillsim_switch(tillsim *till, int64_t now_ms, bool is_on) {
     }
 }
 
-bool tillsim_set_state(tillsim *till, uint32_t sale, tillsim_state state) {
+bool tillsim_set_state(tillsim *till, uint32_t sale, uint8_t state) {
     tillsim_sale *found = tillsim_sale_at(till, sale);
     if (found == NULL || state < TILLSIM_TEMP || state >= TILLSIM_STATES) return false;
     if (state == TILLSIM_DELETED && found->receipts != 0) return false;
-    found->state = (uint8_t)state;
+    found->state = state;
     return true;
 }
 
@@ -148,7 +148,7 @@ static bool is_wanted(const tillsim_sale *sale, const tillsim_call *call) {
     return sale->reference == call->reference && (call->all_states || sale->state == TILLSIM_NORMAL);
 }
 
-static tillsim_result look(const tillsim *till, const tillsim_call *call, tillsim_answer *answer) {
+static uint8_t look(const tillsim *till, const tillsim_call *call, tillsim_answer *answer) {
     for (uint32_t index = 0; index < TILLSIM_SALES && index < till->sale_count; index++) {
         const tillsim_sale *sale = &till->sales[index];
         if (!is_wanted(sale, call)) continue;
@@ -164,15 +164,16 @@ static tillsim_result look(const tillsim *till, const tillsim_call *call, tillsi
         answer->receipt = sale->receipt;
         answer->fiscal_device = TILLSIM_FISCAL_DEVICE;
     }
-    return answer->hits == 0 ? TILLSIM_NOT_FOUND : TILLSIM_DONE;
+    if (answer->hits == 0) return TILLSIM_NOT_FOUND;
+    return TILLSIM_DONE;
 }
 
 void tillsim_serve(tillsim *till, const tillsim_event *event, tillsim_answer *answer) {
-    tillsim_result result = TILLSIM_REFUSED;
+    uint8_t result = TILLSIM_REFUSED;
     if (event->call.act == TILLSIM_OPEN) result = open_sale(till, &event->call, answer);
     if (event->call.act == TILLSIM_ADD) result = add_line(till, &event->call, answer);
     if (event->call.act == TILLSIM_REMOVE) result = remove_line(till, &event->call, answer);
     if (event->call.act == TILLSIM_CLOSE) result = close_sale(till, event, answer);
     if (event->call.act == TILLSIM_LOOK) result = look(till, &event->call, answer);
-    answer->result = (uint8_t)result;
+    answer->result = result;
 }

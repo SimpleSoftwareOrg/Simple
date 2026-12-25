@@ -42,6 +42,17 @@ static billbook_answer check_money(const billbook_bill *bill, const billsum_tota
     return bill->attempt >= BILLBOOK_ATTEMPTS ? BILLBOOK_NO_ATTEMPT_LEFT : BILLBOOK_DONE;
 }
 
+static void begin_attempt(billbook_bill *bill, const billbook_step *step) {
+    bill->state = BILLBOOK_CLOSING;
+    bill->way = step->choice;
+    bill->attempt++;
+    bill->due_cents = step->cents;
+    bill->given_cents = step->given_cents;
+    bill->paid_by = step->person;
+    bill->paid_s = step->time_s;
+    bill->version++;
+}
+
 billbook_answer billbook_pay(billbook *book, billbook_bill *bill, const billbook_step *step) {
     billsum_total total = billbook_total(bill);
     billbook_answer answer = BILLBOOK_DONE;
@@ -51,14 +62,6 @@ billbook_answer billbook_pay(billbook *book, billbook_bill *bill, const billbook
     if (step->choice == BILLBOOK_NOTHING) return end_without_payment(book, bill, &total);
     answer = check_till(book);
     if (answer == BILLBOOK_DONE) answer = check_money(bill, &total, step);
-    if (answer != BILLBOOK_DONE) return answer;
-    bill->state = BILLBOOK_CLOSING;
-    bill->way = step->choice;
-    bill->attempt++;
-    bill->due_cents = total.due_cents;
-    bill->given_cents = step->given_cents;
-    bill->paid_by = step->person;
-    bill->paid_s = step->time_s;
-    bill->version++;
-    return BILLBOOK_DONE;
+    if (answer == BILLBOOK_DONE) begin_attempt(bill, step);
+    return answer;
 }

@@ -23,12 +23,12 @@ static uint32_t pick(uint32_t below) {
     return (uint32_t)simrng_below(&g_random, below);
 }
 
-static billbook_step press(billbook_kind kind) {
+static billbook_step press(uint8_t kind) {
     uint32_t back = pick(LAST_BILLS);
     uint32_t last = g_seller.book.last_number;
     g_press++;
     return (billbook_step){.time_s = g_now_ms / SECOND_MS, .device = 1, .press = g_press, .person = 1, .bill = last > back ? last - back : 0,
-                           .kind = (uint8_t)kind};
+                           .kind = kind};
 }
 
 static void sell(void) {
@@ -41,7 +41,9 @@ static void sell(void) {
 }
 
 static void change(void) {
-    billbook_step step = press(pick(2) == 0 ? BILLBOOK_TIP : BILLBOOK_TAKE_BACK);
+    billbook_step step = press(0);
+    step.kind = BILLBOOK_TAKE_BACK;
+    if (pick(2) == 0) step.kind = BILLBOOK_TIP;
     if (step.kind == BILLBOOK_TIP) step.cents = 50 * (int64_t)pick(6);
     if (step.kind == BILLBOOK_TAKE_BACK) {
         step.pieces = 1;

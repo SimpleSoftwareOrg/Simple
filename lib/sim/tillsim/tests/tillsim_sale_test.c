@@ -75,8 +75,8 @@ static void t_an_empty_sale_and_an_unknown_way_are_not_closed(ctest_t *test) {
 }
 
 static void t_a_search_by_our_number_needs_all_states_to_see_an_open_sale(ctest_t *test) {
-    static const tillsim_state states[] = {TILLSIM_TEMP,         TILLSIM_NORMAL,     TILLSIM_EDITED,  TILLSIM_DELETED,
-                                           TILLSIM_FOR_DOWNLOAD, TILLSIM_DOWNLOADED, TILLSIM_POS_OPEN};
+    static const uint8_t states[] = {TILLSIM_TEMP,         TILLSIM_NORMAL,     TILLSIM_EDITED,  TILLSIM_DELETED,
+                                     TILLSIM_FOR_DOWNLOAD, TILLSIM_DOWNLOADED, TILLSIM_POS_OPEN};
     tillsim_kit_begin();
     CHECK_EQ_U64(test, tillsim_kit_open(), 1);
     for (uint32_t index = 0; index < 7; index++) {
@@ -128,6 +128,19 @@ static void t_the_line_takes_21_calls_at_once_and_refuses_the_22nd(ctest_t *test
     CHECK_EQ_U64(test, tillsim_ask(&tillsim_kit_till, tillsim_kit_now_ms, &call), 0);
 }
 
+static void t_answers_nobody_takes_wait_64_at_most_and_none_is_lost(ctest_t *test) {
+    tillsim_call call = {.act = TILLSIM_LOOK, .sale = 1};
+    uint32_t accepted = 0;
+    tillsim_kit_begin();
+    for (uint32_t index = 0; index < 200; index++) {
+        accepted += tillsim_ask(&tillsim_kit_till, tillsim_kit_now_ms, &call) != 0;
+        tillsim_kit_now_ms += 1000;
+    }
+    CHECK_EQ_U64(test, tillsim_kit_till.answer_count, 64);
+    CHECK(test, accepted < 200);
+    CHECK_EQ_U64(test, tillsim_kit_answers_until(tillsim_kit_now_ms), accepted);
+}
+
 static void t_the_till_holds_512_sales_and_80_lines(ctest_t *test) {
     tillsim_kit_begin();
     for (uint32_t index = 0; index < 511; index++) CHECK(test, tillsim_old_sale(&tillsim_kit_till, index, 100, 1) != 0);
@@ -159,5 +172,6 @@ CTEST_SUITE("tillsim_sale", {"a_sale_opens_fills_closes_and_prints_by_itself", t
              t_an_old_sale_and_two_sales_under_one_number_are_told_by_the_hits},
             {"the_21st_call_in_5_seconds_is_too_many", t_the_21st_call_in_5_seconds_is_too_many},
             {"the_line_takes_21_calls_at_once_and_refuses_the_22nd", t_the_line_takes_21_calls_at_once_and_refuses_the_22nd},
+            {"answers_nobody_takes_wait_64_at_most_and_none_is_lost", t_answers_nobody_takes_wait_64_at_most_and_none_is_lost},
             {"the_till_holds_512_sales_and_80_lines", t_the_till_holds_512_sales_and_80_lines},
             {"a_till_that_rounds_once_can_differ_by_a_cent", t_a_till_that_rounds_once_can_differ_by_a_cent})

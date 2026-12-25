@@ -5,10 +5,10 @@
 
 enum { SILENCE = 255 };
 
-static void begin_with_fault(ctest_t *test, tillsim_fault fault) {
+static void begin_with_fault(ctest_t *test, uint8_t fault) {
     tillsim_kit_begin();
     CHECK_EQ_U64(test, tillsim_kit_filled(), 1);
-    tillsim_kit_till.next_fault = (uint8_t)fault;
+    tillsim_kit_till.next_fault = fault;
 }
 
 static void t_a_slow_answer_comes_after_3_to_10_seconds(ctest_t *test) {
