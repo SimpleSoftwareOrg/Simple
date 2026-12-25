@@ -1,0 +1,34 @@
+load("@gate//rules:c.bzl", "c_fuzz", "c_library", "c_test")
+
+c_library(
+    name = "landorder",
+    srcs = [
+        "src/landorder_forms.c",
+        "src/landorder_read.c",
+        "src/landorder_walk.c",
+        "src/landorder_write.c",
+    ],
+    headers = [
+        "landorder.h",
+        "src/landorder_forms.h",
+        "src/landorder_walk.h",
+    ],
+    exported_deps = ["//lib/base/core:core"],
+    visibility = ["PUBLIC"],
+)
+
+c_library(
+    name = "landorder_kit",
+    srcs = [
+        "tests/landorder_kit.c",
+        "tests/landorder_kit_samples.c",
+    ],
+    headers = ["tests/landorder_kit.h"],
+    exported_deps = [":landorder"],
+)
+
+c_test(name = "landorder_form_test", srcs = ["tests/landorder_form_test.c"], deps = [":landorder_kit"])
+
+c_test(name = "landorder_refuse_test", srcs = ["tests/landorder_refuse_test.c"], deps = [":landorder_kit"])
+
+c_fuzz(name = "landorder_fuzz", srcs = ["tests/landorder_fuzz.c"], deps = [":landorder_kit"])

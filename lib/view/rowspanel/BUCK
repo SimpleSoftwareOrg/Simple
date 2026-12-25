@@ -1,0 +1,52 @@
+load("@gate//rules:c.bzl", "c_fuzz", "c_library", "c_test")
+
+c_library(
+    name = "rowspanel",
+    srcs = [
+        "src/rowspanel_clean.c",
+        "src/rowspanel_data.c",
+        "src/rowspanel_draw.c",
+        "src/rowspanel_looks.c",
+        "src/rowspanel_sound.c",
+    ],
+    headers = [
+        "rowspanel.h",
+        "src/rowspanel_internal.h",
+    ],
+    deps = [
+        "//lib/fmt/jutf8:jutf8",
+        "//lib/fmt/jw:jw",
+    ],
+    exported_deps = [
+        "//lib/base/core:core",
+        "//lib/view/panels:panels",
+    ],
+    visibility = ["PUBLIC"],
+)
+
+c_library(
+    name = "rowspanel_kit",
+    srcs = ["tests/rowspanel_kit.c"],
+    headers = ["tests/rowspanel_kit.h"],
+    exported_deps = [":rowspanel"],
+)
+
+c_library(
+    name = "rowspanel_sample",
+    srcs = ["tests/rowspanel_sample.c"],
+    headers = ["tests/rowspanel_sample.h"],
+    exported_deps = [":rowspanel"],
+)
+
+c_test(
+    name = "rowspanel_page_test",
+    srcs = ["tests/rowspanel_page_test.c"],
+    deps = [
+        ":rowspanel_kit",
+        ":rowspanel_sample",
+    ],
+)
+
+c_test(name = "rowspanel_rows_test", srcs = ["tests/rowspanel_rows_test.c"], deps = [":rowspanel_kit"])
+
+c_fuzz(name = "rowspanel_fuzz", srcs = ["tests/rowspanel_fuzz.c"], deps = [":rowspanel_kit"])

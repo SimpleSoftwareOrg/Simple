@@ -1,0 +1,51 @@
+load("@gate//rules:c.bzl", "c_fuzz", "c_library", "c_test")
+
+c_library(
+    name = "newmark",
+    srcs = [
+        "src/newmark_draw.c",
+        "src/newmark_find.c",
+        "src/newmark_parts.c",
+        "src/newmark_read.c",
+        "src/newmark_sign.c",
+        "src/newmark_sound.c",
+        "src/newmark_take.c",
+        "src/newmark_words.c",
+    ],
+    headers = [
+        "newmark.h",
+        "src/newmark_internal.h",
+    ],
+    deps = [
+        "//lib/fmt/jpull:jpull",
+        "//lib/fmt/jutf8:jutf8",
+        "//lib/fmt/jw:jw",
+    ],
+    exported_deps = [
+        "//lib/base/core:core",
+        "//lib/fmt/a2uiwire:a2uiwire",
+        "//lib/view/a2ui:a2ui",
+        "//lib/view/answerbar:answerbar",
+    ],
+    visibility = ["PUBLIC"],
+)
+
+c_library(
+    name = "newmark_kit",
+    srcs = [
+        "tests/newmark_kit.c",
+        "tests/newmark_tap.c",
+    ],
+    headers = ["tests/newmark_kit.h"],
+    exported_deps = [":newmark"],
+)
+
+c_test(name = "newmark_drawn_test", srcs = ["tests/newmark_drawn_test.c"], deps = [":newmark_kit"])
+
+c_test(name = "newmark_page_test", srcs = ["tests/newmark_page_test.c"], deps = [":newmark_kit"])
+
+c_test(name = "newmark_press_test", srcs = ["tests/newmark_press_test.c"], deps = [":newmark_kit"])
+
+c_test(name = "newmark_rules_test", srcs = ["tests/newmark_rules_test.c"], deps = [":newmark_kit"])
+
+c_fuzz(name = "newmark_fuzz", srcs = ["tests/newmark_fuzz.c"], deps = [":newmark_kit"])

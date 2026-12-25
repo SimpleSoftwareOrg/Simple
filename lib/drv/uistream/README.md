@@ -18,13 +18,34 @@ an operation code): `REFRESH` after a commit, `NEXT` for the next unit of one sl
 starts or ends, `SKIPPED` for the session's skip count. `lib/view/uiscreens` implements it; the app's glue maps
 one onto the other.
 
+## Watching the lines, and live figures
+
+`uistream_config.watch` holds two optional calls and their `context`. An application that leaves them empty
+gets the same events and the same bytes as without them.
+
+- `noted(context, note)` says that a line came (`UISTREAM_RECEIVED`) or that an answer left (`UISTREAM_SENT`).
+  `conn` is the number in `ui.opened`; `line` and `len` are lent only for the call.
+  - *Received:* called once when the line is handed to the event host, also when the host is full and the push
+    is held and repeated later. `number` starts at 1 for each connection and is the place of its `ui.action`
+    among those of this connection. `line` has no newline. A line that closes the connection is not noted. A
+    line that was noted can still be lost when the machine stops before its group is synced.
+  - *Sent:* called when the socket took the last byte of a unit; `line` is the whole unit with its newlines, and
+    `number` counts the units of the connection from 1. What was still queued at the close is not noted.
+- `moved(context)` is asked each turn. After true the driver asks the screens for `REFRESH` even when the event
+  file did not move: at once, or 250 ms after the last drawing (`UISTREAM_LIVE_MS`). True said too early is
+  remembered. A drawing after an event waits for nothing and shows the live figures too. Nothing is stored.
+
+To hand over whole units the driver keeps the part of a unit that already left, so a slot's buffer is twice the
+queue. The room for new units stays 64 KiB of unsent bytes. With `noted` at most 2048 units wait in one queue
+(`UISTREAM_UNITS`); then the queue counts as full.
+
 ## Each turn
 
 | Step | What happens |
 |---|---|
 | retry | a held event is retried; while the inlet holds, nothing is read or accepted |
 | notices | a `ui.closed` that could not be pushed is pushed |
-| refresh | when the synced end of the event file moved: read the selector state and ask `REFRESH` |
+| refresh | when the synced end of the event file moved, or live figures are due: read the selector state and ask `REFRESH` |
 | read | up to four receives per slot; each complete line is pushed as `ui.action` |
 | fill | ask `NEXT` until nothing is left or the 64 KiB queue has no room (then the slot is stale) |
 | flush | up to four sends per slot |
