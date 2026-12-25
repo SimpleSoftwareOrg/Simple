@@ -1,0 +1,54 @@
+load("@gate//rules:c.bzl", "c_binary", "c_fuzz", "c_library", "c_test")
+
+c_library(
+    name = "pushoffer",
+    srcs = [
+        "src/pushoffer_feed.c",
+        "src/pushoffer_judge.c",
+        "src/pushoffer_packet.c",
+        "src/pushoffer_write.c",
+    ],
+    headers = [
+        "pushoffer.h",
+        "src/pushoffer_parts.h",
+    ],
+    exported_deps = ["//lib/base/core:core"],
+    visibility = ["PUBLIC"],
+)
+
+c_library(
+    name = "pushoffer_kit",
+    srcs = ["tests/pushoffer_kit.c"],
+    headers = ["tests/pushoffer_kit.h"],
+    exported_deps = [":pushoffer"],
+)
+
+c_binary(
+    name = "pushoffer_hook",
+    srcs = ["tests/pushoffer_hook_main.c"],
+    deps = [":pushoffer"],
+)
+
+c_test(
+    name = "pushoffer_read_test",
+    srcs = ["tests/pushoffer_read_test.c"],
+    deps = [":pushoffer_kit"],
+)
+
+c_test(
+    name = "pushoffer_judge_test",
+    srcs = ["tests/pushoffer_judge_test.c"],
+    deps = [":pushoffer_kit"],
+)
+
+c_test(
+    name = "pushoffer_write_test",
+    srcs = ["tests/pushoffer_write_test.c"],
+    deps = [":pushoffer_kit"],
+)
+
+c_fuzz(
+    name = "pushoffer_fuzz",
+    srcs = ["tests/pushoffer_fuzz.c"],
+    deps = [":pushoffer"],
+)
