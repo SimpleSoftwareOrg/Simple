@@ -93,6 +93,19 @@ static void t_a_source_holds_1000_values_at_most(ctest_t *test) {
     CHECK(test, blocks_kit_says("The loans could not be read just now."));
 }
 
+static void t_a_source_keeps_16384_bytes_at_most(ctest_t *test) {
+    blocks_kit *kit = blocks_kit_begin();
+    blocks_kit_block(kit, PART_LOANS);
+    kit->reads[BLOCKS_LOANS].count = LIFE_ROWS;
+    kit->reads[BLOCKS_LOANS].title = "abcdefghi ";
+    kit->reads[BLOCKS_LOANS].title_repeat = 38;
+    CHECK_EQ_U64(test, blocks_kit_run(kit), PAGEBLOCKS_DONE);
+    CHECK(test, blocks_kit_says("abcdefghi ") && !blocks_kit_says("More loans."));
+    kit->reads[BLOCKS_LOANS].title_repeat = 40;
+    CHECK_EQ_U64(test, blocks_kit_run(kit), PAGEBLOCKS_DONE);
+    CHECK(test, blocks_kit_says("abcdefghi ") && blocks_kit_says("More loans."));
+}
+
 static void t_a_long_neighbour_takes_no_room_from_a_short_one(ctest_t *test) {
     blocks_kit *kit = blocks_kit_begin();
     blocks_kit_give(kit, BLOCKS_SHELVES);
@@ -122,5 +135,6 @@ CTEST_SUITE("pageblocks_life", {"a_closed_connection_leaves_nothing_at_any_step"
             {"twelve_long_blocks_stay_in_the_memory", t_twelve_long_blocks_stay_in_the_memory},
             {"without_memory_the_page_is_broken_and_nothing_stays", t_without_memory_the_page_is_broken_and_nothing_stays},
             {"a_source_holds_1000_values_at_most", t_a_source_holds_1000_values_at_most},
+            {"a_source_keeps_16384_bytes_at_most", t_a_source_keeps_16384_bytes_at_most},
             {"a_long_neighbour_takes_no_room_from_a_short_one", t_a_long_neighbour_takes_no_room_from_a_short_one},
             {"a_thirteenth_open_source_is_not_read", t_a_thirteenth_open_source_is_not_read})

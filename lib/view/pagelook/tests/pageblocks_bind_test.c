@@ -3,7 +3,8 @@
 #include "ctest/ctest.h"
 #include "lib/view/pagelook/tests/pageblocks_kit.h"
 
-enum { BIND_BYTES = 8192, BIND_SOURCES = SCREENBLOCK_SOURCES, BIND_READS = 5, BIND_COLUMNS = 16, BIND_DOCUMENT = 4096, BIND_PARTS = 60, BIND_GROUP = 18 };
+enum { BIND_BYTES = 8192, BIND_SOURCES = SCREENBLOCK_SOURCES, BIND_READS = 5, BIND_COLUMNS = 16, BIND_DOCUMENT = 4096 };
+enum { BIND_PARTS = 60, BIND_GROUP = 18, BIND_GIVEN = 9 };
 
 typedef struct bind_try {
     pageblocks_part part;
@@ -43,12 +44,12 @@ static bool bind_good(void) {
     return good && bind_bound.part == &bind_all.part && core_arena_used(&arena) == 0;
 }
 
-static bool bind_edited(uint32_t part, const char *old, const char *fresh) {
+static bool bind_changed(const char *old, const char *fresh) {
     static char text[BIND_BYTES];
     core_buf_t out;
     core_str_t before = {0};
     core_str_t after = {0};
-    bind_try *work = bind_begin(part);
+    bind_try *work = &bind_all;
     if (!core_buf_init(&out, text, sizeof text)) return true;
     if (!core_str_split_once(core_str_from_cstr(work->drawn.document), core_str_from_cstr(old), &before, &after)) return true;
     core_buf_put_str(&out, before);
@@ -56,6 +57,11 @@ static bool bind_edited(uint32_t part, const char *old, const char *fresh) {
     core_buf_put_str(&out, after);
     work->drawn.document = core_buf_cstr(&out);
     return bind_good();
+}
+
+static bool bind_edited(uint32_t part, const char *old, const char *fresh) {
+    (void)bind_begin(part);
+    return bind_changed(old, fresh);
 }
 
 static void t_a_copy_of_each_part_binds(ctest_t *test) {
@@ -164,6 +170,39 @@ static void t_a_document_has_4096_bytes_at_most(ctest_t *test) {
     CHECK(test, !bind_edited(PART_NEXT, start, core_buf_cstr(&out)));
 }
 
+static bool bind_arguments(uint32_t count, uint32_t last) {
+    static const char *const names[] = {"a_1", "a_2", "a_3", "a_4", "a_5", "a_6", "a_7", "a_8", "a_9"};
+    static face_argument asked[BIND_GIVEN];
+    static screendoc_argument shown[BIND_GIVEN];
+    static char text[BIND_DOCUMENT];
+    core_buf_t out;
+    if (!core_buf_init(&out, text, sizeof text)) return false;
+    core_buf_put_str(&out, core_str_from_cstr("\"rows\":1,\"args\":{"));
+    for (uint32_t index = 0; index < count; index++) {
+        asked[index] = (face_argument){.name = names[index], .kind = FACE_ARGUMENT_WORDS, .byte_limit = SCREENDOC_ARGUMENT_BYTES};
+        shown[index] = (screendoc_argument){.name = names[index], .kind = SCREENDOC_ARGUMENT_WORDS, .most = SCREENDOC_ARGUMENT_BYTES};
+        core_buf_put_str(&out, core_str_from_cstr(index == 0 ? "\"" : ",\""));
+        core_buf_put_str(&out, core_str_from_cstr(names[index]));
+        core_buf_put_str(&out, core_str_from_cstr("\":\""));
+        for (uint32_t place = 0; place < (index + 1 == count ? last : SCREENDOC_ARGUMENT_BYTES); place++) core_buf_put_char(&out, 'w');
+        core_buf_put_char(&out, '"');
+    }
+    core_buf_put_char(&out, '}');
+    (void)bind_own_table(PART_NEXT);
+    bind_all.look.arguments = asked;
+    bind_all.look.argument_count = count & UINT16_MAX;
+    bind_all.reads[0].arguments = shown;
+    bind_all.reads[0].argument_count = count & UINT16_MAX;
+    return bind_changed("\"rows\":1", core_buf_cstr(&out));
+}
+
+static void t_a_source_has_8_arguments_and_511_bytes_of_them_at_most(ctest_t *test) {
+    CHECK(test, bind_arguments(8, 63) && bind_bound.sources[0].given_count == 8);
+    CHECK(test, !bind_arguments(8, 64));
+    CHECK(test, !bind_arguments(9, 1));
+    CHECK(test, bind_arguments(8, 1));
+}
+
 static void bind_group(core_buf_t *out, uint32_t group, uint32_t count) {
     core_buf_put_str(out, core_str_from_cstr("{\"id\":\"g"));
     core_buf_put_u64(out, group);
@@ -205,5 +244,6 @@ CTEST_SUITE("pageblocks_bind", {"a_copy_of_each_part_binds", t_a_copy_of_each_pa
             {"a_sentence_from_one_row_asks_for_one", t_a_sentence_from_one_row_asks_for_one},
             {"a_button_in_rows_needs_an_id_everybody_may_see", t_a_button_in_rows_needs_an_id_everybody_may_see},
             {"a_column_that_is_a_link_or_has_no_class_is_not_shown_yet", t_a_column_that_is_a_link_or_has_no_class_is_not_shown_yet},
+            {"a_source_has_8_arguments_and_511_bytes_of_them_at_most", t_a_source_has_8_arguments_and_511_bytes_of_them_at_most},
             {"a_document_has_4096_bytes_at_most", t_a_document_has_4096_bytes_at_most},
             {"a_document_has_60_parts_at_most", t_a_document_has_60_parts_at_most})

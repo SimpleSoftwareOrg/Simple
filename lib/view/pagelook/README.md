@@ -197,7 +197,7 @@ Days, times and sums are written by `face_words` with `rules->base_offset_s` and
 |---|---|
 | blocks, sources of a block, open sources | 12, 3, 12 |
 | document of a block | 4,096 bytes, 60 parts |
-| arguments of a source, their fixed text | 8, 512 bytes |
+| arguments of a source, their fixed text | 8, 511 bytes |
 | value of the page, value handed on | 64 bytes |
 
 Not served yet: columns that are links (`pageblocks_bind` refuses them), arguments of the document for a joined block, `hide`.
