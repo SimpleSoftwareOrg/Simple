@@ -50,10 +50,20 @@ static void data_head(blockpage_work *work, uint32_t source) {
     }
 }
 
+static void data_more_words(blockpage_work *work, uint32_t source, bool next) {
+    const screenframe_source *rows = &work->block->sources[source];
+    uint64_t count = json_len(rows->rows) - work->feed.rows[source] + (uint64_t)rows->rest;
+    bool known = !rows->cut || rows->rest > 0;
+    core_buf_truncate(&work->words, 0);
+    if (known) core_buf_put_u64(&work->words, count);
+    core_buf_put_str(&work->words, core_str_from_cstr(known ? " more " : "There are more "));
+    core_buf_put_str(&work->words, known && count == 1 ? rows->one : rows->many);
+    core_buf_put_str(&work->words, core_str_from_cstr(next ? "." : ". Ask Claude for the whole list."));
+}
+
 static void data_rest(blockpage_work *work, uint32_t source, core_str_t last) {
     bool next = data_goes_on(work, source, last);
-    core_buf_truncate(&work->words, 0);
-    frame_more_words(&work->words, &work->block->sources[source], work->feed.rows[source], next);
+    data_more_words(work, source, next);
     data_words(work, source, "more");
     if (!next) {
         frame_put(&work->data, ",'next':[]}]", work->key);

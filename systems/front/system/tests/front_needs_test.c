@@ -11,7 +11,8 @@
 enum { NEED_TEXT_BYTES = 96, PINNED_ROWS = sizeof needs_pinned / sizeof needs_pinned[0] };
 
 static needs_rules_tables club_needs(void) {
-    return (needs_rules_tables){&front_needs, &front_need_whys, front_actions, FRONT_ACTIONS};
+    return (needs_rules_tables){.needs = &front_needs, .whys = &front_need_whys, .actions = front_actions, .page_reads = front_page_reads,
+                                .action_count = FRONT_ACTIONS, .page_read_count = FRONT_PAGE_READS};
 }
 
 static const char *broken_rule(const needs_rules_tables *tables) {
@@ -60,7 +61,7 @@ static void need_in_words(char *text, const char *action) {
 }
 
 static void t_the_needs_are_the_ones_written_here(ctest_t *test) {
-    CHECK_EQ_U64(test, PINNED_ROWS, 228);
+    CHECK_EQ_U64(test, PINNED_ROWS, 229);
     for (size_t index = 0; index < PINNED_ROWS; index++) {
         char text[NEED_TEXT_BYTES];
         char wanted[NEED_TEXT_BYTES];
@@ -68,6 +69,59 @@ static void t_the_needs_are_the_ones_written_here(ctest_t *test) {
         (void)snprintf(wanted, sizeof wanted, "%s %s", needs_pinned[index].action, needs_pinned[index].need);
         CHECK_EQ_STR(test, text, wanted);
     }
+}
+
+static uint32_t looks_of_the_viewer(ctest_t *test, const may_needs *needs, uint8_t door) {
+    may_asking asking = {.now_s = 1800000000, .caller = MAY_CALLER_VIEWER, .door = door};
+    uint32_t allowed = 0;
+    for (size_t index = 0; index < PINNED_ROWS; index++) {
+        core_str_t action = core_str_from_cstr(needs_pinned[index].action);
+        const may_need *need = may_need_of(needs, action);
+        bool passes = may_decide(needs, &asking, action).allowed;
+        CHECK(test, need != NULL);
+        CHECK_EQ_STR(test, passes && need->writes != 0 ? need->action : "", "");
+        allowed += passes ? 1u : 0u;
+    }
+    return allowed;
+}
+
+static void t_the_viewer_opens_the_coming_nights_and_nothing_else(ctest_t *test) {
+    may_asking asking = {.now_s = 1800000000, .caller = MAY_CALLER_VIEWER, .door = MAY_DOOR_PAGE};
+    CHECK_EQ_U64(test, looks_of_the_viewer(test, &front_needs, MAY_DOOR_PAGE), 1);
+    CHECK_EQ_U64(test, looks_of_the_viewer(test, &front_needs, MAY_DOOR_CLAUDE), 0);
+    CHECK(test, may_decide(&front_needs, &asking, core_str_from_cstr("calendar.upcoming")).allowed);
+}
+
+static void t_no_read_of_the_blocks_opens_for_the_viewer(ctest_t *test) {
+    static const char *const closed[] = {"calendar.night", "shifts.mine", "club.night", "club.shifts"};
+    static const char *const given[][2] = {{"calendar.night", "night"}, {"shifts.mine", "night"}, {"shifts.mine", "days"}};
+    may_asking asking = {.now_s = 1800000000, .caller = MAY_CALLER_VIEWER};
+    for (uint8_t door = MAY_DOOR_CLAUDE; door <= MAY_DOOR_PAGE; door++) {
+        asking.door = door;
+        for (size_t index = 0; index < sizeof closed / sizeof closed[0]; index++) {
+            const char *opened = may_decide(&front_needs, &asking, core_str_from_cstr(closed[index])).allowed ? closed[index] : "";
+            CHECK_EQ_STR(test, opened, "");
+        }
+        for (size_t index = 0; index < sizeof given / sizeof given[0]; index++) {
+            CHECK(test, !may_argument(&front_needs, &asking, core_str_from_cstr(given[index][0]), core_str_from_cstr(given[index][1])));
+        }
+    }
+}
+
+static void t_no_changing_action_opens_for_the_viewer_even_when_named(ctest_t *test) {
+    static const char *names[PINNED_ROWS];
+    may_needs all = front_needs;
+    uint32_t looks = 0;
+    for (size_t index = 0; index < PINNED_ROWS; index++) {
+        const may_need *need = may_need_of(&front_needs, core_str_from_cstr(needs_pinned[index].action));
+        names[index] = needs_pinned[index].action;
+        looks += need != NULL && need->kind == MAY_BASIC && need->writes == 0 ? 1u : 0u;
+    }
+    all.viewer = names;
+    all.viewer_count = PINNED_ROWS;
+    CHECK_EQ_U64(test, looks_of_the_viewer(test, &all, MAY_DOOR_PAGE), looks);
+    CHECK_EQ_U64(test, looks_of_the_viewer(test, &all, MAY_DOOR_CLAUDE), 0);
+    CHECK_EQ_U64(test, looks, 14);
 }
 
 static void t_no_need_is_tied_to_a_door_yet(ctest_t *test) {
@@ -83,7 +137,7 @@ static void t_seven_arguments_need_more_than_their_action(ctest_t *test) {
                                           "reservations.update notes contacts",    "reservations.book phone contacts",
                                           "reservations.book email contacts",      "reservations.book notes contacts",
                                           "cash.add replaces_entry_id night"};
-    CHECK_EQ_U64(test, front_needs.argument_count, 7);
+    CHECK_EQ_U64(test, front_needs.argument_count, 12);
     for (size_t index = 0; index < front_needs.argument_count && index < 7; index++) {
         char text[NEED_TEXT_BYTES];
         const may_argument_row *row = &front_needs.arguments[index];
@@ -91,6 +145,37 @@ static void t_seven_arguments_need_more_than_their_action(ctest_t *test) {
         (void)snprintf(text, sizeof text, "%s %s %s", row->action, row->argument, area == NULL ? "nowhere" : area->name);
         CHECK_EQ_STR(test, text, pinned[index]);
         CHECK_EQ_U64(test, row->term.level, 2);
+    }
+}
+
+static bool argument_open(const may_person *person, const char *action, const char *argument) {
+    const may_asking asking = {.person = person, .now_s = 1, .caller = CALL_CALLER_PERSON, .door = MAY_DOOR_PAGE};
+    return may_argument(&front_needs, &asking, core_str_from_cstr(action), core_str_from_cstr(argument));
+}
+
+static void t_five_arguments_need_no_more_than_their_action(ctest_t *test) {
+    static const char *const pinned[5][2] = {
+        {"calendar.upcoming", "limit"}, {"calendar.upcoming", "later"}, {"calendar.night", "night"}, {"shifts.mine", "night"}, {"shifts.mine", "days"}};
+    static const may_person person = {.person = 1, .flags = MAY_IS_ACTIVE};
+    static const may_person nobody = {.person = 1};
+    for (size_t index = 0; index < 5; index++) {
+        const may_argument_row *row = &front_needs.arguments[7 + index];
+        CHECK_EQ_STR(test, row->action, pinned[index][0]);
+        CHECK_EQ_STR(test, row->argument, pinned[index][1]);
+        CHECK_EQ_U64(test, row->term.area, 0);
+        CHECK_EQ_U64(test, row->term.level, 0);
+        CHECK(test, argument_open(&person, row->action, row->argument));
+        CHECK(test, !argument_open(&nobody, row->action, row->argument));
+    }
+}
+
+static void t_an_argument_without_a_row_stays_refused(ctest_t *test) {
+    static const char *const strange[][2] = {{"calendar.upcoming", "brand"}, {"calendar.upcoming", "date"}, {"calendar.night", "date"},
+                                             {"calendar.night", "limit"},    {"shifts.mine", "person"},     {"shifts.mine", "offset"},
+                                             {"shifts.list", "night"},       {"calendar.find", "date"},     {"shifts.mine", ""}};
+    static const may_person person = {.person = 1, .flags = MAY_IS_ACTIVE};
+    for (size_t index = 0; index < sizeof strange / sizeof strange[0]; index++) {
+        CHECK(test, !argument_open(&person, strange[index][0], strange[index][1]));
     }
 }
 
@@ -106,11 +191,16 @@ typedef struct small_club {
     uint16_t action_count;
 } small_club;
 
-static const char *rule_broken_by(const small_club *club) {
+static const char *rule_broken_beside(const small_club *club, const char *const *page_reads, uint16_t page_read_count) {
     may_needs needs = {.parts = &club->need_part, .part_counts = &club->need_count, .part_count = 1};
     front_whys whys = {.parts = &club->why_part, .part_counts = &club->why_count, .part_count = 1};
-    needs_rules_tables tables = {&needs, &whys, two_actions, club->action_count};
+    needs_rules_tables tables = {.needs = &needs, .whys = &whys, .actions = two_actions, .page_reads = page_reads,
+                                 .action_count = club->action_count, .page_read_count = page_read_count};
     return broken_rule(&tables);
+}
+
+static const char *rule_broken_by(const small_club *club) {
+    return rule_broken_beside(club, NULL, 0);
 }
 
 static void t_a_missing_or_double_need_breaks_the_rules(ctest_t *test) {
@@ -126,6 +216,15 @@ static void t_a_missing_or_double_reason_breaks_the_rules(ctest_t *test) {
     CHECK_EQ_STR(test, rule_broken_by(&(small_club){two_needs, two_whys, 2, 1, 2}), "an action has no reason");
     CHECK_EQ_STR(test, rule_broken_by(&(small_club){two_needs, twice, 2, 3, 2}), "an action has two reasons");
     CHECK_EQ_STR(test, rule_broken_by(&(small_club){two_needs, two_whys, 1, 2, 1}), "a reason belongs to no action");
+}
+
+static void t_a_read_of_pages_only_has_a_need_and_is_no_action(ctest_t *test) {
+    static const char *const taste[1] = {"tea.taste"};
+    static const char *const smell[1] = {"tea.smell"};
+    CHECK_EQ_STR(test, rule_broken_beside(&(small_club){two_needs, two_whys, 2, 2, 1}, taste, 1), "");
+    CHECK_EQ_STR(test, rule_broken_beside(&(small_club){two_needs, two_whys, 2, 2, 2}, taste, 1), "a read of pages only is an action too");
+    CHECK_EQ_STR(test, rule_broken_beside(&(small_club){two_needs, two_whys, 2, 2, 2}, smell, 1), "an action has no need");
+    CHECK_EQ_STR(test, rule_broken_beside(&(small_club){two_needs, two_whys, 2, 2, 1}, smell, 0), "a need belongs to no action");
 }
 
 static const char *rule_broken_by_the_reason(const char *why) {
@@ -151,8 +250,14 @@ static void t_a_reason_is_one_sentence_of_at_most_eighty_bytes(ctest_t *test) {
 CTEST_SUITE("front_needs", {"every_action_of_the_club_has_one_need_and_one_reason", t_every_action_of_the_club_has_one_need_and_one_reason},
             {"the_needs_are_sound", t_the_needs_are_sound},
             {"the_needs_are_the_ones_written_here", t_the_needs_are_the_ones_written_here},
+            {"the_viewer_opens_the_coming_nights_and_nothing_else", t_the_viewer_opens_the_coming_nights_and_nothing_else},
+            {"no_read_of_the_blocks_opens_for_the_viewer", t_no_read_of_the_blocks_opens_for_the_viewer},
+            {"no_changing_action_opens_for_the_viewer_even_when_named", t_no_changing_action_opens_for_the_viewer_even_when_named},
             {"no_need_is_tied_to_a_door_yet", t_no_need_is_tied_to_a_door_yet},
             {"seven_arguments_need_more_than_their_action", t_seven_arguments_need_more_than_their_action},
+            {"five_arguments_need_no_more_than_their_action", t_five_arguments_need_no_more_than_their_action},
+            {"an_argument_without_a_row_stays_refused", t_an_argument_without_a_row_stays_refused},
+            {"a_read_of_pages_only_has_a_need_and_is_no_action", t_a_read_of_pages_only_has_a_need_and_is_no_action},
             {"a_missing_or_double_need_breaks_the_rules", t_a_missing_or_double_need_breaks_the_rules},
             {"a_missing_or_double_reason_breaks_the_rules", t_a_missing_or_double_reason_breaks_the_rules},
             {"a_reason_is_one_sentence_of_at_most_eighty_bytes", t_a_reason_is_one_sentence_of_at_most_eighty_bytes})

@@ -125,6 +125,15 @@ static bool notes_card_at(const frame_work *work, uint32_t place, frame_card *ca
     return notes_given(card, &work->page->notes[place - NOTES_BEFORE_GIVEN]);
 }
 
+static void notes_closed(core_buf_t *words, const screenframe_page *page, core_str_t area) {
+    bool person = page->closed.len == 0;
+    core_buf_put_str(words, person ? core_str_from_cstr("You do not have access to ") : page->closed);
+    frame_name(words, area);
+    if (person) core_buf_put_str(words, core_str_from_cstr(page->owners.len > 0 ? ". An owner can give it to you: " : ". An owner can give it to you"));
+    if (person) frame_name(words, page->owners);
+    core_buf_put_char(words, '.');
+}
+
 bool frame_source_words(core_buf_t *words, const screenframe_page *page, uint32_t index) {
     const screenframe_source *source = &page->sources[index];
     if (frame_says_failed(page, index)) {
@@ -133,11 +142,7 @@ bool frame_source_words(core_buf_t *words, const screenframe_page *page, uint32_
         return true;
     }
     if (!frame_says_denied(page, index)) return false;
-    core_buf_put_str(words, core_str_from_cstr("You do not have access to "));
-    frame_name(words, source->area);
-    core_buf_put_str(words, core_str_from_cstr(page->owners.len > 0 ? ". An owner can give it to you: " : ". An owner can give it to you"));
-    frame_name(words, page->owners);
-    core_buf_put_char(words, '.');
+    notes_closed(words, page, source->area);
     return true;
 }
 

@@ -72,6 +72,29 @@ lost_words_step posting_facts_next(const posting_view_facts *facts, const posts_
     return step;
 }
 
+static void posting_facts_put_label(posting_view_buf *buf, posting_part part, const char *label) {
+    if (part != POSTING_PART_NONE) posting_view_buf_part(buf, part, label);
+    else posting_view_buf_cstr(buf, label);
+}
+
+static void posting_facts_need_with(posting_view_buf *buf, const posting_view_facts *facts, const posts_entry *entry,
+                                    bool is_wait) {
+    const posting_view_labels labels = is_wait ? (posting_view_labels){" reason=", " do=", "", false}
+                                               : (posting_view_labels){" do=", "; ", "", false};
+    need_words_post post;
+    uint8_t need = need_of(facts, entry, &post);
+    if (!need_words_lacks_part(need) && !need_words_is_after_live(need)) return;
+    posting_facts_put_label(buf, is_wait ? POSTING_PART_REASON : POSTING_PART_DO, labels.why);
+    need_words_put_why(buf, &post);
+    posting_facts_put_label(buf, is_wait ? POSTING_PART_DO : POSTING_PART_NONE, labels.step);
+    posting_view_buf_cstr(buf, need_words_do(need));
+}
+
+void posting_facts_put_need_wait(posting_view_buf *buf, const posting_view_facts *facts, const posts_entry *entry,
+                                 bool is_picture) {
+    posting_facts_need_with(buf, facts, entry, !is_picture);
+}
+
 void posting_view_put_need(posting_view_buf *buf, const posting_view_facts *facts, const posts_entry *entry,
                            const posting_view_labels *labels) {
     need_words_post post;

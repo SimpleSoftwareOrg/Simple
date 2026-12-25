@@ -54,14 +54,22 @@ static const declare_tool *tool_of_action(const char *name) {
     return NULL;
 }
 
+static bool argument_of_pages(const may_argument_row *row) {
+    for (size_t index = 0; index < FRONT_PAGE_ARGUMENTS; index++) {
+        const front_page_argument *own = &front_page_arguments[index];
+        if (strcmp(own->read, row->action) == 0 && strcmp(own->argument, row->argument) == 0) return true;
+    }
+    return false;
+}
+
 static void t_an_argument_with_a_need_of_its_own_is_one_the_tool_takes(ctest_t *test) {
-    CHECK_EQ_U64(test, front_needs.argument_count, 7);
+    CHECK_EQ_U64(test, front_needs.argument_count, 12);
     for (size_t index = 0; index < front_needs.argument_count; index++) {
         char key[KEY_BYTES];
         const may_argument_row *row = &front_needs.arguments[index];
         const declare_tool *tool = tool_of_action(row->action);
         (void)snprintf(key, sizeof key, "\"%s\":", row->argument);
-        CHECK(test, tool != NULL && strstr(tool->schema, key) != NULL);
+        CHECK(test, (tool != NULL && strstr(tool->schema, key) != NULL) != argument_of_pages(row));
     }
 }
 

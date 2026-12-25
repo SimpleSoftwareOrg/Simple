@@ -433,13 +433,13 @@ bool a2ui_decode_line(a2ui_scratch_t *scratch, core_str_t line, a2ui_in_event_t 
     if (scratch == NULL || !prepare_line(&line, out)) {
         return scratch == NULL ? a2ui_fail_event(out, A2UI_REASON_BAD_ARG, 0) : false;
     }
-    jpull_limits_t limits = jpull_limits_default();
-    limits.max_depth = A2UI_MAX_DEPTH;
-    limits.skip_overlong = true;
-    if (!jpull_init(&scratch->pull, scratch->room, sizeof scratch->room, &limits) ||
-        !jpull_feed(&scratch->pull, line, true)) {
+    if (!a2ui_pull_start(scratch, line)) {
         return a2ui_fail_event(out, A2UI_REASON_BAD_ARG, 0);
     }
     in_ctx_t ctx = {&scratch->pull, out, line};
-    return decode_root(&ctx);
+    if (!decode_root(&ctx)) {
+        return false;
+    }
+    a2ui_press_find(scratch, line, &out->action);
+    return true;
 }

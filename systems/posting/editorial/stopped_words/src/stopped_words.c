@@ -1,8 +1,11 @@
 #include "systems/posting/editorial/stopped_words/stopped_words.h"
 
 static void put_withdraw(posting_view_buf *buf, const stopped_words_case *item) {
-    posting_view_buf_id(buf, " action=withdraw post_id=", item->post_id);
-    posting_view_buf_cstr(buf, " do=");
+    posting_view_buf_part(buf, POSTING_PART_ACTION, " action=");
+    posting_view_buf_cstr(buf, "withdraw");
+    posting_view_buf_part(buf, POSTING_PART_OTHER, " post_id=");
+    posting_view_buf_hex(buf, item->post_id, EDITORIAL_ID_BYTES);
+    posting_view_buf_part(buf, POSTING_PART_DO, " do=");
 }
 
 static const char *late_words(change_held_why why) {
@@ -34,7 +37,10 @@ static void put_unless_late(posting_view_buf *buf, const stopped_words_case *ite
 }
 
 static void put_after_pause(posting_view_buf *buf, const stopped_words_case *item) {
-    posting_view_buf_cstr(buf, " action=none do=nothing: Simple sends the ");
+    posting_view_buf_part(buf, POSTING_PART_ACTION, " action=");
+    posting_view_buf_cstr(buf, "none");
+    posting_view_buf_part(buf, POSTING_PART_DO, " do=");
+    posting_view_buf_cstr(buf, "nothing: Simple sends the ");
     posting_view_buf_cstr(buf, item->is_change ? "new text" : "post");
     posting_view_buf_cstr(buf, " by itself after the pause");
     put_unless_late(buf, item);
@@ -48,10 +54,13 @@ static void put_queued(posting_view_buf *buf, const stopped_words_case *item) {
 
 static void put_channel_step(posting_view_buf *buf, const stopped_words_case *item) {
     const bool is_disabled = item->why == CHANGE_HELD_DISABLED;
-    posting_view_buf_cstr(buf, is_disabled ? " action=channel_set channel=" : " action=switch_set channel=");
+    posting_view_buf_part(buf, POSTING_PART_ACTION, " action=");
+    posting_view_buf_cstr(buf, is_disabled ? "channel_set" : "switch_set");
+    posting_view_buf_part(buf, POSTING_PART_CHANNEL, " channel=");
     posting_view_buf_u64(buf, item->channel);
     if (!is_disabled) return;
-    posting_view_buf_cstr(buf, " do=enable the channel again: then it goes out by itself");
+    posting_view_buf_part(buf, POSTING_PART_DO, " do=");
+    posting_view_buf_cstr(buf, "enable the channel again: then it goes out by itself");
     put_unless_late(buf, item);
 }
 

@@ -37,7 +37,7 @@ static void write_source(write_work *work, uint32_t place) {
     limits.max_elements = PAGEBLOCKS_VALUES_MAX;
     *shown = (screenframe_source){.name = write_word(words->name), .area = write_word(words->area), .calm = write_word(words->calm),
                                   .one = write_word(words->one), .many = write_word(words->many), .before = slot->before, .state = slot->state,
-                                  .cut = slot->cut, .gone = slot->gone};
+                                  .rest = slot->rest, .cut = slot->cut, .gone = slot->gone};
     if (slot->state != SCREENFRAME_ROWS && slot->state != SCREENFRAME_NONE) return;
     core_str_t text = {.ptr = (const char *)look->kept + slot->from, .len = slot->bytes};
     if (slot->state == SCREENFRAME_NONE) text = write_word("[]");
@@ -63,21 +63,24 @@ static void write_class_words(const pageblocks *look, uint32_t classes, core_buf
     }
 }
 
+static void write_closed(const pageblocks *look, uint32_t classes, core_buf_t *out) {
+    const blockpage_page *page = &look->plan.page;
+    bool person = page->closed.len == 0;
+    if (core_buf_len(out) > 0) core_buf_put_char(out, ' ');
+    core_buf_put_str(out, person ? core_str_from_cstr("You do not have access to ") : page->closed);
+    write_class_words(look, classes, out);
+    if (person) core_buf_put_str(out, core_str_from_cstr(page->owners.len > 0 ? ". An owner can give it to you: " : ". An owner can give it to you"));
+    if (person) core_buf_put_str(out, page->owners);
+    core_buf_put_char(out, '.');
+}
+
 static core_str_t write_missing(const write_work *work) {
     core_buf_t out;
     pageblocks *look = work->look;
-    core_str_t owners = look->plan.page.owners;
     uint32_t classes = write_classes(work);
     if (!core_buf_init(&out, look->missing, sizeof look->missing)) return (core_str_t){0};
     if (look->slots[work->first].part_only) core_buf_put_str(&out, core_str_from_cstr("Some of this could not be read just now. Load the page again."));
-    if (classes != 0) {
-        if (core_buf_len(&out) > 0) core_buf_put_char(&out, ' ');
-        core_buf_put_str(&out, core_str_from_cstr("You do not have access to "));
-        write_class_words(look, classes, &out);
-        core_buf_put_str(&out, core_str_from_cstr(owners.len > 0 ? ". An owner can give it to you: " : ". An owner can give it to you"));
-        core_buf_put_str(&out, owners);
-        core_buf_put_char(&out, '.');
-    }
+    if (classes != 0) write_closed(look, classes, &out);
     return core_buf_str(&out);
 }
 

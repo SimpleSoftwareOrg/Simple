@@ -11,6 +11,7 @@ static const needs_pinned_row needs_pinned[] = {
     {"calendar.find", "looks: basic"},
     {"calendar.series", "looks: basic"},
     {"calendar.content", "looks: basic"},
+    {"calendar.night", "looks: basic"},
     {"people.list", "looks: basic"},
     {"people.add", "changes: owner"},
     {"people.update", "changes: owner"},

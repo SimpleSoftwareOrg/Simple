@@ -72,6 +72,15 @@ static void t_without_an_owner_the_sentence_is_still_whole(ctest_t *test) {
     CHECK_EQ_STR(test, page_kit_word(kit, "state__shifts"), "You do not have access to the rota. An owner can give it to you.");
 }
 
+static void t_a_login_that_is_no_person_is_sent_to_no_owner(ctest_t *test) {
+    page_kit *kit = page_kit_begin(page_kit_today());
+    kit->sources[PAGE_KIT_SHIFTS].state = SCREENFRAME_DENIED;
+    kit->page.closed = core_str_from_cstr("Not for this login: ");
+    CHECK(test, page_kit_write(kit));
+    CHECK_EQ_STR(test, page_kit_word(kit, "state__shifts"), "Not for this login: the rota.");
+    CHECK(test, !state_says("Linden") && !state_says("An owner can give it to you"));
+}
+
 static void t_one_area_is_named_once(ctest_t *test) {
     page_kit *kit = page_kit_begin(page_kit_today());
     kit->sources[PAGE_KIT_SHIFTS].state = SCREENFRAME_DENIED;
@@ -226,6 +235,7 @@ CTEST_SUITE("screenframe_state", {"a_calm_day_has_calm_words", t_a_calm_day_has_
             {"states_that_contradict_count_as_not_read", t_states_that_contradict_count_as_not_read},
             {"without_the_right_nothing_is_shown", t_without_the_right_nothing_is_shown},
             {"without_an_owner_the_sentence_is_still_whole", t_without_an_owner_the_sentence_is_still_whole},
+            {"a_login_that_is_no_person_is_sent_to_no_owner", t_a_login_that_is_no_person_is_sent_to_no_owner},
             {"one_area_is_named_once", t_one_area_is_named_once},
             {"what_a_person_may_read_is_never_called_closed", t_what_a_person_may_read_is_never_called_closed},
             {"a_person_without_any_right_sees_no_screen", t_a_person_without_any_right_sees_no_screen},

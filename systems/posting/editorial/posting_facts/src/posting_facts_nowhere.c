@@ -52,13 +52,13 @@ void posting_facts_put_nowhere_note(posting_view_buf *buf, const posting_view_fa
 void posting_facts_put_nowhere_row(posting_view_buf *buf, const posting_view_facts *facts, const posts_entry *entry) {
     const approval_words_post post = words_post(facts, entry);
     week_batch_counts week;
-    posting_view_buf_cstr(buf, " reason=");
+    posting_view_buf_part(buf, POSTING_PART_REASON, " reason=");
     if (entry->state == EDITORIAL_POST_STALE_STATE) approval_words_nowhere_again(buf, &post);
     else if (handed_over(facts, entry) != NULL) approval_words_nowhere_too_late(buf, &post);
     else if (posting_view_facts_post_held(facts, entry, &week)) approval_words_nowhere_held(buf, &post);
     else approval_words_nowhere_step(buf, &post);
     posting_names_append_tail(buf, facts, entry, " channel_name=");
-    posting_view_buf_raw(buf, "\n", 1u);
+    posting_lines_put_row_end(buf);
 }
 
 void posting_view_put_nowhere_alert(posting_view_buf *buf, const posting_view_facts *facts, const posts_entry *entry) {

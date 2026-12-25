@@ -11,11 +11,14 @@ enum {
     ROOT_PAGES_PORT_LEAST = 1024,
     ROOT_PAGES_PORT_DIGITS = 5,
     ROOT_PAGES_AUDIENCE_SIGNS = 64,
+    ROOT_PAGES_CLIENT_SIGNS = 32,
     ROOT_PAGES_FIRST_SIGN = 0x20,
     ROOT_PAGES_LAST_SIGN = 0x7E
 };
 
 const char *const root_pages_link_names[ROOT_PAGE_LINKS] = {"keys", "staff", "shift_sheet", "site"};
+
+static const char CLIENT_END[] = ".access";
 
 static const char TOGETHER[] = "PAGE_PORT, PAGE_ORIGIN and PAGE_AUDIENCE belong together";
 static const char BAD_PORT[] = "PAGE_PORT is used by another part of this server or is no port";
@@ -48,12 +51,16 @@ static bool root_pages_origin_good(core_str_t origin, const root_pages_around *a
     return true;
 }
 
-static bool root_pages_audience_good(core_str_t audience, const root_pages_around *around) {
-    if (audience.len != ROOT_PAGES_AUDIENCE_SIGNS) return false;
-    for (size_t index = 0; index < audience.len; index++) {
-        const unsigned char sign = (unsigned char)audience.ptr[index];
+static bool root_pages_small_hex(core_str_t text) {
+    for (size_t index = 0; index < text.len; index++) {
+        const unsigned char sign = (unsigned char)text.ptr[index];
         if ((sign < '0' || sign > '9') && (sign < 'a' || sign > 'f')) return false;
     }
+    return true;
+}
+
+static bool root_pages_audience_good(core_str_t audience, const root_pages_around *around) {
+    if (audience.len != ROOT_PAGES_AUDIENCE_SIGNS || !root_pages_small_hex(audience)) return false;
     for (uint32_t index = 0; index < ROOT_PAGES_OTHER_AUDIENCES; index++) {
         if (core_str_eq(around->audiences[index], audience)) return false;
     }
@@ -123,4 +130,12 @@ bool root_pages_link_next(core_str_t *rest, uint32_t *seen, root_pages_part *par
 bool root_pages_note_sound(core_str_t note) {
     if (note.ptr == NULL || note.len == 0 || note.len > ROOT_PAGE_NOTE_BYTES) return false;
     return root_pages_printable(note, ROOT_PAGES_FIRST_SIGN);
+}
+
+bool root_pages_viewer_sound(core_str_t viewer, core_str_t reader) {
+    core_str_t name = {.ptr = viewer.ptr, .len = ROOT_PAGES_CLIENT_SIGNS};
+    core_str_t end;
+    if (viewer.ptr == NULL || viewer.len != ROOT_PAGES_VIEWER_BYTES || core_str_eq(viewer, reader)) return false;
+    end = (core_str_t){.ptr = viewer.ptr + name.len, .len = viewer.len - name.len};
+    return root_pages_small_hex(name) && core_str_eq(end, core_str_from_cstr(CLIENT_END));
 }

@@ -107,6 +107,12 @@ c_test(
     deps = [":needs", ":needs_rules", ":table", "//lib/base/core:core"],
 )
 
+c_test(
+    name = "front_needs_bar_test",
+    srcs = ["tests/front_needs_bar_test.c"],
+    deps = [":needs", ":table", "//lib/base/core:core", "//lib/mod/call/catalog:catalog", "//systems/venue/people/catalog:areas"],
+)
+
 c_library(
     name = "golden",
     srcs = ["tests/golden_rows.c"],

@@ -52,7 +52,8 @@ typedef enum {
     SIMPROC_CALL_WAIT4,
     SIMPROC_CALL_WAITID,
     SIMPROC_CALL_PIDFD_OPEN,
-    SIMPROC_CALL_SCAN
+    SIMPROC_CALL_SCAN,
+    SIMPROC_CALL_WRITE
 } simproc_call;
 
 typedef enum { SIMPROC_FD_FREE = 0, SIMPROC_FD_READ, SIMPROC_FD_WRITE, SIMPROC_FD_PIDFD } simproc_fd_kind;
@@ -80,6 +81,7 @@ typedef struct simproc_program {
     bool ignores_term;
     bool leaves_orphan;
     bool orphan_stuck;
+    bool reads_input;
 } simproc_program;
 
 typedef struct simproc_fault {
@@ -109,6 +111,11 @@ typedef struct simproc_child {
     bool deathsig;
     char args[SIMPROC_TEXT_BYTES];
     char env[SIMPROC_TEXT_BYTES];
+    uint64_t input_len;
+    uint64_t input_waiting;
+    bool input;
+    bool input_ended;
+    char input_text[SIMPROC_TEXT_BYTES];
 } simproc_child;
 
 typedef struct simproc_pipe {
@@ -119,6 +126,7 @@ typedef struct simproc_pipe {
     bool used;
     bool read_open;
     bool write_open;
+    bool input;
 } simproc_pipe;
 
 typedef struct simproc_fd {

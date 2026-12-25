@@ -162,10 +162,11 @@ typedef struct screenframe_source {
     core_str_t one;
     core_str_t many;
     uint32_t before;
+    uint32_t rest;
     uint8_t state;
     bool cut;
     bool gone;
-    uint8_t reserved[1];
+    uint8_t reserved[5];
 } screenframe_source;
 
 typedef struct screenframe_tab {
@@ -212,6 +213,7 @@ typedef struct screenframe_page {
     core_str_t made;
     core_str_t said;
     core_str_t shown;
+    core_str_t closed;
     screenframe_alerts alerts;
     uint32_t source_count;
     uint32_t tab_count;

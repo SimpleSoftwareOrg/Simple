@@ -65,6 +65,11 @@ state at the moment of the look: a look is no event, writes nothing and calls no
 - **Every known person of the club gets the page, not only an owner.** Until pages can be opened one by one, the sign-in list in front of
   the server decides who comes in. `CLUB_OWNERS` decides here only that the port opens at all and that the link `keys` is shown to owners.
 - The hour's line names a look `tonight`, or `other` for everything else.
+- **The viewer.** `PAGE_VIEWER_CLIENT_ID` (`lib/drv/rootpages`) may name one login that is no person and only looks. It gets the first page as "Viewer, look only": the nights, and in
+  the place of everything else "Not for this login: the shifts." `front_needs.viewer` says which reads are open to it, and a new one is closed until it is named there. Of a night it gets
+  `id`, `title`, `day_words` and `start` and nothing else (`clubd_page_viewer_columns`), whatever `first.json` comes to show. It gets no
+  name, no address, no `PAGE_NOTE` and of the links only `site`; a new link is closed too. It counts nowhere as a person. Each of its looks is one journal line with the hour and the count.
+  Only the viewer may ask for the standard page of an area: `at=/?area=bar`, `door`, `host`, `events` or `office`. Today they are all the same page, and the page says so.
 - The lengths in `clubd_page.h` are those of the three files: change them together (`page_test`).
 
 ### Moves between pages
@@ -199,6 +204,7 @@ transport; `tests/kit.c` stops the process on its first turn after it listens) a
 | `club_page_test` | the three files of the club page: sizes, no foreign address, no inline script, one version of the renderer, its words and what it asks |
 | `page_rest_test` | the page beside the rest of the server: a thousand looks and a page that always fails leave the event file, every state and every next number as without them; with a page that never ends and stuck browsers every call is answered and a post goes out |
 | `page_first_test` | the first page over the whole simulated server (`page_kit`: an invented club of five people, seven nights and three shifts): what a person sees, only the own shifts, nothing for another audience, an unknown or a removed person; 100 looks beside 50 tool calls leave the event file, every state and every next number equal; 200 openings leave no place taken; a restart in the middle; lines of later pages stop nothing; without the `PAGE_*` lines file, states and lines are as in a program without pages |
+| `page_viewer_test` | the viewer over the whole simulated server: the nights with exactly the named columns and no name, shift, note or closed link; each area; every other page closed; the same bytes for a person beside it; no event, no state and no person from its looks |
 | `outside_test` | `page/outside.txt` has its six lines; the server says its words for good and bad `PAGE_*` lines, takes each link name with 200 bytes and not with 201, and sends its policy |
 | `page_test` | the page and its script are the two files, whole; no inline style or script, no other address |
 | `status_newer_test` | `a_newer_log_is_read_and_the_skipped_records_are_said`: a served file with an added OPEN whose first catalog lists one more kind, and two records of that kind: exit 0, the line on standard error, the five lines on standard output; `the_states_of_a_newer_log_are_refused`: exit 1 and only the line |

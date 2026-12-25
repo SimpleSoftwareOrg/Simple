@@ -71,17 +71,6 @@ static uint32_t collect(const search_subject *search) {
     return count;
 }
 
-static void put_snippet(rows *builder, core_str_t slice, core_str_t needle) {
-    uint32_t start = 0;
-    uint32_t end = 0;
-    if (!knowhow_columns_span(slice, needle, &start, &end)) return;
-    rows_literal(builder, "   ");
-    if (start > 0u) rows_literal(builder, "...");
-    knowhow_ask_put_plain(builder, (core_str_t){slice.ptr + start, end - start});
-    if (end < slice.len) rows_literal(builder, "...");
-    rows_literal(builder, "\n");
-}
-
 static void put_match(rows *builder, const search_subject *search, const knowhow_ask_match *match) {
     const knowhow_keep_article *article = &search->run->facts.book->articles[match->index];
     knowhow_keep_parts parts;
@@ -93,22 +82,13 @@ static void put_match(rows *builder, const search_subject *search, const knowhow
     rows_literal(builder, " | ");
     rows_unsigned(builder, KNOWHOW_ASK_KEY_NUMBER, match->hits);
     rows_literal(builder, match->hits == KNOWHOW_ASK_HITS ? " or more hits\n" : (match->hits == 1u ? " hit\n" : " hits\n"));
-    put_snippet(builder, slice_of(&parts), search->needle);
-}
-
-static void put_search_head(rows *builder, const search_subject *search) {
-    rows_begin(builder, KNOWHOW_ASK_SHAPE_LINE);
-    rows_literal(builder, "Articles with \"");
-    knowhow_ask_put_plain(builder, search->needle);
-    rows_literal(builder, "\": ");
-    rows_unsigned(builder, KNOWHOW_ASK_KEY_NUMBER, search->count);
-    rows_literal(builder, " (title hits first, then the most hits)\n");
+    knowhow_columns_put_snippet_line(builder, slice_of(&parts), search->needle);
 }
 
 static void fill_search(rows *builder, const void *subject) {
     const search_subject *search = subject;
     uint32_t index = search->offset;
-    put_search_head(builder, search);
+    knowhow_columns_put_search_head(builder, search->needle, search->count);
     for (; index < search->count && index - search->offset < KNOWHOW_ASK_SEARCH_PAGE; index++) {
         rows mark = *builder;
         put_match(builder, search, &search->run->scratch->matches[index]);

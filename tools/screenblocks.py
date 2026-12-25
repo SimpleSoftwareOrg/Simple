@@ -32,7 +32,7 @@ SHARED_FAMILY = "screens"
 MARKS = ("<<<<<<< ", "||||||| ", ">>>>>>> ")
 WAY_OUT = f"take the lock of main, then run write again (git checkout origin/main -- {LOCK} {HELD})"
 KINDS = ("block", "page", "setting", "source")
-FILE_LINES, LITERAL = 400, 120
+FILE_LINES, LITERAL, LINE_BYTES = 400, 120, 160
 DOCUMENT_BYTES, DOCUMENT_PARTS = 4096, 60
 MOST = {"parts": 480, "kept": 24576, "drawn": 380}
 NAME = re.compile(r"[a-z][a-z0-9_]{0,23}")
@@ -47,8 +47,9 @@ PAGE_KEYS = {"name": str, "title": str, "family": str, "need": list, "most": int
 SETTING_KEYS = {"key": str, "title": str, "counts": str, "first": str}
 SETTING_MAY = {"least": int, "most": int, "step": int, "choices": list, "read": str}
 SOURCE_KEYS = {"name": str, "read": str}
-SOURCE_MAY = {"arguments": dict, "rows": int, "from": list, "also": list, "only": bool}
-JOIN_KEYS = {"header": str, "fill": str, "table": str}
+SOURCE_MAY = {"arguments": dict, "rows": int, "from": list, "given": list, "also": list, "only": bool}
+JOIN_KEYS = {"header": str, "fill": str, "table": str, "name": str, "read": str}
+JOIN_MAY = {"rows": int}
 
 
 class InputError(Exception):
@@ -124,15 +125,32 @@ def check_setting(setting, where):
     whole_numbers(numbers, [NUMBER_MOST] * len(numbers), f"{where}: 'least', 'most' and 'step'")
 
 
+def check_source(source, joined, where):
+    shaped(source, SOURCE_KEYS, SOURCE_MAY, where)
+    if not READ.fullmatch(source["read"]) or not NAME.fullmatch(source["name"]):
+        raise InputError(f"{where}: a source has a 'name' and a 'read'")
+    if any(not isinstance(entry, list) or [type(word) for word in entry] != [str] * 3 for entry in source.get("from", [])):
+        raise InputError(f"{where}: 'from' holds lists of three words: argument, source, column")
+    if any(not isinstance(entry, list) or [type(word) for word in entry] != [str] * 2 for entry in source.get("given", [])):
+        raise InputError(f"{where}: 'given' holds lists of two words: argument, name of the value")
+    if source.get("arguments" if joined else "given"):
+        raise InputError(f"{where}: a source of a joined block takes its values by 'given', any other one by 'arguments'")
+    words_only(source.get("also", []), f"{where}: 'also'")
+    if not 1 <= source.get("rows", 1) <= ROWS_MOST:
+        raise InputError(f"{where}: 'rows' is a number from 1 to {ROWS_MOST}")
+
+
 def check_drawing(block, where):
     if "weight" in block or "document" in block:
         if len(block.get("weight", [])) != 3:
             raise InputError(f"{where}: a block with a document has a 'weight' of three numbers")
         whole_numbers(block["weight"], list(MOST.values()), f"{where}: 'weight'")
     if "join" in block:
-        join = shaped(block["join"], JOIN_KEYS, {}, f"{where}: join")
+        join = shaped(block["join"], JOIN_KEYS, JOIN_MAY, f"{where}: join")
         if not HEADER.fullmatch(join["header"]) or not SIGN.fullmatch(join["fill"]) or not SIGN.fullmatch(join["table"]):
             raise InputError(f"{where}: join: a path that ends in .h, and two names of the program")
+        if not NAME.fullmatch(join["name"]) or not READ.fullmatch(join["read"]) or not 0 <= join.get("rows", 0) <= ROWS_MOST:
+            raise InputError(f"{where}: join: a 'name', a 'read', and at most {ROWS_MOST} 'rows'")
 
 
 def check_block(block, pages):
@@ -142,14 +160,7 @@ def check_block(block, pages):
     for setting in block["settings"]:
         check_setting(setting, f"{where}: settings")
     for source in block["sources"]:
-        shaped(source, SOURCE_KEYS, SOURCE_MAY, f"{where}: sources")
-        if not READ.fullmatch(source["read"]) or not NAME.fullmatch(source["name"]):
-            raise InputError(f"{where}: a source has a 'name' and a 'read'")
-        if any(not isinstance(entry, list) or [type(word) for word in entry] != [str] * 3 for entry in source.get("from", [])):
-            raise InputError(f"{where}: 'from' holds lists of three words: argument, source, column")
-        words_only(source.get("also", []), f"{where}: 'also'")
-        if not 1 <= source.get("rows", 1) <= ROWS_MOST:
-            raise InputError(f"{where}: 'rows' is a number from 1 to {ROWS_MOST}")
+        check_source(source, "join" in block, f"{where}: sources")
     if len(block["title"].encode()) > 40 or len(block["says"].encode()) > 80:
         raise InputError(f"{where}: a title has at most 40 bytes, 'says' at most 80")
     if len(block["sources"]) > 3 or len(block["settings"]) > 8:
@@ -175,14 +186,18 @@ def refused_marks(path, text):
     return text
 
 
-def lock_of_main(root):
-    """The lock as main has it, or None without git or without main: then the held copy is what may not change."""
-    asked = ["git", "-C", root, "show", f"origin/main:./{LOCK}"]
+def asked_git(root, *words):
     try:
-        shown = subprocess.run(asked, capture_output=True, check=False, encoding="utf-8")
+        shown = subprocess.run(["git", "-C", root, *words], capture_output=True, check=False, encoding="utf-8")
     except (OSError, UnicodeDecodeError):
         return None
-    return Lock(shown.stdout) if shown.returncode == 0 else None
+    return shown.stdout if shown.returncode == 0 else None
+
+
+def lock_at(root, commit):
+    """The lock as a commit has it, or None without git or without that commit: then the held copy is what may not change."""
+    text = asked_git(root, "show", f"{commit}:./{LOCK}") if commit else None
+    return Lock(text) if text is not None else None
 
 
 class Lock:
@@ -216,6 +231,13 @@ class Lock:
                 if here.get(number, name) != name:
                     raise InputError(f"{LOCK}: the {kind} {number} is '{name}' on main and '{here[number]}' here: {WAY_OUT}")
 
+    def holds(self, taken):
+        """Every line this branch took over from main is still here. What main got after that is not missing: it comes with the next merge."""
+        for kind, numbers in taken.numbers.items():
+            for name, number in numbers.items():
+                if name not in self.numbers[kind]:
+                    raise InputError(f"{LOCK}: the {kind} '{name}' has the number {number} on main and no line here: {WAY_OUT}")
+
     def number_of(self, kind, name, family, main):
         if name not in self.numbers[kind]:
             taken = set(self.numbers[kind].values()) | (set(main.numbers[kind].values()) if main else set())
@@ -232,9 +254,12 @@ class Lock:
 
 def grown_lock(root, blocks, pages, gone):
     lock, held = (Lock(refused_marks(path, read_text(root, path))) for path in (LOCK, HELD))
-    main = lock_of_main(root)
+    main = lock_at(root, "origin/main")
+    taken = lock_at(root, (asked_git(root, "merge-base", "HEAD", "origin/main") or "").strip())
     if main:
         lock.agree(main)
+    if taken:
+        lock.holds(taken)
     if held.lines != lock.lines[:len(held.lines)]:
         raise InputError(f"{HELD}: a line of it is not at its place in {LOCK}; lines are only added")
     for name in lock.numbers["block"]:
@@ -381,7 +406,7 @@ def words_file(blocks, pages, gone, lock):
 
 def document_of(block):
     sources = {}
-    for source in block["sources"]:
+    for source in [block["join"]] if "join" in block else block["sources"]:
         sources[source["name"]] = {"read": source["read"]}
         if source.get("arguments"):
             sources[source["name"]]["args"] = source["arguments"]
@@ -397,29 +422,42 @@ def document_of(block):
     return text
 
 
+def laid_out(parts):
+    """One initialiser over as many lines as its parts need."""
+    lines = ["    {" + parts[0]]
+    for part in parts[1:]:
+        if len(lines[-1]) + len(part) + 6 > LINE_BYTES:
+            lines[-1] += ","
+            lines.append("     " + part)
+        else:
+            lines[-1] += ", " + part
+    lines[-1] += "},"
+    return lines
+
+
 def source_lines(block, name):
     before, rows = [], []
     for source in block["sources"]:
         parts = [f".name = {literal(source['name'])}", f".look = &club_look_{source['read'].replace('.', '_')}"]
-        for key, kind in (("from", "face_from"), ("also", "char *const")):
+        for key, kind in (("from", "face_from"), ("given", "face_given"), ("also", "char *const")):
             if not source.get(key):
                 continue
             label = f"{name}_{source['name']}_{key}"
-            held = ", ".join("{" + ", ".join(literal(word) for word in entry) + "}" if key == "from" else literal(entry)
+            held = ", ".join("{" + ", ".join(literal(word) for word in entry) + "}" if key != "also" else literal(entry)
                              for entry in source[key])
             before.append(f"static const {kind} {label}[] = {{{held}}};")
             parts += [f".{key} = {label}", f".{key}_count = {len(source[key])}"]
         if source.get("only"):
             parts.append(".only = true")
-        rows.append("    {" + ", ".join(parts) + "},")
+        rows += laid_out(parts)
     return before + ([f"static const face_source {name}_sources[] = {{"] + rows + ["};"] if rows else [])
 
 
 def drawn_row(block, lock, name):
-    join = f" .join = {block['join']['fill']}, .joined = &{block['join']['table']}," if "join" in block else ""
-    sources = f"{name}_sources" if block["sources"] else "NULL"
-    return [f"    {{.name = {literal(block['name'])}, .document = {name}_document, .sources = {sources},{join}",
-            f"     .number = {lock.numbers['block'][block['name']]}, .source_count = {len(block['sources'])}}},"]
+    parts = [f".name = {literal(block['name'])}", f".document = {name}_document", f".sources = {name}_sources" if block["sources"] else ".sources = NULL"]
+    if "join" in block:
+        parts += [f".join = {block['join']['fill']}", f".joined = &{block['join']['table']}"]
+    return laid_out(parts + [f".number = {lock.numbers['block'][block['name']]}", f".source_count = {len(block['sources'])}"])
 
 
 def drawn_parts(blocks, lock):

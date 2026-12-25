@@ -177,7 +177,7 @@ void hwfolder_begin(hwfolder_run *run, ports_kfs_t folder) {
     run->line = (hwline){.seen = 1, .fold = HWLINE_FOLD_ONE, .machine_len = 3, .machine = "box"};
     memset(run->line.value, UINT8_MAX, sizeof run->line.value);
     run->line.value[HWLINE_MEM_FREE] = 1000;
-    hwkeep_open(&run->keep, folder);
+    hwkeep_open(&run->keep, folder, &hwkeep_usual);
 }
 
 void hwfolder_add(hwfolder_run *run, int64_t at_ms, uint32_t span_ms) {

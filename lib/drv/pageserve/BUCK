@@ -13,6 +13,7 @@ c_library(
         "src/pageserve_slots.c",
         "src/pageserve_tally.c",
         "src/pageserve_target.c",
+        "src/pageserve_viewer.c",
     ],
     headers = [
         "pageserve.h",
@@ -89,6 +90,12 @@ c_test(name = "pageserve_target_test", srcs = ["tests/pageserve_target_test.c"],
 c_test(name = "pageserve_token_test", srcs = ["tests/pageserve_token_test.c"], deps = _DEPS)
 
 c_test(name = "pageserve_turn_test", srcs = ["tests/pageserve_turn_test.c"], deps = _DEPS)
+
+c_test(
+    name = "pageserve_viewer_test",
+    srcs = ["tests/pageserve_viewer_test.c"],
+    deps = _DEPS + ["//lib/sim/hostsim:hostsim"],
+)
 
 c_test(name = "pageserve_wait_test", srcs = ["tests/pageserve_wait_test.c"], deps = _DEPS)
 

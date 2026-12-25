@@ -4,6 +4,7 @@
 enum { PLAN_CLASS_LAST = SCREENBLOCK_CLASSES };
 
 static const char plan_no_page[] = "There is no such page for you.";
+static const char plan_closed[] = "Not for this login: ";
 static const char plan_changed[] = "This page changed while it was being made. Load it again.";
 
 const pageblocks_bound *pageblocks_bound_of(const pageblocks *look, uint32_t index) {
@@ -83,6 +84,7 @@ static void plan_page(pageblocks *look) {
     if (!look->found) plan_way_home(look);
     if (!look->found && plan->page.empty.len == 0) plan->page.empty = core_str_from_cstr(plan_no_page);
     plan->page.block_count = plan->block_count;
+    plan->page.closed = core_str_from_cstr(pageblocks_viewing(look) ? plan_closed : "");
     plan->page.route = look->own.ask.address;
     plan->page.wide = look->own.ask.wide;
     look->told.base_offset_s = look->own.asks.rules->base_offset_s;

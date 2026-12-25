@@ -11,9 +11,11 @@ static bool is_looked_for(const publications_record *pub) {
 
 static void put_looking(posting_view_buf *buf, const posting_view_facts *facts, const publications_record *pub) {
     const int64_t until_utc = posting_view_utc(pub->changed_us) + RESOLVE_WORDS_LOOKS_S;
-    posting_view_buf_id(buf, " action=show post_id=", pub->post_id);
-    posting_view_buf_cstr(buf, pub->due_utc == 0 ? " do=nothing yet: Simple is still looking whether the new text is online"
-                                                 : " do=nothing yet: Simple is still looking whether the post is online");
+    posting_view_buf_part_cstr(buf, POSTING_PART_ACTION, " action=", "show");
+    posting_view_buf_part_id(buf, POSTING_PART_OTHER, " post_id=", pub->post_id);
+    posting_view_buf_part_cstr(buf, POSTING_PART_DO, " do=",
+                               pub->due_utc == 0 ? "nothing yet: Simple is still looking whether the new text is online"
+                                                 : "nothing yet: Simple is still looking whether the post is online");
     if (until_utc > facts->now_utc) (void)posting_names_append_time(buf, facts, until_utc, ", until about ");
 }
 
@@ -50,11 +52,13 @@ bool posting_facts_put_answer_step(posting_view_buf *buf, const posting_view_fac
     const publications_record *pub = undecided_of(facts, record);
     if (pub == NULL) return false;
     if (pub->state == EDITORIAL_PUB_WAITS_PERSON_STATE) {
-        posting_view_buf_id(buf, " action=resolve pub_id=", pub->pub_id);
+        posting_view_buf_part_cstr(buf, POSTING_PART_ACTION, " action=", "resolve");
+        posting_view_buf_part_id(buf, POSTING_PART_PUB, " pub_id=", pub->pub_id);
         return true;
     }
-    posting_view_buf_id(buf, " action=show post_id=", record->post_id);
-    posting_view_buf_cstr(buf, " do=nothing yet: wait a minute, then call alerts again; it then names resolve to settle this");
+    posting_view_buf_part_cstr(buf, POSTING_PART_ACTION, " action=", "show");
+    posting_view_buf_part_id(buf, POSTING_PART_OTHER, " post_id=", record->post_id);
+    posting_view_buf_part_cstr(buf, POSTING_PART_DO, " do=", "nothing yet: wait a minute, then call alerts again; it then names resolve to settle this");
     return true;
 }
 
@@ -74,7 +78,9 @@ bool posting_facts_put_settle_first(posting_view_buf *buf, const posting_view_fa
         return true;
     }
     if (record->kind != POSTING_ALERT_APPROVAL_LOST || !has_own_alert(facts->alerts, pub)) return false;
-    posting_view_buf_id(buf, " action=show post_id=", record->post_id);
-    posting_view_buf_id(buf, " do=first settle whether the post is online: see the alert with pub_id=", pub->pub_id);
+    posting_view_buf_part_cstr(buf, POSTING_PART_ACTION, " action=", "show");
+    posting_view_buf_part_id(buf, POSTING_PART_OTHER, " post_id=", record->post_id);
+    posting_view_buf_part(buf, POSTING_PART_DO, " do=");
+    posting_view_buf_id(buf, "first settle whether the post is online: see the alert with pub_id=", pub->pub_id);
     return true;
 }

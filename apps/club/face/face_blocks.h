@@ -1,0 +1,13 @@
+#ifndef APPS_CLUB_FACE_FACE_BLOCKS_H
+#define APPS_CLUB_FACE_FACE_BLOCKS_H
+
+#include "lib/view/screenblock/screenblock_drawn.h"
+
+enum {
+    FACE_BLOCKS_1 = 5,
+    FACE_BLOCKS_ALL = FACE_BLOCKS_1,
+};
+
+extern const screenblock_drawn face_blocks_1[FACE_BLOCKS_1];
+
+#endif

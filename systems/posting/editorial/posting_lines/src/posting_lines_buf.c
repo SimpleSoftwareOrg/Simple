@@ -98,3 +98,73 @@ void posting_view_buf_id(posting_view_buf *buf, const char *label, const uint8_t
     posting_view_buf_cstr(buf, label);
     posting_view_buf_hex(buf, id_bytes, EDITORIAL_ID_BYTES);
 }
+
+static bool posting_lines_part_seen(const posting_parts *parts, posting_part part) {
+    return parts->spans[part].start != 0u || parts->spans[part].end != 0u;
+}
+
+static bool posting_lines_part_valid(posting_part part) {
+    return part > POSTING_PART_NONE && part < POSTING_PARTS;
+}
+
+static uint8_t posting_lines_part_byte(uint32_t value) {
+    uint8_t out = 0u;
+    if (value <= UINT8_MAX) memcpy(&out, &value, sizeof out);
+    return out;
+}
+
+static bool posting_lines_span_inside(posting_part_span span, size_t used) {
+    return span.start <= used && span.end <= used && span.end > span.start;
+}
+
+void posting_view_buf_part_end(posting_view_buf *buf) {
+    posting_parts *parts;
+    uint32_t pos = 0u;
+    uint8_t open;
+    if (buf == NULL || buf->parts == NULL) return;
+    parts = buf->parts;
+    open = parts->open;
+    parts->open = POSTING_PART_NONE;
+    if (open == POSTING_PART_NONE || open >= POSTING_PARTS) return;
+    if (buf->overflow || !posting_view_narrow_u32(buf->used, &pos)) return;
+    parts->spans[open].end = pos >= parts->spans[open].start ? pos : parts->spans[open].start;
+}
+
+void posting_view_buf_part(posting_view_buf *buf, posting_part part, const char *label) {
+    uint32_t pos = 0u;
+    if (buf == NULL) return;
+    posting_view_buf_part_end(buf);
+    posting_view_buf_cstr(buf, label);
+    if (buf->parts == NULL || buf->overflow || !posting_lines_part_valid(part)) return;
+    if (posting_lines_part_seen(buf->parts, part)) {
+        if (part != POSTING_PART_OTHER) buf->parts->twice |= posting_lines_part_byte(1u << (uint32_t)part);
+        return;
+    }
+    if (!posting_view_narrow_u32(buf->used, &pos)) return;
+    buf->parts->spans[part] = (posting_part_span){.start = pos, .end = pos};
+    buf->parts->open = posting_lines_part_byte((uint32_t)part);
+}
+
+core_str_t posting_view_buf_part_of(const posting_view_buf *buf, posting_part part) {
+    posting_part_span span;
+    uint32_t limit = 0u;
+    if (buf == NULL || buf->parts == NULL || buf->data == NULL || buf->overflow) return (core_str_t){NULL, 0};
+    if (!posting_lines_part_valid(part)) return (core_str_t){NULL, 0};
+    span = buf->parts->spans[part];
+    if ((uint32_t)buf->parts->open == (uint32_t)part && posting_view_narrow_u32(buf->used, &limit)) {
+        span.end = limit >= span.start ? limit : span.start;
+    }
+    if (!posting_lines_span_inside(span, buf->used)) return (core_str_t){NULL, 0};
+    return (core_str_t){.ptr = buf->data + span.start, .len = (size_t)(span.end - span.start)};
+}
+
+void posting_view_buf_part_cstr(posting_view_buf *buf, posting_part part, const char *label, const char *text) {
+    posting_view_buf_part(buf, part, label);
+    posting_view_buf_cstr(buf, text);
+}
+
+void posting_view_buf_part_id(posting_view_buf *buf, posting_part part, const char *label,
+                              const uint8_t id_bytes[EDITORIAL_ID_BYTES]) {
+    posting_view_buf_part(buf, part, label);
+    posting_view_buf_hex(buf, id_bytes, EDITORIAL_ID_BYTES);
+}

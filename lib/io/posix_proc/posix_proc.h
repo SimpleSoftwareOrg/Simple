@@ -40,6 +40,11 @@ typedef struct pproc_start_t {
     pproc_limits_t limits;
 } pproc_start_t;
 
+typedef struct pproc_piece_t {
+    const void *memory;
+    size_t length;
+} pproc_piece_t;
+
 typedef struct pproc_sys_t {
     int64_t (*getpid)(void *ctx);
     int64_t (*getppid)(void *ctx);
@@ -105,6 +110,7 @@ typedef struct pproc_t {
     int32_t kill_phase;
     int64_t error_number;
     bool exit_recorded;
+    int32_t in_fd;
     uint64_t kill_started_ms;
     pproc_exit_t exit_info;
 } pproc_t;
@@ -113,8 +119,11 @@ bool pproc_init(pproc_t *proc, const pproc_sys_t *sys, void *sys_ctx);
 bool pproc_init_real(pproc_t *proc);
 bool pproc_int32_of(int64_t value, int32_t *out);
 pproc_rc_t pproc_start(pproc_t *proc, const pproc_start_t *spec);
+pproc_rc_t pproc_start_with_input(pproc_t *proc, const pproc_start_t *spec);
 pproc_rc_t pproc_start_poll(pproc_t *proc);
 pproc_rc_t pproc_read(pproc_t *proc, pproc_stream_t stream, pproc_buffer_t buffer, size_t *out_len);
+pproc_rc_t pproc_write(pproc_t *proc, pproc_piece_t piece, size_t *written);
+pproc_rc_t pproc_end_input(pproc_t *proc);
 pproc_rc_t pproc_poll_exit(pproc_t *proc, pproc_exit_t *out);
 pproc_rc_t pproc_kill_step(pproc_t *proc, uint64_t now_ms, uint64_t grace_ms);
 pproc_rc_t pproc_close(pproc_t *proc);

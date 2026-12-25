@@ -16,13 +16,7 @@ void knowhow_ask_fill_line(rows *builder, const void *subject) {
 }
 
 void knowhow_ask_put_name(rows *builder, const house_roles_book *roles, uint32_t person) {
-    core_str_t name = house_roles_name(roles, person);
-    if (name.len > 0u) {
-        knowhow_ask_put_plain(builder, name);
-        return;
-    }
-    rows_literal(builder, "person ");
-    rows_unsigned(builder, KNOWHOW_ASK_KEY_NUMBER, person);
+    knowhow_columns_put_name(builder, house_roles_name(roles, person), person);
 }
 
 void knowhow_ask_put_access(rows *builder, uint8_t access) {

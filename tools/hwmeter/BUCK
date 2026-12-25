@@ -145,11 +145,68 @@ c_library(
     visibility = ["PUBLIC"],
 )
 
+c_library(
+    name = "hwevent",
+    srcs = ["src/hwevent.c"],
+    headers = ["hwevent.h"],
+    exported_deps = [
+        "//lib/drv/measureout:measureframe",
+        "//lib/fmt/hwline:hwline",
+    ],
+    visibility = ["PUBLIC"],
+)
+
+c_library(
+    name = "hwsend",
+    srcs = ["src/hwsend.c"],
+    headers = ["hwsend.h"],
+    exported_deps = [
+        ":hwevent",
+        ":hwprint",
+        "//lib/drv/measureout:measureout",
+    ],
+    visibility = ["PUBLIC"],
+)
+
+c_library(
+    name = "hwhub",
+    srcs = ["tests/hwhub.c"],
+    headers = ["tests/hwhub.h"],
+    exported_deps = [":hwsend"],
+)
+
+c_test(
+    name = "hwevent_test",
+    srcs = ["tests/hwevent_test.c"],
+    deps = [":hwevent"],
+)
+
+c_test(
+    name = "hwsend_test",
+    srcs = ["tests/hwsend_test.c"],
+    deps = [
+        ":hwfolder",
+        ":hwhub",
+        ":hwstore",
+        ":hwtree",
+    ],
+)
+
+c_fuzz(
+    name = "hwsend_fuzz",
+    srcs = ["tests/hwsend_fuzz.c"],
+    deps = [
+        ":hwhub",
+        ":hwtree",
+    ],
+)
+
 c_binary(
     name = "hwmeter",
     srcs = ["src/hwmeter_main.c"],
     deps = [
         ":hwprint",
+        ":hwsend",
         ":hwstore",
         ":hwsys",
         "//lib/io/posix_clock:posix_clock",

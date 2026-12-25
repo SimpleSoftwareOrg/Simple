@@ -4,30 +4,6 @@
 
 #include "systems/house/knowhow/knowhow_ask/src/knowhow_ask_glue.h"
 
-enum { POSITIONS = 32 };
-
-static const char roles_note[] = " (roles are set with labour set_role)";
-
-static void put_positions(rows *builder, uint32_t positions, const char *between) {
-    rows_literal(builder, between);
-    rows_literal(builder, "positions ");
-    between = "";
-    for (uint32_t position = 1; position <= POSITIONS; position++) {
-        if ((positions & ((uint32_t)1u << (position - 1u))) == 0u) continue;
-        rows_literal(builder, between);
-        rows_unsigned(builder, KNOWHOW_ASK_KEY_NUMBER, position);
-        between = ", ";
-    }
-}
-
-static void put_roles(rows *builder, uint8_t roles, const char *between) {
-    rows_literal(builder, between);
-    if ((roles & KNOWHOW_ROLE_BAR) != 0u) rows_literal(builder, "bar");
-    if ((roles & KNOWHOW_ROLES_ALL) == KNOWHOW_ROLES_ALL) rows_literal(builder, ", ");
-    if ((roles & KNOWHOW_ROLE_DOOR) != 0u) rows_literal(builder, "door");
-    rows_literal(builder, roles_note);
-}
-
 static void put_people(rows *builder, const house_roles_book *people, const knowhow_keep_marks *marks, const char *between) {
     uint32_t count = marks->reader_count < KNOWHOW_READERS_PEOPLE ? marks->reader_count : KNOWHOW_READERS_PEOPLE;
     for (uint32_t place = 0; place < count; place++) {
@@ -45,9 +21,9 @@ void knowhow_ask_put_required(rows *builder, const house_roles_book *people, con
     }
     put_people(builder, people, marks, between);
     if (marks->reader_count != 0u) between = "; ";
-    if (marks->roles != 0u) put_roles(builder, marks->roles, between);
+    if (marks->roles != 0u) knowhow_columns_put_roles(builder, marks->roles, between);
     if (marks->roles != 0u) between = "; ";
-    if (marks->positions != 0u) put_positions(builder, marks->positions, between);
+    if (marks->positions != 0u) knowhow_columns_put_positions(builder, marks->positions, between);
 }
 
 static bool staff_same(const knowhow_keep_marks *held, const knowhow_keep_marks *wanted) {
