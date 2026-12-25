@@ -118,6 +118,10 @@ static void show_rows_check_part(ctest_t *test, rows_place place, const posting_
     core_str_t want = posting_view_buf_part_of(sheet, part);
     core_str_t got = show_rows_cell(&show_rows_data, place, names[part]);
     if (want.len == 0u) {
+        if (part == POSTING_PART_REASON && got.ptr != NULL) {
+            CHECK(test, show_rows_has_bytes((const unsigned char *)sheet->data, sheet->used, "cannot go out: "));
+            return;
+        }
         if (part != POSTING_PART_PROPOSED) CHECK(test, got.ptr == NULL);
         return;
     }
@@ -272,7 +276,7 @@ static void t_show_rows_changes_and_channels(ctest_t *test) {
 
 static void t_show_rows_removed_and_lists(ctest_t *test) {
     static const show_rows_expect withdrawn = {
-        .state = "posted", .state_short = "Posted", .channel_state = "on",
+        .state = "taken_back", .state_short = "Taken back", .channel_state = "on",
         .deed = NULL, .can_approve = "0", .can_delete = "1", .picture_state = "0", .unread = "0", .pub_present = "1"};
     static const show_rows_expect hidden = {
         .state = "posted", .state_short = "Posted", .channel_state = "on",
@@ -290,7 +294,7 @@ static void t_show_rows_removed_and_lists(ctest_t *test) {
         .state = "needs_a_yes", .state_short = "Needs a yes", .channel_state = "on",
         .deed = NULL, .can_approve = "0", .can_delete = "1", .picture_state = "1", .unread = "0"};
     static const show_rows_expect pubs_17 = {
-        .state = "not_sent", .state_short = "Not sent", .channel_state = "on",
+        .state = "planned", .state_short = "Planned", .channel_state = "on",
         .deed = NULL, .can_approve = "0", .can_delete = "1", .picture_state = "0", .unread = "0"};
     show_rows_check_case(test, SHOW_KIT_WITHDRAWN_ONLINE, &withdrawn);
     show_rows_check_case(test, SHOW_KIT_EVENT_HIDDEN, &hidden);

@@ -440,3 +440,30 @@ c_test(
         "//systems/posting/shared/posting_approval:posting_approval",
     ],
 )
+
+c_test(
+    name = "posting_view_cells_test",
+    srcs = ["tests/posting_view_cells_test.c"],
+    deps = [
+        ":said_kit",
+        "//lib/base/core:core",
+        "//lib/rt/evcat:evcat",
+        "//lib/view/rows:rows",
+        "//systems/posting/editorial/posting_ask:posting_ask",
+        "//systems/posting/editorial/posting_columns:posting_columns",
+        "//systems/posting/foreign:foreign",
+    ],
+)
+
+c_test(
+    name = "posting_view_agree_test",
+    srcs = ["tests/posting_view_agree_test.c"],
+    deps = [
+        ":said_kit",
+        "//lib/rt/evcat:evcat",
+        "//lib/view/rows:rows",
+        "//systems/posting/editorial/posting_ask:posting_ask",
+        "//systems/posting/editorial/posting_columns:posting_columns",
+        "//systems/posting/foreign:foreign",
+    ],
+)

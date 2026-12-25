@@ -85,21 +85,21 @@ static void posting_columns_meta_show_table(ctest_t *test) {
                                      posting_columns_meta_show_specs, 50u);
 }
 
-static const char *const posting_columns_meta_words[21] = {
+static const char *const posting_columns_meta_words[22] = {
     "needs_a_yes", "text_is_old", "waits_for_the_others", "planned", "being_sent", "posted",
     "not_sure", "not_sent", "stopped", "too_late", "taken_back", "by_hand", "no_address",
     "needs_a_new_yes", "no_time_yet", "has_begun", "out_of_date", "no_text", "waits",
-    "switched_off", "quiet_day",
+    "switched_off", "quiet_day", "gone",
 };
 
-static const char *const posting_columns_meta_shorts[21] = {
+static const char *const posting_columns_meta_shorts[22] = {
     "Needs a yes", "Text is old", "Waits for the others", "Planned", "Being sent", "Posted",
     "Not sure", "Not sent", "Stopped", "Too late", "Taken back", "By hand", "No address",
     "Needs a new yes", "No time yet", "Has begun", "Out of date", "No text", "Waits",
-    "Switched off", "Quiet day",
+    "Switched off", "Quiet day", "Gone",
 };
 
-static const char *const posting_columns_meta_longs[21] = {
+static const char *const posting_columns_meta_longs[22] = {
     "Waits for a yes", "The event has changed, the text is old",
     "Approved, waits for the others of the week", "Planned", "Is being sent", "Posted",
     "Not sure whether it is out", "Was not sent", "The channel is stopped", "Missed its time",
@@ -107,16 +107,16 @@ static const char *const posting_columns_meta_longs[21] = {
     "Its approval no longer counts", "Approved, no time yet", "The event has begun",
     "Posted, but no longer wanted as it is", "No text could be made",
     "Waits until the older message is settled", "The channel is switched off",
-    "Its day is a quiet day now",
+    "Its day is a quiet day now", "The message is no longer on the channel",
 };
 
-static const uint8_t posting_columns_meta_tones[21] = {
-    2, 2, 2, 1, 1, 1, 3, 3, 3, 3, 1, 2, 3, 3, 2, 1, 2, 3, 2, 2, 2,
+static const uint8_t posting_columns_meta_tones[22] = {
+    2, 2, 2, 1, 1, 1, 3, 3, 3, 3, 1, 2, 3, 3, 2, 1, 2, 3, 2, 2, 2, 3,
 };
 
 static void posting_columns_meta_all_states(ctest_t *test) {
-    CHECK_EQ_U64(test, posting_columns_states.count, 21);
-    for (uint8_t state = 1u; state <= 21u; state++) {
+    CHECK_EQ_U64(test, posting_columns_states.count, 22);
+    for (uint8_t state = 1u; state <= 22u; state++) {
         CHECK_EQ_STR(test, posting_columns_state_word(state), posting_columns_meta_words[state - 1u]);
         CHECK_EQ_STR(test, posting_columns_state_short(state), posting_columns_meta_shorts[state - 1u]);
         CHECK_EQ_STR(test, posting_columns_state_long(state), posting_columns_meta_longs[state - 1u]);
@@ -126,10 +126,10 @@ static void posting_columns_meta_all_states(ctest_t *test) {
         CHECK_EQ_U64(test, posting_columns_states.rows[state - 1u].tone, posting_columns_meta_tones[state - 1u]);
     }
     CHECK(test, posting_columns_state_word(0u) == NULL);
-    CHECK(test, posting_columns_state_short(22u) == NULL);
+    CHECK(test, posting_columns_state_short(23u) == NULL);
     CHECK(test, posting_columns_state_long(255u) == NULL);
     CHECK_EQ_U64(test, posting_columns_state_tone(0u), 0u);
-    CHECK_EQ_U64(test, posting_columns_state_tone(22u), 0u);
+    CHECK_EQ_U64(test, posting_columns_state_tone(23u), 0u);
 }
 
 static void posting_columns_meta_check_channel_states(ctest_t *test) {
@@ -152,8 +152,8 @@ static void posting_columns_meta_groups_and_unique(ctest_t *test) {
             CHECK(test, got != 0u);
         }
     }
-    for (uint32_t first = 0; first < 21u; first++) {
-        for (uint32_t second = first + 1u; second < 21u; second++) {
+    for (uint32_t first = 0; first < 22u; first++) {
+        for (uint32_t second = first + 1u; second < 22u; second++) {
             CHECK(test, !core_str_eq(core_str_from_cstr(posting_columns_states.rows[first].word),
                                      core_str_from_cstr(posting_columns_states.rows[second].word)));
         }

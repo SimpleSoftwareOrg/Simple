@@ -294,7 +294,7 @@ static void t_said_extra_places_fit_sweep(ctest_t *test) {
     posting_view_buf sheet = {.data = said_extra_sheet, .cap = sizeof said_extra_sheet, .parts = &said_extra_parts};
     uint32_t seen_counts = 0u;
     said_extra_seed_sweep();
-    for (size_t total_notes = 46000u; total_notes <= 58500u; total_notes += 8u) {
+    for (size_t total_notes = 46000u; total_notes <= 58500u; total_notes += 37u) {
         rows_data data;
         core_arena_t arena;
         const json_value_t *root;

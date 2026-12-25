@@ -24,9 +24,7 @@ void posting_page_put_leaves(const posting_page_wait_row *input, const posting_v
     if (proposed.len > 0u) {
         item->leaves_words = proposed;
         if (input->plan.kind == POSTING_WHEN_PLAN_NONE || input->plan.kind == POSTING_WHEN_PLAN_NO_TIME) return;
-        item->leaves = input->plan.has_whole_week != 0u && input->plan.whole_week.utc > 0
-                           ? input->plan.whole_week.utc
-                           : input->plan.leaves.utc;
+        item->leaves = input->plan.leaves.utc;
         return;
     }
     if (input->due_moment.utc <= 0) return;
@@ -87,6 +85,41 @@ void posting_page_put_lang(const posting_page_wait_row *input, posting_page_room
     item->lang = (core_str_t){room->lang, POSTING_PAGE_LANG_BYTES};
 }
 
+static core_str_t posting_page_refuse_step(core_str_t full) {
+    static const char *const leads[] = {
+        "To post it after all, ", "Nothing goes out for it", "Change the pictures with edit,",
+        "Give the event a .jpg", "An owner sets ", "Give another picture with compose,",
+        "Take the old post down first:", "If `alerts` says ", "Call edit with text set",
+        "Call withdraw to close", "Call reject to close", "The post that is online stays",
+        "Look at it with show,", "This channel cannot take", "If it is online, correct",
+        "Wait a minute, then call waiting", "Tell the operator;", "To send it as a new post,"};
+    size_t total = sizeof leads / sizeof leads[0];
+    for (size_t pos = 0u; pos + 2u < full.len; pos++) {
+        core_str_t rest;
+        if (full.ptr[pos] != '.' || full.ptr[pos + 1u] != ' ') continue;
+        rest = (core_str_t){full.ptr + pos + 2u, full.len - pos - 2u};
+        for (size_t idx = 0u; idx < total; idx++) {
+            if (posting_page_said_starts(rest, leads[idx])) return rest;
+        }
+    }
+    return (core_str_t){NULL, 0u};
+}
+
+static bool posting_page_put_refuse(const posting_page_wait_row *input, const posting_view_buf *text_buf,
+                                    posting_page_room *room, posting_columns_item *item) {
+    posting_view_buf buf;
+    if (input->refuse_post == NULL || input->refuse_found == NULL ||
+        input->refuse_post->content == NULL || input->refuse_post->post_id == NULL) return false;
+    if (text_buf->used >= room->row_text_cap) return false;
+    buf = (posting_view_buf){.data = room->row_text + text_buf->used,
+                             .cap = room->row_text_cap - text_buf->used};
+    if (!approval_words_refuse(&buf, input->refuse_post, "", input->refuse_found)) return false;
+    if (buf.overflow || buf.used == 0u) return false;
+    item->needs = (core_str_t){buf.data, buf.used};
+    if (item->step.len == 0u) item->step = posting_page_refuse_step(item->needs);
+    return true;
+}
+
 static void posting_page_put_words(const posting_page_wait_row *input, const posting_view_buf *text_buf,
                                    posting_page_room *room, posting_columns_waiting *dest) {
     posting_columns_item *item = &dest->item;
@@ -96,8 +129,11 @@ static void posting_page_put_words(const posting_page_wait_row *input, const pos
         item->channel = posting_columns_channel_words(input->channel_name, input->channel,
                                                       room->channel, room->channel_cap);
     }
-    item->needs = reason.len > 0u ? reason : (fallback != NULL ? core_str_from_cstr(fallback) : (core_str_t){NULL, 0u});
     item->step = posting_view_buf_part_of(text_buf, POSTING_PART_DO);
+    if (reason.len > 0u) item->needs = reason;
+    else if (!posting_page_put_refuse(input, text_buf, room, item) && fallback != NULL) {
+        item->needs = core_str_from_cstr(fallback);
+    }
     if (input->has_post_id != 0u && input->text.ptr != NULL && input->text.len > 0u) {
         dest->beginning = posting_columns_beginning(input->text, room->beginning, room->beginning_cap);
     }

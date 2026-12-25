@@ -30,11 +30,19 @@ enum {
     POSTING_PAGE_NOTE_ID_BYTES = 32,
     POSTING_PAGE_PLACE_SAYS_BYTES = 512,
     POSTING_PAGE_SHAPE_LINE = 1,
-    POSTING_PAGE_KEY_TEXT = 1
+    POSTING_PAGE_KEY_TEXT = 1,
+    POSTING_PAGE_WORD_STORED = 0,
+    POSTING_PAGE_WORD_WITHDRAWN = 1,
+    POSTING_PAGE_WORD_GONE_CHANNEL = 2,
+    POSTING_PAGE_WORD_GONE_SERVICE = 3,
+    POSTING_PAGE_WORD_TYPED_UNSEEN = 4,
+    POSTING_PAGE_WORD_OLD_CHANGE = 5
 };
 
 typedef struct posting_page_wait_row {
     const posting_content_state *content;
+    const approval_words_post *refuse_post;
+    posting_content_approval *refuse_found;
     const uint8_t *event_id;
     core_str_t title;
     core_str_t channel_name;
@@ -102,7 +110,7 @@ typedef struct posting_page_show_place {
     uint8_t channel;
     uint8_t group;
     uint8_t pub_state;
-    uint8_t reserved[1];
+    uint8_t word_kind;
 } posting_page_show_place;
 
 typedef struct posting_page_show_input {
@@ -123,6 +131,8 @@ typedef struct posting_page_show_input {
     uint8_t switched_off;
     uint8_t has_event;
     uint8_t has_day;
+    uint8_t pub_word_kind;
+    uint8_t reserved[6];
     int64_t event_end_utc;
 } posting_page_show_input;
 
