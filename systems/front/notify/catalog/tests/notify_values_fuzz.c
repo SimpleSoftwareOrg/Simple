@@ -26,7 +26,7 @@ static bool zeroes(const void *bytes, size_t count) {
 
 static bool call_ok(const call_request *call) {
     return call->ticket.tool <= CALL_TOOL_MAX && call->ticket.caller >= CALL_CALLER_PERSON &&
-           call->ticket.caller <= CALL_CALLER_LOGGED && call->ticket.reserved == 0 && call->address.system >= 1 &&
+           call->ticket.caller <= CALL_CALLER_MAX && call->ticket.reserved == 0 && call->address.system >= 1 &&
            call->address.system <= CALL_SYSTEM_MAX && call->address.slot >= 1 && call->address.slot <= CALL_SLOT_MAX &&
            call->args_bytes <= CALL_ARGS_MAX;
 }
