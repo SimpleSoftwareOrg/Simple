@@ -41,6 +41,7 @@ False means that this body is not sound or too long; `blockpage_close` still wri
   denied is not nothing.
 - **All sources denied**: the title and who can give access, folded or not. No foot, no "New", no line, no *Open*, no
   path of a source and no count goes out. Without its document it is "Close the night: you do not have access to this."
+- `ends_here` has a bit for each source whose list nobody can go on with: its rest is named, without the button.
 - `missing` is one sentence about what is left out of the block, such as a column this person may not see. It stands with the states, is data, and a quiet
   block that has one is drawn. A denied block does not say it.
 - The title, the foot and the line are data (`/b12/_title`, `_foot`, `_line`, `_open`), so other words leave the page as it is.

@@ -36,7 +36,7 @@ static void data_head(blockpage_work *work, uint32_t source) {
 }
 
 static void data_rest(blockpage_work *work, uint32_t source, core_str_t last) {
-    bool next = work->build->page.next_answered && last.len > 0;
+    bool next = work->build->page.next_answered && last.len > 0 && (work->block->ends_here >> source & 1) == 0;
     core_buf_truncate(&work->words, 0);
     frame_more_words(&work->words, &work->block->sources[source], work->feed.rows[source], next);
     data_words(work, source, "more");
