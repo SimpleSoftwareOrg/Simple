@@ -1,0 +1,100 @@
+#include "lib/view/blockpage/src/blockpage_internal.h"
+
+enum { MENU_BADGE_MOST = 99 };
+
+static const char *const menu_icons[] = {
+    "accountCircle", "add", "arrowBack", "arrowForward", "attachFile", "calendarToday", "call", "camera", "check",
+    "close", "delete", "download", "edit", "event", "error", "fastForward", "favorite", "favoriteOff", "folder", "help",
+    "home", "info", "locationOn", "lock", "lockOpen", "mail", "menu", "moreVert", "moreHoriz", "notificationsOff",
+    "notifications", "pause", "payment", "person", "phone", "photo", "play", "print", "refresh", "rewind", "search",
+    "send", "settings", "share", "shoppingCart", "skipNext", "skipPrevious", "star", "starHalf", "starOff", "stop",
+    "upload", "visibility", "visibilityOff", "volumeDown", "volumeMute", "volumeOff", "volumeUp", "warning",
+};
+
+static const char menu_bar[] = "'@catalogId':'io.github.simplesoftwareorg.jui.nav.v1','route':{'@path':'/nav/route'},'children':[";
+
+bool blockpage_menu_sound(const blockpage_page *page) {
+    if (page->entry_count > BLOCKPAGE_ENTRIES || (page->entry_count > 0 && page->entries == NULL)) return false;
+    for (uint32_t index = 0; index < page->entry_count; index++) {
+        const blockpage_entry *entry = &page->entries[index];
+        if (!blockpage_address_sound(entry->address) || !blockpage_words_sound(entry->title, BLOCKPAGE_TITLE_BYTES)) return false;
+    }
+    return true;
+}
+
+bool blockpage_has_menu(const blockpage *build) {
+    return !build->has_body && build->page.entry_count > 1;
+}
+
+static uint32_t menu_shown(const blockpage_page *page) {
+    uint32_t most = BLOCKPAGE_ENTRIES;
+    if (page->wide < BLOCKPAGE_NARROW_BELOW) most = BLOCKPAGE_BAR;
+    if (page->wide < BLOCKPAGE_SMALL_BELOW) most = BLOCKPAGE_BAR_SMALL;
+    return page->entry_count < most ? page->entry_count : most;
+}
+
+static bool menu_icon_known(core_str_t icon) {
+    for (size_t index = 0; index < sizeof menu_icons / sizeof *menu_icons; index++) {
+        if (core_str_eq(icon, core_str_from_cstr(menu_icons[index]))) return true;
+    }
+    return false;
+}
+
+static void menu_id(core_buf_t *out, uint32_t index) {
+    frame_put(out, "'_go__", (core_str_t){0});
+    core_buf_put_u64(out, index);
+    core_buf_put_char(out, '"');
+}
+
+static void menu_item(core_buf_t *out, const blockpage_entry *entry, uint32_t index) {
+    core_str_t none = {0};
+    frame_put(out, ",{'id':", none);
+    menu_id(out, index);
+    frame_put(out, ",'component':'NavItem','@catalogId':'io.github.simplesoftwareorg.jui.nav.v1','route':", none);
+    frame_put_string(out, entry->address);
+    frame_put(out, ",'label':", none);
+    frame_put_string(out, entry->title);
+    if (menu_icon_known(entry->icon)) frame_put(out, ",'icon':'~'", entry->icon);
+    if (entry->counts) {
+        frame_put(out, ",'badge':{'@path':'/_/badge__", none);
+        core_buf_put_u64(out, index);
+        frame_put(out, "'}", none);
+    }
+    blockpage_go(out, entry->address);
+}
+
+void blockpage_menu_parts(blockpage_work *work) {
+    const blockpage_page *page = &work->build->page;
+    core_buf_t *out = &work->parts;
+    core_str_t none = {0};
+    uint32_t shown = menu_shown(page);
+    bool narrow = page->wide < BLOCKPAGE_NARROW_BELOW;
+    blockpage_entry more = {.address = core_str_from_cstr("/menu"), .icon = core_str_from_cstr("moreHoriz")};
+    more.title = core_str_from_cstr(narrow ? "More" : "All pages");
+    if (!narrow) frame_put(out, ",{'id':'_side','component':'List','children':['_menu']}", none);
+    frame_put(out, narrow ? ",{'id':'_menu','component':'NavBar'," : ",{'id':'_menu','component':'Drawer','variant':'permanent',", none);
+    frame_put(out, menu_bar, none);
+    for (uint32_t index = 0; index < shown; index++) {
+        menu_id(out, index);
+        core_buf_put_char(out, ',');
+    }
+    menu_id(out, shown);
+    frame_put(out, "]}", none);
+    for (uint32_t index = 0; index < shown; index++) menu_item(out, &page->entries[index], index);
+    menu_item(out, &more, shown);
+}
+
+void blockpage_menu_words(blockpage_work *work) {
+    const blockpage_page *page = &work->build->page;
+    core_buf_t *out = &work->data;
+    for (uint32_t index = 0; blockpage_has_menu(work->build) && index < menu_shown(page); index++) {
+        const blockpage_entry *entry = &page->entries[index];
+        if (!entry->counts) continue;
+        frame_put(out, "'badge__", (core_str_t){0});
+        core_buf_put_u64(out, index);
+        frame_put(out, "':'", (core_str_t){0});
+        if (entry->badge > 0) core_buf_put_u64(out, entry->badge < MENU_BADGE_MOST ? entry->badge : MENU_BADGE_MOST);
+        if (entry->badge > MENU_BADGE_MOST) core_buf_put_char(out, '+');
+        frame_put(out, "',", (core_str_t){0});
+    }
+}

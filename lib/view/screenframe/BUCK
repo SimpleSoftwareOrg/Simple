@@ -87,7 +87,7 @@ c_library(
     srcs = ["tests/screenframe_page_kit.c"],
     headers = ["tests/screenframe_page_kit.h"],
     exported_deps = [":screenframe", "//lib/view/screendoc:kit", "//lib/view/screendoc:today_json"],
-    visibility = ["//lib/view/screenframe/..."],
+    visibility = ["//lib/view/blockpage/...", "//lib/view/screenframe/..."],
 )
 
 c_test(name = "screenframe_page_test", srcs = ["tests/screenframe_page_test.c"], deps = [":page_kit"])

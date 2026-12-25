@@ -1,0 +1,185 @@
+#include <string.h>
+
+#include "ctest/ctest.h"
+#include "lib/view/blockpage/tests/blockpage_kit.h"
+#include "lib/view/screendoc/tests/screendoc_kit.h"
+
+static core_str_t menu_str(const char *words) {
+    return core_str_from_cstr(words);
+}
+
+static blockpage_kit *menu_page(uint32_t entries, uint32_t wide) {
+    static const char *const addresses[] = {"/", "/nights", "/posts", "/bar", "/team", "/office", "/a", "/b", "/c", "/d", "/e", "/f", "/g", "/h", "/i", "/j"};
+    blockpage_kit *kit = blockpage_kit_begin(1);
+    for (uint32_t index = 0; index < BLOCKPAGE_KIT_ENTRIES; index++) {
+        kit->entries[index] = (blockpage_entry){.address = menu_str(addresses[index]), .title = menu_str("Nights"), .icon = menu_str("home")};
+    }
+    kit->page.entry_count = entries;
+    kit->page.wide = wide;
+    return kit;
+}
+
+static const char *menu_label(const blockpage_kit *kit, const char *name) {
+    static char words[64];
+    core_str_t text = blockpage_kit_setting(kit, name, "label");
+    size_t bytes = text.len < sizeof words ? text.len : 0;
+    if (bytes > 0) memcpy(words, text.ptr, bytes);
+    words[bytes] = '\0';
+    return words;
+}
+
+static void t_the_bar_has_room_for_the_width(ctest_t *test) {
+    static const struct {
+        uint32_t wide;
+        const char *names;
+    } bars[] = {
+        {320, "_go__0 _go__1 _go__2 _go__3"},         {359, "_go__0 _go__1 _go__2 _go__3"},         {360, "_go__0 _go__1 _go__2 _go__3 _go__4"},
+        {390, "_go__0 _go__1 _go__2 _go__3 _go__4"}, {599, "_go__0 _go__1 _go__2 _go__3 _go__4"},
+    };
+    for (size_t index = 0; index < sizeof bars / sizeof *bars; index++) {
+        blockpage_kit *kit = menu_page(6, bars[index].wide);
+        CHECK(test, blockpage_kit_write(kit));
+        CHECK_EQ_STR(test, blockpage_kit_children(kit, "_menu"), bars[index].names);
+        CHECK_EQ_STR(test, blockpage_kit_children(kit, "root"), "_middle _menu");
+        CHECK(test, core_str_eq(blockpage_kit_setting(kit, "_menu", "component"), menu_str("NavBar")));
+        CHECK_EQ_STR(test, menu_label(kit, bars[index].wide < 360 ? "_go__3" : "_go__4"), "More");
+    }
+}
+
+static void t_a_wide_page_has_its_menu_at_the_side(ctest_t *test) {
+    static const uint32_t widths[] = {600, 1280};
+    for (size_t index = 0; index < sizeof widths / sizeof *widths; index++) {
+        blockpage_kit *kit = menu_page(15, widths[index]);
+        CHECK(test, blockpage_kit_write(kit));
+        CHECK_EQ_STR(test, blockpage_kit_children(kit, "root"), "_side _middle");
+        CHECK(test, core_str_eq(blockpage_kit_setting(kit, "_menu", "component"), menu_str("Drawer")));
+        CHECK_EQ_STR(test, menu_label(kit, "_go__15"), "All pages");
+        CHECK(test, blockpage_kit_shows(kit, "\"name\":\"_go./menu\"") && blockpage_kit_shows(kit, "\"name\":\"_go./i\""));
+    }
+}
+
+static void t_fifteen_entries_stand_and_sixteen_do_not(ctest_t *test) {
+    CHECK(test, blockpage_kit_write(menu_page(15, 1280)));
+    CHECK(test, !blockpage_kit_write(menu_page(16, 1280)));
+}
+
+static void t_one_entry_makes_no_menu(ctest_t *test) {
+    static const uint32_t widths[] = {360, 1280};
+    for (size_t index = 0; index < sizeof widths / sizeof *widths; index++) {
+        blockpage_kit *kit = menu_page(1, widths[index]);
+        CHECK(test, blockpage_kit_write(kit) && blockpage_kit_part(kit, "_menu") == NULL);
+        CHECK_EQ_STR(test, blockpage_kit_children(kit, "root"), "_middle");
+        kit = menu_page(2, widths[index]);
+        CHECK(test, blockpage_kit_write(kit));
+        CHECK_EQ_STR(test, blockpage_kit_children(kit, "_menu"), "_go__0 _go__1 _go__2");
+    }
+}
+
+static void t_a_number_stands_on_its_entry(ctest_t *test) {
+    blockpage_kit *kit = menu_page(4, 390);
+    kit->entries[1].counts = true;
+    kit->entries[2].counts = true;
+    kit->entries[2].badge = 99;
+    kit->entries[3].counts = true;
+    kit->entries[3].badge = 100;
+    CHECK(test, blockpage_kit_write(kit));
+    CHECK(test, json_type(blockpage_kit_at(kit, "_/badge__1")) == JSON_STRING && blockpage_kit_at(kit, "_/badge__0") == NULL);
+    CHECK_EQ_STR(test, blockpage_kit_words(kit, "_/badge__1"), "");
+    CHECK_EQ_STR(test, blockpage_kit_words(kit, "_/badge__2"), "99");
+    CHECK_EQ_STR(test, blockpage_kit_words(kit, "_/badge__3"), "99+");
+    CHECK(test, blockpage_kit_shows(kit, "\"badge\":{\"@path\":\"/_/badge__1\"}"));
+}
+
+static void t_a_sign_the_menu_does_not_know_is_left_out(ctest_t *test) {
+    blockpage_kit *kit = menu_page(3, 390);
+    kit->entries[1].icon = menu_str("cocktail");
+    kit->entries[2].icon = menu_str("warning");
+    CHECK(test, blockpage_kit_write(kit));
+    CHECK(test, core_str_eq(blockpage_kit_setting(kit, "_go__0", "icon"), menu_str("home")));
+    CHECK(test, blockpage_kit_setting(kit, "_go__1", "icon").len == 0);
+    CHECK(test, core_str_eq(blockpage_kit_setting(kit, "_go__2", "icon"), menu_str("warning")));
+    CHECK(test, core_str_eq(blockpage_kit_setting(kit, "_go__3", "icon"), menu_str("moreHoriz")));
+}
+
+static void t_an_address_has_two_hundred_letters_at_most(ctest_t *test) {
+    static char address[201];
+    memset(address, 'a', sizeof address);
+    address[0] = '/';
+    blockpage_kit *kit = menu_page(3, 390);
+    kit->entries[2].address = (core_str_t){.ptr = address, .len = 200};
+    CHECK(test, blockpage_kit_write(kit));
+    kit->entries[2].address.len = 201;
+    CHECK(test, !blockpage_kit_write(kit));
+    kit->entries[2].address = menu_str("/a b");
+    CHECK(test, !blockpage_kit_write(kit));
+}
+
+static void t_a_page_without_ways_has_one_line_at_its_head(ctest_t *test) {
+    blockpage_kit *kit = blockpage_kit_begin(1);
+    CHECK(test, blockpage_kit_write(kit));
+    CHECK_EQ_STR(test, blockpage_kit_children(kit, "_head"), "_title");
+    CHECK(test, core_str_eq(blockpage_kit_setting(kit, "_title", "text"), menu_str("## Tonight")));
+    kit->page.as_of = menu_str("23:40");
+    CHECK(test, blockpage_kit_write(kit));
+    CHECK_EQ_STR(test, blockpage_kit_children(kit, "_head"), "_title _again");
+    CHECK_EQ_STR(test, blockpage_kit_words(kit, "_/as_of"), "As of 23:40");
+    CHECK_EQ_STR(test, blockpage_kit_words(kit, "_/again"), "As of 23:40. Read again");
+    CHECK(test, blockpage_kit_shows(kit, "\"event\":{\"name\":\"_again\""));
+}
+
+static void t_a_page_below_leads_back_and_from_day_to_day(ctest_t *test) {
+    blockpage_kit *kit = blockpage_kit_begin(1);
+    kit->page.as_of = menu_str("23:40");
+    kit->page.back = (blockpage_way){.address = menu_str("/nights"), .says = menu_str("Nights")};
+    CHECK(test, blockpage_kit_write(kit));
+    CHECK_EQ_STR(test, blockpage_kit_children(kit, "_head"), "_head__top _head__day");
+    CHECK_EQ_STR(test, blockpage_kit_children(kit, "_head__top"), "_back _again");
+    CHECK_EQ_STR(test, blockpage_kit_children(kit, "_head__day"), "_title");
+    CHECK(test, blockpage_kit_shows(kit, "{\"label\":\"Back to Nights\"}") && blockpage_kit_shows(kit, "\"name\":\"_go./nights\""));
+    kit->page.earlier = (blockpage_way){.address = menu_str("/nights/25"), .says = menu_str("Friday 25 December")};
+    kit->page.later = (blockpage_way){.address = menu_str("/nights/27"), .says = menu_str("Sunday 27 December")};
+    CHECK(test, blockpage_kit_write(kit));
+    CHECK_EQ_STR(test, blockpage_kit_children(kit, "_head__day"), "_earlier _title _later");
+    CHECK(test, blockpage_kit_shows(kit, "{\"label\":\"Friday 25 December\"}") && blockpage_kit_shows(kit, "{\"label\":\"Sunday 27 December\"}"));
+    CHECK(test, core_str_eq(blockpage_kit_setting(kit, "_earlier__t", "text"), menu_str("\u2039")));
+    CHECK(test, core_str_eq(blockpage_kit_setting(kit, "_back__sign", "name"), menu_str("arrowBack")));
+}
+
+static void t_a_way_needs_an_address_and_a_word(ctest_t *test) {
+    blockpage_kit *kit = blockpage_kit_begin(1);
+    kit->page.later = (blockpage_way){.address = menu_str("/nights/27"), .says = menu_str("Sunday 27 December")};
+    CHECK(test, blockpage_kit_write(kit));
+    CHECK_EQ_STR(test, blockpage_kit_children(kit, "_head"), "_head__day");
+    CHECK_EQ_STR(test, blockpage_kit_children(kit, "_head__day"), "_title _later");
+    kit->page.later.says = (core_str_t){0};
+    CHECK(test, !blockpage_kit_write(kit));
+    kit->page.later = (blockpage_way){.says = menu_str("Sunday 27 December")};
+    CHECK(test, !blockpage_kit_write(kit));
+}
+
+static void t_only_the_first_filled_button_stays_filled(ctest_t *test) {
+    static const char parts[] =
+        "{\"id\":\"root\",\"component\":\"Column\",\"children\":{\"path\":\"/waiting/rows\",\"componentId\":\"post\"}},"
+        "{\"id\":\"post\",\"component\":\"Column\",\"children\":{\"path\":\"look\",\"componentId\":\"look\"}},"
+        "{\"id\":\"look\",\"component\":\"Button\",\"variant\":\"primary\",\"child\":\"look_t\",\"action\":{\"event\":{\"name\":\"desk.approve\","
+        "\"context\":{\"post\":{\"@path\":\"post\"},\"content_hash\":{\"@path\":\"content_hash\"}}}},"
+        "\"@accessibility\":{\"label\":{\"@path\":\"words_long\"}}},"
+        "{\"id\":\"look_t\",\"component\":\"Text\",\"juiVerbatim\":true,\"text\":{\"@path\":\"words\"}}";
+    blockpage_kit *kit = blockpage_kit_begin(2);
+    kit->documents[0] = screendoc_kit_small("\"waiting\":{\"read\":\"desk.waiting\"}", parts);
+    kit->documents[1] = kit->documents[0];
+    CHECK(test, blockpage_kit_write(kit));
+    CHECK(test, core_str_eq(blockpage_kit_setting(kit, "b1__look", "variant"), menu_str("primary")));
+    CHECK(test, blockpage_kit_part(kit, "b2__look") != NULL && blockpage_kit_setting(kit, "b2__look", "variant").len == 0);
+}
+
+CTEST_SUITE("blockpage_menu", {"the_bar_has_room_for_the_width", t_the_bar_has_room_for_the_width},
+            {"a_wide_page_has_its_menu_at_the_side", t_a_wide_page_has_its_menu_at_the_side},
+            {"fifteen_entries_stand_and_sixteen_do_not", t_fifteen_entries_stand_and_sixteen_do_not},
+            {"one_entry_makes_no_menu", t_one_entry_makes_no_menu}, {"a_number_stands_on_its_entry", t_a_number_stands_on_its_entry},
+            {"a_sign_the_menu_does_not_know_is_left_out", t_a_sign_the_menu_does_not_know_is_left_out},
+            {"an_address_has_two_hundred_letters_at_most", t_an_address_has_two_hundred_letters_at_most},
+            {"a_page_without_ways_has_one_line_at_its_head", t_a_page_without_ways_has_one_line_at_its_head},
+            {"a_page_below_leads_back_and_from_day_to_day", t_a_page_below_leads_back_and_from_day_to_day},
+            {"a_way_needs_an_address_and_a_word", t_a_way_needs_an_address_and_a_word},
+            {"only_the_first_filled_button_stays_filled", t_only_the_first_filled_button_stays_filled})

@@ -1,0 +1,59 @@
+load("@gate//rules:c.bzl", "c_fuzz", "c_library", "c_test")
+
+c_library(
+    name = "blockpage",
+    srcs = [
+        "src/blockpage.c",
+        "src/blockpage_block.c",
+        "src/blockpage_body.c",
+        "src/blockpage_data.c",
+        "src/blockpage_head.c",
+        "src/blockpage_menu.c",
+        "src/blockpage_names.c",
+        "src/blockpage_notes.c",
+        "src/blockpage_own.c",
+        "src/blockpage_send.c",
+        "src/blockpage_shorten.c",
+        "src/blockpage_weigh.c",
+        "src/blockpage_work.c",
+    ],
+    headers = [
+        "blockpage.h",
+        "src/blockpage_internal.h",
+    ],
+    deps = [
+        "//lib/fmt/jdom:jdom",
+        "//lib/fmt/jutf8:jutf8",
+        "//lib/fmt/sha256:sha256",
+        "//lib/view/screenweight:screenweight",
+    ],
+    exported_deps = [
+        "//lib/base/core:core",
+        "//lib/view/screendoc:screendoc",
+        "//lib/view/screenframe:screenframe",
+    ],
+    visibility = ["PUBLIC"],
+)
+
+c_library(
+    name = "kit",
+    srcs = ["tests/blockpage_kit.c"],
+    headers = ["tests/blockpage_kit.h"],
+    deps = ["//lib/view/screendoc:kit", "//lib/view/screenframe:page_kit"],
+    exported_deps = [":blockpage"],
+    visibility = ["//lib/view/blockpage/..."],
+)
+
+c_test(name = "blockpage_test", srcs = ["tests/blockpage_test.c"], deps = [":kit", "//lib/view/screendoc:kit", "//lib/view/screenframe:page_kit"])
+
+c_test(name = "blockpage_lists_test", srcs = ["tests/blockpage_lists_test.c"], deps = [":kit"])
+
+c_test(name = "blockpage_send_test", srcs = ["tests/blockpage_send_test.c"], deps = [":kit"])
+
+c_test(name = "blockpage_room_test", srcs = ["tests/blockpage_room_test.c"], deps = [":kit", "//lib/view/screendoc:kit"])
+
+c_test(name = "blockpage_menu_test", srcs = ["tests/blockpage_menu_test.c"], deps = [":kit", "//lib/view/screendoc:kit"])
+
+c_test(name = "blockpage_body_test", srcs = ["tests/blockpage_body_test.c"], deps = [":kit", "//lib/view/screendoc:kit"])
+
+c_fuzz(name = "blockpage_fuzz", srcs = ["tests/blockpage_fuzz.c"], deps = [":blockpage"])

@@ -1,0 +1,101 @@
+#ifndef LIB_VIEW_BLOCKPAGE_SRC_BLOCKPAGE_INTERNAL_H
+#define LIB_VIEW_BLOCKPAGE_SRC_BLOCKPAGE_INTERNAL_H
+
+#include "lib/view/blockpage/blockpage.h"
+#include "lib/view/screenframe/screenframe_put.h"
+
+typedef enum {
+    BLOCKPAGE_COMPONENTS = 0,
+    BLOCKPAGE_KEPT,
+    BLOCKPAGE_SENT,
+    BLOCKPAGE_VALUES,
+    BLOCKPAGE_BYTES,
+    BLOCKPAGE_MESSAGE,
+    BLOCKPAGE_TEXT,
+    BLOCKPAGE_DRAWN,
+    BLOCKPAGE_COMPUTED
+} blockpage_measure;
+
+enum { BLOCKPAGE_DEPTH = 16 };
+
+typedef struct blockpage_stop {
+    const json_value_t *value;
+    size_t next;
+    bool args;
+    uint8_t reserved[7];
+} blockpage_stop;
+
+typedef struct blockpage_work {
+    blockpage_piece piece;
+    blockpage *build;
+    core_arena_t *arena;
+    const blockpage_block *block;
+    const json_value_t *read;
+    screenframe_page view;
+    screendoc_feed feed;
+    core_str_t key;
+    core_buf_t parts;
+    core_buf_t data;
+    core_buf_t words;
+    core_buf_t text;
+    blockpage_stop stops[BLOCKPAGE_DEPTH];
+    char *parts_bytes;
+    size_t mark;
+    size_t depth;
+    size_t rows_text[SCREENDOC_SOURCES_MAX];
+    screenframe_member members[SCREENFRAME_MEMBERS_MAX];
+    core_str_t top;
+    core_str_t route;
+    uint64_t extra;
+    uint32_t index;
+    uint32_t pictures;
+    uint32_t rows_most;
+    uint32_t member_count;
+    bool filled;
+    bool denied;
+    bool broken;
+    bool full;
+    uint8_t reserved[4];
+} blockpage_work;
+
+blockpage_work *blockpage_work_new(blockpage *build, uint32_t index, core_arena_t *arena);
+void blockpage_work_again(blockpage_work *work);
+bool blockpage_good(const blockpage_work *work);
+void blockpage_keep(blockpage_work *work, blockpage_piece *piece);
+
+bool blockpage_key_sound(core_str_t key);
+bool blockpage_address_sound(core_str_t address);
+bool blockpage_words_sound(core_str_t words, size_t most);
+bool blockpage_words_or_none(core_str_t words, size_t most);
+void blockpage_go(core_buf_t *out, core_str_t address);
+void blockpage_next(core_buf_t *out);
+void blockpage_document(blockpage_work *work);
+
+bool blockpage_block_sound(const blockpage_work *work);
+void blockpage_block_name(blockpage_work *work, bool sound);
+bool blockpage_block_whole(blockpage_work *work);
+bool blockpage_line(blockpage_work *work, const char *why);
+void blockpage_block_data(blockpage_work *work);
+
+bool blockpage_weigh_parts(blockpage_work *work);
+bool blockpage_weigh_data(blockpage_work *work, uint64_t path);
+bool blockpage_weigh_block(blockpage_work *work);
+void blockpage_sum(const blockpage *build, blockpage_cost *sum);
+bool blockpage_within(const blockpage_cost *sum);
+blockpage_end blockpage_shorten(blockpage *build);
+
+bool blockpage_ways_sound(const blockpage_page *page);
+void blockpage_head_parts(blockpage_work *work);
+void blockpage_head_words(blockpage_work *work);
+bool blockpage_menu_sound(const blockpage_page *page);
+bool blockpage_has_menu(const blockpage *build);
+void blockpage_menu_parts(blockpage_work *work);
+void blockpage_menu_words(blockpage_work *work);
+bool blockpage_notes_sound(const blockpage_page *page);
+void blockpage_notes_parts(blockpage_work *work);
+void blockpage_notes_words(blockpage_work *work);
+bool blockpage_own(blockpage_work *work);
+bool blockpage_body_whole(blockpage_work *work, const blockpage_body *body);
+bool blockpage_send(blockpage_work *work, const blockpage_cost *sum, core_buf_t *lines);
+
+#endif
