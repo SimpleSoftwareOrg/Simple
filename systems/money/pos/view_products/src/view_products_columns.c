@@ -37,7 +37,7 @@ static const rows_field view_products_changes_columns[] = {
     {.name = "id", .shape = VIEW_PRODUCTS_SHAPE_CHANGE, .key = VIEW_PRODUCTS_CHANGE_KEY_ID,
      .kind = ROWS_COLUMN_IDENTITY, .rank = ROWS_RANK_THING, .class = ROWS_CLASS_OPEN, .label = "Number"},
     {.name = "open", .shape = VIEW_PRODUCTS_SHAPE_CHANGE, .key = VIEW_PRODUCTS_CHANGE_KEY_OPEN,
-     .kind = ROWS_COLUMN_LINK, .rank = ROWS_RANK_ALWAYS, .class = ROWS_CLASS_OPEN, .label = "Open"},
+     .kind = ROWS_COLUMN_LINK, .rank = ROWS_RANK_ALWAYS, .class = ROWS_CLASS_OPEN, .label = "Open", .thing = "product"},
     {.name = "name", .shape = VIEW_PRODUCTS_SHAPE_CHANGE, .key = VIEW_PRODUCTS_CHANGE_KEY_NAME,
      .kind = ROWS_COLUMN_WORDS, .rank = ROWS_RANK_ALWAYS, .class = ROWS_CLASS_OPEN, .label = "Name"},
     {.name = "kind", .shape = VIEW_PRODUCTS_SHAPE_CHANGE, .key = VIEW_PRODUCTS_CHANGE_KEY_KIND,

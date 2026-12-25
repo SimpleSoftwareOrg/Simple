@@ -6,7 +6,7 @@
 
 enum { VIEW_CATEGORIES_ID_BYTES = 16, VIEW_CATEGORIES_OPEN_BYTES = 24 };
 
-static void view_categories_data_append_id(core_buf_t *buffer, uint32_t group) {
+void view_categories_data_append_id(core_buf_t *buffer, uint32_t group) {
     if (!items_group_is_local(group)) {
         core_buf_put_u64(buffer, group);
         return;
@@ -74,12 +74,16 @@ static void view_categories_data_put_sync(rows *builder, const items_category_in
     if (info->sync == ITEMS_SYNC_FAILED) view_categories_data_put_why(builder, info->reason);
 }
 
-static void view_categories_data_put_category(rows *builder, const items_category_info *info) {
-    rows_begin(builder, VIEW_CATEGORIES_SHAPE_CATEGORY);
+void view_categories_data_put_head(rows *builder, const items_category_info *info) {
     view_categories_data_put_id(builder, info->group);
     view_categories_data_put_open(builder, info->group);
     view_categories_data_put_name(builder, info->name);
     rows_unsigned(builder, VIEW_CATEGORIES_CATEGORY_KEY_ON_SALE, info->on_sale);
+}
+
+static void view_categories_data_put_category(rows *builder, const items_category_info *info) {
+    rows_begin(builder, VIEW_CATEGORIES_SHAPE_CATEGORY);
+    view_categories_data_put_head(builder, info);
     rows_unsigned(builder, VIEW_CATEGORIES_CATEGORY_KEY_RETIRED, info->retired);
     if (info->order_known) rows_signed(builder, VIEW_CATEGORIES_CATEGORY_KEY_ORDER, info->order);
     view_categories_data_put_sync(builder, info);

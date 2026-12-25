@@ -66,6 +66,32 @@ static void t_a_failed_update_is_not_overlaid_but_a_failed_add_is(ctest_t *test)
     CHECK(test, items_bench_is(view.reason, "Name too long"));
 }
 
+static int32_t till_price(uint32_t key) {
+    int32_t cents = -5;
+    return items_till_price(items_bench_menu(), key, &cents) ? cents : -1;
+}
+
+static void t_the_price_of_the_till_is_not_the_one_that_waits(ctest_t *test) {
+    pos_change_set dearer = bench_change_fact(1, 1, POS_CHANGE_UPDATE, POS_FIELD_PRICE);
+    pos_change_set add = bench_change_fact(2, 5, POS_CHANGE_ADD, POS_FIELDS_ALL);
+    int32_t cents = 9;
+    dearer.price_cents = 900;
+    add.price_cents = 300;
+    CHECK(test, items_bench_open_menu() && bench_change_set_fact(&dearer) && bench_change_set_fact(&add) && bench_change_named(2, "Боза"));
+    CHECK_EQ_I64(test, items_bench_view(1).price_cents, 900);
+    CHECK_EQ_I64(test, till_price(1), 650);
+    CHECK_EQ_I64(test, items_bench_view(5).price_cents, 300);
+    CHECK_EQ_I64(test, till_price(5), -1);
+    CHECK(test, bench_change_applied(2, 5, 240, POS_APPLIED_STILL_WAITING));
+    CHECK_EQ_I64(test, till_price(5), -1);
+    CHECK(test, bench_change_applied(2, 5, 240, POS_APPLIED_DONE));
+    CHECK_EQ_I64(test, till_price(5), 300);
+    CHECK_EQ_I64(test, till_price(0), -1);
+    CHECK_EQ_I64(test, till_price(99), -1);
+    CHECK(test, !items_till_price(NULL, 1, &cents) && cents == 0);
+    CHECK(test, !items_till_price(items_bench_menu(), 1, NULL));
+}
+
 static uint8_t sale_of(uint32_t key) {
     return items_bench_view(key).sale;
 }
@@ -273,6 +299,7 @@ static void t_change_selectors_describe_waiting_and_failed_changes(ctest_t *test
 
 CTEST_SUITE("items_view",
     {"a_waiting_change_beats_the_pos_field_by_field", t_a_waiting_change_beats_the_pos_field_by_field},
+    {"the_price_of_the_till_is_not_the_one_that_waits", t_the_price_of_the_till_is_not_the_one_that_waits},
     {"a_failed_update_is_not_overlaid_but_a_failed_add_is", t_a_failed_update_is_not_overlaid_but_a_failed_add_is},
     {"sale_and_sync_follow_status_gone_and_forbid", t_sale_and_sync_follow_status_gone_and_forbid},
     {"item_selectors_refuse_null_and_zero_inputs", t_item_selectors_refuse_null_and_zero_inputs},

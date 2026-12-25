@@ -152,6 +152,21 @@ Left out on purpose for changes and single-product answers: tax group (`tax_grou
 
 `view_products_asked_words` walks forward once over each chunk (`view_products_utf8_fit`) without backtracking; `view_products_data_changes` iterates once from `answered->offset` up to `POS_CHANGES_CAP`.
 
+## Reads for the pages of the club
+
+`view_products_list_collect`, `_one_collect` and `_changes_collect` fill the rows of a page straight from the state; no event is
+written. `_before` finds the place after the last row a reader has seen. A list and one product share `view_products_page_table`:
+number, link, name, price and two inner lists of notes. The table is not the one of the tools, on purpose:
+
+| On a page | Why |
+|---|---|
+| The price is the one the till holds | that is what is charged; while a new price waits, `pos.list_products` shows the asked one |
+| A product the till does not have shows no price and "Not in the till yet" | the asked price is not charged anywhere |
+| A waiting name, category or sale shows with "Not in the till yet" | it is shown as asked, so the note says so |
+| A waiting price alone gives no note | staff must not see that a price is about to change |
+| `owner` adds "New price waiting" in the list `waits` | the reader of a page sets it for owners only |
+| `_changes_collect` answers nothing without `owner` | new prices and refusals are for owners |
+
 ## Fuzz and mutation check
 
 `view_products_fuzz` builds a menu (the old fixture with changes, a failed one, a local category, a deleted and a gone product, or

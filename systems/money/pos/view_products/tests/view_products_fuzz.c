@@ -290,6 +290,42 @@ static void check_kit(const fuzz_case *current) {
     require(text_agrees(current, shown, is_error, true));
 }
 
+static void view_products_fuzz_open_direct(const unsigned char *place, uint32_t bytes, uint32_t capacity,
+                                           const rows_table *table) {
+    rows_data data;
+    rows_place found = {0};
+    require(bytes <= capacity);
+    require(rows_data_open(&data, place, bytes, table));
+    require(!rows_data_unnamed(&data, &found));
+}
+
+static void view_products_fuzz_check_reads(const fuzz_case *current) {
+    static view_products_scratch scratch;
+    static unsigned char place[ROWS_TAIL_MAX];
+    uint32_t capacity = (current->answered.tax_group % (ROWS_TAIL_MAX + 1u));
+    uint32_t bytes = 0;
+    uint32_t before = 0;
+    uint32_t parsed = 0;
+    uint8_t rows = (uint8_t)(current->answered.unit % 42u);
+    view_products_read read = {.menu = &work, .scratch = &scratch, .group = current->answered.group,
+                               .product = current->answered.key, .before = current->answered.offset, .rows = rows,
+                               .owner = (current->answered.unit & 64u) != 0u};
+    core_str_t text = {.ptr = (const char *)current->tail, .len = current->tail_bytes};
+    if (view_products_list_collect(&read, place, capacity, &bytes)) {
+        view_products_fuzz_open_direct(place, bytes, capacity, &view_products_page_table);
+    }
+    if (view_products_changes_collect(&read, place, capacity, &bytes)) {
+        view_products_fuzz_open_direct(place, bytes, capacity, &view_products_changes_table);
+    }
+    if (view_products_one_collect(&read, place, capacity, &bytes)) {
+        view_products_fuzz_open_direct(place, bytes, capacity, &view_products_page_table);
+    }
+    (void)view_products_list_before(&read, text, &before);
+    (void)view_products_changes_before(&read, text, &before);
+    (void)view_products_group_from_text(text, &parsed);
+    (void)view_products_product_from_text(&work, text, &parsed);
+}
+
 int LLVMFuzzerTestOneInput(const uint8_t *data, size_t size) {
     static fuzz_case current;
     bool with_scratch;
@@ -299,6 +335,7 @@ int LLVMFuzzerTestOneInput(const uint8_t *data, size_t size) {
     with_scratch = (data[14] & 0xC0u) != 0xC0u;
     check_direct(&current, with_scratch);
     view_products_fuzz_check_page(&current, with_scratch);
+    view_products_fuzz_check_reads(&current);
     if (current.agree && (data[14] & 0x70u) == 0x70u) check_kit(&current);
     return 0;
 }

@@ -1,0 +1,71 @@
+#include <stdbool.h>
+#include <stddef.h>
+#include <stdint.h>
+
+#include "systems/money/pos/view_products/src/view_products_glue.h"
+
+static const rows_field page_columns[] = {
+    {.name = "id", .shape = VIEW_PRODUCTS_SHAPE_PAGE, .key = VIEW_PRODUCTS_PAGE_KEY_ID,
+     .kind = ROWS_COLUMN_IDENTITY, .rank = ROWS_RANK_THING, .class = ROWS_CLASS_OPEN, .label = "Number"},
+    {.name = "open", .shape = VIEW_PRODUCTS_SHAPE_PAGE, .key = VIEW_PRODUCTS_PAGE_KEY_OPEN,
+     .kind = ROWS_COLUMN_LINK, .rank = ROWS_RANK_ALWAYS, .class = ROWS_CLASS_OPEN, .label = "Open", .thing = "product"},
+    {.name = "name", .shape = VIEW_PRODUCTS_SHAPE_PAGE, .key = VIEW_PRODUCTS_PAGE_KEY_NAME,
+     .kind = ROWS_COLUMN_WORDS, .rank = ROWS_RANK_ALWAYS, .class = ROWS_CLASS_OPEN, .label = "Name"},
+    {.name = "price", .shape = VIEW_PRODUCTS_SHAPE_PAGE, .key = VIEW_PRODUCTS_PAGE_KEY_PRICE,
+     .kind = ROWS_COLUMN_MONEY, .rank = ROWS_RANK_ALWAYS, .class = ROWS_CLASS_OPEN, .label = "Price in the till"},
+    {.name = "words", .shape = VIEW_PRODUCTS_SHAPE_PAGE_NOTE, .key = VIEW_PRODUCTS_PAGE_KEY_WORDS,
+     .kind = ROWS_COLUMN_WORDS, .rank = ROWS_RANK_ALWAYS, .class = ROWS_CLASS_OPEN, .label = "Note"},
+    {.name = "words", .shape = VIEW_PRODUCTS_SHAPE_PAGE_WAIT, .key = VIEW_PRODUCTS_PAGE_KEY_WORDS,
+     .kind = ROWS_COLUMN_WORDS, .rank = ROWS_RANK_ALWAYS, .class = ROWS_CLASS_MONEY, .label = "What waits"},
+};
+
+static const rows_list page_lists[] = {
+    {.name = "notes", .shape = VIEW_PRODUCTS_SHAPE_PAGE_NOTE, .parent = VIEW_PRODUCTS_SHAPE_PAGE},
+    {.name = "waits", .shape = VIEW_PRODUCTS_SHAPE_PAGE_WAIT, .parent = VIEW_PRODUCTS_SHAPE_PAGE},
+};
+
+const rows_table view_products_page_table = {.columns = page_columns,
+                                             .lists = page_lists,
+                                             .shape = VIEW_PRODUCTS_SHAPE_PAGE,
+                                             .column_count = sizeof page_columns / sizeof page_columns[0],
+                                             .list_count = sizeof page_lists / sizeof page_lists[0]};
+
+static const char *const page_sale_words[] = {
+    [ITEMS_SALE_RETIRED] = "Not on sale now", [ITEMS_SALE_DELETED] = "Deleted at the till", [ITEMS_SALE_GONE] = "Gone from the till"};
+
+static void page_line(rows *builder, uint16_t shape, const char *words) {
+    rows_begin(builder, shape);
+    rows_text(builder, VIEW_PRODUCTS_PAGE_KEY_WORDS, core_str_from_cstr(words));
+}
+
+static uint8_t page_waiting(const items_menu *menu, uint32_t key) {
+    items_change_info change;
+    return items_change_of(menu, key, &change) && change.state == POS_STATE_WAITING ? change.mask : 0;
+}
+
+static void page_notes(rows *builder, const view_products_read *read, const items_view *shown, bool in_till) {
+    uint8_t waiting = page_waiting(read->menu, shown->key);
+    if (shown->sale < sizeof page_sale_words / sizeof page_sale_words[0] && page_sale_words[shown->sale] != NULL) {
+        page_line(builder, VIEW_PRODUCTS_SHAPE_PAGE_NOTE, page_sale_words[shown->sale]);
+    }
+    if (!in_till || (waiting & (POS_FIELD_NAME | POS_FIELD_GROUP | POS_FIELD_SALES)) != 0) {
+        page_line(builder, VIEW_PRODUCTS_SHAPE_PAGE_NOTE, "Not in the till yet");
+    }
+    if (read->owner && in_till && (waiting & POS_FIELD_PRICE) != 0) page_line(builder, VIEW_PRODUCTS_SHAPE_PAGE_WAIT, "New price waiting");
+}
+
+void view_products_page_row(rows *builder, const view_products_read *read, uint32_t key) {
+    items_view shown;
+    int32_t cents;
+    if (!items_item_view(read->menu, key, &shown)) return;
+    bool in_till = items_till_price(read->menu, key, &cents);
+    rows_begin(builder, VIEW_PRODUCTS_SHAPE_PAGE);
+    view_products_data_put_id_open(builder, shown.pos_id, shown.key);
+    if (shown.name.len == 0) {
+        rows_text(builder, VIEW_PRODUCTS_PAGE_KEY_NAME, core_str_from_cstr("(no name)"));
+    } else {
+        view_products_put_user(builder, VIEW_PRODUCTS_PAGE_KEY_NAME, shown.name);
+    }
+    if (in_till) rows_cents(builder, VIEW_PRODUCTS_PAGE_KEY_PRICE, cents);
+    page_notes(builder, read, &shown, in_till);
+}
