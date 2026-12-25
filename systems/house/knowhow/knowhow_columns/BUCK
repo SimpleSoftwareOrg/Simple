@@ -1,0 +1,24 @@
+load("@gate//rules:c.bzl", "c_library", "c_test")
+
+c_library(
+    name = "knowhow_columns",
+    srcs = glob(["src/*.c"]),
+    headers = ["knowhow_columns.h"] + glob(["src/*.h"]),
+    deps = [
+        "//lib/ds/textfind:textfind",
+        "//lib/fmt/eutime:eutime",
+    ],
+    exported_deps = [
+        "//lib/base/core:core",
+        "//lib/view/rows:rows",
+    ],
+    visibility = ["PUBLIC"],
+)
+
+c_test(
+    name = "knowhow_columns_test",
+    srcs = ["tests/knowhow_columns_test.c"],
+    deps = [
+        ":knowhow_columns",
+    ],
+)

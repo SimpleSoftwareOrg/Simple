@@ -48,11 +48,31 @@ version becomes `knowhow.body_stored`. A version whose blob was not confirmed is
 writes it again (`knowhow_store`): until then its current text is shown from the pool, an earlier one cannot be shown or
 restored.
 
+## Data for a page
+
+`list_knowhow_articles` (`knowhow_columns_list_table`, shape `KNOWHOW_COLUMNS_SHAPE_ARTICLE` 2) and `search_knowhow`
+(`knowhow_columns_found_table`, shape `KNOWHOW_COLUMNS_SHAPE_FOUND` 7) answer page requests (`rows_looked(conn)`) via
+`rows_fill_asked`, built by `systems/house/knowhow/knowhow_columns`. Text replies are unchanged. Other tools have no
+data fill and return `"not on a page yet"` in page mode; refusals return 0 bytes with `is_error = 1`.
+
+| Read | Columns |
+|---|---|
+| `list_knowhow_articles` | `id` (Number, identity, 3, open), `open` (Open, link, 1, open), `title` (Article, words, 1, open), `tags` (Tags, words, 2, open; omitted without tags/text, max 240 bytes then ` ...`), `access` (For, state, 2, open), `changed` (Changed, day, 2, open), `by` (By, words, 3, staff; `person <id>` when unnamed), `version` (Version, number, 3, open), `check` (Checked, state, 2, open; omitted when fresh and never checked), `read` (Reading, state, 1, open; only when asked of the caller), `for_whom` (Required for, words, 1, open; `everyone`, `you`, `the bar`, `the door`, `some positions`; omitted when none holds) |
+| `search_knowhow` | `id`, `open`, `title` (as above), `hits` (Found, number, 2, open; capped at 64), `snippet` (Text, words, 1, open; `...` on cut ends, omitted when no hit remains) |
+
+State words: `access` is `owners only` or `staff`; `check` is `not checked for 180 days` or `checked`; `read` is `read`
+or `must read`. Left out on purpose: names and numbers of other required readers, read receipts, checker, creator, body
+and steps (in `list`), `category`, and the content hash.
+
 Files: `knowhow_ask.h`, `src/knowhow_ask_glue.c` (handlers, reads, emits), `src/knowhow_ask_on.c` (the envelope, the
-dispatch and the one-line notes), `_rights.c`, `_args.c`, `_draft.c`, `_write.c` (create, update), `_get.c`, `_restore.c`
-(restore and `version_wanted`), `_stored.c`, `_list.c` (list, history), `_search.c`, `_show.c`, `_text.c`, and since
-F534 `_link.c`, `_mark.c` (check, archive), `_require.c`, `_receipt.c` (read), `_about.c` (the lines of `get`) and
-`_days.c` (today, stale, days), `_required.c` (the required reading decided, written and shown as text); tests `knowhow_ask_write_test.c`,
-`knowhow_ask_change_test.c`, `knowhow_ask_read_test.c`, `knowhow_ask_mark_test.c`, `knowhow_ask_receipt_test.c` (answers
-by value) and `knowhow_ask_fuzz.c` (random tools, callers and arguments, with targets and a jump of 180 days; every call
-is answered and its writes fold), on the kit in `tests/knowhow_ask_bench.c`.
+dispatch, `rows_fill_asked`, and the one-line notes), `_rights.c`, `_args.c`, `_draft.c`, `_write.c` (create, update),
+`_get.c`, `_restore.c` (restore and `version_wanted`), `_stored.c`, `_list.c` (list, history, single-pass
+`fill_list_data`), `_search.c` (search, `fill_search_data`, shared `knowhow_columns_span`), `_show.c`, `_text.c` (wraps
+`knowhow_columns_put_time`), and since F534 `_link.c`, `_mark.c` (check, archive), `_require.c`, `_receipt.c` (read),
+`_about.c` (the lines of `get`), `_days.c` (wraps `knowhow_columns_put_day`), and `_required.c` (the required reading
+decided, written and shown as text). Walking, rights and privacy decisions stay in `knowhow_ask` (`knowhow_ask_match`
+stays in `knowhow_ask_scratch`, 221,584 bytes); `systems/house/knowhow/knowhow_columns` is a pure helper over `lib/`
+that owns the row writers, tables, staleness, today, UTF-8 cut, snippet span and day/time text formatting. Tests:
+`knowhow_ask_write_test.c`, `knowhow_ask_change_test.c`, `knowhow_ask_read_test.c`, `knowhow_ask_mark_test.c`,
+`knowhow_ask_receipt_test.c`, `knowhow_ask_golden_test.c`, `knowhow_ask_data_test.c` (on `knowhow_ask_data_kit.c`), and
+`knowhow_ask_fuzz.c` (also checking page mode for `list` and `search`), on the kit in `tests/knowhow_ask_bench.c`.

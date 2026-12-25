@@ -47,7 +47,7 @@ static void check_now(const knowhow_ask_run *run, const knowhow_keep_article *ar
 
 void knowhow_ask_check(const knowhow_ask_run *run) {
     uint32_t number = 0;
-    int32_t today = knowhow_ask_today(run->head->time_us);
+    int32_t today = knowhow_columns_today(run->head->time_us);
     const knowhow_keep_article *article = NULL;
     (void)knowhow_ask_id(run->reader, "article", true, &number);
     article = knowhow_ask_article(run, number, HOUSE_KNOWHOW_CHECK);

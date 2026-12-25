@@ -77,7 +77,7 @@ static void put_body(rows *builder, const knowhow_ask_shown *shown) {
     uint32_t end = length;
     if (start >= length) return;
     room = rows_shown(builder) < room ? room - rows_shown(builder) : 1u;
-    if (length - start > room) end = knowhow_ask_boundary(body, start + room);
+    if (length - start > room) end = knowhow_columns_boundary(body, start + room);
     if (end <= start) end = length;
     rows_begin(builder, KNOWHOW_ASK_SHAPE_LINE);
     rows_literal(builder, "\n");

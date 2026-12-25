@@ -59,11 +59,3 @@ args_rc knowhow_ask_offset(args_reader *reader, uint32_t *value) {
     *value = result == ARGS_GIVEN ? (read & UINT32_MAX) : 0u;
     return result;
 }
-
-uint32_t knowhow_ask_boundary(core_str_t text, uint32_t place) {
-    const unsigned char *bytes = (const unsigned char *)text.ptr;
-    uint32_t place_now = place;
-    if (place_now >= text.len) return text.len & UINT32_MAX;
-    while (place_now > 0u && (bytes[place_now] & 0xC0u) == 0x80u) place_now--;
-    return place_now;
-}

@@ -11,7 +11,7 @@ static void put_archived(rows *builder, const knowhow_keep_article *article) {
 
 static void put_checked(rows *builder, const knowhow_ask_shown *shown) {
     const knowhow_keep_marks *marks = &shown->article->marks;
-    bool stale = knowhow_ask_stale(shown->article, shown->today);
+    bool stale = knowhow_columns_stale(shown->article->marks.checked_day, shown->article->created_us, shown->today);
     if (marks->checked_day == 0 && !stale) return;
     rows_begin(builder, KNOWHOW_ASK_SHAPE_LINE);
     if (marks->checked_day == 0) {

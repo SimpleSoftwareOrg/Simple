@@ -72,10 +72,10 @@ static uint32_t collect(const search_subject *search) {
     return count;
 }
 
-static void put_snippet(rows *builder, core_str_t slice, uint32_t hit) {
-    uint32_t start = knowhow_ask_boundary(slice, hit > KNOWHOW_ASK_SNIPPET_BEFORE ? hit - KNOWHOW_ASK_SNIPPET_BEFORE : 0u);
-    uint32_t end = slice.len & UINT32_MAX;
-    if (end - start > KNOWHOW_ASK_SNIPPET_BYTES) end = knowhow_ask_boundary(slice, start + KNOWHOW_ASK_SNIPPET_BYTES);
+static void put_snippet(rows *builder, core_str_t slice, core_str_t needle) {
+    uint32_t start = 0;
+    uint32_t end = 0;
+    if (!knowhow_columns_span(slice, needle, &start, &end)) return;
     rows_literal(builder, "   ");
     if (start > 0u) rows_literal(builder, "...");
     knowhow_ask_put_plain(builder, (core_str_t){slice.ptr + start, end - start});
@@ -86,7 +86,6 @@ static void put_snippet(rows *builder, core_str_t slice, uint32_t hit) {
 static void put_match(rows *builder, const search_subject *search, const knowhow_ask_match *match) {
     const knowhow_keep_article *article = &search->run->facts.book->articles[match->index];
     knowhow_keep_parts parts;
-    uint32_t *offsets = search->run->scratch->offsets;
     if (!text_of(search->run, article, &parts)) return;
     rows_begin(builder, KNOWHOW_ASK_SHAPE_LINE);
     rows_unsigned(builder, KNOWHOW_ASK_KEY_NUMBER, article->article);
@@ -95,7 +94,7 @@ static void put_match(rows *builder, const search_subject *search, const knowhow
     rows_literal(builder, " | ");
     rows_unsigned(builder, KNOWHOW_ASK_KEY_NUMBER, match->hits);
     rows_literal(builder, match->hits == KNOWHOW_ASK_HITS ? " or more hits\n" : (match->hits == 1u ? " hit\n" : " hits\n"));
-    if (textfind_all(slice_of(&parts), search->needle, offsets, 1) == 1u) put_snippet(builder, slice_of(&parts), offsets[0]);
+    put_snippet(builder, slice_of(&parts), search->needle);
 }
 
 static void put_search_head(rows *builder, const search_subject *search) {
@@ -131,9 +130,26 @@ static void read_needle(const knowhow_ask_run *run, search_subject *search) {
     }
 }
 
+static void fill_search_data(rows *builder, const void *subject) {
+    const search_subject *search = subject;
+    knowhow_keep_parts parts;
+    for (uint32_t index = search->offset; index < search->count; index++) {
+        const knowhow_ask_match *match = &search->run->scratch->matches[index];
+        const knowhow_keep_article *article = &search->run->facts.book->articles[match->index];
+        knowhow_columns_hit row = {.article = article->article, .hits = match->hits, .needle = search->needle};
+        if (knowhow_keep_latest(article) == NULL) continue;
+        if (text_of(search->run, article, &parts)) {
+            row.has_text = 1u;
+            row.title = parts.parts[KNOWHOW_PART_TITLE];
+            row.slice = slice_of(&parts);
+        }
+        knowhow_columns_put_hit(builder, &row);
+    }
+}
+
 void knowhow_ask_search(const knowhow_ask_run *run) {
     search_subject search = {.run = run};
-    rows_reply reply = {.fill = fill_search, .subject = &search};
+    rows_reply reply = {.fill = fill_search, .subject = &search, .fill_data = fill_search_data, .table = &knowhow_columns_found_table};
     if (knowhow_ask_allowed(run, HOUSE_KNOWHOW_SEARCH)) {
         knowhow_ask_known(run, search_keys, SEARCH_KEYS);
         read_needle(run, &search);

@@ -41,7 +41,7 @@ static void want_version(const knowhow_ask_run *run, const knowhow_ask_shown *sh
 
 void knowhow_ask_get(const knowhow_ask_run *run) {
     uint32_t number = 0;
-    knowhow_ask_shown shown = {.facts = &run->facts, .today = knowhow_ask_today(run->head->time_us), .caller = run->caller};
+    knowhow_ask_shown shown = {.facts = &run->facts, .today = knowhow_columns_today(run->head->time_us), .caller = run->caller};
     (void)knowhow_ask_id(run->reader, "article", true, &number);
     shown.article = knowhow_ask_article(run, number, HOUSE_KNOWHOW_GET);
     if (shown.article != NULL) knowhow_ask_known(run, get_keys, GET_KEYS);
