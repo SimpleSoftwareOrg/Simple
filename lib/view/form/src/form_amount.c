@@ -13,7 +13,7 @@ typedef struct form_group {
 
 typedef struct form_groups {
     form_group group[GROUPS_MOST];
-    uint8_t count;
+    uint32_t count;
 } form_groups;
 
 static void group_digit(form_group *group, uint32_t digit) {
@@ -55,17 +55,17 @@ static bool groups_split(core_str_t text, form_groups *found) {
     while (place < text.len) {
         if (!groups_step(text, &place, found)) return false;
     }
-    for (uint8_t index = 0; index < found->count; index++) {
+    for (uint32_t index = 0; index < found->count; index++) {
         if (found->group[index].digits == 0) return false;
     }
     return true;
 }
 
-static bool parted_in_threes(const form_groups *found, uint8_t whole) {
+static bool parted_in_threes(const form_groups *found, uint32_t whole) {
     char separator = found->group[0].after;
     if (whole < 2) return true;
     if (found->group[0].digits > GROUP_DIGITS) return false;
-    for (uint8_t index = 1; index < whole; index++) {
+    for (uint32_t index = 1; index < whole; index++) {
         if (found->group[index].digits != GROUP_DIGITS) return false;
         if (index + 1 < whole && found->group[index].after != separator) return false;
     }
@@ -74,26 +74,26 @@ static bool parted_in_threes(const form_groups *found, uint8_t whole) {
 
 static bool sign_seen_before(const form_groups *found) {
     char last = found->group[found->count - 2].after;
-    for (uint8_t index = 0; index + 2 < found->count; index++) {
+    for (uint32_t index = 0; index + 2 < found->count; index++) {
         if (found->group[index].after == last) return true;
     }
     return false;
 }
 
-static form_amount_rc fraction_of(const form_groups *found, uint8_t places, uint8_t *whole) {
-    char last = found->count > 1 ? found->group[found->count - 2].after : '\0';
+static form_amount_rc fraction_of(const form_groups *found, uint8_t places, uint32_t *whole) {
+    char last = found->group[found->count > 1 ? found->count - 2 : 0].after;
     *whole = found->count;
     if (last == '\0' || last == ' ') return FORM_AMOUNT_READ;
     if (sign_seen_before(found)) return parted_in_threes(found, found->count) ? FORM_AMOUNT_PARTED : FORM_AMOUNT_UNREADABLE;
     if (found->group[found->count - 1].digits > places) return FORM_AMOUNT_PARTED;
-    *whole = (uint8_t)(found->count - 1);
+    *whole = found->count - 1;
     return FORM_AMOUNT_READ;
 }
 
-static form_amount_rc whole_value(const form_groups *found, uint8_t whole, uint64_t *value) {
+static form_amount_rc whole_value(const form_groups *found, uint32_t whole, uint64_t *value) {
     uint32_t digits = 0;
     *value = 0;
-    for (uint8_t index = 0; index < whole; index++) {
+    for (uint32_t index = 0; index < whole; index++) {
         digits += found->group[index].digits;
         if (digits > FORM_WHOLE_DIGITS_MOST) return FORM_AMOUNT_HUGE;
         for (uint8_t step = 0; step < found->group[index].digits; step++) *value *= DECIMAL_BASE;
@@ -102,7 +102,7 @@ static form_amount_rc whole_value(const form_groups *found, uint8_t whole, uint6
     return FORM_AMOUNT_READ;
 }
 
-static uint64_t fraction_value(const form_groups *found, uint8_t whole, uint8_t places) {
+static uint64_t fraction_value(const form_groups *found, uint32_t whole, uint8_t places) {
     uint64_t value = 0;
     uint8_t digits = 0;
     if (whole < found->count) {
@@ -120,7 +120,7 @@ static uint64_t scale_of(uint8_t places) {
 }
 
 static form_amount_rc groups_value(const form_groups *found, uint8_t places, form_amount *amount) {
-    uint8_t whole = 0;
+    uint32_t whole = 0;
     uint64_t value = 0;
     form_amount_rc result = fraction_of(found, places, &whole);
     if (result != FORM_AMOUNT_READ) return result;

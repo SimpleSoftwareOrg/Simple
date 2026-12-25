@@ -80,7 +80,7 @@ static void check_day(core_str_t typed, bool required) {
 static void check_clock(core_str_t typed, bool required) {
     form_moment_rule rule = {ZONE, required, {0}};
     form_sentence said;
-    uint16_t minute = 0;
+    uint32_t minute = 0;
     int64_t utc = 0;
     form_rc result = form_read_clock(typed, required, &minute, &said);
     check_said(result, &said);
@@ -109,7 +109,7 @@ static void check_choice(core_str_t typed, bool required) {
     form_picked many = {two, 2, {0}};
     form_sentence said;
     uint8_t picked = 0;
-    uint16_t mask = 0;
+    uint32_t mask = 0;
     bool yes = false;
     check_said(form_read_choice(typed, &rule, &picked, &said), &said);
     require(picked < rule.count);

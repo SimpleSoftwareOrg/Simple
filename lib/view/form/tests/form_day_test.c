@@ -113,7 +113,7 @@ static void t_days_refuse_every_wrong_way(ctest_t *test) {
 static void t_clocks_are_read(ctest_t *test) {
     for (size_t index = 0; index < sizeof clocks / sizeof clocks[0]; index++) {
         form_sentence said;
-        uint16_t minute = 0;
+        uint32_t minute = 0;
         CHECK_EQ_I64(test, form_read_clock(typed_of(clocks[index].typed), true, &minute, &said), FORM_READ);
         CHECK_EQ_I64(test, minute, clocks[index].day);
     }
@@ -122,7 +122,7 @@ static void t_clocks_are_read(ctest_t *test) {
 static void t_clocks_refuse_every_wrong_way(ctest_t *test) {
     for (size_t index = 0; index < sizeof clock_wrong / sizeof clock_wrong[0]; index++) {
         form_sentence said;
-        uint16_t minute = 7777;
+        uint32_t minute = 7777;
         CHECK_EQ_I64(test, form_read_clock(typed_of(clock_wrong[index]), false, &minute, &said), FORM_FAULT);
         CHECK_EQ_STR(test, said.text, "Write a time, for example 22:00.");
         CHECK_EQ_I64(test, minute, 7777);
@@ -133,7 +133,7 @@ static void t_empty_day_clock_and_moment_are_missing_or_nothing(ctest_t *test) {
     form_moment_rule rule = {ZONE, true, {0}};
     form_sentence said;
     int32_t day = 0;
-    uint16_t minute = 0;
+    uint32_t minute = 0;
     int64_t utc = 0;
     CHECK_EQ_I64(test, form_read_day(typed_of(""), false, &day, &said), FORM_EMPTY);
     CHECK_EQ_I64(test, form_read_clock(typed_of(" "), false, &minute, &said), FORM_EMPTY);
@@ -168,7 +168,7 @@ static void t_moments_refuse_the_skipped_hour_and_half_answers(ctest_t *test) {
 static void t_a_moment_of_a_minute_past_the_day_is_refused(ctest_t *test) {
     form_sentence said;
     int64_t utc = 0;
-    form_wall late = {20818, 1439, {0}};
+    form_wall late = {20818, 1439};
     CHECK_EQ_I64(test, form_moment_at(&late, ZONE, &utc, &said), FORM_READ);
     late.minute = 1440;
     CHECK_EQ_I64(test, form_moment_at(&late, ZONE, &utc, &said), FORM_FAULT);

@@ -120,7 +120,7 @@ static void t_choices_make_a_mask_and_refuse_a_stranger(ctest_t *test) {
     core_str_t two[2] = {typed_of("other"), typed_of("cash")};
     form_picked picked = {two, 2, {0}};
     form_sentence said;
-    uint16_t mask = 0;
+    uint32_t mask = 0;
     CHECK_EQ_I64(test, form_read_choices(&picked, &rule, &mask, &said), FORM_READ);
     CHECK_EQ_U64(test, mask, 5);
     two[1] = typed_of("cheque");
@@ -136,7 +136,7 @@ static void t_choices_stop_at_sixteen(ctest_t *test) {
     static core_str_t many[FORM_CHOICES_MOST + 1];
     form_picked picked = {many, FORM_CHOICES_MOST, {0}};
     form_sentence said;
-    uint16_t mask = 0;
+    uint32_t mask = 0;
     for (size_t index = 0; index <= FORM_CHOICES_MOST; index++) many[index] = typed_of("card");
     CHECK_EQ_I64(test, form_read_choices(&picked, &rule, &mask, &said), FORM_READ);
     CHECK_EQ_U64(test, mask, 2);
