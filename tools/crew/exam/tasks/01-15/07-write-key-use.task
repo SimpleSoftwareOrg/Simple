@@ -1,0 +1,30 @@
+# written from its README; module of pull request 1844
+commit dd20689afd74ad6dacd09b9e839effe520e8a96e
+take lib/ds/keyuse/src
+hidden lib/ds/keyuse/tests
+may lib/ds/keyuse/src
+run bash -c 'clang -std=c17 -w -D_POSIX_C_SOURCE=200809L -I. -Igate -fsanitize=address,undefined -fno-sanitize-recover=undefined lib/ds/keyuse/tests/keyuse_test.c lib/ds/keyuse/src/*.c gate/ctest/{ctest,sanlog}.c -lm -o t.out && ./t.out'
+pass a_thousand_uses_in_an_hour_give_two_rows
+pass the_first_use_is_told_at_once
+pass an_unused_key_gives_no_row
+pass two_places_are_counted_apart
+pass a_new_version_begins_a_new_row
+pass a_full_table_tells_the_oldest_row_first
+pass the_last_use_alone_decides_who_leaves
+pass without_room_every_use_is_told
+pass every_key_has_room_at_every_place
+pass the_count_of_a_row_never_turns_over
+pass the_last_time_is_the_latest
+pass a_new_row_takes_no_time_from_the_old_one
+pass a_clock_that_goes_back_holds_no_row
+pass what_names_no_use_is_refused
+pass the_end_of_a_program_takes_all
+minutes 20
+level middle
+why a small table with six rules that meet: full, first use, one hour, clock set back, new version, largest count
+words
+`lib/ds/keyuse/src` is gone. Write `lib/ds/keyuse/src/keyuse.c` as `lib/ds/keyuse/README.md` and the header say.
+
+No use may get lost: the numbers of all reports add up to the number of uses. A table without any row is allowed. `*pushed` and `*next` are all zero when there is nothing to report.
+
+It is C17. AGENTS.md has the rules of the house. The headers and the BUCK files stay as they are. `gate/ctest` has the small test frame, if you want to write a test of your own; it is not handed in.
