@@ -63,6 +63,8 @@ static void t_there_are_twenty_hostile_texts(ctest_t *test) {
 }
 
 static void t_the_longest_text_and_the_marks_stop_at_the_bytes_of_the_field(ctest_t *test) {
+    CHECK_EQ_I64(test, invented_hostile(11, 200, fresh(ROOM)).len, 157);
+    CHECK_EQ_I64(test, invented_hostile(11, 100, fresh(ROOM)).len, 99);
     CHECK_EQ_I64(test, invented_hostile(12, 200, fresh(ROOM)).len, 200);
     CHECK_EQ_I64(test, invented_hostile(12, 201, fresh(ROOM)).len, 200);
     CHECK_EQ_I64(test, invented_hostile(13, 200, fresh(ROOM)).len, 81);

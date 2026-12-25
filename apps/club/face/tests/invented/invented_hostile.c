@@ -2,7 +2,7 @@
 
 #include "apps/club/face/tests/invented/invented.h"
 
-enum { LONGEST_FIELD = 12, COMBINING = 13, BROKEN_BYTES = 15, COMBINING_MARKS = 40 };
+enum { WORD_TWICE = 11, LONGEST_FIELD = 12, COMBINING = 13, BROKEN_BYTES = 15, COMBINING_MARKS = 40 };
 
 static const char BROKEN[] = {(char)0xC3, 0x28, 0x00, 0x1B};
 
@@ -17,8 +17,7 @@ static const char *const TEXTS[INVENTED_HOSTILES] = {
     "<script>alert(1)</script><img src=x>",
     "\U0001F468\u200D\U0001F469 \U0001F1E7\U0001F1EC 1\uFE0F\u20E3",
     "\u2192 \u2713 \u2605 \u2264",
-    "Непротивоконституционствувателствувайте "
-    "Непротивоконституционствувателствувайте",
+    "",
     "ж",
     "a",
     "Пример \u05E9\u05DC\u05D5\u05DD пример \u0645\u0631\u062D\u0628\u0627 пример",
@@ -48,6 +47,12 @@ static void put_repeated(core_buf_t *room, core_str_t piece, size_t start, uint3
     }
 }
 
+static void put_twice(core_buf_t *room, size_t start, uint32_t bytes_max) {
+    put_cut(room, invented_word(INVENTED_LONG), start, bytes_max);
+    put_cut(room, core_str_from_cstr(" "), start, bytes_max);
+    put_cut(room, invented_word(INVENTED_LONG), start, bytes_max);
+}
+
 static void put_marks(core_buf_t *room, size_t start, uint32_t bytes_max) {
     put_cut(room, core_str_from_cstr("a"), start, bytes_max);
     for (uint32_t mark = 0; mark < COMBINING_MARKS; mark++) {
@@ -61,7 +66,9 @@ core_str_t invented_hostile(uint32_t number, uint32_t bytes_max, core_buf_t *roo
     }
     size_t start = core_buf_len(room);
     core_str_t text = core_str_from_cstr(TEXTS[number - 1]);
-    if (number == LONGEST_FIELD) {
+    if (number == WORD_TWICE) {
+        put_twice(room, start, bytes_max);
+    } else if (number == LONGEST_FIELD) {
         put_repeated(room, text, start, bytes_max);
     } else if (number == COMBINING) {
         put_marks(room, start, bytes_max);
