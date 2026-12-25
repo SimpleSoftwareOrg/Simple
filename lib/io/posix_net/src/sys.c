@@ -115,7 +115,7 @@ static int connect_v6(int fd, const pnet_addr_t *addr, uint16_t port) {
 /* Best effort: a socket that refuses the option still connects, only slower. */
 static void send_small_writes_at_once(int fd) {
     const int enabled = 1;
-    (void)setsockopt(fd, IPPROTO_TCP, TCP_NODELAY, &enabled, (socklen_t)sizeof enabled);
+    (void)setsockopt(fd, IPPROTO_TCP, TCP_NODELAY, &enabled, sizeof enabled);
 }
 
 static int64_t s_connect(void *ctx, int fd, const pnet_addr_t *addr, uint16_t port) {
