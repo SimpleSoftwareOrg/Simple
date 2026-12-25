@@ -4,6 +4,7 @@
 #include <errno.h>
 #include <netdb.h>
 #include <netinet/in.h>
+#include <netinet/tcp.h>
 #include <poll.h>
 #include <string.h>
 #include <sys/socket.h>
@@ -89,24 +90,38 @@ static int64_t s_socket(void *ctx, uint8_t family) {
     return fd < 0 ? neg_errno() : (int64_t)fd;
 }
 
+static in_port_t wire_port(uint16_t port) {
+    return (in_port_t)(((unsigned)port >> 8) | ((unsigned)(port & 0xffu) << 8));
+}
+
+static int connect_v4(int fd, const pnet_addr_t *addr, uint16_t port) {
+    struct sockaddr_in sa;
+    memset(&sa, 0, sizeof sa);
+    sa.sin_family = AF_INET;
+    sa.sin_port = wire_port(port);
+    memcpy(&sa.sin_addr, addr->ip, 4u);
+    return connect(fd, (const struct sockaddr *)(const void *)&sa, sizeof sa);
+}
+
+static int connect_v6(int fd, const pnet_addr_t *addr, uint16_t port) {
+    struct sockaddr_in6 sa;
+    memset(&sa, 0, sizeof sa);
+    sa.sin6_family = AF_INET6;
+    sa.sin6_port = wire_port(port);
+    memcpy(&sa.sin6_addr, addr->ip, 16u);
+    return connect(fd, (const struct sockaddr *)(const void *)&sa, sizeof sa);
+}
+
+/* Best effort: a socket that refuses the option still connects, only slower. */
+static void send_small_writes_at_once(int fd) {
+    const int enabled = 1;
+    (void)setsockopt(fd, IPPROTO_TCP, TCP_NODELAY, &enabled, (socklen_t)sizeof enabled);
+}
+
 static int64_t s_connect(void *ctx, int fd, const pnet_addr_t *addr, uint16_t port) {
     (void)ctx;
-    int rc;
-    if (addr->family == PNET_V6) {
-        struct sockaddr_in6 sa;
-        memset(&sa, 0, sizeof sa);
-        sa.sin6_family = AF_INET6;
-        sa.sin6_port = (in_port_t)(((unsigned)port >> 8) | ((unsigned)(port & 0xffu) << 8));
-        memcpy(&sa.sin6_addr, addr->ip, 16u);
-        rc = connect(fd, (const struct sockaddr *)(const void *)&sa, sizeof sa);
-    } else {
-        struct sockaddr_in sa;
-        memset(&sa, 0, sizeof sa);
-        sa.sin_family = AF_INET;
-        sa.sin_port = (in_port_t)(((unsigned)port >> 8) | ((unsigned)(port & 0xffu) << 8));
-        memcpy(&sa.sin_addr, addr->ip, 4u);
-        rc = connect(fd, (const struct sockaddr *)(const void *)&sa, sizeof sa);
-    }
+    send_small_writes_at_once(fd);
+    int rc = addr->family == PNET_V6 ? connect_v6(fd, addr, port) : connect_v4(fd, addr, port);
     return rc == 0 ? 0 : neg_errno();
 }
 
