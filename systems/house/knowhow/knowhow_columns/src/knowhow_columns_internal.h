@@ -21,11 +21,46 @@ enum {
 };
 
 enum {
+    KNOWHOW_COLUMNS_KEY_STATE = 12,
+    KNOWHOW_COLUMNS_KEY_CHECKED_ON = 13,
+    KNOWHOW_COLUMNS_KEY_CHECKED_VERSION = 14,
+    KNOWHOW_COLUMNS_KEY_CHECKED_BY = 15,
+    KNOWHOW_COLUMNS_KEY_READERS = 16,
+    KNOWHOW_COLUMNS_KEY_MAY_CHANGE = 17,
+    KNOWHOW_COLUMNS_KEY_PIECES = 18,
+    KNOWHOW_COLUMNS_KEY_NEXT = 19,
+    KNOWHOW_COLUMNS_KEY_ACCESS_WORDS = 20,
+    KNOWHOW_COLUMNS_KEY_CHECK_WORDS = 21,
+    KNOWHOW_COLUMNS_KEY_READ_WORDS = 22,
+    KNOWHOW_COLUMNS_KEY_STATE_WORDS = 23
+};
+
+enum {
+    KNOWHOW_COLUMNS_KEY_WORDS = 2,
+    KNOWHOW_COLUMNS_KEY_LINK_STATE = 4,
+    KNOWHOW_COLUMNS_KEY_LINK_STATE_WORDS = 5
+};
+
+enum {
     KNOWHOW_COLUMNS_KEY_HITS = 4,
     KNOWHOW_COLUMNS_KEY_SNIPPET = 5
 };
 
+typedef enum knowhow_columns_state_choice {
+    KNOWHOW_COLUMNS_STATE_STAFF = 0,
+    KNOWHOW_COLUMNS_STATE_OWNERS_ONLY = 1,
+    KNOWHOW_COLUMNS_STATE_CHECKED = 2,
+    KNOWHOW_COLUMNS_STATE_NOT_CHECKED = 3,
+    KNOWHOW_COLUMNS_STATE_READ = 4,
+    KNOWHOW_COLUMNS_STATE_MUST_READ = 5,
+    KNOWHOW_COLUMNS_STATE_ARCHIVED = 6,
+    KNOWHOW_COLUMNS_STATE_COUNT = 7
+} knowhow_columns_state_choice;
+
 void knowhow_columns_put_head(rows *builder, uint32_t article, bool has_text, core_str_t title);
 void knowhow_columns_put_by(rows *builder, core_str_t editor_name, uint32_t person);
+void knowhow_columns_put_id_value(rows *builder, uint32_t number);
+void knowhow_columns_put_named_key(rows *builder, uint8_t key, core_str_t name, uint32_t person);
+void knowhow_columns_put_state(rows *builder, uint8_t state_key, uint8_t words_key, uint32_t state);
 
 #endif

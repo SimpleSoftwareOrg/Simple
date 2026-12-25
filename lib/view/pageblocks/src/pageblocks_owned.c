@@ -174,6 +174,6 @@ void pageblocks_own_ask(pageblocks *look, const pageblocks_ask *ask) {
     own->ask.from = owned_given(own->from, sizeof own->from, ask->from);
     own->ask.holds = ask->holds.len < sizeof own->holds ? owned_given(own->holds, sizeof own->holds, ask->holds) : (core_str_t){0};
     own->asking = *ask->asking;
-    own->asking.person = &own->moment.person;
+    if (!pageblocks_viewing(look)) own->asking.person = &own->moment.person;
     own->ask.asking = &own->asking;
 }

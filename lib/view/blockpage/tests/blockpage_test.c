@@ -319,6 +319,14 @@ static blockpage_kit *test_denied(bool folded) {
     return kit;
 }
 
+static void t_a_closed_block_names_no_owner(ctest_t *test) {
+    blockpage_kit *kit = test_denied(false);
+    kit->page.closed = test_str("Not for this login: ");
+    CHECK(test, blockpage_kit_write(kit));
+    CHECK_EQ_STR(test, blockpage_kit_words(kit, "b2/_state/0/text"), "Not for this login: the calendar.");
+    CHECK(test, !blockpage_kit_shows(kit, "Linden"));
+}
+
 static void t_a_denied_block_says_only_its_title_and_who_can_open_it(ctest_t *test) {
     for (uint32_t folded = 0; folded < 2; folded++) {
         blockpage_kit *kit = test_denied(folded == 1);
@@ -380,6 +388,7 @@ CTEST_SUITE("blockpage", {"a_page_of_twelve_blocks_holds_every_name_once", t_a_p
             {"a_title_stands_above_its_block", t_a_title_stands_above_its_block}, {"a_folded_block_is_its_line", t_a_folded_block_is_its_line},
             {"a_quiet_block_with_nothing_is_named_in_the_last_line", t_a_quiet_block_with_nothing_is_named_in_the_last_line},
             {"a_state_is_said_in_the_block", t_a_state_is_said_in_the_block},
+            {"a_closed_block_names_no_owner", t_a_closed_block_names_no_owner},
             {"a_denied_block_says_only_its_title_and_who_can_open_it", t_a_denied_block_says_only_its_title_and_who_can_open_it},
             {"a_denied_line_without_a_document_says_nothing_of_it", t_a_denied_line_without_a_document_says_nothing_of_it},
             {"only_paths_of_the_document_get_its_key", t_only_paths_of_the_document_get_its_key})

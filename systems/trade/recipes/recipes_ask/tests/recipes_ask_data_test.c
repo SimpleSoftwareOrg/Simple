@@ -55,7 +55,7 @@ static bool recipes_ask_data_test_get_row(const char *arguments, rows_data *data
 static bool recipes_ask_data_test_col_match(const rows_field *col, const rows_field *want) {
     if (strcmp(col->name, want->name) != 0 || col->shape != want->shape || col->key != want->key) return false;
     if (col->kind != want->kind || col->rank != want->rank || col->class != want->class) return false;
-    return strcmp(col->label, want->label) == 0;
+    return strcmp(col->label, want->label) == 0 && col->words_of == want->words_of;
 }
 
 static void recipes_ask_data_test_table_shape(ctest_t *test) {
@@ -66,18 +66,19 @@ static void recipes_ask_data_test_table_shape(ctest_t *test) {
     CHECK_EQ_U64(test, RECIPES_ASK_SHAPE_MISSING, 4);
     CHECK_EQ_U64(test, RECIPES_ASK_SHAPE_DRAINED, 5);
     CHECK_EQ_U64(test, table->shape, 2);
-    CHECK_EQ_U64(test, table->column_count, 14);
+    CHECK_EQ_U64(test, table->column_count, 15);
     CHECK_EQ_U64(test, table->list_count, 1);
     CHECK(test, strcmp(table->lists[0].name, "parts") == 0 && table->lists[0].shape == 3 && table->lists[0].parent == 2);
     CHECK(test, rows_table_ids(table, RECIPES_ASK_SHAPE_PRODUCT) && rows_table_ids(table, RECIPES_ASK_SHAPE_PART));
 }
 
 static void recipes_ask_data_test_table_columns(ctest_t *test) {
-    static const rows_field expected[14] = {
+    static const rows_field expected[15] = {
         {.name = "id", .shape = 2, .key = 1, .kind = 2, .rank = 3, .class = 1, .label = "Number"},
         {.name = "name", .shape = 2, .key = 2, .kind = 1, .rank = 1, .class = 1, .label = "Name"},
         {.name = "group", .shape = 2, .key = 3, .kind = 1, .rank = 2, .class = 1, .label = "Category"},
         {.name = "state", .shape = 2, .key = 4, .kind = 10, .rank = 1, .class = 1, .label = "Recipe"},
+        {.name = "state_words", .shape = 2, .key = 8, .kind = 1, .rank = 1, .class = 1, .label = "Recipe", .words_of = 4},
         {.name = "size", .shape = 2, .key = 5, .kind = 1, .rank = 2, .class = 1, .label = "Size"},
         {.name = "used_by", .shape = 2, .key = 6, .kind = 5, .rank = 3, .class = 1, .label = "Used by"},
         {.name = "summary", .shape = 2, .key = 7, .kind = 1, .rank = 2, .class = 1, .label = "Recipe"},
@@ -90,7 +91,7 @@ static void recipes_ask_data_test_table_columns(ctest_t *test) {
         {.name = "unit", .shape = 3, .key = 7, .kind = 1, .rank = 3, .class = 1, .label = "Unit"},
     };
     const rows_field *cols = recipes_ask_product_table.columns;
-    for (size_t index = 0; index < 14; index++) {
+    for (size_t index = 0; index < 15; index++) {
         CHECK(test, recipes_ask_data_test_col_match(&cols[index], &expected[index]));
     }
 }
@@ -141,18 +142,18 @@ static void recipes_ask_data_test_get_full_row(ctest_t *test) {
 
 static void recipes_ask_data_test_states(ctest_t *test) {
     static const recipes_ask_kit_cell_want stock_want[] = {
-        {"state", "stock item"}, {"size", "bottle 700 ml"}, {"used_by", "3"}};
+        {"state", "stock_item"}, {"size", "bottle 700 ml"}, {"used_by", "3"}};
     static const recipes_ask_kit_cell_want stock_recipe_want[] = {
-        {"state", "stock item"}, {"size", "no size"}, {"used_by", "1"}};
+        {"state", "stock_item"}, {"size", "no size"}, {"used_by", "1"}};
     rows_data data;
     rows_place row = {0};
     CHECK(test, recipes_ask_data_test_seed_rich());
     CHECK(test, recipes_ask_data_test_get_row("{\"product\":201}", &data, &row));
     CHECK(test, recipes_ask_kit_cells_ok(&data, row, stock_want, 3));
     CHECK(test, recipes_ask_data_test_get_row("{\"product\":102}", &data, &row));
-    CHECK(test, recipes_ask_kit_text_is(&data, row, "state", "no recipe yet"));
+    CHECK(test, recipes_ask_kit_text_is(&data, row, "state", "no_recipe_yet"));
     CHECK(test, recipes_ask_data_test_get_row("{\"product\":118}", &data, &row));
-    CHECK(test, recipes_ask_kit_text_is(&data, row, "state", "uses no stock"));
+    CHECK(test, recipes_ask_kit_text_is(&data, row, "state", "uses_no_stock"));
     CHECK(test, recipes_ask_data_test_get_row("{\"product\":430}", &data, &row));
     CHECK(test, recipes_ask_kit_cells_ok(&data, row, stock_recipe_want, 3));
     CHECK_EQ_U64(test, recipes_ask_kit_part_count(&data, row), 1);
@@ -160,7 +161,7 @@ static void recipes_ask_data_test_states(ctest_t *test) {
 
 static void recipes_ask_data_test_stock_variants(ctest_t *test) {
     static const recipes_ask_kit_cell_want unused_want[] = {
-        {"state", "stock item"}, {"size", "no size"}, {"used_by", "0"}};
+        {"state", "stock_item"}, {"size", "no size"}, {"used_by", "0"}};
     rows_data data;
     rows_place row = {0};
     CHECK(test, recipes_ask_data_test_seed_rich());
@@ -329,10 +330,10 @@ static void recipes_ask_data_test_seed_summary_cases(void) {
 }
 
 static void recipes_ask_data_test_list_summary_and_states(ctest_t *test) {
-    static const recipes_ask_kit_cell_want empty_want[] = {{"state", "uses no stock"}, {"summary", NULL}};
-    static const recipes_ask_kit_cell_want plain_want[] = {{"state", "no recipe yet"}, {"summary", NULL}};
+    static const recipes_ask_kit_cell_want empty_want[] = {{"state", "uses_no_stock"}, {"summary", NULL}};
+    static const recipes_ask_kit_cell_want plain_want[] = {{"state", "no_recipe_yet"}, {"summary", NULL}};
     static const recipes_ask_kit_cell_want stock_want[] = {
-        {"state", "stock item"}, {"summary", "12.345 ml Very long stock ingredient name here"}};
+        {"state", "stock_item"}, {"summary", "12.345 ml Very long stock ingredient name here"}};
     call_reply fixed = {0};
     rows_data data;
     rows_place row = {0};

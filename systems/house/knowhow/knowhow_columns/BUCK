@@ -8,6 +8,7 @@ c_library(
         "//lib/ds/textfind:textfind",
         "//lib/fmt/eutime:eutime",
         "//lib/fmt/jutf8:jutf8",
+        "//systems/house/knowhow/knowhow_pieces:knowhow_pieces",
     ],
     exported_deps = [
         "//lib/base/core:core",
@@ -19,6 +20,22 @@ c_library(
 c_test(
     name = "knowhow_columns_test",
     srcs = ["tests/knowhow_columns_test.c"],
+    deps = [
+        ":knowhow_columns",
+    ],
+)
+
+c_test(
+    name = "knowhow_columns_text_test",
+    srcs = ["tests/knowhow_columns_text_test.c"],
+    deps = [
+        ":knowhow_columns",
+    ],
+)
+
+c_test(
+    name = "knowhow_columns_get_test",
+    srcs = ["tests/knowhow_columns_get_test.c"],
     deps = [
         ":knowhow_columns",
     ],

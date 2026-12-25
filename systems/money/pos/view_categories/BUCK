@@ -109,6 +109,12 @@ c_test(
     deps = [":data_kit"],
 )
 
+c_test(
+    name = "view_categories_state_test",
+    srcs = ["tests/view_categories_state_test.c"],
+    deps = [":data_kit"],
+)
+
 c_library(
     name = "model",
     srcs = [

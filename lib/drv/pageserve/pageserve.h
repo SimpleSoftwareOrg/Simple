@@ -51,6 +51,13 @@ enum {
 };
 
 enum {
+    PAGESERVE_VIEWER_LOOKS = 10,
+    PAGESERVE_VIEWER_OTHERS = 60,
+    PAGESERVE_VIEWER_CONNECTIONS = 4,
+    PAGESERVE_VIEWER_NAME_BYTES = EDGETOKEN_CLIENT_ID_BYTES - 1
+};
+
+enum {
     PAGESERVE_FILES = 8,
     PAGESERVE_TROUBLES = 8,
     PAGESERVE_NAMES = 32,
@@ -61,7 +68,8 @@ typedef enum pageserve_standing {
     PAGESERVE_NOBODY = 0,
     PAGESERVE_KNOWN,
     PAGESERVE_LEFT,
-    PAGESERVE_PAUSED
+    PAGESERVE_PAUSED,
+    PAGESERVE_VIEWER
 } pageserve_standing;
 
 typedef struct pageserve_person {
@@ -234,6 +242,7 @@ typedef struct pageserve_hour {
     uint32_t slow_read_us;
     uint32_t failed;
     uint32_t limited;
+    uint32_t viewed;
 } pageserve_hour;
 
 typedef struct pageserve_night {
@@ -244,6 +253,13 @@ typedef struct pageserve_night {
     uint32_t presses;
     uint32_t people[PAGESERVE_NIGHT_PEOPLE];
 } pageserve_night;
+
+typedef struct pageserve_viewer {
+    uint64_t looks[PAGESERVE_VIEWER_LOOKS];
+    uint64_t others[PAGESERVE_VIEWER_OTHERS];
+    uint32_t look_next;
+    uint32_t other_next;
+} pageserve_viewer;
 
 typedef struct pageserve_work {
     _Alignas(16) unsigned char scratch[EDGETOKEN_SCRATCH_BYTES];
@@ -264,6 +280,7 @@ typedef struct pageserve {
     char mark[PAGESERVE_MARK_SIGNS];
     char shell[PAGESERVE_SHELL_BYTES];
     pageserve_work work;
+    pageserve_viewer viewer;
     pageserve_counter counters[PAGESERVE_PERSONS];
     pageserve_slot slots[PAGESERVE_CONNECTIONS];
 } pageserve;

@@ -20,15 +20,21 @@ static void root_pages_say(void *context, bool error, core_str_t text) {
     root_line_say(crew, &line, error);
 }
 
+static webhead_site root_pages_site(const root_memory *memory) {
+    const root_pages *pages = &memory->pages;
+    return (webhead_site){.origin = pages->origin,
+                          .token = {memory->access.edge.issuer, pages->audience},
+                          .viewer = pages->viewer.len > 0 ? &pages->viewer : NULL};
+}
+
 static pageserve_config root_pages_config(const root_crew *crew, const signin_store *(*signin_keys)(void *context)) {
     root_memory *memory = crew->memory;
-    const root_pages *pages = &memory->pages;
-    const root_club_page *page = pages->page;
+    const root_club_page *page = memory->pages.page;
     return (pageserve_config){.host = &memory->host,
                               .listener = crew->world->pages_listener,
                               .mono = crew->world->mono,
                               .wall = crew->world->wall,
-                              .signin = {.site = {.origin = pages->origin, .token = {memory->access.edge.issuer, pages->audience}},
+                              .signin = {.site = root_pages_site(memory),
                                          .context = memory,
                                          .keys = signin_keys},
                               .asks = page->asks,

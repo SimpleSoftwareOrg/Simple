@@ -18,8 +18,10 @@ enum { DC_TEXT_BUF = 40000, DC_JSON_BUF = 16384, DC_ARENA_BUF = 65536, DC_MASK_B
 typedef struct dc_col_spec {
     const char *const *names;
     const char *const *labels;
+    const uint8_t *keys;
     const uint8_t *kinds;
     const uint8_t *ranks;
+    const uint8_t *words_of;
     size_t count;
 } dc_col_spec;
 
@@ -44,18 +46,24 @@ static char dc_page_ids[DC_IDS_CAP][32];
 static const char dc_cyr_name[] = "ДългоИмеДългоИмеДългоИмеДълг";
 static const char dc_cyr_cat[] = "ДългаГрупаДългаГрупаДългаГру";
 
-static const char *const dc_chg_names[] = {"id", "open", "name", "kind", "asked", "sync", "why"};
-static const char *const dc_chg_labels[] = {"Number", "Open", "Name", "What", "Asked for", "Till", "What the till said"};
+static const char *const dc_chg_names[] = {"id", "open", "name", "kind", "asked", "sync", "sync_words", "why"};
+static const char *const dc_chg_labels[] = {"Number", "Open", "Name", "What", "Asked for", "Till", "Till", "What the till said"};
+static const uint8_t dc_chg_keys[] = {1, 2, 3, 4, 5, 6, 8, 7};
 static const uint8_t dc_chg_kinds[] = {ROWS_COLUMN_IDENTITY, ROWS_COLUMN_LINK, ROWS_COLUMN_WORDS, ROWS_COLUMN_WORDS,
-                                       ROWS_COLUMN_WORDS, ROWS_COLUMN_STATE, ROWS_COLUMN_WORDS};
-static const uint8_t dc_chg_ranks[] = {3, 1, 1, 1, 1, 1, 2};
-static const char *const dc_one_names[] = {"id", "open", "name", "price", "groups", "group_id", "sale", "sync", "why", "asked"};
+                                       ROWS_COLUMN_WORDS, ROWS_COLUMN_STATE, ROWS_COLUMN_WORDS, ROWS_COLUMN_WORDS};
+static const uint8_t dc_chg_ranks[] = {3, 1, 1, 1, 1, 1, 1, 2};
+static const uint8_t dc_chg_words_of[] = {0, 0, 0, 0, 0, 0, 6, 0};
+static const char *const dc_one_names[] = {
+    "id", "open", "name", "price", "groups", "group_id", "sale", "sale_words", "sync", "sync_words", "why", "asked"};
 static const char *const dc_one_labels[] = {
-    "Number", "Open", "Name", "Price", "Category", "Category number", "On sale", "Till", "What the till said", "Asked for"};
+    "Number", "Open", "Name", "Price", "Category", "Category number", "On sale", "On sale", "Till", "Till",
+    "What the till said", "Asked for"};
+static const uint8_t dc_one_keys[] = {1, 2, 3, 4, 5, 6, 7, 11, 8, 12, 9, 10};
 static const uint8_t dc_one_kinds[] = {
-    ROWS_COLUMN_IDENTITY, ROWS_COLUMN_LINK, ROWS_COLUMN_WORDS, ROWS_COLUMN_MONEY, ROWS_COLUMN_WORDS,
-    ROWS_COLUMN_IDENTITY, ROWS_COLUMN_STATE, ROWS_COLUMN_STATE, ROWS_COLUMN_WORDS, ROWS_COLUMN_WORDS};
-static const uint8_t dc_one_ranks[] = {3, 1, 1, 1, 2, 3, 1, 2, 3, 1};
+    ROWS_COLUMN_IDENTITY, ROWS_COLUMN_LINK, ROWS_COLUMN_WORDS, ROWS_COLUMN_MONEY, ROWS_COLUMN_WORDS, ROWS_COLUMN_IDENTITY,
+    ROWS_COLUMN_STATE, ROWS_COLUMN_WORDS, ROWS_COLUMN_STATE, ROWS_COLUMN_WORDS, ROWS_COLUMN_WORDS, ROWS_COLUMN_WORDS};
+static const uint8_t dc_one_ranks[] = {3, 1, 1, 1, 2, 3, 1, 1, 2, 2, 3, 1};
+static const uint8_t dc_one_words_of[] = {0, 0, 0, 0, 0, 0, 0, 7, 0, 8, 0, 0};
 
 static core_str_t dc_identity_cleaner(void *context, uint8_t kind, core_str_t text) {
     (void)context;
@@ -99,10 +107,11 @@ static void dc_check_col(ctest_t *test, const rows_table *table, const dc_col_sp
     CHECK(test, strcmp(col->name, spec->names[index]) == 0);
     CHECK(test, strcmp(col->label, spec->labels[index]) == 0);
     CHECK_EQ_U64(test, col->shape, table->shape);
-    CHECK_EQ_U64(test, col->key, index + 1u);
+    CHECK_EQ_U64(test, col->key, spec->keys[index]);
     CHECK_EQ_U64(test, col->kind, spec->kinds[index]);
     CHECK_EQ_U64(test, col->rank, spec->ranks[index]);
     CHECK_EQ_U64(test, col->class, 1);
+    CHECK_EQ_U64(test, col->words_of, spec->words_of[index]);
 }
 
 static void dc_check_table(ctest_t *test, const rows_table *table, uint16_t shape, const dc_col_spec *spec) {
@@ -117,8 +126,8 @@ static void dc_check_table(ctest_t *test, const rows_table *table, uint16_t shap
 }
 
 static void dc_test_tables_and_columns(ctest_t *test) {
-    dc_col_spec chg = {dc_chg_names, dc_chg_labels, dc_chg_kinds, dc_chg_ranks, 7};
-    dc_col_spec one = {dc_one_names, dc_one_labels, dc_one_kinds, dc_one_ranks, 10};
+    dc_col_spec chg = {dc_chg_names, dc_chg_labels, dc_chg_keys, dc_chg_kinds, dc_chg_ranks, dc_chg_words_of, 8};
+    dc_col_spec one = {dc_one_names, dc_one_labels, dc_one_keys, dc_one_kinds, dc_one_ranks, dc_one_words_of, 12};
     dc_check_table(test, &view_products_changes_table, 5, &chg);
     dc_check_table(test, &view_products_one_table, 6, &one);
 }
@@ -126,10 +135,10 @@ static void dc_test_tables_and_columns(ctest_t *test) {
 static void dc_test_full_change_and_one_rows(ctest_t *test) {
     static const view_products_kit_pair change_row[] = {
         {"open", "product:new-8"}, {"name", "Тоник"}, {"kind", "new product"},
-        {"asked", "name Тоник, category Soft drinks, price 3.20"}, {"sync", "not in the till yet"}, {"why", NULL}};
+        {"asked", "name Тоник, category Soft drinks, price 3.20"}, {"sync", "not_yet"}, {"why", NULL}};
     static const view_products_kit_pair one_row[] = {
         {"open", "product:new-8"}, {"name", "Тоник"}, {"price", "3.20"}, {"groups", "Soft drinks"},
-        {"group_id", "9"}, {"sale", "on sale"}, {"sync", "not in the till yet"}, {"why", NULL},
+        {"group_id", "9"}, {"sale", "on_sale"}, {"sync", "not_yet"}, {"why", NULL},
         {"asked", "name Тоник, category Soft drinks, price 3.20"}};
     call_reply fixed = {0};
     rows_data data;
@@ -180,10 +189,10 @@ static void dc_check_state(ctest_t *test, const dc_state_case *spec) {
 
 static void dc_test_states_in_both_reads(ctest_t *test) {
     static const dc_state_case cases[] = {
-        {17, 0, "17", "refused by the till", "Item locked"}, {18, 0, "18", "refused by the till", "no reason given"},
-        {22, 0, "22", "not in the till yet", NULL}, {23, 0, "23", "waiting for its category", NULL},
-        {30, 0, "30", "its category was refused", "Group denied"},
-        {40, 0, "40", "its category was refused", "no reason given"},
+        {17, 0, "17", "refused", "Item locked"}, {18, 0, "18", "refused", "no reason given"},
+        {22, 0, "22", "not_yet", NULL}, {23, 0, "23", "waits_for_category", NULL},
+        {30, 0, "30", "category_refused", "Group denied"},
+        {40, 0, "40", "category_refused", "no reason given"},
     };
     CHECK(test, dc_seed_all_states());
     for (size_t index = 0; index < 6u; index++) dc_check_state(test, &cases[index]);
@@ -204,13 +213,13 @@ static void dc_test_category_lifecycle(ctest_t *test) {
     uint32_t key;
     CHECK(test, dc_seed_category_lifecycle());
     key = vp_key_of(17);
-    CHECK(test, dc_open_has(key, "17", "sync", "its category was refused"));
+    CHECK(test, dc_open_has(key, "17", "sync", "category_refused"));
     CHECK(test, vp_fold(POS_CATEGORY_DROPPED, &drop, sizeof drop));
-    CHECK(test, dc_open_has(key, "17", "sync", "waiting for its category"));
+    CHECK(test, dc_open_has(key, "17", "sync", "waits_for_category"));
     CHECK(test, dc_open_has(key, "17", "why", NULL));
     CHECK(test, vp_local_category(1, 1, "Лятно"));
     CHECK(test, vp_fold(POS_CATEGORY_APPLIED, &applied, sizeof applied));
-    CHECK(test, dc_open_has(key, "17", "sync", "not in the till yet"));
+    CHECK(test, dc_open_has(key, "17", "sync", "not_yet"));
     CHECK(test, dc_open_has(key, "17", "why", NULL));
 }
 
@@ -389,12 +398,12 @@ static void dc_test_missing_product_and_one_edge_cases(ctest_t *test) {
     CHECK(test, dc_drop_item_slot_zero());
     CHECK(test, dc_open_has(0, "new-1", "name", "(no name)"));
     CHECK(test, dc_open_has(vp_key_of(18), "18", "asked", NULL));
-    CHECK(test, dc_open_has(vp_key_of(18), "18", "sync", "in the till"));
+    CHECK(test, dc_open_has(vp_key_of(18), "18", "sync", "in_the_till"));
     CHECK(test, dc_check_missing_error());
 }
 
 static bool dc_apply_and_check_gone(uint32_t key) {
-    return vp_applied(1, key, 17) && dc_open_has(key, "17", "sync", "in the till") && dc_open_has(key, "17", "asked", NULL);
+    return vp_applied(1, key, 17) && dc_open_has(key, "17", "sync", "in_the_till") && dc_open_has(key, "17", "asked", NULL);
 }
 
 static void dc_test_applied_and_replaced_change(ctest_t *test) {
@@ -406,7 +415,7 @@ static void dc_test_applied_and_replaced_change(ctest_t *test) {
     CHECK(test, vp_change(&first));
     CHECK(test, dc_open_has(first.key, "17", "asked", "price 6.60"));
     CHECK(test, vp_failed(1, 1, "Too high"));
-    CHECK(test, dc_open_has(first.key, "17", "sync", "refused by the till"));
+    CHECK(test, dc_open_has(first.key, "17", "sync", "refused"));
     CHECK(test, vp_change(&second));
     CHECK(test, dc_open_has(first.key, "17", "asked", "price 6.90"));
     CHECK(test, dc_apply_and_check_gone(second.key));

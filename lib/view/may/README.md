@@ -50,6 +50,13 @@ person is refused at both doors, an owner too.
 **Arguments.** Every argument of an action has a row of its own, `{action, argument, term}`; one without a row is refused, at both doors. A row
 with an empty term (`{0}`) says that the argument needs no more than its action.
 
+## The viewer
+
+`caller` may be `MAY_CALLER_VIEWER` (200): a login of the page that is no person and only looks. It is a class of this module, never stored and no caller of a call. It is allowed
+exactly this: at the page's door, without a person, an action whose need is basic and does not write **and** that is named in `needs.viewer`. A changing action stays refused
+also when somebody names it, and `may_needs_sound` calls such a list a fault. It holds no area, so `may_holds` is false and no argument with a row is its own. A table without a
+list, and every action that is new, is closed for it. The sentence is `Not for this login.`
+
 ## The order of `may_decide`
 
 1. No need for the action, a need that is not understood, an unknown door or caller, the reader: refused.
