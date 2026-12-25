@@ -8,6 +8,23 @@
   "needs_place": "",
   "self_titled": false,
   "quiet": false,
+  "icon": "calendarToday",
   "settings": [{"key": "rows", "title": "How many", "counts": "nights", "first": "5", "least": 3, "most": 40, "step": 1}],
-  "sources": [{"name": "nights", "read": "calendar.upcoming"}]
+  "sources": [{"name": "nights", "read": "calendar.upcoming", "arguments": {"limit": {"param": "rows"}}, "also": ["id"]}],
+  "weight": [15, 1600, 30],
+  "document": [
+    {"id": "root", "component": "Column", "children": ["calm", "nights", "foot"]},
+    {"id": "calm", "component": "Column", "children": {"path": "/nights/none", "componentId": "calm_words"}},
+    {"id": "calm_words", "component": "Text", "juiVerbatim": true, "text": {"@path": "text"}},
+    {"id": "nights", "component": "Column", "children": {"path": "/nights/rows", "componentId": "night"}},
+    {"id": "night", "component": "Button", "child": "night_line", "action": {"event": {"name": "_go", "context": {"to": {"@path": "to"}}}}},
+    {"id": "night_line", "component": "Row", "align": "center", "children": ["night_what", "night_go"]},
+    {"id": "night_what", "component": "Column", "weight": 1, "children": ["night_title", "night_facts"]},
+    {"id": "night_title", "component": "Text", "juiVerbatim": true, "text": {"@path": "title"}},
+    {"id": "night_facts", "component": "Row", "children": ["night_when", "night_state"]},
+    {"id": "night_when", "component": "Text", "juiVerbatim": true, "variant": "caption", "text": {"@path": "day_words"}},
+    {"id": "night_state", "component": "Text", "juiVerbatim": true, "text": {"@path": "state_words"}},
+    {"id": "night_go", "component": "Icon", "name": "arrowForward"},
+    {"id": "foot", "component": "Text", "variant": "caption", "text": "Events are changed on the website, not here."}
+  ]
 }

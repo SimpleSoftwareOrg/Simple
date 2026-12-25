@@ -24,6 +24,7 @@ face_day_stage *face_day_stage_begin(void);
 int64_t face_day_stage_utc(const char *day, int32_t hour);
 void face_day_stage_remove(uint32_t event);
 void face_day_stage_cancel(uint32_t event);
+void face_day_stage_sell_out(uint32_t event);
 void face_day_stage_nights(uint32_t count);
 void face_day_stage_call(uint32_t event, core_str_t title);
 void face_day_stage_position(uint8_t number, core_str_t name);

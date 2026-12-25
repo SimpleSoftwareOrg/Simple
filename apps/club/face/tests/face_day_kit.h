@@ -21,6 +21,7 @@ typedef struct face_day_kit {
     uint32_t nights;
     core_str_t night;
     const char *closed_page;
+    const char *rows;
     bool tonight_drawn;
     uint8_t reserved[3];
     char days[DAY_KIT_NUMBER_BYTES];

@@ -1,16 +1,17 @@
 #include <stdio.h>
 #include <string.h>
 
+#include "apps/club/face/face_hours.h"
 #include "apps/club/face/tests/face_day_kit.h"
 #include "apps/club/face/tests/invented/invented.h"
 #include "ctest/ctest.h"
 #include "lib/view/screenweight/screenweight.h"
 
 enum { TEST_WIDTHS = 4, TEST_ARENA_BYTES = 1048576, TEST_WORDS_BYTES = 4096, TEST_COLUMN_BYTES = 256,
-       TEST_FAR_NIGHTS = 28, TEST_SAID_BYTES = 64, TEST_STEP = 5, TEST_KEPT_STEP = 64 };
+       TEST_FAR_NIGHTS = 28, TEST_SAID_BYTES = 64, TEST_STEP = 5, TEST_COMING = 22, TEST_KEPT_STEP = 64 };
 
 static const uint32_t test_widths[TEST_WIDTHS] = {320, 390, 768, 1280};
-static const char *const test_blocks[] = {"tonight", "night_plan", "my_shifts", "links"};
+static const char *const test_blocks[] = {"tonight", "night_plan", "my_shifts", "coming", "links"};
 enum { TEST_BLOCKS = sizeof test_blocks / sizeof test_blocks[0] };
 static const char test_night[] =
     "{\"night\":{\"none\":[],\"rows\":[{\"calm\":[{},{},{}],\"troubles\":[{},{},{}],\"over\":[{},{},{}],\"ways\":[{}],\"events\":["
@@ -20,7 +21,7 @@ static const char test_night[] =
     "]}]}}";
 static const char *const test_three[TEST_BLOCKS] = {
     test_night, test_night,
-    "{\"shifts\":{\"none\":[],\"rows\":[{\"notes\":[{},{},{}]},{\"notes\":[{},{},{}]},{\"notes\":[{},{},{}]}]}}", "{}"};
+    "{\"shifts\":{\"none\":[],\"rows\":[{\"notes\":[{},{},{}]},{\"notes\":[{},{},{}]},{\"notes\":[{},{},{}]}]}}", "{\"nights\":{\"none\":[],\"rows\":[{},{},{}]}}", "{}"};
 static const char test_sheet[] = "Some shifts may be missing here. The shift sheet is the one that counts.";
 
 static _Alignas(CORE_ARENA_MAX_ALIGN) unsigned char test_bytes[TEST_ARENA_BYTES];
@@ -320,6 +321,63 @@ static void t_many_nights_fit_on_every_width_and_the_rest_is_counted(ctest_t *te
     }
 }
 
+static void t_coming_shows_these_columns_and_no_other(ctest_t *test) {
+    CHECK_EQ_STR(test, test_shown("coming", 0), "title day_words state_words to ");
+}
+
+static void t_the_coming_nights_stand_with_name_and_day(ctest_t *test) {
+    for (uint32_t index = 0; index < TEST_WIDTHS; index++) {
+        face_day_kit *kit = face_day_kit_begin("coming");
+        kit->ask.wide = test_widths[index];
+        CHECK(test, face_day_kit_run(kit) && test_sound(kit));
+        CHECK(test, face_day_kit_says("Lantern Night") && face_day_kit_says("Tonight, 22:00"));
+        CHECK(test, face_day_kit_says("Glass Harbour") && face_day_kit_says("Fri 22 Jan, 22:00"));
+        CHECK(test, face_day_kit_says("\"to\":\"/night/2027-01-22\"") && !face_day_kit_says("Paper Moon"));
+        CHECK_EQ_U64(test, face_day_kit_count("Events are changed on the website, not here."), 1);
+        CHECK(test, !face_day_kit_says("More events.") && !face_day_kit_says("You work"));
+    }
+}
+
+static void t_of_22_events_five_stand_and_the_next_are_one_press_away(ctest_t *test) {
+    face_day_kit *kit = face_day_kit_begin("coming");
+    face_day_stage_nights(TEST_COMING - (STAGE_EVENTS - 1));
+    CHECK(test, face_day_kit_run(kit) && test_sound(kit));
+    CHECK_EQ_U64(test, face_day_kit_count("\"day_words\":"), 5);
+    CHECK(test, face_day_kit_says("More events.") && face_day_kit_says("_next"));
+    kit->rows = "40";
+    CHECK(test, face_day_kit_run(kit) && test_sound(kit));
+    CHECK_EQ_U64(test, face_day_kit_count("\"day_words\":"), TEST_COMING);
+    CHECK(test, !face_day_kit_says("More events."));
+}
+
+static void t_sold_out_stands_only_when_true(ctest_t *test) {
+    face_day_kit *kit = face_day_kit_begin("coming");
+    CHECK(test, face_day_kit_run(kit) && !face_day_kit_says("Sold out"));
+    face_day_stage_sell_out(STAGE_TOMORROW);
+    CHECK(test, face_day_kit_run(kit));
+    CHECK_EQ_U64(test, face_day_kit_count("\"state_words\":\"Sold out\""), 1);
+}
+
+static void t_no_coming_event_and_a_calendar_that_cannot_be_read_differ(ctest_t *test) {
+    for (uint32_t index = 0; index < TEST_WIDTHS; index++) {
+        face_day_kit *kit = face_day_kit_begin("coming");
+        kit->ask.wide = test_widths[index];
+        for (uint32_t event = 0; event < STAGE_EVENTS; event++) face_day_stage_remove(event);
+        CHECK(test, face_day_kit_run(kit) && test_sound(kit));
+        CHECK(test, face_day_kit_says("No coming event in the calendar."));
+        kit->stage->without = "venue.calendar";
+        CHECK(test, face_day_kit_run(kit));
+        CHECK(test, face_day_kit_says("The coming nights could not be read just now."));
+        CHECK(test, !face_day_kit_says("No coming event"));
+    }
+}
+
+static void t_the_sentence_of_the_sheet_stands_while_the_plan_is_elsewhere(ctest_t *test) {
+    face_day_kit *kit = face_day_kit_begin("my_shifts");
+    CHECK(test, face_day_kit_run(kit));
+    CHECK_EQ_U64(test, face_day_kit_count(test_sheet), FACE_PLAN_IS_ELSEWHERE);
+}
+
 static core_str_t test_text(invented_words words, uint32_t number, uint32_t most) {
     core_buf_t room;
     memset(test_words, 0, sizeof test_words);
@@ -341,6 +399,22 @@ static void t_long_and_hostile_words_stay_words(ctest_t *test) {
     }
 }
 
+static void t_hostile_names_of_events_stay_words(ctest_t *test) {
+    static const char *const blocks[] = {"tonight", "night_plan", "coming"};
+    static const char *const lists[] = {"\"componentId\":\"b1__event\"", "\"componentId\":\"b1__event\"", "\"componentId\":\"b1__night\""};
+    for (uint32_t index = 0; index < 3 * (INVENTED_HOSTILES + 1); index++) {
+        uint32_t number = index / 3;
+        invented_words words = number == 0 ? INVENTED_LONG : INVENTED_HOSTILE;
+        face_day_kit *kit = face_day_kit_begin(blocks[index % 3]);
+        kit->ask.wide = test_widths[number % TEST_WIDTHS];
+        face_day_stage_call(STAGE_TODAY, test_text(words, number, VENUE_CALENDAR_TEXT));
+        face_day_stage_position(STAGE_BAR, test_text(words, number, SHIFTS_NAME_BYTES));
+        CHECK(test, face_day_kit_run(kit) && face_day_kit_bound(kit));
+        CHECK(test, face_day_kit_says("22:00") && !face_day_kit_says("could not be read"));
+        CHECK_EQ_U64(test, face_day_kit_count(lists[index % 3]), 1);
+    }
+}
+
 static void t_the_other_pages_are_the_ones_this_person_gets(ctest_t *test) {
     face_day_kit *kit = face_day_kit_begin("links");
     face_day_kit_all_links(kit);
@@ -357,7 +431,14 @@ static void t_the_other_pages_are_the_ones_this_person_gets(ctest_t *test) {
     CHECK(test, !face_day_kit_says("Our website"));
 }
 
-CTEST_SUITE("face_day_blocks", {"a_night_shows_these_columns_and_no_other", t_a_night_shows_these_columns_and_no_other},
+CTEST_SUITE("face_day_blocks", {"hostile_names_of_events_stay_words", t_hostile_names_of_events_stay_words},
+            {"coming_shows_these_columns_and_no_other", t_coming_shows_these_columns_and_no_other},
+            {"the_coming_nights_stand_with_name_and_day", t_the_coming_nights_stand_with_name_and_day},
+            {"of_22_events_five_stand_and_the_next_are_one_press_away", t_of_22_events_five_stand_and_the_next_are_one_press_away},
+            {"sold_out_stands_only_when_true", t_sold_out_stands_only_when_true},
+            {"no_coming_event_and_a_calendar_that_cannot_be_read_differ", t_no_coming_event_and_a_calendar_that_cannot_be_read_differ},
+            {"the_sentence_of_the_sheet_stands_while_the_plan_is_elsewhere", t_the_sentence_of_the_sheet_stands_while_the_plan_is_elsewhere},
+            {"a_night_shows_these_columns_and_no_other", t_a_night_shows_these_columns_and_no_other},
             {"tonight_shows_the_event_and_the_own_shift", t_tonight_shows_the_event_and_the_own_shift},
             {"a_party_that_still_runs_after_seven_has_its_own_sentence", t_a_party_that_still_runs_after_seven_has_its_own_sentence},
             {"an_event_that_is_over_is_said_and_not_left_out", t_an_event_that_is_over_is_said_and_not_left_out},

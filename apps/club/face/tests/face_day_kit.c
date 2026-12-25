@@ -75,7 +75,8 @@ static pageblocks_found kit_plan(void *context, const pageaddress *address, cons
         plan->blocks[index].bound = &kit->bounds[index];
         if (strcmp(kit->bounds[index].part->drawn->name, "my_shifts") == 0) plan->blocks[index].words = &kit->words;
         plan->blocks[index].values[0] = (pageblocks_value){.name = core_str_from_cstr("days"), .value = core_str_from_cstr(kit->days)};
-        plan->blocks[index].value_count = 1;
+        plan->blocks[index].values[1] = (pageblocks_value){.name = core_str_from_cstr("rows"), .value = core_str_from_cstr(kit->rows)};
+        plan->blocks[index].value_count = 2;
     }
     plan->block_count = kit->block_count;
     plan->values[0] = (pageblocks_value){.name = core_str_from_cstr("night"), .value = kit->night};
@@ -111,6 +112,7 @@ static void kit_rules(face_day_kit *kit) {
 
 static const pageblocks_words *kit_words_of(const char *block) {
     if (strcmp(block, "links") == 0) return NULL;
+    if (strcmp(block, "coming") == 0) return face_words_coming;
     return strcmp(block, "my_shifts") == 0 ? face_words_my_shifts : face_words_night;
 }
 
@@ -147,6 +149,7 @@ face_day_kit *face_day_kit_begin(const char *block) {
     kit->night = core_str_from_cstr("2027-01-15");
     kit->nights = 14;
     kit->closed_page = "";
+    kit->rows = "5";
     kit_rules(kit);
     kit->words = face_words_my_shifts[0];
     face_day_kit_block(kit, block);

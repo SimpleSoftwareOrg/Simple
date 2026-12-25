@@ -44,7 +44,7 @@ static const screenblock_row screens_blocks_rows[] = {
      .says = "The next nights with an event.",
      .number = 4, .since = 4, .reads = 1, .self_titled = false, .quiet = false,
      .need = {.kind = SCREENBLOCK_BASIC, .rule = SCREENBLOCK_ALL},
-     .weight = {.parts = 0, .kept = 0, .drawn = 0}, .needs_place = "",
+     .weight = {.parts = 15, .kept = 1600, .drawn = 30}, .needs_place = "",
      .pages = screens_blocks_coming_pages, .page_count = 2, .settings = screens_blocks_coming_settings, .setting_count = 1},
     {.name = "links", .title = "Other pages",
      .says = "Buttons to the club's other pages.",

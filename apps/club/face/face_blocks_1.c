@@ -127,6 +127,27 @@ static const face_source face_block_my_shifts_sources[] = {
     {.name = "shifts", .look = &club_look_shifts_mine, .also = face_block_my_shifts_shifts_also, .also_count = 1},
 };
 
+static const char face_block_coming_document[] =
+    "{\"surfaceId\":\"coming\",\"catalogId\":\"https://a2ui.org/specification/v1_0/catalogs/basic/catalog.json\",\"metadata\""
+    ":{\"extensions\":{\"simple_screen\":{\"title\":\"Coming nights\",\"icon\":\"calendarToday\",\"sources\":{\"nights\":{\"r"
+    "ead\":\"calendar.upcoming\",\"args\":{\"limit\":{\"param\":\"rows\"}}}}}}},\"components\":[{\"id\":\"root\",\"component"
+    "\":\"Column\",\"children\":[\"calm\",\"nights\",\"foot\"]},{\"id\":\"calm\",\"component\":\"Column\",\"children\":{\"pat"
+    "h\":\"/nights/none\",\"componentId\":\"calm_words\"}},{\"id\":\"calm_words\",\"component\":\"Text\",\"juiVerbatim\":true"
+    ",\"text\":{\"@path\":\"text\"}},{\"id\":\"nights\",\"component\":\"Column\",\"children\":{\"path\":\"/nights/rows\",\"co"
+    "mponentId\":\"night\"}},{\"id\":\"night\",\"component\":\"Button\",\"child\":\"night_line\",\"action\":{\"event\":{\"nam"
+    "e\":\"_go\",\"context\":{\"to\":{\"@path\":\"to\"}}}}},{\"id\":\"night_line\",\"component\":\"Row\",\"align\":\"center\""
+    ",\"children\":[\"night_what\",\"night_go\"]},{\"id\":\"night_what\",\"component\":\"Column\",\"weight\":1,\"children\":["
+    "\"night_title\",\"night_facts\"]},{\"id\":\"night_title\",\"component\":\"Text\",\"juiVerbatim\":true,\"text\":{\"@path"
+    "\":\"title\"}},{\"id\":\"night_facts\",\"component\":\"Row\",\"children\":[\"night_when\",\"night_state\"]},{\"id\":\"ni"
+    "ght_when\",\"component\":\"Text\",\"juiVerbatim\":true,\"variant\":\"caption\",\"text\":{\"@path\":\"day_words\"}},{\"id"
+    "\":\"night_state\",\"component\":\"Text\",\"juiVerbatim\":true,\"text\":{\"@path\":\"state_words\"}},{\"id\":\"night_go"
+    "\",\"component\":\"Icon\",\"name\":\"arrowForward\"},{\"id\":\"foot\",\"component\":\"Text\",\"variant\":\"caption\",\"t"
+    "ext\":\"Events are changed on the website, not here.\"}]}";
+static const char *const face_block_coming_nights_also[] = {"id"};
+static const face_source face_block_coming_sources[] = {
+    {.name = "nights", .look = &club_look_calendar_upcoming, .also = face_block_coming_nights_also, .also_count = 1},
+};
+
 static const char face_block_links_document[] =
     "{\"surfaceId\":\"links\",\"catalogId\":\"https://a2ui.org/specification/v1_0/catalogs/basic/catalog.json\",\"metadata\":"
     "{\"extensions\":{\"simple_screen\":{\"title\":\"Other pages\",\"icon\":\"arrowForward\",\"sources\":{}}}},\"components\""
@@ -144,5 +165,6 @@ const screenblock_drawn face_blocks_1[FACE_BLOCKS_1] = {
     {.name = "night_plan", .document = face_block_night_plan_document, .sources = face_block_night_plan_sources, .join = face_join_night_plan,
      .joined = &night_table, .number = 2, .source_count = 2},
     {.name = "my_shifts", .document = face_block_my_shifts_document, .sources = face_block_my_shifts_sources, .number = 3, .source_count = 1},
+    {.name = "coming", .document = face_block_coming_document, .sources = face_block_coming_sources, .number = 4, .source_count = 1},
     {.name = "links", .document = face_block_links_document, .sources = NULL, .number = 5, .source_count = 0},
 };

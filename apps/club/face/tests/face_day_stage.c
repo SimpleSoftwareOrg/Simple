@@ -6,7 +6,7 @@
 #include "systems/venue/staff/catalog/staff_catalog.h"
 #include "systems/venue/staff/view_shifts/view_shifts.h"
 
-enum { STAGE_ID_BYTES = 16, STAGE_FAR_HOUR = 22, STAGE_FAR_HOURS = 6 };
+enum { STAGE_ID_BYTES = 16, STAGE_FAR_HOUR = 22, STAGE_FAR_HOURS = 6, STAGE_SOLD_OUT = 1 };
 
 typedef struct stage_event {
     const char *title;
@@ -114,6 +114,10 @@ void face_day_stage_nights(uint32_t count) {
 
 void face_day_stage_remove(uint32_t event) {
     memset(&stage_one.calendar.events[event], 0, sizeof stage_one.calendar.events[event]);
+}
+
+void face_day_stage_sell_out(uint32_t event) {
+    stage_one.calendar.events[event].core.flags |= STAGE_SOLD_OUT;
 }
 
 void face_day_stage_cancel(uint32_t event) {
