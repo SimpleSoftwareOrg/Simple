@@ -3,7 +3,8 @@
 Honest numbers of a machine: what it has, split into ours, others and free. The line it writes is `lib/fmt/hwline`.
 
     hwmeter print MACHINE SECONDS GROUPS [FOLDER [FOLDER]]
-    hwmeter keep MACHINE OUT GROUPS [FOLDER [FOLDER]]
+    hwmeter keep MACHINE OUT GROUPS [FOLDER [FOLDER]] [seconds=DAYS] [minutes=DAYS]
+    hwmeter send MACHINE-NUMBER SOCKET GROUPS [FOLDER [FOLDER]]
 
 `print` writes the header and then one line a second to stdout; `keep` writes files into the folder `OUT`, see below. `MACHINE` is a label for the lines, `SECONDS` 0 means without end, `GROUPS` is one to
 four cgroup paths with commas between them, such as `/work/box,/work/other`; in a container it is `/`. A `FOLDER` is watched: the space of its file system and the disk below it. Root is not needed; cgroup v2 is. Exit
@@ -19,8 +20,10 @@ code 0: done, or stopped by SIGTERM or SIGINT; 1: a clock or the output failed; 
 | `hwdisk.h` | disks and watched folders: the snapshot, and two of them into the line |
 | `hwnet.h` | network cards: the same |
 | `hwheat.h` | temperatures, once a minute |
-| `hwloop.h` | waits for the next whole second of the steady clock and writes the line |
+| `hwevent.h` | turns one line into a `measure.machine` record and back |
+| `hwloop.h` | waits for the next multiple of the pace and writes the line |
 | `hwprint.h` | the command `print` |
+| `hwsend.h` | the command `send` |
 | `hwname.h` | the names of the files, and the time in them |
 | `hwkeep.h` | lines to files, new files and removal of old ones |
 | `hwstore.h` | the command `keep` |
@@ -81,7 +84,9 @@ code 0: done, or stopped by SIGTERM or SIGINT; 1: a clock or the output failed; 
 | Name | `hw1s-<yyyymmdd>T<hhmmssmmm>.csv` | `hw1m-<yyyymmdd>T<hhmmssmmm>.csv` |
 | Contents | one line a second | `mean`, `min` and `max` of each minute |
 | New file | at the start and at each UTC hour | at the start and at each UTC day |
-| Kept | 7 days after its hour | 366 days after its day |
+| Kept | 14 days after its hour | 731 days after its day |
+
+`seconds=DAYS` and `minutes=DAYS` at the end of the call say other days, 1 to 3,650.
 
 - The time in the name is `at_ms` of the first line. A line belongs to the minute, hour and day in which it ends.
 - Lines go out once a minute, seconds and minute together, when the first line of the next minute is there. A crash loses the lines of the
@@ -122,6 +127,14 @@ select * from read_csv('hw1s-*.csv', header = true, delim = ',', auto_detect = f
 
     HWMETER=<hwmeter> HWMETER_UV=<uv> UV_CACHE_DIR=<cache> HWMETER_TEST_TMP=<folder> \
       python3 -I -B -m unittest discover -s tools/hwmeter/tests
+
+**send.** Each line goes as one `measure.machine` to the collector that listens at SOCKET; the event has a figure only for a known column. Nobody there, or nobody who reads: the looks go on at the same times, the newest lines are dropped after about 64 KiB and counted in `measure.lost`. `starts` in `measure.source` is the UTC time in ms of the start, because this program keeps no count.
+
+The collector may write `pace 100 SECONDS` and a line feed on the same connection: then the machine is looked at ten times a second, for at most 1,800 s. The last such line counts. The space of folders is still asked once a second, temperatures once a minute; ticks of the processor are 10 ms, so a single line at this pace is coarse.
+
+Cost: at most 1% of a core at one line a second (`self_cpu_us` 10,000), 5% at ten (50,000).
+
+Tests: `hwevent_test`, `hwsend_test`, `hwsend_fuzz`, `hwage_test` (with `fifteen_days`, `other_days` and `two_years`), `hwstore_test` (`the_days_are_words`) and `hwdisk_test` (`counters_alone_keep_the_space`).
 
 ## Is the report right?
 
