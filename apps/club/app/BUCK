@@ -274,6 +274,14 @@ c_test(name = "club_tables_test", srcs = ["tests/club_tables_test.c"], deps = _D
     "//lib/mod/outcall:outcall",
 ])
 
+c_test(name = "club_needs_test", srcs = ["tests/club_needs_test.c"], deps = [
+    ":app",
+    "//lib/base/core:core",
+    "//lib/view/declare:declare",
+    "//systems/front/system:needs",
+    "//systems/front/system:table",
+])
+
 c_test(name = "club_host_test", srcs = ["tests/club_host_test.c"], deps = _DEPS + [
     ":kit",
     "//apps/demo/app:app",
