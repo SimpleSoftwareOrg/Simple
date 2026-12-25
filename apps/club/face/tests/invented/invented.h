@@ -5,22 +5,10 @@
 
 #include "lib/base/core/buf.h"
 #include "lib/base/core/str.h"
+#include "systems/venue/people/catalog/people_areas.h"
 
 enum { INVENTED_PEOPLE = 6, INVENTED_ASKERS = 12, INVENTED_NOW_S = 1800045000 };
 enum { INVENTED_OFFSET_S = 7200, INVENTED_DAY_OFFSET_MAX = 400, INVENTED_HOSTILES = 20 };
-
-enum {
-    INVENTED_AREA_GUESTS = 1,
-    INVENTED_AREA_CONTACTS = 2,
-    INVENTED_AREA_ROSTER = 3,
-    INVENTED_AREA_PAY = 4,
-    INVENTED_AREA_NIGHT = 5,
-    INVENTED_AREA_BANK = 6,
-    INVENTED_AREA_STOCK = 7,
-    INVENTED_AREA_TILL = 8
-};
-
-enum { INVENTED_SEE = 1, INVENTED_CHANGE = 2 };
 
 typedef enum invented_words { INVENTED_SHORT = 0, INVENTED_LONG, INVENTED_HOSTILE, INVENTED_EMPTY, INVENTED_FULL } invented_words;
 

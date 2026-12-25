@@ -4,22 +4,22 @@
 
 enum { LAST_NIGHT_ENDED_UTC = 1800007200 };
 
-static const invented_right HEAD_BAR[] = {{.area = INVENTED_AREA_STOCK, .level = INVENTED_CHANGE},
-                                          {.area = INVENTED_AREA_TILL, .level = INVENTED_CHANGE}};
+static const invented_right HEAD_BAR[] = {{.area = PEOPLE_AREA_STOCK, .level = MAY_CHANGE},
+                                          {.area = PEOPLE_AREA_TILL, .level = MAY_CHANGE}};
 
-static const invented_right DOOR[] = {{.area = INVENTED_AREA_GUESTS, .level = INVENTED_SEE}};
+static const invented_right DOOR[] = {{.area = PEOPLE_AREA_GUESTS, .level = MAY_SEE}};
 
-static const invented_right EVENTS[] = {{.area = INVENTED_AREA_NIGHT, .level = INVENTED_CHANGE},
-                                        {.area = INVENTED_AREA_ROSTER, .level = INVENTED_CHANGE},
-                                        {.area = INVENTED_AREA_STOCK, .level = INVENTED_SEE}};
+static const invented_right EVENTS[] = {{.area = PEOPLE_AREA_NIGHT, .level = MAY_CHANGE},
+                                        {.area = PEOPLE_AREA_ROSTER, .level = MAY_CHANGE},
+                                        {.area = PEOPLE_AREA_STOCK, .level = MAY_SEE}};
 
-static const invented_right OFFICE[] = {{.area = INVENTED_AREA_BANK, .level = INVENTED_CHANGE},
-                                        {.area = INVENTED_AREA_PAY, .level = INVENTED_SEE},
-                                        {.area = INVENTED_AREA_CONTACTS, .level = INVENTED_SEE},
-                                        {.area = INVENTED_AREA_GUESTS, .level = INVENTED_CHANGE}};
+static const invented_right OFFICE[] = {{.area = PEOPLE_AREA_BANK, .level = MAY_CHANGE},
+                                        {.area = PEOPLE_AREA_PAY, .level = MAY_SEE},
+                                        {.area = PEOPLE_AREA_CONTACTS, .level = MAY_SEE},
+                                        {.area = PEOPLE_AREA_GUESTS, .level = MAY_CHANGE}};
 
 static const invented_right ENDED[] = {
-    {.area = INVENTED_AREA_NIGHT, .level = INVENTED_CHANGE, .until_utc = LAST_NIGHT_ENDED_UTC}};
+    {.area = PEOPLE_AREA_NIGHT, .level = MAY_CHANGE, .until_utc = LAST_NIGHT_ENDED_UTC}};
 
 const invented_person invented_people[INVENTED_ASKERS] = {
     {"owner", "Owner Example", "caller01@example.org", "caller01", "page01", NULL, 0},

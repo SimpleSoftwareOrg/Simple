@@ -4,6 +4,8 @@
 
 #include "apps/club/face/tests/invented/invented.h"
 #include "ctest/ctest.h"
+#include "lib/fmt/eutime/eutime.h"
+#include "lib/view/words/words.h"
 
 enum { ROOM = 512 };
 
@@ -86,6 +88,25 @@ static void t_a_day_is_counted_from_the_night_of_the_moment(ctest_t *test) {
     CHECK_EQ_I64(test, invented_day(INVENTED_NOW_S, -401, fresh(ROOM)).len, 0);
 }
 
+typedef struct evening_case {
+    int64_t now_utc;
+    const char *day;
+} evening_case;
+
+static void t_the_invented_day_and_the_day_rule_give_the_same_evening(ctest_t *test) {
+    static const evening_case cases[] = {{1800075599, "2027-01-15"}, {1800075600, "2027-01-16"},
+                                         {1806206399, "2027-03-27"}, {1806206400, "2027-03-28"},
+                                         {1824958799, "2027-10-30"}, {1824958800, "2027-10-31"},
+                                         {1798779599, "2026-12-31"}, {1798779600, "2027-01-01"}};
+    for (size_t index = 0; index < sizeof cases / sizeof cases[0]; index++) {
+        core_str_t wanted = core_str_from_cstr(cases[index].day);
+        int32_t day = 0;
+        CHECK(test, eutime_day_from_text(wanted, &day));
+        CHECK_EQ_I64(test, words_shown_day(cases[index].now_utc, INVENTED_OFFSET_S), day);
+        CHECK(test, core_str_eq(invented_day(cases[index].now_utc, 0, fresh(ROOM)), wanted));
+    }
+}
+
 CTEST_SUITE("invented_words",
             {"short_long_and_empty_names_have_these_sizes", t_short_long_and_empty_names_have_these_sizes},
             {"a_long_sentence_fills_the_bytes_without_cutting_a_letter",
@@ -95,4 +116,6 @@ CTEST_SUITE("invented_words",
             {"the_longest_text_and_the_marks_stop_at_the_bytes_of_the_field",
              t_the_longest_text_and_the_marks_stop_at_the_bytes_of_the_field},
             {"the_broken_bytes_stay_as_they_are", t_the_broken_bytes_stay_as_they_are},
-            {"a_day_is_counted_from_the_night_of_the_moment", t_a_day_is_counted_from_the_night_of_the_moment})
+            {"a_day_is_counted_from_the_night_of_the_moment", t_a_day_is_counted_from_the_night_of_the_moment},
+            {"the_invented_day_and_the_day_rule_give_the_same_evening",
+             t_the_invented_day_and_the_day_rule_give_the_same_evening})

@@ -143,15 +143,23 @@ static uint8_t level_of(const invented_person *person, uint16_t area) {
     return 0;
 }
 
+static void t_every_right_names_an_area_of_the_people_catalog(ctest_t *test) {
+    for (uint32_t index = 0; index < INVENTED_ASKERS; index++) {
+        for (uint32_t right = 0; right < invented_people[index].right_count; right++) {
+            CHECK(test, may_area_of(&people_areas, invented_people[index].rights[right].area) != NULL);
+        }
+    }
+}
+
 static void t_an_ended_right_holds_nothing(ctest_t *test) {
-    CHECK_EQ_I64(test, level_of(&invented_people[8], INVENTED_AREA_NIGHT), 0);
-    CHECK_EQ_I64(test, level_of(&invented_people[4], INVENTED_AREA_NIGHT), INVENTED_CHANGE);
+    CHECK_EQ_I64(test, level_of(&invented_people[8], PEOPLE_AREA_NIGHT), 0);
+    CHECK_EQ_I64(test, level_of(&invented_people[4], PEOPLE_AREA_NIGHT), MAY_CHANGE);
 }
 
 static bool one_has_action_without_argument(uint16_t action, uint16_t argument) {
     for (uint32_t index = 0; index < INVENTED_PEOPLE; index++) {
         const invented_person *person = &invented_people[index];
-        if (level_of(person, action) == INVENTED_CHANGE && level_of(person, argument) < INVENTED_CHANGE) {
+        if (level_of(person, action) == MAY_CHANGE && level_of(person, argument) < MAY_CHANGE) {
             return true;
         }
     }
@@ -159,8 +167,8 @@ static bool one_has_action_without_argument(uint16_t action, uint16_t argument) 
 }
 
 static void t_every_argument_row_has_a_person_with_the_action_only(ctest_t *test) {
-    CHECK(test, one_has_action_without_argument(INVENTED_AREA_ROSTER, INVENTED_AREA_PAY));
-    CHECK(test, one_has_action_without_argument(INVENTED_AREA_GUESTS, INVENTED_AREA_CONTACTS));
+    CHECK(test, one_has_action_without_argument(PEOPLE_AREA_ROSTER, PEOPLE_AREA_PAY));
+    CHECK(test, one_has_action_without_argument(PEOPLE_AREA_GUESTS, PEOPLE_AREA_CONTACTS));
 }
 
 CTEST_SUITE("invented_names",
@@ -170,5 +178,6 @@ CTEST_SUITE("invented_names",
             {"a_family_without_a_file_or_twice_is_refused", t_a_family_without_a_file_or_twice_is_refused},
             {"every_token_and_address_stands_in_the_key_fixture", t_every_token_and_address_stands_in_the_key_fixture},
             {"the_six_people_and_six_more_are_these", t_the_six_people_and_six_more_are_these},
+            {"every_right_names_an_area_of_the_people_catalog", t_every_right_names_an_area_of_the_people_catalog},
             {"an_ended_right_holds_nothing", t_an_ended_right_holds_nothing},
             {"every_argument_row_has_a_person_with_the_action_only", t_every_argument_row_has_a_person_with_the_action_only})

@@ -27,19 +27,5 @@ c_test(
 c_test(
     name = "face_hours_test",
     srcs = ["tests/face_hours_test.c"],
-    deps = [":hours"],
-)
-
-c_library(
-    name = "night",
-    srcs = ["face_night.c"],
-    headers = ["face_night.h"],
-    deps = [":hours", "//lib/fmt/eutime:eutime"],
-    visibility = ["PUBLIC"],
-)
-
-c_test(
-    name = "face_night_test",
-    srcs = ["tests/face_night_test.c"],
-    deps = [":night", "//lib/fmt/eutime:eutime"],
+    deps = [":hours", "//lib/view/words:words"],
 )

@@ -3,6 +3,7 @@
 
 #include "apps/club/face/tests/invented/invented.h"
 #include "lib/fmt/eutime/eutime.h"
+#include "lib/view/words/words.h"
 
 static const char SHORT_NAME[] = "Night Example";
 static const char LONG_NAME[] = "Измисленоимезадълъгредвтаблицатапроверка";
@@ -71,7 +72,7 @@ core_str_t invented_day(int64_t base_night_s, int32_t offset, core_buf_t *room) 
     if (offset < -INVENTED_DAY_OFFSET_MAX || offset > INVENTED_DAY_OFFSET_MAX) {
         return (core_str_t){NULL, 0};
     }
-    int32_t day = eutime_night(base_night_s, INVENTED_OFFSET_S) + offset;
+    int32_t day = words_shown_day(base_night_s, INVENTED_OFFSET_S) + offset;
     size_t length = eutime_day_to_text(day, text, sizeof text);
     size_t start = core_buf_len(room);
     core_buf_put_str(room, (core_str_t){text, length});
