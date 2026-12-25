@@ -3,7 +3,7 @@
 
 #include "systems/house/knowhow/knowhow_columns/src/knowhow_columns_internal.h"
 
-enum { KNOWHOW_COLUMNS_CONFIRM_ROOM = 128 };
+enum { KNOWHOW_COLUMNS_CONFIRM_ROOM = 128, KNOWHOW_COLUMNS_ASK_ROOM = 288 };
 
 typedef struct knowhow_columns_lines {
     rows *builder;
@@ -81,12 +81,23 @@ static bool knowhow_columns_page_unread(const knowhow_columns_article *article) 
     return article->asked != 0u && article->read == 0u;
 }
 
+static void knowhow_columns_page_named(core_buf_t *buffer, const knowhow_columns_article *article) {
+    if (article->has_text != 0u) {
+        core_buf_put_str(buffer, core_str_from_cstr("\""));
+        core_buf_put_str(buffer, article->title);
+        core_buf_put_str(buffer, core_str_from_cstr("\""));
+        return;
+    }
+    core_buf_put_str(buffer, core_str_from_cstr("know-how article "));
+    core_buf_put_u64(buffer, article->article);
+}
+
 static void knowhow_columns_page_confirm(rows *builder, const knowhow_columns_article *article) {
-    char words[KNOWHOW_COLUMNS_CONFIRM_ROOM];
+    char words[KNOWHOW_COLUMNS_ASK_ROOM];
     core_buf_t buffer;
     if (!core_buf_init(&buffer, words, sizeof words)) return;
-    core_buf_put_str(&buffer, core_str_from_cstr("Must read. When you have read it, tell Claude: I have read know-how article "));
-    core_buf_put_u64(&buffer, article->article);
+    core_buf_put_str(&buffer, core_str_from_cstr("Must read. When you have read it, tell Claude: I have read "));
+    knowhow_columns_page_named(&buffer, article);
     core_buf_put_str(&buffer, core_str_from_cstr(", version "));
     core_buf_put_u64(&buffer, article->version);
     core_buf_put_str(&buffer, core_str_from_cstr("."));
@@ -119,11 +130,11 @@ static void knowhow_columns_page_way(rows *builder, uint32_t article, uint32_t l
     rows_text(builder, KNOWHOW_COLUMNS_KEY_TITLE, core_str_from_cstr(words));
 }
 
-void knowhow_columns_put_page_row(rows *builder, const knowhow_columns_article *article) {
+void knowhow_columns_put_page_row(rows *builder, const knowhow_columns_article *article, bool to_read) {
     if (builder == NULL || article == NULL) return;
     knowhow_columns_page_cells(builder, article);
     knowhow_columns_page_notes(builder, article);
-    if (knowhow_columns_page_unread(article)) knowhow_columns_page_note(builder, "Must read");
+    if (!to_read && knowhow_columns_page_unread(article)) knowhow_columns_page_note(builder, "Must read");
 }
 
 void knowhow_columns_put_page(rows *builder, const knowhow_columns_page *page) {
@@ -138,6 +149,12 @@ void knowhow_columns_put_page(rows *builder, const knowhow_columns_page *page) {
     knowhow_columns_page_walk(page, &lines);
     if (next != 0u) knowhow_columns_page_way(builder, page->article->article, next, "Read on");
     if (lines.first != 0u) knowhow_columns_page_way(builder, page->article->article, 0, "From the beginning");
+}
+
+void knowhow_columns_put_page_also(rows *builder) {
+    if (builder == NULL) return;
+    rows_begin(builder, KNOWHOW_COLUMNS_SHAPE_PAGE_ALSO);
+    rows_text(builder, KNOWHOW_COLUMNS_KEY_WORDS, core_str_from_cstr("See also"));
 }
 
 void knowhow_columns_put_page_link(rows *builder, const knowhow_columns_link_item *link) {

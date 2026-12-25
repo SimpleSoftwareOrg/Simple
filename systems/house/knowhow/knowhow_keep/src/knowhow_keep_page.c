@@ -17,6 +17,8 @@ static const rows_field knowhow_keep_page_fields[] = {
      .rank = ROWS_RANK_ALWAYS, .class = ROWS_CLASS_OPEN, .label = "Note"},
     {.name = "words", .shape = KNOWHOW_COLUMNS_SHAPE_PAGE_LINE, .key = KNOWHOW_COLUMNS_KEY_WORDS, .kind = ROWS_COLUMN_WORDS,
      .rank = ROWS_RANK_ALWAYS, .class = ROWS_CLASS_OPEN, .label = "Text"},
+    {.name = "words", .shape = KNOWHOW_COLUMNS_SHAPE_PAGE_ALSO, .key = KNOWHOW_COLUMNS_KEY_WORDS, .kind = ROWS_COLUMN_WORDS,
+     .rank = ROWS_RANK_ALWAYS, .class = ROWS_CLASS_OPEN, .label = "Links"},
     {.name = "open", .shape = KNOWHOW_COLUMNS_SHAPE_PAGE_LINK, .key = KNOWHOW_COLUMNS_KEY_OPEN, .kind = ROWS_COLUMN_LINK,
      .rank = ROWS_RANK_ALWAYS, .class = ROWS_CLASS_OPEN, .label = "Open", .thing = "article"},
     {.name = "id", .shape = KNOWHOW_COLUMNS_SHAPE_PAGE_LINK, .key = KNOWHOW_COLUMNS_KEY_ID, .kind = ROWS_COLUMN_IDENTITY,
@@ -34,6 +36,7 @@ static const rows_field knowhow_keep_page_fields[] = {
 static const rows_list knowhow_keep_page_lists[] = {
     {.name = "notes", .shape = KNOWHOW_COLUMNS_SHAPE_PAGE_NOTE, .parent = KNOWHOW_COLUMNS_SHAPE_PAGE},
     {.name = "text", .shape = KNOWHOW_COLUMNS_SHAPE_PAGE_LINE, .parent = KNOWHOW_COLUMNS_SHAPE_PAGE},
+    {.name = "also", .shape = KNOWHOW_COLUMNS_SHAPE_PAGE_ALSO, .parent = KNOWHOW_COLUMNS_SHAPE_PAGE},
     {.name = "links", .shape = KNOWHOW_COLUMNS_SHAPE_PAGE_LINK, .parent = KNOWHOW_COLUMNS_SHAPE_PAGE},
     {.name = "ways", .shape = KNOWHOW_COLUMNS_SHAPE_PAGE_WAY, .parent = KNOWHOW_COLUMNS_SHAPE_PAGE},
 };

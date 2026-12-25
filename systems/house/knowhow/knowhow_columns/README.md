@@ -63,17 +63,19 @@ counted); the first piece always goes in. `knowhow_columns_put_detail` makes two
 (one to count and find `next`, bounded by `KNOWHOW_PIECES_MAX` = 4,096; one to emit up to `next`, calling
 `knowhow_pieces_plain` at most 41 times to plan and 40 times to emit).
 
-## Page columns (`knowhow_keep_page_table`, shape 9 with lists `notes`, `text`, `links`, `ways`)
+## Page columns (`knowhow_keep_page_table`, shape 9 with lists `notes`, `text`, `ways`, `also`, `links`)
 
 For the pages of the club, in lists and for one article. It holds no name of a person: `id`, `open`, `title`, `tags`, `changed`
 and `version`. This package writes the cells; `knowhow_keep` fills the rows and owns the table, because the club may use modules only.
 
-- `notes`: `Archived`, `Owners only`, `Required for the bar` (the words of `for_whom`), `Must read`. On the page of the article the last one also says how to confirm the reading, with the number and
-  the version `mark_knowhow_read` takes; an archived article asks for nothing.
+- `notes`: `Archived`, `Owners only`, `Required for the bar` (the words of `for_whom`), `Must read`. On the page of the article the last one also says how to confirm the reading, with the title and
+  the version: Claude finds the number `mark_knowhow_read` takes with `search_knowhow`, and an old version is refused. Without a text it is the number.
+  An archived article asks for nothing. A list of only what must be read leaves `Must read` out: its heading says it.
 - `text`: one row for each line that is written, because a page turns a line break inside a cell into a space. Marks are taken off
   as in the pieces of the tool. Only a single line above 800 bytes is cut, at a sentence or a word.
 - One look shows up to 40 lines or 6,000 bytes, so that it fits into the 16,384 bytes a page keeps for a block.
 - `ways`: `id`, `open`, `title`: "Read on" (`105.41`) while there is more, "From the beginning" (`105`) when the look did not begin there.
+- `also`: the words `See also`, once, only when a link follows.
 - `links`: `id`, `open`, `title` of the articles to see also.
 
 ## Helpers
