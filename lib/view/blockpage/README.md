@@ -38,7 +38,8 @@ False means that this body is not sound or too long; `blockpage_close` still wri
 - A **folded** block is its `line` and, with an address, *Open*. It needs no document.
 - A **quiet** block with nothing to show is not drawn; the last line names it: "Nothing now: Close the night, Please read." A source that failed or is
   denied is not nothing.
-- **All sources denied**: the title and who can give access, folded or not. No foot, no "New", no line, no name of a source and no count goes out.
+- **All sources denied**: the title and who can give access, folded or not. No foot, no "New", no line, no *Open*, no
+  path of a source and no count goes out. Without its document it is "Close the night: you do not have access to this."
 - The title, the foot and the line are data (`/b12/_title`, `_foot`, `_line`, `_open`), so other words leave the page as it is.
   `fresh` puts "New" behind the title. `self_titled` leaves the title to the document. Every block but the first has a line above it.
 - Pictures are counted over the whole page: `SCREENFRAME_PICTURES_MAX`.

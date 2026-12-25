@@ -309,6 +309,20 @@ static void t_a_denied_block_says_only_its_title_and_who_can_open_it(ctest_t *te
     }
 }
 
+static void t_a_denied_line_without_a_document_says_nothing_of_it(ctest_t *test) {
+    static const screenframe_source denied[] = {{.name = {"Marked source", 13}, .state = SCREENFRAME_DENIED}};
+    blockpage_kit *kit = test_denied(true);
+    kit->blocks[0].folded = true;
+    kit->blocks[0].line = test_str("Two nights");
+    kit->documents[1] = NULL;
+    kit->blocks[1].sources = denied;
+    kit->blocks[1].source_count = 1;
+    CHECK(test, blockpage_kit_write(kit));
+    CHECK_EQ_STR(test, blockpage_kit_words(kit, "b2/_line"), "Coming nights: you do not have access to this.");
+    CHECK_EQ_STR(test, blockpage_kit_children(kit, "_b2"), "_b2__rule _b2__line");
+    CHECK(test, !blockpage_kit_shows(kit, "arked"));
+}
+
 static void t_only_paths_of_the_document_get_its_key(ctest_t *test) {
     static const char parts[] =
         "{\"id\":\"root\",\"component\":\"Column\",\"children\":{\"path\":\"/nights/rows\",\"componentId\":\"night\"}},"
@@ -338,4 +352,5 @@ CTEST_SUITE("blockpage", {"a_page_of_twelve_blocks_holds_every_name_once", t_a_p
             {"a_quiet_block_with_nothing_is_named_in_the_last_line", t_a_quiet_block_with_nothing_is_named_in_the_last_line},
             {"a_state_is_said_in_the_block", t_a_state_is_said_in_the_block},
             {"a_denied_block_says_only_its_title_and_who_can_open_it", t_a_denied_block_says_only_its_title_and_who_can_open_it},
+            {"a_denied_line_without_a_document_says_nothing_of_it", t_a_denied_line_without_a_document_says_nothing_of_it},
             {"only_paths_of_the_document_get_its_key", t_only_paths_of_the_document_get_its_key})

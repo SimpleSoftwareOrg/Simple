@@ -81,13 +81,13 @@ static screenframe_page block_view(const blockpage_work *work) {
 
 bool blockpage_block_denied(const blockpage_work *work) {
     screenframe_page view = block_view(work);
-    return block_sources_sound(work->block) && frame_all_denied(&view);
+    return view.sources != NULL && view.source_count <= SCREENDOC_SOURCES_MAX && frame_all_denied(&view);
 }
 
 bool blockpage_block_sound(const blockpage_work *work) {
     const blockpage_block *block = work->block;
     if (work->piece.title_bytes == 0) return false;
-    return block->folded ? blockpage_says(block->line) || blockpage_block_denied(work) : block_sources_sound(block);
+    return block->folded && !blockpage_block_denied(work) ? blockpage_says(block->line) : block_sources_sound(block);
 }
 
 static void block_begin(blockpage_work *work) {
@@ -146,14 +146,15 @@ static void block_line_parts(blockpage_work *work, bool open) {
 }
 
 bool blockpage_line(blockpage_work *work, const char *why) {
-    bool open = work->piece.title_bytes > 0 && blockpage_address_sound(work->block->open);
+    bool denied = blockpage_block_denied(work);
+    bool open = !denied && work->piece.title_bytes > 0 && blockpage_address_sound(work->block->open);
     blockpage_work_again(work);
     memset(work->piece.shown, 0, sizeof work->piece.shown);
     work->piece.line = true;
     work->piece.quiet = false;
     work->piece.nothing = false;
     block_line_parts(work, open);
-    blockpage_line_data(work, block_why(work, why), open);
+    blockpage_line_data(work, block_why(work, denied ? "you do not have access to this." : why), open);
     if (!blockpage_weigh_parts(work) || !blockpage_weigh_data(work, 1 + work->key.len)) return false;
     blockpage_weigh_name(work);
     work->piece.all.cost[BLOCKPAGE_DRAWN] = work->piece.all.cost[BLOCKPAGE_COMPONENTS];
