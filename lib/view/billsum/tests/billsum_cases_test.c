@@ -15,6 +15,10 @@ typedef struct case_numbers {
     int64_t values[NUMBERS];
 } case_numbers;
 
+static case_numbers g_input;
+static case_numbers g_wanted;
+static case_numbers g_got;
+
 typedef void (*case_runner)(const case_numbers *input, case_numbers *output);
 
 typedef struct case_row {
@@ -105,24 +109,26 @@ static bool same_numbers(const case_numbers *left, const case_numbers *right) {
            memcmp(left->values, right->values, left->count * sizeof left->values[0]) == 0;
 }
 
+static bool runs_right(const char *word) {
+    for (uint32_t index = 0; index < RUNNERS; index++) {
+        if (strcmp(word, runners[index].word) != 0) continue;
+        g_got = (case_numbers){0};
+        runners[index].run(&g_input, &g_got);
+        return same_numbers(&g_got, &g_wanted);
+    }
+    return false;
+}
+
 static const char *run_case(const char *text, bool *right) {
     char word[WORD_BYTES] = {0};
-    case_numbers input = {0};
-    case_numbers wanted = {0};
     size_t length = strcspn(text, "\t");
     *right = false;
     if (length >= WORD_BYTES || text[length] == '\0') return NULL;
     memcpy(word, text, length);
-    text = read_numbers(text + length + 1, &input);
+    text = read_numbers(text + length + 1, &g_input);
     if (text == NULL) return NULL;
-    text = read_numbers(text, &wanted);
-    if (text == NULL) return NULL;
-    for (uint32_t index = 0; index < RUNNERS; index++) {
-        case_numbers got = {0};
-        if (strcmp(word, runners[index].word) != 0) continue;
-        runners[index].run(&input, &got);
-        *right = same_numbers(&got, &wanted);
-    }
+    text = read_numbers(text, &g_wanted);
+    if (text != NULL) *right = runs_right(word);
     return text;
 }
 
