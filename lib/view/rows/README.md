@@ -78,7 +78,7 @@ and compared with the masked cell (rule 1 for `postool` and `caltool`, rule 2 fo
 
 `rows` is the builder. Its fields: `bytes` (where cells are written), `capacity` (the bytes it may use), `used`
 (bytes written or counted so far), `data` (data cells are written, "Rows as data"), `shown` (rendered bytes so far), `column` (rendered bytes of the current line),
-`rows` (rows begun), `counting` (count only, write nothing), `overflow` (sticky), `flat` (the reply is written flat,
+`page` (set only while a data answer is made, "A read for a page"), `rows` (rows begun), `counting` (count only, write nothing), `overflow` (sticky), `flat` (the reply is written flat,
 below), `reserved` (0). Every cell is all or nothing: a cell that does not fit in `capacity` is not written,
 `overflow` is set, and every later cell writes nothing. A text or literal above 65,535 bytes, a text with a NULL
 pointer and a length, a builder in filling mode without bytes, and a row past 65,535 rows set `overflow` too. A NULL
@@ -162,7 +162,7 @@ ev_commit(out);
 the fixed part: `conn`, `is_error` (0 or 1), `rows`, `bytes`, `overflow` 0, and returns the byte count. `rows_fill`
 runs the counting pass again to learn the form, then runs `fill` on a builder over the reserved tail with exactly that
 capacity. `fill` must be deterministic over its subject (a view is pure, so it is). Nothing is allocated; the builder
-is 32 bytes on the stack.
+is 40 bytes on the stack.
 
 ### The flat form
 
@@ -245,7 +245,7 @@ must tell them: otherwise the table is not sound. `rows_table_told` says whether
 class; that is the caller's work.
 
 - **Data cells.** `rows_text_data`, `rows_unsigned_data`, `rows_signed_data` and `rows_cents_data` write what a screen needs and the text does not show: an id, a hash, the
-  address of a picture. They do nothing unless the builder has `data` set, and only `rows_collect` sets it. So a text reply and its stored
+  address of a picture. They do nothing unless the builder has `data` set, and only `rows_collect` and a read for a page set it. So a text reply and its stored
   event are byte for byte what they were. `rows_render` refuses a tail that holds one (tags 9 to 12, laid out as text, unsigned, signed and cents).
 - **`rows_collect`** runs the fill once into the caller's bytes. It never takes the flat form, which has no cells: what does not fit in
   the capacity, or in 65,488 bytes, is refused whole. A read with many rows stops by itself, as for its 24,000-byte budget.
@@ -292,6 +292,33 @@ class; that is the caller's work.
   column and row the bytes are those of `rows_data_write`. `rows_bound_misses` says whether a column was asked for that its class leaves out.
 - `rows_data_write` returns false when there is no room or a switch holds text. Then the JSON must be thrown away.
 - `rows_data_text` gives the bytes as they are stored, before mask and cleaner. A filter compares these.
+
+### A read for a page (data mode)
+
+One read has two answers: the text for Claude and data for a page. Bit 62 of the call's `conn` (`ROWS_LOOK_BIT`, `rows_looked`) asks for data. The
+view gives both in one `rows_reply`:
+
+| Member | Is |
+|---|---|
+| `fill` | the text, as before; nothing here changes it |
+| `fill_data` | the same subject as data cells, written by hand beside the text; it is never made from the text, because a text uses one key for many meanings |
+| `table` | the columns and lists of `fill_data` |
+
+A view that has `fill_data` calls `rows_prepare` as before and then `rows_fill_asked(&reply, &fixed, tail)` in place of `rows_fill`. `rows_fill` writes
+nothing (a tail of zeros) for a reply that has `fill_data`, so a view that forgets the change is found by its first test, in text too.
+
+| Asked for data | `rows_prepare` | The page |
+|---|---|---|
+| `fill_data` is there | the data; at most 65,488 bytes, never flat; above that `overflow` | shows it |
+| `fill_data` is NULL | one zero byte, `is_error` 1, also when the view still calls `rows_fill` | `rows_look_why` gives "not on a page yet" |
+| the reply is a refusal (`is_error`) | no byte, `is_error` 1: words of a refusal never reach a page | says in its own words that it could not be read |
+| no sound table, or more than 64 lists | `overflow` | could not be read |
+
+- **At most 40 rows** (`ROWS_PAGE_ROWS`) of the outer shape, and of every list in each row around it. The builder stops by itself: row 41 and all
+  that lies in it is not written, and one rest row says how many are missing. The fill writes all its rows and does not count.
+- `rows_rest` in a data fill adds to that number, for rows the view never looked at. A rest is told up to 4,294,967,295.
+- **Refused as a whole** (`overflow`), because something would be lost in silence: a literal or a pad, a row or a rest of a shape the table does not know, a
+  cell before the first row, `rows_restore`.
 
 **Closed reads.** `rows_sources_check` says whether the sources of an application may be used, and otherwise which entry is wrong. The start and a
 test call it.
@@ -342,6 +369,7 @@ Lines are the view's functions, from signature to closing brace; fixtures, oracl
 | `rows_collect_test.c` | the reply's bytes with and without data cells in the fill are equal; the data cells' wire form; no width; refused by `rows_render`; capacity, the 65,488-byte end, no flat form |
 | `rows_columns_test.c` | which tables are sound: names, keys, kinds, label, rank and class, one place for each shape, three levels, no circle |
 | `rows_kinds_test.c` | kinds 5 to 11 there and back, negative cents, the bytes of signed and money cells, never in a text reply; a cell of the wrong form; the largest number; minutes of a clock; links; the caller's words for a number |
+| `rows_look_test.c` | one read in both modes, what only the text says is nowhere in the data; bit 62 alone; not on a page yet; a refusal; 40 rows and 41, also in lists; what a data fill may not do; 64 lists and 65; 65,488 bytes and one more |
 | `rows_data_test.c` | the JSON of nested rows, empty lists, unknown rows and keys, masked words, exact numbers and their limit, switches, the cleaner and the kinds it gets, masks in every kind, the mark for a broken cell, nothing without a cleaner, the first of two cells, an inner row alone, every cut of a tail, no room |
 | `rows_closed_test.c` | a closed tool closes all its reads but one; similar names stay open; the first fault among sources; every broken or missing list closes all |
 | `rows_rest_test.c` | a shortened list says how many are missing, in one row and in all, and never in a text reply; what a table does not name is found, what it leaves out on purpose is not |

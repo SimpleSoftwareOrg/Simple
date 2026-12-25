@@ -3,7 +3,7 @@
 #include "lib/view/rows/rows.h"
 #include "lib/view/rows/src/rows_internal.h"
 
-static uint64_t rows_load_le(const unsigned char *place, uint32_t width) {
+uint64_t rows_load_le(const unsigned char *place, uint32_t width) {
     uint64_t value = 0;
     for (uint32_t position = width; position > 0; position--) value = (value << 8u) | place[position - 1];
     return value;

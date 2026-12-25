@@ -2,16 +2,40 @@ load("@gate//rules:c.bzl", "c_library", "c_test")
 
 c_library(
     name = "face",
-    srcs = ["src/face_words.c"],
-    headers = ["face_words.h"],
+    srcs = [
+        "src/face_argument.c",
+        "src/face_book.c",
+        "src/face_look.c",
+        "src/face_source.c",
+        "src/face_state.c",
+        "src/face_text.c",
+        "src/face_words.c",
+    ],
+    headers = [
+        "face.h",
+        "face_words.h",
+        "src/face_internal.h",
+    ],
     deps = [
         "//lib/fmt/eutime:eutime",
-        "//lib/view/rows:rows",
+        "//lib/fmt/jdom:jdom",
+        "//lib/fmt/jutf8:jutf8",
         "//lib/view/words:words",
     ],
-    exported_deps = ["//lib/base/core:core"],
+    exported_deps = [
+        "//lib/base/core:core",
+        "//lib/view/rows:rows",
+    ],
     visibility = ["PUBLIC"],
 )
+
+c_test(name = "face_look_test", srcs = ["tests/face_look_test.c"], deps = [":face"])
+
+c_test(name = "face_book_test", srcs = ["tests/face_book_test.c"], deps = [":face"])
+
+c_test(name = "face_source_test", srcs = ["tests/face_source_test.c"], deps = [":face"])
+
+c_test(name = "face_state_test", srcs = ["tests/face_state_test.c"], deps = [":face"])
 
 c_test(name = "face_words_test", srcs = ["tests/face_words_test.c"], deps = [":face", "//lib/fmt/eutime:eutime", "//lib/view/rows:rows"])
 

@@ -20,7 +20,7 @@ static const face_deed book_void = {.action = "cash.void", .verb = "Take back", 
                                     .danger = FACE_ASKED_WITH_CARE, .twice = FACE_REFUSED, .finish = FACE_AT_ONCE, .proof_read = "cash.list",
                                     .fixed = {{"entry_id", "id"}}, .proof_arguments = {{"entry_id", "id"}},
                                     .proof_columns = {"direction", "amount", "counterparty", "state"}, .field_count = 1, .served = 1};
-static const face_deed book_never = {.action = "cash.erase", .danger = FACE_NEVER, .never_reason = "Nothing in the cash book is erased."};
+static const face_deed book_never = {.action = "cash.erase", .danger = FACE_NOT_OFFERED, .never_reason = "Nothing in the cash book is erased."};
 static const face_deed book_unserved = {.action = "cash.add", .verb = "Enter", .ask = "Add 20 euro for ice to the cash book.",
                                         .danger = FACE_ASKED_WITH_CARE, .twice = FACE_BOOKS_TWICE, .finish = FACE_AT_ONCE, .numbered = 1};
 static const face_deed_action book_actions[] = {

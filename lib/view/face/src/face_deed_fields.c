@@ -34,7 +34,7 @@ static bool field_chooses(const face_field *field) {
 }
 
 static bool field_choices_shaped(const face_field *field) {
-    if (field->choice_count > FACE_CHOICES_MAX || (field->choices == NULL) != (field->choice_count == 0)) return false;
+    if (field->choice_count > FACE_FIELD_CHOICES_MAX || (field->choices == NULL) != (field->choice_count == 0)) return false;
     if (field_chooses(field) != (field->choice_count > 0)) return false;
     for (uint32_t index = 0; index < field->choice_count; index++) {
         if (deed_letters(field->choices[index].sent) == 0 || deed_letters(field->choices[index].shown) == 0) return false;

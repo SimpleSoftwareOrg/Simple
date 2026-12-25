@@ -10,7 +10,7 @@
 enum {
     FACE_FIELDS_MAX = 64,
     FACE_FIELDS_SEEN_MAX = 14,
-    FACE_CHOICES_MAX = 16,
+    FACE_FIELD_CHOICES_MAX = 16,
     FACE_VERB_LETTERS = 24,
     FACE_HINT_LETTERS = 80,
     FACE_FIXED = 4,
@@ -19,7 +19,7 @@ enum {
     FACE_RAISES = 2
 };
 
-typedef enum { FACE_DONE_AT_ONCE = 0, FACE_ASKED_ONCE = 1, FACE_ASKED_WITH_CARE = 2, FACE_TYPED_FIRST = 3, FACE_NEVER = 4 } face_danger;
+typedef enum { FACE_DONE_AT_ONCE = 0, FACE_ASKED_ONCE = 1, FACE_ASKED_WITH_CARE = 2, FACE_TYPED_FIRST = 3, FACE_NOT_OFFERED = 4 } face_danger;
 typedef enum { FACE_HARMLESS = 1, FACE_REFUSED = 2, FACE_BOOKS_TWICE = 3 } face_twice;
 typedef enum { FACE_AT_ONCE = 1, FACE_REQUESTED = 2 } face_finish;
 typedef enum { FACE_OPTIONAL = 0, FACE_REQUIRED = 1, FACE_REQUIRED_WHEN_NEW = 2 } face_required;

@@ -77,7 +77,7 @@ static void t_the_danger_of_each_action_is_the_one_written_here(ctest_t *test) {
         CHECK(test, deed != NULL);
         if (deed == NULL) continue;
         CHECK_EQ_U64(test, deed->danger, deeds_levels[index].danger);
-        if (deed->danger == FACE_NEVER) never++;
+        if (deed->danger == FACE_NOT_OFFERED) never++;
     }
     CHECK_EQ_U64(test, never, DEEDS_NEVER);
 }
@@ -102,7 +102,7 @@ static bool deeds_ask_is_whole(const char *ask) {
 static void t_without_a_button_a_whole_sentence_says_how_to_ask(ctest_t *test) {
     for (size_t index = 0; index < CLUB_DEEDS_REST; index++) {
         const face_deed *deed = &club_deeds_rest[index];
-        if (deed->danger == FACE_NEVER || deed->served != 0) continue;
+        if (deed->danger == FACE_NOT_OFFERED || deed->served != 0) continue;
         CHECK(test, deeds_ask_is_whole(deed->ask));
         if (!deeds_ask_is_whole(deed->ask)) CHECK_EQ_STR(test, deed->ask, deed->action);
     }

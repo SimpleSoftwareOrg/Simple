@@ -29,6 +29,8 @@ enum {
     ROWS_LEVELS_MAX = 3,
     ROWS_DIGITS_BYTES = 24,
     ROWS_SHAPE_REST = 65535,
+    ROWS_LOOK_BIT = 62,
+    ROWS_PAGE_ROWS = 40,
     ROWS_BOUND_WORDS = 2,
     ROWS_BOUND_COLUMNS = 128,
     ROWS_BOUND_ROWS = 64
@@ -68,6 +70,8 @@ typedef enum {
     ROWS_CLASS_SIGNIN = 9
 } rows_column_class;
 
+typedef struct rows_page rows_page;
+
 typedef struct rows {
     unsigned char *bytes;
     uint32_t capacity;
@@ -80,6 +84,7 @@ typedef struct rows {
     bool flat;
     bool data;
     uint8_t reserved[2];
+    rows_page *page;
 } rows;
 
 typedef void (*rows_fill_fn)(rows *builder, const void *subject);
@@ -89,6 +94,8 @@ typedef struct rows_reply {
     const void *subject;
     uint8_t is_error;
     uint8_t reserved[7];
+    rows_fill_fn fill_data;
+    const struct rows_table *table;
 } rows_reply;
 
 typedef struct rows_field {
@@ -198,6 +205,9 @@ void rows_restore(rows *builder, const rows *mark);
 
 uint32_t rows_prepare(const rows_reply *reply, uint64_t conn, call_reply *fixed);
 void rows_fill(const rows_reply *reply, unsigned char *tail, uint32_t bytes);
+void rows_fill_asked(const rows_reply *reply, const call_reply *fixed, unsigned char *tail);
+bool rows_looked(uint64_t conn);
+const char *rows_look_why(const call_reply *fixed);
 rows_render_rc rows_render(const unsigned char *tail, uint32_t bytes, core_buf_t *text);
 
 void rows_text_data(rows *builder, uint8_t key, core_str_t text);

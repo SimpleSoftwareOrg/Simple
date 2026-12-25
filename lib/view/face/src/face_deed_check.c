@@ -43,7 +43,7 @@ static bool deed_listed(const face_deed_names *names, const char *action) {
 }
 
 static bool deed_is_never(const deed_work *work) {
-    return work->deed->danger == FACE_NEVER;
+    return work->deed->danger == FACE_NOT_OFFERED;
 }
 
 static bool deed_is_open(const deed_work *work) {
@@ -69,7 +69,7 @@ static bool deed_never_has_reason(const deed_work *work) {
 
 static bool deed_shaped(const deed_work *work) {
     const face_deed *deed = work->deed;
-    if (deed->danger > FACE_NEVER) return false;
+    if (deed->danger > FACE_NOT_OFFERED) return false;
     if (deed_is_never(work)) return deed->served == 0;
     if (deed_letters(deed->verb) == 0 || deed_letters(deed->verb) > FACE_VERB_LETTERS) return false;
     if (deed->twice < FACE_HARMLESS || deed->twice > FACE_BOOKS_TWICE) return false;
@@ -140,7 +140,7 @@ static bool deed_typed_when_grave(const deed_work *work) {
 static bool deed_undo_served(const deed_work *work) {
     if (work->deed->undo == NULL) return true;
     const face_deed *undo = face_deed_named(work->deeds, work->deed->undo);
-    return undo != NULL && undo->danger != FACE_NEVER && undo->served >= work->deed->served;
+    return undo != NULL && undo->danger != FACE_NOT_OFFERED && undo->served >= work->deed->served;
 }
 
 static bool deed_state_before(const deed_work *work) {

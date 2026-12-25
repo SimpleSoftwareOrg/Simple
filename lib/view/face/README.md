@@ -22,6 +22,46 @@ as `told` in `rows_words`, so that no view writes its own.
   years, a kind that is no number, no place.
 - The longest answer has 33 bytes, the smallest number of cents; there is room for 39.
 
+## Rows of looks (`face.h`)
+
+A **look** is a read that a page may ask. The application has one row for each read; `face_book_check` joins the rows with the declared actions and
+stops the build with a fault and the name it stands for.
+
+| Member | Is |
+|---|---|
+| `read` | `family.read` |
+| `thing` | the columns (`rows_table`); every column tells label, rank and class. NULL only with `text_safe`: then the read is shown as text |
+| `way` | `FACE_COLLECT` 1 or `FACE_CHAIN` 2; a chain has `first_module`, `start` (`FACE_ASKED` 0, `FACE_REQUEST` 1) and the event kinds to `follow` and to `drop` |
+| `class` | the trace: quiet 1 (nothing stored), noted 2 (counted without names), stored 3 (with its audit row), never 4 |
+| `reason` | for never: why, at most 120 bytes, for people. For the others NULL |
+| `arguments` | number, night, range, month, choice, pick, words, place, with the numbers 0 to 7 of `screendoc`'s kinds of arguments |
+| `text_safe` | the text of the read may be shown; first value no |
+
+| Rule | Fault |
+|---|---|
+| every declared action has exactly one row, a look or a deed | `FACE_ACTION_FORGOTTEN`, `FACE_ACTION_TWICE` |
+| never has a reason | `FACE_LOOK_REASON` |
+| a look names only an action that is marked read-only, a deed only another one | `FACE_LOOK_CHANGES`, `FACE_DEED_LOOKS` |
+| a row names a declared action | `FACE_LOOK_UNKNOWN`, `FACE_DEED_UNKNOWN` |
+| arguments, choices, limits and what is required agree with the action's schema | `FACE_ARGUMENT_STRANGE`, `_MISSING`, `_DIFFERS` |
+
+`maxLength`, `minimum`, `maximum` are compared when the schema has them. A boolean of the schema is a choice of `true` and `false`.
+
+## Sources of a block
+
+A `face_source` is one read of a block, at most three in a block. `from` takes the value of an argument from the first row of an **earlier** source: its own
+or a later one is refused (`FACE_SOURCE_LATER`). `only` keeps the one row whose `id` stands in the address, so the thing must have an `id`. Both
+stand here and not on the look, because one read serves several blocks and has one row.
+
+**Columns that leave the server.** A page's data hold the columns its document shows and those named in `also`, for a link or a button of the row; the
+rest is dropped by `lib/view/pagelook`. A name of `also` is a column of the row, or `list/column` for a list inside it. A wrong name stops the build
+(`FACE_SOURCE_COLUMN`).
+
+## Words of states
+
+`face_states` is one table for all pages: the word of the cell, what is shown (at most 40 bytes) and one of five tones: normal 1, needed 2, broken 3,
+proved 4, on its way 5. A word stands once, and the same shown words never have two tones. The table itself comes with the blocks.
+
 ## What a page may do: the row of an action (`face_deed.h`, target `deed`)
 
 An application has one `face_deed` for each action that changes something: the verb on its button, how dangerous it is, what a second press
@@ -32,7 +72,7 @@ fault with its action, its code and a sentence. The rows and the facts are the c
 | Code | Refused |
 |---|---|
 | `NO_ROW`, `TWO_ROWS`, `NOT_A_CHANGE` | an action that changes something without a row or with two; a row for anything else |
-| `NEVER_WITHOUT_REASON`, `NOT_SAID_HOW_TO_ASK` | danger 4 (`FACE_NEVER`) without its reason; no button and no sentence how to ask |
+| `NEVER_WITHOUT_REASON`, `NOT_SAID_HOW_TO_ASK` | danger 4 (`FACE_NOT_OFFERED`) without its reason; no button and no sentence how to ask |
 | `LOOK_CHANGES` | a look at an action that changes something |
 | `OLD_VALUE_UNSEEN` | a field that clears what is left out, without the column of its old value |
 | `BOOKS_WITHOUT_NUMBER`, `BOOKS_UNASKED` | what books twice without a form number, or without a question |
