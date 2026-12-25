@@ -38,16 +38,34 @@ static bool read_noted(verstore *store, core_str_t lines, bool all) {
     return core_str_split_once(line, core_str_from_cstr(" "), &number, NULL) && core_parse_u64(number, &store->noted);
 }
 
+static uint64_t begun(core_str_t torn) {
+    uint64_t number = 0;
+    size_t digits = 0;
+    while (digits < torn.len && core_parse_u64((core_str_t){torn.ptr, digits + 1u}, &number)) digits++;
+    return number;
+}
+
+static verstore_rc compare(verstore *store, core_str_t torn) {
+    const uint64_t number = store->book.number;
+    if (store->noted > number || begun(torn) > number) {
+        store->ready = false;
+        return VERSTORE_DAMAGED_TABLE;
+    }
+    return number - store->noted > 1u ? VERSTORE_DAMAGED_JOURNAL : VERSTORE_OK;
+}
+
 static verstore_rc tidy(verstore *store) {
     const ports_kfs_t files = store->files;
-    core_str_t window = {0};
+    core_str_t window = {store->work, 0};
     uint64_t from = 0;
-    const verstore_rc said = read_window(store, &from, &window);
+    verstore_rc said = read_window(store, &from, &window);
     const size_t end = line_start(window);
     store->noted = 0;
     if (said != VERSTORE_OK) return said;
     if (end == 0u && from > 0u) return VERSTORE_DAMAGED_JOURNAL;
     if (end > 0u && !read_noted(store, (core_str_t){window.ptr, end}, from == 0u)) return VERSTORE_DAMAGED_JOURNAL;
+    said = compare(store, (core_str_t){window.ptr + end, window.len - end});
+    if (said != VERSTORE_OK) return said;
     if (end < window.len && files.ops->truncate(files.ctx, journal_name(), from + end) != PORTS_KFS_OK) return VERSTORE_FAILED;
     store->tidy = true;
     return VERSTORE_OK;
@@ -68,12 +86,7 @@ static verstore_rc make_sure(verstore *store) {
 
 verstore_rc verstore_settle(verstore *store) {
     verstore_rc said = store->tidy ? VERSTORE_OK : tidy(store);
-    if (said != VERSTORE_OK) return said;
-    if (store->noted > store->book.number) {
-        store->ready = false;
-        return VERSTORE_DAMAGED_TABLE;
-    }
-    if (store->noted == store->book.number) return VERSTORE_OK;
+    if (said != VERSTORE_OK || store->noted == store->book.number) return said;
     said = make_sure(store);
     if (said == VERSTORE_OK) said = verstore_append(store, store->book.line, store->book.line_bytes);
     if (said == VERSTORE_OK) store->noted = store->book.number;
