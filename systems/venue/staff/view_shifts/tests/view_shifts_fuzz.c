@@ -201,6 +201,26 @@ static void check_kit(const fuzz_case *current) {
     require(text_agrees(current, shown, is_error));
 }
 
+static void check_rows(prng *source) {
+    static unsigned char place[ROWS_TAIL_MAX];
+    size_t scratch_bytes = 0;
+    rows_data data;
+    rows_place found;
+    uint32_t bytes = 0;
+    view_shifts_mine_read read = {.roster = vb_roster(), .calendar = vb_calendar(), .people = vb_people()};
+    read.scratch = (view_shifts_scratch *)vb_scratch(&scratch_bytes);
+    read.person = people_pool[draw(source, sizeof people_pool / sizeof people_pool[0])];
+    read.now_utc = now_pool[draw(source, sizeof now_pool / sizeof now_pool[0])];
+    read.rows = draw(source, ROWS_PAGE_ROWS + 1u);
+    read.from_night = night_pool[draw(source, sizeof night_pool / sizeof night_pool[0])];
+    read.to_night = read.from_night;
+    if (read.from_night >= 0 && read.from_night <= VIEW_SHIFTS_NIGHT_MAX) read.to_night += (int32_t)draw(source, 70u);
+    if (!view_shifts_mine_collect(&read, place, sizeof place, &bytes)) return;
+    require(read.person != 0u && read.rows != 0u);
+    require(rows_data_open(&data, place, bytes, &view_shifts_mine_table));
+    require(!rows_data_unnamed(&data, &found));
+}
+
 int LLVMFuzzerTestOneInput(const uint8_t *data, size_t size) {
     static fuzz_case current;
     prng source;
@@ -208,6 +228,7 @@ int LLVMFuzzerTestOneInput(const uint8_t *data, size_t size) {
     memcpy(&source.state, data + 28, 8);
     source.state |= 1u;
     build_state(&source);
+    check_rows(&source);
     start_case(&current, data, size);
     check_direct(&current);
     if (current.agree && (data[36] & 3u) == 0u) check_kit(&current);
