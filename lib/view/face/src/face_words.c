@@ -9,6 +9,7 @@
 
 enum { FACE_CENTS = 100, FACE_TEN = 10, FACE_GROUP = 3, FACE_DIGITS_MOST = 20, FACE_HOUR_MINUTES = 60, FACE_DAY_S = 86400, FACE_YEAR_BYTES = 4 };
 
+static const char face_digits[] = "0123456789";
 static const char face_minus[] = "\xE2\x88\x92";
 static const char face_euro_sign[] = "\xC2\xA0\xE2\x82\xAC";
 
@@ -17,7 +18,7 @@ static void face_put_grouped(core_buf_t *out, uint64_t value) {
     uint32_t count = 0;
     uint64_t rest = value;
     do {
-        reversed[count] = (char)('0' + rest % FACE_TEN);
+        reversed[count] = face_digits[rest % FACE_TEN];
         rest /= FACE_TEN;
         count++;
     } while (rest > 0);
@@ -29,8 +30,8 @@ static void face_put_grouped(core_buf_t *out, uint64_t value) {
 }
 
 static void face_put_pair(core_buf_t *out, uint64_t value) {
-    core_buf_put_char(out, (char)('0' + value / FACE_TEN % FACE_TEN));
-    core_buf_put_char(out, (char)('0' + value % FACE_TEN));
+    core_buf_put_char(out, face_digits[value / FACE_TEN % FACE_TEN]);
+    core_buf_put_char(out, face_digits[value % FACE_TEN]);
 }
 
 static uint64_t face_put_sign(core_buf_t *out, int64_t value) {
