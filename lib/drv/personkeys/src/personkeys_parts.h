@@ -16,10 +16,18 @@ const personkeys_row *personkeys_find(const personkeys *store, personkeys_owner 
 bool personkeys_full(const personkeys *store, uint8_t sort);
 personkeys_row *personkeys_insert(personkeys *store, size_t place, personkeys_owner owner);
 void personkeys_drop(personkeys *store, size_t place);
-personkeys_rc personkeys_bury(personkeys *store, personkeys_owner owner);
+personkeys_rc personkeys_bury(personkeys *store, personkeys_owner owner, uint32_t day);
+
+uint32_t personkeys_day(uint64_t now_seconds);
+bool personkeys_waits(const personkeys_row *row);
+bool personkeys_passed(const personkeys *store, personkeys_owner owner);
+void personkeys_forget_due(personkeys *store, uint64_t now_seconds);
+void personkeys_forget_unlisted(personkeys *store, size_t listed);
+uint32_t personkeys_erased(const personkeys *store);
 
 bool personkeys_draw(const personkeys *store, uint8_t *bytes, size_t length);
 bool personkeys_owner_ok(personkeys_owner owner);
+personkeys_owner personkeys_owner_of(const uint8_t bytes[PERSONKEYS_ID_BYTES]);
 
 personkeys_rc personkeys_book_load(personkeys *store);
 personkeys_rc personkeys_list_load(personkeys *store, size_t *count);
@@ -27,7 +35,7 @@ bool personkeys_book_save(personkeys *store);
 personkeys_rc personkeys_settle(personkeys *store);
 size_t personkeys_list_fill(personkeys *store);
 
-bool personkeys_book_sound(const personkeys *store);
-bool personkeys_list_sound(const personkeys *store, size_t count);
+bool personkeys_book_sound(const personkeys *store, bool old_form);
+bool personkeys_list_sound(const personkeys *store, size_t count, bool old_form);
 
 #endif

@@ -44,13 +44,14 @@ static bool made_with(size_t people, size_t invitations, size_t waiting) {
     memcpy(book, image.book, image.book_bytes);
     size_t rows = rows_add(1, PERSONSEAL_OF_PERSON, people);
     rows = rows_add(rows, PERSONSEAL_OF_INVITATION, invitations);
+    number_put(book + PERSONKEYS_KIT_LAST_PLACE, (waiting * STEP) & UINT32_MAX);
     return book_put(rows_add(rows, PERSONSEAL_OF_WAITING, waiting));
 }
 
 static void check_full(ctest_t *test, personkeys_owner owner) {
     personkeys *store = personkeys_kit_store();
-    CHECK_EQ_I64(test, personkeys_make(store, owner), PERSONKEYS_E_FULL);
-    CHECK_EQ_I64(test, personkeys_destroy(store, owner), PERSONKEYS_E_FULL);
+    CHECK_EQ_I64(test, personkeys_make(store, owner, PERSONKEYS_KIT_NOW), PERSONKEYS_E_FULL);
+    CHECK_EQ_I64(test, personkeys_destroy(store, owner, PERSONKEYS_KIT_NOW), PERSONKEYS_E_FULL);
     CHECK_EQ_I64(test, personkeys_change(store, owner), PERSONKEYS_WRONG_KEY);
 }
 
@@ -58,13 +59,13 @@ static void t_the_last_number(ctest_t *test) {
     personkeys *store = personkeys_kit_store();
     CHECK(test, made_with(PERSONKEYS_NUMBERS - 1, 3, PERSONKEYS_NUMBERS));
     CHECK_EQ_I64(test, personkeys_kit_restart(), PERSONKEYS_OK);
-    CHECK_EQ_I64(test, personkeys_make(store, personkeys_kit_person(5)), PERSONKEYS_OK);
+    CHECK_EQ_I64(test, personkeys_make(store, personkeys_kit_person(5), PERSONKEYS_KIT_NOW), PERSONKEYS_OK);
     check_full(test, personkeys_kit_person(6));
-    CHECK_EQ_I64(test, personkeys_make(store, personkeys_kit_invitation(6)), PERSONKEYS_OK);
+    CHECK_EQ_I64(test, personkeys_make(store, personkeys_kit_invitation(6), PERSONKEYS_KIT_NOW), PERSONKEYS_OK);
     check_full(test, personkeys_kit_waiting(UINT32_MAX));
-    CHECK_EQ_I64(test, personkeys_destroy(store, personkeys_kit_person(5)), PERSONKEYS_OK);
+    CHECK_EQ_I64(test, personkeys_destroy(store, personkeys_kit_person(5), PERSONKEYS_KIT_NOW), PERSONKEYS_OK);
     check_full(test, personkeys_kit_person(6));
-    CHECK_EQ_I64(test, personkeys_make(store, personkeys_kit_person(STEP)), PERSONKEYS_HELD);
+    CHECK_EQ_I64(test, personkeys_make(store, personkeys_kit_person(STEP), PERSONKEYS_KIT_NOW), PERSONKEYS_HELD);
 }
 
 static void t_a_full_store(ctest_t *test) {
@@ -76,10 +77,10 @@ static void t_a_full_store(ctest_t *test) {
     CHECK_EQ_I64(test, personkeys_kit_seal(personkeys_kit_person(STEP), PERSONSEAL_NAME, ada_name, &first), PERSONKEYS_OK);
     CHECK_EQ_I64(test, personkeys_kit_seal(personkeys_kit_waiting(LAST_NUMBER), PERSONSEAL_NAME, ada_name, &last), PERSONKEYS_OK);
     CHECK_EQ_I64(test, personkeys_change(store, personkeys_kit_waiting(LAST_NUMBER)), PERSONKEYS_OK);
-    CHECK_EQ_I64(test, personkeys_destroy(store, personkeys_kit_person(STEP)), PERSONKEYS_OK);
+    CHECK_EQ_I64(test, personkeys_destroy(store, personkeys_kit_person(STEP), PERSONKEYS_KIT_NOW), PERSONKEYS_OK);
     check_full(test, personkeys_kit_person(1));
     check_full(test, personkeys_kit_invitation(1));
-    check_full(test, personkeys_kit_waiting(1));
+    check_full(test, personkeys_kit_waiting(LAST_NUMBER + 1));
     CHECK_EQ_I64(test, personkeys_kit_restart(), PERSONKEYS_OK);
     CHECK_EQ_I64(test, personkeys_kit_open(&first), PERSONKEYS_ERASED);
     CHECK(test, personkeys_kit_reads(&last, ada_name));
@@ -97,7 +98,7 @@ static void t_too_many(ctest_t *test) {
 }
 
 static size_t list_all(void) {
-    static const char words[] = "peopleg1";
+    static const char words[] = "peopleg2";
     size_t count = 0;
     memset(list, 0, sizeof list);
     memcpy(list + PERSONSEAL_KEY_BYTES, words, PERSONKEYS_WORDS_BYTES);
@@ -110,6 +111,7 @@ static size_t list_all(void) {
         }
     }
     number_put(list + COUNT_PLACE, count & UINT32_MAX);
+    number_put(list + PERSONKEYS_KIT_LAST_PLACE, LAST_NUMBER);
     size_t length = PERSONKEYS_KIT_HEAD_BYTES + count * sizeof(personkeys_gone);
     personkeys_kit_sum(list, length);
     return length;
@@ -120,22 +122,38 @@ static void t_everybody_erased(ctest_t *test) {
     CHECK(test, made_with(PERSONKEYS_NUMBERS, PERSONKEYS_NUMBERS, 0));
     CHECK(test, personkeys_kit_put_list(list, length));
     CHECK_EQ_I64(test, personkeys_kit_restart(), PERSONKEYS_OK);
-    CHECK_EQ_U64(test, personkeys_erasures(personkeys_kit_store()), PERSONKEYS_GONE_MOST);
-    check_full(test, personkeys_kit_waiting(1));
-    CHECK_EQ_I64(test, personkeys_make(personkeys_kit_store(), personkeys_kit_waiting(LAST_NUMBER)), PERSONKEYS_ERASED);
+    CHECK_EQ_U64(test, personkeys_erasures(personkeys_kit_store()), 2u * PERSONKEYS_NUMBERS + LAST_NUMBER);
+    check_full(test, personkeys_kit_waiting(LAST_NUMBER + 1));
+    CHECK_EQ_I64(test, personkeys_make(personkeys_kit_store(), personkeys_kit_waiting(LAST_NUMBER), PERSONKEYS_KIT_NOW), PERSONKEYS_ERASED);
     CHECK(test, personkeys_kit_put_list(list, length + sizeof(personkeys_gone)));
     CHECK_EQ_I64(test, personkeys_kit_restart(), PERSONKEYS_E_LIST);
 }
 
+static void t_places_come_free(ctest_t *test) {
+    personkeys *store = personkeys_kit_store();
+    uint64_t limit = PERSONKEYS_KIT_NOW + (uint64_t)PERSONKEYS_KEPT_DAYS * PERSONKEYS_KIT_DAY;
+    size_t length = list_all();
+    CHECK(test, made_with(PERSONKEYS_NUMBERS, PERSONKEYS_NUMBERS, 0) && personkeys_kit_put_list(list, length));
+    CHECK_EQ_I64(test, personkeys_kit_restart(), PERSONKEYS_OK);
+    check_full(test, personkeys_kit_waiting(LAST_NUMBER + 1));
+    CHECK_EQ_I64(test, personkeys_make(store, personkeys_kit_waiting(LAST_NUMBER + 1), limit - 1u), PERSONKEYS_E_FULL);
+    CHECK_EQ_I64(test, personkeys_make(store, personkeys_kit_waiting(LAST_NUMBER + 1), limit), PERSONKEYS_OK);
+    CHECK_EQ_I64(test, personkeys_make(store, personkeys_kit_waiting(LAST_NUMBER), limit), PERSONKEYS_ERASED);
+    check_full(test, personkeys_kit_person(1));
+    CHECK_EQ_I64(test, personkeys_kit_restart(), PERSONKEYS_OK);
+    CHECK_EQ_U64(test, store->count, PERSONKEYS_ROWS - PERSONKEYS_NUMBERS + 1u);
+}
+
 static void t_more_than_fit(ctest_t *test) {
     size_t length = list_all();
-    CHECK(test, personkeys_kit_fresh() && personkeys_make(personkeys_kit_store(), personkeys_kit_person(1)) == PERSONKEYS_OK);
+    CHECK(test, personkeys_kit_fresh() && personkeys_make(personkeys_kit_store(), personkeys_kit_person(1), PERSONKEYS_KIT_NOW) == PERSONKEYS_OK);
     CHECK(test, personkeys_kit_put_list(list, length));
     CHECK_EQ_I64(test, personkeys_kit_restart(), PERSONKEYS_E_FULL);
-    CHECK_EQ_I64(test, personkeys_make(personkeys_kit_store(), personkeys_kit_person(1)), PERSONKEYS_E_SHUT);
+    CHECK_EQ_I64(test, personkeys_make(personkeys_kit_store(), personkeys_kit_person(1), PERSONKEYS_KIT_NOW), PERSONKEYS_E_SHUT);
 }
 
 CTEST_SUITE("personkeys_limit", {"the_number_after_the_last_is_refused", t_the_last_number},
             {"a_full_store_still_works", t_a_full_store}, {"a_store_with_too_many_rows_does_not_open", t_too_many},
             {"everybody_can_be_erased", t_everybody_erased},
+            {"places_of_waiting_keys_come_free", t_places_come_free},
             {"a_list_that_does_not_fit_the_store_keeps_it_shut", t_more_than_fit})

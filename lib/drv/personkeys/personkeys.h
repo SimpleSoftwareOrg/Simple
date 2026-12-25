@@ -17,7 +17,8 @@ enum {
     PERSONKEYS_GONE_MOST = PERSONKEYS_SORTS * PERSONKEYS_NUMBERS,
     PERSONKEYS_ROWS = PERSONKEYS_GONE_MOST + 1,
     PERSONKEYS_ID_BYTES = 5,
-    PERSONKEYS_WORDS_BYTES = 8
+    PERSONKEYS_WORDS_BYTES = 8,
+    PERSONKEYS_KEPT_DAYS = 30
 };
 
 typedef enum {
@@ -67,7 +68,7 @@ typedef struct personkeys_head {
     uint8_t sum[32];
     uint8_t words[PERSONKEYS_WORDS_BYTES];
     uint8_t count[4];
-    uint8_t spare[4];
+    uint8_t last_waiting[4];
 } personkeys_head;
 
 typedef struct personkeys_digest_key {
@@ -79,13 +80,14 @@ typedef struct personkeys_digest_key {
 typedef struct personkeys_row {
     uint8_t owner[PERSONKEYS_ID_BYTES];
     uint8_t versions;
-    uint8_t spare[2];
+    uint8_t day[2];
     uint8_t keys[PERSONKEYS_VERSIONS][PERSONSEAL_KEY_BYTES];
 } personkeys_row;
 
 typedef struct personkeys_gone {
     uint8_t owner[PERSONKEYS_ID_BYTES];
-    uint8_t spare[3];
+    uint8_t lives;
+    uint8_t day[2];
 } personkeys_gone;
 
 typedef struct personkeys_book {
@@ -103,6 +105,7 @@ typedef struct personkeys {
     personkeys_config config;
     size_t count;
     uint32_t erasures;
+    uint32_t last_waiting;
     bool open;
     bool settled;
     personkeys_book book;
@@ -112,16 +115,16 @@ typedef struct personkeys {
 personkeys_rc personkeys_start(personkeys *store, const personkeys_config *config);
 void personkeys_forget(personkeys *store);
 
-personkeys_rc personkeys_make(personkeys *store, personkeys_owner owner);
+personkeys_rc personkeys_make(personkeys *store, personkeys_owner owner, uint64_t now_seconds);
 personkeys_rc personkeys_change(personkeys *store, personkeys_owner owner);
-personkeys_rc personkeys_destroy(personkeys *store, personkeys_owner owner);
+personkeys_rc personkeys_destroy(personkeys *store, personkeys_owner owner, uint64_t now_seconds);
 uint32_t personkeys_erasures(const personkeys *store);
 
 personkeys_rc personkeys_seal(personkeys *store, personseal_label *label, core_str_t text, personseal_room *sealed);
 personkeys_rc personkeys_open(const personkeys *store, const personseal_label *label, core_str_t sealed, personseal_room *text);
 
 personkeys_rc personkeys_digests(personkeys *store, core_str_t address, personkeys_marks *marks);
-personkeys_rc personkeys_digest_begin(personkeys *store);
+personkeys_rc personkeys_digest_begin(personkeys *store, uint32_t lowest);
 personkeys_rc personkeys_digest_end(personkeys *store);
 
 _Static_assert(sizeof(personkeys_head) == 48, "a file begins with 48 bytes");
