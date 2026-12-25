@@ -114,6 +114,13 @@ static void t_r9_a_rule_without_a_check_is_not_checked(ctest_t *test) {
     CHECK_EQ_U64(test, row(APPRULES_SHOP_ONCE)->looked, 0);
 }
 
+static void t_a_broken_rule_is_told(ctest_t *test) {
+    CHECK(test, begin());
+    CHECK(test, see((shop_step){1, APPRULES_SHOP_OPENED, {5, 300}}));
+    CHECK(test, see((shop_step){2, APPRULES_SHOP_PAID, {5, 301}}));
+    CHECK_EQ_STR(test, apprules_word(row(APPRULES_SHOP_PAYMENTS)->state), "broken");
+}
+
 static void t_a_rule_that_never_looked_is_told(ctest_t *test) {
     CHECK(test, begin());
     CHECK(test, see((shop_step){1, APPRULES_SHOP_OPENED, {5, 300}}));
@@ -192,6 +199,7 @@ CTEST_SUITE("apprules_shop",
             {"the_first_broken_rule_is_kept_and_later_ones_are_counted", t_the_first_broken_rule_is_kept_and_later_ones_are_counted},
             {"a_broken_rule_stays_broken", t_a_broken_rule_stays_broken},
             {"r9_a_rule_without_a_check_is_not_checked", t_r9_a_rule_without_a_check_is_not_checked},
+            {"a_broken_rule_is_told", t_a_broken_rule_is_told},
             {"a_rule_that_never_looked_is_told", t_a_rule_that_never_looked_is_told},
             {"records_are_read_as_they_are_stored", t_records_are_read_as_they_are_stored},
             {"two_runs_over_the_same_records_give_the_same_answer", t_two_runs_over_the_same_records_give_the_same_answer})

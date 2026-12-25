@@ -5,6 +5,14 @@
 
 #include "lib/drv/verstore/src/verstore_parts.h"
 
+static verstore_rc settle_first(verstore *store) {
+    const bool has_table = store->book.file_bytes > 0u;
+    const verstore_rc said = verstore_settle(store);
+    if (!has_table && said != VERSTORE_OK) store->ready = false;
+    if (store->ready) return VERSTORE_OK;
+    return said == VERSTORE_DAMAGED_JOURNAL ? VERSTORE_DAMAGED_TABLE : said;
+}
+
 verstore_rc verstore_open(verstore *store, ports_kfs_t files) {
     verstore_rc said;
     memset(store, 0, sizeof *store);
@@ -14,8 +22,7 @@ verstore_rc verstore_open(verstore *store, ports_kfs_t files) {
     verstore_book_adopt(store);
     store->ready = true;
     for (size_t index = 0; index < store->book.count; index++) verstore_check(store, &store->book.versions[index]);
-    (void)verstore_settle(store);
-    return store->ready ? VERSTORE_OK : VERSTORE_DAMAGED_TABLE;
+    return settle_first(store);
 }
 
 core_str_t verstore_text(const verstore *store) {
@@ -25,13 +32,6 @@ core_str_t verstore_text(const verstore *store) {
 
 bool verstore_line_waits(const verstore *store) {
     return store->ready && (!store->tidy || store->noted != store->book.number);
-}
-
-static bool has_current(const verstore_book *book) {
-    for (size_t index = 0; index < book->count; index++) {
-        if (book->versions[index].role == VERSTORE_CURRENT) return true;
-    }
-    return false;
 }
 
 static verstore_rc check_versions(verstore *store) {
@@ -50,7 +50,8 @@ static verstore_rc prepare(verstore *store, const verstore_table *table) {
     store->next.number = store->book.number + 1u;
     store->next.count = table->count;
     if (table->count > 0u) memcpy(store->next.versions, table->versions, table->count * sizeof table->versions[0]);
-    if (has_current(&store->book) && !has_current(&store->next)) return VERSTORE_NO_CURRENT;
+    if (verstore_book_currents(&store->next) > 1u) return VERSTORE_ARGUMENT;
+    if (verstore_book_currents(&store->next) < verstore_book_currents(&store->book)) return VERSTORE_NO_CURRENT;
     return check_versions(store);
 }
 

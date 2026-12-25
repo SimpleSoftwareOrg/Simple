@@ -31,7 +31,9 @@ static const char knowhow_list_schema[] =
     "{\"type\":\"object\",\"properties\":{\"category\":{\"type\":\"integer\",\"minimum\":0,\"maximum\":255},\"tag\":{\"type\":"
     "\"string\",\"description\":\"Only articles with this tag, ignoring the case of A to Z.\"},\"stale\":{\"type\":\"boolean\","
     "\"default\":false,\"description\":\"Only the articles not checked for 180 days or more.\"},\"archived\":{\"type\":"
-    "\"boolean\",\"default\":false,\"description\":\"The archived articles instead of the ones in use.\"},\"offset\":{\"type\":"
+    "\"boolean\",\"default\":false,\"description\":\"The archived articles instead of the ones in use.\"},\"to_read\":{\"type\":"
+    "\"boolean\",\"default\":false,\"description\":\"Only required reading you have not marked read.\"},\"newest\":{\"type\":"
+    "\"boolean\",\"default\":false,\"description\":\"Newest change first instead of oldest article first.\"},\"offset\":{\"type\":"
     "\"integer\",\"minimum\":0,\"default\":0}},\"additionalProperties\":false}";
 
 static const char knowhow_search_schema[] =
@@ -88,8 +90,9 @@ const declare_tool knowhow_rows[KNOWHOW_TOOLS] = {
      .annotations = DECLARE_READ_ONLY},
     {.name = "create_knowhow_article",
      .title = "Create a know-how article",
-     .description = "Creates an article of the know-how base (how the venue does things) and gives it a number. Owners "
-                    "only. Each version's text is also stored for its history. Immediate.",
+     .description = "Creates an article of the know-how base (how the venue does things) and gives it a number. Staff and "
+                    "owners; an owners-only article needs an owner. Each version's text is also stored for its history. "
+                    "Immediate.",
      .schema = knowhow_create_schema},
     {.name = "update_knowhow_article",
      .title = "Update a know-how article",
@@ -104,9 +107,10 @@ const declare_tool knowhow_rows[KNOWHOW_TOOLS] = {
      .annotations = DECLARE_READ_ONLY},
     {.name = "list_knowhow_articles",
      .title = "List know-how articles",
-     .description = "Lists the articles you may read, oldest first: number | title | category | access | version | "
-                    "changed, flagged stale (not checked for 180 days), archived or required reading; by category, tag or "
-                    "staleness. Archived articles are listed only when asked for. Read-only.",
+     .description = "Lists the articles you may read, oldest first, or newest change first when asked: number | title | "
+                    "category | access | version | changed, flagged stale (not checked for 180 days), archived or required "
+                    "reading; by category, tag, staleness or what you still must read. Archived articles are listed only "
+                    "when asked for. Read-only.",
      .schema = knowhow_list_schema,
      .annotations = DECLARE_READ_ONLY},
     {.name = "search_knowhow",

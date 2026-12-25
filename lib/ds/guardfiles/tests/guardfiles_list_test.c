@@ -50,8 +50,8 @@ static void t_lines_that_cover_the_list_judge_it_too(ctest_t *test) {
 }
 
 static void t_a_new_list_leaves_nothing_known(ctest_t *test) {
-    const char *born = "a\tsealed\n";
-    const guardfiles_change both[] = {guardfiles_kit_change("a", "x\n", "y\n"), guardfiles_kit_change(GUARDFILES_KIT_LIST, NULL, born)};
+    const char *born = "a\tlines_shut\n";
+    const guardfiles_change both[] = {guardfiles_kit_change("a", "x\n", "x\ny\n"), guardfiles_kit_change(GUARDFILES_KIT_LIST, NULL, born)};
     CHECK_EQ_U64(test, guardfiles_kit_judge(NULL, both, 2), GUARDFILES_NOT_KNOWN);
     CHECK_EQ_U64(test, guardfiles_kit_answers[0], GUARDFILES_NOT_KNOWN);
     CHECK_EQ_U64(test, guardfiles_kit_answers[1], GUARDFILES_NOT_KNOWN);

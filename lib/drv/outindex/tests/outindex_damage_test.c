@@ -155,6 +155,29 @@ static void t_more_than_half_out_of_date_is_written_anew(ctest_t *test) {
     CHECK(test, outkit_finds(0, 5) && outkit_finds(0, 6) && outkit_finds(0, 7));
 }
 
+static bool write_anew_with_other_keys(void) {
+    const outindex_digest dropped = outkit_digest(6);
+    const size_t bytes = (size_t)(LIVE + 1) * OUTKIT_ROW_BYTES;
+    bool good = outindex_drop(outkit_index(0), &dropped, 1) == OUTINDEX_OK && outkit_add(0, 7) == OUTINDEX_OK;
+    for (uint32_t row = 101; row < STEPS_MOST && outkit_size("index") > bytes; row++) good = use(0, 5, HOUR + row) == OUTINDEX_OK && good;
+    return good && outkit_size("index") == bytes;
+}
+
+static void t_two_new_files_in_one_millisecond_are_two(ctest_t *test) {
+    CHECK(test, fill_to_the_half());
+    outkit_stop_clock();
+    const uint64_t before = outkit_now();
+    CHECK_EQ_I64(test, use(0, 5, HOUR + 100), OUTINDEX_OK);
+    CHECK_EQ_U64(test, outkit_size("index"), LIVE * OUTKIT_ROW_BYTES);
+    CHECK_EQ_I64(test, outkit_add(0, 6), OUTINDEX_OK);
+    CHECK_EQ_I64(test, look_again(1), OUTINDEX_OK);
+    CHECK(test, outkit_finds(1, 6));
+    CHECK(test, write_anew_with_other_keys());
+    CHECK_EQ_I64(test, look_again(1), OUTINDEX_OK);
+    CHECK_EQ_U64(test, outkit_now(), before);
+    CHECK(test, outkit_finds(1, 7) && !outkit_finds(1, 6));
+}
+
 static void t_without_room_the_old_file_stays(ctest_t *test) {
     CHECK(test, fill_to_the_half());
     CHECK(test, outkit_fault(SIMFS_FAULT_NO_SPACE, (uint64_t)(2 * LIVE + 1) * OUTKIT_ROW_BYTES));
@@ -318,6 +341,7 @@ CTEST_SUITE("outindex_damage", {"a_torn_end_costs_only_work", t_a_torn_end_costs
             {"a_removed_file_is_begun_anew", t_a_removed_file_is_begun_anew},
             {"a_new_start_forgets_what_the_memory_held", t_a_new_start_forgets_what_the_memory_held},
             {"more_than_half_out_of_date_is_written_anew", t_more_than_half_out_of_date_is_written_anew},
+            {"two_new_files_in_one_millisecond_are_two", t_two_new_files_in_one_millisecond_are_two},
             {"without_room_the_old_file_stays", t_without_room_the_old_file_stays},
             {"after_a_torn_write_the_same_process_goes_on", t_after_a_torn_write_the_same_process_goes_on},
             {"a_stop_at_every_file_step_loses_nothing_that_was_said", t_a_stop_at_every_file_step_loses_nothing_that_was_said})

@@ -24,9 +24,9 @@ static void fill_checked(rows *builder, const void *subject) {
     rows_literal(builder, ", version ");
     rows_unsigned(builder, KNOWHOW_ASK_KEY_NUMBER, line->version);
     rows_literal(builder, ", on ");
-    knowhow_ask_put_day(builder, line->day);
+    knowhow_columns_put_day(builder, KNOWHOW_ASK_KEY_TEXT, line->day);
     rows_literal(builder, "; it turns stale on ");
-    knowhow_ask_put_day(builder, line->day + KNOWHOW_ASK_STALE_DAYS);
+    knowhow_columns_put_day(builder, KNOWHOW_ASK_KEY_TEXT, line->day + KNOWHOW_ASK_STALE_DAYS);
     rows_literal(builder, " unless it is checked again.\n");
 }
 
@@ -47,7 +47,7 @@ static void check_now(const knowhow_ask_run *run, const knowhow_keep_article *ar
 
 void knowhow_ask_check(const knowhow_ask_run *run) {
     uint32_t number = 0;
-    int32_t today = knowhow_ask_today(run->head->time_us);
+    int32_t today = knowhow_columns_today(run->head->time_us);
     const knowhow_keep_article *article = NULL;
     (void)knowhow_ask_id(run->reader, "article", true, &number);
     article = knowhow_ask_article(run, number, HOUSE_KNOWHOW_CHECK);

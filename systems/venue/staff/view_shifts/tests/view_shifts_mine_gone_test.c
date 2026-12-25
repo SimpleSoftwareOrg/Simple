@@ -74,8 +74,28 @@ static void t_an_event_removed_after_it_ended_stands_on_its_night(ctest_t *test)
     CHECK(test, strstr(shown, "\"state\":\"gone\"") != NULL && strstr(shown, "\"to\":") == NULL);
 }
 
+static bool gone_moved(void) {
+    vb_row_spec row = {VB_FRI, VB_BARMAN, 1, 0, VB_SAM};
+    vb_event_spec later = {VB_FRI, "2026-12-11", 22, 0, 420, "Velvet Friday", VB_VELVET, 0};
+    if (!vb_scene() || !vb_row(&row)) return false;
+    if (!vb_frozen(VB_FRI, VB_VELVET, vb_local("2026-12-04", 22, 0), vb_local("2026-12-05", 5, 0))) return false;
+    return view_shifts_vb_event(&later) && vb_publish();
+}
+
+static bool gone_stands_on(const char *night) {
+    return strstr(gone_read_at(vb_local("2026-12-04", 23, 0), vb_day(night), vb_day(night)), "\"to\":\"night:2026-12-11\"") != NULL;
+}
+
+static void t_an_event_moved_while_it_runs_has_its_shift_on_its_new_night(ctest_t *test) {
+    CHECK(test, gone_moved());
+    CHECK(test, gone_stands_on("2026-12-11"));
+    CHECK(test, !gone_stands_on("2026-12-04"));
+}
+
 CTEST_SUITE("view_shifts_mine_gone",
             {"an_event_removed_while_it_runs_is_gone_and_keeps_its_times",
              t_an_event_removed_while_it_runs_is_gone_and_keeps_its_times},
             {"an_event_removed_before_it_started_has_no_times", t_an_event_removed_before_it_started_has_no_times},
-            {"an_event_removed_after_it_ended_stands_on_its_night", t_an_event_removed_after_it_ended_stands_on_its_night})
+            {"an_event_removed_after_it_ended_stands_on_its_night", t_an_event_removed_after_it_ended_stands_on_its_night},
+            {"an_event_moved_while_it_runs_has_its_shift_on_its_new_night",
+             t_an_event_moved_while_it_runs_has_its_shift_on_its_new_night})

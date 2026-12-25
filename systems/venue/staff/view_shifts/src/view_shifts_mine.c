@@ -270,14 +270,12 @@ static void view_shifts_fill_mine_rows(rows *builder, const void *asked_rows) {
     view_shifts_scratch *scratch = asked->subject->scratch;
     scratch->walks = 0;
     scratch->compared = 0;
-    if (asked->from_night == 0 && asked->to_night == 0) {
-        (void)view_shifts_collect_upcoming(asked->subject, asked->person);
-    } else {
-        (void)view_shifts_collect_days(asked->subject, asked->person, asked->from_night, asked->to_night);
-    }
-    size_t total = (size_t)scratch->first + scratch->second;
-    if (total > VIEW_SHIFTS_MINE_CAP) total = VIEW_SHIFTS_MINE_CAP;
-    size_t shown = total < asked->rows ? total : asked->rows;
+    bool upcoming = asked->from_night == 0 && asked->to_night == 0;
+    size_t found = upcoming ? view_shifts_collect_upcoming(asked->subject, asked->person)
+                            : view_shifts_collect_days(asked->subject, asked->person, asked->from_night, asked->to_night);
+    size_t total = found + scratch->second;
+    size_t kept = total < VIEW_SHIFTS_MINE_CAP ? total : VIEW_SHIFTS_MINE_CAP;
+    size_t shown = kept < asked->rows ? kept : asked->rows;
     if (asked->overlaps != NULL) view_shifts_collect_others(asked->subject, asked->overlaps, shown);
     for (size_t index = 0; index < shown; index++) {
         view_shifts_put_mine_row(builder, asked->subject, &scratch->mine[index], asked->overlaps);

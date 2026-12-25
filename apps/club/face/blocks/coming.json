@@ -1,0 +1,13 @@
+{
+  "name": "coming",
+  "title": "Coming nights",
+  "says": "The next nights with an event.",
+  "family": "day",
+  "need": ["basic"],
+  "pages": ["tonight", "nights"],
+  "needs_place": "",
+  "self_titled": false,
+  "quiet": false,
+  "settings": [{"key": "rows", "title": "How many", "counts": "nights", "first": "5", "least": 3, "most": 40, "step": 1}],
+  "sources": [{"name": "nights", "read": "calendar.upcoming"}]
+}

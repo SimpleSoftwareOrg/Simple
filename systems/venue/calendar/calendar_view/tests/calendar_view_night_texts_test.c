@@ -178,6 +178,29 @@ static void t_a_ninth_event_is_counted_and_not_shown(ctest_t *test) {
     CHECK(test, texts_say("\"count\":9"));
 }
 
+static void t_more_than_eight_events_are_told_in_a_sentence(ctest_t *test) {
+    CHECK(test, texts_events(8));
+    CHECK(test, texts_say("\"calm\":[]"));
+    CHECK(test, texts_events(9));
+    CHECK(test, texts_say("\"text\":\"1 more event of this night is not shown here. To see all of them, ask Claude: "
+                          "\\\"Show me every event on 2026-12-04.\\\"\""));
+    CHECK(test, texts_events(10));
+    CHECK(test, texts_say("\"text\":\"2 more events of this night are not shown here."));
+}
+
+static bool texts_drafts_before_a_published(void) {
+    if (!texts_events(8)) return false;
+    for (uint32_t index = 0; index < 8; index++) vb_staged()->events[index].core.status = 0;
+    if (vb_event(9, VB_START + 3600, VB_END, "Published last") == NULL) return false;
+    return texts_say("\"count\":9");
+}
+
+static void t_a_published_event_stands_before_eight_earlier_drafts(ctest_t *test) {
+    CHECK(test, texts_drafts_before_a_published());
+    CHECK(test, texts_say("\"events\":[{\"id\":\"e1000000-0000-0000-0000-000000000009\",\"title\":\"Published last\""));
+    CHECK_EQ_U64(test, texts_left_out(), 1);
+}
+
 static bool texts_columns_open(void) {
     bool open = calendar_view_night_table.column_count > 0;
     for (uint16_t index = 0; index < calendar_view_night_table.column_count; index++) {
@@ -224,5 +247,7 @@ CTEST_SUITE("calendar_view_night_texts",
             {"broken_text_costs_one_field", t_broken_text_costs_one_field},
             {"a_ticket_without_a_name_has_its_number", t_a_ticket_without_a_name_has_its_number},
             {"a_ninth_event_is_counted_and_not_shown", t_a_ninth_event_is_counted_and_not_shown},
+            {"more_than_eight_events_are_told_in_a_sentence", t_more_than_eight_events_are_told_in_a_sentence},
+            {"a_published_event_stands_before_eight_earlier_drafts", t_a_published_event_stands_before_eight_earlier_drafts},
             {"nothing_but_the_named_texts_leaves", t_nothing_but_the_named_texts_leaves},
             {"no_label_is_a_word_of_the_program", t_no_label_is_a_word_of_the_program})

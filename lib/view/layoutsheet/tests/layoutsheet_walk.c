@@ -9,6 +9,13 @@ typedef struct walk_text {
     size_t length;
 } walk_text;
 
+typedef struct walk_state {
+    core_str_t others;
+    uint32_t settings;
+    bool there;
+    uint8_t reserved[3];
+} walk_state;
+
 static const char start[] =
     "layout left(280:tabs(items,agents));bottom(-220:tabs(log,log_2));tabs(runs,alarms*)\n"
     "set cost range week\nset log_2 holds 208\nnote alarms a line of tomorrow";
@@ -20,16 +27,18 @@ static const char *const pieces[] = {
     ",cost",                  "old",                    "log_2",                  "set ",
     "",                       "",                       "",                       ",",
     ")",                      "*",                      " ",                      "2",
+    "\ndrop cost range",
 };
 
 static const char *const lines[] = {
     "add cost",               "close runs",             "open log",               "add old",
     "close log_2",            "add log_7",              "side left fold",         "set cost range day",
     "set cost unit 12",       "set log holds 77",       "set log_2 holds 5",      "set old range day",
-    "set cost range year",    "set runs age 4",         "",
+    "set cost range year",    "set runs age 4",         "",                       "drop cost range",
+    "drop log_2 holds",       "drop cost colour",       "drop runs age",          "drop old range",
 };
 
-enum { PIECES = sizeof pieces / sizeof pieces[0], LINES = sizeof lines / sizeof lines[0], FIRST_SET_LINE = 7 };
+enum { PIECES = sizeof pieces / sizeof pieces[0], LINES = sizeof lines / sizeof lines[0], FIRST_SET_LINE = 7, FIRST_DROP_LINE = 15, DROP_BYTES = 64 };
 
 static walk_text g_before;
 static walk_text g_now;
@@ -87,27 +96,53 @@ static bool try_edit(const uint8_t *data, layoutsheet_walked *walked) {
     return true;
 }
 
-static bool same_others(core_str_t before, const char *after) {
-    layoutsheet_fault fault = layoutsheet_read(&g_sheet, &layoutsheet_kit_rules, core_str_from_cstr(after));
-    return fault.reason == LAYOUTSHEET_OK && g_sheet.gone_count == 0 && core_str_eq(before, g_sheet.others);
+static bool names(const char *line, const layoutsheet_setting *setting) {
+    char bytes[DROP_BYTES];
+    core_buf_t words;
+    if (!core_buf_init(&words, bytes, sizeof bytes)) return false;
+    core_buf_put_str(&words, core_str_from_cstr("drop "));
+    core_buf_put_str(&words, setting->panel);
+    core_buf_put_char(&words, ' ');
+    core_buf_put_str(&words, setting->name);
+    return strcmp(bytes, line) == 0;
+}
+
+static bool sheet_has(const char *line) {
+    for (uint32_t index = 0; index < g_sheet.setting_count; index++) {
+        if (names(line, &g_sheet.settings[index])) return true;
+    }
+    return false;
+}
+
+static void count_line(uint32_t line, layoutsheet_walked *walked) {
+    if (line >= FIRST_DROP_LINE) walked->drops++;
+    else if (line >= FIRST_SET_LINE) walked->settings++;
+    else walked->layouts++;
+}
+
+static walk_state look_before(uint32_t line) {
+    layoutsheet_read(&g_sheet, &layoutsheet_kit_rules, text_of(&g_now));
+    return (walk_state){.others = g_sheet.others, .settings = g_sheet.setting_count, .there = sheet_has(lines[line])};
+}
+
+static bool is_right_after(uint32_t line, const walk_state *before) {
+    layoutsheet_fault fault = layoutsheet_read(&g_sheet, &layoutsheet_kit_rules, core_str_from_cstr(g_after));
+    if (fault.reason != LAYOUTSHEET_OK || g_sheet.gone_count > 0 || !core_str_eq(before->others, g_sheet.others)) return false;
+    if (line < FIRST_DROP_LINE) return true;
+    return before->there && !sheet_has(lines[line]) && g_sheet.setting_count + 1 == before->settings;
 }
 
 static bool try_line(uint32_t line, layoutsheet_walked *walked) {
     layoutsheet_wish wish = {.sheet = text_of(&g_now), .line = core_str_from_cstr(lines[line])};
-    core_str_t others;
+    walk_state before = look_before(line);
     core_buf_t after;
-    layoutsheet_fault fault;
-    layoutsheet_read(&g_sheet, &layoutsheet_kit_rules, wish.sheet);
-    others = g_sheet.others;
     if (!core_buf_init(&after, g_after, sizeof g_after)) return false;
-    fault = layoutsheet_change(&g_sheet, &layoutsheet_kit_rules, &wish, &after);
-    if (fault.reason != LAYOUTSHEET_OK) {
+    if (layoutsheet_change(&g_sheet, &layoutsheet_kit_rules, &wish, &after).reason != LAYOUTSHEET_OK) {
         walked->refused++;
-        return core_buf_len(&after) == 0 && is_empty(&g_sheet);
+        return !before.there && core_buf_len(&after) == 0 && is_empty(&g_sheet);
     }
-    walked->settings += line >= FIRST_SET_LINE ? 1u : 0u;
-    walked->layouts += line < FIRST_SET_LINE ? 1u : 0u;
-    if (!same_others(others, g_after)) return false;
+    count_line(line, walked);
+    if (!is_right_after(line, &before)) return false;
     g_now.length = strlen(g_after);
     memcpy(g_now.bytes, g_after, sizeof g_after);
     return layoutsheet_kit_reads_back(text_of(&g_now));

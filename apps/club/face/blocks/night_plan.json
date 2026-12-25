@@ -1,0 +1,13 @@
+{
+  "name": "night_plan",
+  "title": "Events",
+  "says": "The events of one night, with your shift, tickets and line-up.",
+  "family": "day",
+  "need": ["basic"],
+  "pages": ["night"],
+  "needs_place": "night",
+  "self_titled": true,
+  "quiet": false,
+  "settings": [],
+  "sources": [{"name": "night", "read": "calendar.night"}, {"name": "mine", "read": "shifts.mine"}]
+}

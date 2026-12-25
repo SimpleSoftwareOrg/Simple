@@ -71,6 +71,16 @@ static void t_a_part_that_no_reader_takes_is_not_written(ctest_t *test) {
     }
 }
 
+static void t_half_a_letter_at_the_end_of_the_memory_is_not_written(ctest_t *test) {
+    static const char half[] = {'a', '\xc2'};
+    const core_str_t bad = {half, sizeof half};
+    checkreportkit_sample(&report);
+    report.check = bad;
+    refused(test, CHECKREPORT_BAD_LINE);
+    report.tool = bad;
+    refused(test, CHECKREPORT_BAD_LINE);
+}
+
 static void t_a_path_that_no_line_can_hold_is_not_written(ctest_t *test) {
     static const char *const no_path[] = {"", "\n", "line\nbreak", "end\n"};
     checkreportkit_sample(&report);
@@ -128,6 +138,7 @@ static void t_a_contradiction_is_not_written(ctest_t *test) {
 CTEST_SUITE("checkreport_write", {"a_buffer_that_is_too_small_stays_as_it_was", t_a_buffer_that_is_too_small_stays_as_it_was},
             {"a_report_behind_other_text_is_the_same", t_a_report_behind_other_text_is_the_same},
             {"a_part_that_no_reader_takes_is_not_written", t_a_part_that_no_reader_takes_is_not_written},
+            {"half_a_letter_at_the_end_of_the_memory_is_not_written", t_half_a_letter_at_the_end_of_the_memory_is_not_written},
             {"a_path_that_no_line_can_hold_is_not_written", t_a_path_that_no_line_can_hold_is_not_written},
             {"a_number_out_of_range_is_not_written", t_a_number_out_of_range_is_not_written},
             {"too_many_and_twice_are_not_written", t_too_many_and_twice_are_not_written},

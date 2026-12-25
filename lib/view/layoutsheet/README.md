@@ -14,6 +14,7 @@ set log_2 holds 208
 | `layoutsheet_read` | a text becomes `tree`, `settings`, `others` (lines it does not know) and `gone` (panels that were taken out) |
 | `layoutsheet_write` | adds the one spelling of a sheet to a buffer, or changes nothing |
 | `layoutsheet_change` | reads a sheet, applies one line, and writes the new one to `after`. An empty line only checks the sheet and takes out what is gone |
+| `layoutsheet_closed` | the first setting whose panel is not in the layout, or `NULL` |
 
 ## The text
 
@@ -36,7 +37,13 @@ A newer program that needs another form of line takes another first word than `l
   because the centre is empty, the reason is `LAYOUTSHEET_NOTHING_LEFT`, and `gone` still has the names. A panel of a newer program goes the same way.
 - **A setting with a name or a value that is not in the table** is kept and written back, with `known` false: do not use its value. A new `set` line for
   the same name replaces it.
-- **A closed panel keeps its settings.** They count among the 16.
+- **A closed panel keeps its settings.** They count among the 16. Nothing leaves by itself.
+- **`drop PANEL NAME`** is a line for `layoutsheet_change` only: it takes this setting away, also one that is not in the table. When it is not there,
+  the reason is `LAYOUTSHEET_NO_SETTING`; so it is for a panel that was taken out on reading. In a sheet a `drop` line is an unknown line.
+- **To make room**, ask `layoutsheet_closed` and drop what it names, one after the other. `log_2` is closed when only `log` is open. The answer
+  points into the `layoutsheet`, so write the line before the next call.
+- **A layout of 639 or 640 bytes can get too long** when a panel that is gone leaves, because the numbers of the others can get longer. It is
+  refused: `LAYOUTSHEET_NOTHING_LEFT` with `LAYOUT_LONG`.
 - `layoutsheet_change` adds no panel and no setting that is not in the table. A refused change adds nothing to `after`, and the `layoutsheet` is then empty.
 
 A refusal has a `reason`. `layout` holds the reason of `lib/view/layout` for `LAYOUTSHEET_LAYOUT` and `LAYOUTSHEET_NOTHING_LEFT`; `over` is the number of
@@ -50,7 +57,7 @@ be the same memory.
 | Test | Covers |
 |---|---|
 | `layoutsheet_read_test` | the form, each reason, order, unknown lines and settings, panels that are gone, copies |
-| `layoutsheet_change_test` | lines of both kinds, what survives them, every refusal |
-| `layoutsheet_limits_test` | 647 and 2,199 bytes there and back, one byte less, 97 bytes, the 17th setting |
-| `layoutsheet_random_test` | 128,000 random steps: an accepted text writes back to the same bytes, or without what is gone to a text that does; no change touches an unknown line |
+| `layoutsheet_change_test` | lines of each kind, what survives them, every refusal, the settings of closed panels |
+| `layoutsheet_limits_test` | 647 and 2,199 bytes there and back, one byte less, 97 bytes, the 17th setting and room for it, a layout that gets longer |
+| `layoutsheet_random_test` | 128,000 random steps: an accepted text writes back to the same bytes, or without what is gone to a text that does; no change touches an unknown line; a `drop` takes exactly one setting that was there |
 | `layoutsheet_fuzz` | the same with any text and any steps |
