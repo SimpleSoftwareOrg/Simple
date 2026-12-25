@@ -1,0 +1,55 @@
+load("@gate//rules:c.bzl", "c_binary", "c_fuzz", "c_library", "c_test")
+
+c_library(
+    name = "landmark",
+    srcs = [
+        "src/landmark.c",
+        "src/landmark_check.c",
+        "src/landmark_offer.c",
+        "src/landmark_text.c",
+    ],
+    headers = [
+        "landmark.h",
+        "src/landmark_check.h",
+        "src/landmark_text.h",
+    ],
+    exported_deps = ["//lib/base/core:core"],
+    visibility = ["PUBLIC"],
+)
+
+c_library(
+    name = "landmark_kit",
+    srcs = ["tests/landmark_kit.c"],
+    headers = ["tests/landmark_kit.h"],
+    exported_deps = [":landmark"],
+)
+
+c_test(
+    name = "landmark_roundtrip_test",
+    srcs = ["tests/landmark_roundtrip_test.c"],
+    deps = [":landmark_kit"],
+)
+
+c_test(
+    name = "landmark_refusal_test",
+    srcs = ["tests/landmark_refusal_test.c"],
+    deps = [":landmark_kit"],
+)
+
+c_test(
+    name = "landmark_offer_test",
+    srcs = ["tests/landmark_offer_test.c"],
+    deps = [":landmark_kit"],
+)
+
+c_fuzz(
+    name = "landmark_fuzz",
+    srcs = ["tests/landmark_fuzz.c"],
+    deps = [":landmark_kit"],
+)
+
+c_binary(
+    name = "landmark_real_git",
+    srcs = ["tests/landmark_real_git.c"],
+    deps = [":landmark"],
+)
