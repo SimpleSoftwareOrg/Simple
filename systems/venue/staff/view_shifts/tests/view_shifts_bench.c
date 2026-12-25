@@ -198,6 +198,14 @@ static venue_calendar_entry *calendar_slot(const uint8_t identity[16]) {
     return NULL;
 }
 
+static void fill_core(calendar_event_set *core, const vb_event_spec *event) {
+    core->start_utc = vb_local(event->date, event->hour, event->minute);
+    core->end_utc = core->start_utc + (int64_t)event->minutes_long * 60;
+    core->brand = 1;
+    core->status = event->status != 0 ? event->status : 1u;
+    core->kind = 1;
+}
+
 bool view_shifts_vb_event(const vb_event_spec *event) {
     uint8_t identity[16];
     venue_calendar_entry *entry;
@@ -208,11 +216,7 @@ bool view_shifts_vb_event(const vb_event_spec *event) {
     memset(entry, 0, sizeof *entry);
     entry->used = 1;
     memcpy(entry->core.event_id, identity, 16);
-    entry->core.start_utc = vb_local(event->date, event->hour, event->minute);
-    entry->core.end_utc = entry->core.start_utc + (int64_t)event->minutes_long * 60;
-    entry->core.brand = 1;
-    entry->core.status = event->status != 0 ? event->status : 1u;
-    entry->core.kind = 1;
+    fill_core(&entry->core, event);
     memcpy(entry->name, event->name, strlen(event->name));
     if (event->series != NULL) vb_id(entry->series, event->series);
     fold_roster(EV_SCOPE_SLOT * EV_SCOPE_KINDS + SHIFTS_BIND_EVENT_SET, &entry->core, sizeof entry->core, 0);
