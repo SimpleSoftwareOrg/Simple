@@ -78,6 +78,7 @@ checked = [
     "tools/bench",
     "tools/clockcheck",
     "tools/crew",
+    "tools/design",
     "tools/deskcrop",
     "tools/deskimage",
     "tools/deskimage/base",
