@@ -295,7 +295,7 @@ class; that is the caller's work.
 
 ### A read for a page (data mode)
 
-One read has two answers: the text for Claude and data for a page. Bit 62 of the call's `conn` (`ROWS_LOOK_BIT`, `rows_looked`) asks for data. The
+One read has two answers: the text for Claude and data for a page. Bits 63 (a page) and 62 (a look) of the call's `conn` together ask for data (`rows_looked`); one of them alone does not, and the numbers of Claude's calls have neither. The
 view gives both in one `rows_reply`:
 
 | Member | Is |
@@ -369,7 +369,7 @@ Lines are the view's functions, from signature to closing brace; fixtures, oracl
 | `rows_collect_test.c` | the reply's bytes with and without data cells in the fill are equal; the data cells' wire form; no width; refused by `rows_render`; capacity, the 65,488-byte end, no flat form |
 | `rows_columns_test.c` | which tables are sound: names, keys, kinds, label, rank and class, one place for each shape, three levels, no circle |
 | `rows_kinds_test.c` | kinds 5 to 11 there and back, negative cents, the bytes of signed and money cells, never in a text reply; a cell of the wrong form; the largest number; minutes of a clock; links; the caller's words for a number |
-| `rows_look_test.c` | one read in both modes, what only the text says is nowhere in the data; bit 62 alone; not on a page yet; a refusal; 40 rows and 41, also in lists; what a data fill may not do; 64 lists and 65; 65,488 bytes and one more |
+| `rows_look_test.c` | one read in both modes, what only the text says is nowhere in the data; bits 63 and 62 together, neither alone; not on a page yet; a refusal; 40 rows and 41, also in lists; what a data fill may not do; 64 lists and 65; 65,488 bytes and one more |
 | `rows_data_test.c` | the JSON of nested rows, empty lists, unknown rows and keys, masked words, exact numbers and their limit, switches, the cleaner and the kinds it gets, masks in every kind, the mark for a broken cell, nothing without a cleaner, the first of two cells, an inner row alone, every cut of a tail, no room |
 | `rows_closed_test.c` | a closed tool closes all its reads but one; similar names stay open; the first fault among sources; every broken or missing list closes all |
 | `rows_rest_test.c` | a shortened list says how many are missing, in one row and in all, and never in a text reply; what a table does not name is found, what it leaves out on purpose is not |

@@ -7,7 +7,7 @@
 enum { ROWS_NOT_YET_BYTES = 1 };
 
 bool rows_looked(uint64_t conn) {
-    return (conn >> ROWS_LOOK_BIT & 1u) != 0;
+    return conn >> ROWS_LOOK_BIT == ROWS_LOOK_MARK;
 }
 
 static bool rows_look_run(const rows_reply *reply, rows *builder) {
