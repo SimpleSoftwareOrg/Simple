@@ -1,0 +1,222 @@
+#include <stdio.h>
+#include <string.h>
+
+#include "apps/club/face/tests/face_day_kit.h"
+#include "apps/club/face/tests/face_know_stage.h"
+#include "ctest/ctest.h"
+
+enum { KNOW_KEPT_BYTES = 65536, KNOW_THING_BYTES = 24, KNOW_LINES = 200, KNOW_VISITS = 12, KNOW_LONG = 300, KNOW_WORDS_BYTES = 40 };
+
+static const char know_lost[] = "There is no such page for you.";
+static char know_kept[KNOW_KEPT_BYTES];
+static char know_body[KNOW_KEPT_BYTES];
+static char know_thing[KNOW_THING_BYTES];
+
+static face_day_kit *know_kit(const char *block, const char *thing, uint32_t person) {
+    face_day_kit *kit = face_day_kit_begin(block);
+    kit->thing = thing;
+    kit->person = (may_person){.person = person, .flags = person == KNOW_STAGE_OWNER ? MAY_IS_ACTIVE | MAY_IS_OWNER : MAY_IS_ACTIVE};
+    return kit;
+}
+
+static bool know_run(face_day_kit *kit) {
+    return face_day_kit_run(kit) && face_day_kit_sound(kit) && !face_day_kit_says("could not be read");
+}
+
+static bool know_shows(const char *block, const char *thing, uint32_t person) {
+    face_day_kit *kit = know_kit(block, thing, person);
+    return face_know_stage_begin(kit->stage, INVENTED_SHORT) && know_run(kit);
+}
+
+static bool know_says_all(const char *const *words, size_t count) {
+    for (size_t index = 0; index < count; index++) {
+        if (!face_day_kit_says(words[index])) return false;
+    }
+    return true;
+}
+
+static bool know_says_any(const char *const *words, size_t count) {
+    for (size_t index = 0; index < count; index++) {
+        if (face_day_kit_says(words[index])) return true;
+    }
+    return false;
+}
+
+static void t_a_person_sees_the_articles_for_them_and_no_trace_of_others(ctest_t *test) {
+    static const char *const seen[] = {"\"title\":\"Closing the bar\"", "\"open\":\"/knowhow/101\"", "\"title\":\"Changing a barrel\"", "Required for the bar"};
+    static const char *const hidden[] = {"MARKED_OWNERS", "/knowhow/103", "Owners only", "Old door checklist"};
+    CHECK(test, know_shows("articles", "", KNOW_STAGE_STAFF));
+    CHECK(test, know_says_all(seen, 4) && !know_says_any(hidden, 4));
+    CHECK_EQ_U64(test, face_day_kit_count("\"open\":\"/knowhow/"), 3);
+    CHECK(test, know_shows("articles", "", KNOW_STAGE_OWNER));
+    CHECK(test, know_says_all(hidden, 3) && !know_says_any(&hidden[3], 1));
+}
+
+static bool know_unread_are(face_day_kit *kit, bool closing, bool barrel) {
+    if (!know_run(kit)) return false;
+    return face_day_kit_says("/knowhow/101") == closing && face_day_kit_says("/knowhow/102") == barrel && !face_day_kit_says("/knowhow/105");
+}
+
+static void t_what_must_be_read_leaves_the_list_once_it_is_confirmed(ctest_t *test) {
+    face_day_kit *kit = know_kit("must_read", "", KNOW_STAGE_STAFF);
+    CHECK(test, face_know_stage_begin(kit->stage, INVENTED_SHORT) && know_unread_are(kit, true, true));
+    CHECK(test, face_day_kit_says("An article stays here until you tell Claude that you have read it.") && !face_day_kit_says("\"_seen\":[]"));
+    CHECK(test, face_know_stage_read(INVENTED_ART_CLOSING, KNOW_STAGE_STAFF) && know_unread_are(kit, false, true));
+    CHECK(test, face_know_stage_read(INVENTED_ART_BARREL, KNOW_STAGE_STAFF) && know_unread_are(kit, false, false));
+    CHECK(test, face_day_kit_says("\"_seen\":[]"));
+}
+
+static void t_one_persons_reading_does_not_count_for_another(ctest_t *test) {
+    CHECK(test, know_shows("must_read", "", KNOW_STAGE_READ));
+    CHECK(test, !face_day_kit_says("/knowhow/101") && face_day_kit_says("/knowhow/102"));
+    CHECK(test, know_shows("must_read", "", KNOW_STAGE_STAFF) && face_day_kit_says("/knowhow/101"));
+}
+
+static void t_an_article_shows_its_lines_and_how_to_confirm_it(ctest_t *test) {
+    static const char *const seen[] = {"1. Clear glasses", "6. Lock cellar door", "Close every till and check the cellar before leaving.",
+                                       "Required for everyone", "tell Claude: I have read know-how article 101, version 2."};
+    for (uint32_t index = 0; index < DAY_KIT_WIDTHS; index++) {
+        face_day_kit *kit = know_kit("article", "101", KNOW_STAGE_STAFF);
+        kit->ask.wide = face_day_kit_widths[index];
+        CHECK(test, face_know_stage_begin(kit->stage, INVENTED_SHORT) && know_run(kit));
+        CHECK(test, know_says_all(seen, 5));
+    }
+    CHECK(test, know_shows("article", "101", KNOW_STAGE_READ) && !face_day_kit_says("tell Claude"));
+}
+
+static void t_links_lead_only_to_what_the_person_may_read(ctest_t *test) {
+    CHECK(test, know_shows("article", "102", KNOW_STAGE_STAFF) && face_day_kit_says("\"open\":\"/knowhow/101\""));
+    CHECK(test, !face_day_kit_says("/knowhow/103") && !face_day_kit_says("/knowhow/104") && !face_day_kit_says("MARKED_OWNERS"));
+    CHECK(test, know_shows("article", "102", KNOW_STAGE_OWNER) && face_day_kit_says("\"open\":\"/knowhow/103\"") && !face_day_kit_says("/knowhow/104"));
+}
+
+static void t_a_hidden_article_looks_like_one_that_does_not_exist(ctest_t *test) {
+    static const char *const strangers[] = {"103", "0", "x", "105.", "105.0", "4294967296", "103.2"};
+    CHECK(test, know_shows("article", "999", KNOW_STAGE_STAFF) && face_day_kit_says(know_lost));
+    (void)snprintf(know_kept, sizeof know_kept, "%s", face_day_kit_lines());
+    for (size_t index = 0; index < sizeof strangers / sizeof strangers[0]; index++) {
+        CHECK(test, know_shows("article", strangers[index], KNOW_STAGE_STAFF));
+        CHECK_EQ_STR(test, face_day_kit_lines(), know_kept);
+    }
+    CHECK(test, know_shows("article", "103", KNOW_STAGE_OWNER) && !face_day_kit_says(know_lost) && face_day_kit_says("MARKED_OWNERS"));
+}
+
+static void t_an_archived_article_says_so_and_asks_nothing(ctest_t *test) {
+    face_day_kit *kit = know_kit("article", "101", KNOW_STAGE_STAFF);
+    CHECK(test, face_know_stage_begin(kit->stage, INVENTED_SHORT) && face_know_stage_archive(INVENTED_ART_CLOSING) && know_run(kit));
+    CHECK(test, face_day_kit_says("\"words\":\"Archived\"") && !face_day_kit_says("tell Claude"));
+    kit = know_kit("must_read", "", KNOW_STAGE_STAFF);
+    CHECK(test, face_know_stage_begin(kit->stage, INVENTED_SHORT) && face_know_stage_archive(INVENTED_ART_CLOSING) && know_run(kit));
+    CHECK(test, !face_day_kit_says("/knowhow/101"));
+}
+
+static bool know_write_long(void) {
+    size_t used = 0;
+    for (uint32_t line = 0; line < KNOW_LINES; line++) {
+        int written = snprintf(know_body + used, sizeof know_body - used, "Line %03u of the long manual, to the end.\n", (unsigned)line);
+        if (written <= 0) return false;
+        used += (size_t)written;
+    }
+    return face_know_stage_article(KNOW_LONG, "Long manual", know_body);
+}
+
+static bool know_follow(void) {
+    const char *title = strstr(face_day_kit_lines(), "\"title\":\"Read on\"");
+    const char *open = title;
+    if (title == NULL) return false;
+    while (open > face_day_kit_lines() && *open != '{') open--;
+    open = strstr(open, "/knowhow/");
+    if (open == NULL) return false;
+    open += strlen("/knowhow/");
+    size_t bytes = strcspn(open, "\"");
+    if (bytes >= sizeof know_thing) return false;
+    memcpy(know_thing, open, bytes);
+    know_thing[bytes] = 0;
+    return true;
+}
+
+static uint32_t know_lines_from(uint32_t first) {
+    char words[KNOW_WORDS_BYTES];
+    uint32_t line = first;
+    for (; line < KNOW_LINES; line++) {
+        (void)snprintf(words, sizeof words, "\"Line %03u of the long manual", (unsigned)line);
+        if (face_day_kit_count(words) != 1) break;
+    }
+    return line;
+}
+
+static void t_a_long_article_can_be_read_to_its_end(ctest_t *test) {
+    face_day_kit *kit = know_kit("article", know_thing, KNOW_STAGE_STAFF);
+    uint32_t line = 0;
+    uint32_t visits = 0;
+    (void)snprintf(know_thing, sizeof know_thing, "%u", (unsigned)KNOW_LONG);
+    CHECK(test, face_know_stage_begin(kit->stage, INVENTED_EMPTY) && know_write_long());
+    for (bool more = true; more && visits < KNOW_VISITS; visits++) {
+        CHECK(test, know_run(kit));
+        CHECK_EQ_U64(test, face_day_kit_says("From the beginning"), visits > 0);
+        uint32_t next = know_lines_from(line);
+        CHECK(test, next > line);
+        line = next;
+        more = know_follow();
+    }
+    CHECK_EQ_U64(test, line, KNOW_LINES);
+    CHECK(test, visits > 1 && visits < KNOW_VISITS);
+}
+
+static void t_an_empty_know_how_is_calm(ctest_t *test) {
+    face_day_kit *kit = know_kit("articles", "", KNOW_STAGE_STAFF);
+    CHECK(test, face_know_stage_begin(kit->stage, INVENTED_EMPTY) && know_run(kit) && face_day_kit_says("No article is written yet."));
+    kit = know_kit("article", "101", KNOW_STAGE_STAFF);
+    CHECK(test, face_know_stage_begin(kit->stage, INVENTED_EMPTY) && know_run(kit) && face_day_kit_says(know_lost));
+}
+
+static void t_a_full_list_goes_on(ctest_t *test) {
+    face_day_kit *kit = know_kit("articles", "", KNOW_STAGE_STAFF);
+    CHECK(test, face_know_stage_begin(kit->stage, INVENTED_FULL) && know_run(kit));
+    CHECK_EQ_U64(test, face_day_kit_count("\"open\":\"/knowhow/"), 40);
+    CHECK(test, !face_day_kit_says("/knowhow/101\""));
+    kit->ask.address = core_str_from_cstr("/?after=b1.102");
+    CHECK(test, know_run(kit) && face_day_kit_says("/knowhow/101\"") && !face_day_kit_says("/knowhow/102\""));
+}
+
+static void t_long_and_hostile_words_stay_words(ctest_t *test) {
+    static const char *const blocks[] = {"articles", "must_read", "article"};
+    static const invented_words words[] = {INVENTED_LONG, INVENTED_HOSTILE};
+    for (uint32_t index = 0; index < 6; index++) {
+        face_day_kit *kit = know_kit(blocks[index % 3], "105", KNOW_STAGE_STAFF);
+        CHECK(test, face_know_stage_begin(kit->stage, words[index / 3]) && know_run(kit));
+        CHECK(test, face_day_kit_count("\"title\":") > 0);
+    }
+}
+
+static void t_a_text_that_is_lost_is_said(ctest_t *test) {
+    face_day_kit *kit = know_kit("article", "101", KNOW_STAGE_STAFF);
+    CHECK(test, face_know_stage_begin(kit->stage, INVENTED_SHORT));
+    face_know_stage_lose_text(INVENTED_ART_CLOSING);
+    CHECK(test, know_run(kit) && face_day_kit_says("(text not available)"));
+}
+
+static void t_a_removed_and_an_unknown_person_read_nothing(ctest_t *test) {
+    static const uint32_t people[] = {KNOW_STAGE_REMOVED, KNOW_STAGE_UNKNOWN};
+    static const char *const blocks[] = {"articles", "must_read", "article"};
+    for (uint32_t index = 0; index < 6; index++) {
+        face_day_kit *kit = know_kit(blocks[index % 3], "101", people[index / 3]);
+        CHECK(test, face_know_stage_begin(kit->stage, INVENTED_SHORT) && face_day_kit_run(kit));
+        CHECK(test, face_day_kit_says("could not be read") && !face_day_kit_says("Closing the bar") && !face_day_kit_says("/knowhow/1"));
+    }
+}
+
+CTEST_SUITE("face_know_blocks",
+            {"a_person_sees_the_articles_for_them_and_no_trace_of_others", t_a_person_sees_the_articles_for_them_and_no_trace_of_others},
+            {"what_must_be_read_leaves_the_list_once_it_is_confirmed", t_what_must_be_read_leaves_the_list_once_it_is_confirmed},
+            {"one_persons_reading_does_not_count_for_another", t_one_persons_reading_does_not_count_for_another},
+            {"an_article_shows_its_lines_and_how_to_confirm_it", t_an_article_shows_its_lines_and_how_to_confirm_it},
+            {"links_lead_only_to_what_the_person_may_read", t_links_lead_only_to_what_the_person_may_read},
+            {"a_hidden_article_looks_like_one_that_does_not_exist", t_a_hidden_article_looks_like_one_that_does_not_exist},
+            {"an_archived_article_says_so_and_asks_nothing", t_an_archived_article_says_so_and_asks_nothing},
+            {"a_long_article_can_be_read_to_its_end", t_a_long_article_can_be_read_to_its_end},
+            {"an_empty_know_how_is_calm", t_an_empty_know_how_is_calm},
+            {"a_full_list_goes_on", t_a_full_list_goes_on},
+            {"long_and_hostile_words_stay_words", t_long_and_hostile_words_stay_words},
+            {"a_text_that_is_lost_is_said", t_a_text_that_is_lost_is_said},
+            {"a_removed_and_an_unknown_person_read_nothing", t_a_removed_and_an_unknown_person_read_nothing})

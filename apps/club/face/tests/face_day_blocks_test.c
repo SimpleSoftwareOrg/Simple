@@ -158,7 +158,8 @@ static void t_hostile_names_of_events_stay_words(ctest_t *test) {
 
 static const face_look *const page_looks[] = {&club_look_calendar_upcoming,   &club_look_calendar_night, &club_look_shifts_mine,
                                               &club_look_pos_list_categories, &club_look_pos_list_products, &club_look_pos_product,
-                                              &club_look_pos_check_changes,   &club_look_recipes_get};
+                                              &club_look_pos_check_changes,   &club_look_recipes_get,
+                                              &club_look_knowhow_list,        &club_look_knowhow_get};
 
 static const face_argument *look_takes(const face_look *look, const char *name) {
     for (uint32_t index = 0; index < look->argument_count; index++) {
@@ -187,7 +188,7 @@ static void t_a_page_may_ask_what_the_look_takes(ctest_t *test) {
             CHECK_EQ_I64(test, asked->most, taken->kind == FACE_ARGUMENT_PICK ? taken->byte_limit : taken->most);
         }
     }
-    CHECK_EQ_U64(test, compared, 9);
+    CHECK_EQ_U64(test, compared, 11);
 }
 
 CTEST_SUITE("face_day_blocks",

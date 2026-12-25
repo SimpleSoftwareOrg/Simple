@@ -149,3 +149,22 @@ whose recipe was written before it got one.
 
 An unknown thing is an empty answer, and the block says so in words. The price is the one the till has, never the one that waits. A product the till
 does not have yet shows no price. Whoever is no owner gets the same bytes whether a price waits, was refused, or neither.
+
+## The reads of the know-how (`knowhow.c`, `face_collect_knowhow.h`)
+
+`face_collect_day` hands these two on to `face_collect_knowhow`. They read the states `house.roles`, `knowhow.book`, `knowhow.text` and
+`knowhow.receipts`. Who may read which article is decided in `knowhow_keep`, by the same rule as for Claude.
+
+| Read | Arguments of a page | Means |
+|---|---|---|
+| `knowhow.list` | `to_read`, 0 or 1 | the articles in use for this person, the latest change first, 40 at most, and it goes on after a row; 1: only what this person must read and has not confirmed |
+| `knowhow.get` | `article`, required | one article, as `105`, or from its line 17 on, as `105.17` |
+
+An article that is hidden from this person gives the same bytes as one that does not exist. An archived one is in no list, but its page still opens
+and says so. The page writes nothing: a reading is confirmed by telling Claude, and the article names the number and the version to say.
+`face_know_blocks_test` follows "Read on" through an article of 200 lines and finds each line once.
+
+## The states of a read (`face_states.h`)
+
+Each read names the states it asks for. The server derives from it which systems a page depends on, and refuses a state that is not named
+(`page_bar_test`).

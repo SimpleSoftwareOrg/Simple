@@ -1,0 +1,8 @@
+{
+  "name": "article",
+  "title": "Know-how",
+  "family": "bar",
+  "need": ["own"],
+  "most": 12,
+  "sheet": ["order article"]
+}

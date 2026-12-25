@@ -85,10 +85,12 @@ c_library(
     srcs = [
         "bar.c",
         "calendar.c",
+        "knowhow.c",
         "shifts.c",
     ],
     headers = ["looks.h"],
     deps = [
+        "//systems/house/knowhow/knowhow_columns:knowhow_columns",
         "//systems/money/pos/view_categories:view_categories",
         "//systems/money/pos/view_products:view_products",
         "//systems/trade/recipes/recipes_ask:recipes_ask",
@@ -101,8 +103,8 @@ c_library(
 
 c_library(
     name = "collect_day",
-    srcs = ["face_collect_bar.c", "face_collect_day.c", "face_states.c"],
-    headers = ["face_collect_bar.h", "face_collect_day.h", "face_states.h"],
+    srcs = ["face_collect_bar.c", "face_collect_day.c", "face_collect_knowhow.c", "face_states.c"],
+    headers = ["face_collect_bar.h", "face_collect_day.h", "face_collect_knowhow.h", "face_states.h"],
     deps = [
         ":looks",
         "//lib/fmt/eutime:eutime",
@@ -117,6 +119,7 @@ c_library(
         "//lib/base/core:core",
         "//lib/fmt/jdom:jdom",
         "//lib/view/face:face",
+        "//systems/house/knowhow/knowhow_keep:knowhow_keep",
         "//systems/money/pos/view_categories:view_categories",
         "//systems/money/pos/view_products:view_products",
         "//systems/venue/calendar/calendar_view:calendar_view",
@@ -155,6 +158,7 @@ c_library(
     deps = [
         "//apps/club/face/mine:mine",
         "//apps/club/face/night:night",
+        "//systems/house/knowhow/knowhow_columns:knowhow_columns",
         "//systems/money/pos/view_categories:view_categories",
         "//systems/money/pos/view_products:view_products",
         "//systems/trade/recipes/recipes_ask:recipes_ask",
@@ -181,8 +185,8 @@ c_library(
 
 c_library(
     name = "bar_words",
-    srcs = ["face_bar_words.c"],
-    headers = ["face_bar_words.h"],
+    srcs = ["face_bar_words.c", "face_knowhow_words.c"],
+    headers = ["face_bar_words.h", "face_knowhow_words.h"],
     exported_deps = ["//lib/view/pageblocks:pageblocks"],
     visibility = ["PUBLIC"],
 )
@@ -194,6 +198,7 @@ c_library(
     deps = ["//lib/fmt/eutime:eutime", "//systems/venue/staff/catalog:catalog", "//systems/venue/staff/view_shifts:view_shifts"],
     exported_deps = [
         "//lib/base/core:core",
+        "//systems/house/knowhow/knowhow_keep:knowhow_keep",
         "//systems/money/pos/items:items",
         "//systems/trade/recipes/recipes_keep:recipes_keep",
         "//systems/venue/shared/venue_calendar:venue_calendar",
@@ -252,6 +257,17 @@ c_library(
         "//systems/trade/recipes/catalog:catalog",
     ],
 )
+
+c_library(
+    name = "know_stage",
+    srcs = ["tests/face_know_stage.c"],
+    headers = ["tests/face_know_stage.h"],
+    exported_deps = [":day_stage", "//apps/club/face/tests/invented:families"],
+)
+
+c_test(name = "face_know_blocks_test", srcs = ["tests/face_know_blocks_test.c"], deps = [":day_kit", ":know_stage"])
+
+c_test(name = "face_collect_knowhow_test", srcs = ["tests/face_collect_knowhow_test.c"], deps = [":collect_day", ":know_stage", ":looks"])
 
 c_test(name = "face_bar_join_test", srcs = ["tests/face_bar_join_test.c"], deps = [":bar_stage", ":day_kit"])
 

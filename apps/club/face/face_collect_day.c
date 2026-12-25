@@ -1,6 +1,7 @@
 #include "apps/club/face/face_collect_day.h"
 
 #include "apps/club/face/face_collect_bar.h"
+#include "apps/club/face/face_collect_knowhow.h"
 #include "apps/club/face/looks.h"
 #include "lib/fmt/eutime/eutime.h"
 #include "lib/view/words/words.h"
@@ -107,5 +108,5 @@ bool face_collect_day(const face_day_from *from, const face_day_ask *ask, face_d
     answer->gone = ask->after.len > 0;
     if (ask->look == &club_look_calendar_night) return day_one_night(from, ask, answer);
     if (ask->look == &club_look_shifts_mine) return day_mine(from, ask, answer);
-    return face_collect_bar(from, ask, answer);
+    return face_is_knowhow(ask->look) ? face_collect_knowhow(from, ask, answer) : face_collect_bar(from, ask, answer);
 }

@@ -32,3 +32,10 @@ source bar 24 recipes.get
 page bar 23 product
 block bar 24 till_changes
 source bar 25 pos.check_changes
+block bar 25 articles
+source bar 26 knowhow.list
+page bar 24 knowhow
+block bar 26 must_read
+block bar 27 article
+source bar 27 knowhow.get
+page bar 25 article

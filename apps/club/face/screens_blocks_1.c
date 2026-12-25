@@ -32,6 +32,12 @@ static const char *const screens_blocks_product_pages[] = {"product"};
 
 static const char *const screens_blocks_till_changes_pages[] = {"bar"};
 
+static const char *const screens_blocks_articles_pages[] = {"knowhow"};
+
+static const char *const screens_blocks_must_read_pages[] = {"knowhow"};
+
+static const char *const screens_blocks_article_pages[] = {"article"};
+
 static const screenblock_row screens_blocks_rows[] = {
     {.name = "tonight", .title = "Tonight's event",
      .says = "Tonight's event, with your shift, tickets and line-up.",
@@ -87,6 +93,24 @@ static const screenblock_row screens_blocks_rows[] = {
      .need = {.kind = SCREENBLOCK_OWNER, .rule = SCREENBLOCK_ALL},
      .weight = {.parts = 15, .kept = 1856, .drawn = 30}, .needs_place = "",
      .pages = screens_blocks_till_changes_pages, .page_count = 1, .settings = NULL, .setting_count = 0},
+    {.name = "articles", .title = "How we do things",
+     .says = "Every article of the know-how that is for you.",
+     .number = 25, .since = 10, .reads = 1, .self_titled = false, .quiet = false,
+     .need = {.kind = SCREENBLOCK_OWN, .rule = SCREENBLOCK_ALL},
+     .weight = {.parts = 15, .kept = 1856, .drawn = 30}, .needs_place = "",
+     .pages = screens_blocks_articles_pages, .page_count = 1, .settings = NULL, .setting_count = 0},
+    {.name = "must_read", .title = "Please read",
+     .says = "What you must read and have not confirmed yet.",
+     .number = 26, .since = 11, .reads = 1, .self_titled = false, .quiet = true,
+     .need = {.kind = SCREENBLOCK_OWN, .rule = SCREENBLOCK_ALL},
+     .weight = {.parts = 15, .kept = 1856, .drawn = 30}, .needs_place = "",
+     .pages = screens_blocks_must_read_pages, .page_count = 1, .settings = NULL, .setting_count = 0},
+    {.name = "article", .title = "One article",
+     .says = "Its text, line by line, and what to see also.",
+     .number = 27, .since = 12, .reads = 1, .self_titled = true, .quiet = false,
+     .need = {.kind = SCREENBLOCK_OWN, .rule = SCREENBLOCK_ALL},
+     .weight = {.parts = 20, .kept = 2816, .drawn = 40}, .needs_place = "article",
+     .pages = screens_blocks_article_pages, .page_count = 1, .settings = NULL, .setting_count = 0},
 };
 
 static const screenblock_page screens_blocks_pages[] = {
@@ -111,6 +135,12 @@ static const screenblock_page screens_blocks_pages[] = {
     {.name = "product", .title = "Menu and prices", .since = 8, .most = 12,
      .need = {.kind = SCREENBLOCK_BASIC, .rule = SCREENBLOCK_ALL},
      .sheet = "order product"},
+    {.name = "knowhow", .title = "Know-how", .since = 10, .most = 12,
+     .need = {.kind = SCREENBLOCK_OWN, .rule = SCREENBLOCK_ALL},
+     .sheet = "order must_read articles"},
+    {.name = "article", .title = "Know-how", .since = 12, .most = 12,
+     .need = {.kind = SCREENBLOCK_OWN, .rule = SCREENBLOCK_ALL},
+     .sheet = "order article"},
     {.name = "menu", .title = "More", .since = 5, .most = 40,
      .need = {.kind = SCREENBLOCK_BASIC, .rule = SCREENBLOCK_ALL},
      .sheet = "order links"},
@@ -118,8 +148,8 @@ static const screenblock_page screens_blocks_pages[] = {
 
 const screenblock_table screens_blocks = {
     .rows = screens_blocks_rows,
-    .row_count = 9,
+    .row_count = 12,
     .pages = screens_blocks_pages,
-    .page_count = 8,
+    .page_count = 10,
     .most = {.parts = 480, .kept = 24576, .drawn = 380},
 };

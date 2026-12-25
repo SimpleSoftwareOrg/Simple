@@ -34,6 +34,9 @@ static const sbt_block sbt_blocks[] = {
     {.name = "products", .number = 22, .need = SCREENBLOCK_BASIC, .self_titled = true},
     {.name = "product", .number = 23, .need = SCREENBLOCK_BASIC, .self_titled = true},
     {.name = "till_changes", .number = 24, .need = SCREENBLOCK_OWNER, .quiet = true},
+    {.name = "articles", .number = 25, .need = SCREENBLOCK_OWN},
+    {.name = "must_read", .number = 26, .need = SCREENBLOCK_OWN, .quiet = true},
+    {.name = "article", .number = 27, .need = SCREENBLOCK_OWN, .self_titled = true},
 };
 enum { SBT_BLOCKS = sizeof sbt_blocks / sizeof sbt_blocks[0] };
 
@@ -88,7 +91,7 @@ static bool sbt_normal(const char *sheet) {
 }
 
 static void t_every_sheet_is_in_its_normal_form(ctest_t *test) {
-    CHECK_EQ_U64(test, screens_blocks.page_count, 8);
+    CHECK_EQ_U64(test, screens_blocks.page_count, 10);
     for (size_t index = 0; index < screens_blocks.page_count; index++) CHECK(test, sbt_normal(screens_blocks.pages[index].sheet));
 }
 
@@ -101,6 +104,8 @@ static void t_each_page_laid_alone_has_its_own_blocks_in_order(ctest_t *test) {
     CHECK_EQ_STR(test, sbt_blocks_of("bar"), "categories till_changes");
     CHECK_EQ_STR(test, sbt_blocks_of("group"), "products");
     CHECK_EQ_STR(test, sbt_blocks_of("product"), "product");
+    CHECK_EQ_STR(test, sbt_blocks_of("knowhow"), "must_read articles");
+    CHECK_EQ_STR(test, sbt_blocks_of("article"), "article");
 }
 
 static void t_a_page_of_its_own_shows_more_than_the_first_page(ctest_t *test) {

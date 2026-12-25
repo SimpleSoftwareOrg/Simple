@@ -2,13 +2,14 @@
 
 #include "apps/club/face/mine/mine.h"
 #include "apps/club/face/night/night.h"
+#include "systems/house/knowhow/knowhow_columns/knowhow_columns.h"
 #include "systems/money/pos/view_categories/view_categories.h"
 #include "systems/money/pos/view_products/view_products.h"
 #include "systems/trade/recipes/recipes_ask/recipes_ask.h"
 #include "systems/venue/calendar/calendar_view/calendar_view.h"
 #include "systems/venue/staff/view_shifts/view_shifts.h"
 
-enum { PAGES_READS = 10, PAGES_PARAMETERS = 5, PAGES_LINKS = 4, PAGES_THING_BYTES = 24 };
+enum { PAGES_READS = 12, PAGES_PARAMETERS = 5, PAGES_LINKS = 4, PAGES_THING_BYTES = 24 };
 
 const club_area club_areas[CLUB_AREAS] = {
     {.page = "tonight", .icon = "home"},
@@ -30,6 +31,9 @@ static const screendoc_argument pages_group_asks[] = {{.name = "group", .least =
 static const screendoc_argument pages_category_asks[] = {{.name = "category", .least = 1, .most = PAGES_THING_BYTES, .kind = SCREENDOC_ARGUMENT_PICK}};
 static const screendoc_argument pages_product_asks[] = {{.name = "product", .least = 1, .most = PAGES_THING_BYTES, .kind = SCREENDOC_ARGUMENT_PICK}};
 
+static const screendoc_argument pages_knowhow_asks[] = {{.name = "to_read", .least = 0, .most = 1, .kind = SCREENDOC_ARGUMENT_NUMBER}};
+static const screendoc_argument pages_article_asks[] = {{.name = "article", .least = 1, .most = PAGES_THING_BYTES, .kind = SCREENDOC_ARGUMENT_PICK}};
+
 static const screendoc_read pages_reads[PAGES_READS] = {
     {.name = "calendar.upcoming", .table = &calendar_view_upcoming_table, .says = "title", .arguments = pages_upcoming_asks, .argument_count = 2},
     {.name = "calendar.night", .table = &calendar_view_night_table, .says = "day_words", .arguments = pages_night_asks, .argument_count = 1},
@@ -39,6 +43,8 @@ static const screendoc_read pages_reads[PAGES_READS] = {
     {.name = "pos.product", .table = &view_products_page_table, .says = "name", .arguments = pages_product_asks, .argument_count = 1},
     {.name = "pos.check_changes", .table = &view_products_changes_table, .says = "name"},
     {.name = "recipes.get", .table = &recipes_ask_page_table, .says = "name", .arguments = pages_product_asks, .argument_count = 1},
+    {.name = "knowhow.list", .table = &knowhow_columns_page_table, .says = "title", .arguments = pages_knowhow_asks, .argument_count = 1},
+    {.name = "knowhow.get", .table = &knowhow_columns_page_table, .says = "title", .arguments = pages_article_asks, .argument_count = 1},
     {.name = "club.night", .table = &night_table, .says = "day_words"},
     {.name = "club.shifts", .table = &mine_table, .says = "position"},
 };
