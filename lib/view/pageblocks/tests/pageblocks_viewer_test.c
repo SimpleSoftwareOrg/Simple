@@ -59,7 +59,7 @@ static void viewer_nothing_noted(ctest_t *test, const blocks_kit *kit) {
     CHECK_EQ_U64(test, kit->opened, 0);
     CHECK_EQ_U64(test, kit->reads[BLOCKS_DUTY].calls, 0);
     CHECK_EQ_U64(test, kit->reads[BLOCKS_CASE].calls, 0);
-    CHECK(test, !blocks_kit_leaks());
+    CHECK(test, !blocks_kit_leaks() && !blocks_kit_says("Linden") && !blocks_kit_says("You do not have access"));
 }
 
 static void viewer_sees_only_its_own(ctest_t *test, const blocks_kit *kit) {
@@ -67,7 +67,6 @@ static void viewer_sees_only_its_own(ctest_t *test, const blocks_kit *kit) {
     CHECK(test, blocks_kit_says("Lantern Book") && blocks_kit_says("Winter Hours"));
     CHECK(test, blocks_kit_says("Not for this login: the duty list.") && blocks_kit_says("Not for this login: the cases."));
     CHECK(test, blocks_kit_says("Not for this login: the shelves.") && blocks_kit_says("Not for this login: the money."));
-    CHECK(test, !blocks_kit_says("Linden") && !blocks_kit_says("You do not have access"));
     CHECK(test, blocks_kit_sound() && blocks_kit_clean());
 }
 
