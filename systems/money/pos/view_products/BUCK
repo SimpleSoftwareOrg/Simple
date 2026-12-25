@@ -5,11 +5,11 @@ c_library(
     srcs = glob(["src/*.c"]),
     headers = ["view_products.h"] + glob(["src/*.h"]),
     deps = [
-        "//lib/base/core:core",
         "//lib/rt/evcontract:evcontract",
-        "//lib/view/rows:rows",
     ],
     exported_deps = [
+        "//lib/base/core:core",
+        "//lib/view/rows:rows",
         "//lib/view/words:words",
         "//lib/rt/evdecl:evdecl",
         "//systems/money/pos/catalog:catalog",
@@ -25,7 +25,10 @@ c_library(
         "tests/view_products_bench_reply.c",
         "tests/view_products_seed.c",
     ],
-    headers = ["tests/view_products_bench.h"],
+    headers = [
+        "tests/view_products_bench.h",
+        "tests/view_products_data_kit.h",
+    ],
     exported_deps = [
         ":view_products",
         "//lib/base/core:core",
@@ -88,6 +91,30 @@ c_test(
     name = "view_products_reply_test",
     srcs = ["tests/view_products_reply_test.c"],
     deps = [":bench"],
+)
+
+c_test(
+    name = "view_products_golden_test",
+    srcs = ["tests/view_products_golden_test.c"],
+    deps = [":bench"],
+)
+
+c_test(
+    name = "view_products_data_test",
+    srcs = ["tests/view_products_data_test.c"],
+    deps = [
+        ":bench",
+        "//lib/fmt/jdom:jdom",
+    ],
+)
+
+c_test(
+    name = "view_products_data_change_test",
+    srcs = ["tests/view_products_data_change_test.c"],
+    deps = [
+        ":bench",
+        "//lib/fmt/jdom:jdom",
+    ],
 )
 
 c_library(
