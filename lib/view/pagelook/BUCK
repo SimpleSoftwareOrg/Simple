@@ -42,6 +42,8 @@ c_test(name = "pagelook_test", srcs = ["tests/pagelook_test.c"], deps = [":kit"]
 
 c_test(name = "pagelook_columns_test", srcs = ["tests/pagelook_columns_test.c"], deps = [":kit"])
 
+c_test(name = "pagelook_same_test", srcs = ["tests/pagelook_same_test.c"], deps = [":kit", "//lib/fmt/sha256:sha256"])
+
 c_test(name = "pagelook_life_test", srcs = ["tests/pagelook_life_test.c"], deps = [":kit"])
 
 c_fuzz(name = "pagelook_fuzz", srcs = ["tests/pagelook_fuzz.c"], deps = [":kit"])
