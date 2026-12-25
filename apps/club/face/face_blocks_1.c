@@ -236,9 +236,11 @@ static const char face_block_product_document[] =
     "all\",\"component\":\"Column\",\"children\":[\"recipe_notes\",\"parts\"]},{\"id\":\"recipe_notes\",\"component\":\"Colum"
     "n\",\"children\":{\"path\":\"notes\",\"componentId\":\"recipe_note\"}},{\"id\":\"recipe_note\",\"component\":\"Text\",\""
     "juiVerbatim\":true,\"text\":{\"@path\":\"words\"}},{\"id\":\"parts\",\"component\":\"Column\",\"children\":{\"path\":\"p"
-    "arts\",\"componentId\":\"part\"}},{\"id\":\"part\",\"component\":\"Button\",\"child\":\"part_words\",\"action\":{\"event"
-    "\":{\"name\":\"_go\",\"context\":{\"to\":{\"@path\":\"open\"}}}}},{\"id\":\"part_words\",\"component\":\"Text\",\"juiVer"
-    "batim\":true,\"text\":{\"@call\":\"formatString\",\"args\":{\"value\":\"${amount} ${name}\"}}}]}";
+    "arts\",\"componentId\":\"part\"}},{\"id\":\"part\",\"component\":\"Button\",\"child\":\"part_line\",\"action\":{\"event"
+    "\":{\"name\":\"_go\",\"context\":{\"to\":{\"@path\":\"open\"}}}}},{\"id\":\"part_line\",\"component\":\"Row\",\"align\":"
+    "\"center\",\"children\":[\"part_words\",\"part_go\"]},{\"id\":\"part_words\",\"component\":\"Text\",\"juiVerbatim\":true"
+    ",\"weight\":1,\"text\":{\"@call\":\"formatString\",\"args\":{\"value\":\"${amount} ${name}\"}}},{\"id\":\"part_go\",\"co"
+    "mponent\":\"Icon\",\"name\":\"arrowForward\"}]}";
 static const char *const face_block_product_recipe_also[] = {"id", "parts/id"};
 static const face_source face_block_product_sources[] = {
     {.name = "drink", .look = &club_look_pos_product},
