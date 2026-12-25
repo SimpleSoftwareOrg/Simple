@@ -39,7 +39,7 @@ static void t_every_refusal_says_its_sentence(ctest_t *test) {
         sheet_kit_try how = {.compiled = "a w", .present = "", .instruction = says_rows[index].instruction};
         CHECK_EQ_U64(test, sheet_kit_apply(&how), says_rows[index].reason);
         CHECK_EQ_STR(test, sheet_kit_sentence(), says_rows[index].sentence);
-        CHECK_EQ_STR(test, sheet_kit_text(), "");
+        CHECK_EQ_STR(test, sheet_kit_out(), "");
     }
 }
 

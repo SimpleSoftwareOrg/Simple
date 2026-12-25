@@ -13,7 +13,7 @@ typedef struct back_row {
 static void back_rows_hold(ctest_t *test, const back_row *rows, size_t count) {
     for (size_t index = 0; index < count; index++) {
         CHECK_EQ_U64(test, sheet_kit_apply(&rows[index].how), rows[index].reason);
-        CHECK_EQ_STR(test, sheet_kit_text(), rows[index].after);
+        CHECK_EQ_STR(test, sheet_kit_out(), rows[index].after);
     }
 }
 

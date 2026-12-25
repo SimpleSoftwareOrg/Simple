@@ -27,7 +27,7 @@ static screensheet g_kit_own;
 static screensheet_laid g_kit_laid;
 static screensheet_room g_kit_room;
 
-static void kit_name(size_t index) {
+static void kit_put_name(size_t index) {
     char *name = g_kit_names[index];
     memset(name, 0, KIT_NAME);
     if (index < KIT_LETTERS) {
@@ -39,10 +39,10 @@ static void kit_name(size_t index) {
     name[2] = kit_digits[(index - KIT_LETTERS) % 10];
 }
 
-static screenblock_table kit_table(const char *without) {
+static screenblock_table kit_blocks(const char *without) {
     size_t count = 0;
     for (size_t index = 0; index < KIT_ROWS; index++) {
-        kit_name(index);
+        kit_put_name(index);
         if (index < KIT_LETTERS && without != NULL && strchr(without, g_kit_names[index][0]) != NULL) continue;
         g_kit_rows[count] = (screenblock_row){.name = g_kit_names[index], .settings = kit_settings, .setting_count = 4, .reads = 1};
         if (g_kit_names[index][0] == 'w') g_kit_rows[count].setting_count = 0;
@@ -56,7 +56,7 @@ static screenblock_table kit_table(const char *without) {
     return (screenblock_table){.rows = g_kit_rows, .row_count = count};
 }
 
-static const char *kit_lines(const char *text, size_t slot) {
+static const char *kit_with_newlines(const char *text, size_t slot) {
     char *into = g_kit_sheets[slot];
     if (text == NULL) return NULL;
     size_t length = strlen(text);
@@ -66,8 +66,8 @@ static const char *kit_lines(const char *text, size_t slot) {
     return into;
 }
 
-static const screensheet *kit_read(screensheet *sheet, const char *text, size_t slot) {
-    const char *lines = kit_lines(text, slot);
+static const screensheet *kit_read_sheet(screensheet *sheet, const char *text, size_t slot) {
+    const char *lines = kit_with_newlines(text, slot);
     if (lines == NULL) return NULL;
     (void)core_buf_init(&sheet->kept, g_kit_kept[slot], SHEET_KIT_TEXT);
     return screensheet_read(sheet, core_str_from_cstr(lines), SHEET_KIT_TEXT) ? sheet : NULL;
@@ -95,11 +95,11 @@ static const char *kit_put_shown(const screensheet_shown *shown) {
 }
 
 const char *sheet_kit_shown(const sheet_kit_page *page) {
-    screenblock_table table = kit_table(page->without);
+    screenblock_table table = kit_blocks(page->without);
     screenblock_page row = {.name = "tonight", .sheet = kit_compiled(page->compiled), .most = 40};
     screensheet_stand stand = {.blocks = &table, .page = &row};
-    stand.club = kit_read(&g_kit_club, page->club, 0);
-    stand.own = kit_read(&g_kit_own, page->own, 1);
+    stand.club = kit_read_sheet(&g_kit_club, page->club, 0);
+    stand.own = kit_read_sheet(&g_kit_own, page->own, 1);
     screensheet_lay(&stand, &g_kit_laid);
     return kit_put_shown(&g_kit_laid.shown);
 }
@@ -108,12 +108,12 @@ uint16_t sheet_kit_apply(const sheet_kit_try *how) {
     static const screenline_limits limits = {96, 16, 1552, 0};
     core_buf_t text;
     core_buf_t said;
-    screenblock_table table = kit_table(how->without);
+    screenblock_table table = kit_blocks(how->without);
     screenblock_page row = {.name = "tonight", .sheet = kit_compiled(how->compiled), .most = how->most == 0 ? 12 : how->most};
     core_str_t before = core_str_from_cstr(how->before == NULL ? "" : how->before);
     screensheet_asked asked = {.blocks = &table, .page = &row, .limits = &limits, .before = how->before == NULL ? NULL : &before};
-    asked.club = how->is_own_page ? NULL : kit_read(&g_kit_club, how->club == NULL ? "" : how->club, 0);
-    asked.present = core_str_from_cstr(kit_lines(how->present, 1));
+    asked.club = how->is_own_page ? NULL : kit_read_sheet(&g_kit_club, how->club == NULL ? "" : how->club, 0);
+    asked.present = core_str_from_cstr(kit_with_newlines(how->present, 1));
     asked.sheet_max = how->sheet_max == 0 ? 1024 : how->sheet_max;
     (void)core_buf_init(&g_kit_room.sheet.kept, g_kit_kept[2], how->kept_room == 0 ? SHEET_KIT_TEXT : how->kept_room);
     (void)core_buf_init(&text, g_kit_out, sizeof g_kit_out);
@@ -125,13 +125,13 @@ uint16_t sheet_kit_apply(const sheet_kit_try *how) {
     return g_kit_room.fault.reason;
 }
 
-const char *sheet_kit_name(size_t index) {
+const char *sheet_kit_block(size_t index) {
     if (index >= KIT_ROWS) return NULL;
-    kit_name(index);
+    kit_put_name(index);
     return g_kit_names[index];
 }
 
-const char *sheet_kit_text(void) {
+const char *sheet_kit_out(void) {
     return g_kit_out + 1;
 }
 

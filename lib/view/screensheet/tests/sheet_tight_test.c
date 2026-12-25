@@ -16,7 +16,7 @@ static void tight_rows_hold(ctest_t *test, sheet_kit_try how, const tight_row *r
     for (size_t index = 0; index < count; index++) {
         how.instruction = rows[index].instruction;
         CHECK_EQ_U64(test, sheet_kit_apply(&how), rows[index].reason);
-        CHECK_EQ_STR(test, sheet_kit_text(), rows[index].after);
+        CHECK_EQ_STR(test, sheet_kit_out(), rows[index].after);
     }
 }
 
@@ -24,13 +24,13 @@ static void t_new_blocks_stay_new_while_the_page_is_over_its_limit(ctest_t *test
     static char after[TIGHT_TEXT];
     sheet_kit_try how = {.compiled = "a b c d e", .present = "order a b c x;added x", .instruction = "close a", .most = 4};
     CHECK_EQ_U64(test, sheet_kit_apply(&how), 0);
-    CHECK_EQ_STR(test, sheet_kit_text(), "order b c x\nclosed a\nadded x");
-    (void)strcpy(after, sheet_kit_text());
+    CHECK_EQ_STR(test, sheet_kit_out(), "order b c x\nclosed a\nadded x");
+    (void)strcpy(after, sheet_kit_out());
     CHECK_EQ_STR(test, sheet_kit_shown(&(sheet_kit_page){"a b c d e", "", after, ""}), "b c d* e* x");
     how.present = after;
     how.instruction = "close b";
     CHECK_EQ_U64(test, sheet_kit_apply(&how), 0);
-    CHECK_EQ_STR(test, sheet_kit_text(), "order c d e x\nclosed a b\nadded x");
+    CHECK_EQ_STR(test, sheet_kit_out(), "order c d e x\nclosed a b\nadded x");
 }
 
 static void t_a_page_over_its_limit_takes_what_makes_ones_own_part_shorter(ctest_t *test) {

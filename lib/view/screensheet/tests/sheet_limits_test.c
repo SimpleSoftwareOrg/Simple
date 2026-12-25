@@ -46,7 +46,7 @@ static void t_40_closed_blocks_are_kept_and_41_refused(ctest_t *test) {
     CHECK_EQ_U64(test, limit_reason(limit_names(g_limit_present, "closed ", 39), "close a"), 0);
     CHECK_EQ_U64(test, sheet_kit_room()->sheet.closed_count, 40);
     CHECK_EQ_U64(test, limit_reason(limit_names(g_limit_present, "closed ", 40), "close a"), SCREENREASON_CLOSED);
-    CHECK_EQ_STR(test, sheet_kit_text(), "");
+    CHECK_EQ_STR(test, sheet_kit_out(), "");
     CHECK_EQ_STR(test, sheet_kit_sentence(), "This page keeps at most 40 closed blocks. Add one of them again first.");
 }
 
@@ -54,7 +54,7 @@ static void t_12_added_blocks_are_kept_and_13_refused(ctest_t *test) {
     CHECK_EQ_U64(test, limit_reason(limit_names(g_limit_present, "added ", 11), "add x"), 0);
     CHECK_EQ_U64(test, sheet_kit_room()->sheet.added_count, 12);
     CHECK_EQ_U64(test, limit_reason(limit_names(g_limit_present, "added ", 12), "add x"), SCREENREASON_ADDED);
-    CHECK_EQ_STR(test, sheet_kit_text(), "");
+    CHECK_EQ_STR(test, sheet_kit_out(), "");
     CHECK_EQ_STR(test, sheet_kit_sentence(), "This page keeps at most 12 added blocks. Close one of them first.");
 }
 
@@ -62,7 +62,7 @@ static void t_32_settings_are_kept_and_33_refused(ctest_t *test) {
     CHECK_EQ_U64(test, limit_reason(limit_lines("set ", " rows 5", 31), "set a rows 5"), 0);
     CHECK_EQ_U64(test, sheet_kit_room()->sheet.set_count, 32);
     CHECK_EQ_U64(test, limit_reason(limit_lines("set ", " rows 5", 32), "set a rows 5"), SCREENREASON_SETS);
-    CHECK_EQ_STR(test, sheet_kit_text(), "");
+    CHECK_EQ_STR(test, sheet_kit_out(), "");
     CHECK_EQ_STR(test, sheet_kit_sentence(), "This page keeps at most 32 settings of your own. Set one of them to standard first.");
 }
 
@@ -70,7 +70,7 @@ static void t_40_widths_are_kept_and_41_refused(ctest_t *test) {
     CHECK_EQ_U64(test, limit_reason(limit_lines("size ", " half", 39), "size a half"), 0);
     CHECK_EQ_U64(test, sheet_kit_room()->sheet.size_count, 40);
     CHECK_EQ_U64(test, limit_reason(limit_lines("size ", " half", 40), "size a half"), SCREENREASON_SIZES);
-    CHECK_EQ_STR(test, sheet_kit_text(), "");
+    CHECK_EQ_STR(test, sheet_kit_out(), "");
     CHECK_EQ_STR(test, sheet_kit_sentence(), "This page keeps at most 40 widths of your own. Set one of them to standard first.");
 }
 
@@ -83,7 +83,7 @@ static void t_an_order_holds_40_and_41_is_refused(ctest_t *test) {
     CHECK_EQ_U64(test, limit_order(39, 40, "", "add a"), 0);
     CHECK_EQ_U64(test, sheet_kit_room()->sheet.order_count, 40);
     CHECK_EQ_U64(test, limit_order(40, 40, "", "add a"), SCREENREASON_FULL);
-    CHECK_EQ_STR(test, sheet_kit_text(), "");
+    CHECK_EQ_STR(test, sheet_kit_out(), "");
     CHECK_EQ_STR(test, sheet_kit_sentence(), "This page would have more than 40 blocks. Close one first.");
     CHECK_EQ_U64(test, limit_order(40, 100, "", "add a top ."), SCREENREASON_FULL);
     CHECK_EQ_STR(test, sheet_kit_sentence(), "This page would have more than 40 blocks. Close one first.");
@@ -112,10 +112,10 @@ static void t_a_full_page_of_ones_own_is_said_to_be_full(ctest_t *test) {
 static void t_undo_gives_any_text_back_that_fits(ctest_t *test) {
     sheet_kit_try how = {.compiled = "a b", .present = "closed a", .instruction = "undo", .before = "no sheet at all", .sheet_max = 15};
     CHECK_EQ_U64(test, sheet_kit_apply(&how), 0);
-    CHECK_EQ_STR(test, sheet_kit_text(), "no sheet at all");
+    CHECK_EQ_STR(test, sheet_kit_out(), "no sheet at all");
     how.sheet_max = 14;
     CHECK_EQ_U64(test, sheet_kit_apply(&how), SCREENREASON_SHEET);
-    CHECK_EQ_STR(test, sheet_kit_text(), "");
+    CHECK_EQ_STR(test, sheet_kit_out(), "");
 }
 
 static uint16_t limit_bytes(size_t kept, size_t sheet_max) {
@@ -127,25 +127,25 @@ static uint16_t limit_bytes(size_t kept, size_t sheet_max) {
 
 static void t_a_sheet_of_1024_bytes_is_kept_and_1025_refused(ctest_t *test) {
     CHECK_EQ_U64(test, limit_bytes(1015, 1024), 0);
-    CHECK_EQ_U64(test, strlen(sheet_kit_text()), 1024);
+    CHECK_EQ_U64(test, strlen(sheet_kit_out()), 1024);
     CHECK_EQ_U64(test, limit_bytes(1016, 1024), SCREENREASON_SHEET);
-    CHECK_EQ_STR(test, sheet_kit_text(), "");
+    CHECK_EQ_STR(test, sheet_kit_out(), "");
     CHECK_EQ_STR(test, sheet_kit_sentence(), "This arrangement is too long to keep. Send \"standard\" to begin again.");
     CHECK_EQ_U64(test, limit_bytes(1016, 1025), 0);
 }
 
 static void t_the_setting_goes_up_to_4096_bytes(ctest_t *test) {
     CHECK_EQ_U64(test, limit_bytes(4087, 4096), 0);
-    CHECK_EQ_U64(test, strlen(sheet_kit_text()), 4096);
+    CHECK_EQ_U64(test, strlen(sheet_kit_out()), 4096);
     CHECK_EQ_U64(test, limit_bytes(4088, 4096), SCREENREASON_SHEET);
     CHECK_EQ_U64(test, limit_bytes(4088, 8000), SCREENREASON_SHEET);
-    CHECK_EQ_STR(test, sheet_kit_text(), "");
+    CHECK_EQ_STR(test, sheet_kit_out(), "");
 }
 
 static void t_lines_of_a_newer_version_stay_and_more_than_fit_stop_a_change(ctest_t *test) {
     sheet_kit_try how = {.compiled = "a b", .present = "glow a", .instruction = "close b", .kept_room = 7};
     CHECK_EQ_U64(test, sheet_kit_apply(&how), 0);
-    CHECK_EQ_STR(test, sheet_kit_text(), "closed b\nglow a");
+    CHECK_EQ_STR(test, sheet_kit_out(), "closed b\nglow a");
     how.kept_room = 6;
     CHECK_EQ_U64(test, sheet_kit_apply(&how), SCREENREASON_NEWER);
     how.instruction = "standard";
@@ -153,7 +153,7 @@ static void t_lines_of_a_newer_version_stay_and_more_than_fit_stop_a_change(ctes
     how.instruction = "undo";
     how.before = "glow b";
     CHECK_EQ_U64(test, sheet_kit_apply(&how), 0);
-    CHECK_EQ_STR(test, sheet_kit_text(), "glow b");
+    CHECK_EQ_STR(test, sheet_kit_out(), "glow b");
 }
 
 static void limit_only_ways_back(ctest_t *test, sheet_kit_try how) {
@@ -161,15 +161,15 @@ static void limit_only_ways_back(ctest_t *test, sheet_kit_try how) {
     for (size_t index = 0; index < sizeof changes / sizeof changes[0]; index++) {
         how.instruction = changes[index];
         CHECK_EQ_U64(test, sheet_kit_apply(&how), SCREENREASON_NEWER);
-        CHECK_EQ_STR(test, sheet_kit_text(), "");
+        CHECK_EQ_STR(test, sheet_kit_out(), "");
     }
     how.instruction = "undo";
     how.before = "closed b";
     CHECK_EQ_U64(test, sheet_kit_apply(&how), 0);
-    CHECK_EQ_STR(test, sheet_kit_text(), "closed b");
+    CHECK_EQ_STR(test, sheet_kit_out(), "closed b");
     how.instruction = "standard";
     CHECK_EQ_U64(test, sheet_kit_apply(&how), how.is_own_page ? SCREENREASON_EMPTY : 0);
-    CHECK_EQ_STR(test, sheet_kit_text(), "");
+    CHECK_EQ_STR(test, sheet_kit_out(), "");
 }
 
 static void t_a_sheet_that_cannot_be_read_is_never_taken_for_empty(ctest_t *test) {

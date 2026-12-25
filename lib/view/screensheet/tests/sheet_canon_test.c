@@ -122,9 +122,9 @@ static void canon_instruction(simrng_t *random, char *into) {
 static bool canon_undo(canon_walk *walk) {
     const char *now = walk->back[walk->depth];
     sheet_kit_try how = {.compiled = walk->compiled, .present = now, .instruction = "undo", .is_own_page = walk->is_own_page};
-    if (walk->depth == 0) return sheet_kit_apply(&how) == SCREENREASON_NO_UNDO && sheet_kit_text()[0] == '\0';
+    if (walk->depth == 0) return sheet_kit_apply(&how) == SCREENREASON_NO_UNDO && sheet_kit_out()[0] == '\0';
     how.before = walk->back[walk->depth - 1];
-    if (sheet_kit_apply(&how) != 0 || strcmp(sheet_kit_text(), how.before) != 0) return false;
+    if (sheet_kit_apply(&how) != 0 || strcmp(sheet_kit_out(), how.before) != 0) return false;
     walk->depth--;
     return true;
 }
@@ -154,9 +154,9 @@ static bool canon_change(canon_walk *walk, const char *instruction) {
     sheet_kit_try how = {.compiled = walk->compiled, .present = now, .instruction = instruction, .is_own_page = walk->is_own_page};
     how.without = walk->without;
     uint16_t reason = sheet_kit_apply(&how);
-    if (reason != 0) return sheet_kit_text()[0] == '\0' && sheet_kit_sentence()[0] != '\0';
-    if (strcmp(sheet_kit_text(), now) == 0 || strlen(sheet_kit_text()) >= CANON_TEXT) return false;
-    (void)strcpy(after, sheet_kit_text());
+    if (reason != 0) return sheet_kit_out()[0] == '\0' && sheet_kit_sentence()[0] != '\0';
+    if (strcmp(sheet_kit_out(), now) == 0 || strlen(sheet_kit_out()) >= CANON_TEXT) return false;
+    (void)strcpy(after, sheet_kit_out());
     if (!canon_is_laid(walk, after, instruction)) return false;
     canon_push(walk, after);
     return true;
@@ -204,9 +204,9 @@ static void t_two_ways_to_one_page_give_one_text(ctest_t *test) {
     static char first[CANON_TEXT];
     for (size_t way = 0; way < 2; way++) {
         CHECK_EQ_U64(test, sheet_kit_apply(&(sheet_kit_try){.compiled = "a b c", .present = "", .instruction = ways[way][0]}), 0);
-        (void)strcpy(first, sheet_kit_text());
+        (void)strcpy(first, sheet_kit_out());
         CHECK_EQ_U64(test, sheet_kit_apply(&(sheet_kit_try){.compiled = "a b c", .present = first, .instruction = ways[way][1]}), 0);
-        CHECK_EQ_STR(test, sheet_kit_text(), "order c a\nclosed b");
+        CHECK_EQ_STR(test, sheet_kit_out(), "order c a\nclosed b");
     }
 }
 

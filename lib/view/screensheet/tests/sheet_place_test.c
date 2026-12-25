@@ -17,7 +17,7 @@ static uint16_t place_reason(const char *present, const char *instruction) {
 static void place_rows_hold(ctest_t *test, const place_row *rows, size_t count) {
     for (size_t index = 0; index < count; index++) {
         CHECK_EQ_U64(test, place_reason(rows[index].present, rows[index].instruction), 0);
-        CHECK_EQ_STR(test, sheet_kit_text(), rows[index].after);
+        CHECK_EQ_STR(test, sheet_kit_out(), rows[index].after);
     }
 }
 
@@ -95,7 +95,7 @@ static void t_a_place_that_is_not_there_is_refused(ctest_t *test) {
     CHECK_EQ_U64(test, place_reason("", "add nothing"), SCREENREASON_NO_BLOCK);
     CHECK_EQ_U64(test, place_reason("", "add z"), SCREENREASON_PLACE);
     CHECK_EQ_U64(test, place_reason("", "move a top a"), SCREENREASON_SAME);
-    CHECK_EQ_STR(test, sheet_kit_text(), "");
+    CHECK_EQ_STR(test, sheet_kit_out(), "");
 }
 
 static void t_a_page_of_ones_own_holds_what_was_added(ctest_t *test) {
@@ -103,13 +103,13 @@ static void t_a_page_of_ones_own_holds_what_was_added(ctest_t *test) {
     CHECK_EQ_U64(test, sheet_kit_apply(&own), SCREENREASON_PLACE);
     own.instruction = "add c";
     CHECK_EQ_U64(test, sheet_kit_apply(&own), 0);
-    CHECK_EQ_STR(test, sheet_kit_text(), "title Friday\norder c\nadded c");
+    CHECK_EQ_STR(test, sheet_kit_out(), "title Friday\norder c\nadded c");
     own = (sheet_kit_try){.is_own_page = true, .present = "order c a", .instruction = "title Bar"};
     CHECK_EQ_U64(test, sheet_kit_apply(&own), 0);
-    CHECK_EQ_STR(test, sheet_kit_text(), "title Bar\norder c a\nadded a c");
+    CHECK_EQ_STR(test, sheet_kit_out(), "title Bar\norder c a\nadded a c");
     own.present = "added a c";
     CHECK_EQ_U64(test, sheet_kit_apply(&own), 0);
-    CHECK_EQ_STR(test, sheet_kit_text(), "title Bar\norder a c\nadded a c");
+    CHECK_EQ_STR(test, sheet_kit_out(), "title Bar\norder a c\nadded a c");
     own.instruction = "set . order standard";
     CHECK_EQ_U64(test, sheet_kit_apply(&own), SCREENREASON_SAME);
     own.instruction = "standard";

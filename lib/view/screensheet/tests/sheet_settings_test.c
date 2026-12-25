@@ -14,7 +14,7 @@ static void settings_rows_hold(ctest_t *test, const settings_row *rows, size_t c
     for (size_t index = 0; index < count; index++) {
         sheet_kit_try how = {.compiled = "a b w", .present = rows[index].present, .instruction = rows[index].instruction};
         CHECK_EQ_U64(test, sheet_kit_apply(&how), rows[index].reason);
-        CHECK_EQ_STR(test, sheet_kit_text(), rows[index].after);
+        CHECK_EQ_STR(test, sheet_kit_out(), rows[index].after);
     }
 }
 
@@ -71,7 +71,7 @@ static void t_only_a_page_of_ones_own_has_a_title_of_ones_own(ctest_t *test) {
     CHECK_EQ_U64(test, sheet_kit_apply(&how), SCREENREASON_CLUB_TITLE);
     how = (sheet_kit_try){.is_own_page = true, .present = "title Thursday;order a;added a", .instruction = "title Friday"};
     CHECK_EQ_U64(test, sheet_kit_apply(&how), 0);
-    CHECK_EQ_STR(test, sheet_kit_text(), "title Friday\norder a\nadded a");
+    CHECK_EQ_STR(test, sheet_kit_out(), "title Friday\norder a\nadded a");
 }
 
 CTEST_SUITE("screensheet_settings",

@@ -56,8 +56,8 @@ static bool ways_done(const sheet_kit_try *how, const char *head, const char *na
 
 static bool ways_taken(const sheet_kit_try *how, const ways_named *way) {
     if (way->tail == NULL) return ways_done(how, way->head, "", "");
-    for (size_t index = 0; sheet_kit_name(index) != NULL; index++) {
-        if (ways_done(how, way->head, sheet_kit_name(index), way->tail)) return true;
+    for (size_t index = 0; sheet_kit_block(index) != NULL; index++) {
+        if (ways_done(how, way->head, sheet_kit_block(index), way->tail)) return true;
     }
     return false;
 }
@@ -159,7 +159,7 @@ static void ways_make_line(simrng_t *random, char *line) {
     static const char *const tails[] = {" top .", "", " top a", "", " rows 15", " show line", " half"};
     size_t kind = simrng_below(random, sizeof heads / sizeof heads[0]);
     (void)strcpy(line, heads[kind]);
-    (void)strcat(line, sheet_kit_name(simrng_below(random, WAYS_BLOCKS)));
+    (void)strcat(line, sheet_kit_block(simrng_below(random, WAYS_BLOCKS)));
     (void)strcat(line, tails[kind]);
 }
 
@@ -187,7 +187,7 @@ static void t_every_way_a_random_refusal_names_is_accepted(ctest_t *test) {
         if (step % 30 == 0) ways_make_world(&random, &how, present);
         ways_make_line(&random, line);
         bool is_done = sheet_kit_apply(&how) == 0;
-        if (is_done) (void)strcpy(present, sheet_kit_text());
+        if (is_done) (void)strcpy(present, sheet_kit_out());
         if (!is_done && !ways_hold(&how)) failed = step + 1;
     }
     if (failed != 0) CHECK_EQ_STR(test, present, g_ways_said);

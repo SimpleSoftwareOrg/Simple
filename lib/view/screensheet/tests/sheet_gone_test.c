@@ -17,8 +17,8 @@ static void gone_rows_hold(ctest_t *test, const gone_row *rows, size_t count) {
     for (size_t index = 0; index < count; index++) {
         const sheet_kit_try *how = &rows[index].how;
         CHECK_EQ_U64(test, sheet_kit_apply(how), 0);
-        CHECK_EQ_STR(test, sheet_kit_text(), rows[index].after);
-        (void)strcpy(after, sheet_kit_text());
+        CHECK_EQ_STR(test, sheet_kit_out(), rows[index].after);
+        (void)strcpy(after, sheet_kit_out());
         CHECK_EQ_STR(test, sheet_kit_shown(&(sheet_kit_page){how->compiled, how->is_own_page ? NULL : "", after, ""}), rows[index].shown);
     }
 }
@@ -41,9 +41,9 @@ static void t_a_block_missing_for_one_release_comes_back_to_its_place(ctest_t *t
 
 static void t_a_block_the_owners_took_away_for_a_while_keeps_its_place(ctest_t *test) {
     CHECK_EQ_U64(test, sheet_kit_apply(&(sheet_kit_try){.compiled = "a c", .present = "order c b a", .instruction = "size a half"}), 0);
-    CHECK_EQ_STR(test, sheet_kit_text(), "order c b a\nsize a half");
+    CHECK_EQ_STR(test, sheet_kit_out(), "order c b a\nsize a half");
     CHECK_EQ_U64(test, sheet_kit_apply(&(sheet_kit_try){.compiled = "a c", .present = "order c b a", .instruction = "add b"}), 0);
-    CHECK_EQ_STR(test, sheet_kit_text(), "order c a b\nadded b");
+    CHECK_EQ_STR(test, sheet_kit_out(), "order c a b\nadded b");
 }
 
 static void t_a_page_of_ones_own_keeps_the_place_too(ctest_t *test) {
@@ -67,10 +67,10 @@ static void t_a_missing_block_gives_way_when_the_bytes_are_short(ctest_t *test) 
     sheet_kit_try how = {.compiled = "a b c", .without = "x", .present = "order x c b a;added x", .instruction = "size a half"};
     how.sheet_max = strlen("order x c b a\nadded x\nsize a half");
     CHECK_EQ_U64(test, sheet_kit_apply(&how), 0);
-    CHECK_EQ_U64(test, strlen(sheet_kit_text()), how.sheet_max);
+    CHECK_EQ_U64(test, strlen(sheet_kit_out()), how.sheet_max);
     how.sheet_max--;
     CHECK_EQ_U64(test, sheet_kit_apply(&how), 0);
-    CHECK_EQ_STR(test, sheet_kit_text(), "order c b a\nsize a half");
+    CHECK_EQ_STR(test, sheet_kit_out(), "order c b a\nsize a half");
     how.sheet_max = strlen("order c b a\nsize a half") - 1;
     CHECK_EQ_U64(test, sheet_kit_apply(&how), SCREENREASON_SHEET);
 }
@@ -88,8 +88,8 @@ static void t_an_order_of_40_names_has_no_room_for_a_missing_one(ctest_t *test) 
     how.instruction = "add a";
     CHECK_EQ_U64(test, sheet_kit_apply(&how), 0);
     CHECK_EQ_U64(test, sheet_kit_room()->sheet.order_count, 40);
-    CHECK_EQ_U64(test, strncmp(sheet_kit_text(), "order n00 ", 10), 0);
-    CHECK(test, strstr(sheet_kit_text(), "n38 a\nadded a x") != NULL);
+    CHECK_EQ_U64(test, strncmp(sheet_kit_out(), "order n00 ", 10), 0);
+    CHECK(test, strstr(sheet_kit_out(), "n38 a\nadded a x") != NULL);
 }
 
 CTEST_SUITE("screensheet_gone",
