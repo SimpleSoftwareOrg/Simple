@@ -84,6 +84,7 @@ extern const rows_table calendar_view_upcoming_table;
 bool calendar_view_upcoming_collect(const calendar_view_upcoming_read *read, unsigned char *place, uint32_t capacity,
                                     uint32_t *bytes);
 bool calendar_view_upcoming_before(const calendar_view_upcoming_read *read, core_str_t after, uint32_t *before);
+bool calendar_view_evening_over(const calendar_view_upcoming_read *read);
 
 extern const ev_module calendar_view_module;
 

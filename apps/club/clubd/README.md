@@ -53,6 +53,8 @@ state at the moment of the look: a look is no event, writes nothing and calls no
 
 - Only the columns that `first.json` shows leave the server, and the `id` of each coming night, which the button below the list sends back. The identity
   of tonight's night and of a shift and the `title` of the next shift stay here, because the page does not need them.
+- An empty block "Tonight" says "No night is planned for tonight.", or "Nothing more is planned for tonight." when an event of this day has ended
+  already (`page_tonight_test`).
 - "Show the next ones" stands below the coming nights when there are more than ten. The script then asks for `/?after=nights.<id of the last one>` and gets
   the page with the nights behind it and the button "Back to the first"; the place stands in the script only, so a page loaded anew starts at the first
   night. Any other name behind `?` is refused with 400. The other lists have no such button and say how many more there are.

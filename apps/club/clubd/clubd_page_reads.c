@@ -56,6 +56,12 @@ bool clubd_page_is_owner(const root_memory *memory, uint32_t person) {
     return false;
 }
 
+bool clubd_page_evening_over(const root_memory *memory, int64_t now_utc) {
+    calendar_view_upcoming_read read = {.calendar = clubd_page_state(memory, "venue.calendar", sizeof(venue_calendar_calendar)),
+                                        .scratch = &clubd_page_nights_scratch, .now_utc = now_utc};
+    return calendar_view_evening_over(&read);
+}
+
 static uint8_t clubd_page_days(const pagelook_source *source) {
     int64_t later = 0;
     if (!json_get_i64(json_obj_get(source->arguments, core_str_from_cstr(CLUBD_PAGE_LATER)), &later)) return CALENDAR_VIEW_EVERY_DAY;

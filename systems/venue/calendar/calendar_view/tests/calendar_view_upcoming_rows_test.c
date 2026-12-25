@@ -223,8 +223,8 @@ static void t_the_start_is_the_hour_alone_in_venue_time(ctest_t *test) {
 }
 
 static bool upcoming_says_start(const char *now, const char *start) {
-    const char *shown = strstr(upcoming_block(CALENDAR_VIEW_THIS_DAY, now), "\"start\":\"");
-    return shown != NULL && strncmp(shown + 9, start, strlen(start)) == 0;
+    const char *shown = strstr(upcoming_block(CALENDAR_VIEW_THIS_DAY, now), "\"start\":");
+    return shown != NULL && strncmp(shown + 8, start, strlen(start)) == 0;
 }
 
 static void t_a_night_of_an_earlier_day_says_since_when_it_runs(ctest_t *test) {
@@ -247,6 +247,20 @@ static void t_two_nights_at_the_same_hour_are_told_apart(ctest_t *test) {
     CHECK(test, strstr(shown, "\"title\":\"New year\",\"day_words\":\"Tonight, 22:00\",\"start\":\"22:00\"") != NULL);
     shown = upcoming_block(CALENDAR_VIEW_THIS_DAY, "2027-01-01 09:00:00");
     CHECK(test, strstr(shown, "Old year") == NULL && strstr(shown, "\"start\":\"22:00\"") != NULL);
+}
+
+static void t_the_evening_is_over_when_a_night_of_it_has_ended(ctest_t *test) {
+    static const char *const cases[][2] = {{"2026-12-31 07:00:00", ""}, {"2027-01-01 03:59:59", ""}, {"2027-01-01 04:00:00", "over"},
+                                           {"2027-01-01 06:59:59", "over"}, {"2027-01-01 07:00:00", ""}};
+    calendar_view_upcoming_read read = {.calendar = vb_staged(), .scratch = &upcoming_scratch};
+    CHECK(test, upcoming_one("2026-12-31 22:00:00", "2027-01-01 04:00:00"));
+    for (size_t index = 0; index < sizeof cases / sizeof cases[0]; index++) {
+        read.now_utc = upcoming_local(cases[index][0]);
+        CHECK_EQ_STR(test, calendar_view_evening_over(&read) ? "over" : "", cases[index][1]);
+    }
+    CHECK(test, upcoming_one("2026-12-30 22:00:00", "2026-12-31 09:00:00"));
+    read.now_utc = upcoming_local("2026-12-31 10:00:00");
+    CHECK(test, !calendar_view_evening_over(&read) && !calendar_view_evening_over(NULL));
 }
 
 static void t_a_night_belongs_to_tonight_until_it_ends(ctest_t *test) {
@@ -462,6 +476,7 @@ CTEST_SUITE("calendar_view_upcoming_rows", {"the_text_of_upcoming_is_unchanged",
             {"this_day_and_the_later_ones_come_apart", t_this_day_and_the_later_ones_come_apart},
             {"the_start_is_the_hour_alone_in_venue_time", t_the_start_is_the_hour_alone_in_venue_time},
             {"a_night_of_an_earlier_day_says_since_when_it_runs", t_a_night_of_an_earlier_day_says_since_when_it_runs},
+            {"the_evening_is_over_when_a_night_of_it_has_ended", t_the_evening_is_over_when_a_night_of_it_has_ended},
             {"two_nights_at_the_same_hour_are_told_apart", t_two_nights_at_the_same_hour_are_told_apart},
             {"a_night_belongs_to_tonight_until_it_ends", t_a_night_belongs_to_tonight_until_it_ends},
             {"a_start_belongs_to_its_own_day_from_seven_on", t_a_start_belongs_to_its_own_day_from_seven_on},

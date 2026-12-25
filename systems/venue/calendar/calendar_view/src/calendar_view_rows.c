@@ -2,6 +2,7 @@
 #include <stdint.h>
 
 #include "lib/base/core/buf.h"
+#include "lib/fmt/eutime/eutime.h"
 #include "systems/venue/calendar/calendar_view/src/calendar_view_glue.h"
 
 enum { UPCOMING_TEXT_BYTES = 40, UPCOMING_COLUMNS = 5 };
@@ -120,6 +121,19 @@ bool calendar_view_upcoming_before(const calendar_view_upcoming_read *read, core
         if (!core_str_eq((core_str_t){uuid, length}, after)) continue;
         *before = index + 1u;
         return true;
+    }
+    return false;
+}
+
+bool calendar_view_evening_over(const calendar_view_upcoming_read *read) {
+    if (!calendar_view_read_whole(read)) return false;
+    const venue_calendar_entry **events = read->scratch->events;
+    int32_t shown = words_shown_day(read->now_utc, VENUE_CALENDAR_UTC_OFFSET_S);
+    venue_calendar_filter filter = {.now_utc = eutime_local_to_utc(shown, WORDS_NIGHT_OVER_S, VENUE_CALENDAR_UTC_OFFSET_S), .brand = read->brand};
+    size_t total = venue_calendar_upcoming(read->calendar, &filter, events, CALENDAR_VIEW_EVENTS_CAP);
+    for (size_t index = 0; index < total; index++) {
+        words_span span = calendar_view_span(events[index]);
+        if (span.end_utc <= read->now_utc && words_shown_day(span.start_utc, VENUE_CALENDAR_UTC_OFFSET_S) == shown) return true;
     }
     return false;
 }

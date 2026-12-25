@@ -139,3 +139,6 @@ behind it: then the list starts at the first one again.
 07:00 to 07:00, an event belongs to the day of its start, and while it runs it belongs to this day. So a night until 09:00 stays under "Tonight"
 until 09:00, and an event at 11:00 is never one of the evening before. What has ended is in neither of the two; "every day" is the list of
 `list_upcoming_events`, which still holds an event in the second of its end. It is a fill of its own: the text of the tool is not touched.
+
+`calendar_view_evening_over` says whether an event of this day has ended already, so that an empty list of this day can say "nothing more" instead of
+"nothing". It looks at the same published events of the same brand; `days`, `rows` and `before` do not count.
