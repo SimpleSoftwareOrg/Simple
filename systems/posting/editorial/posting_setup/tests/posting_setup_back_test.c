@@ -101,14 +101,15 @@ static void t_posting_setup_switch_counts_what_has_no_room(ctest_t *test) {
           " call where with the event_id of its event, or show with its post_id\n") != NULL);
 }
 
-static void t_posting_setup_switch_a_post_without_a_destination_does_not_go(ctest_t *test) {
+static void t_posting_setup_switch_a_post_without_a_destination_goes_once_one_is_set(ctest_t *test) {
     for (uint8_t mode = EDITORIAL_MODE_API; mode <= EDITORIAL_MODE_DESK; mode++) {
         back_clear();
         back_plan(test, BACK_CHANNEL, BACK_AHEAD);
         back_hold_text(test, mode);
         CHECK_EQ_STR(test, back_says(&BACK_FACTS, sizeof back_text - 1u),
-                     "These posts have no destination, so they do not go out by themselves; alerts names the call that sets one:\n"
-                     "(written by a person): on 2026-12-11 15:40Z\n");
+                     "These posts have no destination and go out by themselves once one is set (alerts names the call);"
+                     " if a person already posted one of them there, stop it, or it is online twice:\n"
+                     "(written by a person): on 2026-12-11 15:40Z; to stop it call withdraw with post_id=01000000000000000000000000000000\n");
         CHECK(test, strstr(back_says(&BACK_FACTS, POSTING_SETUP_SWITCH_ROOM), "and 1 more; alerts names them\n") != NULL);
         back_set_place();
         CHECK(test, strstr(back_says(&BACK_FACTS, sizeof back_text - 1u), "These posts go out by themselves again") != NULL);
@@ -118,6 +119,6 @@ static void t_posting_setup_switch_a_post_without_a_destination_does_not_go(ctes
 
 CTEST_SUITE("posting_setup_switch",
             {"names_only_what_is_ahead_on_this_channel", t_posting_setup_switch_names_only_what_is_ahead_on_this_channel},
-            {"a_post_without_a_destination_does_not_go", t_posting_setup_switch_a_post_without_a_destination_does_not_go},
+            {"a_post_without_a_destination_goes_once_one_is_set", t_posting_setup_switch_a_post_without_a_destination_goes_once_one_is_set},
             {"says_that_the_channel_is_off", t_posting_setup_switch_says_that_the_channel_is_off},
             {"counts_what_has_no_room", t_posting_setup_switch_counts_what_has_no_room})

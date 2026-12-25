@@ -69,13 +69,18 @@ static const char *side_ahead(bool has_place, bool is_off) {
     return side_text;
 }
 
-static void t_channel_side_only_posts_with_a_place_go_out(ctest_t *test) {
-    CHECK(test, strncmp(side_ahead(true, false), "These posts go out by themselves again;", 39) == 0);
-    CHECK(test, strncmp(side_ahead(true, true), "These posts go out by themselves once the channel is switched on;", 65) == 0);
-    for (uint32_t is_off = 0; is_off < 2u; is_off++) {
-        CHECK_EQ_STR(test, side_ahead(false, is_off != 0),
-                     "These posts have no destination, so they do not go out by themselves; alerts names the call that sets one:\n");
-    }
+static void t_channel_side_every_heading_asks_for_a_post_made_by_hand(ctest_t *test) {
+    CHECK_EQ_STR(test, side_ahead(true, false),
+                 "These posts go out by themselves again; if a person already posted one of them there, stop it, or it is online twice:\n");
+    CHECK_EQ_STR(test, side_ahead(true, true),
+                 "These posts go out by themselves once the channel is switched on; if a person already posted one of them there,"
+                 " stop it, or it is online twice:\n");
+    CHECK_EQ_STR(test, side_ahead(false, false),
+                 "These posts have no destination and go out by themselves once one is set (alerts names the call); if a person already"
+                 " posted one of them there, stop it, or it is online twice:\n");
+    CHECK_EQ_STR(test, side_ahead(false, true),
+                 "These posts have no destination and go out by themselves once one is set (alerts names the call) and the channel is"
+                 " switched on; if a person already posted one of them there, stop it, or it is online twice:\n");
 }
 
 static void t_channel_side_what_was_due_is_counted(ctest_t *test) {
@@ -141,7 +146,7 @@ static void t_channel_side_what_has_no_room_is_counted(ctest_t *test) {
 }
 
 CTEST_SUITE("channel_side",
-            {"only_posts_with_a_place_go_out", t_channel_side_only_posts_with_a_place_go_out},
+            {"every_heading_asks_for_a_post_made_by_hand", t_channel_side_every_heading_asks_for_a_post_made_by_hand},
             {"what_was_due_is_counted", t_channel_side_what_was_due_is_counted},
             {"a_post_that_stays_has_one_next_step", t_channel_side_a_post_that_stays_has_one_next_step},
             {"only_what_was_never_sent_has_a_step", t_channel_side_only_what_was_never_sent_has_a_step},

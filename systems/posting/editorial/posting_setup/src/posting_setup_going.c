@@ -68,7 +68,7 @@ static uint32_t put_ahead(posting_view_buf *buf, const posting_setup_switch *fac
         }
         if (named == 0) channel_side_put_ahead(buf, has_place, facts->is_off != 0);
         put_line(buf, facts, entry, &plan);
-        if (has_place) posting_view_buf_id(buf, "; to stop it call withdraw with post_id=", entry->post_id);
+        posting_view_buf_id(buf, "; to stop it call withdraw with post_id=", entry->post_id);
         posting_view_buf_cstr(buf, "\n");
         named += 1u;
     }

@@ -15,7 +15,8 @@ Owner-only setup actions for the `editorial` subsystem of the `posting` system.
 - The answers of `channel_set` and `channel_desc_set` name each post that goes out by itself when a channel worked by hand goes back to
   API: title, venue time (of a post that waits for its week the latest one) and the call that stops it. Then they name each post that does not go
   out, because its time came before, with its next step; a post without a destination
-  is named apart, because it does not go out before one is set; `editorial.schedule` keeps such a post back and reports it as missed. Both answers begin
+  is named apart, also with the call that stops it, because it goes out once one is set; `editorial.schedule` keeps such a post back and
+  reports it as missed. Both answers begin
   with the mode that counts (`shared/posting_channel_mode`); the words are in `editorial/channel_side`. When a channel leaves the API, they say how
   many posts that were due are now for a person.
 - Stores SHA-256 of sensitive or free-text values (`route_ids`, `image_base`, `term`) in `value_hash` instead of raw text.

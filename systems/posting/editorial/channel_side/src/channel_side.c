@@ -69,11 +69,10 @@ channel_side_stay channel_side_stay_of(const posting_book_pub *pub) {
 }
 
 void channel_side_put_ahead(posting_view_buf *buf, bool has_place, bool is_off) {
-    if (!has_place) {
-        posting_view_buf_cstr(buf, "These posts have no destination, so they do not go out by themselves; alerts names the call that sets one:\n");
-        return;
-    }
-    posting_view_buf_cstr(buf, is_off ? "These posts go out by themselves once the channel is switched on" : "These posts go out by themselves again");
+    posting_view_buf_cstr(buf, has_place ? "These posts go out by themselves"
+                                         : "These posts have no destination and go out by themselves once one is set (alerts names the call)");
+    if (is_off) posting_view_buf_cstr(buf, has_place ? " once the channel is switched on" : " and the channel is switched on");
+    if (!is_off && has_place) posting_view_buf_cstr(buf, " again");
     posting_view_buf_cstr(buf, "; if a person already posted one of them there, stop it, or it is online twice:\n");
 }
 

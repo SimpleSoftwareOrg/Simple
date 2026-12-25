@@ -67,6 +67,38 @@ static void t_hand_back_the_named_step_stops_the_post(ctest_t *test) {
     back_settles(test, 0);
 }
 
+static void back_place(ctest_t *test, const char *chat) {
+    static _Alignas(8) unsigned char room[sizeof(editorial_route_ids_set) + 20u];
+    const uint32_t used = (uint32_t)strlen(chat);
+    const editorial_route_ids_set ids = {.channel = BACK_BOT, .id_count = used != 0, .kinds = {used != 0 ? EDITORIAL_ROUTE_ID_CHAT : 0},
+                                         .len_0 = (uint8_t)used};
+    memcpy(room, &ids, sizeof ids);
+    memcpy(room + sizeof ids, chat, used);
+    CHECK_EQ_I64(test, posting_bench_step(approval_kit_bench(), EDITORIAL_ROUTE_IDS_SET, room, (uint32_t)sizeof ids + used), EVSTEP_DONE);
+}
+
+static void back_no_place(ctest_t *test, bool is_stopped) {
+    approval_kit_open(test, BACK_BOT, BACK_CAN_BOTH);
+    back_owner(test);
+    back_place(test, "");
+    approval_kit_schedule(test, BACK_BOT, BACK_AT);
+    CHECK(test, back_switch(test, EDITORIAL_MODE_MANUAL) && back_switch(test, EDITORIAL_MODE_API));
+    CHECK(test, approval_kit_says("These posts have no destination and go out by themselves once one is set (alerts names the call)"));
+    CHECK(test, approval_kit_says("if a person already posted one of them there, stop it") && approval_kit_says(BACK_STOP));
+    CHECK(test, approval_kit_tool(test, POSTING_TOOL_ALERTS, "{}") && approval_kit_says("action=route_ids_set"));
+    if (is_stopped) CHECK(test, approval_kit_post_tool(test, POSTING_TOOL_WITHDRAW, ""));
+    back_place(test, "-1009998887776");
+    back_settles(test, is_stopped ? 0 : 1);
+}
+
+static void t_hand_back_a_post_without_a_destination_goes_once_one_is_set(ctest_t *test) {
+    back_no_place(test, false);
+}
+
+static void t_hand_back_a_post_without_a_destination_can_be_stopped(ctest_t *test) {
+    back_no_place(test, true);
+}
+
 static void t_hand_back_what_was_due_before_waits_for_a_person(ctest_t *test) {
     back_open(test);
     simclock_advance(&approval_kit_bench()->clock, 1000u * 1000u);
@@ -182,6 +214,8 @@ static void t_hand_back_a_change_approved_meanwhile_is_not_sent(ctest_t *test) {
 CTEST_SUITE("posting_hand_back",
             {"names_what_goes_out", t_hand_back_names_what_goes_out},
             {"the_named_step_stops_the_post", t_hand_back_the_named_step_stops_the_post},
+            {"a_post_without_a_destination_goes_once_one_is_set", t_hand_back_a_post_without_a_destination_goes_once_one_is_set},
+            {"a_post_without_a_destination_can_be_stopped", t_hand_back_a_post_without_a_destination_can_be_stopped},
             {"what_was_due_before_waits_for_a_person", t_hand_back_what_was_due_before_waits_for_a_person},
             {"only_both_sides_end_it", t_hand_back_only_both_sides_end_it},
             {"what_was_due_now_waits_for_a_person", t_hand_back_what_was_due_now_waits_for_a_person},
