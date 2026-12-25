@@ -204,6 +204,94 @@ static void t_a_question_that_is_not_whole_gives_nothing(ctest_t *test) {
     CHECK(test, !calendar_view_night_collect(NULL, night_reply.place, sizeof night_reply.place, &night_reply.bytes));
 }
 
+static const uint8_t night_expected_shapes[28] = {
+    6, 6, 6, 6, 6, 6, 6, 6, 10, 7, 7, 7, 7, 7, 7, 7, 7, 7, 7, 7, 7, 7, 7, 8, 8, 8, 8, 9
+};
+
+static const uint8_t night_expected_keys[28] = {
+    16, 2, 14, 6, 22, 23, 24, 25, 11, 16, 13, 3, 15, 17, 18, 4, 19, 20, 26, 27, 28, 29, 21, 16, 1, 30, 31, 11
+};
+
+static const uint8_t night_expected_kinds[28] = {
+    2, 7, 1, 5, 11, 11, 1, 1, 1, 2, 1, 1, 9, 9, 1, 1, 10, 1, 4, 1, 1, 1, 11, 2, 1, 6, 1, 1
+};
+
+static const uint8_t night_expected_ranks[28] = {
+    3, 1, 3, 2, 1, 1, 3, 3, 1, 3, 1, 3, 2, 2, 2, 2, 1, 3, 3, 1, 1, 2, 1, 3, 1, 1, 3, 1
+};
+
+static const uint8_t night_expected_classes[28] = {
+    1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1
+};
+
+static const uint8_t night_expected_words_of[28] = {
+    0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 30, 0
+};
+
+static const char *const night_expected_names[28] = {
+    "id", "night", "day_words", "count", "earlier", "later", "earlier_words", "later_words", "text",
+    "id", "title", "time_words", "start", "end", "kind", "series", "state", "state_words", "over",
+    "line_up", "beginning", "dress", "to", "id", "name", "price", "price_words", "text"
+};
+
+static const char *const night_expected_labels[28] = {
+    "Number", "Night", "Day", "Events", "Night before", "Night after", "Night before", "Night after", "No event",
+    "Number", "Event", "Time", "From", "To", "Kind", "Series", "State", "Status", "Over",
+    "Line-up", "About", "Dress code", "Open", "Number", "Ticket", "Price", "Price", "Note"
+};
+
+static void calendar_view_night_rows_meta_check(ctest_t *test, uint32_t index) {
+    const rows_field *col = &calendar_view_night_table.columns[index];
+    CHECK_EQ_STR(test, col->name, night_expected_names[index]);
+    CHECK_EQ_STR(test, col->label, night_expected_labels[index]);
+    CHECK_EQ_U64(test, col->shape, night_expected_shapes[index]);
+    CHECK_EQ_U64(test, col->key, night_expected_keys[index]);
+    CHECK_EQ_U64(test, col->kind, night_expected_kinds[index]);
+    CHECK_EQ_U64(test, col->rank, night_expected_ranks[index]);
+    CHECK_EQ_U64(test, col->class, night_expected_classes[index]);
+    CHECK_EQ_U64(test, col->words_of, night_expected_words_of[index]);
+}
+
+static void calendar_view_night_rows_t_table_pairs_price_words(ctest_t *test) {
+    uint32_t paired = 0;
+    CHECK(test, rows_table_sound(&calendar_view_night_table));
+    CHECK(test, rows_table_told(&calendar_view_night_table));
+    CHECK_EQ_U64(test, calendar_view_night_table.column_count, 28);
+    for (uint32_t index = 0; index < 28u; index++) {
+        calendar_view_night_rows_meta_check(test, index);
+        if (calendar_view_night_table.columns[index].words_of != 0u) {
+            paired++;
+            CHECK_EQ_STR(test, calendar_view_night_table.columns[index].name, "price_words");
+            CHECK_EQ_U64(test, calendar_view_night_table.columns[index].words_of, 30);
+        }
+    }
+    CHECK_EQ_U64(test, paired, 1);
+    CHECK_EQ_STR(test, calendar_view_night_table.columns[25].name, "price");
+    CHECK_EQ_U64(test, calendar_view_night_table.columns[25].key, 30);
+}
+
+static bool night_stage_free_and_couple(void) {
+    venue_calendar_content_entry *entry = &vb_staged_content()->entries[0];
+    memset(entry, 0, sizeof *entry);
+    vb_event_id(entry->event_id, 1);
+    entry->used = 1;
+    entry->has_content = 1;
+    entry->has_tickets = 1;
+    entry->tickets_count = 2;
+    night_stage_ticket(&entry->tickets[0], "Free", 0, 0);
+    night_stage_ticket(&entry->tickets[1], "Pair", 3000, 1);
+    vb_staged_content()->n_entries = 1;
+    return calendar_view_vb_publish() == EVTEST_OK;
+}
+
+static void calendar_view_night_rows_t_free_and_couple_tickets(ctest_t *test) {
+    CHECK(test, vb_standard() && night_event(1, "2026-12-04 22:00:00", "2026-12-05 06:00:00", "Velvet") != NULL);
+    CHECK(test, night_stage_free_and_couple());
+    const char *shown = night_shown("2026-12-04", "2026-12-04 12:00:00");
+    CHECK(test, calendar_view_kit_holds(shown, "\"name\":\"Free\",\"price\":0,\"price_words\":\"0.00\xC2\xA0\xE2\x82\xAC\""));
+    CHECK(test, calendar_view_kit_holds(shown, "\"name\":\"Pair\",\"price\":3000,\"price_words\":\"30.00\xC2\xA0\xE2\x82\xAC for two\""));
+}
+
 CTEST_SUITE("calendar_view_night_rows",
             {"a_night_with_one_event_has_all_its_facts", t_a_night_with_one_event_has_all_its_facts},
             {"an_event_that_has_ended_is_over", t_an_event_that_has_ended_is_over},
@@ -217,4 +305,6 @@ CTEST_SUITE("calendar_view_night_rows",
             {"the_arrows_reach_sixty_two_nights", t_the_arrows_reach_sixty_two_nights},
             {"new_year_s_night_is_the_night_of_its_start_also_while_it_runs", t_new_year_s_night_is_the_night_of_its_start_also_while_it_runs},
             {"the_change_of_clocks_moves_no_hour", t_the_change_of_clocks_moves_no_hour},
-            {"a_question_that_is_not_whole_gives_nothing", t_a_question_that_is_not_whole_gives_nothing})
+            {"a_question_that_is_not_whole_gives_nothing", t_a_question_that_is_not_whole_gives_nothing},
+            {"table_pairs_price_words", calendar_view_night_rows_t_table_pairs_price_words},
+            {"free_and_couple_tickets", calendar_view_night_rows_t_free_and_couple_tickets})

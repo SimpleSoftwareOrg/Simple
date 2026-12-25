@@ -62,7 +62,7 @@ static const rows_field calendar_view_night_columns[NIGHT_COLUMNS] = {
     {.name = "price", .shape = CALENDAR_VIEW_SHAPE_NIGHT_TICKET, .key = CALENDAR_VIEW_KEY_PRICE, .kind = ROWS_COLUMN_MONEY,
      .label = "Price", .rank = ROWS_RANK_ALWAYS, .class = ROWS_CLASS_OPEN},
     {.name = "price_words", .shape = CALENDAR_VIEW_SHAPE_NIGHT_TICKET, .key = CALENDAR_VIEW_KEY_PRICE_WORDS, .kind = ROWS_COLUMN_WORDS,
-     .label = "Price", .rank = ROWS_RANK_THING, .class = ROWS_CLASS_OPEN},
+     .label = "Price", .rank = ROWS_RANK_THING, .class = ROWS_CLASS_OPEN, .words_of = CALENDAR_VIEW_KEY_PRICE},
     {.name = "text", .shape = CALENDAR_VIEW_SHAPE_NIGHT_NOTE, .key = CALENDAR_VIEW_KEY_TEXT, .kind = ROWS_COLUMN_WORDS,
      .label = "Note", .rank = ROWS_RANK_ALWAYS, .class = ROWS_CLASS_OPEN},
 };
