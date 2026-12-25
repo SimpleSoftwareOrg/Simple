@@ -293,6 +293,15 @@ c_test(
 )
 
 c_test(
+    name = "heap_block_test",
+    srcs = ["tests/heap_block_test.c"],
+    deps = [
+        ":tls_stream",
+        "gate//third_party/mbedtls:mbedtls",
+    ],
+)
+
+c_test(
     name = "gap_test",
     srcs = [
         "tests/gap_test.c",

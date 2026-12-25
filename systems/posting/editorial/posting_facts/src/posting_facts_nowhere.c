@@ -1,3 +1,5 @@
+#include <string.h>
+
 #include "systems/posting/editorial/approval_words/approval_words.h"
 #include "systems/posting/editorial/posting_facts/posting_facts.h"
 #include "systems/posting/editorial/posting_facts/src/posting_facts_internal.h"
@@ -17,6 +19,17 @@ bool posting_facts_goes_nowhere(const posting_view_facts *facts, const posts_ent
     if (entry->state != EDITORIAL_POST_APPROVED_STATE && entry->state != EDITORIAL_POST_SCHEDULED_STATE) return false;
     if (posting_view_missed(facts, entry) != NULL || posting_rows_closed(facts, entry, NULL) || has_failed(handed_over(facts, entry))) return false;
     return posting_content_goes_nowhere(facts->content, entry->post_id);
+}
+
+bool posting_facts_lost_its_place(const posting_view_facts *facts, const posts_entry *entry) {
+    if (entry->state != EDITORIAL_POST_STALE_STATE || posting_rows_closed(facts, entry, NULL) || posting_rows_too_late(facts, entry)) return false;
+    return strcmp(posting_facts_next(facts, entry).action, "route_ids_set") == 0;
+}
+
+bool posting_facts_alerts_nowhere(const posting_view_facts *facts, const posts_entry *entry) {
+    if (posting_facts_goes_nowhere(facts, entry)) return true;
+    if (facts->alerts == NULL || posting_alerts_lost_of(facts->alerts, entry->post_id) != NULL) return false;
+    return posting_facts_lost_its_place(facts, entry);
 }
 
 bool posting_facts_only_the_place_changed(const posting_view_facts *facts, const posts_entry *entry) {
@@ -40,7 +53,8 @@ void posting_facts_put_nowhere_row(posting_view_buf *buf, const posting_view_fac
     const approval_words_post post = words_post(facts, entry);
     week_batch_counts week;
     posting_view_buf_cstr(buf, " reason=");
-    if (handed_over(facts, entry) != NULL) approval_words_nowhere_too_late(buf, &post);
+    if (entry->state == EDITORIAL_POST_STALE_STATE) approval_words_nowhere_again(buf, &post);
+    else if (handed_over(facts, entry) != NULL) approval_words_nowhere_too_late(buf, &post);
     else if (posting_view_facts_post_held(facts, entry, &week)) approval_words_nowhere_held(buf, &post);
     else approval_words_nowhere_step(buf, &post);
     posting_names_append_tail(buf, facts, entry, " channel_name=");

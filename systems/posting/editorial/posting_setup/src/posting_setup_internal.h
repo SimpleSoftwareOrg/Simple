@@ -8,6 +8,7 @@
 #include "lib/view/args/args.h"
 #include "systems/posting/editorial/posting_setup/posting_setup.h"
 #include "systems/posting/editorial/posting_values/posting_values.h"
+#include "systems/posting/editorial/posts/posts.h"
 #include "systems/posting/foreign/posting_foreign.h"
 
 enum {
@@ -20,6 +21,7 @@ enum {
 typedef struct posting_setup_facts {
     const posting_setup_state *owners; const posting_ask_access *access; const rules_state *rules;
     const drafting_state *drafting; const schedule_state *schedule; const posting_content_state *content;
+    const posts_state *posts;
 } posting_setup_facts;
 
 typedef struct posting_setup_run {
@@ -33,6 +35,7 @@ typedef struct posting_setup_run {
     uint8_t setting, has_hash, value_hash[EDITORIAL_HASH_BYTES], pad[4];
 } posting_setup_run;
 
+typedef struct posting_setup_quiet { int32_t local_day; uint8_t channel, weekdays, reserved[2]; } posting_setup_quiet;
 typedef struct posting_setup_buf { char *data; size_t cap, used; bool overflow; uint8_t reserved[7]; } posting_setup_buf;
 typedef struct posting_setup_audit_spec { uint8_t outcome, reason, is_error, reserved[5]; const char *text; } posting_setup_audit_spec;
 
@@ -52,6 +55,7 @@ const rules_state *posting_setup_read_rules(const ev_view *view);
 const drafting_state *posting_setup_read_drafting(const ev_view *view);
 const schedule_state *posting_setup_read_schedule(const ev_view *view);
 const posting_content_state *posting_setup_read_content(const ev_view *view);
+const posts_state *posting_setup_read_posts(const ev_view *view);
 
 unsigned char *posting_setup_emit_channel_set(ev_out *out, const editorial_channel_set *event, uint32_t tail_bytes);
 unsigned char *posting_setup_emit_channel_desc(ev_out *out, const editorial_channel_desc *event, uint32_t tail_bytes);
@@ -79,6 +83,8 @@ unsigned char *posting_setup_emit_call_reply(ev_out *out, const call_reply *even
 void posting_setup_send_reply(ev_out *out, uint64_t conn, core_str_t text, uint8_t is_error);
 void posting_setup_finish(posting_setup_run *run, const posting_setup_audit_spec *spec);
 void posting_setup_finish_ahead(posting_setup_run *run, const posting_setup_audit_spec *spec, drafting_outlook look);
+void posting_setup_finish_approver(posting_setup_run *run, const posting_setup_audit_spec *spec, uint32_t person);
+void posting_setup_finish_quiet(posting_setup_run *run, const posting_setup_audit_spec *spec, const posting_setup_quiet *quiet);
 void posting_setup_finish_fail(posting_setup_run *run, uint8_t outcome, uint8_t reason, const char *fallback);
 void posting_setup_emit_audit(const posting_setup_run *run, uint8_t outcome, uint8_t reason);
 

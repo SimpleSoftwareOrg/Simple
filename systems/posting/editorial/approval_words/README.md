@@ -23,6 +23,7 @@ same functions, and the facts come from `posting_content_approval_of`, the check
 | `approval_words_put_nowhere` | The first sentence of the answer of `approve` and `schedule` when the post has no destination yet: what is missing, and the call that sets it. Writes nothing when it has one. |
 | `approval_words_put_nowhere_note` | The same in the line of a post in `approve_period`. |
 | `approval_words_nowhere_step` | The same as reason and step of a row in `waiting` and `alerts`. |
+| `approval_words_nowhere_again` | The same for a post whose approval ended because the destination went away: set it, then `show`, `approve` and `schedule`. |
 | `approval_words_nowhere_change` | The same for a correction that failed because the destination was removed: set it again, then `edit` and `approve`. |
 | `approval_words_picture_stays` | The line `picture:` of a post whose approval changes a live one: the picture online stays. |
 | `approval_words_no_new_picture` | True and a refusal when a person gives pictures for such a post. |

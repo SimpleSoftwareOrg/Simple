@@ -105,7 +105,8 @@ Do steps 1 through 10 in order.
    **See that it worked:** the line `place:` in `posting_show` of the first post must say `goes to the channel's main place`. If it
    says `goes to nowhere yet`, set the ids with `route_id` 0. An approval given before that says it as its first sentence, and the
    post stands in `alerts` and `waiting` with `action=route_ids_set route_id=0 channel=<n>` until the ids are there. The approval then
-   still holds, and the post goes out once at its time. Ids on a route whose `kind_mask` is 0 count for no post. See "A post without a
+   still holds, and the post goes out once at its time, unless the same call sets the address of the button (kind 8) and the post has an
+   event: that approval did not cover the button, so call `edit` and `approve` again. Ids on a route whose `kind_mask` is 0 count for no post. See "A post without a
    destination" for what happens when the time passes first.
    Give a Telegram channel as its number, never as `@name`: with a name, a live message cannot be edited or withdrawn.
    The number of a private channel starts with `-100`. Copy the link of one of its messages,
@@ -189,6 +190,8 @@ Do steps 1 through 10 in order.
 7. **Grant editor and approver rights (`posting_editors_set`, `posting_approvers_set`).**
    Empty lists deny everyone. `role`: `0` none, `1` reader, `2` editor (cap 128). Approver is a separate grant (cap 64).
    Examples: `{"person":2,"role":2}` and `{"person":2,"enabled":true}`.
+   Approvals stay valid when a person loses the right to approve or gets a smaller role. The answer names the posts they approved that are
+   still to go out: withdraw a post that should not.
    Refusals: `Refused: editors list is full (max 128).`, `Refused: approvers list is full (max 64).`.
 
 8. **Place credentials in the host secrets store (`lib/drv/secrets`).**
@@ -438,6 +441,10 @@ event's start, is on a quiet day, or is on a day that already has the channel's 
 count; failed ones and ones that missed their time do not. An owner can change the limit in the channel's rhythm. On a day
 when the clocks change, an hour that does not exist or comes twice is refused and the answer gives both choices as `due_utc`.
 They also need the venue's time zone (`rule_set`, kind `zone`), and the form without a time needs a rhythm.
+A day that becomes quiet after a post got its time holds that post: it does not go out on that day and has a row in `waiting`. Withdraw it,
+schedule it for a day that is not quiet, or take the quiet day back. A time given with `due_utc` after the day became quiet is kept.
+A post that is `due` already, such as one approved without a time or one that waits for a disabled channel, is not held by a quiet day. The
+answer to the call that makes the day quiet names each such post, and its row in `waiting` says so: withdraw a post that should not go out.
 A post written by hand without an event has no event's start: `at` and `due_utc` plan it for any later time, also after the time
 it was written for, as a late notice. Quiet days and the daily limit still hold for `at`. The form without a time counts back
 from that time and is refused after it.
@@ -490,7 +497,9 @@ At its time nothing is sent. Set the destination within the late limit (`missed_
 once. After the limit, or when its event has begun, it is a missed post like any other (`it has no destination; ...`, as long as it has none),
 and setting the destination sends nothing by itself. A post of the weekly batch is named the same way.
 The first destination keeps the approval. Any change after that, also taking the destination away, ends it: a planned post gets an
-`approval_lost` alert with `the place this post goes to was changed`, and one without a time stands in `waiting` with `action=approve`.
+`approval_lost` alert with `the place this post goes to was changed`, and it stands in `waiting` with `action=approve`. While the channel has
+no destination at all, both name `route_ids_set` first: set it, then `show`, `approve` and `schedule`; no `edit` is needed. A post that had
+no time yet gets the `no_destination` row in `alerts`.
 No staff notice goes out about a missing destination; one goes out only when the post was missed.
 
 **Approved posts of a switched off channel:** they are not sent, and that is what the switch is for. They get no `post_missed`

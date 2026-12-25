@@ -46,7 +46,6 @@ static void store_approved_entry(schedule_entry *entry, uint32_t revision) {
 void schedule_state_on_post_approved(void *raw_state, const ev_head *head, const editorial_post_approved *event) {
     schedule_state *state = raw_state;
     uint32_t slot;
-    (void)head;
     if (state == NULL || event == NULL) return;
     if (schedule_is_zero(event->post_id, EDITORIAL_ID_BYTES) || event->revision == 0 || event->person == 0) {
         schedule_bump(&state->unapplied);
@@ -57,6 +56,7 @@ void schedule_state_on_post_approved(void *raw_state, const ev_head *head, const
         schedule_bump(&state->unapplied);
         return;
     }
+    state->planned_at[slot] = head == NULL ? 0 : head->seq;
     store_approved_entry(&state->entries[slot], event->revision);
     refresh_wake(state);
 }
@@ -93,7 +93,6 @@ static void apply_scheduled_slot(schedule_state *state, uint32_t slot, const edi
 void schedule_state_on_post_scheduled(void *raw_state, const ev_head *head, const editorial_post_scheduled *event) {
     schedule_state *state = raw_state;
     uint32_t slot;
-    (void)head;
     if (state == NULL || event == NULL || !valid_scheduled_fields(event)) {
         if (state != NULL) schedule_bump(&state->unapplied);
         return;
@@ -103,6 +102,7 @@ void schedule_state_on_post_scheduled(void *raw_state, const ev_head *head, cons
         schedule_bump(&state->unapplied);
         return;
     }
+    state->planned_at[slot] = head == NULL ? 0 : head->seq;
     apply_scheduled_slot(state, slot, event);
 }
 

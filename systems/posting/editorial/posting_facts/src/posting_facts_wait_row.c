@@ -70,6 +70,12 @@ static bool put_what_it_waits_for(posting_view_buf *buf, const posting_view_fact
     return true;
 }
 
+static void format_wait_quiet(const posting_view_facts *facts, const posts_entry *entry, posting_view_buf *buf) {
+    posting_view_buf_id(buf, "post ", entry->post_id);
+    format_wait_head(buf, entry->revision, entry->channel, posting_view_post_state_name(entry->state));
+    posting_facts_put_quiet_row(buf, facts, entry);
+}
+
 static void format_wait_nowhere(const posting_view_facts *facts, const posts_entry *entry, posting_view_buf *buf) {
     posting_view_buf_id(buf, "post ", entry->post_id);
     format_wait_head(buf, entry->revision, entry->channel, posting_view_post_state_name(entry->state));
@@ -129,6 +135,7 @@ static bool has_begun(const posting_view_facts *facts, const publications_record
 }
 
 static void put_run_again(posting_view_buf *buf, const posting_view_facts *facts, const publications_record *rec) {
+    static const char QUIET[] = " quiet_day=today became a quiet day, and this post is not held for it: withdraw it if it should not go out";
     const uint32_t limit_s = limit_of(facts);
     const stopped_words_case item = {.post_id = rec->post_id,
                                      .limit_s = limit_s,
@@ -138,6 +145,8 @@ static void put_run_again(posting_view_buf *buf, const posting_view_facts *facts
                                      .has_begun = has_begun(facts, rec),
                                      .is_late = rec->due_utc != 0 && posting_missed_is_late(rec->due_utc, facts->now_utc, limit_s)};
     stopped_words_put_step(buf, &item);
+    if (item.has_begun || item.is_late) return;
+    if (posting_facts_goes_out_on_a_quiet_day(facts, rec)) posting_view_buf_cstr(buf, QUIET);
 }
 
 static void format_wait_stopped(const posting_view_facts *facts, const publications_record *rec,
@@ -216,6 +225,8 @@ void posting_view_fill_wait_row(const posting_view_facts *facts, const posting_o
         format_wait_nowhere(facts, &facts->posts->entries[item->slot], buf);
     } else if (facts->order->post_waits[item->slot] == POSTING_VIEW_GROUP_HELD_BACK) {
         format_wait_held_back(facts, &facts->posts->entries[item->slot], buf);
+    } else if (facts->order->post_waits[item->slot] == POSTING_VIEW_GROUP_QUIET) {
+        format_wait_quiet(facts, &facts->posts->entries[item->slot], buf);
     } else {
         format_wait_post(facts, &facts->posts->entries[item->slot], proposed, buf);
     }

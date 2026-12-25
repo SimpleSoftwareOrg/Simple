@@ -10,7 +10,7 @@ static void test_sizes_and_limits_are_pinned_by_value(ctest_t *test) {
     CHECK_EQ_U64(test, sizeof(schedule_entry), 32u);
     CHECK_EQ_U64(test, sizeof(schedule_channel), 8u);
     CHECK_EQ_U64(test, sizeof(schedule_wake), 24u);
-    CHECK_EQ_U64(test, sizeof(schedule_state), 155848u);
+    CHECK_EQ_U64(test, sizeof(schedule_state), 172232u);
     CHECK_EQ_U64(test, SCHEDULE_POSTS_CAP, 2048u);
     CHECK_EQ_U64(test, SCHEDULE_FIRED_CAP, 4096u);
     CHECK_EQ_U64(test, SCHEDULE_INDEX_SLOTS, 4096u);

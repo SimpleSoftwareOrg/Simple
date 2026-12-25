@@ -96,6 +96,30 @@ static void t_lost_words_ask_for_an_approval_when_a_setting_changed(ctest_t *tes
     CHECK(test, lost_step(EDITORIAL_POST_STALE_STATE, "approve", "then approve it and schedule it again"));
 }
 
+static void t_lost_words_ask_for_the_place_before_the_approval(ctest_t *test) {
+    posting_content_post *post = &lost_content.posts[0];
+    posting_content_approval now;
+    lost_open(LOST_SETUP);
+    post->state = EDITORIAL_POST_STALE_STATE;
+    post->lost_why = LOST_SETUP;
+    post->channel = 1;
+    memcpy(post->lang, "en", sizeof post->lang);
+    memcpy(post->text, "Text", 4);
+    post->text_bytes = 4;
+    lost_content.places.routes[0] = (posting_route_row){.used = 1, .enabled = 1, .channel = 1, .kind_mask = 1, .lang = {'e', 'n'}};
+    lost_content.channels[0] = (posting_content_channel){.has_desc = 1, .desc = {.channel = 1, .mode = EDITORIAL_MODE_API}};
+    CHECK(test, posting_content_approval_of(&lost_content, lost_post, &now));
+    post->setup.route = now.route;
+    CHECK(test, lost_step(EDITORIAL_POST_STALE_STATE, "approve", "then approve it"));
+    post->setup.route.place[0] ^= 1u;
+    CHECK(test, lost_step(EDITORIAL_POST_STALE_STATE, "route_ids_set", "set the channel's destination again with route_ids_set, then look at it"));
+    post->state = EDITORIAL_POST_DRAFT;
+    CHECK(test, lost_step(EDITORIAL_POST_DRAFT, "approve", "then approve it"));
+    post->state = EDITORIAL_POST_STALE_STATE;
+    lost_content.channels[0].desc.mode = EDITORIAL_MODE_MANUAL;
+    CHECK(test, lost_step(EDITORIAL_POST_STALE_STATE, "approve", "then approve it"));
+}
+
 static void t_lost_words_ask_for_a_new_look_when_an_older_message_came(ctest_t *test) {
     posting_content_post *post = &lost_content.posts[0];
     lost_open(LOST_OLD_CAME);
@@ -183,6 +207,7 @@ static void t_lost_words_ask_for_a_missing_number_first(ctest_t *test) {
 }
 
 CTEST_SUITE("lost_words",
+            {"ask_for_the_place_before_the_approval", t_lost_words_ask_for_the_place_before_the_approval},
             {"ask_for_a_new_look_when_an_older_message_came", t_lost_words_ask_for_a_new_look_when_an_older_message_came},
             {"replace_a_post_the_channel_cannot_change", t_lost_words_replace_a_post_the_channel_cannot_change},
             {"ask_for_a_missing_number_first", t_lost_words_ask_for_a_missing_number_first},
