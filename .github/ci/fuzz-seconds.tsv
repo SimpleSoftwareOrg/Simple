@@ -246,6 +246,7 @@ simple//lib/fmt/pixcheck:pixcheck_fuzz	0.5
 simple//lib/fmt/playbook:playbook_fuzz	0.4
 simple//lib/fmt/pngrows:pngrows_fuzz	0.4
 simple//lib/fmt/post:post_fuzz	0.6
+simple//lib/fmt/pushoffer:pushoffer_fuzz	5.0
 simple//lib/fmt/qmp:qmp_parse_fuzz	0.4
 simple//lib/fmt/reldecl:reldecl_fuzz	1.1
 simple//lib/fmt/relplan:relplan_fuzz	0.8
@@ -269,6 +270,7 @@ simple//lib/fmt/verwire:verwire_fuzz	0.6
 simple//lib/fmt/worknote:worknote_fuzz	1.7
 simple//lib/fmt/worknote:worknote_quote_fuzz	0.5
 simple//lib/io/es256:es256_signature_fuzz	239.0
+simple//lib/io/gitrun:gitrun_answer_fuzz	5.0
 simple//lib/io/markpage:markpage_fuzz	0.9
 simple//lib/io/qmp:qmp_cmd_fuzz	0.5
 simple//lib/mod/acts:acts_fuzz	35.0
@@ -360,6 +362,7 @@ simple//lib/view/layoutwords:layoutwords_fuzz	4.0
 simple//lib/view/marks:marks_fuzz	11.8
 simple//lib/view/may:may_fuzz	0.4
 simple//lib/view/mockup:mockup_fuzz	39.4
+simple//lib/view/mockuppage:mockuppage_fuzz	790.0
 simple//lib/view/newmark:newmark_fuzz	389.9
 simple//lib/view/nowtext:nowtext_fuzz	2.3
 simple//lib/view/opening:opening_fuzz	0.5
@@ -386,6 +389,7 @@ simple//lib/view/spanrows:spanrows_fuzz	0.9
 simple//lib/view/uiscreens:uiscreens_fuzz	12.7
 simple//lib/view/words:words_fuzz	1.3
 simple//systems/access/work/access_ask:access_ask_fuzz	0.8
+simple//systems/access/work/access_view:access_view_fuzz	10.0
 simple//systems/demo_kiosk/desk/desk:desk_fuzz	15.9
 simple//systems/demo_shop/system:shop_fuzz	18.2
 simple//systems/demo_tally/counts/counter:counter_fuzz	10.6
