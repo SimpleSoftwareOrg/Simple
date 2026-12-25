@@ -93,8 +93,18 @@ typedef struct screensheet_fault {
     uint8_t reserved[4];
 } screensheet_fault;
 
+typedef struct screensheet_old {
+    screensheet_name order[SCREENSHEET_NAMES];
+    screensheet_name added[SCREENSHEET_BLOCKS];
+    uint8_t has_order;
+    uint8_t order_count;
+    uint8_t added_count;
+    uint8_t reserved[5];
+} screensheet_old;
+
 typedef struct screensheet_room {
     screensheet sheet;
+    screensheet_old old;
     screensheet_laid laid;
     screensheet_fault fault;
 } screensheet_room;

@@ -44,17 +44,25 @@ static bool screensheet_chosen_are_added(screensheet_work *work) {
     return true;
 }
 
-uint16_t screensheet_settle(screensheet_work *work) {
+static uint16_t screensheet_strain(screensheet_work *work) {
     const screensheet_shown *shown = &work->room->laid.shown;
     uint16_t most = screensheet_most(work->asked->page);
+    bool is_over = shown->count + shown->over > most;
+    bool has_added = screensheet_chosen_are_added(work);
+    if (is_over || !has_added) screensheet_leave_new(work);
+    if (work->line->word == SCREENLINE_CLOSE) return SCREENREASON_NONE;
+    if (is_over) return screensheet_refuse_count(work, SCREENREASON_FULL, most);
+    if (!has_added) return screensheet_refuse_count(work, SCREENREASON_ADDED, SCREENSHEET_BLOCKS);
+    return shown->count == 0 ? SCREENREASON_EMPTY : SCREENREASON_NONE;
+}
+
+static uint16_t screensheet_settle(screensheet_work *work) {
     screensheet_lay_own(work);
-    if (shown->count == 0) return SCREENREASON_EMPTY;
-    bool closes = work->line->word == SCREENLINE_CLOSE;
-    if (!closes && shown->count + shown->over > most) return screensheet_refuse_count(work, SCREENREASON_FULL, most);
+    if (work->room->laid.shown.count == 0 && work->stood > 0) return SCREENREASON_EMPTY;
     bool is_free = screensheet_free_page(work->asked->page, work->asked->club);
-    if (is_free || work->room->sheet.has_order != 0) screensheet_order_is(&work->room->sheet, shown);
-    if (screensheet_chosen_are_added(work)) return SCREENREASON_NONE;
-    return screensheet_refuse_count(work, SCREENREASON_ADDED, SCREENSHEET_BLOCKS);
+    if (is_free || work->room->sheet.has_order != 0) screensheet_write_order(work);
+    work->strain = screensheet_strain(work);
+    return SCREENREASON_NONE;
 }
 
 static uint16_t screensheet_change(screensheet_work *work) {
@@ -65,18 +73,34 @@ static uint16_t screensheet_change(screensheet_work *work) {
         return SCREENREASON_WORD;
     }
     screensheet_lay_own(work);
+    screensheet_remember(work);
+    work->stood = work->room->laid.shown.count;
     uint16_t reason = screensheet_steps[work->line->word](work);
     return reason != SCREENREASON_NONE ? reason : screensheet_settle(work);
 }
 
-static uint16_t screensheet_give(const screensheet_work *work, core_buf_t *text) {
+static bool screensheet_fit(screensheet_work *work, core_buf_t *text) {
+    static void (*const leave[])(screensheet_work *) = {screensheet_leave_new, screensheet_leave_missing};
+    size_t longest = screensheet_longest(work->asked);
+    core_buf_t before = *text;
+    if (screensheet_write(&work->room->sheet, longest, text)) return true;
+    for (size_t index = 0; index < sizeof leave / sizeof leave[0]; index++) {
+        *text = before;
+        leave[index](work);
+        if (screensheet_write(&work->room->sheet, longest, text)) return true;
+    }
+    return false;
+}
+
+static uint16_t screensheet_give(screensheet_work *work, core_buf_t *text) {
     size_t start = core_buf_len(text);
-    if (!screensheet_write(&work->room->sheet, screensheet_longest(work->asked), text)) return SCREENREASON_SHEET;
+    if (!screensheet_fit(work, text)) return work->strain != SCREENREASON_NONE ? work->strain : SCREENREASON_SHEET;
     core_str_t all = core_buf_str(text);
     core_str_t written = {all.ptr + start, all.len - start};
-    if (!core_str_eq(written, work->asked->present)) return SCREENREASON_NONE;
+    bool is_same = core_str_eq(written, work->asked->present);
+    if (!is_same && (work->strain == SCREENREASON_NONE || written.len < work->asked->present.len)) return SCREENREASON_NONE;
     core_buf_truncate(text, start);
-    return SCREENREASON_SAME;
+    return is_same ? SCREENREASON_SAME : work->strain;
 }
 
 static uint16_t screensheet_undo(const screensheet_asked *asked, core_buf_t *text) {
@@ -110,7 +134,7 @@ static core_str_t screensheet_first_word(core_str_t instruction) {
 
 bool screensheet_apply(const screensheet_asked *asked, core_str_t instruction, screensheet_room *room, core_buf_t *text) {
     screenline line;
-    screensheet_work work = {asked, &line, room};
+    screensheet_work work = {.asked = asked, .line = &line, .room = room};
     room->fault = (screensheet_fault){.most = asked->limits->line_max};
     uint16_t reason = screenline_read(asked->limits, instruction, &line);
     room->fault.name = reason == SCREENREASON_WORD ? line.words : line.name;

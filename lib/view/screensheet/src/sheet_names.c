@@ -40,9 +40,10 @@ bool screensheet_drop_name(screensheet_name *names, uint8_t *count, core_str_t n
     return true;
 }
 
-void screensheet_order_is(screensheet *sheet, const screensheet_shown *shown) {
-    memset(sheet->order, 0, sizeof sheet->order);
-    memcpy(sheet->order, shown->names, shown->count * sizeof shown->names[0]);
-    sheet->order_count = shown->count;
-    sheet->has_order = shown->count > 0 ? 1 : 0;
+uint8_t screensheet_behind(const screensheet_name *names, uint8_t index, const screensheet_name *into, uint8_t count) {
+    for (uint8_t before = index; before > 0; before--) {
+        uint8_t place = screensheet_find(into, count, screensheet_name_text(&names[before - 1]));
+        if (place < count) return (place + 1) & UINT8_MAX;
+    }
+    return 0;
 }

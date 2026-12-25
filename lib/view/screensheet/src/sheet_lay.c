@@ -52,19 +52,12 @@ static void screensheet_lay_order(const screensheet_layer *layer, screensheet_sh
     }
 }
 
-static uint8_t screensheet_behind(const screensheet_shown *base, uint8_t index, const screensheet_shown *shown) {
-    for (uint8_t before = index; before > 0; before--) {
-        uint8_t place = screensheet_find(shown->names, shown->count, screensheet_name_text(&base->names[before - 1]));
-        if (place < shown->count) return (place + 1) & UINT8_MAX;
-    }
-    return 0;
-}
-
 static void screensheet_lay_base(const screensheet_layer *layer, screensheet_shown *shown) {
     for (uint8_t index = 0; index < layer->base->count; index++) {
         core_str_t name = screensheet_name_text(&layer->base->names[index]);
         if (screensheet_is_shown(shown, name) || !screensheet_layer_has(layer, name)) continue;
-        screensheet_show(shown, screensheet_behind(layer->base, index, shown), name, layer->sheet->has_order);
+        uint8_t place = screensheet_behind(layer->base->names, index, shown->names, shown->count);
+        screensheet_show(shown, place, name, layer->sheet->has_order);
     }
 }
 

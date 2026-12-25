@@ -7,6 +7,7 @@ c_library(
         "src/sheet_lay.c",
         "src/sheet_names.c",
         "src/sheet_normal.c",
+        "src/sheet_order.c",
         "src/sheet_place.c",
         "src/sheet_read.c",
         "src/sheet_says.c",
@@ -45,6 +46,10 @@ c_test(name = "screensheet_place_test", srcs = ["tests/sheet_place_test.c"], dep
 c_test(name = "screensheet_settings_test", srcs = ["tests/sheet_settings_test.c"], deps = [":kit"])
 
 c_test(name = "screensheet_limits_test", srcs = ["tests/sheet_limits_test.c"], deps = [":kit"])
+
+c_test(name = "screensheet_gone_test", srcs = ["tests/sheet_gone_test.c"], deps = [":kit"])
+
+c_test(name = "screensheet_tight_test", srcs = ["tests/sheet_tight_test.c"], deps = [":kit"])
 
 c_test(name = "screensheet_says_test", srcs = ["tests/sheet_says_test.c"], deps = [":kit"])
 

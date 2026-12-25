@@ -16,6 +16,7 @@ typedef struct canon_walk {
     char back[CANON_BACK][CANON_TEXT];
     size_t depth;
     const char *compiled;
+    const char *without;
     bool is_own_page;
 } canon_walk;
 
@@ -137,23 +138,35 @@ static void canon_push(canon_walk *walk, const char *text) {
     (void)strcpy(walk->back[walk->depth], text);
 }
 
-static bool canon_change(canon_walk *walk, const char *instruction) {
+static bool canon_is_laid(const canon_walk *walk, const char *text, const char *instruction) {
     static char laid[CANON_TEXT];
+    sheet_kit_page page = {walk->compiled, walk->is_own_page ? NULL : "", text, walk->without};
+    (void)strcpy(laid, sheet_kit_shown(&page));
+    if (strstr(text, "order ") != NULL && strchr(laid, '*') != NULL) return false;
+    if (laid[0] != '\0' || strcmp(instruction, "standard") == 0) return true;
+    page.own = walk->back[walk->depth];
+    return sheet_kit_shown(&page)[0] == '\0';
+}
+
+static bool canon_change(canon_walk *walk, const char *instruction) {
+    static char after[CANON_TEXT];
     const char *now = walk->back[walk->depth];
     sheet_kit_try how = {.compiled = walk->compiled, .present = now, .instruction = instruction, .is_own_page = walk->is_own_page};
+    how.without = walk->without;
     uint16_t reason = sheet_kit_apply(&how);
     if (reason != 0) return sheet_kit_text()[0] == '\0' && sheet_kit_sentence()[0] != '\0';
     if (strcmp(sheet_kit_text(), now) == 0 || strlen(sheet_kit_text()) >= CANON_TEXT) return false;
-    canon_push(walk, sheet_kit_text());
-    now = walk->back[walk->depth];
-    (void)strcpy(laid, sheet_kit_shown(&(sheet_kit_page){walk->compiled, walk->is_own_page ? NULL : "", now, NULL}));
-    if (strstr(now, "order ") != NULL && strchr(laid, '*') != NULL) return false;
-    return laid[0] != '\0' || strcmp(instruction, "standard") == 0;
+    (void)strcpy(after, sheet_kit_text());
+    if (!canon_is_laid(walk, after, instruction)) return false;
+    canon_push(walk, after);
+    return true;
 }
 
 static bool canon_step(simrng_t *random, canon_walk *walk) {
+    static const char *const missing[] = {"", "", "", "b", "cd"};
     char instruction[64];
     if (!walk->is_own_page && simrng_below(random, 8) == 0) walk->compiled = g_canon_orders[1 + simrng_below(random, CANON_ORDERS - 1)];
+    if (simrng_below(random, 8) == 0) walk->without = missing[simrng_below(random, sizeof missing / sizeof missing[0])];
     if (simrng_below(random, 5) == 0) return canon_undo(walk);
     canon_instruction(random, instruction);
     if (!canon_change(walk, instruction)) return false;
@@ -167,6 +180,7 @@ static void canon_run(ctest_t *test, uint64_t seed, bool is_own_page) {
     simrng_seed(&random, seed);
     memset(&walk, 0, sizeof walk);
     walk.is_own_page = is_own_page;
+    walk.without = "";
     walk.compiled = is_own_page ? NULL : g_canon_orders[CANON_ORDERS - 1];
     g_canon_count = 0;
     g_canon_twin = walk.back[0];

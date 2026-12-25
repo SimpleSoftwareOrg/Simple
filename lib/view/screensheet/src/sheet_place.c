@@ -31,7 +31,7 @@ static uint16_t screensheet_stand_at(screensheet_work *work) {
     if (!screensheet_insert(shown->names, &shown->count, place, work->line->name)) {
         return screensheet_refuse_count(work, SCREENREASON_FULL, SCREENSHEET_NAMES);
     }
-    screensheet_order_is(&work->room->sheet, shown);
+    screensheet_write_order(work);
     return SCREENREASON_NONE;
 }
 
@@ -57,7 +57,7 @@ static bool screensheet_may_stand(const screenblock_row *row, const screenblock_
 
 static uint16_t screensheet_keep_shown(screensheet_work *work) {
     if (work->line->side != SCREENLINE_NOWHERE) return SCREENREASON_ALREADY;
-    screensheet_order_is(&work->room->sheet, &work->room->laid.shown);
+    screensheet_write_order(work);
     return SCREENREASON_NONE;
 }
 
@@ -95,6 +95,7 @@ uint16_t screensheet_close(screensheet_work *work) {
     screensheet *sheet = &work->room->sheet;
     core_str_t name = work->line->name;
     if (!screensheet_on_page(&work->room->laid.shown, name)) return SCREENREASON_NOT_SHOWN;
+    (void)screensheet_drop_name(work->room->old.order, &work->room->old.order_count, name);
     (void)screensheet_drop_name(sheet->order, &sheet->order_count, name);
     (void)screensheet_drop_name(sheet->added, &sheet->added_count, name);
     if (!screensheet_on_page(&work->room->laid.base, name)) return SCREENREASON_NONE;
