@@ -687,6 +687,9 @@ the line `refused:` of `show` name the step.
     mode 1 before that time, Simple sends the post at its time. The answer of the call that ends by hand names each such post with its title,
     its time and the `withdraw` call that stops it, and then the posts that do not go out, because their time came before, each with its next step.
     A post without a destination is named apart, with the same `withdraw` call: it goes out as soon as one is set in time.
+    `held while its day is quiet` behind a time means: the day became quiet after the post got its time, so it goes out only if the quiet day is
+    taken back in time. When the answer has no room for every post, it says how many are missing. No call lists planned posts by title: use
+    `where` with the `event_id` of the event, or `show` with the `post_id`.
     Did somebody post such a post by hand already, from the text in `show`? Simple cannot know that, and the answer asks it: call `withdraw` for it now.
   - A post whose time came just before the switch back, so that nobody got it as a pack: it is not sent. `alerts` names it as missed;
     schedule it again or withdraw it.

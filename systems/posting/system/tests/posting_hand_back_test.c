@@ -99,6 +99,20 @@ static void t_hand_back_a_post_without_a_destination_can_be_stopped(ctest_t *tes
     back_no_place(test, true);
 }
 
+static void back_quiet_day(ctest_t *test, uint16_t kind) {
+    const editorial_rule_quiet_date date = {.local_day = rules_local_day(&posting_bench_rules(approval_kit_bench())->zone, BACK_AT)};
+    CHECK_EQ_I64(test, posting_bench_step(approval_kit_bench(), kind, &date, sizeof date), EVSTEP_DONE);
+}
+
+static void t_hand_back_a_post_on_a_quiet_day_is_named_as_held(ctest_t *test) {
+    back_open(test);
+    back_quiet_day(test, EDITORIAL_RULE_QUIET_DATE_SET);
+    CHECK(test, back_switch(test, EDITORIAL_MODE_API) && approval_kit_says(", held while its day is quiet") && approval_kit_says(BACK_STOP));
+    back_settles(test, 0);
+    back_quiet_day(test, EDITORIAL_RULE_QUIET_DATE_REMOVED);
+    back_settles(test, 1);
+}
+
 static void t_hand_back_what_was_due_before_waits_for_a_person(ctest_t *test) {
     back_open(test);
     simclock_advance(&approval_kit_bench()->clock, 1000u * 1000u);
@@ -216,6 +230,7 @@ CTEST_SUITE("posting_hand_back",
             {"the_named_step_stops_the_post", t_hand_back_the_named_step_stops_the_post},
             {"a_post_without_a_destination_goes_once_one_is_set", t_hand_back_a_post_without_a_destination_goes_once_one_is_set},
             {"a_post_without_a_destination_can_be_stopped", t_hand_back_a_post_without_a_destination_can_be_stopped},
+            {"a_post_on_a_quiet_day_is_named_as_held", t_hand_back_a_post_on_a_quiet_day_is_named_as_held},
             {"what_was_due_before_waits_for_a_person", t_hand_back_what_was_due_before_waits_for_a_person},
             {"only_both_sides_end_it", t_hand_back_only_both_sides_end_it},
             {"what_was_due_now_waits_for_a_person", t_hand_back_what_was_due_now_waits_for_a_person},

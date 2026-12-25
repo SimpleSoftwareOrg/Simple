@@ -117,8 +117,22 @@ static void t_posting_setup_switch_a_post_without_a_destination_goes_once_one_is
     }
 }
 
+static void t_posting_setup_switch_a_day_made_quiet_later_is_named(ctest_t *test) {
+    const editorial_rule_quiet_date date = {.local_day = rules_local_day(&back_rules.zone, BACK_AHEAD)};
+    const ev_head head = {.kind = EDITORIAL_RULE_QUIET_DATE_SET, .len = sizeof date, .seq = 9u};
+    back_clear();
+    back_plan(test, BACK_CHANNEL, BACK_AHEAD);
+    back_plan(test, BACK_CHANNEL, BACK_AHEAD + 86400);
+    CHECK(test, strstr(back_says(&BACK_FACTS, sizeof back_text - 1u), "quiet") == NULL);
+    CHECK(test, rules_fold(&back_rules, &head, &date));
+    CHECK(test, strstr(back_says(&BACK_FACTS, sizeof back_text - 1u),
+                       ": on 2026-12-11 15:40Z, held while its day is quiet; to stop it call withdraw with post_id=01") != NULL);
+    CHECK(test, strstr(back_text, ": on 2026-12-12 15:40Z; to stop it call withdraw with post_id=02") != NULL);
+}
+
 CTEST_SUITE("posting_setup_switch",
             {"names_only_what_is_ahead_on_this_channel", t_posting_setup_switch_names_only_what_is_ahead_on_this_channel},
             {"a_post_without_a_destination_goes_once_one_is_set", t_posting_setup_switch_a_post_without_a_destination_goes_once_one_is_set},
+            {"a_day_made_quiet_later_is_named", t_posting_setup_switch_a_day_made_quiet_later_is_named},
             {"says_that_the_channel_is_off", t_posting_setup_switch_says_that_the_channel_is_off},
             {"counts_what_has_no_room", t_posting_setup_switch_counts_what_has_no_room})

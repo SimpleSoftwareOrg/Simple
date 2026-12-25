@@ -10,13 +10,15 @@ static const rules_zone_set SWITCH_UTC = {0};
 typedef struct switch_plan {
     int64_t utc;
     bool is_latest;
-    uint8_t reserved[7];
+    bool is_held;
+    uint8_t reserved[6];
 } switch_plan;
 
 static bool planned_at(const posting_setup_switch *facts, const posts_entry *entry, switch_plan *plan) {
     const schedule_entry *found = schedule_find(facts->from->schedule, entry->post_id);
-    if (found == NULL || found->channel != facts->channel) return false;
-    return schedule_due_utc(facts->from->schedule, entry->post_id, &plan->utc) && plan->utc > facts->now_us / 1000000;
+    if (found == NULL || found->channel != facts->channel || !schedule_due_utc(facts->from->schedule, entry->post_id, &plan->utc)) return false;
+    plan->is_held = schedule_day_turned_quiet(facts->from->schedule, facts->from->rules, found, plan->utc);
+    return plan->utc > facts->now_us / 1000000;
 }
 
 static bool waits_for_its_week(const posting_setup_switch *facts, const posts_entry *entry, switch_plan *plan) {
@@ -53,6 +55,7 @@ static void put_line(posting_view_buf *buf, const posting_setup_switch *facts, c
     post_names_put_title(buf, facts->from->content, entry);
     posting_view_buf_cstr(buf, plan->is_latest ? ": when its week is complete, at the latest on " : ": on ");
     posting_setup_switch_put_time(buf, facts->from->rules, plan->utc);
+    if (plan->is_held) posting_view_buf_cstr(buf, ", held while its day is quiet");
 }
 
 static uint32_t put_ahead(posting_view_buf *buf, const posting_setup_switch *facts, bool has_place) {
