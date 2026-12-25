@@ -6,6 +6,9 @@ The pages of the club: what their blocks are built from. Only the skeleton is he
 
 - `face_hours.h`: the hours, in venue time, at which a phase of the day starts, and at which "tonight" changes.
   Day 12, evening 18, night 23, close 4, morning 7. "Tonight" changes at 07:00; which day that is, is told by `words_shown_day` of `lib/view/words`.
+- `addresses.c`: the one table of addresses, for the server and, as one expression, for the script of the page: `/`, `/nights`, `/night/{night}`,
+  `/shifts`, `/menu`. `thing` says which links of a list lead to a page, `parent` where Back leads. A new page is a new row, and the line `ADDRESS` in
+  `apps/club/clubd/page/club.js` with it; `page_addresses_test` in `apps/club/clubd` compares them.
 - `screens.list`: the lock, that is, the numbers and names of blocks, pages, settings and sources that are kept for ever.
 - `tests/screens.list.held`: the second copy of the lock that the test compares with.
 - `tests/lockrules.*`: the reader and checker of the lock, used by the test only.

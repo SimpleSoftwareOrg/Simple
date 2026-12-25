@@ -52,3 +52,11 @@ c_test(
     srcs = ["tests/deeds_all_test.c"],
     deps = [":deeds", ":deeds_pinned", "//lib/base/core:core", "//systems/front/system:needs", "//systems/front/system:table"],
 )
+
+c_library(
+    name = "addresses",
+    srcs = ["addresses.c"],
+    headers = ["addresses.h"],
+    exported_deps = ["//lib/view/pageaddress:pageaddress"],
+    visibility = ["PUBLIC"],
+)

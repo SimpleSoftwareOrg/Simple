@@ -67,6 +67,22 @@ state at the moment of the look: a look is no event, writes nothing and calls no
 - The hour's line names a look `tonight`, or `other` for everything else.
 - The lengths in `clubd_page.h` are those of the three files: change them together (`page_test`).
 
+### Moves between pages
+
+The script can already move between pages of several blocks (`lib/view/pageblocks`), told by the `stamp` in the first line of an answer. The first page of
+today has none and behaves as before.
+
+- **What it follows**: only an address that fits the line `ADDRESS`, at most 128 bytes; what stands behind `#` is cut off. The line is the table
+  `apps/club/face/addresses.c` written as one expression; `page_addresses_test` compares them byte for byte. Anything else does nothing.
+- **Move** (`_go.<address>`, or `_go` with `to`): asks with `from` and `holds`, and changes the address bar when the answer is there. The latest press
+  wins: the look before is given up, and its answer is never drawn, however late it comes. A second press on the same way asks nothing.
+- **Back** (`_back.<address>`, the key of the phone, the browser's own button): a page that lies below is there at once, where the reader left it, and is
+  then read again. If none lies below, it is asked for. `_back` goes back in the browser's list only when the entry before is ours and is that page;
+  else it leads to the page above. The server keeps one page below, so from a third level back the page comes from the server, at its first line.
+- **More rows** (`_next` with `list` and `after`, `_first`): the address bar says `?after=<list>.<id>`, without a new entry. So the place in the list
+  stands after a reload and after Back.
+- **A move that fails** leaves the page and its address, and says why; it is made when the line is back. Refused with 400: "This page could not be shown."
+
 ## The words for other programs
 
 `page/outside.txt` holds the words that programs outside this repository look for or write: the journal lines of the page server, the link
@@ -179,6 +195,7 @@ transport; `tests/kit.c` stops the process on its first turn after it listens) a
 | `kept_test` | with a blob place as large as the data disk, `tools/list` asked three times leaves a `STORED` row; after a stop, `blobs/` emptied or each blob overwritten, the restart answers `tools/list` three times with status 200 and the first answer's bytes and says the rebuild once; with `blobs/` whole it rebuilds nothing |
 | `people_test` | `serves_people_over_mcp_in_simulation`: a fixture token of `hostsim` (`tools/e2e/keys`, S2) signs `caller01` in; `people list`, `people add` and `people list` are answered over MCP and the file replays `SAME` |
 | `main_test` | the production `root_main` with this configuration: `import` is usage (exit 2); an unreadable credentials directory exits 1 and makes no directory |
+| `page_addresses_test` | the table of addresses is sound, a thing has one page, the script knows the same addresses |
 | `club_page_test` | the three files of the club page: sizes, no foreign address, no inline script, one version of the renderer, its words and what it asks |
 | `page_rest_test` | the page beside the rest of the server: a thousand looks and a page that always fails leave the event file, every state and every next number as without them; with a page that never ends and stuck browsers every call is answered and a post goes out |
 | `page_first_test` | the first page over the whole simulated server (`page_kit`: an invented club of five people, seven nights and three shifts): what a person sees, only the own shifts, nothing for another audience, an unknown or a removed person; 100 looks beside 50 tool calls leave the event file, every state and every next number equal; 200 openings leave no place taken; a restart in the middle; lines of later pages stop nothing; without the `PAGE_*` lines file, states and lines are as in a program without pages |
