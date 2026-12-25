@@ -8,10 +8,14 @@
 enum { ITEMBOOK_NONE = SLOTINDEX_NONE };
 
 uint32_t itembook_slot_of(const itembook *book, const itembook_key *key);
-uint32_t itembook_slot_of_cause(const itembook *book, uint64_t cause);
-void itembook_list(const itembook *book, uint32_t slot);
+uint32_t itembook_slot_of_cause(const itembook *book, const itembook_cause *cause);
+itembook_cause itembook_cause_of(const itembook_item *item);
+void itembook_list_key(const itembook *book, uint32_t slot);
 void itembook_unlist_key(const itembook *book, uint32_t slot);
-void itembook_unlist_cause(const itembook *book, uint32_t slot);
+void itembook_list_cause(const itembook *book, uint32_t slot);
+void itembook_end_cause(const itembook *book, uint32_t slot, const itembook_version *version);
+void itembook_hand_over(const itembook *book, uint32_t slot, const itembook_key *matter);
 void itembook_drop_pairs(itembook_state *state, uint32_t slot);
+void itembook_end_title(itembook_item *item);
 
 #endif

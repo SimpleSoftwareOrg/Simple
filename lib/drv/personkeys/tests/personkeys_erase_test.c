@@ -18,8 +18,8 @@ static uint8_t ada_keys[KEYS_OF_ADA][PERSONSEAL_KEY_BYTES];
 static void ada_and_ben(ctest_t *test) {
     personkeys_owner ada = personkeys_kit_person(7);
     CHECK(test, personkeys_kit_fresh());
-    CHECK_EQ_I64(test, personkeys_make(personkeys_kit_store(), ada), PERSONKEYS_OK);
-    CHECK_EQ_I64(test, personkeys_make(personkeys_kit_store(), personkeys_kit_person(8)), PERSONKEYS_OK);
+    CHECK_EQ_I64(test, personkeys_make(personkeys_kit_store(), ada, PERSONKEYS_KIT_NOW), PERSONKEYS_OK);
+    CHECK_EQ_I64(test, personkeys_make(personkeys_kit_store(), personkeys_kit_person(8), PERSONKEYS_KIT_NOW), PERSONKEYS_OK);
     CHECK_EQ_I64(test, personkeys_kit_seal(ada, PERSONSEAL_ADDRESS, ada_address, &lines[0]), PERSONKEYS_OK);
     CHECK_EQ_I64(test, personkeys_change(personkeys_kit_store(), ada), PERSONKEYS_OK);
     CHECK_EQ_I64(test, personkeys_kit_seal(ada, PERSONSEAL_NAME, ada_name, &lines[1]), PERSONKEYS_OK);
@@ -61,7 +61,7 @@ static void t_erased_is_unreadable(ctest_t *test) {
     CHECK(test, personkeys_kit_reads(&lines[0], ada_address) && personkeys_kit_reads(&lines[1], ada_name));
     CHECK(test, personkeys_kit_reads(&lines[2], ada_address) && personkeys_kit_look(&before));
     keys_taken(test);
-    CHECK_EQ_I64(test, personkeys_destroy(personkeys_kit_store(), personkeys_kit_person(7)), PERSONKEYS_OK);
+    CHECK_EQ_I64(test, personkeys_destroy(personkeys_kit_store(), personkeys_kit_person(7), PERSONKEYS_KIT_NOW), PERSONKEYS_OK);
     check_nothing_left(test);
     CHECK_EQ_I64(test, personkeys_kit_restart(), PERSONKEYS_OK);
     check_nothing_left(test);
@@ -70,21 +70,21 @@ static void t_erased_is_unreadable(ctest_t *test) {
 static void t_twice(ctest_t *test) {
     uint64_t steps;
     ada_and_ben(test);
-    CHECK_EQ_I64(test, personkeys_destroy(personkeys_kit_store(), personkeys_kit_person(7)), PERSONKEYS_OK);
+    CHECK_EQ_I64(test, personkeys_destroy(personkeys_kit_store(), personkeys_kit_person(7), PERSONKEYS_KIT_NOW), PERSONKEYS_OK);
     CHECK(test, personkeys_kit_look(&before));
     CHECK_EQ_U64(test, personkeys_erasures(personkeys_kit_store()), 1);
     steps = simfs_steps(personkeys_kit_disk());
-    CHECK_EQ_I64(test, personkeys_destroy(personkeys_kit_store(), personkeys_kit_person(7)), PERSONKEYS_OK);
+    CHECK_EQ_I64(test, personkeys_destroy(personkeys_kit_store(), personkeys_kit_person(7), PERSONKEYS_KIT_NOW), PERSONKEYS_OK);
     CHECK_EQ_U64(test, simfs_steps(personkeys_kit_disk()), steps);
     CHECK_EQ_I64(test, personkeys_kit_restart(), PERSONKEYS_OK);
-    CHECK_EQ_I64(test, personkeys_destroy(personkeys_kit_store(), personkeys_kit_person(7)), PERSONKEYS_OK);
+    CHECK_EQ_I64(test, personkeys_destroy(personkeys_kit_store(), personkeys_kit_person(7), PERSONKEYS_KIT_NOW), PERSONKEYS_OK);
     CHECK(test, personkeys_kit_look(&after) && personkeys_kit_same(&before, &after));
     CHECK_EQ_U64(test, personkeys_erasures(personkeys_kit_store()), 1);
 }
 
 static void check_no_key(ctest_t *test, personkeys_owner owner) {
     personkeys *store = personkeys_kit_store();
-    CHECK_EQ_I64(test, personkeys_make(store, owner), PERSONKEYS_ERASED);
+    CHECK_EQ_I64(test, personkeys_make(store, owner, PERSONKEYS_KIT_NOW), PERSONKEYS_ERASED);
     CHECK_EQ_I64(test, personkeys_change(store, owner), PERSONKEYS_ERASED);
     CHECK_EQ_I64(test, personkeys_kit_seal(owner, PERSONSEAL_NAME, ada_name, &lines[4]), PERSONKEYS_ERASED);
     CHECK_EQ_U64(test, lines[4].length, 0);
@@ -92,8 +92,8 @@ static void check_no_key(ctest_t *test, personkeys_owner owner) {
 
 static void t_no_new_key(ctest_t *test) {
     ada_and_ben(test);
-    CHECK_EQ_I64(test, personkeys_destroy(personkeys_kit_store(), personkeys_kit_person(7)), PERSONKEYS_OK);
-    CHECK_EQ_I64(test, personkeys_destroy(personkeys_kit_store(), personkeys_kit_person(9)), PERSONKEYS_OK);
+    CHECK_EQ_I64(test, personkeys_destroy(personkeys_kit_store(), personkeys_kit_person(7), PERSONKEYS_KIT_NOW), PERSONKEYS_OK);
+    CHECK_EQ_I64(test, personkeys_destroy(personkeys_kit_store(), personkeys_kit_person(9), PERSONKEYS_KIT_NOW), PERSONKEYS_OK);
     check_no_key(test, personkeys_kit_person(7));
     check_no_key(test, personkeys_kit_person(9));
     CHECK_EQ_I64(test, personkeys_kit_restart(), PERSONKEYS_OK);
@@ -104,9 +104,9 @@ static void t_no_new_key(ctest_t *test) {
 
 static void two_fives(ctest_t *test) {
     CHECK(test, personkeys_kit_fresh());
-    CHECK_EQ_I64(test, personkeys_make(personkeys_kit_store(), personkeys_kit_person(5)), PERSONKEYS_OK);
-    CHECK_EQ_I64(test, personkeys_make(personkeys_kit_store(), personkeys_kit_invitation(5)), PERSONKEYS_OK);
-    CHECK_EQ_I64(test, personkeys_make(personkeys_kit_store(), personkeys_kit_waiting(5)), PERSONKEYS_OK);
+    CHECK_EQ_I64(test, personkeys_make(personkeys_kit_store(), personkeys_kit_person(5), PERSONKEYS_KIT_NOW), PERSONKEYS_OK);
+    CHECK_EQ_I64(test, personkeys_make(personkeys_kit_store(), personkeys_kit_invitation(5), PERSONKEYS_KIT_NOW), PERSONKEYS_OK);
+    CHECK_EQ_I64(test, personkeys_make(personkeys_kit_store(), personkeys_kit_waiting(5), PERSONKEYS_KIT_NOW), PERSONKEYS_OK);
     CHECK_EQ_I64(test, personkeys_kit_seal(personkeys_kit_person(5), PERSONSEAL_NAME, ada_name, &lines[0]), PERSONKEYS_OK);
     CHECK_EQ_I64(test, personkeys_kit_seal(personkeys_kit_invitation(5), PERSONSEAL_NAME, ben_name, &lines[1]), PERSONKEYS_OK);
     CHECK_EQ_I64(test, personkeys_kit_seal(personkeys_kit_waiting(5), PERSONSEAL_NAME, ben_name, &lines[2]), PERSONKEYS_OK);
@@ -125,7 +125,7 @@ static void t_two_fives(ctest_t *test) {
     const personkeys_owner owners[] = {personkeys_kit_person(5), personkeys_kit_invitation(5), personkeys_kit_waiting(5)};
     for (size_t gone = 0; gone < 3u; gone++) {
         two_fives(test);
-        CHECK_EQ_I64(test, personkeys_destroy(personkeys_kit_store(), owners[gone]), PERSONKEYS_OK);
+        CHECK_EQ_I64(test, personkeys_destroy(personkeys_kit_store(), owners[gone], PERSONKEYS_KIT_NOW), PERSONKEYS_OK);
         check_one_gone(test, gone);
         CHECK(test, personkeys_kit_put_book(before.book, before.book_bytes));
         CHECK_EQ_I64(test, personkeys_kit_restart(), PERSONKEYS_OK);
@@ -140,10 +140,10 @@ static void t_installation(ctest_t *test) {
     CHECK_EQ_I64(test, personkeys_change(store, personkeys_kit_installation()), PERSONKEYS_OK);
     CHECK_EQ_I64(test, personkeys_kit_seal(personkeys_kit_installation(), PERSONSEAL_KEYRING_NAME, machine_name, &lines[1]), PERSONKEYS_OK);
     for (uint32_t number = 1; number <= PEOPLE; number++) {
-        CHECK_EQ_I64(test, personkeys_make(store, personkeys_kit_person(number)), PERSONKEYS_OK);
-        CHECK_EQ_I64(test, personkeys_destroy(store, personkeys_kit_person(number)), PERSONKEYS_OK);
+        CHECK_EQ_I64(test, personkeys_make(store, personkeys_kit_person(number), PERSONKEYS_KIT_NOW), PERSONKEYS_OK);
+        CHECK_EQ_I64(test, personkeys_destroy(store, personkeys_kit_person(number), PERSONKEYS_KIT_NOW), PERSONKEYS_OK);
     }
-    CHECK_EQ_I64(test, personkeys_destroy(store, personkeys_kit_installation()), PERSONKEYS_E_ARG);
+    CHECK_EQ_I64(test, personkeys_destroy(store, personkeys_kit_installation(), PERSONKEYS_KIT_NOW), PERSONKEYS_E_ARG);
     CHECK_EQ_U64(test, personkeys_erasures(store), PEOPLE);
     CHECK_EQ_I64(test, personkeys_kit_restart(), PERSONKEYS_OK);
     CHECK_EQ_U64(test, personkeys_erasures(store), PEOPLE);
@@ -157,10 +157,10 @@ static void t_used_invitation(ctest_t *test) {
     two_fives(test);
     CHECK_EQ_I64(test, personkeys_kit_open(&lines[1]), PERSONKEYS_OK);
     memcpy(name, personkeys_kit_opened().ptr, personkeys_kit_opened().len);
-    CHECK_EQ_I64(test, personkeys_make(store, personkeys_kit_person(6)), PERSONKEYS_OK);
+    CHECK_EQ_I64(test, personkeys_make(store, personkeys_kit_person(6), PERSONKEYS_KIT_NOW), PERSONKEYS_OK);
     CHECK_EQ_I64(test, personkeys_kit_seal(personkeys_kit_person(6), PERSONSEAL_NAME, name, &lines[3]), PERSONKEYS_OK);
-    CHECK_EQ_I64(test, personkeys_destroy(store, personkeys_kit_invitation(5)), PERSONKEYS_OK);
-    CHECK_EQ_I64(test, personkeys_destroy(store, personkeys_kit_waiting(5)), PERSONKEYS_OK);
+    CHECK_EQ_I64(test, personkeys_destroy(store, personkeys_kit_invitation(5), PERSONKEYS_KIT_NOW), PERSONKEYS_OK);
+    CHECK_EQ_I64(test, personkeys_destroy(store, personkeys_kit_waiting(5), PERSONKEYS_KIT_NOW), PERSONKEYS_OK);
     CHECK_EQ_I64(test, personkeys_kit_open(&lines[1]), PERSONKEYS_ERASED);
     CHECK_EQ_I64(test, personkeys_kit_open(&lines[2]), PERSONKEYS_ERASED);
     CHECK(test, personkeys_kit_reads(&lines[3], ben_name) && personkeys_kit_look(&after));
@@ -174,15 +174,15 @@ static void t_used_invitation(ctest_t *test) {
 static void t_failed_make(ctest_t *test) {
     personkeys *store = personkeys_kit_store();
     CHECK(test, personkeys_kit_fresh());
-    CHECK_EQ_I64(test, personkeys_make(store, personkeys_kit_person(7)), PERSONKEYS_OK);
+    CHECK_EQ_I64(test, personkeys_make(store, personkeys_kit_person(7), PERSONKEYS_KIT_NOW), PERSONKEYS_OK);
     CHECK(test, personkeys_kit_look(&before));
     const uint8_t *row = before.book + PERSONKEYS_KIT_FIRST_ROW + PERSONKEYS_KIT_ROW_BYTES;
     core_str_t key = {(const char *)row + PERSONKEYS_KIT_KEYS_PLACE, PERSONSEAL_KEY_BYTES};
     CHECK(test, personkeys_kit_fault(SIMFS_FAULT_NO_SPACE, 1));
-    CHECK_EQ_I64(test, personkeys_make(store, personkeys_kit_person(5)), PERSONKEYS_E_FILE);
+    CHECK_EQ_I64(test, personkeys_make(store, personkeys_kit_person(5), PERSONKEYS_KIT_NOW), PERSONKEYS_E_FILE);
     CHECK(test, personkeys_kit_fault(SIMFS_FAULT_NONE, 0));
     CHECK(test, personkeys_kit_holds(store, sizeof *store, key));
-    CHECK_EQ_I64(test, personkeys_destroy(store, personkeys_kit_person(7)), PERSONKEYS_OK);
+    CHECK_EQ_I64(test, personkeys_destroy(store, personkeys_kit_person(7), PERSONKEYS_KIT_NOW), PERSONKEYS_OK);
     CHECK(test, !personkeys_kit_holds(store, sizeof *store, key));
 }
 

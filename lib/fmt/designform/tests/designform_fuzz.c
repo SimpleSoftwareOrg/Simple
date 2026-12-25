@@ -3,7 +3,7 @@
 
 #include "lib/fmt/designform/tests/designform_kit.h"
 
-enum { FUZZ_EDITS = 24, FUZZ_EDIT_BYTES = 4 };
+enum { FUZZ_EDITS = 24, FUZZ_EDIT_BYTES = 4, FUZZ_STARTS = DESIGNFORM_KINDS + 1 };
 
 static designform fuzz_form;
 static designform fuzz_again;
@@ -28,7 +28,8 @@ static void splice(size_t place, size_t length, core_str_t piece) {
 
 static void edit(const uint8_t *bytes) {
     static const char *const pieces[] = {"\n", " ", "none", "record", "yes", "no ", "not checked ", "R2", "X2", "=", ":", ", ", "..", "/", ".", "",
-                                         "rule R3 a\n", "example X3 for R1\nwhen a b=1\nnever c\n", "then a b=1\n", "limit 5\n", "a", "0", "\xC3\xA9"};
+                                         "rule R3 a\n", "example X3 for R1\nwhen a b=1\nnever c\n", "then a b=1\n", "limit 5\n", "folder a\n",
+                                         "a", "0", "\xC3\xA9"};
     core_str_t piece = core_str_from_cstr(pieces[bytes[2] % (sizeof pieces / sizeof pieces[0])]);
     size_t used = core_buf_len(&fuzz_text.buf);
     size_t place = used == 0 ? 0 : (bytes[0] * 256u + bytes[1]) % used;
@@ -40,11 +41,12 @@ static void edit(const uint8_t *bytes) {
 
 static void make_text(const uint8_t *data, size_t size) {
     (void)core_buf_init(&fuzz_text.buf, fuzz_text.room, sizeof fuzz_text.room);
-    if (data[0] % DESIGNFORM_KINDS == 0) {
+    uint32_t start = data[0] % FUZZ_STARTS;
+    if (start == DESIGNFORM_NO_KIND) {
         core_buf_put(&fuzz_text.buf, data + 1, size - 1u);
         return;
     }
-    core_buf_put_str(&fuzz_text.buf, kit_example((designform_kind)(data[0] % DESIGNFORM_KINDS)));
+    core_buf_put_str(&fuzz_text.buf, start == DESIGNFORM_KINDS ? designform_folders_example() : kit_example((designform_kind)start));
     for (size_t place = 1; place + FUZZ_EDIT_BYTES <= size && place < FUZZ_EDITS * FUZZ_EDIT_BYTES; place += FUZZ_EDIT_BYTES) edit(data + place);
 }
 

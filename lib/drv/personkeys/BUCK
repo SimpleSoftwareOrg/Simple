@@ -10,6 +10,7 @@ c_library(
         "src/personkeys_sound.c",
         "src/personkeys_start.c",
         "src/personkeys_text.c",
+        "src/personkeys_waiting.c",
     ],
     headers = [
         "personkeys.h",
@@ -65,6 +66,12 @@ c_test(name = "personkeys_story_test", srcs = ["tests/personkeys_story_test.c"],
 c_test(name = "personkeys_state_test", srcs = ["tests/personkeys_state_test.c"], deps = _DEPS)
 
 c_test(name = "personkeys_damage_test", srcs = ["tests/personkeys_damage_test.c"], deps = _DEPS)
+
+c_test(name = "personkeys_form_test", srcs = ["tests/personkeys_form_test.c"], deps = _DEPS)
+
+c_test(name = "personkeys_waiting_test", srcs = ["tests/personkeys_waiting_test.c"], deps = _DEPS)
+
+c_test(name = "personkeys_waiting_crash_test", srcs = ["tests/personkeys_waiting_crash_test.c"], deps = _DEPS)
 
 c_test(
     name = "personkeys_events_test",

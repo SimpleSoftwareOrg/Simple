@@ -15,7 +15,7 @@ typedef struct question_line {
 static const question_line g_lines[ACTTABLE_RULES] = {
     {ACTTABLE_MONEY, ACTS_MONEY_LIMIT, &acttable_kit_whose_or_owner},
     {ACTTABLE_VERSION_FOR_ALL, ACTS_NEW_VERSION, &acttable_kit_team},
-    {ACTTABLE_LIVE_ONLY_FOR_YOU, 0, &acttable_kit_whose_or_owner},
+    {ACTTABLE_LIVE_ONLY_FOR_YOU, 0, &acttable_kit_whose_team_or_owner},
     {ACTTABLE_DELETE_FOR_GOOD, ACTS_DELETE, &acttable_kit_owner},
     {ACTTABLE_KEY_RIGHT_MACHINE, ACTS_KEY, &acttable_kit_owner},
     {ACTTABLE_KEY_RIGHT_MACHINE, ACTS_MACHINE_IN, &acttable_kit_owner},
@@ -25,6 +25,7 @@ static const question_line g_lines[ACTTABLE_RULES] = {
     {ACTTABLE_KEY_RIGHT_MACHINE, ACTS_PAPER_OPENER, &acttable_kit_owner},
     {ACTTABLE_KEY_RIGHT_MACHINE, ACTS_INTO_TEAM, &acttable_kit_owner},
     {ACTTABLE_PUBLIC_TEXT, 0, &acttable_kit_owner},
+    {ACTTABLE_FAULT_WITHOUT_GUARD, ACTS_FAULT_WITHOUT_GUARD, &acttable_kit_owner},
 };
 
 static const ev_field *kind_field(void) {
@@ -62,7 +63,7 @@ static uint32_t rules_for(acttable_question question) {
 }
 
 static void every_kind_of_question_has_a_row(ctest_t *test) {
-    for (uint32_t question = ACTTABLE_MONEY; question <= ACTTABLE_PUBLIC_TEXT; question++) {
+    for (uint32_t question = ACTTABLE_MONEY; question <= ACTTABLE_FAULT_WITHOUT_GUARD; question++) {
         CHECK_EQ_U64(test, rules_for((acttable_question)question), question == ACTTABLE_KEY_RIGHT_MACHINE ? 7 : 1);
     }
 }
@@ -70,12 +71,15 @@ static void every_kind_of_question_has_a_row(ctest_t *test) {
 static void a_question_without_a_row_is_never_answered_with_yes(ctest_t *test) {
     static const acttable_rule strangers[] = {
         {.question = ACTTABLE_NO_QUESTION},
-        {.question = (acttable_question)(ACTTABLE_PUBLIC_TEXT + 1)},
+        {.question = (acttable_question)(ACTTABLE_FAULT_WITHOUT_GUARD + 1)},
         {.question = ACTTABLE_NO_QUESTION, .act = ACTS_STANDING_YES},
         {.question = ACTTABLE_KEY_RIGHT_MACHINE},
         {.question = ACTTABLE_KEY_RIGHT_MACHINE, .act = ACTS_NEW_VERSION},
         {.question = ACTTABLE_MONEY},
         {.question = ACTTABLE_PUBLIC_TEXT, .act = ACTS_DELETE},
+        {.question = ACTTABLE_FAULT_WITHOUT_GUARD},
+        {.question = ACTTABLE_FAULT_WITHOUT_GUARD, .act = ACTS_DELETE},
+        {.question = ACTTABLE_DELETE_FOR_GOOD, .act = ACTS_FAULT_WITHOUT_GUARD},
     };
     for (uint32_t index = 0; index < sizeof strangers / sizeof strangers[0]; index++) {
         for (uint32_t asker = 0; asker < ACTTABLE_KIT_ASKERS; asker++) {
@@ -94,7 +98,7 @@ static void every_kind_of_act_but_the_standing_yes_belongs_to_a_question(ctest_t
 }
 
 static void every_kind_of_the_catalog_has_a_level(ctest_t *test) {
-    CHECK(test, kind_of_the_catalog(ACTS_NEW_VERSION) && kind_of_the_catalog(ACTS_INTO_TEAM));
+    CHECK(test, kind_of_the_catalog(ACTS_NEW_VERSION) && kind_of_the_catalog(ACTS_FAULT_WITHOUT_GUARD));
     for (uint32_t act = 0; act < KINDS_OF_ACT; act++) {
         CHECK_EQ_U64(test, acttable_level_of(act), kind_of_the_catalog(act) ? ACTTABLE_TOUCH : ACTTABLE_NO_LEVEL);
     }
@@ -120,11 +124,28 @@ static void a_public_text_needs_an_owner_and_no_touch(ctest_t *test) {
 }
 
 static void a_standing_yes_covers_a_version_for_all_and_nothing_else(ctest_t *test) {
-    for (uint32_t question = 0; question <= ACTTABLE_PUBLIC_TEXT + 1u; question++) {
+    for (uint32_t question = 0; question <= ACTTABLE_FAULT_WITHOUT_GUARD + 1u; question++) {
         for (uint32_t why = 0; why < WHYS; why++) {
             bool covered = question == ACTTABLE_VERSION_FOR_ALL && why == ACTTABLE_PLAN_ASKS;
             CHECK(test, acttable_standing_may((acttable_question)question, (acttable_why)why) == covered);
         }
+    }
+}
+
+static void a_fault_without_its_guard_needs_an_owner(ctest_t *test) {
+    const acttable_rule asked = {.question = ACTTABLE_FAULT_WITHOUT_GUARD, .act = ACTS_FAULT_WITHOUT_GUARD};
+    const acttable_row *row = acttable_kit_row(ACTTABLE_KIT_WITHOUT_GUARD);
+    for (uint32_t asker = 0; asker < ACTTABLE_KIT_ASKERS; asker++) {
+        acttable_answer answer = acttable_kit_question(&asked, (acttable_kit_asker)asker, ACTTABLE_NO_REACH);
+        CHECK(test, acttable_kit_is(answer, acttable_kit_owner.reasons[asker], ACTS_FAULT_WITHOUT_GUARD));
+        answer = acttable_kit_may(row, (acttable_kit_asker)asker, ACTTABLE_NO_REACH);
+        CHECK(test, acttable_kit_is(answer, acttable_kit_owner.reasons[asker], ACTS_FAULT_WITHOUT_GUARD));
+    }
+}
+
+static void a_standing_yes_never_covers_it(ctest_t *test) {
+    for (uint32_t why = 0; why < WHYS; why++) {
+        CHECK(test, !acttable_standing_may(ACTTABLE_FAULT_WITHOUT_GUARD, (acttable_why)why));
     }
 }
 
@@ -136,4 +157,6 @@ CTEST_SUITE("acttable_question",
             {"every_kind_of_the_catalog_has_a_level", every_kind_of_the_catalog_has_a_level},
             {"live_only_for_you_never_reaches_all_without_a_touch", live_only_for_you_never_reaches_all_without_a_touch},
             {"a_public_text_needs_an_owner_and_no_touch", a_public_text_needs_an_owner_and_no_touch},
-            {"a_standing_yes_covers_a_version_for_all_and_nothing_else", a_standing_yes_covers_a_version_for_all_and_nothing_else})
+            {"a_standing_yes_covers_a_version_for_all_and_nothing_else", a_standing_yes_covers_a_version_for_all_and_nothing_else},
+            {"a_fault_without_its_guard_needs_an_owner", a_fault_without_its_guard_needs_an_owner},
+            {"a_standing_yes_never_covers_it", a_standing_yes_never_covers_it})

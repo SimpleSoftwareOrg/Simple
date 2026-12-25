@@ -4,14 +4,6 @@
 #include "lib/ds/goodline/goodline.h"
 #include "lib/ds/goodline/src/goodline_internal.h"
 
-bool goodline_knows(const goodline *line, uint32_t landing) {
-    return landing != 0 && line->landings[landing % GOODLINE_LANDINGS].number == landing;
-}
-
-const goodline_landing *goodline_find(const goodline *line, uint32_t landing) {
-    return goodline_knows(line, landing) ? &line->landings[landing % GOODLINE_LANDINGS] : 0;
-}
-
 uint32_t goodline_mark_index(const goodline *line, uint32_t check) {
     uint32_t index = 0;
     while (index < GOODLINE_MARKS && (line->marks[index].state == GOODLINE_FREE || line->marks[index].check != check)) index++;
@@ -19,13 +11,16 @@ uint32_t goodline_mark_index(const goodline *line, uint32_t check) {
 }
 
 uint32_t goodline_farthest(const goodline *line) {
-    uint32_t limit = line->last_built + GOODLINE_STRIDE;
-    if (line->last_built == 0 || line->newest - line->last_built <= GOODLINE_STRIDE) return line->newest;
-    return goodline_knows(line, limit) ? limit : line->newest - (GOODLINE_LANDINGS - 1u);
+    uint32_t base = line->built_rank > line->good_rank ? line->built_rank : line->good_rank;
+    uint32_t limit = base + GOODLINE_STRIDE;
+    if (line->last_built == 0 && line->stands == GOODLINE_NO_GOOD) return line->newest;
+    if (line->landed - base <= GOODLINE_STRIDE) return line->newest;
+    if (limit < goodline_oldest_rank(line)) limit = goodline_oldest_rank(line);
+    return goodline_at(line, limit)->number;
 }
 
-static bool lacks_answer(const goodline *line, uint32_t landing) {
-    return goodline_knows(line, landing) && line->landings[landing % GOODLINE_LANDINGS].answer != GOODLINE_BUILT;
+static bool lacks_answer(const goodline_landing *row) {
+    return row != 0 && row->answer != GOODLINE_BUILT;
 }
 
 static uint32_t first_fault(const goodline *line) {
@@ -41,33 +36,27 @@ static uint32_t first_fault(const goodline *line) {
 uint32_t goodline_next_build(const goodline *line) {
     uint32_t fault = first_fault(line);
     uint32_t farthest = goodline_farthest(line);
+    const goodline_landing *ahead = fault != 0 ? goodline_at(line, goodline_rank(line, fault) - 1u) : 0;
     if (line->building != 0) return 0;
-    if (line->doubted != 0 && lacks_answer(line, line->good)) return line->good;
-    if (fault > line->good + 1u && lacks_answer(line, fault - 1u)) return fault - 1u;
-    return lacks_answer(line, farthest) ? farthest : 0;
+    if (line->doubted != 0 && lacks_answer(goodline_find(line, line->good))) return line->good;
+    if (lacks_answer(ahead) && ahead->number > line->good) return ahead->number;
+    return lacks_answer(goodline_find(line, farthest)) ? farthest : 0;
 }
 
 goodline_span goodline_span_of(const goodline *line, uint32_t check) {
     uint32_t index = goodline_mark_index(line, check);
-    goodline_span span = {0};
-    if (index == GOODLINE_MARKS || line->marks[index].state != GOODLINE_ASKED) return span;
-    for (uint32_t landing = line->marks[index].older; landing < line->marks[index].asked; landing++) {
-        if (landing == 0) break;
-        span.landings[span.count] = landing;
-        span.count++;
-    }
-    span.landings[span.count] = line->marks[index].asked;
-    span.count++;
-    return span;
+    if (index == GOODLINE_MARKS || line->marks[index].state != GOODLINE_ASKED) return (goodline_span){0};
+    return line->spans[index];
 }
 
 goodline_view goodline_look(const goodline *line, const goodline_limits *limits, uint32_t now_s) {
-    uint32_t start = line->good != 0 ? line->good : line->before;
-    goodline_view view = {.good = line->good, .behind = line->newest - start, .doubted = line->doubted != 0};
-    uint32_t first = goodline_knows(line, start + 1u) ? start + 1u : line->newest - (GOODLINE_LANDINGS - 1u);
+    goodline_view view = {.good = line->good, .behind = line->landed - line->good_rank, .doubted = line->doubted != 0};
+    const goodline_landing *first = goodline_at(line, line->good_rank + 1u);
     bool late = false;
+    view.has_good = line->stands != GOODLINE_NO_GOOD;
     if (view.behind == 0) return view;
-    view.since_s = line->landings[first % GOODLINE_LANDINGS].time_s;
+    if (first == 0) first = goodline_at(line, goodline_oldest_rank(line));
+    view.since_s = first->time_s;
     late = now_s >= view.since_s && now_s - view.since_s >= limits->seconds;
     view.only_repairs = late || view.behind >= limits->landings;
     return view;

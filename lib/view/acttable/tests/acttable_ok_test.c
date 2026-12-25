@@ -34,7 +34,7 @@ static void a_sound_table_is_taken(ctest_t *test) {
     CHECK(test, acttable_ok(&acttable_kit_table, &fault));
     CHECK_EQ_U64(test, fault.problem, ACTTABLE_FINE);
     CHECK(test, acttable_ok(&(acttable){0}, &fault));
-    for (uint32_t act = ACTS_NEW_VERSION; act <= ACTS_INTO_TEAM; act++) {
+    for (uint32_t act = ACTS_NEW_VERSION; act <= ACTS_FAULT_WITHOUT_GUARD; act++) {
         acttable_row row = touch_row(act);
         check_one(test, &row, ACTTABLE_FINE);
     }
@@ -42,7 +42,7 @@ static void a_sound_table_is_taken(ctest_t *test) {
 
 static void a_table_with_an_agent_in_a_touch_row_is_refused(ctest_t *test) {
     static const uint32_t programs[] = {ACTTABLE_AGENT, ACTTABLE_MACHINE, ACTTABLE_PROGRAMS};
-    for (uint32_t act = ACTS_NEW_VERSION; act <= ACTS_INTO_TEAM; act++) {
+    for (uint32_t act = ACTS_NEW_VERSION; act <= ACTS_FAULT_WITHOUT_GUARD; act++) {
         for (uint32_t index = 0; index < sizeof programs / sizeof programs[0]; index++) {
             acttable_row row = touch_row(act);
             row.who |= programs[index];
@@ -72,7 +72,7 @@ static void a_release_to_all_with_level_normal_is_refused(ctest_t *test) {
 }
 
 static void no_kind_of_act_may_have_the_level_normal(ctest_t *test) {
-    for (uint32_t act = ACTS_NEW_VERSION; act <= ACTS_INTO_TEAM; act++) {
+    for (uint32_t act = ACTS_NEW_VERSION; act <= ACTS_FAULT_WITHOUT_GUARD; act++) {
         acttable_row row = touch_row(act);
         row.level = ACTTABLE_NORMAL;
         check_one(test, &row, ACTTABLE_E_LEVEL);
@@ -93,7 +93,7 @@ static void a_touch_names_a_known_kind_of_act(ctest_t *test) {
     acttable_row row = *acttable_kit_row(ACTTABLE_KIT_TO_EVERYBODY);
     row.act = 0;
     check_one(test, &row, ACTTABLE_E_ACT);
-    row.act = ACTS_INTO_TEAM + 1;
+    row.act = ACTS_FAULT_WITHOUT_GUARD + 1;
     check_one(test, &row, ACTTABLE_E_ACT);
 }
 
@@ -137,6 +137,15 @@ static void a_row_of_a_question_lets_in_exactly_the_people_of_the_question(ctest
     }
 }
 
+static void a_table_with_the_old_people_of_live_only_for_you_is_refused(ctest_t *test) {
+    acttable_row row = *acttable_kit_row(ACTTABLE_KIT_TO_MORE_PEOPLE);
+    row.who = ACTTABLE_WHOSE | ACTTABLE_OWNER;
+    check_one(test, &row, ACTTABLE_E_RIGHT);
+    row = *acttable_kit_row(ACTTABLE_KIT_SEND_BACK);
+    row.who = ACTTABLE_WHOSE | ACTTABLE_OWNER;
+    check_one(test, &row, ACTTABLE_E_RIGHT);
+}
+
 static void a_row_says_what_it_is_and_who_may(ctest_t *test) {
     acttable_row row = *acttable_kit_row(ACTTABLE_KIT_LOOK);
     row.who = 0;
@@ -178,6 +187,8 @@ CTEST_SUITE("acttable_ok", {"a_sound_table_is_taken", a_sound_table_is_taken},
             {"a_question_must_fit_its_row", a_question_must_fit_its_row},
             {"a_row_of_a_question_lets_in_exactly_the_people_of_the_question",
              a_row_of_a_question_lets_in_exactly_the_people_of_the_question},
+            {"a_table_with_the_old_people_of_live_only_for_you_is_refused",
+             a_table_with_the_old_people_of_live_only_for_you_is_refused},
             {"a_row_says_what_it_is_and_who_may", a_row_says_what_it_is_and_who_may},
             {"a_name_stands_once_and_the_second_is_named", a_name_stands_once_and_the_second_is_named},
             {"a_count_without_rows_is_refused", a_count_without_rows_is_refused})

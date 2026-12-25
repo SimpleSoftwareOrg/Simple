@@ -54,7 +54,7 @@ static uint64_t act_near(reader *input) {
 
 static void step_ask(reader *input, int64_t time_us) {
     uint32_t pick = take(input, 1);
-    acts_asked event = acts_bench_question((uint16_t)(take(input, 1) % ACTS_INTO_TEAM + 1u),
+    acts_asked event = acts_bench_question((uint16_t)(take(input, 1) % ACTS_FAULT_WITHOUT_GUARD + 1u),
                                            (uint8_t)(pick % ACTS_PART_APPLICATION + 1u), take(input, 1) % 32u);
     event.asker = pick % 7u;
     event.asker_class = (uint8_t)(pick % ACTS_ASKER_MACHINE + 1u);
@@ -76,12 +76,16 @@ static void step_fill(reader *input) {
     }
 }
 
+static bool belongs_to(const acts_open *row, uint32_t person) {
+    return row->whose == person && (row->kind == ACTS_NEW_PASSKEY || row->kind == ACTS_MONEY_LIMIT);
+}
+
 static bool may_be_theirs(const acts_open *row, uint32_t person) {
     acts_rights rights = acts_bench_rights();
     for (uint32_t index = 0; index < rights.members->count; index++) {
         const people_person *member = &rights.members->rows[index];
         if (member->person != person) continue;
-        return member->owner != 0u || row->whose == person || row->kind == ACTS_NEW_VERSION;
+        return member->owner != 0u || belongs_to(row, person) || row->kind == ACTS_NEW_VERSION;
     }
     return false;
 }

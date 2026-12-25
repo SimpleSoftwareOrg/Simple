@@ -34,11 +34,14 @@ All facts about one ask are also refused when the book does not know it.
 
 ## Who and what counts
 
-- **Who.** The person the ask goes to, or an owner. A version for all users: any person of the project's team and nobody
-  else, also no owner outside it. The caller says who is an owner or in the team, and that a fact really comes from a
-  person. An answer is taken back by the person who gave it, or by an owner.
+- **Who.** The person the ask goes to, or an owner. *Live only for you*: any person of the project's team too, when
+  the ask names a project. A version for all users: any person of the project's team and nobody else, also no owner
+  outside it. The caller says who is an owner or in the team, and that a fact really comes from a person. An answer is
+  taken back by the person who gave it, or by an owner.
 - **Paper.** `seen` is the hash the person or the agent had before the eyes. For a change of an application it names the
   version. The three kinds that approve need a paper.
+- **Choices.** "Choose" needs at least one. The faults alone (`ASKBOOK_FAULTS`, asker 9) may leave them out, when the answer
+  lasts: a fault without its guard is answered with yes or send back.
 - **Yes** belongs to asks without choices, and a choice to asks with choices; "send back" fits both. For "live only for
   you" yes means *to more people*.
 - **Five choices.** An ask of the kind "choose" from an agent, with or without an item, is settled at once with its
