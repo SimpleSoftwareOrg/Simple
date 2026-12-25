@@ -164,3 +164,4 @@ the sentence says how many are not shown and how to ask for all of them.
   before Bulgarian. A text that is not UTF-8 is "(cannot be shown)".
 - `content` may be NULL; every event then has the note that the website's texts have not arrived. False for a missing pointer or a night
   outside 0 to 84005. Every column is of the open class; the long text and the pictures are in none.
+- In `tickets`, `price_words` names `price` with `words_of`, so a list shows the price words once instead of repeating the value.
