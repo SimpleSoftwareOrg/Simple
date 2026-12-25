@@ -1,0 +1,54 @@
+load("@gate//rules:c.bzl", "c_fuzz", "c_library", "c_test")
+
+c_library(
+    name = "system",
+    srcs = ["src/shop_system.c"],
+    headers = ["shop_system.h"],
+    deps = [
+        "//lib/mod/clock/catalog:catalog",
+        "//lib/mod/io/catalog:catalog",
+        "//lib/mod/outcall:outcall",
+        "//lib/mod/outcall/catalog:catalog",
+        "//systems/demo_shop/till/catalog:catalog",
+        "//systems/demo_shop/till/orders:orders",
+        "//systems/demo_shop/till/payments:payments",
+    ],
+    exported_deps = ["//lib/rt/evdecl:evdecl"],
+    visibility = ["PUBLIC"],
+)
+
+c_library(
+    name = "shop_kit",
+    srcs = ["tests/shop_kit.c"],
+    headers = ["tests/shop_kit.h"],
+    exported_deps = [
+        ":system",
+        "//lib/mod/clock/catalog:catalog",
+        "//lib/mod/outcall:outcall",
+        "//lib/mod/outcall/catalog:catalog",
+        "//lib/rt/evtest:evtest",
+        "//systems/demo_shop/till/catalog:catalog",
+        "//systems/demo_shop/till/orders:orders",
+        "//systems/demo_shop/till/payments:payments",
+    ],
+)
+
+c_test(name = "shop_rules_test", srcs = ["tests/shop_rules_test.c"], deps = [":shop_kit"])
+
+c_test(name = "shop_flow_test", srcs = ["tests/shop_flow_test.c"], deps = [":shop_kit"])
+
+c_test(
+    name = "shop_wiring_test",
+    srcs = ["tests/shop_wiring_test.c"],
+    deps = [
+        ":system",
+        "//lib/mod/outcall:outcall",
+        "//lib/rt/evplan:evplan",
+        "//lib/rt/evwire:evwire",
+        "//systems/demo_shop/till/catalog:catalog",
+        "//systems/demo_shop/till/orders:orders",
+        "//systems/demo_shop/till/payments:payments",
+    ],
+)
+
+c_fuzz(name = "shop_fuzz", srcs = ["tests/shop_fuzz.c"], deps = [":shop_kit"])
