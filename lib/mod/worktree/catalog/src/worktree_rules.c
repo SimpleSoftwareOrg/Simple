@@ -2,6 +2,8 @@
 
 #include "lib/mod/worktree/catalog/src/worktree_rules.h"
 
+enum { BITS_OF_A_BYTE = 8, MICROSECONDS_OF_A_MILLISECOND = 1000 };
+
 typedef bool (*rule_fn)(const unsigned char *payload, const worktree_texts *texts);
 
 typedef struct entry_rule {
@@ -79,6 +81,23 @@ bool worktree_command_is_cut(const worktree_called *called) {
     return called->command_bytes > WORKTREE_COMMAND_TEXT_MOST;
 }
 
+static uint32_t milliseconds_behind(const worktree_called *called) {
+    uint32_t behind = 0;
+    for (size_t index = sizeof called->spare; index > WORKTREE_CALLED_BEHIND_AT; index--) {
+        behind = behind << BITS_OF_A_BYTE | called->spare[index - 1];
+    }
+    return behind;
+}
+
+bool worktree_call_began(const worktree_called *called, int64_t written_us, int64_t *began_us) {
+    uint32_t behind = milliseconds_behind(called);
+    int64_t behind_us = (int64_t)behind * MICROSECONDS_OF_A_MILLISECOND;
+    if (behind == 0 || behind == UINT32_MAX || written_us < behind_us) return false;
+    if (!is_empty(called->spare, WORKTREE_CALLED_BEHIND_AT)) return false;
+    *began_us = written_us - behind_us;
+    return true;
+}
+
 static bool text_of_command_holds(const worktree_called *called) {
     const uint32_t rest_of_a_character = 3;
     if (!worktree_command_is_cut(called)) return called->text_bytes == called->command_bytes;
@@ -90,7 +109,7 @@ static bool called_holds(const unsigned char *payload, const worktree_texts *tex
     memcpy(&called, payload, sizeof called);
     (void)texts;
     return worktree_is_there(called.command_digest) && worktree_is_there(called.input_digest) == (called.input_bytes != 0) &&
-           called.hidden <= called.command_bytes && text_of_command_holds(&called);
+           called.hidden <= called.command_bytes && is_empty(called.spare, WORKTREE_CALLED_BEHIND_AT) && text_of_command_holds(&called);
 }
 
 static bool answered_holds(const unsigned char *payload, const worktree_texts *texts) {
