@@ -6,6 +6,8 @@ enum { THOUSANDTHS = 1000, DECIMAL_BASE = 10, FRACTION_FIRST = 100, NUMBER_DIGIT
 
 static const char decimal_unreadable[] = "Write a number, for example 0,5.";
 static const char decimal_parted[] = "Write 1250 or 1250,00: at most two places after the comma, no sign for thousands.";
+static const char decimal_parted_three[] =
+    "Write 1250 or 1250,00: at most three places after the comma, no sign for thousands.";
 static const char number_unreadable[] = "Write a whole number.";
 
 static void put_signed(core_buf_t *line, int64_t number) {
@@ -34,10 +36,11 @@ static form_rc decimal_limit(form_sentence *said, const char *which, int64_t tho
     return FORM_FAULT;
 }
 
-static form_rc decimal_judged(form_amount_rc result, const form_amount *amount, const form_range *range,
+static form_rc decimal_judged(form_amount_rc result, const form_amount *amount, const form_decimal_rule *rule,
                               form_sentence *said) {
+    const form_range *range = &rule->thousandths;
     if (result == FORM_AMOUNT_UNREADABLE) return form_fault(said, decimal_unreadable);
-    if (result == FORM_AMOUNT_PARTED) return form_fault(said, decimal_parted);
+    if (result == FORM_AMOUNT_PARTED) return form_fault(said, rule->places == FORM_DECIMAL_PLACES_MOST ? decimal_parted_three : decimal_parted);
     if (result == FORM_AMOUNT_HUGE && amount->minus) return decimal_limit(said, "At least ", range->low);
     if (result == FORM_AMOUNT_HUGE) return decimal_limit(said, "At most ", range->high);
     if (amount->units < range->low) return decimal_limit(said, "At least ", range->low);
@@ -54,7 +57,7 @@ form_rc form_read_decimal(core_str_t typed, const form_decimal_rule *rule, int64
     if (opened != FORM_READ) return opened;
     result = form_amount_parse(bare, places, &amount);
     if (result == FORM_AMOUNT_READ && places == FORM_MONEY_PLACES) amount.units *= DECIMAL_BASE;
-    opened = decimal_judged(result, &amount, &rule->thousandths, said);
+    opened = decimal_judged(result, &amount, rule, said);
     if (opened == FORM_READ) *thousandths = amount.units;
     return opened;
 }

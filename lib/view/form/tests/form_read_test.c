@@ -46,7 +46,7 @@ static const decimal_case decimals[] = {
     {"1.250", 2, FORM_FAULT, 0, "Write 1250 or 1250,00: at most two places after the comma, no sign for thousands."},
     {"1.250", 3, FORM_READ, 1250, ""},
     {"1,005", 3, FORM_READ, 1005, ""},
-    {"1,0005", 3, FORM_FAULT, 0, "Write 1250 or 1250,00: at most two places after the comma, no sign for thousands."},
+    {"1,0005", 3, FORM_FAULT, 0, "Write 1250 or 1250,00: at most three places after the comma, no sign for thousands."},
     {"100", 2, FORM_READ, 100000, ""},
     {"100,01", 2, FORM_FAULT, 0, "At most 100."},
     {"0,49", 2, FORM_FAULT, 0, "At least 0,5."},
