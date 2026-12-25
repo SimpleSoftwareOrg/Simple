@@ -1,0 +1,26 @@
+# a driver over a simulated port; module of pull request 1822
+commit dd20689afd74ad6dacd09b9e839effe520e8a96e
+take lib/drv/boxuse/src/boxuse_memory.c
+hidden lib/drv/boxuse/tests
+may lib/drv/boxuse/src/boxuse_memory.c
+run bash -c 'clang -std=c17 -w -D_POSIX_C_SOURCE=200809L -I. -Igate -fsanitize=address,undefined -fno-sanitize-recover=undefined lib/drv/boxuse/tests/boxuse_memory_test.c lib/drv/boxuse/tests/boxusekit.c lib/base/core/src/*.c lib/drv/boxuse/src/*.c lib/fmt/{kernkeys,kerntables}/src/*.c gate/ctest/{ctest,sanlog}.c -lm -o t.out && ./t.out'
+pass the_smaller_second_user_has_an_unknown_peak
+pass a_fresh_group_that_took_nothing_used_none
+pass the_larger_second_user_has_its_own_peak
+pass a_job_that_only_reads_much_does_not_grow_its_forecast
+pass a_job_that_was_stopped_for_memory_keeps_its_peak
+pass only_a_stopped_program_counts_as_a_stop
+pass a_peak_at_the_limit_needs_the_stops_and_a_sample
+pass a_group_without_a_limit_gives_its_peak
+pass the_middle_sample_is_the_memory_at_rest
+pass a_sample_that_cannot_be_read_does_not_count
+pass many_samples_keep_the_middle_and_the_highest
+minutes 30
+level hard
+why six cases decide whether a peak may be believed, and samples are thinned out without favouring any time
+words
+The file `lib/drv/boxuse/src/boxuse_memory.c` is gone. It holds `boxuse_sample` of the public header and `boxuse_memory_at_rest` and `boxuse_highest_memory` of `src/boxuse_parts.h`.
+
+Write it. The part "Memory" of `lib/drv/boxuse/README.md` has the rules, `boxuse_count.c` beside it has the helpers, `lib/fmt/kernkeys` reads the files of the kernel. `boxuse_begin` sets `stride` to 1. "Within 5 %" means at least `limit - limit / 20`. A sample whose sum is too large for its type is kept as `UINT64_MAX`. The middle one of an even number is the lower one. No sorting in place: the samples stay in the order of their time.
+
+It is C17. AGENTS.md has the rules of the house. The headers and the BUCK files stay as they are. `gate/ctest` has the small test frame, if you want to write a test of your own; it is not handed in.
