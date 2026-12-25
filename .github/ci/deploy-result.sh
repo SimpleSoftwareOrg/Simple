@@ -28,11 +28,20 @@ page_code() {
   case "$page" in ok | unchecked) echo 0 ;; off | open) echo 10 ;; *) echo 9 ;; esac
 }
 
+# public: standard input as strangers may read it. The log, the summary and the issues of this repository are public, so none of them
+# says which way the page is wrong: page= is ok, unchecked or failed, a reason about the page is page_failed, and a sentence about it
+# that is not ": ok" goes. The words themselves stand in the server's own log, which the result line names.
+public() {
+  sed -E -e '/^(last: )?result=/!{/[Cc]lub page|page check|the page (server )?listens/{/: ok$/!s/.*/the page check: see the log on the server/}}' \
+    -e 's/(^|[ (])page=(ok|unchecked)([ ).:]|$)/\1page:\2\3/g; s/page=[^ ):]*/page=failed/g; s/(^|[ (])page:(ok|unchecked)([ ).:]|$)/\1page=\2\3/g' \
+    -e 's/page_[a-z_]+/page_failed/g'
+}
+
 # page_note LINE: one sentence for a page= that is not ok, or nothing.
 page_note() {
   case "$(field "$1" page || true)" in
     unchecked) echo "deployed, but it is not known whether the page is right (page=unchecked): look at it" ;;
-    off | open) echo "deployed, but the page is not right (page=$(field "$1" page)): the new version runs, the page needs a person now" ;;
+    off | open) echo "deployed, but the page check failed; the server's own log says why" ;;
   esac
 }
 
