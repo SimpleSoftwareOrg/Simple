@@ -18,6 +18,7 @@ void keep_recipe(uint32_t product, uint8_t count, const recipes_part *parts);
 void keep_recipe_bytes(uint32_t product, uint8_t count, const recipes_part *parts, uint32_t tail_bytes);
 void keep_drop(uint32_t product);
 void keep_article(const char *code, uint8_t unit, int32_t pack_milli, uint32_t stock);
+void keep_named_article(const char *code, uint32_t stock, const char *name);
 bool keep_sorted(const recipes_book *book);
 bool keep_drainable(const recipes_book *book);
 bool keep_linked(const recipes_book *book);

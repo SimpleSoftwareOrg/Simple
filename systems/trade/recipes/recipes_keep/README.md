@@ -23,10 +23,10 @@ in one selector, `recipes.book`. It has no handlers and emits nothing.
 | `sizes` | 256 × 12 B | `trade_drain_size`, sorted by stock |
 | `items` | 512 × 80 B | the menu copy: `pos_id`, four groups, their count, status, name (at most 55 bytes of whole letters and a NUL) |
 | `categories` | 64 × 60 B | group and name, cut like an item name |
-| `links` | 512 × 48 B | `stock`, `pack_milli`, the supplier's `eik`, the article's `code` and `unit`, in the order first linked; one per supplier and code |
+| `links` | 512 × 96 B | `stock`, `pack_milli`, the supplier's `eik`, the article's `code`, `unit` and `name`, in the order first linked; one per supplier and code |
 | counters | 10 × 4 B | the four counts, `recipes_full`, `sizes_full`, `menu_full` (items and categories), `refused`, `link_count`, `links_full` |
 
-109,352 bytes. Each table but `links` is kept sorted by its first field with binary search, insert and remove (`src/recipes_keep_span.c`). A
+133,928 bytes. Each table but `links` is kept sorted by its first field with binary search, insert and remove (`src/recipes_keep_span.c`). A
 count above its table is read as the table's size. A stock item is an item with a group whose category name starts with
 `Stock: ` (`recipes_book_is_stock`). `recipes_book_users` counts the recipes that use a stock item.
 
@@ -52,5 +52,5 @@ Not folded yet: `pos.pull_complete` (an item gone from the POS stays until it is
 
 | File | Pins |
 |---|---|
-| `tests/recipes_keep_test.c` | sizes by value, the menu copy, cut names, stock categories, set, replace, drop, every refusal, full tables, counts beyond the tables, links set, moved and removed, a product in ml, the tables of a night, an item of its own |
+| `tests/recipes_keep_test.c` | sizes by value, the menu copy, cut names, stock categories, set, replace, drop, every refusal, full tables, counts beyond the tables, links set, named, moved and removed, a product in ml, the tables of a night, an item of its own |
 | `tests/recipes_keep_fuzz.c` | any sequence of the seven folds keeps the tables sorted with keys above 0, one link per article, the names ended, and the book accepted by `trade_drain_run` |
