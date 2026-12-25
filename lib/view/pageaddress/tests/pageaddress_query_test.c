@@ -110,8 +110,8 @@ static void t_a_row_id_has_only_these_signs(ctest_t *test) {
     static const char signs[] = "ABCDEFGHIJKLMNOPQRSTUVWXYZabcdefghijklmnopqrstuvwxyz0123456789._-";
     char longest[PAGEADDRESS_ROW_ID_BYTES + 2] = {0};
     for (int sign = 1; sign < 256; sign++) {
-        char id = (char)sign;
-        CHECK_EQ_U64(test, pageaddress_row_id_fits((core_str_t){&id, 1}), strchr(signs, sign) != NULL);
+        char letter = (char)sign;
+        CHECK_EQ_U64(test, pageaddress_row_id_fits((core_str_t){&letter, 1}), strchr(signs, sign) != NULL);
     }
     memset(longest, 'a', PAGEADDRESS_ROW_ID_BYTES);
     CHECK(test, pageaddress_row_id_fits(core_str_from_cstr(longest)) && !pageaddress_row_id_fits(core_str_from_cstr("")));

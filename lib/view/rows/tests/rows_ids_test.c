@@ -144,10 +144,10 @@ static void t_an_id_that_is_missing_empty_or_not_plain_is_found(ctest_t *test) {
 static void t_an_id_has_only_the_signs_of_an_address(ctest_t *test) {
     static const char signs[] = "ABCDEFGHIJKLMNOPQRSTUVWXYZabcdefghijklmnopqrstuvwxyz0123456789._-";
     for (int sign = 1; sign < 256; sign++) {
-        char id[2] = {(char)sign, '\0'};
+        char own[2] = {(char)sign, '\0'};
         rows builder = ids_builder();
         rows_place found = {0};
-        ids_row(&builder, IDS_NIGHT, id);
+        ids_row(&builder, IDS_NIGHT, own);
         CHECK_EQ_U64(test, ids_found(&builder, &found), strchr(signs, sign) == NULL);
     }
 }
