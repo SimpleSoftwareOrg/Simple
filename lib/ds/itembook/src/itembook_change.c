@@ -5,14 +5,14 @@
 #include "lib/ds/itembook/itembook.h"
 #include "lib/ds/itembook/src/itembook_internal.h"
 
-static itembook_rc check_open(const itembook *book, uint32_t slot) {
+itembook_rc itembook_check_open(const itembook *book, uint32_t slot) {
     if (slot == ITEMBOOK_NONE) return ITEMBOOK_NO_SUCH_ITEM;
     return book->rows[slot].how == ITEMBOOK_OPEN ? ITEMBOOK_APPLIED : ITEMBOOK_ITEM_CLOSED;
 }
 
 itembook_rc itembook_moved(const itembook *book, const itembook_move *fact) {
     uint32_t slot = itembook_slot_of(book, &fact->item);
-    itembook_rc rc = check_open(book, slot);
+    itembook_rc rc = itembook_check_open(book, slot);
     if (rc != ITEMBOOK_APPLIED) return rc;
     if (book->rows[slot].item.table == fact->table) return ITEMBOOK_SAME_TABLE;
     book->rows[slot].item.table = fact->table;
@@ -21,7 +21,7 @@ itembook_rc itembook_moved(const itembook *book, const itembook_move *fact) {
 
 static itembook_rc change_stage(const itembook *book, const itembook_stage *fact, bool opens) {
     uint32_t slot = itembook_slot_of(book, &fact->item);
-    itembook_rc rc = check_open(book, slot);
+    itembook_rc rc = itembook_check_open(book, slot);
     uint64_t stage;
     if (rc != ITEMBOOK_APPLIED) return rc;
     if (fact->stage >= ITEMBOOK_STAGES_MOST) return ITEMBOOK_UNKNOWN_VALUE;
@@ -50,7 +50,7 @@ void itembook_end_title(itembook_item *item) {
 
 itembook_rc itembook_reworded(const itembook *book, const itembook_words *fact) {
     uint32_t slot = itembook_slot_of(book, &fact->item);
-    itembook_rc rc = check_open(book, slot);
+    itembook_rc rc = itembook_check_open(book, slot);
     itembook_item *item;
     if (rc != ITEMBOOK_APPLIED) return rc;
     if (fact->title_length > ITEMBOOK_TITLE_BYTES) return ITEMBOOK_TITLE_TOO_LONG;

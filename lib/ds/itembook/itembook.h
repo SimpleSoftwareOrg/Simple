@@ -20,7 +20,11 @@ enum {
     ITEMBOOK_STAGES_MOST = 64,
     ITEMBOOK_WHY_DOUBLE = 3,
     ITEMBOOK_WHY_MOST = 16,
-    ITEMBOOK_STAYS_MS = 604800000
+    ITEMBOOK_STAYS_MS = 604800000,
+    ITEMBOOK_WORK_TRIES = 3,
+    ITEMBOOK_OUTSIDE_TRIES = 5,
+    ITEMBOOK_GOALS_USUAL = 4,
+    ITEMBOOK_STEPS_MOST = 4096
 };
 
 typedef struct itembook_key {
@@ -126,6 +130,64 @@ typedef struct itembook_close {
     itembook_how how;
 } itembook_close;
 
+typedef enum { ITEMBOOK_COSTS_NO_TRY = 0, ITEMBOOK_FAULT_OF_THE_WORK, ITEMBOOK_FAULT_FROM_OUTSIDE } itembook_costs;
+
+typedef enum {
+    ITEMBOOK_ASKS_NOTHING = 0,
+    ITEMBOOK_ASKS_WORK_FAULTS,
+    ITEMBOOK_ASKS_OUTSIDE_FAULTS,
+    ITEMBOOK_ASKS_TOKENS,
+    ITEMBOOK_ASKS_MINUTES
+} itembook_question;
+
+typedef struct itembook_begin {
+    itembook_key item;
+    itembook_key step;
+} itembook_begin;
+
+typedef struct itembook_end {
+    itembook_key item;
+    itembook_key step;
+    uint64_t tokens;
+    uint64_t money;
+    uint32_t seconds;
+    itembook_costs costs;
+} itembook_end;
+
+typedef struct itembook_limit {
+    itembook_key item;
+    uint64_t tokens;
+    uint64_t money;
+    uint32_t minutes;
+} itembook_limit;
+
+typedef struct itembook_room {
+    uint64_t tokens;
+    uint64_t money;
+    uint32_t minutes;
+    uint32_t work_tries;
+    uint32_t outside_tries;
+} itembook_room;
+
+typedef struct itembook_use {
+    uint64_t tokens;
+    uint64_t money;
+    uint64_t seconds;
+} itembook_use;
+
+typedef struct itembook_tries {
+    uint32_t work;
+    uint32_t work_from;
+    uint32_t outside;
+    uint32_t outside_from;
+} itembook_tries;
+
+typedef struct itembook_running {
+    itembook_key step;
+    uint32_t slot;
+    uint32_t reserved;
+} itembook_running;
+
 typedef struct itembook_row {
     itembook_item item;
     itembook_key other;
@@ -139,6 +201,12 @@ typedef struct itembook_row {
     uint32_t open_children;
     uint32_t below;
     uint32_t walk;
+    itembook_use used;
+    uint64_t limit_tokens;
+    uint64_t limit_money;
+    uint32_t limit_minutes;
+    uint32_t parked;
+    itembook_tries tries;
 } itembook_row;
 
 typedef struct itembook_ended {
@@ -170,20 +238,25 @@ typedef struct itembook_state {
     uint32_t newest;
     itembook_ended ended[ITEMBOOK_ENDED_MOST];
     slotindex ended_index;
+    uint32_t step_count;
+    uint32_t goals;
+    itembook_running steps[ITEMBOOK_STEPS_MOST];
 } itembook_state;
 
 _Static_assert(sizeof(itembook_key) == 16, "a key is 16 bytes");
 _Static_assert(sizeof(itembook_cause) == 16, "a cause is 16 bytes without a gap");
 _Static_assert(sizeof(itembook_item) == 360, "an item is 360 bytes without a gap");
-_Static_assert(sizeof(itembook_row) == 424, "a row is 424 bytes without a gap");
+_Static_assert(sizeof(itembook_row) == 488, "a row is 488 bytes without a gap");
 _Static_assert(sizeof(itembook_ended) == 64, "an ended cause is 64 bytes without a gap");
 _Static_assert(sizeof(itembook_pair) == 6, "a pair is 6 bytes without a gap");
-_Static_assert(sizeof(itembook_state) == 2146328, "a state is 2,146,328 bytes without a gap");
+_Static_assert(sizeof(itembook_running) == 24, "a running step is 24 bytes without a gap");
+_Static_assert(sizeof(itembook_state) == 2244640, "a state is 2,244,640 bytes without a gap");
 
 typedef struct itembook {
     itembook_state *state;
     itembook_row *rows;
     uint32_t capacity;
+    uint32_t goals;
 } itembook;
 
 typedef enum {
@@ -209,7 +282,17 @@ typedef enum {
     ITEMBOOK_RING,
     ITEMBOOK_CHILD_IS_OPEN,
     ITEMBOOK_STAGE_NOT_OPEN,
-    ITEMBOOK_SAME_TABLE
+    ITEMBOOK_SAME_TABLE,
+    ITEMBOOK_NEVER_READY,
+    ITEMBOOK_GOAL_PARKED,
+    ITEMBOOK_IS_STUCK,
+    ITEMBOOK_ROOT_EMPTY,
+    ITEMBOOK_STEP_KNOWN,
+    ITEMBOOK_STEP_NOT_OPEN,
+    ITEMBOOK_STEPS_FULL,
+    ITEMBOOK_NOTHING_TO_ASK,
+    ITEMBOOK_GOALS_FULL,
+    ITEMBOOK_NO_SUCH_GOAL
 } itembook_rc;
 
 typedef struct itembook_answer {
@@ -237,5 +320,15 @@ bool itembook_closed_for(const itembook *book, const itembook_cause *cause, cons
 uint64_t itembook_stages(const itembook *book, const itembook_key *key);
 bool itembook_waits(const itembook *book, const itembook_key *key);
 uint32_t itembook_waits_for(const itembook *book, const itembook_key *item, const itembook_key *other);
+itembook_rc itembook_step_started(const itembook *book, const itembook_begin *fact);
+itembook_rc itembook_step_ended(const itembook *book, const itembook_end *fact);
+itembook_rc itembook_limited(const itembook *book, const itembook_limit *fact);
+itembook_rc itembook_goes_on(const itembook *book, const itembook_key *item);
+itembook_answer itembook_goal_opened(const itembook *book, const itembook_item *fact, const itembook_key *parks);
+itembook_rc itembook_goal_parked(const itembook *book, const itembook_key *goal);
+itembook_rc itembook_goal_resumed(const itembook *book, const itembook_key *goal, const itembook_key *parks);
+itembook_rc itembook_may_start(const itembook *book, const itembook_key *item);
+itembook_question itembook_asks(const itembook *book, const itembook_key *item);
+itembook_room itembook_left(const itembook *book, const itembook_key *item);
 
 #endif

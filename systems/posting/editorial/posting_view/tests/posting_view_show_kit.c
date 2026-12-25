@@ -45,10 +45,8 @@ static void show_kit_set_place(uint8_t channel, const char *chat, const char *ba
     ids->present = 1u;
     ids->channel = channel;
     show_kit_set_route_id(ids, 0u, EDITORIAL_ROUTE_ID_CHAT, chat);
-    ids->count = 1u;
-    if (base == NULL) return;
-    show_kit_set_route_id(ids, 1u, EDITORIAL_ROUTE_ID_OTHER, base);
-    ids->count = 2u;
+    if (base != NULL) show_kit_set_route_id(ids, 1u, EDITORIAL_ROUTE_ID_OTHER, base);
+    ids->count = base != NULL ? 2u : 1u;
 }
 
 static void show_kit_set_rule(uint8_t channel, const char *lang) {
@@ -74,27 +72,30 @@ static void show_kit_set_channel(uint8_t mode, uint16_t flags, uint8_t image_min
     show_kit_copy_text(named->name, &named->name_bytes, EDITORIAL_CHANNEL_NAME_MAX, "news");
 }
 
-static void show_kit_set_zone_and_base(posting_view_bench *bench) {
+static void show_kit_set_zone_and_base(void) {
     rules_zone_set zone = {.std_offset_s = 0, .dst_offset_s = 0};
     rules_cadence_set rhythm = {.lead_s = 3600u, .max_per_day = 1u, .channel = POSTING_VIEW_SHOW_KIT_CHAN, .pref_hour = 9u};
     posting_content_state *content = posting_view_bench_content();
-    (void)bench;
     (void)rules_apply_zone(posting_view_bench_rules(), &zone);
     (void)rules_apply_cadence(posting_view_bench_rules(), &rhythm);
     content->has_zone = 1u;
-    content->zone = (editorial_rule_zone_set){.std_offset_s = 0, .dst_offset_s = 0};
     content->has_image_base = 1u;
     content->image_base_bytes = show_kit_u16(strlen("https://cdn.example.test/img/"), POSTING_CONTENT_IMAGE_BASE_MAX);
     memcpy(content->image_base, "https://cdn.example.test/img/", content->image_base_bytes);
 }
 
-bool posting_view_show_kit_open(posting_view_bench *bench) {
-    if (!posting_view_bench_open(bench)) return false;
-    show_kit_set_zone_and_base(bench);
+void posting_view_show_kit_again(posting_view_bench *bench) {
+    posting_view_bench_reset_facts(bench);
+    show_kit_set_zone_and_base();
     show_kit_set_channel(EDITORIAL_MODE_API, EDITORIAL_CHAN_CAN_EDIT | EDITORIAL_CHAN_CAN_DELETE, 0u, 4u);
     show_kit_set_rule(POSTING_VIEW_SHOW_KIT_CHAN, "en");
     show_kit_set_place(POSTING_VIEW_SHOW_KIT_CHAN, "-1001234567890", "https://venue.example.test/");
     posting_alerts_note_switch(posting_view_bench_alerts(), POSTING_VIEW_SHOW_KIT_CHAN, true);
+}
+
+bool posting_view_show_kit_open(posting_view_bench *bench) {
+    if (!posting_view_bench_open(bench)) return false;
+    posting_view_show_kit_again(bench);
     return true;
 }
 

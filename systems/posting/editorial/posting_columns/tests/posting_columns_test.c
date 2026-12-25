@@ -286,29 +286,39 @@ static void posting_columns_test_check_absent(ctest_t *test, const rows_data *da
     }
 }
 
+static void posting_columns_test_check_one_bit(ctest_t *test, uint32_t bit,
+                                               const char *first_col, const char *second_col) {
+    rows_data data;
+    rows_place place = {0};
+    posting_columns_test_show.unread = bit;
+    posting_columns_test_show.item.can_approve = 1u;
+    CHECK(test, posting_columns_test_collect(posting_columns_test_fill_show, &posting_columns_test_show,
+                                             &posting_columns_show_table, &data) != UINT32_MAX);
+    CHECK(test, rows_data_next(&data, &place));
+    CHECK(test, posting_columns_test_cell_is(&data, place, "can_approve", "0"));
+    if (first_col != NULL) {
+        CHECK(test, posting_columns_test_cell(&data, place, first_col).ptr == NULL);
+    }
+    if (second_col != NULL) {
+        CHECK(test, posting_columns_test_cell(&data, place, second_col).ptr == NULL);
+    }
+}
+
 static void posting_columns_test_unread_bits(ctest_t *test) {
-    static const uint32_t bits[11] = {1, 2, 4, 8, 16, 32, 64, 128, 256, 512, 1024};
-    static const char *const first[11] = {
+    static const uint32_t bits[12] = {1, 2, 4, 8, 16, 32, 64, 128, 256, 512, 1024, 2048};
+    static const char *const first[12] = {
         "goes_to", "leaves", "title", "day", "starts", "prices",
-        "button", "text", "picture", "deed", "hash",
+        "button", "text", "picture", "deed", "hash", NULL,
     };
-    static const char *const second[11] = {
-        NULL, "leaves_words", NULL, "night", "ends", NULL, NULL, NULL, "picture_state", "deed_words", NULL,
+    static const char *const second[12] = {
+        NULL, "leaves_words", NULL, "night", "ends", NULL, NULL, NULL, "picture_state", "deed_words", NULL, NULL,
     };
     rows_data data;
     posting_columns_test_prepare_marks();
-    for (uint32_t index = 0; index < 11u; index++) {
-        rows_place place = {0};
-        posting_columns_test_show.unread = bits[index];
-        CHECK(test, posting_columns_test_collect(posting_columns_test_fill_show, &posting_columns_test_show,
-                                                 &posting_columns_show_table, &data) != UINT32_MAX);
-        CHECK(test, rows_data_next(&data, &place));
-        CHECK(test, posting_columns_test_cell(&data, place, first[index]).ptr == NULL);
-        if (second[index] != NULL) {
-            CHECK(test, posting_columns_test_cell(&data, place, second[index]).ptr == NULL);
-        }
+    for (uint32_t index = 0u; index < 12u; index++) {
+        posting_columns_test_check_one_bit(test, bits[index], first[index], second[index]);
     }
-    posting_columns_test_show.unread = 2047u;
+    posting_columns_test_show.unread = 4095u;
     CHECK(test, posting_columns_test_collect(posting_columns_test_fill_show, &posting_columns_test_show,
                                              &posting_columns_show_table, &data) != UINT32_MAX);
     posting_columns_test_check_absent(test, &data, first, 11u);

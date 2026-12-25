@@ -135,6 +135,7 @@ void posting_view_bench_reset_facts(posting_view_bench *bench) {
     view_bench_reset_states();
     bench->kit.journal_used = 0;
     bench->kit.bench.next_seq = 1u;
+    memset(view_bench_area, 0, bench->kit.bench.output_bytes);
     bench->kit.bench.outputs = 0;
     bench->kit.bench.output_bytes = 0;
     bench->kit.spoiled = false;

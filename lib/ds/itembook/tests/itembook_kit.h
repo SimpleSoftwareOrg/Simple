@@ -37,5 +37,19 @@ uint32_t itembook_kit_state_ended(void);
 void itembook_kit_remember(void);
 bool itembook_kit_unchanged(void);
 bool itembook_kit_tree_is_zero(void);
+itembook_rc itembook_kit_start(uint64_t item, uint64_t step);
+itembook_rc itembook_kit_end(uint64_t item, uint64_t step, itembook_costs costs);
+itembook_rc itembook_kit_spend(uint64_t item, uint64_t step, uint64_t tokens, uint32_t seconds);
+itembook_rc itembook_kit_limit(uint64_t item, uint64_t tokens, uint32_t minutes);
+itembook_rc itembook_kit_go_on(uint64_t item);
+itembook_rc itembook_kit_may_start(uint64_t item);
+itembook_question itembook_kit_asks(uint64_t item);
+itembook_room itembook_kit_left(uint64_t item);
+itembook_rc itembook_kit_goal(uint64_t seq, uint64_t parks);
+itembook_rc itembook_kit_park(uint64_t seq);
+itembook_rc itembook_kit_resume(uint64_t seq, uint64_t parks);
+void itembook_kit_goals_most(uint32_t most);
+uint32_t itembook_kit_state_steps(void);
+uint32_t itembook_kit_state_goals(void);
 
 #endif

@@ -12,11 +12,13 @@ static uint32_t bucket_of_key(const itembook_key *key) {
     return slotindex_of_bytes(bytes, sizeof bytes);
 }
 
+bool itembook_same_key(const itembook_key *left, const itembook_key *right) {
+    return left->seq == right->seq && left->cluster == right->cluster && left->epoch == right->epoch;
+}
+
 static bool has_key(const itembook *book, uint32_t slot, const itembook_key *key) {
-    const itembook_key *own;
     if (slot >= ITEMBOOK_ROWS_MOST) return false;
-    own = &book->rows[slot].item.key;
-    return own->seq == key->seq && own->cluster == key->cluster && own->epoch == key->epoch;
+    return itembook_same_key(&book->rows[slot].item.key, key);
 }
 
 uint32_t itembook_slot_of(const itembook *book, const itembook_key *key) {

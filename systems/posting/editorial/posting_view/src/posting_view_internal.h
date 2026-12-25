@@ -30,11 +30,19 @@
 
 enum { POSTING_VIEW_MORE_ROOM = 64 };
 
+typedef struct posting_view_show_scratch {
+    posting_page_show_work work;
+} posting_view_show_scratch;
+
+_Static_assert(sizeof(posting_page_show_work) <= POSTING_VIEW_LIST_CAP, "show work fits inside list_buf");
+_Static_assert(offsetof(posting_view_scratch, list_buf) == 0, "list_buf sits at start of scratch");
+
 typedef struct posting_view_ctx {
     const editorial_posting_answered *answer;
     ev_bytes tail;
     posting_view_facts facts;
     posting_view_scratch *scratch;
+    posting_page_show_work *show_work;
     ev_out *out;
     int64_t now_us;
 } posting_view_ctx;

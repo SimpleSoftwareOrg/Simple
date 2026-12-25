@@ -64,6 +64,7 @@ static void enter(const itembook *book, const itembook_item *fact, const place *
     itembook_row *row = &book->rows[slot];
     memset(row, 0, sizeof *row);
     row->item = *fact;
+    itembook_no_limit(row);
     itembook_end_title(&row->item);
     row->item.reserved = 0;
     if (where->parent != ITEMBOOK_NONE) join_tree(book, slot, where);
@@ -87,7 +88,12 @@ static itembook_rc check_room(const itembook *book, const place *where, uint32_t
     return slot == ITEMBOOK_NONE ? ITEMBOOK_ROWS_FULL : ITEMBOOK_APPLIED;
 }
 
-itembook_answer itembook_opened(const itembook *book, const itembook_item *fact) {
+static itembook_rc check_kind(const itembook *book, const itembook_item *fact, const itembook_key *parks) {
+    if (fact->kind == ITEMBOOK_GOAL) return itembook_check_goal(book, parks);
+    return parks->seq == 0 ? ITEMBOOK_APPLIED : ITEMBOOK_NO_SUCH_GOAL;
+}
+
+itembook_answer itembook_goal_opened(const itembook *book, const itembook_item *fact, const itembook_key *parks) {
     place where = place_below(book, &fact->parent);
     itembook_cause cause = itembook_cause_of(fact);
     uint32_t same = itembook_slot_of_cause(book, &cause);
@@ -96,6 +102,14 @@ itembook_answer itembook_opened(const itembook *book, const itembook_item *fact)
     if (answer.rc != ITEMBOOK_APPLIED) return answer;
     if (same != ITEMBOOK_NONE) return (itembook_answer){.rc = ITEMBOOK_CAUSE_IS_OPEN, .there = book->rows[same].item.key};
     answer.rc = check_room(book, &where, slot);
-    if (answer.rc == ITEMBOOK_APPLIED) enter(book, fact, &where, slot);
+    if (answer.rc == ITEMBOOK_APPLIED) answer.rc = check_kind(book, fact, parks);
+    if (answer.rc == ITEMBOOK_APPLIED) {
+        enter(book, fact, &where, slot);
+        if (fact->kind == ITEMBOOK_GOAL) itembook_count_goal(book, parks);
+    }
     return answer;
+}
+
+itembook_answer itembook_opened(const itembook *book, const itembook_item *fact) {
+    return itembook_goal_opened(book, fact, &(itembook_key){0});
 }

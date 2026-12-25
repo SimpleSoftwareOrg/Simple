@@ -1,5 +1,6 @@
 #include <stddef.h>
 #include <stdint.h>
+#include <string.h>
 
 #include "ctest/ctest.h"
 #include "lib/mod/acts/catalog/acts_catalog.h"
@@ -15,7 +16,7 @@
 #include "systems/access/work/catalog/access_work_catalog.h"
 #include "systems/access/work/catalog/access_work_lock.h"
 
-enum { FIRST_KIND = 4096, FIVE_CATALOGS = 34, ALL_ENTRIES = 46 };
+enum { FIRST_KIND = 4096, FIVE_CATALOGS = 34, ALL_ENTRIES = 47 };
 
 static const struct {
     uint16_t kind;
@@ -68,6 +69,7 @@ static const struct {
     {ACCESS_KIND_CALLER_ASK_SEALED, 4139, &caller_ask_sealed_entry},
     {ACCESS_KIND_CALLER_KNOWN_SEALED, 4140, &caller_known_sealed_entry},
     {ACCESS_KIND_CALLER_REFUSED_SEALED, 4141, &caller_refused_sealed_entry},
+    {ACCESS_KIND_WORK_ANSWERED, 4142, &access_answered_entry},
 };
 
 static const ev_catalog *const five[] = {&people_library, &passkeys_library, &acts_library, &keyring_library, &looks_library};
@@ -114,8 +116,28 @@ static void t_every_number_stays_what_it_is(ctest_t *test) {
     CHECK(test, evcat_entry(&access_work_catalog, FIRST_KIND + ALL_ENTRIES) == NULL);
 }
 
+static const ev_field *field_named(const ev_entry *entry, const char *name) {
+    for (size_t index = 0; index < entry->field_count; index++) {
+        if (strcmp(entry->fields[index].name, name) == 0) return &entry->fields[index];
+    }
+    return NULL;
+}
+
+static void t_the_free_bytes_of_an_answer_can_grow(ctest_t *test) {
+    const ev_field *spare = field_named(&access_answered_entry, "spare");
+    CHECK(test, spare != NULL);
+    if (spare == NULL) return;
+    CHECK_EQ_I64(test, spare->role, EV_PLAIN);
+    CHECK_EQ_I64(test, spare->scalar, EV_U32);
+    CHECK_EQ_U64(test, spare->offset, ACCESS_ANSWERED_BYTES - sizeof(uint32_t));
+    CHECK(test, spare->bounded);
+    CHECK_EQ_I64(test, spare->low, 0);
+    CHECK_EQ_I64(test, spare->high, 0);
+}
+
 CTEST_SUITE("access_work_lock",
             {"access_work_catalog_layout_holds", t_access_work_catalog_layout_holds},
             {"access_work_lock_matches_catalog", t_access_work_lock_matches_catalog},
             {"every_entry_of_the_five_catalogs_has_a_number", t_every_entry_of_the_five_catalogs_has_a_number},
-            {"every_number_stays_what_it_is", t_every_number_stays_what_it_is})
+            {"every_number_stays_what_it_is", t_every_number_stays_what_it_is},
+            {"the_free_bytes_of_an_answer_can_grow", t_the_free_bytes_of_an_answer_can_grow})

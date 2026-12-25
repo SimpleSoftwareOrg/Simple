@@ -177,20 +177,30 @@ static void posting_columns_put_show_body(rows *builder, const posting_columns_s
     rows_unsigned(builder, POSTING_COLUMNS_KEY_UNREAD, unread);
 }
 
-void posting_columns_put_show(rows *builder, const posting_columns_show *show) {
-    uint32_t unread = 0;
-    if (builder == NULL || show == NULL || show->item.has_item_id == 0u) {
-        return;
-    }
-    unread = show->unread;
+static uint32_t posting_columns_show_unread_of(const posting_columns_show *show) {
+    uint32_t unread = show->unread;
     if (show->text.ptr != NULL && show->text.len > POSTING_COLUMNS_TEXT_MAX_BYTES) {
         unread |= POSTING_COLUMNS_UNREAD_TEXT;
     }
     if (!posting_columns_hash_valid(show->hash)) {
         unread |= POSTING_COLUMNS_UNREAD_HASH;
     }
+    return unread;
+}
+
+void posting_columns_put_show(rows *builder, const posting_columns_show *show) {
+    uint32_t unread = 0u;
+    posting_columns_item item;
+    if (builder == NULL || show == NULL || show->item.has_item_id == 0u) {
+        return;
+    }
+    unread = posting_columns_show_unread_of(show);
+    item = show->item;
+    if (unread != 0u) {
+        item.can_approve = 0u;
+    }
     rows_begin(builder, POSTING_COLUMNS_SHAPE_SHOW);
-    posting_columns_put_item(builder, &show->item, unread);
+    posting_columns_put_item(builder, &item, unread);
     posting_columns_put_show_when(builder, show, unread);
     posting_columns_put_show_deed(builder, show, unread);
     posting_columns_put_show_body(builder, show, unread);
@@ -219,4 +229,15 @@ void posting_columns_put_place(rows *builder, const posting_columns_place *place
         rows_signed(builder, POSTING_COLUMNS_PLACE_KEY_SINCE, place->since);
     }
     posting_columns_put_masked(builder, POSTING_COLUMNS_PLACE_KEY_ADDRESS, place->address);
+    rows_unsigned(builder, POSTING_COLUMNS_PLACE_KEY_VERSION, place->version);
+    posting_columns_put_masked(builder, POSTING_COLUMNS_PLACE_KEY_SAYS, place->says);
+}
+
+void posting_columns_put_note(rows *builder, const posting_columns_note *note) {
+    if (builder == NULL || note == NULL || note->note_id.ptr == NULL || note->note_id.len == 0u) {
+        return;
+    }
+    rows_begin(builder, POSTING_COLUMNS_SHAPE_NOTE);
+    posting_columns_put_text(builder, POSTING_COLUMNS_NOTE_KEY_ID, note->note_id);
+    posting_columns_put_text(builder, POSTING_COLUMNS_NOTE_KEY_TEXT, note->text);
 }
