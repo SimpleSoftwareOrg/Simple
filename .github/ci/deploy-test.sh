@@ -26,6 +26,9 @@ case "$step:$command" in
   up:status) printf 'result=status sha=x commit=- active=active\nlast: none\n' ;;
   done:status) printf 'result=status sha=x commit=- active=active\nlast: result=deployed %s reason=ok watch=ok pulls=ok\n' "$result" ;;
   up:deploy*) cat > /dev/null; echo "result=deployed $result reason=ok watch=ok pulls=ok" ;;
+  page-*:status) printf 'result=status sha=x commit=- active=active\nlast: result=deployed %s reason=ok watch=ok pulls=ok page=%s log=/x\n' "$result" "${step#page-}" ;;
+  page-*:deploy*) cat > /dev/null; echo "result=deployed $result reason=ok watch=ok pulls=ok page=${step#page-} log=/x"
+    [ "$step" = page-ok ] || echo "WARNING: the last line of the VM, a sentence about page=${step#page-}" ;;
   busy:deploy*) cat > /dev/null; echo "result=refused $result reason=busy"; exit 8 ;;
   no:deploy*) cat > /dev/null; echo "result=refused $result reason=provenance_failed"; exit 3 ;;
   cut:deploy*) cat > /dev/null; echo "client_loop: send disconnect: Broken pipe" >&2; exit 255 ;;
@@ -42,8 +45,10 @@ case "$*" in
     [ "$head" != unread ] || exit 1
     echo "$head" ;;
   "api repos/o/r/compare/"*) echo ahead ;;
-  "issue list"*) ;;
-  "issue create"*) echo created >> "$WORK/issues" ;;
+  "issue list"*) [ -z "${OPEN_ISSUE:-}" ] || echo "$OPEN_ISSUE" ;;
+  "issue create"*) echo "$*" | sed -n 1p >> "$WORK/issues" ;;
+  "issue comment"*) echo "$*" | sed -n 1p >> "$WORK/issues" ;;
+  "issue close"*) echo "$3" >> "$WORK/closed" ;;
   *) echo "unexpected gh: $*" >&2; exit 1 ;;
 esac
 GH
@@ -56,8 +61,8 @@ n=0 bad=0
 try() { # try NAME AGAIN STEPS WANT: WANT is "exit, deploys that reached the VM, issues, handed over"
   local code=0 got sent
   n=$((n + 1))
-  rm -f "$work"/{connections,issues,slept,output,summary}
-  touch "$work"/{connections,issues,slept,output}
+  rm -f "$work"/{connections,issues,slept,output,summary,closed}
+  touch "$work"/{connections,issues,slept,output,closed}
   tr ' ' '\n' <<< "$3" > "$work/steps"
   AGAIN="$2" HEAD_AFTER="${HEAD_AFTER:-$commit}" "$here/deploy.sh" "$work/clubd" "$commit" > "$work/said" 2>&1 || code=$?
   sent="$(grep -c -v -e '^dark ' -e ' status$' "$work/connections" || true)"
@@ -86,6 +91,21 @@ HEAD_AFTER="$later" try "unreachable, and main has a later commit" yes "dark" "0
 try "busy, then unreachable: a deploy was sent" yes "up busy dark" "1, 1, 1, 0"
 try "the connection breaks during the deploy" yes "up cut up done" "0, 1, 0, 0"
 try "the VM refuses" yes "up no" "1, 1, 1, 0"
+
+page() { # page NAME STEPS WANT CLOSED SAID: with an open deploy:failed issue 91; CLOSED is how many were closed, SAID a line of the log
+  OPEN_ISSUE=91 try "$1" no "$2" "$3"
+  [ "$(wc -l < "$work/closed")" = "$4" ] || { bad=1; echo "deploy-test: $1: closed $(wc -l < "$work/closed") issues, not $4"; }
+  grep -q -e "$5" "$work/said" || { bad=1; echo "deploy-test: $1: the log has no line $5"; tail -n 5 "$work/said"; }
+}
+page "the page is right" "up page-ok" "0, 1, 0, 0" 1 "closed issue #91"
+! grep -q -e '^::warning' -e '^::error' "$work/said" || { bad=1; echo "deploy-test: a page that is right gives a warning"; }
+page "a deployer without page=" "up" "0, 1, 0, 0" 1 "closed issue #91"
+page "the page was not looked at" "up page-unchecked" "0, 1, 0, 0" 1 "^::warning title=deploy::.*page=unchecked"
+grep -q 'page=unchecked' "$work/summary" && grep -q 'not known whether' "$work/summary" || { bad=1; echo "deploy-test: the summary does not say that the page was not looked at"; }
+page "the page is away" "up page-off" "1, 1, 1, 0" 0 "^::error title=deploy::.*page=off"
+grep -q 'deployed, but the page is not right (page=off)' "$work/summary" || { bad=1; echo "deploy-test: the summary does not say that the page is away"; }
+page "the page is open" "up page-open" "1, 1, 1, 0" 0 "^::error title=deploy::.*page=open"
+page "the connection breaks, and status says that the page is away" "up cut up page-off" "1, 1, 1, 0" 0 "^::error title=deploy::.*page=off"
 
 python3 - "$here/../workflows/ci.yml" << 'PY' || bad=1
 import sys, yaml
