@@ -78,7 +78,7 @@ static void t_a_press_that_was_overtaken_by_63_still_counts_and_by_64_not(ctest_
     CHECK_EQ_I64(test, billbook_kit_apply(&step), BILLBOOK_PRESS_OLD);
 }
 
-static void t_a_leap_of_63_remembers_the_press_before_and_one_of_64_calls_it_old(ctest_t *test) {
+static void t_a_leap_of_63_remembers_the_press_before_and_one_of_64_does_not(ctest_t *test) {
     billbook_step before = {0};
     billbook_step after = {0};
     billbook_kit_begin();
@@ -164,8 +164,8 @@ CTEST_SUITE("billbook_press", {"every_press_that_comes_twice_counts_once", t_eve
             {"two_devices_on_one_bill_both_count", t_two_devices_on_one_bill_both_count},
             {"a_press_that_was_overtaken_by_63_still_counts_and_by_64_not",
              t_a_press_that_was_overtaken_by_63_still_counts_and_by_64_not},
-            {"a_leap_of_63_remembers_the_press_before_and_one_of_64_calls_it_old",
-             t_a_leap_of_63_remembers_the_press_before_and_one_of_64_calls_it_old},
+            {"a_leap_of_63_remembers_the_press_before_and_one_of_64_does_not",
+             t_a_leap_of_63_remembers_the_press_before_and_one_of_64_does_not},
             {"the_33rd_device_waits_until_one_was_quiet_for_12_hours", t_the_33rd_device_waits_until_one_was_quiet_for_12_hours},
             {"a_press_names_its_device_its_number_and_its_person", t_a_press_names_its_device_its_number_and_its_person},
             {"a_time_before_1970_or_after_the_year_9999_changes_nothing", t_a_time_before_1970_or_after_the_year_9999_changes_nothing},

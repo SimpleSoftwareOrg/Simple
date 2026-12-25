@@ -115,7 +115,7 @@ static void t_a_receipt_after_a_refusal_is_a_dispute(ctest_t *test) {
     CHECK_EQ_I64(test, billbook_kit_pay(1, BILLBOOK_CASH), BILLBOOK_LOCKED);
 }
 
-static void t_a_receipt_of_an_older_attempt_is_a_dispute_and_the_next_stops_the_till(ctest_t *test) {
+static void t_a_receipt_of_an_older_attempt_is_a_dispute_the_next_one_a_stop(ctest_t *test) {
     billbook_step step = {0};
     begin_paying(test);
     CHECK_EQ_I64(test, billbook_kit_trouble(1, 1, BILLBOOK_REFUSED), BILLBOOK_DONE);
@@ -202,8 +202,8 @@ CTEST_SUITE("billbook_told",
             {"a_receipt_from_before_the_press_does_not_count", t_a_receipt_from_before_the_press_does_not_count},
             {"a_receipt_of_another_sum_is_a_dispute", t_a_receipt_of_another_sum_is_a_dispute},
             {"a_receipt_after_a_refusal_is_a_dispute", t_a_receipt_after_a_refusal_is_a_dispute},
-            {"a_receipt_of_an_older_attempt_is_a_dispute_and_the_next_stops_the_till",
-             t_a_receipt_of_an_older_attempt_is_a_dispute_and_the_next_stops_the_till},
+            {"a_receipt_of_an_older_attempt_is_a_dispute_the_next_one_a_stop",
+             t_a_receipt_of_an_older_attempt_is_a_dispute_the_next_one_a_stop},
             {"a_refusal_after_a_print_time_is_a_dispute", t_a_refusal_after_a_print_time_is_a_dispute},
             {"one_receipt_never_pays_two_bills", t_one_receipt_never_pays_two_bills},
             {"a_second_receipt_stops_every_payment_until_somebody_clears_it",

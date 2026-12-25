@@ -74,7 +74,7 @@ static void t_an_empty_sale_and_an_unknown_way_are_not_closed(ctest_t *test) {
     CHECK_EQ_U64(test, tillsim_kit_close(3, TILLSIM_CASH).result, TILLSIM_REFUSED);
 }
 
-static void t_a_search_by_our_number_sees_only_normal_sales_unless_all_states_are_named(ctest_t *test) {
+static void t_a_search_by_our_number_needs_all_states_to_see_an_open_sale(ctest_t *test) {
     static const tillsim_state states[] = {TILLSIM_TEMP,         TILLSIM_NORMAL,     TILLSIM_EDITED,  TILLSIM_DELETED,
                                            TILLSIM_FOR_DOWNLOAD, TILLSIM_DOWNLOADED, TILLSIM_POS_OPEN};
     tillsim_kit_begin();
@@ -153,8 +153,8 @@ CTEST_SUITE("tillsim_sale", {"a_sale_opens_fills_closes_and_prints_by_itself", t
             {"a_line_taken_away_is_not_paid", t_a_line_taken_away_is_not_paid},
             {"a_closed_or_deleted_sale_takes_no_line", t_a_closed_or_deleted_sale_takes_no_line},
             {"an_empty_sale_and_an_unknown_way_are_not_closed", t_an_empty_sale_and_an_unknown_way_are_not_closed},
-            {"a_search_by_our_number_sees_only_normal_sales_unless_all_states_are_named",
-             t_a_search_by_our_number_sees_only_normal_sales_unless_all_states_are_named},
+            {"a_search_by_our_number_needs_all_states_to_see_an_open_sale",
+             t_a_search_by_our_number_needs_all_states_to_see_an_open_sale},
             {"an_old_sale_and_two_sales_under_one_number_are_told_by_the_hits",
              t_an_old_sale_and_two_sales_under_one_number_are_told_by_the_hits},
             {"the_21st_call_in_5_seconds_is_too_many", t_the_21st_call_in_5_seconds_is_too_many},
