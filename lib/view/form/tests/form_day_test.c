@@ -38,6 +38,7 @@ static const text_wrong day_wrong[] = {
     {"01.13.2026", "There is no such day."},
     {"2026-02-30", "There is no such day."},
     {"31 Feb", "Write a day, for example 31.12.2026."},
+    {"2026-12-31x", "Write a day, for example 31.12.2026."},
     {"31.12", "Write a day, for example 31.12.2026."},
     {"31/12/2026", "Write a day, for example 31.12.2026."},
     {"12-31-2026", "Write a day, for example 31.12.2026."},
@@ -62,7 +63,7 @@ static const day_right clocks[] = {{"22:00", 1320}, {"9:30", 570},  {"09:30", 57
 
 static const char *const clock_wrong[] = {
     "25:00", "24:00", "23:60", "930",      "9",    "22",     "22:0",   "22:000", "22h00",   "22-00",
-    "22 00", "10 pm", "22:00:00", ":30",   "2260", "2400",   "-1:00",  "22,00",  "123:00", "\xef\xbc\x92\xef\xbc\x92:00",
+    "22 00", "10 pm", "2200 pm", "22:00:00", ":30",   "2260", "2400",   "-1:00",  "22,00",  "123:00", "\xef\xbc\x92\xef\xbc\x92:00",
     "22\xe2\x80\x8b:00", "\xd0\xbf\xd0\xbe\xd0\xbb\xd1\x83\xd0\xbd\xd0\xbe\xd1\x89",
 };
 
