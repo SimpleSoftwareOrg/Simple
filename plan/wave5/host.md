@@ -562,7 +562,7 @@ longer than 65,480 bytes is several `http.send` records of one `conn`, each with
 
 | Entry | Ranges |
 |---|---|
-| `http.received` | `check.present` 0..1, `check.checked` 0..1, `check.verdict` 0..15, `check.verdict_class` 0..4, `check.mode` 0..2, `check.identity` 0..3, `check.times` 0..3, `path_bytes` 0..256, `kid_bytes` 0..128, `email_bytes` 0..254, `claim_bytes` 0..254, `version_bytes`, `method_bytes`, `name_bytes` 0..3,328 each, `verb` 1..8, `headers` 0..7, `body_bytes` 0..61,440; none: `conn`, `check.exp_utc`, `check.nbf_utc` |
+| `http.received` | `check.present` 0..1, `check.checked` 0..1, `check.verdict` 0..15, `check.verdict_class` 0..4, `check.mode` 0..2, `check.identity` 0..5, `check.times` 0..3, `path_bytes` 0..256, `kid_bytes` 0..128, `email_bytes` 0..254, `claim_bytes` 0..254, `version_bytes`, `method_bytes`, `name_bytes` 0..3,328 each, `verb` 1..8, `headers` 0..7, `body_bytes` 0..61,440; none: `conn`, `check.exp_utc`, `check.nbf_utc` |
 | `http.refused` | the seven `check.*` ranges above, `path_bytes` 0..256, `status` 0..599, `reason` 1..5, `kid_bytes` 0..128, `verb` 0..8; none: `conn`, `check.exp_utc`, `check.nbf_utc`, `head_bytes`, `body_bytes` |
 | `http.closed` | `reason` 1..5; none: `conn`, `sent` |
 | `http.send` | `bytes` 0..65,480, `last` 0..1; none: `conn`, `offset`, `total` |
@@ -788,7 +788,7 @@ enum {
     CALL_TOOL_MAX = 159
 };
 
-enum { CALL_CALLER_PERSON = 1, CALL_CALLER_READER = 2, CALL_CALLER_LOGGED = 3 };
+enum { CALL_CALLER_PERSON = 1, CALL_CALLER_READER = 2, CALL_CALLER_LOGGED = 3, CALL_CALLER_DESK = 4, CALL_CALLER_INBOX = 5, CALL_CALLER_MAX = 5 };
 
 typedef struct {
     uint16_t system;
@@ -880,12 +880,12 @@ extern const ev_catalog call_library;
 
 | Entry | Ranges |
 |---|---|
-| `call.request_<n>`, `call.asked` | `ticket.tool` 0..159, `ticket.caller` 1..3, `address.system` 1..16, `address.slot` 1..5, `args_bytes` 0..65,472; none: `ticket.conn`, `ticket.person`, `starts` |
+| `call.request_<n>`, `call.asked` | `ticket.tool` 0..159, `ticket.caller` 1..5, `address.system` 1..16, `address.slot` 1..5, `args_bytes` 0..65,472; none: `ticket.conn`, `ticket.person`, `starts` |
 | `call.reply` | `is_error` 0..1, `overflow` 0..1, `bytes` 0..65,488; none: `conn`, `rows` |
 
 The seventeen entries with the fixed part `call_request` share one field array. `call_ticket.caller`: 1 a person
 (the directory's person in `person`), 2 the service reader (`person` is the service person, 0 when the server row
-has no directory), 3 a caller admitted in log mode (as 1). `tool` is the tool's index in its subsystem's table (at
+has no directory), 3 a caller admitted in log mode (as 1), 4 the desk worker, 5 the inbox worker. `tool` is the tool's index in its subsystem's table (at
 most 160 tools, D7). `address` is D4's (`system` the system number, `slot` the subsystem's slot 1 to 5). The ticket
 is copied unchanged into the typed request and the closing `answered`. `call.asked` is the envelope re-emitted byte
 for byte (port H2). No entry holds the admission time: it is the `time_us` of every event of the call's chain (D32).

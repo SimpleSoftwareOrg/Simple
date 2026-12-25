@@ -31,7 +31,7 @@ a run that ends in between is never the one published. Rows 0, 3, 4, 5, 9, 10 an
 the table only grows.
 
 Refusals have `is_error` set: `busy: run 1200 is working`, `run is required: the number of the run, as in runs`, `no such run`, `run 1200 is preparing: this is not possible now`, the words
-for a bad argument, and `busy, ask again` when eight orders wait for their answer.
+for a bad argument, and `busy, ask again` when eight orders wait for their answer. A call of a caller class other than a person, the reader or the log (1 to 3) is dropped without a reply.
 
 A follow-up is `run.order`'s to decide, whose answer has the verb retry for both tools. A run in a state in which a plain retry is possible, but not this, `cannot be continued`; a third try in a row
 and a patch that is no longer stored have their own words. A run whose follow-up works is not published: the refusal names the run at work, `factory_run` says `continued by: run 1300` and leaves `publish`

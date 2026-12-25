@@ -12,4 +12,4 @@ Selectors:
   `call.asked`. A `task.asked` whose `cause` matches one gets a `call.reply`; any other gets none.
 
 It also answers `factory_status` (`call.asked` tool 0) with the list: `task N: issue X: TITLE` per line, or
-`no tasks`. Control bytes in issue and title show as spaces.
+`no tasks`. Control bytes in issue and title show as spaces. A call of a caller class other than a person, the reader or the log (1 to 3) is dropped without a reply.

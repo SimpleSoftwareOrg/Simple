@@ -62,9 +62,22 @@ static void t_a_ticket_has_its_form(ctest_t *test) {
     CHECK(test, !posting_ask_ticket_valid(&asked));
 }
 
+static void t_a_worker_with_every_right_may_not_ask(ctest_t *test) {
+    static const uint8_t actions[] = {POSTING_TOOL_SHOW, POSTING_TOOL_EDIT, POSTING_TOOL_APPROVE};
+    call_ticket worker = {.person = TOOLS_PERSON};
+    tools_give(POSTING_ROLE_EDITOR, 1u);
+    for (uint8_t caller = 4; caller <= 5; caller++) {
+        worker.caller = caller;
+        for (size_t index = 0; index < sizeof actions; index++) {
+            CHECK_EQ_U64(test, posting_ask_authorize(&tools_book, &worker, actions[index]), POSTING_REASON_CALLER_CLASS);
+        }
+    }
+}
+
 CTEST_SUITE("posting_rights_tools",
             {"a_reader_only_reads", t_a_reader_only_reads},
             {"only_an_approver_approves", t_only_an_approver_approves},
             {"only_a_named_person_may_ask", t_only_a_named_person_may_ask},
             {"other_tools_are_left_to_their_own", t_other_tools_are_left_to_their_own},
-            {"a_ticket_has_its_form", t_a_ticket_has_its_form})
+            {"a_ticket_has_its_form", t_a_ticket_has_its_form},
+            {"a_worker_with_every_right_may_not_ask", t_a_worker_with_every_right_may_not_ask})
