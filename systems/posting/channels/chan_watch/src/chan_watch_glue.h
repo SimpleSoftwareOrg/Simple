@@ -121,6 +121,7 @@ uint32_t chan_watch_next_call_of(const chan_watch_book *book);
 uint32_t chan_watch_find_item(const chan_watch_book *book, const uint8_t pub_id[CHANNELS_ID_BYTES]);
 uint32_t chan_watch_find_unwatched(const chan_watch_book *book, const uint8_t pub_id[CHANNELS_ID_BYTES]);
 uint32_t chan_watch_find_link(const chan_watch_book *book, const uint8_t pub_id[CHANNELS_ID_BYTES]);
+bool chan_watch_is_channel_answer(const outcall_done *event);
 uint32_t chan_watch_find_flying_for_done(const chan_watch_book *book, const outcall_done *event);
 uint32_t chan_watch_alloc_item_slot(chan_watch_book *book);
 uint32_t chan_watch_alloc_unwatched_slot(chan_watch_book *book);

@@ -11,7 +11,7 @@ enum {
     AGAIN_SEEDS = 200,
     AGAIN_CHANNEL = 3,
     AGAIN_LONGEST_WAIT_S = 90,
-    AGAIN_ACTIONS = 8
+    AGAIN_ACTIONS = 9
 };
 
 typedef enum again_stand { AGAIN_PLANNED, AGAIN_HANDED_OVER, AGAIN_SENT, AGAIN_MISSED } again_stand;
@@ -25,6 +25,7 @@ typedef struct again_story {
 typedef struct again_seen {
     uint32_t second_hand_overs;
     uint32_t kept_after_a_hand_over;
+    uint32_t online_after_a_miss;
 } again_seen;
 
 static schedule_tick_result again_result;
@@ -135,6 +136,16 @@ static void again_end_hand_over(ctest_t *test, uint32_t number, bool has_left) {
     else again_tell_missed(test, number);
 }
 
+static void again_person_posts(ctest_t *test, uint32_t number) {
+    editorial_pub_live event = {.live_utc = sched_bench_now_utc(), .person = 7u, .channel = AGAIN_CHANNEL, .actor = EDITORIAL_PUB_ACTOR_PERSON};
+    uint8_t post_id[EDITORIAL_ID_BYTES];
+    sched_bench_post_id(post_id, number);
+    CHECK(test, publications_key(post_id, 1u, AGAIN_CHANNEL, event.pub_id));
+    if (again_stories[number].stand == AGAIN_MISSED) again_counts.online_after_a_miss += 1u;
+    again_stories[number].stand = AGAIN_SENT;
+    CHECK(test, sched_bench_record_event(EDITORIAL_PUB_LIVE, &event, sizeof event, sched_bench_now_utc() * 1000000));
+}
+
 static void again_restart(ctest_t *test) {
     schedule_init(&again_copy);
     CHECK(test, sched_bench_log_replay(&again_copy));
@@ -155,6 +166,8 @@ static void again_act(ctest_t *test, uint32_t action, uint32_t number) {
         again_note_kept();
     } else if (action == 4u) {
         again_end_hand_over(test, number, again_below(8u) == 0);
+    } else if (action == 5u) {
+        if (again_stories[number].stand == AGAIN_MISSED && again_below(3u) == 0) again_person_posts(test, number);
     } else {
         again_person_plans(test, number);
     }
@@ -177,6 +190,35 @@ static void t_kept_back_after_a_hand_over_and_planned_again_goes_out(ctest_t *te
     CHECK_EQ_U64(test, again_result.due_count + again_result.missed_count, 0u);
 }
 
+static void again_put_online(ctest_t *test, uint32_t number) {
+    again_person_posts(test, number);
+    CHECK(test, !again_may_plan(number, sched_bench_now_utc() + 10));
+    again_restart(test);
+    again_tick(test, 10u);
+}
+
+static void t_online_by_hand_it_never_goes_out_again(ctest_t *test) {
+    for (uint32_t round = 0; round < 2u; round++) {
+        again_open(test, 2u);
+        sched_bench_advance_s(20u);
+        if (round != 0) again_tell_missed(test, 1u);
+        again_put_online(test, 1u);
+        CHECK_EQ_U64(test, again_result.due_count, 1u);
+        CHECK_EQ_U64(test, again_result.missed_count, 0u);
+    }
+}
+
+static void t_online_by_hand_after_it_was_kept_back(ctest_t *test) {
+    again_open(test, 2u);
+    again_mode(test, EDITORIAL_MODE_MANUAL);
+    sched_bench_advance_s(20u);
+    again_mode(test, EDITORIAL_MODE_API);
+    again_put_online(test, 1u);
+    CHECK_EQ_U64(test, again_result.due_count, 0u);
+    CHECK_EQ_U64(test, again_result.missed_count, 1u);
+    CHECK_EQ_U64(test, again_number_of(again_result.missed[0].post_id), 2u);
+}
+
 static void t_in_any_order_none_is_sent_twice_or_forgotten(ctest_t *test) {
     memset(&again_counts, 0, sizeof again_counts);
     for (uint32_t seed = 1; seed <= AGAIN_SEEDS; seed++) {
@@ -189,8 +231,11 @@ static void t_in_any_order_none_is_sent_twice_or_forgotten(ctest_t *test) {
     }
     CHECK(test, again_counts.second_hand_overs > 100u);
     CHECK(test, again_counts.kept_after_a_hand_over > 100u);
+    CHECK(test, again_counts.online_after_a_miss > 100u);
 }
 
 CTEST_SUITE("schedule_again",
             {"kept_back_after_a_hand_over_and_planned_again_goes_out", t_kept_back_after_a_hand_over_and_planned_again_goes_out},
+            {"online_by_hand_after_it_was_kept_back", t_online_by_hand_after_it_was_kept_back},
+            {"online_by_hand_it_never_goes_out_again", t_online_by_hand_it_never_goes_out_again},
             {"in_any_order_none_is_sent_twice_or_forgotten", t_in_any_order_none_is_sent_twice_or_forgotten})

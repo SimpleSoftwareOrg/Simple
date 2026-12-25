@@ -107,6 +107,7 @@ void posting_names_append_show(posting_view_buf *buf, const posting_view_facts *
 post_stand posting_facts_stand(const posting_view_facts *facts, const posts_entry *entry);
 bool posting_rows_ahead(const posting_view_facts *facts, const posts_entry *entry);
 bool posting_rows_too_late(const posting_view_facts *facts, const posts_entry *entry);
+bool posting_facts_has_begun(const posting_view_facts *facts, const publications_record *rec);
 bool posting_rows_closed(const posting_view_facts *facts, const posts_entry *entry, const publications_record *rec);
 bool posting_rows_alert_shown(const posting_view_facts *facts, const posting_alert_record *record);
 const char *posting_rows_no_step(const posting_view_facts *facts, const posting_alert_record *record);

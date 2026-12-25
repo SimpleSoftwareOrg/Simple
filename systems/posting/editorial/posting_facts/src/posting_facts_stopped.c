@@ -34,10 +34,10 @@ void posting_view_put_failed_why(posting_view_buf *buf, const posting_view_facts
     failed_words_why(buf, &item);
 }
 
-static bool append_refused_words(posting_view_buf *buf, const posting_view_facts *facts, const publications_record *rec) {
+bool posting_facts_put_unsent_why(posting_view_buf *buf, const posting_view_facts *facts, const publications_record *rec, const char *label) {
     if (rec == NULL || rec->state != EDITORIAL_PUB_FAILED_STATE || rec->mode != EDITORIAL_MODE_API) return false;
     if (publications_text(facts->pubs, rec).len == 0) return false;
-    posting_view_buf_cstr(buf, "failed, ");
+    posting_view_buf_cstr(buf, label);
     posting_view_put_failed_why(buf, facts, rec);
     return true;
 }
@@ -47,7 +47,7 @@ bool posting_view_append_stopped(posting_view_buf *buf, const posting_view_facts
     const publications_record *rec = publications_by_id(facts->pubs, pub_id);
     const posting_alert_record *stop = stop_of_pub(facts, rec);
     const change_held_why why = posting_facts_held_send(facts, rec);
-    if (stop == NULL && why == CHANGE_HELD_NOT) return append_refused_words(buf, facts, rec);
+    if (stop == NULL && why == CHANGE_HELD_NOT) return posting_facts_put_unsent_why(buf, facts, rec, "failed, ");
     if (!still_wanted(facts, rec)) {
         posting_view_buf_cstr(buf, "never sent, the post was withdrawn or changed");
         return true;

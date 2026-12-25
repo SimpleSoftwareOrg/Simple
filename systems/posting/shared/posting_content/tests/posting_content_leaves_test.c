@@ -106,6 +106,28 @@ static void t_leaves_when_it_was_handed_over_after_the_day_became_quiet(ctest_t 
     CHECK_EQ_U64(test, leaves_why(0, CHANNELS_OP_SEND), POSTING_STAY_NOT);
 }
 
+static void leaves_live(void) {
+    const editorial_pub_live live = {.pub_id = {7}, .live_utc = LEAVES_LATE_EVENING, .person = 3, .channel = LEAVES_CHANNEL,
+                                     .actor = EDITORIAL_PUB_ACTOR_PERSON};
+    posting_content_book_on_plive(&leaves_state, &leaves_head, &live, (ev_bytes){0});
+}
+
+static void t_leaves_never_again_while_it_is_online(ctest_t *test) {
+    const editorial_pub_follow_closed gone = {.pub_id = {7}, .post_id = {8}, .channel = LEAVES_CHANNEL, .reason = EDITORIAL_FOLLOW_CLOSED_WITHDRAWN};
+    leaves_open();
+    leaves_live();
+    CHECK_EQ_U64(test, leaves_why(0, CHANNELS_OP_SEND), 4u);
+    CHECK_EQ_U64(test, leaves_why(0, CHANNELS_OP_PUBLISH_STEP), POSTING_STAY_ONLINE);
+    CHECK_EQ_U64(test, leaves_why(0, CHANNELS_OP_EDIT), POSTING_STAY_NOT);
+    CHECK_EQ_U64(test, leaves_why(0, CHANNELS_OP_DELETE), POSTING_STAY_NOT);
+    leaves_hand_over();
+    CHECK_EQ_U64(test, leaves_why(0, CHANNELS_OP_SEND), POSTING_STAY_ONLINE);
+    posting_content_book_on_closed(&leaves_state, &leaves_head, &gone);
+    CHECK_EQ_U64(test, leaves_why(0, CHANNELS_OP_SEND), POSTING_STAY_NOT);
+    leaves_hand_over();
+    CHECK_EQ_U64(test, leaves_state.pubs[0].state, EDITORIAL_PUB_DUE_STATE);
+}
+
 static void t_leaves_at_the_ends_of_time(ctest_t *test) {
     static const int64_t ends[] = {INT64_MIN, -1, 0, INT64_MAX};
     const editorial_rule_zone_set zone = {.std_offset_s = LEAVES_ZONE_S, .dst_offset_s = LEAVES_ZONE_S, .dst_start_month = 3, .dst_end_month = 10};
@@ -136,5 +158,6 @@ CTEST_SUITE("posting_content_leaves",
             {"while_the_channel_is_enabled_the_last_word_counts", t_leaves_while_the_channel_is_enabled_the_last_word_counts},
             {"unless_its_day_at_the_venue_became_quiet", t_leaves_unless_its_day_at_the_venue_became_quiet},
             {"when_it_was_handed_over_after_the_day_became_quiet", t_leaves_when_it_was_handed_over_after_the_day_became_quiet},
+            {"never_again_while_it_is_online", t_leaves_never_again_while_it_is_online},
             {"at_the_ends_of_time", t_leaves_at_the_ends_of_time},
             {"nothing_is_said_about_an_unknown_post", t_leaves_nothing_is_said_about_an_unknown_post})

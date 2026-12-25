@@ -4,7 +4,7 @@
 #include "systems/posting/shared/posting_missed/posting_missed.h"
 #include "systems/posting/system/tests/posting_approval_kit.h"
 
-enum { ORDERS_BOT = 1, ORDERS_CAN_BOTH = 3, ORDERS_STEPS = 40, ORDERS_SEEDS = 20, ORDERS_ENDS = 16, ORDERS_ACTIONS = 18 };
+enum { ORDERS_BOT = 1, ORDERS_CAN_BOTH = 3, ORDERS_STEPS = 40, ORDERS_SEEDS = 20, ORDERS_ENDS = 16, ORDERS_ACTIONS = 21 };
 enum { ORDERS_LIMIT_S = 120, ORDERS_JUMP_S = 200 };
 
 typedef struct orders_world {
@@ -17,6 +17,10 @@ typedef struct orders_world {
     uint32_t silent;
     uint32_t wrong;
     uint32_t held;
+    uint32_t by_hand;
+    uint32_t untold;
+    uint32_t told;
+    uint32_t moved;
     bool is_out;
     bool is_off;
     bool is_quiet;
@@ -107,6 +111,55 @@ static void orders_restart(ctest_t *test) {
     if (is_window || orders_below(2u) == 0) orders_press(test);
 }
 
+static bool orders_is_live(void) {
+    const publications_record *record = orders_record();
+    return record != NULL && record->state == EDITORIAL_PUB_LIVE_STATE;
+}
+
+static void orders_schedule(ctest_t *test) {
+    (void)approval_kit_post_tool(test, POSTING_TOOL_SCHEDULE, ",\"at\":\"now\"");
+}
+
+static void orders_person_posts(ctest_t *test) {
+    if (orders_record() == NULL || orders_is_live()) return;
+    approval_kit_mode(test, EDITORIAL_MODE_MANUAL);
+    orders_resolve(test, "online");
+    approval_kit_mode(test, EDITORIAL_MODE_API);
+    if (!orders_is_live()) return;
+    if (orders.online == 0 && !orders.is_out) orders.by_hand += 1u;
+    orders.is_out = false;
+    orders.online += 1u;
+    if (orders_below(2u) == 0) orders_schedule(test);
+}
+
+static void orders_service(ctest_t *test, uint8_t service) {
+    static const char NAME[4] = "chan";
+    editorial_channel_desc event = {.channel = ORDERS_BOT, .mode = EDITORIAL_MODE_API, .service = service, .enabled = 1u,
+                                    .outcome_class = EDITORIAL_CLASS_RECORD_ONLY, .lang_count = 1u, .langs = {'e', 'n'},
+                                    .name_bytes = sizeof NAME, .flags = ORDERS_CAN_BOTH};
+    unsigned char payload[sizeof event + sizeof NAME];
+    memcpy(payload, &event, sizeof event);
+    memcpy(payload + sizeof event, NAME, sizeof NAME);
+    CHECK_EQ_I64(test, posting_bench_step(approval_kit_bench(), EDITORIAL_CHANNEL_DESC, payload, sizeof payload), EVSTEP_DONE);
+}
+
+static void orders_other_service(ctest_t *test) {
+    if (orders_has_a_call()) orders.moved += 1u;
+    orders_service(test, 4u);
+    if (orders_below(2u) == 0) orders_restart(test);
+    if (orders_below(2u) == 0) orders_tick(CHANNELS_CLOCK_TICK, 1u);
+    if (orders_below(2u) == 0) orders_answer(test);
+    orders_service(test, 1u);
+}
+
+static void orders_held_is_told(ctest_t *test) {
+    const publications_record *record = orders_record();
+    if (!orders.is_off || !orders_is_late() || record->state != EDITORIAL_PUB_DUE_STATE || record->mode != EDITORIAL_MODE_API) return;
+    CHECK(test, approval_kit_tool(test, POSTING_TOOL_ALERTS, "{}"));
+    if (approval_kit_says("alert kind=posts_held channel=1 ")) orders.told += 1u;
+    else orders.untold += 1u;
+}
+
 static void orders_switch(bool is_on) {
     (void)e2e_set_switch(approval_kit_bench(), ORDERS_BOT, is_on ? 1u : 0u);
     orders.is_off = !is_on;
@@ -130,10 +183,6 @@ static void orders_change(ctest_t *test) {
     if (is_window && orders_must_stay()) orders.held += 1u;
 }
 
-static void orders_schedule(ctest_t *test) {
-    (void)approval_kit_post_tool(test, POSTING_TOOL_SCHEDULE, ",\"at\":\"now\"");
-}
-
 static void orders_act(ctest_t *test) {
     const uint32_t action = orders_below(ORDERS_ACTIONS);
     if (action <= 4u) orders_tick(CHANNELS_CLOCK_TICK, 1u);
@@ -142,14 +191,18 @@ static void orders_act(ctest_t *test) {
     else if (action <= 11u) orders_restart(test);
     else if (action <= 13u) orders_press(test);
     else if (action == 14u) orders_schedule(test);
+    else if (action == 15u) orders_person_posts(test);
+    else if (action == 16u) orders_other_service(test);
     else orders_change(test);
     orders_look();
+    orders_held_is_told(test);
 }
 
 static void orders_end(ctest_t *test) {
     approval_kit_mode(test, EDITORIAL_MODE_API);
     orders_switch(true);
     orders_quiet(test, false);
+    if (orders_is_live()) orders_schedule(test);
     for (uint32_t turn = 0; turn < ORDERS_ENDS; turn++) {
         orders_tick(EDITORIAL_CLOCK_TICK, 5u);
         orders_tick(CHANNELS_CLOCK_TICK, 1u);
@@ -185,6 +238,8 @@ static void orders_judge(ctest_t *test, uint64_t first) {
     CHECK_EQ_U64(test, orders.twice, 0);
     CHECK_EQ_U64(test, orders.silent, 0);
     CHECK_EQ_U64(test, orders.wrong, 0);
+    CHECK_EQ_U64(test, orders.untold, 0);
+    CHECK(test, orders.by_hand >= 1u && orders.moved >= 1u && orders.told >= 1u);
     CHECK(test, orders.windows >= 2u && orders.sent >= 2u && orders.held >= 1u);
 }
 

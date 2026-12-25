@@ -22,8 +22,17 @@ typedef struct missed_words_old {
     uint8_t reserved[7];
 } missed_words_old;
 
+typedef struct missed_words_held {
+    uint32_t count;
+    uint32_t ahead;
+    uint8_t channel;
+    bool is_disabled;
+    uint8_t reserved[6];
+} missed_words_held;
+
 void missed_words_why(posting_view_buf *buf, uint8_t cause, uint32_t limit_s);
 void missed_words_not_sent(posting_view_buf *buf, const missed_words_old *old);
+void missed_words_too_late(posting_view_buf *buf, const missed_words_held *held);
 const char *missed_words_over(uint8_t phase);
 const char *missed_words_unclear(bool looks);
 

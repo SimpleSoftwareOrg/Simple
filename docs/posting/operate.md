@@ -264,12 +264,19 @@ address outside Simple that the owner controls and that answers 200; nothing Sim
 **Switching off:** call `posting_switch_set` with `{"channel":1,"enabled":false}`.
 Active owners may always switch off.
 Sends stop on the next tick; due publications stay waiting with reason `switch_off`. They stand in `posting_waiting` and are
-counted by `posting_status` (`held=N (waits, the channel is switched off)`); there is no alert, because a person did it.
+counted by `posting_status` (`held=N (waits, the channel is switched off)`). There is no alert at first, because a person did it.
+Once a post has waited longer than `missed_limit_s` after its time, or its event has begun, it does not go out any more, and `posting_alerts`
+has one line for the channel: `alert kind=posts_held channel=1 severity=info count=2 reason=2 approved posts are too late to go out by now,
+because the channel is switched off action=waiting do=look at waiting and withdraw what is no longer wanted; ...`. What to do: call
+`posting_withdraw` for each post that nobody wants any more. To send one after all, switch the channel on, wait a minute, then call
+`posting_schedule` for it with a new time. The line goes when each of these posts is withdrawn or planned again; after switching on,
+`kind=posts_not_sent` stands in its place until then. A disabled channel has the same line with `because the channel is disabled`; once it is
+enabled again, each of its posts has a `post_missed` row.
 A call that has left finishes and settles normally (`live`, `failed`, or `unknown`). A new post whose call is started but still waits to leave does
 not leave: Simple looks at the switch once more at the last moment and puts the post back to the others that wait. A correction or a deletion whose
 call has started still goes, so a message that is online comes down.
 The same last look holds a post that is later than `missed_limit_s` by then, or whose day was made quiet after it was due. Such a post is not put
-back: it ends as not sent, with a row in `posting_alerts` and in `posting_waiting` that says why and what to do. A disabled channel holds a
+back: it ends as not sent, with a row in `posting_alerts` and in `posting_waiting` that says why (`state=failed action=show reason=not sent: ...`). A disabled channel holds a
 post like a switched off one.
 The switch holds back everything whose call has not started: new posts, corrections and deletions. So a message that is withdrawn while the
 channel is off stays online until the channel is on again. The answer to `posting_withdraw` says so, `posting_waiting` and `posting_alerts`
@@ -483,6 +490,9 @@ goes out only when a person then calls `schedule` with `at`.
   is switched off: call `schedule` for it.
 
 A post that was already handed over for sending cannot be planned again, except one that missed its time.
+A post that is online cannot be planned again either, also when a person put it there and answered `online`: `schedule` says since when
+it is online. Call `edit` to correct it, `withdraw` to take it down, or `compose` for another post. After it was taken down, `edit`,
+`approve` and `schedule` send it again as a new message.
 
 **A post that missed its time:** a post is not sent later than `missed_limit_s` after its time: neither when the server was
 down or its clock was wrong at that time, nor when it waited too long in a stopped or switched off channel. Nothing of it left,
@@ -512,6 +522,7 @@ No staff notice goes out about a missing destination; one goes out only when the
 **Approved posts of a switched off channel:** they are not sent, and that is what the switch is for. They get no `post_missed`
 row each. `alerts` has one line for the channel: `alert kind=posts_not_sent channel=3 severity=info count=7 reason=7 approved
 posts were not sent, because the channel was switched off at the planned time`. It stands for 7 days after the last of them.
+While the channel is still off, the line is `kind=posts_held`, see "Switching off".
 Switching the channel on sends none of them. `do=` says how many can still be scheduled again; `waiting` lists those.
 
 **When the event has begun or is over:** a post cannot be scheduled after the start of its event, neither with `at` nor with
