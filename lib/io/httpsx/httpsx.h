@@ -62,6 +62,18 @@ typedef struct httpsx_response_t {
     uint32_t retry_after_s;
 } httpsx_response_t;
 
+typedef enum httpsx_phase {
+    HTTPSX_PHASE_LOOKUP = 0,
+    HTTPSX_PHASE_CONNECT,
+    HTTPSX_PHASE_HANDSHAKE,
+    HTTPSX_PHASE_ANSWER,
+    HTTPSX_PHASES
+} httpsx_phase;
+
+typedef struct httpsx_spent_t {
+    uint32_t millis[HTTPSX_PHASES];
+} httpsx_spent_t;
+
 typedef struct httpsx_call_t {
     const httpsx_request_t *request;
     const httpsx_extra_t *extra;
@@ -100,4 +112,5 @@ httpsx_rc_t httpsx_exchange(httpsx_t *x, const httpsx_request_t *rq, uint64_t de
 httpsx_rc_t httpsx_exchange_headers(httpsx_t *x, const httpsx_call_t *call);
 bool httpsx_request_build(core_buf_t *out, const httpsx_request_t *rq, const httpsx_extra_t *extra, core_str_t user_agent);
 bool httpsx_connect_began(httpsx_t *client);
+httpsx_spent_t httpsx_spent(httpsx_t *client);
 #endif

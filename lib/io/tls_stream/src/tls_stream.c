@@ -56,7 +56,7 @@ static ports_stream_err_t map_error(const tls_obj_t *o, int ret)
     if (o->cause != PORTS_STREAM_OK) {
         return o->cause;
     }
-    if (o->heap.failed || ret == 0 || ret == MBEDTLS_ERR_SSL_CONN_EOF) {
+    if (o->heap.failed || o->heap.broken || ret == 0 || ret == MBEDTLS_ERR_SSL_CONN_EOF) {
         return PORTS_STREAM_E_NET;
     }
     return PORTS_STREAM_E_TLS;
@@ -123,7 +123,7 @@ static ports_stream_err_t prepare(tls_obj_t *o, core_str_t host)
 static ports_stream_err_t handshake(tls_obj_t *o)
 {
     int ret = mbedtls_ssl_handshake(&o->ssl);
-    return ret == 0 ? PORTS_STREAM_OK : map_error(o, ret);
+    return ret == 0 && !o->heap.broken ? PORTS_STREAM_OK : map_error(o, ret);
 }
 
 static ports_stream_err_t establish(tls_obj_t *o, core_str_t host, uint16_t port)
@@ -168,9 +168,12 @@ static ports_stream_err_t port_connect(void *ctx, core_str_t host, uint16_t port
 
 /* ---- read / write / close ---- */
 
-/* The sticky error, or (and it becomes sticky) a deadline that has passed. */
+/* The sticky error, or (and it becomes sticky) a broken arena or a deadline that has passed. */
 static ports_stream_err_t io_precheck(tls_obj_t *o)
 {
+    if (o->sticky == PORTS_STREAM_OK && o->heap.broken) {
+        o->sticky = PORTS_STREAM_E_NET;
+    }
     if (o->sticky == PORTS_STREAM_OK && tls_deadline_passed(o)) {
         o->sticky = PORTS_STREAM_E_TIMEOUT;
     }
