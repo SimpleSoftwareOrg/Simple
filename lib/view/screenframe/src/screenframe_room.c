@@ -83,7 +83,7 @@ static bool room_dropped(room_count *count, const json_value_t *message) {
 
 static bool room_path_letters(core_str_t path) {
     for (size_t place = 1; place < path.len; place++) {
-        char letter = path.ptr[place];
+        unsigned char letter = (unsigned char)path.ptr[place];
         if (letter != '_' && !(letter >= 'a' && letter <= 'z') && !(letter >= '0' && letter <= '9')) return false;
     }
     return path.len >= 2 && path.len <= SCREENFRAME_ROOM_KEY && path.ptr[0] == '/';

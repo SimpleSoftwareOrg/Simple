@@ -7,8 +7,9 @@ static uint32_t message_surface_number(core_str_t name) {
     uint32_t number = 0;
     if (name.len < 2 || name.len > MESSAGE_SURFACE_DIGITS + 1 || name.ptr[0] != 'p' || name.ptr[1] == '0') return 0;
     for (size_t place = 1; place < name.len; place++) {
-        if (name.ptr[place] < '0' || name.ptr[place] > '9') return 0;
-        number = number * MESSAGE_TEN + (uint32_t)(name.ptr[place] - '0');
+        unsigned char digit = (unsigned char)name.ptr[place];
+        if (digit < '0' || digit > '9') return 0;
+        number = number * MESSAGE_TEN + (uint32_t)digit - '0';
     }
     return number;
 }
@@ -39,7 +40,7 @@ bool screenframe_surface_next(core_buf_t *name, const core_str_t *held, uint32_t
 
 static bool message_name_sound(core_str_t name) {
     for (size_t place = 0; place < name.len; place++) {
-        char letter = name.ptr[place];
+        unsigned char letter = (unsigned char)name.ptr[place];
         if (letter != '_' && !(letter >= 'a' && letter <= 'z') && !(letter >= '0' && letter <= '9')) return false;
     }
     return name.len > 0 && name.len < SCREENFRAME_ROOM_KEY;
