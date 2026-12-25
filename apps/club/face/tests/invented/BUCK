@@ -1,0 +1,41 @@
+load("@gate//rules:c.bzl", "c_embed", "c_library", "c_test")
+
+FAMILY_SOURCES = []
+
+c_library(
+    name = "types",
+    srcs = [],
+    headers = ["invented.h"],
+    exported_deps = ["//lib/base/core:core", "//lib/view/may:may", "//systems/venue/people/catalog:areas"],
+    visibility = ["PUBLIC"],
+)
+
+c_library(
+    name = "invented",
+    srcs = ["invented_hostile.c", "invented_people.c", "invented_words.c"],
+    deps = ["//lib/fmt/eutime:eutime", "//lib/view/words:words"],
+    exported_deps = [":types"],
+    visibility = ["PUBLIC"],
+)
+
+c_library(
+    name = "families",
+    srcs = ["invented_families.c"] + FAMILY_SOURCES,
+    deps = [":invented"],
+    exported_deps = [":types"],
+    visibility = ["PUBLIC"],
+)
+
+c_embed(name = "build_file", src = "BUCK", symbol = "invented_build_file", max_bytes = 8192)
+
+c_test(
+    name = "invented_names_test",
+    srcs = ["tests/invented_names_test.c"],
+    deps = [":families", ":build_file", ":invented", "//lib/view/may:may", "//systems/venue/people/catalog:areas", "//tools/e2e/keys:emails", "//tools/e2e/keys:tokens"],
+)
+
+c_test(
+    name = "invented_words_test",
+    srcs = ["tests/invented_words_test.c"],
+    deps = [":invented", "//lib/fmt/eutime:eutime", "//lib/view/words:words"],
+)

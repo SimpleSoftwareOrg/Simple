@@ -27,5 +27,5 @@ c_test(
 c_test(
     name = "face_hours_test",
     srcs = ["tests/face_hours_test.c"],
-    deps = [":hours"],
+    deps = [":hours", "//lib/view/words:words"],
 )
