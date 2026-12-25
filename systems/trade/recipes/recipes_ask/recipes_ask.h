@@ -1,6 +1,7 @@
 #ifndef SYSTEMS_TRADE_RECIPES_RECIPES_ASK_RECIPES_ASK_H
 #define SYSTEMS_TRADE_RECIPES_RECIPES_ASK_RECIPES_ASK_H
 
+#include <stdbool.h>
 #include <stdint.h>
 
 #include "lib/rt/evdecl/evdecl.h"
@@ -19,6 +20,9 @@ enum {
     RECIPES_ASK_SHAPE_PART = 3,
     RECIPES_ASK_SHAPE_MISSING = 4,
     RECIPES_ASK_SHAPE_DRAINED = 5,
+    RECIPES_ASK_SHAPE_PAGE = 6,
+    RECIPES_ASK_SHAPE_PAGE_NOTE = 7,
+    RECIPES_ASK_SHAPE_PAGE_PART = 8,
     RECIPES_ASK_KEY_TEXT = 1,
     RECIPES_ASK_KEY_NUMBER = 2
 };
@@ -44,6 +48,8 @@ enum {
     RECIPES_ASK_PART_KEY_UNIT = 7
 };
 
+enum { RECIPES_ASK_PAGE_KEY_WORDS = 1 };
+
 enum { RECIPES_ASK_SUMMARY_MAX = 200 };
 
 typedef struct recipes_ask_scratch {
@@ -58,7 +64,16 @@ _Static_assert(sizeof(recipes_ask_scratch) == 283680, "the ask scratch is 283,68
 _Static_assert(RECIPES_ASK_AMOUNT_MAX * 1000 == RECIPES_AMOUNT_MILLI_MAX, "the amount limit is the catalog's");
 _Static_assert(RECIPES_ASK_SIZE_MAX * 1000 == RECIPES_SIZE_MILLI_MAX, "the size limit is the catalog's");
 
+typedef struct recipes_ask_place {
+    unsigned char *place;
+    uint32_t capacity;
+    uint32_t bytes;
+} recipes_ask_place;
+
 extern const ev_module recipes_ask_module;
 extern const rows_table recipes_ask_product_table;
+extern const rows_table recipes_ask_page_table;
+
+bool recipes_ask_product_collect(const recipes_book *book, uint32_t product, recipes_ask_place *place);
 
 #endif
