@@ -6,7 +6,7 @@ on `posting_facts`; callers pass plain structures (`posting_columns_item`, `post
 `posting_columns_show`, `posting_columns_picture`, `posting_columns_place`).
 
 Shapes: `POSTING_COLUMNS_SHAPE_WAITING` (2), `POSTING_COLUMNS_SHAPE_SHOW` (3), `POSTING_COLUMNS_SHAPE_PICTURE` (4),
-`POSTING_COLUMNS_SHAPE_PLACE` (5). Keys start at 1 in each shape; keys 1..19 are shared by `WAITING` and `SHOW`.
+`POSTING_COLUMNS_SHAPE_PLACE` (5), `POSTING_COLUMNS_SHAPE_NOTE` (6). Keys start at 1 in each shape; keys 1..19 are shared by `WAITING` and `SHOW`.
 
 ## States (`posting_columns_states`)
 
@@ -63,7 +63,17 @@ switch, 3), `unread` (Could not be read, number, 3).
 Lists inside `SHOW`:
 - `pictures` (`PICTURE`, 4): `id` (Number, identity, 3), `picture` (Picture, picture, 1), `name` (Name, words, 1).
 - `places` (`PLACE`, 5): `id` (Number, identity, 3), `channel` (Channel, words, 1), `state` (State, state, 1),
-  `state_words` (State, words, 1, `words_of` = `state`), `since` (Since, moment, 1), `address` (Address, words, 2).
+  `state_words` (State, words, 1, `words_of` = `state`), `since` (Since, moment, 1), `address` (Address, words, 2),
+  `version` (Version, number, 3), `says` (Said about this place, words, 1).
+- `notes` (`NOTE`, 6): `id` (Number, identity, 3), `text` (Said about this post, words, 1).
+
+## `posting_columns_before_yes(shape, name)`
+
+One static table in `src/posting_columns_table.c` marks every column and list of `posting_columns_show_table` that must be
+seen before approving. Lists are queried with their parent shape (`POSTING_COLUMNS_SHAPE_SHOW`) and list name (`"notes"`).
+True: `title`, `channel`, `leaves`, `leaves_words`, `goes_to`, `day`, `starts`, `ends`, `prices`, `event`, `button`,
+`deed`, `deed_words`, `text`, `channel_state`, `can_delete`, `test`, `picture` (both `SHOW` and `PICTURE`), `needs`,
+`state_says`, `unread`, list `notes` (`SHOW`), and `text` (`NOTE`). Every other column or list returns `false`.
 
 ## `unread` bits
 
@@ -80,6 +90,10 @@ Lists inside `SHOW`:
 | 256 | `POSTING_COLUMNS_UNREAD_PICTURES` | `picture`, `picture_state` |
 | 512 | `POSTING_COLUMNS_UNREAD_DEED` | `deed`, `deed_words` |
 | 1024 | `POSTING_COLUMNS_UNREAD_HASH` | `hash` (also set when `hash` is empty, > 64 bytes, or not lowercase hex) |
+| 2048 | `POSTING_COLUMNS_UNREAD_SENTENCE` | none (set when a sheet sentence could not become a note row or the sheet overflowed) |
+
+In `posting_columns_put_show`, after `unread` is finalized (including bits 128 and 1024), any non-zero `unread` forces
+`can_approve` to `0`.
 
 ## Text helpers and bounds
 

@@ -1,6 +1,7 @@
 #ifndef SYSTEMS_POSTING_EDITORIAL_POSTING_COLUMNS_POSTING_COLUMNS_H
 #define SYSTEMS_POSTING_EDITORIAL_POSTING_COLUMNS_POSTING_COLUMNS_H
 
+#include <stdbool.h>
 #include <stddef.h>
 #include <stdint.h>
 
@@ -15,6 +16,7 @@ enum {
     POSTING_COLUMNS_SHAPE_SHOW = 3,
     POSTING_COLUMNS_SHAPE_PICTURE = 4,
     POSTING_COLUMNS_SHAPE_PLACE = 5,
+    POSTING_COLUMNS_SHAPE_NOTE = 6,
     POSTING_COLUMNS_ID_BYTES = 16,
     POSTING_COLUMNS_ID_HEX_BYTES = 32,
     POSTING_COLUMNS_CHANNEL_BYTES = 32,
@@ -81,7 +83,8 @@ enum {
     POSTING_COLUMNS_UNREAD_TEXT = 128u,
     POSTING_COLUMNS_UNREAD_PICTURES = 256u,
     POSTING_COLUMNS_UNREAD_DEED = 512u,
-    POSTING_COLUMNS_UNREAD_HASH = 1024u
+    POSTING_COLUMNS_UNREAD_HASH = 1024u,
+    POSTING_COLUMNS_UNREAD_SENTENCE = 2048u
 };
 
 typedef struct posting_columns_item {
@@ -149,12 +152,19 @@ typedef struct posting_columns_picture {
 typedef struct posting_columns_place {
     core_str_t channel;
     core_str_t address;
+    core_str_t says;
     int64_t since;
+    uint32_t version;
     uint8_t item_id[POSTING_COLUMNS_ID_BYTES];
     uint8_t has_item_id;
     uint8_t state;
-    uint8_t reserved[6];
+    uint8_t reserved[2];
 } posting_columns_place;
+
+typedef struct posting_columns_note {
+    core_str_t note_id;
+    core_str_t text;
+} posting_columns_note;
 
 extern const face_states posting_columns_states;
 extern const rows_table posting_columns_waiting_table;
@@ -174,5 +184,7 @@ void posting_columns_put_waiting(rows *builder, const posting_columns_waiting *w
 void posting_columns_put_show(rows *builder, const posting_columns_show *show);
 void posting_columns_put_picture(rows *builder, const posting_columns_picture *picture);
 void posting_columns_put_place(rows *builder, const posting_columns_place *place);
+void posting_columns_put_note(rows *builder, const posting_columns_note *note);
+bool posting_columns_before_yes(uint16_t shape, const char *name);
 
 #endif

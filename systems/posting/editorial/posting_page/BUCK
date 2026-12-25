@@ -7,6 +7,7 @@ c_library(
     deps = [
         "//lib/view/face:face",
         "//lib/view/words:words",
+        "//systems/posting/shared/posting_approval:posting_approval",
         "//systems/posting/shared/posting_pictures:posting_pictures",
     ],
     exported_deps = [
@@ -47,5 +48,30 @@ c_test(
         "//systems/posting/shared/posting_approval:posting_approval",
         "//systems/posting/shared/posting_content:kit",
         "//systems/posting/shared/posting_pictures:kit",
+    ],
+)
+
+c_test(
+    name = "posting_page_said_test",
+    srcs = ["tests/posting_page_said_test.c"],
+    deps = [
+        ":posting_page",
+        "//lib/base/core:core",
+        "//lib/fmt/jdom:jdom",
+        "//lib/fmt/jw:jw",
+        "//lib/view/rows:rows",
+        "//systems/posting/shared/posting_approval:posting_approval",
+    ],
+)
+
+c_test(
+    name = "posting_page_said_extra_test",
+    srcs = ["tests/posting_page_said_extra_test.c"],
+    deps = [
+        ":posting_page",
+        "//lib/base/core:core",
+        "//lib/fmt/jdom:jdom",
+        "//lib/fmt/jw:jw",
+        "//lib/view/rows:rows",
     ],
 )

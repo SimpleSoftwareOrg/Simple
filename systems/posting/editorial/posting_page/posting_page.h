@@ -26,6 +26,9 @@ enum {
     POSTING_PAGE_TICKETS_MAX = 16,
     POSTING_PAGE_PRICES_MAX = 256,
     POSTING_PAGE_TICKET_BYTES = 200,
+    POSTING_PAGE_NOTES_MAX = 40,
+    POSTING_PAGE_NOTE_ID_BYTES = 32,
+    POSTING_PAGE_PLACE_SAYS_BYTES = 512,
     POSTING_PAGE_SHAPE_LINE = 1,
     POSTING_PAGE_KEY_TEXT = 1
 };
@@ -94,11 +97,12 @@ typedef struct posting_page_show_place {
     core_str_t channel_name;
     core_str_t address;
     int64_t since;
+    uint32_t version;
     uint8_t pub_id[EDITORIAL_ID_BYTES];
     uint8_t channel;
     uint8_t group;
     uint8_t pub_state;
-    uint8_t reserved[5];
+    uint8_t reserved[1];
 } posting_page_show_place;
 
 typedef struct posting_page_show_input {
@@ -125,6 +129,27 @@ typedef struct posting_page_show_input {
 typedef void (*posting_page_place_fn)(const void *ctx, uint32_t index, posting_page_show_place *place);
 typedef void (*posting_page_ticket_fn)(const void *ctx, uint32_t index, posting_page_ticket *ticket);
 
+typedef struct posting_page_said_pub_span {
+    size_t start;
+    size_t end;
+    uint32_t revision;
+    uint8_t pub_id[EDITORIAL_ID_BYTES];
+    uint8_t valid;
+    uint8_t reserved[3];
+} posting_page_said_pub_span;
+
+typedef struct posting_page_show_work {
+    posting_columns_show show;
+    posting_columns_note notes[POSTING_PAGE_NOTES_MAX];
+    char note_ids[POSTING_PAGE_NOTES_MAX][POSTING_PAGE_NOTE_ID_BYTES];
+    char place_says[POSTING_PAGE_PLACES_MAX][POSTING_PAGE_PLACE_SAYS_BYTES];
+    posting_columns_picture pics[POSTING_PAGE_PICTURES_MAX];
+    posting_columns_place places[POSTING_PAGE_PLACES_MAX];
+    posting_page_said_pub_span pub_spans[POSTING_PAGE_PLACES_MAX];
+    posting_route_address pic_temp;
+    uint8_t place_says_ok[POSTING_PAGE_PLACES_MAX];
+} posting_page_show_work;
+
 typedef struct posting_page_show_room {
     posting_page_room wait;
     const void *place_ctx;
@@ -134,6 +159,7 @@ typedef struct posting_page_show_room {
     char *ticket;
     char *pic_addr;
     char *place_chan;
+    posting_page_show_work *work;
     size_t prices_cap;
     size_t ticket_cap;
     size_t pic_addr_cap;
@@ -169,5 +195,38 @@ void posting_page_put_taken_down(posting_view_buf *buf, const approval_words_pos
 bool posting_page_say_changed_setup(posting_view_buf *buf, const posting_content_state *content,
                                     const unsigned char *line, size_t len);
 void posting_page_put_answer_words(posting_view_buf *buf, ev_bytes tail);
+
+typedef struct posting_page_said_context {
+    const posting_columns_show *show;
+    const posting_columns_picture *pictures;
+    const posting_columns_place *places;
+    const uint8_t *place_says_ok;
+    const uint8_t *event_id;
+    uint32_t picture_written;
+    uint32_t place_written;
+    uint32_t place_rest;
+    uint32_t reserved;
+} posting_page_said_context;
+
+typedef struct posting_page_said_out {
+    posting_columns_note *notes;
+    char *note_ids;
+    size_t note_id_cap;
+    uint32_t note_cap;
+    uint32_t note_count;
+    uint8_t overflow;
+    uint8_t reserved[7];
+} posting_page_said_out;
+
+typedef struct posting_page_said_buf {
+    char *data;
+    size_t cap;
+    size_t used;
+} posting_page_said_buf;
+
+bool posting_page_said_place_says(core_str_t line, core_str_t address, posting_page_said_buf *dest);
+uint32_t posting_page_said_index_pubs(const posting_view_buf *sheet, posting_page_said_pub_span *spans, uint32_t cap);
+void posting_page_said_walk(const posting_view_buf *sheet, const posting_page_said_context *ctx,
+                            posting_page_said_out *out);
 
 #endif

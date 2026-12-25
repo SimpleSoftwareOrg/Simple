@@ -8,6 +8,7 @@
 #include "lib/view/rows/rows.h"
 #include "systems/posting/editorial/approval_words/approval_words.h"
 #include "systems/posting/editorial/posting_columns/posting_columns.h"
+#include "systems/posting/editorial/posting_page/posting_page.h"
 #include "systems/posting/editorial/posting_view/tests/posting_view_bench.h"
 
 int LLVMFuzzerTestOneInput(const uint8_t *data, size_t size);
@@ -187,6 +188,30 @@ static void view_fuzz_check_waiting_page(void) {
 static char view_fuzz_json[65536];
 static char view_fuzz_clean[16384];
 static json_writer_t view_fuzz_writer;
+static posting_page_show_work view_fuzz_work;
+static posting_columns_show view_fuzz_show;
+static char view_fuzz_sheet_copy[4096];
+
+static void view_fuzz_check_said(const uint8_t *data, size_t size) {
+    size_t use = size <= sizeof view_fuzz_sheet_copy ? size : sizeof view_fuzz_sheet_copy;
+    posting_view_buf sheet = {.data = view_fuzz_sheet_copy, .cap = sizeof view_fuzz_sheet_copy, .used = use};
+    posting_page_said_context ctx = {.show = &view_fuzz_show};
+    posting_page_said_out out = {.notes = view_fuzz_work.notes, .note_ids = view_fuzz_work.note_ids[0],
+                                 .note_id_cap = POSTING_PAGE_NOTE_ID_BYTES, .note_cap = POSTING_PAGE_NOTES_MAX};
+    memcpy(view_fuzz_sheet_copy, data, use);
+    posting_page_said_walk(&sheet, &ctx, &out);
+    view_fuzz_require(out.note_count <= POSTING_PAGE_NOTES_MAX);
+    for (uint32_t idx = 0u; idx < out.note_count; idx++) {
+        core_str_t txt = out.notes[idx].text;
+        bool in_sheet = txt.ptr >= view_fuzz_sheet_copy &&
+                        (size_t)(txt.ptr - view_fuzz_sheet_copy) <= use &&
+                        txt.len <= use - (size_t)(txt.ptr - view_fuzz_sheet_copy);
+        view_fuzz_require(in_sheet);
+        for (uint32_t other = idx + 1u; other < out.note_count; other++) {
+            view_fuzz_require(!core_str_eq(out.notes[idx].note_id, out.notes[other].note_id));
+        }
+    }
+}
 
 static core_str_t view_fuzz_shown(void *ctx, uint8_t kind, core_str_t in_text) {
     (void)ctx;
@@ -241,6 +266,7 @@ int LLVMFuzzerTestOneInput(const uint8_t *data, size_t size) {
     tail_len = (uint32_t)(size - 40u <= EDITORIAL_POSTING_TAIL_MAX ? size - 40u : EDITORIAL_POSTING_TAIL_MAX);
     view_fuzz_build_answer(data, tail_len, &ans);
     status = posting_view_bench_render(&view_fuzz_bench, &ans, data + 40u, tail_len);
+    view_fuzz_require(status != EVTEST_ARG);
     view_fuzz_require(posting_view_bench_records_valid(&view_fuzz_bench));
     view_fuzz_check_wait_row(data);
     view_fuzz_check_approval_show(data, size);
@@ -252,5 +278,6 @@ int LLVMFuzzerTestOneInput(const uint8_t *data, size_t size) {
     }
     view_fuzz_check_waiting_page();
     view_fuzz_check_show_page();
+    view_fuzz_check_said(data, size);
     return 0;
 }

@@ -3,6 +3,7 @@
 #include "lib/base/core/buf.h"
 #include "lib/view/face/face_words.h"
 #include "systems/posting/editorial/posting_page/src/posting_page_internal.h"
+#include "systems/posting/shared/posting_approval/posting_approval.h"
 #include "systems/posting/shared/posting_pictures/posting_pictures.h"
 
 uint8_t posting_page_state_of_pub(uint8_t pub_state) {
@@ -135,10 +136,10 @@ static uint32_t posting_page_show_unread(const posting_page_show_input *input, c
     uint32_t unread = 0u;
     if (sheet->overflow) {
         unread |= POSTING_COLUMNS_UNREAD_GOES_TO | POSTING_COLUMNS_UNREAD_LEAVES | POSTING_COLUMNS_UNREAD_BUTTON |
-                  POSTING_COLUMNS_UNREAD_DEED | POSTING_COLUMNS_UNREAD_HASH;
+                  POSTING_COLUMNS_UNREAD_DEED | POSTING_COLUMNS_UNREAD_HASH | POSTING_COLUMNS_UNREAD_SENTENCE;
     }
     if (sheet->parts != NULL) unread |= posting_page_twice_unread(sheet->parts->twice);
-    if (input->has_event == 0u) {
+    if (input->has_event == 0u && !posting_approval_has_no_event(input->base.event_id)) {
         unread |= POSTING_COLUMNS_UNREAD_TITLE | POSTING_COLUMNS_UNREAD_DAY |
                   POSTING_COLUMNS_UNREAD_STARTS | POSTING_COLUMNS_UNREAD_PRICES;
     }
@@ -164,24 +165,25 @@ static void posting_page_put_sheet_parts(const posting_view_buf *sheet, posting_
 }
 
 static void posting_page_copy_pic_addr(posting_page_show_room *room, uint32_t slot,
-                                       posting_columns_picture *dest) {
+                                       const posting_route_address *addr, posting_columns_picture *dest) {
     char *dst = room->pic_addr + (size_t)slot * room->pic_addr_cap;
-    if (room->wait.picture->len == 0u || room->wait.picture->len > room->pic_addr_cap) return;
-    memcpy(dst, room->wait.picture->text, room->wait.picture->len);
-    dest->picture = (core_str_t){dst, room->wait.picture->len};
+    if (addr->len == 0u || addr->len > room->pic_addr_cap) return;
+    memcpy(dst, addr->text, addr->len);
+    dest->picture = (core_str_t){dst, addr->len};
 }
 
 static void posting_page_resolve_pic_addr(const posting_page_show_input *input, uint32_t slot,
                                           posting_page_show_room *room, posting_columns_picture *dest) {
     posting_pictures_list list;
     posting_content_picture ask;
+    posting_route_address *addr = room->work != NULL ? &room->work->pic_temp : room->wait.picture;
     if (input->base.content == NULL || input->base.event_id == NULL) return;
     if (input->base.channel < 1u || input->base.channel > EDITORIAL_CHANNELS_MAX) return;
     list = posting_content_pictures_of(input->base.content, input->base.event_id);
     ask = (posting_content_picture){.event_id = input->base.event_id, .channel = input->base.channel,
                                     .stored = posting_pictures_pick(list, dest->name)};
-    if (posting_content_picture_out(input->base.content, &ask, room->wait.picture)) {
-        posting_page_copy_pic_addr(room, slot, dest);
+    if (posting_content_picture_out(input->base.content, &ask, addr)) {
+        posting_page_copy_pic_addr(room, slot, addr, dest);
     }
 }
 
@@ -213,7 +215,8 @@ static void posting_page_build_one_place(const posting_page_show_input *input, u
     if (room->get_place != NULL) room->get_place(room->place_ctx, index, &local_place);
     else if (input->places != NULL) src = &input->places[index];
     state = posting_columns_state_of_group(src->group);
-    *dest = (posting_columns_place){.has_item_id = 1u, .since = src->since, .address = src->address};
+    *dest = (posting_columns_place){.has_item_id = 1u, .since = src->since,
+                                    .address = src->address, .version = src->version};
     memcpy(dest->item_id, src->pub_id, EDITORIAL_ID_BYTES);
     dest->state = state != POSTING_COLUMNS_STATE_NONE ? state : posting_page_state_of_pub(src->pub_state);
     if (src->channel_name.len > 0u || src->channel > 0u) {
@@ -349,4 +352,54 @@ void posting_page_fill_pictures_and_places(rows *builder, const posting_page_sho
     if (src->room->place_total > written) {
         rows_rest(builder, POSTING_COLUMNS_SHAPE_PLACE, src->room->place_total - written);
     }
+}
+
+void posting_page_build_show_pics(const posting_page_show_input *input, posting_page_show_room *room,
+                                  posting_columns_picture *pics, uint32_t *count) {
+    uint32_t built = 0u;
+    for (uint32_t slot = 0u; slot < room->picture_count; slot++) {
+        if (posting_page_build_one_picture(input, slot, room, &pics[built])) {
+            built += 1u;
+        }
+    }
+    *count = built;
+}
+
+static bool posting_page_attach_place_says(const posting_view_buf *sheet, uint32_t span_count,
+                                           uint32_t index, posting_page_show_work *work) {
+    const posting_page_said_pub_span *spans = work->pub_spans;
+    posting_columns_place *place = &work->places[index];
+    posting_page_said_buf dest = {.data = work->place_says[index], .cap = sizeof work->place_says[index]};
+    for (uint32_t slot = 0u; slot < span_count; slot++) {
+        core_str_t line;
+        if (spans[slot].valid == 0u || spans[slot].revision != place->version) continue;
+        if (memcmp(spans[slot].pub_id, place->item_id, EDITORIAL_ID_BYTES) != 0) continue;
+        line = (core_str_t){sheet->data + spans[slot].start, spans[slot].end - spans[slot].start};
+        if (!posting_page_said_place_says(line, place->address, &dest)) return false;
+        place->says = (core_str_t){dest.data, dest.used};
+        return true;
+    }
+    return false;
+}
+
+void posting_page_build_show_places(const posting_page_show_input *input, const posting_view_buf *sheet,
+                                    posting_page_show_room *room) {
+    posting_page_show_work *work = room->work;
+    uint32_t span_count = posting_page_said_index_pubs(sheet, work->pub_spans, POSTING_PAGE_PLACES_MAX);
+    for (uint32_t index = 0u; index < room->place_count; index++) {
+        posting_page_build_one_place(input, index, room, &work->places[index]);
+        work->place_says_ok[index] = posting_page_attach_place_says(sheet, span_count, index, work) ? 1u : 0u;
+    }
+}
+
+void posting_page_fill_show_no_work(rows *builder, const posting_page_show_source *src) {
+    posting_columns_show built;
+    posting_page_build_show(src->input, src->sheet, src->room, &built);
+    if (posting_page_measure_show(&built) > ROWS_TAIL_MAX) {
+        built.text = (core_str_t){NULL, 0u};
+        built.unread |= POSTING_COLUMNS_UNREAD_TEXT;
+    }
+    built.unread |= POSTING_COLUMNS_UNREAD_SENTENCE;
+    posting_columns_put_show(builder, &built);
+    posting_page_fill_pictures_and_places(builder, src);
 }
