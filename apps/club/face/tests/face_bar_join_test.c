@@ -54,10 +54,10 @@ static void t_a_recipe_written_before_the_number_is_shown_once_it_is_known(ctest
 static void t_a_product_that_is_gone_says_so_and_keeps_its_own_recipe(ctest_t *test) {
     face_day_kit *kit = join_kit("");
     CHECK(test, face_bar_stage_item(JOIN_KEY, JOIN_NUMBER, "Aster") && face_bar_stage_recipe(JOIN_NUMBER, 11));
-    CHECK(test, face_bar_stage_item(JOIN_OTHER_KEY, JOIN_OTHER_NUMBER, "Birch") && face_bar_stage_recipe(JOIN_OTHER_NUMBER, 22));
+    CHECK(test, join_shows(kit, "300", "\"name\":\"Aster\"", "123.45"));
     CHECK(test, face_bar_stage_gone(JOIN_NUMBER));
     CHECK(test, join_shows(kit, "300", "\"name\":\"Aster\"", "\"amount\":\"11\""));
-    CHECK(test, face_day_kit_says("Gone from the till") && !face_day_kit_says("Birch"));
+    CHECK(test, face_day_kit_says("Gone from the till") && !face_day_kit_says("Birch") && !face_day_kit_says("123.45"));
 }
 
 CTEST_SUITE("face_bar_join",

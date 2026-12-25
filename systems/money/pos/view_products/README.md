@@ -161,6 +161,7 @@ number, link, name, price and two inner lists of notes. The table is not the one
 | On a page | Why |
 |---|---|
 | The price is the one the till holds | that is what is charged; while a new price waits, `pos.list_products` shows the asked one |
+| A product the till no longer has or has deleted shows no price | nothing is charged for it any more |
 | A product the till does not have shows no price and "Not in the till yet" | the asked price is not charged anywhere |
 | A waiting name or category shows with "Change not in the till yet" | it is shown as asked, so the note says so |
 | A product that is to leave the sale, or to return to it, says what the till does until then | the list already leaves it out, or has it, as the tools do |

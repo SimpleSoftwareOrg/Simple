@@ -101,8 +101,8 @@ c_library(
 
 c_library(
     name = "collect_day",
-    srcs = ["face_collect_bar.c", "face_collect_day.c"],
-    headers = ["face_collect_bar.h", "face_collect_day.h"],
+    srcs = ["face_collect_bar.c", "face_collect_day.c", "face_states.c"],
+    headers = ["face_collect_bar.h", "face_collect_day.h", "face_states.h"],
     deps = [
         ":looks",
         "//lib/fmt/eutime:eutime",

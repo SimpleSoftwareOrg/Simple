@@ -8,6 +8,7 @@
 #include "apps/club/face/face_bar_words.h"
 #include "apps/club/face/face_blocks.h"
 #include "apps/club/face/face_day_words.h"
+#include "apps/club/face/face_states.h"
 #include "apps/club/face/pages.h"
 #include "apps/club/face/screens_blocks.h"
 #include "lib/fmt/eutime/eutime.h"
@@ -126,10 +127,40 @@ bool clubd_plan_leads(const may_person *person, const pageaddress_row *page) {
     return found != NULL && plan_sees(person, &found->need);
 }
 
-static bool plan_lay(const pageblocks_ask *ask, const char *page) {
+static bool plan_everybody(const void *person, const screenblock_need *need) {
+    (void)person;
+    return need != NULL;
+}
+
+static bool plan_lay(screenmerge_asker asker, const char *page) {
     screenmerge_input input = {.table = &screens_blocks, .page = plan_page_of(page), .club_sheet = {"", 0}, .sheet_max = PLAN_SHEET_BYTES,
-                               .asker = {.person = ask->asking->person, .sees = plan_sees}};
+                               .asker = asker};
     return input.page != NULL && screenmerge_lay(&plan_now.laid, &input, &plan_now.merge);
+}
+
+static uint32_t plan_homes_of(const char *block) {
+    uint32_t homes = 0;
+    for (uint32_t index = 0; index < FACE_BLOCKS_1; index++) {
+        const screenblock_drawn *drawn = &face_blocks_1[index];
+        for (uint32_t place = 0; plan_named(drawn->name, block) && place < drawn->source_count; place++) {
+            const char *const *names;
+            uint32_t count = face_states_of(drawn->sources[place].look, &names);
+            while (count > 0) homes |= clubd_page_home(names[--count]);
+        }
+    }
+    return homes;
+}
+
+uint32_t clubd_plan_homes(const char *page) {
+    uint32_t homes = clubd_page_home("venue.people");
+    if (!plan_lay((screenmerge_asker){.sees = plan_everybody}, page)) return homes;
+    for (uint32_t index = 0; index < plan_now.laid.count; index++) homes |= plan_homes_of(plan_now.laid.blocks[index].row->name);
+    return homes;
+}
+
+uint32_t clubd_plan_homes_at(core_str_t address) {
+    pageaddress found;
+    return clubd_plan_homes(pageaddress_read(club_addresses, CLUB_ADDRESSES, address, &found) ? found.row->name : "");
 }
 
 static bool plan_night(const pageaddress *address, const pageblocks_ask *ask, int32_t *day) {
@@ -252,6 +283,14 @@ static void plan_put_block(pageblocks_plan *plan, const screenmerge_block *laid,
     plan->block_count++;
 }
 
+static void plan_put_blocks(const clubd_plan_facts *facts, const may_person *person, pageblocks_plan *plan) {
+    bool outside = plan_links(facts, person, &plan->page);
+    for (uint32_t index = 0; index < plan_now.laid.count; index++) {
+        const screenmerge_block *laid = &plan_now.laid.blocks[index];
+        if (outside || !plan_named(laid->row->name, "links")) plan_put_block(plan, laid, facts->works_tonight);
+    }
+}
+
 pageblocks_found clubd_plan_page(const clubd_plan_facts *facts, const pageaddress *address, const pageblocks_ask *ask, pageblocks_plan *plan) {
     const may_person *person = ask->asking->person;
     int32_t day = 0;
@@ -260,14 +299,11 @@ pageblocks_found clubd_plan_page(const clubd_plan_facts *facts, const pageaddres
     plan->page.person = venue_people_name(clubd_page_people(facts->memory), person->person);
     plan_note(facts, &plan->page);
     plan_menu(person, &plan->page);
-    if (address == NULL || !plan_night(address, ask, &day) || !plan_lay(ask, address->row->name)) return PAGEBLOCKS_NO_PAGE;
+    if (address == NULL || !plan_night(address, ask, &day)) return PAGEBLOCKS_NO_PAGE;
+    if (!plan_lay((screenmerge_asker){.person = person, .sees = plan_sees}, address->row->name)) return PAGEBLOCKS_NO_PAGE;
     plan_head(facts, address, ask, &plan->page);
     plan->page.title = plan_title(address, ask, day);
-    bool outside = plan_links(facts, person, &plan->page);
-    for (uint32_t index = 0; index < plan_now.laid.count; index++) {
-        const screenmerge_block *laid = &plan_now.laid.blocks[index];
-        if (outside || !plan_named(laid->row->name, "links")) plan_put_block(plan, laid, facts->works_tonight);
-    }
+    plan_put_blocks(facts, person, plan);
     plan->values[0] = (pageblocks_value){.name = core_str_from_cstr("night"), .value = {plan_now.night, sizeof plan_now.night}};
     plan->value_count = 1;
     return PAGEBLOCKS_PAGE;

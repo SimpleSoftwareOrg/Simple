@@ -1,0 +1,33 @@
+#include "apps/club/face/face_states.h"
+
+#include <stddef.h>
+
+#include "apps/club/face/looks.h"
+
+typedef struct states_row {
+    const face_look *look;
+    const char *names[FACE_STATES];
+} states_row;
+
+static const states_row states_rows[] = {
+    {&club_look_calendar_upcoming, {"venue.calendar"}},
+    {&club_look_calendar_night, {"venue.calendar", "venue.calendar_content"}},
+    {&club_look_shifts_mine, {"staff.roster", "venue.calendar", "venue.people"}},
+    {&club_look_pos_list_categories, {"pos.menu"}},
+    {&club_look_pos_list_products, {"pos.menu"}},
+    {&club_look_pos_product, {"pos.menu"}},
+    {&club_look_pos_check_changes, {"pos.menu"}},
+    {&club_look_recipes_get, {"pos.menu", "recipes.book"}},
+};
+
+uint32_t face_states_of(const face_look *look, const char *const **names) {
+    for (size_t index = 0; index < sizeof states_rows / sizeof states_rows[0]; index++) {
+        uint32_t count = 0;
+        if (states_rows[index].look != look) continue;
+        while (count < FACE_STATES && states_rows[index].names[count] != NULL) count++;
+        *names = states_rows[index].names;
+        return count;
+    }
+    *names = NULL;
+    return 0;
+}

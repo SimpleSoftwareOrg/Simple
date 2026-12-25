@@ -26,6 +26,7 @@ typedef struct blocks_seat {
     pageserve_read slowest;
     blocks_turn turn;
     uint32_t person;
+    uint32_t homes;
     char kept_bytes[BLOCKS_KEPT_BYTES];
 } blocks_seat;
 
@@ -83,12 +84,14 @@ static uint64_t blocks_clock(const blocks_desk *desk) {
 
 static bool blocks_now(void *context, const pageblocks_ask *ask, pageblocks_moment *moment) {
     const blocks_desk *desk = context;
-    *moment = (pageblocks_moment){.store = clubd_page_store(desk->facts.memory), .now_ms = blocks_clock(desk), .now_s = ask->now_utc};
-    return clubd_page_rights(desk->facts.memory, desk->seats[desk->seated].person, &moment->person);
+    const blocks_seat *seat = &desk->seats[desk->seated];
+    *moment = (pageblocks_moment){.store = clubd_page_store(desk->facts.memory, seat->homes), .now_ms = blocks_clock(desk), .now_s = ask->now_utc};
+    return clubd_page_rights(desk->facts.memory, seat->person, &moment->person);
 }
 
 static const void *blocks_state(void *context, const char *name, size_t bytes) {
     const blocks_desk *desk = context;
+    if ((desk->seats[desk->seated].homes & clubd_page_home(name)) == 0) return NULL;
     return clubd_page_state(desk->facts.memory, name, bytes);
 }
 
@@ -178,6 +181,7 @@ static bool blocks_begin_own(blocks_desk *desk, const pageserve_ask *ask) {
                           .wide = ask->wide < CLUBD_BLOCKS_WIDEST ? ask->wide : CLUBD_BLOCKS_WIDEST};
     if (!clubd_page_rights(desk->facts.memory, ask->person.number, &person)) return false;
     seat->person = ask->person.number;
+    seat->homes = clubd_plan_homes_at(ask->address);
     seat->name = clubd_plan_name(ask->address);
     seat->turn = SEAT_BLOCKS;
     return pageblocks_begin(&seat->look, &own, &asks);
