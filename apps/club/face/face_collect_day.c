@@ -59,6 +59,7 @@ static bool day_mine_nights(const face_day_ask *ask, view_shifts_mine_read *read
     const json_value_t *night = day_given(ask, "night");
     const json_value_t *days = day_given(ask, "days");
     int64_t count = 0;
+    uint8_t nights = 0;
     if (night == NULL && days == NULL) return true;
     if (night != NULL) {
         if (days != NULL || !day_night(night, &read->from_night)) return false;
@@ -66,8 +67,9 @@ static bool day_mine_nights(const face_day_ask *ask, view_shifts_mine_read *read
         return true;
     }
     if (!day_number(days, 1, VIEW_SHIFTS_MINE_NIGHTS, &count)) return false;
+    nights = count & UINT8_MAX;
     read->from_night = words_shown_day(ask->now_utc, VENUE_CALENDAR_UTC_OFFSET_S) + (ask->tonight_drawn ? 1 : 0);
-    read->to_night = read->from_night + (int32_t)count - 1;
+    read->to_night = read->from_night + nights - 1;
     return true;
 }
 
