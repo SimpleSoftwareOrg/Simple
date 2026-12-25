@@ -156,7 +156,7 @@ follows the wait with `wait_ms` 0); no deployed app has such a driver, because e
 | Table | Row | Meaning |
 |---|---|---|
 | `drivers` | `drv {self, take, idle_ms, turn, busy, inlet, report, watch_max}` | at most `DRVLOOP_DRIVERS` (16); every function present but `report` optional (NULL: no descriptors, `watch_max` 0); `watch_max` is the most entries the driver reports |
-| `bindings` | `drv_binding {system, kind, driver}` | an outlet of `system` (index, 0-based, as `evhost_delivery.system`) with `head.kind == kind` goes to `drivers[driver]`; at most `DRVLOOP_BINDINGS` (128); `rt.step_refused` is kind 0; one row given twice is refused; several drivers may share one (system, kind) and take it in row order |
+| `bindings` | `drv_binding {system, kind, driver}` | an outlet of `system` (index, 0-based, as `evhost_delivery.system`) with `head.kind == kind` goes to `drivers[driver]`; at most `DRVLOOP_BINDINGS` (192); `rt.step_refused` is kind 0; one row given twice is refused; several drivers may share one (system, kind) and take it in row order |
 
 `drvloop_init` copies the two tables and returns false (and leaves the loop zeroed, so every call answers as
 uninitialised) for: a NULL loop or config, a NULL host, a monotonic port without its function, a count above
@@ -247,7 +247,7 @@ A stopped loop is re-initialised with `drvloop_init` before the host is opened a
 | Capacity | Value | At the limit | One past |
 |---|---|---|---|
 | drivers | 16 | accepted | `drvloop_init` false |
-| bindings | 128 | accepted | `drvloop_init` false |
+| bindings | 192 | accepted | `drvloop_init` false |
 | systems | `EV_MAX_SYSTEMS` (16) | system 15 accepted | binding refused at init; delivery refused (false) |
 | wait entries | `DRVLOOP_WATCHES` (32), sum of drivers' declared `watch_max` | declared total 32 accepted; a driver reporting its declared maximum accepted | declared total 33: `drvloop_init` false; a driver reporting above its declared `watch_max`: loop keeps its room, waits 0, increments `drvloop.watch_overflows` |
 | steps of one turn | 64 (`DRVLOOP_RUN_STEPS`) | the run stops after the call that reaches it | at most `group_steps - 1` more |
