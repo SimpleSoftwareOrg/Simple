@@ -3,6 +3,7 @@
 
 #include "lib/fmt/jutf8/jutf8.h"
 #include "lib/view/pageblocks/tests/pageblocks_kit.h"
+#include "lib/view/screenframe/tests/screenframe_kit.h"
 
 enum { FUZZ_BLOCKS_EDIT = 3, FUZZ_BLOCKS_WAYS = 4, FUZZ_BLOCKS_ARENA = 400000, FUZZ_WHOLE_SHAPE = 9, FUZZ_WHOLE_BODY = 2 };
 enum { FUZZ_PARTS = 4, FUZZ_PAGES = 4, FUZZ_WHOLE_NOW = 1766750400, FUZZ_WHOLE_PARSE = 262144 };
@@ -204,6 +205,123 @@ static void fuzz_whole_run(const uint8_t *data, size_t size) {
     fuzz_whole_check_lines();
 }
 
+typedef struct fuzz_drawn_tally {
+    uint32_t places;
+    size_t out_len;
+    bool cut;
+    bool changed;
+    uint8_t reserved[6];
+} fuzz_drawn_tally;
+
+static void fuzz_whole_drawn_step_len(fuzz_drawn_tally *tally, size_t add) {
+    if (tally->cut || tally->out_len + add > PAGEBLOCKS_WHOLE_BYTES) tally->cut = true;
+    else tally->out_len += add;
+}
+
+static void fuzz_whole_drawn_miss(fuzz_drawn_tally *tally, const drawnsigns_sign *sign) {
+    tally->changed = true;
+    if (sign->kind == DRAWNSIGNS_NOT_SHOWN && sign->hidden && sign->first != '\t') return;
+    fuzz_whole_drawn_step_len(tally, 1);
+}
+
+static void fuzz_whole_drawn_step(fuzz_drawn_tally *tally, const drawnsigns_sign *sign, uint32_t limit) {
+    if (sign->kind == DRAWNSIGNS_BROWSER && tally->places < limit) {
+        if (!tally->cut && tally->out_len + sign->bytes <= PAGEBLOCKS_WHOLE_BYTES) {
+            tally->places++;
+            tally->out_len += sign->bytes;
+        } else {
+            tally->cut = true;
+        }
+        return;
+    }
+    if (sign->kind == DRAWNSIGNS_FONT) {
+        fuzz_whole_drawn_step_len(tally, sign->line_break ? 1 : sign->bytes);
+        return;
+    }
+    fuzz_whole_drawn_miss(tally, sign);
+}
+
+static bool fuzz_whole_drawn_expect(core_str_t body, const screenframe_letters *letters, const drawnsigns_bundle *bundle) {
+    drawnsigns_walk walk;
+    drawnsigns_sign sign;
+    fuzz_drawn_tally tally = {0};
+    drawnsigns_walk_begin(&walk, body, letters, bundle);
+    while (drawnsigns_walk_next(&walk, &sign)) {
+        if (!sign.valid) return true;
+        fuzz_whole_drawn_step(&tally, &sign, bundle->places);
+    }
+    return tally.changed;
+}
+
+static void fuzz_whole_drawn_check_body(core_str_t body, const screenframe_letters *letters, const drawnsigns_bundle *bundle) {
+    drawnsigns_walk walk;
+    drawnsigns_sign sign;
+    uint32_t places = 0;
+    fuzz_whole_check_body(body);
+    drawnsigns_walk_begin(&walk, body, letters, bundle);
+    while (drawnsigns_walk_next(&walk, &sign)) {
+        if (sign.kind == DRAWNSIGNS_BROWSER) places++;
+    }
+    blocks_require(places <= bundle->places);
+}
+
+static void fuzz_whole_drawn_check_places(const screenframe_letters *letters, const drawnsigns_bundle *bundle) {
+    core_str_t rest = core_str_from_cstr(fuzz_whole_lines);
+    core_str_t line = {0};
+    core_arena_t arena;
+    while (core_str_split_once(rest, core_str_from_cstr("\n"), &line, &rest)) {
+        const json_value_t *root = NULL;
+        blocks_require(core_arena_init(&arena, fuzz_whole_parse, sizeof fuzz_whole_parse));
+        blocks_require(json_parse(&arena, line, NULL, &root, NULL) == JSON_OK);
+        const json_value_t *model = json_obj_get(json_obj_get(root, core_str_from_cstr("createSurface")), core_str_from_cstr("dataModel"));
+        const json_value_t *rows = json_obj_get(json_obj_get(json_obj_get(model, core_str_from_cstr("b1")), core_str_from_cstr("notes")),
+                                                core_str_from_cstr("rows"));
+        core_str_t body = {0};
+        if (rows != NULL && json_len(rows) > 0 && json_get_str(json_obj_get(json_at(rows, 0), core_str_from_cstr("body")), &body)) {
+            fuzz_whole_drawn_check_body(body, letters, bundle);
+        }
+    }
+}
+
+static bool fuzz_whole_drawn_drive(const pageblocks_ask *ask, const pageblocks_asks *asks) {
+    core_buf_t lines;
+    pageblocks_turn turn = PAGEBLOCKS_MORE;
+    bool slot_changed = false;
+    memset(fuzz_whole_lines, 0, sizeof fuzz_whole_lines);
+    blocks_require(core_buf_init(&lines, fuzz_whole_lines, sizeof fuzz_whole_lines));
+    blocks_require(pageblocks_open(&fuzz_whole_look, fuzz_whole_arena, sizeof fuzz_whole_arena));
+    blocks_require(pageblocks_begin(&fuzz_whole_look, ask, asks));
+    for (uint32_t step = 0; turn == PAGEBLOCKS_MORE && step < BLOCKS_STEPS_MAX; step++) {
+        turn = pageblocks_step(&fuzz_whole_look, &lines);
+        if (turn == PAGEBLOCKS_MORE) slot_changed = fuzz_whole_look.slots[0].words_changed;
+    }
+    blocks_require(turn == PAGEBLOCKS_DONE);
+    return slot_changed;
+}
+
+static screenframe_letters fuzz_whole_letters;
+static pageblocks_ask fuzz_whole_ask;
+static pageblocks_asks fuzz_whole_asks;
+
+static void fuzz_whole_drawn_run(const uint8_t *data, size_t size) {
+    fuzz_whole_ctx *ctx = &fuzz_whole_state;
+    const drawnsigns_bundle *bundle = drawnsigns_of(core_str_from_cstr("aedb2173ca53"));
+    fuzz_whole_init();
+    fuzz_whole_letters = screenframe_kit_letters("regular");
+    size_t body_len = size > PAGEBLOCKS_WHOLE_BYTES + 128 ? PAGEBLOCKS_WHOLE_BYTES + 128 : size;
+    ctx->body = (core_str_t){.ptr = (const char *)data, .len = body_len};
+    ctx->person = (may_person){.person = 7, .flags = MAY_IS_ACTIVE};
+    ctx->asking = (may_asking){.person = &ctx->person, .now_s = FUZZ_WHOLE_NOW, .caller = CALL_CALLER_PERSON, .door = MAY_DOOR_PAGE};
+    ctx->rules = (pageblocks_rules){.addresses = fuzz_whole_addr, .address_count = 1, .documents = &fuzz_whole_docs,
+                                    .needs = &fuzz_whole_needs, .classes = fuzz_whole_classes, .class_words = fuzz_whole_class_words,
+                                    .letters = &fuzz_whole_letters, .drawn = bundle, .base_offset_s = 7200};
+    fuzz_whole_ask = (pageblocks_ask){.asking = &ctx->asking, .address = core_str_from_cstr("/"), .now_utc = FUZZ_WHOLE_NOW, .wide = 900};
+    fuzz_whole_asks = (pageblocks_asks){.context = ctx, .rules = &ctx->rules, .now = fuzz_whole_now, .plan = fuzz_whole_plan, .read = fuzz_whole_read};
+    bool slot_changed = fuzz_whole_drawn_drive(&fuzz_whole_ask, &fuzz_whole_asks);
+    fuzz_whole_drawn_check_places(&fuzz_whole_letters, bundle);
+    blocks_require(slot_changed == fuzz_whole_drawn_expect(ctx->body, &fuzz_whole_letters, bundle));
+}
+
 int LLVMFuzzerTestOneInput(const uint8_t *data, size_t size);
 
 int LLVMFuzzerTestOneInput(const uint8_t *data, size_t size) {
@@ -227,5 +345,6 @@ int LLVMFuzzerTestOneInput(const uint8_t *data, size_t size) {
     blocks_require(!blocks_kit_says("\"secret\":") && !blocks_kit_says("\"fee\":"));
     if (raw.way != FUZZ_EDITED) blocks_require(!blocks_kit_leaks());
     fuzz_whole_run(rest, raw.size);
+    fuzz_whole_drawn_run(rest, raw.size);
     return 0;
 }

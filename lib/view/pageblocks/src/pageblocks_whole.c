@@ -113,7 +113,133 @@ static core_str_t pageblocks_whole_plain(pageblocks *look, core_str_t clean, pag
     return pageblocks_whole_sentences(look->whole_clean, sizeof look->whole_clean, core_buf_str(&out), flags);
 }
 
+_Static_assert(DRAWNSIGNS_SENTENCE_MAX + WHOLE_CUT_BYTES < PAGEBLOCKS_WHOLE_BYTES, "drawn sentence leaves room for text");
+
+typedef struct pageblocks_whole_drawn_state {
+    core_buf_t *out;
+    drawnsigns_report *report;
+    core_str_t box;
+    pageblocks_whole_flags flags;
+    bool lost;
+    uint8_t reserved[5];
+} pageblocks_whole_drawn_state;
+
+static core_str_t pageblocks_whole_box(const screenframe_letters *letters) {
+    char copy[16];
+    core_buf_t out;
+    core_str_t box = core_str_from_cstr("\u25a1");
+    if (letters == NULL || letters->signs == NULL) return box;
+    if (!core_buf_init(&out, copy, sizeof copy)) return core_str_from_cstr("?");
+    bool lost = screenframe_plain(letters, box, &out);
+    if (!lost && !core_buf_overflow(&out) && core_str_eq(core_buf_str(&out), box)) return box;
+    return core_str_from_cstr("?");
+}
+
+static void pageblocks_whole_drawn_browser(pageblocks *look, core_str_t piece, const drawnsigns_sign *sign,
+                                           pageblocks_whole_drawn_state *state) {
+    const drawnsigns_bundle *drawn = look->own.asks.rules->drawn;
+    if (look->drawn_used < drawn->places) {
+        if (state->flags.cut || core_buf_len(state->out) + piece.len > PAGEBLOCKS_WHOLE_BYTES) {
+            state->flags.cut = true;
+            return;
+        }
+        look->drawn_used++;
+        pageblocks_whole_put(state->out, piece, &state->flags);
+        return;
+    }
+    state->flags.changed = true;
+    state->lost = true;
+    drawnsigns_report_add(state->report, sign, true);
+    pageblocks_whole_put(state->out, state->box, &state->flags);
+}
+
+static void pageblocks_whole_drawn_miss(const drawnsigns_sign *sign, pageblocks_whole_drawn_state *state) {
+    state->flags.changed = true;
+    drawnsigns_report_add(state->report, sign, false);
+    if (sign->first == '\t') {
+        pageblocks_whole_put(state->out, core_str_from_cstr(" "), &state->flags);
+        return;
+    }
+    if (!sign->hidden) {
+        state->lost = true;
+        pageblocks_whole_put(state->out, state->box, &state->flags);
+    } else if (sign->first <= WHOLE_CONTROL_LAST || sign->first == WHOLE_DELETE) {
+        state->lost = true;
+    }
+}
+
+static void pageblocks_whole_drawn_one(pageblocks *look, core_str_t text, const drawnsigns_sign *sign,
+                                       pageblocks_whole_drawn_state *state) {
+    core_str_t piece = {.ptr = text.ptr + sign->start, .len = sign->bytes};
+    if (sign->line_break) {
+        pageblocks_whole_put(state->out, core_str_from_cstr("\n"), &state->flags);
+    } else if (sign->kind == DRAWNSIGNS_FONT) {
+        pageblocks_whole_put(state->out, piece, &state->flags);
+    } else if (sign->kind == DRAWNSIGNS_BROWSER) {
+        pageblocks_whole_drawn_browser(look, piece, sign, state);
+    } else {
+        pageblocks_whole_drawn_miss(sign, state);
+    }
+}
+
+static size_t pageblocks_whole_fit_drawn(core_str_t body, size_t room) {
+    drawnsigns_walk walk;
+    drawnsigns_sign sign;
+    size_t used = 0;
+    if (body.len <= room) return body.len;
+    drawnsigns_walk_begin(&walk, body, NULL, NULL);
+    while (used < room && drawnsigns_walk_next(&walk, &sign)) {
+        if (!sign.valid || used + sign.bytes > room) break;
+        used += sign.bytes;
+    }
+    return used;
+}
+
+static core_str_t pageblocks_whole_drawn_finish(char *dest, size_t capacity, core_str_t body, pageblocks_whole_drawn_state *state) {
+    core_buf_t out;
+    size_t extra = state->report->total > 0 ? drawnsigns_sentence_len(state->report) : 0;
+    size_t room = PAGEBLOCKS_WHOLE_BYTES - extra;
+    if (!core_buf_init(&out, dest, capacity)) return (core_str_t){0};
+    if (body.len > room) state->flags.cut = true;
+    if (state->flags.cut) room -= WHOLE_CUT_BYTES;
+    core_buf_put(&out, body.ptr, pageblocks_whole_fit_drawn(body, room));
+    if (state->report->total > 0) (void)drawnsigns_sentence_write(state->report, &out);
+    if (state->flags.cut) core_buf_put(&out, pageblocks_whole_cut_text, WHOLE_CUT_BYTES);
+    return core_buf_str(&out);
+}
+
+static bool pageblocks_whole_drawn_loop(pageblocks *look, core_str_t text, pageblocks_whole_drawn_state *state) {
+    const pageblocks_rules *rules = look->own.asks.rules;
+    drawnsigns_walk walk;
+    drawnsigns_sign sign;
+    drawnsigns_walk_begin(&walk, text, rules->letters, rules->drawn);
+    while (drawnsigns_walk_next(&walk, &sign)) {
+        if (!sign.valid) return false;
+        pageblocks_whole_drawn_one(look, text, &sign, state);
+    }
+    return true;
+}
+
+static core_str_t pageblocks_whole_with_drawn(pageblocks *look, core_str_t text, pageblocks_slot *slot) {
+    core_buf_t out;
+    drawnsigns_report report = {0};
+    uint32_t saved_used = look->drawn_used;
+    if (!core_buf_init(&out, look->whole_plain, sizeof look->whole_plain)) return (core_str_t){0};
+    pageblocks_whole_drawn_state state = {.out = &out, .report = &report, .box = pageblocks_whole_box(look->own.asks.rules->letters)};
+    if (!pageblocks_whole_drawn_loop(look, text, &state)) {
+        look->drawn_used = saved_used;
+        slot->words_changed = true;
+        return (core_str_t){0};
+    }
+    core_str_t shown = pageblocks_whole_drawn_finish(look->whole_clean, sizeof look->whole_clean, core_buf_str(&out), &state);
+    slot->words_cut = slot->words_cut || state.flags.cut;
+    slot->words_changed = slot->words_changed || state.flags.changed;
+    look->signs_lost = look->signs_lost || state.lost;
+    return shown;
+}
+
 core_str_t pageblocks_whole_clean(pageblocks *look, core_str_t text, pageblocks_slot *slot) {
+    if (look->own.asks.rules->drawn != NULL) return pageblocks_whole_with_drawn(look, text, slot);
     pageblocks_whole_flags flags = {0};
     core_str_t clean = pageblocks_whole_normalize(look->whole_clean, sizeof look->whole_clean, text, &flags);
     if (clean.ptr == NULL) {
