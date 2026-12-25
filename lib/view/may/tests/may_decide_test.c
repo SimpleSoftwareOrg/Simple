@@ -211,6 +211,27 @@ static void t_any_of_three_terms_is_enough_and_the_first_speaks(ctest_t *test) {
     }
 }
 
+static may_verdict decide_third(const may_asking *asking, uint8_t row) {
+    static const may_need rows[] = {
+        {.action = "garden.any", .kind = MAY_AREA, .rule = MAY_ANY, .writes = 1, .term = {{1, 2, 0}, {2, 2, 0}, {3, 2, 0}}},
+        {.action = "garden.all", .kind = MAY_AREA, .rule = MAY_ALL, .writes = 1, .term = {{1, 2, 0}, {2, 2, 0}, {3, 2, 0}}},
+    };
+    return may_decide(may_kit_needs(rows, 2, KIT_WATER_ARMED), asking, core_str_from_cstr(rows[row].action));
+}
+
+static void t_the_third_area_alone_brings_a_need_into_force(ctest_t *test) {
+    may_asking nothing = may_kit_asks(may_kit_person(MAY_IS_ACTIVE), MAY_DOOR_CLAUDE);
+    may_asking holder = may_kit_asks(may_kit_holder(3, 2, 0), MAY_DOOR_CLAUDE);
+    may_asking logged = may_kit_asks(NULL, MAY_DOOR_CLAUDE);
+    logged.caller = CALL_CALLER_LOGGED;
+    check_refused(test, decide_third(&nothing, 0), "no change plants");
+    check_refused(test, decide_third(&nothing, 1), "no change water");
+    check_allowed(test, decide_third(&holder, 0), false);
+    check_allowed(test, decide_third(&holder, 1), false);
+    check_refused(test, decide_third(&logged, 0), questions);
+    check_refused(test, decide_third(&logged, 1), questions);
+}
+
 CTEST_SUITE("may_decide",
     { "an_action_without_a_need_is_refused_to_an_owner", t_an_action_without_a_need_is_refused_to_an_owner },
     { "a_need_it_does_not_understand_is_refused_to_an_owner", t_a_need_it_does_not_understand_is_refused_to_an_owner },
@@ -224,4 +245,5 @@ CTEST_SUITE("may_decide",
     { "a_deed_of_the_page_is_refused_to_claude", t_a_deed_of_the_page_is_refused_to_claude },
     { "hold_stands_only_with_a_yes_at_claudes_door", t_hold_stands_only_with_a_yes_at_claudes_door },
     { "all_three_terms_are_asked_and_the_first_missing_speaks", t_all_three_terms_are_asked_and_the_first_missing_speaks },
-    { "any_of_three_terms_is_enough_and_the_first_speaks", t_any_of_three_terms_is_enough_and_the_first_speaks })
+    { "any_of_three_terms_is_enough_and_the_first_speaks", t_any_of_three_terms_is_enough_and_the_first_speaks },
+    { "the_third_area_alone_brings_a_need_into_force", t_the_third_area_alone_brings_a_need_into_force })

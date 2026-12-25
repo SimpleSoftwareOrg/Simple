@@ -4,7 +4,7 @@
 #include "lib/view/may/may.h"
 
 enum { KIT_PLANTS = 1, KIT_TOOLS = 2, KIT_WATER = 3, KIT_AREAS = 3 };
-enum { KIT_NONE_ARMED = 0, KIT_PLANTS_ARMED = 1, KIT_TOOLS_ARMED = 2, KIT_BOTH_ARMED = 3, KIT_ALL_ARMED = 7 };
+enum { KIT_NONE_ARMED = 0, KIT_PLANTS_ARMED = 1, KIT_TOOLS_ARMED = 2, KIT_BOTH_ARMED = 3, KIT_WATER_ARMED = 4, KIT_ALL_ARMED = 7 };
 enum { KIT_NOW = 1000, KIT_PEOPLE = 8 };
 
 const may_areas *may_kit_areas(uint32_t armed);
