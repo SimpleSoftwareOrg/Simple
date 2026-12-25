@@ -1,4 +1,35 @@
-load("@gate//rules:c.bzl", "c_embed", "c_library", "c_test")
+load("@gate//rules:c.bzl", "c_embed", "c_fuzz", "c_library", "c_test")
+
+c_library(
+    name = "mockup",
+    srcs = [
+        "src/mockup_about.c",
+        "src/mockup_draw.c",
+        "src/mockup_find.c",
+        "src/mockup_load.c",
+        "src/mockup_names.c",
+        "src/mockup_node.c",
+        "src/mockup_put.c",
+        "src/mockup_read.c",
+        "src/mockup_tap.c",
+        "src/mockup_template.c",
+    ],
+    headers = [
+        "mockup.h",
+        "src/mockup_internal.h",
+    ],
+    deps = [
+        ":mockup_places",
+        "//lib/fmt/jutf8:jutf8",
+    ],
+    exported_deps = [
+        "//lib/base/core:core",
+        "//lib/fmt/jdom:jdom",
+        "//lib/fmt/jw:jw",
+        "//lib/view/a2ui:a2ui",
+    ],
+    visibility = ["PUBLIC"],
+)
 
 c_library(
     name = "mockup_places",
@@ -15,4 +46,55 @@ c_embed(
     visibility = ["//tools/mockupplaces/..."],
 )
 
+c_library(
+    name = "mockup_kit",
+    srcs = ["tests/mockup_kit.c"],
+    headers = ["tests/mockup_kit.h"],
+    exported_deps = [":mockup"],
+)
+
+c_embed(name = "walk_about", src = "tests/walk.about.json", symbol = "walk_about", nul = True)
+
+c_embed(name = "walk_cart", src = "tests/walk.cart.jsonl", symbol = "walk_cart", nul = True)
+
+c_embed(name = "walk_pay", src = "tests/walk.pay.jsonl", symbol = "walk_pay", nul = True)
+
+c_embed(name = "walk_thanks", src = "tests/walk.thanks.jsonl", symbol = "walk_thanks", nul = True)
+
+c_embed(name = "walk_expected", src = "tests/walk.expected.jsonl", symbol = "walk_expected", nul = True)
+
+c_embed(name = "walk_parts", src = "tests/parts.jsonl", symbol = "walk_parts", nul = True)
+
+c_embed(name = "walk_parts_expected", src = "tests/parts.expected.jsonl", symbol = "walk_parts_expected", nul = True)
+
 c_test(name = "mockup_places_test", srcs = ["tests/mockup_places_test.c"], deps = [":mockup_places"])
+
+c_test(name = "mockup_limits_test", srcs = ["tests/mockup_limits_test.c"], deps = [":mockup_kit"])
+
+c_test(name = "mockup_read_test", srcs = ["tests/mockup_read_test.c"], deps = [":mockup_kit"])
+
+c_test(
+    name = "mockup_rules_test",
+    srcs = ["tests/mockup_rules_test.c"],
+    deps = [
+        ":mockup_kit",
+        ":mockup_places",
+    ],
+)
+
+c_test(
+    name = "mockup_walk_test",
+    srcs = ["tests/mockup_walk_test.c"],
+    deps = [
+        ":mockup_kit",
+        ":walk_about",
+        ":walk_cart",
+        ":walk_expected",
+        ":walk_parts",
+        ":walk_parts_expected",
+        ":walk_pay",
+        ":walk_thanks",
+    ],
+)
+
+c_fuzz(name = "mockup_fuzz", srcs = ["tests/mockup_fuzz.c"], deps = [":mockup_kit"])

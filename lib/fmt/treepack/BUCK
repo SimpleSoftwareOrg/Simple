@@ -1,0 +1,53 @@
+load("@gate//rules:c.bzl", "c_fuzz", "c_library", "c_test")
+
+c_library(
+    name = "treepack",
+    srcs = [
+        "src/treepack_apply.c",
+        "src/treepack_missing.c",
+        "src/treepack_read.c",
+        "src/treepack_write.c",
+    ],
+    headers = [
+        "src/treepack_internal.h",
+        "treepack.h",
+    ],
+    exported_deps = [
+        "//lib/base/core:core",
+        "//lib/ds/treerows:treerows",
+    ],
+    visibility = ["PUBLIC"],
+)
+
+c_library(
+    name = "treepack_kit",
+    srcs = ["tests/treepack_kit.c"],
+    headers = ["tests/treepack_kit.h"],
+    exported_deps = [
+        ":treepack",
+        "//lib/sim/simrng:simrng",
+    ],
+)
+
+c_test(name = "treepack_form_test", srcs = ["tests/treepack_form_test.c"], deps = [":treepack_kit"])
+
+c_test(name = "treepack_refuse_test", srcs = ["tests/treepack_refuse_test.c"], deps = [":treepack_kit"])
+
+c_test(name = "treepack_missing_test", srcs = ["tests/treepack_missing_test.c"], deps = [":treepack_kit"])
+
+c_test(name = "treepack_random_test", srcs = ["tests/treepack_random_test.c"], deps = [":treepack_kit"])
+
+c_library(
+    name = "treepack_fuzz_run",
+    srcs = ["tests/treepack_fuzz_run.c"],
+    headers = ["tests/treepack_fuzz_run.h"],
+    exported_deps = [":treepack_kit"],
+)
+
+c_fuzz(name = "treepack_fuzz", srcs = ["tests/treepack_fuzz.c"], deps = [":treepack_fuzz_run"])
+
+c_test(
+    name = "treepack_fuzz_replay_test",
+    srcs = ["tests/treepack_fuzz_replay_test.c"],
+    deps = [":treepack_fuzz_run"],
+)
