@@ -50,7 +50,7 @@ static void t_an_unknown_fact_is_refused(ctest_t *test) {
     askbook_fact fact = {.kind = ASKBOOK_NO_FACT};
     begin();
     CHECK_EQ_U64(test, askbook_apply(&g_book, &fact), ASKBOOK_UNKNOWN_FACT);
-    fact.kind = (askbook_fact_kind)(ASKBOOK_VERSION_STOPPED + 1);
+    fact.kind = (askbook_fact_kind)(ASKBOOK_REPLIED + 1);
     CHECK_EQ_U64(test, askbook_apply(&g_book, &fact), ASKBOOK_UNKNOWN_FACT);
     CHECK_EQ_MEM(test, &g_book, sizeof g_book, &g_before, sizeof g_before);
 }

@@ -26,6 +26,25 @@ static ending ending_of(askbook_kind kind) {
     return (uint32_t)kind < sizeof endings / sizeof endings[0] ? endings[kind] : NO_ENDING;
 }
 
+bool askbook_is_kind(askbook_kind kind) {
+    return ending_of(kind) != NO_ENDING;
+}
+
+static bool same_name(const askbook_question *left, const askbook_question *right) {
+    if (left->own == 0 || left->own != right->own) return false;
+    if (left->asker != right->asker || left->project != right->project) return false;
+    if (!askbook_same_key(&left->item, &right->item)) return false;
+    return left->about_kind == right->about_kind && left->about == right->about && left->about_part == right->about_part;
+}
+
+const askbook_ask *askbook_named(const askbook *book, const askbook_question *question) {
+    for (uint32_t index = 0; index < book->count; index++) {
+        const askbook_ask *ask = &book->asks[index];
+        if (askbook_is_open(ask) && same_name(&ask->question, question)) return ask;
+    }
+    return NULL;
+}
+
 bool askbook_waits(const askbook_question *question) {
     return question->undo != ASKBOOK_CAN_BE_UNDONE || ending_of(question->kind) != GOES_ON;
 }
@@ -97,18 +116,27 @@ static askbook_ask *place_for(askbook *book) {
     return place;
 }
 
+static askbook_rc check_new(const askbook *book, const askbook_question *question) {
+    askbook_rc rc = check(question);
+    if (rc != ASKBOOK_APPLIED) return rc;
+    if (askbook_find(book, &question->ask) != NULL) return ASKBOOK_ASK_KNOWN;
+    return askbook_named(book, question) != NULL ? ASKBOOK_SAME_QUESTION : ASKBOOK_APPLIED;
+}
+
 askbook_rc askbook_enter(askbook *book, const askbook_fact *fact) {
     const askbook_question *question = &fact->question;
-    askbook_rc rc = check(question);
+    askbook_rc rc = check_new(book, question);
+    askbook_grant *grant;
     bool at_once;
     askbook_ask *ask;
     if (rc != ASKBOOK_APPLIED) return rc;
-    if (askbook_find(book, &question->ask) != NULL) return ASKBOOK_ASK_KNOWN;
-    at_once = is_one_too_many(book, question);
-    if (!at_once && book->open == ASKBOOK_OPEN_MOST) return ASKBOOK_FULL;
+    grant = askbook_narrowest(book, question, fact->time_s);
+    at_once = grant == NULL && is_one_too_many(book, question);
+    if (grant == NULL && !at_once && book->open == ASKBOOK_OPEN_MOST) return ASKBOOK_FULL;
     ask = place_for(book);
     *ask = (askbook_ask){.question = *question, .asked_s = fact->time_s, .counts_from_s = fact->time_s};
     book->open++;
-    if (at_once) askbook_go_on(book, ask, ASKBOOK_BY_LIMIT, fact->time_s);
+    if (grant != NULL) askbook_use(book, ask, grant);
+    else if (at_once) askbook_go_on(book, ask, ASKBOOK_BY_LIMIT, fact->time_s);
     return ASKBOOK_APPLIED;
 }

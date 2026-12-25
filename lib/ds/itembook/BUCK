@@ -7,7 +7,9 @@ c_library(
         "src/itembook_change.c",
         "src/itembook_close.c",
         "src/itembook_find.c",
+        "src/itembook_goal.c",
         "src/itembook_open.c",
+        "src/itembook_use.c",
         "src/itembook_wait.c",
     ],
     headers = [
@@ -48,3 +50,13 @@ c_test(name = "itembook_words_test", srcs = ["tests/itembook_words_test.c"], dep
 c_test(name = "itembook_version_test", srcs = ["tests/itembook_version_test.c"], deps = [":itembook_kit"])
 
 c_fuzz(name = "itembook_fuzz", srcs = ["tests/itembook_fuzz.c"], deps = [":itembook"])
+
+c_test(name = "itembook_tries_test", srcs = ["tests/itembook_tries_test.c"], deps = [":itembook_kit"])
+
+c_test(name = "itembook_spend_test", srcs = ["tests/itembook_spend_test.c"], deps = [":itembook_kit"])
+
+c_test(name = "itembook_goal_test", srcs = ["tests/itembook_goal_test.c"], deps = [":itembook_kit"])
+
+c_test(name = "itembook_stop_test", srcs = ["tests/itembook_stop_test.c"], deps = [":itembook_kit"])
+
+c_fuzz(name = "itembook_use_fuzz", srcs = ["tests/itembook_use_fuzz.c"], deps = [":itembook"])

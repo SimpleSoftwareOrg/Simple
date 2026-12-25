@@ -59,6 +59,13 @@ static bool answer_fits(const askbook_question *question, const askbook_fact *fa
     return fact->answer == ASKBOOK_SEND_BACK || (fact->answer == ASKBOOK_YES && question->choices == 0);
 }
 
+static askbook_rc check_answer(const askbook_question *question, const askbook_fact *fact) {
+    if (fact->answer == ASKBOOK_OWN_WORDS) {
+        return question->kind == ASKBOOK_CHOOSE && question->choices != 0 ? ASKBOOK_APPLIED : ASKBOOK_NO_OWN_WORDS;
+    }
+    return answer_fits(question, fact) ? ASKBOOK_APPLIED : ASKBOOK_NO_SUCH_CHOICE;
+}
+
 static askbook_settlement settlement_of(const askbook_fact *fact, askbook_how how) {
     askbook_settlement settlement = {.time_s = fact->time_s, .how = how, .answer = fact->answer, .person = fact->person};
     if (fact->answer == ASKBOOK_CHOICE) settlement.choice = fact->choice;
@@ -77,23 +84,41 @@ askbook_rc askbook_hear(askbook *book, const askbook_fact *fact) {
     if (!may_answer(&ask->question, fact)) return ASKBOOK_MAY_NOT;
     if (!saw_the_paper(&ask->question, fact)) return ASKBOOK_OTHER_PAPER;
     if (leaves_open(fact->answer)) {
+        if (fact->answer == ASKBOOK_QUESTION_BACK) ask->questions_back++;
         start_anew(ask, fact->time_s);
         return ASKBOOK_APPLIED;
     }
-    if (!answer_fits(&ask->question, fact)) return ASKBOOK_NO_SUCH_CHOICE;
+    rc = check_answer(&ask->question, fact);
+    if (rc != ASKBOOK_APPLIED) return rc;
     askbook_settle(book, ask, &settlement);
     return ASKBOOK_APPLIED;
+}
+
+askbook_rc askbook_hear_reply(askbook *book, const askbook_fact *fact) {
+    askbook_ask *ask = askbook_row(book, &fact->ask);
+    askbook_rc rc = must_be_open(ask);
+    if (rc != ASKBOOK_APPLIED) return rc;
+    if (ask->questions_back == 0) return ASKBOOK_NO_QUESTION_BACK;
+    ask->questions_back--;
+    start_anew(ask, fact->time_s);
+    return ASKBOOK_APPLIED;
+}
+
+static askbook_rc may_overrule(const askbook_ask *ask, const askbook_fact *fact) {
+    if (ask == NULL) return ASKBOOK_NO_SUCH_ASK;
+    if (askbook_is_open(ask)) return ASKBOOK_STILL_OPEN;
+    if (is_final(ask)) return ASKBOOK_ALREADY_SETTLED;
+    if (!may_answer(&ask->question, fact)) return ASKBOOK_MAY_NOT;
+    if (!askbook_has_way_back(ask)) return ASKBOOK_CANNOT_BE_UNDONE;
+    return saw_the_paper(&ask->question, fact) ? check_answer(&ask->question, fact) : ASKBOOK_OTHER_PAPER;
 }
 
 askbook_rc askbook_overrule(askbook *book, const askbook_fact *fact) {
     askbook_ask *ask = askbook_row(book, &fact->ask);
     askbook_settlement settlement = settlement_of(fact, ASKBOOK_BY_PERSON);
-    if (ask == NULL) return ASKBOOK_NO_SUCH_ASK;
-    if (askbook_is_open(ask)) return ASKBOOK_STILL_OPEN;
-    if (is_final(ask)) return ASKBOOK_ALREADY_SETTLED;
-    if (!may_answer(&ask->question, fact)) return ASKBOOK_MAY_NOT;
-    if (!saw_the_paper(&ask->question, fact)) return ASKBOOK_OTHER_PAPER;
-    if (!answer_fits(&ask->question, fact)) return ASKBOOK_NO_SUCH_CHOICE;
+    askbook_rc rc = may_overrule(ask, fact);
+    if (rc != ASKBOOK_APPLIED) return rc;
+    settlement.grant = ask->settled.grant;
     settlement.overruled = ask->settled.how;
     settlement.decision = ask->settled.decision;
     askbook_settle(book, ask, &settlement);
@@ -113,7 +138,9 @@ askbook_rc askbook_take_back(askbook *book, const askbook_fact *fact) {
     askbook_rc rc = ask == NULL ? ASKBOOK_NO_SUCH_ASK : may_take_back(ask, fact);
     if (rc != ASKBOOK_APPLIED) return rc;
     if (book->open == ASKBOOK_OPEN_MOST) return ASKBOOK_FULL;
+    if (askbook_named(book, &ask->question) != NULL) return ASKBOOK_SAME_QUESTION;
     ask->settled = (askbook_settlement){0};
+    ask->questions_back = 0;
     start_anew(ask, fact->time_s);
     book->open++;
     return ASKBOOK_APPLIED;
@@ -137,6 +164,7 @@ askbook_rc askbook_decide(askbook *book, const askbook_fact *fact) {
     if (askbook_waits(&ask->question)) return ASKBOOK_WAITS_FOR_A_PERSON;
     if (!askbook_is_paper(&fact->paper)) return ASKBOOK_NO_DECISION_PAPER;
     if (!saw_the_paper(&ask->question, fact)) return ASKBOOK_OTHER_PAPER;
+    if (fact->answer == ASKBOOK_OWN_WORDS) return ASKBOOK_NO_OWN_WORDS;
     if (!answer_fits(&ask->question, fact)) return ASKBOOK_NO_SUCH_CHOICE;
     settlement.person = 0;
     settlement.decision = fact->paper;
@@ -147,7 +175,7 @@ askbook_rc askbook_decide(askbook *book, const askbook_fact *fact) {
 askbook_rc askbook_renew_paper(askbook *book, const askbook_fact *fact) {
     askbook_ask *ask = askbook_row(book, &fact->ask);
     if (ask == NULL) return ASKBOOK_NO_SUCH_ASK;
-    if (is_final(ask)) return ASKBOOK_ALREADY_SETTLED;
+    if (!askbook_is_open(ask) && !askbook_has_way_back(ask)) return ASKBOOK_ALREADY_SETTLED;
     if (!askbook_is_paper(&fact->paper)) return ASKBOOK_INCOMPLETE;
     ask->question.paper = fact->paper;
     return ASKBOOK_APPLIED;

@@ -39,4 +39,14 @@ media_outcome media_room(const media_store *store, size_t len);
 media_outcome media_keep(media_store *store, const unsigned char *bytes, size_t len, const unsigned char *hash);
 media_outcome media_written(ports_kfs_err_t written);
 
+typedef struct media_check {
+    const media_site *site;
+    const media_head *head;
+    media_work *work;
+    media_request *request;
+    webhead_fields fields;
+} media_check;
+
+uint16_t media_person_status(media_check *check, bool reading);
+
 #endif

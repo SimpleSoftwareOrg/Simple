@@ -27,6 +27,7 @@ itembook_rc itembook_closed(const itembook *book, const itembook_close *fact) {
     close_row(book, row, fact);
     itembook_end_cause(book, slot, &fact->version);
     itembook_drop_pairs(book->state, slot);
+    itembook_end_work(book, slot);
     book->state->open--;
     return ITEMBOOK_APPLIED;
 }
