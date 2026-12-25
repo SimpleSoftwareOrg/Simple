@@ -125,6 +125,12 @@ uint16_t sheet_kit_apply(const sheet_kit_try *how) {
     return g_kit_room.fault.reason;
 }
 
+const char *sheet_kit_name(size_t index) {
+    if (index >= KIT_ROWS) return NULL;
+    kit_name(index);
+    return g_kit_names[index];
+}
+
 const char *sheet_kit_text(void) {
     return g_kit_out + 1;
 }

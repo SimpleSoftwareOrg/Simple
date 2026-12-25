@@ -36,6 +36,9 @@ bool screensheet_insert(screensheet_name *names, uint8_t *count, uint8_t place, 
 bool screensheet_insert_sorted(screensheet_name *names, uint8_t *count, uint8_t most, core_str_t name);
 bool screensheet_drop_name(screensheet_name *names, uint8_t *count, core_str_t name);
 uint8_t screensheet_behind(const screensheet_name *names, uint8_t index, const screensheet_name *into, uint8_t count);
+bool screensheet_open(screensheet_work *work);
+uint16_t screensheet_run(screensheet_work *work, core_buf_t *text);
+uint8_t screensheet_way_out(screensheet_work *work, uint16_t reason, core_buf_t *text);
 void screensheet_remember(screensheet_work *work);
 void screensheet_write_order(screensheet_work *work);
 void screensheet_leave_new(screensheet_work *work);

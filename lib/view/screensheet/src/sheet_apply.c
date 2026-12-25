@@ -65,14 +65,18 @@ static uint16_t screensheet_settle(screensheet_work *work) {
     return SCREENREASON_NONE;
 }
 
-static uint16_t screensheet_change(screensheet_work *work) {
+bool screensheet_open(screensheet_work *work) {
     screensheet *sheet = &work->room->sheet;
     bool is_read = screensheet_read(sheet, work->asked->present, screensheet_longest(work->asked));
-    if (!is_read || sheet->kept_over != 0) return SCREENREASON_NEWER;
+    screensheet_lay_own(work);
+    return is_read && sheet->kept_over == 0;
+}
+
+static uint16_t screensheet_change(screensheet_work *work) {
+    if (!screensheet_open(work)) return SCREENREASON_NEWER;
     if (work->line->word < SCREENLINE_MOVE || work->line->word > SCREENLINE_TITLE) {
         return SCREENREASON_WORD;
     }
-    screensheet_lay_own(work);
     screensheet_remember(work);
     work->stood = work->room->laid.shown.count;
     uint16_t reason = screensheet_steps[work->line->word](work);
@@ -118,7 +122,7 @@ static uint16_t screensheet_follow(const screensheet_asked *asked) {
     return asked->present.len == 0 ? SCREENREASON_SAME : SCREENREASON_NONE;
 }
 
-static uint16_t screensheet_run(screensheet_work *work, core_buf_t *text) {
+uint16_t screensheet_run(screensheet_work *work, core_buf_t *text) {
     if (work->line->word == SCREENLINE_UNDO) return screensheet_undo(work->asked, text);
     if (work->line->word == SCREENLINE_STANDARD) return screensheet_follow(work->asked);
     uint16_t reason = screensheet_change(work);
@@ -132,6 +136,12 @@ static core_str_t screensheet_first_word(core_str_t instruction) {
     return word;
 }
 
+static void screensheet_find_way(screensheet_work *work, uint16_t reason, core_buf_t *text) {
+    screensheet_fault fault = work->room->fault;
+    fault.way = screensheet_way_out(work, reason, text);
+    work->room->fault = fault;
+}
+
 bool screensheet_apply(const screensheet_asked *asked, core_str_t instruction, screensheet_room *room, core_buf_t *text) {
     screenline line;
     screensheet_work work = {.asked = asked, .line = &line, .room = room};
@@ -142,6 +152,7 @@ bool screensheet_apply(const screensheet_asked *asked, core_str_t instruction, s
     if (reason == SCREENREASON_NONE) {
         reason = screensheet_run(&work, text);
         if (reason == SCREENREASON_WORD) room->fault.name = screensheet_first_word(instruction);
+        screensheet_find_way(&work, reason, text);
     }
     room->fault.reason = reason;
     return room->fault.reason == SCREENREASON_NONE;

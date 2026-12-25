@@ -12,6 +12,7 @@ c_library(
         "src/sheet_read.c",
         "src/sheet_says.c",
         "src/sheet_settings.c",
+        "src/sheet_ways.c",
         "src/sheet_write.c",
     ],
     headers = [
@@ -52,6 +53,8 @@ c_test(name = "screensheet_gone_test", srcs = ["tests/sheet_gone_test.c"], deps 
 c_test(name = "screensheet_tight_test", srcs = ["tests/sheet_tight_test.c"], deps = [":kit"])
 
 c_test(name = "screensheet_back_test", srcs = ["tests/sheet_back_test.c"], deps = [":kit"])
+
+c_test(name = "screensheet_ways_test", srcs = ["tests/sheet_ways_test.c"], deps = [":kit", "//lib/sim/simrng:simrng"])
 
 c_test(name = "screensheet_says_test", srcs = ["tests/sheet_says_test.c"], deps = [":kit"])
 

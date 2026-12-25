@@ -27,6 +27,7 @@ typedef struct sheet_kit_try {
 
 const char *sheet_kit_shown(const sheet_kit_page *page);
 uint16_t sheet_kit_apply(const sheet_kit_try *how);
+const char *sheet_kit_name(size_t index);
 const char *sheet_kit_text(void);
 const char *sheet_kit_sentence(void);
 const screensheet_room *sheet_kit_room(void);

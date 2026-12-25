@@ -130,7 +130,7 @@ static void t_a_sheet_of_1024_bytes_is_kept_and_1025_refused(ctest_t *test) {
     CHECK_EQ_U64(test, strlen(sheet_kit_text()), 1024);
     CHECK_EQ_U64(test, limit_bytes(1016, 1024), SCREENREASON_SHEET);
     CHECK_EQ_STR(test, sheet_kit_text(), "");
-    CHECK_EQ_STR(test, sheet_kit_sentence(), "This arrangement is too long to keep. Take back some settings first.");
+    CHECK_EQ_STR(test, sheet_kit_sentence(), "This arrangement is too long to keep. Send \"standard\" to begin again.");
     CHECK_EQ_U64(test, limit_bytes(1016, 1025), 0);
 }
 

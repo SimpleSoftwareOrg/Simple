@@ -13,6 +13,14 @@
 enum { SCREENSHEET_BLOCKS = 12, SCREENSHEET_NAMES = 40, SCREENSHEET_SETS = 32, SCREENSHEET_SIZES = 40 };
 enum { SCREENSHEET_TEXT_MOST = 4096 };
 enum { SCREENSHEET_FULL = 1, SCREENSHEET_HALF = 2, SCREENSHEET_THIRD = 3 };
+enum {
+    SCREENSHEET_WAY_USUAL = 0,
+    SCREENSHEET_WAY_CLOSE,
+    SCREENSHEET_WAY_STANDARD,
+    SCREENSHEET_WAY_ONLY_STANDARD,
+    SCREENSHEET_WAY_ONLY_UNDO,
+    SCREENSHEET_WAY_NONE
+};
 
 typedef struct screensheet_name {
     char text[SCREENLINE_NAME_MAX];
@@ -90,7 +98,8 @@ typedef struct screensheet_fault {
     core_str_t key;
     uint16_t reason;
     uint16_t most;
-    uint8_t reserved[4];
+    uint8_t way;
+    uint8_t reserved[3];
 } screensheet_fault;
 
 typedef struct screensheet_old {
