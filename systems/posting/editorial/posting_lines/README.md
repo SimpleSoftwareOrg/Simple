@@ -2,11 +2,18 @@
 
 Stateless line helpers of `editorial.posting_view`:
 
-- a bounded text buffer. A piece that does not fit sets `overflow` and is not written. Numbers, ids, days, lengths of time, and text with
+- a bounded text buffer (`posting_view_buf`). A piece that does not fit sets `overflow` and is not written. Numbers, ids, days, lengths of time, and text with
   control bytes turned into spaces.
+- optional part spans (`posting_parts`, attached at `buf->parts`, NULL by default): `posting_view_buf_part`, `posting_view_buf_part_end`,
+  `posting_view_buf_part_of`, `posting_view_buf_part_cstr`, `posting_view_buf_part_id`. Each call closes the previously open part at `used`,
+  writes the label, and records the first span of that part. A repeated part (other than `POSTING_PART_OTHER`) sets its bit in `twice` and
+  keeps the first span. `POSTING_PART_OTHER` closes the previous part without recording `twice`. On overflow or out-of-bounds spans (including
+  after rewinding `used`), `posting_view_buf_part_of` returns an empty slice.
 - `posting_lines_wait.c`: plain-value waiting-row helpers moved from `posting_facts` (`posting_lines_text_is_kept`, `posting_view_put_no_step`,
   `posting_lines_put_text`, `posting_lines_put_wait_head`, `posting_lines_put_wait_ids`, `posting_lines_put_todo`, `posting_lines_put_missing`,
-  `posting_lines_put_leaving_step`, `posting_lines_gone_todo`, `posting_lines_put_too_late`, `posting_lines_put_quiet_note`).
+  `posting_lines_put_leaving_step`, `posting_lines_gone_todo`, `posting_lines_put_too_late`, `posting_lines_put_quiet_note`,
+  `posting_lines_put_row_end`).
+- All part lookups are O(1) with fixed-size span storage (`POSTING_PARTS = 8`); no search loop scans row text.
 - `posting_lines_event`: the calendar event `posting.content` holds for an id, or none.
 - `posting_lines_append_images`: one `image: <variant> <https address>` line per picture name (32-byte slots). The address is the one
   the service gets, with the channel's picture prefix (`posting_content_picture_out`). A picture that will not go out says so:
@@ -22,4 +29,4 @@ Stateless line helpers of `editorial.posting_view`:
   Every module that names such a message uses it.
 - `posting_view_put_past_end`, `posting_view_put_more`: the lines of a paged list; and the narrowing helpers.
 
-It holds no state and reads only what the caller gives it. `posting_lines_images_test`, `posting_lines_place_test` and the tests of `editorial.posting_view` cover it.
+It holds no state and reads only what the caller gives it. `posting_lines_images_test`, `posting_lines_place_test`, `posting_lines_parts_test`, `posting_lines_parts_fuzz` and the tests of `editorial.posting_view` cover it.

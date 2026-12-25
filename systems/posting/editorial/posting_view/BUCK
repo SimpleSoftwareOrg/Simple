@@ -254,3 +254,9 @@ c_test(
     srcs = ["tests/posting_view_waiting_golden_test.c"],
     deps = [":waiting_kit"],
 )
+
+c_test(
+    name = "posting_view_waiting_parts_test",
+    srcs = ["tests/posting_view_waiting_parts_test.c"],
+    deps = [":waiting_kit"],
+)

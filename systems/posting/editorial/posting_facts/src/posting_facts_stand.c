@@ -80,7 +80,7 @@ bool posting_facts_put_stand_reason(posting_view_buf *buf, const posting_view_fa
 
 static void put_stand_step(posting_view_buf *buf, const post_stand *stand, const stand_words_step *words, core_str_t number) {
     const char *why = stand_words_why(&stand->facts);
-    posting_view_buf_cstr(buf, " do=");
+    posting_view_buf_part(buf, POSTING_PART_DO, " do=");
     if (why != NULL) posting_view_buf_cstr(buf, why);
     if (why != NULL) posting_view_buf_cstr(buf, "; ");
     if (number.len > 0u && stand_words_by_hand(words)) posting_view_put_look_first(buf, number, POSTING_LINES_LOOK_STEP);
@@ -95,10 +95,9 @@ static core_str_t number_of(const posting_view_facts *facts, const post_stand *s
 }
 
 static void put_step_of(posting_view_buf *buf, const post_stand *stand, const char *action, const uint8_t post_id[EDITORIAL_ID_BYTES]) {
-    posting_view_buf_cstr(buf, " action=");
-    posting_view_buf_cstr(buf, action);
-    if (strcmp(action, "resolve") == 0 && stand->record != NULL) posting_view_buf_id(buf, " pub_id=", stand->record->pub_id);
-    else posting_view_buf_id(buf, " post_id=", post_id);
+    posting_view_buf_part_cstr(buf, POSTING_PART_ACTION, " action=", action);
+    if (strcmp(action, "resolve") == 0 && stand->record != NULL) posting_view_buf_part_id(buf, POSTING_PART_PUB, " pub_id=", stand->record->pub_id);
+    else posting_view_buf_part_id(buf, POSTING_PART_OTHER, " post_id=", post_id);
 }
 
 bool posting_facts_put_week_action(posting_view_buf *buf, const posting_view_facts *facts, const posting_alert_record *record) {

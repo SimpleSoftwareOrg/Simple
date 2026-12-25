@@ -10,12 +10,37 @@
 #include "systems/posting/shared/posting_content/posting_content.h"
 #include "systems/posting/shared/posting_route/posting_route.h"
 
+typedef enum posting_part {
+    POSTING_PART_NONE = 0,
+    POSTING_PART_REASON = 1,
+    POSTING_PART_ACTION = 2,
+    POSTING_PART_DO = 3,
+    POSTING_PART_PUB = 4,
+    POSTING_PART_PROPOSED = 5,
+    POSTING_PART_CHANNEL = 6,
+    POSTING_PART_OTHER = 7,
+    POSTING_PARTS = 8
+} posting_part;
+
+typedef struct posting_part_span {
+    uint32_t start;
+    uint32_t end;
+} posting_part_span;
+
+typedef struct posting_parts {
+    posting_part_span spans[POSTING_PARTS];
+    uint8_t open;
+    uint8_t twice;
+    uint8_t reserved[6];
+} posting_parts;
+
 typedef struct posting_view_buf {
     char *data;
     size_t cap;
     size_t used;
     bool overflow;
     uint8_t pad[7];
+    posting_parts *parts;
 } posting_view_buf;
 
 typedef enum posting_lines_look {
@@ -57,6 +82,12 @@ void posting_view_buf_length(posting_view_buf *buf, uint32_t seconds);
 void posting_view_buf_day(posting_view_buf *buf, int32_t year, uint8_t month, uint8_t day);
 void posting_view_buf_clock(posting_view_buf *buf, uint8_t hour, uint8_t minute);
 void posting_view_buf_id(posting_view_buf *buf, const char *label, const uint8_t id_bytes[EDITORIAL_ID_BYTES]);
+void posting_view_buf_part(posting_view_buf *buf, posting_part part, const char *label);
+void posting_view_buf_part_end(posting_view_buf *buf);
+core_str_t posting_view_buf_part_of(const posting_view_buf *buf, posting_part part);
+void posting_view_buf_part_cstr(posting_view_buf *buf, posting_part part, const char *label, const char *text);
+void posting_view_buf_part_id(posting_view_buf *buf, posting_part part, const char *label,
+                              const uint8_t id_bytes[EDITORIAL_ID_BYTES]);
 
 bool posting_view_narrow_u32(size_t value, uint32_t *out);
 bool posting_view_narrow_u8(uint32_t value, uint8_t *out);
@@ -90,5 +121,6 @@ void posting_lines_put_leaving_step(posting_view_buf *buf, const uint8_t pub_id[
 const char *posting_lines_gone_todo(bool is_lost, bool spares_new);
 void posting_lines_put_too_late(posting_view_buf *buf);
 void posting_lines_put_quiet_note(posting_view_buf *buf);
+void posting_lines_put_row_end(posting_view_buf *buf);
 
 #endif

@@ -23,6 +23,7 @@ lost_words_step posting_facts_hand_step(const posting_view_facts *facts, const p
 void posting_facts_put_side(posting_view_buf *buf, const posting_view_facts *facts, const posts_entry *entry) {
     const publications_record *record = entry == NULL ? NULL : own_send(facts, entry);
     if (record == NULL || record->state == EDITORIAL_PUB_LIVE_STATE) return;
+    posting_view_buf_part_end(buf);
     channel_side_put_note(buf, facts->content->channels[entry->channel - 1u].mode_said, entry->channel);
 }
 

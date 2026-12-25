@@ -47,12 +47,21 @@ bool posting_names_append_time(posting_view_buf *buf, const posting_view_facts *
 void posting_names_append_tail(posting_view_buf *buf, const posting_view_facts *facts,
                                    const posts_entry *entry, const char *channel_label) {
     core_str_t channel;
+    posting_part channel_part;
     if (entry == NULL) return;
     channel = post_names_channel(facts->drafting, entry->channel);
-    if (channel.len > 0) posting_lines_put_text(buf, channel_label, channel);
-    if (posting_route_account_of(&facts->content->places, entry->channel) == EDITORIAL_ACCOUNT_TEST) posting_view_buf_cstr(buf, " bot=TEST");
+    channel_part = strcmp(channel_label, " channel=") == 0 ? POSTING_PART_CHANNEL : POSTING_PART_OTHER;
+    if (channel.len > 0) {
+        posting_view_buf_part(buf, channel_part, channel_label);
+        posting_view_buf_plain(buf, channel.ptr, channel.len);
+    }
+    if (posting_route_account_of(&facts->content->places, entry->channel) == EDITORIAL_ACCOUNT_TEST) {
+        posting_view_buf_part_cstr(buf, POSTING_PART_OTHER, " bot=", "TEST");
+    }
+    posting_view_buf_part_end(buf);
     (void)posting_names_append_time(buf, facts, names_start_utc(facts, entry), " date=");
-    posting_lines_put_text(buf, " title=", post_names_title(facts->content, entry));
+    posting_view_buf_part(buf, POSTING_PART_OTHER, " title=");
+    posting_view_buf_plain(buf, post_names_title(facts->content, entry).ptr, post_names_title(facts->content, entry).len);
 }
 
 void posting_names_append_show(posting_view_buf *buf, const posting_view_facts *facts,

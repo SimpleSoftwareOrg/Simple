@@ -33,8 +33,9 @@ The selector keeps the name it had while it belonged to `posting_view`.
 | `posting_facts_messages.c` | the fold |
 
 A function belongs here when `posting_view_facts` is all it needs. One that needs the question, the reply or the scratch
-belongs in `posting_view`; plain-value waiting-row formatting helpers live in `../posting_lines/src/posting_lines_wait.c`
-(`posting_lines_text_is_kept`, `posting_view_put_no_step`, `posting_lines_put_text`, `posting_lines_put_wait_head`,
-`posting_lines_put_wait_ids`, `posting_lines_put_todo`, `posting_lines_put_missing`, `posting_lines_put_leaving_step`,
-`posting_lines_gone_todo`, `posting_lines_put_too_late`, `posting_lines_put_quiet_note`). The answers are tested in
-`../posting_view/tests` (`posting_view_waiting_golden_test`), the fold in `tests/`.
+belongs in `posting_view`; plain-value waiting-row formatting helpers live in `../posting_lines/src/posting_lines_wait.c`.
+Waiting-row labels (` reason=`, ` action=`, ` do=`, ` pub_id=`, ` proposed=`, ` channel=`) record spans via `posting_view_buf_part`
+when the caller attaches `posting_parts` to `posting_view_buf`; other labels open `POSTING_PART_OTHER` and rows close with
+`posting_lines_put_row_end`. `posting_facts_put_need_wait` records parts for `waiting` while `posting_view_put_need` stays unchanged
+for `show` and `where`. The answers are tested in `../posting_view/tests` (`posting_view_waiting_golden_test`,
+`posting_view_waiting_parts_test`), the fold in `tests/`.

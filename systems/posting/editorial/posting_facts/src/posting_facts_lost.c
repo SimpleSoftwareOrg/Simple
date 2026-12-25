@@ -105,10 +105,9 @@ live_words_case posting_facts_live_case(const posting_view_facts *facts, const p
 
 static void put_live_action(posting_view_buf *buf, const posting_view_facts *facts, const posting_alert_record *record) {
     const live_words_case item = posting_facts_live_case(facts, record);
-    posting_view_buf_cstr(buf, " action=");
-    posting_view_buf_cstr(buf, live_words_action(&item));
-    posting_view_buf_id(buf, " post_id=", record->post_id);
-    posting_view_buf_cstr(buf, " do=");
+    posting_view_buf_part_cstr(buf, POSTING_PART_ACTION, " action=", live_words_action(&item));
+    posting_view_buf_part_id(buf, POSTING_PART_OTHER, " post_id=", record->post_id);
+    posting_view_buf_part(buf, POSTING_PART_DO, " do=");
     live_words_do(buf, &item);
     if (item.is_typed != 0 && item.can_edit != 0 && item.reason == POSTING_ALERT_REASON_EVENT) posting_facts_put_right_event(buf, facts, record);
 }
@@ -195,19 +194,18 @@ static bool put_gone_action(posting_view_buf *buf, const posting_view_facts *fac
 
 static void put_left_action(posting_view_buf *buf, const posting_view_facts *facts, const posting_alert_record *record) {
     const live_words_case item = posting_facts_live_case(facts, record);
-    if (put_gone_action(buf, facts, record)) return;
-    if (posting_facts_put_nowhere_change(buf, facts, record)) return;
+    if (put_gone_action(buf, facts, record) || posting_facts_put_nowhere_change(buf, facts, record)) return;
     if (posting_facts_is_double(facts, record)) {
-        posting_view_buf_id(buf, " action=resolve pub_id=", record->subject);
-        posting_view_buf_cstr(buf, " do=");
+        posting_view_buf_part_cstr(buf, POSTING_PART_ACTION, " action=", "resolve");
+        posting_view_buf_part_id(buf, POSTING_PART_PUB, " pub_id=", record->subject);
+        posting_view_buf_part(buf, POSTING_PART_DO, " do=");
         live_words_typed_step(buf, &item, "delete the old post there by hand, then call resolve with outcome not_online");
         return;
     }
     if (item.is_typed == 0 && posting_facts_put_held_action(buf, facts, record)) return;
-    posting_view_buf_cstr(buf, " action=");
-    posting_view_buf_cstr(buf, live_words_left_action(&item));
-    posting_view_buf_id(buf, " post_id=", record->post_id);
-    posting_view_buf_cstr(buf, " do=");
+    posting_view_buf_part_cstr(buf, POSTING_PART_ACTION, " action=", live_words_left_action(&item));
+    posting_view_buf_part_id(buf, POSTING_PART_OTHER, " post_id=", record->post_id);
+    posting_view_buf_part(buf, POSTING_PART_DO, " do=");
     live_words_left_do(buf, &item);
 }
 
@@ -297,13 +295,11 @@ void posting_view_put_alert_reason(posting_view_buf *buf, const posting_view_fac
 }
 
 static bool put_picture_step(posting_view_buf *buf, const posting_view_facts *facts, const posting_alert_record *record) {
-    static const posting_view_labels labels = {" do=", "; ", "", false};
     const posts_entry *entry = record->kind == POSTING_ALERT_DRAFT_WAIT ? posts_find(facts->posts, record->post_id) : NULL;
     if (entry == NULL || !posting_view_lacks_part(facts, entry)) return false;
-    posting_view_buf_cstr(buf, " action=");
-    posting_view_buf_cstr(buf, posting_facts_next(facts, entry).action);
-    posting_view_buf_id(buf, " post_id=", record->post_id);
-    posting_view_put_need(buf, facts, entry, &labels);
+    posting_view_buf_part_cstr(buf, POSTING_PART_ACTION, " action=", posting_facts_next(facts, entry).action);
+    posting_view_buf_part_id(buf, POSTING_PART_OTHER, " post_id=", record->post_id);
+    posting_facts_put_need_wait(buf, facts, entry, true);
     return true;
 }
 
@@ -358,7 +354,8 @@ static bool put_dropped_action(posting_view_buf *buf, const posting_view_facts *
 static bool put_no_action(posting_view_buf *buf, const posting_view_facts *facts, const posting_alert_record *record) {
     const char *no_step = posting_rows_no_step(facts, record);
     if (no_step == NULL) return false;
-    posting_view_put_no_step(buf, " action=none do=", no_step, "");
+    posting_view_buf_part_cstr(buf, POSTING_PART_ACTION, " action=", "none");
+    posting_view_buf_part_cstr(buf, POSTING_PART_DO, " do=", no_step);
     return true;
 }
 
@@ -413,6 +410,14 @@ static lost_words_step text_step(const posting_view_facts *facts, const posting_
     return is_waiting_draft(record, entry) && strcmp(step.action, "approve") == 0 ? (lost_words_step){0} : step;
 }
 
+static bool put_missed_action(posting_view_buf *buf, const posting_alert_record *record) {
+    if (record->kind != POSTING_ALERT_POST_MISSED) return false;
+    posting_view_buf_part_cstr(buf, POSTING_PART_ACTION, " action=", posting_alerts_action(record->kind, record->reason, true).name);
+    posting_view_buf_part_id(buf, POSTING_PART_OTHER, " post_id=", record->post_id);
+    posting_view_buf_part_cstr(buf, POSTING_PART_DO, " do=", posting_alerts_advice(record->kind));
+    return true;
+}
+
 void posting_view_put_alert_action(posting_view_buf *buf, const posting_view_facts *facts, const posting_alert_record *shown) {
     const posting_alert_record told = told_first(facts, shown);
     const posting_alert_record *record = &told;
@@ -425,6 +430,7 @@ void posting_view_put_alert_action(posting_view_buf *buf, const posting_view_fac
         lost_put_step(buf, facts, record, &step);
         return;
     }
+    if (put_missed_action(buf, record)) return;
     posting_alerts_put_action(buf, record);
     if (record->kind == POSTING_ALERT_CHANNEL_HALTED) put_halted_bot(buf, facts, record);
 }

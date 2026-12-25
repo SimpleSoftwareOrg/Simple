@@ -1,4 +1,4 @@
-load("@gate//rules:c.bzl", "c_library", "c_test")
+load("@gate//rules:c.bzl", "c_fuzz", "c_library", "c_test")
 
 c_library(
     name = "posting_lines",
@@ -30,5 +30,17 @@ c_test(
 c_test(
     name = "posting_lines_place_test",
     srcs = ["tests/posting_lines_place_test.c"],
+    deps = [":posting_lines"],
+)
+
+c_test(
+    name = "posting_lines_parts_test",
+    srcs = ["tests/posting_lines_parts_test.c"],
+    deps = [":posting_lines"],
+)
+
+c_fuzz(
+    name = "posting_lines_parts_fuzz",
+    srcs = ["tests/posting_lines_parts_fuzz.c"],
     deps = [":posting_lines"],
 )

@@ -17,29 +17,31 @@ void posting_lines_put_text(posting_view_buf *buf, const char *label, core_str_t
 }
 
 void posting_lines_put_wait_head(posting_view_buf *buf, uint32_t revision, uint8_t channel, const char *state) {
-    posting_view_buf_cstr(buf, " rev=");
+    posting_view_buf_part(buf, POSTING_PART_OTHER, " rev=");
     posting_view_buf_u64(buf, revision);
-    posting_view_buf_cstr(buf, " ch=");
+    posting_view_buf_part(buf, POSTING_PART_OTHER, " ch=");
     posting_view_buf_u64(buf, channel);
-    posting_view_buf_cstr(buf, " state=");
+    posting_view_buf_part(buf, POSTING_PART_OTHER, " state=");
     posting_view_buf_cstr(buf, state);
 }
 
 void posting_lines_put_wait_ids(posting_view_buf *buf, const uint8_t pub_id[EDITORIAL_ID_BYTES],
                                 const uint8_t post_id[EDITORIAL_ID_BYTES]) {
     posting_view_buf_id(buf, "pub ", pub_id);
-    posting_view_buf_id(buf, " post=", post_id);
+    posting_view_buf_part(buf, POSTING_PART_OTHER, " post=");
+    posting_view_buf_hex(buf, post_id, EDITORIAL_ID_BYTES);
 }
 
 void posting_lines_put_todo(posting_view_buf *buf, core_str_t typed_number, const char *todo) {
-    posting_view_buf_cstr(buf, " do=");
+    posting_view_buf_part(buf, POSTING_PART_DO, " do=");
     if (typed_number.len > 0u) posting_view_put_look_first(buf, typed_number, POSTING_LINES_LOOK_STEP);
     posting_view_buf_cstr(buf, todo);
 }
 
 void posting_lines_put_missing(posting_view_buf *buf, uint32_t count, const uint8_t post_id[EDITORIAL_ID_BYTES],
                                bool is_approve) {
-    posting_view_buf_cstr(buf, " do=this post is approved already and waits for ");
+    posting_view_buf_part(buf, POSTING_PART_DO, " do=");
+    posting_view_buf_cstr(buf, "this post is approved already and waits for ");
     if (count > 1u) {
         posting_view_buf_u64(buf, count);
         posting_view_buf_cstr(buf, " other posts of the week, first for ");
@@ -52,11 +54,18 @@ void posting_lines_put_missing(posting_view_buf *buf, uint32_t count, const uint
 void posting_lines_put_leaving_step(posting_view_buf *buf, const uint8_t pub_id[EDITORIAL_ID_BYTES],
                                     bool asks_nothing, bool goes_alone) {
     if (asks_nothing) {
-        posting_view_buf_cstr(buf, " action=none do=nothing: Simple deletes it by itself after the pause; if it cannot wait, delete it there by hand");
+        posting_view_buf_part(buf, POSTING_PART_ACTION, " action=");
+        posting_view_buf_cstr(buf, "none");
+        posting_view_buf_part(buf, POSTING_PART_DO, " do=");
+        posting_view_buf_cstr(buf, "nothing: Simple deletes it by itself after the pause; if it cannot wait, delete it there by hand");
         return;
     }
-    posting_view_buf_id(buf, " action=resolve pub_id=", pub_id);
-    posting_view_buf_cstr(buf, " do=delete it there by hand, then call resolve with outcome not_online");
+    posting_view_buf_part(buf, POSTING_PART_ACTION, " action=");
+    posting_view_buf_cstr(buf, "resolve");
+    posting_view_buf_part(buf, POSTING_PART_PUB, " pub_id=");
+    posting_view_buf_hex(buf, pub_id, EDITORIAL_ID_BYTES);
+    posting_view_buf_part(buf, POSTING_PART_DO, " do=");
+    posting_view_buf_cstr(buf, "delete it there by hand, then call resolve with outcome not_online");
     if (!goes_alone) return;
     posting_view_buf_cstr(buf, "; or let the channel run again: then Simple deletes it by itself, and all that waits goes out too");
 }
@@ -73,10 +82,18 @@ const char *posting_lines_gone_todo(bool is_lost, bool spares_new) {
 }
 
 void posting_lines_put_too_late(posting_view_buf *buf) {
-    posting_view_buf_cstr(buf, " reason=not sent: the event has begun action=none do=nothing, this row ends with the event");
+    posting_view_buf_part_cstr(buf, POSTING_PART_REASON, " reason=", "not sent: the event has begun");
+    posting_view_buf_part_cstr(buf, POSTING_PART_ACTION, " action=", "none");
+    posting_view_buf_part_cstr(buf, POSTING_PART_DO, " do=", "nothing, this row ends with the event");
 }
 
 void posting_lines_put_quiet_note(posting_view_buf *buf) {
-    posting_view_buf_cstr(buf, " quiet_day=today became a quiet day, so this post does not go out unless that is taken back: "
+    posting_view_buf_part_cstr(buf, POSTING_PART_OTHER, " quiet_day=",
+                               "today became a quiet day, so this post does not go out unless that is taken back: "
                                "withdraw it, or let it go another day");
+}
+
+void posting_lines_put_row_end(posting_view_buf *buf) {
+    posting_view_buf_part_end(buf);
+    posting_view_buf_raw(buf, "\n", 1u);
 }
