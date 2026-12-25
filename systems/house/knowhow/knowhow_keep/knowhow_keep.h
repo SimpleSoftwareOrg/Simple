@@ -8,6 +8,8 @@
 #include "lib/base/core/str.h"
 #include "lib/rt/evdecl/evdecl.h"
 #include "systems/house/knowhow/catalog/knowhow_catalog.h"
+#include "systems/house/knowhow/knowhow_columns/knowhow_columns.h"
+#include "systems/house/shared/house_roles/house_roles.h"
 
 enum {
     KNOWHOW_KEEP_ARTICLES = 512,
@@ -126,6 +128,26 @@ typedef struct knowhow_keep_parts {
     core_str_t parts[KNOWHOW_KEEP_PARTS];
 } knowhow_keep_parts;
 
+typedef struct knowhow_keep_scratch {
+    uint16_t matches[KNOWHOW_KEEP_ARTICLES];
+    char plain[KNOWHOW_COLUMNS_PIECE_ROOM];
+} knowhow_keep_scratch;
+
+typedef struct knowhow_keep_read {
+    const house_roles_book *roles;
+    const knowhow_book *book;
+    const knowhow_text *text;
+    const knowhow_receipts *receipts;
+    knowhow_keep_scratch *scratch;
+    uint32_t person;
+    uint32_t article;
+    uint32_t line;
+    uint32_t before;
+    uint8_t rows;
+    bool to_read;
+    uint8_t reserved[6];
+} knowhow_keep_read;
+
 _Static_assert(sizeof(knowhow_keep_version) == KNOWHOW_KEEP_VERSION_BYTES, "a kept version is 80 bytes");
 _Static_assert(offsetof(knowhow_keep_version, hash) == 48, "knowhow_keep_version.hash is at 48");
 _Static_assert(sizeof(knowhow_keep_marks) == KNOWHOW_KEEP_MARKS_BYTES, "the marks of an article are 152 bytes");
@@ -160,5 +182,11 @@ const knowhow_receipt *knowhow_keep_receipt(const knowhow_receipts *receipts, ui
 uint32_t knowhow_keep_reader(const knowhow_receipts *receipts, uint32_t person);
 bool knowhow_keep_has_read(const knowhow_receipts *receipts, uint32_t article, uint32_t version, uint32_t person);
 bool knowhow_keep_reader_room(const knowhow_receipts *receipts, uint32_t person);
+bool knowhow_keep_asked_of(const knowhow_keep_article *article, uint32_t person);
+bool knowhow_keep_list_collect(const knowhow_keep_read *read, unsigned char *place, uint32_t capacity, uint32_t *bytes);
+bool knowhow_keep_list_before(const knowhow_keep_read *read, core_str_t after, uint32_t *before);
+bool knowhow_keep_article_collect(const knowhow_keep_read *read, unsigned char *place, uint32_t capacity, uint32_t *bytes);
+bool knowhow_keep_sees(const knowhow_keep_read *read);
+bool knowhow_keep_from_text(core_str_t text, uint32_t *article, uint32_t *line);
 
 #endif
