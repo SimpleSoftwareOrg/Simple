@@ -54,14 +54,15 @@ text that asks for fewer nights. Answers past 24,576 shown bytes end with a "not
 Error replies keep their error flag with no data bytes; all other reads and all writes answer `"not on a page yet"`
 (writes still emit their fact). The text answers stay unchanged.
 
-Outer row `PRODUCT` (keys 1 to 7):
+Outer row `PRODUCT` (keys 1 to 8):
 
 | Column | Kind | Label | Rank | Class | Value | Left out when |
 |---|---|---|---|---|---|---|
 | `id` | identity | Number | 3 | open | product number as text | never |
 | `name` | words | Name | 1 | open | item name; `(no name)` when empty; `not on the menu` when missing (`get` only) | never |
 | `group` | words | Category | 2 | open | first category name; `(no name)` when empty; `no category` when none or absent | item missing (`get` only) |
-| `state` | state | Recipe | 1 | open | `stock item`, `no recipe yet`, `uses no stock`, or `recipe` (in this priority order) | never |
+| `state` | state | Recipe | 1 | open | `stock_item`, `no_recipe_yet`, `uses_no_stock`, or `recipe` (in this priority order) | never |
+| `state_words` | words | Recipe | 1 | open | `Stock item`, `No recipe yet`, `Uses no stock`, or `Recipe` (`words_of` = `state`, key 8) | never |
 | `size` | words | Size | 2 | open | `bottle 700 ml`, `pack 24 pieces`, `pack 1 piece`, or `no size` | not a stock item |
 | `used_by` | number | Used by | 3 | open | `recipes_book_users`, including 0 | not a stock item |
 | `summary` | words | Recipe | 2 | open | parts joined by `, ` as amount and name, at most 200 bytes; cuts whole parts with ` ...`, or on a UTF-8 border when the first part alone does not fit | `get`, or fewer than 1 part |
@@ -80,7 +81,8 @@ Inner list `parts`, rows `PART` (`get` only, at most 8, in recipe order, includi
 
 Left out on purpose (no column): `item.status`, categories 2 to 4, and `link.eik`.
 
-State words (in `recipes_ask_data_state`): `stock item`, `no recipe yet`, `uses no stock`, `recipe`.
+State key and words pairs (in `recipes_ask_state_pairs`): `stock_item` / `Stock item`, `no_recipe_yet` / `No recipe yet`,
+`uses_no_stock` / `Uses no stock`, `recipe` / `Recipe`.
 
 Bounds on loops: `summary` builds in one pass over at most 8 parts (`RECIPES_PARTS_MAX`), tracking the last whole-part
 length that fits in 196 bytes instead of rescanning for `, `. `recipes_ask_data_utf8_cut` walks backward across UTF-8

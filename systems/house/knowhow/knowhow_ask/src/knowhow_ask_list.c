@@ -89,31 +89,16 @@ static uint32_t knowhow_ask_list_collect(list_subject *list) {
     return count;
 }
 
-static void put_flags(rows *builder, const list_subject *list, const knowhow_keep_article *article) {
-    if (knowhow_columns_stale(article->marks.checked_day, article->created_us, list->today)) rows_literal(builder, " | stale");
-    if (article->marks.archived != 0u) rows_literal(builder, " | archived");
-    if (knowhow_keep_required(article)) rows_literal(builder, " | required reading");
-}
-
 static void put_article(rows *builder, const list_subject *list, const knowhow_keep_article *article,
                         const knowhow_keep_parts *parts) {
-    rows_begin(builder, KNOWHOW_ASK_SHAPE_LINE);
-    rows_unsigned(builder, KNOWHOW_ASK_KEY_NUMBER, article->article);
-    rows_literal(builder, " | ");
-    if (parts->parts[KNOWHOW_PART_TITLE].len == 0u) rows_literal(builder, "(text not available)");
-    knowhow_ask_put_plain(builder, parts->parts[KNOWHOW_PART_TITLE]);
-    rows_literal(builder, " | category ");
-    rows_unsigned(builder, KNOWHOW_ASK_KEY_NUMBER, article->category);
-    rows_literal(builder, " | ");
-    knowhow_ask_put_access(builder, article->access);
-    rows_literal(builder, " | version ");
-    rows_unsigned(builder, KNOWHOW_ASK_KEY_NUMBER, article->latest);
-    rows_literal(builder, " | ");
-    knowhow_columns_put_time(builder, KNOWHOW_ASK_KEY_TEXT, article->changed_us);
-    rows_literal(builder, " by ");
-    knowhow_ask_put_name(builder, list->run->facts.roles, knowhow_keep_latest(article)->editor);
-    put_flags(builder, list, article);
-    rows_literal(builder, "\n");
+    knowhow_columns_list_line line = {
+        .title = parts->parts[KNOWHOW_PART_TITLE], .editor_name = house_roles_name(list->run->facts.roles, knowhow_keep_latest(article)->editor),
+        .changed_us = article->changed_us, .article = article->article, .version = article->latest,
+        .editor = knowhow_keep_latest(article)->editor, .category = article->category,
+        .owners_only = article->access == KNOWHOW_ACCESS_OWNERS ? 1u : 0u,
+        .stale = knowhow_columns_stale(article->marks.checked_day, article->created_us, list->today) ? 1u : 0u,
+        .archived = article->marks.archived != 0u ? 1u : 0u, .required = knowhow_keep_required(article) ? 1u : 0u};
+    knowhow_columns_put_list_line(builder, &line);
 }
 
 static bool put_listed(rows *builder, const list_subject *list, const knowhow_keep_article *article,
@@ -123,13 +108,6 @@ static bool put_listed(rows *builder, const list_subject *list, const knowhow_ke
     if (rows_shown(builder) <= KNOWHOW_ASK_PAGE_BYTES - KNOWHOW_ASK_PAGE_SLACK) return true;
     rows_restore(builder, &mark);
     return false;
-}
-
-static void put_more(rows *builder, uint32_t next) {
-    rows_begin(builder, KNOWHOW_ASK_SHAPE_LINE);
-    rows_literal(builder, "More: ask again with offset ");
-    rows_unsigned(builder, KNOWHOW_ASK_KEY_NUMBER, next);
-    rows_literal(builder, ".\n");
 }
 
 static bool knowhow_ask_list_emit(rows *builder, const list_subject *list, uint32_t place, uint32_t shown) {
@@ -147,7 +125,7 @@ static void fill_list(rows *builder, const void *subject) {
     rows_literal(builder, "Know-how articles (number | title | category | access | version | changed):\n");
     for (uint32_t place = list->offset; place < list->count; place++) {
         if (!knowhow_ask_list_emit(builder, list, place, shown)) {
-            put_more(builder, list->offset + shown);
+            knowhow_columns_put_list_more(builder, list->offset + shown);
             return;
         }
         shown++;
@@ -176,17 +154,18 @@ static uint8_t knowhow_ask_list_flag(bool holds) {
     return holds ? 1u : 0u;
 }
 
-static void fill_marks(const list_subject *list, const knowhow_keep_article *article, knowhow_columns_article *row) {
+static void fill_marks(const knowhow_ask_shown *shown, knowhow_columns_article *row) {
+    const knowhow_keep_article *article = shown->article;
     const knowhow_keep_marks *marks = &article->marks;
-    bool named = knowhow_keep_named(article, list->run->caller.person);
-    bool asked = knowhow_ask_asked_of(article, list->run->caller.person);
+    bool named = knowhow_keep_named(article, shown->caller.person);
+    bool asked = knowhow_ask_asked_of(article, shown->caller.person);
     row->owners_only = knowhow_ask_list_flag(article->access == KNOWHOW_ACCESS_OWNERS);
     row->checked = knowhow_ask_list_flag(marks->checked_day != 0);
-    row->stale = knowhow_ask_list_flag(knowhow_columns_stale(marks->checked_day, article->created_us, list->today));
+    row->stale = knowhow_ask_list_flag(knowhow_columns_stale(marks->checked_day, article->created_us, shown->today));
     row->asked = knowhow_ask_list_flag(asked);
     if (asked) {
-        row->read = knowhow_ask_list_flag(knowhow_keep_has_read(list->run->facts.receipts, article->article, article->latest,
-                                                                list->run->caller.person));
+        row->read = knowhow_ask_list_flag(knowhow_keep_has_read(shown->facts->receipts, article->article, article->latest,
+                                                                shown->caller.person));
     }
     row->everyone = knowhow_ask_list_flag(marks->everyone != 0u);
     row->you = knowhow_ask_list_flag(named);
@@ -195,20 +174,28 @@ static void fill_marks(const list_subject *list, const knowhow_keep_article *art
     row->positions = knowhow_ask_list_flag(marks->positions != 0u);
 }
 
+void knowhow_ask_fill_article_row(const knowhow_ask_shown *shown, knowhow_columns_article *row) {
+    const knowhow_keep_version *version = shown->version;
+    memset(row, 0, sizeof *row);
+    if (version == NULL) return;
+    row->title = shown->parts.parts[KNOWHOW_PART_TITLE];
+    row->tags = shown->parts.parts[KNOWHOW_PART_TAGS];
+    row->editor_name = house_roles_name(shown->facts->roles, version->editor);
+    row->article = shown->article->article;
+    row->version = version->number;
+    row->editor = version->editor;
+    row->changed_day = knowhow_columns_today(version->time_us);
+    row->has_text = knowhow_ask_list_flag(shown->parts.parts[KNOWHOW_PART_TITLE].ptr != NULL);
+    fill_marks(shown, row);
+}
+
 static void put_data_row(rows *builder, const list_subject *list, const knowhow_keep_article *article,
                          const knowhow_keep_parts *parts) {
-    const knowhow_keep_version *latest = knowhow_keep_latest(article);
-    knowhow_columns_article row = {0};
-    if (latest == NULL) return;
-    row.title = parts->parts[KNOWHOW_PART_TITLE];
-    row.tags = parts->parts[KNOWHOW_PART_TAGS];
-    row.editor_name = house_roles_name(list->run->facts.roles, latest->editor);
-    row.article = article->article;
-    row.version = article->latest;
-    row.editor = latest->editor;
-    row.changed_day = knowhow_columns_today(article->changed_us);
-    row.has_text = knowhow_ask_list_flag(parts->parts[KNOWHOW_PART_TITLE].ptr != NULL);
-    fill_marks(list, article, &row);
+    knowhow_ask_shown shown = {.facts = &list->run->facts, .article = article, .version = knowhow_keep_latest(article),
+                               .parts = *parts, .today = list->today, .caller = list->run->caller};
+    knowhow_columns_article row;
+    if (shown.version == NULL) return;
+    knowhow_ask_fill_article_row(&shown, &row);
     knowhow_columns_put_article(builder, &row);
 }
 
@@ -244,18 +231,13 @@ typedef struct history_subject {
 } history_subject;
 
 static void put_version(rows *builder, const history_subject *history, const knowhow_keep_version *version) {
-    rows_begin(builder, KNOWHOW_ASK_SHAPE_LINE);
-    rows_literal(builder, "version ");
-    rows_unsigned(builder, KNOWHOW_ASK_KEY_NUMBER, version->number);
-    rows_literal(builder, " | ");
-    knowhow_columns_put_time(builder, KNOWHOW_ASK_KEY_TEXT, version->time_us);
-    rows_literal(builder, " | ");
-    knowhow_ask_put_name(builder, history->run->facts.roles, version->editor);
-    rows_literal(builder, " | ");
-    rows_unsigned(builder, KNOWHOW_ASK_KEY_NUMBER, knowhow_keep_total(version->sizes));
-    rows_literal(builder, " bytes | text ");
-    rows_literal(builder, knowhow_ask_store_state(history->run->facts.book, version, history->run->head->time_us));
-    rows_literal(builder, (version->flags & KNOWHOW_FLAG_RESTORED) != 0u ? " | restores an earlier version\n" : "\n");
+    const char *state = knowhow_ask_store_state(history->run->facts.book, version, history->run->head->time_us);
+    knowhow_columns_version_line line = {
+        .editor_name = house_roles_name(history->run->facts.roles, version->editor),
+        .store_state = core_str_from_cstr(state), .time_us = version->time_us, .version = version->number,
+        .editor = version->editor, .total_bytes = knowhow_keep_total(version->sizes),
+        .restored = (version->flags & KNOWHOW_FLAG_RESTORED) != 0u ? 1u : 0u};
+    knowhow_columns_put_version_line_item(builder, &line);
 }
 
 static void fill_history(rows *builder, const void *subject) {

@@ -43,10 +43,11 @@ static void view_categories_data_check_column(ctest_t *test, const rows_field *c
     CHECK_EQ_U64(test, column->rank, expected->rank);
     CHECK_EQ_U64(test, column->class, expected->class);
     CHECK_EQ_STR(test, column->label, expected->label);
+    CHECK_EQ_U64(test, column->words_of, expected->words_of);
 }
 
 static void view_categories_data_table_spec(ctest_t *test) {
-    static const rows_field expected[8] = {
+    static const rows_field expected[9] = {
         {.name = "id", .shape = 4, .key = 1, .kind = ROWS_COLUMN_IDENTITY, .rank = 3, .class = 1, .label = "Number"},
         {.name = "open", .shape = 4, .key = 2, .kind = ROWS_COLUMN_LINK, .rank = 1, .class = 1, .label = "Open"},
         {.name = "name", .shape = 4, .key = 3, .kind = ROWS_COLUMN_WORDS, .rank = 1, .class = 1, .label = "Category"},
@@ -54,16 +55,18 @@ static void view_categories_data_table_spec(ctest_t *test) {
         {.name = "retired", .shape = 4, .key = 5, .kind = ROWS_COLUMN_NUMBER, .rank = 2, .class = 1, .label = "Not on sale"},
         {.name = "order", .shape = 4, .key = 6, .kind = ROWS_COLUMN_NUMBER, .rank = 3, .class = 1, .label = "Order"},
         {.name = "sync", .shape = 4, .key = 7, .kind = ROWS_COLUMN_STATE, .rank = 2, .class = 1, .label = "Till"},
+        {.name = "sync_words", .shape = 4, .key = 9, .kind = ROWS_COLUMN_WORDS, .rank = 2, .class = 1, .label = "Till",
+         .words_of = 7},
         {.name = "why", .shape = 4, .key = 8, .kind = ROWS_COLUMN_WORDS, .rank = 3, .class = 1, .label = "What the till said"},
     };
     CHECK(test, rows_table_sound(&view_categories_list_table));
     CHECK(test, rows_table_told(&view_categories_list_table));
     CHECK(test, rows_table_ids(&view_categories_list_table, VIEW_CATEGORIES_SHAPE_CATEGORY));
     CHECK_EQ_U64(test, view_categories_list_table.shape, 4);
-    CHECK_EQ_U64(test, view_categories_list_table.column_count, 8);
+    CHECK_EQ_U64(test, view_categories_list_table.column_count, 9);
     CHECK_EQ_U64(test, view_categories_list_table.list_count, 0);
     CHECK_EQ_U64(test, view_categories_list_table.left_count, 0);
-    for (uint32_t index = 0; index < 8u; index++) {
+    for (uint32_t index = 0; index < 9u; index++) {
         view_categories_data_check_column(test, &view_categories_list_table.columns[index], &expected[index]);
     }
 }
@@ -89,7 +92,7 @@ static void view_categories_data_check_full_row(ctest_t *test, const rows_data *
     CHECK(test, vc_data_cell_eq(data, place, "on_sale", "2"));
     CHECK(test, vc_data_cell_eq(data, place, "retired", "0"));
     CHECK(test, vc_data_cell_eq(data, place, "order", "3"));
-    CHECK(test, vc_data_cell_eq(data, place, "sync", "in the till"));
+    CHECK(test, vc_data_cell_eq(data, place, "sync", "in_the_till"));
     CHECK(test, !vc_data_has_cell(data, place, "why"));
 }
 
@@ -111,10 +114,10 @@ static void view_categories_data_check_sync_row(ctest_t *test, const rows_data *
 static void view_categories_data_full_row_and_sync_words(ctest_t *test) {
     static vc_data_reply reply;
     static const vc_data_sync_expect rows[] = {
-        {"7", "refused by the till", "Duplicate label"},
-        {"9", "refused by the till", "no reason given"},
-        {"new-2", "not in the till yet", NULL},
-        {"new-3", "not in the till yet", NULL},
+        {"7", "refused", "Duplicate label"},
+        {"9", "refused", "no reason given"},
+        {"new-2", "not_yet", NULL},
+        {"new-3", "not_yet", NULL},
         {"20", NULL, NULL},
     };
     rows_place local = {0};

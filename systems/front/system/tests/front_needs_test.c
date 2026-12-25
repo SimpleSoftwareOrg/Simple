@@ -92,6 +92,22 @@ static void t_the_viewer_opens_the_coming_nights_and_nothing_else(ctest_t *test)
     CHECK(test, may_decide(&front_needs, &asking, core_str_from_cstr("calendar.upcoming")).allowed);
 }
 
+static void t_no_read_of_the_blocks_opens_for_the_viewer(ctest_t *test) {
+    static const char *const closed[] = {"calendar.night", "shifts.mine", "club.night", "club.shifts"};
+    static const char *const given[][2] = {{"calendar.night", "night"}, {"shifts.mine", "night"}, {"shifts.mine", "days"}};
+    may_asking asking = {.now_s = 1800000000, .caller = MAY_CALLER_VIEWER};
+    for (uint8_t door = MAY_DOOR_CLAUDE; door <= MAY_DOOR_PAGE; door++) {
+        asking.door = door;
+        for (size_t index = 0; index < sizeof closed / sizeof closed[0]; index++) {
+            const char *opened = may_decide(&front_needs, &asking, core_str_from_cstr(closed[index])).allowed ? closed[index] : "";
+            CHECK_EQ_STR(test, opened, "");
+        }
+        for (size_t index = 0; index < sizeof given / sizeof given[0]; index++) {
+            CHECK(test, !may_argument(&front_needs, &asking, core_str_from_cstr(given[index][0]), core_str_from_cstr(given[index][1])));
+        }
+    }
+}
+
 static void t_no_changing_action_opens_for_the_viewer_even_when_named(ctest_t *test) {
     static const char *names[PINNED_ROWS];
     may_needs all = front_needs;
@@ -235,6 +251,7 @@ CTEST_SUITE("front_needs", {"every_action_of_the_club_has_one_need_and_one_reaso
             {"the_needs_are_sound", t_the_needs_are_sound},
             {"the_needs_are_the_ones_written_here", t_the_needs_are_the_ones_written_here},
             {"the_viewer_opens_the_coming_nights_and_nothing_else", t_the_viewer_opens_the_coming_nights_and_nothing_else},
+            {"no_read_of_the_blocks_opens_for_the_viewer", t_no_read_of_the_blocks_opens_for_the_viewer},
             {"no_changing_action_opens_for_the_viewer_even_when_named", t_no_changing_action_opens_for_the_viewer_even_when_named},
             {"no_need_is_tied_to_a_door_yet", t_no_need_is_tied_to_a_door_yet},
             {"seven_arguments_need_more_than_their_action", t_seven_arguments_need_more_than_their_action},

@@ -21,6 +21,7 @@ typedef struct view_products_data_test_col_spec {
     uint8_t kind;
     uint8_t rank;
     uint8_t class;
+    uint8_t words_of;
 } view_products_data_test_col_spec;
 
 typedef struct view_products_data_test_pair {
@@ -41,15 +42,17 @@ static char data_page_ids[DATA_IDS_CAP][32];
 static const char data_long_name[] = "ДългоИмеДългоИмеДългоИмеДълг";
 
 static const view_products_data_test_col_spec data_expected_cols[] = {
-    {"id", "Number", 1, ROWS_COLUMN_IDENTITY, 3, 1},
-    {"open", "Open", 2, ROWS_COLUMN_LINK, 1, 1},
-    {"name", "Name", 3, ROWS_COLUMN_WORDS, 1, 1},
-    {"price", "Price", 4, ROWS_COLUMN_MONEY, 1, 1},
-    {"groups", "Category", 5, ROWS_COLUMN_WORDS, 2, 1},
-    {"group_id", "Category number", 6, ROWS_COLUMN_IDENTITY, 3, 1},
-    {"sale", "On sale", 7, ROWS_COLUMN_STATE, 1, 1},
-    {"sync", "Till", 8, ROWS_COLUMN_STATE, 2, 1},
-    {"why", "What the till said", 9, ROWS_COLUMN_WORDS, 3, 1},
+    {"id", "Number", 1, ROWS_COLUMN_IDENTITY, 3, 1, 0},
+    {"open", "Open", 2, ROWS_COLUMN_LINK, 1, 1, 0},
+    {"name", "Name", 3, ROWS_COLUMN_WORDS, 1, 1, 0},
+    {"price", "Price", 4, ROWS_COLUMN_MONEY, 1, 1, 0},
+    {"groups", "Category", 5, ROWS_COLUMN_WORDS, 2, 1, 0},
+    {"group_id", "Category number", 6, ROWS_COLUMN_IDENTITY, 3, 1, 0},
+    {"sale", "On sale", 7, ROWS_COLUMN_STATE, 1, 1, 0},
+    {"sale_words", "On sale", 11, ROWS_COLUMN_WORDS, 1, 1, 7},
+    {"sync", "Till", 8, ROWS_COLUMN_STATE, 2, 1, 0},
+    {"sync_words", "Till", 12, ROWS_COLUMN_WORDS, 2, 1, 8},
+    {"why", "What the till said", 9, ROWS_COLUMN_WORDS, 3, 1, 0},
 };
 
 static core_str_t view_products_data_test_identity_cleaner(void *context, uint8_t kind, core_str_t text) {
@@ -120,7 +123,7 @@ static bool view_products_data_test_bytes_hold(const unsigned char *haystack, ui
 static bool view_products_data_test_col_matches(const rows_field *col, const view_products_data_test_col_spec *spec) {
     if (strcmp(col->name, spec->name) != 0 || strcmp(col->label, spec->label) != 0) return false;
     if (col->shape != 4u || col->key != spec->key || col->kind != spec->kind) return false;
-    return col->rank == spec->rank && col->class == spec->class;
+    return col->rank == spec->rank && col->class == spec->class && col->words_of == spec->words_of;
 }
 
 static void view_products_data_test_table_columns(ctest_t *test) {
@@ -128,10 +131,10 @@ static void view_products_data_test_table_columns(ctest_t *test) {
     CHECK(test, rows_table_told(&view_products_list_table));
     CHECK(test, rows_table_ids(&view_products_list_table, 4));
     CHECK_EQ_U64(test, view_products_list_table.shape, 4);
-    CHECK_EQ_U64(test, view_products_list_table.column_count, 9);
+    CHECK_EQ_U64(test, view_products_list_table.column_count, 11);
     CHECK_EQ_U64(test, view_products_list_table.list_count, 0);
     CHECK_EQ_U64(test, view_products_list_table.left_count, 0);
-    for (size_t index = 0; index < 9u; index++) {
+    for (size_t index = 0; index < 11u; index++) {
         CHECK(test, view_products_data_test_col_matches(&view_products_list_table.columns[index], &data_expected_cols[index]));
     }
 }
@@ -139,10 +142,10 @@ static void view_products_data_test_table_columns(ctest_t *test) {
 static void view_products_data_test_full_rows_and_local_id(ctest_t *test) {
     static const view_products_data_test_pair gin[] = {
         {"open", "product:17"}, {"name", "Gin tonic"}, {"price", "6.50"}, {"groups", "Cocktails"}, {"group_id", "5"},
-        {"sale", "on sale"}, {"sync", "in the till"}, {"why", NULL}};
+        {"sale", "on_sale"}, {"sync", "in_the_till"}, {"why", NULL}};
     static const view_products_data_test_pair tonic[] = {
         {"open", "product:new-8"}, {"name", "Тоник"}, {"price", "3.20"}, {"groups", "Soft drinks"}, {"group_id", "9"},
-        {"sale", "on sale"}, {"sync", "not in the till yet"}, {"why", NULL}};
+        {"sale", "on_sale"}, {"sync", "not_yet"}, {"why", NULL}};
     rows_data data;
     CHECK(test, vp_menu() && vp_add_tonic(0) && vp_item(62, 100, VP_SPECIALS, ""));
     CHECK(test, view_products_data_test_open_query("", 0, 0, &data));
@@ -165,10 +168,10 @@ static bool view_products_data_test_seed_states(void) {
 
 static void view_products_data_test_sale_and_sync_states(ctest_t *test) {
     static const struct { const char *item_id; const char *col; const char *val; } checks[] = {
-        {"31", "sale", "not on sale now"}, {"31", "sync", "in the till"}, {"70", "sale", "deleted at the till"},
-        {"70", "sync", NULL}, {"70", "why", NULL}, {"80", "sale", "gone from the till"}, {"80", "sync", NULL},
-        {"22", "sync", "refused by the till"}, {"22", "why", "Item locked"}, {"23", "sync", "refused by the till"},
-        {"23", "why", "no reason given"}, {"new-10", "sync", "not in the till yet"}, {"new-10", "why", NULL}};
+        {"31", "sale", "not_on_sale"}, {"31", "sync", "in_the_till"}, {"70", "sale", "deleted"},
+        {"70", "sync", NULL}, {"70", "why", NULL}, {"80", "sale", "gone"}, {"80", "sync", NULL},
+        {"22", "sync", "refused"}, {"22", "why", "Item locked"}, {"23", "sync", "refused"},
+        {"23", "why", "no reason given"}, {"new-10", "sync", "not_yet"}, {"new-10", "why", NULL}};
     rows_data data;
     CHECK(test, view_products_data_test_seed_states());
     CHECK(test, view_products_data_test_open_query("", 0, 1, &data));

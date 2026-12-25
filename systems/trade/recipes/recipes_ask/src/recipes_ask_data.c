@@ -14,11 +14,44 @@ enum {
     RECIPES_ASK_SUMMARY_BYTES = RECIPES_ASK_SUMMARY_MAX + 1
 };
 
-const char *recipes_ask_data_state(const recipes_book *book, const recipes_item *item, const trade_drain_recipe *recipe) {
-    if (item != NULL && recipes_book_is_stock(book, item)) return "stock item";
-    if (recipe == NULL) return "no recipe yet";
-    if (recipe->count == 0u) return "uses no stock";
-    return "recipe";
+enum {
+    RECIPES_ASK_STATE_STOCK_ITEM = 0,
+    RECIPES_ASK_STATE_NO_RECIPE_YET = 1,
+    RECIPES_ASK_STATE_USES_NO_STOCK = 2,
+    RECIPES_ASK_STATE_RECIPE = 3
+};
+
+typedef struct recipes_ask_state_pair {
+    const char *key;
+    const char *words;
+} recipes_ask_state_pair;
+
+static const recipes_ask_state_pair recipes_ask_state_pairs[] = {
+    [RECIPES_ASK_STATE_STOCK_ITEM] = {"stock_item", "Stock item"},
+    [RECIPES_ASK_STATE_NO_RECIPE_YET] = {"no_recipe_yet", "No recipe yet"},
+    [RECIPES_ASK_STATE_USES_NO_STOCK] = {"uses_no_stock", "Uses no stock"},
+    [RECIPES_ASK_STATE_RECIPE] = {"recipe", "Recipe"},
+};
+
+static uint8_t recipes_ask_data_state_code(const recipes_book *book, const recipes_item *item,
+                                           const trade_drain_recipe *recipe) {
+    if (item != NULL && recipes_book_is_stock(book, item)) return RECIPES_ASK_STATE_STOCK_ITEM;
+    if (recipe == NULL) return RECIPES_ASK_STATE_NO_RECIPE_YET;
+    if (recipe->count == 0u) return RECIPES_ASK_STATE_USES_NO_STOCK;
+    return RECIPES_ASK_STATE_RECIPE;
+}
+
+static const recipes_ask_state_pair *recipes_ask_data_state_pair(uint8_t state) {
+    size_t count = sizeof recipes_ask_state_pairs / sizeof recipes_ask_state_pairs[0];
+    if (state >= count) return &recipes_ask_state_pairs[RECIPES_ASK_STATE_RECIPE];
+    return &recipes_ask_state_pairs[state];
+}
+
+static void recipes_ask_data_put_state(rows *builder, const recipes_book *book, const recipes_item *item,
+                                       const trade_drain_recipe *recipe) {
+    const recipes_ask_state_pair *pair = recipes_ask_data_state_pair(recipes_ask_data_state_code(book, item, recipe));
+    rows_text(builder, RECIPES_ASK_PRODUCT_KEY_STATE, core_str_from_cstr(pair->key));
+    rows_text(builder, RECIPES_ASK_PRODUCT_KEY_STATE_WORDS, core_str_from_cstr(pair->words));
 }
 
 static void recipes_ask_data_id(rows *builder, uint8_t key, uint32_t number) {
@@ -85,7 +118,7 @@ static void recipes_ask_data_product(rows *builder, const recipes_book *book, ui
     recipes_ask_data_id(builder, RECIPES_ASK_PRODUCT_KEY_ID, product);
     recipes_ask_data_item_name(builder, item);
     recipes_ask_data_group(builder, book, item);
-    rows_text(builder, RECIPES_ASK_PRODUCT_KEY_STATE, core_str_from_cstr(recipes_ask_data_state(book, item, recipe)));
+    recipes_ask_data_put_state(builder, book, item, recipe);
     if (item != NULL && recipes_book_is_stock(book, item)) recipes_ask_data_stock(builder, book, product);
     if (with_summary) recipes_ask_data_summary_cell(builder, book, recipe);
 }

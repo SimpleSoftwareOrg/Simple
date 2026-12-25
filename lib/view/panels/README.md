@@ -7,6 +7,7 @@ memory belongs to the caller.
 |---|---|
 | `panels_row` | one ready panel: name, title, function that draws it, the most parts it may have, whether it scrolls itself |
 | `panels_page` | the table (at most 24 rows), the layout text, the standard, the revision, the panels the page knows, room to work in |
+| `panels_frame` | optional: what stands around the dock. The children of `root`, a function that draws them, and how many parts they take from the 440 |
 | `panels_render` | fills a surface of `lib/view/a2ui`. When it fails the surface is empty |
 | `panels_can_take` | says no to a change that adds a panel which is not in the table |
 | `panels_part` and the others | how a panel draws |
@@ -26,6 +27,12 @@ root Column
   apart, so a change there never resets `/dock`.
 - The page's own ids start with an upper-case letter, except `root`. The content of panel `runs` is `runsC`, its other parts are `runsC_...`,
   its data stand below `/runsC`.
+
+## A frame around it
+
+Without a frame `root` holds `Bar` and `Dock`. With one it holds what `children` says; `Bar` and `Dock` must stand somewhere below it. The
+frame is drawn after the page's own parts and before the panels, so its bytes and its storage are counted like theirs. `parts` is the most
+components and drawn parts it can have; the panels get what is left of 440. A fault of the frame ends the render.
 
 ## What the page knows
 
@@ -83,5 +90,5 @@ The application checks each read for the person who looks. An approval is never 
 |---|---|
 | `panels_diff_test` | what a move, also on a full page, a close, a step back, an added panel and a 17th tab send |
 | `panels_limits_test` | each limit at its edge and one over it, long texts, full storage |
-| `panels_page_test` | ids, the List around a content, panels that are not in the table, sides and tiles, a text of 640 bytes, the closed ones, faults of a panel |
+| `panels_page_test` | ids, the List around a content, panels that are not in the table, a frame around the dock, sides and tiles, a text of 640 bytes, the closed ones, faults of a panel |
 | `panels_fuzz` | any text, any sizes: a page inside the limits that can be sent anew |

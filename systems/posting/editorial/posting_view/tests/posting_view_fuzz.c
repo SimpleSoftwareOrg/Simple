@@ -10,9 +10,69 @@ int LLVMFuzzerTestOneInput(const uint8_t *data, size_t size);
 
 static posting_view_bench view_fuzz_bench;
 static bool view_fuzz_ready;
+static posting_view_order view_fuzz_order;
+static char view_fuzz_with_room[2048];
+static char view_fuzz_plain_room[2048];
 
 static void view_fuzz_require(bool holds) {
     if (!holds) abort();
+}
+
+static void view_fuzz_check_spans(const posting_view_buf *buf) {
+    const posting_parts *parts = buf->parts;
+    for (uint32_t first = 1u; first < POSTING_PARTS; first++) {
+        posting_part_span span = parts->spans[first];
+        core_str_t text = posting_view_buf_part_of(buf, (posting_part)first);
+        if (buf->overflow) {
+            view_fuzz_require(text.len == 0u);
+            continue;
+        }
+        if (span.start == 0u && span.end == 0u) continue;
+        view_fuzz_require(span.start <= span.end && span.end <= buf->used);
+        view_fuzz_require(text.len == (size_t)(span.end - span.start));
+        for (uint32_t second = first + 1u; second < POSTING_PARTS; second++) {
+            posting_part_span other = parts->spans[second];
+            if (other.start == 0u && other.end == 0u) continue;
+            view_fuzz_require(span.end <= other.start || other.end <= span.start);
+        }
+    }
+}
+
+static posting_view_facts view_fuzz_wait_facts(void) {
+    return (posting_view_facts){.posts = posting_view_bench_posts(),
+                                .pubs = posting_view_bench_pubs(),
+                                .drafting = posting_view_bench_drafting(),
+                                .alerts = posting_view_bench_alerts(),
+                                .marks = posting_view_bench_marks(),
+                                .content = posting_view_bench_content(),
+                                .follow = posting_view_bench_follow(),
+                                .rules = posting_view_bench_rules(),
+                                .week_batch = posting_view_bench_week_batch(),
+                                .order = &view_fuzz_order,
+                                .now_utc = POSTING_VIEW_BENCH_BASE_US / 1000000};
+}
+
+static void view_fuzz_check_wait_row(const uint8_t *data) {
+    posting_view_facts facts = view_fuzz_wait_facts();
+    posting_order_key item = {.kind = (uint8_t)(data[36] % 3u), .slot = 0u};
+    posting_when_plan plan = {.kind = (uint8_t)(data[37] % 5u),
+                              .has_whole_week = (uint8_t)(data[38] & 1u),
+                              .leaves = {.year = 2027u, .month = 1u, .day = 20u, .hour = 9u, .minute = 0u},
+                              .whole_week = {.year = 2027u, .month = 1u, .day = 19u, .hour = 9u, .minute = 0u}};
+    posting_parts parts = {0};
+    size_t cap = 16u + (size_t)(data[39] % (sizeof view_fuzz_with_room - 16u));
+    posting_view_buf with_buf = {.data = view_fuzz_with_room, .cap = cap, .parts = &parts};
+    posting_view_buf plain_buf = {.data = view_fuzz_plain_room, .cap = cap};
+    memset(&view_fuzz_order, 0, sizeof view_fuzz_order);
+    if (item.kind == POSTING_VIEW_ROW_PUB && (facts.pubs->count == 0u || facts.pubs->records[0].channel == 0u ||
+                                              facts.pubs->records[0].channel > EDITORIAL_CHANNELS_MAX)) return;
+    if (item.kind != POSTING_VIEW_ROW_PUB && (facts.posts->count == 0u || facts.posts->entries[0].channel == 0u ||
+                                              facts.posts->entries[0].channel > EDITORIAL_CHANNELS_MAX)) return;
+    posting_view_fill_wait_row(&facts, &item, &plan, &with_buf);
+    posting_view_fill_wait_row(&facts, &item, &plan, &plain_buf);
+    view_fuzz_require(with_buf.overflow == plain_buf.overflow && with_buf.used == plain_buf.used);
+    view_fuzz_require(memcmp(view_fuzz_with_room, view_fuzz_plain_room, with_buf.used) == 0);
+    view_fuzz_check_spans(&with_buf);
 }
 
 static void view_fuzz_seed_text(uint32_t idx, const uint8_t *data, size_t size) {
@@ -87,6 +147,7 @@ int LLVMFuzzerTestOneInput(const uint8_t *data, size_t size) {
     view_fuzz_build_answer(data, tail_len, &ans);
     status = posting_view_bench_render(&view_fuzz_bench, &ans, data + 40u, tail_len);
     view_fuzz_require(posting_view_bench_records_valid(&view_fuzz_bench));
+    view_fuzz_check_wait_row(data);
     if (status == EVTEST_OK) {
         view_fuzz_require(posting_view_bench_count(&view_fuzz_bench, EDITORIAL_CALL_REPLY) == 1u);
         view_fuzz_require(posting_view_bench_count(&view_fuzz_bench, EDITORIAL_IO_BLOB_PART) <= 1u);

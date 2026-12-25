@@ -17,6 +17,7 @@ be anything (ruling T1): unknown values are refused or ignored, never used as an
 | `house_access_media_get(caller, house_media_ask)` | getting one media item by its scope |
 | `house_access_media_attach(caller, house_media_ask)` | attaching one media item to a case (`into` 1) or a know-how article (`into` 2) |
 | `house_access_knowhow(caller, house_knowhow_ask)` | one `knowhow` action (1 `list` .. 13 `require`) on an article |
+| `house_access_knowhow_opens(caller)` | whether the know-how menu opens for `caller`: calls `house_access_knowhow` for `list` with no article |
 | `house_access_grant_level(case, person, today)` | the caller's live grant level on a case: 0 none, 1 view, 2 contribute |
 | `house_access_grant_slot(case, person)` | where a grant to `person` goes: its existing slot, else the next free, else 16 (full) |
 
@@ -91,7 +92,8 @@ stored (row 9) and a stored count above 16 reads 16. The highest live level of t
 Whatever the caller may not see answers exactly like what does not exist: answer 3 not found. "Refused" is only told
 about a target the caller can already see, or for an action that has no target, so the answer never depends on whether a
 hidden thing exists. The audit outcome keeps the truth for the owners' audit view: refused for a hidden thing that
-exists, not found for a missing or erased one.
+exists, not found for a missing or erased one. `house_access_knowhow_opens` takes only the caller, never an article, a count
+or a list, so its answer cannot reveal that a hidden article exists.
 
 ## Decisions this package made where the design left a choice
 

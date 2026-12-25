@@ -25,7 +25,8 @@ static const char knowhow_get_schema[] =
     "{\"type\":\"object\",\"properties\":{\"article\":{\"type\":\"integer\",\"description\":\"The article number.\"},\"version\":"
     "{\"type\":\"integer\",\"description\":\"An earlier version from get_knowhow_history; the current one when left out.\"},"
     "\"offset\":{\"type\":\"integer\",\"minimum\":0,\"default\":0,\"description\":\"Where the body starts; a long body ends with "
-    "the offset of its next part.\"}},\"required\":[\"article\"],\"additionalProperties\":false}";
+    "the offset of its next part.\"},\"piece\":{\"type\":\"integer\",\"minimum\":0,\"maximum\":4095,\"description\":\"Start at "
+    "this step, heading or paragraph, counted from 0; instead of offset.\"}},\"required\":[\"article\"],\"additionalProperties\":false}";
 
 static const char knowhow_list_schema[] =
     "{\"type\":\"object\",\"properties\":{\"category\":{\"type\":\"integer\",\"minimum\":0,\"maximum\":255},\"tag\":{\"type\":"

@@ -503,7 +503,7 @@ case listed
  \\u000a- status (get_knowhow_status): Whether the know-how base is open and what it has received. No arguments.
  \\u000a- create (create_knowhow_article): Write a new article (staff; owners-only access needs an owner). Arguments: title (required), body, steps, tags, category, access.
  \\u000a- update (update_knowhow_article): Make a new version of an article (owners). Arguments: article (required), title, body, steps, tags, category, access.
- \\u000a- get (get_knowhow_article): Read an article or an earlier version. Arguments: article (required), version, offset.
+ \\u000a- get (get_knowhow_article): Read an article or an earlier version. Arguments: article (required), version, offset, piece.
  \\u000a- list (list_knowhow_articles): The articles, by category, tag or staleness. Arguments: category, tag, stale, archived, to_read, newest, offset.
  \\u000a- search (search_knowhow): Find a text in the articles. Arguments: text (required), offset.
  \\u000a- history (get_knowhow_history): An article's versions and who changed them. Arguments: article (required).
@@ -525,6 +525,7 @@ case listed
  "article":{"type":"integer","description":"update, get, history, check, archive, require, read: The article number. restore. link: The article that links."},
  "version":{"type":"integer","description":"get: An earlier version from get_knowhow_history; the current one when left out. restore: The earlier version whose text becomes the new version. read: The version you read; refused when it is no longer the current one."},
  "offset":{"type":"integer","minimum":0,"default":0,"description":"get: Where the body starts; a long body ends with the offset of its next part. list, search."},
+ "piece":{"type":"integer","minimum":0,"maximum":4095,"description":"get: Start at this step, heading or paragraph, counted from 0; instead of offset."},
  "tag":{"type":"string","description":"list: Only articles with this tag, ignoring the case of A to Z."},
  "stale":{"type":"boolean","default":false,"description":"list: Only the articles not checked for 180 days or more."},
  "archived":{"type":"boolean","description":"list: The archived articles instead of the ones in use. archive: false brings the article back into use."},

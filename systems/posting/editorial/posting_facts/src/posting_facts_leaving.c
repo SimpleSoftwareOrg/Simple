@@ -72,21 +72,10 @@ bool posting_facts_deletion_needs_person(const posting_view_facts *facts, const 
     return posting_facts_held_deletion(facts, rec) != CHANGE_HELD_NOT && !asks_for_nothing(facts, rec);
 }
 
-static void put_leaving_step(posting_view_buf *buf, const posting_view_facts *facts, const publications_record *rec) {
-    if (asks_for_nothing(facts, rec)) {
-        posting_view_buf_cstr(buf, " action=none do=nothing: Simple deletes it by itself after the pause; if it cannot wait, delete it there by hand");
-        return;
-    }
-    posting_view_buf_id(buf, " action=resolve pub_id=", rec->pub_id);
-    posting_view_buf_cstr(buf, " do=delete it there by hand, then call resolve with outcome not_online");
-    if (!goes_by_itself(facts, rec)) return;
-    posting_view_buf_cstr(buf, "; or let the channel run again: then Simple deletes it by itself, and all that waits goes out too");
-}
-
 void posting_facts_put_leaving_wait(posting_view_buf *buf, const posting_view_facts *facts, const publications_record *rec) {
     posting_view_buf_cstr(buf, STILL_ONLINE);
     posting_view_buf_cstr(buf, change_held_words(posting_facts_held_deletion(facts, rec)));
-    put_leaving_step(buf, facts, rec);
+    posting_lines_put_leaving_step(buf, rec->pub_id, asks_for_nothing(facts, rec), goes_by_itself(facts, rec));
 }
 
 void posting_view_put_leaving_alert(posting_view_buf *buf, const posting_view_facts *facts, const publications_record *rec) {
@@ -103,7 +92,7 @@ void posting_view_put_leaving_alert(posting_view_buf *buf, const posting_view_fa
     posting_view_buf_cstr(buf, STILL_ONLINE);
     posting_view_buf_cstr(buf, change_held_words(why));
     posting_alerts_put_times(buf, &row);
-    put_leaving_step(buf, facts, rec);
+    posting_lines_put_leaving_step(buf, rec->pub_id, asks_for_nothing(facts, rec), goes_by_itself(facts, rec));
     posting_names_append_tail(buf, facts, entry, " channel_name=");
     posting_view_buf_raw(buf, "\n", 1u);
 }

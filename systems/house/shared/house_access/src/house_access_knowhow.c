@@ -45,3 +45,8 @@ house_verdict house_access_knowhow(const house_caller *caller, const house_knowh
     if (rule == RULE_STAFF_CREATES) return on_create(caller, ask->article);
     return on_article(caller, ask->article, rule);
 }
+
+bool house_access_knowhow_opens(const house_caller *caller) {
+    house_knowhow_ask ask = {.article = NULL, .action = HOUSE_KNOWHOW_LIST};
+    return house_access_knowhow(caller, &ask).answer == HOUSE_ALLOWED;
+}

@@ -142,7 +142,6 @@ void posting_view_put_alert_reason(posting_view_buf *buf, const posting_view_fac
 void posting_view_put_alert_action(posting_view_buf *buf, const posting_view_facts *facts, const posting_alert_record *record);
 void posting_view_put_failed_why(posting_view_buf *buf, const posting_view_facts *facts, const publications_record *rec);
 const char *posting_view_no_step(const posting_view_facts *facts, const posts_entry *entry);
-void posting_view_put_no_step(posting_view_buf *buf, const char *label, const char *note, const char *end);
 core_str_t posting_facts_typed_number(const posting_view_facts *facts, const uint8_t pub_id[EDITORIAL_ID_BYTES]);
 uint8_t posting_facts_withdrawn_for(const posting_view_facts *facts, const uint8_t post_id[EDITORIAL_ID_BYTES]);
 int64_t posting_facts_wanted_since_us(const posting_view_facts *facts, const uint8_t post_id[EDITORIAL_ID_BYTES]);
