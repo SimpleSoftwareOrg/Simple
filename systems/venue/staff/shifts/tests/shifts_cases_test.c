@@ -107,20 +107,50 @@ static void t_an_event_without_series_shows_its_rows_only(ctest_t *test) {
     CHECK_EQ_U64(test, shifts_bench_code(&shown[2]), 3030 + SHIFTS_ADDED);
 }
 
+static size_t mine_up_to(uint32_t person, int64_t from_utc, int64_t to_utc, size_t cap) {
+    shifts_query query = {.person = person, .from_utc = from_utc, .to_utc = to_utc};
+    return mine_of(&query, cap);
+}
+
+static size_t mine_between(uint32_t person, int64_t from_utc, int64_t to_utc) {
+    return mine_up_to(person, from_utc, to_utc, 4);
+}
+
+static size_t mine_of_events(int64_t from_utc, int64_t to_utc, size_t cap) {
+    shifts_query query = {.person = BENCH_ALEX, .from_utc = INT64_MIN, .to_utc = INT64_MAX, .event_from_utc = from_utc, .event_to_utc = to_utc};
+    return mine_of(&query, cap);
+}
+
 static void t_an_overlap_elsewhere_is_found_for_a_person(ctest_t *test) {
     CHECK(test, shifts_bench_scene());
     CHECK(test, bench_event(4, shifts_bench_start(1) + BENCH_HOUR, shifts_bench_start(1) + 3 * BENCH_HOUR));
     CHECK(test, bench_commit_calendar());
     CHECK(test, bench_row(1, (shifts_place){BENCH_BARMAN, 1}, 0, BENCH_ALEX));
     CHECK(test, bench_row(4, (shifts_place){BENCH_DOOR, 1}, STAFF_ROW_ADDED, BENCH_ALEX));
-    CHECK_EQ_U64(test, mine_of(&(shifts_query){BENCH_ALEX, INT64_MIN, INT64_MAX}, 4), 2);
+    CHECK_EQ_U64(test, mine_between(BENCH_ALEX, INT64_MIN, INT64_MAX), 2);
     CHECK_EQ_U64(test, mine[0].event.identity[15], 1);
     CHECK_EQ_I64(test, mine[0].shift.start_utc, shifts_bench_start(1) - BENCH_HOUR);
     CHECK_EQ_U64(test, mine[1].event.identity[15], 4);
     CHECK_EQ_U64(test, mine[1].shift.position, BENCH_DOOR);
-    CHECK_EQ_U64(test, mine_of(&(shifts_query){BENCH_ALEX, shifts_bench_start(1) + BENCH_HOUR, shifts_bench_start(1) + BENCH_HOUR + 1}, 0), 2);
-    CHECK_EQ_U64(test, mine_of(&(shifts_query){BENCH_ALEX, shifts_bench_start(1) + 3 * BENCH_HOUR, shifts_bench_start(1) + 4 * BENCH_HOUR}, 4), 1);
-    CHECK_EQ_U64(test, mine_of(&(shifts_query){BENCH_SAM, INT64_MIN, INT64_MAX}, 4), 0);
+    CHECK_EQ_U64(test, mine_up_to(BENCH_ALEX, shifts_bench_start(1) + BENCH_HOUR, shifts_bench_start(1) + BENCH_HOUR + 1, 0), 2);
+    CHECK_EQ_U64(test, mine_between(BENCH_ALEX, shifts_bench_start(1) + 3 * BENCH_HOUR, shifts_bench_start(1) + 4 * BENCH_HOUR), 1);
+    CHECK_EQ_U64(test, mine_between(BENCH_SAM, INT64_MIN, INT64_MAX), 0);
+}
+
+static void t_only_the_shifts_of_the_events_that_begin_in_a_span_are_found(ctest_t *test) {
+    CHECK(test, shifts_bench_scene());
+    CHECK(test, bench_event(4, shifts_bench_start(1) + BENCH_HOUR, shifts_bench_start(1) + 3 * BENCH_HOUR));
+    CHECK(test, bench_commit_calendar());
+    CHECK(test, bench_row(1, (shifts_place){BENCH_BARMAN, 1}, 0, BENCH_ALEX));
+    CHECK(test, bench_row(4, (shifts_place){BENCH_DOOR, 1}, STAFF_ROW_ADDED, BENCH_ALEX));
+    CHECK_EQ_U64(test, mine_of_events(shifts_bench_start(1), shifts_bench_start(1) + BENCH_HOUR, 4), 1);
+    CHECK_EQ_U64(test, mine[0].event.identity[15], 1);
+    CHECK_EQ_U64(test, mine_of_events(shifts_bench_start(1) + BENCH_HOUR, shifts_bench_start(1) + BENCH_HOUR + 1, 1), 1);
+    CHECK_EQ_U64(test, mine[0].event.identity[15], 4);
+    CHECK_EQ_U64(test, mine_of_events(shifts_bench_start(1), shifts_bench_start(1) + BENCH_HOUR + 1, 1), 2);
+    CHECK_EQ_U64(test, mine_of_events(shifts_bench_start(1) + 1, shifts_bench_start(1) + BENCH_HOUR, 4), 0);
+    CHECK(test, bench_drop_event(4) && bench_commit_calendar());
+    CHECK_EQ_U64(test, mine_of_events(shifts_bench_start(1), shifts_bench_start(1) + 2 * BENCH_HOUR, 4), 1);
 }
 
 static void t_a_removed_event_becomes_an_orphan_and_comes_back(ctest_t *test) {
@@ -136,7 +166,7 @@ static void t_a_removed_event_becomes_an_orphan_and_comes_back(ctest_t *test) {
     CHECK_EQ_U64(test, shown[0].start_utc == 0, 1);
     CHECK_EQ_U64(test, shown[0].end_utc == 0, 1);
     CHECK_EQ_U64(test, shifts_bench_code(&shown[1]), 3010 + SHIFTS_ADDED);
-    CHECK_EQ_U64(test, mine_of(&(shifts_query){BENCH_SAM, INT64_MIN, INT64_MAX}, 4), 0);
+    CHECK_EQ_U64(test, mine_between(BENCH_SAM, INT64_MIN, INT64_MAX), 0);
     CHECK_EQ_U64(test, bench_event(3, shifts_bench_start(3), shifts_bench_start(3) + 6 * BENCH_HOUR), 1);
     CHECK_EQ_U64(test, bench_link(3, 3), 1);
     CHECK_EQ_U64(test, bench_commit_calendar(), 1);
@@ -217,6 +247,7 @@ static void t_a_set_applies_from_the_second_it_was_set(ctest_t *test) {
 }
 
 CTEST_SUITE("shifts_cases",
+    {"only_the_shifts_of_the_events_that_begin_in_a_span_are_found", t_only_the_shifts_of_the_events_that_begin_in_a_span_are_found},
     {"a_started_event_keeps_its_shifts_when_the_defaults_change",
      t_a_started_event_keeps_its_shifts_when_the_defaults_change},
     {"a_planned_event_keeps_its_people_as_overlay_and_then_as_kept",

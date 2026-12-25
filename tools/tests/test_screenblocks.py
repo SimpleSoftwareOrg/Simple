@@ -125,23 +125,99 @@ class ScreenblocksTest(unittest.TestCase):
         self.assertFalse(os.path.exists(os.path.join(self.club.root, screenblocks.DRAWN.format(1))))
         self.assertFalse(os.path.exists(os.path.join(self.club.root, screenblocks.DRAWN_HEADER)))
 
-    def test_write_after_a_merge_repairs_two_branches_with_a_block_each(self):
+    def two_branches(self):
+        """`maps` is on main with the number 2, `atlas` on the branch checked out here, with the same number."""
         self.written()
         git(self.club.root, "init", "-q", "-b", "main")
         self.commit()
-        for branch, name in (("ours", "atlas"), ("theirs", "maps")):
-            git(self.club.root, "checkout", "-q", "-b", branch, "main")
+        for branch, name in (("own", "atlas"), ("main", "maps")):
+            git(self.club.root, "checkout", "-q", *(["-b"] if branch == "own" else []), branch)
             self.club.block(name)
             self.written()
             self.commit()
-        git(self.club.root, "checkout", "-q", "ours")
+        git(self.club.root, "update-ref", "refs/remotes/origin/main", "main")
+        git(self.club.root, "checkout", "-q", "own")
+
+    def stopped(self, *way):
+        """The merge or rebase stops at the lock; the marks are refused, the way out that is named works, and main keeps its number."""
         with self.assertRaises(subprocess.CalledProcessError):
-            git(self.club.root, "merge", "theirs")
+            git(self.club.root, *way)
         self.assertIn("<<<<<<<", self.club.read(screenblocks.LOCK))
         self.assertEqual(self.club.run("check")[0], 2)
+        self.refused("git checkout origin/main -- " + screenblocks.LOCK + " " + screenblocks.HELD)
+        git(self.club.root, "checkout", "origin/main", "--", screenblocks.LOCK, screenblocks.HELD)
         self.written()
         self.assertTrue(self.club.read(screenblocks.LOCK).endswith("block shelf 2 maps\nblock shelf 3 atlas\n"))
         self.assertEqual(self.club.run("check"), (0, ""))
+
+    def test_after_a_merge_the_number_on_main_stays(self):
+        self.two_branches()
+        self.stopped("merge", "main")
+
+    def test_after_a_rebase_the_number_on_main_stays(self):
+        self.two_branches()
+        self.stopped("rebase", "main")
+
+    def test_a_number_on_main_is_never_given_to_another_name(self):
+        self.two_branches()
+        self.refused("the block 2 is 'maps' on main")
+        self.assertEqual(self.club.run("check")[0], 2)
+        git(self.club.root, "checkout", "-q", "-b", "late", "own~1")
+        self.assertEqual(self.club.run("check"), (0, ""))
+        self.club.block("poems")
+        self.written()
+        self.assertTrue(self.club.read(screenblocks.LOCK).endswith("block shelf 3 poems\n"))
+
+    def test_a_lock_solved_by_hand_that_moves_a_number_of_main_is_refused(self):
+        self.two_branches()
+        self.club.block("maps")
+        for path in (screenblocks.LOCK, screenblocks.HELD):
+            self.club.put(path, self.club.read(path) + "block shelf 3 maps\n")
+        self.refused("the block 'maps' has the number 2 on main")
+
+    def test_marks_of_a_merge_are_refused_without_git_too(self):
+        self.written()
+        lock = self.club.read(screenblocks.LOCK)
+        for marks in ("<<<<<<< HEAD\n", "=======\n", ">>>>>>> main\n"):
+            self.club.put(screenblocks.LOCK, lock + marks)
+            self.refused("take the lock of main, then run write again")
+
+    def test_a_lock_without_its_last_line_end_is_refused(self):
+        self.written()
+        lock = self.club.read(screenblocks.LOCK)
+        for path in (screenblocks.LOCK, screenblocks.HELD):
+            self.club.put(path, lock[:-1])
+        self.refused("the last line has no end")
+
+    def test_words_of_the_wrong_kind_are_refused_in_one_sentence(self):
+        setting = {"key": "rows", "title": "How many", "counts": "books", "first": "5"}
+        source = {"name": "rows", "read": "library.books"}
+        join = {"header": "a/b.h", "fill": "fill_it", "table": "a_table", "name": "one", "read": "a.b"}
+        wrong = [{"settings": [setting | {"key": key}]} for key in ("how far", "x\nblock day 9 evil", "", "Far")]
+        wrong += [{"settings": [setting | more]} for more in ({"choices": [1]}, {"choices": [["a"]]}, {"least": -1}, {"most": 2**32}, {"step": 1.5})]
+        wrong += [{"pages": [["home"]]}, {"pages": [1]}, {"pages": [{}]}, {"need": [["basic"]]}, {"need": [1]}, {"family": "no such"}]
+        wrong += [{"document": TEXT, "weight": weight} for weight in ([1, "2", 1], [1, 2.5, 1], [True, 2, 1], [-1, 2, 1], [1, 2, 381], [1, 2])]
+        wrong += [{"weight": ["x", 1, 1]}, {"weight": [1, 1, 1, 1]}]
+        wrong += [{"sources": [source | more]} for more in ({"also": [1]}, {"rows": 0}, {"rows": 1000}, {"from": [1]}, {"from": [["a", "b", 1]]})]
+        wrong += [{"join": join | more} for more in ({"header": "a b.h"}, {"fill": "x; int y"}, {"table": "1a"}, {"name": "a b"}, {"read": "A"}, {"rows": -1})]
+        wrong += [{"join": join, "sources": [source | {"given": given}]} for given in ([1], [["a"]], [["a", 1]])]
+        for more in wrong:
+            with self.subTest(more=more):
+                self.club.block("books", **more)
+                code, said = self.club.run("write")
+                self.assertEqual((code, said.count("\n")), (2, 1), said)
+                self.assertEqual(self.club.read(screenblocks.LOCK), FAMILIES)
+
+    def test_a_file_nested_too_deep_is_refused_in_one_sentence(self):
+        self.club.put(f"{screenblocks.BLOCKS}/books.json", "[" * 200000)
+        code, said = self.club.run("write")
+        self.assertEqual((code, said.count("\n")), (2, 1))
+
+    def test_a_number_that_stands_twice_is_refused(self):
+        for line in ("block shelf 1 atlas\n", "block shelf 2 books\n"):
+            for path in (screenblocks.LOCK, screenblocks.HELD):
+                self.club.put(path, FAMILIES + "block shelf 1 books\n" + line)
+            self.refused("a number or name that stands twice")
 
     def commit(self):
         git(self.club.root, "add", "-A")
@@ -233,6 +309,15 @@ class ScreenblocksTest(unittest.TestCase):
 
 
 class RepositoryTest(unittest.TestCase):
+    def test_the_numbers_that_were_approved_never_change(self):
+        numbers = {"block": {"tonight": 1, "night_plan": 2, "my_shifts": 3, "coming": 4, "links": 5},
+                   "page": {"tonight": 1, "night": 2, "shifts": 3, "nights": 4, "menu": 101},
+                   "setting": {"days": 101, "rows": 102},
+                   "source": {"calendar.night": 1, "calendar.upcoming": 2, "shifts.mine": 3}}
+        lock = screenblocks.Lock(screenblocks.read_text(REPOSITORY, screenblocks.LOCK))
+        for kind, names in numbers.items():
+            self.assertEqual(lock.numbers[kind] | names, lock.numbers[kind])
+
     def test_the_written_files_of_this_repository_are_those_of_its_sources(self):
         self.assertEqual(Club.run(mock.Mock(root=REPOSITORY), "check"), (0, ""))
 
