@@ -17,6 +17,7 @@ enum {
 };
 
 static const char TALLY_OTHER[] = "other";
+static const char TALLY_VIEWER[] = "viewer";
 
 static bool pagetally_sign_sound(unsigned char code, bool dotted) {
     return (code >= 'a' && code <= 'z') || (code >= '0' && code <= '9') || code == '_' || (dotted && code == '.');
@@ -52,6 +53,7 @@ static core_str_t pagetally_name_text(const pageserve_name *name) {
 static pageserve_name pagetally_page_name(const pageserve *driver, uint32_t index) {
     const pageserve_asks *asks = &driver->config.asks;
     const pageserve_slot *slot = &driver->slots[index];
+    if (pageserve_viewing(slot)) return pagetally_name(core_str_from_cstr(TALLY_VIEWER), false);
     if (slot->phase != PAGESERVE_WORKING || slot->person.standing != PAGESERVE_KNOWN) return pagetally_name(core_str_from_cstr(TALLY_OTHER), false);
     return pagetally_name(asks->page_name(asks->context), false);
 }
@@ -171,6 +173,16 @@ void pageserve_tally_roll(pageserve *driver, int64_t now_utc) {
     driver->night.number = night;
 }
 
+void pageserve_tally_viewer(pageserve *driver) {
+    core_buf_t line;
+    driver->hour.viewed++;
+    pagetally_open(driver, &line);
+    pagetally_hour_name(driver, &line, TALLY_VIEWER);
+    pagetally_text(&line, "look ");
+    core_buf_put_u64(&line, driver->hour.viewed);
+    pagetally_say(driver, &line);
+}
+
 void pageserve_tally_refused(pageserve *driver, uint16_t status) {
     driver->hour.others++;
     if (status == PAGESERVE_TOO_MANY) driver->hour.limited++;
@@ -236,6 +248,7 @@ static void pagetally_slowest(pageserve *driver, const pageserve_name *name, uin
 void pageserve_tally_done(pageserve *driver, uint32_t index) {
     const pageserve_slot *slot = &driver->slots[index];
     pageserve_name name = pagetally_page_name(driver, index);
+    if (pageserve_viewing(slot)) return;
     pagetally_page(&driver->hour, &name);
     pagetally_slowest(driver, &name, slot->work_ms);
     pagetally_night(&driver->night, slot);
@@ -243,7 +256,7 @@ void pageserve_tally_done(pageserve *driver, uint32_t index) {
 
 void pageserve_tally_failed(pageserve *driver, uint32_t index) {
     pageserve_name name = pagetally_page_name(driver, index);
-    pagetally_page(&driver->hour, &name);
+    if (!pageserve_viewing(&driver->slots[index])) pagetally_page(&driver->hour, &name);
     driver->hour.failed++;
 }
 

@@ -25,7 +25,8 @@ typedef enum pageserve_route {
     PAGESERVE_ROUTE_SHELL,
     PAGESERVE_ROUTE_SIGNED_IN,
     PAGESERVE_ROUTE_FILE,
-    PAGESERVE_ROUTE_LOOK
+    PAGESERVE_ROUTE_LOOK,
+    PAGESERVE_ROUTES
 } pageserve_route;
 
 typedef struct pageserve_place {
@@ -59,7 +60,11 @@ __attribute__((warn_unused_result)) bool pageserve_target_read(webhead_bytes que
 
 __attribute__((warn_unused_result)) bool pageserve_rate_take(pageserve *driver, uint32_t number, pageserve_kind kind);
 
+bool pageserve_viewing(const pageserve_slot *slot);
+__attribute__((warn_unused_result)) uint16_t pageserve_viewer_status(pageserve *driver, pageserve_slot *slot, pageserve_route route, uint16_t status);
+
 void pageserve_tally_roll(pageserve *driver, int64_t now_utc);
+void pageserve_tally_viewer(pageserve *driver);
 void pageserve_tally_refused(pageserve *driver, uint16_t status);
 void pageserve_tally_troubles(pageserve *driver, const pageserve_target *target);
 void pageserve_tally_done(pageserve *driver, uint32_t index);
