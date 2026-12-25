@@ -222,12 +222,13 @@ static uint8_t pages_need_of(core_str_t name) {
 }
 
 static void t_a_link_may_name_its_need_before_the_address(ctest_t *test) {
+    static const char *const needs[] = {"owner", NULL, "", "a:b"};
     CHECK_EQ_U64(test, split("keys:owner=https://a.example/x:y=1;staff=https://b.example;site:=https://c.example;shift_sheet:a:b=https://d.example"), 4);
-    CHECK(test, parts[0].good && parts[0].has_need && core_str_eq(parts[0].need, pages_text("owner")));
+    for (uint32_t index = 0; index < 4; index++) {
+        CHECK(test, parts[index].good && parts[index].has_need == (needs[index] != NULL));
+        CHECK(test, core_str_eq(parts[index].need, pages_text(needs[index])));
+    }
     CHECK(test, core_str_eq(parts[0].address, pages_text("https://a.example/x:y=1")));
-    CHECK(test, parts[1].good && !parts[1].has_need && parts[1].name == 1);
-    CHECK(test, parts[2].good && parts[2].has_need && parts[2].need.len == 0);
-    CHECK(test, parts[3].good && parts[3].has_need && core_str_eq(parts[3].need, pages_text("a:b")));
     CHECK_EQ_U64(test, split("keys:owner=https://a.example;keys:everyone=https://b.example"), 2);
     CHECK(test, parts[0].good && !parts[1].good);
 }

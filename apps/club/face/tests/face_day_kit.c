@@ -143,7 +143,8 @@ face_day_kit *face_day_kit_begin(const char *block) {
 
 void face_day_kit_all_links(face_day_kit *kit) {
     for (uint32_t index = 0; index < club_documents.link_count; index++) {
-        kit->links[index] = (blockpage_link){.name = core_str_from_cstr(club_documents.links[index]), .address = core_str_from_cstr("https://club.example/outside")};
+        kit->links[index] = (blockpage_link){.name = core_str_from_cstr(club_documents.links[index]),
+                                             .address = core_str_from_cstr("https://club.example/outside")};
     }
     kit->link_count = club_documents.link_count;
 }

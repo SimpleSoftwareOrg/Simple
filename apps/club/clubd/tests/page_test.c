@@ -58,11 +58,13 @@ static void t_the_club_page_is_served_whole(ctest_t *test) {
 
 static void t_the_new_pages_are_served_whole_with_the_same_shell(ctest_t *test) {
     CHECK(test, clubd_app_page.switched == &clubd_blocks_page && clubd_blocks_page.switched == NULL);
-    CHECK(test, clubd_blocks_page.shell.bytes == clubd_club_page && clubd_blocks_page.shell.len == clubd_club_page_len);
-    CHECK_EQ_U64(test, clubd_blocks_page.file_count, 2);
-    CHECK(test, clubd_blocks_page.files[0].bytes == clubd_club_script && clubd_blocks_page.files[0].len == clubd_club_script_len);
-    CHECK(test, clubd_blocks_page.files[1].bytes == clubd_club_style_wide && clubd_blocks_page.files[1].len == clubd_club_style_wide_len);
     CHECK(test, clubd_blocks_page.asks.places == PAGESERVE_CONNECTIONS && clubd_blocks_page.viewers);
+    CHECK(test, clubd_blocks_page.shell.bytes == clubd_club_page);
+    CHECK_EQ_U64(test, clubd_blocks_page.shell.len, clubd_club_page_len);
+    CHECK_EQ_U64(test, clubd_blocks_page.file_count, 2);
+    CHECK(test, clubd_blocks_page.files[0].bytes == clubd_club_script && clubd_blocks_page.files[1].bytes == clubd_club_style_wide);
+    CHECK_EQ_U64(test, clubd_blocks_page.files[0].len, clubd_club_script_len);
+    CHECK_EQ_U64(test, clubd_blocks_page.files[1].len, clubd_club_style_wide_len);
 }
 
 static void page_style_lines(ctest_t *test, core_str_t line, core_str_t other) {

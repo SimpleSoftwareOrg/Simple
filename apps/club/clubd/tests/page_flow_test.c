@@ -12,7 +12,7 @@ enum { FLOW_PHONES = 8, FLOW_CALLS = 100, FLOW_LOOKS = 200, FLOW_CALM_MS = 5200 
 
 typedef struct flow_browser {
     const char *token;
-    char at[FLOW_HELD][FLOW_WORD_BYTES];
+    char shown[FLOW_HELD][FLOW_WORD_BYTES];
     char holds[FLOW_HELD][FLOW_HOLDS_BYTES];
     char how[FLOW_WORD_BYTES];
     uint32_t held;
@@ -48,7 +48,7 @@ static bool flow_hold(flow_browser *browser, uint32_t place, const char *address
     if (!flow_word("\"weight\":[", "]", weight, sizeof weight)) return false;
     for (char *comma = strchr(weight, ','); comma != NULL; comma = strchr(comma, ',')) *comma = '.';
     (void)snprintf(browser->holds[place], FLOW_HOLDS_BYTES, "%s.%s.%s", surface, stamp, weight);
-    (void)snprintf(browser->at[place], FLOW_WORD_BYTES, "%s", address);
+    (void)snprintf(browser->shown[place], FLOW_WORD_BYTES, "%s", address);
     browser->held = place + 1u;
     return true;
 }
@@ -60,7 +60,7 @@ static bool flow_asked(flow_browser *browser, const char *address) {
     if (browser->held == 0) {
         written = snprintf(target, sizeof target, "/look?at=%s&wide=412&line=38", address);
     } else {
-        written = snprintf(target, sizeof target, "/look?at=%s&from=%s&holds=%s%s%s&wide=412&line=38", address, browser->at[top], browser->holds[0],
+        written = snprintf(target, sizeof target, "/look?at=%s&from=%s&holds=%s%s%s&wide=412&line=38", address, browser->shown[top], browser->holds[0],
                            browser->held > 1 ? "," : "", browser->held > 1 ? browser->holds[1] : "");
     }
     return written > 0 && (size_t)written < sizeof target && page_kit_get(target, browser->token) == 200;
@@ -77,7 +77,12 @@ static const char *flow_go(flow_browser *browser, const char *address) {
 static const char *flow_back(flow_browser *browser) {
     if (browser->held < 2) return "nothing below";
     browser->held = 1;
-    return flow_go(browser, browser->at[0]);
+    return flow_go(browser, browser->shown[0]);
+}
+
+static const char *flow_missing(const char *text, const char *other) {
+    if (!page_kit_says(text)) return text;
+    return page_kit_says(other) ? "" : other;
 }
 
 static flow_browser *flow_new(const char *token) {
@@ -90,33 +95,37 @@ static void t_a_worker_walks_through_the_pages_and_back(ctest_t *test) {
     flow_browser *phone = flow_new("page02");
     CHECK(test, flow_ready(""));
     CHECK_EQ_U64(test, page_kit_get("/", "page02"), 200);
-    CHECK(test, page_kit_says("/club.js\""));
+    CHECK_EQ_STR(test, flow_missing("/club.js\"", ""), "");
     CHECK_EQ_STR(test, flow_go(phone, "/"), "new");
-    CHECK(test, page_kit_says("Masks and Mirrors") && page_kit_says("Signed in as Bar Example"));
-    CHECK(test, page_kit_says("\"_go./nights\"") && page_kit_says("\"/night/2027-01-16\""));
+    CHECK_EQ_STR(test, flow_missing("Masks and Mirrors", "Signed in as Bar Example"), "");
+    CHECK_EQ_STR(test, flow_missing("\"_go./nights\"", "\"/night/2027-01-16\""), "");
     CHECK_EQ_STR(test, flow_go(phone, "/nights"), "new");
-    CHECK(test, page_kit_says("Red Thread") && page_kit_says("\"/night/2027-01-16\""));
+    CHECK_EQ_STR(test, flow_missing("Red Thread", "\"/night/2027-01-16\""), "");
     CHECK_EQ_STR(test, flow_go(phone, "/night/2027-01-16"), "over");
-    CHECK(test, page_kit_says("Saturday 16 January") && page_kit_says("Velvet Saturday"));
+    CHECK_EQ_STR(test, flow_missing("Saturday 16 January", "Velvet Saturday"), "");
     CHECK_EQ_STR(test, flow_go(phone, "/night/2027-01-16"), "stay");
     CHECK_EQ_STR(test, flow_back(phone), "stay");
     CHECK(test, page_kit_says("Red Thread") && !page_kit_says("createSurface"));
     CHECK_EQ_STR(test, flow_go(phone, "/"), "new");
-    CHECK(test, page_kit_says("Masks and Mirrors"));
+    CHECK_EQ_STR(test, flow_missing("Masks and Mirrors", ""), "");
     CHECK(test, clubd_kit_stopped());
+}
+
+static void flow_check_refused(ctest_t *test, const char *address) {
+    static const char *const refused[] = {"caller02", "wrong_audience", "page_expired", "page_other_key", NULL};
+    for (size_t token = 0; token < sizeof refused / sizeof refused[0]; token++) {
+        CHECK(test, !flow_asked(flow_new(refused[token]), address));
+        CHECK_EQ_STR(test, page_kit_reply, "{}");
+    }
 }
 
 static void t_who_is_not_known_walks_nowhere(ctest_t *test) {
     static const char *const pages[] = {"/", "/nights", "/night/2027-01-16", "/shifts", "/menu"};
-    static const char *const refused[] = {"caller02", "wrong_audience", "page_expired", "page_other_key", NULL};
     CHECK(test, flow_ready(""));
     for (size_t index = 0; index < sizeof pages / sizeof pages[0]; index++) {
         CHECK(test, flow_asked(flow_new("page06"), pages[index]) && page_kit_says("not known here") && !page_kit_says("Masks and Mirrors"));
         CHECK(test, flow_asked(flow_new("page05"), pages[index]) && page_kit_says("not known here") && !page_kit_says("Masks and Mirrors"));
-        for (size_t token = 0; token < sizeof refused / sizeof refused[0]; token++) {
-            CHECK(test, !flow_asked(flow_new(refused[token]), pages[index]));
-            CHECK_EQ_STR(test, page_kit_reply, "{}");
-        }
+        flow_check_refused(test, pages[index]);
     }
     CHECK_EQ_U64(test, page_kit_people_known(), 5);
 }
