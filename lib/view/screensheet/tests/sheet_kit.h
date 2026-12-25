@@ -14,6 +14,8 @@ typedef struct sheet_kit_page {
 
 typedef struct sheet_kit_try {
     const char *compiled;
+    const char *club;
+    const char *without;
     const char *present;
     const char *before;
     const char *instruction;

@@ -72,7 +72,8 @@ name of its `order`. Renames and rights are not here.
 
 `move`, `add`, `close`, `set`, `size`, `title`, `undo`, `standard`. The words `new`, `drop`, `adopt` and those of lists belong to the
 caller and are refused. The caller has already looked whether the person may see the named blocks: this module knows no rights, and its
-sentences never list blocks. `present` that cannot be read counts as empty.
+sentences never list blocks. `present` that cannot be read, or is longer than `sheet_max`, is never taken for empty: every change is
+refused with reason 42, and only `undo` and `standard` work.
 
 - `undo` gives `before` back byte for byte, whatever it holds. `standard` gives the empty sheet.
 - A block with `needs_place` and a list of pages stands only on these pages; every other block stands anywhere.
@@ -85,7 +86,7 @@ Refused before anything is given back:
 | the page's `most` blocks, at most 40 (`order`) | 14 |
 | 40 `closed`, 12 `added`, 32 `set`, 40 `size` | 44, 45, 46, 47 |
 | `sheet_max` bytes, never over 4,096 | 17 |
-| the room for unknown lines (only `undo` and `standard` work then) | 42 |
+| what can be read, or the room for unknown lines (only `undo` and `standard` work then) | 42 |
 
 A page is judged after the instruction: a page that a release has brought over its `most` takes `close`
 always, and any other change only when it fits again.

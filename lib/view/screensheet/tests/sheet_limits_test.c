@@ -156,6 +156,37 @@ static void t_lines_of_a_newer_version_stay_and_more_than_fit_stop_a_change(ctes
     CHECK_EQ_STR(test, sheet_kit_text(), "glow b");
 }
 
+static void limit_only_ways_back(ctest_t *test, sheet_kit_try how) {
+    static const char *const changes[] = {"close a", "add x", "set a rows 5", "size a half", "move a top .", "set . order standard", "set b rows standard"};
+    for (size_t index = 0; index < sizeof changes / sizeof changes[0]; index++) {
+        how.instruction = changes[index];
+        CHECK_EQ_U64(test, sheet_kit_apply(&how), SCREENREASON_NEWER);
+        CHECK_EQ_STR(test, sheet_kit_text(), "");
+    }
+    how.instruction = "undo";
+    how.before = "closed b";
+    CHECK_EQ_U64(test, sheet_kit_apply(&how), 0);
+    CHECK_EQ_STR(test, sheet_kit_text(), "closed b");
+    how.instruction = "standard";
+    CHECK_EQ_U64(test, sheet_kit_apply(&how), how.is_own_page ? SCREENREASON_EMPTY : 0);
+    CHECK_EQ_STR(test, sheet_kit_text(), "");
+}
+
+static void t_a_sheet_that_cannot_be_read_is_never_taken_for_empty(ctest_t *test) {
+    static const char *const bad[] = {"order b a;size b quarter", "order b  a", "order b a;closed a", "closed b;closed c", "later b;;closed b"};
+    for (size_t index = 0; index < sizeof bad / sizeof bad[0]; index++) {
+        limit_only_ways_back(test, (sheet_kit_try){.compiled = "a b", .present = bad[index]});
+        limit_only_ways_back(test, (sheet_kit_try){.is_own_page = true, .present = bad[index]});
+    }
+}
+
+static void t_a_sheet_over_the_byte_limit_is_never_taken_for_empty(ctest_t *test) {
+    sheet_kit_try how = {.compiled = "a b", .present = "order b a;later xxxxx", .instruction = "size a half", .sheet_max = 33};
+    CHECK_EQ_U64(test, sheet_kit_apply(&how), 0);
+    how.sheet_max = 20;
+    limit_only_ways_back(test, how);
+}
+
 CTEST_SUITE("screensheet_limits",
     { "40_closed_blocks_are_kept_and_41_refused", t_40_closed_blocks_are_kept_and_41_refused },
     { "12_added_blocks_are_kept_and_13_refused", t_12_added_blocks_are_kept_and_13_refused },
@@ -167,4 +198,6 @@ CTEST_SUITE("screensheet_limits",
     { "undo_gives_any_text_back_that_fits", t_undo_gives_any_text_back_that_fits },
     { "a_sheet_of_1024_bytes_is_kept_and_1025_refused", t_a_sheet_of_1024_bytes_is_kept_and_1025_refused },
     { "the_setting_goes_up_to_4096_bytes", t_the_setting_goes_up_to_4096_bytes },
-    { "lines_of_a_newer_version_stay_and_more_than_fit_stop_a_change", t_lines_of_a_newer_version_stay_and_more_than_fit_stop_a_change })
+    { "lines_of_a_newer_version_stay_and_more_than_fit_stop_a_change", t_lines_of_a_newer_version_stay_and_more_than_fit_stop_a_change },
+    { "a_sheet_that_cannot_be_read_is_never_taken_for_empty", t_a_sheet_that_cannot_be_read_is_never_taken_for_empty },
+    { "a_sheet_over_the_byte_limit_is_never_taken_for_empty", t_a_sheet_over_the_byte_limit_is_never_taken_for_empty })

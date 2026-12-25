@@ -108,11 +108,11 @@ uint16_t sheet_kit_apply(const sheet_kit_try *how) {
     static const screenline_limits limits = {96, 16, 1552, 0};
     core_buf_t text;
     core_buf_t said;
-    screenblock_table table = kit_table(NULL);
+    screenblock_table table = kit_table(how->without);
     screenblock_page row = {.name = "tonight", .sheet = kit_compiled(how->compiled), .most = how->most == 0 ? 12 : how->most};
     core_str_t before = core_str_from_cstr(how->before == NULL ? "" : how->before);
     screensheet_asked asked = {.blocks = &table, .page = &row, .limits = &limits, .before = how->before == NULL ? NULL : &before};
-    asked.club = how->is_own_page ? NULL : kit_read(&g_kit_club, "", 0);
+    asked.club = how->is_own_page ? NULL : kit_read(&g_kit_club, how->club == NULL ? "" : how->club, 0);
     asked.present = core_str_from_cstr(kit_lines(how->present, 1));
     asked.sheet_max = how->sheet_max == 0 ? 1024 : how->sheet_max;
     (void)core_buf_init(&g_kit_room.sheet.kept, g_kit_kept[2], how->kept_room == 0 ? SHEET_KIT_TEXT : how->kept_room);

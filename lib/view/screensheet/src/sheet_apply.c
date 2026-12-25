@@ -59,8 +59,8 @@ uint16_t screensheet_settle(screensheet_work *work) {
 
 static uint16_t screensheet_change(screensheet_work *work) {
     screensheet *sheet = &work->room->sheet;
-    (void)screensheet_read(sheet, work->asked->present, screensheet_longest(work->asked));
-    if (sheet->kept_over != 0) return SCREENREASON_NEWER;
+    bool is_read = screensheet_read(sheet, work->asked->present, screensheet_longest(work->asked));
+    if (!is_read || sheet->kept_over != 0) return SCREENREASON_NEWER;
     if (work->line->word < SCREENLINE_MOVE || work->line->word > SCREENLINE_TITLE) {
         return SCREENREASON_WORD;
     }
