@@ -105,6 +105,12 @@ static void t_sealed_but_unknown(ctest_t *test) {
     }
 }
 
+static void t_unknown_sort_without_a_mark(ctest_t *test) {
+    static const uint8_t unknown[] = {0, 3, UINT8_MAX};
+    usemark_wish taps = usemark_kit_wish_for_taps();
+    for (size_t index = 0; index < sizeof unknown; index++) resealed(test, &taps, SORT_PLACE, unknown[index]);
+}
+
 static void t_sealed_taps_with_a_mark(ctest_t *test) {
     usemark_wish taps = usemark_kit_wish_for_taps();
     for (size_t place = 0; place < USEMARK_MARK_BYTES; place++) resealed(test, &taps, MARK_PLACE + place, 1);
@@ -115,4 +121,5 @@ CTEST_SUITE("usemark_open", {"r14_a_changed_ticket_does_not_open", t_changed_tic
             {"a_ticket_has_exactly_80_signs", t_length}, {"other_signs_do_not_open", t_signs},
             {"capital_letters_do_not_open", t_capital_letters},
             {"sealed_but_unknown_fields_do_not_open", t_sealed_but_unknown},
+            {"an_unknown_sort_with_a_mark_of_zeros_does_not_open", t_unknown_sort_without_a_mark},
             {"sealed_taps_with_a_mark_do_not_open", t_sealed_taps_with_a_mark})

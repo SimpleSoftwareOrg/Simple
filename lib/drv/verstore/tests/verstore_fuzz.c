@@ -86,6 +86,17 @@ static void check(void) {
     require(verbench_lines(&bench, " change done 7 ") == bench.store.book.number);
 }
 
+static void any_loss(core_str_t bytes) {
+    verstore_rc wanted;
+    require(verbench_open(&bench) && verbench_write(&bench, "journal", bytes));
+    require(verbench_again(&bench) ? bench.store.noted == 0u : !bench.store.ready);
+    require(verbench_open(&bench) && verbench_forge(&bench, bytes));
+    if (!verbench_again(&bench)) return;
+    require(verstore_text(&bench.store).len <= bytes.len && verbench_put(&bench, 0) == VERSTORE_OK);
+    wanted = bench.store.book.number > 1u ? VERSTORE_DAMAGED_JOURNAL : VERSTORE_OK;
+    require(verbench_change(&bench, 0, 1) == wanted);
+}
+
 static void any_file(const uint8_t *data, size_t size) {
     const core_str_t bytes = {(const char *)data, size};
     if (size > VERSTORE_FILE_BYTES - 2u * SHA256_BYTES - 1u) return;
@@ -93,10 +104,7 @@ static void any_file(const uint8_t *data, size_t size) {
     require(verbench_write(&bench, "journal", bytes));
     require(verbench_again(&bench) ? verbench_starts(&bench, 0) : !bench.store.ready);
     (void)verbench_change(&bench, 0, 2);
-    require(verbench_open(&bench) && verbench_forge(&bench, bytes));
-    if (!verbench_again(&bench)) return;
-    require(verstore_text(&bench.store).len <= size && verbench_put(&bench, 0) == VERSTORE_OK);
-    require(bench.store.book.number == UINT64_MAX || verbench_change(&bench, 0, 1) == VERSTORE_OK);
+    any_loss(bytes);
 }
 
 static void any_story(const uint8_t *data, size_t size) {

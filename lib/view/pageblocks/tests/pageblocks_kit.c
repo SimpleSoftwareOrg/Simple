@@ -229,6 +229,7 @@ bool blocks_kit_start(blocks_kit *kit) {
     kit->steps = 0;
     kit->most_calls = 0;
     kit->waits = 0;
+    kit->cut = false;
     return look != NULL && pageblocks_begin(look, &kit->ask, &kit->asks);
 }
 
@@ -242,6 +243,7 @@ pageblocks_turn blocks_kit_step(blocks_kit *kit) {
     uint32_t before = kit_calls(kit);
     pageblocks_turn turn = pageblocks_step(&kit_blocks, &kit->lines);
     uint32_t calls = kit_calls(kit) - before;
+    kit->cut = kit->cut || kit_blocks.slots[0].cut;
     if (calls > kit->most_calls) kit->most_calls = calls;
     if (turn == PAGEBLOCKS_WAITS) {
         kit->waits++;

@@ -38,6 +38,8 @@ c_test(name = "guardfiles_lines_test", srcs = ["tests/guardfiles_lines_test.c"],
 
 c_test(name = "guardfiles_list_test", srcs = ["tests/guardfiles_list_test.c"], deps = [":guardfiles_kit"])
 
+c_test(name = "guardfiles_looser_test", srcs = ["tests/guardfiles_looser_test.c"], deps = [":guardfiles_kit"])
+
 c_test(
     name = "guardfiles_real_test",
     srcs = ["tests/guardfiles_real_test.c"],

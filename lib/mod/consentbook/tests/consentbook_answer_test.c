@@ -98,8 +98,9 @@ static consentbook_view view;
 
 static void look(const consentbook_person *person, uint8_t text) {
     const consentbook_settings settings = consentbook_bench_settings(CONSENTBOOK_ASK, text);
+    const consentbook_reading from = {.settings = &settings, .book = consentbook_bench_book()};
     memset(&view, SECOND, sizeof view);
-    consentbook_look(&settings, consentbook_bench_book(), person, &view);
+    consentbook_look(&from, person, &view);
 }
 
 static void answer_twice(ctest_t *test) {

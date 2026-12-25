@@ -55,7 +55,9 @@ source.
 
 - **A block** has `name`, `title` (40 bytes), `says` (80 bytes), `family`, `need` (`["basic"]`, `["own"]`, `["owner"]`, or up to three such as
   `"stock 1"`, with `"any": true` when one is enough), `pages`, `needs_place`, `self_titled`, `quiet`, `settings`, `sources`; with a document
-  also `document` (its parts), `weight` (parts, kept bytes, drawn parts), and `join` when several reads become one list.
+  also `document` (its parts), `weight` (parts, kept bytes, drawn parts), and `join` when several reads become one list. A source of a joined block takes
+  its values by `given` (`[["days", "days"]]`: argument, name of the value), any other one by `arguments`; the document of a joined block sees one
+  source, `name` and `read` of `join`.
 - **A setting** has `key`, `title`, `counts` (the counted things: "nights"), `first`, and `least`, `most`, `step`, or `choices`, or `read`.
 - **A source** has `name`, `read`, and when needed `arguments`, `rows`, `from` (argument, source, column), `also`, `only`. The row of a read `a.b` is
   `club_look_a_b` in `looks.h`.
@@ -68,8 +70,8 @@ source.
   shared by all blocks and belong to the family `screens`.
 - **Two branches with a block each:** the lock and the written files stop the merge, or the rebase. Take the lock of `main`,
   `git checkout origin/main -- apps/club/face/screens.list apps/club/face/tests/screens.list.held`, run `write`, which gives your block the next
-  number, and commit. The tool refuses a lock with the marks of a merge, and one in which a number of `origin/main` has moved or stands for
-  another name; without git it has only the held copy to compare with.
+  number, and commit. The tool refuses a lock with the marks of a merge, one in which a number of `origin/main` has moved or stands for
+  another name, and one without a line that the branch took over from `main`; without git it has only the held copy to compare with.
 
 ## What the test sees, and what it does not
 
@@ -98,3 +100,30 @@ it is, what a second press would do, the read with the state before, and for a g
 - `club_deeds_exact` names the actions that must send the exact ids of the thing on the page.
 
 `deeds_all_test` compares the rows with the actions Front declares and judges them with `face_deeds_check`.
+
+## The reads of a day (`looks.h`, `face_collect_day.h`)
+
+`calendar.c` and `shifts.c` hold the row of each read a page may show (`face_look`, see `lib/view/face`). `face_collect_day` runs one of them over the
+states the caller hands in by name; it looks only, and keeps nothing. No right is decided here: that is done before a read is asked.
+
+| Read | Arguments of a page | Means |
+|---|---|---|
+| `calendar.night` | `night`, required | the night of that day |
+| `calendar.upcoming` | `limit` 1 to 50 | at most so many rows, never more than the page asks for |
+| | `later` 0 or 1 | 0: from the day shown as tonight on; 1: only the days after it; left out: all, also a party that began before and still runs |
+| `shifts.mine` | `night` | the shifts of that one night |
+| | `days` 1 to 62 | so many nights from the one shown as tonight, and first a shift that still runs since the night before |
+| | neither | from now on, without words about what still runs |
+
+`later`, `night` and `days` are for pages only: no action takes them.
+
+`tonight_drawn` says that the page shows tonight in full. Then `days` counts from the next night, and before it stands only what the block of tonight
+does not tell: a shift that is not over and whose event was removed, or began the night before and does not take place or has ended.
+
+Two of these answers are joined before they are drawn. `night/` makes one night of the calendar and the own shifts (`club.night`). `mine/` puts each own
+shift into one of two lists (`club.shifts`): `open` when its event has a night to lead to, `gone` when the event was removed. Only a row of `open` has a
+button and an arrow.
+
+False, and so "could not be read just now": a state that is missing or has another size, also the texts of the events; an argument of the wrong kind or
+outside its limits; `night` together with `days`; nobody who asks; an answer without room. `shifts.mine` always gets the place to look for shifts that
+overlap, so its note is never missing without a word. Only `calendar.upcoming` goes on after a row; the others say `gone`.

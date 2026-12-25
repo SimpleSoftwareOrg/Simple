@@ -35,6 +35,14 @@ static void t_two_disks_are_added(ctest_t *test) {
     expect_disk(test, report_of("259:0 rbytes=4096 wbytes=8192 rios=1 wios=2\n259:7 rbytes=1024 wbytes=0 rios=5 wios=0\n"), 8, 13);
 }
 
+static void t_disks_with_the_same_second_number_are_two(ctest_t *test) {
+    boxusekit_fresh();
+    boxusekit_put("/sys/dev/block/8:0/device/uevent", "");
+    boxusekit_put_group("io.stat", "259:0 rbytes=1024 wbytes=0 rios=1 wios=0\n8:0 rbytes=4096 wbytes=0 rios=10 wios=0\n");
+    CHECK(test, boxusekit_begin() != NULL);
+    expect_disk(test, report_of("259:0 rbytes=2048 wbytes=0 rios=3 wios=0\n8:0 rbytes=7168 wbytes=0 rios=15 wios=0\n"), 7, 4);
+}
+
 static void t_a_box_that_never_touched_a_disk_used_none(ctest_t *test) {
     boxusekit_fresh();
     CHECK(test, boxusekit_begin() != NULL);
@@ -103,6 +111,7 @@ static void t_more_disks_than_there_is_room_for_are_unknown(ctest_t *test) {
 CTEST_SUITE("boxuse_disk",
             {"two_layers_of_one_disk_count_once", t_two_layers_of_one_disk_count_once},
             {"two_disks_are_added", t_two_disks_are_added},
+            {"disks_with_the_same_second_number_are_two", t_disks_with_the_same_second_number_are_two},
             {"a_box_that_never_touched_a_disk_used_none", t_a_box_that_never_touched_a_disk_used_none},
             {"a_device_that_cannot_be_judged_is_unknown", t_a_device_that_cannot_be_judged_is_unknown},
             {"a_disk_that_went_away_is_unknown", t_a_disk_that_went_away_is_unknown},

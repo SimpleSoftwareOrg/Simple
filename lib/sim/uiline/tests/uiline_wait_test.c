@@ -2,7 +2,7 @@
 #include "lib/sim/hostsim/hostsim_unix.h"
 #include "lib/sim/uiline/tests/uiline_kit.h"
 
-enum { TIMEOUT_MS = 40, OTHER_CONNS = 2 };
+enum { TIMEOUT_MS = 40, OTHER_CONNS = 2, SECOND_SOCK = UILINE_FIRST_SOCK + 1 };
 
 static hostsim_unix other;
 static simclock_t other_clock;
@@ -85,6 +85,27 @@ static void t_wait_for_room(ctest_t *test) {
     same_wait_conn(test, PUNIX_WRITABLE, PUNIX_OK);
 }
 
+static void check_no_wait(ctest_t *test, int32_t handle) {
+    const punix_sys_t *table = uiline_table();
+    CHECK_EQ_I64(test, table->wait_readable(&uilinekit_line, &handle, 1, TIMEOUT_MS), 1);
+    CHECK_EQ_I64(test, table->wait_fd(&uilinekit_line, handle, false, TIMEOUT_MS), 1);
+    CHECK_EQ_I64(test, table->wait_fd(&uilinekit_line, handle, true, TIMEOUT_MS), 1);
+    CHECK_EQ_U64(test, uilinekit_clock.mono_ms, UILINEKIT_START_MS);
+}
+
+static void t_closed_handle(ctest_t *test) {
+    const punix_sys_t *table = uiline_table();
+    uint32_t conn = 0;
+    CHECK(test, uilinekit_open(0));
+    CHECK(test, uilinekit_come(&conn) != 0);
+    CHECK_EQ_I64(test, table->close(&uilinekit_line, UILINE_FIRST_CONN), 0);
+    check_no_wait(test, UILINE_FIRST_CONN);
+    CHECK_EQ_I64(test, table->socket(&uilinekit_line), SECOND_SOCK);
+    check_no_wait(test, SECOND_SOCK);
+    CHECK_EQ_I64(test, table->close(&uilinekit_line, UILINE_FIRST_SOCK), 0);
+    check_no_wait(test, UILINE_FIRST_SOCK);
+}
+
 static void t_persons_move_no_clock(ctest_t *test) {
     char room[UILINEKIT_LINE];
     uint32_t conn = 0;
@@ -102,4 +123,5 @@ static void t_persons_move_no_clock(ctest_t *test) {
 CTEST_SUITE("uiline_wait",
             {"waits_pass_time_as_in_hostsim_unix", t_waits_like_hostsim},
             {"a_wait_for_room_ends_when_the_person_reads", t_wait_for_room},
+            {"a_wait_on_a_closed_handle_ends_at_once", t_closed_handle},
             {"persons_move_no_clock", t_persons_move_no_clock})

@@ -223,7 +223,7 @@ static void t_over_only_for_exact_one(ctest_t *test) {
     CHECK(test, limits_collect(limits_fill_empty, NULL, &limits_shifts));
     CHECK(test, limits_join(NULL));
     json = night_kit_to_json(&limits_out);
-    CHECK(test, night_kit_json_has(json, "\"over\":[{\"id\":\"ov-one\"}]"));
+    CHECK(test, night_kit_json_has(json, "\"before\":[{\"id\":\"ov-one\",\"before_mine\":[]}]"));
     CHECK(test, night_kit_json_has(json, "\"id\":\"ov-zero\""));
     CHECK(test, night_kit_json_has(json, "\"id\":\"ov-two\""));
     CHECK(test, night_kit_json_has(json, "\"id\":\"ov-padded\""));

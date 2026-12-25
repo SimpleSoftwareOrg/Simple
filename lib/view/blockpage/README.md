@@ -112,6 +112,9 @@ reader hears the day behind each.
 | 360 to 599 | a bar with 4 entries and *More* |
 | from 600 | all entries at the side and *All pages* |
 
+The blocks stand in one column of about 720 at the left; what is beside it stays free. It changes in steps of 40, so a window that becomes a little
+wider keeps its page. A finished body has the whole width.
+
 `blockpage_room` says what a block has beside the menu: 256 less with the menu at the side, at most 720 (one column),
 rounded down to 40, at least 200.
 

@@ -136,6 +136,10 @@ static void t_a_heading_begins_with_a_letter(ctest_t *test) {
     for (size_t index = 0; others[index] != '\0'; index++) check_first_letter(test, others[index], "");
 }
 
+static void t_a_heading_ends_before_cr_lf(ctest_t *test) {
+    check_example(test, &(example){0, "ah\r\n 1\n 2\n", "ah\r\n 1\n 3\n", "@@ -3 +3 @@ ah\n- 2\n+ 3\n"});
+}
+
 static void t_equal_texts_give_nothing(ctest_t *test) {
     static const core_str_t texts[] = {{"a\n", 2}, {"", 0}, {NULL, 0}, {"a\0", 2}};
     for (size_t index = 0; index < sizeof texts / sizeof texts[0]; index++) {
@@ -194,6 +198,7 @@ CTEST_SUITE("textdiff",
             {"groups_stand_where_git_puts_them", t_groups_stand_where_git_puts_them},
             {"a_heading_ends_between_letters", t_a_heading_ends_between_letters},
             {"a_heading_begins_with_a_letter", t_a_heading_begins_with_a_letter},
+            {"a_heading_ends_before_cr_lf", t_a_heading_ends_before_cr_lf},
             {"equal_texts_give_nothing", t_equal_texts_give_nothing}, {"a_zero_byte_is_binary", t_a_zero_byte_is_binary},
             {"a_name_with_a_newline_is_refused", t_a_name_with_a_newline_is_refused},
             {"only_the_lines_are_counted", t_only_the_lines_are_counted})
