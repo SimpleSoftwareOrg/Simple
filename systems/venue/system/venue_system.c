@@ -83,7 +83,8 @@ static const ev_bind venue_labourwatch_binds[] = {{LABOURWATCH_BIND_EVENT_SET, C
                                                   {LABOURWATCH_BIND_EVENT_SERIES_SET, CALENDAR_EVENT_SERIES_SET}};
 
 static const ev_bind venue_shifts_binds[] = {{SHIFTS_BIND_EVENT_SET, CALENDAR_EVENT_SET},
-                                             {SHIFTS_BIND_EVENT_SERIES_SET, CALENDAR_EVENT_SERIES_SET}};
+                                             {SHIFTS_BIND_EVENT_SERIES_SET, CALENDAR_EVENT_SERIES_SET},
+                                             {SHIFTS_BIND_EVENT_REMOVED, CALENDAR_EVENT_REMOVED}};
 
 static const ev_instance venue_shared[VENUE_SHARED_INSTANCES] = {
     {.module = &venue_calendar_module, .state = &venue_calendar_shared_state, .state_bytes = sizeof venue_calendar_shared_state},

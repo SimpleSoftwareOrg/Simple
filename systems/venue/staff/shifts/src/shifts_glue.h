@@ -14,7 +14,8 @@
 
 enum {
     SHIFTS_SLOT_EVENT_SET = EV_SCOPE_SLOT * EV_SCOPE_KINDS + SHIFTS_BIND_EVENT_SET,
-    SHIFTS_SLOT_EVENT_SERIES_SET = EV_SCOPE_SLOT * EV_SCOPE_KINDS + SHIFTS_BIND_EVENT_SERIES_SET
+    SHIFTS_SLOT_EVENT_SERIES_SET = EV_SCOPE_SLOT * EV_SCOPE_KINDS + SHIFTS_BIND_EVENT_SERIES_SET,
+    SHIFTS_SLOT_EVENT_REMOVED = EV_SCOPE_SLOT * EV_SCOPE_KINDS + SHIFTS_BIND_EVENT_REMOVED
 };
 
 enum { SHIFTS_SLOT_MAX = 255, SHIFTS_MICROSECONDS = 1000000, SHIFTS_SCAN_PAGE = 48, SHIFTS_SCAN_SHORTEST_S = 86400 };
@@ -65,6 +66,8 @@ void shifts_roster_on_event_frozen(shifts_roster *state, const ev_head *head, co
 void shifts_roster_on_rejected(shifts_roster *state, const ev_head *head, const staff_shift_refusal *event);
 void shifts_roster_on_started(shifts_roster *state, const ev_head *head, const ev_started *event);
 void shifts_roster_on_clock_tick(shifts_roster *state, const ev_head *head, const clock_tick *event);
+void shifts_roster_on_event_set(shifts_roster *state, const ev_head *head, const calendar_event_set *event);
+void shifts_roster_on_event_removed(shifts_roster *state, const ev_head *head, const calendar_drop_event *event);
 void shifts_roster_on_clock_wake(shifts_roster *state, const ev_head *head, const clock_wake *event);
 
 uint32_t shifts_free_entries(const shifts_roster *roster);
@@ -110,6 +113,7 @@ void shifts_scan(const venue_calendar_calendar *calendar, const venue_calendar_s
 
 void shifts_count_up(uint32_t *counter);
 void shifts_count_down(uint32_t *counter);
+void shifts_forget_removed(shifts_roster *state, const uint8_t identity[STAFF_ID_BYTES]);
 void shifts_drop_note(shifts_roster *state, const uint8_t event[STAFF_ID_BYTES], shifts_place place);
 void shifts_drop_stale_notes(shifts_roster *state, uint32_t index);
 void shifts_freeze_entry(shifts_roster *state, uint32_t index, const staff_frozen *frozen);
