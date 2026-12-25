@@ -89,6 +89,45 @@ static void t_two_pages_are_the_most_that_lie_over_each_other(ctest_t *test) {
     CHECK(test, !blockpage_kit_write(kit));
 }
 
+static blockpage_kit *send_upper(void) {
+    blockpage_kit *kit = send_page();
+    if (kit == NULL) return NULL;
+    send_shown(kit, "p1");
+    kit->page.surfaces[1] = send_str("p2");
+    kit->page.held[1] = kit->page.held[0];
+    kit->page.surface_count = 2;
+    kit->page.parent = 1;
+    kit->page.same = 2;
+    kit->page.stamp = send_str("0123456789abcdef");
+    return kit;
+}
+
+static void t_another_stamp_above_leaves_the_page_below(ctest_t *test) {
+    blockpage_kit *kit = send_upper();
+    CHECK(test, kit != NULL);
+    if (kit == NULL) return;
+    uint64_t own = blockpage_kit_build()->room.components;
+    CHECK(test, blockpage_kit_write(kit) && send_lines(kit) == 2);
+    CHECK_EQ_STR(test, blockpage_kit_build()->surface, "p3");
+    CHECK(test, blockpage_kit_shows(kit, "\"deleteSurface\":{\"surfaceId\":\"p2\"}") && !blockpage_kit_shows(kit, "\"p1\""));
+    CHECK(test, strstr(kit->lines, "createSurface") < strstr(kit->lines, "deleteSurface"));
+    kit->page.held[0].components = 512 - own;
+    CHECK(test, blockpage_kit_write(kit) && send_lines(kit) == 2 && !blockpage_kit_shows(kit, "\"p1\""));
+    CHECK(test, strstr(kit->lines, "deleteSurface") < strstr(kit->lines, "createSurface"));
+    kit->page.held[0].components = 513 - own;
+    CHECK(test, blockpage_kit_write(kit) && send_lines(kit) == 3 && blockpage_kit_shows(kit, "\"p1\""));
+}
+
+static void t_the_same_stamp_at_another_address_is_a_new_page(ctest_t *test) {
+    blockpage_kit *kit = send_page();
+    CHECK(test, kit != NULL);
+    if (kit == NULL) return;
+    kit->page.stamp = send_str(blockpage_kit_stamp());
+    send_shown(kit, "p7");
+    CHECK(test, blockpage_kit_write(kit) && blockpage_kit_build()->how == SCREENFRAME_NEW && send_lines(kit) == 2);
+    CHECK_EQ_STR(test, blockpage_kit_build()->surface, "p8");
+}
+
 static void t_what_the_page_says_it_shows_must_be_sound(ctest_t *test) {
     blockpage_kit *kit = send_page();
     CHECK(test, kit != NULL);
@@ -113,4 +152,6 @@ CTEST_SUITE("blockpage_send", {"a_first_page_is_one_line", t_a_first_page_is_one
             {"another_stamp_makes_a_new_page", t_another_stamp_makes_a_new_page},
             {"a_page_below_lies_over_its_parent_while_both_fit", t_a_page_below_lies_over_its_parent_while_both_fit},
             {"two_pages_are_the_most_that_lie_over_each_other", t_two_pages_are_the_most_that_lie_over_each_other},
+            {"another_stamp_above_leaves_the_page_below", t_another_stamp_above_leaves_the_page_below},
+            {"the_same_stamp_at_another_address_is_a_new_page", t_the_same_stamp_at_another_address_is_a_new_page},
             {"what_the_page_says_it_shows_must_be_sound", t_what_the_page_says_it_shows_must_be_sound})

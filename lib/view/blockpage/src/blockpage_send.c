@@ -29,11 +29,11 @@ static bool send_stamp(blockpage *build) {
     return true;
 }
 
-static bool send_beside(const blockpage *build) {
+static bool send_beside(const blockpage *build, uint32_t pages) {
     screenframe_room room = {.components = build->room.components, .values = build->room.values, .bytes = build->room.bytes};
     screenframe_held held = {0};
     room.weight.kept = build->room.kept;
-    for (uint32_t index = 0; index < build->page.surface_count; index++) {
+    for (uint32_t index = 0; index < pages; index++) {
         held.components += build->page.held[index].components;
         held.values += build->page.held[index].values;
         held.bytes += build->page.held[index].bytes;
@@ -42,13 +42,21 @@ static bool send_beside(const blockpage *build) {
     return screenframe_room_beside(&room, &held);
 }
 
-static screenframe_how send_how(const blockpage *build, bool beside) {
+static uint32_t send_below(const blockpage *build) {
+    const blockpage_page *page = &build->page;
+    uint32_t top = page->surface_count;
+    uint32_t below = 0;
+    if (page->parent == top && top < BLOCKPAGE_SURFACES) below = top;
+    if (top > 0 && page->same == top) below = top - 1;
+    return send_beside(build, below) ? below : 0;
+}
+
+static screenframe_how send_how(const blockpage *build, uint32_t below) {
     const blockpage_page *page = &build->page;
     uint32_t top = page->surface_count;
     core_str_t stamp = {.ptr = build->stamp, .len = BLOCKPAGE_STAMP};
     if (top > 0 && page->same == top && core_str_eq(page->stamp, stamp)) return SCREENFRAME_STAY;
-    if (top > 0 && page->parent == top && top < BLOCKPAGE_SURFACES && beside) return SCREENFRAME_OVER;
-    return SCREENFRAME_NEW;
+    return top > 0 && below == top ? SCREENFRAME_OVER : SCREENFRAME_NEW;
 }
 
 static bool send_surface(blockpage *build) {
@@ -80,15 +88,15 @@ static void send_members(blockpage_work *work) {
     for (uint32_t index = 0; index < build->body_members; index++) send_member(work, build->body[index].name, build->body[index].value);
 }
 
-static bool send_message(blockpage_work *work, bool beside, core_buf_t *lines) {
+static bool send_message(blockpage_work *work, uint32_t below, core_buf_t *lines) {
     const blockpage *build = work->build;
     const blockpage_page *page = &build->page;
     core_str_t parts = core_buf_str(&build->parts);
     screenframe_message message = {.surface = send_text(build->surface), .members = work->members, .member_count = work->member_count, .how = build->how};
     message.parts = (core_str_t){.ptr = parts.ptr + 1, .len = parts.len - 1};
-    message.drop_first = !beside;
-    if (build->how == SCREENFRAME_NEW) message.drop_count = page->surface_count;
-    for (uint32_t index = 0; index < message.drop_count; index++) message.drops[index] = page->surfaces[index];
+    message.drop_first = !send_beside(build, page->surface_count);
+    if (build->how == SCREENFRAME_NEW) message.drop_count = page->surface_count - below;
+    for (uint32_t index = 0; index < message.drop_count; index++) message.drops[index] = page->surfaces[below + index];
     return screenframe_message_write(lines, &message) && core_buf_len(lines) <= BLOCKPAGE_TEXT_BYTES;
 }
 
@@ -99,12 +107,13 @@ bool blockpage_send(blockpage_work *work, const blockpage_cost *sum, core_buf_t 
     build->room = (screenframe_held){.components = cost[BLOCKPAGE_COMPONENTS], .values = cost[BLOCKPAGE_VALUES]};
     build->room.bytes = cost[BLOCKPAGE_BYTES];
     build->room.kept = cost[BLOCKPAGE_KEPT];
-    bool beside = send_beside(build);
+    uint32_t below = send_below(build);
     bool good = send_parts(work) && send_stamp(build);
-    if (good) build->how = send_how(build, beside) & UINT8_MAX;
+    if (good) build->how = send_how(build, below) & UINT8_MAX;
     good = good && send_surface(build);
     if (good) send_members(work);
-    good = good && send_message(work, beside, lines);
+    good = good && send_message(work, below, lines);
+    build->below = (build->how == SCREENFRAME_STAY ? build->page.surface_count - 1 : below) & UINT8_MAX;
     core_buf_truncate(&build->parts, before);
     if (!good) core_buf_truncate(lines, 0);
     return good;

@@ -158,10 +158,10 @@ typedef struct blockpage {
     uint32_t body_members;
     uint8_t rows_most;
     uint8_t how;
+    uint8_t below;
     bool open;
     bool has_body;
     bool body_foot;
-    bool signs_lost;
     uint8_t reserved[2];
     char stamp[BLOCKPAGE_STAMP];
     char surface[BLOCKPAGE_KEY];
