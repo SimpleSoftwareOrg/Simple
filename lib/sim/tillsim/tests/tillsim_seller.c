@@ -31,8 +31,8 @@ static bool next_line(const tillsim_seller *seller, tillsim_job *job, tillsim_ca
         call->percent_off = line->sold.percent_off;
         return true;
     }
-    if (job->next_line > bill->lines || bill->tip_cents <= 0 || bill->tip_cents > INT32_MAX) return false;
-    *call = (tillsim_call){.act = TILLSIM_ADD, .sale = job->sale, .product = TIP_PRODUCT, .price_cents = (int32_t)bill->tip_cents, .pieces = 1};
+    if (job->next_line > bill->lines || bill->tip_cents <= 0) return false;
+    *call = (tillsim_call){.act = TILLSIM_ADD, .sale = job->sale, .product = TIP_PRODUCT, .price_cents = bill->tip_cents, .pieces = 1};
     return true;
 }
 

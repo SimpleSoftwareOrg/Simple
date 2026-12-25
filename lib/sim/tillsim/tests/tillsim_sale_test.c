@@ -65,6 +65,16 @@ static void t_a_closed_or_deleted_sale_takes_no_line(ctest_t *test) {
     CHECK_EQ_U64(test, tillsim_kit_close(2, TILLSIM_CASH).result, TILLSIM_REFUSED);
 }
 
+static void t_a_price_ends_below_a_million_and_is_never_nothing(ctest_t *test) {
+    tillsim_kit_begin();
+    CHECK_EQ_U64(test, tillsim_kit_open(), 1);
+    CHECK_EQ_U64(test, tillsim_kit_add(1, 0, 1, 0).result, TILLSIM_REFUSED);
+    CHECK_EQ_U64(test, tillsim_kit_add(1, 100000000, 1, 0).result, TILLSIM_REFUSED);
+    CHECK_EQ_U64(test, tillsim_kit_add(1, 99999999, 1, 0).result, TILLSIM_DONE);
+    CHECK_EQ_U64(test, tillsim_kit_add(1, 100, 0, 0).result, TILLSIM_REFUSED);
+    CHECK_EQ_U64(test, tillsim_kit_add(1, 100, 1, 100).result, TILLSIM_REFUSED);
+}
+
 static void t_an_empty_sale_and_an_unknown_way_are_not_closed(ctest_t *test) {
     tillsim_kit_begin();
     CHECK_EQ_U64(test, tillsim_kit_open(), 1);
@@ -165,6 +175,7 @@ CTEST_SUITE("tillsim_sale", {"a_sale_opens_fills_closes_and_prints_by_itself", t
             {"a_second_close_prints_a_second_receipt", t_a_second_close_prints_a_second_receipt},
             {"a_line_taken_away_is_not_paid", t_a_line_taken_away_is_not_paid},
             {"a_closed_or_deleted_sale_takes_no_line", t_a_closed_or_deleted_sale_takes_no_line},
+            {"a_price_ends_below_a_million_and_is_never_nothing", t_a_price_ends_below_a_million_and_is_never_nothing},
             {"an_empty_sale_and_an_unknown_way_are_not_closed", t_an_empty_sale_and_an_unknown_way_are_not_closed},
             {"a_search_by_our_number_needs_all_states_to_see_an_open_sale",
              t_a_search_by_our_number_needs_all_states_to_see_an_open_sale},

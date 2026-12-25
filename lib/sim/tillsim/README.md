@@ -29,7 +29,7 @@ unless `all_states` is set, and says how many hits there were.
 | no number | printed; the look shows a time but neither receipt number nor device (`hides_number`) |
 | card refused | the closing is refused, the sale stays open |
 
-**Limits:** 512 sales, 80 lines, 20 calls in 5 seconds (the next is answered "too many"), 64 answers waiting to be taken.
+**Limits:** 512 sales, 80 lines, a price of at most 999,999.99, 20 calls in 5 seconds (the next is answered "too many"), 64 answers waiting to be taken.
 
 **What is known and what is a guess.** From the maker's manual: the calls, the seven states, the rule about normal sales, 20 calls in
 5 seconds. A guess, taken as the worst case: a second closing prints a second receipt; a refused card leaves the sale open; two sales

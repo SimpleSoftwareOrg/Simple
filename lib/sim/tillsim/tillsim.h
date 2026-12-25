@@ -53,7 +53,7 @@ typedef struct tillsim_call {
     uint32_t sale;
     uint32_t line;
     uint32_t product;
-    int32_t price_cents;
+    int64_t price_cents;
     uint16_t pieces;
     uint8_t percent_off;
     uint8_t way;
@@ -80,7 +80,7 @@ typedef struct tillsim_answer {
 typedef struct tillsim_line {
     uint32_t number;
     uint32_t product;
-    int32_t price_cents;
+    int64_t price_cents;
     uint16_t pieces;
     uint8_t percent_off;
     bool removed;
@@ -146,7 +146,7 @@ uint32_t tillsim_ask(tillsim *till, int64_t now_ms, const tillsim_call *call);
 bool tillsim_take(tillsim *till, int64_t now_ms, tillsim_answer *answer);
 void tillsim_switch(tillsim *till, int64_t now_ms, bool is_on);
 bool tillsim_set_state(tillsim *till, uint32_t sale, uint8_t state);
-uint32_t tillsim_old_sale(tillsim *till, uint32_t reference, int32_t price_cents, int64_t printed_ms);
+uint32_t tillsim_old_sale(tillsim *till, uint32_t reference, int64_t price_cents, int64_t printed_ms);
 const tillsim_sale *tillsim_find(const tillsim *till, uint32_t sale);
 int64_t tillsim_total(const tillsim *till, const tillsim_sale *sale);
 

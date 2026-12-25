@@ -2,7 +2,7 @@
 
 #include "lib/sim/tillsim/src/tillsim_internal.h"
 
-enum { UNITS_IN_CENT = 1000, UNITS_FOR_PERCENT = 10, WHOLE_PERCENT = 100 };
+enum { UNITS_IN_CENT = 1000, UNITS_FOR_PERCENT = 10, WHOLE_PERCENT = 100, MOST_PRICE_CENTS = 99999999 };
 enum { PRINT_LEAST_MS = 1000, PRINT_MOST_MS = 2500 };
 
 tillsim_sale *tillsim_sale_at(tillsim *till, uint32_t number) {
@@ -24,7 +24,7 @@ int64_t tillsim_total(const tillsim *till, const tillsim_sale *sale) {
     int64_t cents = 0;
     for (uint32_t index = 0; index < TILLSIM_LINES && index < sale->lines; index++) {
         const tillsim_line *line = &sale->line[index];
-        int64_t units = (int64_t)line->price_cents * UNITS_FOR_PERCENT * (WHOLE_PERCENT - line->percent_off) * line->pieces;
+        int64_t units = line->price_cents * UNITS_FOR_PERCENT * (WHOLE_PERCENT - line->percent_off) * line->pieces;
         if (line->removed) continue;
         all_units += units;
         cents += round_units(units);
@@ -53,7 +53,7 @@ static uint8_t open_sale(tillsim *till, const tillsim_call *call, tillsim_answer
 static uint8_t add_line(tillsim *till, const tillsim_call *call, tillsim_answer *answer) {
     tillsim_sale *sale = tillsim_sale_at(till, call->sale);
     if (!is_open(sale) || sale->lines >= TILLSIM_LINES) return TILLSIM_REFUSED;
-    if (call->pieces == 0 || call->price_cents <= 0 || call->percent_off >= WHOLE_PERCENT) return TILLSIM_REFUSED;
+    if (call->pieces == 0 || call->price_cents <= 0 || call->price_cents > MOST_PRICE_CENTS || call->percent_off >= WHOLE_PERCENT) return TILLSIM_REFUSED;
     till->last_line++;
     sale->line[sale->lines] = (tillsim_line){.number = till->last_line, .product = call->product, .price_cents = call->price_cents,
                                              .pieces = call->pieces, .percent_off = call->percent_off};
@@ -132,7 +132,7 @@ bool tillsim_set_state(tillsim *till, uint32_t sale, uint8_t state) {
     return true;
 }
 
-uint32_t tillsim_old_sale(tillsim *till, uint32_t reference, int32_t price_cents, int64_t printed_ms) {
+uint32_t tillsim_old_sale(tillsim *till, uint32_t reference, int64_t price_cents, int64_t printed_ms) {
     tillsim_answer answer = {0};
     tillsim_call call = {.reference = reference, .price_cents = price_cents, .pieces = 1, .way = TILLSIM_CASH};
     if (open_sale(till, &call, &answer) != TILLSIM_DONE) return 0;

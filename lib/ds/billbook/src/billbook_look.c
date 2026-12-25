@@ -21,8 +21,10 @@ const billbook_head *billbook_printed(const billbook *book, uint32_t number) {
 }
 
 uint16_t billbook_pieces_left(const billbook_line *line) {
-    uint32_t left = line->sold.pieces > line->taken ? (uint32_t)line->sold.pieces - line->taken : 0;
-    return left > UINT16_MAX ? 0 : (uint16_t)left;
+    uint16_t left = line->sold.pieces;
+    if (line->taken >= left) return 0;
+    left -= line->taken;
+    return left;
 }
 
 billsum_total billbook_total(const billbook_bill *bill) {
