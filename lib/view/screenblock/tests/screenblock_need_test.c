@@ -137,6 +137,45 @@ static void t_a_joined_list_needs_what_every_column_of_its_sources_needs(ctest_t
     CHECK(test, need_found.term_count == 2 && need_has(DRAWN_MONEY, 1) && need_has(DRAWN_READERS, 1));
 }
 
+static void t_a_joined_list_needs_what_its_own_columns_need(ctest_t *test) {
+    static const rows_field columns[] = {
+        {.name = "shelf", .shape = DRAWN_JOINED, .key = 1, .kind = ROWS_COLUMN_WORDS, .rank = 1, .class = ROWS_CLASS_ACCOUNT, .label = "Shelf"}};
+    static const rows_table joined = {.columns = columns, .shape = DRAWN_JOINED, .column_count = 1};
+    const screendoc_read read = {.name = "joined", .table = &joined};
+    drawn_kit *kit = drawn_kit_begin();
+    screendoc *doc = drawn_kit_document(1, 0);
+    doc->sources[0].read = &read;
+    kit->drawn.join = joined_fill;
+    kit->drawn.joined = &joined;
+    kit->classes[ROWS_CLASS_ACCOUNT - 1] = drawn_kit_area(DRAWN_KEYS, SCREENBLOCK_SEE);
+    CHECK_EQ_U64(test, screenblock_need_derive(&kit->drawn, doc, &kit->rights, &need_found), SCREENBLOCK_SOUND);
+    CHECK(test, need_found.term_count == 3 && need_has(DRAWN_KEYS, 1));
+}
+
+static void t_either_of_two_areas_is_not_covered_by_a_lower_level(ctest_t *test) {
+    const screenblock_term money = {.area = DRAWN_MONEY, .level = SCREENBLOCK_CHANGE};
+    const screenblock_term keys = {.area = DRAWN_KEYS, .level = SCREENBLOCK_SEE};
+    drawn_kit *kit = drawn_kit_begin();
+    kit->reads[0].need = drawn_kit_two(SCREENBLOCK_ANY, money, keys);
+    CHECK_EQ_U64(test, need_derived(kit, SHOWS_FEE, 0), SCREENBLOCK_NEED_UNSAYABLE);
+    kit->classes[ROWS_CLASS_MONEY - 1] = drawn_kit_area(DRAWN_MONEY, SCREENBLOCK_CHANGE);
+    CHECK_EQ_U64(test, need_derived(kit, SHOWS_FEE, 0), SCREENBLOCK_SOUND);
+    CHECK(test, need_found.term_count == 1 && need_has(DRAWN_MONEY, 2));
+}
+
+static void t_two_levels_of_one_area_become_the_higher_one(ctest_t *test) {
+    drawn_kit *kit = drawn_kit_begin();
+    kit->drawn.source_count = 2;
+    kit->reads[0].need = drawn_kit_area(DRAWN_SHELVES, SCREENBLOCK_SEE);
+    kit->reads[1].need = drawn_kit_area(DRAWN_SHELVES, SCREENBLOCK_CHANGE);
+    CHECK_EQ_U64(test, need_derived(kit, SHOWS_TITLE, SHOWS_TITLE), SCREENBLOCK_SOUND);
+    CHECK(test, need_found.term_count == 1 && need_has(DRAWN_SHELVES, 2));
+    kit->reads[0].need = drawn_kit_area(DRAWN_SHELVES, SCREENBLOCK_CHANGE);
+    kit->reads[1].need = drawn_kit_area(DRAWN_SHELVES, SCREENBLOCK_SEE);
+    CHECK_EQ_U64(test, need_derived(kit, SHOWS_TITLE, SHOWS_TITLE), SCREENBLOCK_SOUND);
+    CHECK(test, need_found.term_count == 1 && need_has(DRAWN_SHELVES, 2));
+}
+
 static void t_a_need_is_sound_with_terms_exactly_for_areas(ctest_t *test) {
     screenblock_need need = drawn_kit_area(DRAWN_MONEY, SCREENBLOCK_SEE);
     CHECK(test, screenblock_need_sound(&need));
@@ -168,4 +207,7 @@ CTEST_SUITE("screenblock_need",
             {"a_read_or_a_class_without_a_need_stops_the_build", t_a_read_or_a_class_without_a_need_stops_the_build},
             {"a_document_with_other_sources_stops_the_build", t_a_document_with_other_sources_stops_the_build},
             {"a_joined_list_needs_what_every_column_of_its_sources_needs", t_a_joined_list_needs_what_every_column_of_its_sources_needs},
-            {"a_need_is_sound_with_terms_exactly_for_areas", t_a_need_is_sound_with_terms_exactly_for_areas})
+            {"a_need_is_sound_with_terms_exactly_for_areas", t_a_need_is_sound_with_terms_exactly_for_areas},
+            {"a_joined_list_needs_what_its_own_columns_need", t_a_joined_list_needs_what_its_own_columns_need},
+            {"either_of_two_areas_is_not_covered_by_a_lower_level", t_either_of_two_areas_is_not_covered_by_a_lower_level},
+            {"two_levels_of_one_area_become_the_higher_one", t_two_levels_of_one_area_become_the_higher_one})
