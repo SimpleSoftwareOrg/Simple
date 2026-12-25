@@ -64,6 +64,7 @@ typedef struct pageaddress {
 } pageaddress;
 
 bool pageaddress_read(const pageaddress_row *rows, uint16_t count, core_str_t text, pageaddress *address);
+bool pageaddress_row_id_fits(core_str_t text);
 bool pageaddress_write(const pageaddress_row *rows, uint16_t count, const pageaddress *address, core_buf_t *text);
 pageaddress_fault pageaddress_sound(const pageaddress_row *rows, uint16_t count, uint16_t *bad_row);
 

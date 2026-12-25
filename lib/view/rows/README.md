@@ -286,8 +286,8 @@ class; that is the caller's work.
   finger, the press sends the new hash, which fits, for a content the person never saw. With another id it sends nothing. Only the innermost row,
   the one that holds the button, does this. The rows around it keep the id of the thing, so that focus and place stay. No function here can see
   whether a view does it: every such read has a test that changes the state between two reads and compares the ids.
-- **`rows_data_idless`** finds the first row of a table with `id` whose id is missing, not 1 to 64 plain bytes (0x21 to 0x7E, which no mask changes;
-  the caller's cleaner must leave them alone too), or used before in the same list. Every read with an `id` has a test that calls it on a full
+- **`rows_data_idless`** finds the first row of a table with `id` whose id is missing, not 1 to 64 signs of `A-Za-z0-9._-` (the row id of an address,
+  `lib/view/pageaddress`, so "Show the next ones" can name it; no mask changes them, and the caller's cleaner must leave them alone too), or used before in the same list. Every read with an `id` has a test that calls it on a full
   reply, and the page calls it before it draws: a reply in which it finds something is not drawn. It compares each row with those before it in
   its list, so call it on the shortened rows of a page, not on thousands.
 - **One broken byte costs one cell.** The cleaner gets valid UTF-8 only. A cell that is not, or a cleaner that gives back something that is not,

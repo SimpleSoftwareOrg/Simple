@@ -194,10 +194,14 @@ static void fuzz_id_cell(uint8_t key, core_str_t text) {
     if (text.len > 0) memcpy(own->text, text.ptr, text.len);
 }
 
+static bool fuzz_id_sign(char sign) {
+    return sign != '\0' && strchr("ABCDEFGHIJKLMNOPQRSTUVWXYZabcdefghijklmnopqrstuvwxyz0123456789._-", sign) != NULL;
+}
+
 static bool fuzz_id_good(uint32_t index) {
     const fuzz_id *own = &fuzz_ids[index];
     for (uint32_t place = 0; place < own->length; place++) {
-        if (own->text[place] <= ' ' || own->text[place] > '~') return false;
+        if (!fuzz_id_sign(own->text[place])) return false;
     }
     for (uint32_t other = 0; other < index; other++) {
         const fuzz_id *earlier = &fuzz_ids[other];

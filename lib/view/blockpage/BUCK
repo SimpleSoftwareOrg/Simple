@@ -28,6 +28,7 @@ c_library(
         "//lib/fmt/jutf8:jutf8",
         "//lib/fmt/sha256:sha256",
         "//lib/fmt/url:url",
+        "//lib/view/pageaddress:pageaddress",
         "//lib/view/screenweight:screenweight",
     ],
     exported_deps = [

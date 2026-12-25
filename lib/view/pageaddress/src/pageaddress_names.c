@@ -7,7 +7,7 @@ static bool row_id_byte_fits(unsigned char byte) {
     return letter || (byte >= '0' && byte <= '9') || byte == '.' || byte == '_' || byte == '-';
 }
 
-static bool is_row_id(core_str_t text) {
+bool pageaddress_row_id_fits(core_str_t text) {
     if (text.len == 0 || text.len > PAGEADDRESS_ROW_ID_BYTES) return false;
     for (size_t index = 0; index < text.len; index++) {
         if (!row_id_byte_fits((unsigned char)text.ptr[index])) return false;
@@ -19,7 +19,7 @@ static bool is_after(core_str_t text) {
     core_str_t key = {NULL, 0};
     core_str_t row = {NULL, 0};
     if (!core_str_split_once(text, core_str_from_cstr("."), &key, &row)) return false;
-    return pageaddress_kind_accepts(PAGEADDRESS_KIND_NAME, key) && is_row_id(row);
+    return pageaddress_kind_accepts(PAGEADDRESS_KIND_NAME, key) && pageaddress_row_id_fits(row);
 }
 
 static bool is_span(core_str_t text) {
@@ -43,7 +43,7 @@ static const name_row names[] = {
     [PAGEADDRESS_PICK] = {"pick", NULL, PAGEADDRESS_KIND_NAME},
     [PAGEADDRESS_TRY] = {"try", NULL, PAGEADDRESS_KIND_NUMBER},
     [PAGEADDRESS_PART] = {"part", NULL, PAGEADDRESS_KIND_NUMBER},
-    [PAGEADDRESS_ON] = {"on", is_row_id, PAGEADDRESS_KIND_COUNT},
+    [PAGEADDRESS_ON] = {"on", pageaddress_row_id_fits, PAGEADDRESS_KIND_COUNT},
     [PAGEADDRESS_NIGHT] = {"night", NULL, PAGEADDRESS_KIND_NIGHT},
     [PAGEADDRESS_MONTH] = {"month", NULL, PAGEADDRESS_KIND_MONTH},
     [PAGEADDRESS_SPAN] = {"span", is_span, PAGEADDRESS_KIND_COUNT},

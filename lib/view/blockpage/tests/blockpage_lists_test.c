@@ -55,6 +55,23 @@ static void t_rows_left_out_here_count_with_the_rest(ctest_t *test) {
     CHECK_EQ_STR(test, blockpage_kit_words(kit, "b1/nights/more/0/words"), words);
 }
 
+static void t_an_id_that_fits_no_address_has_no_button(ctest_t *test) {
+    static const char *const odd[] = {"n:#", "n/#", "n #", "n#?", "n#&", "n#%", "caf\xc3\xa9#",
+                                      "n0123456789012345678901234567890123456789012345678901234567890123#"};
+    for (size_t index = 0; index < sizeof odd / sizeof odd[0]; index++) {
+        char unit[256];
+        blockpage_kit *kit = blockpage_kit_begin(1);
+        CHECK(test, snprintf(unit, sizeof unit, "{\"id\":\"%s\",\"title\":\"Night #\"}", odd[index]) > 0);
+        kit->unit = unit;
+        kit->count = 5;
+        kit->rows.cut = true;
+        CHECK(test, blockpage_kit_write(kit));
+        CHECK_EQ_U64(test, json_len(blockpage_kit_at(kit, "b1/nights/rows")), 5);
+        CHECK_EQ_STR(test, blockpage_kit_words(kit, "b1/nights/more/0/words"), "More nights. Ask Claude for the whole list.");
+        CHECK_EQ_U64(test, json_len(blockpage_kit_at(kit, "b1/nights/more/0/next")), 0);
+    }
+}
+
 static void t_a_list_of_forty_one_rows_could_not_be_read(ctest_t *test) {
     blockpage_kit *kit = blockpage_kit_begin(1);
     kit->count = 41;
@@ -241,6 +258,7 @@ CTEST_SUITE("blockpage_lists", {"a_list_nobody_can_go_on_with_has_no_button", t_
             {"a_known_rest_is_said_as_a_number", t_a_known_rest_is_said_as_a_number},
             {"rows_left_out_here_count_with_the_rest", t_rows_left_out_here_count_with_the_rest},
             {"a_longer_list_offers_the_next_rows", t_a_longer_list_offers_the_next_rows},
+            {"an_id_that_fits_no_address_has_no_button", t_an_id_that_fits_no_address_has_no_button},
             {"a_list_of_forty_one_rows_could_not_be_read", t_a_list_of_forty_one_rows_could_not_be_read},
             {"a_list_that_starts_later_says_where", t_a_list_that_starts_later_says_where},
             {"the_next_rows_do_not_change_the_page", t_the_next_rows_do_not_change_the_page},

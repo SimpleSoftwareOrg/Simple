@@ -135,7 +135,7 @@ rounded down to 40, at least 200.
 | `_signin` | an answer that asks for it | none |
 
 `list` is the key of the block for its first list, and `<key>_<source>` for any other, such as `b3_shifts`; the name of such a source has at most 15 bytes,
-or its rest has no button. Behind `?after=` of an address stand `list`, a point and `after`.
+or its rest has no button. Nor has one whose last row has an id that no address takes. Behind `?after=` of an address stand `list`, a point and `after`.
 
 What a button inside a block sends is judged by `screendoc`. At most one button of a page is filled: the first one that asks for it.
 
