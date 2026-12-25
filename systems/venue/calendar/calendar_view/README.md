@@ -139,9 +139,9 @@ empty) and `to` (the link `night:<day>`). Only published events are coming ones.
 that was shown last, among the same days and at the same time. It says false, and 0, when that row is no longer among them or nothing stands
 behind it: then the list starts at the first one again.
 
-`days` asks for every day, for this day only or for the later ones. This day and the words come from one rule, `words_span_day`: a day lasts from
+`days` asks for every day, for this day only, for the later ones, or for this day and the later ones without a night that began before. This day and the words come from one rule, `words_span_day`: a day lasts from
 07:00 to 07:00, an event belongs to the day of its start, and while it runs it belongs to this day. So a night until 09:00 stays under "Tonight"
-until 09:00, and an event at 11:00 is never one of the evening before. What has ended is in neither of the two; "every day" is the list of
+until 09:00, and an event at 11:00 is never one of the evening before. What has ended is in none of the three; "every day" is the list of
 `list_upcoming_events`, which still holds an event in the second of its end. It is a fill of its own: the text of the tool is not touched.
 
 `calendar_view_evening_over` says whether an event of this day has ended already, so that an empty list of this day can say "nothing more" instead of

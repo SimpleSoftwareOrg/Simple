@@ -11,11 +11,25 @@ static void data_words(blockpage_work *work, uint32_t source, const char *list) 
     work->extra += DATA_ROW_DRAWN;
 }
 
+static bool data_first(const blockpage_work *work, uint32_t source) {
+    for (uint32_t earlier = 0; earlier < source; earlier++) {
+        if (work->block->sources[earlier].many.len > 0) return false;
+    }
+    return true;
+}
+
 static void data_press(blockpage_work *work, uint32_t source, const char *list) {
     core_buf_t *out = &work->data;
-    frame_put(out, ",'~':[{'id':'press','block':'", core_str_from_cstr(list));
-    core_buf_put_str(out, work->key);
-    frame_put(out, "','source':'~'", work->block->doc->sources[source].name);
+    frame_put(out, ",'~':[{'id':'press','list':'", core_str_from_cstr(list));
+    blockpage_list_name(out, work->key, work->block->doc->sources[source].name, data_first(work, source));
+    core_buf_put_char(out, '"');
+}
+
+static bool data_goes_on(const blockpage_work *work, uint32_t source, core_str_t last) {
+    core_str_t name = work->block->doc->sources[source].name;
+    bool end = (work->block->ends_here >> source & 1) != 0 && json_len(work->block->sources[source].rows) <= work->feed.rows[source];
+    bool named = data_first(work, source) || name.len <= BLOCKPAGE_SOURCE_BYTES;
+    return work->build->page.next_answered && last.len > 0 && !end && named;
 }
 
 static void data_head(blockpage_work *work, uint32_t source) {
@@ -35,10 +49,20 @@ static void data_head(blockpage_work *work, uint32_t source) {
     }
 }
 
-static void data_rest(blockpage_work *work, uint32_t source, core_str_t last) {
-    bool next = work->build->page.next_answered && last.len > 0 && (work->block->ends_here >> source & 1) == 0;
+static void data_more_words(blockpage_work *work, uint32_t source, bool next) {
+    const screenframe_source *rows = &work->block->sources[source];
+    uint64_t count = json_len(rows->rows) - work->feed.rows[source] + (uint64_t)rows->rest;
+    bool known = !rows->cut || rows->rest > 0;
     core_buf_truncate(&work->words, 0);
-    frame_more_words(&work->words, &work->block->sources[source], work->feed.rows[source], next);
+    if (known) core_buf_put_u64(&work->words, count);
+    core_buf_put_str(&work->words, core_str_from_cstr(known ? " more " : "There are more "));
+    core_buf_put_str(&work->words, known && count == 1 ? rows->one : rows->many);
+    core_buf_put_str(&work->words, core_str_from_cstr(next ? "." : ". Ask Claude for the whole list."));
+}
+
+static void data_rest(blockpage_work *work, uint32_t source, core_str_t last) {
+    bool next = data_goes_on(work, source, last);
+    data_more_words(work, source, next);
     data_words(work, source, "more");
     if (!next) {
         frame_put(&work->data, ",'next':[]}]", work->key);
@@ -50,13 +74,22 @@ static void data_rest(blockpage_work *work, uint32_t source, core_str_t last) {
     frame_put(&work->data, "}]}]", work->key);
 }
 
+static core_str_t data_last(blockpage_work *work, const json_value_t *row) {
+    int64_t number = 0;
+    core_str_t name = frame_key(row, "id");
+    if (name.len > 0 || !json_get_i64(json_obj_get(row, core_str_from_cstr("id")), &number)) return name;
+    core_buf_truncate(&work->text, 0);
+    (void)json_write(&work->text, json_obj_get(row, core_str_from_cstr("id")));
+    return core_buf_str(&work->text);
+}
+
 static void data_more(blockpage_work *work, uint32_t source) {
     const screenframe_source *rows = &work->block->sources[source];
     uint32_t shown = work->feed.rows[source];
     if (shown == 0 || (!rows->cut && json_len(rows->rows) <= shown)) {
         frame_put(&work->data, ",'more':[]", work->key);
     } else {
-        data_rest(work, source, frame_key(json_at(rows->rows, shown - 1), "id"));
+        data_rest(work, source, data_last(work, json_at(rows->rows, shown - 1)));
     }
 }
 

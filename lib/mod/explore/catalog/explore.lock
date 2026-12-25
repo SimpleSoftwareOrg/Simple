@@ -1,0 +1,198 @@
+lock 1 explore library
+0 explore.target 73cf5bcbcadf9317b6f0ef4eff74454825414146ad320bf005334ab15e7280dd
+range field version 1 9223372036854775807
+range field good_version 0 9223372036854775807
+range field told 0 9223372036854775807
+range field app_first 0 9223372036854775807
+range field screens_first 0 9223372036854775807
+range field target 1 4294967295
+range field project 1 4294967295
+range field weight 0 4294967295
+range field name_bytes 1 128
+range field rank 1 4
+range field kind 1 32
+range field is_on 0 1
+range field live 0 1
+range field why 1 16
+range field aim 0 0
+range field spare 0 0
+1 explore.tally 92b019f7cad5f5601ad385944435116fba281cd9bb684aa8c49856bdf78eda0e
+range field version 1 9223372036854775807
+range field steps 0 9223372036854775807
+range field target 1 4294967295
+range field hour 1 4294967295
+range field pieces 0 4294967295
+range field rechecks 0 4294967295
+range field dropped 0 4294967295
+range field failed 0 4294967295
+range field fresh 0 4294967295
+range field finds 0 4294967295
+range field node 1 65535
+range field list_full 0 1
+range field spare 0 0
+range field dull_pieces 0 4294967295
+2 explore.judged d869ba55866895e950cc3505344b1f64bea0ff1e5f7591eb23ffd0e8da293622
+range field version 1 9223372036854775807
+range field target 1 4294967295
+range field hour 1 4294967295
+range field count 1 256
+range field node 1 65535
+range field spare 0 0
+range record rule_number 0 999
+range record rule_family 1 16
+range record state 1 4
+3 explore.found e5224b54c2fa12ffe7905efd5f2539c365420c50549c4f70710254723401285e
+range field version 1 9223372036854775807
+range field list_bytes 1 65536
+range field steps 1 4294967295
+range field generator 0 4294967295
+range field target 1 4294967295
+range field node 1 65535
+range field rule_number 0 999
+range field rule_bytes 1 64
+range field rule_family 1 16
+range field way 1 32
+4 explore.checked ff3a5911583de4823146887d6349c0ca621051fcab9f98a88b3f890d283533da
+range field find 1 9223372036854775807
+range field list_bytes 0 65536
+range field steps 0 4294967295
+range field node 1 65535
+range field runs 0 16
+range field came_back 0 16
+range field end 1 4
+range field finished 0 1
+range field spare 0 0
+5 explore.case_opened 8f90c2a79751cbdab624b54c305444f047d3f61bcdff7df1d1e003bc52cc6d71
+range field find 1 9223372036854775807
+range field checked 1 9223372036854775807
+range field version 1 9223372036854775807
+range field good_version 0 9223372036854775807
+range field before 0 9223372036854775807
+range field found_us 1 9223372036854775807
+range field list_bytes 1 65536
+range field steps_before 1 4294967295
+range field steps 1 4294967295
+range field target 1 4294967295
+range field project 1 4294967295
+range field place 1 4294967295
+range field limit 1 4294967295
+range field users 0 0
+range field rule_number 0 999
+range field name_bytes 1 128
+range field rule_bytes 1 64
+range field rule_family 1 16
+range field way 1 32
+range field about 1 2
+range field runs 1 16
+range field came_back 0 16
+range field finished 0 1
+range field spare 0 0
+6 explore.case_seen 184541021e81a5e2aeb1b7ffc5b18f2a0a64ac0be033ed19ea467930c8f0a150
+range field case_number 1 9223372036854775807
+range field version 1 9223372036854775807
+range field target 1 4294967295
+range field project 1 4294967295
+range field times 10 4294967295
+range field spare 0 0
+7 explore.case_closed 959ad9d70326a65edc266b0057fc6b781f8d0f6fe08fb5f57e9496fb51529c02
+range field case_number 1 9223372036854775807
+range field version 1 9223372036854775807
+range field app_first 0 9223372036854775807
+range field screens_first 0 9223372036854775807
+range field good_version 0 9223372036854775807
+range field item.seq 0 9223372036854775807
+range field item.cluster 0 4294967295
+range field item.epoch 0 4294967295
+range field said 0 9223372036854775807
+range field target 1 4294967295
+range field project 1 4294967295
+range field person 0 4294967295
+range field how 1 16
+range field quiet 0 2
+range field spare 0 0
+8 explore.rule_changed 0b1b062547b270f9225ad6a4f3fdec70f6f65c486e1d7ab782b794ed4d352572
+range field counted 0 9223372036854775807
+range field said 0 9223372036854775807
+range field find 0 9223372036854775807
+range field target 0 4294967295
+range field person 0 4294967295
+range field rule_number 0 999
+range field rule_family 1 16
+range field state 1 4
+range field state_before 1 4
+range field why 1 16
+range field spare 0 0
+9 explore.paused c8db429d5025fe19ea3e78807e72f6bad45600b2b7326ecd20bf52985afb74ab
+range field case_number 0 9223372036854775807
+range field said 0 9223372036854775807
+range field target 0 4294967295
+range field person 0 4294967295
+range field cases 0 4294967295
+range field limit 1 4294967295
+range field is_on 0 1
+range field why 1 16
+range field spare 0 0
+10 explore.limit_set 259d6cbfbd1a1e1182bd0706bb5b3420795b8604bdf6126f9dde639be0e006b1
+range field limit 1 4294967295
+range field person 1 4294967295
+range field caller 1 1
+range field spare 0 0
+11 explore.version_told 86a9f79af9a5c9112a7d8e8ae9b1b8670b7028ca467b993faa2c790dd6b0a1dc
+range field source 0 9223372036854775807
+range field good_version 0 9223372036854775807
+range field project 0 4294967295
+range field name_bytes 0 128
+range field kind 0 32
+range field what 1 6
+range field has_screen 0 2
+range field source_system 0 16
+range field spare 0 0
+12 explore.found_again 69c9e46856b854a73f7ab2366ad9148f1f6934b4293de25989b2b504f91e22a5
+range field version 1 9223372036854775807
+range field target 1 4294967295
+range field hour 1 4294967295
+range field times 1 4294967295
+range field node 1 65535
+range field spare 0 0
+13 explore.rule_named 41332ba7af80d3d9091bb26246662eea8a6d93303c27a7aff838a5012eabefe7
+range field version 1 9223372036854775807
+range field target 0 4294967295
+range field rule_number 0 999
+range field rule_bytes 1 64
+range field sentence_bytes 0 1024
+range field rule_family 1 16
+range field ended 0 1
+range field cut 0 1
+range field spare 0 0
+14 explore.rule_said 26f32d6094c898a01a31b7ab4263ea4d370f1c9437bdc07e991fa63a2af36d02
+range field case_number 0 9223372036854775807
+range field reason_bytes 0 9223372036854775807
+range field target 0 4294967295
+range field person 1 4294967295
+range field rule_number 0 999
+range field rule_family 0 16
+range field say 1 4
+range field caller 1 2
+range field spare 0 0
+15 explore.switched fc84957b828bbbaf4cf83ffab1a1a54664b2ffe45ff0950c209d04d831d1e6c2
+range field target 0 4294967295
+range field person 1 4294967295
+range field is_on 0 1
+range field caller 1 2
+range field spare 0 0
+16 explore.refused 744649522baa73070cf1bfc1e6706125bea49ee9a3346f60afdd8a733074b15c
+range field about 1 9223372036854775807
+range field target 0 4294967295
+range field person 0 4294967295
+range field what 0 17
+range field reason 1 32
+range field spare 0 0
+17 explore.rested 9ecb0757304247c95a6652137e075de9feb24642ec24debc1ef70bcaafa93ceb
+range field version 1 9223372036854775807
+range field until_us 1 9223372036854775807
+range field target 1 4294967295
+range field node 1 65535
+range field failed 1 65535
+range field why 1 16
+range field spare 0 0
+head 18 a606b4f615c70f0fc654508369afb5aa9898e8f6fa6019769ce291ac46c14cbb

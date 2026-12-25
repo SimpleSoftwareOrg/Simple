@@ -8,6 +8,17 @@
   "needs_place": "",
   "self_titled": false,
   "quiet": false,
+  "icon": "arrowForward",
   "settings": [],
-  "sources": []
+  "sources": [],
+  "weight": [10, 1344, 10],
+  "document": [
+    {"id": "root", "component": "Column", "children": ["staff", "keys", "site"]},
+    {"id": "staff", "component": "Button", "child": "staff_name", "action": {"event": {"name": "_go", "context": {"to": "link:staff"}}}},
+    {"id": "staff_name", "component": "Text", "text": "Staff app: door and seating"},
+    {"id": "keys", "component": "Button", "child": "keys_name", "action": {"event": {"name": "_go", "context": {"to": "link:keys"}}}},
+    {"id": "keys_name", "component": "Text", "text": "Keys for posting"},
+    {"id": "site", "component": "Button", "child": "site_name", "action": {"event": {"name": "_go", "context": {"to": "link:site"}}}},
+    {"id": "site_name", "component": "Text", "text": "Our website"}
+  ]
 }

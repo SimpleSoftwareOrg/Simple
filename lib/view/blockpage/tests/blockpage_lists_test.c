@@ -1,7 +1,10 @@
+#include <stdio.h>
 #include <string.h>
 
 #include "ctest/ctest.h"
 #include "lib/view/blockpage/tests/blockpage_kit.h"
+
+enum { LISTS_WORDS_BYTES = 40 };
 
 static core_str_t lists_str(const char *words) {
     return core_str_from_cstr(words);
@@ -13,18 +16,43 @@ static void t_a_longer_list_offers_the_next_rows(ctest_t *test) {
     kit->rows.cut = true;
     CHECK(test, blockpage_kit_write(kit));
     CHECK_EQ_U64(test, json_len(blockpage_kit_at(kit, "b1/nights/rows")), 40);
-    CHECK_EQ_STR(test, blockpage_kit_words(kit, "b1/nights/more/0/words"), "More nights.");
-    CHECK_EQ_STR(test, blockpage_kit_words(kit, "b1/nights/more/0/next/0/block"), "b1");
-    CHECK_EQ_STR(test, blockpage_kit_words(kit, "b1/nights/more/0/next/0/source"), "nights");
+    CHECK_EQ_STR(test, blockpage_kit_words(kit, "b1/nights/more/0/words"), "There are more nights.");
+    CHECK_EQ_STR(test, blockpage_kit_words(kit, "b1/nights/more/0/next/0/list"), "b1");
     CHECK_EQ_STR(test, blockpage_kit_words(kit, "b1/nights/more/0/next/0/after"), "n39");
-    CHECK(test, blockpage_kit_shows(kit, "{\"name\":\"_next\",\"context\":{\"block\":{\"@path\":\"block\"}"));
+    CHECK(test, blockpage_kit_shows(kit, "{\"name\":\"_next\",\"context\":{\"list\":{\"@path\":\"list\"}"));
     kit->page.next_answered = false;
     CHECK(test, blockpage_kit_write(kit));
-    CHECK_EQ_STR(test, blockpage_kit_words(kit, "b1/nights/more/0/words"), "More nights. Ask Claude for the whole list.");
+    CHECK_EQ_STR(test, blockpage_kit_words(kit, "b1/nights/more/0/words"), "There are more nights. Ask Claude for the whole list.");
     CHECK_EQ_U64(test, json_len(blockpage_kit_at(kit, "b1/nights/more/0/next")), 0);
     kit->rows.cut = false;
     CHECK(test, blockpage_kit_write(kit));
     CHECK_EQ_U64(test, json_len(blockpage_kit_at(kit, "b1/nights/more")), 0);
+}
+
+static void t_a_known_rest_is_said_as_a_number(ctest_t *test) {
+    blockpage_kit *kit = blockpage_kit_begin(1);
+    kit->count = 5;
+    kit->rows.cut = true;
+    kit->rows.rest = 17;
+    CHECK(test, blockpage_kit_write(kit));
+    CHECK_EQ_STR(test, blockpage_kit_words(kit, "b1/nights/more/0/words"), "17 more nights.");
+    kit->rows.rest = 1;
+    kit->page.next_answered = false;
+    CHECK(test, blockpage_kit_write(kit));
+    CHECK_EQ_STR(test, blockpage_kit_words(kit, "b1/nights/more/0/words"), "1 more night. Ask Claude for the whole list.");
+}
+
+static void t_rows_left_out_here_count_with_the_rest(ctest_t *test) {
+    blockpage_kit *kit = blockpage_kit_begin(12);
+    char words[LISTS_WORDS_BYTES];
+    kit->rows.cut = true;
+    kit->rows.rest = 60;
+    kit->count = 40;
+    CHECK(test, blockpage_kit_write(kit));
+    size_t shown = json_len(blockpage_kit_at(kit, "b1/nights/rows"));
+    CHECK(test, shown < 40);
+    (void)snprintf(words, sizeof words, "%zu more nights.", 100 - shown);
+    CHECK_EQ_STR(test, blockpage_kit_words(kit, "b1/nights/more/0/words"), words);
 }
 
 static void t_a_list_of_forty_one_rows_could_not_be_read(ctest_t *test) {
@@ -44,9 +72,8 @@ static void t_a_list_that_starts_later_says_where(ctest_t *test) {
     CHECK_EQ_STR(test, blockpage_kit_children(kit, "b2__list"), "b2__list__head b2__list__rows b2__list__more");
     CHECK_EQ_STR(test, blockpage_kit_children(kit, "b1__list"), "b1__list__head b1__list__rows b1__list__more");
     CHECK_EQ_STR(test, blockpage_kit_words(kit, "b2/nights/head/0/words"), "You see 9 to 11 of 11.");
-    CHECK_EQ_STR(test, blockpage_kit_words(kit, "b2/nights/head/0/first/0/block"), "b2");
-    CHECK_EQ_STR(test, blockpage_kit_words(kit, "b2/nights/head/0/first/0/source"), "nights");
-    CHECK(test, blockpage_kit_shows(kit, "{\"name\":\"_first\",\"context\":{\"block\":{\"@path\":\"block\"}"));
+    CHECK_EQ_STR(test, blockpage_kit_words(kit, "b2/nights/head/0/first/0/list"), "b2");
+    CHECK(test, blockpage_kit_shows(kit, "{\"name\":\"_first\",\"context\":{\"list\":{\"@path\":\"list\"}"));
     kit->rows.before = 0;
     kit->rows.gone = true;
     CHECK(test, blockpage_kit_write(kit));
@@ -178,6 +205,18 @@ static void t_a_line_break_in_a_note_is_a_space(ctest_t *test) {
     CHECK_EQ_STR(test, blockpage_kit_words(kit, "_/notes/0/words"), "Something stands here.");
 }
 
+static void t_the_second_list_of_a_block_has_a_name_of_its_own(ctest_t *test) {
+    blockpage_kit *kit = blockpage_kit_begin(2);
+    kit->rows.cut = true;
+    CHECK(test, blockpage_kit_write(kit));
+    CHECK_EQ_STR(test, blockpage_kit_words(kit, "b2/nights/more/0/next/0/list"), "b2");
+    CHECK_EQ_STR(test, blockpage_kit_words(kit, "b2/shifts/more/0/next/0/list"), "b2_shifts");
+    CHECK_EQ_STR(test, blockpage_kit_words(kit, "b2/shifts/more/0/next/0/after"), "n1");
+    kit->rows.many = (core_str_t){0};
+    CHECK(test, blockpage_kit_write(kit));
+    CHECK_EQ_STR(test, blockpage_kit_words(kit, "b2/shifts/more/0/next/0/list"), "b2");
+}
+
 static void t_a_list_nobody_can_go_on_with_has_no_button(ctest_t *test) {
     blockpage_kit *kit = blockpage_kit_begin(2);
     kit->rows.cut = true;
@@ -185,10 +224,22 @@ static void t_a_list_nobody_can_go_on_with_has_no_button(ctest_t *test) {
     CHECK(test, blockpage_kit_write(kit));
     CHECK_EQ_U64(test, json_len(blockpage_kit_at(kit, "b1/nights/more/0/next")), 1);
     CHECK_EQ_U64(test, json_len(blockpage_kit_at(kit, "b2/nights/more/0/next")), 0);
-    CHECK_EQ_STR(test, blockpage_kit_words(kit, "b2/nights/more/0/words"), "More nights. Ask Claude for the whole list.");
+    CHECK_EQ_STR(test, blockpage_kit_words(kit, "b2/nights/more/0/words"), "There are more nights. Ask Claude for the whole list.");
+}
+
+static void t_a_list_made_shorter_goes_on_though_its_end_is_here(ctest_t *test) {
+    blockpage_kit *kit = blockpage_kit_begin(12);
+    kit->rows.cut = true;
+    kit->count = 40;
+    for (uint32_t index = 0; index < 12; index++) kit->blocks[index].ends_here = 1;
+    CHECK(test, blockpage_kit_write(kit));
+    CHECK(test, kit->turns > 0 && json_len(blockpage_kit_at(kit, "b1/nights/rows")) < 40);
+    CHECK_EQ_U64(test, json_len(blockpage_kit_at(kit, "b1/nights/more/0/next")), 1);
 }
 
 CTEST_SUITE("blockpage_lists", {"a_list_nobody_can_go_on_with_has_no_button", t_a_list_nobody_can_go_on_with_has_no_button},
+            {"a_known_rest_is_said_as_a_number", t_a_known_rest_is_said_as_a_number},
+            {"rows_left_out_here_count_with_the_rest", t_rows_left_out_here_count_with_the_rest},
             {"a_longer_list_offers_the_next_rows", t_a_longer_list_offers_the_next_rows},
             {"a_list_of_forty_one_rows_could_not_be_read", t_a_list_of_forty_one_rows_could_not_be_read},
             {"a_list_that_starts_later_says_where", t_a_list_that_starts_later_says_where},
@@ -198,4 +249,6 @@ CTEST_SUITE("blockpage_lists", {"a_list_nobody_can_go_on_with_has_no_button", t_
             {"a_seventh_note_is_left_out_with_a_word", t_a_seventh_note_is_left_out_with_a_word},
             {"the_words_of_a_note_have_their_limits", t_the_words_of_a_note_have_their_limits},
             {"a_line_break_in_a_note_is_a_space", t_a_line_break_in_a_note_is_a_space},
-            {"a_note_that_is_not_sound_leaves_the_page_whole", t_a_note_that_is_not_sound_leaves_the_page_whole})
+            {"a_note_that_is_not_sound_leaves_the_page_whole", t_a_note_that_is_not_sound_leaves_the_page_whole},
+            {"the_second_list_of_a_block_has_a_name_of_its_own", t_the_second_list_of_a_block_has_a_name_of_its_own},
+            {"a_list_made_shorter_goes_on_though_its_end_is_here", t_a_list_made_shorter_goes_on_though_its_end_is_here})

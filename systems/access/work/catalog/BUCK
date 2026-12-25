@@ -1,0 +1,30 @@
+load("@gate//rules:c.bzl", "c_embed", "c_library", "c_test")
+
+_LISTED = [
+    "//lib/mod/acts/catalog:catalog",
+    "//lib/mod/call/catalog:catalog",
+    "//lib/mod/caller/catalog:catalog",
+    "//lib/mod/clock/catalog:catalog",
+    "//lib/mod/declare/catalog:catalog",
+    "//lib/mod/keyring/catalog:catalog",
+    "//lib/mod/looks/catalog:catalog",
+    "//lib/mod/members/catalog:catalog",
+    "//lib/mod/passkeys/catalog:catalog",
+]
+
+c_library(
+    name = "catalog",
+    srcs = ["access_work_catalog.c"],
+    headers = ["access_work_catalog.h"],
+    deps = _LISTED,
+    exported_deps = ["//lib/rt/evdecl:evdecl"],
+    visibility = ["PUBLIC"],
+)
+
+c_embed(name = "access_work_lock", src = "access_work.lock", symbol = "access_work_lock", max_bytes = 65536)
+
+c_test(
+    name = "access_work_lock_test",
+    srcs = ["tests/access_work_lock_test.c"],
+    deps = [":access_work_lock", ":catalog", "//lib/rt/evcat:evcat"] + _LISTED,
+)

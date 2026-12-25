@@ -240,10 +240,10 @@ static void t_a_joined_list_that_was_cut_says_that_there_are_more(ctest_t *test)
     blocks_kit *kit = read_page(PART_ALL);
     kit->reads[BLOCKS_DAYS].rest = 4;
     CHECK_EQ_U64(test, blocks_kit_run(kit), PAGEBLOCKS_DONE);
-    CHECK(test, blocks_kit_says("More things. Ask Claude for the whole list."));
+    CHECK(test, blocks_kit_says("There are more things. Ask Claude for the whole list."));
     kit->reads[BLOCKS_DAYS].rest = 0;
     CHECK_EQ_U64(test, blocks_kit_run(kit), PAGEBLOCKS_DONE);
-    CHECK(test, !blocks_kit_says("More things. Ask Claude for the whole list."));
+    CHECK(test, !blocks_kit_says("more things"));
 }
 
 static void t_rows_with_buttons_have_ids_of_their_own(ctest_t *test) {

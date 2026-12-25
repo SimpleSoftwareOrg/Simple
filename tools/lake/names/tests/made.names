@@ -1,0 +1,55 @@
+lakenames	1	made
+kind	1	0	shop	rt	rt.step_refused	external	32	none	0	0	lib/rt/evdecl
+field	at_seq	u64	0	1	plain
+field	origin_seq	u64	8	1	plain
+field	reason	u16	16	1	plain
+field	module	u16	18	1	plain
+field	kind	u16	20	1	plain
+field	emit_kind	u16	22	1	plain
+field	origin_system	u16	24	1	plain
+field	reserved	u8	26	6	reserved
+kind	1	1	shop	rt	rt.started	external	8	none	0	0	lib/rt/evdecl
+field	starts	u64	0	1	plain
+kind	1	4096	shop	shop.till	till.wide	internal	32	none	0	0	systems/shop/till/catalog
+field	huge	u64	0	1	plain
+field	deep	i64	8	1	plain
+field	large	u32	16	1	plain
+field	cold	i32	20	1	plain
+field	middle	u16	24	1	plain
+field	below	i16	26	1	plain
+field	tiny	u8	28	1	plain
+field	minus	i8	29	1	plain
+field	reserved	u8	30	2	reserved
+kind	1	4097	shop	shop.till	till.lists	internal	28	none	0	0	systems/shop/till/catalog
+field	marks	u16	0	3	plain
+field	pair	u8	6	2	plain
+field	levels	i32	8	2	plain
+field	digest	u8	16	4	plain
+field	word	char	20	8	plain
+kind	1	4098	shop	shop.till	till.note	external	16	text	64	0	systems/shop/till/catalog
+field	amount	i64	0	1	plain
+field	first_bytes	u16	8	1	part
+field	second_bytes	u8	10	1	part
+field	reserved	u8	11	1	reserved
+field	who.number	u32	12	1	plain
+kind	1	4099	shop	shop.till	till.batch	internal	8	records	64	16	systems/shop/till/catalog
+field	count	u8	0	1	count
+field	reserved	u8	1	7	reserved
+record	figure	i64	0	1	plain
+record	code	u16	8	1	plain
+record	reserved	u8	10	6	reserved
+kind	1	61440	shop	shop.foreign	hinge.opened	external	8	none	0	0	systems/shop/foreign
+field	times	u64	0	1	plain
+kind	2	0	door	rt	rt.step_refused	external	32	none	0	0	lib/rt/evdecl
+field	at_seq	u64	0	1	plain
+field	origin_seq	u64	8	1	plain
+field	reason	u16	16	1	plain
+field	module	u16	18	1	plain
+field	kind	u16	20	1	plain
+field	emit_kind	u16	22	1	plain
+field	origin_system	u16	24	1	plain
+field	reserved	u8	26	6	reserved
+kind	2	1	door	rt	rt.started	external	8	none	0	0	lib/rt/evdecl
+field	starts	u64	0	1	plain
+kind	2	4096	door	door.hinge	hinge.opened	external	8	none	0	0	systems/door/hinge/catalog
+field	times	u64	0	1	plain

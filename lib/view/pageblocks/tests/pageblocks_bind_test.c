@@ -61,6 +61,15 @@ static bool bind_changed(const char *old, const char *fresh) {
     return bind_good();
 }
 
+static bool bind_named_path(uint32_t place, const char *path) {
+    static char first[BIND_BYTES];
+    core_buf_t out;
+    if (!core_buf_init(&out, first, sizeof first)) return false;
+    core_buf_put_str(&out, core_str_from_cstr(bind_all.drawn.document));
+    bind_all.drawn.document = core_buf_cstr(&out);
+    return bind_changed(place == 0 ? "/loans/rows" : "/days/rows", path);
+}
+
 static bool bind_edited(uint32_t part, const char *old, const char *fresh) {
     (void)bind_begin(part);
     return bind_changed(old, fresh);
@@ -156,6 +165,37 @@ static void t_a_column_that_is_a_link_or_has_no_class_is_not_shown_yet(ctest_t *
     CHECK(test, !bind_good());
 }
 
+static bool bind_named(uint32_t place, const char *old, const char *name) {
+    char quoted[BIND_COLUMNS * 3];
+    char path[BIND_COLUMNS * 3];
+    core_buf_t out;
+    (void)bind_begin(PART_BOTH);
+    bind_all.sources[place].name = name;
+    if (!core_buf_init(&out, quoted, sizeof quoted)) return false;
+    core_buf_put_str(&out, core_str_from_cstr(name));
+    core_buf_put_str(&out, core_str_from_cstr("\":{\"read"));
+    (void)bind_changed(old, core_buf_cstr(&out));
+    if (!core_buf_init(&out, path, sizeof path)) return false;
+    core_buf_put_char(&out, '/');
+    core_buf_put_str(&out, core_str_from_cstr(name));
+    core_buf_put_str(&out, core_str_from_cstr("/rows"));
+    return bind_named_path(place, core_buf_cstr(&out));
+}
+
+static void t_a_later_list_has_a_name_of_15_bytes_at_most(ctest_t *test) {
+    CHECK(test, bind_named(1, "days\":{\"read", "days_of_a_month"));
+    CHECK(test, !bind_named(1, "days\":{\"read", "days_of_a_months"));
+    CHECK(test, bind_named(0, "loans\":{\"read", "loans_of_a_month"));
+}
+
+static void t_a_link_names_the_thing_it_leads_to(ctest_t *test) {
+    rows_field *columns = bind_own_table(PART_GO);
+    CHECK_EQ_STR(test, columns[7].name, "open");
+    CHECK(test, bind_good() && bind_bound.sources[0].pressed);
+    columns[7].thing = NULL;
+    CHECK(test, !bind_good());
+}
+
 static bool bind_set(screenblock_setting setting) {
     static screenblock_setting settings[1];
     (void)bind_begin(PART_SET);
@@ -182,6 +222,25 @@ static void t_a_setting_is_sound_and_fits_the_argument_it_is_for(ctest_t *test) 
     setting.key = "some";
     CHECK(test, !bind_set(setting));
     setting = (screenblock_setting){.key = "many", .title = "How many", .first = "3", .choices = choices, .choice_count = 2, .kind = SCREENBLOCK_CHOICE};
+    CHECK(test, !bind_set(setting));
+}
+
+static void t_a_choice_of_whole_numbers_is_a_number(ctest_t *test) {
+    static const char *const fits[] = {"1", "4", "9"};
+    static const char *const above[] = {"1", "4", "10"};
+    static const char *const below[] = {"0", "4", "9"};
+    static const char *const words[] = {"1", "4", "all"};
+    screenblock_setting setting = {.key = "many", .title = "How many", .counting_word = "books", .first = "4", .choices = fits, .choice_count = 3,
+                                   .kind = SCREENBLOCK_CHOICE};
+    CHECK(test, bind_set(setting));
+    setting.choices = above;
+    CHECK(test, !bind_set(setting));
+    setting.choices = below;
+    CHECK(test, !bind_set(setting));
+    setting.choices = words;
+    CHECK(test, !bind_set(setting));
+    setting.choices = fits;
+    setting.counting_word = NULL;
     CHECK(test, !bind_set(setting));
 }
 
@@ -347,7 +406,10 @@ CTEST_SUITE("pageblocks_bind", {"a_copy_of_each_part_binds", t_a_copy_of_each_pa
             {"a_button_in_rows_needs_an_id_everybody_may_see", t_a_button_in_rows_needs_an_id_everybody_may_see},
             {"a_column_that_is_a_link_or_has_no_class_is_not_shown_yet", t_a_column_that_is_a_link_or_has_no_class_is_not_shown_yet},
             {"a_source_has_8_arguments_and_511_bytes_of_them_at_most", t_a_source_has_8_arguments_and_511_bytes_of_them_at_most},
+            {"a_later_list_has_a_name_of_15_bytes_at_most", t_a_later_list_has_a_name_of_15_bytes_at_most},
+            {"a_link_names_the_thing_it_leads_to", t_a_link_names_the_thing_it_leads_to},
             {"a_setting_is_sound_and_fits_the_argument_it_is_for", t_a_setting_is_sound_and_fits_the_argument_it_is_for},
+            {"a_choice_of_whole_numbers_is_a_number", t_a_choice_of_whole_numbers_is_a_number},
             {"a_choice_is_one_the_argument_takes", t_a_choice_is_one_the_argument_takes},
             {"a_block_has_8_settings_of_different_names_at_most", t_a_block_has_8_settings_of_different_names_at_most},
             {"a_joined_block_names_values_that_are_there", t_a_joined_block_names_values_that_are_there},

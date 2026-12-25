@@ -24,7 +24,7 @@ static const char golden_columns[] =
     "day_words\":\"Tomorrow, Fri 4 Dec\",\"time_words\":\"23:00 to 03:00\",\"position\":\"door\",\"id\":\"3c2b1a09-8f7e"
     "-4d6c-9b5a-4e3d2c1b0a99.4.1\",\"night\":20791,\"start\":1380,\"end\":180,\"state\":\"cancelled\",\"overlap\":true"
     ",\"to\":\"night:2026-12-04\",\"work_words\":\"You work: door, 23:00 to 03:00\",\"notes\":[{\"text\":\"This event "
-    "is cancelled.\"},{\"text\":\"This shift overlaps another one of yours.\"}]},{\"event\":\"0d9e7a52-1c3b-4f6d-"
+    "is cancelled.\"},{\"text\":\"Overlaps Velvet Friday, until 06:00.\"}]},{\"event\":\"0d9e7a52-1c3b-4f6d-"
     "8e2a-5b4c3d2e1f00\",\"title\":\"Quiet Sunday\",\"day_words\":\"Sun 6 Dec\",\"time_words\":\"18:00 to 22:00\",\"pos"
     "ition\":\"security\",\"id\":\"0d9e7a52-1c3b-4f6d-8e2a-5b4c3d2e1f00.3.1\",\"night\":20793,\"start\":1080,\"end\":1"
     "320,\"state\":\"planned\",\"overlap\":false,\"to\":\"night:2026-12-06\",\"work_words\":\"You work: security, 18:0"

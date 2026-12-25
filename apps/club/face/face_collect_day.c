@@ -1,0 +1,100 @@
+#include "apps/club/face/face_collect_day.h"
+
+#include "apps/club/face/looks.h"
+#include "lib/fmt/eutime/eutime.h"
+#include "lib/view/words/words.h"
+#include "systems/venue/shared/venue_calendar/venue_calendar.h"
+#include "systems/venue/shared/venue_calendar_content/venue_calendar_content.h"
+#include "systems/venue/shared/venue_people/venue_people.h"
+#include "systems/venue/staff/shifts/shifts.h"
+
+static const void *day_calendar(const face_day_from *from) {
+    return from->state(from->context, "venue.calendar", sizeof(venue_calendar_calendar));
+}
+
+static const json_value_t *day_given(const face_day_ask *ask, const char *name) {
+    return json_obj_get(ask->arguments, core_str_from_cstr(name));
+}
+
+static bool day_night(const json_value_t *given, int32_t *night) {
+    core_str_t text = {0};
+    return json_get_str(given, &text) && eutime_day_from_text(text, night) && *night > 0;
+}
+
+static bool day_number(const json_value_t *given, int64_t least, int64_t most, int64_t *value) {
+    return json_get_i64(given, value) && *value >= least && *value <= most;
+}
+
+static bool day_upcoming_asked(const face_day_ask *ask, calendar_view_upcoming_read *read) {
+    const json_value_t *limit = day_given(ask, "limit");
+    const json_value_t *later = day_given(ask, "later");
+    int64_t most = CALENDAR_VIEW_LIMIT_MAX;
+    int64_t days = 0;
+    if (limit != NULL && !day_number(limit, 1, CALENDAR_VIEW_LIMIT_MAX, &most)) return false;
+    if (later != NULL && !day_number(later, 0, 1, &days)) return false;
+    read->rows = (ask->rows < most ? ask->rows : most) & UINT8_MAX;
+    read->days = CALENDAR_VIEW_EVERY_DAY;
+    if (later != NULL) read->days = days == 0 ? CALENDAR_VIEW_FROM_THIS_DAY : CALENDAR_VIEW_LATER_DAYS;
+    return true;
+}
+
+static bool day_upcoming(const face_day_from *from, const face_day_ask *ask, face_day_answer *answer) {
+    calendar_view_upcoming_read read = {.calendar = day_calendar(from), .scratch = &from->scratch->calendar, .now_utc = ask->now_utc};
+    if (!day_upcoming_asked(ask, &read)) return false;
+    if (ask->after.len > 0) answer->gone = !calendar_view_upcoming_before(&read, ask->after, &read.before);
+    answer->before = read.before;
+    return calendar_view_upcoming_collect(&read, answer->place, answer->capacity, &answer->bytes);
+}
+
+static bool day_one_night(const face_day_from *from, const face_day_ask *ask, face_day_answer *answer) {
+    calendar_view_night_read read = {.calendar = day_calendar(from),
+                                     .content = from->state(from->context, "venue.calendar_content", sizeof(venue_calendar_content)),
+                                     .scratch = &from->scratch->calendar,
+                                     .now_utc = ask->now_utc};
+    if (read.content == NULL || !day_night(day_given(ask, "night"), &read.night)) return false;
+    return calendar_view_night_collect(&read, answer->place, answer->capacity, &answer->bytes);
+}
+
+static bool day_mine_nights(const face_day_ask *ask, view_shifts_mine_read *read) {
+    const json_value_t *night = day_given(ask, "night");
+    const json_value_t *days = day_given(ask, "days");
+    int64_t count = 0;
+    uint8_t nights = 0;
+    if (night == NULL && days == NULL) return true;
+    if (night != NULL) {
+        if (days != NULL || !day_night(night, &read->from_night)) return false;
+        read->to_night = read->from_night;
+        return true;
+    }
+    if (!day_number(days, 1, VIEW_SHIFTS_MINE_NIGHTS, &count)) return false;
+    nights = count & UINT8_MAX;
+    read->from_night = words_shown_day(ask->now_utc, VENUE_CALENDAR_UTC_OFFSET_S) + (ask->tonight_drawn ? 1 : 0);
+    read->to_night = read->from_night + nights - 1;
+    read->earlier = ask->tonight_drawn ? VIEW_SHIFTS_EARLIER_UNTOLD : VIEW_SHIFTS_EARLIER_RUNNING;
+    return true;
+}
+
+static bool day_mine(const face_day_from *from, const face_day_ask *ask, face_day_answer *answer) {
+    view_shifts_mine_read read = {.roster = from->state(from->context, "staff.roster", sizeof(shifts_roster)),
+                                  .calendar = day_calendar(from),
+                                  .people = from->state(from->context, "venue.people", sizeof(venue_people_people)),
+                                  .scratch = &from->scratch->shifts,
+                                  .now_utc = ask->now_utc,
+                                  .person = ask->person,
+                                  .rows = ask->rows,
+                                  .overlaps = &from->scratch->overlaps};
+    return day_mine_nights(ask, &read) && view_shifts_mine_collect(&read, answer->place, answer->capacity, &answer->bytes);
+}
+
+bool face_collect_day(const face_day_from *from, const face_day_ask *ask, face_day_answer *answer) {
+    if (answer == NULL) return false;
+    answer->bytes = 0;
+    answer->before = 0;
+    answer->gone = false;
+    if (from == NULL || from->state == NULL || from->scratch == NULL || ask == NULL) return false;
+    if (ask->look == &club_look_calendar_upcoming) return day_upcoming(from, ask, answer);
+    answer->gone = ask->after.len > 0;
+    if (ask->look == &club_look_calendar_night) return day_one_night(from, ask, answer);
+    if (ask->look == &club_look_shifts_mine) return day_mine(from, ask, answer);
+    return false;
+}

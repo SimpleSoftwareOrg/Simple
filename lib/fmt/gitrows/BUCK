@@ -1,0 +1,47 @@
+load("@gate//rules:c.bzl", "c_embed", "c_fuzz", "c_library", "c_test")
+
+c_library(
+    name = "gitrows",
+    srcs = [
+        "src/gitrows_contents.c",
+        "src/gitrows_line.c",
+        "src/gitrows_listing.c",
+    ],
+    headers = [
+        "gitrows.h",
+        "src/gitrows_internal.h",
+    ],
+    exported_deps = ["//lib/base/core:core"],
+    visibility = ["PUBLIC"],
+)
+
+c_embed(name = "short_listing", src = "tests/short_listing.bin", symbol = "gitrows_short_listing")
+
+c_embed(name = "short_contents", src = "tests/short_contents.bin", symbol = "gitrows_short_contents")
+
+c_embed(name = "long_listing", src = "tests/long_listing.bin", symbol = "gitrows_long_listing")
+
+c_embed(name = "long_contents", src = "tests/long_contents.bin", symbol = "gitrows_long_contents")
+
+c_library(
+    name = "gitrows_kit",
+    srcs = ["tests/gitrows_kit.c"],
+    headers = ["tests/gitrows_kit.h"],
+    deps = [
+        ":long_contents",
+        ":long_listing",
+        ":short_contents",
+        ":short_listing",
+    ],
+    exported_deps = [":gitrows"],
+)
+
+c_test(name = "gitrows_listing_test", srcs = ["tests/gitrows_listing_test.c"], deps = [":gitrows_kit"])
+
+c_test(name = "gitrows_contents_test", srcs = ["tests/gitrows_contents_test.c"], deps = [":gitrows_kit"])
+
+c_test(name = "gitrows_cut_test", srcs = ["tests/gitrows_cut_test.c"], deps = [":gitrows_kit"])
+
+c_fuzz(name = "gitrows_listing_fuzz", srcs = ["tests/gitrows_listing_fuzz.c"], deps = [":gitrows_kit"])
+
+c_fuzz(name = "gitrows_contents_fuzz", srcs = ["tests/gitrows_contents_fuzz.c"], deps = [":gitrows_kit"])
