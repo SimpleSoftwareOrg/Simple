@@ -1,6 +1,6 @@
 # tools/checks
 
-Three tables say which checks are protected, in which stage we are, and which part of the tree a path belongs to.
+Four tables say which checks are protected, in which stage we are, which part of the tree a path belongs to, and how many checks may go at once.
 `known.py` finds what is wrong in them and prints them for the book of checks. Only Python's standard library is used.
 
 ```
@@ -37,13 +37,23 @@ The stages are `record`, `repair`, `add`, `switch` with the day each began; the 
 after `record` (R3). A corner is a number, a path of two parts, and `here` or `gone`; at most 200. Number 1 is `.`, the whole tree, for all that
 lies in no other corner. There is no gap, a new folder gets the next number at the end, and one that went away keeps its line with `gone`.
 
+## `gone.tsv`
+
+The book of checks refuses a list in which more than 20 checks and more than one in ten are gone: then more likely the program that made the
+list is broken. Before a clean-up that takes out more on purpose, **the owner** says yes to one line here: how many checks may go at once
+(1 to 999,999,999), a tab, and the day on which the line is written. It lands before the clean-up or with it, and counts for 14 days from that
+day; the book looks at that. **Take the line out as soon as the clean-up is in the book.** `check` prints a note when it is older, and stays
+green, else the main line would turn red by itself. The normal state is a file without a line. No program asks the owner yet (#1292), so a reader looks at each
+change of this file.
+
 ## What `check` finds
 
 A wrong form or word, a corner path without two parts, a name twice, a line that names nothing that exists, `removed` without its proof, a proof
 file with another SHA-256, a stage too early, a folder two levels deep without a number, a corner whose folder is not as said, a name of more than
-160 bytes, a check with the number 0, and with `--before` a number that changed its path or lost its line. A number is never used again.
-**Not seen:** without `--before` a changed path or a deleted last line of `corners.tsv`; tests in Python or shell (no targets, so
-unknown); whether a sentence is true; a check that belongs into a protected group but has no such line. That list is made by hand.
+160 bytes, a check with the number 0, a second line in `gone.tsv`, a number there that is not a whole one above 0, a day that does not exist,
+and with `--before` a number that changed its path or lost its line. A number is never used again.
+**Not seen:** without `--before` a changed path or a deleted last line of `corners.tsv`; a day in `gone.tsv` that lies ahead; tests in Python or shell
+(no targets, so unknown); whether a sentence is true; a check that belongs into a protected group but has no such line. That list is made by hand.
 
 ## What `rows` and `list` print
 
@@ -52,7 +62,8 @@ the whole git history. Run `check` first: `list` does not look at the 160 bytes,
 
 1. `stage`, word, day, commit: the present stage.
 2. `corner`, number, path, `here` or `gone`.
-3. `check`, number, name, group, kind, state, proof, commit, version: by the number as a u64, smallest byte first.
+3. `gone`, number, day, commit: how many checks may go at once; only when there is a line.
+4. `check`, number, name, group, kind, state, proof, commit, version: by the number as a u64, smallest byte first.
 
 The number is that of `lib/fmt/nameno`: the first 16 hex digits of the SHA-256 of `simple:NAME`, `1b64c2597f61a408` for `lib/ds/checkrule:rule_test`,
 `44c54cce5a29d03b` for `check:structure`. The commit is the merge that brought the line to the main line; `-` is no line or not committed.
