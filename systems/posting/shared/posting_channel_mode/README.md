@@ -11,3 +11,8 @@ sides must agree to put it back. Old logs are read by the same rule.
 
 `posting_channel_mode_of(said)` gives the mode, 0 when nobody spoke. `posting_channel_mode_held_by(said)` tells which side alone keeps the
 channel off the API while the other side says API, so that an answer and a row can name the one call that ends it.
+
+`posting_channel_mode_service(last, mode, named)` gives the service of a channel after a descriptor. A descriptor by hand or desk that names
+no service leaves the last one, so that the answer of a call that is still out is noted. One that says API names the service itself, also
+when that is none. The mode is the descriptor's own, not the one that counts: the result then does not depend on when the setting spoke.
+The module that sends and the module that looks both ask here.

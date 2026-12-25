@@ -14,6 +14,7 @@ typedef enum posting_channel_mode_side {
 uint8_t posting_channel_mode_by_setting(uint8_t said, uint8_t mode);
 uint8_t posting_channel_mode_by_descriptor(uint8_t said, uint8_t mode);
 uint8_t posting_channel_mode_of(uint8_t said);
+uint8_t posting_channel_mode_service(uint8_t last, uint8_t mode, uint8_t named);
 posting_channel_mode_side posting_channel_mode_held_by(uint8_t said);
 
 #endif

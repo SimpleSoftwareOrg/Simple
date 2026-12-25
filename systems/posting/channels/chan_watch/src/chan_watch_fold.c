@@ -258,7 +258,7 @@ void chan_watch_book_on_channel_desc(chan_watch_book *book, const ev_head *head,
     chan->has_desc = 1;
     chan->mode_said = posting_channel_mode_by_descriptor(chan->mode_said, event->mode);
     chan->outcome_class = event->outcome_class;
-    if (event->service != 0 || event->mode == EDITORIAL_MODE_API) chan->service = event->service;
+    chan->service = posting_channel_mode_service(chan->service, event->mode, event->service);
     chan->enabled = event->enabled <= 1 ? event->enabled : 0;
     if (chan_watch_chan_watchable(chan)) promote_unwatched_for_channel(book, event->channel);
     else relabel_unwatched_for_channel(book, event->channel, chan->outcome_class);

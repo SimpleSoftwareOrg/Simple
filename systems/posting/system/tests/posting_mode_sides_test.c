@@ -88,4 +88,34 @@ static void t_mode_sides_every_order_in_every_fold(ctest_t *test) {
     }
 }
 
-CTEST_SUITE("posting_mode_sides", {"every_order_in_every_fold", t_mode_sides_every_order_in_every_fold})
+static void sides_describe(ctest_t *test, uint8_t mode, uint8_t service) {
+    unsigned char room[sizeof(editorial_channel_desc) + SIDES_WORD] = {0};
+    const editorial_channel_desc desc = {.channel = SIDES_FIRST, .mode = mode, .outcome_class = EDITORIAL_CLASS_LISTING, .enabled = 1,
+                                         .service = service, .lang_count = 1, .langs = "en", .image_max = 1, .name_bytes = 4};
+    memcpy(room, &desc, sizeof desc);
+    memcpy(room + sizeof desc, "chan", 4);
+    CHECK_EQ_I64(test, posting_bench_step(approval_kit_bench(), EDITORIAL_CHANNEL_DESC, room, sizeof desc + 4u), EVSTEP_DONE);
+}
+
+static void sides_check_service(ctest_t *test, uint8_t wanted) {
+    CHECK_EQ_U64(test, posting_bench_sync(approval_kit_bench())->channels[SIDES_FIRST - 1].service, wanted);
+    CHECK_EQ_U64(test, posting_bench_watch(approval_kit_bench())->channels[SIDES_FIRST - 1].service, wanted);
+}
+
+static void t_mode_sides_sending_and_watching_keep_the_same_service(ctest_t *test) {
+    for (uint32_t setting = 0; setting < SIDES_KINDS / 2; setting++) {
+        approval_kit_open(test, 1, 0);
+        sides_describe(test, EDITORIAL_MODE_API, 3);
+        sides_say(test, SIDES_FIRST, setting);
+        sides_check_service(test, 3);
+        sides_describe(test, EDITORIAL_MODE_MANUAL, 0);
+        sides_check_service(test, 3);
+        sides_describe(test, EDITORIAL_MODE_API, 0);
+        sides_check_service(test, 0);
+        sides_describe(test, EDITORIAL_MODE_DESK, 4);
+        sides_check_service(test, 4);
+    }
+}
+
+CTEST_SUITE("posting_mode_sides", {"every_order_in_every_fold", t_mode_sides_every_order_in_every_fold},
+            {"sending_and_watching_keep_the_same_service", t_mode_sides_sending_and_watching_keep_the_same_service})

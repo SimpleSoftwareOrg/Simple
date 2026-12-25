@@ -60,7 +60,15 @@ static void t_channel_mode_an_unknown_mode_says_nothing(ctest_t *test) {
     CHECK_EQ_U64(test, posting_channel_mode_by_descriptor(said, DESK + 1), said);
 }
 
+static void t_channel_mode_only_a_descriptor_by_hand_leaves_the_service(ctest_t *test) {
+    for (uint8_t mode = API; mode <= DESK; mode++) {
+        CHECK_EQ_U64(test, posting_channel_mode_service(3, mode, 4), 4u);
+        CHECK_EQ_U64(test, posting_channel_mode_service(3, mode, 0), mode == API ? 0u : 3u);
+    }
+}
+
 CTEST_SUITE("posting_channel_mode",
             {"every_pair_in_both_orders", t_channel_mode_every_pair_in_both_orders},
             {"both_sides_must_say_api_again", t_channel_mode_both_sides_must_say_api_again},
+            {"only_a_descriptor_by_hand_leaves_the_service", t_channel_mode_only_a_descriptor_by_hand_leaves_the_service},
             {"an_unknown_mode_says_nothing", t_channel_mode_an_unknown_mode_says_nothing})

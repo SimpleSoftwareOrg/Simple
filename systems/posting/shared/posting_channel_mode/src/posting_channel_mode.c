@@ -38,6 +38,10 @@ uint8_t posting_channel_mode_of(uint8_t said) {
     return is_descriptor || setting_of(said) == 0 ? descriptor_of(said) : setting_of(said);
 }
 
+uint8_t posting_channel_mode_service(uint8_t last, uint8_t mode, uint8_t named) {
+    return named != 0 || mode == POSTING_CHANNEL_MODE_API ? named : last;
+}
+
 posting_channel_mode_side posting_channel_mode_held_by(uint8_t said) {
     if (is_by_hand(setting_of(said)) && descriptor_of(said) == POSTING_CHANNEL_MODE_API) return POSTING_CHANNEL_MODE_SETTING;
     if (is_by_hand(descriptor_of(said)) && setting_of(said) == POSTING_CHANNEL_MODE_API) return POSTING_CHANNEL_MODE_DESCRIPTOR;
