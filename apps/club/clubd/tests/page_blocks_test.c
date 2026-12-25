@@ -79,6 +79,9 @@ static void t_without_an_address_there_is_no_block_of_links(ctest_t *test) {
     CHECK(test, page_kit_says("Masks and Mirrors") && !page_kit_says("openUrl") && !page_kit_says("Other pages"));
     CHECK_EQ_U64(test, page_kit_get(BLOCKS_PAGES[4], "page01"), 200);
     CHECK(test, page_kit_says("No other pages are set here yet.") && !page_kit_says("openUrl"));
+}
+
+static void t_links_that_are_closed_leave_no_block(ctest_t *test) {
     CHECK(test, page_kit_start("PAGE_BLOCKS=on\nPAGE_LINKS=keys=https://keys.example.org\n") && page_kit_club());
     CHECK_EQ_U64(test, page_kit_get(BLOCKS_PAGES[4], "page02"), 200);
     CHECK(test, page_kit_says("No other pages are set here yet.") && !page_kit_says("keys.example.org"));
@@ -117,6 +120,7 @@ static void t_a_list_goes_on_behind_its_last_row(ctest_t *test) {
 CTEST_SUITE("clubd_page_blocks", {"each_person_sees_what_is_open_to_them", t_each_person_sees_what_is_open_to_them},
             {"an_unknown_and_a_former_person_see_one_sentence", t_an_unknown_and_a_former_person_see_one_sentence},
             {"without_an_address_there_is_no_block_of_links", t_without_an_address_there_is_no_block_of_links},
+            {"links_that_are_closed_leave_no_block", t_links_that_are_closed_leave_no_block},
             {"an_unknown_need_opens_no_page", t_an_unknown_need_opens_no_page},
             {"an_address_without_a_page_says_so", t_an_address_without_a_page_says_so},
             {"a_list_goes_on_behind_its_last_row", t_a_list_goes_on_behind_its_last_row})

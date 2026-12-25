@@ -31,7 +31,7 @@ typedef struct blocks_seat {
 
 typedef struct blocks_desk {
     clubd_plan_facts facts;
-    uint32_t at;
+    uint32_t seated;
     uint32_t reads;
     bool bound;
     face_day_scratch scratch;
@@ -46,14 +46,14 @@ static const pageserve_asks *blocks_first(void) {
 }
 
 static blocks_seat *blocks_seat_of(blocks_desk *desk) {
-    return &desk->seats[desk->at];
+    return &desk->seats[desk->seated];
 }
 
 static void blocks_told(void *context, const root_page_facts *facts) {
     blocks_desk *desk = context;
     clubd_app_page.told(blocks_first()->context, facts);
     desk->facts = (clubd_plan_facts){.memory = facts->memory, .links = facts->links, .link_count = facts->link_count, .note = facts->note};
-    desk->at = 0;
+    desk->seated = 0;
     desk->bound = clubd_plan_bind(desk->arena, sizeof desk->arena);
     for (uint32_t place = 0; place < PAGESERVE_CONNECTIONS; place++) {
         desk->seats[place].turn = SEAT_FREE;
@@ -73,7 +73,7 @@ static pageserve_person blocks_person(void *context, core_str_t email) {
 
 static void blocks_turn_to(void *context, uint32_t place) {
     blocks_desk *desk = context;
-    desk->at = place < PAGESERVE_CONNECTIONS ? place : 0;
+    desk->seated = place < PAGESERVE_CONNECTIONS ? place : 0;
 }
 
 static uint64_t blocks_clock(const blocks_desk *desk) {
@@ -85,7 +85,7 @@ static bool blocks_now(void *context, const pageblocks_ask *ask, pageblocks_mome
     const blocks_desk *desk = context;
     const evhost *host = &desk->facts.memory->host;
     *moment = (pageblocks_moment){.store = evhost_next_seq(host, CLUB_VENUE), .now_ms = blocks_clock(desk), .now_s = ask->now_utc};
-    return clubd_page_rights(desk->facts.memory, desk->seats[desk->at].person, &moment->person);
+    return clubd_page_rights(desk->facts.memory, desk->seats[desk->seated].person, &moment->person);
 }
 
 static pageblocks_found blocks_plan(void *context, const pageaddress *address, const pageblocks_ask *ask, pageblocks_plan *plan) {
