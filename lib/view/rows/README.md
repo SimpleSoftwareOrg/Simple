@@ -286,6 +286,10 @@ class; that is the caller's work.
 - **One broken byte costs one cell.** The cleaner gets valid UTF-8 only. A cell that is not, or a cleaner that gives back something that is not,
   becomes the mark, and the row stays. So does an identity or a picture's address that the mask or the cleaner changes at all: otherwise "ab" and
   "a<hidden mark>b" were both "ab", and a press on the second row reached the first. An identity or a picture's address that became the mark is found nowhere, so nothing can be done with it.
+- `rows_data_write_bound` writes several rows as one JSON array, and of them only what `rows_bound` asks for: `columns`, one bit for each place in the
+  table (the first 128, `ROWS_BOUND_COLUMNS`); `rows`, one bit for each outer row (the first 64); without the classes of `classes_left_out`, one bit a class.
+  A list is there only when a column in it or in a list inside it is written. What is not asked for stands nowhere in the bytes. With every
+  column and row the bytes are those of `rows_data_write`. A column that tells no class (0) is left out too. `rows_bound_misses` says whether a column was asked for that its class leaves out.
 - `rows_data_write` returns false when there is no room or a switch holds text. Then the JSON must be thrown away.
 - `rows_data_text` gives the bytes as they are stored, before mask and cleaner. A filter compares these.
 
@@ -353,6 +357,7 @@ Lines are the view's functions, from signature to closing brace; fixtures, oracl
 | `rows_flat_test.c` | 32,767 one-digit cells written flat in 32,773 bytes, 32,768 overflow, 65,488 bytes stay cells, every cell kind inside a flat literal, a budget loop in a flat reply, a mark from before the flat switch |
 | `rows_spaced_test.c` | tag 7 against today's `resvtool_put_value` over all 256 byte values, its wire form, its limits, cuts inside it |
 | `rows_masked_test.c` | tag 8 against `postool`, `caltool` and `shifttool` over all 256 byte values (tables, see above), its wire form and cost, `shown` and `column`, alignment after it, a flat reply, the rule refused at build time and rendered `ROWS_MALFORMED` for 0, 3, 4, 127, 128, 255, cuts inside it, restore across it |
+| `rows_bound_test.c` | 40 rows of 60 columns with 5 bound; the same bytes as the whole answer; a class left out and a column without one; 64 rows and 65; 128 columns and 129; lists |
 | `rows_build_test.c` | counting writes nothing, exact fit, all-or-nothing and sticky overflow, the 65,535-byte cell, NULL handling, the row counter |
 | `rows_reply_test.c` | the fixed part; exactly 65,488 bytes passes, one more is the overflow flag with no tail; measure equals fill to the byte with guard bytes on both sides; a fill that disagrees zeroes the tail |
 | `rows_render_test.c` | each cell kind's text at its edges, order, shapes and keys ignored, the 32,768 cap against today's buffer and a wider one, appending, NULL and overflowed buffers |

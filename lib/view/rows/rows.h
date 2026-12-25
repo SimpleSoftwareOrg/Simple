@@ -31,7 +31,10 @@ enum {
     ROWS_SHAPE_REST = 65535,
     ROWS_LOOK_BIT = 62,
     ROWS_LOOK_MARK = 3,
-    ROWS_PAGE_ROWS = 40
+    ROWS_PAGE_ROWS = 40,
+    ROWS_BOUND_WORDS = 2,
+    ROWS_BOUND_COLUMNS = 128,
+    ROWS_BOUND_ROWS = 64
 };
 
 typedef enum { ROWS_RENDERED = 0, ROWS_MALFORMED, ROWS_TOO_LONG } rows_render_rc;
@@ -157,6 +160,13 @@ typedef struct rows_words {
     rows_told_fn told;
 } rows_words;
 
+typedef struct rows_bound {
+    uint64_t columns[ROWS_BOUND_WORDS];
+    uint64_t rows;
+    uint32_t classes_left_out;
+    uint8_t reserved[4];
+} rows_bound;
+
 typedef struct rows_source {
     const char *read;
     const rows_table *table;
@@ -217,6 +227,8 @@ bool rows_data_open(rows_data *data, const unsigned char *tail, uint32_t bytes, 
 bool rows_data_next(const rows_data *data, rows_place *place);
 core_str_t rows_data_text(const rows_data *data, rows_place place, core_str_t name, char digits[ROWS_DIGITS_BYTES]);
 bool rows_data_write(const rows_data *data, rows_place place, const rows_words *words, json_writer_t *writer);
+bool rows_data_write_bound(const rows_data *data, const rows_bound *bound, const rows_words *words, json_writer_t *writer);
+bool rows_bound_misses(const rows_table *table, const rows_bound *bound);
 uint64_t rows_data_rest(const rows_data *data, rows_place place, uint16_t shape);
 bool rows_data_unnamed(const rows_data *data, rows_place *found);
 bool rows_table_ids(const rows_table *table, uint32_t shape);

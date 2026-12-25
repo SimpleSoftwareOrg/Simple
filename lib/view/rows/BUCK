@@ -4,6 +4,7 @@ c_library(
     name = "rows",
     srcs = [
         "src/rows_align.c",
+        "src/rows_bound.c",
         "src/rows_build.c",
         "src/rows_closed.c",
         "src/rows_collect.c",
@@ -51,6 +52,8 @@ c_library(
 )
 
 c_test(name = "rows_wire_test", srcs = ["tests/rows_wire_test.c"], deps = [":rows", ":kit"])
+
+c_test(name = "rows_bound_test", srcs = ["tests/rows_bound_test.c"], deps = [":rows"])
 
 c_test(name = "rows_build_test", srcs = ["tests/rows_build_test.c"], deps = [":rows", ":kit"])
 

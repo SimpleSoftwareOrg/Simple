@@ -45,9 +45,9 @@ static void source_arguments(screendoc_judge *judge, const screendoc_source *sou
     if (!screendoc_only(judge, where, given, screendoc_names_arguments(source->read))) return;
     for (size_t index = 0; index < json_len(given); index++) {
         const screendoc_argument *argument = source_argument(source->read, json_key_at(given, index));
-        if (argument == NULL || screendoc_within(json_at(given, index), argument->least, argument->most)) continue;
+        if (argument == NULL) continue;
         where.setting = core_str_from_cstr(argument->name);
-        screendoc_refuse_range(judge, where, (uint32_t)argument->least, (uint32_t)argument->most);
+        screendoc_argument_judge(judge, where, argument, json_at(given, index));
     }
 }
 

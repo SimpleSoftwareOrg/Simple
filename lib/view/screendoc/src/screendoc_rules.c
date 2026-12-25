@@ -6,10 +6,44 @@ static bool rules_text(const char *text) {
     return text != NULL && core_str_from_cstr(text).len > 0 && core_str_from_cstr(text).len <= RULES_NAME_MAX;
 }
 
+static bool rules_choices(const screendoc_argument *argument) {
+    if (argument->kind != SCREENDOC_ARGUMENT_CHOICE) return argument->choices == NULL && argument->choice_count == 0;
+    if (argument->choices == NULL || argument->choice_count == 0 || argument->choice_count > SCREENDOC_CHOICES_MAX) return false;
+    for (uint32_t index = 0; index < argument->choice_count; index++) {
+        if (!rules_text(argument->choices[index])) return false;
+    }
+    return true;
+}
+
+static bool rules_bounds(const screendoc_argument *argument) {
+    if (argument->least < 0 || argument->least > argument->most) return false;
+    if (argument->kind == SCREENDOC_ARGUMENT_NUMBER || argument->kind == SCREENDOC_ARGUMENT_PLACE) return true;
+    if (argument->kind != SCREENDOC_ARGUMENT_PICK && argument->kind != SCREENDOC_ARGUMENT_WORDS) return argument->most == 0;
+    return argument->least > 0 && argument->most <= SCREENDOC_ARGUMENT_BYTES;
+}
+
 static bool rules_arguments(const screendoc_read *read) {
     for (uint32_t index = 0; index < read->argument_count; index++) {
         const screendoc_argument *argument = &read->arguments[index];
-        if (!rules_text(argument->name) || argument->least < 0 || argument->least > argument->most) return false;
+        if (!rules_text(argument->name) || argument->kind > SCREENDOC_ARGUMENT_PLACE) return false;
+        if (!rules_bounds(argument) || !rules_choices(argument)) return false;
+    }
+    return true;
+}
+
+static bool rules_parameter_twice(const screendoc_rules *rules, uint32_t place) {
+    for (uint32_t index = 0; index < place; index++) {
+        if (core_str_eq(core_str_from_cstr(rules->parameters[index].name), core_str_from_cstr(rules->parameters[place].name))) return true;
+    }
+    return false;
+}
+
+static bool rules_parameters(const screendoc_rules *rules) {
+    if (rules->parameter_count > SCREENDOC_PARAMETERS_MAX) return false;
+    for (uint32_t index = 0; index < rules->parameter_count; index++) {
+        const screendoc_parameter *parameter = &rules->parameters[index];
+        if (!rules_text(parameter->name) || parameter->kind > SCREENDOC_ARGUMENT_PLACE) return false;
+        if (rules_parameter_twice(rules, index)) return false;
     }
     return true;
 }
@@ -44,7 +78,8 @@ static bool rules_press(const screendoc_press *press) {
     }
     if (press->word == NULL ? press->says != NULL : !rules_text(press->word)) return false;
     if (press->says != NULL && !rules_text(press->says)) return false;
-    return rules_text(press->name) && press->take_count > 0 && rules_shown(press);
+    if (!rules_text(press->name) || screendoc_move_named(core_str_from_cstr(press->name)) != NULL) return false;
+    return press->take_count > 0 && rules_shown(press);
 }
 
 bool screendoc_rules_sound(const screendoc_rules *rules) {
@@ -54,5 +89,5 @@ bool screendoc_rules_sound(const screendoc_rules *rules) {
     for (uint32_t index = 0; index < rules->press_count; index++) {
         if (!rules_press(&rules->presses[index])) return false;
     }
-    return true;
+    return rules_parameters(rules);
 }

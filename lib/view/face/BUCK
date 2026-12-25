@@ -38,3 +38,20 @@ c_test(name = "face_source_test", srcs = ["tests/face_source_test.c"], deps = ["
 c_test(name = "face_state_test", srcs = ["tests/face_state_test.c"], deps = [":face"])
 
 c_test(name = "face_words_test", srcs = ["tests/face_words_test.c"], deps = [":face", "//lib/fmt/eutime:eutime", "//lib/view/rows:rows"])
+
+c_library(
+    name = "deed",
+    srcs = [
+        "src/face_deed_check.c",
+        "src/face_deed_fields.c",
+        "src/face_deed_words.c",
+    ],
+    headers = [
+        "face_deed.h",
+        "src/face_deed_internal.h",
+    ],
+    exported_deps = ["//lib/base/core:core"],
+    visibility = ["PUBLIC"],
+)
+
+c_test(name = "face_deed_test", srcs = ["tests/face_deed_test.c"], deps = [":deed"])

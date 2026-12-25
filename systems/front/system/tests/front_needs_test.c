@@ -1,0 +1,158 @@
+#include <stdint.h>
+#include <stdio.h>
+#include <string.h>
+
+#include "ctest/ctest.h"
+#include "systems/front/system/front_needs.h"
+#include "systems/front/system/front_table.h"
+#include "systems/front/system/tests/needs_pinned.h"
+#include "systems/front/system/tests/needs_rules.h"
+
+enum { NEED_TEXT_BYTES = 96, PINNED_ROWS = sizeof needs_pinned / sizeof needs_pinned[0] };
+
+static needs_rules_tables club_needs(void) {
+    return (needs_rules_tables){&front_needs, &front_need_whys, front_actions, FRONT_ACTIONS};
+}
+
+static const char *broken_rule(const needs_rules_tables *tables) {
+    const char *action = "";
+    const char *fault = needs_rules_broken(tables, &action);
+    return fault == NULL ? "" : fault;
+}
+
+static void t_every_action_of_the_club_has_one_need_and_one_reason(ctest_t *test) {
+    needs_rules_tables tables = club_needs();
+    const char *action = "";
+    const char *fault = needs_rules_broken(&tables, &action);
+    CHECK_EQ_STR(test, fault == NULL ? "" : fault, "");
+    CHECK_EQ_STR(test, fault == NULL ? "" : action, "");
+}
+
+static void t_the_needs_are_sound(ctest_t *test) {
+    const char *problem = "";
+    CHECK(test, may_needs_sound(&front_needs, &problem));
+    CHECK_EQ_STR(test, problem, "");
+}
+
+static void add_words(char *text, const char *words) {
+    size_t used = strlen(text);
+    (void)snprintf(text + used, NEED_TEXT_BYTES - used, "%s", words);
+}
+
+static void add_terms(char *text, const may_need *need) {
+    for (size_t index = 0; index < MAY_TERMS && need->term[index].area != 0; index++) {
+        const may_area *area = may_area_of(front_needs.areas, need->term[index].area);
+        if (index > 0) add_words(text, need->rule == MAY_ANY ? " or " : " and ");
+        add_words(text, area == NULL ? "nowhere" : area->name);
+        add_words(text, need->term[index].level == MAY_CHANGE ? " 2" : " 1");
+    }
+}
+
+static void need_in_words(char *text, const char *action) {
+    const may_need *need = may_need_of(&front_needs, core_str_from_cstr(action));
+    (void)snprintf(text, NEED_TEXT_BYTES, "%s ", action);
+    if (need == NULL) return;
+    add_words(text, need->writes == 0 ? "looks: " : "changes: ");
+    if (need->kind == MAY_BASIC) add_words(text, "basic");
+    if (need->kind == MAY_OWN) add_words(text, "own");
+    if (need->kind == MAY_OWNER) add_words(text, need->term[0].area == 0 ? "owner" : "owner with ");
+    add_terms(text, need);
+}
+
+static void t_the_needs_are_the_ones_written_here(ctest_t *test) {
+    CHECK_EQ_U64(test, PINNED_ROWS, 228);
+    for (size_t index = 0; index < PINNED_ROWS; index++) {
+        char text[NEED_TEXT_BYTES];
+        char wanted[NEED_TEXT_BYTES];
+        need_in_words(text, needs_pinned[index].action);
+        (void)snprintf(wanted, sizeof wanted, "%s %s", needs_pinned[index].action, needs_pinned[index].need);
+        CHECK_EQ_STR(test, text, wanted);
+    }
+}
+
+static void t_no_need_is_tied_to_a_door_yet(ctest_t *test) {
+    for (size_t part = 0; part < front_needs.part_count; part++) {
+        for (size_t row = 0; row < front_needs.part_counts[part]; row++) {
+            CHECK_EQ_U64(test, front_needs.parts[part][row].door, 0);
+        }
+    }
+}
+
+static void t_seven_arguments_need_more_than_their_action(ctest_t *test) {
+    static const char *const pinned[7] = {"shifts.assign pay_cents pay",           "shifts.add pay_cents pay",
+                                          "reservations.update notes contacts",    "reservations.book phone contacts",
+                                          "reservations.book email contacts",      "reservations.book notes contacts",
+                                          "cash.add replaces_entry_id night"};
+    CHECK_EQ_U64(test, front_needs.argument_count, 7);
+    for (size_t index = 0; index < front_needs.argument_count && index < 7; index++) {
+        char text[NEED_TEXT_BYTES];
+        const may_argument_row *row = &front_needs.arguments[index];
+        const may_area *area = may_area_of(front_needs.areas, row->term.area);
+        (void)snprintf(text, sizeof text, "%s %s %s", row->action, row->argument, area == NULL ? "nowhere" : area->name);
+        CHECK_EQ_STR(test, text, pinned[index]);
+        CHECK_EQ_U64(test, row->term.level, 2);
+    }
+}
+
+static const declare_action two_actions[2] = {{.family = "tea", .name = "pour"}, {.family = "tea", .name = "taste"}};
+static const may_need two_needs[2] = {{.action = "tea.pour", .kind = MAY_BASIC, .writes = 1}, {.action = "tea.taste", .kind = MAY_BASIC}};
+static const front_why two_whys[2] = {{"tea.pour", "Somebody has to."}, {"tea.taste", "It is good."}};
+
+typedef struct small_club {
+    const may_need *need_part;
+    const front_why *why_part;
+    size_t need_count;
+    size_t why_count;
+    uint16_t action_count;
+} small_club;
+
+static const char *rule_broken_by(const small_club *club) {
+    may_needs needs = {.parts = &club->need_part, .part_counts = &club->need_count, .part_count = 1};
+    front_whys whys = {.parts = &club->why_part, .part_counts = &club->why_count, .part_count = 1};
+    needs_rules_tables tables = {&needs, &whys, two_actions, club->action_count};
+    return broken_rule(&tables);
+}
+
+static void t_a_missing_or_double_need_breaks_the_rules(ctest_t *test) {
+    const may_need twice[3] = {two_needs[0], two_needs[1], two_needs[0]};
+    CHECK_EQ_STR(test, rule_broken_by(&(small_club){two_needs, two_whys, 2, 2, 2}), "");
+    CHECK_EQ_STR(test, rule_broken_by(&(small_club){two_needs, two_whys, 1, 2, 2}), "an action has no need");
+    CHECK_EQ_STR(test, rule_broken_by(&(small_club){twice, two_whys, 3, 2, 2}), "an action has two needs");
+    CHECK_EQ_STR(test, rule_broken_by(&(small_club){two_needs, two_whys, 2, 1, 1}), "a need belongs to no action");
+}
+
+static void t_a_missing_or_double_reason_breaks_the_rules(ctest_t *test) {
+    const front_why twice[3] = {two_whys[0], two_whys[1], two_whys[1]};
+    CHECK_EQ_STR(test, rule_broken_by(&(small_club){two_needs, two_whys, 2, 1, 2}), "an action has no reason");
+    CHECK_EQ_STR(test, rule_broken_by(&(small_club){two_needs, twice, 2, 3, 2}), "an action has two reasons");
+    CHECK_EQ_STR(test, rule_broken_by(&(small_club){two_needs, two_whys, 1, 2, 1}), "a reason belongs to no action");
+}
+
+static const char *rule_broken_by_the_reason(const char *why) {
+    const front_why whys[2] = {two_whys[0], {"tea.taste", why}};
+    return rule_broken_by(&(small_club){two_needs, whys, 2, 2, 2});
+}
+
+static void t_a_reason_is_one_sentence_of_at_most_eighty_bytes(ctest_t *test) {
+    char why[82];
+    memset(why, 'a', sizeof why);
+    why[79] = '.';
+    why[80] = '\0';
+    CHECK_EQ_STR(test, rule_broken_by_the_reason(why), "");
+    why[79] = 'a';
+    why[80] = '.';
+    why[81] = '\0';
+    CHECK_EQ_STR(test, rule_broken_by_the_reason(why), "a reason is not one short sentence");
+    CHECK_EQ_STR(test, rule_broken_by_the_reason(NULL), "a reason is not one short sentence");
+    CHECK_EQ_STR(test, rule_broken_by_the_reason(""), "a reason is not one short sentence");
+    CHECK_EQ_STR(test, rule_broken_by_the_reason("No full stop"), "a reason is not one short sentence");
+}
+
+CTEST_SUITE("front_needs", {"every_action_of_the_club_has_one_need_and_one_reason", t_every_action_of_the_club_has_one_need_and_one_reason},
+            {"the_needs_are_sound", t_the_needs_are_sound},
+            {"the_needs_are_the_ones_written_here", t_the_needs_are_the_ones_written_here},
+            {"no_need_is_tied_to_a_door_yet", t_no_need_is_tied_to_a_door_yet},
+            {"seven_arguments_need_more_than_their_action", t_seven_arguments_need_more_than_their_action},
+            {"a_missing_or_double_need_breaks_the_rules", t_a_missing_or_double_need_breaks_the_rules},
+            {"a_missing_or_double_reason_breaks_the_rules", t_a_missing_or_double_reason_breaks_the_rules},
+            {"a_reason_is_one_sentence_of_at_most_eighty_bytes", t_a_reason_is_one_sentence_of_at_most_eighty_bytes})

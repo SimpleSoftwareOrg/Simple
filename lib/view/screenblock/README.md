@@ -30,12 +30,12 @@ with the columns it writes (`joined`). It is pure.
 | `screenblock_setting_takes` | whether a setting takes a value; if not, one sentence: `"How many" takes 3 to 40 books.` |
 | `screenblock_join_run` | runs `join` over the sources that were read, as data of a page: at most 40 rows, the rest counted |
 
-**The derived need** is all of: the need of each read, and the need of the class of each column that the document shows or that `also` sends beside
-it. The application hands in both tables (`screenblock_rights`; one need for each of the nine classes of `lib/view/rows`).
+**The derived need** is all of: the need of each read, and the need of the class of each column that the document shows, that `also` sends beside
+it, or whose value goes on as an argument of a later source (`from`). The application hands in both tables (`screenblock_rights`; one need for each of the nine classes of `lib/view/rows`).
 
 - Owner covers everything; an area stands above own, own above basic. Two levels of one area become the higher one.
 - "One of these areas" stays when nothing else is asked, and is covered when one of its areas is asked anyway. Together with another area it cannot be
   written in one need: `SCREENBLOCK_NEED_UNSAYABLE`, as are more than three areas. Such a block is cut in two.
 - A joined list asks for the classes of **all** columns of its sources, because no check can see which of them `join` copies into a column of another class.
-- A read or a class without a sound need is `SCREENBLOCK_NEED_MISSING`; a document whose sources are not those of the block is
-  `SCREENBLOCK_DOCUMENT_DIFFERS`.
+- A read or a class without a sound need is `SCREENBLOCK_NEED_MISSING`; a document whose sources are not those of the block, or a `from`
+  that names no column of an earlier source, is `SCREENBLOCK_DOCUMENT_DIFFERS`.

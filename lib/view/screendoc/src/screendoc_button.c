@@ -1,11 +1,12 @@
 #include "lib/view/screendoc/src/screendoc_internal.h"
+#include "lib/view/screentext/screentext.h"
 
 static bool button_words(const json_value_t *words) {
     screendoc_piece piece;
     core_str_t left = screendoc_pattern(words);
-    if (screendoc_get(words, "@path") != NULL || !screendoc_blank(screendoc_text(words))) return true;
+    if (screendoc_get(words, "@path") != NULL || !screentext_blank(screendoc_text(words))) return true;
     while (screendoc_piece_next(&left, &piece)) {
-        if (piece.bound || !screendoc_blank(piece.words)) return true;
+        if (piece.bound || !screentext_blank(piece.words)) return true;
     }
     return false;
 }

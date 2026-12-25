@@ -6,7 +6,7 @@
 #include "lib/drv/loop/tests/fixture.h"
 
 static drv many_drivers[DRVLOOP_DRIVERS + 1];
-static drv_binding many_bindings[DRVLOOP_BINDINGS + 1];
+static drv_binding many_bindings[193];
 
 static drvloop_config with_drivers(uint8_t count) {
     drvloop_config config = fx_loop_config();
@@ -38,12 +38,12 @@ static drvloop_config with_bindings(uint16_t count) {
     return config;
 }
 
-static void t_one_hundred_twenty_eight_bindings_fit_and_one_more_is_refused(ctest_t *test) {
+static void t_one_hundred_ninety_two_bindings_fit_and_one_more_is_refused(ctest_t *test) {
     drvloop_config config;
     loop_fx_reset();
-    config = with_bindings(DRVLOOP_BINDINGS);
+    config = with_bindings(192);
     CHECK(test, drvloop_init(&fx_loop, &config));
-    config = with_bindings(DRVLOOP_BINDINGS + 1);
+    config = with_bindings(193);
     CHECK(test, !drvloop_init(&fx_loop, &config));
 }
 
@@ -148,8 +148,8 @@ static void t_a_loop_never_initialised_answers_arg(ctest_t *test) {
 }
 
 CTEST_SUITE("drvloop_init", {"sixteen_drivers_fit_and_seventeen_are_refused", t_sixteen_drivers_fit_and_seventeen_are_refused},
-            {"one_hundred_twenty_eight_bindings_fit_and_one_more_is_refused",
-             t_one_hundred_twenty_eight_bindings_fit_and_one_more_is_refused},
+            {"one_hundred_ninety_two_bindings_fit_and_one_more_is_refused",
+             t_one_hundred_ninety_two_bindings_fit_and_one_more_is_refused},
             {"a_bad_port_or_table_is_refused", t_a_bad_port_or_table_is_refused},
             {"a_driver_without_every_function_is_refused", t_a_driver_without_every_function_is_refused},
             {"a_binding_to_a_missing_driver_or_system_is_refused", t_a_binding_to_a_missing_driver_or_system_is_refused},
