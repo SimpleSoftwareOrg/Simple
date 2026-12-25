@@ -48,19 +48,31 @@ static view_products_plan view_products_text_plan(uint32_t tail_bytes) {
     return (view_products_plan){.fill = view_products_fill_text, .is_error = 1};
 }
 
+static view_products_plan view_products_data_plan(const pos_answered_products *answered) {
+    if (answered->outcome != POS_OUTCOME_READ) return (view_products_plan){0};
+    if (answered->call.ticket.tool == POS_TOOL_LIST_PRODUCTS) {
+        return (view_products_plan){.fill_data = view_products_data_list, .table = &view_products_list_table};
+    }
+    if (answered->call.ticket.tool != POS_TOOL_GET_PRODUCT_CHANGE) return (view_products_plan){0};
+    if (answered->key == 0u) {
+        return (view_products_plan){.fill_data = view_products_data_changes, .table = &view_products_changes_table};
+    }
+    return (view_products_plan){.fill_data = view_products_data_one, .table = &view_products_one_table};
+}
+
 static view_products_plan view_products_read_plan(const view_products_subject *subject, uint32_t tail_bytes) {
     const pos_answered_products *answered = subject->answered;
     rows_fill_fn fill;
-    bool list_read = answered->call.ticket.tool == POS_TOOL_LIST_PRODUCTS && answered->outcome == POS_OUTCOME_READ;
+    view_products_plan plan;
     if (subject->menu == NULL || subject->scratch == NULL || !view_products_text_holds(answered, tail_bytes)) {
         return view_products_broken();
     }
     fill = view_products_fills[answered->call.ticket.tool][answered->outcome];
     if (fill == NULL || !view_products_arguments_hold(subject)) return view_products_broken();
-    return (view_products_plan){.fill = fill,
-                                .fill_data = list_read ? view_products_data_list : NULL,
-                                .table = list_read ? &view_products_list_table : NULL,
-                                .is_error = answered->outcome == POS_OUTCOME_REFUSED ? 1u : 0u};
+    plan = view_products_data_plan(answered);
+    plan.fill = fill;
+    plan.is_error = answered->outcome == POS_OUTCOME_REFUSED ? 1u : 0u;
+    return plan;
 }
 
 view_products_plan view_products_plan_for(const view_products_subject *subject, uint32_t tail_bytes) {

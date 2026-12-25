@@ -95,21 +95,21 @@ The arguments (`postool_args_test`, `postool_price_test`), the table and bind ca
 
 | File | Content |
 |---|---|
-| `view_products.h` | shapes (including page data shapes 4 to 6), keys, data keys, limits, the scratch type, the descriptor, `view_products_list_table` |
+| `view_products.h` | shapes (including page data shapes 4 to 6), keys, data and change keys, limits, the scratch type, the descriptor, the three tables, `view_products_asked_words` |
 | `src/view_products_on.c` | the handler (`rows_fill_asked`), the plan (which fill, data fill, table, error or not), the arguments that must hold |
-| `src/view_products_columns.c`, `src/view_products_data.c` | `view_products_list_table` and `view_products_data_list` for page mode |
+| `src/view_products_columns.c`, `src/view_products_data.c`, `src/view_products_data_change.c`, `src/view_products_asked.c` | `view_products_list_table`, `view_products_changes_table`, `view_products_one_table`, the page data fills, and `view_products_asked_words` |
 | `src/view_products_line.c` | ids, categories, prices, reasons, the product line |
 | `src/view_products_requested.c`, `src/view_products_refuse.c` | the `Requested:` text of a change, the refusal texts |
 | `src/view_products_list.c`, `src/view_products_change.c` | the budget loop and the closing line, `list_products`, `get_product_change` |
 | `src/view_products_write.c` | the heads of the writing tools, the text and the broken reply |
 | `src/view_products_glue.h`, `.c` | the glue of `runtime.md` 5.2 |
 | `tests/view_products_bench*.c`, `_seed.c`, `.h` | the bench (`items` and this module in the evtest kit; menus built with the old fixture through `put_*` inputs and stored facts), the direct harness |
-| `tests/view_products_*_test.c`, `tests/view_products_data_kit.h` | the tests above, plus `view_products_golden_test.c` (text golden snapshot), `view_products_data_test.c` (page data mode) and the shared page-data helper header |
+| `tests/view_products_*_test.c`, `tests/view_products_data_kit.h` | the tests above, plus `view_products_golden_test.c` (text golden snapshot), `view_products_data_test.c` (`list_products` data mode), `view_products_data_change_test.c` (`get_product_change` data mode), and the shared page-data helper header |
 | `tests/view_products_model*.c`, `.h`, `tests/view_products_fuzz.c` | the model and the fuzz target (checks both text and page data mode) |
 
 ## Data for a page
 
-`list_products` (`POS_TOOL_LIST_PRODUCTS`, outcome `POS_OUTCOME_READ`) answers in data mode (`conn` with bits 63 and 62 set) using `view_products_data_list` and `view_products_list_table` (shape `VIEW_PRODUCTS_SHAPE_PRODUCT = 4`; shapes `VIEW_PRODUCTS_SHAPE_CHANGE = 5` and `VIEW_PRODUCTS_SHAPE_ONE = 6` are reserved). All other reads (`get_product_change` and write tools) have no data fill and answer a page with `"not on a page yet"`. Error answers keep no bytes and `is_error = 1`.
+`list_products` (`POS_TOOL_LIST_PRODUCTS`, outcome `POS_OUTCOME_READ`) answers in data mode (`conn` with bits 63 and 62 set) using `view_products_data_list` and `view_products_list_table` (shape `VIEW_PRODUCTS_SHAPE_PRODUCT = 4`). `get_product_change` (`POS_TOOL_GET_PRODUCT_CHANGE`, outcome `POS_OUTCOME_READ`) answers in data mode using `view_products_data_changes` and `view_products_changes_table` (shape `VIEW_PRODUCTS_SHAPE_CHANGE = 5`) when `key` is 0, and `view_products_data_one` and `view_products_one_table` (shape `VIEW_PRODUCTS_SHAPE_ONE = 6`) when `key` is non-zero. All write tools have no data fill and answer a page with `"not on a page yet"`. Error answers keep no bytes and `is_error = 1`.
 
 | Column | Kind | Label | Rank | Class | Value | Left out when |
 |---|---|---|---|---|---|---|
@@ -126,6 +126,26 @@ The arguments (`postool_args_test`, `postool_price_test`), the table and bind ca
 Left out on purpose (no column): inventory number (`inv`), tax group (`tax_group`), unit (`unit`), change number (`change`), item flags (`flags`, including `name shortened`), and the reason of a waiting (held) change.
 
 Rows are written from `answered->offset` through the count; `lib/view/rows` enforces the 40-row page limit and records the remainder as a rest row. An unread menu yields 0 rows with no error. User texts use masked cells (`ROWS_MASK_SPACE`).
+
+### Changes list (`view_products_changes_table`, shape `VIEW_PRODUCTS_SHAPE_CHANGE = 5`)
+
+| Column | Kind | Label | Rank | Class | Value | Left out when |
+|---|---|---|---|---|---|---|
+| `id` | identity | Number | 3 | open | `17`, or `new-3` when `pos_id` is 0 (uses key) | never |
+| `open` | link | Open | 1 | open | `product:` and `id` | never |
+| `name` | words | Name | 1 | open | current product name, or the change name when missing or empty, or `(no name)` when both are empty | never |
+| `kind` | words | What | 1 | open | `new product` (ADD), `take off sale` or `put back on sale` when mask is exactly `POS_FIELD_SALES`, else `change` | never |
+| `asked` | words | Asked for | 1 | open | words of `view_products_asked_words` joined with `, ` (`name`, `category`, `price` without currency, `off sale`/`back on sale`), built in a 257-byte buffer cut on a UTF-8 boundary | empty |
+| `sync` | state | Till | 1 | open | `refused by the till`, `waiting for its category`, `its category was refused`, `not in the till yet` | never |
+| `why` | words | What the till said | 2 | open | change or category refusal reason, or `no reason given` when empty | `sync` is `waiting for its category` or `not in the till yet` (held reasons are never shown) |
+
+### Single product change (`view_products_one_table`, shape `VIEW_PRODUCTS_SHAPE_ONE = 6`)
+
+Uses all nine columns and keys (1 to 9) of `view_products_list_table`, plus `asked` (key 10, `WORDS`, label `Asked for`, rank 1, class `open`). When `items_change_of` finds a change, `sync` and `why` follow the change state words above and `asked` is written when non-empty. Without a change, `sync` and `why` match `list_products` and `asked` is left out.
+
+Left out on purpose for changes and single-product answers: tax group (`tax_group`), unit (`unit`), inventory number (`inv`), change number (`change`), revision (`rev`), and the reason of a waiting (held) change.
+
+`view_products_asked_words` walks forward once over each chunk (`view_products_utf8_fit`) without backtracking; `view_products_data_changes` iterates once from `answered->offset` up to `POS_CHANGES_CAP`.
 
 ## Fuzz and mutation check
 

@@ -5,10 +5,10 @@ c_library(
     srcs = glob(["src/*.c"]),
     headers = ["view_products.h"] + glob(["src/*.h"]),
     deps = [
-        "//lib/base/core:core",
         "//lib/rt/evcontract:evcontract",
     ],
     exported_deps = [
+        "//lib/base/core:core",
         "//lib/view/rows:rows",
         "//lib/view/words:words",
         "//lib/rt/evdecl:evdecl",
@@ -102,6 +102,15 @@ c_test(
 c_test(
     name = "view_products_data_test",
     srcs = ["tests/view_products_data_test.c"],
+    deps = [
+        ":bench",
+        "//lib/fmt/jdom:jdom",
+    ],
+)
+
+c_test(
+    name = "view_products_data_change_test",
+    srcs = ["tests/view_products_data_change_test.c"],
     deps = [
         ":bench",
         "//lib/fmt/jdom:jdom",

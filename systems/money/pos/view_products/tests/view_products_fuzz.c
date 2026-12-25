@@ -205,13 +205,29 @@ static bool view_products_fuzz_unique_pos_ids(const items_menu *menu) {
     return true;
 }
 
-static void view_products_fuzz_check_open_list(const vp_direct_run *run) {
+static bool view_products_fuzz_unique_change_ids(const items_menu *menu) {
+    static uint32_t ids[POS_CHANGES_CAP];
+    size_t count = items_changes(menu, ids, POS_CHANGES_CAP);
+    items_change_info first_info;
+    items_change_info second_info;
+    for (size_t first = 0; first < count; first++) {
+        if (!items_change_get(menu, ids[first], &first_info)) continue;
+        for (size_t second = first + 1u; second < count; second++) {
+            if (!items_change_get(menu, ids[second], &second_info)) continue;
+            if (first_info.pos_id == 0u && second_info.pos_id == 0u && first_info.key == second_info.key) return false;
+            if (first_info.pos_id != 0u && first_info.pos_id == second_info.pos_id) return false;
+        }
+    }
+    return true;
+}
+
+static void view_products_fuzz_check_open_table(const vp_direct_run *run, const rows_table *table, bool unique_ids) {
     call_reply fixed = {0};
     rows_data data;
     rows_place found = {0};
-    if (view_products_fuzz_unique_pos_ids(&work)) {
+    if (unique_ids) {
         view_products_kit_bytes raw = {.payload = run->bytes, .bytes = run->reserved_bytes};
-        require(view_products_kit_open_payload(&raw, &view_products_list_table, &data, &fixed));
+        require(view_products_kit_open_payload(&raw, table, &data, &fixed));
         require(view_products_kit_row_count(&data) <= ROWS_PAGE_ROWS);
         return;
     }
@@ -219,9 +235,30 @@ static void view_products_fuzz_check_open_list(const vp_direct_run *run) {
     memcpy(&fixed, run->bytes, sizeof fixed);
     require(fixed.conn == view_products_kit_page_conn && fixed.overflow == 0u && fixed.is_error == 0u);
     require(fixed.bytes == run->reserved_bytes - CALL_REPLY_BYTES);
-    require(rows_data_open(&data, run->bytes + CALL_REPLY_BYTES, fixed.bytes, &view_products_list_table));
+    require(rows_data_open(&data, run->bytes + CALL_REPLY_BYTES, fixed.bytes, table));
     require(!rows_data_unnamed(&data, &found));
     require(view_products_kit_row_count(&data) <= ROWS_PAGE_ROWS);
+}
+
+static void view_products_fuzz_check_page_error(const vp_direct_run *run) {
+    call_reply fixed = {0};
+    require(run->reserved_bytes == CALL_REPLY_BYTES);
+    memcpy(&fixed, run->bytes, sizeof fixed);
+    require(fixed.conn == view_products_kit_page_conn && fixed.overflow == 0u && fixed.is_error == 1u);
+    require(fixed.bytes == 0u);
+}
+
+static void view_products_fuzz_check_change(const fuzz_case *current, const vp_direct_run *run) {
+    items_view shown;
+    if (current->answered.key == 0u) {
+        view_products_fuzz_check_open_table(run, &view_products_changes_table, view_products_fuzz_unique_change_ids(&work));
+        return;
+    }
+    if (!items_item_view(&work, current->answered.key, &shown)) {
+        view_products_fuzz_check_page_error(run);
+        return;
+    }
+    view_products_fuzz_check_open_table(run, &view_products_one_table, true);
 }
 
 static void view_products_fuzz_check_page(const fuzz_case *current, bool with_scratch) {
@@ -230,13 +267,17 @@ static void view_products_fuzz_check_page(const fuzz_case *current, bool with_sc
                              .menu = &work, .with_scratch = with_scratch};
     const vp_direct_run *run;
     const ev_entry *entry = evcat_entry(&pos_catalog, POS_CALL_REPLY);
-    bool list_read = current->agree && with_scratch && current->answered.call.ticket.tool == POS_TOOL_LIST_PRODUCTS &&
-                     current->answered.outcome == POS_OUTCOME_READ;
+    bool readable = current->agree && with_scratch && current->answered.outcome == POS_OUTCOME_READ;
     page_answered.call.ticket.conn = view_products_kit_page_conn;
     run = vp_direct(&input);
     require(run->reserves == 1u && run->commits == 1u && run->reserved_kind == POS_CALL_REPLY);
     require(entry != NULL && evcat_layout(entry, run->bytes, run->reserved_bytes) == EVCAT_VALID);
-    if (list_read) view_products_fuzz_check_open_list(run);
+    if (!readable) return;
+    if (current->answered.call.ticket.tool == POS_TOOL_LIST_PRODUCTS) {
+        view_products_fuzz_check_open_table(run, &view_products_list_table, view_products_fuzz_unique_pos_ids(&work));
+    } else if (current->answered.call.ticket.tool == POS_TOOL_GET_PRODUCT_CHANGE && current->tail_bytes == 0u) {
+        view_products_fuzz_check_change(current, run);
+    }
 }
 
 static void check_kit(const fuzz_case *current) {

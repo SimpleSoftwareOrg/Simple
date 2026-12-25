@@ -10,7 +10,7 @@ enum {
     VIEW_PRODUCTS_DATA_GROUPS_BUF_BYTES = POS_ITEM_GROUPS * POS_NAME_BYTES + (POS_ITEM_GROUPS - 1) * 2 + 1
 };
 
-static void view_products_data_format_id(core_buf_t *buffer, uint32_t pos_id, uint32_t key) {
+void view_products_data_format_id(core_buf_t *buffer, uint32_t pos_id, uint32_t key) {
     if (pos_id != 0u) {
         core_buf_put_u64(buffer, pos_id);
         return;
@@ -19,13 +19,27 @@ static void view_products_data_format_id(core_buf_t *buffer, uint32_t pos_id, ui
     core_buf_put_u64(buffer, key);
 }
 
-static void view_products_data_format_group_id(core_buf_t *buffer, uint32_t group) {
+void view_products_data_format_group_id(core_buf_t *buffer, uint32_t group) {
     if (!items_group_is_local(group)) {
         core_buf_put_u64(buffer, group);
         return;
     }
     core_buf_put_str(buffer, core_str_from_cstr("new-"));
     core_buf_put_u64(buffer, group - POS_GROUP_LOCAL);
+}
+
+void view_products_data_put_id_open(rows *builder, uint32_t pos_id, uint32_t key) {
+    char storage[32];
+    core_buf_t buffer;
+    core_str_t open_text;
+    core_str_t id_text;
+    if (!core_buf_init(&buffer, storage, sizeof storage)) return;
+    core_buf_put_str(&buffer, core_str_from_cstr("product:"));
+    view_products_data_format_id(&buffer, pos_id, key);
+    open_text = core_buf_str(&buffer);
+    id_text = (core_str_t){.ptr = open_text.ptr + 8u, .len = open_text.len - 8u};
+    rows_text(builder, VIEW_PRODUCTS_DATA_KEY_ID, id_text);
+    rows_text(builder, VIEW_PRODUCTS_DATA_KEY_OPEN, open_text);
 }
 
 static void view_products_data_put_id_and_open(rows *builder, core_buf_t *buffer, const items_view *shown) {
@@ -48,7 +62,7 @@ static void view_products_data_put_name(rows *builder, const items_view *shown) 
     view_products_put_user(builder, VIEW_PRODUCTS_DATA_KEY_NAME, shown->name);
 }
 
-static void view_products_data_append_group(core_buf_t *buffer, const items_menu *menu, uint32_t group) {
+void view_products_data_append_group(core_buf_t *buffer, const items_menu *menu, uint32_t group) {
     core_str_t name = items_group_name(menu, group);
     if (name.len != 0u) {
         core_buf_put_str(buffer, name);
@@ -98,7 +112,7 @@ static const char *view_products_data_sync_word(uint8_t sync) {
     return NULL;
 }
 
-static void view_products_data_put_sync(rows *builder, const items_view *shown) {
+void view_products_data_put_sync(rows *builder, const items_view *shown) {
     const char *sync_word = view_products_data_sync_word(shown->sync);
     if (sync_word == NULL) return;
     rows_text(builder, VIEW_PRODUCTS_DATA_KEY_SYNC, core_str_from_cstr(sync_word));
@@ -110,19 +124,23 @@ static void view_products_data_put_sync(rows *builder, const items_view *shown) 
     view_products_put_user(builder, VIEW_PRODUCTS_DATA_KEY_WHY, shown->reason);
 }
 
-static void view_products_data_product_row(rows *builder, const items_menu *menu, uint32_t key) {
+void view_products_data_put_product_base(rows *builder, const items_menu *menu, const items_view *shown) {
     char storage[VIEW_PRODUCTS_DATA_GROUPS_BUF_BYTES];
     core_buf_t buffer;
+    if (!core_buf_init(&buffer, storage, sizeof storage)) return;
+    view_products_data_put_id_and_open(builder, &buffer, shown);
+    view_products_data_put_name(builder, shown);
+    rows_cents(builder, VIEW_PRODUCTS_DATA_KEY_PRICE, shown->price_cents);
+    view_products_data_put_groups(builder, &buffer, menu, shown);
+    view_products_data_put_group_id(builder, &buffer, shown);
+    rows_text(builder, VIEW_PRODUCTS_DATA_KEY_SALE, core_str_from_cstr(view_products_data_sale_word(shown->sale)));
+}
+
+static void view_products_data_product_row(rows *builder, const items_menu *menu, uint32_t key) {
     items_view shown;
     if (!items_item_view(menu, key, &shown)) return;
-    if (!core_buf_init(&buffer, storage, sizeof storage)) return;
     rows_begin(builder, VIEW_PRODUCTS_SHAPE_PRODUCT);
-    view_products_data_put_id_and_open(builder, &buffer, &shown);
-    view_products_data_put_name(builder, &shown);
-    rows_cents(builder, VIEW_PRODUCTS_DATA_KEY_PRICE, shown.price_cents);
-    view_products_data_put_groups(builder, &buffer, menu, &shown);
-    view_products_data_put_group_id(builder, &buffer, &shown);
-    rows_text(builder, VIEW_PRODUCTS_DATA_KEY_SALE, core_str_from_cstr(view_products_data_sale_word(shown.sale)));
+    view_products_data_put_product_base(builder, menu, &shown);
     view_products_data_put_sync(builder, &shown);
 }
 

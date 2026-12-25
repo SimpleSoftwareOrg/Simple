@@ -162,6 +162,48 @@ static void view_products_golden_change_one_category_wait(ctest_t *test) {
                                "17 | Gin tonic | 6.50 EUR | Лятно меню | on sale | change waiting"));
 }
 
+static void view_products_golden_changes_list_kinds_and_reasons(ctest_t *test) {
+    vp_change_spec mixed = {.change = 4, .rev = 1, .kind = POS_CHANGE_UPDATE, .mask = POS_FIELD_PRICE | POS_FIELD_SALES,
+                            .price_cents = 500, .forbid = 1};
+    vp_change_spec empty_mask = {.change = 5, .rev = 1, .kind = POS_CHANGE_UPDATE, .mask = 0};
+    CHECK(test, vp_menu() && vp_retire(1, 17, 1) && vp_retire(2, 31, 0) && vp_update(3, 22, POS_FIELD_PRICE, 0));
+    CHECK(test, vp_failed(3, 1, "") && vp_held(1, "Timeout"));
+    mixed.key = vp_key_of(18);
+    empty_mask.key = vp_key_of(23);
+    CHECK(test, vp_change(&mixed) && vp_change(&empty_mask));
+    CHECK(test, vp_changes_say(0,
+                               "5 changes: 4 waiting, 1 failed.\n"
+                               "17 | waiting: Timeout; checking whether the item is there before sending it again | off sale\n"
+                               "31 | waiting | back on sale\n"
+                               "22 | failed: no reason given | price 0.00 EUR\n"
+                               "18 | waiting | price 5.00 EUR, off sale\n"
+                               "23 | waiting | "));
+}
+
+static bool golden_seed_reasons(vp_change_spec *move, vp_change_spec *unknown) {
+    if (!vp_menu() || !vp_local_category(1, 1, "Лятно меню") || !vp_category_failed(1, "")) return false;
+    move->key = vp_key_of(17);
+    unknown->key = vp_key_of(18);
+    return vp_change(move) && vp_change(unknown) && vp_update(4, 22, POS_FIELD_PRICE, -5) && vp_failed(4, 1, "");
+}
+
+static void view_products_golden_change_one_reasons_and_group(ctest_t *test) {
+    vp_change_spec move = {.change = 2, .rev = 1, .kind = POS_CHANGE_UPDATE, .mask = POS_FIELD_GROUP,
+                           .group = POS_GROUP_LOCAL + 1u};
+    vp_change_spec unknown = {.change = 3, .rev = 1, .kind = POS_CHANGE_UPDATE, .mask = POS_FIELD_GROUP, .group = 77};
+    CHECK(test, golden_seed_reasons(&move, &unknown));
+    CHECK(test, vp_changes_say(move.key,
+                               "17: change waiting; category new-1 was not added to the POS: no reason given\n"
+                               "Requested: category Лятно меню.\n"
+                               "17 | Gin tonic | 6.50 EUR | Лятно меню | on sale | change waiting"));
+    CHECK(test, vp_changes_say(unknown.key,
+                               "18: change waiting.\nRequested: category group 77.\n"
+                               "18 | Mojito | 7.00 EUR | group 77 | on sale | change waiting"));
+    CHECK(test, vp_changes_say(vp_key_of(22),
+                               "22: last change failed: no reason given\nRequested: price -0.05 EUR.\n"
+                               "22 | Espresso | 2.00 EUR | Hot drinks | on sale | last change failed: no reason given"));
+}
+
 CTEST_SUITE("view_products_golden",
             {"list_typical", view_products_golden_list_typical},
             {"list_offsets_and_unread", view_products_golden_list_offsets_and_unread},
@@ -171,4 +213,6 @@ CTEST_SUITE("view_products_golden",
             {"changes_list_entries_and_offset", view_products_golden_changes_list_entries_and_offset},
             {"change_one_none_and_applied", view_products_golden_change_one_none_and_applied},
             {"change_one_waiting_and_failed", view_products_golden_change_one_waiting_and_failed},
-            {"change_one_category_wait", view_products_golden_change_one_category_wait})
+            {"change_one_category_wait", view_products_golden_change_one_category_wait},
+            {"changes_list_kinds_and_reasons", view_products_golden_changes_list_kinds_and_reasons},
+            {"change_one_reasons_and_group", view_products_golden_change_one_reasons_and_group})

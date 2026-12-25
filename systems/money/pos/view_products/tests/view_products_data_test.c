@@ -479,8 +479,6 @@ static void view_products_data_test_errors_and_other_reads(ctest_t *test) {
     CHECK(test, vp_menu());
     view_products_data_test_check_error(test, POS_OUTCOME_BAD_ARGUMENTS, "bad args");
     view_products_data_test_check_error(test, POS_OUTCOME_BROKEN, "broken");
-    view_products_data_test_check_not_yet(test, POS_TOOL_GET_PRODUCT_CHANGE, 0);
-    view_products_data_test_check_not_yet(test, POS_TOOL_GET_PRODUCT_CHANGE, vp_key_of(17));
     view_products_data_test_check_not_yet(test, POS_TOOL_ADD_PRODUCT, vp_key_of(17));
 }
 

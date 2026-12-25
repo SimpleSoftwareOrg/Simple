@@ -10,7 +10,7 @@ static void view_products_put_no_change(rows *builder, uint8_t last) {
     rows_literal(builder, ".");
 }
 
-static bool view_products_waits_for_category(const items_change_info *change) {
+bool view_products_waits_for_category(const items_change_info *change) {
     bool names_group = change->kind == POS_CHANGE_ADD || (change->mask & POS_FIELD_GROUP) != 0u;
     return change->state == POS_STATE_WAITING && names_group && items_group_is_local(change->group);
 }

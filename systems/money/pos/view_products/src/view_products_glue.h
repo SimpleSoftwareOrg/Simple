@@ -5,6 +5,7 @@
 #include <stddef.h>
 #include <stdint.h>
 
+#include "lib/base/core/buf.h"
 #include "lib/base/core/str.h"
 #include "lib/rt/evcontract/evcontract.h"
 #include "lib/view/rows/rows.h"
@@ -58,8 +59,18 @@ size_t view_products_put_lines(rows *builder, const view_products_run *run);
 void view_products_put_more(rows *builder, size_t left, size_t next, const char *tail);
 void view_products_put_key_row(rows *builder, const view_products_subject *subject, uint32_t key);
 
+void view_products_data_format_id(core_buf_t *buffer, uint32_t pos_id, uint32_t key);
+void view_products_data_format_group_id(core_buf_t *buffer, uint32_t group);
+void view_products_data_append_group(core_buf_t *buffer, const items_menu *menu, uint32_t group);
+void view_products_data_put_id_open(rows *builder, uint32_t pos_id, uint32_t key);
+void view_products_data_put_sync(rows *builder, const items_view *shown);
+void view_products_data_put_product_base(rows *builder, const items_menu *menu, const items_view *shown);
+bool view_products_waits_for_category(const items_change_info *change);
+
 void view_products_fill_list(rows *builder, const void *subject);
 void view_products_data_list(rows *builder, const void *subject);
+void view_products_data_changes(rows *builder, const void *subject);
+void view_products_data_one(rows *builder, const void *subject);
 void view_products_fill_change(rows *builder, const void *subject);
 void view_products_fill_changed(rows *builder, const void *subject);
 void view_products_fill_unchanged(rows *builder, const void *subject);
