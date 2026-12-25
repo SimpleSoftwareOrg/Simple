@@ -180,16 +180,18 @@ static bool edge_seen_once(const char *json, const char *needle) {
     return first != NULL && strstr(first + 1, needle) == NULL;
 }
 
+static const char *edge_dup_troubles(void) {
+    if (!edge_collect(edge_fill_rest_cal, NULL, &edge_cal) || !edge_collect(edge_fill_dup_troubles, NULL, &edge_shifts)) return "not collected";
+    return edge_join(NIGHT_READ, NIGHT_READ, true) ? night_kit_to_json(&edge_out) : "not joined";
+}
+
 static void t_duplicate_troubles_appear_once_each(ctest_t *test) {
-    const char *json = NULL;
-    CHECK(test, edge_collect(edge_fill_rest_cal, NULL, &edge_cal));
-    CHECK(test, edge_collect(edge_fill_dup_troubles, NULL, &edge_shifts));
-    CHECK(test, edge_join(NIGHT_READ, NIGHT_READ, true));
-    json = night_kit_to_json(&edge_out);
+    const char *json = edge_dup_troubles();
     CHECK(test, edge_seen_once(json, "Afterparty"));
     CHECK(test, edge_seen_once(json, "LateSet"));
     CHECK(test, !night_kit_json_has(json, "GoneSet"));
     CHECK(test, edge_seen_once(json, "You have a shift on this night, but its event is no longer in the calendar."));
+    CHECK(test, !night_kit_json_has(json, "You have a shift whose event is no longer in the calendar."));
     CHECK(test, night_kit_json_has(json, "\"id\":\"trouble-2\""));
     CHECK(test, night_kit_json_has(json, "\"id\":\"trouble-3\""));
 }
@@ -276,8 +278,8 @@ static void t_rule_nine_over_shift_rules(ctest_t *test) {
     CHECK(test, edge_collect(edge_fill_rule_nine_shifts, NULL, &edge_shifts));
     CHECK(test, edge_join(NIGHT_READ, NIGHT_READ, true));
     json = night_kit_to_json(&edge_out);
-    CHECK(test, night_kit_json_has(json, "\"work_words\":\"You work: barman\""));
-    CHECK(test, !night_kit_json_has(json, "Second work"));
+    CHECK(test, night_kit_json_has(json, "\"text\":\"You work: barman\""));
+    CHECK(test, night_kit_json_has(json, "\"text\":\"Second work\""));
     CHECK(test, night_kit_json_has(json, "\"id\":\"over-no-shift\",\"title\":\"NoShift\""));
     CHECK(test, !night_kit_json_has(json, "\"id\":\"over-no-shift\",\"title\":\"NoShift\",\"time_words\""));
 }

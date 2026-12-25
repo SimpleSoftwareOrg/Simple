@@ -72,7 +72,7 @@ static void menu_item(blockpage_work *work, const blockpage_entry *entry, uint32
         core_buf_put_u64(out, index);
         frame_put(out, "'}", none);
     }
-    blockpage_go(out, entry->address);
+    blockpage_go(out, "_go", entry->address);
 }
 
 void blockpage_menu_parts(blockpage_work *work) {

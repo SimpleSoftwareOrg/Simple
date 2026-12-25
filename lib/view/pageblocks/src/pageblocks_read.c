@@ -25,7 +25,7 @@ static bool read_same(pageblocks *look, uint32_t index) {
     read_work held = read_work_of(look, look->answered);
     read_work own = read_work_of(look, index);
     if (own.source->look != held.source->look || own.source->only != held.source->only) return false;
-    if (!core_str_eq(look->slots[index].after, look->slots[look->answered].after)) return false;
+    if (!core_str_eq(pageblocks_after(look, index), pageblocks_after(look, look->answered))) return false;
     if (!pageblocks_handed(look, index, &state) || state != SCREENFRAME_ROWS) return false;
     return read_text(look, index, &text, look->other) && core_str_eq(core_buf_str(&text), core_str_from_cstr(look->asked));
 }
@@ -80,7 +80,7 @@ static bool read_keep(pageblocks *look, const read_work *work, const rows_data *
 static void read_take(pageblocks *look, const read_work *work) {
     rows_data data = {0};
     pageblocks_slot *slot = &look->slots[work->index];
-    bool later = slot->after.len > 0;
+    bool later = pageblocks_after(look, work->index).len > 0;
     uint64_t kept = UINT64_MAX;
     if (!read_open(look, work, &data)) return;
     slot->before = later ? look->held.before : 0;
@@ -101,7 +101,7 @@ static bool read_recorded(pageblocks *look, uint32_t index, const pageblocks_sou
 static pageblocks_state read_ask(pageblocks *look, const read_work *work) {
     core_buf_t text;
     json_limits_t limits = json_limits_default();
-    pageblocks_source source = {.look = work->source->look, .after = look->slots[work->index].after, .rows = ROWS_PAGE_ROWS,
+    pageblocks_source source = {.look = work->source->look, .after = pageblocks_after(look, work->index), .rows = ROWS_PAGE_ROWS,
                                  .classes_left_out = look->classes_left_out};
     if (work->source->only) source.only = look->plan.thing;
     look->held = (pageblocks_answer){.place = look->answer, .capacity = sizeof look->answer};

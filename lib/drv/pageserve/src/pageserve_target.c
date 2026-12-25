@@ -13,6 +13,8 @@ enum {
     TARGET_COMPONENTS = 512,
     TARGET_VALUES = 2047,
     TARGET_BYTES = 32768,
+    TARGET_SETTINGS = 32768,
+    TARGET_WEIGHTS_LEAST = 3,
     TARGET_HOLDS = 2,
     TARGET_SURFACE_BYTES = 16,
     TARGET_STAMP_BYTES = 16,
@@ -124,13 +126,14 @@ static bool pageserve_surface_sound(webhead_bytes surface) {
 }
 
 static bool pageserve_hold_sound(webhead_bytes entry) {
-    static const uint32_t most[] = {TARGET_COMPONENTS, TARGET_VALUES, TARGET_BYTES};
+    static const uint32_t most[] = {TARGET_COMPONENTS, TARGET_VALUES, TARGET_BYTES, TARGET_SETTINGS};
     webhead_bytes rest = entry;
     webhead_bytes part;
     uint32_t number = 0;
     if (!pageserve_part(&rest, '.', &part) || !pageserve_surface_sound(part)) return false;
     if (!pageserve_part(&rest, '.', &part) || !pageserve_stamp_sound(part)) return false;
     for (size_t index = 0; index < sizeof most / sizeof most[0]; index++) {
+        if (index == TARGET_WEIGHTS_LEAST && rest.bytes == NULL) break;
         if (!pageserve_part(&rest, '.', &part) || !pageserve_digits(part, most[index], &number)) return false;
     }
     return rest.bytes == NULL;

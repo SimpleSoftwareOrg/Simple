@@ -71,3 +71,124 @@ c_test(
     srcs = ["tests/deeds_all_test.c"],
     deps = [":deeds", ":deeds_pinned", "//lib/base/core:core", "//systems/front/system:needs", "//systems/front/system:table"],
 )
+
+c_library(
+    name = "looks",
+    srcs = [
+        "calendar.c",
+        "shifts.c",
+    ],
+    headers = ["looks.h"],
+    deps = [
+        "//systems/venue/calendar/calendar_view:calendar_view",
+        "//systems/venue/staff/view_shifts:view_shifts",
+    ],
+    exported_deps = ["//lib/view/face:face"],
+    visibility = ["PUBLIC"],
+)
+
+c_library(
+    name = "collect_day",
+    srcs = ["face_collect_day.c"],
+    headers = ["face_collect_day.h"],
+    deps = [
+        ":looks",
+        "//lib/fmt/eutime:eutime",
+        "//lib/view/words:words",
+        "//systems/venue/shared/venue_calendar:venue_calendar",
+        "//systems/venue/shared/venue_calendar_content:venue_calendar_content",
+        "//systems/venue/shared/venue_people:venue_people",
+        "//systems/venue/staff/shifts:shifts",
+    ],
+    exported_deps = [
+        "//lib/base/core:core",
+        "//lib/fmt/jdom:jdom",
+        "//lib/view/face:face",
+        "//systems/venue/calendar/calendar_view:calendar_view",
+        "//systems/venue/staff/view_shifts:view_shifts",
+    ],
+    visibility = ["PUBLIC"],
+)
+
+c_test(
+    name = "face_collect_day_test",
+    srcs = ["tests/face_collect_day_test.c"],
+    deps = [
+        ":collect_day",
+        ":day_stage",
+        ":looks",
+        "//lib/base/core:core",
+        "//lib/fmt/jdom:jdom",
+        "//lib/view/rows:rows",
+        "//systems/venue/calendar/catalog:catalog",
+    ],
+)
+
+c_library(
+    name = "blocks",
+    srcs = ["face_blocks_1.c", "face_joins.c"],
+    headers = ["face_blocks.h", "face_joins.h"],
+    deps = [":looks", "//apps/club/face/mine:mine", "//apps/club/face/night:night"],
+    exported_deps = ["//lib/view/screenblock:drawn"],
+    visibility = ["PUBLIC"],
+)
+
+c_library(
+    name = "day_words",
+    srcs = ["face_day_words.c"],
+    headers = ["face_day_words.h"],
+    exported_deps = ["//lib/base/core:core", "//lib/view/pageblocks:pageblocks"],
+    visibility = ["PUBLIC"],
+)
+
+c_library(
+    name = "day_stage",
+    srcs = ["tests/face_day_stage.c"],
+    headers = ["tests/face_day_stage.h"],
+    deps = ["//lib/fmt/eutime:eutime", "//systems/venue/staff/catalog:catalog", "//systems/venue/staff/view_shifts:view_shifts"],
+    exported_deps = [
+        "//lib/base/core:core",
+        "//systems/venue/shared/venue_calendar:venue_calendar",
+        "//systems/venue/shared/venue_calendar_content:venue_calendar_content",
+        "//systems/venue/shared/venue_people:venue_people",
+        "//systems/venue/staff/shifts:shifts",
+    ],
+)
+
+c_library(
+    name = "day_kit",
+    srcs = ["tests/face_day_kit.c"],
+    headers = ["tests/face_day_kit.h"],
+    deps = [
+        ":blocks",
+        ":collect_day",
+        ":day_words",
+        ":looks",
+        ":screens_blocks",
+        "//apps/club/face/mine:mine",
+        "//apps/club/face/night:night",
+        "//lib/fmt/eutime:eutime",
+        "//lib/mod/call/catalog:catalog",
+        "//lib/view/words:words",
+        "//systems/front/system:needs",
+    ],
+    exported_deps = [":day_stage", "//lib/view/pageblocks:pageblocks"],
+)
+
+c_test(
+    name = "face_day_blocks_test",
+    srcs = ["tests/face_day_blocks_test.c"],
+    deps = [
+        ":day_kit",
+        "//apps/club/face/tests/invented:invented",
+        "//lib/view/screenweight:screenweight",
+    ],
+)
+
+c_test(name = "face_day_night_test", srcs = ["tests/face_day_night_test.c"], deps = [":day_kit"])
+
+c_test(name = "face_day_lists_test", srcs = ["tests/face_day_lists_test.c"], deps = [":day_kit", ":hours"])
+
+c_test(name = "face_day_running_test", srcs = ["tests/face_day_running_test.c"], deps = [":day_kit"])
+
+c_test(name = "face_day_gone_test", srcs = ["tests/face_day_gone_test.c"], deps = [":day_kit"])

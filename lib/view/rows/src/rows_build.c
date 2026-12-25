@@ -104,7 +104,8 @@ void rows_put(rows *builder, const rows_cell *cell) {
 }
 
 static void rows_open(rows *builder) {
-    if (builder->rows == 0) rows_begin(builder, 0);
+    bool skipping = builder->page != NULL && builder->page->skipped > 0;
+    if (builder->rows == 0 && !skipping) rows_begin(builder, 0);
 }
 
 static size_t rows_literal_length(const char *literal) {

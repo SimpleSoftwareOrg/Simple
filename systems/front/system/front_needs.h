@@ -16,7 +16,16 @@ typedef struct front_whys {
     size_t part_count;
 } front_whys;
 
+typedef struct front_page_argument {
+    const char *read;
+    const char *argument;
+} front_page_argument;
+
+enum { FRONT_PAGE_READS = 1, FRONT_PAGE_ARGUMENTS = 4 };
+
 extern const may_needs front_needs;
 extern const front_whys front_need_whys;
+extern const char *const front_page_reads[FRONT_PAGE_READS];
+extern const front_page_argument front_page_arguments[FRONT_PAGE_ARGUMENTS];
 
 #endif

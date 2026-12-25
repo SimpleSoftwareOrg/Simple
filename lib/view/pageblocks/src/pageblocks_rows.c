@@ -4,7 +4,7 @@
 #include "lib/view/pageblocks/src/pageblocks_internal.h"
 #include "lib/view/pagelook/pagelook_clean.h"
 
-enum { ROWS_NONE_BYTES = 2 };
+enum { ROWS_NONE_BYTES = 2, ROWS_WORD_BITS = 64 };
 
 typedef struct rows_text_kept {
     const rows_data *data;
@@ -39,7 +39,7 @@ static bool rows_one_kept(pageblocks *look, rows_text_kept *kept) {
     core_buf_t row;
     json_writer_t writer;
     rows_words words = {.place = look->masked, .capacity = sizeof look->masked, .shown = rows_shown_words, .context = look,
-                        .told = rows_told_words, .broken = core_str_from_cstr("(not readable)")};
+                        .told = rows_told_words, .led = pageblocks_link_led, .broken = core_str_from_cstr("(not readable)")};
     if (!core_buf_init(&row, kept->place + kept->used, kept->capacity - kept->used)) return false;
     (void)json_w_init(&writer, &row);
     bool written = rows_data_write_bound(kept->data, &kept->bound, &words, &writer);
@@ -99,6 +99,23 @@ static uint8_t rows_state(const rows_text_kept *kept, bool whole) {
     return whole ? SCREENFRAME_NONE : SCREENFRAME_FAILED;
 }
 
+static void rows_leave_links(pageblocks *look, const rows_table *table, uint64_t *columns) {
+    for (uint32_t index = 0; index < table->column_count && index < ROWS_BOUND_COLUMNS; index++) {
+        uint64_t bit = UINT64_C(1) << (index % ROWS_WORD_BITS);
+        bool shown = (columns[index / ROWS_WORD_BITS] & bit) != 0 && table->columns[index].kind == ROWS_COLUMN_LINK;
+        if (shown && !pageblocks_link_open(look, &table->columns[index])) columns[index / ROWS_WORD_BITS] &= ~bit;
+    }
+}
+
+static uint32_t rows_not_kept(const rows_data *data, uint64_t wanted, uint32_t kept) {
+    rows_place place = {0};
+    uint64_t rows = 0;
+    if (wanted != UINT64_MAX) return 0;
+    while (rows_data_next(data, &place)) rows++;
+    uint64_t rest = rows_data_rest(data, (rows_place){.end = data->bytes}, data->table->shape);
+    return rest > UINT32_MAX - rows ? 0 : (rows + rest - kept) & UINT32_MAX;
+}
+
 bool pageblocks_put_rows(pageblocks *look, uint32_t index, const rows_data *data, uint64_t wanted) {
     pageblocks_slot *slot = &look->slots[index];
     const pageblocks_bound *bound = pageblocks_bound_of(look, index / SCREENBLOCK_SOURCES);
@@ -107,6 +124,7 @@ bool pageblocks_put_rows(pageblocks *look, uint32_t index, const rows_data *data
     rows_text_kept kept = {.data = data, .place = (char *)look->kept + slot->from, .capacity = rows_room(look, index), .ends = look->ends};
     kept.bound.classes_left_out = look->classes_left_out;
     memcpy(kept.bound.columns, bound->sources[place].columns, sizeof kept.bound.columns);
+    rows_leave_links(look, data->table, kept.bound.columns);
     slot->state = SCREENFRAME_FAILED;
     if (kept.capacity < ROWS_NONE_BYTES) return false;
     bool whole = rows_all_kept(look, &kept, wanted, many ? SCREENDOC_ROWS_MAX : 1);
@@ -114,6 +132,7 @@ bool pageblocks_put_rows(pageblocks *look, uint32_t index, const rows_data *data
     whole = rows_values_fit(look, &kept) && whole;
     slot->bytes = (kept.used & UINT32_MAX) + 1;
     slot->cut = (slot->cut || !whole) && many;
+    slot->rest = slot->cut ? rows_not_kept(data, wanted, kept.rows) : 0;
     slot->state = rows_state(&kept, whole);
     return slot->state != SCREENFRAME_FAILED;
 }
@@ -160,14 +179,40 @@ static void join_sources(const pageblocks *look, join_work *work) {
     }
 }
 
+static bool join_from(pageblocks *look, join_work *work, rows_data *joined) {
+    pageblocks_slot *slot = &look->slots[work->first];
+    const screenblock_drawn *drawn = work->bound->part->drawn;
+    rows_place first = {0};
+    rows_start start = {.after = slot->after};
+    slot->before = 0;
+    slot->gone = false;
+    if (start.after.len == 0) return screenblock_join_run(drawn, &work->joining, joined);
+    work->joining.start = &start;
+    bool run = screenblock_join_run(drawn, &work->joining, joined);
+    work->joining.start = NULL;
+    if (!run) return false;
+    slot->gone = !start.found || !rows_data_next(joined, &first);
+    if (slot->gone) return screenblock_join_run(drawn, &work->joining, joined);
+    slot->before = start.before;
+    return true;
+}
+
+static void join_cut(pageblocks_slot *slot) {
+    slot->ends = !slot->cut;
+    slot->cut = true;
+    slot->rest = 0;
+}
+
 static bool join_rows(pageblocks *look, join_work *work) {
     rows_data joined = {0};
     rows_place found = {0};
     pageblocks_slot *slot = &look->slots[work->first];
-    if (!work->any || !screenblock_join_run(work->bound->part->drawn, &work->joining, &joined)) return false;
+    if (!work->any || !join_from(look, work, &joined)) return false;
     if (work->bound->sources[0].pressed && rows_data_idless(&joined, &found)) return false;
-    slot->cut = work->cut;
+    slot->cut = false;
+    slot->ends = false;
     if (!pageblocks_put_rows(look, work->first, &joined, UINT64_MAX)) return false;
+    if (work->cut) join_cut(slot);
     return slot->state == SCREENFRAME_ROWS || (!work->failed && !work->cut);
 }
 

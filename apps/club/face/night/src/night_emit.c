@@ -4,13 +4,19 @@
 static const char night_emit_cal_failed_text[] = "The events of this night could not be read just now.";
 static const char night_emit_shift_failed_text[] = "Your own shift could not be read just now.";
 static const char night_emit_missing_text[] = "You have a shift on this night, but its event is no longer in the calendar.";
+static const char night_emit_undated_text[] =
+    "You have a shift whose event is no longer in the calendar. Its day is not known here. Ask who plans the shifts.";
+static const char night_emit_lost_running_text[] = "You have a shift that still runs, but its event is no longer in the calendar.";
 static const char night_emit_other_text[] = "You also work at another event of this night: ";
+static const char night_emit_running_failed_text[] = "Whether an earlier event is still running could not be read just now.";
 static const char night_emit_over_suffix[] = ", over";
 
 typedef struct night_emit_trouble_log {
     uint32_t counter;
     bool missing_sent;
-    uint8_t reserved[3];
+    bool undated_sent;
+    bool running_sent;
+    uint8_t reserved[1];
 } night_emit_trouble_log;
 
 typedef struct night_emit_copy_pair {
@@ -81,11 +87,16 @@ void night_emit_calm(rows *builder, const night_ctx *ctx) {
     night_emit_text_list(builder, ctx, &calm_data, NIGHT_SHAPE_CALM);
 }
 
-static void night_emit_missing(rows *builder, night_emit_trouble_log *log) {
-    if (log->missing_sent) return;
-    night_emit_put_trouble(builder, &log->counter, core_str_from_cstr(night_emit_missing_text),
-                           (core_str_t){NULL, 0});
-    log->missing_sent = true;
+static void night_emit_once(rows *builder, night_emit_trouble_log *log, bool *sent, const char *text) {
+    if (*sent) return;
+    night_emit_put_trouble(builder, &log->counter, core_str_from_cstr(text), (core_str_t){NULL, 0});
+    *sent = true;
+}
+
+static void night_emit_gone(rows *builder, const night_ctx *ctx, uint32_t index, night_emit_trouble_log *log) {
+    if (night_join_bit(ctx->shift_missing_bits, index)) night_emit_once(builder, log, &log->missing_sent, night_emit_missing_text);
+    if (night_join_bit(ctx->shift_running_bits, index)) night_emit_once(builder, log, &log->running_sent, night_emit_lost_running_text);
+    if (night_join_bit(ctx->shift_undated_bits, index)) night_emit_once(builder, log, &log->undated_sent, night_emit_undated_text);
 }
 
 typedef struct night_emit_shift_ref {
@@ -103,36 +114,41 @@ static void night_emit_trouble_other(rows *builder, const night_ctx *ctx, night_
     }
 }
 
-void night_emit_troubles(rows *builder, const night_ctx *ctx) {
-    night_emit_trouble_log log = {.counter = 0};
-    rows_place place = {0};
-    if (ctx->shift_state == NIGHT_FAILED) {
-        night_emit_put_trouble(builder, &log.counter, core_str_from_cstr(night_emit_shift_failed_text),
-                               (core_str_t){NULL, 0});
-        return;
+static void night_emit_not_read(rows *builder, const night_ctx *ctx, night_emit_trouble_log *log) {
+    if (ctx->running_state == NIGHT_FAILED) {
+        night_emit_put_trouble(builder, &log->counter, core_str_from_cstr(night_emit_running_failed_text), (core_str_t){NULL, 0});
     }
-    if (ctx->shift_state != NIGHT_READ) return;
-    for (uint32_t index = 0; index < NIGHT_SHIFT_ROWS_MAX && rows_data_next(&ctx->shift_data, &place); index++) {
-        night_emit_shift_ref ref = {.place = place, .index = index};
-        if (night_join_bit(ctx->shift_missing_bits, index) && ctx->one_night) night_emit_missing(builder, &log);
-        else if (night_join_bit(ctx->shift_orphan_bits, index) && ctx->cal_rest > 0) {
-            night_emit_trouble_other(builder, ctx, ref, &log);
-        } else if (night_join_bit(ctx->shift_orphan_bits, index)) {
-            night_emit_missing(builder, &log);
-        }
+    if (ctx->shift_state == NIGHT_FAILED) {
+        night_emit_put_trouble(builder, &log->counter, core_str_from_cstr(night_emit_shift_failed_text), (core_str_t){NULL, 0});
     }
 }
 
-static void night_emit_first_work(rows *builder, const night_ctx *ctx, core_str_t event_id) {
+void night_emit_troubles(rows *builder, const night_ctx *ctx) {
+    night_emit_trouble_log log = {.counter = 0};
+    rows_place place = {0};
+    night_emit_not_read(builder, ctx, &log);
+    if (ctx->shift_state != NIGHT_READ) return;
+    for (uint32_t index = 0; index < NIGHT_SHIFT_ROWS_MAX && rows_data_next(&ctx->shift_data, &place); index++) {
+        night_emit_shift_ref ref = {.place = place, .index = index};
+        night_emit_gone(builder, ctx, index, &log);
+        if (!night_join_bit(ctx->shift_orphan_bits, index)) continue;
+        if (ctx->cal_rest > 0) night_emit_trouble_other(builder, ctx, ref, &log);
+        else night_emit_once(builder, &log, &log.missing_sent, night_emit_missing_text);
+    }
+}
+
+void night_emit_work(rows *builder, const night_ctx *ctx, core_str_t event_id, uint64_t bits) {
     rows_place place = {0};
     char digits[ROWS_DIGITS_BYTES];
     if (ctx->shift_state != NIGHT_READ) return;
     for (uint32_t index = 0; index < NIGHT_SHIFT_ROWS_MAX && rows_data_next(&ctx->shift_data, &place); index++) {
         night_slot slot = {&ctx->shift_data, place};
-        if (!night_join_bit(ctx->shift_here_bits, index)) continue;
+        if (!night_join_bit(bits, index)) continue;
         if (!core_str_eq(night_read_cell(ctx, slot, "event", digits), event_id)) continue;
-        night_emit_copy(builder, ctx, slot, (night_emit_copy_pair){NIGHT_KEY_WORK_WORDS, {0}, "work_words"});
-        return;
+        if (night_read_cell(ctx, slot, "work_words", digits).len == 0) continue;
+        rows_begin(builder, NIGHT_SHAPE_BEFORE_MINE);
+        rows_text_data(builder, NIGHT_KEY_ROW, night_read_cell(ctx, slot, "id", digits));
+        night_emit_copy(builder, ctx, slot, (night_emit_copy_pair){NIGHT_KEY_TEXT, {0}, "work_words"});
     }
 }
 
@@ -141,7 +157,7 @@ static void night_emit_over_row(rows *builder, const night_ctx *ctx, night_slot 
     char id_digits[ROWS_DIGITS_BYTES];
     core_str_t row_id = night_read_cell(ctx, slot, "id", id_digits);
     core_str_t time_words;
-    rows_begin(builder, NIGHT_SHAPE_OVER);
+    rows_begin(builder, NIGHT_SHAPE_BEFORE);
     rows_text_data(builder, NIGHT_KEY_ROW, row_id);
     night_emit_copy(builder, ctx, slot, (night_emit_copy_pair){NIGHT_KEY_TITLE, {0}, "title"});
     time_words = night_read_cell(ctx, slot, "time_words", digits);
@@ -151,7 +167,7 @@ static void night_emit_over_row(rows *builder, const night_ctx *ctx, night_slot 
     }
     night_emit_copy(builder, ctx, slot, (night_emit_copy_pair){NIGHT_KEY_LINE_UP, {0}, "line_up"});
     night_emit_copy(builder, ctx, slot, (night_emit_copy_pair){NIGHT_KEY_LINK, {0}, "to"});
-    night_emit_first_work(builder, ctx, row_id);
+    night_emit_work(builder, ctx, row_id, ctx->shift_here_bits);
 }
 
 void night_emit_over(rows *builder, const night_ctx *ctx) {
