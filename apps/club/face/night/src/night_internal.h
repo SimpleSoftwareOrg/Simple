@@ -1,0 +1,146 @@
+#ifndef APPS_CLUB_FACE_NIGHT_SRC_NIGHT_INTERNAL_H
+#define APPS_CLUB_FACE_NIGHT_SRC_NIGHT_INTERNAL_H
+
+#include <stdbool.h>
+#include <stdint.h>
+
+#include "apps/club/face/night/night.h"
+#include "lib/base/core/str.h"
+
+enum {
+    NIGHT_SHAPE_NIGHT = 1,
+    NIGHT_SHAPE_CALM = 2,
+    NIGHT_SHAPE_TROUBLE = 3,
+    NIGHT_SHAPE_OVER = 4,
+    NIGHT_SHAPE_EVENT = 5,
+    NIGHT_SHAPE_TICKET = 6,
+    NIGHT_SHAPE_NOTE = 7,
+    NIGHT_SHAPE_STATE = 8,
+    NIGHT_SHAPE_MINE = 9,
+    NIGHT_SHAPE_MINE_NOTE = 10
+};
+
+enum {
+    NIGHT_KEY_ROW = 1,
+    NIGHT_KEY_NIGHT = 2,
+    NIGHT_KEY_DAY_WORDS = 3,
+    NIGHT_KEY_COUNT = 4,
+    NIGHT_KEY_EARLIER = 5,
+    NIGHT_KEY_LATER = 6,
+    NIGHT_KEY_EARLIER_WORDS = 7,
+    NIGHT_KEY_LATER_WORDS = 8,
+    NIGHT_KEY_TEXT = 9,
+    NIGHT_KEY_TITLE = 10,
+    NIGHT_KEY_TIME_WORDS = 11,
+    NIGHT_KEY_LINE_UP = 12,
+    NIGHT_KEY_BEGINNING = 13,
+    NIGHT_KEY_DRESS = 14,
+    NIGHT_KEY_LINK = 15,
+    NIGHT_KEY_WORK_WORDS = 16,
+    NIGHT_KEY_NAME = 17,
+    NIGHT_KEY_PRICE_WORDS = 18
+};
+
+enum {
+    NIGHT_JOINED_BYTES = 384,
+    NIGHT_TROUBLE_ID_BYTES = 32,
+    NIGHT_SHIFT_ROWS_MAX = 40,
+    NIGHT_EVENT_ROWS_MAX = 40,
+    NIGHT_OTHER_ROWS_MAX = 40,
+    NIGHT_UTF8_CONT_MASK = 0xC0,
+    NIGHT_UTF8_CONT_BITS = 0x80
+};
+
+typedef struct night_slot {
+    const rows_data *data;
+    rows_place place;
+} night_slot;
+
+typedef struct night_cell_ask {
+    const rows_data *data;
+    rows_place place;
+    core_str_t name;
+    char *digits;
+} night_cell_ask;
+
+typedef core_str_t (*night_text_fn)(void *state, const night_cell_ask *ask);
+
+typedef struct night_probe {
+    night_text_fn read_text;
+    void *state;
+} night_probe;
+
+typedef struct night_target {
+    unsigned char *place;
+    uint32_t capacity;
+    uint8_t reserved[4];
+    uint32_t *bytes;
+} night_target;
+
+typedef struct night_shift_meta {
+    char id_digits[ROWS_DIGITS_BYTES];
+    char event_digits[ROWS_DIGITS_BYTES];
+    char night_digits[ROWS_DIGITS_BYTES];
+    core_str_t row_id;
+    core_str_t event;
+    core_str_t night;
+    bool has_night;
+    bool is_gone;
+    bool valid;
+    uint8_t reserved[5];
+} night_shift_meta;
+
+typedef struct night_ctx {
+    rows_data cal_data;
+    rows_data shift_data;
+    rows_place cal_root;
+    char cal_night_digits[ROWS_DIGITS_BYTES];
+    core_str_t cal_night;
+    uint64_t cal_rest;
+    uint64_t event_first_bits;
+    uint64_t shift_first_bits;
+    uint64_t shift_missing_bits;
+    uint64_t shift_orphan_bits;
+    uint64_t shift_here_bits;
+    const night_probe *probe;
+    uint8_t cal_state;
+    uint8_t shift_state;
+    bool one_night;
+    bool cal_has_night;
+    uint8_t reserved[4];
+} night_ctx;
+
+extern const rows_table night_cal_root_table;
+extern const rows_table night_cal_calm_table;
+extern const rows_table night_cal_event_table;
+extern const rows_table night_cal_ticket_table;
+extern const rows_table night_cal_note_table;
+extern const rows_table night_shift_table;
+extern const rows_table night_shift_note_table;
+
+core_str_t night_read_cell(const night_ctx *ctx, night_slot slot, const char *name,
+                           char digits[ROWS_DIGITS_BYTES]);
+bool night_read_parse_i64(core_str_t text, int64_t *out);
+bool night_read_shift_meta(const night_ctx *ctx, night_slot slot, night_shift_meta *out);
+bool night_read_event_is_over(const night_ctx *ctx, night_slot slot);
+size_t night_read_utf8_cut(core_str_t body, size_t room);
+void night_read_put_signed(rows *builder, uint8_t key, core_str_t text);
+void night_read_put_prefix_masked(rows *builder, uint8_t key, core_str_t prefix, core_str_t body);
+void night_read_put_suffix_cut(rows *builder, uint8_t key, core_str_t body, core_str_t suffix);
+
+bool night_join_bit(uint64_t mask, uint32_t index);
+uint64_t night_join_with_bit(uint64_t mask, uint32_t index);
+bool night_join_open_inner(night_slot parent, const rows_table *table, rows_data *inner);
+bool night_join_shift_other_day(const night_ctx *ctx, const night_shift_meta *shift);
+bool night_join_other_seen(const night_ctx *ctx, uint32_t limit_index, core_str_t title);
+bool night_join_probed(const night_ask *ask, const night_target *target, const night_probe *probe);
+
+void night_emit_put_trouble(rows *builder, uint32_t *counter, core_str_t prefix, core_str_t body);
+void night_emit_root(rows *builder, const night_ctx *ctx);
+void night_emit_calm(rows *builder, const night_ctx *ctx);
+void night_emit_troubles(rows *builder, const night_ctx *ctx);
+void night_emit_over(rows *builder, const night_ctx *ctx);
+void night_emit_events(rows *builder, const night_ctx *ctx);
+void night_emit_cal_failed(rows *builder);
+
+#endif
