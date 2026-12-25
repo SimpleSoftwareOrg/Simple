@@ -1,6 +1,10 @@
 #ifndef SYSTEMS_ACCESS_WORK_CATALOG_ACCESS_WORK_CATALOG_H
 #define SYSTEMS_ACCESS_WORK_CATALOG_ACCESS_WORK_CATALOG_H
 
+#include <stddef.h>
+#include <stdint.h>
+
+#include "lib/mod/call/catalog/call_catalog.h"
 #include "lib/rt/evdecl/evdecl.h"
 
 enum {
@@ -50,9 +54,93 @@ enum {
     ACCESS_KIND_CLOCK_WAKE = ACCESS_WORK_SCOPE * EV_SCOPE_KINDS + 42,
     ACCESS_KIND_CALLER_ASK_SEALED = ACCESS_WORK_SCOPE * EV_SCOPE_KINDS + 43,
     ACCESS_KIND_CALLER_KNOWN_SEALED = ACCESS_WORK_SCOPE * EV_SCOPE_KINDS + 44,
-    ACCESS_KIND_CALLER_REFUSED_SEALED = ACCESS_WORK_SCOPE * EV_SCOPE_KINDS + 45
+    ACCESS_KIND_CALLER_REFUSED_SEALED = ACCESS_WORK_SCOPE * EV_SCOPE_KINDS + 45,
+    ACCESS_KIND_WORK_ANSWERED = ACCESS_WORK_SCOPE * EV_SCOPE_KINDS + 46
 };
 
+enum { ACCESS_ANSWERED_BYTES = 56, ACCESS_ANSWERED_TEXT_MOST = 4096 };
+
+enum {
+    ACCESS_TOOL_PEOPLE_LIST = 0,
+    ACCESS_TOOL_TEAMS_LIST,
+    ACCESS_TOOL_INVITATIONS_LIST,
+    ACCESS_TOOL_INVITE,
+    ACCESS_TOOL_INVITATION_WITHDRAW,
+    ACCESS_TOOL_PERSON_REMOVE,
+    ACCESS_TOOL_OWNER_ACCEPT,
+    ACCESS_TOOL_TEAM_ADD,
+    ACCESS_TOOL_TEAM_TAKE_OUT,
+    ACCESS_TOOL_PASSKEYS_LIST,
+    ACCESS_TOOL_PASSKEY_REMOVE,
+    ACCESS_TOOL_SESSIONS_LIST,
+    ACCESS_TOOL_SESSION_END,
+    ACCESS_TOOL_ACTS_LIST,
+    ACCESS_TOOL_ACT_REFUSE,
+    ACCESS_TOOL_KEYS_LIST,
+    ACCESS_TOOL_OPENERS_LIST,
+    ACCESS_TOOL_MACHINE_IN,
+    ACCESS_TOOL_OPENER_TAKE_OUT,
+    ACCESS_TOOL_PAPER_REPLACE,
+    ACCESS_TOOL_CONTENT_OPEN,
+    ACCESS_TOOL_COUNT
+};
+
+enum {
+    ACCESS_LIST = 1,
+    ACCESS_DONE = 2,
+    ACCESS_WAITS = 3,
+    ACCESS_OPEN_ALREADY = 4,
+    ACCESS_PAGE = 5,
+    ACCESS_BAD_ARGUMENTS = 6,
+    ACCESS_REFUSED = 7,
+    ACCESS_BROKEN = 8
+};
+
+enum {
+    ACCESS_NOT_REFUSED = 0,
+    ACCESS_NOT_KNOWN = 1,
+    ACCESS_OWNERS_ONLY = 2,
+    ACCESS_FOR_PEOPLE = 3,
+    ACCESS_NOT_THERE = 4,
+    ACCESS_LAST_OWNER = 5,
+    ACCESS_OWNER_ALREADY = 6,
+    ACCESS_NOT_ON_LIST = 7,
+    ACCESS_IN_TEAM = 8,
+    ACCESS_NOT_IN_TEAM = 9,
+    ACCESS_TEAM_FULL = 10,
+    ACCESS_LAST_PASSKEY = 11,
+    ACCESS_NEEDS_SECOND = 12,
+    ACCESS_AGREED_ALREADY = 13,
+    ACCESS_MACHINE_ALREADY = 14,
+    ACCESS_PAPER_STAYS = 15,
+    ACCESS_NOT_PAPER = 16,
+    ACCESS_TOO_MANY = 17,
+    ACCESS_OPENERS_FULL = 18,
+    ACCESS_NOT_POSSIBLE = 19,
+    ACCESS_NO_TIME = 20
+};
+
+typedef struct access_answered {
+    call_request call;
+    uint64_t number;
+    uint32_t first;
+    uint32_t second;
+    uint16_t text_bytes;
+    uint8_t outcome;
+    uint8_t refusal;
+    uint32_t spare;
+} access_answered;
+
+_Static_assert(sizeof(access_answered) == ACCESS_ANSWERED_BYTES, "access_answered is 56 bytes");
+_Static_assert(offsetof(access_answered, number) == 32, "access_answered.number is at 32");
+_Static_assert(offsetof(access_answered, first) == 40, "access_answered.first is at 40");
+_Static_assert(offsetof(access_answered, second) == 44, "access_answered.second is at 44");
+_Static_assert(offsetof(access_answered, text_bytes) == 48, "access_answered.text_bytes is at 48");
+_Static_assert(offsetof(access_answered, outcome) == 50, "access_answered.outcome is at 50");
+_Static_assert(offsetof(access_answered, refusal) == 51, "access_answered.refusal is at 51");
+_Static_assert(offsetof(access_answered, spare) == 52, "access_answered.spare is at 52");
+
+extern const ev_entry access_answered_entry;
 extern const ev_catalog access_work_catalog;
 
 #endif

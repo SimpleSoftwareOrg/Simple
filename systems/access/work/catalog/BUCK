@@ -1,8 +1,7 @@
 load("@gate//rules:c.bzl", "c_embed", "c_library", "c_test")
 
-_LISTED = [
+_DEPS = [
     "//lib/mod/acts/catalog:catalog",
-    "//lib/mod/call/catalog:catalog",
     "//lib/mod/caller/catalog:catalog",
     "//lib/mod/clock/catalog:catalog",
     "//lib/mod/declare/catalog:catalog",
@@ -12,12 +11,14 @@ _LISTED = [
     "//lib/mod/passkeys/catalog:catalog",
 ]
 
+_LISTED = _DEPS + ["//lib/mod/call/catalog:catalog"]
+
 c_library(
     name = "catalog",
     srcs = ["access_work_catalog.c"],
     headers = ["access_work_catalog.h"],
-    deps = _LISTED,
-    exported_deps = ["//lib/rt/evdecl:evdecl"],
+    deps = _DEPS,
+    exported_deps = ["//lib/mod/call/catalog:catalog", "//lib/rt/evdecl:evdecl"],
     visibility = ["PUBLIC"],
 )
 
