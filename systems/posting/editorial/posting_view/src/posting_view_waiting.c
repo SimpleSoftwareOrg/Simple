@@ -196,7 +196,7 @@ static uint32_t choose_waiting(const posting_view_facts *facts, size_t offset, p
     return count;
 }
 
-static bool can_approve_wait_post(const posting_view_ctx *ctx, const posts_entry *entry) {
+bool posting_view_can_approve_post(const posting_view_ctx *ctx, const posts_entry *entry) {
     const posting_ask_outlook *after;
     uint8_t hash[EDITORIAL_HASH_BYTES];
     if (entry == NULL || entry->state != EDITORIAL_POST_DRAFT) return false;
@@ -207,7 +207,7 @@ static bool can_approve_wait_post(const posting_view_ctx *ctx, const posts_entry
     return approval_words_sheet_why(&after->post, &ctx->scratch->judge_room.approval, hash) == POSTING_REASON_OK;
 }
 
-static void fill_wait_entry(const posting_view_ctx *ctx, const posts_entry *entry, posting_page_wait_row *row) {
+void posting_view_fill_wait_entry(const posting_view_ctx *ctx, const posts_entry *entry, posting_page_wait_row *row) {
     const posting_view_facts *facts = &ctx->facts;
     row->has_post_id = 1u;
     memcpy(row->post_id, entry->post_id, EDITORIAL_ID_BYTES);
@@ -220,7 +220,7 @@ static void fill_wait_entry(const posting_view_ctx *ctx, const posts_entry *entr
     row->image_names = (core_str_t){entry->images, (size_t)row->image_count * EDITORIAL_IMAGE_NAME_BYTES};
     row->event_start_utc = entry->event_start_utc;
     memcpy(row->lang, entry->lang, EDITORIAL_LANG_BYTES);
-    row->can_approve = can_approve_wait_post(ctx, entry) ? 1u : 0u;
+    row->can_approve = posting_view_can_approve_post(ctx, entry) ? 1u : 0u;
 }
 
 static void fill_wait_due(const posting_view_facts *facts, const posting_order_key *item,
@@ -244,7 +244,7 @@ static void gather_wait_row(const void *raw, const posting_order_key *item,
                                    .base_offset_s = facts->rules->zone_set != 0 ? facts->rules->zone.std_offset_s : 0};
     memcpy(row->item_id, item->item_id, EDITORIAL_ID_BYTES);
     if (item->kind == POSTING_VIEW_ROW_POST) row->plan = posting_view_proposal_of(ctx, entry);
-    if (entry != NULL) fill_wait_entry(ctx, entry, row);
+    if (entry != NULL) posting_view_fill_wait_entry(ctx, entry, row);
     else if (rec != NULL) row->channel = rec->channel;
     fill_wait_due(facts, item, entry, row);
     posting_view_fill_wait_row(facts, item, &row->plan, text_buf);

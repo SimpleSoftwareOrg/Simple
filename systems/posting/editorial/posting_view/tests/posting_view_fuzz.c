@@ -4,6 +4,7 @@
 #include <stdlib.h>
 #include <string.h>
 
+#include "lib/fmt/jw/jw.h"
 #include "lib/view/rows/rows.h"
 #include "systems/posting/editorial/approval_words/approval_words.h"
 #include "systems/posting/editorial/posting_columns/posting_columns.h"
@@ -183,6 +184,48 @@ static void view_fuzz_check_waiting_page(void) {
     }
 }
 
+static char view_fuzz_json[65536];
+static char view_fuzz_clean[16384];
+static json_writer_t view_fuzz_writer;
+
+static core_str_t view_fuzz_shown(void *ctx, uint8_t kind, core_str_t in_text) {
+    (void)ctx;
+    (void)kind;
+    return in_text;
+}
+
+static void view_fuzz_walk_show_lists(const rows_data *data, rows_place place) {
+    rows_words words = {.place = view_fuzz_clean, .capacity = sizeof view_fuzz_clean,
+                        .shown = view_fuzz_shown, .broken = core_str_from_cstr("broken")};
+    core_buf_t out;
+    (void)core_buf_init(&out, view_fuzz_json, sizeof view_fuzz_json);
+    (void)json_w_init(&view_fuzz_writer, &out);
+    view_fuzz_require(rows_data_write(data, place, &words, &view_fuzz_writer));
+}
+
+static void view_fuzz_check_show_page(void) {
+    editorial_posting_answered ans = {.call = {.ticket = {.conn = 13835058055282163719u, .caller = 1u},
+                                               .address = {.system = 1u, .slot = 1u}},
+                                      .action = POSTING_TOOL_SHOW, .outcome = POSTING_OUTCOME_OK};
+    ev_head head;
+    const unsigned char *payload = NULL;
+    call_reply reply;
+    static rows_data data;
+    rows_place place = {0};
+    posting_view_bench_id(ans.post_id, 0x10u, 1u);
+    if (posting_view_bench_render(&view_fuzz_bench, &ans, NULL, 0u) != EVTEST_OK) return;
+    view_fuzz_require(posting_view_bench_count(&view_fuzz_bench, EDITORIAL_CALL_REPLY) == 1u);
+    view_fuzz_require(posting_view_bench_count(&view_fuzz_bench, EDITORIAL_IO_BLOB_PART) == 0u);
+    view_fuzz_require(posting_view_bench_count(&view_fuzz_bench, EDITORIAL_IO_BLOB_CLOSE) == 0u);
+    if (!evtest_output(&view_fuzz_bench.kit.bench, 0u, &head, &payload) || head.len < CALL_REPLY_BYTES) abort();
+    memcpy(&reply, payload, sizeof reply);
+    view_fuzz_require(reply.overflow == 0u);
+    if (reply.is_error != 0u || head.len == CALL_REPLY_BYTES) return;
+    view_fuzz_require(rows_data_open(&data, payload + CALL_REPLY_BYTES, head.len - CALL_REPLY_BYTES,
+                                     &posting_columns_show_table));
+    while (rows_data_next(&data, &place)) view_fuzz_walk_show_lists(&data, place);
+}
+
 int LLVMFuzzerTestOneInput(const uint8_t *data, size_t size) {
     editorial_posting_answered ans;
     uint32_t tail_len;
@@ -208,5 +251,6 @@ int LLVMFuzzerTestOneInput(const uint8_t *data, size_t size) {
         view_fuzz_require(posting_view_bench_count(&view_fuzz_bench, EDITORIAL_CALL_REPLY) == 0u);
     }
     view_fuzz_check_waiting_page();
+    view_fuzz_check_show_page();
     return 0;
 }

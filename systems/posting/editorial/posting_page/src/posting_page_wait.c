@@ -1,10 +1,10 @@
 #include <string.h>
 
 #include "lib/view/words/words.h"
-#include "systems/posting/editorial/posting_page/posting_page.h"
+#include "systems/posting/editorial/posting_page/src/posting_page_internal.h"
 #include "systems/posting/shared/posting_pictures/posting_pictures.h"
 
-static void posting_page_put_night(const posting_page_wait_row *input, posting_columns_item *item) {
+void posting_page_put_night(const posting_page_wait_row *input, posting_columns_item *item) {
     const posting_content_event *event = NULL;
     int64_t start_utc = input->event_start_utc;
     if (input->has_post_id == 0u) return;
@@ -17,8 +17,8 @@ static void posting_page_put_night(const posting_page_wait_row *input, posting_c
     item->night = words_shown_day(start_utc, input->base_offset_s);
 }
 
-static void posting_page_put_leaves(const posting_page_wait_row *input, const posting_view_buf *text_buf,
-                                    posting_page_room *room, posting_columns_item *item) {
+void posting_page_put_leaves(const posting_page_wait_row *input, const posting_view_buf *text_buf,
+                             posting_page_room *room, posting_columns_item *item) {
     core_str_t proposed = posting_view_buf_part_of(text_buf, POSTING_PART_PROPOSED);
     posting_view_buf moment_buf = {.data = room->moment, .cap = room->moment_cap};
     if (proposed.len > 0u) {
@@ -55,8 +55,8 @@ static void posting_page_resolve_picture(const posting_page_wait_row *input, cor
     item->picture_state = POSTING_COLUMNS_PICTURE_UNSHOWABLE;
 }
 
-static void posting_page_put_picture(const posting_page_wait_row *input, posting_page_room *room,
-                                     posting_columns_item *item) {
+void posting_page_put_picture(const posting_page_wait_row *input, posting_page_room *room,
+                              posting_columns_item *item) {
     uint32_t count = input->image_count <= EDITORIAL_IMAGES_MAX ? input->image_count : EDITORIAL_IMAGES_MAX;
     size_t max_bytes = (size_t)count * EDITORIAL_IMAGE_NAME_BYTES;
     size_t limit = input->image_names.len < max_bytes ? input->image_names.len : max_bytes;
@@ -78,8 +78,8 @@ static char posting_page_upper_ascii(char letter) {
     return letter;
 }
 
-static void posting_page_put_lang(const posting_page_wait_row *input, posting_page_room *room,
-                                  posting_columns_item *item) {
+void posting_page_put_lang(const posting_page_wait_row *input, posting_page_room *room,
+                           posting_columns_item *item) {
     if (input->has_post_id == 0u) return;
     if (input->lang[0] == '\0' && input->lang[1] == '\0') return;
     room->lang[0] = posting_page_upper_ascii(input->lang[0]);
@@ -103,7 +103,7 @@ static void posting_page_put_words(const posting_page_wait_row *input, const pos
     }
 }
 
-static void posting_page_put_ids(const posting_page_wait_row *input, posting_columns_item *item) {
+void posting_page_put_ids(const posting_page_wait_row *input, posting_columns_item *item) {
     item->has_item_id = 1u;
     memcpy(item->item_id, input->item_id, EDITORIAL_ID_BYTES);
     item->has_post_id = input->has_post_id;
@@ -112,14 +112,10 @@ static void posting_page_put_ids(const posting_page_wait_row *input, posting_col
     if (input->has_pub_id != 0u) memcpy(item->pub_id, input->pub_id, EDITORIAL_ID_BYTES);
 }
 
-void posting_page_build_wait(const posting_page_wait_row *input, const posting_view_buf *text_buf,
-                             posting_page_room *room, posting_columns_waiting *dest) {
-    posting_columns_item *item = &dest->item;
-    *dest = (posting_columns_waiting){0};
-    if (input == NULL || text_buf == NULL || room == NULL) return;
+void posting_page_put_shared_item(const posting_page_wait_row *input, const posting_view_buf *text_buf,
+                                  posting_page_room *room, posting_columns_item *item) {
     posting_page_put_ids(input, item);
     item->title = input->title;
-    item->state = posting_columns_state_of_group(input->group);
     if (input->content != NULL && input->channel >= 1u && input->channel <= EDITORIAL_CHANNELS_MAX) {
         item->test = posting_route_account_of(&input->content->places, input->channel) == EDITORIAL_ACCOUNT_TEST ? 1u : 0u;
     }
@@ -128,6 +124,15 @@ void posting_page_build_wait(const posting_page_wait_row *input, const posting_v
     posting_page_put_leaves(input, text_buf, room, item);
     posting_page_put_picture(input, room, item);
     posting_page_put_lang(input, room, item);
+}
+
+void posting_page_build_wait(const posting_page_wait_row *input, const posting_view_buf *text_buf,
+                             posting_page_room *room, posting_columns_waiting *dest) {
+    posting_columns_item *item = &dest->item;
+    *dest = (posting_columns_waiting){0};
+    if (input == NULL || text_buf == NULL || room == NULL) return;
+    item->state = posting_columns_state_of_group(input->group);
+    posting_page_put_shared_item(input, text_buf, room, item);
     posting_page_put_words(input, text_buf, room, dest);
 }
 

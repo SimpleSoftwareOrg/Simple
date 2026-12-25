@@ -98,7 +98,7 @@ static void emit_show_hash(const posting_view_ctx *ctx, const unsigned char *byt
     else (void)sha256_of(bytes, text_len, ctx->scratch->blob_hash);
 }
 
-static void render_show_found(const posting_view_ctx *ctx, const posts_entry *entry, posting_view_buf *reply) {
+void posting_view_render_show_found(const posting_view_ctx *ctx, const posts_entry *entry, posting_view_buf *reply) {
     core_str_t text = posts_text_of(ctx->facts.posts, entry->post_id);
     uint32_t text_len = 0;
     size_t bounded = text.len <= EDITORIAL_TEXT_MAX ? text.len : EDITORIAL_TEXT_MAX;
@@ -123,8 +123,40 @@ bool posting_view_show_sheet(const posting_view_facts *facts, posting_view_scrat
     const posts_entry *entry = posts_find(facts->posts, post_id);
     posting_view_ctx ctx = {.facts = *facts, .scratch = scratch, .now_us = facts->now_utc * 1000000};
     if (entry == NULL) return false;
-    render_show_found(&ctx, entry, reply);
+    posting_view_render_show_found(&ctx, entry, reply);
     return true;
+}
+
+void posting_view_fill_show_sheet(const posting_view_ctx *ctx, const posts_entry *entry,
+                                 posting_view_buf *sheet, uint8_t *deed_kind) {
+    posting_view_ctx sheet_ctx = *ctx;
+    sheet_ctx.out = NULL;
+    ctx->scratch->wait_parts = (posting_parts){0};
+    posting_view_note_waiting(&ctx->facts);
+    posting_view_render_show_found(&sheet_ctx, entry, sheet);
+    if (posting_view_no_step(&ctx->facts, entry) == NULL) {
+        *deed_kind = ctx->scratch->judge_room.after.post.will.kind;
+    }
+}
+
+void posting_view_send_show_page(const posting_view_ctx *ctx, posting_view_buf *sheet,
+                                 const posting_page_show_input *input, const posting_view_show_cbs *cbs) {
+    posting_view_scratch *scratch = ctx->scratch;
+    posting_page_show_room room = {
+        .wait = {.row_text = scratch->wait_text, .row_text_cap = sizeof scratch->wait_text,
+                 .channel = scratch->wait_channel, .channel_cap = sizeof scratch->wait_channel,
+                 .beginning = scratch->wait_beginning, .beginning_cap = sizeof scratch->wait_beginning,
+                 .moment = scratch->wait_moment, .moment_cap = sizeof scratch->wait_moment,
+                 .lang = scratch->wait_lang, .picture = &scratch->wait_picture, .parts = &scratch->wait_parts},
+        .place_ctx = ctx, .get_place = cbs->get_place, .get_ticket = cbs->get_ticket,
+        .prices = scratch->show_prices, .prices_cap = sizeof scratch->show_prices,
+        .ticket = scratch->show_ticket, .ticket_cap = sizeof scratch->show_ticket,
+        .pic_addr = scratch->show_pic_addr[0], .pic_addr_cap = sizeof scratch->show_pic_addr[0],
+        .place_chan = scratch->show_place_chan[0], .place_chan_cap = sizeof scratch->show_place_chan[0]};
+    posting_page_show_source src = {.input = input, .sheet = sheet, .room = &room};
+    rows_reply reply = {.fill_data = posting_page_fill_show, .subject = &src,
+                        .table = &posting_columns_show_table};
+    posting_view_send_reply(ctx, &reply);
 }
 
 void posting_view_render_show(const posting_view_ctx *ctx) {
@@ -136,5 +168,9 @@ void posting_view_render_show(const posting_view_ctx *ctx) {
         posting_view_send_text(ctx, (core_str_t){reply.data, reply.used}, 1u);
         return;
     }
-    render_show_found(ctx, entry, &reply);
+    if (rows_looked(ctx->answer->call.ticket.conn)) {
+        posting_view_render_show_page(ctx, entry);
+        return;
+    }
+    posting_view_render_show_found(ctx, entry, &reply);
 }

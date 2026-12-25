@@ -104,6 +104,19 @@ void posting_view_say_proposed(posting_view_buf *buf, const posting_view_ctx *ct
 posting_when_plan posting_view_proposal_of(const posting_view_ctx *ctx, const posts_entry *entry);
 bool posting_view_is_near(const posting_view_ctx *ctx, const posts_entry *entry);
 void posting_view_note_waiting(const posting_view_facts *facts);
+bool posting_view_can_approve_post(const posting_view_ctx *ctx, const posts_entry *entry);
+void posting_view_fill_wait_entry(const posting_view_ctx *ctx, const posts_entry *entry, posting_page_wait_row *row);
+void posting_view_render_show_found(const posting_view_ctx *ctx, const posts_entry *entry, posting_view_buf *reply);
+typedef struct posting_view_show_cbs {
+    posting_page_place_fn get_place;
+    posting_page_ticket_fn get_ticket;
+} posting_view_show_cbs;
+
+void posting_view_fill_show_sheet(const posting_view_ctx *ctx, const posts_entry *entry,
+                                 posting_view_buf *sheet, uint8_t *deed_kind);
+void posting_view_send_show_page(const posting_view_ctx *ctx, posting_view_buf *sheet,
+                                 const posting_page_show_input *input, const posting_view_show_cbs *cbs);
+void posting_view_render_show_page(const posting_view_ctx *ctx, const posts_entry *entry);
 bool posting_view_say_scheduled(posting_view_buf *buf, const posting_view_ctx *ctx);
 bool posting_view_put_week(posting_view_buf *buf, const posting_view_facts *facts, const uint8_t *post_id, const char *lead);
 

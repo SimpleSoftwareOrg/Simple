@@ -21,6 +21,11 @@ enum {
     POSTING_PAGE_MOMENT_BYTES = 64,
     POSTING_PAGE_LANG_BYTES = 2,
     POSTING_PAGE_REST_BYTES = 23,
+    POSTING_PAGE_PICTURES_MAX = 4,
+    POSTING_PAGE_PLACES_MAX = 16,
+    POSTING_PAGE_TICKETS_MAX = 16,
+    POSTING_PAGE_PRICES_MAX = 256,
+    POSTING_PAGE_TICKET_BYTES = 200,
     POSTING_PAGE_SHAPE_LINE = 1,
     POSTING_PAGE_KEY_TEXT = 1
 };
@@ -77,11 +82,85 @@ typedef struct posting_page_wait_source {
     size_t total;
 } posting_page_wait_source;
 
+typedef struct posting_page_ticket {
+    core_str_t name_en;
+    core_str_t name_bg;
+    int64_t price;
+    uint8_t per_couple;
+    uint8_t reserved[7];
+} posting_page_ticket;
+
+typedef struct posting_page_show_place {
+    core_str_t channel_name;
+    core_str_t address;
+    int64_t since;
+    uint8_t pub_id[EDITORIAL_ID_BYTES];
+    uint8_t channel;
+    uint8_t group;
+    uint8_t pub_state;
+    uint8_t reserved[5];
+} posting_page_show_place;
+
+typedef struct posting_page_show_input {
+    posting_page_wait_row base;
+    const posting_page_ticket *tickets;
+    const posting_page_show_place *places;
+    uint32_t revision;
+    uint32_t ticket_count;
+    uint32_t place_count;
+    uint32_t place_total;
+    uint32_t raw_image_count;
+    int32_t day;
+    uint8_t post_state;
+    uint8_t pub_state;
+    uint8_t deed_kind;
+    uint8_t pub_stopped;
+    uint8_t pub_disabled;
+    uint8_t switched_off;
+    uint8_t has_event;
+    uint8_t has_day;
+    int64_t event_end_utc;
+} posting_page_show_input;
+
+typedef void (*posting_page_place_fn)(const void *ctx, uint32_t index, posting_page_show_place *place);
+typedef void (*posting_page_ticket_fn)(const void *ctx, uint32_t index, posting_page_ticket *ticket);
+
+typedef struct posting_page_show_room {
+    posting_page_room wait;
+    const void *place_ctx;
+    posting_page_place_fn get_place;
+    posting_page_ticket_fn get_ticket;
+    char *prices;
+    char *ticket;
+    char *pic_addr;
+    char *place_chan;
+    size_t prices_cap;
+    size_t ticket_cap;
+    size_t pic_addr_cap;
+    size_t place_chan_cap;
+    uint32_t picture_count;
+    uint32_t place_count;
+    uint32_t place_total;
+    uint32_t reserved;
+} posting_page_show_room;
+
 void posting_page_build_wait(const posting_page_wait_row *input, const posting_view_buf *text_buf,
                              posting_page_room *room, posting_columns_waiting *dest);
 void posting_page_gather_and_build(const posting_page_wait_source *src, uint32_t index,
                                    posting_view_buf *text_buf, posting_columns_waiting *dest);
 void posting_page_fill_wait(rows *builder, const void *subject);
+
+uint8_t posting_page_state_of_pub(uint8_t pub_state);
+uint8_t posting_page_state_of_post(uint8_t post_state, size_t text_len);
+void posting_page_build_show(const posting_page_show_input *input, const posting_view_buf *sheet,
+                             posting_page_show_room *room, posting_columns_show *dest);
+void posting_page_fill_show(rows *builder, const void *subject);
+
+typedef struct posting_page_show_source {
+    const posting_page_show_input *input;
+    const posting_view_buf *sheet;
+    posting_page_show_room *room;
+} posting_page_show_source;
 
 void posting_page_fill_text_line(rows *builder, const void *subject);
 void posting_page_put_held_back(posting_view_buf *buf, const approval_words_post *post);
