@@ -93,6 +93,7 @@ checked = [
     "tools/measure",
     "tools/mockupplaces",
     "tools/nodelab",
+    "tools/outsidemark",
     "tools/postshadow",
     "tools/screenparts",
     "tools/whatships",
