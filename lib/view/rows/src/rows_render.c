@@ -35,7 +35,7 @@ static bool rows_tag_is_text(uint8_t tag) {
 }
 
 static bool rows_tag_is_number(uint8_t tag) {
-    return (tag >= ROWS_TAG_UNSIGNED && tag <= ROWS_TAG_CENTS) || tag == ROWS_TAG_DATA_NUMBER;
+    return (tag >= ROWS_TAG_UNSIGNED && tag <= ROWS_TAG_CENTS) || (tag >= ROWS_TAG_DATA_NUMBER && tag <= ROWS_TAG_DATA_CENTS);
 }
 
 bool rows_item_read(const unsigned char *tail, uint32_t bytes, uint32_t offset, rows_item *item) {
@@ -51,11 +51,16 @@ bool rows_item_read(const unsigned char *tail, uint32_t bytes, uint32_t offset, 
 }
 
 bool rows_item_is_data(const rows_item *item) {
-    return item->tag == ROWS_TAG_DATA_TEXT || item->tag == ROWS_TAG_DATA_NUMBER;
+    return item->tag >= ROWS_TAG_DATA_TEXT && item->tag <= ROWS_TAG_DATA_CENTS;
 }
 
 uint8_t rows_item_number_tag(const rows_item *item) {
-    return item->tag == ROWS_TAG_DATA_NUMBER ? ROWS_TAG_UNSIGNED : item->tag;
+    switch (item->tag) {
+    case ROWS_TAG_DATA_NUMBER: return ROWS_TAG_UNSIGNED;
+    case ROWS_TAG_DATA_SIGNED: return ROWS_TAG_SIGNED;
+    case ROWS_TAG_DATA_CENTS: return ROWS_TAG_CENTS;
+    default: return item->tag;
+    }
 }
 
 unsigned char rows_item_byte(const rows_item *item, uint32_t position) {

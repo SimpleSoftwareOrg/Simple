@@ -1,0 +1,16 @@
+load("@gate//rules:c.bzl", "c_library", "c_test")
+
+c_library(
+    name = "face",
+    srcs = ["src/face_words.c"],
+    headers = ["face_words.h"],
+    deps = [
+        "//lib/fmt/eutime:eutime",
+        "//lib/view/rows:rows",
+        "//lib/view/words:words",
+    ],
+    exported_deps = ["//lib/base/core:core"],
+    visibility = ["PUBLIC"],
+)
+
+c_test(name = "face_words_test", srcs = ["tests/face_words_test.c"], deps = [":face", "//lib/fmt/eutime:eutime", "//lib/view/rows:rows"])

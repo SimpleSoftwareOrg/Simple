@@ -125,12 +125,24 @@ void rows_text_data(rows *builder, uint8_t key, core_str_t text) {
     rows_put(builder, &cell);
 }
 
-void rows_unsigned_data(rows *builder, uint8_t key, uint64_t value) {
-    rows_cell cell = {.head = {ROWS_TAG_DATA_NUMBER, key}, .head_bytes = ROWS_NUMBER_BYTES, .copy = ROWS_COPY_NUMBER};
+static void rows_number_data(rows *builder, uint8_t tag, uint8_t key, uint64_t value) {
+    rows_cell cell = {.head = {tag, key}, .head_bytes = ROWS_NUMBER_BYTES, .copy = ROWS_COPY_NUMBER};
     if (builder == NULL || !builder->data) return;
     rows_open(builder);
     rows_store_le(cell.head + 2, value, ROWS_VALUE_BYTES);
     rows_put(builder, &cell);
+}
+
+void rows_unsigned_data(rows *builder, uint8_t key, uint64_t value) {
+    rows_number_data(builder, ROWS_TAG_DATA_NUMBER, key, value);
+}
+
+void rows_signed_data(rows *builder, uint8_t key, int64_t value) {
+    rows_number_data(builder, ROWS_TAG_DATA_SIGNED, key, (uint64_t)value);
+}
+
+void rows_cents_data(rows *builder, uint8_t key, int64_t cents) {
+    rows_number_data(builder, ROWS_TAG_DATA_CENTS, key, (uint64_t)cents);
 }
 
 static void rows_number(rows *builder, uint8_t tag, uint8_t key, uint64_t value) {

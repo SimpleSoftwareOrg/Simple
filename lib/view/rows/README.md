@@ -226,10 +226,27 @@ static const rows_list week_lists[] = {{.name = "posts", .shape = WEEK_POST, .pa
 | `ROWS_COLUMN_IDENTITY` | a number up to 9,007,199,254,740,991 on both sides of zero; above that its digits as a string, because a browser would round it; a text goes through mask and cleaner, and when they change anything it is the mark `broken` |
 | `ROWS_COLUMN_PICTURE` | as an identity |
 | `ROWS_COLUMN_SWITCH` | `true` or `false` for a number cell; a text fails the write |
+| `ROWS_COLUMN_NUMBER` 5 | a whole number, also below zero |
+| `ROWS_COLUMN_MONEY` 6 | whole cents; the cell must be one of cents (`rows_cents`, `rows_cents_data`), so that euros never pass for cents |
+| `ROWS_COLUMN_DAY` 7 | the day's number since 1 January 1970 |
+| `ROWS_COLUMN_MOMENT` 8 | seconds since 1970 in UTC |
+| `ROWS_COLUMN_CLOCK` 9 | minutes after local midnight, 0 to 1439; any other value is the mark `broken` |
+| `ROWS_COLUMN_STATE` 10 | the short word of a state, kept letter by letter as an identity is |
+| `ROWS_COLUMN_LINK` 11 | `<thing>:<id>`; the thing is a name as of a column, the id 1 to 64 plain bytes without `/`; anything else is the mark `broken` |
 
-- **Data cells.** `rows_text_data` and `rows_unsigned_data` write what a screen needs and the text does not show: an id, a hash, the
+Kinds 5 to 9 take number cells, 10 and 11 text cells; another cell fails the write. A number above 9,007,199,254,740,991 on either side of zero is
+the mark. **Words for numbers:** when the caller sets `told` in `rows_words`, it gets kind and value of every cell of kinds 5 to 9 and answers with the
+words a person reads; the JSON then holds these. No words, or words that are not UTF-8, are the mark. Without `told` the JSON holds the number.
+
+**Label, rank, class.** A column says what it is called (`label`, 1 to 40 bytes on one line), where it is shown (`rank`: 1 always, 2 from a wide
+window on, 3 only on the page of the thing) and who may see it (`class`: 1 open, 2 staff, 3 pay, 4 money, 5 guest, 6 contact, 7 special, 8 account,
+9 signin). `account` is account numbers and nothing else; `signin` is a sign-in address. The three are told together or not at all, and kinds 5 to 11
+must tell them: otherwise the table is not sound. `rows_table_told` says whether every column of a table does. Nothing here hides a column by its
+class; that is the caller's work.
+
+- **Data cells.** `rows_text_data`, `rows_unsigned_data`, `rows_signed_data` and `rows_cents_data` write what a screen needs and the text does not show: an id, a hash, the
   address of a picture. They do nothing unless the builder has `data` set, and only `rows_collect` sets it. So a text reply and its stored
-  event are byte for byte what they were. `rows_render` refuses a tail that holds one (tags 9 and 10, laid out as text and unsigned).
+  event are byte for byte what they were. `rows_render` refuses a tail that holds one (tags 9 to 12, laid out as text, unsigned, signed and cents).
 - **`rows_collect`** runs the fill once into the caller's bytes. It never takes the flat form, which has no cells: what does not fit in
   the capacity, or in 65,488 bytes, is refused whole. A read with many rows stops by itself, as for its 24,000-byte budget.
 - **The table** is sound (`rows_table_sound`) when every name is 1 to 32 small letters, digits and `_`, starts with a letter and stands once
@@ -318,7 +335,8 @@ Lines are the view's functions, from signature to closing brace; fixtures, oracl
 | `rows_table_test.c` | the profit and loss table of today's `closetool` test, both columns and one, a figure wider than its field |
 | `rows_budget_test.c` | two crowded nights cut at the budget page by page, equal to today's algorithm written with `core_buf_t` on 192,452 bytes of text |
 | `rows_collect_test.c` | the reply's bytes with and without data cells in the fill are equal; the data cells' wire form; no width; refused by `rows_render`; capacity, the 65,488-byte end, no flat form |
-| `rows_columns_test.c` | which tables are sound: names, keys, kinds, one place for each shape, three levels, no circle |
+| `rows_columns_test.c` | which tables are sound: names, keys, kinds, label, rank and class, one place for each shape, three levels, no circle |
+| `rows_kinds_test.c` | kinds 5 to 11 there and back, negative cents, the bytes of signed and money cells, never in a text reply; a cell of the wrong form; the largest number; minutes of a clock; links; the caller's words for a number |
 | `rows_data_test.c` | the JSON of nested rows, empty lists, unknown rows and keys, masked words, exact numbers and their limit, switches, the cleaner and the kinds it gets, masks in every kind, the mark for a broken cell, nothing without a cleaner, the first of two cells, an inner row alone, every cut of a tail, no room |
 | `rows_closed_test.c` | a closed tool closes all its reads but one; similar names stay open; the first fault among sources; every broken or missing list closes all |
 | `rows_rest_test.c` | a shortened list says how many are missing, in one row and in all, and never in a text reply; what a table does not name is found, what it leaves out on purpose is not |
