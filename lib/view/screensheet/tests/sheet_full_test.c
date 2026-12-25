@@ -31,9 +31,10 @@ static char g_room[ROOM_BYTES + GUARD_BYTES];
 static char g_text[TEXT_BYTES];
 static char g_out[TEXT_BYTES];
 
-static void sfull_put_name(core_buf_t *text, const page_shape *shape, size_t index) {
+static void sfull_put_name(core_buf_t *text, const page_shape *shape, size_t list, size_t index) {
     static char name[32];
-    int wrote = snprintf(name, sizeof name, " %.*s%03zu", shape->name_bytes - 3, "aaaaaaaaaaaaaaaaaaaaa", index);
+    const char *letters = list == CLOSED_LIST ? "ccccccccccccccccccccc" : "aaaaaaaaaaaaaaaaaaaaa";
+    int wrote = snprintf(name, sizeof name, " %.*s%03zu", shape->name_bytes - 3, letters, index);
     if (wrote > 0) core_buf_put_str(text, core_str_from_cstr(name));
 }
 
@@ -44,7 +45,7 @@ static void sfull_put_head(core_buf_t *text, const char *head) {
 
 static void sfull_put_names(core_buf_t *text, const page_shape *shape, size_t list, size_t count) {
     sfull_put_head(text, HEADS[list]);
-    for (size_t index = 0; index < count; index++) sfull_put_name(text, shape, index);
+    for (size_t index = 0; index < count; index++) sfull_put_name(text, shape, list, index);
 }
 
 static void sfull_put_value(core_buf_t *text, const page_shape *shape) {
@@ -55,9 +56,9 @@ static void sfull_put_value(core_buf_t *text, const page_shape *shape) {
 static void sfull_put_entries(core_buf_t *text, const page_shape *shape, size_t list, size_t count) {
     for (size_t index = 0; index < count; index++) {
         sfull_put_head(text, HEADS[list]);
-        sfull_put_name(text, shape, index);
+        sfull_put_name(text, shape, list, index);
         if (list == SET_LIST) {
-            sfull_put_name(text, shape, 0);
+            sfull_put_name(text, shape, list, 0);
             sfull_put_value(text, shape);
         } else {
             core_buf_put_str(text, core_str_from_cstr(" third"));

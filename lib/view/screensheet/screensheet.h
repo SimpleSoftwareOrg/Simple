@@ -11,6 +11,7 @@
 #include "lib/view/screenline/screenline.h"
 
 enum { SCREENSHEET_BLOCKS = 12, SCREENSHEET_NAMES = 40, SCREENSHEET_SETS = 32, SCREENSHEET_SIZES = 40 };
+enum { SCREENSHEET_TEXT_MOST = 4096 };
 enum { SCREENSHEET_FULL = 1, SCREENSHEET_HALF = 2, SCREENSHEET_THIRD = 3 };
 
 typedef struct screensheet_name {
@@ -53,8 +54,14 @@ typedef struct screensheet_shown {
     screensheet_name names[SCREENSHEET_NAMES];
     uint8_t is_new[SCREENSHEET_NAMES];
     uint8_t count;
-    uint8_t reserved[7];
+    uint8_t over;
+    uint8_t reserved[6];
 } screensheet_shown;
+
+typedef struct screensheet_laid {
+    screensheet_shown base;
+    screensheet_shown shown;
+} screensheet_laid;
 
 typedef struct screensheet_stand {
     const screenblock_table *blocks;
@@ -66,10 +73,44 @@ typedef struct screensheet_stand {
     uint8_t reserved[6];
 } screensheet_stand;
 
+typedef struct screensheet_asked {
+    const screenblock_table *blocks;
+    const screenblock_page *page;
+    const screensheet *club;
+    const screenline_limits *limits;
+    const core_str_t *before;
+    core_str_t present;
+    size_t sheet_max;
+} screensheet_asked;
+
+typedef struct screensheet_fault {
+    const screenblock_row *row;
+    const screenblock_setting *setting;
+    core_str_t name;
+    core_str_t key;
+    uint16_t reason;
+    uint16_t most;
+    uint8_t reserved[4];
+} screensheet_fault;
+
+typedef struct screensheet_room {
+    screensheet sheet;
+    screensheet_laid laid;
+    screensheet_fault fault;
+} screensheet_room;
+
 _Static_assert(sizeof(screensheet) == sizeof(core_buf_t) + 6664, "screensheet size");
 _Static_assert(sizeof(screensheet_shown) == 1008, "screensheet_shown size");
 
 bool screensheet_read(screensheet *sheet, core_str_t text, size_t sheet_max);
 bool screensheet_write(const screensheet *sheet, size_t sheet_max, core_buf_t *text);
+void screensheet_lay(const screensheet_stand *stand, screensheet_laid *laid);
+bool screensheet_apply(const screensheet_asked *asked, core_str_t instruction, screensheet_room *room, core_buf_t *text);
+bool screensheet_says(const screensheet_fault *fault, core_buf_t *text);
+const screenblock_row *screensheet_row_of(const screenblock_table *blocks, core_str_t name);
+const screenblock_setting *screensheet_setting_of(const screenblock_row *row, core_str_t key);
+bool screensheet_value_fits(const screenblock_setting *setting, core_str_t value);
+core_str_t screensheet_name_text(const screensheet_name *name);
+core_str_t screensheet_value_text(const screensheet_set *set);
 
 #endif
