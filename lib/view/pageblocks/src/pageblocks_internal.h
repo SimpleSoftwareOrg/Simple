@@ -12,11 +12,16 @@ typedef enum { PAGEBLOCKS_TIME_SAME = 0, PAGEBLOCKS_TIME_CHANGED, PAGEBLOCKS_TIM
 void pageblocks_own_ask(pageblocks *look, const pageblocks_ask *ask);
 bool pageblocks_own_plan(pageblocks *look);
 pageblocks_time pageblocks_moment_take(pageblocks *look, bool planned);
+bool pageblocks_own_change(pageblocks *look);
 bool pageblocks_record(pageblocks *look, const pageblocks_source *source);
 
 bool pageblocks_viewing(const pageblocks *look);
 bool pageblocks_class_open(const pageblocks *look, uint32_t class);
 bool pageblocks_may(const pageblocks *look, const pageblocks_bound *bound, uint32_t place);
+
+const pageblocks_part *pageblocks_part_of(const pageblocks_block *block);
+void pageblocks_form_block(pageblocks *look, uint32_t index);
+uint32_t pageblocks_classes_shown(const pageblocks_bound *bound, uint32_t place);
 
 bool pageblocks_link_open(pageblocks *look, const rows_field *column);
 core_str_t pageblocks_link_led(void *context, core_str_t link);

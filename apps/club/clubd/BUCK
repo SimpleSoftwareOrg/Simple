@@ -238,6 +238,12 @@ c_test(
 c_test(name = "main_test", srcs = ["tests/main_test.c"], deps = [":root", "//systems/house/system:system"])
 
 c_test(
+    name = "page_addresses_test",
+    srcs = ["tests/page_addresses_test.c"],
+    deps = [":club_script", "//apps/club/face:addresses", "//lib/base/core:core"],
+)
+
+c_test(
     name = "club_page_test",
     srcs = ["tests/club_page_test.c"],
     deps = [":club_page", ":club_script", ":club_style", "//lib/base/core:core"],

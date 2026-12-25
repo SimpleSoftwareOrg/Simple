@@ -116,6 +116,9 @@ reader hears the day behind each.
 The blocks stand in one column of about 720 at the left; what is beside it stays free. It changes in steps of 40, so a window that becomes a little
 wider keeps its page. A finished body has the whole width.
 
+`blockpage_room` says what a block has beside the menu: 256 less with the menu at the side, at most 720 (one column),
+rounded down to 40, at least 200.
+
 *More* and *All pages* lead to `/menu`. With one entry or none there is no menu. A sign that the renderer's menu does not know is left out.
 
 ## What a page can send
@@ -132,7 +135,7 @@ wider keeps its page. A finished body has the whole width.
 | `_signin` | an answer that asks for it | none |
 
 `list` is the key of the block for its first list, and `<key>_<source>` for any other, such as `b3_shifts`; the name of such a source has at most 15 bytes,
-or its rest has no button. Behind `?after=` of an address stand `list`, a point and `after`.
+or its rest has no button. Nor has one whose last row has an id that no address takes. Behind `?after=` of an address stand `list`, a point and `after`.
 
 What a button inside a block sends is judged by `screendoc`. At most one button of a page is filled: the first one that asks for it.
 

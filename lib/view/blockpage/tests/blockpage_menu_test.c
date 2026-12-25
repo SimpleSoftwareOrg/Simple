@@ -247,6 +247,19 @@ static void t_a_button_that_is_only_words_has_no_arrow(ctest_t *test) {
     CHECK(test, blockpage_kit_part(kit, "b1__look_a") == NULL && !blockpage_kit_shows(kit, "arrowForward"));
 }
 
+static void t_a_block_has_the_room_beside_the_menu(ctest_t *test) {
+    static const struct {
+        uint32_t entries;
+        uint32_t wide;
+        uint32_t room;
+    } rooms[] = {{4, 390, 360}, {4, 599, 560}, {4, 600, 320}, {4, 856, 600}, {4, 855, 560},
+                 {4, 975, 680}, {4, 976, 720}, {4, 9999, 720}, {1, 600, 600}, {1, 721, 720}, {0, 639, 600}, {4, 200, 200}, {4, 0, 200}};
+    for (uint32_t index = 0; index < sizeof rooms / sizeof rooms[0]; index++) {
+        const blockpage_kit *kit = menu_page(rooms[index].entries, rooms[index].wide);
+        CHECK_EQ_U64(test, blockpage_room(&kit->page), rooms[index].room);
+    }
+}
+
 CTEST_SUITE("blockpage_menu", {"the_bar_has_room_for_the_width", t_the_bar_has_room_for_the_width},
             {"a_wide_page_has_its_menu_at_the_side", t_a_wide_page_has_its_menu_at_the_side},
             {"a_wide_page_is_one_column_of_720", t_a_wide_page_is_one_column_of_720},
@@ -259,5 +272,6 @@ CTEST_SUITE("blockpage_menu", {"the_bar_has_room_for_the_width", t_the_bar_has_r
             {"a_page_below_leads_back_and_from_day_to_day", t_a_page_below_leads_back_and_from_day_to_day},
             {"a_way_needs_an_address_and_a_word", t_a_way_needs_an_address_and_a_word},
             {"only_the_first_filled_button_stays_filled", t_only_the_first_filled_button_stays_filled},
+            {"a_block_has_the_room_beside_the_menu", t_a_block_has_the_room_beside_the_menu},
             {"a_button_that_is_only_words_has_no_arrow", t_a_button_that_is_only_words_has_no_arrow},
             {"a_button_can_be_only_its_words", t_a_button_can_be_only_its_words})

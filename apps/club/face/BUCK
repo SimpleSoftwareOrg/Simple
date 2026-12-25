@@ -73,6 +73,14 @@ c_test(
 )
 
 c_library(
+    name = "addresses",
+    srcs = ["addresses.c"],
+    headers = ["addresses.h"],
+    exported_deps = ["//lib/view/pageaddress:pageaddress"],
+    visibility = ["PUBLIC"],
+)
+
+c_library(
     name = "looks",
     srcs = [
         "calendar.c",

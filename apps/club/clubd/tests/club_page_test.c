@@ -121,7 +121,8 @@ static void t_the_script_has_words_for_every_trouble(ctest_t *test) {
     CHECK_EQ_U64(test, club_count(club_html(), ">Loading</p>"), 1);
 }
 
-static const char *const club_asks[] = {"`/look?at=${location.pathname}${after}&wide=${wide}&line=${line}&ground=",
+static const char *const club_asks[] = {"`/look?at=${goal.at}${holding()}&wide=${wide}&line=${line}&ground=",
+                                        "[page.surface, page.stamp, ...page.weight].join(\".\")",
                                         "\"X-Requested-With\": \"XMLHttpRequest\"",
                                         "redirect: \"manual\"",
                                         "cache: \"no-store\"",
@@ -135,18 +136,27 @@ static void t_the_script_asks_as_the_server_reads(ctest_t *test) {
     CHECK_EQ_U64(test, club_count(club_js(), "fetch("), 1);
 }
 
+static const char *const club_buttons[] = {"if (action?.name === \"_again\") look();",
+                                           "if (action?.name === \"_signin\") reload();",
+                                           "if (action?.name === \"_next\" || action?.name === \"_first\") listed(action);",
+                                           "(action.name === \"_next\" ? `?after=${list ?? source}.${after}` : \"\");",
+                                           "if (action?.name.startsWith(\"_go\")) go(action.name.slice(4) || action.context.to);",
+                                           "if (action?.name.startsWith(\"_back\")) goBack(action.name.slice(6));"};
+
 static void t_every_button_of_the_server_does_something(ctest_t *test) {
-    CHECK_EQ_U64(test, club_count(club_js(), "if (action?.name === \"_again\") look();"), 1);
-    CHECK_EQ_U64(test, club_count(club_js(), "if (action?.name === \"_signin\") reload();"), 1);
-    CHECK_EQ_U64(test, club_count(club_js(), "if (action?.name === \"_next\") listed(`?after=${action.context.source}.${action.context.after}`);"), 1);
-    CHECK_EQ_U64(test, club_count(club_js(), "if (action?.name === \"_first\") listed(\"\");"), 1);
-    CHECK_EQ_U64(test, club_count(club_js(), "if (action?.name === \"_go./\") location.assign(\"/\");"), 1);
+    for (size_t index = 0; index < sizeof club_buttons / sizeof club_buttons[0]; index++) {
+        CHECK_EQ_U64(test, club_count(club_js(), club_buttons[index]), 1);
+    }
 }
 
-static void t_a_press_during_a_look_is_asked_for_after_it(ctest_t *test) {
-    static const char *const steps[] = {"  if (asking || notes.cannot) return;\n  asking = true;\n  clearTimeout(retry);\n  const from = after;\n",
-                                        "  }\n  if (from !== after) look();\n}\n", "function listed(place) {\n  after = place;\n  look();\n}\n"};
-    for (size_t index = 0; index < sizeof steps / sizeof steps[0]; index++) CHECK_EQ_U64(test, club_count(club_js(), steps[index]), 1);
+static const char *const club_steps[] = {"  settled();\n  const mine = asking = new AbortController();\n",
+                                         "  const answer = await request(address(), mine);\n  if (mine !== asking) return;\n  settled();\n",
+                                         "function settled() {\n  asking?.abort();\n  asking = null;\n  clearTimeout(retry);\n"};
+
+static void t_a_press_during_a_look_ends_it_and_a_late_answer_is_dropped(ctest_t *test) {
+    for (size_t index = 0; index < sizeof club_steps / sizeof club_steps[0]; index++) {
+        CHECK_EQ_U64(test, club_count(club_js(), club_steps[index]), 1);
+    }
 }
 
 static void t_the_renderer_gets_no_address_it_could_send_its_recording_to(ctest_t *test) {
@@ -163,5 +173,5 @@ CTEST_SUITE("clubd_club_page", {"the_files_of_the_club_page_stay_small", t_the_f
             {"the_script_has_words_for_every_trouble", t_the_script_has_words_for_every_trouble},
             {"the_script_asks_as_the_server_reads", t_the_script_asks_as_the_server_reads},
             {"every_button_of_the_server_does_something", t_every_button_of_the_server_does_something},
-            {"a_press_during_a_look_is_asked_for_after_it", t_a_press_during_a_look_is_asked_for_after_it},
+            {"a_press_during_a_look_ends_it_and_a_late_answer_is_dropped", t_a_press_during_a_look_ends_it_and_a_late_answer_is_dropped},
             {"the_renderer_gets_no_address_it_could_send_its_recording_to", t_the_renderer_gets_no_address_it_could_send_its_recording_to})

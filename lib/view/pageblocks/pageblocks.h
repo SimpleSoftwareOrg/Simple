@@ -44,6 +44,21 @@ enum {
     PAGEBLOCKS_MASKED_BYTES = 4096
 };
 
+typedef struct pageblocks_form {
+    const pageblocks_part *part;
+    core_str_t key;
+    uint32_t room;
+    uint32_t classes_left_out;
+} pageblocks_form;
+
+typedef struct pageblocks_formed {
+    pageblocks_bound bound;
+    pageblocks_part part;
+    screenblock_drawn drawn;
+    char document[PAGEBLOCKS_DOCUMENT_BYTES + 1];
+    uint8_t reserved[7];
+} pageblocks_formed;
+
 typedef struct pageblocks_ask {
     const may_asking *asking;
     core_str_t address;
@@ -68,6 +83,7 @@ typedef struct pageblocks_value {
 
 typedef struct pageblocks_block {
     const pageblocks_bound *bound;
+    const pageblocks_part *part;
     const pageblocks_words *words;
     core_str_t key;
     core_str_t title;
@@ -134,6 +150,7 @@ typedef struct pageblocks_asks {
     pageblocks_found (*plan)(void *context, const pageaddress *address, const pageblocks_ask *ask, pageblocks_plan *plan);
     pageblocks_state (*read)(void *context, const pageblocks_ask *ask, const pageblocks_source *source, pageblocks_answer *answer);
     bool (*opened)(void *context, const pageblocks_ask *ask, const pageblocks_source *source);
+    bool (*document)(void *context, const pageblocks_ask *ask, const pageblocks_form *form, core_buf_t *out);
     bool (*leads)(void *context, const pageblocks_ask *ask, const pageaddress_row *page);
     bool (*late)(void *context);
 } pageblocks_asks;
@@ -184,6 +201,7 @@ typedef struct pageblocks {
     blockpage_note notes[PAGEBLOCKS_NOTES + 1];
     blockpage_link links[PAGEBLOCKS_LINKS];
     pageblocks_words block_words[PAGEBLOCKS_SOURCES];
+    pageblocks_formed formed[BLOCKPAGE_BLOCKS];
     core_buf_t said_text;
     blockpage page;
     uint32_t ends[SCREENDOC_ROWS_MAX];

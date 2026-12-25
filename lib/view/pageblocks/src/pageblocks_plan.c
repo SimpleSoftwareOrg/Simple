@@ -45,8 +45,9 @@ static void plan_rights(pageblocks *look, const pageblocks_bound *bound, uint32_
 }
 
 static void plan_block(pageblocks *look, uint32_t index) {
-    const pageblocks_bound *bound = pageblocks_bound_of(look, index);
     uint32_t first = index * SCREENBLOCK_SOURCES;
+    pageblocks_form_block(look, index);
+    const pageblocks_bound *bound = pageblocks_bound_of(look, index);
     if (bound == NULL) return;
     plan_rights(look, bound, first);
     if (look->plan.blocks[index].folded) return;

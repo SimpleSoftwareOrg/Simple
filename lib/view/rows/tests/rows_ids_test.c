@@ -1,3 +1,5 @@
+#include <string.h>
+
 #include "ctest/ctest.h"
 #include "lib/view/rows/rows.h"
 
@@ -129,7 +131,7 @@ static void t_an_id_that_is_missing_empty_or_not_plain_is_found(ctest_t *test) {
                                       "0123456789012345678901234567890123456789012345678901234567890123x"};
     rows builder = ids_builder();
     rows_place found = {0};
-    for (uint32_t index = 0; index < sizeof odd / sizeof *odd; index++) ids_second(test, IDS_NIGHT, "!~", odd[index]);
+    for (uint32_t index = 0; index < sizeof odd / sizeof *odd; index++) ids_second(test, IDS_NIGHT, "_.-", odd[index]);
     ids_row(&builder, IDS_NIGHT, "0123456789012345678901234567890123456789012345678901234567890123");
     CHECK(test, !ids_found(&builder, &found));
     uint32_t start = builder.used;
@@ -139,9 +141,21 @@ static void t_an_id_that_is_missing_empty_or_not_plain_is_found(ctest_t *test) {
     CHECK_EQ_U64(test, found.start, start);
 }
 
+static void t_an_id_has_only_the_signs_of_an_address(ctest_t *test) {
+    static const char signs[] = "ABCDEFGHIJKLMNOPQRSTUVWXYZabcdefghijklmnopqrstuvwxyz0123456789._-";
+    for (int sign = 1; sign < 256; sign++) {
+        char own[2] = {(char)sign, '\0'};
+        rows builder = ids_builder();
+        rows_place found = {0};
+        ids_row(&builder, IDS_NIGHT, own);
+        CHECK_EQ_U64(test, ids_found(&builder, &found), strchr(signs, sign) == NULL);
+    }
+}
+
 CTEST_SUITE("rows_ids", {"a_table_says_whose_rows_have_an_id", t_a_table_says_whose_rows_have_an_id},
             {"a_shape_without_a_place_has_no_id", t_a_shape_without_a_place_has_no_id},
             {"an_id_is_an_identity_and_nothing_else", t_an_id_is_an_identity_and_nothing_else},
             {"rows_with_ids_of_their_own_are_in_order", t_rows_with_ids_of_their_own_are_in_order},
             {"the_same_id_twice_in_a_list_is_found", t_the_same_id_twice_in_a_list_is_found},
-            {"an_id_that_is_missing_empty_or_not_plain_is_found", t_an_id_that_is_missing_empty_or_not_plain_is_found})
+            {"an_id_that_is_missing_empty_or_not_plain_is_found", t_an_id_that_is_missing_empty_or_not_plain_is_found},
+            {"an_id_has_only_the_signs_of_an_address", t_an_id_has_only_the_signs_of_an_address})

@@ -31,7 +31,13 @@ Other people's work goes on between two steps, so nothing of the caller's is loo
 - **Every step begins with `now`**: a number that changes with the store (`store`), a clock that only goes on (`now_ms`), the time for rights with an end
   (`now_s`), and the list of rights of the person as it stands. When the store or the rights are not what they were, or a right has ended, all that was
   read is wiped and the page begins anew in the same step, with new rights. So nobody gets data read or written after the moment a right is taken.
-- After beginning anew twice, the third change ends the look: "This page changed while it was being made. Load it again.", written in that one step.
+- A page begins anew twice at most. After that:
+  - **The store changes again, the rights do not**: the look goes on. What was read stays, the rest is read as it is now, and the page goes out under its
+    "As of". So a busy evening never keeps a page away.
+  - **A right changes**: the look ends with "This page changed while it was being made. Load it again.", written in that one step.
+- **What the look causes itself is no change.** Events written within the calls `opened` and `read`, such as the note that somebody looked, may move
+  `store`; the look takes the new number over. A right that changes in the same call is still seen. A note must be written within the call: one that comes
+  later looks like the change of somebody else.
 - Between two steps the arena is empty. So several looks can share one: each needs its own `pageblocks`, and only one step runs at a time.
 - `now` says no when the person is not there any more: `PAGEBLOCKS_BROKEN`, and nothing is written.
 - `opened` is asked once for the same question, also when the page begins anew, and an event it writes itself is no change of the store.
@@ -46,6 +52,14 @@ Other people's work goes on between two steps, so nothing of the caller's is loo
 | the block is not sound, or its key or title is not | a line in its place |
 | a 13th open source | could not be read just now |
 | rows with buttons that have no `id` of their own | could not be read just now: a press could reach another row |
+
+## An answer that comes late
+
+`read` may say `PAGEBLOCKS_LATER` and work on. The look may have begun anew, given up after 1,000 ms or been dropped by then, and **nobody is told**. So
+the application files an answer by its question and the rights it was made for: `look->read`, `arguments`, `only`, `after`, `rows`, `classes_left_out`
+and the person. Never by the place of a block or by the order of the calls: after beginning anew another block can stand there, or another right can hold.
+`read` with the same question and rights takes the filed answer; one that nobody asked for again is thrown away by the application, at the latest when
+the look ends or its place is given to another one.
 
 ## Rights
 
@@ -68,6 +82,18 @@ no other list.
   looks that `needs->viewer` names, so `opened` is never called for it, also when a look that leaves a note is named by mistake. A class of columns is closed for it
   until its bit is in `rules->viewer_classes`, and a class that needs an area stays closed. Its sentences say "Not for this login: ..." and name no owner.
 
+## A document that depends on the person
+
+A general list looks different on a phone and on a wide window, and without a column this person may not see. Such a block has no document when the
+program starts: the plan gives `part` instead of `bound`, and `document(context, ask, form, out)` writes it.
+
+- It is asked **once for each such block in a look**, in the first step, after the classes are decided and before the rights of its reads. The answer is
+  copied into the look and bound there, so one look never mixes two forms. When the page begins anew it is asked again.
+- `form` has the part, the key of the block, `classes_left_out` and `room`: what is left of the window beside the menu, at most the 720 of one column,
+  rounded down to 40, at least 200 (`blockpage_room`). So a window a little wider does not change the page.
+- No answer, more than 4,096 bytes, a zero byte, a document that does not bind, or one that shows a column of a closed class: could not be read, and
+  nothing is asked. The document of `part` is not looked at; everything else in it is a table of the program and stays where it is.
+
 ## Links to other pages
 
 A column of the kind link holds `<thing>:<id>` and names in the table the one thing it leads to. A button takes it: `_go` with `to`.
@@ -85,7 +111,7 @@ A column of the kind link holds `<thing>:<id>` and names in the table the one th
 - `from`: an argument takes the value of a column of the **first kept row** of an earlier source of the block; a day becomes `2025-12-26`. No row or no
   value: the later source is empty and is not asked. Longer than 64 bytes: could not be read.
 - `{"param":"night"}`: the value of that name. An empty value leaves an argument out that need not be there. A name the plan does not have, or a value the
-  argument cannot take, fails the source, and the block says so.
+  argument cannot take (a day that is none, a number outside its limits, a choice that is not among its choices), fails the source, and the block says so.
 - **Settings of a block** (`part.settings`, from its words half): `{"param":"days"}` is looked up in `values` of **this block**, then in those of the page.
   A value the setting does not take (`screenblock_setting_takes`), or none, is the setting's `first`. So a copy of a block has values of its own, and no
   value from outside reaches a read unchecked. Values without a setting of that name are not looked at. A block binds only if everything its setting takes
@@ -139,6 +165,8 @@ Twelve blocks of long lists need less than 400,000 bytes of the arena.
 | `pageblocks_rights_test` | denied reads, arguments, columns, joined blocks; the same bytes whatever is behind them |
 | `pageblocks_read_test` | `from`, `only`, `join`, recorded looks, slow answers, ids of buttons |
 | `pageblocks_send_test` | the first line, `holds`, `after`, unknown addresses, a page made shorter |
+| `pageblocks_form_test` | documents asked for by the look, with the general list of `lib/view/facelist` |
+| `pageblocks_late_test` | a store that never rests, what the look writes itself, late answers filed by question and rights |
 | `pageblocks_link_test` | links to open and closed pages, cells that lead nowhere, the way to the first page |
 | `pageblocks_list_test` | the next rows of a first, a second and a joined list |
 | `pageblocks_setting_test` | values of a block and of the page, `given` of a joined block, links out |
