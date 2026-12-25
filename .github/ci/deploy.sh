@@ -169,11 +169,11 @@ not_connected() {
 }
 
 # status OUT: the VM's status into OUT. A connection that never reached the VM is tried again after each of reach_waits; then 254
-# (the VM is unreachable).
+# (the VM is unreachable). It speaks on stderr alone: what wait_result prints is taken as the result line.
 status() {
   local wait rc tries=0
   for wait in 0 "${reach_waits[@]}"; do
-    [ "$wait" = 0 ] || { echo "deploy: the VM is not reachable; status again in $wait s"; sleep "$wait"; }
+    [ "$wait" = 0 ] || { echo "deploy: the VM is not reachable; status again in $wait s" >&2; sleep "$wait"; }
     rc=0
     ssh_vm status < /dev/null > "$1" 2> "$work/status.err" || rc=$?
     [ "$rc" = 255 ] && not_connected "$work/status.err" || return "$rc"

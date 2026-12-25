@@ -100,6 +100,10 @@ HEAD_BEFORE="$later" try "a push between the handover and the second job" no "up
 HEAD_AFTER="$later" try "unreachable, and main has a later commit" yes "dark" "0, 0, 0, 0"
 try "busy, then unreachable: a deploy was sent" yes "up busy dark" "1, 1, 1, 0"
 try "the connection breaks during the deploy" yes "up cut up done" "0, 1, 0, 0"
+try "the connection breaks, one status does not get through, then the result is good" yes "up cut dark done" "0, 1, 0, 0"
+try "the same with a status that never gets through at first" no "up cut dark dark dark dark dark dark dark done" "0, 1, 0, 0"
+try "the connection breaks, one status does not get through, then it was taken back" no "up cut dark back-off" "1, 1, 1, 0"
+grep -q 'URGENT: deploy rolled back' "$work/issues" || { bad=1; echo "deploy-test: a way back after an unreachable status is not read as one"; }
 try "the VM refuses" yes "up no" "1, 1, 1, 0"
 
 neutral="the page check failed; the server's own log says why"
