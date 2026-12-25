@@ -74,6 +74,15 @@ static bool lines_kept(const json_value_t *root) {
     return json_len(text) <= ROWS_PAGE_ROWS;
 }
 
+static void lines_way(const json_value_t *root, const char *title, core_str_t *link) {
+    const json_value_t *ways = json_obj_get(root, core_str_from_cstr("ways"));
+    for (size_t index = 0; index < json_len(ways); index++) {
+        core_str_t words = {0};
+        (void)json_get_str(json_obj_get(json_at(ways, index), core_str_from_cstr("title")), &words);
+        if (core_str_eq(words, core_str_from_cstr(title))) (void)json_get_str(json_obj_get(json_at(ways, index), core_str_from_cstr("open")), link);
+    }
+}
+
 static bool lines_look(core_str_t *onward, core_str_t *first) {
     knowhow_keep_read read = knowhow_world_read(&lines_world, KNOWHOW_WORLD_STAFF, LINES_ARTICLE, 40);
     rows_data data;
@@ -86,8 +95,8 @@ static bool lines_look(core_str_t *onward, core_str_t *first) {
     if (!knowhow_world_open_clean(&knowhow_columns_page_table, lines_place, bytes, &data) || !rows_data_next(&data, &place)) return false;
     const json_value_t *root = lines_written(&data, place);
     if (root == NULL || !lines_kept(root)) return false;
-    (void)json_get_str(json_obj_get(root, core_str_from_cstr("on")), onward);
-    (void)json_get_str(json_obj_get(root, core_str_from_cstr("first")), first);
+    lines_way(root, "Read on", onward);
+    lines_way(root, "From the beginning", first);
     return true;
 }
 

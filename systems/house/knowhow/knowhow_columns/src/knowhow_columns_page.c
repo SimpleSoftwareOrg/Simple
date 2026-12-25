@@ -18,10 +18,6 @@ static const rows_field knowhow_columns_page_fields[] = {
      .rank = ROWS_RANK_THING, .class = ROWS_CLASS_OPEN, .label = "Version"},
     {.name = "for_whom", .shape = KNOWHOW_COLUMNS_SHAPE_PAGE, .key = KNOWHOW_COLUMNS_KEY_FOR_WHOM, .kind = ROWS_COLUMN_WORDS,
      .rank = ROWS_RANK_ALWAYS, .class = ROWS_CLASS_OPEN, .label = "Required for"},
-    {.name = "on", .shape = KNOWHOW_COLUMNS_SHAPE_PAGE, .key = KNOWHOW_COLUMNS_KEY_ON, .kind = ROWS_COLUMN_LINK,
-     .rank = ROWS_RANK_ALWAYS, .class = ROWS_CLASS_OPEN, .label = "Read on", .thing = "article"},
-    {.name = "first", .shape = KNOWHOW_COLUMNS_SHAPE_PAGE, .key = KNOWHOW_COLUMNS_KEY_FIRST, .kind = ROWS_COLUMN_LINK,
-     .rank = ROWS_RANK_ALWAYS, .class = ROWS_CLASS_OPEN, .label = "From the beginning", .thing = "article"},
     {.name = "words", .shape = KNOWHOW_COLUMNS_SHAPE_PAGE_NOTE, .key = KNOWHOW_COLUMNS_KEY_WORDS, .kind = ROWS_COLUMN_WORDS,
      .rank = ROWS_RANK_ALWAYS, .class = ROWS_CLASS_OPEN, .label = "Note"},
     {.name = "words", .shape = KNOWHOW_COLUMNS_SHAPE_PAGE_LINE, .key = KNOWHOW_COLUMNS_KEY_WORDS, .kind = ROWS_COLUMN_WORDS,
@@ -32,12 +28,19 @@ static const rows_field knowhow_columns_page_fields[] = {
      .rank = ROWS_RANK_THING, .class = ROWS_CLASS_OPEN, .label = "Number"},
     {.name = "title", .shape = KNOWHOW_COLUMNS_SHAPE_PAGE_LINK, .key = KNOWHOW_COLUMNS_KEY_TITLE, .kind = ROWS_COLUMN_WORDS,
      .rank = ROWS_RANK_ALWAYS, .class = ROWS_CLASS_OPEN, .label = "See also"},
+    {.name = "open", .shape = KNOWHOW_COLUMNS_SHAPE_PAGE_WAY, .key = KNOWHOW_COLUMNS_KEY_OPEN, .kind = ROWS_COLUMN_LINK,
+     .rank = ROWS_RANK_ALWAYS, .class = ROWS_CLASS_OPEN, .label = "Open", .thing = "article"},
+    {.name = "id", .shape = KNOWHOW_COLUMNS_SHAPE_PAGE_WAY, .key = KNOWHOW_COLUMNS_KEY_ID, .kind = ROWS_COLUMN_IDENTITY,
+     .rank = ROWS_RANK_THING, .class = ROWS_CLASS_OPEN, .label = "Place"},
+    {.name = "title", .shape = KNOWHOW_COLUMNS_SHAPE_PAGE_WAY, .key = KNOWHOW_COLUMNS_KEY_TITLE, .kind = ROWS_COLUMN_WORDS,
+     .rank = ROWS_RANK_ALWAYS, .class = ROWS_CLASS_OPEN, .label = "Where to"},
 };
 
 static const rows_list knowhow_columns_page_lists[] = {
     {.name = "notes", .shape = KNOWHOW_COLUMNS_SHAPE_PAGE_NOTE, .parent = KNOWHOW_COLUMNS_SHAPE_PAGE},
     {.name = "text", .shape = KNOWHOW_COLUMNS_SHAPE_PAGE_LINE, .parent = KNOWHOW_COLUMNS_SHAPE_PAGE},
     {.name = "links", .shape = KNOWHOW_COLUMNS_SHAPE_PAGE_LINK, .parent = KNOWHOW_COLUMNS_SHAPE_PAGE},
+    {.name = "ways", .shape = KNOWHOW_COLUMNS_SHAPE_PAGE_WAY, .parent = KNOWHOW_COLUMNS_SHAPE_PAGE},
 };
 
 const rows_table knowhow_columns_page_table = {
@@ -46,6 +49,8 @@ const rows_table knowhow_columns_page_table = {
     .shape = KNOWHOW_COLUMNS_SHAPE_PAGE,
     .column_count = sizeof knowhow_columns_page_fields / sizeof knowhow_columns_page_fields[0],
     .list_count = sizeof knowhow_columns_page_lists / sizeof knowhow_columns_page_lists[0]};
+
+enum { KNOWHOW_COLUMNS_CONFIRM_ROOM = 128 };
 
 typedef struct knowhow_columns_lines {
     rows *builder;
@@ -120,16 +125,38 @@ static void knowhow_columns_page_cells(rows *builder, const knowhow_columns_arti
     knowhow_columns_put_whom(builder, article);
 }
 
-static void knowhow_columns_page_notes(rows *builder, const knowhow_columns_article *article, bool archived) {
-    if (archived) knowhow_columns_page_note(builder, "Archived");
+static bool knowhow_columns_page_unread(const knowhow_columns_article *article) {
+    return article->asked != 0u && article->read == 0u;
+}
+
+static void knowhow_columns_page_confirm(rows *builder, const knowhow_columns_article *article) {
+    char words[KNOWHOW_COLUMNS_CONFIRM_ROOM];
+    core_buf_t buffer;
+    if (!core_buf_init(&buffer, words, sizeof words)) return;
+    core_buf_put_str(&buffer, core_str_from_cstr("Must read. When you have read it, tell Claude: I have read know-how article "));
+    core_buf_put_u64(&buffer, article->article);
+    core_buf_put_str(&buffer, core_str_from_cstr(", version "));
+    core_buf_put_u64(&buffer, article->version);
+    core_buf_put_str(&buffer, core_str_from_cstr("."));
+    rows_begin(builder, KNOWHOW_COLUMNS_SHAPE_PAGE_NOTE);
+    rows_text(builder, KNOWHOW_COLUMNS_KEY_WORDS, core_buf_str(&buffer));
+}
+
+static void knowhow_columns_page_notes(rows *builder, const knowhow_columns_article *article) {
     if (article->owners_only != 0u) knowhow_columns_page_note(builder, "Owners only");
-    if (article->asked != 0u && article->read == 0u) knowhow_columns_page_note(builder, "Must read");
+}
+
+static void knowhow_columns_page_way(rows *builder, uint32_t article, uint32_t line, const char *words) {
+    rows_begin(builder, KNOWHOW_COLUMNS_SHAPE_PAGE_WAY);
+    knowhow_columns_put_at(builder, article, line);
+    rows_text(builder, KNOWHOW_COLUMNS_KEY_TITLE, core_str_from_cstr(words));
 }
 
 void knowhow_columns_put_page_row(rows *builder, const knowhow_columns_article *article) {
     if (builder == NULL || article == NULL) return;
     knowhow_columns_page_cells(builder, article);
-    knowhow_columns_page_notes(builder, article, false);
+    knowhow_columns_page_notes(builder, article);
+    if (knowhow_columns_page_unread(article)) knowhow_columns_page_note(builder, "Must read");
 }
 
 void knowhow_columns_put_page(rows *builder, const knowhow_columns_page *page) {
@@ -138,10 +165,12 @@ void knowhow_columns_put_page(rows *builder, const knowhow_columns_page *page) {
     if (builder == NULL || page == NULL || page->article == NULL) return;
     lines.first = knowhow_columns_page_first(page, &next);
     knowhow_columns_page_cells(builder, page->article);
-    if (next != 0u) knowhow_columns_put_link_to(builder, KNOWHOW_COLUMNS_KEY_ON, page->article->article, next);
-    if (lines.first != 0u) knowhow_columns_put_link_to(builder, KNOWHOW_COLUMNS_KEY_FIRST, page->article->article, 0);
-    knowhow_columns_page_notes(builder, page->article, page->archived != 0u);
+    if (page->archived != 0u) knowhow_columns_page_note(builder, "Archived");
+    knowhow_columns_page_notes(builder, page->article);
+    if (page->archived == 0u && knowhow_columns_page_unread(page->article)) knowhow_columns_page_confirm(builder, page->article);
     knowhow_columns_page_walk(page, &lines);
+    if (next != 0u) knowhow_columns_page_way(builder, page->article->article, next, "Read on");
+    if (lines.first != 0u) knowhow_columns_page_way(builder, page->article->article, 0, "From the beginning");
 }
 
 void knowhow_columns_put_page_link(rows *builder, const knowhow_columns_link_item *link) {

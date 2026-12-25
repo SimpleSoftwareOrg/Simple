@@ -154,6 +154,10 @@ static void knowhow_seen_test_an_archived_article_says_so(ctest_t *test) {
     knowhow_keep_read read = knowhow_world_read(&link_world, KNOWHOW_WORLD_STAFF, 11, 10);
     CHECK(test, knowhow_keep_article_collect(&read, link_buf, sizeof link_buf, &bytes));
     CHECK(test, knowhow_world_contains(link_buf, bytes, "Archived") && knowhow_world_contains(link_buf, bytes, "Old body."));
+    knowhow_keep_article *archived = &link_world.book.articles[1];
+    CHECK_EQ_U64(test, archived->article, 11);
+    archived->marks.everyone = 1;
+    CHECK(test, knowhow_keep_article_collect(&read, link_buf, sizeof link_buf, &bytes) && !knowhow_world_contains(link_buf, bytes, "Must read"));
 }
 
 static void knowhow_seen_test_targets_and_missing_text(ctest_t *test) {
@@ -207,7 +211,6 @@ static void knowhow_seen_test_piece_past_end_and_before(ctest_t *test) {
     uint32_t before = 0;
     rows_data data;
     rows_place place = {0};
-    char digits[ROWS_DIGITS_BYTES];
     knowhow_world_reset(&link_world);
     (void)knowhow_world_add_article(&link_world, 55, KNOWHOW_ACCESS_STAFF, knowhow_world_time_us);
     knowhow_world_set_text(&link_world, &spec);
@@ -216,7 +219,7 @@ static void knowhow_seen_test_piece_past_end_and_before(ctest_t *test) {
     CHECK(test, knowhow_keep_article_collect(&read, link_buf, sizeof link_buf, &bytes));
     CHECK(test, knowhow_world_open_clean(&knowhow_columns_page_table, link_buf, bytes, &data));
     CHECK(test, rows_data_next(&data, &place));
-    CHECK(test, knowhow_world_cell(&data, place, "first", digits).ptr == NULL);
+    CHECK(test, !knowhow_world_contains(link_buf, bytes, "From the beginning") && !knowhow_world_contains(link_buf, bytes, "Read on"));
     CHECK(test, !knowhow_keep_list_before(&read, core_str_from_cstr("55"), &before) && before == 0u);
     CHECK(test, !knowhow_keep_list_before(&read, core_str_from_cstr("999"), &before) && before == 0u);
 }
