@@ -5,7 +5,7 @@
 #include "lib/fmt/eutime/eutime.h"
 #include "systems/venue/staff/view_shifts/src/view_shifts_glue.h"
 
-enum { DAY_SECONDS = 86400, DAYS_PAST_LAST = 3 };
+enum { DAY_SECONDS = 86400 };
 
 size_t view_shifts_walk(const view_shifts_subject *subject, const shifts_query *query, shifts_person_shift *out) {
     shifts_reader reader = view_shifts_reader(subject);
@@ -89,9 +89,7 @@ static size_t view_shifts_keep_days(const view_shifts_subject *subject, size_t f
 
 size_t view_shifts_collect_days(const view_shifts_subject *subject, uint32_t person, int32_t from_night,
                                 int32_t to_night) {
-    int64_t first = eutime_local_to_utc(from_night, 0, VENUE_CALENDAR_UTC_OFFSET_S);
-    int64_t last = eutime_local_to_utc(to_night, 0, VENUE_CALENDAR_UTC_OFFSET_S);
-    shifts_query query = {.person = person, .from_utc = first - DAY_SECONDS, .to_utc = last + DAYS_PAST_LAST * DAY_SECONDS};
+    shifts_query query = {.person = person, .from_utc = INT64_MIN, .to_utc = INT64_MAX};
     size_t found = view_shifts_walk(subject, &query, subject->scratch->mine);
     size_t kept = view_shifts_keep_days(subject, found, from_night, to_night);
     size_t gone = to_night > from_night ? view_shifts_collect_orphans(subject, person, kept) : 0u;
