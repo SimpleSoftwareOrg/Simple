@@ -1,0 +1,22 @@
+start	writer	number	time_us	machine	program	version	source	clock_us
+1	1	1	0	0	l		1	0
+start	writer	number	time_us	machine	program	version	source	span_ms	seen	fold	cpu_size	cpu_ours	cpu_others	cpu_free	cpu_ours_limit	cpu_ours_held	mem_size	mem_ours	mem_others	mem_free	mem_ours_limit	mem_cache	mem_tmpfs	mem_tmpfs_ours	swap_size	swap_ours	swap_others	swap_free	cpu_wait	cpu_wait_ours	mem_wait	mem_wait_ours	io_wait	io_wait_ours	read_ops	read_ops_ours	write_ops	write_ops_ours	read_kib	read_kib_ours	write_kib	write_kib_ours	net_size_kib	net_in_kib	net_out_kib	cpu_heat	self_cpu_us	lost	bent	disk0_size_kib	disk0_free_kib	disk0_busy	disk0_write_wait_us	disk0_read_kib	disk0_write_kib	disk0_heat	disk1_size_kib	disk1_free_kib	disk1_busy	disk1_write_wait_us	disk1_read_kib	disk1_write_kib	disk1_heat
+1	1	2	0	0	l		1	0	0	1																																																					
+start	writer	number	time_us	machine	program	version	source	system	kind	seq	begin_us	work_us	wait_us	longest_us	steps	records	refused
+1	1	2	0	0	l		1	1	0	0	0	0	0	0	1	0	0
+start	writer	number	time_us	machine	program	version	source	press_number	press_session	connection	line	at_us	system	way
+1	1	2	0	0	l		1	0	0	1	1	0	1	1
+start	writer	number	time_us	machine	program	version	source	press_number	press_session	reacted_us	sent_us	answered_us	drawn_us	result	screen	element
+1	1	2	0	0	l		1	1	0	-1	-1	-1	-1	1	s	
+start	writer	number	time_us	machine	program	version	source	phase	role	platform	browser	visit	mark	length_s	browser_version	width_tens	height_tens	brand
+1	1	2	0	0	l		1	1	0	0	0	0	0	0	0	0	0	
+start	writer	number	time_us	machine	program	version	source	place	visit	what	screen	element
+1	1	2	0	0	l		1	1	0	1	s	
+start	writer	number	time_us	machine	program	version	source	place	visit	what	screen	element	touched
+1	1	2	0	0	l		1	1	0	1	s		0
+start	writer	number	time_us	machine	program	version	source	span_ms	cases	total	name
+1	1	2	0	0	l		1	0	0	0	n
+start	writer	number	time_us	machine	program	version	source	stage	dropped	total
+1	1	2	0	0	l		1	1	1	1
+start	writer	number	time_us	machine	program	version	source	records
+1	2	2	0	0	l		1	0
