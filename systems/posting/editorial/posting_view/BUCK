@@ -168,7 +168,7 @@ c_test(
 c_fuzz(
     name = "posting_view_fuzz",
     srcs = ["tests/posting_view_fuzz.c"],
-    deps = [":bench"],
+    deps = [":bench", "//systems/posting/editorial/approval_words:approval_words"],
 )
 
 c_test(
@@ -259,4 +259,53 @@ c_test(
     name = "posting_view_waiting_parts_test",
     srcs = ["tests/posting_view_waiting_parts_test.c"],
     deps = [":waiting_kit"],
+)
+
+c_library(
+    name = "show_kit",
+    srcs = ["tests/posting_view_show_kit.c"],
+    headers = ["tests/posting_view_show_kit.h"],
+    deps = [
+        "//systems/posting/editorial/alert_book:alert_book",
+        "//systems/posting/shared/posting_approval:posting_approval",
+        "//systems/posting/shared/posting_channel_mode:posting_channel_mode",
+        "//systems/posting/shared/posting_content:kit",
+    ],
+    exported_deps = [":bench"],
+    visibility = ["PUBLIC"],
+)
+
+c_test(
+    name = "posting_view_show_golden_test",
+    srcs = ["tests/posting_view_show_golden_test.c"],
+    deps = [":show_kit", "//lib/fmt/sha256:sha256"],
+)
+
+c_test(
+    name = "posting_view_show_golden_more_test",
+    srcs = ["tests/posting_view_show_golden_more_test.c"],
+    deps = [":show_kit", "//lib/fmt/sha256:sha256"],
+)
+
+c_test(
+    name = "posting_view_show_parts_test",
+    srcs = ["tests/posting_view_show_parts_test.c"],
+    deps = [":show_kit"],
+)
+
+c_test(
+    name = "posting_view_show_parts_more_test",
+    srcs = ["tests/posting_view_show_parts_more_test.c"],
+    deps = [":show_kit"],
+)
+
+c_test(
+    name = "posting_view_show_approve_test",
+    srcs = ["tests/posting_view_show_approve_test.c"],
+    deps = [
+        ":show_kit",
+        "//lib/rt/evcat:evcat",
+        "//systems/posting/editorial/posting_ask:posting_ask",
+        "//systems/posting/foreign:foreign",
+    ],
 )

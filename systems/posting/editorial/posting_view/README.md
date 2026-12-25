@@ -40,6 +40,13 @@ The reply buffer and the picture lines are in `../posting_lines`, the words that
   all other bytes are as stored. An empty text prints `text: none`. When `text_bytes > 0` it also emits
   `io.blob_part` and `io.blob_close` for the text. The text is at most 8,192 bytes; a stored length above that
   prints as empty. The answer has its own buffer of `POSTING_VIEW_SHOW_MAX` (24,576 bytes).
+  `posting_view_show_sheet` renders the same sheet bytes into a caller `posting_view_buf` without emitting events, recording
+  `POSTING_PART_STATE`, `POSTING_PART_REASON`, `POSTING_PART_DO`, `POSTING_PART_PROPOSED`, `POSTING_PART_AFTER`,
+  `POSTING_PART_HASH`, `POSTING_PART_BUTTON`, `POSTING_PART_PLACE`, `POSTING_PART_WRITTEN` and `POSTING_PART_ONLINE`
+  (with every other label opening `POSTING_PART_OTHER` and line breaks outside the part spans) when `buf->parts` is set.
+  All part lookups are O(1) over fixed arrays; no search scans the rendered text or user-typed fields.
+  Covered by `posting_view_show_golden_test`, `posting_view_show_golden_more_test`, `posting_view_show_parts_test`,
+  `posting_view_show_parts_more_test` and `posting_view_show_approve_test`.
   `where`, `waiting`, `alerts` and `waiting_all` never print post text.
   `title:`, `date:` and `channel_name:` come before `text_blob:`. A line `image: <variant> <https address>` is printed
   for each picture as `posting.content` resolves it (event picture of that variant, under the set image base), else

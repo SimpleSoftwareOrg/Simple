@@ -13,7 +13,9 @@ Stateless line helpers of `editorial.posting_view`:
   `posting_lines_put_text`, `posting_lines_put_wait_head`, `posting_lines_put_wait_ids`, `posting_lines_put_todo`, `posting_lines_put_missing`,
   `posting_lines_put_leaving_step`, `posting_lines_gone_todo`, `posting_lines_put_too_late`, `posting_lines_put_quiet_note`,
   `posting_lines_put_row_end`).
-- All part lookups are O(1) with fixed-size span storage (`POSTING_PARTS = 8`); no search loop scans row text.
+- All part lookups are O(1) with fixed-size span storage (`POSTING_PARTS = 15`, `posting_parts` is 128 bytes with `uint32_t twice`); no search loop scans row text.
+  Values 8..14 are `POSTING_PART_STATE`, `POSTING_PART_HASH`, `POSTING_PART_BUTTON`, `POSTING_PART_PLACE`, `POSTING_PART_AFTER`, `POSTING_PART_WRITTEN` and `POSTING_PART_ONLINE`.
+  `posting_view_put_no_step` marks `POSTING_PART_DO`, `posting_lines_put_text` and `image:` lines mark `POSTING_PART_OTHER`, and `posting_lines_put_row_end` ends the open part before writing `\n`.
 - `posting_lines_event`: the calendar event `posting.content` holds for an id, or none.
 - `posting_lines_append_images`: one `image: <variant> <https address>` line per picture name (32-byte slots). The address is the one
   the service gets, with the channel's picture prefix (`posting_content_picture_out`). A picture that will not go out says so:

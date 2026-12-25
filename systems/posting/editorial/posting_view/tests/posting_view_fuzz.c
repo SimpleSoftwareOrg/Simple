@@ -4,6 +4,7 @@
 #include <stdlib.h>
 #include <string.h>
 
+#include "systems/posting/editorial/approval_words/approval_words.h"
 #include "systems/posting/editorial/posting_view/tests/posting_view_bench.h"
 
 int LLVMFuzzerTestOneInput(const uint8_t *data, size_t size);
@@ -11,6 +12,7 @@ int LLVMFuzzerTestOneInput(const uint8_t *data, size_t size);
 static posting_view_bench view_fuzz_bench;
 static bool view_fuzz_ready;
 static posting_view_order view_fuzz_order;
+static posting_parts view_fuzz_parts;
 static char view_fuzz_with_room[2048];
 static char view_fuzz_plain_room[2048];
 
@@ -59,10 +61,10 @@ static void view_fuzz_check_wait_row(const uint8_t *data) {
                               .has_whole_week = (uint8_t)(data[38] & 1u),
                               .leaves = {.year = 2027u, .month = 1u, .day = 20u, .hour = 9u, .minute = 0u},
                               .whole_week = {.year = 2027u, .month = 1u, .day = 19u, .hour = 9u, .minute = 0u}};
-    posting_parts parts = {0};
     size_t cap = 16u + (size_t)(data[39] % (sizeof view_fuzz_with_room - 16u));
-    posting_view_buf with_buf = {.data = view_fuzz_with_room, .cap = cap, .parts = &parts};
+    posting_view_buf with_buf = {.data = view_fuzz_with_room, .cap = cap, .parts = &view_fuzz_parts};
     posting_view_buf plain_buf = {.data = view_fuzz_plain_room, .cap = cap};
+    memset(&view_fuzz_parts, 0, sizeof view_fuzz_parts);
     memset(&view_fuzz_order, 0, sizeof view_fuzz_order);
     if (item.kind == POSTING_VIEW_ROW_PUB && (facts.pubs->count == 0u || facts.pubs->records[0].channel == 0u ||
                                               facts.pubs->records[0].channel > EDITORIAL_CHANNELS_MAX)) return;
@@ -131,6 +133,26 @@ static void view_fuzz_build_answer(const uint8_t *data, uint32_t tail_len, edito
     if ((data[35] & 8u) != 0) posting_view_bench_id(ans->post_id, 0x10u, 1u);
 }
 
+static void view_fuzz_check_approval_show(const uint8_t *data, size_t size) {
+    posting_content_state *content = posting_view_bench_content();
+    approval_words_post post = {.content = content, .revision = 1u, .channel = 1u, .state = (uint8_t)(data[37] % 7u)};
+    size_t cap = 16u + (size_t)(data[38] % (sizeof view_fuzz_with_room - 16u));
+    posting_view_buf with_buf = {.data = view_fuzz_with_room, .cap = cap, .parts = &view_fuzz_parts};
+    posting_view_buf plain_buf = {.data = view_fuzz_plain_room, .cap = cap};
+    uint8_t post_id[EDITORIAL_ID_BYTES];
+    uint8_t event_id[EDITORIAL_ID_BYTES];
+    memset(&view_fuzz_parts, 0, sizeof view_fuzz_parts);
+    posting_view_bench_id(post_id, 0x10u, 1u);
+    posting_view_bench_id(event_id, 0x20u, 1u);
+    post.post_id = post_id;
+    post.event_id = event_id;
+    approval_words_show(&with_buf, &post, (core_str_t){(const char *)data, size});
+    approval_words_show(&plain_buf, &post, (core_str_t){(const char *)data, size});
+    view_fuzz_require(with_buf.overflow == plain_buf.overflow && with_buf.used == plain_buf.used);
+    view_fuzz_require(memcmp(view_fuzz_with_room, view_fuzz_plain_room, with_buf.used) == 0);
+    view_fuzz_check_spans(&with_buf);
+}
+
 int LLVMFuzzerTestOneInput(const uint8_t *data, size_t size) {
     editorial_posting_answered ans;
     uint32_t tail_len;
@@ -148,6 +170,7 @@ int LLVMFuzzerTestOneInput(const uint8_t *data, size_t size) {
     status = posting_view_bench_render(&view_fuzz_bench, &ans, data + 40u, tail_len);
     view_fuzz_require(posting_view_bench_records_valid(&view_fuzz_bench));
     view_fuzz_check_wait_row(data);
+    view_fuzz_check_approval_show(data, size);
     if (status == EVTEST_OK) {
         view_fuzz_require(posting_view_bench_count(&view_fuzz_bench, EDITORIAL_CALL_REPLY) == 1u);
         view_fuzz_require(posting_view_bench_count(&view_fuzz_bench, EDITORIAL_IO_BLOB_PART) <= 1u);

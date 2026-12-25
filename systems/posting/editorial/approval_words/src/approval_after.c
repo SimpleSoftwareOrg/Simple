@@ -91,13 +91,13 @@ static void put_new(posting_view_buf *buf, const approval_words_will *will, cons
 
 void approval_words_put_after(posting_view_buf *buf, const approval_words_will *will, const posting_when_plan *plan) {
     if (is_said_already(will)) return;
-    posting_view_buf_cstr(buf, "after approve: ");
+    posting_view_buf_part(buf, POSTING_PART_AFTER, "after approve: ");
     put_waits(buf, will->waits);
     if (will->kind == APPROVAL_WORDS_CANNOT) put_refusal(buf, will);
     else if (will->kind == APPROVAL_WORDS_DOES_NOTHING) put_left(buf, will);
     else if (will->kind == APPROVAL_WORDS_CHANGES) put_change(buf, will, plan);
     else put_new(buf, will, plan);
-    posting_view_buf_raw(buf, "\n", 1u);
+    posting_lines_put_row_end(buf);
 }
 
 void approval_words_other_day(posting_view_buf *buf, const posting_when_moment *now, const posting_when_moment *then) {

@@ -1,5 +1,6 @@
 #include <string.h>
 
+#include "lib/fmt/sha256/sha256.h"
 #include "systems/posting/editorial/answer_words/answer_words.h"
 #include "systems/posting/editorial/approval_words/approval_words.h"
 #include "systems/posting/editorial/posting_view/src/posting_view_internal.h"
@@ -52,8 +53,9 @@ static void append_show_pubs(const posting_view_ctx *ctx, posting_view_buf *buf,
     size_t total = publications_by_post(ctx->facts.pubs, entry->post_id, ctx->scratch->pub_views,
                                         POSTING_VIEW_INLINE_MAX);
     size_t shown = total < POSTING_VIEW_INLINE_MAX ? total : POSTING_VIEW_INLINE_MAX;
-    if (total == 0) { posting_view_buf_cstr(buf, "publications: none\n"); return; }
-    posting_view_buf_cstr(buf, "publications:\n");
+    if (total == 0) { posting_view_buf_part_cstr(buf, POSTING_PART_OTHER, "publications: ", "none"); posting_lines_put_row_end(buf); return; }
+    posting_view_buf_part(buf, POSTING_PART_OTHER, "publications:");
+    posting_view_buf_raw(buf, "\n", 1u);
     for (size_t idx = 0; idx < shown; idx++) append_pub_row(buf, &ctx->facts, &ctx->scratch->pub_views[idx]);
     if (total > shown) {
         posting_view_buf_cstr(buf, "more_publications=");
@@ -75,7 +77,7 @@ static void append_show_notes(posting_view_buf *buf, const posting_view_facts *f
 
 static void append_show_head(posting_view_buf *buf, const posting_view_facts *facts, const posts_entry *entry) {
     const posting_alert_record *missed = posting_view_missed(facts, entry);
-    posting_view_buf_cstr(buf, "post: ");
+    posting_view_buf_part(buf, POSTING_PART_OTHER, "post: ");
     posting_view_buf_hex(buf, entry->post_id, EDITORIAL_ID_BYTES);
     posting_view_buf_cstr(buf, "\nevent: ");
     posting_view_buf_hex(buf, entry->event_id, EDITORIAL_ID_BYTES);
@@ -85,27 +87,32 @@ static void append_show_head(posting_view_buf *buf, const posting_view_facts *fa
     posting_view_buf_plain(buf, entry->lang, EDITORIAL_LANG_BYTES);
     posting_view_buf_cstr(buf, "\nrevision: ");
     posting_view_buf_u64(buf, entry->revision);
-    posting_view_buf_cstr(buf, "\nstate: ");
+    posting_view_buf_part(buf, POSTING_PART_STATE, "\nstate: ");
     if (missed == NULL) posting_view_put_post_state(buf, facts, entry);
     else posting_view_append_missed(buf, facts, missed);
-    posting_view_buf_raw(buf, "\n", 1u);
+    posting_lines_put_row_end(buf);
     append_show_notes(buf, facts, entry);
     posting_view_put_no_step(buf, "do: ", posting_view_no_step(facts, entry), "\n");
 }
 
 static void append_taken_down(posting_view_buf *buf, const approval_words_post *post) {
     if (post->will.kind == APPROVAL_WORDS_NOT_ASKED || (post->will.takes_back & PUB_FOLLOW_TAKEN_SOON) == 0) return;
-    posting_view_buf_cstr(buf, "online: the post was withdrawn and its message is being taken down. What you approve now goes out as a new post.\n");
+    posting_view_buf_part_cstr(buf, POSTING_PART_ONLINE, "online: ",
+                               "the post was withdrawn and its message is being taken down. What you approve now goes out as a new post.");
+    posting_lines_put_row_end(buf);
 }
 
 static void append_wanted_again(posting_view_buf *buf, const posting_view_facts *facts, const posts_entry *entry) {
     const int64_t since_us = posting_facts_wanted_since_us(facts, entry->post_id);
     if (since_us == 0) return;
-    posting_view_buf_cstr(buf, posting_facts_withdrawn_for(facts, entry->post_id) == EDITORIAL_FOLLOW_ALERT_PERSON ? "online: this post was withdrawn and"
-                                                                                                               : "online: this post was to be taken down and");
+    posting_view_buf_part_cstr(buf, POSTING_PART_ONLINE, "online: ",
+                               posting_facts_withdrawn_for(facts, entry->post_id) == EDITORIAL_FOLLOW_ALERT_PERSON
+                                   ? "this post was withdrawn and"
+                                   : "this post was to be taken down and");
     posting_view_buf_cstr(buf, " is wanted again since the text approved on ");
     approval_words_moment(buf, facts->content, posting_view_utc(since_us));
-    posting_view_buf_cstr(buf, ". To take it down after all, call withdraw.\n");
+    posting_view_buf_cstr(buf, ". To take it down after all, call withdraw.");
+    posting_lines_put_row_end(buf);
 }
 
 static void append_show_approval(const posting_view_ctx *ctx, const posts_entry *entry, posting_view_buf *reply) {
@@ -130,25 +137,38 @@ static void append_show_pictures(const posting_view_ctx *ctx, const posts_entry 
     approval_words_picture_unknown(reply, ctx->facts.content, entry->post_id);
 }
 
+static void emit_show_hash(const posting_view_ctx *ctx, const unsigned char *bytes, uint32_t text_len) {
+    if (ctx->out != NULL) (void)posting_view_emit_blob(ctx, bytes, text_len, ctx->scratch->blob_hash);
+    else (void)sha256_of(bytes, text_len, ctx->scratch->blob_hash);
+}
+
 static void render_show_found(const posting_view_ctx *ctx, const posts_entry *entry, posting_view_buf *reply) {
     core_str_t text = posts_text_of(ctx->facts.posts, entry->post_id);
     uint32_t text_len = 0;
     size_t bounded = text.len <= EDITORIAL_TEXT_MAX ? text.len : EDITORIAL_TEXT_MAX;
     if (!posting_view_narrow_u32(bounded, &text_len)) return;
-    (void)posting_view_emit_blob(ctx, (const unsigned char *)(text.ptr != NULL ? text.ptr : ""),
-                                 text_len, ctx->scratch->blob_hash);
+    emit_show_hash(ctx, (const unsigned char *)(text.ptr != NULL ? text.ptr : ""), text_len);
     append_show_head(reply, &ctx->facts, entry);
     append_show_approval(ctx, entry, reply);
     posting_names_append_show(reply, &ctx->facts, entry);
     posting_view_put_blob_ref(reply, "text_blob", ctx->scratch->blob_hash, text_len);
-    posting_view_buf_raw(reply, "\n", 1u);
+    posting_lines_put_row_end(reply);
     append_show_pictures(ctx, entry, reply);
     answer_words_cuts(reply, shown_cuts(&ctx->facts, entry));
     append_show_pubs(ctx, reply, entry);
     posting_view_put_written(reply, ctx, entry);
     posting_view_append_kept(reply, ctx, entry, (core_str_t){text.ptr, text_len});
     answer_words_text(reply, text, text_len);
-    posting_view_send_text(ctx, (core_str_t){reply->data, reply->used}, 0);
+    if (ctx->out != NULL) posting_view_send_text(ctx, (core_str_t){reply->data, reply->used}, 0);
+}
+
+bool posting_view_show_sheet(const posting_view_facts *facts, posting_view_scratch *scratch,
+                             const uint8_t post_id[EDITORIAL_ID_BYTES], posting_view_buf *reply) {
+    const posts_entry *entry = posts_find(facts->posts, post_id);
+    posting_view_ctx ctx = {.facts = *facts, .scratch = scratch, .now_us = facts->now_utc * 1000000};
+    if (entry == NULL) return false;
+    render_show_found(&ctx, entry, reply);
+    return true;
 }
 
 void posting_view_render_show(const posting_view_ctx *ctx) {

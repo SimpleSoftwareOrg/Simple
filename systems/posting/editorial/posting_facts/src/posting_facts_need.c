@@ -1,3 +1,5 @@
+#include <string.h>
+
 #include "systems/posting/editorial/approval_words/approval_words.h"
 #include "systems/posting/editorial/need_words/need_words.h"
 #include "systems/posting/editorial/posting_facts/posting_facts.h"
@@ -72,7 +74,19 @@ lost_words_step posting_facts_next(const posting_view_facts *facts, const posts_
     return step;
 }
 
+static posting_part posting_facts_part_of_label(const char *label) {
+    if (label[0] == '\n') label += 1;
+    if (strcmp(label, " reason=") == 0 || strcmp(label, "needs: ") == 0) return POSTING_PART_REASON;
+    if (strcmp(label, " do=") == 0 || strcmp(label, "do: ") == 0) return POSTING_PART_DO;
+    return POSTING_PART_NONE;
+}
+
 static void posting_facts_put_label(posting_view_buf *buf, posting_part part, const char *label) {
+    if (label[0] == '\n') {
+        posting_view_buf_part_end(buf);
+        posting_view_buf_raw(buf, "\n", 1u);
+        label += 1;
+    }
     if (part != POSTING_PART_NONE) posting_view_buf_part(buf, part, label);
     else posting_view_buf_cstr(buf, label);
 }
@@ -101,9 +115,10 @@ void posting_view_put_need(posting_view_buf *buf, const posting_view_facts *fact
     uint8_t need = need_of(facts, entry, &post);
     if (!need_words_lacks_part(need) && !need_words_is_after_live(need)) return;
     if (labels->is_show && need == NEED_WORDS_PICTURE_REFUSED) return;
-    posting_view_buf_cstr(buf, labels->why);
+    posting_facts_put_label(buf, posting_facts_part_of_label(labels->why), labels->why);
     need_words_put_why(buf, &post);
-    posting_view_buf_cstr(buf, labels->step);
+    posting_facts_put_label(buf, posting_facts_part_of_label(labels->step), labels->step);
     posting_view_buf_cstr(buf, need_words_do(need));
+    if (labels->end[0] != '\0') posting_view_buf_part_end(buf);
     posting_view_buf_cstr(buf, labels->end);
 }

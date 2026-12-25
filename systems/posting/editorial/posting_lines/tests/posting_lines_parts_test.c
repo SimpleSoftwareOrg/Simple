@@ -15,6 +15,26 @@ static void posting_lines_parts_check(ctest_t *test, const posting_view_buf *buf
     CHECK(test, got.ptr != NULL && memcmp(got.ptr, expected, want_len) == 0);
 }
 
+static void posting_lines_parts_put_more(posting_view_buf *buf) {
+    posting_view_buf_part_cstr(buf, POSTING_PART_STATE, " state=", "draft");
+    posting_view_buf_part_cstr(buf, POSTING_PART_HASH, " hash=", "abcd");
+    posting_view_buf_part_cstr(buf, POSTING_PART_BUTTON, " button=", "none");
+    posting_view_buf_part_cstr(buf, POSTING_PART_PLACE, " place=", "chat");
+    posting_view_buf_part_cstr(buf, POSTING_PART_AFTER, " after=", "soon");
+    posting_view_buf_part_cstr(buf, POSTING_PART_WRITTEN, " written=", "person");
+    posting_view_buf_part_cstr(buf, POSTING_PART_ONLINE, " online=", "live");
+}
+
+static void posting_lines_parts_check_more(ctest_t *test, const posting_view_buf *buf) {
+    posting_lines_parts_check(test, buf, POSTING_PART_STATE, "draft");
+    posting_lines_parts_check(test, buf, POSTING_PART_HASH, "abcd");
+    posting_lines_parts_check(test, buf, POSTING_PART_BUTTON, "none");
+    posting_lines_parts_check(test, buf, POSTING_PART_PLACE, "chat");
+    posting_lines_parts_check(test, buf, POSTING_PART_AFTER, "soon");
+    posting_lines_parts_check(test, buf, POSTING_PART_WRITTEN, "person");
+    posting_lines_parts_check(test, buf, POSTING_PART_ONLINE, "live");
+}
+
 static void t_posting_lines_parts_in_order_and_closed(ctest_t *test) {
     posting_parts parts = {0};
     posting_view_buf buf = {.data = posting_lines_parts_room, .cap = sizeof posting_lines_parts_room - 1u, .parts = &parts};
@@ -26,6 +46,7 @@ static void t_posting_lines_parts_in_order_and_closed(ctest_t *test) {
     posting_view_buf_part_cstr(&buf, POSTING_PART_DO, " do=", "check it");
     posting_view_buf_part_cstr(&buf, POSTING_PART_PROPOSED, " proposed=", "2027-01-20 09:00");
     posting_view_buf_part_cstr(&buf, POSTING_PART_CHANNEL, " channel=", "news");
+    posting_lines_parts_put_more(&buf);
     posting_view_buf_part_end(&buf);
     posting_lines_parts_room[buf.used] = '\0';
     CHECK_EQ_U64(test, parts.twice, 0u);
@@ -37,6 +58,7 @@ static void t_posting_lines_parts_in_order_and_closed(ctest_t *test) {
     posting_lines_parts_check(test, &buf, POSTING_PART_DO, "check it");
     posting_lines_parts_check(test, &buf, POSTING_PART_PROPOSED, "2027-01-20 09:00");
     posting_lines_parts_check(test, &buf, POSTING_PART_CHANNEL, "news");
+    posting_lines_parts_check_more(test, &buf);
 }
 
 static void t_posting_lines_parts_empty_and_twice(ctest_t *test) {
@@ -79,12 +101,15 @@ static void t_posting_lines_parts_null_and_unknown(ctest_t *test) {
 }
 
 static void t_posting_lines_parts_exact_fit_and_overflow(ctest_t *test) {
-    posting_parts exact_parts = {0};
+    static posting_parts exact_parts;
+    static posting_parts over_parts;
+    static posting_parts label_parts;
     posting_view_buf exact = {.data = posting_lines_parts_room, .cap = 22u, .parts = &exact_parts};
-    posting_parts over_parts = {0};
     posting_view_buf over = {.data = posting_lines_parts_plain, .cap = 21u, .parts = &over_parts};
-    posting_parts label_parts = {0};
     posting_view_buf label_over = {.data = posting_lines_parts_plain, .cap = 17u, .parts = &label_parts};
+    memset(&exact_parts, 0, sizeof exact_parts);
+    memset(&over_parts, 0, sizeof over_parts);
+    memset(&label_parts, 0, sizeof label_parts);
     posting_view_buf_part_cstr(&exact, POSTING_PART_ACTION, " action=", "ok");
     posting_view_buf_part_cstr(&exact, POSTING_PART_REASON, " reason=", "four");
     CHECK(test, !exact.overflow);
@@ -118,9 +143,31 @@ static void t_posting_lines_parts_open_and_rewind(ctest_t *test) {
     CHECK_EQ_U64(test, posting_view_buf_part_of(&buf, POSTING_PART_REASON).len, 0u);
 }
 
+static void t_posting_lines_parts_numbers_and_online_twice(ctest_t *test) {
+    posting_parts parts = {0};
+    posting_view_buf buf = {.data = posting_lines_parts_room, .cap = sizeof posting_lines_parts_room - 1u, .parts = &parts};
+    CHECK_EQ_U64(test, POSTING_PART_STATE, 8u);
+    CHECK_EQ_U64(test, POSTING_PART_HASH, 9u);
+    CHECK_EQ_U64(test, POSTING_PART_BUTTON, 10u);
+    CHECK_EQ_U64(test, POSTING_PART_PLACE, 11u);
+    CHECK_EQ_U64(test, POSTING_PART_AFTER, 12u);
+    CHECK_EQ_U64(test, POSTING_PART_WRITTEN, 13u);
+    CHECK_EQ_U64(test, POSTING_PART_ONLINE, 14u);
+    CHECK_EQ_U64(test, POSTING_PARTS, 15u);
+    CHECK_EQ_U64(test, sizeof(posting_parts), 128u);
+    posting_view_buf_part_cstr(&buf, POSTING_PART_ONLINE, "online: ", "first");
+    posting_view_buf_part_cstr(&buf, POSTING_PART_ONLINE, "online: ", "second");
+    posting_view_buf_part_cstr(&buf, (posting_part)15, "bad: ", "x");
+    posting_view_buf_part_end(&buf);
+    posting_lines_parts_check(test, &buf, POSTING_PART_ONLINE, "first");
+    CHECK_EQ_U64(test, parts.twice, 1u << 14u);
+    CHECK_EQ_U64(test, posting_view_buf_part_of(&buf, (posting_part)15).len, 0u);
+}
+
 CTEST_SUITE("posting_lines_parts",
             {"in_order_and_closed", t_posting_lines_parts_in_order_and_closed},
             {"empty_and_twice", t_posting_lines_parts_empty_and_twice},
             {"null_and_unknown", t_posting_lines_parts_null_and_unknown},
             {"exact_fit_and_overflow", t_posting_lines_parts_exact_fit_and_overflow},
-            {"open_and_rewind", t_posting_lines_parts_open_and_rewind})
+            {"open_and_rewind", t_posting_lines_parts_open_and_rewind},
+            {"numbers_and_online_twice", t_posting_lines_parts_numbers_and_online_twice})
