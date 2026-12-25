@@ -1,0 +1,59 @@
+load("@gate//rules:c.bzl", "c_binary", "c_embed", "c_fuzz", "c_library", "c_test")
+
+c_library(
+    name = "print",
+    srcs = [
+        "src/measureprint.c",
+        "src/measureprint_row.c",
+    ],
+    headers = [
+        "measureprint.h",
+        "src/measureprint_row.h",
+    ],
+    deps = [
+        "//lib/rt/evcat:evcat",
+        "//tools/measure/file:file",
+    ],
+    exported_deps = [
+        "//lib/base/core:core",
+        "//lib/base/ports:ports",
+        "//lib/fmt/hwline:hwline",
+        "//lib/mod/measure/catalog:catalog",
+        "//lib/rt/evdecl:evdecl",
+        "//lib/rt/rawfile:rawfile",
+    ],
+    visibility = ["PUBLIC"],
+)
+
+c_binary(
+    name = "measureprint",
+    srcs = ["src/measureprint_main.c"],
+    deps = [
+        ":print",
+        "//lib/io/posix_fs:posix_fs",
+    ],
+)
+
+c_embed(name = "rows_least", src = "tests/rows_least.txt", symbol = "measureprint_rows_least", nul = True)
+
+c_embed(name = "rows_most", src = "tests/rows_most.txt", symbol = "measureprint_rows_most", nul = True)
+
+c_library(
+    name = "measureprint_kit",
+    srcs = ["tests/measureprint_kit.c"],
+    headers = ["tests/measureprint_kit.h"],
+    deps = [
+        "//lib/sim/simfs:simfs",
+        "//lib/sim/simrng:simrng",
+    ],
+    exported_deps = [
+        ":print",
+        "//tools/measure/file:file",
+    ],
+)
+
+c_test(name = "measureprint_rows_test", srcs = ["tests/measureprint_rows_test.c"], deps = [":measureprint_kit", ":rows_least", ":rows_most"])
+
+c_test(name = "measureprint_file_test", srcs = ["tests/measureprint_file_test.c"], deps = [":measureprint_kit"])
+
+c_fuzz(name = "measureprint_fuzz", srcs = ["tests/measureprint_fuzz.c"], deps = [":measureprint_kit"])
