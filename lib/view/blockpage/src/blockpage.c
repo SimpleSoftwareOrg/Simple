@@ -39,7 +39,7 @@ static void put_back(blockpage *build, uint32_t index) {
 
 static bool put_one(blockpage_work *work) {
     bool sound = blockpage_block_name(work) && blockpage_block_sound(work);
-    if (sound && work->block->folded) return blockpage_line(work, NULL);
+    if (sound && work->block->folded && !blockpage_block_denied(work)) return blockpage_line(work, NULL);
     if (sound && (work->build->folded >> work->index & 1) == 1) return blockpage_line(work, "too long for this page now.");
     if (sound && blockpage_block_whole(work)) return true;
     return blockpage_line(work, work->full ? "too long for this page now." : "could not be shown just now.");

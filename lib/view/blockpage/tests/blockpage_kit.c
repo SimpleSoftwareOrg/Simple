@@ -83,7 +83,8 @@ static void kit_block(blockpage_kit *kit, uint32_t index, blockpage_block *block
             kit_sources[source].state = SCREENFRAME_ROWS;
             kit_sources[source].before = 0;
         }
-        if (kit_sources[source].state == SCREENFRAME_ROWS) kit_sources[source].rows = kit_rows(kit, index);
+        if ((kit->denied >> index & 1) == 1) kit_sources[source].state = SCREENFRAME_DENIED;
+        if (kit_sources[source].state != SCREENFRAME_NONE) kit_sources[source].rows = kit_rows(kit, index);
     }
 }
 

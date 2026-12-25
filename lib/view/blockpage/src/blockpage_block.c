@@ -61,7 +61,7 @@ static void block_children(blockpage_work *work) {
     if (!block->self_titled || work->denied) frame_put(&work->parts, "'_~__title',", work->key);
     frame_put(&work->parts, "'_~__state'", work->key);
     if (!work->denied) frame_put(&work->parts, ",'~__root'", work->key);
-    frame_put(&work->parts, block->foot.len > 0 ? ",'_~__foot']}" : "]}", work->key);
+    frame_put(&work->parts, block->foot.len > 0 && !work->denied ? ",'_~__foot']}" : "]}", work->key);
 }
 
 static void block_parts(blockpage_work *work) {
@@ -71,14 +71,25 @@ static void block_parts(blockpage_work *work) {
     if (work->index > 0) frame_put(&work->parts, ",{'id':'_~__rule','component':'Divider'}", work->key);
     if (!block->self_titled || work->denied) frame_put(&work->parts, block_title, work->key);
     frame_put(&work->parts, block_state, work->key);
-    if (!work->denied) blockpage_document(work);
+    if (work->denied) return;
+    blockpage_document(work);
     if (block->foot.len > 0) frame_put(&work->parts, block_foot, work->key);
+}
+
+static screenframe_page block_view(const blockpage_work *work) {
+    const blockpage_block *block = work->block;
+    return (screenframe_page){.doc = block->doc, .sources = block->sources, .source_count = block->source_count, .owners = work->build->page.owners};
+}
+
+bool blockpage_block_denied(const blockpage_work *work) {
+    screenframe_page view = block_view(work);
+    return block_sources_sound(work->block) && frame_all_denied(&view);
 }
 
 static void block_begin(blockpage_work *work) {
     const blockpage_block *block = work->block;
     uint32_t calm = 0;
-    work->view = (screenframe_page){.doc = block->doc, .sources = block->sources, .source_count = block->source_count, .owners = work->build->page.owners};
+    work->view = block_view(work);
     work->denied = frame_all_denied(&work->view);
     for (uint32_t index = 0; index < block->source_count; index++) {
         screenframe_state state = frame_state(&block->sources[index]);

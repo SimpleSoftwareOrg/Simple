@@ -127,9 +127,9 @@ static void data_around(blockpage_work *work) {
     core_buf_t *out = &work->data;
     if (!block->self_titled || work->denied) {
         frame_put(out, ",'_title':", work->key);
-        data_said(work, "### ", data_title(work), block->fresh ? " \u00b7 New" : "");
+        data_said(work, "### ", data_title(work), block->fresh && !work->denied ? " \u00b7 New" : "");
     }
-    if (block->foot.len == 0) return;
+    if (block->foot.len == 0 || work->denied) return;
     frame_put(out, ",'_foot':", work->key);
     data_said(work, "", block->foot, "");
 }
@@ -151,6 +151,6 @@ void blockpage_block_data(blockpage_work *work) {
     core_buf_put_char(out, ']');
     data_around(work);
     if (work->block->quiet) frame_put(out, work->piece.nothing ? ",'_seen':[]" : ",'_seen':[{}]", work->key);
-    for (uint32_t index = 0; index < work->block->source_count; index++) data_source(work, index);
+    for (uint32_t index = 0; !work->denied && index < work->block->source_count; index++) data_source(work, index);
     core_buf_put_char(out, '}');
 }

@@ -73,6 +73,7 @@ void blockpage_document(blockpage_work *work);
 
 bool blockpage_block_sound(const blockpage_work *work);
 bool blockpage_block_name(blockpage_work *work);
+bool blockpage_block_denied(const blockpage_work *work);
 bool blockpage_block_whole(blockpage_work *work);
 bool blockpage_line(blockpage_work *work, const char *why);
 void blockpage_block_data(blockpage_work *work);

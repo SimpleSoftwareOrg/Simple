@@ -11,7 +11,7 @@ typedef struct blockpage_kit {
     const char *documents[BLOCKPAGE_KIT_BLOCKS];
     const char *units[BLOCKPAGE_KIT_BLOCKS];
     uint32_t counts[BLOCKPAGE_KIT_BLOCKS];
-    uint8_t spare[4];
+    uint32_t denied;
     blockpage_entry entries[BLOCKPAGE_KIT_ENTRIES];
     blockpage_note notes[BLOCKPAGE_KIT_NOTES];
     screenframe_source rows;
