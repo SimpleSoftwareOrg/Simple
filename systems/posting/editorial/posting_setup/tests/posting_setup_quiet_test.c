@@ -6,8 +6,7 @@
 
 enum { QUIET_CHANNEL = 1, QUIET_REVISION = 2, QUIET_DAY_S = 86400, QUIET_LIMIT_S = 3600, QUIET_RULE_TOOL = 18, QUIET_MANY = 12 };
 
-static const char QUIET_LEAD[] = "These posts are due already and have not left. On a quiet day they do not go out. "
-                               "Withdraw a post that should not go out at all:\n";
+static const char QUIET_LEAD[] = "These posts are due already and have not left. A quiet day holds them back. Withdraw a post that should never go out:\n";
 static const char QUIET_LINE[] = "- action=withdraw post_id=01000000000000000000000000000000 channel=1 title=(written by a person)\n";
 
 static posting_setup_bench quiet_bench;
