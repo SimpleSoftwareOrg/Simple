@@ -34,7 +34,7 @@ static void reservations_ask_update_args(const reservations_ask_run *run, uint8_
     reservations_ask_values *values = &changed->values;
     (void)args_known(run->reader, &reservations_ask_update_keys);
     reservations_ask_reservation(run, identity);
-    changed->table_given = argtext_bytes(run->reader, &reservations_ask_table_optional, &changed->table);
+    changed->table_given = reservations_ask_table(run, &reservations_ask_table_optional, &changed->table);
     values->party_given = args_i64(run->reader, &reservations_ask_party_field, &values->party);
     values->arrival_given = argday_arrival(run->reader, &reservations_ask_arrival_field, &values->arrival);
     changed->notes_given = argtext_bytes(run->reader, &reservations_ask_notes_field, &changed->notes);

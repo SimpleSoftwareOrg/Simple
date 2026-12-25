@@ -75,6 +75,24 @@ void reservations_ask_late_refusal(const reservations_ask_run *run, reservations
     reservations_ask_answer(answered, (core_str_t){NULL, 0}, run->out);
 }
 
+static bool reservations_ask_means_no_table(core_str_t table) {
+    static const char word[] = "none";
+    size_t letters = sizeof word - 1;
+    if (table.len < letters) return false;
+    for (size_t index = 0; index < letters; index++) {
+        if (((unsigned char)table.ptr[index] | 0x20u) != (unsigned char)word[index]) return false;
+    }
+    return table.len == letters || table.ptr[letters] == ':';
+}
+
+args_rc reservations_ask_table(const reservations_ask_run *run, const args_field *field, core_str_t *table) {
+    args_rc given = argtext_bytes(run->reader, field, table);
+    if (given == ARGS_GIVEN && reservations_ask_means_no_table(*table)) {
+        args_fail(run->reader, "table: 'none' means no table and cannot be asked for");
+    }
+    return given;
+}
+
 void reservations_ask_table_into(char table[RESERVATIONS_TABLE_BYTES], core_str_t text) {
     memset(table, 0, RESERVATIONS_TABLE_BYTES);
     if (text.ptr != NULL && text.len <= RESERVATIONS_TABLE_BYTES) memcpy(table, text.ptr, text.len);

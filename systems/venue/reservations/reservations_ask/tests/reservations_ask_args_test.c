@@ -112,6 +112,39 @@ static void t_update_values_are_checked_by_name(ctest_t *test) {
     check_cases(test, cases, sizeof cases / sizeof cases[0]);
 }
 
+static const char no_table_refusal[] = "table: 'none' means no table and cannot be asked for\n";
+
+static void t_the_word_for_no_table_is_refused_in_an_update(ctest_t *test) {
+    const arg_case cases[] = {
+        {RESERVATIONS_TOOL_UPDATE, with(0, resv_one, "\"table\":\"none\"", NULL), no_table_refusal},
+        {RESERVATIONS_TOOL_UPDATE, with(1, resv_one, "\"table\":\"None\"", NULL), no_table_refusal},
+        {RESERVATIONS_TOOL_UPDATE, with(2, resv_one, "\"table\":\"NONE:x\"", NULL), no_table_refusal},
+        {RESERVATIONS_TOOL_UPDATE, with(3, resv_one, "\"table\":\"none:\"", NULL), no_table_refusal},
+    };
+    CHECK(test, ask_bench_seeded());
+    check_cases(test, cases, sizeof cases / sizeof cases[0]);
+}
+
+static void t_the_word_for_no_table_is_refused_in_a_booking(ctest_t *test) {
+    const arg_case cases[] = {
+        {RESERVATIONS_TOOL_BOOK, with(0, winter, "\"table\":\"none\",\"party_size\":3,\"arrival\":\"23:15\"",
+                                      "\"guest_name\":\"C\""), no_table_refusal},
+    };
+    CHECK(test, ask_bench_standard());
+    check_cases(test, cases, sizeof cases / sizeof cases[0]);
+}
+
+static void t_a_table_that_only_looks_like_no_table_is_asked_for(ctest_t *test) {
+    static const char *const tables[] = {"non", "nonet", "n0ne", "booth:none"};
+    static char json[JSON_BYTES];
+    CHECK(test, ask_bench_seeded());
+    for (size_t index = 0; index < sizeof tables / sizeof tables[0]; index++) {
+        snprintf(json, JSON_BYTES, "{%s,\"table\":\"%s\"}", resv_one, tables[index]);
+        CHECK_EQ_I64(test, ask_bench_ask(RESERVATIONS_TOOL_UPDATE, json), EVTEST_OK);
+        CHECK(test, ask_bench_output_kind(0) != RESERVATIONS_ANSWERED);
+    }
+}
+
 static const char *text_call(char *json, uint16_t tool, const char *key, size_t bytes) {
     static char value[JSON_BYTES];
     memset(value, 0, sizeof value);
@@ -197,6 +230,9 @@ CTEST_SUITE("reservations_ask_args",
             {"a_long_unknown_argument_is_cut_on_a_character", t_a_long_unknown_argument_is_cut_on_a_character},
             {"reservation_ids_are_checked_by_every_tool", t_reservation_ids_are_checked_by_every_tool},
             {"update_values_are_checked_by_name", t_update_values_are_checked_by_name},
+            {"the_word_for_no_table_is_refused_in_an_update", t_the_word_for_no_table_is_refused_in_an_update},
+            {"the_word_for_no_table_is_refused_in_a_booking", t_the_word_for_no_table_is_refused_in_a_booking},
+            {"a_table_that_only_looks_like_no_table_is_asked_for", t_a_table_that_only_looks_like_no_table_is_asked_for},
             {"text_limits_take_the_limit_and_refuse_one_byte_more",
              t_text_limits_take_the_limit_and_refuse_one_byte_more},
             {"a_cancellation_needs_a_reason", t_a_cancellation_needs_a_reason},

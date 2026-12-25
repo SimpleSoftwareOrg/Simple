@@ -56,7 +56,7 @@ static void reservations_ask_book_args(const reservations_ask_run *run, reservat
     (void)args_known(run->reader, &reservations_ask_book_keys);
     reservations_ask_target_of(run, &booking->target);
     if (!args_failing(run->reader)) reservations_ask_event_of(run, &booking->target);
-    (void)argtext_bytes(run->reader, &reservations_ask_table_required, &booking->table);
+    (void)reservations_ask_table(run, &reservations_ask_table_required, &booking->table);
     values->party_given = args_i64(run->reader, &reservations_ask_party_required, &values->party);
     values->arrival_given = argday_arrival(run->reader, &reservations_ask_arrival_required, &values->arrival);
     for (size_t index = 0; index < RESERVATIONS_ASK_BOOK_TEXTS; index++) {
