@@ -8,7 +8,7 @@ static uint32_t rank_posts(const posting_view_facts *facts) {
     uint32_t shown = 0;
     for (uint32_t slot = 0; slot < POSTS_CAP; slot++) {
         const posts_entry *entry = &facts->posts->entries[slot];
-        const bool is_shown = posting_facts_goes_nowhere(facts, entry) || posting_facts_alerts_held_back(facts, entry);
+        const bool is_shown = posting_facts_alerts_nowhere(facts, entry) || posting_facts_alerts_held_back(facts, entry);
         facts->order->post_rank[slot] = is_shown ? posting_names_rank(facts, entry, facts->now_utc) : POSTING_ORDER_HIDDEN;
         shown += is_shown ? 1u : 0u;
     }
@@ -56,6 +56,6 @@ void posting_view_more_put(posting_view_buf *buf, const posting_view_facts *fact
         return;
     }
     entry = &facts->posts->entries[slot - FIRST_POST];
-    if (posting_facts_goes_nowhere(facts, entry)) posting_view_put_nowhere_alert(buf, facts, entry);
+    if (posting_facts_alerts_nowhere(facts, entry)) posting_view_put_nowhere_alert(buf, facts, entry);
     else posting_view_put_held_back_alert(buf, facts, entry);
 }
