@@ -101,6 +101,21 @@ static void t_unknown_callers_doors_and_areas_hold_nothing(ctest_t *test) {
     CHECK(test, !may_holds(areas, &asking, 1, 1));
 }
 
+static void t_no_door_but_the_two_holds_an_area_in_force(ctest_t *test) {
+    static const uint8_t doors[] = {0, 3, 255};
+    may_person *owner = may_kit_person(MAY_IS_OWNER | MAY_IS_ACTIVE);
+    may_person *changes = may_kit_holder(1, 2, 0);
+    for (size_t index = 0; index < sizeof doors / sizeof doors[0]; index++) {
+        may_asking logged = may_kit_asks(NULL, doors[index]);
+        logged.caller = CALL_CALLER_LOGGED;
+        CHECK(test, !holds(owner, doors[index], KIT_ALL_ARMED, 1));
+        CHECK(test, !holds(owner, doors[index], KIT_ALL_ARMED, 2));
+        CHECK(test, !holds(changes, doors[index], KIT_ALL_ARMED, 1));
+        CHECK(test, !holds(changes, doors[index], KIT_ALL_ARMED, 2));
+        CHECK(test, !may_holds(may_kit_areas(KIT_ALL_ARMED), &logged, 1, 1));
+    }
+}
+
 static void t_a_list_longer_than_16_gives_nothing(ctest_t *test) {
     may_person *person = may_kit_person(MAY_IS_ACTIVE);
     for (uint16_t index = 0; index < 16; index++) may_kit_give(person, (uint16_t)(16 - index), 2, 0);
@@ -130,5 +145,6 @@ CTEST_SUITE("may_holds",
     { "an_unknown_time_ends_every_right_with_an_end", t_an_unknown_time_ends_every_right_with_an_end },
     { "the_logged_caller_sees_at_claudes_door_only", t_the_logged_caller_sees_at_claudes_door_only },
     { "unknown_callers_doors_and_areas_hold_nothing", t_unknown_callers_doors_and_areas_hold_nothing },
+    { "no_door_but_the_two_holds_an_area_in_force", t_no_door_but_the_two_holds_an_area_in_force },
     { "a_list_longer_than_16_gives_nothing", t_a_list_longer_than_16_gives_nothing },
     { "a_table_of_16_areas_is_read_and_of_17_is_not", t_a_table_of_16_areas_is_read_and_of_17_is_not })
