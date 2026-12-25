@@ -162,7 +162,7 @@ static void view_shifts_data_identity(rows *builder, const shifts_person_shift *
 }
 
 static void view_shifts_data_minutes(rows *builder, uint8_t key, int64_t utc) {
-    int64_t local = utc + eutime_offset_s(utc, VENUE_CALENDAR_UTC_OFFSET_S);
+    int64_t local = utc % MINE_DAY_SECONDS + eutime_offset_s(utc, VENUE_CALENDAR_UTC_OFFSET_S);
     int64_t second = (local % MINE_DAY_SECONDS + MINE_DAY_SECONDS) % MINE_DAY_SECONDS;
     rows_unsigned_data(builder, key, (uint64_t)second / MINE_MINUTE_SECONDS);
 }

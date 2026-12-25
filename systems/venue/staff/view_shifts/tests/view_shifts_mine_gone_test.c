@@ -106,6 +106,13 @@ static void t_the_night_of_a_removed_event_is_told_in_its_nights_only(ctest_t *t
     CHECK(test, strcmp(gone_named_at(vb_local("2026-12-05", 7, 0), night, night), "[]") == 0);
 }
 
+static void t_a_shift_with_the_most_extreme_times_is_still_a_row(ctest_t *test) {
+    vb_row_spec row = {VB_FRI, VB_BARMAN, 1, 0, VB_SAM};
+    CHECK(test, vb_scene() && vb_row(&row) && vb_frozen(VB_FRI, VB_VELVET, INT64_MIN, INT64_MAX));
+    const char *shown = gone_read_at(vb_local("2026-12-04", 23, 0), 0, 0);
+    CHECK(test, strstr(shown, "\"start\":") != NULL && strstr(shown, "\"end\":") != NULL);
+}
+
 static bool gone_moved(void) {
     vb_row_spec row = {VB_FRI, VB_BARMAN, 1, 0, VB_SAM};
     vb_event_spec later = {VB_FRI, "2026-12-11", 22, 0, 420, "Velvet Friday", VB_VELVET, 0};
@@ -130,6 +137,7 @@ CTEST_SUITE("view_shifts_mine_gone",
             {"an_event_removed_before_it_started_has_no_times", t_an_event_removed_before_it_started_has_no_times},
             {"only_who_asks_gets_the_night_of_an_event_that_was_removed", t_only_who_asks_gets_the_night_of_an_event_that_was_removed},
             {"the_night_of_a_removed_event_is_told_in_its_nights_only", t_the_night_of_a_removed_event_is_told_in_its_nights_only},
+            {"a_shift_with_the_most_extreme_times_is_still_a_row", t_a_shift_with_the_most_extreme_times_is_still_a_row},
             {"an_event_removed_after_it_ended_stands_on_its_night", t_an_event_removed_after_it_ended_stands_on_its_night},
             {"an_event_moved_while_it_runs_has_its_shift_on_its_new_night",
              t_an_event_moved_while_it_runs_has_its_shift_on_its_new_night})
