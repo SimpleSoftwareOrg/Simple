@@ -87,7 +87,8 @@ Refused before anything is given back:
 | `sheet_max` bytes, never over 4,096 | 17 |
 | the room for unknown lines (only `undo` and `standard` work then) | 42 |
 
-A page is judged after the instruction: a page that has grown to 13 blocks by a release takes no other change until one is closed.
+A page is judged after the instruction: a page that a release has brought over its `most` takes `close`
+always, and any other change only when it fits again.
 `text` needs room for `sheet_max` bytes and one more; too little is refused with reason 17. Weight and reads of a page, changes of
 several lines, renames and leaving out blocks that are gone are not here yet.
 

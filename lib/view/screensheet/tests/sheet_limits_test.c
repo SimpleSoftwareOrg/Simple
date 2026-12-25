@@ -97,6 +97,7 @@ static void t_a_page_holds_12_blocks_and_13_is_refused(ctest_t *test) {
     CHECK_EQ_U64(test, limit_order(13, 12, "closed n03", "add n03"), SCREENREASON_FULL);
     CHECK_EQ_U64(test, limit_order(13, 12, "", "set n00 rows 5"), SCREENREASON_FULL);
     CHECK_EQ_U64(test, limit_order(13, 12, "", "close n00"), 0);
+    CHECK_EQ_U64(test, limit_order(14, 12, "", "close n00"), 0);
     CHECK_EQ_U64(test, limit_order(40, 40, "added x", "set n00 rows 5"), SCREENREASON_FULL);
 }
 

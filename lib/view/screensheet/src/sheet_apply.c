@@ -49,7 +49,8 @@ uint16_t screensheet_settle(screensheet_work *work) {
     uint16_t most = screensheet_most(work->asked->page);
     screensheet_lay_own(work);
     if (shown->count == 0) return SCREENREASON_EMPTY;
-    if (shown->count + shown->over > most) return screensheet_refuse_count(work, SCREENREASON_FULL, most);
+    bool closes = work->line->word == SCREENLINE_CLOSE;
+    if (!closes && shown->count + shown->over > most) return screensheet_refuse_count(work, SCREENREASON_FULL, most);
     bool is_free = screensheet_free_page(work->asked->page, work->asked->club);
     if (is_free || work->room->sheet.has_order != 0) screensheet_order_is(&work->room->sheet, shown);
     if (screensheet_chosen_are_added(work)) return SCREENREASON_NONE;
