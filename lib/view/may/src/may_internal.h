@@ -1,0 +1,12 @@
+#ifndef LIB_VIEW_MAY_SRC_MAY_INTERNAL_H
+#define LIB_VIEW_MAY_SRC_MAY_INTERNAL_H
+
+#include "lib/view/may/may.h"
+
+const may_need *may_need_at(const may_needs *needs, size_t position);
+const char *may_term_fault(const may_areas *areas, const may_term *term);
+const char *may_need_fault(const may_areas *areas, const may_need *need);
+bool may_person_listed(const may_person *person);
+bool may_person_has(const may_asking *asking, uint16_t area, uint8_t level);
+
+#endif
