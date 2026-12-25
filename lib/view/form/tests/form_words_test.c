@@ -72,6 +72,7 @@ static void words_one(ctest_t *test, const words_case *item) {
     CHECK(test, core_buf_init(&clean, room, sizeof room));
     CHECK_EQ_I64(test, form_read_words(typed_of(item->typed), &rule, &clean, &said), item->outcome);
     CHECK_EQ_STR(test, said.text, item->said);
+    if (item->outcome == FORM_FAULT) CHECK_EQ_U64(test, core_buf_len(&clean), 0);
     if (item->outcome == FORM_READ) CHECK_EQ_STR(test, core_buf_cstr(&clean), item->clean);
 }
 
@@ -111,7 +112,9 @@ static void t_words_that_do_not_fit_the_room_are_too_long(ctest_t *test) {
     form_words_rule rule = {52, false, true, {0}};
     form_sentence said;
     CHECK(test, core_buf_init(&clean, room, sizeof room));
+    core_buf_put_char(&clean, 'x');
     CHECK_EQ_I64(test, form_read_words(typed_of("abcdef"), &rule, &clean, &said), FORM_FAULT);
+    CHECK_EQ_STR(test, core_buf_cstr(&clean), "x");
 }
 
 static void t_choice_takes_exactly_a_sent_value(ctest_t *test) {
