@@ -202,7 +202,8 @@ static void t_every_link_name_of_the_file_is_taken(ctest_t *test) {
 static void t_the_needs_and_the_switch_of_the_file_are_taken(ctest_t *test) {
     CHECK(test, core_str_eq(outside_word("link_needs"), core_str_from_cstr("everyone owner")));
     CHECK(test, core_str_eq(outside_word("blocks"), core_str_from_cstr("on off")));
-    CHECK(test, outside_started(OUTSIDE_THREE, core_str_from_cstr("PAGE_BLOCKS=on\nPAGE_LINKS=site:everyone=https://a.example/;keys:owner=https://b.example/\n")));
+    CHECK(test, outside_started(OUTSIDE_THREE, core_str_from_cstr("PAGE_BLOCKS=on\nPAGE_LINKS=site:everyone=https://a.example/;"
+                                                                  "keys:owner=https://b.example/\n")));
     CHECK_EQ_U64(test, outside_book.link_count, 2);
     CHECK_EQ_U64(test, kit_said("is left out") + kit_said("no page server"), 0);
     CHECK(test, clubd_kit_stopped());
