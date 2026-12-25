@@ -66,6 +66,8 @@ static const form_money_case form_money_wrong[] = {
     {",50", 0, FORM_CASES_HIGH, false, FORM_FAULT, 0, "", "Write an amount, for example 45,50."},
     {"1 25", 0, FORM_CASES_HIGH, false, FORM_FAULT, 0, "", "Write an amount, for example 45,50."},
     {"1,2,3", 0, FORM_CASES_HIGH, false, FORM_FAULT, 0, "", "Write an amount, for example 45,50."},
+    {"1,250,00", 0, FORM_CASES_HIGH, false, FORM_FAULT, 0, "", "Write an amount, for example 45,50."},
+    {"1.250.00", 0, FORM_CASES_HIGH, false, FORM_FAULT, 0, "", "Write an amount, for example 45,50."},
     {"1.250 000,00", 0, FORM_CASES_HIGH, false, FORM_FAULT, 0, "", "Write an amount, for example 45,50."},
     {"\xe2\x82\xac", 0, FORM_CASES_HIGH, false, FORM_FAULT, 0, "", "Write an amount, for example 45,50."},
     {"\xe2\x82\xac""45", 0, FORM_CASES_HIGH, false, FORM_FAULT, 0, "", "Write an amount, for example 45,50."},
