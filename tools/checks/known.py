@@ -1,8 +1,8 @@
 """known.py [--root DIR] check [--before FILE] | rows FILE | list [--versions FILE]: which checks are protected, and which part of the tree a path belongs to.
 
-check reads known.tsv, stage.tsv and corners.tsv and names each wrong line; --before compares corners.tsv with an older one.
+check reads known.tsv, stage.tsv, corners.tsv and gone.tsv and names each wrong line; --before compares corners.tsv with an older one.
 rows names every check in lines of tools/checkrows that no line of known.tsv covers.
-list prints the present stage, each corner and one line for each check; --versions takes the version of each check from a file.
+list prints the present stage, each corner, how many checks may go at once, and one line for each check; --versions takes the version of each check from a file.
 Exit 0: good. Exit 1: check found something. Exit 2: usage, or something cannot be read; nothing is printed then.
 """
 
@@ -17,6 +17,7 @@ import sys
 PROJECT = "simple"
 CHECKS = "tools/checks"
 KNOWN, STAGE, CORNERS = f"{CHECKS}/known.tsv", f"{CHECKS}/stage.tsv", f"{CHECKS}/corners.tsv"
+GONE = f"{CHECKS}/gone.tsv"
 PROOFS = f"{CHECKS}/proofs"
 WHOLE_TREE = "."
 GROUPS = ("security", "memory", "lost_data", "secrets", "sandbox", "old_logs", "way_back", "incident")
@@ -26,7 +27,7 @@ STATES = ("trial", "always", "removed")
 STAGES = ("record", "repair", "add", "switch")
 TEST_RULES = ("c_test", "c_fuzz")
 OUTSIDE = (".git", ".buckd", "buck-out", "cache", "gate")
-MOST_CORNERS, MOST_NAME_BYTES, RECORD_DAYS = 200, 160, 30
+MOST_CORNERS, MOST_NAME_BYTES, RECORD_DAYS, GONE_DAYS = 200, 160, 30, 14
 
 
 class InputError(Exception):
@@ -267,14 +268,42 @@ def corners_wrong(root, before):
     return wrong
 
 
+def today():
+    return datetime.datetime.now(datetime.timezone.utc).date()
+
+
+def gone_line(root):
+    """(line number, how many, day) of the only line of gone.tsv or None, and what is wrong."""
+    rows, wrong = table_lines(read_text(root / GONE)), []
+    if len(rows) > 1:
+        return None, [f"{GONE}: at most one line is allowed, not {len(rows)}"]
+    for number, fields in rows:
+        if len(fields) == 2 and re.fullmatch("[1-9][0-9]{0,8}", fields[0]) and day_of(fields[1]):
+            return (number, *fields), []
+        wrong.append(f"{GONE}:{number}: a whole number above 0 and the day it was written (YYYY-MM-DD) are needed")
+    return None, wrong
+
+
+def is_old(day):
+    return (today() - day_of(day)).days > GONE_DAYS
+
+
+def print_gone_note(gone):
+    """An old line is no fault, else the main line would turn red by itself."""
+    if gone and is_old(gone[2]):
+        print(f"{GONE}:{gone[0]}: a note: this line is older than {GONE_DAYS} days and counts no more, take it out")
+
+
 def check(root, before=None):
     tests, gate = tests_of(root), gate_checks(root)
     names = check_names(known_lines(root)[0], tests, gate)
-    wrong = known_wrong(root, tests, gate) + list(names_wrong(names)) + stage_wrong(root) + corners_wrong(root, before)
+    gone, gone_wrong = gone_line(root)
+    wrong = known_wrong(root, tests, gate) + list(names_wrong(names)) + stage_wrong(root) + corners_wrong(root, before) + gone_wrong
     for text in wrong:
         print(text)
     if wrong:
         return 1
+    print_gone_note(gone)
     print(f"known.py: {len(known_lines(root)[0])} lines, {len(tests)} tests, {len(gate)} checks of the gate: good")
     return 0
 
@@ -351,14 +380,18 @@ def version_of(name, line, versions):
 
 
 def table_heads(root):
-    """The present stage, then each corner by its number."""
+    """The present stage, then each corner by its number, then how many checks may go at once."""
     corners, wrong = corner_rows(read_text(root / CORNERS), CORNERS)
-    wrong += stage_wrong(root)
+    gone, gone_wrong = gone_line(root)
+    wrong += stage_wrong(root) + gone_wrong
     if wrong:
         raise InputError(wrong[0])
     number, (stage, day) = table_lines(read_text(root / STAGE))[-1]
     heads = [["stage", stage, day, commits(root, STAGE)[number]]]
-    return heads + [["corner", str(place), path, state] for place, (path, state, _) in corners.items()]
+    heads += [["corner", str(place), path, state] for place, (path, state, _) in corners.items()]
+    if gone:
+        heads.append(["gone", gone[1], gone[2], commits(root, GONE)[gone[0]]])
+    return heads
 
 
 def print_list(root, versions=None):

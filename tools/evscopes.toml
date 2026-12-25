@@ -84,6 +84,7 @@ checked = [
     "tools/dump",
     "tools/e2e",
     "tools/hwmeter",
+    "tools/hwwarn",
     "tools/lake",
     "tools/landtrial",
     "tools/landwatch",

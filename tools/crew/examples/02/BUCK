@@ -1,0 +1,18 @@
+load("@gate//rules:c.bzl", "c_embed", "c_library", "c_test")
+
+c_library(
+    name = "catalog",
+    srcs = ["lamp_catalog.c"],
+    headers = ["lamp_catalog.h"],
+    deps = ["//lib/mod/clock/catalog:catalog"],
+    exported_deps = ["//lib/rt/evdecl:evdecl"],
+    visibility = ["PUBLIC"],
+)
+
+c_embed(name = "lamp_lock", src = "lamp.lock", symbol = "lamp_lock", max_bytes = 65536)
+
+c_test(
+    name = "lamp_catalog_test",
+    srcs = ["tests/lamp_catalog_test.c"],
+    deps = [":catalog", ":lamp_lock", "//lib/rt/evcat:evcat"],
+)
