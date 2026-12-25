@@ -18,8 +18,8 @@ static evinbox_rc check(const evinbox *inbox, const evinbox_entry *entry) {
     if (!evinbox_fields_sound(inbox) || entry == NULL) return EVINBOX_ARG;
     if (entry->payload == NULL && entry->len > 0) return EVINBOX_ARG;
     kind = evplan_kind_of(inbox->plan, inbox->system, entry->kind);
-    if (kind == NULL || entry->kind == EV_KIND_STARTED || (kind->flags & EVPLAN_INPUT) == 0) return EVINBOX_NOT_INPUT;
-    if (kind->entry == NULL) return EVINBOX_NOT_INPUT;
+    if (kind == NULL || kind->entry == NULL) return EVINBOX_NOT_INPUT;
+    if ((kind->flags & EVPLAN_INPUT) == 0 || (kind->flags & EVPLAN_HOST_ONLY) != 0) return EVINBOX_NOT_INPUT;
     return check_payload(kind->entry, entry);
 }
 
