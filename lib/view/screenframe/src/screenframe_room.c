@@ -81,16 +81,20 @@ static bool room_dropped(room_count *count, const json_value_t *message) {
     return count != NULL && message != NULL;
 }
 
-static bool room_path_new(const room_count *count, core_str_t path) {
-    if (path.len < 2 || path.ptr[0] != '/' || core_str_eq(path, core_str_from_cstr("/form"))) return false;
+static bool room_path_letters(core_str_t path) {
     for (size_t place = 1; place < path.len; place++) {
         char letter = path.ptr[place];
         if (letter != '_' && !(letter >= 'a' && letter <= 'z') && !(letter >= '0' && letter <= '9')) return false;
     }
+    return path.len >= 2 && path.len <= SCREENFRAME_ROOM_KEY && path.ptr[0] == '/';
+}
+
+static bool room_path_new(const room_count *count, core_str_t path) {
+    if (!room_path_letters(path) || core_str_eq(path, core_str_from_cstr("/form"))) return false;
     for (uint32_t index = 0; index < count->path_count; index++) {
         if (core_str_eq(count->paths[index], path)) return false;
     }
-    return path.len <= SCREENFRAME_ROOM_KEY && count->path_count < SCREENFRAME_MEMBERS_MAX;
+    return count->path_count < SCREENFRAME_MEMBERS_MAX;
 }
 
 static bool room_path(room_count *count, const json_value_t *data) {
