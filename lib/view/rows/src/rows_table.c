@@ -62,10 +62,34 @@ const rows_list *rows_table_list(const rows_table *table, uint32_t parent, core_
     return NULL;
 }
 
+static bool rows_words_of_unique(const rows_table *table, const rows_field *column) {
+    for (uint32_t index = 0; index < table->column_count; index++) {
+        const rows_field *other = &table->columns[index];
+        if (other != column && other->shape == column->shape && other->words_of == column->words_of) return false;
+    }
+    return true;
+}
+
+static bool rows_words_of_matches(const rows_field *column, const rows_field *target) {
+    if (target->kind < ROWS_COLUMN_NUMBER || target->kind > ROWS_COLUMN_STATE) return false;
+    if (target->words_of != 0 || column->class != target->class) return false;
+    if (column->label == NULL || target->label == NULL) return false;
+    return core_str_eq(core_str_from_cstr(column->label), core_str_from_cstr(target->label));
+}
+
+static bool rows_words_of_good(const rows_table *table, const rows_field *column) {
+    if (column->words_of == 0) return true;
+    if (column->kind != ROWS_COLUMN_WORDS) return false;
+    const rows_field *target = rows_column_of(table, column->shape, column->words_of);
+    if (target == NULL || target == column) return false;
+    if (!rows_words_of_matches(column, target)) return false;
+    return rows_words_of_unique(table, column);
+}
+
 static bool rows_column_good(const rows_table *table, const rows_field *column) {
     core_str_t name = core_str_from_cstr(column->name);
     if (!rows_name_sound(name) || rows_shape_level(table, column->shape) == 0) return false;
-    if (!rows_field_sound(column)) return false;
+    if (!rows_field_sound(column) || !rows_words_of_good(table, column)) return false;
     if (rows_id_named(name) && column->kind != ROWS_COLUMN_IDENTITY) return false;
     if (rows_column_of(table, column->shape, column->key) != column) return false;
     return rows_table_column(table, column->shape, name) == column && rows_table_list(table, column->shape, name) == NULL;

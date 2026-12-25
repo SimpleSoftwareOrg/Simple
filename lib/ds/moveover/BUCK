@@ -1,0 +1,33 @@
+load("@gate//rules:c.bzl", "c_fuzz", "c_library", "c_test")
+
+c_library(
+    name = "moveover",
+    srcs = [
+        "src/moveover_apply.c",
+        "src/moveover_look.c",
+        "src/moveover_text.c",
+    ],
+    headers = [
+        "moveover.h",
+        "src/moveover_internal.h",
+    ],
+    exported_deps = ["//lib/base/core:core"],
+    visibility = ["PUBLIC"],
+)
+
+c_library(
+    name = "moveover_kit",
+    srcs = [],
+    headers = ["tests/moveover_kit.h"],
+    exported_deps = [":moveover"],
+)
+
+c_test(name = "moveover_days_test", srcs = ["tests/moveover_days_test.c", "tests/moveover_kit.c"], deps = [":moveover_kit"])
+
+c_test(name = "moveover_refusal_test", srcs = ["tests/moveover_kit.c", "tests/moveover_refusal_test.c"], deps = [":moveover_kit"])
+
+c_test(name = "moveover_text_test", srcs = ["tests/moveover_kit.c", "tests/moveover_text_test.c"], deps = [":moveover_kit"])
+
+c_test(name = "moveover_writer_test", srcs = ["tests/moveover_kit.c", "tests/moveover_writer_test.c"], deps = [":moveover_kit"])
+
+c_fuzz(name = "moveover_fuzz", srcs = ["tests/moveover_fuzz.c"], deps = [":moveover"])

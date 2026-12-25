@@ -616,7 +616,8 @@
 8807 list_taken list=d:N7 asked=8800 answered=8805 what=1
 > 8816 work_answered own=8800 outcome=1 result=d:aT5
 8818 returned answer=d:aT5 details=d:lT5 asked=8800 own=8800
-8820 answered key=d:kK answer=d:aT5 details=d:lT5 engine=d:buck image=d:i1 asked=8800 work=n:wC required=6000 covered=6000 red=1 ran=6000 touched=12000 first_red_ms=9000 ended_ms=600000 project=1 reds=1 checks=12 verdict=2 level=2 engine_class=2 made=1 kind=3 use=1 fresh=1 tries=1 machine=2 why=8 | structure/5/0/2
+# the engine names the red rule and no time for it: all ones, because 0 would say that nothing was red
+8820 answered key=d:kK answer=d:aT5 details=d:lT5 engine=d:buck image=d:i1 asked=8800 work=n:wC required=6000 covered=6000 red=1 ran=6000 touched=12000 first_red_ms=4294967295 ended_ms=600000 project=1 reds=1 checks=12 verdict=2 level=2 engine_class=2 made=1 kind=3 use=1 fresh=1 tries=1 machine=2 why=8 | structure/5/0/2
 8830 night_judged asked=8800 answer=8820 compared=8730 version=7000 since=8200 day=20818 project=1 differs=1 result=2
 8840 withdrawn first=8201 last=8820 witness=8820 night=8800 engine=d:buck image=d:i1 project=1 why=1 running=1
 = book d:kJ -

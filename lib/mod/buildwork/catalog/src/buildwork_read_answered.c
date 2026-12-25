@@ -69,6 +69,7 @@ void buildwork_count_reds(buildwork_answered *answered, uint32_t red, uint32_t n
 
 static bool now_sound(const buildwork_answered *answered) {
     if (!buildwork_digest_set(answered->answer) || answered->level == 0 || answered->engine_class == 0) return false;
+    if (answered->verdict == BUILDWORK_RED && answered->first_red_ms == 0) return false;
     return answered->tries != 0 && answered->fault <= BUILDWORK_FAULT_SAID_BY_ENGINE;
 }
 
