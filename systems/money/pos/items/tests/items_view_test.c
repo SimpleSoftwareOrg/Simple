@@ -82,12 +82,15 @@ static void t_the_price_of_the_till_is_not_the_one_that_waits(ctest_t *test) {
     CHECK_EQ_I64(test, till_price(1), 650);
     CHECK_EQ_I64(test, items_bench_view(5).price_cents, 300);
     CHECK_EQ_I64(test, till_price(5), -1);
+    CHECK(test, !items_till_sells(items_bench_menu(), 5));
     CHECK(test, bench_change_applied(2, 5, 240, POS_APPLIED_STILL_WAITING));
     CHECK_EQ_I64(test, till_price(5), -1);
     CHECK(test, bench_change_applied(2, 5, 240, POS_APPLIED_DONE));
     CHECK_EQ_I64(test, till_price(5), 300);
     CHECK_EQ_I64(test, till_price(0), -1);
     CHECK_EQ_I64(test, till_price(99), -1);
+    CHECK(test, items_till_sells(items_bench_menu(), 5) && !items_till_sells(items_bench_menu(), 0) && !items_till_sells(items_bench_menu(), 99));
+    CHECK(test, !items_till_sells(NULL, 1));
     CHECK(test, !items_till_price(NULL, 1, &cents) && cents == 0);
     CHECK(test, !items_till_price(items_bench_menu(), 1, NULL));
 }
@@ -118,6 +121,7 @@ static void t_sale_and_sync_follow_status_gone_and_forbid(ctest_t *test) {
     CHECK_EQ_U64(test, sale_of(3), ITEMS_SALE_ON);
     CHECK_EQ_U64(test, sale_of(4), ITEMS_SALE_GONE);
     CHECK_EQ_U64(test, sync_of(4), ITEMS_SYNC_NONE);
+    for (uint32_t key = 1; key <= 4; key++) CHECK_EQ_U64(test, items_till_sells(items_bench_menu(), key), key == 3);
 }
 
 static void t_item_selectors_refuse_null_and_zero_inputs(ctest_t *test) {

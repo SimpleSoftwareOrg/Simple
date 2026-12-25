@@ -162,7 +162,8 @@ number, link, name, price and two inner lists of notes. The table is not the one
 |---|---|
 | The price is the one the till holds | that is what is charged; while a new price waits, `pos.list_products` shows the asked one |
 | A product the till does not have shows no price and "Not in the till yet" | the asked price is not charged anywhere |
-| A waiting name, category or sale shows with "Not in the till yet" | it is shown as asked, so the note says so |
+| A waiting name or category shows with "Change not in the till yet" | it is shown as asked, so the note says so |
+| A product that is to leave the sale, or to return to it, says what the till does until then | the list already leaves it out, or has it, as the tools do |
 | A waiting price alone gives no note | staff must not see that a price is about to change |
 | `owner` adds "New price waiting" in the list `waits` | the reader of a page sets it for owners only |
 | `_changes_collect` answers nothing without `owner` | new prices and refusals are for owners |
