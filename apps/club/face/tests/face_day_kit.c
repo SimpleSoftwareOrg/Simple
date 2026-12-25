@@ -6,13 +6,14 @@
 #include "apps/club/face/face_blocks.h"
 #include "apps/club/face/face_collect_day.h"
 #include "apps/club/face/face_day_words.h"
+#include "apps/club/face/face_knowhow_words.h"
 #include "apps/club/face/looks.h"
 #include "apps/club/face/screens_blocks.h"
 #include "lib/fmt/eutime/eutime.h"
 #include "lib/view/words/words.h"
 #include "systems/front/system/front_needs.h"
 
-enum { KIT_ADDRESSES = 6 };
+enum { KIT_ADDRESSES = 8 };
 
 const uint32_t face_day_kit_widths[DAY_KIT_WIDTHS] = {320, 390, 768, 1280};
 static const pageaddress_row kit_addresses[KIT_ADDRESSES] = {
@@ -23,6 +24,9 @@ static const pageaddress_row kit_addresses[KIT_ADDRESSES] = {
     {.name = "/bar/group/{till}", .pattern = "/bar/group/{till}", .parent = "/bar", .title = "Menu and prices", .thing = "group",
      .takes = 1 << PAGEADDRESS_AFTER},
     {.name = "/bar/{till}", .pattern = "/bar/{till}", .parent = "/bar", .title = "Menu and prices", .thing = "product", .takes = 1 << PAGEADDRESS_AFTER},
+    {.name = "/knowhow", .pattern = "/knowhow", .title = "Know-how", .takes = 1 << PAGEADDRESS_AFTER},
+    {.name = "/knowhow/{line}", .pattern = "/knowhow/{line}", .parent = "/knowhow", .title = "Know-how", .thing = "article",
+     .takes = 1 << PAGEADDRESS_AFTER},
 };
 static face_day_kit kit_one;
 static pageblocks kit_look;
@@ -101,7 +105,14 @@ static void kit_rules(face_day_kit *kit) {
     kit->asks = (pageblocks_asks){.context = kit, .rules = &kit->rules, .now = kit_now, .plan = kit_plan, .read = kit_read, .leads = kit_leads};
 }
 
+static const pageblocks_words *kit_know_words_of(const char *block) {
+    if (strcmp(block, "articles") == 0) return face_words_articles;
+    if (strcmp(block, "must_read") == 0) return face_words_must_read;
+    return strcmp(block, "article") == 0 ? face_words_article : NULL;
+}
+
 static const pageblocks_words *kit_words_of(const char *block) {
+    if (kit_know_words_of(block) != NULL) return kit_know_words_of(block);
     if (strcmp(block, "links") == 0) return NULL;
     if (strcmp(block, "categories") == 0) return face_words_categories;
     if (strcmp(block, "products") == 0) return face_words_products;

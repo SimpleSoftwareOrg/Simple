@@ -40,7 +40,7 @@ static void knowhow_seen_test_must_read(ctest_t *test) {
     read = knowhow_world_read(&link_world, KNOWHOW_WORLD_STAFF, 0, 10);
     read.to_read = true;
     CHECK(test, knowhow_keep_list_collect(&read, link_buf, sizeof link_buf, &bytes));
-    CHECK(test, knowhow_world_open_clean(&knowhow_columns_page_table, link_buf, bytes, &data));
+    CHECK(test, knowhow_world_open_clean(&knowhow_keep_page_table, link_buf, bytes, &data));
     CHECK(test, rows_data_next(&data, &place) && knowhow_world_cell_is(&data, place, "id", "11"));
     CHECK(test, rows_data_next(&data, &place) && knowhow_world_cell_is(&data, place, "id", "13"));
     CHECK(test, !rows_data_next(&data, &place));
@@ -141,7 +141,7 @@ static void knowhow_seen_test_check_missing_in_list(ctest_t *test) {
     CHECK(test, knowhow_keep_article_collect(&read, link_buf, sizeof link_buf, &bytes));
     CHECK(test, knowhow_world_contains(link_buf, bytes, "(text not available)"));
     CHECK(test, knowhow_keep_list_collect(&read, link_buf, sizeof link_buf, &bytes));
-    CHECK(test, knowhow_world_open_clean(&knowhow_columns_page_table, link_buf, bytes, &data));
+    CHECK(test, knowhow_world_open_clean(&knowhow_keep_page_table, link_buf, bytes, &data));
     CHECK(test, rows_data_next(&data, &place));
     CHECK(test, knowhow_world_cell_is(&data, place, "id", "10"));
     CHECK(test, rows_data_next(&data, &place));
@@ -154,6 +154,10 @@ static void knowhow_seen_test_an_archived_article_says_so(ctest_t *test) {
     knowhow_keep_read read = knowhow_world_read(&link_world, KNOWHOW_WORLD_STAFF, 11, 10);
     CHECK(test, knowhow_keep_article_collect(&read, link_buf, sizeof link_buf, &bytes));
     CHECK(test, knowhow_world_contains(link_buf, bytes, "Archived") && knowhow_world_contains(link_buf, bytes, "Old body."));
+    knowhow_keep_article *archived = &link_world.book.articles[1];
+    CHECK_EQ_U64(test, archived->article, 11);
+    archived->marks.everyone = 1;
+    CHECK(test, knowhow_keep_article_collect(&read, link_buf, sizeof link_buf, &bytes) && !knowhow_world_contains(link_buf, bytes, "Must read"));
 }
 
 static void knowhow_seen_test_targets_and_missing_text(ctest_t *test) {
@@ -163,7 +167,7 @@ static void knowhow_seen_test_targets_and_missing_text(ctest_t *test) {
     knowhow_seen_test_seed_targets();
     read = knowhow_world_read(&link_world, KNOWHOW_WORLD_STAFF, 10, 10);
     CHECK(test, knowhow_keep_article_collect(&read, link_buf, sizeof link_buf, &bytes));
-    CHECK(test, knowhow_world_open_clean(&knowhow_columns_page_table, link_buf, bytes, &data));
+    CHECK(test, knowhow_world_open_clean(&knowhow_keep_page_table, link_buf, bytes, &data));
     CHECK(test, !knowhow_world_contains(link_buf, bytes, "ZQ-ONLY-OWNER"));
     CHECK(test, !knowhow_world_contains(link_buf, bytes, "999"));
     CHECK(test, !knowhow_world_contains(link_buf, bytes, "Old"));
@@ -207,16 +211,15 @@ static void knowhow_seen_test_piece_past_end_and_before(ctest_t *test) {
     uint32_t before = 0;
     rows_data data;
     rows_place place = {0};
-    char digits[ROWS_DIGITS_BYTES];
     knowhow_world_reset(&link_world);
     (void)knowhow_world_add_article(&link_world, 55, KNOWHOW_ACCESS_STAFF, knowhow_world_time_us);
     knowhow_world_set_text(&link_world, &spec);
     read = knowhow_world_read(&link_world, KNOWHOW_WORLD_STAFF, 55, 10);
     read.line = 99;
     CHECK(test, knowhow_keep_article_collect(&read, link_buf, sizeof link_buf, &bytes));
-    CHECK(test, knowhow_world_open_clean(&knowhow_columns_page_table, link_buf, bytes, &data));
+    CHECK(test, knowhow_world_open_clean(&knowhow_keep_page_table, link_buf, bytes, &data));
     CHECK(test, rows_data_next(&data, &place));
-    CHECK(test, knowhow_world_cell(&data, place, "first", digits).ptr == NULL);
+    CHECK(test, !knowhow_world_contains(link_buf, bytes, "From the beginning") && !knowhow_world_contains(link_buf, bytes, "Read on"));
     CHECK(test, !knowhow_keep_list_before(&read, core_str_from_cstr("55"), &before) && before == 0u);
     CHECK(test, !knowhow_keep_list_before(&read, core_str_from_cstr("999"), &before) && before == 0u);
 }
@@ -227,6 +230,31 @@ static bool knowhow_seen_test_notes_are(uint32_t person, uint32_t article, bool 
     if (!knowhow_keep_article_collect(&read, link_buf, sizeof link_buf, &bytes) || bytes == 0u) return false;
     return knowhow_world_contains(link_buf, bytes, "Owners only") == owners_only &&
            knowhow_world_contains(link_buf, bytes, "Must read") == must_read;
+}
+
+static bool knowhow_seen_test_whom_is(const char *words) {
+    knowhow_keep_read read = knowhow_world_read(&link_world, KNOWHOW_WORLD_STAFF, 10, 10);
+    uint32_t bytes = 0;
+    if (!knowhow_keep_article_collect(&read, link_buf, sizeof link_buf, &bytes) || !knowhow_world_contains(link_buf, bytes, words)) return false;
+    return knowhow_keep_list_collect(&read, link_buf, sizeof link_buf, &bytes) && knowhow_world_contains(link_buf, bytes, words);
+}
+
+static void knowhow_seen_test_who_must_read_is_a_note(ctest_t *test) {
+    knowhow_seen_test_seed_targets();
+    knowhow_keep_article *article = &link_world.book.articles[0];
+    CHECK_EQ_U64(test, article->article, 10);
+    CHECK(test, !knowhow_seen_test_whom_is("Required for"));
+    article->marks.roles = KNOWHOW_ROLE_BAR;
+    CHECK(test, knowhow_seen_test_whom_is("Required for the bar"));
+    article->marks.everyone = 1;
+    CHECK(test, knowhow_seen_test_whom_is("Required for everyone, the bar"));
+    article->marks.everyone = 0;
+    article->marks.roles = 0;
+    article->marks.reader_count = 1;
+    article->marks.readers[0] = KNOWHOW_WORLD_OWNER;
+    CHECK(test, !knowhow_seen_test_whom_is("Required for"));
+    article->marks.readers[0] = KNOWHOW_WORLD_STAFF;
+    CHECK(test, knowhow_seen_test_whom_is("Required for you"));
 }
 
 static void knowhow_seen_test_notes_stand_where_they_belong(ctest_t *test) {
@@ -243,6 +271,7 @@ static void knowhow_seen_test_notes_stand_where_they_belong(ctest_t *test) {
 }
 
 CTEST_SUITE("knowhow_keep_seen",
+            {"who_must_read_is_a_note", knowhow_seen_test_who_must_read_is_a_note},
             {"must_read", knowhow_seen_test_must_read},
             {"notes_stand_where_they_belong", knowhow_seen_test_notes_stand_where_they_belong},
             {"capacity_and_refusals", knowhow_seen_test_capacity_and_refusals},

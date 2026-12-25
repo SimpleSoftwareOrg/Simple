@@ -12,7 +12,7 @@
   "settings": [],
   "sources": [{"name": "drink", "read": "pos.product", "arguments": {"product": {"param": "thing"}}, "rows": 1},
     {"name": "recipe", "read": "recipes.get", "arguments": {"product": {"param": "thing"}}, "rows": 1, "also": ["id", "parts/id"]}],
-  "weight": [20, 2816, 25],
+  "weight": [25, 2944, 35],
   "document": [
     {"id": "root", "component": "Column", "children": ["lost", "drink", "bare", "recipe"]},
     {"id": "lost", "component": "Column", "children": {"path": "/drink/none", "componentId": "lost_words"}},
@@ -31,8 +31,10 @@
     {"id": "recipe_notes", "component": "Column", "children": {"path": "notes", "componentId": "recipe_note"}},
     {"id": "recipe_note", "component": "Text", "juiVerbatim": true, "text": {"@path": "words"}},
     {"id": "parts", "component": "Column", "children": {"path": "parts", "componentId": "part"}},
-    {"id": "part", "component": "Button", "child": "part_words", "action": {"event": {"name": "_go", "context": {"to": {"@path": "open"}}}}},
-    {"id": "part_words", "component": "Text", "juiVerbatim": true,
-     "text": {"@call": "formatString", "args": {"value": "${amount} ${name}"}}}
+    {"id": "part", "component": "Button", "child": "part_line", "action": {"event": {"name": "_go", "context": {"to": {"@path": "open"}}}}},
+    {"id": "part_line", "component": "Row", "align": "center", "children": ["part_words", "part_go"]},
+    {"id": "part_words", "component": "Text", "juiVerbatim": true, "weight": 1,
+     "text": {"@call": "formatString", "args": {"value": "${amount} ${name}"}}},
+    {"id": "part_go", "component": "Icon", "name": "arrowForward"}
   ]
 }

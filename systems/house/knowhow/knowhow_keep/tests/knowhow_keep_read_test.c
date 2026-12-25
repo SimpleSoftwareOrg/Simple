@@ -152,12 +152,12 @@ static void knowhow_read_test_no_staff_names_for_owner(ctest_t *test) {
     knowhow_world_add_receipt(&page_world_full, 301, 1, KNOWHOW_WORLD_STAFF);
     read = knowhow_world_read(&page_world_full, KNOWHOW_WORLD_OWNER, 301, 10);
     CHECK(test, knowhow_keep_article_collect(&read, page_buf_one, sizeof page_buf_one, &bytes));
-    CHECK(test, knowhow_world_open_clean(&knowhow_columns_page_table, page_buf_one, bytes, &data));
+    CHECK(test, knowhow_world_open_clean(&knowhow_keep_page_table, page_buf_one, bytes, &data));
     CHECK(test, !knowhow_world_contains(page_buf_one, bytes, "ZQ-WRITER-OLGA"));
     CHECK(test, !knowhow_world_contains(page_buf_one, bytes, "ZQ-CHECKER-MARK"));
     CHECK(test, !knowhow_world_contains(page_buf_one, bytes, "ZQ-READER-SAM"));
     CHECK(test, knowhow_keep_list_collect(&read, page_buf_two, sizeof page_buf_two, &bytes));
-    CHECK(test, knowhow_world_open_clean(&knowhow_columns_page_table, page_buf_two, bytes, &data));
+    CHECK(test, knowhow_world_open_clean(&knowhow_keep_page_table, page_buf_two, bytes, &data));
     CHECK(test, !knowhow_world_contains(page_buf_two, bytes, "ZQ-WRITER-OLGA"));
 }
 
@@ -199,7 +199,7 @@ static void knowhow_read_test_walk_41_in_7s(ctest_t *test) {
         core_str_t last;
         read.before = before;
         CHECK(test, knowhow_keep_list_collect(&read, page_buf_one, sizeof page_buf_one, &bytes));
-        CHECK(test, knowhow_world_open_clean(&knowhow_columns_page_table, page_buf_one, bytes, &page_test_data));
+        CHECK(test, knowhow_world_open_clean(&knowhow_keep_page_table, page_buf_one, bytes, &page_test_data));
         CHECK_EQ_U64(test, rows_data_rest(&page_test_data, (rows_place){0, bytes}, KNOWHOW_COLUMNS_SHAPE_PAGE),
                      wants_rest[step]);
         last = knowhow_read_test_mark_seen(test, &page_test_data, seen);
@@ -218,7 +218,7 @@ static void knowhow_read_test_change_and_archive(ctest_t *test) {
     page_world_full.book.articles[40].marks.archived = 1;
     read = knowhow_world_read(&page_world_full, KNOWHOW_WORLD_STAFF, 0, 3);
     CHECK(test, knowhow_keep_list_collect(&read, page_buf_one, sizeof page_buf_one, &bytes));
-    CHECK(test, knowhow_world_open_clean(&knowhow_columns_page_table, page_buf_one, bytes, &data));
+    CHECK(test, knowhow_world_open_clean(&knowhow_keep_page_table, page_buf_one, bytes, &data));
     CHECK_EQ_U64(test, rows_data_rest(&data, (rows_place){0, bytes}, KNOWHOW_COLUMNS_SHAPE_PAGE), 37);
     CHECK(test, rows_data_next(&data, &place) && knowhow_world_cell_is(&data, place, "id", "1"));
     CHECK(test, rows_data_next(&data, &place) && knowhow_world_cell_is(&data, place, "id", "40"));

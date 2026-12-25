@@ -8,6 +8,7 @@
 #include "apps/club/face/face_bar_words.h"
 #include "apps/club/face/face_blocks.h"
 #include "apps/club/face/face_day_words.h"
+#include "apps/club/face/face_knowhow_words.h"
 #include "apps/club/face/face_states.h"
 #include "apps/club/face/pages.h"
 #include "apps/club/face/screens_blocks.h"
@@ -50,8 +51,15 @@ static bool plan_named(const char *name, const char *wanted) {
     return strcmp(name, wanted) == 0;
 }
 
+static const pageblocks_words *plan_know_words_of(const char *block) {
+    if (plan_named(block, "articles")) return face_words_articles;
+    if (plan_named(block, "must_read")) return face_words_must_read;
+    return plan_named(block, "article") ? face_words_article : NULL;
+}
+
 static const pageblocks_words *plan_words_of(const char *block) {
-    if (plan_named(block, "links")) return NULL;
+    const pageblocks_words *know = plan_know_words_of(block);
+    if (know != NULL || plan_named(block, "links")) return know;
     if (plan_named(block, "categories")) return face_words_categories;
     if (plan_named(block, "products")) return face_words_products;
     if (plan_named(block, "product")) return face_words_product;

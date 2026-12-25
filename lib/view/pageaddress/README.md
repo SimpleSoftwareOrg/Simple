@@ -30,6 +30,7 @@ Values are slices of the text given to `pageaddress_read`.
 | `{place}` | 0 to 9999, no leading zero |
 | `{form}` | 32 of `0-9a-f` |
 | `{field}` | `{name}`, or `{name}.{number}` |
+| `{line}` | `{number}`, or `{number}.{number}`: a text, or a text from one of its lines on |
 
 When two rows match, the one with a fixed word where the other has a placeholder wins (the first such place decides).
 

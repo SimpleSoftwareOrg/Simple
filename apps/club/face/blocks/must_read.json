@@ -1,0 +1,30 @@
+{
+  "name": "must_read",
+  "title": "Please read",
+  "says": "What you must read and have not confirmed yet.",
+  "family": "bar",
+  "need": ["own"],
+  "pages": ["knowhow"],
+  "needs_place": "",
+  "self_titled": false,
+  "quiet": true,
+  "icon": "warning",
+  "settings": [],
+  "sources": [{"name": "unread", "read": "knowhow.list", "arguments": {"to_read": 1}, "also": ["id"]}],
+  "weight": [15, 1856, 30],
+  "document": [
+    {"id": "root", "component": "Column", "children": ["calm", "unread", "foot"]},
+    {"id": "calm", "component": "Column", "children": {"path": "/unread/none", "componentId": "calm_words"}},
+    {"id": "calm_words", "component": "Text", "juiVerbatim": true, "text": {"@path": "text"}},
+    {"id": "unread", "component": "Column", "children": {"path": "/unread/rows", "componentId": "article"}},
+    {"id": "article", "component": "Button", "child": "article_line", "action": {"event": {"name": "_go", "context": {"to": {"@path": "open"}}}}},
+    {"id": "article_line", "component": "Row", "align": "center", "children": ["article_what", "article_go"]},
+    {"id": "article_what", "component": "Column", "children": ["article_title", "article_tags", "notes"], "weight": 1},
+    {"id": "article_title", "component": "Text", "juiVerbatim": true, "text": {"@path": "title"}},
+    {"id": "article_tags", "component": "Text", "juiVerbatim": true, "variant": "caption", "text": {"@path": "tags"}},
+    {"id": "notes", "component": "Column", "children": {"path": "notes", "componentId": "note"}},
+    {"id": "note", "component": "Text", "juiVerbatim": true, "variant": "caption", "text": {"@path": "words"}},
+    {"id": "article_go", "component": "Icon", "name": "arrowForward"},
+    {"id": "foot", "component": "Text", "variant": "caption", "text": "An article stays here until you tell Claude that you have read it."}
+  ]
+}

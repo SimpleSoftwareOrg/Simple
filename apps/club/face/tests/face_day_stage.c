@@ -192,7 +192,20 @@ void face_day_stage_cancel(uint32_t event) {
     stage_one.calendar.events[event].core.status = VIEW_SHIFTS_CANCELLED;
 }
 
+static const void *stage_know_place(const face_day_stage *stage, const char *name, size_t *bytes) {
+    *bytes = sizeof(house_roles_book);
+    if (strcmp(name, "house.roles") == 0) return stage->roles;
+    *bytes = sizeof(knowhow_book);
+    if (strcmp(name, "knowhow.book") == 0) return stage->articles;
+    *bytes = sizeof(knowhow_text);
+    if (strcmp(name, "knowhow.text") == 0) return stage->article_text;
+    *bytes = sizeof(knowhow_receipts);
+    return strcmp(name, "knowhow.receipts") == 0 ? stage->receipts : NULL;
+}
+
 static const void *stage_place(const face_day_stage *stage, const char *name, size_t *bytes) {
+    const void *know = stage_know_place(stage, name, bytes);
+    if (know != NULL) return know;
     *bytes = sizeof stage->calendar;
     if (strcmp(name, "venue.calendar") == 0) return &stage->calendar;
     *bytes = sizeof stage->content;

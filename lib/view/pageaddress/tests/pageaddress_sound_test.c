@@ -5,12 +5,12 @@
 #include "ctest/ctest.h"
 #include "lib/view/pageaddress/tests/kit.h"
 
-enum { KINDS = 11, SAMPLES = 12, MANY = 129 };
+enum { KINDS = 12, SAMPLES = 13, MANY = 129 };
 
 static const char *const kinds[KINDS] = {"{night}", "{month}", "{number}", "{id}", "{name}", "{own}", "{till}", "{eik}", "{place}",
-                                         "{form}", "{field}"};
+                                         "{form}", "{field}", "{line}"};
 static const char *const samples[SAMPLES] = {"2026-12-26", "2026-12", "7", "0", "0f8a1b2c-3d4e-4f60-8a9b-0123456789ab", "abc", "_a",
-                                             "new-1", "123456789", "0123456789abcdef0123456789abcdef", "abc.1", "a__b"};
+                                             "new-1", "123456789", "0123456789abcdef0123456789abcdef", "abc.1", "a__b", "105.17"};
 
 static pageaddress_row address_plain(const char *name, const char *pattern) {
     return (pageaddress_row){name, pattern, NULL, "t", "h", 0, 0};

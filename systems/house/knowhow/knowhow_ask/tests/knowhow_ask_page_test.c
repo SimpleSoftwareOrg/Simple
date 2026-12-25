@@ -51,7 +51,7 @@ static uint32_t both_page_ids(uint32_t person, bool to_read, uint32_t *ids) {
     rows_data data;
     uint32_t bytes = 0;
     if (!knowhow_keep_list_collect(&read, both_place, sizeof both_place, &bytes)) return UINT32_MAX;
-    if (!rows_data_open(&data, both_place, bytes, &knowhow_columns_page_table)) return UINT32_MAX;
+    if (!rows_data_open(&data, both_place, bytes, &knowhow_keep_page_table)) return UINT32_MAX;
     return knowhow_ask_dkit_page_ids(&data, ids, BOTH_IDS);
 }
 
@@ -123,7 +123,58 @@ static void both_test_an_unknown_person(ctest_t *test) {
     both_check_person(test, BOTH_NOBODY, UINT32_MAX, UINT32_MAX);
 }
 
+static bool both_page_says(uint32_t person, uint32_t article, const char *words) {
+    knowhow_keep_read read = both_read(person, article, false);
+    uint32_t bytes = 0;
+    size_t wanted = strlen(words);
+    if (!knowhow_keep_article_collect(&read, both_place, sizeof both_place, &bytes)) return false;
+    for (uint32_t index = 0; index + wanted <= bytes; index++) {
+        if (memcmp(both_place + index, words, wanted) == 0) return true;
+    }
+    return false;
+}
+
+static bool both_page_asks(uint32_t article, uint32_t version) {
+    char words[BOTH_ROOM];
+    (void)snprintf(words, sizeof words, "Must read. When you have read it, tell Claude: I have read know-how article %u, version %u.", article, version);
+    return both_page_says(BENCH_STAFF, article, words);
+}
+
+static bool both_confirm(uint32_t article, uint32_t version) {
+    char wanted[BOTH_ROOM];
+    (void)snprintf(both_asked, sizeof both_asked, "{\"article\":%u,\"version\":%u}", article, version);
+    (void)snprintf(wanted, sizeof wanted, "Article %u, version %u, is marked read by you.\n", article, version);
+    return bench_done_is(KNOWHOW_TOOL_READ, BENCH_STAFF, both_asked, wanted);
+}
+
+static void both_test_what_the_page_asks_to_say_confirms_the_reading(ctest_t *test) {
+    uint32_t ids[BOTH_IDS] = {0};
+    CHECK(test, both_seed());
+    uint32_t article = both_articles[1];
+    uint32_t before = both_page_ids(BENCH_STAFF, true, ids);
+    CHECK(test, both_page_asks(article, 1) && both_holds(ids, before, article));
+    CHECK(test, both_confirm(article, 1));
+    CHECK(test, !both_page_says(BENCH_STAFF, article, "Must read"));
+    CHECK_EQ_U64(test, both_page_ids(BENCH_STAFF, true, ids), before - 1);
+    CHECK(test, !both_holds(ids, before - 1, article));
+}
+
+static void both_test_a_new_version_asks_again_and_the_old_one_no_longer_counts(ctest_t *test) {
+    bool is_error = false;
+    CHECK(test, both_seed());
+    uint32_t article = both_articles[2];
+    CHECK(test, !both_page_says(BENCH_STAFF, article, "Must read"));
+    (void)snprintf(both_asked, sizeof both_asked, "{\"article\":%u,\"body\":\"Other words\"}", article);
+    CHECK_EQ_U64(test, bench_change(KNOWHOW_TOOL_UPDATE, both_asked), 2);
+    CHECK(test, both_page_asks(article, 2) && !both_page_asks(article, 1));
+    (void)snprintf(both_asked, sizeof both_asked, "{\"article\":%u,\"version\":1}", article);
+    CHECK(test, bench_ask_as(KNOWHOW_TOOL_READ, BENCH_STAFF, both_asked) == EVTEST_OK && bench_reply(&is_error) != NULL && is_error);
+    CHECK(test, both_page_asks(article, 2));
+}
+
 CTEST_SUITE("knowhow_ask_page",
+            {"what_the_page_asks_to_say_confirms_the_reading", both_test_what_the_page_asks_to_say_confirms_the_reading},
+            {"a_new_version_asks_again_and_the_old_one_no_longer_counts", both_test_a_new_version_asks_again_and_the_old_one_no_longer_counts},
             {"an_owner", both_test_an_owner},
             {"staff", both_test_staff},
             {"a_removed_person", both_test_a_removed_person},

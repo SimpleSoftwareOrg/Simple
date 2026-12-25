@@ -24,7 +24,28 @@ enum {
     KNOWHOW_COLUMNS_SHAPE_PAGE = 9,
     KNOWHOW_COLUMNS_SHAPE_PAGE_NOTE = 10,
     KNOWHOW_COLUMNS_SHAPE_PAGE_LINE = 11,
-    KNOWHOW_COLUMNS_SHAPE_PAGE_LINK = 12
+    KNOWHOW_COLUMNS_SHAPE_PAGE_LINK = 12,
+    KNOWHOW_COLUMNS_SHAPE_PAGE_WAY = 13
+};
+
+enum {
+    KNOWHOW_COLUMNS_KEY_ID = 1,
+    KNOWHOW_COLUMNS_KEY_OPEN = 2,
+    KNOWHOW_COLUMNS_KEY_TITLE = 3,
+    KNOWHOW_COLUMNS_KEY_TAGS = 4,
+    KNOWHOW_COLUMNS_KEY_ACCESS = 5,
+    KNOWHOW_COLUMNS_KEY_CHANGED = 6,
+    KNOWHOW_COLUMNS_KEY_BY = 7,
+    KNOWHOW_COLUMNS_KEY_VERSION = 8,
+    KNOWHOW_COLUMNS_KEY_CHECK = 9,
+    KNOWHOW_COLUMNS_KEY_READ = 10,
+    KNOWHOW_COLUMNS_KEY_FOR_WHOM = 11
+};
+
+enum {
+    KNOWHOW_COLUMNS_KEY_WORDS = 2,
+    KNOWHOW_COLUMNS_KEY_LINK_STATE = 4,
+    KNOWHOW_COLUMNS_KEY_LINK_STATE_WORDS = 5
 };
 
 enum {
@@ -237,6 +258,5 @@ void knowhow_columns_put_restored_line(rows *builder, uint32_t article, uint32_t
 extern const rows_table knowhow_columns_list_table;
 extern const rows_table knowhow_columns_found_table;
 extern const rows_table knowhow_columns_get_table;
-extern const rows_table knowhow_columns_page_table;
 
 #endif

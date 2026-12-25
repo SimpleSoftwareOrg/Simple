@@ -1,5 +1,6 @@
 #include <stdbool.h>
 #include <stdint.h>
+#include <stdio.h>
 #include <string.h>
 
 #include "apps/club/app/club_app.h"
@@ -14,7 +15,7 @@
 #include "ctest/ctest.h"
 #include "lib/drv/pageserve/pageserve.h"
 
-enum { BAR_READS = 8, BAR_PLACE_BYTES = 65488, BAR_ARENA_BYTES = 4096, BAR_STEPS = 256 };
+enum { BAR_READS = 10, BAR_PLACE_BYTES = 65488, BAR_ARENA_BYTES = 4096, BAR_STEPS = 256, BAR_ARTICLE_BYTES = 40 };
 
 typedef struct bar_read {
     const face_look *look;
@@ -22,6 +23,7 @@ typedef struct bar_read {
     const char *says;
 } bar_read;
 
+static char bar_article[BAR_ARTICLE_BYTES];
 static const bar_read bar_reads[BAR_READS] = {{&club_look_calendar_upcoming, "{}", "Velvet Saturday"},
                                               {&club_look_calendar_night, "{\"night\":\"2027-01-17\"}", "Slow Music"},
                                               {&club_look_shifts_mine, "{}", ""},
@@ -29,7 +31,9 @@ static const bar_read bar_reads[BAR_READS] = {{&club_look_calendar_upcoming, "{}
                                               {&club_look_pos_list_products, "{\"category\":\"10\"}", "Paper Moon"},
                                               {&club_look_pos_product, "{\"product\":\"101\"}", "Paper Moon"},
                                               {&club_look_pos_check_changes, "{}", "Amber Ale"},
-                                              {&club_look_recipes_get, "{\"product\":\"101\"}", "House gin"}};
+                                              {&club_look_recipes_get, "{\"product\":\"101\"}", "House gin"},
+                                              {&club_look_knowhow_list, "{}", "Closing the bar"},
+                                              {&club_look_knowhow_get, bar_article, "Wipe the counter."}};
 static uint32_t bar_asked;
 static uint32_t bar_steps;
 static uint32_t bar_missing;
@@ -54,6 +58,14 @@ static const void *bar_state(void *context, const char *name, size_t bytes) {
 static bool bar_club(void) {
     return till_kit_club("PAGE_BLOCKS=on\n") &&
            keys_kit_call("caller01", "pos", "\"action\":\"update_product\",\"product_id\":\"104\",\"price_cents\":1234");
+}
+
+static bool bar_article_written(void) {
+    if (!keys_kit_call("caller01", "knowhow", "\"action\":\"create\",\"title\":\"Closing the bar\",\"body\":\"Wipe the counter.\"")) return false;
+    const knowhow_book *book = clubd_page_state(&clubd_kit_sim.memory, "knowhow.book", sizeof(knowhow_book));
+    if (book == NULL || book->count != 1) return false;
+    (void)snprintf(bar_article, sizeof bar_article, "{\"article\":\"%u\"}", (unsigned)book->articles[0].article);
+    return true;
 }
 
 static bool bar_collected(const bar_read *read) {
@@ -90,7 +102,7 @@ static bool bar_sound(const bar_read *read) {
 }
 
 static void t_every_read_of_every_block_finds_the_states_it_names(ctest_t *test) {
-    CHECK(test, bar_club());
+    CHECK(test, bar_club() && bar_article_written());
     for (uint32_t block = 0; block < FACE_BLOCKS_1; block++) {
         for (uint32_t place = 0; place < face_blocks_1[block].source_count; place++) {
             const face_look *look = face_blocks_1[block].sources[place].look;
@@ -108,6 +120,8 @@ static void t_a_page_counts_the_systems_its_blocks_read(ctest_t *test) {
     CHECK_EQ_U64(test, clubd_plan_homes("bar"), menu);
     CHECK_EQ_U64(test, clubd_plan_homes("group"), menu);
     CHECK_EQ_U64(test, clubd_plan_homes("product"), menu | UINT32_C(1) << CLUB_TRADE);
+    CHECK_EQ_U64(test, clubd_plan_homes("knowhow"), venue | UINT32_C(1) << CLUB_HOUSE);
+    CHECK_EQ_U64(test, clubd_plan_homes("article"), venue | UINT32_C(1) << CLUB_HOUSE);
     CHECK_EQ_U64(test, clubd_plan_homes_at(core_str_from_cstr("/night/2027-01-17")), venue);
     CHECK_EQ_U64(test, clubd_plan_homes_at(core_str_from_cstr("/no/such/page")), venue);
 }

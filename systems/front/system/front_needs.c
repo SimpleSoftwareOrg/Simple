@@ -24,7 +24,7 @@
 #include "systems/front/system/front_needs_sync.h"
 #include "systems/venue/people/catalog/people_areas.h"
 
-enum { FRONT_NEED_FAMILIES = 22, FRONT_NEED_ARGUMENTS = 16, FRONT_NEED_VIEWER = 1 };
+enum { FRONT_NEED_FAMILIES = 22, FRONT_NEED_ARGUMENTS = 18, FRONT_NEED_VIEWER = 1 };
 
 static const may_need *const front_need_parts[FRONT_NEED_FAMILIES] = {
     front_needs_calendar,
@@ -143,6 +143,8 @@ static const may_argument_row front_need_arguments[FRONT_NEED_ARGUMENTS] = {
     {.action = "pos.list_products", .argument = "category"},
     {.action = "pos.product", .argument = "product"},
     {.action = "recipes.get", .argument = "product"},
+    {.action = "knowhow.list", .argument = "to_read"},
+    {.action = "knowhow.get", .argument = "article"},
 };
 
 const char *const front_page_reads[FRONT_PAGE_READS] = {"calendar.night", "pos.product"};

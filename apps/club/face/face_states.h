@@ -5,7 +5,7 @@
 
 #include "lib/view/face/face.h"
 
-enum { FACE_STATES = 3 };
+enum { FACE_STATES = 4 };
 
 uint32_t face_states_of(const face_look *look, const char *const **names);
 
