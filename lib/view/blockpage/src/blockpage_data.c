@@ -1,4 +1,5 @@
 #include "lib/view/blockpage/src/blockpage_internal.h"
+#include "lib/view/pageaddress/pageaddress.h"
 
 enum { DATA_ROW_DRAWN = 5 };
 
@@ -29,7 +30,7 @@ static bool data_goes_on(const blockpage_work *work, uint32_t source, core_str_t
     core_str_t name = work->block->doc->sources[source].name;
     bool end = (work->block->ends_here >> source & 1) != 0 && json_len(work->block->sources[source].rows) <= work->feed.rows[source];
     bool named = data_first(work, source) || name.len <= BLOCKPAGE_SOURCE_BYTES;
-    return work->build->page.next_answered && last.len > 0 && !end && named;
+    return work->build->page.next_answered && pageaddress_row_id_fits(last) && !end && named;
 }
 
 static void data_head(blockpage_work *work, uint32_t source) {
