@@ -53,7 +53,7 @@ static const pagelook_words clubd_page_sources[] = {
     {.source = "next", .name = "Your next shift", .area = "the shifts", .calm = "No shift is known for you."},
     {.source = "tonight", .name = "Tonight", .area = "the calendar", .calm = "No night is planned for tonight.",
      .one = "night", .many = "nights"},
-    {.source = "nights", .name = "The coming nights", .area = "the calendar", .calm = "No nights are planned yet.",
+    {.source = "nights", .name = "The coming nights", .area = "the calendar", .calm = "No later nights are planned yet.",
      .one = "night", .many = "nights"},
     {.source = "shifts", .name = "Your shifts", .area = "the shifts", .calm = "New shifts stand here as soon as they are entered.",
      .one = "shift", .many = "shifts"},

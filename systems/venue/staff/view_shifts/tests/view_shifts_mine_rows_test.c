@@ -164,6 +164,20 @@ static void t_a_shift_of_this_evening_is_tonight(ctest_t *test) {
     CHECK(test, strstr(mine_written(), "\"day_words\":\"Tomorrow, Fri 4 Dec\"") != NULL);
 }
 
+static void t_a_shift_has_the_day_of_its_night_until_it_ends(ctest_t *test) {
+    vb_event_spec night = {VB_LOUNGE, "2026-12-04", 22, 0, 660, "Long night", NULL, 1};
+    vb_event_spec brunch = {VB_LOUNGE, "2026-12-04", 11, 0, 240, "Brunch", NULL, 1};
+    vb_row_spec door = {VB_LOUNGE, VB_DOOR, 1, STAFF_ROW_ADDED, VB_SAM};
+    CHECK(test, vb_scene() && view_shifts_vb_event(&night) && vb_row(&door) && vb_publish());
+    CHECK(test, mine_collect_at(VB_SAM, vb_local("2026-12-05", 8, 59)));
+    CHECK(test, strstr(mine_written(), "\"day_words\":\"Tonight, Fri 4 Dec\"") != NULL);
+    CHECK(test, vb_scene() && view_shifts_vb_event(&brunch) && vb_row(&door) && vb_publish());
+    CHECK(test, mine_collect_at(VB_SAM, vb_local("2026-12-03", 18, 0)));
+    CHECK(test, strstr(mine_written(), "\"day_words\":\"Tomorrow, Fri 4 Dec\"") != NULL);
+    CHECK(test, mine_collect_at(VB_SAM, vb_local("2026-12-04", 7, 0)));
+    CHECK(test, strstr(mine_written(), "\"day_words\":\"Today, Fri 4 Dec\"") != NULL);
+}
+
 static bool mine_column_is_safe(const char *name) {
     return strstr(name, "pay") == NULL && strstr(name, "note") == NULL && strstr(name, "money") == NULL;
 }
@@ -229,6 +243,7 @@ CTEST_SUITE("view_shifts_mine_rows", {"the_text_of_my_shifts_is_unchanged", t_th
             {"the_text_of_a_full_book_is_unchanged", t_the_text_of_a_full_book_is_unchanged},
             {"my_shifts_gives_named_columns", t_my_shifts_gives_named_columns},
             {"a_shift_of_this_evening_is_tonight", t_a_shift_of_this_evening_is_tonight},
+            {"a_shift_has_the_day_of_its_night_until_it_ends", t_a_shift_has_the_day_of_its_night_until_it_ends},
             {"neither_pay_nor_a_note_reaches_a_column", t_neither_pay_nor_a_note_reaches_a_column},
             {"a_person_sees_only_their_own_rows", t_a_person_sees_only_their_own_rows},
             {"a_full_book_is_collected_and_measured", t_a_full_book_is_collected_and_measured})

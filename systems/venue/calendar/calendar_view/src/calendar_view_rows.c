@@ -2,7 +2,6 @@
 #include <stdint.h>
 
 #include "lib/base/core/buf.h"
-#include "lib/fmt/eutime/eutime.h"
 #include "systems/venue/calendar/calendar_view/src/calendar_view_glue.h"
 
 enum { UPCOMING_TEXT_BYTES = 40, UPCOMING_COLUMNS = 3 };
@@ -18,21 +17,25 @@ const rows_table calendar_view_upcoming_table = {.columns = calendar_view_upcomi
                                                  .shape = CALENDAR_VIEW_SHAPE_UPCOMING,
                                                  .column_count = UPCOMING_COLUMNS};
 
-static void calendar_view_data_day(rows *builder, int64_t now_utc, int64_t start_utc) {
+static words_span calendar_view_span(const venue_calendar_entry *entry) {
+    return (words_span){.start_utc = entry->core.start_utc, .end_utc = entry->core.end_utc};
+}
+
+static void calendar_view_data_day(rows *builder, int64_t now_utc, words_span span) {
     char place[UPCOMING_TEXT_BYTES];
     char day[WORDS_DAY_BYTES];
     char clock[WORDS_CLOCK_BYTES];
     core_buf_t words;
-    int32_t night = eutime_night(start_utc, VENUE_CALENDAR_UTC_OFFSET_S);
-    const char *near = words_near_start(start_utc, now_utc, VENUE_CALENDAR_UTC_OFFSET_S);
+    int32_t first = words_shown_day(span.start_utc, VENUE_CALENDAR_UTC_OFFSET_S);
+    const char *near = words_near_span(span, now_utc, VENUE_CALENDAR_UTC_OFFSET_S);
     (void)core_buf_init(&words, place, sizeof place);
     if (near == NULL) {
-        core_buf_put_str(&words, (core_str_t){day, words_day_text(night, day, sizeof day)});
+        core_buf_put_str(&words, (core_str_t){day, words_day_text(first, day, sizeof day)});
     } else {
         core_buf_put_str(&words, core_str_from_cstr(near));
     }
     core_buf_put_str(&words, core_str_from_cstr(", "));
-    core_buf_put_str(&words, (core_str_t){clock, words_clock_text(start_utc, VENUE_CALENDAR_UTC_OFFSET_S, clock, sizeof clock)});
+    core_buf_put_str(&words, (core_str_t){clock, words_clock_text(span.start_utc, VENUE_CALENDAR_UTC_OFFSET_S, clock, sizeof clock)});
     rows_text_data(builder, CALENDAR_VIEW_KEY_DAY_WORDS, core_buf_str(&words));
 }
 
@@ -43,12 +46,15 @@ static void calendar_view_put_upcoming_row(rows *builder, int64_t now_utc, const
     size_t length = words_uuid_text(entry->core.event_id, uuid, sizeof uuid);
     rows_text_data(builder, CALENDAR_VIEW_KEY_EVENT, (core_str_t){uuid, length});
     rows_text_data(builder, CALENDAR_VIEW_KEY_TITLE, name.len == 0 ? core_str_from_cstr("(no name)") : name);
-    calendar_view_data_day(builder, now_utc, entry->core.start_utc);
+    calendar_view_data_day(builder, now_utc, calendar_view_span(entry));
 }
 
 static bool calendar_view_day_asked(const calendar_view_upcoming_read *read, const venue_calendar_entry *entry) {
-    bool this_day = eutime_night(entry->core.start_utc, VENUE_CALENDAR_UTC_OFFSET_S) == words_shown_day(read->now_utc, VENUE_CALENDAR_UTC_OFFSET_S);
-    return read->days == CALENDAR_VIEW_EVERY_DAY || this_day == (read->days == CALENDAR_VIEW_THIS_DAY);
+    words_span span = calendar_view_span(entry);
+    int32_t shown = words_shown_day(read->now_utc, VENUE_CALENDAR_UTC_OFFSET_S);
+    bool this_day = words_span_day(span, read->now_utc, VENUE_CALENDAR_UTC_OFFSET_S) == shown;
+    if (read->days == CALENDAR_VIEW_EVERY_DAY) return true;
+    return span.end_utc > read->now_utc && this_day == (read->days == CALENDAR_VIEW_THIS_DAY);
 }
 
 static void calendar_view_fill_upcoming_rows(rows *builder, const void *asked) {

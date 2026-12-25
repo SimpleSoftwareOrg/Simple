@@ -2,7 +2,6 @@
 #include <stdint.h>
 
 #include "lib/base/core/buf.h"
-#include "lib/fmt/eutime/eutime.h"
 #include "systems/venue/staff/view_shifts/src/view_shifts_glue.h"
 
 enum { MINE_TEXT_BYTES = 128, MINE_COLUMNS = 5 };
@@ -47,14 +46,15 @@ static void view_shifts_data_day(rows *builder, const view_shifts_subject *subje
     char place[MINE_TEXT_BYTES];
     char day[WORDS_DAY_BYTES];
     core_buf_t words;
-    int32_t night = eutime_night(event->start_utc, VENUE_CALENDAR_UTC_OFFSET_S);
-    const char *near = words_near_start(event->start_utc, subject->now_utc, VENUE_CALENDAR_UTC_OFFSET_S);
+    words_span span = {.start_utc = event->start_utc, .end_utc = event->end_utc};
+    int32_t first = words_shown_day(span.start_utc, VENUE_CALENDAR_UTC_OFFSET_S);
+    const char *near = words_near_span(span, subject->now_utc, VENUE_CALENDAR_UTC_OFFSET_S);
     (void)core_buf_init(&words, place, sizeof place);
     if (near != NULL) {
         core_buf_put_str(&words, core_str_from_cstr(near));
         core_buf_put_str(&words, core_str_from_cstr(", "));
     }
-    core_buf_put_str(&words, (core_str_t){day, words_day_text(night, day, sizeof day)});
+    core_buf_put_str(&words, (core_str_t){day, words_day_text(first, day, sizeof day)});
     view_shifts_data(builder, VIEW_SHIFTS_KEY_DAY_WORDS, &words);
 }
 

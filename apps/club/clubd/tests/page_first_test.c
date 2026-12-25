@@ -251,10 +251,21 @@ static void t_an_address_without_a_page_has_the_calm_sentence(ctest_t *test) {
 static void t_an_empty_club_has_calm_words(ctest_t *test) {
     CHECK(test, page_kit_start("PAGE_NOTE=Practice: nothing here is real.\n"));
     CHECK_EQ_U64(test, page_kit_get(page_kit_first, "page02"), 200);
-    CHECK(test, page_kit_says("No shift is known for you.") && page_kit_says("No nights are planned yet."));
+    CHECK(test, page_kit_says("No shift is known for you.") && page_kit_says("No later nights are planned yet."));
     CHECK(test, page_kit_says("Practice: nothing here is real."));
     CHECK_EQ_U64(test, page_kit_get(page_kit_first, "page09"), 200);
     CHECK(test, !page_kit_says("Practice") && page_kit_says(NOTE_UNKNOWN));
+}
+
+static void t_below_tonight_alone_no_later_nights_are_planned(ctest_t *test) {
+    static const char *const nights[] = {"Night A"};
+    CHECK(test, page_kit_start(""));
+    keys_kit_sent.nights = nights;
+    keys_kit_sent.events = 1;
+    CHECK(test, keys_kit_call("caller01", "sync", "\"action\":\"run\"") && hostsim_run_for(&clubd_kit_sim, 30000) == HOSTSIM_RUNNING);
+    CHECK_EQ_U64(test, page_kit_get(page_kit_first, "page02"), 200);
+    CHECK(test, page_kit_says("Night A") && !page_kit_says("No night is planned for tonight."));
+    CHECK(test, page_kit_says("No later nights are planned yet.") && !page_kit_says("No nights are planned yet."));
 }
 
 static void t_a_club_without_an_owner_opens_no_port(ctest_t *test) {
@@ -404,6 +415,7 @@ CTEST_SUITE("clubd_page_first",
             {"the_pages_run_in_the_table_with_hooks_which_the_club_has", t_the_pages_run_in_the_table_with_hooks_which_the_club_has},
             {"an_address_without_a_page_has_the_calm_sentence", t_an_address_without_a_page_has_the_calm_sentence},
             {"an_empty_club_has_calm_words", t_an_empty_club_has_calm_words},
+            {"below_tonight_alone_no_later_nights_are_planned", t_below_tonight_alone_no_later_nights_are_planned},
             {"a_club_without_an_owner_opens_no_port", t_a_club_without_an_owner_opens_no_port},
             {"a_hundred_looks_beside_fifty_calls_change_nothing", t_a_hundred_looks_beside_fifty_calls_change_nothing},
             {"two_hundred_openings_leave_no_place_taken", t_two_hundred_openings_leave_no_place_taken},
