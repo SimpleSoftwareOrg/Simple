@@ -1,0 +1,8 @@
+alarm-1	errors	app web	1700000000000			Web errors rose	value=10/100; limit=5/100; version=12; question=error_share
+alarm-1	errors	app web	1700000600000			Web errors rose	value=12/100; limit=5/100; version=15; question=error_share; top: timeout, refused
+alarm-1	slow	app api	1700001000000			Slow answers	value=8/100; limit=5/100; version=0; question=slow_taps
+alarm-1	brokenquestion	watch errors	1700002000000			Question failed	value=timeout; limit=; version=0; question=watch_health
+alarm-1	silent	source one	1700003000000			Source is silent	value=15 s; limit=10 s; version=3; question=source_silent
+alarm-1	filegrowth	app store	1700004000000			Event file grows fast	value=45 MB/day; limit=30 MB/day; version=18446744073709551615; question=file_growth; see shard 0
+alarm-1	sampler	host a	1700005000000			Sampler share high	value=9%; limit=5%; version=4; question=sampler_share; /run check
+alarm-1	unusedrule	rule alpha	1700006000000			Rule never fired	value=91 days; limit=90 days; version=0; question=unused_rules

@@ -1,0 +1,42 @@
+load("@gate//rules:c.bzl", "c_embed", "c_fuzz", "c_library", "c_test")
+
+c_library(
+    name = "alarmcause",
+    srcs = [
+        "src/alarmcause_key.c",
+        "src/alarmcause_proof.c",
+        "src/alarmcause_read.c",
+    ],
+    headers = ["alarmcause.h"],
+    exported_deps = [
+        "//lib/base/core:core",
+        "//lib/fmt/alarmline:alarmline",
+        "//lib/fmt/nameno:nameno",
+    ],
+    visibility = ["PUBLIC"],
+)
+
+c_embed(name = "alarmcause_good", src = "examples/good.txt", symbol = "alarmcause_good", nul = True)
+
+c_embed(name = "alarmcause_refused", src = "examples/refused.txt", symbol = "alarmcause_refused", nul = True)
+
+c_test(
+    name = "alarmcause_test",
+    srcs = ["tests/alarmcause_test.c"],
+    deps = [
+        ":alarmcause",
+        ":alarmcause_good",
+        ":alarmcause_refused",
+    ],
+)
+
+c_test(name = "alarmcause_zero_test", srcs = ["tests/alarmcause_zero_test.c"], deps = [":alarmcause"])
+
+c_fuzz(
+    name = "alarmcause_fuzz",
+    srcs = ["tests/alarmcause_fuzz.c"],
+    deps = [
+        ":alarmcause",
+        ":alarmcause_good",
+    ],
+)
