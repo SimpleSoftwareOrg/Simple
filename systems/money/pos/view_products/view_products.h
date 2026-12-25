@@ -20,7 +20,10 @@ enum {
     VIEW_PRODUCTS_SHAPE_ONE = 6,
     VIEW_PRODUCTS_SHAPE_PAGE = 7,
     VIEW_PRODUCTS_SHAPE_PAGE_NOTE = 8,
-    VIEW_PRODUCTS_SHAPE_PAGE_WAIT = 9
+    VIEW_PRODUCTS_SHAPE_PAGE_WAIT = 9,
+    VIEW_PRODUCTS_SHAPE_WAITING = 10,
+    VIEW_PRODUCTS_SHAPE_WAITING_ASKED = 11,
+    VIEW_PRODUCTS_SHAPE_WAITING_NOTE = 12
 };
 
 enum {
@@ -82,6 +85,7 @@ extern const rows_table view_products_list_table;
 extern const rows_table view_products_changes_table;
 extern const rows_table view_products_one_table;
 extern const rows_table view_products_page_table;
+extern const rows_table view_products_waiting_table;
 
 typedef struct view_products_read {
     const items_menu *menu;

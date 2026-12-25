@@ -62,7 +62,7 @@ static void t_every_look_of_the_bar_is_sound_and_quiet(ctest_t *test) {
 static void t_the_changes_are_read_for_an_owner_only(ctest_t *test) {
     CHECK(test, bar_begin(INVENTED_SHORT));
     CHECK(test, bar_collect((face_day_ask){.look = &club_look_pos_check_changes, .owner = true}, "{}"));
-    CHECK(test, bar_rows(&view_products_changes_table) > 0);
+    CHECK(test, bar_rows(&view_products_waiting_table) > 0);
     CHECK(test, !bar_collect((face_day_ask){.look = &club_look_pos_check_changes}, "{}") && bar_answer.bytes == 0);
 }
 

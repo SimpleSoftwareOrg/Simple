@@ -256,13 +256,13 @@ static const char face_block_till_changes_document[] =
     "\"changes\",\"component\":\"Column\",\"children\":{\"path\":\"/changes/rows\",\"componentId\":\"change\"}},{\"id\":\"cha"
     "nge\",\"component\":\"Button\",\"child\":\"change_line\",\"action\":{\"event\":{\"name\":\"_go\",\"context\":{\"to\":{\""
     "@path\":\"open\"}}}}},{\"id\":\"change_line\",\"component\":\"Row\",\"align\":\"center\",\"children\":[\"change_what\","
-    "\"change_go\"]},{\"id\":\"change_what\",\"component\":\"Column\",\"weight\":1,\"children\":[\"change_name\",\"change_ask"
-    "ed\",\"change_state\",\"change_why\"]},{\"id\":\"change_name\",\"component\":\"Text\",\"juiVerbatim\":true,\"text\":{\"@"
-    "path\":\"name\"}},{\"id\":\"change_asked\",\"component\":\"Text\",\"juiVerbatim\":true,\"text\":{\"@call\":\"formatStrin"
-    "g\",\"args\":{\"value\":\"${kind}: ${asked}\"}}},{\"id\":\"change_state\",\"component\":\"Text\",\"juiVerbatim\":true,\""
-    "variant\":\"caption\",\"text\":{\"@path\":\"sync_words\"}},{\"id\":\"change_why\",\"component\":\"Text\",\"juiVerbatim\""
-    ":true,\"variant\":\"caption\",\"text\":{\"@path\":\"why\"}},{\"id\":\"change_go\",\"component\":\"Icon\",\"name\":\"arro"
-    "wForward\"}]}";
+    "\"change_go\"]},{\"id\":\"change_what\",\"component\":\"Column\",\"weight\":1,\"children\":[\"change_name\",\"asked\",\""
+    "notes\"]},{\"id\":\"change_name\",\"component\":\"Text\",\"juiVerbatim\":true,\"text\":{\"@path\":\"name\"}},{\"id\":\"a"
+    "sked\",\"component\":\"Column\",\"children\":{\"path\":\"asked\",\"componentId\":\"asked_line\"}},{\"id\":\"asked_line\""
+    ",\"component\":\"Text\",\"juiVerbatim\":true,\"text\":{\"@path\":\"words\"}},{\"id\":\"notes\",\"component\":\"Column\","
+    "\"children\":{\"path\":\"notes\",\"componentId\":\"note\"}},{\"id\":\"note\",\"component\":\"Text\",\"juiVerbatim\":true"
+    ",\"variant\":\"caption\",\"text\":{\"@path\":\"words\"}},{\"id\":\"change_go\",\"component\":\"Icon\",\"name\":\"arrowFo"
+    "rward\"}]}";
 static const char *const face_block_till_changes_changes_also[] = {"id"};
 static const face_source face_block_till_changes_sources[] = {
     {.name = "changes", .look = &club_look_pos_check_changes, .also = face_block_till_changes_changes_also, .also_count = 1},

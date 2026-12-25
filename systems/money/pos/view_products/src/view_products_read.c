@@ -39,9 +39,11 @@ static void view_products_fill_list_read(rows *builder, const void *asked) {
 
 static void view_products_fill_changes_read(rows *builder, const void *asked) {
     const view_products_read *read = asked;
-    view_products_range range = {.menu = read->menu, .ids = read->scratch->keys, .before = read->before, .rows = read->rows};
-    range.count = items_changes(read->menu, read->scratch->keys, POS_CHANGES_CAP);
-    rows_rest(builder, VIEW_PRODUCTS_SHAPE_CHANGE, view_products_data_put_changes(builder, &range));
+    size_t count = items_changes(read->menu, read->scratch->keys, POS_CHANGES_CAP);
+    size_t first = read->before < count ? read->before : count;
+    size_t shown = count - first < read->rows ? count - first : read->rows;
+    for (size_t index = first; index < first + shown; index++) view_products_waits_row(builder, read->menu, read->scratch->keys[index]);
+    rows_rest(builder, VIEW_PRODUCTS_SHAPE_WAITING, count - first - shown);
 }
 
 static void view_products_fill_one_read(rows *builder, const void *asked) {
