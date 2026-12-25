@@ -171,6 +171,24 @@ static void t_a_full_table_takes_no_event_that_is_over_or_of_no_known_time(ctest
     CHECK(test, times_is(roster, 604, SHIFTS_NIGHT_UNKNOWN) && times_known(roster, 2, times_start(2)));
 }
 
+static void t_a_night_is_over_at_the_very_second_of_its_end(ctest_t *test) {
+    shifts_roster *roster = times_full();
+    int64_t second_end = times_start(2) + TIMES_HOURS * BENCH_HOUR;
+    times_set(roster, 601, times_start(601), second_end - 1);
+    CHECK(test, times_known(roster, 601, times_start(601)) && times_is(roster, 1, SHIFTS_NIGHT_OVER));
+    times_set(roster, 602, times_start(602), second_end - 1);
+    CHECK(test, times_is(roster, 602, SHIFTS_NIGHT_UNKNOWN) && times_known(roster, 2, times_start(2)));
+    times_set(roster, 602, times_start(602), second_end);
+    CHECK(test, times_known(roster, 602, times_start(602)) && times_is(roster, 2, SHIFTS_NIGHT_UNKNOWN));
+}
+
+static void t_an_event_that_ends_at_the_second_of_its_record_takes_no_place(ctest_t *test) {
+    shifts_roster *roster = times_full();
+    times_row(roster, 605);
+    times_set(roster, 605, times_start(2), times_start(2) + TIMES_HOURS * BENCH_HOUR);
+    CHECK(test, times_is(roster, 605, SHIFTS_NIGHT_OVER) && times_known(roster, 2, times_start(2)));
+}
+
 static bool times_live(shifts_roster *roster) {
     bool every = true;
     for (uint32_t number = 1; number <= TIMES_MANY; number++) {
@@ -230,6 +248,8 @@ CTEST_SUITE("shifts_times",
     {"the_table_is_full_with_512_events_that_are_not_over", t_the_table_is_full_with_512_events_that_are_not_over},
     {"a_full_table_lets_the_oldest_night_that_is_over_go", t_a_full_table_lets_the_oldest_night_that_is_over_go},
     {"a_full_table_takes_no_event_that_is_over_or_of_no_known_time", t_a_full_table_takes_no_event_that_is_over_or_of_no_known_time},
+    {"a_night_is_over_at_the_very_second_of_its_end", t_a_night_is_over_at_the_very_second_of_its_end},
+    {"an_event_that_ends_at_the_second_of_its_record_takes_no_place", t_an_event_that_ends_at_the_second_of_its_record_takes_no_place},
     {"thousands_of_events_over_the_years_never_fill_the_table", t_thousands_of_events_over_the_years_never_fill_the_table},
     {"a_senseless_calendar_record_costs_the_night_and_no_shift", t_a_calendar_record_that_makes_no_sense_costs_the_night_and_no_shift},
     {"a_question_without_a_place_knows_no_night", t_a_question_without_a_roster_an_event_or_a_place_knows_no_night})
