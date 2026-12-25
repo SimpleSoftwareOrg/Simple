@@ -152,8 +152,9 @@ static void t_the_coming_nights_have_a_limit_and_a_beginning(ctest_t *test) {
     CHECK(test, day_upcoming("2027-01-15", 21, "{\"limit\":2,\"later\":1}"));
     CHECK(test, !day_holds("Lantern Night"));
     CHECK(test, day_holds("Quiet Garden"));
-    CHECK(test, day_upcoming("2027-01-15", 21, "{\"later\":0}"));
-    CHECK_EQ_U64(test, day_rows(&calendar_view_upcoming_table), 1);
+    CHECK(test, day_upcoming("2027-01-15", 8, "{\"later\":0}"));
+    CHECK_EQ_U64(test, day_rows(&calendar_view_upcoming_table), 4);
+    CHECK(test, day_holds("Lantern Night") && !day_holds("Paper Moon"));
     CHECK(test, day_collect(one, "{\"limit\":50}"));
     CHECK_EQ_U64(test, day_rows(&calendar_view_upcoming_table), 1);
 }

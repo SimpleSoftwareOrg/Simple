@@ -107,7 +107,7 @@ states the caller hands in by name; it looks only, and keeps nothing. No right i
 |---|---|---|
 | `calendar.night` | `night`, required | the night of that day |
 | `calendar.upcoming` | `limit` 1 to 50 | at most so many rows, never more than the page asks for |
-| | `later` 0 or 1 | 0: only the day shown as tonight; 1: only the days after it; left out: all, also a party that began before and still runs |
+| | `later` 0 or 1 | 0: from the day shown as tonight on; 1: only the days after it; left out: all, also a party that began before and still runs |
 | `shifts.mine` | `night` | the shifts of that one night |
 | | `days` 1 to 62 | so many nights from the one shown as tonight, or from the next one when `tonight_drawn` says that the page shows tonight in full |
 | | neither | from now on; the only way to a shift of a party that still runs after 07:00 |

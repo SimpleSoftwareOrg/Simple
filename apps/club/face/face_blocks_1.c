@@ -139,19 +139,19 @@ static const face_source face_block_my_shifts_sources[] = {
 static const char face_block_coming_document[] =
     "{\"surfaceId\":\"coming\",\"catalogId\":\"https://a2ui.org/specification/v1_0/catalogs/basic/catalog.json\",\"metadata\""
     ":{\"extensions\":{\"simple_screen\":{\"title\":\"Coming nights\",\"icon\":\"calendarToday\",\"sources\":{\"nights\":{\"r"
-    "ead\":\"calendar.upcoming\",\"args\":{\"limit\":{\"param\":\"rows\"},\"later\":1}}}}}},\"components\":[{\"id\":\"root\","
-    "\"component\":\"Column\",\"children\":[\"calm\",\"nights\",\"foot\"]},{\"id\":\"calm\",\"component\":\"Column\",\"childr"
-    "en\":{\"path\":\"/nights/none\",\"componentId\":\"calm_words\"}},{\"id\":\"calm_words\",\"component\":\"Text\",\"juiVerb"
-    "atim\":true,\"text\":{\"@path\":\"text\"}},{\"id\":\"nights\",\"component\":\"Column\",\"children\":{\"path\":\"/nights/"
-    "rows\",\"componentId\":\"night\"}},{\"id\":\"night\",\"component\":\"Button\",\"child\":\"night_line\",\"action\":{\"eve"
-    "nt\":{\"name\":\"_go\",\"context\":{\"to\":{\"@path\":\"to\"}}}}},{\"id\":\"night_line\",\"component\":\"Row\",\"align\""
-    ":\"center\",\"children\":[\"night_what\",\"night_go\"]},{\"id\":\"night_what\",\"component\":\"Column\",\"weight\":1,\"c"
-    "hildren\":[\"night_title\",\"night_facts\"]},{\"id\":\"night_title\",\"component\":\"Text\",\"juiVerbatim\":true,\"text"
-    "\":{\"@path\":\"title\"}},{\"id\":\"night_facts\",\"component\":\"Row\",\"children\":[\"night_when\",\"night_state\"]},{"
-    "\"id\":\"night_when\",\"component\":\"Text\",\"juiVerbatim\":true,\"variant\":\"caption\",\"text\":{\"@path\":\"day_word"
-    "s\"}},{\"id\":\"night_state\",\"component\":\"Text\",\"juiVerbatim\":true,\"variant\":\"caption\",\"text\":{\"@path\":\""
-    "state_words\"}},{\"id\":\"night_go\",\"component\":\"Icon\",\"name\":\"arrowForward\"},{\"id\":\"foot\",\"component\":\""
-    "Text\",\"variant\":\"caption\",\"text\":\"Events are changed on the website, not here.\"}]}";
+    "ead\":\"calendar.upcoming\",\"args\":{\"limit\":{\"param\":\"rows\"},\"later\":{\"param\":\"later\"}}}}}}},\"components"
+    "\":[{\"id\":\"root\",\"component\":\"Column\",\"children\":[\"calm\",\"nights\",\"foot\"]},{\"id\":\"calm\",\"component"
+    "\":\"Column\",\"children\":{\"path\":\"/nights/none\",\"componentId\":\"calm_words\"}},{\"id\":\"calm_words\",\"componen"
+    "t\":\"Text\",\"juiVerbatim\":true,\"text\":{\"@path\":\"text\"}},{\"id\":\"nights\",\"component\":\"Column\",\"children"
+    "\":{\"path\":\"/nights/rows\",\"componentId\":\"night\"}},{\"id\":\"night\",\"component\":\"Button\",\"child\":\"night_l"
+    "ine\",\"action\":{\"event\":{\"name\":\"_go\",\"context\":{\"to\":{\"@path\":\"to\"}}}}},{\"id\":\"night_line\",\"compon"
+    "ent\":\"Row\",\"align\":\"center\",\"children\":[\"night_what\",\"night_go\"]},{\"id\":\"night_what\",\"component\":\"Co"
+    "lumn\",\"weight\":1,\"children\":[\"night_title\",\"night_facts\"]},{\"id\":\"night_title\",\"component\":\"Text\",\"jui"
+    "Verbatim\":true,\"text\":{\"@path\":\"title\"}},{\"id\":\"night_facts\",\"component\":\"Row\",\"children\":[\"night_when"
+    "\",\"night_state\"]},{\"id\":\"night_when\",\"component\":\"Text\",\"juiVerbatim\":true,\"variant\":\"caption\",\"text\""
+    ":{\"@path\":\"day_words\"}},{\"id\":\"night_state\",\"component\":\"Text\",\"juiVerbatim\":true,\"variant\":\"caption\","
+    "\"text\":{\"@path\":\"state_words\"}},{\"id\":\"night_go\",\"component\":\"Icon\",\"name\":\"arrowForward\"},{\"id\":\"f"
+    "oot\",\"component\":\"Text\",\"variant\":\"caption\",\"text\":\"Events are changed on the website, not here.\"}]}";
 static const char *const face_block_coming_nights_also[] = {"id"};
 static const face_source face_block_coming_sources[] = {
     {.name = "nights", .look = &club_look_calendar_upcoming, .also = face_block_coming_nights_also, .also_count = 1},

@@ -37,9 +37,9 @@ static const screendoc_read kit_reads[KIT_READS] = {
 };
 static const screendoc_parameter kit_parameters[] = {
     {.name = "night", .kind = SCREENDOC_ARGUMENT_NIGHT}, {.name = "days", .kind = SCREENDOC_ARGUMENT_NUMBER},
-    {.name = "rows", .kind = SCREENDOC_ARGUMENT_NUMBER}};
+    {.name = "rows", .kind = SCREENDOC_ARGUMENT_NUMBER}, {.name = "later", .kind = SCREENDOC_ARGUMENT_NUMBER}};
 const screendoc_rules face_day_kit_documents = {.reads = kit_reads, .parameters = kit_parameters, .links = kit_links, .read_count = KIT_READS,
-                                                .parameter_count = 3, .link_count = KIT_LINKS, .moves = true};
+                                                .parameter_count = 4, .link_count = KIT_LINKS, .moves = true};
 static const char *const kit_class_words[SCREENBLOCK_CLASSES] = {"this", "the team", "pay", "the money", "guests", "contacts", "notes", "accounts", "keys"};
 
 static face_day_kit kit_one;
@@ -81,7 +81,9 @@ static pageblocks_found kit_plan(void *context, const pageaddress *address, cons
         if (strcmp(kit->bounds[index].part->drawn->name, "my_shifts") == 0) plan->blocks[index].words = &kit->words;
         plan->blocks[index].values[0] = (pageblocks_value){.name = core_str_from_cstr("days"), .value = core_str_from_cstr(kit->days)};
         plan->blocks[index].values[1] = (pageblocks_value){.name = core_str_from_cstr("rows"), .value = core_str_from_cstr(kit->rows)};
-        plan->blocks[index].value_count = 2;
+        plan->blocks[index].values[2] = (pageblocks_value){.name = core_str_from_cstr("later"), .value = core_str_from_cstr(kit->later)};
+        plan->blocks[index].value_count = 3;
+        if (strcmp(kit->bounds[index].part->drawn->name, "coming") == 0 && kit->later[0] == '1') plan->blocks[index].words = face_words_coming_later;
     }
     plan->block_count = kit->block_count;
     plan->values[0] = (pageblocks_value){.name = core_str_from_cstr("night"), .value = kit->night};
@@ -155,6 +157,7 @@ face_day_kit *face_day_kit_begin(const char *block) {
     kit->nights = 14;
     kit->closed_page = "";
     kit->rows = "5";
+    kit->later = "0";
     kit_rules(kit);
     kit->words = face_words_my_shifts[0];
     face_day_kit_block(kit, block);

@@ -159,7 +159,9 @@ static bool calendar_view_day_asked(const calendar_view_upcoming_read *read, con
     int32_t shown = words_shown_day(read->now_utc, VENUE_CALENDAR_UTC_OFFSET_S);
     bool this_day = words_span_day(span, read->now_utc, VENUE_CALENDAR_UTC_OFFSET_S) == shown;
     if (read->days == CALENDAR_VIEW_EVERY_DAY) return true;
-    return span.end_utc > read->now_utc && this_day == (read->days == CALENDAR_VIEW_THIS_DAY);
+    if (span.end_utc <= read->now_utc) return false;
+    if (read->days == CALENDAR_VIEW_FROM_THIS_DAY) return words_shown_day(span.start_utc, VENUE_CALENDAR_UTC_OFFSET_S) >= shown;
+    return this_day == (read->days == CALENDAR_VIEW_THIS_DAY);
 }
 
 static size_t calendar_view_asked_nights(const calendar_view_upcoming_read *read) {
@@ -187,7 +189,7 @@ static void calendar_view_fill_upcoming_rows(rows *builder, const void *asked) {
 }
 
 static bool calendar_view_read_whole(const calendar_view_upcoming_read *read) {
-    return read != NULL && read->calendar != NULL && read->scratch != NULL && read->days <= CALENDAR_VIEW_LATER_DAYS;
+    return read != NULL && read->calendar != NULL && read->scratch != NULL && read->days <= CALENDAR_VIEW_FROM_THIS_DAY;
 }
 
 bool calendar_view_upcoming_collect(const calendar_view_upcoming_read *read, unsigned char *place, uint32_t capacity,

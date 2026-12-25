@@ -140,6 +140,7 @@ static void t_the_coming_nights_stand_with_name_and_day(ctest_t *test) {
     for (uint32_t index = 0; index < DAY_KIT_WIDTHS; index++) {
         face_day_kit *kit = face_day_kit_begin("coming");
         kit->ask.wide = face_day_kit_widths[index];
+        kit->later = "1";
         CHECK(test, face_day_kit_run(kit) && face_day_kit_sound(kit));
         CHECK(test, face_day_kit_says("Tomorrow, 20:00") && face_day_kit_says("Fri 22 Jan, 22:00"));
         CHECK_EQ_U64(test, face_day_kit_count("Velvet Hour") + face_day_kit_count("Glass Harbour"), 2);
@@ -154,12 +155,38 @@ static void t_a_party_that_still_runs_is_no_coming_night(ctest_t *test) {
     face_day_kit *kit = face_day_kit_begin("coming");
     kit->ask.now_utc = face_day_stage_utc("2027-01-15", 8);
     CHECK(test, face_day_kit_run(kit) && face_day_kit_sound(kit));
+    CHECK(test, face_day_kit_says("Lantern Night") && !face_day_kit_says("Paper Moon"));
+    kit->later = "1";
+    CHECK(test, face_day_kit_run(kit) && face_day_kit_sound(kit));
     CHECK(test, face_day_kit_says("Velvet Hour") && !face_day_kit_says("Paper Moon"));
     CHECK(test, !face_day_kit_says("Tonight"));
 }
 
+static void t_a_page_without_tonight_has_tonight_as_its_first_night(ctest_t *test) {
+    for (uint32_t index = 0; index < DAY_KIT_WIDTHS; index++) {
+        face_day_kit *kit = face_day_kit_begin("coming");
+        kit->ask.wide = face_day_kit_widths[index];
+        CHECK(test, face_day_kit_run(kit) && face_day_kit_sound(kit));
+        const char *first = strstr(face_day_kit_lines(), "\"title\":\"Lantern Night\"");
+        const char *next = strstr(face_day_kit_lines(), "\"title\":\"Velvet Hour\"");
+        CHECK(test, first != NULL && next != NULL && first < next);
+        CHECK(test, face_day_kit_says("Tonight, 22:00"));
+    }
+}
+
+static void t_with_only_tonight_no_page_says_that_nothing_comes(ctest_t *test) {
+    face_day_kit *kit = face_day_kit_begin("coming");
+    for (uint32_t event = STAGE_TOMORROW; event < STAGE_EVENTS; event++) face_day_stage_remove(event);
+    CHECK(test, face_day_kit_run(kit) && face_day_kit_sound(kit));
+    CHECK(test, face_day_kit_says("Lantern Night") && !face_day_kit_says("No coming event"));
+    kit->later = "1";
+    CHECK(test, face_day_kit_run(kit) && face_day_kit_sound(kit));
+    CHECK(test, face_day_kit_says("No event after tonight in the calendar.") && !face_day_kit_says("No coming event"));
+}
+
 static void t_of_22_events_five_stand_and_the_next_are_one_press_away(ctest_t *test) {
     face_day_kit *kit = face_day_kit_begin("coming");
+    kit->later = "1";
     face_day_stage_nights(TEST_COMING - (STAGE_EVENTS - STAGE_TOMORROW));
     CHECK(test, face_day_kit_run(kit) && face_day_kit_sound(kit));
     CHECK_EQ_U64(test, face_day_kit_count("\"day_words\":"), 5);
@@ -216,6 +243,8 @@ static void t_the_other_pages_are_the_ones_this_person_gets(ctest_t *test) {
 
 CTEST_SUITE("face_day_lists", {"a_shift_of_a_removed_event_is_said_without_a_way", t_a_shift_of_a_removed_event_is_said_without_a_way},
             {"a_party_that_still_runs_is_no_coming_night", t_a_party_that_still_runs_is_no_coming_night},
+            {"a_page_without_tonight_has_tonight_as_its_first_night", t_a_page_without_tonight_has_tonight_as_its_first_night},
+            {"with_only_tonight_no_page_says_that_nothing_comes", t_with_only_tonight_no_page_says_that_nothing_comes},
             {"the_coming_nights_stand_with_name_and_day", t_the_coming_nights_stand_with_name_and_day},
             {"of_22_events_five_stand_and_the_next_are_one_press_away", t_of_22_events_five_stand_and_the_next_are_one_press_away},
             {"sold_out_stands_only_when_true", t_sold_out_stands_only_when_true},

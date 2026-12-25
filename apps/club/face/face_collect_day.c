@@ -34,7 +34,7 @@ static bool day_upcoming_asked(const face_day_ask *ask, calendar_view_upcoming_r
     if (later != NULL && !day_number(later, 0, 1, &days)) return false;
     read->rows = (ask->rows < most ? ask->rows : most) & UINT8_MAX;
     read->days = CALENDAR_VIEW_EVERY_DAY;
-    if (later != NULL) read->days = days == 0 ? CALENDAR_VIEW_THIS_DAY : CALENDAR_VIEW_LATER_DAYS;
+    if (later != NULL) read->days = days == 0 ? CALENDAR_VIEW_FROM_THIS_DAY : CALENDAR_VIEW_LATER_DAYS;
     return true;
 }
 
