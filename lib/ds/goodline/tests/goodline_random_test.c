@@ -11,6 +11,7 @@
 enum { CHECK_ONE = GOODLINE_KIT_CHECK, CHECK_TWO = GOODLINE_KIT_OTHER };
 enum { ROWS = 1000, SEED = 1197, MACHINES = 2, NEEDED_REDS = 3, RUNS = 64 };
 enum { FIRST_FAULT = 2, FAULT_BELOW = 60, REPAIR_AFTER = 20, END_AFTER = 20, AT_ONCE = 4, ROUNDS = 1000, WRONG_ONE_IN = 4, ANY_LANDING = 1024 };
+enum { BY_HAND_ONE_IN = 8, FARTHEST_JUMP = 5, SIGN = 9 };
 
 typedef struct goodline_row {
     uint32_t fault;
@@ -20,6 +21,8 @@ typedef struct goodline_row {
     uint32_t marked;
     bool passed;
     bool has_wrong_answers;
+    bool has_moves;
+    bool has_false_step;
     uint32_t wrong;
 } goodline_row;
 
@@ -61,10 +64,18 @@ static landblame_answer ask(const goodline_row *row, const goodline_span *span) 
     return answer;
 }
 
+static bool has_false_step(const goodline_span *span) {
+    for (uint32_t step = 1; step < span->count; step++) {
+        if (goodline_find(&g_line, span->landings[step]) == 0) return true;
+    }
+    return false;
+}
+
 static void blame(goodline_row *row, simrng_t *random) {
     goodline_span span = goodline_span_of(&g_line, CHECK_ONE);
     landblame_answer answer;
     if (span.count == 0) return;
+    if (has_false_step(&span)) row->has_false_step = true;
     answer = ask(row, &span);
     if (answer.kind != LANDBLAME_CHANGE) return;
     goodline_kit_mark(&g_line, CHECK_ONE, span.landings[answer.step]);
@@ -98,8 +109,18 @@ static void withdraw_wrong(goodline_row *row, simrng_t *random) {
     row->wrong = 0;
 }
 
+static void move_by_hand(goodline_row *row, simrng_t *random) {
+    uint32_t newest = g_line.newest;
+    uint32_t good = (uint32_t)simrng_below(random, row->fault);
+    if (!row->has_moves) return;
+    if (simrng_below(random, BY_HAND_ONE_IN) == 0) goodline_kit_outside(&g_line, newest + 1u + (uint32_t)simrng_below(random, FARTHEST_JUMP));
+    if (newest < row->fault && g_line.newest > row->fault) row->fault = g_line.newest;
+    row->last = larger(row->last, row->fault + 1u);
+    if (simrng_below(random, BY_HAND_ONE_IN) == 0) goodline_kit_good(&g_line, good, SIGN);
+}
+
 static void land_more(const goodline_row *row, uint32_t more) {
-    bool waits = g_line.doubted != 0 && g_line.building == 0 && goodline_next_build(&g_line) == 0;
+    bool waits = (row->has_moves || g_line.doubted != 0) && g_line.building == 0 && goodline_next_build(&g_line) == 0;
     if (waits || g_line.newest < row->last) goodline_kit_land_to(&g_line, g_line.newest + more);
 }
 
@@ -108,6 +129,7 @@ static bool step(goodline_row *row, simrng_t *random) {
     uint32_t next = goodline_next_build(&g_line);
     if (next != 0) (void)goodline_kit_start(&g_line, next);
     land_more(row, more);
+    move_by_hand(row, random);
     if (g_line.building != 0 && simrng_below(random, AT_ONCE) == 0) end_build(row, random);
     watch(row);
     withdraw_wrong(row, random);
@@ -115,8 +137,8 @@ static bool step(goodline_row *row, simrng_t *random) {
     return row->repair == 0 || g_line.good < row->last || g_line.newest < row->last;
 }
 
-static goodline_row play(simrng_t *random, bool has_wrong_answers) {
-    goodline_row row = {.fault = FIRST_FAULT + (uint32_t)simrng_below(random, FAULT_BELOW), .has_wrong_answers = has_wrong_answers};
+static goodline_row play(simrng_t *random, goodline_row row) {
+    row.fault = FIRST_FAULT + (uint32_t)simrng_below(random, FAULT_BELOW);
     row.last = row.fault + 1u;
     memset(&g_line, 0, sizeof g_line);
     memset(g_was_wrong, 0, sizeof g_was_wrong);
@@ -126,15 +148,17 @@ static goodline_row play(simrng_t *random, bool has_wrong_answers) {
     return row;
 }
 
-static void play_all(ctest_t *test, bool has_wrong_answers) {
+static uint32_t play_all(ctest_t *test, goodline_row kind) {
     simrng_t random;
     uint32_t wrong = 0;
     uint32_t passed = 0;
     uint32_t unfinished = 0;
     uint32_t longest = 0;
+    uint32_t false_steps = 0;
     simrng_seed(&random, SEED);
     for (uint32_t index = 0; index < ROWS; index++) {
-        goodline_row row = play(&random, has_wrong_answers);
+        goodline_row row = play(&random, kind);
+        if (row.has_false_step) false_steps++;
         if (row.marked != row.fault) wrong++;
         if (row.passed) passed++;
         if (row.repair == 0 || g_line.good < row.repair) unfinished++;
@@ -143,15 +167,20 @@ static void play_all(ctest_t *test, bool has_wrong_answers) {
     CHECK_EQ_U64(test, wrong, 0);
     CHECK_EQ_U64(test, passed, 0);
     CHECK_EQ_U64(test, unfinished, 0);
-    CHECK_EQ_U64(test, longest, FIRST_FAULT + FAULT_BELOW - 1);
+    CHECK_EQ_U64(test, false_steps, 0);
+    return longest;
 }
 
 static void t_every_planted_fault_is_marked_and_never_passed(ctest_t *test) {
-    play_all(test, false);
+    CHECK_EQ_U64(test, play_all(test, (goodline_row){0}), FIRST_FAULT + FAULT_BELOW - 1);
 }
 
 static void t_wrong_answers_that_are_withdrawn_hide_no_fault(ctest_t *test) {
-    play_all(test, true);
+    CHECK_EQ_U64(test, play_all(test, (goodline_row){.has_wrong_answers = true}), FIRST_FAULT + FAULT_BELOW - 1);
+}
+
+static void t_moves_by_hand_hide_no_fault(ctest_t *test) {
+    CHECK(test, play_all(test, (goodline_row){.has_moves = true}) >= FIRST_FAULT + FAULT_BELOW - 1);
 }
 
 static void begin(uint32_t good, uint32_t newest) {
@@ -257,6 +286,7 @@ CTEST_SUITE("goodline_random",
             {"every_planted_fault_is_marked_and_never_passed", t_every_planted_fault_is_marked_and_never_passed},
             {"the_steps_fit_into_a_question", t_the_steps_fit_into_a_question},
             {"wrong_answers_that_are_withdrawn_hide_no_fault", t_wrong_answers_that_are_withdrawn_hide_no_fault},
+            {"moves_by_hand_hide_no_fault", t_moves_by_hand_hide_no_fault},
             {"a_fault_under_a_withdrawn_green_is_found", t_a_fault_under_a_withdrawn_green_is_found},
             {"a_fault_whose_repair_was_withdrawn_is_found_again", t_a_fault_whose_repair_was_withdrawn_is_found_again},
             {"a_fault_after_a_withdrawn_red_is_found", t_a_fault_after_a_withdrawn_red_is_found},
