@@ -45,7 +45,7 @@ static void fuzz_ask_all(const may_person *person) {
 
 static void fuzz_write_back(const may_person *person, const uint8_t *records, uint32_t bytes) {
     static unsigned char written[MAY_RIGHTS_MAX * MAY_RIGHT_BYTES];
-    fuzz_require(may_person_write(person, written, sizeof written) == bytes);
+    fuzz_require(may_person_write(may_kit_areas(1), person, written, sizeof written) == bytes);
     fuzz_require(bytes == 0 || memcmp(written, records, bytes) == 0);
 }
 
@@ -68,7 +68,7 @@ int LLVMFuzzerTestOneInput(const uint8_t *data, size_t size) {
     memcpy(&head, data, HEAD_BYTES);
     memset(&person, 0, sizeof person);
     uint32_t bytes = (uint32_t)(size - HEAD_BYTES);
-    if (!may_person_read(&head, data + HEAD_BYTES, bytes, &person)) {
+    if (!may_person_read(may_kit_areas(1), &head, (may_records){.bytes = data + HEAD_BYTES, .length = bytes}, &person)) {
         fuzz_require(person.person == 0 && person.count == 0);
         return 0;
     }

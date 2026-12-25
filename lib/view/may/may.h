@@ -33,6 +33,12 @@ typedef struct may_person {
     may_right rights[MAY_RIGHTS_MAX];
 } may_person;
 
+typedef struct may_records {
+    const unsigned char *bytes;
+    uint32_t length;
+    uint32_t reserved;
+} may_records;
+
 typedef struct may_people {
     uint32_t ignored;
     uint32_t reserved;
@@ -114,9 +120,9 @@ const may_need *may_need_of(const may_needs *needs, core_str_t action);
 const may_area *may_area_of(const may_areas *areas, uint16_t number);
 const may_area *may_area_named(const may_areas *areas, core_str_t name);
 
-bool may_person_read(const may_person *head, const unsigned char *records, uint32_t bytes, may_person *person);
-uint32_t may_person_write(const may_person *person, unsigned char *records, uint32_t capacity);
-bool may_people_put(may_people *people, const may_person *person);
+bool may_person_read(const may_areas *areas, const may_person *head, may_records records, may_person *person);
+uint32_t may_person_write(const may_areas *areas, const may_person *person, unsigned char *records, uint32_t capacity);
+bool may_people_put(const may_areas *areas, may_people *people, const may_person *person);
 const may_person *may_people_find(const may_people *people, uint32_t person);
 
 bool may_needs_sound(const may_needs *needs, const char **problem);

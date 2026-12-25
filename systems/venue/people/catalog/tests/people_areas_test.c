@@ -125,6 +125,15 @@ static void t_9_and_10_are_kept_and_refused_to_an_owner(ctest_t *test) {
     CHECK(test, may_area_named(&people_areas, core_str_from_cstr("till")) == &people_areas.rows[7]);
 }
 
+static void t_a_right_to_9_or_10_cannot_be_stored(ctest_t *test) {
+    static may_people people;
+    for (uint16_t area = 1; area <= NUMBERS; area++) {
+        may_person person = area_person(area, 2);
+        CHECK_EQ_I64(test, may_people_put(&people_areas, &people, &person), area <= 8);
+    }
+    CHECK_EQ_U64(test, people.ignored, 4);
+}
+
 static void t_the_table_is_sound(ctest_t *test) {
     static const may_need rows[NEEDED] = {
         {.action = "cash.void", .kind = MAY_AREA, .rule = MAY_ALL, .writes = 1, .term = {{PEOPLE_AREA_NIGHT, MAY_CHANGE, 0}}},
@@ -159,6 +168,7 @@ CTEST_SUITE("people_areas",
     { "the_refusals_name_the_right", t_the_refusals_name_the_right },
     { "one_area_gives_no_other", t_one_area_gives_no_other },
     { "9_and_10_are_kept_and_refused_to_an_owner", t_9_and_10_are_kept_and_refused_to_an_owner },
+    { "a_right_to_9_or_10_cannot_be_stored", t_a_right_to_9_or_10_cannot_be_stored },
     { "the_table_is_sound", t_the_table_is_sound },
     { "stock_and_till_tell_more_together", t_stock_and_till_tell_more_together },
     { "the_filling_window_is_closed", t_the_filling_window_is_closed })
