@@ -29,12 +29,27 @@ typedef struct reservations_ask_changed {
     reservations_ask_values values;
 } reservations_ask_changed;
 
+static bool reservations_ask_has_no_table(const reservations_ask_run *run, const uint8_t *identity) {
+    static const char no_table[RESERVATIONS_TABLE_BYTES] = "none";
+    resv_view_row row;
+    if (!resv_view(run->book, identity, &row)) return false;
+    return memcmp(row.core.table, no_table, RESERVATIONS_TABLE_BYTES) == 0;
+}
+
+static args_rc reservations_ask_new_table(const reservations_ask_run *run, const uint8_t *identity, core_str_t *table) {
+    args_rc given = argtext_bytes(run->reader, &reservations_ask_table_optional, table);
+    if (given != ARGS_GIVEN) return given;
+    if (core_str_eq(*table, core_str_from_cstr("none")) && reservations_ask_has_no_table(run, identity)) return ARGS_ABSENT;
+    reservations_ask_real_table(run, *table);
+    return given;
+}
+
 static void reservations_ask_update_args(const reservations_ask_run *run, uint8_t *identity,
                                          reservations_ask_changed *changed) {
     reservations_ask_values *values = &changed->values;
     (void)args_known(run->reader, &reservations_ask_update_keys);
     reservations_ask_reservation(run, identity);
-    changed->table_given = argtext_bytes(run->reader, &reservations_ask_table_optional, &changed->table);
+    changed->table_given = reservations_ask_new_table(run, identity, &changed->table);
     values->party_given = args_i64(run->reader, &reservations_ask_party_field, &values->party);
     values->arrival_given = argday_arrival(run->reader, &reservations_ask_arrival_field, &values->arrival);
     changed->notes_given = argtext_bytes(run->reader, &reservations_ask_notes_field, &changed->notes);

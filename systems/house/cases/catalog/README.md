@@ -49,7 +49,7 @@ optional. Days are local days 10,957..47,481 (2000-01-01..2099-12-31), 0 for non
 | `action_done` | `case_id`, `action`, `editor`, `result_bytes` 0..2,000, `done` 0 reopened, 1 done |
 | `outcome_set` | `case_id`, `profile`, `editor`, `photo` (the ban photo for the door), `ban_from`, `ban_to`, `day`, `authority_bytes` 0..160, `reference_bytes` 0..160, `outcome` 0 withdrawn, 1 talked, 2 warned, 3 banned, 4 reported, `ban_scope` 0 none, 1 all events, 2 the series named, `series_count` 0..4, `series` u8[64] (four 16-byte series ids) |
 | `access_set` | `case_id`, `person`, `editor`, `end_day` (the last day of access, 0 none), `level` 0 revoked, 1 view, 2 contribute |
-| `viewed` | `conn`, `person` (the caller), `case_id`, `profile`, `items` (rows shown), `action` 1..20 (`house_access`'s case actions), `outcome` 1 allowed, 2 refused, 3 not found, 4 invalid arguments, `caller` 1..3 (the ticket's class) |
+| `viewed` | `conn`, `person` (the caller), `case_id`, `profile`, `items` (rows shown), `action` 1..20 (`house_access`'s case actions), `outcome` 1 allowed, 2 refused, 3 not found, 4 invalid arguments, `caller` 1..5 (the ticket's class) |
 | `erased` | `target`, `editor`, `target_kind` 1 case, 2 profile, `reason_bytes` 1..512 |
 | `exported` | `case_id`, `editor`, `bytes` 1..16,777,216, `hash` u8[32] (the export file's SHA-256 under `<data>/media`) |
 | `media_set` | a stored file: `bytes`, `media` (its number, also the upload's), `owner` and `owner_kind` (what it belongs to, 1 a case), `editor`, `scope` (3 the case's readers), `type` (the handler's checked content type: 1..5, or 7 for a .mov; 6 is an export and never a case's file), `parts` 1..64, `hash` u8[32] of the whole file |

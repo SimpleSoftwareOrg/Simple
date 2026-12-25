@@ -151,12 +151,22 @@ static bool lacks_number(const approval_words_post *post) {
     return online != NULL && online->mode == POSTING_BOOK_MODE_API && online->remote_id_bytes == 0 && online->due_utc != 0;
 }
 
+static bool is_posted_by_a_person(const approval_words_post *post) {
+    const posting_book_pub *online = posting_book_online(post->content->pubs, post->post_id);
+    return online != NULL && online->mode != POSTING_BOOK_MODE_API;
+}
+
+static const char CLOSED_BY_A_PERSON[] = "Not changed: a person posted this by hand, so Simple does not change it. Correct it there by hand. To send"
+                                         " a new post instead, remove it there by hand, call withdraw and do what its answer says, then edit, approve"
+                                         " and schedule.";
+
 static const char *way_to_a_new_text(const approval_words_post *post, const posting_content_approval *found) {
     const editorial_channel_desc *desc = &post->content->channels[post->channel - 1u].desc;
     uint16_t flags = desc->mode == EDITORIAL_MODE_API && found->place_moved == 0 ? desc->flags : 0u;
     if (!posting_content_stays_online(found)) {
         return "Not changed: this post is approved. To change it, call withdraw, then edit, approve and schedule.";
     }
+    if (flags != 0 && is_posted_by_a_person(post)) return CLOSED_BY_A_PERSON;
     if ((flags & EDITORIAL_CHAN_CAN_DELETE) != 0 && lacks_number(post)) {
         return "Not changed: this post is live, but the number of its message is not known, so Simple cannot change or delete it. Delete the"
                " message there by hand, call withdraw and do what its answer says, then edit, approve and schedule: it goes out as a new post.";

@@ -156,7 +156,8 @@ void gbp_on_outcall_go(const ev_view *evview, const ev_head *head, const outcall
     gbp_req_reason reason; if (event->service != GBP_SERVICE) return;
     work = work_of(evout, &view_room);
     if (work == NULL) { refuse_go(evout, head, CHANNELS_REFUSE_OVER_LIMIT); return; }
-    memcpy(&arg, event->arg, sizeof arg); if (posting_content_lookup(gbp_read_content(evview), arg.pub_id, view_room)) item = view_room;
+    memcpy(&arg, event->arg, sizeof arg); const posting_content_call call = {.pub_id = arg.pub_id, .time_us = head->time_us, .operation = event->operation};
+    if (posting_content_lookup_to_call(gbp_read_content(evview), &call, view_room)) item = view_room;
     reason = build_templates(work, event, item, head->time_us);
     if (reason != GBP_REQ_OK) { refuse_go(evout, head, gbp_refuse_code(reason)); return; }
     emit_go_request(evout, work, event, head->seq);

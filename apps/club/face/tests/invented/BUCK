@@ -1,0 +1,118 @@
+load("@gate//rules:c.bzl", "c_embed", "c_library", "c_test")
+
+FAMILY_SOURCES = ["invented_calendar.c", "invented_shifts.c"]
+
+c_library(
+    name = "types",
+    srcs = [],
+    headers = ["invented.h"],
+    exported_deps = ["//lib/base/core:core", "//lib/view/may:may", "//systems/venue/people/catalog:areas"],
+    visibility = ["PUBLIC"],
+)
+
+c_library(
+    name = "invented",
+    srcs = ["invented_hostile.c", "invented_people.c", "invented_words.c"],
+    deps = ["//lib/fmt/eutime:eutime", "//lib/view/words:words"],
+    exported_deps = [":types"],
+    visibility = ["PUBLIC"],
+)
+
+c_library(
+    name = "invented_calendar_parts",
+    srcs = ["invented_calendar_content.c", "invented_calendar_words.c"],
+    headers = ["invented_calendar_internal.h"],
+    deps = [
+        ":invented",
+        "//lib/rt/evcontract:evcontract",
+    ],
+    exported_deps = [
+        ":types",
+        "//lib/rt/evdecl:evdecl",
+        "//systems/venue/shared/venue_calendar_content:venue_calendar_content",
+    ],
+)
+
+c_library(
+    name = "families",
+    srcs = ["invented_families.c"] + FAMILY_SOURCES,
+    headers = ["invented_calendar.h", "invented_shifts.h"],
+    deps = [
+        ":invented",
+        ":invented_calendar_parts",
+        "//lib/fmt/eutime:eutime",
+        "//lib/rt/evcontract:evcontract",
+        "//lib/rt/evdecl:evdecl",
+        "//lib/view/words:words",
+        "//systems/venue/calendar/catalog:catalog",
+        "//systems/venue/people/catalog:catalog",
+        "//systems/venue/staff/catalog:catalog",
+    ],
+    exported_deps = [
+        ":types",
+        "//systems/venue/shared/venue_calendar:venue_calendar",
+        "//systems/venue/shared/venue_calendar_content:venue_calendar_content",
+        "//systems/venue/shared/venue_people:venue_people",
+        "//systems/venue/staff/shifts:shifts",
+    ],
+    visibility = ["PUBLIC"],
+)
+
+c_library(
+    name = "invented_day_kit",
+    srcs = ["tests/invented_day_kit.c"],
+    headers = ["tests/invented_day_kit.h"],
+    deps = [
+        "//lib/base/core:core",
+        "//lib/fmt/jw:jw",
+        "//lib/rt/evcontract:evcontract",
+        "//lib/rt/evdecl:evdecl",
+        "//systems/venue/calendar/catalog:catalog",
+    ],
+    exported_deps = [
+        ":families",
+        "//lib/view/rows:rows",
+        "//systems/venue/calendar/calendar_view:calendar_view",
+        "//systems/venue/shared/venue_calendar:venue_calendar",
+        "//systems/venue/shared/venue_calendar_content:venue_calendar_content",
+        "//systems/venue/shared/venue_people:venue_people",
+        "//systems/venue/staff/shifts:shifts",
+        "//systems/venue/staff/view_shifts:view_shifts",
+    ],
+)
+
+c_embed(name = "build_file", src = "BUCK", symbol = "invented_build_file", max_bytes = 8192)
+
+c_test(
+    name = "invented_names_test",
+    srcs = ["tests/invented_names_test.c"],
+    deps = [":families", ":build_file", ":invented", "//lib/view/may:may", "//systems/venue/people/catalog:areas", "//tools/e2e/keys:emails", "//tools/e2e/keys:tokens"],
+)
+
+c_test(
+    name = "invented_words_test",
+    srcs = ["tests/invented_words_test.c"],
+    deps = [":invented", "//lib/fmt/eutime:eutime", "//lib/view/words:words"],
+)
+
+c_test(
+    name = "invented_day_test",
+    srcs = ["tests/invented_day_test.c"],
+    deps = [
+        ":families",
+        ":invented",
+        ":invented_day_kit",
+        "//lib/base/core:core",
+        "//lib/fmt/eutime:eutime",
+        "//lib/rt/evcontract:evcontract",
+        "//lib/rt/evdecl:evdecl",
+        "//lib/view/words:words",
+        "//systems/venue/calendar/calendar_view:calendar_view",
+        "//systems/venue/calendar/catalog:catalog",
+        "//systems/venue/shared/venue_calendar:venue_calendar",
+        "//systems/venue/shared/venue_calendar_content:venue_calendar_content",
+        "//systems/venue/shared/venue_people:venue_people",
+        "//systems/venue/staff/shifts:shifts",
+        "//systems/venue/staff/view_shifts:view_shifts",
+    ],
+)

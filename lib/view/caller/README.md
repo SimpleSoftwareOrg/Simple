@@ -28,8 +28,8 @@ it.
 | enforce; class pass; identity 1; email empty, over 254 bytes or unreadable | `REFUSED` | no email | none |
 | enforce; class pass; identity 1; usable email; service email unreadable (NULL with a length) | `REFUSED` | cannot check | none |
 | enforce; class pass; identity 2 (service reader); service email 1 to 254 bytes | `SERVICE`, `reader` 1 | none | the service email |
-| enforce; class pass; identity 2 and no usable service email, or identity 3 (other service) | `REFUSED` | other service | none |
-| enforce; class pass; identity 0 or 4 to 255 (m4: none never passes) | `REFUSED` | no email | none |
+| enforce; class pass; identity 2 and no usable service email, or identity 3 (other service), 4 (desk worker) or 5 (inbox worker) | `REFUSED` | other service | none |
+| enforce; class pass; identity 0 or 6 to 255 (m4: none never passes) | `REFUSED` | no email | none |
 | enforce; class forged | `FORGED` | empty (today: a bare 403) | none |
 | enforce; class stale | `REFUSED` | expired | none |
 | enforce; class no email | `REFUSED` | no email | none |
@@ -75,6 +75,9 @@ has none (an empty name for an empty email or one that starts with its only `@`)
 all or nothing. False, and nothing written, when the name is longer than 64 bytes (`CALLER_NAME_MAX`), when `name`
 is NULL or already overflowed, when the email is unreadable, or when the name does not fit the buffer (the buffer's
 own rule: it is then marked overflowed and holds what it held). The directory decides whether the name is valid.
+
+`caller_service_name(identity)` gives the name of a service: `Invoice reader` for 2, `Desk worker` for 4, `Inbox worker`
+for 5, and an empty text for every other identity. It never returns NULL.
 
 ## Email equality (`caller_email_equal`, `caller_email_reserved`)
 

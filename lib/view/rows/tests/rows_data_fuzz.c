@@ -24,24 +24,29 @@ enum {
 };
 
 static const rows_field fuzz_columns[] = {
-    {.name = "event", .shape = 1, .key = 0, .kind = ROWS_COLUMN_IDENTITY},
-    {.name = "title", .shape = 1, .key = 1, .kind = ROWS_COLUMN_WORDS},
-    {.name = "picture", .shape = 1, .key = 2, .kind = ROWS_COLUMN_PICTURE},
-    {.name = "text", .shape = 2, .key = 0, .kind = ROWS_COLUMN_WORDS},
-    {.name = "enabled", .shape = 2, .key = 1, .kind = ROWS_COLUMN_SWITCH},
-    {.name = "text", .shape = 3, .key = 0, .kind = ROWS_COLUMN_WORDS},
-    {.name = "step", .shape = 4, .key = 0, .kind = ROWS_COLUMN_IDENTITY},
+    {.name = "event", .shape = 1, .key = 0, .kind = ROWS_COLUMN_IDENTITY, .rank = 1, .class = 1, .label = "Told"},
+    {.name = "title", .shape = 1, .key = 1, .kind = ROWS_COLUMN_WORDS, .rank = 1, .class = 1, .label = "Told"},
+    {.name = "picture", .shape = 1, .key = 2, .kind = ROWS_COLUMN_PICTURE, .rank = 1, .class = 1, .label = "Told"},
+    {.name = "text", .shape = 2, .key = 0, .kind = ROWS_COLUMN_WORDS, .rank = 1, .class = 1, .label = "Told"},
+    {.name = "enabled", .shape = 2, .key = 1, .kind = ROWS_COLUMN_SWITCH, .rank = 1, .class = 1, .label = "Told"},
+    {.name = "text", .shape = 3, .key = 0, .kind = ROWS_COLUMN_WORDS, .rank = 1, .class = 1, .label = "Told"},
+    {.name = "step", .shape = 4, .key = 0, .kind = ROWS_COLUMN_IDENTITY, .rank = 1, .class = 1, .label = "Told"},
+    {.name = "sum", .shape = 5, .key = 0, .kind = ROWS_COLUMN_MONEY, .rank = 1, .class = 4, .label = "Sum"},
+    {.name = "clock", .shape = 5, .key = 1, .kind = ROWS_COLUMN_CLOCK, .rank = 1, .class = 1, .label = "From"},
+    {.name = "state", .shape = 5, .key = 2, .kind = ROWS_COLUMN_STATE, .rank = 1, .class = 1, .label = "State"},
+    {.name = "thing", .shape = 5, .key = 3, .kind = ROWS_COLUMN_LINK, .rank = 1, .class = 1, .label = "Thing"},
 };
 static const rows_list fuzz_lists[] = {
-    {.name = "posts", .shape = 2, .parent = 1}, {.name = "ready", .shape = 3, .parent = 2}, {.name = "steps", .shape = 4, .parent = 1}};
+    {.name = "posts", .shape = 2, .parent = 1}, {.name = "ready", .shape = 3, .parent = 2}, {.name = "steps", .shape = 4, .parent = 1},
+    {.name = "sums", .shape = 5, .parent = 1}};
 static const rows_table fuzz_table = {
-    .columns = fuzz_columns, .lists = fuzz_lists, .shape = 1, .column_count = 7, .list_count = 3};
+    .columns = fuzz_columns, .lists = fuzz_lists, .shape = 1, .column_count = 11, .list_count = 4};
 static const rows_field fuzz_plain_columns[] = {
-    {.name = "id", .shape = 1, .key = 0, .kind = ROWS_COLUMN_IDENTITY},
-    {.name = "title", .shape = 1, .key = 1, .kind = ROWS_COLUMN_WORDS},
-    {.name = "picture", .shape = 1, .key = 2, .kind = ROWS_COLUMN_PICTURE},
-    {.name = "text", .shape = 2, .key = 0, .kind = ROWS_COLUMN_WORDS},
-    {.name = "id", .shape = 2, .key = 2, .kind = ROWS_COLUMN_IDENTITY},
+    {.name = "id", .shape = 1, .key = 0, .kind = ROWS_COLUMN_IDENTITY, .rank = 1, .class = 1, .label = "Told"},
+    {.name = "title", .shape = 1, .key = 1, .kind = ROWS_COLUMN_WORDS, .rank = 1, .class = 1, .label = "Told"},
+    {.name = "picture", .shape = 1, .key = 2, .kind = ROWS_COLUMN_PICTURE, .rank = 1, .class = 1, .label = "Told"},
+    {.name = "text", .shape = 2, .key = 0, .kind = ROWS_COLUMN_WORDS, .rank = 1, .class = 1, .label = "Told"},
+    {.name = "id", .shape = 2, .key = 2, .kind = ROWS_COLUMN_IDENTITY, .rank = 1, .class = 1, .label = "Told"},
 };
 static const rows_left fuzz_plain_left[] = {
     {.shape = 3, .whole = true}, {.shape = 2, .key = 1}, {.words = " paid", .shape = 2}};
@@ -87,7 +92,7 @@ static uint32_t fuzz_top_rows(const rows_data *data) {
 
 static core_str_t fuzz_clean(void *context, uint8_t kind, core_str_t text) {
     size_t place = 0;
-    require(context == fuzz_words && kind >= ROWS_COLUMN_WORDS && kind <= ROWS_COLUMN_PICTURE);
+    require(context == fuzz_words && (kind <= ROWS_COLUMN_PICTURE || kind >= ROWS_COLUMN_STATE));
     while (place < text.len) {
         size_t length = json_utf8_seq_len((const unsigned char *)text.ptr + place, text.len - place);
         require(length > 0);
@@ -97,9 +102,16 @@ static core_str_t fuzz_clean(void *context, uint8_t kind, core_str_t text) {
     return text;
 }
 
+static core_str_t fuzz_told(void *context, uint8_t kind, int64_t value) {
+    require(context == fuzz_words && kind >= ROWS_COLUMN_NUMBER && kind <= ROWS_COLUMN_CLOCK);
+    require(value >= -9007199254740991 && value <= 9007199254740991);
+    require(kind != ROWS_COLUMN_CLOCK || (value >= 0 && value < 1440));
+    return value % 2 == 0 ? core_str_from_cstr("told") : core_str_from_cstr("\xC3");
+}
+
 static bool fuzz_write(const rows_data *data, core_buf_t *json) {
     rows_words words = {.place = fuzz_words, .capacity = sizeof fuzz_words, .shown = fuzz_clean, .context = fuzz_words,
-                        .broken = core_str_from_cstr("(broken)")};
+                        .broken = core_str_from_cstr("(broken)"), .told = data->bytes % 2 == 0 ? fuzz_told : NULL};
     json_writer_t writer;
     rows_place place = {0};
     bool written = true;
@@ -130,13 +142,32 @@ static void fuzz_unnamed(const rows_data *data) {
     if (rows_data_idless(data, &found)) require(found.start < found.end && found.end <= data->bytes);
 }
 
+static void fuzz_bound(const rows_data *data, const core_buf_t *whole) {
+    static char place[FUZZ_JSON_BYTES];
+    rows_words words = {.place = fuzz_words, .capacity = sizeof fuzz_words, .shown = fuzz_clean, .context = fuzz_words,
+                        .broken = core_str_from_cstr("(broken)"), .told = data->bytes % 2 == 0 ? fuzz_told : NULL};
+    rows_bound bound = {.columns = {UINT64_MAX}, .rows = UINT64_MAX};
+    json_writer_t writer;
+    core_buf_t json;
+    uint32_t count = fuzz_top_rows(data);
+    if (count > ROWS_BOUND_ROWS) return;
+    require(core_buf_init(&json, place, sizeof place) && json_w_init(&writer, &json));
+    require(rows_data_write_bound(data, &bound, &words, &writer) && core_str_eq(core_buf_str(&json), core_buf_str(whole)));
+    bound = (rows_bound){.columns = {data->bytes}, .rows = UINT64_MAX, .classes_left_out = data->tail[0]};
+    require(core_buf_init(&json, place, sizeof place) && json_w_init(&writer, &json));
+    require(rows_data_write_bound(data, &bound, &words, &writer) && core_buf_len(&json) <= core_buf_len(whole));
+    fuzz_parse(&json, count);
+}
+
 static void fuzz_check(uint32_t bytes, const rows_table *table) {
     rows_data data;
     core_buf_t json;
     if (!rows_data_open(&data, fuzz_tail, bytes, table)) return;
     fuzz_unnamed(&data);
-    if (fuzz_write(&data, &json)) fuzz_parse(&json, fuzz_top_rows(&data));
-    else require(table == &fuzz_table || core_buf_overflow(&json));
+    bool written = fuzz_write(&data, &json);
+    if (written) fuzz_parse(&json, fuzz_top_rows(&data));
+    if (written) fuzz_bound(&data, &json);
+    if (!written) require(table == &fuzz_table || core_buf_overflow(&json));
 }
 
 static void fuzz_literal(rows *builder, uint8_t key) {

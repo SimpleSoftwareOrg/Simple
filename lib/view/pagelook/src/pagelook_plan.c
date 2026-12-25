@@ -25,6 +25,14 @@ static bool plan_source(pagelook *look, uint32_t index) {
     return pagelook_columns(look, index, words);
 }
 
+static bool plan_after(const pagelook *look) {
+    if (look->ask.after_source.len == 0) return look->ask.after.len == 0;
+    for (uint32_t index = 0; index < look->doc->source_count; index++) {
+        if (core_str_eq(look->doc->sources[index].name, look->ask.after_source)) return look->ask.after.len > 0 && look->sources[index].many.len > 0;
+    }
+    return false;
+}
+
 bool pagelook_plan(pagelook *look) {
     core_buf_t reasons;
     bool words_only = look->page.document.len == 0;
@@ -38,5 +46,5 @@ bool pagelook_plan(pagelook *look) {
     for (uint32_t index = 0; index < look->doc->source_count; index++) {
         if (!plan_source(look, index)) return false;
     }
-    return true;
+    return plan_after(look);
 }

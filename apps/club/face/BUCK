@@ -24,8 +24,50 @@ c_test(
     deps = [":lockrules", ":screens_lock", ":screens_held"],
 )
 
+c_library(
+    name = "screens_blocks",
+    srcs = ["screens_blocks_1.c"],
+    headers = ["screens_blocks.h"],
+    exported_deps = ["//lib/view/screenblock:screenblock"],
+    visibility = ["PUBLIC"],
+)
+
+c_test(
+    name = "screens_blocks_test",
+    srcs = ["tests/screens_blocks_test.c"],
+    deps = [
+        ":screens_blocks",
+        "//lib/view/screenblock:drawn",
+        "//lib/view/screenmerge:screenmerge",
+        "//lib/view/screensheet:screensheet",
+    ],
+)
+
 c_test(
     name = "face_hours_test",
     srcs = ["tests/face_hours_test.c"],
-    deps = [":hours"],
+    deps = [":hours", "//lib/view/words:words"],
+)
+
+c_library(
+    name = "deeds",
+    srcs = [
+        "deeds_all.c",
+        "deeds_rest.c",
+    ],
+    headers = ["deeds_all.h"],
+    exported_deps = ["//lib/view/face:deed"],
+    visibility = ["PUBLIC"],
+)
+
+c_library(
+    name = "deeds_pinned",
+    srcs = [],
+    headers = ["tests/deeds_pinned.h"],
+)
+
+c_test(
+    name = "deeds_all_test",
+    srcs = ["tests/deeds_all_test.c"],
+    deps = [":deeds", ":deeds_pinned", "//lib/base/core:core", "//systems/front/system:needs", "//systems/front/system:table"],
 )

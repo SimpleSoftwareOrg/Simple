@@ -1,0 +1,13 @@
+{
+  "name": "my_shifts",
+  "title": "Your next shifts",
+  "says": "When and where you work next.",
+  "family": "day",
+  "need": ["basic"],
+  "pages": ["tonight", "shifts"],
+  "needs_place": "",
+  "self_titled": false,
+  "quiet": false,
+  "settings": [{"key": "days", "title": "How far ahead", "counts": "nights", "first": "14", "choices": ["7", "14", "31"]}],
+  "sources": [{"name": "shifts", "read": "shifts.mine"}]
+}

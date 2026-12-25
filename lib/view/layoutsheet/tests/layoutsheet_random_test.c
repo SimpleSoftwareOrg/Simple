@@ -20,6 +20,7 @@ static void t_what_is_accepted_writes_back_to_the_same_bytes(ctest_t *test) {
     CHECK(test, walked.with_gone >= LEAST_OF_EACH);
     CHECK(test, walked.settings >= LEAST_OF_EACH);
     CHECK(test, walked.layouts >= LEAST_OF_EACH);
+    CHECK(test, walked.drops >= LEAST_OF_EACH);
     CHECK(test, walked.refused >= LEAST_OF_EACH);
 }
 

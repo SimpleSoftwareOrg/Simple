@@ -106,7 +106,7 @@ static void inbox_setup_audit_t_envelope_catalog_invalid_values_rejected(ctest_t
     request.ticket.caller = 0U;
     inbox_setup_audit_envelope_expect_invalid_step(test, &request);
     request = inbox_setup_audit_envelope_request(11U);
-    request.ticket.caller = 4U;
+    request.ticket.caller = 6U;
     inbox_setup_audit_envelope_expect_invalid_step(test, &request);
     request = inbox_setup_audit_envelope_request(160U);
     inbox_setup_audit_envelope_expect_invalid_step(test, &request);
@@ -122,6 +122,16 @@ static void inbox_setup_audit_t_envelope_catalog_invalid_values_rejected(ctest_t
     request = inbox_setup_audit_envelope_request(11U);
     request.address.slot = 6U;
     inbox_setup_audit_envelope_expect_invalid_step(test, &request);
+}
+
+static void inbox_setup_audit_t_envelope_workers_silently_dropped(ctest_t *test) {
+    call_request request = inbox_setup_audit_envelope_request(11U);
+    CHECK(test, inbox_setup_audit_envelope_seed());
+    for (uint8_t caller = 4U; caller <= 5U; caller++) {
+        request.ticket.caller = caller;
+        inbox_setup_audit_envelope_expect_silent_step(test, &request, false);
+        inbox_setup_audit_envelope_expect_silent_step(test, &request, true);
+    }
 }
 
 static void inbox_setup_audit_t_envelope_stored_ticket_bounds_silently_dropped(ctest_t *test) {
@@ -209,6 +219,7 @@ static void inbox_setup_audit_t_owner_gate_staff_refused_every_tool(ctest_t *tes
 
 CTEST_SUITE("inbox_setup_audit_envelope",
             {"envelope_catalog_invalid_values_rejected", inbox_setup_audit_t_envelope_catalog_invalid_values_rejected},
+            {"envelope_workers_silently_dropped", inbox_setup_audit_t_envelope_workers_silently_dropped},
             {"envelope_stored_ticket_bounds_silently_dropped", inbox_setup_audit_t_envelope_stored_ticket_bounds_silently_dropped},
             {"envelope_wrong_address_silently_dropped", inbox_setup_audit_t_envelope_wrong_address_silently_dropped},
             {"envelope_tool_outside_range_ignored", inbox_setup_audit_t_envelope_tool_outside_range_ignored},

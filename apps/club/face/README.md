@@ -1,15 +1,18 @@
 # apps/club/face
 
-The pages of the club: what their blocks are built from. Only the skeleton is here.
+The pages of the club: what their blocks are built from.
 
 ## Layout
 
 - `face_hours.h`: the hours, in venue time, at which a phase of the day starts, and at which "tonight" changes.
-  Day 12, evening 18, night 23, close 4, morning 7. "Tonight" changes at 07:00.
+  Day 12, evening 18, night 23, close 4, morning 7. "Tonight" changes at 07:00; which day that is, is told by `words_shown_day` of `lib/view/words`.
 - `screens.list`: the lock, that is, the numbers and names of blocks, pages, settings and sources that are kept for ever.
+- `blocks/`, `standard/`: one source file for each block and each page, written by hand.
 - `tests/screens.list.held`: the second copy of the lock that the test compares with.
 - `tests/lockrules.*`: the reader and checker of the lock, used by the test only.
-- `tests/invented/`: the invented club of the tests. Empty here.
+- `screens_blocks.h`: the words of the blocks and the first arrangement of each page (`lib/view/screenblock`). `screens_blocks_test` proves that each
+  sheet is in its normal form and, laid out alone, gives exactly its own blocks, at most 12, with at most 12 reads.
+- `tests/invented/`: the invented club of the tests: people, words and family files.
 
 ## `screens.list`
 
@@ -25,7 +28,7 @@ Each line has four words parted by one space and ends with a line feed. There ar
 A name is 1 to 24 bytes, a lower-case letter and then lower-case letters, digits or `_`, without `__`. The name of a `source` may be
 several such names parted by dots (`pos.list_products`), at most 24 bytes together. No block and no page is named `new`, `first`,
 `all` or `list`, or begins with `my_`, `list_`, `all_` or `club_`; no block is named `menu`, which is a page, and no block ends in `_` and a
-digit, which marks a copy. A number is 1 to 65,535 without
+digit, which marks a copy. The block `my_shifts` is the one exception: no person's own page may be called so. A number is 1 to 65,535 without
 a leading zero. At most 16 `family` lines and 512 entries; the file is at most 32,768 bytes. Ranges of two `family` lines never overlap, also those
 of one family. Within one kind, a number and a name stand once. A number lies in one of the ranges of its family.
 
@@ -35,7 +38,35 @@ number is 121.
 The limit of 24 bytes for a source name may be raised, never lowered. An instruction reads up to 48 bytes; a longer name finds no
 source.
 
-A new block is one new line, the same in `screens.list` and in `tests/screens.list.held`.
+`tools/screenblocks.py write` adds the lines, the same in `screens.list` and in `tests/screens.list.held`. It never changes or removes one.
+
+## One source file for each block
+
+| By hand | Written by `tools/screenblocks.py write`, never by hand |
+|---|---|
+| `blocks/<name>.json`, `standard/<page>.json` | new lines at the end of the lock and its held copy |
+| `gone.json`: renamed and removed blocks, when there are some | `screens_blocks_1.c`: words, settings and pages, the table `screens_blocks` |
+| | `face_blocks_<n>.c`, `face_blocks.h`: documents and sources of the blocks that have a document; none until the first one |
+
+`tools/screenblocks.py check` says which files would change; the tests of the tool ask the same of this repository.
+
+- **A block** has `name`, `title` (40 bytes), `says` (80 bytes), `family`, `need` (`["basic"]`, `["own"]`, `["owner"]`, or up to three such as
+  `"stock 1"`, with `"any": true` when one is enough), `pages`, `needs_place`, `self_titled`, `quiet`, `settings`, `sources`; with a document
+  also `document` (its parts), `weight` (parts, kept bytes, drawn parts), and `join` when several reads become one list.
+- **A setting** has `key`, `title`, `counts` (the counted things: "nights"), `first`, and `least`, `most`, `step`, or `choices`, or `read`.
+- **A source** has `name`, `read`, and when needed `arguments`, `rows`, `from` (argument, source, column), `also`, `only`. The row of a read `a.b` is
+  `club_look_a_b` in `looks.h`.
+- **A page** has `name`, `title`, `family`, `need`, `most`, and `sheet`, its lines in the order `order`, `set`, `size`.
+- `since` in the table is, for a block, the place of its line among the blocks of the lock, and for a page the number of blocks when it came.
+  A block without a document has the weight 0, 0, 0.
+- The words stand here as long as only the pages read them. When a system answers with them too, they move below `systems/`, which may take nothing
+  from `apps/`: `WORDS` in the tool is the one place to change.
+- No file holds a number of a block, page, setting or source. The tool takes it from the lock, or the next free one of the family; settings are
+  shared by all blocks and belong to the family `screens`.
+- **Two branches with a block each:** the lock and the written files stop the merge, or the rebase. Take the lock of `main`,
+  `git checkout origin/main -- apps/club/face/screens.list apps/club/face/tests/screens.list.held`, run `write`, which gives your block the next
+  number, and commit. The tool refuses a lock with the marks of a merge, and one in which a number of `origin/main` has moved or stands for
+  another name; without git it has only the held copy to compare with.
 
 ## What the test sees, and what it does not
 
@@ -48,3 +79,19 @@ request has to look for removed or changed lines in the two files. It does not
 check that a name of the lock is used by a block or a page.
 
 The ranges may be changed until a stored sheet can name a block.
+
+## What a page may do (`deeds_all.h`, target `deeds`)
+
+`club_deeds` has one row (`face_deed`, see `lib/view/face`) for each action of the club that changes something: its verb, how dangerous
+it is, what a second press would do, the read with the state before, and for a grave one the warning and the word to type.
+
+- A row without a button (`served` 0) has a whole sentence in `ask` that says how to ask Claude, with an invented example.
+- 25 rows are never offered (`FACE_NOT_OFFERED`); each has its reason, which a page may show.
+- `deeds_rest.c` holds the rows of all families whose own file does not exist yet. Whoever writes the file of a family takes its rows out of
+  there, lowers `CLUB_DEEDS_REST` and adds the new part to `club_deed_parts`; nothing else changes.
+- An action that is new in Front needs its row in the same change. The danger of each action, what a second press does, when it is
+  finished, its form number and what raises its danger are written a second time in `tests/deeds_pinned.h`: danger may be raised in any
+  change, and lowered only when the owners say so.
+- `club_deeds_exact` names the actions that must send the exact ids of the thing on the page.
+
+`deeds_all_test` compares the rows with the actions Front declares and judges them with `face_deeds_check`.

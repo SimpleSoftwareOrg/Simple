@@ -4,13 +4,11 @@ c_library(
     name = "screendoc",
     srcs = [
         "src/screendoc_about.c",
+        "src/screendoc_argument.c",
         "src/screendoc_button.c",
-        "src/screendoc_call.c",
         "src/screendoc_check.c",
         "src/screendoc_column.c",
-        "src/screendoc_contact.c",
         "src/screendoc_count.c",
-        "src/screendoc_fold.c",
         "src/screendoc_literal.c",
         "src/screendoc_names.c",
         "src/screendoc_parts.c",
@@ -31,7 +29,9 @@ c_library(
         "src/screendoc_internal.h",
     ],
     deps = [
+        "//lib/fmt/eutime:eutime",
         "//lib/fmt/jutf8:jutf8",
+        "//lib/view/screentext:screentext",
         "//lib/view/screenweight:screenweight",
     ],
     exported_deps = [
@@ -60,11 +60,17 @@ c_embed(name = "door_json", src = "tests/documents/door.json", symbol = "door_js
 
 c_library(
     name = "kit",
-    srcs = ["tests/screendoc_kit.c"],
-    headers = ["tests/screendoc_kit.h"],
+    srcs = [
+        "tests/screendoc_address_kit.c",
+        "tests/screendoc_kit.c",
+    ],
+    headers = [
+        "tests/screendoc_address_kit.h",
+        "tests/screendoc_kit.h",
+    ],
     deps = [],
     exported_deps = [":screendoc"],
-    visibility = ["//lib/view/screendoc/...", "//lib/view/screenframe/..."],
+    visibility = ["//lib/view/blockpage/...", "//lib/view/screendoc/...", "//lib/view/screenframe/..."],
 )
 
 c_test(
@@ -74,6 +80,8 @@ c_test(
 )
 
 c_test(name = "screendoc_refusals_test", srcs = ["tests/screendoc_refusals_test.c"], deps = [":kit", ":today_json", ":week_json"])
+
+c_test(name = "screendoc_address_test", srcs = ["tests/screendoc_address_test.c"], deps = [":kit"])
 
 c_test(name = "screendoc_count_test", srcs = ["tests/screendoc_count_test.c"], deps = [":kit", ":today_json"])
 
@@ -96,3 +104,5 @@ c_fuzz(
     srcs = ["tests/screendoc_fuzz.c"],
     deps = [":kit", ":today_json", ":week_json", ":channels_json", ":mynights_json"],
 )
+
+c_fuzz(name = "screendoc_address_fuzz", srcs = ["tests/screendoc_address_fuzz.c"], deps = [":kit"])

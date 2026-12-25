@@ -125,7 +125,7 @@ void desk_setup_owners_on_owners_seeded(void *raw_state, const ev_head *head,
 }
 
 static bool desk_setup_audit_valid(const assist_setup_audited *event) {
-    if (event->action > CALL_TOOL_MAX || event->caller > CALL_CALLER_LOGGED) return false;
+    if (event->action > CALL_TOOL_MAX || event->caller > CALL_CALLER_MAX) return false;
     if (event->setting_kind > ASSIST_SETUP_SETTING_MAX) return false;
     if (event->outcome < ASSIST_SETUP_OUTCOME_ALLOWED || event->outcome > ASSIST_SETUP_OUTCOME_INVALID) {
         return false;

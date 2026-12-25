@@ -172,6 +172,9 @@ static void t_an_argument_of_another_form_is_named(ctest_t *test) {
     static const may_need row = {.action = "garden.one", .kind = MAY_BASIC};
     may_needs needs = *may_kit_needs(&row, 1, 0);
     check_arguments(test, (may_argument_row){.action = "garden.one", .argument = "hose", .term = {1, 2, 0}}, "");
+    check_arguments(test, (may_argument_row){.action = "garden.one", .argument = "hose"}, "");
+    check_arguments(test, (may_argument_row){.action = "garden.one", .argument = "hose", .term = {0, 1, 0}},
+                    "a term has an area that is not in the table");
     check_arguments(test, (may_argument_row){.action = "garden.one", .argument = "spade", .term = {2, 1, 0}}, "an argument stands twice");
     check_arguments(test, (may_argument_row){.action = "garden.two", .argument = "hose", .term = {1, 1, 0}},
                     "an argument has an action without a need");

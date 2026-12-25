@@ -15,8 +15,10 @@ const char *screendoc_kit_joined(const char *first, const char *second, const ch
 const char *screendoc_kit_repeated(const char *unit, uint32_t count);
 const char *screendoc_kit_small(const char *sources, const char *parts);
 const char *screendoc_kit_reasons(const char *document, const char *screen);
+const char *screendoc_kit_judged(const screendoc_rules *rules, const char *document, const char *screen);
 screendoc *screendoc_kit_read(void);
 screendoc_feed screendoc_kit_feed(const char *data);
+bool screendoc_kit_broke(const char *said);
 bool screendoc_kit_holds(const char *text, const char *part);
 
 #endif

@@ -15,6 +15,7 @@ static bool is_message_of(const post_stand_source *source, const publications_re
 
 bool post_stand_may_change(const post_stand_source *source, const publications_record *message) {
     const sent_place_source place = {.content = source->content};
+    if (message->mode != EDITORIAL_MODE_API) return false;
     return sent_place_channel_can(source->content, source->entry->channel, EDITORIAL_CHAN_CAN_EDIT) && sent_place_holds(&place, message);
 }
 
@@ -41,7 +42,8 @@ static uint8_t deletion_of(const pub_follow_state *follow, const publications_re
     return POST_STEP_DELETION_NONE;
 }
 
-static uint8_t right_of(const post_stand_source *source, uint16_t flag) {
+static uint8_t right_of(const post_stand_source *source, const publications_record *message, uint16_t flag) {
+    if (message->mode != EDITORIAL_MODE_API) return POST_STEP_NO;
     return sent_place_channel_can(source->content, source->entry->channel, flag) ? POST_STEP_YES : POST_STEP_NO;
 }
 
@@ -55,8 +57,8 @@ static void note_message(const post_stand_source *source, const publications_rec
     value[POST_STEP_MESSAGE] = source->is_not_found ? POST_STEP_MESSAGE_NOT_FOUND : POST_STEP_MESSAGE_ONLINE;
     value[POST_STEP_WANTED] = wanted_of(source, message, found);
     value[POST_STEP_NUMBER] = number_of(source, message);
-    value[POST_STEP_CAN_EDIT] = right_of(source, EDITORIAL_CHAN_CAN_EDIT);
-    value[POST_STEP_CAN_DELETE] = right_of(source, EDITORIAL_CHAN_CAN_DELETE);
+    value[POST_STEP_CAN_EDIT] = right_of(source, message, EDITORIAL_CHAN_CAN_EDIT);
+    value[POST_STEP_CAN_DELETE] = right_of(source, message, EDITORIAL_CHAN_CAN_DELETE);
     value[POST_STEP_DELETION] = value[POST_STEP_WANTED] == POST_STEP_WANTED_THIS ? POST_STEP_DELETION_NONE : deletion_of(source->follow, message);
     if (!sent_place_holds(&place, message)) value[POST_STEP_PLACE] = found->route.has_place != 0 ? POST_STEP_PLACE_MOVED : POST_STEP_PLACE_NONE;
 }
@@ -72,12 +74,18 @@ static const publications_record *message_of(const post_stand_source *source, co
     return newest;
 }
 
+static bool has_no_place(const post_stand_source *source, const post_stand *stand) {
+    const uint8_t *post_id = source->entry->post_id;
+    if (posting_content_waits_for_its_place(source->content, post_id)) return true;
+    return stand->record == NULL && posting_content_goes_nowhere(source->content, post_id);
+}
+
 static void note_no_message(const post_stand_source *source, const post_stand *stand, uint8_t *value) {
     const uint8_t may_be = POST_STEP_RECORD_OUT | POST_STEP_RECORD_LOST | POST_STEP_RECORD_JOB;
     const bool is_out = (value[POST_STEP_RECORD] & may_be) != 0;
     value[POST_STEP_MESSAGE] = is_out ? POST_STEP_MESSAGE_MAYBE : POST_STEP_MESSAGE_NONE;
     value[POST_STEP_WANTED] = value[POST_STEP_TEXT] == POST_STEP_TEXT_APPROVED ? POST_STEP_WANTED_NEWER : POST_STEP_WANTED_NOTHING;
-    if (stand->record == NULL && posting_content_goes_nowhere(source->content, source->entry->post_id)) value[POST_STEP_PLACE] = POST_STEP_PLACE_NONE;
+    if (has_no_place(source, stand)) value[POST_STEP_PLACE] = POST_STEP_PLACE_NONE;
 }
 
 post_stand post_stand_of(const post_stand_source *source) {

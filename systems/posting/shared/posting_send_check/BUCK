@@ -1,0 +1,32 @@
+load("@gate//rules:c.bzl", "c_library")
+
+c_library(
+    name = "posting_send_check",
+    srcs = [
+        "src/posting_send_approval.c",
+        "src/posting_send_check.c",
+        "src/posting_send_hash.c",
+        "src/posting_send_pictures.c",
+        "src/posting_send_place.c",
+        "src/posting_send_sent.c",
+    ],
+    headers = [
+        "posting_send_check.h",
+        "src/posting_send_steps.h",
+    ],
+    deps = [
+        "//systems/posting/shared/posting_missed:posting_missed",
+        "//systems/posting/shared/posting_phase:posting_phase",
+        "//systems/posting/shared/posting_utf8:posting_utf8",
+    ],
+    exported_deps = [
+        "//lib/base/core:core",
+        "//systems/posting/shared/posting_approval:posting_approval",
+        "//systems/posting/shared/posting_book:posting_book",
+        "//systems/posting/shared/posting_event_book:posting_event_book",
+        "//systems/posting/shared/posting_event_times:posting_event_times",
+        "//systems/posting/shared/posting_pictures:posting_pictures",
+        "//systems/posting/shared/posting_route:posting_route",
+    ],
+    visibility = ["PUBLIC"],
+)

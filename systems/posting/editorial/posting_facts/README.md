@@ -17,14 +17,14 @@ The selector keeps the name it had while it belonged to `posting_view`.
 | File in `src/` | Content |
 |---|---|
 | `posting_facts_names.c` | channel name, event date and title at the end of a row, and the rank of a row by its event |
-| `posting_facts_seen.c` | whether Simple can look at a channel, and whether a look has seen the post online |
 | `posting_facts_missed.c` | posts that missed their time |
 | `posting_facts_rows.c` | rows whose event has begun, is over, or is again as it was when the post went online, and need nobody, and the one line for posts that were not sent; a withdrawn post that a new text will correct in place is not to be removed any more; `approval_lost` stays away while the same post has the alert about its old message |
 | `posting_facts_stopped.c` | publications that wait because their channel is disabled, stopped, switched off or paused, or because the bot takes no call, and refusals in words |
 | `posting_facts_lost.c` | reason and next step of an alert, also after a refused or lost edit or deletion, and the plan a post lost |
 | `posting_facts_settle.c` | what comes before any other step while a send or a change is unclear: Simple still looks, until about when; or, for `approval_lost`, the `pub_id` of the alert to settle first; and the words of `unknown_gave_up` when the lost answer belongs to a send or a change |
 | `posting_facts_leaving.c` | messages of withdrawn posts that are still online because the channel is off, stopped or wants a pause: the row of `waiting` and the row of `alerts` |
-| `posting_facts_nowhere.c` | posts that are approved and have no destination: the row of `waiting` and the row of `alerts`; posts that are out while only the destination changed: no row |
+| `posting_facts_nowhere.c` | posts that are approved and have no destination, and posts whose approval ended because it went away: the row of `waiting` and the row of `alerts`; posts that are out while only the destination changed: no row |
+| `posting_facts_quiet.c` | planned posts whose day became quiet after they got their time: the row of `waiting` |
 | `posting_facts_held.c` | posts held by the weekly batch |
 | `posting_facts_need.c` | what a post needs from a person: the missing picture, the message that is gone, the step |
 | `posting_facts_kept.c` | the step for a text that waits for the old message: the same words for `alerts` and `waiting`; and the one row of a post that is being sent: wait, `approval_lost` is hidden until the answer |

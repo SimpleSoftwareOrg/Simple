@@ -102,9 +102,21 @@ static void t_reject_is_the_way_when_the_destination_changed(ctest_t *test) {
 }
 
 static void t_reject_is_the_way_when_the_channel_cannot_change_it(ctest_t *test) {
-    static const char *const STORIES[] = {"leCa", "leCDa", "leIa", "lCRa"};
+    static const char *const STORIES[] = {"leCa", "leCDa", "lCRa"};
     for (size_t index = 0; index < sizeof STORIES / sizeof STORIES[0]; index++) {
         reject_ends_it(test, STORIES[index], "if the old text is right, or you correct it there by hand, call reject; if it is wrong, call withdraw");
+    }
+}
+
+static void t_reject_keeps_the_old_text_of_a_channel_by_hand(ctest_t *test) {
+    static const char *const STORIES[] = {"leIa", "leaI", "leIaA"};
+    for (size_t index = 0; index < sizeof STORIES / sizeof STORIES[0]; index++) {
+        CHECK(test, walk_play(test, STORIES[index]));
+        walk_settle(test);
+        CHECK(test, approval_kit_tool(test, POSTING_TOOL_ALERTS, "{}") && approval_kit_says("if the old text is right"));
+        CHECK(test, walk_act(test, 'r') && approval_kit_says("; the old post stays online"));
+        reject_both_lists_say(test, "alerts: 0", "waiting: 0");
+        reject_sends_nothing(test, "");
     }
 }
 
@@ -205,6 +217,7 @@ CTEST_SUITE("posting_walk_reject",
             {"ends_the_row_of_a_post_without_an_event", t_reject_ends_the_row_of_a_post_without_an_event},
             {"is_the_way_when_the_destination_changed", t_reject_is_the_way_when_the_destination_changed},
             {"is_the_way_when_the_channel_cannot_change_it", t_reject_is_the_way_when_the_channel_cannot_change_it},
+            {"keeps_the_old_text_of_a_channel_by_hand", t_reject_keeps_the_old_text_of_a_channel_by_hand},
             {"is_the_way_when_the_event_has_begun", t_reject_is_the_way_when_the_event_has_begun},
             {"leaves_the_row_of_an_event_that_changed", t_reject_leaves_the_row_of_an_event_that_changed},
             {"then_the_next_text_changes_the_old_post", t_reject_then_the_next_text_changes_the_old_post},

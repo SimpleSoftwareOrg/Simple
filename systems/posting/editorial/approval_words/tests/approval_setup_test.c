@@ -122,6 +122,14 @@ static void t_the_place_is_named_without_its_id(ctest_t *test) {
     CHECK(test, setup_goes("is online already"));
 }
 
+static void t_a_change_on_a_channel_by_hand_is_not_sent(ctest_t *test) {
+    setup_open(true);
+    setup_found.edits_live = 1;
+    setup_found.subject.channel = 1;
+    setup_content.channels[0].mode = EDITORIAL_MODE_MANUAL;
+    CHECK(test, setup_goes("is not sent, because this channel is worked by hand now: a person changes the post that is live"));
+}
+
 static void t_the_test_bot_is_named_after_the_place(ctest_t *test) {
     setup_open(true);
     setup_found.subject.brand = 2;
@@ -324,6 +332,7 @@ CTEST_SUITE("approval_setup",
             {"two_changed_settings_are_both_named", t_two_changed_settings_are_both_named},
             {"a_brand_without_a_place_is_named", t_a_brand_without_a_place_is_named},
             {"an_event_posting_does_not_hold_gets_no_wrong_advice", t_an_event_posting_does_not_hold_gets_no_wrong_advice},
+            {"a_change_on_a_channel_by_hand_is_not_sent", t_a_change_on_a_channel_by_hand_is_not_sent},
             {"the_place_is_named_without_its_id", t_the_place_is_named_without_its_id},
             {"the_test_bot_is_named_after_the_place", t_the_test_bot_is_named_after_the_place},
             {"the_place_line_says_when_the_place_was_changed", t_the_place_line_says_when_the_place_was_changed},

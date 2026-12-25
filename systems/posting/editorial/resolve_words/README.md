@@ -8,6 +8,7 @@ module; the caller fills `resolve_words_case`. `posting_ask` uses it for `resolv
 |---|---|
 | `resolve_words_look` | How to check: the channel, the beginning of the text, the time near which to look, and the start that was SENT (`event`, see `sent_words`) |
 | `resolve_words_ask` | What is not known, how to check, and the answers that fit this case |
+| `resolve_words_ask_unsent` | That Simple did not send the post because the channel is worked by hand, and the two ways on: post it there, or withdraw. With `is_old_out` an older message comes first, and nobody is asked to post |
 | `resolve_words_ask_number` | That the post is online and its number is not known, and the two ways on: the number, or deleted by hand |
 | `resolve_words_online` | The noted number and what Simple can do with the message, or why it can do nothing with it |
 | `resolve_words_again` | When the post goes out once more, and what to do if the first message appears after all |

@@ -50,9 +50,16 @@ typedef struct root_wiring {
     uint16_t store_count;
 } root_wiring;
 
+enum { ROOT_SPENT_LOOKUP = 0, ROOT_SPENT_CONNECT, ROOT_SPENT_HANDSHAKE, ROOT_SPENT_ANSWER, ROOT_SPENT_PARTS };
+
+typedef struct root_spent {
+    uint32_t millis[ROOT_SPENT_PARTS];
+} root_spent;
+
 typedef struct root_asked {
     const https_exchange *exchange;
     https_reply *reply;
+    root_spent *spent;
 } root_asked;
 
 typedef struct root_exchanger {
@@ -64,6 +71,7 @@ typedef struct root_counter {
     root_exchanger inner;
     uint32_t exchanges;
     uint32_t reserved;
+    root_spent spent;
 } root_counter;
 
 typedef struct root_hold {

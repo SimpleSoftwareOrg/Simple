@@ -206,13 +206,24 @@ const char *screendoc_kit_small(const char *sources, const char *parts) {
 }
 
 const char *screendoc_kit_reasons(const char *document, const char *screen) {
+    return screendoc_kit_judged(&screendoc_kit_rules, document, screen);
+}
+
+static const char kit_too_long[] = "the reasons do not fit";
+static const char kit_differ[] = "the answer and the reasons differ";
+
+bool screendoc_kit_broke(const char *said) {
+    return strcmp(said, kit_too_long) == 0 || strcmp(said, kit_differ) == 0;
+}
+
+const char *screendoc_kit_judged(const screendoc_rules *rules, const char *document, const char *screen) {
     core_arena_t arena;
     core_buf_t reasons;
-    screendoc_input input = {.text = core_str_from_cstr(document), .screen = core_str_from_cstr(screen), .rules = &screendoc_kit_rules, .arena = &arena};
+    screendoc_input input = {.text = core_str_from_cstr(document), .screen = core_str_from_cstr(screen), .rules = rules, .arena = &arena};
     if (!core_arena_init(&arena, kit_arena, sizeof kit_arena) || !core_buf_init(&reasons, kit_reasons, sizeof kit_reasons)) return "no room";
     bool sound = screendoc_check(&kit_doc, &input, &reasons);
-    if (core_buf_overflow(&reasons)) return "the reasons do not fit";
-    return sound == (core_buf_len(&reasons) == 0) ? core_buf_cstr(&reasons) : "the answer and the reasons differ";
+    if (core_buf_overflow(&reasons)) return kit_too_long;
+    return sound == (core_buf_len(&reasons) == 0) ? core_buf_cstr(&reasons) : kit_differ;
 }
 
 screendoc *screendoc_kit_read(void) {

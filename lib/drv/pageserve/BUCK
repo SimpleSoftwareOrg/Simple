@@ -90,6 +90,8 @@ c_test(name = "pageserve_token_test", srcs = ["tests/pageserve_token_test.c"], d
 
 c_test(name = "pageserve_turn_test", srcs = ["tests/pageserve_turn_test.c"], deps = _DEPS)
 
+c_test(name = "pageserve_wait_test", srcs = ["tests/pageserve_wait_test.c"], deps = _DEPS)
+
 c_fuzz(name = "pageserve_stream_fuzz", srcs = ["tests/pageserve_stream_fuzz.c"], deps = _DEPS)
 
 c_fuzz(name = "pageserve_target_fuzz", srcs = ["tests/pageserve_target_fuzz.c"], deps = _DEPS)

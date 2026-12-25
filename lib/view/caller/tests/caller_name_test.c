@@ -42,6 +42,20 @@ static void t_reader_is_named_invoice_reader(ctest_t *test) {
     CHECK_EQ_STR(test, storage, "Invoice reader");
 }
 
+static void t_every_service_has_its_own_name(ctest_t *test) {
+    CHECK_EQ_STR(test, caller_service_name(2), "Invoice reader");
+    CHECK_EQ_STR(test, caller_service_name(4), "Desk worker");
+    CHECK_EQ_STR(test, caller_service_name(5), "Inbox worker");
+}
+
+static void t_no_other_identity_has_a_service_name(ctest_t *test) {
+    CHECK_EQ_STR(test, caller_service_name(0), "");
+    CHECK_EQ_STR(test, caller_service_name(1), "");
+    CHECK_EQ_STR(test, caller_service_name(3), "");
+    CHECK_EQ_STR(test, caller_service_name(6), "");
+    CHECK_EQ_STR(test, caller_service_name(255), "");
+}
+
 static void t_name_of_64_bytes_fits_and_65_does_not(ctest_t *test) {
     char email[NAME_MOST + 32];
     char storage[NAME_ROOM];
@@ -92,6 +106,8 @@ CTEST_SUITE("caller_name", {"name_is_the_local_part", t_name_is_the_local_part},
             {"name_ends_at_the_last_at_sign", t_name_ends_at_the_last_at_sign},
             {"name_without_at_sign_is_the_whole_email", t_name_without_at_sign_is_the_whole_email},
             {"reader_is_named_invoice_reader", t_reader_is_named_invoice_reader},
+            {"every_service_has_its_own_name", t_every_service_has_its_own_name},
+            {"no_other_identity_has_a_service_name", t_no_other_identity_has_a_service_name},
             {"name_of_64_bytes_fits_and_65_does_not", t_name_of_64_bytes_fits_and_65_does_not},
             {"name_that_does_not_fit_the_buffer_writes_nothing_past_it",
              t_name_that_does_not_fit_the_buffer_writes_nothing_past_it},

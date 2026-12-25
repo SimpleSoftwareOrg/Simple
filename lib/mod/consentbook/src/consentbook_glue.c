@@ -34,8 +34,14 @@ static void consentbook_book_thunk_switched(void *state, const ev_head *head, co
     consentbook_book_on_switched(state, head, &event);
 }
 
+static void consentbook_book_thunk_forgotten(void *state, const ev_head *head, const unsigned char *payload) {
+    consentbook_forgotten event;
+    memcpy(&event, payload, sizeof event);
+    consentbook_book_on_forgotten(state, head, &event);
+}
+
 static const ev_entry *const consentbook_slots[] = {&consentbook_wanted_entry, &consentbook_answered_entry, &consentbook_refused_entry,
-                                                    &consentbook_switched_entry};
+                                                    &consentbook_switched_entry, &consentbook_forgotten_entry};
 
 static const ev_emit consentbook_started_emits[] = {
     {.kind = CONSENTBOOK_SLOT_SWITCHED, .most = CONSENTBOOK_CLASSES, .entry = &consentbook_switched_entry}};
@@ -59,6 +65,8 @@ static const ev_fold consentbook_book_folds[] = {
      .fold = consentbook_book_thunk_refused},
     {.kind = CONSENTBOOK_SLOT_SWITCHED, .least = sizeof(consentbook_switched), .entry = &consentbook_switched_entry,
      .fold = consentbook_book_thunk_switched},
+    {.kind = CONSENTBOOK_SLOT_FORGOTTEN, .least = sizeof(consentbook_forgotten), .entry = &consentbook_forgotten_entry,
+     .fold = consentbook_book_thunk_forgotten},
 };
 
 static const ev_selector consentbook_selectors[] = {

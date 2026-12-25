@@ -13,6 +13,8 @@ enum {
     CHAN_SYNC_FOLLOW_PLACES = 16,
     CHAN_SYNC_FOLLOW_MOST = 15,
     CHAN_SYNC_MODE_API = 1,
+    CHAN_SYNC_MODE_MANUAL = 2,
+    CHAN_SYNC_MODE_DESK = 3,
     CHAN_SYNC_ROOM_HOLD_S = 60,
     CHAN_SYNC_CHECKS_MAX = 5,
     CHAN_SYNC_PERSON_ROOM_S = 900,
@@ -106,6 +108,8 @@ typedef struct chan_sync_channel {
     uint8_t last_post_set;
     uint8_t wait_is_quota;
     uint16_t token_use_s;
+    uint8_t mode_said;
+    uint8_t reserved[7];
 } chan_sync_channel;
 
 typedef struct chan_sync_item {
@@ -129,7 +133,9 @@ typedef struct chan_sync_item {
     char container_id[CHAN_SYNC_CONTAINER_CAP];
     uint8_t stage;
     posting_media_carousel_state carousel;
-    uint8_t reserved[7];
+    uint8_t is_for_a_hand;
+    uint8_t has_left;
+    uint8_t reserved[5];
 } chan_sync_item;
 
 typedef struct chan_sync_book {
@@ -187,11 +193,14 @@ int64_t chan_sync_helps_until(const chan_sync_book *book, const chan_sync_item *
 bool chan_sync_look_fits(int64_t until_utc, int64_t now_utc, uint32_t wait_s);
 bool chan_sync_too_late(const chan_sync_book *book, const chan_sync_item *item, int64_t now_utc);
 uint32_t chan_sync_gap_left(const chan_sync_channel *chan, int64_t now_utc);
+uint32_t chan_sync_pick_waiting(const chan_sync_book *book, uint8_t channel);
 uint32_t chan_sync_pick_check(const chan_sync_book *book, uint8_t channel);
 uint32_t chan_sync_pick_due(const chan_sync_book *book, uint8_t channel, int64_t now_utc);
 
 const chan_sync_channel *chan_sync_channel_of(const chan_sync_book *book, uint8_t channel);
 bool chan_sync_chan_usable(const chan_sync_channel *chan);
+bool chan_sync_is_by_hand(const chan_sync_channel *chan);
+bool chan_sync_is_for_a_hand(const chan_sync_book *book, const chan_sync_item *item);
 bool chan_sync_refresh_due(const chan_sync_channel *chan);
 bool chan_sync_switch_is_on(const chan_sync_book *book, uint8_t channel);
 const chan_sync_item *chan_sync_in_flight(const chan_sync_book *book, uint8_t channel);

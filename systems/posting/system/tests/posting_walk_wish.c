@@ -160,7 +160,7 @@ bool walk_notice_lasts(const char *row) {
 static bool walk_notice_is_out_of_reach(const walk_message *message) {
     const walk_world *world = walk_now();
     if (!walk_is_own(message) || message->is_online == 0) return false;
-    if (message->place != world->place || (world->flags & EDITORIAL_CHAN_CAN_EDIT) == 0) return true;
+    if (message->place != world->place || (world->flags & EDITORIAL_CHAN_CAN_EDIT) == 0 || world->is_by_hand != 0) return true;
     return walk_clock() >= world->start_utc && message->is_number_typed != 0;
 }
 

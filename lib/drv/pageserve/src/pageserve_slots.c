@@ -20,7 +20,10 @@ uint64_t pageserve_later(uint64_t moment, uint64_t span) {
 }
 
 void pageserve_close(pageserve *driver, uint32_t index) {
-    if (driver->slots[index].phase == PAGESERVE_WORKING) driver->config.asks.drop(driver->config.asks.context);
+    if (driver->slots[index].phase == PAGESERVE_WORKING) {
+        pageserve_turn_to(driver, index);
+        driver->config.asks.drop(driver->config.asks.context);
+    }
     (void)plis_close_conn(driver->config.listener, index);
     pageserve_wipe(&driver->slots[index], sizeof driver->slots[index]);
     driver->ended_ms = pageserve_now(driver);

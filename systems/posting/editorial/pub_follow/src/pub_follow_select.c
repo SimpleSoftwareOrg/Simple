@@ -53,13 +53,19 @@ pub_follow_hold pub_follow_deletion_hold(const publications_book *book, const po
 
 pub_follow_hold pub_follow_change_hold(const publications_book *book, const posting_content_state *content,
                                        const publications_record *record) {
+    const bool is_typed = pub_follow_number_is_typed(book, record);
+    if (record->mode != EDITORIAL_MODE_API) return PUB_FOLLOW_HOLD_POSTED;
+    if (posting_content_by_hand(content, record->channel)) {
+        return is_typed ? PUB_FOLLOW_HOLD_TYPED : PUB_FOLLOW_HOLD_HAND;
+    }
     if (!sent_place_channel_can(content, record->channel, EDITORIAL_CHAN_CAN_EDIT)) return PUB_FOLLOW_HOLD_CHANNEL;
-    if (pub_follow_number_is_typed(book, record)) return PUB_FOLLOW_HOLD_TYPED;
+    if (is_typed) return PUB_FOLLOW_HOLD_TYPED;
     return sent_place_holds(&(sent_place_source){.content = content}, record) ? PUB_FOLLOW_HOLD_NONE : PUB_FOLLOW_HOLD_PLACE;
 }
 
 pub_follow_hold pub_follow_send_hold(const publications_book *book, const posting_content_state *content, const publications_record *record) {
     const core_str_t remote = publications_remote_id(book, record);
+    if (record->mode != EDITORIAL_MODE_API) return PUB_FOLLOW_HOLD_POSTED;
     if (remote.ptr == NULL || remote.len == 0 || remote.len > EDITORIAL_PUB_FOLLOW_REMOTE_MAX) return PUB_FOLLOW_HOLD_CHANNEL;
     return pub_follow_change_hold(book, content, record);
 }

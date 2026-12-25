@@ -264,21 +264,23 @@ static bool club_posting_test_sheet(const uint8_t post_id[EDITORIAL_ID_BYTES], c
     return posting_ask_sheet_kit_hex(&kit, post_id, hex_hash);
 }
 
-static bool club_posting_test_approve_and_schedule(ctest_t *test, uint8_t post_id[EDITORIAL_ID_BYTES],
-                                                   char hex_post[33]) {
+static bool club_posting_test_approve(ctest_t *test, uint8_t post_id[EDITORIAL_ID_BYTES], const char *hex_post) {
     static char hex_hash[65];
     static char args[256];
     uint32_t bytes = 0;
     const posts_state *posts = hostsim_state(&club_sim_host, CLUB_POSTING, "editorial.posts", &bytes);
     const posts_entry *entry = posts == NULL ? NULL : posts_find(posts, post_id);
-    int64_t due_utc;
     CHECK(test, entry != NULL && entry->state == EDITORIAL_POST_DRAFT);
     if (entry == NULL) return false;
-    due_utc = (int64_t)hostsim_wall_ms(&club_sim_host) / 1000 + CLUB_POSTING_TEST_ONE_HOUR_S;
     if (!club_posting_test_sheet(post_id, hex_hash)) return false;
     (void)snprintf(args, sizeof args, "\"action\":\"approve\",\"post_id\":\"%s\",\"content_hash\":\"%s\"",
                    hex_post, hex_hash);
-    if (!club_posting_test_call_ok("caller01", "posting", args)) return false;
+    return club_posting_test_call_ok("caller01", "posting", args);
+}
+
+static bool club_posting_test_schedule(const char *hex_post) {
+    static char args[256];
+    const int64_t due_utc = (int64_t)hostsim_wall_ms(&club_sim_host) / 1000 + CLUB_POSTING_TEST_ONE_HOUR_S;
     (void)snprintf(args, sizeof args, "\"action\":\"schedule\",\"post_id\":\"%s\",\"due_utc\":%lld",
                    hex_post, (long long)due_utc);
     return club_posting_test_call_ok("caller01", "posting", args);
@@ -317,14 +319,16 @@ static bool club_posting_test_edit_cycle(ctest_t *test) {
     club_posting_test_event_id(2u, event_id);
     CHECK_EQ_U64(test, drafting_post_id(event_id, 1u, "en", post_id), 1u);
     club_posting_test_hex(post_id, EDITORIAL_ID_BYTES, hex_post);
-    CHECK_EQ_U64(test, club_posting_test_approve_and_schedule(test, post_id, hex_post), 1u);
+    CHECK(test, club_posting_test_approve(test, post_id, hex_post) && club_posting_test_schedule(hex_post));
     CHECK_EQ_I64(test, hostsim_run_for(&club_sim_host, CLUB_POSTING_TEST_ONE_HOUR_S * 1000u + CLUB_POSTING_TEST_TEN_MIN_MS), HOSTSIM_RUNNING);
     CHECK_EQ_U64(test, club_posting_test_net.posting_calls, 1u);
     CHECK_EQ_U64(test, club_posting_test_body_has("First band copy"), 1u);
     CHECK_EQ_U64(test, club_posting_test_sync_event(2u, "published", "Second band copy"), 1u);
     posts = hostsim_state(&club_sim_host, CLUB_POSTING, "editorial.posts", &size);
     CHECK_EQ_U64(test, club_posting_test_is_second_draft(posts, post_id), 1u);
-    CHECK_EQ_U64(test, club_posting_test_approve_and_schedule(test, post_id, hex_post), 1u);
+    CHECK(test, club_posting_test_approve(test, post_id, hex_post) && !club_posting_test_schedule(hex_post));
+    CHECK(test, strstr(club_posting_test_reply, "Not planned: this post is online with this text") != NULL);
+    CHECK_EQ_U64(test, club_posting_test_net.posting_calls, 2u);
     CHECK_EQ_I64(test, hostsim_run_for(&club_sim_host, CLUB_POSTING_TEST_ONE_HOUR_S * 1000u + CLUB_POSTING_TEST_TEN_MIN_MS), HOSTSIM_RUNNING);
     CHECK_EQ_U64(test, club_posting_test_net.posting_calls, 2u);
     CHECK_EQ_U64(test, club_posting_test_body_has("Second band copy"), 1u);

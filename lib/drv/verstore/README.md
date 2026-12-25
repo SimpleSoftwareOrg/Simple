@@ -45,7 +45,8 @@ An act that is none of the five gets `argument` and no line.
 
 - **No table names a current version whose file is not whole.** `verstore_change` reads all named files first. A `kept` one may be
   damaged or missing; it is marked so.
-- When there is a current version, a table without one is refused.
+- When there is a current version, a table without one is refused. A table that names two is refused with `VERSTORE_ARGUMENT`; one
+  on disk is damaged.
 - After a crash at any step the old or the new table is there. The table holds its own journal line, so a line that a crash cut
   off is written at the next start; before that, the table is written once more, to be sure that it stays.
 - **No change while a line waits.** When the line of a done change could not be written, the change stands and
@@ -53,6 +54,23 @@ An act that is none of the five gets `argument` and no line.
 - A damaged table, or one older than the journal, closes the store (`VERSTORE_DAMAGED_TABLE`): nothing is changed or deleted until
   a person has put the two files right. A damaged journal stops only changes and refusals.
 - When the disk failed and another table than before is there, the store is closed until it is opened again.
+
+## When a part is gone
+
+A line has the number of its table, so each of the two files tells whether the other one is missing.
+
+| Table | Journal | What `verstore_open` finds |
+|---|---|---|
+| missing | cannot be made out, or its last line has a number above 0 | a lost table: `VERSTORE_DAMAGED_TABLE`, the store is closed |
+| number above 1 | missing | a lost journal: the store opens and can be read, changes and refusals get `VERSTORE_DAMAGED_JOURNAL` |
+| number 1 | missing | no loss: a crash may have come before the first line. The table brings that line |
+| missing | missing, empty, or only lines with number 0 | a new store, also when files of versions are there. Lines with number 0 are refusals from before the first table |
+
+- A last line that was cut off counts too: its number shows that there was a table. Such a journal is left as it is.
+- A journal whose last whole line is two or more numbers behind the table lost lines. It is treated like a missing one.
+- When the table is missing and the disk fails on the journal, `verstore_open` says `VERSTORE_FAILED` and the store is closed: nobody
+  knows yet whether it is a new one.
+- When both are gone and only files of versions are left, nothing tells the loss.
 
 The file port has no rename of its own: its `replace` writes under another name, syncs and renames. So the store reads the file
 back after the rename. Until then no table names it. The journal is never shortened, except for a line that was cut off.
@@ -64,6 +82,7 @@ back after the rename. Until then no table names it. The journal is never shorte
 | `verstore_crash_test` | a crash at every file step of two changes and a refusal, with a second crash up to 12 steps later |
 | `verstore_change_test` | what a change needs, the largest table, going back and barring with a full one, failed writes |
 | `verstore_damage_test` | damaged, missing and unreadable files; every single byte of a table changed, and every shorter length |
+| `verstore_loss_test` | a table or a journal that is gone, a journal that lost its last lines, two current versions |
 | `verstore_files_test` | putting, reading back, deleting, the rows of the status |
 | `verstore_journal_test` | the line of each act and each result, lines cut off at every byte, a damaged journal |
 | `verstore_fuzz` | any calls with faults and crashes; any bytes as journal, and as a table with a right digest |

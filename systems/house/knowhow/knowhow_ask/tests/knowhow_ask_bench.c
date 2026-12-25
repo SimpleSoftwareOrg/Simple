@@ -22,7 +22,7 @@ const int64_t bench_time_us = 1797000000000000;
 
 static _Alignas(8) unsigned char area[AREA_BYTES];
 static _Alignas(8) unsigned char journal[JOURNAL_BYTES];
-static _Alignas(16) unsigned char scratch[sizeof(knowhow_ask_scratch)];
+static knowhow_ask_scratch scratch;
 static _Alignas(8) unsigned char sent[SENT_BYTES];
 static char rendered[ROWS_TEXT_MAX + 1];
 static knowhow_keep_state keep_state;
@@ -62,7 +62,7 @@ static const unsigned char *find_blob(void *context, const unsigned char *hash, 
 
 static bool bench_open(void) {
     evtest_config config = {.system_name = "house", .subsystem = &subsystem, .foreign = &house_foreign, .shared = shared,
-                            .shared_count = 1, .module = "knowhow.ask", .area = area, .area_bytes = sizeof area, .scratch = scratch,
+                            .shared_count = 1, .module = "knowhow.ask", .area = area, .area_bytes = sizeof area, .scratch = &scratch,
                             .scratch_bytes = sizeof scratch, .system_number = BENCH_SYSTEM};
     evtest_kit_config extra = {.journal = journal, .journal_bytes = sizeof journal, .inputs = inputs,
                                .input_count = sizeof inputs / sizeof inputs[0], .blobs = find_blob};
@@ -298,4 +298,12 @@ uint32_t bench_number_after(const char *text, const char *label) {
     const char *place = text == NULL ? NULL : strstr(text, label);
     if (place == NULL) return 0;
     return strtoul(place + bench_length(label), NULL, 10) & UINT32_MAX;
+}
+
+uint32_t bench_text_reads(void) {
+    return scratch.offsets[0];
+}
+
+uint32_t bench_comparisons(void) {
+    return scratch.offsets[1];
 }

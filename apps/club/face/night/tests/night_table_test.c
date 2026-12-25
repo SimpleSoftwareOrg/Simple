@@ -1,0 +1,165 @@
+#include <stdbool.h>
+#include <string.h>
+
+#include "apps/club/face/night/tests/night_kit.h"
+#include "ctest/ctest.h"
+
+typedef struct night_expected_col {
+    uint16_t shape;
+    uint8_t kind;
+    uint8_t rank;
+    uint8_t class;
+    uint8_t reserved[3];
+    const char *name;
+    const char *label;
+} night_expected_col;
+
+static const night_expected_col expected_cols[32] = {
+    {1, ROWS_COLUMN_IDENTITY, ROWS_RANK_THING, ROWS_CLASS_OPEN, {0}, "id", "Number"},
+    {1, ROWS_COLUMN_DAY, ROWS_RANK_ALWAYS, ROWS_CLASS_OPEN, {0}, "night", "Night"},
+    {1, ROWS_COLUMN_WORDS, ROWS_RANK_THING, ROWS_CLASS_OPEN, {0}, "day_words", "Day"},
+    {1, ROWS_COLUMN_NUMBER, ROWS_RANK_WIDE, ROWS_CLASS_OPEN, {0}, "count", "Events"},
+    {1, ROWS_COLUMN_LINK, ROWS_RANK_ALWAYS, ROWS_CLASS_OPEN, {0}, "earlier", "Night before"},
+    {1, ROWS_COLUMN_LINK, ROWS_RANK_ALWAYS, ROWS_CLASS_OPEN, {0}, "later", "Night after"},
+    {1, ROWS_COLUMN_WORDS, ROWS_RANK_THING, ROWS_CLASS_OPEN, {0}, "earlier_words", "Night before"},
+    {1, ROWS_COLUMN_WORDS, ROWS_RANK_THING, ROWS_CLASS_OPEN, {0}, "later_words", "Night after"},
+    {2, ROWS_COLUMN_WORDS, ROWS_RANK_ALWAYS, ROWS_CLASS_OPEN, {0}, "text", "No event"},
+    {3, ROWS_COLUMN_IDENTITY, ROWS_RANK_THING, ROWS_CLASS_OPEN, {0}, "id", "Number"},
+    {3, ROWS_COLUMN_WORDS, ROWS_RANK_ALWAYS, ROWS_CLASS_OPEN, {0}, "text", "Note"},
+    {4, ROWS_COLUMN_IDENTITY, ROWS_RANK_THING, ROWS_CLASS_OPEN, {0}, "id", "Number"},
+    {4, ROWS_COLUMN_WORDS, ROWS_RANK_ALWAYS, ROWS_CLASS_OPEN, {0}, "title", "Event"},
+    {4, ROWS_COLUMN_WORDS, ROWS_RANK_THING, ROWS_CLASS_OPEN, {0}, "time_words", "Time"},
+    {4, ROWS_COLUMN_WORDS, ROWS_RANK_ALWAYS, ROWS_CLASS_OPEN, {0}, "line_up", "Line-up"},
+    {4, ROWS_COLUMN_LINK, ROWS_RANK_ALWAYS, ROWS_CLASS_OPEN, {0}, "to", "Open"},
+    {4, ROWS_COLUMN_WORDS, ROWS_RANK_THING, ROWS_CLASS_STAFF, {0}, "work_words", "Your work"},
+    {5, ROWS_COLUMN_IDENTITY, ROWS_RANK_THING, ROWS_CLASS_OPEN, {0}, "id", "Number"},
+    {5, ROWS_COLUMN_WORDS, ROWS_RANK_ALWAYS, ROWS_CLASS_OPEN, {0}, "title", "Event"},
+    {5, ROWS_COLUMN_WORDS, ROWS_RANK_THING, ROWS_CLASS_OPEN, {0}, "time_words", "Time"},
+    {5, ROWS_COLUMN_WORDS, ROWS_RANK_ALWAYS, ROWS_CLASS_OPEN, {0}, "line_up", "Line-up"},
+    {5, ROWS_COLUMN_WORDS, ROWS_RANK_ALWAYS, ROWS_CLASS_OPEN, {0}, "beginning", "About"},
+    {5, ROWS_COLUMN_WORDS, ROWS_RANK_WIDE, ROWS_CLASS_OPEN, {0}, "dress", "Dress code"},
+    {5, ROWS_COLUMN_LINK, ROWS_RANK_ALWAYS, ROWS_CLASS_OPEN, {0}, "to", "Open"},
+    {6, ROWS_COLUMN_IDENTITY, ROWS_RANK_THING, ROWS_CLASS_OPEN, {0}, "id", "Number"},
+    {6, ROWS_COLUMN_WORDS, ROWS_RANK_ALWAYS, ROWS_CLASS_OPEN, {0}, "name", "Ticket"},
+    {6, ROWS_COLUMN_WORDS, ROWS_RANK_THING, ROWS_CLASS_OPEN, {0}, "price_words", "Price"},
+    {7, ROWS_COLUMN_WORDS, ROWS_RANK_ALWAYS, ROWS_CLASS_OPEN, {0}, "text", "Note"},
+    {8, ROWS_COLUMN_WORDS, ROWS_RANK_THING, ROWS_CLASS_OPEN, {0}, "text", "Status"},
+    {9, ROWS_COLUMN_IDENTITY, ROWS_RANK_THING, ROWS_CLASS_STAFF, {0}, "id", "Number"},
+    {9, ROWS_COLUMN_WORDS, ROWS_RANK_THING, ROWS_CLASS_STAFF, {0}, "text", "Your work"},
+    {10, ROWS_COLUMN_WORDS, ROWS_RANK_ALWAYS, ROWS_CLASS_STAFF, {0}, "text", "Note"},
+};
+
+static night_kit_buf table_cal;
+static night_kit_buf table_shifts;
+static night_kit_buf table_out;
+
+static bool table_col_matches(const rows_field *actual, const night_expected_col *expected) {
+    if (actual->shape != expected->shape || actual->kind != expected->kind) return false;
+    if (actual->rank != expected->rank || actual->class != expected->class) return false;
+    return strcmp(actual->name, expected->name) == 0 && strcmp(actual->label, expected->label) == 0;
+}
+
+static bool table_has_all_ids(void) {
+    static const uint32_t shapes[6] = {1, 3, 4, 5, 6, 9};
+    for (uint32_t index = 0; index < 6; index++) {
+        if (!rows_table_ids(&night_table, shapes[index])) return false;
+    }
+    return true;
+}
+
+static void t_table_is_sound_told_and_matches_literals(ctest_t *test) {
+    CHECK(test, rows_table_sound(&night_table));
+    CHECK(test, rows_table_told(&night_table));
+    CHECK_EQ_U64(test, night_table.column_count, 32);
+    CHECK_EQ_U64(test, night_table.list_count, 9);
+    for (uint32_t index = 0; index < 32; index++) {
+        CHECK(test, table_col_matches(&night_table.columns[index], &expected_cols[index]));
+    }
+    CHECK(test, table_has_all_ids());
+}
+
+static void table_fill_marked_cal(rows *builder, const void *subject) {
+    (void)subject;
+    rows_begin(builder, CALENDAR_VIEW_SHAPE_NIGHT);
+    rows_text_data(builder, CALENDAR_VIEW_KEY_ROW, core_str_from_cstr("MARK_CAL_ROOT_ID"));
+    rows_unsigned_data(builder, CALENDAR_VIEW_KEY_NIGHT, 20791);
+    rows_begin(builder, CALENDAR_VIEW_SHAPE_NIGHT_EVENT);
+    rows_text_data(builder, CALENDAR_VIEW_KEY_ROW, core_str_from_cstr("ev-mark"));
+    rows_text_data(builder, CALENDAR_VIEW_KEY_TITLE, core_str_from_cstr("ShownTitle"));
+    rows_unsigned_data(builder, CALENDAR_VIEW_KEY_START, 13371337);
+    rows_unsigned_data(builder, CALENDAR_VIEW_KEY_END, 24482448);
+    rows_text_data(builder, CALENDAR_VIEW_KEY_KIND, core_str_from_cstr("MARK_KIND"));
+    rows_text_data(builder, CALENDAR_VIEW_KEY_SERIES, core_str_from_cstr("MARK_SERIES"));
+    rows_text_data(builder, CALENDAR_VIEW_KEY_STATE, core_str_from_cstr("MARK_STATE"));
+    rows_unsigned_data(builder, CALENDAR_VIEW_KEY_OVER, 0);
+    rows_begin(builder, CALENDAR_VIEW_SHAPE_NIGHT_TICKET);
+    rows_text_data(builder, CALENDAR_VIEW_KEY_ROW, core_str_from_cstr("tk-mark"));
+    rows_text_data(builder, CALENDAR_VIEW_KEY_NAME, core_str_from_cstr("ShownTicket"));
+    rows_cents_data(builder, CALENDAR_VIEW_KEY_PRICE, 987654);
+}
+
+static void table_fill_marked_shifts(rows *builder, const void *subject) {
+    (void)subject;
+    rows_begin(builder, VIEW_SHIFTS_SHAPE_MINE);
+    rows_text_data(builder, VIEW_SHIFTS_KEY_ROW, core_str_from_cstr("sh-mark"));
+    rows_text_data(builder, VIEW_SHIFTS_KEY_EVENT, core_str_from_cstr("ev-mark"));
+    rows_text_data(builder, VIEW_SHIFTS_KEY_TITLE, core_str_from_cstr("MARK_SHIFT_TITLE"));
+    rows_text_data(builder, VIEW_SHIFTS_KEY_DAY_WORDS, core_str_from_cstr("MARK_SHIFT_DAY"));
+    rows_text_data(builder, VIEW_SHIFTS_KEY_TIME_WORDS, core_str_from_cstr("MARK_SHIFT_TIME"));
+    rows_text_data(builder, VIEW_SHIFTS_KEY_POSITION, core_str_from_cstr("MARK_POSITION"));
+    rows_unsigned_data(builder, VIEW_SHIFTS_KEY_NIGHT, 20791);
+    rows_unsigned_data(builder, VIEW_SHIFTS_KEY_START, 35593559);
+    rows_unsigned_data(builder, VIEW_SHIFTS_KEY_END, 46604660);
+    rows_text_data(builder, VIEW_SHIFTS_KEY_STATE, core_str_from_cstr("MARK_SHIFT_STATE"));
+    rows_unsigned_data(builder, VIEW_SHIFTS_KEY_OVERLAP, 57715771);
+    rows_text_data(builder, VIEW_SHIFTS_KEY_TO, core_str_from_cstr("MARK_SHIFT_TO"));
+    rows_text_data(builder, VIEW_SHIFTS_KEY_WORK_WORDS, core_str_from_cstr("ShownWork"));
+}
+
+static bool table_run_marked(void) {
+    rows_reply cal_reply = {.fill = table_fill_marked_cal};
+    rows_reply shift_reply = {.fill = table_fill_marked_shifts};
+    rows_data cal_data;
+    rows_data shift_data;
+    if (!rows_collect(&cal_reply, table_cal.place, sizeof table_cal.place, &table_cal.bytes)) return false;
+    if (!rows_collect(&shift_reply, table_shifts.place, sizeof table_shifts.place, &table_shifts.bytes)) return false;
+    if (!night_kit_open_cal(&table_cal, &cal_data) || !night_kit_open_shifts(&table_shifts, &shift_data)) return false;
+    night_ask ask = {.calendar = &cal_data, .shifts = &shift_data, .calendar_state = NIGHT_READ,
+                     .shifts_state = NIGHT_READ, .one_night = true};
+    return night_kit_run_join(&ask, &table_out) && night_kit_check_sound(&table_out);
+}
+
+static bool table_has_u64_le(const night_kit_buf *buf, uint64_t value) {
+    unsigned char needle[8];
+    for (uint32_t index = 0; index < 8; index++) {
+        needle[index] = (unsigned char)((value >> (index * 8u)) & 0xFFu);
+    }
+    if (buf->bytes < sizeof needle) return false;
+    for (uint32_t offset = 0; offset + sizeof needle <= buf->bytes; offset++) {
+        if (memcmp(buf->place + offset, needle, sizeof needle) == 0) return true;
+    }
+    return false;
+}
+
+static void t_dropped_source_cells_are_nowhere_in_bytes(ctest_t *test) {
+    static const char *const forbidden[11] = {
+        "MARK_CAL_ROOT_ID", "MARK_KIND", "MARK_SERIES", "MARK_STATE",
+        "MARK_SHIFT_TITLE", "MARK_SHIFT_DAY", "MARK_SHIFT_TIME",
+        "MARK_POSITION", "MARK_SHIFT_STATE", "MARK_SHIFT_TO", "987654"
+    };
+    static const uint64_t marks[6] = {987654, 13371337, 24482448, 35593559, 46604660, 57715771};
+    CHECK(test, table_run_marked());
+    for (uint32_t index = 0; index < 11; index++) {
+        CHECK(test, !night_kit_bytes_contain(&table_out, forbidden[index]));
+    }
+    for (uint32_t index = 0; index < 6; index++) {
+        CHECK(test, !table_has_u64_le(&table_out, marks[index]));
+    }
+    CHECK(test, night_kit_bytes_contain(&table_out, "ShownTitle"));
+    CHECK(test, night_kit_bytes_contain(&table_out, "ShownTicket"));
+    CHECK(test, night_kit_bytes_contain(&table_out, "ShownWork"));
+}
+
+CTEST_SUITE("night_table",
+            {"table_sound_told_and_literals", t_table_is_sound_told_and_matches_literals},
+            {"dropped_source_cells_nowhere", t_dropped_source_cells_are_nowhere_in_bytes})

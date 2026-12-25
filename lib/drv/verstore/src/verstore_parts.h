@@ -19,6 +19,7 @@ void verstore_book_write(verstore *store, core_str_t text);
 void verstore_book_adopt(verstore *store);
 bool verstore_book_stands(verstore *store);
 verstore_rc verstore_book_store(verstore *store, const char *bytes, size_t count);
+size_t verstore_book_currents(const verstore_book *book);
 const verstore_version *verstore_book_find(const verstore_book *book, const uint8_t digest[SHA256_BYTES]);
 
 void verstore_check(verstore *store, verstore_version *version);

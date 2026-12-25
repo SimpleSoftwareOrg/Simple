@@ -78,8 +78,15 @@ static uint32_t slow_lines_of(uint32_t delay_ms) {
 static void t_a_slow_peer_is_one_line_that_names_https(ctest_t *test) {
     CHECK_EQ_U64(test, slow_lines_of(700), 1);
     CHECK_EQ_U64(test, hostsim_said(&fix_sim, "hostsim: slow turn: https 700 ms"), 1);
+    CHECK_EQ_U64(test, hostsim_said(&fix_sim, "https 700 ms (look-up 0, connect 0, handshake 0, answer 700)"), 1);
     CHECK_EQ_U64(test, slow_lines_of(51), 1);
     CHECK_EQ_U64(test, slow_lines_of(50), 0);
+}
+
+static void t_the_split_of_a_turn_is_forgotten_with_the_next(ctest_t *test) {
+    const root_spent *spent = &fix_sim.memory.counter.spent;
+    CHECK_EQ_U64(test, slow_lines_of(700), 1);
+    for (uint8_t part = 0; part < ROOT_SPENT_PARTS; part++) CHECK_EQ_U64(test, spent->millis[part], 0);
 }
 
 static size_t event_bytes(unsigned char *into) {
@@ -99,6 +106,7 @@ static void t_the_line_is_in_no_stored_byte_and_the_file_replays(ctest_t *test) 
     kept = (core_str_t){(const char *)noted_file, noted};
     CHECK(test, noted > 0);
     CHECK(test, core_str_find(kept, core_str_from_cstr("slow turn")) == CORE_NPOS);
+    CHECK(test, core_str_find(kept, core_str_from_cstr("look-up")) == CORE_NPOS);
     CHECK(test, fix_replays_same());
     CHECK(test, start_with_peer(700));
     fix_sim.memory.loop.slow = (drvloop_slow_port){.context = NULL, .say = NULL};
@@ -113,4 +121,5 @@ CTEST_SUITE("hostsim_slow",
             {"a_slow_peer_stalls_every_other_caller_for_its_length", t_a_slow_peer_stalls_every_other_caller_for_its_length},
             {"a_peer_that_answers_at_once_stalls_nobody", t_a_peer_that_answers_at_once_stalls_nobody},
             {"a_slow_peer_is_one_line_that_names_https", t_a_slow_peer_is_one_line_that_names_https},
+            {"the_split_of_a_turn_is_forgotten_with_the_next", t_the_split_of_a_turn_is_forgotten_with_the_next},
             {"the_line_is_in_no_stored_byte_and_the_file_replays", t_the_line_is_in_no_stored_byte_and_the_file_replays})

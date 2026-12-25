@@ -147,7 +147,7 @@ a refusal string or audit record. The limit is in bytes: a Cyrillic letter is 2,
 ## Audit
 
 Every completed call writes one `assist.desk_audited` event (32 B): `job_id` (or zero), `call_conn`, `person`,
-`action` (`0..3`), `caller` (`0..3`), `outcome` (`1..4`), and `reason` (`0..15`). No content, URL, or reason text
+`action` (`0..3`), `caller` (`0..5`), `outcome` (`1..4`), and `reason` (`0..15`). No content, URL, or reason text
 is written to the audit record.
 Every completed `desk_blob` call writes one `assist.desk_blob_audited` event (32 B) with the same shape (`action = 0`)
 and no content.

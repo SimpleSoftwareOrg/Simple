@@ -33,7 +33,8 @@ typedef enum {
     LAYOUTSHEET_NO_PANEL,
     LAYOUTSHEET_NO_NAME,
     LAYOUTSHEET_NO_VALUE,
-    LAYOUTSHEET_NO_ROOM
+    LAYOUTSHEET_NO_ROOM,
+    LAYOUTSHEET_NO_SETTING
 } layoutsheet_reason;
 
 typedef struct layoutsheet_fault {
@@ -94,5 +95,6 @@ typedef struct layoutsheet_wish {
 layoutsheet_fault layoutsheet_read(layoutsheet *sheet, const layoutsheet_rules *rules, core_str_t text);
 layoutsheet_fault layoutsheet_write(layoutsheet *sheet, const layoutsheet_rules *rules, core_buf_t *text);
 layoutsheet_fault layoutsheet_change(layoutsheet *sheet, const layoutsheet_rules *rules, const layoutsheet_wish *wish, core_buf_t *after);
+const layoutsheet_setting *layoutsheet_closed(const layoutsheet *sheet);
 
 #endif

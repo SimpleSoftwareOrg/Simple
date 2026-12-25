@@ -34,13 +34,18 @@ static bool accepted_has_an_act(ctest_t *test) {
     return false;
 }
 
+static bool accepted_takes_a_step(ctest_t *test) {
+    const bool was_ahead = walk_clock() < walk_now()->start_utc;
+    return walk_take_first(test) || (was_ahead && walk_clock() >= walk_now()->start_utc);
+}
+
 static void accepted_an_hour_later(ctest_t *test, const char *story) {
     CHECK(test, walk_play(test, story));
     walk_run();
     walk_settle(test);
     if (!accepted_has_an_act(test)) return;
     accepted_steps += 1u;
-    CHECK_EQ_STR(test, walk_take_first(test) ? "" : approval_kit_reply(), "");
+    CHECK_EQ_STR(test, accepted_takes_a_step(test) ? "" : approval_kit_reply(), "");
 }
 
 static void accepted_part(ctest_t *test, uint32_t part) {

@@ -26,14 +26,18 @@ static void fill_text(rows *builder, const void *subject) {
     rows_literal(builder, "\n");
 }
 
-void recipes_ask_reply(const recipes_ask_run *run, rows_fill_fn fill, const void *subject, uint8_t is_error) {
-    rows_reply reply = {.fill = fill, .subject = subject, .is_error = is_error};
+void recipes_ask_answer(const recipes_ask_run *run, const rows_reply *reply) {
     call_reply fixed = {0};
-    uint32_t bytes = rows_prepare(&reply, run->call->ticket.conn, &fixed);
+    uint32_t bytes = rows_prepare(reply, run->call->ticket.conn, &fixed);
     unsigned char *tail = recipes_ask_emit_call_reply(run->out, &fixed, bytes);
     if (tail == NULL) return;
-    if (bytes > 0u) rows_fill(&reply, tail, bytes);
+    if (bytes > 0u) rows_fill_asked(reply, &fixed, tail);
     ev_commit(run->out);
+}
+
+void recipes_ask_reply(const recipes_ask_run *run, rows_fill_fn fill, const void *subject, uint8_t is_error) {
+    rows_reply reply = {.fill = fill, .subject = subject, .is_error = is_error};
+    recipes_ask_answer(run, &reply);
 }
 
 void recipes_ask_fail_text(const recipes_ask_run *run, const char *text) {

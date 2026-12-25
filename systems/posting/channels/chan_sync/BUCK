@@ -8,6 +8,7 @@ c_library(
         "//lib/rt/evcontract:evcontract",
         "//systems/posting/channels/chan_sync_fold:chan_sync_fold",
         "//systems/posting/channels/chan_whose:chan_whose",
+        "//systems/posting/shared/posting_channel_mode:posting_channel_mode",
     ],
     exported_deps = [
         "//systems/posting/channels/chan_sync_base:chan_sync_base",
@@ -36,6 +37,7 @@ c_library(
         "//systems/posting/editorial/catalog:catalog",
         "//systems/posting/shared/posting_book:posting_book",
         "//systems/posting/shared/posting_content:posting_content",
+        "//systems/posting/shared/posting_last_look:posting_last_look",
     ],
     visibility = ["PUBLIC"],
 )
@@ -122,6 +124,12 @@ c_test(
 c_test(
     name = "chan_sync_free_test",
     srcs = ["tests/chan_sync_free_test.c"],
+    deps = [":bench"],
+)
+
+c_test(
+    name = "chan_sync_hand_test",
+    srcs = ["tests/chan_sync_hand_test.c"],
     deps = [":bench"],
 )
 

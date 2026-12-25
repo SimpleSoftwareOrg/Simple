@@ -17,6 +17,7 @@ c_library(
     name = "bench",
     srcs = ["tests/consentbook_bench.c"],
     headers = ["tests/consentbook_bench.h"],
+    deps = ["//lib/fmt/sha256:sha256"],
     exported_deps = [
         ":consentbook",
         "//lib/mod/consentbook/catalog:book",
@@ -36,6 +37,14 @@ c_test(name = "consentbook_answer_test", srcs = ["tests/consentbook_answer_test.
 
 c_test(name = "consentbook_room_test", srcs = ["tests/consentbook_room_test.c"], deps = [":bench"])
 
+c_test(name = "consentbook_language_test", srcs = ["tests/consentbook_language_test.c"], deps = [":bench"])
+
+c_test(
+    name = "consentbook_forget_test",
+    srcs = ["tests/consentbook_forget_test.c"],
+    deps = [":bench", "//lib/ds/slotindex:kit"],
+)
+
 c_test(name = "consentbook_replay_test", srcs = ["tests/consentbook_replay_test.c"], deps = [":bench"])
 
-c_fuzz(name = "consentbook_fuzz", srcs = ["tests/consentbook_fuzz.c"], deps = [":bench"])
+c_fuzz(name = "consentbook_fuzz", srcs = ["tests/consentbook_fuzz.c"], deps = [":bench", "//lib/fmt/sha256:sha256"])

@@ -31,26 +31,45 @@ static pageserve_person pageserve_kit_person(void *context, core_str_t email) {
 static bool pageserve_kit_begin(void *context, const pageserve_ask *ask) {
     pageserve_kit_club *club = context;
     club->begins++;
-    club->steps_of_look = 0;
+    club->places[club->place] = (pageserve_kit_place){0};
     club->ask = *ask;
     if (!pageserve_kit_keep(ask->address, club->address, sizeof club->address)) return false;
     if (!pageserve_kit_keep(ask->from, club->from, sizeof club->from)) return false;
     if (!pageserve_kit_keep(ask->holds, club->holds, sizeof club->holds)) return false;
     if (!pageserve_kit_keep(ask->email, club->email, sizeof club->email)) return false;
-    return !club->refuses;
+    return pageserve_kit_keep(ask->address, club->places[club->place].address, sizeof club->address) && !club->refuses;
+}
+
+static void pageserve_kit_turn_to(void *context, uint32_t place) {
+    pageserve_kit_club *club = context;
+    club->place = place;
+    club->turned++;
+}
+
+void pageserve_kit_open_places(uint32_t places) {
+    pageserve_kit_driver.config.asks.turn_to = pageserve_kit_turn_to;
+    pageserve_kit_driver.config.asks.places = places;
+}
+
+static bool pageserve_kit_slow(pageserve_kit_club *club, pageserve_kit_place *place) {
+    if (place->address[1] != 's' || place->waits >= club->slow_steps) return false;
+    place->waits++;
+    return true;
 }
 
 static pageserve_step pageserve_kit_step(void *context, core_buf_t *lines) {
     pageserve_kit_club *club = context;
+    pageserve_kit_place *place = &club->places[club->place];
     club->steps++;
-    club->steps_of_look++;
     if (club->order_len + 1u < sizeof club->order) {
-        club->order[club->order_len] = club->address[1];
+        club->order[club->order_len] = place->address[1];
         club->order_len++;
     }
     pageserve_kit_wait(club->step_ms);
     for (size_t count = 0; count < club->step_bytes; count++) core_buf_put_char(lines, 'x');
-    if (club->steps_of_look < club->steps_needed) return PAGESERVE_MORE;
+    if (pageserve_kit_slow(club, place)) return PAGESERVE_WAITS;
+    place->steps++;
+    if (place->steps < club->steps_needed) return PAGESERVE_MORE;
     if (club->step_bytes == 0 && club->ends == PAGESERVE_DONE) core_buf_put_str(lines, core_str_from_cstr(LOOK_LINE));
     return club->ends;
 }
@@ -58,6 +77,7 @@ static pageserve_step pageserve_kit_step(void *context, core_buf_t *lines) {
 static void pageserve_kit_drop(void *context) {
     pageserve_kit_club *club = context;
     club->drops++;
+    club->dropped = club->place;
 }
 
 static core_str_t pageserve_kit_page_name(void *context) {

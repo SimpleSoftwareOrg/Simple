@@ -86,7 +86,7 @@ kind outside outcall.go 4104 3 e8b765a04274ce27
 kind outside outcall.go 8200 1 552dfb725dcaf6c3
 kind outside outcall.request 12300 1 cf537d0bd2c5e748
 kind outside outcall.request 4107 1 8733978bb8694c5c
-kind outside outcall.request 8203 1 a243a02c001c4446
+kind outside outcall.request 8203 1 42487fa7fcbafa0b
 kind outside outcall.result 12298 1 3f2991c3c6c97925
 kind outside outcall.result 4105 3 178fa2d3af77f722
 kind outside outcall.result 8201 1 1e539b91edeb5a72
@@ -523,10 +523,10 @@ row 05.3 tool 0006 get_restock_cost 2 b920228d4e3b9a75
 row 05.3 tool 0007 get_contribution 2 861a5887e69cd868
 row 05.3 tool 0008 get_restock_order 2 15936ac190792865
 row 06.1 tool 0000 get_knowhow_status 2 bdb769cc8e88d5cb
-row 06.1 tool 0001 create_knowhow_article 2 e59e9ad0883efd6a
+row 06.1 tool 0001 create_knowhow_article 2 80842bfc3082e229
 row 06.1 tool 0002 update_knowhow_article 2 4e0ab49a0d7c0e21
 row 06.1 tool 0003 get_knowhow_article 2 f90b8a1f13cb520c
-row 06.1 tool 0004 list_knowhow_articles 2 541f24721577a1ab
+row 06.1 tool 0004 list_knowhow_articles 2 fe20a5f8ceec23dc
 row 06.1 tool 0005 search_knowhow 2 ca4a88bc9f6599b9
 row 06.1 tool 0006 get_knowhow_history 2 54d8b9b04f25432a
 row 06.1 tool 0007 restore_knowhow_version 2 8b5b7edd070ea2ed
@@ -537,14 +537,14 @@ row 06.1 tool 0011 require_knowhow_reading 2 7ec4fbba56fb1d20
 row 06.1 tool 0012 mark_knowhow_read 2 7f590313f9135fd9
 row 06.2 tool 0000 open_case 2 c6a0892bce94c04a
 row 06.2 tool 0001 get_case 2 063b33d41f48ed79
-row 06.2 tool 0002 list_cases 2 573438dba37fb611
+row 06.2 tool 0002 list_cases 2 1c66d66247148423
 row 06.2 tool 0003 grant_case_access 2 1a975054696ad5a3
 row 06.2 tool 0004 revoke_case_access 2 a53c34ecf8c42631
 row 06.2 tool 0005 get_cases_status 2 567be1b523fb1123
 row 06.2 tool 0006 set_case_person 2 962b7a7dd38551de
 row 06.2 tool 0007 get_case_person 2 6d5808f0a36741ba
 row 06.2 tool 0008 list_case_people 2 252b481c36724eb5
-row 06.2 tool 0009 set_case_role 2 8a27ac563462cc5f
+row 06.2 tool 0009 set_case_role 2 5091df0641062665
 row 06.2 tool 0010 relate_cases 2 f5a5126f4370a39b
 row 06.2 tool 0011 add_case_entry 2 26ab70b9fb80cf8a
 row 06.2 tool 0012 list_case_entries 2 4ac1d83fce85de4d

@@ -70,6 +70,16 @@ static void t_a_reinstate_is_refused_while_its_table_is_taken(ctest_t *test) {
     CHECK_EQ_U64(test, resv_change_bench_reason(), 0);
 }
 
+static void t_two_bookings_without_a_table_can_both_be_taken_back(ctest_t *test) {
+    CHECK(test, bench_open_night());
+    CHECK(test, bench_seed_cancelled(2, 1, "none"));
+    CHECK(test, bench_seed_cancelled(3, 1, "none"));
+    CHECK_EQ_I64(test, bench_reinstate_request(2), EVTEST_OK);
+    CHECK_EQ_U64(test, resv_change_bench_reason(), 0);
+    CHECK_EQ_I64(test, bench_reinstate_request(3), EVTEST_OK);
+    CHECK_EQ_U64(test, resv_change_bench_reason(), 0);
+}
+
 static void t_a_move_to_the_own_table_is_not_taken(ctest_t *test) {
     CHECK(test, open_two_rows());
     CHECK_EQ_U64(test, move_reason(1, "booth-1"), 0);
@@ -112,6 +122,7 @@ CTEST_SUITE("resv_change_taken",
             {"the_answer_to_a_taken_booking_carries_the_booked_table", t_the_answer_to_a_taken_booking_carries_the_booked_table},
             {"the_table_taken_rule_reads_the_effective_view", t_the_table_taken_rule_reads_the_effective_view},
             {"a_reinstate_is_refused_while_its_table_is_taken", t_a_reinstate_is_refused_while_its_table_is_taken},
+            {"two_bookings_without_a_table_can_both_be_taken_back", t_two_bookings_without_a_table_can_both_be_taken_back},
             {"a_move_to_the_own_table_is_not_taken", t_a_move_to_the_own_table_is_not_taken},
             {"a_waiting_booking_holds_its_table", t_a_waiting_booking_holds_its_table},
             {"the_same_table_at_another_event_is_free", t_the_same_table_at_another_event_is_free})

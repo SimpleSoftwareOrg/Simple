@@ -46,9 +46,54 @@ Each night of the range that `recipes.sold` holds is drained with `trade_drain_r
 added with `trade_drain_add`; more than 256 stock items or products in the sum, or a sum beyond 64 bits, fails with a
 text that asks for fewer nights. Answers past 24,576 shown bytes end with a "not shown" line.
 
+## Data for a page
+
+`list_recipes` and `get_recipe` also answer in page mode (`rows_looked`, `conn` bits 63 and 62 set) with
+`recipes_ask_product_table`: outer shape `RECIPES_ASK_SHAPE_PRODUCT` (2), one list `parts` of shape
+`RECIPES_ASK_SHAPE_PART` (3). Shapes `RECIPES_ASK_SHAPE_MISSING` (4) and `RECIPES_ASK_SHAPE_DRAINED` (5) are reserved.
+Error replies keep their error flag with no data bytes; all other reads and all writes answer `"not on a page yet"`
+(writes still emit their fact). The text answers stay unchanged.
+
+Outer row `PRODUCT` (keys 1 to 7):
+
+| Column | Kind | Label | Rank | Class | Value | Left out when |
+|---|---|---|---|---|---|---|
+| `id` | identity | Number | 3 | open | product number as text | never |
+| `name` | words | Name | 1 | open | item name; `(no name)` when empty; `not on the menu` when missing (`get` only) | never |
+| `group` | words | Category | 2 | open | first category name; `(no name)` when empty; `no category` when none or absent | item missing (`get` only) |
+| `state` | state | Recipe | 1 | open | `stock item`, `no recipe yet`, `uses no stock`, or `recipe` (in this priority order) | never |
+| `size` | words | Size | 2 | open | `bottle 700 ml`, `pack 24 pieces`, `pack 1 piece`, or `no size` | not a stock item |
+| `used_by` | number | Used by | 3 | open | `recipes_book_users`, including 0 | not a stock item |
+| `summary` | words | Recipe | 2 | open | parts joined by `, ` as amount and name, at most 200 bytes; cuts whole parts with ` ...`, or on a UTF-8 border when the first part alone does not fit | `get`, or fewer than 1 part |
+
+Inner list `parts`, rows `PART` (`get` only, at most 8, in recipe order, including for a stock item with a recipe; keys 1 to 7):
+
+| Column | Kind | Label | Rank | Class | Value | Left out when |
+|---|---|---|---|---|---|---|
+| `id` | identity | Number | 3 | open | stock number as text | never |
+| `open` | link | Open | 1 | open | `product:<stock>` | no item with this number in the book |
+| `amount` | words | How much | 1 | open | `40 ml`, `2.5 pieces`, `1 piece`, or just the number without a known unit | never |
+| `name` | words | What | 1 | open | item name, `(no name)`, or `supplier article CODE` for a linked article without an item | never |
+| `pack` | words | Bottle or pack | 3 | open | size words from `recipes_book_pack`, or `no size` | never |
+| `amount_number` | words | Amount | 3 | open | amount in thousandths (`40`, `2.5`, `0.125`, `1`) | never |
+| `unit` | words | Unit | 3 | open | `ml` or `piece` | unit unknown |
+
+Left out on purpose (no column): `item.status`, categories 2 to 4, and `link.eik`.
+
+State words (in `recipes_ask_data_state`): `stock item`, `no recipe yet`, `uses no stock`, `recipe`.
+
+Bounds on loops: `summary` builds in one pass over at most 8 parts (`RECIPES_PARTS_MAX`), tracking the last whole-part
+length that fits in 196 bytes instead of rescanning for `, `. `recipes_ask_data_utf8_cut` walks backward across UTF-8
+continuation bytes at most `limit` steps (196 for summary). `list` iterates at most 512 items (`RECIPES_KEEP_ITEMS`);
+`lib/view/rows` stops emitting after 40 rows (`ROWS_PAGE_ROWS`) and records the rest count. For each stock item,
+`recipes_book_users` scans at most 512 recipes of at most 8 parts.
+
 | File | Pins |
 |---|---|
 | `tests/recipes_ask_read_test.c` | the list, its filters, offsets and the cut, `get_recipe` for products, stock items and products off the menu, the argument texts, broken calls |
 | `tests/recipes_ask_sold_test.c` | the drain of a night and a range, refunds, stock without a size or category, nights without sales, nights older than the ring, the missing list, a product its own article restocks, a supplier article as a part, the night arguments, 400 nights, the 256 limit |
 | `tests/recipes_ask_write_test.c` | the facts by value with their answers, decimals, limits, every refusal text, full tables, person 0 |
-| `tests/recipes_ask_fuzz.c` | random books and nights and random or generated arguments: one answer, at most one valid fact only for a signed-in person, and a book that stays sorted and drainable after the facts fold |
+| `tests/recipes_ask_fuzz.c` | random books and nights and random or generated arguments: one answer, at most one valid fact only for a signed-in person, a book that stays sorted and drainable after the facts fold, and page-mode answers open cleanly with nothing unnamed or idless and no overflow |
+| `tests/recipes_ask_golden_test.c` | golden text answers for `get_recipe` and `list_recipes` written and passed before the data changes |
+| `tests/recipes_ask_data_words_test.c` | `recipes_ask_data_put_amount` vs `recipes_ask_amount`, units and sizes, `summary` at 200 and 201 bytes, whole-part cut, single long UTF-8 cut, hostile continuation bytes |
+| `tests/recipes_ask_data_test.c` | table shape and columns, full rows, states, stock variants, 8 parts, missing and removed parents, 0/1/40/41/512 rows, offsets, text/data id agreement, text budget vs 40-row data cap, hostile text as valid JSON, no leakage of status/extra categories/eik, errors and writes in page mode |

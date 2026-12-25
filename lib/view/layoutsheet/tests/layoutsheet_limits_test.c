@@ -14,6 +14,15 @@ static const char bytes_640[] =
     "xxxxxxxxxxxxxxxxxxx),500:tiles(1:p14_xxxxxxxxxxxxxxxxxxxx,1:p15_xxxxxxxxxxxxxxxxxxxx))));phone(p00_x"
     "xxxxxxxxxxxxxxxxxxx,p01_xxxxxxxxxxxxxxx)";
 
+static const char first_name[] = "abc_xxxxxxxxxxxxxxxxxxxx";
+static const char after_first_name[] =
+    ",q01_xxxxxxxxxxxxx),1:tabs(q02_xxxxxxxxxxxxxxxxxxxx,q03_xxxxxxxxxxxxxxxxxxxx),1:tabs(q04_xxxxxxxxxxxxxxxxxxxx,"
+    "q05_xxxxxxxxxxxxxxxxxxxx),1:tabs(q06_xxxxxxxxxxxxxxxxxxxx,q07_xxxxxxxxxxxxxxxxxxxx),1:tabs(q08_xxxxxxxxxxxxxxxxxxxx,"
+    "q09_xxxxxxxxxxxxxxxxxxxx),1:tabs(q10_xxxxxxxxxxxxxxxxxxxx,q11_xxxxxxxxxxxxxxxxxxxx),1:tabs(q12_xxxxxxxxxxxxxxxxxxxx,"
+    "q13_xxxxxxxxxxxxxxxxxxxx,q14_xxxxxxxxxxxxxxxxxxxx));phone(q01_xxxxxxxxxxxxx,q02_xxxxxxxxxxxxxxxxxxxx,"
+    "q03_xxxxxxxxxxxxxxxxxxxx,q04_xxxxxxxxxxxxxxxxxxxx,q05_xxxxxxxxxxxxxxxxxxxx,q06_xxxxxxxxxxxxxxxxxxxx,"
+    "q07_xxxxxxxxxxxxxxxxxxxx,q08_xxxxxxxxxxxxxxxxxxxx)";
+
 static const layoutsheet_choice g_choices[] = {{.name = "a_name_of_twenty_four_xx", .digits = LAYOUTSHEET_VALUE_MAX},
                                                {.name = "b", .digits = 1}};
 static layout g_tree;
@@ -125,6 +134,43 @@ static void t_a_seventeenth_setting_is_refused(ctest_t *test) {
     CHECK_EQ_I64(test, read_with(&g_rules).reason, LAYOUTSHEET_SETTINGS);
 }
 
+static void t_a_dropped_setting_makes_room_for_the_17th(ctest_t *test) {
+    CHECK(test, make_the_fullest_sheet());
+    CHECK_EQ_I64(test, change_full("drop p03_xxxxxxxxxxxxxxxxxxxx a_name_of_twenty_four_xx").reason, LAYOUTSHEET_OK);
+    CHECK_EQ_U64(test, g_sheet.setting_count, LAYOUTSHEET_SETTINGS_MAX - 1);
+    CHECK_EQ_U64(test, strlen(g_after), 2199 - 97);
+    CHECK(test, core_buf_init(&g_text, g_full, sizeof g_full));
+    put(g_after);
+    CHECK_EQ_I64(test, change_full("set p03_xxxxxxxxxxxxxxxxxxxx b 1").reason, LAYOUTSHEET_OK);
+    CHECK_EQ_U64(test, g_sheet.setting_count, LAYOUTSHEET_SETTINGS_MAX);
+    CHECK_EQ_U64(test, strlen(g_after), 2199 - 97 + 33);
+}
+
+static bool make_a_layout_with_a_panel_that_goes(uint32_t cut) {
+    if (!core_buf_init(&g_text, g_full, sizeof g_full)) return false;
+    put("layout row(993:tabs(o),1:tabs(");
+    put(&first_name[cut]);
+    put(after_first_name);
+    if (layout_read(&g_tree, core_str_from_cstr(&g_full[strlen("layout ")])) != LAYOUT_OK) return false;
+    for (uint32_t panel = 1; panel < PANELS; panel++) g_panels[panel - 1] = (layoutsheet_panel){.name = g_tree.panels[panel].name};
+    g_rules.panel_count = PANELS - 1;
+    return true;
+}
+
+static void t_a_layout_can_get_too_long_when_a_panel_goes(ctest_t *test) {
+    CHECK(test, make_the_fullest_sheet());
+    for (uint32_t cut = 0; cut < 2; cut++) {
+        CHECK(test, make_a_layout_with_a_panel_that_goes(cut));
+        CHECK_EQ_U64(test, strlen(g_full), LAYOUTSHEET_KIT_LAYOUT_LINE - cut);
+        CHECK_EQ_I64(test, read_with(&g_rules).reason, LAYOUTSHEET_NOTHING_LEFT);
+        CHECK_EQ_I64(test, read_with(&g_rules).layout, LAYOUT_LONG);
+        CHECK_EQ_STR(test, g_sheet.gone[0], "o");
+    }
+    CHECK(test, make_a_layout_with_a_panel_that_goes(2));
+    CHECK_EQ_I64(test, change_full("").reason, LAYOUTSHEET_OK);
+    CHECK_EQ_U64(test, strlen(g_after), LAYOUTSHEET_KIT_LAYOUT_LINE);
+}
+
 static void t_a_change_that_makes_the_sheet_too_long_says_by_how_much(ctest_t *test) {
     layoutsheet_fault fault;
     CHECK(test, make_the_fullest_sheet());
@@ -141,13 +187,17 @@ static void t_a_change_that_makes_the_sheet_too_long_says_by_how_much(ctest_t *t
 static void t_the_layout_line_has_a_limit_of_its_own(ctest_t *test) {
     static const char layout_97[] = "layout left(280:tabs(items,agents));bottom(-220:tabs(log,log_2));tabs(runs,alarms*);phone(alarms)";
     static const char set_97[] = "set p15_xxxxxxxxxxxxxxxxxxxx a_name_of_twenty_four_xx 1234567890123456789012345678901234567890123";
+    static const char drop_97[] = "drop p15_xxxxxxxxxxxxxxxxxxxx a_name_of_twenty_four_xx 123456789012345678901234567890123456789012";
     layoutsheet_fault fault;
     CHECK_EQ_U64(test, strlen(layout_97), FULL_LINE + 1);
     CHECK_EQ_U64(test, strlen(set_97), FULL_LINE + 1);
+    CHECK_EQ_U64(test, strlen(drop_97), FULL_LINE + 1);
     CHECK_EQ_STR(test, layoutsheet_kit_again(layout_97), layout_97);
     CHECK(test, make_the_fullest_sheet());
     CHECK_EQ_I64(test, change_full(set_97).reason, LAYOUTSHEET_LONG_LINE);
     CHECK_EQ_U64(test, change_full(set_97).over, 1);
+    CHECK_EQ_I64(test, change_full(drop_97).reason, LAYOUTSHEET_LONG_LINE);
+    CHECK_EQ_U64(test, change_full(drop_97).over, 1);
     core_buf_truncate(&g_text, LAYOUTSHEET_KIT_LAYOUT_LINE);
     put("\n");
     put(set_97);
@@ -160,5 +210,7 @@ CTEST_SUITE("layoutsheet_limits", {"the_fullest_sheet_goes_there_and_back", t_th
             {"one_byte_less_for_the_layout_line_is_refused", t_one_byte_less_for_the_layout_line_is_refused},
             {"one_byte_less_for_the_sheet_is_refused", t_one_byte_less_for_the_sheet_is_refused},
             {"a_seventeenth_setting_is_refused", t_a_seventeenth_setting_is_refused},
+            {"a_dropped_setting_makes_room_for_the_17th", t_a_dropped_setting_makes_room_for_the_17th},
+            {"a_layout_can_get_too_long_when_a_panel_goes", t_a_layout_can_get_too_long_when_a_panel_goes},
             {"a_change_that_makes_the_sheet_too_long_says_by_how_much", t_a_change_that_makes_the_sheet_too_long_says_by_how_much},
             {"the_layout_line_has_a_limit_of_its_own", t_the_layout_line_has_a_limit_of_its_own})

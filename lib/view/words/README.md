@@ -85,5 +85,7 @@ repeatable fuzz run fails; it prints one line per mutant and `SURVIVORS n`.
 
 For a screen's day words, `words_day_text` writes a day as `Fri 4 Dec`, `words_long_day_text` as `Friday 4 December`, and
 `words_near_day` gives `Today` or `Tomorrow` for the two nearest days, else nothing. `words_shown_day` is the day a screen is about: before 07:00
-it is still the day before. `words_near_start` puts a start into words against it: `Tonight` for a start of that night from 18:00 on, `Today` for one
-between noon and 18:00, `Tomorrow` for the night after, else nothing. A night lasts from noon to noon, as in `eutime_night`.
+it is still the day before. A start belongs to a day by the same border: one at 06:59 to the day before, one at 07:00 to its own.
+`words_span_day` is the day something is shown under: while it runs the shown day, else the day of its start. `words_near_span` is that day in words:
+`Tonight` for a start from 18:00 on or after midnight, `Today` for one between 07:00 and 18:00, `Tomorrow` for the day after, else nothing.
+A heading that asks `words_span_day` and a row that asks `words_near_span` can never disagree. What has ended is for the caller to leave out.

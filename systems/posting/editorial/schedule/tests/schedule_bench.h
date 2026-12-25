@@ -28,6 +28,7 @@ bool sched_bench_open(void);
 evtest_kit *sched_bench_kit(void);
 posting_content_state *sched_bench_content(void);
 schedule_state *sched_bench_state(void);
+rules_state *sched_bench_rules(void);
 posts_entry *sched_bench_post(uint32_t number);
 simclock_t *sched_bench_clock(void);
 void sched_bench_post_id(uint8_t out_id[EDITORIAL_ID_BYTES], uint32_t number);
