@@ -50,7 +50,7 @@ static bool chan_setup_audit_fold_extra_seed_one(const char *email, int64_t time
 static void t_chan_setup_audit_fold_audited_invalid_fields_dropped(ctest_t *test) {
     static const channels_setup_audited cases[] = {
         {.action = 160u, .caller = 1u, .setting_kind = 1u, .outcome = 1u, .reason = 0u},
-        {.caller = 4u, .setting_kind = 1u, .outcome = 1u, .reason = 0u},
+        {.caller = 6u, .setting_kind = 1u, .outcome = 1u, .reason = 0u},
         {.caller = 1u, .setting_kind = 16u, .outcome = 1u, .reason = 0u},
         {.caller = 1u, .setting_kind = 1u, .outcome = 0u, .reason = 0u},
         {.caller = 1u, .setting_kind = 1u, .outcome = 5u, .reason = 0u},

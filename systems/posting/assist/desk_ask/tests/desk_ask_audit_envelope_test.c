@@ -229,6 +229,12 @@ static void t_desk_ask_audit_envelope_ticket_caller_four_dropped(ctest_t *test) 
     desk_ask_audit_envelope_drop(test, &req);
 }
 
+static void t_desk_ask_audit_envelope_ticket_caller_five_dropped(ctest_t *test) {
+    call_request req = desk_ask_audit_envelope_request(0u, "{}");
+    req.ticket.caller = 5u;
+    desk_ask_audit_envelope_drop(test, &req);
+}
+
 static void t_desk_ask_audit_envelope_args_bytes_over_max_dropped(ctest_t *test) {
     call_request req = desk_ask_audit_envelope_request(0u, "{}");
     req.args_bytes = CALL_ARGS_MAX + 1u;
@@ -367,6 +373,7 @@ CTEST_SUITE("desk_ask_audit_envelope",
             {"envelope_ticket_reserved_dropped", t_desk_ask_audit_envelope_ticket_reserved_dropped},
             {"envelope_ticket_caller_zero_dropped", t_desk_ask_audit_envelope_ticket_caller_zero_dropped},
             {"envelope_ticket_caller_four_dropped", t_desk_ask_audit_envelope_ticket_caller_four_dropped},
+            {"envelope_ticket_caller_five_dropped", t_desk_ask_audit_envelope_ticket_caller_five_dropped},
             {"envelope_args_bytes_over_max_dropped", t_desk_ask_audit_envelope_args_bytes_over_max_dropped},
             {"envelope_address_system_zero_dropped", t_desk_ask_audit_envelope_address_system_zero_dropped},
             {"envelope_address_system_seventeen_dropped",

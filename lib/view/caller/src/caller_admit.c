@@ -75,7 +75,7 @@ static caller_admission admit_enforced(const caller_check *check, const caller_p
 static caller_admission admit_logged(const caller_check *check, const caller_parts *parts) {
     core_str_t claim = parts->claim;
     if (check->verdict >= CALLER_VERDICTS || class_of_check(check) == CALLER_CLASS_UNKNOWN ||
-        check->identity > HTTP_IDENTITY_MAX) {
+        check->identity > CALLER_IDENTITY_OTHER) {
         return nobody();
     }
     if (check->verdict == CALLER_VERDICT_OK) {

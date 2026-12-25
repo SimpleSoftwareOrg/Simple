@@ -3,7 +3,6 @@
 #include "lib/mod/caller/catalog/caller_catalog.h"
 #include "lib/view/caller/src/caller_internal.h"
 
-
 static char lower_ascii(char letter) {
     return letter >= 'A' && letter <= 'Z' ? (char)(letter - 'A' + 'a') : letter;
 }

@@ -45,7 +45,7 @@ static void t_posting_ask_audit_editor_fold_refused(ctest_t *test) {
 static void t_posting_ask_audit_audited_fold_refused(ctest_t *test) {
     editorial_posting_audited bad_events[6] = {
         {.action = 24u, .caller = 1u, .outcome = 1u, .reason = 0u},
-        {.action = 0u, .caller = 4u, .outcome = 1u, .reason = 0u},
+        {.action = 0u, .caller = 6u, .outcome = 1u, .reason = 0u},
         {.action = 0u, .caller = 1u, .outcome = 0u, .reason = 0u},
         {.action = 0u, .caller = 1u, .outcome = 5u, .reason = 0u},
         {.action = 0u, .caller = 1u, .outcome = 1u, .reason = 128u},

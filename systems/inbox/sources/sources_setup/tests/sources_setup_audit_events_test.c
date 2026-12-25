@@ -258,7 +258,7 @@ static void sources_setup_audit_events_t_audit_viewed_invalid_rejected(ctest_t *
     CHECK(test, sources_setup_audit_events_audit_rejected(test, &event));
     event = (sources_setup_viewed){.outcome = 1U, .action = 1U, .caller = 0U};
     CHECK(test, sources_setup_audit_events_audit_rejected(test, &event));
-    event = (sources_setup_viewed){.outcome = 1U, .action = 1U, .caller = 4U};
+    event = (sources_setup_viewed){.outcome = 1U, .action = 1U, .caller = 6U};
     CHECK(test, sources_setup_audit_events_audit_rejected(test, &event));
     event = (sources_setup_viewed){.outcome = 1U, .action = 1U, .caller = 1U};
     event.reserved[0] = 1U;
