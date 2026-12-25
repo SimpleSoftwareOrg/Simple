@@ -1,0 +1,31 @@
+load("@gate//rules:c.bzl", "c_fuzz", "c_library", "c_test")
+
+c_library(
+    name = "factname",
+    srcs = [
+        "src/factname_other.c",
+        "src/factname_read.c",
+        "src/factname_rows.c",
+        "src/factname_write.c",
+    ],
+    headers = [
+        "factname.h",
+        "src/factname_internal.h",
+    ],
+    deps = ["//lib/fmt/sha256:sha256"],
+    exported_deps = ["//lib/base/core:core"],
+    visibility = ["PUBLIC"],
+)
+
+c_library(
+    name = "factname_kit",
+    srcs = ["tests/factname_kit.c"],
+    headers = ["tests/factname_kit.h"],
+    exported_deps = [":factname"],
+)
+
+c_test(name = "factname_name_test", srcs = ["tests/factname_name_test.c"], deps = [":factname_kit"])
+
+c_test(name = "factname_refusal_test", srcs = ["tests/factname_refusal_test.c"], deps = [":factname_kit"])
+
+c_fuzz(name = "factname_fuzz", srcs = ["tests/factname_fuzz.c"], deps = [":factname_kit"])
