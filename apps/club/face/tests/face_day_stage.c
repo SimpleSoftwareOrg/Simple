@@ -23,6 +23,9 @@ static const stage_event stage_events[STAGE_EVENTS] = {
     [STAGE_IN_A_WEEK] = {"Glass Harbour", "2027-01-22", 22, 6},
 };
 
+const face_day_texts face_day_stage_plain = {
+    .line_up = "Aster and Birch", .about = "Slow music until late, two bars open.", .dress = "black", .ticket = "Early entry"};
+
 static face_day_stage stage_one;
 
 int64_t face_day_stage_utc(const char *day, int32_t hour) {
@@ -123,21 +126,23 @@ static uint8_t stage_ticket(calendar_ticket_row *ticket, core_str_t name, int64_
     return 1;
 }
 
-void face_day_stage_texts(uint32_t event, core_str_t words) {
+static uint16_t stage_words(char *place, const char *words) {
+    core_str_t text = core_str_from_cstr(words);
+    stage_text(place, STAGE_WORDS_BYTES, text);
+    return (text.len < STAGE_WORDS_BYTES ? text.len : STAGE_WORDS_BYTES) & UINT16_MAX;
+}
+
+void face_day_stage_texts(uint32_t event, const face_day_texts *texts) {
     venue_calendar_content_entry *entry = &stage_one.content.entries[stage_one.content.n_entries];
-    uint16_t length = (words.len < STAGE_WORDS_BYTES ? words.len : STAGE_WORDS_BYTES) & UINT16_MAX;
     memset(entry, 0, sizeof *entry);
     stage_id(event, entry->event_id);
     entry->used = 1;
     entry->has_content = 1;
     entry->has_tickets = 1;
-    stage_text(entry->djs, STAGE_WORDS_BYTES, words);
-    entry->djs_bytes = length;
-    stage_text(entry->short_description_en, STAGE_WORDS_BYTES, words);
-    entry->short_description_en_bytes = length;
-    stage_text(entry->dress_code, STAGE_WORDS_BYTES, words);
-    entry->dress_code_bytes = length;
-    entry->tickets_count = stage_ticket(&entry->tickets[0], words, STAGE_PRICE);
+    entry->djs_bytes = stage_words(entry->djs, texts->line_up);
+    entry->short_description_en_bytes = stage_words(entry->short_description_en, texts->about);
+    entry->dress_code_bytes = stage_words(entry->dress_code, texts->dress);
+    entry->tickets_count = stage_ticket(&entry->tickets[0], core_str_from_cstr(texts->ticket), STAGE_PRICE);
     entry->tickets_count += stage_ticket(&entry->tickets[1], core_str_from_cstr("Couple"), STAGE_PRICE * 2);
     entry->tickets[1].per_couple = 1;
     stage_one.content.n_entries++;

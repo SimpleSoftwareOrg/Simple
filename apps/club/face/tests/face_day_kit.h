@@ -26,6 +26,8 @@ typedef struct face_day_kit {
     uint8_t reserved[3];
     char days[DAY_KIT_NUMBER_BYTES];
     char calm[DAY_KIT_WORDS_BYTES];
+    char title[DAY_KIT_WORDS_BYTES];
+    char clock[DAY_KIT_NUMBER_BYTES];
     pageblocks_words words;
 } face_day_kit;
 

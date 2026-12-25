@@ -10,6 +10,13 @@
 enum { STAGE_ANNA = 1, STAGE_BORIS = 2, STAGE_BAR = 1, STAGE_DOOR = 2, STAGE_HOUR = 3600, STAGE_PAY = 90125 };
 enum { STAGE_YESTERDAY, STAGE_TODAY, STAGE_TOMORROW, STAGE_TOMORROW_LATE, STAGE_IN_A_WEEK, STAGE_EVENTS };
 
+typedef struct face_day_texts {
+    const char *line_up;
+    const char *about;
+    const char *dress;
+    const char *ticket;
+} face_day_texts;
+
 typedef struct face_day_stage {
     venue_calendar_calendar calendar;
     venue_calendar_content content;
@@ -20,12 +27,14 @@ typedef struct face_day_stage {
     uint32_t strange;
 } face_day_stage;
 
+extern const face_day_texts face_day_stage_plain;
+
 face_day_stage *face_day_stage_begin(void);
 int64_t face_day_stage_utc(const char *day, int32_t hour);
 void face_day_stage_remove(uint32_t event);
 void face_day_stage_cancel(uint32_t event);
 void face_day_stage_sell_out(uint32_t event);
-void face_day_stage_texts(uint32_t event, core_str_t words);
+void face_day_stage_texts(uint32_t event, const face_day_texts *texts);
 void face_day_stage_nights(uint32_t count);
 void face_day_stage_call(uint32_t event, core_str_t title);
 void face_day_stage_position(uint8_t number, core_str_t name);

@@ -8,6 +8,8 @@
 #include "apps/club/face/looks.h"
 #include "apps/club/face/night/night.h"
 #include "apps/club/face/screens_blocks.h"
+#include "lib/fmt/eutime/eutime.h"
+#include "lib/view/words/words.h"
 #include "systems/front/system/front_needs.h"
 
 enum { KIT_ADDRESSES = 3, KIT_READS = 4, KIT_LINKS = 4 };
@@ -68,7 +70,7 @@ static bool kit_now(void *context, const pageblocks_ask *ask, pageblocks_moment 
 static pageblocks_found kit_plan(void *context, const pageaddress *address, const pageblocks_ask *ask, pageblocks_plan *plan) {
     const face_day_kit *kit = context;
     if (address == NULL || ask->asking->person == NULL) return PAGEBLOCKS_NO_PAGE;
-    plan->page = (blockpage_page){.title = core_str_from_cstr("Friday 15 January"), .as_of = core_str_from_cstr("22:30"),
+    plan->page = (blockpage_page){.title = core_str_from_cstr(kit->title), .as_of = core_str_from_cstr(kit->clock),
                                   .person = core_str_from_cstr("Anna Example"), .owners = core_str_from_cstr("Clara Example"), .next_answered = true,
                                   .links = kit->links, .link_count = kit->link_count};
     for (uint32_t index = 0; index < kit->block_count; index++) {
@@ -164,6 +166,15 @@ void face_day_kit_all_links(face_day_kit *kit) {
     kit->link_count = KIT_LINKS;
 }
 
+static bool kit_head(face_day_kit *kit) {
+    int32_t day = 0;
+    memset(kit->title, 0, sizeof kit->title);
+    memset(kit->clock, 0, sizeof kit->clock);
+    if (!eutime_day_from_text(kit->night, &day)) return false;
+    return words_long_day_text(day, kit->title, sizeof kit->title) > 0 &&
+           words_clock_text(kit->ask.now_utc, VENUE_CALENDAR_UTC_OFFSET_S, kit->clock, sizeof kit->clock) > 0;
+}
+
 static bool kit_words(face_day_kit *kit) {
     core_buf_t days;
     core_buf_t calm;
@@ -179,7 +190,7 @@ bool face_day_kit_run(face_day_kit *kit) {
     pageblocks_turn turn = PAGEBLOCKS_MORE;
     core_buf_t lines;
     memset(kit_lines, 0, sizeof kit_lines);
-    if (!kit_words(kit)) return false;
+    if (!kit_words(kit) || !kit_head(kit)) return false;
     if (!core_buf_init(&lines, kit_lines, sizeof kit_lines) || !pageblocks_open(&kit_look, kit_arena, sizeof kit_arena)) return false;
     if (!pageblocks_begin(&kit_look, &kit->ask, &kit->asks)) return false;
     for (uint32_t step = 0; step < DAY_KIT_STEPS && turn == PAGEBLOCKS_MORE; step++) turn = pageblocks_step(&kit_look, &lines);

@@ -27,6 +27,7 @@ static void t_a_party_that_still_runs_after_seven_has_its_own_part(ctest_t *test
     CHECK(test, face_day_kit_run(kit) && face_day_kit_sound(kit));
     CHECK_EQ_U64(test, face_day_kit_count("Still running, since 22:00 until 09:00"), 1);
     CHECK(test, face_day_kit_says("\"title\":\"Paper Moon\""));
+    CHECK(test, face_day_kit_says("As of 08:00") && face_day_kit_says("Friday 15 January"));
     CHECK(test, face_day_kit_says("You work: Bar, 22:00 to 09:00"));
     CHECK(test, face_day_kit_says("Lantern Night"));
     face_day_stage_remove(STAGE_YESTERDAY);
@@ -108,16 +109,17 @@ static void t_a_shift_whose_event_is_removed_is_told_on_its_night(ctest_t *test)
 
 static void t_line_up_dress_and_prices_stand_under_the_event(ctest_t *test) {
     face_day_kit *kit = face_day_kit_begin("night_plan");
-    face_day_stage_texts(STAGE_TODAY, core_str_from_cstr("Aster and Birch"));
+    face_day_stage_texts(STAGE_TODAY, &face_day_stage_plain);
     face_day_stage_sell_out(STAGE_TODAY);
     CHECK(test, face_day_kit_run(kit) && face_day_kit_sound(kit));
-    CHECK_EQ_U64(test, face_day_kit_count("Aster and Birch"), 4);
+    CHECK_EQ_U64(test, face_day_kit_count("Aster and Birch") + face_day_kit_count("Early entry"), 2);
+    CHECK_EQ_U64(test, face_day_kit_count("\"dress\":\"black\"") + face_day_kit_count("two bars open"), 2);
     CHECK_EQ_U64(test, face_day_kit_count("Sold out"), 1);
     CHECK_EQ_U64(test, face_day_kit_count("15.00") + face_day_kit_count("30.00"), 2);
     CHECK_EQ_U64(test, face_day_kit_count("Not in the calendar yet") + face_day_kit_count("have not arrived"), 0);
     face_day_stage_remove(STAGE_TODAY);
     CHECK(test, face_day_kit_run(kit) && face_day_kit_sound(kit));
-    CHECK(test, !face_day_kit_says("Aster and Birch"));
+    CHECK(test, !face_day_kit_says("Aster and Birch") && !face_day_kit_says("Early entry"));
 }
 
 CTEST_SUITE("face_day_night", {"line_up_dress_and_prices_stand_under_the_event", t_line_up_dress_and_prices_stand_under_the_event},
