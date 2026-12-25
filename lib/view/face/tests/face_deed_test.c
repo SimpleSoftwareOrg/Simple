@@ -55,7 +55,7 @@ static face_deed *book_open(deed_book *book) {
 static face_deed_rc book_judged(deed_book *book) {
     book->fault = (face_deed_fault){0};
     face_deed_rc code = face_deeds_check(&book->deeds, &book->facts, &book->fault);
-    return code == (face_deed_rc)book->fault.code ? code : FACE_DEED_BAD_ROW;
+    return code == book->fault.code ? code : FACE_DEED_BAD_ROW;
 }
 
 static void t_the_sound_example_passes(ctest_t *test) {

@@ -215,8 +215,8 @@ typedef enum {
 typedef struct face_deed_fault {
     const char *action;
     const char *says;
-    uint8_t code;
-    uint8_t reserved[7];
+    face_deed_rc code;
+    uint8_t reserved[4];
 } face_deed_fault;
 
 const face_deed *face_deed_named(const face_deeds *deeds, const char *action);

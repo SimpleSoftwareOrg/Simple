@@ -5,8 +5,8 @@
 typedef struct deed_rule {
     bool (*holds)(const deed_work *work);
     const char *says;
-    uint8_t code;
-    uint8_t reserved[7];
+    face_deed_rc code;
+    uint8_t reserved[4];
 } deed_rule;
 
 const face_deed *face_deed_named(const face_deeds *deeds, const char *action) {
@@ -182,7 +182,7 @@ static const deed_rule deed_rules[] = {
 
 static face_deed_rc deed_broken(face_deed_fault *fault, const char *action, const deed_rule *rule) {
     *fault = (face_deed_fault){.action = action, .says = rule->says, .code = rule->code};
-    return (face_deed_rc)rule->code;
+    return rule->code;
 }
 
 static face_deed_rc deed_judge(const deed_work *work, face_deed_fault *fault) {

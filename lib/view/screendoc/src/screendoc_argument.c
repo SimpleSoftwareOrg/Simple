@@ -78,14 +78,14 @@ static bool argument_fits(const argument_spot *spot) {
     return spot->text.ptr != NULL && spot->text.len >= least && spot->text.len <= most;
 }
 
-static bool argument_id_letter(char letter) {
+static bool argument_id_letter(unsigned char letter) {
     if ((letter >= 'a' && letter <= 'z') || (letter >= 'A' && letter <= 'Z')) return true;
     return (letter >= '0' && letter <= '9') || letter == '.' || letter == '_' || letter == '-';
 }
 
 static void argument_pick(const argument_spot *spot) {
     bool sound = argument_fits(spot);
-    for (size_t index = 0; sound && index < spot->text.len; index++) sound = argument_id_letter(spot->text.ptr[index]);
+    for (size_t index = 0; sound && index < spot->text.len; index++) sound = argument_id_letter((unsigned char)spot->text.ptr[index]);
     if (!sound) argument_say(spot, "must be the id of one thing as text, as a read gives it.");
 }
 
