@@ -9,7 +9,7 @@ It gives:
   `Transfer-Encoding`, `Expect`, `Range`, `If-Range`, `Host`, each with its first value and how often it came;
 - exact and case-folded comparison;
 - the single-field rule: no `Transfer-Encoding`, no `Expect`, no repeated field. `Range`, `If-Range` and `Host` may repeat (a caller that reads `Host` counts it itself), and `Sec-Fetch-Site` may when reading;
-- the person check: the origin rule and then the token, both against one site. It gives a person's e-mail, or 401, or 403;
+- the person check: the origin rule and then the token, both against one site. It gives a person's e-mail, or the viewer, or 401, or 403;
 - the decimal length rule: 400 for anything but plain digits without a leading zero, 413 above the caller's limit. `0` passes only if the caller says so;
 - the wipe of the head bytes and the token result, which the caller calls when it has finished with the fields.
 
@@ -27,5 +27,9 @@ sites chooses the whole pair; do not build a site from parts of two.
 
 The e-mail goes into the caller's room with a NUL after it; an address that does not fit is 403. The scratch room and token result are zeroed
 after the token is read.
+
+A site may name one viewer: the client id of a service token (`site.viewer`, NULL for none). Then a token without an e-mail and with exactly this client id
+passes for reading, sets `person.viewer` and gives no e-mail; for writing it is 403. Every other service token is 403, as without a viewer. Beside a named viewer a token
+with an e-mail and a client id is 403 too; without one it counts as the person, as the token check says.
 
 Limits: it knows no route, method or media type, and keeps nothing between calls. Fields point into the caller's head bytes and die with the wipe.

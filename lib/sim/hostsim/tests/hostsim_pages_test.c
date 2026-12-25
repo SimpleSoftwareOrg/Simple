@@ -140,6 +140,8 @@ static const pages_case PAGES_CASES[] = {
      "PAGE_PORT, PAGE_ORIGIN and PAGE_AUDIENCE belong together"},
     {"PAGE_LINKS=site=https://www.example.org\n",
      "PAGE_PORT, PAGE_ORIGIN and PAGE_AUDIENCE belong together"},
+    {"PAGE_VIEWER_CLIENT_ID=0123456789abcdef0123456789abcdef.access\n",
+     "PAGE_PORT, PAGE_ORIGIN and PAGE_AUDIENCE belong together"},
     {"PAGE_NOTE=Practice\n",
      "PAGE_PORT, PAGE_ORIGIN and PAGE_AUDIENCE belong together"},
     {"PAGE_PORT=8080\nPAGE_ORIGIN=https://club.example.org\nPAGE_AUDIENCE=4af4f55d12dbe7fc2bf819ebf6f420147b1998dcd6d2da85103528d8da44a29c\n",
@@ -321,6 +323,25 @@ static void t_the_pages_answer_again_after_a_restart(ctest_t *test) {
     CHECK(test, fix_replays_same());
 }
 
+static void t_the_viewer_of_the_settings_looks_through_the_whole_server(ctest_t *test) {
+    CHECK(test, pagestand_started(pages_with("PAGE_VIEWER_CLIENT_ID=0123456789abcdef0123456789abcdef.access\n")));
+    CHECK_EQ_U64(test, pagestand_errors(), 0);
+    CHECK_EQ_U64(test, pagestand_get("/", "service_reader"), 401);
+    fix_sim.memory.pages.server.config.signin.site.token.audience = hostsim_setting("audience");
+    CHECK_EQ_U64(test, pagestand_get("/", "service_reader"), 403);
+    fix_sim.memory.pages.viewer = hostsim_setting("reader_client_id");
+    CHECK_EQ_U64(test, pagestand_get("/look?wide=412&line=38&at=/", "service_reader"), 200);
+    CHECK_EQ_U64(test, hostsim_said(&fix_sim, ": look 1"), 1);
+    CHECK_EQ_U64(test, hostsim_said(&fix_sim, "0123456789abcdef"), 0);
+}
+
+static void t_without_a_viewer_line_nobody_is_a_viewer(ctest_t *test) {
+    CHECK(test, pagestand_started(pagestand_lines));
+    CHECK(test, fix_sim.memory.pages.server.config.signin.site.viewer == NULL);
+    fix_sim.memory.pages.server.config.signin.site.token.audience = hostsim_setting("audience");
+    CHECK_EQ_U64(test, pagestand_get("/look?wide=412&line=38&at=/", "service_reader"), 403);
+}
+
 CTEST_SUITE("hostsim_pages",
             {"the_pages_answer_on_their_own_port_beside_the_connector", t_the_pages_answer_on_their_own_port_beside_the_connector},
             {"pages_and_keys_run_beside_each_other", t_pages_and_keys_run_beside_each_other},
@@ -338,4 +359,6 @@ CTEST_SUITE("hostsim_pages",
             {"a_taken_port_is_said_and_the_server_runs_on", t_a_taken_port_is_said_and_the_server_runs_on},
             {"the_port_opens_after_the_replay", t_the_port_opens_after_the_replay},
             {"a_stop_closes_open_connections_at_once", t_a_stop_closes_open_connections_at_once},
+            {"the_viewer_of_the_settings_looks_through_the_whole_server", t_the_viewer_of_the_settings_looks_through_the_whole_server},
+            {"without_a_viewer_line_nobody_is_a_viewer", t_without_a_viewer_line_nobody_is_a_viewer},
             {"the_pages_answer_again_after_a_restart", t_the_pages_answer_again_after_a_restart})

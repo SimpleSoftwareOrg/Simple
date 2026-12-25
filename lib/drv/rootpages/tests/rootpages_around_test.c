@@ -12,6 +12,7 @@ enum { AROUND_FILES = 2, AROUND_DATA = 65536, AROUND_ROOM = 131072, AROUND_TEXT 
 
 static const char AROUND_PAGES[] = "PAGE_PORT=18101\nPAGE_ORIGIN=https://club.example.org\n"
                                    "PAGE_AUDIENCE=4af4f55d12dbe7fc2bf819ebf6f420147b1998dcd6d2da85103528d8da44a29c\n";
+static const char AROUND_VIEWER[] = "demo: PAGE_VIEWER_CLIENT_ID is left out";
 static const char AROUND_PORT[] = "demo: no page server: PAGE_PORT is used by another part of this server or is no port";
 static const char AROUND_ORIGIN[] = "demo: no page server: PAGE_ORIGIN must be https and an address of its own";
 static const char AROUND_AUDIENCE[] = "demo: no page server: PAGE_AUDIENCE must be the audience of the page's own sign-in";
@@ -104,8 +105,34 @@ static void t_every_other_origin_is_taken(ctest_t *test) {
     }
 }
 
+static const char *around_viewer(const char *more, bool viewers) {
+    if (!around_ready(more)) return "not ready";
+    around_page.viewers = viewers;
+    return around_taken();
+}
+
+static void t_the_viewer_is_taken_only_where_the_program_knows_viewers(ctest_t *test) {
+    CHECK_EQ_STR(test, around_viewer("PAGE_VIEWER_CLIENT_ID=0123456789abcdef0123456789abcdef.access\n", true), "");
+    CHECK(test, around_memory.pages.planned);
+    CHECK(test, core_str_eq(around_memory.pages.viewer, core_str_from_cstr("0123456789abcdef0123456789abcdef.access")));
+    CHECK_EQ_STR(test, around_viewer("PAGE_VIEWER_CLIENT_ID=0123456789abcdef0123456789abcdef.access\n", false), AROUND_VIEWER);
+    CHECK(test, around_memory.pages.planned && around_memory.pages.viewer.len == 0);
+}
+
+static void t_a_wrong_viewer_is_left_out_and_the_pages_run(ctest_t *test) {
+    CHECK_EQ_STR(test, around_viewer("PAGE_VIEWER_CLIENT_ID=*\n", true), AROUND_VIEWER);
+    CHECK(test, around_memory.pages.planned && around_memory.pages.viewer.len == 0);
+    CHECK_EQ_STR(test, around_viewer("PAGE_VIEWER_CLIENT_ID=0123456789abcdef0123456789abcdef.access\n"
+                                     "ACCESS_READER_CLIENT_ID=0123456789abcdef0123456789abcdef.access\n", true), AROUND_VIEWER);
+    CHECK(test, around_memory.pages.planned && around_memory.pages.viewer.len == 0);
+    CHECK_EQ_STR(test, around_viewer("", true), "");
+    CHECK(test, around_memory.pages.planned && around_memory.pages.viewer.len == 0);
+}
+
 CTEST_SUITE("rootpages_around",
             {"without_a_neighbour_in_the_way_the_pages_are_planned", t_without_a_neighbour_in_the_way_the_pages_are_planned},
             {"the_audiences_of_the_connector_and_the_key_page_are_taken", t_the_audiences_of_the_connector_and_the_key_page_are_taken},
             {"every_other_port_is_taken", t_every_other_port_is_taken},
+            {"the_viewer_is_taken_only_where_the_program_knows_viewers", t_the_viewer_is_taken_only_where_the_program_knows_viewers},
+            {"a_wrong_viewer_is_left_out_and_the_pages_run", t_a_wrong_viewer_is_left_out_and_the_pages_run},
             {"every_other_origin_is_taken", t_every_other_origin_is_taken})

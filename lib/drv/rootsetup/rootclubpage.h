@@ -33,6 +33,7 @@ typedef struct root_club_page {
     size_t file_count;
     const char *files_mark;
     int32_t base_offset_s;
+    bool viewers;
 } root_club_page;
 
 #endif

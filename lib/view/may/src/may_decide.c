@@ -1,11 +1,15 @@
 #include "lib/mod/call/catalog/call_catalog.h"
 #include "lib/view/may/src/may_internal.h"
 
+_Static_assert(MAY_CALLER_VIEWER > CALL_CALLER_MAX, "the viewer is no caller of a call");
+
 static const char may_says_undecided[] = "Refused: nobody has decided yet who may use this. Nothing changed.";
 static const char may_says_questions[] = "Refused: this server does not check who calls, so it answers only questions. Nothing changed.";
 static const char may_says_unlisted[] = "You are not on the people list. Ask an owner.";
 static const char may_says_page[] = "Refused: this is done only on the page. Nothing changed.";
 static const char may_says_owner[] = "Refused: only an owner can do this. Nothing changed.";
+
+static const char may_says_viewer[] = "Not for this login.";
 
 static bool may_area_in_force(const may_areas *areas, uint16_t area) {
     const may_area *row = may_area_of(areas, area);
@@ -79,11 +83,22 @@ static const char *may_refusal(const may_areas *areas, const may_asking *asking,
     return may_says_undecided;
 }
 
+static bool may_viewer_looks(const may_needs *needs, const may_asking *asking, const may_need *need) {
+    if (asking->door != MAY_DOOR_PAGE || asking->person != NULL) return false;
+    if (need->kind != MAY_BASIC || need->writes != 0) return false;
+    return may_viewer_named(needs, core_str_from_cstr(need->action));
+}
+
+static const char *may_answer(const may_needs *needs, const may_asking *asking, const may_need *need) {
+    if (asking->caller != MAY_CALLER_VIEWER) return may_refusal(needs->areas, asking, need);
+    return may_viewer_looks(needs, asking, need) ? NULL : may_says_viewer;
+}
+
 may_verdict may_decide(const may_needs *needs, const may_asking *asking, core_str_t action) {
     const may_need *need = may_need_of(needs, action);
     if (asking == NULL || need == NULL) return (may_verdict){.text = may_says_undecided};
     if (may_need_fault(needs->areas, need) != NULL) return (may_verdict){.text = may_says_undecided};
-    const char *text = may_refusal(needs->areas, asking, need);
+    const char *text = may_answer(needs, asking, need);
     if (text != NULL) return (may_verdict){.text = text};
     bool hold = need->door == MAY_DOOR_HELD && asking->door == MAY_DOOR_CLAUDE;
     return (may_verdict){.text = "", .allowed = true, .hold = hold};

@@ -212,6 +212,7 @@ typedef struct screenframe_page {
     core_str_t made;
     core_str_t said;
     core_str_t shown;
+    core_str_t closed;
     screenframe_alerts alerts;
     uint32_t source_count;
     uint32_t tab_count;

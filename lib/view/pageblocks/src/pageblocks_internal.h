@@ -18,6 +18,7 @@ bool pageblocks_joined(const pageblocks_bound *bound);
 uint32_t pageblocks_shown(const pageblocks_bound *bound);
 const rows_table *pageblocks_table(const pageblocks_bound *bound, uint32_t place);
 
+bool pageblocks_viewing(const pageblocks *look);
 bool pageblocks_class_open(const pageblocks *look, uint32_t class);
 bool pageblocks_may(const pageblocks *look, const pageblocks_bound *bound, uint32_t place);
 

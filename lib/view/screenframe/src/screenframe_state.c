@@ -44,7 +44,7 @@ bool frame_nothing(const screenframe_page *page) {
 
 static bool state_denied_here(const screenframe_page *page, uint32_t index) {
     if (frame_state(&page->sources[index]) != SCREENFRAME_DENIED) return false;
-    return frame_all_denied(page) || !frame_asks_may(page->doc, page->doc->sources[index].name);
+    return page->closed.len > 0 || frame_all_denied(page) || !frame_asks_may(page->doc, page->doc->sources[index].name);
 }
 
 bool frame_says_denied(const screenframe_page *page, uint32_t index) {

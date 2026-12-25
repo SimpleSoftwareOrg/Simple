@@ -31,6 +31,14 @@ const may_need *may_need_at(const may_needs *needs, size_t position) {
     return NULL;
 }
 
+bool may_viewer_named(const may_needs *needs, core_str_t action) {
+    if (needs->viewer == NULL) return false;
+    for (size_t index = 0; index < needs->viewer_count; index++) {
+        if (core_str_eq(core_str_from_cstr(needs->viewer[index]), action)) return true;
+    }
+    return false;
+}
+
 const may_need *may_need_of(const may_needs *needs, core_str_t action) {
     size_t position = 0;
     const may_need *need = may_need_at(needs, position);
