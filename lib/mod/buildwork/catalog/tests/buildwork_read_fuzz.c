@@ -12,7 +12,7 @@ enum { ROOM = BUILDWORK_KIT_BYTES, SCRATCH = 4096, CHANGE_BYTES = 3, PLACES = 25
 
 enum { VERDICT_AT = 235, MADE_AT = 239, RED_AT = 200, REQUIRED_AT = 192, COVERED_AT = 196, REASON_AT = 236, FAULT_AT = 240, CLASS_AT = 238, USE_AT = 242 };
 
-enum { KEY_AT = 0, ANSWER_AT = 32, ENGINE_AT = 96, IMAGE_AT = 128, STORED_AT = 208, LEVEL_AT = 237, FRESH_AT = 243, TRIES_AT = 244 };
+enum { KEY_AT = 0, ANSWER_AT = 32, ENGINE_AT = 96, IMAGE_AT = 128, STORED_AT = 208, LEVEL_AT = 237, FRESH_AT = 243, TRIES_AT = 244, FIRST_RED_AT = 220 };
 
 enum { WORKSPACE_AT = 160, SERVES_AT = 192, KIND_AT = 238, ASKED_USE_AT = 239, PART_AT = 241, PARTS_AT = 242, WHY_AT = 243, HELPS_AT = 246 };
 
@@ -79,6 +79,10 @@ static bool codes_wanted(void) {
     return true;
 }
 
+static bool red_has_a_time(void) {
+    return record.bytes[VERDICT_AT] != 2 || record.bytes[MADE_AT] != 1 || number_at(FIRST_RED_AT, 4) != 0;
+}
+
 static void check_answered(void) {
     buildwork_answered answered;
     memcpy(&answered, record.bytes, sizeof answered);
@@ -87,6 +91,7 @@ static void check_answered(void) {
     require(answered.reds == 0 || !buildwork_answered_sound(&answered, behind(sizeof answered, BUILDWORK_RED_BYTES)));
     require(!sound || (shown == record.bytes[VERDICT_AT] && codes_wanted()));
     require(shown != BUILDWORK_GREEN || codes_wanted());
+    require(!sound || red_has_a_time());
     require(shown != BUILDWORK_GREEN || (green_wanted() && green_by_engine()));
     require(shown != BUILDWORK_GREEN || buildwork_answered_sound(&answered, (ev_bytes){.bytes = record.bytes, .len = 0}));
 }

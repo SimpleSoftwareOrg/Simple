@@ -34,6 +34,7 @@ bool worktree_path_holds(ev_bytes path);
 bool worktree_path_next(ev_bytes *list, ev_bytes *path);
 bool worktree_paths_hold(ev_bytes list, uint32_t count);
 bool worktree_command_is_cut(const worktree_called *called);
+bool worktree_call_began(const worktree_called *called, int64_t written_us, int64_t *began_us);
 bool worktree_record_holds(const ev_entry *entry, const unsigned char *payload, uint32_t bytes);
 
 #endif

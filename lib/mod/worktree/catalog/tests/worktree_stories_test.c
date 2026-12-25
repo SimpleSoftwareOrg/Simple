@@ -71,6 +71,16 @@ static uint32_t width_of(ev_scalar scalar) {
     }
 }
 
+static bool put_bytes(const ev_field *field, core_str_t value) {
+    bool good = field->scalar == EV_U8;
+    for (uint32_t index = 0; index < field->count; index++) {
+        uint64_t number = 0;
+        good = number_of(cut_at(&value, "/"), &number) && number <= UINT8_MAX && good;
+        payload[field->offset + index] = (unsigned char)(number & UINT8_MAX);
+    }
+    return good && value.len == 0;
+}
+
 static bool put_value(const ev_field *field, core_str_t value) {
     uint64_t number = 0;
     if (field->count == WORKTREE_DIGEST_BYTES) {
@@ -78,6 +88,7 @@ static bool put_value(const ev_field *field, core_str_t value) {
         if (named) memcpy(payload + field->offset, value.ptr + 2, value.len - 2);
         return named;
     }
+    if (field->count > 1) return put_bytes(field, value);
     if (!number_of(value, &number)) return false;
     memcpy(payload + field->offset, &number, width_of(field->scalar));
     return width_of(field->scalar) == sizeof number || number >> 8u * width_of(field->scalar) == 0;
@@ -216,7 +227,18 @@ static void t_four_records_keep_their_bytes(ctest_t *test) {
                  "00" "02" "00000000" "00000000");
 }
 
+static void t_a_late_call_of_the_stories_tells_when_it_began(ctest_t *test) {
+    const int64_t written_us = 1800000000000000;
+    worktree_called called;
+    int64_t began_us = 0;
+    CHECK(test, bytes_of(test, 1030)[0] != '\0');
+    memcpy(&called, payload, sizeof called);
+    CHECK(test, worktree_call_began(&called, written_us, &began_us));
+    CHECK_EQ_I64(test, written_us - began_us, 3605000000);
+}
+
 CTEST_SUITE("worktree_stories",
             {"every_record_of_the_stories_passes_layout_values_and_rules", t_every_record_of_the_stories_passes_layout_values_and_rules},
             {"every_entry_stands_in_a_story", t_every_entry_stands_in_a_story},
-            {"four_records_keep_their_bytes", t_four_records_keep_their_bytes})
+            {"four_records_keep_their_bytes", t_four_records_keep_their_bytes},
+            {"a_late_call_of_the_stories_tells_when_it_began", t_a_late_call_of_the_stories_tells_when_it_began})
