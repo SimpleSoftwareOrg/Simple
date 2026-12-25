@@ -78,7 +78,8 @@ done << 'EOF'
 EOF
 [ "$bad" = 0 ] && echo "deploy-result: $n result lines read as expected"
 
-# public: every line the VM's deployer can say in an ordinary run comes through as it is; about the page only that it is ok
+# public: every line the VM's deployer can say in an ordinary run comes through as it is, but of log= only
+# the name of the file; about the page only that it is ok
 said="$(sed -e "s/@S/$s/g" -e "s/@C/$c/g" << 'EOF'
 live binary @S, recorded: @S @C 2026-01-02T03:04:05Z
 clubd.prev @S, recorded: unknown unknown unknown
@@ -133,11 +134,21 @@ WARNING: the service needs more memory than is good for it; the figures are in t
 WARNING: the new binary in the rehearsal needs more memory than is good for it; the figures are in the log on the server
 result=deployed sha=@S commit=@C live=@S reason=ok oneway=no watch=ok pulls=ok skipped=viva,website page=unchecked memory=warn log=/x/20260102-030405-678-deploy.log
 result=refused sha=@S commit=@C reason=held
-result=refused sha=@S commit=@C live=@S reason=config missing_config log=/x
-result=refused sha=@S commit=@C live=@S reason=config key=PULL_SYSTEMS log=/x
-result=refused sha=@S commit=@C live=@S reason=pull_check_unavailable status=yes/failed:124 log=/x
-result=blocked sha=@S commit=@C live=@S reason=format code=EVHOST_CATALOG log=/x
+result=refused sha=@S commit=@C live=@S reason=config missing_config log=/x/20260102-030405-678-deploy.log
+result=refused sha=@S commit=@C live=@S reason=config key=PULL_SYSTEMS log=/x/20260102-030405-678-deploy.log
+result=refused sha=@S commit=@C live=@S reason=pull_check_unavailable status=yes/failed:form log=/x/20260102-030405-678-deploy.log
+result=blocked sha=@S commit=@C live=@S reason=format code=EVHOST_CATALOG log=/x/20260102-030405-678-deploy.log
+result=refused sha=@S commit=@C live=@S reason=status_check_failed:124 log=/x/20260102-030405-678-deploy.log
+result=refused sha=@S commit=@C live=@S reason=ui_files version=0123456789ab log=/x/20260102-030405-678-deploy.log
+result=refused sha=@S commit=@C live=@S reason=disk disk_for_copies log=/x/20260102-030405-678-deploy.log
+result=refused sha=@S commit=@C live=- reason=busy log=/dev/null
+result=rolled_back sha=@S commit=@C live=@S reason=pulls:no_pull:pos,viva data=kept archive=ok old_health=ok old_watch=ok pulls=failed:no_pull:pos log=/x/20260102-030405-678-deploy.log
+result=rolled_back sha=@S commit=@C live=@S reason=pulls:status_failed data=restored archive=ok old_health=ok old_watch=ok pulls=failed:status_failed log=/x/20260102-030405-678-deploy.log
+result=rolled_back sha=@S commit=@C live=@S reason=health:get_not_405 data=kept archive=ok old_health=ok old_watch=failed:event_file_stalled pulls=unchecked log=/x/20260102-030405-678-deploy.log
+result=rolled_back sha=@S commit=- live=@S reason=requested data=kept archive=ok old_health=failed:no_start_line pulls=unchecked log=/x/20260102-030405-678-rollback.log
+result=rolled_back sha=@S commit=@C live=@S reason=interrupted_run why=old_health:service_failed log=/x/20260102-030405-678-deploy.log
 ROLLBACK: watch:event_file_stalled
+ROLLBACK: internal_error
 ROLLBACK: pulls:no_pull:pos,viva
 the previous binary cannot open the file the new one left: restored the copy taken at the stop (new file kept in failed/20260102-030405-678)
 the previous binary cannot open the file the new one left and it was not restored (archive=failed)
@@ -154,7 +165,7 @@ state/phase is 9001 s old and from this boot: set aside as phase.stale-20260102-
   the work area of run 20260102-030405-678 is still in use: left alone
 EOF
 )"
-if ! diff <(echo "$said") <(public <<< "$said"); then echo "deploy-result: a known line of the VM does not come through (< is what it said)"; bad=1; fi
+if ! diff <(sed 's#log=/x/#log=#; s#log=/dev/null#log=null#' <<< "$said") <(public <<< "$said"); then echo "deploy-result: a known line of the VM does not come through (< is what it said)"; bad=1; fi
 
 # any other line, an error of ssh, sudo or bash above all, becomes one fixed sentence; in a result line only the word that does not fit goes
 while IFS= read -r line; do
@@ -169,6 +180,10 @@ ssh: connect to host made-up-host.example port 1022: Connection refused
 client_loop: send disconnect: Broken pipe
 the club page made-up-host: ok
 service active; event file present on made-up-host
+ROLLBACK: 2001:db8::7
+ROLLBACK: made-up-host:22
+status command: live made-up-host, new 2001:db8::7; pull check on
+recovery: the service is not healthy (2001:db8::7)
 last: sudo: made-up-host
 ::error title=x::made-up-host
 result=
@@ -176,8 +191,36 @@ EOF
 [ "$(printf 'sudo: a\nsudo: b\nhealth ok; clubd answered again 3 s after the stop\nsudo: c' | public)" = "$hidden
 health ok; clubd answered again 3 s after the stop
 $hidden" ] || { echo "deploy-result: public: errors one after the other are not one sentence"; bad=1; }
-[ "$(public <<< "last: result=deployed sha=$s reason=ok why=made-up.example 192.0.2.7 * new=1 page=ok log=/x")" = \
-  "last: result=deployed sha=$s reason=ok why=? ? ? new=1 page=ok log=/x" ] || { echo "deploy-result: public: a result line with a foreign word"; bad=1; }
+[ "$(public <<< "last: result=deployed sha=$s reason=ok why=made-up.example 192.0.2.7 * new=1 page=ok log=/x/20260102-030405-678-deploy.log")" = \
+  "last: result=deployed sha=$s reason=ok why=? ? ? new=1 page=ok log=20260102-030405-678-deploy.log" ] || { echo "deploy-result: public: a result line with a foreign word"; bad=1; }
+while read -r word want; do # a value in a result line that the VM never writes
+  got="$(public <<< "result=refused sha=$s $word commit=$c")"
+  [ "$got" = "result=refused sha=$s $want commit=$c" ] || { echo "deploy-result: public: $word gives: $got"; bad=1; }
+done << 'EOF'
+log=/made/up/made-up-host.log log=?
+log=/x/20260102-030405-678-made.up.example.log log=?
+log=/x/20260102-030405-678-deploy.log/made-up-host log=?
+status=/made/up/file status=?
+status=made-up-host/yes status=?
+status=yes/failed:192.0.2.7 status=?
+status=yes/no/yes status=?
+status=no/failed:124 status=no/failed:124
+status=failed:copy/failed:box status=failed:copy/failed:box
+reason=2001:db8::7 reason=?
+reason=made-up-host:22 reason=?
+reason=made-up-host reason=?
+reason=health:made:up reason=?
+reason=pulls:no_pull:made-up-host reason=?
+reason=something_new reason=something_new
+key=2001:db8::7 key=?
+key=/made/up/file key=?
+key=made-up-host key=?
+key=PULL_CHECK key=PULL_CHECK
+why=2001:db8::7 why=?
+old_health=2001:db8::7 old_health=?
+pulls=failed:2001:db8::7 pulls=?
+madeuphost ?
+EOF
 [ "$(printf '\377\001 made-up-host' | public)" = "$hidden" ] && [ -z "$(public < /dev/null)" ] || { echo "deploy-result: public: bytes that are no text, or nothing"; bad=1; }
 [ "$bad" = 0 ] && echo "deploy-result: public lets the known lines through and no other"
 

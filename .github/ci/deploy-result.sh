@@ -29,10 +29,13 @@ page_code() {
 }
 
 # known_lines: every line the VM's deployer says, as regular expressions; @N a number, @S a sha256, @C a commit, @I the number of a run,
-# @T a time, @W a word. A line it says anew belongs here and in deploy-result-test.sh; until then the job is as green, without its words.
+# @T a time, @W a word, @E how a status command ended, @R why a version was refused or taken back. A line it says anew belongs here and in deploy-result-test.sh; until then the job is as green, without its words.
+status_words='(yes|no|failed:([0-9]+|box|copy|form))'
+reason_words='((health|watch|old_health):[a-z0-9_]+|pulls:(status_failed|no_pull:[a-z0-9_,]+)|status_check_failed:([0-9]+|box|copy|form)|prev_cannot_open:code=[0-9]+|[a-z0-9_]+)'
 known_lines() {
   sed -e 's/@N/[0-9]{1,12}/g' -e 's/@S/[0-9a-f]{64}/g' -e 's/@C/([0-9a-f]{40}|unknown|-)/g' -e 's/@I/[0-9]{8}-[0-9]{6}-[0-9]+/g' \
-    -e 's/@T/([0-9]{4}-[0-9]{2}-[0-9]{2}T[0-9:]{8}Z|-?[0-9]+)/g' -e 's/@W/[a-z0-9_:,]+/g' << 'EOF'
+    -e 's/@T/([0-9]{4}-[0-9]{2}-[0-9]{2}T[0-9:]{8}Z|-?[0-9]+)/g' \
+    -e 's/@W/[a-z0-9_:,]+/g' -e "s/@E/$status_words/g" -e "s/@R/$reason_words/g" << 'EOF'
 the page check: see the log on the server
 (live binary|clubd\.prev) @S, recorded: (@S|unknown) @C (@T|unknown)
 service [a-z]+; event file (present|missing)
@@ -52,9 +55,9 @@ rehearsal: live @S against new @S on copies of the live event file, reads [0-9-]
 (  the club page in the rehearsal|the club page before the stop|the club page after the switch): ok
   the binary names no version of JUI's files
   the files of JUI [0-9a-f]{12} are not there or not whole; no page is looked at, so this is only said
-status command: [a-z.]+ @W, [a-z.]+ @W; pull check [a-z]+
+status command: [a-z.]+ @E, [a-z.]+ @E; pull check [a-z]+
 pull check: (no outside system configured|off \(PULL_CHECK=off\)); pulls unchecked
-pull check: status failed on a copy of the live file \(clubd\.prev @W, live @W\)
+pull check: status failed on a copy of the live file \(clubd\.prev ([0-9]+|box|copy|form), live ([0-9]+|box|copy|form)\)
 pull check by [a-z.]+'s status
 pull baseline: gated( [a-z0-9_]+)+; skipped( [a-z0-9_]+)+
 pull [a-z0-9_]+ skipped: not healthy before the stop \(last successful pull @T, last failure @T\)
@@ -69,7 +72,7 @@ health ok; clubd answered again @N s after the stop
 watching for @N s \(every @N s\): no restart, clean journal, tools/list unchanged, event file growing
 watch ok: the event file grew; pulls @W
 WARNING: the (service|new binary in the rehearsal) needs more memory than is good for it; the figures are in the log on the server
-ROLLBACK: @W
+ROLLBACK: @R
 the previous binary cannot open the file the new one left: restored the copy taken at the stop \(new file kept in failed/@I\)
 the previous binary cannot open the file the new one left and it was not restored \(archive=[a-z]+\)
 unexpected error after the switch \(exit @N\): rolling back
@@ -77,7 +80,7 @@ an earlier run was interrupted in phase [a-z_]+ \(new @S, old @S\)
 clubd\.prev opens the live data: put back
 clubd\.prev does not open the live data \(code @N\): the new binary stays; a person must look
 recovered: the old binary serves
-recovery: the service is not healthy \(@W(=[0-9]+)?\)
+recovery: the service is not healthy \(@R\)
 unreadable state/phase: set aside
 state/phase is @N s old and from this boot: set aside as phase\.stale-@I, not acted on
   the work image is still attached: left for the next run or boot
@@ -86,14 +89,23 @@ EOF
 }
 hidden="a line that is not public was left out here (an error of the connection or of the server, or a new sentence)"
 
-# result_words LINE: a result line, also after "last: ", with a ? for whatever has another form than the VM's fields.
+# result_words LINE: a result line, also after "last: ", with a ? for whatever has another form than the VM's fields. Of
+# log= only the name of the file is said.
 result_words() {
-  local words word said=""
+  local words word form said=""
   read -r -a words <<< "$1"
   for word in "${words[@]}"; do
-    if ! [[ "$word" =~ ^(last:|[a-z_]+|[a-z_]+=[A-Za-z0-9_:,=-]*|(log=/|status=)[A-Za-z0-9._:/-]*)$ ]]; then
-      [[ "$word" =~ ^([a-z_]+=) ]] && word="${BASH_REMATCH[1]}?" || word="?"
-    fi
+    case "$word" in log=/*) word="log=${word##*/}" ;; esac
+    case "$word" in
+      log=*) form='log=([0-9]{8}-[0-9]{6}-[0-9]+-[a-z]+\.log|null)' ;;
+      status=*) form="status=$status_words/$status_words" ;;
+      reason=* | why=*) form="[a-z]+=$reason_words" ;;
+      old_health=* | old_watch=* | pulls=* | old_pulls=*) form='[a-z_]+=([a-z]+|failed:([a-z0-9_]+|no_pull:[a-z0-9_,]+))' ;;
+      key=*) form='key=[A-Za-z0-9_]+' ;;
+      *=*) form='[a-z_]+=[A-Za-z0-9_,-]*' ;;
+      *) form='last:|missing_config|disk_for_copies|disk_for_work|memory_for_work|work_mb_too_small' ;;
+    esac
+    if ! [[ "$word" =~ ^($form)$ ]]; then [[ "$word" =~ ^([a-z_]+=) ]] && word="${BASH_REMATCH[1]}?" || word="?"; fi
     said="$said${said:+ }$word"
   done
   printf '%s\n' "$said"
