@@ -44,7 +44,7 @@ static bool page_seed(void) {
 
 static void t_a_recipe_is_told_part_by_part(ctest_t *test) {
     CHECK(test, page_seed());
-    CHECK_EQ_STR(test, page_says(BENCH_GIN_TONIC), "{\"id\":\"101\",\"notes\":[],\"parts\":["
+    CHECK_EQ_STR(test, page_says(BENCH_GIN_TONIC), "{\"id\":\"101\",\"name\":\"Gin tonic\",\"notes\":[],\"parts\":["
                  "{\"id\":\"201\",\"open\":\"product:201\",\"amount\":\"40 ml\",\"name\":\"House gin\"},"
                  "{\"id\":\"410\",\"open\":\"product:410\",\"amount\":\"2.5 pieces\",\"name\":\"Lemon\"},"
                  "{\"id\":\"1000000001\",\"amount\":\"1\",\"name\":\"(no name)\"}]}");
@@ -52,16 +52,16 @@ static void t_a_recipe_is_told_part_by_part(ctest_t *test) {
 
 static void t_a_product_without_parts_says_why(ctest_t *test) {
     CHECK(test, page_seed());
-    CHECK_EQ_STR(test, page_says(BENCH_LEMONADE), "{\"id\":\"102\",\"notes\":[{\"words\":\"No recipe yet.\"}],\"parts\":[]}");
-    CHECK_EQ_STR(test, page_says(BENCH_ENTRY), "{\"id\":\"118\",\"notes\":[{\"words\":\"Uses no stock.\"}],\"parts\":[]}");
+    CHECK_EQ_STR(test, page_says(BENCH_LEMONADE), "{\"id\":\"102\",\"name\":\"Lemonade\",\"notes\":[{\"words\":\"No recipe yet.\"}],\"parts\":[]}");
+    CHECK_EQ_STR(test, page_says(BENCH_ENTRY), "{\"id\":\"118\",\"name\":\"Entry 10\",\"notes\":[{\"words\":\"Uses no stock.\"}],\"parts\":[]}");
 }
 
 static void t_a_stock_item_tells_its_size_and_its_use(ctest_t *test) {
     CHECK(test, page_seed());
     CHECK_EQ_STR(test, page_says(BENCH_GIN),
-                 "{\"id\":\"201\",\"notes\":[{\"words\":\"Stock item, bottle 700 ml, used by 1 recipe.\"}],\"parts\":[]}");
+                 "{\"id\":\"201\",\"name\":\"House gin\",\"notes\":[{\"words\":\"Stock item, bottle 700 ml, used by 1 recipe.\"}],\"parts\":[]}");
     CHECK_EQ_STR(test, page_says(BENCH_TONIC),
-                 "{\"id\":\"305\",\"notes\":[{\"words\":\"Stock item, bottle 1000 ml, used by 0 recipes.\"}],\"parts\":[]}");
+                 "{\"id\":\"305\",\"name\":\"Tonic water\",\"notes\":[{\"words\":\"Stock item, bottle 1000 ml, used by 0 recipes.\"}],\"parts\":[]}");
 }
 
 static void t_a_product_nobody_knows_has_no_row(ctest_t *test) {
@@ -81,11 +81,12 @@ static void t_a_recipe_stays_when_its_product_or_its_parts_go(ctest_t *test) {
     bench_recipe(BENCH_GIN_TONIC, 1, drink);
     CHECK(test, bench_preset());
     CHECK_EQ_STR(test, page_says(BENCH_GIN_TONIC),
-                 "{\"id\":\"101\",\"notes\":[],\"parts\":[{\"id\":\"201\",\"amount\":\"40\",\"name\":\"(no name)\"}]}");
+                 "{\"id\":\"101\",\"name\":\"not on the menu\",\"notes\":[],\"parts\":[{\"id\":\"201\",\"amount\":\"40\",\"name\":\"(no name)\"}]}");
     recipes_ask_kit_marked_article(BENCH_GIN, 750000, "175000001", "W-75");
     CHECK(test, bench_preset());
     CHECK_EQ_STR(test, page_says(BENCH_GIN_TONIC),
-                 "{\"id\":\"101\",\"notes\":[],\"parts\":[{\"id\":\"201\",\"amount\":\"40 pieces\",\"name\":\"supplier article W-75\"}]}");
+                 "{\"id\":\"101\",\"name\":\"not on the menu\",\"notes\":[],"
+                 "\"parts\":[{\"id\":\"201\",\"amount\":\"40 pieces\",\"name\":\"supplier article W-75\"}]}");
 }
 
 CTEST_SUITE("recipes_ask_page",

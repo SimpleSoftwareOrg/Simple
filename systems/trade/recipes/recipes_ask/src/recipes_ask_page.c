@@ -9,6 +9,8 @@ enum { RECIPES_ASK_PAGE_TEXT_BYTES = 128 };
 static const rows_field recipes_ask_page_columns[] = {
     {.name = "id", .shape = RECIPES_ASK_SHAPE_PAGE, .key = RECIPES_ASK_PRODUCT_KEY_ID,
      .kind = ROWS_COLUMN_IDENTITY, .rank = ROWS_RANK_THING, .class = ROWS_CLASS_OPEN, .label = "Number"},
+    {.name = "name", .shape = RECIPES_ASK_SHAPE_PAGE, .key = RECIPES_ASK_PRODUCT_KEY_NAME,
+     .kind = ROWS_COLUMN_WORDS, .rank = ROWS_RANK_ALWAYS, .class = ROWS_CLASS_OPEN, .label = "Name"},
     {.name = "words", .shape = RECIPES_ASK_SHAPE_PAGE_NOTE, .key = RECIPES_ASK_PAGE_KEY_WORDS,
      .kind = ROWS_COLUMN_WORDS, .rank = ROWS_RANK_ALWAYS, .class = ROWS_CLASS_OPEN, .label = "Note"},
     {.name = "id", .shape = RECIPES_ASK_SHAPE_PAGE_PART, .key = RECIPES_ASK_PART_KEY_ID,
@@ -87,6 +89,7 @@ static void recipes_ask_fill_page(rows *builder, const void *subject) {
     if (page->item == NULL && page->recipe == NULL) return;
     rows_begin(builder, RECIPES_ASK_SHAPE_PAGE);
     recipes_ask_data_id(builder, RECIPES_ASK_PRODUCT_KEY_ID, page->product);
+    recipes_ask_data_item_name(builder, page->item);
     recipes_ask_page_notes(builder, page);
     if (page->recipe == NULL) return;
     uint32_t count = page->recipe->count < RECIPES_PARTS_MAX ? page->recipe->count : RECIPES_PARTS_MAX;
