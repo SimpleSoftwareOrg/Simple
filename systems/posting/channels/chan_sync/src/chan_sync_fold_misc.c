@@ -103,8 +103,7 @@ void chan_sync_book_on_outcall_go(chan_sync_book *book, const ev_head *head, con
     (void)head;
     for (uint32_t index = 0; index < CHAN_SYNC_QUEUE_CAP; index++) {
         chan_sync_item *item = &book->items[index];
-        if (!is_flying(item) || item->call != event->call || item->operation != event->operation) continue;
-        if (book->channels[item->channel - 1].service == event->service) item->has_left = 1;
+        if (is_flying(item) && item->call == event->call && item->operation == event->operation) item->has_left = 1;
     }
 }
 

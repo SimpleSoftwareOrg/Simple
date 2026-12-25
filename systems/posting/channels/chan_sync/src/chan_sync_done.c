@@ -424,10 +424,8 @@ static void handle_publish_done(chan_sync_done_ctx *ctx) { channels_story_refuse
 static uint8_t find_quota_channel(const chan_sync_book *book, const outcall_done *event) {
     if (event->operation != CHANNELS_OP_CHECK) return 0;
     for (uint8_t channel = 1; channel <= CHANNELS_CHANNELS_MAX; channel++) {
-        const chan_sync_channel *chan = &book->channels[channel - 1];
-        if (chan->quota.call != 0 && chan->quota.call == event->call && chan->service == event->service) {
-            return channel;
-        }
+        const uint32_t call = book->channels[channel - 1].quota.call;
+        if (call != 0 && call == event->call) return channel;
     }
     return 0;
 }
@@ -437,8 +435,7 @@ static uint32_t find_flying_for_done(const chan_sync_book *book, const outcall_d
         const chan_sync_item *cand = &book->items[index];
         bool flying = cand->phase == CHAN_PHASE_IN_FLIGHT || cand->phase == CHAN_PHASE_CHECK_IN_FLIGHT;
         if (!flying || cand->channel < 1 || cand->channel > CHANNELS_CHANNELS_MAX) continue;
-        if (cand->call != event->call || cand->operation != event->operation) continue;
-        if (book->channels[cand->channel - 1].service == event->service) return index;
+        if (cand->call == event->call && cand->operation == event->operation) return index;
     }
     return CHAN_SYNC_QUEUE_CAP;
 }

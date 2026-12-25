@@ -180,6 +180,8 @@ Because subsystem `channels` may not depend on `editorial` module code, `chan_sy
   publication's `posting.content` remote id in codecs). `EDIT`/`DELETE` are never repeated after `UNKNOWN` or after a
   restart once the call has left: the restart ends the call `UNKNOWN` (`RESTART`) and emits `channels.alert(UNKNOWN_GAVE_UP)`. A
   `DELETE` answered 404 is success and is not sent again, unless the codec says that the key was refused (Telegram).
+- **A changed service:** a go and an answer belong to a call by its number and operation. A descriptor that names another service
+  while a call is out does not lose the answer; the channel goes on with the next post.
 - **A call that has not left:** the book folds `outcall.go`, so it knows which calls have left. On `rt.started` a call without a
   go stays in flight. `outcall.queue` still holds it, sends it once and gives one `outcall.done`, which settles it as usual.
   Nobody is asked, so no second call for the same post can come from an answer such as `send_again`.

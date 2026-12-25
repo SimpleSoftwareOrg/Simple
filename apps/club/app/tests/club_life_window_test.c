@@ -131,7 +131,35 @@ static void club_life_window_before_the_calls_on_instagram(ctest_t *test) {
     window_on(test, CLUB_LIFE_TWINS_INSTAGRAM, 2u);
 }
 
+static bool window_service(uint32_t service) {
+    static char channel[512];
+    (void)snprintf(channel, sizeof channel,
+                   "\"action\":\"channel_desc_set\",\"channel\":10,\"mode\":1,\"outcome_class\":2,\"service\":%u,"
+                   "\"enabled\":true,\"langs\":[\"en\"],\"name\":\"telegram_test\",\"flags\":3,\"text_max_chars\":4096,"
+                   "\"caption_max_chars\":1024,\"image_rule\":1,\"image_max\":1", (unsigned)service);
+    return club_life_call("posting", channel);
+}
+
+static void window_next_post_goes(ctest_t *test) {
+    CHECK(test, window_service(1u) && club_life_compose("window-next", CLUB_LIFE_DAY_S, window_post));
+    CHECK(test, club_life_approve(window_post) && club_life_schedule(window_post, WINDOW_DUE_S));
+    CHECK(test, club_life_pass(WINDOW_AFTER_S));
+    CHECK_EQ_U64(test, club_life_telegram.sends, 2);
+    CHECK(test, club_life_told("\"action\":\"alerts\"", "alerts: 0"));
+}
+
+static void club_life_window_another_service_does_not_block_the_channel(ctest_t *test) {
+    for (uint32_t restarts = 0; restarts < 3u; restarts++) {
+        window_reach(test);
+        CHECK(test, window_service(4u));
+        for (uint32_t turn = 0; turn < restarts; turn++) CHECK(test, club_sim_stopped() && club_sim_again());
+        window_ends_with_one(test);
+        window_next_post_goes(test);
+    }
+}
+
 CTEST_SUITE("club_life_window",
+            {"another_service_does_not_block_the_channel", club_life_window_another_service_does_not_block_the_channel},
             {"before_the_calls_on_telegram", club_life_window_before_the_calls_on_telegram},
             {"before_the_calls_on_google", club_life_window_before_the_calls_on_google},
             {"before_the_calls_on_facebook", club_life_window_before_the_calls_on_facebook},
