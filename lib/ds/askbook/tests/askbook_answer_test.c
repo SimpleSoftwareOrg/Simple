@@ -44,7 +44,7 @@ static void t_a_question_back_leaves_it_open(ctest_t *test) {
 
 static void t_only_the_person_or_an_owner_answers(ctest_t *test) {
     askbook_fact fact = kit_word(FIRST, ASKBOOK_YES);
-    begin(ASKBOOK_LIVE_ONLY_FOR_YOU);
+    begin(ASKBOOK_APPROVE);
     fact.person = KIT_OTHER;
     fact.team = true;
     refused(test, &fact, ASKBOOK_MAY_NOT);
@@ -54,6 +54,50 @@ static void t_only_the_person_or_an_owner_answers(ctest_t *test) {
     fact.person = KIT_OWNER;
     CHECK_EQ_U64(test, askbook_apply(&g_book, &fact), ASKBOOK_APPLIED);
     CHECK_EQ_U64(test, kit_settled(&g_book, FIRST)->person, KIT_OWNER);
+}
+
+static void begin_for(askbook_kind kind, uint32_t project) {
+    askbook_question question = kit_question(FIRST, kind);
+    question.project = project;
+    memset(&g_book, 0, sizeof g_book);
+    kit_ask(&g_book, &question);
+    memcpy(&g_before, &g_book, sizeof g_before);
+}
+
+static void t_a_team_settles_live_only_for_you(ctest_t *test) {
+    static const askbook_answer words[] = {ASKBOOK_YES, ASKBOOK_SEND_BACK};
+    for (uint32_t index = 0; index < sizeof words / sizeof words[0]; index++) {
+        askbook_fact fact = kit_word(FIRST, words[index]);
+        begin_for(ASKBOOK_LIVE_ONLY_FOR_YOU, KIT_PROJECT);
+        fact.person = KIT_OTHER;
+        refused(test, &fact, ASKBOOK_MAY_NOT);
+        fact.team = true;
+        CHECK_EQ_U64(test, askbook_apply(&g_book, &fact), ASKBOOK_APPLIED);
+        CHECK_EQ_U64(test, kit_settled(&g_book, FIRST)->person, KIT_OTHER);
+        CHECK_EQ_U64(test, kit_settled(&g_book, FIRST)->answer, words[index]);
+    }
+}
+
+static void t_a_team_settles_no_kind_but_the_two_of_a_version(ctest_t *test) {
+    askbook_fact fact = kit_word(FIRST, ASKBOOK_SEND_BACK);
+    fact.person = KIT_OTHER;
+    fact.team = true;
+    for (uint32_t kind = ASKBOOK_CONFIRM_EXAMPLES; kind <= ASKBOOK_PUBLIC_TEXT; kind++) {
+        if (kind == ASKBOOK_LIVE_ONLY_FOR_YOU || kind == ASKBOOK_VERSION_FOR_ALL) continue;
+        begin_for((askbook_kind)kind, KIT_PROJECT);
+        CHECK_EQ_U64(test, g_book.open, 1);
+        refused(test, &fact, ASKBOOK_MAY_NOT);
+    }
+}
+
+static void t_without_a_project_there_is_no_team(ctest_t *test) {
+    askbook_fact fact = kit_word(FIRST, ASKBOOK_YES);
+    begin_for(ASKBOOK_LIVE_ONLY_FOR_YOU, 0);
+    fact.person = KIT_OTHER;
+    fact.team = true;
+    refused(test, &fact, ASKBOOK_MAY_NOT);
+    fact.person = KIT_PERSON;
+    CHECK_EQ_U64(test, askbook_apply(&g_book, &fact), ASKBOOK_APPLIED);
 }
 
 static void t_any_person_of_the_team_answers_a_version_for_all_users(ctest_t *test) {
@@ -147,6 +191,9 @@ CTEST_SUITE("askbook_answer",
             {"yes_and_send_back_settle", t_yes_and_send_back_settle},
             {"a_question_back_leaves_it_open", t_a_question_back_leaves_it_open},
             {"only_the_person_or_an_owner_answers", t_only_the_person_or_an_owner_answers},
+            {"a_team_settles_live_only_for_you", t_a_team_settles_live_only_for_you},
+            {"a_team_settles_no_kind_but_the_two_of_a_version", t_a_team_settles_no_kind_but_the_two_of_a_version},
+            {"without_a_project_there_is_no_team", t_without_a_project_there_is_no_team},
             {"any_person_of_the_team_answers_a_version_for_all_users", t_any_person_of_the_team_answers_a_version_for_all_users},
             {"an_answer_about_an_older_paper_does_not_count", t_an_answer_about_an_older_paper_does_not_count},
             {"a_newer_paper_does_not_move_the_time", t_a_newer_paper_does_not_move_the_time},

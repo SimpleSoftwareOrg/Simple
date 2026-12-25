@@ -10,6 +10,7 @@ enum { ENOUGH_RUNS = 300, ENOUGH_CHANCE = 10000, ENOUGH_WAIT_MS = 1000 };
 void checkrule_kit_runs(checkrule_kit_case *given, uint32_t asked, uint32_t runs) {
     given->figures.asked_runs = asked;
     given->figures.runs = runs;
+    given->figures.wait_timed = runs;
     given->figures.wait_ms = (uint64_t)runs * ENOUGH_WAIT_MS;
 }
 

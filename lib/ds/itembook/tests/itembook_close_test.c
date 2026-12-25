@@ -63,7 +63,9 @@ static void t_a_closed_item_changes_no_more(ctest_t *test) {
     itembook_kit_remember();
     refused(test, itembook_kit_open(1, 0), ITEMBOOK_KEY_USED);
     refused(test, itembook_kit_open(3, 1), ITEMBOOK_PARENT_CLOSED);
-    refused(test, itembook_kit_move(1, 1, KIT_STAGE + 1), ITEMBOOK_ITEM_CLOSED);
+    refused(test, itembook_kit_move(1, 1), ITEMBOOK_ITEM_CLOSED);
+    refused(test, itembook_kit_begin_stage(1, KIT_STAGE + 1), ITEMBOOK_ITEM_CLOSED);
+    refused(test, itembook_kit_end_stage(1, KIT_STAGE), ITEMBOOK_ITEM_CLOSED);
     refused(test, itembook_kit_wait(1, 2), ITEMBOOK_ITEM_CLOSED);
     refused(test, itembook_kit_wait(2, 1), ITEMBOOK_ITEM_CLOSED);
     refused(test, itembook_kit_free(1, 2), ITEMBOOK_ITEM_CLOSED);

@@ -1,0 +1,12 @@
+load("@gate//rules:c.bzl", "c_fuzz", "c_library", "c_test")
+
+c_library(
+    name = "piecerule",
+    srcs = ["src/piecerule.c"],
+    headers = ["piecerule.h"],
+    visibility = ["PUBLIC"],
+)
+
+c_test(name = "piecerule_test", srcs = ["tests/piecerule_test.c"], deps = [":piecerule"])
+
+c_fuzz(name = "piecerule_fuzz", srcs = ["tests/piecerule_fuzz.c"], deps = [":piecerule"])

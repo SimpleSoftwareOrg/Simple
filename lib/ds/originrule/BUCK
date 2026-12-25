@@ -1,0 +1,12 @@
+load("@gate//rules:c.bzl", "c_fuzz", "c_library", "c_test")
+
+c_library(
+    name = "originrule",
+    srcs = ["src/originrule.c"],
+    headers = ["originrule.h"],
+    visibility = ["PUBLIC"],
+)
+
+c_test(name = "originrule_test", srcs = ["tests/originrule_test.c"], deps = [":originrule"])
+
+c_fuzz(name = "originrule_fuzz", srcs = ["tests/originrule_fuzz.c"], deps = [":originrule"])

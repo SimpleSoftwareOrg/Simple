@@ -98,6 +98,7 @@ static void t_8192_pairs_wait_and_no_more(ctest_t *test) {
     CHECK_EQ_U64(test, added, ITEMBOOK_PAIRS_MOST);
     itembook_kit_remember();
     refused(test, itembook_kit_wait(WAITERS + OTHERS + 1, 1), ITEMBOOK_PAIRS_FULL);
+    CHECK_EQ_U64(test, itembook_kit_wait_why(WAITERS, WAITERS + OTHERS, ITEMBOOK_WHY_MOST), ITEMBOOK_APPLIED);
     itembook_kit_free(WAITERS, WAITERS + 1);
     CHECK_EQ_U64(test, itembook_kit_wait(WAITERS + OTHERS + 1, 1), ITEMBOOK_APPLIED);
     CHECK_EQ_U64(test, itembook_kit_state_pairs(), ITEMBOOK_PAIRS_MOST);

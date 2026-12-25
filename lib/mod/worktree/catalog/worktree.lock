@@ -1,0 +1,203 @@
+lock 1 worktree library
+0 worktree.version_read 3e44eccbe450efbee09f51097da39744142f313fe7f9ead0db2859e3a31e77df
+range field bytes 0 9223372036854775807
+range field project 1 4294967295
+range field files 0 65536
+range field id_bytes 20 32
+range field digest_form 1 255
+range field why 0 255
+range field spare 0 0
+1 worktree.opened bbdb3eb356b7a5c396c801e54ecfb092e07e7954ddb15ce4b069dda4dcdac219
+range field version 1 9223372036854775807
+range field run 0 9223372036854775807
+range field before 0 9223372036854775807
+range field item.seq 0 9223372036854775807
+range field item.cluster 0 4294967295
+range field item.epoch 0 4294967295
+range field project 1 4294967295
+range field person 0 4294967295
+range field folders_bytes 0 8192
+range field limit_bytes 0 16384
+range field folders 0 16
+range field limits 0 64
+range field limit_form 0 2
+range field run_from 0 2
+range field caller 1 2
+range field landing_class 0 2
+range field may_wait 0 1
+range field secret_key 0 0
+range field run_epoch 0 4294967295
+2 worktree.scope_asked 1b562e3851e6f7dbf22c29d7e50369b59c70ae8391068f979d2207aa76e25038
+range field workspace 1 9223372036854775807
+range field call 0 9223372036854775807
+range field request 0 9223372036854775807
+range field until_us 0 9223372036854775807
+range field settled 0 9223372036854775807
+range field person 0 4294967295
+range field folders_bytes 0 8192
+range field folders 0 16
+range field what 1 5
+range field may_wait 0 1
+range field spare 0 0
+3 worktree.scope_changed c6b89c0a0ab0b1a5708dfdb4498cde9c23afa56895a83ffd747d41210b37c689
+range field workspace 1 9223372036854775807
+range field request 1 9223372036854775807
+range field holder 0 9223372036854775807
+range field settled 0 9223372036854775807
+range field person 0 4294967295
+range field folders_bytes 0 8192
+range field folders 0 16
+range field owned 0 16
+range field what 1 5
+range field reason 0 18
+range field hinders 0 16
+range field spare 0 0
+4 worktree.edited 3398b9a03577372dee4460d19fed8f16b7f78034a3b9ff04bfcfca061e17b053
+range field workspace 1 9223372036854775807
+range field edit 1 9223372036854775807
+range field call 0 9223372036854775807
+range field place 0 16777216
+range field removed 0 16777216
+range field added 0 16777216
+range field size 0 16777216
+range field path_bytes 1 255
+range field text_bytes 0 61440
+range field piece 1 4096
+range field last 0 1
+range field mode 0 4
+range field mode_before 0 4
+range field made_by 1 4
+range field seal 0 0
+range field as_version 0 1
+range field taken_out 0 1
+range field spare 0 0
+5 worktree.row_said c390d62986e4b30f36d5ec46c7fe5b3448efd9495c0497e6719aba06ac0194a3
+range field workspace 1 9223372036854775807
+range field edit 1 9223372036854775807
+range field call 0 9223372036854775807
+range field row 1 4294967295
+range field path_bytes 1 255
+range field key_bytes 0 255
+range field old_bytes 0 4096
+range field new_bytes 0 4096
+range field piece 1 4096
+range field last 0 1
+range field kind 1 4
+range field state 1 4
+range field code 0 8
+range field seal 0 0
+range field taken_out 0 1
+range field spare 0 0
+6 worktree.moved 4e422edcbb13111f75b7164942df32188c5e9b3c70af50b915dc2a4c2da026d0
+range field workspace 1 9223372036854775807
+range field from_version 1 9223372036854775807
+range field to_version 1 9223372036854775807
+range field edit 1 9223372036854775807
+range field call 0 9223372036854775807
+range field both_changed 0 65536
+range field clashes 0 65536
+range field taken 0 65536
+range field pieces 0 4096
+range field rows_lost 0 16
+range field results 0 2
+range field chosen 0 65536
+range field spare 0 0
+7 worktree.edit_judged f1a1dc9cf90bb0eeafd26cffc893a6e5dab22251300e0910e20fadc345b67dc7
+range field workspace 1 9223372036854775807
+range field edit 1 9223372036854775807
+range field call 0 9223372036854775807
+range field version 0 9223372036854775807
+range field files 0 65536
+range field rows 0 256
+range field piece 0 4096
+range field result 1 2
+range field reason 0 11
+range field same 0 1
+range field spare 0 0
+8 worktree.fitted 57dd644859c64b5581b3b358d8b099097d7b8a145336aa0ad7d23e64094ac082
+range field workspace 1 9223372036854775807
+range field edit 0 9223372036854775807
+range field version 1 9223372036854775807
+range field wanted 1 9223372036854775807
+range field clashes 0 65536
+range field paths_bytes 0 4096
+range field paths 0 16
+range field result 1 3
+range field rows_lost 0 16
+range field reason 0 4
+range field spare 0 0
+9 worktree.called c6472200f0f7d5f19fb4735d2a7608f89cc891d8a26d2595593bb360fa9b0e0c
+range field workspace 1 9223372036854775807
+range field number 1 9223372036854775807
+range field edit 0 9223372036854775807
+range field command_bytes 1 65536
+range field input_bytes 0 8388608
+range field hidden 0 65536
+range field text_bytes 1 8192
+range field seal 0 0
+range field way 0 0
+range field late 0 1
+range field spare 0 0
+10 worktree.answered 7f4e74fdda64408abe36da27b46a6241b007cf6b004389383183196c50a29d13
+range field workspace 1 9223372036854775807
+range field call 1 9223372036854775807
+range field edit 0 9223372036854775807
+range field milliseconds 0 4294967295
+range field waited_ms 0 4294967295
+range field bytes 0 4294967295
+range field lines 0 4294967295
+range field end 1 5
+range field where 0 2
+range field cut 0 1
+range field changed 0 31
+range field kept 0 1
+range field spare_byte 0 0
+range field spare 0 0
+11 worktree.done_said d9e68483c72c3e77934b4592f9828625edb2a8fc9f42367d1d6a92f917065daa
+range field workspace 1 9223372036854775807
+range field edit 0 9223372036854775807
+range field call 0 9223372036854775807
+range field message_bytes 0 4096
+range field folders_bytes 0 8192
+range field folders 0 32
+range field seal 0 0
+range field spare 0 0
+12 worktree.offered c55b87e399404593d974719e1c35401a51ba167db31606d5b572f10aeddd708f
+range field workspace 1 9223372036854775807
+range field edit 0 9223372036854775807
+range field done 1 9223372036854775807
+range field change 0 9223372036854775807
+range field reason_bytes 0 512
+range field id_bytes 0 32
+range field result 1 7
+range field change_version 0 4294967295
+13 worktree.line_seen 6001af15927ecc53c4dec5985daf867e24facb01f9612b6c0bce86ed388173e4
+range field version 1 9223372036854775807
+range field landing 0 9223372036854775807
+range field project 1 4294967295
+range field line 1 255
+range field source 1 255
+range field doubted 0 255
+range field spare_byte 0 0
+range field spare 0 0
+14 worktree.closed abb7b25804751c2ed52f52c890d40dcf62c1c717a25e82a1fae3c04b27189de4
+range field workspace 1 9223372036854775807
+range field edit 0 9223372036854775807
+range field landing 0 9223372036854775807
+range field other 0 9223372036854775807
+range field person 0 4294967295
+range field how 1 4
+range field spare 0 0
+15 worktree.quiet a7888520a2eb9fb6f69724c118fe93fe44226481896a1943d607ae3c7fd039d0
+range field workspace 1 9223372036854775807
+range field since_us 1 9223372036854775807
+range field state 1 2
+range field spare 0 0
+16 worktree.stopped 2606773d3e5b9357da5c4fdc0e74688615e44cf3f740d0b99486361df0e84f28
+range field workspace 1 9223372036854775807
+range field edit 0 9223372036854775807
+range field piece 0 4096
+range field what 1 4
+range field state 1 2
+range field spare 0 0
+head 17 95420726f56dc8546f243cffdfce41d063c5bce923ca297e1945e73b5d2b3f6a
