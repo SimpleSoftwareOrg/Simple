@@ -56,31 +56,47 @@ restored.
 
 ## Data for a page
 
-`list_knowhow_articles` (`knowhow_columns_list_table`, shape `KNOWHOW_COLUMNS_SHAPE_ARTICLE` 2) and `search_knowhow`
-(`knowhow_columns_found_table`, shape `KNOWHOW_COLUMNS_SHAPE_FOUND` 7) answer page requests (`rows_looked(conn)`) via
-`rows_fill_asked`, built by `systems/house/knowhow/knowhow_columns`. Text replies are unchanged. Other tools have no
-data fill and return `"not on a page yet"` in page mode; refusals return 0 bytes with `is_error = 1`.
+`list_knowhow_articles` (`knowhow_columns_list_table`, shape `KNOWHOW_COLUMNS_SHAPE_ARTICLE` 2), `search_knowhow`
+(`knowhow_columns_found_table`, shape `KNOWHOW_COLUMNS_SHAPE_FOUND` 7) and `get_knowhow_article`
+(`knowhow_columns_get_table`, shape 2 with nested lists `text` 3 -> `heading` 4 / `body` 5, and `links` 6) answer page
+requests (`rows_looked(conn)`) via `rows_fill_asked`, built by `systems/house/knowhow/knowhow_columns`. Text replies are
+unchanged. Other tools have no data fill and return `"not on a page yet"` in page mode; refusals return 0 bytes with
+`is_error = 1`.
+
+`get_knowhow_article` also takes `piece` (0 to 4095, mutually exclusive with `offset`, refused when both are given even
+as 0). In page mode, `offset` other than 0 is refused (`a page asks for a piece, not an offset`), and only the latest
+version in memory is returned (older versions and unready text fail with an error and emit no `knowhow.version_wanted`).
+In text mode, `piece` 0 is byte-for-byte identical to no arguments; a piece in steps starts at that step with its number
+(omitted when `continued`) followed by the body; a piece in body starts at that piece's byte offset. `knowhow.version_wanted`
+carries `offset` only, so `piece > 0` on an uncached older version returns an error.
 
 | Read | Columns |
 |---|---|
-| `list_knowhow_articles` | `id` (Number, identity, 3, open), `open` (Open, link, 1, open), `title` (Article, words, 1, open), `tags` (Tags, words, 2, open; omitted without tags/text, max 240 bytes then ` ...`), `access` (For, state, 2, open), `changed` (Changed, day, 2, open), `by` (By, words, 3, staff; `person <id>` when unnamed), `version` (Version, number, 3, open), `check` (Checked, state, 2, open; omitted when fresh and never checked), `read` (Reading, state, 1, open; only when asked of the caller), `for_whom` (Required for, words, 1, open; `everyone`, `you`, `the bar`, `the door`, `some positions`; omitted when none holds) |
+| `list_knowhow_articles` | `id` (Number, identity, 3, open), `open` (Open, link, 1, open), `title` (Article, words, 1, open), `tags` (Tags, words, 2, open; omitted without tags/text, max 240 bytes then ` ...`), `access` (For, state, 2, open), `access_words` (For, words, 2, open, `words_of` = `access`), `changed` (Changed, day, 2, open), `by` (By, words, 3, staff; `person <id>` when unnamed), `version` (Version, number, 3, open), `check` (Checked, state, 2, open; omitted when fresh and never checked), `check_words` (Checked, words, 2, open, `words_of` = `check`), `read` (Reading, state, 1, open; only when asked of the caller), `read_words` (Reading, words, 1, open, `words_of` = `read`), `for_whom` (Required for, words, 1, open; `everyone`, `you`, `the bar`, `the door`, `some positions`; omitted when none holds) |
 | `search_knowhow` | `id`, `open`, `title` (as above), `hits` (Found, number, 2, open; capped at 64), `snippet` (Text, words, 1, open; `...` on cut ends, omitted when no hit remains) |
+| `get_knowhow_article` | all 14 columns of `list` (with `version`, `changed`, `by` of the shown version) plus `state` (`archived` or omitted), `state_words` (`Archived` or omitted, `words_of` = `state`), `checked_on`, `checked_version`, `checked_by` (staff; omitted when never checked), `readers` (staff; owner only, receipt version, max 400 bytes then ` ...`), `may_change` (switch), `pieces` (number), `next` (number; omitted at end); inner lists `text` (`id`) -> `heading` / `body` (`id`, `words`) and `links` (`id`, `open`, `title`, `state`, `state_words`, only existing visible targets) |
 
-State words: `access` is `owners only` or `staff`; `check` is `not checked for 180 days` or `checked`; `read` is `read`
-or `must read`. Left out on purpose: names and numbers of other required readers, read receipts, checker, creator, body
-and steps (in `list`), `category`, and the content hash.
+State keys and words (from one table in `knowhow_columns`): `access` is `owners_only` / `Owners only` or `staff` / `Staff`;
+`check` is `not_checked` / `Not checked for 180 days` or `checked` / `Checked`; `read` is `read` / `Read` or `must_read` /
+`Must read`; `state` (article and link) is `archived` / `Archived`. Text replies for Claude are unchanged. Left out on
+purpose: names and numbers of other required readers, read receipts
+for staff, checker/creator for unverified reads, `category`, hidden link targets (no trace of title or number), the
+source text of an older version.
+
+Piece planning in `knowhow_columns_put_detail` walks `knowhow_pieces` linearly twice (count + plan up to 40 non-empty
+pieces and 2,400 word bytes, then emit), never once per piece. Walked-piece and `plain`-call counts are recorded in
+`scratch->offsets[0]` and `scratch->offsets[1]` for `get_knowhow_article`. Pure text writers and piece formatting live
+in `knowhow_columns` (`scratch->steps` holds the piece plain buffer, `scratch->tags` holds the formatted `readers`
+string; `knowhow_ask_scratch` remains 221,584 bytes).
 
 Files: `knowhow_ask.h`, `src/knowhow_ask_glue.c` (handlers, reads, emits), `src/knowhow_ask_on.c` (the envelope, the
-dispatch, `rows_fill_asked`, and the one-line notes), `_rights.c`, `_args.c`, `_draft.c`, `_write.c` (create, update),
-`_get.c`, `_restore.c` (restore and `version_wanted`), `_stored.c`, `_list.c` (list, history, `to_read`/`newest`
-filtering via `knowhow_columns_sort` and `knowhow_columns_tag_listed`, single-pass `fill_list_data`), `_search.c`
-(search, `fill_search_data`, shared `knowhow_columns_span` and `knowhow_columns_sort`), `_show.c`, `_text.c`, and since
-F534 `_link.c`, `_mark.c` (check, archive), `_require.c`, `_receipt.c` (read), `_about.c` (the lines of `get` and
-shared `knowhow_ask_asked_of`), and `_required.c` (the required reading decided, written and shown as text). Walking,
-rights and privacy decisions stay in `knowhow_ask` (`knowhow_ask_match` stays in `knowhow_ask_scratch`, 221,584 bytes);
-`systems/house/knowhow/knowhow_columns` is a pure helper over `lib/` that owns the row writers, tables, staleness,
-today, UTF-8 cut, text validation, tag matching, heapsort, snippet span and day/time text formatting. Tests:
+dispatch, `rows_fill_asked`, and the one-line notes), `_rights.c`, `_args.c` (including `piece`), `_draft.c`, `_write.c`
+(create, update), `_get.c` (version, offset/piece checks, page-mode latest/memory guards), `_restore.c` (restore and
+`version_wanted`), `_stored.c`, `_list.c` (list, history, shared `knowhow_ask_fill_article_row`), `_search.c` (search,
+`fill_search_data`), `_show.c` (article text with `piece`), `_text.c`, `_link.c`, `_mark.c`, `_require.c`, `_receipt.c`,
+`_about.c` (article metadata lines and `knowhow_ask_fill_article_data`), and `_required.c`. Tests:
 `knowhow_ask_write_test.c`, `knowhow_ask_change_test.c`, `knowhow_ask_read_test.c`, `knowhow_ask_mark_test.c`,
-`knowhow_ask_receipt_test.c`, `knowhow_ask_golden_test.c`, `knowhow_ask_data_test.c` (on `knowhow_ask_data_kit.c`),
-`knowhow_ask_to_read_test.c` (for `to_read` and `newest` in text and rows), and `knowhow_ask_fuzz.c` (also checking
-page mode for `list` and `search`), on the kit in `tests/knowhow_ask_bench.c`.
+`knowhow_ask_receipt_test.c`, `knowhow_ask_golden_test.c`, `knowhow_ask_get_golden_test.c`, `knowhow_ask_data_test.c`
+(on `knowhow_ask_data_kit.c`), `knowhow_ask_to_read_test.c`, `knowhow_ask_get_data_test.c`,
+`knowhow_ask_get_piece_test.c`, and `knowhow_ask_fuzz.c` (also checking page mode for `list`, `search`, and `get` with
+random `piece`), on the kit in `tests/knowhow_ask_bench.c`.

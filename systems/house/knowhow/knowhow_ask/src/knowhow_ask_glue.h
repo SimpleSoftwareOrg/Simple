@@ -44,6 +44,9 @@ typedef struct knowhow_ask_shown {
     const knowhow_keep_version *version;
     knowhow_keep_parts parts;
     uint32_t offset;
+    uint32_t piece;
+    knowhow_columns_piece_info target;
+    knowhow_ask_scratch *scratch;
     int32_t today;
     house_caller caller;
 } knowhow_ask_shown;
@@ -109,6 +112,7 @@ void knowhow_ask_noted(const knowhow_ask_run *run, const knowhow_ask_note *note)
 
 args_rc knowhow_ask_id(args_reader *reader, const char *name, bool required, uint32_t *value);
 args_rc knowhow_ask_offset(args_reader *reader, uint32_t *value);
+args_rc knowhow_ask_piece(args_reader *reader, uint32_t *value);
 bool knowhow_ask_read_draft(const knowhow_ask_run *run, knowhow_ask_draft *draft, bool creating);
 bool knowhow_ask_send(const knowhow_ask_run *run, const knowhow_ask_draft *draft);
 bool knowhow_ask_room(const knowhow_ask_run *run, uint32_t article, uint32_t total);
@@ -119,6 +123,8 @@ void knowhow_ask_put_access(rows *builder, uint8_t access);
 void knowhow_ask_put_plain(rows *builder, core_str_t text);
 void knowhow_ask_fill_line(rows *builder, const void *subject);
 void knowhow_ask_fill_article(rows *builder, const void *subject);
+void knowhow_ask_fill_article_row(const knowhow_ask_shown *shown, knowhow_columns_article *row);
+void knowhow_ask_fill_article_data(rows *builder, const void *subject);
 const char *knowhow_ask_store_state(const knowhow_book *book, const knowhow_keep_version *version, int64_t now_us);
 bool knowhow_ask_open(const ev_view *view, const ev_head *head, ev_out *out, knowhow_ask_run *run);
 void knowhow_ask_put_required(rows *builder, const house_roles_book *people, const knowhow_keep_marks *marks);

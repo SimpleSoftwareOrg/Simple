@@ -66,8 +66,9 @@ static void knowhow_ask_data_check_full_cells(ctest_t *test, const rows_data *da
     char want_id[16];
     char want_open[24];
     char want_day[16];
-    const char *names[11] = {"id", "open", "title", "tags", "access", "changed", "by", "version", "check", "read", "for_whom"};
-    const char *wants[11];
+    const char *names[14] = {"id", "open", "title", "tags", "access", "access_words", "changed", "by", "version",
+                             "check", "check_words", "read", "read_words", "for_whom"};
+    const char *wants[14];
     (void)snprintf(want_id, sizeof want_id, "%u", art);
     (void)snprintf(want_open, sizeof want_open, "article:%u", art);
     (void)snprintf(want_day, sizeof want_day, "%d", knowhow_columns_today(bench_time_us));
@@ -76,13 +77,16 @@ static void knowhow_ask_data_check_full_cells(ctest_t *test, const rows_data *da
     wants[2] = "Closing";
     wants[3] = "bar, cash";
     wants[4] = "staff";
-    wants[5] = want_day;
-    wants[6] = "Olga Example";
-    wants[7] = "1";
-    wants[8] = "checked";
-    wants[9] = "must read";
-    wants[10] = "everyone, the bar";
-    for (uint32_t idx = 0; idx < 11u; idx++) {
+    wants[5] = "Staff";
+    wants[6] = want_day;
+    wants[7] = "Olga Example";
+    wants[8] = "1";
+    wants[9] = "checked";
+    wants[10] = "Checked";
+    wants[11] = "must_read";
+    wants[12] = "Must read";
+    wants[13] = "everyone, the bar";
+    for (uint32_t idx = 0; idx < 14u; idx++) {
         CHECK(test, knowhow_ask_dkit_cell_eq(data, place, names[idx], wants[idx]));
     }
 }
@@ -90,11 +94,11 @@ static void knowhow_ask_data_check_full_cells(ctest_t *test, const rows_data *da
 static void knowhow_ask_data_table_meta(ctest_t *test) {
     CHECK(test, rows_table_sound(&knowhow_columns_list_table) && rows_table_told(&knowhow_columns_list_table));
     CHECK(test, rows_table_sound(&knowhow_columns_found_table) && rows_table_told(&knowhow_columns_found_table));
-    CHECK_EQ_U64(test, knowhow_columns_list_table.column_count, 11);
+    CHECK_EQ_U64(test, knowhow_columns_list_table.column_count, 14);
     CHECK_EQ_U64(test, knowhow_columns_found_table.column_count, 5);
-    CHECK_EQ_STR(test, knowhow_columns_list_table.columns[6].name, "by");
-    CHECK_EQ_U64(test, knowhow_columns_list_table.columns[6].class, 2);
-    CHECK_EQ_STR(test, knowhow_columns_list_table.columns[10].label, "Required for");
+    CHECK_EQ_STR(test, knowhow_columns_list_table.columns[7].name, "by");
+    CHECK_EQ_U64(test, knowhow_columns_list_table.columns[7].class, 2);
+    CHECK_EQ_STR(test, knowhow_columns_list_table.columns[13].label, "Required for");
     CHECK_EQ_STR(test, knowhow_columns_found_table.columns[4].label, "Text");
 }
 
@@ -246,7 +250,8 @@ static void knowhow_ask_data_check_required_all(ctest_t *test, uint32_t art) {
     CHECK(test, knowhow_ask_dkit_check_page(&knowhow_columns_list_table, &fixed, &data, &tail));
     CHECK(test, rows_data_next(&data, &place));
     CHECK(test, knowhow_ask_dkit_cell_eq(&data, place, "for_whom", "everyone, you, the bar, the door, some positions"));
-    CHECK(test, knowhow_ask_dkit_cell_eq(&data, place, "read", "must read"));
+    CHECK(test, knowhow_ask_dkit_cell_eq(&data, place, "read", "must_read"));
+    CHECK(test, knowhow_ask_dkit_cell_eq(&data, place, "read_words", "Must read"));
     CHECK(test, !knowhow_ask_dkit_contains(tail, fixed.bytes, "ZQ-PRIVATE-READER"));
 }
 
@@ -282,11 +287,13 @@ static void knowhow_ask_data_read_new_version_resets(ctest_t *test) {
     knowhow_ask_data_do(KNOWHOW_TOOL_READ, BENCH_STAFF, data_asked);
     CHECK(test, knowhow_ask_dkit_ask_open(KNOWHOW_TOOL_LIST, BENCH_STAFF, "{}", &data));
     CHECK(test, rows_data_next(&data, &place) && knowhow_ask_dkit_cell_eq(&data, place, "read", "read"));
+    CHECK(test, knowhow_ask_dkit_cell_eq(&data, place, "read_words", "Read"));
     (void)snprintf(data_asked, sizeof data_asked, "{\"article\":%u,\"body\":\"v2\"}", art);
     CHECK_EQ_U64(test, bench_change(KNOWHOW_TOOL_UPDATE, data_asked), 2);
     CHECK(test, knowhow_ask_dkit_ask_open(KNOWHOW_TOOL_LIST, BENCH_STAFF, "{}", &data));
     place = (rows_place){0};
-    CHECK(test, rows_data_next(&data, &place) && knowhow_ask_dkit_cell_eq(&data, place, "read", "must read"));
+    CHECK(test, rows_data_next(&data, &place) && knowhow_ask_dkit_cell_eq(&data, place, "read", "must_read"));
+    CHECK(test, knowhow_ask_dkit_cell_eq(&data, place, "read_words", "Must read"));
 }
 
 static void knowhow_ask_data_check_missing_editor(ctest_t *test) {
@@ -320,7 +327,8 @@ static void knowhow_ask_data_editor_stale_and_missing_text(ctest_t *test) {
     CHECK(test, knowhow_ask_dkit_ask_open(KNOWHOW_TOOL_LIST, BENCH_OWNER, "{}", &data));
     place = (rows_place){0};
     CHECK(test, rows_data_next(&data, &place));
-    CHECK(test, knowhow_ask_dkit_cell_eq(&data, place, "check", "not checked for 180 days"));
+    CHECK(test, knowhow_ask_dkit_cell_eq(&data, place, "check", "not_checked"));
+    CHECK(test, knowhow_ask_dkit_cell_eq(&data, place, "check_words", "Not checked for 180 days"));
     knowhow_ask_data_check_missing_editor(test);
 }
 

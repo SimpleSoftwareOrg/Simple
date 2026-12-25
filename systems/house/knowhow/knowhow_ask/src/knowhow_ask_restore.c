@@ -19,14 +19,7 @@ typedef struct restored_line {
 
 static void fill_restored(rows *builder, const void *subject) {
     const restored_line *line = subject;
-    rows_begin(builder, KNOWHOW_ASK_SHAPE_LINE);
-    rows_literal(builder, "Restored article ");
-    rows_unsigned(builder, KNOWHOW_ASK_KEY_NUMBER, line->article);
-    rows_literal(builder, ": version ");
-    rows_unsigned(builder, KNOWHOW_ASK_KEY_NUMBER, line->from);
-    rows_literal(builder, " is now version ");
-    rows_unsigned(builder, KNOWHOW_ASK_KEY_NUMBER, line->into);
-    rows_literal(builder, ": ");
+    knowhow_columns_put_restored_line(builder, line->article, line->from, line->into);
     knowhow_ask_put_plain(builder, line->title);
     rows_literal(builder, "\n");
 }
