@@ -18,7 +18,7 @@ static void put_thousandths(core_buf_t *line, int64_t value) {
     uint64_t rest = size % THOUSANDTHS;
     if (value < 0) core_buf_put_char(line, '-');
     form_say_u64(line, size / THOUSANDTHS);
-    if (rest != 0) core_buf_put_char(line, '.');
+    if (rest != 0) core_buf_put_char(line, ',');
     for (uint64_t unit = FRACTION_FIRST; rest != 0; unit /= DECIMAL_BASE) {
         core_buf_put_char(line, form_digit_sign(rest / unit));
         rest %= unit;

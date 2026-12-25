@@ -49,7 +49,7 @@ static const decimal_case decimals[] = {
     {"1,0005", 3, FORM_FAULT, 0, "Write 1250 or 1250,00: at most two places after the comma, no sign for thousands."},
     {"100", 2, FORM_READ, 100000, ""},
     {"100,01", 2, FORM_FAULT, 0, "At most 100."},
-    {"0,49", 2, FORM_FAULT, 0, "At least 0.5."},
+    {"0,49", 2, FORM_FAULT, 0, "At least 0,5."},
     {"half", 2, FORM_FAULT, 0, "Write a number, for example 0,5."},
     {"\xd0\x9e,5", 2, FORM_FAULT, 0, "Write a number, for example 0,5."},
 };
@@ -147,10 +147,96 @@ static void t_decimals_take_the_places_of_the_row(ctest_t *test) {
     for (size_t index = 0; index < sizeof decimals / sizeof decimals[0]; index++) decimal_one(test, &decimals[index]);
 }
 
+static core_str_t said_part(const form_sentence *said, const char *before, const char *after) {
+    core_str_t whole = core_str_from_cstr(said->text);
+    size_t first = core_str_find(whole, core_str_from_cstr(before));
+    core_str_t rest = {NULL, 0};
+    size_t past = 0;
+    if (first == CORE_NPOS) return rest;
+    first += core_str_from_cstr(before).len;
+    rest = (core_str_t){whole.ptr + first, whole.len - first};
+    past = core_str_find(rest, core_str_from_cstr(after));
+    if (past != CORE_NPOS) rest.len = past;
+    return rest;
+}
+
+static void money_reads_back(ctest_t *test, core_str_t part, int64_t expected) {
+    form_range wide = {INT64_MIN, INT64_MAX, true, {0}};
+    form_sentence said;
+    int64_t cents = UNTOUCHED;
+    CHECK_EQ_I64(test, form_read_money(part, &wide, &cents, &said), FORM_READ);
+    CHECK_EQ_I64(test, cents, expected);
+}
+
+static void money_limit_reads_back(ctest_t *test, const char *typed, const char *before, int64_t expected) {
+    form_range range = {-123456, 100000000, true, {0}};
+    form_sentence said;
+    int64_t cents = 0;
+    CHECK_EQ_I64(test, form_read_money(typed_of(typed), &range, &cents, &said), FORM_FAULT);
+    money_reads_back(test, said_part(&said, before, "."), expected);
+}
+
+static void t_money_limits_and_examples_are_read_back(ctest_t *test) {
+    form_range range = {0, 100, true, {0}};
+    form_sentence said;
+    int64_t cents = 0;
+    money_limit_reads_back(test, "-5000", "At least ", -123456);
+    money_limit_reads_back(test, "5000000", "At most ", 100000000);
+    CHECK_EQ_I64(test, form_read_money(typed_of("abc"), &range, &cents, &said), FORM_FAULT);
+    money_reads_back(test, said_part(&said, "for example ", "."), 4550);
+    CHECK_EQ_I64(test, form_read_money(typed_of("1.250"), &range, &cents, &said), FORM_FAULT);
+    money_reads_back(test, said_part(&said, "Write ", " or "), 125000);
+    money_reads_back(test, said_part(&said, " or ", ":"), 125000);
+}
+
+static void decimal_reads_back(ctest_t *test, core_str_t part, int64_t expected) {
+    form_decimal_rule rule = {{INT64_MIN, INT64_MAX, true, {0}}, 2, {0}};
+    form_sentence said;
+    int64_t value = UNTOUCHED;
+    CHECK_EQ_I64(test, form_read_decimal(part, &rule, &value, &said), FORM_READ);
+    CHECK_EQ_I64(test, value, expected);
+}
+
+static void decimal_said_reads_back(ctest_t *test, const char *typed, const char *before, const char *after,
+                                    int64_t expected) {
+    form_decimal_rule rule = {{500, 1250500, true, {0}}, 2, {0}};
+    form_sentence said;
+    int64_t value = 0;
+    CHECK_EQ_I64(test, form_read_decimal(typed_of(typed), &rule, &value, &said), FORM_FAULT);
+    decimal_reads_back(test, said_part(&said, before, after), expected);
+}
+
+static void t_decimal_limits_and_examples_are_read_back(ctest_t *test) {
+    decimal_said_reads_back(test, "0,1", "At least ", ".", 500);
+    decimal_said_reads_back(test, "2000", "At most ", ".", 1250500);
+    decimal_said_reads_back(test, "abc", "for example ", ".", 500);
+    decimal_said_reads_back(test, "1.250", "Write ", " or ", 1250000);
+    decimal_said_reads_back(test, "1.250", " or ", ":", 1250000);
+}
+
+static void number_said_reads_back(ctest_t *test, const char *before, const char *after, int64_t expected) {
+    form_range range = {-5, 1200, true, {0}};
+    form_sentence said;
+    int64_t number = 0;
+    core_str_t part = {NULL, 0};
+    CHECK_EQ_I64(test, form_read_number(typed_of("9999"), &range, &number, &said), FORM_FAULT);
+    part = said_part(&said, before, after);
+    CHECK_EQ_I64(test, form_read_number(part, &range, &number, &said), FORM_READ);
+    CHECK_EQ_I64(test, number, expected);
+}
+
+static void t_number_limits_are_read_back(ctest_t *test) {
+    number_said_reads_back(test, "Between ", " and ", -5);
+    number_said_reads_back(test, " and ", ".", 1200);
+}
+
 CTEST_SUITE("form_read", {"money_reads_every_row_of_the_table", t_money_reads_every_row_of_the_table},
             {"money_refuses_every_wrong_way", t_money_refuses_every_wrong_way},
             {"money_shows_negative_and_large_amounts", t_money_shows_negative_and_large_amounts},
             {"money_keeps_twelve_whole_digits_and_no_thirteenth", t_money_keeps_twelve_whole_digits_and_no_thirteenth},
             {"numbers_refuse_every_wrong_way", t_numbers_refuse_every_wrong_way},
             {"numbers_take_both_ends_and_empty_is_no_zero", t_numbers_take_both_ends_and_empty_is_no_zero},
-            {"decimals_take_the_places_of_the_row", t_decimals_take_the_places_of_the_row})
+            {"decimals_take_the_places_of_the_row", t_decimals_take_the_places_of_the_row},
+            {"money_limits_and_examples_are_read_back", t_money_limits_and_examples_are_read_back},
+            {"decimal_limits_and_examples_are_read_back", t_decimal_limits_and_examples_are_read_back},
+            {"number_limits_are_read_back", t_number_limits_are_read_back})

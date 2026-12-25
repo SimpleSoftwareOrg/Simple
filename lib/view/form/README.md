@@ -25,6 +25,7 @@ or `FORM_FAULT` (`said` holds the sentence, the value is untouched). Empty is ne
 | `form_read_yes` | `true`, `false` | yes or no |
 
 `form_money_show` writes `1,250.00 €`, the form shown on a question.
+Limits in sentences are written as a person types them, with a comma and no sign for thousands: `At most 1000,00 €.`, `At least 0,5.`.
 
 ## Rules that decide
 

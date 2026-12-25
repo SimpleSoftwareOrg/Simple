@@ -33,6 +33,17 @@ static void put_thousands(core_buf_t *shown, uint64_t number) {
     }
 }
 
+static void put_typed(core_buf_t *line, int64_t cents) {
+    uint64_t size = cents < 0 ? (uint64_t)0 - (uint64_t)cents : (uint64_t)cents;
+    uint64_t rest = size % CENTS_PER_EURO;
+    if (cents < 0) core_buf_put_char(line, '-');
+    form_say_u64(line, size / CENTS_PER_EURO);
+    core_buf_put_char(line, ',');
+    core_buf_put_char(line, form_digit_sign(rest / DECIMAL_BASE));
+    core_buf_put_char(line, form_digit_sign(rest));
+    form_say_text(line, " \xe2\x82\xac");
+}
+
 bool form_money_show(int64_t cents, core_buf_t *shown) {
     uint64_t size = cents < 0 ? (uint64_t)0 - (uint64_t)cents : (uint64_t)cents;
     uint64_t rest = size % CENTS_PER_EURO;
@@ -49,7 +60,7 @@ static form_rc money_limit(form_sentence *said, const char *which, int64_t cents
     core_buf_t line;
     form_say_start(said, &line);
     form_say_text(&line, which);
-    if (!form_money_show(cents, &line)) return form_fault(said, money_unreadable);
+    put_typed(&line, cents);
     form_say_text(&line, ".");
     return FORM_FAULT;
 }

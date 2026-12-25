@@ -174,10 +174,38 @@ static void t_a_moment_of_a_minute_past_the_day_is_refused(ctest_t *test) {
     CHECK_EQ_I64(test, form_moment_at(&late, ZONE, &utc, &said), FORM_FAULT);
 }
 
+static core_str_t example_in(const form_sentence *said) {
+    core_str_t whole = core_str_from_cstr(said->text);
+    core_str_t lead = core_str_from_cstr("for example ");
+    size_t first = core_str_find(whole, lead);
+    if (first == CORE_NPOS) return (core_str_t){NULL, 0};
+    first += lead.len;
+    return (core_str_t){whole.ptr + first, whole.len - first - 1};
+}
+
+static void t_day_clock_and_moment_examples_are_read_back(ctest_t *test) {
+    form_moment_rule rule = {ZONE, true, {0}};
+    form_sentence said;
+    form_sentence again;
+    int32_t day = 0;
+    uint32_t minute = 0;
+    int64_t utc = 0;
+    CHECK_EQ_I64(test, form_read_day(typed_of("x"), true, &day, &said), FORM_FAULT);
+    CHECK_EQ_I64(test, form_read_day(example_in(&said), true, &day, &again), FORM_READ);
+    CHECK_EQ_I64(test, day, 20818);
+    CHECK_EQ_I64(test, form_read_clock(typed_of("x"), true, &minute, &said), FORM_FAULT);
+    CHECK_EQ_I64(test, form_read_clock(example_in(&said), true, &minute, &again), FORM_READ);
+    CHECK_EQ_U64(test, minute, 1320);
+    CHECK_EQ_I64(test, form_read_moment(typed_of("x"), &rule, &utc, &said), FORM_FAULT);
+    CHECK_EQ_I64(test, form_read_moment(example_in(&said), &rule, &utc, &again), FORM_READ);
+    CHECK_EQ_I64(test, utc, 1798747200);
+}
+
 CTEST_SUITE("form_day", {"days_are_read_in_three_spellings", t_days_are_read_in_three_spellings},
             {"days_refuse_every_wrong_way", t_days_refuse_every_wrong_way}, {"clocks_are_read", t_clocks_are_read},
             {"clocks_refuse_every_wrong_way", t_clocks_refuse_every_wrong_way},
             {"empty_day_clock_and_moment_are_missing_or_nothing", t_empty_day_clock_and_moment_are_missing_or_nothing},
             {"moments_follow_the_change_of_clocks", t_moments_follow_the_change_of_clocks},
             {"moments_refuse_the_skipped_hour_and_half_answers", t_moments_refuse_the_skipped_hour_and_half_answers},
-            {"a_moment_of_a_minute_past_the_day_is_refused", t_a_moment_of_a_minute_past_the_day_is_refused})
+            {"a_moment_of_a_minute_past_the_day_is_refused", t_a_moment_of_a_minute_past_the_day_is_refused},
+            {"day_clock_and_moment_examples_are_read_back", t_day_clock_and_moment_examples_are_read_back})
