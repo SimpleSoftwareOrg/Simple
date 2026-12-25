@@ -105,6 +105,13 @@ static void t_a_field_is_a_name_or_a_name_and_a_row_number(ctest_t *test) {
     address_check_none(test, "{field}", bad, 7);
 }
 
+static void t_a_line_is_a_number_or_a_number_and_a_line_number(ctest_t *test) {
+    static const char *const good[] = {"105", "105.17", "1.1", "4294967295.4294967295"};
+    static const char *const bad[] = {"0", "105.", ".17", "105.0", "105.017", "0105.17", "105.17.1", "105,17", "a.1", "105.4294967296", "new-1"};
+    address_check_all(test, "{line}", good, 4);
+    address_check_none(test, "{line}", bad, 11);
+}
+
 CTEST_SUITE("pageaddress_values",
     { "a_night_is_a_real_day_from_2020_to_2099", t_a_night_is_a_real_day_from_2020_to_2099 },
     { "a_month_is_from_2020_to_2099", t_a_month_is_from_2020_to_2099 },
@@ -116,4 +123,5 @@ CTEST_SUITE("pageaddress_values",
     { "an_eik_is_9_or_13_digits", t_an_eik_is_9_or_13_digits },
     { "a_place_is_0_to_9999_without_a_leading_zero", t_a_place_is_0_to_9999_without_a_leading_zero },
     { "a_form_is_32_small_hex_bytes", t_a_form_is_32_small_hex_bytes },
-    { "a_field_is_a_name_or_a_name_and_a_row_number", t_a_field_is_a_name_or_a_name_and_a_row_number })
+    { "a_field_is_a_name_or_a_name_and_a_row_number", t_a_field_is_a_name_or_a_name_and_a_row_number },
+    { "a_line_is_a_number_or_a_number_and_a_line_number", t_a_line_is_a_number_or_a_number_and_a_line_number })

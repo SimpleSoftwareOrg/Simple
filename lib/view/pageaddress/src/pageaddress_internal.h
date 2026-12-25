@@ -19,6 +19,7 @@ typedef enum pageaddress_kind {
     PAGEADDRESS_KIND_PLACE,
     PAGEADDRESS_KIND_FORM,
     PAGEADDRESS_KIND_FIELD,
+    PAGEADDRESS_KIND_LINE,
     PAGEADDRESS_KIND_COUNT
 } pageaddress_kind;
 

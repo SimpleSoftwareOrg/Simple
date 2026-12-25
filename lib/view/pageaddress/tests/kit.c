@@ -30,7 +30,7 @@ const address_kit_form address_kit_forms[ADDRESS_KIT_FORMS] = {
     {{"/cafe/store/{eik}", "/cafe/store/{eik}", "/cafe/store", "A page", "a thing", 1, READ}, "/cafe/store/123456789"},
     {{"/cafe/store/{eik}/{place}", "/cafe/store/{eik}/{place}", "/cafe/store/{eik}", "A page", "a thing", 1, READ}, "/cafe/store/1234567890123/0"},
     {{"/guide", "/guide", "/", "A page", "a thing", 1, READ}, "/guide"},
-    {{"/guide/{number}", "/guide/{number}", "/guide", "A page", "a thing", 1, READ}, "/guide/12"},
+    {{"/guide/{line}", "/guide/{line}", "/guide", "A page", "a thing", 1, READ}, "/guide/12.4"},
     {{"/letters", "/letters", "/", "A page", "a thing", 1, READ}, "/letters"},
     {{"/letters/{id}", "/letters/{id}", "/letters", "A page", "a thing", 1, READ}, "/letters/0f8a1b2c-3d4e-4f60-8a9b-0123456789ab"},
     {{"/letters/post/{id}", "/letters/post/{id}", "/letters", "A page", "a thing", 1, READ}, "/letters/post/0f8a1b2c-3d4e-4f60-8a9b-0123456789ab"},
