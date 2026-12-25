@@ -149,9 +149,20 @@ static void t_without_a_button_a_whole_sentence_says_how_to_ask(ctest_t *test) {
     }
 }
 
+static void t_the_words_of_every_refusal_are_closed(ctest_t *test) {
+    for (size_t part = 0; part < club_deeds.part_count; part++) {
+        for (size_t index = 0; index < club_deeds.part_counts[part]; index++) {
+            const face_deed *deed = &club_deeds.parts[part][index];
+            if (deed->refusal_open_reason != NULL) CHECK_EQ_STR(test, deed->action, "closed");
+            CHECK(test, deed->refusal_open_reason == NULL);
+        }
+    }
+}
+
 CTEST_SUITE("deeds_all", {"every_changing_action_has_one_sound_row", t_every_changing_action_has_one_sound_row},
             {"a_row_moved_to_a_file_of_its_family_changes_nothing", t_a_row_moved_to_a_file_of_its_family_changes_nothing},
             {"an_action_in_two_files_is_refused", t_an_action_in_two_files_is_refused},
             {"what_each_action_does_is_what_is_written_here", t_what_each_action_does_is_what_is_written_here},
             {"the_state_before_is_a_read", t_the_state_before_is_a_read},
-            {"without_a_button_a_whole_sentence_says_how_to_ask", t_without_a_button_a_whole_sentence_says_how_to_ask})
+            {"without_a_button_a_whole_sentence_says_how_to_ask", t_without_a_button_a_whole_sentence_says_how_to_ask},
+            {"the_words_of_every_refusal_are_closed", t_the_words_of_every_refusal_are_closed})

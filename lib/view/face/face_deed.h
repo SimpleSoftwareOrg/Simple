@@ -119,6 +119,7 @@ typedef struct face_deed {
     const char *proof_read;
     const char *undo;
     const char *typed;
+    const char *refusal_open_reason;
     const face_field *fields;
     face_text_fn text_of;
     face_fixed fixed[FACE_FIXED];
@@ -131,10 +132,9 @@ typedef struct face_deed {
     uint8_t finish;
     uint8_t served;
     uint8_t numbered;
-    uint8_t refusal_closed;
     uint8_t form_is_question;
     uint8_t typed_is_word;
-    uint8_t reserved[6];
+    uint8_t reserved[7];
 } face_deed;
 
 typedef struct face_deeds {
@@ -209,7 +209,8 @@ typedef enum {
     FACE_DEED_TEXT_WRONG = 22,
     FACE_DEED_BAD_ROW = 23,
     FACE_DEED_BAD_FIELD = 24,
-    FACE_DEED_NOT_SAID_HOW_TO_ASK = 25
+    FACE_DEED_NOT_SAID_HOW_TO_ASK = 25,
+    FACE_DEED_OPEN_WITHOUT_REASON = 26
 } face_deed_rc;
 
 typedef struct face_deed_fault {

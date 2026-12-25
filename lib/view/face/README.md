@@ -73,6 +73,7 @@ fault with its action, its code and a sentence. The rows and the facts are the c
 |---|---|
 | `NO_ROW`, `TWO_ROWS`, `NOT_A_CHANGE` | an action that changes something without a row or with two; a row for anything else |
 | `NEVER_WITHOUT_REASON`, `NOT_SAID_HOW_TO_ASK` | danger 4 (`FACE_NOT_OFFERED`) without its reason; no button and no sentence how to ask |
+| `OPEN_WITHOUT_REASON` | an open refusal without a reason: what a refusal said is not kept, unless `refusal_open_reason` says why it may be |
 | `LOOK_CHANGES` | a look at an action that changes something |
 | `OLD_VALUE_UNSEEN` | a field that clears what is left out, without the column of its old value |
 | `BOOKS_WITHOUT_NUMBER`, `BOOKS_UNASKED` | what books twice without a form number, or without a question |

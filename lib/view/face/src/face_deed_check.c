@@ -80,6 +80,11 @@ static bool deed_says_how_to_ask(const deed_work *work) {
     return deed_is_never(work) || work->deed->served != 0 || deed_letters(work->deed->ask) > 0;
 }
 
+static bool deed_open_has_reason(const deed_work *work) {
+    const char *reason = work->deed->refusal_open_reason;
+    return reason == NULL || deed_letters(reason) > 0;
+}
+
 static bool deed_books_with_number(const deed_work *work) {
     return deed_is_never(work) || work->deed->twice != FACE_BOOKS_TWICE || work->deed->numbered != 0;
 }
@@ -160,6 +165,7 @@ static const deed_rule deed_rules[] = {
     {.holds = deed_shaped, .code = FACE_DEED_BAD_ROW, .says = "verb, danger, twice or finish has no allowed value"},
     {.holds = deed_never_has_reason, .code = FACE_DEED_NEVER_WITHOUT_REASON, .says = "never needs a reason"},
     {.holds = deed_says_how_to_ask, .code = FACE_DEED_NOT_SAID_HOW_TO_ASK, .says = "without a button the row says how to ask"},
+    {.holds = deed_open_has_reason, .code = FACE_DEED_OPEN_WITHOUT_REASON, .says = "keeping what a refusal said needs a reason"},
     {.holds = deed_fields_shaped, .code = FACE_DEED_BAD_FIELD, .says = "a field has no allowed value, or stands twice"},
     {.holds = deed_old_values_seen, .code = FACE_DEED_OLD_VALUE_UNSEEN, .says = "a field that clears what is left out needs the old value"},
     {.holds = deed_books_with_number, .code = FACE_DEED_BOOKS_WITHOUT_NUMBER, .says = "what books twice needs a form number"},

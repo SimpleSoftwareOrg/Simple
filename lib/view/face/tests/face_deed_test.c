@@ -375,6 +375,17 @@ static void t_an_argument_stands_in_one_field_and_sixty_four_are_the_most(ctest_
     CHECK_EQ_U64(test, book_judged(&book), FACE_DEED_BAD_FIELD);
 }
 
+static void t_a_refusal_is_kept_only_with_a_reason(ctest_t *test) {
+    static deed_book book;
+    face_deed *row = book_open(&book);
+    CHECK(test, row->refusal_open_reason == NULL);
+    row->refusal_open_reason = "";
+    CHECK_EQ_U64(test, book_judged(&book), FACE_DEED_OPEN_WITHOUT_REASON);
+    CHECK_EQ_U64(test, book.fault.code, 26);
+    row->refusal_open_reason = "It names only the number of the entry.";
+    CHECK_EQ_U64(test, book_judged(&book), FACE_DEED_SOUND);
+}
+
 CTEST_SUITE("face_deed", {"the_sound_example_passes", t_the_sound_example_passes},
             {"every_changing_action_has_exactly_one_row", t_every_changing_action_has_exactly_one_row},
             {"a_look_may_not_change_anything", t_a_look_may_not_change_anything},
@@ -393,4 +404,5 @@ CTEST_SUITE("face_deed", {"the_sound_example_passes", t_the_sound_example_passes
             {"an_old_long_text_can_be_fetched", t_an_old_long_text_can_be_fetched},
             {"a_row_stays_inside_its_limits", t_a_row_stays_inside_its_limits},
             {"a_field_stays_inside_its_limits", t_a_field_stays_inside_its_limits},
-            {"an_argument_stands_in_one_field_and_sixty_four_are_the_most", t_an_argument_stands_in_one_field_and_sixty_four_are_the_most})
+            {"an_argument_stands_in_one_field_and_sixty_four_are_the_most", t_an_argument_stands_in_one_field_and_sixty_four_are_the_most},
+            {"a_refusal_is_kept_only_with_a_reason", t_a_refusal_is_kept_only_with_a_reason})
