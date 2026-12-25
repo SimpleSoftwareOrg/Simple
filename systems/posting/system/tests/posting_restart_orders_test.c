@@ -18,6 +18,7 @@ typedef struct orders_world {
 } orders_world;
 
 static const char ORDERS_SENT[] = "{\"ok\":true,\"result\":{\"message_id\":42}}";
+static const char ORDERS_BUSY[] = "{\"ok\":false,\"error_code\":429,\"description\":\"Too Many Requests: retry after 5\",\"parameters\":{\"retry_after\":5}}";
 static orders_world orders;
 
 static uint32_t orders_below(uint32_t limit) {
@@ -64,12 +65,12 @@ static void orders_press(ctest_t *test) {
     else orders_resolve(test, orders_below(4u) == 0 ? "not_online" : "send_again");
 }
 
-static bool orders_is_window(void) {
-    return !orders.is_out && chan_sync_in_flight(posting_bench_sync(approval_kit_bench()), ORDERS_BOT) != NULL;
+static bool orders_has_a_call(void) {
+    return chan_sync_in_flight(posting_bench_sync(approval_kit_bench()), ORDERS_BOT) != NULL;
 }
 
 static void orders_restart(ctest_t *test) {
-    const bool is_window = orders_is_window();
+    const bool is_window = !orders.is_out && orders_has_a_call();
     if (is_window) orders.windows += 1u;
     approval_kit_restart(test);
     if (orders.is_out && orders_below(2u) == 0) orders.online += 1u;
@@ -135,7 +136,33 @@ static void t_restart_orders_sixth(ctest_t *test) { orders_judge(test, 5001u); }
 static void t_restart_orders_seventh(ctest_t *test) { orders_judge(test, 6001u); }
 static void t_restart_orders_eighth(ctest_t *test) { orders_judge(test, 7001u); }
 
+static void orders_second_try(ctest_t *test) {
+    const e2e_answer_spec busy = {.status = 429, .exchanged = 1, .body = ORDERS_BUSY};
+    approval_kit_open(test, ORDERS_BOT, ORDERS_CAN_BOTH);
+    approval_kit_schedule(test, ORDERS_BOT, POSTING_BENCH_START_UTC + 90);
+    for (uint32_t turn = 0; turn < 2u; turn++) (void)e2e_tick_kind(approval_kit_bench(), CHANNELS_CLOCK_TICK, 1u);
+    CHECK_EQ_U64(test, approval_kit_calls(), 1u);
+    CHECK_EQ_I64(test, e2e_answer_latest_go(approval_kit_bench(), &busy), EVSTEP_DONE);
+    for (uint32_t turn = 0; turn < 400u && !orders_has_a_call(); turn++) (void)e2e_tick_kind(approval_kit_bench(), CHANNELS_CLOCK_TICK, 1u);
+    CHECK(test, orders_has_a_call() && approval_kit_calls() == 1u);
+}
+
+static void t_restart_orders_a_second_try_goes_once(ctest_t *test) {
+    orders_second_try(test);
+    approval_kit_restart(test);
+    CHECK(test, approval_kit_tool(test, POSTING_TOOL_ALERTS, "{}") && approval_kit_says("alerts: 0"));
+    orders_resolve(test, "send_again");
+    for (uint32_t turn = 0; turn < 10u; turn++) {
+        const uint32_t calls = approval_kit_calls();
+        (void)e2e_tick_kind(approval_kit_bench(), EDITORIAL_CLOCK_TICK, 5u);
+        (void)e2e_tick_kind(approval_kit_bench(), CHANNELS_CLOCK_TICK, 1u);
+        if (approval_kit_calls() != calls) approval_kit_answer(test, ORDERS_SENT);
+    }
+    CHECK_EQ_U64(test, approval_kit_calls(), 2u);
+}
+
 CTEST_SUITE("posting_restart_orders",
+            {"a_second_try_goes_once", t_restart_orders_a_second_try_goes_once},
             {"never_send_twice_first", t_restart_orders_first},
             {"never_send_twice_second", t_restart_orders_second},
             {"never_send_twice_third", t_restart_orders_third},
