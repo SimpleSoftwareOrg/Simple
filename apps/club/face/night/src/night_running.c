@@ -5,7 +5,7 @@
 enum { RUNNING_WORDS_BYTES = 48, RUNNING_HOUR_MINUTES = 60, RUNNING_TEN = 10, RUNNING_DAY_MINUTES = 1440, RUNNING_LINK_BYTES = 24 };
 
 typedef struct running_event {
-    core_str_t id;
+    core_str_t event_id;
     core_str_t title;
     int64_t end;
     char id_digits[ROWS_DIGITS_BYTES];
@@ -28,9 +28,9 @@ static bool running_from_before(const night_ctx *ctx, night_slot slot) {
 
 static bool running_read(const night_ctx *ctx, night_slot slot, running_event *event) {
     if (!running_from_before(ctx, slot)) return false;
-    event->id = night_read_cell(ctx, slot, "event", event->id_digits);
+    event->event_id = night_read_cell(ctx, slot, "event", event->id_digits);
     event->title = night_read_cell(ctx, slot, "title", event->title_digits);
-    if (event->id.len == 0 || event->title.len == 0) return false;
+    if (event->event_id.len == 0 || event->title.len == 0) return false;
     return running_number(ctx, slot, "end", &event->end) && event->end >= 0 && event->end < RUNNING_DAY_MINUTES;
 }
 
@@ -75,7 +75,7 @@ void night_emit_running(rows *builder, const night_ctx *ctx) {
     for (uint32_t index = 0; index < NIGHT_EVENT_ROWS_MAX && rows_data_next(ctx->running, &place); index++) {
         if (!running_read(ctx, (night_slot){ctx->running, place}, &event)) continue;
         running_say(builder, &event);
-        running_say_work(builder, ctx, event.id);
+        running_say_work(builder, ctx, event.event_id);
     }
 }
 

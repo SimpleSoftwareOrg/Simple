@@ -60,6 +60,13 @@ static bool test_sound(const face_day_kit *kit) {
     return face_day_kit_bound(kit) && strlen(lines) > 0 && !face_day_kit_says("(not readable)") && !face_day_kit_says("cannot be shown");
 }
 
+static bool test_says_one_of(const char *const *words, size_t count) {
+    for (size_t index = 0; index < count; index++) {
+        if (face_day_kit_says(words[index])) return true;
+    }
+    return false;
+}
+
 static void t_every_document_is_accepted_and_small(ctest_t *test) {
     (void)face_day_kit_begin("links");
     CHECK(test, screendoc_rules_sound(&face_day_kit_documents));
@@ -163,16 +170,18 @@ static void t_a_night_shows_all_its_events_and_the_own_shifts(ctest_t *test) {
 
 static void t_without_the_right_to_the_team_one_sees_only_the_own_shift(ctest_t *test) {
     static const char *const blocks[] = {"tonight", "night_plan"};
+    static const char *const others[] = {"Door", "Boris", "90125"};
+    static const char *const shifts[] = {"You work", "Bar", "shift"};
     for (uint32_t index = 0; index < 2; index++) {
         face_day_kit *kit = face_day_kit_begin(blocks[index]);
         kit->night = core_str_from_cstr("2027-01-16");
         CHECK(test, face_day_kit_run(kit) && test_sound(kit));
         CHECK(test, face_day_kit_says("You work: Bar, 20:00 to 00:00"));
-        CHECK(test, !face_day_kit_says("Door") && !face_day_kit_says("Boris") && !face_day_kit_says("90125"));
+        CHECK(test, !test_says_one_of(others, 3));
         kit->person = (may_person){.person = STAGE_BORIS + 1, .flags = MAY_IS_ACTIVE};
         CHECK(test, face_day_kit_run(kit) && test_sound(kit));
         CHECK(test, face_day_kit_says("Velvet Hour"));
-        CHECK(test, !face_day_kit_says("You work") && !face_day_kit_says("Bar") && !face_day_kit_says("shift"));
+        CHECK(test, !test_says_one_of(shifts, 3));
     }
 }
 
@@ -248,13 +257,17 @@ static void t_the_button_of_the_shift_sheet_stands_only_with_its_address(ctest_t
     CHECK_EQ_U64(test, face_day_kit_count("https://club.example/outside"), 1);
 }
 
-static void t_a_cancelled_event_and_one_that_is_gone_are_said(ctest_t *test) {
+static void t_a_cancelled_event_is_said(ctest_t *test) {
     face_day_kit *kit = face_day_kit_begin("my_shifts");
     face_day_stage_cancel(STAGE_IN_A_WEEK);
     CHECK(test, face_day_kit_run(kit) && test_sound(kit));
     CHECK(test, face_day_kit_says("Glass Harbour (cancelled)"));
     CHECK(test, face_day_kit_says("This event is cancelled."));
     CHECK(test, !face_day_kit_says("no longer in the calendar"));
+}
+
+static void t_a_shift_of_a_removed_event_is_said_without_a_way(ctest_t *test) {
+    face_day_kit *kit = face_day_kit_begin("my_shifts");
     face_day_stage_remove(STAGE_IN_A_WEEK);
     CHECK(test, face_day_kit_run(kit) && test_sound(kit));
     CHECK(test, !face_day_kit_says("Glass Harbour"));
@@ -330,17 +343,25 @@ static void t_the_coming_nights_stand_with_name_and_day(ctest_t *test) {
         face_day_kit *kit = face_day_kit_begin("coming");
         kit->ask.wide = test_widths[index];
         CHECK(test, face_day_kit_run(kit) && test_sound(kit));
-        CHECK(test, face_day_kit_says("Lantern Night") && face_day_kit_says("Tonight, 22:00"));
+        CHECK(test, face_day_kit_says("Velvet Hour") && face_day_kit_says("Tomorrow, 20:00"));
         CHECK(test, face_day_kit_says("Glass Harbour") && face_day_kit_says("Fri 22 Jan, 22:00"));
-        CHECK(test, face_day_kit_says("\"to\":\"/night/2027-01-22\"") && !face_day_kit_says("Paper Moon"));
+        CHECK(test, face_day_kit_says("\"to\":\"/night/2027-01-22\"") && !face_day_kit_says("Lantern Night"));
         CHECK_EQ_U64(test, face_day_kit_count("Events are changed on the website, not here."), 1);
         CHECK(test, !face_day_kit_says("More events.") && !face_day_kit_says("You work"));
     }
 }
 
+static void t_a_party_that_still_runs_is_no_coming_night(ctest_t *test) {
+    face_day_kit *kit = face_day_kit_begin("coming");
+    kit->ask.now_utc = face_day_stage_utc("2027-01-15", 8);
+    CHECK(test, face_day_kit_run(kit) && test_sound(kit));
+    CHECK(test, face_day_kit_says("Velvet Hour") && !face_day_kit_says("Paper Moon"));
+    CHECK(test, !face_day_kit_says("Tonight"));
+}
+
 static void t_of_22_events_five_stand_and_the_next_are_one_press_away(ctest_t *test) {
     face_day_kit *kit = face_day_kit_begin("coming");
-    face_day_stage_nights(TEST_COMING - (STAGE_EVENTS - 1));
+    face_day_stage_nights(TEST_COMING - (STAGE_EVENTS - STAGE_TOMORROW));
     CHECK(test, face_day_kit_run(kit) && test_sound(kit));
     CHECK_EQ_U64(test, face_day_kit_count("\"day_words\":"), 5);
     CHECK(test, face_day_kit_says("More events.") && face_day_kit_says("_next"));
@@ -407,7 +428,7 @@ static void t_hostile_names_of_events_stay_words(ctest_t *test) {
         invented_words words = number == 0 ? INVENTED_LONG : INVENTED_HOSTILE;
         face_day_kit *kit = face_day_kit_begin(blocks[index % 3]);
         kit->ask.wide = test_widths[number % TEST_WIDTHS];
-        face_day_stage_call(STAGE_TODAY, test_text(words, number, VENUE_CALENDAR_TEXT));
+        face_day_stage_call(index % 3 == 2 ? STAGE_IN_A_WEEK : STAGE_TODAY, test_text(words, number, VENUE_CALENDAR_TEXT));
         face_day_stage_position(STAGE_BAR, test_text(words, number, SHIFTS_NAME_BYTES));
         CHECK(test, face_day_kit_run(kit) && face_day_kit_bound(kit));
         CHECK(test, face_day_kit_says("22:00") && !face_day_kit_says("could not be read"));
@@ -431,8 +452,10 @@ static void t_the_other_pages_are_the_ones_this_person_gets(ctest_t *test) {
     CHECK(test, !face_day_kit_says("Our website"));
 }
 
-CTEST_SUITE("face_day_blocks", {"hostile_names_of_events_stay_words", t_hostile_names_of_events_stay_words},
+CTEST_SUITE("face_day_blocks", {"a_shift_of_a_removed_event_is_said_without_a_way", t_a_shift_of_a_removed_event_is_said_without_a_way},
+            {"hostile_names_of_events_stay_words", t_hostile_names_of_events_stay_words},
             {"coming_shows_these_columns_and_no_other", t_coming_shows_these_columns_and_no_other},
+            {"a_party_that_still_runs_is_no_coming_night", t_a_party_that_still_runs_is_no_coming_night},
             {"the_coming_nights_stand_with_name_and_day", t_the_coming_nights_stand_with_name_and_day},
             {"of_22_events_five_stand_and_the_next_are_one_press_away", t_of_22_events_five_stand_and_the_next_are_one_press_away},
             {"sold_out_stands_only_when_true", t_sold_out_stands_only_when_true},
@@ -455,7 +478,7 @@ CTEST_SUITE("face_day_blocks", {"hostile_names_of_events_stay_words", t_hostile_
             {"a_page_without_tonight_shows_the_shift_of_tonight", t_a_page_without_tonight_shows_the_shift_of_tonight},
             {"no_shift_is_said_with_the_number_of_days", t_no_shift_is_said_with_the_number_of_days},
             {"the_button_of_the_shift_sheet_stands_only_with_its_address", t_the_button_of_the_shift_sheet_stands_only_with_its_address},
-            {"a_cancelled_event_and_one_that_is_gone_are_said", t_a_cancelled_event_and_one_that_is_gone_are_said},
+            {"a_cancelled_event_is_said", t_a_cancelled_event_is_said},
             {"what_cannot_be_read_is_said_and_never_shown_as_nothing", t_what_cannot_be_read_is_said_and_never_shown_as_nothing},
             {"a_night_page_that_is_closed_leaves_words_and_no_link", t_a_night_page_that_is_closed_leaves_words_and_no_link},
             {"who_is_not_known_or_not_active_gets_no_shift", t_who_is_not_known_or_not_active_gets_no_shift},
