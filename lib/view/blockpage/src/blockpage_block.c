@@ -142,7 +142,7 @@ static void block_line_parts(blockpage_work *work, bool open) {
     frame_put(&work->parts, ",{'id':'_~__line','component':'Text','juiVerbatim':true,'text':{'@path':'/~/_line'}}", work->key);
     if (!open) return;
     frame_put(&work->parts, block_open, work->key);
-    blockpage_go(&work->parts, work->block->open);
+    blockpage_go(&work->parts, "_go", work->block->open);
 }
 
 bool blockpage_line(blockpage_work *work, const char *why) {

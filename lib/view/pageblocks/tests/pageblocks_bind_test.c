@@ -59,6 +59,15 @@ static bool bind_changed(const char *old, const char *fresh) {
     return bind_good();
 }
 
+static bool bind_named_path(uint32_t place, const char *path) {
+    static char first[BIND_BYTES];
+    core_buf_t out;
+    if (!core_buf_init(&out, first, sizeof first)) return false;
+    core_buf_put_str(&out, core_str_from_cstr(bind_all.drawn.document));
+    bind_all.drawn.document = core_buf_cstr(&out);
+    return bind_changed(place == 0 ? "/loans/rows" : "/days/rows", path);
+}
+
 static bool bind_edited(uint32_t part, const char *old, const char *fresh) {
     (void)bind_begin(part);
     return bind_changed(old, fresh);
@@ -154,6 +163,37 @@ static void t_a_column_that_is_a_link_or_has_no_class_is_not_shown_yet(ctest_t *
     CHECK(test, !bind_good());
 }
 
+static bool bind_named(uint32_t place, const char *old, const char *name) {
+    char quoted[BIND_COLUMNS * 3];
+    char path[BIND_COLUMNS * 3];
+    core_buf_t out;
+    (void)bind_begin(PART_BOTH);
+    bind_all.sources[place].name = name;
+    if (!core_buf_init(&out, quoted, sizeof quoted)) return false;
+    core_buf_put_str(&out, core_str_from_cstr(name));
+    core_buf_put_str(&out, core_str_from_cstr("\":{\"read"));
+    (void)bind_changed(old, core_buf_cstr(&out));
+    if (!core_buf_init(&out, path, sizeof path)) return false;
+    core_buf_put_char(&out, '/');
+    core_buf_put_str(&out, core_str_from_cstr(name));
+    core_buf_put_str(&out, core_str_from_cstr("/rows"));
+    return bind_named_path(place, core_buf_cstr(&out));
+}
+
+static void t_a_later_list_has_a_name_of_15_bytes_at_most(ctest_t *test) {
+    CHECK(test, bind_named(1, "days\":{\"read", "days_of_a_month"));
+    CHECK(test, !bind_named(1, "days\":{\"read", "days_of_a_months"));
+    CHECK(test, bind_named(0, "loans\":{\"read", "loans_of_a_month"));
+}
+
+static void t_a_link_names_the_thing_it_leads_to(ctest_t *test) {
+    rows_field *columns = bind_own_table(PART_GO);
+    CHECK_EQ_STR(test, columns[7].name, "open");
+    CHECK(test, bind_good() && bind_bound.sources[0].pressed);
+    columns[7].thing = NULL;
+    CHECK(test, !bind_good());
+}
+
 static void t_a_document_has_4096_bytes_at_most(ctest_t *test) {
     static const char start[] = "{\"surfaceId\"";
     static char spaces[BIND_DOCUMENT + 1];
@@ -245,5 +285,7 @@ CTEST_SUITE("pageblocks_bind", {"a_copy_of_each_part_binds", t_a_copy_of_each_pa
             {"a_button_in_rows_needs_an_id_everybody_may_see", t_a_button_in_rows_needs_an_id_everybody_may_see},
             {"a_column_that_is_a_link_or_has_no_class_is_not_shown_yet", t_a_column_that_is_a_link_or_has_no_class_is_not_shown_yet},
             {"a_source_has_8_arguments_and_511_bytes_of_them_at_most", t_a_source_has_8_arguments_and_511_bytes_of_them_at_most},
+            {"a_later_list_has_a_name_of_15_bytes_at_most", t_a_later_list_has_a_name_of_15_bytes_at_most},
+            {"a_link_names_the_thing_it_leads_to", t_a_link_names_the_thing_it_leads_to},
             {"a_document_has_4096_bytes_at_most", t_a_document_has_4096_bytes_at_most},
             {"a_document_has_60_parts_at_most", t_a_document_has_60_parts_at_most})

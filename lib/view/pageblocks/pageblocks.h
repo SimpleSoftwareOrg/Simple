@@ -42,6 +42,7 @@ enum {
     PAGEBLOCKS_HOLDS_BYTES = 256,
     PAGEBLOCKS_SAID_BYTES = 98304,
     PAGEBLOCKS_WORDS_BYTES = 1024,
+    PAGEBLOCKS_PAGE_WORDS = 2,
     PAGEBLOCKS_PLAIN_BYTES = 1536,
     PAGEBLOCKS_MASKED_BYTES = 4096
 };
@@ -172,6 +173,7 @@ typedef struct pageblocks_asks {
     pageblocks_found (*plan)(void *context, const pageaddress *address, const pageblocks_ask *ask, pageblocks_plan *plan);
     pageblocks_state (*read)(void *context, const pageblocks_ask *ask, const pageblocks_source *source, pageblocks_answer *answer);
     bool (*opened)(void *context, const pageblocks_ask *ask, const pageblocks_source *source);
+    bool (*leads)(void *context, const pageblocks_ask *ask, const pageaddress_row *page);
     bool (*late)(void *context);
 } pageblocks_asks;
 
@@ -187,7 +189,8 @@ typedef struct pageblocks_slot {
     bool cut;
     bool gone;
     bool part_only;
-    uint8_t reserved[2];
+    bool ends;
+    uint8_t reserved[1];
     uint8_t handed_bytes[PAGEBLOCKS_HANDED];
     char handed[PAGEBLOCKS_HANDED][SCREENDOC_ARGUMENT_BYTES];
 } pageblocks_slot;
@@ -209,6 +212,8 @@ typedef struct pageblocks {
     pageblocks_own own;
     pageblocks_plan plan;
     pageaddress address;
+    uint64_t pages_asked[PAGEBLOCKS_PAGE_WORDS];
+    uint64_t pages_open[PAGEBLOCKS_PAGE_WORDS];
     core_arena_t arena;
     unsigned char *bytes;
     size_t capacity;

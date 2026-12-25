@@ -16,6 +16,7 @@ enum { SCREENBLOCK_SOURCES = 3, SCREENBLOCK_CLASSES = 9, SCREENBLOCK_TITLE_BYTES
 typedef struct screenblock_joining {
     rows_data sources[SCREENBLOCK_SOURCES];
     unsigned char *place;
+    rows_start *start;
     uint32_t capacity;
     bool read[SCREENBLOCK_SOURCES];
     uint8_t reserved;

@@ -1,7 +1,7 @@
 #include "lib/view/pageblocks/tests/pageblocks_kit_parts.h"
 
 enum { SHAPE_LOAN = 1, SHAPE_READER, SHAPE_DAY, SHAPE_DUTY, SHAPE_JOINED };
-enum { KEY_ID = 1, KEY_TITLE, KEY_DAY, KEY_FEE, KEY_SECRET, PARTS_TITLE_BYTES = 8192, PARTS_ID_BYTES = 32, PARTS_BRAND_MOST = 9 };
+enum { KEY_ID = 1, KEY_TITLE, KEY_DAY, KEY_FEE, KEY_SECRET, KEY_OPEN, PARTS_TITLE_BYTES = 8192, PARTS_ID_BYTES = 32, PARTS_BRAND_MOST = 9 };
 
 static const rows_field parts_loan_columns[] = {
     {.name = "id", .shape = SHAPE_LOAN, .key = KEY_ID, .kind = ROWS_COLUMN_IDENTITY, .rank = 1, .class = ROWS_CLASS_OPEN, .label = "Loan"},
@@ -11,10 +11,12 @@ static const rows_field parts_loan_columns[] = {
     {.name = "secret", .shape = SHAPE_LOAN, .key = KEY_SECRET, .kind = ROWS_COLUMN_WORDS, .rank = 3, .class = ROWS_CLASS_OPEN, .label = "Secret"},
     {.name = "id", .shape = SHAPE_READER, .key = KEY_ID, .kind = ROWS_COLUMN_IDENTITY, .rank = 1, .class = ROWS_CLASS_OPEN, .label = "Reader"},
     {.name = "name", .shape = SHAPE_READER, .key = KEY_TITLE, .kind = ROWS_COLUMN_WORDS, .rank = 2, .class = ROWS_CLASS_GUEST, .label = "Name"},
+    {.name = "open", .shape = SHAPE_LOAN, .key = KEY_OPEN, .kind = ROWS_COLUMN_LINK, .rank = 1, .class = ROWS_CLASS_OPEN, .label = "Open",
+     .thing = "night"},
 };
 static const rows_list parts_loan_lists[] = {{.name = "readers", .shape = SHAPE_READER, .parent = SHAPE_LOAN}};
 static const rows_table parts_loans = {
-    .columns = parts_loan_columns, .lists = parts_loan_lists, .shape = SHAPE_LOAN, .column_count = 7, .list_count = 1};
+    .columns = parts_loan_columns, .lists = parts_loan_lists, .shape = SHAPE_LOAN, .column_count = 8, .list_count = 1};
 static const rows_field parts_day_columns[] = {
     {.name = "id", .shape = SHAPE_DAY, .key = KEY_ID, .kind = ROWS_COLUMN_IDENTITY, .rank = 1, .class = ROWS_CLASS_OPEN, .label = "Day"},
     {.name = "title", .shape = SHAPE_DAY, .key = KEY_TITLE, .kind = ROWS_COLUMN_WORDS, .rank = 1, .class = ROWS_CLASS_OPEN, .label = "What"},
@@ -113,6 +115,23 @@ static const char parts_wide_document[] =
     "{\"id\":\"people\",\"component\":\"Column\",\"children\":{\"path\":\"readers\",\"componentId\":\"reader\"}},"
     "{\"id\":\"reader\",\"component\":\"Text\",\"juiVerbatim\":true,\"text\":{\"@path\":\"name\"}}]}";
 
+static const char parts_go_document[] =
+    "{\"surfaceId\":\"go\",\"catalogId\":\"https://a2ui.org/specification/v1_0/catalogs/basic/catalog.json\",\"metadata\":{\"extensions\":{"
+    "\"simple_screen\":{\"title\":\"Ways\",\"icon\":\"home\",\"sources\":{\"loans\":{\"read\":\"library.loans\"}}}}},\"components\":["
+    "{\"id\":\"root\",\"component\":\"Column\",\"children\":{\"path\":\"/loans/rows\",\"componentId\":\"loan\"}},"
+    "{\"id\":\"loan\",\"component\":\"Button\",\"variant\":\"borderless\",\"child\":\"loan_t\",\"action\":{\"event\":{\"name\":\"_go\","
+    "\"context\":{\"to\":{\"@path\":\"open\"}}}}},"
+    "{\"id\":\"loan_t\",\"component\":\"Text\",\"juiVerbatim\":true,\"text\":{\"@path\":\"title\"}}]}";
+static const char parts_both_document[] =
+    "{\"surfaceId\":\"both\",\"catalogId\":\"https://a2ui.org/specification/v1_0/catalogs/basic/catalog.json\",\"metadata\":{\"extensions\":{"
+    "\"simple_screen\":{\"title\":\"Both\",\"icon\":\"home\",\"sources\":{\"loans\":{\"read\":\"library.loans\"},"
+    "\"days\":{\"read\":\"library.days\"}}}}},\"components\":["
+    "{\"id\":\"root\",\"component\":\"Column\",\"children\":[\"loans\",\"days\"]},"
+    "{\"id\":\"loans\",\"component\":\"Column\",\"children\":{\"path\":\"/loans/rows\",\"componentId\":\"loan\"}},"
+    "{\"id\":\"loan\",\"component\":\"Text\",\"juiVerbatim\":true,\"text\":{\"@path\":\"title\"}},"
+    "{\"id\":\"days\",\"component\":\"Column\",\"children\":{\"path\":\"/days/rows\",\"componentId\":\"day\"}},"
+    "{\"id\":\"day\",\"component\":\"Text\",\"juiVerbatim\":true,\"text\":{\"@path\":\"title\"}}]}";
+
 static void parts_repeated(rows *builder, const char *words, uint32_t times) {
     static char bytes[PARTS_TITLE_BYTES];
     core_buf_t text;
@@ -138,6 +157,7 @@ static void parts_row(rows *builder, const blocks_kit_read *read, uint16_t shape
     if (shape == SHAPE_DAY) return;
     rows_cents_data(builder, KEY_FEE, 1234);
     rows_text_data(builder, KEY_SECRET, core_str_from_cstr(read->hidden));
+    if (read->leads != NULL) rows_text_data(builder, KEY_OPEN, core_str_from_cstr(read->leads));
     parts_readers(builder, read);
 }
 
@@ -193,6 +213,10 @@ static const face_source parts_team_sources[] = {
     {.name = "day", .look = &parts_looks[BLOCKS_DAYS]},
     {.name = "duty", .look = &parts_looks[BLOCKS_DUTY], .from = parts_from_day, .from_count = 1},
 };
+static const face_source parts_both_sources[] = {
+    {.name = "loans", .look = &parts_looks[BLOCKS_LOANS], .also = parts_also_id, .also_count = 1},
+    {.name = "days", .look = &parts_looks[BLOCKS_DAYS], .also = parts_also_id, .also_count = 1},
+};
 static const face_source parts_case_sources[] = {{.name = "case", .look = &parts_looks[BLOCKS_CASE], .only = true}};
 static const pageblocks_words parts_next_words[] = {{.name = "The next loan", .area = "the shelves", .calm = "No loan."}};
 static const pageblocks_words parts_loans_words[] = {
@@ -202,6 +226,10 @@ static const pageblocks_words parts_team_words[] = {
     {.name = "The duty", .area = "the duty list", .calm = "No duty.", .one = "person", .many = "people"},
 };
 static const pageblocks_words parts_all_words[] = {{.name = "All things", .area = "all things", .calm = "Nothing.", .one = "thing", .many = "things"}};
+static const pageblocks_words parts_both_words[] = {
+    {.name = "The loans", .area = "the shelves", .calm = "No loans.", .one = "loan", .many = "loans"},
+    {.name = "The days", .area = "the days", .calm = "No days.", .one = "day", .many = "days"},
+};
 static const pageblocks_words parts_case_words[] = {{.name = "The case", .area = "the cases", .calm = "No such case."}};
 static const screenblock_drawn parts_drawn[PART_COUNT] = {
     {.name = "next", .document = parts_next_document, .sources = parts_next_sources, .number = 1, .source_count = 1},
@@ -212,12 +240,15 @@ static const screenblock_drawn parts_drawn[PART_COUNT] = {
     {.name = "case", .document = parts_case_document, .sources = parts_case_sources, .number = 5, .source_count = 1},
     {.name = "night", .document = parts_night_document, .sources = parts_loans_sources, .number = 6, .source_count = 1},
     {.name = "wide", .document = parts_wide_document, .sources = parts_loans_sources, .number = 7, .source_count = 1},
+    {.name = "go", .document = parts_go_document, .sources = parts_loans_sources, .number = 8, .source_count = 1},
+    {.name = "both", .document = parts_both_document, .sources = parts_both_sources, .number = 9, .source_count = 2},
 };
 static const pageblocks_part parts_all[PART_COUNT] = {
     {.drawn = &parts_drawn[PART_NEXT], .words = parts_next_words},   {.drawn = &parts_drawn[PART_LOANS], .words = parts_loans_words},
     {.drawn = &parts_drawn[PART_TEAM], .words = parts_team_words},   {.drawn = &parts_drawn[PART_ALL], .words = parts_all_words},
     {.drawn = &parts_drawn[PART_CASE], .words = parts_case_words},   {.drawn = &parts_drawn[PART_NIGHT], .words = parts_loans_words},
-    {.drawn = &parts_drawn[PART_WIDE], .words = parts_loans_words},
+    {.drawn = &parts_drawn[PART_WIDE], .words = parts_loans_words},  {.drawn = &parts_drawn[PART_GO], .words = parts_loans_words},
+    {.drawn = &parts_drawn[PART_BOTH], .words = parts_both_words},
 };
 
 const pageblocks_part *blocks_kit_part(uint32_t part) {

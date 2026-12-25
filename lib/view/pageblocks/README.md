@@ -65,6 +65,18 @@ no other list.
   read. For every
   other look nothing is called. What `opened` writes down is not decided here. `FACE_NEVER` cannot be bound.
 
+## Links to other pages
+
+A column of the kind link holds `<thing>:<id>` and names in the table the one thing it leads to. A button takes it: `_go` with `to`.
+
+- `leads(context, ask, page)` says whether this person may open that page. It is asked **once for each page a block links to**, never for a row, in the
+  look's own steps; when the page begins anew it is asked again. Without `leads` nothing is a link.
+- Open: the cell becomes the address of the page row with that `thing`, whose pattern has exactly one value.
+- Closed, or no page has that thing, or the class of the column is closed: the button is its words alone, the column is not in the data, and nothing
+  stands beside it.
+- One cell that names another thing, or an id the address does not take, is the mark "(not readable)", and the browser does not follow it. So a view
+  writes the cell in every row.
+
 ## Sources
 
 - `from`: an argument takes the value of a column of the **first kept row** of an earlier source of the block; a day becomes `2025-12-26`. No row or no
@@ -82,9 +94,12 @@ no other list.
 page counts as full in
 the fourth. What is not whole counts as nothing held.
 
-`?after=<key>.<id>` goes on with the first list of that block. A second list of a block, and a joined one, name their rest without a button.
+`?after=<key>.<id>` goes on with the first list of that block, `?after=<key>_<source>.<id>` with another one, such as `b3_shifts`. The source is the name
+in the document; a later list has at most 15 bytes, or the block does not bind. One list goes on at a time: the others start at their first row. A name
+that is no list of the page changes nothing. A joined list goes on in what its reads gave, so it ends, without the button, where one of them was cut.
 
-A page that is not there and one the person may not have say the same: "There is no such page for you."
+A page that is not there and one the person may not have say the same: "There is no such page for you." Unless the plan has a way back of its own, it
+leads to `/`, by the title of that row.
 
 Days, times and sums are written by `face_words` with `rules->base_offset_s` and the `now_utc` of the ask.
 
@@ -97,7 +112,7 @@ Days, times and sums are written by `face_words` with `rules->base_offset_s` and
 | arguments of a source, their fixed text | 8, 511 bytes |
 | value of the page, value handed on | 64 bytes |
 
-Not served yet: columns that are links (`pageblocks_bind` refuses them), arguments of the document for a joined block, `hide`.
+Not served yet: arguments of the document for a joined block, `hide`.
 
 Twelve blocks of long lists need less than 400,000 bytes of the arena.
 
@@ -107,6 +122,8 @@ Twelve blocks of long lists need less than 400,000 bytes of the arena.
 | `pageblocks_rights_test` | denied reads, arguments, columns, joined blocks; the same bytes whatever is behind them |
 | `pageblocks_read_test` | `from`, `only`, `join`, recorded looks, slow answers, ids of buttons |
 | `pageblocks_send_test` | the first line, `holds`, `after`, unknown addresses, a page made shorter |
+| `pageblocks_link_test` | links to open and closed pages, cells that lead nowhere, the way to the first page |
+| `pageblocks_list_test` | the next rows of a first, a second and a joined list |
 | `pageblocks_bind_test` | what a block must have |
 | `pageblocks_change_test` | texts freed, rights taken or ended, a person gone, a row gone, between any two steps; two times anew; the longest plan |
 | `pageblocks_life_test` | nothing stays after a drop at any step, memory, 1,000 values, 12 open sources |

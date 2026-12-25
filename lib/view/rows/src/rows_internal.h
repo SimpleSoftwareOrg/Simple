@@ -31,10 +31,12 @@ enum {
 
 struct rows_page {
     const rows_table *table;
+    rows_start *start;
     uint32_t skipped;
     unsigned char rest[ROWS_PAGE_PLACES][ROWS_PAGE_REST_BYTES];
     uint8_t seen[ROWS_PAGE_PLACES];
-    uint8_t reserved[7];
+    bool passing;
+    uint8_t reserved[6];
 };
 
 typedef enum {
@@ -78,6 +80,7 @@ uint8_t rows_item_number_tag(const rows_item *item);
 uint32_t rows_item_shape(const unsigned char *place);
 uint8_t rows_item_key(const unsigned char *place);
 bool rows_name_sound(core_str_t name);
+void rows_page_start(rows_page *page, rows_start *start);
 bool rows_page_open(rows_page *page, const rows_table *table);
 void rows_page_close(rows *builder, uint32_t level);
 bool rows_page_row(rows *builder, uint16_t shape);

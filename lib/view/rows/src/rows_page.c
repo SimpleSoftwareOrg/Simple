@@ -28,6 +28,27 @@ bool rows_page_open(rows_page *page, const rows_table *table) {
     return rows_table_sound(table) && table->list_count < ROWS_PAGE_PLACES;
 }
 
+void rows_page_start(rows_page *page, rows_start *start) {
+    if (start == NULL || start->after.len == 0) return;
+    start->before = 0;
+    start->found = false;
+    page->start = start;
+}
+
+static bool rows_page_waits(const rows_page *page) {
+    return page->start != NULL && !page->start->found;
+}
+
+static void rows_page_look_for(rows_page *page, const rows_cell *cell) {
+    char digits[ROWS_NUMBER_TEXT_BYTES];
+    core_str_t text = cell->shown;
+    uint8_t tag = cell->head[0];
+    const rows_field *column = rows_column_of(page->table, page->table->shape, cell->head[1]);
+    if (!page->passing || column == NULL || !rows_id_named(core_str_from_cstr(column->name))) return;
+    if (tag == ROWS_TAG_DATA_NUMBER) text = (core_str_t){digits, rows_number_text(ROWS_TAG_UNSIGNED, rows_load_le(cell->head + 2, ROWS_VALUE_BYTES), digits)};
+    page->start->found = core_str_eq(text, page->start->after);
+}
+
 void rows_page_close(rows *builder, uint32_t level) {
     rows_page *page = builder->page;
     page->skipped = 0;
@@ -49,8 +70,14 @@ bool rows_page_row(rows *builder, uint16_t shape) {
         builder->overflow = true;
         return false;
     }
+    page->passing = level == 1 && rows_page_waits(page);
     if (page->skipped > 0 && level > page->skipped) return false;
     rows_page_close(builder, level);
+    if (page->passing) {
+        page->start->before++;
+        page->skipped = level;
+        return false;
+    }
     if (page->seen[place] < ROWS_PAGE_ROWS) {
         page->seen[place]++;
         return true;
@@ -70,5 +97,6 @@ void rows_page_rest(rows *builder, uint16_t shape, uint64_t count) {
 
 bool rows_page_cell(rows *builder, const rows_cell *cell) {
     if (cell->head[0] == ROWS_TAG_LITERAL) builder->overflow = true;
+    if (builder->page->passing) rows_page_look_for(builder->page, cell);
     return !builder->overflow && builder->page->skipped == 0;
 }

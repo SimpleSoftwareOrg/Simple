@@ -1,6 +1,6 @@
 #include "lib/view/blockpage/src/blockpage_internal.h"
 
-enum { NAMES_DIGITS = 5 };
+enum { NAMES_DIGITS = 5, NAMES_PLAIN = 64 };
 
 static const char *const names_children[] = {"child", "trigger", "content"};
 static const char names_signs[] = "/_.-?=&%:+,";
@@ -12,6 +12,13 @@ static bool names_digit(char sign) {
 
 static bool names_copy(core_str_t end) {
     return end.len == 2 && end.ptr[0] == 'x' && names_digit(end.ptr[1]) && end.ptr[1] != '0' && end.ptr[1] != '1';
+}
+
+void blockpage_list_name(core_buf_t *out, core_str_t key, core_str_t source, bool first) {
+    core_buf_put_str(out, key);
+    if (first) return;
+    core_buf_put_char(out, '_');
+    core_buf_put_str(out, source);
 }
 
 bool blockpage_key_sound(core_str_t key) {
@@ -39,8 +46,8 @@ bool blockpage_address_sound(core_str_t address) {
     return true;
 }
 
-void blockpage_go(core_buf_t *out, core_str_t address) {
-    frame_put(out, ",'action':{'event':{'name':'_go.", (core_str_t){0});
+void blockpage_go(core_buf_t *out, const char *name, core_str_t address) {
+    frame_put(out, ",'action':{'event':{'name':'~.", core_str_from_cstr(name));
     core_buf_put_str(out, address);
     frame_put(out, "','context':{}}}}", (core_str_t){0});
 }
@@ -225,6 +232,19 @@ static void names_wrapped(blockpage_work *work, const screendoc_part *part, uint
     names_rest(work, part->value, "weight");
 }
 
+static bool names_plain(blockpage_work *work, const screendoc_part *part, uint32_t index) {
+    core_str_t child = {0};
+    bool button = core_str_eq(frame_key(part->value, "component"), core_str_from_cstr("Button"));
+    if (index >= NAMES_PLAIN || (work->block->plain >> index & 1) == 0 || !button) return false;
+    if (!json_get_str(json_obj_get(part->value, core_str_from_cstr("child")), &child)) return false;
+    frame_put(&work->parts, ",'component':'Column'", work->key);
+    names_weight(work, part->value);
+    frame_put(&work->parts, ",'children':[", work->key);
+    names_id(work, child);
+    frame_put(&work->parts, "]}", work->key);
+    return true;
+}
+
 void blockpage_document(blockpage_work *work) {
     const screendoc *doc = work->block->doc;
     for (uint32_t index = 0; index < doc->part_count && !work->broken; index++) {
@@ -232,6 +252,7 @@ void blockpage_document(blockpage_work *work) {
         uint32_t source = frame_list_of(doc, part->value);
         frame_put(&work->parts, ",{'id':", (core_str_t){0});
         names_id(work, part->name);
+        if (names_plain(work, part, index)) continue;
         if (source < doc->source_count) {
             names_wrapped(work, part, source);
         } else {

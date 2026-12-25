@@ -68,7 +68,7 @@ void blockpage_keep(blockpage_work *work, blockpage_piece *piece);
 bool blockpage_key_sound(core_str_t key);
 bool blockpage_address_sound(core_str_t address);
 bool blockpage_says(core_str_t words);
-void blockpage_go(core_buf_t *out, core_str_t address);
+void blockpage_go(core_buf_t *out, const char *name, core_str_t address);
 void blockpage_next(core_buf_t *out);
 void blockpage_document(blockpage_work *work);
 

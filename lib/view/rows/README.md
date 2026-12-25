@@ -232,11 +232,13 @@ static const rows_list week_lists[] = {{.name = "posts", .shape = WEEK_POST, .pa
 | `ROWS_COLUMN_MOMENT` 8 | seconds since 1970 in UTC |
 | `ROWS_COLUMN_CLOCK` 9 | minutes after local midnight, 0 to 1439; any other value is the mark `broken` |
 | `ROWS_COLUMN_STATE` 10 | the short word of a state, kept letter by letter as an identity is |
-| `ROWS_COLUMN_LINK` 11 | `<thing>:<id>`; the thing is a name as of a column, the id 1 to 64 plain bytes without `/`; anything else is the mark `broken` |
+| `ROWS_COLUMN_LINK` 11 | `<thing>:<id>`; the thing is a name as of a column, the id 1 to 64 plain bytes without `/`; anything else is the mark `broken`. With `led` in `rows_words` the JSON holds what the caller answers, an address; no answer is the mark |
 
 Kinds 5 to 9 take number cells, 10 and 11 text cells; another cell fails the write. A number above 9,007,199,254,740,991 on either side of zero is
 the mark. **Words for numbers:** when the caller sets `told` in `rows_words`, it gets kind and value of every cell of kinds 5 to 9 and answers with the
 words a person reads; the JSON then holds these. No words, or words that are not UTF-8, are the mark. Without `told` the JSON holds the number.
+
+**Where a link leads.** A link column may name the one thing it leads to (`thing`), so a page can decide once for the column whether it is open.
 
 **Label, rank, class.** A column says what it is called (`label`, 1 to 40 bytes on one line), where it is shown (`rank`: 1 always, 2 from a wide
 window on, 3 only on the page of the thing) and who may see it (`class`: 1 open, 2 staff, 3 pay, 4 money, 5 guest, 6 contact, 7 special, 8 account,
@@ -263,6 +265,8 @@ class; that is the caller's work.
 - **A literal never reaches a screen.** `rows_literal(builder, " CANCELLED")` is seen in the text reply only. A state must be a cell. `words` is for
   labels that say nothing the cells do not say, such as " at ". Spaces, line ends and `,;:.()[]-/|"` alone are layout and need no entry; every
   other sign counts as a word.
+- **Going on behind a row.** With `start` in the reply a look begins behind the outer row whose `id` is `start->after`; `before` says how many stand before it
+  and `found` whether it is there. Not there: no row is written, and the caller asks again without it.
 - **A shortened list says so.** A view that stops early, for its budget or a limit, calls `rows_rest(builder, shape, count)` after the last row it
   wrote: so many rows of that shape are missing. It writes nothing unless `data` is set, so the text reply does not change. `rows_data_rest` adds
   them up for one shape: in one outer row, or with the place `{0, data.bytes}` in all of them. The page must say the number. Every read that can

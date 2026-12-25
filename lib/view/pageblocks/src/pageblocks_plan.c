@@ -64,28 +64,14 @@ static void plan_slots(pageblocks *look) {
     for (uint32_t index = 0; index < PAGEBLOCKS_SOURCES; index++) look->slots[index].from *= look->slot_bytes;
 }
 
-bool pageblocks_goes_on(const pageblocks_bound *bound, uint32_t place) {
-    if (pageblocks_joined(bound) || bound->part->words[place].many == NULL) return false;
-    for (uint32_t earlier = 0; earlier < place; earlier++) {
-        if (bound->part->words[earlier].many != NULL) return false;
-    }
-    return true;
-}
-
-static void plan_after(pageblocks *look) {
-    core_str_t key = {0};
-    core_str_t row = {0};
-    for (uint32_t index = 0; index < look->address.named_count; index++) {
-        const pageaddress_named *named = &look->address.named[index];
-        if (named->name == PAGEADDRESS_AFTER) (void)core_str_split_once(named->value, core_str_from_cstr("."), &key, &row);
-    }
-    for (uint32_t index = 0; key.len > 0 && index < look->plan.block_count; index++) {
-        const pageblocks_bound *bound = pageblocks_bound_of(look, index);
-        if (bound == NULL || !core_str_eq(look->plan.blocks[index].key, key)) continue;
-        for (uint32_t place = 0; place < bound->part->drawn->source_count; place++) {
-            if (pageblocks_goes_on(bound, place)) look->slots[index * SCREENBLOCK_SOURCES + place].after = row;
-        }
-    }
+static void plan_way_home(pageblocks *look) {
+    const pageblocks_rules *rules = look->own.asks.rules;
+    blockpage_page *page = &look->plan.page;
+    pageaddress home;
+    core_str_t first = core_str_from_cstr("/");
+    if (page->back.address.len > 0 || core_str_eq(look->own.ask.address, first)) return;
+    if (!pageaddress_read(rules->addresses, rules->address_count, first, &home)) return;
+    page->back = (blockpage_way){.address = first, .says = core_str_from_cstr(home.row->title)};
 }
 
 static void plan_page(pageblocks *look) {
@@ -93,6 +79,7 @@ static void plan_page(pageblocks *look) {
     bool settled = look->found && look->own.anew > PAGEBLOCKS_ANEW;
     if (!look->found || settled) plan->block_count = 0;
     if (settled) plan->page.empty = core_str_from_cstr(plan_changed);
+    if (!look->found) plan_way_home(look);
     if (!look->found && plan->page.empty.len == 0) plan->page.empty = core_str_from_cstr(plan_no_page);
     plan->page.block_count = plan->block_count;
     plan->page.route = look->own.ask.address;
@@ -114,6 +101,6 @@ bool pageblocks_make_plan(pageblocks *look) {
     plan_classes(look);
     for (uint32_t index = 0; index < plan->block_count; index++) plan_block(look, index);
     plan_slots(look);
-    plan_after(look);
+    pageblocks_after_plan(look);
     return true;
 }

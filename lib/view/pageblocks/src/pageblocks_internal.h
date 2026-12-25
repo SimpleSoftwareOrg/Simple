@@ -21,7 +21,12 @@ const rows_table *pageblocks_table(const pageblocks_bound *bound, uint32_t place
 bool pageblocks_class_open(const pageblocks *look, uint32_t class);
 bool pageblocks_may(const pageblocks *look, const pageblocks_bound *bound, uint32_t place);
 
-bool pageblocks_goes_on(const pageblocks_bound *bound, uint32_t place);
+bool pageblocks_link_open(pageblocks *look, const rows_field *column);
+core_str_t pageblocks_link_led(void *context, core_str_t link);
+uint64_t pageblocks_link_plain(pageblocks *look, const pageblocks_bound *bound, const screendoc *doc);
+
+core_str_t pageblocks_after(const pageblocks *look, uint32_t index);
+void pageblocks_after_plan(pageblocks *look);
 bool pageblocks_make_plan(pageblocks *look);
 void pageblocks_place(const pageblocks *look, blockpage_page *page);
 
