@@ -76,6 +76,11 @@ True: `title`, `channel`, `leaves`, `leaves_words`, `goes_to`, `day`, `starts`, 
 `deed`, `deed_words`, `text`, `channel_state`, `can_delete`, `test`, `picture` (both `SHOW` and `PICTURE`), `needs`,
 `state_says`, `unread`, list `notes` (`SHOW`), and `text` (`NOTE`). Every other column or list returns `false`.
 
+Every words column of these (without `words_of`) has `whole` = 1: a page keeps its line breaks, says when it holds signs that
+the page cannot show, and says when it is cut. A page that asks for a yes reads both marks (`words_changed`, `words_cut`) and
+asks for none when one is set. They are `title`, `channel`, `leaves_words`, `needs`, `goes_to`, `prices`, `button`,
+`deed_words`, `text`, `state_says` (`SHOW`) and `text` (`NOTE`).
+
 ## `unread` bits
 
 | Bit | Constant | Suppressed cells |
