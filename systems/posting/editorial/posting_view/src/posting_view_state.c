@@ -3,23 +3,8 @@
 #include "systems/posting/editorial/message_number/message_number.h"
 #include "systems/posting/editorial/posting_view/src/posting_view_internal.h"
 
-static const pub_follow_mark *mark_of(const posting_view_facts *facts, const uint8_t pub_id[EDITORIAL_ID_BYTES],
-                                      uint8_t channel) {
-    return facts->follow == NULL ? NULL : pub_follow_mark_for(facts->follow, pub_id, channel);
-}
-
-static bool is_typed(const posting_view_facts *facts, const publications_record *rec) {
-    return pub_follow_number_is_typed(facts->pubs, rec);
-}
-
-static bool was_not_found(const posting_view_facts *facts, const publications_record *rec) {
-    return facts->marks != NULL && pub_marks_gone_utc(facts->marks, rec->pub_id, rec->channel, NULL);
-}
-
-static bool service_has_no(const posting_view_facts *facts, const uint8_t pub_id[EDITORIAL_ID_BYTES], uint8_t channel) {
-    const pub_follow_mark *mark = mark_of(facts, pub_id, channel);
-    if (mark == NULL || mark->state != PUB_FOLLOW_MARK_WITHDRAWN) return false;
-    return facts->marks != NULL && pub_marks_service_has_no(facts->marks, pub_id, channel);
+static pub_marks_books pub_books(const posting_view_facts *facts) {
+    return (pub_marks_books){.marks = facts->marks, .follow = facts->follow, .pubs = facts->pubs};
 }
 
 static void put_service_has_no(posting_view_buf *buf, const posting_view_facts *facts, const publications_record *rec) {
@@ -29,42 +14,36 @@ static void put_service_has_no(posting_view_buf *buf, const posting_view_facts *
 }
 
 static bool put_gone(posting_view_buf *buf, const posting_view_facts *facts, const publications_record *rec) {
-    if (rec->state != EDITORIAL_PUB_LIVE_STATE || !was_not_found(facts, rec)) return false;
-    if (service_has_no(facts, rec->pub_id, rec->channel)) {
+    const pub_marks_books books = pub_books(facts);
+    if (rec->state != EDITORIAL_PUB_LIVE_STATE || !pub_marks_was_not_found(&books, rec)) return false;
+    if (pub_marks_pub_service_has_no(&books, rec->pub_id, rec->channel)) {
         put_service_has_no(buf, facts, rec);
         return true;
     }
-    posting_answer_lines_put_gone(buf, message_number_shown(publications_remote_id(facts->pubs, rec)), is_typed(facts, rec));
+    posting_answer_lines_put_gone(buf, message_number_shown(publications_remote_id(facts->pubs, rec)),
+                                  pub_marks_is_typed(&books, rec));
     return true;
 }
 
-static bool message_is_there(const posting_view_facts *facts, const publications_record *rec) {
-    if (rec->state != EDITORIAL_PUB_LIVE_STATE || mark_of(facts, rec->pub_id, rec->channel) != NULL) return false;
-    return is_typed(facts, rec) || !was_not_found(facts, rec);
-}
-
-static const char *left_words(const posting_view_facts *facts, const publications_record *rec) {
-    return pub_follow_deletion_lost(facts->follow, rec->pub_id, rec->channel)
-               ? ", it is not known whether the message is still on the channel" : ", the message is still on the channel";
-}
-
 static void put_left_typed(posting_view_buf *buf, const posting_view_facts *facts, const publications_record *rec) {
+    const pub_marks_books books = pub_books(facts);
     posting_answer_lines_put_left_typed(buf, message_number_shown(publications_remote_id(facts->pubs, rec)),
-                                        was_not_found(facts, rec));
+                                        pub_marks_was_not_found(&books, rec));
 }
 
 static void put_left_of_post(posting_view_buf *buf, const posting_view_facts *facts, const uint8_t post_id[EDITORIAL_ID_BYTES]) {
+    const pub_marks_books books = pub_books(facts);
     uint32_t total = publications_count(facts->pubs);
     const char *words = "";
     for (uint32_t index = 0; index < total; index++) {
         const publications_record *rec = publications_at(facts->pubs, index);
         if (rec == NULL || memcmp(rec->post_id, post_id, EDITORIAL_ID_BYTES) != 0) continue;
-        if (!message_is_there(facts, rec)) continue;
-        if (is_typed(facts, rec)) {
+        if (!pub_marks_message_is_there(&books, rec)) continue;
+        if (pub_marks_is_typed(&books, rec)) {
             put_left_typed(buf, facts, rec);
             return;
         }
-        words = left_words(facts, rec);
+        words = pub_marks_left_words(&books, rec);
         if (!pub_follow_deletion_lost(facts->follow, rec->pub_id, rec->channel)) break;
     }
     posting_view_buf_cstr(buf, words);
@@ -90,15 +69,6 @@ bool posting_view_put_old_version(posting_view_buf *buf, const posting_view_fact
     posting_view_buf_cstr(buf, "the old version, the change did not arrive");
     put_what_differs(buf, facts, entry->post_id);
     return true;
-}
-
-const char *posting_view_pub_word(const posting_view_facts *facts, const publications_channel_view *item) {
-    const pub_follow_mark *mark = mark_of(facts, item->pub_id, item->channel);
-    const publications_record *record = publications_by_id(facts->pubs, item->pub_id);
-    if (service_has_no(facts, item->pub_id, item->channel)) return "gone, the service no longer has the post";
-    if (mark != NULL && mark->state == PUB_FOLLOW_MARK_WITHDRAWN) return "withdrawn";
-    if (record != NULL && pub_follow_lost_is_moot(facts->follow, record)) return "withdrawn";
-    return posting_view_pub_state_name(item->state);
 }
 
 void posting_view_put_post_state(posting_view_buf *buf, const posting_view_facts *facts, const posts_entry *entry) {

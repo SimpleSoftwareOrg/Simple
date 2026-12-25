@@ -6,11 +6,15 @@ c_library(
     headers = ["pub_marks.h"] + glob(["src/*.h"]),
     deps = [
         "//lib/rt/evcontract:evcontract",
+        "//systems/posting/editorial/posting_words:posting_words",
+        "//systems/posting/editorial/pub_follow:pub_follow",
     ],
     exported_deps = [
         "//lib/rt/evdecl:evdecl",
         "//systems/posting/channels/catalog:catalog",
         "//systems/posting/editorial/catalog:catalog",
+        "//systems/posting/editorial/pub_follow_book:pub_follow_book",
+        "//systems/posting/editorial/publications:publications",
     ],
     visibility = ["PUBLIC"],
 )
@@ -31,4 +35,10 @@ c_fuzz(
     name = "pub_marks_fuzz",
     srcs = ["tests/pub_marks_fuzz.c"],
     deps = [":pub_marks"],
+)
+
+c_test(
+    name = "pub_marks_pub_test",
+    srcs = ["tests/pub_marks_pub_test.c"],
+    deps = [":pub_marks", "//systems/posting/editorial/pub_follow:pub_follow"],
 )

@@ -111,7 +111,9 @@ The reply buffer and the picture lines are in `../posting_lines`, the words that
   `PROPOSED` via `posting_parts`, and builds cells via `../posting_page`. `can_approve` calls `posting_view_after_approve`,
   `approval_words_sheet_hash` and `approval_words_sheet_why`. Pure helpers moved unchanged from this module live in
   `../posting_lines/src/posting_lines_moved.c`, `../posting_page/src/posting_page_moved.c` and
-  `../posting_answer_lines`.
+  `../posting_answer_lines`. Undrafted-route formatting and soon-draft counting live in `../drafting/src/drafting_undrafted.c`
+  (`drafting_put_undrafted`, `drafting_count_soon`); single-publication questions and the publication state word live in
+  `../pub_marks/src/pub_marks_pub.c` (`pub_marks_books`, `pub_marks_pub_word`).
 - `where`: lists channels, post states, publication states, and live addresses for one event, sorted by channel,
   language, and `post_id`. A live publication whose channel cannot be asked per `posting.content` prints
   `watch=unwatched (channel cannot be asked)`. `show` and `where` print `confirmed=` only for a channel that Simple can look at
