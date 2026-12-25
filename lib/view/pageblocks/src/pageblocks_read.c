@@ -173,6 +173,8 @@ static void read_settle(pageblocks *look, const read_work *work, bool held) {
         return;
     }
     slot->phase = PAGEBLOCKS_OVER;
+    slot->words_cut = false;
+    slot->words_changed = false;
     if (look->held_state == PAGEBLOCKS_DENIED) read_deny_block(look, work);
     if (look->held_state == PAGEBLOCKS_READ && back) read_take(look, work);
 }
@@ -181,6 +183,8 @@ static void read_without(pageblocks *look, const read_work *work, uint8_t state)
     pageblocks_slot *slot = &look->slots[work->index];
     slot->phase = PAGEBLOCKS_OVER;
     slot->state = state;
+    slot->words_cut = false;
+    slot->words_changed = false;
     if (state == SCREENFRAME_DENIED) read_deny_block(look, work);
 }
 
