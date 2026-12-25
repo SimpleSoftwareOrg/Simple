@@ -60,13 +60,11 @@ static bool tool_declared(const char *name) {
     return false;
 }
 
-static void check_service(ctest_t *test, uint8_t identity, const char *email, const char *const *tools, uint8_t count) {
-    const declare_service *service = declare_service_of(&front_table, identity);
+static void check_service(ctest_t *test, const declare_service *service, const char *email, const char *const *tools) {
     CHECK(test, service != NULL);
     if (service == NULL) return;
     CHECK_EQ_STR(test, service->email, email);
-    CHECK_EQ_U64(test, service->tool_count, count);
-    for (uint8_t index = 0; index < count && index < service->tool_count; index++) {
+    for (uint8_t index = 0; index < service->tool_count; index++) {
         CHECK_EQ_STR(test, service->tools[index], tools[index]);
         CHECK(test, tool_declared(tools[index]));
     }
@@ -76,8 +74,10 @@ static void t_the_two_workers_may_call_exactly_these_tools(ctest_t *test) {
     static const char *const desk[] = {"posting_desk_claim", "posting_desk_renew", "posting_desk_report", "posting_desk_blob"};
     static const char *const inbox[] = {"inbox_submit", "inbox_known"};
     CHECK_EQ_U64(test, front_server.service_count, 2);
-    check_service(test, 4, "desk-worker@service.invalid", desk, 4);
-    check_service(test, 5, "inbox-worker@service.invalid", inbox, 2);
+    CHECK_EQ_U64(test, front_server.services[0].tool_count, sizeof desk / sizeof desk[0]);
+    CHECK_EQ_U64(test, front_server.services[1].tool_count, sizeof inbox / sizeof inbox[0]);
+    check_service(test, declare_service_of(&front_table, 4), "desk-worker@service.invalid", desk);
+    check_service(test, declare_service_of(&front_table, 5), "inbox-worker@service.invalid", inbox);
 }
 
 static void t_the_mcp_endpoint_is_a_row(ctest_t *test) {

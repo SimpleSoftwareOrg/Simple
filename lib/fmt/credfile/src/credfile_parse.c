@@ -117,33 +117,34 @@ static void empty_value(credfile_entry *entry) {
     entry->value_len = 0;
 }
 
-static bool take_soft_line(const credfile_scan *scan) {
+static void keep_empty(const credfile_scan *scan) {
     credfile *file = scan->file;
-    size_t before = credfile_find(file, line_key(scan));
-    if (before != CREDFILE_NONE) {
-        empty_value(&file->entry[before]);
-        return true;
-    }
-    if (file->count >= CREDFILE_KEYS) {
-        return true;
-    }
-    if (soft_value_ok(scan)) {
-        keep_line(scan, CREDFILE_SECRET);
-        return true;
-    }
     file->entry[file->count] = (credfile_entry){.key_at = (uint16_t)scan->start, .line = (uint16_t)scan->number,
                                                 .key_len = (uint8_t)(scan->equals - scan->start),
                                                 .kind = CREDFILE_SECRET};
     empty_value(&file->entry[file->count]);
     file->count++;
-    return true;
 }
 
-static bool take_line(credfile_scan *scan) {
-    credfile_kind kind = CREDFILE_SECRET;
-    if (find_soft_key(scan)) {
-        return take_soft_line(scan);
+static void take_soft_line(const credfile_scan *scan) {
+    credfile *file = scan->file;
+    size_t before = credfile_find(file, line_key(scan));
+    if (before != CREDFILE_NONE) {
+        empty_value(&file->entry[before]);
+        return;
     }
+    if (file->count >= CREDFILE_KEYS) {
+        return;
+    }
+    if (soft_value_ok(scan)) {
+        keep_line(scan, CREDFILE_SECRET);
+        return;
+    }
+    keep_empty(scan);
+}
+
+static bool take_strict_line(credfile_scan *scan) {
+    credfile_kind kind = CREDFILE_SECRET;
     if (has_byte(scan, scan->start, '\r')) {
         return refuse_line(scan, CREDFILE_WHY_CARRIAGE_RETURN);
     }
@@ -161,6 +162,14 @@ static bool take_line(credfile_scan *scan) {
     }
     keep_line(scan, kind);
     return true;
+}
+
+static bool take_line(credfile_scan *scan) {
+    if (find_soft_key(scan)) {
+        take_soft_line(scan);
+        return true;
+    }
+    return take_strict_line(scan);
 }
 
 static bool take_all(credfile_scan *scan) {
