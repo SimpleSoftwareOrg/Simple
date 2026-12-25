@@ -38,6 +38,7 @@ stands in front of its entries (`lib/rt/evcat` refuses others): `advice.made` of
   number is for the program that writes it.
 - **`people_known` says what a 0 means.** Counted: the number is at least 5. Fewer than 5, also nobody: the number is 0. Not counted: the number is 0 as well.
   Taps carry no mark of a person, so advice that comes from taps, such as "slow", says "not counted"; else it would claim "fewer than 5".
+- **A 0 in `opens` and in `sessions` means "not measured" when only taps were measured**, not "never opened": taps tell nothing about either.
 - **The digest** says which proposals are the same: the first 8 bytes, smallest byte first, of the SHA-256 of project (4 bytes,
   smallest first), kind (1 byte), length of the screen's name (1 byte), screen and element. 0 becomes 1. So "rare but needed" in one project silences no
   other. The numbers, the version and the sentence are not in it, so new numbers make no new proposal.

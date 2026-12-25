@@ -75,10 +75,11 @@ static void fold_one(uint32_t number, uint8_t answer) {
 }
 
 static uint32_t count_words(const consentbook_settings *settings, uint32_t last, uint8_t word) {
+    const consentbook_reading from = {.settings = settings, .book = &whole};
     uint32_t found = 0;
     for (uint32_t number = 1; number <= last; number++) {
         const consentbook_person person = {.number = number, .person_class = CONSENTBOOK_GUEST};
-        if (consentbook_word(settings, &whole, &person, CONSENTBOOK_TAPS) == word) found++;
+        if (consentbook_word(&from, &person, CONSENTBOOK_TAPS) == word) found++;
     }
     return found;
 }

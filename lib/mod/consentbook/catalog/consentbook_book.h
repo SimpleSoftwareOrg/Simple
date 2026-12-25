@@ -4,6 +4,7 @@
 #include <stdbool.h>
 #include <stdint.h>
 
+#include "lib/base/core/str.h"
 #include "lib/ds/slotindex/slotindex.h"
 #include "lib/mod/consentbook/catalog/consentbook_catalog.h"
 #include "lib/rt/evcontract/evcontract.h"
@@ -53,6 +54,17 @@ typedef struct consentbook_book {
     consentbook_entry entries[CONSENTBOOK_PERSONS_MOST];
 } consentbook_book;
 
+typedef struct consentbook_lists {
+    core_str_t in_force;
+    core_str_t answered[CONSENTBOOK_SORTS];
+} consentbook_lists;
+
+typedef struct consentbook_reading {
+    const consentbook_settings *settings;
+    const consentbook_book *book;
+    consentbook_lists lists;
+} consentbook_reading;
+
 typedef struct consentbook_view {
     consentbook_answer answers[CONSENTBOOK_SORTS];
     uint8_t words[CONSENTBOOK_SORTS];
@@ -67,10 +79,8 @@ _Static_assert(sizeof(consentbook_book) == 7340216, "the book is 7,340,216 bytes
 _Static_assert(sizeof(consentbook_view) == 104, "a view is 104 bytes");
 
 consentbook_switched consentbook_switch_of(const consentbook_settings *settings, uint8_t person_class);
-uint8_t consentbook_word(const consentbook_settings *settings, const consentbook_book *book, const consentbook_person *person,
-                         uint8_t sort);
-void consentbook_look(const consentbook_settings *settings, const consentbook_book *book, const consentbook_person *person,
-                      consentbook_view *view);
+uint8_t consentbook_word(const consentbook_reading *from, const consentbook_person *person, uint8_t sort);
+void consentbook_look(const consentbook_reading *from, const consentbook_person *person, consentbook_view *view);
 
 bool consentbook_wanted_of(const consentbook_person *signed_in, const consentbook_wanted *content, consentbook_wanted *event);
 consentbook_answered consentbook_answered_of(const consentbook_wanted *event);
@@ -79,5 +89,6 @@ uint8_t consentbook_judge(const consentbook_settings *settings, const consentboo
 void consentbook_book_on_answered(consentbook_book *book, const ev_head *head, const consentbook_answered *event);
 void consentbook_book_on_refused(consentbook_book *book, const ev_head *head, const consentbook_refused *event);
 void consentbook_book_on_switched(consentbook_book *book, const ev_head *head, const consentbook_switched *event);
+void consentbook_book_on_forgotten(consentbook_book *book, const ev_head *head, const consentbook_forgotten *event);
 
 #endif

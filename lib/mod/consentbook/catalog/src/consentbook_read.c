@@ -50,27 +50,31 @@ static consentbook_answer answer_of(const consentbook_book *book, const consentb
     return book->entries[place].answers[sort == CONSENTBOOK_USE ? 0 : 1];
 }
 
-uint8_t consentbook_word(const consentbook_settings *settings, const consentbook_book *book, const consentbook_person *person,
-                         uint8_t sort) {
+static bool yes_holds(const consentbook_reading *from, const consentbook_answer *given, uint8_t sort) {
+    const consentbook_lists *lists = &from->lists;
+    if (same_digest(given->text, from->settings->text)) return true;
+    return consentbook_same_words(given, lists->answered[sort == CONSENTBOOK_USE ? 0 : 1], from->settings->text, lists->in_force);
+}
+
+uint8_t consentbook_word(const consentbook_reading *from, const consentbook_person *person, uint8_t sort) {
     consentbook_answer given;
     uint8_t word;
     if (sort != CONSENTBOOK_USE && sort != CONSENTBOOK_TAPS) return CONSENTBOOK_OFF;
-    if (!has_place(settings, book, person)) return CONSENTBOOK_OFF;
-    given = answer_of(book, person, sort);
+    if (!has_place(from->settings, from->book, person)) return CONSENTBOOK_OFF;
+    given = answer_of(from->book, person, sort);
     if (given.answer == CONSENTBOOK_NO) return CONSENTBOOK_OFF;
-    word = consentbook_switch_of(settings, person->person_class).word;
+    word = consentbook_switch_of(from->settings, person->person_class).word;
     if (word != CONSENTBOOK_ASK || given.answer != CONSENTBOOK_YES) return word;
-    return same_digest(given.text, settings->text) ? CONSENTBOOK_ON : CONSENTBOOK_ASK;
+    return yes_holds(from, &given, sort) ? CONSENTBOOK_ON : CONSENTBOOK_ASK;
 }
 
-void consentbook_look(const consentbook_settings *settings, const consentbook_book *book, const consentbook_person *person,
-                      consentbook_view *view) {
+void consentbook_look(const consentbook_reading *from, const consentbook_person *person, consentbook_view *view) {
     static const uint8_t sorts[CONSENTBOOK_SORTS] = {CONSENTBOOK_USE, CONSENTBOOK_TAPS};
     memset(view, 0, sizeof *view);
-    view->switch_word = consentbook_switch_of(settings, person->person_class).word;
+    view->switch_word = consentbook_switch_of(from->settings, person->person_class).word;
     for (uint32_t index = 0; index < CONSENTBOOK_SORTS; index++) {
-        view->answers[index] = answer_of(book, person, sorts[index]);
-        view->words[index] = consentbook_word(settings, book, person, sorts[index]);
+        view->answers[index] = answer_of(from->book, person, sorts[index]);
+        view->words[index] = consentbook_word(from, person, sorts[index]);
     }
 }
 
@@ -78,11 +82,15 @@ static bool is_small_letter(uint8_t sign) {
     return sign >= 0x61 && sign <= 0x7A;
 }
 
+bool consentbook_is_language(const char *signs) {
+    uint8_t letters[CONSENTBOOK_LANGUAGE_BYTES];
+    memcpy(letters, signs, sizeof letters);
+    return is_small_letter(letters[0]) && is_small_letter(letters[1]);
+}
+
 void consentbook_put_language(char *kept, const char *given) {
-    uint8_t signs[CONSENTBOOK_LANGUAGE_BYTES];
-    memcpy(signs, given, sizeof signs);
-    if (!is_small_letter(signs[0]) || !is_small_letter(signs[1])) memset(signs, 0, sizeof signs);
-    memcpy(kept, signs, sizeof signs);
+    memset(kept, 0, CONSENTBOOK_LANGUAGE_BYTES);
+    if (consentbook_is_language(given)) memcpy(kept, given, CONSENTBOOK_LANGUAGE_BYTES);
 }
 
 bool consentbook_wanted_of(const consentbook_person *signed_in, const consentbook_wanted *content, consentbook_wanted *event) {

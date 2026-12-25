@@ -25,6 +25,10 @@ systems = [{ name = "factory", root = "systems/factory_work" }, "systems/factory
 name = "fleet"
 root = "apps/fleet"
 systems = ["systems/fleet"]
+[[application]]
+name = "workshop"
+root = "apps/workshop"
+systems = [{ name = "checks", root = "systems/factory_checks" }]
 
 [libraries]
 module_may_use = ["lib/rt/evcontract", "lib/rt/evdecl", "lib/base/core", "lib/fmt", "lib/ds", "lib/view",

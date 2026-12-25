@@ -1,0 +1,734 @@
+# What a writer may say and what not. + is a whole record that is sound. - changes fields of the record above it, ! is a whole record: both are not sound.
++ brought item.seq=5 item.cluster=1 item.epoch=1 run.seq=9 run.cluster=1 run.epoch=1 answer_to=7 word=5 commit=c1 tree=t1 word_kind=1 folders=2 source=1 folders:lib/kite,lib/door
+- item.cluster=0
+- item.epoch=0
+- run.cluster=0
+- run.epoch=0
+- commit=0
+- word_kind=4
+- source=3
+- tree_kind=2
+- folders=1
+- folders=3
+- folders=0
+- word=6
+- word=0
+- word_kind=0
++ brought run.seq=9 run.cluster=1 run.epoch=1 answer_to=7 word=5 commit=c1 word_kind=2 source=1
+- item.cluster=1
+- item.seq=1 item.epoch=1
+- commit=0
+- word_kind=4
+- source=3
+- tree_kind=2
+- folders=1
+- word=0
++ brought commit=c1 tree=t1 takes_back=9 class=1 source=2
+- run.cluster=1
+- run.seq=1 run.epoch=1
+- commit=0
+- word_kind=4
+- source=3
+- tree_kind=2
+- takes_back=0
+- class=0
+- class=2
+- word=5
+- word_kind=2
+- answer_to=7
++ offered item.seq=5 item.cluster=1 item.epoch=1 run.seq=9 run.cluster=1 run.epoch=1 brought=3 word=5 commit=c1 tree=t1 change=1 version=1 word_kind=1 folders=2 source=1 folders:lib/kite,lib/door
+- item.cluster=0
+- item.epoch=0
+- run.cluster=0
+- run.epoch=0
+- commit=0
+- word_kind=4
+- class=3
+- source=3
+- tree_kind=2
+- folders=1
+- word=6
+- word_kind=0
+- word=0
++ offered brought=3 commit=c1 tree=t1 change=1 version=1 takes_back=9 class=1 source=2
+- item.cluster=1
+- item.seq=1 item.epoch=1
+- run.cluster=1
+- run.seq=1 run.epoch=1
+- commit=0
+- word_kind=4
+- class=3
+- source=3
+- tree_kind=2
+- takes_back=0
+- class=0
+- word=5
+- word_kind=2
++ agreed run.seq=9 run.cluster=1 run.epoch=1 commit=c1 change=1 version=1 kind=1 role=1
+- run.cluster=0
+- run.epoch=0
+- settled.cluster=1
+- settled.seq=1 settled.epoch=1
+- commit=0
+- kind=6
+- role=4
+- class=3
+- run.seq=0 run.cluster=0 run.epoch=0
+- kind=4
+- role=3
+- takes_back=3
+- role=2
+- kind=3
+- kind=5
+- kind=2
++ agreed commit=c1 change=1 version=1 person=4 kind=1 role=1
+- run.cluster=1
+- run.seq=1 run.epoch=1
+- commit=0
+- kind=6
+- role=4
+- class=3
+- person=0
++ agreed run.seq=9 run.cluster=1 run.epoch=1 commit=c1 change=1 version=1 kind=2 role=1 folders=2 folders:lib/kite,apps/orbit
+- commit=0
+- kind=6
+- role=4
+- class=3
+- folders=1
+- kind=1
++ agreed settled.seq=8 settled.cluster=1 settled.epoch=1 commit=c1 change=1 version=1 person=4 kind=3 role=2 class=2
+- settled.cluster=0
+- settled.epoch=0
+- commit=0
+- kind=6
+- role=4
+- class=3
+- settled.seq=0 settled.cluster=0 settled.epoch=0
+- person=0
+- role=1
++ agreed commit=c1 change=1 version=1 takes_back=9 kind=4 role=3 class=1
+- commit=0
+- kind=6
+- role=4
+- class=3
+- class=0
+- class=2
+- takes_back=0
+- role=1 person=4
++ agreed run.seq=9 run.cluster=1 run.epoch=1 commit=c1 change=1 version=1 takes_back=9 kind=5 role=1
+- commit=0
+- kind=6
+- role=4
+- class=3
+- takes_back=0
++ not_agreed run.seq=9 run.cluster=1 run.epoch=1 commit=c1 change=1 version=1 why=1
+- run.cluster=0
+- run.epoch=0
+- settled.cluster=1
+- settled.seq=1 settled.epoch=1
+- commit=0
+- why=4
+- run.seq=0 run.cluster=0 run.epoch=0
+- why=2
++ not_agreed commit=c1 change=1 version=1 person=4 why=2
+- run.cluster=1
+- run.seq=1 run.epoch=1
+- commit=0
+- why=4
+- person=0
++ not_agreed commit=c1 change=1 version=1 why=3
+- commit=0
+- why=4
++ wished change=1 version=1 person=4 what=1
+- act.cluster=1
+- act.seq=1 act.epoch=1
+- what=5
+- reason=9
+- change=0
+- version=0
+- reason=6
+- what=3
+- what=4
++ wished person=4 what=4 reason=6
+- what=5
+- reason=9
+- reason=0
+- change=1 version=1
++ wished person=4 what=3
+- what=5
+- reason=9
+- what=2
++ answered about=3 answer_to=7 change=1 version=1 result=1
+- result=5
+- why=13
+- why=3
+- change=0
+- version=0
+- result=3
++ answered about=3 answer_to=7 result=3 why=2
+- result=5
+- why=13
+- why=0
+- result=4
++ joined change=1 version=1 seat=1
+- class=3
++ put_first wish=3 change=1 version=1 seat=1
++ held change=1 version=1 seat=2 behind=1 why=1
+- why=5
+- behind=0
+- why=3
+- why=0
++ held change=1 version=1 why=4
+- why=5
+- behind=1
+- why=2
++ left item.seq=5 item.cluster=1 item.epoch=1 proof=l1 tree=t1 change=1 version=1 check=2 reds=3 greens_ahead=3 proof_bytes=90 why=2 costs=1 name://lib/kite:kite_test folder:lib/kite
+- item.cluster=0
+- item.epoch=0
+- why=13
+- refusal=15
+- costs=0
+- check=0
+- proof_bytes=0
+- proof=0
+- took_ms=9
+- usual_ms=9
+- refusal=3
+- other_change=3 other_version=1
+- why=1
+- why=8
+- more_paths=1
+- why=3
++ left change=1 version=1 check=2 other_change=3 other_version=1 why=3 costs=1 name://lib/kite:kite_test
+- item.cluster=1
+- item.seq=1 item.epoch=1
+- why=13
+- refusal=15
+- other_change=0
+- other_version=0
+- why=6
+! left change=1 version=1 check=2 other_change=3 other_version=1 why=3 costs=1
+! left change=1 version=1 other_change=3 other_version=1 why=3 costs=1
++ left change=1 version=1 landing=4 why=4 costs=1 paths:lib/kite/kite.c,lib/kite/BUCK
+- why=13
+- refusal=15
+- costs=0
+- other_change=3
+- check=2
++ left change=1 version=1 landing=4 other_change=3 other_version=1 why=4 costs=1 more_paths=1 paths:lib/kite/kite.c
+- why=13
+- refusal=15
+- why=7 costs=0
+! left change=1 version=1 landing=4 why=4 costs=1 folder:lib/kite
++ left change=1 version=1 took_ms=9000 usual_ms=3000 why=5 costs=1
+- why=13
+- refusal=15
+- took_ms=0
+- usual_ms=0
+- why=1 costs=0
++ left change=1 version=1 why=9 refusal=13
+- why=13
+- refusal=15
+- refusal=0 costs=1
+- why=10
++ left change=1 version=1 why=12
+- why=13
+- refusal=15
++ fit_wanted on_commit=c1 landing=5 on_landing=4 question=q1 changes=1 what=2 | c2/1/1
+- on_commit=0
+- what=4
+- landing=0
+- question=0
+- what=1
+- takes_back=3
+- what=3
+! fit_wanted on_commit=c1 on_landing=4 changes=2 what=1 | c2/1/1, 0/2/1
+! fit_wanted on_commit=c1 on_landing=4 changes=0 what=1
++ fit_wanted on_commit=c1 on_landing=4 changes=2 what=1 | c2/1/1, c3/2/1
+- on_commit=0
+- what=4
+- landing=5
+- question=q1
+- what=2
++ fit_wanted on_commit=c1 on_landing=4 changes=0 what=3 takes_back=3
+- on_commit=0
+- what=4
+- takes_back=0
++ run_over order=5 order_digest=o1 output=u1 output_bytes=90 try=1 how=1 exit_code=5
+- order_digest=0
+- how=6
+- how=2
+- how=4
+- output_bytes=0
++ run_over order=5 order_digest=o1 try=1 how=4
+- order_digest=0
+- how=6
+- exit_code=1
++ fitted wanted=5 tree=t1 commit=c1 on_landing=4 change=1 version=1 step=1 steps=1 result=1 layout=1 protected=1 folders:lib/kite
+- result=7
+- built_on=4
+- layout=3
+- protected=5
+- tree_kind=2
+- tree=0
+- step=2
+- change=0
+- version=0
+- takes_back=3
+- other_change=2 other_version=1
+- other_change=2
+- other_version=1
+- built_on=1
+- result=5
+- more_paths=1
++ fitted wanted=5 on_landing=4 change=1 version=1 other_change=2 other_version=1 step=2 steps=2 result=3 layout=1 protected=1 paths:lib/kite/kite.c folders:lib/kite
+- result=7
+- built_on=4
+- layout=3
+- protected=5
+- tree_kind=2
+- other_change=0 other_version=0
+- other_version=0
+- tree=t1
+- commit=c1
+- result=2
+- built_on_landing=3
++ fitted wanted=5 on_landing=4 change=1 version=1 step=1 steps=1 result=2 more_paths=1 paths:lib/kite/kite.c
+- result=7
+- built_on=4
+- layout=3
+- protected=5
+- tree_kind=2
+- result=1 tree=t1
+- result=5
+- result=6
+! fitted wanted=5 on_landing=4 change=1 version=1 step=1 steps=1 result=2 folders:lib/kite
++ fitted wanted=5 on_landing=4 change=1 version=1 step=1 steps=1 result=4 folders:lib/kite
+- result=7
+- built_on=4
+- layout=3
+- protected=5
+- tree_kind=2
++ fitted wanted=5 tree=t1 commit=c1 on_landing=4 takes_back=2 built_on_landing=3 step=1 steps=1 result=1 built_on=2 layout=1 protected=1 folders:lib/kite
+- result=7
+- built_on=4
+- layout=3
+- protected=5
+- tree_kind=2
+- built_on=1
+- built_on=0
+- takes_back=0
+- change=1 version=1
++ fitted wanted=5 on_landing=4 change=1 version=1 step=1 steps=1 result=5
+- result=7
+- built_on=4
+- layout=3
+- protected=5
+- tree_kind=2
+- layout=1
+- protected=1
+! fitted wanted=5 on_landing=4 change=1 version=1 step=1 steps=1 result=5 folders:lib/kite
++ fitted wanted=5 on_landing=4 change=1 version=1 step=1 steps=1 result=6
+- result=7
+- built_on=4
+- layout=3
+- protected=5
+- tree_kind=2
+- layout=1
+- protected=1
+! fitted wanted=5 on_landing=4 change=1 version=1 step=1 steps=1 result=6 folders:lib/kite
++ fitted wanted=5 on_landing=4 change=1 version=1 step=1 steps=1 result=4 paths:lib/kite/one.lock
+- result=7
+- built_on=4
+- layout=3
+- protected=5
+- tree_kind=2
+! fitted wanted=5 on_landing=4 change=1 version=1 step=1 steps=1 result=4 folders:lib/f1,lib/f2,lib/f3,lib/f4,lib/f5,lib/f6,lib/f7,lib/f8,lib/f9,lib/f10,lib/f11,lib/f12,lib/f13,lib/f14,lib/f15,lib/f16,lib/f17,lib/f18,lib/f19,lib/f20,lib/f21,lib/f22,lib/f23,lib/f24,lib/f25,lib/f26,lib/f27,lib/f28,lib/f29,lib/f30,lib/f31,lib/f32,lib/f33
++ fitted wanted=5 on_landing=4 change=1 version=1 step=1 steps=1 result=4 folders:lib/f1,lib/f2,lib/f3,lib/f4,lib/f5,lib/f6,lib/f7,lib/f8,lib/f9,lib/f10,lib/f11,lib/f12,lib/f13,lib/f14,lib/f15,lib/f16,lib/f17,lib/f18,lib/f19,lib/f20,lib/f21,lib/f22,lib/f23,lib/f24,lib/f25,lib/f26,lib/f27,lib/f28,lib/f29,lib/f30,lib/f31,lib/f32
+- result=7
+- built_on=4
+- layout=3
+- protected=5
+- tree_kind=2
++ fitted wanted=5 on_landing=4 takes_back=2 step=1 steps=1 result=5
+- result=7
+- built_on=4
+- layout=3
+- protected=5
+- tree_kind=2
+- built_on=1
++ check_named key=77 check=1 name://lib/kite:kite_test folder:lib/kite
+- key=0
++ asked key=k1 question=q1 tree=t2 ahead=t1 build=1 landing=1 limit_ms=9 form=1 use=1 why=1 try=1 change=1 version=1
+- key=0
+- tree=0
+- ahead=0
+- form=3
+- use=4
+- why=7
+- tree_kind=2
+- question=0
+- change=0 version=0
+- version=0
+- seat=1
+- about=2 place=1
+- landing=0
+- not_machines=1
+- check=2
+- use=3
+- form=2
+- why=5
+- why=2
++ asked key=k1 tree=t2 ahead=t1 build=1 landing=1 limit_ms=9 form=2 use=2 why=4 try=1
+- key=0
+- tree=0
+- ahead=0
+- form=3
+- use=4
+- why=7
+- tree_kind=2
+- question=q1
+- change=1 version=1
+- landing=0
++ asked key=k1 question=q1 tree=t2 ahead=t1 build=5 limit_ms=9 form=1 use=3 why=3 try=1 check=2 about=4 place=1 not_machines=8
+- key=0
+- tree=0
+- ahead=0
+- form=3
+- use=4
+- why=7
+- tree_kind=2
+- place=2
+- alone=1
+- place=0
+- about=0
+- check=0
+- use=2
+- about=0 place=0
++ asked key=k2 question=q1 tree=t2 ahead=t1 build=6 landing=1 limit_ms=9 form=1 use=1 why=5 fresh=1 try=2 change=1 version=1 about=5 place=2 not_machines=16
+- key=0
+- tree=0
+- ahead=0
+- form=3
+- use=4
+- why=7
+- tree_kind=2
+- seat=3
+- about=0 place=0
+- place=0
++ asked key=k1 question=q1 tree=t2 ahead=t1 build=6 landing=1 limit_ms=9 form=1 use=1 why=5 try=2 seat=3 about=5 place=2
+- key=0
+- tree=0
+- ahead=0
+- form=3
+- use=4
+- why=7
+- tree_kind=2
++ answer_came key=k1 answer=a1 log=l1 build=1 answer_bytes=9 log_bytes=9 what=1 ahead_log=h1 ahead_log_bytes=9
+- key=0
+- answer=0
+- what=4
+- answer_bytes=0
+- log_bytes=0
+- log=0
+- ahead_log_bytes=0
+- ahead_log=0
++ answer_came key=k1 answer=a1 build=1 what=2
+- key=0
+- answer=0
+- what=4
++ listed tree=t1 targets=h1 rules=r1 image=i1 program=p1 judge=j1 build=1 count=4 checks_ahead=2
+- tree=0
+- tree_kind=2
+- count=0
+- targets=0
++ told answer=a1 log=l1 build=1 took_ms=9 answer_bytes=9 log_bytes=9 reds=2 named=1 machines=1 machine=3 verdict=2 | 7/1/3
+- verdict=8
+- level=4
+- answer=0
+- answer_bytes=0
+- log_bytes=0
+- log=0
+- verdict=1
+- reds=0
+- machines=2
+- machine=0
+- machine=4
+- reason=2
+- verdict=3
+! told answer=a1 build=1 took_ms=9 answer_bytes=9 reds=1 named=2 machines=1 machine=3 verdict=2 | 7/1/3, 8/2/3
+! told answer=a1 build=1 took_ms=9 answer_bytes=9 reds=2 named=2 machines=2 verdict=2 | 7/1/3, 8/2/32
+! told answer=a1 build=1 took_ms=9 answer_bytes=9 machines=1 machine=32 verdict=1
++ told answer=a1 build=1 took_ms=9 answer_bytes=9 reds=2 named=2 machines=2 verdict=2 | 7/1/3, 8/2/31
+- verdict=8
+- level=4
++ told answer=a1 build=1 took_ms=9 answer_bytes=9 verdict=3 reason=2
+- verdict=8
+- level=4
+- reason=0
++ told build=1 took_ms=9 verdict=5
+- verdict=8
+- level=4
+- answer=a1 answer_bytes=9
+- late=1
+- machines=2
+- verdict=1
++ told answer=a1 build=1 took_ms=9 answer_bytes=9 machines=1 machine=3 verdict=7
+- verdict=8
+- level=4
++ dropped build=1 why=1
+- why=4
++ cleared build=1 check=2 green_build=4 why=1
+- why=4
+- green_build=0
+- landing=3
+- change=3 version=1
+- change=3
+- version=1
+- why=2
+- why=3
++ cleared build=1 check=2 landing=3 why=2
+- why=4
+- landing=0
+- green_build=4
++ cleared build=1 check=2 change=3 version=1 why=3
+- why=4
+- change=0
+- version=0
+- landing=3
+! cleared build=1 check=2 why=4
++ withdrawn question=q1 build=1 landing=2 line=1 why=1
+- question=0
+- line=3
+- why=5
++ machine_doubted machine=3 check=2 build=4 times=3 state=1
+- state=3
+- check=0
+- build=0
+- times=0
+- state=2
+- machine=32
++ machine_doubted machine=31 state=2
+- state=3
+- check=2
+- build=4
+- times=3
++ opened to_commit=c2 to_tree=t2 from_commit=c1 from_tree=t1 question=q1 answer=a1 landing=5 before=4 build=1 changes=1 line=1 attempt=1 | 5.1.1/c2/1/1
+- to_commit=0
+- to_tree=0
+- question=0
+- answer=0
+- line=3
+- tree_kind=2
+- from_tree=0
+- from_commit=0
+- from_commit=0 from_tree=0
+- landing=6
+- landing=4
+- line=2
+! opened to_commit=c2 to_tree=t2 from_commit=c1 from_tree=t1 question=q1 answer=a1 landing=5 before=4 build=1 line=1 attempt=1
+! opened to_commit=c2 to_tree=t2 from_commit=c1 from_tree=t1 question=q1 answer=a1 landing=5 before=4 build=1 changes=1 line=1 attempt=1 | 5.1.1/0/1/1
+! opened to_commit=c2 to_tree=t2 from_commit=c1 from_tree=t1 question=q1 answer=a1 landing=5 before=4 build=1 changes=1 line=1 attempt=1 | 5.0.1/c2/1/1
+! opened to_commit=c2 to_tree=t2 from_commit=c1 from_tree=t1 question=q1 answer=a1 landing=5 before=4 build=1 changes=2 line=1 attempt=1 | 5.1.1/c2/1/1, 5.1.0/c2/1/1
++ opened to_commit=c2 to_tree=t2 from_commit=c1 from_tree=t1 question=q1 answer=a1 landing=6 before=4 build=1 line=2 attempt=1
+- to_commit=0
+- to_tree=0
+- question=0
+- answer=0
+- line=3
+- tree_kind=2
+- landing=4
+- landing=3
+- from_commit=0 from_tree=0
++ opened to_commit=c2 to_tree=t2 question=q1 answer=a1 landing=6 build=1 line=2 attempt=1
+- to_commit=0
+- to_tree=0
+- question=0
+- answer=0
+- line=3
+- tree_kind=2
+- before=4
++ said order=5 commit=c1 tree=t1 output=u1 output_bytes=9 change=1 try=1 program=1 result=3 refusal=2 exit_code=5 attempt=1 newest_landing=4
+- program=3
+- result=9
+- refusal=15
+- refusal=0
+- result=1
+- attempt=0
+- output_bytes=0
+- output=0
+- program=2
+- result=4
+- commit=0
++ said order=5 try=1 program=2 result=1
+- program=3
+- result=9
+- refusal=15
+- attempt=1
+- newest_landing=4
+- tree=t1
+- refusal=2
+- change=1
++ said order=5 commit=c1 try=1 program=2 result=2
+- program=3
+- result=9
+- refusal=15
+- tree=t1
+- newest_landing=4
++ said order=5 try=1 program=1 result=8 attempt=1
+- program=3
+- result=9
+- refusal=15
+- exit_code=3
+- newest_landing=4
+- tree=t1
++ landed opened=5 commit=c1 tree=t1 landing=4 changes=2 taken_back=2 attempt=1
+- commit=0
+- tree=0
+- tree_kind=2
+- taken_back=3
++ moved_outside commit=c1 tree=t1 before=4 landing=5 line=1
+- commit=0
+- line=3
+- tree_kind=2
+- landing=4
+- landing=0
++ moved_outside commit=c1 before=4 line=2
+- commit=0
+- line=3
+- tree_kind=2
++ moved_outside commit=c1 before=4 landing=4 line=2
+- commit=0
+- line=3
+- tree_kind=2
+- landing=3
++ marked check=2 build=4 landing=3 line=1 state=1 fault=1
+- line=3
+- state=3
+- fault=4
+- landing=0
+- fault=2
+- fault=0
+- state=2
++ marked check=2 build=4 line=1 state=1 fault=3
+- line=3
+- state=3
+- fault=4
++ marked check=2 build=4 line=2 state=2
+- line=3
+- state=3
+- fault=4
+- fault=2
+- landing=3
+- state=1
++ owed item.seq=5 item.cluster=1 item.epoch=1 check=2 landing=3 change=1 version=1 red_landing=3 state=4 folder:lib/kite
+- item.cluster=0
+- item.epoch=0
+- state=5
+- item.seq=0 item.cluster=0 item.epoch=0
+- red_landing=0
+- state=3
++ owed check=2 landing=3 change=1 version=1 state=3 folder:lib/kite
+- item.cluster=1
+- item.seq=1 item.epoch=1
+- state=5
+- red_landing=3
+- state=1
++ good commit=c1 tree=t1 question=q1 landing=5 before=4 build=1 state=1
+- commit=0
+- tree=0
+- question=0
+- state=3
+- tree_kind=2
+- before=5
+- before=6
+- state=2
++ good commit=c1 tree=t1 question=q1 landing=5 build=1 state=2
+- commit=0
+- tree=0
+- question=0
+- state=3
+- tree_kind=2
++ door question=q1 reason=5 state=1 way=3
+- reason=9
+- state=3
+- way=4
+- question=0
+- reason=4
+- way=1
+- wish=5
+- person=4
+- reason=0
++ door reason=5 state=2 way=1 person=4 wish=5
+- reason=9
+- state=3
+- way=4
+- person=0 wish=0
+- person=0
+- state=1 way=3
++ door reason=3 state=2 way=1
+- reason=9
+- state=3
+- way=4
+- question=q1
++ copy_wanted commit=c1 landing=4 try=1 sort=1 line=1 place:second name:refs/heads/latest
+- commit=0
+- sort=3
+- line=4
+- line=0
+- landing=0
+- sort=2
++ copy_wanted commit=c2 from_commit=c1 landing=5 try=1 sort=2 line=2 place:public name:refs/heads/good
+- commit=0
+- sort=3
+- line=4
++ copy_wanted commit=c1 try=1 sort=2 line=3 place:public name:refs/tags/one
+- commit=0
+- sort=3
+- line=4
+- line=2
++ copied wanted=5 again_us=9 landing=4 try=1 sort=1 line=1 result=5 place:second
+- sort=3
+- line=4
+- result=9
+- result=3
+- result=4
+- result=6
+- result=7
+- result=1
+- line=0
+- sort=2
+- landing=0
++ copied wanted=5 again_us=9 landing=4 try=1 sort=2 line=2 result=8 place:public
+- sort=3
+- line=4
+- result=9
++ copied wanted=5 landing=4 try=1 sort=1 line=1 result=3 place:second
+- sort=3
+- line=4
+- result=9
++ task_wanted item.seq=5 item.cluster=1 item.epoch=1 proof=l1 check=2 landing=3 change=1 version=1 proof_bytes=9 why=2 name://lib/kite:kite_test folder:lib/kite
+- item.cluster=0
+- item.epoch=0
+- why=10
+- proof_bytes=0
+- proof=0
+- check=0
+- change=0 version=0
+- version=0
+- reasons=1
+- why=4
+! task_wanted check=2 landing=3 change=1 version=1 why=2
+! task_wanted landing=3 why=1 name://lib/kite:kite_test
+! task_wanted landing=3 why=3 change=1 version=1
++ task_wanted landing=3 check=2 why=4 reasons=1023 name://lib/kite:kite_test
+- item.cluster=1
+- item.seq=1 item.epoch=1
+- why=10
+- reasons=0
+- reasons=1024
+- why=3
++ task_wanted landing=3 why=7
+- why=10
+- check=2
+! task_wanted landing=3 why=7 folder:lib/kite

@@ -15,6 +15,7 @@ outindex_rc outkit_open(size_t process);
 void outkit_die(size_t process);
 outindex *outkit_index(size_t process);
 uint64_t outkit_now(void);
+void outkit_stop_clock(void);
 bool outkit_occupy(size_t stranger, const char *name);
 
 outindex_digest outkit_digest(uint64_t number);
