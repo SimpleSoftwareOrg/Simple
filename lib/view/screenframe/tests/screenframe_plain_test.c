@@ -21,7 +21,8 @@ static void plain_check(ctest_t *test, const char *text, const char *shown, bool
 
 static void t_words_that_the_fonts_have_stay_byte_for_byte(ctest_t *test) {
     plain_check(test, "Lantern Night, 22:00", "Lantern Night, 22:00", false);
-    plain_check(test, "\u0424\u0435\u043d\u0435\u0440\u0438 \u2013 22:00\nten\u00a0lamps", "\u0424\u0435\u043d\u0435\u0440\u0438 \u2013 22:00\nten\u00a0lamps", false);
+    plain_check(test, "\u0424\u0435\u043d\u0435\u0440\u0438 \u2013 22:00\nten\u00a0lamps",
+                "\u0424\u0435\u043d\u0435\u0440\u0438 \u2013 22:00\nten\u00a0lamps", false);
     plain_check(test, "", "", false);
 }
 

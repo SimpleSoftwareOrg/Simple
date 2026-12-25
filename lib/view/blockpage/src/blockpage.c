@@ -111,6 +111,16 @@ static void close_less(blockpage_work *work) {
     blockpage_work_again(work);
 }
 
+static bool close_until_whole(blockpage_work *work, blockpage_cost *sum) {
+    blockpage *build = work->build;
+    while (build->has_body || build->count > 0) {
+        close_less(work);
+        if (!close_sum(work, sum)) return false;
+        if (close_whole(build, sum)) return true;
+    }
+    return false;
+}
+
 static blockpage_end close_page(blockpage_work *work, core_buf_t *lines) {
     blockpage *build = work->build;
     blockpage_cost sum;
@@ -119,11 +129,7 @@ static blockpage_end close_page(blockpage_work *work, core_buf_t *lines) {
     bool whole = close_whole(build, &sum);
     if (!whole && !build->has_body) end = blockpage_shorten(build);
     if (end.verdict != BLOCKPAGE_SPOILT) return end;
-    while (!whole && (build->has_body || build->count > 0)) {
-        close_less(work);
-        if (!close_sum(work, &sum)) return end;
-        whole = close_whole(build, &sum);
-    }
+    whole = whole || close_until_whole(work, &sum);
     if (whole && blockpage_send(work, &sum, lines)) end.verdict = BLOCKPAGE_FITS;
     return end;
 }
