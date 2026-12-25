@@ -26,7 +26,7 @@ static placesim_rc check(const placesim_plan *plan) {
         if (!job_holds(plan, index)) return PLACESIM_E_JOB;
         work_ms += (uint64_t)plan->jobs[index].truth.run_ms + plan->jobs[index].truth.processor_ms;
     }
-    return work_ms > PLACESIM_WORK_MOST_MS ? PLACESIM_E_JOB : PLACESIM_OK;
+    return work_ms > PLACESIM_WORK_MOST_MS || !placesim_moving_holds(plan) ? PLACESIM_E_JOB : PLACESIM_OK;
 }
 
 static uint32_t larger(uint32_t left, uint32_t right) {
@@ -86,6 +86,7 @@ static void step(placesim *sim) {
 placesim_rc placesim_run(placesim *sim, const placesim_plan *plan, placesim_result *result) {
     placesim_rc checked = check(plan);
     memset(result, 0, sizeof *result);
+    memset(&sim->loads, 0, sizeof sim->loads);
     if (checked != PLACESIM_OK || plan->job_count == 0) return checked;
     start(sim, plan);
     for (uint64_t next = next_ms(sim); next != PLACESIM_NEVER; next = next_ms(sim)) {
