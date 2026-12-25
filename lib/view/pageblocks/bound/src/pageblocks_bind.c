@@ -1,6 +1,7 @@
 #include <string.h>
 
-#include "lib/view/pageblocks/src/pageblocks_internal.h"
+#include "lib/view/blockpage/blockpage.h"
+#include "lib/view/pageblocks/bound/src/pageblocks_bound_internal.h"
 
 enum { BIND_WORD_BITS = 64 };
 
@@ -16,8 +17,8 @@ bool pageblocks_joined(const pageblocks_bound *bound) {
     return bound->part->drawn->join != NULL;
 }
 
-uint32_t pageblocks_shown(const pageblocks_bound *bound) {
-    return pageblocks_joined(bound) ? 1 : bound->part->drawn->source_count;
+uint32_t pageblocks_shown(const pageblocks_part *part) {
+    return part->drawn->join != NULL ? 1 : part->drawn->source_count;
 }
 
 const rows_table *pageblocks_table(const pageblocks_bound *bound, uint32_t place) {
@@ -61,7 +62,7 @@ static bool bind_columns(bind_work *work, uint32_t place) {
     for (uint32_t index = 0; index < table->column_count; index++) {
         const rows_field *column = &table->columns[index];
         if (!screendoc_shows_column(shown, index) && !bind_also(work, place, column)) continue;
-        if (index >= ROWS_BOUND_COLUMNS || column->kind == ROWS_COLUMN_LINK) return false;
+        if (index >= ROWS_BOUND_COLUMNS || (column->kind == ROWS_COLUMN_LINK && column->thing == NULL)) return false;
         columns[index / BIND_WORD_BITS] |= UINT64_C(1) << (index % BIND_WORD_BITS);
     }
     return true;
@@ -111,6 +112,13 @@ static bool bind_buttons(bind_work *work, uint32_t place) {
     return true;
 }
 
+static bool bind_first(const bind_work *work, uint32_t place) {
+    for (uint32_t earlier = 0; earlier < place; earlier++) {
+        if (work->bound->part->words[earlier].many != NULL) return false;
+    }
+    return true;
+}
+
 static bool bind_words(const bind_work *work, uint32_t place) {
     const pageblocks_words *words = &work->bound->part->words[place];
     const json_value_t *source = work->doc->sources[place].value;
@@ -118,7 +126,8 @@ static bool bind_words(const bind_work *work, uint32_t place) {
     (void)json_get_i64(json_obj_get(source, core_str_from_cstr("rows")), &rows);
     if (words->name == NULL || words->area == NULL || words->calm == NULL) return false;
     if (json_obj_get(source, core_str_from_cstr("hide")) != NULL || json_obj_get(source, core_str_from_cstr("only")) != NULL) return false;
-    return words->many != NULL ? words->one != NULL : rows == 1;
+    if (words->many == NULL) return rows == 1;
+    return words->one != NULL && (bind_first(work, place) || work->doc->sources[place].name.len <= BLOCKPAGE_SOURCE_BYTES);
 }
 
 static const face_argument *bind_argument(const face_look *look, core_str_t name) {

@@ -43,6 +43,8 @@ False means that this body is not sound or too long; `blockpage_close` still wri
   path of a source and no count goes out. With the page's `closed` those words and the area stand there, and no owner is
   named. Without its document it is "Close the night: you do not have access to this."
 - `ends_here` has a bit for each source whose list nobody can go on with: its rest is named, without the button.
+- `plain` has a bit for each of the first 64 parts: a button with one becomes its words alone, without an
+  `arrowForward` inside it. It is for a link to a page this person may not open.
 - `missing` is one sentence about what is left out of the block, such as a column this person may not see. It stands with the states, is data, and a quiet
   block that has one is drawn. A denied block does not say it.
 - The title, the foot and the line are data (`/b12/_title`, `_foot`, `_line`, `_open`), so other words leave the page as it is.
@@ -111,19 +113,26 @@ reader hears the day behind each.
 | 360 to 599 | a bar with 4 entries and *More* |
 | from 600 | all entries at the side and *All pages* |
 
+The blocks stand in one column of about 720 at the left; what is beside it stays free. It changes in steps of 40, so a window that becomes a little
+wider keeps its page. A finished body has the whole width.
+
 *More* and *All pages* lead to `/menu`. With one entry or none there is no menu. A sign that the renderer's menu does not know is left out.
 
 ## What a page can send
 
 | Name | From | Context |
 |---|---|---|
-| `_go.<address>` | menu, *Back*, a day, *Open* | none |
+| `_go.<address>` | menu, a day, *Open* | none |
+| `_back.<address>` | *Back*; the address is that of the page above | none |
 | `openUrl`, no event | a button that names `link:<name>`, with the address of `page.links` | the address |
 | `_again` | "As of" | none |
-| `_next` | "Show the next ones", only with `next_answered` | `block`, `source`, `after` |
-| `_first` | "Back to the first" | `block`, `source` |
+| `_next` | "Show the next ones", only with `next_answered` | `list`, `after` |
+| `_first` | "Back to the first" | `list` |
 | `_note` | a button of a note | `note`, `press` |
 | `_signin` | an answer that asks for it | none |
+
+`list` is the key of the block for its first list, and `<key>_<source>` for any other, such as `b3_shifts`; the name of such a source has at most 15 bytes,
+or its rest has no button. Behind `?after=` of an address stand `list`, a point and `after`.
 
 What a button inside a block sends is judged by `screendoc`. At most one button of a page is filled: the first one that asks for it.
 

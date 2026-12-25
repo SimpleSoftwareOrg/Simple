@@ -175,6 +175,24 @@ class ScreenblocksTest(unittest.TestCase):
             self.club.put(path, self.club.read(path) + "block shelf 3 maps\n")
         self.refused("the block 'maps' has the number 2 on main")
 
+    def test_a_line_of_main_deleted_by_hand_is_refused(self):
+        self.two_branches()
+        git(self.club.root, "checkout", "-q", "-b", "cut", "main")
+        os.remove(os.path.join(self.club.root, screenblocks.BLOCKS, "maps.json"))
+        for path in (screenblocks.LOCK, screenblocks.HELD):
+            self.club.put(path, self.club.read(path).replace("block shelf 2 maps\n", ""))
+        self.refused("the block 'maps' has the number 2 on main and no line here")
+        self.assertEqual(self.club.run("check")[0], 2)
+        self.commit()
+        self.assertEqual(self.club.run("check")[0], 2)
+
+    def test_the_most_blocks_of_a_page_is_a_small_whole_number(self):
+        page = json.loads(self.club.read(f"{screenblocks.PAGES}/home.json"))
+        for most in (-1, 2**16, 1.5, "12", True, None):
+            with self.subTest(most=most):
+                self.club.put(f"{screenblocks.PAGES}/home.json", json.dumps(page | {"most": most}))
+                self.refused("'most'")
+
     def test_marks_of_a_merge_are_refused_without_git_too(self):
         self.written()
         lock = self.club.read(screenblocks.LOCK)
@@ -192,14 +210,15 @@ class ScreenblocksTest(unittest.TestCase):
     def test_words_of_the_wrong_kind_are_refused_in_one_sentence(self):
         setting = {"key": "rows", "title": "How many", "counts": "books", "first": "5"}
         source = {"name": "rows", "read": "library.books"}
-        join = {"header": "a/b.h", "fill": "fill_it", "table": "a_table"}
+        join = {"header": "a/b.h", "fill": "fill_it", "table": "a_table", "name": "one", "read": "a.b"}
         wrong = [{"settings": [setting | {"key": key}]} for key in ("how far", "x\nblock day 9 evil", "", "Far")]
         wrong += [{"settings": [setting | more]} for more in ({"choices": [1]}, {"choices": [["a"]]}, {"least": -1}, {"most": 2**32}, {"step": 1.5})]
         wrong += [{"pages": [["home"]]}, {"pages": [1]}, {"pages": [{}]}, {"need": [["basic"]]}, {"need": [1]}, {"family": "no such"}]
         wrong += [{"document": TEXT, "weight": weight} for weight in ([1, "2", 1], [1, 2.5, 1], [True, 2, 1], [-1, 2, 1], [1, 2, 381], [1, 2])]
         wrong += [{"weight": ["x", 1, 1]}, {"weight": [1, 1, 1, 1]}]
         wrong += [{"sources": [source | more]} for more in ({"also": [1]}, {"rows": 0}, {"rows": 1000}, {"from": [1]}, {"from": [["a", "b", 1]]})]
-        wrong += [{"join": join | more} for more in ({"header": "a b.h"}, {"fill": "x; int y"}, {"table": "1a"})]
+        wrong += [{"join": join | more} for more in ({"header": "a b.h"}, {"fill": "x; int y"}, {"table": "1a"}, {"name": "a b"}, {"read": "A"}, {"rows": -1})]
+        wrong += [{"join": join, "sources": [source | {"given": given}]} for given in ([1], [["a"]], [["a", 1]])]
         for more in wrong:
             with self.subTest(more=more):
                 self.club.block("books", **more)
@@ -287,15 +306,25 @@ class ScreenblocksTest(unittest.TestCase):
         self.refused("at most 4096 and 60")
 
     def test_a_joined_block_names_its_join_and_its_sources(self):
-        join = {"header": "apps/club/face/pair/pair.h", "fill": "pair_fill", "table": "pair_table"}
+        join = {"header": "apps/club/face/pair/pair.h", "fill": "pair_fill", "table": "pair_table", "name": "pair", "read": "library.pair", "rows": 1}
         sources = [{"name": "one", "read": "library.books", "also": ["id"]},
-                   {"name": "two", "read": "library.loans", "from": [["book", "one", "id"]], "only": True}]
+                   {"name": "two", "read": "library.loans", "from": [["book", "one", "id"]], "given": [["day", "night"]], "only": True}]
         self.club.block("books", document=TEXT, weight=[1, 64, 1], join=join, sources=sources)
         self.written()
         drawn = self.club.read(screenblocks.DRAWN.format(1))
         for part in ('#include "apps/club/face/pair/pair.h"', ".join = pair_fill, .joined = &pair_table,", '{{"book", "one", "id"}}',
-                     ".from_count = 1, .only = true}"):
-            self.assertIn(part, drawn)
+                     ".from_count = 1, .given = face_block_books_two_given, .given_count = 1, .only = true}",
+                     'static const face_given face_block_books_two_given[] = {{"day", "night"}};'):
+            self.assertIn(part, drawn.replace(",\n     ", ", "))
+        self.assertLessEqual(max(len(line) for line in drawn.split("\n")), 160)
+        document = "".join(line.strip().strip(";").strip('"') for line in drawn.split("_document[] =")[1].split(";")[0].split("\n")).replace('\\"', '"')
+        self.assertIn('"sources":{"pair":{"read":"library.pair","rows":1}}', document)
+        self.club.block("books", document=TEXT, weight=[1, 64, 1], join=join, sources=[sources[0] | {"arguments": {"day": "2027-01-15"}}])
+        self.refused("a source of a joined block takes its values by 'given'")
+        self.club.block("books", document=TEXT, weight=[1, 64, 1], sources=[sources[1]])
+        self.refused("any other one by 'arguments'")
+        self.club.block("books", document=TEXT, weight=[1, 64, 1], join=join, sources=[sources[0] | {"given": [["day"]]}])
+        self.refused("'given' holds lists of two words")
 
 
 class RepositoryTest(unittest.TestCase):

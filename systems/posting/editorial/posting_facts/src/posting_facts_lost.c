@@ -440,22 +440,22 @@ void posting_view_put_lost_plan(posting_view_buf *buf, const posting_view_facts 
     bool lost = record != NULL;
     if (!lost && facts->alerts != NULL) record = posting_alerts_failed_of(facts->alerts, entry->post_id);
     if (record == NULL || (lost && posting_facts_is_being_sent(facts, entry))) return;
-    posting_view_buf_cstr(buf, lost ? "plan lost" : "not sent");
+    posting_view_buf_part(buf, POSTING_PART_OTHER, lost ? "plan lost" : "not sent");
     (void)posting_names_append_time(buf, facts, record->due_utc, ", it was planned for ");
     posting_view_buf_cstr(buf, ": ");
     posting_view_put_alert_reason(buf, facts, record);
     if (!lost && posting_rows_no_step(facts, record) == NULL) {
-        posting_view_buf_cstr(buf, "\ndo: ");
-        posting_view_buf_cstr(buf, text_step(facts, record, entry).todo);
+        posting_lines_put_row_end(buf);
+        posting_view_buf_part_cstr(buf, POSTING_PART_DO, "do: ", text_step(facts, record, entry).todo);
     }
-    posting_view_buf_raw(buf, "\n", 1u);
+    posting_lines_put_row_end(buf);
 }
 
 void posting_view_put_refused(posting_view_buf *buf, const posting_view_facts *facts, const posts_entry *entry) {
     const posting_alert_record *record = facts->alerts == NULL ? NULL : posting_alerts_refused_of(facts->alerts, entry->post_id);
     if (record == NULL) return;
-    posting_view_buf_cstr(buf, "refused: ");
+    posting_view_buf_part(buf, POSTING_PART_OTHER, "refused: ");
     posting_view_put_alert_reason(buf, facts, record);
     posting_view_put_alert_action(buf, facts, record);
-    posting_view_buf_raw(buf, "\n", 1u);
+    posting_lines_put_row_end(buf);
 }

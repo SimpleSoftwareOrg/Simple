@@ -93,6 +93,13 @@ typedef struct rows {
 
 typedef void (*rows_fill_fn)(rows *builder, const void *subject);
 
+typedef struct rows_start {
+    core_str_t after;
+    uint32_t before;
+    bool found;
+    uint8_t reserved[3];
+} rows_start;
+
 typedef struct rows_reply {
     rows_fill_fn fill;
     const void *subject;
@@ -101,6 +108,7 @@ typedef struct rows_reply {
     uint32_t classes_left_out;
     rows_fill_fn fill_data;
     const struct rows_table *table;
+    rows_start *start;
 } rows_reply;
 
 typedef struct rows_field {
@@ -113,6 +121,7 @@ typedef struct rows_field {
     uint8_t words_of;
     uint8_t reserved[1];
     const char *label;
+    const char *thing;
 } rows_field;
 
 typedef struct rows_list {
@@ -156,6 +165,8 @@ typedef core_str_t (*rows_words_fn)(void *context, uint8_t kind, core_str_t text
 
 typedef core_str_t (*rows_told_fn)(void *context, uint8_t kind, int64_t value);
 
+typedef core_str_t (*rows_led_fn)(void *context, core_str_t link);
+
 typedef struct rows_words {
     char *place;
     size_t capacity;
@@ -163,6 +174,7 @@ typedef struct rows_words {
     void *context;
     core_str_t broken;
     rows_told_fn told;
+    rows_led_fn led;
 } rows_words;
 
 typedef struct rows_bound {

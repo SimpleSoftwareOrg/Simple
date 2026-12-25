@@ -1,0 +1,107 @@
+#include <string.h>
+
+#include "ctest/ctest.h"
+#include "lib/view/pageblocks/tests/pageblocks_kit.h"
+
+static const char link_button[] = "{\"id\":\"b1__loan\",\"component\":\"Button\"";
+static const char link_words[] = "{\"id\":\"b1__loan\",\"component\":\"Column\",\"children\":[\"b1__loan_t\"]}";
+
+static blocks_kit *link_page(void) {
+    blocks_kit *kit = blocks_kit_begin();
+    blocks_kit_block(kit, PART_GO);
+    kit->reads[BLOCKS_LOANS].leads = "night:2025-12-31";
+    kit->reads[BLOCKS_LOANS].count = 40;
+    return kit;
+}
+
+static bool link_quiet(void) {
+    return !blocks_kit_says("/night/") && !blocks_kit_says("night:") && !blocks_kit_says("access") && !blocks_kit_says("\"open\"");
+}
+
+static void t_a_link_leads_to_the_page_of_its_thing(ctest_t *test) {
+    blocks_kit *kit = link_page();
+    CHECK_EQ_U64(test, blocks_kit_run(kit), PAGEBLOCKS_DONE);
+    CHECK_EQ_U64(test, blocks_kit_count("\"open\":\"/night/2025-12-31\""), 40);
+    CHECK(test, blocks_kit_says(link_button) && blocks_kit_says("\"to\":{\"@path\":\"open\"}"));
+    CHECK_EQ_U64(test, kit->led, 1);
+}
+
+static void t_a_link_to_a_closed_page_is_its_words(ctest_t *test) {
+    blocks_kit *kit = link_page();
+    kit->closed = "/night/{night}";
+    CHECK_EQ_U64(test, blocks_kit_run(kit), PAGEBLOCKS_DONE);
+    CHECK(test, blocks_kit_says(link_words) && !blocks_kit_says(link_button) && link_quiet());
+    CHECK_EQ_U64(test, blocks_kit_count("\"title\":\"Lantern Book\""), 40);
+    CHECK_EQ_U64(test, kit->led, 1);
+    kit = link_page();
+    kit->asks.leads = NULL;
+    CHECK_EQ_U64(test, blocks_kit_run(kit), PAGEBLOCKS_DONE);
+    CHECK(test, blocks_kit_says(link_words) && link_quiet());
+}
+
+static void t_a_link_needs_a_page_with_one_value_and_an_open_class(ctest_t *test) {
+    static const pageaddress_row pages[] = {
+        {.name = "/", .pattern = "/", .title = "Today"},
+        {.name = "/night", .pattern = "/night", .title = "Day", .thing = "night"},
+    };
+    static screenblock_need classes[BLOCKS_CLASS_ROWS];
+    blocks_kit *kit = link_page();
+    kit->rules.addresses = pages;
+    kit->rules.address_count = 2;
+    CHECK_EQ_U64(test, blocks_kit_run(kit), PAGEBLOCKS_DONE);
+    CHECK(test, blocks_kit_says(link_words) && link_quiet());
+    kit = link_page();
+    memcpy(classes, kit->rules.classes, sizeof classes);
+    classes[ROWS_CLASS_OPEN - 1] = classes[ROWS_CLASS_MONEY - 1];
+    kit->rules.classes = classes;
+    CHECK_EQ_U64(test, blocks_kit_run(kit), PAGEBLOCKS_DONE);
+    CHECK(test, blocks_kit_says(link_words) && !blocks_kit_says(link_button));
+}
+
+static void t_a_page_that_closes_between_two_steps_is_no_link(ctest_t *test) {
+    for (uint32_t steps = 1; steps < BLOCKS_STEPS_MAX; steps++) {
+        blocks_kit *kit = link_page();
+        pageblocks_turn turn = PAGEBLOCKS_MORE;
+        CHECK(test, blocks_kit_start(kit));
+        for (uint32_t step = 0; step < steps && turn == PAGEBLOCKS_MORE; step++) turn = blocks_kit_step(kit);
+        if (turn != PAGEBLOCKS_MORE) return;
+        kit->closed = "/night/{night}";
+        kit->store++;
+        while (turn == PAGEBLOCKS_MORE) turn = blocks_kit_step(kit);
+        CHECK_EQ_U64(test, turn, PAGEBLOCKS_DONE);
+        CHECK(test, blocks_kit_says(link_words) && link_quiet());
+    }
+}
+
+static void t_a_link_that_leads_nowhere_is_the_mark(ctest_t *test) {
+    static const char *const links[] = {"seal:2025-12-31", "today:1", "moon:1", "night:2025-02-30", "night:", "/night/2025-12-31"};
+    for (size_t index = 0; index < sizeof links / sizeof links[0]; index++) {
+        blocks_kit *kit = link_page();
+        kit->closed = "/night/{night}/seal";
+        kit->reads[BLOCKS_LOANS].leads = links[index];
+        CHECK_EQ_U64(test, blocks_kit_run(kit), PAGEBLOCKS_DONE);
+        CHECK_EQ_U64(test, blocks_kit_count("\"open\":\"(not readable)\""), 40);
+        CHECK(test, !blocks_kit_says(links[index]) && !blocks_kit_says("\"/night/"));
+    }
+}
+
+static void t_a_page_that_is_not_there_leads_to_the_first_one(ctest_t *test) {
+    blocks_kit *kit = link_page();
+    kit->ask.address = core_str_from_cstr("/nowhere");
+    CHECK_EQ_U64(test, blocks_kit_run(kit), PAGEBLOCKS_DONE);
+    CHECK(test, blocks_kit_says("There is no such page for you.") && blocks_kit_says("\"_back./\"") && blocks_kit_says("\"Back to Today\""));
+    kit->ask.address = core_str_from_cstr("/night/2025-02-30");
+    CHECK_EQ_U64(test, blocks_kit_run(kit), PAGEBLOCKS_DONE);
+    CHECK(test, blocks_kit_says("There is no such page for you.") && blocks_kit_says("\"_back./\""));
+    kit->ask.address = core_str_from_cstr("/");
+    kit->no_page = true;
+    CHECK_EQ_U64(test, blocks_kit_run(kit), PAGEBLOCKS_DONE);
+    CHECK(test, blocks_kit_says("There is no such page for you.") && !blocks_kit_says("\"_back"));
+}
+
+CTEST_SUITE("pageblocks_link", {"a_link_leads_to_the_page_of_its_thing", t_a_link_leads_to_the_page_of_its_thing},
+            {"a_link_to_a_closed_page_is_its_words", t_a_link_to_a_closed_page_is_its_words},
+            {"a_link_needs_a_page_with_one_value_and_an_open_class", t_a_link_needs_a_page_with_one_value_and_an_open_class},
+            {"a_page_that_closes_between_two_steps_is_no_link", t_a_page_that_closes_between_two_steps_is_no_link},
+            {"a_link_that_leads_nowhere_is_the_mark", t_a_link_that_leads_nowhere_is_the_mark},
+            {"a_page_that_is_not_there_leads_to_the_first_one", t_a_page_that_is_not_there_leads_to_the_first_one})

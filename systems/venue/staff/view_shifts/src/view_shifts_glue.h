@@ -20,6 +20,11 @@ typedef struct view_shifts_subject {
     view_shifts_scratch *scratch;
     core_str_t text;
     int64_t now_utc;
+    bool tells_running;
+    bool names_lost;
+    uint8_t reserved[6];
+    int32_t lost_from;
+    int32_t lost_to;
 } view_shifts_subject;
 
 typedef struct view_shifts_plan {
@@ -46,6 +51,14 @@ typedef struct view_shifts_span {
     uint8_t mine;
     uint8_t reserved;
 } view_shifts_span;
+
+typedef struct view_shifts_nights {
+    uint32_t person;
+    int32_t from_night;
+    int32_t to_night;
+    uint8_t earlier;
+    uint8_t reserved[3];
+} view_shifts_nights;
 
 typedef struct view_shifts_range {
     size_t offset;
@@ -109,7 +122,7 @@ shifts_event view_shifts_event_named(const view_shifts_subject *subject, const u
 size_t view_shifts_collect_upcoming(const view_shifts_subject *subject, uint32_t person);
 size_t view_shifts_walk(const view_shifts_subject *subject, const shifts_query *query, shifts_person_shift *out);
 int32_t view_shifts_night_of(const shifts_event *event);
-size_t view_shifts_collect_days(const view_shifts_subject *subject, uint32_t person, int32_t from_night, int32_t to_night);
+size_t view_shifts_collect_days(const view_shifts_subject *subject, const view_shifts_nights *nights);
 void view_shifts_put_person_list(rows *builder, const view_shifts_subject *subject, const view_shifts_span *span);
 void view_shifts_put_overlaps(rows *builder, const view_shifts_subject *subject, const shifts_event *event,
                               shifts_place place);

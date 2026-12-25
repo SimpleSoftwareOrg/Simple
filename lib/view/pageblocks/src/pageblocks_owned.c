@@ -121,7 +121,7 @@ static void owned_notes(pageblocks *look, blockpage_page *page) {
 static void owned_source_words(pageblocks *look, pageblocks_block *block, uint32_t first) {
     core_buf_t *out = &look->said_text;
     if (block->words == NULL || block->bound == NULL || block->bound->part == NULL) return;
-    uint32_t count = pageblocks_shown(block->bound);
+    uint32_t count = pageblocks_shown(block->bound->part);
     for (uint32_t place = 0; place < count; place++) {
         pageblocks_words *words = &look->block_words[first + place];
         *words = block->words[place];

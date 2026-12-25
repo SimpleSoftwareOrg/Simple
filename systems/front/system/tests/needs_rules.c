@@ -60,11 +60,28 @@ static bool action_declared(const needs_rules_tables *tables, const char *action
     return false;
 }
 
+static bool page_read(const needs_rules_tables *tables, const char *action) {
+    for (uint16_t index = 0; index < tables->page_read_count; index++) {
+        if (strcmp(tables->page_reads[index], action) == 0) return true;
+    }
+    return false;
+}
+
+static const char *page_read_broken(const needs_rules_tables *tables, const char **action) {
+    for (uint16_t index = 0; index < tables->page_read_count; index++) {
+        *action = tables->page_reads[index];
+        if (action_declared(tables, *action)) return "a read of pages only is an action too";
+        const char *fault = action_broken(tables, *action);
+        if (fault != NULL) return fault;
+    }
+    return NULL;
+}
+
 static const char *undeclared_need(const needs_rules_tables *tables, const char **action) {
     for (size_t part = 0; part < tables->needs->part_count; part++) {
         for (size_t row = 0; row < tables->needs->part_counts[part]; row++) {
             *action = tables->needs->parts[part][row].action;
-            if (!action_declared(tables, *action)) return "a need belongs to no action";
+            if (!action_declared(tables, *action) && !page_read(tables, *action)) return "a need belongs to no action";
         }
     }
     return NULL;
@@ -74,7 +91,7 @@ static const char *undeclared_why(const needs_rules_tables *tables, const char *
     for (size_t part = 0; part < tables->whys->part_count; part++) {
         for (size_t row = 0; row < tables->whys->part_counts[part]; row++) {
             *action = tables->whys->parts[part][row].action;
-            if (!action_declared(tables, *action)) return "a reason belongs to no action";
+            if (!action_declared(tables, *action) && !page_read(tables, *action)) return "a reason belongs to no action";
         }
     }
     return NULL;
@@ -88,6 +105,7 @@ const char *needs_rules_broken(const needs_rules_tables *tables, const char **ac
         *action = name;
         if (fault != NULL) return fault;
     }
-    const char *fault = undeclared_need(tables, action);
+    const char *fault = page_read_broken(tables, action);
+    if (fault == NULL) fault = undeclared_need(tables, action);
     return fault != NULL ? fault : undeclared_why(tables, action);
 }

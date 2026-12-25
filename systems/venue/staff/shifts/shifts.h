@@ -19,6 +19,7 @@ enum {
     SHIFTS_PER_EVENT = 16,
     SHIFTS_EVENTS_CAP = 704,
     SHIFTS_NOTES_CAP = 512,
+    SHIFTS_TIMES_CAP = 512,
     SHIFTS_NAME_BYTES = 24,
     SHIFTS_NOTE_BYTES = 52,
     SHIFTS_RANGE_CAP = 64,
@@ -27,7 +28,7 @@ enum {
     SHIFTS_NO_PAY = -1,
     SHIFTS_FREEZE_LOOKBACK_S = 31 * 86400,
     SHIFTS_FREEZE_PER_TICK = 2,
-    SHIFTS_ROSTER_BYTES = 252952,
+    SHIFTS_ROSTER_BYTES = 273432,
     SHIFTS_NOT_FOUND = 0xFFFF
 };
 
@@ -36,6 +37,10 @@ enum { SHIFTS_FROM_DEFAULTS = 0, SHIFTS_ADDED = 1, SHIFTS_KEPT = 2 };
 enum { SHIFTS_STATE_PLANNED = 1, SHIFTS_STATE_STARTED = 2, SHIFTS_STATE_ORPHAN = 3 };
 
 enum { SHIFTS_ENTRY_FREE = 0, SHIFTS_ENTRY_OPEN = 1, SHIFTS_ENTRY_FROZEN = 2 };
+
+enum { SHIFTS_TIME_FREE = 0, SHIFTS_TIME_LISTED = 1, SHIFTS_TIME_REMOVED = 2 };
+
+enum { SHIFTS_NIGHT_UNKNOWN = 0, SHIFTS_NIGHT_KNOWN = 1, SHIFTS_NIGHT_OVER = 2 };
 
 typedef struct shifts_position {
     uint8_t number;
@@ -77,7 +82,8 @@ typedef struct shifts_entry {
     int64_t end_utc;
     uint8_t state;
     uint8_t n_rows;
-    uint8_t reserved[6];
+    uint8_t night_over;
+    uint8_t reserved[5];
     shifts_row row[SHIFTS_PER_EVENT];
 } shifts_entry;
 
@@ -89,11 +95,20 @@ typedef struct shifts_note {
     char text[SHIFTS_NOTE_BYTES];
 } shifts_note;
 
+typedef struct shifts_time {
+    uint8_t identity[STAFF_ID_BYTES];
+    int64_t start_utc;
+    int64_t end_utc;
+    uint8_t state;
+    uint8_t reserved[7];
+} shifts_time;
+
 typedef struct shifts_roster {
     shifts_position position[SHIFTS_POSITIONS_CAP];
     shifts_series series[SHIFTS_SERIES_CAP];
     shifts_entry event[SHIFTS_EVENTS_CAP];
     shifts_note note[SHIFTS_NOTES_CAP];
+    shifts_time time[SHIFTS_TIMES_CAP];
     uint32_t n_events;
     uint32_t n_series;
     uint32_t n_notes;
@@ -119,7 +134,9 @@ _Static_assert(sizeof(shifts_entry) == 296, "an event entry is 296 bytes");
 _Static_assert(offsetof(shifts_entry, row) == 40, "shifts_entry has no implicit padding");
 _Static_assert(sizeof(shifts_note) == 72, "a note is 72 bytes");
 _Static_assert(offsetof(shifts_note, text) == 20, "shifts_note has no implicit padding");
-_Static_assert(sizeof(shifts_roster) == SHIFTS_ROSTER_BYTES, "the roster selector is 252,952 bytes");
+_Static_assert(sizeof(shifts_time) == 40, "the times of an event are 40 bytes");
+_Static_assert(SHIFTS_TIMES_CAP == VENUE_CALENDAR_EVENTS_CAP, "every event of the calendar has a place");
+_Static_assert(sizeof(shifts_roster) == SHIFTS_ROSTER_BYTES, "the roster selector is 273,432 bytes");
 _Static_assert(sizeof(shifts_state) == sizeof(shifts_roster), "one selector, one state");
 _Static_assert(SHIFTS_LINES_CAP == STAFF_LINES_MAX, "the lines of a set are the catalog's");
 _Static_assert(SHIFTS_NOTE_BYTES == STAFF_NOTE_MAX, "a note is the catalog's length");
@@ -198,7 +215,7 @@ typedef struct shifts_place {
 } shifts_place;
 
 extern const ev_module shifts_module;
-enum { SHIFTS_BIND_EVENT_SET = 0, SHIFTS_BIND_EVENT_SERIES_SET = 1 };
+enum { SHIFTS_BIND_EVENT_SET = 0, SHIFTS_BIND_EVENT_SERIES_SET = 1, SHIFTS_BIND_EVENT_REMOVED = 2 };
 
 extern const clockwake_probe shifts_clock_probe;
 
@@ -212,6 +229,7 @@ size_t shifts_default_series(const shifts_roster *roster, const shifts_series **
 
 bool shifts_event_of(const shifts_reader *reader, const uint8_t identity[STAFF_ID_BYTES], shifts_event *out);
 size_t shifts_events_between(const shifts_reader *reader, const venue_calendar_span *span, shifts_event *out, size_t cap);
+uint8_t shifts_last_times(const shifts_roster *roster, const uint8_t identity[STAFF_ID_BYTES], venue_calendar_span *out);
 size_t shifts_orphans(const shifts_reader *reader, shifts_event *out, size_t cap);
 size_t shifts_view(const shifts_roster *roster, const shifts_event *event, shifts_shift *out, size_t cap);
 size_t shifts_of_person(const shifts_reader *reader, const shifts_query *query, shifts_person_shift *out, size_t cap);

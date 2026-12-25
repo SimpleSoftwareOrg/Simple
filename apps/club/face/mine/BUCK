@@ -1,0 +1,24 @@
+load("@gate//rules:c.bzl", "c_library", "c_test")
+
+c_library(
+    name = "mine",
+    srcs = ["src/mine.c"],
+    headers = ["mine.h"],
+    deps = [
+        "//lib/base/core:core",
+        "//systems/venue/staff/view_shifts:view_shifts",
+    ],
+    exported_deps = ["//lib/view/rows:rows"],
+    visibility = ["PUBLIC"],
+)
+
+c_test(
+    name = "mine_test",
+    srcs = ["tests/mine_test.c"],
+    deps = [
+        ":mine",
+        "//lib/base/core:core",
+        "//lib/fmt/jw:jw",
+        "//systems/venue/staff/view_shifts:view_shifts",
+    ],
+)

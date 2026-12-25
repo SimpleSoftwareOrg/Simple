@@ -6,13 +6,14 @@ bool posting_lines_text_is_kept(uint8_t post_state) {
 
 void posting_view_put_no_step(posting_view_buf *buf, const char *label, const char *note, const char *end) {
     if (note == NULL) return;
-    posting_view_buf_cstr(buf, label);
+    posting_view_buf_part(buf, POSTING_PART_DO, label);
     posting_view_buf_cstr(buf, note);
+    if (end != NULL && end[0] != '\0') posting_view_buf_part_end(buf);
     posting_view_buf_cstr(buf, end);
 }
 
 void posting_lines_put_text(posting_view_buf *buf, const char *label, core_str_t value) {
-    posting_view_buf_cstr(buf, label);
+    posting_view_buf_part(buf, POSTING_PART_OTHER, label);
     posting_view_buf_plain(buf, value.ptr, value.len);
 }
 

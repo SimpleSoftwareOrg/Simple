@@ -19,7 +19,14 @@ typedef enum posting_part {
     POSTING_PART_PROPOSED = 5,
     POSTING_PART_CHANNEL = 6,
     POSTING_PART_OTHER = 7,
-    POSTING_PARTS = 8
+    POSTING_PART_STATE = 8,
+    POSTING_PART_HASH = 9,
+    POSTING_PART_BUTTON = 10,
+    POSTING_PART_PLACE = 11,
+    POSTING_PART_AFTER = 12,
+    POSTING_PART_WRITTEN = 13,
+    POSTING_PART_ONLINE = 14,
+    POSTING_PARTS = 15
 } posting_part;
 
 typedef struct posting_part_span {
@@ -29,10 +36,12 @@ typedef struct posting_part_span {
 
 typedef struct posting_parts {
     posting_part_span spans[POSTING_PARTS];
+    uint32_t twice;
     uint8_t open;
-    uint8_t twice;
-    uint8_t reserved[6];
+    uint8_t reserved[3];
 } posting_parts;
+
+_Static_assert(sizeof(posting_parts) == 128, "posting_parts is 128 bytes");
 
 typedef struct posting_view_buf {
     char *data;

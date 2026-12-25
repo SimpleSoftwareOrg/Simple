@@ -4,7 +4,7 @@
 #include "lib/view/pageblocks/pageblocks.h"
 
 enum { BLOCKS_LOANS = 0, BLOCKS_DAYS, BLOCKS_DUTY, BLOCKS_CASE, BLOCKS_READS };
-enum { PART_NEXT = 0, PART_LOANS, PART_TEAM, PART_ALL, PART_CASE, PART_NIGHT, PART_WIDE, PART_SET, PART_GIVEN, PART_LINKS, PART_COUNT };
+enum { PART_NEXT = 0, PART_LOANS, PART_TEAM, PART_ALL, PART_CASE, PART_NIGHT, PART_WIDE, PART_GO, PART_BOTH, PART_SET, PART_GIVEN, PART_LINKS, PART_COUNT };
 enum { BLOCKS_SHELVES = 1, BLOCKS_MONEY = 2, BLOCKS_READERS = 3, BLOCKS_AREAS = 3 };
 enum { BLOCKS_STEPS_MAX = 200, BLOCKS_ASKED_BYTES = 128, BLOCKS_CLASS_ROWS = 9, BLOCKS_WAIT_MS = 10 };
 
@@ -12,6 +12,7 @@ typedef struct blocks_kit_read {
     const char *title;
     const char *hidden;
     const char *reader;
+    const char *leads;
     uint32_t reader_repeat;
     uint32_t count;
     uint32_t rest;
@@ -53,11 +54,14 @@ typedef struct blocks_kit {
     uint64_t wait_ms;
     uint32_t waits;
     bool nobody;
-    uint8_t reserved[3];
+    bool cut;
+    uint8_t reserved[2];
     uint32_t block_count;
     uint32_t steps;
     uint32_t most_calls;
     uint32_t opened;
+    uint32_t led;
+    const char *closed;
     uint32_t late_after;
     uint32_t arena_most;
     uint32_t arena;

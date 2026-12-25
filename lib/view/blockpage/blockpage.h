@@ -21,6 +21,9 @@ enum {
     BLOCKPAGE_BAR_SMALL = 3,
     BLOCKPAGE_SMALL_BELOW = 360,
     BLOCKPAGE_NARROW_BELOW = 600,
+    BLOCKPAGE_SIDE = 256,
+    BLOCKPAGE_ROOM_STEP = 40,
+    BLOCKPAGE_ROOM_MOST = 720,
     BLOCKPAGE_KEY = 8,
     BLOCKPAGE_TITLE_BYTES = 160,
     BLOCKPAGE_ADDRESS_BYTES = 200,
@@ -35,7 +38,9 @@ enum {
     BLOCKPAGE_SCRATCH_BYTES = 1048576,
     BLOCKPAGE_BODY_MEMBERS = 8,
     BLOCKPAGE_STAMP = 16,
-    BLOCKPAGE_COSTS = 9
+    BLOCKPAGE_COSTS = 9,
+    BLOCKPAGE_LIST_BYTES = 24,
+    BLOCKPAGE_SOURCE_BYTES = 15
 };
 
 typedef struct blockpage_block {
@@ -47,6 +52,7 @@ typedef struct blockpage_block {
     core_str_t line;
     core_str_t open;
     core_str_t missing;
+    uint64_t plain;
     uint32_t source_count;
     uint32_t ends_here;
     bool folded;
@@ -190,6 +196,7 @@ typedef struct blockpage {
 bool blockpage_open(blockpage *build, const blockpage_page *page);
 bool blockpage_put(blockpage *build, uint32_t index, const blockpage_block *block, core_arena_t *scratch);
 bool blockpage_finished(blockpage *build, const blockpage_body *body, core_arena_t *scratch);
+void blockpage_list_name(core_buf_t *out, core_str_t key, core_str_t source, bool first);
 void blockpage_clean(core_buf_t *out, core_str_t words, size_t most);
 blockpage_end blockpage_close(blockpage *build, core_buf_t *lines, core_arena_t *scratch);
 

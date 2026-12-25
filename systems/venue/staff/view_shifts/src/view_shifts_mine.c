@@ -6,7 +6,7 @@
 #include "lib/fmt/eutime/eutime.h"
 #include "systems/venue/staff/view_shifts/src/view_shifts_glue.h"
 
-enum { MINE_TEXT_BYTES = 128, MINE_COLUMNS = 14, MINE_LISTS = 1 };
+enum { MINE_TEXT_BYTES = 128, MINE_DAY_BYTES = 48, MINE_COLUMNS = 14, MINE_LISTS = 1 };
 enum { MINE_DAY_SECONDS = 86400, MINE_MINUTE_SECONDS = 60 };
 
 static const rows_field view_shifts_mine_columns[MINE_COLUMNS] = {
@@ -33,7 +33,7 @@ static const rows_field view_shifts_mine_columns[MINE_COLUMNS] = {
     {.name = "overlap", .shape = VIEW_SHIFTS_SHAPE_MINE, .key = VIEW_SHIFTS_KEY_OVERLAP, .kind = ROWS_COLUMN_SWITCH,
      .label = "Overlap", .rank = ROWS_RANK_THING, .class = ROWS_CLASS_OPEN},
     {.name = "to", .shape = VIEW_SHIFTS_SHAPE_MINE, .key = VIEW_SHIFTS_KEY_TO, .kind = ROWS_COLUMN_LINK,
-     .label = "Open", .rank = ROWS_RANK_ALWAYS, .class = ROWS_CLASS_OPEN},
+     .label = "Open", .rank = ROWS_RANK_ALWAYS, .class = ROWS_CLASS_OPEN, .thing = "night"},
     {.name = "work_words", .shape = VIEW_SHIFTS_SHAPE_MINE, .key = VIEW_SHIFTS_KEY_WORK_WORDS, .kind = ROWS_COLUMN_WORDS,
      .label = "Your work", .rank = ROWS_RANK_THING, .class = ROWS_CLASS_OPEN},
     {.name = "text", .shape = VIEW_SHIFTS_SHAPE_MINE_NOTE, .key = VIEW_SHIFTS_KEY_NOTE_TEXT, .kind = ROWS_COLUMN_WORDS,
@@ -74,19 +74,36 @@ static void view_shifts_data_title(rows *builder, const shifts_event *event) {
     view_shifts_data(builder, VIEW_SHIFTS_KEY_TITLE, &title);
 }
 
-static void view_shifts_data_day(rows *builder, const view_shifts_subject *subject, const shifts_event *event) {
-    char place[MINE_TEXT_BYTES];
+static bool view_shifts_runs_since_before(const view_shifts_subject *subject, const shifts_person_shift *item) {
+    if (!subject->tells_running || item->shift.start_utc > subject->now_utc || item->shift.end_utc <= subject->now_utc) return false;
+    return view_shifts_night_of(&item->event) < words_shown_day(subject->now_utc, VENUE_CALENDAR_UTC_OFFSET_S);
+}
+
+static void view_shifts_put_running(core_buf_t *words, const shifts_shift *shift) {
+    char clock[WORDS_CLOCK_BYTES];
+    size_t length = words_clock_text(shift->end_utc, VENUE_CALENDAR_UTC_OFFSET_S, clock, sizeof clock);
+    core_buf_put_str(words, core_str_from_cstr("Still running, until "));
+    core_buf_put_str(words, (core_str_t){clock, length});
+}
+
+static void view_shifts_put_day(core_buf_t *words, const view_shifts_subject *subject, const shifts_event *event) {
     char day[WORDS_DAY_BYTES];
-    core_buf_t words;
     words_span span = {.start_utc = event->start_utc, .end_utc = event->end_utc};
     int32_t first = words_shown_day(span.start_utc, VENUE_CALENDAR_UTC_OFFSET_S);
     const char *near = words_near_span(span, subject->now_utc, VENUE_CALENDAR_UTC_OFFSET_S);
-    (void)core_buf_init(&words, place, sizeof place);
     if (near != NULL) {
-        core_buf_put_str(&words, core_str_from_cstr(near));
-        core_buf_put_str(&words, core_str_from_cstr(", "));
+        core_buf_put_str(words, core_str_from_cstr(near));
+        core_buf_put_str(words, core_str_from_cstr(", "));
     }
-    core_buf_put_str(&words, (core_str_t){day, words_day_text(first, day, sizeof day)});
+    core_buf_put_str(words, (core_str_t){day, words_day_text(first, day, sizeof day)});
+}
+
+static void view_shifts_data_day(rows *builder, const view_shifts_subject *subject, const shifts_person_shift *item) {
+    char place[MINE_DAY_BYTES];
+    core_buf_t words;
+    (void)core_buf_init(&words, place, sizeof place);
+    if (view_shifts_runs_since_before(subject, item)) view_shifts_put_running(&words, &item->shift);
+    else view_shifts_put_day(&words, subject, &item->event);
     view_shifts_data(builder, VIEW_SHIFTS_KEY_DAY_WORDS, &words);
 }
 
@@ -101,13 +118,18 @@ static void view_shifts_data_time(rows *builder, const shifts_shift *shift) {
     view_shifts_data(builder, VIEW_SHIFTS_KEY_TIME_WORDS, &words);
 }
 
+static bool view_shifts_lost_night(const view_shifts_subject *subject, const shifts_event *event) {
+    return subject->names_lost && event->state == SHIFTS_STATE_ORPHAN && event->start_utc > 0;
+}
+
 static void view_shifts_data_when(rows *builder, const view_shifts_subject *subject, const shifts_person_shift *item) {
     if (item->event.state == SHIFTS_STATE_ORPHAN) {
-        rows_text_data(builder, VIEW_SHIFTS_KEY_DAY_WORDS, core_str_from_cstr("(no date)"));
+        if (view_shifts_lost_night(subject, &item->event)) view_shifts_data_day(builder, subject, item);
+        else rows_text_data(builder, VIEW_SHIFTS_KEY_DAY_WORDS, core_str_from_cstr("(no date)"));
         rows_text_data(builder, VIEW_SHIFTS_KEY_TIME_WORDS, core_str_from_cstr("no times"));
         return;
     }
-    view_shifts_data_day(builder, subject, &item->event);
+    view_shifts_data_day(builder, subject, item);
     view_shifts_data_time(builder, &item->shift);
 }
 
@@ -140,15 +162,17 @@ static void view_shifts_data_identity(rows *builder, const shifts_person_shift *
 }
 
 static void view_shifts_data_minutes(rows *builder, uint8_t key, int64_t utc) {
-    int64_t local = utc + eutime_offset_s(utc, VENUE_CALENDAR_UTC_OFFSET_S);
+    int64_t local = utc % MINE_DAY_SECONDS + eutime_offset_s(utc, VENUE_CALENDAR_UTC_OFFSET_S);
     int64_t second = (local % MINE_DAY_SECONDS + MINE_DAY_SECONDS) % MINE_DAY_SECONDS;
     rows_unsigned_data(builder, key, (uint64_t)second / MINE_MINUTE_SECONDS);
 }
 
-static void view_shifts_data_clocks(rows *builder, const shifts_person_shift *item) {
+static void view_shifts_data_clocks(rows *builder, const view_shifts_subject *subject, const shifts_person_shift *item) {
     int32_t night = view_shifts_night_of(&item->event);
-    if (item->event.state == SHIFTS_STATE_ORPHAN) return;
+    bool lost = item->event.state == SHIFTS_STATE_ORPHAN;
+    if (lost && !view_shifts_lost_night(subject, &item->event)) return;
     rows_unsigned_data(builder, VIEW_SHIFTS_KEY_NIGHT, night < 0 ? 0u : (uint64_t)night);
+    if (lost) return;
     view_shifts_data_minutes(builder, VIEW_SHIFTS_KEY_START, item->shift.start_utc);
     view_shifts_data_minutes(builder, VIEW_SHIFTS_KEY_END, item->shift.end_utc);
 }
@@ -178,16 +202,16 @@ static bool view_shifts_same_shift(const shifts_person_shift *left, const shifts
     return memcmp(left->event.identity, right->event.identity, STAFF_ID_BYTES) == 0;
 }
 
-static bool view_shifts_overlapping(const view_shifts_subject *subject, const view_shifts_overlaps *overlaps,
-                                    const shifts_person_shift *item) {
-    if (item->event.state == SHIFTS_STATE_ORPHAN) return false;
+static const shifts_person_shift *view_shifts_overlapping(const view_shifts_subject *subject, const view_shifts_overlaps *overlaps,
+                                                          const shifts_person_shift *item) {
+    if (item->event.state == SHIFTS_STATE_ORPHAN) return NULL;
     for (uint32_t index = 0; index < overlaps->count && index < VIEW_SHIFTS_MINE_CAP; index++) {
         const shifts_person_shift *other = &overlaps->others[index];
-        if (other->shift.start_utc >= item->shift.end_utc) return false;
+        if (other->shift.start_utc >= item->shift.end_utc) return NULL;
         subject->scratch->compared++;
-        if (other->shift.end_utc > item->shift.start_utc && !view_shifts_same_shift(other, item)) return true;
+        if (other->shift.end_utc > item->shift.start_utc && !view_shifts_same_shift(other, item)) return other;
     }
-    return false;
+    return NULL;
 }
 
 static void view_shifts_data_link(rows *builder, const shifts_event *event) {
@@ -230,17 +254,42 @@ static void view_shifts_data_note(rows *builder, const char *words) {
     rows_text_data(builder, VIEW_SHIFTS_KEY_NOTE_TEXT, core_str_from_cstr(words));
 }
 
-static void view_shifts_data_notes(rows *builder, const char *state, bool overlap) {
+static core_str_t view_shifts_other_name(const shifts_person_shift *item, const shifts_person_shift *other) {
+    if (memcmp(other->event.identity, item->event.identity, STAFF_ID_BYTES) == 0 || other->event.calendar == NULL) return (core_str_t){0};
+    return view_shifts_padded(other->event.calendar->name, sizeof other->event.calendar->name);
+}
+
+static void view_shifts_data_overlap(rows *builder, const shifts_person_shift *item, const shifts_person_shift *other) {
+    char place[MINE_TEXT_BYTES];
+    char clock[WORDS_CLOCK_BYTES];
+    core_buf_t words;
+    bool earlier = other->shift.start_utc <= item->shift.start_utc;
+    int64_t moment = earlier ? other->shift.end_utc : other->shift.start_utc;
+    core_str_t name = view_shifts_other_name(item, other);
+    if (name.len == 0) {
+        view_shifts_data_note(builder, "This shift overlaps another one of yours.");
+        return;
+    }
+    (void)core_buf_init(&words, place, sizeof place);
+    core_buf_put_str(&words, core_str_from_cstr("Overlaps "));
+    core_buf_put_str(&words, name);
+    core_buf_put_str(&words, core_str_from_cstr(earlier ? ", until " : ", from "));
+    core_buf_put_str(&words, (core_str_t){clock, words_clock_text(moment, VENUE_CALENDAR_UTC_OFFSET_S, clock, sizeof clock)});
+    core_buf_put_char(&words, '.');
+    rows_begin(builder, VIEW_SHIFTS_SHAPE_MINE_NOTE);
+    view_shifts_data(builder, VIEW_SHIFTS_KEY_NOTE_TEXT, &words);
+}
+
+static void view_shifts_data_notes(rows *builder, const char *state) {
     if (state[0] == 'c') view_shifts_data_note(builder, "This event is cancelled.");
     if (state[0] == 'g') view_shifts_data_note(builder, "This event is no longer in the calendar. Ask who plans the shifts.");
-    if (overlap) view_shifts_data_note(builder, "This shift overlaps another one of yours.");
 }
 
 static void view_shifts_put_mine_row(rows *builder, const view_shifts_subject *subject, const shifts_person_shift *item,
                                      const view_shifts_overlaps *overlaps) {
     char uuid[WORDS_UUID_BYTES];
     const char *state = view_shifts_state_word(&item->event);
-    bool overlap = overlaps != NULL && view_shifts_overlapping(subject, overlaps, item);
+    const shifts_person_shift *other = overlaps == NULL ? NULL : view_shifts_overlapping(subject, overlaps, item);
     rows_begin(builder, VIEW_SHIFTS_SHAPE_MINE);
     size_t length = words_uuid_text(item->event.identity, uuid, sizeof uuid);
     rows_text_data(builder, VIEW_SHIFTS_KEY_EVENT, (core_str_t){uuid, length});
@@ -248,20 +297,20 @@ static void view_shifts_put_mine_row(rows *builder, const view_shifts_subject *s
     view_shifts_data_when(builder, subject, item);
     view_shifts_data_position(builder, subject, item->shift.position);
     view_shifts_data_identity(builder, item);
-    view_shifts_data_clocks(builder, item);
+    view_shifts_data_clocks(builder, subject, item);
     rows_text_data(builder, VIEW_SHIFTS_KEY_STATE, core_str_from_cstr(state));
-    if (overlaps != NULL) rows_unsigned_data(builder, VIEW_SHIFTS_KEY_OVERLAP, overlap ? 1u : 0u);
+    if (overlaps != NULL) rows_unsigned_data(builder, VIEW_SHIFTS_KEY_OVERLAP, other != NULL ? 1u : 0u);
     view_shifts_data_link(builder, &item->event);
     view_shifts_data_work(builder, subject, item);
-    view_shifts_data_notes(builder, state, overlap);
+    view_shifts_data_notes(builder, state);
+    if (other != NULL) view_shifts_data_overlap(builder, item, other);
 }
 
 typedef struct view_shifts_mine_asked {
     const view_shifts_subject *subject;
-    uint32_t person;
+    view_shifts_nights nights;
     uint32_t rows;
-    int32_t from_night;
-    int32_t to_night;
+    uint8_t reserved[4];
     view_shifts_overlaps *overlaps;
 } view_shifts_mine_asked;
 
@@ -270,9 +319,9 @@ static void view_shifts_fill_mine_rows(rows *builder, const void *asked_rows) {
     view_shifts_scratch *scratch = asked->subject->scratch;
     scratch->walks = 0;
     scratch->compared = 0;
-    bool upcoming = asked->from_night == 0 && asked->to_night == 0;
-    size_t found = upcoming ? view_shifts_collect_upcoming(asked->subject, asked->person)
-                            : view_shifts_collect_days(asked->subject, asked->person, asked->from_night, asked->to_night);
+    bool upcoming = asked->nights.from_night == 0 && asked->nights.to_night == 0;
+    size_t found = upcoming ? view_shifts_collect_upcoming(asked->subject, asked->nights.person)
+                            : view_shifts_collect_days(asked->subject, &asked->nights);
     size_t total = found + scratch->second;
     size_t kept = total < VIEW_SHIFTS_MINE_CAP ? total : VIEW_SHIFTS_MINE_CAP;
     size_t shown = kept < asked->rows ? kept : asked->rows;
@@ -283,13 +332,22 @@ static void view_shifts_fill_mine_rows(rows *builder, const void *asked_rows) {
     rows_rest(builder, VIEW_SHIFTS_SHAPE_MINE, total - shown);
 }
 
+static void view_shifts_name_lost(view_shifts_subject *subject, const view_shifts_mine_read *read) {
+    int32_t shown = words_shown_day(read->now_utc, VENUE_CALENDAR_UTC_OFFSET_S);
+    bool upcoming = read->from_night == 0 && read->to_night == 0;
+    bool from_tonight = upcoming || read->earlier != VIEW_SHIFTS_EARLIER_NONE || read->from_night < shown;
+    subject->names_lost = read->names_lost;
+    subject->lost_from = from_tonight ? shown : read->from_night;
+    subject->lost_to = upcoming ? INT32_MAX : read->to_night;
+}
+
 static bool view_shifts_nights_sound(int32_t from_night, int32_t to_night) {
     if (from_night < 0 || from_night > to_night || to_night > VIEW_SHIFTS_NIGHT_MAX) return false;
     return to_night - from_night < VIEW_SHIFTS_MINE_NIGHTS;
 }
 
 static bool view_shifts_read_whole(const view_shifts_mine_read *read) {
-    if (read == NULL || read->person == 0u || read->rows == 0u) return false;
+    if (read == NULL || read->person == 0u || read->rows == 0u || read->earlier > VIEW_SHIFTS_EARLIER_UNTOLD) return false;
     if (!view_shifts_nights_sound(read->from_night, read->to_night)) return false;
     return read->roster != NULL && read->calendar != NULL && read->people != NULL && read->scratch != NULL;
 }
@@ -298,10 +356,12 @@ bool view_shifts_mine_collect(const view_shifts_mine_read *read, unsigned char *
     if (bytes != NULL) *bytes = 0;
     if (!view_shifts_read_whole(read)) return false;
     view_shifts_subject subject = {.roster = read->roster, .calendar = read->calendar, .people = read->people,
-                                   .scratch = read->scratch, .now_utc = read->now_utc};
-    view_shifts_mine_asked asked = {.subject = &subject, .person = read->person, .rows = read->rows,
-                                    .from_night = read->from_night, .to_night = read->to_night,
-                                    .overlaps = read->overlaps};
+                                   .scratch = read->scratch, .now_utc = read->now_utc,
+                                   .tells_running = read->earlier != VIEW_SHIFTS_EARLIER_NONE};
+    view_shifts_name_lost(&subject, read);
+    view_shifts_mine_asked asked = {.subject = &subject, .rows = read->rows, .overlaps = read->overlaps,
+                                    .nights = {.person = read->person, .from_night = read->from_night, .to_night = read->to_night,
+                                               .earlier = read->earlier}};
     rows_reply reply = {.fill = view_shifts_fill_mine_rows, .subject = &asked};
     return rows_collect(&reply, place, capacity, bytes);
 }

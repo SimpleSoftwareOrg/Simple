@@ -10,12 +10,14 @@
 
 enum {
     SIMPROC_ENDS = 2,
+    SIMPROC_STDIN_FD = 0,
     SIMPROC_STDOUT_FD = 1,
     SIMPROC_STDERR_FD = 2,
     SIMPROC_INIT_PID = 1,
     SIMPROC_SECOND_MS = 1000,
     SIMPROC_STATUS_MASK = 0xff,
-    SIMPROC_STATUS_SHIFT = 8
+    SIMPROC_STATUS_SHIFT = 8,
+    SIMPROC_SMALL_BYTES = 4096
 };
 
 uint64_t simproc_now(const simproc *world);
@@ -30,6 +32,8 @@ int32_t simproc_program_find(const simproc *world, const char *path, const simpr
 simproc_fd *simproc_entry_of(simproc *world, int64_t descriptor);
 int32_t simproc_descriptor_new(simproc *world, uint32_t kind, int32_t pipe_index, int64_t pid);
 void simproc_orphan_signal(simproc *world, simproc_child *child, int32_t signal_number);
+void simproc_input_attach(simproc *world, int64_t old_fd);
+int64_t simproc_input_write(simproc *world, int32_t descriptor, const void *memory, size_t length);
 
 int64_t simproc_sys_getpid(void *ctx);
 int64_t simproc_sys_getppid(void *ctx);

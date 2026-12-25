@@ -13,7 +13,8 @@ static void posting_lines_fuzz_must(bool holds) {
 }
 
 static const char *const POSTING_LINES_FUZZ_LABELS[POSTING_PARTS] = {
-    " none=", " reason=", " action=", " do=", " pub_id=", " proposed=", " channel=", " rev="
+    " none=", " reason=", " action=", " do=", " pub_id=", " proposed=", " channel=", " rev=",
+    " state=", " hash=", " button=", " place=", " after=", " written=", " online="
 };
 
 static void posting_lines_fuzz_check_spans(const posting_view_buf *buf) {

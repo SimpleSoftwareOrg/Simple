@@ -64,10 +64,25 @@ static void night_join_index_events(night_ctx *ctx) {
     }
 }
 
+static bool night_join_shift_from_before(const night_ctx *ctx, const night_shift_meta *shift) {
+    int64_t shown = 0;
+    int64_t night = 0;
+    if (ctx->one_night || !night_read_parse_i64(ctx->cal_night, &shown)) return false;
+    return night_read_parse_i64(shift->night, &night) && night < shown;
+}
+
 static void night_join_classify_shift(night_ctx *ctx, uint32_t index, const night_shift_meta *shift) {
     ctx->shift_first_bits = night_join_with_bit(ctx->shift_first_bits, index);
+    if (!shift->has_night) {
+        if (ctx->one_night) return;
+        ctx->shift_undated_bits = night_join_with_bit(ctx->shift_undated_bits, index);
+        return;
+    }
+    if (shift->is_gone && night_join_shift_from_before(ctx, shift)) {
+        ctx->shift_running_bits = night_join_with_bit(ctx->shift_running_bits, index);
+    }
     if (night_join_shift_other_day(ctx, shift)) return;
-    if (!shift->has_night || shift->is_gone) {
+    if (shift->is_gone) {
         ctx->shift_missing_bits = night_join_with_bit(ctx->shift_missing_bits, index);
     } else if (!night_join_event_exists(ctx, shift->event)) {
         ctx->shift_orphan_bits = night_join_with_bit(ctx->shift_orphan_bits, index);
@@ -138,8 +153,24 @@ static void night_join_fill(rows *builder, const void *subject) {
     }
     night_emit_calm(builder, ctx);
     night_emit_troubles(builder, ctx);
+    night_emit_running(builder, ctx);
     night_emit_over(builder, ctx);
     night_emit_events(builder, ctx);
+    night_emit_ways(builder, ctx);
+}
+
+static void night_join_begin(night_ctx *ctx, const night_ask *ask) {
+    ctx->one_night = ask->one_night;
+    ctx->running = ask->running;
+    ctx->running_state = ask->running_state == NIGHT_NOT_ASKED ? NIGHT_NOT_ASKED : night_join_state_of(ask->running_state, ask->running);
+    night_join_open_sources(ctx, ask);
+}
+
+void night_fill(rows *builder, const night_ask *ask) {
+    night_ctx ctx = {0};
+    if (ask == NULL) return;
+    night_join_begin(&ctx, ask);
+    night_join_fill(builder, &ctx);
 }
 
 bool night_join_probed(const night_ask *ask, const night_target *target, const night_probe *probe) {
@@ -147,8 +178,7 @@ bool night_join_probed(const night_ask *ask, const night_target *target, const n
     rows_reply reply = {.fill = night_join_fill, .subject = &ctx};
     if (target != NULL && target->bytes != NULL) *target->bytes = 0;
     if (ask == NULL || target == NULL || target->place == NULL || target->bytes == NULL) return false;
-    ctx.one_night = ask->one_night;
-    night_join_open_sources(&ctx, ask);
+    night_join_begin(&ctx, ask);
     return rows_collect(&reply, target->place, target->capacity, target->bytes);
 }
 

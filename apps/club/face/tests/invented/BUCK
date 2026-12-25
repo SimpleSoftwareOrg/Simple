@@ -1,6 +1,12 @@
 load("@gate//rules:c.bzl", "c_embed", "c_library", "c_test")
 
-FAMILY_SOURCES = ["invented_calendar.c", "invented_shifts.c"]
+FAMILY_SOURCES = [
+    "invented_calendar.c",
+    "invented_shifts.c",
+    "invented_menu.c",
+    "invented_recipes.c",
+    "invented_knowhow.c",
+]
 
 c_library(
     name = "types",
@@ -36,20 +42,34 @@ c_library(
 c_library(
     name = "families",
     srcs = ["invented_families.c"] + FAMILY_SOURCES,
-    headers = ["invented_calendar.h", "invented_shifts.h"],
+    headers = [
+        "invented_calendar.h",
+        "invented_shifts.h",
+        "invented_menu.h",
+        "invented_recipes.h",
+        "invented_knowhow.h",
+    ],
     deps = [
         ":invented",
         ":invented_calendar_parts",
         "//lib/fmt/eutime:eutime",
+        "//lib/fmt/jutf8:jutf8",
         "//lib/rt/evcontract:evcontract",
         "//lib/rt/evdecl:evdecl",
         "//lib/view/words:words",
+        "//systems/house/knowhow/catalog:catalog",
+        "//systems/money/pos/catalog:catalog",
+        "//systems/trade/foreign:foreign",
+        "//systems/trade/recipes/catalog:catalog",
         "//systems/venue/calendar/catalog:catalog",
         "//systems/venue/people/catalog:catalog",
         "//systems/venue/staff/catalog:catalog",
     ],
     exported_deps = [
         ":types",
+        "//systems/house/knowhow/knowhow_keep:knowhow_keep",
+        "//systems/money/pos/items:items",
+        "//systems/trade/recipes/recipes_keep:recipes_keep",
         "//systems/venue/shared/venue_calendar:venue_calendar",
         "//systems/venue/shared/venue_calendar_content:venue_calendar_content",
         "//systems/venue/shared/venue_people:venue_people",
@@ -78,6 +98,55 @@ c_library(
         "//systems/venue/shared/venue_people:venue_people",
         "//systems/venue/staff/shifts:shifts",
         "//systems/venue/staff/view_shifts:view_shifts",
+    ],
+)
+
+c_library(
+    name = "invented_bar_kit",
+    srcs = ["tests/invented_bar_kit.c"],
+    headers = ["tests/invented_bar_kit.h"],
+    deps = [
+        "//lib/base/core:core",
+        "//lib/fmt/jdom:jdom",
+        "//lib/fmt/jw:jw",
+        "//lib/rt/evcontract:evcontract",
+        "//lib/rt/evdecl:evdecl",
+        "//systems/house/foreign:foreign",
+    ],
+    exported_deps = [
+        ":families",
+        "//lib/mod/call/catalog:catalog",
+        "//lib/view/rows:rows",
+        "//systems/house/knowhow/knowhow_ask:knowhow_ask",
+        "//systems/house/shared/house_roles:house_roles",
+        "//systems/money/pos/view_categories:view_categories",
+        "//systems/money/pos/view_products:view_products",
+        "//systems/trade/recipes/recipes_ask:recipes_ask",
+        "//systems/trade/recipes/recipes_sold:recipes_sold",
+    ],
+)
+
+c_test(
+    name = "invented_bar_test",
+    srcs = ["tests/invented_bar_test.c"],
+    deps = [
+        ":families",
+        ":invented",
+        ":invented_bar_kit",
+        "//lib/view/rows:rows",
+        "//systems/house/knowhow/knowhow_columns:knowhow_columns",
+    ],
+)
+
+c_test(
+    name = "invented_bar_states_test",
+    srcs = ["tests/invented_bar_states_test.c"],
+    deps = [
+        ":families",
+        ":invented",
+        ":invented_bar_kit",
+        "//lib/view/rows:rows",
+        "//systems/house/knowhow/knowhow_columns:knowhow_columns",
     ],
 )
 

@@ -1,0 +1,149 @@
+#include <stdio.h>
+#include <string.h>
+
+#include "apps/club/face/tests/face_day_kit.h"
+#include "apps/club/face/tests/invented/invented.h"
+#include "ctest/ctest.h"
+#include "lib/view/screenweight/screenweight.h"
+
+enum { TEST_ARENA_BYTES = 1048576, TEST_WORDS_BYTES = 4096, TEST_COLUMN_BYTES = 256, TEST_SAID_BYTES = 64, TEST_STEP = 5, TEST_KEPT_STEP = 64 };
+
+static const char *const test_blocks[] = {"tonight", "night_plan", "my_shifts", "coming", "links"};
+enum { TEST_BLOCKS = sizeof test_blocks / sizeof test_blocks[0] };
+static const char test_night[] =
+    "{\"night\":{\"none\":[],\"rows\":[{\"calm\":[{},{},{}],\"troubles\":[{},{},{}],"
+    "\"before\":[{\"before_mine\":[{}]},{\"before_mine\":[{}]},{\"before_mine\":[{}]}],\"ways\":[{}],\"events\":["
+    "{\"state_rows\":[{}],\"mine\":[{},{},{}],\"mine_notes\":[{},{},{}],\"tickets\":[{},{},{}],\"notes\":[{},{},{}]},"
+    "{\"state_rows\":[{}],\"mine\":[{},{},{}],\"mine_notes\":[{},{},{}],\"tickets\":[{},{},{}],\"notes\":[{},{},{}]},"
+    "{\"state_rows\":[{}],\"mine\":[{},{},{}],\"mine_notes\":[{},{},{}],\"tickets\":[{},{},{}],\"notes\":[{},{},{}]}"
+    "]}]}}";
+static const char *const test_three[TEST_BLOCKS] = {
+    test_night, test_night,
+    "{\"shifts\":{\"none\":[],\"rows\":[{\"open\":[{\"open_notes\":[{},{},{}]}],\"gone\":[]},"
+    "{\"open\":[{\"open_notes\":[{},{},{}]}],\"gone\":[]},{\"open\":[{\"open_notes\":[{},{},{}]}],\"gone\":[]}]}}",
+    "{\"nights\":{\"none\":[],\"rows\":[{},{},{}]}}", "{}"};
+
+static _Alignas(CORE_ARENA_MAX_ALIGN) unsigned char test_bytes[TEST_ARENA_BYTES];
+static core_arena_t test_arena;
+static screendoc test_doc;
+static char test_reasons[SCREENDOC_REASONS_BYTES];
+static char test_words[TEST_WORDS_BYTES];
+static char test_columns[TEST_COLUMN_BYTES];
+
+static const screendoc *test_checked(const char *block) {
+    const screenblock_drawn *drawn = face_day_kit_drawn(block);
+    core_buf_t reasons;
+    if (drawn == NULL || !core_arena_init(&test_arena, test_bytes, sizeof test_bytes)) return NULL;
+    memset(test_reasons, 0, sizeof test_reasons);
+    if (!core_buf_init(&reasons, test_reasons, sizeof test_reasons - 1)) return NULL;
+    screendoc_input input = {.text = core_str_from_cstr(drawn->document), .screen = core_str_from_cstr(drawn->name),
+                             .rules = &face_day_kit_documents, .arena = &test_arena};
+    return screendoc_check(&test_doc, &input, &reasons) ? &test_doc : NULL;
+}
+
+static const char *test_shown(const char *block, uint32_t place) {
+    const screendoc *doc = test_checked(block);
+    size_t used = 0;
+    memset(test_columns, 0, sizeof test_columns);
+    if (doc == NULL || place >= doc->source_count) return test_reasons;
+    const rows_table *table = doc->sources[place].read->table;
+    for (uint32_t index = 0; index < table->column_count && used < sizeof test_columns; index++) {
+        if (!screendoc_shows_column(&doc->sources[place], index)) continue;
+        used += (size_t)snprintf(test_columns + used, sizeof test_columns - used, "%s ", table->columns[index].name);
+    }
+    return test_columns;
+}
+
+static uint32_t test_rounded(size_t count, uint32_t step) {
+    return (uint32_t)((count + step - 1) / step * step & UINT16_MAX);
+}
+
+static void t_every_document_is_accepted_and_small(ctest_t *test) {
+    (void)face_day_kit_begin("links");
+    CHECK(test, screendoc_rules_sound(&face_day_kit_documents));
+    for (uint32_t index = 0; index < TEST_BLOCKS; index++) {
+        const screenblock_drawn *drawn = face_day_kit_drawn(test_blocks[index]);
+        const screendoc *doc = test_checked(test_blocks[index]);
+        CHECK_EQ_STR(test, test_reasons, "");
+        CHECK(test, doc != NULL && doc->part_count <= PAGEBLOCKS_DOCUMENT_PARTS);
+        CHECK(test, strlen(drawn->document) <= PAGEBLOCKS_DOCUMENT_BYTES);
+        CHECK_EQ_U64(test, screenblock_halves_check(face_day_kit_row(test_blocks[index]), drawn), SCREENBLOCK_SOUND);
+    }
+}
+
+static void t_the_weight_of_every_block_is_true(ctest_t *test) {
+    for (uint32_t index = 0; index < TEST_BLOCKS; index++) {
+        char said[TEST_SAID_BYTES];
+        char wanted[TEST_SAID_BYTES];
+        screenweight weight = {0};
+        const json_value_t *data = NULL;
+        const screenblock_weight *own = &face_day_kit_row(test_blocks[index])->weight;
+        const screendoc *doc = test_checked(test_blocks[index]);
+        CHECK(test, doc != NULL && json_parse(&test_arena, core_str_from_cstr(test_three[index]), NULL, &data, NULL) == JSON_OK);
+        const screendoc_feed feed = {.data = data, .rows = {3, 3, 3}};
+        for (uint32_t part = 0; doc != NULL && part < doc->part_count; part++) CHECK(test, screenweight_add(&weight, doc->parts[part].value));
+        (void)snprintf(wanted, sizeof wanted, "%u %u %u", test_rounded(test_doc.part_count, TEST_STEP), test_rounded(weight.kept, TEST_KEPT_STEP),
+                       test_rounded(screendoc_drawn(&test_doc, &feed), TEST_STEP));
+        (void)snprintf(said, sizeof said, "%u %u %u", own->parts, own->kept, own->drawn);
+        CHECK_EQ_STR(test, said, wanted);
+    }
+}
+
+static void t_my_shifts_shows_these_columns_and_no_other(ctest_t *test) {
+    CHECK_EQ_STR(test, test_shown("my_shifts", 0), "title day_words time_words position to text day_words time_words position text ");
+}
+
+static void t_a_night_shows_these_columns_and_no_other(ctest_t *test) {
+    CHECK_EQ_STR(test, test_shown("tonight", 0), "text text title time_words text title time_words line_up name price_words text text text to ");
+    CHECK_EQ_STR(test, test_shown("night_plan", 0),
+                 "text text title time_words line_up text title time_words line_up beginning dress name price_words text text text text ");
+}
+
+static void t_coming_shows_these_columns_and_no_other(ctest_t *test) {
+    CHECK_EQ_STR(test, test_shown("coming", 0), "title day_words state_words to ");
+}
+
+static core_str_t test_text(invented_words words, uint32_t number, uint32_t most) {
+    core_buf_t room;
+    memset(test_words, 0, sizeof test_words);
+    if (!core_buf_init(&room, test_words, sizeof test_words - 1)) return (core_str_t){0};
+    return words == INVENTED_HOSTILE ? invented_hostile(number, most, &room) : invented_sentence(words, most, &room);
+}
+
+static void t_long_and_hostile_words_stay_words(ctest_t *test) {
+    for (uint32_t number = 0; number <= INVENTED_HOSTILES; number++) {
+        invented_words words = number == 0 ? INVENTED_LONG : INVENTED_HOSTILE;
+        face_day_kit *kit = face_day_kit_begin("my_shifts");
+        kit->ask.wide = face_day_kit_widths[number % DAY_KIT_WIDTHS];
+        face_day_stage_call(STAGE_TOMORROW, test_text(words, number, VENUE_CALENDAR_TEXT));
+        face_day_stage_position(STAGE_BAR, test_text(words, number, SHIFTS_NAME_BYTES));
+        CHECK(test, face_day_kit_run(kit) && face_day_kit_bound(kit));
+        CHECK(test, face_day_kit_says("20:00 to 00:00"));
+        CHECK_EQ_U64(test, face_day_kit_count("\"componentId\":\"b1__shift\""), 1);
+        CHECK(test, !face_day_kit_says("could not be read"));
+    }
+}
+
+static void t_hostile_names_of_events_stay_words(ctest_t *test) {
+    static const char *const blocks[] = {"tonight", "night_plan", "coming"};
+    static const char *const lists[] = {"\"componentId\":\"b1__event\"", "\"componentId\":\"b1__event\"", "\"componentId\":\"b1__night\""};
+    for (uint32_t index = 0; index < 3 * (INVENTED_HOSTILES + 1); index++) {
+        uint32_t number = index / 3;
+        invented_words words = number == 0 ? INVENTED_LONG : INVENTED_HOSTILE;
+        face_day_kit *kit = face_day_kit_begin(blocks[index % 3]);
+        kit->ask.wide = face_day_kit_widths[number % DAY_KIT_WIDTHS];
+        face_day_stage_call(index % 3 == 2 ? STAGE_IN_A_WEEK : STAGE_TODAY, test_text(words, number, VENUE_CALENDAR_TEXT));
+        face_day_stage_position(STAGE_BAR, test_text(words, number, SHIFTS_NAME_BYTES));
+        CHECK(test, face_day_kit_run(kit) && face_day_kit_bound(kit));
+        CHECK(test, face_day_kit_says("22:00") && !face_day_kit_says("could not be read"));
+        CHECK_EQ_U64(test, face_day_kit_count(lists[index % 3]), 1);
+    }
+}
+
+CTEST_SUITE("face_day_blocks", {"every_document_is_accepted_and_small", t_every_document_is_accepted_and_small},
+            {"the_weight_of_every_block_is_true", t_the_weight_of_every_block_is_true},
+            {"my_shifts_shows_these_columns_and_no_other", t_my_shifts_shows_these_columns_and_no_other},
+            {"a_night_shows_these_columns_and_no_other", t_a_night_shows_these_columns_and_no_other},
+            {"coming_shows_these_columns_and_no_other", t_coming_shows_these_columns_and_no_other},
+            {"long_and_hostile_words_stay_words", t_long_and_hostile_words_stay_words},
+            {"hostile_names_of_events_stay_words", t_hostile_names_of_events_stay_words})

@@ -145,22 +145,25 @@ static bool is_rejected_change(const approval_words_post *post, const posting_co
 }
 
 static void say_online(posting_view_buf *buf, const approval_words_case *item) {
-    posting_view_buf_cstr(buf, "online: this post is live and stays online as it is.");
+    posting_view_buf_part_cstr(buf, POSTING_PART_ONLINE, "online: ", "this post is live and stays online as it is.");
     approval_words_online(buf, item);
-    posting_view_buf_raw(buf, "\n", 1u);
+    posting_lines_put_row_end(buf);
 }
 
 static void say_hidden(posting_view_buf *buf, const approval_words_post *post, const posting_content_approval *found) {
     if (!approval_words_hidden_online(post, found)) return;
-    posting_view_buf_cstr(buf, "hidden: ");
+    posting_view_buf_part(buf, POSTING_PART_ONLINE, "hidden: ");
     approval_words_hidden(buf, post);
-    posting_view_buf_cstr(buf, ".\n");
+    posting_view_buf_raw(buf, ".", 1u);
+    posting_lines_put_row_end(buf);
 }
 
 static bool say_rejected(posting_view_buf *buf, const approval_words_post *post, const posting_content_approval *found) {
     if (!is_rejected_change(post, found)) return false;
-    posting_view_buf_cstr(buf, "online: this post is live and stays online as it is. The new text was rejected and does not go out."
-                               " To take the post down, call withdraw.\n");
+    posting_view_buf_part_cstr(buf, POSTING_PART_ONLINE, "online: ",
+                               "this post is live and stays online as it is. The new text was rejected and does not go out."
+                               " To take the post down, call withdraw.");
+    posting_lines_put_row_end(buf);
     return true;
 }
 
@@ -174,10 +177,10 @@ static bool ended_with_its_event(const approval_words_post *post) {
 }
 
 static const char *why_it_goes(uint8_t withdrawn_for) {
-    if (withdrawn_for == EDITORIAL_FOLLOW_ALERT_PERSON) return "online: this post was withdrawn and its message is still online.";
-    if (withdrawn_for == EDITORIAL_FOLLOW_ALERT_CANCELLED) return "online: the event was cancelled, and the message of this post is still online.";
-    if (withdrawn_for == EDITORIAL_FOLLOW_ALERT_REMOVED) return "online: the event was removed, and the message of this post is still online.";
-    return "online: this post is to be taken down, and its message is still online.";
+    if (withdrawn_for == EDITORIAL_FOLLOW_ALERT_PERSON) return "this post was withdrawn and its message is still online.";
+    if (withdrawn_for == EDITORIAL_FOLLOW_ALERT_CANCELLED) return "the event was cancelled, and the message of this post is still online.";
+    if (withdrawn_for == EDITORIAL_FOLLOW_ALERT_REMOVED) return "the event was removed, and the message of this post is still online.";
+    return "this post is to be taken down, and its message is still online.";
 }
 
 static bool stays_by_itself(const approval_words_post *post, uint8_t why) {
@@ -197,7 +200,7 @@ static bool brings_it_back(const approval_words_post *post, const approval_words
 
 static bool say_withdrawn(posting_view_buf *buf, const approval_words_post *post, const approval_words_case *item) {
     if (stays_by_itself(post, item->why)) return false;
-    posting_view_buf_cstr(buf, why_it_goes(post->next.withdrawn_for));
+    posting_view_buf_part_cstr(buf, POSTING_PART_ONLINE, "online: ", why_it_goes(post->next.withdrawn_for));
     posting_view_buf_cstr(buf, " To end it, ");
     if (post->next.typed.len != 0u) posting_view_put_look_first(buf, post->next.typed, POSTING_LINES_LOOK_STEP);
     posting_view_buf_cstr(buf, "delete it there by hand, then call resolve as `alerts` says.");
@@ -207,8 +210,19 @@ static bool say_withdrawn(posting_view_buf *buf, const approval_words_post *post
         posting_view_buf_cstr(buf, " A new text does not go out: ");
         approval_words_put_why(buf, item);
     }
-    posting_view_buf_raw(buf, "\n", 1u);
+    posting_lines_put_row_end(buf);
     return true;
+}
+
+static void say_lead_and_body(posting_view_buf *buf, approval_words_case *item) {
+    if (strncmp(item->lead, "online: ", 8u) == 0) {
+        posting_view_buf_part(buf, POSTING_PART_ONLINE, "online: ");
+        item->lead += 8u;
+    } else {
+        posting_view_buf_part(buf, POSTING_PART_OTHER, "");
+    }
+    approval_words_say(buf, item);
+    posting_lines_put_row_end(buf);
 }
 
 static void say_state(posting_view_buf *buf, const approval_words_post *post, posting_content_approval *found) {
@@ -221,8 +235,7 @@ static void say_state(posting_view_buf *buf, const approval_words_post *post, po
     }
     if (item.why == POSTING_APPROVAL_OK) return;
     item.lead = lead_of(&item);
-    approval_words_say(buf, &item);
-    posting_view_buf_raw(buf, "\n", 1u);
+    say_lead_and_body(buf, &item);
 }
 
 static void put_place(posting_view_buf *buf, const approval_words_post *post, const posting_content_approval *found) {
@@ -230,36 +243,42 @@ static void put_place(posting_view_buf *buf, const approval_words_post *post, co
         approval_words_place_line(buf, post->content, found);
         return;
     }
+    posting_view_buf_part(buf, POSTING_PART_PLACE, "place: ");
     if (post->next.typed.len == 0) {
-        posting_view_buf_cstr(buf, "place: ");
         if (post->next.is_moved != 0) approval_words_moved(buf, &post->next);
         else approval_words_goes_to(buf, post->content, found);
         if (post->next.is_moved == 0) approval_words_beside(buf, &post->next);
-        posting_view_buf_raw(buf, "\n", 1u);
-        return;
+    } else {
+        posting_view_buf_cstr(buf, "Simple changes nothing in the post that is live; after the approval, ");
+        posting_view_put_look_first(buf, post->next.typed, POSTING_LINES_LOOK_STEP);
+        posting_view_buf_cstr(buf, "change it there by hand");
     }
-    posting_view_buf_cstr(buf, "place: Simple changes nothing in the post that is live; after the approval, ");
-    posting_view_put_look_first(buf, post->next.typed, POSTING_LINES_LOOK_STEP);
-    posting_view_buf_cstr(buf, "change it there by hand\n");
+    posting_lines_put_row_end(buf);
 }
 
 static bool may_still_go_out(const approval_words_post *post, const posting_content_approval *found) {
     return post->state == EDITORIAL_POST_DRAFT || found->approve_again != 0 || may_go_out(post);
 }
 
+static void put_sheet_body(posting_view_buf *buf, const approval_words_post *post,
+                           const posting_content_approval *found, core_str_t text) {
+    if (may_still_go_out(post, found)) text_signs_say_unseen(buf, text);
+    posting_view_buf_part(buf, POSTING_PART_BUTTON, "button: ");
+    approval_words_button(buf, &found->current);
+    posting_lines_put_row_end(buf);
+    if (!is_rejected_change(post, found)) put_place(buf, post, found);
+    approval_words_times(buf, post->content, post->event_id);
+}
+
 void approval_words_show(posting_view_buf *buf, const approval_words_post *post, core_str_t text) {
     posting_content_approval found;
-    posting_view_buf_cstr(buf, "content_hash: ");
+    posting_view_buf_part(buf, POSTING_PART_HASH, "content_hash: ");
     if (!look_up(post, &found) || !approval_words_put_hash(buf, post, &found)) {
-        posting_view_buf_cstr(buf, "none\n");
+        posting_view_buf_cstr(buf, "none");
+        posting_lines_put_row_end(buf);
     } else {
-        posting_view_buf_raw(buf, "\n", 1u);
-        if (may_still_go_out(post, &found)) text_signs_say_unseen(buf, text);
-        posting_view_buf_cstr(buf, "button: ");
-        approval_words_button(buf, &found.current);
-        posting_view_buf_raw(buf, "\n", 1u);
-        if (!is_rejected_change(post, &found)) put_place(buf, post, &found);
-        approval_words_times(buf, post->content, post->event_id);
+        posting_lines_put_row_end(buf);
+        put_sheet_body(buf, post, &found, text);
     }
     say_hidden(buf, post, &found);
     say_state(buf, post, &found);

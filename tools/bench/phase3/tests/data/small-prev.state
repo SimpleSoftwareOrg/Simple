@@ -5,7 +5,7 @@ state venue venue.money 9cf92f45a2974533
 state venue people.seed 31190090408f837a
 state venue people.owners 44b8aa4d28701168
 state venue reservations.book 44e1fa0bc26eb0c4
-state venue staff.roster 7fd9a9fca4d58536
+state venue staff.roster 3408ac0a4f05cfcb
 state venue staff.contracts f0ea54a506371621
 state venue staff.labourwatch_raises 354a2b79414645d7
 state venue feedback.book 54900a24a66300ed

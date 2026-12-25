@@ -20,6 +20,7 @@ void kit_begin(void);
 panels_row *kit_row(const char *name);
 kit_size *kit_size_of(const char *name);
 bool kit_can_take(const char *change);
+void kit_frame(const panels_frame *frame);
 void kit_table_ends_before(const char *name);
 a2ui_view_rc_t kit_show(const char *layout);
 const char *kit_sent(void);

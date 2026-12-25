@@ -72,9 +72,9 @@ void posting_view_say_proposed(posting_view_buf *buf, const posting_view_ctx *ct
     const posting_when_plan leaves = posting_view_plan_of(ctx->facts.rules, &after->leaves);
     const posting_when_plan plan = posting_view_proposal_of(ctx, entry);
     if (plan.kind != POSTING_WHEN_PLAN_NONE) {
-        posting_view_buf_cstr(buf, "proposed: ");
+        posting_view_buf_part(buf, POSTING_PART_PROPOSED, "proposed: ");
         posting_when_put_proposed(buf, &plan);
-        posting_view_buf_raw(buf, "\n", 1u);
+        posting_lines_put_row_end(buf);
     }
     approval_words_put_after(buf, &after->post.will, &leaves);
 }

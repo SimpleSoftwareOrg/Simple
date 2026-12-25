@@ -163,7 +163,9 @@ static void t_this_day_and_the_later_ones_come_apart(ctest_t *test) {
     upcoming_only(test, CALENDAR_VIEW_THIS_DAY, "Spring social", "Odd");
     upcoming_only(test, CALENDAR_VIEW_LATER_DAYS, "Odd", "Spring social");
     CHECK(test, upcoming_days(CALENDAR_VIEW_EVERY_DAY, 1) && upcoming_left_out() == 1);
-    CHECK(test, !upcoming_days(3, 1));
+    CHECK(test, upcoming_days(CALENDAR_VIEW_FROM_THIS_DAY, 1) && upcoming_left_out() == 1);
+    CHECK(test, strstr(upcoming_written(), "Spring social") != NULL);
+    CHECK(test, !upcoming_days(4, 1));
 }
 
 typedef struct upcoming_case {
@@ -447,7 +449,7 @@ static void t_a_question_that_is_not_whole_finds_no_row(ctest_t *test) {
     CHECK(test, calendar_view_upcoming_before(&read, second, &before) && before == 1);
     CHECK(test, !calendar_view_upcoming_before(&read, second, NULL));
     CHECK(test, !calendar_view_upcoming_before(NULL, second, &before) && before == 0);
-    read.days = 3;
+    read.days = CALENDAR_VIEW_FROM_THIS_DAY + 1;
     CHECK(test, !calendar_view_upcoming_before(&read, second, &before));
     read = (calendar_view_upcoming_read){.calendar = vb_staged(), .rows = PAGE_ROWS};
     CHECK(test, !calendar_view_upcoming_before(&read, second, &before));

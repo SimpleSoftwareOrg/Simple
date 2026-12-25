@@ -43,10 +43,16 @@ static const char *sbt_blocks_of(const char *page) {
     return core_buf_cstr(&text);
 }
 
+static bool sbt_value_is(size_t block, const char *key, const char *value) {
+    for (size_t index = 0; index < g_sbt_page.blocks[block].value_count; index++) {
+        const screenmerge_value *held = &g_sbt_page.blocks[block].values[index];
+        if (strcmp(held->setting->key, key) == 0) return core_str_eq(held->text, core_str_from_cstr(value));
+    }
+    return false;
+}
+
 static bool sbt_first_value_is(const char *page, const char *key, const char *value) {
-    if (!sbt_lay(sbt_page_named(page)) || g_sbt_page.blocks[0].value_count != 1) return false;
-    const screenmerge_value *held = &g_sbt_page.blocks[0].values[0];
-    return strcmp(held->setting->key, key) == 0 && core_str_eq(held->text, core_str_from_cstr(value));
+    return sbt_lay(sbt_page_named(page)) && sbt_value_is(0, key, value);
 }
 
 static bool sbt_normal(const char *sheet) {
@@ -80,6 +86,11 @@ static void t_a_page_of_its_own_shows_more_than_the_first_page(ctest_t *test) {
     CHECK(test, core_str_eq(g_sbt_page.blocks[2].values[0].text, core_str_from_cstr("5")));
 }
 
+static void t_only_the_page_with_tonight_begins_its_nights_after_it(ctest_t *test) {
+    CHECK(test, sbt_first_value_is("nights", "later", "0"));
+    CHECK(test, sbt_lay(sbt_page_named("tonight")) && sbt_value_is(2, "later", "1"));
+}
+
 static void t_no_page_has_more_than_twelve_blocks_and_twelve_reads(ctest_t *test) {
     for (size_t index = 0; index < screens_blocks.page_count; index++) {
         CHECK(test, sbt_lay(&screens_blocks.pages[index]));
@@ -102,7 +113,7 @@ static void t_every_block_is_sound_and_has_no_page_s_title(ctest_t *test) {
         CHECK_EQ_I64(test, screenblock_words_check(row), SCREENBLOCK_SOUND);
         CHECK(test, !sbt_title_of_a_page(row->title));
         CHECK(test, row->page_count > 0 && !row->quiet && row->need.kind == SCREENBLOCK_BASIC);
-        CHECK(test, row->self_titled == (strcmp(row->name, "tonight") == 0 || strcmp(row->name, "night_plan") == 0));
+        CHECK(test, !row->self_titled);
     }
 }
 
@@ -124,6 +135,7 @@ static void t_a_page_holds_what_the_renderer_holds(ctest_t *test) {
 CTEST_SUITE("screens_blocks", {"every_sheet_is_in_its_normal_form", t_every_sheet_is_in_its_normal_form},
             {"each_page_laid_alone_has_its_own_blocks_in_order", t_each_page_laid_alone_has_its_own_blocks_in_order},
             {"a_page_of_its_own_shows_more_than_the_first_page", t_a_page_of_its_own_shows_more_than_the_first_page},
+            {"only_the_page_with_tonight_begins_its_nights_after_it", t_only_the_page_with_tonight_begins_its_nights_after_it},
             {"no_page_has_more_than_twelve_blocks_and_twelve_reads", t_no_page_has_more_than_twelve_blocks_and_twelve_reads},
             {"every_block_is_sound_and_has_no_page_s_title", t_every_block_is_sound_and_has_no_page_s_title},
             {"the_numbers_of_the_blocks_never_change", t_the_numbers_of_the_blocks_never_change},

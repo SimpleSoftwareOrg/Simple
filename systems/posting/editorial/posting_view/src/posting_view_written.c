@@ -20,10 +20,10 @@ static bool is_online(const posting_view_ctx *ctx, const posts_entry *entry) {
 
 void posting_view_put_written(posting_view_buf *buf, const posting_view_ctx *ctx, const posts_entry *entry) {
     if (entry->state != EDITORIAL_POST_DRAFT || !is_by_a_person(entry)) return;
-    posting_view_buf_cstr(buf, "written: by person ");
+    posting_view_buf_part_cstr(buf, POSTING_PART_WRITTEN, "written: ", "by person ");
     posting_view_buf_u64(buf, entry->editor);
     put_moment(buf, ctx, entry);
-    posting_view_buf_raw(buf, "\n", 1u);
+    posting_lines_put_row_end(buf);
 }
 
 void posting_view_put_replaced(posting_view_buf *buf, const posting_view_ctx *ctx) {

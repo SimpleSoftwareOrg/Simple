@@ -15,6 +15,9 @@ Every value in it is invented.
 - `invented_calendar.h`, `invented_calendar.c`: calendar fixture states (`invented_family_calendar`).
 - `invented_calendar_internal.h`, `invented_calendar_content.c`, `invented_calendar_words.c`: content part (texts, DJs, tickets) and shared fold/text helpers in library `invented_calendar_parts` (not in `FAMILY_SOURCES`).
 - `invented_shifts.h`, `invented_shifts.c`: people and roster fixture states (`invented_family_shifts`).
+- `invented_menu.h`, `invented_menu.c`: POS menu fixture state (`invented_family_menu`).
+- `invented_recipes.h`, `invented_recipes.c`: recipes book fixture state (`invented_family_recipes`).
+- `invented_knowhow.h`, `invented_knowhow.c`: know-how book, text and receipts fixture states (`invented_family_knowhow`).
 - `invented_families.c`: the list of families, closed by NULL.
 - `BUCK`, `FAMILY_SOURCES`: the family files.
 
@@ -67,6 +70,66 @@ Positions: `1` = `Bar` (`7000`), `2` = `Door` (`6000`), `3` = `Manager` (`8500`)
 | `NEXT_PLAIN` (4) | Door | 1 | 4 | 23:00 to 05:00 | - |
 
 In `EMPTY`, positions stay and no shifts are added. In `FULL`, person `2` also works Bar slot `1` on events `5` to `46` (all `45` coming events).
+
+## Menu (`invented_menu.h`, `invented_menu.c`)
+
+`invented_menu_fill(words, menu)` folds through `items_module` and returns `false` for `NULL`, unknown `words`, or any fold that increments `n_unapplied` or fails its post-check.
+
+Categories (`SHORT`, `LONG`, `HOSTILE`): `10` = `Long drinks`, `20` = `Beer`, `30` = `Soft drinks`, `40` = `Snacks` (no products), `new-1` = `Mocktails` (`not_yet`), `new-2` = `Ciders` (`refused`: `Category refused by till`). Category `50` (`Seasonal`) is created for product `111` and removed through `POS_CATEGORY_DROPPED`.
+
+| Key | `pos_id` | Price (cents) | Categories | Special |
+|---|---|---|---|---|
+| 1 | 101 (`INVENTED_PROD_GIN_TONIC`) | 650 | 10 | `on_sale`, `in_the_till` |
+| 2 | 102 (`INVENTED_PROD_RUM_COLA`) | 700 | 10 | `on_sale`, `in_the_till` |
+| 3 | 103 (`INVENTED_PROD_MOJITO`) | 750 | 10 | `on_sale`, `in_the_till` |
+| 4 | 104 (`INVENTED_PROD_PILSNER`) | 450 | 20 | `on_sale`, `in_the_till` |
+| 5 | 105 (`INVENTED_PROD_WHEAT`) | 500 | 20 | `on_sale`, `in_the_till` |
+| 6 | 106 (`INVENTED_PROD_STOUT`) | 550 | 20 | `not_on_sale` (`forbid = 1`) |
+| 7 | 107 (`INVENTED_PROD_LEMONADE`) | 350 | 30 | change `1` `refused` (`Price blocked by till`) |
+| 8 | 108 (`INVENTED_PROD_WATER`) | 0 | 30 | price 0 |
+| 9 | 109 (`INVENTED_PROD_CYRILLIC`) | 420 | 30 | 56-byte Cyrillic name |
+| 10 | 110 (`INVENTED_PROD_TWO_CATS`) | 600 | 10, 20 | two categories |
+| 11 | 111 (`INVENTED_PROD_OLD_CAT`) | 480 | 50 (dropped) | shows `group 50` |
+| 12 (`INVENTED_PROD_NEW_KEY`) | 0 (`new-12`) | 380 | 30 | local add, `not_yet` |
+| 13 | 113 (`INVENTED_PROD_DELETED`) | 520 | 20 | `deleted`, no `sync` |
+| 14 | 114 (`INVENTED_PROD_GONE`) | 490 | 20 | `gone`, no `sync` |
+| 15 (`INVENTED_PROD_WAIT_CAT_KEY`) | 0 (`new-15`) | 400 | `new-1` | local add, `waits_for_category` |
+| 16 (`INVENTED_PROD_REFUSED_CAT_KEY`) | 0 (`new-16`) | 450 | `new-2` | local add, `category_refused` |
+
+In `HOSTILE`, `items_text_ok` rejects hostile text 15 (invalid UTF-8 and trailing bytes after NUL), so 20 unique hostile texts go in. In `FULL`, 41 products (`1001` to `1041`) stand in category `10` with distinct 56-byte pure Cyrillic names (`40` shown, `1` left).
+
+## Recipes (`invented_recipes.h`, `invented_recipes.c`)
+
+`invented_recipes_fill(words, book)` folds through `recipes_keep_module` and returns `false` on `NULL`, unknown `words`, or any refused/full counter increase.
+
+Stock categories: `60` = `Stock: Spirits`, `61` = `Stock: Mixers`. Stock items on menu: `501` (`INVENTED_STOCK_GIN`, 700 ml), `502` (`INVENTED_STOCK_TONIC`, 1000 ml), `503` (`INVENTED_STOCK_SYRUP`, 750 ml), `504` (`INVENTED_STOCK_KEG`, 30000 ml), `505` (`INVENTED_STOCK_GARNISH`, no size). Missing stock IDs with sizes: `506` (`INVENTED_STOCK_REMOVED`), `507` (`INVENTED_STOCK_EXTRA_ONE`), `508` (`INVENTED_STOCK_EXTRA_TWO`). `recipes_keep` has no item-removal fold and no `forbid` field on `recipes_item`, so `506` is absent from `items` and product `106` uses `POS_STATUS_DELETED` (hidden from `recipes.list`, shown by `recipes.get`).
+
+| Product | Parts | Notes |
+|---|---|---|
+| 101 | 2 (`501`, `502`) | Gin tonic (`recipe`) |
+| 102 | 2 (`501`, `503`) | Rum cola (`recipe`) |
+| 103 | 8 (`501`–`508`) | maximum parts (`RECIPES_PARTS_MAX`), includes `506` (`(no name)`) |
+| 104 | 1 (`504`) | Pilsner (`recipe`) |
+| 105 | 1 (`504`) | Wheat beer (`recipe`) |
+| 106 | 1 (`504`) | not on sale (`POS_STATUS_DELETED`) |
+| 107 | 2 (`503`, `505`) | uses no-size stock `505` |
+| 110 | 0 | `uses_no_stock` |
+
+Menu products `108`, `109`, `111` have no recipe (`no_recipe_yet`). In `HOSTILE`, all 21 slots fill (2 stock categories keep the `Stock: ` prefix; hostile 15 is cut at NUL by `trade_text_keep`), giving 18 exact matches. In `FULL`, 41 products (`1001`–`1041`) with 41 recipes stand in category `10` (with size `501` only, no stock item row), giving `40` shown and `1` left.
+
+## Know-how (`invented_knowhow.h`, `invented_knowhow.c`)
+
+`invented_knowhow_fill(words, stores)` folds through all three selectors of `knowhow_keep_module` (`knowhow.book`, `knowhow.text`, `knowhow.receipts`), staging payloads inside the unused tail of `stores->text->pool` (starting at `INVENTED_KNOWHOW_STAGE_AT`, refusing before overflow or overlap with `used + KNOWHOW_TEXT_MAX + KNOWHOW_KEEP_GAPS`) and clearing the staging slice afterwards even if packing fails. `invented_knowhow_put_plain(stores, article, title, body)` appends one staff article through the same staging path. Both return `false` for `NULL`, any `NULL` store pointer, unknown `words`, overlap, or any `unapplied`/`dropped` increase.
+
+| Article | Access | Version | Required | Checked | Notes |
+|---|---|---|---|---|---|
+| 101 (`INVENTED_ART_CLOSING`) | `staff` | 2 | everyone | `today - 10` (`checked`) | 6 steps; person 4 read v1 before person 2 read v2 |
+| 102 (`INVENTED_ART_BARREL`) | `staff` | 1 | bar | `today - 200` (`not_checked`) | links to `101`, `103` and `104` |
+| 103 (`INVENTED_ART_OWNERS`) | `owners_only` | 1 | none | never | every text holds `MARKED_OWNERS` |
+| 104 (`INVENTED_ART_ARCHIVED`) | `staff` | 1 | none | never | `archived` (also reached as a link from `102`) |
+| 105 (`INVENTED_ART_LONG`) | `staff` | 1 | none | never | ~9,000-byte English and Cyrillic guide with headings, bullets, numbered list |
+
+Author is person `1`. `MARKED_READER` stands nowhere in the stores. `knowhow_receipts` stores only one version per article, so folding person `4` on v1 before person `2` on v2 keeps only v2 / person `2` (`read` for person `2`, `must_read` for person `4`). In `HOSTILE`, `knowhow_columns_text_holds` rejects hostile texts 6 and 15, so 19 unique hostile texts fill the 24 slots across 5 articles (with `101` v2 replacing v1). In `FULL`, 41 staff articles (`101`–`141`) give `40` shown and `1` left.
 
 ## A new family
 
