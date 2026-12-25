@@ -5,6 +5,7 @@
 #include <stddef.h>
 #include <stdint.h>
 
+#include "lib/fmt/a2uiwire/a2uiwire.h"
 #include "lib/view/a2ui/a2ui.h"
 
 enum { UISCREENS_SLOTS = 4, UISCREENS_SURFACES = 16, UISCREENS_ID_MAX = 32, UISCREENS_SKIP_MOST = 255 };
@@ -23,6 +24,7 @@ typedef struct uiscreens_draw {
 
 typedef struct uiscreens_look {
     a2ui_view_rc_t (*render)(const uiscreens_draw *draw);
+    bool (*answered)(const void *state, uint32_t slot, a2ui_press_t *press);
 } uiscreens_look;
 
 typedef struct uiscreens_config {
@@ -41,6 +43,12 @@ typedef struct uiscreens_open {
     char ids[UISCREENS_SURFACES][UISCREENS_ID_MAX];
 } uiscreens_open;
 
+typedef struct uiscreens_answer {
+    a2ui_press_t press;
+    bool seen;
+    bool waiting;
+} uiscreens_answer;
+
 typedef struct uiscreens {
     uiscreens_config config;
     a2ui_view_surface_t *prev;
@@ -49,6 +57,7 @@ typedef struct uiscreens {
     uint32_t present;
     uint32_t broken;
     uiscreens_open open[UISCREENS_SLOTS];
+    uiscreens_answer answers[UISCREENS_SLOTS];
 } uiscreens;
 
 typedef struct uiscreens_out {
