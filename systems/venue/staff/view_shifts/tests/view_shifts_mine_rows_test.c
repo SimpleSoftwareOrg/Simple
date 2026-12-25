@@ -117,10 +117,13 @@ static core_str_t mine_shown(void *context, uint8_t kind, core_str_t text) {
     return text;
 }
 
+static view_shifts_overlaps mine_overlaps;
+
 static view_shifts_mine_read mine_read(uint32_t person, int64_t now_utc) {
     size_t scratch_bytes = 0;
     view_shifts_mine_read read = {.roster = vb_roster(), .calendar = vb_calendar(), .people = vb_people(),
-                                  .now_utc = now_utc, .person = person, .rows = ROWS_ASKED};
+                                  .now_utc = now_utc, .person = person, .rows = ROWS_ASKED,
+                                  .overlaps = &mine_overlaps};
     read.scratch = (view_shifts_scratch *)vb_scratch(&scratch_bytes);
     return read;
 }

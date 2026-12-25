@@ -115,5 +115,10 @@ neither a column nor a byte of the rows. A cancelled event says so in its title 
 With `from_night` and `to_night` both 0 the rows are the shifts from now on, in the order of `my_shifts`. Else they are those of the
 events of these nights (an event has one fixed night, the day of its start in the calendar, a day beginning at 07:00), and the events that are gone only when more than
 one night is asked for. False when `from_night` is after `to_night`, when they are more than 62 nights, or outside 0 to 84005, and
-for person 0. It writes at most `rows` of them and counts the rest (`rows_rest`). It is a fill of its own: the text of `my_shifts`
+for person 0. It writes at most `rows` of them and counts the rest (`rows_rest`).
+
+What a read computes. Without `overlaps` (the read of the first page today) it walks the roster once for the person's shifts and once
+for events that are gone, and writes each row from those; there is no search for overlaps, no `overlap` cell and no sentence on an
+overlap. A look that shows `overlap` or `notes` gives a workspace in `overlaps`; the read then walks the roster one time more, once
+for all rows together, and compares each row with what that walk found. It is a fill of its own: the text of `my_shifts`
 is not touched.

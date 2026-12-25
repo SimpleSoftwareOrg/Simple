@@ -1,5 +1,6 @@
 #include <stdbool.h>
 #include <stdint.h>
+#include <string.h>
 
 #include "lib/base/core/buf.h"
 #include "lib/fmt/eutime/eutime.h"
@@ -157,10 +158,36 @@ static const char *view_shifts_state_word(const shifts_event *event) {
     return event->calendar->core.status == VIEW_SHIFTS_CANCELLED ? "cancelled" : "planned";
 }
 
-static bool view_shifts_overlapping(const view_shifts_subject *subject, const shifts_person_shift *item) {
-    shifts_reader reader = view_shifts_reader(subject);
-    shifts_query query = {.person = item->shift.person, .from_utc = item->shift.start_utc, .to_utc = item->shift.end_utc};
-    return item->event.state != SHIFTS_STATE_ORPHAN && shifts_of_person(&reader, &query, NULL, 0) > 1u;
+static void view_shifts_collect_others(const view_shifts_subject *subject, view_shifts_overlaps *overlaps, size_t shown) {
+    shifts_query query = {.from_utc = INT64_MAX, .to_utc = INT64_MIN};
+    overlaps->count = 0;
+    for (size_t index = 0; index < shown; index++) {
+        const shifts_person_shift *item = &subject->scratch->mine[index];
+        if (item->event.state == SHIFTS_STATE_ORPHAN) continue;
+        query.person = item->shift.person;
+        if (item->shift.start_utc < query.from_utc) query.from_utc = item->shift.start_utc;
+        if (item->shift.end_utc > query.to_utc) query.to_utc = item->shift.end_utc;
+    }
+    if (query.person == 0u) return;
+    size_t found = view_shifts_walk(subject, &query, overlaps->others);
+    overlaps->count = (found < VIEW_SHIFTS_MINE_CAP ? found : VIEW_SHIFTS_MINE_CAP) & UINT32_MAX;
+}
+
+static bool view_shifts_same_shift(const shifts_person_shift *left, const shifts_person_shift *right) {
+    if (left->shift.position != right->shift.position || left->shift.slot != right->shift.slot) return false;
+    return memcmp(left->event.identity, right->event.identity, STAFF_ID_BYTES) == 0;
+}
+
+static bool view_shifts_overlapping(const view_shifts_subject *subject, const view_shifts_overlaps *overlaps,
+                                    const shifts_person_shift *item) {
+    if (item->event.state == SHIFTS_STATE_ORPHAN) return false;
+    for (uint32_t index = 0; index < overlaps->count && index < VIEW_SHIFTS_MINE_CAP; index++) {
+        const shifts_person_shift *other = &overlaps->others[index];
+        if (other->shift.start_utc >= item->shift.end_utc) return false;
+        subject->scratch->compared++;
+        if (other->shift.end_utc > item->shift.start_utc && !view_shifts_same_shift(other, item)) return true;
+    }
+    return false;
 }
 
 static void view_shifts_data_link(rows *builder, const shifts_event *event) {
@@ -209,10 +236,11 @@ static void view_shifts_data_notes(rows *builder, const char *state, bool overla
     if (overlap) view_shifts_data_note(builder, "This shift overlaps another one of yours.");
 }
 
-static void view_shifts_put_mine_row(rows *builder, const view_shifts_subject *subject, const shifts_person_shift *item) {
+static void view_shifts_put_mine_row(rows *builder, const view_shifts_subject *subject, const shifts_person_shift *item,
+                                     const view_shifts_overlaps *overlaps) {
     char uuid[WORDS_UUID_BYTES];
     const char *state = view_shifts_state_word(&item->event);
-    bool overlap = view_shifts_overlapping(subject, item);
+    bool overlap = overlaps != NULL && view_shifts_overlapping(subject, overlaps, item);
     rows_begin(builder, VIEW_SHIFTS_SHAPE_MINE);
     size_t length = words_uuid_text(item->event.identity, uuid, sizeof uuid);
     rows_text_data(builder, VIEW_SHIFTS_KEY_EVENT, (core_str_t){uuid, length});
@@ -222,7 +250,7 @@ static void view_shifts_put_mine_row(rows *builder, const view_shifts_subject *s
     view_shifts_data_identity(builder, item);
     view_shifts_data_clocks(builder, item);
     rows_text_data(builder, VIEW_SHIFTS_KEY_STATE, core_str_from_cstr(state));
-    rows_unsigned_data(builder, VIEW_SHIFTS_KEY_OVERLAP, overlap ? 1u : 0u);
+    if (overlaps != NULL) rows_unsigned_data(builder, VIEW_SHIFTS_KEY_OVERLAP, overlap ? 1u : 0u);
     view_shifts_data_link(builder, &item->event);
     view_shifts_data_work(builder, subject, item);
     view_shifts_data_notes(builder, state, overlap);
@@ -234,11 +262,14 @@ typedef struct view_shifts_mine_asked {
     uint32_t rows;
     int32_t from_night;
     int32_t to_night;
+    view_shifts_overlaps *overlaps;
 } view_shifts_mine_asked;
 
 static void view_shifts_fill_mine_rows(rows *builder, const void *asked_rows) {
     const view_shifts_mine_asked *asked = asked_rows;
     view_shifts_scratch *scratch = asked->subject->scratch;
+    scratch->walks = 0;
+    scratch->compared = 0;
     if (asked->from_night == 0 && asked->to_night == 0) {
         (void)view_shifts_collect_upcoming(asked->subject, asked->person);
     } else {
@@ -247,7 +278,10 @@ static void view_shifts_fill_mine_rows(rows *builder, const void *asked_rows) {
     size_t total = (size_t)scratch->first + scratch->second;
     if (total > VIEW_SHIFTS_MINE_CAP) total = VIEW_SHIFTS_MINE_CAP;
     size_t shown = total < asked->rows ? total : asked->rows;
-    for (size_t index = 0; index < shown; index++) view_shifts_put_mine_row(builder, asked->subject, &scratch->mine[index]);
+    if (asked->overlaps != NULL) view_shifts_collect_others(asked->subject, asked->overlaps, shown);
+    for (size_t index = 0; index < shown; index++) {
+        view_shifts_put_mine_row(builder, asked->subject, &scratch->mine[index], asked->overlaps);
+    }
     rows_rest(builder, VIEW_SHIFTS_SHAPE_MINE, total - shown);
 }
 
@@ -268,7 +302,8 @@ bool view_shifts_mine_collect(const view_shifts_mine_read *read, unsigned char *
     view_shifts_subject subject = {.roster = read->roster, .calendar = read->calendar, .people = read->people,
                                    .scratch = read->scratch, .now_utc = read->now_utc};
     view_shifts_mine_asked asked = {.subject = &subject, .person = read->person, .rows = read->rows,
-                                    .from_night = read->from_night, .to_night = read->to_night};
+                                    .from_night = read->from_night, .to_night = read->to_night,
+                                    .overlaps = read->overlaps};
     rows_reply reply = {.fill = view_shifts_fill_mine_rows, .subject = &asked};
     return rows_collect(&reply, place, capacity, bytes);
 }

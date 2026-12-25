@@ -44,12 +44,15 @@ static uint64_t text_hash_of(uint16_t tool, uint32_t person) {
     return is_error ? 0 : orphan_hash(text, strlen(text));
 }
 
+static view_shifts_overlaps orphan_overlaps;
+
 static uint64_t rows_hash_of(uint32_t person) {
     size_t scratch_bytes = 0;
     memset(orphan_place, 0, sizeof orphan_place);
     uint32_t bytes = 0;
     view_shifts_mine_read read = {.roster = vb_roster(), .calendar = vb_calendar(), .people = vb_people(),
-                                  .now_utc = vb_local("2026-12-01", 12, 0), .person = person, .rows = ASKED_ROWS};
+                                  .now_utc = vb_local("2026-12-01", 12, 0), .person = person, .rows = ASKED_ROWS,
+                                  .overlaps = &orphan_overlaps};
     read.scratch = (view_shifts_scratch *)vb_scratch(&scratch_bytes);
     if (!view_shifts_mine_collect(&read, orphan_place, sizeof orphan_place, &bytes)) return 0;
     return orphan_hash(orphan_place, bytes);

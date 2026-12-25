@@ -171,3 +171,9 @@ c_test(
     deps = [":bench", "//lib/fmt/eutime:eutime", "//lib/fmt/jw:jw", "//lib/rt/evtest:evtest",
             "//lib/view/words:words"],
 )
+
+c_test(
+    name = "view_shifts_mine_steps_test",
+    srcs = ["tests/view_shifts_mine_steps_test.c"],
+    deps = [":bench", "//lib/rt/evtest:evtest"],
+)

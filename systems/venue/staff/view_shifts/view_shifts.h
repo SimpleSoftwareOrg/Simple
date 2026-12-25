@@ -64,8 +64,17 @@ typedef struct view_shifts_scratch {
     uint32_t first;
     uint32_t second;
     uint8_t second_started;
-    uint8_t reserved[7];
+    uint8_t reserved[3];
+    uint32_t walks;
+    uint32_t compared;
+    uint8_t reserved_end[4];
 } view_shifts_scratch;
+
+typedef struct view_shifts_overlaps {
+    shifts_person_shift others[VIEW_SHIFTS_MINE_CAP];
+    uint32_t count;
+    uint8_t reserved[4];
+} view_shifts_overlaps;
 
 typedef struct view_shifts_mine_read {
     const shifts_roster *roster;
@@ -77,6 +86,7 @@ typedef struct view_shifts_mine_read {
     uint32_t rows;
     int32_t from_night;
     int32_t to_night;
+    view_shifts_overlaps *overlaps;
 } view_shifts_mine_read;
 
 extern const rows_table view_shifts_mine_table;

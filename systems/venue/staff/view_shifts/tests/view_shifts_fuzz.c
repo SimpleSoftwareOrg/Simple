@@ -223,6 +223,8 @@ static void check_rows(prng *source) {
     read.from_night = night_pool[draw(source, sizeof night_pool / sizeof night_pool[0])];
     read.to_night = read.from_night;
     if (read.from_night >= 0 && read.from_night <= VIEW_SHIFTS_NIGHT_MAX) read.to_night += (int32_t)draw(source, 70u);
+    static view_shifts_overlaps overlaps;
+    if (draw(source, 2) == 0u) read.overlaps = &overlaps;
     if (!view_shifts_mine_collect(&read, place, sizeof place, &bytes)) return;
     require(read.person != 0u && read.rows != 0u);
     require(rows_data_open(&data, place, bytes, &view_shifts_mine_table));

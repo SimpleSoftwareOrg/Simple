@@ -44,10 +44,12 @@ static const char *nights_written(void) {
     return nights_json;
 }
 
+static view_shifts_overlaps nights_overlaps;
+
 static view_shifts_mine_read nights_read(uint32_t person, const char *now) {
     size_t scratch_bytes = 0;
     view_shifts_mine_read read = {.roster = vb_roster(), .calendar = vb_calendar(), .people = vb_people(),
-                                  .person = person, .rows = NIGHTS_ROWS};
+                                  .person = person, .rows = NIGHTS_ROWS, .overlaps = &nights_overlaps};
     read.now_utc = vb_local(now, 12, 0);
     read.scratch = (view_shifts_scratch *)vb_scratch(&scratch_bytes);
     return read;
