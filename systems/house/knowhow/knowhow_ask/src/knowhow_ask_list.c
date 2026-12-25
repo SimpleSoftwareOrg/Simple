@@ -36,7 +36,7 @@ static bool knowhow_ask_list_text_of(const list_subject *list, const knowhow_kee
 
 static bool knowhow_ask_list_needs_read(const list_subject *list, const knowhow_keep_article *article) {
     uint32_t person = list->run->caller.person;
-    if (!knowhow_ask_asked_of(article, person)) return false;
+    if (!knowhow_keep_asked_of(article, person)) return false;
     return !knowhow_keep_has_read(list->run->facts.receipts, article->article, article->latest, person);
 }
 
@@ -158,7 +158,7 @@ static void fill_marks(const knowhow_ask_shown *shown, knowhow_columns_article *
     const knowhow_keep_article *article = shown->article;
     const knowhow_keep_marks *marks = &article->marks;
     bool named = knowhow_keep_named(article, shown->caller.person);
-    bool asked = knowhow_ask_asked_of(article, shown->caller.person);
+    bool asked = knowhow_keep_asked_of(article, shown->caller.person);
     row->owners_only = knowhow_ask_list_flag(article->access == KNOWHOW_ACCESS_OWNERS);
     row->checked = knowhow_ask_list_flag(marks->checked_day != 0);
     row->stale = knowhow_ask_list_flag(knowhow_columns_stale(marks->checked_day, article->created_us, shown->today));

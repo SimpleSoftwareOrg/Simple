@@ -97,6 +97,8 @@ c_test(name = "rows_ids_test", srcs = ["tests/rows_ids_test.c"], deps = [":rows"
 
 c_test(name = "rows_closed_test", srcs = ["tests/rows_closed_test.c"], deps = [":rows"])
 
+c_test(name = "rows_whole_test", srcs = ["tests/rows_whole_test.c"], deps = [":rows"])
+
 c_fuzz(name = "rows_data_fuzz", srcs = ["tests/rows_data_fuzz.c"], deps = [":rows", "//lib/fmt/jdom:jdom", "//lib/fmt/jutf8:jutf8"])
 
 c_fuzz(name = "rows_render_fuzz", srcs = ["tests/rows_render_fuzz.c"], deps = [":rows"])

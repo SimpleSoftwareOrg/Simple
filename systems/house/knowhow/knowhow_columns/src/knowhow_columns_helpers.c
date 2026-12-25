@@ -14,7 +14,7 @@ enum {
     KNOWHOW_COLUMNS_CLOCK_BYTES = 6,
     KNOWHOW_COLUMNS_DAY_ROOM = 16,
     KNOWHOW_COLUMNS_DIGITS_ROOM = 16,
-    KNOWHOW_COLUMNS_LINK_ROOM = 24,
+    KNOWHOW_COLUMNS_LINK_ROOM = 32,
     KNOWHOW_COLUMNS_PERSON_ROOM = 24
 };
 
@@ -65,18 +65,22 @@ void knowhow_columns_put_id_value(rows *builder, uint32_t number) {
     rows_text(builder, KNOWHOW_COLUMNS_KEY_ID, core_buf_str(&buffer));
 }
 
-static void knowhow_columns_put_open(rows *builder, uint32_t article) {
+void knowhow_columns_put_link_to(rows *builder, uint8_t key, uint32_t article, uint32_t line) {
     char link[KNOWHOW_COLUMNS_LINK_ROOM];
     core_buf_t buffer;
     if (!core_buf_init(&buffer, link, sizeof link)) return;
     core_buf_put_str(&buffer, core_str_from_cstr("article:"));
     core_buf_put_u64(&buffer, article);
-    rows_text(builder, KNOWHOW_COLUMNS_KEY_OPEN, core_buf_str(&buffer));
+    if (line > 0u) {
+        core_buf_put_str(&buffer, core_str_from_cstr("."));
+        core_buf_put_u64(&buffer, line);
+    }
+    rows_text(builder, key, core_buf_str(&buffer));
 }
 
 void knowhow_columns_put_head(rows *builder, uint32_t article, bool has_text, core_str_t title) {
     knowhow_columns_put_id_value(builder, article);
-    knowhow_columns_put_open(builder, article);
+    knowhow_columns_put_link_to(builder, KNOWHOW_COLUMNS_KEY_OPEN, article, 0);
     if (!has_text || title.len == 0u) {
         rows_text(builder, KNOWHOW_COLUMNS_KEY_TITLE, core_str_from_cstr("(text not available)"));
         return;

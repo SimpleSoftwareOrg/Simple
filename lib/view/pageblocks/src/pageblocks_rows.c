@@ -30,21 +30,32 @@ static core_str_t rows_shown_words(void *context, uint8_t kind, core_str_t text)
     return core_buf_str(&out);
 }
 
+static core_str_t rows_whole_words(void *context, uint8_t kind, core_str_t text) {
+    pageblocks *look = context;
+    (void)kind;
+    return pageblocks_whole_clean(look, text, &look->slots[look->writing]);
+}
+
 static core_str_t rows_told_words(void *context, uint8_t kind, int64_t value) {
     pageblocks *look = context;
     return face_words_told(&look->told, kind, value);
 }
 
+static bool pageblocks_rows_write_bound(pageblocks *look, rows_text_kept *kept, core_buf_t *row) {
+    json_writer_t writer;
+    rows_words words = {.place = look->masked, .capacity = sizeof look->masked, .shown = rows_shown_words, .shown_whole = rows_whole_words,
+                        .context = look, .told = rows_told_words, .led = pageblocks_link_led,
+                        .broken = core_str_from_cstr("(not readable)")};
+    (void)json_w_init(&writer, row);
+    bool written = rows_data_write_bound(kept->data, &kept->bound, &words, &writer);
+    kept->broken = kept->broken || (!written && !core_buf_overflow(row));
+    return written;
+}
+
 static bool rows_one_kept(pageblocks *look, rows_text_kept *kept) {
     core_buf_t row;
-    json_writer_t writer;
-    rows_words words = {.place = look->masked, .capacity = sizeof look->masked, .shown = rows_shown_words, .context = look,
-                        .told = rows_told_words, .led = pageblocks_link_led, .broken = core_str_from_cstr("(not readable)")};
     if (!core_buf_init(&row, kept->place + kept->used, kept->capacity - kept->used)) return false;
-    (void)json_w_init(&writer, &row);
-    bool written = rows_data_write_bound(kept->data, &kept->bound, &words, &writer);
-    kept->broken = kept->broken || (!written && !core_buf_overflow(&row));
-    if (!written) return false;
+    if (!pageblocks_rows_write_bound(look, kept, &row)) return false;
     if (kept->rows > 0) kept->place[kept->used] = ',';
     kept->used += core_buf_len(&row) - 1;
     kept->ends[kept->rows] = kept->used & UINT32_MAX;
@@ -116,18 +127,31 @@ static uint32_t rows_not_kept(const rows_data *data, uint64_t wanted, uint32_t k
     return rest > UINT32_MAX - rows ? 0 : (rows + rest - kept) & UINT32_MAX;
 }
 
-bool pageblocks_put_rows(pageblocks *look, uint32_t index, const rows_data *data, uint64_t wanted) {
-    pageblocks_slot *slot = &look->slots[index];
+static bool pageblocks_rows_kept_run(pageblocks *look, uint32_t index, rows_text_kept *kept, uint64_t wanted) {
     const pageblocks_bound *bound = pageblocks_bound_of(look, index / SCREENBLOCK_SOURCES);
     uint32_t place = index % SCREENBLOCK_SOURCES;
     bool many = bound->part->words[place].many != NULL;
+    uint32_t saved = look->writing;
+    if (index >= PAGEBLOCKS_SOURCES) return false;
+    kept->bound.classes_left_out = look->classes_left_out;
+    memcpy(kept->bound.columns, bound->sources[place].columns, sizeof kept->bound.columns);
+    rows_leave_links(look, kept->data->table, kept->bound.columns);
+    look->writing = index;
+    bool whole = rows_all_kept(look, kept, wanted, many ? SCREENDOC_ROWS_MAX : 1);
+    look->writing = saved;
+    return whole;
+}
+
+bool pageblocks_put_rows(pageblocks *look, uint32_t index, const rows_data *data, uint64_t wanted) {
+    pageblocks_slot *slot = &look->slots[index];
+    const pageblocks_bound *bound = pageblocks_bound_of(look, index / SCREENBLOCK_SOURCES);
+    bool many = bound->part->words[index % SCREENBLOCK_SOURCES].many != NULL;
     rows_text_kept kept = {.data = data, .place = (char *)look->kept + slot->from, .capacity = rows_room(look, index), .ends = look->ends};
-    kept.bound.classes_left_out = look->classes_left_out;
-    memcpy(kept.bound.columns, bound->sources[place].columns, sizeof kept.bound.columns);
-    rows_leave_links(look, data->table, kept.bound.columns);
     slot->state = SCREENFRAME_FAILED;
+    slot->words_cut = false;
+    slot->words_changed = false;
     if (kept.capacity < ROWS_NONE_BYTES) return false;
-    bool whole = rows_all_kept(look, &kept, wanted, many ? SCREENDOC_ROWS_MAX : 1);
+    bool whole = pageblocks_rows_kept_run(look, index, &kept, wanted);
     whole = rows_all_there(data, wanted) && whole;
     whole = rows_values_fit(look, &kept) && whole;
     slot->bytes = (kept.used & UINT32_MAX) + 1;

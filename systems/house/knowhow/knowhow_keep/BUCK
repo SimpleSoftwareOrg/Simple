@@ -4,11 +4,18 @@ c_library(
     name = "knowhow_keep",
     srcs = glob(["src/*.c"]),
     headers = ["knowhow_keep.h"] + glob(["src/*.h"]),
-    deps = ["//lib/rt/evcontract:evcontract"],
+    deps = [
+        "//lib/mod/call/catalog:catalog",
+        "//lib/rt/evcontract:evcontract",
+        "//lib/view/rows:rows",
+        "//systems/house/shared/house_access:house_access",
+    ],
     exported_deps = [
         "//lib/base/core:core",
         "//lib/rt/evdecl:evdecl",
         "//systems/house/knowhow/catalog:catalog",
+        "//systems/house/knowhow/knowhow_columns:knowhow_columns",
+        "//systems/house/shared/house_roles:house_roles",
     ],
     visibility = ["PUBLIC"],
 )
@@ -37,4 +44,46 @@ c_fuzz(
     name = "knowhow_keep_fuzz",
     srcs = ["tests/knowhow_keep_fuzz.c"],
     deps = [":kit"],
+)
+
+c_library(
+    name = "world",
+    srcs = ["tests/knowhow_keep_world.c"],
+    headers = ["tests/knowhow_keep_world.h"],
+    exported_deps = [
+        ":knowhow_keep",
+        "//lib/view/rows:rows",
+    ],
+)
+
+c_test(
+    name = "knowhow_keep_read_test",
+    srcs = ["tests/knowhow_keep_read_test.c"],
+    deps = [":world"],
+)
+
+c_test(
+    name = "knowhow_keep_seen_test",
+    srcs = ["tests/knowhow_keep_seen_test.c"],
+    deps = [":world"],
+)
+
+c_test(
+    name = "knowhow_keep_lines_test",
+    srcs = ["tests/knowhow_keep_lines_test.c"],
+    deps = [
+        ":world",
+        "//lib/fmt/jdom:jdom",
+        "//lib/fmt/jw:jw",
+    ],
+)
+
+c_fuzz(
+    name = "knowhow_keep_read_fuzz",
+    srcs = ["tests/knowhow_keep_read_fuzz.c"],
+    deps = [
+        ":world",
+        "//lib/fmt/jdom:jdom",
+        "//lib/fmt/jw:jw",
+    ],
 )

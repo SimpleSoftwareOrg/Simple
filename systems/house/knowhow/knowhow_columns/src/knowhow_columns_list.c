@@ -14,7 +14,7 @@ static bool knowhow_columns_add_tag(core_buf_t *buffer, core_str_t tag) {
     return true;
 }
 
-static void knowhow_columns_put_tags(rows *builder, core_str_t tags) {
+void knowhow_columns_put_tags(rows *builder, core_str_t tags) {
     char storage[KNOWHOW_COLUMNS_TAGS_ROOM];
     core_buf_t buffer;
     size_t start = 0;
@@ -55,7 +55,7 @@ static void knowhow_columns_put_read(rows *builder, const knowhow_columns_articl
                               article->read != 0u ? KNOWHOW_COLUMNS_STATE_READ : KNOWHOW_COLUMNS_STATE_MUST_READ);
 }
 
-static void knowhow_columns_put_whom(rows *builder, const knowhow_columns_article *article) {
+void knowhow_columns_put_whom(rows *builder, const knowhow_columns_article *article) {
     char storage[KNOWHOW_COLUMNS_WHOM_ROOM];
     core_buf_t buffer;
     if (!core_buf_init(&buffer, storage, sizeof storage)) return;
