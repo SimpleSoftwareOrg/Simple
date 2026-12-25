@@ -54,6 +54,7 @@ The texts (`access.c` and `caller.c`):
 | no email | `Refused: the sign-in carries no usable email address.` |
 | other service | `Refused: this service token is not allowed here.` |
 | reserved email | `Refused: this sign-in email is reserved for a service.` |
+| service action (`caller_refuse_action`) | `Refused: this service token may not use this action. Nothing changed.` |
 
 ## The directory texts (`caller_refusal_text`)
 
@@ -91,7 +92,8 @@ today's `is_reader_email` against the reader's address.
 
 The token itself (signature, issuer, audience, times, the email and client claims, whether the client id is the
 reader's) is checked by `lib/edge/tokencheck` at the edge, which stores only the verdict, the class, the identity and
-the parts. Whether an admitted email belongs to a person, and adding a new one, is the directory's (`caller.directory`
+the parts. Which tools an admitted service may call is `mcpserve`'s to decide (`declare_service_may`, `lib/view/declare`); it answers with
+`caller_refuse_action`, a `REFUSED` admission without an email. Whether an admitted email belongs to a person, and adding a new one, is the directory's (`caller.directory`
 and the `people` subsystem of the directory system); "no people list" comes after the admission, as in today's
 `find_caller`.
 

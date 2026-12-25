@@ -31,6 +31,14 @@ static core_str_t service_email(const mcpserve_work *work) {
     return email;
 }
 
+static caller_admission admit(const mcpserve_work *work, const caller_check *check, const caller_parts *who, uint16_t tool) {
+    caller_admission admission = caller_admit(check, who, service_email(work));
+    core_str_t name = {NULL, 0};
+    if (admission.kind != CALLER_ADMIT_SERVICE) return admission;
+    (void)served_text(work->table, work->table->menu.tools[tool].name, &name);
+    return declare_service_may(mcpserve_read_front(work->view), name) ? admission : caller_refuse_action();
+}
+
 static mcpserve_taking taking_of(const mcpserve_work *work, const http_received *event, const mcpserve_parts *parts, const mcp_in_t *request) {
     served_list list = mcpserve_list_of(work);
     served_pair slots = served_slots_of(&list, (served_pair){work->wrap.family, work->wrap.action});
@@ -47,7 +55,7 @@ void mcpserve_take_call(mcpserve_work *work, const http_received *event, const m
         mcpserve_answer_taking(work, &call, 1u, (core_str_t){empty_text, 0});
         return;
     }
-    admission = caller_admit(&event->check, &who, service_email(work));
+    admission = admit(work, &event->check, &who, call.tool);
     if (admission.kind == CALLER_ADMIT_FORGED) {
         (void)mcpserve_send_bare(work, MCPSERVE_STATUS_FORBIDDEN);
         return;

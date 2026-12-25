@@ -50,10 +50,13 @@ static const ev_catalog front_catalog = {.name = "j1front.mcp", .scope = 1, .ent
                                          .libraries = front_libraries,
                                          .library_count = sizeof front_libraries / sizeof front_libraries[0]};
 
+static const char *const front_reader_tools[] = {"alpha_echo", "beta_echo"};
+
 static const declare_server front_server = {.name = "j1", .version = "0.1.0",
                                             .instructions = "Two invented systems, each with a tool in slot 1.",
                                             .service_email = "reader@service.test", .service_name = "Invented reader",
-                                            .has_directory = 0};
+                                            .service_tools = front_reader_tools, .has_directory = 0,
+                                            .service_tool_count = 2};
 
 static const declare_family front_families[] = {
     {.name = "alpha", .title = "Alpha", .summary = "The first invented system.", .order = 0},

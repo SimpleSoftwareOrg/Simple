@@ -52,7 +52,26 @@ static void t_the_server_row_reserves_the_reader_email(ctest_t *test) {
     CHECK_EQ_U64(test, declare_table_check(&front_table), DECLARE_FINE);
 }
 
+static uint32_t actions_naming(const char *tool) {
+    uint32_t count = 0;
+    for (uint16_t index = 0; index < front_table.action_count; index++) {
+        if (strcmp(front_actions[index].tool, tool) == 0) count++;
+    }
+    return count;
+}
+
+static void t_the_reader_may_call_only_its_three_tools(ctest_t *test) {
+    static const char *const wanted[] = {"submit_invoice_file", "list_invoice_files_to_read", "submit_invoice_reading"};
+    CHECK_EQ_U64(test, front_server.service_tool_count, sizeof wanted / sizeof wanted[0]);
+    if (front_server.service_tool_count != sizeof wanted / sizeof wanted[0]) return;
+    for (uint8_t index = 0; index < front_server.service_tool_count; index++) {
+        CHECK_EQ_STR(test, front_server.service_tools[index], wanted[index]);
+        CHECK_EQ_U64(test, actions_naming(wanted[index]), 1);
+    }
+}
+
 CTEST_SUITE("front_initial",
             {"the_initial_table_equals_front_table", t_the_initial_table_equals_front_table},
             {"the_initial_table_names_the_exported_arrays", t_the_initial_table_names_the_exported_arrays},
-            {"the_server_row_reserves_the_reader_email", t_the_server_row_reserves_the_reader_email})
+            {"the_server_row_reserves_the_reader_email", t_the_server_row_reserves_the_reader_email},
+            {"the_reader_may_call_only_its_three_tools", t_the_reader_may_call_only_its_three_tools})
