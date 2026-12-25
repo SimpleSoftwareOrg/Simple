@@ -62,7 +62,7 @@ void recipes_ask_data_id(rows *builder, uint8_t key, uint32_t number) {
     rows_text(builder, key, core_buf_str(&buffer));
 }
 
-static void recipes_ask_data_item_name(rows *builder, const recipes_item *item) {
+void recipes_ask_data_item_name(rows *builder, const recipes_item *item) {
     size_t bytes = 0;
     if (item == NULL) {
         rows_text(builder, RECIPES_ASK_PRODUCT_KEY_NAME, core_str_from_cstr("not on the menu"));

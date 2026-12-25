@@ -86,7 +86,7 @@ A product that is neither on the menu nor in a recipe has no row. Every column i
 
 | Place | Column | Value |
 |---|---|---|
-| the product | `id` | its number |
+| the product | `id`, `name` | its number; its name, or `not on the menu` |
 | `notes` | `words` | `No recipe yet.`, `Uses no stock.`, or for a stock item `Stock item, bottle 700 ml, used by 2 recipes.` |
 | `parts` | `id`, `open`, `amount`, `name` | as in `get`; the link leads to a product and is left out for a part that is not in the book |
 
