@@ -138,15 +138,20 @@ static bool plan_lay(screenmerge_asker asker, const char *page) {
     return input.page != NULL && screenmerge_lay(&plan_now.laid, &input, &plan_now.merge);
 }
 
+static uint32_t plan_homes_read(const face_look *look) {
+    const char *const *names;
+    uint32_t count = face_states_of(look, &names);
+    uint32_t homes = 0;
+    for (uint32_t index = 0; index < count; index++) homes |= clubd_page_home(names[index]);
+    return homes;
+}
+
 static uint32_t plan_homes_of(const char *block) {
     uint32_t homes = 0;
     for (uint32_t index = 0; index < FACE_BLOCKS_1; index++) {
         const screenblock_drawn *drawn = &face_blocks_1[index];
-        for (uint32_t place = 0; plan_named(drawn->name, block) && place < drawn->source_count; place++) {
-            const char *const *names;
-            uint32_t count = face_states_of(drawn->sources[place].look, &names);
-            while (count > 0) homes |= clubd_page_home(names[--count]);
-        }
+        if (!plan_named(drawn->name, block)) continue;
+        for (uint32_t place = 0; place < drawn->source_count; place++) homes |= plan_homes_read(drawn->sources[place].look);
     }
     return homes;
 }
