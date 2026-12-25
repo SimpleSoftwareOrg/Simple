@@ -84,6 +84,10 @@ static void the_last_of_32_rules_counts_and_a_longer_table_does_not(ctest_t *tes
     expect(test, &g_event, DISPATCHRULE_LEAD, 0);
 }
 
+static void a_table_has_room_for_32_rules(ctest_t *test) {
+    CHECK_EQ_U64(test, DISPATCHRULE_RULES_MOST, 32);
+}
+
 static void a_row_without_a_field_fits_nothing(ctest_t *test) {
     static const dispatchrule_event unknown_what = {ITEM, (dispatchrule_what)0, DISPATCHRULE_LOST, CREWROLE_CODER, DISPATCHRULE_TOUCHES_NOTHING, true};
     static const dispatchrule_event unknown_state = {ITEM, DISPATCHRULE_RUN, (dispatchrule_state)0, CREWROLE_CODER, DISPATCHRULE_TOUCHES_NOTHING, true};
@@ -131,6 +135,7 @@ CTEST_SUITE("dispatchrule",
             {"no_rule_and_two_rules_go_to_the_lead", no_rule_and_two_rules_go_to_the_lead},
             {"money_rights_and_deleting_always_go_to_the_lead", money_rights_and_deleting_always_go_to_the_lead},
             {"the_last_of_32_rules_counts_and_a_longer_table_does_not", the_last_of_32_rules_counts_and_a_longer_table_does_not},
+            {"a_table_has_room_for_32_rules", a_table_has_room_for_32_rules},
             {"a_row_without_a_field_fits_nothing", a_row_without_a_field_fits_nothing},
             {"a_number_that_is_no_job_fits_nothing", a_number_that_is_no_job_fits_nothing},
             {"a_rule_without_one_of_the_four_answers_goes_to_the_lead", a_rule_without_one_of_the_four_answers_goes_to_the_lead})

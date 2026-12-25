@@ -1,7 +1,10 @@
+#include <errno.h>
 #include <string.h>
 
 #include "ctest/ctest.h"
 #include "lib/sim/uiline/tests/uiline_kit.h"
+
+enum { SECOND_SOCK = UILINE_FIRST_SOCK + 1 };
 
 static char wide[UILINE_RING_BYTES];
 static uilinekit_server second;
@@ -144,6 +147,35 @@ static void t_socket_file(ctest_t *test) {
     CHECK_EQ_I64(test, uiline_connect(&uilinekit_line, uilinekit_path, &person), UILINE_OK);
 }
 
+static void t_socket_that_does_not_listen(ctest_t *test) {
+    static const char path[] = "/run/sim/quiet.sock";
+    const punix_sys_t *table = uiline_table();
+    uint64_t person = 0;
+    CHECK(test, uilinekit_open(0));
+    CHECK_EQ_I64(test, table->socket(&uilinekit_line), SECOND_SOCK);
+    CHECK_EQ_I64(test, table->bind(&uilinekit_line, SECOND_SOCK, path), 0);
+    CHECK_EQ_I64(test, uiline_connect(&uilinekit_line, path, &person), UILINE_REFUSED);
+    CHECK_EQ_I64(test, table->connect(&uilinekit_line, SECOND_SOCK, path), -ECONNREFUSED);
+    CHECK_EQ_I64(test, table->accept(&uilinekit_line, SECOND_SOCK), -EINVAL);
+    CHECK_EQ_I64(test, table->listen(&uilinekit_line, SECOND_SOCK, 1), 0);
+    CHECK_EQ_I64(test, table->accept(&uilinekit_line, SECOND_SOCK), -EAGAIN);
+    CHECK_EQ_I64(test, uiline_connect(&uilinekit_line, path, &person), UILINE_OK);
+}
+
+static void t_path_that_exists(ctest_t *test) {
+    static const char folder[] = "/run/sim/folder";
+    const punix_sys_t *table = uiline_table();
+    CHECK(test, uilinekit_open(0));
+    CHECK_EQ_I64(test, table->socket(&uilinekit_line), SECOND_SOCK);
+    CHECK_EQ_I64(test, table->bind(&uilinekit_line, SECOND_SOCK, uilinekit_path), -EADDRINUSE);
+    CHECK_EQ_I64(test, table->mkdir_priv(&uilinekit_line, uilinekit_path), -EEXIST);
+    CHECK_EQ_I64(test, table->mkdir_priv(&uilinekit_line, folder), 0);
+    CHECK_EQ_I64(test, table->mkdir_priv(&uilinekit_line, folder), -EEXIST);
+    CHECK_EQ_I64(test, table->rename(&uilinekit_line, folder, uilinekit_path), -EEXIST);
+    CHECK_EQ_I64(test, table->lstat_kind(&uilinekit_line, folder), PUNIX_KIND_OTHER);
+    CHECK_EQ_I64(test, table->lstat_kind(&uilinekit_line, uilinekit_path), PUNIX_KIND_SOCK);
+}
+
 static void t_crash_a_hundred_times(ctest_t *test) {
     uint32_t files = 0;
     CHECK(test, uilinekit_open(0));
@@ -192,5 +224,7 @@ CTEST_SUITE("uiline_person",
             {"only_whole_lines_are_taken", t_only_whole_lines},
             {"persons_are_accepted_in_order", t_persons_wait_in_order},
             {"the_socket_file_stays_and_is_replaced", t_socket_file},
+            {"a_socket_that_does_not_listen_takes_nobody", t_socket_that_does_not_listen},
+            {"a_path_that_exists_is_not_made_again", t_path_that_exists},
             {"a_hundred_crashes_leave_one_file", t_crash_a_hundred_times},
             {"wrong_arguments_are_refused", t_wrong_arguments})
