@@ -73,31 +73,33 @@ static face_list_fault face_detail_check_list(const face_detail_ask *ask, uint32
     return rows_table_ids(ask->table, found->shape) ? FACE_LIST_MADE : FACE_LIST_NO_ID;
 }
 
-static face_list_fault face_detail_pick_headline(const face_detail_ask *ask, face_detail_summary *summary, const rows_field **skip) {
+static face_list_fault face_detail_check_headline(const face_detail_ask *ask, const rows_field **skip) {
     *skip = NULL;
     if (ask->headline == NULL) return FACE_LIST_MADE;
     const rows_field *field = rows_table_column(ask->table, ask->table->shape, core_str_from_cstr(ask->headline));
-    if (field == NULL || face_list_least(field->kind) == 0) return FACE_LIST_WRONG_ASK;
+    if (field == NULL || field->kind != ROWS_COLUMN_WORDS) return FACE_LIST_WRONG_ASK;
     *skip = field;
-    if (face_list_class_left_out(ask->classes_left_out, field->class)) {
-        summary->facts.facts[0] = field;
-        summary->facts.closed |= 1U;
-        summary->facts.count = 1;
-        return FACE_LIST_MADE;
-    }
-    summary->headline = field;
     return FACE_LIST_MADE;
 }
 
-static void face_detail_add_fact(face_detail_plan *plan, const rows_field *field, uint32_t classes_left_out) {
+static void face_detail_add_fact(face_detail_plan *plan, const rows_field *field) {
     if (plan->count >= FACE_DETAIL_FACTS_MAX) {
         plan->dropped++;
         return;
     }
-    uint32_t slot = plan->count;
-    plan->facts[slot] = field;
-    if (face_list_class_left_out(classes_left_out, field->class)) plan->closed |= UINT32_C(1) << slot;
+    plan->facts[plan->count] = field;
     plan->count++;
+}
+
+static const rows_field *face_detail_resolve_fact(const face_detail_ask *ask, const rows_field *field, const rows_field *skip) {
+    if (field->words_of != 0) {
+        const rows_field *value = face_list_pair_value(ask->table, field);
+        if (value != NULL && face_detail_column_shown(ask->table->shape, value)) return NULL;
+        return field;
+    }
+    const rows_field *words = face_list_pair_words(ask->table, field);
+    if (words != NULL && words != skip && face_detail_column_shown(ask->table->shape, words)) return words;
+    return field;
 }
 
 static void face_detail_pick_facts(const face_detail_ask *ask, face_detail_plan *plan, const rows_field *skip) {
@@ -108,9 +110,21 @@ static void face_detail_pick_facts(const face_detail_ask *ask, face_detail_plan 
             const rows_field *field = &ask->table->columns[index];
             if (field == skip || field->rank != rank) continue;
             if (!face_detail_column_shown(ask->table->shape, field)) continue;
-            face_detail_add_fact(plan, field, ask->classes_left_out);
+            if (face_list_class_left_out(ask->classes_left_out, field->class)) continue;
+            const rows_field *shown = face_detail_resolve_fact(ask, field, skip);
+            if (shown != NULL) face_detail_add_fact(plan, shown);
         }
     }
+}
+
+static uint32_t face_detail_shown_lists(const face_detail_ask *ask) {
+    uint32_t shown = 0;
+    for (uint32_t index = 0; index < ask->list_count; index++) {
+        face_detail_list_pick pick;
+        face_detail_pick_list(ask, index, &pick);
+        if (pick.open) shown |= UINT32_C(1) << index;
+    }
+    return shown;
 }
 
 face_list_fault face_detail_build_summary(const face_detail_ask *ask, face_detail_summary *summary) {
@@ -118,14 +132,15 @@ face_list_fault face_detail_build_summary(const face_detail_ask *ask, face_detai
     face_list_fault fault = face_detail_check_ask(ask);
     if (fault != FACE_LIST_MADE) return fault;
     const rows_field *skip = NULL;
-    fault = face_detail_pick_headline(ask, summary, &skip);
+    fault = face_detail_check_headline(ask, &skip);
     if (fault != FACE_LIST_MADE) return fault;
-    face_detail_pick_facts(ask, &summary->facts, skip);
     for (uint32_t index = 0; index < ask->list_count; index++) {
         fault = face_detail_check_list(ask, index);
         if (fault != FACE_LIST_MADE) return fault;
     }
-    if (summary->facts.count == 0 && summary->headline == NULL && ask->list_count == 0) return FACE_LIST_NO_COLUMN;
+    face_detail_pick_facts(ask, &summary->facts, skip);
+    summary->lists_shown = face_detail_shown_lists(ask);
+    if (summary->facts.count == 0 && summary->lists_shown == 0) return FACE_LIST_NO_COLUMN;
     return FACE_LIST_MADE;
 }
 

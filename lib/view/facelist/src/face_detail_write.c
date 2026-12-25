@@ -1,13 +1,11 @@
 #include "lib/view/facelist/src/face_detail_internal.h"
 
 static const char face_detail_catalog[] = "https://a2ui.org/specification/v1_0/catalogs/basic/catalog.json";
-static const char face_detail_not_shown[] = "not shown";
 static const char *const face_detail_fact_ids[] = {"f0", "f1", "f2", "f3", "f4", "f5", "f6", "f7", "f8", "f9", "f10", "f11"};
 static const char *const face_detail_key_ids[] = {"k0", "k1", "k2", "k3", "k4", "k5", "k6", "k7", "k8", "k9", "k10", "k11"};
 static const char *const face_detail_val_ids[] = {"v0", "v1", "v2", "v3", "v4", "v5", "v6", "v7", "v8", "v9", "v10", "v11"};
 static const char *const face_detail_title_ids[] = {"t0", "t1", "t2"};
 static const char *const face_detail_list_ids[] = {"l0", "l1", "l2"};
-static const char *const face_detail_none_ids[] = {"n0", "n1", "n2"};
 static const char *const face_detail_btn_ids[] = {"b0", "b1", "b2"};
 static const char *const face_detail_outer_ids[] = {"o0", "o1", "o2"};
 static const char *const face_detail_arrow_ids[] = {"a0", "a1", "a2"};
@@ -44,42 +42,29 @@ static void face_detail_write_thing_col(json_writer_t *writer, const face_detail
     face_list_key_cstr(writer, "component", "Column");
     json_w_key(writer, core_str_from_cstr("children"));
     json_w_begin_array(writer);
-    if (summary->headline != NULL) face_list_str(writer, "hl");
     for (uint32_t index = 0; index < summary->facts.count; index++) face_list_str(writer, face_detail_fact_ids[index]);
+    uint32_t slot = 0;
     for (uint32_t index = 0; index < ask->list_count; index++) {
-        face_detail_list_pick pick;
-        face_detail_pick_list(ask, index, &pick);
-        face_list_str(writer, face_detail_title_ids[index]);
-        face_list_str(writer, pick.open ? face_detail_list_ids[index] : face_detail_none_ids[index]);
+        if (((summary->lists_shown >> index) & 1U) == 0) continue;
+        face_list_str(writer, face_detail_title_ids[slot]);
+        face_list_str(writer, face_detail_list_ids[slot]);
+        slot++;
     }
     json_w_end_array(writer);
     json_w_end_object(writer);
 }
 
-static void face_detail_write_headline(json_writer_t *writer, const rows_field *headline) {
-    json_w_begin_object(writer);
-    face_list_key_cstr(writer, "id", "hl");
-    face_list_key_cstr(writer, "component", "Text");
-    face_list_key_bool(writer, "juiVerbatim", true);
-    face_list_path_binding(writer, "text", headline->name);
-    json_w_end_object(writer);
-}
-
-static void face_detail_write_fact_value(json_writer_t *writer, uint32_t index, const rows_field *field, bool closed) {
+static void face_detail_write_fact_value(json_writer_t *writer, uint32_t index, const rows_field *field) {
     json_w_begin_object(writer);
     face_list_key_cstr(writer, "id", face_detail_val_ids[index]);
     face_list_key_cstr(writer, "component", "Text");
-    if (closed) {
-        face_list_key_cstr(writer, "text", face_detail_not_shown);
-    } else {
-        face_list_key_bool(writer, "juiVerbatim", true);
-        face_list_path_binding(writer, "text", field->name);
-    }
+    face_list_key_bool(writer, "juiVerbatim", true);
+    face_list_path_binding(writer, "text", field->name);
     face_list_key_u64(writer, "weight", 2);
     json_w_end_object(writer);
 }
 
-static void face_detail_write_fact(json_writer_t *writer, uint32_t index, const rows_field *field, bool closed) {
+static void face_detail_write_fact(json_writer_t *writer, uint32_t index, const rows_field *field) {
     json_w_begin_object(writer);
     face_list_key_cstr(writer, "id", face_detail_fact_ids[index]);
     face_list_key_cstr(writer, "component", "Row");
@@ -96,7 +81,7 @@ static void face_detail_write_fact(json_writer_t *writer, uint32_t index, const 
     face_list_key_cstr(writer, "variant", "caption");
     face_list_key_u64(writer, "weight", 1);
     json_w_end_object(writer);
-    face_detail_write_fact_value(writer, index, field, closed);
+    face_detail_write_fact_value(writer, index, field);
 }
 
 static void face_detail_write_cell(json_writer_t *writer, const face_detail_cell *cell) {
@@ -202,14 +187,6 @@ static void face_detail_write_list_title(json_writer_t *writer, core_str_t title
 
 static void face_detail_write_list(json_writer_t *writer, const face_detail_list_pick *pick, core_str_t title, uint32_t slot) {
     face_detail_write_list_title(writer, title, slot);
-    if (!pick->open) {
-        json_w_begin_object(writer);
-        face_list_key_cstr(writer, "id", face_detail_none_ids[slot]);
-        face_list_key_cstr(writer, "component", "Text");
-        face_list_key_cstr(writer, "text", face_detail_not_shown);
-        json_w_end_object(writer);
-        return;
-    }
     const char *child = pick->link != NULL ? face_detail_btn_ids[slot] : face_detail_row_ids[slot];
     face_list_write_template(writer, face_detail_list_ids[slot], core_str_from_cstr(pick->list->name), child);
     if (pick->link != NULL) {
@@ -233,15 +210,16 @@ static void face_detail_write_parts(json_writer_t *writer, const face_detail_ask
     json_w_key(writer, core_str_from_cstr("components"));
     json_w_begin_array(writer);
     face_detail_write_frame(writer, ask, summary);
-    if (summary->headline != NULL) face_detail_write_headline(writer, summary->headline);
     for (uint32_t index = 0; index < summary->facts.count; index++) {
-        bool closed = ((summary->facts.closed >> index) & 1U) != 0;
-        face_detail_write_fact(writer, index, summary->facts.facts[index], closed);
+        face_detail_write_fact(writer, index, summary->facts.facts[index]);
     }
+    uint32_t slot = 0;
     for (uint32_t index = 0; index < ask->list_count; index++) {
+        if (((summary->lists_shown >> index) & 1U) == 0) continue;
         face_detail_list_pick pick;
         face_detail_pick_list(ask, index, &pick);
-        face_detail_write_list(writer, &pick, ask->lists[index].title, index);
+        face_detail_write_list(writer, &pick, ask->lists[index].title, slot);
+        slot++;
     }
     json_w_end_array(writer);
 }

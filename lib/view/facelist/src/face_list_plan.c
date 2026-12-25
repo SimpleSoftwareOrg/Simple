@@ -36,10 +36,47 @@ bool face_list_has_right(const face_list_plan *plan) {
     return plan->count >= FACE_LIST_TOP_MAX && plan->columns[1].field->kind != ROWS_COLUMN_STATE;
 }
 
+const rows_field *face_list_pair_value(const rows_table *table, const rows_field *field) {
+    if (field->words_of == 0) return NULL;
+    for (uint32_t index = 0; index < table->column_count; index++) {
+        const rows_field *other = &table->columns[index];
+        if (other->shape == field->shape && other->key == field->words_of) return other;
+    }
+    return NULL;
+}
+
+const rows_field *face_list_pair_words(const rows_table *table, const rows_field *field) {
+    if (field->words_of != 0 || field->key == 0) return NULL;
+    for (uint32_t index = 0; index < table->column_count; index++) {
+        const rows_field *other = &table->columns[index];
+        if (other->shape == field->shape && other->words_of == field->key) return other;
+    }
+    return NULL;
+}
+
+static bool face_list_pair_wide_ok(const rows_table *table, const rows_field *field) {
+    if (field->words_of != 0) {
+        const rows_field *value = face_list_pair_value(table, field);
+        if (value == NULL) return true;
+        if (value->rank == ROWS_RANK_ALWAYS) return false;
+        return !(value->rank == ROWS_RANK_WIDE && field->rank == ROWS_RANK_WIDE);
+    }
+    const rows_field *words = face_list_pair_words(table, field);
+    if (words == NULL) return true;
+    return !(field->rank == ROWS_RANK_WIDE && words->rank == ROWS_RANK_ALWAYS);
+}
+
+static bool face_list_pair_phone_ok(const rows_table *table, const rows_field *field) {
+    if (field->words_of == 0) return true;
+    const rows_field *value = face_list_pair_value(table, field);
+    return value == NULL || value->rank != ROWS_RANK_ALWAYS;
+}
+
 static bool face_list_shown(const face_list_ask *ask, const rows_field *field) {
     if (field->shape != ask->table->shape || face_list_least(field->kind) == 0) return false;
     if (field->rank != ROWS_RANK_ALWAYS && field->rank != ROWS_RANK_WIDE) return false;
-    return !face_list_class_left_out(ask->classes_left_out, field->class);
+    if (face_list_class_left_out(ask->classes_left_out, field->class)) return false;
+    return face_list_pair_wide_ok(ask->table, field);
 }
 
 static face_list_fault face_list_check_ask(const face_list_ask *ask) {
@@ -61,7 +98,8 @@ static face_list_fault face_list_check_opens(const face_list_ask *ask) {
 static bool face_list_phone_eligible(const face_list_shape_view *view, const rows_field *field) {
     if (field->shape != view->shape || face_list_least(field->kind) == 0) return false;
     if (field->rank != ROWS_RANK_ALWAYS) return false;
-    return !face_list_class_left_out(view->classes_left_out, field->class);
+    if (face_list_class_left_out(view->classes_left_out, field->class)) return false;
+    return face_list_pair_phone_ok(view->table, field);
 }
 
 static bool face_list_in_top(const face_list_phone_pick *pick, const rows_field *field) {

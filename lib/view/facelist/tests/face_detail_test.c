@@ -221,16 +221,15 @@ static void t_face_detail_left_out_fact_and_headline(ctest_t *test) {
     ask.classes_left_out = (UINT32_C(1) << ROWS_CLASS_MONEY) | (UINT32_C(1) << ROWS_CLASS_STAFF);
     CHECK(test, core_buf_init(&out, detail_room, sizeof detail_room));
     CHECK_EQ_U64(test, face_detail_planned(&ask, &plan), FACE_LIST_MADE);
-    CHECK_EQ_U64(test, plan.count, 10);
-    CHECK_EQ_STR(test, plan.facts[0]->name, "heading");
-    CHECK_EQ_U64(test, plan.closed, UINT32_C(1) | (UINT32_C(1) << 8));
+    CHECK_EQ_U64(test, plan.count, 8);
+    CHECK_EQ_U64(test, plan.dropped, 0);
     CHECK_EQ_U64(test, face_detail_write(&ask, &out), FACE_LIST_MADE);
     CHECK(test, detail_doc_check(core_buf_str(&out), ask.name));
     CHECK(test, strstr(core_buf_cstr(&out), "heading") == NULL);
     CHECK(test, strstr(core_buf_cstr(&out), "fee_three") == NULL);
-    CHECK(test, strstr(core_buf_cstr(&out), "\"Heading\"") != NULL);
-    CHECK(test, strstr(core_buf_cstr(&out), "\"Fee\"") != NULL);
-    CHECK(test, strstr(core_buf_cstr(&out), "\"not shown\"") != NULL);
+    CHECK(test, strstr(core_buf_cstr(&out), "\"Heading\"") == NULL);
+    CHECK(test, strstr(core_buf_cstr(&out), "\"Fee\"") == NULL);
+    CHECK(test, strstr(core_buf_cstr(&out), "not shown") == NULL);
 }
 
 static void t_face_detail_left_out_list_col_and_whole_list(ctest_t *test) {
@@ -250,8 +249,8 @@ static void t_face_detail_left_out_list_col_and_whole_list(ctest_t *test) {
     CHECK(test, strstr(core_buf_cstr(&out), "part_name") != NULL);
     CHECK(test, strstr(core_buf_cstr(&out), "people") == NULL);
     CHECK(test, strstr(core_buf_cstr(&out), "person_name") == NULL);
-    CHECK(test, strstr(core_buf_cstr(&out), "\"People\"") != NULL);
-    CHECK(test, strstr(core_buf_cstr(&out), "\"not shown\"") != NULL);
+    CHECK(test, strstr(core_buf_cstr(&out), "\"People\"") == NULL);
+    CHECK(test, strstr(core_buf_cstr(&out), "not shown") == NULL);
 }
 
 static void t_face_detail_every_class_left_out(ctest_t *test) {
@@ -263,15 +262,9 @@ static void t_face_detail_every_class_left_out(ctest_t *test) {
     ask.list_count = 1;
     ask.classes_left_out = UINT32_MAX;
     CHECK(test, core_buf_init(&out, detail_room, sizeof detail_room));
-    CHECK_EQ_U64(test, face_detail_planned(&ask, &plan), FACE_LIST_MADE);
-    CHECK_EQ_U64(test, plan.closed, (UINT32_C(1) << 10) - 1U);
-    CHECK_EQ_U64(test, face_detail_write(&ask, &out), FACE_LIST_MADE);
-    CHECK(test, detail_doc_check(core_buf_str(&out), ask.name));
-    CHECK(test, strstr(core_buf_cstr(&out), "\"@path\":\"heading\"") == NULL);
-    CHECK(test, strstr(core_buf_cstr(&out), "parts") == NULL);
-    CHECK(test, strstr(core_buf_cstr(&out), "part_link") == NULL);
-    CHECK(test, strstr(core_buf_cstr(&out), "\"Heading\"") != NULL);
-    CHECK(test, strstr(core_buf_cstr(&out), "\"Parts\"") != NULL);
+    CHECK_EQ_U64(test, face_detail_planned(&ask, &plan), FACE_LIST_NO_COLUMN);
+    CHECK_EQ_U64(test, face_detail_write(&ask, &out), FACE_LIST_NO_COLUMN);
+    CHECK_EQ_U64(test, core_buf_len(&out), 0);
 }
 
 static void t_face_detail_removed_thing_draws_sentence(ctest_t *test) {

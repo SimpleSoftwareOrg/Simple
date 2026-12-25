@@ -1,6 +1,7 @@
 #ifndef LIB_VIEW_FACELIST_FACE_DETAIL_H
 #define LIB_VIEW_FACELIST_FACE_DETAIL_H
 
+#include <stdbool.h>
 #include <stdint.h>
 
 #include "lib/base/core/buf.h"
@@ -12,7 +13,8 @@ enum {
     FACE_DETAIL_FACTS_MAX = 12,
     FACE_DETAIL_LISTS_MAX = 3,
     FACE_DETAIL_PARTS_MAX = 80,
-    FACE_DETAIL_KEPT_MAX = 9000
+    FACE_DETAIL_KEPT_MAX = 9000,
+    FACE_DETAIL_NAME_BYTES = 159
 };
 
 typedef struct face_detail_list {
@@ -38,11 +40,10 @@ typedef struct face_detail_plan {
     const rows_field *facts[FACE_DETAIL_FACTS_MAX];
     uint32_t count;
     uint32_t dropped;
-    uint32_t closed;
-    uint8_t reserved[4];
 } face_detail_plan;
 
 face_list_fault face_detail_planned(const face_detail_ask *ask, face_detail_plan *plan);
 face_list_fault face_detail_write(const face_detail_ask *ask, core_buf_t *out);
+bool face_detail_name(const face_detail_ask *ask, const rows_data *data, core_buf_t *out);
 
 #endif

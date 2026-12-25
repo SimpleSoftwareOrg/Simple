@@ -26,7 +26,8 @@ typedef struct face_detail_list_pick {
 
 typedef struct face_detail_summary {
     face_detail_plan facts;
-    const rows_field *headline;
+    uint32_t lists_shown;
+    uint8_t reserved[4];
 } face_detail_summary;
 
 face_list_meta face_detail_ask_meta(const face_detail_ask *ask);

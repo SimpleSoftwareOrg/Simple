@@ -70,6 +70,30 @@ static void face_detail_fuzz_set_field(uint32_t slot, uint16_t shape, uint8_t ke
     };
 }
 
+static bool face_detail_fuzz_shown_kind(uint8_t kind) {
+    return kind != ROWS_COLUMN_IDENTITY && kind != ROWS_COLUMN_LINK && kind != ROWS_COLUMN_SWITCH && kind != ROWS_COLUMN_PICTURE;
+}
+
+static bool face_detail_fuzz_pair_taken(uint32_t start, uint32_t slot, uint8_t key) {
+    for (uint32_t check = start; check < slot; check++) {
+        if (dfuzz_fields[check].words_of == key) return true;
+    }
+    return false;
+}
+
+static void face_detail_fuzz_maybe_pair(uint32_t start, uint32_t slot, uint8_t seed) {
+    if ((seed & 0x80U) == 0 || dfuzz_fields[slot].kind != ROWS_COLUMN_WORDS || slot == start) return;
+    for (uint32_t prev = start; prev < slot; prev++) {
+        rows_field *target = &dfuzz_fields[prev];
+        if (target->kind < ROWS_COLUMN_NUMBER || target->kind > ROWS_COLUMN_STATE || target->words_of != 0) continue;
+        if (face_detail_fuzz_pair_taken(start, slot, target->key)) continue;
+        dfuzz_fields[slot].words_of = target->key;
+        dfuzz_fields[slot].class = target->class;
+        memcpy(dfuzz_labels[slot], dfuzz_labels[prev], DFUZZ_NAME_BYTES);
+        return;
+    }
+}
+
 static const char *face_detail_fuzz_outer(const uint8_t *data, size_t size, uint32_t *col_out) {
     uint32_t count = 1 + (face_detail_fuzz_byte(data, size, 0) % DFUZZ_OUTER_COLS);
     bool make_id = (face_detail_fuzz_byte(data, size, 1) & 1U) != 0;
@@ -81,6 +105,7 @@ static const char *face_detail_fuzz_outer(const uint8_t *data, size_t size, uint
             memcpy(dfuzz_col_names[index], "id", 3);
             dfuzz_fields[index].kind = ROWS_COLUMN_IDENTITY;
         }
+        face_detail_fuzz_maybe_pair(0, index, seed);
         if (says == NULL && dfuzz_fields[index].kind == ROWS_COLUMN_WORDS) says = dfuzz_col_names[index];
     }
     *col_out = count;
@@ -101,6 +126,7 @@ static const char *face_detail_fuzz_list_cols(const uint8_t *data, size_t size, 
             memcpy(dfuzz_col_names[slot], "id", 3);
             dfuzz_fields[slot].kind = ROWS_COLUMN_IDENTITY;
         }
+        face_detail_fuzz_maybe_pair(start, slot, seed);
         if (link_name == NULL && dfuzz_fields[slot].kind == ROWS_COLUMN_LINK) link_name = dfuzz_col_names[slot];
     }
     *col_out = start + count;
@@ -121,13 +147,52 @@ static void face_detail_fuzz_one_list(const uint8_t *data, size_t size, uint32_t
     };
 }
 
+static bool face_detail_fuzz_list_has_open(uint16_t shape, uint32_t left_out) {
+    for (uint32_t index = 0; index < dfuzz_table.column_count; index++) {
+        const rows_field *field = &dfuzz_table.columns[index];
+        if (field->shape != shape || field->rank != ROWS_RANK_ALWAYS) continue;
+        if (!face_detail_fuzz_shown_kind(field->kind)) continue;
+        bool closed = field->class == 0 || field->class >= 32 || ((left_out >> field->class) & 1U) != 0;
+        if (!closed) return true;
+    }
+    return false;
+}
+
+static bool face_detail_fuzz_label_shared(const rows_field *target) {
+    for (uint32_t index = 0; index < dfuzz_table.column_count; index++) {
+        const rows_field *other = &dfuzz_table.columns[index];
+        if (other != target && strcmp(other->label, target->label) == 0) return true;
+    }
+    return false;
+}
+
+static void face_detail_fuzz_check_headline(const char *doc) {
+    if (dfuzz_ask.headline == NULL) return;
+    const rows_field *head = rows_table_column(&dfuzz_table, DFUZZ_SHAPE, core_str_from_cstr(dfuzz_ask.headline));
+    if (head == NULL) return;
+    face_detail_fuzz_need(strstr(doc, head->name) == NULL);
+    if (!face_detail_fuzz_label_shared(head)) face_detail_fuzz_need(strstr(doc, head->label) == NULL);
+}
+
+static void face_detail_fuzz_check_lists(const char *doc, uint32_t left_out) {
+    for (uint32_t index = 0; index < dfuzz_ask.list_count; index++) {
+        if (face_detail_fuzz_list_has_open(dfuzz_lists[index].shape, left_out)) continue;
+        face_detail_fuzz_need(strstr(doc, dfuzz_list_names[index]) == NULL);
+        face_detail_fuzz_need(strstr(doc, dfuzz_list_titles[index]) == NULL);
+    }
+}
+
 static void face_detail_fuzz_check_hidden(const char *doc, uint32_t left_out) {
+    face_detail_fuzz_need(strstr(doc, "not shown") == NULL);
     for (uint32_t index = 0; index < dfuzz_table.column_count; index++) {
         const rows_field *field = &dfuzz_table.columns[index];
         bool closed = field->class == 0 || field->class >= 32 || ((left_out >> field->class) & 1U) != 0;
-        if (!closed || strcmp(field->name, "id") == 0) continue;
-        face_detail_fuzz_need(strstr(doc, field->name) == NULL);
+        if (!closed) continue;
+        if (strcmp(field->name, "id") != 0) face_detail_fuzz_need(strstr(doc, field->name) == NULL);
+        face_detail_fuzz_need(strstr(doc, field->label) == NULL);
     }
+    face_detail_fuzz_check_headline(doc);
+    face_detail_fuzz_check_lists(doc, left_out);
 }
 
 static void face_detail_fuzz_check_doc(const char *says, core_str_t doc) {

@@ -148,7 +148,7 @@ static void t_face_detail_list_empty_and_forty_rows(ctest_t *test) {
     size_t drawn_empty = screendoc_drawn(&more_parsed, &empty);
     screendoc_feed forty = more_make_list_feed(MORE_ROWS);
     size_t drawn_forty = screendoc_drawn(&more_parsed, &forty);
-    CHECK_EQ_U64(test, drawn_empty, 43);
+    CHECK_EQ_U64(test, drawn_empty, 42);
     CHECK_EQ_U64(test, drawn_forty - drawn_empty, MORE_ROWS * 6);
 }
 
@@ -225,6 +225,8 @@ static void t_face_detail_faults_headline_and_lists(ctest_t *test) {
     ask.headline = "missing";
     CHECK_EQ_U64(test, face_detail_planned(&ask, &plan), FACE_LIST_WRONG_ASK);
     ask.headline = "id";
+    CHECK_EQ_U64(test, face_detail_planned(&ask, &plan), FACE_LIST_WRONG_ASK);
+    ask.headline = "f_three";
     CHECK_EQ_U64(test, face_detail_planned(&ask, &plan), FACE_LIST_WRONG_ASK);
     ask.headline = NULL;
     more_check_list_faults(test, &ask);
@@ -332,6 +334,8 @@ static void t_face_detail_largest_within_ceilings(ctest_t *test) {
     CHECK_EQ_U64(test, plan.dropped, 1);
     CHECK_EQ_U64(test, face_detail_write(&ask, &out), FACE_LIST_MADE);
     CHECK(test, more_doc_check(core_buf_str(&out), ask.name));
+    CHECK_EQ_U64(test, more_parsed.part_count, 74);
+    CHECK_EQ_U64(test, more_weight(test).kept, 8593);
     CHECK(test, more_parsed.part_count <= 80);
     CHECK(test, more_weight(test).kept <= 9000);
     CHECK(test, strstr(core_buf_cstr(&out), "\"a_name\"") != NULL);
@@ -339,9 +343,9 @@ static void t_face_detail_largest_within_ceilings(ctest_t *test) {
     CHECK(test, strstr(core_buf_cstr(&out), "\"text\":{\"@path\":\"a_state\"},\"variant\":\"caption\"") != NULL);
 }
 
-static void t_face_detail_closed_headline_drops_twelfth(ctest_t *test) {
+static void t_face_detail_closed_fact_not_counted_dropped(ctest_t *test) {
     static const rows_field closed_fields[] = {
-        {.name = "head_txt", .shape = MORE_SHAPE, .key = 1, .kind = ROWS_COLUMN_WORDS, .rank = ROWS_RANK_ALWAYS, .class = ROWS_CLASS_STAFF, .label = "H"},
+        {.name = "closed_txt", .shape = MORE_SHAPE, .key = 1, .kind = ROWS_COLUMN_WORDS, .rank = ROWS_RANK_ALWAYS, .class = ROWS_CLASS_STAFF, .label = "H"},
         {.name = "c_one", .shape = MORE_SHAPE, .key = 2, .kind = ROWS_COLUMN_WORDS, .rank = ROWS_RANK_ALWAYS, .class = ROWS_CLASS_OPEN, .label = "1"},
         {.name = "c_two", .shape = MORE_SHAPE, .key = 3, .kind = ROWS_COLUMN_WORDS, .rank = ROWS_RANK_ALWAYS, .class = ROWS_CLASS_OPEN, .label = "2"},
         {.name = "c_three", .shape = MORE_SHAPE, .key = 4, .kind = ROWS_COLUMN_WORDS, .rank = ROWS_RANK_ALWAYS, .class = ROWS_CLASS_OPEN, .label = "3"},
@@ -358,13 +362,11 @@ static void t_face_detail_closed_headline_drops_twelfth(ctest_t *test) {
     rows_table table = {.columns = closed_fields, .shape = MORE_SHAPE, .column_count = 13};
     face_detail_plan plan;
     face_detail_ask ask = more_base_ask(&table);
-    ask.headline = "head_txt";
     ask.classes_left_out = UINT32_C(1) << ROWS_CLASS_STAFF;
     CHECK_EQ_U64(test, face_detail_planned(&ask, &plan), FACE_LIST_MADE);
     CHECK_EQ_U64(test, plan.count, 12);
-    CHECK_EQ_U64(test, plan.dropped, 1);
-    CHECK_EQ_U64(test, plan.closed, 1U);
-    CHECK_EQ_STR(test, plan.facts[0]->name, "head_txt");
+    CHECK_EQ_U64(test, plan.dropped, 0);
+    CHECK_EQ_STR(test, plan.facts[0]->name, "c_one");
 }
 
 static void t_face_detail_left_out_opens_link_hidden(ctest_t *test) {
@@ -409,8 +411,8 @@ static void t_face_detail_nine_facts_weight(ctest_t *test) {
     screendoc_input input = {.text = core_buf_str(&out), .screen = ask.name, .rules = &more_nine_rules, .arena = &arena};
     CHECK(test, core_arena_init(&arena, more_arena, sizeof more_arena) && core_buf_init(&reasons, more_reasons, sizeof more_reasons));
     CHECK(test, screendoc_check(&more_parsed, &input, &reasons));
-    CHECK_EQ_U64(test, more_parsed.part_count, 33);
-    CHECK_EQ_U64(test, more_weight(test).kept, 3538);
+    CHECK_EQ_U64(test, more_parsed.part_count, 32);
+    CHECK_EQ_U64(test, more_weight(test).kept, 3419);
 }
 
 static void t_face_detail_closed_link_no_button_or_arrow(ctest_t *test) {
@@ -474,7 +476,7 @@ CTEST_SUITE("face_detail_more",
             {"hostile_words_and_bad_args", t_face_detail_hostile_words_and_bad_args},
             {"broken_args_and_buffer_rollback", t_face_detail_broken_args_and_buffer_rollback},
             {"largest_within_ceilings", t_face_detail_largest_within_ceilings},
-            {"closed_headline_drops_twelfth", t_face_detail_closed_headline_drops_twelfth},
+            {"closed_fact_not_counted_dropped", t_face_detail_closed_fact_not_counted_dropped},
             {"left_out_opens_link_hidden", t_face_detail_left_out_opens_link_hidden},
             {"nine_facts_weight", t_face_detail_nine_facts_weight},
             {"closed_link_no_button_or_arrow", t_face_detail_closed_link_no_button_or_arrow},

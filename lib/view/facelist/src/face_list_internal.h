@@ -50,6 +50,8 @@ uint32_t face_list_least(uint8_t kind);
 uint8_t face_list_weight(uint8_t kind);
 bool face_list_has_right(const face_list_plan *plan);
 bool face_list_class_left_out(uint32_t classes_left_out, uint8_t class_number);
+const rows_field *face_list_pair_value(const rows_table *table, const rows_field *field);
+const rows_field *face_list_pair_words(const rows_table *table, const rows_field *field);
 bool face_list_text_present(core_str_t text);
 bool face_list_check_meta(const face_list_meta *meta);
 face_list_meta face_list_ask_meta(const face_list_ask *ask);
