@@ -7,7 +7,7 @@
 #include "lib/ds/itembook/tests/itembook_kit.h"
 #include "lib/ds/slotindex/slotindex.h"
 
-enum { CAUSE = 77, NUMBER = 12, PROJECT = 3, WORDS = 20455, FILL = 0x5A, OTHER_TABLE = 2, UNKNOWN = 99 };
+enum { CAUSE = 77, NUMBER = 12, PROJECT = 3, WORDS = 20455, FILL = 0x5A, OTHER_TABLE = 2, UNKNOWN = 99, CAUSE_KIND = 255 };
 
 static itembook_item g_items[6];
 static itembook_item g_wanted;
@@ -40,6 +40,7 @@ static itembook_item full_item(void) {
     item.kind = ITEMBOOK_FAILED_TEST;
     item.origin = ITEMBOOK_FOREIGN;
     item.table = OTHER_TABLE;
+    item.cause_kind = CAUSE_KIND;
     memset(item.words_hash, FILL, sizeof item.words_hash);
     memset(item.title, 'x', sizeof item.title);
     item.title_length = ITEMBOOK_TITLE_BYTES;
@@ -121,11 +122,12 @@ static void t_a_title_of_201_bytes_is_refused(ctest_t *test) {
     refused(test, itembook_kit_enter(&item).rc, ITEMBOOK_TITLE_TOO_LONG);
 }
 
-static void t_bytes_behind_the_title_are_not_kept(ctest_t *test) {
+static void t_bytes_without_a_meaning_are_not_kept(ctest_t *test) {
     g_items[0] = itembook_kit_item(9, 0);
     g_wanted = g_items[0];
     itembook_kit_begin(KIT_FEW);
     memset(g_items[0].title, 'x', sizeof g_items[0].title);
+    memset(g_items[0].reserved, FILL, sizeof g_items[0].reserved);
     g_items[0].title_length = 2;
     g_wanted.title_length = 2;
     memset(g_wanted.title, 'x', 2);
@@ -221,7 +223,7 @@ CTEST_SUITE("itembook_open",
             {"keys_in_one_bucket_are_told_apart", t_keys_in_one_bucket_are_told_apart},
             {"a_key_and_two_causes_share_one_bucket", t_a_key_and_two_causes_share_one_bucket},
             {"a_title_of_201_bytes_is_refused", t_a_title_of_201_bytes_is_refused},
-            {"bytes_behind_the_title_are_not_kept", t_bytes_behind_the_title_are_not_kept},
+            {"bytes_without_a_meaning_are_not_kept", t_bytes_without_a_meaning_are_not_kept},
             {"unknown_values_are_refused", t_unknown_values_are_refused},
             {"a_key_is_used_once", t_a_key_is_used_once},
             {"a_parent_must_be_there", t_a_parent_must_be_there},
