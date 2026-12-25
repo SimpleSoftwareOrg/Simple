@@ -130,24 +130,30 @@ static void face_list_write_calm(json_writer_t *writer, core_str_t name) {
     json_w_end_object(writer);
 }
 
-static void face_list_write_head(json_writer_t *writer, const face_list_plan *plan) {
+static void face_list_write_head_cell(json_writer_t *writer, const char *part_id, const char *label, uint64_t weight) {
+    json_w_begin_object(writer);
+    face_list_key_cstr(writer, "id", part_id);
+    face_list_key_cstr(writer, "component", "Text");
+    face_list_key_cstr(writer, "text", label);
+    face_list_key_cstr(writer, "variant", "caption");
+    face_list_key_u64(writer, "weight", weight);
+    json_w_end_object(writer);
+}
+
+static void face_list_write_head(json_writer_t *writer, const face_list_plan *plan, bool opens) {
     json_w_begin_object(writer);
     face_list_key_cstr(writer, "id", "head");
     face_list_key_cstr(writer, "component", "Row");
     json_w_key(writer, core_str_from_cstr("children"));
     json_w_begin_array(writer);
     for (uint32_t index = 0; index < plan->count; index++) face_list_str(writer, face_list_head_ids[index]);
+    if (opens) face_list_str(writer, "h_go");
     json_w_end_array(writer);
     json_w_end_object(writer);
     for (uint32_t index = 0; index < plan->count; index++) {
-        json_w_begin_object(writer);
-        face_list_key_cstr(writer, "id", face_list_head_ids[index]);
-        face_list_key_cstr(writer, "component", "Text");
-        face_list_key_cstr(writer, "text", plan->columns[index].field->label);
-        face_list_key_cstr(writer, "variant", "caption");
-        face_list_key_u64(writer, "weight", plan->columns[index].weight);
-        json_w_end_object(writer);
+        face_list_write_head_cell(writer, face_list_head_ids[index], plan->columns[index].field->label, plan->columns[index].weight);
     }
+    if (opens) face_list_write_head_cell(writer, "h_go", "Open", FACE_LIST_ARROW_WEIGHT);
 }
 
 static void face_list_write_open_row(json_writer_t *writer, const char *opens) {
@@ -199,16 +205,26 @@ static void face_list_write_cell(json_writer_t *writer, const face_list_cell *ce
     json_w_end_object(writer);
 }
 
-static void face_list_write_wide_row(json_writer_t *writer, const face_list_plan *plan, const char *row_name, bool framed) {
+static void face_list_write_row_go(json_writer_t *writer) {
     json_w_begin_object(writer);
-    face_list_key_cstr(writer, "id", row_name);
+    face_list_key_cstr(writer, "id", "row_go");
+    face_list_key_cstr(writer, "component", "Icon");
+    face_list_key_cstr(writer, "name", "arrowForward");
+    face_list_key_u64(writer, "weight", FACE_LIST_ARROW_WEIGHT);
+    json_w_end_object(writer);
+}
+
+static void face_list_write_wide_row(json_writer_t *writer, const face_list_plan *plan, bool opens) {
+    json_w_begin_object(writer);
+    face_list_key_cstr(writer, "id", opens ? "row_r" : "row");
     face_list_key_cstr(writer, "component", "Row");
     json_w_key(writer, core_str_from_cstr("children"));
     json_w_begin_array(writer);
     for (uint32_t index = 0; index < plan->count; index++) face_list_str(writer, face_list_cell_ids[index]);
+    if (opens) face_list_str(writer, "row_go");
     json_w_end_array(writer);
-    if (framed) face_list_key_u64(writer, "weight", 1);
     json_w_end_object(writer);
+    if (opens) face_list_write_row_go(writer);
     for (uint32_t index = 0; index < plan->count; index++) {
         face_list_cell cell = {.part_id = face_list_cell_ids[index], .name = plan->columns[index].field->name, .weight = plan->columns[index].weight};
         face_list_write_cell(writer, &cell);
@@ -253,20 +269,29 @@ static void face_list_write_phone_row(json_writer_t *writer, const face_list_pla
     if (has_right) face_list_write_cell(writer, &right);
 }
 
-static void face_list_write_parts(json_writer_t *writer, const face_list_ask *ask, const face_list_plan *plan) {
+static void face_list_write_wide_parts(json_writer_t *writer, const face_list_ask *ask, const face_list_plan *plan) {
+    if (ask->opens != NULL) face_list_write_open_row(writer, ask->opens);
+    face_list_write_wide_row(writer, plan, ask->opens != NULL);
+}
+
+static void face_list_write_phone_parts(json_writer_t *writer, const face_list_ask *ask, const face_list_plan *plan) {
     const char *row_name = ask->opens != NULL ? "row_in" : "row";
+    if (ask->opens != NULL) face_list_write_open_frame(writer, ask->opens);
+    face_list_write_phone_row(writer, plan, row_name, ask->opens != NULL);
+}
+
+static void face_list_write_parts(json_writer_t *writer, const face_list_ask *ask, const face_list_plan *plan) {
     face_list_slot rows_slot = {.part_id = "rows", .tail = "/rows", .child = "row"};
     json_w_key(writer, core_str_from_cstr("components"));
     json_w_begin_array(writer);
     face_list_write_root(writer, plan->wide);
     face_list_write_calm(writer, ask->name);
-    if (plan->wide) face_list_write_head(writer, plan);
+    if (plan->wide) face_list_write_head(writer, plan, ask->opens != NULL);
     face_list_write_template(writer, ask->name, &rows_slot);
-    if (ask->opens != NULL) face_list_write_open_frame(writer, ask->opens);
     if (plan->wide) {
-        face_list_write_wide_row(writer, plan, row_name, ask->opens != NULL);
+        face_list_write_wide_parts(writer, ask, plan);
     } else {
-        face_list_write_phone_row(writer, plan, row_name, ask->opens != NULL);
+        face_list_write_phone_parts(writer, ask, plan);
     }
     json_w_end_array(writer);
 }

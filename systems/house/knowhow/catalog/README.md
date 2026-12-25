@@ -67,7 +67,9 @@ The lock is produced by `python3 -I -B tools/evlock.py write systems/house/knowh
 article tools F533 and F534 appended, answered by `knowhow.ask`: 1 `create_knowhow_article`, 2 `update_knowhow_article`, 3
 `get_knowhow_article` (read-only), 4 `list_knowhow_articles` (read-only), 5 `search_knowhow` (read-only), 6
 `get_knowhow_history` (read-only), 7 `restore_knowhow_version`, 8 `link_knowhow_articles`, 9 `check_knowhow_article`, 10
-`archive_knowhow_article`, 11 `require_knowhow_reading`, 12 `mark_knowhow_read`. F534 added no entry.
+`archive_knowhow_article`, 11 `require_knowhow_reading`, 12 `mark_knowhow_read`. F534 added no entry. `list_knowhow_articles`
+accepts `to_read` and `newest` before `offset`; `create_knowhow_article` documents that staff may create staff articles
+and owners-only articles need an owner.
 
 ## Files
 

@@ -1,0 +1,13 @@
+{
+  "name": "tonight",
+  "title": "Tonight's event",
+  "says": "Tonight's event, with your shift, tickets and line-up.",
+  "family": "day",
+  "need": ["basic"],
+  "pages": ["tonight"],
+  "needs_place": "",
+  "self_titled": true,
+  "quiet": false,
+  "settings": [],
+  "sources": [{"name": "night", "read": "calendar.night"}, {"name": "running", "read": "calendar.upcoming"}, {"name": "mine", "read": "shifts.mine"}]
+}

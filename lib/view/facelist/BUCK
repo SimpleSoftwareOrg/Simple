@@ -31,6 +31,8 @@ c_test(
     deps = [":list", "//lib/fmt/jdom:jdom", "//lib/view/screendoc:screendoc", "//lib/view/screenweight:screenweight"],
 )
 
+c_test(name = "face_list_layout_test", srcs = ["tests/face_list_layout_test.c"], deps = [":list"])
+
 c_fuzz(
     name = "face_list_fuzz",
     srcs = ["tests/face_list_fuzz.c"],

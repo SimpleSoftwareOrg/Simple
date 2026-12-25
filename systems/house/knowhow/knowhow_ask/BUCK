@@ -7,7 +7,6 @@ c_library(
     deps = [
         "//lib/ds/textfind:textfind",
         "//lib/fmt/eutime:eutime",
-        "//lib/fmt/jutf8:jutf8",
         "//lib/rt/evcontract:evcontract",
     ],
     exported_deps = [
@@ -18,6 +17,7 @@ c_library(
         "//lib/view/args:args",
         "//lib/view/rows:rows",
         "//systems/house/knowhow/catalog:catalog",
+        "//systems/house/knowhow/knowhow_columns:knowhow_columns",
         "//systems/house/knowhow/knowhow_keep:knowhow_keep",
         "//systems/house/shared/house_access:house_access",
         "//systems/house/shared/house_roles:house_roles",
@@ -77,8 +77,43 @@ c_test(
     deps = [":bench"],
 )
 
+c_test(
+    name = "knowhow_ask_golden_test",
+    srcs = ["tests/knowhow_ask_golden_test.c"],
+    deps = [":bench"],
+)
+
+c_library(
+    name = "data_kit",
+    srcs = ["tests/knowhow_ask_data_kit.c"],
+    headers = ["tests/knowhow_ask_data_kit.h"],
+    deps = ["//systems/house/foreign:foreign"],
+    exported_deps = [
+        ":bench",
+        "//lib/view/rows:rows",
+    ],
+)
+
+c_test(
+    name = "knowhow_ask_data_test",
+    srcs = ["tests/knowhow_ask_data_test.c"],
+    deps = [
+        ":data_kit",
+        "//lib/fmt/jdom:jdom",
+    ],
+)
+
+c_test(
+    name = "knowhow_ask_to_read_test",
+    srcs = ["tests/knowhow_ask_to_read_test.c"],
+    deps = [":data_kit"],
+)
+
 c_fuzz(
     name = "knowhow_ask_fuzz",
     srcs = ["tests/knowhow_ask_fuzz.c"],
-    deps = [":bench"],
+    deps = [
+        ":bench",
+        "//lib/view/rows:rows",
+    ],
 )

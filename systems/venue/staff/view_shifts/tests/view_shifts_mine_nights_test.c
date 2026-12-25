@@ -1,4 +1,5 @@
 #include <stdbool.h>
+#include <stdio.h>
 #include <string.h>
 
 #include "ctest/ctest.h"
@@ -6,7 +7,7 @@
 #include "lib/fmt/jw/jw.h"
 #include "systems/venue/staff/view_shifts/tests/view_shifts_bench.h"
 
-enum { NIGHTS_ROWS = 10, NIGHTS_PLACE_BYTES = 65488, NIGHTS_JSON_BYTES = 65536, NIGHTS_CLEAN_BYTES = 512 };
+enum { NIGHTS_ROWS = 10, NIGHTS_PLACE_BYTES = 65488, NIGHTS_JSON_BYTES = 65536, NIGHTS_CLEAN_BYTES = 512, NIGHTS_EVENTS = 400, NIGHTS_ID_TEXT = 40 };
 
 static unsigned char nights_place[NIGHTS_PLACE_BYTES];
 static uint32_t nights_bytes;
@@ -167,7 +168,41 @@ static void t_two_shifts_at_once_are_told_as_an_overlap(ctest_t *test) {
     CHECK(test, nights_holds(nights_json, "\"notes\":[{\"text\":\"This shift overlaps another one of yours.\"}]"));
 }
 
+static bool nights_many_rows(void) {
+    static const char *const dates[] = {"2027-01-05", "2027-01-06", "2027-01-07", "2027-01-08", "2027-01-09"};
+    char text[NIGHTS_ID_TEXT];
+    if (!vb_scene()) return false;
+    for (unsigned number = 1; number <= NIGHTS_EVENTS; number++) {
+        bool last = number == NIGHTS_EVENTS;
+        vb_event_spec event = {text, last ? "2027-02-20" : dates[number % 5], 22, 0, 420, last ? "Last Night" : "Night", VB_VELVET, 1};
+        vb_row_spec door = {text, VB_DOOR, 1, STAFF_ROW_ADDED, VB_SAM};
+        vb_row_spec host = {text, VB_HOST, 1, STAFF_ROW_ADDED, VB_SAM};
+        (void)snprintf(text, sizeof text, "d1000000-0000-4000-8000-000000000%03u", number);
+        if (!view_shifts_vb_event(&event) || !vb_row(&door) || !vb_row(&host)) return false;
+    }
+    return vb_publish();
+}
+
+static uint64_t nights_rest(void) {
+    rows_data data;
+    rows_place place = {0};
+    if (!rows_data_open(&data, nights_place, nights_bytes, &view_shifts_mine_table)) return UINT64_MAX;
+    while (rows_data_next(&data, &place)) continue;
+    return rows_data_rest(&data, (rows_place){.end = data.bytes}, VIEW_SHIFTS_SHAPE_MINE);
+}
+
+static void t_a_person_with_800_shifts_finds_the_last_night_and_the_count(ctest_t *test) {
+    CHECK(test, nights_many_rows());
+    CHECK(test, nights_holds(nights_of("2027-02-20", "2027-02-20"), "\"title\":\"Last Night\""));
+    CHECK_EQ_U64(test, nights_rest(), 0);
+    CHECK(test, !nights_holds(nights_of("2027-01-05", "2027-01-09"), "Last Night"));
+    CHECK_EQ_U64(test, nights_rest(), NIGHTS_EVENTS * 2 - 2 - NIGHTS_ROWS);
+    CHECK(test, nights_holds(nights_of("2027-01-10", "2027-01-10"), "[]"));
+    CHECK_EQ_U64(test, nights_rest(), 0);
+}
+
 CTEST_SUITE("view_shifts_mine_nights",
+            {"a_person_with_800_shifts_finds_the_last_night_and_the_count", t_a_person_with_800_shifts_finds_the_last_night_and_the_count},
             {"one_night_has_only_its_own_shifts", t_one_night_has_only_its_own_shifts},
             {"several_nights_add_the_events_that_are_gone", t_several_nights_add_the_events_that_are_gone},
             {"nobody_sees_the_shift_of_another", t_nobody_sees_the_shift_of_another},

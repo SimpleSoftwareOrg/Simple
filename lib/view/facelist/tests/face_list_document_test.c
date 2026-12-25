@@ -200,17 +200,17 @@ static const char doc_wide_expected[] =
     "{\"id\":\"root\",\"component\":\"Column\",\"children\":[\"calm\",\"head\",\"rows\"]},"
     "{\"id\":\"calm\",\"component\":\"Column\",\"children\":{\"path\":\"/notices/none\",\"componentId\":\"calm_t\"}},"
     "{\"id\":\"calm_t\",\"component\":\"Text\",\"juiVerbatim\":true,\"text\":{\"@path\":\"text\"}},"
-    "{\"id\":\"head\",\"component\":\"Row\",\"children\":[\"h0\",\"h1\"]},"
-    "{\"id\":\"h0\",\"component\":\"Text\",\"text\":\"Subject\",\"variant\":\"caption\",\"weight\":3},"
-    "{\"id\":\"h1\",\"component\":\"Text\",\"text\":\"State\",\"variant\":\"caption\",\"weight\":2},"
+    "{\"id\":\"head\",\"component\":\"Row\",\"children\":[\"h0\",\"h1\",\"h_go\"]},"
+    "{\"id\":\"h0\",\"component\":\"Text\",\"text\":\"Subject\",\"variant\":\"caption\",\"weight\":9},"
+    "{\"id\":\"h1\",\"component\":\"Text\",\"text\":\"State\",\"variant\":\"caption\",\"weight\":7},"
+    "{\"id\":\"h_go\",\"component\":\"Text\",\"text\":\"Open\",\"variant\":\"caption\",\"weight\":2},"
     "{\"id\":\"rows\",\"component\":\"Column\",\"children\":{\"path\":\"/notices/rows\",\"componentId\":\"row\"}},"
     "{\"id\":\"row\",\"component\":\"Button\",\"variant\":\"borderless\","
     "\"action\":{\"event\":{\"name\":\"_go\",\"context\":{\"to\":{\"@path\":\"open\"}}}},\"child\":\"row_r\"},"
-    "{\"id\":\"row_r\",\"component\":\"Row\",\"children\":[\"row_in\",\"row_go\"]},"
-    "{\"id\":\"row_go\",\"component\":\"Icon\",\"name\":\"arrowForward\"},"
-    "{\"id\":\"row_in\",\"component\":\"Row\",\"children\":[\"c0\",\"c1\"],\"weight\":1},"
-    "{\"id\":\"c0\",\"component\":\"Text\",\"juiVerbatim\":true,\"text\":{\"@path\":\"subject\"},\"weight\":3},"
-    "{\"id\":\"c1\",\"component\":\"Text\",\"juiVerbatim\":true,\"text\":{\"@path\":\"status\"},\"weight\":2}"
+    "{\"id\":\"row_r\",\"component\":\"Row\",\"children\":[\"c0\",\"c1\",\"row_go\"]},"
+    "{\"id\":\"row_go\",\"component\":\"Icon\",\"name\":\"arrowForward\",\"weight\":2},"
+    "{\"id\":\"c0\",\"component\":\"Text\",\"juiVerbatim\":true,\"text\":{\"@path\":\"subject\"},\"weight\":9},"
+    "{\"id\":\"c1\",\"component\":\"Text\",\"juiVerbatim\":true,\"text\":{\"@path\":\"status\"},\"weight\":7}"
     "]}";
 
 static void t_face_list_wide_document_literal(ctest_t *test) {
@@ -222,6 +222,35 @@ static void t_face_list_wide_document_literal(ctest_t *test) {
     CHECK_EQ_U64(test, face_list_write(&ask, &out), FACE_LIST_MADE);
     CHECK_EQ_STR(test, core_buf_cstr(&out), doc_wide_expected);
     CHECK(test, doc_check(core_buf_str(&out), ask.name));
+}
+
+static void t_face_list_phone_same(ctest_t *test) {
+    t_face_list_phone_document_literal(test);
+}
+
+static const char doc_arrow_head[] =
+    "{\"id\":\"head\",\"component\":\"Row\",\"children\":[\"h0\",\"h1\",\"h_go\"]},"
+    "{\"id\":\"h0\",\"component\":\"Text\",\"text\":\"Subject\",\"variant\":\"caption\",\"weight\":9},"
+    "{\"id\":\"h1\",\"component\":\"Text\",\"text\":\"State\",\"variant\":\"caption\",\"weight\":7},"
+    "{\"id\":\"h_go\",\"component\":\"Text\",\"text\":\"Open\",\"variant\":\"caption\",\"weight\":2},";
+static const char doc_arrow_row[] =
+    "{\"id\":\"row_r\",\"component\":\"Row\",\"children\":[\"c0\",\"c1\",\"row_go\"]},"
+    "{\"id\":\"row_go\",\"component\":\"Icon\",\"name\":\"arrowForward\",\"weight\":2},";
+
+static void t_face_list_arrow_in_row(ctest_t *test) {
+    core_buf_t out;
+    face_list_ask ask = doc_make_ask(&doc_notices_table, "notices", "desk.notices", 768);
+    ask.opens = "open";
+    CHECK(test, core_buf_init(&out, doc_room, sizeof doc_room));
+    CHECK_EQ_U64(test, face_list_write(&ask, &out), FACE_LIST_MADE);
+    CHECK(test, strstr(core_buf_cstr(&out), doc_arrow_head) != NULL);
+    CHECK(test, strstr(core_buf_cstr(&out), doc_arrow_row) != NULL);
+    CHECK(test, strstr(core_buf_cstr(&out), "row_in") == NULL);
+    ask.opens = NULL;
+    CHECK(test, core_buf_init(&out, doc_room, sizeof doc_room));
+    CHECK_EQ_U64(test, face_list_write(&ask, &out), FACE_LIST_MADE);
+    CHECK(test, strstr(core_buf_cstr(&out), "row_go") == NULL);
+    CHECK(test, strstr(core_buf_cstr(&out), "h_go") == NULL);
 }
 
 static void t_face_list_rows_41_and_buffer_rollback(ctest_t *test) {
@@ -342,7 +371,9 @@ CTEST_SUITE("face_list_document",
             {"documents_at_three_rooms", t_face_list_documents_at_three_rooms},
             {"single_row_fifty_six_letters_forty_rows", t_face_list_single_row_fifty_six_letters_forty_rows},
             {"phone_document_literal", t_face_list_phone_document_literal},
+            {"phone_same", t_face_list_phone_same},
             {"wide_document_literal", t_face_list_wide_document_literal},
+            {"arrow_in_row", t_face_list_arrow_in_row},
             {"rows_41_and_buffer_rollback", t_face_list_rows_41_and_buffer_rollback},
             {"quotes_and_bad_utf8", t_face_list_quotes_and_bad_utf8},
             {"bad_utf8_title_and_label", t_face_list_bad_utf8_title_and_label},

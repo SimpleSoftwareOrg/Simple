@@ -112,6 +112,12 @@ static void t_a_reserved_word_is_no_block_and_no_page(ctest_t *test) {
     CHECK_EQ_I64(test, FACELOCK_E_RESERVED, 11);
 }
 
+static void t_my_shifts_is_the_one_block_with_a_beginning_of_own_pages(ctest_t *test) {
+    CHECK_EQ_I64(test, verdict_of_entry("block", "my_shifts"), FACELOCK_OK);
+    CHECK_EQ_I64(test, verdict_of_entry("page", "my_shifts"), FACELOCK_E_RESERVED);
+    CHECK_EQ_I64(test, verdict_of_entry("block", "my_shift"), FACELOCK_E_RESERVED);
+}
+
 static const char *const BEFORE_MORE = "family day 1 20\nfamily bar 21 40\nblock day 1 tonight\nblock bar 21 products\n";
 static const char *const WITH_MORE =
     "family day 1 20\nfamily bar 21 40\nblock day 1 tonight\nblock bar 21 products\nfamily day 121 140\n";
@@ -231,6 +237,7 @@ CTEST_SUITE("face_screens_lock", {"the_lock_and_its_held_copy_are_sound", t_the_
             {"a_source_name_may_hold_a_dot", t_a_source_name_may_hold_a_dot},
             {"two_underscores_and_a_copy_sign_are_refused", t_two_underscores_and_a_copy_sign_are_refused},
             {"a_reserved_word_is_no_block_and_no_page", t_a_reserved_word_is_no_block_and_no_page},
+            {"my_shifts_is_the_one_block_with_a_beginning_of_own_pages", t_my_shifts_is_the_one_block_with_a_beginning_of_own_pages},
             {"a_doubled_number_is_refused_within_a_kind", t_a_doubled_number_is_refused_within_a_kind},
             {"a_doubled_name_is_refused_within_a_kind", t_a_doubled_name_is_refused_within_a_kind},
             {"a_number_outside_its_family_range_is_refused", t_a_number_outside_its_family_range_is_refused},
