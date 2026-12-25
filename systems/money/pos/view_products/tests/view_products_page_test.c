@@ -221,7 +221,24 @@ static void vp_page_test_a_refusal_has_a_line_for_a_reason_only_when_there_is_on
                  "\"notes\":[{\"words\":\"Refused by the till\"}]}");
 }
 
+static bool vp_page_waits_for_group(const char *state) {
+    const char *said = vp_page_waiting();
+    const char *notes = strstr(said, "\"notes\":");
+    return strstr(said, "\"asked\":[{\"words\":\"New group: Summer\"}]") != NULL && notes != NULL && strcmp(notes, state) == 0;
+}
+
+static void vp_page_test_a_change_that_waits_for_its_group_says_so(ctest_t *test) {
+    vp_change_spec move = {.change = 2, .rev = 1, .kind = POS_CHANGE_UPDATE, .mask = POS_FIELD_GROUP, .group = POS_GROUP_LOCAL + 1u};
+    CHECK(test, vp_menu() && vp_local_category(1, 1, "Summer"));
+    move.key = vp_key_of(17);
+    CHECK(test, vp_change(&move));
+    CHECK(test, vp_page_waits_for_group("\"notes\":[{\"words\":\"Waiting for its group\"}]}"));
+    CHECK(test, vp_category_failed(1, "Denied"));
+    CHECK(test, vp_page_waits_for_group("\"notes\":[{\"words\":\"Its group was refused by the till\"},{\"words\":\"Denied\"}]}"));
+}
+
 CTEST_SUITE("view_products_page",
+            {"a_change_that_waits_for_its_group_says_so", vp_page_test_a_change_that_waits_for_its_group_says_so},
             {"a_change_is_told_in_sentences", vp_page_test_a_change_is_told_in_sentences},
             {"a_new_product_is_told_in_sentences", vp_page_test_a_new_product_is_told_in_sentences},
             {"a_refusal_has_a_line_for_a_reason_only_when_there_is_one", vp_page_test_a_refusal_has_a_line_for_a_reason_only_when_there_is_one},
