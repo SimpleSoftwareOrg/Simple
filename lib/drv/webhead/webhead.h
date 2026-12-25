@@ -31,6 +31,7 @@ typedef enum webhead_field_index {
     WEBHEAD_FIELD_RANGE,
     WEBHEAD_FIELD_IF_RANGE,
     WEBHEAD_FIELD_HOST,
+    WEBHEAD_FIELD_COOKIE,
     WEBHEAD_FIELD_COUNT
 } webhead_field_index;
 
@@ -62,6 +63,23 @@ typedef struct webhead_asked {
     bool site_optional;
 } webhead_asked;
 
+typedef struct webhead_room {
+    char *bytes;
+    size_t cap;
+    size_t len;
+} webhead_room;
+
+struct people_person;
+struct sessioncheck_setup;
+
+typedef bool (*webhead_address_fn)(void *context, const struct people_person *member, webhead_room *room);
+
+typedef struct webhead_sessions {
+    const struct sessioncheck_setup *setup;
+    webhead_address_fn address;
+    void *address_context;
+} webhead_sessions;
+
 typedef struct webhead_signer {
     const webhead_site *site;
     const signin_store *keys;
@@ -69,6 +87,7 @@ typedef struct webhead_signer {
     unsigned char *scratch;
     size_t scratch_cap;
     edgetoken_result_t *result;
+    const webhead_sessions *sessions;
 } webhead_signer;
 
 typedef struct webhead_person {
@@ -89,6 +108,8 @@ __attribute__((warn_unused_result)) uint16_t webhead_single_check(const webhead_
 
 __attribute__((warn_unused_result)) uint16_t webhead_person_check(const webhead_fields *fields, const webhead_signer *signer,
                                                                  const webhead_asked *asked, webhead_person *person);
+
+__attribute__((warn_unused_result)) bool webhead_site_sound(const webhead_site *site, const webhead_sessions *sessions);
 
 __attribute__((warn_unused_result)) uint16_t webhead_length_check(const webhead_fields *fields, size_t length_max, bool empty_allowed,
                                                                  size_t *length);
