@@ -153,7 +153,7 @@ static void view_shifts_data_clocks(rows *builder, const shifts_person_shift *it
 }
 
 static const char *view_shifts_state_word(const shifts_event *event) {
-    if (event->state == SHIFTS_STATE_ORPHAN) return "gone";
+    if (event->calendar == NULL) return "gone";
     return event->calendar->core.status == VIEW_SHIFTS_CANCELLED ? "cancelled" : "planned";
 }
 
@@ -168,7 +168,7 @@ static void view_shifts_data_link(rows *builder, const shifts_event *event) {
     char date[WORDS_DATE_BYTES];
     core_buf_t words;
     int32_t night = words_shown_day(event->start_utc, VENUE_CALENDAR_UTC_OFFSET_S);
-    if (event->state == SHIFTS_STATE_ORPHAN) return;
+    if (event->calendar == NULL) return;
     (void)core_buf_init(&words, place, sizeof place);
     core_buf_put_str(&words, core_str_from_cstr("night:"));
     core_buf_put_str(&words, (core_str_t){date, words_date_text(night, date, sizeof date)});

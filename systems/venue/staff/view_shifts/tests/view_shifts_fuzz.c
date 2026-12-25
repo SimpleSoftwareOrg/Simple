@@ -201,6 +201,14 @@ static void check_kit(const fuzz_case *current) {
     require(text_agrees(current, shown, is_error));
 }
 
+static void stage_removed(prng *source) {
+    for (uint32_t index = 0; index < 3u; index++) {
+        int64_t start = 1795946400 + (int64_t)draw(source, 5) * 40000;
+        if (draw(source, 2) == 0u) (void)vb_frozen(ids[index], ids[4], start, start + 1 + (int64_t)draw(source, 200000));
+        if (draw(source, 2) == 0u) (void)vb_drop_event(ids[index]);
+    }
+}
+
 static void check_rows(prng *source) {
     static unsigned char place[ROWS_TAIL_MAX];
     size_t scratch_bytes = 0;
@@ -228,9 +236,10 @@ int LLVMFuzzerTestOneInput(const uint8_t *data, size_t size) {
     memcpy(&source.state, data + 28, 8);
     source.state |= 1u;
     build_state(&source);
-    check_rows(&source);
     start_case(&current, data, size);
     check_direct(&current);
     if (current.agree && (data[36] & 3u) == 0u) check_kit(&current);
+    stage_removed(&source);
+    check_rows(&source);
     return 0;
 }
