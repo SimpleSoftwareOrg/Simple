@@ -280,13 +280,14 @@
 1024 answered workspace=960 call=1021 edit=4 digest=d:bD milliseconds=20 end=1 where=1 changed=17
 = 960 edit 4 version 1020 files 1 rows 0 owns lib/ds/x
 # ---- A key in a file, and one in a command
-# the answer "edit 5 is stored" has left; then the look finds a key in line 3
-1030 called workspace=960 number=4 edit=4 command_digest=d:m1 input_digest=d:n1 command_bytes=5 input_bytes=90 text_bytes=5 late=1 | write
-1031 edited workspace=960 edit=5 call=1030 added=90 size=90 after=d:K1 digest=d:G5 path_bytes=14 piece=1 last=1 mode=1 made_by=1 taken_out=1 | lib/ds/x/key.c
+# the answer "edit 5 is stored" has left; then the look finds a key in line 3. The look is an hour behind: 1030 began
+# 3,605,000 ms before its record, 1034 3,600,000 ms. key.c leaves no digest, and the edit has that of the tree before it
+1030 called workspace=960 number=4 edit=4 command_digest=d:m1 input_digest=d:n1 command_bytes=5 input_bytes=90 text_bytes=5 late=1 spare=0/0/0/8/2/55/0 | write
+1031 edited workspace=960 edit=5 call=1030 added=90 size=90 digest=d:G4 path_bytes=14 piece=1 last=1 mode=1 made_by=1 taken_out=1 | lib/ds/x/key.c
 1032 edit_judged workspace=960 edit=5 call=1030 version=1020 files=1 piece=1 result=2 reason=11
 1033 answered workspace=960 call=1030 digest=d:bE milliseconds=6 bytes=17 lines=1 end=1 where=1
 # the agent had gone on meanwhile, on the tree with the key
-1034 called workspace=960 number=5 edit=4 command_digest=d:m1 input_digest=d:n2 command_bytes=5 input_bytes=30 text_bytes=5 late=1 | write
+1034 called workspace=960 number=5 edit=4 command_digest=d:m1 input_digest=d:n2 command_bytes=5 input_bytes=30 text_bytes=5 late=1 spare=0/0/0/128/238/54/0 | write
 1035 edited workspace=960 edit=6 call=1034 added=30 size=30 after=d:K2 digest=d:G6 path_bytes=12 text_bytes=30 piece=1 last=1 mode=1 made_by=1 | lib/ds/x/k.h ; <30>
 1036 edit_judged workspace=960 edit=6 call=1034 version=1020 files=1 result=2 reason=5
 1037 answered workspace=960 call=1034 digest=d:bF milliseconds=5 bytes=17 lines=1 end=1 where=1

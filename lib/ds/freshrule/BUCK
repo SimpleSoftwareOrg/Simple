@@ -1,0 +1,39 @@
+load("@gate//rules:c.bzl", "c_fuzz", "c_library", "c_test")
+
+c_library(
+    name = "freshrule",
+    srcs = [
+        "src/freshrule.c",
+        "src/freshrule_compare.c",
+    ],
+    headers = [
+        "freshrule.h",
+        "src/freshrule_internal.h",
+    ],
+    exported_deps = ["//lib/fmt/buildask:buildask"],
+    visibility = ["PUBLIC"],
+)
+
+c_library(
+    name = "freshrule_kit",
+    srcs = ["tests/freshrule_kit.c"],
+    headers = ["tests/freshrule_kit.h"],
+    exported_deps = [":freshrule"],
+)
+
+c_test(name = "freshrule_compare_test", srcs = ["tests/freshrule_compare_test.c"], deps = [":freshrule_kit"])
+
+c_test(name = "freshrule_repeat_test", srcs = ["tests/freshrule_repeat_test.c"], deps = [":freshrule_kit"])
+
+c_test(name = "freshrule_doubt_test", srcs = ["tests/freshrule_doubt_test.c"], deps = [":freshrule_kit"])
+
+c_test(
+    name = "freshrule_month_test",
+    srcs = ["tests/freshrule_month_test.c"],
+    deps = [
+        ":freshrule_kit",
+        "//lib/sim/simrng:simrng",
+    ],
+)
+
+c_fuzz(name = "freshrule_fuzz", srcs = ["tests/freshrule_fuzz.c"], deps = [":freshrule_kit"])

@@ -59,6 +59,28 @@ static void expect_list(ev_bytes list) {
     require(!worktree_paths_hold(list, count + 1));
 }
 
+static bool is_zero(const uint8_t *bytes, size_t count) {
+    uint32_t together = 0;
+    for (size_t index = 0; index < count; index++) together |= bytes[index];
+    return together == 0;
+}
+
+static void expect_beginning(const unsigned char *payload, bool holds) {
+    const int64_t longest_us = (int64_t)UINT32_MAX * 1000;
+    worktree_called called;
+    int64_t began_us = 0;
+    memcpy(&called, payload, sizeof called);
+    bool known = worktree_call_began(&called, longest_us, &began_us);
+    require(!holds || is_zero(called.spare, WORKTREE_CALLED_BEHIND_AT));
+    require(!known || (began_us > 0 && began_us < longest_us && began_us % 1000 == 0));
+}
+
+static void expect_taken_out(const unsigned char *payload, bool holds) {
+    worktree_edited edited;
+    memcpy(&edited, payload, sizeof edited);
+    require(!holds || edited.taken_out == 0 || is_zero(edited.after, sizeof edited.after));
+}
+
 static void expect_record(const ev_entry *entry, const unsigned char *payload, uint32_t bytes) {
     worktree_texts texts;
     bool stored = evcat_layout(entry, payload, bytes) == EVCAT_VALID;
@@ -66,6 +88,8 @@ static void expect_record(const ev_entry *entry, const unsigned char *payload, u
     require(worktree_texts_read(entry, payload, bytes, &texts) == stored);
     require(stored || !holds);
     if (!stored) return;
+    if (entry == &worktree_called_entry) expect_beginning(payload, holds);
+    if (entry == &worktree_edited_entry) expect_taken_out(payload, holds);
     require(expect_parts(&texts, payload + entry->fixed_bytes) == bytes - entry->fixed_bytes);
     for (size_t part = 0; part < WORKTREE_PARTS_MOST; part++) expect_list(texts.parts[part]);
 }
