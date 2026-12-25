@@ -138,6 +138,15 @@ static void open_channels(void) {
     }
 }
 
+static void ask_bench_reset_kit(posting_ask_bench *bench) {
+    bench->kit.journal_used = 0;
+    bench->kit.bench.next_seq = 1u;
+    bench->kit.bench.outputs = 0;
+    memset(ask_bench_area, 0, bench->kit.bench.output_bytes);
+    bench->kit.bench.output_bytes = 0;
+    bench->kit.spoiled = false;
+}
+
 void posting_ask_bench_reset_facts(posting_ask_bench *bench) {
     posting_ask_init(&ask_bench_ask_state.access);
     posts_init(&ask_bench_posts_state);
@@ -150,11 +159,7 @@ void posting_ask_bench_reset_facts(posting_ask_bench *bench) {
     pub_follow_init(&ask_bench_follow_state);
     pub_marks_init(&ask_bench_marks_state);
     posting_alerts_init(&ask_bench_alerts_state);
-    bench->kit.journal_used = 0;
-    bench->kit.bench.next_seq = 1u;
-    bench->kit.bench.outputs = 0;
-    bench->kit.bench.output_bytes = 0;
-    bench->kit.spoiled = false;
+    ask_bench_reset_kit(bench);
     bench->hide_blobs = false;
     memset(bench->blobs, 0, sizeof bench->blobs);
 }
