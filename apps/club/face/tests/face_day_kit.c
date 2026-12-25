@@ -6,13 +6,14 @@
 #include "apps/club/face/face_collect_day.h"
 #include "apps/club/face/face_day_words.h"
 #include "apps/club/face/looks.h"
+#include "apps/club/face/mine/mine.h"
 #include "apps/club/face/night/night.h"
 #include "apps/club/face/screens_blocks.h"
 #include "lib/fmt/eutime/eutime.h"
 #include "lib/view/words/words.h"
 #include "systems/front/system/front_needs.h"
 
-enum { KIT_ADDRESSES = 3, KIT_READS = 4, KIT_LINKS = 4 };
+enum { KIT_ADDRESSES = 3, KIT_READS = 5, KIT_LINKS = 4 };
 
 const uint32_t face_day_kit_widths[DAY_KIT_WIDTHS] = {320, 390, 768, 1280};
 static const char *const kit_links[KIT_LINKS] = {"staff", "keys", "shift_sheet", "site"};
@@ -32,6 +33,7 @@ static const screendoc_read kit_reads[KIT_READS] = {
     {.name = "calendar.night", .table = &calendar_view_night_table, .says = "day_words", .arguments = kit_night_asks, .argument_count = 1},
     {.name = "shifts.mine", .table = &view_shifts_mine_table, .says = "title", .arguments = kit_mine_asks, .argument_count = 2},
     {.name = "club.night", .table = &night_table, .says = "day_words"},
+    {.name = "club.shifts", .table = &mine_table, .says = "position"},
 };
 static const screendoc_parameter kit_parameters[] = {
     {.name = "night", .kind = SCREENDOC_ARGUMENT_NIGHT}, {.name = "days", .kind = SCREENDOC_ARGUMENT_NUMBER},

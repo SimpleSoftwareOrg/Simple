@@ -114,6 +114,10 @@ states the caller hands in by name; it looks only, and keeps nothing. No right i
 
 `later`, `night` and `days` are for pages only: no action takes them.
 
+Two of these answers are joined before they are drawn. `night/` makes one night of the calendar and the own shifts (`club.night`). `mine/` puts each own
+shift into one of two lists (`club.shifts`): `open` when its event has a night to lead to, `gone` when the event was removed. Only a row of `open` has a
+button and an arrow.
+
 False, and so "could not be read just now": a state that is missing or has another size, also the texts of the events; an argument of the wrong kind or
 outside its limits; `night` together with `days`; nobody who asks; an answer without room. `shifts.mine` always gets the place to look for shifts that
 overlap, so its note is never missing without a word. Only `calendar.upcoming` goes on after a row; the others say `gone`.

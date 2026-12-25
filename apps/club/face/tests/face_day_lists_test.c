@@ -72,6 +72,9 @@ static void t_a_shift_of_a_removed_event_is_said_without_a_way(ctest_t *test) {
     CHECK(test, !face_day_kit_says("Glass Harbour"));
     CHECK(test, face_day_kit_says("This event is no longer in the calendar. Ask who plans the shifts."));
     CHECK(test, !face_day_kit_says("/night/2027-01-22"));
+    CHECK_EQ_U64(test, face_day_kit_count("\"open\":[]") + face_day_kit_count("\"gone\":[{"), 2);
+    CHECK_EQ_U64(test, face_day_kit_count("\"gone\":[]"), 3);
+    CHECK_EQ_U64(test, face_day_kit_count("\"to\":\"/night/"), 3);
 }
 
 static void t_what_cannot_be_read_is_said_and_never_shown_as_nothing(ctest_t *test) {

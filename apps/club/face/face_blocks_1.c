@@ -104,27 +104,36 @@ static const face_source face_block_night_plan_sources[] = {
 static const char face_block_my_shifts_document[] =
     "{\"surfaceId\":\"my_shifts\",\"catalogId\":\"https://a2ui.org/specification/v1_0/catalogs/basic/catalog.json\",\"metadat"
     "a\":{\"extensions\":{\"simple_screen\":{\"title\":\"Your next shifts\",\"icon\":\"event\",\"sources\":{\"shifts\":{\"rea"
-    "d\":\"shifts.mine\",\"args\":{\"days\":{\"param\":\"days\"}}}}}}},\"components\":[{\"id\":\"root\",\"component\":\"Colum"
-    "n\",\"children\":[\"calm\",\"shifts\",\"sheet_words\",\"sheet\"]},{\"id\":\"calm\",\"component\":\"Column\",\"children\""
-    ":{\"path\":\"/shifts/none\",\"componentId\":\"calm_words\"}},{\"id\":\"calm_words\",\"component\":\"Text\",\"juiVerbatim"
-    "\":true,\"text\":{\"@path\":\"text\"}},{\"id\":\"shifts\",\"component\":\"Column\",\"children\":{\"path\":\"/shifts/rows"
-    "\",\"componentId\":\"shift\"}},{\"id\":\"shift\",\"component\":\"Button\",\"child\":\"shift_line\",\"action\":{\"event\""
-    ":{\"name\":\"_go\",\"context\":{\"to\":{\"@path\":\"to\"}}}}},{\"id\":\"shift_line\",\"component\":\"Row\",\"align\":\"c"
-    "enter\",\"children\":[\"shift_what\",\"shift_go\"]},{\"id\":\"shift_what\",\"component\":\"Column\",\"weight\":1,\"child"
-    "ren\":[\"shift_day\",\"shift_when\",\"shift_title\",\"notes\"]},{\"id\":\"shift_day\",\"component\":\"Text\",\"juiVerbat"
-    "im\":true,\"text\":{\"@path\":\"day_words\"}},{\"id\":\"shift_when\",\"component\":\"Text\",\"juiVerbatim\":true,\"text"
-    "\":{\"@call\":\"formatString\",\"args\":{\"value\":\"${time_words}, ${position}\"}}},{\"id\":\"shift_title\",\"component"
-    "\":\"Text\",\"juiVerbatim\":true,\"variant\":\"caption\",\"text\":{\"@path\":\"title\"}},{\"id\":\"notes\",\"component\""
-    ":\"Column\",\"children\":{\"path\":\"notes\",\"componentId\":\"note\"}},{\"id\":\"note\",\"component\":\"Row\",\"align\""
-    ":\"start\",\"children\":[\"note_sign\",\"note_words\"]},{\"id\":\"note_sign\",\"component\":\"Icon\",\"name\":\"warning"
-    "\"},{\"id\":\"note_words\",\"component\":\"Text\",\"juiVerbatim\":true,\"weight\":1,\"text\":{\"@path\":\"text\"}},{\"id"
-    "\":\"shift_go\",\"component\":\"Icon\",\"name\":\"arrowForward\"},{\"id\":\"sheet_words\",\"component\":\"Text\",\"varia"
-    "nt\":\"caption\",\"text\":\"Some shifts may be missing here. The shift sheet is the one that counts.\"},{\"id\":\"sheet"
-    "\",\"component\":\"Button\",\"child\":\"sheet_name\",\"action\":{\"event\":{\"name\":\"_go\",\"context\":{\"to\":\"link:"
-    "shift_sheet\"}}}},{\"id\":\"sheet_name\",\"component\":\"Text\",\"text\":\"Open the shift sheet\"}]}";
-static const char *const face_block_my_shifts_shifts_also[] = {"id"};
+    "d\":\"club.shifts\"}}}}},\"components\":[{\"id\":\"root\",\"component\":\"Column\",\"children\":[\"calm\",\"shifts\",\"s"
+    "heet_words\",\"sheet\"]},{\"id\":\"calm\",\"component\":\"Column\",\"children\":{\"path\":\"/shifts/none\",\"componentId"
+    "\":\"calm_words\"}},{\"id\":\"calm_words\",\"component\":\"Text\",\"juiVerbatim\":true,\"text\":{\"@path\":\"text\"}},{"
+    "\"id\":\"shifts\",\"component\":\"Column\",\"children\":{\"path\":\"/shifts/rows\",\"componentId\":\"turn\"}},{\"id\":\""
+    "turn\",\"component\":\"Column\",\"children\":[\"open\",\"gone\"]},{\"id\":\"open\",\"component\":\"Column\",\"children\""
+    ":{\"path\":\"open\",\"componentId\":\"shift\"}},{\"id\":\"shift\",\"component\":\"Button\",\"child\":\"shift_line\",\"ac"
+    "tion\":{\"event\":{\"name\":\"_go\",\"context\":{\"to\":{\"@path\":\"to\"}}}}},{\"id\":\"shift_line\",\"component\":\"Ro"
+    "w\",\"align\":\"center\",\"children\":[\"shift_what\",\"shift_go\"]},{\"id\":\"shift_what\",\"component\":\"Column\",\"w"
+    "eight\":1,\"children\":[\"shift_day\",\"shift_when\",\"shift_title\",\"notes\"]},{\"id\":\"shift_day\",\"component\":\"T"
+    "ext\",\"juiVerbatim\":true,\"text\":{\"@path\":\"day_words\"}},{\"id\":\"shift_when\",\"component\":\"Text\",\"juiVerbat"
+    "im\":true,\"text\":{\"@call\":\"formatString\",\"args\":{\"value\":\"${time_words}, ${position}\"}}},{\"id\":\"shift_tit"
+    "le\",\"component\":\"Text\",\"juiVerbatim\":true,\"variant\":\"caption\",\"text\":{\"@path\":\"title\"}},{\"id\":\"notes"
+    "\",\"component\":\"Column\",\"children\":{\"path\":\"open_notes\",\"componentId\":\"note\"}},{\"id\":\"note\",\"componen"
+    "t\":\"Row\",\"align\":\"start\",\"children\":[\"note_sign\",\"note_words\"]},{\"id\":\"note_sign\",\"component\":\"Icon"
+    "\",\"name\":\"warning\"},{\"id\":\"note_words\",\"component\":\"Text\",\"juiVerbatim\":true,\"weight\":1,\"text\":{\"@pa"
+    "th\":\"text\"}},{\"id\":\"shift_go\",\"component\":\"Icon\",\"name\":\"arrowForward\"},{\"id\":\"gone\",\"component\":\""
+    "Column\",\"children\":{\"path\":\"gone\",\"componentId\":\"lost\"}},{\"id\":\"lost\",\"component\":\"Column\",\"children"
+    "\":[\"lost_day\",\"lost_when\",\"lost_notes\"]},{\"id\":\"lost_day\",\"component\":\"Text\",\"juiVerbatim\":true,\"text"
+    "\":{\"@path\":\"day_words\"}},{\"id\":\"lost_when\",\"component\":\"Text\",\"juiVerbatim\":true,\"text\":{\"@call\":\"fo"
+    "rmatString\",\"args\":{\"value\":\"${time_words}, ${position}\"}}},{\"id\":\"lost_notes\",\"component\":\"Column\",\"chi"
+    "ldren\":{\"path\":\"gone_notes\",\"componentId\":\"lost_note\"}},{\"id\":\"lost_note\",\"component\":\"Row\",\"align\":"
+    "\"start\",\"children\":[\"lost_sign\",\"lost_words\"]},{\"id\":\"lost_sign\",\"component\":\"Icon\",\"name\":\"warning\""
+    "},{\"id\":\"lost_words\",\"component\":\"Text\",\"juiVerbatim\":true,\"weight\":1,\"text\":{\"@path\":\"text\"}},{\"id\""
+    ":\"sheet_words\",\"component\":\"Text\",\"variant\":\"caption\",\"text\":\"Some shifts may be missing here. The shift sh"
+    "eet is the one that counts.\"},{\"id\":\"sheet\",\"component\":\"Button\",\"child\":\"sheet_name\",\"action\":{\"event\""
+    ":{\"name\":\"_go\",\"context\":{\"to\":\"link:shift_sheet\"}}}},{\"id\":\"sheet_name\",\"component\":\"Text\",\"text\":"
+    "\"Open the shift sheet\"}]}";
+static const face_given face_block_my_shifts_shifts_given[] = {{"days", "days"}};
 static const face_source face_block_my_shifts_sources[] = {
-    {.name = "shifts", .look = &club_look_shifts_mine, .also = face_block_my_shifts_shifts_also, .also_count = 1},
+    {.name = "shifts", .look = &club_look_shifts_mine, .given = face_block_my_shifts_shifts_given, .given_count = 1},
 };
 
 static const char face_block_coming_document[] =
@@ -164,7 +173,8 @@ const screenblock_drawn face_blocks_1[FACE_BLOCKS_1] = {
      .number = 1, .source_count = 3},
     {.name = "night_plan", .document = face_block_night_plan_document, .sources = face_block_night_plan_sources, .join = face_join_night_plan,
      .joined = &night_table, .number = 2, .source_count = 2},
-    {.name = "my_shifts", .document = face_block_my_shifts_document, .sources = face_block_my_shifts_sources, .number = 3, .source_count = 1},
+    {.name = "my_shifts", .document = face_block_my_shifts_document, .sources = face_block_my_shifts_sources, .join = face_join_my_shifts,
+     .joined = &mine_table, .number = 3, .source_count = 1},
     {.name = "coming", .document = face_block_coming_document, .sources = face_block_coming_sources, .number = 4, .source_count = 1},
     {.name = "links", .document = face_block_links_document, .sources = NULL, .number = 5, .source_count = 0},
 };

@@ -22,3 +22,8 @@ void face_join_night_plan(rows *builder, const void *subject) {
                      .calendar_state = join_state(joining, JOIN_NIGHT), .shifts_state = join_state(joining, JOIN_PLAN_MINE), .one_night = true};
     night_fill(builder, &ask);
 }
+
+void face_join_my_shifts(rows *builder, const void *subject) {
+    const screenblock_joining *joining = subject;
+    mine_fill(builder, &joining->sources[0]);
+}
