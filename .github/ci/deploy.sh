@@ -17,7 +17,8 @@
 # `status` until the VM's last result changes; it is never sent again. 4 opens or updates an issue `deploy:blocked`, 2/3/5/6, no result
 # and unreachable `deploy:failed`, 7 `deploy:urgent`. A deploy that ends deployed closes every open `deploy:failed` issue with a
 # comment naming it (close_failed, deploy-result.sh). Deployed with page=off or page=open is 10 here: red, no issue closed, `deploy:failed`
-# opened or updated; with page=unchecked it is deployed, with a warning on the run and in the summary.
+# opened or updated; with page=unchecked it is deployed, with a warning on the run and in the summary, and no issue is closed: an open one
+# may be about the page.
 # A commit older than main's head (a later push deploys that) or than the live one is not deployed. The job log of a public
 # repository is public: only the lines that the VM is known to say are printed, through `public`
 # (deploy-result.sh), which takes out how a page is wrong and puts one fixed sentence for any other line, an error of ssh too.
@@ -115,7 +116,10 @@ report() {
   note="$(page_note "$2")"
   line="$(public <<< "$2")"
   case "$code" in
-    0) close_failed "$repo" "$line" "$run_url"; say_summary "$line" "${3:-}"; exit 0 ;;
+    0) if [ "$(field "$2" page || true)" = unchecked ]; then echo "deploy: no deploy:failed issue is closed: the page was not checked"
+      else close_failed "$repo" "$line" "$run_url"; fi
+      say_summary "$line" "${3:-}"
+      exit 0 ;;
     4) issue deploy:blocked "Deploy blocked: $(blocked_why "$line") (production untouched)" "$line" ;;
     unreachable) issue deploy:failed "deploy: VM unreachable" "$line" ;;
     10) echo "::error title=deploy::$note"

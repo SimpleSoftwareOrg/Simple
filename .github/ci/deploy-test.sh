@@ -115,7 +115,8 @@ page() { # page NAME STEPS WANT CLOSED SAID: with an open deploy:failed issue 91
 page "the page is right" "up page-ok" "0, 1, 0, 0" 1 "closed issue #91"
 ! grep -q -e '^::warning' -e '^::error' "$work/said" || { bad=1; echo "deploy-test: a page that is right gives a warning"; }
 page "a deployer without page=" "up" "0, 1, 0, 0" 1 "closed issue #91"
-page "the page was not looked at" "up page-unchecked" "0, 1, 0, 0" 1 "^::warning title=deploy::.*page=unchecked"
+page "the page was not looked at" "up page-unchecked" "0, 1, 0, 0" 0 "^::warning title=deploy::.*page=unchecked"
+grep -q 'no deploy:failed issue is closed' "$work/said" || { bad=1; echo "deploy-test: nothing says that the issue is left"; }
 grep -q 'page=unchecked' "$work/summary" && grep -q 'not known whether' "$work/summary" || { bad=1; echo "deploy-test: the summary does not say that the page was not looked at"; }
 page "the page is away" "up page-off" "1, 1, 1, 0" 0 "^::error title=deploy::.*$neutral"
 grep -q "$neutral" "$work/summary" && grep -q "$neutral" "$work/public" && grep -q 'page=failed' "$work/public" ||
