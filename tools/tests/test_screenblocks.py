@@ -182,6 +182,36 @@ class ScreenblocksTest(unittest.TestCase):
             self.club.put(screenblocks.LOCK, lock + marks)
             self.refused("take the lock of main, then run write again")
 
+    def test_a_lock_without_its_last_line_end_is_refused(self):
+        self.written()
+        lock = self.club.read(screenblocks.LOCK)
+        for path in (screenblocks.LOCK, screenblocks.HELD):
+            self.club.put(path, lock[:-1])
+        self.refused("the last line has no end")
+
+    def test_words_of_the_wrong_kind_are_refused_in_one_sentence(self):
+        setting = {"key": "rows", "title": "How many", "counts": "books", "first": "5"}
+        source = {"name": "rows", "read": "library.books"}
+        join = {"header": "a/b.h", "fill": "fill_it", "table": "a_table"}
+        wrong = [{"settings": [setting | {"key": key}]} for key in ("how far", "x\nblock day 9 evil", "", "Far")]
+        wrong += [{"settings": [setting | more]} for more in ({"choices": [1]}, {"choices": [["a"]]}, {"least": -1}, {"most": 2**32}, {"step": 1.5})]
+        wrong += [{"pages": [["home"]]}, {"pages": [1]}, {"pages": [{}]}, {"need": [["basic"]]}, {"need": [1]}, {"family": "no such"}]
+        wrong += [{"document": TEXT, "weight": weight} for weight in ([1, "2", 1], [1, 2.5, 1], [True, 2, 1], [-1, 2, 1], [1, 2, 381], [1, 2])]
+        wrong += [{"weight": ["x", 1, 1]}, {"weight": [1, 1, 1, 1]}]
+        wrong += [{"sources": [source | more]} for more in ({"also": [1]}, {"rows": 0}, {"rows": 1000}, {"from": [1]}, {"from": [["a", "b", 1]]})]
+        wrong += [{"join": join | more} for more in ({"header": "a b.h"}, {"fill": "x; int y"}, {"table": "1a"})]
+        for more in wrong:
+            with self.subTest(more=more):
+                self.club.block("books", **more)
+                code, said = self.club.run("write")
+                self.assertEqual((code, said.count("\n")), (2, 1), said)
+                self.assertEqual(self.club.read(screenblocks.LOCK), FAMILIES)
+
+    def test_a_file_nested_too_deep_is_refused_in_one_sentence(self):
+        self.club.put(f"{screenblocks.BLOCKS}/books.json", "[" * 200000)
+        code, said = self.club.run("write")
+        self.assertEqual((code, said.count("\n")), (2, 1))
+
     def commit(self):
         git(self.club.root, "add", "-A")
         git(self.club.root, "commit", "-q", "-m", "step")

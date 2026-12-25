@@ -36,6 +36,9 @@ FILE_LINES, LITERAL = 400, 120
 DOCUMENT_BYTES, DOCUMENT_PARTS = 4096, 60
 MOST = {"parts": 480, "kept": 24576, "drawn": 380}
 NAME = re.compile(r"[a-z][a-z0-9_]{0,23}")
+HEADER = re.compile(r"[a-z0-9_]+(/[a-z0-9_]+)*\.h")
+SIGN = re.compile(r"[a-z][a-z0-9_]{0,62}")
+NUMBER_MOST, ROWS_MOST = 65535, 100
 READ = re.compile(r"[a-z][a-z0-9_]*(\.[a-z][a-z0-9_]*)*")
 BLOCK_KEYS = {"name": str, "title": str, "says": str, "family": str, "need": list, "pages": list, "needs_place": str,
               "self_titled": bool, "quiet": bool, "settings": list, "sources": list}
@@ -102,29 +105,63 @@ def sources_in(root, folder, needed, may):
     return found
 
 
+def words_only(held, where):
+    if not all(isinstance(word, str) for word in held):
+        raise InputError(f"{where}: must be a list of words")
+
+
+def whole_numbers(held, most, where):
+    if any(type(number) is not int or not 0 <= number <= limit for number, limit in zip(held, most)):
+        raise InputError(f"{where}: must be whole numbers from 0 to {', '.join(str(limit) for limit in most)}")
+
+
+def check_setting(setting, where):
+    shaped(setting, SETTING_KEYS, SETTING_MAY, where)
+    if not NAME.fullmatch(setting["key"]):
+        raise InputError(f"{where}: a 'key' has small letters, digits and '_', a letter first, at most 24")
+    words_only(setting.get("choices", []), f"{where}: 'choices'")
+    numbers = [setting[name] for name in ("least", "most", "step") if name in setting]
+    whole_numbers(numbers, [NUMBER_MOST] * len(numbers), f"{where}: 'least', 'most' and 'step'")
+
+
+def check_drawing(block, where):
+    if "weight" in block or "document" in block:
+        if len(block.get("weight", [])) != 3:
+            raise InputError(f"{where}: a block with a document has a 'weight' of three numbers")
+        whole_numbers(block["weight"], list(MOST.values()), f"{where}: 'weight'")
+    if "join" in block:
+        join = shaped(block["join"], JOIN_KEYS, {}, f"{where}: join")
+        if not HEADER.fullmatch(join["header"]) or not SIGN.fullmatch(join["fill"]) or not SIGN.fullmatch(join["table"]):
+            raise InputError(f"{where}: join: a path that ends in .h, and two names of the program")
+
+
 def check_block(block, pages):
     where = f"{BLOCKS}/{block['name']}.json"
+    for name in ("need", "pages"):
+        words_only(block[name], f"{where}: '{name}'")
     for setting in block["settings"]:
-        shaped(setting, SETTING_KEYS, SETTING_MAY, f"{where}: settings")
+        check_setting(setting, f"{where}: settings")
     for source in block["sources"]:
         shaped(source, SOURCE_KEYS, SOURCE_MAY, f"{where}: sources")
         if not READ.fullmatch(source["read"]) or not NAME.fullmatch(source["name"]):
             raise InputError(f"{where}: a source has a 'name' and a 'read'")
         if any(not isinstance(entry, list) or [type(word) for word in entry] != [str] * 3 for entry in source.get("from", [])):
             raise InputError(f"{where}: 'from' holds lists of three words: argument, source, column")
+        words_only(source.get("also", []), f"{where}: 'also'")
+        if not 1 <= source.get("rows", 1) <= ROWS_MOST:
+            raise InputError(f"{where}: 'rows' is a number from 1 to {ROWS_MOST}")
     if len(block["title"].encode()) > 40 or len(block["says"].encode()) > 80:
         raise InputError(f"{where}: a title has at most 40 bytes, 'says' at most 80")
     if len(block["sources"]) > 3 or len(block["settings"]) > 8:
         raise InputError(f"{where}: at most 3 sources and 8 settings")
     if set(block["pages"]) - set(pages):
         raise InputError(f"{where}: a page of 'pages' has no file in {PAGES}")
-    if "join" in block:
-        shaped(block["join"], JOIN_KEYS, {}, f"{where}: join")
-    if "document" in block and len(block.get("weight", [])) != 3:
-        raise InputError(f"{where}: a block with a document has a 'weight' of three numbers")
+    check_drawing(block, where)
 
 
 def check_page(page, blocks):
+    words_only(page["need"], f"{PAGES}/{page['name']}.json: 'need'")
+    whole_numbers([page["most"]], [NUMBER_MOST], f"{PAGES}/{page['name']}.json: 'most'")
     for line in page["sheet"]:
         words = line.split(" ") if isinstance(line, str) else [""]
         named = words[1:] if words[0] == "order" else words[1:2]
@@ -150,7 +187,9 @@ def lock_of_main(root):
 
 class Lock:
     def __init__(self, text):
-        self.lines = text.split("\n")[:-1]
+        self.lines = text.split("\n")
+        if self.lines.pop():
+            raise InputError(f"{LOCK}: the last line has no end, here or in the held copy")
         self.ranges, self.numbers, self.places = {}, {kind: {} for kind in KINDS}, {}
         for line in self.lines:
             words = line.split(" ")
@@ -483,7 +522,7 @@ def main():
     try:
         files = outputs(asked.root)
         changed = differing(asked.root, files)
-    except (InputError, ValueError) as error:
+    except (InputError, ValueError, RecursionError, OSError) as error:
         print(f"screenblocks: {error}", file=sys.stderr)
         return 2
     for path in changed:
