@@ -13,7 +13,7 @@
 {"id":"tonight_calm","component":"Text","juiVerbatim":true,"text":{"@path":"text"}},
 {"id":"tonight_rows","component":"Column","children":{"path":"/tonight/rows","componentId":"now"}},
 {"id":"now","component":"Row","align":"start","children":["now_day","now_title"]},
-{"id":"now_day","component":"Text","juiVerbatim":true,"text":{"@path":"day_words"},"weight":5},
+{"id":"now_day","component":"Text","juiVerbatim":true,"text":{"@path":"start"},"weight":5},
 {"id":"now_title","component":"Text","juiVerbatim":true,"text":{"@path":"title"},"weight":6},
 {"id":"nights_may","component":"Column","children":{"path":"/nights/may","componentId":"nights"}},
 {"id":"nights","component":"Column","children":["nights_head","nights_none","nights_rows"]},

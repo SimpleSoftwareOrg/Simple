@@ -14,9 +14,9 @@ static const uint64_t full_text_hash = 630708814012868935u;
 
 static const char golden_columns[] =
     "[{\"event\":\"e1000000-0000-0000-0000-000000000001\",\"title\":\"Spring social\",\"day_words\":\"Tomorrow, 2"
-    "2:00\"},"
+    "2:00\",\"start\":\"22:00\"},"
     "{\"event\":\"e1000000-0000-0000-0000-000000000002\",\"title\":\"Odd \\\"night\\\"\",\"day_words\":\"Sun 6 De"
-    "c, 23:00\"}]";
+    "c, 23:00\",\"start\":\"23:00\"}]";
 
 static const char golden_upcoming[] =
     "{\"now_utc\":\"2026-12-04T10:00:00Z\",\"count\":2,\"events\":[{\"name\":\"Spring social\",\"start_utc\":\"2026"
@@ -213,6 +213,15 @@ static void upcoming_check(ctest_t *test, const upcoming_case *cases, size_t cou
     }
 }
 
+static void t_the_start_is_the_hour_alone_in_venue_time(ctest_t *test) {
+    static const char *const starts[][2] = {{"2026-12-26 00:00:00", "\"start\":\"00:00\"}"}, {"2026-12-26 09:05:59", "\"start\":\"09:05\"}"},
+                                            {"2026-12-26 23:59:59", "\"start\":\"23:59\"}"}, {"2027-07-10 22:00:00", "\"start\":\"22:00\"}"}};
+    for (size_t index = 0; index < sizeof starts / sizeof starts[0]; index++) {
+        CHECK(test, upcoming_one(starts[index][0], "2027-07-11 04:00:00"));
+        CHECK(test, strstr(upcoming_block(CALENDAR_VIEW_EVERY_DAY, "2026-12-24 12:00:00"), starts[index][1]) != NULL);
+    }
+}
+
 static void t_a_night_belongs_to_tonight_until_it_ends(ctest_t *test) {
     static const upcoming_case cases[] = {
         {"2026-12-25 22:00:00", "2026-12-26 09:00:00", "2026-12-25 06:59:59", NULL, "\"Tomorrow, 22:00\""},
@@ -341,6 +350,7 @@ CTEST_SUITE("calendar_view_upcoming_rows", {"the_text_of_upcoming_is_unchanged",
             {"upcoming_gives_named_columns", t_upcoming_gives_named_columns},
             {"an_evening_of_the_day_is_tonight", t_an_evening_of_the_day_is_tonight},
             {"this_day_and_the_later_ones_come_apart", t_this_day_and_the_later_ones_come_apart},
+            {"the_start_is_the_hour_alone_in_venue_time", t_the_start_is_the_hour_alone_in_venue_time},
             {"a_night_belongs_to_tonight_until_it_ends", t_a_night_belongs_to_tonight_until_it_ends},
             {"a_start_belongs_to_its_own_day_from_seven_on", t_a_start_belongs_to_its_own_day_from_seven_on},
             {"midnight_does_not_part_a_night", t_midnight_does_not_part_a_night},

@@ -4,13 +4,14 @@
 #include "lib/base/core/buf.h"
 #include "systems/venue/calendar/calendar_view/src/calendar_view_glue.h"
 
-enum { UPCOMING_TEXT_BYTES = 40, UPCOMING_COLUMNS = 3 };
+enum { UPCOMING_TEXT_BYTES = 40, UPCOMING_COLUMNS = 4 };
 
 static const rows_field calendar_view_upcoming_columns[UPCOMING_COLUMNS] = {
     {.name = "event", .shape = CALENDAR_VIEW_SHAPE_UPCOMING, .key = CALENDAR_VIEW_KEY_EVENT, .kind = ROWS_COLUMN_IDENTITY},
     {.name = "title", .shape = CALENDAR_VIEW_SHAPE_UPCOMING, .key = CALENDAR_VIEW_KEY_TITLE, .kind = ROWS_COLUMN_WORDS},
     {.name = "day_words", .shape = CALENDAR_VIEW_SHAPE_UPCOMING, .key = CALENDAR_VIEW_KEY_DAY_WORDS,
      .kind = ROWS_COLUMN_WORDS},
+    {.name = "start", .shape = CALENDAR_VIEW_SHAPE_UPCOMING, .key = CALENDAR_VIEW_KEY_START, .kind = ROWS_COLUMN_WORDS},
 };
 
 const rows_table calendar_view_upcoming_table = {.columns = calendar_view_upcoming_columns,
@@ -35,8 +36,10 @@ static void calendar_view_data_day(rows *builder, int64_t now_utc, words_span sp
         core_buf_put_str(&words, core_str_from_cstr(near));
     }
     core_buf_put_str(&words, core_str_from_cstr(", "));
-    core_buf_put_str(&words, (core_str_t){clock, words_clock_text(span.start_utc, VENUE_CALENDAR_UTC_OFFSET_S, clock, sizeof clock)});
+    core_str_t start = {clock, words_clock_text(span.start_utc, VENUE_CALENDAR_UTC_OFFSET_S, clock, sizeof clock)};
+    core_buf_put_str(&words, start);
     rows_text_data(builder, CALENDAR_VIEW_KEY_DAY_WORDS, core_buf_str(&words));
+    rows_text_data(builder, CALENDAR_VIEW_KEY_START, start);
 }
 
 static void calendar_view_put_upcoming_row(rows *builder, int64_t now_utc, const venue_calendar_entry *entry) {

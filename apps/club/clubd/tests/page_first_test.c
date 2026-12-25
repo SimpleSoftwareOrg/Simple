@@ -35,7 +35,7 @@ static void first_hides(ctest_t *test, const char *const *texts) {
 }
 
 static void t_a_known_person_gets_the_first_page(ctest_t *test) {
-    static const char *const shown[] = {"\"As of 10:", "Bar Example", "### Coming nights", "\"Tonight, 21:30\"", "\"Tomorrow, 21:30\"",
+    static const char *const shown[] = {"\"As of 10:", "Bar Example", "### Coming nights", "\"start\":\"21:30\"", "\"Tomorrow, 21:30\"",
                                         "\"Sun 17 Jan, 21:30\"", "Masks and Mirrors", "Red Thread", "### My shifts",
                                         "\"Tonight, Fri 15 Jan\"", "\"21:30 to 01:30\"", NULL};
     CHECK(test, first_ready());
@@ -63,6 +63,8 @@ static void t_tonight_stands_before_the_other_nights(ctest_t *test) {
     CHECK(test, first_ready());
     CHECK_EQ_U64(test, page_kit_get(page_kit_first, "page04"), 200);
     CHECK(test, first_parted(strstr(page_kit_reply, "\"tonight\":{"), strstr(page_kit_reply, "\"nights\":{")));
+    CHECK(test, page_kit_says("\"tonight\":{\"rows\":[{\"title\":\"Masks and Mirrors\",\"start\":\"21:30\"}]"));
+    CHECK(test, !page_kit_says("Tonight, 21:30") && first_count("\"start\":") == 1);
     CHECK(test, page_kit_says("\"text\":\"### Tonight\"") && page_kit_says("\"next_may\",\"tonight_may\",\"nights_may\""));
 }
 
