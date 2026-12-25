@@ -31,8 +31,34 @@ const screendoc_press *screendoc_press_named(const screendoc_rules *rules, core_
     return rules->moves ? screendoc_move_named(name) : NULL;
 }
 
+static bool press_link_name(core_str_t text, core_str_t *name) {
+    core_str_t before = {0};
+    return core_str_split_once(text, core_str_from_cstr("link:"), &before, name) && before.len == 0;
+}
+
+core_str_t screendoc_link_of(const json_value_t *action) {
+    const json_value_t *event = screendoc_get(action, press_action[0]);
+    core_str_t name = {0};
+    if (!core_str_eq(screendoc_text(screendoc_get(event, press_event[0])), core_str_from_cstr(screendoc_moves[0].name))) return name;
+    core_str_t text = screendoc_text(screendoc_get(screendoc_get(event, press_event[1]), press_goes_to[0]));
+    return text.ptr != NULL && press_link_name(text, &name) ? name : (core_str_t){0};
+}
+
+static bool press_link_outside(const screendoc_spot *spot, const json_value_t *given) {
+    const screendoc_rules *rules = spot->judge->rules;
+    screendoc_names names = screendoc_names_text(rules->links, rules->link_count);
+    core_str_t text = screendoc_text(given);
+    core_str_t name = {0};
+    if (text.ptr == NULL || !press_link_name(text, &name)) return false;
+    if (screendoc_names_have(&names, name)) return true;
+    screendoc_reason reason = {.before = "", .given = text, .after = " is not a page outside that is set here.", .names = names};
+    screendoc_refuse(spot->judge, spot->where, &reason);
+    return true;
+}
+
 static void press_link(const screendoc_spot *spot, const json_value_t *given) {
     core_str_t path = screendoc_text(screendoc_get(given, press_binding[0]));
+    if (press_link_outside(spot, given)) return;
     if (path.ptr == NULL) {
         screendoc_say(spot->judge, spot->where, "must come from the data, from a column that is a link.");
         return;

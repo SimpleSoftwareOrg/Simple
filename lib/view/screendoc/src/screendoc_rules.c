@@ -48,6 +48,15 @@ static bool rules_parameters(const screendoc_rules *rules) {
     return true;
 }
 
+static bool rules_links(const screendoc_rules *rules) {
+    if (rules->link_count > SCREENDOC_LINKS_MAX || (rules->link_count > 0 && (rules->links == NULL || !rules->moves))) return false;
+    for (uint32_t index = 0; index < rules->link_count; index++) {
+        if (rules->links[index] == NULL) return false;
+        if (!screendoc_name_sound(core_str_from_cstr(rules->links[index]), SCREENDOC_LINK_NAME_BYTES)) return false;
+    }
+    return true;
+}
+
 static bool rules_columns(const screendoc_read *read) {
     const rows_field *says = rows_table_column(read->table, read->table->shape, core_str_from_cstr(read->says));
     for (uint32_t index = 0; index < read->choose_count; index++) {
@@ -89,5 +98,5 @@ bool screendoc_rules_sound(const screendoc_rules *rules) {
     for (uint32_t index = 0; index < rules->press_count; index++) {
         if (!rules_press(&rules->presses[index])) return false;
     }
-    return rules_parameters(rules);
+    return rules_parameters(rules) && rules_links(rules);
 }

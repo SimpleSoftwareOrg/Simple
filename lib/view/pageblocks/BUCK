@@ -14,6 +14,7 @@ c_library(
         "src/pageblocks_read.c",
         "src/pageblocks_rights.c",
         "src/pageblocks_rows.c",
+        "src/pageblocks_setting.c",
         "src/pageblocks_write.c",
     ],
     headers = [
@@ -63,6 +64,8 @@ c_test(name = "pageblocks_rights_test", srcs = ["tests/pageblocks_rights_test.c"
 c_test(name = "pageblocks_read_test", srcs = ["tests/pageblocks_read_test.c"], deps = [":kit"])
 
 c_test(name = "pageblocks_send_test", srcs = ["tests/pageblocks_send_test.c"], deps = [":kit"])
+
+c_test(name = "pageblocks_setting_test", srcs = ["tests/pageblocks_setting_test.c"], deps = [":kit"])
 
 c_test(name = "pageblocks_bind_test", srcs = ["tests/pageblocks_bind_test.c"], deps = [":kit"])
 

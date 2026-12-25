@@ -56,6 +56,23 @@ static void t_a_block_has_at_most_three_sound_sources(ctest_t *test) {
     CHECK_EQ_U64(test, halves_fault(kit), SCREENBLOCK_SOUND);
 }
 
+static void t_only_a_join_takes_values_by_name(ctest_t *test) {
+    static const face_argument arguments[] = {{.name = "night", .kind = FACE_ARGUMENT_NIGHT}};
+    static const face_given given[] = {{.argument = "night", .parameter = "night"}};
+    drawn_kit *kit = drawn_kit_begin();
+    face_look look = *kit->sources[0].look;
+    look.arguments = arguments;
+    look.argument_count = 1;
+    kit->sources[0].look = &look;
+    CHECK_EQ_U64(test, halves_fault(kit), SCREENBLOCK_SOUND);
+    kit->sources[0].given = given;
+    kit->sources[0].given_count = 1;
+    CHECK_EQ_U64(test, halves_fault(kit), SCREENBLOCK_JOIN_BROKEN);
+    kit->drawn.join = halves_fill;
+    kit->drawn.joined = &drawn_kit_joined;
+    CHECK_EQ_U64(test, halves_fault(kit), SCREENBLOCK_SOUND);
+}
+
 static void t_a_join_and_its_columns_come_together(ctest_t *test) {
     drawn_kit *kit = drawn_kit_begin();
     kit->drawn.join = halves_fill;
@@ -107,6 +124,7 @@ static void t_a_setting_stands_once(ctest_t *test) {
 CTEST_SUITE("screenblock_halves", {"both_halves_of_a_block_agree", t_both_halves_of_a_block_agree},
             {"a_block_has_a_document", t_a_block_has_a_document},
             {"a_block_has_at_most_three_sound_sources", t_a_block_has_at_most_three_sound_sources},
+            {"only_a_join_takes_values_by_name", t_only_a_join_takes_values_by_name},
             {"a_join_and_its_columns_come_together", t_a_join_and_its_columns_come_together},
             {"says_has_at_most_80_bytes_and_a_title_40", t_says_has_at_most_80_bytes_and_a_title_40},
             {"a_block_has_a_number_a_name_and_a_sound_need", t_a_block_has_a_number_a_name_and_a_sound_need},

@@ -47,13 +47,18 @@ static const char *const kit_class_words[BLOCKS_CLASS_ROWS] = {"this", "the team
 static pageblocks_found kit_plan(void *context, const pageaddress *address, const pageblocks_ask *ask, pageblocks_plan *plan) {
     blocks_kit *kit = context;
     plan->page = (blockpage_page){.title = core_str_from_cstr("Friday 26 December"), .person = core_str_from_cstr("Ash"),
-                                  .owners = core_str_from_cstr("Linden"), .next_answered = true};
+                                  .owners = core_str_from_cstr("Linden"), .next_answered = true,
+                                  .links = kit->links, .link_count = kit->link_count};
     if (address == NULL || kit->no_page || ask->now_utc != KIT_NOW) return PAGEBLOCKS_NO_PAGE;
     for (uint32_t index = 0; index < kit->block_count && index < BLOCKPAGE_BLOCKS; index++) plan->blocks[index] = kit->blocks[index];
     plan->block_count = kit->block_count;
     plan->thing = kit->thing;
     if (!kit->silent) plan->values[0] = kit->value;
     plan->value_count = kit->silent ? 0 : 1;
+    if (kit->second.name.len > 0) {
+        plan->values[plan->value_count] = kit->second;
+        plan->value_count++;
+    }
     return PAGEBLOCKS_PAGE;
 }
 
@@ -170,7 +175,7 @@ blocks_kit *blocks_kit_begin(void) {
 
 void blocks_kit_block(blocks_kit *kit, uint32_t part) {
     static const char *const keys[] = {"b1", "b2", "b3", "b4", "b5", "b6", "b7", "b8", "b9", "b10", "b11", "b12", "b13"};
-    static const char *const titles[PART_COUNT] = {"Next", "Loans", "Team", "All of it", "One case", "That night", "Wide"};
+    static const char *const titles[PART_COUNT] = {"Next", "Loans", "Team", "All of it", "One case", "That night", "Wide", "So many", "Joined", "Outside"};
     kit->blocks[kit->block_count] = (pageblocks_block){.bound = &kit->bounds[part], .key = core_str_from_cstr(keys[kit->block_count]),
                                                        .title = core_str_from_cstr(titles[part])};
     kit->block_count++;

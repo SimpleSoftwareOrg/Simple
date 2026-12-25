@@ -102,13 +102,21 @@ static void plan_page(pageblocks *look) {
     pageblocks_place(look, &plan->page);
 }
 
+static bool plan_counts(const pageblocks_plan *plan) {
+    if (plan->value_count > SCREENDOC_PARAMETERS_MAX || plan->block_count > BLOCKPAGE_BLOCKS) return false;
+    for (uint32_t index = 0; index < plan->block_count; index++) {
+        if (plan->blocks[index].value_count > PAGEBLOCKS_SETTINGS) return false;
+    }
+    return true;
+}
+
 bool pageblocks_make_plan(pageblocks *look) {
     const pageblocks_rules *rules = look->own.asks.rules;
     pageblocks_plan *plan = &look->plan;
     look->found = pageaddress_read(rules->addresses, rules->address_count, look->own.ask.address, &look->address);
     pageblocks_found found = look->own.asks.plan(look->own.asks.context, look->found ? &look->address : NULL, &look->own.ask, plan);
     look->found = look->found && found == PAGEBLOCKS_PAGE;
-    if (plan->value_count > SCREENDOC_PARAMETERS_MAX || plan->block_count > BLOCKPAGE_BLOCKS) return false;
+    if (!plan_counts(plan)) return false;
     if (!pageblocks_own_plan(look)) return false;
     plan_page(look);
     plan_classes(look);

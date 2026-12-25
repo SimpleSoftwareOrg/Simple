@@ -78,15 +78,22 @@ typedef struct face_from {
     const char *column;
 } face_from;
 
+typedef struct face_given {
+    const char *argument;
+    const char *parameter;
+} face_given;
+
 typedef struct face_source {
     const char *name;
     const face_look *look;
     const face_from *from;
+    const face_given *given;
     const char *const *also;
     uint16_t from_count;
+    uint16_t given_count;
     uint16_t also_count;
     bool only;
-    uint8_t reserved[3];
+    uint8_t reserved;
 } face_source;
 
 typedef struct face_state {

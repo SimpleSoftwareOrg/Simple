@@ -52,6 +52,8 @@ stops the build with a fault and the name it stands for.
 A `face_source` is one read of a block, at most three in a block. `from` takes the value of an argument from the first row of an **earlier** source: its own
 or a later one is refused (`FACE_SOURCE_LATER`). `only` keeps the one row whose `id` stands in the address, so the thing must have an `id`. Both
 stand here and not on the look, because one read serves several blocks and has one row.
+`given` takes the value of an argument from a setting of the block or a value of the page, by its name. Only a joined block has it: the document of any
+other block names its arguments itself. An argument stands once in `given` and `from` together.
 
 **Columns that leave the server.** A page's data hold the columns its document shows and those named in `also`, for a link or a button of the row; the
 rest is dropped by `lib/view/pagelook`. A name of `also` is a column of the row, or `list/column` for a list inside it. A wrong name stops the build

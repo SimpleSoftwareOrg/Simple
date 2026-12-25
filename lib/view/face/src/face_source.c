@@ -64,13 +64,33 @@ static face_fault face_source_own(const face_source *sources, uint32_t own) {
     return face_also_check(source);
 }
 
+static bool face_given_twice(const face_source *source, uint32_t place) {
+    const char *argument = source->given[place].argument;
+    for (uint32_t index = 0; index < place; index++) {
+        if (face_same(source->given[index].argument, argument)) return true;
+    }
+    for (uint32_t index = 0; index < source->from_count; index++) {
+        if (face_same(source->from[index].argument, argument)) return true;
+    }
+    return false;
+}
+
+static face_fault face_given_check(const face_source *source) {
+    if (source->given == NULL && source->given_count > 0) return FACE_SOURCE_BROKEN;
+    for (uint32_t index = 0; index < source->given_count; index++) {
+        if (!face_look_takes(source->look, source->given[index].argument)) return FACE_ARGUMENT_STRANGE;
+        if (!face_name_sound(source->given[index].parameter) || face_given_twice(source, index)) return FACE_SOURCE_BROKEN;
+    }
+    return FACE_SOUND;
+}
+
 static face_fault face_froms_check(const face_source *sources, uint32_t count, uint32_t own) {
     for (uint32_t index = 0; index < sources[own].from_count; index++) {
         face_fault fault = face_from_check(sources, count, own, &sources[own].from[index]);
         if (fault != FACE_SOUND) return fault;
         if (face_from_twice(&sources[own], index)) return FACE_SOURCE_BROKEN;
     }
-    return FACE_SOUND;
+    return face_given_check(&sources[own]);
 }
 
 face_fault face_sources_check(const face_source *sources, uint32_t count, const char **name) {
