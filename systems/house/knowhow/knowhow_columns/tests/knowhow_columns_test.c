@@ -385,6 +385,65 @@ static void knowhow_columns_test_day_and_time(ctest_t *test) {
     CHECK_EQ_STR(test, core_buf_cstr(&buf), "2026-12-11 16:40");
 }
 
+typedef struct knowhow_columns_test_pair {
+    uint32_t first;
+    uint32_t second;
+} knowhow_columns_test_pair;
+
+static bool knowhow_columns_test_pair_before(const void *context, uint32_t left, uint32_t right) {
+    const knowhow_columns_test_pair *items = context;
+    if (items[left].first != items[right].first) return items[left].first > items[right].first;
+    return items[left].second > items[right].second;
+}
+
+static void knowhow_columns_test_pair_swap(void *context, uint32_t left, uint32_t right) {
+    knowhow_columns_test_pair *items = context;
+    knowhow_columns_test_pair held = items[left];
+    items[left] = items[right];
+    items[right] = held;
+}
+
+static knowhow_columns_test_pair columns_pairs[512];
+
+static void knowhow_columns_test_tag_listed(ctest_t *test) {
+    CHECK(test, knowhow_columns_tag_listed(core_str_from_cstr("bar,Cash,door"), core_str_from_cstr("cash")));
+    CHECK(test, knowhow_columns_tag_listed(core_str_from_cstr("bar,Cash,door"), core_str_from_cstr("BAR")));
+    CHECK(test, knowhow_columns_tag_listed(core_str_from_cstr("bar,Cash,door"), core_str_from_cstr("Door")));
+    CHECK(test, !knowhow_columns_tag_listed(core_str_from_cstr("bar,Cash,door"), core_str_from_cstr("cas")));
+    CHECK(test, !knowhow_columns_tag_listed(core_str_from_cstr("bar,Cash"), core_str_from_cstr("cashier")));
+    CHECK(test, !knowhow_columns_tag_listed(core_str_from_cstr(""), core_str_from_cstr("bar")));
+    CHECK(test, !knowhow_columns_tag_listed((core_str_t){NULL, 0}, core_str_from_cstr("bar")));
+    CHECK(test, !knowhow_columns_tag_listed(core_str_from_cstr("bar"), (core_str_t){NULL, 0}));
+}
+
+static void knowhow_columns_test_sort_bound_and_ties(ctest_t *test) {
+    knowhow_columns_order order = {.context = columns_pairs, .before = knowhow_columns_test_pair_before,
+                                   .swap = knowhow_columns_test_pair_swap};
+    uint32_t checks = 0;
+    CHECK_EQ_U64(test, knowhow_columns_sort(NULL, 4), 0);
+    CHECK_EQ_U64(test, knowhow_columns_sort(&order, 0), 0);
+    CHECK_EQ_U64(test, knowhow_columns_sort(&order, 1), 0);
+    for (uint32_t index = 0; index < 512u; index++) {
+        columns_pairs[index] = (knowhow_columns_test_pair){.first = index / 2u, .second = index};
+    }
+    checks = knowhow_columns_sort(&order, 512u);
+    CHECK(test, checks > 0u && checks <= 10000u);
+    for (uint32_t index = 0; index < 512u; index++) {
+        CHECK_EQ_U64(test, columns_pairs[index].second, 511u - index);
+    }
+}
+
+static void knowhow_columns_test_text_holds(ctest_t *test) {
+    CHECK(test, knowhow_columns_text_holds(core_str_from_cstr("Hello"), false));
+    CHECK(test, !knowhow_columns_text_holds(core_str_from_cstr("A\nB"), false));
+    CHECK(test, knowhow_columns_text_holds(core_str_from_cstr("A\nB\tC"), true));
+    CHECK(test, !knowhow_columns_text_holds(core_str_from_cstr("A\x01"), true));
+    CHECK(test, !knowhow_columns_text_holds(core_str_from_cstr("A\x7F"), true));
+    CHECK(test, !knowhow_columns_text_holds(core_str_from_cstr("\xFF"), true));
+    CHECK(test, knowhow_columns_text_holds((core_str_t){NULL, 0}, false));
+    CHECK(test, !knowhow_columns_text_holds((core_str_t){NULL, 1}, false));
+}
+
 CTEST_SUITE("knowhow_columns", {"table_meta", knowhow_columns_test_table_meta},
             {"all_flags_off", knowhow_columns_test_all_flags_off},
             {"flag_access_and_check", knowhow_columns_test_flag_access_and_check},
@@ -397,4 +456,6 @@ CTEST_SUITE("knowhow_columns", {"table_meta", knowhow_columns_test_table_meta},
             {"snippet_positions", knowhow_columns_test_snippet_positions},
             {"snippet_cyrillic_borders", knowhow_columns_test_snippet_cyrillic_borders},
             {"null_and_no_text_hit", knowhow_columns_test_null_and_no_text_hit},
-            {"day_and_time", knowhow_columns_test_day_and_time})
+            {"day_and_time", knowhow_columns_test_day_and_time}, {"tag_listed", knowhow_columns_test_tag_listed},
+            {"sort_bound_and_ties", knowhow_columns_test_sort_bound_and_ties},
+            {"text_holds", knowhow_columns_test_text_holds})

@@ -41,26 +41,25 @@ static knowhow_ask_match match_of(const search_subject *search, uint32_t index) 
     return match;
 }
 
-static bool ranks_before(const knowhow_ask_match *left, const knowhow_ask_match *right) {
-    if ((left->title > 0u) != (right->title > 0u)) return left->title > 0u;
-    if (left->hits != right->hits) return left->hits > right->hits;
-    return left->index < right->index;
+static bool knowhow_ask_search_before(const void *context, uint32_t left, uint32_t right) {
+    const knowhow_ask_match *matches = context;
+    const knowhow_ask_match *first = &matches[left];
+    const knowhow_ask_match *second = &matches[right];
+    if ((first->title > 0u) != (second->title > 0u)) return first->title > 0u;
+    if (first->hits != second->hits) return first->hits > second->hits;
+    return first->index < second->index;
 }
 
-static void rank(knowhow_ask_match *matches, uint32_t count) {
-    for (uint32_t index = 1; index < count; index++) {
-        knowhow_ask_match moving = matches[index];
-        uint32_t place = index;
-        while (place > 0u && ranks_before(&moving, &matches[place - 1u])) {
-            matches[place] = matches[place - 1u];
-            place--;
-        }
-        matches[place] = moving;
-    }
+static void knowhow_ask_search_swap(void *context, uint32_t left, uint32_t right) {
+    knowhow_ask_match *matches = context;
+    knowhow_ask_match held = matches[left];
+    matches[left] = matches[right];
+    matches[right] = held;
 }
 
 static uint32_t collect(const search_subject *search) {
     knowhow_ask_match *matches = search->run->scratch->matches;
+    knowhow_columns_order order = {.context = matches, .before = knowhow_ask_search_before, .swap = knowhow_ask_search_swap};
     uint32_t count = 0;
     for (uint32_t index = 0; index < knowhow_keep_count(search->run->facts.book); index++) {
         knowhow_ask_match match = match_of(search, index);
@@ -68,7 +67,7 @@ static uint32_t collect(const search_subject *search) {
         matches[count] = match;
         count++;
     }
-    rank(matches, count);
+    (void)knowhow_columns_sort(&order, count);
     return count;
 }
 
@@ -125,7 +124,7 @@ static void fill_search(rows *builder, const void *subject) {
 
 static void read_needle(const knowhow_ask_run *run, search_subject *search) {
     if (args_string(run->reader, &text_field, &search->needle) != ARGS_GIVEN) return;
-    if (search->needle.len == 0u || search->needle.len > KNOWHOW_ASK_NEEDLE_MAX || !knowhow_ask_text_holds(search->needle, false)) {
+    if (search->needle.len == 0u || search->needle.len > KNOWHOW_ASK_NEEDLE_MAX || !knowhow_columns_text_holds(search->needle, false)) {
         args_fail(run->reader, "text must be 1 to 256 bytes of UTF-8 text without control characters");
     }
 }

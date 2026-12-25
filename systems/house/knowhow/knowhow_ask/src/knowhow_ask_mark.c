@@ -24,9 +24,9 @@ static void fill_checked(rows *builder, const void *subject) {
     rows_literal(builder, ", version ");
     rows_unsigned(builder, KNOWHOW_ASK_KEY_NUMBER, line->version);
     rows_literal(builder, ", on ");
-    knowhow_ask_put_day(builder, line->day);
+    knowhow_columns_put_day(builder, KNOWHOW_ASK_KEY_TEXT, line->day);
     rows_literal(builder, "; it turns stale on ");
-    knowhow_ask_put_day(builder, line->day + KNOWHOW_ASK_STALE_DAYS);
+    knowhow_columns_put_day(builder, KNOWHOW_ASK_KEY_TEXT, line->day + KNOWHOW_ASK_STALE_DAYS);
     rows_literal(builder, " unless it is checked again.\n");
 }
 

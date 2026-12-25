@@ -18,7 +18,7 @@ static void put_checked(rows *builder, const knowhow_ask_shown *shown) {
         rows_literal(builder, "Never checked");
     } else {
         rows_literal(builder, "Checked ");
-        knowhow_ask_put_day(builder, marks->checked_day);
+        knowhow_columns_put_day(builder, KNOWHOW_ASK_KEY_TEXT, marks->checked_day);
         rows_literal(builder, " by ");
         knowhow_ask_put_name(builder, shown->facts->roles, marks->checker);
         rows_literal(builder, " at version ");
@@ -35,7 +35,7 @@ static void put_required(rows *builder, const knowhow_ask_shown *shown) {
     rows_literal(builder, ".\n");
 }
 
-static bool asked_of(const knowhow_keep_article *article, uint32_t person) {
+bool knowhow_ask_asked_of(const knowhow_keep_article *article, uint32_t person) {
     const knowhow_keep_marks *marks = &article->marks;
     return marks->everyone != 0u || marks->roles != 0u || marks->positions != 0u || knowhow_keep_named(article, person);
 }
@@ -43,7 +43,7 @@ static bool asked_of(const knowhow_keep_article *article, uint32_t person) {
 static void put_own_read(rows *builder, const knowhow_ask_shown *shown) {
     const knowhow_keep_article *article = shown->article;
     bool read = knowhow_keep_has_read(shown->facts->receipts, article->article, article->latest, shown->caller.person);
-    if (!read && !asked_of(article, shown->caller.person)) return;
+    if (!read && !knowhow_ask_asked_of(article, shown->caller.person)) return;
     rows_begin(builder, KNOWHOW_ASK_SHAPE_LINE);
     rows_literal(builder, read ? "You marked version " : "You have not marked version ");
     rows_unsigned(builder, KNOWHOW_ASK_KEY_NUMBER, article->latest);

@@ -9,7 +9,7 @@ every right through `house_access_knowhow`. Scratch: `knowhow_ask_scratch`, 221,
 | `create_knowhow_article` | staff (`access` owners: owners) | a new article (random number, version 1): `knowhow.article_set` with the text in its tail, the text as one blob (`io.blob_part`, `io.blob_close`, stream `article << 32 | version`) and the reply |
 | `update_knowhow_article` | owners | a new version: the fields not given are kept from the current one; no change is refused |
 | `get_knowhow_article` | staff | the article (head, version, time and editor, category, access, tags, numbered steps, body) in pages of at most 24,000 bytes with an `offset`; an earlier `version` is read from its blob through `knowhow.version_wanted` |
-| `list_knowhow_articles` | staff | 50 a page, filtered by `category` and `tag` (ASCII case ignored), with an `offset` |
+| `list_knowhow_articles` | staff | 50 a page, filtered by `category`, `tag` (ASCII case ignored), `stale`, `archived` or `to_read` (cannot combine with `archived` true), oldest article first or `newest` change first (ties by higher article number first), with an `offset` |
 | `search_knowhow` | staff | `textfind` over each article's text in `knowhow.text`: title hits first, then the most hits, then the order of the book; 20 a page with a snippet |
 | `get_knowhow_history` | staff | the kept versions, newest first, with time, editor, size and whether the text was stored |
 | `restore_knowhow_version` | owners | reads the old version's blob (`knowhow.version_wanted`), then writes it as a new version flagged restored, with the old hash (`body_stored`, no new blob) |
@@ -32,11 +32,17 @@ the roles argument's error, the status line of staff role facts) says that roles
 Stale (F534, owner decision D14): an article is stale when the day of the call is 180 or more days after its last check,
 or after the day it was created if it was never checked. No timer is needed: the day comes from the head time of the
 call, which the clock driver stamps, so a replay gives the same answer. The knowhow tick and wake bindings of F532 belong
-to `declare.rows` (its row declaration cadence) and are not used for this. `list_knowhow_articles` flags `stale`,
-`archived` and `required reading` at the end of a line and takes `stale` (only stale articles) and `archived` (the
-archived ones instead of the others); `get_knowhow_article` shows, before the tags, whether the article is archived, its
-last check (or "Never checked") and staleness, its required reading, whether the caller marked the current version read
-(when it is required of everyone, of the caller by name, of a role or position, or marked), the readers of the receipt's version (owners only), and the links the caller may see.
+to `declare.rows` (its row declaration cadence) and are not used for this. `list_knowhow_articles` flags `stale`, `archived` and `required reading` at the end of a line and takes `stale` (only
+stale articles), `archived` (the archived ones instead of the others), `to_read` (only required reading the caller has
+not marked read at the latest version, using `knowhow_ask_asked_of`, refused with `archived` true) and `newest` (orders
+by `changed_us` descending, equal times by article number descending, using `knowhow_columns_sort` over
+`scratch->matches`). `knowhow_ask_may_see` runs before every filter. List filtering scans `book->count` once (bounded by
+512 articles) and reads article text during filtering only when `tag` is set; sorting uses `knowhow_columns_sort`
+(iterative heapsort, bounded by `2 * count * log2(count)` comparisons, no text reads). Per-call text-read and
+comparison counts are recorded in `scratch->offsets[0]` and `scratch->offsets[1]`. `get_knowhow_article` shows, before
+the tags, whether the article is archived, its last check (or "Never checked") and staleness, its required reading,
+whether the caller marked the current version read (when it is required of everyone, of the caller by name, of a role
+or position, or marked), the readers of the receipt's version (owners only), and the links the caller may see.
 
 Bounds (T1): 16 links an article (the 17th is refused); 2 roles and 32 positions a requirement (bits of `u8` and
 `u32`), everyone or up to 16 named people; 64 reader places for read marks, never given back (the 65th person is refused); 512 receipts, one an article. Limits: title 1..160 bytes, body up to 60,000, at most 64 steps of 1..1,000 bytes
@@ -66,13 +72,15 @@ and steps (in `list`), `category`, and the content hash.
 
 Files: `knowhow_ask.h`, `src/knowhow_ask_glue.c` (handlers, reads, emits), `src/knowhow_ask_on.c` (the envelope, the
 dispatch, `rows_fill_asked`, and the one-line notes), `_rights.c`, `_args.c`, `_draft.c`, `_write.c` (create, update),
-`_get.c`, `_restore.c` (restore and `version_wanted`), `_stored.c`, `_list.c` (list, history, single-pass
-`fill_list_data`), `_search.c` (search, `fill_search_data`, shared `knowhow_columns_span`), `_show.c`, `_text.c` (wraps
-`knowhow_columns_put_time`), and since F534 `_link.c`, `_mark.c` (check, archive), `_require.c`, `_receipt.c` (read),
-`_about.c` (the lines of `get`), `_days.c` (wraps `knowhow_columns_put_day`), and `_required.c` (the required reading
-decided, written and shown as text). Walking, rights and privacy decisions stay in `knowhow_ask` (`knowhow_ask_match`
-stays in `knowhow_ask_scratch`, 221,584 bytes); `systems/house/knowhow/knowhow_columns` is a pure helper over `lib/`
-that owns the row writers, tables, staleness, today, UTF-8 cut, snippet span and day/time text formatting. Tests:
+`_get.c`, `_restore.c` (restore and `version_wanted`), `_stored.c`, `_list.c` (list, history, `to_read`/`newest`
+filtering via `knowhow_columns_sort` and `knowhow_columns_tag_listed`, single-pass `fill_list_data`), `_search.c`
+(search, `fill_search_data`, shared `knowhow_columns_span` and `knowhow_columns_sort`), `_show.c`, `_text.c`, and since
+F534 `_link.c`, `_mark.c` (check, archive), `_require.c`, `_receipt.c` (read), `_about.c` (the lines of `get` and
+shared `knowhow_ask_asked_of`), and `_required.c` (the required reading decided, written and shown as text). Walking,
+rights and privacy decisions stay in `knowhow_ask` (`knowhow_ask_match` stays in `knowhow_ask_scratch`, 221,584 bytes);
+`systems/house/knowhow/knowhow_columns` is a pure helper over `lib/` that owns the row writers, tables, staleness,
+today, UTF-8 cut, text validation, tag matching, heapsort, snippet span and day/time text formatting. Tests:
 `knowhow_ask_write_test.c`, `knowhow_ask_change_test.c`, `knowhow_ask_read_test.c`, `knowhow_ask_mark_test.c`,
-`knowhow_ask_receipt_test.c`, `knowhow_ask_golden_test.c`, `knowhow_ask_data_test.c` (on `knowhow_ask_data_kit.c`), and
-`knowhow_ask_fuzz.c` (also checking page mode for `list` and `search`), on the kit in `tests/knowhow_ask_bench.c`.
+`knowhow_ask_receipt_test.c`, `knowhow_ask_golden_test.c`, `knowhow_ask_data_test.c` (on `knowhow_ask_data_kit.c`),
+`knowhow_ask_to_read_test.c` (for `to_read` and `newest` in text and rows), and `knowhow_ask_fuzz.c` (also checking
+page mode for `list` and `search`), on the kit in `tests/knowhow_ask_bench.c`.

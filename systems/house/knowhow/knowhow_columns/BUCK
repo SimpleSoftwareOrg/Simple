@@ -7,6 +7,7 @@ c_library(
     deps = [
         "//lib/ds/textfind:textfind",
         "//lib/fmt/eutime:eutime",
+        "//lib/fmt/jutf8:jutf8",
     ],
     exported_deps = [
         "//lib/base/core:core",

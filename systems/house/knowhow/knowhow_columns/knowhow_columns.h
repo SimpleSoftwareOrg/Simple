@@ -57,10 +57,19 @@ typedef struct knowhow_columns_hit {
     uint8_t reserved[7];
 } knowhow_columns_hit;
 
+typedef struct knowhow_columns_order {
+    void *context;
+    bool (*before)(const void *context, uint32_t left, uint32_t right);
+    void (*swap)(void *context, uint32_t left, uint32_t right);
+} knowhow_columns_order;
+
 int32_t knowhow_columns_today(int64_t time_us);
 bool knowhow_columns_stale(int32_t checked_day, int64_t created_us, int32_t today);
 uint32_t knowhow_columns_boundary(core_str_t text, uint32_t place);
 bool knowhow_columns_span(core_str_t slice, core_str_t needle, uint32_t *start, uint32_t *finish);
+bool knowhow_columns_tag_listed(core_str_t tags, core_str_t tag);
+bool knowhow_columns_text_holds(core_str_t text, bool body);
+uint32_t knowhow_columns_sort(const knowhow_columns_order *order, uint32_t count);
 
 void knowhow_columns_put_article(rows *builder, const knowhow_columns_article *article);
 void knowhow_columns_put_hit(rows *builder, const knowhow_columns_hit *hit);

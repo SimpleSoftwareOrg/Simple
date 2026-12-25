@@ -41,6 +41,9 @@ use now; shapes 3 to 6 and 8 are reserved for future reads.
 - `knowhow_columns_boundary(text, place)` — backs up over UTF-8 continuation bytes (`0x80..0xBF`).
 - `knowhow_columns_span(slice, needle, start, finish)` — first hit snippet bounds (40 bytes before, up to 120 bytes long, UTF-8 aligned); returns false without a hit. Shared by both text and data search replies.
 - `knowhow_columns_put_day(builder, key, day)` and `knowhow_columns_put_time(builder, key, time_us)` — text-mode date and `YYYY-MM-DD HH:MM` formatting helpers moved from `knowhow.ask` (note: `put_time` emits a literal space and is for text replies).
+- `knowhow_columns_tag_listed(tags, tag)` — matches a comma-separated tag ignoring ASCII case (`A` to `Z`). Bounded by `tags.len` (single linear pass, no backtracking).
+- `knowhow_columns_text_holds(text, body)` — validates strict UTF-8 without control characters (allowing newline and tab when `body` is true). Bounded by `text.len`.
+- `knowhow_columns_sort(order, count)` — iterative in-place heapsort over caller callbacks (`before`, `swap`) with no recursion or allocation; returns the number of comparisons. Bounded by at most `2 * count * log2(count)` comparisons (under 10,000 for 512 items).
 
 ## Files
 
@@ -50,4 +53,5 @@ use now; shapes 3 to 6 and 8 are reserved for future reads.
 - `src/knowhow_columns_table.c` — `knowhow_columns_list_table` and `knowhow_columns_found_table`.
 - `src/knowhow_columns_list.c` — `knowhow_columns_put_article`.
 - `src/knowhow_columns_found.c` — `knowhow_columns_put_hit`.
-- `tests/knowhow_columns_test.c` — unit tests over plain structs (table metadata, every flag alone and off, missing title, 160-byte title with newline, 240/241-byte tags, stale edges, snippet positions and Cyrillic borders, needle absent, NULL inputs, day/time text).
+- `src/knowhow_columns_order.c` — `knowhow_columns_tag_listed` and `knowhow_columns_sort`.
+- `tests/knowhow_columns_test.c` — unit tests over plain structs (table metadata, every flag alone and off, missing title, 160-byte title with newline, 240/241-byte tags, stale edges, snippet positions and Cyrillic borders, needle absent, NULL inputs, day/time text, tag matching, heapsort order and 512-item comparison bound).
