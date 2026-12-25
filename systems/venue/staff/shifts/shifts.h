@@ -161,6 +161,8 @@ typedef struct shifts_query {
     uint32_t person;
     int64_t from_utc;
     int64_t to_utc;
+    int64_t event_from_utc;
+    int64_t event_to_utc;
 } shifts_query;
 
 typedef struct shifts_item {
