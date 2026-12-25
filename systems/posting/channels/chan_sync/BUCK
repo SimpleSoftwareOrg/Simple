@@ -37,6 +37,7 @@ c_library(
         "//systems/posting/editorial/catalog:catalog",
         "//systems/posting/shared/posting_book:posting_book",
         "//systems/posting/shared/posting_content:posting_content",
+        "//systems/posting/shared/posting_last_look:posting_last_look",
     ],
     visibility = ["PUBLIC"],
 )

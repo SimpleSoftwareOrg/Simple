@@ -20,6 +20,15 @@ The seven texts of an event are checked and cut out by `../posting_event_texts`,
 `posting_content_lookup_to_call` is `posting_content_lookup` for the codecs: it finds nothing for such a channel, so a call that was already
 queued is stopped right before it leaves. Everybody who only wants words uses `posting_content_lookup`.
 
+## The last look before a call leaves
+
+`posting_content_stays` says why a new post must not leave now although it was handed over: it is later than the missed limit, its channel is
+switched off or disabled, or its day became quiet after that. It folds `channels.switch_set`, `enabled` of `editorial.channel_set` and
+`editorial.channel_desc` (the later of the two counts), `editorial.missed_limit_set`, the quiet dates and the quiet weekdays into a
+`shared/posting_last_look` book. Only `SEND` and `PUBLISH_STEP` are judged; a look, a correction and a deletion go.
+`posting_content_lookup_to_call` finds nothing for a post that stays, so the codec refuses the call as not sent. `channels/chan_sync` asks the
+same function and puts the post back or tells a person.
+
 ## What `posting_content_lookup` returns
 
 - `channel`, `mode`, `pub_state`, `post_id`, `revision`, `lang`

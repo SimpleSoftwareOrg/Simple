@@ -29,10 +29,11 @@ static void *prepare_scratch(ev_out *out, telegram_req_work *work, telegram_req_
     return room + base;
 }
 
-static const posting_content_view *load_view(const ev_view *evview, const outcall_go *event, void *slot) {
+static const posting_content_view *load_view(const ev_view *evview, const telegram_req_call *req, void *slot) {
     channels_call_arg arg;
-    memcpy(&arg, event->arg, sizeof arg);
-    if (!posting_content_lookup_to_call(telegram_read_content(evview), arg.pub_id, slot)) return NULL;
+    memcpy(&arg, req->event->arg, sizeof arg);
+    const posting_content_call call = {.pub_id = arg.pub_id, .time_us = req->head->time_us, .operation = req->event->operation};
+    if (!posting_content_lookup_to_call(telegram_read_content(evview), &call, slot)) return NULL;
     return slot;
 }
 
@@ -52,7 +53,7 @@ void telegram_on_go(const ev_view *evview, const ev_head *head, const outcall_go
     if (event->service != TELEGRAM_SERVICE) return;
     view_slot = prepare_scratch(out, &work, &built);
     if (view_slot == NULL) { refuse_go(out, head, CHANNELS_REFUSE_OVER_LIMIT); return; }
-    reason = telegram_request_build(load_view(evview, event, view_slot), &call, &work, &built);
+    reason = telegram_request_build(load_view(evview, &call, view_slot), &call, &work, &built);
     if (reason != CHANNELS_REFUSE_NONE) { refuse_go(out, head, reason); return; }
     finish_request(out, &built);
 }

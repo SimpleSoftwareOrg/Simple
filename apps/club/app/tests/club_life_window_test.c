@@ -1,17 +1,14 @@
 #include <stdio.h>
 #include <string.h>
 
-#include "apps/club/app/club_posting.h"
 #include "apps/club/app/tests/club_life_hands.h"
 #include "apps/club/app/tests/club_life_twins.h"
+#include "apps/club/app/tests/club_life_window.h"
 #include "ctest/ctest.h"
-#include "lib/mod/outcall/outcall.h"
-#include "systems/posting/channels/chan_sync_base/chan_sync_base.h"
 
-enum { WINDOW_DUE_S = 60, WINDOW_LENGTH_MS = 1200000, WINDOW_AFTER_S = 900, WINDOW_ARGS = 160 };
+enum { WINDOW_DUE_S = 60, WINDOW_AFTER_S = 900, WINDOW_ARGS = 160 };
 
 static char window_post[CLUB_LIFE_POST_CHARS];
-static char window_pub[CLUB_LIFE_POST_CHARS];
 
 static void window_open(ctest_t *test) {
     CHECK(test, club_life_start(CLUB_LIFE_HAS_KEY));
@@ -20,33 +17,9 @@ static void window_open(ctest_t *test) {
     CHECK(test, club_life_approve(window_post) && club_life_schedule(window_post, WINDOW_DUE_S));
 }
 
-static const chan_sync_item *window_item(const chan_sync_book *book, const outcall_calls *calls) {
-    for (uint32_t index = 0; index < CHAN_SYNC_QUEUE_CAP; index++) {
-        const chan_sync_item *item = &book->items[index];
-        if (item->phase != CHAN_PHASE_IN_FLIGHT && item->phase != CHAN_PHASE_CHECK_IN_FLIGHT) continue;
-        for (uint32_t slot = 0; slot < calls->count && slot < OUTCALL_QUEUE_SLOTS; slot++) {
-            if (calls->slots[slot].phase == OUTCALL_PHASE_QUEUED && calls->slots[slot].want.call == item->call) return item;
-        }
-    }
-    return NULL;
-}
-
-static uint32_t window_call(void) {
-    uint32_t bytes = 0;
-    const outcall_calls *calls = hostsim_state(&club_sim_host, CLUB_POSTING, "outcall.calls", &bytes);
-    const chan_sync_book *book = hostsim_state(&club_sim_host, CLUB_POSTING, "channels.sync", &bytes);
-    const chan_sync_item *item = calls == NULL || book == NULL ? NULL : window_item(book, calls);
-    if (item == NULL) return 0;
-    for (uint32_t place = 0; place < CHANNELS_ID_BYTES; place++) (void)snprintf(window_pub + 2u * place, 3u, "%02x", (unsigned)item->pub_id[place]);
-    return item->call;
-}
-
 static void window_reach(ctest_t *test) {
-    uint64_t until;
     window_open(test);
-    until = hostsim_now(&club_sim_host) + WINDOW_LENGTH_MS;
-    while (window_call() == 0 && hostsim_now(&club_sim_host) < until) CHECK_EQ_I64(test, hostsim_turn(&club_sim_host), HOSTSIM_RUNNING);
-    CHECK(test, window_call() != 0);
+    CHECK(test, club_life_window_reach(CLUB_LIFE_WINDOW_ANY));
     CHECK_EQ_U64(test, club_life_telegram.sends, 0);
 }
 
@@ -58,7 +31,7 @@ static void window_start_again(ctest_t *test, bool is_crash) {
 
 static void window_resolve(const char *outcome) {
     char arguments[WINDOW_ARGS];
-    (void)snprintf(arguments, sizeof arguments, "\"action\":\"resolve\",\"pub_id\":\"%s\",\"outcome\":\"%s\"", window_pub, outcome);
+    (void)snprintf(arguments, sizeof arguments, "\"action\":\"resolve\",\"pub_id\":\"%s\",\"outcome\":\"%s\"", club_life_window_pub, outcome);
     (void)club_life_call("posting", arguments);
 }
 
@@ -95,11 +68,11 @@ static void club_life_window_a_withdrawal_takes_it_down(ctest_t *test) {
 }
 
 static uint32_t window_restart_before(ctest_t *test, uint32_t calls) {
-    const uint64_t until = hostsim_now(&club_sim_host) + WINDOW_LENGTH_MS;
+    const uint64_t until = hostsim_now(&club_sim_host) + CLUB_LIFE_WINDOW_LENGTH_MS;
     uint32_t restarts = 0;
     uint32_t last = 0;
     while (hostsim_turn(&club_sim_host) == HOSTSIM_RUNNING && hostsim_now(&club_sim_host) < until) {
-        const uint32_t call = window_call();
+        const uint32_t call = club_life_window_call(CLUB_LIFE_WINDOW_ANY);
         if (call == 0 || call == last || restarts == calls) continue;
         CHECK(test, club_sim_stopped() && hostsim_start(&club_sim_host) == HOSTSIM_RUNNING);
         last = call;

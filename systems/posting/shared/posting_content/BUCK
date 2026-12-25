@@ -10,6 +10,7 @@ c_library(
         "src/posting_content_follow.c",
         "src/posting_content_glue.c",
         "src/posting_content_kept.c",
+        "src/posting_content_leaves.c",
         "src/posting_content_missed.c",
         "src/posting_content_out.c",
         "src/posting_content_pictures.c",
@@ -42,6 +43,7 @@ c_library(
         "//systems/posting/shared/posting_book:posting_book",
         "//systems/posting/shared/posting_event_book:posting_event_book",
         "//systems/posting/shared/posting_event_times:posting_event_times",
+        "//systems/posting/shared/posting_last_look:posting_last_look",
         "//systems/posting/shared/posting_pictures:posting_pictures",
         "//systems/posting/shared/posting_roles:posting_roles",
         "//systems/posting/shared/posting_route:posting_route",
@@ -198,6 +200,12 @@ c_test(
 c_test(
     name = "posting_content_hand_test",
     srcs = ["tests/posting_content_hand_test.c"],
+    deps = _TEST_DEPS + [":kit"],
+)
+
+c_test(
+    name = "posting_content_leaves_test",
+    srcs = ["tests/posting_content_leaves_test.c"],
     deps = _TEST_DEPS + [":kit"],
 )
 

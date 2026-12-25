@@ -149,6 +149,44 @@ static void t_hand_a_call_stopped_at_the_last_moment_is_told(ctest_t *test) {
     hand_nothing_left(test);
 }
 
+static void hand_stopped_by_the_last_look(ctest_t *test, outcall_done *done) {
+    hand_open(test);
+    CHECK(test, bench_queue_pub(1, 1, EDITORIAL_MODE_API));
+    CHECK(test, bench_tick(0));
+    *done = hand_done(test, OUTCALL_OUTCOME_REFUSED, CHANNELS_DONE_FLAG_NOT_SENT);
+}
+
+static void hand_answered(ctest_t *test, const outcall_done *done) {
+    channels_ended ended = {0};
+    CHECK(test, bench_answer(done));
+    CHECK(test, bench_find_output(CHANNELS_ENDED, 0, &ended, sizeof ended));
+    CHECK_EQ_U64(test, ended.result, CHANNELS_RESULT_QUEUE_BUSY);
+    CHECK_EQ_U64(test, chan_sync_waiting(bench_book(), 1).total, 1);
+}
+
+static void t_hand_a_call_held_for_a_quiet_day_is_told(ctest_t *test) {
+    outcall_done done;
+    hand_stopped_by_the_last_look(test, &done);
+    posting_last_look_date_quiet(bench_last_look(), (int32_t)((int64_t)BENCH_BASE_TIME_S / 86400), UINT64_MAX);
+    hand_answered(test, &done);
+    CHECK(test, bench_tick(0) && bench_tick(5));
+    hand_told(test, "not sent: its day was made a quiet day while it waited to leave", OUTCALL_OUTCOME_OK);
+    hand_nothing_left(test);
+}
+
+static void t_hand_a_call_held_for_the_switch_waits_for_it(ctest_t *test) {
+    outcall_done done;
+    hand_stopped_by_the_last_look(test, &done);
+    posting_last_look_switch(bench_last_look(), 1, false);
+    CHECK(test, bench_set_switch(1, 0));
+    hand_answered(test, &done);
+    CHECK(test, bench_tick(60));
+    CHECK_EQ_U64(test, bench_count_kind(CHANNELS_ENDED) + bench_count_kind(CHANNELS_OUTCALL_WANT), 0);
+    posting_last_look_switch(bench_last_look(), 1, true);
+    CHECK(test, bench_set_switch(1, 1) && bench_tick(0));
+    CHECK_EQ_U64(test, bench_count_kind(CHANNELS_OUTCALL_WANT), 1);
+}
+
 static void t_hand_a_look_that_waits_is_given_to_a_person(ctest_t *test) {
     outcall_done done;
     channels_alert alert;
@@ -210,6 +248,8 @@ static void t_hand_is_not_offered_a_post_beside_an_older_message(ctest_t *test) 
 }
 
 CTEST_SUITE("chan_sync_hand",
+            {"a_call_held_for_a_quiet_day_is_told", t_hand_a_call_held_for_a_quiet_day_is_told},
+            {"a_call_held_for_the_switch_waits_for_it", t_hand_a_call_held_for_the_switch_waits_for_it},
             {"is_not_offered_a_post_beside_an_older_message", t_hand_is_not_offered_a_post_beside_an_older_message},
             {"and_back_at_once_sends_nothing_old", t_hand_and_back_at_once_sends_nothing_old},
             {"a_waiting_post_is_told_and_leaves_the_queue", t_hand_a_waiting_post_is_told_and_leaves_the_queue},

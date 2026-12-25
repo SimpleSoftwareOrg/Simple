@@ -158,6 +158,10 @@ Because subsystem `channels` may not depend on `editorial` module code, `chan_sy
   A call that the codec stopped at the last moment (`NOT_SENT`) goes back into the queue and is told by the next tick. Every item
   that is in the queue at the switch is marked, so it is handed over also when the channel is back on API before the next tick; what is
   put in after that goes out as usual. A post beside an older message ends with the words of the rule above, so nobody is asked to post it by hand.
+- **The last look:** a new post is judged once more right before it leaves, also when its call was queued already
+  (`posting_content_stays`). When it must stay, the codec stops the call (`NOT_SENT`) and the post goes back into the queue. A post that is too late, or
+  whose day was made quiet after it was due, is refused by the next tick with the reason in words, and a person is told. A post of a channel that is
+  switched off or disabled waits in the queue and goes when the channel is on again, if it may still go then. Edits and deletes are not judged.
 - **Gap between posts:** a new post waits until `min_gap_s` of the channel descriptor has passed since the last new post that
   went out or may have gone out (`last_post_utc`, folded from stored `channels.ended` times, so a stop and a restart keep it).
   Edits, deletes and a post past the missed limit do not wait. A held post counts as `ready` in `chan_sync_waiting`. After a

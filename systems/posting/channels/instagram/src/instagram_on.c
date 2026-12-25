@@ -59,9 +59,8 @@ void instagram_on_go(const ev_view *evview, const ev_head *head, const outcall_g
     work = req_work_of(evout);
     if (work == NULL) { emit_refused(evout, head, INSTAGRAM_REFUSE_BODY_TOO_LONG); return; }
     memcpy(&arg, event->arg, sizeof arg);
-    if (posting_content_lookup_to_call(instagram_read_content(evview), arg.pub_id, &work->view_room)) {
-        content = &work->view_room;
-    }
+    const posting_content_call call = {.pub_id = arg.pub_id, .time_us = head->time_us, .operation = event->operation};
+    if (posting_content_lookup_to_call(instagram_read_content(evview), &call, &work->view_room)) content = &work->view_room;
     work->carousel = calls != NULL ? &calls->carousel : NULL;
     if (!instagram_req_build_into(work, content, event, &reason)) {
         emit_refused(evout, head, reason);

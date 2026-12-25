@@ -1,9 +1,11 @@
 #include <stdio.h>
 #include <string.h>
 
+#include "systems/posting/shared/posting_missed/posting_missed.h"
 #include "systems/posting/system/tests/posting_approval_kit.h"
 
-enum { ORDERS_BOT = 1, ORDERS_CAN_BOTH = 3, ORDERS_STEPS = 40, ORDERS_SEEDS = 20, ORDERS_ENDS = 16, ORDERS_ACTIONS = 16 };
+enum { ORDERS_BOT = 1, ORDERS_CAN_BOTH = 3, ORDERS_STEPS = 40, ORDERS_SEEDS = 20, ORDERS_ENDS = 16, ORDERS_ACTIONS = 18 };
+enum { ORDERS_LIMIT_S = 120, ORDERS_JUMP_S = 200 };
 
 typedef struct orders_world {
     uint64_t random;
@@ -13,8 +15,12 @@ typedef struct orders_world {
     uint32_t sent;
     uint32_t twice;
     uint32_t silent;
+    uint32_t wrong;
+    uint32_t held;
     bool is_out;
-    bool reserved[7];
+    bool is_off;
+    bool is_quiet;
+    bool reserved[5];
 } orders_world;
 
 static const char ORDERS_SENT[] = "{\"ok\":true,\"result\":{\"message_id\":42}}";
@@ -28,9 +34,31 @@ static uint32_t orders_below(uint32_t limit) {
     return (uint32_t)((orders.random >> 11) % limit);
 }
 
+static const publications_record *orders_record(void) {
+    uint8_t pub_id[EDITORIAL_ID_BYTES] = {0};
+    if (!publications_key(approval_kit_post()->post_id, 1u, ORDERS_BOT, pub_id)) return NULL;
+    return publications_by_id(posting_bench_pubs(approval_kit_bench()), pub_id);
+}
+
+static int64_t orders_now(void) {
+    ports_wall_time_t wall = {0};
+    (void)simclock_wall_now(&approval_kit_bench()->clock, &wall);
+    return wall.sec;
+}
+
+static bool orders_is_late(void) {
+    const publications_record *record = orders_record();
+    return record != NULL && posting_missed_is_late(record->due_utc, orders_now(), ORDERS_LIMIT_S);
+}
+
+static bool orders_must_stay(void) {
+    return orders.is_off || orders.is_quiet || orders_is_late();
+}
+
 static void orders_look(void) {
     const uint32_t calls = approval_kit_calls();
     if (calls == orders.calls) return;
+    if (orders_must_stay()) orders.wrong += 1u;
     if (orders.online != 0 || orders.is_out || calls != orders.calls + 1u) orders.twice += 1u;
     orders.is_out = true;
     orders.calls = calls;
@@ -57,6 +85,7 @@ static void orders_resolve(ctest_t *test, const char *outcome) {
     for (uint32_t index = 0; index < EDITORIAL_ID_BYTES; index++) (void)snprintf(hex + 2u * index, 3u, "%02x", (unsigned)pub_id[index]);
     (void)snprintf(args, sizeof args, "{\"pub_id\":\"%s\",\"outcome\":\"%s\"}", hex, outcome);
     (void)approval_kit_tool(test, POSTING_TOOL_RESOLVE, args);
+    orders.is_quiet = false;
 }
 
 static void orders_press(ctest_t *test) {
@@ -78,9 +107,31 @@ static void orders_restart(ctest_t *test) {
     if (is_window || orders_below(2u) == 0) orders_press(test);
 }
 
+static void orders_switch(bool is_on) {
+    (void)e2e_set_switch(approval_kit_bench(), ORDERS_BOT, is_on ? 1u : 0u);
+    orders.is_off = !is_on;
+}
+
+static void orders_quiet(ctest_t *test, bool is_quiet) {
+    const editorial_rule_quiet_date date = {.local_day = rules_local_day(&posting_bench_rules(approval_kit_bench())->zone, orders_now())};
+    const uint16_t kind = is_quiet ? EDITORIAL_RULE_QUIET_DATE_SET : EDITORIAL_RULE_QUIET_DATE_REMOVED;
+    CHECK_EQ_I64(test, posting_bench_step(approval_kit_bench(), EDITORIAL_RULE_QUIET_DATE_REMOVED, &date, sizeof date), EVSTEP_DONE);
+    CHECK_EQ_I64(test, posting_bench_step(approval_kit_bench(), kind, &date, sizeof date), EVSTEP_DONE);
+    orders.is_quiet = is_quiet;
+}
+
 static void orders_change(ctest_t *test) {
-    if (orders_below(2u) == 0) (void)e2e_set_switch(approval_kit_bench(), ORDERS_BOT, orders_below(2u) == 0 ? 0u : 1u);
+    const uint32_t what = orders_below(4u);
+    const bool is_window = !orders.is_out && orders_has_a_call();
+    if (what == 0) orders_switch(orders_below(2u) == 0);
+    else if (what == 1u) orders_quiet(test, orders_below(2u) == 0);
+    else if (what == 2u) simclock_advance(&approval_kit_bench()->clock, ORDERS_JUMP_S * 1000u);
     else approval_kit_mode(test, orders_below(2u) == 0 ? EDITORIAL_MODE_MANUAL : EDITORIAL_MODE_API);
+    if (is_window && orders_must_stay()) orders.held += 1u;
+}
+
+static void orders_schedule(ctest_t *test) {
+    (void)approval_kit_post_tool(test, POSTING_TOOL_SCHEDULE, ",\"at\":\"now\"");
 }
 
 static void orders_act(ctest_t *test) {
@@ -90,14 +141,15 @@ static void orders_act(ctest_t *test) {
     else if (action <= 8u) orders_answer(test);
     else if (action <= 11u) orders_restart(test);
     else if (action <= 13u) orders_press(test);
-    else if (action == 14u) (void)approval_kit_post_tool(test, POSTING_TOOL_SCHEDULE, ",\"at\":\"now\"");
+    else if (action == 14u) orders_schedule(test);
     else orders_change(test);
     orders_look();
 }
 
 static void orders_end(ctest_t *test) {
     approval_kit_mode(test, EDITORIAL_MODE_API);
-    (void)e2e_set_switch(approval_kit_bench(), ORDERS_BOT, 1u);
+    orders_switch(true);
+    orders_quiet(test, false);
     for (uint32_t turn = 0; turn < ORDERS_ENDS; turn++) {
         orders_tick(EDITORIAL_CLOCK_TICK, 5u);
         orders_tick(CHANNELS_CLOCK_TICK, 1u);
@@ -108,12 +160,20 @@ static void orders_end(ctest_t *test) {
     if (orders.online == 0 && approval_kit_says("alerts: 0")) orders.silent += 1u;
 }
 
+static void orders_limit(ctest_t *test) {
+    const editorial_missed_limit_set limit = {.limit_s = ORDERS_LIMIT_S};
+    CHECK_EQ_I64(test, posting_bench_step(approval_kit_bench(), EDITORIAL_MISSED_LIMIT_SET, &limit, sizeof limit), EVSTEP_DONE);
+}
+
 static void orders_play(ctest_t *test, uint64_t seed) {
     orders.random = 0xD1B54A32D192ED03ULL * (seed + 1u);
     orders.calls = 0;
     orders.online = 0;
     orders.is_out = false;
+    orders.is_off = false;
+    orders.is_quiet = false;
     approval_kit_open(test, ORDERS_BOT, ORDERS_CAN_BOTH);
+    orders_limit(test);
     approval_kit_schedule(test, ORDERS_BOT, POSTING_BENCH_START_UTC + 90);
     for (uint32_t step = 0; step < ORDERS_STEPS; step++) orders_act(test);
     orders_end(test);
@@ -124,7 +184,8 @@ static void orders_judge(ctest_t *test, uint64_t first) {
     for (uint64_t seed = first; seed < first + ORDERS_SEEDS; seed++) orders_play(test, seed);
     CHECK_EQ_U64(test, orders.twice, 0);
     CHECK_EQ_U64(test, orders.silent, 0);
-    CHECK(test, orders.windows >= 3u && orders.sent >= 3u);
+    CHECK_EQ_U64(test, orders.wrong, 0);
+    CHECK(test, orders.windows >= 2u && orders.sent >= 2u && orders.held >= 1u);
 }
 
 static void t_restart_orders_first(ctest_t *test) { orders_judge(test, 1u); }

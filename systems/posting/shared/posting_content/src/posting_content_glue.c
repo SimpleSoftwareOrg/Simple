@@ -181,6 +181,36 @@ static void posting_content_book_thunk_zone(void *state, const ev_head *head, co
     posting_content_book_on_zone(state, head, &event);
 }
 
+static void posting_content_book_thunk_limit(void *state, const ev_head *head, const unsigned char *payload) {
+    editorial_missed_limit_set event;
+    memcpy(&event, payload, sizeof event);
+    posting_content_book_on_limit(state, head, &event);
+}
+
+static void posting_content_book_thunk_quiet(void *state, const ev_head *head, const unsigned char *payload) {
+    editorial_rule_quiet_date event;
+    memcpy(&event, payload, sizeof event);
+    posting_content_book_on_quiet(state, head, &event);
+}
+
+static void posting_content_book_thunk_unquiet(void *state, const ev_head *head, const unsigned char *payload) {
+    editorial_rule_quiet_date event;
+    memcpy(&event, payload, sizeof event);
+    posting_content_book_on_unquiet(state, head, &event);
+}
+
+static void posting_content_book_thunk_cadence(void *state, const ev_head *head, const unsigned char *payload) {
+    editorial_rule_cadence_set event;
+    memcpy(&event, payload, sizeof event);
+    posting_content_book_on_cadence(state, head, &event);
+}
+
+static void posting_content_book_thunk_switch(void *state, const ev_head *head, const unsigned char *payload) {
+    channels_switch_set event;
+    memcpy(&event, payload, sizeof event);
+    posting_content_book_on_switch(state, head, &event);
+}
+
 static void posting_content_book_thunk_eset(void *state, const ev_head *head, const unsigned char *payload) {
     calendar_event_set event;
     memcpy(&event, payload, sizeof event);
@@ -328,6 +358,16 @@ static const ev_fold posting_content_book_folds[] = {
      .entry = &editorial_image_form_set_entry, .fold = posting_content_book_thunk_iform},
     {.kind = EDITORIAL_RULE_ZONE_SET, .least = sizeof(editorial_rule_zone_set),
      .entry = &editorial_rule_zone_set_entry, .fold = posting_content_book_thunk_zone},
+    {.kind = EDITORIAL_MISSED_LIMIT_SET, .least = sizeof(editorial_missed_limit_set), .entry = &editorial_missed_limit_set_entry,
+     .fold = posting_content_book_thunk_limit},
+    {.kind = EDITORIAL_RULE_QUIET_DATE_SET, .least = sizeof(editorial_rule_quiet_date), .entry = &editorial_rule_quiet_date_set_entry,
+     .fold = posting_content_book_thunk_quiet},
+    {.kind = EDITORIAL_RULE_QUIET_DATE_REMOVED, .least = sizeof(editorial_rule_quiet_date), .entry = &editorial_rule_quiet_date_removed_entry,
+     .fold = posting_content_book_thunk_unquiet},
+    {.kind = EDITORIAL_RULE_CADENCE_SET, .least = sizeof(editorial_rule_cadence_set), .entry = &editorial_rule_cadence_set_entry,
+     .fold = posting_content_book_thunk_cadence},
+    {.kind = CHANNELS_SWITCH_SET, .least = sizeof(channels_switch_set), .entry = &channels_switch_set_entry,
+     .fold = posting_content_book_thunk_switch},
     {.kind = CHANNELS_STARTED, .least = sizeof(channels_started), .entry = &channels_started_entry, .fold = posting_content_book_thunk_started},
     {.kind = CHANNELS_ENDED, .least = sizeof(channels_ended), .entry = &channels_ended_entry, .fold = posting_content_book_thunk_ended},
     {.kind = CHANNELS_CLOCK_TICK, .least = sizeof(clock_tick), .entry = &clock_tick_entry, .fold = posting_content_book_thunk_tick},

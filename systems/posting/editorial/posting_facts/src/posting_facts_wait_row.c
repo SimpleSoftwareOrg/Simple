@@ -137,7 +137,8 @@ static bool has_begun(const posting_view_facts *facts, const publications_record
 }
 
 static void put_run_again(posting_view_buf *buf, const posting_view_facts *facts, const publications_record *rec) {
-    static const char QUIET[] = " quiet_day=today became a quiet day, and this post is not held for it: withdraw it if it should not go out";
+    static const char QUIET[] = " quiet_day=today became a quiet day, so this post does not go out unless that is taken back: "
+                                "withdraw it, or let it go another day";
     const uint32_t limit_s = limit_of(facts);
     const stopped_words_case item = {.post_id = rec->post_id,
                                      .limit_s = limit_s,

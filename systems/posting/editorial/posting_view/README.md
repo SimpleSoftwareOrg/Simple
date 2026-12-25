@@ -62,13 +62,14 @@ The reply buffer and the picture lines are in `../posting_lines`, the words that
   A `due` publication of a channel that is switched off prints `state=waits, the channel is switched off` the same way. When the channel is
   disabled the row reads `state=waits, the channel is disabled action=channel_set channel=<n>`. A planned post in a pause reads
   `state=waits, the channel asked for a pause`, or `the bot takes no call for this channel now` when its call has started and not left;
-  both with `action=none`. A call that has started leaves when the bot takes calls again, also past the missed limit and also when the channel is
-  disabled or switched off by then; only `withdraw` stops it, and its row says so. Every other row names the delay up to which the post still goes
+  both with `action=none`. A call that has started is looked at again when the bot takes calls again: past the missed limit, or with the channel
+  disabled or switched off by then, it does not leave, and its row says so. Every row names the delay up to which the post still goes
   out (the missed limit). Past that limit, or when the event has begun, it promises nothing more: `action=withdraw post_id=<hex>`. A correction or
   a deletion whose call has started and not left has no row.
   A planned post whose day became quiet after it got its time has a row with `reason=its day became a quiet day after its time was set`
   and `action=withdraw post_id=<hex>`; it does not go out on that day, but it may be scheduled for a day that is not quiet.
-  A post that was due already is not held. When it waits for another reason, its row ends with `quiet_day=today became a quiet day, ...`.
+  A post that was due already does not go out either. While it waits for another reason, its row ends with `quiet_day=today became a quiet day, ...`;
+  when its turn comes it ends as `failed`, with a `post_failed` alert.
   The message of a withdrawn post that Simple cannot delete now, because the channel is disabled, off, stopped or wants a pause, has its row too:
   `state=the message is still online, its deletion waits: <why> action=resolve pub_id=<hex> do=...`, or `action=none` during a pause. A
   correction during a pause reads `state=waits, the channel asked for a pause`. `alerts` has the same deletion as `kind=pub_attention`, unless

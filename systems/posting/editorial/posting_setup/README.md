@@ -44,7 +44,7 @@ This module handles tool indices 9..18 directly after `posting_ask`'s 0..8, with
   0..64, `channel` 1..16, `story` boolean) are dispatched by `week_rule_setup` with the same owner gate; `route_form`,
   `image_form` and `test_account` by `form_setup`. `setup_show` prints under each route the form of its drafts (`as before` without one) and, under
   the channels, the picture prefixes. When a day becomes quiet (`quiet_date_add`, or `quiet_weekdays` of a cadence), the answer names the
-  posts that are due already and may still leave on such a day, each with `action=withdraw post_id=<hex>`: the quiet day does not hold them. A channel that posts with the test bot has `account=TEST` in its row, and `channel_desc_set`
+  posts that are due already and have not left, each with `action=withdraw post_id=<hex>`: on the quiet day they do not go out. A channel that posts with the test bot has `account=TEST` in its row, and `channel_desc_set`
   refuses to make it a channel of another service.
 
 ## Credentials

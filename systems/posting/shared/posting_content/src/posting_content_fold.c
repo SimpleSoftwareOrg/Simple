@@ -343,6 +343,7 @@ void posting_content_book_on_cset(void *raw, const ev_head *head, const editoria
     slot->has_set = 1;
     count_mode(slot, posting_channel_mode_by_setting(slot->mode_said, event->mode));
     slot->enabled = event->enabled;
+    posting_last_look_enabled(&state->last_look, event->channel, event->enabled != 0);
 }
 
 void posting_content_book_on_cdesc(void *raw, const ev_head *head, const editorial_channel_desc *event,
@@ -360,6 +361,7 @@ void posting_content_book_on_cdesc(void *raw, const ev_head *head, const editori
     slot->has_desc = 1;
     count_mode(slot, posting_channel_mode_by_descriptor(slot->mode_said, event->mode));
     if (slot->has_set == 0) slot->enabled = event->enabled;
+    posting_last_look_enabled(&state->last_look, event->channel, event->enabled != 0);
     pc_keep_hashes_of_channel(state, event->channel);
 }
 

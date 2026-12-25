@@ -285,7 +285,12 @@ bool bench_set_gap(uint8_t channel, uint32_t min_gap_s) {
 
 bool bench_set_missed_limit(uint32_t limit_s) {
     editorial_missed_limit_set event = {.limit_s = limit_s};
+    bench_content_state.last_look.missed_limit_s = limit_s;
     return bench_step(BENCH_MISSED_LIMIT_KIND, &event, sizeof event);
+}
+
+posting_last_look_book *bench_last_look(void) {
+    return &bench_content_state.last_look;
 }
 
 posting_book_pub *bench_hold_message(uint32_t pub_num, uint32_t post_num, uint8_t channel) {

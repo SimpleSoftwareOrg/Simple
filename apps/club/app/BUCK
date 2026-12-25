@@ -317,11 +317,11 @@ c_library(
     exported_deps = ["//lib/drv/root:root"],
 )
 
-c_test(
-    name = "club_life_window_test",
-    srcs = ["tests/club_life_window_test.c", "tests/club_sim.c", "tests/club_sim_run.c"],
+c_library(
+    name = "life_window_kit",
+    srcs = ["tests/club_life_window.c"],
+    headers = ["tests/club_life_window.h"],
     deps = [
-        ":life_kit",
         ":sim_kit",
         "//lib/mod/outcall:outcall",
         "//systems/posting/assist/catalog:catalog",
@@ -330,6 +330,28 @@ c_test(
         "//systems/posting/editorial/catalog:catalog",
         "//systems/posting/foreign:foreign",
         "//systems/posting/system:system",
+    ],
+    exported_deps = [":life_kit"],
+)
+
+c_test(
+    name = "club_life_window_test",
+    srcs = ["tests/club_life_window_test.c", "tests/club_sim.c", "tests/club_sim_run.c"],
+    deps = [
+        ":life_kit",
+        ":life_window_kit",
+        ":sim_kit",
+    ],
+)
+
+c_test(
+    name = "club_life_last_look_test",
+    srcs = ["tests/club_life_last_look_test.c", "tests/club_sim.c", "tests/club_sim_run.c"],
+    deps = [
+        ":life_kit",
+        ":life_window_kit",
+        ":sim_kit",
+        "//systems/posting/channels/catalog:catalog",
     ],
 )
 

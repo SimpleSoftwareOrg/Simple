@@ -93,6 +93,7 @@ The notes below cover the design and operation; the posting, desk, inbox, desk-a
 | `systems/posting/shared/posting_keys` | constant table of the outside-service keys: number, name, form, allowed hosts, test or live |
 | `systems/posting/shared/posting_media` | carousel state, quota helpers, outcall outcome classification, and parsing helpers |
 | `systems/posting/shared/posting_picture_form` | which picture a service takes, judged by the address: the ending (Viber) and the formats each service documents |
+| `systems/posting/shared/posting_last_look` | whether a post that was handed over may still leave: the switch, the late limit, a day made quiet |
 | `systems/posting/shared/posting_missed` | how late a new post may still be sent: one limit, one default, one comparison |
 | `systems/posting/shared/posting_phase` | whether an event is ahead, has begun or is over |
 | `systems/posting/shared/posting_pub_derive` | shared publication key, hash index, view builders, and helpers |

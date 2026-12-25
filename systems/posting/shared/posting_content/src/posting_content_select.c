@@ -110,9 +110,9 @@ bool posting_content_by_hand(const posting_content_state *state, uint8_t channel
     return mode == EDITORIAL_MODE_MANUAL || mode == EDITORIAL_MODE_DESK;
 }
 
-bool posting_content_lookup_to_call(const posting_content_state *state, const uint8_t pub_id[EDITORIAL_ID_BYTES],
-                                    posting_content_view *dest) {
-    return posting_content_lookup(state, pub_id, dest) && !posting_content_by_hand(state, dest->channel);
+bool posting_content_lookup_to_call(const posting_content_state *state, const posting_content_call *call, posting_content_view *dest) {
+    if (state == NULL || call == NULL || !posting_content_lookup(state, call->pub_id, dest)) return false;
+    return !posting_content_by_hand(state, dest->channel) && posting_content_stays(state, call) == POSTING_STAY_NOT;
 }
 
 bool posting_content_post_hash(const posting_content_state *state, const uint8_t post_id[EDITORIAL_ID_BYTES],

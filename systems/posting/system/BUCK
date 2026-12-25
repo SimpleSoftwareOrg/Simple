@@ -152,6 +152,20 @@ c_test(
 )
 
 c_test(
+    name = "posting_last_look_system_test",
+    srcs = [
+        "tests/posting_approval_kit.c",
+        "tests/posting_last_look_system_test.c",
+    ],
+    deps = [":e2e_helpers"] + _TEST_DEPS + [
+        "//lib/mod/call/catalog:catalog",
+        "//lib/view/rows:rows",
+        "//systems/posting/shared/posting_approval:posting_approval",
+        "//systems/posting/shared/posting_pictures:kit",
+    ],
+)
+
+c_test(
     name = "posting_restart_orders_test",
     srcs = [
         "tests/posting_approval_kit.c",
@@ -161,6 +175,7 @@ c_test(
         "//lib/mod/call/catalog:catalog",
         "//lib/view/rows:rows",
         "//systems/posting/shared/posting_approval:posting_approval",
+        "//systems/posting/shared/posting_missed:posting_missed",
         "//systems/posting/shared/posting_pictures:kit",
     ],
 )
