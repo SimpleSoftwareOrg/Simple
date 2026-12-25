@@ -1,0 +1,55 @@
+load("@gate//rules:c.bzl", "c_fuzz", "c_library", "c_test")
+
+c_library(
+    name = "shgit",
+    srcs = [
+        "src/shgit.c",
+        "src/shgit_ask.c",
+        "src/shgit_back.c",
+        "src/shgit_list.c",
+        "src/shgit_name.c",
+        "src/shgit_print.c",
+        "src/shgit_say.c",
+        "src/shgit_stat.c",
+        "src/shgit_table.c",
+        "src/shgit_walk.c",
+    ],
+    headers = [
+        "shgit.h",
+        "src/shgit_internal.h",
+    ],
+    exported_deps = [
+        "//lib/base/core:core",
+        "//lib/ds/treerows:treerows",
+        "//lib/fmt/textdiff:textdiff",
+    ],
+    visibility = ["PUBLIC"],
+)
+
+c_library(
+    name = "shgit_kit",
+    srcs = [
+        "tests/shgit_apply.c",
+        "tests/shgit_golden.c",
+        "tests/shgit_golden_tree.c",
+        "tests/shgit_kit.c",
+    ],
+    headers = [
+        "tests/shgit_golden.h",
+        "tests/shgit_kit.h",
+    ],
+    deps = [
+        "//lib/fmt/sha256:sha256",
+    ],
+    exported_deps = [":shgit"],
+)
+
+c_test(name = "shgit_diff_test", srcs = ["tests/shgit_diff_test.c"], deps = [":shgit_kit"])
+
+c_test(name = "shgit_status_test", srcs = ["tests/shgit_status_test.c"], deps = [":shgit_kit"])
+
+c_test(name = "shgit_words_test", srcs = ["tests/shgit_words_test.c"], deps = [":shgit_kit"])
+
+c_test(name = "shgit_restore_test", srcs = ["tests/shgit_restore_test.c"], deps = [":shgit_kit"])
+
+c_fuzz(name = "shgit_fuzz", srcs = ["tests/shgit_fuzz.c"], deps = [":shgit_kit"])
