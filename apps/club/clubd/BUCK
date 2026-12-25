@@ -262,6 +262,8 @@ c_test(
 
 c_test(name = "page_flow_test", srcs = ["tests/page_flow_test.c"], deps = [":page_kit"])
 
+c_test(name = "page_menu_test", srcs = ["tests/page_menu_test.c"], deps = [":page_kit", "//lib/fmt/sha256:sha256"])
+
 c_test(name = "page_tonight_test", srcs = ["tests/page_tonight_test.c"], deps = [":page_kit"])
 
 c_test(
