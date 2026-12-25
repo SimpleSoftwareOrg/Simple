@@ -243,6 +243,30 @@ c_test(
     deps = [":page", ":page_kit", "//apps/club/face:pages", "//lib/view/pageblocks:pageblocks"],
 )
 
+c_library(
+    name = "till_kit",
+    srcs = ["tests/till_kit.c"],
+    headers = ["tests/till_kit.h"],
+    exported_deps = [":page_kit"],
+)
+
+c_test(
+    name = "page_bar_test",
+    srcs = ["tests/page_bar_test.c"],
+    deps = [
+        ":page",
+        ":till_kit",
+        "//apps/club/app:app",
+        "//apps/club/face:collect_day",
+        "//apps/club/face:looks",
+        "//lib/fmt/jdom:jdom",
+        "//lib/view/may:may",
+        "//lib/view/pagelook:pagelook",
+        "//systems/venue/people/people:people",
+        "//systems/venue/shared/venue_people:venue_people",
+    ],
+)
+
 c_test(
     name = "page_blocks_same_test",
     srcs = ["tests/page_blocks_same_test.c"],

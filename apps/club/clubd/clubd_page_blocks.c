@@ -83,8 +83,7 @@ static uint64_t blocks_clock(const blocks_desk *desk) {
 
 static bool blocks_now(void *context, const pageblocks_ask *ask, pageblocks_moment *moment) {
     const blocks_desk *desk = context;
-    const evhost *host = &desk->facts.memory->host;
-    *moment = (pageblocks_moment){.store = evhost_next_seq(host, CLUB_VENUE), .now_ms = blocks_clock(desk), .now_s = ask->now_utc};
+    *moment = (pageblocks_moment){.store = clubd_page_store(desk->facts.memory), .now_ms = blocks_clock(desk), .now_s = ask->now_utc};
     return clubd_page_rights(desk->facts.memory, desk->seats[desk->seated].person, &moment->person);
 }
 
