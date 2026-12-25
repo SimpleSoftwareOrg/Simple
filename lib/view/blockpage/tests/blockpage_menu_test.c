@@ -58,6 +58,28 @@ static void t_a_wide_page_has_its_menu_at_the_side(ctest_t *test) {
     }
 }
 
+static uint32_t menu_weight(const blockpage_kit *kit, const char *name) {
+    int64_t weight = 0;
+    (void)json_get_i64(json_obj_get(blockpage_kit_part(kit, name), menu_str("weight")), &weight);
+    return (uint32_t)(weight & UINT16_MAX);
+}
+
+static void t_a_wide_page_is_one_column_of_720(ctest_t *test) {
+    static const struct {
+        uint32_t entries;
+        uint32_t wide;
+        uint32_t column;
+        uint32_t free;
+    } pages[] = {{4, 390, 1, 0}, {4, 768, 1, 0}, {4, 1015, 1, 0}, {4, 1016, 18, 1}, {4, 1280, 18, 7}, {1, 759, 1, 0}, {1, 760, 18, 1}, {1, 1280, 18, 14}};
+    for (size_t index = 0; index < sizeof pages / sizeof *pages; index++) {
+        blockpage_kit *kit = menu_page(pages[index].entries, pages[index].wide);
+        CHECK(test, blockpage_kit_write(kit));
+        CHECK_EQ_U64(test, menu_weight(kit, "_scroll"), pages[index].column);
+        CHECK_EQ_U64(test, menu_weight(kit, "_right"), pages[index].free);
+        CHECK_EQ_STR(test, blockpage_kit_children(kit, "_middle"), "_left _scroll _right");
+    }
+}
+
 static void t_a_sixteenth_entry_is_left_out_with_a_word(ctest_t *test) {
     blockpage_kit *kit = menu_page(15, 1280);
     CHECK(test, blockpage_kit_write(kit));
@@ -227,6 +249,7 @@ static void t_a_button_that_is_only_words_has_no_arrow(ctest_t *test) {
 
 CTEST_SUITE("blockpage_menu", {"the_bar_has_room_for_the_width", t_the_bar_has_room_for_the_width},
             {"a_wide_page_has_its_menu_at_the_side", t_a_wide_page_has_its_menu_at_the_side},
+            {"a_wide_page_is_one_column_of_720", t_a_wide_page_is_one_column_of_720},
             {"a_sixteenth_entry_is_left_out_with_a_word", t_a_sixteenth_entry_is_left_out_with_a_word},
             {"an_entry_that_is_not_sound_is_left_out", t_an_entry_that_is_not_sound_is_left_out},
             {"one_entry_makes_no_menu", t_one_entry_makes_no_menu}, {"a_number_stands_on_its_entry", t_a_number_stands_on_its_entry},
