@@ -1,0 +1,40 @@
+load("@gate//rules:c.bzl", "c_embed", "c_library", "c_test")
+
+c_embed(name = "signin_html", src = "page/signin.html", symbol = "doorpages_signin_html", max_bytes = 4096)
+
+c_embed(name = "add_html", src = "page/add.html", symbol = "doorpages_add_html", max_bytes = 4096)
+
+c_embed(name = "act_html", src = "page/act.html", symbol = "doorpages_act_html", max_bytes = 4096)
+
+c_embed(name = "waiting_html", src = "page/waiting.html", symbol = "doorpages_waiting_html", max_bytes = 4096)
+
+c_embed(name = "invite_html", src = "page/invite.html", symbol = "doorpages_invite_html", max_bytes = 4096)
+
+c_embed(name = "door_js", src = "page/door.js", symbol = "doorpages_door_js", max_bytes = 16384)
+
+c_embed(name = "door_css", src = "page/door.css", symbol = "doorpages_door_css", max_bytes = 4096)
+
+c_library(
+    name = "doorpages",
+    srcs = ["src/doorpages.c"],
+    headers = ["doorpages.h"],
+    deps = [
+        ":act_html",
+        ":add_html",
+        ":door_css",
+        ":door_js",
+        ":invite_html",
+        ":signin_html",
+        ":waiting_html",
+    ],
+    visibility = ["PUBLIC"],
+)
+
+c_test(
+    name = "doorpages_files_test",
+    srcs = ["tests/doorpages_files_test.c"],
+    deps = [
+        ":doorpages",
+        "//lib/base/core:core",
+    ],
+)
