@@ -228,6 +228,7 @@ bool screenframe_letters_known(const screenframe_letters *letters);
 bool screenframe_empty(const screenframe_letters *letters, core_str_t text);
 bool screenframe_long(const screenframe_letters *letters, core_str_t text, uint32_t line);
 screenframe_showing screenframe_judge(const screenframe_letters *letters, core_str_t text);
+bool screenframe_plain(const screenframe_letters *letters, core_str_t text, core_buf_t *out);
 bool screenframe_text_part(const screenframe_text *text, core_buf_t *room, screenframe_part *part);
 bool screenframe_room_of(screenframe_room *room, core_str_t lines, core_arena_t *arena);
 bool screenframe_room_refresh(screenframe_room *room, core_str_t lines, core_arena_t *arena);

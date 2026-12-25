@@ -143,6 +143,13 @@ One exception: a part of the frame whose name begins with `_` and ends with `_ti
 
 For a text `HIDDEN` wins over `CANNOT`: hidden signs are what a person must hear about. `CANNOT` is 0, so a forgotten answer shows nothing.
 
+## Quiet pages: `screenframe_plain(letters, text, out)`
+
+A page that only shows things does not refuse a text because of one sign. The words go to `out`, and a run of signs the fonts do not have becomes one box
+(U+25A1, or `?` where the fonts have no box). True means that something was replaced: the page then says so. A sign the list names passes, an emoji too, with
+the joiner or the look that belongs to it. Signs that draw nothing are left out and are not told. Without a list for the family and weight the text stands
+as it is. **A page that asks a question never uses it:** there a sign that cannot be shown means no *Yes*.
+
 ## Lines
 
 - The page tells how many letters wide its line is (`line`, 6 to 80). Lines are broken at 90 % of it: after a space, otherwise inside the word.
@@ -176,6 +183,7 @@ The file is taken whole or not at all: ranges in order, every `maxKerning` for a
 | `screenframe_head_test` | the title line and its button, links and their limits |
 | `screenframe_signs_test` | good list, cut short, another version, wrong faces, ranges, kerning and blanks, too many signs |
 | `screenframe_judge_test` | every row of the table above |
+| `screenframe_plain_test` | unknown signs in a run, hidden ones, a listed emoji, the box, no list |
 | `screenframe_lines_test` | breaks, pieces, parts, widths not told, a room too small |
 | `screenframe_real_test` | the renderer's own list: its hash, its counts, ordinary posts, and that all it draws as nothing is hidden for us |
 | `screenframe_able_test` | the capabilities lines of two real bundles, one with `juiVerbatim` and one without; wrong places, cut and too long ones |

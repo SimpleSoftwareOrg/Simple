@@ -14,6 +14,7 @@ c_library(
         "src/screenframe_notes.c",
         "src/screenframe_page.c",
         "src/screenframe_parts.c",
+        "src/screenframe_plain.c",
         "src/screenframe_put.c",
         "src/screenframe_room.c",
         "src/screenframe_signs.c",
@@ -57,6 +58,8 @@ c_library(
 c_test(name = "screenframe_signs_test", srcs = ["tests/screenframe_signs_test.c"], deps = [":kit"])
 
 c_test(name = "screenframe_judge_test", srcs = ["tests/screenframe_judge_test.c"], deps = [":kit"])
+
+c_test(name = "screenframe_plain_test", srcs = ["tests/screenframe_plain_test.c"], deps = [":kit"])
 
 c_test(name = "screenframe_lines_test", srcs = ["tests/screenframe_lines_test.c"], deps = [":kit"])
 
