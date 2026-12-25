@@ -1,0 +1,28 @@
+load("@gate//rules:c.bzl", "c_embed", "c_fuzz", "c_library", "c_test")
+
+c_library(
+    name = "useline",
+    srcs = [
+        "src/useline_form.c",
+        "src/useline_line.c",
+        "src/useline_list.c",
+    ],
+    headers = [
+        "src/useline_form.h",
+        "useline.h",
+    ],
+    exported_deps = ["//lib/base/core:core"],
+    visibility = ["PUBLIC"],
+)
+
+c_embed(name = "useline_good", src = "examples/good.txt", symbol = "useline_good", nul = True)
+
+c_embed(name = "useline_refused", src = "examples/refused.txt", symbol = "useline_refused", nul = True)
+
+c_embed(name = "useline_names", src = "examples/names.txt", symbol = "useline_example_names", nul = True)
+
+c_test(name = "useline_line_test", srcs = ["tests/useline_line_test.c"], deps = [":useline", ":useline_good", ":useline_refused"])
+
+c_test(name = "useline_list_test", srcs = ["tests/useline_list_test.c"], deps = [":useline", ":useline_good", ":useline_names"])
+
+c_fuzz(name = "useline_fuzz", srcs = ["tests/useline_fuzz.c"], deps = [":useline", ":useline_good", ":useline_names"])
