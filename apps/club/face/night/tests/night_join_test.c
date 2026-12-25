@@ -23,7 +23,7 @@ static const char golden_simple[] =
     "\"price_words\":\"25.00\xC2\xA0\xE2\x82\xAC for two\"}],"
     "\"notes\":[],\"state_rows\":[],"
     "\"mine\":[{\"id\":\"e1000000-0000-0000-0000-000000000001.1.1\","
-    "\"text\":\"You work: barman, 22:00 to 06:00\"}],\"mine_notes\":[]}]}]";
+    "\"text\":\"You work: barman, 22:00 to 06:00\"}],\"mine_notes\":[]}],\"ways\":[{\"id\":\"night\",\"to\":\"night:2026-12-04\"}]}]";
 
 static const char golden_two[] =
     "[{\"id\":\"night\",\"night\":20791,\"day_words\":\"Today, Fri 4 Dec\",\"count\":2,"
@@ -43,11 +43,11 @@ static const char golden_two[] =
     "\"tickets\":[],\"notes\":[{\"text\":\"The website's texts for this event have not arrived here.\"}],"
     "\"state_rows\":[],"
     "\"mine\":[{\"id\":\"e1000000-0000-0000-0000-000000000002.2.1\","
-    "\"text\":\"You work: host, 23:00 to 06:00\"}],\"mine_notes\":[]}]}]";
+    "\"text\":\"You work: host, 23:00 to 06:00\"}],\"mine_notes\":[]}],\"ways\":[{\"id\":\"night\",\"to\":\"night:2026-12-04\"}]}]";
 
 static const char golden_failed[] =
     "[{\"id\":\"night\",\"calm\":[],\"troubles\":[{\"id\":\"trouble-1\","
-    "\"text\":\"The events of this night could not be read just now.\"}],\"over\":[],\"events\":[]}]";
+    "\"text\":\"The events of this night could not be read just now.\"}],\"over\":[],\"events\":[],\"ways\":[]}]";
 
 static bool join_run(bool one_night) {
     rows_data cal_data;

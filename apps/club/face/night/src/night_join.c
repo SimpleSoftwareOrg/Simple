@@ -136,10 +136,26 @@ static void night_join_fill(rows *builder, const void *subject) {
         night_emit_cal_failed(builder);
         return;
     }
+    night_emit_running(builder, ctx);
     night_emit_calm(builder, ctx);
     night_emit_troubles(builder, ctx);
     night_emit_over(builder, ctx);
     night_emit_events(builder, ctx);
+    night_emit_ways(builder, ctx);
+}
+
+static void night_join_begin(night_ctx *ctx, const night_ask *ask) {
+    ctx->one_night = ask->one_night;
+    ctx->running = ask->running;
+    ctx->running_state = ask->running_state == NIGHT_NOT_ASKED ? NIGHT_NOT_ASKED : night_join_state_of(ask->running_state, ask->running);
+    night_join_open_sources(ctx, ask);
+}
+
+void night_fill(rows *builder, const night_ask *ask) {
+    night_ctx ctx = {0};
+    if (ask == NULL) return;
+    night_join_begin(&ctx, ask);
+    night_join_fill(builder, &ctx);
 }
 
 bool night_join_probed(const night_ask *ask, const night_target *target, const night_probe *probe) {
@@ -147,8 +163,7 @@ bool night_join_probed(const night_ask *ask, const night_target *target, const n
     rows_reply reply = {.fill = night_join_fill, .subject = &ctx};
     if (target != NULL && target->bytes != NULL) *target->bytes = 0;
     if (ask == NULL || target == NULL || target->place == NULL || target->bytes == NULL) return false;
-    ctx.one_night = ask->one_night;
-    night_join_open_sources(&ctx, ask);
+    night_join_begin(&ctx, ask);
     return rows_collect(&reply, target->place, target->capacity, target->bytes);
 }
 

@@ -14,7 +14,7 @@ typedef struct night_expected_col {
     const char *label;
 } night_expected_col;
 
-static const night_expected_col expected_cols[32] = {
+static const night_expected_col expected_cols[34] = {
     {1, ROWS_COLUMN_IDENTITY, ROWS_RANK_THING, ROWS_CLASS_OPEN, {0}, "id", "Number"},
     {1, ROWS_COLUMN_DAY, ROWS_RANK_ALWAYS, ROWS_CLASS_OPEN, {0}, "night", "Night"},
     {1, ROWS_COLUMN_WORDS, ROWS_RANK_THING, ROWS_CLASS_OPEN, {0}, "day_words", "Day"},
@@ -31,7 +31,7 @@ static const night_expected_col expected_cols[32] = {
     {4, ROWS_COLUMN_WORDS, ROWS_RANK_THING, ROWS_CLASS_OPEN, {0}, "time_words", "Time"},
     {4, ROWS_COLUMN_WORDS, ROWS_RANK_ALWAYS, ROWS_CLASS_OPEN, {0}, "line_up", "Line-up"},
     {4, ROWS_COLUMN_LINK, ROWS_RANK_ALWAYS, ROWS_CLASS_OPEN, {0}, "to", "Open"},
-    {4, ROWS_COLUMN_WORDS, ROWS_RANK_THING, ROWS_CLASS_STAFF, {0}, "work_words", "Your work"},
+    {4, ROWS_COLUMN_WORDS, ROWS_RANK_THING, ROWS_CLASS_OPEN, {0}, "work_words", "Your work"},
     {5, ROWS_COLUMN_IDENTITY, ROWS_RANK_THING, ROWS_CLASS_OPEN, {0}, "id", "Number"},
     {5, ROWS_COLUMN_WORDS, ROWS_RANK_ALWAYS, ROWS_CLASS_OPEN, {0}, "title", "Event"},
     {5, ROWS_COLUMN_WORDS, ROWS_RANK_THING, ROWS_CLASS_OPEN, {0}, "time_words", "Time"},
@@ -44,9 +44,11 @@ static const night_expected_col expected_cols[32] = {
     {6, ROWS_COLUMN_WORDS, ROWS_RANK_THING, ROWS_CLASS_OPEN, {0}, "price_words", "Price"},
     {7, ROWS_COLUMN_WORDS, ROWS_RANK_ALWAYS, ROWS_CLASS_OPEN, {0}, "text", "Note"},
     {8, ROWS_COLUMN_WORDS, ROWS_RANK_THING, ROWS_CLASS_OPEN, {0}, "text", "Status"},
-    {9, ROWS_COLUMN_IDENTITY, ROWS_RANK_THING, ROWS_CLASS_STAFF, {0}, "id", "Number"},
-    {9, ROWS_COLUMN_WORDS, ROWS_RANK_THING, ROWS_CLASS_STAFF, {0}, "text", "Your work"},
-    {10, ROWS_COLUMN_WORDS, ROWS_RANK_ALWAYS, ROWS_CLASS_STAFF, {0}, "text", "Note"},
+    {9, ROWS_COLUMN_IDENTITY, ROWS_RANK_THING, ROWS_CLASS_OPEN, {0}, "id", "Number"},
+    {9, ROWS_COLUMN_WORDS, ROWS_RANK_THING, ROWS_CLASS_OPEN, {0}, "text", "Your work"},
+    {10, ROWS_COLUMN_WORDS, ROWS_RANK_ALWAYS, ROWS_CLASS_OPEN, {0}, "text", "Note"},
+    {11, ROWS_COLUMN_IDENTITY, ROWS_RANK_THING, ROWS_CLASS_OPEN, {0}, "id", "Number"},
+    {11, ROWS_COLUMN_LINK, ROWS_RANK_ALWAYS, ROWS_CLASS_OPEN, {0}, "to", "Open"},
 };
 
 static night_kit_buf table_cal;
@@ -70,9 +72,9 @@ static bool table_has_all_ids(void) {
 static void t_table_is_sound_told_and_matches_literals(ctest_t *test) {
     CHECK(test, rows_table_sound(&night_table));
     CHECK(test, rows_table_told(&night_table));
-    CHECK_EQ_U64(test, night_table.column_count, 32);
-    CHECK_EQ_U64(test, night_table.list_count, 9);
-    for (uint32_t index = 0; index < 32; index++) {
+    CHECK_EQ_U64(test, night_table.column_count, 34);
+    CHECK_EQ_U64(test, night_table.list_count, 10);
+    for (uint32_t index = 0; index < 34; index++) {
         CHECK(test, table_col_matches(&night_table.columns[index], &expected_cols[index]));
     }
     CHECK(test, table_has_all_ids());

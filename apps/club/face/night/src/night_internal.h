@@ -17,7 +17,8 @@ enum {
     NIGHT_SHAPE_NOTE = 7,
     NIGHT_SHAPE_STATE = 8,
     NIGHT_SHAPE_MINE = 9,
-    NIGHT_SHAPE_MINE_NOTE = 10
+    NIGHT_SHAPE_MINE_NOTE = 10,
+    NIGHT_SHAPE_WAY = 11
 };
 
 enum {
@@ -93,6 +94,7 @@ typedef struct night_shift_meta {
 typedef struct night_ctx {
     rows_data cal_data;
     rows_data shift_data;
+    const rows_data *running;
     rows_place cal_root;
     char cal_night_digits[ROWS_DIGITS_BYTES];
     core_str_t cal_night;
@@ -105,9 +107,10 @@ typedef struct night_ctx {
     const night_probe *probe;
     uint8_t cal_state;
     uint8_t shift_state;
+    uint8_t running_state;
     bool one_night;
     bool cal_has_night;
-    uint8_t reserved[4];
+    uint8_t reserved[3];
 } night_ctx;
 
 extern const rows_table night_cal_root_table;
@@ -137,9 +140,11 @@ bool night_join_probed(const night_ask *ask, const night_target *target, const n
 
 void night_emit_put_trouble(rows *builder, uint32_t *counter, core_str_t prefix, core_str_t body);
 void night_emit_root(rows *builder, const night_ctx *ctx);
+void night_emit_running(rows *builder, const night_ctx *ctx);
 void night_emit_calm(rows *builder, const night_ctx *ctx);
 void night_emit_troubles(rows *builder, const night_ctx *ctx);
 void night_emit_over(rows *builder, const night_ctx *ctx);
+void night_emit_ways(rows *builder, const night_ctx *ctx);
 void night_emit_events(rows *builder, const night_ctx *ctx);
 void night_emit_cal_failed(rows *builder);
 

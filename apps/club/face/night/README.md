@@ -16,15 +16,21 @@ Outer shape: `NIGHT` (always exactly one row, `id = "night"`).
 | `NIGHT`, outer | `id`, `night` (day), `day_words`, `count` (number), `earlier` (link), `later` (link), `earlier_words`, `later_words` | open |
 | `CALM`, `calm` | `text` | open |
 | `TROUBLE`, `troubles` | `id` (`trouble-1`, ...), `text` | open |
-| `OVER`, `over` | `id`, `title`, `time_words` (source words + `, over`), `line_up`, `to` (link), `work_words` (first shift) | open; `work_words` staff |
+| `OVER`, `over` | `id`, `title`, `time_words` (source words + `, over`), `line_up`, `to` (link), `work_words` (first shift) | open |
 | `EVENT`, `events` | `id`, `title`, `time_words`, `line_up`, `beginning`, `dress`, `to` (link) | open |
 | `TICKET`, `tickets` in `EVENT` | `id`, `name`, `price_words` | open |
 | `NOTE`, `notes` in `EVENT` | `text` | open |
 | `STATE`, `state_rows` in `EVENT` | `text` (0 or 1 row, non-empty `state_words`) | open |
-| `MINE`, `mine` in `EVENT` | `id` (shift id), `text` (`work_words`) | staff |
-| `MINE_NOTE`, `mine_notes` in `EVENT` | `text` (notes of matching shifts in order) | staff |
+| `MINE`, `mine` in `EVENT` | `id` (shift id), `text` (`work_words`): only the asker's own shift | open |
+| `MINE_NOTE`, `mine_notes` in `EVENT` | `text` (notes of matching shifts in order) | open |
+| `WAY`, `ways` | `id` (`night`), `to` (link to the night), when the night has an event | open |
 
 Every column has label, rank (`ROWS_RANK_THING` for ids), and class. Missing or empty source cells are omitted. Any `CALENDAR_VIEW_SHAPE_NIGHT_EVENT` rest count is forwarded as `EVENT` rest, together with any calendar event rows beyond the first 40.
+
+The own shift is open because it is the asker's: `shifts.mine` holds nobody else. A column about other people would be `staff`.
+
+`running` (the read `calendar.upcoming`, optional) gives one sentence in `calm` for each event of an earlier night that has begun and is not over,
+and the asker's own work there. `NIGHT_NOT_ASKED` is the state of a source nobody asked.
 
 ## Sentences
 

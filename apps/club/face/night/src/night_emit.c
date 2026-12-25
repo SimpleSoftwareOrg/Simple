@@ -5,6 +5,7 @@ static const char night_emit_cal_failed_text[] = "The events of this night could
 static const char night_emit_shift_failed_text[] = "Your own shift could not be read just now.";
 static const char night_emit_missing_text[] = "You have a shift on this night, but its event is no longer in the calendar.";
 static const char night_emit_other_text[] = "You also work at another event of this night: ";
+static const char night_emit_running_failed_text[] = "Whether an earlier event is still running could not be read just now.";
 static const char night_emit_over_suffix[] = ", over";
 
 typedef struct night_emit_trouble_log {
@@ -106,6 +107,9 @@ static void night_emit_trouble_other(rows *builder, const night_ctx *ctx, night_
 void night_emit_troubles(rows *builder, const night_ctx *ctx) {
     night_emit_trouble_log log = {.counter = 0};
     rows_place place = {0};
+    if (ctx->running_state == NIGHT_FAILED) {
+        night_emit_put_trouble(builder, &log.counter, core_str_from_cstr(night_emit_running_failed_text), (core_str_t){NULL, 0});
+    }
     if (ctx->shift_state == NIGHT_FAILED) {
         night_emit_put_trouble(builder, &log.counter, core_str_from_cstr(night_emit_shift_failed_text),
                                (core_str_t){NULL, 0});
