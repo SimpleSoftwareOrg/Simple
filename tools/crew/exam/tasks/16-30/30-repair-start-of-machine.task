@@ -1,0 +1,19 @@
+# a fault that only shows after a restart; module of pull request 952
+commit dd20689afd74ad6dacd09b9e839effe520e8a96e
+break lib/sim/machinesim/src/machinesim.c
+old     machine->stalled_until_ms = 0;
+new
+hidden lib/sim/machinesim/tests
+may lib/sim/machinesim/src
+run bash -c 'clang -std=c17 -w -D_POSIX_C_SOURCE=200809L -I. -Igate -fsanitize=address,undefined -fno-sanitize-recover=undefined lib/sim/machinesim/tests/machinesim_time_test.c lib/sim/machinesim/tests/machinekit.c lib/base/core/src/*.c lib/sim/{machinesim,simclock,simfs,simfs_tab,simrng}/src/*.c gate/ctest/{ctest,sanlog}.c -lm -o t.out && ./t.out'
+pass a_new_start_ends_the_stall
+pass a_stalled_machine_loses_time_but_no_files
+minutes 10
+level easy
+why a start must set several things back and forgets one; all of it is in one short function
+words
+`lib/sim/machinesim` is a machine for tests that can stall, crash and start again. A machine that was stalled when it crashed does not run after its start: `machinesim_runs` stays false until the time of the old stall is over. Without a crash all is well.
+
+Find the cause and repair it. `lib/sim/machinesim/README.md` says what a start does.
+
+It is C17. AGENTS.md has the rules of the house. The headers and the BUCK files stay as they are. `gate/ctest` has the small test frame, if you want to write a test of your own; it is not handed in.
