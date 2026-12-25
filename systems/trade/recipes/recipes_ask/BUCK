@@ -64,6 +64,12 @@ c_library(
     ],
 )
 
+c_test(
+    name = "recipes_ask_page_test",
+    srcs = ["tests/recipes_ask_page_test.c"],
+    deps = [":data_kit", "//lib/fmt/jw:jw"],
+)
+
 c_fuzz(
     name = "recipes_ask_fuzz",
     srcs = ["tests/recipes_ask_fuzz.c"],

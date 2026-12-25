@@ -54,7 +54,7 @@ static void recipes_ask_data_put_state(rows *builder, const recipes_book *book, 
     rows_text(builder, RECIPES_ASK_PRODUCT_KEY_STATE_WORDS, core_str_from_cstr(pair->words));
 }
 
-static void recipes_ask_data_id(rows *builder, uint8_t key, uint32_t number) {
+void recipes_ask_data_id(rows *builder, uint8_t key, uint32_t number) {
     char digits[RECIPES_ASK_ID_BYTES];
     core_buf_t buffer;
     if (!core_buf_init(&buffer, digits, sizeof digits)) return;
@@ -123,7 +123,7 @@ static void recipes_ask_data_product(rows *builder, const recipes_book *book, ui
     if (with_summary) recipes_ask_data_summary_cell(builder, book, recipe);
 }
 
-static void recipes_ask_data_open(rows *builder, const recipes_book *book, uint32_t stock) {
+void recipes_ask_data_open(rows *builder, const recipes_book *book, uint32_t stock) {
     char link[RECIPES_ASK_OPEN_BYTES];
     core_buf_t buffer;
     if (recipes_book_item(book, stock) == NULL || !core_buf_init(&buffer, link, sizeof link)) return;
