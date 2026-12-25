@@ -34,19 +34,29 @@ static void t_without_a_first_row_the_other_question_is_not_asked(ctest_t *test)
     CHECK(test, blocks_kit_says("The day could not be read just now.") && blocks_kit_says("The duty could not be read just now."));
 }
 
-static void t_a_value_handed_on_has_64_bytes_at_most(ctest_t *test) {
-    static const face_from from[] = {{.argument = "night", .source = "day", .column = "title"}};
-    static face_source sources[2];
+static face_source read_sources[2];
+
+static bool read_own_bound(blocks_kit *kit, uint32_t part) {
     static screenblock_drawn drawn;
+    static pageblocks_part own;
     static _Alignas(CORE_ARENA_MAX_ALIGN) unsigned char bytes[PAGEBLOCKS_ARENA_BYTES];
     core_arena_t arena;
+    drawn = *blocks_kit_part(part)->drawn;
+    drawn.sources = read_sources;
+    own = (pageblocks_part){.drawn = &drawn, .words = blocks_kit_part(part)->words};
+    return core_arena_init(&arena, bytes, sizeof bytes) && pageblocks_bind(&kit->bounds[part], &own, &blocks_kit_documents, &arena);
+}
+
+static void read_own_sources(uint32_t part) {
+    for (uint32_t index = 0; index < 2; index++) read_sources[index] = blocks_kit_part(part)->drawn->sources[index];
+}
+
+static void t_a_value_handed_on_has_64_bytes_at_most(ctest_t *test) {
+    static const face_from from[] = {{.argument = "night", .source = "day", .column = "title"}};
     blocks_kit *kit = read_page(PART_TEAM);
-    pageblocks_part part = {.drawn = &drawn, .words = blocks_kit_part(PART_TEAM)->words};
-    drawn = *blocks_kit_part(PART_TEAM)->drawn;
-    for (uint32_t index = 0; index < 2; index++) sources[index] = drawn.sources[index];
-    sources[1].from = from;
-    drawn.sources = sources;
-    CHECK(test, core_arena_init(&arena, bytes, sizeof bytes) && pageblocks_bind(&kit->bounds[PART_TEAM], &part, &blocks_kit_documents, &arena));
+    read_own_sources(PART_TEAM);
+    read_sources[1].from = from;
+    CHECK(test, read_own_bound(kit, PART_TEAM));
     kit->reads[BLOCKS_DAYS].title = "12345678";
     kit->reads[BLOCKS_DAYS].title_repeat = 8;
     CHECK_EQ_U64(test, blocks_kit_run(kit), PAGEBLOCKS_DONE);
@@ -159,6 +169,23 @@ static void t_a_joined_list_with_one_read_missing_says_so(ctest_t *test) {
     CHECK(test, blocks_kit_says("All things could not be read just now.") && !blocks_kit_says("Nothing."));
 }
 
+static void t_a_joined_list_without_rows_is_nothing_only_when_all_was_read(ctest_t *test) {
+    blocks_kit *kit = read_page(PART_ALL);
+    read_own_sources(PART_ALL);
+    read_sources[1].from_count = 0;
+    read_sources[1].look = blocks_kit_part(PART_LOANS)->drawn->sources[0].look;
+    CHECK(test, read_own_bound(kit, PART_ALL));
+    kit->reads[BLOCKS_DAYS].count = 0;
+    kit->reads[BLOCKS_LOANS].state = PAGEBLOCKS_FAILED;
+    CHECK_EQ_U64(test, blocks_kit_run(kit), PAGEBLOCKS_DONE);
+    CHECK_EQ_U64(test, kit->reads[BLOCKS_DAYS].calls, 1);
+    CHECK(test, blocks_kit_says("All things could not be read just now.") && !blocks_kit_says("Some of this"));
+    kit->reads[BLOCKS_LOANS].state = PAGEBLOCKS_READ;
+    kit->reads[BLOCKS_LOANS].count = 0;
+    CHECK_EQ_U64(test, blocks_kit_run(kit), PAGEBLOCKS_DONE);
+    CHECK(test, !blocks_kit_says("All things could not be read just now."));
+}
+
 static void t_a_joined_list_that_was_cut_says_that_there_are_more(ctest_t *test) {
     blocks_kit *kit = read_page(PART_ALL);
     kit->reads[BLOCKS_DAYS].rest = 4;
@@ -189,5 +216,6 @@ CTEST_SUITE("pageblocks_read",
             {"when_the_time_is_over_nothing_more_is_asked", t_when_the_time_is_over_nothing_more_is_asked},
             {"two_reads_become_one_list", t_two_reads_become_one_list},
             {"a_joined_list_with_one_read_missing_says_so", t_a_joined_list_with_one_read_missing_says_so},
+            {"a_joined_list_without_rows_is_nothing_only_when_all_was_read", t_a_joined_list_without_rows_is_nothing_only_when_all_was_read},
             {"a_joined_list_that_was_cut_says_that_there_are_more", t_a_joined_list_that_was_cut_says_that_there_are_more},
             {"rows_with_buttons_have_ids_of_their_own", t_rows_with_buttons_have_ids_of_their_own})
