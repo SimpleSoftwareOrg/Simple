@@ -59,6 +59,35 @@ an older build while any channel is on.
 
 ## Safe for the log, but with a trap
 
+### One mode for a channel (from the change "a channel worked by hand gets nothing more from Simple")
+
+- **Applies** while any channel is worked by hand or by the desk, or was, and is on a real service. To see whether a build contains the
+  change: the directory `systems/posting/shared/posting_channel_mode`.
+- **What happens:** the older build lets the last of the two calls count, `posting_channel_set` or `posting_channel_desc_set`. A channel that
+  is by hand on one side only can send again there. The older build also ignores the "online" that a person gave with `resolve` for a post
+  that failed before any call was made. That post counts as failed there, it can be scheduled again, and then it is online twice.
+- **Before going back:** do this before step 4 above.
+  1. For every channel that is worked by hand, set both sides to by hand, also when `Mode that counts` says so already:
+     `posting_channel_set` with `"mode":2`, and `posting_channel_desc_set` with `"mode":2` and `"service":0`, the other values as they are.
+  2. Write down the `post_id` of every post that a person posted by hand and settled with `resolve` and outcome `online`.
+- **Instead:** while the older build runs, keep both sides at by hand. Do not call `schedule`, or `resolve` with `send_again`, for a post
+  of that list, whatever its row says.
+- **Check afterwards:** look on each such channel for two posts of the same event, and delete one by hand. Once the newer build is back,
+  every "online" that is in the log counts again.
+
+### A day that became quiet after a post got its time (from the change "a planned post does not go out on a day made quiet later")
+
+- **Applies** while a post is planned for a day that became quiet later. To see whether a build contains the change: the word
+  `schedule_day_turned_quiet` in `systems/posting/editorial/schedule`.
+- **What happens:** the older build looks at a quiet day only when a time is chosen. It sends such a post at its time, on the quiet day. A post
+  whose time is over and that the newer build still holds goes out at once when the older build starts, if the late limit
+  (`missed_limit_s`) has not passed.
+- **Before going back:** do this before step 4 above. Call `posting_waiting` and read all pages. For every post that a quiet day holds,
+  call `posting_withdraw`, or `posting_schedule` with a time on a day that is not quiet. Switching the channel off is not enough: the post
+  goes out when the channel is on again within the limit.
+- **Instead:** while the older build runs, call `posting_where` for the events of a day before you make it quiet, and withdraw their planned posts.
+- **Check afterwards:** look on every channel for posts of the quiet days, and delete by hand what should not be there.
+
 ### Correcting a live post (from the change "a live post is corrected in place until the event is over")
 
 - **Applies** while any post is live. To see whether a build contains it: the directory `systems/posting/editorial/correct_words`.
