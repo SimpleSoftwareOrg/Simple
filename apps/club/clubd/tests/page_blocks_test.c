@@ -1,0 +1,122 @@
+#include <stdbool.h>
+#include <stddef.h>
+#include <stdint.h>
+#include <string.h>
+
+#include "apps/club/clubd/tests/page_kit.h"
+#include "ctest/ctest.h"
+
+enum { BLOCKS_TEXTS = 8 };
+
+typedef struct blocks_case {
+    const char *target;
+    const char *token;
+    const char *shows[BLOCKS_TEXTS];
+    const char *hides[BLOCKS_TEXTS];
+} blocks_case;
+
+static const char BLOCKS_ON[] = "PAGE_BLOCKS=on\n";
+static const char BLOCKS_LINKS[] = "PAGE_BLOCKS=on\nPAGE_NOTE=Practice run\nPAGE_LINKS=keys:owner=https://keys.example.org;"
+                                   "staff:everyone=https://staff.example.org;shift_sheet=https://sheet.example.org;site=https://www.example.org\n";
+static const char *const BLOCKS_CLUB[] = {"Masks and Mirrors", "Velvet Saturday", "Paper Lanterns", "Red Thread", "Owner Example", "Bar Example",
+                                          "Door Example", "zz-note-of-bar", "www.example.org", "Practice run", "My shifts"};
+
+static void blocks_check(ctest_t *test, const blocks_case *one) {
+    CHECK_EQ_U64(test, page_kit_get(one->target, one->token), 200);
+    for (size_t index = 0; index < BLOCKS_TEXTS && one->shows[index] != NULL; index++) {
+        CHECK_EQ_STR(test, page_kit_says(one->shows[index]) ? one->shows[index] : one->target, one->shows[index]);
+    }
+    for (size_t index = 0; index < BLOCKS_TEXTS && one->hides[index] != NULL; index++) {
+        CHECK_EQ_STR(test, page_kit_says(one->hides[index]) ? one->hides[index] : "", "");
+    }
+}
+
+static const blocks_case BLOCKS_CASES[] = {
+    {"/look?at=/&wide=412&line=38", "page02",
+     {"Friday 15 January", "Masks and Mirrors", "Velvet Saturday", "\"Bar\"", "Signed in as Bar Example", "https://staff.example.org", "Practice run"},
+     {"keys.example.org", "\"Door\"", "zz-note-of-bar"}},
+    {"/look?at=/nights&wide=412&line=38", "page02", {"Velvet Saturday", "Red Thread", "Tonight"}, {"keys.example.org", "\"Door\""}},
+    {"/look?at=/night/2027-01-16&wide=412&line=38", "page02", {"Saturday 16 January", "Velvet Saturday"}, {"Paper Lanterns", "\"Door\"", "Door Example"}},
+    {"/look?at=/shifts&wide=412&line=38", "page02", {"My shifts", "\"Bar\"", "https://sheet.example.org"}, {"\"Door\"", "keys.example.org"}},
+    {"/look?at=/menu&wide=412&line=38", "page02", {"https://staff.example.org", "https://www.example.org"}, {"keys.example.org", "Masks and Mirrors"}},
+    {"/look?at=/&wide=412&line=38", "page03", {"Masks and Mirrors", "\"Door\""}, {"\"Bar\"", "Bar Example", "keys.example.org"}},
+    {"/look?at=/shifts&wide=412&line=38", "page03", {"\"Door\""}, {"\"Bar\"", "Bar Example"}},
+    {"/look?at=/shifts&wide=412&line=38", "page04", {"My shifts"}, {"\"Bar\"", "\"Door\"", "Bar Example", "Door Example"}},
+    {"/look?at=/menu&wide=412&line=38", "page01", {"https://keys.example.org", "https://staff.example.org", "https://www.example.org"}, {NULL}},
+    {"/look?at=/&wide=412&line=38", "page01", {"Masks and Mirrors", "https://keys.example.org"}, {"\"Bar\"", "\"Door\"", "zz-note-of-bar"}},
+};
+
+static void t_each_person_sees_what_is_open_to_them(ctest_t *test) {
+    CHECK(test, page_kit_start(BLOCKS_LINKS) && page_kit_club());
+    for (size_t index = 0; index < sizeof BLOCKS_CASES / sizeof BLOCKS_CASES[0]; index++) blocks_check(test, &BLOCKS_CASES[index]);
+}
+
+static const char *const BLOCKS_PAGES[] = {"/look?at=/&wide=412&line=38", "/look?at=/nights&wide=412&line=38", "/look?at=/night/2027-01-16&wide=412&line=38",
+                                           "/look?at=/shifts&wide=412&line=38", "/look?at=/menu&wide=412&line=38"};
+enum { BLOCKS_PAGE_COUNT = sizeof BLOCKS_PAGES / sizeof BLOCKS_PAGES[0] };
+
+static void blocks_check_nothing(ctest_t *test) {
+    for (size_t index = 0; index < sizeof BLOCKS_CLUB / sizeof BLOCKS_CLUB[0]; index++) {
+        CHECK_EQ_STR(test, page_kit_says(BLOCKS_CLUB[index]) ? BLOCKS_CLUB[index] : "", "");
+    }
+}
+
+static void t_an_unknown_and_a_former_person_see_one_sentence(ctest_t *test) {
+    static const char *const tokens[] = {"page06", "page05"};
+    CHECK(test, page_kit_start(BLOCKS_LINKS) && page_kit_club());
+    for (size_t index = 0; index < BLOCKS_PAGE_COUNT * 2; index++) {
+        CHECK_EQ_U64(test, page_kit_get(BLOCKS_PAGES[index / 2], tokens[index % 2]), 200);
+        CHECK(test, page_kit_says("This sign-in is not known here. Ask an owner of the club."));
+        blocks_check_nothing(test);
+    }
+    CHECK_EQ_U64(test, page_kit_get(BLOCKS_PAGES[1], "caller02"), 401);
+    CHECK_EQ_STR(test, page_kit_reply, "{}");
+}
+
+static void t_without_an_address_there_is_no_block_of_links(ctest_t *test) {
+    CHECK(test, page_kit_start(BLOCKS_ON) && page_kit_club());
+    CHECK_EQ_U64(test, page_kit_get(BLOCKS_PAGES[0], "page01"), 200);
+    CHECK(test, page_kit_says("Masks and Mirrors") && !page_kit_says("openUrl") && !page_kit_says("Other pages"));
+    CHECK_EQ_U64(test, page_kit_get(BLOCKS_PAGES[4], "page01"), 200);
+    CHECK(test, page_kit_says("No other pages are set here yet.") && !page_kit_says("openUrl"));
+    CHECK(test, page_kit_start("PAGE_BLOCKS=on\nPAGE_LINKS=keys=https://keys.example.org\n") && page_kit_club());
+    CHECK_EQ_U64(test, page_kit_get(BLOCKS_PAGES[4], "page02"), 200);
+    CHECK(test, page_kit_says("No other pages are set here yet.") && !page_kit_says("keys.example.org"));
+    CHECK_EQ_U64(test, page_kit_get(BLOCKS_PAGES[4], "page01"), 200);
+    CHECK(test, page_kit_says("https://keys.example.org") && !page_kit_says("No other pages are set"));
+}
+
+static void t_an_unknown_need_opens_no_page(ctest_t *test) {
+    CHECK(test, page_kit_start("PAGE_BLOCKS=on\nPAGE_LINKS=keys:boss=https://keys.example.org\n"));
+    CHECK_EQ_U64(test, kit_said("no page server: PAGE_LINKS asks for a need that is not known"), 1);
+    CHECK_EQ_U64(test, kit_said("serving pages"), 0);
+    CHECK_EQ_U64(test, kit_said("keys.example.org"), 0);
+    CHECK_EQ_U64(test, page_kit_get(BLOCKS_PAGES[0], "page01"), 0);
+}
+
+static void t_an_address_without_a_page_says_so(ctest_t *test) {
+    static const char *const targets[] = {"/look?at=/cases/12&wide=412&line=38", "/look?at=/night/2027-02-30&wide=412&line=38",
+                                          "/look?at=/night/1969-01-01&wide=412&line=38", "/look?at=/night&wide=412&line=38",
+                                          "/look?at=/nights/2027-01&wide=412&line=38"};
+    CHECK(test, page_kit_start(BLOCKS_ON) && page_kit_club());
+    for (size_t index = 0; index < sizeof targets / sizeof targets[0]; index++) {
+        CHECK_EQ_U64(test, page_kit_get(targets[index], "page02"), 200);
+        CHECK_EQ_STR(test, page_kit_says("There is no such page for you.") ? "" : targets[index], "");
+        CHECK(test, !page_kit_says("Masks and Mirrors") && !page_kit_says("Velvet Saturday"));
+    }
+}
+
+static void t_a_list_goes_on_behind_its_last_row(ctest_t *test) {
+    CHECK(test, page_kit_start(BLOCKS_ON) && page_kit_club());
+    CHECK_EQ_U64(test, page_kit_get("/look?at=/nights?after=b4.e1000000-0000-0000-0000-000000000003&wide=412&line=38", "page02"), 200);
+    CHECK(test, page_kit_says("Paper Lanterns") && page_kit_says("Red Thread") && !page_kit_says("Velvet Saturday"));
+    CHECK_EQ_U64(test, page_kit_get("/look?at=/nights?after=b4.e1000000-0000-0000-0000-000000000099&wide=412&line=38", "page02"), 200);
+    CHECK(test, page_kit_says("Velvet Saturday") && page_kit_says("Red Thread"));
+}
+
+CTEST_SUITE("clubd_page_blocks", {"each_person_sees_what_is_open_to_them", t_each_person_sees_what_is_open_to_them},
+            {"an_unknown_and_a_former_person_see_one_sentence", t_an_unknown_and_a_former_person_see_one_sentence},
+            {"without_an_address_there_is_no_block_of_links", t_without_an_address_there_is_no_block_of_links},
+            {"an_unknown_need_opens_no_page", t_an_unknown_need_opens_no_page},
+            {"an_address_without_a_page_says_so", t_an_address_without_a_page_says_so},
+            {"a_list_goes_on_behind_its_last_row", t_a_list_goes_on_behind_its_last_row})

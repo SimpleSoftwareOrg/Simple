@@ -7,8 +7,10 @@
 #include "apps/club/clubd/club_page.h"
 #include "apps/club/clubd/club_script.h"
 #include "apps/club/clubd/club_style.h"
+#include "apps/club/clubd/club_style_wide.h"
 #include "apps/club/clubd/clubd_keys.h"
 #include "apps/club/clubd/clubd_page.h"
+#include "apps/club/clubd/clubd_page_blocks.h"
 #include "apps/club/clubd/clubd_root.h"
 #include "apps/club/clubd/keys_page.h"
 #include "apps/club/clubd/keys_script.h"
@@ -52,6 +54,34 @@ static void t_the_club_page_is_served_whole(ctest_t *test) {
     CHECK_EQ_U64(test, clubd_app_page.files[1].len, clubd_club_style_len);
     CHECK(test, clubd_app_page.shell.bytes == clubd_club_page);
     CHECK(test, clubd_app_page.files[0].bytes == clubd_club_script && clubd_app_page.files[1].bytes == clubd_club_style);
+}
+
+static void t_the_new_pages_are_served_whole_with_the_same_shell(ctest_t *test) {
+    CHECK(test, clubd_app_page.switched == &clubd_blocks_page && clubd_blocks_page.switched == NULL);
+    CHECK(test, clubd_blocks_page.shell.bytes == clubd_club_page && clubd_blocks_page.shell.len == clubd_club_page_len);
+    CHECK_EQ_U64(test, clubd_blocks_page.file_count, 2);
+    CHECK(test, clubd_blocks_page.files[0].bytes == clubd_club_script && clubd_blocks_page.files[0].len == clubd_club_script_len);
+    CHECK(test, clubd_blocks_page.files[1].bytes == clubd_club_style_wide && clubd_blocks_page.files[1].len == clubd_club_style_wide_len);
+    CHECK(test, clubd_blocks_page.asks.places == PAGESERVE_CONNECTIONS && clubd_blocks_page.viewers);
+}
+
+static void page_style_lines(ctest_t *test, core_str_t line, core_str_t other) {
+    static const char width[] = "  --columnMax: 1440px;";
+    static const char middle[] = "  box-sizing: border-box; display: flex; flex-direction: column; align-items: center;";
+    if (core_str_eq(line, other)) return;
+    CHECK(test, core_str_eq(line, core_str_from_cstr(width)) || core_str_eq(line, core_str_from_cstr(middle)));
+}
+
+static void t_the_wide_frame_differs_only_in_its_width_and_its_middle(ctest_t *test) {
+    core_str_t wide = {(const char *)clubd_club_style_wide, clubd_club_style_wide_len};
+    core_str_t plain = {(const char *)clubd_club_style, clubd_club_style_len};
+    core_str_t line;
+    core_str_t other;
+    while (core_str_split_once(wide, core_str_from_cstr("\n"), &line, &wide) && core_str_split_once(plain, core_str_from_cstr("\n"), &other, &plain)) {
+        page_style_lines(test, line, other);
+    }
+    CHECK(test, core_str_eq(wide, plain));
+    CHECK_EQ_U64(test, CLUBD_BLOCKS_WIDEST, 1440);
 }
 
 static const char *const never[] = {"<style", "style=", "onclick", "http:", "https:", "innerHTML", "eval(", "location.", " download", "blob:"};
@@ -308,6 +338,8 @@ CTEST_SUITE("clubd_page",
             {"jui_gets_no_address_it_could_send_its_recording_to", t_jui_gets_no_address_it_could_send_its_recording_to},
             {"the_whole_page_and_script_are_served", t_the_whole_page_and_script_are_served},
             {"the_club_page_is_served_whole", t_the_club_page_is_served_whole},
+            {"the_new_pages_are_served_whole_with_the_same_shell", t_the_new_pages_are_served_whole_with_the_same_shell},
+            {"the_wide_frame_differs_only_in_its_width_and_its_middle", t_the_wide_frame_differs_only_in_its_width_and_its_middle},
             {"the_keys_page_is_served_whole", t_the_keys_page_is_served_whole},
             {"the_page_loads_only_its_own_script", t_the_page_loads_only_its_own_script},
             {"the_script_knows_the_stores_video_brands", t_the_script_knows_the_stores_video_brands},

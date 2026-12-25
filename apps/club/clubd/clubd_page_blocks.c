@@ -25,6 +25,7 @@ typedef struct blocks_seat {
     core_str_t name;
     pageserve_read slowest;
     blocks_turn turn;
+    uint32_t person;
     char kept_bytes[BLOCKS_KEPT_BYTES];
 } blocks_seat;
 
@@ -84,7 +85,7 @@ static bool blocks_now(void *context, const pageblocks_ask *ask, pageblocks_mome
     const blocks_desk *desk = context;
     const evhost *host = &desk->facts.memory->host;
     *moment = (pageblocks_moment){.store = evhost_next_seq(host, CLUB_VENUE), .now_ms = blocks_clock(desk), .now_s = ask->now_utc};
-    return ask->asking->person != NULL && clubd_page_rights(desk->facts.memory, ask->asking->person->person, &moment->person);
+    return clubd_page_rights(desk->facts.memory, desk->seats[desk->at].person, &moment->person);
 }
 
 static pageblocks_found blocks_plan(void *context, const pageaddress *address, const pageblocks_ask *ask, pageblocks_plan *plan) {
@@ -168,6 +169,7 @@ static bool blocks_begin_own(blocks_desk *desk, const pageserve_ask *ask) {
     pageblocks_ask own = {.asking = &asking, .address = ask->address, .from = ask->from, .holds = ask->holds, .now_utc = ask->now_utc,
                           .wide = ask->wide < CLUBD_BLOCKS_WIDEST ? ask->wide : CLUBD_BLOCKS_WIDEST};
     if (!clubd_page_rights(desk->facts.memory, ask->person.number, &person)) return false;
+    seat->person = ask->person.number;
     seat->name = clubd_plan_name(ask->address);
     seat->turn = SEAT_BLOCKS;
     return pageblocks_begin(&seat->look, &own, &asks);
