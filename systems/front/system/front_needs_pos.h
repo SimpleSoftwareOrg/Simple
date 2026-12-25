@@ -7,6 +7,7 @@
 static const may_need front_needs_pos[] = {
     {.action = "pos.list_products", .kind = MAY_BASIC},
     {.action = "pos.list_categories", .kind = MAY_BASIC},
+    {.action = "pos.product", .kind = MAY_BASIC},
     {.action = "pos.add_product", .kind = MAY_AREA, .rule = MAY_ALL, .writes = 1,
      .term = {{.area = PEOPLE_AREA_STOCK, .level = MAY_CHANGE}}},
     {.action = "pos.update_product", .kind = MAY_AREA, .rule = MAY_ALL, .writes = 1,
@@ -27,6 +28,7 @@ static const may_need front_needs_pos[] = {
 static const front_why front_whys_pos[] = {
     {.action = "pos.list_products", .why = "The menu and its prices, which guests see too."},
     {.action = "pos.list_categories", .why = "The groups of the menu, no figures of sales."},
+    {.action = "pos.product", .why = "One product of the menu with its price, which guests see too."},
     {.action = "pos.add_product", .why = "Puts something on sale."},
     {.action = "pos.update_product", .why = "Changes a price or a name on the till."},
     {.action = "pos.remove_product", .why = "Takes something off sale."},

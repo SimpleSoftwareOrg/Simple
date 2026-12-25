@@ -24,6 +24,14 @@ static const char *const screens_blocks_coming_pages[] = {"tonight", "nights"};
 
 static const char *const screens_blocks_links_pages[] = {"tonight", "menu"};
 
+static const char *const screens_blocks_categories_pages[] = {"bar"};
+
+static const char *const screens_blocks_products_pages[] = {"group"};
+
+static const char *const screens_blocks_product_pages[] = {"product"};
+
+static const char *const screens_blocks_till_changes_pages[] = {"bar"};
+
 static const screenblock_row screens_blocks_rows[] = {
     {.name = "tonight", .title = "Tonight's event",
      .says = "Tonight's event, with your shift, tickets and line-up.",
@@ -55,6 +63,30 @@ static const screenblock_row screens_blocks_rows[] = {
      .need = {.kind = SCREENBLOCK_BASIC, .rule = SCREENBLOCK_ALL},
      .weight = {.parts = 10, .kept = 1344, .drawn = 10}, .needs_place = "",
      .pages = screens_blocks_links_pages, .page_count = 2, .settings = NULL, .setting_count = 0},
+    {.name = "categories", .title = "The menu",
+     .says = "The groups of the menu, and how much of each is on sale.",
+     .number = 21, .since = 6, .reads = 1, .self_titled = false, .quiet = false,
+     .need = {.kind = SCREENBLOCK_BASIC, .rule = SCREENBLOCK_ALL},
+     .weight = {.parts = 15, .kept = 1856, .drawn = 35}, .needs_place = "",
+     .pages = screens_blocks_categories_pages, .page_count = 1, .settings = NULL, .setting_count = 0},
+    {.name = "products", .title = "One group of the menu",
+     .says = "What is on sale in one group, with the prices of the till.",
+     .number = 22, .since = 7, .reads = 2, .self_titled = true, .quiet = false,
+     .need = {.kind = SCREENBLOCK_BASIC, .rule = SCREENBLOCK_ALL},
+     .weight = {.parts = 20, .kept = 2624, .drawn = 45}, .needs_place = "group",
+     .pages = screens_blocks_products_pages, .page_count = 1, .settings = NULL, .setting_count = 0},
+    {.name = "product", .title = "One drink",
+     .says = "Its price in the till, and what goes into it.",
+     .number = 23, .since = 8, .reads = 2, .self_titled = true, .quiet = false,
+     .need = {.kind = SCREENBLOCK_BASIC, .rule = SCREENBLOCK_ALL},
+     .weight = {.parts = 20, .kept = 2816, .drawn = 25}, .needs_place = "product",
+     .pages = screens_blocks_product_pages, .page_count = 1, .settings = NULL, .setting_count = 0},
+    {.name = "till_changes", .title = "Waiting for the till",
+     .says = "Changes of the menu the till does not have yet, or refused.",
+     .number = 24, .since = 9, .reads = 1, .self_titled = false, .quiet = true,
+     .need = {.kind = SCREENBLOCK_OWNER, .rule = SCREENBLOCK_ALL},
+     .weight = {.parts = 15, .kept = 1856, .drawn = 30}, .needs_place = "",
+     .pages = screens_blocks_till_changes_pages, .page_count = 1, .settings = NULL, .setting_count = 0},
 };
 
 static const screenblock_page screens_blocks_pages[] = {
@@ -70,6 +102,15 @@ static const screenblock_page screens_blocks_pages[] = {
     {.name = "nights", .title = "Nights", .since = 4, .most = 12,
      .need = {.kind = SCREENBLOCK_BASIC, .rule = SCREENBLOCK_ALL},
      .sheet = "order coming\nset coming rows 40"},
+    {.name = "bar", .title = "Bar", .since = 7, .most = 12,
+     .need = {.kind = SCREENBLOCK_BASIC, .rule = SCREENBLOCK_ALL},
+     .sheet = "order categories till_changes"},
+    {.name = "group", .title = "Menu and prices", .since = 7, .most = 12,
+     .need = {.kind = SCREENBLOCK_BASIC, .rule = SCREENBLOCK_ALL},
+     .sheet = "order products"},
+    {.name = "product", .title = "Menu and prices", .since = 8, .most = 12,
+     .need = {.kind = SCREENBLOCK_BASIC, .rule = SCREENBLOCK_ALL},
+     .sheet = "order product"},
     {.name = "menu", .title = "More", .since = 5, .most = 40,
      .need = {.kind = SCREENBLOCK_BASIC, .rule = SCREENBLOCK_ALL},
      .sheet = "order links"},
@@ -77,8 +118,8 @@ static const screenblock_page screens_blocks_pages[] = {
 
 const screenblock_table screens_blocks = {
     .rows = screens_blocks_rows,
-    .row_count = 5,
+    .row_count = 9,
     .pages = screens_blocks_pages,
-    .page_count = 5,
+    .page_count = 8,
     .most = {.parts = 480, .kept = 24576, .drawn = 380},
 };

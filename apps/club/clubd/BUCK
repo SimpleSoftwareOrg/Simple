@@ -71,6 +71,7 @@ c_library(
         ":page_first_narrow",
         "//apps/club/app:app",
         "//apps/club/face:addresses",
+        "//apps/club/face:bar_words",
         "//apps/club/face:blocks",
         "//apps/club/face:collect_day",
         "//apps/club/face:day_words",

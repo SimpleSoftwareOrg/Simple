@@ -123,7 +123,8 @@ static pageblocks_state blocks_read(void *context, const pageblocks_ask *ask, co
     blocks_desk *desk = context;
     face_day_from from = {.context = desk, .state = blocks_state, .scratch = &desk->scratch};
     face_day_ask day = {.look = source->look, .arguments = source->arguments, .after = source->after, .now_utc = ask->now_utc,
-                        .person = ask->asking->person->person, .rows = source->rows, .tonight_drawn = clubd_plan_shows_tonight(ask->address)};
+                        .person = ask->asking->person->person, .rows = source->rows, .tonight_drawn = clubd_plan_shows_tonight(ask->address),
+                        .owner = (ask->asking->person->flags & MAY_IS_OWNER) != 0};
     face_day_answer read = {.place = answer->place, .capacity = answer->capacity};
     uint64_t since = blocks_clock(desk);
     bool whole = source->only.len == 0 && face_collect_day(&from, &day, &read);

@@ -5,6 +5,7 @@
 #include "apps/club/clubd/clubd_page_need.h"
 #include "apps/club/clubd/clubd_page_reads.h"
 #include "apps/club/face/addresses.h"
+#include "apps/club/face/face_bar_words.h"
 #include "apps/club/face/face_blocks.h"
 #include "apps/club/face/face_day_words.h"
 #include "apps/club/face/pages.h"
@@ -50,6 +51,10 @@ static bool plan_named(const char *name, const char *wanted) {
 
 static const pageblocks_words *plan_words_of(const char *block) {
     if (plan_named(block, "links")) return NULL;
+    if (plan_named(block, "categories")) return face_words_categories;
+    if (plan_named(block, "products")) return face_words_products;
+    if (plan_named(block, "product")) return face_words_product;
+    if (plan_named(block, "till_changes")) return face_words_till_changes;
     if (plan_named(block, "coming")) return face_words_coming;
     return plan_named(block, "my_shifts") ? face_words_my_shifts : face_words_night;
 }

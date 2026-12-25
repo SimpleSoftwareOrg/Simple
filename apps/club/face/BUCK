@@ -83,11 +83,15 @@ c_library(
 c_library(
     name = "looks",
     srcs = [
+        "bar.c",
         "calendar.c",
         "shifts.c",
     ],
     headers = ["looks.h"],
     deps = [
+        "//systems/money/pos/view_categories:view_categories",
+        "//systems/money/pos/view_products:view_products",
+        "//systems/trade/recipes/recipes_ask:recipes_ask",
         "//systems/venue/calendar/calendar_view:calendar_view",
         "//systems/venue/staff/view_shifts:view_shifts",
     ],
@@ -97,12 +101,13 @@ c_library(
 
 c_library(
     name = "collect_day",
-    srcs = ["face_collect_day.c"],
-    headers = ["face_collect_day.h"],
+    srcs = ["face_collect_bar.c", "face_collect_day.c"],
+    headers = ["face_collect_bar.h", "face_collect_day.h"],
     deps = [
         ":looks",
         "//lib/fmt/eutime:eutime",
         "//lib/view/words:words",
+        "//systems/trade/recipes/recipes_ask:recipes_ask",
         "//systems/venue/shared/venue_calendar:venue_calendar",
         "//systems/venue/shared/venue_calendar_content:venue_calendar_content",
         "//systems/venue/shared/venue_people:venue_people",
@@ -112,6 +117,8 @@ c_library(
         "//lib/base/core:core",
         "//lib/fmt/jdom:jdom",
         "//lib/view/face:face",
+        "//systems/money/pos/view_categories:view_categories",
+        "//systems/money/pos/view_products:view_products",
         "//systems/venue/calendar/calendar_view:calendar_view",
         "//systems/venue/staff/view_shifts:view_shifts",
     ],
@@ -148,6 +155,9 @@ c_library(
     deps = [
         "//apps/club/face/mine:mine",
         "//apps/club/face/night:night",
+        "//systems/money/pos/view_categories:view_categories",
+        "//systems/money/pos/view_products:view_products",
+        "//systems/trade/recipes/recipes_ask:recipes_ask",
         "//systems/venue/calendar/calendar_view:calendar_view",
         "//systems/venue/staff/view_shifts:view_shifts",
     ],
@@ -170,12 +180,22 @@ c_library(
 )
 
 c_library(
+    name = "bar_words",
+    srcs = ["face_bar_words.c"],
+    headers = ["face_bar_words.h"],
+    exported_deps = ["//lib/view/pageblocks:pageblocks"],
+    visibility = ["PUBLIC"],
+)
+
+c_library(
     name = "day_stage",
     srcs = ["tests/face_day_stage.c"],
     headers = ["tests/face_day_stage.h"],
     deps = ["//lib/fmt/eutime:eutime", "//systems/venue/staff/catalog:catalog", "//systems/venue/staff/view_shifts:view_shifts"],
     exported_deps = [
         "//lib/base/core:core",
+        "//systems/money/pos/items:items",
+        "//systems/trade/recipes/recipes_keep:recipes_keep",
         "//systems/venue/shared/venue_calendar:venue_calendar",
         "//systems/venue/shared/venue_calendar_content:venue_calendar_content",
         "//systems/venue/shared/venue_people:venue_people",
@@ -188,6 +208,7 @@ c_library(
     srcs = ["tests/face_day_kit.c"],
     headers = ["tests/face_day_kit.h"],
     deps = [
+        ":bar_words",
         ":blocks",
         ":collect_day",
         ":day_words",
@@ -218,3 +239,21 @@ c_test(name = "face_day_lists_test", srcs = ["tests/face_day_lists_test.c"], dep
 c_test(name = "face_day_running_test", srcs = ["tests/face_day_running_test.c"], deps = [":day_kit"])
 
 c_test(name = "face_day_gone_test", srcs = ["tests/face_day_gone_test.c"], deps = [":day_kit"])
+
+c_library(
+    name = "bar_stage",
+    srcs = ["tests/face_bar_stage.c"],
+    headers = ["tests/face_bar_stage.h"],
+    exported_deps = [
+        ":day_stage",
+        "//apps/club/face/tests/invented:families",
+        "//systems/money/pos/catalog:catalog",
+        "//systems/trade/recipes/catalog:catalog",
+    ],
+)
+
+c_test(name = "face_bar_join_test", srcs = ["tests/face_bar_join_test.c"], deps = [":bar_stage", ":day_kit"])
+
+c_test(name = "face_bar_blocks_test", srcs = ["tests/face_bar_blocks_test.c"], deps = [":bar_stage", ":day_kit"])
+
+c_test(name = "face_collect_bar_test", srcs = ["tests/face_collect_bar_test.c"], deps = [":bar_stage", ":collect_day", ":looks"])
