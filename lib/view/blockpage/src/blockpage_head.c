@@ -37,9 +37,7 @@ static void head_button(blockpage_work *work, const char *name, const blockpage_
 }
 
 static void head_title(blockpage_work *work) {
-    frame_put(&work->parts, ",{'id':'_title','component':'Text','weight':1,'text':", (core_str_t){0});
-    head_words(work, "## ", work->build->page.title);
-    core_buf_put_char(&work->parts, '}');
+    frame_put(&work->parts, ",{'id':'_title','component':'Text','weight':1,'text':{'@path':'/_/title'}}", (core_str_t){0});
 }
 
 static void head_one(blockpage_work *work) {
@@ -114,6 +112,7 @@ static void head_data(blockpage_work *work, const char *name, const char *patter
 
 void blockpage_head_words(blockpage_work *work) {
     const blockpage_page *page = &work->build->page;
+    head_data(work, "title", "## ~", page->title);
     head_data(work, "who", "Signed in as ~", page->person);
     if (page->as_of.len == 0) return;
     head_data(work, "as_of", "As of ~", page->as_of);

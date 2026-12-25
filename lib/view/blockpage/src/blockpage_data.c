@@ -18,16 +18,15 @@ static void data_press(blockpage_work *work, uint32_t source, const char *list) 
     frame_put(out, "','source':'~'", work->block->doc->sources[source].name);
 }
 
-static void data_place(blockpage_work *work, uint32_t source) {
+static void data_head(blockpage_work *work, uint32_t source) {
     const screenframe_source *rows = &work->block->sources[source];
-    if (rows->before == 0 && !rows->gone) return;
-    if (work->feed.rows[source] == 0) {
-        frame_put(&work->data, ",'place':[]", work->key);
+    if (work->feed.rows[source] == 0 || (rows->before == 0 && !rows->gone)) {
+        frame_put(&work->data, ",'head':[]", work->key);
         return;
     }
     core_buf_truncate(&work->words, 0);
     frame_place_words(&work->words, rows, work->feed.rows[source]);
-    data_words(work, source, "place");
+    data_words(work, source, "head");
     if (rows->before > 0) {
         data_press(work, source, "first");
         frame_put(&work->data, "}]}]", work->key);
@@ -93,7 +92,7 @@ static void data_source(blockpage_work *work, uint32_t source) {
     work->rows_text[source] = from == 0 ? 0 : core_buf_len(out) - from;
     data_calm(work, rows);
     frame_put(out, state == SCREENFRAME_ROWS || state == SCREENFRAME_NONE ? "],'may':[{}]" : "],'may':[]", work->key);
-    data_place(work, source);
+    data_head(work, source);
     data_more(work, source);
     core_buf_put_char(out, '}');
 }
@@ -111,11 +110,46 @@ static void data_states(blockpage_work *work) {
     }
 }
 
+static void data_said(blockpage_work *work, const char *before, core_str_t words, const char *after) {
+    core_buf_truncate(&work->words, 0);
+    core_buf_put_str(&work->words, core_str_from_cstr(before));
+    core_buf_put_str(&work->words, words);
+    core_buf_put_str(&work->words, core_str_from_cstr(after));
+    frame_put_string(&work->data, core_buf_str(&work->words));
+}
+
+static core_str_t data_title(const blockpage_work *work) {
+    return (core_str_t){.ptr = work->piece.title, .len = work->piece.title_bytes};
+}
+
+static void data_around(blockpage_work *work) {
+    const blockpage_block *block = work->block;
+    core_buf_t *out = &work->data;
+    if (!block->self_titled || work->denied) {
+        frame_put(out, ",'_title':", work->key);
+        data_said(work, "### ", data_title(work), block->fresh ? " \u00b7 New" : "");
+    }
+    if (block->foot.len == 0) return;
+    frame_put(out, ",'_foot':", work->key);
+    data_said(work, "", block->foot, "");
+}
+
+void blockpage_line_data(blockpage_work *work, core_str_t line, bool open) {
+    frame_put(&work->data, "{'_line':", work->key);
+    frame_put_string(&work->data, line);
+    if (open) {
+        frame_put(&work->data, ",'_open':", work->key);
+        data_said(work, "Open ", data_title(work), "");
+    }
+    core_buf_put_char(&work->data, '}');
+}
+
 void blockpage_block_data(blockpage_work *work) {
     core_buf_t *out = &work->data;
     frame_put(out, "{'_state':[", work->key);
     data_states(work);
     core_buf_put_char(out, ']');
+    data_around(work);
     if (work->block->quiet) frame_put(out, work->piece.nothing ? ",'_seen':[]" : ",'_seen':[{}]", work->key);
     for (uint32_t index = 0; index < work->block->source_count; index++) data_source(work, index);
     core_buf_put_char(out, '}');

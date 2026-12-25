@@ -61,7 +61,7 @@ static void t_long_rows_are_cut_and_the_last_blocks_fold(ctest_t *test) {
     CHECK(test, blockpage_kit_write(kit));
     CHECK(test, kit->turns <= 4 && kit->folds > 0 && kit->folds < 12);
     CHECK_EQ_U64(test, json_len(blockpage_kit_at(kit, "b1/nights/rows")), 3);
-    CHECK(test, core_str_eq(blockpage_kit_setting(kit, "_b12__line", "text"), room_str("Coming nights: too long for this page now.")));
+    CHECK(test, strcmp(blockpage_kit_words(kit, "b12/_line"), "Coming nights: too long for this page now.") == 0);
     CHECK(test, blockpage_kit_part(kit, "_b12__open") != NULL && blockpage_kit_part(kit, "_b11__open") == NULL);
 }
 

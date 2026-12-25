@@ -206,14 +206,16 @@ static void names_rest(blockpage_work *work, const json_value_t *part, const cha
     core_buf_put_char(&work->parts, '}');
 }
 
-static void names_around(blockpage_work *work, const screendoc_part *part, uint32_t source, const char *end) {
+static void names_around(blockpage_work *work, const screendoc_part *part, uint32_t source, bool head) {
     core_buf_t *out = &work->parts;
+    core_str_t list = core_str_from_cstr(head ? "head" : "more");
     frame_put(out, ",{'id':'~__", work->key);
-    frame_put(out, "~__", part->name);
-    frame_put(out, end, (core_str_t){0});
-    frame_put(out, "','component':'Column','children':{'path':'/~/", work->key);
-    core_buf_put_str(out, work->block->doc->sources[source].name);
-    frame_put(out, "/~','componentId':'_~'}}", core_str_from_cstr(end));
+    core_buf_put_str(out, part->name);
+    frame_put(out, "__~','component':'Column','children':{'path':'/", list);
+    core_buf_put_str(out, work->key);
+    frame_put(out, "/~/", work->block->doc->sources[source].name);
+    core_buf_put_str(out, list);
+    frame_put(out, head ? "','componentId':'_place'}}" : "','componentId':'_more'}}", list);
 }
 
 static void names_weight(blockpage_work *work, const json_value_t *part) {
@@ -224,19 +226,17 @@ static void names_weight(blockpage_work *work, const json_value_t *part) {
 }
 
 static void names_wrapped(blockpage_work *work, const screendoc_part *part, uint32_t source) {
-    const screenframe_source *rows = &work->block->sources[source];
     core_buf_t *out = &work->parts;
-    bool head = rows->before > 0 || rows->gone;
     frame_put(out, ",'component':'Column'", work->key);
     names_weight(work, part->value);
-    frame_put(out, head ? ",'children':['~__" : ",'children':[", work->key);
-    if (head) frame_put(out, "~__place',", part->name);
-    frame_put(out, "'~__", work->key);
+    frame_put(out, ",'children':['~__", work->key);
+    frame_put(out, "~__head','", part->name);
+    frame_put(out, "~__", work->key);
     frame_put(out, "~__rows','", part->name);
     frame_put(out, "~__", work->key);
     frame_put(out, "~__more']}", part->name);
-    if (head) names_around(work, part, source, "place");
-    names_around(work, part, source, "more");
+    names_around(work, part, source, true);
+    names_around(work, part, source, false);
     frame_put(out, ",{'id':'~__", work->key);
     frame_put(out, "~__rows'", part->name);
     names_rest(work, part->value, "weight");

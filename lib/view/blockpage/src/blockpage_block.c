@@ -4,6 +4,12 @@
 
 static const char block_state[] = ",{'id':'_~__state','component':'Column','children':{'path':'/~/_state','componentId':'_state'}}";
 
+static const char block_title[] = ",{'id':'_~__title','component':'Text','text':{'@path':'/~/_title'}}";
+static const char block_foot[] = ",{'id':'_~__foot','component':'Text','variant':'caption','juiVerbatim':true,'text':{'@path':'/~/_foot'}}";
+static const char block_open[] =
+    ",{'id':'_~__open_t','component':'Text','text':'Open'}"
+    ",{'id':'_~__open','component':'Button','variant':'borderless','child':'_~__open_t','@accessibility':{'label':{'@path':'/~/_open'}}";
+
 static bool block_new_key(const blockpage_work *work) {
     for (uint32_t index = 0; index < work->index; index++) {
         const blockpage_piece *piece = &work->build->pieces[index];
@@ -47,20 +53,6 @@ bool blockpage_block_name(blockpage_work *work) {
     return sound;
 }
 
-static void block_text(blockpage_work *work, const char *pattern, core_str_t words) {
-    frame_put(&work->parts, pattern, work->key);
-    frame_put_string(&work->parts, words);
-    core_buf_put_char(&work->parts, '}');
-}
-
-static void block_title(blockpage_work *work) {
-    core_buf_truncate(&work->words, 0);
-    core_buf_put_str(&work->words, core_str_from_cstr("### "));
-    core_buf_put_str(&work->words, work->block->title);
-    if (work->block->fresh) core_buf_put_str(&work->words, core_str_from_cstr(" \u00b7 New"));
-    block_text(work, ",{'id':'_~__title','component':'Text','text':", core_buf_str(&work->words));
-}
-
 static void block_children(blockpage_work *work) {
     const blockpage_block *block = work->block;
     frame_put(&work->parts, block->quiet ? ",{'id':'_~__body'" : ",{'id':'_~'", work->key);
@@ -69,8 +61,7 @@ static void block_children(blockpage_work *work) {
     if (!block->self_titled || work->denied) frame_put(&work->parts, "'_~__title',", work->key);
     frame_put(&work->parts, "'_~__state'", work->key);
     if (!work->denied) frame_put(&work->parts, ",'~__root'", work->key);
-    if (block->foot.len > 0) frame_put(&work->parts, ",'_~__foot'", work->key);
-    frame_put(&work->parts, "]}", work->key);
+    frame_put(&work->parts, block->foot.len > 0 ? ",'_~__foot']}" : "]}", work->key);
 }
 
 static void block_parts(blockpage_work *work) {
@@ -78,10 +69,10 @@ static void block_parts(blockpage_work *work) {
     if (block->quiet) frame_put(&work->parts, ",{'id':'_~','component':'Column','children':{'path':'/~/_seen','componentId':'_~__body'}}", work->key);
     block_children(work);
     if (work->index > 0) frame_put(&work->parts, ",{'id':'_~__rule','component':'Divider'}", work->key);
-    if (!block->self_titled || work->denied) block_title(work);
+    if (!block->self_titled || work->denied) frame_put(&work->parts, block_title, work->key);
     frame_put(&work->parts, block_state, work->key);
     if (!work->denied) blockpage_document(work);
-    if (block->foot.len > 0) block_text(work, ",{'id':'_~__foot','component':'Text','variant':'caption','juiVerbatim':true,'text':", block->foot);
+    if (block->foot.len > 0) frame_put(&work->parts, block_foot, work->key);
 }
 
 static void block_begin(blockpage_work *work) {
@@ -115,17 +106,6 @@ bool blockpage_block_whole(blockpage_work *work) {
     return false;
 }
 
-static void block_open(blockpage_work *work) {
-    core_buf_truncate(&work->words, 0);
-    core_buf_put_str(&work->words, core_str_from_cstr("Open "));
-    core_buf_put_str(&work->words, work->block->title);
-    frame_put(&work->parts, ",{'id':'_~__open','component':'Button','variant':'borderless','child':'_~__open_t','@accessibility':{'label':", work->key);
-    frame_put_string(&work->parts, core_buf_str(&work->words));
-    core_buf_put_char(&work->parts, '}');
-    blockpage_go(&work->parts, work->block->open);
-    frame_put(&work->parts, ",{'id':'_~__open_t','component':'Text','text':'Open'}", work->key);
-}
-
 static core_str_t block_why(blockpage_work *work, const char *why) {
     if (why == NULL) return work->block->line;
     core_buf_truncate(&work->words, 0);
@@ -136,6 +116,17 @@ static core_str_t block_why(blockpage_work *work, const char *why) {
     return core_buf_str(&work->words);
 }
 
+static void block_line_parts(blockpage_work *work, bool open) {
+    frame_put(&work->parts, ",{'id':'_~','component':'Column','align':'start','children':[", work->key);
+    if (work->index > 0) frame_put(&work->parts, "'_~__rule',", work->key);
+    frame_put(&work->parts, open ? "'_~__line','_~__open']}" : "'_~__line']}", work->key);
+    if (work->index > 0) frame_put(&work->parts, ",{'id':'_~__rule','component':'Divider'}", work->key);
+    frame_put(&work->parts, ",{'id':'_~__line','component':'Text','juiVerbatim':true,'text':{'@path':'/~/_line'}}", work->key);
+    if (!open) return;
+    frame_put(&work->parts, block_open, work->key);
+    blockpage_go(&work->parts, work->block->open);
+}
+
 bool blockpage_line(blockpage_work *work, const char *why) {
     bool open = work->piece.title_bytes > 0 && blockpage_address_sound(work->block->open);
     blockpage_work_again(work);
@@ -143,13 +134,10 @@ bool blockpage_line(blockpage_work *work, const char *why) {
     work->piece.line = true;
     work->piece.quiet = false;
     work->piece.nothing = false;
-    frame_put(&work->parts, ",{'id':'_~','component':'Column','align':'start','children':[", work->key);
-    if (work->index > 0) frame_put(&work->parts, "'_~__rule',", work->key);
-    frame_put(&work->parts, open ? "'_~__line','_~__open']}" : "'_~__line']}", work->key);
-    if (work->index > 0) frame_put(&work->parts, ",{'id':'_~__rule','component':'Divider'}", work->key);
-    block_text(work, ",{'id':'_~__line','component':'Text','juiVerbatim':true,'text':", block_why(work, why));
-    if (open) block_open(work);
-    if (!blockpage_good(work) || !blockpage_weigh_parts(work)) return false;
+    block_line_parts(work, open);
+    blockpage_line_data(work, block_why(work, why), open);
+    if (!blockpage_weigh_parts(work) || !blockpage_weigh_data(work, 1 + work->key.len)) return false;
+    blockpage_weigh_name(work);
     work->piece.all.cost[BLOCKPAGE_DRAWN] = work->piece.all.cost[BLOCKPAGE_COMPONENTS];
     return true;
 }

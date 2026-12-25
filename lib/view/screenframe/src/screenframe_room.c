@@ -1,6 +1,6 @@
 #include "lib/fmt/jdom/jdom.h"
 #include "lib/view/screendoc/screendoc.h"
-#include "lib/view/screenframe/screenframe.h"
+#include "lib/view/screenframe/screenframe_put.h"
 #include "lib/view/screenweight/screenweight.h"
 
 enum { ROOM_DEPTH = 16, ROOM_BLOCK_HEAD = 8, ROOM_BLOCK_STEP = 4, ROOM_ELEMENTS = 32768, ROOM_HOLDS = 4, ROOM_MESSAGE_HEAD = 512 };
@@ -51,7 +51,7 @@ static bool room_components(screenframe_room *room, const json_value_t *parts) {
     room->components += json_len(parts);
     for (size_t index = 0; index < json_len(parts); index++) {
         const json_value_t *part = json_at(parts, index);
-        if (!screendoc_text_stands(part) || !screenweight_add(&room->weight, part)) return false;
+        if (!frame_text_stands(part) || !screenweight_add(&room->weight, part)) return false;
     }
     return true;
 }

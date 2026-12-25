@@ -118,7 +118,7 @@ static void t_a_page_without_ways_has_one_line_at_its_head(ctest_t *test) {
     blockpage_kit *kit = blockpage_kit_begin(1);
     CHECK(test, blockpage_kit_write(kit));
     CHECK_EQ_STR(test, blockpage_kit_children(kit, "_head"), "_title");
-    CHECK(test, core_str_eq(blockpage_kit_setting(kit, "_title", "text"), menu_str("## Tonight")));
+    CHECK(test, strcmp(blockpage_kit_words(kit, "_/title"), "## Tonight") == 0);
     kit->page.as_of = menu_str("23:40");
     CHECK(test, blockpage_kit_write(kit));
     CHECK_EQ_STR(test, blockpage_kit_children(kit, "_head"), "_title _again");

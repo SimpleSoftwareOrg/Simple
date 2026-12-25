@@ -76,9 +76,11 @@ bool blockpage_block_name(blockpage_work *work);
 bool blockpage_block_whole(blockpage_work *work);
 bool blockpage_line(blockpage_work *work, const char *why);
 void blockpage_block_data(blockpage_work *work);
+void blockpage_line_data(blockpage_work *work, core_str_t line, bool open);
 
 bool blockpage_weigh_parts(blockpage_work *work);
 bool blockpage_weigh_data(blockpage_work *work, uint64_t path);
+void blockpage_weigh_name(blockpage_work *work);
 bool blockpage_weigh_block(blockpage_work *work);
 void blockpage_sum(const blockpage *build, blockpage_cost *sum);
 bool blockpage_within(const blockpage_cost *sum);

@@ -36,7 +36,7 @@ static bool weigh_list(blockpage_work *work, const json_value_t *parts) {
     uint64_t *cost = work->piece.all.cost;
     screenweight weight = {0};
     for (size_t index = 0; index < json_len(parts); index++) {
-        if (!screendoc_text_stands(json_at(parts, index)) || !screenweight_add(&weight, json_at(parts, index))) return false;
+        if (!frame_text_stands(json_at(parts, index)) || !screenweight_add(&weight, json_at(parts, index))) return false;
     }
     cost[BLOCKPAGE_COMPONENTS] = json_len(parts);
     cost[BLOCKPAGE_KEPT] = weight.kept;
@@ -75,7 +75,7 @@ bool blockpage_weigh_data(blockpage_work *work, uint64_t path) {
     return weigh_value(&work->piece.all, work->read, path);
 }
 
-static void weigh_name(blockpage_work *work) {
+void blockpage_weigh_name(blockpage_work *work) {
     uint64_t *cost = work->piece.all.cost;
     cost[BLOCKPAGE_BYTES] += WEIGH_BLOCK_HEAD + (work->key.len + WEIGH_BLOCK_STEP - 1) / WEIGH_BLOCK_STEP * WEIGH_BLOCK_STEP;
     cost[BLOCKPAGE_TEXT] += work->key.len + WEIGH_NAME_SIGNS;
@@ -110,7 +110,7 @@ bool blockpage_weigh_block(blockpage_work *work) {
     screendoc *doc = work->block->doc;
     uint64_t *cost = work->piece.all.cost;
     if (!blockpage_weigh_parts(work) || !blockpage_weigh_data(work, 1 + work->key.len)) return false;
-    weigh_name(work);
+    blockpage_weigh_name(work);
     cost[BLOCKPAGE_DRAWN] = cost[BLOCKPAGE_COMPONENTS] + work->extra;
     if (work->denied) return true;
     work->feed.data = work->read;

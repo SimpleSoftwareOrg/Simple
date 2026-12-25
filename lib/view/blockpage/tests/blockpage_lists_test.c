@@ -41,18 +41,33 @@ static void t_a_list_that_starts_later_says_where(ctest_t *test) {
     kit->changed = 1;
     kit->count = 3;
     CHECK(test, blockpage_kit_write(kit));
-    CHECK_EQ_STR(test, blockpage_kit_children(kit, "b2__list"), "b2__list__place b2__list__rows b2__list__more");
-    CHECK_EQ_STR(test, blockpage_kit_children(kit, "b1__list"), "b1__list__rows b1__list__more");
-    CHECK_EQ_STR(test, blockpage_kit_words(kit, "b2/nights/place/0/words"), "You see 9 to 11 of 11.");
-    CHECK_EQ_STR(test, blockpage_kit_words(kit, "b2/nights/place/0/first/0/block"), "b2");
-    CHECK_EQ_STR(test, blockpage_kit_words(kit, "b2/nights/place/0/first/0/source"), "nights");
+    CHECK_EQ_STR(test, blockpage_kit_children(kit, "b2__list"), "b2__list__head b2__list__rows b2__list__more");
+    CHECK_EQ_STR(test, blockpage_kit_children(kit, "b1__list"), "b1__list__head b1__list__rows b1__list__more");
+    CHECK_EQ_STR(test, blockpage_kit_words(kit, "b2/nights/head/0/words"), "You see 9 to 11 of 11.");
+    CHECK_EQ_STR(test, blockpage_kit_words(kit, "b2/nights/head/0/first/0/block"), "b2");
+    CHECK_EQ_STR(test, blockpage_kit_words(kit, "b2/nights/head/0/first/0/source"), "nights");
     CHECK(test, blockpage_kit_shows(kit, "{\"name\":\"_first\",\"context\":{\"block\":{\"@path\":\"block\"}"));
     kit->rows.before = 0;
     kit->rows.gone = true;
     CHECK(test, blockpage_kit_write(kit));
-    CHECK_EQ_STR(test, blockpage_kit_words(kit, "b2/nights/place/0/words"),
+    CHECK_EQ_STR(test, blockpage_kit_words(kit, "b2/nights/head/0/words"),
                  "This list has changed, so it starts at the first one again. You see 1 to 3 of 3.");
-    CHECK_EQ_U64(test, json_len(blockpage_kit_at(kit, "b2/nights/place/0/first")), 0);
+    CHECK_EQ_U64(test, json_len(blockpage_kit_at(kit, "b2/nights/head/0/first")), 0);
+}
+
+static void t_the_next_rows_do_not_change_the_page(ctest_t *test) {
+    blockpage_kit *kit = blockpage_kit_begin(2);
+    CHECK(test, blockpage_kit_write(kit));
+    const char *stamp = blockpage_kit_stamp();
+    CHECK_EQ_U64(test, json_type(blockpage_kit_at(kit, "b2/nights/head")), JSON_ARRAY);
+    CHECK_EQ_U64(test, json_len(blockpage_kit_at(kit, "b2/nights/head")), 0);
+    kit->rows.before = 8;
+    CHECK(test, blockpage_kit_write(kit));
+    CHECK_EQ_STR(test, blockpage_kit_stamp(), stamp);
+    kit->rows.before = 0;
+    kit->rows.gone = true;
+    CHECK(test, blockpage_kit_write(kit));
+    CHECK_EQ_STR(test, blockpage_kit_stamp(), stamp);
 }
 
 static void t_pictures_are_counted_over_the_whole_page(ctest_t *test) {
@@ -144,6 +159,7 @@ static void t_the_words_of_a_note_have_their_limits(ctest_t *test) {
 CTEST_SUITE("blockpage_lists", {"a_longer_list_offers_the_next_rows", t_a_longer_list_offers_the_next_rows},
             {"a_list_of_forty_one_rows_could_not_be_read", t_a_list_of_forty_one_rows_could_not_be_read},
             {"a_list_that_starts_later_says_where", t_a_list_that_starts_later_says_where},
+            {"the_next_rows_do_not_change_the_page", t_the_next_rows_do_not_change_the_page},
             {"pictures_are_counted_over_the_whole_page", t_pictures_are_counted_over_the_whole_page},
             {"a_note_has_up_to_two_buttons", t_a_note_has_up_to_two_buttons},
             {"six_notes_stand_and_seven_do_not", t_six_notes_stand_and_seven_do_not},

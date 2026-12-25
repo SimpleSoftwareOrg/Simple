@@ -304,6 +304,30 @@ static void t_a_surface_that_brings_its_page_is_counted(ctest_t *test) {
     for (size_t index = 0; index < sizeof wrong / sizeof *wrong; index++) CHECK(test, !room_read(core_str_from_cstr(wrong[index])));
 }
 
+static bool room_text_stands(const char *part) {
+    static char line[512];
+    core_buf_t out;
+    core_buf_init(&out, line, sizeof line);
+    core_buf_put_str(&out, core_str_from_cstr("{\"createSurface\":{\"surfaceId\":\"p1\",\"components\":["));
+    core_buf_put_str(&out, core_str_from_cstr(part));
+    core_buf_put_str(&out, core_str_from_cstr("],\"dataModel\":{}}}\n"));
+    return room_read(core_str_from_cstr(core_buf_cstr(&out)));
+}
+
+static void t_only_a_title_of_the_frame_is_a_heading_from_the_data(ctest_t *test) {
+    static const char *const wrong[] = {
+        "{\"id\":\"title\",\"component\":\"Text\",\"text\":{\"@path\":\"/_/title\"}}",
+        "{\"id\":\"c_title\",\"component\":\"Text\",\"text\":{\"@path\":\"/_/title\"}}",
+        "{\"id\":\"b1__title\",\"component\":\"Text\",\"text\":{\"@path\":\"/_/title\"}}",
+        "{\"id\":\"_words\",\"component\":\"Text\",\"text\":{\"@path\":\"/_/title\"}}",
+        "{\"id\":\"_title\",\"component\":\"Text\",\"juiVerbatim\":false,\"text\":{\"@path\":\"/_/title\"}}",
+        "{\"id\":\"_title\",\"component\":\"Text\",\"text\":{\"@call\":\"formatString\",\"args\":{\"value\":\"${/a}\"}}}",
+    };
+    CHECK(test, room_text_stands("{\"id\":\"_title\",\"component\":\"Text\",\"text\":{\"@path\":\"/_/title\"}}"));
+    CHECK(test, room_text_stands("{\"id\":\"_b1__title\",\"component\":\"Text\",\"text\":{\"@path\":\"/b1/_title\"}}"));
+    for (size_t index = 0; index < sizeof wrong / sizeof *wrong; index++) CHECK(test, !room_text_stands(wrong[index]));
+}
+
 static void t_one_message_has_its_limit(ctest_t *test) {
     CHECK(test, room_read(room_with("1")));
     room_got.message = 98304;
@@ -327,6 +351,7 @@ static void t_two_pages_share_the_room_of_the_renderer(ctest_t *test) {
 
 CTEST_SUITE("screenframe_room", {"a_refresh_writes_each_path_once", t_a_refresh_writes_each_path_once},
             {"a_surface_that_brings_its_page_is_counted", t_a_surface_that_brings_its_page_is_counted},
+            {"only_a_title_of_the_frame_is_a_heading_from_the_data", t_only_a_title_of_the_frame_is_a_heading_from_the_data},
             {"one_message_has_its_limit", t_one_message_has_its_limit},
             {"two_pages_share_the_room_of_the_renderer", t_two_pages_share_the_room_of_the_renderer},
             {"each_value_counts_one", t_each_value_counts_one},

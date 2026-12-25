@@ -8,6 +8,7 @@ void frame_answers(core_buf_t *out);
 void frame_put_string(core_buf_t *out, core_str_t text);
 void frame_name(core_buf_t *out, core_str_t name);
 core_str_t frame_key(const json_value_t *part, const char *key);
+bool frame_text_stands(const json_value_t *part);
 
 screenframe_state frame_state(const screenframe_source *source);
 bool frame_all_denied(const screenframe_page *page);

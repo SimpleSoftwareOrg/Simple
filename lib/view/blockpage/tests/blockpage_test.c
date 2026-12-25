@@ -80,6 +80,7 @@ static void t_the_stamp_is_the_same_for_every_number_of_rows_and_state(ctest_t *
 
 static void t_the_stamp_follows_the_arrangement_and_not_the_notes(ctest_t *test) {
     blockpage_kit *kit = blockpage_kit_begin(2);
+    kit->blocks[1].foot = test_str("One more is a draft");
     CHECK(test, blockpage_kit_write(kit));
     const char *stamp = blockpage_kit_stamp();
     kit->notes[0] = (blockpage_note){.name = test_str("try"), .words = test_str("This is a try."), .warns = true};
@@ -94,6 +95,12 @@ static void t_the_stamp_follows_the_arrangement_and_not_the_notes(ctest_t *test)
     CHECK(test, blockpage_kit_write(kit));
     CHECK_EQ_STR(test, blockpage_kit_stamp(), stamp);
     kit->blocks[1].title = test_str("Other nights");
+    kit->blocks[1].fresh = true;
+    kit->blocks[1].foot = test_str("Two more are drafts");
+    kit->page.title = test_str("Tomorrow");
+    CHECK(test, blockpage_kit_write(kit));
+    CHECK_EQ_STR(test, blockpage_kit_stamp(), stamp);
+    kit->blocks[1].quiet = true;
     CHECK(test, blockpage_kit_write(kit) && strcmp(blockpage_kit_stamp(), stamp) != 0);
 }
 
@@ -106,10 +113,11 @@ static void t_a_block_that_fails_leaves_the_page_whole(ctest_t *test) {
     kit->blocks[4].title = test_str("Late nights");
     CHECK(test, blockpage_kit_write(kit));
     CHECK_EQ_STR(test, blockpage_kit_children(kit, "_scroll"), "_head _notes _b1 _line__1 _b4 _line__3 _b5 _who _answers");
-    CHECK(test, core_str_eq(blockpage_kit_setting(kit, "_b1__line", "text"), test_str("Coming nights: could not be shown just now.")));
-    CHECK(test, core_str_eq(blockpage_kit_setting(kit, "_b5__line", "text"), test_str("Late nights: could not be shown just now.")));
+    CHECK(test, strcmp(blockpage_kit_words(kit, "b1/_line"), "Coming nights: could not be shown just now.") == 0);
+    CHECK(test, strcmp(blockpage_kit_words(kit, "b5/_line"), "Late nights: could not be shown just now.") == 0);
     CHECK_EQ_U64(test, json_len(blockpage_kit_at(kit, "b4/nights/rows")), 2);
-    CHECK_EQ_U64(test, json_len(kit->data), 3 + 1);
+    CHECK_EQ_STR(test, blockpage_kit_words(kit, "line__3/_line"), "Coming nights: could not be shown just now.");
+    CHECK_EQ_U64(test, json_len(kit->data), 3 + 5);
 }
 
 static void t_the_longest_names_stand_and_one_letter_more_does_not(ctest_t *test) {
@@ -133,7 +141,7 @@ static void t_a_title_of_161_letters_is_too_long(ctest_t *test) {
     CHECK(test, blockpage_kit_write(kit) && blockpage_kit_part(kit, "_b1__title") != NULL);
     kit->blocks[0].title = test_long('a', 161);
     CHECK(test, blockpage_kit_write(kit));
-    CHECK(test, core_str_eq(blockpage_kit_setting(kit, "_b1__line", "text"), test_str("A part of this page could not be shown just now.")));
+    CHECK(test, strcmp(blockpage_kit_words(kit, "b1/_line"), "A part of this page could not be shown just now.") == 0);
 }
 
 static void t_the_page_words_have_their_limits(ctest_t *test) {
@@ -165,8 +173,9 @@ static void t_a_title_stands_above_its_block(ctest_t *test) {
     CHECK_EQ_STR(test, blockpage_kit_children(kit, "_b1"), "_b1__title _b1__state b1__root");
     CHECK_EQ_STR(test, blockpage_kit_children(kit, "_b2"), "_b2__rule _b2__title _b2__state b2__root _b2__foot");
     CHECK_EQ_STR(test, blockpage_kit_children(kit, "_b3"), "_b3__rule _b3__state b3__root");
-    CHECK(test, core_str_eq(blockpage_kit_setting(kit, "_b1__title", "text"), test_str("### Coming nights")));
-    CHECK(test, core_str_eq(blockpage_kit_setting(kit, "_b2__title", "text"), test_str("### Coming nights \u00b7 New")));
+    CHECK(test, strcmp(blockpage_kit_words(kit, "b1/_title"), "### Coming nights") == 0);
+    CHECK(test, strcmp(blockpage_kit_words(kit, "b2/_title"), "### Coming nights \u00b7 New") == 0);
+    CHECK_EQ_STR(test, blockpage_kit_words(kit, "b2/_foot"), "Two more are drafts");
 }
 
 static void t_a_folded_block_is_its_line(ctest_t *test) {
@@ -178,8 +187,12 @@ static void t_a_folded_block_is_its_line(ctest_t *test) {
     CHECK(test, blockpage_kit_write(kit));
     CHECK_EQ_STR(test, blockpage_kit_children(kit, "_b2"), "_b2__rule _b2__line _b2__open");
     CHECK(test, blockpage_kit_shows(kit, "\"name\":\"_go./nights/close\""));
-    CHECK(test, blockpage_kit_shows(kit, "{\"label\":\"Open Coming nights\"}"));
-    CHECK(test, blockpage_kit_at(kit, "b2") == NULL);
+    CHECK_EQ_STR(test, blockpage_kit_words(kit, "b2/_open"), "Open Coming nights");
+    CHECK_EQ_STR(test, blockpage_kit_words(kit, "b2/_line"), "2 of 4 steps done");
+    const char *stamp = blockpage_kit_stamp();
+    kit->blocks[1].line = test_str("3 of 4 steps done");
+    CHECK(test, blockpage_kit_write(kit));
+    CHECK_EQ_STR(test, blockpage_kit_stamp(), stamp);
     kit->blocks[1].line = (core_str_t){0};
     CHECK(test, blockpage_kit_write(kit) && blockpage_kit_part(kit, "_b2__line") != NULL && blockpage_kit_part(kit, "b2__root") == NULL);
 }
@@ -223,7 +236,7 @@ static void t_only_paths_of_the_document_get_its_key(ctest_t *test) {
     blockpage_kit *kit = blockpage_kit_begin(1);
     kit->documents[0] = screendoc_kit_small("\"nights\":{\"read\":\"diary.upcoming\"}", parts);
     CHECK(test, blockpage_kit_write(kit));
-    CHECK_EQ_STR(test, blockpage_kit_children(kit, "b1__root"), "b1__root__rows b1__root__more");
+    CHECK_EQ_STR(test, blockpage_kit_children(kit, "b1__root"), "b1__root__head b1__root__rows b1__root__more");
     CHECK(test, blockpage_kit_shows(kit, "\"children\":{\"path\":\"/b1/nights/rows\",\"componentId\":\"b1__night\"}"));
     CHECK(test, blockpage_kit_shows(kit, "\"args\":{\"value\":\"/a ${title}\"}"));
 }
