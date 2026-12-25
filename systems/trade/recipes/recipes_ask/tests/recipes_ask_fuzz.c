@@ -7,6 +7,7 @@
 
 #include "lib/rt/evcat/evcat.h"
 #include "systems/trade/recipes/recipes_ask/tests/recipes_ask_bench.h"
+#include "systems/trade/recipes/recipes_ask/tests/recipes_ask_data_kit.h"
 #include "systems/trade/recipes/recipes_keep/tests/recipes_keep_kit.h"
 
 int LLVMFuzzerTestOneInput(const uint8_t *data, size_t size);
@@ -179,6 +180,7 @@ static void fuzz_call(fuzz_reader *reader) {
     }
     call = bench_call(tool, json.used);
     call.ticket.person = person;
+    recipes_ask_kit_check_page(&call, json.text, json.used);
     require(bench_send(&call, json.text, json.used) == EVTEST_OK);
     check_call(person);
 }
