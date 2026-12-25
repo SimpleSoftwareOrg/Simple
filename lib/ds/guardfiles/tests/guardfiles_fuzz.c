@@ -9,7 +9,7 @@
 
 #define LIST_OF(text) {(text), sizeof(text) - 1, true}
 
-enum { MOST = 4096, WAYS = 8, FIRST_TOML = 5, PIECES = 16, RAW = 128 };
+enum { MOST = 4096, WAYS = 9, WITH_WORDS = 3, FIRST_TOML = 6, PIECES = 16, RAW = 128 };
 
 static const char *const g_pieces[2][PIECES] = {
     {"one", "two", "\n", "\n", "\t", "\t", " ", "1", "2", "10", "=", " = ", "1\t2\tone\n", "1\t1\tone\n", "one = 3\n", "#"},
@@ -20,6 +20,7 @@ static const guardfiles_file g_lists[WAYS] = {
     LIST_OF("a\tlines_open\n"),
     LIST_OF("a\tlines_open numbers=1,2 words=3\n"),
     LIST_OF("a\tlines_shut words=2\n"),
+    LIST_OF("a\tlines_shut words=3 looser=2:1,one\n"),
     LIST_OF("a\tnumbers_max\n"),
     LIST_OF("a\tnumbers_min\n"),
     LIST_OF("a\ttoml_lists a=open b=shut c=free t.a=open t.*=shut\n"),
@@ -32,6 +33,8 @@ static const guardfiles_answer g_turned[] = {
     [GUARDFILES_STRICTER] = GUARDFILES_LOOSER,
     [GUARDFILES_NOT_KNOWN] = GUARDFILES_NOT_KNOWN,
 };
+
+static const guardfiles_file g_without_words = LIST_OF("a\tlines_shut words=3\n");
 
 static guardfiles_space g_space;
 static char g_text[2][MOST + 1];
@@ -89,13 +92,27 @@ static guardfiles_file turned_round(guardfiles_file file) {
     return other;
 }
 
-static void require_sound(const guardfiles_file *list, guardfiles_file before, guardfiles_file after) {
+static bool turned(uint32_t way, guardfiles_answer there, guardfiles_answer back) {
+    if (there == GUARDFILES_LOOSER) return true;
+    if (way == WITH_WORDS && there == GUARDFILES_NOT_KNOWN) return back == GUARDFILES_LOOSER || back == GUARDFILES_NOT_KNOWN;
+    return back == g_turned[there];
+}
+
+static void require_only_worse(guardfiles_file before, guardfiles_file after) {
+    guardfiles_answer with = judge(&g_lists[WITH_WORDS], before, after);
+    guardfiles_answer without = judge(&g_without_words, before, after);
+    if (without == GUARDFILES_STRICTER) require(with >= GUARDFILES_STRICTER);
+    else require(with == without || (without == GUARDFILES_LOOSER && with == GUARDFILES_NOT_KNOWN));
+}
+
+static void require_sound(uint32_t way, guardfiles_file before, guardfiles_file after) {
+    const guardfiles_file *list = &g_lists[way];
     guardfiles_answer there = judge(list, before, after);
     guardfiles_answer back = judge(list, after, before);
     guardfiles_answer same = judge(list, before, before);
     require(there >= GUARDFILES_EQUAL && there <= GUARDFILES_NOT_KNOWN);
     require(!(there == GUARDFILES_STRICTER && back == GUARDFILES_STRICTER));
-    require(there == GUARDFILES_LOOSER || back == g_turned[there]);
+    require(turned(way, there, back));
     require(same == GUARDFILES_EQUAL || same == GUARDFILES_NOT_KNOWN);
     require(same == GUARDFILES_EQUAL || there == GUARDFILES_NOT_KNOWN);
 }
@@ -116,7 +133,8 @@ int LLVMFuzzerTestOneInput(const uint8_t *data, size_t size) {
         before = pieces_of(0, pieces, data + 2, half - 2);
         after = pieces_of(1, pieces, data + half, size - half);
     }
-    require_sound(&g_lists[way], before, after);
+    require_sound(way, before, after);
+    if (way == WITH_WORDS) require_only_worse(before, after);
     if (way < FIRST_TOML) require(judge(&g_lists[way], before, turned_round(before)) == judge(&g_lists[way], before, before));
     (void)judge(&before, after, before);
     return 0;
