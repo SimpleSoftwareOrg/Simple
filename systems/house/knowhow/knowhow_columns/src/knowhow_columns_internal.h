@@ -5,6 +5,7 @@
 #include <stdint.h>
 
 #include "systems/house/knowhow/knowhow_columns/knowhow_columns.h"
+#include "systems/house/knowhow/knowhow_pieces/knowhow_pieces.h"
 
 enum {
     KNOWHOW_COLUMNS_KEY_ID = 1,
@@ -46,6 +47,11 @@ enum {
     KNOWHOW_COLUMNS_KEY_SNIPPET = 5
 };
 
+enum {
+    KNOWHOW_COLUMNS_KEY_ON = 24,
+    KNOWHOW_COLUMNS_KEY_FIRST = 25
+};
+
 typedef enum knowhow_columns_state_choice {
     KNOWHOW_COLUMNS_STATE_STAFF = 0,
     KNOWHOW_COLUMNS_STATE_OWNERS_ONLY = 1,
@@ -58,6 +64,10 @@ typedef enum knowhow_columns_state_choice {
 } knowhow_columns_state_choice;
 
 void knowhow_columns_put_head(rows *builder, uint32_t article, bool has_text, core_str_t title);
+void knowhow_columns_put_tags(rows *builder, core_str_t tags);
+void knowhow_columns_put_whom(rows *builder, const knowhow_columns_article *article);
+void knowhow_columns_put_link_to(rows *builder, uint8_t key, uint32_t article, uint32_t line);
+bool knowhow_columns_format_piece(const knowhow_columns_detail *detail, const knowhow_piece *piece, core_str_t *words);
 void knowhow_columns_put_by(rows *builder, core_str_t editor_name, uint32_t person);
 void knowhow_columns_put_id_value(rows *builder, uint32_t number);
 void knowhow_columns_put_named_key(rows *builder, uint8_t key, core_str_t name, uint32_t person);

@@ -1,0 +1,252 @@
+#include <string.h>
+
+#include "ctest/ctest.h"
+#include "systems/house/knowhow/knowhow_keep/tests/knowhow_keep_world.h"
+
+static knowhow_world link_world;
+static unsigned char link_buf[ROWS_TAIL_MAX];
+
+static void knowhow_seen_test_seed_must_read(void) {
+    knowhow_keep_article *unread = NULL;
+    knowhow_keep_article *read_new = NULL;
+    knowhow_keep_article *read_old = NULL;
+    knowhow_world_text_spec specs[4] = {
+        {"Unread", "Body.", "", "", 11, 1},
+        {"Read new", "Body.", "", "", 12, 1},
+        {"Read old", "Body.", "", "", 13, 2},
+        {"Not asked", "Body.", "", "", 14, 1},
+    };
+    knowhow_world_reset(&link_world);
+    unread = knowhow_world_add_article(&link_world, 11, KNOWHOW_ACCESS_STAFF, knowhow_world_time_us - 10);
+    read_new = knowhow_world_add_article(&link_world, 12, KNOWHOW_ACCESS_STAFF, knowhow_world_time_us - 20);
+    read_old = knowhow_world_add_article(&link_world, 13, KNOWHOW_ACCESS_STAFF, knowhow_world_time_us - 30);
+    (void)knowhow_world_add_article(&link_world, 14, KNOWHOW_ACCESS_STAFF, knowhow_world_time_us - 40);
+    unread->marks.everyone = 1;
+    read_new->marks.everyone = 1;
+    read_old->marks.everyone = 1;
+    read_old->latest = 2;
+    read_old->versions[0].number = 2;
+    for (uint32_t index = 0; index < 4u; index++) knowhow_world_set_text(&link_world, &specs[index]);
+    knowhow_world_add_receipt(&link_world, 12, 1, KNOWHOW_WORLD_STAFF);
+    knowhow_world_add_receipt(&link_world, 13, 1, KNOWHOW_WORLD_STAFF);
+}
+
+static void knowhow_seen_test_must_read(ctest_t *test) {
+    knowhow_keep_read read;
+    uint32_t bytes = 0;
+    rows_data data;
+    rows_place place = {0};
+    knowhow_seen_test_seed_must_read();
+    read = knowhow_world_read(&link_world, KNOWHOW_WORLD_STAFF, 0, 10);
+    read.to_read = true;
+    CHECK(test, knowhow_keep_list_collect(&read, link_buf, sizeof link_buf, &bytes));
+    CHECK(test, knowhow_world_open_clean(&knowhow_columns_page_table, link_buf, bytes, &data));
+    CHECK(test, rows_data_next(&data, &place) && knowhow_world_cell_is(&data, place, "id", "11"));
+    CHECK(test, rows_data_next(&data, &place) && knowhow_world_cell_is(&data, place, "id", "13"));
+    CHECK(test, !rows_data_next(&data, &place));
+}
+
+static void knowhow_seen_test_check_list_fails(ctest_t *test, const knowhow_keep_read *bad) {
+    uint32_t bytes = 99;
+    bool ok_result = knowhow_keep_list_collect(bad, link_buf, sizeof link_buf, &bytes);
+    CHECK(test, !ok_result);
+    CHECK_EQ_U64(test, bytes, 0);
+}
+
+static void knowhow_seen_test_check_null_fields(ctest_t *test, const knowhow_keep_read *read) {
+    knowhow_keep_read bad = *read;
+    bad.roles = NULL;
+    knowhow_seen_test_check_list_fails(test, &bad);
+    bad = *read;
+    bad.book = NULL;
+    knowhow_seen_test_check_list_fails(test, &bad);
+    bad = *read;
+    bad.text = NULL;
+    knowhow_seen_test_check_list_fails(test, &bad);
+    bad = *read;
+    bad.receipts = NULL;
+    knowhow_seen_test_check_list_fails(test, &bad);
+    bad = *read;
+    bad.scratch = NULL;
+    knowhow_seen_test_check_list_fails(test, &bad);
+    bad = *read;
+    bad.rows = 0;
+    knowhow_seen_test_check_list_fails(test, &bad);
+    bad.rows = 41;
+    knowhow_seen_test_check_list_fails(test, &bad);
+}
+
+static void knowhow_seen_test_check_null_calls(ctest_t *test, const knowhow_keep_read *read) {
+    uint32_t bytes = 99;
+    uint32_t before = 99;
+    CHECK(test, !knowhow_keep_list_collect(NULL, link_buf, sizeof link_buf, &bytes));
+    CHECK_EQ_U64(test, bytes, 0);
+    bytes = 99;
+    CHECK(test, !knowhow_keep_article_collect(NULL, link_buf, sizeof link_buf, &bytes));
+    CHECK_EQ_U64(test, bytes, 0);
+    CHECK(test, !knowhow_keep_list_before(NULL, core_str_from_cstr("1"), &before));
+    CHECK_EQ_U64(test, before, 0);
+    CHECK(test, !knowhow_keep_list_before(read, core_str_from_cstr("1"), NULL));
+    bytes = 99;
+    CHECK(test, !knowhow_keep_article_collect(read, NULL, sizeof link_buf, &bytes));
+    CHECK_EQ_U64(test, bytes, 0);
+    CHECK(test, !knowhow_keep_article_collect(read, link_buf, sizeof link_buf, NULL));
+}
+
+static void knowhow_seen_test_capacity_and_refusals(ctest_t *test) {
+    knowhow_world_text_spec spec = {"One", "Body.", "", "", 1, 1};
+    knowhow_keep_read read;
+    uint32_t exact = 0;
+    uint32_t bytes = 99;
+    knowhow_world_reset(&link_world);
+    (void)knowhow_world_add_article(&link_world, 1, KNOWHOW_ACCESS_STAFF, knowhow_world_time_us);
+    knowhow_world_set_text(&link_world, &spec);
+    read = knowhow_world_read(&link_world, KNOWHOW_WORLD_STAFF, 1, 10);
+    CHECK(test, knowhow_keep_article_collect(&read, link_buf, sizeof link_buf, &exact));
+    CHECK(test, exact > 1u);
+    CHECK(test, knowhow_keep_article_collect(&read, link_buf, exact, &bytes));
+    CHECK_EQ_U64(test, bytes, exact);
+    CHECK(test, !knowhow_keep_article_collect(&read, link_buf, exact - 1u, &bytes));
+    CHECK_EQ_U64(test, bytes, 0);
+    knowhow_seen_test_check_null_calls(test, &read);
+    knowhow_seen_test_check_null_fields(test, &read);
+}
+
+static void knowhow_seen_test_seed_targets(void) {
+    knowhow_keep_article *main_art = NULL;
+    knowhow_keep_article *archived = NULL;
+    knowhow_world_text_spec main_spec = {"Main", "Body.", "", "", 10, 1};
+    knowhow_world_text_spec arch_spec = {"Old", "Old body.", "", "", 11, 1};
+    knowhow_world_text_spec sec_spec = {"ZQ-ONLY-OWNER", "Secret.", "", "", 12, 1};
+    knowhow_world_reset(&link_world);
+    main_art = knowhow_world_add_article(&link_world, 10, KNOWHOW_ACCESS_STAFF, knowhow_world_time_us);
+    archived = knowhow_world_add_article(&link_world, 11, KNOWHOW_ACCESS_STAFF, knowhow_world_time_us - 10);
+    archived->marks.archived = 1;
+    (void)knowhow_world_add_article(&link_world, 12, KNOWHOW_ACCESS_OWNERS, knowhow_world_time_us - 20);
+    (void)knowhow_world_add_article(&link_world, 13, KNOWHOW_ACCESS_STAFF, knowhow_world_time_us - 30);
+    knowhow_world_set_text(&link_world, &main_spec);
+    knowhow_world_set_text(&link_world, &arch_spec);
+    knowhow_world_set_text(&link_world, &sec_spec);
+    main_art->marks.links[0] = 999;
+    main_art->marks.links[1] = 11;
+    main_art->marks.links[2] = 12;
+    main_art->marks.link_count = 3;
+}
+
+static void knowhow_seen_test_check_missing_in_list(ctest_t *test) {
+    knowhow_keep_read read = knowhow_world_read(&link_world, KNOWHOW_WORLD_STAFF, 13, 10);
+    uint32_t bytes = 0;
+    rows_data data;
+    rows_place place = {0};
+    CHECK(test, knowhow_keep_article_collect(&read, link_buf, sizeof link_buf, &bytes));
+    CHECK(test, knowhow_world_contains(link_buf, bytes, "(text not available)"));
+    CHECK(test, knowhow_keep_list_collect(&read, link_buf, sizeof link_buf, &bytes));
+    CHECK(test, knowhow_world_open_clean(&knowhow_columns_page_table, link_buf, bytes, &data));
+    CHECK(test, rows_data_next(&data, &place));
+    CHECK(test, knowhow_world_cell_is(&data, place, "id", "10"));
+    CHECK(test, rows_data_next(&data, &place));
+    CHECK(test, knowhow_world_cell_is(&data, place, "title", "(text not available)"));
+}
+
+static void knowhow_seen_test_an_archived_article_says_so(ctest_t *test) {
+    uint32_t bytes = 0;
+    knowhow_seen_test_seed_targets();
+    knowhow_keep_read read = knowhow_world_read(&link_world, KNOWHOW_WORLD_STAFF, 11, 10);
+    CHECK(test, knowhow_keep_article_collect(&read, link_buf, sizeof link_buf, &bytes));
+    CHECK(test, knowhow_world_contains(link_buf, bytes, "Archived") && knowhow_world_contains(link_buf, bytes, "Old body."));
+}
+
+static void knowhow_seen_test_targets_and_missing_text(ctest_t *test) {
+    knowhow_keep_read read;
+    uint32_t bytes = 0;
+    rows_data data;
+    knowhow_seen_test_seed_targets();
+    read = knowhow_world_read(&link_world, KNOWHOW_WORLD_STAFF, 10, 10);
+    CHECK(test, knowhow_keep_article_collect(&read, link_buf, sizeof link_buf, &bytes));
+    CHECK(test, knowhow_world_open_clean(&knowhow_columns_page_table, link_buf, bytes, &data));
+    CHECK(test, !knowhow_world_contains(link_buf, bytes, "ZQ-ONLY-OWNER"));
+    CHECK(test, !knowhow_world_contains(link_buf, bytes, "999"));
+    CHECK(test, !knowhow_world_contains(link_buf, bytes, "Old"));
+    read = knowhow_world_read(&link_world, KNOWHOW_WORLD_OWNER, 10, 10);
+    CHECK(test, knowhow_keep_article_collect(&read, link_buf, sizeof link_buf, &bytes));
+    CHECK(test, knowhow_world_contains(link_buf, bytes, "ZQ-ONLY-OWNER"));
+    knowhow_seen_test_check_missing_in_list(test);
+}
+
+static void knowhow_seen_test_from_text(ctest_t *test) {
+    static const char *const bad[18] = {
+        "", "0", "105.", ".17", "105.0", "105.1.2", "105..2", "+105", "-105",
+        " 105", "105 ", "105. 1", "0105", "105.01", "abc", "105a", "4294967296", "105.4294967296",
+    };
+    uint32_t article = 0;
+    uint32_t piece = 0;
+    CHECK(test, knowhow_keep_from_text(core_str_from_cstr("105"), &article, &piece));
+    CHECK_EQ_U64(test, article, 105);
+    CHECK_EQ_U64(test, piece, 0);
+    CHECK(test, knowhow_keep_from_text(core_str_from_cstr("105.17"), &article, &piece));
+    CHECK_EQ_U64(test, article, 105);
+    CHECK_EQ_U64(test, piece, 17);
+    CHECK(test, knowhow_keep_from_text(core_str_from_cstr("4294967295.4294967295"), &article, &piece));
+    CHECK_EQ_U64(test, article, 4294967295u);
+    CHECK_EQ_U64(test, piece, 4294967295u);
+    for (uint32_t index = 0; index < 18u; index++) {
+        article = 99;
+        piece = 99;
+        CHECK(test, !knowhow_keep_from_text(core_str_from_cstr(bad[index]), &article, &piece));
+        CHECK_EQ_U64(test, article, 0);
+        CHECK_EQ_U64(test, piece, 0);
+    }
+    CHECK(test, !knowhow_keep_from_text(core_str_from_cstr("105"), NULL, &piece));
+    CHECK(test, !knowhow_keep_from_text(core_str_from_cstr("105"), &article, NULL));
+}
+
+static void knowhow_seen_test_piece_past_end_and_before(ctest_t *test) {
+    knowhow_world_text_spec spec = {"Short", "One line.", "", "", 55, 1};
+    knowhow_keep_read read;
+    uint32_t bytes = 0;
+    uint32_t before = 0;
+    rows_data data;
+    rows_place place = {0};
+    char digits[ROWS_DIGITS_BYTES];
+    knowhow_world_reset(&link_world);
+    (void)knowhow_world_add_article(&link_world, 55, KNOWHOW_ACCESS_STAFF, knowhow_world_time_us);
+    knowhow_world_set_text(&link_world, &spec);
+    read = knowhow_world_read(&link_world, KNOWHOW_WORLD_STAFF, 55, 10);
+    read.line = 99;
+    CHECK(test, knowhow_keep_article_collect(&read, link_buf, sizeof link_buf, &bytes));
+    CHECK(test, knowhow_world_open_clean(&knowhow_columns_page_table, link_buf, bytes, &data));
+    CHECK(test, rows_data_next(&data, &place));
+    CHECK(test, knowhow_world_cell(&data, place, "first", digits).ptr == NULL);
+    CHECK(test, !knowhow_keep_list_before(&read, core_str_from_cstr("55"), &before) && before == 0u);
+    CHECK(test, !knowhow_keep_list_before(&read, core_str_from_cstr("999"), &before) && before == 0u);
+}
+
+static bool knowhow_seen_test_notes_are(uint32_t person, uint32_t article, bool owners_only, bool must_read) {
+    knowhow_keep_read read = knowhow_world_read(&link_world, person, article, 10);
+    uint32_t bytes = 0;
+    if (!knowhow_keep_article_collect(&read, link_buf, sizeof link_buf, &bytes) || bytes == 0u) return false;
+    return knowhow_world_contains(link_buf, bytes, "Owners only") == owners_only &&
+           knowhow_world_contains(link_buf, bytes, "Must read") == must_read;
+}
+
+static void knowhow_seen_test_notes_stand_where_they_belong(ctest_t *test) {
+    knowhow_world_text_spec spec = {"Key safe", "Body.", "", "", 15, 1};
+    knowhow_seen_test_seed_must_read();
+    (void)knowhow_world_add_article(&link_world, 15, KNOWHOW_ACCESS_OWNERS, knowhow_world_time_us - 50);
+    knowhow_world_set_text(&link_world, &spec);
+    CHECK(test, knowhow_seen_test_notes_are(KNOWHOW_WORLD_STAFF, 11, false, true));
+    CHECK(test, knowhow_seen_test_notes_are(KNOWHOW_WORLD_STAFF, 12, false, false));
+    CHECK(test, knowhow_seen_test_notes_are(KNOWHOW_WORLD_STAFF, 13, false, true));
+    CHECK(test, knowhow_seen_test_notes_are(KNOWHOW_WORLD_STAFF, 14, false, false));
+    CHECK(test, knowhow_seen_test_notes_are(KNOWHOW_WORLD_OWNER, 15, true, false));
+    CHECK(test, !knowhow_seen_test_notes_are(KNOWHOW_WORLD_STAFF, 15, true, false));
+}
+
+CTEST_SUITE("knowhow_keep_seen",
+            {"must_read", knowhow_seen_test_must_read},
+            {"notes_stand_where_they_belong", knowhow_seen_test_notes_stand_where_they_belong},
+            {"capacity_and_refusals", knowhow_seen_test_capacity_and_refusals},
+            {"an_archived_article_says_so", knowhow_seen_test_an_archived_article_says_so},
+            {"targets_and_missing_text", knowhow_seen_test_targets_and_missing_text},
+            {"from_text", knowhow_seen_test_from_text},
+            {"piece_past_end_and_before", knowhow_seen_test_piece_past_end_and_before})
