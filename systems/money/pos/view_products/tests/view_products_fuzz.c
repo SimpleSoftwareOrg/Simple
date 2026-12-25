@@ -7,6 +7,7 @@
 #include "lib/rt/evcat/evcat.h"
 #include "lib/rt/evtest/evtest.h"
 #include "systems/money/pos/view_products/tests/view_products_bench.h"
+#include "systems/money/pos/view_products/tests/view_products_data_kit.h"
 #include "systems/money/pos/view_products/tests/view_products_model.h"
 
 int LLVMFuzzerTestOneInput(const uint8_t *data, size_t size);
@@ -193,6 +194,51 @@ static void check_direct(const fuzz_case *current, bool with_scratch) {
     require(text_agrees(current, shown, is_error, with_scratch));
 }
 
+static bool view_products_fuzz_unique_pos_ids(const items_menu *menu) {
+    for (uint32_t first = 0; first < POS_ITEMS_CAP; first++) {
+        uint32_t pos_id = menu->items[first].pos_id;
+        if (menu->items[first].key == 0u || pos_id == 0u) continue;
+        for (uint32_t second = first + 1u; second < POS_ITEMS_CAP; second++) {
+            if (menu->items[second].key != 0u && menu->items[second].pos_id == pos_id) return false;
+        }
+    }
+    return true;
+}
+
+static void view_products_fuzz_check_open_list(const vp_direct_run *run) {
+    call_reply fixed = {0};
+    rows_data data;
+    rows_place found = {0};
+    if (view_products_fuzz_unique_pos_ids(&work)) {
+        view_products_kit_bytes raw = {.payload = run->bytes, .bytes = run->reserved_bytes};
+        require(view_products_kit_open_payload(&raw, &view_products_list_table, &data, &fixed));
+        require(view_products_kit_row_count(&data) <= ROWS_PAGE_ROWS);
+        return;
+    }
+    require(run->reserved_bytes >= CALL_REPLY_BYTES);
+    memcpy(&fixed, run->bytes, sizeof fixed);
+    require(fixed.conn == view_products_kit_page_conn && fixed.overflow == 0u && fixed.is_error == 0u);
+    require(fixed.bytes == run->reserved_bytes - CALL_REPLY_BYTES);
+    require(rows_data_open(&data, run->bytes + CALL_REPLY_BYTES, fixed.bytes, &view_products_list_table));
+    require(!rows_data_unnamed(&data, &found));
+    require(view_products_kit_row_count(&data) <= ROWS_PAGE_ROWS);
+}
+
+static void view_products_fuzz_check_page(const fuzz_case *current, bool with_scratch) {
+    pos_answered_products page_answered = current->answered;
+    vp_direct_input input = {.answered = &page_answered, .tail = current->tail, .tail_bytes = current->tail_bytes,
+                             .menu = &work, .with_scratch = with_scratch};
+    const vp_direct_run *run;
+    const ev_entry *entry = evcat_entry(&pos_catalog, POS_CALL_REPLY);
+    bool list_read = current->agree && with_scratch && current->answered.call.ticket.tool == POS_TOOL_LIST_PRODUCTS &&
+                     current->answered.outcome == POS_OUTCOME_READ;
+    page_answered.call.ticket.conn = view_products_kit_page_conn;
+    run = vp_direct(&input);
+    require(run->reserves == 1u && run->commits == 1u && run->reserved_kind == POS_CALL_REPLY);
+    require(entry != NULL && evcat_layout(entry, run->bytes, run->reserved_bytes) == EVCAT_VALID);
+    if (list_read) view_products_fuzz_check_open_list(run);
+}
+
 static void check_kit(const fuzz_case *current) {
     core_str_t shown;
     bool is_error = false;
@@ -205,10 +251,13 @@ static void check_kit(const fuzz_case *current) {
 
 int LLVMFuzzerTestOneInput(const uint8_t *data, size_t size) {
     static fuzz_case current;
+    bool with_scratch;
     if (size < HEADER_BYTES) return 0;
     prepare(data);
     start_case(&current, data, size);
-    check_direct(&current, (data[14] & 0xC0u) != 0xC0u);
+    with_scratch = (data[14] & 0xC0u) != 0xC0u;
+    check_direct(&current, with_scratch);
+    view_products_fuzz_check_page(&current, with_scratch);
     if (current.agree && (data[14] & 0x70u) == 0x70u) check_kit(&current);
     return 0;
 }

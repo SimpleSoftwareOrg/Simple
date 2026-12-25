@@ -51,12 +51,16 @@ static view_products_plan view_products_text_plan(uint32_t tail_bytes) {
 static view_products_plan view_products_read_plan(const view_products_subject *subject, uint32_t tail_bytes) {
     const pos_answered_products *answered = subject->answered;
     rows_fill_fn fill;
+    bool list_read = answered->call.ticket.tool == POS_TOOL_LIST_PRODUCTS && answered->outcome == POS_OUTCOME_READ;
     if (subject->menu == NULL || subject->scratch == NULL || !view_products_text_holds(answered, tail_bytes)) {
         return view_products_broken();
     }
     fill = view_products_fills[answered->call.ticket.tool][answered->outcome];
     if (fill == NULL || !view_products_arguments_hold(subject)) return view_products_broken();
-    return (view_products_plan){.fill = fill, .is_error = answered->outcome == POS_OUTCOME_REFUSED ? 1u : 0u};
+    return (view_products_plan){.fill = fill,
+                                .fill_data = list_read ? view_products_data_list : NULL,
+                                .table = list_read ? &view_products_list_table : NULL,
+                                .is_error = answered->outcome == POS_OUTCOME_REFUSED ? 1u : 0u};
 }
 
 view_products_plan view_products_plan_for(const view_products_subject *subject, uint32_t tail_bytes) {
@@ -85,12 +89,13 @@ static view_products_subject view_products_subject_of(const ev_view *view, const
 void view_products_on_answered(const ev_view *view, const ev_head *head, const pos_answered_products *event, ev_out *out) {
     view_products_subject subject = view_products_subject_of(view, event, out);
     view_products_plan plan = view_products_plan_for(&subject, (uint32_t)subject.text.len);
-    rows_reply reply = {.fill = plan.fill, .subject = &subject, .is_error = plan.is_error};
+    rows_reply reply = {.fill = plan.fill, .subject = &subject, .is_error = plan.is_error,
+                        .fill_data = plan.fill_data, .table = plan.table};
     call_reply fixed = {0};
     uint32_t bytes = rows_prepare(&reply, event->call.ticket.conn, &fixed);
     unsigned char *reply_tail = view_products_emit_call_reply(out, &fixed, bytes);
     (void)head;
     if (reply_tail == NULL) return;
-    if (bytes > 0u) rows_fill(&reply, reply_tail, bytes);
+    if (bytes > 0u) rows_fill_asked(&reply, &fixed, reply_tail);
     ev_commit(out);
 }

@@ -22,6 +22,8 @@ typedef struct view_products_subject {
 
 typedef struct view_products_plan {
     rows_fill_fn fill;
+    rows_fill_fn fill_data;
+    const rows_table *table;
     uint8_t is_error;
     uint8_t reserved[7];
 } view_products_plan;
@@ -57,6 +59,7 @@ void view_products_put_more(rows *builder, size_t left, size_t next, const char 
 void view_products_put_key_row(rows *builder, const view_products_subject *subject, uint32_t key);
 
 void view_products_fill_list(rows *builder, const void *subject);
+void view_products_data_list(rows *builder, const void *subject);
 void view_products_fill_change(rows *builder, const void *subject);
 void view_products_fill_changed(rows *builder, const void *subject);
 void view_products_fill_unchanged(rows *builder, const void *subject);
