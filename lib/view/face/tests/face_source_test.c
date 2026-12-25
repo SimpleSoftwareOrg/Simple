@@ -101,6 +101,16 @@ static void t_an_argument_may_come_from_a_value_by_name(ctest_t *test) {
     CHECK_EQ_U64(test, face_sources_check(&source, 1, &source_where), FACE_SOURCE_BROKEN);
 }
 
+static void t_an_argument_comes_from_a_row_or_a_value_not_both(ctest_t *test) {
+    static const face_from from[] = {{"night", "nights", "id"}};
+    face_given given[] = {{.argument = "night", .parameter = "night"}};
+    face_source sources[] = {{.name = "nights", .look = &source_nights},
+                             {.name = "loans", .look = &source_loans, .from = from, .from_count = 1, .given = given, .given_count = 1}};
+    CHECK_EQ_U64(test, face_sources_check(sources, 2, &source_where), FACE_SOURCE_BROKEN);
+    given[0].argument = "words";
+    CHECK_EQ_U64(test, face_sources_check(sources, 2, &source_where), FACE_SOUND);
+}
+
 static void t_a_source_is_a_look_with_rows(ctest_t *test) {
     face_source source = {.name = "debts", .look = &source_never};
     CHECK_EQ_U64(test, face_sources_check(&source, 1, &source_where), FACE_SOURCE_BROKEN);
@@ -132,5 +142,6 @@ CTEST_SUITE("face_source",
             {"one_row_only_needs_an_id", t_one_row_only_needs_an_id},
             {"a_column_sent_beside_the_document_is_one_of_the_thing", t_a_column_sent_beside_the_document_is_one_of_the_thing},
             {"an_argument_may_come_from_a_value_by_name", t_an_argument_may_come_from_a_value_by_name},
+            {"an_argument_comes_from_a_row_or_a_value_not_both", t_an_argument_comes_from_a_row_or_a_value_not_both},
             {"a_source_is_a_look_with_rows", t_a_source_is_a_look_with_rows},
             {"a_block_has_at_most_three_sources_of_different_names", t_a_block_has_at_most_three_sources_of_different_names})

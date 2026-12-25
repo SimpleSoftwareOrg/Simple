@@ -109,9 +109,10 @@ static void t_a_joined_block_without_a_right_value_says_so(ctest_t *test) {
 }
 
 static void t_a_value_of_a_joined_block_needs_its_right(ctest_t *test) {
-    blocks_kit *kit = setting_page(PART_GIVEN);
-    kit->person.rights[0].area = BLOCKS_MONEY;
-    kit->person.count = 3;
+    blocks_kit *kit = blocks_kit_begin();
+    blocks_kit_block(kit, PART_GIVEN);
+    blocks_kit_give(kit, BLOCKS_MONEY);
+    blocks_kit_give(kit, BLOCKS_READERS);
     CHECK_EQ_U64(test, blocks_kit_run(kit), PAGEBLOCKS_DONE);
     CHECK_EQ_U64(test, kit->reads[BLOCKS_LOANS].calls + kit->reads[BLOCKS_DAYS].calls, 0);
     CHECK(test, !blocks_kit_says("Lantern Book") && !blocks_kit_says("Winter Hours") && blocks_kit_says("do not have access"));
