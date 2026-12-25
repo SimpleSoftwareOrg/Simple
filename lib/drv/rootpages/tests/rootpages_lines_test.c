@@ -67,16 +67,12 @@ static bool viewer_sound(const char *text) {
 }
 
 static void t_a_viewer_is_one_client_id_and_not_the_reader(ctest_t *test) {
+    static const char *const wrong[] = {"11112222333344445555666677778888.access", "0123456789abcdef0123456789abcde.access",
+                                        "0123456789abcdef0123456789abcdef0.access", "0123456789abcdef0123456789abcdeF.access",
+                                        "0123456789abcdef0123456789abcdeg.access", "0123456789abcdef0123456789abcdef.acces",
+                                        "0123456789abcdef0123456789abcdef.accesx", "0123456789abcdef0123456789abcdef-access", "*", "", NULL};
     CHECK(test, viewer_sound("0123456789abcdef0123456789abcdef.access"));
-    CHECK(test, !viewer_sound("11112222333344445555666677778888.access"));
-    CHECK(test, !viewer_sound("0123456789abcdef0123456789abcde.access"));
-    CHECK(test, !viewer_sound("0123456789abcdef0123456789abcdef0.access"));
-    CHECK(test, !viewer_sound("0123456789abcdef0123456789abcdeF.access"));
-    CHECK(test, !viewer_sound("0123456789abcdef0123456789abcdeg.access"));
-    CHECK(test, !viewer_sound("0123456789abcdef0123456789abcdef.acces"));
-    CHECK(test, !viewer_sound("0123456789abcdef0123456789abcdef.accesx"));
-    CHECK(test, !viewer_sound("0123456789abcdef0123456789abcdef-access"));
-    CHECK(test, !viewer_sound("*") && !viewer_sound("") && !viewer_sound(NULL));
+    for (size_t index = 0; index < sizeof wrong / sizeof wrong[0]; index++) CHECK(test, !viewer_sound(wrong[index]));
 }
 
 static void t_three_good_lines_pass(ctest_t *test) {
