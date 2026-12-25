@@ -88,8 +88,10 @@ static uint16_t viewer_asks_once(const char *target, const char *token_name) {
 
 static void t_an_area_is_known_and_asked_only_by_the_viewer(ctest_t *test) {
     static const char more[] = "/look?at=/?area=bar,after=nights.e1000000-0000-0000-0000-000000000003&wide=412&line=38";
-    static const char *const wrong[] = {"/look?at=/?area=pay&wide=412&line=38", "/look?at=/?area=&wide=412&line=38", "/look?at=/?area=bar,&wide=412&line=38",
-                                        "/look?at=/?area=bar,area=door&wide=412&line=38", "/look?at=/?open=1&wide=412&line=38", "/look?at=/?area=bars&wide=412&line=38"};
+    static const char *const wrong[] = {
+        "/look?at=/?area=pay&wide=412&line=38", "/look?at=/?area=&wide=412&line=38",
+        "/look?at=/?area=bar,&wide=412&line=38", "/look?at=/?area=bar,area=door&wide=412&line=38",
+        "/look?at=/?open=1&wide=412&line=38", "/look?at=/?area=bars&wide=412&line=38"};
     CHECK(test, viewer_club());
     for (size_t index = 0; index < sizeof wrong / sizeof wrong[0]; index++) CHECK_EQ_U64(test, viewer_asks_once(wrong[index], "service_reader"), 400);
     CHECK_EQ_U64(test, viewer_asks_once(more, "service_reader"), 200);
