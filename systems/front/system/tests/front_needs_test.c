@@ -78,12 +78,13 @@ static void t_no_need_is_tied_to_a_door_yet(ctest_t *test) {
     }
 }
 
-static void t_six_arguments_need_more_than_their_action(ctest_t *test) {
-    static const char *const pinned[6] = {"shifts.assign pay_cents pay",           "shifts.add pay_cents pay",
+static void t_seven_arguments_need_more_than_their_action(ctest_t *test) {
+    static const char *const pinned[7] = {"shifts.assign pay_cents pay",           "shifts.add pay_cents pay",
                                           "reservations.update notes contacts",    "reservations.book phone contacts",
-                                          "reservations.book email contacts",      "reservations.book notes contacts"};
-    CHECK_EQ_U64(test, front_needs.argument_count, 6);
-    for (size_t index = 0; index < front_needs.argument_count && index < 6; index++) {
+                                          "reservations.book email contacts",      "reservations.book notes contacts",
+                                          "cash.add replaces_entry_id night"};
+    CHECK_EQ_U64(test, front_needs.argument_count, 7);
+    for (size_t index = 0; index < front_needs.argument_count && index < 7; index++) {
         char text[NEED_TEXT_BYTES];
         const may_argument_row *row = &front_needs.arguments[index];
         const may_area *area = may_area_of(front_needs.areas, row->term.area);
@@ -151,7 +152,7 @@ CTEST_SUITE("front_needs", {"every_action_of_the_club_has_one_need_and_one_reaso
             {"the_needs_are_sound", t_the_needs_are_sound},
             {"the_needs_are_the_ones_written_here", t_the_needs_are_the_ones_written_here},
             {"no_need_is_tied_to_a_door_yet", t_no_need_is_tied_to_a_door_yet},
-            {"six_arguments_need_more_than_their_action", t_six_arguments_need_more_than_their_action},
+            {"seven_arguments_need_more_than_their_action", t_seven_arguments_need_more_than_their_action},
             {"a_missing_or_double_need_breaks_the_rules", t_a_missing_or_double_need_breaks_the_rules},
             {"a_missing_or_double_reason_breaks_the_rules", t_a_missing_or_double_reason_breaks_the_rules},
             {"a_reason_is_one_sentence_of_at_most_eighty_bytes", t_a_reason_is_one_sentence_of_at_most_eighty_bytes})
