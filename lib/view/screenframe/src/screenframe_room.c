@@ -189,6 +189,9 @@ bool screenframe_room_beside(const screenframe_room *room, const screenframe_hel
 
 bool screenframe_room_enough(const screenframe_room *room) {
     return room->data_lines == 1 && room->components <= SCREENFRAME_ROOM_COMPONENTS && room->values <= SCREENFRAME_ROOM_VALUES &&
-           room->bytes <= SCREENFRAME_ROOM_BYTES && room->weight.kept <= SCREENFRAME_ROOM_KEPT && room->weight.sent <= SCREENFRAME_ROOM_SENT &&
-           room->message <= SCREENFRAME_ROOM_MESSAGE;
+           room->bytes <= SCREENFRAME_ROOM_BYTES && room->weight.kept <= SCREENFRAME_ROOM_KEPT && room->weight.sent <= SCREENFRAME_ROOM_SENT;
+}
+
+bool screenframe_room_at_once(const screenframe_room *room) {
+    return room->message <= SCREENFRAME_ROOM_MESSAGE;
 }

@@ -232,6 +232,7 @@ bool screenframe_text_part(const screenframe_text *text, core_buf_t *room, scree
 bool screenframe_room_of(screenframe_room *room, core_str_t lines, core_arena_t *arena);
 bool screenframe_room_refresh(screenframe_room *room, core_str_t lines, core_arena_t *arena);
 bool screenframe_room_enough(const screenframe_room *room);
+bool screenframe_room_at_once(const screenframe_room *room);
 bool screenframe_room_beside(const screenframe_room *room, const screenframe_held *held);
 bool screenframe_surface_next(core_buf_t *name, const core_str_t *held, uint32_t count);
 bool screenframe_message_write(core_buf_t *lines, const screenframe_message *message);

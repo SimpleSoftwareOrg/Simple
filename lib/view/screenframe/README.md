@@ -101,7 +101,7 @@ Each line is one message and holds only what is counted here: `createSurface` th
 nothing would count it.
 
 **One message** becomes at most 114,688 bytes of records in the renderer. A surface that brings its page puts components and data into one, so they are
-added up: `message`, at most 98,304. Data costs 56 bytes, its path and its text for each value; counted against JUI aedb2173ca53 it is exact.
+added up: `message`, at most 98,304, asked with `screenframe_room_at_once`. The page of one document sends two messages, so it does not ask. Data costs 56 bytes, its path and its text for each value; counted against JUI aedb2173ca53 it is exact.
 
 Refused as well: a page whose data comes not once (a text and its hash come together), data for a path only, a last line without its
 end, an unknown message, and a Text with words from the data without `juiVerbatim` (`screendoc_text_stands`).
@@ -180,6 +180,7 @@ The file is taken whole or not at all: ranges in order, every `maxKerning` for a
 | `screenframe_able_test` | the capabilities lines of two real bundles, one with `juiVerbatim` and one without; wrong places, cut and too long ones |
 | `screenframe_bundle_test` | the name, one file changed, a cut name, lists that are not whole |
 | `screenframe_room_test` | the count, each limit at its edge, pages that are not whole, messages that are not counted, pages at the renderer's own edge |
+| `screenframe_same_test` | the page of one document, byte for byte as before the page of blocks: every length of list, state, start and note |
 | `screenframe_message_test` | the three forms count like the old one; order, names, members and what is refused |
 | `screenframe_page_test` | forty long posts, page by page; words that try to break out; no count in a button; the weight of parts; too much for one row each |
 | `screenframe_ids_test` | names that look alike, every id once and of the letters the renderer takes, a list that is the whole screen |

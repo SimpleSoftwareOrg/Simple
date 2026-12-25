@@ -143,6 +143,7 @@ static bool kit_read(blockpage_kit *kit) {
     kit->lines = kit_lines;
     if (first == NULL) return screenframe_room_refresh(&kit->room, kit_str(kit_lines), &kit_read_arena);
     if (!screenframe_room_of(&kit->room, kit_str(kit_lines), &kit_read_arena) || !screenframe_room_enough(&kit->room)) return false;
+    if (!screenframe_room_at_once(&kit->room)) return false;
     const char *end = strchr(first, '\n');
     if (end == NULL || bytes > BLOCKPAGE_TEXT_BYTES) return false;
     core_str_t text = {.ptr = first, .len = (size_t)(end - first)};

@@ -307,9 +307,9 @@ static void t_a_surface_that_brings_its_page_is_counted(ctest_t *test) {
 static void t_one_message_has_its_limit(ctest_t *test) {
     CHECK(test, room_read(room_with("1")));
     room_got.message = 98304;
-    CHECK(test, screenframe_room_enough(&room_got));
+    CHECK(test, screenframe_room_enough(&room_got) && screenframe_room_at_once(&room_got));
     room_got.message = 98305;
-    CHECK(test, !screenframe_room_enough(&room_got));
+    CHECK(test, screenframe_room_enough(&room_got) && !screenframe_room_at_once(&room_got));
 }
 
 static void t_two_pages_share_the_room_of_the_renderer(ctest_t *test) {

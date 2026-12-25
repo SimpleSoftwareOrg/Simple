@@ -28,6 +28,7 @@ static void fuzz_page(core_str_t parts, core_str_t data, core_str_t route) {
     fuzz_require(core_arena_used(&arena) == 0 && (end.verdict == BLOCKPAGE_FITS || end.verdict == BLOCKPAGE_SPOILT));
     if (end.verdict == BLOCKPAGE_SPOILT) return;
     fuzz_require(screenframe_room_of(&room, core_buf_str(&lines), &arena) && screenframe_room_enough(&room));
+    fuzz_require(screenframe_room_at_once(&room));
     fuzz_require(room.values == build.room.values && room.components == build.room.components);
 }
 

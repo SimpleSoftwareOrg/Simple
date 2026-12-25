@@ -92,6 +92,8 @@ c_library(
 
 c_test(name = "screenframe_page_test", srcs = ["tests/screenframe_page_test.c"], deps = [":page_kit"])
 
+c_test(name = "screenframe_same_test", srcs = ["tests/screenframe_same_test.c"], deps = [":page_kit", "//lib/fmt/sha256:sha256"])
+
 c_test(name = "screenframe_state_test", srcs = ["tests/screenframe_state_test.c"], deps = [":page_kit"])
 
 c_test(name = "screenframe_edge_test", srcs = ["tests/screenframe_edge_test.c"], deps = [":page_kit"])
