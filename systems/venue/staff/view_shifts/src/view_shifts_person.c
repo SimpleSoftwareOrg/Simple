@@ -91,7 +91,8 @@ static size_t view_shifts_collect_earlier(const view_shifts_subject *subject, co
     size_t found = view_shifts_walk(subject, &query, mine);
     for (size_t index = 0; index < found && index < VIEW_SHIFTS_MINE_CAP; index++) {
         if (nights->earlier == VIEW_SHIFTS_EARLIER_UNTOLD && !view_shifts_untold_by_tonight(subject, &mine[index].event)) continue;
-        mine[kept++] = mine[index];
+        mine[kept] = mine[index];
+        kept++;
     }
     return kept;
 }

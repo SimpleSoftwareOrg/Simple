@@ -69,22 +69,25 @@ static bool kit_now(void *context, const pageblocks_ask *ask, pageblocks_moment 
     return true;
 }
 
+static void kit_plan_block(const face_day_kit *kit, uint32_t index, pageblocks_block *block) {
+    const char *name = kit->bounds[index].part->drawn->name;
+    *block = kit->blocks[index];
+    block->bound = &kit->bounds[index];
+    if (strcmp(name, "my_shifts") == 0) block->words = &kit->words;
+    if (strcmp(name, "coming") == 0 && kit->later[0] == '1') block->words = face_words_coming_later;
+    block->values[0] = (pageblocks_value){.name = core_str_from_cstr("days"), .value = core_str_from_cstr(kit->days)};
+    block->values[1] = (pageblocks_value){.name = core_str_from_cstr("rows"), .value = core_str_from_cstr(kit->rows)};
+    block->values[2] = (pageblocks_value){.name = core_str_from_cstr("later"), .value = core_str_from_cstr(kit->later)};
+    block->value_count = 3;
+}
+
 static pageblocks_found kit_plan(void *context, const pageaddress *address, const pageblocks_ask *ask, pageblocks_plan *plan) {
     const face_day_kit *kit = context;
     if (address == NULL || ask->asking->person == NULL) return PAGEBLOCKS_NO_PAGE;
     plan->page = (blockpage_page){.title = core_str_from_cstr(kit->title), .as_of = core_str_from_cstr(kit->clock),
                                   .person = core_str_from_cstr("Anna Example"), .owners = core_str_from_cstr("Clara Example"), .next_answered = true,
                                   .links = kit->links, .link_count = kit->link_count};
-    for (uint32_t index = 0; index < kit->block_count; index++) {
-        plan->blocks[index] = kit->blocks[index];
-        plan->blocks[index].bound = &kit->bounds[index];
-        if (strcmp(kit->bounds[index].part->drawn->name, "my_shifts") == 0) plan->blocks[index].words = &kit->words;
-        plan->blocks[index].values[0] = (pageblocks_value){.name = core_str_from_cstr("days"), .value = core_str_from_cstr(kit->days)};
-        plan->blocks[index].values[1] = (pageblocks_value){.name = core_str_from_cstr("rows"), .value = core_str_from_cstr(kit->rows)};
-        plan->blocks[index].values[2] = (pageblocks_value){.name = core_str_from_cstr("later"), .value = core_str_from_cstr(kit->later)};
-        plan->blocks[index].value_count = 3;
-        if (strcmp(kit->bounds[index].part->drawn->name, "coming") == 0 && kit->later[0] == '1') plan->blocks[index].words = face_words_coming_later;
-    }
+    for (uint32_t index = 0; index < kit->block_count; index++) kit_plan_block(kit, index, &plan->blocks[index]);
     plan->block_count = kit->block_count;
     plan->values[0] = (pageblocks_value){.name = core_str_from_cstr("night"), .value = kit->night};
     plan->value_count = 1;
