@@ -29,7 +29,7 @@ const invented_person invented_people[INVENTED_ASKERS] = {
     {"events", "Events Example", "caller05@example.org", "caller05", "page05", EVENTS, 3},
     {"office", "Office Example", "caller06@example.org", "caller06", "page06", OFFICE, 4},
     {"never listed", "Unlisted Example", "caller07@example.org", "caller07", "page07", NULL, 0},
-    {"removed", "Removed Example", "caller08@example.org", "caller08", "page08", NULL, 0},
+    {"removed", "Bar Example", "caller08@example.org", "caller08", "page08", NULL, 0},
     {"ended", "Ended Example", "caller09@example.org", "caller09", "page09", ENDED, 1},
     {"reader", "Reader Example", NULL, "service_reader", NULL, NULL, 0},
     {"rehearsal", "Rehearsal Example", NULL, NULL, NULL, NULL, 0},

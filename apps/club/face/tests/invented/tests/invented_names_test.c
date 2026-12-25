@@ -96,18 +96,55 @@ static void t_a_family_without_a_file_or_twice_is_refused(ctest_t *test) {
     CHECK(test, !families_fit(core_str_from_cstr("\nFAMILY_SOURCES = [\"invented_calendar.c\"]"), two));
 }
 
-static bool has_line(core_str_t file, const char *start, const char *after) {
-    char line[128];
-    core_buf_t room;
-    if (!core_buf_init(&room, line, sizeof line)) {
-        return false;
+typedef struct expected_right {
+    uint16_t area;
+    uint8_t level;
+    int64_t until_utc;
+} expected_right;
+
+typedef struct expected_person {
+    const char *kind, *name, *email, *door_token, *page_token;
+    uint32_t right_count;
+    expected_right rights[4];
+} expected_person;
+
+static const expected_person EXPECTED[INVENTED_ASKERS] = {
+    {"owner", "Owner Example", "caller01@example.org", "caller01", "page01", 0, {{0, 0, 0}}},
+    {"bar", "Bar Example", "caller02@example.org", "caller02", "page02", 0, {{0, 0, 0}}},
+    {"head bar", "Head Bar Example", "caller03@example.org", "caller03", "page03", 2, {{7, 2, 0}, {8, 2, 0}}},
+    {"door", "Door Example", "caller04@example.org", "caller04", "page04", 1, {{1, 1, 0}}},
+    {"events", "Events Example", "caller05@example.org", "caller05", "page05", 3, {{5, 2, 0}, {3, 2, 0}, {7, 1, 0}}},
+    {"office", "Office Example", "caller06@example.org", "caller06", "page06", 4,
+     {{6, 2, 0}, {4, 1, 0}, {2, 1, 0}, {1, 2, 0}}},
+    {"never listed", "Unlisted Example", "caller07@example.org", "caller07", "page07", 0, {{0, 0, 0}}},
+    {"removed", "Bar Example", "caller08@example.org", "caller08", "page08", 0, {{0, 0, 0}}},
+    {"ended", "Ended Example", "caller09@example.org", "caller09", "page09", 1, {{5, 2, 1800007200}}},
+    {"reader", "Reader Example", NULL, "service_reader", NULL, 0, {{0, 0, 0}}},
+    {"rehearsal", "Rehearsal Example", NULL, NULL, NULL, 0, {{0, 0, 0}}},
+    {"no token", "Nobody Example", NULL, NULL, NULL, 0, {{0, 0, 0}}}};
+
+static bool same_text(const char *left, const char *right) {
+    if (left == NULL || right == NULL) {
+        return left == right;
     }
-    core_buf_put_str(&room, core_str_from_cstr("\n"));
-    core_buf_put_str(&room, core_str_from_cstr(start));
-    core_buf_put_str(&room, core_str_from_cstr(after));
-    core_str_t wanted = core_buf_str(&room);
-    core_str_t first = {wanted.ptr + 1, wanted.len - 1};
-    return core_str_starts_with(file, first) || core_str_find(file, wanted) != CORE_NPOS;
+    return strcmp(left, right) == 0;
+}
+
+static bool has_line(core_str_t file, const char *start, const char *after) {
+    core_str_t rest = file;
+    core_str_t line;
+    bool more = true;
+    while (more) {
+        more = core_str_split_once(rest, core_str_from_cstr("\n"), &line, &rest);
+        core_str_t first;
+        core_str_t second;
+        if (core_str_split_once(line, core_str_from_cstr(" "), &first, &second) &&
+            core_str_eq(first, core_str_from_cstr(start)) &&
+            (after == NULL || core_str_eq(second, core_str_from_cstr(after)))) {
+            return true;
+        }
+    }
+    return false;
 }
 
 static void t_every_token_and_address_stands_in_the_key_fixture(ctest_t *test) {
@@ -115,21 +152,64 @@ static void t_every_token_and_address_stands_in_the_key_fixture(ctest_t *test) {
     core_str_t emails = {(const char *)e2e_emails, e2e_emails_len};
     for (uint32_t index = 0; index < INVENTED_ASKERS; index++) {
         const invented_person *person = &invented_people[index];
-        CHECK(test, person->door_token == NULL || has_line(tokens, person->door_token, " "));
-        CHECK(test, person->page_token == NULL || has_line(tokens, person->page_token, " "));
-        CHECK(test, person->email == NULL || has_line(emails, person->door_token, " "));
-        CHECK(test, person->email == NULL || core_str_find(emails, core_str_from_cstr(person->email)) != CORE_NPOS);
+        CHECK(test, person->door_token == NULL || has_line(tokens, person->door_token, NULL));
+        CHECK(test, person->page_token == NULL || has_line(tokens, person->page_token, NULL));
+        CHECK(test, person->email == NULL || has_line(emails, person->door_token, person->email));
     }
 }
 
-static void t_the_six_people_and_six_more_are_these(ctest_t *test) {
-    static const char *const kinds[INVENTED_ASKERS] = {"owner",   "bar",    "head bar",  "door",
-                                                       "events",  "office", "never listed", "removed",
-                                                       "ended",   "reader", "rehearsal", "no token"};
-    static const uint32_t counts[INVENTED_ASKERS] = {0, 0, 2, 1, 3, 4, 0, 0, 1, 0, 0, 0};
+static uint32_t times_held(const char *text) {
+    uint32_t found = 0;
     for (uint32_t index = 0; index < INVENTED_ASKERS; index++) {
-        CHECK(test, strcmp(invented_people[index].kind, kinds[index]) == 0);
-        CHECK_EQ_I64(test, invented_people[index].right_count, counts[index]);
+        const invented_person *person = &invented_people[index];
+        found += same_text(person->email, text) ? 1U : 0U;
+        found += same_text(person->door_token, text) ? 1U : 0U;
+        found += same_text(person->page_token, text) ? 1U : 0U;
+    }
+    return found;
+}
+
+static void t_no_two_askers_share_a_token_or_an_address(ctest_t *test) {
+    for (uint32_t index = 0; index < INVENTED_ASKERS; index++) {
+        const invented_person *person = &invented_people[index];
+        CHECK(test, person->email == NULL || times_held(person->email) == 1U);
+        CHECK(test, person->door_token == NULL || times_held(person->door_token) == 1U);
+        CHECK(test, person->page_token == NULL || times_held(person->page_token) == 1U);
+    }
+}
+
+static void t_the_twelve_askers_are_these(ctest_t *test) {
+    for (uint32_t index = 0; index < INVENTED_ASKERS; index++) {
+        const invented_person *person = &invented_people[index];
+        const expected_person *wanted = &EXPECTED[index];
+        CHECK(test, same_text(person->kind, wanted->kind) && same_text(person->name, wanted->name));
+        CHECK(test, same_text(person->email, wanted->email));
+        CHECK(test, same_text(person->door_token, wanted->door_token));
+        CHECK(test, same_text(person->page_token, wanted->page_token));
+        CHECK_EQ_I64(test, person->right_count, wanted->right_count);
+    }
+}
+
+static void check_rights(ctest_t *test, const invented_person *person, const expected_person *wanted) {
+    for (uint32_t index = 0; index < wanted->right_count && index < person->right_count; index++) {
+        CHECK_EQ_I64(test, person->rights[index].area, wanted->rights[index].area);
+        CHECK_EQ_I64(test, person->rights[index].level, wanted->rights[index].level);
+        CHECK_EQ_I64(test, person->rights[index].until_utc, wanted->rights[index].until_utc);
+    }
+}
+
+static void t_every_right_has_this_area_level_and_end(ctest_t *test) {
+    for (uint32_t index = 0; index < INVENTED_ASKERS; index++) {
+        check_rights(test, &invented_people[index], &EXPECTED[index]);
+    }
+}
+
+static void t_only_the_removed_person_shares_a_name_with_the_bar_person(ctest_t *test) {
+    for (uint32_t left = 0; left < INVENTED_ASKERS; left++) {
+        for (uint32_t right = left + 1; right < INVENTED_ASKERS; right++) {
+            bool same = same_text(invented_people[left].name, invented_people[right].name);
+            CHECK_EQ_I64(test, same, left == 1 && right == 7);
+        }
     }
 }
 
@@ -177,7 +257,11 @@ CTEST_SUITE("invented_names",
             {"a_family_with_another_name_is_refused", t_a_family_with_another_name_is_refused},
             {"a_family_without_a_file_or_twice_is_refused", t_a_family_without_a_file_or_twice_is_refused},
             {"every_token_and_address_stands_in_the_key_fixture", t_every_token_and_address_stands_in_the_key_fixture},
-            {"the_six_people_and_six_more_are_these", t_the_six_people_and_six_more_are_these},
+            {"no_two_askers_share_a_token_or_an_address", t_no_two_askers_share_a_token_or_an_address},
+            {"the_twelve_askers_are_these", t_the_twelve_askers_are_these},
+            {"every_right_has_this_area_level_and_end", t_every_right_has_this_area_level_and_end},
+            {"only_the_removed_person_shares_a_name_with_the_bar_person",
+             t_only_the_removed_person_shares_a_name_with_the_bar_person},
             {"every_right_names_an_area_of_the_people_catalog", t_every_right_names_an_area_of_the_people_catalog},
             {"an_ended_right_holds_nothing", t_an_ended_right_holds_nothing},
             {"every_argument_row_has_a_person_with_the_action_only", t_every_argument_row_has_a_person_with_the_action_only})

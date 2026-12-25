@@ -8,9 +8,10 @@ Every value in it is invented.
 - `invented.h`: the types, the clock and the functions.
 - `invented_people.c`: six people and six more askers for the door tests, their rights (areas of the people catalog), and the names of their tokens in
   the key fixture (`tools/e2e/keys`).
+  The removed person shows the same name as the bar person, so that a page which tells people apart by name is noticed.
 - `invented_words.c`: short, long (Bulgarian), hostile and empty words; days counted from the day that `lib/view/words` shows
   for a moment (it changes at 07:00).
-- `invented_hostile.c`: the twenty hostile texts, numbered 1 to 20.
+- `invented_hostile.c`: the twenty-one hostile texts, numbered 1 to 21.
 - `invented_families.c`: the list of families, closed by NULL.
 - `BUCK`, `FAMILY_SOURCES`: the family files.
 
