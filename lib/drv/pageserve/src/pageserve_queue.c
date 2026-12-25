@@ -125,7 +125,7 @@ void pageserve_look_work(pageserve *driver) {
     uint32_t index = pageserve_look_next(driver);
     if (index == PAGESERVE_CONNECTIONS) return;
     if (driver->slots[index].phase == PAGESERVE_WAITING && !pageserve_look_begin(driver, index)) {
-        pageserve_tally_refused(driver, PAGESERVE_BAD_REQUEST);
+        if (!pageserve_viewing(&driver->slots[index])) pageserve_tally_refused(driver, PAGESERVE_BAD_REQUEST);
         pageserve_refuse(driver, index, PAGESERVE_BAD_REQUEST);
     } else {
         pageserve_look_step(driver, index);

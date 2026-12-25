@@ -5,8 +5,11 @@
 
 #include "apps/club/clubd/tests/page_kit.h"
 #include "ctest/ctest.h"
+#include "lib/base/core/arena.h"
+#include "lib/base/core/buf.h"
+#include "lib/fmt/jdom/jdom.h"
 
-enum { VIEWER_TARGET_BYTES = 128, VIEWER_LOOKS = 8 };
+enum { VIEWER_TARGET_BYTES = 128, VIEWER_LOOKS = 8, VIEWER_ARENA_BYTES = 2097152, VIEWER_NAMES_BYTES = 128 };
 
 static const char VIEWER_SETTINGS[] = "PAGE_VIEWER_CLIENT_ID=0123456789abcdef0123456789abcdef.access\nPAGE_NOTE=Owner Example runs this\n"
                                       "PAGE_LINKS=keys=https://keys.example.org;staff=https://staff.example.org;shift_sheet=https://sheet.example.org;"
@@ -47,6 +50,53 @@ static void t_the_viewer_sees_the_nights_and_nobody(ctest_t *test) {
     CHECK_EQ_U64(test, page_kit_get("/look?at=/&wide=359&line=30", "service_reader"), 200);
     CHECK(test, page_kit_says("Masks and Mirrors"));
     viewer_sees_no_person(test);
+}
+
+static const json_value_t *viewer_rows(const char *source) {
+    static _Alignas(CORE_ARENA_MAX_ALIGN) unsigned char bytes[VIEWER_ARENA_BYTES];
+    core_str_t rest = core_str_from_cstr(page_kit_reply);
+    core_str_t line = {0};
+    core_arena_t arena;
+    json_limits_t limits = json_limits_default();
+    if (!core_arena_init(&arena, bytes, sizeof bytes)) return NULL;
+    while (core_str_split_once(rest, core_str_from_cstr("\n"), &line, &rest)) {
+        const json_value_t *root = NULL;
+        if (json_parse(&arena, line, &limits, &root, NULL) != JSON_OK) return NULL;
+        const json_value_t *data = json_obj_get(json_obj_get(root, core_str_from_cstr("updateDataModel")), core_str_from_cstr("value"));
+        const json_value_t *rows = json_obj_get(json_obj_get(data, core_str_from_cstr(source)), core_str_from_cstr("rows"));
+        if (rows != NULL) return rows;
+    }
+    return NULL;
+}
+
+static const char *viewer_columns(const json_value_t *row) {
+    static char names[VIEWER_NAMES_BYTES];
+    core_buf_t out;
+    memset(names, 0, sizeof names);
+    if (!core_buf_init(&out, names, sizeof names - 1u)) return "";
+    for (size_t index = 0; index < json_len(row); index++) {
+        if (index > 0) core_buf_put_char(&out, ' ');
+        core_buf_put_str(&out, json_key_at(row, index));
+    }
+    return names;
+}
+
+static void viewer_gets_exactly(ctest_t *test, const char *source, size_t least, const char *columns) {
+    const json_value_t *rows = viewer_rows(source);
+    CHECK(test, json_len(rows) >= least);
+    for (size_t index = 0; index < json_len(rows); index++) CHECK_EQ_STR(test, viewer_columns(json_at(rows, index)), columns);
+}
+
+static void t_the_viewer_gets_exactly_the_named_columns_of_a_night(ctest_t *test) {
+    static const char *const looks[] = {"/look?at=/&wide=412&line=38", "/look?at=/&wide=359&line=30", "/look?at=/?area=door&wide=412&line=38"};
+    CHECK(test, viewer_club());
+    for (size_t index = 0; index < sizeof looks / sizeof looks[0]; index++) {
+        CHECK_EQ_U64(test, page_kit_get(looks[index], "service_reader"), 200);
+        viewer_gets_exactly(test, "tonight", 1, "title start");
+        viewer_gets_exactly(test, "nights", 3, "title day_words id");
+        viewer_gets_exactly(test, "next", 0, "");
+        viewer_gets_exactly(test, "shifts", 0, "");
+    }
 }
 
 static void t_the_page_of_a_person_is_the_same_beside_a_viewer(ctest_t *test) {
@@ -156,6 +206,7 @@ static void t_its_looks_leave_no_event_and_no_state(ctest_t *test) {
 }
 
 CTEST_SUITE("clubd_page_viewer", {"the_viewer_sees_the_nights_and_nobody", t_the_viewer_sees_the_nights_and_nobody},
+            {"the_viewer_gets_exactly_the_named_columns_of_a_night", t_the_viewer_gets_exactly_the_named_columns_of_a_night},
             {"the_page_of_a_person_is_the_same_beside_a_viewer", t_the_page_of_a_person_is_the_same_beside_a_viewer},
             {"the_standard_page_of_each_area", t_the_standard_page_of_each_area},
             {"an_area_is_known_and_asked_only_by_the_viewer", t_an_area_is_known_and_asked_only_by_the_viewer},

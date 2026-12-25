@@ -195,7 +195,11 @@ c_test(
     deps = [":page_first", ":page_first_narrow", ":page_kit"],
 )
 
-c_test(name = "page_viewer_test", srcs = ["tests/page_viewer_test.c"], deps = [":page_kit"])
+c_test(
+    name = "page_viewer_test",
+    srcs = ["tests/page_viewer_test.c"],
+    deps = [":page_kit", "//lib/base/core:core", "//lib/fmt/jdom:jdom"],
+)
 
 c_test(name = "page_tonight_test", srcs = ["tests/page_tonight_test.c"], deps = [":page_kit"])
 

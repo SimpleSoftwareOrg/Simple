@@ -56,7 +56,6 @@ opened by name. `asks.person` is never called for it; the callbacks get the stan
 - Its counters are its own: 10 looks and 60 other requests in 60 seconds, one look at a time, at most four of the eight connections; above that 429. No person's counter is touched.
 - Each look that is let in is a line: `viewer 21:00: look 3`, with the count since the full hour. It is in no count of people, pages or troubles; only `failed` counts its failed looks.
 - With more than one place for looks the last free one is never its own: a look of it waits until two are free. So a look of it that takes long or `PAGESERVE_WAITS` holds no person up.
-  With one place it holds that place as anybody does, for five seconds at most.
 
 ## Turns
 

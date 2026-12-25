@@ -192,6 +192,15 @@ static void viewer_is_in_no_count_of_people(ctest_t *test) {
     CHECK_EQ_U64(test, pageserve_kit_driver.hour.failed, 2);
 }
 
+static void viewer_a_look_the_page_refuses_is_in_no_count_either(ctest_t *test) {
+    CHECK(test, viewer_start());
+    pageserve_kit_asked.refuses = true;
+    CHECK_EQ_U64(test, viewer_told(VIEWER_LOOK, "service_reader"), 400);
+    CHECK_EQ_U64(test, pageserve_kit_driver.hour.others, 0);
+    CHECK_EQ_U64(test, viewer_told(VIEWER_LOOK, "caller01"), 400);
+    CHECK_EQ_U64(test, pageserve_kit_driver.hour.others, 1);
+}
+
 static void viewer_the_name_in_the_settings_fits(ctest_t *test) {
     static pageserve driver;
     static char name[VIEWER_LONG];
@@ -297,4 +306,5 @@ CTEST_SUITE("pageserve_viewer",
             {"holds_at_most_half_of_the_connections", viewer_holds_at_most_half_of_the_connections},
             {"every_look_is_a_line_with_its_hour_and_number", viewer_every_look_is_a_line_with_its_hour_and_number},
             {"is_in_no_count_of_people", viewer_is_in_no_count_of_people},
+            {"a_look_the_page_refuses_is_in_no_count_either", viewer_a_look_the_page_refuses_is_in_no_count_either},
             {"the_name_in_the_settings_fits", viewer_the_name_in_the_settings_fits})
