@@ -70,7 +70,7 @@ static void t_a_time_before_the_close_takes_nothing(ctest_t *test) {
     CHECK_EQ_U64(test, itembook_sweep(book, KIT_TIME - 1), 0);
 }
 
-static void t_an_emptied_book_is_all_zero(ctest_t *test) {
+static void t_an_emptied_tree_is_all_zero(ctest_t *test) {
     const itembook *book = itembook_kit_begin(KIT_FEW);
     itembook_item item = itembook_kit_item(9, 0);
     item.cause = CAUSE;
@@ -83,7 +83,7 @@ static void t_an_emptied_book_is_all_zero(ctest_t *test) {
     close_tree();
     itembook_kit_close(9);
     CHECK_EQ_U64(test, itembook_sweep(book, UINT64_MAX), 5);
-    CHECK(test, itembook_kit_all_zero());
+    CHECK(test, itembook_kit_tree_is_zero());
 }
 
 static void t_the_neighbours_stay_and_the_rows_are_used_again(ctest_t *test) {
@@ -107,5 +107,5 @@ CTEST_SUITE("itembook_sweep",
             {"a_tree_with_an_open_part_stays", t_a_tree_with_an_open_part_stays},
             {"the_latest_close_in_the_tree_counts", t_the_latest_close_in_the_tree_counts},
             {"a_time_before_the_close_takes_nothing", t_a_time_before_the_close_takes_nothing},
-            {"an_emptied_book_is_all_zero", t_an_emptied_book_is_all_zero},
+            {"an_emptied_tree_is_all_zero", t_an_emptied_tree_is_all_zero},
             {"the_neighbours_stay_and_the_rows_are_used_again", t_the_neighbours_stay_and_the_rows_are_used_again})

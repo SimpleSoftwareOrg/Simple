@@ -22,7 +22,7 @@ static bool fuzz_has(const may_person *person, uint8_t level) {
     if ((person->flags & 1) != 0) return true;
     for (uint8_t index = 0; index < person->count; index++) {
         const may_right *right = &person->rights[index];
-        bool lasts = right->until_utc == 0 || right->until_utc > 1000;
+        bool lasts = right->until_s == 0 || right->until_s > 1000;
         if (right->area == 1 && right->level >= level && lasts) return true;
     }
     return false;
@@ -45,7 +45,7 @@ static void fuzz_ask_all(const may_person *person) {
 
 static void fuzz_write_back(const may_person *person, const uint8_t *records, uint32_t bytes) {
     static unsigned char written[MAY_RIGHTS_MAX * MAY_RIGHT_BYTES];
-    fuzz_require(may_person_write(person, written, sizeof written) == bytes);
+    fuzz_require(may_person_write(may_kit_areas(1), person, written, sizeof written) == bytes);
     fuzz_require(bytes == 0 || memcmp(written, records, bytes) == 0);
 }
 
@@ -55,8 +55,13 @@ static void fuzz_raw_state(const uint8_t *data, size_t size) {
     memset(&raw, 0, sizeof raw);
     memcpy(&raw, data, bytes);
     may_asking asking = may_kit_asks(&raw, MAY_DOOR_PAGE);
-    if ((raw.flags & 2) == 0) fuzz_require(!fuzz_allowed(&asking, "garden.look"));
-    if (raw.flags == 2 && raw.count > 16) fuzz_require(!fuzz_allowed(&asking, "garden.look"));
+    static may_person sound;
+    static unsigned char rights[MAY_RIGHTS_MAX * MAY_RIGHT_BYTES];
+    bool fits = raw.count <= MAY_RIGHTS_MAX;
+    may_records records = {.bytes = rights, .length = fits ? raw.count * 16u : 0};
+    memcpy(rights, raw.rights, sizeof rights);
+    if (fits) fits = may_person_read(may_kit_areas(1), &raw, records, &sound);
+    fuzz_require(fuzz_allowed(&asking, "garden.look") == (fits && fuzz_has(&raw, 1)));
 }
 
 int LLVMFuzzerTestOneInput(const uint8_t *data, size_t size) {
@@ -68,7 +73,7 @@ int LLVMFuzzerTestOneInput(const uint8_t *data, size_t size) {
     memcpy(&head, data, HEAD_BYTES);
     memset(&person, 0, sizeof person);
     uint32_t bytes = (uint32_t)(size - HEAD_BYTES);
-    if (!may_person_read(&head, data + HEAD_BYTES, bytes, &person)) {
+    if (!may_person_read(may_kit_areas(1), &head, (may_records){.bytes = data + HEAD_BYTES, .length = bytes}, &person)) {
         fuzz_require(person.person == 0 && person.count == 0);
         return 0;
     }

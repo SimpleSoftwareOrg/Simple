@@ -15,12 +15,14 @@ enum { MAY_DOOR_ANY = 0, MAY_DOOR_PAGE_ONLY = 1, MAY_DOOR_HELD = 2 };
 enum { MAY_IS_OWNER = 1, MAY_IS_ACTIVE = 2 };
 enum { MAY_TERMS = 3, MAY_RIGHTS_MAX = 16, MAY_PEOPLE_MAX = 128, MAY_AREAS_MAX = 16, MAY_RIGHT_BYTES = 16 };
 
+static const int64_t MAY_UNTIL_MOST_S = 4102444799;
+
 typedef struct may_right {
     uint16_t area;
     uint8_t level;
     uint8_t reserved;
     uint32_t reserved_end;
-    int64_t until_utc;
+    int64_t until_s;
 } may_right;
 
 typedef struct may_person {
@@ -30,6 +32,12 @@ typedef struct may_person {
     uint16_t reserved;
     may_right rights[MAY_RIGHTS_MAX];
 } may_person;
+
+typedef struct may_records {
+    const unsigned char *bytes;
+    uint32_t length;
+    uint32_t reserved;
+} may_records;
 
 typedef struct may_people {
     uint32_t ignored;
@@ -85,7 +93,7 @@ typedef struct may_needs {
 
 typedef struct may_asking {
     const may_person *person;
-    int64_t now_utc;
+    int64_t now_s;
     uint8_t caller;
     uint8_t door;
     uint8_t reserved[6];
@@ -99,7 +107,7 @@ typedef struct may_verdict {
 } may_verdict;
 
 _Static_assert(sizeof(may_right) == MAY_RIGHT_BYTES, "may_right is 16 bytes");
-_Static_assert(offsetof(may_right, until_utc) == 8, "may_right.until_utc is at 8");
+_Static_assert(offsetof(may_right, until_s) == 8, "may_right.until_s is at 8");
 _Static_assert(sizeof(may_person) == 264, "may_person is 264 bytes");
 _Static_assert(offsetof(may_person, rights) == 8, "may_person.rights is at 8");
 _Static_assert(sizeof(may_people) == 33800, "may_people is 33800 bytes");
@@ -112,9 +120,9 @@ const may_need *may_need_of(const may_needs *needs, core_str_t action);
 const may_area *may_area_of(const may_areas *areas, uint16_t number);
 const may_area *may_area_named(const may_areas *areas, core_str_t name);
 
-bool may_person_read(const may_person *head, const unsigned char *records, uint32_t bytes, may_person *person);
-uint32_t may_person_write(const may_person *person, unsigned char *records, uint32_t capacity);
-bool may_people_put(may_people *people, const may_person *person);
+bool may_person_read(const may_areas *areas, const may_person *head, may_records records, may_person *person);
+uint32_t may_person_write(const may_areas *areas, const may_person *person, unsigned char *records, uint32_t capacity);
+bool may_people_put(const may_areas *areas, may_people *people, const may_person *person);
 const may_person *may_people_find(const may_people *people, uint32_t person);
 
 bool may_needs_sound(const may_needs *needs, const char **problem);

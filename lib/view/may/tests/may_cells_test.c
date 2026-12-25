@@ -37,7 +37,7 @@ static const may_person cell_people[ASKERS] = {
     [ASKER_CHANGES_PLANTS] = {.person = 4, .flags = 2, .count = 1, .rights = {{.area = 1, .level = 2}}},
     [ASKER_CHANGES_TOOLS] = {.person = 4, .flags = 2, .count = 1, .rights = {{.area = 2, .level = 2}}},
     [ASKER_SEES_ALL] = {.person = 4, .flags = 2, .count = 3, .rights = {{.area = 1, .level = 1}, {.area = 2, .level = 1}, {.area = 3, .level = 1}}},
-    [ASKER_ENDED] = {.person = 4, .flags = 2, .count = 1, .rights = {{.area = 1, .level = 2, .until_utc = 1000}}},
+    [ASKER_ENDED] = {.person = 4, .flags = 2, .count = 1, .rights = {{.area = 1, .level = 2, .until_s = 1000}}},
     [ASKER_OWNER] = {.person = 4, .flags = 3},
     [ASKER_OWNER_WHO_LEFT] = {.person = 4, .flags = 1},
     [ASKER_READER] = {.person = 4, .flags = 3},

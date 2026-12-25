@@ -5,9 +5,11 @@ c_library(
     srcs = [
         "src/goodline_apply.c",
         "src/goodline_look.c",
+        "src/goodline_move.c",
         "src/goodline_names.c",
         "src/goodline_question.c",
         "src/goodline_reds.c",
+        "src/goodline_rows.c",
     ],
     headers = [
         "goodline.h",
@@ -32,6 +34,10 @@ c_test(name = "goodline_doubt_test", srcs = ["tests/goodline_doubt_test.c"], dep
 c_test(name = "goodline_limits_test", srcs = ["tests/goodline_limits_test.c"], deps = [":goodline_kit"])
 
 c_test(name = "goodline_refusal_test", srcs = ["tests/goodline_refusal_test.c"], deps = [":goodline_kit"])
+
+c_test(name = "goodline_outside_test", srcs = ["tests/goodline_outside_test.c"], deps = [":goodline_kit"])
+
+c_test(name = "goodline_byhand_test", srcs = ["tests/goodline_byhand_test.c"], deps = [":goodline_kit"])
 
 c_test(
     name = "goodline_random_test",

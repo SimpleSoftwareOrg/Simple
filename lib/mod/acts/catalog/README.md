@@ -21,10 +21,10 @@ Each field with its place, type and range. A field without a range takes every v
 
 | Entry | Fields |
 |---|---|
-| `asked` | 0 `subject_digest` u8[32]; 32 `until_us` i64, 1 to 2^63 - 1; 40 `reference` u64; 48 `asker` u32; 52 `whose` u32; 56 `kind` u16, 1 to 11; 58 `text_bytes` u16, 1 to 2,048; 60 `scope_bytes` u16, 0 to 128; 62 `asker_class` u8, 1 to 3; 63 `asking_part` u8, 1 to 5 |
+| `asked` | 0 `subject_digest` u8[32]; 32 `until_us` i64, 1 to 2^63 - 1; 40 `reference` u64; 48 `asker` u32; 52 `whose` u32; 56 `kind` u16, 1 to 12; 58 `text_bytes` u16, 1 to 2,048; 60 `scope_bytes` u16, 0 to 128; 62 `asker_class` u8, 1 to 3; 63 `asking_part` u8, 1 to 5 |
 | `agreed` | 0 `act` u64, 1 to 2^63 - 1; 8 `reference` u64; 16 `person` u32, not 0; 20 `key` u32, not 0; 24 `random_bytes` u8, always 32; 25 `asking_part` u8, 1 to 5; 26 `device_bytes` u16, 37 to 256; 28 `client_bytes` u16, 1 to 1,024; 30 `signature_bytes` u16, 8 to 72 |
 | `ended` | 0 `act` u64, 1 to 2^63 - 1; 8 `reference` u64; 16 `by_person` u32; 20 `how` u8, 1 to 5; 21 `asking_part` u8, 1 to 5; 22 `reserved` u8[2] |
-| `accepted` | 0 `subject_digest` u8[32]; 32 `until_us` i64, 1 to 2^63 - 1; 40 `act` u64, 1 to 2^63 - 1; 48 `reference` u64; 56 `asker` u32; 60 `whose` u32; 64 `person` u32, not 0; 68 `kind` u16, 1 to 11; 70 `asker_class` u8, 1 to 3; 71 `asking_part` u8, 1 to 5; 72 `agreed` u64, 1 to 2^63 - 1; 80 `key` u32, not 0; 84 `spare_code` u32, 0 to 0 |
+| `accepted` | 0 `subject_digest` u8[32]; 32 `until_us` i64, 1 to 2^63 - 1; 40 `act` u64, 1 to 2^63 - 1; 48 `reference` u64; 56 `asker` u32; 60 `whose` u32; 64 `person` u32, not 0; 68 `kind` u16, 1 to 12; 70 `asker_class` u8, 1 to 3; 71 `asking_part` u8, 1 to 5; 72 `agreed` u64, 1 to 2^63 - 1; 80 `key` u32, not 0; 84 `spare_code` u32, 0 to 0 |
 | `not_counted` | 0 `act` u64, 1 to 2^63 - 1; 8 `reference` u64; 16 `person` u32, not 0; 20 `why` u8, 1 to 6; 21 `asking_part` u8, 1 to 5; 22 `spare_code` u16, 24 `spare_number` u64, each 0 to 0 |
 
 ## Meaning of the fields
@@ -37,7 +37,8 @@ Each field with its place, type and range. A field without a range takes every v
   same one; `asking_part` tells them apart: 1 questions to a person, 2 limits for money, 3 keys and openers, 4 people and passkeys, 5 an
   action of the application itself. 0 is refused; new parts come behind them.
 - `kind`: 1 new version for all users, 2 key, 3 machine in, 4 machine out, 5 new owner, 6 new passkey, 7 delete for good, 8 standing yes,
-  9 money limit (set or raised), 10 another paper opener, 11 a person into the team of a project. New kinds come behind them.
+  9 money limit (set or raised), 10 another paper opener, 11 a person into the team of a project,
+  12 a fault without its guard (it stays so, for a time that the text names). New kinds come behind them.
 - `asker` is the person asking or in whose name a program asks, 0 for nobody. `asker_class`: 1 person, 2 agent (also a program with a
   person's token), 3 machine. `whose` is the person it belongs to, 0 for nobody. **For a new version (kind 1) it is not a person but
   the project the change is for**: any person of its team may agree. For kind 11 it is the person who comes into the team. The asking

@@ -144,7 +144,7 @@ static void t_an_empty_owner_list_refuses_every_person(ctest_t *test) {
     for (uint32_t number = 1; number <= 128; number++) {
         may_person *person = may_kit_holder(1, 2, 0);
         person->person = number;
-        CHECK(test, may_people_put(&people, person));
+        CHECK(test, may_people_put(may_kit_areas(KIT_ALL_ARMED), &people, person));
     }
     for (uint32_t number = 1; number <= 128; number++) {
         may_asking asking = may_kit_asks(may_people_find(&people, number), MAY_DOOR_CLAUDE);

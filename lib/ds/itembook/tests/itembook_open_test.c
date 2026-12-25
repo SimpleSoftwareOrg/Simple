@@ -7,7 +7,7 @@
 #include "lib/ds/itembook/tests/itembook_kit.h"
 #include "lib/ds/slotindex/slotindex.h"
 
-enum { CAUSE = 77, NUMBER = 12, PROJECT = 3, WORDS = 20455, FILL = 0x5A, OTHER_TABLE = 2, UNKNOWN = 99 };
+enum { CAUSE = 77, NUMBER = 12, PROJECT = 3, WORDS = 20455, FILL = 0x5A, OTHER_TABLE = 2, UNKNOWN = 99, CAUSE_KIND = 255, VERSION_KIND = 254, LEVEL_BY = 253 };
 
 static itembook_item g_items[6];
 static itembook_item g_wanted;
@@ -18,9 +18,7 @@ static void refused(ctest_t *test, itembook_rc answer, itembook_rc wanted) {
 }
 
 static itembook_answer enter_cause(uint64_t seq, uint64_t parent, uint64_t cause) {
-    itembook_item item = itembook_kit_item(seq, parent);
-    item.cause = cause;
-    return itembook_kit_enter(&item);
+    return itembook_kit_enter_cause(seq, parent, &(itembook_cause){.number = cause});
 }
 
 static void enter_private(uint64_t seq, uint64_t parent) {
@@ -40,6 +38,13 @@ static itembook_item full_item(void) {
     item.kind = ITEMBOOK_FAILED_TEST;
     item.origin = ITEMBOOK_FOREIGN;
     item.table = OTHER_TABLE;
+    item.cause_kind = CAUSE_KIND;
+    item.version_kind = VERSION_KIND;
+    item.level_by = LEVEL_BY;
+    item.part = UINT64_MAX;
+    item.version = UINT64_MAX - 1u;
+    item.asked_us = INT64_MAX;
+    item.stages = UINT64_MAX - 2u;
     memset(item.words_hash, FILL, sizeof item.words_hash);
     memset(item.title, 'x', sizeof item.title);
     item.title_length = ITEMBOOK_TITLE_BYTES;
@@ -63,15 +68,15 @@ static void t_an_item_keeps_all_that_was_said(ctest_t *test) {
 
 static void t_keys_differ_in_each_of_three_parts(ctest_t *test) {
     const itembook *book = itembook_kit_begin(KIT_FEW);
-    itembook_item item = itembook_kit_item(9, 0);
     itembook_key cluster = {.seq = 9, .cluster = 1};
     itembook_key epoch = {.seq = 9, .epoch = 1};
-    CHECK_EQ_U64(test, itembook_kit_enter(&item).rc, ITEMBOOK_APPLIED);
+    CHECK_EQ_U64(test, itembook_kit_open(9, 0), ITEMBOOK_APPLIED);
     CHECK(test, itembook_find(book, &cluster) == NULL && itembook_find(book, &epoch) == NULL);
-    item.key = cluster;
-    CHECK_EQ_U64(test, itembook_kit_enter(&item).rc, ITEMBOOK_APPLIED);
-    item.key = epoch;
-    CHECK_EQ_U64(test, itembook_kit_enter(&item).rc, ITEMBOOK_APPLIED);
+    g_items[0] = itembook_kit_row(9)->item;
+    g_items[0].key = cluster;
+    CHECK_EQ_U64(test, itembook_kit_enter(&g_items[0]).rc, ITEMBOOK_APPLIED);
+    g_items[0].key = epoch;
+    CHECK_EQ_U64(test, itembook_kit_enter(&g_items[0]).rc, ITEMBOOK_APPLIED);
     CHECK_EQ_U64(test, itembook_kit_state_open(), 3);
 }
 
@@ -121,11 +126,12 @@ static void t_a_title_of_201_bytes_is_refused(ctest_t *test) {
     refused(test, itembook_kit_enter(&item).rc, ITEMBOOK_TITLE_TOO_LONG);
 }
 
-static void t_bytes_behind_the_title_are_not_kept(ctest_t *test) {
+static void t_bytes_without_a_meaning_are_not_kept(ctest_t *test) {
     g_items[0] = itembook_kit_item(9, 0);
     g_wanted = g_items[0];
     itembook_kit_begin(KIT_FEW);
     memset(g_items[0].title, 'x', sizeof g_items[0].title);
+    g_items[0].reserved = FILL;
     g_items[0].title_length = 2;
     g_wanted.title_length = 2;
     memset(g_wanted.title, 'x', 2);
@@ -203,16 +209,15 @@ static void t_a_child_of_a_private_item_is_private(ctest_t *test) {
     CHECK_EQ_U64(test, itembook_kit_row(6)->item.sight, ITEMBOOK_PUBLIC);
 }
 
-static void t_an_item_moves_to_another_stage_or_table(ctest_t *test) {
+static void t_an_item_moves_to_another_table(ctest_t *test) {
     itembook_kit_begin(KIT_FEW);
     itembook_kit_open(1, 0);
     itembook_kit_remember();
-    refused(test, itembook_kit_move(1, 0, KIT_STAGE), ITEMBOOK_SAME_STAGE);
-    refused(test, itembook_kit_move(UNKNOWN, 0, 1), ITEMBOOK_NO_SUCH_ITEM);
-    CHECK_EQ_U64(test, itembook_kit_move(1, 0, KIT_STAGE + 1), ITEMBOOK_APPLIED);
-    CHECK_EQ_U64(test, itembook_kit_row(1)->item.stage, KIT_STAGE + 1);
-    CHECK_EQ_U64(test, itembook_kit_move(1, OTHER_TABLE, KIT_STAGE + 1), ITEMBOOK_APPLIED);
+    refused(test, itembook_kit_move(1, 0), ITEMBOOK_SAME_TABLE);
+    refused(test, itembook_kit_move(UNKNOWN, OTHER_TABLE), ITEMBOOK_NO_SUCH_ITEM);
+    CHECK_EQ_U64(test, itembook_kit_move(1, OTHER_TABLE), ITEMBOOK_APPLIED);
     CHECK_EQ_U64(test, itembook_kit_row(1)->item.table, OTHER_TABLE);
+    CHECK_EQ_U64(test, itembook_kit_stages(1), 1u << KIT_STAGE);
 }
 
 CTEST_SUITE("itembook_open",
@@ -221,11 +226,11 @@ CTEST_SUITE("itembook_open",
             {"keys_in_one_bucket_are_told_apart", t_keys_in_one_bucket_are_told_apart},
             {"a_key_and_two_causes_share_one_bucket", t_a_key_and_two_causes_share_one_bucket},
             {"a_title_of_201_bytes_is_refused", t_a_title_of_201_bytes_is_refused},
-            {"bytes_behind_the_title_are_not_kept", t_bytes_behind_the_title_are_not_kept},
+            {"bytes_without_a_meaning_are_not_kept", t_bytes_without_a_meaning_are_not_kept},
             {"unknown_values_are_refused", t_unknown_values_are_refused},
             {"a_key_is_used_once", t_a_key_is_used_once},
             {"a_parent_must_be_there", t_a_parent_must_be_there},
             {"one_cause_is_one_open_item", t_one_cause_is_one_open_item},
             {"no_cause_is_no_double", t_no_cause_is_no_double},
             {"a_child_of_a_private_item_is_private", t_a_child_of_a_private_item_is_private},
-            {"an_item_moves_to_another_stage_or_table", t_an_item_moves_to_another_stage_or_table})
+            {"an_item_moves_to_another_table", t_an_item_moves_to_another_table})

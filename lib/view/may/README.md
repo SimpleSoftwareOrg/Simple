@@ -11,20 +11,28 @@ caller's; this module holds none and knows no name of a system. Closed by defaul
 | `may_argument(needs, asking, action, argument)` | whether this argument may be given: the action must be allowed, and each argument row be held |
 | `may_holds(areas, asking, area, level)` | whether this one area is held at `level` |
 | `may_need_of`, `may_area_of`, `may_area_named` | a row, or NULL |
-| `may_person_read(head, records, bytes, &person)` | true and `person` set, or false and `person` as it was |
-| `may_person_write(person, records, capacity)` | the bytes written; 0 for an empty list, a list of another form or too little room |
-| `may_people_put`, `may_people_find` | the book of 128 people; a refused list only adds 1 to `ignored` |
+| `may_person_read(areas, head, records, &person)` | true and `person` set, or false and `person` as it was |
+| `may_person_write(areas, person, records, capacity)` | the bytes written; 0 for an empty list, a list of another form or too little room |
+| `may_people_put(areas, people, person)`, `may_people_find(people, person)` | the book of 128 people; a refused list only adds 1 to `ignored` |
 | `may_needs_sound(needs, &problem)` | for a test of the tables: true, or the first fault as a sentence |
 
-`asking` is `{person, now_utc, caller, door}`. `caller` is the class of `lib/mod/call/catalog`. `now_utc` is `INT64_MAX` when the time is
+`asking` is `{person, now_s, caller, door}`. `caller` is the class of `lib/mod/call/catalog`. `now_s` is `INT64_MAX` when the time is
 not known: rights with an end then count as ended, and so they do for a time of 0 or less.
+
+**Every time here is in whole seconds since 1 January 1970, UTC**: `now_s` and `until_s`. The head of an event carries microseconds: divide
+by 1,000,000 before asking or storing.
 
 ## A person
 
 `may_person` is a head of 8 bytes and up to 16 rights of 16 bytes, always the whole list. Flags: 1 owner, 2 active. A right is
-`{area, level, until_utc}`: level 1 sees, 2 changes and sees, `until_utc` 0 is without end, else the right holds while `now < until_utc`.
+`{area, level, until_s}`: level 1 sees, 2 changes and sees, `until_s` 0 is without end, else the right holds while `now < until_s`.
 `may_person_read` refuses: a person outside 1 to 128, an unknown flag, more than 16 rights, a length that is not 16 bytes a right, areas
-that are 0, repeated or not ascending, a level other than 1 or 2, an end below 0, a reserved byte that is set.
+that are repeated or not ascending, an area without a row in `areas` (a right to a later area cannot be stored before that area exists), a
+level other than 1 or 2, a reserved byte that is set, and an end that cannot be seconds: below 0 or above 4,102,444,799 (the last second of
+2099), as milliseconds and microseconds of today are.
+
+A list is looked at in the same way each time it is asked: one of another form, however it came into memory, counts as no list, and the
+person is refused at both doors, an owner too.
 
 ## A need
 
@@ -44,7 +52,7 @@ that are 0, repeated or not ascending, a level other than 1 or 2, an end below 0
 1. No need for the action, a need that is not understood, an unknown door or caller, the reader: refused.
 2. The logged caller (a server that does not check who calls): refused on the page; at Claude's door it reads, and a write is refused where
    its need is in force.
-3. No list for the person, a person who left: refused at both doors, whatever the need.
+3. No list for the person, a list of another form, a person who left: refused at both doors, whatever the need.
 4. A deed of the page asked at Claude's door: refused.
 5. Basic and own: allowed. Owner and area: by the table below. The sentence is that of the first term that is missing.
 

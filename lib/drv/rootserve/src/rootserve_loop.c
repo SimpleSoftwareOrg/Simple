@@ -36,15 +36,29 @@ static void put_slow_driver(core_buf_t *line, uint8_t driver_id) {
     core_buf_put_u64(line, driver_id);
 }
 
+static void put_split(core_buf_t *line, const root_spent *spent) {
+    static const char *const NAMES[ROOT_SPENT_PARTS] = {" (look-up ", ", connect ", ", handshake ", ", answer "};
+    uint32_t any = 0;
+    for (uint8_t part = 0; part < ROOT_SPENT_PARTS; part++) any |= spent->millis[part];
+    if (any == 0) return;
+    for (uint8_t part = 0; part < ROOT_SPENT_PARTS; part++) {
+        root_line_put(line, NAMES[part]);
+        core_buf_put_u64(line, spent->millis[part]);
+    }
+    root_line_put(line, ")");
+}
+
 static void say_slow_turn(void *context, uint8_t slot, uint32_t millis) {
     const root_crew *crew = context;
+    uint8_t driver_id = driver_id_at(crew->memory, slot);
     core_buf_t line;
     root_line_open(crew, &line);
     root_line_put(&line, "slow turn: ");
-    put_slow_driver(&line, driver_id_at(crew->memory, slot));
+    put_slow_driver(&line, driver_id);
     root_line_put(&line, " ");
     core_buf_put_u64(&line, millis);
     root_line_put(&line, " ms");
+    if (driver_id == ROOT_DRIVER_HTTPS) put_split(&line, &crew->memory->counter.spent);
     root_line_say(crew, &line, false);
 }
 

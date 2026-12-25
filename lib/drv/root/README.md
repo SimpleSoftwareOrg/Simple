@@ -24,7 +24,7 @@ Everything that touches the operating system is behind `root_world` (`src/root_i
 places (data directory, blob directory, credentials directory), saying a line, asking whether a signal came, the
 monotonic and wall clocks, randomness, the lock, the listener and the HTTPS transport. The world's `say` takes a
 `root_said` (the line and the error flag) and its transport is a `root_exchanger` whose `exchange` takes a
-`root_asked` (the exchange and the reply): port types of the root's own, so that no root function that the HTTPS
+`root_asked` (the exchange, the reply, and a `root_spent` for the time each part took): port types of the root's own, so that no root function that the HTTPS
 driver or the loop may call through a pointer calls through one of the same type (the gate's
 `indirect-cycle-possible`). The
 HTTPS driver's operator lines go through the world's `say` (ruling AW1): `init_calls` hands the driver a sink whose
@@ -100,7 +100,8 @@ Each turn first asks the world whether a signal came (exit 0), retries a held is
 host failure exits 3 (`appending to the event log failed; ...` for `EVHOST_IO` and `EVHOST_NO_SPACE`). Low space
 (`DRVLOOP_LOW_SPACE`) prints `low disk space: <free> bytes free, <P> needed to take new requests; waiting` from
 `evhost_space_read`, at most once a minute while it lasts, and `disk space recovered` once when it ends. A driver's turn of
-more than 50 ms prints `slow turn: <driver> <n> ms`, at most once a minute for each driver. Every exit
+more than 50 ms prints `slow turn: <driver> <n> ms`, at most once a minute for each driver; the HTTPS driver's line also says how
+long the look-up of the name, the connect, the handshake and the answer took (`httpsx_spent`, `lib/io/httpsx`). Every exit
 after the configuration check runs one path: `secrets_forget`, a wipe of the access values and the why buffer,
 `evhost_close`, `plis_close`, the lock released. The path first says `<program>: dropped <n>` when the drop binding
 counted any delivery (ruling AX7). A host stop reports its own cause: when the loop only saw a closed host, the root

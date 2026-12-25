@@ -90,7 +90,7 @@ static bool folder_gone(void) {
 static void ada_in_a_real_folder(ctest_t *test) {
     CHECK(test, real_folder());
     CHECK_EQ_I64(test, late_start(true), PERSONKEYS_OK);
-    CHECK_EQ_I64(test, personkeys_make(personkeys_kit_store(), personkeys_kit_person(7)), PERSONKEYS_OK);
+    CHECK_EQ_I64(test, personkeys_make(personkeys_kit_store(), personkeys_kit_person(7), PERSONKEYS_KIT_NOW), PERSONKEYS_OK);
     CHECK_EQ_I64(test, personkeys_kit_seal(personkeys_kit_person(7), PERSONSEAL_NAME, ada_name, &text), PERSONKEYS_OK);
     CHECK(test, copy_of(late_book, &durable_book) && copy_of(late_list, &durable_list));
 }
@@ -98,7 +98,7 @@ static void ada_in_a_real_folder(ctest_t *test) {
 static void t_mode(ctest_t *test) {
     ada_in_a_real_folder(test);
     CHECK(test, mode_is_0600(late_book) && mode_is_0600(late_list));
-    CHECK_EQ_I64(test, personkeys_destroy(personkeys_kit_store(), personkeys_kit_person(7)), PERSONKEYS_OK);
+    CHECK_EQ_I64(test, personkeys_destroy(personkeys_kit_store(), personkeys_kit_person(7), PERSONKEYS_KIT_NOW), PERSONKEYS_OK);
     CHECK(test, mode_is_0600(late_book) && mode_is_0600(late_list));
     CHECK_EQ_I64(test, late_start(false), PERSONKEYS_OK);
     CHECK_EQ_I64(test, personkeys_kit_open(&text), PERSONKEYS_ERASED);
@@ -108,14 +108,14 @@ static void t_mode(ctest_t *test) {
 static void destroyed_in_doubt(ctest_t *test, uint64_t sync) {
     ada_in_a_real_folder(test);
     late_fails_at = late_syncs + sync;
-    CHECK_EQ_I64(test, personkeys_destroy(personkeys_kit_store(), personkeys_kit_person(7)), PERSONKEYS_E_FILE);
+    CHECK_EQ_I64(test, personkeys_destroy(personkeys_kit_store(), personkeys_kit_person(7), PERSONKEYS_KIT_NOW), PERSONKEYS_E_FILE);
 }
 
 static void t_destroyed_stays(ctest_t *test) {
     for (uint64_t sync = 1; sync <= 2u; sync++) {
         destroyed_in_doubt(test, sync);
         uint64_t before = late_syncs;
-        CHECK_EQ_I64(test, personkeys_destroy(personkeys_kit_store(), personkeys_kit_person(7)), PERSONKEYS_OK);
+        CHECK_EQ_I64(test, personkeys_destroy(personkeys_kit_store(), personkeys_kit_person(7), PERSONKEYS_KIT_NOW), PERSONKEYS_OK);
         CHECK_EQ_U64(test, late_syncs - before, 2);
         CHECK_EQ_I64(test, late_start(false), PERSONKEYS_OK);
         CHECK_EQ_I64(test, personkeys_kit_open(&text), PERSONKEYS_ERASED);
@@ -135,12 +135,12 @@ static void t_seen_is_not_synced(ctest_t *test) {
     personkeys *store = personkeys_kit_store();
     ada_in_a_real_folder(test);
     late_fails_at = late_syncs + 1u;
-    CHECK_EQ_I64(test, personkeys_make(store, personkeys_kit_person(8)), PERSONKEYS_E_FILE);
+    CHECK_EQ_I64(test, personkeys_make(store, personkeys_kit_person(8), PERSONKEYS_KIT_NOW), PERSONKEYS_E_FILE);
     CHECK_EQ_I64(test, late_start(false), PERSONKEYS_OK);
     uint64_t before = late_syncs;
     late_fails_at = before + 1u;
-    CHECK_EQ_I64(test, personkeys_make(store, personkeys_kit_person(8)), PERSONKEYS_E_FILE);
-    CHECK_EQ_I64(test, personkeys_make(store, personkeys_kit_person(8)), PERSONKEYS_HELD);
+    CHECK_EQ_I64(test, personkeys_make(store, personkeys_kit_person(8), PERSONKEYS_KIT_NOW), PERSONKEYS_E_FILE);
+    CHECK_EQ_I64(test, personkeys_make(store, personkeys_kit_person(8), PERSONKEYS_KIT_NOW), PERSONKEYS_HELD);
     CHECK_EQ_U64(test, late_syncs - before, 3);
     CHECK_EQ_I64(test, personkeys_kit_seal(personkeys_kit_person(8), PERSONSEAL_NAME, ada_name, &text), PERSONKEYS_OK);
     CHECK_EQ_U64(test, late_syncs - before, 3);

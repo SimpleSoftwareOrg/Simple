@@ -36,10 +36,14 @@ static bool is_final(const askbook_ask *ask) {
     return ask->settled.how == ASKBOOK_BY_PERSON || ask->settled.how == ASKBOOK_BY_WITHDRAWAL;
 }
 
+static bool is_of_the_team(const askbook_question *question, const askbook_fact *fact) {
+    return question->kind == ASKBOOK_LIVE_ONLY_FOR_YOU && question->project != 0 && fact->team;
+}
+
 static bool may_answer(const askbook_question *question, const askbook_fact *fact) {
     if (fact->person == 0) return false;
     if (question->kind == ASKBOOK_VERSION_FOR_ALL) return fact->team;
-    return fact->owner || fact->person == question->person;
+    return fact->owner || fact->person == question->person || is_of_the_team(question, fact);
 }
 
 static bool saw_the_paper(const askbook_question *question, const askbook_fact *fact) {

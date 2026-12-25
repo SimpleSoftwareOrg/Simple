@@ -1,0 +1,40 @@
+load("@gate//rules:c.bzl", "c_embed", "c_library", "c_test")
+
+c_library(
+    name = "catalog",
+    srcs = ["foryou_catalog.c"],
+    headers = ["foryou_catalog.h"],
+    deps = [
+        "//lib/mod/call/catalog:catalog",
+        "//lib/mod/clock/catalog:catalog",
+        "//lib/mod/declare/catalog:catalog",
+        "//lib/mod/io/catalog:catalog",
+        "//lib/mod/notice/catalog:catalog",
+        "//lib/mod/outcall/catalog:catalog",
+    ],
+    exported_deps = ["//lib/rt/evdecl:evdecl"],
+    visibility = ["PUBLIC"],
+)
+
+c_embed(name = "foryou_lock", src = "foryou.lock", symbol = "foryou_lock", max_bytes = 65536)
+
+c_test(
+    name = "foryou_lock_test",
+    srcs = ["tests/foryou_lock_test.c"],
+    deps = [":catalog", ":foryou_lock", "//lib/rt/evcat:evcat"],
+)
+
+c_test(
+    name = "foryou_entries_test",
+    srcs = ["tests/foryou_entries_test.c"],
+    deps = [
+        ":catalog",
+        "//lib/mod/call/catalog:catalog",
+        "//lib/mod/clock/catalog:catalog",
+        "//lib/mod/declare/catalog:catalog",
+        "//lib/mod/io/catalog:catalog",
+        "//lib/mod/notice/catalog:catalog",
+        "//lib/mod/outcall/catalog:catalog",
+        "//lib/rt/evcat:evcat",
+    ],
+)

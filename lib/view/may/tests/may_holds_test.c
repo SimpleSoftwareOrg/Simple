@@ -48,12 +48,12 @@ static void t_an_area_not_in_force_is_held_by_nobody_on_the_page(ctest_t *test) 
     }
 }
 
-static bool holds_until(int64_t until_utc, int64_t now_utc) {
-    may_person *person = may_kit_holder(1, 2, until_utc);
+static bool holds_until(int64_t until_s, int64_t now_s) {
+    may_person *person = may_kit_holder(1, 2, until_s);
     may_asking page = may_kit_asks(person, MAY_DOOR_PAGE);
     may_asking claude = may_kit_asks(person, MAY_DOOR_CLAUDE);
-    page.now_utc = now_utc;
-    claude.now_utc = now_utc;
+    page.now_s = now_s;
+    claude.now_s = now_s;
     const may_areas *areas = may_kit_areas(KIT_ALL_ARMED);
     bool held = may_holds(areas, &page, 1, 2);
     return held == may_holds(areas, &claude, 1, 2) && held;
@@ -118,10 +118,62 @@ static void t_no_door_but_the_two_holds_an_area_in_force(ctest_t *test) {
 
 static void t_a_list_longer_than_16_gives_nothing(ctest_t *test) {
     may_person *person = may_kit_person(MAY_IS_ACTIVE);
-    for (uint16_t index = 0; index < 16; index++) may_kit_give(person, (uint16_t)(16 - index), 2, 0);
-    CHECK(test, holds(person, MAY_DOOR_PAGE, KIT_ALL_ARMED, 2));
+    may_asking asking = may_kit_asks(person, MAY_DOOR_PAGE);
+    for (uint16_t area = 1; area <= 16; area++) may_kit_give(person, area, 2, 0);
+    CHECK(test, may_holds(may_kit_wide(), &asking, 1, 2));
+    CHECK(test, may_holds(may_kit_wide(), &asking, 16, 2));
     person->count = 17;
-    CHECK(test, !holds(person, MAY_DOOR_PAGE, KIT_ALL_ARMED, 2));
+    CHECK(test, !may_holds(may_kit_wide(), &asking, 1, 2));
+    CHECK(test, !may_holds(may_kit_wide(), &asking, 16, 2));
+}
+
+static bool holds_nothing(const may_person *person) {
+    static const may_need look = {.action = "garden.look", .kind = MAY_BASIC};
+    for (uint8_t door = 1; door <= 2; door++) {
+        may_asking asking = may_kit_asks(person, door);
+        if (holds(person, door, KIT_ALL_ARMED, 1) || holds(person, door, KIT_NONE_ARMED, 1)) return false;
+        if (may_decide(may_kit_needs(&look, 1, KIT_ALL_ARMED), &asking, core_str_from_cstr("garden.look")).allowed) return false;
+    }
+    return true;
+}
+
+static void t_a_raw_head_of_another_form_gives_nothing(ctest_t *test) {
+    may_person *owner = may_kit_person(MAY_IS_OWNER | MAY_IS_ACTIVE);
+    CHECK(test, !holds_nothing(owner));
+    owner->person = 129;
+    CHECK(test, holds_nothing(owner));
+    owner->person = 0;
+    CHECK(test, holds_nothing(owner));
+    owner->person = 128;
+    CHECK(test, !holds_nothing(owner));
+    owner->flags = 7;
+    CHECK(test, holds_nothing(owner));
+    owner->flags = 3;
+    owner->reserved = 1;
+    CHECK(test, holds_nothing(owner));
+}
+
+static bool raw_right_gives_nothing(may_right second) {
+    may_person *person = may_kit_holder(1, 2, 0);
+    person->rights[1] = second;
+    person->count = 2;
+    return holds_nothing(person);
+}
+
+static void t_a_raw_right_of_another_form_spoils_the_list(ctest_t *test) {
+    static const may_right bad[] = {
+        {.area = 1, .level = 2},
+        {.area = 0, .level = 2},
+        {.area = 4, .level = 2},
+        {.area = 2, .level = 0},
+        {.area = 2, .level = 3},
+        {.area = 2, .level = 2, .reserved = 1},
+        {.area = 2, .level = 2, .reserved_end = 1},
+        {.area = 2, .level = 2, .until_s = 4102444800},
+        {.area = 2, .level = 2, .until_s = -1},
+    };
+    CHECK(test, !raw_right_gives_nothing((may_right){.area = 2, .level = 2, .until_s = 4102444799}));
+    for (size_t index = 0; index < sizeof bad / sizeof bad[0]; index++) CHECK(test, raw_right_gives_nothing(bad[index]));
 }
 
 static void t_a_table_of_16_areas_is_read_and_of_17_is_not(ctest_t *test) {
@@ -147,4 +199,6 @@ CTEST_SUITE("may_holds",
     { "unknown_callers_doors_and_areas_hold_nothing", t_unknown_callers_doors_and_areas_hold_nothing },
     { "no_door_but_the_two_holds_an_area_in_force", t_no_door_but_the_two_holds_an_area_in_force },
     { "a_list_longer_than_16_gives_nothing", t_a_list_longer_than_16_gives_nothing },
+    { "a_raw_head_of_another_form_gives_nothing", t_a_raw_head_of_another_form_gives_nothing },
+    { "a_raw_right_of_another_form_spoils_the_list", t_a_raw_right_of_another_form_spoils_the_list },
     { "a_table_of_16_areas_is_read_and_of_17_is_not", t_a_table_of_16_areas_is_read_and_of_17_is_not })

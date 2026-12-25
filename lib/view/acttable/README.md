@@ -22,18 +22,19 @@ table is asked where the request arrives: a button on a screen gives no right.
 - An owner is in every team. Being an owner, in the team or the person it belongs to counts for a person only.
 - **No** is the answer for: no row, a row that `acttable_ok` would refuse, an unknown kind of asker, a person without a number, and
   `BY_REACH` with an unknown reach.
-- `ACTTABLE_NOT_OF_THIS_TEAM` has a reason of its own, so that a page leaves the button out.
+- `ACTTABLE_NOT_OF_THIS_TEAM` is the reason for every known person who is refused where the team may, also when the row names `WHOSE` or
+  `OWNER` beside it. A page leaves the button out then. An agent or a machine that is refused gets `ACTTABLE_NOT_FOR_PROGRAMS` instead.
 
 ## A change that is live for one person first (R21)
 
 | Action | `who` | `level` | `question` | `act` |
 |---|---|---|---|---|
-| to more people | `WHOSE`, `OWNER` | `BY_REACH` | `LIVE_ONLY_FOR_YOU` | `ACTS_NEW_VERSION` |
+| to more people | `WHOSE`, `OWNER`, `TEAM` | `BY_REACH` | `LIVE_ONLY_FOR_YOU` | `ACTS_NEW_VERSION` |
 | to everybody | `TEAM` | `TOUCH` | `VERSION_FOR_ALL` | `ACTS_NEW_VERSION` |
-| send back | `WHOSE`, `OWNER` | `NORMAL` | `LIVE_ONLY_FOR_YOU` | 0 |
+| send back | `WHOSE`, `OWNER`, `TEAM` | `NORMAL` | `LIVE_ONLY_FOR_YOU` | 0 |
 
 `BY_REACH` is a normal yes when the next step reaches one person or a share. When it reaches all users, the answer is the one of *to
-everybody*: a touch, and only for the team.
+everybody*: a touch, and only for the team, so the person it belongs to has to be in it.
 
 ## Questions to a person
 
@@ -41,11 +42,12 @@ everybody*: a touch, and only for the team.
 |---|---|---|---|---|
 | money | 9 | yes | the person whose own key it limits, or an owner | no |
 | a version for all users | 1 | yes | any person of the team, an owner too | only when the plan asks for the yes |
-| live only for you | none | no | the person the change belongs to, or an owner | no |
+| live only for you | none | no | the person the change belongs to, any person of the team, or an owner | no |
 | deleting for good | 7 | yes | an owner | no |
 | a key, a right or a machine | 2, 3, 4, 5, 10, 11 | yes | an owner | no |
 | the same, a new passkey | 6 | yes | only the person it belongs to | no |
 | a public text | none | no | an owner | no |
+| a fault without its guard | 12 | yes | an owner | no |
 
 - `acttable_rule_at(0)` to `acttable_rule_at(ACTTABLE_RULES - 1)` gives this list: one for each kind of act but 8, one for each question without an act.
 - `acttable_question_may(question, act, asker, facts)` answers like `acttable_may`. A pair without a rule is never yes. A yes to *live only for

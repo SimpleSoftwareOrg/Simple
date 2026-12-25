@@ -36,6 +36,7 @@ most 88 bytes, valid UTF-8, nothing that shows as nothing or turns the reading d
 | `screenline_write(limits, &line, &text)` | appends the line; true only when reading it back gives the same fields |
 | `screenline_next(&rest, &line)` | the next line; false once all are given. A `\n` at the end gives one empty line |
 | `screenline_is_name(text)` | the name form |
+| `screenline_is_value(text)` | the value form: 1 to 48 of `A-Z a-z 0-9 . _ -` |
 | `screenline_title(words)` | 0 or reason 18 |
 | `screenline_copy_of(name, &block)` | `restock_2` gives 2 and `restock`; 1 without a copy sign (`_2` to `_9`); 0 for no name |
 

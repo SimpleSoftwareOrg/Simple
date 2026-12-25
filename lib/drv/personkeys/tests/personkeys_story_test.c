@@ -116,7 +116,7 @@ static void old_story(ctest_t *test) {
     stopped = false;
     write_owners();
     for (size_t row = 0; row < ROWS; row++) {
-        CHECK_EQ_I64(test, personkeys_make(personkeys_kit_store(), key_of(row)), PERSONKEYS_OK);
+        CHECK_EQ_I64(test, personkeys_make(personkeys_kit_store(), key_of(row), PERSONKEYS_KIT_NOW), PERSONKEYS_OK);
         write_row(row, row < OWNERS);
     }
     write_question();
@@ -133,7 +133,7 @@ static void ask_again(uint16_t number) {
 static bool second_key(personkeys_mark *newest) {
     if (!mark_of(0, newest)) return false;
     if (newest->number == WANTED) return true;
-    if (personkeys_digest_begin(personkeys_kit_store()) != PERSONKEYS_OK) stopped = true;
+    if (personkeys_digest_begin(personkeys_kit_store(), WANTED) != PERSONKEYS_OK) stopped = true;
     return !stopped && mark_of(0, newest);
 }
 

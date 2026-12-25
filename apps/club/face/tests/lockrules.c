@@ -121,7 +121,7 @@ static bool facelock_copy_sign(core_str_t name) {
 }
 
 static bool facelock_reserved_word(core_str_t kind, core_str_t name) {
-    static const char *const words[] = {"new", "first", "all"};
+    static const char *const words[] = {"new", "first", "all", "list"};
     static const char *const beginnings[] = {"my_", "list_", "all_", "club_"};
     for (size_t index = 0; index < sizeof words / sizeof words[0]; index++) {
         if (core_str_eq(name, core_str_from_cstr(words[index]))) {

@@ -42,7 +42,7 @@ static may_person area_person(uint16_t area, uint8_t level) {
 
 static void area_row(uint16_t held, uint8_t has, uint8_t asked, char *got) {
     may_person person = area_person(held, has);
-    may_asking asking = {.person = &person, .now_utc = 1000, .caller = CALL_CALLER_PERSON, .door = MAY_DOOR_PAGE};
+    may_asking asking = {.person = &person, .now_s = 1000, .caller = CALL_CALLER_PERSON, .door = MAY_DOOR_PAGE};
     for (uint16_t area = 1; area <= NUMBERS; area++) got[area - 1] = may_holds(areas_in_force(), &asking, area, asked) ? 'y' : '.';
 }
 
@@ -107,7 +107,7 @@ static void t_one_area_gives_no_other(ctest_t *test) {
 
 static void check_kept(ctest_t *test, const may_areas *areas, uint8_t door) {
     may_person owner = {.person = 4, .flags = MAY_IS_OWNER | MAY_IS_ACTIVE};
-    may_asking asking = {.person = &owner, .now_utc = 1000, .caller = CALL_CALLER_PERSON, .door = door};
+    may_asking asking = {.person = &owner, .now_s = 1000, .caller = CALL_CALLER_PERSON, .door = door};
     for (uint16_t area = 9; area <= 10; area++) {
         CHECK(test, may_area_of(areas, area) == NULL);
         CHECK(test, !may_holds(areas, &asking, area, 1));
@@ -123,6 +123,15 @@ static void t_9_and_10_are_kept_and_refused_to_an_owner(ctest_t *test) {
     CHECK(test, may_area_named(&people_areas, core_str_from_cstr("sell")) == NULL);
     CHECK(test, may_area_named(&people_areas, core_str_from_cstr("correct")) == NULL);
     CHECK(test, may_area_named(&people_areas, core_str_from_cstr("till")) == &people_areas.rows[7]);
+}
+
+static void t_a_right_to_9_or_10_cannot_be_stored(ctest_t *test) {
+    static may_people people;
+    for (uint16_t area = 1; area <= NUMBERS; area++) {
+        may_person person = area_person(area, 2);
+        CHECK_EQ_I64(test, may_people_put(&people_areas, &people, &person), area <= 8);
+    }
+    CHECK_EQ_U64(test, people.ignored, 4);
 }
 
 static void t_the_table_is_sound(ctest_t *test) {
@@ -159,6 +168,7 @@ CTEST_SUITE("people_areas",
     { "the_refusals_name_the_right", t_the_refusals_name_the_right },
     { "one_area_gives_no_other", t_one_area_gives_no_other },
     { "9_and_10_are_kept_and_refused_to_an_owner", t_9_and_10_are_kept_and_refused_to_an_owner },
+    { "a_right_to_9_or_10_cannot_be_stored", t_a_right_to_9_or_10_cannot_be_stored },
     { "the_table_is_sound", t_the_table_is_sound },
     { "stock_and_till_tell_more_together", t_stock_and_till_tell_more_together },
     { "the_filling_window_is_closed", t_the_filling_window_is_closed })

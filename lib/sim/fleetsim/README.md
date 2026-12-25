@@ -64,6 +64,8 @@ file step, `tests/fleetsim_script_test.c` and `tests/fleetsim_meet_test.c` the r
 `tests/fleetsweep_plan.c` makes a whole run from one seed: 3 to 5 nodes, 12 to 40 jobs, 5 to 21 fault rows. Every fault ends and every
 machine comes back. A quarter of the jobs comes only after the last fault. `tests/fleetsweep_ledger.c` notes each start and end of a
 program from `BEGAN`, `ENDED` and `FAULTED`; it never asks head or node. It reads the head's log and the end files from the simulated disks.
+The ledger does not hold who writes a list: here one head is the only writer, and a simulation with several copies of a list
+needs a ledger of its own.
 
 | Check | Holds in each run |
 |---|---|
