@@ -1,0 +1,763 @@
+# Invented stories of one log. Numbers of events are the first word, seconds stand behind the @, fields that are 0 are left out.
+## start
+! list 1 1,2,3
+! list 2 2,1,3
+1 @0 rt.writer number=5 machine=1
+2 @0 rt.started starts=5
+3 @1 machine_seen machine=1 state=1 boot=101 disk=11 heard_us=1s
+4 @1 machine_seen machine=2 state=1 boot=102 disk=12 heard_us=1s
+5 @1 machine_seen machine=3 state=1 boot=103 disk=13 heard_us=1s
+6 @1 machine_seen machine=4 state=1 heard_us=1s
+7 @2 copy_seen list=1 machine=1 state=1 disk=11 reason=1 known=3 place=9000
+8 @2 copy_seen list=1 machine=2 state=1 disk=12 known=3 place=9000
+9 @2 copy_seen list=1 machine=3 state=1 disk=13 known=3 place=9000
+10 @2 copy_seen list=2 machine=1 state=1 disk=11 reason=2 known=3 place=7000
+11 @2 list_seen list=1 state=1 writer=1 number=5 reason=1 by_itself=2 whole=1+2+3 voters=1+2+4 votes=1+2+4 known=31 place=9000
+12 @2 list_seen list=2 state=1 writer=2 number=3 by_itself=2 voters=1+2+4 votes=1+2+4 known=9 place=7000
+# the program on machine 2 that writes list 2 knows the rest
+! way
+13 @2 list_seen list=2 state=1 writer=2 number=3 reason=1 by_itself=2 whole=1+2+3 voters=1+2+4 votes=1+2+4 known=31 place=7000
+! way
+14 @2 copy_seen list=2 machine=2 state=1 disk=12 reason=1 known=3 place=7000
+! way
+15 @2 copy_seen list=2 machine=3 state=1 disk=13 known=3 place=7000
+## 1 a machine with copies only is lost, and comes back
+! start
+20 @605 machine_seen machine=3 state=2 boot=103 disk=13 heard_us=600s
+21 @605 copy_seen list=1 machine=3 state=4 disk=13
+22 @605 copy_seen list=2 machine=3 state=4 disk=13
+23 @605 list_seen list=1 state=1 writer=1 number=5 reason=1 by_itself=2 whole=1+2 voters=1+2+4 votes=1+2+4 known=31 place=9100
+! way
+24 @605 list_seen list=2 state=1 writer=2 number=3 reason=1 by_itself=2 whole=1+2 voters=1+2+4 votes=1+2+4 known=31 place=7100
+= open none
+25 @660 machine_seen machine=3 state=3 boot=103 disk=13 heard_us=600s
+26 @660 warned what=1 machine=3 since_us=600s
+= open machine_away:3
+# two whole copies and three votes are left, so this is the only warning
+= list 2 writer 2 number 3 good 1+2
+30 @900 machine_seen machine=3 state=1 boot=203 disk=13 heard_us=900s
+31 @900 over what=1 machine=3 since_us=600s how=1
+32 @901 copy_seen list=1 machine=3 state=2 disk=13 known=3 place=9000 behind_ms=300000
+! way
+33 @901 copy_seen list=2 machine=3 state=2 disk=13 known=3 place=7000 behind_ms=300000
+34 @904 copy_seen list=1 machine=3 state=1 disk=13 known=3 place=9200
+! way
+35 @904 copy_seen list=2 machine=3 state=1 disk=13 known=3 place=7300
+36 @905 list_seen list=1 state=1 writer=1 number=5 reason=1 by_itself=2 whole=1+2+3 voters=1+2+4 votes=1+2+4 known=31 place=9200
+! way
+37 @905 list_seen list=2 state=1 writer=2 number=3 reason=1 by_itself=2 whole=1+2+3 voters=1+2+4 votes=1+2+4 known=31 place=7300
+= open none
+## 2 the writer of list 2 dies, another one goes on, and the list goes home
+! start
+20 @705 machine_seen machine=2 state=2 boot=102 disk=12 heard_us=700s
+21 @705 copy_seen list=1 machine=2 state=4 disk=12
+22 @705 copy_seen list=2 machine=2 state=4 disk=12
+23 @705 list_seen list=1 state=1 writer=1 number=5 reason=1 by_itself=2 whole=1+3 voters=1+2+4 votes=1+4 known=31 place=9100
+# nobody writes list 2, so nobody can say anything about its set
+24 @705 list_seen list=2 state=1 number=3 reason=3 by_itself=2 voters=1+2+4 votes=1+4 known=9 place=7100
+25 @760 machine_seen machine=2 state=3 boot=102 disk=12 heard_us=700s
+26 @760 warned what=1 machine=2 since_us=700s
+27 @761 list_seen list=2 state=1 writer=1 number=4 reason=1 by_itself=2 whole=1+3 voters=1+2+4 votes=1+4 known=31 place=7100 gap_from_us=700s gap_because=3
+28 @761 copy_seen list=2 machine=1 state=1 disk=11 reason=1 known=3 place=7100
+# a gap of 61 seconds is normal and no warning
+29 @765 clock.tick at_s=765
+30 @765 warned what=2 machine=2 since_us=705s
+= open machine_away:2 vote_missing:2
+= list 2 writer 1 number 4 good 1+3
+40 @1500 machine_seen machine=2 state=1 boot=202 disk=12 heard_us=1500s
+41 @1500 over what=1 machine=2 since_us=700s how=1
+# four events that only the old writer had; nobody had been told "done"
+42 @1501 tail_aside list=2 machine=2 writer=3 place=7100 bytes=1200 records=4 disk=12
+43 @1501 copy_seen list=1 machine=2 state=2 disk=12 known=3 place=9100 behind_ms=800000
+44 @1501 copy_seen list=2 machine=2 state=2 disk=12 known=3 place=7100 behind_ms=800000
+45 @1504 copy_seen list=1 machine=2 state=1 disk=12 known=3 place=9300
+46 @1504 copy_seen list=2 machine=2 state=1 disk=12 known=3 place=7600
+47 @1505 list_seen list=1 state=1 writer=1 number=5 reason=1 by_itself=2 whole=1+2+3 voters=1+2+4 votes=1+2+4 known=31 place=9300
+48 @1505 list_seen list=2 state=1 writer=1 number=4 reason=1 by_itself=2 whole=1+2+3 voters=1+2+4 votes=1+2+4 known=31 place=7600
+49 @1505 over what=2 machine=2 since_us=705s how=1
+= open none
+# ten quiet minutes after its copy was whole again
+50 @2110 clock.tick at_s=2110
+51 @2110 hand_over list=2 writer=4 from=1 into=2 why=1
+! way
+52 @2112 list_seen list=2 state=1 writer=2 number=5 reason=1 by_itself=2 whole=1+2+3 voters=1+2+4 votes=1+2+4 known=31 place=7900
+53 @2112 copy_seen list=2 machine=1 state=1 disk=11 reason=2 known=3 place=7900
+= list 2 writer 2 number 5 good 1+2+3
+= open none
+## 3 machine 2 wants a restart, has jobs, a list and a release
+! start
+20 @950 hold_restart machine=2 boot=102 hold=1 sign=1 why=1 since_us=950s
+21 @1000 restart_asked machine=2 boot=102 wish=1 why=1
+22 @1010 clock.tick at_s=1010
+= restarts 2:waits
+23 @1300 hold_restart machine=2 boot=102 hold=1 sign=2 why=1 since_us=950s
+24 @1310 clock.tick at_s=1310
+25 @1310 empty_machine asked=21 boot=102 machine=2 sign=1
+26 @1310 hand_over asked=21 list=2 writer=3 from=2 into=1 why=2
+27 @1311 machine_busy boot=102 machine=2 jobs=1
+# the job ends, but the machine has not heard yet: another one may begin, so this 0 does not count
+28 @1312 machine_busy boot=102 machine=2
+29 @1313 machine_busy boot=102 machine=2 jobs=1 refuses=1
+30 @1314 list_seen list=2 state=1 writer=1 number=4 reason=1 by_itself=2 whole=1+2+3 voters=1+2+4 votes=1+2+4 known=31 place=7100
+= restarts 2:emptied
+31 @2000 machine_busy boot=102 machine=2 refuses=1
+32 @2000 restart_now asked=21 boot=102 machine=2 why=1
+33 @2010 machine_seen machine=2 state=2 boot=102 disk=12 heard_us=2005s
+34 @2010 copy_seen list=1 machine=2 state=4 disk=12
+35 @2010 copy_seen list=2 machine=2 state=4 disk=12
+36 @2010 list_seen list=1 state=1 writer=1 number=5 reason=1 by_itself=2 whole=1+3 voters=1+2+4 votes=1+4 known=31 place=9100
+37 @2010 list_seen list=2 state=1 writer=1 number=4 reason=1 by_itself=2 whole=1+3 voters=1+2+4 votes=1+4 known=31 place=7200
+38 @2065 machine_seen machine=2 state=3 boot=102 disk=12 heard_us=2005s
+39 @2100 clock.tick at_s=2100
+# away on purpose: no warning for 20 minutes
+= restarts 2:told
+= open none
+40 @2190 machine_seen machine=2 state=1 boot=202 disk=12 heard_us=2190s
+41 @2190 restart_done asked=21 boot_before=102 boot_after=202 machine=2 how=1
+42 @2190 empty_machine asked=21 boot=102 machine=2 sign=2 why=1
+43 @2193 copy_seen list=1 machine=2 state=1 disk=12 known=3 place=9200
+44 @2193 copy_seen list=2 machine=2 state=1 disk=12 known=3 place=7300
+45 @2194 list_seen list=1 state=1 writer=1 number=5 reason=1 by_itself=2 whole=1+2+3 voters=1+2+4 votes=1+2+4 known=31 place=9200
+46 @2194 list_seen list=2 state=1 writer=1 number=4 reason=1 by_itself=2 whole=1+2+3 voters=1+2+4 votes=1+2+4 known=31 place=7300
+= restarts none
+= open none
+47 @2795 clock.tick at_s=2795
+48 @2795 hand_over list=2 writer=4 from=1 into=2 why=1
+! way
+49 @2797 list_seen list=2 state=1 writer=2 number=5 reason=1 by_itself=2 whole=1+2+3 voters=1+2+4 votes=1+2+4 known=31 place=7400
+= list 2 writer 2 number 5 good 1+2+3
+## 4 a restart that waits too long, one taken back, and one that does not come back
+! start
+20 @100 restart_asked machine=3 boot=103 wish=1 why=1 latest_us=5000s
+# the mark is gone again: the update was withdrawn
+21 @200 restart_asked machine=3 boot=103 wish=2 why=1
+= restarts none
+22 @300 restart_asked machine=3 boot=103 wish=1 why=1 latest_us=5000s
+# a release holds the machine up to the latest time and does not go beyond it
+23 @301 hold_restart machine=3 boot=103 hold=1 sign=1 why=1 since_us=301s
+24 @4999 clock.tick at_s=4999
+= open none
+25 @5001 clock.tick at_s=5001
+26 @5001 warned what=8 machine=3 about=22 since_us=5000s
+27 @5001 empty_machine asked=22 boot=103 machine=3 sign=1
+28 @5002 machine_busy boot=103 machine=3 refuses=1
+29 @5002 restart_now asked=22 boot=103 machine=3 why=1
+30 @5002 over what=8 machine=3 about=22 since_us=5000s how=1
+31 @5010 machine_seen machine=3 state=2 boot=103 disk=13 heard_us=5005s
+32 @5010 copy_seen list=1 machine=3 state=4 disk=13
+33 @5010 copy_seen list=2 machine=3 state=4 disk=13
+34 @5065 machine_seen machine=3 state=3 boot=103 disk=13 heard_us=5005s
+= open none
+35 @6202 clock.tick at_s=6202
+36 @6202 warned what=9 machine=3 about=22 since_us=5002s
+37 @6202 warned what=1 machine=3 since_us=5005s
+38 @6202 empty_machine asked=22 boot=103 machine=3 sign=2 why=3
+= open machine_away:3 not_back:3,22
+39 @9000 machine_seen machine=3 state=1 boot=203 disk=13 heard_us=9000s
+40 @9000 restart_done asked=22 boot_before=103 boot_after=203 machine=3 how=1
+41 @9000 over what=9 machine=3 about=22 since_us=5002s how=1
+42 @9000 over what=1 machine=3 since_us=5005s how=1
+= open none
+= restarts none
+## 5 the writer and the witness are lost together, so nobody could write
+! start
+20 @2209 rt.writer number=6 machine=2
+21 @2209 rt.started starts=6
+22 @2210 machine_seen machine=1 state=1 boot=201 disk=11 heard_us=2210s
+23 @2210 list_seen list=1 state=1 writer=2 number=6 reason=1 by_itself=2 whole=1+2+3 voters=1+2+4 votes=1+2+4 known=31 place=9050 gap_from_us=1000s gap_because=4
+24 @2210 warned what=5 list=1 because=4 since_us=1000s
+25 @2210 over what=5 list=1 since_us=1000s until_us=2209s how=3
+26 @2210 list_seen list=2 state=1 writer=2 number=4 reason=1 by_itself=2 whole=1+2+3 voters=1+2+4 votes=1+2+4 known=31 place=7050 gap_from_us=1000s gap_because=4
+27 @2210 warned what=5 list=2 because=4 since_us=1000s
+28 @2210 over what=5 list=2 since_us=1000s until_us=2209s how=3
+= open none
+= list 1 writer 2 number 6 good 1+2+3
+## 6 a silent writer waits for a person, then a file is missing
+! start
+19 @10 list_seen list=2 state=1 writer=2 number=3 by_itself=1 voters=1+2+4 votes=1+2+4 known=9 place=7000
+20 @705 machine_seen machine=2 state=2 boot=102 disk=12 heard_us=700s
+21 @705 copy_seen list=1 machine=2 state=4 disk=12
+22 @705 copy_seen list=2 machine=2 state=4 disk=12
+23 @705 list_seen list=2 state=1 number=3 reason=3 by_itself=1 voters=1+2+4 votes=1+4 known=9 place=7100
+24 @760 machine_seen machine=2 state=3 boot=102 disk=12 heard_us=700s
+25 @760 warned what=1 machine=2 since_us=700s
+26 @761 list_seen list=2 state=1 number=3 reason=9 by_itself=1 voters=1+2+4 votes=1+4 known=9 place=7100
+27 @761 warned what=5 list=2 because=9 since_us=705s
+28 @770 clock.tick at_s=770
+29 @770 warned what=2 machine=2 since_us=705s
+= open machine_away:2 vote_missing:2 nobody_writes:2
+# a person says that machine 2 is off and machine 1 shall go on
+30 @1400 list_seen list=2 state=1 writer=1 number=4 reason=1 by_itself=1 whole=1+3 voters=1+2+4 votes=1+4 known=31 place=7100 gap_from_us=700s gap_because=9
+31 @1400 over what=5 list=2 since_us=705s how=1
+32 @1410 file_missing digest=d1 seq=88 cluster=1 list=2 writer=3 system=1 kind=4103 machine=1 state=1
+33 @1410 warned what=19 list=2 about=32 since_us=1410s
+# event 88 of system 3 is another event, and it names two files
+34 @1410 file_missing digest=d2 seq=88 cluster=1 list=2 writer=3 system=3 kind=4110 machine=1 state=1
+35 @1410 warned what=19 list=2 about=34 since_us=1410s
+36 @1410 file_missing digest=d3 seq=88 cluster=1 list=2 writer=3 system=3 kind=4110 machine=1 state=1
+37 @1410 warned what=19 list=2 about=36 since_us=1410s
+= open machine_away:2 vote_missing:2 file_missing:2,32 file_missing:2,34 file_missing:2,36
+# the first came out of the outside copy; the end of one ends no other
+38 @2000 file_missing digest=d1 seq=88 cluster=1 list=2 writer=3 system=1 kind=4103 machine=1 state=2
+39 @2000 over what=19 list=2 about=32 since_us=1410s how=1
+= open machine_away:2 vote_missing:2 file_missing:2,34 file_missing:2,36
+# a person moves the list to machine 3, which has both files. Its blobcopy tells nothing, because it misses nothing.
+# The program compares the open rows with its empty set, and says it
+! way
+40 @3000 list_seen list=2 state=1 writer=3 number=5 reason=1 by_itself=1 whole=1+3 voters=1+2+4 votes=1+4 known=31 place=7200
+! way
+41 @3005 file_missing digest=d2 seq=88 cluster=1 list=2 writer=3 system=3 kind=4110 machine=3 state=2
+42 @3005 over what=19 list=2 about=34 since_us=1410s how=1
+! way
+43 @3005 file_missing digest=d3 seq=88 cluster=1 list=2 writer=3 system=3 kind=4110 machine=3 state=2
+44 @3005 over what=19 list=2 about=36 since_us=1410s how=1
+= open machine_away:2 vote_missing:2
+## 7 a mail with an unknown end, an event that kills, and one that holds the list
+! start
+# the program of list 2 ended right after a mail (kind 4) had left
+! way
+20 @400 act_unknown seq=812 asked=33 cluster=1 list=2 writer=3 service=2 system=1 tries=1 kind=4 why=1 machine=2 sent_us=390s
+# the same number under another writer is another act
+! way
+21 @500 act_unknown seq=812 cluster=1 list=2 writer=2 service=2 system=1 tries=1 kind=3 why=2 machine=1 sent_us=100s
+! way
+22 @600 event_aside seq=1207 cluster=1 list=2 writer=3 system=1 kind=4100 deaths=2 machines=2 state=1
+# each start of the program had a number of its own
+! way
+23 @600 list_seen list=2 state=1 writer=2 number=6 reason=1 by_itself=2 whole=1+2+3 voters=1+2+4 votes=1+2+4 known=31 place=7200 asides=1
+# neither is a warning here: only a person can end them
+= open none
+# a new version of the program dies in the fold of an event that the old one took well
+30 @900 list_seen list=2 state=1 number=6 reason=7 by_itself=2 voters=1+2+4 votes=1+2+4 known=9 place=7300
+31 @900 warned what=5 list=2 because=7 since_us=900s
+32 @900 event_aside seq=1100 cluster=1 list=2 writer=3 system=1 kind=4099 deaths=2 machines=1+2 state=2
+= open nobody_writes:2
+# back to the version before
+33 @1000 list_seen list=2 state=1 writer=1 number=7 reason=1 by_itself=2 whole=1+2+3 voters=1+2+4 votes=1+2+4 known=31 place=7300 asides=1 gap_from_us=900s gap_because=7
+34 @1000 over what=5 list=2 since_us=900s how=1
+= open none
+## 8 the copies outside the house
+! set factory 7200 691200 2592000
+! set papers 7200 691200
+! set keys 7200 691200
+1 @0 rt.started starts=1
+2 @60 outside_seen set=keys outcome=3
+3 @60 outside_seen set=factory outcome=1 taken_us=50s bytes=1000000 oldest_us=50s
+4 @3660 outside_seen set=factory outcome=1 taken_us=3650s bytes=1001000 oldest_us=50s
+5 @7000 outside_seen set=factory outcome=1 taken_us=3650s bytes=1001000 oldest_us=50s restored_us=6900s equal=1
+# a start in between changes nothing for a set that never spoke
+6 @7100 rt.started starts=2
+7 @7201 clock.tick at_s=7201
+8 @7201 warned what=10 set=papers
+= open outside_late:papers
+# the try fails; the last good copy stays the newest one
+9 @7260 outside_seen set=factory outcome=2 taken_us=3650s bytes=1001000 oldest_us=50s restored_us=6900s equal=1
+10 @7260 warned what=11 set=factory since_us=7260s
+11 @10851 clock.tick at_s=10851
+12 @10851 warned what=10 set=factory since_us=3650s
+= open outside_late:factory outside_late:papers outside_failed:factory
+13 @10860 outside_seen set=factory outcome=1 taken_us=10855s bytes=800000 oldest_us=50s restored_us=6900s equal=1
+14 @10860 over what=10 set=factory since_us=3650s how=1
+15 @10860 over what=11 set=factory since_us=7260s how=1
+# it works again, but a fifth is missing
+16 @10860 warned what=14 set=factory since_us=10855s
+17 @14460 outside_seen set=factory outcome=1 taken_us=14455s bytes=1002000 oldest_us=50s restored_us=14000s equal=2
+18 @14460 over what=14 set=factory since_us=10855s how=1
+19 @14460 warned what=13 set=factory since_us=14000s
+20 @15000 outside_seen set=factory outcome=1 taken_us=14455s bytes=1002000 oldest_us=50s restored_us=14900s equal=1
+21 @15000 over what=13 set=factory since_us=14000s how=1
+= open outside_late:papers
+22 @690000 outside_seen set=factory outcome=1 taken_us=689990s bytes=1002500 oldest_us=50s restored_us=14900s equal=1
+23 @691201 clock.tick at_s=691201
+24 @691201 warned what=12 set=papers
+= open outside_late:papers restore_late:papers
+25 @696000 outside_seen set=factory outcome=1 taken_us=695990s bytes=1002500 oldest_us=436800s restored_us=695000s equal=1
+26 @696000 warned what=22 set=factory since_us=696000s
+27 @699600 outside_seen set=factory outcome=1 taken_us=699590s bytes=1002500 oldest_us=436900s restored_us=695000s equal=1
+= open outside_late:papers restore_late:papers history_short:factory
+# the clean-up is put right. Eight days without another loss end the warning
+28 @1390000 outside_seen set=factory outcome=1 taken_us=1389990s bytes=1002500 oldest_us=436900s restored_us=1385000s equal=1
+29 @1390800 clock.tick at_s=1390800
+30 @1390800 over what=22 set=factory since_us=696000s how=1
+= open outside_late:papers restore_late:papers
+## 9 a copy differs, and in the middle another reporter goes on
+! start
+! way
+20 @300 copy_seen list=2 machine=3 state=3 disk=13 known=3 place=7050 differs_at=7040 differs_system=2
+21 @300 warned what=6 list=2 machine=3 since_us=300s
+= open copy_differs:2,3
+# list 1 is handed to machine 2 by a person. The new reporter compares with the state and tells only what is new
+22 @310 rt.writer number=6 machine=2
+23 @310 rt.started starts=6
+24 @311 list_seen list=1 state=1 writer=2 number=6 reason=1 by_itself=2 whole=1+2+3 voters=1+2+4 votes=1+2+4 known=31 place=9200
+= open copy_differs:2,3
+25 @320 copy_seen list=2 machine=3 state=2 disk=13 known=3 behind_ms=320000
+26 @320 over what=6 list=2 machine=3 since_us=300s how=1
+27 @380 clock.tick at_s=380
+28 @380 warned what=7 list=2 machine=3 since_us=320s
+29 @500 copy_seen list=2 machine=3 state=1 disk=13 known=3 place=7400
+30 @500 over what=7 list=2 machine=3 since_us=320s how=1
+= open none
+## 10 a voter comes back with an empty disk, and only one copy is left meanwhile
+! start
+20 @605 machine_seen machine=3 state=2 boot=103 disk=13 heard_us=600s
+21 @605 copy_seen list=1 machine=3 state=4 disk=13
+22 @605 copy_seen list=2 machine=3 state=4 disk=13
+23 @660 machine_seen machine=3 state=3 boot=103 disk=13 heard_us=600s
+24 @660 warned what=1 machine=3 since_us=600s
+# machine 1 starts again with a new disk: a stranger with an old number
+25 @800 rt.writer number=6 machine=2
+26 @800 rt.started starts=6
+27 @801 machine_seen machine=1 state=1 boot=201 disk=21 heard_us=801s
+28 @801 copy_seen list=1 machine=1 state=2 disk=21 known=1
+29 @801 copy_seen list=2 machine=1 state=2 disk=21 known=1
+# the voters keep two in the set, so "whole" still names machine 1. Only machine 2 has a whole copy
+30 @801 list_seen list=1 state=1 writer=2 number=6 reason=6 by_itself=2 whole=1+2 voters=1+2+4 votes=2+4 forgot=1 known=31 place=9300 gap_from_us=740s gap_because=3
+31 @801 list_seen list=2 state=1 writer=2 number=3 reason=6 by_itself=2 whole=1+2 voters=1+2+4 votes=2+4 forgot=1 known=27 place=7300
+32 @861 clock.tick at_s=861
+33 @861 warned what=4 list=1 since_us=801s
+34 @861 warned what=4 list=2 since_us=801s
+35 @861 warned what=3 machine=1 since_us=801s
+36 @861 warned what=7 list=1 machine=1 since_us=801s
+37 @861 warned what=7 list=2 machine=1 since_us=801s
+= list 1 writer 2 number 6 good 2
+38 @900 copy_seen list=1 machine=1 state=1 disk=21 known=3 place=9400
+39 @900 over what=4 list=1 since_us=801s how=1
+40 @900 over what=7 list=1 machine=1 since_us=801s how=1
+41 @900 copy_seen list=2 machine=1 state=1 disk=21 known=3 place=7400
+42 @900 over what=4 list=2 since_us=801s how=1
+43 @900 over what=7 list=2 machine=1 since_us=801s how=1
+44 @910 list_seen list=1 state=1 writer=2 number=6 reason=1 by_itself=2 whole=1+2 voters=1+2+4 votes=1+2+4 known=27 place=9400
+45 @910 list_seen list=2 state=1 writer=2 number=3 reason=1 by_itself=2 whole=1+2 voters=1+2+4 votes=1+2+4 known=27 place=7400
+46 @910 over what=3 machine=1 since_us=801s how=1
+= open machine_away:3
+## 11 one machine and a witness, then a second machine joins
+! list 1 1
+1 @0 rt.started starts=1
+2 @1 machine_seen machine=1 state=1 boot=101 disk=11 heard_us=1s
+3 @1 machine_seen machine=4 state=1 heard_us=1s
+4 @1 copy_seen list=1 machine=1 state=1 disk=11 reason=1 known=1 place=100
+5 @1 list_seen list=1 state=1 writer=1 number=1 reason=1 by_itself=1 whole=1 known=31 place=100
+6 @2 files_seen set=sessions from=1 into=1 place=3 state=1
+7 @500 clock.tick at_s=500
+= open none
+# the settings name machine 2 for list 1, and the program starts again with them
+! list 1 1,2
+8 @1000 rt.started starts=2
+9 @1001 machine_seen machine=2 state=1 boot=102 disk=12 heard_us=1001s
+10 @1001 copy_seen list=1 machine=2 state=2 disk=12 known=1
+11 @1030 copy_seen list=1 machine=2 state=1 disk=12 known=3 place=400
+12 @1030 list_seen list=1 state=1 writer=1 number=2 reason=1 by_itself=1 whole=1+2 voters=1+2+4 votes=1+2+4 known=31 place=400
+13 @1060 clock.tick at_s=1060
+# the talks lie in one place since second 2; the start gave the new machine a minute
+14 @1060 warned what=15 set=sessions machine=1 since_us=2s
+15 @1100 files_seen set=sessions from=1 into=2 place=1 state=2 behind_bytes=70000000
+16 @1100 files_seen set=sessions from=1 into=1 place=4 state=4
+17 @1100 over what=15 set=sessions machine=1 since_us=2s how=1
+18 @1160 clock.tick at_s=1160
+19 @1160 warned what=16 set=sessions machine=1 about=2 since_us=1100s
+20 @1200 files_seen set=sessions from=1 into=2 place=1 state=1
+21 @1200 over what=16 set=sessions machine=1 about=2 since_us=1100s how=1
+# 140 files match, 128 have room
+22 @1300 files_seen set=sessions from=1 into=2 place=1 state=1 left_out=12
+23 @1300 warned what=18 set=sessions machine=1 since_us=1300s
+24 @1400 files_seen set=sessions from=1 into=2 place=1 state=1
+25 @1400 over what=18 set=sessions machine=1 since_us=1300s how=1
+= open none
+## 12 a dropped file waits for a machine, a way is lost, and there is no room for a machine
+! start
+20 @100 files_seen set=sessions from=1 into=3 place=1 state=1 drops=2
+21 @110 way_seen from_list=1 into_list=2 state=1 heard_us=110s
+22 @200 way_seen from_list=1 into_list=2 state=2 heard_us=140s
+23 @200 warned what=20 list=1 about=2 since_us=140s
+25 @300 way_seen from_list=1 into_list=2 state=1 heard_us=300s
+26 @300 over what=20 list=1 about=2 since_us=140s how=1
+# a day later the two files are still there: somebody wanted them gone
+27 @86500 clock.tick at_s=86500
+28 @86500 warned what=17 set=sessions machine=3 about=1 since_us=100s
+# machine 25 joins; the book has 24 rows (here the model takes the word of the story)
+29 @86600 clock.tick at_s=86600
+30 @86600 warned what=21 machine=25 since_us=86600s
+= open drop_waits:3,sessions,1 no_room:25
+31 @90000 files_seen set=sessions from=1 into=3 place=1 state=1
+32 @90000 over what=17 set=sessions machine=3 about=1 since_us=100s how=1
+33 @90100 clock.tick at_s=90100
+34 @90100 over what=21 machine=25 since_us=86600s how=2
+= open none
+## 13 an order that the machine did not hear in time, and two who want the same restart
+! start
+20 @100 restart_asked machine=3 boot=103 wish=1 why=1 latest_us=5000s
+21 @4000 clock.tick at_s=4000
+22 @4000 empty_machine asked=20 boot=103 machine=3 sign=1
+23 @4001 machine_busy boot=103 machine=3 refuses=1
+24 @4001 restart_now asked=20 boot=103 machine=3 why=1
+= orders 3
+25 @4006 machine_seen machine=3 state=2 boot=103 disk=13 heard_us=4001s
+26 @4006 copy_seen list=1 machine=3 state=4 disk=13
+27 @4006 copy_seen list=2 machine=3 state=4 disk=13
+28 @4061 machine_seen machine=3 state=3 boot=103 disk=13 heard_us=4001s
+29 @4601 clock.tick at_s=4601
+# ten minutes: nobody obeys this order any more
+= orders none
+= open none
+30 @5201 clock.tick at_s=5201
+31 @5201 warned what=9 machine=3 about=20 since_us=4001s
+32 @5201 warned what=1 machine=3 since_us=4001s
+33 @5201 empty_machine asked=20 boot=103 machine=3 sign=2 why=3
+= open machine_away:3 not_back:3,20
+# it is back and never restarted. The wish is open, late, and has no order
+34 @9000 machine_seen machine=3 state=1 boot=103 disk=13 heard_us=9000s
+35 @9000 over what=9 machine=3 about=20 since_us=4001s how=1
+36 @9000 over what=1 machine=3 since_us=4001s how=1
+37 @9000 warned what=8 machine=3 about=20 since_us=5000s because=4
+38 @9004 copy_seen list=1 machine=3 state=1 disk=13 known=3 place=9900
+! way
+39 @9004 copy_seen list=2 machine=3 state=1 disk=13 known=3 place=7900
+= orders none
+= open restart_late:3,20
+# a person wants it too, for a reason of her own
+40 @9100 restart_asked machine=3 boot=103 wish=1 why=2 person=7
+# the update is withdrawn. The reporter takes back its own wish and not hers
+41 @9200 restart_asked machine=3 boot=103 wish=2 why=1
+42 @9200 over what=8 machine=3 about=20 since_us=5000s how=1
+= restarts 3:waits
+= hinders 3 day
+= open none
+# a day after the try that failed
+43 @90400 clock.tick at_s=90400
+44 @90400 empty_machine asked=40 boot=103 machine=3 sign=1
+# another update comes meanwhile: one restart serves both wishes
+45 @90401 restart_asked machine=3 boot=103 wish=1 why=1
+46 @90402 machine_busy boot=103 machine=3 refuses=1
+47 @90402 restart_now asked=40 boot=103 machine=3 why=1
+# the lines for its silence after 5 s are left out
+48 @90500 machine_seen machine=3 state=1 boot=203 disk=13 heard_us=90500s
+49 @90500 restart_done asked=40 boot_before=103 boot_after=203 machine=3 how=1
+50 @90500 restart_done asked=45 boot_before=103 boot_after=203 machine=3 how=1
+51 @90500 empty_machine asked=40 boot=103 machine=3 sign=2 why=1
+= restarts none
+= open none
+## 14 a machine is well, and its program with list 2 is not
+! start
+20 @705 copy_seen list=2 machine=2 state=4 disk=12
+21 @705 list_seen list=2 state=1 number=3 reason=3 by_itself=2 voters=1+2+4 votes=1+4 known=9 place=7100
+22 @765 clock.tick at_s=765
+23 @765 warned what=2 machine=2 since_us=705s
+24 @765 warned what=7 list=2 machine=2 since_us=705s
+= open vote_missing:2 copy_late:2,2
+25 @825 clock.tick at_s=825
+26 @825 warned what=5 list=2 because=3 since_us=705s
+= open vote_missing:2 nobody_writes:2 copy_late:2,2
+# the witness is lost for a while: the same trouble with a reason that needs a hand
+27 @1000 list_seen list=2 state=1 number=3 reason=4 by_itself=2 voters=1+2+4 votes=1 known=9 place=7100
+28 @1000 over what=5 list=2 since_us=705s how=4
+29 @1000 warned what=5 list=2 because=4 since_us=705s
+30 @1020 list_seen list=2 state=1 number=3 reason=3 by_itself=2 voters=1+2+4 votes=1+4 known=9 place=7100
+31 @4300 list_seen list=2 state=1 writer=1 number=4 reason=1 by_itself=2 whole=1+3 voters=1+2+4 votes=1+4 known=31 place=7100 gap_from_us=700s gap_because=3
+32 @4300 over what=5 list=2 since_us=705s how=1
+33 @90000 clock.tick at_s=90000
+= open vote_missing:2 copy_late:2,2
+34 @90100 copy_seen list=2 machine=2 state=1 disk=12 known=3 place=9100
+35 @90100 over what=7 list=2 machine=2 since_us=705s how=1
+36 @90101 list_seen list=2 state=1 writer=1 number=4 reason=1 by_itself=2 whole=1+2+3 voters=1+2+4 votes=1+2+4 known=31 place=9100
+37 @90101 over what=2 machine=2 since_us=705s how=1
+= open none
+# nobody writes list 2 for five minutes. The reporter sees the new writer first, and that one tells the same gap a second later
+38 @90205 list_seen list=2 state=1 number=4 reason=3 by_itself=2 voters=1+2+4 votes=1+2+4 known=9 place=9200
+39 @90325 clock.tick at_s=90325
+40 @90325 warned what=5 list=2 because=3 since_us=90205s
+41 @90505 list_seen list=2 state=1 writer=2 number=5 by_itself=2 voters=1+2+4 votes=1+2+4 known=9 place=9200
+42 @90505 over what=5 list=2 since_us=90205s how=1
+! way
+43 @90506 list_seen list=2 state=1 writer=2 number=5 reason=1 by_itself=2 whole=1+2+3 voters=1+2+4 votes=1+2+4 known=31 place=9200 gap_from_us=90200s gap_because=3
+= open none
+## 15 while one machine restarts as planned, another one dies
+! start
+20 @1000 restart_asked machine=3 boot=103 wish=1 why=1
+21 @1010 clock.tick at_s=1010
+22 @1010 empty_machine asked=20 boot=103 machine=3 sign=1
+23 @1011 machine_busy boot=103 machine=3 refuses=1
+24 @1011 restart_now asked=20 boot=103 machine=3 why=1
+25 @1020 machine_seen machine=3 state=2 boot=103 disk=13 heard_us=1015s
+26 @1020 copy_seen list=1 machine=3 state=4 disk=13
+27 @1020 copy_seen list=2 machine=3 state=4 disk=13
+28 @1075 machine_seen machine=3 state=3 boot=103 disk=13 heard_us=1015s
+29 @1080 clock.tick at_s=1080
+# only the restarted machine is missing: excused
+= open none
+30 @1105 machine_seen machine=2 state=2 boot=102 disk=12 heard_us=1100s
+31 @1105 copy_seen list=1 machine=2 state=4 disk=12
+32 @1105 copy_seen list=2 machine=2 state=4 disk=12
+33 @1105 list_seen list=1 state=1 writer=1 number=5 reason=6 by_itself=2 whole=1+2 voters=1+2+4 votes=1+4 known=31 place=9200
+34 @1105 list_seen list=2 state=1 number=3 reason=3 by_itself=2 voters=1+2+4 votes=1+4 known=9 place=7200
+35 @1160 machine_seen machine=2 state=3 boot=102 disk=12 heard_us=1100s
+36 @1160 warned what=1 machine=2 since_us=1100s
+37 @1161 list_seen list=2 state=1 writer=1 number=4 reason=6 by_itself=2 whole=1+2 voters=1+2+4 votes=1+4 known=31 place=7200 gap_from_us=1100s gap_because=3
+# the excuse of machine 3 ended with the loss of machine 2: one copy is left, and it is said a minute later
+38 @1165 clock.tick at_s=1165
+39 @1165 warned what=4 list=1 since_us=1105s
+40 @1165 warned what=4 list=2 since_us=1105s
+41 @1165 warned what=2 machine=2 since_us=1105s
+= open machine_away:2 vote_missing:2 one_copy:1 one_copy:2
+42 @1200 machine_seen machine=3 state=1 boot=203 disk=13 heard_us=1200s
+43 @1200 restart_done asked=20 boot_before=103 boot_after=203 machine=3 how=1
+44 @1200 empty_machine asked=20 boot=103 machine=3 sign=2 why=1
+45 @1204 copy_seen list=1 machine=3 state=1 disk=13 known=3 place=9300
+46 @1204 over what=4 list=1 since_us=1105s how=1
+47 @1204 copy_seen list=2 machine=3 state=1 disk=13 known=3 place=7300
+48 @1204 over what=4 list=2 since_us=1105s how=1
+= open machine_away:2 vote_missing:2
+## 16 files that somebody wants gone, in places that keep no copy any more
+! start
+20 @100 files_seen set=sessions from=1 into=2 place=1 state=1
+21 @200 files_seen set=sessions from=1 into=3 place=1 state=1
+22 @200 files_seen set=sessions from=1 into=2 place=1 state=4
+! way
+23 @210 files_seen set=sessions from=2 into=3 place=1 state=1
+# two files of machine 1 and one of machine 2 are dropped. The earlier place has to answer too
+24 @1000 files_seen set=sessions from=1 into=2 place=1 state=4 drops=2
+25 @1000 files_seen set=sessions from=1 into=3 place=1 state=1 drops=2
+# machine 2 holds the original; machine 1 never had a copy of it and has not answered yet
+! way
+26 @1000 files_seen set=sessions from=2 into=2 place=4 state=4 drops=1
+! way
+27 @1000 files_seen set=sessions from=2 into=3 place=1 state=1 drops=1
+! way
+28 @1000 files_seen set=sessions from=2 into=1 place=1 state=4 drops=1
+! way
+29 @1001 files_seen set=sessions from=2 into=1 place=1 state=4
+30 @87400 clock.tick at_s=87400
+31 @87400 warned what=17 set=sessions machine=2 about=1 since_us=1000s
+32 @87400 warned what=17 set=sessions machine=3 about=1 since_us=1000s
+33 @87400 warned what=17 set=sessions machine=2 about=2 since_us=1000s
+34 @87400 warned what=17 set=sessions machine=3 about=2 since_us=1000s
+# machine 3 has deleted the files of machine 1 and not yet that of machine 2
+35 @90000 files_seen set=sessions from=1 into=3 place=1 state=1
+36 @90000 over what=17 set=sessions machine=3 about=1 since_us=1000s how=1
+= open drop_waits:2,sessions,1 drop_waits:2,sessions,2 drop_waits:3,sessions,2
+! way
+37 @90010 files_seen set=sessions from=2 into=3 place=1 state=1
+38 @90010 over what=17 set=sessions machine=3 about=2 since_us=1000s how=1
+39 @180000 files_seen set=sessions from=1 into=2 place=1 state=4
+40 @180000 over what=17 set=sessions machine=2 about=1 since_us=1000s how=1
+! way
+41 @180000 files_seen set=sessions from=2 into=2 place=4 state=4
+42 @180000 over what=17 set=sessions machine=2 about=2 since_us=1000s how=1
+= open none
+## 17 two machines; an order is taken back, one is ignored, one is obeyed
+! list 1 1,2
+1 @0 rt.started starts=1
+2 @1 machine_seen machine=1 state=1 boot=101 disk=11 heard_us=1s
+3 @1 machine_seen machine=2 state=1 boot=102 disk=12 heard_us=1s
+4 @1 machine_seen machine=4 state=1 heard_us=1s
+5 @2 copy_seen list=1 machine=1 state=1 disk=11 reason=1 known=3 place=100
+6 @2 copy_seen list=1 machine=2 state=1 disk=12 known=3 place=100
+7 @2 list_seen list=1 state=1 writer=1 number=1 reason=1 by_itself=2 whole=1+2 voters=1+2+4 votes=1+2+4 known=31 place=100
+20 @200 restart_asked machine=2 boot=102 wish=1 why=2 person=7
+21 @210 clock.tick at_s=210
+22 @210 empty_machine asked=20 boot=102 machine=2 sign=1
+23 @211 machine_busy boot=102 machine=2 refuses=1
+24 @211 restart_now asked=20 boot=102 machine=2 why=1
+= orders 2
+# she changes her mind before the machine has read it
+25 @212 restart_asked machine=2 boot=102 wish=2 why=2 person=7
+26 @212 empty_machine asked=20 boot=102 machine=2 sign=2 why=2
+= orders none
+= restarts none
+27 @300 restart_asked machine=2 boot=102 wish=1 why=1
+28 @400 clock.tick at_s=400
+29 @400 empty_machine asked=27 boot=102 machine=2 sign=1
+30 @401 machine_busy boot=102 machine=2 refuses=1
+31 @401 restart_now asked=27 boot=102 machine=2 why=1
+# 20 minutes later it is still there with the same start: given up, but it is not "not back"
+32 @1601 clock.tick at_s=1601
+33 @1601 empty_machine asked=27 boot=102 machine=2 sign=2 why=3
+= restarts 2:waits
+= open none
+34 @86800 clock.tick at_s=86800
+35 @86800 empty_machine asked=27 boot=102 machine=2 sign=1
+36 @86801 machine_busy boot=102 machine=2 refuses=1
+37 @86801 restart_now asked=27 boot=102 machine=2 why=1
+38 @86810 machine_seen machine=2 state=2 boot=102 disk=12 heard_us=86805s
+39 @86810 copy_seen list=1 machine=2 state=4 disk=12
+40 @86810 list_seen list=1 state=1 writer=1 number=1 reason=6 by_itself=2 whole=1+2 voters=1+2+4 votes=1+4 known=31 place=900
+41 @86865 machine_seen machine=2 state=3 boot=102 disk=12 heard_us=86805s
+42 @86990 clock.tick at_s=86990
+# one copy and two votes for three minutes, on purpose: only the restarted machine is missing
+= open none
+43 @87000 machine_seen machine=2 state=1 boot=202 disk=12 heard_us=87000s
+44 @87000 restart_done asked=27 boot_before=102 boot_after=202 machine=2 how=1
+45 @87000 empty_machine asked=27 boot=102 machine=2 sign=2 why=1
+46 @87004 copy_seen list=1 machine=2 state=1 disk=12 known=3 place=950
+47 @87005 list_seen list=1 state=1 writer=1 number=1 reason=1 by_itself=2 whole=1+2 voters=1+2+4 votes=1+2+4 known=31 place=950
+= open none
+= restarts none
+## 18 a list is taken out while much is wrong with it
+! start
+20 @300 way_seen from_list=2 into_list=1 state=1 heard_us=300s
+21 @400 way_seen from_list=2 into_list=1 state=2 heard_us=340s
+22 @400 warned what=20 list=2 about=1 since_us=340s
+! way
+23 @500 file_missing digest=d1 seq=88 cluster=1 list=2 writer=3 system=1 kind=4103 machine=2 state=1
+24 @500 warned what=19 list=2 about=23 since_us=500s
+! way
+25 @500 copy_seen list=2 machine=3 state=3 disk=13 known=3 place=7050 differs_at=7040 differs_system=2
+26 @500 warned what=6 list=2 machine=3 since_us=500s
+27 @705 list_seen list=2 state=1 writer=1 number=4 reason=1 by_itself=2 whole=1+2 voters=1+2+4 votes=1+4 known=31 place=7100
+28 @765 clock.tick at_s=765
+29 @765 warned what=2 machine=2 since_us=705s
+= open vote_missing:2 copy_differs:2,3 file_missing:2,23 way_lost:2,1
+30 @800 list_seen list=2 state=2 number=4
+31 @800 over what=2 machine=2 since_us=705s how=2
+32 @800 over what=6 list=2 machine=3 since_us=500s how=2
+33 @800 over what=19 list=2 about=23 since_us=500s how=2
+34 @800 over what=20 list=2 about=1 since_us=340s how=2
+# a copy that is told too late changes nothing
+35 @801 copy_seen list=2 machine=1 state=4 disk=11
+36 @900 clock.tick at_s=900
+= open none
+# list 2 has no copy at all, and it stops no restart
+37 @1000 restart_asked machine=3 boot=103 wish=1 why=1
+38 @1010 clock.tick at_s=1010
+39 @1010 empty_machine asked=37 boot=103 machine=3 sign=1
+= restarts 3:emptied
+## 19 talks without any copy
+! list 1 1
+! list 2 2,1
+1 @0 rt.started starts=1
+2 @1 machine_seen machine=1 state=1 boot=101 disk=11 heard_us=1s
+3 @1 machine_seen machine=2 state=1 boot=102 disk=12 heard_us=1s
+4 @2 files_seen set=sessions from=1 state=3 left_out=12
+5 @2 warned what=18 set=sessions machine=1 since_us=2s
+6 @62 clock.tick at_s=62
+7 @62 warned what=15 set=sessions machine=1 since_us=2s
+= open one_place:1,sessions files_left_out:1,sessions
+# the row without a place is gone with this one, and both warnings with it
+8 @1000 files_seen set=sessions from=1 into=2 place=1 state=1
+9 @1000 over what=15 set=sessions machine=1 since_us=2s how=1
+10 @1000 over what=18 set=sessions machine=1 since_us=2s how=1
+= open none
+11 @2000 files_seen set=sessions from=1 into=2 place=1 state=4
+12 @2000 files_seen set=sessions from=1 state=3
+# a start in between: the minute begins again, the trouble does not
+13 @2030 rt.started starts=2
+14 @2060 clock.tick at_s=2060
+= open none
+15 @2090 clock.tick at_s=2090
+16 @2090 warned what=15 set=sessions machine=1 since_us=2000s
+# machine 2 is taken out of the settings: there is no second place any more
+17 @3000 machine_seen machine=2 state=4 boot=102 disk=12 heard_us=2990s
+18 @3000 over what=15 set=sessions machine=1 since_us=2000s how=2
+19 @4000 files_seen set=sessions from=1 state=4
+= open none
+## 20 the only machine of a house is restarted
+! list 1 1
+1 @0 rt.started starts=1
+2 @1 machine_seen machine=1 state=1 boot=101 disk=11 heard_us=1s
+3 @1 copy_seen list=1 machine=1 state=1 disk=11 reason=1 known=1 place=100
+4 @1 list_seen list=1 state=1 writer=1 number=1 reason=1 by_itself=1 whole=1 known=31 place=100
+5 @100 restart_asked machine=1 boot=101 wish=1 why=1
+6 @200 clock.tick at_s=200
+7 @200 empty_machine asked=5 boot=101 machine=1 sign=1
+8 @201 machine_busy boot=101 machine=1 refuses=1
+9 @201 restart_now asked=5 boot=101 machine=1 why=1
+10 @400 rt.started starts=2
+11 @401 machine_seen machine=1 state=1 boot=201 disk=11 heard_us=401s
+12 @401 restart_done asked=5 boot_before=101 boot_after=201 machine=1 how=1
+13 @401 empty_machine asked=5 boot=101 machine=1 sign=2 why=1
+= restarts none
+= open none
+## 21 what the leader of another list knows comes over a way
+! start
+# only the program that leads list 2 sees that a copy fell behind
+! way
+20 @100 list_seen list=2 state=1 writer=2 number=3 reason=6 by_itself=2 whole=1+2 voters=1+2+4 votes=1+2+4 known=31 place=7100
+! way
+21 @100 copy_seen list=2 machine=3 state=2 disk=13 known=3 place=6000 behind_ms=900
+22 @160 clock.tick at_s=160
+23 @160 warned what=7 list=2 machine=3 since_us=100s
+# told again: nothing changes, and the trouble is not younger
+! way
+24 @300 copy_seen list=2 machine=3 state=2 disk=13 known=3 place=6000 behind_ms=900
+! way
+25 @400 act_unknown seq=5 asked=9 cluster=1 list=2 writer=3 system=1 tries=1 kind=4 why=1 machine=2 sent_us=390s project=3
+26 @500 list_seen list=2 state=1 writer=1 number=4 reason=1 by_itself=2 known=8 place=7150
+# the last word of the writer before comes late. It is old, and machine 1 stays the writer
+! way
+27 @501 list_seen list=2 state=1 writer=2 number=3 reason=1 by_itself=2 whole=1+2+3 voters=1+2+4 votes=1+2+4 known=31 place=7200
+= list 2 writer 1 number 4 good 1+2
+# machine 1 leads list 2 now and sees this itself
+28 @600 copy_seen list=2 machine=3 state=1 disk=13 known=3 place=7300
+29 @600 over what=7 list=2 machine=3 since_us=100s how=1
+= open none
+## 22 two persons want the same, and a machine is lost while another one is emptied
+! start
+20 @100 restart_asked machine=3 boot=103 wish=1 why=2 person=7
+21 @110 restart_asked machine=3 boot=103 wish=1 why=2 person=8
+22 @120 clock.tick at_s=120
+23 @120 empty_machine asked=20 boot=103 machine=3 sign=1
+# person 7 changes her mind; the wish of person 8 stays, and gets a try of its own a minute later
+24 @130 restart_asked machine=3 boot=103 wish=2 why=2 person=7
+25 @130 empty_machine asked=20 boot=103 machine=3 sign=2 why=2
+= restarts 3:waits
+= hinders 3 minute
+26 @190 clock.tick at_s=190
+27 @190 empty_machine asked=21 boot=103 machine=3 sign=1
+28 @191 machine_busy boot=103 machine=3 jobs=1 refuses=1
+# machine 2 gives no sign. Machine 3 is free now, but two must not be away at once
+29 @200 machine_seen machine=2 state=2 boot=102 disk=12 heard_us=195s
+30 @200 copy_seen list=1 machine=2 state=4 disk=12
+31 @200 copy_seen list=2 machine=2 state=4 disk=12
+32 @200 list_seen list=1 state=1 writer=1 number=5 reason=1 by_itself=2 whole=1+3 voters=1+2+4 votes=1+4 known=31 place=9100
+33 @200 list_seen list=2 state=1 number=3 reason=3 by_itself=2 voters=1+2+4 votes=1+4 known=9 place=7000
+34 @210 machine_busy boot=103 machine=3 refuses=1
+= hinders 3 away
+35 @230 machine_seen machine=2 state=1 boot=102 disk=12 heard_us=230s
+36 @231 copy_seen list=1 machine=2 state=1 disk=12 known=3 place=9100
+37 @231 list_seen list=2 state=1 writer=2 number=3 by_itself=2 voters=1+2+4 votes=1+2+4 known=9 place=7100
+! way
+38 @231 copy_seen list=2 machine=2 state=1 disk=12 reason=1 known=3 place=7100
+= hinders 3 vote
+# its vote in list 1 was the last thing that was missing
+39 @232 list_seen list=1 state=1 writer=1 number=5 reason=1 by_itself=2 whole=1+2+3 voters=1+2+4 votes=1+2+4 known=31 place=9100
+40 @232 restart_now asked=21 boot=103 machine=3 why=1
+= orders 3
+# person 8 takes her wish back a second too late: the machine is on its way down. The wish of the updates is served, by an order (`how` 1)
+41 @233 restart_asked machine=3 boot=103 wish=1 why=1
+42 @234 restart_asked machine=3 boot=103 wish=2 why=2 person=8
+43 @234 empty_machine asked=21 boot=103 machine=3 sign=2 why=2
+44 @300 machine_seen machine=3 state=1 boot=203 disk=13 heard_us=300s
+45 @300 restart_done asked=41 boot_before=103 boot_after=203 machine=3 how=1
+= restarts none
+## 23 a planned restart from which the machine does not return
+! list 1 1,2
+1 @0 rt.started starts=1
+2 @1 machine_seen machine=1 state=1 boot=101 disk=11 heard_us=1s
+3 @1 machine_seen machine=2 state=1 boot=102 disk=12 heard_us=1s
+4 @1 machine_seen machine=4 state=1 heard_us=1s
+5 @2 copy_seen list=1 machine=1 state=1 disk=11 reason=1 known=3 place=100
+6 @2 copy_seen list=1 machine=2 state=1 disk=12 known=3 place=100
+7 @2 list_seen list=1 state=1 writer=1 number=1 reason=1 by_itself=2 whole=1+2 voters=1+2+4 votes=1+2+4 known=31 place=100
+8 @3 files_seen set=sessions from=1 into=2 place=1 state=1
+20 @100 restart_asked machine=2 boot=102 wish=1 why=1
+21 @110 clock.tick at_s=110
+22 @110 empty_machine asked=20 boot=102 machine=2 sign=1
+23 @111 machine_busy boot=102 machine=2 refuses=1
+24 @111 restart_now asked=20 boot=102 machine=2 why=1
+25 @120 machine_seen machine=2 state=2 boot=102 disk=12 heard_us=115s
+26 @120 copy_seen list=1 machine=2 state=4 disk=12
+27 @120 list_seen list=1 state=1 writer=1 number=1 reason=6 by_itself=2 whole=1+2 voters=1+2+4 votes=1+4 known=31 place=200
+28 @121 files_seen set=sessions from=1 into=2 place=1 state=4
+29 @121 files_seen set=sessions from=1 into=1 place=3 state=1
+30 @175 machine_seen machine=2 state=3 boot=102 disk=12 heard_us=115s
+31 @1310 clock.tick at_s=1310
+= open none
+32 @1311 clock.tick at_s=1311
+33 @1311 warned what=9 machine=2 about=20 since_us=111s
+34 @1311 warned what=1 machine=2 since_us=115s
+35 @1311 empty_machine asked=20 boot=102 machine=2 sign=2 why=3
+36 @1371 clock.tick at_s=1371
+37 @1371 warned what=2 machine=2 since_us=120s
+38 @1371 warned what=4 list=1 since_us=120s
+39 @1371 warned what=15 set=sessions machine=1 since_us=121s
+= open machine_away:2 vote_missing:2 one_copy:1 not_back:2,20 one_place:1,sessions
