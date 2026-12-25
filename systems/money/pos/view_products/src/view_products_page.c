@@ -43,13 +43,24 @@ static uint8_t page_waiting(const items_menu *menu, uint32_t key) {
     return items_change_of(menu, key, &change) && change.state == POS_STATE_WAITING ? change.mask : 0;
 }
 
+static const char *page_sale(const items_menu *menu, const items_view *shown, bool in_till) {
+    bool sells = items_till_sells(menu, shown->key);
+    if (shown->sale == ITEMS_SALE_RETIRED && sells) return "To be taken off sale. The till still sells it";
+    if (shown->sale == ITEMS_SALE_ON && in_till && !sells) return "To be put on sale. The till does not sell it yet";
+    return shown->sale < sizeof page_sale_words / sizeof page_sale_words[0] ? page_sale_words[shown->sale] : NULL;
+}
+
+static bool page_left(const items_view *shown) {
+    return shown->sale == ITEMS_SALE_GONE || shown->sale == ITEMS_SALE_DELETED;
+}
+
 static void page_notes(rows *builder, const view_products_read *read, const items_view *shown, bool in_till) {
     uint8_t waiting = page_waiting(read->menu, shown->key);
-    if (shown->sale < sizeof page_sale_words / sizeof page_sale_words[0] && page_sale_words[shown->sale] != NULL) {
-        page_line(builder, VIEW_PRODUCTS_SHAPE_PAGE_NOTE, page_sale_words[shown->sale]);
-    }
-    if (!in_till || (waiting & (POS_FIELD_NAME | POS_FIELD_GROUP | POS_FIELD_SALES)) != 0) {
-        page_line(builder, VIEW_PRODUCTS_SHAPE_PAGE_NOTE, "Not in the till yet");
+    const char *sale = page_sale(read->menu, shown, in_till);
+    if (sale != NULL) page_line(builder, VIEW_PRODUCTS_SHAPE_PAGE_NOTE, sale);
+    if (!in_till) page_line(builder, VIEW_PRODUCTS_SHAPE_PAGE_NOTE, "Not in the till yet");
+    if (in_till && (waiting & (POS_FIELD_NAME | POS_FIELD_GROUP)) != 0) {
+        page_line(builder, VIEW_PRODUCTS_SHAPE_PAGE_NOTE, "Change not in the till yet");
     }
     if (read->owner && in_till && (waiting & POS_FIELD_PRICE) != 0) page_line(builder, VIEW_PRODUCTS_SHAPE_PAGE_WAIT, "New price waiting");
 }
@@ -66,6 +77,6 @@ void view_products_page_row(rows *builder, const view_products_read *read, uint3
     } else {
         view_products_put_user(builder, VIEW_PRODUCTS_PAGE_KEY_NAME, shown.name);
     }
-    if (in_till) rows_cents(builder, VIEW_PRODUCTS_PAGE_KEY_PRICE, cents);
+    if (in_till && !page_left(&shown)) rows_cents(builder, VIEW_PRODUCTS_PAGE_KEY_PRICE, cents);
     page_notes(builder, read, &shown, in_till);
 }

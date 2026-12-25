@@ -15,6 +15,28 @@ static char g_sbt_text[SBT_SHEET_BYTES + 1];
 static screenmerge_room g_sbt_room;
 static screenmerge_page g_sbt_page;
 
+typedef struct sbt_block {
+    const char *name;
+    uint16_t number;
+    uint8_t need;
+    bool self_titled;
+    bool quiet;
+    uint8_t reserved[3];
+} sbt_block;
+
+static const sbt_block sbt_blocks[] = {
+    {.name = "tonight", .number = 1, .need = SCREENBLOCK_BASIC},
+    {.name = "night_plan", .number = 2, .need = SCREENBLOCK_BASIC},
+    {.name = "my_shifts", .number = 3, .need = SCREENBLOCK_BASIC},
+    {.name = "coming", .number = 4, .need = SCREENBLOCK_BASIC},
+    {.name = "links", .number = 5, .need = SCREENBLOCK_BASIC},
+    {.name = "categories", .number = 21, .need = SCREENBLOCK_BASIC},
+    {.name = "products", .number = 22, .need = SCREENBLOCK_BASIC, .self_titled = true},
+    {.name = "product", .number = 23, .need = SCREENBLOCK_BASIC, .self_titled = true},
+    {.name = "till_changes", .number = 24, .need = SCREENBLOCK_OWNER, .quiet = true},
+};
+enum { SBT_BLOCKS = sizeof sbt_blocks / sizeof sbt_blocks[0] };
+
 static bool sbt_everybody(const void *person, const screenblock_need *need) {
     (void)person;
     return need != NULL;
@@ -66,7 +88,7 @@ static bool sbt_normal(const char *sheet) {
 }
 
 static void t_every_sheet_is_in_its_normal_form(ctest_t *test) {
-    CHECK_EQ_U64(test, screens_blocks.page_count, 5);
+    CHECK_EQ_U64(test, screens_blocks.page_count, 8);
     for (size_t index = 0; index < screens_blocks.page_count; index++) CHECK(test, sbt_normal(screens_blocks.pages[index].sheet));
 }
 
@@ -76,6 +98,9 @@ static void t_each_page_laid_alone_has_its_own_blocks_in_order(ctest_t *test) {
     CHECK_EQ_STR(test, sbt_blocks_of("night"), "night_plan");
     CHECK_EQ_STR(test, sbt_blocks_of("shifts"), "my_shifts");
     CHECK_EQ_STR(test, sbt_blocks_of("menu"), "links");
+    CHECK_EQ_STR(test, sbt_blocks_of("bar"), "categories till_changes");
+    CHECK_EQ_STR(test, sbt_blocks_of("group"), "products");
+    CHECK_EQ_STR(test, sbt_blocks_of("product"), "product");
 }
 
 static void t_a_page_of_its_own_shows_more_than_the_first_page(ctest_t *test) {
@@ -107,13 +132,23 @@ static bool sbt_title_of_a_page(const char *title) {
 }
 
 static void t_every_block_is_sound_and_has_no_page_s_title(ctest_t *test) {
-    CHECK_EQ_U64(test, screens_blocks.row_count, 5);
+    CHECK_EQ_U64(test, screens_blocks.row_count, SBT_BLOCKS);
     for (size_t index = 0; index < screens_blocks.row_count; index++) {
         const screenblock_row *row = &screens_blocks.rows[index];
         CHECK_EQ_I64(test, screenblock_words_check(row), SCREENBLOCK_SOUND);
         CHECK(test, !sbt_title_of_a_page(row->title));
-        CHECK(test, row->page_count > 0 && !row->quiet && row->need.kind == SCREENBLOCK_BASIC);
-        CHECK(test, !row->self_titled);
+        CHECK(test, row->page_count > 0);
+    }
+}
+
+static void t_who_sees_a_block_and_how_it_stands_is_the_approved_table(ctest_t *test) {
+    for (size_t index = 0; index < SBT_BLOCKS && index < screens_blocks.row_count; index++) {
+        const screenblock_row *row = &screens_blocks.rows[index];
+        CHECK_EQ_STR(test, row->name, sbt_blocks[index].name);
+        CHECK_EQ_U64(test, row->number, sbt_blocks[index].number);
+        CHECK_EQ_U64(test, row->since, index + 1);
+        CHECK_EQ_U64(test, row->need.kind, sbt_blocks[index].need);
+        CHECK(test, row->self_titled == sbt_blocks[index].self_titled && row->quiet == sbt_blocks[index].quiet);
     }
 }
 
@@ -138,5 +173,6 @@ CTEST_SUITE("screens_blocks", {"every_sheet_is_in_its_normal_form", t_every_shee
             {"only_the_page_with_tonight_begins_its_nights_after_it", t_only_the_page_with_tonight_begins_its_nights_after_it},
             {"no_page_has_more_than_twelve_blocks_and_twelve_reads", t_no_page_has_more_than_twelve_blocks_and_twelve_reads},
             {"every_block_is_sound_and_has_no_page_s_title", t_every_block_is_sound_and_has_no_page_s_title},
+            {"who_sees_a_block_and_how_it_stands_is_the_approved_table", t_who_sees_a_block_and_how_it_stands_is_the_approved_table},
             {"the_numbers_of_the_blocks_never_change", t_the_numbers_of_the_blocks_never_change},
             {"a_page_holds_what_the_renderer_holds", t_a_page_holds_what_the_renderer_holds})

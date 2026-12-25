@@ -2,6 +2,8 @@
 #define APPS_CLUB_FACE_TESTS_FACE_DAY_STAGE_H
 
 #include "lib/base/core/str.h"
+#include "systems/money/pos/items/items.h"
+#include "systems/trade/recipes/recipes_keep/recipes_keep.h"
 #include "systems/venue/shared/venue_calendar/venue_calendar.h"
 #include "systems/venue/shared/venue_calendar_content/venue_calendar_content.h"
 #include "systems/venue/shared/venue_people/venue_people.h"
@@ -22,6 +24,8 @@ typedef struct face_day_stage {
     venue_calendar_content content;
     venue_people_people people;
     shifts_roster roster;
+    const items_menu *menu;
+    const recipes_book *recipes;
     const char *without;
     const char *short_by_one;
     uint32_t strange;

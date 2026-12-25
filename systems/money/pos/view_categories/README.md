@@ -133,7 +133,8 @@ Left out on purpose (no column): stand name and number, tax group, unit, count o
 
 `view_categories_list_collect` fills the categories of a page straight from the state, all of them or the one of `group`;
 `_before` finds the place after the last row a reader has seen. `view_categories_page_table` holds number, link, name, how many
-products are on sale, and the note "Not in the till yet" for a category the till does not have or whose new name waits.
+products are on sale, and a note: "Not in the till yet" for a category the till
+does not have, "Change not in the till yet" for one whose new name waits.
 
 ## Fuzz and mutation check
 

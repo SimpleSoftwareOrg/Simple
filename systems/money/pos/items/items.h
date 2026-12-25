@@ -195,6 +195,7 @@ bool items_menu_read(const items_menu *menu);
 uint32_t items_key_of_pos_id(const items_menu *menu, uint32_t pos_id);
 bool items_item_view(const items_menu *menu, uint32_t key, items_view *out);
 bool items_till_price(const items_menu *menu, uint32_t key, int32_t *cents);
+bool items_till_sells(const items_menu *menu, uint32_t key);
 size_t items_list(const items_menu *menu, const items_query *query, uint32_t *keys, size_t cap);
 
 core_str_t items_group_name(const items_menu *menu, uint32_t group);

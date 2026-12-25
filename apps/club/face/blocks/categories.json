@@ -1,0 +1,30 @@
+{
+  "name": "categories",
+  "title": "The menu",
+  "says": "The groups of the menu, and how much of each is on sale.",
+  "family": "bar",
+  "need": ["basic"],
+  "pages": ["bar"],
+  "needs_place": "",
+  "self_titled": false,
+  "quiet": false,
+  "icon": "info",
+  "settings": [],
+  "sources": [{"name": "groups", "read": "pos.list_categories", "also": ["id"]}],
+  "weight": [15, 1856, 35],
+  "document": [
+    {"id": "root", "component": "Column", "children": ["calm", "groups"]},
+    {"id": "calm", "component": "Column", "children": {"path": "/groups/none", "componentId": "calm_words"}},
+    {"id": "calm_words", "component": "Text", "juiVerbatim": true, "text": {"@path": "text"}},
+    {"id": "groups", "component": "Column", "children": {"path": "/groups/rows", "componentId": "group"}},
+    {"id": "group", "component": "Button", "child": "group_line", "action": {"event": {"name": "_go", "context": {"to": {"@path": "open"}}}}},
+    {"id": "group_line", "component": "Row", "align": "center", "children": ["group_what", "group_go"]},
+    {"id": "group_what", "component": "Column", "weight": 1, "children": ["group_name", "group_facts", "notes"]},
+    {"id": "group_name", "component": "Text", "juiVerbatim": true, "text": {"@path": "name"}},
+    {"id": "group_facts", "component": "Text", "juiVerbatim": true, "variant": "caption",
+     "text": {"@call": "formatString", "args": {"value": "${on_sale} on sale"}}},
+    {"id": "notes", "component": "Column", "children": {"path": "notes", "componentId": "note"}},
+    {"id": "note", "component": "Text", "juiVerbatim": true, "variant": "caption", "text": {"@path": "words"}},
+    {"id": "group_go", "component": "Icon", "name": "arrowForward"}
+  ]
+}

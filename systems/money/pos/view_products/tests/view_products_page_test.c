@@ -112,22 +112,56 @@ static void vp_page_test_a_name_that_waits_stands_with_a_note(ctest_t *test) {
     named.key = vp_key_of(17);
     CHECK(test, vp_change(&named));
     CHECK_EQ_STR(test, vp_page_parts(named.key, false, "{\"id\":\"17\",\"open\":\"product:17\","
-                 "\"name\":\"New name\",\"price\":650,\"notes\":[{\"words\":\"Not in the till yet\"}],\"waits\":[]}"), "");
+                 "\"name\":\"New name\",\"price\":650,\"notes\":[{\"words\":\"Change not in the till yet\"}],\"waits\":[]}"), "");
     CHECK(test, vp_failed(2, 1, "Name is taken"));
     CHECK_EQ_STR(test, vp_page_parts(named.key, false, "{\"id\":\"17\",\"open\":\"product:17\","
                  "\"name\":\"Gin tonic\",\"price\":650,\"notes\":[],\"waits\":[]}"), "");
     CHECK(test, !vp_page_page_holds("taken"));
 }
 
+static void vp_page_test_a_category_that_waits_stands_with_a_note(ctest_t *test) {
+    vp_change_spec moved = {.change = 2, .rev = 1, .kind = POS_CHANGE_UPDATE, .mask = POS_FIELD_GROUP, .group = VP_HOT};
+    CHECK(test, vp_menu());
+    moved.key = vp_key_of(17);
+    CHECK(test, vp_change(&moved));
+    CHECK_EQ_STR(test, vp_page_parts(moved.key, false, "{\"id\":\"17\",\"open\":\"product:17\","
+                 "\"name\":\"Gin tonic\",\"price\":650,\"notes\":[{\"words\":\"Change not in the till yet\"}],\"waits\":[]}"), "");
+}
+
 static void vp_page_test_what_is_off_sale_says_so(ctest_t *test) {
     pos_put_item deleted = vp_put_of(70, 300, VP_SPECIALS);
     deleted.status = POS_STATUS_DELETED;
-    CHECK(test, vp_menu() && vp_put(&deleted, "Old punch") && vp_retire(3, 17, 1));
-    CHECK_EQ_STR(test, vp_page_parts(vp_key_of(17), false, "{\"id\":\"17\",\"open\":\"product:17\","
-                 "\"name\":\"Gin tonic\",\"price\":650,\"notes\":[{\"words\":\"Not on sale now\"},{\"words\":\"Not in the till yet\"}],\"waits\":[]}"), "");
+    CHECK(test, vp_menu() && vp_put(&deleted, "Old punch"));
     CHECK_EQ_STR(test, vp_page_parts(vp_key_of(70), false, "{\"id\":\"70\",\"open\":\"product:70\","
-                 "\"name\":\"Old punch\",\"price\":300,\"notes\":[{\"words\":\"Deleted at the till\"}],\"waits\":[]}"), "");
+                 "\"name\":\"Old punch\",\"notes\":[{\"words\":\"Deleted at the till\"}],\"waits\":[]}"), "");
     CHECK_EQ_STR(test, vp_page_page_says(999, false), "");
+}
+
+static bool vp_page_list_holds(const char *open) {
+    view_products_read read = vp_page_make(0, 0, 0, 40);
+    uint32_t bytes = 0;
+    if (!view_products_list_collect(&read, vp_page_place, sizeof vp_page_place, &bytes) || bytes == 0u) return false;
+    return view_products_kit_bytes_hold(vp_page_place, bytes, open, strlen(open));
+}
+
+static void vp_page_test_a_stop_that_waits_says_the_till_still_sells_it(ctest_t *test) {
+    CHECK(test, vp_menu() && vp_page_list_holds("product:17") && vp_retire(3, 17, 1));
+    CHECK(test, !vp_page_list_holds("product:17"));
+    CHECK_EQ_STR(test, vp_page_parts(vp_key_of(17), false, "{\"id\":\"17\",\"open\":\"product:17\",\"name\":\"Gin tonic\",\"price\":650,"
+                 "\"notes\":[{\"words\":\"To be taken off sale. The till still sells it\"}],\"waits\":[]}"), "");
+    CHECK(test, vp_applied(3, vp_key_of(17), 17) && !vp_page_list_holds("product:17"));
+    CHECK_EQ_STR(test, vp_page_parts(vp_key_of(17), false, "{\"id\":\"17\",\"open\":\"product:17\",\"name\":\"Gin tonic\",\"price\":650,"
+                 "\"notes\":[{\"words\":\"Not on sale now\"}],\"waits\":[]}"), "");
+}
+
+static void vp_page_test_a_return_that_waits_says_the_till_does_not_sell_it(ctest_t *test) {
+    CHECK(test, vp_menu() && vp_retire(3, 17, 1) && vp_applied(3, vp_key_of(17), 17) && vp_retire(4, 17, 0));
+    CHECK(test, vp_page_list_holds("product:17"));
+    CHECK_EQ_STR(test, vp_page_parts(vp_key_of(17), false, "{\"id\":\"17\",\"open\":\"product:17\",\"name\":\"Gin tonic\",\"price\":650,"
+                 "\"notes\":[{\"words\":\"To be put on sale. The till does not sell it yet\"}],\"waits\":[]}"), "");
+    CHECK(test, vp_applied(4, vp_key_of(17), 17));
+    CHECK_EQ_STR(test, vp_page_parts(vp_key_of(17), false, "{\"id\":\"17\",\"open\":\"product:17\",\"name\":\"Gin tonic\",\"price\":650,"
+                 "\"notes\":[],\"waits\":[]}"), "");
 }
 
 static bool vp_page_two_changes(void) {
@@ -147,6 +181,9 @@ static void vp_page_test_only_an_owner_reads_the_changes(ctest_t *test) {
 }
 
 CTEST_SUITE("view_products_page",
+            {"a_category_that_waits_stands_with_a_note", vp_page_test_a_category_that_waits_stands_with_a_note},
+            {"a_stop_that_waits_says_the_till_still_sells_it", vp_page_test_a_stop_that_waits_says_the_till_still_sells_it},
+            {"a_return_that_waits_says_the_till_does_not_sell_it", vp_page_test_a_return_that_waits_says_the_till_does_not_sell_it},
             {"a_price_that_waits_is_told_to_owners_only", vp_page_test_a_price_that_waits_is_told_to_owners_only},
             {"the_list_of_staff_stays_when_a_price_waits", vp_page_test_the_list_of_staff_stays_when_a_price_waits},
             {"what_the_till_lacks_has_no_price", vp_page_test_what_the_till_lacks_has_no_price},

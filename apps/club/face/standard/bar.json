@@ -1,0 +1,8 @@
+{
+  "name": "bar",
+  "title": "Bar",
+  "family": "bar",
+  "need": ["basic"],
+  "most": 12,
+  "sheet": ["order categories till_changes"]
+}

@@ -24,7 +24,7 @@
 #include "systems/front/system/front_needs_sync.h"
 #include "systems/venue/people/catalog/people_areas.h"
 
-enum { FRONT_NEED_FAMILIES = 22, FRONT_NEED_ARGUMENTS = 12, FRONT_NEED_VIEWER = 1 };
+enum { FRONT_NEED_FAMILIES = 22, FRONT_NEED_ARGUMENTS = 16, FRONT_NEED_VIEWER = 1 };
 
 static const may_need *const front_need_parts[FRONT_NEED_FAMILIES] = {
     front_needs_calendar,
@@ -139,15 +139,21 @@ static const may_argument_row front_need_arguments[FRONT_NEED_ARGUMENTS] = {
     {.action = "calendar.night", .argument = "night"},
     {.action = "shifts.mine", .argument = "night"},
     {.action = "shifts.mine", .argument = "days"},
+    {.action = "pos.list_categories", .argument = "group"},
+    {.action = "pos.list_products", .argument = "category"},
+    {.action = "pos.product", .argument = "product"},
+    {.action = "recipes.get", .argument = "product"},
 };
 
-const char *const front_page_reads[FRONT_PAGE_READS] = {"calendar.night"};
+const char *const front_page_reads[FRONT_PAGE_READS] = {"calendar.night", "pos.product"};
 
 const front_page_argument front_page_arguments[FRONT_PAGE_ARGUMENTS] = {
     {"calendar.upcoming", "later"},
     {"calendar.night", "night"},
     {"shifts.mine", "night"},
     {"shifts.mine", "days"},
+    {"pos.list_categories", "group"},
+    {"pos.product", "product"},
 };
 
 static const char *const front_need_viewer[FRONT_NEED_VIEWER] = {"calendar.upcoming"};

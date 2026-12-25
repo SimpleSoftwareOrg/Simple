@@ -8,6 +8,8 @@
 #include "lib/base/core/str.h"
 #include "lib/fmt/jdom/jdom.h"
 #include "lib/view/face/face.h"
+#include "systems/money/pos/view_categories/view_categories.h"
+#include "systems/money/pos/view_products/view_products.h"
 #include "systems/venue/calendar/calendar_view/calendar_view.h"
 #include "systems/venue/staff/view_shifts/view_shifts.h"
 
@@ -15,6 +17,8 @@ typedef struct face_day_scratch {
     calendar_view_scratch calendar;
     view_shifts_scratch shifts;
     view_shifts_overlaps overlaps;
+    view_categories_scratch categories;
+    view_products_scratch products;
 } face_day_scratch;
 
 typedef struct face_day_from {
@@ -31,7 +35,8 @@ typedef struct face_day_ask {
     uint32_t person;
     uint32_t rows;
     bool tonight_drawn;
-    uint8_t reserved[7];
+    bool owner;
+    uint8_t reserved[6];
 } face_day_ask;
 
 typedef struct face_day_answer {
