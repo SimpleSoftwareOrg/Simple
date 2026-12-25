@@ -47,11 +47,14 @@ void approval_words_put_nowhere_note(posting_view_buf *buf, const approval_words
 
 static void put_set(posting_view_buf *buf, uint8_t channel, uint16_t route_id) {
     put_missing(buf, channel, route_id);
-    posting_view_buf_cstr(buf, " action=route_ids_set route_id=");
+    posting_view_buf_part(buf, POSTING_PART_ACTION, " action=");
+    posting_view_buf_cstr(buf, "route_ids_set");
+    posting_view_buf_part(buf, POSTING_PART_OTHER, " route_id=");
     posting_view_buf_u64(buf, route_id);
-    posting_view_buf_cstr(buf, " channel=");
+    posting_view_buf_part(buf, POSTING_PART_CHANNEL, " channel=");
     posting_view_buf_u64(buf, channel);
-    posting_view_buf_cstr(buf, " do=set it with route_ids_set, route_id ");
+    posting_view_buf_part(buf, POSTING_PART_DO, " do=");
+    posting_view_buf_cstr(buf, "set it with route_ids_set, route_id ");
     posting_view_buf_u64(buf, route_id);
     posting_view_buf_cstr(buf, " and channel ");
     posting_view_buf_u64(buf, channel);

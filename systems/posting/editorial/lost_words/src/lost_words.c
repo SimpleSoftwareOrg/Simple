@@ -52,10 +52,15 @@ lost_words_step lost_words_settle(const posting_content_state *content, const ui
 }
 
 void lost_words_put_action(posting_view_buf *buf, const lost_words_step *step, const uint8_t post_id[EDITORIAL_ID_BYTES]) {
-    posting_view_buf_cstr(buf, " action=");
+    posting_view_buf_part(buf, POSTING_PART_ACTION, " action=");
     posting_view_buf_cstr(buf, step->action);
-    if (step->pub_id != NULL) posting_view_buf_id(buf, " pub_id=", step->pub_id);
-    else posting_view_buf_id(buf, " post_id=", post_id);
+    if (step->pub_id != NULL) {
+        posting_view_buf_part(buf, POSTING_PART_PUB, " pub_id=");
+        posting_view_buf_hex(buf, step->pub_id, EDITORIAL_ID_BYTES);
+    } else {
+        posting_view_buf_part(buf, POSTING_PART_OTHER, " post_id=");
+        posting_view_buf_hex(buf, post_id, EDITORIAL_ID_BYTES);
+    }
 }
 
 static const lost_words_step STEPS[POST_MOVES_STEPS] = {

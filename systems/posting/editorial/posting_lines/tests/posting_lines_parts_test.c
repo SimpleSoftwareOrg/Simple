@@ -1,0 +1,126 @@
+#include <stdint.h>
+#include <string.h>
+
+#include "ctest/ctest.h"
+#include "systems/posting/editorial/posting_lines/posting_lines.h"
+
+static char posting_lines_parts_room[256];
+static char posting_lines_parts_plain[256];
+
+static void posting_lines_parts_check(ctest_t *test, const posting_view_buf *buf, posting_part part, const char *expected) {
+    core_str_t got = posting_view_buf_part_of(buf, part);
+    size_t want_len = strlen(expected);
+    CHECK_EQ_U64(test, got.len, want_len);
+    if (want_len == 0u) return;
+    CHECK(test, got.ptr != NULL && memcmp(got.ptr, expected, want_len) == 0);
+}
+
+static void t_posting_lines_parts_in_order_and_closed(ctest_t *test) {
+    posting_parts parts = {0};
+    posting_view_buf buf = {.data = posting_lines_parts_room, .cap = sizeof posting_lines_parts_room - 1u, .parts = &parts};
+    uint8_t pub_id[EDITORIAL_ID_BYTES] = {0x30u};
+    posting_view_buf_part_cstr(&buf, POSTING_PART_OTHER, " rev=", "2");
+    posting_view_buf_part_cstr(&buf, POSTING_PART_REASON, " reason=", "late");
+    posting_view_buf_part_cstr(&buf, POSTING_PART_ACTION, " action=", "resolve");
+    posting_view_buf_part_id(&buf, POSTING_PART_PUB, " pub_id=", pub_id);
+    posting_view_buf_part_cstr(&buf, POSTING_PART_DO, " do=", "check it");
+    posting_view_buf_part_cstr(&buf, POSTING_PART_PROPOSED, " proposed=", "2027-01-20 09:00");
+    posting_view_buf_part_cstr(&buf, POSTING_PART_CHANNEL, " channel=", "news");
+    posting_view_buf_part_end(&buf);
+    posting_lines_parts_room[buf.used] = '\0';
+    CHECK_EQ_U64(test, parts.twice, 0u);
+    CHECK_EQ_U64(test, parts.open, POSTING_PART_NONE);
+    posting_lines_parts_check(test, &buf, POSTING_PART_OTHER, "2");
+    posting_lines_parts_check(test, &buf, POSTING_PART_REASON, "late");
+    posting_lines_parts_check(test, &buf, POSTING_PART_ACTION, "resolve");
+    posting_lines_parts_check(test, &buf, POSTING_PART_PUB, "30000000000000000000000000000000");
+    posting_lines_parts_check(test, &buf, POSTING_PART_DO, "check it");
+    posting_lines_parts_check(test, &buf, POSTING_PART_PROPOSED, "2027-01-20 09:00");
+    posting_lines_parts_check(test, &buf, POSTING_PART_CHANNEL, "news");
+}
+
+static void t_posting_lines_parts_empty_and_twice(ctest_t *test) {
+    posting_parts parts = {0};
+    posting_view_buf buf = {.data = posting_lines_parts_room, .cap = sizeof posting_lines_parts_room - 1u, .parts = &parts};
+    posting_view_buf_part(&buf, POSTING_PART_REASON, " reason=");
+    posting_view_buf_part_cstr(&buf, POSTING_PART_ACTION, " action=", "first");
+    posting_view_buf_part_cstr(&buf, POSTING_PART_ACTION, " action=", "second");
+    posting_view_buf_part_cstr(&buf, POSTING_PART_OTHER, " rev=", "1");
+    posting_view_buf_part_cstr(&buf, POSTING_PART_OTHER, " ts=", "9");
+    posting_view_buf_part_end(&buf);
+    posting_lines_parts_check(test, &buf, POSTING_PART_REASON, "");
+    posting_lines_parts_check(test, &buf, POSTING_PART_ACTION, "first");
+    posting_lines_parts_check(test, &buf, POSTING_PART_OTHER, "1");
+    CHECK_EQ_U64(test, parts.twice, (uint64_t)(1u << POSTING_PART_ACTION));
+    CHECK(test, (parts.twice & (1u << POSTING_PART_OTHER)) == 0u);
+    CHECK_EQ_STR(test, posting_lines_parts_room, " reason= action=first action=second rev=1 ts=9");
+}
+
+static void t_posting_lines_parts_null_and_unknown(ctest_t *test) {
+    posting_parts parts = {0};
+    posting_view_buf with_parts = {.data = posting_lines_parts_room, .cap = sizeof posting_lines_parts_room - 1u, .parts = &parts};
+    posting_view_buf no_parts = {.data = posting_lines_parts_plain, .cap = sizeof posting_lines_parts_plain - 1u, .parts = NULL};
+    posting_view_buf_part(NULL, POSTING_PART_REASON, " reason=");
+    posting_view_buf_part_end(NULL);
+    CHECK_EQ_U64(test, posting_view_buf_part_of(NULL, POSTING_PART_REASON).len, 0u);
+    CHECK_EQ_U64(test, posting_view_buf_part_of(&no_parts, POSTING_PART_REASON).len, 0u);
+    posting_view_buf_part_cstr(&with_parts, POSTING_PART_REASON, " reason=", "ok");
+    posting_view_buf_part_cstr(&with_parts, POSTING_PART_NONE, " bad=", "x");
+    posting_view_buf_part_cstr(&with_parts, POSTING_PARTS, " over=", "y");
+    posting_view_buf_part_cstr(&no_parts, POSTING_PART_REASON, " reason=", "ok");
+    posting_view_buf_cstr(&no_parts, " bad=x over=y");
+    posting_lines_parts_room[with_parts.used] = '\0';
+    posting_lines_parts_plain[no_parts.used] = '\0';
+    CHECK_EQ_STR(test, posting_lines_parts_room, posting_lines_parts_plain);
+    posting_lines_parts_check(test, &with_parts, POSTING_PART_REASON, "ok");
+    CHECK_EQ_U64(test, posting_view_buf_part_of(&with_parts, POSTING_PART_NONE).len, 0u);
+    CHECK_EQ_U64(test, posting_view_buf_part_of(&with_parts, POSTING_PARTS).len, 0u);
+    CHECK_EQ_U64(test, posting_view_buf_part_of(&with_parts, POSTING_PART_PROPOSED).len, 0u);
+}
+
+static void t_posting_lines_parts_exact_fit_and_overflow(ctest_t *test) {
+    posting_parts exact_parts = {0};
+    posting_view_buf exact = {.data = posting_lines_parts_room, .cap = 22u, .parts = &exact_parts};
+    posting_parts over_parts = {0};
+    posting_view_buf over = {.data = posting_lines_parts_plain, .cap = 21u, .parts = &over_parts};
+    posting_parts label_parts = {0};
+    posting_view_buf label_over = {.data = posting_lines_parts_plain, .cap = 17u, .parts = &label_parts};
+    posting_view_buf_part_cstr(&exact, POSTING_PART_ACTION, " action=", "ok");
+    posting_view_buf_part_cstr(&exact, POSTING_PART_REASON, " reason=", "four");
+    CHECK(test, !exact.overflow);
+    CHECK_EQ_U64(test, exact.used, 22u);
+    posting_lines_parts_check(test, &exact, POSTING_PART_ACTION, "ok");
+    posting_lines_parts_check(test, &exact, POSTING_PART_REASON, "four");
+    posting_view_buf_part_cstr(&over, POSTING_PART_ACTION, " action=", "ok");
+    posting_view_buf_part_cstr(&over, POSTING_PART_REASON, " reason=", "four");
+    CHECK(test, over.overflow);
+    CHECK_EQ_U64(test, posting_view_buf_part_of(&over, POSTING_PART_ACTION).len, 0u);
+    CHECK_EQ_U64(test, posting_view_buf_part_of(&over, POSTING_PART_REASON).len, 0u);
+    posting_view_buf_part_cstr(&label_over, POSTING_PART_ACTION, " action=", "ok");
+    posting_view_buf_part_cstr(&label_over, POSTING_PART_REASON, " reason=", "four");
+    CHECK(test, label_over.overflow);
+    CHECK_EQ_U64(test, posting_view_buf_part_of(&label_over, POSTING_PART_ACTION).len, 0u);
+    CHECK_EQ_U64(test, posting_view_buf_part_of(&label_over, POSTING_PART_REASON).len, 0u);
+}
+
+static void t_posting_lines_parts_open_and_rewind(ctest_t *test) {
+    posting_parts parts = {0};
+    posting_view_buf buf = {.data = posting_lines_parts_room, .cap = sizeof posting_lines_parts_room - 1u, .parts = &parts};
+    size_t mark;
+    posting_view_buf_part_cstr(&buf, POSTING_PART_REASON, " reason=", "keep");
+    mark = buf.used;
+    posting_view_buf_part_cstr(&buf, POSTING_PART_ACTION, " action=", "drop");
+    posting_lines_parts_check(test, &buf, POSTING_PART_ACTION, "drop");
+    buf.used = mark;
+    posting_lines_parts_check(test, &buf, POSTING_PART_REASON, "keep");
+    CHECK_EQ_U64(test, posting_view_buf_part_of(&buf, POSTING_PART_ACTION).len, 0u);
+    buf.used = 4u;
+    CHECK_EQ_U64(test, posting_view_buf_part_of(&buf, POSTING_PART_REASON).len, 0u);
+}
+
+CTEST_SUITE("posting_lines_parts",
+            {"in_order_and_closed", t_posting_lines_parts_in_order_and_closed},
+            {"empty_and_twice", t_posting_lines_parts_empty_and_twice},
+            {"null_and_unknown", t_posting_lines_parts_null_and_unknown},
+            {"exact_fit_and_overflow", t_posting_lines_parts_exact_fit_and_overflow},
+            {"open_and_rewind", t_posting_lines_parts_open_and_rewind})

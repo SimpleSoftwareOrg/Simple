@@ -234,3 +234,29 @@ c_test(
     srcs = ["tests/posting_view_plan_test.c"],
     deps = [":posting_view", "//systems/posting/editorial/schedule:choice_bench"],
 )
+
+c_library(
+    name = "waiting_kit",
+    srcs = ["tests/posting_view_waiting_kit.c"],
+    headers = ["tests/posting_view_waiting_kit.h"],
+    deps = [
+        "//systems/posting/editorial/alert_book:alert_book",
+        "//systems/posting/shared/posting_approval:posting_approval",
+        "//systems/posting/shared/posting_channel_mode:posting_channel_mode",
+        "//systems/posting/shared/posting_content:kit",
+    ],
+    exported_deps = [":bench"],
+    visibility = ["PUBLIC"],
+)
+
+c_test(
+    name = "posting_view_waiting_golden_test",
+    srcs = ["tests/posting_view_waiting_golden_test.c"],
+    deps = [":waiting_kit"],
+)
+
+c_test(
+    name = "posting_view_waiting_parts_test",
+    srcs = ["tests/posting_view_waiting_parts_test.c"],
+    deps = [":waiting_kit"],
+)

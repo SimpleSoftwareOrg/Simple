@@ -34,10 +34,3 @@ const char *posting_view_no_step(const posting_view_facts *facts, const posts_en
     unsent = posting_facts_unclear_words(facts, entry->post_id);
     return unsent != NULL ? unsent : missed_words_over(phase);
 }
-
-void posting_view_put_no_step(posting_view_buf *buf, const char *label, const char *note, const char *end) {
-    if (note == NULL) return;
-    posting_view_buf_cstr(buf, label);
-    posting_view_buf_cstr(buf, note);
-    posting_view_buf_cstr(buf, end);
-}

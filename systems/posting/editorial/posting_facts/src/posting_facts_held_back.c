@@ -97,18 +97,17 @@ static void put_held_do(posting_view_buf *buf, const posting_view_facts *facts, 
     const lost_words_step step = posting_facts_held_step(facts, entry);
     if (put_route_step(buf, facts, entry)) return;
     lost_words_put_action(buf, &step, entry->post_id);
-    posting_view_buf_cstr(buf, " do=");
+    posting_view_buf_part(buf, POSTING_PART_DO, " do=");
     posting_view_buf_cstr(buf, step.todo);
 }
 
 void posting_facts_put_held_back(posting_view_buf *buf, const posting_view_facts *facts, const posts_entry *entry) {
     const held_words_step held = held_words_step_of(row_of(facts, entry));
     if (held.action == NULL) return;
-    posting_view_buf_cstr(buf, " reason=");
-    posting_view_buf_cstr(buf, held.reason);
+    posting_view_buf_part_cstr(buf, POSTING_PART_REASON, " reason=", held.reason);
     put_held_do(buf, facts, entry);
     posting_names_append_tail(buf, facts, entry, " channel_name=");
-    posting_view_buf_raw(buf, "\n", 1u);
+    posting_lines_put_row_end(buf);
 }
 
 bool posting_facts_put_held_action(posting_view_buf *buf, const posting_view_facts *facts, const posting_alert_record *record) {
@@ -116,7 +115,7 @@ bool posting_facts_put_held_action(posting_view_buf *buf, const posting_view_fac
     const lost_words_step step = entry == NULL ? (lost_words_step){0} : posting_facts_held_step(facts, entry);
     if (step.action == NULL) return false;
     lost_words_put_action(buf, &step, record->post_id);
-    posting_view_buf_cstr(buf, " do=");
+    posting_view_buf_part(buf, POSTING_PART_DO, " do=");
     posting_view_buf_cstr(buf, step.todo);
     return true;
 }
