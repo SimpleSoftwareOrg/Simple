@@ -141,10 +141,8 @@ static const char face_block_links_document[] =
 const screenblock_drawn face_blocks_1[FACE_BLOCKS_1] = {
     {.name = "tonight", .document = face_block_tonight_document, .sources = face_block_tonight_sources, .join = face_join_tonight, .joined = &night_table,
      .number = 1, .source_count = 3},
-    {.name = "night_plan", .document = face_block_night_plan_document, .sources = face_block_night_plan_sources, .join = face_join_night_plan, .joined = &night_table,
-     .number = 2, .source_count = 2},
-    {.name = "my_shifts", .document = face_block_my_shifts_document, .sources = face_block_my_shifts_sources,
-     .number = 3, .source_count = 1},
-    {.name = "links", .document = face_block_links_document, .sources = NULL,
-     .number = 5, .source_count = 0},
+    {.name = "night_plan", .document = face_block_night_plan_document, .sources = face_block_night_plan_sources, .join = face_join_night_plan,
+     .joined = &night_table, .number = 2, .source_count = 2},
+    {.name = "my_shifts", .document = face_block_my_shifts_document, .sources = face_block_my_shifts_sources, .number = 3, .source_count = 1},
+    {.name = "links", .document = face_block_links_document, .sources = NULL, .number = 5, .source_count = 0},
 };

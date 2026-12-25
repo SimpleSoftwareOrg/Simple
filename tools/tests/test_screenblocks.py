@@ -297,7 +297,8 @@ class ScreenblocksTest(unittest.TestCase):
         for part in ('#include "apps/club/face/pair/pair.h"', ".join = pair_fill, .joined = &pair_table,", '{{"book", "one", "id"}}',
                      ".from_count = 1, .given = face_block_books_two_given, .given_count = 1, .only = true}",
                      'static const face_given face_block_books_two_given[] = {{"day", "night"}};'):
-            self.assertIn(part, drawn)
+            self.assertIn(part, drawn.replace(",\n     ", ", "))
+        self.assertLessEqual(max(len(line) for line in drawn.split("\n")), 160)
         document = "".join(line.strip().strip(";").strip('"') for line in drawn.split("_document[] =")[1].split(";")[0].split("\n")).replace('\\"', '"')
         self.assertIn('"sources":{"pair":{"read":"library.pair","rows":1}}', document)
         self.club.block("books", document=TEXT, weight=[1, 64, 1], join=join, sources=[sources[0] | {"arguments": {"day": "2027-01-15"}}])

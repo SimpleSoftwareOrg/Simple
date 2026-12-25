@@ -230,15 +230,18 @@ static void view_shifts_data_note(rows *builder, const char *words) {
     rows_text_data(builder, VIEW_SHIFTS_KEY_NOTE_TEXT, core_str_from_cstr(words));
 }
 
+static core_str_t view_shifts_other_name(const shifts_person_shift *item, const shifts_person_shift *other) {
+    if (memcmp(other->event.identity, item->event.identity, STAFF_ID_BYTES) == 0 || other->event.calendar == NULL) return (core_str_t){0};
+    return view_shifts_padded(other->event.calendar->name, sizeof other->event.calendar->name);
+}
+
 static void view_shifts_data_overlap(rows *builder, const shifts_person_shift *item, const shifts_person_shift *other) {
     char place[MINE_TEXT_BYTES];
     char clock[WORDS_CLOCK_BYTES];
     core_buf_t words;
     bool earlier = other->shift.start_utc <= item->shift.start_utc;
     int64_t moment = earlier ? other->shift.end_utc : other->shift.start_utc;
-    core_str_t name = {0};
-    bool same = memcmp(other->event.identity, item->event.identity, STAFF_ID_BYTES) == 0;
-    if (!same && other->event.calendar != NULL) name = view_shifts_padded(other->event.calendar->name, sizeof other->event.calendar->name);
+    core_str_t name = view_shifts_other_name(item, other);
     if (name.len == 0) {
         view_shifts_data_note(builder, "This shift overlaps another one of yours.");
         return;

@@ -32,7 +32,7 @@ SHARED_FAMILY = "screens"
 MARKS = ("<<<<<<< ", "||||||| ", ">>>>>>> ")
 WAY_OUT = f"take the lock of main, then run write again (git checkout origin/main -- {LOCK} {HELD})"
 KINDS = ("block", "page", "setting", "source")
-FILE_LINES, LITERAL = 400, 120
+FILE_LINES, LITERAL, LINE_BYTES = 400, 120, 160
 DOCUMENT_BYTES, DOCUMENT_PARTS = 4096, 60
 MOST = {"parts": 480, "kept": 24576, "drawn": 380}
 NAME = re.compile(r"[a-z][a-z0-9_]{0,23}")
@@ -408,6 +408,19 @@ def document_of(block):
     return text
 
 
+def laid_out(parts):
+    """One initialiser over as many lines as its parts need."""
+    lines = ["    {" + parts[0]]
+    for part in parts[1:]:
+        if len(lines[-1]) + len(part) + 6 > LINE_BYTES:
+            lines[-1] += ","
+            lines.append("     " + part)
+        else:
+            lines[-1] += ", " + part
+    lines[-1] += "},"
+    return lines
+
+
 def source_lines(block, name):
     before, rows = [], []
     for source in block["sources"]:
@@ -422,15 +435,15 @@ def source_lines(block, name):
             parts += [f".{key} = {label}", f".{key}_count = {len(source[key])}"]
         if source.get("only"):
             parts.append(".only = true")
-        rows.append("    {" + ", ".join(parts) + "},")
+        rows += laid_out(parts)
     return before + ([f"static const face_source {name}_sources[] = {{"] + rows + ["};"] if rows else [])
 
 
 def drawn_row(block, lock, name):
-    join = f" .join = {block['join']['fill']}, .joined = &{block['join']['table']}," if "join" in block else ""
-    sources = f"{name}_sources" if block["sources"] else "NULL"
-    return [f"    {{.name = {literal(block['name'])}, .document = {name}_document, .sources = {sources},{join}",
-            f"     .number = {lock.numbers['block'][block['name']]}, .source_count = {len(block['sources'])}}},"]
+    parts = [f".name = {literal(block['name'])}", f".document = {name}_document", f".sources = {name}_sources" if block["sources"] else ".sources = NULL"]
+    if "join" in block:
+        parts += [f".join = {block['join']['fill']}", f".joined = &{block['join']['table']}"]
+    return laid_out(parts + [f".number = {lock.numbers['block'][block['name']]}", f".source_count = {len(block['sources'])}"])
 
 
 def drawn_parts(blocks, lock):
