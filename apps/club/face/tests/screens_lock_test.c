@@ -97,7 +97,7 @@ static void t_two_underscores_and_a_copy_sign_are_refused(ctest_t *test) {
 }
 
 static void t_a_reserved_word_is_no_block_and_no_page(ctest_t *test) {
-    static const char *const reserved[] = {"new", "first", "all", "my_shelf", "list_shelf", "all_shelf", "club_shelf"};
+    static const char *const reserved[] = {"new", "first", "all", "list", "my_shelf", "list_shelf", "all_shelf", "club_shelf"};
     for (size_t index = 0; index < sizeof reserved / sizeof reserved[0]; index++) {
         CHECK_EQ_I64(test, verdict_of_entry("block", reserved[index]), FACELOCK_E_RESERVED);
         CHECK_EQ_I64(test, verdict_of_entry("page", reserved[index]), FACELOCK_E_RESERVED);
@@ -107,6 +107,7 @@ static void t_a_reserved_word_is_no_block_and_no_page(ctest_t *test) {
     CHECK_EQ_I64(test, verdict_of_entry("page", "menu"), FACELOCK_OK);
     CHECK_EQ_I64(test, verdict_of_entry("source", "pos.list_products"), FACELOCK_OK);
     CHECK_EQ_I64(test, verdict_of_entry("block", "newer"), FACELOCK_OK);
+    CHECK_EQ_I64(test, verdict_of_entry("block", "lists"), FACELOCK_OK);
     CHECK_EQ_I64(test, verdict_of_entry("block", "mine"), FACELOCK_OK);
     CHECK_EQ_I64(test, FACELOCK_E_RESERVED, 11);
 }
