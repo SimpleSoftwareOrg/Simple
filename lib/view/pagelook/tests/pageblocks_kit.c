@@ -35,9 +35,11 @@ static const may_need *const kit_need_parts[] = {kit_need_rows};
 static const size_t kit_need_counts[] = {sizeof kit_need_rows / sizeof kit_need_rows[0]};
 static const may_argument_row kit_argument_rows[] = {
     {.action = "library.loans", .argument = "brand", .term = {.area = BLOCKS_SHELVES, .level = MAY_SEE}},
+    {.action = "library.loans", .argument = "night"},
+    {.action = "library.duty", .argument = "night"},
 };
 static const may_needs kit_needs = {.parts = kit_need_parts, .part_counts = kit_need_counts, .part_count = 1, .areas = &kit_area_list,
-                                    .arguments = kit_argument_rows, .argument_count = 1};
+                                    .arguments = kit_argument_rows, .argument_count = 3};
 static screenblock_need kit_classes[BLOCKS_CLASS_ROWS];
 static const char *const kit_class_words[BLOCKS_CLASS_ROWS] = {"this", "the team", "pay", "the money", "the readers", "addresses", "notes", "accounts",
                                                                "keys"};
@@ -81,7 +83,8 @@ static pageblocks_state kit_answer(void *context, const pageblocks_ask *ask, con
     blocks_kit *kit = context;
     uint32_t index = kit_read_index(source->look->read);
     blocks_kit_read *read = &kit->reads[index];
-    rows_reply reply = {.fill = blocks_kit_fill(index), .subject = read};
+    rows_reply reply = {.fill = blocks_kit_fill(index), .subject = read, .table = source->look->thing,
+                        .classes_left_out = read->careless ? 0 : source->classes_left_out};
     kit_note_ask(read, source);
     if (read->later > 0) {
         read->later--;
@@ -129,7 +132,8 @@ static void kit_reads(blocks_kit *kit) {
     static const char *const titles[BLOCKS_READS] = {"Lantern Book", "Winter Hours", "Fern", "Case Book"};
     for (uint32_t index = 0; index < BLOCKS_READS; index++) {
         kit->reads[index] = (blocks_kit_read){.title = titles[index], .hidden = blocks_kit_mark, .count = 2, .readers = 1, .day = 20448,
-                                              .title_repeat = 1, .state = PAGEBLOCKS_READ};
+                                              
+                                              .title_repeat = 1, .reader = "Reader Moss", .reader_repeat = 1, .state = PAGEBLOCKS_READ};
     }
 }
 

@@ -11,6 +11,8 @@ enum { BLOCKS_STEPS_MAX = 200, BLOCKS_ASKED_BYTES = 128, BLOCKS_CLASS_ROWS = 9, 
 typedef struct blocks_kit_read {
     const char *title;
     const char *hidden;
+    const char *reader;
+    uint32_t reader_repeat;
     uint32_t count;
     uint32_t rest;
     uint32_t readers;
@@ -23,7 +25,7 @@ typedef struct blocks_kit_read {
     bool gone;
     bool torn;
     bool same_ids;
-    uint8_t reserved[1];
+    bool careless;
     core_str_t after;
     core_str_t only;
     char asked[BLOCKS_ASKED_BYTES];

@@ -8,7 +8,7 @@ caller's; this module holds none and knows no name of a system. Closed by defaul
 | Function | Result |
 |---|---|
 | `may_decide(needs, asking, action)` | `allowed`, or a sentence in `text` (`""` when allowed); `hold`: allowed, but a person has to say yes first |
-| `may_argument(needs, asking, action, argument)` | whether this argument may be given: the action must be allowed, and each argument row be held |
+| `may_argument(needs, asking, action, argument)` | whether this argument may be given: the action must be allowed, the argument must have a row, and the term of its rows be held |
 | `may_holds(areas, asking, area, level)` | whether this one area is held at `level` |
 | `may_need_of`, `may_area_of`, `may_area_named` | a row, or NULL |
 | `may_person_read(areas, head, records, &person)` | true and `person` set, or false and `person` as it was |
@@ -46,6 +46,9 @@ person is refused at both doors, an owner too.
 | `MAY_AREA` | `MAY_ALL` or `MAY_ANY` of 1 to 3 terms `{area, level}` |
 
 `door`: `MAY_DOOR_ANY`, `MAY_DOOR_PAGE_ONLY` (refused at Claude's door), `MAY_DOOR_HELD` (allowed at Claude's door with `hold`).
+
+**Arguments.** Every argument of an action has a row of its own, `{action, argument, term}`; one without a row is refused, at both doors. A row
+with an empty term (`{0}`) says that the argument needs no more than its action.
 
 ## The order of `may_decide`
 

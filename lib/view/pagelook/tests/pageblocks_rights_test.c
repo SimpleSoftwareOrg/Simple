@@ -1,3 +1,5 @@
+#include <string.h>
+
 #include "ctest/ctest.h"
 #include "lib/view/pagelook/tests/pageblocks_kit.h"
 
@@ -106,6 +108,43 @@ static void t_an_argument_the_person_may_not_use_denies_the_block(ctest_t *test)
     CHECK(test, blocks_kit_says("Lantern Book"));
 }
 
+static void t_an_argument_without_a_row_of_rights_denies_the_block(ctest_t *test) {
+    blocks_kit *kit = blocks_kit_begin();
+    may_needs needs = *kit->rules.needs;
+    blocks_kit_block(kit, PART_NIGHT);
+    blocks_kit_give(kit, BLOCKS_SHELVES);
+    needs.argument_count = 1;
+    kit->rules.needs = &needs;
+    CHECK_EQ_U64(test, blocks_kit_run(kit), PAGEBLOCKS_DONE);
+    CHECK_EQ_U64(test, kit->reads[BLOCKS_LOANS].calls, 0);
+    CHECK(test, blocks_kit_says("You do not have access to the shelves."));
+}
+
+static void t_the_length_of_a_closed_column_changes_nothing(ctest_t *test) {
+    static char first[PAGEBLOCKS_LINES_BYTES];
+    blocks_kit *kit = blocks_kit_begin();
+    blocks_kit_block(kit, PART_WIDE);
+    kit->reads[BLOCKS_LOANS].count = 40;
+    CHECK_EQ_U64(test, blocks_kit_run(kit), PAGEBLOCKS_DONE);
+    CHECK(test, blocks_kit_says("Lantern Book"));
+    memcpy(first, blocks_kit_lines(), sizeof first);
+    kit->reads[BLOCKS_LOANS].reader_repeat = 2900 / 11;
+    CHECK_EQ_U64(test, blocks_kit_run(kit), PAGEBLOCKS_DONE);
+    CHECK_EQ_STR(test, blocks_kit_lines(), first);
+    blocks_kit_give(kit, BLOCKS_MONEY);
+    blocks_kit_give(kit, BLOCKS_READERS);
+    CHECK_EQ_U64(test, blocks_kit_run(kit), PAGEBLOCKS_DONE);
+    CHECK(test, blocks_kit_says("The loans could not be read just now."));
+}
+
+static void t_an_answer_that_holds_a_closed_column_is_not_whole(ctest_t *test) {
+    blocks_kit *kit = blocks_kit_begin();
+    blocks_kit_block(kit, PART_WIDE);
+    kit->reads[BLOCKS_LOANS].careless = true;
+    CHECK_EQ_U64(test, blocks_kit_run(kit), PAGEBLOCKS_DONE);
+    CHECK(test, blocks_kit_says("The loans could not be read just now.") && !blocks_kit_says("Lantern Book"));
+}
+
 static void t_a_right_that_has_ended_is_no_right(ctest_t *test) {
     blocks_kit *kit = blocks_kit_begin();
     blocks_kit_block(kit, PART_TEAM);
@@ -197,6 +236,9 @@ CTEST_SUITE("pageblocks_rights", {"a_read_the_person_may_not_do_is_never_asked",
             {"a_column_the_person_may_not_see_is_left_out_and_named", t_a_column_the_person_may_not_see_is_left_out_and_named},
             {"a_missing_column_is_not_named_where_no_row_stands", t_a_missing_column_is_not_named_where_no_row_stands},
             {"an_argument_the_person_may_not_use_denies_the_block", t_an_argument_the_person_may_not_use_denies_the_block},
+            {"an_argument_without_a_row_of_rights_denies_the_block", t_an_argument_without_a_row_of_rights_denies_the_block},
+            {"the_length_of_a_closed_column_changes_nothing", t_the_length_of_a_closed_column_changes_nothing},
+            {"an_answer_that_holds_a_closed_column_is_not_whole", t_an_answer_that_holds_a_closed_column_is_not_whole},
             {"a_right_that_has_ended_is_no_right", t_a_right_that_has_ended_is_no_right},
             {"a_value_out_of_a_closed_column_is_not_handed_on", t_a_value_out_of_a_closed_column_is_not_handed_on},
             {"what_depends_on_a_denied_read_is_denied_with_it", t_what_depends_on_a_denied_read_is_denied_with_it},

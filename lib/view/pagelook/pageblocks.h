@@ -135,7 +135,7 @@ typedef struct pageblocks_source {
     core_str_t only;
     core_str_t after;
     uint32_t rows;
-    uint8_t reserved[4];
+    uint32_t classes_left_out;
 } pageblocks_source;
 
 typedef struct pageblocks_answer {

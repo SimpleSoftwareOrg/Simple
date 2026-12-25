@@ -84,6 +84,7 @@ void rows_put(rows *builder, const rows_cell *cell) {
     core_str_t payload = rows_payload(cell);
     uint64_t size = builder->flat ? cell->shown.len : (uint64_t)cell->head_bytes + payload.len;
     if (builder->page != NULL && !rows_page_cell(builder, cell)) return;
+    if (builder->open_table != NULL && !rows_cell_open(builder, cell)) return;
     if (!rows_cell_valid(cell)) {
         builder->overflow = true;
         return;
@@ -168,6 +169,7 @@ void rows_begin(rows *builder, uint16_t shape) {
 void rows_row_put(rows *builder, uint16_t shape) {
     rows_cell cell = {.head = {ROWS_TAG_ROW}, .head_bytes = ROWS_ROW_BYTES, .copy = ROWS_COPY_NUMBER};
     if (builder->rows == UINT16_MAX) builder->overflow = true;
+    builder->shape = shape;
     rows_store_le(cell.head + 1, shape, ROWS_LENGTH_BYTES);
     rows_put(builder, &cell);
     if (!builder->overflow) builder->rows++;

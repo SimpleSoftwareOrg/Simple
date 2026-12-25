@@ -46,11 +46,19 @@ static bool blocks_rules_whole(const pageblocks_rules *rules) {
     return rules->needs != NULL && rules->needs->areas != NULL;
 }
 
+static bool blocks_ask_whole(const pageblocks_ask *ask) {
+    return ask != NULL && ask->asking != NULL && ask->asking->person != NULL;
+}
+
+static bool blocks_asks_whole(const pageblocks_asks *asks) {
+    if (asks == NULL || asks->plan == NULL || asks->read == NULL || asks->now == NULL) return false;
+    return blocks_rules_whole(asks->rules);
+}
+
 bool pageblocks_begin(pageblocks *look, const pageblocks_ask *ask, const pageblocks_asks *asks) {
     if (look == NULL) return false;
     pageblocks_drop(look);
-    if (look->bytes == NULL || ask == NULL || asks == NULL || ask->asking == NULL || ask->asking->person == NULL) return false;
-    if (asks->plan == NULL || asks->read == NULL || asks->now == NULL || !blocks_rules_whole(asks->rules)) return false;
+    if (look->bytes == NULL || !blocks_ask_whole(ask) || !blocks_asks_whole(asks)) return false;
     pageblocks_own_ask(look, ask);
     look->own.asks = *asks;
     look->phase = BLOCKS_PLAN;

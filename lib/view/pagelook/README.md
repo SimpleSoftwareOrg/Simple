@@ -174,10 +174,12 @@ Other people's work goes on between two steps, so nothing of the caller's is loo
 They are decided in the first step, and again whenever the page begins anew, from `rules->needs` (the table of all rights) and `rules->classes` (one need for each class of columns). There is
 no other list.
 
-- A source whose read, or one of whose arguments, the person may not use is **never read**. The block says its title, the area and who can give access.
+- A source whose read, or one of whose arguments, the person may not use is **never read**. An argument without a row in the table of rights counts as one. The block says its title, the area and who can give access.
 - A joined block is denied as a whole when one of its reads, or one class of any of its columns, is closed.
 - A column of a closed class is not in the data. Only when rows are shown, the block says which class is left out. What the rows would have held
   changes nothing.
+  Therefore `read` gets `classes_left_out` and hands it on to `rows_collect` with its table: a closed column takes nothing of the 65,536 bytes. An answer
+  that holds one all the same is not whole.
 - A value out of a closed column is not handed on to another read: that source is denied too.
 - A folded block shows its line only when none of its sources is denied. One of them denied: its title and *Open*. All denied: its title and who can give
   access. A block that is not sound could decide no right, so its line is not shown either.

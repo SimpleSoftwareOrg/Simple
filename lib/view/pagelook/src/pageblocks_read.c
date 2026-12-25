@@ -67,6 +67,7 @@ static bool read_only_whole(const rows_data *data) {
 static bool read_open(pageblocks *look, const read_work *work, rows_data *data) {
     rows_place found = {0};
     if (!rows_data_open(data, look->answer, look->held.bytes, work->source->look->thing)) return false;
+    if (look->classes_left_out != 0 && rows_data_closed(data, look->classes_left_out)) return false;
     return pageblocks_joined(work->bound) || !work->bound->sources[work->place].pressed || !rows_data_idless(data, &found);
 }
 
@@ -100,7 +101,8 @@ static bool read_recorded(pageblocks *look, uint32_t index, const pageblocks_sou
 static pageblocks_state read_ask(pageblocks *look, const read_work *work) {
     core_buf_t text;
     json_limits_t limits = json_limits_default();
-    pageblocks_source source = {.look = work->source->look, .after = look->slots[work->index].after, .rows = ROWS_PAGE_ROWS};
+    pageblocks_source source = {.look = work->source->look, .after = look->slots[work->index].after, .rows = ROWS_PAGE_ROWS,
+                                 .classes_left_out = look->classes_left_out};
     if (work->source->only) source.only = look->plan.thing;
     look->held = (pageblocks_answer){.place = look->answer, .capacity = sizeof look->answer};
     look->answered = work->index;
