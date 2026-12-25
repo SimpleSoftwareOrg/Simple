@@ -7,6 +7,7 @@
 #include "systems/posting/editorial/posting_out/posting_out.h"
 #include "systems/posting/editorial/publications/publications.h"
 #include "systems/posting/editorial/schedule/src/schedule_internal.h"
+#include "systems/posting/shared/posting_channel_mode/posting_channel_mode.h"
 
 typedef struct schedule_batch {
     uint32_t slots[SCHEDULE_DUE_BATCH_MAX + 1u];
@@ -268,7 +269,7 @@ static bool is_due_candidate(const schedule_state *state, uint32_t slot, int64_t
     if (!schedule_entry_waiting(entry) || entry->due_utc > now_utc) return false;
     if (entry->channel == 0 || entry->channel > EDITORIAL_CHANNELS_MAX || entry->revision == 0) return false;
     if (!publications_key(entry->post_id, entry->revision, entry->channel, pub_id)) return false;
-    return entry->fired == SCHEDULE_FIRED_AGAIN || schedule_find_fired_slot(state, pub_id) == SCHEDULE_NO_SLOT;
+    return entry->fired != SCHEDULE_NOT_FIRED || schedule_find_fired_slot(state, pub_id) == SCHEDULE_NO_SLOT;
 }
 
 static void emit_due_item(const schedule_state *state, const schedule_entry *entry, schedule_tick_result *result) {
@@ -321,6 +322,7 @@ static bool is_held_back(const schedule_sources *sources, const schedule_entry *
 }
 
 static due_fate fate_of(const schedule_sources *sources, const schedule_entry *entry, int64_t now_utc) {
+    if (entry->fired == SCHEDULE_KEPT_BACK) return DUE_IS_MISSED;
     if (posting_missed_is_late(entry->due_utc, now_utc, schedule_missed_limit(sources->state))) return DUE_IS_MISSED;
     if (!posting_out_way_is_free(sources->content, entry->post_id)) return DUE_IS_MISSED;
     if (!is_held_back(sources, entry, now_utc)) return DUE_IS_SENT;
@@ -439,7 +441,8 @@ bool schedule_has_fired(const schedule_state *state, const uint8_t pub_id[EDITOR
 }
 
 uint8_t schedule_channel_mode(const schedule_state *state, uint8_t channel) {
+    uint8_t mode;
     if (state == NULL || channel == 0 || channel > EDITORIAL_CHANNELS_MAX) return EDITORIAL_MODE_API;
-    if (state->channels[channel - 1u].has_mode == 0) return EDITORIAL_MODE_API;
-    return state->channels[channel - 1u].mode;
+    mode = posting_channel_mode_of(state->channels[channel - 1u].mode_said);
+    return mode == 0 ? EDITORIAL_MODE_API : mode;
 }

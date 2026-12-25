@@ -8,6 +8,7 @@ its words. `alerts`, `waiting`, `show`, `approve` and `schedule` all ask here, s
 | What is so | The call it names |
 |---|---|
 | an older post is online that Simple cannot change | `reject` gives up the new text; the old post stays |
+| a person posted the older post by hand | `reject`; the new text is not sent |
 | the sender refused the change of an older post | `edit` |
 | an older post may be online, nobody knows | `resolve`, or nothing while Simple still looks |
 | the older post must go and does not | the deletion comes first; the row names it |

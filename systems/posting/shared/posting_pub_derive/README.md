@@ -20,6 +20,8 @@ It owns no module state, emits no events and does no I/O.
 - `posting_pub_bounded_slice`, `posting_pub_desk_slice`, `posting_pub_desk_is_bg`, `posting_pub_pending_remote_len`,
   `posting_pub_fill_chan_live` and `posting_pub_write_fixed` are bounded copies and packing helpers.
 - `publications_unclear`: whether the answer to this publication's call was lost, before or after a person was asked.
+- `posting_pub_is_unsent` is true for a failed API post for which no call was made: the system ended it and its outcome is
+  `POSTING_PUB_DERIVE_NO_CALL`. A post that the channel refused has another outcome.
 - `posting_pub_bump_counter`, `posting_pub_flight_actor_map`, `posting_pub_wait_allowed_in_fold` and
   `posting_pub_check_move_step` are stateless predicates used by folds and apply.
 

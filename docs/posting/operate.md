@@ -265,8 +265,13 @@ address outside Simple that the owner controls and that answers 200; nothing Sim
 Active owners may always switch off.
 Sends stop on the next tick; due publications stay waiting with reason `switch_off`. They stand in `posting_waiting` and are
 counted by `posting_status` (`held=N (waits, the channel is switched off)`); there is no alert, because a person did it.
-A call already in flight finishes and settles normally (`live`, `failed`, or `unknown`).
-The switch holds back everything that has not started: new posts, corrections and deletions. So a message that is withdrawn while the
+A call that has left finishes and settles normally (`live`, `failed`, or `unknown`). A new post whose call is started but still waits to leave does
+not leave: Simple looks at the switch once more at the last moment and puts the post back to the others that wait. A correction or a deletion whose
+call has started still goes, so a message that is online comes down.
+The same last look holds a post that is later than `missed_limit_s` by then, or whose day was made quiet after it was due. Such a post is not put
+back: it ends as not sent, with a row in `posting_alerts` and in `posting_waiting` that says why and what to do. A disabled channel holds a
+post like a switched off one.
+The switch holds back everything whose call has not started: new posts, corrections and deletions. So a message that is withdrawn while the
 channel is off stays online until the channel is on again. The answer to `posting_withdraw` says so, `posting_waiting` and `posting_alerts`
 name it (`the message is still online, its deletion waits: the channel is switched off`), and `held=` counts it. If it must go at once,
 delete it by hand and then call `posting_resolve` with the `pub_id` of the row and the outcome `not_online`: both rows go. Once the
@@ -275,9 +280,9 @@ once, see below); if the message was still there after all, it is deleted then. 
 a channel wants a pause after too many calls (`the channel asked for a pause`): then Simple deletes the message by itself after the pause.
 A new post that is withdrawn while the channel is off is not sent later either; `held=` counts it until the channel is on again, and then it
 ends as `failed`.
-Use this switch to stop a channel, `posting_switch_set` with `"enabled":false`. **Never change a running channel to manual:** approved posts
-then do not go out, a withdrawn message can stay online, and nothing says so. Once the channel is back at the API, what waited can still
-go out by itself, late.
+Use this switch to stop a channel for a while, `posting_switch_set` with `"enabled":false`: what waits goes on when the channel is on again.
+**Changing a running channel to manual or desk is for good:** what waited then becomes work for a person, and Simple does not take it up again
+when the channel is back at the API. See "A channel set to be worked by hand" below.
 On `listing` channels (`outcome_class = 1`), read-only `CHECK` calls for `unknown` items still run while switched off.
 Resolve every `in_flight` and `unknown` publication before re-enabling the old publisher.
 
@@ -443,8 +448,10 @@ when the clocks change, an hour that does not exist or comes twice is refused an
 They also need the venue's time zone (`rule_set`, kind `zone`), and the form without a time needs a rhythm.
 A day that becomes quiet after a post got its time holds that post: it does not go out on that day and has a row in `waiting`. Withdraw it,
 schedule it for a day that is not quiet, or take the quiet day back. A time given with `due_utc` after the day became quiet is kept.
-A post that is `due` already, such as one approved without a time or one that waits for a disabled channel, is not held by a quiet day. The
-answer to the call that makes the day quiet names each such post, and its row in `waiting` says so: withdraw a post that should not go out.
+A post that is `due` already, such as one approved without a time or one that waits for a disabled channel, does not go out on that day either.
+When its turn comes it ends as not sent, `its day was made a quiet day while it waited to leave`, with a row in `alerts` and in `waiting`: call
+`withdraw`, `edit`, `approve` and `schedule` to send it another day. If the quiet day is taken back before that, it goes out. The answer to
+the call that makes the day quiet names each such post.
 A post written by hand without an event has no event's start: `at` and `due_utc` plan it for any later time, also after the time
 it was written for, as a late notice. Quiet days and the daily limit still hold for `at`. The form without a time counts back
 from that time and is refused after it.
@@ -677,6 +684,26 @@ the line `refused:` of `show` name the step.
   - A newer message that Simple sent itself can be online beside it. Then `approve` and `show` name both: Simple changes its own message,
     and leaves the typed one alone. If the typed one is an old copy of the post, delete it there by hand; if not, leave it. Then call
     `resolve` as `alerts` says.
+- **A channel set to be worked by hand** (`posting_channel_set` or `posting_channel_desc_set` with mode 2, by hand, or 3, desk) gets nothing from
+  Simple any more, also not what was approved, planned or waiting before. One of the two calls is enough. To bring the channel back to the API,
+  both must say mode 1; the order does not matter. The answer of both calls says `Mode that counts: ...`. While only one side still says by hand,
+  the answer and every row in `alerts` and `waiting` about a post that was due name the one call that ends it. That call does not send those posts. A call that is already on its way ends, and its answer is noted. The rest is told in `alerts`:
+  - A post that was due: post it there by hand, then call `resolve` with outcome `online`, or `withdraw` if nobody shall post it.
+    If an older message of the same post is online or could be, the row does not ask for that: settle the older message first, as `alerts` says.
+  - A post planned for later becomes a `manual_pack` when its time comes: `manual_posted` or `manual_skip` ends it. If the channel is back at
+    mode 1 before that time, Simple sends the post at its time. The answer of the call that ends by hand names each such post with its title,
+    its time and the `withdraw` call that stops it, and then the posts that do not go out, because their time came before, each with its next step.
+    A post without a destination is named apart, with the same `withdraw` call: it goes out as soon as one is set in time.
+    `held while its day is quiet` behind a time means: the day became quiet after the post got its time, so it goes out only if the quiet day is
+    taken back in time. When the answer has no room for every post, it says how many are missing. No call lists planned posts by title: use
+    `where` with the `event_id` of the event, or `show` with the `post_id`.
+    Did somebody post such a post by hand already, from the text in `show`? Simple cannot know that, and the answer asks it: call `withdraw` for it now.
+  - A post whose time came just before the switch back, so that nobody got it as a pack: it is not sent. `alerts` names it as missed;
+    schedule it again or withdraw it.
+  - A correction: correct the text there by hand, then call `resolve` with outcome `online`.
+  - A deletion: delete the message there by hand, then call `resolve` with outcome `not_online`.
+  - A lost answer: Simple does not look any more. Look there, then call `resolve` as `alerts` says.
+  Setting the channel back to mode 1 sends nothing of this by itself. Do what `alerts` says; a post that never went out can be scheduled again.
 - **A wrong or expired key** (401) stops the channel, also when the call was a deletion. The alert then says that the message is still
   online; its deletion runs by itself once the channel is switched on with the right key.
 
@@ -868,7 +895,7 @@ When the answer to the deletion was lost, it says `withdrawn, it is not known wh
 | `waiting, the channel is stopped: <reason>` | `due` or `in_flight`, and the channel stopped itself | `switch_set` after the cause is removed |
 | `waits, the channel is disabled` | `due`, and the channel is disabled in `channel_set` or in its descriptor | `channel_set`; past the missed limit `withdraw` |
 | `waits, the channel asked for a pause` | A planned post or a correction during a pause | None; it goes out by itself, a planned post only within the missed limit |
-| `waits, the bot takes no call for this channel now` | `in_flight`, but the call has not left: another channel of the same bot asked for a pause | None; it goes out by itself, also late and also when the channel is disabled or switched off by then; only `withdraw` stops it |
+| `waits, the bot takes no call for this channel now` | `in_flight`, but the call has not left: another channel of the same bot asked for a pause | None; it goes out by itself, within the missed limit and while the channel is on; a correction goes in any case |
 | `live` | Published (`confirmed` is 0 after the send, 1 after a look has seen the post or a desk live report with evidence) | None; terminal state |
 | `failed`, then the refusal in words when one is stored | Did not publish; a planned post also has a `post_failed` alert | `show`, which says the next step |
 | `unknown` | May have published; never sent again without a person | `resolve`; while Simple still looks at the channel it answers that you should wait |

@@ -55,6 +55,7 @@ void posting_view_buf_plain(posting_view_buf *buf, const char *text, size_t len)
 void posting_view_buf_digits(posting_view_buf *buf, uint64_t value, uint32_t width);
 void posting_view_buf_length(posting_view_buf *buf, uint32_t seconds);
 void posting_view_buf_day(posting_view_buf *buf, int32_t year, uint8_t month, uint8_t day);
+void posting_view_buf_clock(posting_view_buf *buf, uint8_t hour, uint8_t minute);
 void posting_view_buf_id(posting_view_buf *buf, const char *label, const uint8_t id_bytes[EDITORIAL_ID_BYTES]);
 
 bool posting_view_narrow_u32(size_t value, uint32_t *out);

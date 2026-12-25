@@ -13,7 +13,7 @@ No state, no events, no module.
 - A change whose text has become stale does not wait any more: it is **closed**, also in the moment before Simple writes that down.
 - **Refused** is a change the channel answered with a status. A change that Simple held back is **closed**, also when it had a call number.
 - **Wanted**: a message that came online late, after its text had been replaced, is wanted again when the new approval can change it: the right to
-  change is there and the destination is the same. Else it has to go, and the text that was approved is **stale**, not a draft.
+  change is there and the destination is the same. A message that a person posted by hand is never changed or deleted by Simple. Else it has to go, and the text that was approved is **stale**, not a draft.
 - **Over** holds for an event whose end has passed. One that is only marked as **completed** has a value of its own: a post online can still be
   changed.
 

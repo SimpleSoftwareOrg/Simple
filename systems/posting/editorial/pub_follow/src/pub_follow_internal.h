@@ -72,6 +72,8 @@ bool pub_follow_place_holds(const ev_view *view, const pub_follow_action *action
 bool pub_follow_channel_can(const ev_view *view, const pub_follow_action *action);
 bool pub_follow_text_is_late(const ev_view *view, const uint8_t post_id[EDITORIAL_ID_BYTES]);
 bool pub_follow_is_replaced_or_withdrawn(const ev_view *view, const pub_follow_action *action);
+bool pub_follow_left_to_a_hand(pub_follow_hold hold);
+const char *pub_follow_words_of_hold(pub_follow_hold hold);
 uint8_t pub_follow_reason_of(uint8_t operation, pub_follow_hold hold);
 bool pub_follow_is_settled(const pub_follow_action *action);
 void pub_follow_give_up_change(ev_out *out, const uint8_t pub_id[EDITORIAL_ID_BYTES], uint8_t channel, const char *words);

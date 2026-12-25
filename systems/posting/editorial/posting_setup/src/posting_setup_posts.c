@@ -52,7 +52,7 @@ static bool meets_a_quiet_day(const posting_setup_run *run, const posting_setup_
 }
 
 void posting_setup_finish_quiet(posting_setup_run *run, const posting_setup_audit_spec *spec, const posting_setup_quiet *quiet) {
-    static const char LEAD[] = "These posts are due already, so they still go out. Withdraw a post that should not go out:\n";
+    static const char LEAD[] = "These posts are due already and have not left. A quiet day holds them back. Withdraw a post that should never go out:\n";
     const post_names_tables tables = {.content = run->facts.content, .drafting = run->facts.drafting};
     post_names_list list = post_names_list_open(run->scratch->show_buf, sizeof run->scratch->show_buf, spec->text);
     posting_setup_audit_spec told = *spec;

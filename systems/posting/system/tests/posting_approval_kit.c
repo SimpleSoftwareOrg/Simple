@@ -182,6 +182,15 @@ void approval_kit_open(ctest_t *test, uint8_t channel, uint16_t flags) {
     approval_kit_seed(test, 1);
 }
 
+void approval_kit_mode(ctest_t *test, uint8_t mode) {
+    static const char name[] = "chan";
+    unsigned char room[sizeof(editorial_channel_set) + sizeof name - 1u] = {0};
+    const editorial_channel_set item = {.channel = approval_kit_channel, .mode = mode, .enabled = 1, .lang_count = 1, .name_bytes = sizeof name - 1u};
+    memcpy(room, &item, sizeof item);
+    memcpy(room + sizeof item, name, sizeof name - 1u);
+    CHECK_EQ_I64(test, posting_bench_step(&approval_kit_system, EDITORIAL_CHANNEL_SET, room, sizeof room), EVSTEP_DONE);
+}
+
 static e2e_post_spec approval_kit_spec(uint8_t channel, uint8_t pictures) {
     return (e2e_post_spec){.num = APPROVAL_KIT_EVENT, .channel = channel, .mode = 1, .has_image = 1, .image_count = pictures,
                            .variants = approval_kit_names, .text = "Come and dance"};

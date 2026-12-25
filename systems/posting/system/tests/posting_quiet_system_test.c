@@ -13,6 +13,7 @@ enum {
 };
 
 static const char QUIET_ROW[] = " state=scheduled reason=its day became a quiet day after its time was set, so it does not go out on that day";
+static const char QUIET_FAILED[] = " severity=person reason=not sent: its day was made a quiet day while it waited to leave ";
 static const char QUIET_STEP[] = " action=withdraw post_id=";
 static const char QUIET_DO[] = " do=withdraw it, or schedule it for a day that is not quiet";
 
@@ -147,15 +148,31 @@ static void quiet_channel_is(ctest_t *test, uint8_t enabled) {
     quiet_step(test, EDITORIAL_CHANNEL_SET, room, sizeof room);
 }
 
-static void t_a_due_post_is_not_held_and_its_row_says_so(ctest_t *test) {
-    static const char WARNING[] = " quiet_day=today became a quiet day, and this post is not held for it: withdraw it if it should not go out";
+static void quiet_due_is_held(ctest_t *test, int way) {
+    static const char WARNING[] = " quiet_day=today became a quiet day, so this post does not go out unless that is taken back: "
+                                  "withdraw it, or let it go another day";
+    quiet_planned(test);
+    quiet_channel_is(test, 0);
+    quiet_pass_to(quiet_due() + 60);
+    CHECK(test, quiet_waiting_says(test, " state=waits, the channel is disabled") && !approval_kit_says(WARNING));
+    quiet_is(test, way, true);
+    CHECK(test, quiet_waiting_says(test, " state=waits, the channel is disabled") && approval_kit_says(WARNING));
+}
+
+static void t_a_due_post_is_held_and_its_row_says_so(ctest_t *test) {
     for (int way = 0; way < QUIET_WAYS; way++) {
-        quiet_planned(test);
-        quiet_channel_is(test, 0);
-        quiet_pass_to(quiet_due() + 60);
-        CHECK(test, quiet_waiting_says(test, " state=waits, the channel is disabled") && !approval_kit_says(WARNING));
-        quiet_is(test, way, true);
-        CHECK(test, quiet_waiting_says(test, " state=waits, the channel is disabled") && approval_kit_says(WARNING));
+        quiet_due_is_held(test, way);
+        quiet_channel_is(test, 1);
+        walk_run();
+        CHECK_EQ_U64(test, approval_kit_calls(), 0);
+        CHECK(test, quiet_waiting_says(test, " state=failed action=show "));
+        CHECK(test, approval_kit_tool(test, POSTING_TOOL_ALERTS, "{}") && approval_kit_says(QUIET_FAILED));
+        CHECK(test, walk_act(test, 'w') && walk_act(test, 'e') && walk_act(test, 'a'));
+        quiet_plan_all_the_same(test);
+        quiet_pass_to(quiet_due() + 600);
+        quiet_is_sent(test);
+        quiet_due_is_held(test, way);
+        quiet_is(test, way, false);
         quiet_channel_is(test, 1);
         quiet_is_sent(test);
     }
@@ -166,4 +183,4 @@ CTEST_SUITE("posting_quiet_system",
             {"taken_back_in_time_it_goes_out", t_taken_back_in_time_it_goes_out},
             {"a_quiet_day_chosen_on_purpose_goes_out", t_a_quiet_day_chosen_on_purpose_goes_out},
             {"made_quiet_again_it_waits_again", t_made_quiet_again_it_waits_again},
-            {"a_due_post_is_not_held_and_its_row_says_so", t_a_due_post_is_not_held_and_its_row_says_so})
+            {"a_due_post_is_held_and_its_row_says_so", t_a_due_post_is_held_and_its_row_says_so})

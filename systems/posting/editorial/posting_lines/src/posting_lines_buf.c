@@ -81,6 +81,13 @@ void posting_view_buf_day(posting_view_buf *buf, int32_t year, uint8_t month, ui
     posting_view_buf_digits(buf, day, 2u);
 }
 
+void posting_view_buf_clock(posting_view_buf *buf, uint8_t hour, uint8_t minute) {
+    posting_view_buf_raw(buf, " ", 1u);
+    posting_view_buf_digits(buf, hour, 2u);
+    posting_view_buf_raw(buf, ":", 1u);
+    posting_view_buf_digits(buf, minute, 2u);
+}
+
 void posting_view_buf_length(posting_view_buf *buf, uint32_t seconds) {
     uint32_t unit = seconds % 3600u == 0 ? 3600u : seconds % 60u == 0 ? 60u : 1u;
     posting_view_buf_u64(buf, seconds / unit);

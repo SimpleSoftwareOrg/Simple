@@ -125,11 +125,17 @@ static void pc_judge_text(const posting_send_facts *facts, const posting_book_po
     if (pc_would_go_out(found->send_why)) found->send_why = POSTING_APPROVAL_NO_TEXT;
 }
 
+static bool pc_is_posted_by_hand(const posting_send_facts *facts, const posting_book_post *post) {
+    const posting_book_pub *online = posting_book_online(facts->pubs, post->post_id);
+    return online != NULL && online->mode != POSTING_BOOK_MODE_API;
+}
+
 static void pc_note_messages(const posting_send_facts *facts, const posting_book_post *post, posting_content_approval *dest) {
     const posting_book_answer answer = posting_book_out_of_text(facts->pubs, post);
     dest->out = answer.out & UINT8_MAX;
     dest->older_live = posting_book_older_live(facts->pubs, post, &answer);
     dest->without_number = posting_send_without_number(facts, post) != NULL ? 1u : 0u;
+    if (posting_content_stays_online(dest) && pc_is_posted_by_hand(facts, post)) dest->can_edit = 0;
 }
 
 static void pc_judge_parts(const posting_send_facts *facts, const posting_book_post *post, posting_content_approval *found) {

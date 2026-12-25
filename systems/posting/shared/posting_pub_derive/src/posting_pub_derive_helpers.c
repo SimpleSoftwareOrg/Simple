@@ -41,11 +41,17 @@ bool posting_pub_wait_allowed_in_fold(const publications_record *record, uint8_t
            record->state == POSTING_PUB_DERIVE_UNKNOWN_STATE;
 }
 
+bool posting_pub_is_unsent(const publications_record *record) {
+    return record->state == POSTING_PUB_DERIVE_FAILED_STATE && record->mode == POSTING_PUB_DERIVE_MODE_API && record->due_utc != 0 &&
+           record->actor == POSTING_PUB_DERIVE_PUB_ACTOR_SYSTEM && record->outcome == POSTING_PUB_DERIVE_NO_CALL;
+}
+
 publications_reason posting_pub_check_move_step(const publications_record *record, uint8_t to_state,
                                                 uint8_t actor, uint8_t confirmed) {
     publications_transition step = {.from_state = record->state, .to_state = to_state, .actor = actor,
                                     .mode = record->mode, .retryable = record->retryable, .confirmed = confirmed,
-                                    .is_change = record->due_utc == 0 ? 1u : 0u};
+                                    .is_change = record->due_utc == 0 ? 1u : 0u,
+                                    .is_unsent = posting_pub_is_unsent(record) ? 1u : 0u};
     return publications_check_transition(&step);
 }
 

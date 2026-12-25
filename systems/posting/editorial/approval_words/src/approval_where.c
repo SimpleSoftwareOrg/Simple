@@ -41,9 +41,12 @@ static void put_place(posting_view_buf *buf, const posting_content_state *conten
     if (*before == ',') posting_view_buf_cstr(buf, ")");
 }
 
-static const char *no_new_place(const posting_content_approval *found) {
+static const char *no_new_place(const posting_content_state *content, const posting_content_approval *found) {
     if (found->without_number != 0) return "is not decided yet, settle the post that is online first";
     if (found->is_live != 0) return "is online already";
+    if (found->edits_live != 0 && posting_content_by_hand(content, found->subject.channel)) {
+        return "is not sent, because this channel is worked by hand now: a person changes the post that is live";
+    }
     if (found->edits_live != 0) return "changes the post that is live";
     if (found->older_live == POSTING_CONTENT_LIVE_LEAVING) return "is not sent until it is certain that the old post is gone";
     if (found->older_live != 0) return "is not sent while the old post is online, because this channel cannot change that one";
@@ -52,7 +55,7 @@ static const char *no_new_place(const posting_content_approval *found) {
 }
 
 void approval_words_goes_to(posting_view_buf *buf, const posting_content_state *content, const posting_content_approval *found) {
-    const char *said = no_new_place(found);
+    const char *said = no_new_place(content, found);
     if (said != NULL) {
         posting_view_buf_cstr(buf, said);
         return;

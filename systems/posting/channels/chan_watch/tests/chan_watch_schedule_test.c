@@ -197,7 +197,25 @@ static void t_every_wait_starts_after_the_idle_time(ctest_t *test) {
     CHECK_EQ_U64(test, chan_watch_bench_idle(), EVTEST_IDLE_OK);
 }
 
+static void t_a_channel_worked_by_hand_is_not_looked_at(ctest_t *test) {
+    editorial_channel_set event = {.channel = 3, .enabled = 1, .lang_count = 1};
+    for (uint8_t mode = EDITORIAL_MODE_MANUAL; mode <= EDITORIAL_MODE_DESK; mode++) {
+        CHECK(test, chan_watch_bench_open());
+        CHECK(test, chan_watch_bench_add_channel(3, 3, EDITORIAL_MODE_API, EDITORIAL_CLASS_LISTING));
+        CHECK(test, chan_watch_bench_pub_live(1, 3, CHAN_WATCH_BENCH_BASE_TIME_S, "rmt1"));
+        event.mode = mode;
+        CHECK(test, chan_watch_bench_step(CHAN_WATCH_BENCH_CHANNEL_SET_KIND, &event, sizeof event));
+        CHECK(test, chan_watch_bench_tick(7200));
+        CHECK_EQ_U64(test, chan_watch_bench_count_kind(CHANNELS_OUTCALL_WANT), 0);
+        event.mode = EDITORIAL_MODE_API;
+        CHECK(test, chan_watch_bench_step(CHAN_WATCH_BENCH_CHANNEL_SET_KIND, &event, sizeof event));
+        CHECK(test, chan_watch_bench_tick(7200));
+        CHECK_EQ_U64(test, chan_watch_bench_count_kind(CHANNELS_OUTCALL_WANT), 1);
+    }
+}
+
 CTEST_SUITE("chan_watch_schedule",
+            {"a_channel_worked_by_hand_is_not_looked_at", t_a_channel_worked_by_hand_is_not_looked_at},
             {"default_limits_are_pinned", t_default_limits_are_pinned},
             {"first_check_after_ten_minutes_then_six_hour_repeat",
              t_first_check_after_ten_minutes_then_six_hour_repeat},

@@ -218,7 +218,7 @@ static void seed_place(const publications_record *record) {
     if (slot == POSTING_CONTENT_PUBS_CAP) return;
     content->next_order += 1u;
     content->pubs[slot] = (posting_content_pub){.order = content->next_order, .revision = record->revision,
-                                                .channel = record->channel, .state = record->state, .used = 1u,
+                                                .channel = record->channel, .state = record->state, .mode = record->mode, .used = 1u,
                                                 .sent = {.known = POSTING_BOOK_SENT_PLACE, .place = *ids}};
     memcpy(content->pubs[slot].pub_id, record->pub_id, EDITORIAL_ID_BYTES);
     memcpy(content->pubs[slot].post_id, record->post_id, EDITORIAL_ID_BYTES);
@@ -238,6 +238,7 @@ static void seed_pub_values(const uint8_t pub_id[EDITORIAL_ID_BYTES], const uint
     record->revision = values.revision;
     record->channel = values.channel;
     record->state = values.state;
+    record->mode = EDITORIAL_MODE_API;
     record->remote_id_bytes = bench_u16(len);
     if (len > 0) memcpy(book->remote_ids[slot], remote, len);
     book->count = slot + 1u;

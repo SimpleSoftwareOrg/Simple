@@ -33,7 +33,7 @@ channel codecs right before a call (`posting_content_lookup`) all use it. It com
 | `marks` | the settings that changed after the approval (`posting_route_marks`); `place_changed_us` is when the place first changed |
 | `route`, `subject` | what holds now: place, story or feed post; and for which brand, kind and language |
 | `approve_again` | 1: the post went stale by a changed setting or an older message that came online; a new approval is enough |
-| `edits_live`, `can_edit`, `live_picture` | the next approval changes a live post; the channel can edit; the live post has a picture |
+| `edits_live`, `can_edit`, `live_picture` | the next approval changes a live post; the channel can edit, and no person posted the message that is online by hand; the live post has a picture |
 | `pictures_why` | 0: every picture has an address under the picture base and the channel sends that many (`picture_count`, `picture_max`). It is separate from `send_why`: `approve`, `schedule` and the manual pack refuse by it, and each codec refuses with its own code |
 | `lost_why` | why the approval was lost when the post went stale |
 | `earlier_why` | the same, kept when a new draft of the post is written |

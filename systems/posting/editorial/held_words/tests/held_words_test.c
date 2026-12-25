@@ -5,7 +5,7 @@
 #include "systems/posting/editorial/posting_out/posting_out.h"
 #include "systems/posting/shared/posting_approval/posting_approval.h"
 
-enum { HELD_BITS = 4096, HELD_COMBINATIONS = 4 * 5 * 4 * HELD_BITS, HELD_ROOM = 1024 };
+enum { HELD_BITS = 8192, HELD_COMBINATIONS = 4 * 5 * 4 * HELD_BITS, HELD_ROOM = 1024 };
 
 static held_words_case held_online(void) {
     held_words_case item = {.is_approved = 1};
@@ -39,6 +39,18 @@ static void t_held_words_beside_an_old_post(ctest_t *test) {
     CHECK_EQ_U64(test, held_words_row_of(&item), HELD_WORDS_BEGUN);
     item.event = HELD_WORDS_EVENT_CLOSED;
     CHECK_EQ_U64(test, held_words_row_of(&item), HELD_WORDS_NOTHING);
+}
+
+static void t_held_words_beside_a_post_of_a_person(ctest_t *test) {
+    held_words_case item = held_online();
+    item.text.is_by_person = 1;
+    item.text.is_change = 1;
+    CHECK_EQ_U64(test, held_words_row_of(&item), HELD_WORDS_BY_A_PERSON);
+    item.text.is_change = 0;
+    CHECK_EQ_U64(test, held_words_row_of(&item), HELD_WORDS_BY_A_PERSON);
+    item.event = HELD_WORDS_EVENT_BEGUN;
+    CHECK_EQ_U64(test, held_words_row_of(&item), HELD_WORDS_BEGUN);
+    CHECK_EQ_STR(test, held_words_step_of(HELD_WORDS_BY_A_PERSON).action, "reject");
 }
 
 static void t_held_words_wait_for_a_destination(ctest_t *test) {
@@ -143,6 +155,7 @@ static held_words_case held_combination(uint32_t number) {
     item.text.is_place_away = held_bit(bits, 7);
     item.text.can_edit = held_bit(bits, 8);
     item.text.can_delete = held_bit(bits, 9);
+    item.text.is_by_person = held_bit(bits, 12);
     return item;
 }
 
@@ -212,6 +225,7 @@ static void t_held_words_say_reason_and_step(ctest_t *test) {
 
 CTEST_SUITE("held_words",
             {"beside_an_old_post", t_held_words_beside_an_old_post},
+            {"beside_a_post_of_a_person", t_held_words_beside_a_post_of_a_person},
             {"wait_for_a_destination", t_held_words_wait_for_a_destination},
             {"of_an_unwanted_post", t_held_words_of_an_unwanted_post},
             {"of_a_stale_text", t_held_words_of_a_stale_text},

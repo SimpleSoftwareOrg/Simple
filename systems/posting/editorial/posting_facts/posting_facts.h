@@ -110,6 +110,7 @@ bool posting_rows_too_late(const posting_view_facts *facts, const posts_entry *e
 bool posting_rows_closed(const posting_view_facts *facts, const posts_entry *entry, const publications_record *rec);
 bool posting_rows_alert_shown(const posting_view_facts *facts, const posting_alert_record *record);
 const char *posting_rows_no_step(const posting_view_facts *facts, const posting_alert_record *record);
+void posting_facts_put_side(posting_view_buf *buf, const posting_view_facts *facts, const posts_entry *entry);
 bool posting_rows_put_not_sent(posting_view_buf *buf, const posting_view_facts *facts, const posting_alert_record *record);
 posting_facts_missing posting_facts_missing_beside(const posting_view_facts *facts, const posts_entry *held);
 bool posting_view_facts_post_held(const posting_view_facts *facts, const posts_entry *entry,

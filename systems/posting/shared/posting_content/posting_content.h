@@ -15,6 +15,7 @@
 #include "systems/posting/shared/posting_book/posting_book_verdict.h"
 #include "systems/posting/shared/posting_event_book/posting_event_book.h"
 #include "systems/posting/shared/posting_event_times/posting_event_times.h"
+#include "systems/posting/shared/posting_last_look/posting_last_look.h"
 #include "systems/posting/shared/posting_pictures/posting_pictures.h"
 #include "systems/posting/shared/posting_roles/posting_roles.h"
 #include "systems/posting/shared/posting_route/posting_route.h"
@@ -47,7 +48,8 @@ typedef struct posting_content_channel {
     uint8_t has_set;
     uint8_t mode;
     uint8_t enabled;
-    uint8_t reserved[4];
+    uint8_t mode_said;
+    uint8_t reserved[3];
 } posting_content_channel;
 
 typedef posting_book_post posting_content_post;
@@ -76,7 +78,15 @@ typedef struct posting_content_state {
     posting_roles_row roles[POSTING_ROLES_CAP];
     posting_event_times times;
     posting_pictures_book pictures;
+    posting_last_look_book last_look;
 } posting_content_state;
+
+typedef struct posting_content_call {
+    const uint8_t *pub_id;
+    int64_t time_us;
+    uint16_t operation;
+    uint8_t reserved[6];
+} posting_content_call;
 
 typedef struct posting_content_image {
     uint8_t variant_len;
@@ -141,10 +151,15 @@ typedef struct posting_content_counts {
 
 _Static_assert(sizeof(posting_content_state) <= EV_MAX_STATE_BYTES, "posting_content_state fits EV_MAX_STATE_BYTES");
 
+_Static_assert(POSTING_CONTENT_CHANNELS_CAP <= POSTING_LAST_LOOK_CHANNELS, "every channel has its last look");
+
 extern const ev_module posting_content_module;
 
 bool posting_content_lookup(const posting_content_state *state, const uint8_t pub_id[EDITORIAL_ID_BYTES],
                             posting_content_view *out);
+bool posting_content_by_hand(const posting_content_state *state, uint8_t channel);
+posting_stay posting_content_stays(const posting_content_state *state, const posting_content_call *call);
+bool posting_content_lookup_to_call(const posting_content_state *state, const posting_content_call *call, posting_content_view *out);
 bool posting_content_post_hash(const posting_content_state *state, const uint8_t post_id[EDITORIAL_ID_BYTES],
                                uint32_t revision, uint8_t out_hash[EDITORIAL_HASH_BYTES]);
 bool posting_content_glance(const posting_content_state *state, const posting_content_post *post, posting_content_approval *dest);
