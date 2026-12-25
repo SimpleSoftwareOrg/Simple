@@ -50,9 +50,8 @@ static void page_addresses_the_table_is_sound(ctest_t *test) {
 
 static void page_addresses_a_thing_has_one_page(ctest_t *test) {
     for (uint32_t index = 0; index < CLUB_ADDRESSES; index++) {
-        for (uint32_t other = 0; other < index && club_addresses[index].thing != NULL; other++) {
-            const char *thing = club_addresses[other].thing;
-            CHECK(test, thing == NULL || strcmp(thing, club_addresses[index].thing) != 0);
+        for (uint32_t other = 0; other < index && club_addresses[index].thing[0] != '\0'; other++) {
+            CHECK(test, strcmp(club_addresses[other].thing, club_addresses[index].thing) != 0);
         }
     }
 }
