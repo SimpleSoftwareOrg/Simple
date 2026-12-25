@@ -19,8 +19,8 @@
 # comment naming it (close_failed, deploy-result.sh). Deployed with page=off or page=open is 10 here: red, no issue closed, `deploy:failed`
 # opened or updated; with page=unchecked it is deployed, with a warning on the run and in the summary.
 # A commit older than main's head (a later push deploys that) or than the live one is not deployed. The job log of a public
-# repository is public: only the VM's own lines are printed (the VM composes them from checked numbers and fixed words), through
-# `public` (deploy-result.sh), which takes out how a page is wrong, and the host is masked.
+# repository is public: only the lines that the VM is known to say are printed, through `public`
+# (deploy-result.sh), which takes out how a page is wrong and puts one fixed sentence for any other line, an error of ssh too.
 set -euo pipefail
 dir="$1" commit="$2"
 : "${DEPLOY_KEY:?}" "${DEPLOY_KNOWN_HOSTS:?}" "${DEPLOY_HOST:?}" "${DEPLOY_PORT:?}" "${DEPLOY_USER:?}"
@@ -176,7 +176,7 @@ status() {
     hand_over "the VM is not reachable (status)" "$tries"
     tries=$((tries + 1))
   done
-  tail -n 3 "$work/status.err" >&2
+  public < "$work/status.err" >&2
   return 254
 }
 
@@ -219,7 +219,7 @@ while :; do
   public < "$work/out"
   line="$(grep '^result=' "$work/out" | tail -n 1 || true)"
   if [ "$rc" = 255 ] && not_connected "$work/err"; then
-    tail -n 3 "$work/err" >&2
+    public < "$work/err" >&2
     hand_over "the VM is not reachable (deploy)" "$connects"
     connects=$((connects + 1))
     [ "$connects" -le "${#reach_waits[@]}" ] || fail "the VM is not reachable (deploy, ${#reach_waits[@]} retries)" unreachable unreachable

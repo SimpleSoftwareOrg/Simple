@@ -7,6 +7,7 @@ here="$(cd "$(dirname "${BASH_SOURCE[0]}")" && pwd)"
 work="$(mktemp -d)"
 trap 'rm -rf "$work"' EXIT
 mkdir -p "$work/bin" "$work/clubd"
+hidden="$(. "$here/deploy-result.sh"; echo "${hidden:-}")"
 commit=a29770552d19575902bf51ab45a433e1be0c72fa
 later=b39881663e20686013c062bc56b544f2cf1d83ab
 echo binary > "$work/clubd/clubd"
@@ -26,6 +27,11 @@ case "$step:$command" in
   up:status) printf 'result=status sha=x commit=- active=active\nlast: none\n' ;;
   done:status) printf 'result=status sha=x commit=- active=active\nlast: result=deployed %s reason=ok watch=ok pulls=ok\n' "$result" ;;
   up:deploy*) cat > /dev/null; echo "result=deployed $result reason=ok watch=ok pulls=ok" ;;
+  loud:status) printf 'sudo: unable to resolve host made-up-host: Name or service not known\nresult=status sha=x commit=- active=active\nlast: result=deployed %s reason=already_live page=ok log=/x\n' "$result" ;;
+  loud:deploy*) cat > /dev/null; echo "/made/up/helper: line 7: made-up-host: No such file or directory"; echo "Connection closed by 192.0.2.7 port 1022" >&2
+    echo "result=deployed $result reason=ok oneway=no watch=ok pulls=ok page=ok why=made-up-host.example log=/x" ;;
+  shut:*) echo "Connection closed by 192.0.2.7 port 1022" >&2; exit 255 ;;
+  lost:status) echo "Connection closed by 192.0.2.7 port 1022" >&2; exit 1 ;;
   page-*:status) printf 'result=status sha=x commit=- active=active\nlast: result=deployed %s reason=ok watch=ok pulls=ok page=%s log=/x\n' "$result" "${step#page-}" ;;
   page-*:deploy*) cat > /dev/null; page="${step#page-}"
     printf '  the club page in the rehearsal: %s, of the live binary ok\nthe club page after the switch: %s\n' "$page" "$page"
@@ -69,7 +75,7 @@ try() { # try NAME AGAIN STEPS WANT: WANT is "exit, deploys that reached the VM,
   touch "$work"/{connections,issues,slept,output,closed,public}
   tr ' ' '\n' <<< "$3" > "$work/steps"
   AGAIN="$2" HEAD_AFTER="${HEAD_AFTER:-$commit}" "$here/deploy.sh" "$work/clubd" "$commit" > "$work/said" 2>&1 || code=$?
-  sent="$(grep -c -v -e '^dark ' -e ' status$' "$work/connections" || true)"
+  sent="$(grep -c -v -e '^dark ' -e '^shut ' -e ' status$' "$work/connections" || true)"
   got="$code, $sent, $(wc -l < "$work/issues"), $(grep -cx unreachable=true "$work/output" || true)"
   [ "$got" = "$4" ] || { bad=1; echo "deploy-test: $1: expected $4, got $got"; tail -n 5 "$work/said"; }
 }
@@ -122,6 +128,18 @@ page "taken back for its page" "up back-open" "1, 1, 1, 0" 0 "reason=watch:page_
 page "the last deploy was taken back for its page" "back-open page-ok" "0, 1, 0, 0" 1 "reason=health:page_failed"
 page "a word this job does not know" "up page-ajar" "1, 1, 1, 0" 0 "page=failed"
 ! grep -q ajar "$work"/{said,summary,public} || { bad=1; echo "deploy-test: an unknown word about the page is public"; }
+
+# errors of ssh, sudo and bash: one fixed sentence in all that is public, and never a reason for red
+quiet() { # quiet NAME
+  if cat "$work"/{said,summary,public} | grep -F -e made-up -e /made/up -e 192.0.2 -e sudo -e "Connection closed"; then bad=1; echo "deploy-test: $1: the lines above are public and say more than the known forms"; fi
+  grep -q "$hidden" "$work/said" || { bad=1; echo "deploy-test: $1: nothing says that a line was left out"; }
+}
+try "a good deploy with errors around it" yes "loud loud up" "0, 1, 0, 0"
+quiet "a good deploy with errors around it"
+grep -q 'result=deployed .* why=? ' "$work/summary" || { bad=1; echo "deploy-test: the summary has no result line"; }
+try "closed before the sign-in" no "shut" "1, 0, 1, 0"
+sed -i '/^shut /d' "$work/connections"; quiet "closed before the sign-in"
+try "status fails" no "lost" "1, 0, 1, 0"
 
 python3 - "$here/../workflows/ci.yml" << 'PY' || bad=1
 import sys, yaml
