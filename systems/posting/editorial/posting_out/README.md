@@ -5,6 +5,7 @@ Pure helper: may the approved text of a post go out as a new post? It reads `pos
 - `posting_out_text_of(state, post_id)`: what else of this post is online (`posting_content_out_of_post`), how far its own message is
   (`posting_out_own`), whether this text changes the old message, whether the channel can change or delete that one, and whether a person
   posted it (`is_by_person`).
+- `posting_out_is_online`: the approved text itself is online, whoever posted it. `schedule` refuses it: it would go out a second time.
 - `posting_out_way_is_free`: nothing of the post is or may be online, and there is a free row for its message. `schedule`, the week and the
   rhythm ask it before they plan a time.
 - `posting_out_is_held_back`: the way is not free, or the approved text once found something online, when it was approved or while it

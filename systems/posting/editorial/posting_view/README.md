@@ -129,7 +129,7 @@ The reply buffer and the picture lines are in `../posting_lines`, the words that
   ends with `do=<the step that helps>` (`../live_words`): never a deletion where the channel can edit.
   Week batch alerts append `week=<YYYY-MM-DD> left_out=N total=M`, a `post_missed` row
   `planned=<date and time>`. Posts that were not sent because their channel was switched off have one line per channel,
-  `alert kind=posts_not_sent channel=<n> severity=info count=<n>`, for 7 days after the last of them. An `approval_lost` row gives the reason in words, the same `planned=`, `, the time has passed` once it
+  `alert kind=posts_not_sent channel=<n> severity=info count=<n>`, for 7 days after the last of them. A post that a person put online after that is counted no more. An `approval_lost` row gives the reason in words, the same `planned=`, `, the time has passed` once it
   has, and the action that is next for the post (`edit`, `approve` or `schedule`). A `post_failed` row gives the refusal in words,
   `planned=` and the next action (`withdraw`, then change and approve again). While it is open, `show` has the lines
   `not sent, it was planned for <time>: <words>` and `do: <next step>` with the same words. Paging uses

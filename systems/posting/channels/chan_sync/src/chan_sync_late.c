@@ -9,6 +9,7 @@ static const char not_free_text[] = "not sent: an older message of this post is 
 static const char no_room_text[] = "not sent: Simple has no room for another message";
 static const char late_text[] = "not sent: its time passed too long ago; to send it, schedule it again";
 static const char quiet_text[] = "not sent: its day was made a quiet day while it waited to leave";
+static const char online_text[] = "not sent: this post is online already";
 static const char hand_post_text[] = "not sent: this channel was set to be worked by hand";
 static const char hand_change_text[] = "not done: this channel was set to be worked by hand";
 
@@ -21,7 +22,8 @@ typedef enum refused_why {
     REFUSED_BY_HAND_POST = 5,
     REFUSED_BY_HAND_CHANGE = 6,
     REFUSED_QUIET = 7,
-    REFUSED_WHYS = 8
+    REFUSED_ONLINE = 8,
+    REFUSED_WHYS = 9
 } refused_why;
 
 static const core_str_t refused_text[REFUSED_WHYS] = {
@@ -30,6 +32,7 @@ static const core_str_t refused_text[REFUSED_WHYS] = {
     [REFUSED_NO_ROOM] = {no_room_text, sizeof no_room_text - 1},
     [REFUSED_LATE] = {late_text, sizeof late_text - 1},
     [REFUSED_QUIET] = {quiet_text, sizeof quiet_text - 1},
+    [REFUSED_ONLINE] = {online_text, sizeof online_text - 1},
     [REFUSED_BY_HAND_POST] = {hand_post_text, sizeof hand_post_text - 1},
     [REFUSED_BY_HAND_CHANGE] = {hand_change_text, sizeof hand_change_text - 1},
 };
@@ -37,6 +40,7 @@ static const core_str_t refused_text[REFUSED_WHYS] = {
 _Static_assert(sizeof late_text - 1 <= CHANNELS_REFUSAL_TEXT_MAX, "the longest refusal fits its text");
 _Static_assert(sizeof not_free_text <= sizeof late_text && sizeof no_room_text <= sizeof late_text, "the other refusals fit as well");
 _Static_assert(sizeof unable_text <= sizeof late_text && sizeof quiet_text <= sizeof late_text, "the shortest one too");
+_Static_assert(sizeof online_text <= sizeof late_text, "and what is online");
 _Static_assert(sizeof hand_post_text <= sizeof late_text && sizeof hand_change_text <= sizeof late_text, "and what is left to a person");
 
 static bool emit_refusal(const chan_sync_item *item, refused_why why, ev_out *out) {
@@ -78,6 +82,7 @@ static refused_why other_message_why(const chan_sync_after *after, const chan_sy
 static refused_why last_look_why(const chan_sync_after *after, const chan_sync_item *item) {
     const posting_content_call call = {.pub_id = item->pub_id, .time_us = after->head.time_us, .operation = item->operation};
     const posting_stay why = posting_content_stays(after->content, &call);
+    if (why == POSTING_STAY_ONLINE) return REFUSED_ONLINE;
     if (why == POSTING_STAY_LATE) return REFUSED_LATE;
     return why == POSTING_STAY_QUIET ? REFUSED_QUIET : REFUSED_NOT;
 }

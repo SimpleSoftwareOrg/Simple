@@ -146,8 +146,22 @@ static void t_out_a_full_store_lets_only_its_own_rows_go(ctest_t *test) {
     CHECK(test, posting_out_way_is_free(&out_state, OUT_POST));
 }
 
+static void t_out_only_the_text_of_now_is_online(ctest_t *test) {
+    out_open(test);
+    out_due(OUT_OLD, OUT_DUE);
+    CHECK(test, !posting_out_is_online(&out_state, OUT_POST));
+    out_live(OUT_OLD);
+    CHECK(test, posting_out_is_online(&out_state, OUT_POST));
+    out_state.pubs[0].is_closed = 1;
+    CHECK(test, !posting_out_is_online(&out_state, OUT_POST));
+    out_two_texts(test);
+    CHECK(test, !posting_out_is_online(&out_state, OUT_POST));
+    CHECK(test, !posting_out_is_online(NULL, OUT_POST));
+}
+
 CTEST_SUITE("posting_out",
             {"the_own_message_goes_through_its_states", t_out_the_own_message_goes_through_its_states},
+            {"only_the_text_of_now_is_online", t_out_only_the_text_of_now_is_online},
             {"a_text_beside_a_live_post_may_be_dropped", t_out_a_text_beside_a_live_post_may_be_dropped},
             {"a_change_nobody_sent_may_be_dropped", t_out_a_change_nobody_sent_may_be_dropped},
             {"only_an_approved_text_beside_a_wanted_post_is_dropped", t_out_only_an_approved_text_beside_a_wanted_post_is_dropped},

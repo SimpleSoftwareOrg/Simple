@@ -31,11 +31,24 @@ void posting_when_say_state(posting_view_buf *buf, uint8_t state, uint8_t reason
     posting_view_buf_cstr(buf, state_words(state, reason));
 }
 
+static void closed_put_online(posting_view_buf *buf, const posting_when_moment *live) {
+    posting_view_buf_cstr(buf, "Not planned: this post is online");
+    if (live->is_local != 0) {
+        posting_view_buf_cstr(buf, " since ");
+        posting_when_put_time(buf, live);
+    }
+    posting_view_buf_cstr(buf, ", and a second one is not sent. To correct it call edit; to take it down call withdraw; for another post call compose.");
+}
+
 void posting_when_say_closed(posting_view_buf *buf, uint8_t way, const posting_when_moment *due) {
     if (way == POSTING_WHEN_CLOSED_SENT) {
         posting_view_buf_cstr(buf, "Nothing changed: this post was already handed over for sending on ");
         posting_when_put_time(buf, due);
         posting_view_buf_cstr(buf, ". Call show to see how it went.");
+        return;
+    }
+    if (way == POSTING_WHEN_CLOSED_ONLINE) {
+        closed_put_online(buf, due);
         return;
     }
     posting_view_buf_cstr(buf, "Not planned: the schedule does not take this post. Nothing was changed.");
