@@ -34,6 +34,31 @@ static void t_without_a_first_row_the_other_question_is_not_asked(ctest_t *test)
     CHECK(test, blocks_kit_says("The day could not be read just now.") && blocks_kit_says("The duty could not be read just now."));
 }
 
+static void t_a_value_handed_on_has_64_bytes_at_most(ctest_t *test) {
+    static const face_from from[] = {{.argument = "night", .source = "day", .column = "title"}};
+    static face_source sources[2];
+    static screenblock_drawn drawn;
+    static _Alignas(CORE_ARENA_MAX_ALIGN) unsigned char bytes[PAGEBLOCKS_ARENA_BYTES];
+    core_arena_t arena;
+    blocks_kit *kit = read_page(PART_TEAM);
+    pageblocks_part part = {.drawn = &drawn, .words = blocks_kit_part(PART_TEAM)->words};
+    drawn = *blocks_kit_part(PART_TEAM)->drawn;
+    for (uint32_t index = 0; index < 2; index++) sources[index] = drawn.sources[index];
+    sources[1].from = from;
+    drawn.sources = sources;
+    CHECK(test, core_arena_init(&arena, bytes, sizeof bytes) && pageblocks_bind(&kit->bounds[PART_TEAM], &part, &blocks_kit_documents, &arena));
+    kit->reads[BLOCKS_DAYS].title = "12345678";
+    kit->reads[BLOCKS_DAYS].title_repeat = 8;
+    CHECK_EQ_U64(test, blocks_kit_run(kit), PAGEBLOCKS_DONE);
+    CHECK_EQ_U64(test, kit->reads[BLOCKS_DUTY].calls, 1);
+    CHECK_EQ_U64(test, core_str_from_cstr(kit->reads[BLOCKS_DUTY].asked).len, 64 + 12);
+    kit->reads[BLOCKS_DAYS].title = "abcdefghijklm";
+    kit->reads[BLOCKS_DAYS].title_repeat = 5;
+    CHECK_EQ_U64(test, blocks_kit_run(kit), PAGEBLOCKS_DONE);
+    CHECK_EQ_U64(test, kit->reads[BLOCKS_DUTY].calls, 1);
+    CHECK(test, blocks_kit_says("The duty could not be read just now."));
+}
+
 static void t_one_thing_is_found_by_its_id(ctest_t *test) {
     blocks_kit *kit = read_page(PART_CASE);
     kit->reads[BLOCKS_CASE].count = 3;
@@ -155,6 +180,7 @@ static void t_rows_with_buttons_have_ids_of_their_own(ctest_t *test) {
 CTEST_SUITE("pageblocks_read",
             {"a_question_takes_its_value_from_the_first_row_of_another", t_a_question_takes_its_value_from_the_first_row_of_another},
             {"without_a_first_row_the_other_question_is_not_asked", t_without_a_first_row_the_other_question_is_not_asked},
+            {"a_value_handed_on_has_64_bytes_at_most", t_a_value_handed_on_has_64_bytes_at_most},
             {"one_thing_is_found_by_its_id", t_one_thing_is_found_by_its_id},
             {"a_stored_look_is_read_only_after_it_is_written_down", t_a_stored_look_is_read_only_after_it_is_written_down},
             {"an_ordinary_look_is_not_written_down", t_an_ordinary_look_is_not_written_down},
