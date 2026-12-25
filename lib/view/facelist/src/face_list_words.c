@@ -5,38 +5,15 @@
 
 #include "lib/fmt/jutf8/jutf8.h"
 #include "lib/view/face/face_words.h"
+#include "lib/view/facelist/src/face_list_clean.h"
 
 enum {
     FACE_LIST_ASK_BYTES = 360,
     FACE_LIST_MARK_MAX = 2,
     FACE_LIST_THOUSAND = 1000,
     FACE_LIST_HUNDRED = 100,
-    FACE_LIST_TEN = 10,
-    FACE_LIST_SPACE_BYTE = 0x20,
-    FACE_LIST_DELETE_BYTE = 0x7F,
-    FACE_LIST_CTRL_LAST = 0x9F,
-    FACE_LIST_CTRL_FIRST = 0x80,
-    FACE_LIST_ELLIPSIS_CODE = 0x2026,
-    FACE_LIST_LINE_SEP = 0x2028,
-    FACE_LIST_PARA_SEP = 0x2029,
-    FACE_LIST_LEAD_MASK = 0x7F,
-    FACE_LIST_CONT_BITS = 6,
-    FACE_LIST_CONT_MASK = 0x3F
+    FACE_LIST_TEN = 10
 };
-
-typedef enum face_list_kind {
-    FACE_LIST_LEFT_OUT = 0,
-    FACE_LIST_SPACE = 1,
-    FACE_LIST_SEEN = 2,
-    FACE_LIST_QUOTE = 3,
-    FACE_LIST_BROKEN = 4
-} face_list_kind;
-
-typedef struct face_list_sign {
-    core_str_t bytes;
-    uint32_t code;
-    face_list_kind kind;
-} face_list_sign;
 
 typedef struct face_list_clean_state {
     core_buf_t *out;
@@ -55,11 +32,6 @@ typedef struct face_list_scan {
 static const char face_list_mark_text[] = "{thing}";
 static const char face_list_ellipsis[] = "\xE2\x80\xA6";
 static const char face_list_digits[] = "0123456789";
-
-static const uint32_t face_list_quotes[] = {
-    0x0022u, 0x00ABu, 0x00BBu, 0x201Cu, 0x201Du, 0x201Eu, 0x201Fu,
-    0x275Du, 0x275Eu, 0x301Du, 0x301Eu, 0x301Fu, 0xFF02u
-};
 
 static bool face_list_str_valid(core_str_t text) {
     return text.len == 0 || text.ptr != NULL;
@@ -125,66 +97,6 @@ bool face_list_empty(core_str_t words, core_str_t plural, core_buf_t *out) {
     return face_list_finish(out, before);
 }
 
-static uint32_t face_list_code_point(const unsigned char *bytes, size_t size) {
-    if (size == 1) {
-        return bytes[0];
-    }
-    uint32_t value = (uint32_t)(bytes[0] & (FACE_LIST_LEAD_MASK >> size));
-    for (size_t step = 1; step < size; step++) {
-        value = (value << FACE_LIST_CONT_BITS) | (uint32_t)(bytes[step] & FACE_LIST_CONT_MASK);
-    }
-    return value;
-}
-
-static bool face_list_is_quote(uint32_t code) {
-    size_t count = sizeof face_list_quotes / sizeof face_list_quotes[0];
-    for (size_t index = 0; index < count; index++) {
-        if (face_list_quotes[index] == code) {
-            return true;
-        }
-    }
-    return false;
-}
-
-static bool face_list_is_break(uint32_t code) {
-    if (code <= FACE_LIST_SPACE_BYTE || code == FACE_LIST_DELETE_BYTE) {
-        return true;
-    }
-    if (code >= FACE_LIST_CTRL_FIRST && code <= FACE_LIST_CTRL_LAST) {
-        return true;
-    }
-    return code == FACE_LIST_LINE_SEP || code == FACE_LIST_PARA_SEP;
-}
-
-static face_list_kind face_list_classify(const unsigned char *bytes, size_t length, size_t place, size_t taken) {
-    uint32_t code = face_list_code_point(bytes + place, taken);
-    if (face_list_is_break(code)) {
-        return FACE_LIST_SPACE;
-    }
-    if (face_list_is_quote(code)) {
-        return FACE_LIST_QUOTE;
-    }
-    if (code == '{' || code == '}' || code == FACE_LIST_ELLIPSIS_CODE) {
-        return FACE_LIST_LEFT_OUT;
-    }
-    if (json_utf8_hidden(bytes + place, taken)) {
-        return json_utf8_in_emoji(bytes, length, place) ? FACE_LIST_SEEN : FACE_LIST_LEFT_OUT;
-    }
-    return FACE_LIST_SEEN;
-}
-
-static face_list_sign face_list_read_sign(core_str_t text, size_t place) {
-    const unsigned char *bytes = (const unsigned char *)text.ptr;
-    size_t taken = json_utf8_seq_len(bytes + place, text.len - place);
-    face_list_sign sign = {.bytes = {.ptr = text.ptr + place, .len = taken == 0 ? 1 : taken}, .kind = FACE_LIST_BROKEN};
-    if (taken == 0) {
-        return sign;
-    }
-    sign.code = face_list_code_point(bytes + place, taken);
-    sign.kind = face_list_classify(bytes, text.len, place, taken);
-    return sign;
-}
-
 static core_str_t face_list_sign_bytes(face_list_sign sign) {
     if (sign.kind == FACE_LIST_QUOTE) {
         return core_str_from_cstr("'");
@@ -229,7 +141,7 @@ static core_str_t face_list_clean_thing(core_str_t thing, char storage[FACE_LIST
     face_list_clean_state state = {.out = &buffer};
     size_t place = 0;
     while (place < thing.len && !state.overflow) {
-        face_list_sign sign = face_list_read_sign(thing, place);
+        face_list_sign sign = face_list_read_sign(thing, place, false);
         place += sign.bytes.len;
         face_list_clean_step(&state, sign);
     }
