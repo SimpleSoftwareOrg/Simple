@@ -46,7 +46,7 @@ static bool screensheet_read_set(screensheet *sheet, core_str_t rest) {
            screenline_is_value(value);
 }
 
-static uint8_t screensheet_width_of(core_str_t word) {
+uint8_t screensheet_width_of(core_str_t word) {
     for (uint8_t width = SCREENSHEET_FULL; width <= SCREENSHEET_THIRD; width++) {
         if (core_str_eq(word, screensheet_width_word(width))) return width;
     }
