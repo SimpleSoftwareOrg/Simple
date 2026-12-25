@@ -35,6 +35,16 @@ c_test(
 )
 
 c_test(
+    name = "posting_columns_note_test",
+    srcs = ["tests/posting_columns_note_test.c"],
+    deps = [
+        ":posting_columns",
+        "//lib/fmt/jdom:jdom",
+        "//lib/fmt/jw:jw",
+    ],
+)
+
+c_test(
     name = "posting_columns_text_test",
     srcs = ["tests/posting_columns_text_test.c"],
     deps = [

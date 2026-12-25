@@ -68,6 +68,8 @@ static const posting_columns_meta_col_spec posting_columns_meta_show_specs[] = {
     {"id", "Number", 2, 3, 1, 0}, {"picture", "Picture", 3, 1, 1, 0}, {"name", "Name", 1, 1, 1, 0},
     {"id", "Number", 2, 3, 1, 0}, {"channel", "Channel", 1, 1, 1, 0}, {"state", "State", 10, 1, 1, 0},
     {"state_words", "State", 1, 1, 1, 3}, {"since", "Since", 8, 1, 1, 0}, {"address", "Address", 1, 2, 1, 0},
+    {"version", "Version", 5, 3, 1, 0}, {"says", "Said about this place", 1, 1, 1, 0},
+    {"id", "Number", 2, 3, 1, 0}, {"text", "Said about this post", 1, 1, 1, 0},
 };
 
 static void posting_columns_meta_show_table(ctest_t *test) {
@@ -76,10 +78,11 @@ static void posting_columns_meta_show_table(ctest_t *test) {
     CHECK(test, rows_table_ids(&posting_columns_show_table, POSTING_COLUMNS_SHAPE_SHOW));
     CHECK(test, rows_table_ids(&posting_columns_show_table, POSTING_COLUMNS_SHAPE_PICTURE));
     CHECK(test, rows_table_ids(&posting_columns_show_table, POSTING_COLUMNS_SHAPE_PLACE));
-    CHECK_EQ_U64(test, posting_columns_show_table.column_count, 46);
-    CHECK_EQ_U64(test, posting_columns_show_table.list_count, 2);
+    CHECK(test, rows_table_ids(&posting_columns_show_table, POSTING_COLUMNS_SHAPE_NOTE));
+    CHECK_EQ_U64(test, posting_columns_show_table.column_count, 50);
+    CHECK_EQ_U64(test, posting_columns_show_table.list_count, 3);
     posting_columns_meta_check_specs(test, posting_columns_show_table.columns,
-                                     posting_columns_meta_show_specs, 46u);
+                                     posting_columns_meta_show_specs, 50u);
 }
 
 static const char *const posting_columns_meta_words[21] = {
@@ -163,9 +166,86 @@ static void posting_columns_meta_face_check(ctest_t *test) {
     CHECK_EQ_U64(test, face_states_check(&posting_columns_states, &fault_word), FACE_SOUND);
 }
 
+typedef struct posting_columns_meta_entry {
+    const char *name;
+    uint16_t shape;
+    uint8_t reserved[6];
+} posting_columns_meta_entry;
+
+static const posting_columns_meta_entry posting_columns_meta_optional[] = {
+    {.name = "id", .shape = POSTING_COLUMNS_SHAPE_SHOW},
+    {.name = "open", .shape = POSTING_COLUMNS_SHAPE_SHOW},
+    {.name = "post", .shape = POSTING_COLUMNS_SHAPE_SHOW},
+    {.name = "pub", .shape = POSTING_COLUMNS_SHAPE_SHOW},
+    {.name = "night", .shape = POSTING_COLUMNS_SHAPE_SHOW},
+    {.name = "state", .shape = POSTING_COLUMNS_SHAPE_SHOW},
+    {.name = "state_words", .shape = POSTING_COLUMNS_SHAPE_SHOW},
+    {.name = "step", .shape = POSTING_COLUMNS_SHAPE_SHOW},
+    {.name = "step_kind", .shape = POSTING_COLUMNS_SHAPE_SHOW},
+    {.name = "picture_state", .shape = POSTING_COLUMNS_SHAPE_SHOW},
+    {.name = "lang", .shape = POSTING_COLUMNS_SHAPE_SHOW},
+    {.name = "can_approve", .shape = POSTING_COLUMNS_SHAPE_SHOW},
+    {.name = "revision", .shape = POSTING_COLUMNS_SHAPE_SHOW},
+    {.name = "written", .shape = POSTING_COLUMNS_SHAPE_SHOW},
+    {.name = "hash", .shape = POSTING_COLUMNS_SHAPE_SHOW},
+    {.name = "channel_state_words", .shape = POSTING_COLUMNS_SHAPE_SHOW},
+    {.name = "id", .shape = POSTING_COLUMNS_SHAPE_PICTURE},
+    {.name = "name", .shape = POSTING_COLUMNS_SHAPE_PICTURE},
+    {.name = "id", .shape = POSTING_COLUMNS_SHAPE_PLACE},
+    {.name = "channel", .shape = POSTING_COLUMNS_SHAPE_PLACE},
+    {.name = "state", .shape = POSTING_COLUMNS_SHAPE_PLACE},
+    {.name = "state_words", .shape = POSTING_COLUMNS_SHAPE_PLACE},
+    {.name = "since", .shape = POSTING_COLUMNS_SHAPE_PLACE},
+    {.name = "address", .shape = POSTING_COLUMNS_SHAPE_PLACE},
+    {.name = "version", .shape = POSTING_COLUMNS_SHAPE_PLACE},
+    {.name = "says", .shape = POSTING_COLUMNS_SHAPE_PLACE},
+    {.name = "id", .shape = POSTING_COLUMNS_SHAPE_NOTE},
+    {.name = "pictures", .shape = POSTING_COLUMNS_SHAPE_SHOW},
+    {.name = "places", .shape = POSTING_COLUMNS_SHAPE_SHOW},
+};
+
+static bool posting_columns_meta_in_optional(uint16_t shape, const char *name) {
+    size_t total = sizeof posting_columns_meta_optional / sizeof posting_columns_meta_optional[0];
+    for (size_t index = 0u; index < total; index++) {
+        if (posting_columns_meta_optional[index].shape == shape &&
+            strcmp(posting_columns_meta_optional[index].name, name) == 0) {
+            return true;
+        }
+    }
+    return false;
+}
+
+static void posting_columns_meta_tally(ctest_t *test, uint16_t shape, const char *name, uint32_t counts[2]) {
+    bool required = posting_columns_before_yes(shape, name);
+    bool listed = posting_columns_meta_in_optional(shape, name);
+    CHECK(test, required != listed);
+    if (required) {
+        counts[0] += 1u;
+    } else {
+        counts[1] += 1u;
+    }
+}
+
+static void posting_columns_meta_before_yes_covers_all(ctest_t *test) {
+    uint32_t counts[2] = {0u, 0u};
+    for (uint32_t index = 0u; index < posting_columns_show_table.column_count; index++) {
+        const rows_field *col = &posting_columns_show_table.columns[index];
+        posting_columns_meta_tally(test, col->shape, col->name, counts);
+    }
+    for (uint32_t index = 0u; index < posting_columns_show_table.list_count; index++) {
+        const rows_list *list = &posting_columns_show_table.lists[index];
+        posting_columns_meta_tally(test, list->parent, list->name, counts);
+    }
+    CHECK_EQ_U64(test, counts[0], 24u);
+    CHECK_EQ_U64(test, counts[1], 29u);
+    CHECK(test, !posting_columns_before_yes(POSTING_COLUMNS_SHAPE_SHOW, NULL));
+    CHECK(test, !posting_columns_before_yes(99u, "title"));
+}
+
 CTEST_SUITE("posting_columns_meta",
             {"waiting_table_meta", posting_columns_meta_waiting_table},
             {"show_table_meta", posting_columns_meta_show_table},
             {"all_states", posting_columns_meta_all_states},
             {"groups_and_uniqueness", posting_columns_meta_groups_and_unique},
-            {"face_states_check", posting_columns_meta_face_check})
+            {"face_states_check", posting_columns_meta_face_check},
+            {"before_yes_covers_all", posting_columns_meta_before_yes_covers_all})

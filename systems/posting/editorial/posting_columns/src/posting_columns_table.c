@@ -1,4 +1,6 @@
+#include <stdbool.h>
 #include <stdint.h>
+#include <string.h>
 
 #include "systems/posting/editorial/posting_columns/src/posting_columns_internal.h"
 
@@ -142,11 +144,20 @@ static const rows_field posting_columns_show_fields[] = {
      .kind = ROWS_COLUMN_MOMENT, .rank = ROWS_RANK_ALWAYS, .class = ROWS_CLASS_OPEN, .label = "Since"},
     {.name = "address", .shape = POSTING_COLUMNS_SHAPE_PLACE, .key = POSTING_COLUMNS_PLACE_KEY_ADDRESS,
      .kind = ROWS_COLUMN_WORDS, .rank = ROWS_RANK_WIDE, .class = ROWS_CLASS_OPEN, .label = "Address"},
+    {.name = "version", .shape = POSTING_COLUMNS_SHAPE_PLACE, .key = POSTING_COLUMNS_PLACE_KEY_VERSION,
+     .kind = ROWS_COLUMN_NUMBER, .rank = ROWS_RANK_THING, .class = ROWS_CLASS_OPEN, .label = "Version"},
+    {.name = "says", .shape = POSTING_COLUMNS_SHAPE_PLACE, .key = POSTING_COLUMNS_PLACE_KEY_SAYS,
+     .kind = ROWS_COLUMN_WORDS, .rank = ROWS_RANK_ALWAYS, .class = ROWS_CLASS_OPEN, .label = "Said about this place"},
+    {.name = "id", .shape = POSTING_COLUMNS_SHAPE_NOTE, .key = POSTING_COLUMNS_NOTE_KEY_ID,
+     .kind = ROWS_COLUMN_IDENTITY, .rank = ROWS_RANK_THING, .class = ROWS_CLASS_OPEN, .label = "Number"},
+    {.name = "text", .shape = POSTING_COLUMNS_SHAPE_NOTE, .key = POSTING_COLUMNS_NOTE_KEY_TEXT,
+     .kind = ROWS_COLUMN_WORDS, .rank = ROWS_RANK_ALWAYS, .class = ROWS_CLASS_OPEN, .label = "Said about this post"},
 };
 
 static const rows_list posting_columns_show_lists[] = {
     {.name = "pictures", .shape = POSTING_COLUMNS_SHAPE_PICTURE, .parent = POSTING_COLUMNS_SHAPE_SHOW},
     {.name = "places", .shape = POSTING_COLUMNS_SHAPE_PLACE, .parent = POSTING_COLUMNS_SHAPE_SHOW},
+    {.name = "notes", .shape = POSTING_COLUMNS_SHAPE_NOTE, .parent = POSTING_COLUMNS_SHAPE_SHOW},
 };
 
 const rows_table posting_columns_waiting_table = {
@@ -162,3 +173,50 @@ const rows_table posting_columns_show_table = {
     .column_count = sizeof posting_columns_show_fields / sizeof posting_columns_show_fields[0],
     .list_count = sizeof posting_columns_show_lists / sizeof posting_columns_show_lists[0],
 };
+
+typedef struct posting_columns_must_see {
+    const char *name;
+    uint16_t shape;
+    uint8_t reserved[6];
+} posting_columns_must_see;
+
+static const posting_columns_must_see posting_columns_must_see_rows[] = {
+    {.name = "title", .shape = POSTING_COLUMNS_SHAPE_SHOW},
+    {.name = "channel", .shape = POSTING_COLUMNS_SHAPE_SHOW},
+    {.name = "leaves", .shape = POSTING_COLUMNS_SHAPE_SHOW},
+    {.name = "leaves_words", .shape = POSTING_COLUMNS_SHAPE_SHOW},
+    {.name = "goes_to", .shape = POSTING_COLUMNS_SHAPE_SHOW},
+    {.name = "day", .shape = POSTING_COLUMNS_SHAPE_SHOW},
+    {.name = "starts", .shape = POSTING_COLUMNS_SHAPE_SHOW},
+    {.name = "ends", .shape = POSTING_COLUMNS_SHAPE_SHOW},
+    {.name = "prices", .shape = POSTING_COLUMNS_SHAPE_SHOW},
+    {.name = "event", .shape = POSTING_COLUMNS_SHAPE_SHOW},
+    {.name = "button", .shape = POSTING_COLUMNS_SHAPE_SHOW},
+    {.name = "deed", .shape = POSTING_COLUMNS_SHAPE_SHOW},
+    {.name = "deed_words", .shape = POSTING_COLUMNS_SHAPE_SHOW},
+    {.name = "text", .shape = POSTING_COLUMNS_SHAPE_SHOW},
+    {.name = "channel_state", .shape = POSTING_COLUMNS_SHAPE_SHOW},
+    {.name = "can_delete", .shape = POSTING_COLUMNS_SHAPE_SHOW},
+    {.name = "test", .shape = POSTING_COLUMNS_SHAPE_SHOW},
+    {.name = "picture", .shape = POSTING_COLUMNS_SHAPE_SHOW},
+    {.name = "picture", .shape = POSTING_COLUMNS_SHAPE_PICTURE},
+    {.name = "needs", .shape = POSTING_COLUMNS_SHAPE_SHOW},
+    {.name = "state_says", .shape = POSTING_COLUMNS_SHAPE_SHOW},
+    {.name = "unread", .shape = POSTING_COLUMNS_SHAPE_SHOW},
+    {.name = "notes", .shape = POSTING_COLUMNS_SHAPE_SHOW},
+    {.name = "text", .shape = POSTING_COLUMNS_SHAPE_NOTE},
+};
+
+bool posting_columns_before_yes(uint16_t shape, const char *name) {
+    size_t total = sizeof posting_columns_must_see_rows / sizeof posting_columns_must_see_rows[0];
+    if (name == NULL) {
+        return false;
+    }
+    for (size_t index = 0u; index < total; index++) {
+        if (posting_columns_must_see_rows[index].shape == shape &&
+            strcmp(posting_columns_must_see_rows[index].name, name) == 0) {
+            return true;
+        }
+    }
+    return false;
+}

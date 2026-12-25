@@ -17,6 +17,7 @@ static posting_content_state show_page_content;
 static posting_page_show_room show_page_room;
 static posting_page_show_input show_page_input;
 static posting_columns_show show_page_built;
+static posting_page_show_work show_page_work;
 static char show_page_prices_buf[POSTING_PAGE_PRICES_MAX];
 static char show_page_ticket_buf[POSTING_PAGE_TICKET_BYTES];
 static char show_page_pic_addr_buf[POSTING_PAGE_PICTURES_MAX][POSTING_ROUTE_ADDRESS_BYTES];
@@ -64,7 +65,8 @@ static void show_page_reset(void) {
         .prices = show_page_prices_buf, .prices_cap = sizeof show_page_prices_buf,
         .ticket = show_page_ticket_buf, .ticket_cap = sizeof show_page_ticket_buf,
         .pic_addr = show_page_pic_addr_buf[0], .pic_addr_cap = sizeof show_page_pic_addr_buf[0],
-        .place_chan = show_page_place_chan_buf[0], .place_chan_cap = sizeof show_page_place_chan_buf[0]};
+        .place_chan = show_page_place_chan_buf[0], .place_chan_cap = sizeof show_page_place_chan_buf[0],
+        .work = &show_page_work};
     show_page_content.channels[0] = (posting_content_channel){
         .has_desc = 1u, .has_set = 1u, .enabled = 1u, .mode = EDITORIAL_MODE_API,
         .desc = {.channel = 1u, .enabled = 1u, .mode = EDITORIAL_MODE_API}};
@@ -182,7 +184,7 @@ static void t_show_page_unread_bits_individually(ctest_t *test) {
     CHECK_EQ_U64(test, show_page_built.unread, 0u);
     sheet.overflow = true;
     posting_page_build_show(&input, &sheet, &show_page_room, &show_page_built);
-    CHECK_EQ_U64(test, show_page_built.unread, 1u | 2u | 64u | 512u | 1024u);
+    CHECK_EQ_U64(test, show_page_built.unread, 1u | 2u | 64u | 512u | 1024u | 2048u);
     show_page_parts = (posting_parts){.twice = (1u << POSTING_PART_PLACE) | (1u << POSTING_PART_BUTTON)};
     sheet.overflow = false;
     posting_page_build_show(&input, &sheet, &show_page_room, &show_page_built);

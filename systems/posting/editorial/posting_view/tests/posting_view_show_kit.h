@@ -45,6 +45,7 @@ typedef enum posting_view_show_kit_case {
 } posting_view_show_kit_case;
 
 bool posting_view_show_kit_open(posting_view_bench *bench);
+void posting_view_show_kit_again(posting_view_bench *bench);
 void posting_view_show_kit_seed(posting_view_show_kit_case which);
 bool posting_view_show_kit_render(posting_view_bench *bench, posting_view_show_kit_case which);
 void posting_view_show_kit_cyrillic(char out[8193]);
