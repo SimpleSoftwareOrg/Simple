@@ -1,0 +1,27 @@
+load("@gate//rules:c.bzl", "c_fuzz", "c_library", "c_test")
+
+c_library(
+    name = "reldecl",
+    srcs = glob(["src/*.c"]),
+    headers = ["reldecl.h"] + glob(["src/*.h"]),
+    deps = ["//lib/fmt/jutf8:jutf8"],
+    exported_deps = ["//lib/base/core:core"],
+    visibility = ["PUBLIC"],
+)
+
+c_library(
+    name = "reldecl_kit",
+    srcs = ["tests/reldecl_kit.c"],
+    headers = ["tests/reldecl_kit.h"],
+    exported_deps = [":reldecl"],
+)
+
+c_test(name = "reldecl_read_test", srcs = ["tests/reldecl_read_test.c"], deps = [":reldecl_kit"])
+
+c_test(name = "reldecl_limit_test", srcs = ["tests/reldecl_limit_test.c"], deps = [":reldecl_kit"])
+
+c_test(name = "reldecl_write_test", srcs = ["tests/reldecl_write_test.c"], deps = [":reldecl_kit"])
+
+c_test(name = "reldecl_check_test", srcs = ["tests/reldecl_check_test.c"], deps = [":reldecl_kit"])
+
+c_fuzz(name = "reldecl_fuzz", srcs = ["tests/reldecl_fuzz.c"], deps = [":reldecl_kit"])
