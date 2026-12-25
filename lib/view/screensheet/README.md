@@ -29,8 +29,13 @@ size restock half
 A known line is read strictly: one space between words, none at the ends.
 
 **One arrangement has one text.** A closed block stands in `closed` alone: a sheet that names it in `order` or `added` too is not a
-sheet, because it would mean the same page as the sheet without it. With an `order`, a change always writes the whole page as it
-then stands. On a page without a standard (one's own), `order` is always written and `added` names every block.
+sheet, because it would mean the same page as the sheet without it. With an `order`, a change writes the whole page as it then
+stands, new blocks of the owners too. Names of the old `order` that are not on the page just now (gone from the program, or taken off
+by an owner) stay behind their nearest forerunner of the old `order` and come back there. On a page without a standard (one's own),
+`order` is always written and `added` names every block.
+
+What gives way when room is short: first the new blocks, which stay out of the `order` and keep their mark, as they do while the page is
+over its `most`. Only a new block the instruction names goes in. Then the names that are not on the page, out of `order` and `added`.
 
 ## Unknown lines
 
@@ -66,17 +71,21 @@ A copied `screensheet` shares the room of `kept`: reading into the copy replaces
 
 Names of `order` that are in the program, not closed, and of the page below or `added`. Then each other block of the page below stands
 behind its nearest forerunner, marked new when there is an `order`. Then the rest of `added`. A page without a standard takes every
-name of its `order`. Renames and rights are not here.
+name of its `order`. Rights are not here. Renames are not here yet: they belong in this module, in `screensheet_lay` and
+`screensheet_apply`, not into `screenmerge`, or a change would write the old name again.
 
 ## One instruction
 
 `move`, `add`, `close`, `set`, `size`, `title`, `undo`, `standard`. The words `new`, `drop`, `adopt` and those of lists belong to the
 caller and are refused. The caller has already looked whether the person may see the named blocks: this module knows no rights, and its
 sentences never list blocks. `present` that cannot be read, or is longer than `sheet_max`, is never taken for empty: every change is
-refused with reason 42, and only `undo` and `standard` work.
+refused with reason 42, and only `undo` and, on a page of the club, `standard` work.
 
 - `undo` gives `before` back byte for byte, whatever it holds. `standard` gives the empty sheet.
-- A block with `needs_place` and a list of pages stands only on these pages; every other block stands anywhere.
+- Every line can be taken back, also for a block that is closed or gone: `set X KEY standard`, `size X standard`, `close X` for a name in
+  `order` or `added`, and `add X` for a closed block that is gone (its `closed` goes, nothing is added).
+- A block with `needs_place` and a list of pages stands only on these pages, and where the standard has it; every other block
+  stands anywhere.
 - A number is written without leading zeros. Values from a read are not checked here.
 
 Refused before anything is given back:
@@ -88,10 +97,13 @@ Refused before anything is given back:
 | `sheet_max` bytes, never over 4,096 | 17 |
 | what can be read, or the room for unknown lines (only `undo` and `standard` work then) | 42 |
 
-A page is judged after the instruction: a page that a release has brought over its `most` takes `close`
-always, and any other change only when it fits again.
-`text` needs room for `sheet_max` bytes and one more; too little is refused with reason 17. Weight and reads of a page, changes of
-several lines, renames and leaving out blocks that are gone are not here yet.
+A page is judged after the instruction. A page that a release has brought over its `most` takes `close` always. Any other change is taken
+only when the page fits again, or when it makes the person's own text shorter; that is never refused, also not at the byte limit.
+
+A refusal names a way ("Close one first.") only after that way was tried on the same sheet and accepted. If the usual one is refused,
+`room->fault.way` holds another one or none, and `screensheet_says` says so. After a refusal the rest of `room` holds the last try.
+`text` needs room for `sheet_max` bytes and one more; too little is refused with reason 17. Weight and reads of a page and changes of
+several lines are not here yet.
 
 ## Sizes
 

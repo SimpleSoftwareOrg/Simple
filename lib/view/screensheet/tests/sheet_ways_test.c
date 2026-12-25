@@ -111,6 +111,8 @@ static void t_a_way_named_for_a_full_page_or_text_is_accepted(ctest_t *test) {
          "This arrangement is too long to keep. Close a block first."},
         {{.compiled = "a b", .present = "closed b", .instruction = "size a half", .sheet_max = 8},
          "This arrangement is too long to keep. Send \"standard\" to begin again."},
+        {{.compiled = "a b c", .present = "closed c", .instruction = "size a half", .sheet_max = 10},
+         "This arrangement is too long to keep. Send \"standard\" to begin again."},
         {{.is_own_page = true, .present = "order a;added a", .instruction = "size a half", .sheet_max = 15}, "This arrangement is too long to keep."},
     };
     ways_rows_hold(test, rows, sizeof rows / sizeof rows[0]);

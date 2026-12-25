@@ -116,7 +116,7 @@ uint16_t sheet_kit_apply(const sheet_kit_try *how) {
     asked.present = core_str_from_cstr(kit_with_newlines(how->present, 1));
     asked.sheet_max = how->sheet_max == 0 ? 1024 : how->sheet_max;
     (void)core_buf_init(&g_kit_room.sheet.kept, g_kit_kept[2], how->kept_room == 0 ? SHEET_KIT_TEXT : how->kept_room);
-    (void)core_buf_init(&text, g_kit_out, sizeof g_kit_out);
+    (void)core_buf_init(&text, g_kit_out, asked.sheet_max + 2 < sizeof g_kit_out ? asked.sheet_max + 2 : sizeof g_kit_out);
     (void)core_buf_init(&said, g_kit_said, sizeof g_kit_said);
     core_buf_put_char(&text, '>');
     bool done = screensheet_apply(&asked, core_str_from_cstr(how->instruction), &g_kit_room, &text);
