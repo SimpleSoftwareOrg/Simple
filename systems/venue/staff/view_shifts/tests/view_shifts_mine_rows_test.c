@@ -164,18 +164,24 @@ static void t_a_shift_of_this_evening_is_tonight(ctest_t *test) {
     CHECK(test, strstr(mine_written(), "\"day_words\":\"Tomorrow, Fri 4 Dec\"") != NULL);
 }
 
+static bool mine_only(const vb_event_spec *event) {
+    vb_row_spec door = {VB_LOUNGE, VB_DOOR, 1, STAFF_ROW_ADDED, VB_SAM};
+    return vb_scene() && view_shifts_vb_event(event) && vb_row(&door) && vb_publish();
+}
+
+static bool mine_says_at(int64_t now_utc, const char *words) {
+    return mine_collect_at(VB_SAM, now_utc) && strstr(mine_written(), words) != NULL;
+}
+
 static void t_a_shift_has_the_day_of_its_night_until_it_ends(ctest_t *test) {
     vb_event_spec night = {VB_LOUNGE, "2026-12-04", 22, 0, 660, "Long night", NULL, 1};
     vb_event_spec brunch = {VB_LOUNGE, "2026-12-04", 11, 0, 240, "Brunch", NULL, 1};
-    vb_row_spec door = {VB_LOUNGE, VB_DOOR, 1, STAFF_ROW_ADDED, VB_SAM};
-    CHECK(test, vb_scene() && view_shifts_vb_event(&night) && vb_row(&door) && vb_publish());
-    CHECK(test, mine_collect_at(VB_SAM, vb_local("2026-12-05", 8, 59)));
-    CHECK(test, strstr(mine_written(), "\"day_words\":\"Tonight, Fri 4 Dec\"") != NULL);
-    CHECK(test, vb_scene() && view_shifts_vb_event(&brunch) && vb_row(&door) && vb_publish());
-    CHECK(test, mine_collect_at(VB_SAM, vb_local("2026-12-03", 18, 0)));
-    CHECK(test, strstr(mine_written(), "\"day_words\":\"Tomorrow, Fri 4 Dec\"") != NULL);
-    CHECK(test, mine_collect_at(VB_SAM, vb_local("2026-12-04", 7, 0)));
-    CHECK(test, strstr(mine_written(), "\"day_words\":\"Today, Fri 4 Dec\"") != NULL);
+    CHECK(test, mine_only(&night));
+    CHECK(test, mine_says_at(vb_local("2026-12-05", 7, 0), "\"day_words\":\"Tonight, Fri 4 Dec\""));
+    CHECK(test, mine_says_at(vb_local("2026-12-05", 8, 59), "\"day_words\":\"Tonight, Fri 4 Dec\""));
+    CHECK(test, mine_only(&brunch));
+    CHECK(test, mine_says_at(vb_local("2026-12-03", 18, 0), "\"day_words\":\"Tomorrow, Fri 4 Dec\""));
+    CHECK(test, mine_says_at(vb_local("2026-12-04", 7, 0), "\"day_words\":\"Today, Fri 4 Dec\""));
 }
 
 static bool mine_column_is_safe(const char *name) {
