@@ -24,6 +24,7 @@ static outindex indexes[OUTKIT_PROCESSES];
 static outkit_lock locks[OUTKIT_PROCESSES][OUTKIT_LOCKS];
 static outkit_lock strangers[OUTKIT_STRANGERS];
 static uint64_t now_ms;
+static bool clock_stands;
 
 static uint64_t tell_time(void *context) {
     (void)context;
@@ -62,7 +63,7 @@ static ports_lock_err_t release(void *context) {
     outkit_lock *lock = context;
     if (!lock->held) return PORTS_LOCK_E_NOT_HELD;
     lock->held = false;
-    now_ms++;
+    if (!clock_stands) now_ms++;
     return PORTS_LOCK_OK;
 }
 
@@ -76,6 +77,7 @@ static const ports_lock_ops_t lock_ops = {.acquire = acquire, .release = release
 
 void outkit_reset(void) {
     now_ms = START_MS;
+    clock_stands = false;
     memset(locks, 0, sizeof locks);
     memset(strangers, 0, sizeof strangers);
     for (size_t process = 0; process < OUTKIT_PROCESSES; process++) indexes[process].ready = false;
@@ -105,6 +107,10 @@ outindex *outkit_index(size_t process) {
 
 uint64_t outkit_now(void) {
     return now_ms;
+}
+
+void outkit_stop_clock(void) {
+    clock_stands = true;
 }
 
 bool outkit_occupy(size_t stranger, const char *name) {

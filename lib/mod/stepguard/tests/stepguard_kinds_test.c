@@ -98,6 +98,21 @@ static void t_a_ninth_kind_takes_the_place_of_the_least_refused(ctest_t *test) {
     CHECK_EQ_U64(test, guardbench_row(7)->total, 3);
 }
 
+static void check_nothing_is_left_in(ctest_t *test, uint32_t slot) {
+    CHECK(test, guardbench_begin());
+    for (uint16_t ask = 0; ask < STEPGUARD_KINDS; ask++) CHECK(test, guardbench_refuse_often(ask, ask == 6 ? 1 : 3));
+    CHECK(test, guardbench_minutes(1));
+    for (uint32_t minute = 0; minute < slot; minute++) CHECK(test, refuse_then_wait(0, 1));
+    CHECK_EQ_U64(test, guardbench_counts()->slots[slot].by_row[6], 1);
+    CHECK(test, guardbench_refuse_often(8, 1));
+    CHECK_EQ_U64(test, guardbench_row(8)->borrowed, 1);
+    CHECK_EQ_U64(test, guardbench_recent(8), 1);
+}
+
+static void t_a_ninth_kind_begins_at_0_in_every_slot(ctest_t *test) {
+    for (uint32_t slot = 0; slot < STEPGUARD_SLOTS; slot++) check_nothing_is_left_in(test, slot);
+}
+
 CTEST_SUITE("stepguard_kinds",
             {"the_most_refused_kinds_are_named", t_the_most_refused_kinds_are_named},
             {"a_kind_shows_its_latest_reason", t_a_kind_shows_its_latest_reason},
@@ -108,4 +123,5 @@ CTEST_SUITE("stepguard_kinds",
             {"three_kinds_refused_once_each_are_not_told_as_three_of_one",
              t_three_kinds_refused_once_each_are_not_told_as_three_of_one},
             {"of_equal_kinds_the_first_row_is_named", t_of_equal_kinds_the_first_row_is_named},
-            {"a_ninth_kind_takes_the_place_of_the_least_refused", t_a_ninth_kind_takes_the_place_of_the_least_refused})
+            {"a_ninth_kind_takes_the_place_of_the_least_refused", t_a_ninth_kind_takes_the_place_of_the_least_refused},
+            {"a_ninth_kind_begins_at_0_in_every_slot", t_a_ninth_kind_begins_at_0_in_every_slot})
