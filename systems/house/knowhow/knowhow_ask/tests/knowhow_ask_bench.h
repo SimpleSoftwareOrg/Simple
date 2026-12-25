@@ -43,5 +43,7 @@ uint32_t bench_length(const char *text);
 bool bench_preset(const knowhow_keep_state *state);
 uint32_t bench_change(uint16_t tool, const char *arguments);
 uint32_t bench_number_after(const char *text, const char *label);
+uint32_t bench_text_reads(void);
+uint32_t bench_comparisons(void);
 
 #endif
