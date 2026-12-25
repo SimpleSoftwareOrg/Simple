@@ -8,6 +8,7 @@
 #include "lib/base/core/arena.h"
 #include "lib/base/core/buf.h"
 #include "lib/base/core/str.h"
+#include "lib/view/blockpage/words/blockpage_words.h"
 #include "lib/view/screendoc/screendoc.h"
 #include "lib/view/screenframe/screenframe.h"
 
@@ -124,7 +125,8 @@ typedef struct blockpage_page {
     uint32_t wide;
     uint32_t link_count;
     bool next_answered;
-    uint8_t reserved[7];
+    bool lists_pages;
+    uint8_t reserved[6];
 } blockpage_page;
 
 typedef struct blockpage_body {
@@ -199,7 +201,6 @@ bool blockpage_open(blockpage *build, const blockpage_page *page);
 bool blockpage_put(blockpage *build, uint32_t index, const blockpage_block *block, core_arena_t *scratch);
 bool blockpage_finished(blockpage *build, const blockpage_body *body, core_arena_t *scratch);
 void blockpage_list_name(core_buf_t *out, core_str_t key, core_str_t source, bool first);
-void blockpage_clean(core_buf_t *out, core_str_t words, size_t most);
 blockpage_end blockpage_close(blockpage *build, core_buf_t *lines, core_arena_t *scratch);
 
 #endif

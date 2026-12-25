@@ -56,6 +56,7 @@ static void own_scroll(blockpage_work *work) {
     frame_put(out, ",{'id':'_scroll','component':'List','weight':", none);
     core_buf_put_u64(out, own_spare(build) > 0 ? OWN_SIDES * BLOCKPAGE_ROOM_MOST / BLOCKPAGE_ROOM_STEP : 1);
     frame_put(out, ",'children':['_head','_notes'", none);
+    if (blockpage_lists_pages(build)) frame_put(out, ",'_pages'", none);
     for (uint32_t index = 0; !build->has_body && index < build->count; index++) {
         frame_put(out, ",'_~'", (core_str_t){.ptr = build->pieces[index].key, .len = build->pieces[index].key_bytes});
     }
@@ -73,6 +74,7 @@ static void own_parts(blockpage_work *work) {
     blockpage_notes_parts(work);
     if (!work->build->has_body) frame_put(&work->parts, own_shared, none);
     if (blockpage_has_menu(work->build)) blockpage_menu_parts(work);
+    if (blockpage_lists_pages(work->build)) blockpage_pages_parts(work);
     frame_put(&work->parts, own_foot, none);
     frame_answers(&work->parts);
 }
@@ -103,8 +105,9 @@ static void own_said(blockpage_work *work) {
     const blockpage *build = work->build;
     if (build->said != NULL) {
         core_buf_put_str(&work->words, core_str_from_cstr(build->said));
-    } else if (build->count == 0 && blockpage_says(build->page.empty)) {
-        blockpage_clean(&work->words, build->page.empty, BLOCKPAGE_WORDS_BYTES);
+    } else if (build->count == 0 && !blockpage_lists_pages(build)) {
+        core_str_t nothing = core_str_from_cstr("There is nothing on this page yet.");
+        blockpage_clean(&work->words, blockpage_says(build->page.empty) ? build->page.empty : nothing, BLOCKPAGE_WORDS_BYTES);
     }
 }
 
