@@ -6,7 +6,7 @@
 enum { BLOCKS_LOANS = 0, BLOCKS_DAYS, BLOCKS_DUTY, BLOCKS_CASE, BLOCKS_READS };
 enum { PART_NEXT = 0, PART_LOANS, PART_TEAM, PART_ALL, PART_CASE, PART_NIGHT, PART_WIDE, PART_COUNT };
 enum { BLOCKS_SHELVES = 1, BLOCKS_MONEY = 2, BLOCKS_READERS = 3, BLOCKS_AREAS = 3 };
-enum { BLOCKS_STEPS_MAX = 200, BLOCKS_ASKED_BYTES = 128, BLOCKS_CLASS_ROWS = 9 };
+enum { BLOCKS_STEPS_MAX = 200, BLOCKS_ASKED_BYTES = 128, BLOCKS_CLASS_ROWS = 9, BLOCKS_WAIT_MS = 10 };
 
 typedef struct blocks_kit_read {
     const char *title;
@@ -27,6 +27,8 @@ typedef struct blocks_kit_read {
     core_str_t after;
     core_str_t only;
     char asked[BLOCKS_ASKED_BYTES];
+    char after_text[BLOCKS_ASKED_BYTES];
+    char only_text[BLOCKS_ASKED_BYTES];
 } blocks_kit_read;
 
 typedef struct blocks_kit {
@@ -41,6 +43,12 @@ typedef struct blocks_kit {
     pageblocks_value value;
     core_str_t thing;
     core_buf_t lines;
+    uint64_t store;
+    uint64_t now_ms;
+    uint64_t wait_ms;
+    uint32_t waits;
+    bool nobody;
+    uint8_t reserved[3];
     uint32_t block_count;
     uint32_t steps;
     uint32_t most_calls;

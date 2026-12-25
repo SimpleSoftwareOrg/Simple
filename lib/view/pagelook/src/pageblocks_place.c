@@ -78,25 +78,25 @@ static bool place_parent(const pageblocks_rules *rules, const pageaddress *addre
 static uint32_t place_parent_among(const pageblocks *look, const pageaddress *shown, uint32_t top) {
     pageaddress parent;
     pageaddress below;
-    if (!place_parent(look->asks.rules, &look->address, &parent)) return 0;
+    if (!place_parent(look->own.asks.rules, &look->address, &parent)) return 0;
     if (place_same(&parent, shown)) return top;
-    bool two = top == BLOCKPAGE_SURFACES && place_parent(look->asks.rules, shown, &below);
+    bool two = top == BLOCKPAGE_SURFACES && place_parent(look->own.asks.rules, shown, &below);
     return two && place_same(&parent, &below) ? 1 : 0;
 }
 
 void pageblocks_place(const pageblocks *look, blockpage_page *page) {
     pageaddress shown;
-    const pageblocks_rules *rules = look->asks.rules;
+    const pageblocks_rules *rules = look->own.asks.rules;
     page->surface_count = 0;
     page->stamp = (core_str_t){0};
     page->same = 0;
     page->parent = 0;
-    if (!place_entries(look->ask.holds, page)) {
+    if (!place_entries(look->own.ask.holds, page)) {
         page->surface_count = 0;
         page->stamp = (core_str_t){0};
     }
     if (page->surface_count == 0 || !look->found) return;
-    if (!pageaddress_read(rules->addresses, rules->address_count, look->ask.from, &shown)) return;
+    if (!pageaddress_read(rules->addresses, rules->address_count, look->own.ask.from, &shown)) return;
     if (place_same(&look->address, &shown)) page->same = page->surface_count;
     page->parent = place_parent_among(look, &shown, page->surface_count);
 }

@@ -4,6 +4,7 @@
 enum { PLAN_CLASS_LAST = SCREENBLOCK_CLASSES };
 
 static const char plan_no_page[] = "There is no such page for you.";
+static const char plan_changed[] = "This page changed while it was being made. Load it again.";
 
 const pageblocks_bound *pageblocks_bound_of(const pageblocks *look, uint32_t index) {
     const pageblocks_bound *bound = look->plan.blocks[index].bound;
@@ -89,23 +90,26 @@ static void plan_after(pageblocks *look) {
 
 static void plan_page(pageblocks *look) {
     pageblocks_plan *plan = &look->plan;
-    if (!look->found) plan->block_count = 0;
+    bool settled = look->found && look->own.anew > PAGEBLOCKS_ANEW;
+    if (!look->found || settled) plan->block_count = 0;
+    if (settled) plan->page.empty = core_str_from_cstr(plan_changed);
     if (!look->found && plan->page.empty.len == 0) plan->page.empty = core_str_from_cstr(plan_no_page);
     plan->page.block_count = plan->block_count;
-    plan->page.route = look->ask.address;
-    plan->page.wide = look->ask.wide;
-    look->told.base_offset_s = look->asks.rules->base_offset_s;
-    look->told.today = eutime_local_day(look->ask.now_utc, look->told.base_offset_s);
+    plan->page.route = look->own.ask.address;
+    plan->page.wide = look->own.ask.wide;
+    look->told.base_offset_s = look->own.asks.rules->base_offset_s;
+    look->told.today = eutime_local_day(look->own.ask.now_utc, look->told.base_offset_s);
     pageblocks_place(look, &plan->page);
 }
 
 bool pageblocks_make_plan(pageblocks *look) {
-    const pageblocks_rules *rules = look->asks.rules;
+    const pageblocks_rules *rules = look->own.asks.rules;
     pageblocks_plan *plan = &look->plan;
-    look->found = pageaddress_read(rules->addresses, rules->address_count, look->ask.address, &look->address);
-    pageblocks_found found = look->asks.plan(look->asks.context, look->found ? &look->address : NULL, &look->ask, plan);
+    look->found = pageaddress_read(rules->addresses, rules->address_count, look->own.ask.address, &look->address);
+    pageblocks_found found = look->own.asks.plan(look->own.asks.context, look->found ? &look->address : NULL, &look->own.ask, plan);
     look->found = look->found && found == PAGEBLOCKS_PAGE;
     if (plan->value_count > SCREENDOC_PARAMETERS_MAX || plan->block_count > BLOCKPAGE_BLOCKS) return false;
+    if (!pageblocks_own_plan(look)) return false;
     plan_page(look);
     plan_classes(look);
     for (uint32_t index = 0; index < plan->block_count; index++) plan_block(look, index);

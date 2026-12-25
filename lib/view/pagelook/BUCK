@@ -35,6 +35,8 @@ c_library(
         "src/pageblocks_asks.c",
         "src/pageblocks_bind.c",
         "src/pageblocks_close.c",
+        "src/pageblocks_moment.c",
+        "src/pageblocks_owned.c",
         "src/pageblocks_place.c",
         "src/pageblocks_plan.c",
         "src/pageblocks_read.c",
@@ -50,6 +52,7 @@ c_library(
         ":pagelook",
         "//lib/fmt/eutime:eutime",
         "//lib/fmt/jw:jw",
+        "//lib/fmt/sha256:sha256",
     ],
     exported_deps = [
         "//lib/base/core:core",
@@ -111,6 +114,8 @@ c_test(name = "pageblocks_read_test", srcs = ["tests/pageblocks_read_test.c"], d
 c_test(name = "pageblocks_send_test", srcs = ["tests/pageblocks_send_test.c"], deps = [":blocks_kit"])
 
 c_test(name = "pageblocks_bind_test", srcs = ["tests/pageblocks_bind_test.c"], deps = [":blocks_kit"])
+
+c_test(name = "pageblocks_change_test", srcs = ["tests/pageblocks_change_test.c"], deps = [":blocks_kit"])
 
 c_test(name = "pageblocks_life_test", srcs = ["tests/pageblocks_life_test.c"], deps = [":blocks_kit"])
 

@@ -91,6 +91,23 @@ static void t_one_thing_is_found_by_its_id(ctest_t *test) {
     CHECK(test, !blocks_kit_says("Case Book"));
 }
 
+static void t_one_thing_and_the_whole_list_are_two_questions(ctest_t *test) {
+    blocks_kit *kit = blocks_kit_begin();
+    blocks_kit_block(kit, PART_LOANS);
+    blocks_kit_block(kit, PART_WIDE);
+    CHECK_EQ_U64(test, blocks_kit_run(kit), PAGEBLOCKS_DONE);
+    CHECK_EQ_U64(test, kit->reads[BLOCKS_LOANS].calls, 1);
+    read_sources[0] = blocks_kit_part(PART_WIDE)->drawn->sources[0];
+    read_sources[0].only = true;
+    CHECK(test, read_own_bound(kit, PART_WIDE));
+    kit->thing = core_str_from_cstr("2");
+    kit->reads[BLOCKS_LOANS].calls = 0;
+    CHECK_EQ_U64(test, blocks_kit_run(kit), PAGEBLOCKS_DONE);
+    CHECK_EQ_U64(test, kit->reads[BLOCKS_LOANS].calls, 2);
+    CHECK(test, core_str_eq(kit->reads[BLOCKS_LOANS].only, kit->thing));
+    CHECK_EQ_U64(test, blocks_kit_count("Lantern Book"), 3);
+}
+
 static void t_a_stored_look_is_read_only_after_it_is_written_down(ctest_t *test) {
     blocks_kit *kit = read_page(PART_CASE);
     kit->thing = core_str_from_cstr("1");
@@ -136,9 +153,42 @@ static void t_an_answer_that_never_comes_ends_with_the_time(ctest_t *test) {
     kit = read_page(PART_TEAM);
     kit->reads[BLOCKS_DAYS].later = BLOCKS_STEPS_MAX;
     kit->asks.late = NULL;
+    kit->wait_ms = 250;
     CHECK_EQ_U64(test, blocks_kit_run(kit), PAGEBLOCKS_DONE);
-    CHECK_EQ_U64(test, kit->reads[BLOCKS_DAYS].calls, 2);
+    CHECK_EQ_U64(test, kit->now_ms, 1001);
+    CHECK_EQ_U64(test, kit->reads[BLOCKS_DAYS].calls, 6);
     CHECK(test, blocks_kit_says("The day could not be read just now."));
+}
+
+static void t_only_a_page_that_has_nothing_else_to_do_waits(ctest_t *test) {
+    blocks_kit *kit = read_page(PART_TEAM);
+    kit->reads[BLOCKS_DAYS].later = 3;
+    CHECK(test, blocks_kit_start(kit));
+    CHECK_EQ_U64(test, blocks_kit_step(kit), PAGEBLOCKS_MORE);
+    CHECK_EQ_U64(test, blocks_kit_step(kit), PAGEBLOCKS_MORE);
+    CHECK_EQ_U64(test, blocks_kit_step(kit), PAGEBLOCKS_MORE);
+    CHECK_EQ_U64(test, kit->reads[BLOCKS_LOANS].calls, 1);
+    CHECK_EQ_U64(test, blocks_kit_step(kit), PAGEBLOCKS_WAITS);
+    CHECK_EQ_U64(test, blocks_kit_step(kit), PAGEBLOCKS_WAITS);
+    CHECK_EQ_U64(test, blocks_kit_step(kit), PAGEBLOCKS_MORE);
+    CHECK_EQ_U64(test, kit->reads[BLOCKS_DAYS].calls, 4);
+    CHECK_EQ_U64(test, blocks_kit_run(kit), PAGEBLOCKS_DONE);
+    CHECK_EQ_U64(test, kit->waits, 0);
+}
+
+static void t_an_answer_just_before_a_second_is_over_is_shown(ctest_t *test) {
+    blocks_kit *kit = read_page(PART_TEAM);
+    kit->reads[BLOCKS_DAYS].later = 2;
+    kit->wait_ms = 1000;
+    CHECK_EQ_U64(test, blocks_kit_run(kit), PAGEBLOCKS_DONE);
+    CHECK(test, blocks_kit_says("Winter Hours"));
+    kit->reads[BLOCKS_DAYS].later = 3;
+    CHECK_EQ_U64(test, blocks_kit_run(kit), PAGEBLOCKS_DONE);
+    CHECK(test, blocks_kit_says("The day could not be read just now.") && !blocks_kit_says("Winter Hours"));
+    kit->reads[BLOCKS_DAYS].later = 3;
+    kit->wait_ms = 999;
+    CHECK_EQ_U64(test, blocks_kit_run(kit), PAGEBLOCKS_DONE);
+    CHECK(test, blocks_kit_says("Winter Hours"));
 }
 
 static void t_when_the_time_is_over_nothing_more_is_asked(ctest_t *test) {
@@ -209,10 +259,13 @@ CTEST_SUITE("pageblocks_read",
             {"without_a_first_row_the_other_question_is_not_asked", t_without_a_first_row_the_other_question_is_not_asked},
             {"a_value_handed_on_has_64_bytes_at_most", t_a_value_handed_on_has_64_bytes_at_most},
             {"one_thing_is_found_by_its_id", t_one_thing_is_found_by_its_id},
+            {"one_thing_and_the_whole_list_are_two_questions", t_one_thing_and_the_whole_list_are_two_questions},
             {"a_stored_look_is_read_only_after_it_is_written_down", t_a_stored_look_is_read_only_after_it_is_written_down},
             {"an_ordinary_look_is_not_written_down", t_an_ordinary_look_is_not_written_down},
             {"a_slow_answer_goes_behind_the_others", t_a_slow_answer_goes_behind_the_others},
             {"an_answer_that_never_comes_ends_with_the_time", t_an_answer_that_never_comes_ends_with_the_time},
+            {"only_a_page_that_has_nothing_else_to_do_waits", t_only_a_page_that_has_nothing_else_to_do_waits},
+            {"an_answer_just_before_a_second_is_over_is_shown", t_an_answer_just_before_a_second_is_over_is_shown},
             {"when_the_time_is_over_nothing_more_is_asked", t_when_the_time_is_over_nothing_more_is_asked},
             {"two_reads_become_one_list", t_two_reads_become_one_list},
             {"a_joined_list_with_one_read_missing_says_so", t_a_joined_list_with_one_read_missing_says_so},

@@ -7,20 +7,20 @@ _Static_assert((int)SCREENBLOCK_ALL == (int)MAY_ALL && (int)SCREENBLOCK_SEE == (
 _Static_assert((int)SCREENBLOCK_TERMS == (int)MAY_TERMS, "a need has as many terms in both");
 
 static bool rights_action(const pageblocks *look, core_str_t action) {
-    return may_decide(look->asks.rules->needs, look->ask.asking, action).allowed;
+    return may_decide(look->own.asks.rules->needs, look->own.ask.asking, action).allowed;
 }
 
 bool pageblocks_class_open(const pageblocks *look, uint32_t class) {
-    const screenblock_need *need = &look->asks.rules->classes[class - 1];
+    const screenblock_need *need = &look->own.asks.rules->classes[class - 1];
     may_need row = {.action = rights_class, .kind = need->kind, .rule = need->rule};
     const may_need *rows = &row;
     size_t one = 1;
-    may_needs needs = {.parts = &rows, .part_counts = &one, .part_count = 1, .areas = look->asks.rules->needs->areas};
+    may_needs needs = {.parts = &rows, .part_counts = &one, .part_count = 1, .areas = look->own.asks.rules->needs->areas};
     if (!screenblock_need_sound(need)) return false;
     for (uint32_t index = 0; index < need->term_count; index++) {
         row.term[index] = (may_term){.area = need->terms[index].area, .level = need->terms[index].level};
     }
-    return may_decide(&needs, look->ask.asking, core_str_from_cstr(rights_class)).allowed;
+    return may_decide(&needs, look->own.ask.asking, core_str_from_cstr(rights_class)).allowed;
 }
 
 static bool rights_arguments(const pageblocks *look, const pageblocks_bound *bound, uint32_t place) {
@@ -28,10 +28,10 @@ static bool rights_arguments(const pageblocks *look, const pageblocks_bound *bou
     const pageblocks_bound_source *own = &bound->sources[place];
     core_str_t read = core_str_from_cstr(source->look->read);
     for (uint32_t index = 0; index < own->given_count; index++) {
-        if (!may_argument(look->asks.rules->needs, look->ask.asking, read, core_str_from_cstr(own->given[index].name))) return false;
+        if (!may_argument(look->own.asks.rules->needs, look->own.ask.asking, read, core_str_from_cstr(own->given[index].name))) return false;
     }
     for (uint32_t index = 0; index < source->from_count; index++) {
-        if (!may_argument(look->asks.rules->needs, look->ask.asking, read, core_str_from_cstr(source->from[index].argument))) return false;
+        if (!may_argument(look->own.asks.rules->needs, look->own.ask.asking, read, core_str_from_cstr(source->from[index].argument))) return false;
     }
     return true;
 }

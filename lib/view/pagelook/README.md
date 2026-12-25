@@ -130,7 +130,8 @@ caller gives the table of blocks, the one table of rights, the addresses and the
 1. `pageblocks_bind(bound, part, documents, arena)` once for each block when the program starts. False: the block is not sound; it is a fault of the
    program, and a page that has it all the same shows a line in its place.
 2. `pageblocks_open`, `pageblocks_begin`, `pageblocks_step` until it no longer says `PAGEBLOCKS_MORE`, `pageblocks_drop` when nobody waits, as above.
-   `lines` is as above too: begun anew for each look, and wiped by the caller.
+   `lines` is as above too: begun anew for each look, and wiped by the caller. `PAGEBLOCKS_WAITS` is `PAGEBLOCKS_MORE` with nothing to do now: every
+   source that is left has said `PAGEBLOCKS_LATER`. Serve somebody else and come back in some milliseconds.
 
 | Step | Does |
 |---|---|
@@ -142,20 +143,34 @@ caller gives the table of blocks, the one table of rights, the addresses and the
 A step reads at most one answer of 65,536 bytes and keeps at most 40 rows, 1,000 values and 16,384 bytes of it. All sources together keep 98,304 bytes, in
 equal places given out before the first read, so a long list never takes the room of another one.
 
+## Between two steps
+
+Other people's work goes on between two steps, so nothing of the caller's is looked at twice.
+
+- **The look owns its texts.** Everything `plan` hands in, the address and what the browser holds are copied, cleaned and cut in the step that gets them: at
+  most 24 entries of the menu and 12 notes, 98,304 bytes for the longest plan there can be. Their memory may be changed or freed right after. Only
+  tables of the program stay where they are: `rules`, the bound blocks, the letters.
+- **Every step begins with `now`**: a number that changes with the store (`store`), a clock that only goes on (`now_ms`), the time for rights with an end
+  (`now_s`), and the list of rights of the person as it stands. When the store or the rights are not what they were, or a right has ended, all that was
+  read is wiped and the page begins anew in the same step, with new rights. So nobody gets data read or written after the moment a right is taken.
+- After beginning anew twice, the third change ends the look: "This page changed while it was being made. Load it again.", written in that one step.
+- `now` says no when the person is not there any more: `PAGEBLOCKS_BROKEN`, and nothing is written.
+- `opened` is asked once for the same question, also when the page begins anew, and an event it writes itself is no change of the store.
+
 ## What stays inside its block
 
 | What happens | The page says |
 |---|---|
 | `read` fails, or its answer is not whole | could not be read just now, in this source |
-| `read` says `PAGEBLOCKS_LATER` | the others come first; then it is asked again until `late` says that the time is over (without `late`: once more) |
-| `late` says yes | everything not read yet could not be read just now; the page goes out |
+| `read` says `PAGEBLOCKS_LATER` | the others come first; then it is asked again. After 1,000 ms by `now_ms`: could not be read just now |
+| `late` says yes: the time of the whole page is over | everything not read yet could not be read just now; the page goes out |
 | the block is not sound, or its key or title is not | a line in its place |
 | a 13th open source | could not be read just now |
 | rows with buttons that have no `id` of their own | could not be read just now: a press could reach another row |
 
 ## Rights
 
-They are decided in the first step, from `rules->needs` (the table of all rights) and `rules->classes` (one need for each class of columns). There is
+They are decided in the first step, and again whenever the page begins anew, from `rules->needs` (the table of all rights) and `rules->classes` (one need for each class of columns). There is
 no other list.
 
 - A source whose read, or one of whose arguments, the person may not use is **never read**. The block says its title, the area and who can give access.
@@ -163,7 +178,8 @@ no other list.
 - A column of a closed class is not in the data. Only when rows are shown, the block says which class is left out. What the rows would have held
   changes nothing.
 - A value out of a closed column is not handed on to another read: that source is denied too.
-- A folded block that is denied does not show its line.
+- A folded block shows its line only when none of its sources is denied. One of them denied: its title and *Open*. All denied: its title and who can give
+  access. A block that is not sound could decide no right, so its line is not shown either.
 - **Looks that are recorded** (`FACE_STORED`) are read only after `opened` said yes; it is called once, before the read. Without `opened` they are not
   read. For every
   other look nothing is called. What `opened` writes down is not decided here. `FACE_NEVER` cannot be bound.
@@ -180,7 +196,7 @@ no other list.
 
 ## The first line
 
-`{"at","title","how","surface","stamp","weight","drop"}`. `how` is `new`, `over` or `stay`. The browser gives `surface.stamp.weight` of each page back in
+`{"at","title","how","surface","stamp","weight","drop"}`. The title is cleaned like the one on the page: 160 bytes, no hidden signs. `how` is `new`, `over` or `stay`. The browser gives `surface.stamp.weight` of each page back in
 `holds`, at most two, the lower one first. `weight` has **four** numbers: components, values, bytes, and the bytes of the settings. With three, the
 page counts as full in
 the fourth. What is not whole counts as nothing held.
@@ -212,5 +228,6 @@ Twelve blocks of long lists need less than 400,000 bytes of the arena.
 | `pageblocks_read_test` | `from`, `only`, `join`, recorded looks, slow answers, ids of buttons |
 | `pageblocks_send_test` | the first line, `holds`, `after`, unknown addresses, a page made shorter |
 | `pageblocks_bind_test` | what a block must have |
+| `pageblocks_change_test` | texts freed, rights taken or ended, a person gone, a row gone, between any two steps; two times anew; the longest plan |
 | `pageblocks_life_test` | nothing stays after a drop at any step, memory, 1,000 values, 12 open sources |
 | `pageblocks_fuzz` | any bytes as an answer, in `holds` and as an address |

@@ -16,6 +16,10 @@ bool pageblocks_joined(const pageblocks_bound *bound) {
     return bound->part->drawn->join != NULL;
 }
 
+uint32_t pageblocks_shown(const pageblocks_bound *bound) {
+    return pageblocks_joined(bound) ? 1 : bound->part->drawn->source_count;
+}
+
 const rows_table *pageblocks_table(const pageblocks_bound *bound, uint32_t place) {
     const screenblock_drawn *drawn = bound->part->drawn;
     return drawn->join != NULL ? drawn->joined : drawn->sources[place].look->thing;
