@@ -259,7 +259,77 @@ static void t_many_short_lines_are_refused_too(ctest_t *test) {
     CHECK(test, !room_read(room_of_lines(SCREENFRAME_LINES_MAX + 1)));
 }
 
-CTEST_SUITE("screenframe_room", {"each_value_counts_one", t_each_value_counts_one},
+static bool room_refreshed(const char *lines) {
+    static _Alignas(16) unsigned char bytes[ROOM_ARENA_BYTES];
+    core_arena_t arena;
+    return core_arena_init(&arena, bytes, sizeof bytes) && screenframe_room_refresh(&room_got, core_str_from_cstr(lines), &arena);
+}
+
+static void t_a_refresh_writes_each_path_once(ctest_t *test) {
+    static const char *const wrong[] = {
+        "",
+        "{\"updateDataModel\":{\"path\":\"/b1\",\"value\":1}}\n{\"updateDataModel\":{\"path\":\"/b1\",\"value\":1}}\n",
+        "{\"updateDataModel\":{\"path\":\"/form\",\"value\":1}}\n",
+        "{\"updateDataModel\":{\"path\":\"/\",\"value\":1}}\n",
+        "{\"updateDataModel\":{\"path\":\"\",\"value\":1}}\n",
+        "{\"updateDataModel\":{\"path\":\"/b1/rows\",\"value\":1}}\n",
+        "{\"updateDataModel\":{\"value\":1}}\n",
+        "{\"updateDataModel\":{\"path\":\"/b1\"}}\n",
+        "{\"updateDataModel\":{\"path\":\"/b1\",\"value\":1}}\n{\"updateComponents\":{\"components\":[1]}}\n",
+        "{\"updateDataModel\":{\"path\":\"/b1\",\"value\":1}}\n{\"createSurface\":{\"surfaceId\":\"p1\"}}\n",
+    };
+    CHECK(test, room_refreshed("{\"updateDataModel\":{\"path\":\"/_\",\"value\":{\"text\":\"a\"}}}\n"
+                               "{\"updateDataModel\":{\"path\":\"/b12\",\"value\":[1]}}\n"));
+    CHECK_EQ_U64(test, room_got.values, 1 + 2 + 2);
+    CHECK_EQ_U64(test, room_got.bytes, 12 + 12 + 12 + 12);
+    for (size_t index = 0; index < sizeof wrong / sizeof *wrong; index++) CHECK(test, !room_refreshed(wrong[index]));
+}
+
+static void t_a_surface_that_brings_its_page_is_counted(ctest_t *test) {
+    static const char whole[] = "{\"createSurface\":{\"surfaceId\":\"p1\",\"components\":[{\"id\":\"root\"},{\"id\":\"b\"}],\"dataModel\":{\"text\":\"a\"}}}\n";
+    static const char *const wrong[] = {
+        "{\"createSurface\":{\"surfaceId\":\"p1\",\"components\":[{\"id\":\"root\"}]}}\n",
+        "{\"createSurface\":{\"surfaceId\":\"p1\",\"dataModel\":{}}}\n",
+        "{\"createSurface\":{\"surfaceId\":\"p1\",\"components\":{\"id\":\"root\"},\"dataModel\":{}}}\n",
+        "{\"createSurface\":{\"surfaceId\":\"p1\",\"components\":[{\"component\":\"Text\",\"text\":{\"@path\":\"/a\"}}],\"dataModel\":{}}}\n",
+        "{\"createSurface\":{\"surfaceId\":\"p1\",\"sendDataModel\":true,\"components\":[{\"id\":\"root\"}],\"dataModel\":{}}}\n",
+        "{\"createSurface\":{\"surfaceId\":\"p1\",\"components\":[{\"id\":\"root\"}],\"dataModel\":{}}}\n{\"updateDataModel\":{\"value\":1}}\n",
+    };
+    CHECK(test, room_read(core_str_from_cstr(whole)));
+    CHECK_EQ_U64(test, room_got.components, 2);
+    CHECK_EQ_U64(test, room_got.values, 2);
+    CHECK_EQ_U64(test, room_got.bytes, 12 + 12);
+    CHECK_EQ_U64(test, room_got.message, 512 + 56 + 72 + 2 * 64 + 8);
+    CHECK(test, screenframe_room_enough(&room_got));
+    for (size_t index = 0; index < sizeof wrong / sizeof *wrong; index++) CHECK(test, !room_read(core_str_from_cstr(wrong[index])));
+}
+
+static void t_one_message_has_its_limit(ctest_t *test) {
+    CHECK(test, room_read(room_with("1")));
+    room_got.message = 98304;
+    CHECK(test, screenframe_room_enough(&room_got));
+    room_got.message = 98305;
+    CHECK(test, !screenframe_room_enough(&room_got));
+}
+
+static void t_two_pages_share_the_room_of_the_renderer(ctest_t *test) {
+    const screenframe_room page = {.components = 200, .values = 900, .bytes = 20000, .weight = {.kept = 22000}};
+    const screenframe_held full = {.components = 312, .values = 1147, .bytes = 12768, .kept = 10768};
+    screenframe_held over[4] = {full, full, full, full};
+    over[0].components = 313;
+    over[1].values = 1148;
+    over[2].bytes = 12769;
+    over[3].kept = 10769;
+    CHECK(test, screenframe_room_beside(&page, &full));
+    for (size_t index = 0; index < 4; index++) CHECK(test, !screenframe_room_beside(&page, &over[index]));
+    CHECK(test, !screenframe_room_beside(&page, &(screenframe_held){.values = UINT64_MAX}));
+}
+
+CTEST_SUITE("screenframe_room", {"a_refresh_writes_each_path_once", t_a_refresh_writes_each_path_once},
+            {"a_surface_that_brings_its_page_is_counted", t_a_surface_that_brings_its_page_is_counted},
+            {"one_message_has_its_limit", t_one_message_has_its_limit},
+            {"two_pages_share_the_room_of_the_renderer", t_two_pages_share_the_room_of_the_renderer},
+            {"each_value_counts_one", t_each_value_counts_one},
             {"keys_and_texts_count_in_steps_of_four", t_keys_and_texts_count_in_steps_of_four},
             {"a_text_counts_as_it_is_and_not_as_it_is_written", t_a_text_counts_as_it_is_and_not_as_it_is_written},
             {"forty_long_posts_do_not_fit", t_forty_long_posts_do_not_fit},

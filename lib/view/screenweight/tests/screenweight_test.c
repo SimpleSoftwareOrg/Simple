@@ -58,6 +58,24 @@ static void t_a_value_too_deep_has_no_weight(ctest_t *test) {
     CHECK(test, !screenweight_add(&weight, weight_read("{\"a\":[[[[[[[[[[[[[[[[1]]]]]]]]]]]]]]]]}")));
 }
 
-CTEST_SUITE("screenweight", {"each_setting_has_its_weight", t_each_setting_has_its_weight},
+static uint64_t weight_written(const char *value, uint64_t path) {
+    screenweight_bulk bulk;
+    return screenweight_bulk_under(&bulk, weight_read(value), path) ? bulk.written : 0;
+}
+
+static void t_data_weighs_its_path_and_its_text(ctest_t *test) {
+    CHECK_EQ_U64(test, weight_written("{}", 0), 56);
+    CHECK_EQ_U64(test, weight_written("{}", 1), 64);
+    CHECK_EQ_U64(test, weight_written("\"abcdefgh\"", 0), 64);
+    CHECK_EQ_U64(test, weight_written("\"abcdefghi\"", 0), 72);
+    CHECK_EQ_U64(test, weight_written("{\"rows\":[]}", 3), 64 + 64);
+    CHECK_EQ_U64(test, weight_written("{\"rows\":[{\"id\":\"abc\",\"n\":5,\"t\":true}]}", 3), 64 + 64 + 72 + 80 + 72 + 72);
+    CHECK_EQ_U64(test, weight_written("{\"a/b~cdef\":1}", 0), 56 + 72);
+    CHECK_EQ_U64(test, weight_written("[1,1,1,1,1,1,1,1,1,1,1]", 5), 64 + 10 * 64 + 64);
+    CHECK_EQ_U64(test, weight_written("[1,1,1,1,1,1,1,1,1,1,1]", 6), 64 + 10 * 64 + 72);
+}
+
+CTEST_SUITE("screenweight", {"data_weighs_its_path_and_its_text", t_data_weighs_its_path_and_its_text},
+            {"each_setting_has_its_weight", t_each_setting_has_its_weight},
             {"a_template_and_an_action_weigh_more_than_a_text", t_a_template_and_an_action_weigh_more_than_a_text},
             {"a_value_too_deep_has_no_weight", t_a_value_too_deep_has_no_weight})

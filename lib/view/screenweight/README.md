@@ -4,7 +4,9 @@ A pure module. The renderer (JUI) keeps the settings of all components of a page
 it is not drawn whole. This module counts both from above, so that nobody has to find out on the page.
 
 - `screenweight_add(weight, part)` adds one component. `kept` is for the store, `sent` for the message. False: the value is nested too deep.
-- `screenweight_bulk_of(bulk, value)` counts the values, keys, texts and bytes of any JSON value.
+- `screenweight_bulk_of(bulk, value)` counts the values, keys, texts and bytes of any JSON value. `written` is what the value takes in a message as
+  data: for each value 56 bytes, its whole path and its text, both rounded up to 8. `screenweight_bulk_under` does the same for a value that stands under a
+  path of so many bytes. Counted against JUI aedb2173ca53, whose records it equals.
 
 The renderer keeps each setting as a small program, even `true`: 12 bytes, 20 for each step, 8 for each number, and the texts. A path is one step.
 A list, an object and each key are a step too, and a template has up to two steps for each `$`, `(` and `:`. So a button's action or a date costs far

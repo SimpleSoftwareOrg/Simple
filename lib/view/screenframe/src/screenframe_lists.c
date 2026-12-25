@@ -35,30 +35,36 @@ uint32_t frame_list_of(const screendoc *doc, const json_value_t *part) {
     return index;
 }
 
+void frame_more_words(core_buf_t *words, const screenframe_source *source, uint32_t shown, bool next) {
+    size_t rest = json_len(source->rows) - shown;
+    if (!source->cut) core_buf_put_u64(words, rest);
+    core_buf_put_str(words, core_str_from_cstr(source->cut ? "More " : " more "));
+    core_buf_put_str(words, !source->cut && rest == 1 ? source->one : source->many);
+    core_buf_put_str(words, core_str_from_cstr(next ? "." : ". Ask Claude for the whole list."));
+}
+
 static core_str_t lists_more_words(frame_work *work, uint32_t index) {
-    const screenframe_source *source = &work->page->sources[index];
-    size_t rest = json_len(source->rows) - work->feed.rows[index];
     core_buf_truncate(&work->words, 0);
-    if (!source->cut) core_buf_put_u64(&work->words, rest);
-    core_buf_put_str(&work->words, core_str_from_cstr(source->cut ? "More " : " more "));
-    core_buf_put_str(&work->words, !source->cut && rest == 1 ? source->one : source->many);
-    core_buf_put_str(&work->words, core_str_from_cstr(frame_list_next(work, index) ? "." : ". Ask Claude for the whole list."));
+    frame_more_words(&work->words, &work->page->sources[index], work->feed.rows[index], frame_list_next(work, index));
     return core_buf_str(&work->words);
 }
 
-static core_str_t lists_head_words(frame_work *work, uint32_t index) {
-    const screenframe_source *source = &work->page->sources[index];
-    core_buf_truncate(&work->words, 0);
-    if (source->gone) core_buf_put_str(&work->words, core_str_from_cstr("This list has changed, so it starts at the first one again. "));
-    core_buf_put_str(&work->words, core_str_from_cstr("You see "));
-    core_buf_put_u64(&work->words, (uint64_t)source->before + 1);
-    core_buf_put_str(&work->words, core_str_from_cstr(" to "));
-    core_buf_put_u64(&work->words, (uint64_t)source->before + work->feed.rows[index]);
+void frame_place_words(core_buf_t *words, const screenframe_source *source, uint32_t shown) {
+    if (source->gone) core_buf_put_str(words, core_str_from_cstr("This list has changed, so it starts at the first one again. "));
+    core_buf_put_str(words, core_str_from_cstr("You see "));
+    core_buf_put_u64(words, (uint64_t)source->before + 1);
+    core_buf_put_str(words, core_str_from_cstr(" to "));
+    core_buf_put_u64(words, (uint64_t)source->before + shown);
     if (!source->cut) {
-        core_buf_put_str(&work->words, core_str_from_cstr(" of "));
-        core_buf_put_u64(&work->words, source->before + json_len(source->rows));
+        core_buf_put_str(words, core_str_from_cstr(" of "));
+        core_buf_put_u64(words, source->before + json_len(source->rows));
     }
-    core_buf_put_char(&work->words, '.');
+    core_buf_put_char(words, '.');
+}
+
+static core_str_t lists_head_words(frame_work *work, uint32_t index) {
+    core_buf_truncate(&work->words, 0);
+    frame_place_words(&work->words, &work->page->sources[index], work->feed.rows[index]);
     return core_buf_str(&work->words);
 }
 

@@ -39,6 +39,16 @@ enum {
     SCREENFRAME_ROOM_KEY = 255,
     SCREENFRAME_ROOM_KEPT = 24576,
     SCREENFRAME_ROOM_SENT = 86016,
+    SCREENFRAME_ROOM_MESSAGE = 98304,
+    SCREENFRAME_ALL_COMPONENTS = 512,
+    SCREENFRAME_ALL_VALUES = 2047,
+    SCREENFRAME_ALL_BYTES = 32768,
+    SCREENFRAME_ALL_KEPT = 32768,
+    SCREENFRAME_SURFACE_LAST = 999999,
+    SCREENFRAME_SURFACES_MAX = 16,
+    SCREENFRAME_DROPS_MAX = 2,
+    SCREENFRAME_MEMBERS_MAX = 16,
+    SCREENFRAME_PICTURES_MAX = 12,
     SCREENFRAME_NOTES_MAX = 4,
     SCREENFRAME_NOTE_NAME_MAX = 32,
     SCREENFRAME_LINKS_MAX = 4,
@@ -113,7 +123,34 @@ typedef struct screenframe_room {
     uint64_t components;
     screenweight weight;
     uint64_t data_lines;
+    uint64_t message;
 } screenframe_room;
+
+typedef struct screenframe_held {
+    uint64_t components;
+    uint64_t values;
+    uint64_t bytes;
+    uint64_t kept;
+} screenframe_held;
+
+typedef enum { SCREENFRAME_NEW = 0, SCREENFRAME_OVER, SCREENFRAME_STAY } screenframe_how;
+
+typedef struct screenframe_member {
+    core_str_t name;
+    core_str_t value;
+} screenframe_member;
+
+typedef struct screenframe_message {
+    core_str_t surface;
+    core_str_t parts;
+    const screenframe_member *members;
+    core_str_t drops[SCREENFRAME_DROPS_MAX];
+    uint32_t member_count;
+    uint32_t drop_count;
+    uint8_t how;
+    bool drop_first;
+    uint8_t reserved[6];
+} screenframe_message;
 
 typedef enum { SCREENFRAME_FAILED = 0, SCREENFRAME_DENIED, SCREENFRAME_NONE, SCREENFRAME_ROWS } screenframe_state;
 
@@ -193,7 +230,11 @@ bool screenframe_long(const screenframe_letters *letters, core_str_t text, uint3
 screenframe_showing screenframe_judge(const screenframe_letters *letters, core_str_t text);
 bool screenframe_text_part(const screenframe_text *text, core_buf_t *room, screenframe_part *part);
 bool screenframe_room_of(screenframe_room *room, core_str_t lines, core_arena_t *arena);
+bool screenframe_room_refresh(screenframe_room *room, core_str_t lines, core_arena_t *arena);
 bool screenframe_room_enough(const screenframe_room *room);
+bool screenframe_room_beside(const screenframe_room *room, const screenframe_held *held);
+bool screenframe_surface_next(core_buf_t *name, const core_str_t *held, uint32_t count);
+bool screenframe_message_write(core_buf_t *lines, const screenframe_message *message);
 bool screenframe_bundle_read(screenframe_bundle *bundle, core_str_t sums);
 bool screenframe_bundle_is(const screenframe_bundle *bundle, core_str_t told);
 bool screenframe_draws_verbatim(core_str_t capabilities, core_arena_t *arena);
