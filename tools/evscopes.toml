@@ -111,3 +111,7 @@ function = "tear_read_all"
 measure = "parameter-count"
 allowed = 5
 reason = "implements ports_kfs_ops_t.read_all"
+[[application]]
+name = "shop"
+root = "apps/shop"
+systems = [{ name = "shop", root = "systems/demo_shop" }]
