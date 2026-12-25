@@ -5,7 +5,7 @@
 #include "lib/view/face/face_words.h"
 #include "systems/venue/calendar/calendar_view/src/calendar_view_glue.h"
 
-enum { NIGHT_COLUMNS = 28, NIGHT_LISTS = 4, NIGHT_WORDS_BYTES = 48, NIGHT_CALM_BYTES = 160 };
+enum { NIGHT_COLUMNS = 28, NIGHT_LISTS = 4, NIGHT_WORDS_BYTES = 48, NIGHT_CALM_BYTES = 192 };
 enum { NIGHT_STATUS_CANCELLED = 3 };
 
 static const rows_field calendar_view_night_columns[NIGHT_COLUMNS] = {
@@ -105,17 +105,20 @@ static void calendar_view_night_take_side(calendar_view_night_around *around, in
     }
 }
 
+static bool calendar_view_night_is_public(const venue_calendar_entry *event) {
+    return event->core.status >= VENUE_CALENDAR_STATUS_PUBLISHED && event->core.status <= NIGHT_STATUS_CANCELLED;
+}
+
 static calendar_view_night_around calendar_view_night_look_around(const calendar_view_night_read *read, size_t total) {
     int32_t night = read->night;
     calendar_view_night_around around = {.earlier = night > WORDS_FIRST_DAY ? night - 1 : night,
                                          .later = night < WORDS_LAST_DAY ? night + 1 : night};
     for (size_t index = 0; index < total; index++) {
         const venue_calendar_entry *event = read->scratch->events[index];
-        uint8_t status = event->core.status;
         int32_t day = calendar_view_night_of(event);
-        if (status < VENUE_CALENDAR_STATUS_PUBLISHED || status > NIGHT_STATUS_CANCELLED) continue;
+        if (!calendar_view_night_is_public(event)) continue;
         calendar_view_night_take_side(&around, night, day);
-        if (status == VENUE_CALENDAR_STATUS_PUBLISHED && day > night && around.next == NULL) around.next = event;
+        if (event->core.status == VENUE_CALENDAR_STATUS_PUBLISHED && day > night && around.next == NULL) around.next = event;
     }
     return around;
 }
@@ -238,20 +241,50 @@ static void calendar_view_night_put_event(rows *builder, const calendar_view_nig
     calendar_view_night_notes(builder, read, event);
 }
 
+typedef struct calendar_view_night_events {
+    size_t count;
+    size_t shown;
+} calendar_view_night_events;
+
+static void calendar_view_night_put_events(rows *builder, const calendar_view_night_read *read,
+                                           calendar_view_night_events *events, bool is_public) {
+    for (size_t index = 0; index < events->count && events->shown < CALENDAR_VIEW_NIGHT_EVENTS; index++) {
+        const venue_calendar_entry *event = read->scratch->events[index];
+        if (calendar_view_night_is_public(event) != is_public) continue;
+        calendar_view_night_put_event(builder, read, event);
+        events->shown++;
+    }
+}
+
+static void calendar_view_night_put_more(rows *builder, const calendar_view_night_read *read, size_t more) {
+    char place[NIGHT_CALM_BYTES];
+    char date[WORDS_DATE_BYTES];
+    core_buf_t out;
+    (void)core_buf_init(&out, place, sizeof place);
+    core_buf_put_u64(&out, more);
+    core_buf_put_str(&out, core_str_from_cstr(more == 1u ? " more event of this night is" : " more events of this night are"));
+    core_buf_put_str(&out, core_str_from_cstr(" not shown here. To see all of them, ask Claude: \"Show me every event on "));
+    core_buf_put_str(&out, (core_str_t){date, words_date_text(read->night, date, sizeof date)});
+    core_buf_put_str(&out, core_str_from_cstr(".\""));
+    rows_begin(builder, CALENDAR_VIEW_SHAPE_NIGHT_CALM);
+    rows_text_data(builder, CALENDAR_VIEW_KEY_TEXT, core_buf_str(&out));
+}
+
 static void calendar_view_night_fill(rows *builder, const void *asked) {
     const calendar_view_night_read *read = asked;
     venue_calendar_span everything = {.from_utc = INT64_MIN, .to_utc = INT64_MAX};
     size_t total = venue_calendar_events_between(read->calendar, &everything, read->scratch->events,
                                                  CALENDAR_VIEW_EVENTS_CAP);
     calendar_view_night_around around = calendar_view_night_look_around(read, total);
-    size_t count = calendar_view_night_keep(read, total);
-    size_t shown = count < CALENDAR_VIEW_NIGHT_EVENTS ? count : CALENDAR_VIEW_NIGHT_EVENTS;
-    calendar_view_night_put_root(builder, read, &around, count);
-    if (count == 0) calendar_view_night_put_calm(builder, read, around.next);
-    for (size_t index = 0; index < shown; index++) {
-        calendar_view_night_put_event(builder, read, read->scratch->events[index]);
+    calendar_view_night_events events = {.count = calendar_view_night_keep(read, total)};
+    calendar_view_night_put_root(builder, read, &around, events.count);
+    if (events.count == 0) calendar_view_night_put_calm(builder, read, around.next);
+    if (events.count > CALENDAR_VIEW_NIGHT_EVENTS) {
+        calendar_view_night_put_more(builder, read, events.count - CALENDAR_VIEW_NIGHT_EVENTS);
     }
-    rows_rest(builder, CALENDAR_VIEW_SHAPE_NIGHT_EVENT, count - shown);
+    calendar_view_night_put_events(builder, read, &events, true);
+    calendar_view_night_put_events(builder, read, &events, false);
+    rows_rest(builder, CALENDAR_VIEW_SHAPE_NIGHT_EVENT, events.count - events.shown);
 }
 
 bool calendar_view_night_collect(const calendar_view_night_read *read, unsigned char *place, uint32_t capacity,
