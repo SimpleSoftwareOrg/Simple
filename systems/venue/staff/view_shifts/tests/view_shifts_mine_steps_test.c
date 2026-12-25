@@ -84,6 +84,15 @@ static void t_only_a_look_that_asks_is_told_of_an_overlap(ctest_t *test) {
     CHECK(test, steps_read(&steps_overlaps, &bytes) != NULL && steps_bytes_hold(bytes, "overlaps another"));
 }
 
+static void t_no_label_is_a_word_of_the_program(ctest_t *test) {
+    CHECK(test, view_shifts_mine_table.column_count > 0);
+    for (uint16_t index = 0; index < view_shifts_mine_table.column_count; index++) {
+        const char *label = view_shifts_mine_table.columns[index].label;
+        CHECK(test, strstr(label, "Id") == NULL && strstr(label, " id") == NULL && strstr(label, "words") == NULL);
+    }
+}
+
 CTEST_SUITE("view_shifts_mine_steps", {"704_shifts_of_one_person", t_704_shifts_of_one_person},
             {"50_shifts_of_300", t_50_shifts_of_300}, {"30_shifts_of_60", t_30_shifts_of_60},
-            {"only_a_look_that_asks_is_told_of_an_overlap", t_only_a_look_that_asks_is_told_of_an_overlap})
+            {"only_a_look_that_asks_is_told_of_an_overlap", t_only_a_look_that_asks_is_told_of_an_overlap},
+            {"no_label_is_a_word_of_the_program", t_no_label_is_a_word_of_the_program})

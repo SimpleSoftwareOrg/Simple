@@ -194,6 +194,24 @@ static void t_nothing_but_the_named_texts_leaves(ctest_t *test) {
     CHECK(test, texts_columns_open());
 }
 
+static bool texts_label_plain(const char *label) {
+    return strstr(label, "words") == NULL && strstr(label, "Id") == NULL && strstr(label, " id") == NULL &&
+           strcmp(label, "Calm") != 0;
+}
+
+static bool texts_labels_plain(const rows_table *table) {
+    bool plain = table->column_count > 0;
+    for (uint16_t index = 0; index < table->column_count; index++) {
+        plain = plain && texts_label_plain(table->columns[index].label);
+    }
+    return plain;
+}
+
+static void t_no_label_is_a_word_of_the_program(ctest_t *test) {
+    CHECK(test, texts_labels_plain(&calendar_view_night_table));
+    CHECK(test, texts_labels_plain(&calendar_view_upcoming_table));
+}
+
 CTEST_SUITE("calendar_view_night_texts",
             {"an_event_without_texts_says_what_is_missing", t_an_event_without_texts_says_what_is_missing},
             {"cut_texts_are_told_and_the_other_language_stands_in", t_cut_texts_are_told_and_the_other_language_stands_in},
@@ -206,4 +224,5 @@ CTEST_SUITE("calendar_view_night_texts",
             {"broken_text_costs_one_field", t_broken_text_costs_one_field},
             {"a_ticket_without_a_name_has_its_number", t_a_ticket_without_a_name_has_its_number},
             {"a_ninth_event_is_counted_and_not_shown", t_a_ninth_event_is_counted_and_not_shown},
-            {"nothing_but_the_named_texts_leaves", t_nothing_but_the_named_texts_leaves})
+            {"nothing_but_the_named_texts_leaves", t_nothing_but_the_named_texts_leaves},
+            {"no_label_is_a_word_of_the_program", t_no_label_is_a_word_of_the_program})

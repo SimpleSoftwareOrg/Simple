@@ -26,7 +26,7 @@ static const calendar_view_state_word calendar_view_state_sold_out = {"sold_out"
 
 static const rows_field calendar_view_upcoming_columns[UPCOMING_COLUMNS] = {
     {.name = "event", .shape = CALENDAR_VIEW_SHAPE_UPCOMING, .key = CALENDAR_VIEW_KEY_EVENT, .kind = ROWS_COLUMN_IDENTITY,
-     .label = "Event id", .rank = ROWS_RANK_THING, .class = ROWS_CLASS_OPEN},
+     .label = "Number", .rank = ROWS_RANK_THING, .class = ROWS_CLASS_OPEN},
     {.name = "title", .shape = CALENDAR_VIEW_SHAPE_UPCOMING, .key = CALENDAR_VIEW_KEY_TITLE, .kind = ROWS_COLUMN_WORDS,
      .label = "Event", .rank = ROWS_RANK_ALWAYS, .class = ROWS_CLASS_OPEN},
     {.name = "day_words", .shape = CALENDAR_VIEW_SHAPE_UPCOMING, .key = CALENDAR_VIEW_KEY_DAY_WORDS, .kind = ROWS_COLUMN_WORDS,
@@ -34,7 +34,7 @@ static const rows_field calendar_view_upcoming_columns[UPCOMING_COLUMNS] = {
     {.name = "start", .shape = CALENDAR_VIEW_SHAPE_UPCOMING, .key = CALENDAR_VIEW_KEY_START, .kind = ROWS_COLUMN_WORDS,
      .label = "From", .rank = ROWS_RANK_WIDE, .class = ROWS_CLASS_OPEN},
     {.name = "id", .shape = CALENDAR_VIEW_SHAPE_UPCOMING, .key = CALENDAR_VIEW_KEY_ROW, .kind = ROWS_COLUMN_IDENTITY,
-     .label = "Id", .rank = ROWS_RANK_THING, .class = ROWS_CLASS_OPEN},
+     .label = "Number", .rank = ROWS_RANK_THING, .class = ROWS_CLASS_OPEN},
     {.name = "night", .shape = CALENDAR_VIEW_SHAPE_UPCOMING, .key = CALENDAR_VIEW_KEY_NIGHT, .kind = ROWS_COLUMN_DAY,
      .label = "Night", .rank = ROWS_RANK_ALWAYS, .class = ROWS_CLASS_OPEN},
     {.name = "end", .shape = CALENDAR_VIEW_SHAPE_UPCOMING, .key = CALENDAR_VIEW_KEY_END, .kind = ROWS_COLUMN_CLOCK,
@@ -46,7 +46,7 @@ static const rows_field calendar_view_upcoming_columns[UPCOMING_COLUMNS] = {
     {.name = "state", .shape = CALENDAR_VIEW_SHAPE_UPCOMING, .key = CALENDAR_VIEW_KEY_STATE, .kind = ROWS_COLUMN_STATE,
      .label = "State", .rank = ROWS_RANK_ALWAYS, .class = ROWS_CLASS_OPEN},
     {.name = "state_words", .shape = CALENDAR_VIEW_SHAPE_UPCOMING, .key = CALENDAR_VIEW_KEY_STATE_WORDS, .kind = ROWS_COLUMN_WORDS,
-     .label = "State in words", .rank = ROWS_RANK_THING, .class = ROWS_CLASS_OPEN},
+     .label = "Status", .rank = ROWS_RANK_THING, .class = ROWS_CLASS_OPEN},
     {.name = "to", .shape = CALENDAR_VIEW_SHAPE_UPCOMING, .key = CALENDAR_VIEW_KEY_TO, .kind = ROWS_COLUMN_LINK,
      .label = "Open", .rank = ROWS_RANK_ALWAYS, .class = ROWS_CLASS_OPEN},
 };

@@ -11,7 +11,7 @@ enum { MINE_DAY_SECONDS = 86400, MINE_MINUTE_SECONDS = 60 };
 
 static const rows_field view_shifts_mine_columns[MINE_COLUMNS] = {
     {.name = "event", .shape = VIEW_SHIFTS_SHAPE_MINE, .key = VIEW_SHIFTS_KEY_EVENT, .kind = ROWS_COLUMN_IDENTITY,
-     .label = "Event id", .rank = ROWS_RANK_THING, .class = ROWS_CLASS_OPEN},
+     .label = "Number", .rank = ROWS_RANK_THING, .class = ROWS_CLASS_OPEN},
     {.name = "title", .shape = VIEW_SHIFTS_SHAPE_MINE, .key = VIEW_SHIFTS_KEY_TITLE, .kind = ROWS_COLUMN_WORDS,
      .label = "Event", .rank = ROWS_RANK_ALWAYS, .class = ROWS_CLASS_OPEN},
     {.name = "day_words", .shape = VIEW_SHIFTS_SHAPE_MINE, .key = VIEW_SHIFTS_KEY_DAY_WORDS, .kind = ROWS_COLUMN_WORDS,
@@ -21,7 +21,7 @@ static const rows_field view_shifts_mine_columns[MINE_COLUMNS] = {
     {.name = "position", .shape = VIEW_SHIFTS_SHAPE_MINE, .key = VIEW_SHIFTS_KEY_POSITION, .kind = ROWS_COLUMN_WORDS,
      .label = "Position", .rank = ROWS_RANK_ALWAYS, .class = ROWS_CLASS_OPEN},
     {.name = "id", .shape = VIEW_SHIFTS_SHAPE_MINE, .key = VIEW_SHIFTS_KEY_ROW, .kind = ROWS_COLUMN_IDENTITY,
-     .label = "Id", .rank = ROWS_RANK_THING, .class = ROWS_CLASS_OPEN},
+     .label = "Number", .rank = ROWS_RANK_THING, .class = ROWS_CLASS_OPEN},
     {.name = "night", .shape = VIEW_SHIFTS_SHAPE_MINE, .key = VIEW_SHIFTS_KEY_NIGHT, .kind = ROWS_COLUMN_DAY,
      .label = "Night", .rank = ROWS_RANK_ALWAYS, .class = ROWS_CLASS_OPEN},
     {.name = "start", .shape = VIEW_SHIFTS_SHAPE_MINE, .key = VIEW_SHIFTS_KEY_START, .kind = ROWS_COLUMN_CLOCK,
