@@ -41,6 +41,7 @@ static void put_back(blockpage *build, uint32_t index) {
 }
 
 static const char page_long[] = "This is too long to be shown here now.";
+static const char page_rest[] = "The rest of this page is too long to be shown here now.";
 
 static bool put_one(blockpage_work *work) {
     bool sound = blockpage_block_name(work) && blockpage_block_sound(work);
@@ -98,16 +99,15 @@ static bool close_sum(blockpage_work *work, blockpage_cost *sum) {
     return true;
 }
 
-static void close_sentence(blockpage_work *work) {
+static void close_less(blockpage_work *work) {
     blockpage *build = work->build;
+    uint32_t left = build->has_body || build->count == 0 ? 0 : build->count - 1;
     build->has_body = false;
     build->body_foot = false;
     build->body_members = 0;
-    build->count = 0;
-    build->said = page_long;
-    core_buf_truncate(&build->parts, 0);
-    core_buf_truncate(&build->data, 0);
-    work->index = 0;
+    build->said = left == 0 ? page_long : page_rest;
+    put_back(build, left);
+    work->index = left;
     blockpage_work_again(work);
 }
 
@@ -119,9 +119,10 @@ static blockpage_end close_page(blockpage_work *work, core_buf_t *lines) {
     bool whole = close_whole(build, &sum);
     if (!whole && !build->has_body) end = blockpage_shorten(build);
     if (end.verdict != BLOCKPAGE_SPOILT) return end;
-    if (!whole) {
-        close_sentence(work);
-        whole = close_sum(work, &sum) && close_whole(build, &sum);
+    while (!whole && (build->has_body || build->count > 0)) {
+        close_less(work);
+        if (!close_sum(work, &sum)) return end;
+        whole = close_whole(build, &sum);
     }
     if (whole && blockpage_send(work, &sum, lines)) end.verdict = BLOCKPAGE_FITS;
     return end;
