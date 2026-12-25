@@ -54,7 +54,19 @@ is external and consumed.
 - `work` is the number of what is built, without the tree: two agents who ask for the same targets have the same one.
 - `targets` counts names times modes. `not_machines` has one bit for each host; bit 0 is never set.
 - `made` in `answered`: 1 now, 2 out of the book (`repeats` names the first answer), 3 joined from parts, 4 nobody answered.
-- `waited_ms` all ones is "not known": for an answer out of the book, and when nobody answered. `tries` is 0 when nothing was sent.
+- **The three times** of `answered` are milliseconds in a u32. For an answer joined from parts, "the engine starts" is the start of the first part.
+
+  | Field | From | To | 0 | All ones |
+  |---|---|---|---|---|
+  | `waited_ms` | the question | the engine starts | it did not wait | not known; always so out of the book and when nobody answered |
+  | `first_red_ms` | the engine starts | the first red | **no red**; also out of the book and when nobody answered, because nothing ran | there is a red, its time is not known |
+  | `ended_ms` | the engine starts | the end of the build | under 1; also out of the book and when nobody answered | not known |
+
+  A red without a time has all ones, never 0, or it would be missing from "first red within 20 s". The reader refuses a RED with `made` 1
+  and 0. A red in the first millisecond is written as 1.
+- `tries` is 0 when nothing was sent.
+- `person` is a number of another list, that of the people. It is shown, never compared, and gives no right.
+- **Fresh questions never join.** `fresh` 1 asks for a build of its own, so the same one sent twice is two builds.
 - **More reds than fit:** `red` counts all, `reds` counts the rows behind the record, at most 64 today. `red` 65 with 64 rows says
   that one is missing; `details` has the whole list. `buildwork_count_reds` sets both.
 - **The number of a name** in a red and in a proof is `nameno_check` of `project:name`, at most 160 bytes, for a target
@@ -75,6 +87,7 @@ is sound; a GREEN has no rows, so it needs only the fields. Else it gives `BUILD
 
 - GREEN with a red, with a required check that is not covered, with a reason or a fault, without a level or class of an engine, and for
   landing from the quick engine;
+- a RED that was made now with `first_red_ms` 0;
 - an answer out of the book that ran something, and an answer by nobody that says something about checks;
 - a fresh answer with stored results, but for two cases. Made now, it can have the reasons that `lib/fmt/buildask` gives before it looks at the
   store (1 to 5, 9), or just that (13). Joined from parts, it adds up what they had, and only a GREEN must have none;

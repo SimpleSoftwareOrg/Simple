@@ -11,12 +11,13 @@ static bool gone_twice_holds(const worktree_edited *edited) {
 }
 
 static bool content_stays(const worktree_edited *edited) {
-    return memcmp(edited->before, edited->after, sizeof edited->after) == 0;
+    return edited->taken_out == 0 && memcmp(edited->before, edited->after, sizeof edited->after) == 0;
 }
 
-static bool moved_bytes_hold(const worktree_edited *edited) {
-    if (edited->made_by != WORKTREE_MADE_BY_MOVE || !content_stays(edited)) return true;
-    return edited->place == 0 && edited->removed == 0 && edited->added == 0;
+static bool same_content_holds(const worktree_edited *edited) {
+    if (!content_stays(edited)) return true;
+    if (edited->removed != 0 || edited->added != 0) return false;
+    return edited->made_by != WORKTREE_MADE_BY_MOVE || edited->place == 0;
 }
 
 static bool may_close(const worktree_edited *edited) {
@@ -38,15 +39,15 @@ static bool size_holds(const worktree_edited *edited) {
 
 static bool added_holds(const worktree_edited *edited) {
     bool in_blob = worktree_is_there(edited->blob);
-    if (edited->taken_out != 0) return !in_blob && edited->text_bytes == 0;
+    if (edited->taken_out != 0) return mode_has_bytes(edited->mode) && !in_blob && edited->text_bytes == 0;
     if (edited->added > WORKTREE_TEXT_MOST) return in_blob && edited->text_bytes == 0;
     return !in_blob && edited->text_bytes == edited->added;
 }
 
 static bool digests_hold(const worktree_edited *edited) {
     bool was_there = edited->mode_before != WORKTREE_MODE_GONE;
-    bool is_there = edited->mode != WORKTREE_MODE_GONE;
-    return worktree_is_there(edited->before) == was_there && worktree_is_there(edited->after) == is_there &&
+    bool is_told = edited->mode != WORKTREE_MODE_GONE && edited->taken_out == 0;
+    return worktree_is_there(edited->before) == was_there && worktree_is_there(edited->after) == is_told &&
            worktree_is_there(edited->digest) == (edited->last != 0);
 }
 
@@ -55,7 +56,7 @@ bool worktree_edited_holds(const unsigned char *payload, const worktree_texts *t
     memcpy(&edited, payload, sizeof edited);
     if (edited.made_by == WORKTREE_MADE_BY_TAKE_OVER && edited.edit != 1) return false;
     return worktree_path_holds(texts->parts[WORKTREE_EDITED_PATH]) && digests_hold(&edited) && gone_twice_holds(&edited) &&
-           may_close(&edited) && moved_bytes_hold(&edited) && size_holds(&edited) && added_holds(&edited);
+           may_close(&edited) && same_content_holds(&edited) && size_holds(&edited) && added_holds(&edited);
 }
 
 static bool row_shape_holds(const worktree_row_said *row) {

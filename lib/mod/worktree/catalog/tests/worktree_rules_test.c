@@ -345,6 +345,49 @@ static void t_a_long_command_is_marked(ctest_t *test) {
     CHECK(test, !worktree_command_is_cut(&called));
 }
 
+static bool began_at(uint32_t behind, int64_t written_us, int64_t want_us) {
+    worktree_called called = {.workspace = 1};
+    int64_t began_us = -1;
+    for (uint32_t index = 0; index < sizeof behind; index++) called.spare[3 + index] = (uint8_t)(behind >> 8u * index & UINT8_MAX);
+    if (!worktree_call_began(&called, written_us, &began_us)) return want_us == -1 && began_us == -1;
+    return began_us == want_us;
+}
+
+static void t_the_beginning_of_a_late_call(ctest_t *test) {
+    static const struct {
+        uint32_t behind;
+        int64_t written_us;
+        int64_t want_us;
+    } cases[] = {
+        {3600000, 1800000000000000, 1799996400000000}, {1, 1800000000000000, 1799999999999000},
+        {UINT32_MAX - 1, 1800000000000000, 1795705032706000}, {0, 1800000000000000, -1}, {UINT32_MAX, 1800000000000000, -1},
+        {3600000, 3600000000, 0}, {3600000, 3599999999, -1}, {3600000, INT64_MIN, -1},
+    };
+    worktree_called called = {.spare = {0, 0, 0, 0x80, 0xEE, 0x36, 0}};
+    int64_t began = 0;
+    for (size_t index = 0; index < sizeof cases / sizeof cases[0]; index++) {
+        CHECK(test, began_at(cases[index].behind, cases[index].written_us, cases[index].want_us));
+    }
+    CHECK(test, worktree_call_began(&called, 3600000005, &began));
+    CHECK_EQ_I64(test, began, 5);
+    for (size_t index = 0; index < 3; index++) {
+        called.spare[index] = 1;
+        CHECK(test, !worktree_call_began(&called, 3600000005, &began));
+        called.spare[index] = 0;
+    }
+}
+
+static void t_the_other_spare_bytes_of_a_call_stay_zero(ctest_t *test) {
+    worktree_called called = {.workspace = 1, .number = 1, .command_digest = {1}, .command_bytes = 1, .text_bytes = 1};
+    for (size_t index = 0; index < sizeof called.spare; index++) {
+        called.spare[index] = UINT8_MAX;
+        memcpy(payload, &called, sizeof called);
+        payload[sizeof called] = 'x';
+        CHECK_EQ_I64(test, worktree_record_holds(&worktree_called_entry, payload, sizeof called + 1), index >= 3);
+        called.spare[index] = 0;
+    }
+}
+
 static void t_the_entry_of_another_catalog_never_holds(ctest_t *test) {
     memset(payload, 0, sizeof payload);
     CHECK(test, !worktree_record_holds(&ev_rt_started_entry, payload, ev_rt_started_entry.fixed_bytes));
@@ -367,5 +410,7 @@ CTEST_SUITE("worktree_rules",
             {"a_done_and_its_offer_agree", t_a_done_and_its_offer_agree},
             {"an_end_agrees_with_what_follows", t_an_end_agrees_with_what_follows},
             {"a_long_command_is_marked", t_a_long_command_is_marked},
+            {"the_beginning_of_a_late_call", t_the_beginning_of_a_late_call},
+            {"the_other_spare_bytes_of_a_call_stay_zero", t_the_other_spare_bytes_of_a_call_stay_zero},
             {"the_entry_of_another_catalog_never_holds", t_the_entry_of_another_catalog_never_holds},
             {"a_record_with_a_wrong_length_never_holds", t_a_record_with_a_wrong_length_never_holds})

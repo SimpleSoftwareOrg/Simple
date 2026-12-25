@@ -36,8 +36,8 @@ takes the digest from the event and never computes it. Every digest of a tree ha
 | Digest of a tree | Computed by | Of what |
 |---|---|---|
 | `version_read.digest` | `treestore`, which has just read the version | all rows of the version |
-| `edited.digest`, `row_said.digest`, of the last piece | `treestore`, before it pushes the piece | version, changed files and rows after the edit |
-| `moved.digest` | `treestore`, for the pieces that `treemove` hands to it | new version, joined files and rows |
+| `edited.digest`, `row_said.digest`, of the last piece | `treestore`, before it pushes the piece | version, changed files and rows after the edit; before it, when something was taken out of the edit |
+| `moved.digest` | `treestore`, for the pieces that `treemove` hands to it | new version, joined files and rows; the tree before the edit, when something was taken out of the edit |
 | `fitted.digest` | `treestore`, for `treemove`, in the same way | "this change on that version" |
 | `edit_judged.digest` | nobody: `wsedit` copies that of the record that closed the edit | the same tree |
 | `stopped.digest` | `treestore` at a start | what it found instead |
@@ -187,9 +187,9 @@ One file of one edit. Text: `path`, `text` (the new bytes). An edit is all piece
 | 32 | `added` u32 | 0 to 16,777,216 | new bytes put there, whole number | none |
 | 36 | `size` u32 | 0 to 16,777,216 | size of the file afterwards | empty or gone: `mode` tells |
 | 40 | `before` u8[32] | any | digest of the file before | it was not there |
-| 72 | `after` u8[32] | any | digest of the file after | it is gone |
+| 72 | `after` u8[32] | any | digest of the file after | it is gone, or a secret was found (`taken_out`): `mode` tells |
 | 104 | `blob` u8[32] | any | the new bytes as a blob, when `added` is above 61,440 | they stand in the text |
-| 136 | `digest` u8[32] | any | the whole tree after the edit | not the last piece |
+| 136 | `digest` u8[32] | any | the whole tree after the edit; the one before it, when something was taken out of the edit | not the last piece |
 | 168 | `path_bytes` u16 | 1 to 255, part | | refused |
 | 170 | `text_bytes` u16 | 0 to 61,440, part | `added`; 0 with a blob or with `taken_out` | |
 | 172 | `piece` u16 | 1 to 4,096 | from 1, without a gap | refused |
@@ -199,14 +199,16 @@ One file of one edit. Text: `path`, `text` (the new bytes). An edit is all piece
 | 177 | `made_by` u8 | 1 to 4 | 1 a word of ours, 2 a script in the box, 3 `ws move`, 4 taken over from `before`, only in edit 1 | refused |
 | 178 | `seal` u8 | 0 to 0 | later: version of the key that sealed the text | plain |
 | 179 | `as_version` u8 | 0 to 1 | 1: the file is now as in the version the workspace stands on after this edit, so it leaves the workspace | the version has another one |
-| 180 | `taken_out` u8 | 0 to 1 | 1: a secret was found, so neither text nor blob is stored; `added` and `after` still tell length and hash | nothing found |
+| 180 | `taken_out` u8 | 0 to 1 | 1: a secret was found, so there is no text, no blob and no `after`; `place`, `removed`, `added` and `size` stay | nothing found |
 | 181 | `spare` u8[3] | 0 to 0 | | |
 
 - Write, delete and change of mode need no field: `mode` 0 is a delete, equal digests with other modes are a change of mode. A path stands in one piece of an edit at most.
 - **A piece of an edit that `moved` closes never has `last`**, else the edit would count on the old version. One record shows it with `made_by` 3, and with `made_by` 4 when nothing changed in the file (`mode` = `mode_before` and `before` = `after`, or both 0): only a take-over on another version has such a piece.
 - A file that was not there, and another repository, had no bytes: `place` and `removed` are 0.
-- `digest` is there exactly when `last` is 1. `before` is 0 exactly when `mode_before` is 0, the same for `after` and `mode`. For mode 4 the digest is made as `treerows` does it, and both READMEs must say the same.
+- `digest` is there exactly when `last` is 1. `before` is 0 exactly when `mode_before` is 0, the same for `after` and `mode`, but `after` is also 0 with `taken_out` 1. For mode 4 the digest is made as `treerows` does it, and both READMEs must say the same.
 - **Both are 0 in two cases only.** `made_by` 3 with `as_version` 1: deleted here, and now gone in the version too. `made_by` 4 with `as_version` 0, in a take-over that `moved` closes: the old workspace deleted a file that this one's own version never had. For the same reason a piece of such a take-over may have `before` = `after`: the old one had set a file back to what our own version says.
+- **`taken_out` 1 leaves no digest of what was found:** a short content can be guessed from its hash. So `after` is 0, and the record that closes the edit, its last piece or `moved`, has the digest of the tree before the edit. That tree stays, because the edit is refused. Only a file that has bytes afterwards can have `taken_out`.
+- **Equal digests mean that no byte changed:** `removed` and `added` are 0, whoever made the piece. A piece with `taken_out` tells no digest and is not compared.
 - **`as_version`** compares content and mode, without the rows of shared tables. Only `treestore` can say it, because only it holds the version. Without it a change that was taken back would hold its folder for ever (`scope_changed` reason 10). `wsedit` can check one half: for a file it does not hold, outside of a move and of a take-over, `as_version` is 1 exactly when digest and mode stay the same (else reason 9).
 - **In a move** each own file that equals the new version gets such a piece, also when its content did not change: `before` = `after`, nothing removed, nothing added, `place` 0.
 - **Piece 1 throws away what an earlier, unfinished edit of this workspace left; `moved` with `pieces` 0 does the same,** since no piece 1 comes before it. The fold and `treestore` at the start both do so. Without `piece` a file of a cut-off call would slip into the next one.
@@ -221,7 +223,7 @@ One row in a shared table, a piece of an edit like `edited`. Text: `path`, `key`
 | 0 | `workspace` u64 | 1 to max | | refused |
 | 8 | `edit` u64 | 1 to max | as in `edited` | refused |
 | 16 | `call` u64 | 0 to max | as in `edited` | no call |
-| 24 | `digest` u8[32] | any | the whole tree after the edit | not the last piece |
+| 24 | `digest` u8[32] | any | as in `edited` | not the last piece |
 | 56 | `row` u32 | 1 to max | number of the row in this workspace, from 1, never again | refused |
 | 60 | `path_bytes` u16 | 1 to 255, part | the table | refused |
 | 62 | `key_bytes` u16 | 0 to 255, part | the list in it | the kind has none |
@@ -261,7 +263,7 @@ The workspace stands on another version. **It is always the last record of an ed
 | 16 | `to_version` u64 | 1 to max | may be older | refused |
 | 24 | `edit` u64 | 1 to max | the last edit that counts, plus 1 | refused |
 | 32 | `call` u64 | 0 to max | | not by a call |
-| 40 | `digest` u8[32] | any | the whole tree after the move | never; a reader refuses it |
+| 40 | `digest` u8[32] | any | the whole tree after the move; the one before the edit, when something was taken out of the edit | never; a reader refuses it |
 | 72 | `both_changed` u32 | 0 to 65,536 | files that both sides had changed | none |
 | 76 | `clashes` u32 | 0 to 65,536 | of these, files with marks left in them | no marks left; `chosen` tells whether all were joined |
 | 80 | `taken` u32 | 0 to 65,536 | files that only the others had changed. A shared table counts here when they changed it, also when rows of ours stand in it: our rows are not files. What came from our own landing does not count | none; always 0 in a take-over, where nothing is joined |
@@ -334,9 +336,10 @@ A command of an agent. It is safe before it begins (see "Secrets and people"). T
 | 102 | `seal` u8 | 0 to 0 | as in `edited` | plain |
 | 103 | `way` u8 | 0 to 0 | later: line, MCP | not said |
 | 104 | `late` u8 | 0 to 1 | 1: its answer had left before this record was written, or the record was written only after a restart, when nobody waits any more. `tellbook` tells nothing with this call, the news go with the next one | the answer still waits for the news |
-| 105 | `spare` u8[7] | 0 to 0 | | |
+| 105 | `spare` u8[7] | 0 to 255 | bytes 0 to 2 stay 0. Bytes 3 to 6, the lowest first: milliseconds from the beginning of the command to this record | not said; not known is all ones in bytes 3 to 6 |
 
-**The same call** is the same `number` with the same two digests. A known number with other digests is refused, or a new command would hear "done" and never run. The stored digests are those after hiding, so before it refuses the door looks for secrets in the new command too.
+**When it began.** The record is written after the look for secrets, so its time can be an hour later than the command. `worktree_call_began` takes the time of the record and gives that of the beginning. It says "not known" for 0, for all ones, when one of the other three bytes is not 0, and when the beginning would lie before 1970. A writer that knows the time writes at least 1, and all ones for 2^32 - 1 ms or more.
+**The same call** is the same `number` with the same two digests. A known number with other digests is refused, or a new command would hear "done" and never run. The stored `command_digest` is that after hiding, so before it refuses the door looks for secrets in the new command too.
 Text, digest, length and blob are all those of the command **after** hiding. A command of up to 8,192 bytes stands whole in the text.
 
 ### 10 `worktree.answered`: 88 bytes
@@ -425,7 +428,7 @@ A workspace ends. Exactly one for each `opened`; a second one changes nothing. I
 | 8 | `edit` u64 | 0 to max | the last edit that counts | it never had one |
 | 16 | `landing` u64 | 0 to max | with `how` 1: the landing | not known |
 | 24 | `other` u64 | 0 to max | with 3 the workspace in the way, with 4 the one that goes on | none |
-| 32 | `person` u32 | 0 to max | who closed it | no person |
+| 32 | `person` u32 | 0 to max | who closed it. Always 0 with `how` 3: `wsbook` closes by a rule, and a person who said no stands in `scope_changed` | no person |
 | 36 | `how` u8 | 1 to 4 | 1 landed, 2 given up, 3 not opened, 4 goes on in another one | refused |
 | 37 | `spare` u8[3] | 0 to 0 | | |
 
@@ -493,10 +496,18 @@ No secret is in an event or a blob (`docs/architecture.md` 9.6). A finished tool
 
 | Find in | What happens |
 |---|---|
-| `edited`, `row_said` | `taken_out` is 1, and there is no text and no blob. `edited` keeps the length and the digests of the file, `row_said` only the path; the last piece keeps the digest of the tree. The edit is refused with reason 11 |
+| `edited`, `row_said` | `taken_out` is 1, and there is no text and no blob. `edited` keeps the lengths and the digest `before`, `row_said` only the path; the record that closes the edit (its last piece or `moved`) has the digest of the tree before it. The edit is refused with reason 11 |
 | `called` | each line with a find becomes `*`, counted in `hidden`; length and digest are those of the text as it is stored |
 | message of `done_said` | `ws done` ends with an error, and nothing is stored |
-| an answer | `kept` stays 0 |
+| an answer | `kept` stays 0. `bytes` and `digest` are still those of the whole answer |
+
+**Not settled yet:** these can still come from bytes with the secret, and a short secret can be guessed from them:
+
+1. `input_digest` of the call;
+2. `digest` of the answer: a reader refuses an answer with bytes and no digest;
+3. `before` of a later edit of the same file;
+4. the digest of the tree of an edit that was made on top before the look was done;
+5. `commit` of `offered` with `result` 3, when the commit was already made: its id is a hash over the files.
 
 - **People are numbers.** `person` stands in `opened`, `scope_asked`, `scope_changed` and `closed`; the name lies elsewhere under its own key, so nothing
   has to change here when somebody is erased. A message and a reason never hold a name or an address.
@@ -518,6 +529,7 @@ table is the promise of both, and it stands once: in the README of `lib/mod/buil
 | `worktree_path_holds` | whether a path is a good one; it asks `treerows_path_ok` |
 | `worktree_path_next` | cuts the next path off a list; false at the end, or when the zero byte is missing. What is then left in the list is what does not belong to it |
 | `worktree_paths_hold` | whether a list has exactly so many paths, all good, each with its zero byte |
+| `worktree_call_began` | the time at which a command began, from the time of its record; false and nothing when it is not known |
 | `worktree_command_is_cut` | whether a command is longer than 8,192 bytes, so that only its beginning stands in the text and the whole lies in the blob `command_digest` |
 | `worktree_record_holds` | whether the fields of a record fit together; false also for wrong lengths and for an entry of another catalog |
 
@@ -529,12 +541,12 @@ table is the promise of both, and it stands once: in the README of `lib/mod/buil
 | `opened` | the key of the item is whole or empty; `run` with `run_from`, `run_epoch` exactly with `run_from` 1; `before` only with `may_wait`; no limits with `limit_form` 0; both lists as counted |
 | `scope_asked` | `what` 1 and 2 have folders and no `request`, 3 to 5 a `request` and no folders; 4 and 5 have a person; the list as counted |
 | `scope_changed` | 2 and 3 have a reason; reasons 7 and 15 only with 2, and 7 without folders; `hinders` is one of the folders; the list as counted |
-| `edited` | `digest` exactly on the last piece; no `last` with `made_by` 3, nor with 4 when the file did not change; `before` with `mode_before`, `after` with `mode`; both 0 only in the two cases above; no size when it is gone or another repository, no `place` and no `removed` when it was so before; no `place`, `removed` or `added` with `made_by` 3 when `before` = `after`; the new bytes end inside of the file; they stand in the text up to 61,440, above in a blob, and nowhere with `taken_out`; a take-over is edit 1; a good path |
+| `edited` | `digest` exactly on the last piece; no `last` with `made_by` 3, nor with 4 when the file did not change; `before` with `mode_before`, `after` with `mode`, and no `after` with `taken_out`; both modes 0 only in the two cases above; no size when it is gone or another repository, no `place` and no `removed` when it was so before; no `removed` and no `added` when `before` = `after`, with `made_by` 3 no `place` either; the new bytes end inside of the file; they stand in the text up to 61,440, above in a blob, and nowhere with `taken_out`, which only a file with bytes has; a take-over is edit 1; a good path |
 | `row_said` | `digest` exactly on the last piece; no `last` with `state` 3, nor with 4 without texts, but for `taken_out`; the texts that its kind has, but none with `state` 2 and 3 or with `taken_out`, and with `state` 4 these texts or none; `code` 0 or 1 with `state` 1, 3 to 7 with 3, 2 with 4; a good path |
 | `moved` | another version; a digest; `clashes` and `chosen` together at most `both_changed` |
 | `edit_judged` | counts: a digest, a version, no reason, no piece at fault. Refused: a reason, no digest, not `same` |
 | `fitted` | fits: a digest, nothing in conflict. Clashes: a file or a row. Cannot say: a reason, and no other has one. The list as counted |
-| `called` | a digest; the input has length and digest or neither; not more hidden than there is; the text is the whole command, or of a longer one 8,189 to 8,192 bytes (a character is never cut) |
+| `called` | a digest; the input has length and digest or neither; not more hidden than there is; the text is the whole command, or of a longer one 8,189 to 8,192 bytes (a character is never cut); the first three bytes of `spare` are 0 |
 | `answered` | `edit` exactly with bit 1 of `changed`; bit 16 only with bit 1; refused before it began: nothing left; bytes or `kept` only with a digest |
 | `done_said` | the list as counted, no path with a line feed |
 | `offered` | the commit has 20 or 32 bytes, or there is none; `change` with `change_version`; taken only with a commit; a reason of one line |
@@ -594,9 +606,9 @@ version that could not be read, a file that was only renamed.
 | `worktree_codes_test.c` | every number; kinds and codes of a row against `lib/fmt/rowedit`, modes against `lib/ds/treerows` |
 | `worktree_payload_test.c` | the smallest and largest record, each range at both edges and one beyond, each `spare` byte, each text one byte too long and too short |
 | `worktree_read_test.c`, `worktree_read_fuzz.c` | texts, paths and lists; the second with any bytes: nothing is read outside of the record |
-| `worktree_rules_test.c`, `worktree_edit_rules_test.c` | the rules of the table under "Reading a record", right and wrong |
+| `worktree_rules_test.c`, `worktree_edit_rules_test.c`, `worktree_pieces_test.c` | the rules of the table under "Reading a record", right and wrong |
 | `worktree_stories.txt`, `worktree_stories_test.c` | 19 invented stories, 298 records of one log: each passes layout, ranges and rules, and four keep their bytes |
 
-**The stories.** `NUMBER ENTRY FIELD=VALUE ... | TEXT ; TEXT`. Fields that are 0 are left out. `d:x` is a digest, `<n>` a text of n bytes, `,` stands between two
+**The stories.** `NUMBER ENTRY FIELD=VALUE ... | TEXT ; TEXT`. Fields that are 0 are left out. `d:x` is a digest, `1/2/3` the single bytes of a field, `<n>` a text of n bytes, `,` stands between two
 paths. A line with `=` says what the folds hold then, for the tests of `wsbook` and `wsedit`; one with `~` says what a version holds in a file or a shared
 table; `#` begins a remark. The target `:worktree_stories` gives the file to other tests.

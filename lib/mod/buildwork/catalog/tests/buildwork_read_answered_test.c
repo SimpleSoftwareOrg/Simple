@@ -81,6 +81,17 @@ static void t_an_answer_made_now_has_a_text_and_a_try(ctest_t *test) {
     expect_all(test, refused, sizeof refused / sizeof refused[0], false);
 }
 
+static void t_a_red_without_a_time_says_so(ctest_t *test) {
+    static const change refused[] = {{BUILDWORK_KIT_RED, "first_red_ms=0"}, {BUILDWORK_KIT_GREEN, "verdict=2 red=1"}};
+    static const change taken[] = {{BUILDWORK_KIT_RED, "first_red_ms=4294967295"}, {BUILDWORK_KIT_RED, "first_red_ms=1"},
+                                   {BUILDWORK_KIT_GREEN, "verdict=2 red=1 first_red_ms=4294967295"},
+                                   {BUILDWORK_KIT_GREEN, "first_red_ms=0"}, {BUILDWORK_KIT_NOT_PROVEN, "first_red_ms=0"},
+                                   {BUILDWORK_KIT_FAULT, "first_red_ms=0"}, {BUILDWORK_KIT_REPEAT, "first_red_ms=0"},
+                                   {BUILDWORK_KIT_JOINED, "verdict=2 red=1 first_red_ms=0"}};
+    expect_all(test, refused, sizeof refused / sizeof refused[0], false);
+    expect_all(test, taken, sizeof taken / sizeof taken[0], true);
+}
+
 static void t_an_answer_out_of_the_book_ran_nothing(ctest_t *test) {
     static const change refused[] = {
         {BUILDWORK_KIT_REPEAT, "repeats=0"},     {BUILDWORK_KIT_REPEAT, "ran=1"},          {BUILDWORK_KIT_REPEAT, "stored=1"},
@@ -170,7 +181,7 @@ static void t_a_red_stands_once_for_each_status(ctest_t *test) {
 
 static void t_the_rows_and_their_count_agree(ctest_t *test) {
     static const char many[] = "4300 answered key=d:k answer=d:a engine=d:e image=d:i asked=4200 required=2 covered=2 red=70 ran=2 project=1 reds=65 "
-                               "verdict=2 level=2 engine_class=1 made=1 kind=1 use=1 tries=1 why=1 | <65>";
+                               "first_red_ms=1 verdict=2 level=2 engine_class=1 made=1 kind=1 use=1 tries=1 why=1 | <65>";
     buildwork_answered answered = answer_of(test, BUILDWORK_KIT_RED);
     ev_bytes reds = {.bytes = record.bytes + BUILDWORK_ANSWERED_BYTES, .len = record.length - BUILDWORK_ANSWERED_BYTES};
     CHECK(test, buildwork_answered_sound(&answered, reds));
@@ -187,7 +198,7 @@ static void t_the_rows_and_their_count_agree(ctest_t *test) {
 
 static void t_more_reds_than_fit_say_so(ctest_t *test) {
     static const char line[] = "4300 answered key=d:k answer=d:a engine=d:e image=d:i asked=4200 required=2 covered=2 ran=2 project=1 reds=64 "
-                               "verdict=2 level=2 engine_class=1 made=1 kind=1 use=1 tries=1 why=1 | <64>";
+                               "first_red_ms=1 verdict=2 level=2 engine_class=1 made=1 kind=1 use=1 tries=1 why=1 | <64>";
     buildwork_answered answered;
     CHECK(test, buildwork_kit_read(core_str_from_cstr(line), &record));
     memcpy(&answered, record.bytes, sizeof answered);
@@ -272,6 +283,7 @@ CTEST_SUITE("buildwork_read_answered",
             {"red_has_a_red_and_the_others_have_a_cause", t_red_has_a_red_and_the_others_have_a_cause},
             {"an_answer_names_its_question_engine_and_image", t_an_answer_names_its_question_engine_and_image},
             {"an_answer_made_now_has_a_text_and_a_try", t_an_answer_made_now_has_a_text_and_a_try},
+            {"a_red_without_a_time_says_so", t_a_red_without_a_time_says_so},
             {"an_answer_out_of_the_book_ran_nothing", t_an_answer_out_of_the_book_ran_nothing},
             {"an_answer_of_parts_has_no_text_of_its_own", t_an_answer_of_parts_has_no_text_of_its_own},
             {"when_nobody_answered_nothing_is_said", t_when_nobody_answered_nothing_is_said},
