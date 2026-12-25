@@ -25,7 +25,7 @@ systems = [{ name = "factory", root = "systems/factory_work" }, "systems/factory
 [[application]]
 name = "fleet"
 root = "apps/fleet"
-systems = ["systems/fleet"]
+systems = ["systems/fleet", "systems/resilience"]
 [[application]]
 name = "workshop"
 root = "apps/workshop"
