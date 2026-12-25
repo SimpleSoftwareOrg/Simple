@@ -37,7 +37,7 @@ Design sources: [docs/posting/records.md](../../../../docs/posting/records.md) a
 | `schedule_channel_mode` | Returns the mode that counts for the channel (API until `channel_set` or `channel_desc` says something else). |
 
 `schedule_module` exposes selector `editorial.schedule` folding `editorial.post_approved`, `editorial.post_scheduled`,
-`editorial.post_stale`, `editorial.post_withdrawn`, `editorial.post_rejected`, `editorial.pub_due`,
+`editorial.post_stale`, `editorial.post_withdrawn`, `editorial.post_rejected`, `editorial.pub_due`, `editorial.pub_live`,
 `editorial.channel_set`, `editorial.channel_desc`, `editorial.post_missed`, `editorial.missed_limit_set`,
 `clock.tick`, and `clock.wake`. It reads `editorial.schedule`, `editorial.posts`, `editorial.publications`,
 `posting.content` and `editorial.rules`, and handles:
@@ -59,6 +59,8 @@ Handler scratch holds `schedule_tick_result` via `ev_scratch`.
 - `editorial.post_scheduled` stores the UTC due second only when the matching revision is `approved`, or already
   `scheduled` with the same channel (reschedule); a post that was handed over only when it is marked missed, and then it goes
   out once more. `schedule_request` refuses `worker` actors and unapproved posts.
+- `editorial.pub_live` for the planned text ends its plan: the post is online, also when a person put it there after it was missed or
+  kept back, so neither its time nor a new `schedule` sends it once more.
 - `editorial.post_stale`, `editorial.post_withdrawn`, and `editorial.post_rejected` close the matching revision so it
   never becomes due.
 - On `schedule_on_tick`, waiting scheduled posts with `due_utc <= now_utc` are ordered by `(due_utc, post_id)`.

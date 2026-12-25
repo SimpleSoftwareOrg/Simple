@@ -18,8 +18,8 @@ It never posts, edits, or deletes anything: every `outcall.want` it emits carrie
 The module is pure: no allocation, no writable static data, no I/O, and no calls into other modules but
 the reader `chan_whose`. It reads `channels.watch`, `posting.content` (only the start of the event) and `channels.sync`.
 It reads `channels.sync` only to know whether a channel is halted or switched off before the list; otherwise it folds `channels.started` and `channels.ended` to avoid starting a check
-while the channel reactor has a call in flight. The reactor's call is over at its `outcall.done` (same call, service of the
-channel), at its `channels.ended`, or at a restart: a look after a lost send whose answer is unclear has no `channels.ended`,
+while the channel reactor has a call in flight. The reactor's call is over at its `outcall.done` (same call number, an
+operation of a channel), at its `channels.ended`, or at a restart: a look after a lost send whose answer is unclear has no `channels.ended`,
 and every call gets an `outcall.done`, also one that is never answered (`LOST`).
 It uses `channels.watch_started` (with `operation` locked to 4) and call numbers from `1073741825` upward
 so watch checks never collide with `chan_sync`'s `channels.started` or call numbering.
@@ -49,6 +49,8 @@ Each publication gets about `1 + 14 * 4 = 57` checks over a default 14-day watch
 
 ## Outcomes and recovery
 
+- **Which answer:** a look is found by the number of its call and its operation, as in `channels.sync`. A descriptor that names another
+  service while the look is out does not lose the answer, so a post that is gone is still told.
 - **What is asked:** the call carries the first 31 bytes of the id that the send's answer gave. The Google codec asks for that one
   post by its name; Facebook and Instagram compare the ids in their list of the 10 newest posts, so an older post is "unsure".
 - **Found (`CHANNELS_CHECK_PRESENT`):** marks the publication `confirmed` with the check time, resets `absent_count`

@@ -104,6 +104,14 @@ static bool fold_missed(schedule_state *state, const ev_head *head, const unsign
     return false;
 }
 
+static bool fold_online(schedule_state *state, const ev_head *head, const unsigned char *bytes) {
+    editorial_pub_live event;
+    if (head->kind != EDITORIAL_PUB_LIVE || head->len < EDITORIAL_PUB_LIVE_BYTES) return false;
+    memcpy(&event, bytes, sizeof event);
+    schedule_state_on_pub_live(state, head, &event);
+    return true;
+}
+
 static bool fold_fixed_other(schedule_state *state, const ev_head *head, const unsigned char *bytes) {
     if (head->kind == EDITORIAL_POST_STALE && head->len == EDITORIAL_POST_STALE_BYTES) {
         editorial_post_stale event;
@@ -117,7 +125,7 @@ static bool fold_fixed_other(schedule_state *state, const ev_head *head, const u
         schedule_state_on_pub_due(state, head, &event);
         return true;
     }
-    return fold_missed(state, head, bytes);
+    return fold_online(state, head, bytes) || fold_missed(state, head, bytes);
 }
 
 bool schedule_fold(schedule_state *state, const ev_head *head, const void *payload) {
