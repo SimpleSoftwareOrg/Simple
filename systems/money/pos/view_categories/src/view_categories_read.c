@@ -41,8 +41,10 @@ static size_t read_ordered(const items_menu *menu, uint32_t *groups, size_t coun
     size_t idle = 0;
     for (size_t index = 0; index < count; index++) {
         uint32_t group = groups[index];
-        if (read_sells(menu, group)) groups[sold++] = group;
-        else groups[POS_GROUPS_CAP + idle++] = group;
+        bool sells = read_sells(menu, group);
+        groups[sells ? sold : POS_GROUPS_CAP + idle] = group;
+        sold += sells ? 1 : 0;
+        idle += sells ? 0 : 1;
     }
     for (size_t index = 0; index < idle; index++) groups[sold + index] = groups[POS_GROUPS_CAP + index];
     return count;
