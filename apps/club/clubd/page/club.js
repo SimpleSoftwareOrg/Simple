@@ -280,12 +280,13 @@ function listed(action) {
 async function anew() {
   if (again) return say("left", LEFT, "Load again", reload);
   const gone = pages;
+  settled();
   again = true;
   pages = [];
   fresh = true;
   await feed(gone.map(drop));
   fresh = false;
-  look();
+  look(goal);
 }
 
 function cannot() {
