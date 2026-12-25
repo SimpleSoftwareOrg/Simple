@@ -649,6 +649,20 @@ c_test(
 )
 
 c_test(
+    name = "posting_hand_rollback_test",
+    srcs = [
+        "tests/posting_approval_kit.c",
+        "tests/posting_hand_rollback_test.c",
+    ],
+    deps = [":e2e_helpers"] + _TEST_DEPS + [
+        "//lib/mod/call/catalog:catalog",
+        "//lib/view/rows:rows",
+        "//systems/posting/shared/posting_approval:posting_approval",
+        "//systems/posting/shared/posting_pictures:kit",
+    ],
+)
+
+c_test(
     name = "posting_hand_calls_test",
     srcs = [
         "tests/posting_approval_kit.c",

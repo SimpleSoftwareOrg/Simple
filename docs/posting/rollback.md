@@ -67,11 +67,23 @@ an older build while any channel is on.
   is by hand on one side only can send again there. The older build also ignores the "online" that a person gave with `resolve` for a post
   that failed before any call was made. That post counts as failed there, it can be scheduled again, and then it is online twice.
 - **Before going back:** do this before step 4 above.
-  1. For every channel that is worked by hand, set both sides to by hand, also when `Mode that counts` says so already:
-     `posting_channel_set` with `"mode":2`, and `posting_channel_desc_set` with `"mode":2` and `"service":0`, the other values as they are.
-  2. Write down the `post_id` of every post that a person posted by hand and settled with `resolve` and outcome `online`.
-- **Instead:** while the older build runs, keep both sides at by hand. Do not call `schedule`, or `resolve` with `send_again`, for a post
+  1. For every channel that is worked by hand or by the desk, set both sides to the mode that `Mode that counts` names, also when it says so
+     already: `posting_channel_set` with `"mode":2` for by hand or `"mode":3` for the desk, and `posting_channel_desc_set` with the same mode and
+     `"service":0`, the other values as they are. Afterwards the answer has no line that begins with `Only the`.
+  2. A Telegram channel with `account=TEST` (`posting_setup_show` with `{"section":"all"}`) refuses that descriptor. Switch the channel off first
+     (`posting_switch_set` with `"enabled":false`) and leave it off. Then call `posting_rule_set` with
+     `{"kind":"test_account","channel":<n>,"enabled":false}`. It is refused while posts of the channel wait or are online before their event:
+     withdraw the post it names, do what the answer says, and call it again. Then set the descriptor as in step 1.
+  3. Write down the `post_id` of every post that a person posted by hand and settled with `resolve` and outcome `online`. No call lists
+     these posts: `alerts` and `waiting` drop the row as soon as it is settled. The nearest is `posting_where` with the `event_id` of each event
+     that is not over (`find_events` gives the ids). Write down every post with `post_state=live` on a channel of step 1. Posts that Simple
+     sent itself are among them, and that does no harm. A post from `compose` belongs to no event of the calendar. No call finds it without
+     its `post_id`, so ask the people who posted by hand; `posting_show` with the `post_id` says `state: live`.
+- **Instead:** while the older build runs, keep both sides at by hand or desk. Do not call `schedule`, or `resolve` with `send_again`, for a post
   of that list, whatever its row says.
+- **Afterwards, for a channel of step 2:** once the newer build is back, call `posting_channel_desc_set` with `"mode":1`, `"service":1` and the
+  other values as before. Then call `posting_rule_set` with `test_account` and `"enabled":true`, then `posting_channel_set` with its old
+  mode, and switch the channel on last. While `account=TEST` is missing, the channel posts with the live bot. Every approval has to be given again.
 - **Check afterwards:** look on each such channel for two posts of the same event, and delete one by hand. Once the newer build is back,
   every "online" that is in the log counts again.
 
