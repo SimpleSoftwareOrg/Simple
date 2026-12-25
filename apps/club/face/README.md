@@ -67,8 +67,8 @@ source.
   shared by all blocks and belong to the family `screens`.
 - **Two branches with a block each:** the lock and the written files stop the merge, or the rebase. Take the lock of `main`,
   `git checkout origin/main -- apps/club/face/screens.list apps/club/face/tests/screens.list.held`, run `write`, which gives your block the next
-  number, and commit. The tool refuses a lock with the marks of a merge, and one in which a number of `origin/main` has moved or stands for
-  another name; without git it has only the held copy to compare with.
+  number, and commit. The tool refuses a lock with the marks of a merge, one in which a number of `origin/main` has moved or stands for
+  another name, and one without a line that the branch took over from `main`; without git it has only the held copy to compare with.
 
 ## What the test sees, and what it does not
 

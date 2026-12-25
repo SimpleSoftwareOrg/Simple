@@ -186,14 +186,18 @@ def refused_marks(path, text):
     return text
 
 
-def lock_of_main(root):
-    """The lock as main has it, or None without git or without main: then the held copy is what may not change."""
-    asked = ["git", "-C", root, "show", f"origin/main:./{LOCK}"]
+def asked_git(root, *words):
     try:
-        shown = subprocess.run(asked, capture_output=True, check=False, encoding="utf-8")
+        shown = subprocess.run(["git", "-C", root, *words], capture_output=True, check=False, encoding="utf-8")
     except (OSError, UnicodeDecodeError):
         return None
-    return Lock(shown.stdout) if shown.returncode == 0 else None
+    return shown.stdout if shown.returncode == 0 else None
+
+
+def lock_at(root, commit):
+    """The lock as a commit has it, or None without git or without that commit: then the held copy is what may not change."""
+    text = asked_git(root, "show", f"{commit}:./{LOCK}") if commit else None
+    return Lock(text) if text is not None else None
 
 
 class Lock:
@@ -227,6 +231,13 @@ class Lock:
                 if here.get(number, name) != name:
                     raise InputError(f"{LOCK}: the {kind} {number} is '{name}' on main and '{here[number]}' here: {WAY_OUT}")
 
+    def holds(self, taken):
+        """Every line this branch took over from main is still here. What main got after that is not missing: it comes with the next merge."""
+        for kind, numbers in taken.numbers.items():
+            for name, number in numbers.items():
+                if name not in self.numbers[kind]:
+                    raise InputError(f"{LOCK}: the {kind} '{name}' has the number {number} on main and no line here: {WAY_OUT}")
+
     def number_of(self, kind, name, family, main):
         if name not in self.numbers[kind]:
             taken = set(self.numbers[kind].values()) | (set(main.numbers[kind].values()) if main else set())
@@ -243,9 +254,12 @@ class Lock:
 
 def grown_lock(root, blocks, pages, gone):
     lock, held = (Lock(refused_marks(path, read_text(root, path))) for path in (LOCK, HELD))
-    main = lock_of_main(root)
+    main = lock_at(root, "origin/main")
+    taken = lock_at(root, (asked_git(root, "merge-base", "HEAD", "origin/main") or "").strip())
     if main:
         lock.agree(main)
+    if taken:
+        lock.holds(taken)
     if held.lines != lock.lines[:len(held.lines)]:
         raise InputError(f"{HELD}: a line of it is not at its place in {LOCK}; lines are only added")
     for name in lock.numbers["block"]:

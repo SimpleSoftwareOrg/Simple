@@ -175,6 +175,24 @@ class ScreenblocksTest(unittest.TestCase):
             self.club.put(path, self.club.read(path) + "block shelf 3 maps\n")
         self.refused("the block 'maps' has the number 2 on main")
 
+    def test_a_line_of_main_deleted_by_hand_is_refused(self):
+        self.two_branches()
+        git(self.club.root, "checkout", "-q", "-b", "cut", "main")
+        os.remove(os.path.join(self.club.root, screenblocks.BLOCKS, "maps.json"))
+        for path in (screenblocks.LOCK, screenblocks.HELD):
+            self.club.put(path, self.club.read(path).replace("block shelf 2 maps\n", ""))
+        self.refused("the block 'maps' has the number 2 on main and no line here")
+        self.assertEqual(self.club.run("check")[0], 2)
+        self.commit()
+        self.assertEqual(self.club.run("check")[0], 2)
+
+    def test_the_most_blocks_of_a_page_is_a_small_whole_number(self):
+        page = json.loads(self.club.read(f"{screenblocks.PAGES}/home.json"))
+        for most in (-1, 2**16, 1.5, "12", True, None):
+            with self.subTest(most=most):
+                self.club.put(f"{screenblocks.PAGES}/home.json", json.dumps(page | {"most": most}))
+                self.refused("'most'")
+
     def test_marks_of_a_merge_are_refused_without_git_too(self):
         self.written()
         lock = self.club.read(screenblocks.LOCK)
