@@ -18,6 +18,12 @@ static const posting_content_pub *own_message(const posting_content_state *state
     return NULL;
 }
 
+bool posting_out_is_online(const posting_content_state *state, const uint8_t post_id[EDITORIAL_ID_BYTES]) {
+    const posting_content_post *post = row_of(state, post_id);
+    const posting_content_pub *own = post == NULL ? NULL : own_message(state, post);
+    return own != NULL && posting_book_is_out(own);
+}
+
 static bool is_free(posting_book_answer answer) {
     return answer.out == POSTING_BOOK_OUT_NONE && (answer.has_room != 0 || answer.has_own_row != 0);
 }
@@ -56,6 +62,7 @@ static void put_message(const posting_content_state *state, const posting_conten
     if (answer.pub == NULL) return;
     text->old_pub_id = answer.pub->pub_id;
     text->is_unwanted = answer.is_unwanted;
+    text->is_by_person = answer.pub->mode == POSTING_BOOK_MODE_API ? 0u : 1u;
     text->is_place_away = posting_content_place_held(state, answer.pub->pub_id) ? 0u : 1u;
 }
 

@@ -124,7 +124,7 @@ void posting_content_kit_sent_here(posting_content_state *state) {
         if (pub->used == 0 || posting_book_sent_place(pub) != NULL) continue;
         if (!posting_content_approval_of(state, pub->post_id, &found)) continue;
         words.place = posting_route_ids_for(&state->places, &found.subject);
-        words.is_test = pc_is_test(state, pub->channel);
+        words.is_test = posting_route_account_of(&state->places, pub->channel) == POSTING_ROUTE_ACCOUNT_TEST ? 1u : 0u;
         if (words.place != NULL) posting_book_fill_sent(&pub->sent, &words);
     }
 }

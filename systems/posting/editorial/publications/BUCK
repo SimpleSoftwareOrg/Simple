@@ -11,6 +11,7 @@ c_library(
         "//systems/posting/assist/catalog:catalog",
         "//systems/posting/editorial/message_number:message_number",
         "//systems/posting/editorial/pub_fields:pub_fields",
+        "//systems/posting/shared/posting_channel_mode:posting_channel_mode",
     ],
     exported_deps = [
         "//lib/base/core:core",

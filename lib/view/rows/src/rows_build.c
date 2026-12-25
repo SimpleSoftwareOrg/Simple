@@ -83,6 +83,7 @@ void rows_put(rows *builder, const rows_cell *cell) {
     uint32_t offset = 0;
     core_str_t payload = rows_payload(cell);
     uint64_t size = builder->flat ? cell->shown.len : (uint64_t)cell->head_bytes + payload.len;
+    if (builder->page != NULL && !rows_page_cell(builder, cell)) return;
     if (!rows_cell_valid(cell)) {
         builder->overflow = true;
         return;
@@ -125,12 +126,28 @@ void rows_text_data(rows *builder, uint8_t key, core_str_t text) {
     rows_put(builder, &cell);
 }
 
-void rows_unsigned_data(rows *builder, uint8_t key, uint64_t value) {
-    rows_cell cell = {.head = {ROWS_TAG_DATA_NUMBER, key}, .head_bytes = ROWS_NUMBER_BYTES, .copy = ROWS_COPY_NUMBER};
-    if (builder == NULL || !builder->data) return;
-    rows_open(builder);
+void rows_number_put(rows *builder, uint8_t tag, uint8_t key, uint64_t value) {
+    rows_cell cell = {.head = {tag, key}, .head_bytes = ROWS_NUMBER_BYTES, .copy = ROWS_COPY_NUMBER};
     rows_store_le(cell.head + 2, value, ROWS_VALUE_BYTES);
     rows_put(builder, &cell);
+}
+
+static void rows_number_data(rows *builder, uint8_t tag, uint8_t key, uint64_t value) {
+    if (builder == NULL || !builder->data) return;
+    rows_open(builder);
+    rows_number_put(builder, tag, key, value);
+}
+
+void rows_unsigned_data(rows *builder, uint8_t key, uint64_t value) {
+    rows_number_data(builder, ROWS_TAG_DATA_NUMBER, key, value);
+}
+
+void rows_signed_data(rows *builder, uint8_t key, int64_t value) {
+    rows_number_data(builder, ROWS_TAG_DATA_SIGNED, key, (uint64_t)value);
+}
+
+void rows_cents_data(rows *builder, uint8_t key, int64_t cents) {
+    rows_number_data(builder, ROWS_TAG_DATA_CENTS, key, (uint64_t)cents);
 }
 
 static void rows_number(rows *builder, uint8_t tag, uint8_t key, uint64_t value) {
@@ -144,8 +161,12 @@ static void rows_number(rows *builder, uint8_t tag, uint8_t key, uint64_t value)
 }
 
 void rows_begin(rows *builder, uint16_t shape) {
-    rows_cell cell = {.head = {ROWS_TAG_ROW}, .head_bytes = ROWS_ROW_BYTES, .copy = ROWS_COPY_NUMBER};
     if (builder == NULL || builder->flat) return;
+    if (builder->page == NULL || rows_page_row(builder, shape)) rows_row_put(builder, shape);
+}
+
+void rows_row_put(rows *builder, uint16_t shape) {
+    rows_cell cell = {.head = {ROWS_TAG_ROW}, .head_bytes = ROWS_ROW_BYTES, .copy = ROWS_COPY_NUMBER};
     if (builder->rows == UINT16_MAX) builder->overflow = true;
     rows_store_le(cell.head + 1, shape, ROWS_LENGTH_BYTES);
     rows_put(builder, &cell);

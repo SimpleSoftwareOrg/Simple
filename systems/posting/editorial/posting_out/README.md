@@ -3,7 +3,9 @@
 Pure helper: may the approved text of a post go out as a new post? It reads `posting.content` only. No state, no clock.
 
 - `posting_out_text_of(state, post_id)`: what else of this post is online (`posting_content_out_of_post`), how far its own message is
-  (`posting_out_own`), whether this text changes the old message, and whether the channel can change or delete that one.
+  (`posting_out_own`), whether this text changes the old message, whether the channel can change or delete that one, and whether a person
+  posted it (`is_by_person`).
+- `posting_out_is_online`: the approved text itself is online, whoever posted it. `schedule` refuses it: it would go out a second time.
 - `posting_out_way_is_free`: nothing of the post is or may be online, and there is a free row for its message. `schedule`, the week and the
   rhythm ask it before they plan a time.
 - `posting_out_is_held_back`: the way is not free, or the approved text once found something online, when it was approved or while it
@@ -16,3 +18,5 @@ Pure helper: may the approved text of a post go out as a new post? It reads `pos
 - `posting_content_goes_nowhere`, `posting_content_has_no_place`, `posting_content_change_has_no_place`: the post has no destination.
   They read the same route as the approval check, so the lists, `schedule` and `approve` cannot disagree. Manual and desk channels
   never ask for a place.
+- `posting_content_would_go_nowhere`: the same as `posting_content_goes_nowhere`, but for the time when the channel is at the API, whatever
+  its mode is now. The answer of a switch back asks it before the new mode is folded.

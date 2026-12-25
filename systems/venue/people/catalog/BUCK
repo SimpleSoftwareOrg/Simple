@@ -17,6 +17,15 @@ c_library(
     visibility = ["PUBLIC"],
 )
 
+c_library(
+    name = "areas",
+    srcs = ["people_areas.c"],
+    headers = ["people_areas.h"],
+    deps = [],
+    exported_deps = ["//lib/view/may:may"],
+    visibility = ["PUBLIC"],
+)
+
 c_embed(name = "people_lock", src = "people.lock", symbol = "people_lock", max_bytes = 65536)
 
 c_test(
@@ -67,6 +76,12 @@ c_test(
     name = "people_table_test",
     srcs = ["tests/people_table_test.c"],
     deps = [":catalog", "//tools/e2e/golden:rows_people"],
+)
+
+c_test(
+    name = "people_areas_test",
+    srcs = ["tests/people_areas_test.c"],
+    deps = [":areas", "//lib/mod/call/catalog:catalog", "//lib/view/may:may"],
 )
 
 c_fuzz(

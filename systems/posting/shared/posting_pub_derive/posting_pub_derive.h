@@ -26,6 +26,8 @@ enum {
     POSTING_PUB_DERIVE_FAILED_STATE = 4,
     POSTING_PUB_DERIVE_UNKNOWN_STATE = 5,
     POSTING_PUB_DERIVE_WAITS_PERSON_STATE = 6,
+    POSTING_PUB_DERIVE_NO_CALL = 0,
+    POSTING_PUB_DERIVE_MODE_API = 1,
     POSTING_PUB_DERIVE_MODE_MANUAL = 2,
     POSTING_PUB_DERIVE_MODE_DESK = 3,
     POSTING_PUB_DERIVE_FLIGHT_ACTOR_SYSTEM = 1,
@@ -77,7 +79,8 @@ typedef struct publications_channel {
     uint8_t outcome_class;
     uint8_t enabled;
     uint8_t has_desc;
-    uint8_t reserved[3];
+    uint8_t mode_said;
+    uint8_t reserved[2];
 } publications_channel;
 
 typedef struct publications_pending {
@@ -165,6 +168,7 @@ void posting_pub_fill_chan_live(publications_pending *slot, char *room, posting_
 void posting_pub_write_fixed(publications_emitted *emitted, uint16_t kind, const void *event, uint32_t len);
 void posting_pub_bump_counter(uint32_t *counter);
 uint8_t posting_pub_flight_actor_map(uint8_t flight_actor);
+bool posting_pub_is_unsent(const publications_record *record);
 bool posting_pub_wait_allowed_in_fold(const publications_record *record, uint8_t reason);
 publications_reason posting_pub_check_move_step(const publications_record *record, uint8_t to_state,
                                                 uint8_t actor, uint8_t confirmed);

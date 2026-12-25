@@ -62,6 +62,52 @@ c_library(
 )
 
 c_library(
+    name = "needs",
+    srcs = ["front_needs.c"],
+    headers = [
+        "front_needs.h",
+        "front_needs_bank.h",
+        "front_needs_books.h",
+        "front_needs_calendar.h",
+        "front_needs_cases.h",
+        "front_needs_cash.h",
+        "front_needs_feedback.h",
+        "front_needs_inbox.h",
+        "front_needs_invoices.h",
+        "front_needs_knowhow.h",
+        "front_needs_labour.h",
+        "front_needs_money.h",
+        "front_needs_monthend.h",
+        "front_needs_notifications.h",
+        "front_needs_people.h",
+        "front_needs_pos.h",
+        "front_needs_posting.h",
+        "front_needs_recipes.h",
+        "front_needs_reservations.h",
+        "front_needs_sales.h",
+        "front_needs_shifts.h",
+        "front_needs_supply.h",
+        "front_needs_sync.h",
+    ],
+    deps = ["//systems/venue/people/catalog:areas"],
+    exported_deps = ["//lib/view/may:may"],
+    visibility = ["PUBLIC"],
+)
+
+c_library(
+    name = "needs_rules",
+    srcs = ["tests/needs_rules.c"],
+    headers = ["tests/needs_pinned.h", "tests/needs_rules.h"],
+    exported_deps = [":needs", "//lib/view/declare:declare"],
+)
+
+c_test(
+    name = "front_needs_test",
+    srcs = ["tests/front_needs_test.c"],
+    deps = [":needs", ":needs_rules", ":table", "//lib/base/core:core"],
+)
+
+c_library(
     name = "golden",
     srcs = ["tests/golden_rows.c"],
     headers = ["tests/golden_rows.h"],

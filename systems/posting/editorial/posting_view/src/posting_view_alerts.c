@@ -140,6 +140,7 @@ static void format_alert_row(posting_view_buf *buf, const posting_view_ctx *ctx,
     format_alert_address(buf, ctx, record);
     format_alert_names(buf, ctx, record);
     if (record->kind == POSTING_ALERT_PUB_ATTENTION) approval_words_moved_button(buf, ctx->facts.content, record->post_id);
+    if (posting_alerts_has_post(record)) posting_facts_put_side(buf, &ctx->facts, posts_find(ctx->facts.posts, record->post_id));
     posting_view_buf_raw(buf, "\n", 1u);
 }
 

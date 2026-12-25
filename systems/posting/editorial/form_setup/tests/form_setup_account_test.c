@@ -147,8 +147,20 @@ static void t_the_bot_stays_while_a_post_is_under_way(ctest_t *test) {
     }
 }
 
+static void t_a_worker_is_refused(ctest_t *test) {
+    static const char asks[] = "{\"kind\":\"test_account\",\"channel\":1,\"enabled\":true}";
+    account_open(test, ACCOUNT_NONE);
+    for (uint8_t caller = 4; caller <= 5; caller++) {
+        CHECK_EQ_I64(test, form_setup_bench_call_as(caller, asks, 1u, 18u), EVTEST_OK);
+        CHECK_EQ_U64(test, account_written(), ACCOUNT_NONE);
+        CHECK_EQ_U64(test, form_setup_bench_count(EDITORIAL_CALL_REPLY), 0);
+        CHECK_EQ_U64(test, form_setup_bench_count(EDITORIAL_SETUP_AUDITED), 0);
+    }
+}
+
 CTEST_SUITE("form_setup_account",
             {"every_value_sets_what_it_says", t_every_value_sets_what_it_says},
             {"the_channel_and_the_person_are_checked", t_the_channel_and_the_person_are_checked},
             {"only_a_telegram_channel_has_a_test_bot", t_only_a_telegram_channel_has_a_test_bot},
-            {"the_bot_stays_while_a_post_is_under_way", t_the_bot_stays_while_a_post_is_under_way})
+            {"the_bot_stays_while_a_post_is_under_way", t_the_bot_stays_while_a_post_is_under_way},
+            {"a_worker_is_refused", t_a_worker_is_refused})

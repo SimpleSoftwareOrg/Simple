@@ -1,0 +1,260 @@
+#include <string.h>
+
+#include "lib/view/pagelook/src/pageblocks_internal.h"
+
+enum { BIND_WORD_BITS = 64 };
+
+typedef struct bind_work {
+    pageblocks_bound *bound;
+    const screenblock_drawn *drawn;
+    const screendoc_rules *documents;
+    core_arena_t *arena;
+    screendoc *doc;
+} bind_work;
+
+bool pageblocks_joined(const pageblocks_bound *bound) {
+    return bound->part->drawn->join != NULL;
+}
+
+const rows_table *pageblocks_table(const pageblocks_bound *bound, uint32_t place) {
+    const screenblock_drawn *drawn = bound->part->drawn;
+    return drawn->join != NULL ? drawn->joined : drawn->sources[place].look->thing;
+}
+
+static bool bind_same(const char *one, const char *other) {
+    return core_str_eq(core_str_from_cstr(one), core_str_from_cstr(other));
+}
+
+static bool bind_shows(const uint64_t *columns, uint32_t index) {
+    return index < ROWS_BOUND_COLUMNS && (columns[index / BIND_WORD_BITS] >> (index % BIND_WORD_BITS) & 1) != 0;
+}
+
+static bool bind_document(bind_work *work) {
+    core_buf_t reasons;
+    core_str_t text = core_str_from_cstr(work->drawn->document);
+    char *said = core_arena_alloc(work->arena, SCREENDOC_REASONS_BYTES, 1);
+    screendoc_input input = {.text = text, .screen = core_str_from_cstr(work->drawn->name), .rules = work->documents, .arena = work->arena};
+    if (text.len > PAGEBLOCKS_DOCUMENT_BYTES) return false;
+    work->doc = core_arena_alloc(work->arena, sizeof *work->doc, _Alignof(screendoc));
+    if (said == NULL || work->doc == NULL || !core_buf_init(&reasons, said, SCREENDOC_REASONS_BYTES)) return false;
+    return screendoc_check(work->doc, &input, &reasons) && work->doc->part_count <= PAGEBLOCKS_DOCUMENT_PARTS;
+}
+
+static bool bind_also(const bind_work *work, uint32_t place, const rows_field *column) {
+    const face_source *source = &work->drawn->sources[place];
+    if (work->drawn->join != NULL) return bind_same(column->name, "id");
+    for (uint32_t index = 0; index < source->also_count; index++) {
+        if (face_column_named(source->look->thing, core_str_from_cstr(source->also[index])) == column) return true;
+    }
+    return false;
+}
+
+static bool bind_columns(bind_work *work, uint32_t place) {
+    const rows_table *table = pageblocks_table(work->bound, place);
+    const screendoc_source *shown = &work->doc->sources[place];
+    uint64_t *columns = work->bound->sources[place].columns;
+    if (!rows_table_told(table)) return false;
+    for (uint32_t index = 0; index < table->column_count; index++) {
+        const rows_field *column = &table->columns[index];
+        if (!screendoc_shows_column(shown, index) && !bind_also(work, place, column)) continue;
+        if (index >= ROWS_BOUND_COLUMNS || column->kind == ROWS_COLUMN_LINK) return false;
+        columns[index / BIND_WORD_BITS] |= UINT64_C(1) << (index % BIND_WORD_BITS);
+    }
+    return true;
+}
+
+static bool bind_shape_has(const rows_table *table, const uint64_t *columns, uint16_t shape) {
+    for (uint32_t index = 0; index < table->column_count; index++) {
+        if (table->columns[index].shape == shape && bind_shows(columns, index)) return true;
+    }
+    return false;
+}
+
+static bool bind_lists(const bind_work *work, uint32_t place) {
+    const rows_table *table = pageblocks_table(work->bound, place);
+    for (uint32_t index = 0; index < table->list_count; index++) {
+        if (!screendoc_shows_list(&work->doc->sources[place], index)) continue;
+        if (!bind_shape_has(table, work->bound->sources[place].columns, table->lists[index].shape)) return false;
+    }
+    return true;
+}
+
+static bool bind_sends_ids(bind_work *work, uint32_t place, uint32_t shape) {
+    const rows_table *table = pageblocks_table(work->bound, place);
+    rows_table sent = *table;
+    rows_field *kept = core_arena_alloc(work->arena, table->column_count * sizeof *kept, _Alignof(rows_field));
+    if (kept == NULL) return false;
+    sent.columns = kept;
+    sent.column_count = 0;
+    for (uint32_t index = 0; index < table->column_count; index++) {
+        if (!bind_shows(work->bound->sources[place].columns, index)) continue;
+        if (bind_same(table->columns[index].name, "id") && table->columns[index].class != ROWS_CLASS_OPEN) return false;
+        kept[sent.column_count] = table->columns[index];
+        sent.column_count++;
+    }
+    return rows_table_ids(&sent, shape);
+}
+
+static bool bind_buttons(bind_work *work, uint32_t place) {
+    for (uint32_t index = 0; index < work->doc->part_count; index++) {
+        const screendoc_part *part = &work->doc->parts[index];
+        core_str_t component = {0};
+        (void)json_get_str(json_obj_get(part->value, core_str_from_cstr("component")), &component);
+        if (part->source != place || part->scope != SCREENDOC_ROW || !core_str_eq(component, core_str_from_cstr("Button"))) continue;
+        if (!bind_sends_ids(work, place, part->shape)) return false;
+        work->bound->sources[place].pressed = true;
+    }
+    return true;
+}
+
+static bool bind_words(const bind_work *work, uint32_t place) {
+    const pageblocks_words *words = &work->bound->part->words[place];
+    const json_value_t *source = work->doc->sources[place].value;
+    int64_t rows = 0;
+    (void)json_get_i64(json_obj_get(source, core_str_from_cstr("rows")), &rows);
+    if (words->name == NULL || words->area == NULL || words->calm == NULL) return false;
+    if (json_obj_get(source, core_str_from_cstr("hide")) != NULL || json_obj_get(source, core_str_from_cstr("only")) != NULL) return false;
+    return words->many != NULL ? words->one != NULL : rows == 1;
+}
+
+static const face_argument *bind_argument(const face_look *look, core_str_t name) {
+    for (uint32_t index = 0; index < look->argument_count; index++) {
+        if (core_str_eq(core_str_from_cstr(look->arguments[index].name), name)) return &look->arguments[index];
+    }
+    return NULL;
+}
+
+static const char *bind_parameter(const bind_work *work, const json_value_t *given) {
+    core_str_t name = {0};
+    if (!json_get_str(json_obj_get(given, core_str_from_cstr("param")), &name)) return NULL;
+    for (uint32_t index = 0; index < work->documents->parameter_count; index++) {
+        if (core_str_eq(core_str_from_cstr(work->documents->parameters[index].name), name)) return work->documents->parameters[index].name;
+    }
+    return NULL;
+}
+
+static bool bind_value(pageblocks_bound_source *bound, pageblocks_given *given, const json_value_t *value, uint16_t *used) {
+    core_buf_t out;
+    core_str_t words = {0};
+    int64_t number = 0;
+    given->from = *used;
+    if (given->parameter != NULL) return true;
+    if (!core_buf_init(&out, bound->text + *used, sizeof bound->text - *used)) return false;
+    if (json_get_i64(value, &number)) {
+        if (!json_write(&out, value)) return false;
+    } else if (json_get_str(value, &words)) {
+        core_buf_put_str(&out, words);
+    } else {
+        return false;
+    }
+    given->bytes = core_buf_len(&out) & UINT16_MAX;
+    *used = (*used + given->bytes) & UINT16_MAX;
+    return !core_buf_overflow(&out);
+}
+
+static bool bind_given(bind_work *work, uint32_t place) {
+    const face_source *source = &work->drawn->sources[place];
+    pageblocks_bound_source *bound = &work->bound->sources[place];
+    const json_value_t *args = json_obj_get(work->doc->sources[place].value, core_str_from_cstr("args"));
+    uint16_t used = 0;
+    if (json_len(args) > PAGEBLOCKS_GIVEN) return false;
+    for (size_t index = 0; index < json_len(args); index++) {
+        const face_argument *argument = bind_argument(source->look, json_key_at(args, index));
+        pageblocks_given *given = &bound->given[index];
+        if (argument == NULL) return false;
+        *given = (pageblocks_given){.name = argument->name, .kind = argument->kind, .parameter = bind_parameter(work, json_at(args, index))};
+        if (!bind_value(bound, given, json_at(args, index), &used)) return false;
+        bound->given_count++;
+    }
+    return true;
+}
+
+static uint32_t bind_times_given(const bind_work *work, uint32_t place, const char *name) {
+    const face_source *source = &work->drawn->sources[place];
+    const pageblocks_bound_source *bound = &work->bound->sources[place];
+    uint32_t times = 0;
+    for (uint32_t index = 0; index < bound->given_count; index++) times += bound->given[index].name == name ? 1 : 0;
+    for (uint32_t index = 0; index < source->from_count; index++) {
+        times += bind_same(source->from[index].argument, name) ? 1 : 0;
+    }
+    return times;
+}
+
+static bool bind_arguments_once(const bind_work *work, uint32_t place) {
+    const face_look *look = work->drawn->sources[place].look;
+    for (uint32_t index = 0; index < look->argument_count; index++) {
+        uint32_t times = bind_times_given(work, place, look->arguments[index].name);
+        if (times > 1 || (times == 0 && look->arguments[index].required)) return false;
+    }
+    return true;
+}
+
+static void bind_all_classes(uint32_t *classes, const rows_table *table) {
+    for (uint32_t index = 0; index < table->column_count; index++) *classes |= UINT32_C(1) << table->columns[index].class;
+}
+
+static void bind_classes(const bind_work *work, uint32_t place) {
+    const screenblock_drawn *drawn = work->drawn;
+    const face_source *source = &drawn->sources[place];
+    uint32_t *classes = &work->bound->sources[place].classes;
+    if (drawn->join != NULL) {
+        bind_all_classes(classes, source->look->thing);
+        bind_all_classes(classes, drawn->joined);
+    }
+    for (uint32_t index = 0; index < source->from_count * place; index++) {
+        const face_from *from = &source->from[index / place];
+        const face_source *earlier = &drawn->sources[index % place];
+        if (!bind_same(earlier->name, from->source)) continue;
+        const rows_field *column = face_column_named(earlier->look->thing, core_str_from_cstr(from->column));
+        if (column != NULL) *classes |= UINT32_C(1) << column->class;
+    }
+}
+
+static bool bind_look(bind_work *work, uint32_t place) {
+    const face_source *source = &work->drawn->sources[place];
+    if (source->look->class == FACE_NEVER || source->from_count > PAGEBLOCKS_HANDED || !rows_table_told(source->look->thing)) return false;
+    if (work->drawn->join == NULL && !bind_given(work, place)) return false;
+    bind_classes(work, place);
+    return bind_arguments_once(work, place);
+}
+
+static bool bind_shown(bind_work *work, uint32_t place) {
+    const screendoc_source *shown = &work->doc->sources[place];
+    const char *name = work->drawn->join != NULL ? NULL : work->drawn->sources[place].name;
+    if (name != NULL && !core_str_eq(shown->name, core_str_from_cstr(name))) return false;
+    if (shown->read->table != pageblocks_table(work->bound, place)) return false;
+    return bind_words(work, place) && bind_columns(work, place) && bind_lists(work, place) && bind_buttons(work, place);
+}
+
+static bool bind_all(bind_work *work) {
+    uint32_t shown = work->drawn->join != NULL ? 1 : work->drawn->source_count;
+    if (!bind_document(work) || work->doc->source_count != shown) return false;
+    for (uint32_t place = 0; place < work->drawn->source_count; place++) {
+        if (!bind_look(work, place)) return false;
+    }
+    for (uint32_t place = 0; place < shown; place++) {
+        if (!bind_shown(work, place)) return false;
+    }
+    return true;
+}
+
+static bool bind_part_whole(const pageblocks_part *part) {
+    if (part == NULL || part->drawn == NULL) return false;
+    const screenblock_drawn *drawn = part->drawn;
+    if (drawn->document == NULL || drawn->name == NULL || (part->words == NULL && drawn->source_count > 0)) return false;
+    if (drawn->join == NULL) return drawn->joined == NULL;
+    return drawn->joined != NULL && drawn->source_count > 0;
+}
+
+bool pageblocks_bind(pageblocks_bound *bound, const pageblocks_part *part, const screendoc_rules *documents, core_arena_t *arena) {
+    const char *name = NULL;
+    memset(bound, 0, sizeof *bound);
+    if (!bind_part_whole(part) || documents == NULL || arena == NULL) return false;
+    if (face_sources_check(part->drawn->sources, part->drawn->source_count, &name) != FACE_SOUND) return false;
+    bind_work work = {.bound = bound, .drawn = part->drawn, .documents = documents, .arena = arena};
+    size_t mark = core_arena_mark(arena);
+    bound->part = part;
+    bool good = bind_all(&work);
+    if (!core_arena_reset_to(arena, mark) || !good) bound->part = NULL;
+    return bound->part != NULL;
+}

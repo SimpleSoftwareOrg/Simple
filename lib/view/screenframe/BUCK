@@ -10,9 +10,11 @@ c_library(
         "src/screenframe_judge.c",
         "src/screenframe_lines.c",
         "src/screenframe_lists.c",
+        "src/screenframe_message.c",
         "src/screenframe_notes.c",
         "src/screenframe_page.c",
         "src/screenframe_parts.c",
+        "src/screenframe_plain.c",
         "src/screenframe_put.c",
         "src/screenframe_room.c",
         "src/screenframe_signs.c",
@@ -50,12 +52,17 @@ c_library(
     headers = ["tests/screenframe_kit.h"],
     deps = [":signs_json"],
     exported_deps = [":screenframe"],
-    visibility = ["//lib/view/screenframe/..."],
+    visibility = [
+        "//lib/view/pagelook/...",
+        "//lib/view/screenframe/...",
+    ],
 )
 
 c_test(name = "screenframe_signs_test", srcs = ["tests/screenframe_signs_test.c"], deps = [":kit"])
 
 c_test(name = "screenframe_judge_test", srcs = ["tests/screenframe_judge_test.c"], deps = [":kit"])
+
+c_test(name = "screenframe_plain_test", srcs = ["tests/screenframe_plain_test.c"], deps = [":kit"])
 
 c_test(name = "screenframe_lines_test", srcs = ["tests/screenframe_lines_test.c"], deps = [":kit"])
 
@@ -73,6 +80,8 @@ c_test(name = "screenframe_bundle_test", srcs = ["tests/screenframe_bundle_test.
 
 c_test(name = "screenframe_room_test", srcs = ["tests/screenframe_room_test.c"], deps = [":screenframe"])
 
+c_test(name = "screenframe_message_test", srcs = ["tests/screenframe_message_test.c"], deps = [":page_kit"])
+
 c_test(
     name = "screenframe_real_test",
     srcs = ["tests/screenframe_real_test.c"],
@@ -84,10 +93,12 @@ c_library(
     srcs = ["tests/screenframe_page_kit.c"],
     headers = ["tests/screenframe_page_kit.h"],
     exported_deps = [":screenframe", "//lib/view/screendoc:kit", "//lib/view/screendoc:today_json"],
-    visibility = ["//lib/view/screenframe/..."],
+    visibility = ["//lib/view/blockpage/...", "//lib/view/screenframe/..."],
 )
 
 c_test(name = "screenframe_page_test", srcs = ["tests/screenframe_page_test.c"], deps = [":page_kit"])
+
+c_test(name = "screenframe_same_test", srcs = ["tests/screenframe_same_test.c"], deps = [":page_kit", "//lib/fmt/sha256:sha256"])
 
 c_test(name = "screenframe_state_test", srcs = ["tests/screenframe_state_test.c"], deps = [":page_kit"])
 

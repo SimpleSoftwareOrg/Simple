@@ -32,7 +32,7 @@ static const ev_field mail_inbox_viewed_fields[] = {
     {.name = "outcome", .scalar = EV_U8, .offset = offsetof(mail_inbox_viewed, outcome), .count = 1,
      .bounded = true, .low = MAIL_INBOX_AUDIT_ALLOWED, .high = MAIL_INBOX_AUDIT_INVALID},
     {.name = "caller", .scalar = EV_U8, .offset = offsetof(mail_inbox_viewed, caller), .count = 1,
-     .bounded = true, .low = CALL_CALLER_PERSON, .high = CALL_CALLER_LOGGED},
+     .bounded = true, .low = CALL_CALLER_PERSON, .high = CALL_CALLER_MAX},
     {.name = "reserved", .scalar = EV_U8, .role = EV_RESERVED,
      .offset = offsetof(mail_inbox_viewed, reserved), .count = 7},
 };
@@ -107,7 +107,7 @@ static const ev_field mail_setup_viewed_fields[] = {
     {.name = "outcome", .scalar = EV_U8, .offset = offsetof(mail_setup_viewed, outcome), .count = 1,
      .bounded = true, .low = MAIL_INBOX_AUDIT_ALLOWED, .high = MAIL_INBOX_AUDIT_INVALID},
     {.name = "caller", .scalar = EV_U8, .offset = offsetof(mail_setup_viewed, caller), .count = 1,
-     .bounded = true, .low = CALL_CALLER_PERSON, .high = CALL_CALLER_LOGGED},
+     .bounded = true, .low = CALL_CALLER_PERSON, .high = CALL_CALLER_MAX},
     {.name = "reserved", .scalar = EV_U8, .role = EV_RESERVED,
      .offset = offsetof(mail_setup_viewed, reserved), .count = 7},
 };

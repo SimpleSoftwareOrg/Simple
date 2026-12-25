@@ -236,11 +236,13 @@ Only then re-enable the old publisher for that channel.
 
 **Host restarts while a call is in flight.** On `rt.started`, `outcall.queue` ends every call in flight with
 `outcall.done {OUTCALL_OUTCOME_UNKNOWN (9)}`. Queued wants and `repeat` calls stay queued (and `lib/drv/https`
-replies `HTTPS_AGAIN` if a stored request arrives again). `chan_sync` reports unknown so `publications` emits
+replies `HTTPS_AGAIN` if a stored request arrives again). A queued want has not left: `chan_sync` keeps the post in
+flight, the want goes at the next tick, and nobody is asked. For a call that has left, `chan_sync` reports unknown so `publications` emits
 `editorial.pub_unknown` (`reason = 1`). No resend happens. `listing` channels schedule a check via `watch`;
 `record_only` and `neither` channels escalate straight to `pub_waits_person` (`reason = 2`).
 A restart also clears in-memory taken tokens ([token-refresh.md](token-refresh.md)), so the Google channel fetches a
-new one before its next call.
+new one before its next call. A Google call that waited in the queue goes without a token, is not sent, and is repeated
+after a new token. A new token is asked for at most once in 60 seconds.
 
 **Answer is lost after the far side accepted.** Either `lib/drv/https` reports `TIMEOUT` with `exchanged == 1`,
 or `outcall.queue`'s `lost_left_s` hits 0 and emits `OUTCALL_OUTCOME_LOST (10)`. `chan_sync` emits

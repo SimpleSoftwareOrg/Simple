@@ -31,11 +31,15 @@ core_str_t screensheet_text(const char *bytes, size_t room) {
     return (core_str_t){bytes, length};
 }
 
-static core_str_t screensheet_named(const screensheet_name *name) {
+core_str_t screensheet_name_text(const screensheet_name *name) {
     return screensheet_text(name->text, SCREENLINE_NAME_MAX);
 }
 
-static int screensheet_compare(core_str_t first, core_str_t second) {
+core_str_t screensheet_value_text(const screensheet_set *set) {
+    return screensheet_text(set->value, SCREENLINE_VALUE_MAX);
+}
+
+int8_t screensheet_compare(core_str_t first, core_str_t second) {
     size_t shared = first.len < second.len ? first.len : second.len;
     for (size_t index = 0; index < shared; index++) {
         unsigned char one = (unsigned char)first.ptr[index];
@@ -47,21 +51,21 @@ static int screensheet_compare(core_str_t first, core_str_t second) {
 }
 
 static bool screensheet_is_name(const screensheet_name *name) {
-    return screenline_is_name(screensheet_named(name));
+    return screenline_is_name(screensheet_name_text(name));
 }
 
 static bool screensheet_sorted_names(const screensheet_name *names, uint8_t count, uint8_t most) {
     if (count > most) return false;
     for (uint8_t index = 0; index < count; index++) {
         if (!screensheet_is_name(&names[index])) return false;
-        if (index > 0 && screensheet_compare(screensheet_named(&names[index - 1]), screensheet_named(&names[index])) >= 0) return false;
+        if (index > 0 && screensheet_compare(screensheet_name_text(&names[index - 1]), screensheet_name_text(&names[index])) >= 0) return false;
     }
     return true;
 }
 
 static bool screensheet_named_before(const screensheet_name *names, uint8_t index) {
     for (uint8_t before = 0; before < index; before++) {
-        if (core_str_eq(screensheet_named(&names[before]), screensheet_named(&names[index]))) return true;
+        if (core_str_eq(screensheet_name_text(&names[before]), screensheet_name_text(&names[index]))) return true;
     }
     return false;
 }
@@ -75,15 +79,15 @@ static bool screensheet_order_fits(const screensheet *sheet) {
 }
 
 static bool screensheet_set_fits(const screensheet_set *set) {
-    core_str_t value = screensheet_text(set->value, SCREENLINE_VALUE_MAX);
+    core_str_t value = screensheet_value_text(set);
     if (core_str_eq(value, core_str_from_cstr("standard"))) return false;
     return screensheet_is_name(&set->block) && screensheet_is_name(&set->key) && screenline_is_value(value);
 }
 
 static bool screensheet_set_follows(const screensheet_set *before, const screensheet_set *after) {
-    int block = screensheet_compare(screensheet_named(&before->block), screensheet_named(&after->block));
+    int8_t block = screensheet_compare(screensheet_name_text(&before->block), screensheet_name_text(&after->block));
     if (block != 0) return block < 0;
-    return screensheet_compare(screensheet_named(&before->key), screensheet_named(&after->key)) < 0;
+    return screensheet_compare(screensheet_name_text(&before->key), screensheet_name_text(&after->key)) < 0;
 }
 
 static bool screensheet_sets_fit(const screensheet *sheet) {
@@ -100,7 +104,7 @@ static bool screensheet_sizes_fit(const screensheet *sheet) {
     for (uint8_t index = 0; index < sheet->size_count; index++) {
         const screensheet_size *size = &sheet->sizes[index];
         if (!screensheet_is_name(&size->block) || screensheet_width_word(size->width).len == 0) return false;
-        if (index > 0 && screensheet_compare(screensheet_named(&sheet->sizes[index - 1].block), screensheet_named(&size->block)) >= 0) return false;
+        if (index > 0 && screensheet_compare(screensheet_name_text(&sheet->sizes[index - 1].block), screensheet_name_text(&size->block)) >= 0) return false;
     }
     return true;
 }
@@ -109,6 +113,17 @@ static bool screensheet_title_fits(const screensheet *sheet) {
     if (sheet->title_bytes == 0) return true;
     if (sheet->title_bytes > SCREENLINE_TITLE_BYTES) return false;
     return screenline_title((core_str_t){sheet->title, sheet->title_bytes}) == SCREENREASON_NONE;
+}
+
+static bool screensheet_apart(const screensheet *sheet, const screensheet_name *names, uint8_t count) {
+    for (uint8_t index = 0; index < count; index++) {
+        if (screensheet_find(sheet->closed, sheet->closed_count, screensheet_name_text(&names[index])) < sheet->closed_count) return false;
+    }
+    return true;
+}
+
+static bool screensheet_closed_is_closed(const screensheet *sheet) {
+    return screensheet_apart(sheet, sheet->order, sheet->order_count) && screensheet_apart(sheet, sheet->added, sheet->added_count);
 }
 
 static bool screensheet_kept_fits(const screensheet *sheet) {
@@ -126,5 +141,6 @@ bool screensheet_normal(const screensheet *sheet) {
     bool heads = screensheet_title_fits(sheet) && screensheet_order_fits(sheet);
     bool lists = screensheet_sorted_names(sheet->closed, sheet->closed_count, SCREENSHEET_NAMES) &&
                  screensheet_sorted_names(sheet->added, sheet->added_count, SCREENSHEET_BLOCKS);
-    return heads && lists && screensheet_sets_fit(sheet) && screensheet_sizes_fit(sheet) && screensheet_kept_fits(sheet);
+    bool entries = screensheet_sets_fit(sheet) && screensheet_sizes_fit(sheet);
+    return heads && lists && entries && screensheet_closed_is_closed(sheet) && screensheet_kept_fits(sheet);
 }

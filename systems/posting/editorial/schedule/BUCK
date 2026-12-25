@@ -9,6 +9,7 @@ c_library(
         "//lib/mod/outcall/catalog:catalog",
         "//lib/rt/evcontract:evcontract",
         "//systems/posting/editorial/posting_out:posting_out",
+        "//systems/posting/shared/posting_channel_mode:posting_channel_mode",
         "//systems/posting/shared/posting_phase:posting_phase",
     ],
     exported_deps = [
@@ -52,6 +53,12 @@ c_test(
 )
 
 c_test(
+    name = "schedule_quiet_test",
+    srcs = ["tests/schedule_quiet_test.c"],
+    deps = [":bench", "//lib/rt/evtest:evtest"],
+)
+
+c_test(
     name = "schedule_missed_test",
     srcs = ["tests/schedule_missed_test.c"],
     deps = [
@@ -60,6 +67,12 @@ c_test(
         "//systems/posting/shared/posting_approval:posting_approval",
         "//systems/posting/shared/posting_content:kit",
     ],
+)
+
+c_test(
+    name = "schedule_again_test",
+    srcs = ["tests/schedule_again_test.c"],
+    deps = [":bench", "//lib/rt/evtest:evtest"],
 )
 
 c_test(

@@ -4,6 +4,7 @@
 #include <string.h>
 
 #include "systems/posting/channels/chan_watch/tests/chan_watch_bench.h"
+#include "systems/posting/shared/posting_channel_mode/posting_channel_mode.h"
 
 enum { CHAN_WATCH_FUZZ_MAX_STEPS = 48, CHAN_WATCH_FUZZ_MAX_TAIL = 520 };
 enum { CHAN_WATCH_FUZZ_BUFFER = 640 };
@@ -209,13 +210,13 @@ static void chan_watch_audit_fuzz_cap_channels(chan_watch_book *book) {
     chan_watch_channel *record = &book->channels[0];
     listing->channel = 3;
     listing->has_desc = 1;
-    listing->mode = EDITORIAL_MODE_API;
+    listing->mode_said = posting_channel_mode_by_descriptor(0, EDITORIAL_MODE_API);
     listing->outcome_class = EDITORIAL_CLASS_LISTING;
     listing->service = 3;
     listing->enabled = 1;
     record->channel = 1;
     record->has_desc = 1;
-    record->mode = EDITORIAL_MODE_API;
+    record->mode_said = posting_channel_mode_by_descriptor(0, EDITORIAL_MODE_API);
     record->outcome_class = EDITORIAL_CLASS_RECORD_ONLY;
     record->service = 1;
     record->enabled = 1;

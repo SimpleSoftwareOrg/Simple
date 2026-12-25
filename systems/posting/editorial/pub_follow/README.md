@@ -39,7 +39,8 @@ It owns the `editorial.pub_follow` selector and keeps bounded follow actions and
 - `pub_follow_deletion_hold` is the one rule for every deletion, here and in `posting_ask`: Simple deletes a message only when no person
   typed its number, the channel can delete, and the route still names the place it went to. The answer names the first of the three that
   does not hold. `pub_follow_change_hold` is the same rule for every change, asked in the order channel, number, place, because a channel
-  that cannot change anything gets a new post.
+  that cannot change anything gets a new post. Before the three it asks who posted the message: one that a person posted by hand is changed by
+  nobody but a person (`PUB_FOLLOW_HOLD_POSTED`), also after the channel went back to the API.
   `pub_follow_send_hold` is that rule for a change that is not asked for yet; a message without a number of its own cannot be changed. The sheet
   asks it only when the approval says `edits_live`: for any other post the answer means nothing.
 - `pub_follow_step_of` (`src/pub_follow_step.c`) says what one `withdraw` does with one publication: ask, wait, tell a person, or nothing. It
@@ -61,6 +62,11 @@ It owns the `editorial.pub_follow` selector and keeps bounded follow actions and
 - A call that already waited in `chan_sync` is asked for once more when it would leave: the right by `chan_sync`, the place and the approval by
   the codec of the service. It ends unsent, and the alert says `CANNOT_DELETE`, `PLACE_MOVED` or `CHANGED`, not that the channel refused it.
   An edit that nobody wants any more ends without an alert. A refusal that comes after the deletion was left to a person or closed changes nothing.
+- On a channel worked by hand no operation is asked for: `pub_follow_change_hold` answers `PUB_FOLLOW_HOLD_HAND` for a post that went out by API. A
+  waiting edit gives `CHANGE_REFUSED`, a deletion `CANNOT_DELETE`. `pub_follow_left_unsent` finds a post that was due when the channel was switched:
+  a person posts it and says so with `resolve`.
+- Going back to a build before `PUB_FOLLOW_HOLD_HAND`: that build ignores the `pub_live` of a post that a person put up in place of Simple and
+  shows it as failed, and it sends again for a channel that was set by hand with `posting_channel_set` alone.
 - Going back to a build before `PLACE_MOVED` and `CHANGE_REFUSED`: that build does not know the way from `failed` to `live`, so after a
   `resolve` "online" of a refused edit its `withdraw` deletes nothing. Do not go back once a real channel is on.
 - `editorial.post_approved` for an edit asks for the edit at once; the weekly batch rule never holds it (`../week_batch`).

@@ -1,0 +1,81 @@
+#include <stdbool.h>
+#include <string.h>
+
+#include "ctest/ctest.h"
+#include "lib/fmt/jw/jw.h"
+#include "systems/venue/staff/view_shifts/tests/view_shifts_bench.h"
+
+enum { GONE_ROWS = 10, GONE_PLACE_BYTES = 65488, GONE_JSON_BYTES = 65536, GONE_CLEAN_BYTES = 512 };
+
+static unsigned char gone_place[GONE_PLACE_BYTES];
+static uint32_t gone_bytes;
+static char gone_json[GONE_JSON_BYTES];
+static char gone_clean[GONE_CLEAN_BYTES];
+
+static core_str_t gone_shown_text(void *context, uint8_t kind, core_str_t text) {
+    (void)context;
+    (void)kind;
+    return text;
+}
+
+static const char *gone_written(void) {
+    rows_data data;
+    json_writer_t writer;
+    core_buf_t out;
+    rows_place place = {0};
+    rows_words words = {.place = gone_clean, .capacity = sizeof gone_clean, .shown = gone_shown_text,
+                        .broken = core_str_from_cstr("?")};
+    if (!rows_data_open(&data, gone_place, gone_bytes, &view_shifts_mine_table)) return "not open";
+    if (!core_buf_init(&out, gone_json, sizeof gone_json) || !json_w_init(&writer, &out)) return "no writer";
+    json_w_begin_array(&writer);
+    while (rows_data_next(&data, &place)) (void)rows_data_write(&data, place, &words, &writer);
+    json_w_end_array(&writer);
+    gone_json[core_buf_str(&out).len] = 0;
+    return gone_json;
+}
+
+static const char *gone_read_at(int64_t now_utc, int32_t from_night, int32_t to_night) {
+    size_t scratch_bytes = 0;
+    view_shifts_mine_read read = {.roster = vb_roster(), .calendar = vb_calendar(), .people = vb_people(),
+                                  .now_utc = now_utc, .person = VB_SAM, .rows = GONE_ROWS,
+                                  .from_night = from_night, .to_night = to_night};
+    read.scratch = (view_shifts_scratch *)vb_scratch(&scratch_bytes);
+    if (!view_shifts_mine_collect(&read, gone_place, sizeof gone_place, &gone_bytes)) return "not collected";
+    return gone_written();
+}
+
+static bool gone_scene(bool started) {
+    vb_row_spec row = {VB_FRI, VB_BARMAN, 1, 0, VB_SAM};
+    if (!vb_scene() || !vb_row(&row)) return false;
+    if (started && !vb_frozen(VB_FRI, VB_VELVET, vb_local("2026-12-04", 22, 0), vb_local("2026-12-05", 5, 0))) return false;
+    return vb_drop_event(VB_FRI) && vb_publish();
+}
+
+static void t_an_event_removed_while_it_runs_is_gone_and_keeps_its_times(ctest_t *test) {
+    CHECK(test, gone_scene(true));
+    const char *shown = gone_read_at(vb_local("2026-12-04", 23, 0), 0, 0);
+    CHECK(test, strstr(shown, "\"title\":\"(removed from the calendar)\"") != NULL);
+    CHECK(test, strstr(shown, "\"night\":20791,\"start\":1260,\"end\":360,\"state\":\"gone\"") != NULL);
+    CHECK(test, strstr(shown, "\"to\":") == NULL);
+    CHECK(test, strstr(shown, "no longer in the calendar") != NULL);
+}
+
+static void t_an_event_removed_before_it_started_has_no_times(ctest_t *test) {
+    CHECK(test, gone_scene(false));
+    const char *shown = gone_read_at(vb_local("2026-12-01", 12, 0), 0, 0);
+    CHECK(test, strstr(shown, "\"state\":\"gone\"") != NULL);
+    CHECK(test, strstr(shown, "\"night\":") == NULL && strstr(shown, "\"to\":") == NULL);
+}
+
+static void t_an_event_removed_after_it_ended_stands_on_its_night(ctest_t *test) {
+    CHECK(test, gone_scene(true));
+    CHECK(test, strcmp(gone_read_at(vb_local("2026-12-06", 12, 0), 0, 0), "[]") == 0);
+    const char *shown = gone_read_at(vb_local("2026-12-06", 12, 0), vb_day("2026-12-04"), vb_day("2026-12-04"));
+    CHECK(test, strstr(shown, "\"state\":\"gone\"") != NULL && strstr(shown, "\"to\":") == NULL);
+}
+
+CTEST_SUITE("view_shifts_mine_gone",
+            {"an_event_removed_while_it_runs_is_gone_and_keeps_its_times",
+             t_an_event_removed_while_it_runs_is_gone_and_keeps_its_times},
+            {"an_event_removed_before_it_started_has_no_times", t_an_event_removed_before_it_started_has_no_times},
+            {"an_event_removed_after_it_ended_stands_on_its_night", t_an_event_removed_after_it_ended_stands_on_its_night})

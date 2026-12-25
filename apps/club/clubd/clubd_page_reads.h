@@ -17,6 +17,7 @@ const venue_people_people *clubd_page_people(const root_memory *memory);
 const people_owners *clubd_page_owners(const root_memory *memory);
 uint32_t clubd_page_owner(const root_memory *memory, uint32_t place);
 bool clubd_page_is_owner(const root_memory *memory, uint32_t person);
+bool clubd_page_evening_over(const root_memory *memory, int64_t now_utc);
 pagelook_state clubd_page_read(const root_memory *memory, const pagelook_ask *ask, const pagelook_source *source, pagelook_answer *answer);
 
 #endif

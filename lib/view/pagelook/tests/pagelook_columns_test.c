@@ -142,6 +142,58 @@ static void t_a_button_nobody_answers_is_on_no_page(ctest_t *test) {
     CHECK(test, columns_run(kit) == PAGELOOK_DONE && look_kit_says("\"2 more nights.\"") && look_kit_says("\"name\":\"_next\""));
 }
 
+static look_kit *columns_after(const char *source, const char *after) {
+    static const char *const also[] = {"id"};
+    look_kit *kit = columns_also(also, 1);
+    kit->page.next_answered = true;
+    kit->ask.after_source = core_str_from_cstr(source);
+    kit->ask.after = core_str_from_cstr(after);
+    kit->reads[KIT_NIGHTS].before = 10;
+    kit->reads[KIT_NEXT].before = 10;
+    kit->reads[KIT_NEXT].gone = true;
+    return kit;
+}
+
+static void columns_hide(ctest_t *test, const char *const *words) {
+    for (uint32_t index = 0; words[index] != NULL; index++) CHECK_EQ_STR(test, look_kit_says(words[index]) ? words[index] : "", "");
+}
+
+static void t_a_list_goes_on_behind_the_row_that_was_named(ctest_t *test) {
+    static const char *const hidden[] = {"has changed", "\"name\":\"_next\"", NULL};
+    look_kit *kit = columns_after("nights", "n5");
+    CHECK(test, columns_run(kit) == PAGELOOK_DONE && !look_kit_leaks());
+    CHECK(test, core_str_eq(kit->reads[KIT_NIGHTS].after, core_str_from_cstr("n5")));
+    CHECK_EQ_U64(test, kit->reads[KIT_NEXT].after.len, 0);
+    CHECK(test, look_kit_says("\"You see 11 to 13 of 13.\"") && look_kit_says("\"name\":\"_first\""));
+    CHECK_EQ_U64(test, look_kit_count("You see"), 1);
+    columns_hide(test, hidden);
+}
+
+static void t_a_list_nobody_asked_to_go_on_starts_at_the_first_row(ctest_t *test) {
+    static const char *const hidden[] = {"has changed", "You see", "_first", NULL};
+    look_kit *kit = columns_after("", "");
+    kit->reads[KIT_NIGHTS].gone = true;
+    CHECK(test, columns_run(kit) == PAGELOOK_DONE && kit->reads[KIT_NIGHTS].after.len == 0);
+    columns_hide(test, hidden);
+}
+
+static void t_a_list_whose_row_is_gone_says_that_it_starts_anew(ctest_t *test) {
+    look_kit *kit = columns_after("nights", "n4");
+    kit->reads[KIT_NIGHTS].before = 0;
+    kit->reads[KIT_NIGHTS].gone = true;
+    CHECK(test, columns_run(kit) == PAGELOOK_DONE);
+    CHECK(test, look_kit_says("This list has changed, so it starts at the first one again. You see 1 to 3 of 3.") && !look_kit_says("_first"));
+}
+
+static void t_a_place_in_no_list_of_the_page_is_refused_before_any_read(ctest_t *test) {
+    static const char *const wrong[][2] = {{"night", "n5"}, {"next", "n5"}, {"nights", ""}, {"", "n5"}};
+    for (uint32_t index = 0; index < sizeof wrong / sizeof *wrong; index++) {
+        look_kit *kit = columns_after(wrong[index][0], wrong[index][1]);
+        CHECK(test, columns_run(kit) == PAGELOOK_BROKEN);
+        CHECK_EQ_U64(test, kit->reads[KIT_NEXT].calls + kit->reads[KIT_NIGHTS].calls, 0);
+    }
+}
+
 static void t_a_source_with_only_fixed_words_sends_empty_rows(ctest_t *test) {
     look_kit *kit = look_kit_begin();
     kit->page.document = core_str_from_cstr(look_kit_document("${day_words}, ${time_words}, ${position}", "soon"));
@@ -203,6 +255,10 @@ CTEST_SUITE("pagelook_columns", {"only_the_columns_that_are_shown_leave", t_only
             {"a_button_in_rows_needs_its_id_named_in_the_words", t_a_button_in_rows_needs_its_id_named_in_the_words},
             {"a_button_in_a_list_inside_a_row_needs_both_ids", t_a_button_in_a_list_inside_a_row_needs_both_ids},
             {"a_button_nobody_answers_is_on_no_page", t_a_button_nobody_answers_is_on_no_page},
+            {"a_list_goes_on_behind_the_row_that_was_named", t_a_list_goes_on_behind_the_row_that_was_named},
+            {"a_list_nobody_asked_to_go_on_starts_at_the_first_row", t_a_list_nobody_asked_to_go_on_starts_at_the_first_row},
+            {"a_list_whose_row_is_gone_says_that_it_starts_anew", t_a_list_whose_row_is_gone_says_that_it_starts_anew},
+            {"a_place_in_no_list_of_the_page_is_refused_before_any_read", t_a_place_in_no_list_of_the_page_is_refused_before_any_read},
             {"a_source_with_only_fixed_words_sends_empty_rows", t_a_source_with_only_fixed_words_sends_empty_rows},
             {"a_source_of_1000_values_is_whole_and_of_1001_loses_a_row", t_a_source_of_1000_values_is_whole_and_of_1001_loses_a_row},
             {"a_first_row_past_the_values_could_not_be_read", t_a_first_row_past_the_values_could_not_be_read},

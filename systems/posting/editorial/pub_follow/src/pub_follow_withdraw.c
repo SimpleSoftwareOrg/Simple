@@ -105,7 +105,9 @@ static bool pub_follow_take_down(const ev_view *view, ev_out *out, const editori
 }
 
 static uint8_t refused_reason(const ev_view *view, const pub_follow_action *action) {
-    bool is_known = publications_by_id(pub_follow_read_publications(view), action->old_pub_id) != NULL;
+    const bool is_known = publications_by_id(pub_follow_read_publications(view), action->old_pub_id) != NULL;
+    const bool is_by_hand = posting_content_by_hand(pub_follow_read_content(view), action->channel);
+    if (is_by_hand && action->operation == CHANNELS_OP_EDIT) return EDITORIAL_FOLLOW_ALERT_CHANGE_REFUSED;
     if (is_known && !pub_follow_place_holds(view, action)) return pub_follow_reason_of(action->operation, PUB_FOLLOW_HOLD_PLACE);
     if (is_known && !pub_follow_channel_can(view, action)) return pub_follow_reason_of(action->operation, PUB_FOLLOW_HOLD_CHANNEL);
     return action->operation == CHANNELS_OP_DELETE ? EDITORIAL_FOLLOW_ALERT_FAILED : EDITORIAL_FOLLOW_ALERT_CHANGE_REFUSED;
@@ -241,6 +243,7 @@ static void pub_follow_emit_failed_alert(const ev_view *view, ev_out *out, const
     alert.revision = action->revision;
     alert.channel = event->channel;
     alert.reason = refused_reason(view, action);
+    if (alert.reason == EDITORIAL_FOLLOW_ALERT_FAILED && event->call == 0) alert.reason = EDITORIAL_FOLLOW_ALERT_CANNOT_DELETE;
     (void)pub_follow_emit_pub_follow_alert(out, &alert);
 }
 

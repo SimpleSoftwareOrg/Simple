@@ -97,6 +97,24 @@ static void t_missed_alert_ends_when_a_person_acts(ctest_t *test) {
     CHECK_EQ_U64(test, posting_alerts_active(&missed_alert_state), 0u);
 }
 
+static void t_missed_alert_ends_when_a_person_put_it_online(ctest_t *test) {
+    editorial_post_scheduled planned = {.due_utc = MISSED_ALERT_DUE, .revision = 1u, .channel = MISSED_ALERT_CHANNEL};
+    editorial_pub_due due = {.pub_id = {2}, .due_utc = MISSED_ALERT_DUE, .revision = 1u, .channel = MISSED_ALERT_CHANNEL, .mode = EDITORIAL_MODE_API};
+    editorial_pub_live live = {.pub_id = {1}, .live_utc = MISSED_ALERT_DUE + 21700, .person = 7u, .channel = MISSED_ALERT_CHANNEL,
+                               .actor = EDITORIAL_PUB_ACTOR_PERSON};
+    memcpy(planned.post_id, missed_alert_post, EDITORIAL_ID_BYTES);
+    memcpy(due.post_id, missed_alert_post, EDITORIAL_ID_BYTES);
+    missed_alert_open(test, MISSED_ALERT_DUE - 5000);
+    missed_alert_fold(test, missed_alert_head(EDITORIAL_POST_SCHEDULED, sizeof planned, MISSED_ALERT_DUE - 4000), &planned);
+    missed_alert_fold(test, missed_alert_head(EDITORIAL_PUB_DUE, sizeof due, MISSED_ALERT_DUE), &due);
+    missed_alert_miss(test, MISSED_ALERT_DUE + 21601);
+    missed_alert_fold(test, missed_alert_head(EDITORIAL_PUB_LIVE, sizeof live, MISSED_ALERT_DUE + 21700), &live);
+    CHECK_EQ_U64(test, posting_alerts_active(&missed_alert_state), 1u);
+    live.pub_id[0] = 2u;
+    missed_alert_fold(test, missed_alert_head(EDITORIAL_PUB_LIVE, sizeof live, MISSED_ALERT_DUE + 21700), &live);
+    CHECK_EQ_U64(test, posting_alerts_active(&missed_alert_state), 0u);
+}
+
 static void t_missed_alert_ignores_a_broken_event(ctest_t *test) {
     editorial_post_missed event = {.due_utc = MISSED_ALERT_DUE, .revision = 1u, .channel = MISSED_ALERT_CHANNEL};
     missed_alert_open(test, MISSED_ALERT_DUE - 5000);
@@ -152,5 +170,6 @@ CTEST_SUITE("posting_alerts_missed",
             {"says_why", t_missed_alert_says_why},
             {"names_the_limit_that_is_set", t_missed_alert_names_the_limit_that_is_set},
             {"ends_when_a_person_acts", t_missed_alert_ends_when_a_person_acts},
+            {"ends_when_a_person_put_it_online", t_missed_alert_ends_when_a_person_put_it_online},
             {"ignores_a_broken_event", t_missed_alert_ignores_a_broken_event},
             {"follows_the_switch", t_missed_alert_follows_the_switch})

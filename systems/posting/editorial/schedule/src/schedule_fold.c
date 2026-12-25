@@ -5,6 +5,7 @@
 
 #include "systems/posting/editorial/publications/publications.h"
 #include "systems/posting/editorial/schedule/src/schedule_internal.h"
+#include "systems/posting/shared/posting_channel_mode/posting_channel_mode.h"
 
 static void refresh_wake(schedule_state *state) {
     schedule_recompute_wake(state, state->last_tick_utc, state->has_tick != 0, 0u);
@@ -46,7 +47,6 @@ static void store_approved_entry(schedule_entry *entry, uint32_t revision) {
 void schedule_state_on_post_approved(void *raw_state, const ev_head *head, const editorial_post_approved *event) {
     schedule_state *state = raw_state;
     uint32_t slot;
-    (void)head;
     if (state == NULL || event == NULL) return;
     if (schedule_is_zero(event->post_id, EDITORIAL_ID_BYTES) || event->revision == 0 || event->person == 0) {
         schedule_bump(&state->unapplied);
@@ -57,6 +57,7 @@ void schedule_state_on_post_approved(void *raw_state, const ev_head *head, const
         schedule_bump(&state->unapplied);
         return;
     }
+    state->planned_at[slot] = head == NULL ? 0 : head->seq;
     store_approved_entry(&state->entries[slot], event->revision);
     refresh_wake(state);
 }
@@ -74,11 +75,15 @@ static bool valid_scheduled_fields(const editorial_post_scheduled *event) {
     return schedule_is_zero(event->reserved, sizeof event->reserved);
 }
 
+static bool may_leave_again(const schedule_entry *entry) {
+    return entry->missed != 0 || entry->fired == SCHEDULE_FIRED_AGAIN || entry->fired == SCHEDULE_KEPT_BACK;
+}
+
 static uint8_t fired_when_scheduled(const schedule_state *state, const schedule_entry *entry) {
     uint8_t pub_id[EDITORIAL_ID_BYTES];
     if (!publications_key(entry->post_id, entry->revision, entry->channel, pub_id) ||
         schedule_find_fired_slot(state, pub_id) == SCHEDULE_NO_SLOT) return SCHEDULE_NOT_FIRED;
-    return entry->missed != 0 || entry->fired == SCHEDULE_FIRED_AGAIN ? SCHEDULE_FIRED_AGAIN : SCHEDULE_FIRED;
+    return may_leave_again(entry) ? SCHEDULE_FIRED_AGAIN : SCHEDULE_FIRED;
 }
 
 static void apply_scheduled_slot(schedule_state *state, uint32_t slot, const editorial_post_scheduled *event) {
@@ -93,7 +98,6 @@ static void apply_scheduled_slot(schedule_state *state, uint32_t slot, const edi
 void schedule_state_on_post_scheduled(void *raw_state, const ev_head *head, const editorial_post_scheduled *event) {
     schedule_state *state = raw_state;
     uint32_t slot;
-    (void)head;
     if (state == NULL || event == NULL || !valid_scheduled_fields(event)) {
         if (state != NULL) schedule_bump(&state->unapplied);
         return;
@@ -103,6 +107,7 @@ void schedule_state_on_post_scheduled(void *raw_state, const ev_head *head, cons
         schedule_bump(&state->unapplied);
         return;
     }
+    state->planned_at[slot] = head == NULL ? 0 : head->seq;
     apply_scheduled_slot(state, slot, event);
 }
 
@@ -212,6 +217,26 @@ void schedule_state_on_pub_due(void *raw_state, const ev_head *head, const edito
     refresh_wake(state);
 }
 
+static bool was_planned_for(const schedule_entry *entry, const editorial_pub_live *event) {
+    uint8_t pub_id[EDITORIAL_ID_BYTES];
+    if (entry->state != EDITORIAL_POST_SCHEDULED_STATE || entry->channel != event->channel) return false;
+    if (entry->fired == SCHEDULE_FIRED && entry->missed == 0) return false;
+    return publications_key(entry->post_id, entry->revision, entry->channel, pub_id) && memcmp(pub_id, event->pub_id, EDITORIAL_ID_BYTES) == 0;
+}
+
+void schedule_state_on_pub_live(void *raw_state, const ev_head *head, const editorial_pub_live *event) {
+    schedule_state *state = raw_state;
+    const uint32_t count = schedule_safe_post_count(state);
+    (void)head;
+    for (uint32_t slot = 0; slot < count; slot++) {
+        if (!was_planned_for(&state->entries[slot], event)) continue;
+        state->entries[slot].fired = SCHEDULE_FIRED;
+        state->entries[slot].missed = 0u;
+        refresh_wake(state);
+        return;
+    }
+}
+
 static bool valid_channel_scalars(uint8_t channel, uint8_t mode, uint8_t enabled, uint8_t lang_count) {
     if (channel == 0 || channel > EDITORIAL_CHANNELS_MAX) return false;
     if (mode < EDITORIAL_MODE_API || mode > EDITORIAL_MODE_DESK) return false;
@@ -222,10 +247,24 @@ static bool valid_channel_name(uint8_t name_bytes, uint32_t tail_len) {
     return name_bytes >= 1u && name_bytes <= EDITORIAL_CHANNEL_NAME_MAX && tail_len == name_bytes;
 }
 
+static void keep_back_the_due(schedule_state *state, uint8_t channel, int64_t now_utc) {
+    const uint32_t count = schedule_safe_post_count(state);
+    for (uint32_t slot = 0; slot < count; slot++) {
+        schedule_entry *entry = &state->entries[slot];
+        if (entry->channel == channel && schedule_entry_waiting(entry) && entry->due_utc <= now_utc) entry->fired = SCHEDULE_KEPT_BACK;
+    }
+}
+
+static void schedule_set_mode(schedule_state *state, const ev_head *head, uint8_t channel, uint8_t said) {
+    const bool was_by_hand = schedule_channel_mode(state, channel) != EDITORIAL_MODE_API;
+    state->channels[channel - 1u].mode_said = said;
+    if (!was_by_hand || schedule_channel_mode(state, channel) != EDITORIAL_MODE_API || !ev_time_known(head)) return;
+    keep_back_the_due(state, channel, schedule_time_us_to_utc(head->time_us));
+}
+
 void schedule_state_on_channel_set(void *raw_state, const ev_head *head, const editorial_channel_set *event,
                                    ev_bytes tail) {
     schedule_state *state = raw_state;
-    (void)head;
     if (state == NULL || event == NULL) return;
     if (!valid_channel_scalars(event->channel, event->mode, event->enabled, event->lang_count) ||
         !valid_channel_name(event->name_bytes, tail.len) ||
@@ -233,14 +272,12 @@ void schedule_state_on_channel_set(void *raw_state, const ev_head *head, const e
         schedule_bump(&state->unapplied);
         return;
     }
-    state->channels[event->channel - 1u].mode = event->mode;
-    state->channels[event->channel - 1u].has_mode = 1u;
+    schedule_set_mode(state, head, event->channel, posting_channel_mode_by_setting(state->channels[event->channel - 1u].mode_said, event->mode));
 }
 
 void schedule_state_on_channel_desc(void *raw_state, const ev_head *head, const editorial_channel_desc *event,
                                     ev_bytes tail) {
     schedule_state *state = raw_state;
-    (void)head;
     if (state == NULL || event == NULL) return;
     if (!valid_channel_scalars(event->channel, event->mode, event->enabled, event->lang_count) ||
         !valid_channel_name(event->name_bytes, tail.len) ||
@@ -248,8 +285,7 @@ void schedule_state_on_channel_desc(void *raw_state, const ev_head *head, const 
         schedule_bump(&state->unapplied);
         return;
     }
-    state->channels[event->channel - 1u].mode = event->mode;
-    state->channels[event->channel - 1u].has_mode = 1u;
+    schedule_set_mode(state, head, event->channel, posting_channel_mode_by_descriptor(state->channels[event->channel - 1u].mode_said, event->mode));
 }
 
 void schedule_state_on_post_missed(void *raw_state, const ev_head *head, const editorial_post_missed *event) {

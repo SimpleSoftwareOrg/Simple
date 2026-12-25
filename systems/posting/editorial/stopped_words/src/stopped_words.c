@@ -6,8 +6,9 @@ static void put_withdraw(posting_view_buf *buf, const stopped_words_case *item) 
 }
 
 static const char *late_words(change_held_why why) {
-    if (why == CHANGE_HELD_QUEUED) return " late, but it still goes out when the bot takes calls again: to stop it, withdraw it";
-    if (why == CHANGE_HELD_PAUSED) return " late, so it does not go out any more: withdraw it, or schedule it for a new time after the pause";
+    if (why == CHANGE_HELD_PAUSED || why == CHANGE_HELD_QUEUED) {
+        return " late, so it does not go out any more: withdraw it, or schedule it for a new time after the pause";
+    }
     return " late, so it does not go out any more: withdraw it, or let the channel run again and then schedule it for a new time";
 }
 
@@ -39,6 +40,12 @@ static void put_after_pause(posting_view_buf *buf, const stopped_words_case *ite
     put_unless_late(buf, item);
 }
 
+static void put_queued(posting_view_buf *buf, const stopped_words_case *item) {
+    put_after_pause(buf, item);
+    posting_view_buf_cstr(buf, item->is_change ? "" : " and the channel is still on");
+    posting_view_buf_cstr(buf, "; to stop it, withdraw it");
+}
+
 static void put_channel_step(posting_view_buf *buf, const stopped_words_case *item) {
     const bool is_disabled = item->why == CHANGE_HELD_DISABLED;
     posting_view_buf_cstr(buf, is_disabled ? " action=channel_set channel=" : " action=switch_set channel=");
@@ -49,10 +56,8 @@ static void put_channel_step(posting_view_buf *buf, const stopped_words_case *it
 }
 
 void stopped_words_put_step(posting_view_buf *buf, const stopped_words_case *item) {
-    static const char QUEUED[] = " action=none do=nothing: Simple sends the post by itself after the pause, even if the channel is disabled or "
-                                 "switched off by then; to stop it, withdraw it";
     if (put_too_late(buf, item)) return;
-    if (item->why == CHANGE_HELD_QUEUED) posting_view_buf_cstr(buf, QUEUED);
+    if (item->why == CHANGE_HELD_QUEUED) put_queued(buf, item);
     else if (item->why == CHANGE_HELD_PAUSED) put_after_pause(buf, item);
     else put_channel_step(buf, item);
 }

@@ -24,30 +24,37 @@ void editorial_rules_rules_on_zone_set(void *raw_state, const ev_head *head, con
     (void)rules_apply_zone(raw_state, &zone);
 }
 
+static uint8_t days_before(const rules_state *state, uint8_t channel) {
+    const rules_cadence_set *rhythm = rules_channel_of(state, channel);
+    return rhythm == NULL ? 0 : rhythm->quiet_weekdays;
+}
+
+static rules_cadence_set cadence_of(const editorial_rule_cadence_set *event) {
+    return (rules_cadence_set){.lead_s = event->lead_s, .min_gap_s = event->min_gap_s, .max_per_day = event->max_per_day,
+                               .channel = event->channel, .pref_hour = event->pref_hour, .pref_minute = event->pref_minute,
+                               .quiet_weekdays = event->quiet_weekdays, .forbid_prices = event->forbid_prices, .order_rank = event->order_rank};
+}
+
+static uint64_t log_pos_of(const ev_head *head) {
+    return head == NULL ? 0 : head->seq;
+}
+
 void editorial_rules_rules_on_cadence_set(void *raw_state, const ev_head *head,
                                           const editorial_rule_cadence_set *event) {
     rules_cadence_set cadence;
-    (void)head;
+    uint8_t before;
     if (raw_state == NULL || event == NULL) return;
-    memset(&cadence, 0, sizeof cadence);
-    cadence.lead_s = event->lead_s;
-    cadence.min_gap_s = event->min_gap_s;
-    cadence.max_per_day = event->max_per_day;
-    cadence.channel = event->channel;
-    cadence.pref_hour = event->pref_hour;
-    cadence.pref_minute = event->pref_minute;
-    cadence.quiet_weekdays = event->quiet_weekdays;
-    cadence.forbid_prices = event->forbid_prices;
-    cadence.order_rank = event->order_rank;
-    (void)rules_apply_cadence(raw_state, &cadence);
+    cadence = cadence_of(event);
+    before = days_before(raw_state, event->channel);
+    if (rules_apply_cadence(raw_state, &cadence) != RULES_OK) return;
+    rules_note_weekdays(raw_state, event->channel, before, log_pos_of(head));
 }
 
 void editorial_rules_rules_on_add_quiet(void *raw_state, const ev_head *head, const editorial_rule_quiet_date *event) {
     rules_quiet_date_set date;
-    (void)head;
     if (raw_state == NULL || event == NULL) return;
     date.local_day = event->local_day;
-    (void)rules_apply_quiet_date_add(raw_state, &date);
+    if (rules_apply_quiet_date_add(raw_state, &date) == RULES_OK) rules_note_date(raw_state, log_pos_of(head));
 }
 
 void editorial_rules_rules_on_del_quiet(void *raw_state, const ev_head *head, const editorial_rule_quiet_date *event) {

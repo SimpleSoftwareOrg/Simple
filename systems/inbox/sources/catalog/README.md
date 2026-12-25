@@ -52,7 +52,7 @@ Design source: [docs/posting/reading.md](../../../../docs/posting/reading.md).
 | 35 | 8227 | `sources.submit_answered` | 40+tail | `call_request`, `known_bits`, `text_bytes` (0..256), `outcome` (1..6), `reason` (0..11) |
 | 36 | 8228 | `sources.message_window` | 48 | Matches `mail.receive_window` layout byte for byte (`ext_id_hash[32]`, `window_closes_utc`, `channel`) |
 | 37 | 8229 | `sources.source_enabled_set` | 8 | Fact: `channel` (1..16), `enabled` (0..1) to switch sources off or on |
-| 38 | 8230 | `sources.setup_viewed` | 40 | Fact: metadata-only owner setup audit (`action` 0..4, `outcome` 1..4, `caller` 1..3) |
+| 38 | 8230 | `sources.setup_viewed` | 40 | Fact: metadata-only owner setup audit (`action` 0..4, `outcome` 1..4, `caller` 1..5) |
 | 39 | 8231 | `outcall.request_blobs` | 224+tail | From `outcall_library` |
 | 40 | 8232 | `outcall.answered_blobs` | 104+tail | From `outcall_library` |
 | 41 | 8233 | `sources.recipient_blob` | 104 | Outlet: matches `mail.recipient_blob` (`thread_key_hash`, `recipient_mark_hash`, `blob_hash`, `blob_bytes`) |

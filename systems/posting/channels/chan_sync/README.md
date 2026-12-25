@@ -19,6 +19,7 @@ and handles restarts with calls in flight according to each channel's `outcome_c
 The module is pure: no allocation, no writable static data, no I/O, and no calls into other modules.
 Its event folds for started, ended, carousel ready, switch set, quota, looks and alerts are in the helper `systems/posting/channels/chan_sync_fold`,
 its public selectors in `systems/posting/channels/chan_sync_base`.
+A descriptor by hand that names no service leaves the last one in place, so the answer of a call that is still out is noted.
 It never compares channel names or channel numbers; it reads `mode`, `outcome_class`, `service`, `enabled`,
 and `flags` from folded `editorial.channel_desc` records. Manual (`mode = 2`) and desk (`mode = 3`) publications
 are ignored and counted in `ignored`.
@@ -95,8 +96,10 @@ Because subsystem `channels` may not depend on `editorial` module code, `chan_sy
       alert; the fifth failure in a row halts with `REPEATED_FAILURE`.
     - Refused refresh (400, 401, 403), a missing key, or an answer without a token: the channel halts, and nothing is asked
       again until a person switches it on.
-    - A restart with the refresh in flight drops it without a halt and asks again.
+    - A restart after the refresh has left drops it without a halt and asks again. A refresh that has not left stays.
     - `NOT_CONFIGURED` on a normal call means that the driver has no token: the call is repeated after a new refresh, once.
+      A call that waited over a restart leaves without the token, because the restart dropped it. It is repeated the same way,
+      also when the last refresh is younger than the refresh floor.
   - **Token refresh:** when an unauthorized answer carries `CHANNELS_DONE_FLAG_REFRESH`, the channel has not
     spent its current refresh (`refresh_used = 0`), and at least `CHAN_SYNC_REFRESH_FLOOR_S` (600) seconds of
     stored entry-head time have passed since the last refresh started, the channel halts, the answered call ends
@@ -127,7 +130,7 @@ Because subsystem `channels` may not depend on `editorial` module code, `chan_sy
     - The next three lines hold for a service that does not fetch its first token.
     - Refresh not captured, HTTP 400, bad answer, or timeout: the channel stays halted, one
       `channels.alert(AUTH_EXPIRED, stopped = 1)` is emitted, and nothing is retried.
-    - Restart (`rt.started`) with the refresh in flight: clears the refresh item, keeps the halt and
+    - Restart (`rt.started`) after the refresh has left: clears the refresh item, keeps the halt and
       `refresh_used = 1`, emits one `channels.alert(AUTH_EXPIRED, stopped = 1)`, and sends no second refresh.
       Restart before the refresh tick keeps `refresh_pending` and asks once on the next tick. Restart after a
       captured refresh and before the first authorized answer keeps `refresh_used = 1` and the cleared halt.
@@ -147,6 +150,18 @@ Because subsystem `channels` may not depend on `editorial` module code, `chan_sy
 - **Nothing beside an older message:** right before every call that makes a post (send, container, publish) the sender asks
   `posting_content_out_of_pub`. Any answer but "nothing", or no row of its own and none free, and the call is refused before it is
   made. Changes and deletions do not ask.
+- **Worked by hand:** `shared/posting_channel_mode` says which mode of `editorial.channel_set` and `editorial.channel_desc` counts.
+  From the moment it is manual or desk nothing leaves for that channel, switched on or not. Each tick takes the oldest waiting item out of the
+  queue: a post, an edit or a delete ends like a
+  late post with its own words, a look that waits ends with `channels.alert(UNKNOWN_GAVE_UP)`. An edit and a delete end with the outcome
+  `OUTCALL_OUTCOME_REFUSED`, a post with `OUTCALL_OUTCOME_OK`, which says that no call was made for it. A call in flight stays and its answer is noted.
+  A call that the codec stopped at the last moment (`NOT_SENT`) goes back into the queue and is told by the next tick. Every item
+  that is in the queue at the switch is marked, so it is handed over also when the channel is back on API before the next tick; what is
+  put in after that goes out as usual. A post beside an older message ends with the words of the rule above, so nobody is asked to post it by hand.
+- **The last look:** a new post is judged once more right before it leaves, also when its call was queued already
+  (`posting_content_stays`). When it must stay, the codec stops the call (`NOT_SENT`) and the post goes back into the queue. A post that is too late, or
+  whose day was made quiet after it was due, is refused by the next tick with the reason in words, and a person is told. A post of a channel that is
+  switched off or disabled waits in the queue and goes when the channel is on again, if it may still go then. Edits and deletes are not judged.
 - **Gap between posts:** a new post waits until `min_gap_s` of the channel descriptor has passed since the last new post that
   went out or may have gone out (`last_post_utc`, folded from stored `channels.ended` times, so a stop and a restart keep it).
   Edits, deletes and a post past the missed limit do not wait. A held post counts as `ready` in `chan_sync_waiting`. After a
@@ -166,10 +181,15 @@ Because subsystem `channels` may not depend on `editorial` module code, `chan_sy
   a timer and a replay never clear a halt; only a captured refresh does, for an expired authorization.
 - **Live follow operations:** `editorial.pub_follow_op` queues `EDIT` or `DELETE` for one channel with the old
   remote id in the item's container field (31 bytes fit `channels_call_arg.ref`; a longer id falls back to the
-  publication's `posting.content` remote id in codecs). `EDIT`/`DELETE` are never repeated after `UNKNOWN` or a
-  restart in flight: restart ends the call `UNKNOWN` (`RESTART`) and emits `channels.alert(UNKNOWN_GAVE_UP)`. A
+  publication's `posting.content` remote id in codecs). `EDIT`/`DELETE` are never repeated after `UNKNOWN` or after a
+  restart once the call has left: the restart ends the call `UNKNOWN` (`RESTART`) and emits `channels.alert(UNKNOWN_GAVE_UP)`. A
   `DELETE` answered 404 is success and is not sent again, unless the codec says that the key was refused (Telegram).
-- **Unknown and restart:** on `rt.started` with a call in flight, the call becomes `UNKNOWN` (`RESTART`).
+- **A changed service:** a go and an answer belong to a call by its number and operation. A descriptor that names another service
+  while a call is out does not lose the answer; the channel goes on with the next post.
+- **A call that has not left:** the book folds `outcall.go`, so it knows which calls have left. On `rt.started` a call without a
+  go stays in flight. `outcall.queue` still holds it, sends it once and gives one `outcall.done`, which settles it as usual.
+  Nobody is asked, so no second call for the same post can come from an answer such as `send_again`.
+- **Unknown and restart:** on `rt.started` a call that has left becomes `UNKNOWN` (`RESTART`).
   - For `listing` (`outcome_class = 1`): read-only `CHECK` calls run first at 60, 120, 240, 480, and 900 s
     (even if the publish switch is off, so rollback resolves unknowns safely).
     `PRESENT` ends live (or advances step 1 to step 2). `ABSENT` is no proof that the post was not made, because a new
@@ -242,7 +262,7 @@ Because subsystem `channels` may not depend on `editorial` module code, `chan_sy
 | `tests/chan_sync_*_test.c` | flow, outcome, restart, refresh, re-arm, selector, carousel, quota, and entry tests |
 | `tests/chan_sync_refresh_test.c` | refresh request, capture, re-arm, loop bound, 10-minute floor, restart, replay |
 | `tests/chan_sync_look_token_test.c` | the token that a look at a live post needs |
-| `tests/chan_sync_token_test.c` | first token, its end, restart, refused key, side that is down, one refresh at a time |
+| `tests/chan_sync_token_test.c` | first token, its end, restart, a send that waited over a restart, refused key, side that is down, one refresh at a time |
 | `tests/chan_sync_late_test.c` | missed limit, gap, and own refusals in the failure streak |
 | `tests/chan_sync_room_test.c` | reserved places, room signal, repeated entries |
 | `tests/chan_sync_rearm_test.c` | answer classes that clear or keep `refresh_used` |

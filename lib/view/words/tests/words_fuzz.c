@@ -197,13 +197,15 @@ static void check_uuid(const uint8_t *identity) {
     require(memcmp(shown, model, WORDS_UUID_BYTES) == 0);
 }
 
-static void check_near(int64_t start_utc, int64_t now_utc, int32_t base_offset_s) {
+static void check_near(words_span span, int64_t now_utc, int32_t base_offset_s) {
     char place[WORDS_LONG_DAY_BYTES];
-    const char *near = words_near_start(start_utc, now_utc, base_offset_s);
-    int32_t ahead = eutime_night(start_utc, base_offset_s) - words_shown_day(now_utc, base_offset_s);
+    const char *near = words_near_span(span, now_utc, base_offset_s);
+    int32_t ahead = words_span_day(span, now_utc, base_offset_s) - words_shown_day(now_utc, base_offset_s);
     bool same = near != NULL && (strcmp(near, "Today") == 0 || strcmp(near, "Tonight") == 0);
-    require(same == (ahead == 0));
+    bool running = span.start_utc <= now_utc && now_utc < span.end_utc;
+    require(same == (ahead == 0) && (!running || same));
     require((near != NULL && strcmp(near, "Tomorrow") == 0) == (ahead == 1));
+    require(running || words_span_day(span, now_utc, base_offset_s) == words_shown_day(span.start_utc, base_offset_s));
     require(words_long_day_text(ahead, place, sizeof place) <= sizeof place);
 }
 
@@ -219,7 +221,7 @@ int LLVMFuzzerTestOneInput(const uint8_t *data, size_t size) {
     check_month(small);
     check_time(number, base_offset_s);
     check_time(small * 2000, near_base);
-    check_near(small * 2000, small * 2000 + number % 400000, near_base);
+    check_near((words_span){small * 2000, small * 2000 + (int64_t)bits_of(input + 16, 3)}, small * 2000 + number % 400000, near_base);
     check_clock(small * 2000, base_offset_s);
     check_cents(number);
     check_words(bits_of(input + 16, 8), number);

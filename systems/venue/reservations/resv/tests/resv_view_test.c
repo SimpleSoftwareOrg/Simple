@@ -102,6 +102,28 @@ static void t_a_waiting_move_frees_the_old_table(ctest_t *test) {
     CHECK(test, !resv_table_taken(NULL, nobody, event, table));
 }
 
+static void t_no_table_is_never_taken(ctest_t *test) {
+    uint8_t nobody[16] = {0};
+    uint8_t event[16];
+    char table[16];
+    CHECK(test, resv_bench_open());
+    seed(1, "none", 1320);
+    bench_event_id(event, 1);
+    resv_bench_table(table, "none");
+    CHECK(test, !resv_table_taken(resv_bench_book(), nobody, event, table));
+}
+
+static void t_a_table_whose_name_begins_like_no_table_is_taken(ctest_t *test) {
+    uint8_t nobody[16] = {0};
+    uint8_t event[16];
+    char table[16];
+    CHECK(test, resv_bench_open());
+    seed(1, "none1", 1320);
+    bench_event_id(event, 1);
+    resv_bench_table(table, "none1");
+    CHECK(test, resv_table_taken(resv_bench_book(), nobody, event, table));
+}
+
 static void t_marks_follow_the_newest_change(ctest_t *test) {
     resv_request request = bench_update(1, RESERVATIONS_CHANGE_PARTY, NULL, 5);
     CHECK(test, resv_bench_open());
@@ -251,6 +273,8 @@ CTEST_SUITE("resv_view",
             {"a_waiting_booking_is_listed_and_a_failed_one_is_not_booked",
              t_a_waiting_booking_is_listed_and_a_failed_one_is_not_booked},
             {"a_waiting_move_frees_the_old_table", t_a_waiting_move_frees_the_old_table},
+            {"no_table_is_never_taken", t_no_table_is_never_taken},
+            {"a_table_whose_name_begins_like_no_table_is_taken", t_a_table_whose_name_begins_like_no_table_is_taken},
             {"marks_follow_the_newest_change", t_marks_follow_the_newest_change},
             {"effective_text_comes_from_the_newest_covering_change",
              t_effective_text_comes_from_the_newest_covering_change},

@@ -264,6 +264,14 @@ static void t_notice_setup_says_that_a_message_is_on_its_way(ctest_t *test) {
     CHECK(test, says("It may not have arrived: no answer came.") && says("An earlier message (alerts: 2)"));
 }
 
+static void t_notice_setup_leaves_a_worker_alone(ctest_t *test) {
+    setup_bench_open(&setup_bench);
+    for (uint8_t caller = 4; caller <= 5; caller++) {
+        setup_bench_ask_as(&setup_bench, caller, "{\"kind\":\"notices\",\"daily\":\"08:30\"}", 1u);
+        CHECK_EQ_U64(test, setup_bench.replies + setup_bench.audits + setup_bench.sets, 0u);
+    }
+}
+
 CTEST_SUITE("notice_setup",
             {"shows_the_settings", t_notice_setup_shows_the_settings},
             {"shows_the_next_message", t_notice_setup_shows_the_next_message},
@@ -281,4 +289,5 @@ CTEST_SUITE("notice_setup",
             {"the_staff_chat_is_no_channel", t_notice_setup_the_staff_chat_is_no_channel},
             {"needs_a_zone_and_an_approver_to_go_on", t_notice_setup_needs_a_zone_and_an_approver_to_go_on},
             {"says_how_the_last_message_ended", t_notice_setup_says_how_the_last_message_ended},
-            {"says_that_a_message_is_on_its_way", t_notice_setup_says_that_a_message_is_on_its_way})
+            {"says_that_a_message_is_on_its_way", t_notice_setup_says_that_a_message_is_on_its_way},
+            {"leaves_a_worker_alone", t_notice_setup_leaves_a_worker_alone})

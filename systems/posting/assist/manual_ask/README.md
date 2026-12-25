@@ -56,7 +56,7 @@ All replies are compact JSON encoded through `lib/view/rows`.
 ## Audit
 
 Every handled call writes one `assist.manual_audited` (32 B): `pub_id` (or zero), `call_conn`, `person`,
-`action` (`0..4`), `caller` (`0..3`), `outcome` (`1..4`), and `reason` (`0..15`), with no text or URL.
+`action` (`0..4`), `caller` (`0..5`), `outcome` (`1..4`), and `reason` (`0..15`), with no text or URL.
 
 ## Limits and failure cases
 

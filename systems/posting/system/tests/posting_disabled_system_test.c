@@ -10,11 +10,11 @@ static const char DISABLED_WHY[] = "the channel is disabled";
 static const char DISABLED_STEP[] = " action=channel_set channel=1 do=enable the channel again";
 static const char DISABLED_LATE[] = " do=it is more than 30 min late, so it does not go out any more";
 
-static const char DISABLED_QUEUED[] = " action=none do=nothing: Simple sends the post by itself after the pause, even if the channel is disabled or "
-                                      "switched off by then; to stop it, withdraw it channel=";
+static const char DISABLED_QUEUED[] = " action=none do=nothing: Simple sends the post by itself after the pause, if it is not more than 30 min late by "
+                                      "then and the channel is still on; to stop it, withdraw it channel=";
 
-static const char DISABLED_QUEUED_LATE[] = " do=it is more than 30 min late, but it still goes out when the bot takes calls again: "
-                                           "to stop it, withdraw it";
+static const char DISABLED_QUEUED_LATE[] = " do=it is more than 30 min late, so it does not go out any more: withdraw it, or schedule it for a new "
+                                           "time after the pause";
 
 static int disabled_retry_s = 1500;
 
@@ -204,17 +204,25 @@ static void t_a_call_the_bot_does_not_take_is_named(ctest_t *test) {
     disabled_queue_goes_out(test, disabled_due() + DISABLED_LIMIT_S);
 }
 
-static void t_a_queued_call_goes_out_from_a_disabled_channel(ctest_t *test) {
+static void disabled_stops(ctest_t *test, int way, bool is_on) {
+    if (way < DISABLED_WAYS) disabled_is(test, way, is_on);
+    else CHECK_EQ_I64(test, e2e_set_switch(approval_kit_bench(), 1, is_on ? 1u : 0u), EVSTEP_DONE);
+}
+
+static void t_a_queued_call_waits_until_the_channel_is_on_again(ctest_t *test) {
     for (int way = 0; way <= DISABLED_WAYS; way++) {
         disabled_queued(test);
-        if (way < DISABLED_WAYS) disabled_is(test, way, false);
-        else CHECK_EQ_I64(test, e2e_set_switch(approval_kit_bench(), 1, 0), EVSTEP_DONE);
-        CHECK(test, disabled_queue_says(test, DISABLED_QUEUED));
+        disabled_stops(test, way, false);
+        disabled_pass_to(disabled_due() + DISABLED_LIMIT_S - 120);
+        CHECK_EQ_U64(test, walk_now()->call.is_open, 0);
+        CHECK(test, disabled_waiting_says(test, way < DISABLED_WAYS ? DISABLED_WHY : "the channel is switched off", " action="));
+        disabled_stops(test, way, true);
         disabled_queue_goes_out(test, disabled_due() + DISABLED_LIMIT_S);
+        disabled_lists_are_empty(test);
     }
 }
 
-static void t_a_queued_call_past_the_limit_says_that_it_goes(ctest_t *test) {
+static void t_a_queued_call_past_the_limit_does_not_leave(ctest_t *test) {
     for (int is_stopped = 0; is_stopped < 2; is_stopped++) {
         disabled_retry_s = 2400;
         disabled_queued(test);
@@ -224,14 +232,10 @@ static void t_a_queued_call_past_the_limit_says_that_it_goes(ctest_t *test) {
         disabled_pass_to(disabled_due() + DISABLED_LIMIT_S + 60);
         CHECK(test, disabled_queue_says(test, DISABLED_QUEUED_LATE));
         CHECK(test, approval_kit_says(" action=withdraw post_id="));
-        if (is_stopped == 0) {
-            disabled_queue_goes_out(test, disabled_due() + 2 * DISABLED_LIMIT_S);
-            continue;
-        }
-        disabled_act(test, "w");
+        if (is_stopped != 0) disabled_act(test, "w");
         disabled_pass_to(disabled_due() + 2 * DISABLED_LIMIT_S);
         CHECK_EQ_U64(test, walk_now()->call.is_open, 0);
-        CHECK_EQ_U64(test, walk_online(), 0);
+        CHECK(test, approval_kit_tool(test, POSTING_TOOL_ALERTS, "{}") && approval_kit_says("kind=post_missed subject=44") == (is_stopped == 0));
     }
 }
 
@@ -277,7 +281,7 @@ CTEST_SUITE("posting_disabled_system",
             {"disabled_comes_before_every_other_cause", t_disabled_comes_before_every_other_cause},
             {"a_planned_post_in_a_pause_is_named", t_a_planned_post_in_a_pause_is_named},
             {"a_call_the_bot_does_not_take_is_named", t_a_call_the_bot_does_not_take_is_named},
-            {"a_queued_call_goes_out_from_a_disabled_channel", t_a_queued_call_goes_out_from_a_disabled_channel},
-            {"a_queued_call_past_the_limit_says_that_it_goes", t_a_queued_call_past_the_limit_says_that_it_goes},
+            {"a_queued_call_waits_until_the_channel_is_on_again", t_a_queued_call_waits_until_the_channel_is_on_again},
+            {"a_queued_call_past_the_limit_does_not_leave", t_a_queued_call_past_the_limit_does_not_leave},
             {"an_event_that_has_begun_ends_the_promise", t_an_event_that_has_begun_ends_the_promise},
             {"a_lost_answer_stays_with_a_person", t_a_lost_answer_stays_with_a_person})

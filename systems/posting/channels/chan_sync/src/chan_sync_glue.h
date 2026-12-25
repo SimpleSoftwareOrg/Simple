@@ -78,6 +78,8 @@ void chan_sync_on_pub_follow(const ev_view *view, const ev_head *head, const edi
 
 void chan_sync_book_on_clock_tick(chan_sync_book *book, const ev_head *head, const clock_tick *event);
 void chan_sync_book_on_clock_wake(chan_sync_book *book, const ev_head *head, const clock_wake *event);
+void chan_sync_book_on_outcall_go(chan_sync_book *book, const ev_head *head, const outcall_go *event);
+bool chan_sync_ends_at_start(const chan_sync_item *item);
 void chan_sync_book_on_rt_started(chan_sync_book *book, const ev_head *head, const ev_started *event);
 void chan_sync_book_on_pub_due(chan_sync_book *book, const ev_head *head, const editorial_pub_due *event);
 void chan_sync_book_on_channel_desc(chan_sync_book *book, const ev_head *head, const editorial_channel_desc *event);
@@ -100,6 +102,7 @@ void chan_sync_quota_on_done(chan_sync_after *after, const outcall_done *event, 
 bool chan_sync_start_quota(chan_sync_after *after, uint8_t channel, const chan_sync_item *due, ev_out *out);
 
 bool chan_sync_refuse_unsent(chan_sync_after *after, uint32_t index, ev_out *out);
+bool chan_sync_hand_over(chan_sync_after *after, uint8_t channel, ev_out *out);
 void chan_sync_tell_room(chan_sync_after *after, ev_out *out);
 uint32_t chan_sync_room_need(const chan_sync_book *book, uint8_t channel, bool *ready);
 

@@ -75,6 +75,23 @@ How the tests treat fragment rows (F502b):
   that appends moves it there. Summaries are presentation: F534 rewrote the `list` action's summary in place in
   `front_actions_f533.h` (its index and name stay).
 
+## What each action needs (`front_needs.h`, target `needs`)
+
+`front_needs` has one row for each declared action: which right it needs (`lib/view/may`, areas of `systems/venue/people/catalog`),
+whether all of its terms or one of them is enough, and whether it only looks or changes something. `front_need_whys` has the reason
+for each row, one short sentence. Both lie in one file a family, `front_needs_<family>.h`, a need and its reason in the same order.
+
+- The tables are data; they hold no code and decide nothing by themselves.
+- Whoever declares an action adds its need and its reason in the same change, the row pinned in `tests/needs_pinned.h` too. Without them
+  `front_needs_test` is red and the build stops.
+- `front_needs.arguments` holds the arguments that need more than their action.
+- A changed need is a decision of the owners: the pinned row changes in the same change, so that it is seen.
+
+| Test | What |
+|---|---|
+| `front_needs_test` | one need and one reason for each action, none twice, none for an unknown action, the pinned rows, the arguments |
+| `club_needs_test` in `apps/club/app` | `writes` is the opposite of the tool's own read-only mark, and the arguments exist in the schema |
+
 ## Tests of the table
 
 `front_table_golden_test` compares each of the 15 families, its actions and the server row with `tools/e2e/golden/rows/` (`<family>_rows_equal_golden`) and the two tool rows with the notifications toolset (`the_notification_tool_rows_equal_golden`).

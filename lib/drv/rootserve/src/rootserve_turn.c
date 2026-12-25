@@ -94,6 +94,7 @@ int32_t root_turn_one(const root_crew *crew) {
     if (crew->world->stopping(crew->world->context)) return ROOT_EXIT_OK;
     if (drv_inlet_retry(&crew->memory->issuer_inlet) == DRV_STOPPED) return host_failed(crew);
     if (!root_settings_retry(crew->memory) || !root_keys_retry(crew->memory)) return host_failed(crew);
+    crew->memory->counter.spent = (root_spent){{0}};
     result = drvloop_turn(&crew->memory->loop);
     if (result != DRVLOOP_OK && result != DRVLOOP_LOW_SPACE) return host_failed(crew);
     space_note(crew, result);

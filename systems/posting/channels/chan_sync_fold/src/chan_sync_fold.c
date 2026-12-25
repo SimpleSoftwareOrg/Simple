@@ -152,6 +152,7 @@ static void assign_started(chan_sync_item *item, const channels_started *event) 
     item->attempt = event->attempt;
     item->step = event->step <= CHANNELS_STEP_MAX ? event->step : CHANNELS_STEP_SINGLE;
     item->phase = event->operation == CHANNELS_OP_CHECK ? CHAN_PHASE_CHECK_IN_FLIGHT : CHAN_PHASE_IN_FLIGHT;
+    item->has_left = 0;
     item->wait_s = 0;
     item->fresh = 0;
 }
