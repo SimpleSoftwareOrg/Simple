@@ -61,6 +61,7 @@ posting_stay posting_content_stays(const posting_content_state *state, const pos
     int64_t now_utc;
     if (slot == PC_NO_SLOT) return POSTING_STAY_NOT;
     pub = &state->pubs[slot];
+    if (posting_book_is_out(pub)) return POSTING_STAY_ONLINE;
     now_utc = posting_zone_floor_div(call->time_us, LEAVES_MICROS_PER_S);
     post = (posting_last_look_post){.order = pub->order, .due_utc = pub->due_utc, .due_day = local_day_of(state, pub->due_utc),
                                     .today = local_day_of(state, now_utc), .channel = pub->channel};

@@ -43,6 +43,12 @@ static void schedule_state_thunk_pub_due(void *state, const ev_head *head, const
     schedule_state_on_pub_due(state, head, &event);
 }
 
+static void schedule_state_thunk_pub_live(void *state, const ev_head *head, const unsigned char *payload) {
+    editorial_pub_live event;
+    memcpy(&event, payload, sizeof event);
+    schedule_state_on_pub_live(state, head, &event);
+}
+
 static void schedule_state_thunk_channel_set(void *state, const ev_head *head, const unsigned char *payload) {
     editorial_channel_set event;
     memcpy(&event, payload, sizeof event);
@@ -153,6 +159,8 @@ static const ev_fold schedule_state_folds[] = {
      .entry = &editorial_post_rejected_entry, .fold = schedule_state_thunk_post_rejected},
     {.kind = EDITORIAL_PUB_DUE, .least = sizeof(editorial_pub_due),
      .entry = &editorial_pub_due_entry, .fold = schedule_state_thunk_pub_due},
+    {.kind = EDITORIAL_PUB_LIVE, .least = sizeof(editorial_pub_live),
+     .entry = &editorial_pub_live_entry, .fold = schedule_state_thunk_pub_live},
     {.kind = EDITORIAL_CHANNEL_SET, .least = sizeof(editorial_channel_set),
      .entry = &editorial_channel_set_entry, .fold = schedule_state_thunk_channel_set},
     {.kind = EDITORIAL_CHANNEL_DESC, .least = sizeof(editorial_channel_desc),

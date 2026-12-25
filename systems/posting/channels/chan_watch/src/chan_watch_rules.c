@@ -112,13 +112,17 @@ uint32_t chan_watch_find_link(const chan_watch_book *book, const uint8_t pub_id[
     return CHAN_WATCH_LINK_CAP;
 }
 
+bool chan_watch_is_channel_answer(const outcall_done *event) {
+    if (event->call == 0 || event->service < 1 || event->service > CHANNELS_SERVICES_MAX) return false;
+    return event->operation > CHANNELS_OP_NONE && event->operation <= CHANNELS_OP_MAX;
+}
+
 uint32_t chan_watch_find_flying_for_done(const chan_watch_book *book, const outcall_done *event) {
-    if (event->call == 0 || event->operation != CHANNELS_OP_CHECK) return CHAN_WATCH_CAP;
+    if (!chan_watch_is_channel_answer(event) || event->operation != CHANNELS_OP_CHECK) return CHAN_WATCH_CAP;
     for (uint32_t index = 0; index < CHAN_WATCH_CAP; index++) {
         const chan_watch_item *item = &book->items[index];
         if (item->state == CHAN_WATCH_STATE_NONE || item->flying == 0) continue;
-        if (item->call != event->call || !chan_watch_valid_channel(item->channel)) continue;
-        if (book->channels[item->channel - 1].service == event->service) return index;
+        if (item->call == event->call && chan_watch_valid_channel(item->channel)) return index;
     }
     return CHAN_WATCH_CAP;
 }

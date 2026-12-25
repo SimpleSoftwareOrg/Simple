@@ -217,6 +217,26 @@ void schedule_state_on_pub_due(void *raw_state, const ev_head *head, const edito
     refresh_wake(state);
 }
 
+static bool was_planned_for(const schedule_entry *entry, const editorial_pub_live *event) {
+    uint8_t pub_id[EDITORIAL_ID_BYTES];
+    if (entry->state != EDITORIAL_POST_SCHEDULED_STATE || entry->channel != event->channel) return false;
+    if (entry->fired == SCHEDULE_FIRED && entry->missed == 0) return false;
+    return publications_key(entry->post_id, entry->revision, entry->channel, pub_id) && memcmp(pub_id, event->pub_id, EDITORIAL_ID_BYTES) == 0;
+}
+
+void schedule_state_on_pub_live(void *raw_state, const ev_head *head, const editorial_pub_live *event) {
+    schedule_state *state = raw_state;
+    const uint32_t count = schedule_safe_post_count(state);
+    (void)head;
+    for (uint32_t slot = 0; slot < count; slot++) {
+        if (!was_planned_for(&state->entries[slot], event)) continue;
+        state->entries[slot].fired = SCHEDULE_FIRED;
+        state->entries[slot].missed = 0u;
+        refresh_wake(state);
+        return;
+    }
+}
+
 static bool valid_channel_scalars(uint8_t channel, uint8_t mode, uint8_t enabled, uint8_t lang_count) {
     if (channel == 0 || channel > EDITORIAL_CHANNELS_MAX) return false;
     if (mode < EDITORIAL_MODE_API || mode > EDITORIAL_MODE_DESK) return false;

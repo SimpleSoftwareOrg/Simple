@@ -54,6 +54,7 @@ void schedule_state_on_post_withdrawn(void *state, const ev_head *head, const ed
 void schedule_state_on_post_rejected(void *state, const ev_head *head, const editorial_post_rejected *event,
                                      ev_bytes tail);
 void schedule_state_on_pub_due(void *state, const ev_head *head, const editorial_pub_due *event);
+void schedule_state_on_pub_live(void *state, const ev_head *head, const editorial_pub_live *event);
 void schedule_state_on_channel_set(void *state, const ev_head *head, const editorial_channel_set *event,
                                    ev_bytes tail);
 void schedule_state_on_channel_desc(void *state, const ev_head *head, const editorial_channel_desc *event,

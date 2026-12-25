@@ -18,6 +18,7 @@ c_library(
         "//systems/posting/editorial/held_words:held_words",
         "//systems/posting/editorial/lost_words:lost_words",
         "//systems/posting/editorial/message_number:message_number",
+        "//systems/posting/editorial/missed_words:missed_words",
         "//systems/posting/editorial/need_words:need_words",
         "//systems/posting/editorial/posting_fields:posting_fields",
         "//systems/posting/editorial/posting_groups:posting_groups",
@@ -34,6 +35,7 @@ c_library(
         "//systems/posting/editorial/week_words:week_words",
         "//systems/posting/shared/posting_book:posting_book",
         "//systems/posting/shared/posting_content:posting_content",
+        "//systems/posting/shared/posting_missed:posting_missed",
         "//systems/posting/shared/posting_phase:posting_phase",
     ],
     exported_deps = [
@@ -126,6 +128,12 @@ c_test(
 c_test(
     name = "posting_view_held_test",
     srcs = ["tests/posting_view_held_test.c"],
+    deps = [":bench"],
+)
+
+c_test(
+    name = "posting_view_late_test",
+    srcs = ["tests/posting_view_late_test.c"],
     deps = [":bench"],
 )
 

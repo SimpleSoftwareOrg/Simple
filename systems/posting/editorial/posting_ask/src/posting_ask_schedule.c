@@ -2,6 +2,7 @@
 
 #include "systems/posting/editorial/held_words/held_words.h"
 #include "systems/posting/editorial/posting_ask/src/posting_ask_internal.h"
+#include "systems/posting/editorial/posting_out/posting_out.h"
 
 static posting_view_buf words_of(const posting_ask_run *run) {
     return (posting_view_buf){.data = run->scratch->answer_tail, .cap = sizeof run->scratch->answer_tail};
@@ -101,6 +102,18 @@ static void refuse_closed(const posting_ask_run *run, const posts_entry *entry) 
     posting_ask_refuse_saying(run, entry->post_id, POSTING_REASON_BAD_TRANSITION, &words);
 }
 
+static bool refuse_what_is_online(const posting_ask_run *run, const posts_entry *entry) {
+    const publications_record *online;
+    posting_when_moment live;
+    posting_view_buf words = words_of(run);
+    if (!posting_out_is_online(run->facts.content, entry->post_id)) return false;
+    online = pub_follow_online_of(run->facts.pubs, run->facts.content, entry);
+    live = schedule_choice_moment(run->facts.rules, online == NULL ? 0 : online->live_utc);
+    posting_when_say_closed(&words, POSTING_WHEN_CLOSED_ONLINE, &live);
+    posting_ask_refuse_saying(run, entry->post_id, POSTING_REASON_BAD_TRANSITION, &words);
+    return true;
+}
+
 static bool refuse_held_back(const posting_ask_run *run, const posts_entry *entry) {
     const approval_words_post post = posting_ask_words_post(run, entry);
     posting_view_buf words = words_of(run);
@@ -110,13 +123,18 @@ static bool refuse_held_back(const posting_ask_run *run, const posts_entry *entr
     return true;
 }
 
+static bool refuse_unplannable(const posting_ask_run *run, const posts_entry *entry) {
+    if (refuse_held_back(run, entry)) return true;
+    if (posting_ask_may_plan(run, entry)) return refuse_what_is_online(run, entry);
+    (void)posting_ask_say_approval(run, entry, "Not planned: ");
+    return true;
+}
+
 static void schedule_approved(const posting_ask_run *run, const posts_entry *entry, const posting_request_time *wish) {
     int64_t latest_utc = 0;
     uint8_t least = 0u;
-    if (refuse_held_back(run, entry)) return;
-    if (!posting_ask_may_plan(run, entry)) {
-        (void)posting_ask_say_approval(run, entry, "Not planned: ");
-    } else if (run->scratch->approval.edits_live == 0 && need_words_pictures_missing(run->facts.content, entry, &least)) {
+    if (refuse_unplannable(run, entry)) return;
+    if (run->scratch->approval.edits_live == 0 && need_words_pictures_missing(run->facts.content, entry, &least)) {
         posting_ask_refuse_pictures(run, wish->post_id);
     } else if (schedule_choice_is_closed(run->facts.schedule, entry, wish->due_utc, wish->form)) {
         refuse_closed(run, entry);

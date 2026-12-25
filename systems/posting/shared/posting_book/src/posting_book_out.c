@@ -12,6 +12,10 @@ static posting_book_out out_of_live(const posting_book_pub *pub) {
     return POSTING_BOOK_OUT_ONLINE;
 }
 
+bool posting_book_is_out(const posting_book_pub *pub) {
+    return pub->used != 0 && pub->state == POSTING_BOOK_PUB_LIVE && out_of_live(pub) != POSTING_BOOK_OUT_NONE;
+}
+
 static bool waits_unsure(const posting_book_pub *pub) {
     return pub->state == POSTING_BOOK_PUB_WAITS && pub->wait_reason != POSTING_BOOK_WAIT_DESK_CONTENT;
 }

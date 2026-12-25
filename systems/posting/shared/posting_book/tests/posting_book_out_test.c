@@ -199,7 +199,25 @@ static void t_out_a_full_book_still_names_the_message(ctest_t *test) {
     CHECK_EQ_U64(test, out_ask(NULL).has_room, 0);
 }
 
+static void t_out_a_message_is_out_until_it_is_gone_or_replaced(ctest_t *test) {
+    posting_book_pub *pub = out_row(1, POSTING_BOOK_PUB_DUE);
+    CHECK(test, !posting_book_is_out(pub));
+    pub->state = POSTING_BOOK_PUB_LIVE;
+    CHECK(test, posting_book_is_out(pub));
+    pub->deletion = POSTING_BOOK_DELETION_RUNS;
+    CHECK(test, posting_book_is_out(pub));
+    pub->is_closed = 1;
+    CHECK(test, !posting_book_is_out(pub));
+    pub = out_row(1, POSTING_BOOK_PUB_LIVE);
+    pub->is_replaced = 1;
+    CHECK(test, !posting_book_is_out(pub));
+    pub->is_replaced = 0;
+    pub->used = 0;
+    CHECK(test, !posting_book_is_out(pub));
+}
+
 CTEST_SUITE("posting_book_out",
+            {"a_message_is_out_until_it_is_gone_or_replaced", t_out_a_message_is_out_until_it_is_gone_or_replaced},
             {"a_live_message_is_online", t_out_a_live_message_is_online},
             {"a_message_with_a_deletion_leaves", t_out_a_message_with_a_deletion_leaves},
             {"a_refused_deletion_stays_wanted_after_any_approval", t_out_a_refused_deletion_stays_wanted_after_any_approval},

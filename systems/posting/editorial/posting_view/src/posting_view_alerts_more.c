@@ -1,6 +1,8 @@
 #include <string.h>
 
+#include "systems/posting/editorial/missed_words/missed_words.h"
 #include "systems/posting/editorial/posting_view/src/posting_view_internal.h"
+#include "systems/posting/shared/posting_missed/posting_missed.h"
 
 enum { FIRST_POST = POSTING_ALERTS_CAP, FIRST_PUB = POSTING_ALERTS_CAP + POSTS_CAP };
 
@@ -15,11 +17,38 @@ static uint32_t rank_posts(const posting_view_facts *facts) {
     return shown;
 }
 
-static uint32_t rank_pubs(const posting_view_facts *facts) {
-    uint32_t shown = 0;
+static bool is_held_too_late(const posting_view_facts *facts, const publications_record *rec) {
+    const uint8_t group = posting_view_held_group(facts, rec);
+    if (rec->due_utc == 0 || (group != POSTING_VIEW_GROUP_STOPPED && group != POSTING_VIEW_GROUP_DISABLED)) return false;
+    if (rec->state == EDITORIAL_PUB_LIVE_STATE || posting_rows_closed(facts, posts_find(facts->posts, rec->post_id), rec)) return false;
+    if (group == POSTING_VIEW_GROUP_STOPPED && posting_alerts_stop_of(facts->alerts, rec->channel) != NULL) return false;
+    return posting_facts_has_begun(facts, rec) || posting_missed_is_late(rec->due_utc, facts->now_utc, facts->alerts->missed_limit_s);
+}
+
+static bool leads_its_channel(const posting_view_facts *facts, const publications_record *rec, uint32_t *told) {
+    const uint32_t mark = 1u << (rec->channel % 32u);
+    if ((*told & mark) != 0 || !is_held_too_late(facts, rec)) return false;
+    *told |= mark;
+    return true;
+}
+
+static void put_held_too_late(posting_view_buf *buf, const posting_view_facts *facts, const publications_record *first) {
+    missed_words_held held = {.channel = first->channel, .is_disabled = posting_view_held_group(facts, first) == POSTING_VIEW_GROUP_DISABLED};
     for (uint32_t slot = 0; slot < PUBLICATIONS_CAP; slot++) {
         const publications_record *rec = &facts->pubs->records[slot];
-        const bool is_shown = posting_facts_is_leaving(facts, rec);
+        if (rec->channel != first->channel || !is_held_too_late(facts, rec)) continue;
+        held.count += 1u;
+        held.ahead += posting_facts_has_begun(facts, rec) ? 0u : 1u;
+    }
+    missed_words_too_late(buf, &held);
+}
+
+static uint32_t rank_pubs(const posting_view_facts *facts) {
+    uint32_t shown = 0;
+    uint32_t told = 0;
+    for (uint32_t slot = 0; slot < PUBLICATIONS_CAP; slot++) {
+        const publications_record *rec = &facts->pubs->records[slot];
+        const bool is_shown = posting_facts_is_leaving(facts, rec) || leads_its_channel(facts, rec, &told);
         facts->order->pub_rank[slot] = is_shown ? posting_names_rank(facts, posts_find(facts->posts, rec->post_id), facts->now_utc)
                                                 : POSTING_ORDER_HIDDEN;
         shown += is_shown ? 1u : 0u;
@@ -49,10 +78,15 @@ void posting_view_more_next(const posting_view_facts *facts, const posting_order
     }
 }
 
+static void put_pub(posting_view_buf *buf, const posting_view_facts *facts, const publications_record *rec) {
+    if (posting_facts_is_leaving(facts, rec)) posting_view_put_leaving_alert(buf, facts, rec);
+    else put_held_too_late(buf, facts, rec);
+}
+
 void posting_view_more_put(posting_view_buf *buf, const posting_view_facts *facts, uint32_t slot) {
     const posts_entry *entry;
     if (slot >= FIRST_PUB) {
-        posting_view_put_leaving_alert(buf, facts, &facts->pubs->records[slot - FIRST_PUB]);
+        put_pub(buf, facts, &facts->pubs->records[slot - FIRST_PUB]);
         return;
     }
     entry = &facts->posts->entries[slot - FIRST_POST];

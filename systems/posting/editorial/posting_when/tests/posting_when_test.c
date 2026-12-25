@@ -94,7 +94,27 @@ static void t_when_a_day_is_named_without_an_hour(ctest_t *test) {
     CHECK_EQ_STR(test, when_words, "Tuesday, 19 January 2027");
 }
 
+static const char *when_closed(uint8_t way, uint8_t is_local) {
+    const posting_when_moment live = {.utc = 1800354600, .year = 2027, .month = 1, .day = 19, .hour = 12, .weekday = 1, .is_local = is_local};
+    posting_view_buf buf = {.data = when_words, .cap = sizeof when_words - 1u};
+    posting_when_say_closed(&buf, way, &live);
+    when_words[buf.used] = '\0';
+    return when_words;
+}
+
+static void t_when_a_post_that_is_online_names_the_ways_on(ctest_t *test) {
+    CHECK_EQ_STR(test, when_closed(POSTING_WHEN_CLOSED_ONLINE, 1u),
+                 "Not planned: this post is online with this text since Tuesday, 19 January 2027 at 12:00, and a second one is not sent."
+                 " To correct it call edit; to take it down call withdraw; for another post call compose.");
+    CHECK_EQ_STR(test, when_closed(POSTING_WHEN_CLOSED_ONLINE, 0u),
+                 "Not planned: this post is online with this text, and a second one is not sent. To correct it call edit; to take it down"
+                 " call withdraw; for another post call compose.");
+    CHECK(test, strstr(when_closed(POSTING_WHEN_CLOSED_SENT, 1u), "already handed over") != NULL);
+    CHECK(test, strstr(when_closed(POSTING_WHEN_CLOSED_UNKNOWN, 1u), "does not take this post") != NULL);
+}
+
 CTEST_SUITE("posting_when",
+            {"a_post_that_is_online_names_the_ways_on", t_when_a_post_that_is_online_names_the_ways_on},
             {"a_day_is_named_without_an_hour", t_when_a_day_is_named_without_an_hour},
             {"a_row_names_the_time_in_short", t_when_a_row_names_the_time_in_short},
             {"a_plan_and_a_proposal_name_the_same_time", t_when_a_plan_and_a_proposal_name_the_same_time},

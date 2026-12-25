@@ -10,7 +10,8 @@ typedef enum posting_stay {
     POSTING_STAY_NOT = 0,
     POSTING_STAY_OFF = 1,
     POSTING_STAY_LATE = 2,
-    POSTING_STAY_QUIET = 3
+    POSTING_STAY_QUIET = 3,
+    POSTING_STAY_ONLINE = 4
 } posting_stay;
 
 typedef struct posting_last_look_date {

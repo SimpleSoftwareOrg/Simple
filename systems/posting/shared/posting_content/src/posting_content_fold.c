@@ -173,20 +173,24 @@ static void note_sent(const posting_content_state *state, posting_content_pub *p
     posting_send_note_sent(&facts, pub, again);
 }
 
+static bool due_can_be_read(const editorial_pub_due *event) {
+    if (pc_all_zero(event->pub_id, EDITORIAL_ID_BYTES) || event->revision == 0) return false;
+    if (event->channel < 1 || event->channel > EDITORIAL_CHANNELS_MAX) return false;
+    return event->mode >= EDITORIAL_MODE_API && event->mode <= EDITORIAL_MODE_DESK;
+}
+
 void posting_content_book_on_pdue(void *raw, const ev_head *head, const editorial_pub_due *event) {
     posting_book_new_pub send = {.pub_id = event->pub_id, .post_id = event->post_id, .due_utc = event->due_utc,
                                  .revision = event->revision, .channel = event->channel, .mode = event->mode};
     posting_content_state *state = raw;
     uint32_t slot;
     (void)head;
-    if (pc_all_zero(event->pub_id, EDITORIAL_ID_BYTES) || event->revision == 0 ||
-        event->channel < 1 || event->channel > EDITORIAL_CHANNELS_MAX ||
-        event->mode < EDITORIAL_MODE_API || event->mode > EDITORIAL_MODE_DESK) {
+    if (!due_can_be_read(event)) {
         pc_bump_unapplied(state);
         return;
     }
     slot = pc_alloc_pub(state, event->pub_id);
-    if (slot == PC_NO_SLOT) return;
+    if (slot == PC_NO_SLOT || (event->due_utc != 0 && posting_book_is_out(&state->pubs[slot]))) return;
     if (posting_book_is_unclear(&state->pubs[slot], false)) posting_book_note_again(state->posts, &state->pubs[slot]);
     send.order = pc_take_order(state);
     bool again = posting_book_start_pub(&state->pubs[slot], &send);

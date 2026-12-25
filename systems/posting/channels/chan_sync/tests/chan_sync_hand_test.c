@@ -247,9 +247,19 @@ static void t_hand_is_not_offered_a_post_beside_an_older_message(ctest_t *test) 
     hand_nothing_left(test);
 }
 
+static void t_hand_a_post_that_a_person_put_online_is_held(ctest_t *test) {
+    hand_open(test);
+    CHECK(test, bench_queue_pub(2, 1, EDITORIAL_MODE_API));
+    bench_hold_message(2, HAND_POST, 1)->state = POSTING_BOOK_PUB_LIVE;
+    CHECK(test, bench_tick(0));
+    hand_told(test, "not sent: this post is online already", OUTCALL_OUTCOME_OK);
+    hand_nothing_left(test);
+}
+
 CTEST_SUITE("chan_sync_hand",
             {"a_call_held_for_a_quiet_day_is_told", t_hand_a_call_held_for_a_quiet_day_is_told},
             {"a_call_held_for_the_switch_waits_for_it", t_hand_a_call_held_for_the_switch_waits_for_it},
+            {"a_post_that_a_person_put_online_is_held", t_hand_a_post_that_a_person_put_online_is_held},
             {"is_not_offered_a_post_beside_an_older_message", t_hand_is_not_offered_a_post_beside_an_older_message},
             {"and_back_at_once_sends_nothing_old", t_hand_and_back_at_once_sends_nothing_old},
             {"a_waiting_post_is_told_and_leaves_the_queue", t_hand_a_waiting_post_is_told_and_leaves_the_queue},
