@@ -1,0 +1,13 @@
+load("@gate//rules:c.bzl", "c_fuzz", "c_library", "c_test")
+
+c_library(
+    name = "givelist",
+    srcs = ["src/givelist.c"],
+    headers = ["givelist.h"],
+    exported_deps = ["//lib/base/core:core"],
+    visibility = ["PUBLIC"],
+)
+
+c_test(name = "givelist_test", srcs = ["tests/givelist_test.c"], deps = [":givelist"])
+
+c_fuzz(name = "givelist_fuzz", srcs = ["tests/givelist_fuzz.c"], deps = [":givelist"])
