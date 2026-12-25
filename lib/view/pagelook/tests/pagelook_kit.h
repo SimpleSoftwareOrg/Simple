@@ -13,11 +13,14 @@ typedef struct look_kit_read {
     uint32_t asked;
     uint32_t calls;
     int64_t brand;
+    core_str_t after;
     pagelook_state state;
     uint32_t helpers;
+    uint32_t before;
+    bool gone;
     bool torn;
     bool odd;
-    uint8_t reserved[6];
+    uint8_t reserved[1];
 } look_kit_read;
 
 typedef struct look_kit {
