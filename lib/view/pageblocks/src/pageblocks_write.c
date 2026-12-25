@@ -127,7 +127,7 @@ bool pageblocks_write_block(pageblocks *look, uint32_t index) {
     blockpage_block shown = {.key = block->key, .title = block->title, .foot = block->foot, .line = block->line, .open = block->open,
                              .folded = block->folded, .fresh = block->fresh, .self_titled = block->self_titled, .quiet = block->quiet};
     size_t mark = core_arena_mark(&look->arena);
-    if (work.bound != NULL) work.count = pageblocks_shown(work.bound);
+    if (work.bound != NULL) work.count = pageblocks_shown(work.bound->part);
     write_folded(&work, &shown);
     (void)write_whole(&work, &shown);
     bool good = blockpage_put(&look->page, index, &shown, &look->arena);

@@ -6,7 +6,7 @@ no club: the caller gives the table of blocks, the one table of rights, the addr
 ## Use
 
 1. `pageblocks_bind(bound, part, documents, arena)` once for each block when the program starts. False: the block is not sound; it is a fault of the
-   program, and a page that has it all the same shows a line in its place.
+   program, and a page that has it all the same shows a line in its place. Binding is the package `bound`; `pageblocks.h` brings it along.
 2. `pageblocks_open`, `pageblocks_begin`, `pageblocks_step` until it no longer says `PAGEBLOCKS_MORE`, `pageblocks_drop` when nobody waits, as
    with `pagelook`. `lines` is as there too: begun anew for each look, and wiped by the caller. `PAGEBLOCKS_WAITS` is `PAGEBLOCKS_MORE` with nothing to do now: every
    source that is left has said `PAGEBLOCKS_LATER`. Serve somebody else and come back in some milliseconds.
