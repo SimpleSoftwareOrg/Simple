@@ -1,5 +1,3 @@
-#include <string.h>
-
 #include "ctest/ctest.h"
 #include "lib/mod/call/catalog/call_catalog.h"
 #include "lib/view/may/tests/may_kit.h"
@@ -32,30 +30,22 @@ static const may_need cell_needs[NEEDS] = {
     {.action = "garden.change_either", .kind = MAY_AREA, .rule = MAY_ANY, .writes = 1, .term = {{1, 2, 0}, {2, 2, 0}}},
 };
 
-static void cell_give_all(may_person *person, uint8_t level) {
-    may_kit_give(person, 1, level, 0);
-    may_kit_give(person, 2, level, 0);
-    may_kit_give(person, 3, level, 0);
-}
-
-static may_person *cell_person(uint8_t asker) {
-    may_person *person = may_kit_person(MAY_IS_ACTIVE);
-    if (asker == ASKER_WHO_LEFT) person->flags = 0;
-    if (asker == ASKER_WHO_LEFT) cell_give_all(person, 2);
-    if (asker == ASKER_SEES_PLANTS) may_kit_give(person, 1, 1, 0);
-    if (asker == ASKER_CHANGES_PLANTS) may_kit_give(person, 1, 2, 0);
-    if (asker == ASKER_CHANGES_TOOLS) may_kit_give(person, 2, 2, 0);
-    if (asker == ASKER_SEES_ALL) cell_give_all(person, 1);
-    if (asker == ASKER_ENDED) may_kit_give(person, 1, 2, 1000);
-    if (asker == ASKER_OWNER) person->flags = MAY_IS_OWNER | MAY_IS_ACTIVE;
-    if (asker == ASKER_OWNER_WHO_LEFT) person->flags = MAY_IS_OWNER;
-    if (asker == ASKER_READER || asker == ASKER_LOGGED) person->flags = MAY_IS_OWNER | MAY_IS_ACTIVE;
-    return person;
-}
+static const may_person cell_people[ASKERS] = {
+    [ASKER_WHO_LEFT] = {.person = 4, .flags = 0, .count = 3, .rights = {{.area = 1, .level = 2}, {.area = 2, .level = 2}, {.area = 3, .level = 2}}},
+    [ASKER_WITH_NOTHING] = {.person = 4, .flags = 2},
+    [ASKER_SEES_PLANTS] = {.person = 4, .flags = 2, .count = 1, .rights = {{.area = 1, .level = 1}}},
+    [ASKER_CHANGES_PLANTS] = {.person = 4, .flags = 2, .count = 1, .rights = {{.area = 1, .level = 2}}},
+    [ASKER_CHANGES_TOOLS] = {.person = 4, .flags = 2, .count = 1, .rights = {{.area = 2, .level = 2}}},
+    [ASKER_SEES_ALL] = {.person = 4, .flags = 2, .count = 3, .rights = {{.area = 1, .level = 1}, {.area = 2, .level = 1}, {.area = 3, .level = 1}}},
+    [ASKER_ENDED] = {.person = 4, .flags = 2, .count = 1, .rights = {{.area = 1, .level = 2, .until_utc = 1000}}},
+    [ASKER_OWNER] = {.person = 4, .flags = 3},
+    [ASKER_OWNER_WHO_LEFT] = {.person = 4, .flags = 1},
+    [ASKER_READER] = {.person = 4, .flags = 3},
+    [ASKER_LOGGED] = {.person = 4, .flags = 3},
+};
 
 static char cell_answer(uint8_t need, uint8_t asker, uint8_t door, uint32_t armed) {
-    may_person *person = cell_person(asker);
-    may_asking asking = may_kit_asks(asker == ASKER_WITHOUT_LIST ? NULL : person, door);
+    may_asking asking = may_kit_asks(asker == ASKER_WITHOUT_LIST ? NULL : &cell_people[asker], door);
     if (asker == ASKER_READER) asking.caller = CALL_CALLER_READER;
     if (asker == ASKER_LOGGED) asking.caller = CALL_CALLER_LOGGED;
     const may_needs *needs = may_kit_needs(cell_needs, NEEDS, armed);

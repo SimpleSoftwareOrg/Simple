@@ -110,6 +110,11 @@ static void t_the_book_holds_people_1_to_128(ctest_t *test) {
     CHECK(test, may_people_find(&people, 0) == NULL);
     CHECK(test, may_people_find(&people, 129) == NULL);
     CHECK_EQ_U64(test, people.ignored, 0);
+}
+
+static void t_a_list_the_book_refuses_is_counted(ctest_t *test) {
+    static may_people people;
+    may_person *person = may_kit_holder(1, 2, 0);
     person->person = 129;
     CHECK(test, !may_people_put(&people, person));
     person->person = 0;
@@ -137,4 +142,5 @@ CTEST_SUITE("may_people",
     { "missing_places_are_refused", t_missing_places_are_refused },
     { "what_is_written_is_read_back", t_what_is_written_is_read_back },
     { "the_book_holds_people_1_to_128", t_the_book_holds_people_1_to_128 },
+    { "a_list_the_book_refuses_is_counted", t_a_list_the_book_refuses_is_counted },
     { "a_new_list_replaces_the_whole_old_one", t_a_new_list_replaces_the_whole_old_one })

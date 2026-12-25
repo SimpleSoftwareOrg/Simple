@@ -57,13 +57,13 @@ const char *may_need_fault(const may_areas *areas, const may_need *need) {
     return fault != NULL ? fault : may_kind_fault(need, terms);
 }
 
-static bool may_word_byte(char byte) {
+static bool may_word_byte(unsigned char byte) {
     return (byte >= 'a' && byte <= 'z') || (byte >= '0' && byte <= '9') || byte == '_';
 }
 
 static bool may_word_fits(core_str_t word) {
     for (size_t index = 0; index < word.len; index++) {
-        if (!may_word_byte(word.ptr[index])) return false;
+        if (!may_word_byte((unsigned char)word.ptr[index])) return false;
     }
     return word.len > 0;
 }
