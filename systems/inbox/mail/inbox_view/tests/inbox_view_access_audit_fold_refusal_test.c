@@ -182,9 +182,9 @@ static void t_inbox_view_audit_viewed_caller_zero_dropped(ctest_t *test) {
     CHECK_EQ_U64(test, audit->refused_total, 0);
 }
 
-static void t_inbox_view_audit_viewed_caller_above_logged_dropped(ctest_t *test) {
+static void t_inbox_view_audit_viewed_caller_above_inbox_dropped(ctest_t *test) {
     mail_inbox_viewed viewed = {.person = 1, .items = 1, .action = MAIL_INBOX_ACTION_GET,
-                                .outcome = MAIL_INBOX_AUDIT_ALLOWED, .caller = 4};
+                                .outcome = MAIL_INBOX_AUDIT_ALLOWED, .caller = 6};
     const inbox_view_audit_book *audit;
     CHECK(test, inbox_view_bench_open(&inbox_view_access_fold_b));
     CHECK_EQ_I64(test, inbox_view_access_fold_stored(MAIL_INBOX_VIEWED, &viewed, MAIL_INBOX_VIEWED_BYTES),
@@ -192,6 +192,18 @@ static void t_inbox_view_audit_viewed_caller_above_logged_dropped(ctest_t *test)
     audit = inbox_view_bench_audit(&inbox_view_access_fold_b);
     CHECK_EQ_U64(test, audit->allowed_total, 0);
     CHECK_EQ_U64(test, audit->refused_total, 0);
+}
+
+static void t_inbox_view_audit_viewed_workers_kept(ctest_t *test) {
+    mail_inbox_viewed viewed = {.person = 1, .items = 1, .action = MAIL_INBOX_ACTION_GET,
+                                .outcome = MAIL_INBOX_AUDIT_ALLOWED, .caller = 4};
+    CHECK(test, inbox_view_bench_open(&inbox_view_access_fold_b));
+    CHECK_EQ_I64(test, inbox_view_access_fold_stored(MAIL_INBOX_VIEWED, &viewed, MAIL_INBOX_VIEWED_BYTES),
+                 EVTEST_OK);
+    viewed.caller = 5;
+    CHECK_EQ_I64(test, inbox_view_access_fold_stored(MAIL_INBOX_VIEWED, &viewed, MAIL_INBOX_VIEWED_BYTES),
+                 EVTEST_OK);
+    CHECK_EQ_U64(test, inbox_view_bench_audit(&inbox_view_access_fold_b)->allowed_total, 2);
 }
 
 static void t_inbox_view_audit_viewed_reserved_nonzero_catalog_rejects(ctest_t *test) {
@@ -226,7 +238,8 @@ CTEST_SUITE("inbox_view_access_audit_fold_refusal",
             {"inbox_view_audit_viewed_action_above_audit_dropped",
              t_inbox_view_audit_viewed_action_above_audit_dropped},
             {"inbox_view_audit_viewed_caller_zero_dropped", t_inbox_view_audit_viewed_caller_zero_dropped},
-            {"inbox_view_audit_viewed_caller_above_logged_dropped",
-             t_inbox_view_audit_viewed_caller_above_logged_dropped},
+            {"inbox_view_audit_viewed_caller_above_inbox_dropped",
+             t_inbox_view_audit_viewed_caller_above_inbox_dropped},
+            {"inbox_view_audit_viewed_workers_kept", t_inbox_view_audit_viewed_workers_kept},
             {"inbox_view_audit_viewed_reserved_nonzero_catalog_rejects",
              t_inbox_view_audit_viewed_reserved_nonzero_catalog_rejects})

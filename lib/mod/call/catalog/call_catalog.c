@@ -6,7 +6,7 @@ static const ev_field call_request_fields[] = {
     {.name = "ticket.tool", .scalar = EV_U16, .offset = offsetof(call_request, ticket.tool), .count = 1,
      .bounded = true, .low = 0, .high = CALL_TOOL_MAX},
     {.name = "ticket.caller", .scalar = EV_U8, .offset = offsetof(call_request, ticket.caller), .count = 1,
-     .bounded = true, .low = CALL_CALLER_PERSON, .high = CALL_CALLER_LOGGED},
+     .bounded = true, .low = CALL_CALLER_PERSON, .high = CALL_CALLER_MAX},
     {.name = "ticket.reserved", .scalar = EV_U8, .role = EV_RESERVED, .offset = offsetof(call_request, ticket.reserved), .count = 1},
     {.name = "starts", .scalar = EV_U64, .offset = offsetof(call_request, starts), .count = 1},
     {.name = "address.system", .scalar = EV_U16, .offset = offsetof(call_request, address.system), .count = 1,

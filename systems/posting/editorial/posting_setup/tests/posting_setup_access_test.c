@@ -55,6 +55,19 @@ static void t_posting_setup_non_owner_and_callers_refused(ctest_t *test) {
     }
 }
 
+static void t_posting_setup_audit_workers_kept(ctest_t *test) {
+    static posting_setup_state owners;
+    editorial_setup_audited row = {.action = 9u, .outcome = 1u};
+    ev_head head = {.kind = EDITORIAL_SETUP_AUDITED, .len = sizeof row, .seq = 1u};
+    memset(&owners, 0, sizeof owners);
+    for (uint8_t caller = 4u; caller <= 6u; caller++) {
+        row.caller = caller;
+        (void)posting_setup_fold(&owners, &head, &row);
+    }
+    CHECK_EQ_U64(test, posting_setup_audit_total(&owners), 2u);
+    CHECK_EQ_U64(test, posting_setup_unapplied_count(&owners), 1u);
+}
+
 static void t_posting_setup_case_insensitive_owner_and_removal(ctest_t *test) {
     posting_setup_acc_seed_default(test);
     CHECK_EQ_I64(test, posting_setup_bench_ask(&setup_acc_bench,
@@ -132,6 +145,7 @@ static void t_posting_setup_sizes_and_email_change_revokes(ctest_t *test) {
 CTEST_SUITE("posting_setup_access",
             {"unseeded_owners_refuse_all", t_posting_setup_unseeded_owners_refuse_all},
             {"non_owner_and_callers_refused", t_posting_setup_non_owner_and_callers_refused},
+            {"audit_workers_kept", t_posting_setup_audit_workers_kept},
             {"case_insensitive_owner_and_removal", t_posting_setup_case_insensitive_owner_and_removal},
             {"passes_foreign_tools_and_audits_spare", t_posting_setup_passes_foreign_tools_and_audits_spare},
             {"audit_rows_above_the_written_range", t_posting_setup_audit_rows_above_the_written_range},

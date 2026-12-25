@@ -110,10 +110,21 @@ static void t_desk_setup_audit_folds_audit_action_160(ctest_t *test) {
     desk_setup_audit_folds_audited(test, &item);
 }
 
-static void t_desk_setup_audit_folds_audit_caller_4(ctest_t *test) {
+static void t_desk_setup_audit_folds_audit_caller_6(ctest_t *test) {
     assist_setup_audited item = desk_setup_audit_folds_good_audit;
-    item.caller = 4u;
+    item.caller = 6u;
     desk_setup_audit_folds_audited(test, &item);
+}
+
+static void t_desk_setup_audit_folds_audit_workers_kept(ctest_t *test) {
+    assist_setup_audited item = desk_setup_audit_folds_good_audit;
+    ev_head head = {.kind = ASSIST_SETUP_AUDITED, .len = 56u, .time_us = 100};
+    desk_setup_audit_folds_reset();
+    item.caller = 4u;
+    CHECK(test, desk_setup_fold(&desk_setup_audit_folds_state, &head, &item));
+    item.caller = 5u;
+    CHECK(test, desk_setup_fold(&desk_setup_audit_folds_state, &head, &item));
+    CHECK_EQ_U64(test, desk_setup_audit_folds_state.unapplied, 0u);
 }
 
 static void t_desk_setup_audit_folds_audit_setting_16(ctest_t *test) {
@@ -259,7 +270,8 @@ static void t_desk_setup_audit_folds_stored_playbook_name_over_32_omitted(ctest_
 
 CTEST_SUITE("desk_setup_audit_folds",
             {"audit_action_160", t_desk_setup_audit_folds_audit_action_160},
-            {"audit_caller_4", t_desk_setup_audit_folds_audit_caller_4},
+            {"audit_caller_6", t_desk_setup_audit_folds_audit_caller_6},
+            {"audit_workers_kept", t_desk_setup_audit_folds_audit_workers_kept},
             {"audit_setting_16", t_desk_setup_audit_folds_audit_setting_16},
             {"audit_outcome_0", t_desk_setup_audit_folds_audit_outcome_0},
             {"audit_outcome_5", t_desk_setup_audit_folds_audit_outcome_5},

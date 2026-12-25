@@ -46,6 +46,8 @@ static const char *identity_words(const caller_check *check) {
     if (check->identity == SIGNIN_IDENTITY_READER || check->identity == SIGNIN_IDENTITY_SERVICE) {
         return " email=no service=yes suppressed=";
     }
+    if (check->identity == HTTP_IDENTITY_DESK) return " email=no service=desk suppressed=";
+    if (check->identity == HTTP_IDENTITY_INBOX) return " email=no service=inbox suppressed=";
     return check->identity == SIGNIN_IDENTITY_EMAIL ? " email=yes suppressed=" : " email=no suppressed=";
 }
 

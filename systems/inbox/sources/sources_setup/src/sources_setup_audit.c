@@ -97,7 +97,7 @@ static void sources_setup_put_allowed(sources_setup_audit_book *audit, const sou
 static bool sources_setup_viewed_ok(const sources_setup_viewed *event) {
     if (event->outcome < SOURCES_SETUP_AUDIT_ALLOWED || event->outcome > SOURCES_SETUP_AUDIT_INVALID) return false;
     if (event->action > SOURCES_SETUP_ACTION_CALLER_REMOVE) return false;
-    if (event->caller < CALL_CALLER_PERSON || event->caller > CALL_CALLER_LOGGED) return false;
+    if (event->caller < CALL_CALLER_PERSON || event->caller > CALL_CALLER_MAX) return false;
     return sources_setup_all_zero(event->reserved, sizeof event->reserved);
 }
 
