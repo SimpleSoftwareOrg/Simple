@@ -1,6 +1,14 @@
 #include "lib/view/blockpage/src/blockpage_internal.h"
 
-enum { WEIGH_BLOCK_HEAD = 8, WEIGH_BLOCK_STEP = 4, WEIGH_MESSAGE_HEAD = 512, WEIGH_ENVELOPE = 1024, WEIGH_NAME_SIGNS = 4 };
+enum {
+    WEIGH_BLOCK_HEAD = 8,
+    WEIGH_BLOCK_STEP = 4,
+    WEIGH_MESSAGE_HEAD = 512,
+    WEIGH_ENVELOPE = 1024,
+    WEIGH_NAME_SIGNS = 4,
+    WEIGH_DEPTH = 13,
+    WEIGH_ELEMENTS = 32768
+};
 
 static const uint64_t weigh_most[BLOCKPAGE_COSTS] = {
     [BLOCKPAGE_COMPONENTS] = SCREENFRAME_ROOM_COMPONENTS,
@@ -13,6 +21,15 @@ static const uint64_t weigh_most[BLOCKPAGE_COSTS] = {
     [BLOCKPAGE_DRAWN] = SCREENDOC_DRAWN_MAX,
     [BLOCKPAGE_COMPUTED] = SCREENDOC_STORED_MAX,
 };
+
+static bool weigh_read(blockpage_work *work, const core_buf_t *from, const json_value_t **into) {
+    static const json_limits_t limits = {
+        .max_depth = WEIGH_DEPTH, .max_input = BLOCKPAGE_BUFFER_BYTES, .max_string = SCREENFRAME_ROOM_TEXT, .max_elements = WEIGH_ELEMENTS};
+    if (!blockpage_good(work)) return false;
+    json_err_t end = json_parse(work->arena, core_buf_str(from), &limits, into, NULL);
+    work->full = work->full || end == JSON_E_LIMIT;
+    return end == JSON_OK;
+}
 
 static bool weigh_list(blockpage_work *work, const json_value_t *parts) {
     uint64_t *cost = work->piece.all.cost;
@@ -35,8 +52,7 @@ bool blockpage_weigh_parts(blockpage_work *work) {
     if (bytes == 0) return false;
     work->parts_bytes[0] = '[';
     core_buf_put_char(&work->parts, ']');
-    bool good = blockpage_good(work) && json_parse(work->arena, core_buf_str(&work->parts), NULL, &parts, NULL) == JSON_OK;
-    good = good && weigh_list(work, parts);
+    bool good = weigh_read(work, &work->parts, &parts) && weigh_list(work, parts);
     work->parts_bytes[0] = ',';
     core_buf_truncate(&work->parts, bytes);
     return core_arena_reset_to(work->arena, mark) && good;
@@ -53,7 +69,7 @@ static bool weigh_value(blockpage_cost *cost, const json_value_t *value, uint64_
 
 bool blockpage_weigh_data(blockpage_work *work, uint64_t path) {
     uint64_t *cost = work->piece.all.cost;
-    if (!blockpage_good(work) || json_parse(work->arena, core_buf_str(&work->data), NULL, &work->read, NULL) != JSON_OK) return false;
+    if (!weigh_read(work, &work->data, &work->read)) return false;
     cost[BLOCKPAGE_TEXT] += core_buf_len(&work->data);
     return weigh_value(&work->piece.all, work->read, path);
 }

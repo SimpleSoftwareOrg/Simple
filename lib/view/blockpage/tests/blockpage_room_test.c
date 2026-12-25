@@ -12,13 +12,31 @@ static core_str_t room_str(const char *words) {
 }
 
 static const char *room_words(uint32_t bytes) {
-    static char unit[8192];
+    static char unit[16384];
     core_buf_t out;
     core_buf_init(&out, unit, sizeof unit);
     core_buf_put_str(&out, room_str("{\"id\":\"n#\",\"title\":\""));
     for (uint32_t index = 0; index < bytes; index++) core_buf_put_char(&out, 'a');
     core_buf_put_str(&out, room_str("\",\"position\":\"Host\",\"day_words\":\"Friday\"}"));
     return core_buf_cstr(&out);
+}
+
+static blockpage_kit *room_with(uint32_t blocks, uint32_t heavy, uint32_t bytes) {
+    blockpage_kit *kit = blockpage_kit_begin(blocks);
+    kit->units[heavy] = room_words(bytes);
+    kit->counts[heavy] = 1;
+    return kit;
+}
+
+static void t_a_text_over_the_limit_of_the_renderer_stays_in_its_block(ctest_t *test) {
+    blockpage_kit *kit = room_with(3, 2, 8192);
+    CHECK(test, blockpage_kit_write(kit) && json_len(blockpage_kit_at(kit, "b3/nights/rows")) == 1);
+    kit = room_with(3, 2, 8193);
+    CHECK(test, blockpage_kit_write(kit) && kit->turns == 0 && kit->folds == 0);
+    CHECK_EQ_STR(test, blockpage_kit_children(kit, "_b3"), "_b3__rule _b3__line");
+    CHECK(test, blockpage_kit_shows(kit, "Coming nights: too long for this page now."));
+    CHECK_EQ_U64(test, json_len(blockpage_kit_at(kit, "b1/nights/rows")), 2);
+    CHECK_EQ_U64(test, json_len(blockpage_kit_at(kit, "b2/shifts/rows")), 2);
 }
 
 static void t_twelve_full_lists_give_a_page(ctest_t *test) {
@@ -103,7 +121,8 @@ static void t_a_page_that_is_full_to_the_last_value_stands(ctest_t *test) {
     CHECK(test, turns <= 4);
 }
 
-CTEST_SUITE("blockpage_room", {"twelve_full_lists_give_a_page", t_twelve_full_lists_give_a_page},
+CTEST_SUITE("blockpage_room", {"a_text_over_the_limit_of_the_renderer_stays_in_its_block", t_a_text_over_the_limit_of_the_renderer_stays_in_its_block},
+            {"twelve_full_lists_give_a_page", t_twelve_full_lists_give_a_page},
             {"long_rows_are_cut_and_the_last_blocks_fold", t_long_rows_are_cut_and_the_last_blocks_fold},
             {"the_first_block_is_never_folded", t_the_first_block_is_never_folded},
             {"large_documents_fold_from_the_end", t_large_documents_fold_from_the_end},

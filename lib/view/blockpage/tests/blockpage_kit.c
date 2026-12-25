@@ -65,6 +65,11 @@ blockpage *blockpage_kit_build(void) {
     return &kit_built;
 }
 
+static const json_value_t *kit_rows(const blockpage_kit *kit, uint32_t index) {
+    if (kit->units[index] == NULL) return page_kit_rows(kit->unit, 0, kit->count);
+    return page_kit_rows(kit->units[index], 0, kit->counts[index]);
+}
+
 static void kit_block(blockpage_kit *kit, uint32_t index, blockpage_block *block) {
     page_kit *rows = page_kit_begin(kit->documents[index]);
     *block = kit->blocks[index];
@@ -78,7 +83,7 @@ static void kit_block(blockpage_kit *kit, uint32_t index, blockpage_block *block
             kit_sources[source].state = SCREENFRAME_ROWS;
             kit_sources[source].before = 0;
         }
-        if (kit_sources[source].state == SCREENFRAME_ROWS) kit_sources[source].rows = page_kit_rows(kit->unit, 0, kit->count);
+        if (kit_sources[source].state == SCREENFRAME_ROWS) kit_sources[source].rows = kit_rows(kit, index);
     }
 }
 
