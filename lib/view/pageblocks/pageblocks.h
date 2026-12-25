@@ -140,7 +140,7 @@ typedef struct pageblocks_rules {
     const screenframe_letters *letters;
     int32_t base_offset_s;
     uint16_t address_count;
-    uint8_t reserved[2];
+    uint16_t viewer_classes;
 } pageblocks_rules;
 
 typedef struct pageblocks_asks {

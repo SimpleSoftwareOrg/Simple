@@ -105,6 +105,7 @@ typedef struct blockpage_page {
     core_str_t route;
     core_str_t person;
     core_str_t owners;
+    core_str_t closed;
     core_str_t empty;
     core_str_t stamp;
     blockpage_way back;

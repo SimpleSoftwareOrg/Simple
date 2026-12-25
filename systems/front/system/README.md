@@ -88,11 +88,13 @@ for each row, one short sentence. Both lie in one file a family, `front_needs_<f
   than its action. An argument without a row is refused.
 - `front_page_reads` and `front_page_arguments` name what only a page asks: a read that is no action, and arguments no action takes. Once a tool has
   one of them, a test is red until its entry is taken out here.
+- `front_needs.viewer` names what the login that only looks (`MAY_CALLER_VIEWER`) may read. It is closed for every action that is not in it, a new one too, and a changing
+  action stays closed also when it is named. A longer list is a decision of the owners.
 - A changed need is a decision of the owners: the pinned row changes in the same change, so that it is seen.
 
 | Test | What |
 |---|---|
-| `front_needs_test` | one need and one reason for each action, none twice, none for an unknown action, the pinned rows, the arguments |
+| `front_needs_test` | one need and one reason for each action, none twice, none for an unknown action, the pinned rows, the arguments, the one look of the viewer and all changing actions closed to it |
 | `club_needs_test` in `apps/club/app` | `writes` is the opposite of the tool's own read-only mark, and the arguments exist in the schema |
 
 ## Tests of the table

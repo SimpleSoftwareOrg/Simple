@@ -55,7 +55,8 @@ old page stays. The caller has done the reads and knows the person; the document
   caller: words and an address of at most 200 bytes that `http_url_opens` accepts: `https://` in small letters and then the
   host itself. A name before the host shows one place and opens another. Anything else makes the page false.
 - Everything a caller hands in is written as one JSON value: the surface to drop, screen, title and icon of a tab, words and actions.
-- `owners` may be empty: then the sentence for a closed area ends without names.
+- `owners` may be empty: then the sentence for a closed area ends without names. With `closed` the sentence is those words and the area, and no owner is named:
+  for a login that is no person.
 - **Names inside our sentences lose hidden signs**, such as one that turns the reading direction. Those of an emoji stay. Everything else a caller hands in
   is written as it is.
 - **One broken UTF-8 letter makes the whole page false**, in the person, a tab, a note or the surface to drop as well. So a caller cuts a

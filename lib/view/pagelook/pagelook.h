@@ -70,8 +70,9 @@ typedef struct pagelook_words {
     const char *one;
     const char *many;
     const char *const *also;
+    const char *const *only;
     uint32_t also_count;
-    uint8_t reserved[4];
+    uint32_t only_count;
 } pagelook_words;
 
 typedef struct pagelook_page {
@@ -79,6 +80,7 @@ typedef struct pagelook_page {
     core_str_t screen;
     core_str_t owners;
     core_str_t advice;
+    core_str_t closed;
     const screendoc_rules *rules;
     const pagelook_words *words;
     const screenframe_link *links;

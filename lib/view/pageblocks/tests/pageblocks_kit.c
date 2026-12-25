@@ -84,6 +84,11 @@ static void kit_note_ask(blocks_kit_read *read, const pageblocks_source *source)
     if (core_buf_init(&asked, read->asked, sizeof read->asked)) (void)json_write(&asked, source->arguments);
 }
 
+static bool kit_asked_by(const blocks_kit *kit, const pageblocks_ask *ask) {
+    if (kit->asking.person == NULL) return ask->asking->person == NULL && ask->asking->caller == MAY_CALLER_VIEWER;
+    return ask->asking->person != NULL && ask->asking->person->person == kit->person.person;
+}
+
 static pageblocks_state kit_answer(void *context, const pageblocks_ask *ask, const pageblocks_source *source, pageblocks_answer *answer) {
     blocks_kit *kit = context;
     uint32_t index = kit_read_index(source->look->read);
@@ -97,7 +102,7 @@ static pageblocks_state kit_answer(void *context, const pageblocks_ask *ask, con
     }
     answer->before = read->before;
     answer->gone = read->gone;
-    if (ask->asking->person->person != kit->person.person || source->rows != ROWS_PAGE_ROWS) return PAGEBLOCKS_FAILED;
+    if (!kit_asked_by(kit, ask) || source->rows != ROWS_PAGE_ROWS) return PAGEBLOCKS_FAILED;
     if (!rows_collect(&reply, answer->place, answer->capacity, &answer->bytes)) return PAGEBLOCKS_FAILED;
     if (read->torn) answer->bytes--;
     return read->state;
@@ -105,7 +110,7 @@ static pageblocks_state kit_answer(void *context, const pageblocks_ask *ask, con
 
 static bool kit_opened(void *context, const pageblocks_ask *ask, const pageblocks_source *source) {
     blocks_kit *kit = context;
-    if (ask->asking->person->person != kit->person.person || source->look->class != FACE_STORED || kit->reads[BLOCKS_CASE].calls > 0) return false;
+    if (!kit_asked_by(kit, ask) || source->look->class != FACE_STORED || kit->reads[BLOCKS_CASE].calls > 0) return false;
     kit->opened++;
     return kit->opens;
 }

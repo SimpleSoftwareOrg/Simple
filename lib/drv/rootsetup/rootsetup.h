@@ -47,6 +47,7 @@ enum {
     ROOT_READY_WITHIN_MS = 120000,
     ROOT_READY_AGAIN_MS = 10000,
     ROOT_PAGES_ORIGIN_BYTES = 256,
+    ROOT_PAGES_VIEWER_BYTES = 39,
     ROOT_LOCK_DEADLINE = 1,
     ROOT_MODE_ENFORCE = 1,
     ROOT_MODE_LOG = 2
@@ -174,6 +175,7 @@ typedef struct root_pages {
     core_str_t origin;
     core_str_t audience;
     core_str_t note;
+    core_str_t viewer;
     root_page_link links[ROOT_PAGE_LINKS];
     size_t link_count;
     uint16_t port;
@@ -185,6 +187,7 @@ typedef struct root_pages {
     char audience_bytes[EDGETOKEN_AUDIENCE_MAX];
     char link_bytes[ROOT_PAGE_LINKS][ROOT_PAGE_LINK_BYTES];
     char note_bytes[ROOT_PAGE_NOTE_BYTES];
+    char viewer_bytes[ROOT_PAGES_VIEWER_BYTES];
 } root_pages;
 
 struct root_memory;

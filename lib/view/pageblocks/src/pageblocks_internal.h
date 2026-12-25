@@ -15,6 +15,7 @@ pageblocks_time pageblocks_moment_take(pageblocks *look, bool planned);
 bool pageblocks_own_change(pageblocks *look);
 bool pageblocks_record(pageblocks *look, const pageblocks_source *source);
 
+bool pageblocks_viewing(const pageblocks *look);
 bool pageblocks_class_open(const pageblocks *look, uint32_t class);
 bool pageblocks_may(const pageblocks *look, const pageblocks_bound *bound, uint32_t place);
 

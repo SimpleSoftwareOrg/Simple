@@ -33,7 +33,7 @@ says so with `rows_rest`.
 | `PAGELOOK_READ` without rows | the `calm` sentence of the source |
 | `PAGELOOK_READ` without rows, but some were left out | could not be read just now |
 | `PAGELOOK_FAILED`, or an answer that is not whole | could not be read just now |
-| `PAGELOOK_DENIED` | no access to the `area`, and who can give it |
+| `PAGELOOK_DENIED` | no access to the `area`, and who can give it; with the page's `closed` those words and the `area` alone |
 
 One source never takes the rest of the page with it.
 
@@ -55,6 +55,8 @@ static const char *const nights_also[] = {"id", "helpers/id"};
 
 - A plain name is a column of the source's rows; `list/column` is a column of a list inside them. It leaves only when the document shows that list.
 - A name that is no column of the read is a mistake in the table: `PAGELOOK_BROKEN`, before anything is read.
+- `only` with `only_count`, when it is given, is a closed list: whatever the document shows and `also` names, no other column leaves. It takes the same names, and
+  a name that is no column opens nothing. For a login that may see less than the page shows; without `only` the two rules above are all.
 - **A button in rows needs `id`**, in its own row and in each row around it, or a press could reach the row beside it. The document cannot name it, so
   `also` must; without it the look is `PAGELOOK_BROKEN`, before anything is read.
 - Each table of words has a test of its own: a column that is not shown holds a marked value, and the mark is nowhere in what is sent.

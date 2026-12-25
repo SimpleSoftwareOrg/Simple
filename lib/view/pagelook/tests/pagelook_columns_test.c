@@ -43,6 +43,33 @@ static void t_only_the_columns_that_are_shown_leave(ctest_t *test) {
     CHECK(test, !look_kit_says("Winter Session") && !look_kit_says("helpers") && !look_kit_says("Fern"));
 }
 
+static look_kit *columns_only(uint32_t count) {
+    static const char *const also[] = {"note", "event"};
+    static const char *const only[] = {"title", "event", "no_such_column"};
+    look_kit *kit = columns_also(also, 2);
+    columns_words[KIT_NIGHTS].only = count > 0 ? only : NULL;
+    columns_words[KIT_NIGHTS].only_count = count;
+    return kit;
+}
+
+static void t_a_closed_list_keeps_every_other_column_back(ctest_t *test) {
+    look_kit *kit = columns_only(0);
+    CHECK(test, columns_run(kit) == PAGELOOK_DONE);
+    CHECK(test, look_kit_leaks() && look_kit_says("day_words\":\"Tonight, 22:00"));
+    kit = columns_only(3);
+    CHECK(test, columns_run(kit) == PAGELOOK_DONE);
+    CHECK(test, look_kit_says("Lantern Night") && look_kit_says("\"event\":"));
+    CHECK(test, !look_kit_leaks() && !look_kit_says("day_words\":\"Tonight, 22:00"));
+    CHECK(test, look_kit_says("Tomorrow, Sat 27 Dec"));
+}
+
+static void t_an_empty_closed_list_opens_no_column(ctest_t *test) {
+    look_kit *kit = columns_only(1);
+    columns_words[KIT_NIGHTS].only_count = 0;
+    CHECK(test, columns_run(kit) == PAGELOOK_DONE);
+    CHECK(test, !look_kit_leaks() && !look_kit_says("Lantern Night"));
+}
+
 static void t_a_failed_or_denied_source_tells_no_hidden_value(ctest_t *test) {
     static const pagelook_state states[] = {PAGELOOK_FAILED, PAGELOOK_DENIED};
     for (uint32_t index = 0; index < 2; index++) {
@@ -246,6 +273,8 @@ static void t_a_page_that_breaks_while_it_is_written_leaves_no_line(ctest_t *tes
 }
 
 CTEST_SUITE("pagelook_columns", {"only_the_columns_that_are_shown_leave", t_only_the_columns_that_are_shown_leave},
+            {"a_closed_list_keeps_every_other_column_back", t_a_closed_list_keeps_every_other_column_back},
+            {"an_empty_closed_list_opens_no_column", t_an_empty_closed_list_opens_no_column},
             {"a_failed_or_denied_source_tells_no_hidden_value", t_a_failed_or_denied_source_tells_no_hidden_value},
             {"a_torn_or_shortened_or_broken_look_tells_no_hidden_value", t_a_torn_or_shortened_or_broken_look_tells_no_hidden_value},
             {"two_sources_of_one_read_do_not_borrow_columns", t_two_sources_of_one_read_do_not_borrow_columns},

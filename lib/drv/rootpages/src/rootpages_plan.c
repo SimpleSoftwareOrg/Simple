@@ -23,12 +23,13 @@ static root_pages_lines root_pages_read(const root_memory *memory) {
                               .origin = root_pages_line(memory, "PAGE_ORIGIN"),
                               .audience = root_pages_line(memory, "PAGE_AUDIENCE"),
                               .links = root_pages_line(memory, "PAGE_LINKS"),
-                              .note = root_pages_line(memory, "PAGE_NOTE")};
+                              .note = root_pages_line(memory, "PAGE_NOTE"),
+                              .viewer = root_pages_line(memory, "PAGE_VIEWER_CLIENT_ID")};
 }
 
 static bool root_pages_any(const root_pages_lines *lines) {
     if (lines->port.ptr != NULL || lines->origin.ptr != NULL || lines->audience.ptr != NULL) return true;
-    return lines->links.ptr != NULL || lines->note.ptr != NULL;
+    return lines->links.ptr != NULL || lines->note.ptr != NULL || lines->viewer.ptr != NULL;
 }
 
 static void root_pages_beside(const root_memory *memory, root_pages_around *around) {
@@ -93,6 +94,17 @@ static void root_pages_note_take(const root_crew *crew, core_str_t note) {
     pages->note = (core_str_t){.ptr = pages->note_bytes, .len = note.len};
 }
 
+static void root_pages_viewer_take(const root_crew *crew, core_str_t viewer) {
+    root_pages *pages = &crew->memory->pages;
+    if (viewer.ptr == NULL) return;
+    if (!pages->page->viewers || !root_pages_viewer_sound(viewer, root_pages_line(crew->memory, "ACCESS_READER_CLIENT_ID"))) {
+        (void)root_fail(crew, "PAGE_VIEWER_CLIENT_ID is left out");
+        return;
+    }
+    memcpy(pages->viewer_bytes, viewer.ptr, viewer.len);
+    pages->viewer = (core_str_t){.ptr = pages->viewer_bytes, .len = viewer.len};
+}
+
 static void root_pages_keep_site(root_pages *pages, const root_pages_lines *lines) {
     memcpy(pages->origin_bytes, lines->origin.ptr, lines->origin.len);
     memcpy(pages->audience_bytes, lines->audience.ptr, lines->audience.len);
@@ -117,6 +129,7 @@ void root_pages_take(const root_crew *crew, const root_club_page *page) {
     root_pages_keep_site(&memory->pages, &lines);
     root_pages_links_take(crew, lines.links);
     root_pages_note_take(crew, lines.note);
+    root_pages_viewer_take(crew, lines.viewer);
     memory->pages.planned = true;
 }
 
