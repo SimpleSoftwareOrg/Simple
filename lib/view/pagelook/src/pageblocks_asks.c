@@ -11,18 +11,19 @@ static const face_source *asks_source(const pageblocks *look, uint32_t index) {
     return &pageblocks_bound_of(look, index / SCREENBLOCK_SOURCES)->part->drawn->sources[index % SCREENBLOCK_SOURCES];
 }
 
-static bool asks_number(core_str_t text, int64_t *number) {
+static bool asks_number(core_str_t text, int32_t *number) {
     uint64_t size = 0;
     bool minus = text.len > 0 && text.ptr[0] == '-';
     core_str_t digits = minus ? (core_str_t){.ptr = text.ptr + 1, .len = text.len - 1} : text;
     if (!core_parse_u64(digits, &size) || size > INT32_MAX) return false;
-    *number = minus ? -(int64_t)size : (int64_t)size;
+    *number = (int32_t)size;
+    if (minus) *number = -*number;
     return true;
 }
 
 static void asks_put(json_writer_t *writer, const face_look *look, const char *name, core_str_t value) {
     uint8_t kind = FACE_ARGUMENT_WORDS;
-    int64_t number = 0;
+    int32_t number = 0;
     for (uint32_t index = 0; index < look->argument_count; index++) {
         if (core_str_eq(core_str_from_cstr(look->arguments[index].name), core_str_from_cstr(name))) kind = look->arguments[index].kind;
     }
@@ -103,9 +104,9 @@ bool pageblocks_handed(const pageblocks *look, uint32_t index, uint8_t *state) {
 }
 
 static core_str_t asks_day(core_str_t digits, char text[ASKS_DAY_BYTES]) {
-    int64_t day = 0;
-    if (!asks_number(digits, &day) || day < INT32_MIN || day > INT32_MAX) return (core_str_t){0};
-    return (core_str_t){.ptr = text, .len = eutime_day_to_text((int32_t)day, text, ASKS_DAY_BYTES)};
+    int32_t day = 0;
+    if (!asks_number(digits, &day)) return (core_str_t){0};
+    return (core_str_t){.ptr = text, .len = eutime_day_to_text(day, text, ASKS_DAY_BYTES)};
 }
 
 static void asks_keep(pageblocks_slot *slot, uint32_t place, core_str_t value) {
