@@ -193,6 +193,17 @@ static void t_drawn_parts_are_counted_with_their_rows(ctest_t *test) {
     CHECK(test, blockpage_kit_build()->room.components < 100);
 }
 
+static uint32_t room_folds(uint32_t bytes) {
+    blockpage_kit *kit = room_with(2, 1, bytes);
+    return blockpage_kit_write(kit) ? kit->folds : ROOM_ROWS;
+}
+
+static void t_a_page_computes_5600_letters_and_not_one_more(ctest_t *test) {
+    const uint32_t beside = (uint32_t)strlen(", Friday");
+    CHECK_EQ_U64(test, room_folds(5600 - beside), 0);
+    CHECK_EQ_U64(test, room_folds(5601 - beside), 1);
+}
+
 static uint32_t room_turns(uint32_t count) {
     blockpage_kit *kit = blockpage_kit_begin(9);
     kit->count = count;
@@ -222,4 +233,5 @@ CTEST_SUITE("blockpage_room", {"a_text_over_the_limit_of_the_renderer_stays_in_i
             {"the_first_block_folds_last", t_the_first_block_folds_last},
             {"large_documents_fold_from_the_end", t_large_documents_fold_from_the_end},
             {"drawn_parts_are_counted_with_their_rows", t_drawn_parts_are_counted_with_their_rows},
+            {"a_page_computes_5600_letters_and_not_one_more", t_a_page_computes_5600_letters_and_not_one_more},
             {"a_page_that_is_full_to_the_last_value_stands", t_a_page_that_is_full_to_the_last_value_stands})

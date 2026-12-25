@@ -119,6 +119,53 @@ static void t_a_body_too_heavy_leaves_the_page(ctest_t *test) {
     body_sentence(test, kit, "This is too long to be shown here now.");
 }
 
+typedef enum { BODY_NO_PAGE = 0, BODY_STANDS, BODY_LEFT_OUT } body_end;
+
+static body_end body_ended(const char *parts, const char *data) {
+    if (!blockpage_kit_finish(body_page(), parts, data, false)) return BODY_NO_PAGE;
+    return blockpage_kit_build()->has_body ? BODY_STANDS : BODY_LEFT_OUT;
+}
+
+static body_end body_of_values(uint32_t count) {
+    static char data[8192];
+    core_buf_t out;
+    core_buf_init(&out, data, sizeof data);
+    core_buf_put_str(&out, core_str_from_cstr("{\"asked\":{\"rows\":[1"));
+    for (uint32_t index = 1; index < count; index++) core_buf_put_str(&out, core_str_from_cstr(",1"));
+    core_buf_put_str(&out, core_str_from_cstr("]}}"));
+    return body_ended(body_with(""), core_buf_cstr(&out));
+}
+
+static body_end body_of_parts(uint32_t count) {
+    static char parts[32768];
+    core_buf_t out;
+    core_buf_init(&out, parts, sizeof parts);
+    core_buf_put_str(&out, core_str_from_cstr("[{\"id\":\"c_body\",\"component\":\"Column\",\"children\":[]}"));
+    for (uint32_t index = 1; index < count; index++) {
+        core_buf_put_str(&out, core_str_from_cstr(",{\"id\":\"c_"));
+        core_buf_put_u64(&out, index);
+        core_buf_put_str(&out, core_str_from_cstr("\",\"component\":\"Divider\"}"));
+    }
+    core_buf_put_char(&out, ']');
+    return body_ended(core_buf_cstr(&out), "{}");
+}
+
+static void t_a_page_has_a_thousand_values_and_not_one_more(ctest_t *test) {
+    CHECK(test, body_of_values(1) == BODY_STANDS);
+    uint32_t most = 1001 - (uint32_t)blockpage_kit_build()->room.values;
+    CHECK(test, body_of_values(most) == BODY_STANDS);
+    CHECK_EQ_U64(test, blockpage_kit_build()->room.values, 1000);
+    CHECK(test, body_of_values(most + 1) == BODY_LEFT_OUT);
+}
+
+static void t_a_page_draws_380_parts_and_not_one_more(ctest_t *test) {
+    CHECK(test, body_of_parts(1) == BODY_STANDS);
+    uint32_t most = 381 - (uint32_t)blockpage_kit_build()->room.components;
+    CHECK(test, body_of_parts(most) == BODY_STANDS);
+    CHECK_EQ_U64(test, blockpage_kit_build()->room.components, 380);
+    CHECK(test, body_of_parts(most + 1) == BODY_LEFT_OUT);
+}
+
 static void t_a_body_that_is_not_sound_leaves_the_page(ctest_t *test) {
     blockpage_kit *kit = body_page();
     CHECK(test, !blockpage_kit_finish(kit, "no parts", "{}", false));
@@ -144,5 +191,7 @@ CTEST_SUITE("blockpage_body", {"a_finished_body_stands_without_a_menu", t_a_fini
             {"a_body_writes_only_under_its_own_names", t_a_body_writes_only_under_its_own_names},
             {"a_body_with_a_text_too_long_leaves_the_page", t_a_body_with_a_text_too_long_leaves_the_page},
             {"a_body_too_heavy_leaves_the_page", t_a_body_too_heavy_leaves_the_page},
+            {"a_page_has_a_thousand_values_and_not_one_more", t_a_page_has_a_thousand_values_and_not_one_more},
+            {"a_page_draws_380_parts_and_not_one_more", t_a_page_draws_380_parts_and_not_one_more},
             {"a_body_that_is_not_sound_leaves_the_page", t_a_body_that_is_not_sound_leaves_the_page},
             {"a_page_has_blocks_or_a_body_never_both", t_a_page_has_blocks_or_a_body_never_both})
