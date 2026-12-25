@@ -231,7 +231,7 @@ static void t_a_block_has_the_room_beside_the_menu(ctest_t *test) {
         uint32_t wide;
         uint32_t room;
     } rooms[] = {{4, 390, 360}, {4, 599, 560}, {4, 600, 320}, {4, 856, 600}, {4, 855, 560},
-                 {4, 9999, 9720}, {1, 600, 600}, {0, 639, 600}, {4, 200, 200}, {4, 0, 200}};
+                 {4, 975, 680}, {4, 976, 720}, {4, 9999, 720}, {1, 600, 600}, {1, 721, 720}, {0, 639, 600}, {4, 200, 200}, {4, 0, 200}};
     for (uint32_t index = 0; index < sizeof rooms / sizeof rooms[0]; index++) {
         const blockpage_kit *kit = menu_page(rooms[index].entries, rooms[index].wide);
         CHECK_EQ_U64(test, blockpage_room(&kit->page), rooms[index].room);

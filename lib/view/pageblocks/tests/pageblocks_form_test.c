@@ -71,20 +71,30 @@ static bool form_quiet(void) {
     return !blocks_kit_says("Fee") && !blocks_kit_says("fee") && !blocks_kit_says("access");
 }
 
+static bool form_says_all(const char *const *words, size_t count) {
+    for (size_t index = 0; index < count; index++) {
+        if (!blocks_kit_says(words[index])) return false;
+    }
+    return blocks_kit_sound();
+}
+
 static void t_a_list_with_links_is_drawn(ctest_t *test) {
-    static const char button[] = "{\"id\":\"b1__row\",\"component\":\"Button\"";
+    static const char *const words[] = {"{\"id\":\"b1__row\",\"component\":\"Button\"", "\"to\":{\"@path\":\"open\"}", "arrowForward",
+                                        "\"Fee\"", "\"fee\":", "\"Lantern Book\""};
     blocks_kit *kit = form_page(900);
     blocks_kit_give(kit, BLOCKS_MONEY);
     CHECK_EQ_U64(test, blocks_kit_run(kit), PAGEBLOCKS_DONE);
-    CHECK(test, blocks_kit_sound() && blocks_kit_says(button) && blocks_kit_says("\"to\":{\"@path\":\"open\"}") && blocks_kit_says("arrowForward"));
+    CHECK(test, form_says_all(words, sizeof words / sizeof words[0]));
     CHECK_EQ_U64(test, blocks_kit_count("\"open\":\"/night/2025-12-31\""), 2);
-    CHECK(test, blocks_kit_says("\"Fee\"") && blocks_kit_says("\"fee\":") && blocks_kit_says("\"Lantern Book\""));
     CHECK_EQ_U64(test, kit->led, 1);
-    kit = form_page(900);
+}
+
+static void t_a_list_that_leads_to_a_closed_page_is_words(ctest_t *test) {
+    blocks_kit *kit = form_page(900);
     kit->closed = "/night/{night}";
     CHECK_EQ_U64(test, blocks_kit_run(kit), PAGEBLOCKS_DONE);
-    CHECK(test, blocks_kit_sound() && blocks_kit_says("\"Lantern Book\"") && !blocks_kit_says(button) && !blocks_kit_says("arrowForward"));
-    CHECK(test, !blocks_kit_says("/night/") && form_quiet());
+    CHECK(test, blocks_kit_sound() && blocks_kit_says("\"Lantern Book\"") && !blocks_kit_says("arrowForward"));
+    CHECK(test, blocks_kit_says("{\"id\":\"b1__row\",\"component\":\"Column\"") && !blocks_kit_says("/night/") && form_quiet());
     CHECK_EQ_U64(test, kit->led, 1);
 }
 
@@ -106,7 +116,8 @@ static void t_a_document_is_asked_for_once_with_the_room(ctest_t *test) {
         uint32_t room;
         bool labels;
         uint8_t reserved[3];
-    } rooms[FORM_CASES] = {{.wide = 390, .room = 360}, {.wide = 599, .room = 560}, {.wide = 600, .room = 600, .labels = true}, {.wide = 1280, .room = 1280, .labels = true}};
+    } rooms[FORM_CASES] = {{.wide = 390, .room = 360}, {.wide = 599, .room = 560}, {.wide = 600, .room = 600, .labels = true},
+                             {.wide = 1280, .room = 720, .labels = true}};
     for (uint32_t index = 0; index < FORM_CASES; index++) {
         blocks_kit *kit = form_page(rooms[index].wide);
         CHECK_EQ_U64(test, blocks_kit_run(kit), PAGEBLOCKS_DONE);
@@ -197,6 +208,7 @@ static void t_a_document_has_4096_bytes_at_most(ctest_t *test) {
 }
 
 CTEST_SUITE("pageblocks_form", {"a_list_with_links_is_drawn", t_a_list_with_links_is_drawn},
+            {"a_list_that_leads_to_a_closed_page_is_words", t_a_list_that_leads_to_a_closed_page_is_words},
             {"a_class_left_out_leaves_no_trace", t_a_class_left_out_leaves_no_trace},
             {"a_document_is_asked_for_once_with_the_room", t_a_document_is_asked_for_once_with_the_room},
             {"two_blocks_of_one_part_have_a_form_each", t_two_blocks_of_one_part_have_a_form_each},

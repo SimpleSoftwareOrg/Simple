@@ -355,7 +355,7 @@ function heard(source, message) {
   if (message.type === "streamed") streamed(message);
   if (message.type === "error") (message.lost ? lost : cannot)();
   if (message.type === "action") message.json.split("\n").filter(Boolean).forEach((line) => acted(JSON.parse(line)));
-  if (message.type === "package" && message.reason) {
+  if (message.type === "package" && message.loaded === false) {
     trouble("package");
     say("left", LEFT, "Load again", reload);
   }

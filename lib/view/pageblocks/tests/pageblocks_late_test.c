@@ -110,18 +110,19 @@ static bool late_whole(void) {
            !blocks_kit_says("This page changed") && !blocks_kit_says("could not be read");
 }
 
-static void t_a_store_that_never_rests_gives_the_page(ctest_t *test) {
+static void late_busy(ctest_t *test, bool restarts, uint64_t least_ms, uint64_t below_ms) {
     blocks_kit *kit = late_page();
+    late_all.restarts = restarts;
     CHECK(test, blocks_kit_start(kit));
     CHECK_EQ_U64(test, late_run(kit, LATE_EVERY_MS, UINT64_MAX), PAGEBLOCKS_DONE);
-    CHECK(test, late_whole() && late_all.plans == 3 && late_all.count == 1);
-    CHECK(test, kit->now_ms >= LATE_SLOW_MS && kit->now_ms < LATE_SLOW_MS + LATE_EVERY_MS / 2);
-    kit = late_page();
-    late_all.restarts = true;
-    CHECK(test, blocks_kit_start(kit));
-    CHECK_EQ_U64(test, late_run(kit, LATE_EVERY_MS, UINT64_MAX), PAGEBLOCKS_DONE);
-    CHECK(test, late_whole() && late_all.plans == 3 && late_all.count == 3);
-    CHECK(test, kit->now_ms >= 2 * LATE_EVERY_MS + LATE_SLOW_MS && kit->now_ms < 3 * LATE_EVERY_MS + LATE_SLOW_MS);
+    CHECK_EQ_U64(test, late_all.plans, 3);
+    CHECK_EQ_U64(test, late_all.count, restarts ? 3 : 1);
+    CHECK(test, late_whole() && kit->now_ms >= least_ms && kit->now_ms < below_ms);
+}
+
+static void t_a_store_that_never_rests_gives_the_page(ctest_t *test) {
+    late_busy(test, false, LATE_SLOW_MS, LATE_SLOW_MS + LATE_EVERY_MS / 2);
+    late_busy(test, true, 2 * LATE_EVERY_MS + LATE_SLOW_MS, 3 * LATE_EVERY_MS + LATE_SLOW_MS);
 }
 
 static void t_a_change_at_every_step_gives_the_page(ctest_t *test) {

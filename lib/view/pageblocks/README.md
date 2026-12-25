@@ -86,8 +86,8 @@ program starts: the plan gives `part` instead of `bound`, and `document(context,
 
 - It is asked **once for each such block in a look**, in the first step, after the classes are decided and before the rights of its reads. The answer is
   copied into the look and bound there, so one look never mixes two forms. When the page begins anew it is asked again.
-- `form` has the part, the key of the block, `classes_left_out` and `room`: what is left of the window beside the menu, rounded down to 40 pixels, at
-  least 200 (`blockpage_room`). So a window a little wider does not change the page.
+- `form` has the part, the key of the block, `classes_left_out` and `room`: what is left of the window beside the menu, at most the 720 of one column,
+  rounded down to 40, at least 200 (`blockpage_room`). So a window a little wider does not change the page.
 - No answer, more than 4,096 bytes, a zero byte, a document that does not bind, or one that shows a column of a closed class: could not be read, and
   nothing is asked. The document of `part` is not looked at; everything else in it is a table of the program and stays where it is.
 
