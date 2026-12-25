@@ -36,7 +36,7 @@ static const evtest_need_config need_config = {.need = bench_need, .context = &s
                                                .cross_kinds = cross_kinds,
                                                .cross_count = sizeof cross_kinds / sizeof cross_kinds[0]};
 
-static const ev_entry *const foreign_entries[] = {&calendar_event_set_entry, &calendar_event_series_set_entry};
+static const ev_entry *const foreign_entries[] = {&calendar_event_set_entry, &calendar_event_series_set_entry, &calendar_event_removed_entry};
 
 static const ev_catalog foreign = {.name = "venue.foreign", .scope = EV_SCOPE_FOREIGN, .entries = foreign_entries,
                                    .entry_count = sizeof foreign_entries / sizeof foreign_entries[0]};

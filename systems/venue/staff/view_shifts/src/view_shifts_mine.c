@@ -118,9 +118,14 @@ static void view_shifts_data_time(rows *builder, const shifts_shift *shift) {
     view_shifts_data(builder, VIEW_SHIFTS_KEY_TIME_WORDS, &words);
 }
 
+static bool view_shifts_lost_night(const view_shifts_subject *subject, const shifts_event *event) {
+    return subject->names_lost && event->state == SHIFTS_STATE_ORPHAN && event->start_utc > 0;
+}
+
 static void view_shifts_data_when(rows *builder, const view_shifts_subject *subject, const shifts_person_shift *item) {
     if (item->event.state == SHIFTS_STATE_ORPHAN) {
-        rows_text_data(builder, VIEW_SHIFTS_KEY_DAY_WORDS, core_str_from_cstr("(no date)"));
+        if (view_shifts_lost_night(subject, &item->event)) view_shifts_data_day(builder, subject, item);
+        else rows_text_data(builder, VIEW_SHIFTS_KEY_DAY_WORDS, core_str_from_cstr("(no date)"));
         rows_text_data(builder, VIEW_SHIFTS_KEY_TIME_WORDS, core_str_from_cstr("no times"));
         return;
     }
@@ -157,15 +162,17 @@ static void view_shifts_data_identity(rows *builder, const shifts_person_shift *
 }
 
 static void view_shifts_data_minutes(rows *builder, uint8_t key, int64_t utc) {
-    int64_t local = utc + eutime_offset_s(utc, VENUE_CALENDAR_UTC_OFFSET_S);
+    int64_t local = utc % MINE_DAY_SECONDS + eutime_offset_s(utc, VENUE_CALENDAR_UTC_OFFSET_S);
     int64_t second = (local % MINE_DAY_SECONDS + MINE_DAY_SECONDS) % MINE_DAY_SECONDS;
     rows_unsigned_data(builder, key, (uint64_t)second / MINE_MINUTE_SECONDS);
 }
 
-static void view_shifts_data_clocks(rows *builder, const shifts_person_shift *item) {
+static void view_shifts_data_clocks(rows *builder, const view_shifts_subject *subject, const shifts_person_shift *item) {
     int32_t night = view_shifts_night_of(&item->event);
-    if (item->event.state == SHIFTS_STATE_ORPHAN) return;
+    bool lost = item->event.state == SHIFTS_STATE_ORPHAN;
+    if (lost && !view_shifts_lost_night(subject, &item->event)) return;
     rows_unsigned_data(builder, VIEW_SHIFTS_KEY_NIGHT, night < 0 ? 0u : (uint64_t)night);
+    if (lost) return;
     view_shifts_data_minutes(builder, VIEW_SHIFTS_KEY_START, item->shift.start_utc);
     view_shifts_data_minutes(builder, VIEW_SHIFTS_KEY_END, item->shift.end_utc);
 }
@@ -290,7 +297,7 @@ static void view_shifts_put_mine_row(rows *builder, const view_shifts_subject *s
     view_shifts_data_when(builder, subject, item);
     view_shifts_data_position(builder, subject, item->shift.position);
     view_shifts_data_identity(builder, item);
-    view_shifts_data_clocks(builder, item);
+    view_shifts_data_clocks(builder, subject, item);
     rows_text_data(builder, VIEW_SHIFTS_KEY_STATE, core_str_from_cstr(state));
     if (overlaps != NULL) rows_unsigned_data(builder, VIEW_SHIFTS_KEY_OVERLAP, other != NULL ? 1u : 0u);
     view_shifts_data_link(builder, &item->event);
@@ -325,6 +332,15 @@ static void view_shifts_fill_mine_rows(rows *builder, const void *asked_rows) {
     rows_rest(builder, VIEW_SHIFTS_SHAPE_MINE, total - shown);
 }
 
+static void view_shifts_name_lost(view_shifts_subject *subject, const view_shifts_mine_read *read) {
+    int32_t shown = words_shown_day(read->now_utc, VENUE_CALENDAR_UTC_OFFSET_S);
+    bool upcoming = read->from_night == 0 && read->to_night == 0;
+    bool from_tonight = upcoming || read->earlier != VIEW_SHIFTS_EARLIER_NONE || read->from_night < shown;
+    subject->names_lost = read->names_lost;
+    subject->lost_from = from_tonight ? shown : read->from_night;
+    subject->lost_to = upcoming ? INT32_MAX : read->to_night;
+}
+
 static bool view_shifts_nights_sound(int32_t from_night, int32_t to_night) {
     if (from_night < 0 || from_night > to_night || to_night > VIEW_SHIFTS_NIGHT_MAX) return false;
     return to_night - from_night < VIEW_SHIFTS_MINE_NIGHTS;
@@ -342,6 +358,7 @@ bool view_shifts_mine_collect(const view_shifts_mine_read *read, unsigned char *
     view_shifts_subject subject = {.roster = read->roster, .calendar = read->calendar, .people = read->people,
                                    .scratch = read->scratch, .now_utc = read->now_utc,
                                    .tells_running = read->earlier != VIEW_SHIFTS_EARLIER_NONE};
+    view_shifts_name_lost(&subject, read);
     view_shifts_mine_asked asked = {.subject = &subject, .rows = read->rows, .overlaps = read->overlaps,
                                     .nights = {.person = read->person, .from_night = read->from_night, .to_night = read->to_night,
                                                .earlier = read->earlier}};

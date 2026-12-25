@@ -115,8 +115,28 @@ void face_day_stage_nights(uint32_t count) {
     }
 }
 
+static void stage_fold(const ev_entry *entry, const void *payload, uint32_t bytes) {
+    const ev_selector *roster = &shifts_module.selectors[0];
+    const ev_head head = {.len = bytes, .seq = 1, .time_us = INT64_MIN};
+    for (uint16_t index = 0; index < roster->fold_count; index++) {
+        if (roster->folds[index].entry == entry) roster->folds[index].fold(&stage_one.roster, &head, payload);
+    }
+}
+
 void face_day_stage_remove(uint32_t event) {
+    const calendar_event_set core = stage_one.calendar.events[event].core;
+    calendar_drop_event removed;
+    memcpy(removed.event_id, core.event_id, sizeof removed.event_id);
+    stage_fold(&calendar_event_set_entry, &core, sizeof core);
+    stage_fold(&calendar_event_removed_entry, &removed, sizeof removed);
     memset(&stage_one.calendar.events[event], 0, sizeof stage_one.calendar.events[event]);
+}
+
+void face_day_stage_forget_night(uint32_t event) {
+    for (uint32_t index = 0; index < SHIFTS_TIMES_CAP; index++) {
+        shifts_time *held = &stage_one.roster.time[index];
+        if (memcmp(held->identity, stage_one.roster.event[event].identity, sizeof held->identity) == 0) *held = (shifts_time){0};
+    }
 }
 
 void face_day_stage_start(uint32_t event) {

@@ -41,7 +41,8 @@ static const ev_handler *sink_row;
 static uint16_t emit_counts[EV_MAX_EMITS];
 
 static const ev_bind shifts_binds[] = {{SHIFTS_BIND_EVENT_SET, CALENDAR_EVENT_SET},
-                                       {SHIFTS_BIND_EVENT_SERIES_SET, CALENDAR_EVENT_SERIES_SET}};
+                                       {SHIFTS_BIND_EVENT_SERIES_SET, CALENDAR_EVENT_SERIES_SET},
+                                       {SHIFTS_BIND_EVENT_REMOVED, CALENDAR_EVENT_REMOVED}};
 
 static const ev_bind watch_binds[] = {{LABOURWATCH_BIND_EVENT_SET, CALENDAR_EVENT_SET},
                                       {LABOURWATCH_BIND_EVENT_REMOVED, CALENDAR_EVENT_REMOVED},

@@ -12,8 +12,8 @@ event has started. It replaces `systems/club/staff/shifts` except the row and no
 | module name | `staff.shifts`; descriptor `shifts_module` (`src/shifts_glue.c`) |
 | handles | `staff.shifts_put_position`, `staff.shifts_put_defaults`, `clock.tick`, `rt.started`, `staff.answered_shifts`, and through two slots the calendar's `calendar.event_set` and `calendar.event_series_set` (bound by the venue system, ruling BM1) |
 | emits | `staff.shifts_position_set`, `staff.shifts_defaults_set`, `staff.shifts_rejected`, `staff.answered_shifts`, `staff.shifts_event_frozen` (at most 2 a tick), `staff.clock.wake` (at most 1 a handler call) |
-| folds | the seven facts of its own and of `assign`: `position_set`, `defaults_set`, `row_set`, `row_dropped`, `note_set`, `event_frozen`, `rejected`; and `rt.started`, `clock.tick`, `clock.wake` into `wake_s` |
-| selector | `staff.roster`, one part `shifts_roster` (252,952 bytes; `wake_s` takes the old reserved word), state `shifts_state` |
+| folds | the seven facts of its own and of `assign`: `position_set`, `defaults_set`, `row_set`, `row_dropped`, `note_set`, `event_frozen`, `rejected`; `rt.started`, `clock.tick`, `clock.wake` into `wake_s`; and through two slots the calendar's `calendar.event_set` and `calendar.event_removed` into the times of its events |
+| selector | `staff.roster`, one part `shifts_roster` (273,432 bytes; `wake_s` takes the old reserved word), state `shifts_state` |
 | reads | `staff.roster` and the system-scope `venue.calendar` |
 
 The module is pure: no writable data, no I/O, no allocation, no recursion, and no call into another module but the
@@ -23,7 +23,7 @@ selector functions of `venue.calendar`. It holds no conversation of its own over
 ## The roster
 
 32 positions, 64 series with a set of default shifts (12 lines and 12 shifts each), 704 event entries (16 rows and 16
-shown shifts each), 512 notes (52 bytes), five counts (`n_events`, `n_series`, `n_notes`, `n_rejected`,
+shown shifts each), 512 notes (52 bytes), the times of 512 events, five counts (`n_events`, `n_series`, `n_notes`, `n_rejected`,
 `n_unapplied`). The old slice had a staging area of 96 bytes; a set is now one fact with its lines as the tail
 (D10), so the staging and `defaults_staged` are gone.
 
@@ -48,6 +48,21 @@ floor. A fact the fold cannot apply counts in `n_unapplied`. Applying a state fa
 | `note_set` | the note of that key is set; 0 bytes or a text that begins with a NUL clears it | position 0; more than 52 bytes or than the tail; no free note |
 | `event_frozen` | the entry takes the shown shifts of the event with times and pay fixed (state `FROZEN`), sorted by position then slot; an entry already frozen is left alone | no free entry |
 | `rejected` | `n_rejected` up | never |
+
+### The times of the events (`src/shifts_fold_times.c`)
+
+`event_removed` carries only the id, so the roster keeps start and end of the calendar's events beside its entries, as a cache for one question:
+on which night was an event that is gone? Nothing but `shifts_last_times` reads it: no freeze, no wake, no pay, no view of a shift. No handler
+follows the two kinds, nothing is emitted, and a record that cannot be used is counted nowhere.
+
+| Fact | Effect |
+|---|---|
+| `event_set` | the event takes a place with its start and end. Times that make no sense (a start at or before 0, an end before the start or after the year 9999) free its place |
+| `event_removed` | the place stays when an open entry holds shifts of the event, else it is free. It is also free when the last row of that entry goes |
+
+All 512 places are only taken when as many events are not over yet or not needed away. Then the event that ended first goes, by the time of the record
+that needs the place, never by the clock of the machine: first one without shifts, then one with shifts, whose entry is marked `night_over`. An
+event that is over itself gets no place in a full table, and when nothing is over the new one gets none: its night is then not known, its shifts stay.
 
 ## Requests
 
@@ -116,6 +131,7 @@ a NULL output gives nothing. Lists keep the first `cap` entries in order and ret
 | `shifts_event_of` | `shifts_event` | planned, started or orphan, with times and the calendar entry |
 | `shifts_events_between` | `shifts_events_between` | events by start then id; at most 64 calendar events considered, in windows of 48 |
 | `shifts_orphans`, `shifts_of_person` | `shifts_orphans`, `shifts_of_person` | orphans; the shifts of a person that overlap a span, of all events or only of those that begin in a second span (`event_from_utc`, `event_to_utc`; both 0: all) |
+| `shifts_last_times` | (new) | the last known start and end of an event, also of one that was removed: `SHIFTS_NIGHT_KNOWN`; `SHIFTS_NIGHT_OVER` without times when it gave its place away after its end; else `SHIFTS_NIGHT_UNKNOWN` |
 | `shifts_view` | `shifts_view` | the shifts of an event by position then slot, rows first, at most 16 |
 | `shifts_note_of`, `shifts_store_full` | `shifts_note`, `shifts_store_full` | a note; whether the 704 entries are taken |
 | `shifts_scope_for`, `shifts_find_shift`, `shifts_count_shifts`, `shifts_other_holder`, `shifts_top_slot`, `shifts_takes_work`, `shifts_room_problem`, `shifts_row_for`, `shifts_row_index`, `shifts_note_has_room`, `shifts_text_ok` | the helpers of `shifts_command.h` and `shifts_text.c` | what the row and note handlers of `assign` need to decide as the old reactor did |
@@ -142,7 +158,7 @@ A calendar entry is *known* when it has a core (a brand). Five-argument signatur
 | `shifts.h` | types, limits, the descriptor and the selectors |
 | `src/shifts_glue.h`, `src/shifts_glue.c` | the glue of runtime 5.2 and the internal declarations |
 | `src/shifts_find.c`, `shifts_text.c` | lookups, text and number rules |
-| `src/shifts_fold.c`, `shifts_fold_rows.c`, `shifts_fold_series.c`, `shifts_fold_freeze.c` | the folds |
+| `src/shifts_fold.c`, `shifts_fold_rows.c`, `shifts_fold_series.c`, `shifts_fold_freeze.c`, `shifts_fold_times.c` | the folds |
 | `src/shifts_walk.c`, `shifts_view.c`, `shifts_range.c`, `shifts_scan.c`, `shifts_select.c`, `shifts_help.c` | the selectors |
 | `src/shifts_position.c`, `shifts_defaults.c`, `shifts_answer.c`, `shifts_freeze.c` | the handlers |
 | `src/shifts_wake.c` | the need, the probe and the handlers that only post a wake |
