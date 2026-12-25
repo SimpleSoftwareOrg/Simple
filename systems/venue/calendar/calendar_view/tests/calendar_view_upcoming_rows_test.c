@@ -396,16 +396,18 @@ static void t_behind_the_last_row_stands_nothing(ctest_t *test) {
 }
 
 static void t_a_question_that_is_not_whole_finds_no_row(ctest_t *test) {
+    core_str_t second = core_str_from_cstr("e1000000-0000-0000-0000-000000000002");
     calendar_view_upcoming_read read;
     uint32_t before = 99;
-    CHECK(test, nights());
+    CHECK(test, upcoming_three());
     read = upcoming_later(0);
-    CHECK(test, !calendar_view_upcoming_before(NULL, (core_str_t){0}, &before) && before == 0);
-    CHECK(test, !calendar_view_upcoming_before(&read, (core_str_t){0}, NULL));
+    CHECK(test, calendar_view_upcoming_before(&read, second, &before) && before == 1);
+    CHECK(test, !calendar_view_upcoming_before(&read, second, NULL));
+    CHECK(test, !calendar_view_upcoming_before(NULL, second, &before) && before == 0);
     read.days = 3;
-    CHECK(test, !calendar_view_upcoming_before(&read, core_str_from_cstr("e1000000-0000-0000-0000-000000000001"), &before));
+    CHECK(test, !calendar_view_upcoming_before(&read, second, &before));
     read = (calendar_view_upcoming_read){.calendar = vb_staged(), .rows = PAGE_ROWS};
-    CHECK(test, !calendar_view_upcoming_before(&read, core_str_from_cstr("e1000000-0000-0000-0000-000000000001"), &before));
+    CHECK(test, !calendar_view_upcoming_before(&read, second, &before));
 }
 
 static int64_t upcoming_nanos(void) {
