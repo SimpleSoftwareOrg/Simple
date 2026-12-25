@@ -16,10 +16,11 @@
 # commit by then, that commit's run deploys instead. 9, and any other ssh failure (the deploy may have started), is followed by
 # `status` until the VM's last result changes; it is never sent again. 4 opens or updates an issue `deploy:blocked`, 2/3/5/6, no result
 # and unreachable `deploy:failed`, 7 `deploy:urgent`. A deploy that ends deployed closes every open `deploy:failed` issue with a
-# comment naming it (close_failed, deploy-result.sh).
+# comment naming it (close_failed, deploy-result.sh). Deployed with page=off or page=open is 10 here: red, no issue closed, `deploy:failed`
+# opened or updated; with page=unchecked it is deployed, with a warning on the run and in the summary.
 # A commit older than main's head (a later push deploys that) or than the live one is not deployed. The job log of a public
-# repository is public: only the VM's own lines are printed (the VM composes them from checked numbers and fixed words) and the host
-# is masked.
+# repository is public: only the VM's own lines are printed (the VM composes them from checked numbers and fixed words), through
+# `public` (deploy-result.sh), which takes out how a page is wrong, and the host is masked.
 set -euo pipefail
 dir="$1" commit="$2"
 : "${DEPLOY_KEY:?}" "${DEPLOY_KNOWN_HOSTS:?}" "${DEPLOY_HOST:?}" "${DEPLOY_PORT:?}" "${DEPLOY_USER:?}"
@@ -110,11 +111,17 @@ blocked_why() {
 }
 
 report() {
-  local code="$1" line="$2"
+  local code="$1" line note
+  note="$(page_note "$2")"
+  line="$(public <<< "$2")"
   case "$code" in
     0) close_failed "$repo" "$line" "$run_url"; say_summary "$line" "${3:-}"; exit 0 ;;
     4) issue deploy:blocked "Deploy blocked: $(blocked_why "$line") (production untouched)" "$line" ;;
     unreachable) issue deploy:failed "deploy: VM unreachable" "$line" ;;
+    10) echo "::error title=deploy::$note"
+      issue deploy:failed "${note^}" "$line"
+      say_summary "$line" "$note"
+      exit 1 ;;
     7) issue deploy:urgent "URGENT: deploy rolled back and the old clubd is not healthy: a person must look now" "$line" ;;
     *) issue deploy:failed "Deploy failed (exit $code)" "$line" ;;
   esac
@@ -177,7 +184,7 @@ rc=0
 status "$work/before" || rc=$?
 [ "$rc" != 254 ] || fail "the VM is not reachable (status, ${#reach_waits[@]} retries over $reach_total s)" unreachable unreachable
 [ "$rc" = 0 ] || fail "status before the deploy failed (exit $rc)" 3 status_failed
-cat "$work/before"
+public < "$work/before"
 last_before="$(sed -n 's/^last: //p' "$work/before")"
 live_commit="$(sed -n 's/^result=status .* commit=\([0-9a-f]\{40\}\) .*/\1/p' "$work/before")"
 if [ -n "$live_commit" ] && [ "$live_commit" != "$commit" ] &&
@@ -195,7 +202,7 @@ wait_result() {
     status "$work/poll" || continue
     last="$(sed -n 's/^last: //p' "$work/poll")"
     if [ -n "$last" ] && [ "$last" != "$last_before" ] && [[ "$last" == *" sha=$sha "* ]]; then
-      cat "$work/poll" >&2
+      public < "$work/poll" >&2
       printf '%s\n' "$last"
       return 0
     fi
@@ -209,7 +216,7 @@ connects=0
 while :; do
   rc=0
   { cat "$dir/clubd.sigstore.json" "$dir/clubd"; } | ssh_vm "deploy $sha $commit $bytes" > "$work/out" 2> "$work/err" || rc=$?
-  cat "$work/out"
+  public < "$work/out"
   line="$(grep '^result=' "$work/out" | tail -n 1 || true)"
   if [ "$rc" = 255 ] && not_connected "$work/err"; then
     tail -n 3 "$work/err" >&2
@@ -226,19 +233,21 @@ while :; do
     echo "deploy: no result (exit $rc); the deploy goes on on the VM, following status"
     line="$(wait_result)" || fail "no result within $poll_seconds s" 9 no_result
     rc="$(result_code "$line")"
-    echo "$line"
+    public <<< "$line"
   fi
   [ "$rc" = 8 ] && [ $((SECONDS - start + delay)) -le "$retry_seconds" ] || break
   echo "deploy: the VM is busy or not reachable; again in $delay s"
   sleep "$delay"
   delay=$((delay * 2 > 240 ? 240 : delay * 2))
 done
-if [ "$rc" = 0 ] && [ "$(result_code "$line")" != 0 ]; then
+if [ "$rc" = 0 ] && [ "$(result_code "$line")" = 10 ]; then
+  rc=10
+elif [ "$rc" = 0 ] && [ "$(result_code "$line")" != 0 ]; then
   echo "deploy: the VM answered 0 with a result line this job does not read as deployed: counted as a failure"
   rc=9
 fi
 if [ "$rc" = 0 ]; then
-  status "$work/after" && cat "$work/after"
+  status "$work/after" && public < "$work/after"
   note=""
   merged="$(date -u -d "${MERGED_AT:-}" +%s 2> /dev/null || true)"
   if [ -n "${MERGED_AT:-}" ] && [[ "$merged" =~ ^[0-9]+$ ]]; then
@@ -246,6 +255,10 @@ if [ "$rc" = 0 ]; then
     note="merge -> serving: $((now - merged)) s"
     note="$note (merged $(date -u -d "@$merged" +%Y-%m-%dT%H:%M:%SZ), result $(date -u -d "@$now" +%Y-%m-%dT%H:%M:%SZ))"
     echo "$note"
+  fi
+  if [ -n "$(page_note "$line")" ]; then
+    echo "::warning title=deploy::$(page_note "$line")"
+    note="$(page_note "$line")${note:+. $note}"
   fi
   report 0 "$line" "$note"
 fi

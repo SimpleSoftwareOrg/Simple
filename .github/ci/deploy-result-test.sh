@@ -19,6 +19,18 @@ done << 'EOF'
 0|result=deployed sha=@S commit=@C live=@S reason=ok oneway=no watch=ok pulls=unchecked log=/x
 0|result=deployed sha=@S commit=@C live=@S reason=ok oneway=no watch=ok pulls=ok log=/x
 0|result=deployed sha=@S commit=@C live=@S reason=ok oneway=no watch=ok pulls=ok skipped=viva,website log=/x
+0|result=deployed sha=@S commit=@C live=@S reason=ok oneway=no watch=ok pulls=ok page=ok log=/x
+0|result=deployed sha=@S commit=@C live=@S reason=ok oneway=no watch=ok pulls=ok page=unchecked memory=warn log=/x
+0|result=deployed sha=@S commit=@C live=@S reason=already_live page=ok log=/x
+10|result=deployed sha=@S commit=@C live=@S reason=ok oneway=no watch=ok pulls=ok page=off log=/x
+10|result=deployed sha=@S commit=@C live=@S reason=ok oneway=no watch=ok pulls=unchecked page=open log=/x
+10|result=deployed sha=@S commit=@C live=@S reason=already_live page=off log=/x
+9|result=deployed sha=@S commit=@C live=@S reason=ok oneway=no watch=ok pulls=ok page=fine log=/x
+9|result=deployed sha=@S commit=@C live=@S reason=ok oneway=no watch=ok pulls=ok page= log=/x
+9|result=deployed sha=@S commit=@C live=@S reason=ok oneway=no watch=ok pulls=failed:no_pull:pos page=ok log=/x
+9|result=deployed sha=@S commit=@C live=@S reason=ok oneway=no watch=ok pulls=failed:no_pull:pos page=off log=/x
+5|result=rolled_back sha=@S commit=@C live=@S reason=health:page_open data=kept archive=ok old_health=ok old_watch=ok pulls=ok page=off log=/x
+3|result=refused sha=@S commit=@C live=@S reason=page_answer log=/x
 9|result=deployed sha=@S commit=@C live=@S reason=ok oneway=no watch=ok pulls=failed:no_pull:pos log=/x
 9|result=deployed sha=@S commit=@C live=@S reason=ok oneway=no pulls=ok log=/x
 9|result=deployed sha=@S commit=@C live=@S reason=ok oneway=no old_watch=ok pulls=ok log=/x
