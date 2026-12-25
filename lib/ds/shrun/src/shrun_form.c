@@ -1,0 +1,88 @@
+#include "lib/ds/shrun/src/shrun_internal.h"
+
+static bool expand_children(shrun *run, uint16_t form, uint32_t limit) {
+    const shline_node *nodes = run->call.line->nodes;
+    uint16_t spot = (form + 1u) & UINT16_MAX;
+    while (spot < nodes[form].end) {
+        if (nodes[spot].kind == SHLINE_WORD && !shrun_expand_word(run, spot, limit)) return false;
+        spot = nodes[spot].end;
+    }
+    return true;
+}
+
+static size_t list_children(const shline *line, uint16_t form, uint16_t lists[3]) {
+    size_t count = 0;
+    uint16_t spot = (form + 1u) & UINT16_MAX;
+    while (spot < line->nodes[form].end) {
+        if (line->nodes[spot].kind == SHLINE_LIST && count < 3u) {
+            lists[count] = spot;
+            count++;
+        }
+        spot = line->nodes[spot].end;
+    }
+    return count;
+}
+
+bool shrun_group_step(shrun *run, shrun_frame *frame) {
+    if (frame->stage == SHRUN_BODY) {
+        shrun_value_rewind(run, frame->mark);
+        run->mark = frame->old_mark;
+        return shrun_close(run);
+    }
+    frame->stage = SHRUN_BODY;
+    if (!shrun_open_redirects(run, frame)) {
+        return run->answer == SHRUN_MORE ? shrun_refused(run, frame) : false;
+    }
+    frame->old_mark = run->mark;
+    frame->mark = run->variable_count & UINT8_MAX;
+    run->mark = frame->mark;
+    return shrun_push(run, (frame->node + 1u) & UINT16_MAX, frame);
+}
+
+static bool for_open(shrun *run, shrun_frame *frame) {
+    if (!shrun_open_redirects(run, frame)) {
+        return run->answer == SHRUN_MORE ? shrun_refused(run, frame) : false;
+    }
+    if (!expand_children(run, frame->node, SHRUN_WORDS)) return false;
+    frame->words_count = run->word_count - frame->words_from;
+    frame->stage = SHRUN_BODY;
+    if (frame->words_count == 0) run->status = 0;
+    return true;
+}
+
+bool shrun_for_step(shrun *run, shrun_frame *frame) {
+    uint16_t lists[3] = {0};
+    core_str_t name = {0};
+    if (frame->stage == SHRUN_OPEN) {
+        if (!for_open(run, frame)) return false;
+        if (frame->words_count == 0) return shrun_close(run);
+    }
+    if (frame->turn == frame->words_count) return shrun_close(run);
+    run->turns++;
+    if (run->turns > SHRUN_TURNS) return shrun_stop(run, "more than 10000 turns of its loops");
+    name = shline_text(run->call.line, frame->node);
+    if (!shrun_value_set(run, name, run->words[frame->words_from + frame->turn])) return false;
+    frame->turn++;
+    if (list_children(run->call.line, frame->node, lists) == 0) return shrun_other(run);
+    return shrun_push(run, lists[0], frame);
+}
+
+bool shrun_if_step(shrun *run, shrun_frame *frame) {
+    uint16_t lists[3] = {0};
+    size_t count = list_children(run->call.line, frame->node, lists);
+    if (count < 2u) return shrun_other(run);
+    if (frame->stage == SHRUN_OPEN) {
+        if (!shrun_open_redirects(run, frame)) {
+            return run->answer == SHRUN_MORE ? shrun_refused(run, frame) : false;
+        }
+        frame->stage = SHRUN_CHOOSE;
+        return shrun_push(run, lists[0], frame);
+    }
+    if (frame->stage == SHRUN_CHOOSE) {
+        size_t pick = run->status == 0 ? 1u : 2u;
+        frame->stage = SHRUN_BODY;
+        if (pick < count) return shrun_push(run, lists[pick], frame);
+        run->status = 0;
+    }
+    return shrun_close(run);
+}

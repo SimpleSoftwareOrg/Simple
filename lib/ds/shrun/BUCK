@@ -1,0 +1,57 @@
+load("@gate//rules:c.bzl", "c_fuzz", "c_library", "c_test")
+
+c_library(
+    name = "shrun",
+    srcs = [
+        "src/shrun.c",
+        "src/shrun_change.c",
+        "src/shrun_command.c",
+        "src/shrun_expand.c",
+        "src/shrun_form.c",
+        "src/shrun_frame.c",
+        "src/shrun_glob.c",
+        "src/shrun_match.c",
+        "src/shrun_pool.c",
+        "src/shrun_redirect.c",
+        "src/shrun_show.c",
+        "src/shrun_tree.c",
+        "src/shrun_value.c",
+        "src/shrun_way.c",
+    ],
+    headers = [
+        "shrun.h",
+        "src/shrun_internal.h",
+    ],
+    deps = ["//lib/fmt/sha256:sha256"],
+    exported_deps = [
+        "//lib/base/core:core",
+        "//lib/ds/treerows:treerows",
+        "//lib/fmt/shline:shline",
+    ],
+    visibility = ["PUBLIC"],
+)
+
+c_library(
+    name = "shrun_kit",
+    srcs = [
+        "tests/shrun_golden.c",
+        "tests/shrun_kit.c",
+        "tests/shrun_words.c",
+    ],
+    headers = [
+        "tests/shrun_golden.h",
+        "tests/shrun_kit.h",
+    ],
+    deps = ["//lib/fmt/sha256:sha256"],
+    exported_deps = [":shrun"],
+)
+
+c_test(name = "shrun_golden_test", srcs = ["tests/shrun_golden_test.c"], deps = [":shrun_kit"])
+
+c_test(name = "shrun_line_test", srcs = ["tests/shrun_line_test.c"], deps = [":shrun_kit"])
+
+c_test(name = "shrun_limit_test", srcs = ["tests/shrun_limit_test.c"], deps = [":shrun_kit"])
+
+c_test(name = "shrun_show_test", srcs = ["tests/shrun_show_test.c"], deps = [":shrun_kit"])
+
+c_fuzz(name = "shrun_fuzz", srcs = ["tests/shrun_fuzz.c"], deps = [":shrun_kit"])
