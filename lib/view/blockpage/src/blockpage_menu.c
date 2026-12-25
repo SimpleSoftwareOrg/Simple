@@ -130,7 +130,7 @@ void blockpage_pages_parts(blockpage_work *work) {
     const blockpage_page *page = &work->build->page;
     core_buf_t *out = &work->parts;
     uint32_t count = menu_count(page);
-    frame_put(out, ",{'id':'_pages','component':'Column','align':'start','children':[", (core_str_t){0});
+    frame_put(out, ",{'id':'_pages','component':'Column','children':[", (core_str_t){0});
     for (uint32_t index = 0; index < count; index++) {
         frame_put(out, index == 0 ? "'_page__" : ",'_page__", (core_str_t){0});
         core_buf_put_u64(out, index);

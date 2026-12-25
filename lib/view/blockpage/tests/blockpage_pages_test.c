@@ -37,6 +37,7 @@ static void t_every_page_of_the_menu_has_a_button_at_every_width(ctest_t *test) 
         CHECK(test, blockpage_kit_write(kit));
         CHECK_EQ_STR(test, blockpage_kit_children(kit, "_scroll"), "_head _notes _pages _b1 _quiet _who _answers");
         CHECK_EQ_STR(test, blockpage_kit_children(kit, "_pages"), "_page__0 _page__1 _page__2 _page__3 _page__4");
+        CHECK(test, blockpage_kit_shows(kit, "{\"id\":\"_pages\",\"component\":\"Column\",\"children\":["));
         CHECK(test, core_str_eq(blockpage_kit_setting(kit, "_page__4__t", "text"), pages_str("Know-how")));
         CHECK(test, core_str_eq(blockpage_kit_setting(kit, "_page__0__t", "text"), pages_str("Tonight")));
         CHECK(test, blockpage_kit_shows(kit, "{\"id\":\"_page__4\",\"component\":\"Button\",\"child\":\"_page__4__t\","
