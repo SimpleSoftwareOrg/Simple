@@ -151,10 +151,25 @@ static void t_a_person_removed_during_a_look_gets_no_page(ctest_t *test) {
     CHECK_EQ_STR(test, time_lines, "");
 }
 
+static void t_no_page_is_made_without_a_socket_while_a_look_runs(ctest_t *test) {
+    static char alone[PAGE_KIT_REPLY_BYTES];
+    CHECK(test, time_club() && time_begun("/shifts"));
+    CHECK_EQ_U64(test, time_stepped(TIME_STEPS), PAGESERVE_DONE);
+    memcpy(alone, time_lines, sizeof alone);
+    CHECK(test, time_begun("/shifts") && !clubd_blocks_free());
+    CHECK(test, !time_composed("/", "caller01@example.org", hostsim_wall_ms(&clubd_kit_sim) / 1000));
+    CHECK_EQ_STR(test, time_lines, "");
+    CHECK_EQ_U64(test, time_size.bytes + time_size.reads, 0);
+    CHECK_EQ_U64(test, time_stepped(TIME_STEPS), PAGESERVE_DONE);
+    CHECK_EQ_STR(test, time_lines, alone);
+    CHECK(test, clubd_blocks_free() && time_composed("/", "caller01@example.org", hostsim_wall_ms(&clubd_kit_sim) / 1000));
+}
+
 CTEST_SUITE("clubd_page_blocks_time",
             {"the_day_of_the_club_changes_at_seven_also_when_the_clock_does", t_the_day_of_the_club_changes_at_seven_also_when_the_clock_does},
             {"a_page_made_without_a_socket_has_the_same_bytes", t_a_page_made_without_a_socket_has_the_same_bytes},
             {"the_size_of_a_page_is_told", t_the_size_of_a_page_is_told},
+            {"no_page_is_made_without_a_socket_while_a_look_runs", t_no_page_is_made_without_a_socket_while_a_look_runs},
             {"an_event_removed_before_or_after_a_look_is_gone", t_an_event_removed_before_or_after_a_look_is_gone},
             {"an_event_removed_during_a_look_is_not_on_the_page", t_an_event_removed_during_a_look_is_not_on_the_page},
             {"a_person_removed_during_a_look_gets_no_page", t_a_person_removed_during_a_look_gets_no_page})

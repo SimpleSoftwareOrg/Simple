@@ -53,6 +53,8 @@ bool club_page_compose(const root_memory *memory, const club_page_wish *wish, co
     uint32_t reads = clubd_blocks_reads();
     pageserve_read slowest;
     bool whole;
+    *size = (club_page_size){0};
+    if (!clubd_blocks_free()) return false;
     compose_told(memory);
     whole = compose_begin(wish) && compose_run(lines);
     slowest = asks->slowest_read(asks->context);

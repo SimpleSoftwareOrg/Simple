@@ -44,6 +44,15 @@ static bool desk_begin(uint32_t place, const desk_look *look) {
     return core_buf_init(&desk_lines[place], desk_bytes[place], sizeof desk_bytes[place] - 1u) && desk_asks()->begin(desk_asks()->context, &ask);
 }
 
+static bool desk_begin_viewer(const char *address) {
+    pageserve_ask ask = {.address = core_str_from_cstr(address), .person = {.standing = PAGESERVE_VIEWER}, .wide = 412, .line = 38,
+                         .now_utc = hostsim_wall_ms(&clubd_kit_sim) / 1000};
+    memset(desk_bytes[4], 0, sizeof desk_bytes[4]);
+    desk_steps[4] = PAGESERVE_MORE;
+    desk_asks()->turn_to(desk_asks()->context, 4);
+    return core_buf_init(&desk_lines[4], desk_bytes[4], sizeof desk_bytes[4] - 1u) && desk_asks()->begin(desk_asks()->context, &ask);
+}
+
 static pageserve_step desk_step(uint32_t place) {
     if (desk_steps[place] != PAGESERVE_MORE && desk_steps[place] != PAGESERVE_WAITS) return desk_steps[place];
     desk_asks()->turn_to(desk_asks()->context, place);
@@ -98,6 +107,18 @@ static void t_a_look_that_is_dropped_makes_room(ctest_t *test) {
     CHECK_EQ_U64(test, desk_finish(3), PAGESERVE_DONE);
 }
 
+static void t_a_look_that_cannot_begin_keeps_no_place(ctest_t *test) {
+    static const desk_look gone = {"/", "caller02@example.org", 99};
+    CHECK(test, desk_club() && !desk_begin(4, &gone) && clubd_blocks_free());
+    CHECK(test, desk_begin(4, &DESK_LOOKS[1]) && !desk_begin(4, &gone) && clubd_blocks_free());
+}
+
+static void t_a_first_page_that_cannot_begin_keeps_no_place(ctest_t *test) {
+    CHECK(test, desk_club() && desk_begin_viewer("/?area=pay") && !clubd_blocks_free());
+    CHECK_EQ_U64(test, desk_finish(4), PAGESERVE_FAILED);
+    CHECK(test, clubd_blocks_free());
+}
+
 static void t_a_person_removed_loses_only_their_own_look(ctest_t *test) {
     CHECK(test, desk_club() && desk_begin(0, &DESK_LOOKS[3]) && desk_begin(6, &DESK_LOOKS[1]));
     CHECK_EQ_U64(test, desk_step(0), PAGESERVE_MORE);
@@ -132,6 +153,8 @@ static void t_without_an_owner_nobody_gets_a_page(ctest_t *test) {
 CTEST_SUITE("clubd_page_blocks_desk", {"eight_looks_step_by_step_in_turn_are_not_mixed_up", t_eight_looks_step_by_step_in_turn_are_not_mixed_up},
             {"a_second_reader_of_the_first_page_waits_for_the_first", t_a_second_reader_of_the_first_page_waits_for_the_first},
             {"a_look_that_is_dropped_makes_room", t_a_look_that_is_dropped_makes_room},
+            {"a_look_that_cannot_begin_keeps_no_place", t_a_look_that_cannot_begin_keeps_no_place},
+            {"a_first_page_that_cannot_begin_keeps_no_place", t_a_first_page_that_cannot_begin_keeps_no_place},
             {"a_person_removed_loses_only_their_own_look", t_a_person_removed_loses_only_their_own_look},
             {"the_shift_of_tonight_stands_once_on_the_first_page", t_the_shift_of_tonight_stands_once_on_the_first_page},
             {"who_does_not_work_tonight_reads_of_no_other_shift", t_who_does_not_work_tonight_reads_of_no_other_shift},

@@ -3,7 +3,9 @@
 #include <stdint.h>
 #include <string.h>
 
+#include "apps/club/clubd/clubd_page_plan.h"
 #include "apps/club/clubd/tests/page_kit.h"
+#include "apps/club/face/pages.h"
 #include "ctest/ctest.h"
 
 enum { BLOCKS_TEXTS = 8 };
@@ -89,6 +91,11 @@ static void t_links_that_are_closed_leave_no_block(ctest_t *test) {
     CHECK(test, page_kit_says("https://keys.example.org") && !page_kit_says("No other pages are set"));
 }
 
+static void t_no_class_of_column_is_open_to_the_viewer(ctest_t *test) {
+    CHECK_EQ_U64(test, clubd_plan_rules.viewer_classes, 0);
+    CHECK(test, clubd_plan_rules.classes == club_class_needs);
+}
+
 static void t_an_unknown_need_opens_no_page(ctest_t *test) {
     CHECK(test, page_kit_start("PAGE_BLOCKS=on\nPAGE_LINKS=keys:boss=https://keys.example.org\n"));
     CHECK_EQ_U64(test, kit_said("no page server: PAGE_LINKS asks for a need that is not known"), 1);
@@ -122,6 +129,7 @@ CTEST_SUITE("clubd_page_blocks", {"each_person_sees_what_is_open_to_them", t_eac
             {"an_unknown_and_a_former_person_see_one_sentence", t_an_unknown_and_a_former_person_see_one_sentence},
             {"without_an_address_there_is_no_block_of_links", t_without_an_address_there_is_no_block_of_links},
             {"links_that_are_closed_leave_no_block", t_links_that_are_closed_leave_no_block},
+            {"no_class_of_column_is_open_to_the_viewer", t_no_class_of_column_is_open_to_the_viewer},
             {"an_unknown_need_opens_no_page", t_an_unknown_need_opens_no_page},
             {"an_address_without_a_page_says_so", t_an_address_without_a_page_says_so},
             {"a_list_goes_on_behind_its_last_row", t_a_list_goes_on_behind_its_last_row})

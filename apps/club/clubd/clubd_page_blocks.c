@@ -189,8 +189,9 @@ static bool blocks_begin(void *context, const pageserve_ask *ask) {
     blocks_drop(desk);
     seat->slowest = (pageserve_read){0};
     seat->name = core_str_from_cstr("other");
-    if (ask->person.standing == PAGESERVE_KNOWN) return blocks_begin_own(desk, ask);
-    return blocks_wait_for_first(seat, ask);
+    if (ask->person.standing == PAGESERVE_KNOWN ? blocks_begin_own(desk, ask) : blocks_wait_for_first(seat, ask)) return true;
+    blocks_drop(desk);
+    return false;
 }
 
 static pageserve_step blocks_step_first(blocks_seat *seat, core_buf_t *lines) {
@@ -204,6 +205,7 @@ static pageserve_step blocks_step_first(blocks_seat *seat, core_buf_t *lines) {
 static pageserve_step blocks_step_waiting(const blocks_desk *desk, blocks_seat *seat) {
     const pageserve_asks *first = blocks_first();
     if (!blocks_first_free(desk)) return PAGESERVE_WAITS;
+    seat->turn = SEAT_FREE;
     if (!first->begin(first->context, &seat->kept)) return PAGESERVE_FAILED;
     seat->name = first->page_name(first->context);
     seat->turn = SEAT_FIRST;
@@ -243,6 +245,13 @@ static pageserve_read blocks_slowest(void *context) {
 
 uint32_t clubd_blocks_reads(void) {
     return blocks_place.reads;
+}
+
+bool clubd_blocks_free(void) {
+    for (uint32_t place = 0; place < PAGESERVE_CONNECTIONS; place++) {
+        if (blocks_place.seats[place].turn != SEAT_FREE) return false;
+    }
+    return true;
 }
 
 static const pageserve_file blocks_files[] = {
