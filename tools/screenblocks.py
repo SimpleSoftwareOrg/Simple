@@ -8,12 +8,15 @@ Read, written by hand: apps/club/face/blocks/<name>.json, apps/club/face/standar
 was renamed or removed. Written: the lock with its held copy, the words half and the document half (apps/club/face/README.md, "One source file").
 Exit 0: done, or nothing differs. Exit 1: `check` found files that `write` would change, one line each. Exit 2: a source file or the
 lock that cannot be used; nothing is written.
+
+A number that stands in the lock of origin/main never moves, whatever a merge or a rebase made of the file here.
 """
 
 import argparse
 import json
 import os
 import re
+import subprocess
 import sys
 
 BLOCKS = "apps/club/face/blocks"
@@ -26,6 +29,8 @@ DRAWN = "apps/club/face/face_blocks_{}.c"
 DRAWN_HEADER = "apps/club/face/face_blocks.h"
 CATALOG = "https://a2ui.org/specification/v1_0/catalogs/basic/catalog.json"
 SHARED_FAMILY = "screens"
+MARKS = ("<<<<<<< ", "||||||| ", ">>>>>>> ")
+WAY_OUT = f"take the lock of main, then run write again (git checkout origin/main -- {LOCK} {HELD})"
 KINDS = ("block", "page", "setting", "source")
 FILE_LINES, LITERAL = 400, 120
 DOCUMENT_BYTES, DOCUMENT_PARTS = 4096, 60
@@ -127,19 +132,20 @@ def check_page(page, blocks):
             raise InputError(f"{PAGES}/{page['name']}.json: '{line}' is no order, set or size of blocks that have a file")
 
 
-def settled(text):
-    """The lock after a merge that stopped: the lines of the branch that was merged in stay, those of this branch are written anew."""
-    kept, side = [], None
-    for line in text.split("\n"):
-        if line.startswith("<<<<<<< "):
-            side = "ours"
-        elif side and (line.startswith("||||||| ") or line == "======="):
-            side = "theirs" if line == "=======" else "base"
-        elif side and line.startswith(">>>>>>> "):
-            side = None
-        elif side in (None, "theirs"):
-            kept.append(line)
-    return "\n".join(kept)
+def refused_marks(path, text):
+    if any(line.startswith(MARKS) or line == "=======" for line in text.split("\n")):
+        raise InputError(f"{path}: the marks of a merge stand in it: {WAY_OUT}")
+    return text
+
+
+def lock_of_main(root):
+    """The lock as main has it, or None without git or without main: then the held copy is what may not change."""
+    asked = ["git", "-C", root, "show", f"origin/main:./{LOCK}"]
+    try:
+        shown = subprocess.run(asked, capture_output=True, check=False, encoding="utf-8")
+    except (OSError, UnicodeDecodeError):
+        return None
+    return Lock(shown.stdout) if shown.returncode == 0 else None
 
 
 class Lock:
@@ -161,9 +167,19 @@ class Lock:
         self.numbers[kind][name] = number
         self.places[kind, name] = len(self.numbers["block"])
 
-    def number_of(self, kind, name, family):
+    def agree(self, main):
+        """No number of main has moved, and none stands for another name here. What main has and this branch not yet is no fault."""
+        for kind, numbers in main.numbers.items():
+            here = {number: name for name, number in self.numbers[kind].items()}
+            for name, number in numbers.items():
+                if self.numbers[kind].get(name, number) != number:
+                    raise InputError(f"{LOCK}: the {kind} '{name}' has the number {number} on main: {WAY_OUT}")
+                if here.get(number, name) != name:
+                    raise InputError(f"{LOCK}: the {kind} {number} is '{name}' on main and '{here[number]}' here: {WAY_OUT}")
+
+    def number_of(self, kind, name, family, main):
         if name not in self.numbers[kind]:
-            taken = set(self.numbers[kind].values())
+            taken = set(self.numbers[kind].values()) | (set(main.numbers[kind].values()) if main else set())
             free = [number for first, last in self.ranges.get(family, []) for number in range(first, last + 1) if number not in taken]
             if not free:
                 raise InputError(f"{LOCK}: the family '{family}' has no free number for the {kind} '{name}'")
@@ -175,22 +191,24 @@ class Lock:
         return "".join(line + "\n" for line in self.lines)
 
 
-def grown_lock(root, blocks, pages, gone, settle):
-    texts = [read_text(root, LOCK), read_text(root, HELD)]
-    lock, held = (Lock(settled(text) if settle else text) for text in texts)
+def grown_lock(root, blocks, pages, gone):
+    lock, held = (Lock(refused_marks(path, read_text(root, path))) for path in (LOCK, HELD))
+    main = lock_of_main(root)
+    if main:
+        lock.agree(main)
     if held.lines != lock.lines[:len(held.lines)]:
         raise InputError(f"{HELD}: a line of it is not at its place in {LOCK}; lines are only added")
     for name in lock.numbers["block"]:
         if name not in blocks and name not in gone:
             raise InputError(f"{LOCK}: the block '{name}' has a number, but no file in {BLOCKS} and no line in {GONE}")
     for block in blocks.values():
-        lock.number_of("block", block["name"], block["family"])
+        lock.number_of("block", block["name"], block["family"], main)
         for source in block["sources"]:
-            lock.number_of("source", source["read"], block["family"])
+            lock.number_of("source", source["read"], block["family"], main)
         for setting in block["settings"]:
-            lock.number_of("setting", setting["key"], SHARED_FAMILY)
+            lock.number_of("setting", setting["key"], SHARED_FAMILY, main)
     for page in pages.values():
-        lock.number_of("page", page["name"], page["family"])
+        lock.number_of("page", page["name"], page["family"], main)
     return lock
 
 
@@ -415,7 +433,7 @@ def gone_of(root):
     return gone
 
 
-def outputs(root, settle):
+def outputs(root):
     """What every written file has to be: path to text, or to None for a file that must go."""
     blocks = sources_in(root, BLOCKS, BLOCK_KEYS, BLOCK_MAY)
     pages = sources_in(root, PAGES, PAGE_KEYS, {})
@@ -427,7 +445,7 @@ def outputs(root, settle):
         check_block(block, pages)
     for page in pages.values():
         check_page(page, blocks)
-    lock = grown_lock(root, blocks, pages, names, settle)
+    lock = grown_lock(root, blocks, pages, names)
     parts = drawn_parts(blocks, lock)
     folder, form = os.path.split(DRAWN)
     old = [name for name in os.listdir(os.path.join(root, folder)) if re.fullmatch(form.replace("{}", "[0-9]+").replace(".", "\\."), name)]
@@ -463,7 +481,7 @@ def main():
     parser.add_argument("way", choices=("write", "check"))
     asked = parser.parse_args()
     try:
-        files = outputs(asked.root, asked.way == "write")
+        files = outputs(asked.root)
         changed = differing(asked.root, files)
     except (InputError, ValueError) as error:
         print(f"screenblocks: {error}", file=sys.stderr)

@@ -125,23 +125,62 @@ class ScreenblocksTest(unittest.TestCase):
         self.assertFalse(os.path.exists(os.path.join(self.club.root, screenblocks.DRAWN.format(1))))
         self.assertFalse(os.path.exists(os.path.join(self.club.root, screenblocks.DRAWN_HEADER)))
 
-    def test_write_after_a_merge_repairs_two_branches_with_a_block_each(self):
+    def two_branches(self):
+        """`maps` is on main with the number 2, `atlas` on the branch checked out here, with the same number."""
         self.written()
         git(self.club.root, "init", "-q", "-b", "main")
         self.commit()
-        for branch, name in (("ours", "atlas"), ("theirs", "maps")):
-            git(self.club.root, "checkout", "-q", "-b", branch, "main")
+        for branch, name in (("own", "atlas"), ("main", "maps")):
+            git(self.club.root, "checkout", "-q", *(["-b"] if branch == "own" else []), branch)
             self.club.block(name)
             self.written()
             self.commit()
-        git(self.club.root, "checkout", "-q", "ours")
+        git(self.club.root, "update-ref", "refs/remotes/origin/main", "main")
+        git(self.club.root, "checkout", "-q", "own")
+
+    def stopped(self, *way):
+        """The merge or rebase stops at the lock; the marks are refused, the way out that is named works, and main keeps its number."""
         with self.assertRaises(subprocess.CalledProcessError):
-            git(self.club.root, "merge", "theirs")
+            git(self.club.root, *way)
         self.assertIn("<<<<<<<", self.club.read(screenblocks.LOCK))
         self.assertEqual(self.club.run("check")[0], 2)
+        self.refused("git checkout origin/main -- " + screenblocks.LOCK + " " + screenblocks.HELD)
+        git(self.club.root, "checkout", "origin/main", "--", screenblocks.LOCK, screenblocks.HELD)
         self.written()
         self.assertTrue(self.club.read(screenblocks.LOCK).endswith("block shelf 2 maps\nblock shelf 3 atlas\n"))
         self.assertEqual(self.club.run("check"), (0, ""))
+
+    def test_after_a_merge_the_number_on_main_stays(self):
+        self.two_branches()
+        self.stopped("merge", "main")
+
+    def test_after_a_rebase_the_number_on_main_stays(self):
+        self.two_branches()
+        self.stopped("rebase", "main")
+
+    def test_a_number_on_main_is_never_given_to_another_name(self):
+        self.two_branches()
+        self.refused("the block 2 is 'maps' on main")
+        self.assertEqual(self.club.run("check")[0], 2)
+        git(self.club.root, "checkout", "-q", "-b", "late", "own~1")
+        self.assertEqual(self.club.run("check"), (0, ""))
+        self.club.block("poems")
+        self.written()
+        self.assertTrue(self.club.read(screenblocks.LOCK).endswith("block shelf 3 poems\n"))
+
+    def test_a_lock_solved_by_hand_that_moves_a_number_of_main_is_refused(self):
+        self.two_branches()
+        self.club.block("maps")
+        for path in (screenblocks.LOCK, screenblocks.HELD):
+            self.club.put(path, self.club.read(path) + "block shelf 3 maps\n")
+        self.refused("the block 'maps' has the number 2 on main")
+
+    def test_marks_of_a_merge_are_refused_without_git_too(self):
+        self.written()
+        lock = self.club.read(screenblocks.LOCK)
+        for marks in ("<<<<<<< HEAD\n", "=======\n", ">>>>>>> main\n"):
+            self.club.put(screenblocks.LOCK, lock + marks)
+            self.refused("take the lock of main, then run write again")
 
     def commit(self):
         git(self.club.root, "add", "-A")
@@ -224,6 +263,15 @@ class ScreenblocksTest(unittest.TestCase):
 
 
 class RepositoryTest(unittest.TestCase):
+    def test_the_numbers_that_were_approved_never_change(self):
+        numbers = {"block": {"tonight": 1, "night_plan": 2, "my_shifts": 3, "coming": 4, "links": 5},
+                   "page": {"tonight": 1, "night": 2, "shifts": 3, "nights": 4, "menu": 101},
+                   "setting": {"days": 101, "rows": 102},
+                   "source": {"calendar.night": 1, "calendar.upcoming": 2, "shifts.mine": 3}}
+        lock = screenblocks.Lock(screenblocks.read_text(REPOSITORY, screenblocks.LOCK))
+        for kind, names in numbers.items():
+            self.assertEqual(lock.numbers[kind] | names, lock.numbers[kind])
+
     def test_the_written_files_of_this_repository_are_those_of_its_sources(self):
         self.assertEqual(Club.run(mock.Mock(root=REPOSITORY), "check"), (0, ""))
 
