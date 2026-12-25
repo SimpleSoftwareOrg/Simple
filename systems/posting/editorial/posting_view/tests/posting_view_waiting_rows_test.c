@@ -183,7 +183,10 @@ static const wait_rows_expect wait_rows_exp_group[POSTING_VIEW_GROUPS] = {
            "put the picture into the event's page in the calendar; the draft follows by itself, then approve it",
            "Pic Show", "News", "20834", "10000000000000000000000000000001", NULL,
            "post:10000000000000000000000000000001", "Post body", "0"},
-    [2] = {"needs_a_yes", "Needs a yes", "Waits for a yes", NULL,
+    [2] = {"needs_a_yes", "Needs a yes",
+           "the server's list of posts is full and does not hold this one, so Simple can neither send it nor change"
+           " or delete it. If it is online, correct or delete it there by hand.",
+           "If it is online, correct or delete it there by hand.",
            "(event not known)", "Channel 1", "20834", "10000000000000000000000000000002", NULL,
            "post:10000000000000000000000000000002", "Post body", "0"},
     [3] = {"text_is_old", "Text is old", "The event has changed, the text is old", NULL,

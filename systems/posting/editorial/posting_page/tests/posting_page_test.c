@@ -237,10 +237,30 @@ static void page_test_moved_helpers(ctest_t *test) {
     CHECK(test, !posting_page_old_post_stays(&post));
 }
 
+static void page_test_leaves_uses_single_post_time(ctest_t *test) {
+    static const char proposed[] = "2027-01-24 09:00 with the whole week, at the latest 2027-01-25 07:00";
+    posting_when_plan plan = {
+        .kind = POSTING_WHEN_PLAN_HELD,
+        .has_whole_week = 1u,
+        .leaves = {.utc = 1800860400, .year = 2027u, .month = 1u, .day = 25u, .hour = 7u, .minute = 0u},
+        .whole_week = {.utc = 1800781200, .year = 2027u, .month = 1u, .day = 24u, .hour = 9u, .minute = 0u}};
+    posting_page_wait_row input = {.content = &page_test_content, .has_post_id = 1u, .channel = 1u,
+                                   .group = 2u, .plan = plan};
+    posting_view_buf text_buf = {.data = page_test_row_text, .cap = sizeof page_test_row_text,
+                                 .parts = &page_test_parts};
+    page_test_reset();
+    posting_view_buf_part_cstr(&text_buf, POSTING_PART_PROPOSED, "proposed=", proposed);
+    posting_view_buf_part_end(&text_buf);
+    posting_page_build_wait(&input, &text_buf, &page_test_room, &page_test_built);
+    CHECK_EQ_I64(test, page_test_built.item.leaves, 1800860400);
+    CHECK(test, core_str_eq(page_test_built.item.leaves_words, core_str_from_cstr(proposed)));
+}
+
 CTEST_SUITE("posting_page",
             {"night_boundary", page_test_night_boundary},
             {"moved_event_night", page_test_moved_event_night},
             {"picture_states", page_test_picture_states},
             {"lang_test_leaves_and_fallbacks", page_test_lang_test_leaves_and_fallbacks},
+            {"leaves_uses_single_post_time", page_test_leaves_uses_single_post_time},
             {"budget_stops_cleanly", page_test_budget_stops_cleanly},
             {"moved_helpers", page_test_moved_helpers})

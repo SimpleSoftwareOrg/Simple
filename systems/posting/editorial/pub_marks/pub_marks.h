@@ -67,6 +67,16 @@ bool pub_marks_pub_service_has_no(const pub_marks_books *books, const uint8_t pu
                                   uint8_t channel);
 bool pub_marks_message_is_there(const pub_marks_books *books, const publications_record *record);
 const char *pub_marks_left_words(const pub_marks_books *books, const publications_record *record);
+typedef enum pub_marks_word_kind {
+    PUB_MARKS_WORD_STORED = 0,
+    PUB_MARKS_WORD_WITHDRAWN = 1,
+    PUB_MARKS_WORD_GONE_CHANNEL = 2,
+    PUB_MARKS_WORD_GONE_SERVICE = 3,
+    PUB_MARKS_WORD_TYPED_UNSEEN = 4
+} pub_marks_word_kind;
+
+uint8_t pub_marks_pub_word_kind(const pub_marks_books *books, const publications_channel_view *item);
+uint8_t pub_marks_gone_word_kind(const pub_marks_books *books, const publications_record *record);
 const char *pub_marks_pub_word(const pub_marks_books *books, const publications_channel_view *item);
 
 #endif

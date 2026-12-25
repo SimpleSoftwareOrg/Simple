@@ -10,7 +10,7 @@ Shapes: `POSTING_COLUMNS_SHAPE_WAITING` (2), `POSTING_COLUMNS_SHAPE_SHOW` (3), `
 
 ## States (`posting_columns_states`)
 
-21 states (1..21) and `POSTING_COLUMNS_GROUPS` (20). `posting_columns_state_of_group` returns 0 for group 0 and for
+22 states (1..22) and `POSTING_COLUMNS_GROUPS` (20). `posting_columns_state_of_group` returns 0 for group 0 and for
 every group >= 20. `posting_columns_state_word`, `_short`, `_long`, `_tone` return `NULL` / `0` for unknown numbers.
 `face_states_check(&posting_columns_states, ...)` returns `FACE_SOUND`.
 
@@ -37,6 +37,7 @@ every group >= 20. `posting_columns_state_word`, `_short`, `_long`, `_tone` retu
 | 19 | 17 | `waits` | Waits | Waits until the older message is settled | needed (2) |
 | 20 | 18 | `switched_off` | Switched off | The channel is switched off | needed (2) |
 | 21 | 19 | `quiet_day` | Quiet day | Its day is a quiet day now | needed (2) |
+| 22 | GONE | `gone` | Gone | The message is no longer on the channel | broken (3) |
 
 `posting_columns_channel_state_word` maps 1..5 to `on`, `off`, `stopped`, `by_hand`, `disabled`, and returns `NULL`
 for any other value (both `channel_state` and `channel_state_words` omitted). `channel_state_words` carries `On`,
@@ -84,7 +85,7 @@ True: `title`, `channel`, `leaves`, `leaves_words`, `goes_to`, `day`, `starts`, 
 | 4 | `POSTING_COLUMNS_UNREAD_TITLE` | `title` |
 | 8 | `POSTING_COLUMNS_UNREAD_DAY` | `day`, `night` |
 | 16 | `POSTING_COLUMNS_UNREAD_STARTS` | `starts`, `ends` |
-| 32 | `POSTING_COLUMNS_UNREAD_PRICES` | `prices` |
+| 32 | `POSTING_COLUMNS_UNREAD_PRICES` | `prices`; a cut list stays in the cell and ends with `and N more` |
 | 64 | `POSTING_COLUMNS_UNREAD_BUTTON` | `button` |
 | 128 | `POSTING_COLUMNS_UNREAD_TEXT` | `text` (also set when `text.len > 8192`) |
 | 256 | `POSTING_COLUMNS_UNREAD_PICTURES` | `picture`, `picture_state` |
@@ -116,4 +117,5 @@ In `posting_columns_put_show`, after `unread` is finalized (including bits 128 a
 - Every text cell except `text`, picture addresses (`picture`), ids and validated `hash` uses `ROWS_MASK_SPACE` (also
   `needs`, `step`, `leaves_words`, `goes_to`, `prices`, `button`, `deed_words`, `state_says`, `address`, `lang`);
   `text` is written as-is up to 8,192 bytes.
+- `POSTING_COLUMNS_DEED_BY_HAND` (3): "Simple changes nothing online, a person has to change the post there".
 - No channel message text is touched.

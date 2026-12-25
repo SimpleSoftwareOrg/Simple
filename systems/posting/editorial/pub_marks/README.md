@@ -26,7 +26,9 @@ the post stays shown as gone until a person withdraws it or publishes a new appr
 | `pub_marks_pub_service_has_no` | True when the follow mark is withdrawn and the service answered it no longer has the post. |
 | `pub_marks_message_is_there` | True when a live publication has no follow mark and is either typed or not marked gone. |
 | `pub_marks_left_words` | Suffix saying whether the message is still on the channel or it is not known. |
-| `pub_marks_pub_word` | Display state word for one publication: service gone, withdrawn, moot lost, or `posting_view_pub_state_name`. |
+| `pub_marks_pub_word_kind` | Shared verdict (`PUB_MARKS_WORD_STORED`, `WITHDRAWN`, `GONE_CHANNEL`, `GONE_SERVICE`, `TYPED_UNSEEN`) for a publication row's display word and cell state. |
+| `pub_marks_gone_word_kind` | Shared verdict for a live publication marked not found (`GONE_SERVICE`, `TYPED_UNSEEN`, `GONE_CHANNEL`, or `STORED`). |
+| `pub_marks_pub_word` | Display state word for one publication: calls `pub_marks_pub_word_kind` and returns service gone, withdrawn, or `posting_view_pub_state_name`. |
 
 `pub_marks_module` exposes selector `editorial.pub_marks` folding `channels.gone` only, with state
 `pub_marks_state`.
