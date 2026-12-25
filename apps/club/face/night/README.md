@@ -33,7 +33,7 @@ Every column has label, rank (`ROWS_RANK_THING` for ids), and class. Missing or 
 - Only shifts failed (or invalid state / NULL pointer):
   `Your own shift could not be read just now.`
 - Missing event for a shift (no `night`, `state` is `gone` with `one_night`, or unmatched shift of this night without rest):
-  `You also have a shift here, but its event is missing.`
+  `You have a shift on this night, but its event is no longer in the calendar.`
 - Unmatched shift of this night when events were left out (rest > 0):
   `You also work at another event of this night: <title>` (written with `rows_text_masked(..., ROWS_MASK_SPACE)` so control bytes and line breaks become spaces)
 - Over event `time_words`:

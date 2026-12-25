@@ -190,7 +190,7 @@ static void t_missing_parent_before_first_read_follows_one_night(ctest_t *test) 
     CHECK(test, night_kit_collect_shifts_open(NIGHT_KIT_PERSON_SAM, "2026-12-04 12:00:00", &join_shifts));
     CHECK(test, join_run(true));
     CHECK(test, night_kit_json_has(night_kit_to_json(&join_out),
-                                   "You also have a shift here, but its event is missing."));
+                                   "You have a shift on this night, but its event is no longer in the calendar."));
     CHECK(test, join_run(false));
     CHECK(test, night_kit_json_has(night_kit_to_json(&join_out), "\"troubles\":[]"));
 }
@@ -220,7 +220,7 @@ static void t_missing_parent_shift_says_gone(ctest_t *test) {
     CHECK(test, night_kit_collect_shifts_open(NIGHT_KIT_PERSON_SAM, "2026-12-04 12:00:00", &join_shifts));
     CHECK(test, join_run(true));
     CHECK(test, night_kit_json_has(night_kit_to_json(&join_out),
-                                   "You also have a shift here, but its event is missing."));
+                                   "You have a shift on this night, but its event is no longer in the calendar."));
     CHECK(test, join_run(false));
     CHECK(test, night_kit_json_has(night_kit_to_json(&join_out), "\"troubles\":[]"));
 }
@@ -236,10 +236,10 @@ static void t_missing_parent_cal_without_event_while_shift_is_planned(ctest_t *t
     CHECK(test, night_kit_collect_cal("2026-12-04", "2026-12-04 12:00:00", &join_cal));
     CHECK(test, join_run(false));
     CHECK(test, night_kit_json_has(night_kit_to_json(&join_out),
-                                   "You also have a shift here, but its event is missing."));
+                                   "You have a shift on this night, but its event is no longer in the calendar."));
     CHECK(test, join_run(true));
     CHECK(test, night_kit_json_has(night_kit_to_json(&join_out),
-                                   "You also have a shift here, but its event is missing."));
+                                   "You have a shift on this night, but its event is no longer in the calendar."));
 }
 
 static void t_open_shifts_skip_tomorrow_and_keep_running_overnight(ctest_t *test) {

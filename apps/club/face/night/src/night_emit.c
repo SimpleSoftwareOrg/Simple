@@ -3,7 +3,7 @@
 
 static const char night_emit_cal_failed_text[] = "The events of this night could not be read just now.";
 static const char night_emit_shift_failed_text[] = "Your own shift could not be read just now.";
-static const char night_emit_missing_text[] = "You also have a shift here, but its event is missing.";
+static const char night_emit_missing_text[] = "You have a shift on this night, but its event is no longer in the calendar.";
 static const char night_emit_other_text[] = "You also work at another event of this night: ";
 static const char night_emit_over_suffix[] = ", over";
 

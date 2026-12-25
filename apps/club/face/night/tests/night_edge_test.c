@@ -189,7 +189,7 @@ static void t_duplicate_troubles_appear_once_each(ctest_t *test) {
     CHECK(test, edge_seen_once(json, "Afterparty"));
     CHECK(test, edge_seen_once(json, "LateSet"));
     CHECK(test, !night_kit_json_has(json, "GoneSet"));
-    CHECK(test, edge_seen_once(json, "You also have a shift here, but its event is missing."));
+    CHECK(test, edge_seen_once(json, "You have a shift on this night, but its event is no longer in the calendar."));
     CHECK(test, night_kit_json_has(json, "\"id\":\"trouble-2\""));
     CHECK(test, night_kit_json_has(json, "\"id\":\"trouble-3\""));
 }
