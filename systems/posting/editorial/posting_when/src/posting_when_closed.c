@@ -32,7 +32,7 @@ void posting_when_say_state(posting_view_buf *buf, uint8_t state, uint8_t reason
 }
 
 static void closed_put_online(posting_view_buf *buf, const posting_when_moment *live) {
-    posting_view_buf_cstr(buf, "Not planned: this post is online");
+    posting_view_buf_cstr(buf, "Not planned: this post is online with this text");
     if (live->is_local != 0) {
         posting_view_buf_cstr(buf, " since ");
         posting_when_put_time(buf, live);

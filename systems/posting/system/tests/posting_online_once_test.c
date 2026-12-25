@@ -6,7 +6,7 @@
 enum { ONCE_BOT = 1, ONCE_CAN_BOTH = 3, ONCE_LIMIT_S = 120, ONCE_TURNS = 5 };
 
 static const char ONCE_POST[] = "10000000000000000000000000000029";
-static const char ONCE_ONLINE[] = "Not planned: this post is online since Friday, 15 January 2027 at ";
+static const char ONCE_ONLINE[] = "Not planned: this post is online with this text since Friday, 15 January 2027 at ";
 static const char ONCE_STEPS[] = ", and a second one is not sent. To correct it call edit; to take it down call withdraw; for another post call compose.";
 
 static void once_pub_id(ctest_t *test, uint8_t pub_id[EDITORIAL_ID_BYTES]) {
