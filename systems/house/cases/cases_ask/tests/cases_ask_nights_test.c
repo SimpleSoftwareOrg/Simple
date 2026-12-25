@@ -75,7 +75,68 @@ static void t_a_one_night_ban_holds_through_the_night_that_gains_an_hour(ctest_t
     for (size_t index = 0; index < sizeof october / sizeof october[0]; index++) CHECK(test, door_shows(&october[index], "2027-10-30"));
 }
 
+static const char role_none[] = "{\"case\":1,\"profile\":5,\"role\":\"none\"}";
+static const char refused_until_12[] =
+    "Refused: profile 5 has a ban until the night of 2026-12-12; withdraw it first; nothing was changed.\n";
+
+static bool role_is_kept(const char *arguments) {
+    return ask_bench_refused_is(CASES_TOOL_ROLE, ASK_BENCH_OWNER, arguments, refused_until_12) &&
+           ask_bench_count_of(CASES_PERSON_ROLE) == 0u;
+}
+
+static void t_a_role_stays_from_the_first_to_the_last_night_of_a_ban(ctest_t *test) {
+    CHECK(test, ban_for(FRI_DEC_11, FRI_DEC_11 + 1));
+    ask_bench_at((int64_t)1797026340 * MICROS);
+    CHECK(test, role_is_kept(role_none));
+    ask_bench_at((int64_t)1797155999 * MICROS);
+    CHECK(test, role_is_kept(role_none));
+}
+
+static void t_a_role_is_not_taken_away_before_a_ban_starts(ctest_t *test) {
+    CHECK(test, ban_for(FRI_DEC_11, FRI_DEC_11 + 1));
+    ask_bench_at((int64_t)1796983199 * MICROS);
+    CHECK(test, role_is_kept(role_none));
+}
+
+static void t_a_role_is_taken_away_at_the_noon_after_the_last_night(ctest_t *test) {
+    CHECK(test, ban_for(FRI_DEC_11, FRI_DEC_11 + 1));
+    ask_bench_at((int64_t)1797156000 * MICROS);
+    CHECK(test, ask_bench_answer_is(CASES_TOOL_ROLE, ASK_BENCH_OWNER, role_none, "Profile 5 is no longer part of case 1.\n"));
+}
+
+static void t_a_role_changes_to_another_role_while_a_ban_stands(ctest_t *test) {
+    CHECK(test, ban_for(FRI_DEC_11, FRI_DEC_11 + 1));
+    ask_bench_at((int64_t)1797026340 * MICROS);
+    CHECK(test, ask_bench_answer_is(CASES_TOOL_ROLE, ASK_BENCH_OWNER, "{\"case\":1,\"profile\":5,\"role\":\"witness\"}",
+                                    "Profile 5 now has its role in case 1.\n"));
+}
+
+static void t_a_role_is_taken_away_after_the_ban_is_withdrawn(ctest_t *test) {
+    CHECK(test, ban_for(FRI_DEC_11, FRI_DEC_11 + 1));
+    ask_bench_at((int64_t)1797026340 * MICROS);
+    CHECK(test, ask_bench_did(CASES_TOOL_OUTCOME, ASK_BENCH_OWNER, "{\"case\":1,\"profile\":5,\"outcome\":\"withdrawn\"}"));
+    CHECK(test, ask_bench_fold_outputs() == EVTEST_OK);
+    CHECK(test, ask_bench_answer_is(CASES_TOOL_ROLE, ASK_BENCH_OWNER, role_none, "Profile 5 is no longer part of case 1.\n"));
+}
+
+static void t_a_ban_left_without_a_role_answers_as_before(ctest_t *test) {
+    CHECK(test, ban_for(FRI_DEC_11, FRI_DEC_11 + 1));
+    file_kit_role(&file, 1, 5, CASES_ROLE_NONE);
+    CHECK(test, ask_bench_preset_file(&file));
+    ask_bench_at((int64_t)1797026340 * MICROS);
+    CHECK(test, ask_bench_answer_is(CASES_TOOL_ROLE, ASK_BENCH_OWNER, role_none,
+                                    "Profile 5 was not part of case 1; nothing was changed.\n"));
+}
+
 CTEST_SUITE("cases_ask_nights",
+            {"a_role_stays_from_the_first_to_the_last_night_of_a_ban",
+             t_a_role_stays_from_the_first_to_the_last_night_of_a_ban},
+            {"a_ban_left_without_a_role_answers_as_before", t_a_ban_left_without_a_role_answers_as_before},
+            {"a_role_is_not_taken_away_before_a_ban_starts", t_a_role_is_not_taken_away_before_a_ban_starts},
+            {"a_role_is_taken_away_at_the_noon_after_the_last_night",
+             t_a_role_is_taken_away_at_the_noon_after_the_last_night},
+            {"a_role_changes_to_another_role_while_a_ban_stands", t_a_role_changes_to_another_role_while_a_ban_stands},
+            {"a_role_is_taken_away_after_the_ban_is_withdrawn", t_a_role_is_taken_away_after_the_ban_is_withdrawn},
             {"a_ban_holds_from_its_first_noon_to_the_noon_after_its_last", t_a_ban_holds_from_its_first_noon_to_the_noon_after_its_last},
             {"a_one_night_ban_holds_through_the_night_that_loses_an_hour",
              t_a_one_night_ban_holds_through_the_night_that_loses_an_hour},

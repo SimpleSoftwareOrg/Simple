@@ -52,8 +52,9 @@ const declare_tool cases_rows[CASES_TOOLS] = {
      .annotations = DECLARE_READ_ONLY},
     {.name = "list_cases",
      .title = "List incident cases",
-     .description = "Lists the cases you may see, newest first: number | title | status | place | night. Owners see every "
-                    "case, others the cases granted to them. Every list is recorded in the case audit; it changes nothing else.",
+     .description = "Lists the cases you may see, newest first: number, status, the day of the last change and title; owners "
+                    "also see the yearly number. Owners see every case, others the cases granted to them. Every list is "
+                    "recorded in the case audit; it changes nothing else.",
      .schema = cases_list_schema,
      .annotations = DECLARE_READ_ONLY},
     {.name = "grant_case_access",
