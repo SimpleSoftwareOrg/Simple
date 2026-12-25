@@ -134,6 +134,35 @@ static void t_the_word_for_no_table_is_refused_in_a_booking(ctest_t *test) {
     check_cases(test, cases, sizeof cases / sizeof cases[0]);
 }
 
+static bool freed_booking_seeded(void) {
+    return ask_bench_seeded() &&
+           ask_bench_reservation(3, ASK_BENCH_WINTER, "none", RESERVATIONS_STATUS_ACTIVE) == EVTEST_OK;
+}
+
+static const char freed_resv[] = "\"reservation_id\":\"2b7e1516-28ae-4d2a-9f15-88094f3c4a03\"";
+
+static void t_no_table_sent_back_for_a_freed_booking_changes_no_table(ctest_t *test) {
+    reservations_update request = {.fields = RESERVATIONS_CHANGE_PARTY, .party = 5};
+    ask_bench_request expected = {.kind = RESERVATIONS_UPDATE, .fixed = &request, .fixed_bytes = sizeof request};
+    static char json[JSON_BYTES];
+    CHECK(test, freed_booking_seeded());
+    ask_bench_resv_id(request.reservation, 3);
+    snprintf(json, JSON_BYTES, "{%s,\"table\":\"none\",\"party_size\":5}", freed_resv);
+    CHECK(test, reserve_ask_bench_request_is(RESERVATIONS_TOOL_UPDATE, json, &expected));
+}
+
+static void t_no_table_alone_or_spelled_otherwise_is_still_refused(ctest_t *test) {
+    const arg_case cases[] = {
+        {RESERVATIONS_TOOL_UPDATE, with(0, freed_resv, "\"table\":\"none\"", NULL),
+         "give at least one of table, party_size, arrival, notes\n"},
+        {RESERVATIONS_TOOL_UPDATE, with(1, freed_resv, "\"table\":\"None\"", "\"party_size\":5"), no_table_refusal},
+        {RESERVATIONS_TOOL_UPDATE, with(2, freed_resv, "\"table\":\"none:x\"", "\"party_size\":5"), no_table_refusal},
+        {RESERVATIONS_TOOL_UPDATE, with(3, resv_one, "\"table\":\"none\"", "\"party_size\":5"), no_table_refusal},
+    };
+    CHECK(test, freed_booking_seeded());
+    check_cases(test, cases, sizeof cases / sizeof cases[0]);
+}
+
 static void t_a_table_that_only_looks_like_no_table_is_asked_for(ctest_t *test) {
     static const char *const tables[] = {"non", "nonet", "n0ne", "booth:none"};
     static char json[JSON_BYTES];
@@ -232,6 +261,9 @@ CTEST_SUITE("reservations_ask_args",
             {"update_values_are_checked_by_name", t_update_values_are_checked_by_name},
             {"the_word_for_no_table_is_refused_in_an_update", t_the_word_for_no_table_is_refused_in_an_update},
             {"the_word_for_no_table_is_refused_in_a_booking", t_the_word_for_no_table_is_refused_in_a_booking},
+            {"no_table_sent_back_for_a_freed_booking_changes_no_table",
+             t_no_table_sent_back_for_a_freed_booking_changes_no_table},
+            {"no_table_alone_or_spelled_otherwise_is_still_refused", t_no_table_alone_or_spelled_otherwise_is_still_refused},
             {"a_table_that_only_looks_like_no_table_is_asked_for", t_a_table_that_only_looks_like_no_table_is_asked_for},
             {"text_limits_take_the_limit_and_refuse_one_byte_more",
              t_text_limits_take_the_limit_and_refuse_one_byte_more},

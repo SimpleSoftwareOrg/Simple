@@ -85,12 +85,9 @@ static bool reservations_ask_means_no_table(core_str_t table) {
     return table.len == letters || table.ptr[letters] == ':';
 }
 
-args_rc reservations_ask_table(const reservations_ask_run *run, const args_field *field, core_str_t *table) {
-    args_rc given = argtext_bytes(run->reader, field, table);
-    if (given == ARGS_GIVEN && reservations_ask_means_no_table(*table)) {
-        args_fail(run->reader, "table: 'none' means no table and cannot be asked for");
-    }
-    return given;
+void reservations_ask_real_table(const reservations_ask_run *run, core_str_t table) {
+    if (!reservations_ask_means_no_table(table)) return;
+    args_fail(run->reader, "table: 'none' means no table and cannot be asked for");
 }
 
 void reservations_ask_table_into(char table[RESERVATIONS_TABLE_BYTES], core_str_t text) {

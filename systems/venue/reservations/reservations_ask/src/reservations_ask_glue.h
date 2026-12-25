@@ -71,7 +71,7 @@ void reservations_ask_target_of(const reservations_ask_run *run, reservations_as
 void reservations_ask_event_of(const reservations_ask_run *run, reservations_ask_target *target);
 uint8_t reservations_ask_late_reason(const reservations_ask_values *values);
 void reservations_ask_late_refusal(const reservations_ask_run *run, reservations_answered *answered, uint8_t reason);
-args_rc reservations_ask_table(const reservations_ask_run *run, const args_field *field, core_str_t *table);
+void reservations_ask_real_table(const reservations_ask_run *run, core_str_t table);
 void reservations_ask_table_into(char table[RESERVATIONS_TABLE_BYTES], core_str_t text);
 uint64_t reservations_ask_matching(const reservations_ask_run *run, const reservations_ask_target *target,
                                    bool with_cancelled);

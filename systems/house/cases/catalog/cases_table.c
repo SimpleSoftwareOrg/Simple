@@ -95,7 +95,9 @@ const declare_tool cases_rows[CASES_TOOLS] = {
     {.name = "set_case_role",
      .title = "Set a profile's role in a case",
      .description = "Puts a profile into a case as subject, victim, witness, reporter or staff, changes its role, or takes it "
-                    "out with none; at most 32 cases a profile. Owners only. Recorded in the case audit. Immediate.",
+                    "out with none, which is refused while a ban of the profile from this case is running or still to "
+                    "come: withdraw it first. At most 32 cases a profile. Owners only. Recorded in the case audit. "
+                    "Immediate.",
      .schema = cases_role_schema},
     {.name = "relate_cases",
      .title = "Link two cases",
