@@ -104,6 +104,42 @@ void blockpage_menu_parts(blockpage_work *work) {
     menu_item(work, &more, shown);
 }
 
+bool blockpage_lists_pages(const blockpage *build) {
+    return build->page.lists_pages && !build->has_body && menu_count(&build->page) > 0;
+}
+
+static void menu_page(blockpage_work *work, const blockpage_entry *entry, uint32_t index) {
+    core_buf_t *out = &work->parts;
+    core_str_t none = {0};
+    frame_put(out, ",{'id':'_page__", none);
+    core_buf_put_u64(out, index);
+    frame_put(out, "','component':'Button','child':'_page__", none);
+    core_buf_put_u64(out, index);
+    frame_put(out, "__t'", none);
+    blockpage_go(out, "_go", entry->address);
+    frame_put(out, ",{'id':'_page__", none);
+    core_buf_put_u64(out, index);
+    frame_put(out, "__t','component':'Text','juiVerbatim':true,'text':", none);
+    core_buf_truncate(&work->words, 0);
+    blockpage_clean(&work->words, entry->title, BLOCKPAGE_TITLE_BYTES);
+    frame_put_string(out, core_buf_str(&work->words));
+    core_buf_put_char(out, '}');
+}
+
+void blockpage_pages_parts(blockpage_work *work) {
+    const blockpage_page *page = &work->build->page;
+    core_buf_t *out = &work->parts;
+    uint32_t count = menu_count(page);
+    frame_put(out, ",{'id':'_pages','component':'Column','align':'start','children':[", (core_str_t){0});
+    for (uint32_t index = 0; index < count; index++) {
+        frame_put(out, index == 0 ? "'_page__" : ",'_page__", (core_str_t){0});
+        core_buf_put_u64(out, index);
+        core_buf_put_char(out, '"');
+    }
+    frame_put(out, "]}", (core_str_t){0});
+    for (uint32_t index = 0; index < count; index++) menu_page(work, menu_entry(page, index), index);
+}
+
 void blockpage_menu_words(blockpage_work *work) {
     const blockpage_page *page = &work->build->page;
     core_buf_t *out = &work->data;

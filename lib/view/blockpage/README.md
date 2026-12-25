@@ -120,6 +120,8 @@ wider keeps its page. A finished body has the whole width.
 rounded down to 40, at least 200.
 
 *More* and *All pages* lead to `/menu`. With one entry or none there is no menu. A sign that the renderer's menu does not know is left out.
+With `page.lists_pages` a button for every entry stands above the blocks, at every width: for the page behind *More*, because the bar of a phone shows only the first entries. It is the
+same list as the menu's, so it shows what the caller put into the menu for this person and nothing else. Such a page does not say that there is nothing on it.
 
 ## What a page can send
 
@@ -148,6 +150,7 @@ What a button inside a block sends is judged by `screendoc`. At most one button 
 | `blockpage_link_test` | links out of the club: the address of the page, a name without one, unsafe addresses, 200 bytes |
 | `blockpage_send_test` | the three ways to send a page, 512 parts and 513, the page below |
 | `blockpage_room_test` | twelve full lists, folding, the first block, the largest frame, computed letters, drawn parts with their rows |
+| `blockpage_pages_test` | the buttons for all pages, and that a page without `lists_pages` is byte for byte as before |
 | `blockpage_menu_test` | bar and side at 320, 359, 360, 390, 599, 600 and 1280, the head, one filled button |
 | `blockpage_body_test` | a finished body, what it may not name, 380 parts and 1,000 values |
 | `blockpage_fuzz` | parts, data and address of a body from any bytes |
