@@ -151,6 +151,8 @@ static void t_an_argument_has_a_name_and_a_kind_up_to_seven(ctest_t *test) {
     CHECK(test, look_takes((face_argument){.name = "place", .kind = 7}));
     CHECK(test, !look_takes((face_argument){.name = "place", .kind = 8}));
     CHECK(test, !look_takes((face_argument){.name = "Place", .kind = 7}));
+    CHECK(test, look_takes((face_argument){.name = "a_name_of_exactly_thirty_2_bytes", .kind = 7}));
+    CHECK(test, !look_takes((face_argument){.name = "a_name_of_exactly_thirty_3_bytes_", .kind = 7}));
 }
 
 static void t_a_choice_has_one_to_16_values(ctest_t *test) {

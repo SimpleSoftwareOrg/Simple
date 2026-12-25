@@ -7,7 +7,7 @@
 enum { LOOK_NIGHT = 1, LOOK_TILL = 2, LOOK_COUNT = 3, LOOK_GUEST = 4, LOOK_TAIL_BYTES = 65488, LOOK_TEXT_BYTES = 40000 };
 enum { LOOK_LISTS = 65 };
 
-static const uint64_t look_conn = 4611686018427387911u;
+static const uint64_t look_conn = 13835058055282163719u;
 static const uint64_t look_text_conn = 9223372036854775815u;
 
 static const rows_field look_columns[] = {
@@ -131,11 +131,13 @@ static void t_what_only_the_text_says_is_nowhere_in_the_data(ctest_t *test) {
     CHECK(test, !look_marked(fixed.bytes));
 }
 
-static void t_only_bit_62_asks_for_data(ctest_t *test) {
-    CHECK(test, rows_looked(4611686018427387904u));
+static void t_only_bits_63_and_62_together_ask_for_data(ctest_t *test) {
+    CHECK(test, rows_looked(13835058055282163712u));
     CHECK(test, rows_looked(UINT64_MAX));
-    CHECK(test, !rows_looked(4611686018427387903u));
+    CHECK(test, !rows_looked(13835058055282163711u));
     CHECK(test, !rows_looked(9223372036854775808u));
+    CHECK(test, !rows_looked(9223372036854775807u));
+    CHECK(test, !rows_looked(4611686018427387904u));
     CHECK(test, !rows_looked(0));
 }
 
@@ -335,7 +337,7 @@ static void t_data_has_65488_bytes_and_never_becomes_text(ctest_t *test) {
 
 CTEST_SUITE("rows_look", {"one_read_answers_in_both_modes", t_one_read_answers_in_both_modes},
             {"what_only_the_text_says_is_nowhere_in_the_data", t_what_only_the_text_says_is_nowhere_in_the_data},
-            {"only_bit_62_asks_for_data", t_only_bit_62_asks_for_data},
+            {"only_bits_63_and_62_together_ask_for_data", t_only_bits_63_and_62_together_ask_for_data},
             {"a_read_without_data_is_not_on_a_page_yet", t_a_read_without_data_is_not_on_a_page_yet},
             {"the_reason_is_told_for_a_look_only", t_the_reason_is_told_for_a_look_only},
             {"a_refusal_gives_no_word_of_itself_to_a_page", t_a_refusal_gives_no_word_of_itself_to_a_page},
