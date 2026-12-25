@@ -47,7 +47,7 @@ static bool close_first(const pageblocks *look, core_buf_t *lines) {
     if (!json_w_init(&writer, lines)) return false;
     json_w_begin_object(&writer);
     close_member(&writer, "at", look->own.ask.address);
-    close_member(&writer, "title", look->plan.page.title);
+    close_member(&writer, "title", page->page.title);
     close_member(&writer, "how", close_str(close_how[page->how]));
     close_member(&writer, "surface", close_str(page->surface));
     close_member(&writer, "stamp", (core_str_t){.ptr = page->stamp, .len = sizeof page->stamp});

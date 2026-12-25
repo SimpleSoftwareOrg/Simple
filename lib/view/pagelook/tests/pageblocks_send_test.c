@@ -1,7 +1,9 @@
+#include <string.h>
+
 #include "ctest/ctest.h"
 #include "lib/view/pagelook/tests/pageblocks_kit.h"
 
-enum { SEND_STAMP = 16, SEND_BYTES = 256, SEND_TITLE = 60 };
+enum { SEND_STAMP = 16, SEND_BYTES = 256, SEND_TITLE = 60, SEND_LETTERS = 1200 };
 
 static char send_holds[SEND_BYTES];
 
@@ -41,6 +43,39 @@ static void t_the_first_line_names_the_page(ctest_t *test) {
                                      core_str_from_cstr("{\"at\":\"/\",\"title\":\"Friday 26 December\",\"how\":\"new\",\"surface\":\"p1\",\"stamp\":\"")));
     CHECK(test, blocks_kit_says("\"weight\":[") && blocks_kit_says("],\"drop\":[]}\n"));
     CHECK_EQ_U64(test, core_str_from_cstr(send_stamp()).len, SEND_STAMP);
+}
+
+static core_str_t send_title;
+static pageblocks_asks send_asks;
+
+static pageblocks_found send_plan(void *context, const pageaddress *address, const pageblocks_ask *ask, pageblocks_plan *plan) {
+    pageblocks_found found = send_asks.plan(context, address, ask, plan);
+    plan->page.title = send_title;
+    return found;
+}
+
+static void send_titled(ctest_t *test, blocks_kit *kit, core_str_t title) {
+    send_title = title;
+    CHECK_EQ_U64(test, blocks_kit_run(kit), PAGEBLOCKS_DONE);
+    CHECK(test, blocks_kit_sound() && blocks_kit_says("Lantern Book"));
+}
+
+static void t_the_title_of_the_first_line_is_cleaned(ctest_t *test) {
+    static char letters[SEND_LETTERS];
+    blocks_kit *kit = send_page();
+    send_asks = kit->asks;
+    kit->asks.plan = send_plan;
+    send_titled(test, kit, core_str_from_cstr("Fri\xff 26"));
+    CHECK(test, blocks_kit_says("\"title\":\"Fri? 26\",\"how\""));
+    send_titled(test, kit, core_str_from_cstr("Fri\u202eday\n 26"));
+    CHECK(test, blocks_kit_says("\"title\":\"Friday 26\",\"how\"") && !blocks_kit_says("\u202e"));
+    send_titled(test, kit, (core_str_t){0});
+    CHECK(test, blocks_kit_says("\"title\":\"This page\",\"how\""));
+    memset(letters, 'n', sizeof letters);
+    send_titled(test, kit, (core_str_t){.ptr = letters, .len = 160});
+    CHECK(test, blocks_kit_says("nnn\",\"how\"") && !blocks_kit_says("\u2026"));
+    send_titled(test, kit, (core_str_t){.ptr = letters, .len = sizeof letters});
+    CHECK(test, blocks_kit_says("nnn\u2026\",\"how\"") && blocks_kit_count("nnnnn") <= 2 * 160);
 }
 
 static void t_the_same_page_again_only_sends_its_data(ctest_t *test) {
@@ -155,6 +190,7 @@ static void t_more_blocks_than_a_page_has_are_no_page(ctest_t *test) {
 }
 
 CTEST_SUITE("pageblocks_send", {"the_first_line_names_the_page", t_the_first_line_names_the_page},
+            {"the_title_of_the_first_line_is_cleaned", t_the_title_of_the_first_line_is_cleaned},
             {"the_same_page_again_only_sends_its_data", t_the_same_page_again_only_sends_its_data},
             {"a_page_under_the_shown_one_keeps_it_below", t_a_page_under_the_shown_one_keeps_it_below},
             {"the_arrow_from_night_to_night_keeps_the_page_below", t_the_arrow_from_night_to_night_keeps_the_page_below},
