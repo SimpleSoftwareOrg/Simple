@@ -4,6 +4,7 @@
 #include "lib/view/may/may.h"
 
 const may_need *may_need_at(const may_needs *needs, size_t position);
+bool may_term_empty(const may_term *term);
 const char *may_term_fault(const may_areas *areas, const may_term *term);
 const char *may_need_fault(const may_areas *areas, const may_need *need);
 bool may_viewer_named(const may_needs *needs, core_str_t action);

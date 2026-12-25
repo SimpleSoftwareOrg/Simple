@@ -103,7 +103,7 @@ static void screendoc_fuzz_counts(void) {
 static bool fuzz_judge(const char *document, uint8_t which) {
     static const char *const screens[] = {"today", "week", "channels", "mynights"};
     const char *said = screendoc_kit_reasons(document, screens[which % FUZZ_DOCUMENTS]);
-    screendoc_fuzz_require(!screendoc_kit_holds(said, "do not fit") && !screendoc_kit_holds(said, "reasons differ"));
+    screendoc_fuzz_require(!screendoc_kit_broke(said));
     if (*said != '\0') return false;
     screendoc_fuzz_counts();
     return true;

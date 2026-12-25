@@ -53,6 +53,7 @@ c_library(
     deps = [":signs_json"],
     exported_deps = [":screenframe"],
     visibility = [
+        "//lib/view/pageblocks/...",
         "//lib/view/pagelook/...",
         "//lib/view/screenframe/...",
     ],

@@ -26,6 +26,7 @@ enum {
     PAGESERVE_DRAIN_MS = 2000,
     PAGESERVE_LISTEN_MS = 50,
     PAGESERVE_POLL_MS = 10,
+    PAGESERVE_AGAIN_MS = 10,
     PAGESERVE_AWAKE_MS = 30000,
     PAGESERVE_WINDOW_MS = 60000
 };
@@ -99,7 +100,8 @@ typedef struct pageserve_read {
 typedef enum pageserve_step {
     PAGESERVE_MORE = 0,
     PAGESERVE_DONE,
-    PAGESERVE_FAILED
+    PAGESERVE_FAILED,
+    PAGESERVE_WAITS
 } pageserve_step;
 
 typedef struct pageserve_asks {
@@ -110,6 +112,8 @@ typedef struct pageserve_asks {
     void (*drop)(void *context);
     core_str_t (*page_name)(void *context);
     pageserve_read (*slowest_read)(void *context);
+    void (*turn_to)(void *context, uint32_t place);
+    uint32_t places;
 } pageserve_asks;
 
 typedef struct pageserve_file {
@@ -193,8 +197,10 @@ typedef struct pageserve_slot {
     uint64_t deadline_ms;
     uint64_t until_ms;
     uint64_t order;
+    uint64_t again_ms;
     int64_t now_utc;
     uint32_t work_ms;
+    uint32_t place;
     pageserve_phase phase;
     pageserve_person person;
     pageserve_target target;

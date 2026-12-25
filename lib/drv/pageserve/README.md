@@ -59,6 +59,10 @@ opened by name. `asks.person` is never called for it; the callbacks get the stan
 ## Turns
 
 - One connection holds one request. A look that passed its checks gets a rising number; the lowest is worked on, and only one at a time.
+- **A look that waits holds up nobody.** `step` says WAITS when it can do nothing now, such as a source that has not answered yet. Then it is asked again
+  after 10 ms, and the next look begins meanwhile, in a place of its own: `asks.places` (up to 8) says how many looks the application can hold open, and
+  `turn_to` names the place before every other call for a look. Without `turn_to` there is one place; the others wait, but the loop does not spin.
+  How long a source may wait is the application's business (`pageblocks`: 1,000 ms); the five seconds of a look go on.
 - One turn of the loop accepts up to eight connections, reads heads, makes **one** step of one look and sends what the clients take.
 - `begin` gets the ask; its strings stay until the answer is written. `step` appends to the same text until it says DONE, at most 65,536 bytes in all. FAILED, an empty text or one that does not fit gives 503.
 - `drop` is called when the client went away, the five seconds of a look were over, the text did not fit or the server started anew while the look was being worked on. It is never called after DONE or FAILED, nor after a `begin` that said no.

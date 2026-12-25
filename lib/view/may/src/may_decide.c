@@ -110,11 +110,13 @@ static bool may_argument_is(const may_argument_row *row, core_str_t action, core
 
 bool may_argument(const may_needs *needs, const may_asking *asking, core_str_t action, core_str_t argument) {
     if (argument.len == 0 || !may_decide(needs, asking, action).allowed) return false;
-    if (needs->arguments == NULL) return needs->argument_count == 0;
+    if (needs->arguments == NULL) return false;
+    bool listed = false;
     for (size_t index = 0; index < needs->argument_count; index++) {
         const may_argument_row *row = &needs->arguments[index];
         if (!may_argument_is(row, action, argument)) continue;
-        if (!may_holds(needs->areas, asking, row->term.area, row->term.level)) return false;
+        if (!may_term_empty(&row->term) && !may_holds(needs->areas, asking, row->term.area, row->term.level)) return false;
+        listed = true;
     }
-    return true;
+    return listed;
 }

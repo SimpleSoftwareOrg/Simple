@@ -42,6 +42,23 @@ typedef struct recipes_ask_shown {
     const char *head;
 } recipes_ask_shown;
 
+typedef struct recipes_ask_listing {
+    const recipes_book *book;
+    uint32_t group;
+    uint32_t offset;
+    bool missing_only;
+    uint8_t reserved[7];
+} recipes_ask_listing;
+
+typedef struct recipes_ask_summary_buf {
+    core_buf_t buffer;
+    char *place;
+    size_t fit_len;
+    size_t first_len;
+    bool stopped;
+    uint8_t reserved[7];
+} recipes_ask_summary_buf;
+
 unsigned char *recipes_ask_emit_call_reply(ev_out *out, const call_reply *event, uint32_t tail_bytes);
 unsigned char *recipes_ask_emit_recipe_set(ev_out *out, const recipes_recipe_set *event, uint32_t tail_bytes);
 bool recipes_ask_emit_recipe_dropped(ev_out *out, const recipes_recipe_dropped *event);
@@ -64,7 +81,9 @@ bool recipes_ask_drained(const recipes_ask_run *run, recipes_ask_nights *nights)
 void recipes_ask_nights_head(rows *builder, const recipes_ask_nights *nights, const char *head);
 void recipes_ask_fail_text(const recipes_ask_run *run, const char *text);
 
+void recipes_ask_answer(const recipes_ask_run *run, const rows_reply *reply);
 void recipes_ask_reply(const recipes_ask_run *run, rows_fill_fn fill, const void *subject, uint8_t is_error);
+bool recipes_ask_listed(const recipes_ask_listing *listing, const recipes_item *item);
 bool recipes_ask_refused(const recipes_ask_run *run);
 bool recipes_ask_nobody(const recipes_ask_run *run);
 void recipes_ask_known(const recipes_ask_run *run, const char *const *names, uint8_t count);
@@ -86,5 +105,20 @@ void recipes_ask_stock_name(rows *builder, const recipes_book *book, uint32_t st
 void recipes_ask_part(rows *builder, const recipes_book *book, const trade_drain_part *part);
 void recipes_ask_parts(rows *builder, const recipes_book *book, const trade_drain_recipe *recipe);
 void recipes_ask_fill_shown(rows *builder, const void *subject);
+
+void recipes_ask_data_put_amount(core_buf_t *buffer, int64_t milli);
+void recipes_ask_data_put_unit(core_buf_t *buffer, uint8_t unit, int64_t milli);
+void recipes_ask_data_put_size(core_buf_t *buffer, const trade_drain_size *size);
+void recipes_ask_data_put_part_name(core_buf_t *buffer, const recipes_book *book, uint32_t stock);
+void recipes_ask_data_put_part(core_buf_t *buffer, const recipes_book *book, const trade_drain_part *part);
+size_t recipes_ask_data_utf8_cut(core_str_t text, size_t limit);
+void recipes_ask_data_summary_start(recipes_ask_summary_buf *summary, char *place, size_t capacity);
+void recipes_ask_data_summary_add(recipes_ask_summary_buf *summary, core_str_t part, bool first);
+core_str_t recipes_ask_data_summary_finish(const recipes_ask_summary_buf *summary);
+core_str_t recipes_ask_data_summary(const recipes_book *book, const trade_drain_recipe *recipe, char *place, size_t capacity);
+
+const char *recipes_ask_data_state(const recipes_book *book, const recipes_item *item, const trade_drain_recipe *recipe);
+void recipes_ask_fill_get_data(rows *builder, const void *subject);
+void recipes_ask_fill_list_data(rows *builder, const void *subject);
 
 #endif

@@ -75,6 +75,8 @@ void pageserve_look_enter(pageserve *driver, uint32_t index);
 void pageserve_look_late(pageserve *driver, uint32_t index);
 void pageserve_look_work(pageserve *driver);
 bool pageserve_looking(const pageserve_slot *slot);
+bool pageserve_look_due(const pageserve *driver);
+void pageserve_turn_to(const pageserve *driver, uint32_t index);
 
 void pageserve_accept(pageserve *driver);
 void pageserve_close(pageserve *driver, uint32_t index);

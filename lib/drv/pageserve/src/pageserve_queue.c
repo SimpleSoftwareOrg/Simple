@@ -22,15 +22,44 @@ void pageserve_look_enter(pageserve *driver, uint32_t index) {
     slot->deadline_ms = pageserve_later(pageserve_now(driver), PAGESERVE_WORK_MS);
 }
 
-static uint32_t pageserve_look_next(const pageserve *driver) {
-    uint32_t found = PAGESERVE_CONNECTIONS;
+static uint32_t pageserve_places(const pageserve *driver) {
+    return driver->config.asks.turn_to == NULL ? 1 : driver->config.asks.places;
+}
+
+void pageserve_turn_to(const pageserve *driver, uint32_t index) {
+    const pageserve_asks *asks = &driver->config.asks;
+    if (asks->turn_to != NULL) asks->turn_to(asks->context, driver->slots[index].place);
+}
+
+static bool pageserve_place_taken(const pageserve *driver, uint32_t place) {
     for (uint32_t index = 0; index < PAGESERVE_CONNECTIONS; index++) {
         const pageserve_slot *slot = &driver->slots[index];
-        if (slot->phase == PAGESERVE_WORKING) return index;
-        if (slot->phase != PAGESERVE_WAITING) continue;
+        if (slot->phase == PAGESERVE_WORKING && slot->place == place) return true;
+    }
+    return false;
+}
+
+static uint32_t pageserve_place_free(const pageserve *driver) {
+    uint32_t place = 0;
+    while (place < pageserve_places(driver) && pageserve_place_taken(driver, place)) place++;
+    return place;
+}
+
+static uint32_t pageserve_look_next(const pageserve *driver) {
+    uint32_t found = PAGESERVE_CONNECTIONS;
+    uint64_t now = pageserve_now(driver);
+    bool begins = pageserve_place_free(driver) < pageserve_places(driver);
+    for (uint32_t index = 0; index < PAGESERVE_CONNECTIONS; index++) {
+        const pageserve_slot *slot = &driver->slots[index];
+        bool ready = (slot->phase == PAGESERVE_WORKING && now >= slot->again_ms) || (slot->phase == PAGESERVE_WAITING && begins);
+        if (!ready) continue;
         if (found == PAGESERVE_CONNECTIONS || slot->order < driver->slots[found].order) found = index;
     }
     return found;
+}
+
+bool pageserve_look_due(const pageserve *driver) {
+    return pageserve_look_next(driver) < PAGESERVE_CONNECTIONS;
 }
 
 static bool pageserve_look_begin(pageserve *driver, uint32_t index) {
@@ -42,6 +71,8 @@ static bool pageserve_look_begin(pageserve *driver, uint32_t index) {
                          .email = {.ptr = slot->email, .len = slot->email_len},
                          .person = slot->person, .wide = target->wide, .line = target->line, .ground = target->ground,
                          .now_utc = slot->now_utc, .starts = driver->starts, .counter = slot->order};
+    slot->place = pageserve_place_free(driver);
+    pageserve_turn_to(driver, index);
     if (!driver->config.asks.begin(driver->config.asks.context, &ask)) return false;
     slot->phase = PAGESERVE_WORKING;
     return true;
@@ -54,6 +85,7 @@ static void pageserve_look_failed(pageserve *driver, uint32_t index) {
 
 void pageserve_look_late(pageserve *driver, uint32_t index) {
     bool working = driver->slots[index].phase == PAGESERVE_WORKING;
+    if (working) pageserve_turn_to(driver, index);
     pageserve_look_failed(driver, index);
     if (working) driver->config.asks.drop(driver->config.asks.context);
 }
@@ -61,10 +93,12 @@ void pageserve_look_late(pageserve *driver, uint32_t index) {
 static void pageserve_look_step(pageserve *driver, uint32_t index) {
     pageserve_slot *slot = &driver->slots[index];
     uint64_t start = pageserve_now(driver);
+    pageserve_turn_to(driver, index);
     pageserve_step step = driver->config.asks.step(driver->config.asks.context, &slot->lines);
     bool sound = !core_buf_overflow(&slot->lines);
     pageserve_tally_step(driver, index, pageserve_now(driver) - start);
-    if (step == PAGESERVE_MORE) {
+    if (step == PAGESERVE_MORE || step == PAGESERVE_WAITS) {
+        slot->again_ms = step == PAGESERVE_WAITS ? pageserve_later(pageserve_now(driver), PAGESERVE_AGAIN_MS) : 0;
         if (!sound) pageserve_look_late(driver, index);
         return;
     }

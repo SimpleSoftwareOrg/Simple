@@ -7,6 +7,7 @@
 #include "lib/rt/evcat/evcat.h"
 #include "lib/rt/evtest/evtest.h"
 #include "systems/money/pos/view_categories/tests/view_categories_bench.h"
+#include "systems/money/pos/view_categories/tests/view_categories_data_kit.h"
 #include "systems/money/pos/view_categories/tests/view_categories_model.h"
 
 int LLVMFuzzerTestOneInput(const uint8_t *data, size_t size);
@@ -227,12 +228,38 @@ static void check_kit(const fuzz_case *current) {
     require(text_agrees(current, shown, is_error, true));
 }
 
+static void view_categories_fuzz_check_page(const fuzz_case *current, bool with_scratch) {
+    static vc_data_reply reply;
+    pos_answered_categories page_answered = current->answered;
+    vc_direct_input input = {.answered = &page_answered, .tail = current->tail, .tail_bytes = current->tail_bytes,
+                             .menu = &work, .with_scratch = with_scratch};
+    bool is_list = current->answered.call.ticket.tool == POS_TOOL_LIST_CATEGORIES &&
+                   current->answered.outcome == POS_OUTCOME_READ && current->tail_bytes == 0u &&
+                   current->answered.text_bytes == 0u && with_scratch;
+    rows_place found = {0};
+    page_answered.call.ticket.conn = VC_PAGE_CONN;
+    require(vc_data_direct_call(&input, &reply));
+    require(reply.fixed.overflow == 0u);
+    if (is_list) {
+        require(reply.fixed.is_error == 0u);
+        require(rows_data_open(&reply.data, reply.tail, reply.fixed.bytes, &view_categories_list_table));
+        require(!rows_data_unnamed(&reply.data, &found) && !rows_data_idless(&reply.data, &found));
+        return;
+    }
+    require(reply.fixed.is_error == 1u);
+    require(model.is_error ? reply.fixed.bytes == 0u : reply.fixed.bytes == 1u);
+    require(model.is_error ? rows_look_why(&reply.fixed) == NULL : rows_look_why(&reply.fixed) != NULL);
+}
+
 int LLVMFuzzerTestOneInput(const uint8_t *data, size_t size) {
     static fuzz_case current;
+    bool with_scratch;
     if (size < HEADER_BYTES) return 0;
     prepare(data);
     start_case(&current, data, size);
-    check_direct(&current, (data[14] & 0xC0u) != 0xC0u);
+    with_scratch = (data[14] & 0xC0u) != 0xC0u;
+    check_direct(&current, with_scratch);
+    view_categories_fuzz_check_page(&current, with_scratch);
     if (current.agree && (data[14] & 0x70u) == 0x70u) check_kit(&current);
     return 0;
 }
