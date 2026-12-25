@@ -25,7 +25,7 @@ static const pageaddress_row kit_addresses[KIT_ADDRESSES] = {
 static const screendoc_argument kit_upcoming_asks[] = {
     {.name = "limit", .least = 1, .most = CALENDAR_VIEW_LIMIT_MAX, .kind = SCREENDOC_ARGUMENT_NUMBER},
     {.name = "later", .least = 0, .most = 1, .kind = SCREENDOC_ARGUMENT_NUMBER}};
-static const screendoc_argument kit_night_asks[] = {{.name = "date", .kind = SCREENDOC_ARGUMENT_NIGHT}};
+static const screendoc_argument kit_night_asks[] = {{.name = "night", .kind = SCREENDOC_ARGUMENT_NIGHT}};
 static const screendoc_argument kit_mine_asks[] = {{.name = "night", .kind = SCREENDOC_ARGUMENT_NIGHT},
                                                    {.name = "days", .least = 1, .most = VIEW_SHIFTS_MINE_NIGHTS, .kind = SCREENDOC_ARGUMENT_NUMBER}};
 static const screendoc_read kit_reads[KIT_READS] = {

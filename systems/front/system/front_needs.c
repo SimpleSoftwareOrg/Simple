@@ -136,7 +136,7 @@ static const may_argument_row front_need_arguments[FRONT_NEED_ARGUMENTS] = {
     {.action = "cash.add", .argument = "replaces_entry_id", .term = {.area = PEOPLE_AREA_NIGHT, .level = MAY_CHANGE}},
     {.action = "calendar.upcoming", .argument = "limit"},
     {.action = "calendar.upcoming", .argument = "later"},
-    {.action = "calendar.night", .argument = "date"},
+    {.action = "calendar.night", .argument = "night"},
     {.action = "shifts.mine", .argument = "night"},
     {.action = "shifts.mine", .argument = "days"},
 };
@@ -145,7 +145,7 @@ const char *const front_page_reads[FRONT_PAGE_READS] = {"calendar.night"};
 
 const front_page_argument front_page_arguments[FRONT_PAGE_ARGUMENTS] = {
     {"calendar.upcoming", "later"},
-    {"calendar.night", "date"},
+    {"calendar.night", "night"},
     {"shifts.mine", "night"},
     {"shifts.mine", "days"},
 };

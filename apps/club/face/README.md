@@ -53,7 +53,7 @@ source.
 - **A block** has `name`, `title` (40 bytes), `says` (80 bytes), `family`, `need` (`["basic"]`, `["own"]`, `["owner"]`, or up to three such as
   `"stock 1"`, with `"any": true` when one is enough), `pages`, `needs_place`, `self_titled`, `quiet`, `settings`, `sources`; with a document
   also `document` (its parts), `weight` (parts, kept bytes, drawn parts), and `join` when several reads become one list. A source of a joined block takes
-  its values by `given` (`[["date", "night"]]`: argument, name of the value), any other one by `arguments`; the document of a joined block sees one
+  its values by `given` (`[["days", "days"]]`: argument, name of the value), any other one by `arguments`; the document of a joined block sees one
   source, `name` and `read` of `join`.
 - **A setting** has `key`, `title`, `counts` (the counted things: "nights"), `first`, and `least`, `most`, `step`, or `choices`, or `read`.
 - **A source** has `name`, `read`, and when needed `arguments`, `rows`, `from` (argument, source, column), `also`, `only`. The row of a read `a.b` is
@@ -105,7 +105,7 @@ states the caller hands in by name; it looks only, and keeps nothing. No right i
 
 | Read | Arguments of a page | Means |
 |---|---|---|
-| `calendar.night` | `date`, required | the night of that day |
+| `calendar.night` | `night`, required | the night of that day |
 | `calendar.upcoming` | `limit` 1 to 50 | at most so many rows, never more than the page asks for |
 | | `later` 0 or 1 | 0: only the day shown as tonight; 1: only the days after it; left out: all, also a party that began before and still runs |
 | `shifts.mine` | `night` | the shifts of that one night |

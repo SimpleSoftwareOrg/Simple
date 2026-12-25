@@ -7,7 +7,7 @@ static const face_argument calendar_upcoming_arguments[] = {
 };
 
 static const face_argument calendar_night_arguments[] = {
-    {.name = "date", .kind = FACE_ARGUMENT_NIGHT, .required = true},
+    {.name = "night", .kind = FACE_ARGUMENT_NIGHT, .required = true},
 };
 
 const face_look club_look_calendar_upcoming = {

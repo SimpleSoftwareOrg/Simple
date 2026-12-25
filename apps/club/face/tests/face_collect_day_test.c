@@ -70,7 +70,7 @@ static void t_the_looks_are_sound(ctest_t *test) {
 
 static void t_one_night_has_the_events_of_that_night(ctest_t *test) {
     day_stage = face_day_stage_begin();
-    CHECK(test, day_night("{\"date\":\"2027-01-16\"}"));
+    CHECK(test, day_night("{\"night\":\"2027-01-16\"}"));
     CHECK_EQ_U64(test, day_rows(&calendar_view_night_table), 1);
     CHECK(test, day_holds("Velvet Hour"));
     CHECK(test, day_holds("Quiet Garden"));
@@ -187,7 +187,7 @@ static void t_a_state_that_is_missing_or_of_another_size_is_not_read(ctest_t *te
         day_stage = face_day_stage_begin();
         if (index < 4) day_stage->without = names[state];
         if (index >= 4) day_stage->short_by_one = names[state];
-        CHECK(test, day_night("{\"date\":\"2027-01-16\"}") != night[state]);
+        CHECK(test, day_night("{\"night\":\"2027-01-16\"}") != night[state]);
         CHECK(test, day_mine("2027-01-15", 21, "{\"days\":14}") != mine[state]);
         CHECK(test, day_upcoming("2027-01-15", 21, NULL) != upcoming[state]);
         CHECK_EQ_U64(test, day_stage->strange, 0);
@@ -196,9 +196,9 @@ static void t_a_state_that_is_missing_or_of_another_size_is_not_read(ctest_t *te
 
 static void t_an_event_that_goes_is_gone_in_both_reads(ctest_t *test) {
     day_stage = face_day_stage_begin();
-    CHECK(test, day_night("{\"date\":\"2027-01-15\"}") && day_holds("Lantern Night"));
+    CHECK(test, day_night("{\"night\":\"2027-01-15\"}") && day_holds("Lantern Night"));
     face_day_stage_remove(STAGE_TODAY);
-    CHECK(test, day_night("{\"date\":\"2027-01-15\"}") && !day_holds("Lantern Night"));
+    CHECK(test, day_night("{\"night\":\"2027-01-15\"}") && !day_holds("Lantern Night"));
     CHECK(test, day_mine("2027-01-15", 21, "{\"night\":\"2027-01-15\"}"));
     CHECK_EQ_U64(test, day_rows(&view_shifts_mine_table), 0);
     CHECK(test, day_mine("2027-01-15", 21, "{\"days\":14}"));
@@ -206,8 +206,9 @@ static void t_an_event_that_goes_is_gone_in_both_reads(ctest_t *test) {
 }
 
 static void t_wrong_arguments_are_refused(ctest_t *test) {
-    static const char *const nights[] = {"{}", "{\"date\":\"2027-02-30\"}", "{\"date\":20468}", "{\"date\":\"\"}", "{\"date\":\"1970-01-01\"}",
-                                         "{\"date\":\"tonight\"}"};
+    static const char *const nights[] = {"{}", "{\"date\":\"2027-01-16\"}",
+                                         "{\"night\":\"2027-02-30\"}", "{\"night\":20468}", "{\"night\":\"\"}", "{\"night\":\"1970-01-01\"}",
+                                         "{\"night\":\"tonight\"}"};
     static const char *const mine[] = {"{\"days\":0}", "{\"days\":63}", "{\"days\":-1}", "{\"days\":\"7\"}", "{\"days\":4294967297}",
                                        "{\"night\":\"1970-01-01\"}", "{\"night\":7}", "{\"night\":\"2027-01-15\",\"days\":7}"};
     static const char *const coming[] = {"{\"limit\":0}", "{\"limit\":51}", "{\"limit\":\"5\"}", "{\"later\":2}", "{\"later\":\"1\"}"};
@@ -244,7 +245,7 @@ static void t_a_read_changes_no_state(ctest_t *test) {
     day_stage = face_day_stage_begin();
     day_calendar_before = day_stage->calendar;
     day_roster_before = day_stage->roster;
-    CHECK(test, day_night("{\"date\":\"2027-01-16\"}"));
+    CHECK(test, day_night("{\"night\":\"2027-01-16\"}"));
     CHECK(test, day_mine("2027-01-15", 21, "{\"days\":31}"));
     CHECK(test, day_upcoming("2027-01-15", 21, NULL));
     CHECK(test, memcmp(&day_stage->calendar, &day_calendar_before, sizeof day_calendar_before) == 0);

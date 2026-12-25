@@ -45,7 +45,7 @@ static const char face_block_tonight_document[] =
     "\"},{\"id\":\"ways\",\"component\":\"Column\",\"children\":{\"path\":\"ways\",\"componentId\":\"way\"}},{\"id\":\"way\","
     "\"component\":\"Button\",\"child\":\"way_name\",\"action\":{\"event\":{\"name\":\"_go\",\"context\":{\"to\":{\"@path\":"
     "\"to\"}}}}},{\"id\":\"way_name\",\"component\":\"Text\",\"text\":\"All about this night\"}]}";
-static const face_given face_block_tonight_night_given[] = {{"date", "night"}};
+static const face_given face_block_tonight_night_given[] = {{"night", "night"}};
 static const face_source face_block_tonight_sources[] = {
     {.name = "night", .look = &club_look_calendar_night, .given = face_block_tonight_night_given, .given_count = 1},
     {.name = "running", .look = &club_look_calendar_upcoming},
@@ -94,7 +94,7 @@ static const char face_block_night_plan_document[] =
     "ng\"}},{\"id\":\"notes\",\"component\":\"Column\",\"children\":{\"path\":\"notes\",\"componentId\":\"note\"}},{\"id\":\""
     "note\",\"component\":\"Text\",\"juiVerbatim\":true,\"text\":{\"@path\":\"text\"},\"variant\":\"caption\"},{\"id\":\"ev_r"
     "ule\",\"component\":\"Divider\"}]}";
-static const face_given face_block_night_plan_night_given[] = {{"date", "night"}};
+static const face_given face_block_night_plan_night_given[] = {{"night", "night"}};
 static const face_given face_block_night_plan_mine_given[] = {{"night", "night"}};
 static const face_source face_block_night_plan_sources[] = {
     {.name = "night", .look = &club_look_calendar_night, .given = face_block_night_plan_night_given, .given_count = 1},

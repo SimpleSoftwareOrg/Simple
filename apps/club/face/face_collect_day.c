@@ -51,7 +51,7 @@ static bool day_one_night(const face_day_from *from, const face_day_ask *ask, fa
                                      .content = from->state(from->context, "venue.calendar_content", sizeof(venue_calendar_content)),
                                      .scratch = &from->scratch->calendar,
                                      .now_utc = ask->now_utc};
-    if (read.content == NULL || !day_night(day_given(ask, "date"), &read.night)) return false;
+    if (read.content == NULL || !day_night(day_given(ask, "night"), &read.night)) return false;
     return calendar_view_night_collect(&read, answer->place, answer->capacity, &answer->bytes);
 }
 

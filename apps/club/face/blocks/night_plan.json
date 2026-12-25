@@ -9,7 +9,7 @@
   "self_titled": false,
   "quiet": false,
   "settings": [],
-  "sources": [{"name": "night", "read": "calendar.night", "given": [["date", "night"]]}, {"name": "mine", "read": "shifts.mine", "given": [["night", "night"]]}],
+  "sources": [{"name": "night", "read": "calendar.night", "given": [["night", "night"]]}, {"name": "mine", "read": "shifts.mine", "given": [["night", "night"]]}],
   "icon": "event",
   "join": {"header": "apps/club/face/face_joins.h", "fill": "face_join_night_plan", "table": "night_table", "name": "night", "read": "club.night", "rows": 1},
   "weight": [45, 5696, 175],

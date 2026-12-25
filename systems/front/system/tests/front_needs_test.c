@@ -102,7 +102,7 @@ static bool argument_open(const may_person *person, const char *action, const ch
 
 static void t_five_arguments_need_no_more_than_their_action(ctest_t *test) {
     static const char *const pinned[5][2] = {
-        {"calendar.upcoming", "limit"}, {"calendar.upcoming", "later"}, {"calendar.night", "date"}, {"shifts.mine", "night"}, {"shifts.mine", "days"}};
+        {"calendar.upcoming", "limit"}, {"calendar.upcoming", "later"}, {"calendar.night", "night"}, {"shifts.mine", "night"}, {"shifts.mine", "days"}};
     static const may_person person = {.person = 1, .flags = MAY_IS_ACTIVE};
     static const may_person nobody = {.person = 1};
     for (size_t index = 0; index < 5; index++) {
@@ -117,7 +117,7 @@ static void t_five_arguments_need_no_more_than_their_action(ctest_t *test) {
 }
 
 static void t_an_argument_without_a_row_stays_refused(ctest_t *test) {
-    static const char *const strange[][2] = {{"calendar.upcoming", "brand"}, {"calendar.upcoming", "date"}, {"calendar.night", "night"},
+    static const char *const strange[][2] = {{"calendar.upcoming", "brand"}, {"calendar.upcoming", "date"}, {"calendar.night", "date"},
                                              {"calendar.night", "limit"},    {"shifts.mine", "person"},     {"shifts.mine", "offset"},
                                              {"shifts.list", "night"},       {"calendar.find", "date"},     {"shifts.mine", ""}};
     static const may_person person = {.person = 1, .flags = MAY_IS_ACTIVE};
