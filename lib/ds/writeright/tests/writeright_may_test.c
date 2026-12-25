@@ -61,8 +61,8 @@ static void t_a_task_above_a_closed_folder_does_not_open_it(ctest_t *test) {
     plain(test, "lib", "lib/mod/acts/catalog/x.h", (writeright_kit_want){WRITERIGHT_CLOSED, "lib/mod/acts/catalog", WRITERIGHT_EVENTS});
     plain(test, "lib", "lib/mod/acts/src/x.c", yes);
     plain(test, "gate", "gate", (writeright_kit_want){WRITERIGHT_CLOSED, "gate", WRITERIGHT_GATE});
-    plain(test, "tools", "tools/evlock.py", (writeright_kit_want){WRITERIGHT_CLOSED, "tools/evlock.py", WRITERIGHT_GATE});
-    plain(test, "tools", "tools/evlock.py.txt", yes);
+    plain(test, "tools", "tools/locker.py", (writeright_kit_want){WRITERIGHT_CLOSED, "tools/locker.py", WRITERIGHT_GATE});
+    plain(test, "tools", "tools/locker.py.txt", yes);
 }
 
 static void t_a_folder_that_holds_a_closed_one_is_never_a_yes(ctest_t *test) {

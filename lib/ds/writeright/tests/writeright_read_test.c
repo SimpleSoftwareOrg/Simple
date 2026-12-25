@@ -27,7 +27,7 @@ static uint32_t read_text(const char *text) {
 
 static void t_a_good_table_is_read(ctest_t *test) {
     const writeright_table *four = writeright_kit_table();
-    CHECK_EQ_U64(test, read_text("gate gate\nlib/base headers\nlib/mod/*/catalog events\ntools/evlock.py gate\n"), 0);
+    CHECK_EQ_U64(test, read_text("gate gate\nlib/base headers\nlib/mod/*/catalog events\ntools/locker.py gate\n"), 0);
     CHECK_EQ_U64(test, g_table.count, four->count);
     for (uint32_t index = 0; index < four->count; index++) {
         CHECK(test, core_str_eq(g_table.rows[index].folder, four->rows[index].folder));
@@ -85,7 +85,6 @@ static void t_our_own_list_closes_what_it_should(ctest_t *test) {
                                       {"lib/mod/acts/catalog/acts.lock", WRITERIGHT_EVENTS},
                                       {"systems/money/bank/catalog/bank.lock", WRITERIGHT_EVENTS},
                                       {"systems/money/foreign/BUCK", WRITERIGHT_EVENTS},
-                                      {"tools/evlock.py", WRITERIGHT_GATE},
                                       {"tools/debt/x", WRITERIGHT_GATE}};
     CHECK_EQ_U64(test, writeright_closed(&g_table), 0);
     CHECK_EQ_U64(test, g_table.count, OWN_ROWS);

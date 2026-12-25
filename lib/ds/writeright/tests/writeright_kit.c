@@ -9,7 +9,7 @@
 static const writeright_table g_four = {.rows = {{{"gate", 4}, WRITERIGHT_GATE},
                                                  {{"lib/base", 8}, WRITERIGHT_HEADERS},
                                                  {{"lib/mod/*/catalog", 17}, WRITERIGHT_EVENTS},
-                                                 {{"tools/evlock.py", 15}, WRITERIGHT_GATE}},
+                                                 {{"tools/locker.py", 15}, WRITERIGHT_GATE}},
                                         .count = 4};
 
 const writeright_table *writeright_kit_table(void) {
