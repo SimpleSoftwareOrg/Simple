@@ -1,0 +1,43 @@
+load("@gate//rules:c.bzl", "c_fuzz", "c_library", "c_test")
+
+c_library(
+    name = "read",
+    srcs = [
+        "src/form_amount.c",
+        "src/form_choice.c",
+        "src/form_day.c",
+        "src/form_money.c",
+        "src/form_number.c",
+        "src/form_text.c",
+        "src/form_words.c",
+    ],
+    headers = [
+        "form_read.h",
+        "src/form_amount.h",
+        "src/form_text.h",
+    ],
+    deps = [
+        "//lib/fmt/eutime:eutime",
+        "//lib/fmt/jutf8:jutf8",
+    ],
+    exported_deps = [
+        "//lib/base/core:core",
+    ],
+    visibility = ["PUBLIC"],
+)
+
+c_library(
+    name = "money_cases",
+    headers = ["tests/form_money_cases.h"],
+    deps = [],
+    exported_deps = [":read"],
+    visibility = ["PUBLIC"],
+)
+
+c_test(name = "form_read_test", srcs = ["tests/form_read_test.c"], deps = [":money_cases", ":read"])
+
+c_test(name = "form_day_test", srcs = ["tests/form_day_test.c"], deps = [":read", "//lib/fmt/eutime:eutime"])
+
+c_test(name = "form_words_test", srcs = ["tests/form_words_test.c"], deps = [":read"])
+
+c_fuzz(name = "form_read_fuzz", srcs = ["tests/form_read_fuzz.c"], deps = [":read", "//lib/fmt/eutime:eutime", "//lib/fmt/jutf8:jutf8"])

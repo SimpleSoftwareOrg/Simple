@@ -1,0 +1,27 @@
+#ifndef LIB_VIEW_FORM_SRC_FORM_TEXT_H
+#define LIB_VIEW_FORM_SRC_FORM_TEXT_H
+
+#include <stdbool.h>
+#include <stddef.h>
+#include <stdint.h>
+
+#include "lib/view/form/form_read.h"
+
+typedef enum form_sign { FORM_SIGN_KEPT = 0, FORM_SIGN_SPACE, FORM_SIGN_BREAK, FORM_SIGN_DROPPED } form_sign;
+
+typedef struct form_unit {
+    uint8_t bytes;
+    uint8_t sign;
+} form_unit;
+
+bool form_utf8_whole(core_str_t typed);
+form_unit form_unit_at(core_str_t typed, size_t place);
+core_str_t form_trimmed(core_str_t typed);
+void form_note(form_sentence *said, const char *text);
+form_rc form_fault(form_sentence *said, const char *text);
+form_rc form_open(core_str_t typed, bool required, core_str_t *bare, form_sentence *said);
+void form_say_start(form_sentence *said, core_buf_t *line);
+void form_say_u64(core_buf_t *line, uint64_t number);
+void form_say_text(core_buf_t *line, const char *text);
+
+#endif
