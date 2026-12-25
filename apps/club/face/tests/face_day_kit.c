@@ -12,6 +12,7 @@
 
 enum { KIT_ADDRESSES = 3, KIT_READS = 4, KIT_LINKS = 4 };
 
+const uint32_t face_day_kit_widths[DAY_KIT_WIDTHS] = {320, 390, 768, 1280};
 static const char *const kit_links[KIT_LINKS] = {"staff", "keys", "shift_sheet", "site"};
 static const pageaddress_row kit_addresses[KIT_ADDRESSES] = {
     {.name = "/", .pattern = "/", .title = "Tonight", .takes = 1 << PAGEADDRESS_AFTER},
@@ -192,6 +193,10 @@ const char *face_day_kit_lines(void) {
 
 bool face_day_kit_says(const char *words) {
     return strstr(kit_lines, words) != NULL;
+}
+
+bool face_day_kit_sound(const face_day_kit *kit) {
+    return face_day_kit_bound(kit) && strlen(kit_lines) > 0 && !face_day_kit_says("(not readable)") && !face_day_kit_says("cannot be shown");
 }
 
 uint32_t face_day_kit_count(const char *words) {

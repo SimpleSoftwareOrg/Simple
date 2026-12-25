@@ -4,7 +4,7 @@
 #include "apps/club/face/tests/face_day_stage.h"
 #include "lib/view/pageblocks/pageblocks.h"
 
-enum { DAY_KIT_STEPS = 200, DAY_KIT_BLOCKS = 4, DAY_KIT_WORDS_BYTES = 128, DAY_KIT_NUMBER_BYTES = 16 };
+enum { DAY_KIT_STEPS = 200, DAY_KIT_BLOCKS = 4, DAY_KIT_WIDTHS = 4, DAY_KIT_WORDS_BYTES = 128, DAY_KIT_NUMBER_BYTES = 16 };
 
 typedef struct face_day_kit {
     face_day_stage *stage;
@@ -30,6 +30,7 @@ typedef struct face_day_kit {
 } face_day_kit;
 
 extern const screendoc_rules face_day_kit_documents;
+extern const uint32_t face_day_kit_widths[DAY_KIT_WIDTHS];
 
 face_day_kit *face_day_kit_begin(const char *block);
 void face_day_kit_block(face_day_kit *kit, const char *block);
@@ -37,6 +38,7 @@ bool face_day_kit_bound(const face_day_kit *kit);
 void face_day_kit_all_links(face_day_kit *kit);
 bool face_day_kit_run(face_day_kit *kit);
 const char *face_day_kit_lines(void);
+bool face_day_kit_sound(const face_day_kit *kit);
 bool face_day_kit_says(const char *words);
 uint32_t face_day_kit_count(const char *words);
 const screenblock_drawn *face_day_kit_drawn(const char *block);

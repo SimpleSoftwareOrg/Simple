@@ -104,17 +104,19 @@ static void night_emit_trouble_other(rows *builder, const night_ctx *ctx, night_
     }
 }
 
+static void night_emit_not_read(rows *builder, const night_ctx *ctx, night_emit_trouble_log *log) {
+    if (ctx->running_state == NIGHT_FAILED) {
+        night_emit_put_trouble(builder, &log->counter, core_str_from_cstr(night_emit_running_failed_text), (core_str_t){NULL, 0});
+    }
+    if (ctx->shift_state == NIGHT_FAILED) {
+        night_emit_put_trouble(builder, &log->counter, core_str_from_cstr(night_emit_shift_failed_text), (core_str_t){NULL, 0});
+    }
+}
+
 void night_emit_troubles(rows *builder, const night_ctx *ctx) {
     night_emit_trouble_log log = {.counter = 0};
     rows_place place = {0};
-    if (ctx->running_state == NIGHT_FAILED) {
-        night_emit_put_trouble(builder, &log.counter, core_str_from_cstr(night_emit_running_failed_text), (core_str_t){NULL, 0});
-    }
-    if (ctx->shift_state == NIGHT_FAILED) {
-        night_emit_put_trouble(builder, &log.counter, core_str_from_cstr(night_emit_shift_failed_text),
-                               (core_str_t){NULL, 0});
-        return;
-    }
+    night_emit_not_read(builder, ctx, &log);
     if (ctx->shift_state != NIGHT_READ) return;
     for (uint32_t index = 0; index < NIGHT_SHIFT_ROWS_MAX && rows_data_next(&ctx->shift_data, &place); index++) {
         night_emit_shift_ref ref = {.place = place, .index = index};

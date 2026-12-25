@@ -177,8 +177,11 @@ c_test(
     srcs = ["tests/face_day_blocks_test.c"],
     deps = [
         ":day_kit",
-        ":hours",
         "//apps/club/face/tests/invented:invented",
         "//lib/view/screenweight:screenweight",
     ],
 )
+
+c_test(name = "face_day_night_test", srcs = ["tests/face_day_night_test.c"], deps = [":day_kit"])
+
+c_test(name = "face_day_lists_test", srcs = ["tests/face_day_lists_test.c"], deps = [":day_kit", ":hours"])
