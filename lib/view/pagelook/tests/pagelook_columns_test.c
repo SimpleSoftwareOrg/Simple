@@ -154,16 +154,27 @@ static look_kit *columns_after(const char *source, const char *after) {
     return kit;
 }
 
+static void columns_hide(ctest_t *test, const char *const *words) {
+    for (uint32_t index = 0; words[index] != NULL; index++) CHECK_EQ_STR(test, look_kit_says(words[index]) ? words[index] : "", "");
+}
+
 static void t_a_list_goes_on_behind_the_row_that_was_named(ctest_t *test) {
+    static const char *const hidden[] = {"has changed", "\"name\":\"_next\"", NULL};
     look_kit *kit = columns_after("nights", "n5");
     CHECK(test, columns_run(kit) == PAGELOOK_DONE && !look_kit_leaks());
-    CHECK(test, core_str_eq(kit->reads[KIT_NIGHTS].after, core_str_from_cstr("n5")) && kit->reads[KIT_NEXT].after.len == 0);
-    CHECK(test, look_kit_says("\"You see 11 to 13 of 13.\"") && look_kit_says("\"name\":\"_first\"") && look_kit_count("You see") == 1);
-    CHECK(test, !look_kit_says("has changed") && !look_kit_says("\"name\":\"_next\""));
-    kit = columns_after("", "");
+    CHECK(test, core_str_eq(kit->reads[KIT_NIGHTS].after, core_str_from_cstr("n5")));
+    CHECK_EQ_U64(test, kit->reads[KIT_NEXT].after.len, 0);
+    CHECK(test, look_kit_says("\"You see 11 to 13 of 13.\"") && look_kit_says("\"name\":\"_first\""));
+    CHECK_EQ_U64(test, look_kit_count("You see"), 1);
+    columns_hide(test, hidden);
+}
+
+static void t_a_list_nobody_asked_to_go_on_starts_at_the_first_row(ctest_t *test) {
+    static const char *const hidden[] = {"has changed", "You see", "_first", NULL};
+    look_kit *kit = columns_after("", "");
     kit->reads[KIT_NIGHTS].gone = true;
     CHECK(test, columns_run(kit) == PAGELOOK_DONE && kit->reads[KIT_NIGHTS].after.len == 0);
-    CHECK(test, !look_kit_says("You see") && !look_kit_says("_first") && !look_kit_says("has changed"));
+    columns_hide(test, hidden);
 }
 
 static void t_a_list_whose_row_is_gone_says_that_it_starts_anew(ctest_t *test) {
@@ -245,6 +256,7 @@ CTEST_SUITE("pagelook_columns", {"only_the_columns_that_are_shown_leave", t_only
             {"a_button_in_a_list_inside_a_row_needs_both_ids", t_a_button_in_a_list_inside_a_row_needs_both_ids},
             {"a_button_nobody_answers_is_on_no_page", t_a_button_nobody_answers_is_on_no_page},
             {"a_list_goes_on_behind_the_row_that_was_named", t_a_list_goes_on_behind_the_row_that_was_named},
+            {"a_list_nobody_asked_to_go_on_starts_at_the_first_row", t_a_list_nobody_asked_to_go_on_starts_at_the_first_row},
             {"a_list_whose_row_is_gone_says_that_it_starts_anew", t_a_list_whose_row_is_gone_says_that_it_starts_anew},
             {"a_place_in_no_list_of_the_page_is_refused_before_any_read", t_a_place_in_no_list_of_the_page_is_refused_before_any_read},
             {"a_source_with_only_fixed_words_sends_empty_rows", t_a_source_with_only_fixed_words_sends_empty_rows},

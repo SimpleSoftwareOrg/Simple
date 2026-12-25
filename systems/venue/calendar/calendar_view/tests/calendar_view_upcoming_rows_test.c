@@ -374,14 +374,22 @@ static bool upcoming_goes_on(const char *after, uint32_t wanted) {
     return found == (wanted > 0) && before == wanted;
 }
 
+static bool upcoming_three(void) {
+    return nights() && vb_published(3, FIRST_START + 48 * APART, FIRST_START + 54 * APART, "Third") && calendar_view_vb_publish() == EVTEST_OK;
+}
+
 static void t_a_row_that_is_gone_starts_the_list_anew(ctest_t *test) {
-    CHECK(test, nights() && vb_published(3, FIRST_START + 48 * APART, FIRST_START + 54 * APART, "Third"));
-    CHECK(test, calendar_view_vb_publish() == EVTEST_OK);
+    CHECK(test, upcoming_three());
     CHECK(test, upcoming_goes_on("e1000000-0000-0000-0000-000000000002", 1));
     CHECK(test, upcoming_goes_on("e1000000-0000-0000-0000-000000000003", 0));
     CHECK(test, upcoming_goes_on("e1000000-0000-0000-0000-000000000001", 0));
     CHECK(test, upcoming_goes_on("e1000000-0000-0000-0000-00000000000", 0));
     CHECK(test, upcoming_goes_on("", 0));
+}
+
+static void t_behind_the_last_row_stands_nothing(ctest_t *test) {
+    CHECK(test, upcoming_three() && upcoming_page(1));
+    CHECK(test, strstr(upcoming_written(), "Third") != NULL && strstr(upcoming_written(), "Odd") == NULL);
     CHECK(test, upcoming_page(2) && upcoming_left_out() == 0);
     CHECK_EQ_STR(test, upcoming_written(), NOT_THERE);
     CHECK(test, upcoming_page(UINT32_MAX) && upcoming_left_out() == 0);
@@ -433,5 +441,6 @@ CTEST_SUITE("calendar_view_upcoming_rows", {"the_text_of_upcoming_is_unchanged",
             {"the_days_of_a_full_book_add_up", t_the_days_of_a_full_book_add_up},
             {"a_list_goes_on_behind_the_row_shown_last", t_a_list_goes_on_behind_the_row_shown_last},
             {"a_row_that_is_gone_starts_the_list_anew", t_a_row_that_is_gone_starts_the_list_anew},
+            {"behind_the_last_row_stands_nothing", t_behind_the_last_row_stands_nothing},
             {"a_question_that_is_not_whole_finds_no_row", t_a_question_that_is_not_whole_finds_no_row},
             {"a_full_book_is_collected_and_measured", t_a_full_book_is_collected_and_measured})

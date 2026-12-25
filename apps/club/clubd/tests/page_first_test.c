@@ -419,7 +419,8 @@ static void t_no_page_of_the_club_has_a_button_nobody_answers(ctest_t *test) {
 
 static void t_the_next_ones_are_the_rest_of_the_nights(ctest_t *test) {
     static const char rest[] = "/look?at=/?after=nights.e1000000-0000-0000-0000-000000000011&wide=412&line=38";
-    static const char *const shown[] = {"\"Night A\"", "\"Night L\"", "\"Night M\"", "\"You see 11 to 12 of 12.\"", "Back to the first", "\"name\":\"_first\"", NULL};
+    static const char *const shown[] = {"\"Night A\"", "\"Night L\"", "\"Night M\"", "\"You see 11 to 12 of 12.\"",
+                                        "Back to the first", "\"name\":\"_first\"", NULL};
     static const char *const hidden[] = {"\"Night B\"", "\"Night K\"", "_next", "more nights", "This list has changed", NULL};
     CHECK(test, first_thirteen());
     CHECK_EQ_U64(test, page_kit_get(page_kit_first, "page04"), 200);
