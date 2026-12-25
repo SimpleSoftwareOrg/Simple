@@ -139,11 +139,30 @@ static const char *may_arguments_fault(const may_needs *needs) {
     return NULL;
 }
 
+static bool may_viewer_repeats(const may_needs *needs, size_t position) {
+    for (size_t index = 0; index < position; index++) {
+        if (may_same_text(needs->viewer[index], needs->viewer[position])) return true;
+    }
+    return false;
+}
+
+static const char *may_viewer_fault(const may_needs *needs) {
+    if (needs->viewer == NULL) return needs->viewer_count == 0 ? NULL : "there is no list for the viewer";
+    for (size_t index = 0; index < needs->viewer_count; index++) {
+        const may_need *need = may_need_of(needs, core_str_from_cstr(needs->viewer[index]));
+        if (need == NULL) return "the viewer has an action without a need";
+        if (need->kind != MAY_BASIC || need->writes != 0) return "the viewer has more than a basic look";
+        if (may_viewer_repeats(needs, index)) return "the viewer has an action twice";
+    }
+    return NULL;
+}
+
 bool may_needs_sound(const may_needs *needs, const char **problem) {
     const char *fault = needs == NULL ? "there is no table of needs" : may_areas_fault(needs->areas);
     if (fault == NULL) fault = may_parts_fault(needs);
     if (fault == NULL) fault = may_rows_fault(needs);
     if (fault == NULL) fault = may_arguments_fault(needs);
+    if (fault == NULL) fault = may_viewer_fault(needs);
     *problem = fault == NULL ? "" : fault;
     return fault == NULL;
 }

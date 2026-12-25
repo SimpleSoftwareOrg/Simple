@@ -85,11 +85,13 @@ for each row, one short sentence. Both lie in one file a family, `front_needs_<f
 - Whoever declares an action adds its need and its reason in the same change, the row pinned in `tests/needs_pinned.h` too. Without them
   `front_needs_test` is red and the build stops.
 - `front_needs.arguments` holds the arguments that need more than their action.
+- `front_needs.viewer` names what the login that only looks (`MAY_CALLER_VIEWER`) may read. It is closed for every action that is not in it, a new one too, and a changing
+  action stays closed also when it is named. A longer list is a decision of the owners.
 - A changed need is a decision of the owners: the pinned row changes in the same change, so that it is seen.
 
 | Test | What |
 |---|---|
-| `front_needs_test` | one need and one reason for each action, none twice, none for an unknown action, the pinned rows, the arguments |
+| `front_needs_test` | one need and one reason for each action, none twice, none for an unknown action, the pinned rows, the arguments, the one look of the viewer and all changing actions closed to it |
 | `club_needs_test` in `apps/club/app` | `writes` is the opposite of the tool's own read-only mark, and the arguments exist in the schema |
 
 ## Tests of the table
