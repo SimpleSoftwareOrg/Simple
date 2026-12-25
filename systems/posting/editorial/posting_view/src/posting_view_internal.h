@@ -13,9 +13,11 @@
 #include "lib/view/rows/rows.h"
 #include "systems/posting/editorial/drafting/drafting.h"
 #include "systems/posting/editorial/posting_alerts/posting_alerts.h"
+#include "systems/posting/editorial/posting_answer_lines/posting_answer_lines.h"
 #include "systems/posting/editorial/posting_facts/posting_facts.h"
 #include "systems/posting/editorial/posting_lines/posting_lines.h"
 #include "systems/posting/editorial/posting_order/posting_order.h"
+#include "systems/posting/editorial/posting_page/posting_page.h"
 #include "systems/posting/editorial/posting_setup/posting_setup.h"
 #include "systems/posting/editorial/posting_view/posting_view.h"
 #include "systems/posting/editorial/posts/posts.h"
@@ -69,11 +71,10 @@ unsigned char *posting_view_emit_call_reply(ev_out *out, const call_reply *event
 unsigned char *posting_view_emit_io_blob_part(ev_out *out, const io_blob_part *event, uint32_t tail_bytes);
 bool posting_view_emit_io_blob_close(ev_out *out, const io_blob_close *event);
 
+void posting_view_send_reply(const posting_view_ctx *ctx, const rows_reply *reply);
 void posting_view_send_text(const posting_view_ctx *ctx, core_str_t text, uint8_t is_error);
 bool posting_view_emit_blob(const posting_view_ctx *ctx, const unsigned char *bytes, uint32_t len,
                             uint8_t out_hash[IO_HASH_BYTES]);
-void posting_view_put_blob_ref(posting_view_buf *buf, const char *label, const uint8_t hash[IO_HASH_BYTES],
-                               uint32_t bytes);
 
 void posting_view_render_waiting(const posting_view_ctx *ctx);
 void posting_view_render_show(const posting_view_ctx *ctx);
@@ -81,8 +82,6 @@ void posting_view_render_where(const posting_view_ctx *ctx);
 void posting_view_append_undrafted(posting_view_buf *buf, const posting_view_facts *facts,
                                    const uint8_t event_id[EDITORIAL_ID_BYTES]);
 uint32_t posting_view_drafts_soon(const posting_view_ctx *ctx);
-void posting_view_put_written(posting_view_buf *buf, const posting_view_ctx *ctx, const posts_entry *entry);
-void posting_view_put_replaced(posting_view_buf *buf, const posting_view_ctx *ctx);
 void posting_view_append_kept(posting_view_buf *buf, const posting_view_ctx *ctx, const posts_entry *entry, core_str_t text);
 void posting_view_render_period(const posting_view_ctx *ctx);
 void posting_view_render_simple(const posting_view_ctx *ctx);
@@ -94,7 +93,6 @@ void posting_view_render_alerts(const posting_view_ctx *ctx);
 void posting_view_render_waiting_all(const posting_view_ctx *ctx);
 bool posting_view_caller_is_owner(const posting_view_ctx *ctx);
 void posting_view_append_messages(posting_view_buf *buf, const posting_view_ctx *ctx);
-void posting_view_append_needs(const posting_view_ctx *ctx, posting_view_buf *buf);
 bool posting_view_is_watched(const posting_view_facts *facts, uint8_t channel);
 void posting_view_put_unseen(posting_view_buf *buf, const posting_view_facts *facts);
 void posting_view_put_seen(posting_view_buf *buf, const posting_view_facts *facts, const publications_channel_view *item);

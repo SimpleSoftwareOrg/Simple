@@ -151,7 +151,7 @@ void posting_view_render_waiting_all(const posting_view_ctx *ctx) {
     posting_view_put_unseen(&reply, &ctx->facts);
     answer_words_drafts_later(&reply, drafting_waiting_count(ctx->facts.drafting));
     if (posting_view_caller_is_owner(ctx)) posting_view_append_messages(&reply, ctx);
-    posting_view_append_needs(ctx, &reply);
+    posting_answer_lines_append_needs(&reply, ctx->facts.alerts, ctx->facts.posts, POSTING_VIEW_INLINE_MAX);
     if (reply.overflow) return;
     posting_view_send_text(ctx, (core_str_t){reply.data, reply.used}, 0);
 }

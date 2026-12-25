@@ -1,9 +1,7 @@
 #include <string.h>
 
-#include "systems/posting/editorial/approval_words/approval_words.h"
 #include "systems/posting/editorial/message_number/message_number.h"
 #include "systems/posting/editorial/posting_view/src/posting_view_internal.h"
-#include "systems/posting/editorial/sent_words/sent_words.h"
 
 static const pub_follow_mark *mark_of(const posting_view_facts *facts, const uint8_t pub_id[EDITORIAL_ID_BYTES],
                                       uint8_t channel) {
@@ -18,11 +16,6 @@ static bool was_not_found(const posting_view_facts *facts, const publications_re
     return facts->marks != NULL && pub_marks_gone_utc(facts->marks, rec->pub_id, rec->channel, NULL);
 }
 
-static void put_number(posting_view_buf *buf, const posting_view_facts *facts, const publications_record *rec) {
-    const core_str_t number = message_number_shown(publications_remote_id(facts->pubs, rec));
-    posting_view_buf_plain(buf, number.ptr, number.len);
-}
-
 static bool service_has_no(const posting_view_facts *facts, const uint8_t pub_id[EDITORIAL_ID_BYTES], uint8_t channel) {
     const pub_follow_mark *mark = mark_of(facts, pub_id, channel);
     if (mark == NULL || mark->state != PUB_FOLLOW_MARK_WITHDRAWN) return false;
@@ -32,8 +25,7 @@ static bool service_has_no(const posting_view_facts *facts, const uint8_t pub_id
 static void put_service_has_no(posting_view_buf *buf, const posting_view_facts *facts, const publications_record *rec) {
     int64_t found_utc = 0;
     (void)pub_marks_gone_utc(facts->marks, rec->pub_id, rec->channel, &found_utc);
-    posting_view_buf_cstr(buf, "gone, the service no longer has the post, found ");
-    approval_words_moment(buf, facts->content, found_utc);
+    posting_answer_lines_put_service_gone(buf, facts->content, found_utc);
 }
 
 static bool put_gone(posting_view_buf *buf, const posting_view_facts *facts, const publications_record *rec) {
@@ -42,13 +34,7 @@ static bool put_gone(posting_view_buf *buf, const posting_view_facts *facts, con
         put_service_has_no(buf, facts, rec);
         return true;
     }
-    if (!is_typed(facts, rec)) {
-        posting_view_buf_cstr(buf, "gone, the message is no longer on the channel");
-        return true;
-    }
-    posting_view_buf_cstr(buf, "live, but a look did not find message ");
-    put_number(buf, facts, rec);
-    posting_view_buf_cstr(buf, ", a number typed by hand: look on the channel whether this post is online, and call withdraw only if it is not");
+    posting_answer_lines_put_gone(buf, message_number_shown(publications_remote_id(facts->pubs, rec)), is_typed(facts, rec));
     return true;
 }
 
@@ -63,15 +49,8 @@ static const char *left_words(const posting_view_facts *facts, const publication
 }
 
 static void put_left_typed(posting_view_buf *buf, const posting_view_facts *facts, const publications_record *rec) {
-    const core_str_t number = message_number_shown(publications_remote_id(facts->pubs, rec));
-    posting_view_buf_cstr(buf, ", as far as Simple knows the message is still on the channel");
-    if (was_not_found(facts, rec)) {
-        posting_view_buf_cstr(buf, ", but a look did not find message ");
-        put_number(buf, facts, rec);
-    }
-    posting_view_buf_cstr(buf, ": ");
-    posting_view_put_look_first(buf, number, POSTING_LINES_LOOK_STEP);
-    posting_view_buf_cstr(buf, "delete it there by hand and call resolve as `alerts` says");
+    posting_answer_lines_put_left_typed(buf, message_number_shown(publications_remote_id(facts->pubs, rec)),
+                                        was_not_found(facts, rec));
 }
 
 static void put_left_of_post(posting_view_buf *buf, const posting_view_facts *facts, const uint8_t post_id[EDITORIAL_ID_BYTES]) {
@@ -100,11 +79,7 @@ static const publications_record *sent_revision(const posting_view_facts *facts,
 
 static void put_what_differs(posting_view_buf *buf, const posting_view_facts *facts, const uint8_t post_id[EDITORIAL_ID_BYTES]) {
     const posting_book_pub *online = posting_book_online(facts->content->pubs, post_id);
-    sent_words_event event;
-    sent_words_read(facts->content, online->pub_id, &event);
-    if (event.sent.utc <= 0) posting_view_buf_cstr(buf, "; whether it names the right start and title is not known");
-    else if (sent_words_differ(&event)) sent_words_put_old(buf, &event);
-    else posting_view_buf_cstr(buf, "; its start and title are right, its text is the old one");
+    posting_answer_lines_put_what_differs(buf, facts->content, online->pub_id);
 }
 
 bool posting_view_put_old_version(posting_view_buf *buf, const posting_view_facts *facts, const posts_entry *entry, const char *lead) {

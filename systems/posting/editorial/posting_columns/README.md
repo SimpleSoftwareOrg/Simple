@@ -46,7 +46,7 @@ for any other value (both `channel_state` and `channel_state_words` omitted). `c
 
 Shared (`WAITING` 1..19, `SHOW` 1..19): `id` (Number, identity, 3), `open` (Open, link, 1), `post` (Post, identity,
 3), `pub` (Publication, identity, 3), `title` (Event, words, 1), `night` (Night, day, 1), `channel` (Channel, words,
-1), `state` (State, state, 1), `state_words` (State, words, 1), `leaves` (Goes out, moment, 1), `leaves_words` (When,
+1), `state` (State, state, 1), `state_words` (State, words, 1, `words_of` = `state`), `leaves` (Goes out, moment, 1), `leaves_words` (When,
 words, 2), `needs` (What is missing, words, 1), `step` (Next step, words, 1), `step_kind` (Kind of step, number, 3),
 `picture` (Picture, picture, 1), `picture_state` (State of the picture, number, 3), `lang` (Language, words, 2),
 `test` (Test, switch, 1), `can_approve` (May be approved, switch, 3). All class `open`.
@@ -57,13 +57,13 @@ words, 2), `needs` (What is missing, words, 1), `step` (Next step, words, 1), `s
 words, 1), `day` (Day, day, 2), `starts` (Begins, moment, 2), `ends` (Ends, moment, 2), `prices` (Prices, words, 2),
 `button` (Button, words, 2), `deed` (Deed, number, 3), `deed_words` (What happens, words, 1), `written` (Written by,
 words, 2), `text` (Whole text, words, 1), `hash` (Text number, identity, 3), `state_says` (In words, words, 1),
-`channel_state` (Channel is, state, 2), `channel_state_words` (Channel is, words, 2), `can_delete` (Can be deleted,
+`channel_state` (Channel is, state, 2), `channel_state_words` (Channel is, words, 2, `words_of` = `channel_state`), `can_delete` (Can be deleted,
 switch, 3), `unread` (Could not be read, number, 3).
 
 Lists inside `SHOW`:
 - `pictures` (`PICTURE`, 4): `id` (Number, identity, 3), `picture` (Picture, picture, 1), `name` (Name, words, 1).
 - `places` (`PLACE`, 5): `id` (Number, identity, 3), `channel` (Channel, words, 1), `state` (State, state, 1),
-  `state_words` (State, words, 1), `since` (Since, moment, 1), `address` (Address, words, 2).
+  `state_words` (State, words, 1, `words_of` = `state`), `since` (Since, moment, 1), `address` (Address, words, 2).
 
 ## `unread` bits
 

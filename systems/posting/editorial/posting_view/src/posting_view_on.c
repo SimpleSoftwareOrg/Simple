@@ -3,24 +3,22 @@
 #include "systems/posting/editorial/answer_words/answer_words.h"
 #include "systems/posting/editorial/posting_view/src/posting_view_internal.h"
 
-static void fill_text_line(rows *builder, const void *subject) {
-    const core_str_t *text = subject;
-    rows_begin(builder, POSTING_VIEW_SHAPE_LINE);
-    rows_text(builder, POSTING_VIEW_KEY_TEXT, *text);
-}
-
-static void send_reply(ev_out *out, uint64_t conn, core_str_t text, uint8_t is_error) {
-    rows_reply reply = {.fill = fill_text_line, .subject = &text, .is_error = is_error};
+static void send_reply(ev_out *out, uint64_t conn, const rows_reply *reply) {
     call_reply fixed = {0};
-    uint32_t bytes = rows_prepare(&reply, conn, &fixed);
+    uint32_t bytes = rows_prepare(reply, conn, &fixed);
     unsigned char *tail = posting_view_emit_call_reply(out, &fixed, bytes);
     if (tail == NULL) return;
-    if (bytes > 0) rows_fill(&reply, tail, bytes);
+    if (bytes > 0) rows_fill_asked(reply, &fixed, tail);
     ev_commit(out);
 }
 
+void posting_view_send_reply(const posting_view_ctx *ctx, const rows_reply *reply) {
+    send_reply(ctx->out, ctx->answer->call.ticket.conn, reply);
+}
+
 void posting_view_send_text(const posting_view_ctx *ctx, core_str_t text, uint8_t is_error) {
-    send_reply(ctx->out, ctx->answer->call.ticket.conn, text, is_error);
+    rows_reply reply = {.fill = posting_page_fill_text_line, .subject = &text, .is_error = is_error};
+    posting_view_send_reply(ctx, &reply);
 }
 
 static void read_view_facts(const ev_view *view, posting_view_facts *facts) {
@@ -74,8 +72,7 @@ static bool carries_words(const posting_view_ctx *ctx) {
 
 static void send_words(const posting_view_ctx *ctx) {
     posting_view_buf buf = {.data = ctx->scratch->reply_buf, .cap = POSTING_VIEW_REPLY_MAX};
-    posting_view_buf_plain(&buf, (const char *)ctx->tail.bytes, ctx->tail.len);
-    posting_view_buf_raw(&buf, "\n", 1u);
+    posting_page_put_answer_words(&buf, ctx->tail);
     posting_view_send_text(ctx, (core_str_t){buf.data, buf.used}, 1u);
 }
 
@@ -121,8 +118,9 @@ void posting_view_on_posting_answered(const ev_view *view, const ev_head *head,
     posting_view_ctx ctx = {.answer = event, .out = out, .now_us = head != NULL ? head->time_us : INT64_MIN};
     if (view == NULL || event == NULL || out == NULL) return;
     if (!load_view_facts(view, out, &ctx)) {
-        send_reply(out, event->call.ticket.conn,
-                   core_str_from_cstr("Failed: the posting tool is not available; nothing was changed.\n"), 1u);
+        core_str_t msg = core_str_from_cstr("Failed: the posting tool is not available; nothing was changed.\n");
+        rows_reply reply = {.fill = posting_page_fill_text_line, .subject = &msg, .is_error = 1u};
+        send_reply(out, event->call.ticket.conn, &reply);
         return;
     }
     if (event->outcome == POSTING_OUTCOME_OK) {

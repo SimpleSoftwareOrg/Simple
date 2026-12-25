@@ -3,16 +3,12 @@
 #include "systems/posting/editorial/posting_view/src/posting_view_internal.h"
 #include "systems/posting/editorial/posting_when/posting_when.h"
 
-static int64_t where_rank(const posts_entry *entry) {
-    return (int64_t)entry->channel << 16 | (int64_t)(unsigned char)entry->lang[0] << 8 | (int64_t)(unsigned char)entry->lang[1];
-}
-
 static bool next_event_post(const posts_state *posts, const uint8_t event_id[EDITORIAL_ID_BYTES],
                             const posting_order_key *cursor, posting_order_key *best) {
     memset(best, 0, sizeof *best);
     for (uint32_t idx = 0; idx < POSTS_CAP; idx++) {
         const posts_entry *entry = &posts->entries[idx];
-        posting_order_key cand = {.rank = where_rank(entry), .slot = idx, .active = 1u};
+        posting_order_key cand = {.rank = posting_answer_lines_where_rank(entry), .slot = idx, .active = 1u};
         if (entry->state < EDITORIAL_POST_DRAFT || entry->state > EDITORIAL_POST_WITHDRAWN_STATE) continue;
         if (memcmp(entry->event_id, event_id, EDITORIAL_ID_BYTES) != 0) continue;
         memcpy(cand.item_id, entry->post_id, EDITORIAL_ID_BYTES);
@@ -22,22 +18,12 @@ static bool next_event_post(const posts_state *posts, const uint8_t event_id[EDI
 }
 
 static void format_where_prefix(posting_view_buf *buf, const posting_view_facts *facts, const posts_entry *entry) {
-    posting_view_buf_cstr(buf, "ch=");
-    posting_view_buf_u64(buf, entry->channel);
-    posting_view_buf_cstr(buf, " lang=");
-    posting_view_buf_plain(buf, entry->lang, EDITORIAL_LANG_BYTES);
-    posting_view_buf_id(buf, " post=", entry->post_id);
-    posting_view_buf_cstr(buf, " rev=");
-    posting_view_buf_u64(buf, entry->revision);
-    posting_view_buf_cstr(buf, " post_state=");
+    posting_answer_lines_where_head(buf, entry);
     posting_view_put_post_state(buf, facts, entry);
 }
 
 static void format_where_alert_reason(posting_view_buf *buf, const posting_alert_record *alert) {
-    posting_view_buf_cstr(buf, " reason=");
-    posting_view_buf_cstr(buf, posting_alerts_reason_text(POSTING_ALERT_DESK_STOPPED, alert->reason));
-    posting_view_buf_cstr(buf, " site=");
-    posting_view_buf_u64(buf, alert->site_id);
+    posting_answer_lines_where_stop(buf, alert->reason, alert->site_id);
 }
 
 static void format_where_wait(const posting_view_ctx *ctx, posting_view_buf *buf,
@@ -67,9 +53,7 @@ static void format_where_marks(const posting_view_ctx *ctx, posting_view_buf *bu
     format_where_wait(ctx, buf, item, post_id);
     if (item->state != EDITORIAL_PUB_LIVE_STATE) return;
     if (pub_marks_gone_utc(ctx->facts.marks, item->pub_id, item->channel, &gone_utc)) {
-        const bool is_typed = posting_facts_typed_number(&ctx->facts, item->pub_id).len > 0u;
-        posting_view_buf_cstr(buf, is_typed ? " not_found=1 not_found_utc=" : " gone=1 gone_utc=");
-        posting_view_buf_i64(buf, gone_utc);
+        posting_answer_lines_where_gone(buf, posting_facts_typed_number(&ctx->facts, item->pub_id).len > 0u, gone_utc);
         return;
     }
     (void)posting_view_put_old_version(buf, &ctx->facts, posts_find(ctx->facts.posts, post_id), " online=");
@@ -97,12 +81,6 @@ void posting_view_put_follow(posting_view_buf *buf, const posting_view_facts *fa
     posting_view_buf_cstr(buf, word);
 }
 
-static void format_where_address(posting_view_buf *buf, const publications_channel_view *item) {
-    if (item->url.len == 0 || item->url.ptr == NULL) return;
-    posting_view_buf_cstr(buf, " address=");
-    posting_view_buf_plain(buf, item->url.ptr, item->url.len);
-}
-
 static void format_where_published(const posting_view_ctx *ctx, posting_view_buf *buf, const posts_entry *entry,
                                    const publications_channel_view *item) {
     posting_view_buf_id(buf, " pub=", item->pub_id);
@@ -113,7 +91,7 @@ static void format_where_published(const posting_view_ctx *ctx, posting_view_buf
     posting_view_put_seen(buf, &ctx->facts, item);
     posting_view_put_follow(buf, &ctx->facts, item);
     format_where_marks(ctx, buf, item, entry->post_id);
-    format_where_address(buf, item);
+    posting_lines_put_address(buf, item->url);
 }
 
 static void format_where_pub(const posting_view_ctx *ctx, posting_view_buf *buf, const posts_entry *entry,
@@ -177,14 +155,8 @@ static void send_where_blob(const posting_view_ctx *ctx, size_t total) {
     (void)collect_where_rows(ctx, &list, POSTING_VIEW_BLOB_ROWS_MAX, &truncated);
     if (!posting_view_narrow_u32(list.used, &list_len)) return;
     (void)posting_view_emit_blob(ctx, ctx->scratch->list_buf, list_len, ctx->scratch->blob_hash);
-    posting_view_buf_cstr(&reply, "where: ");
-    posting_view_buf_hex(&reply, ctx->answer->event_id, EDITORIAL_ID_BYTES);
-    posting_view_buf_cstr(&reply, " rows=");
-    posting_view_buf_u64(&reply, total);
-    posting_view_buf_raw(&reply, "\n", 1u);
-    posting_view_put_blob_ref(&reply, "list_blob", ctx->scratch->blob_hash, list_len);
-    if (truncated) posting_view_buf_cstr(&reply, " truncated=1");
-    posting_view_buf_raw(&reply, "\n", 1u);
+    posting_answer_lines_where_blob(&reply, ctx->answer->event_id, total);
+    posting_answer_lines_where_ref(&reply, ctx->scratch->blob_hash, list_len, truncated);
     posting_view_append_undrafted(&reply, &ctx->facts, ctx->answer->event_id);
     posting_view_send_text(ctx, (core_str_t){reply.data, reply.used}, 0);
 }

@@ -30,5 +30,8 @@ Stateless line helpers of `editorial.posting_view`:
 - `posting_view_put_look_first`: the one sentence before every step that a person does by hand on a message whose number a person typed.
   Every module that names such a message uses it.
 - `posting_view_put_past_end`, `posting_view_put_more`: the lines of a paged list; and the narrowing helpers.
+- `posting_lines_moved.c`: pure helpers moved unchanged from `editorial.posting_view` (`posting_lines_stream_from_hash`,
+  `posting_lines_put_blob_ref`, `posting_lines_has_looks`, `posting_lines_is_moved_line`, `posting_lines_messages_age_s`,
+  `posting_lines_put_messages`, `posting_lines_put_address`, `posting_lines_image_name_bytes`).
 
 It holds no state and reads only what the caller gives it. `posting_lines_images_test`, `posting_lines_place_test`, `posting_lines_parts_test`, `posting_lines_parts_fuzz` and the tests of `editorial.posting_view` cover it.

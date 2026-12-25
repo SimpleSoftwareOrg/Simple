@@ -5,6 +5,7 @@ c_library(
     srcs = glob(["src/*.c"]),
     headers = ["posting_facts.h"] + glob(["src/*.h"]),
     deps = [
+        "//systems/posting/editorial/posting_answer_lines:posting_answer_lines",
         "//systems/posting/editorial/posting_out:posting_out",
         "//systems/posting/editorial/sent_place:sent_place",
         "//lib/base/core:core",

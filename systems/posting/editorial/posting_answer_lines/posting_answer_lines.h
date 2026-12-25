@@ -1,0 +1,118 @@
+#ifndef SYSTEMS_POSTING_EDITORIAL_POSTING_ANSWER_LINES_POSTING_ANSWER_LINES_H
+#define SYSTEMS_POSTING_EDITORIAL_POSTING_ANSWER_LINES_POSTING_ANSWER_LINES_H
+
+#include <stdbool.h>
+#include <stddef.h>
+#include <stdint.h>
+
+#include "lib/base/core/str.h"
+#include "lib/mod/io/catalog/io_catalog.h"
+#include "systems/posting/editorial/alert_book/alert_book.h"
+#include "systems/posting/editorial/catalog/editorial_catalog.h"
+#include "systems/posting/editorial/change_held/change_held.h"
+#include "systems/posting/editorial/drafting_book/drafting_book.h"
+#include "systems/posting/editorial/live_words/live_words.h"
+#include "systems/posting/editorial/need_words/need_words.h"
+#include "systems/posting/editorial/posting_lines/posting_lines.h"
+#include "systems/posting/editorial/posting_when/posting_when.h"
+#include "systems/posting/editorial/posts_book/posts_book.h"
+#include "systems/posting/shared/posting_content/posting_content.h"
+
+typedef struct posting_answer_lines_pub_row {
+    const uint8_t *pub_id;
+    uint32_t revision;
+    uint8_t channel;
+    uint8_t reserved[3];
+} posting_answer_lines_pub_row;
+
+typedef struct posting_answer_lines_draft_join {
+    const int64_t *ranks;
+    int64_t *out_ranks;
+    uint8_t *members;
+    uint32_t cap;
+    uint8_t channel;
+    uint8_t reserved[3];
+} posting_answer_lines_draft_join;
+
+typedef struct posting_answer_lines_leaving {
+    const uint8_t *pub_id;
+    const uint8_t *event_id;
+    int64_t changed_us;
+    change_held_why why;
+    uint8_t channel;
+    uint8_t asks_nothing;
+    uint8_t goes_alone;
+    uint8_t reserved;
+} posting_answer_lines_leaving;
+
+typedef struct posting_answer_lines_need_out {
+    const need_words_post *post;
+    const char *why_label;
+    const char *step_label;
+    const char *end;
+    posting_part why_part;
+    posting_part step_part;
+    uint8_t need;
+    uint8_t reserved[7];
+} posting_answer_lines_need_out;
+
+void posting_answer_lines_put_written(posting_view_buf *buf, const posting_content_state *content,
+                                      const posts_entry *entry);
+void posting_answer_lines_put_replaced(posting_view_buf *buf, const posting_content_state *content,
+                                       const posts_state *posts, const editorial_posting_answered *answer);
+void posting_answer_lines_put_show_head(posting_view_buf *buf, const posts_entry *entry);
+void posting_answer_lines_put_wanted_again(posting_view_buf *buf, const posting_content_state *content,
+                                           int64_t since_us, uint8_t withdrawn_for);
+void posting_answer_lines_put_pub_prefix(posting_view_buf *buf, const posting_answer_lines_pub_row *row);
+void posting_answer_lines_put_more_pubs(posting_view_buf *buf, size_t total, size_t shown);
+void posting_answer_lines_put_service_gone(posting_view_buf *buf, const posting_content_state *content,
+                                           int64_t found_utc);
+void posting_answer_lines_put_gone(posting_view_buf *buf, core_str_t number, bool is_typed);
+void posting_answer_lines_put_left_typed(posting_view_buf *buf, core_str_t number, bool not_found);
+void posting_answer_lines_put_what_differs(posting_view_buf *buf, const posting_content_state *content,
+                                           const uint8_t pub_id[EDITORIAL_ID_BYTES]);
+
+void posting_answer_lines_append_needs(posting_view_buf *buf, const posting_alerts_state *alerts,
+                                       const posts_state *posts, size_t max_shown);
+uint32_t posting_answer_lines_draft_leader(const int64_t *ranks, const uint8_t *members, uint32_t cap,
+                                           uint8_t channel);
+void posting_answer_lines_join_drafts(const posting_answer_lines_draft_join *join);
+void posting_answer_lines_alert_id(posting_view_buf *buf, const posting_alert_record *record,
+                                   const uint8_t *event_id);
+void posting_answer_lines_alert_addr(posting_view_buf *buf, core_str_t address, core_str_t remote_id,
+                                     bool is_refusal);
+void posting_answer_lines_put_alerts_head(posting_view_buf *buf, size_t total, uint32_t dropped);
+void posting_answer_lines_put_leaving_alert(posting_view_buf *buf, const posting_answer_lines_leaving *info);
+bool posting_answer_lines_has_own_alert(const posting_alerts_state *alerts,
+                                        const uint8_t pub_id[EDITORIAL_ID_BYTES]);
+void posting_answer_lines_put_answer_step(posting_view_buf *buf, uint8_t state,
+                                          const uint8_t pub_id[EDITORIAL_ID_BYTES],
+                                          const uint8_t post_id[EDITORIAL_ID_BYTES]);
+void posting_answer_lines_put_settle_show(posting_view_buf *buf, const uint8_t post_id[EDITORIAL_ID_BYTES],
+                                          const uint8_t pub_id[EDITORIAL_ID_BYTES]);
+bool posting_answer_lines_put_missed_action(posting_view_buf *buf, const posting_alert_record *record);
+void posting_answer_lines_put_left_reason(posting_view_buf *buf, bool is_double, core_str_t remote_id);
+void posting_answer_lines_put_double_left(posting_view_buf *buf, const live_words_case *item,
+                                          const uint8_t pub_id[EDITORIAL_ID_BYTES]);
+void posting_answer_lines_put_desk_note(posting_view_buf *buf, core_str_t note);
+void posting_answer_lines_put_looks_count(posting_view_buf *buf, uint32_t total);
+
+int64_t posting_answer_lines_where_rank(const posts_entry *entry);
+void posting_answer_lines_where_head(posting_view_buf *buf, const posts_entry *entry);
+void posting_answer_lines_where_stop(posting_view_buf *buf, uint8_t reason, uint16_t site_id);
+void posting_answer_lines_where_gone(posting_view_buf *buf, bool is_typed, int64_t gone_utc);
+void posting_answer_lines_where_blob(posting_view_buf *buf, const uint8_t event_id[EDITORIAL_ID_BYTES],
+                                     size_t total);
+void posting_answer_lines_where_ref(posting_view_buf *buf, const uint8_t hash[IO_HASH_BYTES],
+                                    uint32_t list_len, bool truncated);
+bool posting_answer_lines_say_new_place(posting_view_buf *buf, const posts_state *posts,
+                                        const drafting_state *drafting, core_str_t line);
+void posting_answer_lines_put_shown_day(posting_view_buf *buf, const posting_when_moment *shown);
+size_t posting_answer_lines_count_waiting(const uint8_t *post_waits, size_t post_cap,
+                                          const uint8_t *pub_waits, size_t pub_cap);
+void posting_answer_lines_put_waiting_head(posting_view_buf *buf, size_t total);
+posting_part posting_answer_lines_label_part(const char *label);
+void posting_answer_lines_put_label(posting_view_buf *buf, posting_part part, const char *label);
+void posting_answer_lines_put_need_text(posting_view_buf *buf, const posting_answer_lines_need_out *out);
+
+#endif

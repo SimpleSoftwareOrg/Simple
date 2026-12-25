@@ -1,6 +1,7 @@
 #include <string.h>
 
 #include "systems/posting/editorial/need_words/need_words.h"
+#include "systems/posting/editorial/posting_answer_lines/posting_answer_lines.h"
 #include "systems/posting/editorial/posting_facts/posting_facts.h"
 #include "systems/posting/editorial/posting_facts/src/posting_facts_internal.h"
 #include "systems/posting/editorial/stopped_words/stopped_words.h"
@@ -97,16 +98,9 @@ static void format_wait_post(const posting_view_facts *facts, const posts_entry 
 
 static void format_wait_pub_reason(posting_view_buf *buf, const posting_view_facts *facts,
                                    const publications_record *rec) {
-    core_str_t note;
     if (posting_facts_put_unsent_part(buf, facts, rec, POSTING_PART_REASON)) return;
     if (rec->state != EDITORIAL_PUB_WAITS_PERSON_STATE || rec->reason != EDITORIAL_WAIT_DESK_CONTENT) return;
-    note = publications_text(facts->pubs, rec);
-    posting_view_buf_part_cstr(buf, POSTING_PART_REASON, " reason=", "desk_content");
-    if (note.len > 0u && note.ptr != NULL) {
-        posting_view_buf_cstr(buf, " (");
-        posting_view_buf_plain(buf, note.ptr, note.len);
-        posting_view_buf_raw(buf, ")", 1u);
-    }
+    posting_answer_lines_put_desk_note(buf, publications_text(facts->pubs, rec));
 }
 
 static uint32_t limit_of(const posting_view_facts *facts) {

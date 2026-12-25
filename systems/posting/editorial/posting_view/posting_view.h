@@ -32,6 +32,15 @@ typedef struct posting_view_scratch {
     char row_buf[1024];
     uint8_t blob_hash[IO_HASH_BYTES];
     posting_view_order order;
+    posting_order_key wait_chosen[40];
+    posting_parts wait_parts;
+    posting_route_address wait_picture;
+    char wait_text[2048];
+    char wait_channel[32];
+    char wait_beginning[483];
+    char wait_moment[64];
+    char wait_lang[2];
+    uint8_t wait_pad[6];
     uint8_t approved_ids[POSTING_APPROVE_PERIOD_MAX][EDITORIAL_ID_BYTES];
     rules_state plan_room;
     posting_ask_scratch judge_room;

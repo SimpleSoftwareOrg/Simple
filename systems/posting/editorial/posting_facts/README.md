@@ -33,7 +33,8 @@ The selector keeps the name it had while it belonged to `posting_view`.
 | `posting_facts_messages.c` | the fold |
 
 A function belongs here when `posting_view_facts` is all it needs. One that needs the question, the reply or the scratch
-belongs in `posting_view`; plain-value waiting-row formatting helpers live in `../posting_lines/src/posting_lines_wait.c`.
+belongs in `posting_view`; plain-value waiting-row formatting helpers live in `../posting_lines/src/posting_lines_wait.c` and
+`../posting_answer_lines`.
 Waiting-row labels (` reason=`, ` action=`, ` do=`, ` pub_id=`, ` proposed=`, ` channel=`) record spans via `posting_view_buf_part`
 when the caller attaches `posting_parts` to `posting_view_buf`; other labels open `POSTING_PART_OTHER` and rows close with
 `posting_lines_put_row_end`. `posting_facts_put_need_wait` records parts for `waiting`, and `posting_view_put_need` maps
