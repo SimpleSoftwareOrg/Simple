@@ -4,8 +4,10 @@
 #include <stdio.h>
 #include <string.h>
 
+#include "apps/club/clubd/clubd_page_plan.h"
 #include "apps/club/clubd/clubd_page_reads.h"
 #include "apps/club/clubd/tests/till_kit.h"
+#include "apps/club/face/addresses.h"
 #include "ctest/ctest.h"
 #include "systems/house/knowhow/knowhow_keep/knowhow_keep.h"
 
@@ -182,6 +184,24 @@ static void t_staff_cannot_tell_that_a_new_price_waits(ctest_t *test) {
     CHECK(test, people_get(&people_pages[0], "page01") && page_kit_says("12.34"));
 }
 
+static void t_only_an_owner_is_told_that_changes_wait(ctest_t *test) {
+    CHECK(test, people_club(PEOPLE_ON) && people_new_price());
+    CHECK(test, people_get(&people_pages[0], "page01") && page_kit_says("Waiting for the till"));
+    CHECK(test, people_get(&people_pages[0], "page02") && page_kit_says("Long drinks"));
+    CHECK(test, !page_kit_says("Waiting for the till") && !page_kit_says("b24"));
+}
+
+static void t_no_page_is_for_somebody_who_is_not_active(ctest_t *test) {
+    static const may_person active = {.person = 2, .flags = MAY_IS_ACTIVE};
+    static const may_person former = {.person = 5};
+    static const may_person former_owner = {.person = 5, .flags = MAY_IS_OWNER};
+    for (uint32_t index = 0; index < CLUB_ADDRESSES; index++) {
+        const pageaddress_row *row = &club_addresses[index];
+        CHECK_EQ_STR(test, clubd_plan_leads(&active, row) ? row->name : "", row->name);
+        CHECK(test, !clubd_plan_leads(&former, row) && !clubd_plan_leads(&former_owner, row) && !clubd_plan_leads(NULL, row));
+    }
+}
+
 static bool people_says(const char *const *words, size_t count) {
     for (size_t index = 0; index < count; index++) {
         if (!page_kit_says(words[index])) return false;
@@ -215,5 +235,7 @@ CTEST_SUITE("clubd_page_people",
             {"an_unknown_person_gets_nothing_until_claude_has_added_them", t_an_unknown_person_gets_nothing_until_claude_has_added_them},
             {"the_viewer_gets_nothing_new", t_the_viewer_gets_nothing_new},
             {"staff_cannot_tell_that_a_new_price_waits", t_staff_cannot_tell_that_a_new_price_waits},
+            {"only_an_owner_is_told_that_changes_wait", t_only_an_owner_is_told_that_changes_wait},
+            {"no_page_is_for_somebody_who_is_not_active", t_no_page_is_for_somebody_who_is_not_active},
             {"a_page_has_its_title_and_the_way_back", t_a_page_has_its_title_and_the_way_back},
             {"an_unknown_thing_is_said_in_words", t_an_unknown_thing_is_said_in_words})

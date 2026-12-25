@@ -263,6 +263,9 @@ c_test(
     deps = [
         ":page",
         ":till_kit",
+        "//apps/club/face:addresses",
+        "//lib/view/pageaddress:pageaddress",
+        "//lib/view/pageblocks:pageblocks",
         "//lib/view/may:may",
         "//lib/view/pagelook:pagelook",
         "//systems/venue/people/people:people",
