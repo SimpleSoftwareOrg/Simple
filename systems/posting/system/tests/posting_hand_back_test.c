@@ -77,15 +77,19 @@ static void back_place(ctest_t *test, const char *chat) {
     CHECK_EQ_I64(test, posting_bench_step(approval_kit_bench(), EDITORIAL_ROUTE_IDS_SET, room, (uint32_t)sizeof ids + used), EVSTEP_DONE);
 }
 
+static void back_asks_for_the_destination(ctest_t *test) {
+    CHECK(test, approval_kit_says("These posts have no destination and go out by themselves once one is set (alerts names the call)"));
+    CHECK(test, approval_kit_says("if a person already posted one of them there, stop it") && approval_kit_says(BACK_STOP));
+    CHECK(test, approval_kit_tool(test, POSTING_TOOL_ALERTS, "{}") && approval_kit_says("action=route_ids_set"));
+}
+
 static void back_no_place(ctest_t *test, bool is_stopped) {
     approval_kit_open(test, BACK_BOT, BACK_CAN_BOTH);
     back_owner(test);
     back_place(test, "");
     approval_kit_schedule(test, BACK_BOT, BACK_AT);
     CHECK(test, back_switch(test, EDITORIAL_MODE_MANUAL) && back_switch(test, EDITORIAL_MODE_API));
-    CHECK(test, approval_kit_says("These posts have no destination and go out by themselves once one is set (alerts names the call)"));
-    CHECK(test, approval_kit_says("if a person already posted one of them there, stop it") && approval_kit_says(BACK_STOP));
-    CHECK(test, approval_kit_tool(test, POSTING_TOOL_ALERTS, "{}") && approval_kit_says("action=route_ids_set"));
+    back_asks_for_the_destination(test);
     if (is_stopped) CHECK(test, approval_kit_post_tool(test, POSTING_TOOL_WITHDRAW, ""));
     back_place(test, "-1009998887776");
     back_settles(test, is_stopped ? 0 : 1);

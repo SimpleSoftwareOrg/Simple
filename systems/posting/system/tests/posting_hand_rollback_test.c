@@ -67,6 +67,12 @@ static void t_hand_rollback_both_sides_can_say_by_hand_or_desk(ctest_t *test) {
     }
 }
 
+static void rollback_only_where_names_it(ctest_t *test) {
+    CHECK(test, approval_kit_tool(test, POSTING_TOOL_ALERTS, "{}") && !approval_kit_says("action=resolve"));
+    CHECK(test, approval_kit_tool(test, POSTING_TOOL_WAITING, "{}") && !approval_kit_says("10000000000000000000000000000029"));
+    CHECK(test, approval_kit_tool(test, POSTING_TOOL_WHERE, ROLLBACK_WHERE) && approval_kit_says(ROLLBACK_LIVE));
+}
+
 static void t_hand_rollback_only_where_finds_a_post_closed_as_online(ctest_t *test) {
     rollback_open(test, ROLLBACK_NOW);
     CHECK(test, rollback_setting(test, EDITORIAL_MODE_MANUAL));
@@ -74,17 +80,19 @@ static void t_hand_rollback_only_where_finds_a_post_closed_as_online(ctest_t *te
     CHECK_EQ_U64(test, approval_kit_calls(), 0);
     CHECK(test, approval_kit_tool(test, POSTING_TOOL_ALERTS, "{}") && approval_kit_says("action=resolve pub_id="));
     CHECK(test, rollback_online(test));
-    CHECK(test, approval_kit_tool(test, POSTING_TOOL_ALERTS, "{}") && !approval_kit_says("action=resolve"));
-    CHECK(test, approval_kit_tool(test, POSTING_TOOL_WAITING, "{}") && !approval_kit_says("10000000000000000000000000000029"));
-    CHECK(test, approval_kit_tool(test, POSTING_TOOL_WHERE, ROLLBACK_WHERE) && approval_kit_says(ROLLBACK_LIVE));
+    rollback_only_where_names_it(test);
 }
 
-static void t_hand_rollback_the_test_bot_goes_before_the_descriptor(ctest_t *test) {
-    rollback_open(test, 0);
+static void rollback_test_bot_refuses(ctest_t *test) {
     CHECK(test, approval_kit_tool(test, ROLLBACK_RULE_TOOL, ROLLBACK_TEST_ON));
     approval_kit_schedule(test, ROLLBACK_BOT, ROLLBACK_LATER);
     CHECK(test, !rollback_desc(test, EDITORIAL_MODE_MANUAL) && approval_kit_says("with kind test_account and enabled=false"));
     CHECK(test, !approval_kit_tool(test, ROLLBACK_RULE_TOOL, ROLLBACK_TEST_OFF) && approval_kit_says("Withdraw them"));
+}
+
+static void t_hand_rollback_the_test_bot_goes_before_the_descriptor(ctest_t *test) {
+    rollback_open(test, 0);
+    rollback_test_bot_refuses(test);
     CHECK(test, approval_kit_post_tool(test, POSTING_TOOL_WITHDRAW, ""));
     CHECK(test, approval_kit_tool(test, ROLLBACK_RULE_TOOL, ROLLBACK_TEST_OFF) && rollback_desc(test, EDITORIAL_MODE_MANUAL));
     CHECK(test, !approval_kit_tool(test, ROLLBACK_RULE_TOOL, ROLLBACK_TEST_ON) && approval_kit_says("only a Telegram channel (mode 1, service 1)"));
