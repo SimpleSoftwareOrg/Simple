@@ -69,7 +69,8 @@ For the pages of the club, in lists and for one article. It holds no name of a p
 and `version`. This package writes the cells; `knowhow_keep` fills the rows and owns the table, because the club may use modules only.
 
 - `notes`: `Archived`, `Owners only`, `Required for the bar` (the words of `for_whom`), `Must read`. On the page of the article the last one also says how to confirm the reading, with the title and
-  the version: Claude finds the number `mark_knowhow_read` takes with `search_knowhow`, and an old version is refused. Without a text it is the number.
+  the version: Claude finds the number `mark_knowhow_read` takes with `search_knowhow`, and an old version is refused. The number stands there instead when the page would not
+  show the title exactly as it was written: only Latin and Cyrillic letters and the signs of a keyboard, no quotation mark, no double blank.
   An archived article asks for nothing. A list of only what must be read leaves `Must read` out: its heading says it.
 - `text`: one row for each line that is written, because a page turns a line break inside a cell into a space. Marks are taken off
   as in the pieces of the tool. Only a single line above 800 bytes is cut, at a sentence or a word.
