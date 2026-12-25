@@ -24,6 +24,25 @@ c_test(
     deps = [":lockrules", ":screens_lock", ":screens_held"],
 )
 
+c_library(
+    name = "screens_blocks",
+    srcs = ["screens_blocks_1.c"],
+    headers = ["screens_blocks.h"],
+    exported_deps = ["//lib/view/screenblock:screenblock"],
+    visibility = ["PUBLIC"],
+)
+
+c_test(
+    name = "screens_blocks_test",
+    srcs = ["tests/screens_blocks_test.c"],
+    deps = [
+        ":screens_blocks",
+        "//lib/view/screenblock:drawn",
+        "//lib/view/screenmerge:screenmerge",
+        "//lib/view/screensheet:screensheet",
+    ],
+)
+
 c_test(
     name = "face_hours_test",
     srcs = ["tests/face_hours_test.c"],

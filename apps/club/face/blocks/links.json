@@ -1,0 +1,13 @@
+{
+  "name": "links",
+  "title": "Other pages",
+  "says": "Buttons to the club's other pages.",
+  "family": "day",
+  "need": ["basic"],
+  "pages": ["tonight", "menu"],
+  "needs_place": "",
+  "self_titled": false,
+  "quiet": false,
+  "settings": [],
+  "sources": []
+}

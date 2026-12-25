@@ -14,9 +14,11 @@ static const uint64_t full_text_hash = 630708814012868935u;
 
 static const char golden_columns[] =
     "[{\"event\":\"e1000000-0000-0000-0000-000000000001\",\"title\":\"Spring social\",\"day_words\":\"Tomorrow, 2"
-    "2:00\",\"start\":\"22:00\",\"id\":\"e1000000-0000-0000-0000-000000000001\"},"
+    "2:00\",\"start\":\"22:00\",\"id\":\"e1000000-0000-0000-0000-000000000001\",\"night\":20792,\"end\":240,"
+    "\"kind\":\"Social\",\"series\":\"\",\"state\":\"sold_out\",\"state_words\":\"Sold out\",\"to\":\"night:2026-12-05\"},"
     "{\"event\":\"e1000000-0000-0000-0000-000000000002\",\"title\":\"Odd \\\"night\\\"\",\"day_words\":\"Sun 6 De"
-    "c, 23:00\",\"start\":\"23:00\",\"id\":\"e1000000-0000-0000-0000-000000000002\"}]";
+    "c, 23:00\",\"start\":\"23:00\",\"id\":\"e1000000-0000-0000-0000-000000000002\",\"night\":20793,\"end\":300,"
+    "\"kind\":\"Party\",\"series\":\"\",\"state\":\"open\",\"state_words\":\"\",\"to\":\"night:2026-12-06\"}]";
 
 static const char golden_upcoming[] =
     "{\"now_utc\":\"2026-12-04T10:00:00Z\",\"count\":2,\"events\":[{\"name\":\"Spring social\",\"start_utc\":\"2026"

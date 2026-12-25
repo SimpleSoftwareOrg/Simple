@@ -115,7 +115,7 @@ a NULL output gives nothing. Lists keep the first `cap` entries in order and ret
 | `shifts_defaults_of`, `shifts_default_series` | `shifts_defaults`, `shifts_default_series` | the set of a series; the sets by `since_utc` then series id |
 | `shifts_event_of` | `shifts_event` | planned, started or orphan, with times and the calendar entry |
 | `shifts_events_between` | `shifts_events_between` | events by start then id; at most 64 calendar events considered, in windows of 48 |
-| `shifts_orphans`, `shifts_of_person` | `shifts_orphans`, `shifts_of_person` | orphans; the shifts of a person that overlap a span |
+| `shifts_orphans`, `shifts_of_person` | `shifts_orphans`, `shifts_of_person` | orphans; the shifts of a person that overlap a span, of all events or only of those that begin in a second span (`event_from_utc`, `event_to_utc`; both 0: all) |
 | `shifts_view` | `shifts_view` | the shifts of an event by position then slot, rows first, at most 16 |
 | `shifts_note_of`, `shifts_store_full` | `shifts_note`, `shifts_store_full` | a note; whether the 704 entries are taken |
 | `shifts_scope_for`, `shifts_find_shift`, `shifts_count_shifts`, `shifts_other_holder`, `shifts_top_slot`, `shifts_takes_work`, `shifts_room_problem`, `shifts_row_for`, `shifts_row_index`, `shifts_note_has_room`, `shifts_text_ok` | the helpers of `shifts_command.h` and `shifts_text.c` | what the row and note handlers of `assign` need to decide as the old reactor did |

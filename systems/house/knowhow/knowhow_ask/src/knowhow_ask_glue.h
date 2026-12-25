@@ -110,24 +110,19 @@ void knowhow_ask_noted(const knowhow_ask_run *run, const knowhow_ask_note *note)
 args_rc knowhow_ask_id(args_reader *reader, const char *name, bool required, uint32_t *value);
 args_rc knowhow_ask_offset(args_reader *reader, uint32_t *value);
 bool knowhow_ask_read_draft(const knowhow_ask_run *run, knowhow_ask_draft *draft, bool creating);
-bool knowhow_ask_text_holds(core_str_t text, bool body);
 bool knowhow_ask_send(const knowhow_ask_run *run, const knowhow_ask_draft *draft);
 bool knowhow_ask_room(const knowhow_ask_run *run, uint32_t article, uint32_t total);
 bool knowhow_ask_next_version(const knowhow_ask_run *run, const knowhow_keep_article *article, uint32_t *version);
 
 void knowhow_ask_put_name(rows *builder, const house_roles_book *roles, uint32_t person);
-void knowhow_ask_put_time(rows *builder, int64_t time_us);
 void knowhow_ask_put_access(rows *builder, uint8_t access);
 void knowhow_ask_put_plain(rows *builder, core_str_t text);
 void knowhow_ask_fill_line(rows *builder, const void *subject);
 void knowhow_ask_fill_article(rows *builder, const void *subject);
-uint32_t knowhow_ask_boundary(core_str_t text, uint32_t place);
 const char *knowhow_ask_store_state(const knowhow_book *book, const knowhow_keep_version *version, int64_t now_us);
 bool knowhow_ask_open(const ev_view *view, const ev_head *head, ev_out *out, knowhow_ask_run *run);
-int32_t knowhow_ask_today(int64_t time_us);
-bool knowhow_ask_stale(const knowhow_keep_article *article, int32_t today);
-void knowhow_ask_put_day(rows *builder, int32_t day);
 void knowhow_ask_put_required(rows *builder, const house_roles_book *people, const knowhow_keep_marks *marks);
+bool knowhow_ask_asked_of(const knowhow_keep_article *article, uint32_t person);
 void knowhow_ask_put_about(rows *builder, const knowhow_ask_shown *shown);
 bool knowhow_ask_split(const knowhow_keep_version *version, const unsigned char *bytes, uint32_t length,
                        knowhow_keep_parts *parts);

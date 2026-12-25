@@ -187,6 +187,27 @@ static void t_a_caption_holds_up_to_512_bytes(ctest_t *test) {
     CHECK(test, evcat_values(&knowhow_media_attached_entry, payload, 16) != EVCAT_VALID);
 }
 
+static void t_create_and_list_words_and_schema(ctest_t *test) {
+    CHECK_EQ_STR(test, knowhow_rows[KNOWHOW_TOOL_CREATE].description,
+                 "Creates an article of the know-how base (how the venue does things) and gives it a number. Staff and "
+                 "owners; an owners-only article needs an owner. Each version's text is also stored for its history. "
+                 "Immediate.");
+    CHECK_EQ_STR(test, knowhow_rows[KNOWHOW_TOOL_LIST].description,
+                 "Lists the articles you may read, oldest first, or newest change first when asked: number | title | "
+                 "category | access | version | changed, flagged stale (not checked for 180 days), archived or required "
+                 "reading; by category, tag, staleness or what you still must read. Archived articles are listed only "
+                 "when asked for. Read-only.");
+    CHECK_EQ_STR(test, knowhow_rows[KNOWHOW_TOOL_LIST].schema,
+                 "{\"type\":\"object\",\"properties\":{\"category\":{\"type\":\"integer\",\"minimum\":0,\"maximum\":255},\"tag\":{"
+                 "\"type\":\"string\",\"description\":\"Only articles with this tag, ignoring the case of A to Z.\"},\"stale\":{"
+                 "\"type\":\"boolean\",\"default\":false,\"description\":\"Only the articles not checked for 180 days or more.\"},"
+                 "\"archived\":{\"type\":\"boolean\",\"default\":false,\"description\":\"The archived articles instead of the ones "
+                 "in use.\"},\"to_read\":{\"type\":\"boolean\",\"default\":false,\"description\":\"Only required reading you have "
+                 "not marked read.\"},\"newest\":{\"type\":\"boolean\",\"default\":false,\"description\":\"Newest change first "
+                 "instead of oldest article first.\"},\"offset\":{\"type\":\"integer\",\"minimum\":0,\"default\":0}},"
+                 "\"additionalProperties\":false}");
+}
+
 CTEST_SUITE("knowhow_entries",
             {"the_catalog_is_house_knowhow_with_its_entries_in_order", t_the_catalog_is_house_knowhow_with_its_entries_in_order},
             {"the_libraries_are_clock_call_declare_and_io", t_the_libraries_are_clock_call_declare_and_io},
@@ -198,4 +219,5 @@ CTEST_SUITE("knowhow_entries",
             {"checks_reads_and_requirements_are_bounded", t_checks_reads_and_requirements_are_bounded},
             {"links_archives_and_stored_bodies_are_bounded", t_links_archives_and_stored_bodies_are_bounded},
             {"a_wanted_version_names_a_person_an_article_and_a_length", t_a_wanted_version_names_a_person_an_article_and_a_length},
-            {"a_caption_holds_up_to_512_bytes", t_a_caption_holds_up_to_512_bytes})
+            {"a_caption_holds_up_to_512_bytes", t_a_caption_holds_up_to_512_bytes},
+            {"create_and_list_words_and_schema", t_create_and_list_words_and_schema})

@@ -201,6 +201,44 @@ static void check_kit(const fuzz_case *current) {
     require(reply_agrees(&expected, payload, head.len));
 }
 
+static void stage_part(char *part, uint16_t *bytes, size_t capacity, reader *source) {
+    uint8_t length = take(source);
+    uint8_t fill = take(source);
+    for (size_t index = 0; index < capacity; index++) part[index] = (char)((fill + index * (take(source) & 1u)) & 0xffu);
+    *bytes = (uint16_t)(((size_t)length * 5u) % (capacity + 3u));
+}
+
+static void stage_content(reader *source) {
+    venue_calendar_content_entry *entry = &vb_staged_content()->entries[0];
+    memset(entry, 0, sizeof *entry);
+    memcpy(entry->event_id, vb_staged()->events[0].core.event_id, sizeof entry->event_id);
+    entry->used = (uint8_t)(take(source) & 1u);
+    entry->has_content = (uint8_t)(take(source) & 1u);
+    entry->has_tickets = (uint8_t)(take(source) & 1u);
+    entry->tickets_count = take(source) % 20u;
+    entry->tickets[0].price = times[take(source) % (sizeof times / sizeof times[0])];
+    entry->tickets[0].en_len = take(source);
+    stage_part(entry->djs, &entry->djs_bytes, sizeof entry->djs, source);
+    stage_part(entry->short_description_en, &entry->short_description_en_bytes, sizeof entry->short_description_en, source);
+    stage_part(entry->dress_code, &entry->dress_code_bytes, sizeof entry->dress_code, source);
+    vb_staged_content()->n_entries = 1;
+}
+
+static void check_night(const fuzz_case *current) {
+    static unsigned char place[ROWS_TAIL_MAX];
+    static _Alignas(16) calendar_view_scratch scratch;
+    rows_data data;
+    rows_place unnamed;
+    uint32_t bytes = 0;
+    calendar_view_night_read read = {.calendar = vb_staged(), .content = vb_staged_content(), .scratch = &scratch,
+                                     .now_utc = current->time_us / 1000000, .night = current->answered.first_night};
+    bool asked = read.night >= 0 && read.night <= 84005;
+    require(calendar_view_night_collect(&read, place, sizeof place, &bytes) == asked);
+    if (!asked) return;
+    require(rows_data_open(&data, place, bytes, &calendar_view_night_table));
+    require(!rows_data_unnamed(&data, &unnamed));
+}
+
 int LLVMFuzzerTestOneInput(const uint8_t *data, size_t size) {
     static fuzz_case current;
     reader source = {.data = data, .size = size};
@@ -212,6 +250,8 @@ int LLVMFuzzerTestOneInput(const uint8_t *data, size_t size) {
     stage_events(&source);
     stage_bulk(&source);
     tail_from(&current, &source);
+    stage_content(&source);
+    check_night(&current);
     check_direct(&current);
     if (current.agree && (data[0] & 3u) == 0u) check_kit(&current);
     return 0;

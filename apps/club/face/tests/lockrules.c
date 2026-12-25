@@ -120,6 +120,10 @@ static bool facelock_copy_sign(core_str_t name) {
     return last >= (unsigned char)'0' && last <= (unsigned char)'9';
 }
 
+static bool facelock_kept_block(core_str_t kind, core_str_t name) {
+    return core_str_eq(kind, core_str_from_cstr("block")) && core_str_eq(name, core_str_from_cstr("my_shifts"));
+}
+
 static bool facelock_reserved_word(core_str_t kind, core_str_t name) {
     static const char *const words[] = {"new", "first", "all", "list"};
     static const char *const beginnings[] = {"my_", "list_", "all_", "club_"};
@@ -141,6 +145,7 @@ static bool facelock_reserved(core_str_t kind, core_str_t name) {
     if (!block && !core_str_eq(kind, core_str_from_cstr("page"))) {
         return false;
     }
+    if (facelock_kept_block(kind, name)) return false;
     return facelock_reserved_word(kind, name) || (block && facelock_copy_sign(name));
 }
 

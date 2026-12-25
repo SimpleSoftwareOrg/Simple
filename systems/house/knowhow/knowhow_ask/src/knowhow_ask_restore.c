@@ -109,7 +109,7 @@ static bool found_wanted(const ev_view *view, const knowhow_ask_run *run, const 
 
 void knowhow_ask_on_version_wanted(const ev_view *view, const ev_head *head, const knowhow_version_wanted *event, ev_out *out) {
     knowhow_ask_run run = {.call = NULL};
-    knowhow_ask_shown shown = {.facts = &run.facts, .offset = event->offset, .today = knowhow_ask_today(head->time_us)};
+    knowhow_ask_shown shown = {.facts = &run.facts, .offset = event->offset, .today = knowhow_columns_today(head->time_us)};
     rows_reply reply = {.fill = knowhow_ask_fill_article, .subject = &shown};
     if (event->ticket.tool != KNOWHOW_TOOL_GET && event->ticket.tool != KNOWHOW_TOOL_RESTORE) return;
     if (!knowhow_ask_open(view, head, out, &run) || !found_wanted(view, &run, event, &shown)) {

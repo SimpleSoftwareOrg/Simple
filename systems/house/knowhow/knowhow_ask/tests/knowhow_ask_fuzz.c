@@ -6,6 +6,7 @@
 #include <string.h>
 
 #include "systems/house/knowhow/knowhow_ask/tests/knowhow_ask_bench.h"
+#include "lib/view/rows/rows.h"
 
 int LLVMFuzzerTestOneInput(const uint8_t *data, size_t size);
 
@@ -95,6 +96,29 @@ static void follow_up(fuzz_reader *reader) {
     if (choice == 2u) bench_at(bench_time_us + (int64_t)KNOWHOW_ASK_STALE_DAYS * 86400000000);
 }
 
+static void knowhow_ask_fuzz_check_page(uint16_t tool, uint32_t person) {
+    const rows_table *table = tool == KNOWHOW_TOOL_LIST ? &knowhow_columns_list_table : &knowhow_columns_found_table;
+    call_request call = {.ticket = {.conn = 13835058055282163719u, .person = person, .tool = tool, .caller = CALL_CALLER_PERSON},
+                         .starts = BENCH_STARTS, .address = {.system = BENCH_SYSTEM, .slot = BENCH_SLOT},
+                         .args_bytes = bench_length(arguments)};
+    const unsigned char *payload = NULL;
+    uint32_t bytes = 0;
+    call_reply fixed;
+    rows_data data;
+    rows_place found = {0};
+    require(bench_send(&call, arguments, call.args_bytes) == EVTEST_OK);
+    require(bench_outputs() == 1u && bench_output_kind(0) == KNOWHOW_CALL_REPLY);
+    require(bench_output_payload(0, &payload, &bytes) && bytes >= CALL_REPLY_BYTES);
+    memcpy(&fixed, payload, sizeof fixed);
+    require(fixed.overflow == 0u && fixed.bytes <= bytes - CALL_REPLY_BYTES);
+    if (fixed.is_error != 0u) {
+        require(fixed.bytes == 0u);
+        return;
+    }
+    require(rows_data_open(&data, payload + CALL_REPLY_BYTES, fixed.bytes, table));
+    require(!rows_data_unnamed(&data, &found) && !rows_data_idless(&data, &found));
+}
+
 static void one_call(fuzz_reader *reader) {
     uint16_t tool = (uint16_t)(1u + next_byte(reader) % (KNOWHOW_TOOLS - 1u));
     uint32_t person = people[next_byte(reader) % 4u];
@@ -105,6 +129,7 @@ static void one_call(fuzz_reader *reader) {
     }
     require(bench_ask_as(tool, person, arguments) == EVTEST_OK);
     require(bench_outputs() >= 1u);
+    if (tool == KNOWHOW_TOOL_LIST || tool == KNOWHOW_TOOL_SEARCH) knowhow_ask_fuzz_check_page(tool, person);
     follow_up(reader);
 }
 
