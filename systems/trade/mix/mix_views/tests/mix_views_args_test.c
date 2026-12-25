@@ -55,7 +55,16 @@ static void t_the_old_range_names_are_still_read(ctest_t *test) {
     CHECK_EQ_STR(test, answer.text, "Failed: give to_date or to, not both");
 }
 
+static void t_a_worker_is_refused(ctest_t *test) {
+    static const char night[] = "{\"date\":\"2026-01-09\"}";
+    CHECK_EQ_U64(test, views_ask(stock_night(), MIX_TOOL_RECEIPTS, night).outputs, 1);
+    for (uint8_t caller = 4; caller <= 5; caller++) {
+        CHECK_EQ_U64(test, views_ask_as(stock_night(), caller, MIX_TOOL_RECEIPTS, night).outputs, 0);
+    }
+}
+
 CTEST_SUITE("mix_views_args",
             {"each_bad_argument_is_refused_with_its_reason", t_each_bad_argument_is_refused_with_its_reason},
             {"sixty_two_nights_are_allowed", t_sixty_two_nights_are_allowed},
-            {"the_old_range_names_are_still_read", t_the_old_range_names_are_still_read})
+            {"the_old_range_names_are_still_read", t_the_old_range_names_are_still_read},
+            {"a_worker_is_refused", t_a_worker_is_refused})

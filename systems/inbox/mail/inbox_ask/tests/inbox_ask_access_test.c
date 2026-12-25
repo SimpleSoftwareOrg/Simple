@@ -123,8 +123,20 @@ static void t_inbox_ask_seen_and_dismiss_update_state(ctest_t *test) {
     CHECK_EQ_U64(test, inbox_ask_bench_messages(&inbox_ask_acc_b)->messages[0].state, 4);
 }
 
+static void t_inbox_ask_a_worker_is_refused(ctest_t *test) {
+    uint8_t active_thread[MAIL_ID_BYTES];
+    uint8_t erased_thread[MAIL_ID_BYTES];
+    CHECK(test, inbox_ask_acc_seed(active_thread, erased_thread));
+    for (uint8_t caller = 4; caller <= 5; caller++) {
+        CHECK(test, inbox_ask_bench_call(caller, 1, 0, "{}"));
+        CHECK_EQ_U64(test, inbox_ask_bench_count_kind(MAIL_INBOX_VIEWED), 0);
+        CHECK_EQ_U64(test, inbox_ask_bench_count_kind(MAIL_CALL_REPLY), 0);
+    }
+}
+
 CTEST_SUITE("inbox_ask_access",
             {"inbox_ask_byte_identical_not_found_oracle", t_inbox_ask_byte_identical_not_found_oracle},
             {"inbox_ask_roles_service_removed_and_audit_counts",
              t_inbox_ask_roles_service_removed_and_audit_counts},
-            {"inbox_ask_seen_and_dismiss_update_state", t_inbox_ask_seen_and_dismiss_update_state})
+            {"inbox_ask_seen_and_dismiss_update_state", t_inbox_ask_seen_and_dismiss_update_state},
+            {"inbox_ask_a_worker_is_refused", t_inbox_ask_a_worker_is_refused})

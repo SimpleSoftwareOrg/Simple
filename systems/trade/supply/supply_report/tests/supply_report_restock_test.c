@@ -123,6 +123,14 @@ static void t_other_tools_and_broken_calls(ctest_t *test) {
     CHECK(test, report_bench_refused_is(SUPPLY_TOOL_RESTOCK, "{}", "Failed: the recipes, sales or supplier prices are not available.\n"));
 }
 
+static void t_a_worker_is_refused(ctest_t *test) {
+    report_bench_reset();
+    CHECK(test, !report_bench_silent(SUPPLY_TOOL_RESTOCK, "{}"));
+    for (uint8_t caller = 4; caller <= 5; caller++) {
+        CHECK(test, report_bench_silent_as(caller, SUPPLY_TOOL_RESTOCK, "{}"));
+    }
+}
+
 CTEST_SUITE("supply_report_restock",
             {"one_night_costs_each_stock_item_at_its_price", t_one_night_costs_each_stock_item_at_its_price},
             {"each_night_takes_the_price_effective_on_it", t_each_night_takes_the_price_effective_on_it},
@@ -132,4 +140,5 @@ CTEST_SUITE("supply_report_restock",
             {"older_and_incomplete_nights_are_noted", t_older_and_incomplete_nights_are_noted},
             {"the_span_is_checked", t_the_span_is_checked},
             {"the_old_date_names_are_still_read", t_the_old_date_names_are_still_read},
-            {"other_tools_and_broken_calls", t_other_tools_and_broken_calls})
+            {"other_tools_and_broken_calls", t_other_tools_and_broken_calls},
+            {"a_worker_is_refused", t_a_worker_is_refused})

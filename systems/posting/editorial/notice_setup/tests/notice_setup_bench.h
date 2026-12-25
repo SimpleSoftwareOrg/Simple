@@ -21,6 +21,7 @@ typedef struct notice_setup_bench {
 } notice_setup_bench;
 
 void setup_bench_open(notice_setup_bench *bench);
+void setup_bench_ask_as(notice_setup_bench *bench, uint8_t caller, const char *args, uint32_t person);
 void setup_bench_ask(notice_setup_bench *bench, const char *args, uint32_t person);
 
 #endif

@@ -245,6 +245,14 @@ static void t_posting_compose_refuses_a_full_list(ctest_t *test) {
     CHECK(test, posting_compose_bench_open());
 }
 
+static void t_posting_compose_ignores_a_worker(ctest_t *test) {
+    CHECK(test, posting_compose_bench_open());
+    for (uint8_t caller = 4; caller <= 5; caller++) {
+        posting_compose_test_as(test, POSTING_COMPOSE_BENCH_EDITOR, caller);
+        CHECK_EQ_U64(test, posting_compose_bench_total(), 0);
+    }
+}
+
 CTEST_SUITE("posting_compose",
             {"event_id_is_the_labelled_hash", t_posting_compose_event_id_is_the_labelled_hash},
             {"accepts_one_draft", t_posting_compose_accepts_one_draft},
@@ -256,4 +264,5 @@ CTEST_SUITE("posting_compose",
             {"channel_must_be_set_and_enabled", t_posting_compose_channel_must_be_set_and_enabled},
             {"checks_the_channel_rules", t_posting_compose_checks_the_channel_rules},
             {"counts_utf16_units", t_posting_compose_counts_utf16_units},
-            {"refuses_a_full_list", t_posting_compose_refuses_a_full_list})
+            {"refuses_a_full_list", t_posting_compose_refuses_a_full_list},
+            {"ignores_a_worker", t_posting_compose_ignores_a_worker})
