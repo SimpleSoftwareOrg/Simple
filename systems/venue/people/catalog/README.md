@@ -111,8 +111,7 @@ change of it always shows in two files.
 rights, not a refusal.
 
 `PEOPLE_FILL_FROM_S` and `PEOPLE_FILL_UNTIL_S` (seconds, UTC) are the window in which rights may be filled in; both 0 means closed. More
-than 12 hours, or an end before the beginning, does not compile. The numbers stand a second time in the test. No program reads any of
-these tables yet.
+than 12 hours, or an end before the beginning, does not compile. The numbers stand a second time in the test.
 
 ## Files
 
