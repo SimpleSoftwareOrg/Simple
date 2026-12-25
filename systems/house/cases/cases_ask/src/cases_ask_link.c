@@ -36,7 +36,6 @@ static void keep_banned(const cases_ask_run *run, const cases_person_role *event
     if (found == NULL) return;
     if (cases_file_link_of(run->facts.people, event->case_id, event->profile) == NULL) return;
     if (!cases_file_ban_holds(found) || found->ban_to < run->tonight) return;
-    cases_ask_outcome(run, CASES_SEEN_INVALID);
     cases_ask_fail_number(run->reader, "Refused: profile ", event->profile, " has a ban until the night of ");
     core_buf_put_str(run->reader->text, (core_str_t){day, eutime_day_to_text(found->ban_to, day, sizeof day)});
     core_buf_put_str(run->reader->text, core_str_from_cstr("; withdraw it first; nothing was changed."));

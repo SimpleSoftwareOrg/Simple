@@ -92,6 +92,16 @@ static void t_a_role_stays_from_the_first_to_the_last_night_of_a_ban(ctest_t *te
     CHECK(test, role_is_kept(role_none));
 }
 
+static void t_a_kept_role_is_recorded_as_an_invalid_call(ctest_t *test) {
+    cases_viewed seen = {0};
+    CHECK(test, ban_for(FRI_DEC_11, FRI_DEC_11 + 1));
+    ask_bench_at((int64_t)1797026340 * MICROS);
+    CHECK(test, role_is_kept(role_none));
+    CHECK(test, ask_bench_viewed(&seen));
+    CHECK_EQ_U64(test, seen.outcome, CASES_SEEN_INVALID);
+    CHECK_EQ_U64(test, seen.case_id, 1);
+}
+
 static void t_a_role_is_not_taken_away_before_a_ban_starts(ctest_t *test) {
     CHECK(test, ban_for(FRI_DEC_11, FRI_DEC_11 + 1));
     ask_bench_at((int64_t)1796983199 * MICROS);
@@ -132,6 +142,7 @@ CTEST_SUITE("cases_ask_nights",
             {"a_role_stays_from_the_first_to_the_last_night_of_a_ban",
              t_a_role_stays_from_the_first_to_the_last_night_of_a_ban},
             {"a_ban_left_without_a_role_answers_as_before", t_a_ban_left_without_a_role_answers_as_before},
+            {"a_kept_role_is_recorded_as_an_invalid_call", t_a_kept_role_is_recorded_as_an_invalid_call},
             {"a_role_is_not_taken_away_before_a_ban_starts", t_a_role_is_not_taken_away_before_a_ban_starts},
             {"a_role_is_taken_away_at_the_noon_after_the_last_night",
              t_a_role_is_taken_away_at_the_noon_after_the_last_night},
