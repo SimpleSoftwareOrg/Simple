@@ -49,13 +49,20 @@ static bool field_limits_shaped(const face_field *field) {
     return (field->kind == FACE_PICK) == (field->picker != NULL);
 }
 
-static bool field_shaped(const face_deed *deed, const face_field *field) {
+static bool field_words_shaped(const face_field *field) {
     if (deed_letters(field->argument) == 0 || deed_letters(field->label) == 0) return false;
-    if (deed_letters(field->hint) > FACE_HINT_LETTERS) return false;
+    return deed_letters(field->hint) <= FACE_HINT_LETTERS;
+}
+
+static bool field_values_shaped(const face_field *field) {
     if (field->kind < FACE_WORDS || field->kind > FACE_ROWS || field->unit > FACE_UNIT_UTC) return false;
     if (field->required > FACE_REQUIRED_WHEN_NEW || field->left_out > FACE_WHOLE_LIST) return false;
-    if (field->part < 1 || field->part > 2) return false;
+    return field->part >= 1 && field->part <= 2;
+}
+
+static bool field_shaped(const face_deed *deed, const face_field *field) {
     if (field->when.argument != NULL && deed_field_named(deed, field->when.argument) == NULL) return false;
+    if (!field_words_shaped(field) || !field_values_shaped(field)) return false;
     return field_choices_shaped(field) && field_limits_shaped(field);
 }
 

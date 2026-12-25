@@ -157,12 +157,13 @@ static void rows_step(rows_pen *pen) {
 }
 
 bool rows_data_write(const rows_data *data, rows_place place, const rows_words *words, json_writer_t *writer) {
-    return rows_write_place(data, place, NULL, words, writer);
+    rows_order order = {.data = data, .words = words};
+    return rows_write_place(&order, place, writer);
 }
 
-bool rows_write_place(const rows_data *data, rows_place place, const rows_bound *bound, const rows_words *words, json_writer_t *writer) {
-    rows_pen pen = {.data = data, .words = words, .bound = bound, .writer = writer};
-    if (data == NULL || writer == NULL || !rows_words_good(words) || !rows_place_good(data, place)) return false;
+bool rows_write_place(const rows_order *order, rows_place place, json_writer_t *writer) {
+    rows_pen pen = {.data = order->data, .words = order->words, .bound = order->bound, .writer = writer};
+    if (order->data == NULL || writer == NULL || !rows_words_good(order->words) || !rows_place_good(order->data, place)) return false;
     rows_enter(&pen, place);
     while (pen.depth > 0 && !pen.failed) rows_step(&pen);
     return !pen.failed && json_w_ok(writer);

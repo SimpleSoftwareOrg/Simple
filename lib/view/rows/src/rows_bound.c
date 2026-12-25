@@ -53,9 +53,10 @@ bool rows_data_write_bound(const rows_data *data, const rows_bound *bound, const
     rows_place place = {0};
     bool written = data != NULL && bound != NULL && writer != NULL;
     if (!written) return false;
+    rows_order order = {.data = data, .bound = bound, .words = words};
     json_w_begin_array(writer);
     for (uint32_t row = 0; row < ROWS_BOUND_ROWS && written && rows_data_next(data, &place); row++) {
-        if ((bound->rows >> row & 1U) != 0) written = rows_write_place(data, place, bound, words, writer);
+        if ((bound->rows >> row & 1U) != 0) written = rows_write_place(&order, place, writer);
     }
     json_w_end_array(writer);
     return written && json_w_ok(writer);

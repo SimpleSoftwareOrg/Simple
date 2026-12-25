@@ -58,6 +58,12 @@ typedef struct rows_item {
     uint8_t rule;
 } rows_item;
 
+typedef struct rows_order {
+    const rows_data *data;
+    const rows_bound *bound;
+    const rows_words *words;
+} rows_order;
+
 uint32_t rows_number_text(uint8_t tag, uint64_t raw, char shown[ROWS_NUMBER_TEXT_BYTES]);
 unsigned char rows_spaced_byte(unsigned char byte);
 unsigned char rows_mask_byte(uint8_t rule, unsigned char byte);
@@ -102,7 +108,7 @@ const rows_field *rows_column_of(const rows_table *table, uint32_t shape, uint8_
 const rows_list *rows_list_of(const rows_table *table, uint32_t shape);
 bool rows_bound_column(const rows_table *table, const rows_bound *bound, const rows_field *column);
 bool rows_bound_list(const rows_table *table, const rows_bound *bound, const rows_list *list);
-bool rows_write_place(const rows_data *data, rows_place place, const rows_bound *bound, const rows_words *words, json_writer_t *writer);
+bool rows_write_place(const rows_order *order, rows_place place, json_writer_t *writer);
 bool rows_place_good(const rows_data *data, rows_place place);
 bool rows_row_find(const rows_data *data, rows_place range, uint32_t shape, rows_place *found);
 

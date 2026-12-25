@@ -293,7 +293,7 @@ static void t_a_button_was_tried_and_has_a_place(ctest_t *test) {
 }
 
 static bool book_text(const void *state, const face_text_ask *ask, core_str_t *text) {
-    *text = ask->id;
+    *text = ask->row_id;
     return state != NULL;
 }
 

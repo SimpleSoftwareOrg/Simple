@@ -103,7 +103,7 @@ typedef struct face_raise {
 } face_raise;
 
 typedef struct face_text_ask {
-    core_str_t id;
+    core_str_t row_id;
     uint32_t version;
     uint8_t reserved[4];
 } face_text_ask;

@@ -160,17 +160,21 @@ static bool address_argument_sound(screendoc_argument argument) {
     return screendoc_rules_sound(&rules);
 }
 
-static void t_an_unsound_argument_is_noticed(ctest_t *test) {
-    static const char *const words[] = {"a", "b", "c", "d", "e", "f", "g", "h", "i", "j", "k", "l", "m", "n", "o", "p", "q"};
-    screendoc_argument choice = {.name = "group", .choices = words, .choice_count = 16, .kind = SCREENDOC_ARGUMENT_CHOICE};
-    screendoc_argument find = {.name = "find", .least = 1, .most = 64, .kind = SCREENDOC_ARGUMENT_WORDS};
-    CHECK(test, screendoc_rules_sound(&screendoc_kit_address_rules));
+static const char *const address_letters[] = {"a", "b", "c", "d", "e", "f", "g", "h", "i", "j", "k", "l", "m", "n", "o", "p", "q"};
+
+static void t_an_argument_has_at_most_sixteen_choices(ctest_t *test) {
+    screendoc_argument choice = {.name = "group", .choices = address_letters, .choice_count = 16, .kind = SCREENDOC_ARGUMENT_CHOICE};
     CHECK(test, address_argument_sound(choice));
-    CHECK(test, address_argument_sound(find));
     choice.choice_count = 17;
     CHECK(test, !address_argument_sound(choice));
     choice.choice_count = 0;
     CHECK(test, !address_argument_sound(choice));
+}
+
+static void t_an_unsound_argument_is_noticed(ctest_t *test) {
+    screendoc_argument find = {.name = "find", .least = 1, .most = 64, .kind = SCREENDOC_ARGUMENT_WORDS};
+    CHECK(test, screendoc_rules_sound(&screendoc_kit_address_rules));
+    CHECK(test, address_argument_sound(find));
     find.most = 65;
     CHECK(test, !address_argument_sound(find));
     find.most = 64;
@@ -178,7 +182,7 @@ static void t_an_unsound_argument_is_noticed(ctest_t *test) {
     CHECK(test, !address_argument_sound(find));
     CHECK(test, !address_argument_sound((screendoc_argument){.name = "find", .most = 1, .kind = 8}));
     CHECK(test, !address_argument_sound((screendoc_argument){.name = "night", .most = 1, .kind = SCREENDOC_ARGUMENT_NIGHT}));
-    CHECK(test, !address_argument_sound((screendoc_argument){.name = "count", .choices = words, .most = 1}));
+    CHECK(test, !address_argument_sound((screendoc_argument){.name = "count", .choices = address_letters, .most = 1}));
 }
 
 static bool address_parameters_sound(const screendoc_parameter *parameters, uint16_t count) {
@@ -229,6 +233,7 @@ CTEST_SUITE("screendoc_address", {"a_night_is_a_real_day_as_text", t_a_night_is_
             {"a_link_is_not_shown_as_text", t_a_link_is_not_shown_as_text},
             {"the_other_moves_take_nothing", t_the_other_moves_take_nothing},
             {"moves_are_refused_where_the_rules_do_not_allow_them", t_moves_are_refused_where_the_rules_do_not_allow_them},
+            {"an_argument_has_at_most_sixteen_choices", t_an_argument_has_at_most_sixteen_choices},
             {"an_unsound_argument_is_noticed", t_an_unsound_argument_is_noticed},
             {"unsound_values_of_the_address_are_noticed", t_unsound_values_of_the_address_are_noticed},
             {"no_action_may_take_the_name_of_a_move", t_no_action_may_take_the_name_of_a_move})
