@@ -2,7 +2,7 @@
 
 #include "lib/fmt/jutf8/jutf8.h"
 
-enum { DELETE_SIGN = 0x7F, FIRST_PRINTED = 0x20, DIGIT_COUNT = 10 };
+enum { DELETE_SIGN = 0x7F, FIRST_PRINTED = 0x20, DIGIT_COUNT = 10, HIGH_CONTROL_LEAD = 0xC2, HIGH_CONTROL_LAST = 0x9F };
 
 static const char digit_signs[] = "0123456789";
 
@@ -49,13 +49,19 @@ static bool form_among(core_str_t sign, const char *const *list, size_t count) {
 static form_sign form_plain_sign(unsigned char byte) {
     if (byte == ' ' || byte == '\t') return FORM_SIGN_SPACE;
     if (byte == '\n' || byte == '\r') return FORM_SIGN_BREAK;
-    return byte < FIRST_PRINTED || byte == DELETE_SIGN ? FORM_SIGN_DROPPED : FORM_SIGN_KEPT;
+    return byte < FIRST_PRINTED || byte == DELETE_SIGN ? FORM_SIGN_CONTROL : FORM_SIGN_KEPT;
+}
+
+static bool form_high_control(core_str_t sign) {
+    if (sign.len != 2 || (unsigned char)sign.ptr[0] != HIGH_CONTROL_LEAD) return false;
+    return (unsigned char)sign.ptr[1] <= HIGH_CONTROL_LAST;
 }
 
 static form_sign form_wide_sign(core_str_t typed, size_t place, size_t length) {
     core_str_t sign = {typed.ptr + place, length};
     if (form_among(sign, spaces_wide, sizeof spaces_wide / sizeof spaces_wide[0])) return FORM_SIGN_SPACE;
     if (form_among(sign, breaks_wide, sizeof breaks_wide / sizeof breaks_wide[0])) return FORM_SIGN_BREAK;
+    if (form_high_control(sign)) return FORM_SIGN_CONTROL;
     if (!json_utf8_hidden(form_bytes(typed) + place, length)) return FORM_SIGN_KEPT;
     return json_utf8_in_emoji(form_bytes(typed), typed.len, place) ? FORM_SIGN_KEPT : FORM_SIGN_DROPPED;
 }

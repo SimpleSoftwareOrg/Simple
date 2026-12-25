@@ -7,6 +7,8 @@ typedef struct form_copy {
     core_buf_t *out;
     size_t length;
     bool lines_kept;
+    bool after_word;
+    bool gap;
 } form_copy;
 
 static void copy_bytes(form_copy *copy, const char *bytes, size_t count) {
@@ -21,6 +23,18 @@ static void copy_unit(form_copy *copy, core_str_t text, size_t place, form_unit 
     if (unit.sign == FORM_SIGN_BREAK) copy_bytes(copy, copy->lines_kept ? "\n" : " ", 1);
 }
 
+static void copy_next(form_copy *copy, core_str_t text, size_t place, form_unit unit) {
+    if (unit.sign == FORM_SIGN_DROPPED) return;
+    if (unit.sign == FORM_SIGN_CONTROL) {
+        copy->gap = copy->after_word;
+        return;
+    }
+    if (copy->gap && unit.sign == FORM_SIGN_KEPT) copy_bytes(copy, " ", 1);
+    copy->gap = false;
+    copy->after_word = unit.sign == FORM_SIGN_KEPT;
+    copy_unit(copy, text, place, unit);
+}
+
 static bool return_before_newline(core_str_t text, size_t place) {
     return text.ptr[place] == '\r' && place + 1 < text.len && text.ptr[place + 1] == '\n';
 }
@@ -29,7 +43,7 @@ static void copy_all(form_copy *copy, core_str_t text) {
     size_t place = 0;
     while (place < text.len) {
         form_unit unit = form_unit_at(text, place);
-        if (!return_before_newline(text, place)) copy_unit(copy, text, place, unit);
+        if (!return_before_newline(text, place)) copy_next(copy, text, place, unit);
         place += unit.bytes;
     }
 }

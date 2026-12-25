@@ -7,7 +7,7 @@
 
 #include "lib/view/form/form_read.h"
 
-typedef enum form_sign { FORM_SIGN_KEPT = 0, FORM_SIGN_SPACE, FORM_SIGN_BREAK, FORM_SIGN_DROPPED } form_sign;
+typedef enum form_sign { FORM_SIGN_KEPT = 0, FORM_SIGN_SPACE, FORM_SIGN_BREAK, FORM_SIGN_CONTROL, FORM_SIGN_DROPPED } form_sign;
 
 typedef struct form_unit {
     size_t bytes;

@@ -9,8 +9,8 @@ Every reader answers `FORM_READ` (the value is set), `FORM_EMPTY` (nothing typed
 or `FORM_FAULT` (`said` holds the sentence, the value is untouched). Empty is never zero.
 
 - Text that is not valid UTF-8 is refused by every reader that takes free text.
-- Spaces at both ends fall away, also the hard, thin and narrow spaces. Control signs and signs that show as nothing fall
-  away (`json_utf8_hidden`), except the two that emoji are built with where an emoji has them.
+- Spaces at both ends fall away, also the hard, thin and narrow spaces. A control sign between words becomes one space. Control signs at the ends and signs that show as
+  nothing fall away (`json_utf8_hidden`), except the two that emoji are built with where an emoji has them.
 
 | Reader | Accepts | Value |
 |---|---|---|
