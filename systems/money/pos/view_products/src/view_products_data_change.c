@@ -15,6 +15,7 @@ _Static_assert(VIEW_PRODUCTS_CHANGE_KEY_OPEN == VIEW_PRODUCTS_DATA_KEY_OPEN, "op
 
 typedef struct view_products_sync_keys {
     uint8_t sync_key;
+    uint8_t sync_words_key;
     uint8_t why_key;
 } view_products_sync_keys;
 
@@ -31,17 +32,17 @@ static void view_products_data_put_category_sync(rows *builder, const items_menu
     items_category_info category;
     bool failed = items_category_describe(menu, group, &category) && category.state == POS_STATE_FAILED;
     if (!failed) {
-        rows_text(builder, keys.sync_key, core_str_from_cstr("waiting for its category"));
+        view_products_data_put_sync_pair(builder, keys.sync_key, keys.sync_words_key, VIEW_PRODUCTS_SYNC_WAITS_FOR_CATEGORY);
         return;
     }
-    rows_text(builder, keys.sync_key, core_str_from_cstr("its category was refused"));
+    view_products_data_put_sync_pair(builder, keys.sync_key, keys.sync_words_key, VIEW_PRODUCTS_SYNC_CATEGORY_REFUSED);
     view_products_data_put_why(builder, keys.why_key, category.reason);
 }
 
 static void view_products_data_put_change_sync(rows *builder, const items_menu *menu, const items_change_info *change,
                                                view_products_sync_keys keys) {
     if (change->state == POS_STATE_FAILED) {
-        rows_text(builder, keys.sync_key, core_str_from_cstr("refused by the till"));
+        view_products_data_put_sync_pair(builder, keys.sync_key, keys.sync_words_key, VIEW_PRODUCTS_SYNC_REFUSED);
         view_products_data_put_why(builder, keys.why_key, change->reason);
         return;
     }
@@ -49,7 +50,7 @@ static void view_products_data_put_change_sync(rows *builder, const items_menu *
         view_products_data_put_category_sync(builder, menu, change->group, keys);
         return;
     }
-    rows_text(builder, keys.sync_key, core_str_from_cstr("not in the till yet"));
+    view_products_data_put_sync_pair(builder, keys.sync_key, keys.sync_words_key, VIEW_PRODUCTS_SYNC_NOT_YET);
 }
 
 static void view_products_data_put_asked(rows *builder, uint8_t key, const items_menu *menu,
@@ -83,7 +84,11 @@ static void view_products_data_put_change_name(rows *builder, const items_menu *
 
 static void view_products_data_change_row(rows *builder, const items_menu *menu, uint32_t change_id) {
     items_change_info change;
-    view_products_sync_keys keys = {.sync_key = VIEW_PRODUCTS_CHANGE_KEY_SYNC, .why_key = VIEW_PRODUCTS_CHANGE_KEY_WHY};
+    view_products_sync_keys keys = {
+        .sync_key = VIEW_PRODUCTS_CHANGE_KEY_SYNC,
+        .sync_words_key = VIEW_PRODUCTS_CHANGE_KEY_SYNC_WORDS,
+        .why_key = VIEW_PRODUCTS_CHANGE_KEY_WHY,
+    };
     if (!items_change_get(menu, change_id, &change)) return;
     rows_begin(builder, VIEW_PRODUCTS_SHAPE_CHANGE);
     view_products_data_put_id_open(builder, change.pos_id, change.key);
@@ -106,7 +111,11 @@ void view_products_data_one(rows *builder, const void *subject) {
     const view_products_subject *held = subject;
     items_view shown;
     items_change_info change;
-    view_products_sync_keys keys = {.sync_key = VIEW_PRODUCTS_DATA_KEY_SYNC, .why_key = VIEW_PRODUCTS_DATA_KEY_WHY};
+    view_products_sync_keys keys = {
+        .sync_key = VIEW_PRODUCTS_DATA_KEY_SYNC,
+        .sync_words_key = VIEW_PRODUCTS_DATA_KEY_SYNC_WORDS,
+        .why_key = VIEW_PRODUCTS_DATA_KEY_WHY,
+    };
     if (!items_item_view(held->menu, held->answered->key, &shown)) return;
     rows_begin(builder, VIEW_PRODUCTS_SHAPE_ONE);
     view_products_data_put_product_base(builder, held->menu, &shown);

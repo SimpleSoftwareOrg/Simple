@@ -15,6 +15,9 @@ static const rows_field view_categories_list_columns[] = {
      .kind = ROWS_COLUMN_NUMBER, .rank = ROWS_RANK_THING, .class = ROWS_CLASS_OPEN, .label = "Order"},
     {.name = "sync", .shape = VIEW_CATEGORIES_SHAPE_CATEGORY, .key = VIEW_CATEGORIES_CATEGORY_KEY_SYNC,
      .kind = ROWS_COLUMN_STATE, .rank = ROWS_RANK_WIDE, .class = ROWS_CLASS_OPEN, .label = "Till"},
+    {.name = "sync_words", .shape = VIEW_CATEGORIES_SHAPE_CATEGORY, .key = VIEW_CATEGORIES_CATEGORY_KEY_SYNC_WORDS,
+     .kind = ROWS_COLUMN_WORDS, .rank = ROWS_RANK_WIDE, .class = ROWS_CLASS_OPEN, .label = "Till",
+     .words_of = VIEW_CATEGORIES_CATEGORY_KEY_SYNC},
     {.name = "why", .shape = VIEW_CATEGORIES_SHAPE_CATEGORY, .key = VIEW_CATEGORIES_CATEGORY_KEY_WHY,
      .kind = ROWS_COLUMN_WORDS, .rank = ROWS_RANK_THING, .class = ROWS_CLASS_OPEN, .label = "What the till said"},
 };

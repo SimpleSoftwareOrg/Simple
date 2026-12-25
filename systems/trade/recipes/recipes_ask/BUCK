@@ -101,3 +101,9 @@ c_test(
     srcs = ["tests/recipes_ask_data_test.c"],
     deps = [":data_kit", "//lib/base/core:core", "//lib/fmt/jdom:jdom", "//lib/fmt/jw:jw", "//lib/view/rows:rows"],
 )
+
+c_test(
+    name = "recipes_ask_state_test",
+    srcs = ["tests/recipes_ask_state_test.c"],
+    deps = [":data_kit", "//lib/view/rows:rows"],
+)

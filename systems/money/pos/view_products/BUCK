@@ -117,6 +117,12 @@ c_test(
     ],
 )
 
+c_test(
+    name = "view_products_state_test",
+    srcs = ["tests/view_products_state_test.c"],
+    deps = [":bench"],
+)
+
 c_library(
     name = "model",
     srcs = [
