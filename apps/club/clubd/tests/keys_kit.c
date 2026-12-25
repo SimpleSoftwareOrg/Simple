@@ -100,11 +100,17 @@ static bool kit_has(core_str_t text, const char *part) {
     return core_str_find(text, core_str_from_cstr(part)) != CORE_NPOS;
 }
 
+static https_outcome kit_till(const keys_kit_net *net, const https_exchange *call, https_reply *reply) {
+    core_str_t said = net->till == NULL ? (core_str_t){NULL, 0} : net->till(call->wire->path);
+    return said.len == 0 ? HTTPS_UNREACHABLE : kit_answer(call, reply, said);
+}
+
 static https_outcome kit_serve(void *context, const https_exchange *call, https_reply *reply) {
     keys_kit_net *net = context;
     if (core_str_eq(call->wire->host, core_str_from_cstr("api.cloudflare.com"))) {
         return kit_answer(call, reply, kit_has(call->wire->body, "FROM event)") ? kit_event_rows() : core_str_from_cstr(no_rows));
     }
+    if (core_str_eq(call->wire->host, core_str_from_cstr("v5.icash.bg"))) return kit_till(net, call, reply);
     if (!core_str_eq(call->wire->host, core_str_from_cstr("api.telegram.org"))) return HTTPS_UNREACHABLE;
     if (net->refused != NULL && kit_has(call->wire->path, net->refused)) {
         net->turned_away++;

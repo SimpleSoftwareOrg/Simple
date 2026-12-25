@@ -78,6 +78,7 @@ static void t_a_missing_state_or_a_short_place_is_no_answer(ctest_t *test) {
     CHECK(test, bar_begin(INVENTED_SHORT));
     bar_stage->recipes = NULL;
     CHECK(test, !bar_read(&club_look_recipes_get, "{\"product\":\"101\"}") && bar_read(&club_look_pos_product, "{\"product\":\"101\"}"));
+    CHECK(test, !bar_read(&club_look_recipes_get, "{\"product\":\"999\"}"));
 }
 
 static void t_a_wrong_or_missing_argument_is_no_answer(ctest_t *test) {
@@ -131,6 +132,24 @@ static void t_a_long_group_goes_on_after_a_row_and_says_when_it_left(ctest_t *te
     CHECK_EQ_U64(test, bar_rows(&view_products_page_table), BAR_ROWS);
 }
 
+static void bar_check_goes_on(ctest_t *test, const face_look *look, const char *after) {
+    face_day_ask ask = {.look = look, .owner = true};
+    CHECK(test, bar_begin(INVENTED_SHORT) && bar_collect(ask, "{}"));
+    uint32_t all = bar_rows(look->thing);
+    ask.after = core_str_from_cstr(after);
+    CHECK(test, bar_collect(ask, "{}") && !bar_answer.gone);
+    CHECK(test, bar_answer.before > 0 && bar_answer.before < all);
+    CHECK_EQ_U64(test, bar_rows(look->thing), all - bar_answer.before);
+    ask.after = core_str_from_cstr("4000");
+    CHECK(test, bar_collect(ask, "{}") && bar_answer.gone && bar_answer.before == 0);
+    CHECK_EQ_U64(test, bar_rows(look->thing), all);
+}
+
+static void t_groups_and_changes_go_on_after_a_row_too(ctest_t *test) {
+    bar_check_goes_on(test, &club_look_pos_list_categories, "10");
+    bar_check_goes_on(test, &club_look_pos_check_changes, "new-12");
+}
+
 static void t_lists_ask_for_no_more_rows_than_wanted(ctest_t *test) {
     CHECK(test, bar_begin(INVENTED_FULL));
     CHECK(test, bar_collect((face_day_ask){.look = &club_look_pos_list_products, .rows = 3}, "{\"category\":\"10\"}"));
@@ -159,5 +178,6 @@ CTEST_SUITE("face_collect_bar", {"every_look_of_the_bar_is_sound_and_quiet", t_e
             {"an_unknown_thing_is_an_empty_answer", t_an_unknown_thing_is_an_empty_answer},
             {"one_group_is_one_row", t_one_group_is_one_row},
             {"a_long_group_goes_on_after_a_row_and_says_when_it_left", t_a_long_group_goes_on_after_a_row_and_says_when_it_left},
+            {"groups_and_changes_go_on_after_a_row_too", t_groups_and_changes_go_on_after_a_row_too},
             {"lists_ask_for_no_more_rows_than_wanted", t_lists_ask_for_no_more_rows_than_wanted},
             {"only_an_owner_gets_the_note_of_a_waiting_price", t_only_an_owner_gets_the_note_of_a_waiting_price})

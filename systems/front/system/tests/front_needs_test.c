@@ -124,6 +124,16 @@ static void t_no_changing_action_opens_for_the_viewer_even_when_named(ctest_t *t
     CHECK_EQ_U64(test, looks, 14);
 }
 
+static void t_the_reads_of_a_page_alone_need_what_their_family_needs(ctest_t *test) {
+    static const char *const pinned[] = {"calendar.night looks: basic", "pos.product looks: basic"};
+    CHECK_EQ_U64(test, FRONT_PAGE_READS, sizeof pinned / sizeof pinned[0]);
+    for (size_t index = 0; index < FRONT_PAGE_READS; index++) {
+        char text[NEED_TEXT_BYTES];
+        need_in_words(text, front_page_reads[index]);
+        CHECK_EQ_STR(test, text, pinned[index]);
+    }
+}
+
 static void t_no_need_is_tied_to_a_door_yet(ctest_t *test) {
     for (size_t part = 0; part < front_needs.part_count; part++) {
         for (size_t row = 0; row < front_needs.part_counts[part]; row++) {
@@ -255,6 +265,7 @@ CTEST_SUITE("front_needs", {"every_action_of_the_club_has_one_need_and_one_reaso
             {"the_viewer_opens_the_coming_nights_and_nothing_else", t_the_viewer_opens_the_coming_nights_and_nothing_else},
             {"no_read_of_the_blocks_opens_for_the_viewer", t_no_read_of_the_blocks_opens_for_the_viewer},
             {"no_changing_action_opens_for_the_viewer_even_when_named", t_no_changing_action_opens_for_the_viewer_even_when_named},
+            {"the_reads_of_a_page_alone_need_what_their_family_needs", t_the_reads_of_a_page_alone_need_what_their_family_needs},
             {"no_need_is_tied_to_a_door_yet", t_no_need_is_tied_to_a_door_yet},
             {"seven_arguments_need_more_than_their_action", t_seven_arguments_need_more_than_their_action},
             {"nine_arguments_need_no_more_than_their_action", t_nine_arguments_need_no_more_than_their_action},
