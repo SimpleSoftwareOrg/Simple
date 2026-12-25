@@ -1,4 +1,4 @@
-#include "lib/view/pagelook/tests/pageblocks_kit_parts.h"
+#include "lib/view/pageblocks/tests/pageblocks_kit_parts.h"
 
 enum { SHAPE_LOAN = 1, SHAPE_READER, SHAPE_DAY, SHAPE_DUTY, SHAPE_JOINED };
 enum { KEY_ID = 1, KEY_TITLE, KEY_DAY, KEY_FEE, KEY_SECRET, PARTS_TITLE_BYTES = 8192, PARTS_ID_BYTES = 32, PARTS_BRAND_MOST = 9 };

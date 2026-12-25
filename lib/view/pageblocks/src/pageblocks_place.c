@@ -1,5 +1,5 @@
 #include "lib/base/core/parse.h"
-#include "lib/view/pagelook/src/pageblocks_internal.h"
+#include "lib/view/pageblocks/src/pageblocks_internal.h"
 
 enum { PLACE_NUMBERS = 4 };
 

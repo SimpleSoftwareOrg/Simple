@@ -1,7 +1,7 @@
-#ifndef LIB_VIEW_PAGELOOK_SRC_PAGEBLOCKS_INTERNAL_H
-#define LIB_VIEW_PAGELOOK_SRC_PAGEBLOCKS_INTERNAL_H
+#ifndef LIB_VIEW_PAGEBLOCKS_SRC_PAGEBLOCKS_INTERNAL_H
+#define LIB_VIEW_PAGEBLOCKS_SRC_PAGEBLOCKS_INTERNAL_H
 
-#include "lib/view/pagelook/pageblocks.h"
+#include "lib/view/pageblocks/pageblocks.h"
 
 enum { PAGEBLOCKS_HANDED_LONG = 255 };
 

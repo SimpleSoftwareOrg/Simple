@@ -1,4 +1,4 @@
-#include "lib/view/pagelook/src/pageblocks_internal.h"
+#include "lib/view/pageblocks/src/pageblocks_internal.h"
 
 enum {
     OWNED_ICON = 32,

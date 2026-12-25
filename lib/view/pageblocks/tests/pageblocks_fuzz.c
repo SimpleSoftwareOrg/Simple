@@ -1,7 +1,7 @@
 #include <stdlib.h>
 #include <string.h>
 
-#include "lib/view/pagelook/tests/pageblocks_kit.h"
+#include "lib/view/pageblocks/tests/pageblocks_kit.h"
 
 enum { FUZZ_BLOCKS_EDIT = 3, FUZZ_BLOCKS_WAYS = 4, FUZZ_BLOCKS_ARENA = 400000 };
 enum { FUZZ_HOLDS = 0, FUZZ_ADDRESS, FUZZ_ANSWER, FUZZ_EDITED };

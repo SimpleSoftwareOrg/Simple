@@ -1,7 +1,7 @@
 #include <string.h>
 
 #include "ctest/ctest.h"
-#include "lib/view/pagelook/tests/pageblocks_kit.h"
+#include "lib/view/pageblocks/tests/pageblocks_kit.h"
 
 enum { SEND_STAMP = 16, SEND_BYTES = 256, SEND_TITLE = 60, SEND_LETTERS = 1200 };
 

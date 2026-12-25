@@ -1,7 +1,7 @@
 #include <string.h>
 
 #include "ctest/ctest.h"
-#include "lib/view/pagelook/tests/pageblocks_kit.h"
+#include "lib/view/pageblocks/tests/pageblocks_kit.h"
 
 enum { CHANGE_LENT = 65536, CHANGE_ENTRIES = 30, CHANGE_NOTES = 14, CHANGE_STEPS = 60, CHANGE_NAME = 8, CHANGE_LONG = 700 };
 

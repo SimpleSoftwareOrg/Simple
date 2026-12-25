@@ -1,5 +1,5 @@
 #include "lib/fmt/eutime/eutime.h"
-#include "lib/view/pagelook/src/pageblocks_internal.h"
+#include "lib/view/pageblocks/src/pageblocks_internal.h"
 
 enum { PLAN_CLASS_LAST = SCREENBLOCK_CLASSES };
 

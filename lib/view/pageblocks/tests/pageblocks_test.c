@@ -1,5 +1,5 @@
 #include "ctest/ctest.h"
-#include "lib/view/pagelook/tests/pageblocks_kit.h"
+#include "lib/view/pageblocks/tests/pageblocks_kit.h"
 #include "lib/view/screenframe/tests/screenframe_kit.h"
 
 static blocks_kit *four_blocks(void) {

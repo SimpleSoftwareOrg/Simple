@@ -1,8 +1,8 @@
 #include <string.h>
 
 #include "lib/fmt/jw/jw.h"
-#include "lib/view/pagelook/src/pageblocks_internal.h"
-#include "lib/view/pagelook/src/pagelook_clean.h"
+#include "lib/view/pageblocks/src/pageblocks_internal.h"
+#include "lib/view/pagelook/pagelook_clean.h"
 
 enum { ROWS_NONE_BYTES = 2 };
 

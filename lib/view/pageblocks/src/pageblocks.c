@@ -1,9 +1,9 @@
-#include "lib/view/pagelook/pageblocks.h"
+#include "lib/view/pageblocks/pageblocks.h"
 
 #include <stddef.h>
 #include <string.h>
 
-#include "lib/view/pagelook/src/pageblocks_internal.h"
+#include "lib/view/pageblocks/src/pageblocks_internal.h"
 
 enum { BLOCKS_IDLE = 0, BLOCKS_PLAN, BLOCKS_READ, BLOCKS_WRITE, BLOCKS_CLOSE };
 

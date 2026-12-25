@@ -1,5 +1,5 @@
 #include "lib/fmt/jutf8/jutf8.h"
-#include "lib/view/pagelook/src/pagelook_clean.h"
+#include "lib/view/pagelook/pagelook_clean.h"
 #include "lib/view/pagelook/src/pagelook_internal.h"
 
 enum { PLAIN_CONTROL_LAST = 0x1F, PLAIN_DELETE = 0x7F, PLAIN_MORE_BYTES = 3 };

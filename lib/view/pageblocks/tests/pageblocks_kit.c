@@ -1,8 +1,8 @@
-#include "lib/view/pagelook/tests/pageblocks_kit.h"
+#include "lib/view/pageblocks/tests/pageblocks_kit.h"
 
 #include <string.h>
 
-#include "lib/view/pagelook/tests/pageblocks_kit_parts.h"
+#include "lib/view/pageblocks/tests/pageblocks_kit_parts.h"
 
 enum { KIT_NOW = 1766750400, KIT_READ_ARENA = 4194304, KIT_FILL = 0xA5 };
 

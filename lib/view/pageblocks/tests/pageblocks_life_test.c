@@ -1,5 +1,5 @@
 #include "ctest/ctest.h"
-#include "lib/view/pagelook/tests/pageblocks_kit.h"
+#include "lib/view/pageblocks/tests/pageblocks_kit.h"
 
 enum { LIFE_ROWS = 40, LIFE_LONG = 5, LIFE_READERS = 6, LIFE_ARENA_MOST = 400000 };
 

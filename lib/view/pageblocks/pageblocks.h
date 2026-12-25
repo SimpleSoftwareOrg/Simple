@@ -1,5 +1,5 @@
-#ifndef LIB_VIEW_PAGELOOK_PAGEBLOCKS_H
-#define LIB_VIEW_PAGELOOK_PAGEBLOCKS_H
+#ifndef LIB_VIEW_PAGEBLOCKS_PAGEBLOCKS_H
+#define LIB_VIEW_PAGEBLOCKS_PAGEBLOCKS_H
 
 #include <stdbool.h>
 #include <stddef.h>

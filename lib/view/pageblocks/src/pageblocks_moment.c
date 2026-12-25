@@ -1,7 +1,7 @@
 #include <string.h>
 
 #include "lib/fmt/sha256/sha256.h"
-#include "lib/view/pagelook/src/pageblocks_internal.h"
+#include "lib/view/pageblocks/src/pageblocks_internal.h"
 
 _Static_assert((int)PAGEBLOCKS_MARK_BYTES == (int)SHA256_BYTES, "a mark of a recorded look is a whole sum");
 
