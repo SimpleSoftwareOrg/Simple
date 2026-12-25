@@ -10,6 +10,9 @@ void uistream_fill(uistream *stream, uint32_t slot);
 void uistream_flush(uistream *stream, uint32_t slot);
 void uistream_check(uistream *stream, uint32_t slot);
 void uistream_close(uistream *stream, uint32_t slot, uint32_t reason);
+void uistream_note_line(const uistream *stream, uistream_slot *open, uint32_t len);
+void uistream_note_queued(const uistream *stream, uistream_slot *open, uint32_t len);
+void uistream_note_sent(const uistream *stream, uistream_slot *open);
 void uistream_notices(uistream *stream);
 void uistream_accept(uistream *stream);
 
