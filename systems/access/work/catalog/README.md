@@ -1,7 +1,8 @@
 # access.work catalog
 
-The catalog of the `work` subsystem of the `access` system (scope 1, kinds from 4096). It has no entries of its own: it lists those of nine
-library catalogs under `lib/mod` and so gives them their numbers. What an entry means stands in the README of its library.
+The catalog of the `work` subsystem of the `access` system (scope 1, kinds from 4096). One entry is its own: `work.answered`, from
+`access_ask` to `access_view`; the others come from nine library catalogs under `lib/mod` and so get their numbers. What an entry means
+stands in the README of its library.
 
 | Kind | Constant | Entry |
 |---|---|---|
@@ -51,12 +52,14 @@ library catalogs under `lib/mod` and so gives them their numbers. What an entry 
 | 4139 | `ACCESS_KIND_CALLER_ASK_SEALED` | `caller.ask_sealed` |
 | 4140 | `ACCESS_KIND_CALLER_KNOWN_SEALED` | `caller.known_sealed` |
 | 4141 | `ACCESS_KIND_CALLER_REFUSED_SEALED` | `caller.refused_sealed` |
+| 4142 | `ACCESS_KIND_WORK_ANSWERED` | `work.answered` |
 
 **These numbers stand in every event file of an application with this system.** A new entry goes to the end; no line here ever moves or goes
 away. So the entries of one library may stand in two places, as those of `caller` do.
 
 - All of `members`, `passkeys`, `acts`, `keyring` and `looks` is listed. A module that writes one of these events needs its number.
 - Of `call` only `asked` and `reply` are listed. Its other entries belong to the front of a server and to the foreign catalog of a system.
+- The last field of `work.answered`, `spare`, is always 0 today and plain, never reserved: a range may grow, a role may not.
 - `acts.agreed` is only the note that a person touched. Who waits for a yes listens to `acts.accepted`.
 
 `access_work.lock` is the output of `python3 -I -B tools/evlock.py write systems/access/work/catalog`. `access_work_lock_test` checks the layout, the
