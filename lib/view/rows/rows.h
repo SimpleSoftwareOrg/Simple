@@ -119,7 +119,7 @@ typedef struct rows_field {
     uint8_t rank;
     uint8_t class;
     uint8_t words_of;
-    uint8_t reserved[1];
+    uint8_t whole;
     const char *label;
     const char *thing;
 } rows_field;
@@ -175,6 +175,7 @@ typedef struct rows_words {
     core_str_t broken;
     rows_told_fn told;
     rows_led_fn led;
+    rows_words_fn shown_whole;
 } rows_words;
 
 typedef struct rows_bound {

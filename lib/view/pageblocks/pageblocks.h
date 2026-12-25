@@ -41,8 +41,11 @@ enum {
     PAGEBLOCKS_WORDS_BYTES = 1024,
     PAGEBLOCKS_PAGE_WORDS = 2,
     PAGEBLOCKS_PLAIN_BYTES = 1536,
-    PAGEBLOCKS_MASKED_BYTES = 4096
+    PAGEBLOCKS_MASKED_BYTES = 4096,
+    PAGEBLOCKS_WHOLE_BYTES = 8192
 };
+
+_Static_assert(PAGEBLOCKS_WHOLE_BYTES == SCREENFRAME_ROOM_TEXT, "whole text fits a page string");
 
 typedef struct pageblocks_form {
     const pageblocks_part *part;
@@ -169,7 +172,9 @@ typedef struct pageblocks_slot {
     bool gone;
     bool part_only;
     bool ends;
-    uint8_t reserved[5];
+    bool words_cut;
+    bool words_changed;
+    uint8_t reserved[3];
     uint8_t handed_bytes[PAGEBLOCKS_HANDED];
     char handed[PAGEBLOCKS_HANDED][SCREENDOC_ARGUMENT_BYTES];
 } pageblocks_slot;
@@ -219,7 +224,7 @@ typedef struct pageblocks {
     bool drawn;
     bool signs_lost;
     bool waits;
-    uint8_t reserved[2];
+    uint32_t writing;
     _Alignas(CORE_ARENA_MAX_ALIGN) unsigned char answer[PAGEBLOCKS_ANSWER_BYTES];
     unsigned char kept[PAGEBLOCKS_KEPT_BYTES];
     char asked[PAGEBLOCKS_ASKED_BYTES];
@@ -227,6 +232,8 @@ typedef struct pageblocks {
     char words[PAGEBLOCKS_WORDS_BYTES];
     char plain[PAGEBLOCKS_PLAIN_BYTES];
     char masked[PAGEBLOCKS_MASKED_BYTES];
+    char whole_clean[PAGEBLOCKS_WHOLE_BYTES + 1];
+    char whole_plain[PAGEBLOCKS_WHOLE_BYTES + 1];
     char missing[BLOCKPAGE_WORDS_BYTES];
     char said[PAGEBLOCKS_SAID_BYTES];
 } pageblocks;

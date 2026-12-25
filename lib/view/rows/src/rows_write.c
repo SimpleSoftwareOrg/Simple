@@ -57,25 +57,32 @@ static void rows_write_led(rows_pen *pen, core_str_t link) {
     json_w_string(pen->writer, place.len > 0 && rows_letters_good(place) ? place : pen->words->broken);
 }
 
-static void rows_write_clean(rows_pen *pen, uint8_t kind, core_str_t text, core_str_t raw) {
+static rows_words_fn rows_cleaner_for(const rows_words *words, const rows_field *column) {
+    if (column->whole != 0 && words->shown_whole != NULL) return words->shown_whole;
+    return words->shown;
+}
+
+static void rows_write_clean(rows_pen *pen, const rows_field *column, core_str_t text, core_str_t raw) {
     core_str_t clean = pen->words->broken;
-    if (rows_letters_good(text)) clean = pen->words->shown(pen->words->context, kind, text);
-    bool kept = rows_letters_good(clean) && (kind == ROWS_COLUMN_WORDS || core_str_eq(clean, raw));
-    if (kind == ROWS_COLUMN_LINK) kept = kept && rows_link_sound(raw);
+    rows_words_fn cleaner = rows_cleaner_for(pen->words, column);
+    if (rows_letters_good(text)) clean = cleaner(pen->words->context, column->kind, text);
+    else if (cleaner == pen->words->shown_whole) (void)cleaner(pen->words->context, column->kind, text);
+    bool kept = rows_letters_good(clean) && (column->kind == ROWS_COLUMN_WORDS || core_str_eq(clean, raw));
+    if (column->kind == ROWS_COLUMN_LINK) kept = kept && rows_link_sound(raw);
     json_w_string(pen->writer, kept ? clean : pen->words->broken);
 }
 
-static void rows_write_number(rows_pen *pen, uint8_t kind, const rows_item *item) {
+static void rows_write_number(rows_pen *pen, const rows_field *column, const rows_item *item) {
     char digits[ROWS_NUMBER_TEXT_BYTES];
     core_str_t text = {digits, rows_number_text(rows_item_number_tag(item), item->value, digits)};
-    if (kind == ROWS_COLUMN_SWITCH) {
+    if (column->kind == ROWS_COLUMN_SWITCH) {
         json_w_bool(pen->writer, item->value != 0);
-    } else if (kind >= ROWS_COLUMN_NUMBER) {
-        rows_kind_write(pen->words, kind, item, pen->writer);
-    } else if (kind != ROWS_COLUMN_WORDS && rows_item_number_tag(item) != ROWS_TAG_CENTS && rows_item_exact(item)) {
+    } else if (column->kind >= ROWS_COLUMN_NUMBER) {
+        rows_kind_write(pen->words, column->kind, item, pen->writer);
+    } else if (column->kind != ROWS_COLUMN_WORDS && rows_item_number_tag(item) != ROWS_TAG_CENTS && rows_item_exact(item)) {
         json_w_number_text(pen->writer, text);
     } else {
-        rows_write_clean(pen, kind, text, text);
+        rows_write_clean(pen, column, text, text);
     }
 }
 
@@ -84,11 +91,11 @@ static void rows_write_cell(rows_pen *pen, const rows_field *column, const rows_
     if (!rows_kind_takes(column->kind, item)) {
         pen->failed = true;
     } else if (item->payload == NULL) {
-        rows_write_number(pen, column->kind, item);
+        rows_write_number(pen, column, item);
     } else {
         core_str_t raw = {(const char *)item->payload, item->length};
         if (column->kind == ROWS_COLUMN_LINK && pen->words->led != NULL) rows_write_led(pen, raw);
-        else rows_write_clean(pen, column->kind, rows_masked_text(pen, item), raw);
+        else rows_write_clean(pen, column, rows_masked_text(pen, item), raw);
     }
 }
 
