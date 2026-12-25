@@ -25,13 +25,14 @@ enum {
     ROWS_REST_BYTES = ROWS_ROW_BYTES + 2 * ROWS_NUMBER_BYTES,
     ROWS_KEYS_WORDS = 4,
     ROWS_KEYS_PER_WORD = 64,
-    ROWS_PAGE_PLACES = 65
+    ROWS_PAGE_PLACES = 65,
+    ROWS_PAGE_REST_BYTES = 4
 };
 
 struct rows_page {
     const rows_table *table;
     uint32_t skipped;
-    uint32_t rest[ROWS_PAGE_PLACES];
+    unsigned char rest[ROWS_PAGE_PLACES][ROWS_PAGE_REST_BYTES];
     uint8_t seen[ROWS_PAGE_PLACES];
     uint8_t reserved[7];
 };
@@ -61,6 +62,7 @@ uint32_t rows_number_text(uint8_t tag, uint64_t raw, char shown[ROWS_NUMBER_TEXT
 unsigned char rows_spaced_byte(unsigned char byte);
 unsigned char rows_mask_byte(uint8_t rule, unsigned char byte);
 bool rows_mask_known(uint8_t rule);
+uint64_t rows_load_le(const unsigned char *place, uint32_t width);
 void rows_store_le(unsigned char *place, uint64_t value, uint32_t width);
 void rows_put(rows *builder, const rows_cell *cell);
 bool rows_item_read(const unsigned char *tail, uint32_t bytes, uint32_t offset, rows_item *item);
@@ -75,6 +77,7 @@ void rows_page_close(rows *builder, uint32_t level);
 bool rows_page_row(rows *builder, uint16_t shape);
 void rows_page_rest(rows *builder, uint16_t shape, uint64_t count);
 bool rows_page_cell(rows *builder, const rows_cell *cell);
+void rows_number_put(rows *builder, uint8_t tag, uint8_t key, uint64_t value);
 void rows_row_put(rows *builder, uint16_t shape);
 void rows_rest_put(rows *builder, uint32_t shape, uint64_t count);
 uint32_t rows_look_prepare(const rows_reply *reply, call_reply *fixed);

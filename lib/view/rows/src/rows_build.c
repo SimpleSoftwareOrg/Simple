@@ -126,12 +126,16 @@ void rows_text_data(rows *builder, uint8_t key, core_str_t text) {
     rows_put(builder, &cell);
 }
 
-static void rows_number_data(rows *builder, uint8_t tag, uint8_t key, uint64_t value) {
+void rows_number_put(rows *builder, uint8_t tag, uint8_t key, uint64_t value) {
     rows_cell cell = {.head = {tag, key}, .head_bytes = ROWS_NUMBER_BYTES, .copy = ROWS_COPY_NUMBER};
-    if (builder == NULL || !builder->data) return;
-    rows_open(builder);
     rows_store_le(cell.head + 2, value, ROWS_VALUE_BYTES);
     rows_put(builder, &cell);
+}
+
+static void rows_number_data(rows *builder, uint8_t tag, uint8_t key, uint64_t value) {
+    if (builder == NULL || !builder->data) return;
+    rows_open(builder);
+    rows_number_put(builder, tag, key, value);
 }
 
 void rows_unsigned_data(rows *builder, uint8_t key, uint64_t value) {

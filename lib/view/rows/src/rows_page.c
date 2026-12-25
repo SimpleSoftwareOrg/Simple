@@ -13,9 +13,14 @@ static uint32_t rows_page_place(const rows_table *table, uint32_t shape) {
     return place;
 }
 
+static uint64_t rows_page_counted(const rows_page *page, uint32_t place) {
+    return rows_load_le(page->rest[place], ROWS_PAGE_REST_BYTES);
+}
+
 static void rows_page_count(rows_page *page, uint32_t place, uint64_t count) {
-    uint64_t rest = page->rest[place] + (count > UINT32_MAX ? UINT32_MAX : count);
-    page->rest[place] = rest > UINT32_MAX ? UINT32_MAX : (uint32_t)rest;
+    uint64_t counted = rows_page_counted(page, place);
+    uint64_t rest = count > UINT32_MAX - counted ? UINT32_MAX : counted + count;
+    rows_store_le(page->rest[place], rest, ROWS_PAGE_REST_BYTES);
 }
 
 bool rows_page_open(rows_page *page, const rows_table *table) {
@@ -29,8 +34,9 @@ void rows_page_close(rows *builder, uint32_t level) {
     for (uint32_t place = 0; place <= page->table->list_count; place++) {
         uint32_t shape = rows_page_shape(page->table, place);
         if (rows_shape_level(page->table, shape) <= level) continue;
-        if (page->rest[place] > 0) rows_rest_put(builder, shape, page->rest[place]);
-        page->rest[place] = 0;
+        uint64_t rest = rows_page_counted(page, place);
+        if (rest > 0) rows_rest_put(builder, shape, rest);
+        rows_store_le(page->rest[place], 0, ROWS_PAGE_REST_BYTES);
         page->seen[place] = 0;
     }
 }

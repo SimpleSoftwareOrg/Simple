@@ -5,7 +5,7 @@
 
 enum { FACE_FIRST_PRINTABLE = 0x20, FACE_DELETE_BYTE = 0x7F };
 
-static bool face_name_byte(char byte, bool first) {
+static bool face_name_byte(unsigned char byte, bool first) {
     if (byte >= 'a' && byte <= 'z') return true;
     return !first && ((byte >= '0' && byte <= '9') || byte == '_');
 }
@@ -14,7 +14,7 @@ bool face_name_sound(const char *name) {
     core_str_t text = core_str_from_cstr(name);
     if (text.len == 0 || text.len > FACE_WORD_BYTES) return false;
     for (size_t place = 0; place < text.len; place++) {
-        if (!face_name_byte(text.ptr[place], place == 0)) return false;
+        if (!face_name_byte((unsigned char)text.ptr[place], place == 0)) return false;
     }
     return true;
 }

@@ -145,6 +145,9 @@ static void t_each_kind_of_argument_has_its_own_limits(ctest_t *test) {
     CHECK(test, look_takes((face_argument){.name = "words", .kind = FACE_ARGUMENT_WORDS, .byte_limit = 1}));
     CHECK(test, !look_takes((face_argument){.name = "words", .kind = FACE_ARGUMENT_WORDS}));
     CHECK(test, !look_takes((face_argument){.name = "place", .kind = FACE_ARGUMENT_PLACE, .byte_limit = 1}));
+}
+
+static void t_an_argument_has_a_name_and_a_kind_up_to_seven(ctest_t *test) {
     CHECK(test, look_takes((face_argument){.name = "place", .kind = 7}));
     CHECK(test, !look_takes((face_argument){.name = "place", .kind = 8}));
     CHECK(test, !look_takes((face_argument){.name = "Place", .kind = 7}));
@@ -180,5 +183,6 @@ CTEST_SUITE("face_look", {"the_three_forms_of_a_look_are_sound", t_the_three_for
             {"a_collect_has_nothing_of_a_chain", t_a_collect_has_nothing_of_a_chain},
             {"a_chain_has_a_first_module_and_kinds_to_follow_or_drop", t_a_chain_has_a_first_module_and_kinds_to_follow_or_drop},
             {"each_kind_of_argument_has_its_own_limits", t_each_kind_of_argument_has_its_own_limits},
+            {"an_argument_has_a_name_and_a_kind_up_to_seven", t_an_argument_has_a_name_and_a_kind_up_to_seven},
             {"a_choice_has_one_to_16_values", t_a_choice_has_one_to_16_values},
             {"an_argument_stands_once", t_an_argument_stands_once})

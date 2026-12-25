@@ -13,8 +13,8 @@ void rows_rest(rows *builder, uint16_t shape, uint64_t count) {
 
 void rows_rest_put(rows *builder, uint32_t shape, uint64_t count) {
     rows_row_put(builder, ROWS_SHAPE_REST);
-    rows_unsigned_data(builder, ROWS_REST_SHAPE_KEY, shape);
-    rows_unsigned_data(builder, ROWS_REST_COUNT_KEY, count);
+    rows_number_put(builder, ROWS_TAG_DATA_NUMBER, ROWS_REST_SHAPE_KEY, shape);
+    rows_number_put(builder, ROWS_TAG_DATA_NUMBER, ROWS_REST_COUNT_KEY, count);
 }
 
 bool rows_rest_read(const rows_data *data, uint32_t start, rows_item *shape, rows_item *count) {
