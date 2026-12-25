@@ -1,0 +1,62 @@
+load("@gate//rules:c.bzl", "c_fuzz", "c_library", "c_test")
+
+c_library(
+    name = "usekey",
+    srcs = [
+        "src/usekey.c",
+        "src/usekey_day.c",
+        "src/usekey_guard.c",
+        "src/usekey_line.c",
+    ],
+    headers = [
+        "src/usekey_internal.h",
+        "usekey.h",
+    ],
+    exported_deps = [
+        "//lib/base/core:core",
+        "//lib/base/ports:ports",
+        "//lib/edge/usemark:usemark",
+        "//lib/io/qmp:qmp",
+    ],
+    visibility = ["PUBLIC"],
+)
+
+c_library(
+    name = "usekey_kit",
+    srcs = ["tests/usekey_kit.c"],
+    headers = ["tests/usekey_kit.h"],
+    exported_deps = [":usekey"],
+)
+
+c_test(
+    name = "usekey_day_test",
+    srcs = ["tests/usekey_day_test.c"],
+    deps = [":usekey_kit"],
+)
+
+c_test(
+    name = "usekey_gate_test",
+    srcs = ["tests/usekey_gate_test.c"],
+    deps = [":usekey_kit"],
+)
+
+c_test(
+    name = "usekey_nowhere_test",
+    srcs = ["tests/usekey_nowhere_test.c"],
+    deps = [":usekey_kit"],
+)
+
+c_test(
+    name = "usekey_real_test",
+    srcs = ["tests/usekey_real_test.c"],
+    deps = [
+        ":usekey_kit",
+        "//lib/io/posix_rand:posix_rand",
+    ],
+)
+
+c_fuzz(
+    name = "usekey_fuzz",
+    srcs = ["tests/usekey_fuzz.c"],
+    deps = [":usekey_kit"],
+)
