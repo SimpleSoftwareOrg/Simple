@@ -88,18 +88,26 @@ static bool blocks_now(void *context, const pageblocks_ask *ask, pageblocks_mome
     return clubd_page_rights(desk->facts.memory, desk->seats[desk->seated].person, &moment->person);
 }
 
-static pageblocks_found blocks_plan(void *context, const pageaddress *address, const pageblocks_ask *ask, pageblocks_plan *plan) {
+static const void *blocks_state(void *context, const char *name, size_t bytes) {
     const blocks_desk *desk = context;
+    return clubd_page_state(desk->facts.memory, name, bytes);
+}
+
+static bool blocks_works_tonight(blocks_desk *desk, const pageblocks_ask *ask) {
+    const face_day_from from = {.context = desk, .state = blocks_state, .scratch = &desk->scratch};
+    const may_person *person = ask->asking->person;
+    if (person == NULL || !clubd_plan_shows_tonight(ask->address)) return false;
+    return face_day_works_tonight(&from, &(face_day_ask){.now_utc = ask->now_utc, .person = person->person});
+}
+
+static pageblocks_found blocks_plan(void *context, const pageaddress *address, const pageblocks_ask *ask, pageblocks_plan *plan) {
+    blocks_desk *desk = context;
+    desk->facts.works_tonight = blocks_works_tonight(desk, ask);
     return clubd_plan_page(&desk->facts, address, ask, plan);
 }
 
 static bool blocks_leads(void *context, const pageblocks_ask *ask, const pageaddress_row *page) {
     return context != NULL && clubd_plan_leads(ask->asking->person, page);
-}
-
-static const void *blocks_state(void *context, const char *name, size_t bytes) {
-    const blocks_desk *desk = context;
-    return clubd_page_state(desk->facts.memory, name, bytes);
 }
 
 static void blocks_timed(blocks_desk *desk, const char *read, uint64_t since) {

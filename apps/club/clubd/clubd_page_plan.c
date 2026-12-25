@@ -215,11 +215,11 @@ static uint32_t plan_days(const pageblocks_block *block) {
     return days;
 }
 
-static void plan_block_words(pageblocks_block *block, const char *name, uint32_t place, bool tonight) {
+static void plan_block_words(pageblocks_block *block, const char *name, uint32_t place, bool works_tonight) {
     core_buf_t calm;
     if (plan_named(name, "coming") && plan_value_is(block, "later", "1")) block->words = face_words_coming_later;
     if (!plan_named(name, "my_shifts") || !core_buf_init(&calm, plan_now.calm_text[place], PLAN_CALM_BYTES)) return;
-    if (!face_day_no_shift(plan_days(block), tonight, &calm)) return;
+    if (!face_day_no_shift(plan_days(block), works_tonight, &calm)) return;
     plan_now.calm[place] = face_words_my_shifts[0];
     plan_now.calm[place].calm = core_buf_cstr(&calm);
     block->words = &plan_now.calm[place];
@@ -233,7 +233,7 @@ static core_str_t plan_key(uint32_t place, uint16_t number) {
     return core_buf_str(&key);
 }
 
-static void plan_put_block(pageblocks_plan *plan, const screenmerge_block *laid, bool tonight) {
+static void plan_put_block(pageblocks_plan *plan, const screenmerge_block *laid, bool works_tonight) {
     uint32_t place = plan->block_count;
     pageblocks_block *block = &plan->blocks[place];
     *block = (pageblocks_block){.bound = plan_bound_of(laid->row->name), .key = plan_key(place, laid->row->number),
@@ -242,7 +242,7 @@ static void plan_put_block(pageblocks_plan *plan, const screenmerge_block *laid,
         block->values[index] = (pageblocks_value){.name = core_str_from_cstr(laid->values[index].setting->key), .value = laid->values[index].text};
         block->value_count++;
     }
-    plan_block_words(block, laid->row->name, place, tonight);
+    plan_block_words(block, laid->row->name, place, works_tonight);
     plan->block_count++;
 }
 
@@ -260,7 +260,7 @@ pageblocks_found clubd_plan_page(const clubd_plan_facts *facts, const pageaddres
     bool outside = plan_links(facts, person, &plan->page);
     for (uint32_t index = 0; index < plan_now.laid.count; index++) {
         const screenmerge_block *laid = &plan_now.laid.blocks[index];
-        if (outside || !plan_named(laid->row->name, "links")) plan_put_block(plan, laid, clubd_plan_shows_tonight(ask->address));
+        if (outside || !plan_named(laid->row->name, "links")) plan_put_block(plan, laid, facts->works_tonight);
     }
     plan->values[0] = (pageblocks_value){.name = core_str_from_cstr("night"), .value = {plan_now.night, sizeof plan_now.night}};
     plan->value_count = 1;

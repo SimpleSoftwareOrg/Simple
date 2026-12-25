@@ -3,12 +3,13 @@
 #include <stdint.h>
 #include <string.h>
 
+#include "apps/club/clubd/clubd_page_need.h"
 #include "apps/club/clubd/page_outside.h"
 #include "apps/club/clubd/tests/kit.h"
 #include "ctest/ctest.h"
 #include "lib/base/core/parse.h"
 
-enum { OUTSIDE_TEXT_BYTES = 2048, OUTSIDE_LINES = 6, OUTSIDE_NAMES = 8 };
+enum { OUTSIDE_TEXT_BYTES = 2048, OUTSIDE_LINES = 8, OUTSIDE_NAMES = 10 };
 
 typedef struct outside_seen {
     size_t link_count;
@@ -17,7 +18,7 @@ typedef struct outside_seen {
 
 static const char OUTSIDE_THREE[] = "PAGE_PORT=18101\nPAGE_ORIGIN=https://club.example.org\n"
                                     "PAGE_AUDIENCE=4af4f55d12dbe7fc2bf819ebf6f420147b1998dcd6d2da85103528d8da44a29c\n";
-static const char *const OUTSIDE_KEYS[OUTSIDE_LINES] = {"serving", "off", "link_names", "links_parted_by", "link_bytes", "policy"};
+static const char *const OUTSIDE_KEYS[OUTSIDE_LINES] = {"serving", "off", "link_names", "links_parted_by", "link_bytes", "link_needs", "blocks", "policy"};
 static const unsigned char OUTSIDE_SHELL[] = "<!doctype html><script src=/app/000000000000/stand.js></script>";
 static const unsigned char OUTSIDE_SCRIPT[] = "'use strict';";
 static const pageserve_file OUTSIDE_FILES[] = {{"stand.js", "text/javascript", OUTSIDE_SCRIPT, sizeof OUTSIDE_SCRIPT - 1u}};
@@ -72,6 +73,8 @@ static const root_club_page outside_page = {
              .drop = outside_drop, .page_name = outside_name},
     .told = outside_told,
     .owned = outside_owned,
+    .need_of = clubd_page_need_of,
+    .switched = &outside_page,
     .shell = {OUTSIDE_SHELL, sizeof OUTSIDE_SHELL - 1u},
     .files = OUTSIDE_FILES,
     .file_count = 1,
@@ -151,7 +154,7 @@ static core_str_t outside_links(size_t address_bytes) {
     return core_buf_str(&text);
 }
 
-static void t_the_file_has_six_lines_in_their_order(ctest_t *test) {
+static void t_the_file_has_eight_lines_in_their_order(ctest_t *test) {
     core_str_t rest = {(const char *)clubd_page_outside, clubd_page_outside_len};
     core_str_t line;
     uint32_t count = 0;
@@ -196,13 +199,26 @@ static void t_every_link_name_of_the_file_is_taken(ctest_t *test) {
     CHECK(test, clubd_kit_stopped());
 }
 
+static void t_the_needs_and_the_switch_of_the_file_are_taken(ctest_t *test) {
+    CHECK(test, core_str_eq(outside_word("link_needs"), core_str_from_cstr("everyone owner")));
+    CHECK(test, core_str_eq(outside_word("blocks"), core_str_from_cstr("on off")));
+    CHECK(test, outside_started(OUTSIDE_THREE, core_str_from_cstr("PAGE_BLOCKS=on\nPAGE_LINKS=site:everyone=https://a.example/;keys:owner=https://b.example/\n")));
+    CHECK_EQ_U64(test, outside_book.link_count, 2);
+    CHECK_EQ_U64(test, kit_said("is left out") + kit_said("no page server"), 0);
+    CHECK(test, clubd_kit_stopped());
+    CHECK(test, outside_started(OUTSIDE_THREE, core_str_from_cstr("PAGE_BLOCKS=off\n")));
+    CHECK_EQ_U64(test, kit_said("is left out"), 0);
+    CHECK(test, clubd_kit_stopped());
+}
+
 static void t_the_policy_of_the_file_is_the_one_sent(ctest_t *test) {
     CHECK(test, core_str_eq(outside_word("policy"), pageserve_policy()));
 }
 
 CTEST_SUITE("clubd_outside",
-            {"the_file_has_six_lines_in_their_order", t_the_file_has_six_lines_in_their_order},
+            {"the_file_has_eight_lines_in_their_order", t_the_file_has_eight_lines_in_their_order},
             {"good_lines_say_the_words_of_the_file", t_good_lines_say_the_words_of_the_file},
             {"bad_lines_say_the_words_of_the_file", t_bad_lines_say_the_words_of_the_file},
             {"every_link_name_of_the_file_is_taken", t_every_link_name_of_the_file_is_taken},
+            {"the_needs_and_the_switch_of_the_file_are_taken", t_the_needs_and_the_switch_of_the_file_are_taken},
             {"the_policy_of_the_file_is_the_one_sent", t_the_policy_of_the_file_is_the_one_sent})

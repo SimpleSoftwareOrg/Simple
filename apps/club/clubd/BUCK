@@ -194,6 +194,7 @@ c_test(
     srcs = ["tests/outside_test.c"],
     deps = [
         ":kit",
+        ":page",
         ":page_outside",
         "//lib/base/core:core",
         "//lib/drv/pageserve:pageserve",
@@ -241,6 +242,12 @@ c_test(
     name = "page_blocks_same_test",
     srcs = ["tests/page_blocks_same_test.c"],
     deps = [":page", ":page_kit"],
+)
+
+c_test(
+    name = "page_blocks_desk_test",
+    srcs = ["tests/page_blocks_desk_test.c"],
+    deps = [":page", ":page_kit", "//lib/drv/pageserve:pageserve"],
 )
 
 c_test(

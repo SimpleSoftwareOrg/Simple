@@ -99,7 +99,8 @@ static void t_an_unknown_need_opens_no_page(ctest_t *test) {
 
 static void t_an_address_without_a_page_says_so(ctest_t *test) {
     static const char *const targets[] = {"/look?at=/cases/12&wide=412&line=38", "/look?at=/night/2027-02-30&wide=412&line=38",
-                                          "/look?at=/night/1969-01-01&wide=412&line=38", "/look?at=/night&wide=412&line=38",
+                                          "/look?at=/night/1969-01-01&wide=412&line=38", "/look?at=/night/1970-01-01&wide=412&line=38",
+                                          "/look?at=/night&wide=412&line=38",
                                           "/look?at=/nights/2027-01&wide=412&line=38"};
     CHECK(test, page_kit_start(BLOCKS_ON) && page_kit_club());
     for (size_t index = 0; index < sizeof targets / sizeof targets[0]; index++) {

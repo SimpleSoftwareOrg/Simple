@@ -65,7 +65,8 @@ static void t_the_first_page_stays_the_same_while_the_setting_is_off(ctest_t *te
 
 static const char *const same_viewer_targets[] = {
     "/look?at=/&wide=412&line=38", "/look?at=/&wide=359&line=30", "/look?at=/?area=door&wide=412&line=38", "/look?at=/nights&wide=412&line=38",
-    "/look?at=/night/2027-01-16&wide=412&line=38", "/look?at=/shifts&wide=412&line=38", "/look?at=/menu&wide=412&line=38"};
+    "/look?at=/night/2027-01-16&wide=412&line=38", "/look?at=/shifts&wide=412&line=38", "/look?at=/menu&wide=412&line=38",
+    "/look?at=/&holds=page.1614d944992c3898.71.40.1004&wide=412&line=38"};
 enum { SAME_VIEWER_TARGETS = sizeof same_viewer_targets / sizeof same_viewer_targets[0] };
 
 static void same_viewer(ctest_t *test, bool keep) {

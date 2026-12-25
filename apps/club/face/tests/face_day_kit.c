@@ -159,6 +159,8 @@ static bool kit_head(face_day_kit *kit) {
 }
 
 static bool kit_words(face_day_kit *kit) {
+    const face_day_from from = {.context = kit->stage, .state = face_day_stage_state, .scratch = &kit_scratch};
+    const face_day_ask day = {.now_utc = kit->ask.now_utc, .person = kit->person.person};
     core_buf_t days;
     core_buf_t calm;
     memset(kit->days, 0, sizeof kit->days);
@@ -166,7 +168,7 @@ static bool kit_words(face_day_kit *kit) {
     if (!core_buf_init(&days, kit->days, sizeof kit->days - 1) || !core_buf_init(&calm, kit->calm, sizeof kit->calm - 1)) return false;
     core_buf_put_u64(&days, kit->nights);
     kit->words.calm = kit->calm;
-    return face_day_no_shift(kit->nights, kit->tonight_drawn, &calm);
+    return face_day_no_shift(kit->nights, kit->tonight_drawn && face_day_works_tonight(&from, &day), &calm);
 }
 
 bool face_day_kit_run(face_day_kit *kit) {

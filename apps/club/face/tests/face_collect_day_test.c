@@ -109,6 +109,22 @@ static void t_the_night_changes_at_seven(ctest_t *test) {
     CHECK(test, day_holds("Quiet Garden"));
 }
 
+static bool day_works(const char *day, int32_t hour, uint32_t person) {
+    static face_day_scratch scratch;
+    face_day_from from = {.context = day_stage, .state = face_day_stage_state, .scratch = &scratch};
+    return face_day_works_tonight(&from, &(face_day_ask){.now_utc = face_day_stage_utc(day, hour), .person = person});
+}
+
+static void t_who_works_tonight_is_known_until_seven(ctest_t *test) {
+    day_stage = face_day_stage_begin();
+    CHECK(test, day_works("2027-01-15", 21, STAGE_ANNA) && day_works("2027-01-16", 6, STAGE_ANNA));
+    CHECK(test, !day_works("2027-01-18", 21, STAGE_ANNA) && !day_works("2027-01-15", 21, 99));
+    face_day_stage_remove(STAGE_TODAY);
+    CHECK(test, !day_works("2027-01-15", 21, STAGE_ANNA));
+    day_stage->without = "staff.roster";
+    CHECK(test, !day_works("2027-01-16", 21, STAGE_ANNA));
+}
+
 static void t_a_party_that_still_runs_after_seven_comes_without_a_night(ctest_t *test) {
     day_stage = face_day_stage_begin();
     CHECK(test, day_mine("2027-01-15", 8, "{\"night\":\"2027-01-15\"}"));
@@ -259,6 +275,7 @@ CTEST_SUITE("face_collect_day", {"the_looks_are_sound", t_the_looks_are_sound},
             {"tonight_and_the_next_shifts_ask_different_nights", t_tonight_and_the_next_shifts_ask_different_nights},
             {"a_page_without_tonight_begins_with_tonight", t_a_page_without_tonight_begins_with_tonight},
             {"the_night_changes_at_seven", t_the_night_changes_at_seven},
+            {"who_works_tonight_is_known_until_seven", t_who_works_tonight_is_known_until_seven},
             {"a_party_that_still_runs_after_seven_comes_without_a_night", t_a_party_that_still_runs_after_seven_comes_without_a_night},
             {"two_shifts_at_one_time_say_so", t_two_shifts_at_one_time_say_so},
             {"everybody_gets_their_own_shifts_and_no_pay", t_everybody_gets_their_own_shifts_and_no_pay},

@@ -43,6 +43,7 @@ typedef struct face_day_answer {
     uint8_t reserved[3];
 } face_day_answer;
 
+bool face_day_works_tonight(const face_day_from *from, const face_day_ask *ask);
 bool face_collect_day(const face_day_from *from, const face_day_ask *ask, face_day_answer *answer);
 
 #endif

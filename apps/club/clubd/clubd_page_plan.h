@@ -13,6 +13,7 @@ typedef struct clubd_plan_facts {
     const root_page_link *links;
     size_t link_count;
     core_str_t note;
+    bool works_tonight;
 } clubd_plan_facts;
 
 extern const pageblocks_rules clubd_plan_rules;
