@@ -16,7 +16,6 @@ c_library(
         "src/blockpage_send.c",
         "src/blockpage_shorten.c",
         "src/blockpage_weigh.c",
-        "src/blockpage_words.c",
         "src/blockpage_work.c",
     ],
     headers = [
@@ -25,7 +24,6 @@ c_library(
     ],
     deps = [
         "//lib/fmt/jdom:jdom",
-        "//lib/fmt/jutf8:jutf8",
         "//lib/fmt/sha256:sha256",
         "//lib/fmt/url:url",
         "//lib/view/pageaddress:pageaddress",
@@ -33,6 +31,7 @@ c_library(
     ],
     exported_deps = [
         "//lib/base/core:core",
+        "//lib/view/blockpage/words:words",
         "//lib/view/screendoc:screendoc",
         "//lib/view/screenframe:screenframe",
     ],
@@ -59,6 +58,8 @@ c_test(name = "blockpage_send_test", srcs = ["tests/blockpage_send_test.c"], dep
 c_test(name = "blockpage_room_test", srcs = ["tests/blockpage_room_test.c"], deps = [":kit", "//lib/view/screendoc:kit", "//lib/view/screenframe:page_kit"])
 
 c_test(name = "blockpage_menu_test", srcs = ["tests/blockpage_menu_test.c"], deps = [":kit", "//lib/view/screendoc:kit"])
+
+c_test(name = "blockpage_pages_test", srcs = ["tests/blockpage_pages_test.c"], deps = [":kit", "//lib/fmt/sha256:sha256"])
 
 c_test(name = "blockpage_body_test", srcs = ["tests/blockpage_body_test.c"], deps = [":kit", "//lib/view/screendoc:kit"])
 

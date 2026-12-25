@@ -83,10 +83,11 @@ void posting_view_put_follow(posting_view_buf *buf, const posting_view_facts *fa
 
 static void format_where_published(const posting_view_ctx *ctx, posting_view_buf *buf, const posts_entry *entry,
                                    const publications_channel_view *item) {
+    const pub_marks_books books = {.marks = ctx->facts.marks, .follow = ctx->facts.follow, .pubs = ctx->facts.pubs};
     posting_view_buf_id(buf, " pub=", item->pub_id);
     posting_view_buf_cstr(buf, " state=");
     if (!posting_view_append_stopped(buf, &ctx->facts, item->pub_id)) {
-        posting_view_buf_cstr(buf, posting_view_pub_word(&ctx->facts, item));
+        posting_view_buf_cstr(buf, pub_marks_pub_word(&books, item));
     }
     posting_view_put_seen(buf, &ctx->facts, item);
     posting_view_put_follow(buf, &ctx->facts, item);
@@ -157,7 +158,7 @@ static void send_where_blob(const posting_view_ctx *ctx, size_t total) {
     (void)posting_view_emit_blob(ctx, ctx->scratch->list_buf, list_len, ctx->scratch->blob_hash);
     posting_answer_lines_where_blob(&reply, ctx->answer->event_id, total);
     posting_answer_lines_where_ref(&reply, ctx->scratch->blob_hash, list_len, truncated);
-    posting_view_append_undrafted(&reply, &ctx->facts, ctx->answer->event_id);
+    drafting_put_undrafted(&reply, ctx->facts.drafting, ctx->facts.content, ctx->answer->event_id);
     posting_view_send_text(ctx, (core_str_t){reply.data, reply.used}, 0);
 }
 
@@ -170,6 +171,6 @@ void posting_view_render_where(const posting_view_ctx *ctx) {
     posting_view_buf_raw(&reply, "\n", 1u);
     total = collect_where_rows(ctx, &reply, POSTING_VIEW_INLINE_MAX, &truncated);
     if (total > POSTING_VIEW_INLINE_MAX || truncated) { send_where_blob(ctx, total); return; }
-    posting_view_append_undrafted(&reply, &ctx->facts, ctx->answer->event_id);
+    drafting_put_undrafted(&reply, ctx->facts.drafting, ctx->facts.content, ctx->answer->event_id);
     posting_view_send_text(ctx, (core_str_t){reply.data, reply.used}, 0);
 }

@@ -147,7 +147,8 @@ void posting_view_render_waiting_all(const posting_view_ctx *ctx) {
     posting_view_buf reply = {.data = ctx->scratch->reply_buf, .cap = POSTING_VIEW_REPLY_MAX};
     posting_view_buf_cstr(&reply, "waiting_all:\n");
     append_wait_groups(&reply, ctx);
-    answer_words_drafts_soon(&reply, posting_view_drafts_soon(ctx));
+    answer_words_drafts_soon(&reply, drafting_count_soon(ctx->facts.drafting, ctx->facts.content,
+                                                         posting_view_utc(ctx->now_us)));
     posting_view_put_unseen(&reply, &ctx->facts);
     answer_words_drafts_later(&reply, drafting_waiting_count(ctx->facts.drafting));
     if (posting_view_caller_is_owner(ctx)) posting_view_append_messages(&reply, ctx);

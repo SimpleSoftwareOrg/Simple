@@ -67,7 +67,6 @@ void blockpage_keep(blockpage_work *work, blockpage_piece *piece);
 
 bool blockpage_key_sound(core_str_t key);
 bool blockpage_address_sound(core_str_t address);
-bool blockpage_says(core_str_t words);
 void blockpage_go(core_buf_t *out, const char *name, core_str_t address);
 void blockpage_next(core_buf_t *out);
 void blockpage_document(blockpage_work *work);
@@ -98,6 +97,8 @@ void blockpage_head_words(blockpage_work *work);
 bool blockpage_has_menu(const blockpage *build);
 void blockpage_menu_parts(blockpage_work *work);
 void blockpage_menu_words(blockpage_work *work);
+bool blockpage_lists_pages(const blockpage *build);
+void blockpage_pages_parts(blockpage_work *work);
 void blockpage_notes_parts(blockpage_work *work);
 void blockpage_notes_words(blockpage_work *work);
 bool blockpage_own(blockpage_work *work);
