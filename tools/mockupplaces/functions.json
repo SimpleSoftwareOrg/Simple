@@ -1,0 +1,36 @@
+{
+  "https://a2ui.org/specification/v1_0/catalogs/basic/catalog.json": {
+    "required": "computes",
+    "regex": "computes",
+    "length": "computes",
+    "numeric": "computes",
+    "email": "computes",
+    "formatString": "computes",
+    "formatNumber": "computes",
+    "formatCurrency": "computes",
+    "formatDate": "computes",
+    "pluralize": "computes",
+    "openUrl": "opens",
+    "and": "computes",
+    "or": "computes",
+    "not": "computes"
+  },
+  "io.github.simplesoftwareorg.jui.edit.v1": {
+    "undo": "opens",
+    "redo": "opens"
+  },
+  "io.github.simplesoftwareorg.jui.form.v1": {
+    "formatMinorUnits": "computes"
+  },
+  "io.github.simplesoftwareorg.jui.nav.v1": {
+    "navigate": "opens",
+    "back": "opens"
+  },
+  "io.github.simplesoftwareorg.jui.pos.v1": {
+    "formatMinorUnits": "computes"
+  },
+  "io.github.simplesoftwareorg.jui.table.v1": {
+    "exportCsv": "opens",
+    "formatMinorUnits": "computes"
+  }
+}

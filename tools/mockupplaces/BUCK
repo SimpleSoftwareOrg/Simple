@@ -1,0 +1,102 @@
+load("@gate//rules:c.bzl", "c_binary", "c_embed", "c_fuzz", "c_library", "c_test")
+
+c_library(
+    name = "mockupplaces_lib",
+    srcs = [
+        "src/mockupplaces_print.c",
+        "src/mockupplaces_types.c",
+        "src/mockupplaces_walk.c",
+        "src/mockupplaces_write.c",
+    ],
+    headers = [
+        "mockupplaces.h",
+        "src/mockupplaces_internal.h",
+    ],
+    deps = ["//lib/fmt/jdom:jdom"],
+    exported_deps = ["//lib/base/core:core"],
+    visibility = ["PUBLIC"],
+)
+
+c_binary(name = "mockupplaces", srcs = ["src/mockupplaces_main.c"], deps = [":mockupplaces_lib"])
+
+c_embed(name = "common_types_json", src = "catalogs/common_types.json", symbol = "mockupplaces_common_types", nul = True)
+
+c_embed(name = "basic_extensions_json", src = "catalogs/basic_extensions.json", symbol = "mockupplaces_basic_extensions", nul = True)
+
+c_embed(name = "functions_json", src = "functions.json", symbol = "mockupplaces_functions", nul = True)
+
+c_embed(name = "small_json", src = "tests/fixtures/small.json", symbol = "mockupplaces_small", nul = True)
+
+c_embed(name = "small_table_txt", src = "tests/fixtures/small_table.txt", symbol = "mockupplaces_small_table", nul = True)
+
+c_embed(name = "basic_json", src = "catalogs/basic.json", symbol = "mockupplaces_basic", nul = True)
+
+c_embed(name = "chart_json", src = "catalogs/chart.json", symbol = "mockupplaces_chart", nul = True)
+
+c_embed(name = "code_json", src = "catalogs/code.json", symbol = "mockupplaces_code", nul = True)
+
+c_embed(name = "display_json", src = "catalogs/display.json", symbol = "mockupplaces_display", nul = True)
+
+c_embed(name = "dock_json", src = "catalogs/dock.json", symbol = "mockupplaces_dock", nul = True)
+
+c_embed(name = "edit_json", src = "catalogs/edit.json", symbol = "mockupplaces_edit", nul = True)
+
+c_embed(name = "form_json", src = "catalogs/form.json", symbol = "mockupplaces_form", nul = True)
+
+c_embed(name = "log_json", src = "catalogs/log.json", symbol = "mockupplaces_log", nul = True)
+
+c_embed(name = "mark_json", src = "catalogs/mark.json", symbol = "mockupplaces_mark", nul = True)
+
+c_embed(name = "nav_json", src = "catalogs/nav.json", symbol = "mockupplaces_nav", nul = True)
+
+c_embed(name = "overlay_json", src = "catalogs/overlay.json", symbol = "mockupplaces_overlay", nul = True)
+
+c_embed(name = "pos_json", src = "catalogs/pos.json", symbol = "mockupplaces_pos", nul = True)
+
+c_embed(name = "table_json", src = "catalogs/table.json", symbol = "mockupplaces_table", nul = True)
+
+c_embed(name = "track_json", src = "catalogs/track.json", symbol = "mockupplaces_track", nul = True)
+
+c_embed(name = "work_json", src = "catalogs/work.json", symbol = "mockupplaces_work", nul = True)
+
+c_library(
+    name = "mockupplaces_kit",
+    srcs = ["tests/mockupplaces_kit.c"],
+    headers = ["tests/mockupplaces_kit.h"],
+    deps = [
+        ":basic_json",
+        ":basic_extensions_json",
+        ":chart_json",
+        ":code_json",
+        ":common_types_json",
+        ":display_json",
+        ":dock_json",
+        ":edit_json",
+        ":form_json",
+        ":functions_json",
+        ":log_json",
+        ":mark_json",
+        ":nav_json",
+        ":overlay_json",
+        ":pos_json",
+        ":table_json",
+        ":track_json",
+        ":work_json",
+    ],
+    exported_deps = [":mockupplaces_lib"],
+)
+
+c_test(
+    name = "mockupplaces_table_test",
+    srcs = ["tests/mockupplaces_table_test.c"],
+    deps = [
+        ":mockupplaces_kit",
+        ":small_json",
+        ":small_table_txt",
+        "//lib/view/mockup:mockup_places_text",
+    ],
+)
+
+c_test(name = "mockupplaces_stop_test", srcs = ["tests/mockupplaces_stop_test.c"], deps = [":mockupplaces_kit"])
+
+c_fuzz(name = "mockupplaces_fuzz", srcs = ["tests/mockupplaces_fuzz.c"], deps = [":mockupplaces_kit"])
