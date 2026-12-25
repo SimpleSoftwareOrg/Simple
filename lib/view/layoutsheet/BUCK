@@ -4,6 +4,7 @@ c_library(
     name = "layoutsheet",
     srcs = [
         "src/layoutsheet_change.c",
+        "src/layoutsheet_closed.c",
         "src/layoutsheet_line.c",
         "src/layoutsheet_read.c",
         "src/layoutsheet_table.c",

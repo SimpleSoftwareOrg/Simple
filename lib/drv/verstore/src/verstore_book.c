@@ -66,6 +66,14 @@ static bool take_version(core_str_t *rest, verstore_version *version) {
     return (current || core_str_eq(role, core_str_from_cstr(kept_word))) && verstore_unhex(version->digest, digest) && end.ptr[0] == '\n';
 }
 
+size_t verstore_book_currents(const verstore_book *book) {
+    size_t currents = 0;
+    for (size_t index = 0; index < book->count; index++) {
+        if (book->versions[index].role == VERSTORE_CURRENT) currents++;
+    }
+    return currents;
+}
+
 static bool take_book(core_str_t rest, verstore_book *book) {
     book->file_bytes = rest.len;
     if (!take_digest(&rest) || !take_head(&rest, book) || !sizes_fit(book, rest.len)) return false;
@@ -73,7 +81,7 @@ static bool take_book(core_str_t rest, verstore_book *book) {
         if (!take_version(&rest, &book->versions[index])) return false;
     }
     memcpy(book->line, rest.ptr, book->line_bytes);
-    return true;
+    return verstore_book_currents(book) <= 1u;
 }
 
 verstore_rc verstore_book_read(verstore *store) {

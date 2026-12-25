@@ -11,8 +11,10 @@
 static const core_str_t tab = PIECE("\t");
 static const core_str_t slash = PIECE("/");
 static const core_str_t comma = PIECE(",");
+static const core_str_t colon = PIECE(":");
 static const core_str_t numbers_word = PIECE("numbers=");
 static const core_str_t words_word = PIECE("words=");
+static const core_str_t looser_word = PIECE("looser=");
 
 static const core_str_t ways[GUARDFILES_WAYS] = {
     [GUARDFILES_LINES_OPEN] = PIECE("lines_open"),   [GUARDFILES_LINES_SHUT] = PIECE("lines_shut"),
@@ -62,16 +64,50 @@ static bool read_numbers(core_str_t text, guardfiles_rule *rule) {
     return true;
 }
 
-static bool read_option(core_str_t option, guardfiles_rule *rule) {
-    core_str_t none;
-    core_str_t value;
-    if (core_str_starts_with(option, numbers_word)) {
-        (void)core_str_split_once(option, numbers_word, &none, &value);
-        return read_numbers(value, rule);
+uint32_t guardfiles_times_in(core_str_t words, core_str_t wanted) {
+    core_str_t word;
+    uint32_t times = 0;
+    bool more = true;
+    while (more) {
+        more = core_str_split_once(words, comma, &word, &words);
+        if (core_str_eq(word, wanted)) times++;
     }
-    if (!core_str_starts_with(option, words_word) || rule->words != 0) return false;
-    (void)core_str_split_once(option, words_word, &none, &value);
-    return read_column(value, &rule->words);
+    return times;
+}
+
+static bool good_word(core_str_t words, core_str_t word) {
+    return word.len != 0 && core_str_find(word, colon) == CORE_NPOS && guardfiles_times_in(words, word) == 1;
+}
+
+static bool good_words(core_str_t words) {
+    core_str_t word;
+    core_str_t rest = words;
+    uint32_t count = 0;
+    bool more = true;
+    while (more) {
+        more = core_str_split_once(rest, comma, &word, &rest);
+        count++;
+        if (count > GUARDFILES_LOOSER_WORDS || !good_word(words, word)) return false;
+    }
+    return true;
+}
+
+static bool read_looser(core_str_t text, guardfiles_rule *rule) {
+    core_str_t column;
+    if (rule->looser != 0 || rule->way != GUARDFILES_LINES_SHUT) return false;
+    if (!core_str_split_once(text, colon, &column, &rule->looser_words)) return false;
+    return read_column(column, &rule->looser) && good_words(rule->looser_words);
+}
+
+static bool value_of(core_str_t option, core_str_t name, core_str_t *value) {
+    return core_str_starts_with(option, name) && core_str_split_once(option, name, NULL, value);
+}
+
+static bool read_option(core_str_t option, guardfiles_rule *rule) {
+    core_str_t value;
+    if (value_of(option, numbers_word, &value)) return read_numbers(value, rule);
+    if (value_of(option, looser_word, &value)) return read_looser(value, rule);
+    return value_of(option, words_word, &value) && rule->words == 0 && read_column(value, &rule->words);
 }
 
 static bool read_options(core_str_t options, guardfiles_rule *rule) {
@@ -79,7 +115,7 @@ static bool read_options(core_str_t options, guardfiles_rule *rule) {
     while (guardfiles_next_word(&options, &option)) {
         if (rule->way > GUARDFILES_LINES_SHUT || !read_option(option, rule)) return false;
     }
-    return (rule->numbers & rule->words) == 0;
+    return ((rule->numbers | rule->looser) & rule->words) == 0;
 }
 
 static bool read_rule(core_str_t line, guardfiles_rule *rule) {

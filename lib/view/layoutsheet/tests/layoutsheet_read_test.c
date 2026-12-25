@@ -112,6 +112,30 @@ static void t_a_setting_of_a_newer_program_is_marked_and_kept(ctest_t *test) {
     CHECK_EQ_U64(test, sheet->gone_count, 0);
 }
 
+static void t_a_value_has_every_kind_of_sign(ctest_t *test) {
+    static const char text[] =
+        "layout tabs(runs)\nset cost a ABCDEFGHIJKLMNOPQRSTUVWXYZ\nset cost b abcdefghijklmnopqrstuvwxyz\nset cost c 0123456789\n"
+        "set cost d .\nset cost e _\nset cost f -";
+    CHECK_EQ_STR(test, layoutsheet_kit_again(text), text);
+    CHECK_EQ_U64(test, layoutsheet_kit_sheet()->setting_count, 6);
+    CHECK(test, is_word(layoutsheet_kit_sheet()->settings[3].value, "."));
+}
+
+static void t_a_value_of_0_is_a_number(ctest_t *test) {
+    static const char text[] = "layout tabs(runs)\nset cost unit 0\nset log holds 00";
+    CHECK_EQ_STR(test, layoutsheet_kit_again(text), text);
+    CHECK(test, layoutsheet_kit_sheet()->settings[0].known);
+    CHECK(test, !layoutsheet_kit_sheet()->settings[1].known);
+}
+
+static void t_a_drop_line_in_a_sheet_is_an_unknown_line(ctest_t *test) {
+    static const char text[] = "layout tabs(runs)\nset cost range week\ndrop cost range\ndrop";
+    CHECK_EQ_STR(test, layoutsheet_kit_again(text), text);
+    CHECK_EQ_U64(test, layoutsheet_kit_sheet()->setting_count, 1);
+    CHECK(test, is_word(layoutsheet_kit_sheet()->others, "drop cost range\ndrop"));
+    CHECK_EQ_I64(test, layoutsheet_kit_read("layout tabs(runs)\ndrop cost range\nset cost range week").reason, LAYOUTSHEET_ORDER);
+}
+
 static void t_lines_it_does_not_know_are_given_and_kept(ctest_t *test) {
     static const char text[] = "layout tabs(runs)\nset cost range week\nzoom 2\nnote  b \xc3\xa9\nnote a\nnote a\nsettings x";
     CHECK_EQ_STR(test, layoutsheet_kit_again(text), text);
@@ -177,6 +201,9 @@ CTEST_SUITE("layoutsheet_read", {"layout_and_settings_are_read", t_layout_and_se
             {"a_line_out_of_form_is_refused", t_a_line_out_of_form_is_refused},
             {"settings_are_sorted_and_stand_once", t_settings_are_sorted_and_stand_once},
             {"a_setting_of_a_newer_program_is_marked_and_kept", t_a_setting_of_a_newer_program_is_marked_and_kept},
+            {"a_value_has_every_kind_of_sign", t_a_value_has_every_kind_of_sign},
+            {"a_value_of_0_is_a_number", t_a_value_of_0_is_a_number},
+            {"a_drop_line_in_a_sheet_is_an_unknown_line", t_a_drop_line_in_a_sheet_is_an_unknown_line},
             {"lines_it_does_not_know_are_given_and_kept", t_lines_it_does_not_know_are_given_and_kept},
             {"a_panel_that_is_gone_is_taken_out_and_named", t_a_panel_that_is_gone_is_taken_out_and_named},
             {"nothing_is_left_when_all_panels_of_the_centre_are_gone", t_nothing_is_left_when_all_panels_of_the_centre_are_gone},

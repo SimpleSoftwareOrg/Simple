@@ -1,0 +1,92 @@
+load("@gate//rules:c.bzl", "c_embed", "c_fuzz", "c_library", "c_test")
+
+c_library(
+    name = "catalog",
+    srcs = [
+        "checks_book_catalog.c",
+        "src/book_check_entries.c",
+        "src/book_list_entries.c",
+        "src/book_move_entries.c",
+    ],
+    headers = ["book_records.h", "checks_book_catalog.h"],
+    deps = ["//lib/mod/clock/catalog:catalog"],
+    exported_deps = ["//lib/rt/evdecl:evdecl"],
+    visibility = ["PUBLIC"],
+)
+
+c_library(
+    name = "read",
+    srcs = [
+        "src/book_read_checks.c",
+        "src/book_read_lists.c",
+        "src/book_read_moves.c",
+        "src/book_rules.c",
+    ],
+    headers = ["book_read.h", "src/book_rules.h"],
+    exported_deps = [":catalog", "//lib/rt/evcontract:evcontract"],
+    visibility = ["PUBLIC"],
+)
+
+c_embed(name = "checks_book_lock", src = "book.lock", symbol = "checks_book_lock", max_bytes = 65536)
+
+c_embed(name = "checks_book_readme", src = "README.md", symbol = "checks_book_readme", max_bytes = 131072)
+
+c_embed(name = "checks_book_states", src = "states.tsv", symbol = "checks_book_states", max_bytes = 4096)
+
+c_embed(name = "checks_book_stories", src = "tests/book_stories.txt", symbol = "checks_book_stories", max_bytes = 131072)
+
+c_library(
+    name = "book_kit",
+    srcs = [
+        "tests/book_kit.c",
+        "tests/book_kit_good.c",
+        "tests/book_kit_layouts.c",
+        "tests/book_kit_sound.c",
+    ],
+    headers = ["tests/book_kit.h"],
+    deps = [":read", "//lib/fmt/nameno:nameno", "//lib/fmt/sha256:sha256", "//lib/rt/evcat:evcat"],
+    exported_deps = [":catalog", "//lib/base/core:core"],
+)
+
+c_test(
+    name = "book_lock_test",
+    srcs = ["tests/book_lock_test.c"],
+    deps = [":book_kit", ":checks_book_lock", "//lib/mod/clock/catalog:catalog", "//lib/rt/evcat:evcat"],
+)
+
+c_test(name = "book_rows_test", srcs = ["tests/book_rows_test.c"], deps = [":book_kit", "//lib/rt/evcat:evcat"])
+
+c_test(
+    name = "book_codes_test",
+    srcs = ["tests/book_codes_test.c"],
+    deps = [
+        ":book_kit",
+        ":read",
+        "//lib/ds/checkrule:checkrule",
+        "//lib/fmt/nameno:nameno",
+        "//lib/mod/buildwork/catalog:catalog",
+        "//lib/mod/buildwork/catalog:read",
+    ],
+)
+
+c_test(name = "book_payload_test", srcs = ["tests/book_payload_test.c"], deps = [":book_kit", ":read", "//lib/rt/evcat:evcat"])
+
+c_test(
+    name = "book_states_test",
+    srcs = ["tests/book_states_test.c"],
+    deps = [":book_kit", ":checks_book_readme", ":checks_book_states", ":read"],
+)
+
+c_test(name = "book_read_checks_test", srcs = ["tests/book_read_checks_test.c"], deps = [":book_kit", ":read"])
+
+c_test(name = "book_read_moves_test", srcs = ["tests/book_read_moves_test.c"], deps = [":book_kit", ":read"])
+
+c_test(name = "book_read_lists_test", srcs = ["tests/book_read_lists_test.c"], deps = [":book_kit", ":read"])
+
+c_test(
+    name = "book_stories_test",
+    srcs = ["tests/book_stories_test.c"],
+    deps = [":book_kit", ":checks_book_stories", "//lib/fmt/nameno:nameno"],
+)
+
+c_fuzz(name = "book_read_fuzz", srcs = ["tests/book_read_fuzz.c"], deps = [":book_kit", ":read"])

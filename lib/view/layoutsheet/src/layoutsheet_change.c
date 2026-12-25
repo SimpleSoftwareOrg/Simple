@@ -2,16 +2,31 @@
 
 #include "lib/view/layoutsheet/src/layoutsheet_internal.h"
 
-static layoutsheet_reason keep_setting(layoutsheet *sheet, const layoutsheet_setting *setting) {
+static layoutsheet_setting *place_of(layoutsheet *sheet, const layoutsheet_setting *setting) {
     layoutsheet_setting *place = sheet->settings;
     const layoutsheet_setting *end = sheet->settings + sheet->setting_count;
     while (place < end && layoutsheet_compare(place, setting) < 0) place++;
+    return place;
+}
+
+static layoutsheet_reason keep_setting(layoutsheet *sheet, const layoutsheet_setting *setting) {
+    layoutsheet_setting *place = place_of(sheet, setting);
+    const layoutsheet_setting *end = sheet->settings + sheet->setting_count;
     if (place == end || layoutsheet_compare(place, setting) != 0) {
         if (sheet->setting_count == LAYOUTSHEET_SETTINGS_MAX) return LAYOUTSHEET_SETTINGS;
         for (layoutsheet_setting *last = sheet->settings + sheet->setting_count; last > place; last--) *last = last[-1];
         sheet->setting_count++;
     }
     *place = *setting;
+    return LAYOUTSHEET_OK;
+}
+
+static layoutsheet_reason take_setting_away(layoutsheet *sheet, const layoutsheet_setting *setting) {
+    layoutsheet_setting *place = place_of(sheet, setting);
+    const layoutsheet_setting *end = sheet->settings + sheet->setting_count;
+    if (place == end || layoutsheet_compare(place, setting) != 0) return LAYOUTSHEET_NO_SETTING;
+    for (; place + 1 < end; place++) *place = place[1];
+    sheet->setting_count--;
     return LAYOUTSHEET_OK;
 }
 
@@ -25,6 +40,14 @@ static layoutsheet_fault change_setting(layoutsheet *sheet, const layoutsheet_ru
     return fault;
 }
 
+static layoutsheet_fault drop_setting(layoutsheet *sheet, const layoutsheet_rules *rules, core_str_t line) {
+    layoutsheet_setting setting;
+    layoutsheet_fault fault = layoutsheet_within(line.len, rules->line_max, LAYOUTSHEET_LONG_LINE);
+    if (fault.reason != LAYOUTSHEET_OK) return fault;
+    fault.reason = layoutsheet_parse_drop(line, &setting) ? take_setting_away(sheet, &setting) : LAYOUTSHEET_FORM;
+    return fault;
+}
+
 static layoutsheet_fault change_layout(layoutsheet *sheet, const layoutsheet_rules *rules, core_str_t line) {
     layoutsheet_fault fault = {.layout = layout_change(&sheet->tree, line, &sheet->spare)};
     if (fault.layout != LAYOUT_OK) fault.reason = LAYOUTSHEET_LAYOUT;
@@ -34,7 +57,8 @@ static layoutsheet_fault change_layout(layoutsheet *sheet, const layoutsheet_rul
 
 static layoutsheet_fault apply(layoutsheet *sheet, const layoutsheet_rules *rules, core_str_t line) {
     if (line.len == 0) return layoutsheet_refuse(LAYOUTSHEET_OK);
-    return layoutsheet_begins(line, "set") ? change_setting(sheet, rules, line) : change_layout(sheet, rules, line);
+    if (layoutsheet_begins(line, "set")) return change_setting(sheet, rules, line);
+    return layoutsheet_begins(line, "drop") ? drop_setting(sheet, rules, line) : change_layout(sheet, rules, line);
 }
 
 layoutsheet_fault layoutsheet_change(layoutsheet *sheet, const layoutsheet_rules *rules, const layoutsheet_wish *wish, core_buf_t *after) {

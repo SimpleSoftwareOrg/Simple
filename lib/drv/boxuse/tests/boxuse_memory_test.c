@@ -68,6 +68,14 @@ static void t_a_job_that_was_stopped_for_memory_keeps_its_peak(ctest_t *test) {
     CHECK_EQ_U64(test, memory_at(1000), 1000 * KIB_PER_MIB);
 }
 
+static void t_only_a_stopped_program_counts_as_a_stop(ctest_t *test) {
+    sample_mib(begin_at(0, "oom 1\noom_kill 4\n"), 300, 0);
+    boxusekit_put_group("memory.events", "oom 2\noom_kill 4\n");
+    CHECK_EQ_U64(test, memory_at(1000), 300 * KIB_PER_MIB);
+    boxusekit_put_group("memory.events", "oom 1\noom_kill 5\n");
+    CHECK_EQ_U64(test, memory_at(1000), 1000 * KIB_PER_MIB);
+}
+
 static void t_a_peak_at_the_limit_needs_the_stops_and_a_sample(ctest_t *test) {
     boxuse *use = begin_at(0, stops_none);
     CHECK_EQ_U64(test, memory_at(1000), BOXUSE_UNKNOWN);
@@ -145,6 +153,7 @@ CTEST_SUITE("boxuse_memory",
             {"the_larger_second_user_has_its_own_peak", t_the_larger_second_user_has_its_own_peak},
             {"a_job_that_only_reads_much_does_not_grow_its_forecast", t_a_job_that_only_reads_much_does_not_grow_its_forecast},
             {"a_job_that_was_stopped_for_memory_keeps_its_peak", t_a_job_that_was_stopped_for_memory_keeps_its_peak},
+            {"only_a_stopped_program_counts_as_a_stop", t_only_a_stopped_program_counts_as_a_stop},
             {"a_peak_at_the_limit_needs_the_stops_and_a_sample", t_a_peak_at_the_limit_needs_the_stops_and_a_sample},
             {"a_group_without_a_limit_gives_its_peak", t_a_group_without_a_limit_gives_its_peak},
             {"the_middle_sample_is_the_memory_at_rest", t_the_middle_sample_is_the_memory_at_rest},

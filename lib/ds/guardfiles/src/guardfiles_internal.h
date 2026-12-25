@@ -34,6 +34,7 @@ int32_t guardfiles_text_order(core_str_t left, core_str_t right);
 void guardfiles_push(guardfiles_side *side, guardfiles_row row);
 
 bool guardfiles_read_list(guardfiles_space *space, const guardfiles_file *list);
+uint32_t guardfiles_times_in(core_str_t words, core_str_t wanted);
 bool guardfiles_covers(core_str_t rule_path, core_str_t path);
 bool guardfiles_clean_path(core_str_t path);
 
@@ -47,6 +48,7 @@ guardfiles_direction guardfiles_direction_of(core_str_t keys, core_str_t table, 
 void guardfiles_read_lines(guardfiles_side *side, const guardfiles_rule *rule);
 int32_t guardfiles_line_order(const guardfiles_rule *rule, guardfiles_item left, guardfiles_item right);
 int32_t guardfiles_line_number_order(const guardfiles_rule *rule, guardfiles_item left, guardfiles_item right);
+guardfiles_answer guardfiles_new_line(const guardfiles_rule *rule, guardfiles_item item);
 guardfiles_answer guardfiles_line_pair(const guardfiles_rule *rule, guardfiles_item before, guardfiles_item after);
 
 void guardfiles_read_numbers(guardfiles_side *side);

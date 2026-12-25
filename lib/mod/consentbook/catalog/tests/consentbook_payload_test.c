@@ -5,7 +5,7 @@
 #include "lib/mod/consentbook/catalog/consentbook_catalog.h"
 #include "lib/rt/evcat/evcat.h"
 
-enum { LARGEST_BYTES = 80, ANSWER_EDGES = 6, REFUSED_EDGES = 5, SWITCHED_EDGES = 5 };
+enum { LARGEST_BYTES = 80, ANSWER_EDGES = 6, REFUSED_EDGES = 5, SWITCHED_EDGES = 5, FORGOTTEN_EDGES = 4 };
 
 typedef struct edge_case {
     size_t place;
@@ -35,6 +35,11 @@ static const edge_case switched_edges[SWITCHED_EDGES] = {
     {offsetof(consentbook_switched, checked_day), 4, 0, 2932896}, {offsetof(consentbook_switched, person_class), 1, 1, 2},
     {offsetof(consentbook_switched, word), 1, 0, 2},              {offsetof(consentbook_switched, spare_code), 2, 0, 0},
     {offsetof(consentbook_switched, spare_whole), 8, 0, 0},
+};
+
+static const edge_case forgotten_edges[FORGOTTEN_EDGES] = {
+    {offsetof(consentbook_forgotten, person_class), 1, 1, 2}, {offsetof(consentbook_forgotten, spare_byte), 1, 0, 0},
+    {offsetof(consentbook_forgotten, spare_code), 2, 0, 0},   {offsetof(consentbook_forgotten, spare_whole), 8, 0, 0},
 };
 
 static bool valid(const ev_entry *entry, uint32_t length) {
@@ -100,8 +105,19 @@ static void t_switched_is_80_bytes_with_day_reference_and_text(ctest_t *test) {
     expect_edges(test, &consentbook_switched_entry, switched_edges, SWITCHED_EDGES);
 }
 
+static void t_forgotten_is_16_bytes_and_names_somebody(ctest_t *test) {
+    const edge_case person = {offsetof(consentbook_forgotten, person), 4, 1, UINT32_MAX};
+    const consentbook_forgotten event = {.person = 7, .person_class = 1};
+    memcpy(payload, &event, sizeof event);
+    CHECK_EQ_U64(test, consentbook_forgotten_entry.fixed_bytes, 16);
+    expect_edges(test, &consentbook_forgotten_entry, forgotten_edges, FORGOTTEN_EDGES);
+    CHECK(test, holds(&consentbook_forgotten_entry, &person, 1) && holds(&consentbook_forgotten_entry, &person, UINT32_MAX));
+    CHECK(test, !holds(&consentbook_forgotten_entry, &person, 0));
+}
+
 CTEST_SUITE("consentbook_payload",
             {"wanted_is_48_bytes_and_may_name_nobody", t_wanted_is_48_bytes_and_may_name_nobody},
             {"answered_is_48_bytes_and_names_somebody", t_answered_is_48_bytes_and_names_somebody},
             {"refused_is_16_bytes_and_says_why", t_refused_is_16_bytes_and_says_why},
-            {"switched_is_80_bytes_with_day_reference_and_text", t_switched_is_80_bytes_with_day_reference_and_text})
+            {"switched_is_80_bytes_with_day_reference_and_text", t_switched_is_80_bytes_with_day_reference_and_text},
+            {"forgotten_is_16_bytes_and_names_somebody", t_forgotten_is_16_bytes_and_names_somebody})

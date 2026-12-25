@@ -1,0 +1,29 @@
+load("@gate//rules:c.bzl", "c_embed", "c_library", "c_test")
+
+c_library(
+    name = "catalog",
+    srcs = ["buslink_catalog.c"],
+    headers = ["buslink_catalog.h"],
+    exported_deps = ["//lib/rt/evdecl:evdecl"],
+    visibility = ["PUBLIC"],
+)
+
+c_library(
+    name = "ways",
+    srcs = ["src/buslink_table.c", "src/buslink_ways.c"],
+    headers = ["buslink_ways.h"],
+    exported_deps = [":catalog", "//lib/rt/evcontract:evcontract", "//lib/rt/evdecl:evdecl"],
+    visibility = ["PUBLIC"],
+)
+
+c_embed(name = "buslink_lock", src = "buslink.lock", symbol = "buslink_lock", max_bytes = 65536)
+
+_DEPS = [":catalog", "//lib/rt/evcat:evcat"]
+
+c_test(name = "buslink_lock_test", srcs = ["tests/buslink_lock_test.c"], deps = _DEPS + [":buslink_lock"])
+
+c_test(name = "buslink_payload_test", srcs = ["tests/buslink_payload_test.c"], deps = _DEPS)
+
+c_test(name = "buslink_ways_test", srcs = ["tests/buslink_ways_test.c"], deps = [":ways"])
+
+c_test(name = "buslink_table_test", srcs = ["tests/buslink_table_test.c"], deps = [":ways"])

@@ -141,6 +141,17 @@ static void t_a_row_that_allows_no_change_keeps_the_others_from_being_due(ctest_
     CHECK_EQ_U64(test, both_rows(rows, 0).due, 0);
 }
 
+static void t_the_row_that_allows_no_change_may_stand_first(ctest_t *test) {
+    static reljudge_row rows[2];
+    rows[0] = reljudge_kit_change(KIT_FEE, KIT_FEE_FEE);
+    rows[0].low = 100;
+    rows[0].high = 100;
+    rows[1] = reljudge_kit_french_fee();
+    CHECK_EQ_U64(test, both_rows(rows, 0).due, 3);
+    rows[0].low = 0;
+    CHECK_EQ_U64(test, both_rows(rows, 0).due, 0);
+}
+
 static void t_the_largest_numbers_do_not_wrap(ctest_t *test) {
     reljudge_row row = reljudge_kit_change(KIT_FEE, KIT_FEE_NUMBER);
     reljudge_kit_fee before = {.number = 0, .price = INT64_MIN};
@@ -221,6 +232,7 @@ CTEST_SUITE("reljudge_range",
             {"one_of_two_rows_is_enough", t_one_of_two_rows_is_enough},
             {"a_row_that_allows_no_change_keeps_the_others_from_being_due",
              t_a_row_that_allows_no_change_keeps_the_others_from_being_due},
+            {"the_row_that_allows_no_change_may_stand_first", t_the_row_that_allows_no_change_may_stand_first},
             {"the_largest_numbers_do_not_wrap", t_the_largest_numbers_do_not_wrap},
             {"the_input_can_hold_the_price_and_the_country", t_the_input_can_hold_the_price_and_the_country},
             {"a_place_in_another_input_allows_nothing", t_a_place_in_another_input_allows_nothing},
