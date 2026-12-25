@@ -34,7 +34,9 @@ static const may_need front_needs_books[] = {
               {.area = PEOPLE_AREA_NIGHT, .level = MAY_SEE},
               {.area = PEOPLE_AREA_PAY, .level = MAY_SEE}}},
     {.action = "books.void", .kind = MAY_AREA, .rule = MAY_ALL, .writes = 1,
-     .term = {{.area = PEOPLE_AREA_BANK, .level = MAY_CHANGE}}},
+     .term = {{.area = PEOPLE_AREA_BANK, .level = MAY_CHANGE},
+              {.area = PEOPLE_AREA_NIGHT, .level = MAY_SEE},
+              {.area = PEOPLE_AREA_PAY, .level = MAY_SEE}}},
 };
 
 static const front_why front_whys_books[] = {
@@ -47,7 +49,7 @@ static const front_why front_whys_books[] = {
     {.action = "books.apply_suggestions", .why = "Explains money in the books and shows bank and cash lines, wages among them."},
     {.action = "books.match", .why = "Explains money in the books and shows bank and cash lines, wages among them."},
     {.action = "books.unmatch", .why = "Takes an explanation back and shows bank and cash lines, wages among them."},
-    {.action = "books.void", .why = "Takes a line or a statement out of the books."},
+    {.action = "books.void", .why = "Takes a line or a statement out and shows bank lines, wages among them."},
 };
 
 #endif

@@ -7,9 +7,12 @@
 static const may_need front_needs_monthend[] = {
     {.action = "monthend.status", .kind = MAY_AREA, .rule = MAY_ALL,
      .term = {{.area = PEOPLE_AREA_BANK, .level = MAY_SEE},
+              {.area = PEOPLE_AREA_NIGHT, .level = MAY_SEE},
               {.area = PEOPLE_AREA_PAY, .level = MAY_SEE}}},
     {.action = "monthend.confirm", .kind = MAY_AREA, .rule = MAY_ALL, .writes = 1,
-     .term = {{.area = PEOPLE_AREA_BANK, .level = MAY_CHANGE}}},
+     .term = {{.area = PEOPLE_AREA_BANK, .level = MAY_CHANGE},
+              {.area = PEOPLE_AREA_NIGHT, .level = MAY_SEE},
+              {.area = PEOPLE_AREA_PAY, .level = MAY_SEE}}},
     {.action = "monthend.devices", .kind = MAY_AREA, .rule = MAY_ALL,
      .term = {{.area = PEOPLE_AREA_BANK, .level = MAY_SEE}}},
     {.action = "monthend.set_device", .kind = MAY_AREA, .rule = MAY_ALL, .writes = 1,
@@ -34,8 +37,8 @@ static const may_need front_needs_monthend[] = {
 };
 
 static const front_why front_whys_monthend[] = {
-    {.action = "monthend.status", .why = "Shows how the books of a month stand, the sum of shift pay too."},
-    {.action = "monthend.confirm", .why = "Says that a step of the month is done or not needed."},
+    {.action = "monthend.status", .why = "Shows how the books of a month stand, with cash not explained and shift pay."},
+    {.action = "monthend.confirm", .why = "Says that a step of the month is done and shows cash not explained."},
     {.action = "monthend.devices", .why = "Shows the registers and which reports are there."},
     {.action = "monthend.set_device", .why = "Changes the list of registers."},
     {.action = "monthend.submit_fiscal_report", .why = "Writes the figures of a register for the tax office."},
