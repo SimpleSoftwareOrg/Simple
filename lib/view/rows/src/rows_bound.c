@@ -11,13 +11,13 @@ static bool rows_bound_asked(const rows_table *table, const rows_bound *bound, c
     return (bound->columns[place / ROWS_BOUND_BITS] >> (place % ROWS_BOUND_BITS) & 1U) != 0;
 }
 
-static bool rows_class_left_out(const rows_bound *bound, uint8_t class) {
-    return class == 0 || class >= ROWS_CLASS_BITS || (bound->classes_left_out >> class & 1U) != 0;
+bool rows_class_closed(uint32_t classes_left_out, uint8_t class) {
+    return class == 0 || class >= ROWS_CLASS_BITS || (classes_left_out >> class & 1U) != 0;
 }
 
 bool rows_bound_column(const rows_table *table, const rows_bound *bound, const rows_field *column) {
     if (bound == NULL) return true;
-    return rows_bound_asked(table, bound, column) && !rows_class_left_out(bound, column->class);
+    return rows_bound_asked(table, bound, column) && !rows_class_closed(bound->classes_left_out, column->class);
 }
 
 static bool rows_shape_inside(const rows_table *table, uint32_t shape, const rows_list *list) {
@@ -44,7 +44,7 @@ bool rows_bound_misses(const rows_table *table, const rows_bound *bound) {
     if (table == NULL || bound == NULL) return false;
     for (uint32_t index = 0; index < table->column_count; index++) {
         const rows_field *column = &table->columns[index];
-        if (rows_bound_asked(table, bound, column) && rows_class_left_out(bound, column->class)) return true;
+        if (rows_bound_asked(table, bound, column) && rows_class_closed(bound->classes_left_out, column->class)) return true;
     }
     return false;
 }

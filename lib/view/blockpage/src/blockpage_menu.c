@@ -100,7 +100,7 @@ void blockpage_menu_words(blockpage_work *work) {
     const blockpage_page *page = &work->build->page;
     core_buf_t *out = &work->data;
     if (work->build->has_body) return;
-    work->entries_lost = page->entry_count - menu_count(page);
+    work->entries_lost = page->entries_left + page->entry_count - menu_count(page);
     for (uint32_t index = 0; blockpage_has_menu(work->build) && index < menu_shown(page); index++) {
         const blockpage_entry *entry = menu_entry(page, index);
         if (!entry->counts) continue;

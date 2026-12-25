@@ -106,6 +106,8 @@ bool rows_rest_read(const rows_data *data, uint32_t start, rows_item *shape, row
 uint32_t rows_shape_level(const rows_table *table, uint32_t shape);
 const rows_field *rows_column_of(const rows_table *table, uint32_t shape, uint8_t key);
 const rows_list *rows_list_of(const rows_table *table, uint32_t shape);
+bool rows_class_closed(uint32_t classes_left_out, uint8_t class);
+bool rows_cell_open(const rows *builder, const rows_cell *cell);
 bool rows_bound_column(const rows_table *table, const rows_bound *bound, const rows_field *column);
 bool rows_bound_list(const rows_table *table, const rows_bound *bound, const rows_list *list);
 bool rows_write_place(const rows_order *order, rows_place place, json_writer_t *writer);

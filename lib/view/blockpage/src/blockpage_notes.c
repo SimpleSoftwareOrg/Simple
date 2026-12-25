@@ -80,5 +80,5 @@ void blockpage_notes_words(blockpage_work *work) {
         written++;
     }
     core_buf_put_char(&work->data, ']');
-    work->notes_lost = page->note_count - written;
+    work->notes_lost = page->notes_left + page->note_count - written;
 }

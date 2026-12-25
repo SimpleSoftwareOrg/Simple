@@ -1,8 +1,8 @@
-#include "lib/view/pagelook/tests/pageblocks_kit.h"
+#include "lib/view/pageblocks/tests/pageblocks_kit.h"
 
 #include <string.h>
 
-#include "lib/view/pagelook/tests/pageblocks_kit_parts.h"
+#include "lib/view/pageblocks/tests/pageblocks_kit_parts.h"
 
 enum { KIT_NOW = 1766750400, KIT_READ_ARENA = 4194304, KIT_FILL = 0xA5 };
 
@@ -35,9 +35,11 @@ static const may_need *const kit_need_parts[] = {kit_need_rows};
 static const size_t kit_need_counts[] = {sizeof kit_need_rows / sizeof kit_need_rows[0]};
 static const may_argument_row kit_argument_rows[] = {
     {.action = "library.loans", .argument = "brand", .term = {.area = BLOCKS_SHELVES, .level = MAY_SEE}},
+    {.action = "library.loans", .argument = "night"},
+    {.action = "library.duty", .argument = "night"},
 };
 static const may_needs kit_needs = {.parts = kit_need_parts, .part_counts = kit_need_counts, .part_count = 1, .areas = &kit_area_list,
-                                    .arguments = kit_argument_rows, .argument_count = 1};
+                                    .arguments = kit_argument_rows, .argument_count = 3};
 static screenblock_need kit_classes[BLOCKS_CLASS_ROWS];
 static const char *const kit_class_words[BLOCKS_CLASS_ROWS] = {"this", "the team", "pay", "the money", "the readers", "addresses", "notes", "accounts",
                                                                "keys"};
@@ -62,11 +64,18 @@ static uint32_t kit_read_index(const char *read) {
     return index;
 }
 
+static core_str_t kit_noted(char place[BLOCKS_ASKED_BYTES], core_str_t text) {
+    core_buf_t out;
+    if (!core_buf_init(&out, place, BLOCKS_ASKED_BYTES)) return (core_str_t){0};
+    core_buf_put_str(&out, text);
+    return core_buf_str(&out);
+}
+
 static void kit_note_ask(blocks_kit_read *read, const pageblocks_source *source) {
     core_buf_t asked;
     read->calls++;
-    read->after = source->after;
-    read->only = source->only;
+    read->after = kit_noted(read->after_text, source->after);
+    read->only = kit_noted(read->only_text, source->only);
     if (core_buf_init(&asked, read->asked, sizeof read->asked)) (void)json_write(&asked, source->arguments);
 }
 
@@ -74,7 +83,8 @@ static pageblocks_state kit_answer(void *context, const pageblocks_ask *ask, con
     blocks_kit *kit = context;
     uint32_t index = kit_read_index(source->look->read);
     blocks_kit_read *read = &kit->reads[index];
-    rows_reply reply = {.fill = blocks_kit_fill(index), .subject = read};
+    rows_reply reply = {.fill = blocks_kit_fill(index), .subject = read, .table = source->look->thing,
+                        .classes_left_out = read->careless ? 0 : source->classes_left_out};
     kit_note_ask(read, source);
     if (read->later > 0) {
         read->later--;
@@ -82,7 +92,7 @@ static pageblocks_state kit_answer(void *context, const pageblocks_ask *ask, con
     }
     answer->before = read->before;
     answer->gone = read->gone;
-    if (ask->asking != &kit->asking || source->rows != ROWS_PAGE_ROWS) return PAGEBLOCKS_FAILED;
+    if (ask->asking->person->person != kit->person.person || source->rows != ROWS_PAGE_ROWS) return PAGEBLOCKS_FAILED;
     if (!rows_collect(&reply, answer->place, answer->capacity, &answer->bytes)) return PAGEBLOCKS_FAILED;
     if (read->torn) answer->bytes--;
     return read->state;
@@ -90,9 +100,16 @@ static pageblocks_state kit_answer(void *context, const pageblocks_ask *ask, con
 
 static bool kit_opened(void *context, const pageblocks_ask *ask, const pageblocks_source *source) {
     blocks_kit *kit = context;
-    if (ask->asking != &kit->asking || source->look->class != FACE_STORED || kit->reads[BLOCKS_CASE].calls > 0) return false;
+    if (ask->asking->person->person != kit->person.person || source->look->class != FACE_STORED || kit->reads[BLOCKS_CASE].calls > 0) return false;
     kit->opened++;
     return kit->opens;
+}
+
+static bool kit_now(void *context, const pageblocks_ask *ask, pageblocks_moment *moment) {
+    const blocks_kit *kit = context;
+    if (ask->asking == NULL || kit->nobody) return false;
+    *moment = (pageblocks_moment){.store = kit->store, .now_ms = kit->now_ms, .now_s = kit->asking.now_s, .person = kit->person};
+    return true;
 }
 
 static bool kit_late(void *context) {
@@ -115,7 +132,8 @@ static void kit_reads(blocks_kit *kit) {
     static const char *const titles[BLOCKS_READS] = {"Lantern Book", "Winter Hours", "Fern", "Case Book"};
     for (uint32_t index = 0; index < BLOCKS_READS; index++) {
         kit->reads[index] = (blocks_kit_read){.title = titles[index], .hidden = blocks_kit_mark, .count = 2, .readers = 1, .day = 20448,
-                                              .title_repeat = 1, .state = PAGEBLOCKS_READ};
+                                              
+                                              .title_repeat = 1, .reader = "Reader Moss", .reader_repeat = 1, .state = PAGEBLOCKS_READ};
     }
 }
 
@@ -135,10 +153,14 @@ blocks_kit *blocks_kit_begin(void) {
     kit->person = (may_person){.person = 7, .flags = MAY_IS_ACTIVE};
     kit->asking = (may_asking){.person = &kit->person, .now_s = KIT_NOW, .caller = CALL_CALLER_PERSON, .door = MAY_DOOR_PAGE};
     kit->ask = (pageblocks_ask){.asking = &kit->asking, .address = core_str_from_cstr("/"), .now_utc = KIT_NOW, .wide = 900};
-    kit->asks = (pageblocks_asks){.context = kit, .rules = &kit->rules, .plan = kit_plan, .read = kit_answer, .opened = kit_opened, .late = kit_late};
+    kit->asks = (pageblocks_asks){.context = kit, .rules = &kit->rules, .plan = kit_plan, .read = kit_answer, .opened = kit_opened, .late = kit_late,
+                                  .now = kit_now};
     kit->value = (pageblocks_value){.name = core_str_from_cstr("night"), .value = core_str_from_cstr("2025-12-26")};
     kit->late_after = BLOCKS_STEPS_MAX;
     kit->opens = true;
+    kit->store = 1;
+    kit->now_ms = 1;
+    kit->wait_ms = BLOCKS_WAIT_MS;
     kit->arena = sizeof kit_blocks_arena;
     kit_rules(kit);
     kit_reads(kit);
@@ -193,6 +215,7 @@ bool blocks_kit_start(blocks_kit *kit) {
     (void)core_buf_init(&kit->lines, kit_blocks_lines, sizeof kit_blocks_lines);
     kit->steps = 0;
     kit->most_calls = 0;
+    kit->waits = 0;
     return look != NULL && pageblocks_begin(look, &kit->ask, &kit->asks);
 }
 
@@ -207,7 +230,11 @@ pageblocks_turn blocks_kit_step(blocks_kit *kit) {
     pageblocks_turn turn = pageblocks_step(&kit_blocks, &kit->lines);
     uint32_t calls = kit_calls(kit) - before;
     if (calls > kit->most_calls) kit->most_calls = calls;
-    if (turn == PAGEBLOCKS_MORE) {
+    if (turn == PAGEBLOCKS_WAITS) {
+        kit->waits++;
+        kit->now_ms += kit->wait_ms;
+    }
+    if (turn == PAGEBLOCKS_MORE || turn == PAGEBLOCKS_WAITS) {
         uint32_t used = kit->measures ? kit_arena_used() : 0;
         if (used > kit->arena_most) kit->arena_most = used;
     }
@@ -218,7 +245,7 @@ pageblocks_turn blocks_kit_step(blocks_kit *kit) {
 pageblocks_turn blocks_kit_run(blocks_kit *kit) {
     pageblocks_turn turn = PAGEBLOCKS_MORE;
     if (!blocks_kit_start(kit)) return PAGEBLOCKS_BROKEN;
-    while (turn == PAGEBLOCKS_MORE && kit->steps < BLOCKS_STEPS_MAX) turn = blocks_kit_step(kit);
+    while ((turn == PAGEBLOCKS_MORE || turn == PAGEBLOCKS_WAITS) && kit->steps < BLOCKS_STEPS_MAX) turn = blocks_kit_step(kit);
     return turn;
 }
 

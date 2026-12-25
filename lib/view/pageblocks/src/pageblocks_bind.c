@@ -1,6 +1,6 @@
 #include <string.h>
 
-#include "lib/view/pagelook/src/pageblocks_internal.h"
+#include "lib/view/pageblocks/src/pageblocks_internal.h"
 
 enum { BIND_WORD_BITS = 64 };
 
@@ -14,6 +14,10 @@ typedef struct bind_work {
 
 bool pageblocks_joined(const pageblocks_bound *bound) {
     return bound->part->drawn->join != NULL;
+}
+
+uint32_t pageblocks_shown(const pageblocks_bound *bound) {
+    return pageblocks_joined(bound) ? 1 : bound->part->drawn->source_count;
 }
 
 const rows_table *pageblocks_table(const pageblocks_bound *bound, uint32_t place) {

@@ -1,13 +1,21 @@
-#ifndef LIB_VIEW_PAGELOOK_SRC_PAGEBLOCKS_INTERNAL_H
-#define LIB_VIEW_PAGELOOK_SRC_PAGEBLOCKS_INTERNAL_H
+#ifndef LIB_VIEW_PAGEBLOCKS_SRC_PAGEBLOCKS_INTERNAL_H
+#define LIB_VIEW_PAGEBLOCKS_SRC_PAGEBLOCKS_INTERNAL_H
 
-#include "lib/view/pagelook/pageblocks.h"
+#include "lib/view/pageblocks/pageblocks.h"
 
 enum { PAGEBLOCKS_HANDED_LONG = 255 };
 
 typedef enum { PAGEBLOCKS_CLOSED = 0, PAGEBLOCKS_WAITING, PAGEBLOCKS_ASKED, PAGEBLOCKS_OVER } pageblocks_phase;
 
+typedef enum { PAGEBLOCKS_TIME_SAME = 0, PAGEBLOCKS_TIME_CHANGED, PAGEBLOCKS_TIME_OVER } pageblocks_time;
+
+void pageblocks_own_ask(pageblocks *look, const pageblocks_ask *ask);
+bool pageblocks_own_plan(pageblocks *look);
+pageblocks_time pageblocks_moment_take(pageblocks *look, bool planned);
+bool pageblocks_record(pageblocks *look, const pageblocks_source *source);
+
 bool pageblocks_joined(const pageblocks_bound *bound);
+uint32_t pageblocks_shown(const pageblocks_bound *bound);
 const rows_table *pageblocks_table(const pageblocks_bound *bound, uint32_t place);
 
 bool pageblocks_class_open(const pageblocks *look, uint32_t class);

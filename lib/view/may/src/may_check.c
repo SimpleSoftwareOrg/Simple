@@ -17,7 +17,7 @@ const char *may_term_fault(const may_areas *areas, const may_term *term) {
     return NULL;
 }
 
-static bool may_term_empty(const may_term *term) {
+bool may_term_empty(const may_term *term) {
     return term->area == 0 && term->level == 0 && term->reserved == 0;
 }
 
@@ -133,7 +133,7 @@ static const char *may_arguments_fault(const may_needs *needs) {
         if (may_need_of(needs, core_str_from_cstr(row->action)) == NULL) return "an argument has an action without a need";
         if (!may_word_fits(core_str_from_cstr(row->argument))) return "an argument has no name";
         if (may_argument_repeats(needs, index)) return "an argument stands twice";
-        const char *fault = may_term_fault(needs->areas, &row->term);
+        const char *fault = may_term_empty(&row->term) ? NULL : may_term_fault(needs->areas, &row->term);
         if (fault != NULL) return fault;
     }
     return NULL;

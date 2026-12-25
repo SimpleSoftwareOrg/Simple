@@ -1,5 +1,5 @@
 #include "lib/fmt/jw/jw.h"
-#include "lib/view/pagelook/src/pageblocks_internal.h"
+#include "lib/view/pageblocks/src/pageblocks_internal.h"
 
 static const char *const close_how[] = {[SCREENFRAME_NEW] = "new", [SCREENFRAME_OVER] = "over", [SCREENFRAME_STAY] = "stay"};
 
@@ -9,13 +9,10 @@ static core_str_t close_str(const char *words) {
 
 bool pageblocks_page_open(pageblocks *look) {
     blockpage_page page = look->plan.page;
-    uint32_t count = page.note_count < BLOCKPAGE_NOTES ? page.note_count : BLOCKPAGE_NOTES;
-    if (page.letters == NULL) page.letters = look->asks.rules->letters;
+    if (page.letters == NULL) page.letters = look->own.asks.rules->letters;
     if (look->signs_lost) {
-        for (uint32_t index = 0; index < count; index++) look->notes[index] = page.notes[index];
-        look->notes[count] = (blockpage_note){.name = close_str("signs"), .words = close_str("Some signs cannot be shown here.")};
-        page.notes = look->notes;
-        page.note_count = count + 1;
+        look->notes[page.note_count] = (blockpage_note){.name = close_str("signs"), .words = close_str("Some signs cannot be shown here.")};
+        page.note_count++;
     }
     return blockpage_open(&look->page, &page);
 }
@@ -49,8 +46,8 @@ static bool close_first(const pageblocks *look, core_buf_t *lines) {
     const blockpage *page = &look->page;
     if (!json_w_init(&writer, lines)) return false;
     json_w_begin_object(&writer);
-    close_member(&writer, "at", look->ask.address);
-    close_member(&writer, "title", look->plan.page.title);
+    close_member(&writer, "at", look->own.ask.address);
+    close_member(&writer, "title", page->page.title);
     close_member(&writer, "how", close_str(close_how[page->how]));
     close_member(&writer, "surface", close_str(page->surface));
     close_member(&writer, "stamp", (core_str_t){.ptr = page->stamp, .len = sizeof page->stamp});

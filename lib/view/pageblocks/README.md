@@ -1,0 +1,113 @@
+# `pageblocks`: several blocks on one page
+
+A pure module: the same idea as [`pagelook`](../pagelook/README.md) with the same callbacks, for a page of up to 12 blocks that `blockpage` draws. It knows
+no club: the caller gives the table of blocks, the one table of rights, the addresses and the reads. `pagelook` stays as it is and is what is live.
+
+## Use
+
+1. `pageblocks_bind(bound, part, documents, arena)` once for each block when the program starts. False: the block is not sound; it is a fault of the
+   program, and a page that has it all the same shows a line in its place.
+2. `pageblocks_open`, `pageblocks_begin`, `pageblocks_step` until it no longer says `PAGEBLOCKS_MORE`, `pageblocks_drop` when nobody waits, as
+   with `pagelook`. `lines` is as there too: begun anew for each look, and wiped by the caller. `PAGEBLOCKS_WAITS` is `PAGEBLOCKS_MORE` with nothing to do now: every
+   source that is left has said `PAGEBLOCKS_LATER`. Serve somebody else and come back in some milliseconds.
+
+| Step | Does |
+|---|---|
+| plan | reads the address, calls `plan`, decides **every** right |
+| one for each source that is open | asks `read` once, or takes the answer the last read gave to the same question; keeps the rows as JSON |
+| one for each block | writes the block into the page |
+| close | sends, or says from which block on it must be written shorter; then those blocks are written again |
+
+A step reads at most one answer of 65,536 bytes and keeps at most 40 rows, 1,000 values and 16,384 bytes of it. All sources together keep 98,304 bytes, in
+equal places given out before the first read, so a long list never takes the room of another one.
+
+## Between two steps
+
+Other people's work goes on between two steps, so nothing of the caller's is looked at twice.
+
+- **The look owns its texts.** Everything `plan` hands in, the address and what the browser holds are copied, cleaned and cut in the step that gets them: at
+  most 24 entries of the menu and 12 notes, 98,304 bytes for the longest plan there can be. Their memory may be changed or freed right after. Only
+  tables of the program stay where they are: `rules`, the bound blocks, the letters.
+- **Every step begins with `now`**: a number that changes with the store (`store`), a clock that only goes on (`now_ms`), the time for rights with an end
+  (`now_s`), and the list of rights of the person as it stands. When the store or the rights are not what they were, or a right has ended, all that was
+  read is wiped and the page begins anew in the same step, with new rights. So nobody gets data read or written after the moment a right is taken.
+- After beginning anew twice, the third change ends the look: "This page changed while it was being made. Load it again.", written in that one step.
+- Between two steps the arena is empty. So several looks can share one: each needs its own `pageblocks`, and only one step runs at a time.
+- `now` says no when the person is not there any more: `PAGEBLOCKS_BROKEN`, and nothing is written.
+- `opened` is asked once for the same question, also when the page begins anew, and an event it writes itself is no change of the store.
+
+## What stays inside its block
+
+| What happens | The page says |
+|---|---|
+| `read` fails, or its answer is not whole | could not be read just now, in this source |
+| `read` says `PAGEBLOCKS_LATER` | the others come first; then it is asked again. After 1,000 ms by `now_ms`: could not be read just now |
+| `late` says yes: the time of the whole page is over | everything not read yet could not be read just now; the page goes out |
+| the block is not sound, or its key or title is not | a line in its place |
+| a 13th open source | could not be read just now |
+| rows with buttons that have no `id` of their own | could not be read just now: a press could reach another row |
+
+## Rights
+
+They are decided in the first step, and again whenever the page begins anew, from `rules->needs` (the table of all rights) and `rules->classes` (one need for each class of columns). There is
+no other list.
+
+- A source whose read, or one of whose arguments, the person may not use is **never read**. An argument without a row in the table of rights counts as one. The block says its title, the area and who can give access.
+- A joined block is denied as a whole when one of its reads, or one class of any of its columns, is closed.
+- A column of a closed class is not in the data. Only when rows are shown, the block says which class is left out. What the rows would have held
+  changes nothing.
+  Therefore `read` gets `classes_left_out` and hands it on to `rows_collect` with its table: a closed column takes nothing of the 65,536 bytes. An answer
+  that holds one all the same is not whole.
+- A value out of a closed column is not handed on to another read: that source is denied too.
+- A folded block shows its line only when none of its sources is denied. One of them denied: its title and *Open*. All denied: its title and who can give
+  access. A block that is not sound could decide no right, so its line is not shown either.
+- **Looks that are recorded** (`FACE_STORED`) are read only after `opened` said yes; it is called once, before the read. Without `opened` they are not
+  read. For every
+  other look nothing is called. What `opened` writes down is not decided here. `FACE_NEVER` cannot be bound.
+
+## Sources
+
+- `from`: an argument takes the value of a column of the **first kept row** of an earlier source of the block; a day becomes `2025-12-26`. No row or no
+  value: the later source is empty and is not asked. Longer than 64 bytes: could not be read.
+- `{"param":"night"}`: the value of that name from the plan. An empty value leaves an argument out that need not be there; a name the plan does not have
+  fails the source.
+- `only`: the one row whose `id` is `plan->thing`. Not found, but rows were left out: could not be read.
+- `join`: the answers are kept as they came, cut at whole rows, and joined after the last one. One missing: the rows of the others and "Some of this could
+  not be read just now." No rows then: could not be read, never "nothing".
+
+## The first line
+
+`{"at","title","how","surface","stamp","weight","drop"}`. The title is cleaned like the one on the page: 160 bytes, no hidden signs. `how` is `new`, `over` or `stay`. The browser gives `surface.stamp.weight` of each page back in
+`holds`, at most two, the lower one first. `weight` has **four** numbers: components, values, bytes, and the bytes of the settings. With three, the
+page counts as full in
+the fourth. What is not whole counts as nothing held.
+
+`?after=<key>.<id>` goes on with the first list of that block. A second list of a block, and a joined one, name their rest without a button.
+
+A page that is not there and one the person may not have say the same: "There is no such page for you."
+
+Days, times and sums are written by `face_words` with `rules->base_offset_s` and the `now_utc` of the ask.
+
+## Limits
+
+| What | Most |
+|---|---|
+| blocks, sources of a block, open sources | 12, 3, 12 |
+| document of a block | 4,096 bytes, 60 parts |
+| arguments of a source, their fixed text | 8, 511 bytes |
+| value of the page, value handed on | 64 bytes |
+
+Not served yet: columns that are links (`pageblocks_bind` refuses them), arguments of the document for a joined block, `hide`.
+
+Twelve blocks of long lists need less than 400,000 bytes of the arena.
+
+| Test | What |
+|---|---|
+| `pageblocks_test` | steps, one question asked once, failed, empty and folded blocks, signs without a letter |
+| `pageblocks_rights_test` | denied reads, arguments, columns, joined blocks; the same bytes whatever is behind them |
+| `pageblocks_read_test` | `from`, `only`, `join`, recorded looks, slow answers, ids of buttons |
+| `pageblocks_send_test` | the first line, `holds`, `after`, unknown addresses, a page made shorter |
+| `pageblocks_bind_test` | what a block must have |
+| `pageblocks_change_test` | texts freed, rights taken or ended, a person gone, a row gone, between any two steps; two times anew; the longest plan |
+| `pageblocks_life_test` | nothing stays after a drop at any step, memory, 1,000 values, 12 open sources |
+| `pageblocks_fuzz` | any bytes as an answer, in `holds` and as an address |

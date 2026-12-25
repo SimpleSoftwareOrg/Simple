@@ -1,4 +1,4 @@
-#include "lib/view/pagelook/src/pageblocks_internal.h"
+#include "lib/view/pageblocks/src/pageblocks_internal.h"
 
 enum { READ_NONE = PAGEBLOCKS_SOURCES };
 
@@ -67,6 +67,7 @@ static bool read_only_whole(const rows_data *data) {
 static bool read_open(pageblocks *look, const read_work *work, rows_data *data) {
     rows_place found = {0};
     if (!rows_data_open(data, look->answer, look->held.bytes, work->source->look->thing)) return false;
+    if (look->classes_left_out != 0 && rows_data_closed(data, look->classes_left_out)) return false;
     return pageblocks_joined(work->bound) || !work->bound->sources[work->place].pressed || !rows_data_idless(data, &found);
 }
 
@@ -94,13 +95,14 @@ static void read_take(pageblocks *look, const read_work *work) {
 
 static bool read_recorded(pageblocks *look, uint32_t index, const pageblocks_source *source) {
     if (source->look->class != FACE_STORED || look->slots[index].phase == PAGEBLOCKS_ASKED) return true;
-    return look->asks.opened != NULL && look->asks.opened(look->asks.context, &look->ask, source);
+    return pageblocks_record(look, source);
 }
 
 static pageblocks_state read_ask(pageblocks *look, const read_work *work) {
     core_buf_t text;
     json_limits_t limits = json_limits_default();
-    pageblocks_source source = {.look = work->source->look, .after = look->slots[work->index].after, .rows = ROWS_PAGE_ROWS};
+    pageblocks_source source = {.look = work->source->look, .after = look->slots[work->index].after, .rows = ROWS_PAGE_ROWS,
+                                 .classes_left_out = look->classes_left_out};
     if (work->source->only) source.only = look->plan.thing;
     look->held = (pageblocks_answer){.place = look->answer, .capacity = sizeof look->answer};
     look->answered = work->index;
@@ -108,7 +110,7 @@ static pageblocks_state read_ask(pageblocks *look, const read_work *work) {
     if (json_parse(&look->arena, core_buf_str(&text), &limits, &source.arguments, NULL) != JSON_OK) return PAGEBLOCKS_FAILED;
     (void)core_buf_cstr(&text);
     if (!read_recorded(look, work->index, &source)) return PAGEBLOCKS_FAILED;
-    pageblocks_state state = look->asks.read(look->asks.context, &look->ask, &source, &look->held);
+    pageblocks_state state = look->own.asks.read(look->own.asks.context, &look->own.ask, &source, &look->held);
     return look->held.bytes <= sizeof look->answer ? state : PAGEBLOCKS_FAILED;
 }
 
@@ -142,11 +144,21 @@ static void read_count(pageblocks *look) {
 }
 
 static bool read_late(const pageblocks *look) {
-    return look->asks.late != NULL && look->asks.late(look->asks.context);
+    return look->own.asks.late != NULL && look->own.asks.late(look->own.asks.context);
 }
 
-static bool read_again(const pageblocks *look, const pageblocks_slot *slot) {
-    return slot->phase == PAGEBLOCKS_WAITING || (look->asks.late != NULL && !read_late(look));
+static bool read_again(const pageblocks *look, pageblocks_slot *slot) {
+    uint64_t now_ms = look->own.moment.now_ms;
+    if (slot->phase == PAGEBLOCKS_WAITING) slot->since_ms = now_ms;
+    return now_ms - slot->since_ms < PAGEBLOCKS_SOURCE_MS && !read_late(look);
+}
+
+static bool read_any_ready(const pageblocks *look) {
+    uint8_t state = SCREENFRAME_FAILED;
+    for (uint32_t index = 0; index < PAGEBLOCKS_SOURCES; index++) {
+        if (look->slots[index].phase == PAGEBLOCKS_WAITING && pageblocks_handed(look, index, &state)) return true;
+    }
+    return false;
 }
 
 static void read_settle(pageblocks *look, const read_work *work, bool held) {
@@ -156,6 +168,7 @@ static void read_settle(pageblocks *look, const read_work *work, bool held) {
     bool back = core_arena_reset_to(&look->arena, mark);
     if (look->held_state == PAGEBLOCKS_LATER && read_again(look, slot)) {
         slot->phase = PAGEBLOCKS_ASKED;
+        look->waits = !read_any_ready(look);
         return;
     }
     slot->phase = PAGEBLOCKS_OVER;
@@ -174,6 +187,7 @@ void pageblocks_read_one(pageblocks *look) {
     bool held = false;
     uint8_t state = SCREENFRAME_FAILED;
     uint32_t index = read_next(look, &held);
+    look->waits = false;
     if (index != READ_NONE) {
         read_work work = read_work_of(look, index);
         look->turn = index;

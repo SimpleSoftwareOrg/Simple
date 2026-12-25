@@ -1,4 +1,4 @@
-#include "lib/view/pagelook/src/pageblocks_internal.h"
+#include "lib/view/pageblocks/src/pageblocks_internal.h"
 
 enum { WRITE_WORD_BITS = 64 };
 
@@ -20,7 +20,7 @@ static bool write_document(write_work *work) {
     core_buf_t reasons;
     core_arena_t *arena = &work->look->arena;
     const screenblock_drawn *drawn = work->bound->part->drawn;
-    screendoc_input input = {.text = write_word(drawn->document), .screen = write_word(drawn->name), .rules = work->look->asks.rules->documents,
+    screendoc_input input = {.text = write_word(drawn->document), .screen = write_word(drawn->name), .rules = work->look->own.asks.rules->documents,
                              .arena = arena};
     work->doc = core_arena_alloc(arena, sizeof *work->doc, _Alignof(screendoc));
     work->shown = core_arena_alloc(arena, sizeof *work->shown * SCREENBLOCK_SOURCES, _Alignof(screenframe_source));
@@ -60,7 +60,7 @@ static uint32_t write_classes(const write_work *work) {
 }
 
 static void write_class_words(const pageblocks *look, uint32_t classes, core_buf_t *out) {
-    const char *const *words = look->asks.rules->class_words;
+    const char *const *words = look->own.asks.rules->class_words;
     bool first = true;
     for (uint32_t class = 1; class <= SCREENBLOCK_CLASSES; class++) {
         if ((classes >> class & 1) == 0) continue;
@@ -88,12 +88,19 @@ static core_str_t write_missing(const write_work *work) {
     return core_buf_str(&out);
 }
 
+static uint32_t write_denied(const write_work *work) {
+    uint32_t denied = 0;
+    for (uint32_t place = 0; place < work->count; place++) denied += work->look->slots[work->first + place].denied ? 1 : 0;
+    return denied;
+}
+
 static bool write_open(const write_work *work) {
-    if (!work->block->folded) return true;
-    for (uint32_t place = 0; place < work->count; place++) {
-        if (!work->look->slots[work->first + place].denied) return false;
-    }
-    return work->count > 0;
+    return !work->block->folded || (work->count > 0 && write_denied(work) == work->count);
+}
+
+static void write_folded(const write_work *work, blockpage_block *shown) {
+    if (work->bound == NULL) shown->folded = false;
+    if (work->bound != NULL && write_denied(work) > 0) shown->line = shown->title;
 }
 
 static bool write_whole(write_work *work, blockpage_block *shown) {
@@ -115,7 +122,8 @@ bool pageblocks_write_block(pageblocks *look, uint32_t index) {
     blockpage_block shown = {.key = block->key, .title = block->title, .foot = block->foot, .line = block->line, .open = block->open,
                              .folded = block->folded, .fresh = block->fresh, .self_titled = block->self_titled, .quiet = block->quiet};
     size_t mark = core_arena_mark(&look->arena);
-    if (work.bound != NULL) work.count = pageblocks_joined(work.bound) ? 1 : work.bound->part->drawn->source_count;
+    if (work.bound != NULL) work.count = pageblocks_shown(work.bound);
+    write_folded(&work, &shown);
     (void)write_whole(&work, &shown);
     bool good = blockpage_put(&look->page, index, &shown, &look->arena);
     if (!core_arena_reset_to(&look->arena, mark)) return false;

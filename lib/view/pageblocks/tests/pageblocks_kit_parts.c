@@ -1,4 +1,4 @@
-#include "lib/view/pagelook/tests/pageblocks_kit_parts.h"
+#include "lib/view/pageblocks/tests/pageblocks_kit_parts.h"
 
 enum { SHAPE_LOAN = 1, SHAPE_READER, SHAPE_DAY, SHAPE_DUTY, SHAPE_JOINED };
 enum { KEY_ID = 1, KEY_TITLE, KEY_DAY, KEY_FEE, KEY_SECRET, PARTS_TITLE_BYTES = 8192, PARTS_ID_BYTES = 32, PARTS_BRAND_MOST = 9 };
@@ -113,11 +113,11 @@ static const char parts_wide_document[] =
     "{\"id\":\"people\",\"component\":\"Column\",\"children\":{\"path\":\"readers\",\"componentId\":\"reader\"}},"
     "{\"id\":\"reader\",\"component\":\"Text\",\"juiVerbatim\":true,\"text\":{\"@path\":\"name\"}}]}";
 
-static void parts_title(rows *builder, const blocks_kit_read *read) {
+static void parts_repeated(rows *builder, const char *words, uint32_t times) {
     static char bytes[PARTS_TITLE_BYTES];
     core_buf_t text;
     if (!core_buf_init(&text, bytes, sizeof bytes)) return;
-    for (uint32_t index = 0; index < read->title_repeat; index++) core_buf_put_str(&text, core_str_from_cstr(read->title));
+    for (uint32_t index = 0; index < times; index++) core_buf_put_str(&text, core_str_from_cstr(words));
     rows_text_data(builder, KEY_TITLE, core_buf_str(&text));
 }
 
@@ -125,14 +125,14 @@ static void parts_readers(rows *builder, const blocks_kit_read *read) {
     for (uint32_t index = 0; index < read->readers; index++) {
         rows_begin(builder, SHAPE_READER);
         rows_unsigned_data(builder, KEY_ID, index + 1);
-        rows_text_data(builder, KEY_TITLE, core_str_from_cstr("Reader Moss"));
+        parts_repeated(builder, read->reader, read->reader_repeat);
     }
 }
 
 static void parts_row(rows *builder, const blocks_kit_read *read, uint16_t shape, uint32_t index) {
     rows_begin(builder, shape);
     rows_unsigned_data(builder, KEY_ID, read->same_ids ? 1 : index + 1);
-    parts_title(builder, read);
+    parts_repeated(builder, read->title, read->title_repeat);
     if (shape == SHAPE_DUTY) return;
     if (read->day > 0) rows_signed_data(builder, KEY_DAY, read->day + index);
     if (shape == SHAPE_DAY) return;
