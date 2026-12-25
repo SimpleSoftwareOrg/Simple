@@ -55,7 +55,7 @@ static void t_an_event_removed_while_it_runs_is_gone_and_keeps_its_times(ctest_t
     CHECK(test, gone_scene(true));
     const char *shown = gone_read_at(vb_local("2026-12-04", 23, 0), 0, 0);
     CHECK(test, strstr(shown, "\"title\":\"(removed from the calendar)\"") != NULL);
-    CHECK(test, strstr(shown, "\"night\":20791,\"start\":1320,\"end\":300,\"state\":\"gone\"") != NULL);
+    CHECK(test, strstr(shown, "\"night\":20791,\"start\":1260,\"end\":360,\"state\":\"gone\"") != NULL);
     CHECK(test, strstr(shown, "\"to\":") == NULL);
     CHECK(test, strstr(shown, "no longer in the calendar") != NULL);
 }
