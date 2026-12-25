@@ -35,7 +35,9 @@ by an owner) stay behind their nearest forerunner of the old `order` and come ba
 `order` is always written and `added` names every block.
 
 What gives way when room is short: first the new blocks, which stay out of the `order` and keep their mark, as they do while the page is
-over its `most`. Only a new block the instruction names goes in. Then the names that are not on the page, out of `order` and `added`.
+over its `most`. Only a new block the instruction names goes in. Then the blocks of the standard that are not on the page: they lose
+their place, no more. A block the person added never leaves `added`, also not while it is missing; the change is refused with reason 17
+instead. Only 40 other names on the page can cost it its place.
 
 ## Unknown lines
 

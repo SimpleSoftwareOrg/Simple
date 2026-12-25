@@ -59,8 +59,7 @@ void screensheet_leave_missing(screensheet_work *work) {
     const screensheet_shown *shown = &work->room->laid.shown;
     for (uint8_t index = sheet->order_count; index > 0; index--) {
         core_str_t name = screensheet_name_text(&sheet->order[index - 1]);
-        if (screensheet_among(shown->names, shown->count, name)) continue;
-        (void)screensheet_drop_name(sheet->added, &sheet->added_count, name);
+        if (screensheet_among(shown->names, shown->count, name) || screensheet_among(sheet->added, sheet->added_count, name)) continue;
         (void)screensheet_drop_name(sheet->order, &sheet->order_count, name);
     }
     sheet->has_order = sheet->order_count > 0 ? 1 : 0;

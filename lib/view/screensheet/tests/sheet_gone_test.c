@@ -63,16 +63,31 @@ static void t_a_change_that_changes_nothing_is_still_said_so(ctest_t *test) {
     CHECK_EQ_U64(test, sheet_kit_apply(&how), SCREENREASON_SAME);
 }
 
-static void t_a_missing_block_gives_way_when_the_bytes_are_short(ctest_t *test) {
-    sheet_kit_try how = {.compiled = "a b c", .without = "x", .present = "order x c b a;added x", .instruction = "size a half"};
-    how.sheet_max = strlen("order x c b a\nadded x\nsize a half");
-    CHECK_EQ_U64(test, sheet_kit_apply(&how), 0);
-    CHECK_EQ_U64(test, strlen(sheet_kit_out()), how.sheet_max);
-    how.sheet_max--;
+static void t_a_missing_block_of_the_standard_loses_its_place_for_bytes(ctest_t *test) {
+    sheet_kit_try how = {.compiled = "a b c", .without = "b", .present = "order c b a", .instruction = "size a half"};
+    how.sheet_max = strlen("order c b a\nsize a half");
     CHECK_EQ_U64(test, sheet_kit_apply(&how), 0);
     CHECK_EQ_STR(test, sheet_kit_out(), "order c b a\nsize a half");
-    how.sheet_max = strlen("order c b a\nsize a half") - 1;
+    how.sheet_max--;
+    CHECK_EQ_U64(test, sheet_kit_apply(&how), 0);
+    CHECK_EQ_STR(test, sheet_kit_out(), "order c a\nsize a half");
+    how.sheet_max = strlen("order c a\nsize a half") - 1;
     CHECK_EQ_U64(test, sheet_kit_apply(&how), SCREENREASON_SHEET);
+}
+
+static void t_a_missing_block_of_ones_own_never_gives_way_for_bytes(ctest_t *test) {
+    sheet_kit_try how = {.compiled = "a b c", .without = "xb", .present = "order x c b a;added x", .instruction = "size a half"};
+    how.sheet_max = strlen("order x c b a\nadded x\nsize a half") - 1;
+    CHECK_EQ_U64(test, sheet_kit_apply(&how), 0);
+    CHECK_EQ_STR(test, sheet_kit_out(), "order x c a\nadded x\nsize a half");
+    how.sheet_max = strlen("order x c a\nadded x\nsize a half") - 1;
+    CHECK_EQ_U64(test, sheet_kit_apply(&how), SCREENREASON_SHEET);
+    CHECK_EQ_STR(test, sheet_kit_out(), "");
+    CHECK_EQ_STR(test, sheet_kit_sentence(), "This arrangement is too long to keep. Close a block first.");
+    how = (sheet_kit_try){.is_own_page = true, .without = "x", .present = "order x a;added a x", .instruction = "size a half", .sheet_max = 30};
+    CHECK_EQ_U64(test, sheet_kit_apply(&how), SCREENREASON_SHEET);
+    how.sheet_max = 31;
+    CHECK_EQ_U64(test, sheet_kit_apply(&how), 0);
 }
 
 static void t_an_order_of_40_names_has_no_room_for_a_missing_one(ctest_t *test) {
@@ -97,5 +112,6 @@ CTEST_SUITE("screensheet_gone",
     { "a_block_the_owners_took_away_for_a_while_keeps_its_place", t_a_block_the_owners_took_away_for_a_while_keeps_its_place },
     { "a_page_of_ones_own_keeps_the_place_too", t_a_page_of_ones_own_keeps_the_place_too },
     { "a_change_that_changes_nothing_is_still_said_so", t_a_change_that_changes_nothing_is_still_said_so },
-    { "a_missing_block_gives_way_when_the_bytes_are_short", t_a_missing_block_gives_way_when_the_bytes_are_short },
+    { "a_missing_block_of_the_standard_loses_its_place_for_bytes", t_a_missing_block_of_the_standard_loses_its_place_for_bytes },
+    { "a_missing_block_of_ones_own_never_gives_way_for_bytes", t_a_missing_block_of_ones_own_never_gives_way_for_bytes },
     { "an_order_of_40_names_has_no_room_for_a_missing_one", t_an_order_of_40_names_has_no_room_for_a_missing_one })

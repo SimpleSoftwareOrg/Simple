@@ -70,3 +70,5 @@ c_test(name = "screensheet_says_test", srcs = ["tests/sheet_says_test.c"], deps 
 c_test(name = "screensheet_canon_test", srcs = ["tests/sheet_canon_test.c"], deps = [":kit", "//lib/sim/simrng:simrng"])
 
 c_fuzz(name = "screensheet_fuzz", srcs = ["fuzz/screensheet_fuzz.c"], deps = [":screensheet"])
+
+c_fuzz(name = "screensheet_apply_fuzz", srcs = ["fuzz/sheet_apply_fuzz.c"], deps = [":screensheet"])

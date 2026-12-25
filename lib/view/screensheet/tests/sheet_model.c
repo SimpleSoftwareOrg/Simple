@@ -322,8 +322,8 @@ static void paper_keep_missing(uint8_t tightness) {
     for (uint8_t index = 0; index < old->count; index++) {
         uint8_t name = old->names[index];
         if (sheet_model_has(&g_paper.page, name)) continue;
-        if (tightness == 2) sheet->added[name] = false;
-        if (tightness < 2 && shown < SHEET_MODEL_SHOWN) sheet_model_put(&sheet->order, paper_behind(old, name, &sheet->order), name);
+        bool stays = tightness < 2 || sheet->added[name];
+        if (stays && shown < SHEET_MODEL_SHOWN) sheet_model_put(&sheet->order, paper_behind(old, name, &sheet->order), name);
         shown++;
     }
 }
