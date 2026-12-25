@@ -29,7 +29,6 @@ typedef struct posting_view_scratch {
     char reply_buf[POSTING_VIEW_REPLY_MAX];
     char show_buf[POSTING_VIEW_SHOW_MAX];
     publications_channel_view pub_views[POSTING_VIEW_INLINE_MAX];
-    char row_buf[1024];
     uint8_t blob_hash[IO_HASH_BYTES];
     posting_view_order order;
     posting_order_key wait_chosen[40];
@@ -41,6 +40,11 @@ typedef struct posting_view_scratch {
     char wait_moment[64];
     char wait_lang[2];
     uint8_t wait_pad[6];
+    char show_prices[256];
+    char show_ticket[200];
+    char show_pic_addr[4][256];
+    char show_place_chan[16][32];
+    uint8_t show_event_id[EDITORIAL_ID_BYTES];
     uint8_t approved_ids[POSTING_APPROVE_PERIOD_MAX][EDITORIAL_ID_BYTES];
     rules_state plan_room;
     posting_ask_scratch judge_room;

@@ -3,8 +3,9 @@ load("@gate//rules:c.bzl", "c_library", "c_test")
 c_library(
     name = "posting_page",
     srcs = glob(["src/*.c"]),
-    headers = ["posting_page.h"],
+    headers = ["posting_page.h"] + glob(["src/*.h"]),
     deps = [
+        "//lib/view/face:face",
         "//lib/view/words:words",
         "//systems/posting/shared/posting_pictures:posting_pictures",
     ],
@@ -32,6 +33,17 @@ c_test(
     deps = [
         ":posting_page",
         "//lib/fmt/eutime:eutime",
+        "//systems/posting/shared/posting_approval:posting_approval",
+        "//systems/posting/shared/posting_content:kit",
+        "//systems/posting/shared/posting_pictures:kit",
+    ],
+)
+
+c_test(
+    name = "posting_page_show_test",
+    srcs = ["tests/posting_page_show_test.c"],
+    deps = [
+        ":posting_page",
         "//systems/posting/shared/posting_approval:posting_approval",
         "//systems/posting/shared/posting_content:kit",
         "//systems/posting/shared/posting_pictures:kit",
