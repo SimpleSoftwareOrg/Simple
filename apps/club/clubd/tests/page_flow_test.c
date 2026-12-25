@@ -1,3 +1,4 @@
+#include <inttypes.h>
 #include <stdbool.h>
 #include <stddef.h>
 #include <stdint.h>
@@ -109,6 +110,37 @@ static void t_a_worker_walks_through_the_pages_and_back(ctest_t *test) {
     CHECK_EQ_STR(test, flow_go(phone, "/"), "new");
     CHECK_EQ_STR(test, flow_missing("Masks and Mirrors", ""), "");
     CHECK(test, clubd_kit_stopped());
+}
+
+static bool flow_pressed(char *address, uint32_t button) {
+    char part[FLOW_WORD_BYTES];
+    const char *place;
+    (void)snprintf(part, sizeof part, "\"id\":\"_page__%" PRIu32 "\"", button);
+    place = strstr(page_kit_reply, part);
+    if (place != NULL) place = strstr(place, "\"name\":\"_go.");
+    if (place == NULL) return false;
+    place += strlen("\"name\":\"_go.");
+    (void)snprintf(address, FLOW_WORD_BYTES, "%.*s", (int)strcspn(place, "\""), place);
+    return true;
+}
+
+static void t_each_button_of_the_menu_reaches_its_page_and_back_returns(ctest_t *test) {
+    static const char *const titles[] = {"\"Friday 15 January\"", "\"Nights\"", "\"My shifts\""};
+    static const char *const addresses[] = {"/", "/nights", "/shifts"};
+    flow_browser *phone = flow_new("page02");
+    char address[FLOW_WORD_BYTES] = "";
+    CHECK(test, flow_ready(""));
+    CHECK_EQ_STR(test, flow_go(phone, "/menu"), "new");
+    for (uint32_t button = 0; button < 3; button++) {
+        CHECK(test, flow_pressed(address, button));
+        CHECK_EQ_STR(test, address, addresses[button]);
+        CHECK_EQ_STR(test, flow_go(phone, address), "new");
+        CHECK_EQ_STR(test, flow_missing(titles[button], "createSurface"), "");
+        CHECK(test, !page_kit_says("no such page") && !page_kit_says("_page__"));
+        CHECK_EQ_STR(test, flow_go(phone, "/menu"), "new");
+        CHECK_EQ_STR(test, flow_missing("\"_page__2\"", "createSurface"), "");
+    }
+    CHECK(test, !flow_pressed(address, 3));
 }
 
 static void flow_check_refused(ctest_t *test, const char *address) {
@@ -226,6 +258,7 @@ static void t_two_hundred_looks_leave_every_system_as_it_was(ctest_t *test) {
 }
 
 CTEST_SUITE("clubd_page_flow", {"a_worker_walks_through_the_pages_and_back", t_a_worker_walks_through_the_pages_and_back},
+            {"each_button_of_the_menu_reaches_its_page_and_back_returns", t_each_button_of_the_menu_reaches_its_page_and_back_returns},
             {"who_is_not_known_walks_nowhere", t_who_is_not_known_walks_nowhere},
             {"somebody_who_leaves_between_two_looks_is_not_known_any_more", t_somebody_who_leaves_between_two_looks_is_not_known_any_more},
             {"the_pages_run_beside_the_key_page", t_the_pages_run_beside_the_key_page},

@@ -79,6 +79,8 @@ above stays as it is, byte for byte (`page_blocks_same_test`). Any other word is
 
 - **Pages**: `/`, `/nights`, `/night/{night}`, `/shifts`, `/menu`, from the table `apps/club/face/addresses.c`. `clubd_page_plan.c` lays the standard sheet of the
   page (`apps/club/face/screens_blocks_1.c`) for this person and gives each block its title, settings, words and key `b<number>`.
+- **`/menu`** lists every page of the menu that this person may open, as buttons, at every width (`lists_pages`), above the links to other sites. The other pages
+  do not. `page_menu_test` holds the bytes of the other four.
 - **Desk** (`clubd_page_blocks.c`): one place for each of the eight connections, and one arena for all, because a call of the page server ends before the next begins.
   All reads come from the state of the moment and answer at once, so none is late today. When an event of the venue comes during a look, the look begins anew.
 - **Who**: a person whom the venue knows gets these pages. The viewer, an unknown e-mail and a removed person get today's answer from today's desk, with the
