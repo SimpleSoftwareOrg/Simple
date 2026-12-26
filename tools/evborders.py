@@ -535,10 +535,10 @@ def wiring_sources(root, application, targets):
     return [source for source in sources if os.path.isfile(os.path.join(root, source))]
 
 
-def linked_packages(application, targets):
-    """The packages the product targets of an application's app package depend on, over any number of steps."""
+def linked_packages(targets, packages):
+    """The packages the product targets of these packages depend on, over any number of steps."""
     known = {(target.package, target.name): target for items in targets.values() for target in items}
-    waiting = [target for target in targets.get(f"{application.root}/app", []) if not is_test(target)]
+    waiting = [target for package in packages for target in targets.get(package, []) if not is_test(target)]
     seen, linked = set(), set()
     while waiting:
         target = waiting.pop()
@@ -557,13 +557,23 @@ def calls_acts_wiring(root, application, source):
     return re.search(rf"\bacts_wiring_good\s*\(\s*&\s*{re.escape(application.name)}_application\s*\)", code) is not None
 
 
+def hidden_findings(application, targets):
+    """An application that lists no system has none: nothing it links is one, runs one or holds the events of one."""
+    linked = linked_packages(targets, [package for package in targets if under(package, application.root)])
+    hidden = sorted(package for package in linked if package and (under(package, "lib/rt/evhost") or under(package, "systems")))
+    return [Finding("application-hides-systems", application.root, f"it lists no system and links {package}")
+            for package in hidden]
+
+
 def wiring_findings(root, application, targets):
+    if not application.systems:
+        return hidden_findings(application, targets)
     package = f"{application.root}/app"
     sources = wiring_sources(root, application, targets)
     if not sources:
         return [Finding("application-without-wiring-test", application.root,
                         f"no c_test in {package}/BUCK lists an existing tests/*_wiring_test.c")]
-    if ACTS_MODULE not in linked_packages(application, targets) or \
+    if ACTS_MODULE not in linked_packages(targets, [package]) or \
             any(calls_acts_wiring(root, application, source) for source in sources):
         return []
     return [Finding("application-without-acts-wiring", application.root,
@@ -584,7 +594,8 @@ def apart_findings(root, scopes, notes):
     listed = set(re.findall(r"&(\w+)_application\b", rows.group(1))) if rows else set()
     return [Finding("application-not-apart", application.root, f"{APART_TEST} does not list &{application.name}_application")
             for application in scopes.applications
-            if application.name not in listed and os.path.isdir(os.path.join(root, application.root))]
+            if application.systems and application.name not in listed and
+            os.path.isdir(os.path.join(root, application.root))]
 
 
 def module_sources(root, package):

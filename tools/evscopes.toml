@@ -156,3 +156,7 @@ reason = "implements ports_kfs_ops_t.read_all"
 name = "shop"
 root = "apps/shop"
 systems = [{ name = "shop", root = "systems/demo_shop" }]
+[[application]]
+name = "starter"
+root = "apps/starter"
+systems = []
