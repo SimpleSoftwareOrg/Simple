@@ -26,7 +26,6 @@ c_library(
         "//systems/posting/editorial/posting_groups:posting_groups",
         "//systems/posting/editorial/posting_order:posting_order",
         "//systems/posting/editorial/posting_setup:posting_setup",
-        "//systems/posting/editorial/failed_words:failed_words",
         "//systems/posting/editorial/posting_values:posting_values",
         "//systems/posting/editorial/posting_when:posting_when",
         "//systems/posting/editorial/posts:posts",
@@ -618,6 +617,18 @@ c_test(
         ":a1_kit",
         ":said_kit",
         ":waiting_kit",
+    ],
+)
+
+c_test(
+    name = "posting_view_not_sent_test",
+    srcs = ["tests/posting_view_not_sent_test.c"],
+    deps = [
+        ":show_kit",
+        ":waiting_kit",
+        "//lib/view/rows:rows",
+        "//systems/posting/editorial/posting_columns:posting_columns",
+        "//systems/posting/shared/posting_approval:posting_approval",
     ],
 )
 

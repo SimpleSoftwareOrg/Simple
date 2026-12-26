@@ -27,18 +27,57 @@ void failed_words_why(posting_view_buf *buf, const failed_words_case *item) {
     }
 }
 
-lost_words_step failed_words_next(const posting_content_state *content, const uint8_t post_id[EDITORIAL_ID_BYTES], uint8_t post_state) {
-    static const lost_words_step again = {
-        .action = "withdraw", .todo = "look at it with show, then withdraw it, call edit, approve it and schedule it again; or only withdraw it"};
-    static const lost_words_step compose = {.action = "withdraw", .todo = "withdraw it; to post it all the same, write it with compose"};
-    static const lost_words_step again_online = {
-        .action = "withdraw", .todo = "look at it with show, then withdraw it, which takes back the post that is online, call edit, approve it and"
-                                      " schedule it again"};
+static const lost_words_step FAILED_AGAIN = {
+    .action = "withdraw",
+    .todo = "look at it with show, then withdraw it, call edit, approve it and schedule it again; or only withdraw it"};
+static const lost_words_step FAILED_AGAIN_SHOW = {
+    .action = "withdraw",
+    .todo = "withdraw it, call edit, approve it and schedule it again; or only withdraw it"};
+static const lost_words_step FAILED_COMPOSE = {
+    .action = "withdraw", .todo = "withdraw it; to post it all the same, write it with compose"};
+static const lost_words_step FAILED_ONLINE = {
+    .action = "withdraw",
+    .todo = "look at it with show, then withdraw it, which takes back the post that is online, call edit,"
+            " approve it and schedule it again"};
+static const lost_words_step FAILED_ONLINE_SHOW = {
+    .action = "withdraw",
+    .todo = "withdraw it, which takes back the post that is online, call edit, approve it and schedule it again"};
+
+static lost_words_step failed_words_pick_form(const lost_words_step *list_step, const lost_words_step *show_step,
+                                              bool is_show) {
+    return is_show ? *show_step : *list_step;
+}
+
+static lost_words_step failed_words_pick(const posting_content_state *content,
+                                         const uint8_t post_id[EDITORIAL_ID_BYTES], uint8_t post_state, bool is_show) {
     const lost_words_step settle = lost_words_settle(content, post_id);
     posting_content_approval found;
     if (settle.pub_id != NULL) return settle;
     if (post_state != EDITORIAL_POST_SCHEDULED_STATE) return lost_words_next(content, post_id, post_state);
-    if (!posting_content_approval_of(content, post_id, &found)) return again;
-    if (post_moves_is_online(&found)) return again_online;
-    return found.route_why == POSTING_APPROVAL_NO_ROUTE ? compose : again;
+    if (!posting_content_approval_of(content, post_id, &found)) {
+        return failed_words_pick_form(&FAILED_AGAIN, &FAILED_AGAIN_SHOW, is_show);
+    }
+    if (post_moves_is_online(&found)) return failed_words_pick_form(&FAILED_ONLINE, &FAILED_ONLINE_SHOW, is_show);
+    return found.route_why == POSTING_APPROVAL_NO_ROUTE
+               ? FAILED_COMPOSE
+               : failed_words_pick_form(&FAILED_AGAIN, &FAILED_AGAIN_SHOW, is_show);
+}
+
+lost_words_step failed_words_next(const posting_content_state *content,
+                                  const uint8_t post_id[EDITORIAL_ID_BYTES], uint8_t post_state) {
+    return failed_words_pick(content, post_id, post_state, false);
+}
+
+lost_words_step failed_words_next_shown(const posting_content_state *content,
+                                        const uint8_t post_id[EDITORIAL_ID_BYTES], uint8_t post_state) {
+    return failed_words_pick(content, post_id, post_state, true);
+}
+
+void failed_words_put_show(posting_view_buf *buf, const failed_words_case *item, const lost_words_step *step) {
+    posting_view_buf_part(buf, POSTING_PART_REASON, "not sent: ");
+    failed_words_why(buf, item);
+    posting_lines_put_row_end(buf);
+    posting_view_buf_part_cstr(buf, POSTING_PART_DO, "do: ", step->todo);
+    posting_view_buf_mark_step(buf, step->action);
+    posting_lines_put_row_end(buf);
 }

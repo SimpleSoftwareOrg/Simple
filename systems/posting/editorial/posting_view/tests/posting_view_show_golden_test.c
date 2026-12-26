@@ -213,6 +213,8 @@ static void t_show_gold_failed(ctest_t *test) {
         "lang: en\n"
         "revision: 1\n"
         "state: failed, remote refused\n"
+        "not sent: remote refused\n"
+        "do: withdraw it, call edit, approve it and schedule it again; or only withdraw it\n"
         "content_hash: 975b97a918ce41819f7af474000000004f036a5e54c1e3d16238d9e700000000\n"
         "button: https://venue.example.test/failed-show/\n"
         "place: goes to the channel's main place, no place is set for brand 1 (chat ending in 7890), as a feed post\n"
