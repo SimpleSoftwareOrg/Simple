@@ -1,5 +1,5 @@
 :root {
-  color-scheme: light dark;
+  color-scheme: dark;
   --colorBgLayout: Canvas;
   --colorText: CanvasText;
   --colorLink: LinkText;
@@ -24,6 +24,7 @@ body {
 #notice.gone { height: 0; overflow: hidden; }
 #notice.alone { position: fixed; inset: 0; z-index: 2; flex-direction: column; background: var(--colorBgLayout); }
 p { margin: 0; }
+.letter { position: fixed; inset: 0 auto auto 0; width: 1px; height: 1rem; visibility: hidden; pointer-events: none; }
 button { min-height: var(--controlHeight); padding: 0 var(--padding); font: inherit; border: 0; background: none; color: var(--colorLink); text-decoration: underline; }
 [hidden] { display: none; }
 :focus-visible { outline: var(--lineWidthFocus) solid var(--colorLink); }

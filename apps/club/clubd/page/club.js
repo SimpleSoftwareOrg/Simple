@@ -14,6 +14,8 @@ const NARROW = 599;
 const FLAT = 500;
 const SIGN_WIDTH = 11;
 const FRAMES = 60;
+const MICROS = 1000;
+const PERCENT = 6.25;
 const AT_BYTES = 128;
 const ADDRESS = /^(?:\/|\/nights|\/night\/20\d\d-(?:0[1-9]|1[0-2])-(?:0[1-9]|[12]\d|3[01])|\/shifts|\/bar|\/bar\/group\/(?:new-)?\d{1,10}|\/bar\/(?:new-)?\d{1,10}|\/knowhow|\/knowhow\/[1-9]\d{0,9}(?:\.[1-9]\d{0,9})?|\/menu)(?:\?after=[a-z][a-z0-9_]{0,23}\.[A-Za-z0-9._-]{1,64})?$/;
 
@@ -434,13 +436,33 @@ function heard(source, message) {
   }
 }
 
+function darken(jui, { scheme, contrast, motion, scrollProfile }) {
+  const [forced, more, reduce] = ["(forced-colors: active)", "(prefers-contrast: more)", "(prefers-reduced-motion: reduce)"].map((query) => matchMedia(query));
+  const letter = document.createElement("div");
+  const told = () => {
+    if (forced.matches) return;
+    const size = Math.round(parseFloat(getComputedStyle(letter).height) * PERCENT) || 100;
+    jui.inject((batch) => batch.preferences(Math.round(performance.now() * MICROS), scheme.dark, more.matches ? contrast.high : contrast.normal,
+      reduce.matches ? motion.reduced : motion.full, size, scrollProfile()));
+    setTimeout(tint, DRAWN_MS, FRAMES);
+  };
+  letter.className = "letter";
+  letter.ariaHidden = "true";
+  document.body.append(letter);
+  told();
+  for (const list of [forced, more, reduce, matchMedia("(prefers-color-scheme: dark)"), matchMedia("(pointer:fine)")]) list.addEventListener("change", told);
+  new ResizeObserver(told).observe(letter);
+}
+
 async function start() {
   const base = uiBase();
-  const { startJui } = await import(`${base}js/main.js`);
-  return startJui(byId("screen"), {
+  const parts = await import(`${base}js/main.js`);
+  const jui = await parts.startJui(byId("screen"), {
     core: `${base}jui.wasm`, protocol: `${base}protocol.wasm`, packages: `${base}catalogs/site.json`, layout: `${base}catalogs/site.json`,
     shader: `${base}quad.wgsl`, fonts: `${base}fonts/fonts.json`, theme: "ant", page: false, density: coarse() ? "touch" : "comfortable", onMessage: heard,
   });
+  darken(jui, parts);
+  return jui;
 }
 
 function rolled(event) {
@@ -469,7 +491,7 @@ goal = { at: own() };
 history.replaceState(history.state, "", `${location.origin}${goal.at}`);
 byId("notice-link").addEventListener("click", () => notes[ORDER.find((kind) => notes[kind])].press());
 byId("screen").addEventListener("pointerdown", back);
-matchMedia("(prefers-color-scheme: dark)").addEventListener("change", () => setTimeout(tint, DRAWN_MS, FRAMES));
+matchMedia("(forced-colors: active)").addEventListener("change", () => setTimeout(tint, DRAWN_MS, FRAMES));
 document.addEventListener("visibilitychange", turned);
 addEventListener("wheel", rolled, { passive: true });
 addEventListener("popstate", came);
