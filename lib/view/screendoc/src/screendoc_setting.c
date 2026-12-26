@@ -86,6 +86,12 @@ static void setting_number(const screendoc_spot *spot, const screendoc_setting *
     screendoc_refuse_range(spot->judge, spot->where, setting->least, setting->most);
 }
 
+static void setting_flag(const screendoc_spot *spot, const json_value_t *given) {
+    bool is_on = false;
+    if (json_get_bool(given, &is_on) && is_on) return;
+    screendoc_say(spot->judge, spot->where, "is written true in the screen, or left out.");
+}
+
 static void setting_child(const screendoc_spot *spot, const json_value_t *given) {
     screendoc_place(spot, given, NULL);
 }
@@ -98,6 +104,7 @@ void screendoc_setting_judge(const screendoc_spot *spot, const screendoc_setting
         [SCREENDOC_CHILD] = setting_child,
         [SCREENDOC_CHILDREN] = setting_children,
         [SCREENDOC_PRESS] = screendoc_press_judge,
+        [SCREENDOC_FLAG] = setting_flag,
     };
     if (setting->kind == SCREENDOC_CHOICE) {
         setting_choice(spot, setting, given);

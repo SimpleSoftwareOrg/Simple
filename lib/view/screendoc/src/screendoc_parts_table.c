@@ -7,6 +7,7 @@ const char *const screendoc_icons[] = {
     "arrowForward",
     "calendarToday",
     "check",
+    "chevronRight",
     "close",
     "edit",
     "error",
@@ -27,13 +28,16 @@ const char *const screendoc_icons[] = {
     "stop",
     "warning",
 };
-const uint32_t screendoc_icon_count = 23;
+const uint32_t screendoc_icon_count = 24;
 
 static const char *const text_variant[] = {"body", "caption"};
+static const char *const text_jui_tone[] = {"quiet", "accent", "success", "warning", "error"};
 static const screendoc_setting text_settings[] = {
     {.name = "text", .kind = SCREENDOC_WORDS, .needed = true},
     {.name = "variant", .kind = SCREENDOC_CHOICE, .choices = text_variant, .choice_count = 2},
     {.name = "weight", .kind = SCREENDOC_NUMBER, .least = 1, .most = 9},
+    {.name = "juiTone", .kind = SCREENDOC_CHOICE, .choices = text_jui_tone, .choice_count = 5},
+    {.name = "juiStrong", .kind = SCREENDOC_FLAG},
 };
 
 static const char *const image_fit[] = {"contain", "cover"};
@@ -46,9 +50,11 @@ static const screendoc_setting image_settings[] = {
     {.name = "weight", .kind = SCREENDOC_NUMBER, .least = 1, .most = 9},
 };
 
+static const char *const icon_jui_tone[] = {"quiet", "accent", "success", "warning", "error"};
 static const screendoc_setting icon_settings[] = {
     {.name = "name", .kind = SCREENDOC_ICON, .needed = true},
     {.name = "weight", .kind = SCREENDOC_NUMBER, .least = 1, .most = 9},
+    {.name = "juiTone", .kind = SCREENDOC_CHOICE, .choices = icon_jui_tone, .choice_count = 5},
 };
 
 static const char *const row_justify[] = {"start", "center", "end", "spaceBetween"};
@@ -100,9 +106,9 @@ static const screendoc_setting description_item_settings[] = {
 };
 
 const screendoc_kind screendoc_kinds[] = {
-    {.name = "Text", .settings = text_settings, .setting_count = 3},
+    {.name = "Text", .settings = text_settings, .setting_count = 5},
     {.name = "Image", .settings = image_settings, .setting_count = 5},
-    {.name = "Icon", .settings = icon_settings, .setting_count = 2},
+    {.name = "Icon", .settings = icon_settings, .setting_count = 3},
     {.name = "Row", .settings = row_settings, .setting_count = 4},
     {.name = "Column", .settings = column_settings, .setting_count = 4},
     {.name = "Card", .settings = card_settings, .setting_count = 2},

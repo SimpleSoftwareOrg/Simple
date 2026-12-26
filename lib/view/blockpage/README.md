@@ -44,7 +44,7 @@ False means that this body is not sound or too long; `blockpage_close` still wri
   named. Without its document it is "Close the night: you do not have access to this."
 - `ends_here` has a bit for each source whose list ends with the rows handed in: behind the last of them the rest is named, without the button.
 - `plain` has a bit for each of the first 64 parts: a button with one becomes its words alone, without an
-  `arrowForward` inside it. It is for a link to a page this person may not open.
+  `arrowForward` or `chevronRight` inside it. It is for a link to a page this person may not open.
 - `missing` is one sentence about what is left out of the block, such as a column this person may not see. It stands with the states, is data, and a quiet
   block that has one is drawn. A denied block does not say it.
 - The title, the foot and the line are data (`/b12/_title`, `_foot`, `_line`, `_open`), so other words leave the page as it is.
