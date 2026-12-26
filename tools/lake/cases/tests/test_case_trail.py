@@ -8,6 +8,8 @@ import re
 import struct
 import unittest
 
+# reads: systems/house/cases/catalog/cases_catalog.h
+
 HERE = pathlib.Path(__file__).resolve()
 ROOT = HERE.parents[4]
 SPEC = importlib.util.spec_from_file_location("case_trail", HERE.parents[1] / "case_trail.py")
