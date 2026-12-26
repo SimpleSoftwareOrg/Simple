@@ -126,6 +126,7 @@ bool face_collect_posts(const face_day_from *from, const face_day_ask *ask, face
     if (!posts_asks(ask, &sheet)) return false;
     if (!face_reads_posts(from, ask)) return true;
     viewer = posts_viewer(&facts, access, ask->person);
+    viewer.only_looks = ask->viewer;
     viewer.goes.keys_gone = posts_keys_gone(keys);
     return posts_collect(&sheet, &viewer, ask, answer);
 }

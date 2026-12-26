@@ -267,6 +267,7 @@ c_test(
         "//lib/base/core:core",
         "//lib/fmt/jdom:jdom",
         "//lib/view/may:may",
+        "//lib/view/pageaddress:pageaddress",
         "//lib/view/pageblocks:pageblocks",
         "//lib/view/pagelook:pagelook",
         "//systems/venue/people/people:people",

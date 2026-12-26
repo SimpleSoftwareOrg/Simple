@@ -9,7 +9,10 @@
 #include "apps/club/clubd/tests/till_kit.h"
 #include "ctest/ctest.h"
 #include "lib/base/core/arena.h"
+#include "lib/base/core/buf.h"
 #include "lib/fmt/jdom/jdom.h"
+#include "lib/view/pageaddress/pageaddress.h"
+#include "lib/view/pageblocks/pageblocks.h"
 #include "systems/house/knowhow/knowhow_keep/knowhow_keep.h"
 
 enum { ALL_ARENA_BYTES = 4194304, ALL_LINES_BYTES = 1024, ALL_PATHS = 256, ALL_PATH_BYTES = 64, ALL_DEEP = 12, ALL_TARGET_BYTES = 128, ALL_LOOKS = 9 };
@@ -19,9 +22,13 @@ typedef struct all_page {
     const char *columns;
 } all_page;
 
-static const char ALL_VIEWED[] = "PAGE_BLOCKS=on\nPAGE_VIEWER_CLIENT_ID=0123456789abcdef0123456789abcdef.access\n";
+static const char ALL_VIEWED[] = "PAGE_BLOCKS=on\nPAGE_VIEWER_CLIENT_ID=0123456789abcdef0123456789abcdef.access\n"
+                                 "PAGE_NOTE=Owner Example runs this\n"
+                                 "PAGE_LINKS=keys=https://keys.example.org;staff:everyone=https://staff.example.org;"
+                                 "shift_sheet=https://sheet.example.org;site=https://www.example.org\n";
 static const char *const ALL_NEVER[] = {"Owner Example", "Bar Example", "Door Example", "Coat Example", "caller0", "page01", "@example.org",
-                                        "Must read", "I have read", "You work"};
+                                        "Must read", "I have read", "You work", "runs this", "//keys.", "//staff.", "//sheet.",
+                                        "Give me", "you need"};
 static char all_paths[ALL_PATHS][ALL_PATH_BYTES];
 static uint32_t all_path_count;
 static uint32_t all_numbers[2];
@@ -104,14 +111,14 @@ static const all_page all_day[] = {{"/",
      "b1.night.rows.ways.id b1.night.rows.ways.to b3._title b3.shifts.none.text b4._title b4.nights.rows.title "
      "b4.nights.rows.day_words b4.nights.rows.id b4.nights.rows.state_words b4.nights.rows.to "
      "b4.nights.more.id b4.nights.more.words b4.nights.more.next.id b4.nights.more.next.list "
-     "b4.nights.more.next.after"}, {"/nights",
+     "b4.nights.more.next.after b5._title"}, {"/nights",
      "_.title _.who _.as_of _.again nav.route b4._title b4.nights.rows.title b4.nights.rows.day_words "
      "b4.nights.rows.id b4.nights.rows.state_words b4.nights.rows.to"}, {"/night/2027-01-16",
      "_.title _.who _.as_of _.again nav.route b2._title b2.night.rows.id b2.night.rows.events.id "
      "b2.night.rows.events.title b2.night.rows.events.time_words b2.night.rows.events.line_up "
      "b2.night.rows.events.beginning b2.night.rows.events.dress b2.night.rows.ways.id"}, {"/shifts",
      "_.title _.who _.as_of _.again nav.route b3._title b3.shifts.none.text"}, {"/menu",
-     "_.title _.who _.as_of _.again nav.route"}};
+     "_.title _.who _.as_of _.again nav.route b5._title"}};
 static const all_page all_bar[] = {{"/bar",
      "_.title _.who _.as_of _.again nav.route b24._title b24.groups.none.text b24.changes.rows.id "
      "b24.changes.rows.open b24.changes.rows.name b24.changes.rows.asked.words b24.changes.rows.notes.words "
@@ -145,6 +152,8 @@ static void t_the_days_with_exactly_these_columns(ctest_t *test) {
     CHECK(test, page_kit_start(ALL_VIEWED) && page_kit_club());
     all_admit();
     for (size_t index = 0; index < sizeof all_day / sizeof all_day[0]; index++) all_see(test, &all_day[index]);
+    CHECK_EQ_U64(test, all_get("/menu", "service_reader"), 200);
+    CHECK(test, page_kit_says("https://www.example.org"));
 }
 
 static bool all_article(uint32_t place, const char *arguments, const char *after) {
@@ -230,6 +239,79 @@ static bool all_open(const char *name) {
     return false;
 }
 
+static const all_page all_drawn[] = {
+    {"/",
+     "tonight: id text id text id title time_words id text id title time_words line_up id name price_words text id "
+     "text text id to; my_shifts: id id title day_words time_words position to text id day_words time_words "
+     "position text; coming: title day_words id state_words to; "},
+    {"/nights",
+     "coming: title day_words id state_words to; "},
+    {"/night/2027-01-16",
+     "night_plan: id text id text id title time_words line_up id text id title time_words line_up beginning dress "
+     "id name price_words text text id text text id; "},
+    {"/shifts",
+     "my_shifts: id id title day_words time_words position to text id day_words time_words position text; "},
+    {"/bar",
+     "till_changes: id open name words words: id open name words words; categories: id open name on_sale words; "},
+    {"/bar/group/10",
+     "products: name words: id open name price words; "},
+    {"/bar/101",
+     "product: name price words: id words id open amount name; "},
+    {"/knowhow",
+     "must_read: id open title tags words; articles: id open title tags words; "},
+    {"/knowhow/1",
+     "article: id title tags words words words open id title open id title; "},
+    {"/posts",
+     "posts_not_sent: id open night channel needs heading way id text id text; posts_waiting: id open night channel "
+     "state_words heading id text id text; posts_planned: id open channel leaves heading id text id text; "},
+    {"/posts/10000000000000000000000000000001",
+     "post: id state_words text id name id channel state_words since id text id text id label words id label at where id text "
+     "id text; "},
+    {"/menu",
+     ""}};
+
+static void all_put_drawn(core_buf_t *out, const pageblocks_bound *bound) {
+    core_buf_put_str(out, core_str_from_cstr(bound->part->drawn->name));
+    for (uint32_t place = 0; place < pageblocks_shown(bound->part); place++) {
+        const rows_table *table = pageblocks_table(bound, place);
+        core_buf_put_char(out, ':');
+        for (uint32_t index = 0; index < table->column_count; index++) {
+            if ((bound->sources[place].columns[index / 64U] >> (index % 64U) & 1U) == 0U) continue;
+            core_buf_put_char(out, ' ');
+            core_buf_put_str(out, core_str_from_cstr(table->columns[index].name));
+        }
+    }
+    core_buf_put_str(out, core_str_from_cstr("; "));
+}
+
+static bool all_plan_drawn(core_buf_t *out, const char *address) {
+    static pageblocks_plan plan;
+    static pageaddress read;
+    const may_asking asking = {.now_s = 1800000000, .caller = MAY_CALLER_VIEWER, .door = MAY_DOOR_PAGE};
+    const clubd_plan_facts facts = {.memory = &clubd_kit_sim.memory, .viewer = true};
+    const pageblocks_ask ask = {.asking = &asking, .address = core_str_from_cstr(address), .now_utc = 1800000000};
+    memset(&plan, 0, sizeof plan);
+    if (!pageaddress_read(clubd_plan_rules.addresses, clubd_plan_rules.address_count, ask.address, &read)) return false;
+    if (clubd_plan_page(&facts, &read, &ask, &plan) != PAGEBLOCKS_PAGE) return false;
+    for (uint32_t index = 0; index < plan.block_count; index++) {
+        if (plan.blocks[index].bound == NULL) return false;
+        all_put_drawn(out, plan.blocks[index].bound);
+    }
+    return true;
+}
+
+static void t_the_blocks_can_draw_exactly_these_columns(ctest_t *test) {
+    CHECK(test, page_kit_start(ALL_VIEWED) && page_kit_club());
+    for (size_t index = 0; index < sizeof all_drawn / sizeof all_drawn[0]; index++) {
+        static char drawn[ALL_LINES_BYTES];
+        core_buf_t out;
+        CHECK(test, core_buf_init(&out, drawn, sizeof drawn) && all_plan_drawn(&out, all_drawn[index].address));
+        core_buf_put_char(&out, '\0');
+        CHECK(test, !core_buf_overflow(&out));
+        CHECK_EQ_STR(test, drawn, all_drawn[index].columns);
+    }
+}
+
 static void t_a_new_page_or_class_is_closed_until_it_is_written_here(ctest_t *test) {
     const may_asking asking = {.now_s = 1800000000, .caller = MAY_CALLER_VIEWER, .door = MAY_DOOR_PAGE};
     CHECK_EQ_U64(test, clubd_plan_rules.viewer_classes, 1U << ROWS_CLASS_OPEN | 1U << ROWS_CLASS_MONEY);
@@ -239,7 +321,8 @@ static void t_a_new_page_or_class_is_closed_until_it_is_written_here(ctest_t *te
     }
 }
 
-CTEST_SUITE("clubd_page_viewer_all", {"a_new_page_or_class_is_closed_until_it_is_written_here", t_a_new_page_or_class_is_closed_until_it_is_written_here},
+CTEST_SUITE("clubd_page_viewer_all", {"the_blocks_can_draw_exactly_these_columns", t_the_blocks_can_draw_exactly_these_columns},
+            {"a_new_page_or_class_is_closed_until_it_is_written_here", t_a_new_page_or_class_is_closed_until_it_is_written_here},
              {"its_looks_leave_no_event_and_no_state", t_its_looks_leave_no_event_and_no_state},
             {"what_no_page_shows_yet_stays_closed", t_what_no_page_shows_yet_stays_closed},
             {"the_days_with_exactly_these_columns", t_the_days_with_exactly_these_columns},

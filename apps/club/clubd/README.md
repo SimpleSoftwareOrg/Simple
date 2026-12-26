@@ -89,8 +89,10 @@ above stays as it is, byte for byte (`page_blocks_same_test`). Any other word is
 - **Who**: a person whom the venue knows gets these pages, and so does the viewer. An unknown e-mail and a removed person get today's answer from today's desk,
   with the same bytes, one at a time; a second one waits.
 - **The viewer** sees here what an owner sees, and is no person: no name, no `PAGE_NOTE`, no link but `site`, no shift, no article to read, no event from any look.
+  Articles marked "Owners only" and prices that wait for the till are open to it on purpose: the owner decided that this login includes everything on these pages. Where a page would
+  tell a person how to get a right, it says "This login only looks."
   Four lists hold it, each closed for what is new: the pages (`plan_viewer_pages`), the reads (`front_needs.viewer`), the classes of columns (`viewer_classes`: open and
-  money) and the documents of the blocks. `page_viewer_all_test` holds the columns of each page by name, so one column more is red.
+  money) and the documents of the blocks. `page_viewer_all_test` holds by name the columns each page sends and every column its blocks can draw, filled or not, so one column more is red.
 - **Rights** are asked at the start and again when something changed. Somebody who is removed during a look gets no page (503).
 - **Links**: `PAGE_LINKS` is `name[:need]=https://...`; `clubd_page_need.c` knows the needs `everyone` and `owner`. Without a need `keys` is for owners and every other
   link for everyone. An unknown need opens no page server. A link that this person may not follow is not on the page, and the block `links` is left out when nothing is left for it.
@@ -237,7 +239,7 @@ transport; `tests/kit.c` stops the process on its first turn after it listens) a
 | `page_blocks_desk_test` | the callbacks alone: eight looks step by step in turn equal the same looks alone; the second reader of the first page waits; a dropped look makes room; a removed person loses only their own look; without an owner nobody gets a page |
 | `page_flow_test` | whole walks over the simulated server: through the pages and back; an unknown person, a former one and a wrong sign-in; somebody who leaves between two looks; keys and page both on; a restart in the middle; 8 phones beside 100 calls, none mixed up; 200 looks leave every state and next number equal and no address or e-mail in the log |
 | `page_viewer_test` | the viewer over the whole simulated server: the nights with exactly the named columns and no name, shift, note or closed link; each area; every other page closed; the same bytes for a person beside it; no event, no state and no person from its looks |
-| `page_viewer_all_test` | the viewer on the pages of several blocks: exactly the named columns on each page, every other page closed, no name, no event and no state from its looks |
+| `page_viewer_all_test` | the viewer on the pages of several blocks, with links and a note set: exactly the named columns on each page and in each block, of the links only `site`, no note, every other page closed, no name, no event and no state from its looks |
 | `outside_test` | `page/outside.txt` has its eight lines; the server says its words for good and bad `PAGE_*` lines, takes each link name with 200 bytes and not with 201, and sends its policy |
 | `page_test` | the page and its script are the two files, whole; no inline style or script, no other address |
 | `status_newer_test` | `a_newer_log_is_read_and_the_skipped_records_are_said`: a served file with an added OPEN whose first catalog lists one more kind, and two records of that kind: exit 0, the line on standard error, the five lines on standard output; `the_states_of_a_newer_log_are_refused`: exit 1 and only the line |

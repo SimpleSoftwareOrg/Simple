@@ -241,13 +241,17 @@ static void plan_menu(const may_asking *asking, blockpage_page *page) {
     }
 }
 
+static bool plan_link_opens(const clubd_plan_facts *facts, const may_person *person, const root_page_link *link) {
+    if (facts->viewer) return core_str_eq(link->name, core_str_from_cstr("site")) && clubd_page_link_met(link, false);
+    return clubd_page_link_met(link, (person->flags & MAY_IS_OWNER) != 0);
+}
+
 static bool plan_links(const clubd_plan_facts *facts, const may_person *person, blockpage_page *page) {
-    bool owner = (person->flags & MAY_IS_OWNER) != 0;
     bool outside = false;
     page->links = plan_now.links;
     for (size_t index = 0; index < facts->link_count && index < ROOT_PAGE_LINKS; index++) {
         const root_page_link *link = &facts->links[index];
-        if (!clubd_page_link_met(link, owner)) continue;
+        if (!plan_link_opens(facts, person, link)) continue;
         plan_now.links[page->link_count] = (blockpage_link){.name = link->name, .address = link->address};
         page->link_count++;
         outside = outside || !core_str_eq(link->name, core_str_from_cstr("shift_sheet"));
@@ -267,7 +271,7 @@ static void plan_head(const clubd_plan_facts *facts, const pageaddress *address,
 }
 
 static void plan_note(const clubd_plan_facts *facts, blockpage_page *page) {
-    if (facts->note.len == 0) return;
+    if (facts->viewer || facts->note.len == 0) return;
     plan_now.note = (blockpage_note){.name = core_str_from_cstr("practice"), .words = facts->note};
     page->notes = &plan_now.note;
     page->note_count = 1;
