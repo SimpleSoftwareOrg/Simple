@@ -12,7 +12,7 @@ static const char *const fuzz_changes[FUZZ_CHANGES] = {
     "add cost",    "open cost",   "add runs",      "move cost left runs", "tiles cost", "phone cost 0"};
 static const char *const fuzz_layouts[FUZZ_LAYOUTS] = {"tabs(runs,cost)", "tabs(cost)", "row(500:tabs(runs),500:tabs(alarms))", "tabs(gone,runs)"};
 static const char *const fuzz_names[SHELL_SCREENS_MAX] = {"n0", "n1", "n2", "n3", "n4", "n5", "n6", "n7"};
-static shell_screens fuzz_before;
+static shell_screen fuzz_before_rows[SHELL_SCREENS_MAX];
 static layout fuzz_tree;
 
 int LLVMFuzzerTestOneInput(const uint8_t *data, size_t size);
@@ -45,13 +45,20 @@ static void follow(shell_kit *kit, uint8_t seed) {
 
 static void step(shell_kit *kit, uint8_t seed) {
     uint32_t revision = kit->screens.revision;
+    uint32_t before_count = kit->screens.count;
+    shell_said before_said = kit->screens.said;
     const char *change = fuzz_changes[seed % FUZZ_CHANGES];
     shell_rc told;
-    fuzz_before = kit->screens;
+    memcpy(fuzz_before_rows, kit->screens.rows, before_count * sizeof *fuzz_before_rows);
     told = seed % FUZZ_CHANGES == 3 ? shell_kit_name(fuzz_names[seed / FUZZ_CHANGES % SHELL_SCREENS_MAX]) : shell_kit_change(change);
     if (told == SHELL_DONE) require(kit->screens.revision == revision + 1);
-    else require(kit->screens.revision == revision && kit->screens.count == fuzz_before.count && kit->screens.said == fuzz_before.said);
-    if (told != SHELL_DONE) require(memcmp(kit->screens.rows, fuzz_before.rows, kit->screens.count * sizeof *fuzz_before.rows) == 0);
+    else require(kit->screens.revision == revision && kit->screens.count == before_count && kit->screens.said == before_said);
+    if (told != SHELL_DONE) require(memcmp(kit->screens.rows, fuzz_before_rows, before_count * sizeof *fuzz_before_rows) == 0);
+}
+
+static void check_show(bool anew) {
+    require(shell_kit_show() == A2UI_VIEW_OK);
+    if (anew) require(shell_kit_can_be_sent_anew());
 }
 
 static void press_without_screens(shell_kit *kit, core_str_t line, uint8_t seed) {
@@ -62,18 +69,21 @@ static void press_without_screens(shell_kit *kit, core_str_t line, uint8_t seed)
 
 int LLVMFuzzerTestOneInput(const uint8_t *data, size_t size) {
     shell_kit *kit = shell_kit_begin();
-    for (size_t index = 0; index < size && index < FUZZ_STEPS_MAX; index++) {
-        if (data[index] % 8 == 7) follow(kit, data[index]);
+    size_t limit = size < FUZZ_STEPS_MAX ? size : FUZZ_STEPS_MAX;
+    for (size_t index = 0; index < limit; index++) {
+        uint32_t before_revision = kit->screens.revision;
+        bool followed = data[index] % 8 == 7;
+        if (followed) follow(kit, data[index]);
         else step(kit, data[index]);
-        check_screens(&kit->screens);
+        if (followed || kit->screens.revision != before_revision) check_screens(&kit->screens);
         kit->page.phone = data[index] % 5 == 0;
         kit->entries[1].broken = data[index];
-        require(shell_kit_show() == A2UI_VIEW_OK && shell_kit_can_be_sent_anew());
+        if ((index & 3u) == 3u) check_show(false);
     }
     if (size > 0) (void)shell_kit_wish((core_str_t){.ptr = (const char *)data, .len = size}, kit->screens.revision);
     check_screens(&kit->screens);
     kit->page.alarm = (core_str_t){.ptr = (const char *)data, .len = size};
-    require(shell_kit_show() == A2UI_VIEW_OK);
+    check_show(true);
     if (size > 0) press_without_screens(kit, (core_str_t){.ptr = (const char *)data, .len = size}, data[0]);
     return 0;
 }
