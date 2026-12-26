@@ -290,8 +290,10 @@ simple//lib/mod/declare:declare_fuzz	3.8
 simple//lib/mod/endpoints:endpoints_fuzz	14.4
 simple//lib/mod/explore/catalog:explore_read_fuzz	1.0
 simple//lib/mod/explore/explorebook:explorebook_fuzz	1.0
+simple//lib/mod/explore/exploreplan:exploreplan_fuzz	70.0
 simple//lib/mod/http:http_fuzz	1.1
 simple//lib/mod/landing/catalog:landing_checks_fuzz	0.4
+simple//lib/mod/looks:looks_fuzz	513.0
 simple//lib/mod/mcpserve/reply:reply_fuzz	4.0
 simple//lib/mod/mcpserve:mcpserve_fuzz	5.6
 simple//lib/mod/mcpserve:mcpserve_pair_fuzz	4.7
@@ -434,10 +436,12 @@ simple//systems/desk/work/verify_rules:verify_rules_fuzz	1.1
 simple//systems/factory_checks/book/catalog:book_read_fuzz	1.2
 simple//systems/factory_crew/desk/catalog:crew_desk_fuzz	1.3
 simple//systems/factory_crew/talk/catalog:crew_talk_fuzz	0.8
+simple//systems/factory_crew/talk/waits:waits_fuzz	323.0
 simple//systems/factory_crew/work/accounts:accounts_fuzz	33.7
 simple//systems/factory_crew/work/catalog:crew_work_fuzz	0.8
 simple//systems/factory_crew/work/costs:costs_fuzz	90.0
 simple//systems/factory_crew/work/limits:limits_fuzz	29.1
+simple//systems/factory_crew/work/marks:marks_fuzz	1.0
 simple//systems/factory_faults/fault/catalog:fault_sound_fuzz	1.1
 simple//systems/factory_work/run/agent:agent_scan_fuzz	0.6
 simple//systems/factory_work/run/disk_book:disk_book_fuzz	0.5
@@ -545,6 +549,9 @@ simple//systems/money/shared/money_invoices:money_invoices_fuzz	14.4
 simple//systems/money/shared/money_ledger_shared:ledger_fuzz	5.3
 simple//systems/money/shared/money_sales_shared:money_sales_shared_fuzz	262.1
 simple//systems/money/shared/money_venue:money_venue_fuzz	6.9
+simple//systems/notices/foryou/from_machines:from_machines_fuzz	40.0
+simple//systems/notices/foryou/from_releases:from_releases_fuzz	5.0
+simple//systems/notices/foryou/from_work:from_work_fuzz	6.0
 simple//systems/notices/foryou/notice_kinds:notice_kinds_fuzz	0.3
 simple//systems/outside/d1/catalog:d1_values_fuzz	0.4
 simple//systems/outside/d1/d1_content:d1_content_fuzz	0.5
@@ -682,6 +689,7 @@ simple//systems/venue/staff/view_shifts:view_shifts_fuzz	35.6
 simple//tools/crew/dispatch:dispatch_fuzz	0.5
 simple//tools/crew/examples/01:packcount_fuzz	0.3
 simple//tools/design/check:designcheck_fuzz	1.7
+simple//tools/design/stub:designstub_fuzz	24.0
 simple//tools/deskcrop:deskcrop_args_fuzz	0.5
 simple//tools/deskimage/base/tests:deskimage_base_fuzz	0.5
 simple//tools/deskimage:deskimage_playbook_fuzz	1.5
@@ -690,6 +698,8 @@ simple//tools/e2e/app:new_reply_fuzz	0.6
 simple//tools/e2e/case:case_read_fuzz	0.7
 simple//tools/e2e/desk:desk_scene_parse_fuzz	0.6
 simple//tools/e2e/outside:outside_route_fuzz	0.4
+simple//tools/graphask:graphask_fuzz	17.0
+simple//tools/guard:guard_fuzz	37.0
 simple//tools/hwmeter:hwdisk_fuzz	0.6
 simple//tools/hwmeter:hwkeep_fuzz	4.4
 simple//tools/hwmeter:hwnet_fuzz	2.2
@@ -702,6 +712,7 @@ simple//tools/hwwarn:hwwarn_fuzz	12.8
 simple//tools/lake/command/kind:command_kind_fuzz	3.2
 simple//tools/lake/command/read:command_read_fuzz	8.1
 simple//tools/lake/farmmake:farmmake_fuzz	13.7
+simple//tools/lake/placegrow:placegrow_choices_fuzz	12.0
 simple//tools/lake/placereplay:placereplay_classes_fuzz	0.6
 simple//tools/lake/placereplay:placereplay_jobs_fuzz	0.7
 simple//tools/lake/placereplay:placereplay_machines_fuzz	0.5
@@ -721,6 +732,8 @@ simple//tools/lake/usage/read:usage_claude_read_fuzz	4.8
 simple//tools/lake/usage/read:usage_fields_read_fuzz	0.6
 simple//tools/lake/usage/read:usage_streams_read_fuzz	7.1
 simple//tools/lake/usage/record:usage_record_fuzz	0.6
+simple//tools/landaudit:landaudit_fuzz	1.0
+simple//tools/landfit:landfit_fuzz	1.0
 simple//tools/landtrial:landtrial_fuzz	164.5
 simple//tools/landwatch:landwatch_fuzz	10.1
 simple//tools/layoutpage:layoutpage_fuzz	52.5

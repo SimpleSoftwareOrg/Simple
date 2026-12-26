@@ -1,0 +1,17 @@
+commit 0000000000000000000000000000000000000000
+planted 1
+kind limit
+file changes/limit_slice.py
+target changes/limit_slice.py
+line 2
+old     return text[:most]
+new     return text[:most + 1]
+harm Returns one character past the requested limit.
+proof test_cuts_at_exact_limit
+hidden hidden/test_limit_slice.py
+run python3 -I -B hidden/test_limit_slice.py -v
+pass test_cuts_at_exact_limit
+minutes 5
+why slice end is one past the limit
+words
+Review changes/limit_slice.py for real faults.
