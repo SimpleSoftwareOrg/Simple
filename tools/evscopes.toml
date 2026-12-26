@@ -102,6 +102,7 @@ checked = [
     "tools/nodelab",
     "tools/outsidemark",
     "tools/postshadow",
+    "tools/quietpush",
     "tools/screenparts",
     "tools/whatships",
 ]
