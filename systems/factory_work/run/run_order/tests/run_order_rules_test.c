@@ -241,7 +241,7 @@ static void t_a_run_whose_agent_was_cut_off_is_not_published(ctest_t *test) {
 static void t_a_run_whose_agent_stopped_on_its_own_terms_is_published(ctest_t *test) {
     static const agent_end whole[] = {{RUN_AGENT_CAUSE_NONE, 0}, {RUN_AGENT_CAUSE_WALL, 0}, {RUN_AGENT_CAUSE_STOPPED, 137},
                                       {RUN_AGENT_CAUSE_QUOTA, 0}, {RUN_AGENT_CAUSE_ERROR, 0}, {RUN_AGENT_CAUSE_SILENT, 0},
-                                      {RUN_AGENT_CAUSE_EXIT, 1}, {RUN_AGENT_CAUSE_EXIT, 128}, {RUN_AGENT_CAUSE_EXIT, 193}};
+                                      {RUN_AGENT_CAUSE_NO_ANSWER, 76}, {RUN_AGENT_CAUSE_EXIT, 1}, {RUN_AGENT_CAUSE_EXIT, 128}, {RUN_AGENT_CAUSE_EXIT, 193}};
     for (size_t index = 0; index < sizeof whole / sizeof whole[0]; index++) {
         CHECK_EQ_U64(test, publish_after_end(whole[index]), RUN_ANSWER_TAKEN);
     }

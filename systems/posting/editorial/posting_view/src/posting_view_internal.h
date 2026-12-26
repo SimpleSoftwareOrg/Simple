@@ -11,23 +11,11 @@
 #include "lib/mod/io/catalog/io_catalog.h"
 #include "lib/rt/evcontract/evcontract.h"
 #include "lib/view/rows/rows.h"
-#include "systems/posting/editorial/drafting/drafting.h"
-#include "systems/posting/editorial/posting_alerts/posting_alerts.h"
 #include "systems/posting/editorial/posting_answer_lines/posting_answer_lines.h"
 #include "systems/posting/editorial/posting_facts/posting_facts.h"
-#include "systems/posting/editorial/posting_lines/posting_lines.h"
-#include "systems/posting/editorial/posting_order/posting_order.h"
 #include "systems/posting/editorial/posting_page/posting_page.h"
-#include "systems/posting/editorial/posting_setup/posting_setup.h"
 #include "systems/posting/editorial/posting_view/posting_view.h"
 #include "systems/posting/editorial/posting_view/posting_view_visit.h"
-#include "systems/posting/editorial/posts/posts.h"
-#include "systems/posting/editorial/schedule/schedule.h"
-#include "systems/posting/editorial/week_batch/week_batch.h"
-#include "systems/posting/editorial/publications/publications.h"
-#include "systems/posting/editorial/pub_marks/pub_marks.h"
-#include "systems/posting/editorial/pub_follow/pub_follow.h"
-#include "systems/posting/shared/posting_content/posting_content.h"
 
 enum { POSTING_VIEW_MORE_ROOM = 64 };
 
@@ -115,6 +103,7 @@ void posting_view_say_proposed(posting_view_buf *buf, const posting_view_ctx *ct
 posting_when_plan posting_view_proposal_of(const posting_view_ctx *ctx, const posts_entry *entry);
 bool posting_view_is_near(const posting_view_ctx *ctx, const posts_entry *entry);
 bool posting_view_can_approve_post(const posting_view_ctx *ctx, const posts_entry *entry);
+void posting_view_note_refused(const posting_view_ctx *ctx, const posts_entry *entry);
 void posting_view_fill_wait_entry(const posting_view_ctx *ctx, const posts_entry *entry, posting_page_wait_row *row);
 void posting_view_render_show_found(const posting_view_ctx *ctx, const posts_entry *entry, posting_view_buf *reply);
 typedef struct posting_view_show_cbs {

@@ -61,6 +61,13 @@ raw() {
   printf '%b' "$1" | timeout 5 openssl s_client -quiet -connect 127.0.0.1:443 -servername "${2:-$sign}" -CAfile "$dir/box/ca.crt" 2> /dev/null \
     | head -n 1 | cut -d' ' -f2 || true
 }
+counts() {
+  curl -s -m 20 -D - -o /dev/null --cacert "$dir/box/ca.crt" --connect-to ::127.0.0.1:443 "https://$sign/own-check" \
+    | tr -d '\r' | sed -n 's/^x-factory-signin: //p'
+}
+signed_in() {
+  check "$1" "$2 $3" "$(ask "$sign" /token -m 5 -d "$4") $(counts)"
+}
 sum_of() {
   printf '%s' "$1" | sha256sum | head -c 16 | tr a-f A-F
 }
@@ -221,13 +228,17 @@ check "nor can others read it" 700 "$(stat -c %a "$dir/private")"
 sum="$(sha256sum < "$dir/box/ca.crt")"
 stop "$out"
 cp -r "$here" "$work/copy"
-for text in "" "POST $sign /token/.*" "$sign /token" "POST $sign /token extra"; do
+for text in "" "agy POST $sign /token/.*" "agy $sign /token" "POST $sign /token" "other POST $sign /token" "agy POST $sign /token extra"; do
   cp "$here/allowed.txt" "$work/copy/allowed.txt"
   [ -n "$text" ] && echo "$text" >> "$work/copy/allowed.txt" || : > "$work/copy/allowed.txt"
   code=0
   "$work/copy/factory-out" --dir "$work/other" --haproxy "$tree" --make > "$work/said" 2>&1 || code=$?
   check "a list with \"$text\": no start" "2 1" "$code $(grep -c 'allowed.txt is missing, empty or has a wrong line' "$work/said")"
 done
+grep -v '^claude ' "$here/allowed.txt" > "$work/copy/allowed.txt"
+code=0
+"$work/copy/factory-out" --dir "$work/other" --haproxy "$tree" --program claude --make > "$work/said" 2>&1 || code=$?
+check "a program without a line: no start" "2 1" "$code $(grep -c 'allowed.txt has no line for claude' "$work/said")"
 check "no way out: a clear end" 000 "$(ask "$sign" /token -d a=b)"
 way_out --requests 3
 check "a second start leaves the inner HAProxy alive" 0 "$(kill -0 "$bridge" 2> /dev/null; echo $?)"
@@ -240,6 +251,7 @@ for _ in 1 2 3 4 5; do codes+="$(ask "$sign" /token -d a=b) "; done
 check "the limit of requests: our questions did not count" "200 200 200 429 429 " "$codes"
 check "at a full count our question is told so" 429 "$(ask "$sign" /own-check)"
 check "again: asking does not change it" 429 "$(ask "$sign" /own-check)"
+check "at a full count the sign-ins are still told" "3 0 0" "$(counts)"
 check "a request that only looks like it is not told: another name" 403 "$(ask "$model" /own-check)"
 check "another method" 403 "$(ask "$sign" /own-check -d a=b)"
 check "our greeting, another host" 403 "$(ask "$sign" /own-check -H "Host: $model")"
@@ -253,10 +265,32 @@ codes+="$(ask "$model" /own-check) $(ask "$sign" /token -d a=b) $(ask "$sign" /o
 check "a request that only looks like it counts as any other" "200 200 403 429 429" "$codes"
 stop "$out"
 way_out
+check "a new way out has counted no sign-in" "0 0 0" "$(counts)"
+signed_in "a sign-in that is answered" 200 "1 0 0" answer=200
+signed_in "a 502 is no answer" 502 "2 1 0" answer=502
+signed_in "nor is a 503" 503 "3 2 0" answer=503
+signed_in "nor a 504" 504 "4 3 0" answer=504
+signed_in "a 400 is a refusal, and ends the wait of those before" 400 "5 0 1" answer=400
+signed_in "so is a 401" 401 "6 0 2" answer=401
+signed_in "and a 403" 403 "7 0 3" answer=403
+signed_in "a 500 is an answer, not a refusal" 500 "8 0 3" answer=500
+signed_in "a server that stays silent gives no answer" 000 "9 1 3" silent
+check "another path is no sign-in" "200 9 1 3" "$(ask "$model" /v1internal:loadCodeAssist -d answer=502) $(counts)"
+check "nor is a sign-in that we refuse" "411 9 1 3" "$(ask "$sign" /token -H 'Transfer-Encoding: chunked' -d a=b) $(counts)"
+stop "$out"
+way_out
+crowd=()
+for _ in $(seq 200); do crowd+=(-o /dev/null "https://$sign/token"); done
+curl -s -m 60 -Z --parallel-max 200 --parallel-immediate --cacert "$dir/box/ca.crt" --connect-to ::127.0.0.1:443 -d answer=200 \
+  -w '%{http_code}\n' "${crowd[@]}" > "$work/crowd"
+check "200 sign-ins at once come through" 200 "$(grep -c '^200$' "$work/crowd")"
+check "and not one is lost from the counts" "200 0 0" "$(counts)"
 stop "$out"
 stop "$far"
 way_out
-check "the real server is away" 503 "$(ask "$sign" /token -d a=b)"
+signed_in "the real server is away" 503 "1 1 0" a=b
+stop "$out"
+way_out
 settled
 own="$(grep -c '^[0-9]* refused 403 own-check ' "$log" || true)"
 check "what we ask before a start is refused" 403 "$(ask "$sign" /own-check)"
@@ -272,6 +306,31 @@ for _ in $(seq 250); do questions+=("https://$sign/own-check"); done
 curl -s -m 60 --cacert "$dir/box/ca.crt" --connect-to ::127.0.0.1:443 -o /dev/null "${questions[@]}"
 settled
 check "our question is logged 200 times an hour, not without end" 200 "$(($(grep -c '^[0-9]* refused 403 own-check ' "$log") - own))"
+stop "$out"
+vendor=api.anthropic.com
+real_certificate "DNS:$vendor"
+far_side
+way_out --program claude
+check "the names inside are those of this program" "$vendor" "$(sed -n 's/^127.0.0.1 //p' "$dir/box/hosts" | grep -v '^localhost$')"
+check "Claude Code's request comes through" 200 "$(ask "$vendor" '/v1/messages?beta=true' -d a=b)"
+check "to its vendor" "$vendor" "$(jq -r .name "$work/arrived" | tail -n 1)"
+for path in / /v1/files /v1/messages/batches /v1/messages/count_tokens /v1/sessions /api/oauth/usage /api/hello; do
+  refused "the vendor's $path" 403 "$(ask "$vendor" "$path" -d a=b)"
+done
+refused "a listed path with another method" 403 "$(ask "$vendor" /v1/messages)"
+refused "another host behind its greeting" 403 "$(ask "$vendor" /v1/messages -d a=b -H "Host: $sign")"
+refused "a name of the other program" 000 "$(ask "$sign" /token -d a=b)"
+refused "a name of nobody" 000 "$(ask "$other" / -d a=b)"
+check "our question goes to this name" 403 "$(ask "$vendor" /own-check)"
+settled_at() { ask "$vendor" /settled > /dev/null; wait_for grep -q "^[0-9]* refused 403 not listed $(sum_of "GET $vendor /settled") " "$log"; }
+own="$(grep -c '^[0-9]* refused 403 own-check ' "$log" || true)"
+ask "$vendor" /own-check > /dev/null
+settled_at
+check "and the log calls it our own there too" $((own + 1)) "$(grep -c '^[0-9]* refused 403 own-check ' "$log" || true)"
+stop "$out"
+stop "$far"
+real_certificate "DNS:*.googleapis.com"
+way_out
 kill -KILL "$out"
 wait "$out" 2> /dev/null || true
 check "killed hard, it leaves its socket behind" 0 "$(test -S "$dir/box/out.sock"; echo $?)"

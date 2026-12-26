@@ -1,13 +1,13 @@
 #!/usr/bin/env bash
 set -euo pipefail
 export PATH=/usr/bin:/bin LC_ALL=C
-usage="usage: factory-out --dir DIR --haproxy TREE [--requests PER_HOUR] [--to ADDRESS:PORT --roots FILE] [--make]"
+usage="usage: factory-out --dir DIR --haproxy TREE [--program agy|claude] [--requests PER_HOUR] [--to ADDRESS:PORT --roots FILE] [--make]"
 here="$(dirname "$(readlink -f "${BASH_SOURCE[0]}")")"
 allowed="$here/allowed.txt"
 inside=/run/factory/out
 most_log=33554432
 look=10
-dir="" tree="" requests=1000 to="" roots=/etc/ssl/certs/ca-certificates.crt make=0
+dir="" tree="" program=agy requests=1000 to="" roots=/etc/ssl/certs/ca-certificates.crt make=0
 die() {
   echo "factory-out: $*" >&2
   exit 2
@@ -23,6 +23,7 @@ words() {
     case "$1" in
       --dir) dir="$2" ;;
       --haproxy) tree="$2" ;;
+      --program) program="$2" ;;
       --requests) requests="$2" ;;
       --to) to="$2" ;;
       --roots) roots="$2" ;;
@@ -31,15 +32,20 @@ words() {
     shift 2
   done
   [[ "$dir" =~ ^/[A-Za-z0-9._/-]+$ && "$tree" =~ ^/[A-Za-z0-9._/-]+$ && "$roots" =~ ^/[A-Za-z0-9._/-]+$ ]] || die "$usage"
+  [[ "$program" =~ ^[a-z]{1,16}$ ]] || die "$usage"
   [[ "$requests" =~ ^[1-9][0-9]{0,6}$ ]] || die "--requests takes a number"
   [[ -z "$to" || "$to" =~ ^[0-9.]+:[0-9]+$ ]] || die "--to takes ADDRESS:PORT"
   [ -x "$tree/usr/sbin/haproxy" ] && [ -r "$tree/lib/ld-linux-x86-64.so.2" ] || die "no HAProxy with its libraries in $tree"
 }
 listed() {
-  [ -s "$allowed" ] && ! grep -qvE '^(GET|POST) [a-z0-9-]+(\.[a-z0-9-]+)+ /[A-Za-z0-9/:._-]+$' "$allowed" || die "allowed.txt is missing, empty or has a wrong line"
+  [ -s "$allowed" ] && ! grep -qvE '^(agy|claude) (GET|POST) [a-z0-9-]+(\.[a-z0-9-]+)+ /[A-Za-z0-9/:._-]+$' "$allowed" || die "allowed.txt is missing, empty or has a wrong line"
+  [ -n "$(rows)" ] || die "allowed.txt has no line for $program"
+}
+rows() {
+  awk -v program="$program" '$1 == program {print $2, $3, $4}' "$allowed"
 }
 names() {
-  awk '{print $2}' "$allowed" | sort -u
+  rows | awk '{print $2}' | sort -u
 }
 certificate() {
   local work list
@@ -59,18 +65,22 @@ certificate() {
   rm -rf "$work"
 }
 lists() {
-  awk '{gsub(/\./, "\\.", $2); gsub(/\./, "\\.", $3); print "^" $1 " " $2 " " $3 "$"}' "$allowed" > "$dir/private/paths.lst"
+  rows | awk '{gsub(/\./, "\\.", $2); gsub(/\./, "\\.", $3); print "^" $1 " " $2 " " $3 "$"}' > "$dir/private/paths.lst"
   names | awk '{print $1, "to_" $1}' > "$dir/private/names.map"
   { echo "127.0.0.1 localhost"; names | sed 's/^/127.0.0.1 /'; } > "$dir/box/hosts"
   chmod 644 "$dir/box/hosts"
 }
 outside() {
-  local name
+  local name own token="POST oauth2.googleapis.com /token" told='hdr x-factory-signin "%[var(proc.asked)] %[var(proc.waiting)] %[var(proc.refused)]"'
+  own="$(rows | awk 'NR == 1 {print $2}')"
   cat << C
 global
   maxconn 200
   nbthread 1
   hard-stop-after 10s
+  set-var proc.asked int(0)
+  set-var proc.waiting int(0)
+  set-var proc.refused int(0)
 defaults
   mode http
   timeout connect 10s
@@ -92,15 +102,16 @@ frontend names
   http-request set-var(txn.verdict) str(refused)
   http-request set-var-fmt(txn.want) "%[method] %[var(txn.name)] %[path]"
   http-request set-var-fmt(txn.line) "not listed %[var(txn.want),sha2(256),hex,bytes(0,16)]"
-  acl own var(txn.want) -m str "GET oauth2.googleapis.com /own-check"
-  acl own_greeting ssl_fc_sni,lower -m str oauth2.googleapis.com
+  acl own var(txn.want) -m str "GET $own /own-check"
+  acl own_greeting ssl_fc_sni,lower -m str $own
   http-request track-sc1 int(1) table asked unless own own_greeting
   http-request track-sc2 int(1) table owns if own own_greeting
   http-request set-log-level silent if { sc1_http_req_rate gt $((requests + 200)) }
   http-request set-log-level silent if { sc2_http_req_rate gt 200 }
   http-request deny deny_status 403 unless { ssl_fc_sni,lower,strcmp(txn.name) eq 0 }
   http-request set-var(txn.line) str(own-check) if own
-  http-request deny deny_status 429 if own { int(1),table_http_req_rate(asked) ge $requests }
+  http-request return status 429 $told if own { int(1),table_http_req_rate(asked) ge $requests }
+  http-request return status 403 $told if own
   http-request deny deny_status 403 unless { var(txn.want) -m reg -f $dir/private/paths.lst }
   http-request set-var(txn.line) var(txn.want)
   http-request deny deny_status 400 if { req.hdr(upgrade) -m found }
@@ -109,6 +120,12 @@ frontend names
   http-request deny deny_status 413 if { req.hdr(content-length),add(0) gt 16777216 }
   http-request deny deny_status 429 if { sc1_http_req_rate gt $requests }
   http-request set-var(txn.verdict) str(passed)
+  acl signin var(txn.line) -m str "$token"
+  acl passed var(txn.verdict) -m str passed
+  http-request set-var(proc.asked) var(proc.asked),add(1) if signin
+  http-request set-var(proc.waiting) var(proc.waiting),add(1) if signin
+  http-after-response set-var(proc.waiting) int(0) if passed signin !{ status 502:504 }
+  http-after-response set-var(proc.refused) var(proc.refused),add(1) if passed signin { status 400 401 403 }
   http-request set-log-level info
   use_backend %[var(txn.name),map($dir/private/names.map)]
   http-response deny deny_status 502 if { status 101 }

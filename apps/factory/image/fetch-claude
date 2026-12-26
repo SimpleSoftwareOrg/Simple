@@ -1,0 +1,16 @@
+#!/usr/bin/env bash
+set -euo pipefail
+folder="${1:?usage: fetch-claude FOLDER}"
+here="$(cd "$(dirname "${BASH_SOURCE[0]}")" && pwd)"
+pinned() { sed -n "s/^ENV $1=//p" "$here/Dockerfile"; }
+version="$(pinned FACTORY_CLAUDE_VERSION)"
+sum="$(pinned FACTORY_CLAUDE_SHA256)"
+right() { [ -f "$1" ] && echo "$sum  $1" | sha256sum --check --status; }
+mkdir -p "$folder"
+if ! right "$folder/claude"; then
+  curl -q -fsS --proto '=https' --retry 3 --max-time 900 -o "$folder/claude.part" \
+    "https://downloads.claude.ai/claude-code-releases/$version/linux-x64/claude"
+  right "$folder/claude.part" || { rm -f "$folder/claude.part"; echo "fetch-claude: the sum of $version is not the pinned one" >&2; exit 1; }
+  mv "$folder/claude.part" "$folder/claude"
+fi
+echo "$folder/claude"

@@ -186,7 +186,7 @@ decide_runs() {
     problems+=("two runs at once need to know the memory of this machine, and free does not say it: take out FACTORY_RUNS_AT_ONCE")
   elif [ "$total" -lt 32768 ]; then
     problems+=("two runs at once want a machine with 32 GB, and this one has $((total / 1024)): take out FACTORY_RUNS_AT_ONCE")
-  elif [ "$available" -lt 20480 ]; then
+  elif [ "$available" -lt 22528 ]; then
     say "only $((available / 1024)) GB of memory available: starting with one run at a time, not two"
     given[FACTORY_RUNS_AT_ONCE]=1
   fi

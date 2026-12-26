@@ -1,0 +1,6 @@
+Bash: echo [login]
+not done: [login] [login]
+limit allowed: seven_day 29 %
+agent: Said "error":"authentication_failed".
+done: 2 turns, 432 tokens in, 7 out
+made-up trouble with [login] and [login]

@@ -11,6 +11,7 @@ static bool waits_in_line(const posting_view_ctx *ctx, const posting_alert_recor
 
 static void rank_alerts(const posting_view_ctx *ctx) {
     const posting_view_facts *facts = &ctx->facts;
+    memset(facts->order->post_refused, 0, sizeof facts->order->post_refused);
     for (uint32_t slot = 0; slot < POSTING_ALERTS_CAP; slot++) {
         const posting_alert_record *record = &facts->alerts->records[slot];
         const posts_entry *entry = posting_alerts_has_post(record) ? posts_find(facts->posts, record->post_id) : NULL;
@@ -111,6 +112,7 @@ static void format_alert_row(posting_view_buf *buf, const posting_view_ctx *ctx,
     posting_view_put_alert_planned(buf, ctx, record);
     if (record->kind == POSTING_ALERT_DRAFT_WAIT) put_draft_time(buf, ctx, record);
     posting_alerts_put_times(buf, record);
+    if (posting_alerts_has_post(record)) posting_view_note_refused(ctx, posts_find(ctx->facts.posts, record->post_id));
     posting_view_put_alert_action(buf, &ctx->facts, record);
     format_alert_address(buf, ctx, record);
     format_alert_names(buf, ctx, record);
