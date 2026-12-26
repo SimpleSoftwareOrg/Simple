@@ -87,14 +87,19 @@ core_str_t posting_sheets_or_ask(core_str_t told, const posting_columns_item *it
     return core_str_from_cstr("Ask Claude what to do with this post.");
 }
 
+static char capital_of(char sign) {
+    static const char capitals[] = "ABCDEFGHIJKLMNOPQRSTUVWXYZ";
+    return capitals[(size_t)((unsigned char)sign - (unsigned char)'a')];
+}
+
 void posting_sheets_put_sentence(rows *builder, uint8_t key, core_str_t text) {
     char room[TOLD_SENTENCE_BYTES];
     if (text.ptr == NULL || text.len == 0u) return;
-    if (text.ptr[0] < 'a' || text.ptr[0] > 'z' || text.len > sizeof room) {
+    if (!is_between(text.ptr[0], 'a', 'z') || text.len > sizeof room) {
         rows_text(builder, key, text);
         return;
     }
     memcpy(room, text.ptr, text.len);
-    room[0] = (char)(text.ptr[0] - 'a' + 'A');
+    room[0] = capital_of(text.ptr[0]);
     rows_text(builder, key, (core_str_t){room, text.len});
 }
