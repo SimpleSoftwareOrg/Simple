@@ -121,6 +121,8 @@ typedef struct posting_page_show_input {
     posting_page_wait_row base;
     const posting_page_ticket *tickets;
     const posting_page_show_place *places;
+    const char *list_action;
+    const char *list_todo;
     uint32_t revision;
     uint32_t ticket_count;
     uint32_t place_count;

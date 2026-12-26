@@ -175,6 +175,7 @@ uint8_t posting_columns_state_of_group(uint8_t group);
 const char *posting_columns_state_word(uint8_t state);
 const char *posting_columns_state_short(uint8_t state);
 const char *posting_columns_state_long(uint8_t state);
+const char *posting_columns_state_waiting(uint8_t state);
 uint8_t posting_columns_state_tone(uint8_t state);
 const char *posting_columns_channel_state_word(uint8_t state);
 

@@ -6,7 +6,7 @@ on `posting_facts`; callers pass plain structures (`posting_columns_item`, `post
 `posting_columns_show`, `posting_columns_picture`, `posting_columns_place`).
 
 Shapes: `POSTING_COLUMNS_SHAPE_WAITING` (2), `POSTING_COLUMNS_SHAPE_SHOW` (3), `POSTING_COLUMNS_SHAPE_PICTURE` (4),
-`POSTING_COLUMNS_SHAPE_PLACE` (5), `POSTING_COLUMNS_SHAPE_NOTE` (6). Keys start at 1 in each shape; keys 1..19 are shared by `WAITING` and `SHOW`.
+`POSTING_COLUMNS_SHAPE_PLACE` (5), `POSTING_COLUMNS_SHAPE_NOTE` (6). Keys start at 1 in each shape; keys 1..18 are shared by `WAITING` and `SHOW`. A post gets a yes (`can_approve` 1) only when the real `approve` accepts it and every action advised in `step`, the list, `refused:`, or `online:` is `approve` (or `edit` when the writer marked `"approve this new text"`). Only `posting.show` decides and carries `can_approve`. `posting.waiting` only says what waits, using `"Needs a look"` instead of `"Waits for a yes"` (via `posting_columns_state_waiting`).
 
 ## States (`posting_columns_states`)
 
@@ -45,16 +45,16 @@ for any other value (both `channel_state` and `channel_state_words` omitted). `c
 
 ## Columns
 
-Shared (`WAITING` 1..19, `SHOW` 1..19): `id` (Number, identity, 3), `open` (Open, link, 1), `post` (Post, identity,
+Shared (`WAITING` 1..18, `SHOW` 1..18): `id` (Number, identity, 3), `open` (Open, link, 1), `post` (Post, identity,
 3), `pub` (Publication, identity, 3), `title` (Event, words, 1), `night` (Night, day, 1), `channel` (Channel, words,
 1), `state` (State, state, 1), `state_words` (State, words, 1, `words_of` = `state`), `leaves` (Goes out, moment, 1), `leaves_words` (When,
 words, 2), `needs` (What is missing, words, 1), `step` (Next step, words, 1), `step_kind` (Kind of step, number, 3),
 `picture` (Picture, picture, 1), `picture_state` (State of the picture, number, 3), `lang` (Language, words, 2),
-`test` (Test, switch, 1), `can_approve` (May be approved, switch, 3). All class `open`.
+`test` (Test, switch, 1). All class `open`.
 
 `WAITING` extra: `beginning` (Text, words, 1, key 20).
 
-`SHOW` extra (keys 20..37): `event` (Event number, identity, 3), `revision` (Version, number, 3), `goes_to` (Goes to,
+`SHOW` extra (keys 19..37): `can_approve` (May be approved, switch, 3), `event` (Event number, identity, 3), `revision` (Version, number, 3), `goes_to` (Goes to,
 words, 1), `day` (Day, day, 2), `starts` (Begins, moment, 2), `ends` (Ends, moment, 2), `prices` (Prices, words, 2),
 `button` (Button, words, 2), `deed` (Deed, number, 3), `deed_words` (What happens, words, 1), `written` (Written by,
 words, 2), `text` (Whole text, words, 1), `hash` (Text number, identity, 3), `state_says` (In words, words, 1),

@@ -54,6 +54,11 @@ const char *posting_facts_unclear_words(const posting_view_facts *facts, const u
     return missed_words_unclear(pub != NULL && is_looked_for(pub));
 }
 
+bool posting_facts_settle_shows(const posting_view_facts *facts, const uint8_t pub_id[EDITORIAL_ID_BYTES]) {
+    const publications_record *pub = pub_id == NULL ? NULL : publications_by_id(facts->pubs, pub_id);
+    return pub != NULL && pub_follow_is_unclear(facts->follow, pub) && is_looked_for(pub);
+}
+
 bool posting_facts_put_settle_first(posting_view_buf *buf, const posting_view_facts *facts, const posting_alert_record *record,
                                     const uint8_t pub_id[EDITORIAL_ID_BYTES]) {
     const publications_record *pub = pub_id == NULL ? NULL : publications_by_id(facts->pubs, pub_id);

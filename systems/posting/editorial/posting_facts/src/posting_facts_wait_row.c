@@ -50,6 +50,27 @@ lost_words_step posting_facts_wait_step(const posting_view_facts *facts, const p
     return step;
 }
 
+static lost_words_step posting_facts_group_step(const posting_view_facts *facts, const posts_entry *entry, uint8_t group) {
+    if (group == POSTING_VIEW_GROUP_NOWHERE) {
+        return entry->state == EDITORIAL_POST_STALE_STATE ? posting_facts_wait_step(facts, entry) : (lost_words_step){.action = "route_ids_set"};
+    }
+    if (group == POSTING_VIEW_GROUP_HELD_BACK) return posting_facts_held_step(facts, entry);
+    if (group == POSTING_VIEW_GROUP_QUIET) return posting_facts_quiet_step();
+    if (group == POSTING_VIEW_GROUP_MISSED) return posting_facts_missed_step(facts, entry);
+    if (group == POSTING_VIEW_GROUP_HELD) return (lost_words_step){.action = "none"};
+    return posting_facts_wait_step(facts, entry);
+}
+
+lost_words_step posting_facts_list_step(const posting_view_facts *facts, const posts_entry *entry) {
+    size_t slot = entry == NULL || facts->posts == NULL ? POSTS_CAP : (size_t)(entry - facts->posts->entries);
+    uint8_t group = slot < POSTS_CAP && facts->order != NULL ? facts->order->post_waits[slot] : POSTING_VIEW_GROUP_NONE;
+    if (group == POSTING_VIEW_GROUP_NONE) return (lost_words_step){0};
+    if (group == POSTING_VIEW_GROUP_BEGUN || posting_rows_too_late(facts, entry)) {
+        return (lost_words_step){.action = "none", .todo = posting_lines_too_late_todo()};
+    }
+    return posting_facts_group_step(facts, entry, group);
+}
+
 static bool put_what_it_waits_for(posting_view_buf *buf, const posting_view_facts *facts, const posts_entry *entry) {
     const lost_words_step kept = posting_facts_kept_step(facts, entry);
     if (kept.action == NULL) return false;

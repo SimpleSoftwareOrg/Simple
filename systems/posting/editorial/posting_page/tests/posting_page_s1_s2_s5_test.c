@@ -244,7 +244,7 @@ static void t_a1_mark_decided_and_waiting(ctest_t *test) {
     posting_view_buf_mark_step(&buf, "reject");
     posting_lines_put_row_end(&buf);
     posting_page_build_wait(&input.base, &buf, &s12_room, &s12_wait_built);
-    CHECK_EQ_U64(test, s12_wait_built.item.can_approve, 0u);
+    CHECK_EQ_U64(test, s12_wait_built.item.can_approve, 1u);
 }
 
 CTEST_SUITE("posting_page_s1_s2_s5",

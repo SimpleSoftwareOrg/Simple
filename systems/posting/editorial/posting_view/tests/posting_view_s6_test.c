@@ -250,7 +250,7 @@ static void t_s6_long_text_and_kept_through_pageblocks(ctest_t *test) {
     CHECK_EQ_U64(test, turn, PAGEBLOCKS_DONE);
     s6_check_row_text_len(test, 8192u);
     s6_check_kept_len(test, 8000u);
-    CHECK_EQ_U64(test, s6_tail_bytes, 17339u);
+    CHECK_EQ_U64(test, s6_tail_bytes, 17430u);
     CHECK_EQ_U64(test, s6_slot_state, SCREENFRAME_FAILED);
     CHECK_EQ_U64(test, s6_words_cut, 0u);
     CHECK(test, strstr(s6_lines, "\"can_approve\":\"1\"") == NULL);

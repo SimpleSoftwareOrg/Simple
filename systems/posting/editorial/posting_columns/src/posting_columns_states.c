@@ -126,6 +126,13 @@ const char *posting_columns_state_long(uint8_t state) {
     return posting_columns_state_longs[state - 1u];
 }
 
+const char *posting_columns_state_waiting(uint8_t state) {
+    if (state == POSTING_COLUMNS_STATE_NEEDS_YES) {
+        return "Needs a look";
+    }
+    return posting_columns_state_long(state);
+}
+
 uint8_t posting_columns_state_tone(uint8_t state) {
     if (state == POSTING_COLUMNS_STATE_NONE || state > POSTING_COLUMNS_STATE_COUNT) {
         return 0u;

@@ -33,6 +33,7 @@ enum { POSTING_VIEW_MORE_ROOM = 64 };
 
 typedef struct posting_view_show_scratch {
     posting_page_show_work work;
+    posting_page_show_input show_input;
     char show_prices[POSTING_PAGE_PRICES_MAX];
 } posting_view_show_scratch;
 
@@ -46,6 +47,7 @@ typedef struct posting_view_ctx {
     posting_view_facts facts;
     posting_view_scratch *scratch;
     posting_page_show_work *show_work;
+    posting_page_show_input *show_input;
     char *show_prices;
     ev_out *out;
     int64_t now_us;

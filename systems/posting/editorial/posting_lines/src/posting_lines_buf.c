@@ -130,12 +130,38 @@ void posting_view_buf_part_end(posting_view_buf *buf) {
     parts->spans[open].end = pos >= parts->spans[open].start ? pos : parts->spans[open].start;
 }
 
-static void posting_lines_reset_step(posting_parts *parts) {
-    if (parts->against_yes == POSTING_STEP_FOR_YES) {
-        parts->against_yes = POSTING_STEP_UNDECIDED;
-    } else {
-        parts->against_yes = POSTING_STEP_AGAINST_YES;
+static void posting_lines_clear_flag(uint8_t *flags, uint8_t bit) {
+    if ((*flags & bit) != 0u) {
+        *flags -= bit;
     }
+}
+
+static void posting_lines_close_do_if_open(posting_parts *parts, posting_part next_part) {
+    if (next_part == POSTING_PART_DO) {
+        if ((parts->flags & POSTING_PARTS_FLAG_DO_UNMARKED) != 0u) {
+            parts->against_yes = POSTING_STEP_AGAINST_YES;
+        } else if (parts->against_yes == POSTING_STEP_FOR_YES) {
+            parts->against_yes = POSTING_STEP_UNDECIDED;
+        }
+        parts->flags |= POSTING_PARTS_FLAG_DO_UNMARKED;
+        return;
+    }
+    if ((parts->flags & POSTING_PARTS_FLAG_DO_UNMARKED) != 0u) {
+        parts->against_yes = POSTING_STEP_AGAINST_YES;
+        posting_lines_clear_flag(&parts->flags, POSTING_PARTS_FLAG_DO_UNMARKED);
+    }
+}
+
+static void posting_lines_note_action_part(posting_parts *parts, posting_part part) {
+    if (part != POSTING_PART_ACTION) {
+        return;
+    }
+    if ((parts->flags & POSTING_PARTS_FLAG_ACTION_SEEN) != 0u &&
+        (parts->flags & POSTING_PARTS_FLAG_ACTION_MARKED) == 0u) {
+        parts->flags |= POSTING_PARTS_FLAG_ACTION_UNMARKED;
+    }
+    parts->flags |= POSTING_PARTS_FLAG_ACTION_SEEN;
+    posting_lines_clear_flag(&parts->flags, POSTING_PARTS_FLAG_ACTION_MARKED);
 }
 
 void posting_view_buf_part(posting_view_buf *buf, posting_part part, const char *label) {
@@ -144,9 +170,10 @@ void posting_view_buf_part(posting_view_buf *buf, posting_part part, const char 
     posting_view_buf_part_end(buf);
     posting_view_buf_cstr(buf, label);
     if (buf->parts == NULL || buf->overflow || !posting_lines_part_valid(part)) return;
+    posting_lines_close_do_if_open(buf->parts, part);
+    posting_lines_note_action_part(buf->parts, part);
     if (posting_lines_part_seen(buf->parts, part)) {
         if (part != POSTING_PART_OTHER) buf->parts->twice |= 1u << (uint32_t)part;
-        if (part == POSTING_PART_DO) posting_lines_reset_step(buf->parts);
         return;
     }
     if (!posting_view_narrow_u32(buf->used, &pos)) return;
@@ -185,9 +212,46 @@ static bool posting_lines_has_do(const posting_view_buf *buf) {
     return span.end > span.start;
 }
 
+static void posting_lines_mark_do(posting_parts *parts, const char *action) {
+    posting_action_verdict verdict = posting_lines_action_verdict_cstr(action);
+    posting_lines_clear_flag(&parts->flags, POSTING_PARTS_FLAG_DO_UNMARKED);
+    if ((parts->flags & POSTING_PARTS_FLAG_ACTION_SEEN) != 0u) {
+        parts->flags |= POSTING_PARTS_FLAG_ACTION_MARKED;
+    }
+    if (verdict == POSTING_ACTION_UNKNOWN) {
+        parts->flags |= POSTING_PARTS_FLAG_UNKNOWN_ACTION;
+    }
+    if (parts->against_yes == POSTING_STEP_AGAINST_YES) {
+        return;
+    }
+    parts->against_yes = verdict == POSTING_ACTION_YES ? POSTING_STEP_FOR_YES : POSTING_STEP_AGAINST_YES;
+}
+
+static void posting_lines_mark_without_do(posting_view_buf *buf, const char *action) {
+    posting_parts *parts = buf->parts;
+    posting_action_verdict verdict = posting_lines_action_verdict_cstr(action);
+    bool action_open = (parts->flags & POSTING_PARTS_FLAG_ACTION_SEEN) != 0u &&
+                       (parts->flags & POSTING_PARTS_FLAG_ACTION_MARKED) == 0u;
+    if (action_open) {
+        posting_view_buf_mark_action(buf, action);
+        return;
+    }
+    if (!posting_lines_has_do(buf) || verdict == POSTING_ACTION_YES) {
+        return;
+    }
+    if (verdict == POSTING_ACTION_UNKNOWN) {
+        parts->flags |= POSTING_PARTS_FLAG_UNKNOWN_ACTION;
+    }
+    parts->against_yes = POSTING_STEP_AGAINST_YES;
+}
+
 void posting_view_buf_mark_step(posting_view_buf *buf, const char *action) {
-    bool is_approve = action != NULL && strcmp(action, "approve") == 0;
-    if (buf == NULL || buf->parts == NULL || !posting_lines_has_do(buf)) return;
-    if (buf->parts->against_yes == POSTING_STEP_AGAINST_YES) return;
-    buf->parts->against_yes = is_approve ? POSTING_STEP_FOR_YES : POSTING_STEP_AGAINST_YES;
+    if (buf == NULL || buf->parts == NULL) {
+        return;
+    }
+    if ((buf->parts->flags & POSTING_PARTS_FLAG_DO_UNMARKED) != 0u) {
+        posting_lines_mark_do(buf->parts, action);
+        return;
+    }
+    posting_lines_mark_without_do(buf, action);
 }
