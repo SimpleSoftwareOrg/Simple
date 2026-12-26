@@ -36,6 +36,23 @@ static void t_groups_name_a_site_and_nothing_when_empty(ctest_t *test) {
     groups_expect(test, &group, POSTING_ALERT_ARG_SITE, "things count=0 oldest_age_s=0 action=none\n");
 }
 
+static void t_groups_say_what_to_do_first(ctest_t *test) {
+    static const char *const labels[] = {"pictures_missing", "drafts", "edited_texts_kept", "stale", "held_batches", "publications_wait", "unknown",
+                                         "manual_packs", "posts_stopped", "channels_disabled", "no_destination", "held_back", "quiet_days",
+                                         "changes_paused", "no_time", "posts_missed", "plans_lost", "posts_failed", "event_begun"};
+    static const char *const actions[] = {"show", "approve", "show", "show", "approve", "by reason", "resolve", "manual_posted", "switch_set", "channel_set",
+                                          "route_ids_set", "show", "withdraw", "none", "schedule", "schedule", "show", "show", "show"};
+    uint32_t kinds = 0u;
+    for (uint32_t index = 0; index < POSTING_VIEW_GROUPS - 1u; index++) {
+        const posting_group_line *line = &posting_groups_waiting[index].line;
+        CHECK_EQ_STR(test, line->label, labels[index]);
+        CHECK_EQ_STR(test, line->action == NULL ? "by reason" : line->action, actions[index]);
+        kinds |= 1u << posting_groups_waiting[index].kind;
+    }
+    CHECK_EQ_U64(test, kinds, (1u << POSTING_VIEW_GROUPS) - 2u);
+}
+
 CTEST_SUITE("posting_groups",
+            {"say_what_to_do_first", t_groups_say_what_to_do_first},
             {"name_the_oldest_item", t_groups_name_the_oldest_item},
             {"name_a_site_and_nothing_when_empty", t_groups_name_a_site_and_nothing_when_empty})

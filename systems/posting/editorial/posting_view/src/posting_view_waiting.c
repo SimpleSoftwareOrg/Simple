@@ -259,18 +259,66 @@ static void gather_wait_row(const void *raw, const posting_order_key *item,
     gather_wait_refuse(ctx, item, entry, row);
 }
 
-static void render_waiting_page(const posting_view_ctx *ctx, size_t total) {
+static void visit_waiting_page(const posting_view_ctx *ctx, posting_page_wait_source *source,
+                               posting_view_waiting_fn visit, const void *user) {
     posting_page_room room = {
         .row_text = ctx->scratch->wait_text, .row_text_cap = sizeof ctx->scratch->wait_text,
         .channel = ctx->scratch->wait_channel, .channel_cap = sizeof ctx->scratch->wait_channel,
         .beginning = ctx->scratch->wait_beginning, .beginning_cap = sizeof ctx->scratch->wait_beginning,
         .moment = ctx->scratch->wait_moment, .moment_cap = sizeof ctx->scratch->wait_moment,
         .lang = ctx->scratch->wait_lang, .picture = &ctx->scratch->wait_picture, .parts = &ctx->scratch->wait_parts};
-    posting_page_wait_source src = {.ctx = ctx, .chosen = ctx->scratch->wait_chosen, .room = &room,
-                                    .gather = gather_wait_row, .offset = ctx->answer->revision, .total = total};
-    rows_reply reply = {.fill_data = posting_page_fill_wait, .subject = &src, .table = &posting_columns_waiting_table};
-    src.chosen_count = choose_waiting(&ctx->facts, src.offset, ctx->scratch->wait_chosen);
-    posting_view_send_reply(ctx, &reply);
+    source->ctx = ctx;
+    source->room = &room;
+    source->gather = gather_wait_row;
+    visit(source, user);
+}
+
+static void send_waiting_page(const posting_page_wait_source *source, const void *user) {
+    const rows_reply reply = {.fill_data = posting_page_fill_wait, .subject = source, .table = &posting_columns_waiting_table};
+    posting_view_send_reply(user, &reply);
+}
+
+static void render_waiting_page(const posting_view_ctx *ctx, size_t total) {
+    posting_page_wait_source source = {.chosen = ctx->scratch->wait_chosen, .offset = ctx->answer->revision, .total = total};
+    source.chosen_count = choose_waiting(&ctx->facts, source.offset, ctx->scratch->wait_chosen);
+    visit_waiting_page(ctx, &source, send_waiting_page, ctx);
+}
+
+static uint32_t skip_waiting(const posting_view_facts *facts, const uint8_t *after, posting_order_key *cursor) {
+    uint32_t before = 0u;
+    while (after != NULL && next_waiting(facts, cursor)) {
+        before += 1u;
+        if (memcmp(cursor->item_id, after, EDITORIAL_ID_BYTES) == 0) return before;
+    }
+    *cursor = (posting_order_key){0};
+    return 0u;
+}
+
+static uint32_t take_waiting(const posting_view_facts *facts, posting_order_key *cursor, uint32_t rows_wanted, posting_order_key *chosen) {
+    const uint32_t most = rows_wanted < ROWS_PAGE_ROWS ? rows_wanted : ROWS_PAGE_ROWS;
+    uint32_t count = 0u;
+    while (count < most && next_waiting(facts, cursor)) {
+        chosen[count] = *cursor;
+        count += 1u;
+    }
+    return count;
+}
+
+void posting_view_visit_waiting(const posting_view_facts *facts, posting_view_scratch *scratch, const posting_view_waiting_ask *ask) {
+    posting_view_ctx ctx = {.facts = *facts, .scratch = scratch, .now_us = facts->now_utc * 1000000};
+    posting_page_wait_source source = {.chosen = scratch->wait_chosen};
+    posting_order_key cursor = {0};
+    ctx.facts.order = &scratch->order;
+    posting_view_note_waiting(&ctx.facts);
+    source.total = count_waiting(&ctx.facts);
+    order_waiting(&ctx.facts, facts->now_utc);
+    source.offset = skip_waiting(&ctx.facts, ask->after, &cursor);
+    if (source.offset >= source.total) {
+        cursor = (posting_order_key){0};
+        source.offset = 0u;
+    }
+    source.chosen_count = take_waiting(&ctx.facts, &cursor, ask->rows, scratch->wait_chosen);
+    visit_waiting_page(&ctx, &source, ask->visit, ask->user);
 }
 
 static void append_waiting_head(posting_view_buf *buf, const posting_view_ctx *ctx, size_t total) {

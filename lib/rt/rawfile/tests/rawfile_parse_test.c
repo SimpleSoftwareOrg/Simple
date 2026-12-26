@@ -171,11 +171,42 @@ static bool body_refused_with(rawfile_type type, uint32_t len, uint32_t where, u
 static void t_parse_refuses_bad_event_fields(ctest_t *test) {
     CHECK(test, event_refused_with(8, 12, 1));
     CHECK(test, event_refused_with(8, 8, 0));
-    CHECK(test, event_refused_with(8, 22, 1));
     CHECK(test, event_refused_with(8, 16, 16));
     CHECK(test, event_refused_with(8, 16, 0));
     CHECK(test, event_refused_with(5, 55, 1));
     CHECK(test, !event_refused_with(5, 52, 1));
+}
+
+static bool parses_with_version(uint32_t version_at, unsigned char low, unsigned char high) {
+    return parses_with(version_at, low) && parses_with(version_at + 1u, high);
+}
+
+static void check_version(ctest_t *test, const rawfile_origin *origin, uint32_t version_at) {
+    rawfile_record plain;
+    rawfile_record numbered;
+    uint32_t size = put_event(2, origin, 8);
+    CHECK(test, rawfile_parse(g_area, size, RECORD_OFFSET, &plain));
+    CHECK_EQ_U64(test, ev_head_version(&plain.head), 0);
+    CHECK(test, parses_with_version(version_at, 0x34, 0x12));
+    CHECK(test, rawfile_parse(g_area, size, RECORD_OFFSET, &numbered));
+    CHECK_EQ_U64(test, ev_head_version(&numbered.head), 0x1234);
+    numbered.head.reserved = 0;
+    CHECK_EQ_MEM(test, &numbered.head, sizeof numbered.head, &plain.head, sizeof plain.head);
+    CHECK_EQ_U64(test, numbered.type, plain.type);
+    CHECK(test, numbered.payload == plain.payload);
+    CHECK(test, numbered.crc != plain.crc);
+    CHECK(test, parses_with_version(version_at, 0xFF, 0xFF));
+    g_area[version_at] ^= 0x01u;
+    CHECK(test, !parses(size));
+}
+
+static void t_parse_reads_the_version_of_an_event(ctest_t *test) {
+    check_version(test, NULL, 22);
+}
+
+static void t_parse_reads_the_version_of_a_received_record(ctest_t *test) {
+    rawfile_origin origin = {4, 123, 4568, 0};
+    check_version(test, &origin, 38);
 }
 
 static void t_parse_refuses_a_len_above_the_payload_cap(ctest_t *test) {
@@ -239,6 +270,8 @@ CTEST_SUITE("rawfile_parse",
             {"parse_refuses_bad_sizes", t_parse_refuses_bad_sizes},
             {"parse_refuses_unknown_types_and_a_nonzero_byte_11", t_parse_refuses_unknown_types_and_a_nonzero_byte_11},
             {"parse_refuses_bad_event_fields", t_parse_refuses_bad_event_fields},
+            {"parse_reads_the_version_of_an_event", t_parse_reads_the_version_of_an_event},
+            {"parse_reads_the_version_of_a_received_record", t_parse_reads_the_version_of_a_received_record},
             {"parse_refuses_a_len_above_the_payload_cap", t_parse_refuses_a_len_above_the_payload_cap},
             {"parse_refuses_bad_received_origins", t_parse_refuses_bad_received_origins},
             {"parse_refuses_bad_body_records", t_parse_refuses_bad_body_records},

@@ -11,6 +11,7 @@ enum { LAKEGEN_PATH_BYTES = 4096, LAKEGEN_MOST_GROUPS = 100000, LAKEGEN_DIRECTOR
 
 static const int64_t lakegen_day_us = 86400000000;
 static const int64_t lakegen_first_day_us = 1767225600000000;
+static const uint16_t lakegen_versions[] = {0, 1, 65535};
 
 static char lakegen_directory[LAKEGEN_PATH_BYTES];
 static posix_fs_t lakegen_files;
@@ -44,7 +45,10 @@ static bool stage_events(uint64_t group) {
     first.time_us += (int64_t)group;
     first.len = (uint32_t)(group % 5u) * 3u;
     if (group % 4u != 0) second.time_us = lakegen_first_day_us - lakegen_day_us + (int64_t)group;
-    if (!lakekit_event(&first) || !lakekit_event(&second)) return false;
+    if (!lakekit_event(&first) || !lakekit_version_last(RAWFILE_EVENT_HEAD_AT, lakegen_versions[group % 3u])) {
+        return false;
+    }
+    if (!lakekit_event(&second)) return false;
     return group % 5u != 0 || lakekit_event(&third);
 }
 
@@ -53,6 +57,7 @@ static bool add_group(uint64_t group) {
     uint64_t previous = lakekit_last_group();
     if (!stage_events(group)) return false;
     if (group > 1 && !lakekit_received(&received, previous)) return false;
+    if (group > 1 && !lakekit_version_last(RAWFILE_RECEIVED_HEAD_AT, 7)) return false;
     return lakekit_commit();
 }
 

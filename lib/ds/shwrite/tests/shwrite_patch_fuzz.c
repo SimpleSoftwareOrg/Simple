@@ -14,6 +14,7 @@ static textdiff g_diff;
 static char g_old[FUZZ_ROOM];
 static char g_new[FUZZ_ROOM];
 static char g_patch[FUZZ_ROOM];
+static char g_front[FUZZ_ROOM];
 
 int LLVMFuzzerTestOneInput(const uint8_t *data, size_t size);
 
@@ -49,6 +50,22 @@ static bool make_patch_diff(core_str_t old_text, core_str_t new_text, uint32_t a
     return true;
 }
 
+static void require_refused(core_str_t patch) {
+    const shwrite_kit_state *state = shwrite_kit_ask_str("patch", patch);
+    patch_require(state->sound && state->answer == SHWRITE_REFUSED);
+}
+
+static void fuzz_lost(core_buf_t *patch) {
+    core_buf_t front;
+    patch_require(core_buf_init(&front, g_front, FUZZ_ROOM));
+    core_buf_put_str(&front, core_str_from_cstr("Only in a: x\n"));
+    core_buf_put_str(&front, core_buf_str(patch));
+    patch_require(!core_buf_overflow(&front));
+    require_refused(core_buf_str(&front));
+    core_buf_put_str(patch, core_str_from_cstr("+x\n"));
+    require_refused(core_buf_str(patch));
+}
+
 static void fuzz_roundtrip(const uint8_t *data, size_t size) {
     if (size < 3) return;
     size_t cut = data[2] % (size - 2u);
@@ -64,9 +81,7 @@ static void fuzz_roundtrip(const uint8_t *data, size_t size) {
     core_str_t got = {0};
     treerows_mode mode = TREEROWS_PLAIN;
     patch_require(shwrite_kit_after("f", &got, &mode) && core_str_eq(got, new_text));
-    core_buf_put_str(&patch, core_str_from_cstr("+x\n"));
-    state = shwrite_kit_ask_str("patch", core_buf_str(&patch));
-    patch_require(state->sound && state->answer == SHWRITE_REFUSED);
+    fuzz_lost(&patch);
 }
 
 int LLVMFuzzerTestOneInput(const uint8_t *data, size_t size) {

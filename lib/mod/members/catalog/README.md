@@ -115,7 +115,7 @@ and has to be asked again.
 | Type | Bytes | Content |
 |---|---|---|
 | `people_owners` | 264 | the last `owners_set`: 8 digests `people_owner` (32) and the number of their key |
-| `people_members` | 65,544 | 128 rows `people_person` (512): number, owner or not, digest of the address, address and name as they are held |
+| `people_members` | 65,544 | 128 rows `people_person` (512): number, owner or not, a mark of the event that added them or made them an owner (`made_by`: the lower 40 bits of its number XOR its stamp), digest of the address, address and name as they are held |
 | `people_teams` | 24,584 | 1,024 rows `people_team_row` (24), one for each person and project, at most 32 for one person: since when, and `act`, through which the person who took them in is found (`acts.agreed`) |
 | `people_invites` | 17,672 | 32 open invitations `people_invite` (552) |
 
@@ -126,9 +126,24 @@ part of the lock.
 nothing more in its group, window or step, because those hold records and never a state; only a host with `check_states` reads all
 states at each call of a handler, which costs time.
 
+## Rules to read the lists by
+
+`members_rules.h` (target `:rules`) answers from the states, so that nobody has a second copy of a rule. It lies here because modules and
+the edge may use a library catalog and not the module. **Who writes an event asks first**: a stored event cannot be taken back.
+
+| Question | Answer |
+|---|---|
+| `people_address_same` | only with the same key number, and never for a digest of zeros |
+| `people_may_come` | a new number and address, room, and an open invitation to this address; without one only while nobody is an owner, for an address on the list |
+| `people_may_own` | on the list; by a code only while nobody is an owner |
+| `people_may_remove` | not an owner when no other owner has a passkey |
+| `people_may_join`, `people_in_team`, `people_asker_in_team` | at most 32 teams for one person; an owner is in each; only a person is in one |
+| `people_may_invite`, `people_invite_good`, `people_invite_end` | only an owner, for somebody who is not here, at most 32; good before its end, 7 days at most, never without a time |
+| `people_may_seal`, `people_may_seal_invite` | what may change, and who may change it: the own address or name, and an owner all; an invitation only an owner |
+
 ## Files
 
 `members.lock` is the output of `python3 -I -B tools/evlock.py write lib/mod/members/catalog`; `members_lock_test` holds it to the
 catalog. `members_payload_test` tries for each entry its smallest and largest record, wrong lengths, each spare byte and each range
 at its edges. `members_change_test` folds a small list, changes the key of the digests, stops after each event and starts again. Its fold is
-a small one of the test; the module (#1241) has its own.
+a small one of the test; the module has its own. `members_rules_test` asks the rules. The module is `../people_book`.

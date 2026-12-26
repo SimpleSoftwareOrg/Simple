@@ -147,7 +147,7 @@ static const may_argument_row front_need_arguments[FRONT_NEED_ARGUMENTS] = {
     {.action = "knowhow.get", .argument = "article"},
 };
 
-const char *const front_page_reads[FRONT_PAGE_READS] = {"calendar.night", "pos.product"};
+const char *const front_page_reads[FRONT_PAGE_READS] = {"calendar.night", "pos.product", "pos.waiting_groups"};
 
 const front_page_argument front_page_arguments[FRONT_PAGE_ARGUMENTS] = {
     {"calendar.upcoming", "later"},

@@ -101,7 +101,7 @@ static void t_each_page_laid_alone_has_its_own_blocks_in_order(ctest_t *test) {
     CHECK_EQ_STR(test, sbt_blocks_of("night"), "night_plan");
     CHECK_EQ_STR(test, sbt_blocks_of("shifts"), "my_shifts");
     CHECK_EQ_STR(test, sbt_blocks_of("menu"), "links");
-    CHECK_EQ_STR(test, sbt_blocks_of("bar"), "categories till_changes");
+    CHECK_EQ_STR(test, sbt_blocks_of("bar"), "till_changes categories");
     CHECK_EQ_STR(test, sbt_blocks_of("group"), "products");
     CHECK_EQ_STR(test, sbt_blocks_of("product"), "product");
     CHECK_EQ_STR(test, sbt_blocks_of("knowhow"), "must_read articles");

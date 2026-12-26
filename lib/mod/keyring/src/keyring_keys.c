@@ -5,8 +5,6 @@
 
 enum { KEYS_OF_ONE_FORM = KEYRING_KEYS_MOST / 2 };
 
-static const uint8_t no_mark[KEYRING_FINGERPRINT_BYTES];
-
 uint32_t keyring_keys_held(const keyring_keys *keys) {
     return keys->count < KEYRING_KEYS_MOST ? keys->count : KEYRING_KEYS_MOST;
 }
@@ -30,7 +28,7 @@ static keyring_key *longest_removed(keyring_keys *state, uint8_t form) {
     keyring_key *found = NULL;
     for (uint32_t index = 0; index < keyring_keys_held(state); index++) {
         keyring_key *row = &state->rows[index];
-        if (row->form != form || row->action != KEYRING_REMOVED || row->stale != 0u) continue;
+        if (row->form != form || row->action != KEYRING_REMOVED || keyring_ever_stale(row)) continue;
         if (found == NULL || row->changed_seq < found->changed_seq) found = row;
     }
     return found;
@@ -61,16 +59,6 @@ static bool change_good(const keyring_key_changed *event, uint32_t tail_bytes) {
     return event->seal_key == KEYRING_KEY_OF_INSTALLATION || event->seal_key == event->whose;
 }
 
-static bool same_mark(const uint8_t *one, const uint8_t *other) {
-    return memcmp(one, other, KEYRING_FINGERPRINT_BYTES) == 0;
-}
-
-static bool is_a_new_value(const keyring_key *row, const keyring_key_changed *event) {
-    if (event->action != KEYRING_SET || event->version <= row->newest) return false;
-    return !same_mark(event->fingerprint, no_mark) && !same_mark(event->fingerprint, row->fingerprint) &&
-           !same_mark(event->fingerprint, row->stale_mark);
-}
-
 static void write_change(keyring_key *row, const ev_head *head, const keyring_key_changed *event, const unsigned char *name) {
     row->changed_us = head->time_us;
     row->changed_seq = head->seq;
@@ -90,17 +78,27 @@ static void write_change(keyring_key *row, const ev_head *head, const keyring_ke
     memcpy(row->name, name, event->name_bytes);
 }
 
+static bool told_late(const keyring_key *row, const keyring_key_changed *event) {
+    return event->action != KEYRING_MISSING_AT_START && event->version != 0u && event->version <= row->version;
+}
+
 void keyring_keys_on_key_changed(keyring_keys *state, const ev_head *head, const keyring_key_changed *event, ev_bytes tail) {
     keyring_key *row = row_of(state, event->key);
+    uint8_t stale = 0;
     if (!change_good(event, tail.len)) return;
     if (row == NULL) row = new_row(state, event);
     if (row == NULL || row->form != event->form) return;
-    if (event->action != KEYRING_MISSING_AT_START && event->version != 0u && event->version <= row->version) return;
-    if (is_a_new_value(row, event)) {
-        row->stale = 0;
-        memset(row->stale_mark, 0, sizeof row->stale_mark);
+    if (told_late(row, event)) {
+        if (!keyring_remember_late(row, head, event, state->taken_out)) return;
+        keyring_spread_mark(state, event->fingerprint, state->taken_out);
+    } else {
+        stale = keyring_stale_after(state, row, event, tail.bytes);
+        write_change(row, head, event, tail.bytes);
+        if (keyring_without_value(row)) return;
+        row->stale = stale;
+        keyring_remember_value(row);
     }
-    write_change(row, head, event, tail.bytes);
+    keyring_spread_mark(state, row->fingerprint, row->stale);
 }
 
 void keyring_keys_on_key_used(keyring_keys *state, const ev_head *head, const keyring_key_used *event) {
@@ -117,15 +115,21 @@ void keyring_keys_on_key_used(keyring_keys *state, const ev_head *head, const ke
 
 void keyring_keys_on_key_stale(keyring_keys *state, const ev_head *head, const keyring_key_stale *event) {
     keyring_key *row = row_of(state, event->key);
-    if (head->cause == 0u || row == NULL || row->version != event->version || row->stale >= event->why) return;
-    if (row->stale == 0u) memcpy(row->stale_mark, row->fingerprint, sizeof row->stale_mark);
-    row->stale = event->why;
+    if (head->cause == 0u || row == NULL || row->version != event->version) return;
+    keyring_mark_values(row, event->why);
+}
+
+void keyring_keys_on_removed(keyring_keys *state, const ev_head *head, const keyring_opener_removed *event) {
+    if (head->cause == 0u || event->why == KEYRING_REPLACED || event->why <= state->taken_out) return;
+    state->taken_out = event->why;
 }
 
 void keyring_keys_on_locked(keyring_keys *state, const ev_head *head, const keyring_book_locked *event) {
     if (!keyring_book_takes(&state->book, event)) return;
     keyring_book_on_locked(&state->book, head, event);
-    for (uint32_t index = 0; index < keyring_keys_held(state); index++) state->rows[index].in_book = 1;
+    for (uint32_t index = 0; index < keyring_keys_held(state); index++) {
+        if (state->rows[index].form == KEYRING_KEY) state->rows[index].in_book = 1;
+    }
 }
 
 void keyring_keys_on_copied(keyring_keys *state, const ev_head *head, const keyring_book_copied *event) {
@@ -139,6 +143,7 @@ void keyring_keys_on_copied(keyring_keys *state, const ev_head *head, const keyr
 keyring_safety keyring_safety_of(const keyring_key *key, const keyring_choice *choice) {
     uint32_t wanted = choice->copies_wanted == 0u ? 1u : choice->copies_wanted;
     if (keyring_without_value(key)) return KEYRING_NO_VALUE;
+    if (key->form == KEYRING_LOGIN) return KEYRING_NOT_KNOWN;
     if (choice->alone != 0u) return KEYRING_ALONE_BY_CHOICE;
     return key->copies < wanted ? KEYRING_HERE_ONLY : KEYRING_COPIED;
 }
@@ -155,7 +160,8 @@ bool keyring_say_stale(const keyring_keys *keys, const keyring_leaver *leaver, e
         const keyring_key *row = &keys->rows[index];
         keyring_key_stale stale = {.version = row->version, .key = row->key, .opener = leaver->opener, .why = leaver->why};
         bool left_before = keyring_without_value(row) && row->changed_seq < leaver->since_seq;
-        if (left_before || row->stale >= leaver->why) continue;
+        if (leaver->form != 0u && row->form != leaver->form) continue;
+        if (left_before || keyring_all_stale(row, leaver->why)) continue;
         if (!keyring_emit_key_stale(out, &stale)) return false;
     }
     return true;

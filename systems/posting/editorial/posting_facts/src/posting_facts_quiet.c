@@ -20,12 +20,17 @@ bool posting_facts_waits_for_its_day(const posting_view_facts *facts, const post
     return schedule_due_utc(facts->schedule, entry->post_id, &due_utc) && posting_facts_day_turned_quiet(facts, entry->post_id);
 }
 
+lost_words_step posting_facts_quiet_step(void) {
+    return (lost_words_step){.action = "withdraw", .todo = "withdraw it, or schedule it for a day that is not quiet"};
+}
+
 void posting_facts_put_quiet_row(posting_view_buf *buf, const posting_view_facts *facts, const posts_entry *entry) {
-    const lost_words_step step = {.action = "withdraw", .todo = "withdraw it, or schedule it for a day that is not quiet"};
+    const lost_words_step step = posting_facts_quiet_step();
     posting_view_buf_part_cstr(buf, POSTING_PART_REASON, " reason=",
                                "its day became a quiet day after its time was set, so it does not go out on that day");
     lost_words_put_action(buf, &step, entry->post_id);
     posting_lines_put_todo(buf, step.typed_number, step.todo);
+    posting_view_buf_mark_step(buf, step.action);
     posting_names_append_tail(buf, facts, entry, " channel=");
     posting_lines_put_row_end(buf);
 }

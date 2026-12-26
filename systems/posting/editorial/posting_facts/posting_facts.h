@@ -11,6 +11,7 @@
 #include "systems/posting/editorial/lost_words/lost_words.h"
 #include "systems/posting/editorial/post_stand/post_stand.h"
 #include "systems/posting/editorial/posting_alerts/posting_alerts.h"
+#include "systems/posting/editorial/posting_groups/posting_groups.h"
 #include "systems/posting/editorial/posting_lines/posting_lines.h"
 #include "systems/posting/editorial/posting_order/posting_order.h"
 #include "systems/posting/editorial/posting_setup/posting_setup.h"
@@ -23,30 +24,6 @@
 #include "systems/posting/editorial/schedule/schedule.h"
 #include "systems/posting/editorial/week_batch/week_batch.h"
 #include "systems/posting/shared/posting_content/posting_content.h"
-
-enum {
-    POSTING_VIEW_GROUP_NONE = 0,
-    POSTING_VIEW_GROUP_PICTURES = 1,
-    POSTING_VIEW_GROUP_DRAFTS = 2,
-    POSTING_VIEW_GROUP_STALE = 3,
-    POSTING_VIEW_GROUP_HELD = 4,
-    POSTING_VIEW_GROUP_WAITS = 5,
-    POSTING_VIEW_GROUP_UNKNOWN = 6,
-    POSTING_VIEW_GROUP_PACKS = 7,
-    POSTING_VIEW_GROUP_STOPPED = 8,
-    POSTING_VIEW_GROUP_MISSED = 9,
-    POSTING_VIEW_GROUP_LOST = 10,
-    POSTING_VIEW_GROUP_FAILED = 11,
-    POSTING_VIEW_GROUP_NO_TIME = 12,
-    POSTING_VIEW_GROUP_BEGUN = 13,
-    POSTING_VIEW_GROUP_KEPT = 14,
-    POSTING_VIEW_GROUP_NOWHERE = 15,
-    POSTING_VIEW_GROUP_PAUSED = 16,
-    POSTING_VIEW_GROUP_HELD_BACK = 17,
-    POSTING_VIEW_GROUP_DISABLED = 18,
-    POSTING_VIEW_GROUP_QUIET = 19,
-    POSTING_VIEW_GROUPS = 20
-};
 
 enum { POSTING_VIEW_ROW_POST = 0, POSTING_VIEW_ROW_PUB = 1, POSTING_VIEW_ROW_HELD = 2 };
 
@@ -154,6 +131,7 @@ int64_t posting_view_wait_stamp(const posts_entry *entry);
 void posting_view_put_proposed(posting_view_buf *buf, const posting_when_plan *plan);
 void posting_view_fill_wait_row(const posting_view_facts *facts, const posting_order_key *item, const posting_when_plan *proposed,
                                 posting_view_buf *buf);
+lost_words_step posting_facts_list_step(const posting_view_facts *facts, const posts_entry *entry);
 const uint8_t *posting_view_event_of(const posting_view_facts *facts, const posting_alert_record *record);
 bool posting_view_lacks_picture(const posting_view_facts *facts, const posts_entry *entry);
 bool posting_view_lacks_part(const posting_view_facts *facts, const posts_entry *entry);

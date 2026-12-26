@@ -55,6 +55,14 @@ c_test(
     ],
 )
 
+c_test(
+    name = "posting_columns_amount_test",
+    srcs = ["tests/posting_columns_amount_test.c"],
+    deps = [
+        ":posting_columns",
+    ],
+)
+
 c_fuzz(
     name = "posting_columns_fuzz",
     srcs = ["tests/posting_columns_fuzz.c"],

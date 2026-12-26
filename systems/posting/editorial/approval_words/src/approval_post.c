@@ -201,6 +201,7 @@ static bool brings_it_back(const approval_words_post *post, const approval_words
 static bool say_withdrawn(posting_view_buf *buf, const approval_words_post *post, const approval_words_case *item) {
     if (stays_by_itself(post, item->why)) return false;
     posting_view_buf_part_cstr(buf, POSTING_PART_ONLINE, "online: ", why_it_goes(post->next.withdrawn_for));
+    posting_view_buf_mark_online(buf, "resolve");
     posting_view_buf_cstr(buf, " To end it, ");
     if (post->next.typed.len != 0u) posting_view_put_look_first(buf, post->next.typed, POSTING_LINES_LOOK_STEP);
     posting_view_buf_cstr(buf, "delete it there by hand, then call resolve as `alerts` says.");

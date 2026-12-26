@@ -53,6 +53,7 @@ uint32_t keyring_bench_let_in(const keyring_opener_asked *event, uint32_t seed);
 uint32_t keyring_bench_take_out(uint16_t opener, uint8_t why);
 
 keyring_key_changed keyring_bench_changing(uint16_t key, uint32_t version, uint8_t action);
+bool keyring_bench_change_named(const keyring_key_changed *event, const char *name);
 bool keyring_bench_change_with(const keyring_key_changed *event);
 bool keyring_bench_change(uint16_t key, uint32_t version, uint8_t action);
 bool keyring_bench_use(uint16_t key, uint16_t place, uint32_t version, int64_t last_us);

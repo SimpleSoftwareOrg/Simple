@@ -36,11 +36,27 @@ keyring_present keyring_present_in(const keyring_openers *openers) {
 }
 
 uint16_t keyring_free_number(const keyring_lists *lists) {
-    uint32_t used = keyring_present_in(lists->openers).openers | lists->book->openers | lists->run->wanted_openers;
+    uint32_t used = keyring_present_in(lists->openers).openers | lists->run->leaving;
     for (uint16_t opener = 1; opener <= KEYRING_OPENERS_MOST; opener++) {
         if ((used & keyring_bit(opener)) == 0u) return opener;
     }
     return 0;
+}
+
+keyring_door keyring_door_of(const keyring_openers *openers, const keyring_book *book, const keyring_run *run) {
+    keyring_lists lists = {.openers = openers, .book = book, .run = run};
+    if (openers->count >= KEYRING_OPENERS_MOST) return KEYRING_DOOR_FULL;
+    return keyring_free_number(&lists) == 0u ? KEYRING_DOOR_NO_NUMBER : KEYRING_DOOR_OPEN;
+}
+
+const char *keyring_door_text(keyring_door door) {
+    switch (door) {
+    case KEYRING_DOOR_OPEN: return "An opener can come in.";
+    case KEYRING_DOOR_FULL: return "There are 32 openers already. One must be taken out first.";
+    case KEYRING_DOOR_NO_NUMBER:
+        return "No number is free. The openers that were taken out keep theirs until the book is locked without them. Try again after that.";
+    }
+    return "";
 }
 
 static bool same_opener(const keyring_opener *row, const newcomer *who) {

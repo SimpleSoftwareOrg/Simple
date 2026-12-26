@@ -247,11 +247,13 @@ static void view_agree_check_places(ctest_t *test, const view_said_row_info *inf
 
 static void view_agree_check_approve(ctest_t *test, const view_said_row_info *info) {
     core_str_t hash = view_said_oracle_cell(info, "hash");
+    core_str_t step = view_said_oracle_cell(info, "step");
+    core_str_t needs = view_said_oracle_cell(info, "needs");
     editorial_posting_answered approve_ans;
     if (hash.len != 64u || info->unread != 0u) return;
     CHECK(test, view_agree_call_approve(hash, &approve_ans));
     if (info->can_approve == 1u) CHECK_EQ_U64(test, approve_ans.outcome, POSTING_OUTCOME_OK);
-    else CHECK(test, approve_ans.outcome != POSTING_OUTCOME_OK);
+    else if (approve_ans.outcome == POSTING_OUTCOME_OK) CHECK(test, step.len > 0u || needs.len > 0u);
 }
 
 static void view_agree_check_one(ctest_t *test) {

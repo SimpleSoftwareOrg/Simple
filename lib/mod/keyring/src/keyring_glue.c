@@ -59,6 +59,12 @@ static void keyring_keys_thunk_key_stale(void *state, const ev_head *head, const
     keyring_keys_on_key_stale(state, head, &event);
 }
 
+static void keyring_keys_thunk_removed(void *state, const ev_head *head, const unsigned char *payload) {
+    keyring_opener_removed event;
+    memcpy(&event, payload, sizeof event);
+    keyring_keys_on_removed(state, head, &event);
+}
+
 static void keyring_keys_thunk_locked(void *state, const ev_head *head, const unsigned char *payload) {
     keyring_book_locked event;
     memcpy(&event, payload, sizeof event);
@@ -254,6 +260,8 @@ static const ev_fold keyring_keys_folds[] = {
      .fold = keyring_keys_thunk_key_used},
     {.kind = KEYRING_SLOT_KEY_STALE, .least = sizeof(keyring_key_stale), .entry = &keyring_key_stale_entry,
      .fold = keyring_keys_thunk_key_stale},
+    {.kind = KEYRING_SLOT_OPENER_REMOVED, .least = sizeof(keyring_opener_removed), .entry = &keyring_opener_removed_entry,
+     .fold = keyring_keys_thunk_removed},
     {.kind = KEYRING_SLOT_BOOK_LOCKED, .least = sizeof(keyring_book_locked), .entry = &keyring_book_locked_entry,
      .fold = keyring_keys_thunk_locked},
     {.kind = KEYRING_SLOT_BOOK_COPIED, .least = sizeof(keyring_book_copied), .entry = &keyring_book_copied_entry,

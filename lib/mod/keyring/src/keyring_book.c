@@ -7,6 +7,11 @@ bool keyring_book_takes(const keyring_book *book, const keyring_book_locked *eve
     return event->number > book->number;
 }
 
+bool keyring_told_again(const keyring_book *book, const keyring_book_locked *event) {
+    return event->number == book->number && event->openers == book->openers &&
+           memcmp(event->digest, book->digest, sizeof book->digest) == 0;
+}
+
 void keyring_book_on_locked(keyring_book *state, const ev_head *head, const keyring_book_locked *event) {
     (void)head;
     if (!keyring_book_takes(state, event)) return;
@@ -40,10 +45,11 @@ void keyring_run_on_lock_wanted(keyring_run *state, const ev_head *head, const k
 }
 
 void keyring_run_on_locked(keyring_run *state, const ev_head *head, const keyring_book_locked *event) {
+    (void)head;
     if (event->number <= state->locked_number) return;
     state->locked_number = event->number;
-    state->locked_seq = head->seq;
     state->tries = 0;
+    if (event->number >= state->wanted_number) state->leaving &= event->openers;
 }
 
 void keyring_run_on_not_locked(keyring_run *state, const ev_head *head, const keyring_book_not_locked *event) {
@@ -52,12 +58,16 @@ void keyring_run_on_not_locked(keyring_run *state, const ev_head *head, const ke
 }
 
 void keyring_run_on_added(keyring_run *state, const ev_head *head, const keyring_opener_added *event, ev_bytes tail) {
+    uint64_t last = state->wanted_number > state->locked_number ? state->wanted_number : state->locked_number;
     (void)tail;
-    if (head->cause != 0u) state->left[event->opener - 1u] = 0;
+    if (head->cause != 0u) state->since_number[event->opener - 1u] = last + 1u;
 }
 
 void keyring_run_on_removed(keyring_run *state, const ev_head *head, const keyring_opener_removed *event) {
-    if (head->cause != 0u) state->left[event->opener - 1u] = event->why;
+    uint8_t *left = &state->left[event->opener - 1u];
+    if (head->cause == 0u) return;
+    state->leaving |= keyring_bit(event->opener);
+    if (event->why != KEYRING_REPLACED && event->why > *left) *left = event->why;
 }
 
 void keyring_run_on_tick(keyring_run *state, const ev_head *head, const clock_tick *event) {

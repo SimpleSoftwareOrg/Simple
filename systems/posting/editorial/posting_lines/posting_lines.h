@@ -35,12 +35,57 @@ typedef struct posting_part_span {
     uint32_t end;
 } posting_part_span;
 
+enum {
+    POSTING_STEP_UNDECIDED = 0,
+    POSTING_STEP_FOR_YES = 1,
+    POSTING_STEP_AGAINST_YES = 2
+};
+
+enum {
+    POSTING_PARTS_FLAG_DO_UNMARKED = 1u,
+    POSTING_PARTS_FLAG_UNKNOWN_ACTION = 2u,
+    POSTING_PARTS_FLAG_SAID_APPROVE = 4u,
+    POSTING_PARTS_FLAG_ONLINE_AGAINST = 8u,
+    POSTING_PARTS_FLAG_ACTION_SEEN = 16u,
+    POSTING_PARTS_FLAG_ACTION_MARKED = 32u,
+    POSTING_PARTS_FLAG_ACTION_UNMARKED = 64u,
+    POSTING_PARTS_FLAG_ACTION_AGAINST = 128u
+};
+
+typedef enum posting_action_verdict {
+    POSTING_ACTION_NO = 0,
+    POSTING_ACTION_YES = 1,
+    POSTING_ACTION_ONLY_IF_SAID = 2,
+    POSTING_ACTION_UNKNOWN = 3
+} posting_action_verdict;
+
 typedef struct posting_parts {
     posting_part_span spans[POSTING_PARTS];
     uint32_t twice;
     uint8_t open;
-    uint8_t reserved[3];
+    uint8_t against_yes;
+    uint8_t flags;
+    uint8_t reserved;
 } posting_parts;
+
+typedef struct posting_lines_yes_ask {
+    const posting_parts *parts;
+    const char *list_action;
+    uint8_t can_approve;
+    uint8_t has_step;
+    uint8_t has_needs;
+    uint8_t reserved[5];
+} posting_lines_yes_ask;
+
+typedef struct posting_lines_yes_out {
+    uint8_t can_approve;
+    uint8_t set_unread;
+    uint8_t fill_step_from_list;
+    uint8_t fill_needs_from_online;
+    uint8_t fill_needs_from_refused;
+    uint8_t fill_needs_from_list;
+    uint8_t reserved[2];
+} posting_lines_yes_out;
 
 _Static_assert(sizeof(posting_parts) == 128, "posting_parts is 128 bytes");
 
@@ -98,6 +143,15 @@ core_str_t posting_view_buf_part_of(const posting_view_buf *buf, posting_part pa
 void posting_view_buf_part_cstr(posting_view_buf *buf, posting_part part, const char *label, const char *text);
 void posting_view_buf_part_id(posting_view_buf *buf, posting_part part, const char *label,
                               const uint8_t id_bytes[EDITORIAL_ID_BYTES]);
+void posting_view_buf_mark_step(posting_view_buf *buf, const char *action);
+void posting_view_buf_mark_action(posting_view_buf *buf, const char *action);
+void posting_view_buf_mark_online(posting_view_buf *buf, const char *action);
+void posting_view_buf_mark_said_approve(posting_view_buf *buf);
+posting_action_verdict posting_lines_action_verdict(core_str_t action);
+posting_action_verdict posting_lines_action_verdict_cstr(const char *action);
+size_t posting_lines_action_count(void);
+const char *posting_lines_action_at(size_t index);
+posting_lines_yes_out posting_lines_decide_yes(const posting_lines_yes_ask *ask);
 
 bool posting_view_narrow_u32(size_t value, uint32_t *out);
 bool posting_view_narrow_u8(uint32_t value, uint8_t *out);
@@ -129,6 +183,7 @@ void posting_lines_put_missing(posting_view_buf *buf, uint32_t count, const uint
 void posting_lines_put_leaving_step(posting_view_buf *buf, const uint8_t pub_id[EDITORIAL_ID_BYTES],
                                     bool asks_nothing, bool goes_alone);
 const char *posting_lines_gone_todo(bool is_lost, bool spares_new);
+const char *posting_lines_too_late_todo(void);
 void posting_lines_put_too_late(posting_view_buf *buf);
 void posting_lines_put_quiet_note(posting_view_buf *buf);
 void posting_lines_put_row_end(posting_view_buf *buf);

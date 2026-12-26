@@ -1,3 +1,4 @@
+#include <stdio.h>
 #include <string.h>
 
 #include "ctest/ctest.h"
@@ -270,7 +271,36 @@ static void knowhow_seen_test_notes_stand_where_they_belong(ctest_t *test) {
     CHECK(test, !knowhow_seen_test_notes_are(KNOWHOW_WORLD_STAFF, 15, true, false));
 }
 
+static bool knowhow_seen_test_confirms_with(const char *title, const char *words) {
+    char wanted[160];
+    knowhow_world_text_spec spec = {title, "Body.", "", "", 21, 1};
+    knowhow_seen_test_seed_must_read();
+    knowhow_world_add_article(&link_world, 21, KNOWHOW_ACCESS_STAFF, knowhow_world_time_us)->marks.everyone = 1;
+    knowhow_world_set_text(&link_world, &spec);
+    knowhow_keep_read read = knowhow_world_read(&link_world, KNOWHOW_WORLD_STAFF, 21, 10);
+    uint32_t bytes = 0;
+    if (!knowhow_keep_article_collect(&read, link_buf, sizeof link_buf, &bytes)) return false;
+    if (!knowhow_world_contains(link_buf, bytes, title) || !knowhow_world_contains(link_buf, bytes, "Body.")) return false;
+    (void)snprintf(wanted, sizeof wanted, "tell Claude: I have read %s, version 1.", words);
+    return knowhow_world_contains(link_buf, bytes, wanted);
+}
+
+static void knowhow_seen_test_a_title_that_changes_on_a_page_gives_way_to_the_number(ctest_t *test) {
+    static const char *const kept[] = {"Closing the bar", "Затваряне на бара", "Café, 2nd floor: what's next?"};
+    static const char *const changed[] = {"The \"blue\" key", "Party \xf0\x9f\x8e\x89", "Two  blanks", "Soft\xc2\xadhyphen", "Zero\xe2\x80\x8bwidth",
+                                          " Blank", "Blank "};
+    char words[96];
+    for (uint32_t index = 0; index < sizeof kept / sizeof kept[0]; index++) {
+        (void)snprintf(words, sizeof words, "\"%s\"", kept[index]);
+        CHECK(test, knowhow_seen_test_confirms_with(kept[index], words));
+    }
+    for (uint32_t index = 0; index < sizeof changed / sizeof changed[0]; index++) {
+        CHECK(test, knowhow_seen_test_confirms_with(changed[index], "know-how article 21"));
+    }
+}
+
 CTEST_SUITE("knowhow_keep_seen",
+            {"a_title_that_changes_on_a_page_gives_way_to_the_number", knowhow_seen_test_a_title_that_changes_on_a_page_gives_way_to_the_number},
             {"who_must_read_is_a_note", knowhow_seen_test_who_must_read_is_a_note},
             {"must_read", knowhow_seen_test_must_read},
             {"notes_stand_where_they_belong", knowhow_seen_test_notes_stand_where_they_belong},

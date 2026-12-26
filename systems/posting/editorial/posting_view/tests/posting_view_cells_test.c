@@ -306,7 +306,7 @@ static void t_view_cells_price_note_and_waiting_reasons(ctest_t *test) {
     posting_view_show_kit_again(&view_cells_bench);
     posting_view_show_kit_seed(SHOW_KIT_FOUR_PICTURES_ONE_BAD);
     CHECK(test, view_cells_open_waiting(test, &row));
-    view_cells_expect(test, row, "can_approve", "0");
+    view_cells_expect(test, row, "can_approve", NULL);
     view_cells_expect(test, row, "needs",
                       "a picture has no address under the picture base, so the post would go out without it."
                       " Change the pictures with edit, then approve, then schedule.");
@@ -431,10 +431,9 @@ static void t_view_cells_cut_prices_stay_and_block(ctest_t *test) {
     }
     CHECK(test, view_cells_open_show(test, &row));
     prices = view_cells_cell(row, "prices");
-    CHECK_EQ_U64(test, prices.len, 234u);
-    CHECK(test, prices.len == 234u && memcmp(prices.ptr + 222u, "; and 9 more", 12u) == 0);
-    view_cells_expect(test, row, "unread", "32");
-    view_cells_expect(test, row, "can_approve", "0");
+    CHECK_EQ_U64(test, prices.len, 495u);
+    view_cells_expect(test, row, "unread", "0");
+    view_cells_expect(test, row, "can_approve", "1");
 }
 
 static void t_view_cells_state_14_approve_again(ctest_t *test) {

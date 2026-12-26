@@ -9,7 +9,7 @@
 #include "systems/venue/calendar/calendar_view/calendar_view.h"
 #include "systems/venue/staff/view_shifts/view_shifts.h"
 
-enum { PAGES_READS = 12, PAGES_PARAMETERS = 5, PAGES_LINKS = 4, PAGES_THING_BYTES = 24 };
+enum { PAGES_READS = 13, PAGES_PARAMETERS = 5, PAGES_LINKS = 4, PAGES_THING_BYTES = 24 };
 
 const club_area club_areas[CLUB_AREAS] = {
     {.page = "tonight", .icon = "home"},
@@ -43,7 +43,8 @@ static const screendoc_read pages_reads[PAGES_READS] = {
     {.name = "pos.list_categories", .table = &view_categories_page_table, .says = "name", .arguments = pages_group_asks, .argument_count = 1},
     {.name = "pos.list_products", .table = &view_products_page_table, .says = "name", .arguments = pages_category_asks, .argument_count = 1},
     {.name = "pos.product", .table = &view_products_page_table, .says = "name", .arguments = pages_product_asks, .argument_count = 1},
-    {.name = "pos.check_changes", .table = &view_products_changes_table, .says = "name"},
+    {.name = "pos.check_changes", .table = &view_products_waiting_table, .says = "name"},
+    {.name = "pos.waiting_groups", .table = &view_categories_waiting_table, .says = "name"},
     {.name = "recipes.get", .table = &recipes_ask_page_table, .says = "name", .arguments = pages_product_asks, .argument_count = 1},
     {.name = "knowhow.list", .table = &knowhow_keep_page_table, .says = "title", .arguments = pages_knowhow_asks, .argument_count = 1},
     {.name = "knowhow.get", .table = &knowhow_keep_page_table, .says = "title", .arguments = pages_article_asks, .argument_count = 1},

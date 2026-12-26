@@ -29,7 +29,7 @@ The selector keeps the name it had while it belonged to `posting_view`.
 | `posting_facts_need.c` | what a post needs from a person: the missing picture, the message that is gone, the step |
 | `posting_facts_kept.c` | the step for a text that waits for the old message: the same words for `alerts` and `waiting`; and the one row of a post that is being sent: wait, `approval_lost` is hidden until the answer |
 | `posting_facts_stand.c` | the facts of a post for `../post_step`, the step of an alert that comes from its row, and whether an old message still has to go: that alert stays, whatever happens to the event. `held_back` keeps the words of `../held_words`, and its step is that of the row; `week_changed` takes the step from the row only when Simple cannot change the post |
-| `posting_facts_wait_row.c` | one row of `waiting`, and the proposed time in a row |
+| `posting_facts_wait_row.c` | one row of `waiting`, the proposed time in a row, and `posting_facts_list_step` (the one source for the action of the list) |
 | `posting_facts_messages.c` | the fold |
 
 A function belongs here when `posting_view_facts` is all it needs. One that needs the question, the reply or the scratch
@@ -41,5 +41,5 @@ when the caller attaches `posting_parts` to `posting_view_buf`; other labels ope
 `posting_view_labels` labels (` reason=`, `needs: `, ` do=`, `do: `, handling a leading `\n` before opening the next part)
 to `POSTING_PART_REASON` / `POSTING_PART_DO` and closes before `labels->end` when non-empty. `posting_view_put_lost_plan`
 and `posting_view_put_refused` open `POSTING_PART_OTHER` (and `POSTING_PART_DO` for `do: `) and end lines with
-`posting_lines_put_row_end`. The answers are tested in `../posting_view/tests` (`posting_view_waiting_golden_test`,
+`posting_lines_put_row_end`. Every writer of `POSTING_PART_DO` calls `posting_view_buf_mark_step(buf, action)` with the step's action (never inspecting sentence words) so `posting_page` can withhold `can_approve` when any step's action is not `approve`. The answers are tested in `../posting_view/tests` (`posting_view_waiting_golden_test`,
 `posting_view_waiting_parts_test`, `posting_view_show_golden_test`, `posting_view_show_parts_test`), the fold in `tests/`.

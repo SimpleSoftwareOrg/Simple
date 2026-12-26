@@ -757,6 +757,64 @@ class DoorpagesTest(unittest.TestCase):
         self.assertEqual(len(self.posts("/door/add/finish")), 0)
         self.remove_script(script)
 
+    def test_missing_get_authenticator_data_says_so_and_retries(self):
+        script = self.add_script("""
+          window.dropAuthData = true;
+          const realCreate = navigator.credentials.create.bind(navigator.credentials);
+          navigator.credentials.create = async (options) => {
+            const key = await realCreate(options);
+            if (!window.dropAuthData) return key;
+            return {
+              id: key.id,
+              response: { clientDataJSON: key.response.clientDataJSON },
+            };
+          };
+        """)
+        self.server.queue("/door/add/begin", (200, add_body()), (200, add_body()))
+        self.server.queue("/door/add/finish", (200, {"next": "/"}))
+        self.open("/door/add#" + INVITE_CODE, "!document.getElementById('go').disabled")
+        self.set_value("name", "Laptop")
+        self.click("go")
+        self.wait_say("none")
+        self.assertFalse(self.disabled("go"))
+        self.assertEqual(len(self.posts("/door/add/finish")), 0)
+        said = self.text("say")
+        for leaked in ("getAuthenticatorData", "TypeError", "function"):
+            self.assertNotIn(leaked, said)
+        for post in self.posts():
+            for leaked in ("getAuthenticatorData", "TypeError"):
+                self.assertNotIn(leaked, post["raw"])
+        self.eval("window.dropAuthData = false")
+        self.click("go")
+        self.wait_for("location.pathname === '/'")
+        self.assertEqual(len(self.posts("/door/add/begin")), 2)
+        self.assertEqual(len(self.posts("/door/add/finish")), 1)
+        self.remove_script(script)
+
+    def test_bad_challenge_says_so_and_retries(self):
+        self.make_passkey()
+        self.server.reset()
+        bad_signin = signin_body()
+        bad_signin["challenge"] = "A"
+        self.server.queue("/door/begin", (200, bad_signin), (200, signin_body()))
+        self.server.queue("/door/finish", (200, {"next": "/door/waiting"}))
+        self.server.queue("/door/waiting/list", (200, {"acts": []}))
+        self.open("/door", "!document.getElementById('go').disabled")
+        self.click("go")
+        self.wait_say("later")
+        self.assertFalse(self.disabled("go"))
+        self.assertEqual(len(self.posts("/door/finish")), 0)
+        said = self.text("say")
+        for leaked in ("InvalidCharacterError", "atob", "encoded"):
+            self.assertNotIn(leaked, said)
+        for post in self.posts():
+            for leaked in ("InvalidCharacterError", "atob", "encoded"):
+                self.assertNotIn(leaked, post["raw"])
+        self.click("go")
+        self.wait_for("location.pathname === '/door/waiting'")
+        self.assertEqual(len(self.posts("/door/begin")), 2)
+        self.assertEqual(len(self.posts("/door/finish")), 1)
+
     def test_an_incomplete_link_says_so(self):
         for size in (42, 44):
             self.server.reset()

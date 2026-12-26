@@ -135,9 +135,11 @@ static void show_gather_input(const posting_view_ctx *ctx, const posts_entry *en
     const posting_view_facts *facts = &ctx->facts;
     uint8_t pub_id[EDITORIAL_ID_BYTES];
     const publications_record *cur_pub = posting_view_facts_pub_id(entry, pub_id) ? publications_by_id(facts->pubs, pub_id) : NULL;
+    lost_words_step list_step = posting_facts_list_step(facts, entry);
     uint8_t off = facts->alerts != NULL && posting_alerts_switched_off(facts->alerts, entry->channel) ? 1u : 0u;
     *input = (posting_page_show_input){
         .base = {.content = facts->content, .base_offset_s = facts->rules->zone_set != 0 ? facts->rules->zone.std_offset_s : 0},
+        .list_action = list_step.action, .list_todo = list_step.todo,
         .revision = entry->revision, .raw_image_count = entry->image_count, .post_state = entry->state,
         .deed_kind = deed_kind, .switched_off = off};
     memcpy(input->base.item_id, entry->post_id, EDITORIAL_ID_BYTES);
@@ -149,13 +151,37 @@ static void show_gather_input(const posting_view_ctx *ctx, const posts_entry *en
     show_fill_event(facts, entry, input);
 }
 
-void posting_view_render_show_page(const posting_view_ctx *ctx, const posts_entry *entry) {
-    static const posting_view_show_cbs cbs = {.get_place = show_get_place, .get_ticket = show_get_ticket};
+static void show_page_visit(const posting_view_ctx *ctx, const posts_entry *entry, posting_view_show_fn visit,
+                            const void *user) {
+    const posting_view_show_cbs cbs = {.get_place = show_get_place, .get_ticket = show_get_ticket, .visit = visit, .user = user};
     posting_view_buf sheet = {.data = ctx->scratch->show_buf, .cap = POSTING_VIEW_SHOW_MAX,
                               .parts = &ctx->scratch->wait_parts};
-    posting_page_show_input input = {0};
+    posting_page_show_input *input = ctx->show_input;
     uint8_t deed_kind = APPROVAL_WORDS_NOT_ASKED;
+    *input = (posting_page_show_input){0};
     posting_view_fill_show_sheet(ctx, entry, &sheet, &deed_kind);
-    show_gather_input(ctx, entry, deed_kind, &input);
-    posting_view_send_show_page(ctx, &sheet, &input, &cbs);
+    show_gather_input(ctx, entry, deed_kind, input);
+    posting_view_visit_show_page(ctx, &sheet, input, &cbs);
+}
+
+static void show_page_send(const posting_page_show_source *source, const void *user) {
+    const rows_reply reply = {.fill_data = posting_page_fill_show, .subject = source, .table = &posting_columns_show_table};
+    posting_view_send_reply(user, &reply);
+}
+
+void posting_view_render_show_page(const posting_view_ctx *ctx, const posts_entry *entry) {
+    show_page_visit(ctx, entry, show_page_send, ctx);
+}
+
+bool posting_view_visit_show(const posting_view_facts *facts, void *room, const posting_view_show_ask *ask) {
+    posting_view_scratch *scratch = room;
+    posting_view_show_scratch *area = room;
+    posting_view_ctx ctx = {.facts = *facts, .scratch = scratch, .show_work = &area->work,
+                            .show_input = &area->show_input,
+                            .show_prices = area->show_prices, .now_us = facts->now_utc * 1000000};
+    const posts_entry *entry = posts_find(facts->posts, ask->post_id);
+    if (entry == NULL) return false;
+    ctx.facts.order = &scratch->order;
+    show_page_visit(&ctx, entry, ask->visit, ask->user);
+    return true;
 }

@@ -34,6 +34,14 @@ static bool bar_categories(const bar_work *work) {
     return view_categories_list_collect(&read, answer->place, answer->capacity, &answer->bytes);
 }
 
+static bool bar_waiting_groups(const bar_work *work) {
+    view_categories_read read = {.menu = work->menu, .scratch = &work->from->scratch->categories, .rows = bar_rows(work->ask), .owner = work->ask->owner};
+    face_day_answer *answer = work->answer;
+    if (work->ask->after.len > 0) answer->gone = !view_categories_waiting_before(&read, work->ask->after, &read.before);
+    answer->before = read.before;
+    return view_categories_waiting_collect(&read, answer->place, answer->capacity, &answer->bytes);
+}
+
 static view_products_read bar_products_read(const bar_work *work) {
     return (view_products_read){.menu = work->menu, .scratch = &work->from->scratch->products, .rows = bar_rows(work->ask), .owner = work->ask->owner};
 }
@@ -84,7 +92,7 @@ bool face_collect_bar(const face_day_from *from, const face_day_ask *ask, face_d
         bool (*collect)(const bar_work *work);
     } reads[] = {{&club_look_pos_list_categories, bar_categories}, {&club_look_pos_list_products, bar_products},
                  {&club_look_pos_product, bar_product},            {&club_look_pos_check_changes, bar_changes},
-                 {&club_look_recipes_get, bar_recipe}};
+                 {&club_look_pos_waiting_groups, bar_waiting_groups}, {&club_look_recipes_get, bar_recipe}};
     bar_work work = {.from = from, .ask = ask, .answer = answer};
     for (uint32_t index = 0; index < sizeof reads / sizeof reads[0]; index++) {
         if (reads[index].look != ask->look) continue;

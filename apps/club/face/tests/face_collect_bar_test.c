@@ -7,7 +7,7 @@
 #include "systems/money/pos/view_categories/view_categories.h"
 #include "systems/money/pos/view_products/view_products.h"
 
-enum { BAR_ANSWER_BYTES = 65488, BAR_ARENA_BYTES = 65536, BAR_ROWS = 40, BAR_FULL_GROUP = 41, BAR_LOOKS = 5, BAR_ROW_BYTES = 80 };
+enum { BAR_ANSWER_BYTES = 65488, BAR_ARENA_BYTES = 65536, BAR_ROWS = 40, BAR_FULL_GROUP = 41, BAR_LOOKS = 6, BAR_ROW_BYTES = 80 };
 
 static face_day_stage *bar_stage;
 static face_day_scratch bar_scratch;
@@ -17,8 +17,8 @@ static face_day_answer bar_answer;
 static uint32_t bar_capacity = BAR_ANSWER_BYTES;
 
 static const face_look *const bar_looks[BAR_LOOKS] = {&club_look_pos_list_categories, &club_look_pos_list_products, &club_look_pos_product,
-                                                      &club_look_pos_check_changes, &club_look_recipes_get};
-static const char *const bar_good[BAR_LOOKS] = {"{}", "{\"category\":\"10\"}", "{\"product\":\"101\"}", "{}", "{\"product\":\"101\"}"};
+                                                      &club_look_pos_check_changes, &club_look_recipes_get, &club_look_pos_waiting_groups};
+static const char *const bar_good[BAR_LOOKS] = {"{}", "{\"category\":\"10\"}", "{\"product\":\"101\"}", "{}", "{\"product\":\"101\"}", "{}"};
 
 static bool bar_begin(invented_words words) {
     bar_stage = face_day_stage_begin();
@@ -62,8 +62,11 @@ static void t_every_look_of_the_bar_is_sound_and_quiet(ctest_t *test) {
 static void t_the_changes_are_read_for_an_owner_only(ctest_t *test) {
     CHECK(test, bar_begin(INVENTED_SHORT));
     CHECK(test, bar_collect((face_day_ask){.look = &club_look_pos_check_changes, .owner = true}, "{}"));
-    CHECK(test, bar_rows(&view_products_changes_table) > 0);
+    CHECK(test, bar_rows(&view_products_waiting_table) > 0);
     CHECK(test, !bar_collect((face_day_ask){.look = &club_look_pos_check_changes}, "{}") && bar_answer.bytes == 0);
+    CHECK(test, bar_collect((face_day_ask){.look = &club_look_pos_waiting_groups, .owner = true}, "{}"));
+    CHECK_EQ_U64(test, bar_rows(&view_categories_waiting_table), 2);
+    CHECK(test, !bar_collect((face_day_ask){.look = &club_look_pos_waiting_groups}, "{}") && bar_answer.bytes == 0);
 }
 
 static void t_a_missing_state_or_a_short_place_is_no_answer(ctest_t *test) {
@@ -95,7 +98,7 @@ static void t_an_unknown_thing_is_an_empty_answer(ctest_t *test) {
     CHECK(test, bar_begin(INVENTED_SHORT));
     for (uint32_t index = 0; index < sizeof strangers / sizeof strangers[0]; index++) {
         for (uint32_t look = 0; look < BAR_LOOKS; look++) {
-            static const char *const names[BAR_LOOKS] = {"group", "category", "product", NULL, "product"};
+            static const char *const names[BAR_LOOKS] = {"group", "category", "product", NULL, "product", NULL};
             core_buf_t text;
             if (names[look] == NULL || !core_buf_init(&text, arguments, sizeof arguments)) continue;
             core_buf_put_str(&text, core_str_from_cstr("{\""));
@@ -148,6 +151,7 @@ static void bar_check_goes_on(ctest_t *test, const face_look *look, const char *
 static void t_groups_and_changes_go_on_after_a_row_too(ctest_t *test) {
     bar_check_goes_on(test, &club_look_pos_list_categories, "10");
     bar_check_goes_on(test, &club_look_pos_check_changes, "new-12");
+    bar_check_goes_on(test, &club_look_pos_waiting_groups, "new-2");
 }
 
 static void t_lists_ask_for_no_more_rows_than_wanted(ctest_t *test) {

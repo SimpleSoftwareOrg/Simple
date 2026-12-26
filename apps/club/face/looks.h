@@ -10,6 +10,7 @@ extern const face_look club_look_pos_list_categories;
 extern const face_look club_look_pos_list_products;
 extern const face_look club_look_pos_product;
 extern const face_look club_look_pos_check_changes;
+extern const face_look club_look_pos_waiting_groups;
 extern const face_look club_look_recipes_get;
 extern const face_look club_look_knowhow_list;
 extern const face_look club_look_knowhow_get;

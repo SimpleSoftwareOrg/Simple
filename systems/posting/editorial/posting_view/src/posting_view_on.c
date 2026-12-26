@@ -60,6 +60,8 @@ static bool load_view_facts(const ev_view *view, ev_out *out, posting_view_ctx *
     posting_view_show_scratch *show_area = raw;
     ctx->scratch = raw;
     ctx->show_work = raw == NULL ? NULL : &show_area->work;
+    ctx->show_input = raw == NULL ? NULL : &show_area->show_input;
+    ctx->show_prices = raw == NULL ? NULL : show_area->show_prices;
     ctx->tail = (ev_bytes){.bytes = tail, .len = tail_bytes};
     read_view_facts(view, &ctx->facts);
     ctx->facts.now_utc = posting_view_utc(ctx->now_us);

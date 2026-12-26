@@ -30,6 +30,24 @@ The reply buffer and the picture lines are in `../posting_lines`, the words that
   `(event not known)` otherwise. An event without a name is `(no name)`.
 - Control bytes in names become spaces.
 
+## The same rows without an answer
+
+`posting_view_visit_waiting` and `posting_view_visit_show` (`posting_view_visit.h`) gather the rows of `waiting` and `show` from the read tables and hand them to a
+function of the caller; nothing is sent. The list begins behind the row `after`, or at the first row if that row is not in the list any more. The answers of this module go the same way, so both show the same. What the caller gets lives only
+until its function returns: it points into the scratch. The room for a post is the memory of one `posting_view_scratch`. The time is the whole second in `facts->now_utc`.
+
+## The reads of the posts pages
+
+`posting_view_sheets.h`, for the pages of the club and for nothing else; no tool of Claude calls it.
+
+- `posting_view_collect_waiting`: up to `rows` rows of the waiting list behind the row `item`. If that number is unknown, broken or the last one, the list
+  begins anew and `gone` says so. `before` is the number of rows above.
+- `posting_view_collect_post`: one post. An unknown or broken number gives no bytes and is no error.
+- Both answer false only when the page has no room or the call is wrong. The cells are those of `posting_sheets`; the rights are the caller's business.
+
+Cost: every row looks through all posts for the next one. `posting_view_sheets_cost_test` holds ten rows of 300 posts. At 1,000 posts the search needs an
+index.
+
 ## Small answers and blob references
 
 - `show`: prints `post`, `event`, `channel`, `lang`, `revision`, `state`, `content_hash`, `unseen` (only when the text holds signs nobody can see), `button` (the address
@@ -108,8 +126,8 @@ The reply buffer and the picture lines are in `../posting_lines`, the words that
   no `io.blob_close`, no header lines before rows, `limit` ignored, at most 40 rows from `offset`, remainder reported
   via `rows_rest`). It chooses items once using `posting_view_note_waiting`, ranks and `posting_order_consider`, calls
   `posting_view_fill_wait_row` once per row per pass (`rows_prepare` / `rows_fill_asked`) to extract `REASON`, `DO` and
-  `PROPOSED` via `posting_parts`, and builds cells via `../posting_page`. `can_approve` calls `posting_view_after_approve`,
-  `approval_words_sheet_hash` and `approval_words_sheet_why` (for drafts and posts with `approve_again != 0`).
+  `PROPOSED` via `posting_parts`, and builds cells via `../posting_page`. A post gets a yes (`can_approve` 1) only when the real `approve` accepts it and every action advised in `step`, the list, `refused:`, or `online:` is `approve` (or `edit` when the writer marked `"approve this new text"`). Only `posting.show` decides and carries `can_approve`. `posting.waiting` only says what waits, using `"Needs a look"` instead of `"Waits for a yes"`.
+  `can_approve` calls `posting_view_after_approve`, `approval_words_sheet_hash` and `approval_words_sheet_why` (for drafts and posts with `approve_again != 0`).
   `posting.show` and `posting.waiting` read the same `pub_marks_pub_word_kind` / `pub_marks_gone_word_kind` verdicts as
   the text answers (a place whose message a look did not find is `gone` or `not_sure` too, although the line of the place
   in the text says `state=live` and only the line `state:` above it says it), and ask `posting_alerts_stop_of` / `posting_stops_pause_left_s` / `publications_channel_of` directly

@@ -19,6 +19,8 @@ enum {
     TARGET_SURFACE_BYTES = 16,
     TARGET_STAMP_BYTES = 16,
     TARGET_CAPABILITY_BYTES = 4096,
+    TARGET_EMOJI_BYTES = 16,
+    TARGET_EMOJI_BIT = 256,
     TARGET_VISIBLE_LOW = 0x21,
     TARGET_VISIBLE_HIGH = 0x7E,
     TARGET_DECIMAL = 10,
@@ -173,13 +175,23 @@ static bool pageserve_read_trouble(webhead_bytes value, pageserve_target *target
     return true;
 }
 
-static bool pageserve_read_capability(webhead_bytes value, pageserve_target *target) {
-    (void)target;
-    if (value.len > TARGET_CAPABILITY_BYTES) return false;
+static bool pageserve_visible(webhead_bytes value, size_t most) {
+    if (value.len > most) return false;
     for (size_t index = 0; index < value.len; index++) {
         if (value.bytes[index] < TARGET_VISIBLE_LOW || value.bytes[index] > TARGET_VISIBLE_HIGH) return false;
     }
     return true;
+}
+
+static bool pageserve_read_emoji(webhead_bytes value, pageserve_target *target, bool first) {
+    if (!pageserve_visible(value, TARGET_EMOJI_BYTES)) return false;
+    target->emoji = first && webhead_equal(value, core_str_from_cstr("1"));
+    return true;
+}
+
+static bool pageserve_read_capability(webhead_bytes value, pageserve_target *target) {
+    (void)target;
+    return pageserve_visible(value, TARGET_CAPABILITY_BYTES);
 }
 
 static const pageserve_target_name TARGET_NAMES[] = {
@@ -188,6 +200,11 @@ static const pageserve_target_name TARGET_NAMES[] = {
     {"trouble", pageserve_read_trouble}, {"a2uiRendererCapabilities", pageserve_read_capability}};
 
 static bool pageserve_name_read(webhead_bytes name, webhead_bytes value, pageserve_target *target, uint32_t *seen) {
+    if (webhead_equal(name, core_str_from_cstr("emoji"))) {
+        bool first = (*seen & TARGET_EMOJI_BIT) == 0;
+        *seen |= TARGET_EMOJI_BIT;
+        return pageserve_read_emoji(value, target, first);
+    }
     for (uint32_t index = 0; index < sizeof TARGET_NAMES / sizeof TARGET_NAMES[0]; index++) {
         uint32_t bit = 1u << index;
         if (!webhead_equal(name, core_str_from_cstr(TARGET_NAMES[index].name))) continue;

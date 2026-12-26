@@ -46,6 +46,8 @@ _TEST_DEPS = [":evstep", ":lab"]
 
 c_test(name = "evstep_order_test", srcs = ["tests/evstep_order_test.c"] + _TEST_SRCS, deps = _TEST_DEPS)
 
+c_test(name = "evstep_head_test", srcs = ["tests/evstep_head_test.c"] + _TEST_SRCS, deps = _TEST_DEPS)
+
 c_test(name = "evstep_args_test", srcs = ["tests/evstep_args_test.c"] + _TEST_SRCS, deps = _TEST_DEPS)
 
 c_test(name = "evstep_emit_test", srcs = ["tests/evstep_emit_test.c"] + _TEST_SRCS, deps = _TEST_DEPS)

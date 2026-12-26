@@ -25,7 +25,8 @@ enum {
     KNOWHOW_COLUMNS_SHAPE_PAGE_NOTE = 10,
     KNOWHOW_COLUMNS_SHAPE_PAGE_LINE = 11,
     KNOWHOW_COLUMNS_SHAPE_PAGE_LINK = 12,
-    KNOWHOW_COLUMNS_SHAPE_PAGE_WAY = 13
+    KNOWHOW_COLUMNS_SHAPE_PAGE_WAY = 13,
+    KNOWHOW_COLUMNS_SHAPE_PAGE_ALSO = 14
 };
 
 enum {
@@ -231,8 +232,9 @@ void knowhow_columns_put_article(rows *builder, const knowhow_columns_article *a
 void knowhow_columns_put_article_cells(rows *builder, const knowhow_columns_article *article);
 void knowhow_columns_put_detail(rows *builder, const knowhow_columns_detail *detail);
 void knowhow_columns_put_link_row(rows *builder, const knowhow_columns_link_item *link);
-void knowhow_columns_put_page_row(rows *builder, const knowhow_columns_article *article);
+void knowhow_columns_put_page_row(rows *builder, const knowhow_columns_article *article, bool to_read);
 void knowhow_columns_put_page(rows *builder, const knowhow_columns_page *page);
+void knowhow_columns_put_page_also(rows *builder);
 void knowhow_columns_put_page_link(rows *builder, const knowhow_columns_link_item *link);
 void knowhow_columns_put_hit(rows *builder, const knowhow_columns_hit *hit);
 void knowhow_columns_put_day(rows *builder, uint8_t key, int32_t day);

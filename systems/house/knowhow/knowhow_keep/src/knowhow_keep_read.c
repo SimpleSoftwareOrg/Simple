@@ -98,7 +98,7 @@ static void knowhow_keep_fill_list(rows *builder, const void *subject) {
     uint32_t rows_shown = shown->count - first < read->rows ? shown->count - first : read->rows;
     for (uint32_t place = first; place < first + rows_shown; place++) {
         knowhow_keep_describe(read, &read->book->articles[read->scratch->matches[place]], &row, &parts);
-        knowhow_columns_put_page_row(builder, &row);
+        knowhow_columns_put_page_row(builder, &row, read->to_read);
     }
     rows_rest(builder, KNOWHOW_COLUMNS_SHAPE_PAGE, shown->count - first - rows_shown);
 }
@@ -138,6 +138,7 @@ bool knowhow_keep_list_before(const knowhow_keep_read *read, core_str_t after, u
 
 static void knowhow_keep_fill_links(rows *builder, const knowhow_keep_shown *shown) {
     uint32_t count = knowhow_keep_links(shown->article);
+    bool headed = false;
     for (uint32_t place = 0; place < count; place++) {
         const knowhow_keep_article *target = knowhow_keep_find(shown->read->book, shown->article->marks.links[place]);
         knowhow_keep_parts parts = {0};
@@ -146,6 +147,8 @@ static void knowhow_keep_fill_links(rows *builder, const knowhow_keep_shown *sho
         const knowhow_keep_version *version = knowhow_keep_latest(target);
         item.has_text = knowhow_keep_flag(version != NULL && knowhow_keep_text_of(shown->read->text, target->article, version, &parts));
         item.title = parts.parts[KNOWHOW_PART_TITLE];
+        if (!headed) knowhow_columns_put_page_also(builder);
+        headed = true;
         knowhow_columns_put_page_link(builder, &item);
     }
 }

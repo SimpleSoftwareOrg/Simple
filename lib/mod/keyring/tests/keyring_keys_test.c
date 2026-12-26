@@ -165,22 +165,38 @@ static void t_there_is_room_for_32_keys_and_32_logins(ctest_t *test) {
     CHECK_EQ_U64(test, keyring_bench_state()->keys.count, 32);
 }
 
+static bool open_with_32_keys(void) {
+    bool good = keyring_bench_open_ready();
+    for (uint16_t key = 1; good && key <= 32; key++) good = keyring_bench_change(key, 1, KEYRING_SET);
+    return good;
+}
+
+static uint32_t version_of_a_new_key(uint16_t key) {
+    keyring_key_changed event = keyring_bench_changing(key, 1, KEYRING_SET);
+    event.form = KEYRING_KEY;
+    return keyring_bench_change_with(&event) ? keyring_bench_key(key)->version : UINT32_MAX;
+}
+
 static void t_a_new_key_takes_the_place_of_a_removed_one(ctest_t *test) {
-    CHECK(test, keyring_bench_open_ready());
-    for (uint16_t key = 1; key <= 32; key++) CHECK(test, keyring_bench_change(key, 1, KEYRING_SET));
+    CHECK(test, open_with_32_keys());
+    CHECK_EQ_U64(test, version_of_a_new_key(99), 0);
+    CHECK(test, keyring_bench_change(MAIL, 2, KEYRING_REMOVED));
+    CHECK(test, keyring_bench_change(MODEL, 2, KEYRING_REMOVED));
+    CHECK_EQ_U64(test, version_of_a_new_key(99), 1);
+    CHECK_EQ_U64(test, keyring_bench_key(MAIL)->key, 0);
+    CHECK_EQ_U64(test, keyring_bench_key(MODEL)->key, MODEL);
+}
+
+static void t_a_key_that_was_ever_stale_keeps_its_place(ctest_t *test) {
+    CHECK(test, open_with_32_keys());
     CHECK(test, keyring_bench_change(MODEL, 2, KEYRING_REMOVED));
     CHECK_EQ_U64(test, keyring_bench_take_out(1, KEYRING_GONE), ACTS_DONE);
-    CHECK(test, keyring_bench_change(MAIL, 2, KEYRING_SET));
-    CHECK(test, keyring_bench_change(MAIL, 3, KEYRING_REMOVED));
-    keyring_key_changed event = keyring_bench_changing(99, 1, KEYRING_SET);
-    event.form = KEYRING_KEY;
-    CHECK(test, keyring_bench_change_with(&event));
-    CHECK_EQ_U64(test, keyring_bench_key(99)->version, 1);
-    CHECK_EQ_U64(test, keyring_bench_key(MAIL)->key, 0);
     CHECK_EQ_U64(test, keyring_bench_key(MODEL)->stale, KEYRING_GONE);
-    event.key = 98;
-    CHECK(test, keyring_bench_change_with(&event));
-    CHECK_EQ_U64(test, keyring_bench_key(98)->key, 0);
+    CHECK_EQ_U64(test, version_of_a_new_key(98), 0);
+    CHECK(test, keyring_bench_change(MODEL, 3, KEYRING_SET));
+    CHECK(test, keyring_bench_change(MODEL, 4, KEYRING_REMOVED));
+    CHECK_EQ_U64(test, keyring_bench_key(MODEL)->stale, 0);
+    CHECK_EQ_U64(test, version_of_a_new_key(98), 0);
 }
 
 static void t_the_first_removed_goes_first_when_the_clock_was_set_back(ctest_t *test) {
@@ -227,5 +243,6 @@ CTEST_SUITE("keyring_keys", {"a_key_on_one_machine_only_is_not_done", t_a_key_on
             {"the_start_compares_with_the_book", t_the_start_compares_with_the_book},
             {"there_is_room_for_32_keys_and_32_logins", t_there_is_room_for_32_keys_and_32_logins},
             {"a_new_key_takes_the_place_of_a_removed_one", t_a_new_key_takes_the_place_of_a_removed_one},
+            {"a_key_that_was_ever_stale_keeps_its_place", t_a_key_that_was_ever_stale_keeps_its_place},
             {"the_first_removed_goes_first_when_the_clock_was_set_back", t_the_first_removed_goes_first_when_the_clock_was_set_back},
             {"a_name_sealed_for_somebody_else_is_refused", t_a_name_sealed_for_somebody_else_is_refused})

@@ -38,14 +38,14 @@ static void posting_columns_meta_waiting_table(ctest_t *test) {
         {"needs", "What is missing", 1, 1, 1, 0}, {"step", "Next step", 1, 1, 1, 0},
         {"step_kind", "Kind of step", 5, 3, 1, 0}, {"beginning", "Text", 1, 1, 1, 0},
         {"picture", "Picture", 3, 1, 1, 0}, {"picture_state", "State of the picture", 5, 3, 1, 0},
-        {"lang", "Language", 1, 2, 1, 0}, {"test", "Test", 4, 1, 1, 0}, {"can_approve", "May be approved", 4, 3, 1, 0},
+        {"lang", "Language", 1, 2, 1, 0}, {"test", "Test", 4, 1, 1, 0},
     };
     CHECK(test, rows_table_sound(&posting_columns_waiting_table));
     CHECK(test, rows_table_told(&posting_columns_waiting_table));
     CHECK(test, rows_table_ids(&posting_columns_waiting_table, POSTING_COLUMNS_SHAPE_WAITING));
     CHECK_EQ_U64(test, posting_columns_waiting_table.shape, 2);
-    CHECK_EQ_U64(test, posting_columns_waiting_table.column_count, 20);
-    posting_columns_meta_check_specs(test, posting_columns_waiting_table.columns, specs, 20u);
+    CHECK_EQ_U64(test, posting_columns_waiting_table.column_count, 19);
+    posting_columns_meta_check_specs(test, posting_columns_waiting_table.columns, specs, 19u);
 }
 
 static const posting_columns_meta_col_spec posting_columns_meta_show_specs[] = {
@@ -116,10 +116,14 @@ static const uint8_t posting_columns_meta_tones[22] = {
 
 static void posting_columns_meta_all_states(ctest_t *test) {
     CHECK_EQ_U64(test, posting_columns_states.count, 22);
+    CHECK_EQ_STR(test, posting_columns_state_waiting(1u), "Needs a look");
     for (uint8_t state = 1u; state <= 22u; state++) {
         CHECK_EQ_STR(test, posting_columns_state_word(state), posting_columns_meta_words[state - 1u]);
         CHECK_EQ_STR(test, posting_columns_state_short(state), posting_columns_meta_shorts[state - 1u]);
         CHECK_EQ_STR(test, posting_columns_state_long(state), posting_columns_meta_longs[state - 1u]);
+        if (state > 1u) {
+            CHECK_EQ_STR(test, posting_columns_state_waiting(state), posting_columns_meta_longs[state - 1u]);
+        }
         CHECK_EQ_U64(test, posting_columns_state_tone(state), posting_columns_meta_tones[state - 1u]);
         CHECK_EQ_STR(test, posting_columns_states.rows[state - 1u].word, posting_columns_meta_words[state - 1u]);
         CHECK_EQ_STR(test, posting_columns_states.rows[state - 1u].shown, posting_columns_meta_shorts[state - 1u]);
@@ -128,6 +132,8 @@ static void posting_columns_meta_all_states(ctest_t *test) {
     CHECK(test, posting_columns_state_word(0u) == NULL);
     CHECK(test, posting_columns_state_short(23u) == NULL);
     CHECK(test, posting_columns_state_long(255u) == NULL);
+    CHECK(test, posting_columns_state_waiting(0u) == NULL);
+    CHECK(test, posting_columns_state_waiting(23u) == NULL);
     CHECK_EQ_U64(test, posting_columns_state_tone(0u), 0u);
     CHECK_EQ_U64(test, posting_columns_state_tone(23u), 0u);
 }
@@ -180,7 +186,6 @@ static const posting_columns_meta_entry posting_columns_meta_optional[] = {
     {.name = "night", .shape = POSTING_COLUMNS_SHAPE_SHOW},
     {.name = "state", .shape = POSTING_COLUMNS_SHAPE_SHOW},
     {.name = "state_words", .shape = POSTING_COLUMNS_SHAPE_SHOW},
-    {.name = "step", .shape = POSTING_COLUMNS_SHAPE_SHOW},
     {.name = "step_kind", .shape = POSTING_COLUMNS_SHAPE_SHOW},
     {.name = "picture_state", .shape = POSTING_COLUMNS_SHAPE_SHOW},
     {.name = "lang", .shape = POSTING_COLUMNS_SHAPE_SHOW},
@@ -236,8 +241,8 @@ static void posting_columns_meta_before_yes_covers_all(ctest_t *test) {
         const rows_list *list = &posting_columns_show_table.lists[index];
         posting_columns_meta_tally(test, list->parent, list->name, counts);
     }
-    CHECK_EQ_U64(test, counts[0], 24u);
-    CHECK_EQ_U64(test, counts[1], 29u);
+    CHECK_EQ_U64(test, counts[0], 25u);
+    CHECK_EQ_U64(test, counts[1], 28u);
     CHECK(test, !posting_columns_before_yes(POSTING_COLUMNS_SHAPE_SHOW, NULL));
     CHECK(test, !posting_columns_before_yes(99u, "title"));
 }
@@ -251,7 +256,7 @@ static void posting_columns_meta_before_yes_words_are_whole(ctest_t *test) {
         CHECK_EQ_U64(test, col->whole, want);
         marked += col->whole;
     }
-    CHECK_EQ_U64(test, marked, 11u);
+    CHECK_EQ_U64(test, marked, 12u);
 }
 
 CTEST_SUITE("posting_columns_meta",

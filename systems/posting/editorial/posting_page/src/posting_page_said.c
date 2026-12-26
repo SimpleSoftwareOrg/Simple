@@ -87,7 +87,7 @@ static const posting_page_said_rule POSTING_PAGE_SAID_RULES[] = {
 static const posting_page_said_rule POSTING_PAGE_SAID_OTHER = {
     .prefix = "", .key = "other", .kind = POSTING_PAGE_SAID_NOTE, .key_slot = POSTING_PAGE_SAID_SLOT_OTHER};
 
-static bool posting_page_said_eq_cstr(core_str_t text, const char *word) {
+bool posting_page_eq_cstr(core_str_t text, const char *word) {
     size_t need = strlen(word);
     return text.len == need && memcmp(text.ptr, word, need) == 0;
 }
@@ -98,7 +98,7 @@ bool posting_page_said_starts(core_str_t text, const char *prefix) {
 }
 
 static bool posting_page_said_is_stop(core_str_t line) {
-    return posting_page_said_eq_cstr(line, "text:") || posting_page_said_eq_cstr(line, "text: none");
+    return posting_page_eq_cstr(line, "text:") || posting_page_eq_cstr(line, "text: none");
 }
 
 static bool posting_page_said_is_cont(core_str_t line) {
@@ -110,7 +110,7 @@ static const posting_page_said_rule *posting_page_said_find_rule(core_str_t sent
     for (size_t index = 0u; index < total; index++) {
         const posting_page_said_rule *rule = &POSTING_PAGE_SAID_RULES[index];
         if (rule->kind == POSTING_PAGE_SAID_EMPTY) {
-            if (posting_page_said_eq_cstr(sentence, rule->prefix)) {
+            if (posting_page_eq_cstr(sentence, rule->prefix)) {
                 return rule;
             }
         } else if (posting_page_said_starts(sentence, rule->prefix)) {
@@ -176,7 +176,7 @@ static void posting_page_said_handle(const posting_page_said_context *ctx, posti
     posting_page_said_emit_note(state, out, rule, sentence);
 }
 
-static size_t posting_page_said_line_end(const posting_view_buf *sheet, size_t start) {
+size_t posting_page_line_end(const posting_view_buf *sheet, size_t start) {
     size_t pos = start;
     while (pos < sheet->used && sheet->data[pos] != '\n') {
         pos += 1u;
@@ -185,10 +185,10 @@ static size_t posting_page_said_line_end(const posting_view_buf *sheet, size_t s
 }
 
 static size_t posting_page_said_read_sentence(const posting_view_buf *sheet, size_t start, size_t *end_out) {
-    size_t end = posting_page_said_line_end(sheet, start);
+    size_t end = posting_page_line_end(sheet, start);
     size_t next = end < sheet->used ? end + 1u : end;
     while (next < sheet->used) {
-        size_t cont_end = posting_page_said_line_end(sheet, next);
+        size_t cont_end = posting_page_line_end(sheet, next);
         core_str_t cont_line = {sheet->data + next, cont_end - next};
         if (!posting_page_said_is_cont(cont_line)) {
             break;
@@ -200,65 +200,9 @@ static size_t posting_page_said_read_sentence(const posting_view_buf *sheet, siz
     return next;
 }
 
-static bool posting_page_match_token(core_str_t text, size_t pos, const char *word) {
-    static const unsigned char lower[] = "abcdefghijklmnopqrstuvwxyz";
-    size_t need = strlen(word);
-    if (text.len - pos < need) return false;
-    for (size_t idx = 0u; idx < need; idx++) {
-        unsigned char lhs = (unsigned char)text.ptr[pos + idx];
-        if (lhs >= 'A' && lhs <= 'Z') lhs = lower[lhs - 'A'];
-        if (lhs != (unsigned char)word[idx]) return false;
-    }
-    return true;
-}
-
-static size_t posting_page_currency_len(core_str_t text, size_t pos) {
-    static const char *const tokens[] = {"\xe2\x82\xac", "\xd0\xbb\xd0\xb2", "euro", "eur", "bgn"};
-    for (size_t idx = 0u; idx < sizeof tokens / sizeof tokens[0]; idx++) {
-        if (posting_page_match_token(text, pos, tokens[idx])) return strlen(tokens[idx]);
-    }
-    return 0u;
-}
-
-static bool posting_page_mark_token(size_t cur_len, size_t *pos, uint8_t gaps[2]) {
-    if (gaps[0] <= 1u) return true;
-    gaps[1] = 0u;
-    gaps[0] = 2u;
-    *pos += cur_len;
-    return false;
-}
-
-static bool posting_page_step_amount(core_str_t text, size_t *pos, uint8_t gaps[2]) {
-    unsigned char byte = (unsigned char)text.ptr[*pos];
-    size_t cur_len;
-    if (byte >= '0' && byte <= '9') {
-        if (gaps[1] <= 1u) return true;
-        gaps[0] = 0u;
-        gaps[1] = 2u;
-        *pos += 1u;
-        return false;
-    }
-    cur_len = posting_page_currency_len(text, *pos);
-    if (cur_len > 0u) return posting_page_mark_token(cur_len, pos, gaps);
-    gaps[0] = byte == ' ' && gaps[0] == 0u ? 1u : 2u;
-    gaps[1] = byte == ' ' && gaps[1] == 0u ? 1u : 2u;
-    *pos += 1u;
-    return false;
-}
-
-static bool posting_page_text_names_amount(core_str_t text) {
-    uint8_t gaps[2] = {2u, 2u};
-    size_t pos = 0u;
-    if (text.ptr == NULL) return false;
-    while (pos < text.len) {
-        if (posting_page_step_amount(text, &pos, gaps)) return true;
-    }
-    return false;
-}
-
 static bool posting_page_said_next(const posting_view_buf *sheet, size_t *offset, core_str_t *out) {
     while (*offset < sheet->used) {
-        size_t end = posting_page_said_line_end(sheet, *offset);
+        size_t end = posting_page_line_end(sheet, *offset);
         core_str_t line = {sheet->data + *offset, end - *offset};
         size_t next;
         if (posting_page_said_is_stop(line)) return false;
@@ -274,13 +218,14 @@ static bool posting_page_said_next(const posting_view_buf *sheet, size_t *offset
     return false;
 }
 
-core_str_t posting_page_find_cannot(const posting_view_buf *sheet) {
+core_str_t posting_page_find_line(const posting_view_buf *sheet, const char *prefix) {
     size_t offset = 0u;
+    size_t prefix_len = strlen(prefix);
     core_str_t line;
     if (sheet == NULL || sheet->data == NULL) return (core_str_t){NULL, 0u};
     while (posting_page_said_next(sheet, &offset, &line)) {
-        if (posting_page_said_starts(line, "cannot go out: ")) {
-            return (core_str_t){line.ptr + 15u, line.len - 15u};
+        if (posting_page_said_starts(line, prefix)) {
+            return (core_str_t){line.ptr + prefix_len, line.len - prefix_len};
         }
     }
     return (core_str_t){NULL, 0u};
@@ -293,7 +238,7 @@ static void posting_page_said_add_extras(const posting_page_said_context *ctx, p
     static const posting_page_said_rule no_event_rule = {
         .prefix = "", .key = "no_event", .kind = POSTING_PAGE_SAID_NOTE, .key_slot = POSTING_PAGE_SAID_SLOT_NO_EVENT};
     if (ctx->show->prices.len == 0u && (ctx->show->unread & POSTING_COLUMNS_UNREAD_PRICES) == 0u &&
-        posting_page_text_names_amount(ctx->show->text)) {
+        posting_columns_names_amount(ctx->show->text)) {
         posting_page_said_emit_note(state, out, &price_rule,
                                     core_str_from_cstr("price: the text names an amount, the calendar has no prices"));
     }

@@ -27,6 +27,7 @@ typedef struct keyring_leaver {
     uint64_t since_seq;
     uint16_t opener;
     uint8_t why;
+    uint8_t form;
 } keyring_leaver;
 
 const keyring_opener *keyring_opener_of(const keyring_openers *openers, uint32_t opener);
@@ -50,8 +51,16 @@ clockwake_need keyring_need_of(uint32_t waits, int64_t time_us);
 
 uint32_t keyring_keys_held(const keyring_keys *keys);
 bool keyring_without_value(const keyring_key *row);
+bool keyring_all_stale(const keyring_key *row, uint8_t why);
+bool keyring_ever_stale(const keyring_key *row);
+void keyring_mark_values(keyring_key *row, uint8_t why);
+uint8_t keyring_stale_after(const keyring_keys *keys, const keyring_key *row, const keyring_key_changed *event, const unsigned char *name);
+void keyring_remember_value(keyring_key *row);
+bool keyring_remember_late(keyring_key *row, const ev_head *head, const keyring_key_changed *event, uint8_t taken_out);
+void keyring_spread_mark(keyring_keys *keys, const uint8_t *fingerprint, uint8_t why);
 
 bool keyring_book_takes(const keyring_book *book, const keyring_book_locked *event);
+bool keyring_told_again(const keyring_book *book, const keyring_book_locked *event);
 bool keyring_refused_as_old(const keyring_run *run, const keyring_book_not_locked *event);
 bool keyring_want_lock(const keyring_lists *lists, const keyring_present *after, uint8_t why, ev_out *out);
 

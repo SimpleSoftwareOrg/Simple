@@ -44,8 +44,6 @@ static const rows_field posting_columns_waiting_fields[] = {
      .kind = ROWS_COLUMN_WORDS, .rank = ROWS_RANK_WIDE, .class = ROWS_CLASS_OPEN, .label = "Language"},
     {.name = "test", .shape = POSTING_COLUMNS_SHAPE_WAITING, .key = POSTING_COLUMNS_KEY_TEST,
      .kind = ROWS_COLUMN_SWITCH, .rank = ROWS_RANK_ALWAYS, .class = ROWS_CLASS_OPEN, .label = "Test"},
-    {.name = "can_approve", .shape = POSTING_COLUMNS_SHAPE_WAITING, .key = POSTING_COLUMNS_KEY_CAN_APPROVE,
-     .kind = ROWS_COLUMN_SWITCH, .rank = ROWS_RANK_THING, .class = ROWS_CLASS_OPEN, .label = "May be approved"},
 };
 
 static const rows_field posting_columns_show_fields[] = {
@@ -76,7 +74,7 @@ static const rows_field posting_columns_show_fields[] = {
      .kind = ROWS_COLUMN_WORDS, .rank = ROWS_RANK_ALWAYS, .class = ROWS_CLASS_OPEN, .whole = 1,
      .label = "What is missing"},
     {.name = "step", .shape = POSTING_COLUMNS_SHAPE_SHOW, .key = POSTING_COLUMNS_KEY_STEP,
-     .kind = ROWS_COLUMN_WORDS, .rank = ROWS_RANK_ALWAYS, .class = ROWS_CLASS_OPEN, .label = "Next step"},
+     .kind = ROWS_COLUMN_WORDS, .rank = ROWS_RANK_ALWAYS, .class = ROWS_CLASS_OPEN, .whole = 1, .label = "Next step"},
     {.name = "step_kind", .shape = POSTING_COLUMNS_SHAPE_SHOW, .key = POSTING_COLUMNS_KEY_STEP_KIND,
      .kind = ROWS_COLUMN_NUMBER, .rank = ROWS_RANK_THING, .class = ROWS_CLASS_OPEN, .label = "Kind of step"},
     {.name = "picture", .shape = POSTING_COLUMNS_SHAPE_SHOW, .key = POSTING_COLUMNS_KEY_PICTURE,
@@ -205,6 +203,7 @@ static const posting_columns_must_see posting_columns_must_see_rows[] = {
     {.name = "picture", .shape = POSTING_COLUMNS_SHAPE_SHOW},
     {.name = "picture", .shape = POSTING_COLUMNS_SHAPE_PICTURE},
     {.name = "needs", .shape = POSTING_COLUMNS_SHAPE_SHOW},
+    {.name = "step", .shape = POSTING_COLUMNS_SHAPE_SHOW},
     {.name = "state_says", .shape = POSTING_COLUMNS_SHAPE_SHOW},
     {.name = "unread", .shape = POSTING_COLUMNS_SHAPE_SHOW},
     {.name = "notes", .shape = POSTING_COLUMNS_SHAPE_SHOW},

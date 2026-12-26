@@ -1,4 +1,4 @@
-load("@gate//rules:c.bzl", "c_library", "c_test")
+load("@gate//rules:c.bzl", "c_fuzz", "c_library", "c_test")
 
 c_library(
     name = "posix_listen",
@@ -104,5 +104,11 @@ c_test(
 c_test(
     name = "waitsome_real_test",
     srcs = ["tests/waitsome_real_test.c"],
+    deps = [":posix_listen"],
+)
+
+c_fuzz(
+    name = "posix_listen_room_fuzz",
+    srcs = ["tests/posix_listen_room_fuzz.c"],
     deps = [":posix_listen"],
 )

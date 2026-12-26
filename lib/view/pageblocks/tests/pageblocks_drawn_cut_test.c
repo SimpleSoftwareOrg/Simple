@@ -232,9 +232,87 @@ static void pbcut_test_skin_tone(ctest_t *test) {
     pbcut_check_edges(test, clap, 8, 4);
 }
 
+static void pbcut_prepare_text(core_str_t body, const screenframe_letters *letters) {
+    pbcut_init();
+    pbcut_one.body = body;
+    pbcut_one.got_body = (core_str_t){0};
+    pbcut_one.slot_changed = false;
+    pbcut_one.slot_cut = false;
+    pbcut_one.person = (may_person){.person = 7, .flags = MAY_IS_ACTIVE};
+    pbcut_one.asking = (may_asking){.person = &pbcut_one.person, .now_s = PBCUT_NOW, .caller = CALL_CALLER_PERSON, .door = MAY_DOOR_PAGE};
+    pbcut_one.rules = (pageblocks_rules){
+        .addresses = pbcut_addresses,
+        .address_count = 1,
+        .documents = &pbcut_docs,
+        .needs = &pbcut_needs,
+        .classes = pbcut_classes,
+        .class_words = pbcut_class_words,
+        .letters = letters,
+        .drawn = drawnsigns_of(core_str_from_cstr("aedb2173ca53")),
+        .base_offset_s = 7200,
+    };
+}
+
+static bool pbcut_run_text(core_str_t body, const screenframe_letters *letters, bool *signs_lost) {
+    core_buf_t lines;
+    pbcut_prepare_text(body, letters);
+    pageblocks_ask ask = {.asking = &pbcut_one.asking, .address = core_str_from_cstr("/"), .now_utc = PBCUT_NOW, .wide = 900};
+    pageblocks_asks asks = {.context = &pbcut_one, .rules = &pbcut_one.rules, .now = pbcut_now, .plan = pbcut_plan, .read = pbcut_read};
+    memset(pbcut_lines, 0, sizeof pbcut_lines);
+    if (!core_buf_init(&lines, pbcut_lines, sizeof pbcut_lines)) return false;
+    if (!pageblocks_open(&pbcut_look, pbcut_arena, sizeof pbcut_arena)) return false;
+    if (!pageblocks_begin(&pbcut_look, &ask, &asks)) return false;
+    pageblocks_turn turn = PAGEBLOCKS_MORE;
+    for (uint32_t step = 0; turn == PAGEBLOCKS_MORE && step < BLOCKS_STEPS_MAX; step++) {
+        turn = pageblocks_step(&pbcut_look, &lines);
+        if (turn == PAGEBLOCKS_MORE) {
+            pbcut_one.slot_changed = pbcut_look.slots[0].words_changed;
+            pbcut_one.slot_cut = pbcut_look.slots[0].words_cut;
+            *signs_lost = pbcut_look.signs_lost;
+        }
+    }
+    pbcut_parse_lines();
+    return turn == PAGEBLOCKS_DONE;
+}
+
+static void pbcut_test_signs_lost_box_and_ordinary(ctest_t *test) {
+    bool lost = false;
+    CHECK(test, pbcut_run_text(core_str_from_cstr("hello \U0001f346"), &pbcut_one.letters, &lost));
+    CHECK(test, !lost && !pbcut_one.slot_changed);
+    CHECK(test, strstr(pbcut_lines, "Some signs cannot be shown here.") == NULL);
+    CHECK(test, pbcut_run_text(core_str_from_cstr("bad \u203c"), &pbcut_one.letters, &lost));
+    CHECK(test, lost && pbcut_one.slot_changed);
+    CHECK(test, strstr(pbcut_lines, "Some signs cannot be shown here.") != NULL);
+}
+
+static void pbcut_test_signs_lost_no_room(ctest_t *test) {
+    bool lost = false;
+    for (size_t index = 0; index < 101; index++) memcpy(pbcut_input + index * 4, "\U0001f346", 4);
+    CHECK(test, pbcut_run_text((core_str_t){.ptr = pbcut_input, .len = 404}, &pbcut_one.letters, &lost));
+    CHECK(test, lost && pbcut_one.slot_changed);
+    CHECK(test, strstr(pbcut_lines, "no room left") != NULL);
+    CHECK(test, strstr(pbcut_lines, "Some signs cannot be shown here.") != NULL);
+}
+
+static void pbcut_test_without_letters_all_missed(ctest_t *test) {
+    bool lost = false;
+    for (size_t index = 0; index < 150; index++) memcpy(pbcut_input + index * 4, "\U0001f346", 4);
+    CHECK(test, pbcut_run_text((core_str_t){.ptr = pbcut_input, .len = 600}, NULL, &lost));
+    CHECK(test, lost && pbcut_one.slot_changed);
+    CHECK(test, strstr(pbcut_lines, "; and 145 more.)") != NULL);
+    screenframe_letters unknown = pbcut_one.letters;
+    unknown.family = core_str_from_cstr("nobody");
+    CHECK(test, pbcut_run_text((core_str_t){.ptr = pbcut_input, .len = 600}, &unknown, &lost));
+    CHECK(test, lost && pbcut_one.slot_changed);
+    CHECK(test, strstr(pbcut_lines, "; and 145 more.)") != NULL);
+}
+
 CTEST_SUITE(
     "pageblocks_drawn_cut",
     {"family_with_two_joiners", pbcut_test_family_with_two_joiners},
     {"flag_pair", pbcut_test_flag_pair},
-    {"skin_tone", pbcut_test_skin_tone}
+    {"skin_tone", pbcut_test_skin_tone},
+    {"signs_lost_box_and_ordinary", pbcut_test_signs_lost_box_and_ordinary},
+    {"signs_lost_no_room", pbcut_test_signs_lost_no_room},
+    {"without_letters_all_missed", pbcut_test_without_letters_all_missed}
 )

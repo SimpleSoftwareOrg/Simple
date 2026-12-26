@@ -5,11 +5,14 @@ c_library(
     srcs = [
         "src/drawnsigns_bundle.c",
         "src/drawnsigns_sentence.c",
+        "src/drawnsigns_table.c",
+        "src/drawnsigns_table_find.c",
         "src/drawnsigns_walk.c",
     ],
     headers = [
         "drawnsigns.h",
         "src/drawnsigns_internal.h",
+        "src/drawnsigns_table.h",
     ],
     deps = [
         "//lib/fmt/jutf8:jutf8",
@@ -29,5 +32,16 @@ c_library(
 )
 
 c_test(name = "drawnsigns_test", srcs = ["tests/drawnsigns_test.c"], deps = [":drawnsigns_kit"])
+
+c_test(name = "drawnsigns_table_test", srcs = ["tests/drawnsigns_table_test.c"], deps = [":drawnsigns_kit"])
+
+c_test(
+    name = "drawnsigns_digest_test",
+    srcs = ["tests/drawnsigns_digest_test.c"],
+    deps = [
+        ":drawnsigns_kit",
+        "//lib/fmt/sha256:sha256",
+    ],
+)
 
 c_fuzz(name = "drawnsigns_fuzz", srcs = ["tests/drawnsigns_fuzz.c"], deps = [":drawnsigns_kit"])

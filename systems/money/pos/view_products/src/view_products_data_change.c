@@ -70,7 +70,7 @@ static const char *view_products_data_kind_word(const items_change_info *change)
     return "change";
 }
 
-static void view_products_data_put_change_name(rows *builder, const items_menu *menu, const items_change_info *change) {
+void view_products_data_put_change_name(rows *builder, const items_menu *menu, const items_change_info *change) {
     items_view shown;
     core_str_t name = {NULL, 0};
     if (items_item_view(menu, change->key, &shown)) name = shown.name;
@@ -98,7 +98,7 @@ static void view_products_data_change_row(rows *builder, const items_menu *menu,
     view_products_data_put_change_sync(builder, menu, &change, keys);
 }
 
-size_t view_products_data_put_changes(rows *builder, const view_products_range *range) {
+static size_t view_products_data_put_changes(rows *builder, const view_products_range *range) {
     size_t first = range->before < range->count ? range->before : range->count;
     size_t shown = range->count - first < range->rows ? range->count - first : range->rows;
     for (size_t index = first; index < first + shown; index++) view_products_data_change_row(builder, range->menu, range->ids[index]);

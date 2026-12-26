@@ -24,8 +24,8 @@ enum {
     POSTING_PAGE_PICTURES_MAX = 4,
     POSTING_PAGE_PLACES_MAX = 16,
     POSTING_PAGE_TICKETS_MAX = 16,
-    POSTING_PAGE_PRICES_MAX = 256,
     POSTING_PAGE_TICKET_BYTES = 200,
+    POSTING_PAGE_PRICES_MAX = POSTING_PAGE_TICKETS_MAX * (POSTING_PAGE_TICKET_BYTES + 2),
     POSTING_PAGE_NOTES_MAX = 40,
     POSTING_PAGE_NOTE_ID_BYTES = 32,
     POSTING_PAGE_PLACE_SAYS_BYTES = 512,
@@ -38,6 +38,10 @@ enum {
     POSTING_PAGE_WORD_TYPED_UNSEEN = 4,
     POSTING_PAGE_WORD_OLD_CHANGE = 5
 };
+
+_Static_assert(POSTING_PAGE_PRICES_MAX == 3232, "prices buffer holds 16 full tickets");
+_Static_assert(POSTING_PAGE_TICKET_BYTES >= 128 + 1 + 33 + 8, "longest calendar ticket fits");
+_Static_assert(POSTING_PAGE_PRICES_MAX <= 8192, "prices fit a page whole-text column");
 
 typedef struct posting_page_wait_row {
     const posting_content_state *content;
@@ -117,6 +121,8 @@ typedef struct posting_page_show_input {
     posting_page_wait_row base;
     const posting_page_ticket *tickets;
     const posting_page_show_place *places;
+    const char *list_action;
+    const char *list_todo;
     uint32_t revision;
     uint32_t ticket_count;
     uint32_t place_count;
@@ -197,6 +203,19 @@ typedef struct posting_page_show_source {
     const posting_view_buf *sheet;
     posting_page_show_room *room;
 } posting_page_show_source;
+
+typedef struct posting_page_fill_plan {
+    uint32_t pic_count;
+    uint32_t notes_fit;
+    uint32_t pics_fit;
+    uint32_t places_fit;
+    uint32_t note_count;
+    uint32_t used;
+    uint8_t note_overflow;
+    uint8_t reserved[7];
+} posting_page_fill_plan;
+
+void posting_page_plan_show(const posting_page_show_source *src, posting_page_fill_plan *plan);
 
 void posting_page_fill_text_line(rows *builder, const void *subject);
 void posting_page_put_held_back(posting_view_buf *buf, const approval_words_post *post);

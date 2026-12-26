@@ -6,7 +6,7 @@ on `posting_facts`; callers pass plain structures (`posting_columns_item`, `post
 `posting_columns_show`, `posting_columns_picture`, `posting_columns_place`).
 
 Shapes: `POSTING_COLUMNS_SHAPE_WAITING` (2), `POSTING_COLUMNS_SHAPE_SHOW` (3), `POSTING_COLUMNS_SHAPE_PICTURE` (4),
-`POSTING_COLUMNS_SHAPE_PLACE` (5), `POSTING_COLUMNS_SHAPE_NOTE` (6). Keys start at 1 in each shape; keys 1..19 are shared by `WAITING` and `SHOW`.
+`POSTING_COLUMNS_SHAPE_PLACE` (5), `POSTING_COLUMNS_SHAPE_NOTE` (6). Keys start at 1 in each shape; keys 1..18 are shared by `WAITING` and `SHOW`. A post gets a yes (`can_approve` 1) only when the real `approve` accepts it and every action advised in `step`, the list, `refused:`, or `online:` is `approve` (or `edit` when the writer marked `"approve this new text"`). Only `posting.show` decides and carries `can_approve`. `posting.waiting` only says what waits, using `"Needs a look"` instead of `"Waits for a yes"` (via `posting_columns_state_waiting`).
 
 ## States (`posting_columns_states`)
 
@@ -45,16 +45,16 @@ for any other value (both `channel_state` and `channel_state_words` omitted). `c
 
 ## Columns
 
-Shared (`WAITING` 1..19, `SHOW` 1..19): `id` (Number, identity, 3), `open` (Open, link, 1), `post` (Post, identity,
+Shared (`WAITING` 1..18, `SHOW` 1..18): `id` (Number, identity, 3), `open` (Open, link, 1), `post` (Post, identity,
 3), `pub` (Publication, identity, 3), `title` (Event, words, 1), `night` (Night, day, 1), `channel` (Channel, words,
 1), `state` (State, state, 1), `state_words` (State, words, 1, `words_of` = `state`), `leaves` (Goes out, moment, 1), `leaves_words` (When,
 words, 2), `needs` (What is missing, words, 1), `step` (Next step, words, 1), `step_kind` (Kind of step, number, 3),
 `picture` (Picture, picture, 1), `picture_state` (State of the picture, number, 3), `lang` (Language, words, 2),
-`test` (Test, switch, 1), `can_approve` (May be approved, switch, 3). All class `open`.
+`test` (Test, switch, 1). All class `open`.
 
 `WAITING` extra: `beginning` (Text, words, 1, key 20).
 
-`SHOW` extra (keys 20..37): `event` (Event number, identity, 3), `revision` (Version, number, 3), `goes_to` (Goes to,
+`SHOW` extra (keys 19..37): `can_approve` (May be approved, switch, 3), `event` (Event number, identity, 3), `revision` (Version, number, 3), `goes_to` (Goes to,
 words, 1), `day` (Day, day, 2), `starts` (Begins, moment, 2), `ends` (Ends, moment, 2), `prices` (Prices, words, 2),
 `button` (Button, words, 2), `deed` (Deed, number, 3), `deed_words` (What happens, words, 1), `written` (Written by,
 words, 2), `text` (Whole text, words, 1), `hash` (Text number, identity, 3), `state_says` (In words, words, 1),
@@ -73,12 +73,12 @@ Lists inside `SHOW`:
 One static table in `src/posting_columns_table.c` marks every column and list of `posting_columns_show_table` that must be
 seen before approving. Lists are queried with their parent shape (`POSTING_COLUMNS_SHAPE_SHOW`) and list name (`"notes"`).
 True: `title`, `channel`, `leaves`, `leaves_words`, `goes_to`, `day`, `starts`, `ends`, `prices`, `event`, `button`,
-`deed`, `deed_words`, `text`, `channel_state`, `can_delete`, `test`, `picture` (both `SHOW` and `PICTURE`), `needs`,
+`deed`, `deed_words`, `text`, `channel_state`, `can_delete`, `test`, `picture` (both `SHOW` and `PICTURE`), `needs`, `step`,
 `state_says`, `unread`, list `notes` (`SHOW`), and `text` (`NOTE`). Every other column or list returns `false`.
 
 Every words column of these (without `words_of`) has `whole` = 1: a page keeps its line breaks, says when it holds signs that
 the page cannot show, and says when it is cut. A page that asks for a yes reads both marks (`words_changed`, `words_cut`) and
-asks for none when one is set. They are `title`, `channel`, `leaves_words`, `needs`, `goes_to`, `prices`, `button`,
+asks for none when one is set. They are `title`, `channel`, `leaves_words`, `needs`, `step`, `goes_to`, `prices`, `button`,
 `deed_words`, `text`, `state_says` (`SHOW`) and `text` (`NOTE`).
 
 ## `unread` bits
@@ -95,7 +95,7 @@ asks for none when one is set. They are `title`, `channel`, `leaves_words`, `nee
 | 128 | `POSTING_COLUMNS_UNREAD_TEXT` | `text` (also set when `text.len > 8192`) |
 | 256 | `POSTING_COLUMNS_UNREAD_PICTURES` | `picture`, `picture_state` |
 | 512 | `POSTING_COLUMNS_UNREAD_DEED` | `deed`, `deed_words` |
-| 1024 | `POSTING_COLUMNS_UNREAD_HASH` | `hash` (also set when `hash` is empty, > 64 bytes, or not lowercase hex) |
+| 1024 | `POSTING_COLUMNS_UNREAD_HASH` | `hash` (set when `can_approve != 0` and hash is invalid/empty, or when a non-empty hash is > 64 bytes or not lowercase hex) |
 | 2048 | `POSTING_COLUMNS_UNREAD_SENTENCE` | none (set when a sheet sentence could not become a note row or the sheet overflowed) |
 
 In `posting_columns_put_show`, after `unread` is finalized (including bits 128 and 1024), any non-zero `unread` forces
@@ -110,9 +110,11 @@ In `posting_columns_put_show`, after `unread` is finalized (including bits 128 a
   UTF-8 letters or when `room` fills), skips invalid UTF-8 bytes, cuts at the last space inside the 120 when present,
   appends `…` (U+2026) only when something was left out. Backing up for `…` scans at most the bytes written in
   `place` once (never exceeds `room`).
+- `posting_columns_names_amount(text)`: single forward pass over `text.len` (fixed 7-token table: `€`, `лв`, `евро`, `leva`, `euro`, `eur`, `bgn`). Allows at most one space, one line break, or one U+00A0 no-break space between digit and currency token; Latin and Cyrillic words match upper and lower case and must neither follow nor precede a Latin or Cyrillic letter (digits are allowed, e.g. `20лв`). Not found: Cyrillic `лева`, `лев`, `USD`, `$`, `£`, tabs, or two spaces/line breaks/no-break spaces.
 - `hash` validation: rejects `NULL`, length `0`, or length `> 64` before looping, so it inspects at most 64 bytes for
   lowercase hex (`0..9`, `a..f`). Today `approval_words_put_hash` writes `EDITORIAL_HASH_BYTES` (32) as 64 lowercase
   hex letters.
+- `prices` writing: `posting_columns_put_prices` writes `rows_text` when `prices` contains `\n` (callers such as `posting_page` clean control bytes inside each ticket name before joining with `\n`), and uses `ROWS_MASK_SPACE` when there is no `\n`.
 
 ## Left out on purpose
 

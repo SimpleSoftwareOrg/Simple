@@ -10,6 +10,8 @@
 #include "systems/posting/editorial/catalog/editorial_catalog.h"
 #include "systems/posting/editorial/pub_follow_book/pub_follow_book.h"
 #include "systems/posting/editorial/publications/publications.h"
+#include "systems/posting/editorial/posting_lines/posting_lines.h"
+#include "systems/posting/shared/posting_content/posting_content.h"
 
 enum {
     PUB_MARKS_CAP = 4096,
@@ -78,5 +80,8 @@ typedef enum pub_marks_word_kind {
 uint8_t pub_marks_pub_word_kind(const pub_marks_books *books, const publications_channel_view *item);
 uint8_t pub_marks_gone_word_kind(const pub_marks_books *books, const publications_record *record);
 const char *pub_marks_pub_word(const pub_marks_books *books, const publications_channel_view *item);
+bool pub_marks_put_gone(posting_view_buf *buf, const pub_marks_books *books, const posting_content_state *content,
+                        const publications_record *rec);
+void pub_marks_put_left(posting_view_buf *buf, const pub_marks_books *books, const uint8_t post_id[EDITORIAL_ID_BYTES]);
 
 #endif

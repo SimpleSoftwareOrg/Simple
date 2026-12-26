@@ -101,13 +101,13 @@ bool shrun_tree_caller_file(const shrun *run, core_str_t path) {
     return run->call.tree->find(run->call.tree->context, path, &entry) && entry.row != NULL;
 }
 
-static bool overlay_has_below(const treerows_overlay *overlay, core_str_t path) {
+static bool overlay_has_below(const treerows_overlay *overlay, core_str_t path, bool gone) {
     uint32_t spot = path.len == 0 ? 0u : overlay_seek(overlay, path);
     for (uint32_t index = spot; index < overlay->count; index++) {
         core_str_t name = overlay_path(overlay, index);
         if (path.len != 0 && !core_str_starts_with(name, path)) return false;
         if (path.len != 0 && (name.len <= path.len || name.ptr[path.len] != '/')) continue;
-        if (overlay->rows[index].mode != TREEROWS_GONE) return true;
+        if ((overlay->rows[index].mode == TREEROWS_GONE) == gone) return true;
     }
     return false;
 }
@@ -179,7 +179,7 @@ static bool look_overlay(const shrun *run, core_str_t path, treerows_entry *entr
         *entry = (treerows_entry){path, over};
         return true;
     }
-    if (overlay_has_below(&run->overlay, path) || shrun_tree_folder_has(run, path)) {
+    if (overlay_has_below(&run->overlay, path, false) || shrun_tree_folder_has(run, path)) {
         *entry = (treerows_entry){path, NULL};
         return true;
     }
@@ -205,14 +205,13 @@ bool shrun_tree_look(shrun *run, core_str_t path, treerows_entry *entry) {
 
 bool shrun_tree_emptied(shrun *run, core_str_t path) {
     treerows_entry entry = {0};
-    if (path.len == 0) return false;
-    if (shrun_tree_look(run, path, &entry) && entry.row == NULL) return false;
-    return run->call.tree->find(run->call.tree->context, path, &entry) && entry.row == NULL;
+    return overlay_has_below(&run->overlay, path, true) && !shrun_tree_look(run, path, &entry);
 }
 
 bool shrun_tree_find(shrun *run, core_str_t path, treerows_entry *entry) {
     if (shrun_tree_open_busy(run, path)) return shrun_other(run);
-    return shrun_tree_look(run, path, entry);
+    if (shrun_tree_look(run, path, entry)) return true;
+    return shrun_tree_emptied(run, path) ? shrun_other(run) : false;
 }
 
 static bool child_on_way(core_str_t saved, core_str_t folder, core_str_t *child) {
@@ -228,7 +227,19 @@ static bool check_empty_folders(shrun *run, core_str_t folder) {
     for (size_t index = 0; index < run->folder_count; index++) {
         core_str_t child = {0};
         if (!child_on_way(core_str_from_cstr(run->folders[index]), folder, &child)) continue;
-        if (!overlay_has_below(&run->overlay, child) && !has_visible_in_caller(run, child)) return shrun_other(run);
+        if (!overlay_has_below(&run->overlay, child, false) && !has_visible_in_caller(run, child)) return shrun_other(run);
+    }
+    return true;
+}
+
+static bool check_emptied_folders(shrun *run, core_str_t folder) {
+    core_str_t last = {0};
+    for (uint32_t index = 0; index < run->overlay.count; index++) {
+        core_str_t name = overlay_path(&run->overlay, index);
+        core_str_t child = {0};
+        if (!child_on_way(name, folder, &child) || core_str_eq(child, last)) continue;
+        if (shrun_tree_emptied(run, child)) return shrun_other(run);
+        last = child;
     }
     return true;
 }
@@ -276,7 +287,7 @@ bool shrun_tree_list(shrun *run, core_str_t folder, treerows_cursor *cursor, tre
     bool has_over = false;
     bool has_call = false;
     shrun_spend(run, SHRUN_STEP);
-    if (cursor->length == 0 && !check_empty_folders(run, folder)) return false;
+    if (cursor->length == 0 && (!check_empty_folders(run, folder) || !check_emptied_folders(run, folder))) return false;
     has_over = shrun_tree_next_overlay(run, folder, cursor, &over_entry);
     has_call = shrun_tree_next_caller(run, folder, cursor, &call_entry);
     if (run->answer != SHRUN_MORE || (!has_over && !has_call)) return false;

@@ -17,6 +17,8 @@
 
 enum { EVHOST_NONE = 0xFFFF, EVHOST_MAX_GROUP_STEPS = 4096, EVHOST_LOCK_DEADLINE = 1 };
 
+enum { EVHOST_MAX_SKIPPED_KINDS = 16, EVHOST_NAME_BYTES = EV_MAX_NAME_BYTES + 1 };
+
 enum { EVHOST_MAX_WAIT_KINDS = 16, EVHOST_WAIT_MS = 1000, EVHOST_WAIT_BYTES = 64 };
 
 typedef enum {
@@ -43,7 +45,8 @@ typedef enum {
     EVHOST_FULL,
     EVHOST_LOW_SPACE,
     EVHOST_DAMAGED,
-    EVHOST_UNSAVED
+    EVHOST_UNSAVED,
+    EVHOST_UNREAD
 } evhost_rc;
 
 typedef struct evhost_delivery {
@@ -72,6 +75,20 @@ typedef struct evhost_wait_kind {
     uint16_t kind;
 } evhost_wait_kind;
 
+typedef enum { EVHOST_SKIP_ALL = 0, EVHOST_SKIP_LISTED, EVHOST_SKIP_NONE } evhost_skip_rule;
+
+typedef struct evhost_skip_kind {
+    uint16_t system;
+    uint16_t kind;
+} evhost_skip_kind;
+
+typedef struct evhost_skipped {
+    char system_name[EVHOST_NAME_BYTES];
+    uint16_t system;
+    uint16_t kind;
+    uint64_t count;
+} evhost_skipped;
+
 typedef struct evhost_config {
     const ev_application *application;
     ports_kfs_t files;
@@ -93,10 +110,13 @@ typedef struct evhost_config {
     uint16_t refusal_limit;
     uint64_t reserve_bytes;
     bool check_states;
-    const evhost_wait_kind *wait_kinds;
     uint16_t wait_kind_count;
+    uint16_t skip_kind_count;
+    const evhost_wait_kind *wait_kinds;
     evlink_head *head_rows;
     uint32_t head_cap;
+    evhost_skip_rule skip_rule;
+    const evhost_skip_kind *skip_kinds;
 } evhost_config;
 
 typedef struct evhost_report {
@@ -105,17 +125,20 @@ typedef struct evhost_report {
     rawfile_rc file;
     evlink_rc links;
     uint16_t system;
+    bool saved;
+    bool more_skipped_kinds;
     uint64_t seq;
     uint64_t offset;
     uint64_t records;
     uint64_t torn_bytes;
     uint64_t redelivered;
     uint64_t free_bytes;
-    bool saved;
     uint64_t saved_at;
     uint64_t skipped;
     uint16_t future_systems;
     uint16_t ahead_catalogs;
+    uint16_t skipped_kind_count;
+    const evhost_skipped *skipped_kinds;
 } evhost_report;
 
 typedef struct evhost_input {
@@ -166,6 +189,9 @@ typedef struct evhost {
     bool starting;
     bool flushing;
     evhost_waits waits[EV_MAX_SYSTEMS];
+    evhost_skipped skipped_kinds[EVHOST_MAX_SKIPPED_KINDS];
+    uint16_t skipped_kind_count;
+    bool more_skipped_kinds;
 } evhost;
 
 size_t evhost_memory_bytes(const evhost_config *config);

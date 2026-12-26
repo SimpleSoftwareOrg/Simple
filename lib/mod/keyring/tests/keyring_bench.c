@@ -197,11 +197,15 @@ keyring_key_changed keyring_bench_changing(uint16_t key, uint32_t version, uint8
     return event;
 }
 
-bool keyring_bench_change_with(const keyring_key_changed *event) {
+bool keyring_bench_change_named(const keyring_key_changed *event, const char *name) {
     uint32_t length = sizeof *event;
     memcpy(bench_record, event, sizeof *event);
-    memcpy(bench_record + length, "model", KEYRING_BENCH_NAME);
-    return keyring_bench_step(KEYRING_BENCH_KEY_CHANGED, bench_record, length + KEYRING_BENCH_NAME);
+    memcpy(bench_record + length, name, event->name_bytes);
+    return keyring_bench_step(KEYRING_BENCH_KEY_CHANGED, bench_record, length + event->name_bytes);
+}
+
+bool keyring_bench_change_with(const keyring_key_changed *event) {
+    return keyring_bench_change_named(event, "model");
 }
 
 bool keyring_bench_change(uint16_t key, uint32_t version, uint8_t action) {

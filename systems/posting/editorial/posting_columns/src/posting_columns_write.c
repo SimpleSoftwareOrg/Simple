@@ -94,7 +94,8 @@ static void posting_columns_put_item_head(rows *builder, const posting_columns_i
     posting_columns_put_state(builder, POSTING_COLUMNS_KEY_STATE, POSTING_COLUMNS_KEY_STATE_WORDS, item->state);
 }
 
-static void posting_columns_put_item_tail(rows *builder, const posting_columns_item *item, uint32_t unread) {
+static void posting_columns_put_item_tail(rows *builder, const posting_columns_item *item, uint32_t unread,
+                                          bool with_approve) {
     if ((unread & POSTING_COLUMNS_UNREAD_LEAVES) == 0u) {
         if (item->leaves > 0) {
             rows_signed(builder, POSTING_COLUMNS_KEY_LEAVES, item->leaves);
@@ -110,12 +111,15 @@ static void posting_columns_put_item_tail(rows *builder, const posting_columns_i
     }
     posting_columns_put_masked(builder, POSTING_COLUMNS_KEY_LANG, item->lang);
     rows_unsigned(builder, POSTING_COLUMNS_KEY_TEST, item->test != 0u ? 1u : 0u);
-    rows_unsigned(builder, POSTING_COLUMNS_KEY_CAN_APPROVE, item->can_approve != 0u ? 1u : 0u);
+    if (with_approve) {
+        rows_unsigned(builder, POSTING_COLUMNS_KEY_CAN_APPROVE, item->can_approve != 0u ? 1u : 0u);
+    }
 }
 
-static void posting_columns_put_item(rows *builder, const posting_columns_item *item, uint32_t unread) {
+static void posting_columns_put_item(rows *builder, const posting_columns_item *item, uint32_t unread,
+                                     bool with_approve) {
     posting_columns_put_item_head(builder, item, unread);
-    posting_columns_put_item_tail(builder, item, unread);
+    posting_columns_put_item_tail(builder, item, unread, with_approve);
 }
 
 void posting_columns_put_waiting(rows *builder, const posting_columns_waiting *waiting) {
@@ -123,7 +127,7 @@ void posting_columns_put_waiting(rows *builder, const posting_columns_waiting *w
         return;
     }
     rows_begin(builder, POSTING_COLUMNS_SHAPE_WAITING);
-    posting_columns_put_item(builder, &waiting->item, 0u);
+    posting_columns_put_item(builder, &waiting->item, 0u, false);
     posting_columns_put_masked(builder, POSTING_COLUMNS_KEY_BEGINNING, waiting->beginning);
 }
 
@@ -144,9 +148,20 @@ static void posting_columns_put_show_when(rows *builder, const posting_columns_s
     }
 }
 
+static void posting_columns_put_prices(rows *builder, core_str_t prices) {
+    if (prices.ptr == NULL || prices.len == 0u) {
+        return;
+    }
+    if (memchr(prices.ptr, '\n', prices.len) != NULL) {
+        rows_text(builder, POSTING_COLUMNS_KEY_PRICES, prices);
+        return;
+    }
+    rows_text_masked(builder, POSTING_COLUMNS_KEY_PRICES, prices, ROWS_MASK_SPACE);
+}
+
 static void posting_columns_put_show_deed(rows *builder, const posting_columns_show *show, uint32_t unread) {
     if ((unread & POSTING_COLUMNS_UNREAD_PRICES) == 0u || show->prices.len > 0u) {
-        posting_columns_put_masked(builder, POSTING_COLUMNS_KEY_PRICES, show->prices);
+        posting_columns_put_prices(builder, show->prices);
     }
     if ((unread & POSTING_COLUMNS_UNREAD_BUTTON) == 0u) {
         posting_columns_put_masked(builder, POSTING_COLUMNS_KEY_BUTTON, show->button);
@@ -177,12 +192,19 @@ static void posting_columns_put_show_body(rows *builder, const posting_columns_s
     rows_unsigned(builder, POSTING_COLUMNS_KEY_UNREAD, unread);
 }
 
+static bool posting_columns_hash_needed(const posting_columns_show *show) {
+    if (show->item.can_approve != 0u) {
+        return true;
+    }
+    return show->hash.ptr != NULL && show->hash.len > 0u;
+}
+
 static uint32_t posting_columns_show_unread_of(const posting_columns_show *show) {
     uint32_t unread = show->unread;
     if (show->text.ptr != NULL && show->text.len > POSTING_COLUMNS_TEXT_MAX_BYTES) {
         unread |= POSTING_COLUMNS_UNREAD_TEXT;
     }
-    if (!posting_columns_hash_valid(show->hash)) {
+    if (posting_columns_hash_needed(show) && !posting_columns_hash_valid(show->hash)) {
         unread |= POSTING_COLUMNS_UNREAD_HASH;
     }
     return unread;
@@ -200,7 +222,7 @@ void posting_columns_put_show(rows *builder, const posting_columns_show *show) {
         item.can_approve = 0u;
     }
     rows_begin(builder, POSTING_COLUMNS_SHAPE_SHOW);
-    posting_columns_put_item(builder, &item, unread);
+    posting_columns_put_item(builder, &item, unread, true);
     posting_columns_put_show_when(builder, show, unread);
     posting_columns_put_show_deed(builder, show, unread);
     posting_columns_put_show_body(builder, show, unread);

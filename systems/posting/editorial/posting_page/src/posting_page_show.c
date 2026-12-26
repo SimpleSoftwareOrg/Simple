@@ -65,6 +65,17 @@ static core_str_t posting_page_ticket_name(const posting_page_ticket *ticket, si
     return core_buf_str(fallback);
 }
 
+static void posting_page_put_clean_name(core_buf_t *out, core_str_t name) {
+    for (size_t idx = 0u; idx < name.len; idx++) {
+        unsigned char byte = (unsigned char)name.ptr[idx];
+        if (byte < 0x20u || byte == 0x7Fu) {
+            core_buf_put_char(out, ' ');
+        } else {
+            core_buf_put_char(out, name.ptr[idx]);
+        }
+    }
+}
+
 static core_str_t posting_page_format_ticket(const posting_page_ticket *ticket, size_t place,
                                              int32_t base_offset_s, posting_page_show_room *room) {
     char numbered[24];
@@ -74,7 +85,7 @@ static core_str_t posting_page_format_ticket(const posting_page_ticket *ticket, 
     int64_t cents = ticket->price < 0 ? 0 : ticket->price;
     (void)core_buf_init(&num_buf, numbered, sizeof numbered);
     (void)core_buf_init(&out, room->ticket, room->ticket_cap);
-    core_buf_put_str(&out, posting_page_ticket_name(ticket, place, &num_buf));
+    posting_page_put_clean_name(&out, posting_page_ticket_name(ticket, place, &num_buf));
     core_buf_put_char(&out, ' ');
     core_buf_put_str(&out, face_words_money(&words, cents));
     if (ticket->per_couple != 0u) core_buf_put_str(&out, core_str_from_cstr(" for two"));
@@ -85,7 +96,7 @@ static size_t posting_page_more_bytes(size_t used, uint32_t remaining) {
     char suffix[24];
     core_buf_t buf;
     (void)core_buf_init(&buf, suffix, sizeof suffix);
-    if (used > 0u) core_buf_put_str(&buf, core_str_from_cstr("; "));
+    if (used > 0u) core_buf_put_str(&buf, core_str_from_cstr("\n"));
     core_buf_put_str(&buf, core_str_from_cstr("and "));
     core_buf_put_u64(&buf, (uint64_t)remaining);
     core_buf_put_str(&buf, core_str_from_cstr(" more"));
@@ -93,7 +104,7 @@ static size_t posting_page_more_bytes(size_t used, uint32_t remaining) {
 }
 
 static void posting_page_put_more_tickets(core_buf_t *out, uint32_t remaining) {
-    if (out->len > 0u) core_buf_put_str(out, core_str_from_cstr("; "));
+    if (out->len > 0u) core_buf_put_str(out, core_str_from_cstr("\n"));
     core_buf_put_str(out, core_str_from_cstr("and "));
     core_buf_put_u64(out, (uint64_t)remaining);
     core_buf_put_str(out, core_str_from_cstr(" more"));
@@ -116,14 +127,14 @@ static bool posting_page_append_ticket(const posting_page_show_input *input, uin
     posting_page_ticket local_ticket = {0};
     const posting_page_ticket *ticket = &local_ticket;
     core_str_t one;
-    size_t sep = out->len > 0u ? 2u : 0u;
+    size_t sep = out->len > 0u ? 1u : 0u;
     size_t keep = 0u;
     if (room->get_ticket != NULL) room->get_ticket(room->place_ctx, index, &local_ticket);
     else if (input->tickets != NULL) ticket = &input->tickets[index];
     one = posting_page_format_ticket(ticket, (size_t)index + 1u, input->base.base_offset_s, room);
     if (index + 1u < total) keep = posting_page_more_bytes(out->len + sep + one.len, total - index - 1u);
     if (!posting_page_ticket_fits(out, sep, one.len, keep)) return false;
-    if (sep > 0u) core_buf_put_str(out, core_str_from_cstr("; "));
+    if (sep > 0u) core_buf_put_str(out, core_str_from_cstr("\n"));
     core_buf_put_str(out, one);
     return true;
 }
@@ -171,7 +182,7 @@ static uint32_t posting_page_twice_unread(uint32_t twice) {
 
 static uint32_t posting_page_show_unread(const posting_page_show_input *input, const posting_view_buf *sheet,
                                          const posting_columns_show *show) {
-    uint32_t unread = 0u;
+    uint32_t unread = show->unread;
     if (sheet->overflow) {
         unread |= POSTING_COLUMNS_UNREAD_GOES_TO | POSTING_COLUMNS_UNREAD_LEAVES | POSTING_COLUMNS_UNREAD_BUTTON |
                   POSTING_COLUMNS_UNREAD_DEED | POSTING_COLUMNS_UNREAD_HASH | POSTING_COLUMNS_UNREAD_SENTENCE;
@@ -185,22 +196,42 @@ static uint32_t posting_page_show_unread(const posting_page_show_input *input, c
     if (input->base.text.ptr != NULL && input->base.text.len > POSTING_COLUMNS_TEXT_MAX_BYTES) {
         unread |= POSTING_COLUMNS_UNREAD_TEXT;
     }
-    if (input->base.can_approve != 0u && show->hash.len != POSTING_COLUMNS_HASH_MAX_BYTES) {
+    if (show->item.can_approve != 0u && show->hash.len != POSTING_COLUMNS_HASH_MAX_BYTES) {
         unread |= POSTING_COLUMNS_UNREAD_HASH;
     }
     return unread;
 }
 
-static void posting_page_put_sheet_parts(const posting_view_buf *sheet, posting_columns_show *show) {
+static void posting_page_apply_yes(const posting_page_show_input *input, const posting_view_buf *sheet,
+                                   posting_columns_show *show) {
+    posting_lines_yes_ask ask = {.parts = sheet->parts, .list_action = input->list_action,
+                                 .can_approve = show->item.can_approve,
+                                 .has_step = show->item.step.len > 0u ? 1u : 0u,
+                                 .has_needs = show->item.needs.len > 0u ? 1u : 0u};
+    posting_lines_yes_out out = posting_lines_decide_yes(&ask);
+    show->item.can_approve = out.can_approve;
+    if (out.set_unread != 0u) show->unread |= POSTING_COLUMNS_UNREAD_SENTENCE;
+    if (out.fill_step_from_list != 0u && input->list_todo != NULL) show->item.step = core_str_from_cstr(input->list_todo);
+    if (out.fill_needs_from_online != 0u) show->item.needs = posting_page_find_line(sheet, "online: ");
+    if (out.fill_needs_from_refused != 0u) show->item.needs = posting_page_find_line(sheet, "refused: ");
+    if (out.fill_needs_from_list != 0u && input->list_todo != NULL) show->item.needs = core_str_from_cstr(input->list_todo);
+}
+
+static void posting_page_put_sheet_parts(const posting_page_show_input *input, const posting_view_buf *sheet,
+                                         posting_columns_show *show) {
     show->state_says = posting_view_buf_part_of(sheet, POSTING_PART_STATE);
     show->item.needs = posting_view_buf_part_of(sheet, POSTING_PART_REASON);
-    if (show->item.needs.len == 0u) show->item.needs = posting_page_find_cannot(sheet);
+    if (show->item.needs.len == 0u) show->item.needs = posting_page_find_line(sheet, "cannot go out: ");
     show->item.step = posting_view_buf_part_of(sheet, POSTING_PART_DO);
+    posting_page_apply_yes(input, sheet, show);
     show->goes_to = posting_view_buf_part_of(sheet, POSTING_PART_PLACE);
     show->button = posting_view_buf_part_of(sheet, POSTING_PART_BUTTON);
     show->deed_words = posting_view_buf_part_of(sheet, POSTING_PART_AFTER);
     show->written = posting_view_buf_part_of(sheet, POSTING_PART_WRITTEN);
     show->hash = posting_view_buf_part_of(sheet, POSTING_PART_HASH);
+    if (show->item.can_approve == 0u && show->hash.len == 4u && memcmp(show->hash.ptr, "none", 4u) == 0) {
+        show->hash = (core_str_t){NULL, 0u};
+    }
 }
 
 static void posting_page_copy_pic_addr(posting_page_show_room *room, uint32_t slot,
@@ -311,7 +342,7 @@ static uint8_t posting_page_put_show_event(const posting_page_show_input *input,
 static void posting_page_put_show_body(const posting_page_show_input *input, const posting_view_buf *sheet,
                                        posting_page_show_room *room, posting_columns_show *show) {
     uint8_t prices_cut = posting_page_put_show_event(input, room, show);
-    posting_page_put_sheet_parts(sheet, show);
+    posting_page_put_sheet_parts(input, sheet, show);
     show->deed = posting_page_deed_of(input->deed_kind);
     show->text = input->base.text;
     show->channel_state = posting_page_channel_state_of(input);
@@ -396,9 +427,7 @@ void posting_page_build_show_pics(const posting_page_show_input *input, posting_
                                   posting_columns_picture *pics, uint32_t *count) {
     uint32_t built = 0u;
     for (uint32_t slot = 0u; slot < room->picture_count; slot++) {
-        if (posting_page_build_one_picture(input, slot, room, &pics[built])) {
-            built += 1u;
-        }
+        if (posting_page_build_one_picture(input, slot, room, &pics[built])) built += 1u;
     }
     *count = built;
 }

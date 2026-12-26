@@ -14,6 +14,7 @@ const pageblocks_words face_words_product[2] = {
     {.name = "Its recipe", .area = "the recipes", .calm = "No recipe is known for it."},
 };
 
-const pageblocks_words face_words_till_changes[1] = {
+const pageblocks_words face_words_till_changes[2] = {
+    {.name = "Groups that wait for the till", .area = "the menu", .calm = "The till has every group.", .one = "group", .many = "groups"},
     {.name = "What waits for the till", .area = "the menu", .calm = "The till has every change.", .one = "change", .many = "changes"},
 };

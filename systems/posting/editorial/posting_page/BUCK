@@ -75,3 +75,22 @@ c_test(
         "//lib/view/rows:rows",
     ],
 )
+
+c_test(
+    name = "posting_page_s1_s2_s5_test",
+    srcs = ["tests/posting_page_s1_s2_s5_test.c"],
+    deps = [
+        ":posting_page",
+        "//systems/posting/shared/posting_approval:posting_approval",
+    ],
+)
+
+c_test(
+    name = "posting_page_refuse_test",
+    srcs = ["tests/posting_page_refuse_test.c"],
+    deps = [
+        ":posting_page",
+        "//systems/posting/shared/posting_approval:posting_approval",
+        "//systems/posting/shared/posting_content:kit",
+    ],
+)

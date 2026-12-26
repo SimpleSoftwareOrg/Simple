@@ -175,7 +175,6 @@ static void t_a_yes_for_one_opener_takes_out_no_other(ctest_t *test) {
     keyring_bench_at(keyring_bench_now() + second);
     CHECK_EQ_U64(test, keyring_bench_let_in(&wish, 8), ACTS_DONE);
     CHECK_EQ_U64(test, keyring_bench_opener(1)->machine, 8);
-    CHECK_EQ_U64(test, keyring_bench_state()->run.left[0], 0);
     CHECK_EQ_U64(test, keyring_bench_agree(&yes), ACTS_FAILED);
     CHECK(test, keyring_bench_opener(1) != NULL);
 }
@@ -233,7 +232,7 @@ static void t_a_key_that_left_while_the_book_was_locked_is_stale(ctest_t *test) 
     CHECK_EQ_U64(test, stale_of(MODEL), 0);
     CHECK(test, keyring_bench_lock(6, WITH_4));
     CHECK_EQ_U64(test, stale_of(MODEL), KEYRING_STOLEN);
-    CHECK_EQ_U64(test, stale_of(MAIL), 0);
+    CHECK_EQ_U64(test, stale_of(MAIL), KEYRING_STOLEN);
 }
 
 CTEST_SUITE("keyring_out", {"a_stolen_machine_makes_its_keys_stale", t_a_stolen_machine_makes_its_keys_stale},

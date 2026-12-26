@@ -41,6 +41,7 @@ c_library(
         "//systems/posting/editorial/lost_words:lost_words",
         "//systems/posting/editorial/post_stand:post_stand",
         "//systems/posting/editorial/posting_alerts:posting_alerts",
+        "//systems/posting/editorial/posting_groups:posting_groups",
         "//systems/posting/editorial/posting_lines:posting_lines",
         "//systems/posting/editorial/posting_order:posting_order",
         "//systems/posting/editorial/posting_setup:posting_setup",
@@ -73,6 +74,17 @@ c_test(
         "//systems/posting/editorial/change_held:change_held",
         "//systems/posting/editorial/live_words:live_words",
         "//systems/posting/editorial/pub_follow_book:pub_follow_book",
+        "//systems/posting/shared/posting_pub_derive:posting_pub_derive",
+    ],
+)
+
+c_test(
+    name = "posting_facts_marks_test",
+    srcs = ["tests/posting_facts_marks_test.c"],
+    deps = [
+        ":posting_facts",
+        "//systems/posting/editorial/change_held:change_held",
+        "//systems/posting/editorial/live_words:live_words",
         "//systems/posting/shared/posting_pub_derive:posting_pub_derive",
     ],
 )

@@ -5,6 +5,7 @@ import unittest
 
 ROOT = pathlib.Path(__file__).resolve().parents[4]
 LAKE_PACKAGES = ("tools/lake/print", "tools/lake/parquet")
+TESTS_THAT_READ_THE_LAKE = ("tools/e2e/app",)
 
 
 def buck_command():
@@ -44,15 +45,16 @@ def build_files_outside_the_lake():
 
 
 class NoServerTargetDependsOnTheLake(unittest.TestCase):
-    def test_every_reverse_dependency_is_inside_the_lake(self):
+    def test_only_the_lake_and_the_named_tests_depend_on_it(self):
         targets = reverse_dependencies()
         self.assertTrue(any(target.endswith("//tools/lake/print:print") for target in targets), targets)
-        outside = [target for target in targets if "//tools/lake/" not in target]
+        allowed = ("//tools/lake/", *("//%s:" % package for package in TESTS_THAT_READ_THE_LAKE))
+        outside = [target for target in targets if not any(place in target for place in allowed)]
         self.assertEqual(outside, [])
 
-    def test_no_build_file_outside_the_lake_names_it(self):
+    def test_only_the_build_files_of_the_named_tests_name_it(self):
         naming = [path for path in build_files_outside_the_lake() if "tools/lake" in path.read_text(encoding="utf-8")]
-        self.assertEqual(naming, [])
+        self.assertEqual([path.relative_to(ROOT).as_posix() for path in naming], [package + "/BUCK" for package in TESTS_THAT_READ_THE_LAKE])
 
     def test_the_lake_packages_exist(self):
         for package in LAKE_PACKAGES:

@@ -157,6 +157,63 @@ static void pageserve_the_engines_own_name_is_passed_over(ctest_t *test) {
     CHECK(test, !pageserve_target_text("at=/&wide=412&line=38&a2uiRendererCapabilities=\x7f"));
 }
 
+typedef struct pageserve_emoji_case {
+    const char *query;
+    bool allowed;
+    bool claimed;
+} pageserve_emoji_case;
+
+static const pageserve_emoji_case EMOJI_CASES[] = {
+    {"at=/&wide=412&line=38", true, false},
+    {"at=/&wide=412&line=38&emoji=1", true, true},
+    {"at=/&wide=412&line=38&emoji=0", true, false},
+    {"at=/&wide=412&line=38&emoji=", true, false},
+    {"at=/&wide=412&line=38&emoji=2", true, false},
+    {"at=/&wide=412&line=38&emoji=01", true, false},
+    {"at=/&wide=412&line=38&emoji=yes", true, false},
+    {"at=/&wide=412&line=38&emoji=1&emoji=1", true, false},
+    {"at=/&wide=412&line=38&emoji=1&emoji=0", true, false},
+    {"at=/&wide=412&line=38&emoji=0&emoji=1", true, false},
+    {"at=/&wide=412&line=38&emoji=1&emoji=1&emoji=1", true, false},
+    {"at=/&wide=412&line=38&emoji=1234567890123456", true, false},
+    {"at=/&wide=412&line=38&emoji=12345678901234567", false, false},
+    {"at=/&wide=412&line=38&emoji=1&emoji=12345678901234567", false, false},
+    {"at=/&wide=412&line=38&emoji=\x20", false, false},
+    {"at=/&wide=412&line=38&emoji=\x7f", false, false},
+    {"at=/&wide=412&line=38&emoji=1&emoji=\x7f", false, false},
+    {"at=/&wide=412&line=38&emoji=1&EMOJI=1", false, false},
+    {"at=/&wide=412&line=38&emoji", false, false},
+    {"at=/&wide=412&line=38&emoji=1&ground=1&ground=1", false, false}};
+
+static void pageserve_emoji_is_only_a_single_one(ctest_t *test) {
+    for (size_t index = 0; index < sizeof EMOJI_CASES / sizeof EMOJI_CASES[0]; index++) {
+        CHECK_EQ_I64(test, pageserve_target_text(EMOJI_CASES[index].query) ? 1 : 0, EMOJI_CASES[index].allowed ? 1 : 0);
+        if (EMOJI_CASES[index].allowed) CHECK_EQ_I64(test, target.emoji ? 1 : 0, EMOJI_CASES[index].claimed ? 1 : 0);
+    }
+}
+
+static void pageserve_emoji_stands_anywhere_and_with_all_names(ctest_t *test) {
+    CHECK(test, pageserve_target_text("emoji=1&at=/&wide=412&line=38"));
+    CHECK(test, target.emoji);
+    CHECK(test, pageserve_target_text("at=/&wide=412&line=38&emoji=1"));
+    CHECK(test, target.emoji);
+    CHECK(test, pageserve_target_text("at=/&from=/nights&wide=412&line=38&ground=1&emoji=1"
+                                      "&holds=p3.9f2c0d1e2a3b4c5d.1.2.3&trouble=1&a2uiRendererCapabilities=ok"));
+    CHECK(test, target.emoji);
+    CHECK(test, target.ground);
+    CHECK(test, pageserve_target_text("at=/&wide=412&line=38"));
+    CHECK(test, !target.emoji);
+}
+
+static void pageserve_emoji_reaches_the_club_and_is_not_kept(ctest_t *test) {
+    CHECK(test, pageserve_kit_start());
+    CHECK_EQ_U64(test, pageserve_kit_told_look("at=/night/2026-12-26&wide=412&line=38&ground=1&emoji=1"), 200);
+    CHECK(test, pageserve_kit_asked.ask.emoji);
+    CHECK_EQ_U64(test, pageserve_kit_told_look("at=/night/2026-12-26&wide=412&line=38&ground=1"), 200);
+    CHECK(test, !pageserve_kit_asked.ask.emoji);
+    CHECK_EQ_U64(test, pageserve_kit_asked.begins, 2);
+}
+
 CTEST_SUITE("pageserve_target", {"a_whole_target_reaches_the_club", pageserve_a_whole_target_reaches_the_club},
             {"only_address_width_and_line_are_needed", pageserve_only_address_width_and_line_are_needed},
             {"a_name_stands_once_and_is_known", pageserve_a_name_stands_once_and_is_known},
@@ -168,4 +225,7 @@ CTEST_SUITE("pageserve_target", {"a_whole_target_reaches_the_club", pageserve_a_
             {"a_hold_stays_in_the_engines_limits", pageserve_a_hold_stays_in_the_engines_limits},
             {"a_hold_has_five_parts", pageserve_a_hold_has_five_parts},
             {"trouble_names_1_to_8_once_each", pageserve_trouble_names_1_to_8_once_each},
-            {"the_engines_own_name_is_passed_over", pageserve_the_engines_own_name_is_passed_over})
+            {"the_engines_own_name_is_passed_over", pageserve_the_engines_own_name_is_passed_over},
+            {"emoji_is_only_a_single_one", pageserve_emoji_is_only_a_single_one},
+            {"emoji_stands_anywhere_and_with_all_names", pageserve_emoji_stands_anywhere_and_with_all_names},
+            {"emoji_reaches_the_club_and_is_not_kept", pageserve_emoji_reaches_the_club_and_is_not_kept})

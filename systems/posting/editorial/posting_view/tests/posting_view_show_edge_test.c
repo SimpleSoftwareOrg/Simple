@@ -270,7 +270,7 @@ static void t_show_edge_prices_only_own_event(ctest_t *test) {
     other->used = 1u;
     show_edge_seed_ticket(other, &wrong);
     CHECK(test, show_edge_open_first_row(&reply, &place));
-    show_edge_expect(test, place, "prices", "Standard 20.00\xc2\xa0\xe2\x82\xac; Table 100.00\xc2\xa0\xe2\x82\xac for two");
+    show_edge_expect(test, place, "prices", "Standard 20.00\xc2\xa0\xe2\x82\xac\nTable 100.00\xc2\xa0\xe2\x82\xac for two");
     own->used = 0u;
     CHECK(test, show_edge_open_first_row(&reply, &place));
     show_edge_expect(test, place, "prices", NULL);

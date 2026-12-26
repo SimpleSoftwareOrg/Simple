@@ -315,7 +315,7 @@ static void view_products_fuzz_check_reads(const fuzz_case *current) {
         view_products_fuzz_open_direct(place, bytes, capacity, &view_products_page_table);
     }
     if (view_products_changes_collect(&read, place, capacity, &bytes)) {
-        view_products_fuzz_open_direct(place, bytes, capacity, &view_products_changes_table);
+        view_products_fuzz_open_direct(place, bytes, capacity, &view_products_waiting_table);
     }
     if (view_products_one_collect(&read, place, capacity, &bytes)) {
         view_products_fuzz_open_direct(place, bytes, capacity, &view_products_page_table);

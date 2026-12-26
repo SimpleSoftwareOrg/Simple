@@ -72,3 +72,65 @@ c_test(name = "laketickets_tie_test", srcs = ["tests/laketickets_tie_test.c"], d
 c_test(name = "laketickets_limits_test", srcs = ["tests/laketickets_limits_test.c"], deps = [":tickets_kit"])
 
 c_fuzz(name = "laketickets_fuzz", srcs = ["tests/laketickets_fuzz.c"], deps = [":tickets"])
+
+c_library(
+    name = "sides",
+    srcs = [
+        "src/laketickets_sides.c",
+        "src/laketickets_sides_days.c",
+        "src/laketickets_sides_head.c",
+        "src/laketickets_sides_item.c",
+        "src/laketickets_sides_print.c",
+        "src/laketickets_sides_since.c",
+    ],
+    headers = ["laketickets_sides.h"],
+    deps = [
+        "//lib/base/core:core",
+        "//lib/fmt/eutime:eutime",
+    ],
+    exported_deps = [
+        ":tickets",
+        "//lib/fmt/jdom:jdom",
+    ],
+    visibility = ["PUBLIC"],
+)
+
+c_binary(
+    name = "lake-ticket-sides",
+    srcs = ["src/laketickets_sides_main.c"],
+    deps = [
+        ":sides",
+        "//lib/fmt/eutime:eutime",
+    ],
+)
+
+c_library(
+    name = "sides_kit",
+    srcs = ["tests/laketickets_sides_kit.c"],
+    headers = ["tests/laketickets_sides_kit.h"],
+    deps = [
+        "//lib/fmt/jw:jw",
+        "//lib/fmt/sha256:sha256",
+    ],
+    exported_deps = [
+        ":sides",
+        ":tickets_kit",
+    ],
+)
+
+c_test(name = "laketickets_sides_test", srcs = ["tests/laketickets_sides_test.c"], deps = [":sides_kit"])
+
+c_test(name = "laketickets_sides_lists_test", srcs = ["tests/laketickets_sides_lists_test.c"], deps = [":sides_kit"])
+
+c_test(
+    name = "laketickets_sides_days_test",
+    srcs = ["tests/laketickets_sides_days_test.c"],
+    deps = [
+        ":sides_kit",
+        "//lib/fmt/eutime:eutime",
+    ],
+)
+
+c_test(name = "laketickets_sides_since_test", srcs = ["tests/laketickets_sides_since_test.c"], deps = [":sides_kit"])
+
+c_fuzz(name = "laketickets_sides_fuzz", srcs = ["tests/laketickets_sides_fuzz.c"], deps = [":sides_kit"])

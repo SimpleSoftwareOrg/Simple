@@ -15,7 +15,7 @@
 #include "apps/club/face/looks.h"
 #include "ctest/ctest.h"
 
-enum { BAR_READS = 10, BAR_PLACE_BYTES = 65488, BAR_ARENA_BYTES = 4096, BAR_ARTICLE_BYTES = 40 };
+enum { BAR_READS = 11, BAR_PLACE_BYTES = 65488, BAR_ARENA_BYTES = 4096, BAR_ARTICLE_BYTES = 40 };
 
 typedef struct bar_read {
     const face_look *look;
@@ -31,6 +31,7 @@ static const bar_read bar_reads[BAR_READS] = {{&club_look_calendar_upcoming, "{}
                                               {&club_look_pos_list_products, "{\"category\":\"10\"}", "Paper Moon"},
                                               {&club_look_pos_product, "{\"product\":\"101\"}", "Paper Moon"},
                                               {&club_look_pos_check_changes, "{}", "Amber Ale"},
+                                              {&club_look_pos_waiting_groups, "{}", "Ciders"},
                                               {&club_look_recipes_get, "{\"product\":\"101\"}", "House gin"},
                                               {&club_look_knowhow_list, "{}", "Closing the bar"},
                                               {&club_look_knowhow_get, bar_article, "Wipe the counter."}};
@@ -101,6 +102,7 @@ static bool bar_sound(const bar_read *read) {
 
 static void t_every_read_of_every_block_finds_the_states_it_names(ctest_t *test) {
     CHECK(test, bar_club() && bar_article_written());
+    CHECK(test, keys_kit_call("caller01", "pos", "\"action\":\"add_category\",\"name\":\"Ciders\""));
     for (uint32_t block = 0; block < FACE_BLOCKS_1; block++) {
         for (uint32_t place = 0; place < face_blocks_1[block].source_count; place++) {
             const face_look *look = face_blocks_1[block].sources[place].look;

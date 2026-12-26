@@ -305,6 +305,10 @@ static inline bool ev_time_known(const ev_head *head) {
     return head->time_us != INT64_MIN;
 }
 
+static inline uint16_t ev_head_version(const ev_head *head) {
+    return head->reserved;
+}
+
 _Static_assert(sizeof(ev_head) == EV_HEAD_BYTES, "the event head is 32 bytes");
 _Static_assert(offsetof(ev_head, kind) == 4, "kind is at byte 4");
 _Static_assert(offsetof(ev_head, reserved) == 6, "reserved is at byte 6");
@@ -321,7 +325,7 @@ _Static_assert(EV_MAX_FIXED_BYTES % EV_ALIGN == 0, "the fixed part cap is aligne
 |---|---|
 | `len` | payload bytes after the head: the entry's fixed part plus the tail in use |
 | `kind` | `scope × 4096 + index` in the owning system's numbering (decision 4); never `EV_NO_KIND` |
-| `reserved` | always 0; the layout check refuses anything else |
+| `reserved` | the number of the version of the system that wrote the event, read with `ev_head_version`; 0: not known. A module always sees 0. Nothing writes another number yet |
 | `seq` | position in the owning system's stream, from 1 |
 | `cause` | `seq` of the event whose handler emitted this one; 0 for an input (a driver input, a routed input or `rt.started`). In memory, for a routed record: its number in the source's stream (`ev_source_seq` of `evsource.h`); stored as 0. Inside an imported range any value |
 | `time_us` | the step's stamp, microseconds since 1970 UTC: the wall clock when a driver input or `rt.started` started the step, the origin record's stamp when a routed record did (decision 10); `INT64_MIN` when unknown; not monotonic within a stream, across steps or systems |
@@ -340,6 +344,7 @@ _Static_assert(EV_MAX_FIXED_BYTES % EV_ALIGN == 0, "the fixed part cap is aligne
 | `ev_view_kind` | the real kind of slot `index` for this instance, `EV_NO_KIND` past the slots |
 | `ev_view_base`, `ev_view_system` | the instance's scope base and system number, for values a module writes into payloads |
 | `ev_time_known` | false when `time_us` is `INT64_MIN` |
+| `ev_head_version` | the number of the version of the system that wrote the event (`reserved`); 0 when it is not known, and always 0 in a head the runtime gives to a handler or a fold |
 
 Every pointer from the view, from `ev_reserve`, from `ev_scratch` and the `head` and `payload` arguments is valid
 only during the call. A handler keeps none of them. After a `NULL` from `ev_reserve` (through an emit function)
@@ -4756,7 +4761,7 @@ Every record starts 8-aligned with a 16-byte frame:
 
 A record is valid when: `size` is at least 16, a multiple of 8, at most `RAWFILE_MAX_RECORD_BYTES`, and fits the
 bytes present; the CRC matches; the type is known; zero fields are zero; for EVENT and RECEIVED the head's
-`reserved` is 0, `len` at most `EV_MAX_PAYLOAD_BYTES`, `size` equals the formula and padding is zero; for RECEIVED
+`reserved` may hold any number (3.1), `len` is at most `EV_MAX_PAYLOAD_BYTES`, `size` equals the formula and padding is zero; for RECEIVED
 the origin system is not 0 and not its own system; for COMMIT `size` is 40, system 0 and `file_value` equal to the
 header's. Event records carry their `seq`, so nothing else numbers them. All arithmetic on sizes and offsets is
 64-bit.
@@ -5401,7 +5406,8 @@ replays inside the visit, with `evlink` in replay mode, whose model routes come 
    only a refused step.
 5. The produced records must equal the stored ones byte for byte, compared as the visit delivers them: frames,
    origins, heads (`len`, `kind`, `reserved`, `seq`, `cause`, `time_us`), payloads, padding and CRCs. The first
-   differing byte ends the replay with `EVREPLAY_DIFFERENT`. A step whose records cross into another group, or
+   differing byte ends the replay with `EVREPLAY_DIFFERENT`. The number in
+   `reserved` is taken over from the stored head first, so it is never a difference. A step whose records cross into another group, or
    that is unfinished at the end of the file, is `EVREPLAY_DIFFERENT` too.
 6. After a refused step, the system's states are cleared and refolded from byte 64 to the end of that step, through
    the spare window. A host closes the group at a refusal (9.1 step 4), so in a host's file the step ends its

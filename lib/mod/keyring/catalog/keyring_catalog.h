@@ -14,7 +14,7 @@ enum { KEYRING_PLAIN = 1, KEYRING_SEALED = 2 };
 
 enum { KEYRING_KEY_OF_INSTALLATION = 0 };
 
-enum { KEYRING_KEYS_MOST = 64, KEYRING_PLACES_MOST = 16, KEYRING_OPENERS_MOST = 32, KEYRING_WAITING_MOST = 8 };
+enum { KEYRING_KEYS_MOST = 64, KEYRING_PLACES_MOST = 16, KEYRING_VALUES_MOST = 16, KEYRING_OPENERS_MOST = 32, KEYRING_WAITING_MOST = 8 };
 
 enum {
     KEYRING_SET = 1,
@@ -155,6 +155,11 @@ typedef struct keyring_book {
     uint8_t reserved[7];
 } keyring_book;
 
+typedef struct keyring_value {
+    uint8_t fingerprint[KEYRING_FINGERPRINT_BYTES];
+    uint8_t stale;
+} keyring_value;
+
 typedef struct keyring_key {
     int64_t changed_us;
     uint64_t changed_seq;
@@ -172,16 +177,20 @@ typedef struct keyring_key {
     uint8_t stale;
     uint8_t copies;
     uint8_t in_book;
-    uint8_t reserved[2];
+    uint8_t value_count;
+    uint8_t forgotten;
     uint32_t newest;
-    uint8_t stale_mark[KEYRING_FINGERPRINT_BYTES];
+    uint8_t forgotten_stale;
+    uint8_t reserved[7];
+    keyring_value values[KEYRING_VALUES_MOST];
     char name[KEYRING_NAME_HELD_MOST];
     keyring_use uses[KEYRING_PLACES_MOST];
 } keyring_key;
 
 typedef struct keyring_keys {
     uint32_t count;
-    uint32_t reserved;
+    uint8_t taken_out;
+    uint8_t reserved[3];
     keyring_key rows[KEYRING_KEYS_MOST];
     keyring_book book;
 } keyring_keys;
@@ -319,8 +328,9 @@ _Static_assert(offsetof(keyring_book_copied, machine) == 40, "keyring_book_copie
 _Static_assert(offsetof(keyring_book_copied, reserved) == 42, "keyring_book_copied.reserved is at 42");
 
 _Static_assert(sizeof(keyring_use) == 16, "keyring_use is 16 bytes");
-_Static_assert(sizeof(keyring_key) == 424, "keyring_key is 424 bytes");
-_Static_assert(sizeof(keyring_keys) == 27264, "keyring_keys is 27264 bytes");
+_Static_assert(sizeof(keyring_value) == 9, "keyring_value is 9 bytes");
+_Static_assert(sizeof(keyring_key) == 568, "keyring_key is 568 bytes");
+_Static_assert(sizeof(keyring_keys) == 36480, "keyring_keys is 36480 bytes");
 _Static_assert(sizeof(keyring_opener) == 2704, "keyring_opener is 2704 bytes");
 _Static_assert(sizeof(keyring_openers) == 86536, "keyring_openers is 86536 bytes");
 _Static_assert(sizeof(keyring_asked) == 2704, "keyring_asked is 2704 bytes");

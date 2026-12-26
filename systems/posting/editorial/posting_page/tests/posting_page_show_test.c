@@ -133,8 +133,8 @@ static void show_page_build_with_hash(const posting_page_show_input *input) {
 
 static void t_show_page_prices_format_and_cut(ctest_t *test) {
     static const char want[] =
-        "Early 15.00\xc2\xa0\xe2\x82\xac; "
-        "\xd0\x92\xd1\x85\xd0\xbe\xd0\xb4 0.00\xc2\xa0\xe2\x82\xac for two; "
+        "Early 15.00\xc2\xa0\xe2\x82\xac\n"
+        "\xd0\x92\xd1\x85\xd0\xbe\xd0\xb4 0.00\xc2\xa0\xe2\x82\xac for two\n"
         "Ticket 3 25.05\xc2\xa0\xe2\x82\xac";
     posting_page_show_input input;
     const show_page_ticket_spec first = {.slot = 0u, .en_name = "Early", .price = 1500};
@@ -166,10 +166,11 @@ static void t_show_page_prices_exact_256_and_257(ctest_t *test) {
     input.tickets = show_page_tickets;
     input.ticket_count = 16u;
     show_page_build_with_hash(&input);
-    CHECK(test, show_page_built.prices.len > 0u && show_page_built.prices.len <= 256u);
+    CHECK(test, show_page_built.prices.len > 0u && show_page_built.prices.len <= 3232u);
     memcpy(show_page_prices_cstr, show_page_built.prices.ptr, show_page_built.prices.len);
     show_page_prices_cstr[show_page_built.prices.len] = '\0';
-    CHECK(test, strstr(show_page_prices_cstr, "; and 13 more") != NULL);
+    CHECK_EQ_U64(test, show_page_built.unread & 32u, 0u);
+    CHECK(test, strstr(show_page_prices_cstr, "more") == NULL);
     input.ticket_count = 0u;
     show_page_build_with_hash(&input);
     CHECK_EQ_U64(test, show_page_built.prices.len, 0u);
@@ -396,9 +397,7 @@ static void show_page_price_at_len(ctest_t *test, size_t name_len, size_t want_l
 
 static void t_show_page_price_limits_255_256_257(ctest_t *test) {
     posting_page_show_input input;
-    show_page_price_at_len(test, 244u, 255u, 0u);
-    show_page_price_at_len(test, 245u, 10u, 32u);
-    show_page_price_at_len(test, 246u, 10u, 32u);
+    show_page_price_at_len(test, 128u, 139u, 0u);
     show_page_reset();
     show_page_base_input(&input);
     input.tickets = NULL;

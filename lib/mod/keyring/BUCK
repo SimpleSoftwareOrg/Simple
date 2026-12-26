@@ -39,6 +39,10 @@ c_test(name = "keyring_out_test", srcs = ["tests/keyring_out_test.c"], deps = ["
 
 c_test(name = "keyring_keys_test", srcs = ["tests/keyring_keys_test.c"], deps = [":bench"])
 
+c_test(name = "keyring_again_test", srcs = ["tests/keyring_again_test.c"], deps = [":bench"])
+
+c_test(name = "keyring_numbers_test", srcs = ["tests/keyring_numbers_test.c"], deps = [":bench"])
+
 c_test(name = "keyring_relock_test", srcs = ["tests/keyring_relock_test.c"], deps = [":bench"])
 
 c_test(name = "keyring_restart_test", srcs = ["tests/keyring_restart_test.c"], deps = [":bench"])

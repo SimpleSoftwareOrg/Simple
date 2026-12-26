@@ -87,6 +87,7 @@ typedef struct pageserve_ask {
     uint16_t wide;
     uint8_t line;
     bool ground;
+    bool emoji;
     int64_t now_utc;
     uint64_t starts;
     uint64_t counter;
@@ -186,6 +187,7 @@ typedef struct pageserve_target {
     uint16_t wide;
     uint8_t line;
     bool ground;
+    bool emoji;
     uint8_t trouble_count;
     uint8_t troubles[PAGESERVE_TROUBLES];
     char address[PAGESERVE_AT_BYTES];

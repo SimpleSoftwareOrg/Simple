@@ -38,7 +38,14 @@ const face_look club_look_pos_product = {
 
 const face_look club_look_pos_check_changes = {
     .read = "pos.check_changes",
-    .thing = &view_products_changes_table,
+    .thing = &view_products_waiting_table,
+    .way = FACE_COLLECT,
+    .class = FACE_QUIET,
+};
+
+const face_look club_look_pos_waiting_groups = {
+    .read = "pos.waiting_groups",
+    .thing = &view_categories_waiting_table,
     .way = FACE_COLLECT,
     .class = FACE_QUIET,
 };

@@ -53,6 +53,7 @@ void keyring_on_started(const ev_view *view, const ev_head *head, const ev_start
 void keyring_keys_on_key_changed(keyring_keys *state, const ev_head *head, const keyring_key_changed *event, ev_bytes tail);
 void keyring_keys_on_key_used(keyring_keys *state, const ev_head *head, const keyring_key_used *event);
 void keyring_keys_on_key_stale(keyring_keys *state, const ev_head *head, const keyring_key_stale *event);
+void keyring_keys_on_removed(keyring_keys *state, const ev_head *head, const keyring_opener_removed *event);
 void keyring_keys_on_locked(keyring_keys *state, const ev_head *head, const keyring_book_locked *event);
 void keyring_keys_on_copied(keyring_keys *state, const ev_head *head, const keyring_book_copied *event);
 

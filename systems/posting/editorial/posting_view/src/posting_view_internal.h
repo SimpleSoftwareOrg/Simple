@@ -20,6 +20,7 @@
 #include "systems/posting/editorial/posting_page/posting_page.h"
 #include "systems/posting/editorial/posting_setup/posting_setup.h"
 #include "systems/posting/editorial/posting_view/posting_view.h"
+#include "systems/posting/editorial/posting_view/posting_view_visit.h"
 #include "systems/posting/editorial/posts/posts.h"
 #include "systems/posting/editorial/schedule/schedule.h"
 #include "systems/posting/editorial/week_batch/week_batch.h"
@@ -32,9 +33,12 @@ enum { POSTING_VIEW_MORE_ROOM = 64 };
 
 typedef struct posting_view_show_scratch {
     posting_page_show_work work;
+    posting_page_show_input show_input;
+    char show_prices[POSTING_PAGE_PRICES_MAX];
 } posting_view_show_scratch;
 
-_Static_assert(sizeof(posting_page_show_work) <= POSTING_VIEW_LIST_CAP, "show work fits inside list_buf");
+_Static_assert(sizeof(posting_view_show_scratch) <= POSTING_VIEW_LIST_CAP, "show work fits inside list_buf");
+_Static_assert(_Alignof(posting_view_show_scratch) <= _Alignof(posting_view_scratch), "show work may lie at the start of the scratch");
 _Static_assert(offsetof(posting_view_scratch, list_buf) == 0, "list_buf sits at start of scratch");
 
 typedef struct posting_view_ctx {
@@ -43,6 +47,8 @@ typedef struct posting_view_ctx {
     posting_view_facts facts;
     posting_view_scratch *scratch;
     posting_page_show_work *show_work;
+    posting_page_show_input *show_input;
+    char *show_prices;
     ev_out *out;
     int64_t now_us;
 } posting_view_ctx;
@@ -108,19 +114,20 @@ const posting_ask_outlook *posting_view_after_approve(const posting_view_ctx *ct
 void posting_view_say_proposed(posting_view_buf *buf, const posting_view_ctx *ctx, const posts_entry *entry, const posting_ask_outlook *after);
 posting_when_plan posting_view_proposal_of(const posting_view_ctx *ctx, const posts_entry *entry);
 bool posting_view_is_near(const posting_view_ctx *ctx, const posts_entry *entry);
-void posting_view_note_waiting(const posting_view_facts *facts);
 bool posting_view_can_approve_post(const posting_view_ctx *ctx, const posts_entry *entry);
 void posting_view_fill_wait_entry(const posting_view_ctx *ctx, const posts_entry *entry, posting_page_wait_row *row);
 void posting_view_render_show_found(const posting_view_ctx *ctx, const posts_entry *entry, posting_view_buf *reply);
 typedef struct posting_view_show_cbs {
     posting_page_place_fn get_place;
     posting_page_ticket_fn get_ticket;
+    posting_view_show_fn visit;
+    const void *user;
 } posting_view_show_cbs;
 
 void posting_view_fill_show_sheet(const posting_view_ctx *ctx, const posts_entry *entry,
                                  posting_view_buf *sheet, uint8_t *deed_kind);
-void posting_view_send_show_page(const posting_view_ctx *ctx, posting_view_buf *sheet,
-                                 const posting_page_show_input *input, const posting_view_show_cbs *cbs);
+void posting_view_visit_show_page(const posting_view_ctx *ctx, posting_view_buf *sheet,
+                                  const posting_page_show_input *input, const posting_view_show_cbs *cbs);
 void posting_view_render_show_page(const posting_view_ctx *ctx, const posts_entry *entry);
 bool posting_view_say_scheduled(posting_view_buf *buf, const posting_view_ctx *ctx);
 bool posting_view_put_week(posting_view_buf *buf, const posting_view_facts *facts, const uint8_t *post_id, const char *lead);

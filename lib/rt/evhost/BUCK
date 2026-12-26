@@ -57,7 +57,7 @@ c_library(
 
 c_library(
     name = "group_fuzz_kit",
-    srcs = ["tests/group_fuzz.c"],
+    srcs = ["tests/group_fuzz_kit.c"],
     headers = ["tests/group_fuzz.h"],
     deps = [
         ":host_kit",
@@ -162,6 +162,19 @@ c_test(
     srcs = ["tests/evhost_forward_test.c"],
     deps = _DEPS + ["//lib/rt/evreplay:evreplay"],
 )
+
+c_library(
+    name = "unread_kit",
+    srcs = ["tests/unread.c"],
+    headers = ["tests/unread.h"],
+    exported_deps = [
+        ":host_kit",
+        "//lib/rt/evcontract:evcontract",
+        "//lib/rt/evdecl:evdecl",
+    ],
+)
+
+c_test(name = "evhost_unread_test", srcs = ["tests/evhost_unread_test.c"], deps = _DEPS + [":unread_kit"])
 
 c_test(name = "evhost_cut_test", srcs = ["tests/evhost_cut_test.c"], deps = _DEPS + ["//lib/rt/evreplay:evreplay"])
 

@@ -6,7 +6,7 @@
 
 #include "lib/rt/rawfile/rawfile.h"
 
-enum { RECORD_CAP = RAWFILE_MAX_RECORD_BYTES + 64, TEMPLATE_AT = 12 };
+enum { RECORD_CAP = RAWFILE_MAX_RECORD_BYTES + 64, TEMPLATE_AT = 12, VERSION_AT = 6 };
 
 static _Alignas(8) unsigned char g_record[RECORD_CAP];
 static _Alignas(8) unsigned char g_copy[RECORD_CAP];
@@ -26,6 +26,11 @@ static void store32(unsigned char *where, uint32_t value) {
     for (index = 0; index < 4; index++) where[index] = (unsigned char)((value >> (8 * index)) & 0xFFu);
 }
 
+static void change_head(const uint8_t *data, unsigned char *head) {
+    if ((data[3] & 1) != 0) store32(head, little32(data + 8));
+    if ((data[3] & 16) != 0) memcpy(head + VERSION_AT, data + 8, 2);
+}
+
 static uint32_t template_record(const uint8_t *data, size_t size) {
     rawfile_origin origin = {(uint16_t)(1 + data[2] % 3), little32(data + 4), 64, 0};
     rawfile_event event;
@@ -41,7 +46,7 @@ static uint32_t template_record(const uint8_t *data, size_t size) {
     if (made == 0) return 0;
     payload_at = event.origin != NULL ? 64 : 48;
     memcpy(g_record + payload_at, data + TEMPLATE_AT, len < size - TEMPLATE_AT ? len : size - TEMPLATE_AT);
-    if ((data[3] & 1) != 0) store32(g_record + payload_at - EV_HEAD_BYTES, little32(data + 8));
+    change_head(data, g_record + payload_at - EV_HEAD_BYTES);
     if ((data[3] & 2) != 0) store32(g_record + 4, little32(data + 4) & ~7u);
     if (!rawfile_seal(g_record, RECORD_CAP)) return made;
     if ((data[3] & 4) != 0) g_record[data[9] % made] ^= data[10];
@@ -54,7 +59,10 @@ static void require_same_event(const rawfile_record *record) {
     event.system = record->system;
     event.origin = record->type == RAWFILE_RECEIVED ? &record->origin : NULL;
     event.head = record->head;
+    event.head.reserved = 0;
     require(rawfile_put_event(g_copy, RECORD_CAP, &event) == record->size);
+    require(memcmp(record->bytes + head_at + VERSION_AT, &record->head.reserved, sizeof record->head.reserved) == 0);
+    memcpy(g_copy + head_at + VERSION_AT, &record->head.reserved, sizeof record->head.reserved);
     require(record->payload == record->bytes + head_at + EV_HEAD_BYTES);
     memcpy(g_copy + head_at + EV_HEAD_BYTES, record->payload, record->head.len);
     require(rawfile_seal(g_copy, record->size));

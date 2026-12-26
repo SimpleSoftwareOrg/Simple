@@ -139,11 +139,13 @@ static bool step_literal(shrun *run, shrun_glob_state *state, core_str_t part) {
     size_t name_len = 0;
     bool last = state->depth + 1u == state->count;
     treerows_entry entry = {0};
+    core_str_t path = {0};
     if (slot->taken) return false;
     slot->taken = true;
     if (slot->path != 0) run->found_path[slot->path] = '/';
     if (!unescape_part(run, part, base_off, &name_len)) return false;
-    if (!shrun_tree_look(run, (core_str_t){run->found_path, base_off + name_len}, &entry)) return false;
+    path = (core_str_t){run->found_path, base_off + name_len};
+    if (!shrun_tree_look(run, path, &entry)) return shrun_tree_emptied(run, path) ? shrun_other(run) : false;
     if (!last && entry.row != NULL) return shrun_tree_is_link(entry.row) ? shrun_other(run) : false;
     return literal_emit(run, state, base_off, name_len);
 }

@@ -80,6 +80,7 @@ uint64_t replay_kit_file_size(void);
 bool kit_file_bytes(unsigned char *into, uint64_t cap, uint64_t *size);
 bool kit_file_replace(const unsigned char *bytes, uint64_t size);
 bool kit_file_append(const unsigned char *bytes, uint64_t size);
+bool replay_kit_put_versions(const uint16_t *versions, uint32_t count);
 bool kit_mark_poison(void);
 bool kit_mark_exists(void);
 

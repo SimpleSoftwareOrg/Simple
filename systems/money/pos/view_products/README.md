@@ -158,6 +158,10 @@ Left out on purpose for changes and single-product answers: tax group (`tax_grou
 written. `_before` finds the place after the last row a reader has seen. A list and one product share `view_products_page_table`:
 number, link, name, price and two inner lists of notes. The table is not the one of the tools, on purpose:
 
+What waits has a table of its own, `view_products_waiting_table`: number, link, name, `asked` (one sentence for each part of the change, a price
+with its currency) and `notes` (where it stands at the till, and the reason of a refusal, when there is one). The tools keep
+`view_products_changes_table`.
+
 | On a page | Why |
 |---|---|
 | The price is the one the till holds | that is what is charged; while a new price waits, `pos.list_products` shows the asked one |

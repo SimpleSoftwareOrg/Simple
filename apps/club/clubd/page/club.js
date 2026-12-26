@@ -7,6 +7,7 @@ const AWAY_MS = 20000;
 const BACK_MS = 2000;
 const DRAWN_MS = 500;
 const MANY_MS = 10000;
+const EMOJI_AGAIN_MS = 60000;
 const TRIES_MS = [2000, 5000, 10000, 30000];
 const CHANCE_MS = 5000;
 const NARROW = 599;
@@ -88,23 +89,79 @@ function holding() {
   return `&from=${top().at}&holds=${pages.map((page) => [page.surface, page.stamp, ...page.weight].join(".")).join(",")}`;
 }
 
+function colours() {
+  try {
+    const pen = new OffscreenCanvas(32, 24).getContext("2d", { willReadFrequently: true });
+    pen.font = "16px emoji, sans-serif";
+    pen.fillStyle = "#000";
+    pen.textBaseline = "top";
+    const tinted = (sign) => {
+      pen.clearRect(0, 0, 32, 24);
+      pen.fillText(sign, 0, 2);
+      const data = pen.getImageData(0, 0, 32, 24).data;
+      let count = 0;
+      for (let index = 0; index < data.length; index += 4) {
+        const spread = Math.max(data[index], data[index + 1], data[index + 2]) - Math.min(data[index], data[index + 1], data[index + 2]);
+        if (data[index + 3] >= 128 && spread >= 64) count++;
+      }
+      return count;
+    };
+    const one = pen.measureText("\u{1F600}").width;
+    const single = (sign) => {
+      const wide = pen.measureText(sign).width;
+      return wide > 0 && wide <= one * 1.25;
+    };
+    const signs = ["\u{1FAE0}", "\u{1F1E7}\u{1F1EC}", "\u{1FAF1}\u{1F3FB}\u200D\u{1FAF2}\u{1F3FC}"];
+    return tinted("A") === 0 && signs.every((sign) => tinted(sign) >= 12 && single(sign));
+  } catch {
+    return false;
+  }
+}
+
+let emoji = null;
+let emojiTries = 0;
+let emojiAt = 0;
+
+const uiBase = () => document.querySelector("meta[name=\"jui\"]").content;
+
+async function probeEmoji() {
+  const now = performance.now();
+  if (!shown || emoji !== null || emojiTries >= 3 || (emojiTries > 0 && now - emojiAt < EMOJI_AGAIN_MS)) return;
+  emojiTries++;
+  emojiAt = now;
+  try {
+    const answer = await request(`${uiBase()}js/signs.js`, new AbortController(), true);
+    if (emoji !== null || !answer.ok || answer.text.length === 0) return;
+    const judge = () => {
+      if (emoji === null) emoji = colours();
+    };
+    if (typeof requestIdleCallback === "function") requestIdleCallback(judge);
+    else setTimeout(judge, 200);
+  } catch {
+    return;
+  }
+}
+
 function address() {
   const letter = parseFloat(getComputedStyle(document.documentElement).fontSize) / 16;
   const room = Math.round(innerWidth / letter);
   const wide = Math.min(Math.max(coarse() && innerHeight < FLAT ? Math.min(room, NARROW) : room, 200), 9999);
   const line = Math.min(Math.max(Math.round(wide / SIGN_WIDTH), 6), 80);
   const report = [...troubles].map((kind) => TROUBLE[kind]).sort().join(",");
-  return `/look?at=${goal.at}${holding()}&wide=${wide}&line=${line}&ground=${coarse() ? 1 : 0}${report ? `&trouble=${report}` : ""}`;
+  return `/look?at=${goal.at}${holding()}&wide=${wide}&line=${line}&ground=${coarse() ? 1 : 0}${emoji ? "&emoji=1" : ""}${report ? `&trouble=${report}` : ""}`;
 }
 
-async function request(target, stop) {
+async function request(target, stop, full) {
   const wait = setTimeout(() => stop.abort(), READ_MS);
   try {
     const answer = await fetch(target, {
-      credentials: "same-origin", redirect: "manual", cache: "no-store", headers: { "X-Requested-With": "XMLHttpRequest" }, signal: stop.signal,
+      credentials: "same-origin", redirect: "manual", cache: full ? "default" : "no-store", headers: { "X-Requested-With": "XMLHttpRequest" }, signal: stop.signal,
     });
     if (answer.type === "opaqueredirect") return { status: 401, text: "" };
-    return { status: answer.status, text: await answer.text() };
+    if (!full) return { status: answer.status, text: await answer.text() };
+    const type = answer.headers.get("content-type") ?? "";
+    if (!answer.ok || answer.redirected || !/^(?:text|application)\/(?:x-)?(?:java|ecma)script(?:\s*;|$)/i.test(type)) return { ok: false, text: "" };
+    return { ok: true, text: await answer.text() };
   } catch {
     return { status: 0, text: "" };
   } finally {
@@ -222,14 +279,20 @@ async function look(next) {
   settled();
   const mine = asking = new AbortController();
   const asked = [...troubles];
+  const claimed = emoji === true;
   slow = [setTimeout(() => byId("stage").classList.add("busy"), LINE_MS), setTimeout(() => shown && say("wait", LONG), LONG_MS)];
   const answer = await request(address(), mine);
   if (mine !== asking) return;
   settled();
+  if (answer.status === 400 && claimed) {
+    emoji = false;
+    return look(goal);
+  }
   if (answer.status !== 200) return refused(answer.status);
   answered(asked);
   try {
     await take(answer.text);
+    probeEmoji();
   } catch {
     refused(200);
   }
@@ -349,6 +412,7 @@ function pictured() {
   shown = true;
   say("wait", "");
   tint(FRAMES);
+  probeEmoji();
 }
 
 function heard(source, message) {
@@ -363,7 +427,7 @@ function heard(source, message) {
 }
 
 async function start() {
-  const base = document.querySelector("meta[name=\"jui\"]").content;
+  const base = uiBase();
   const { startJui } = await import(`${base}js/main.js`);
   return startJui(byId("screen"), {
     core: `${base}jui.wasm`, protocol: `${base}protocol.wasm`, packages: `${base}catalogs/site.json`, layout: `${base}catalogs/site.json`,

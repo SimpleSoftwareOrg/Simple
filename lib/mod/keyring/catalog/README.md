@@ -59,7 +59,7 @@ Each field with its place, type and range. A field without a range takes every v
 - `action`: 1 set, 2 back, 3 removed, 4 renewed by the server, 5 found at the start, 6 missing at the start: the numbers of the key page
   (`lib/drv/keyserve`). `form`: 1 key, 2 login of an account.
 - `key_used`: `times` is how often since the last such line; `place` is the application's own number of a place.
-- **Openers** are numbered 1 to 32, and in `openers` opener n is the bit n - 1. A number is free again when its opener was removed.
+- **Openers** are numbered 1 to 32, and in `openers` opener n is the bit n - 1. A number is free again when its opener was removed and a book was locked without it.
   `kind`: 1 machine, 2 paper. `machine` is the number of the host, 0 is a number too; for paper it means nothing and is 0.
 - `opener_asked` keeps the public part between the question and the touch, because `acts.asked` has no room for it and after a restart it
   must still be there. `replaces` is an opener, 0 for none. `asker_class` has the numbers of `lib/mod/acts/catalog`: 1 person, 2 agent, 3
@@ -77,13 +77,13 @@ that names a machine, or a `seal_key` that is neither 0 nor `whose`, is for the 
 
 | Type | Bytes | Content |
 |---|---|---|
-| `keyring_keys` | 27,264 | 64 rows `keyring_key` (424): 32 of the book and 32 logins; `changed_seq` is the number of the last `key_changed`, `uses` has the last use at each of 16 places, `copies` how many other machines have this version, `in_book` 1 when a book was locked after this version came, `stale` the reason or 0, `stale_mark` the fingerprint it had then, `newest` the highest version there ever was. Behind them `book`, the same as `keyring_book`: one list cannot read another, and a copy counts only for the newest book |
+| `keyring_keys` | 36,480 | 64 rows `keyring_key` (568): 32 of the book and 32 logins; `changed_seq` is the number of the last `key_changed` (for a removed key also of one that was told late), `uses` has the last use at each of 16 places, `copies` how many other machines have this version, `in_book` 1 when a book was locked after this version came, `stale` the reason or 0, `newest` the highest version there ever was, `values` the first `value_count` fingerprints the key had, each with its own reason or 0, `forgotten` 1 when there was no room for one, `forgotten_stale` the reason for those. `taken_out` is the worst reason why a machine was ever taken out. Behind them `book`, the same as `keyring_book`: one list cannot read another, and a copy counts only for the newest book |
 | `keyring_openers` | 86,536 | 32 rows `keyring_opener` (2,704); `added_seq` is the number of the `opener_added` |
 | `keyring_waiting` | 21,640 | 8 rows `keyring_asked` (2,704): openers that wait for a touch; `asked` is the number of the `opener_asked` |
 | `keyring_book` | 120 | the last number and digest, and in `machines` the first `machine_count` machines that have it |
 
 The first `count` rows are in use. A zeroed table is the empty one. State types are not part of the lock.
-An application provides 135,560 bytes of static memory for them; its group, window and step hold no state (`lib/mod/members/catalog`).
+An application provides 144,776 bytes of static memory for them; its group, window and step hold no state (`lib/mod/members/catalog`).
 
 ## Files
 
