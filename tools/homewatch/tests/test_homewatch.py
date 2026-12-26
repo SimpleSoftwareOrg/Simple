@@ -1113,13 +1113,21 @@ class HomewatchTests(unittest.TestCase):
         env["HOMEWATCH_RUN_SECONDS"] = "8"
         return env, pids
 
+    def is_running(self, number):
+        """False also for a program that has ended and whose new parent has not collected it yet."""
+        try:
+            line = pathlib.Path(f"/proc/{number}/stat").read_text(encoding="ascii", errors="replace")
+        except (FileNotFoundError, ProcessLookupError):
+            return False
+        return line.rpartition(")")[2].split()[0] not in ("Z", "X")
+
     def assert_all_ended(self, pids):
         numbers = [int(item) for item in pids.read_text(encoding="ascii").split()]
         self.assertEqual(len(numbers), 1)
         deadline = time.monotonic() + 5.0
-        while pathlib.Path(f"/proc/{numbers[0]}/cmdline").exists() and time.monotonic() < deadline:
+        while self.is_running(numbers[0]) and time.monotonic() < deadline:
             time.sleep(0.05)
-        self.assertFalse(pathlib.Path(f"/proc/{numbers[0]}").exists())
+        self.assertFalse(self.is_running(numbers[0]))
 
     def test_a_hanging_home_is_away_and_the_next_home_gets_the_commit(self):
         base_time = utc_epoch(2026, 1, 1, 10, 0)
