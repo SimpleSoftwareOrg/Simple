@@ -96,7 +96,7 @@ static void t_view_need_a_missing_picture_is_told_everywhere(ctest_t *test) {
     CHECK(test, need_says(test, POSTING_TOOL_WAITING_ALL, 0u, "pictures_missing count=1 "));
     CHECK(test, strstr(need_bench.rendered, "drafts count=0 ") != NULL);
     posting_view_bench_posts()->entries[0].image_count = 1u;
-    CHECK(test, need_says(test, POSTING_TOOL_WAITING, 0u, "action=approve"));
+    CHECK(test, need_says(test, POSTING_TOOL_WAITING, 0u, "action=show do=look at it with show; `approve` refuses this post now, and show says why"));
     CHECK(test, strstr(need_bench.rendered, "picture") == NULL);
     CHECK(test, need_says(test, POSTING_TOOL_WAITING_ALL, 0u, "pictures_missing count=0 "));
 }
@@ -198,7 +198,7 @@ static void t_view_need_a_webp_without_a_picture_form_is_told(ctest_t *test) {
     content->channels[NEED_CHANNEL - 1].desc.service = 3u;
     need_told_everywhere_and_once(test, "Google does not take WebP pictures");
     CHECK(test, posting_route_take_prefix(&content->places, NEED_CHANNEL, core_str_from_cstr("as=jpeg/")));
-    CHECK(test, need_says(test, POSTING_TOOL_WAITING, 0u, "action=approve"));
+    CHECK(test, need_says(test, POSTING_TOOL_WAITING, 0u, "action=show do=look at it with show; `approve` refuses this post now, and show says why"));
     CHECK(test, need_says(test, POSTING_TOOL_WAITING_ALL, 0u, "pictures_missing count=0 "));
 }
 
@@ -208,7 +208,7 @@ static void need_asks_for_no_picture(ctest_t *test) {
         (void)need_read(test, actions[index], 1u);
         CHECK(test, strstr(need_bench.rendered, "WebP") == NULL && strstr(need_bench.rendered, "a picture is missing") == NULL);
     }
-    CHECK(test, need_says(test, POSTING_TOOL_WAITING, 0u, "action=approve"));
+    CHECK(test, need_says(test, POSTING_TOOL_WAITING, 0u, "action=show do=look at it with show; `approve` refuses this post now, and show says why"));
     CHECK(test, need_says(test, POSTING_TOOL_WAITING_ALL, 0u, "pictures_missing count=0 "));
 }
 

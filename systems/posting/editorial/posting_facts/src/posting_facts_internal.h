@@ -58,6 +58,7 @@ lost_words_step posting_facts_first(const posting_view_facts *facts, const posts
 lost_words_step posting_facts_held_step(const posting_view_facts *facts, const posts_entry *entry);
 bool posting_facts_put_held_action(posting_view_buf *buf, const posting_view_facts *facts, const posting_alert_record *record);
 void posting_facts_put_held_reason(posting_view_buf *buf, const posting_view_facts *facts, const posts_entry *entry);
+lost_words_step posting_facts_text_next(const posting_view_facts *facts, const posts_entry *entry);
 lost_words_step posting_facts_next(const posting_view_facts *facts, const posts_entry *entry);
 lost_words_step posting_facts_wait_step(const posting_view_facts *facts, const posts_entry *entry);
 lost_words_step posting_facts_hand_step(const posting_view_facts *facts, const posts_entry *entry);

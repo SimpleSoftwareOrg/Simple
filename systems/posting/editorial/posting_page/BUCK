@@ -94,3 +94,12 @@ c_test(
         "//systems/posting/shared/posting_content:kit",
     ],
 )
+
+c_test(
+    name = "posting_page_show_extra_test",
+    srcs = ["tests/posting_page_show_extra_test.c"],
+    deps = [
+        ":posting_page",
+        "//systems/posting/shared/posting_approval:posting_approval",
+    ],
+)

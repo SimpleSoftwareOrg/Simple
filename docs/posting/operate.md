@@ -740,6 +740,8 @@ Facebook and Instagram a format the service does not document, such as `.webp`, 
 | `action=manual_posted` | A post that a person puts up by hand: `manual_pack` shows it, then `manual_posted`, or `manual_skip` if it will not be posted. After the event the pack stays until one of the two is called |
 
 An approved or planned post cannot be edited. Call `withdraw` first, then `edit`, `approve` and `schedule`.
+`settle first` and `look first` in `show` and `waiting` report something about an older message of the same post (an earlier change whose answer is still missing, or a message that the channel rejected or a later look did not find).
+Where `approve` would refuse a draft now, the row of `waiting` or `alerts` says `action=show` instead of `action=approve`, and `show` says why.
 
 **When a draft would go out:** `show` has a line `proposed: Sunday, 24 January 2027 at 09:00, when it is approved and then scheduled`,
 and the draft's row in `waiting` and `alerts` has `proposed=<date and time>`. It is the time that `schedule` without a time gives. On a channel with the
