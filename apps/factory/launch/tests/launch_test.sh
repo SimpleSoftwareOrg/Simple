@@ -313,7 +313,7 @@ agy_refused "FACTORY_AGY_OUT_DIR names the folder of one place" "${agy_ready[@]:
 agy_refused "FACTORY_MODEL_KEY_FILE is missing" FACTORY_ENGINE=opencode
 two=("${agy_ready[@]}" FACTORY_RUNS_AT_ONCE=2)
 mkdir -p "$work/big"
-printf '#!/bin/sh\necho "Mem: 64000 30000 1000 100 9000 30000"\n' > "$work/big/free"
+printf '#!/bin/sh\necho "Mem: 64000 30000 1000 100 9000 22528"\n' > "$work/big/free"
 printf '#!/bin/sh\nprintf "Avail\\n90G\\n"\n' > "$work/big/df"
 chmod 755 "$work/big/free" "$work/big/df"
 old_path="$PATH"
@@ -406,8 +406,8 @@ free_says "31900 9000 1000 100 9000 30000"
 runs_case 'this one has 31: take out FACTORY_RUNS_AT_ONCE' FACTORY_RUNS_AT_ONCE=2
 free_says ""
 runs_case 'free does not say it: take out FACTORY_RUNS_AT_ONCE' FACTORY_RUNS_AT_ONCE=2
-free_says "64000 40000 1000 100 9000 19000"
-runs_case 'only 18 GB of memory available: starting with one run' FACTORY_RUNS_AT_ONCE=2 written
+free_says "64000 40000 1000 100 9000 22527"
+runs_case 'only 21 GB of memory available: starting with one run' FACTORY_RUNS_AT_ONCE=2 written
 grep -q '^FACTORY_RUNS_AT_ONCE=1$' "$work/dir/credentials" || fail "it did not start with one run"
 runs_case 'only 25 GB free' FACTORY_RUNS_AT_ONCE=1 written
 if grep -q 'of memory available' "$work/out"; then fail "one run is warned of memory"; fi
