@@ -183,13 +183,28 @@ static void pvref_check_slice(ctest_t *test, uint32_t start, uint32_t end) {
     }
 }
 
-static void t_pvref_slice_0(ctest_t *test) { pvref_check_slice(test, 0u, 4u); }
-static void t_pvref_slice_1(ctest_t *test) { pvref_check_slice(test, 4u, 8u); }
-static void t_pvref_slice_2(ctest_t *test) { pvref_check_slice(test, 8u, 12u); }
-static void t_pvref_slice_3(ctest_t *test) { pvref_check_slice(test, 12u, 16u); }
-static void t_pvref_slice_4(ctest_t *test) { pvref_check_slice(test, 16u, 20u); }
-static void t_pvref_slice_5(ctest_t *test) { pvref_check_slice(test, 20u, 24u); }
-static void t_pvref_slice_6(ctest_t *test) { pvref_check_slice(test, 24u, A1_KIND_COUNT); }
+static void pvref_check_both_sides(ctest_t *test, uint32_t start, uint32_t end) {
+    pvref_seen_approved = 0u;
+    pvref_seen_refused = 0u;
+    pvref_check_slice(test, start, end);
+    CHECK(test, pvref_seen_approved > 0u);
+    CHECK(test, pvref_seen_refused > 0u);
+}
+
+static void t_pvref_kinds_from_0(ctest_t *test) { pvref_check_both_sides(test, 0u, 2u); }
+static void t_pvref_kinds_from_2(ctest_t *test) { pvref_check_slice(test, 2u, 4u); }
+static void t_pvref_kinds_from_4(ctest_t *test) { pvref_check_slice(test, 4u, 6u); }
+static void t_pvref_kinds_from_6(ctest_t *test) { pvref_check_slice(test, 6u, 8u); }
+static void t_pvref_kinds_from_8(ctest_t *test) { pvref_check_slice(test, 8u, 10u); }
+static void t_pvref_kinds_from_10(ctest_t *test) { pvref_check_slice(test, 10u, 12u); }
+static void t_pvref_kinds_from_12(ctest_t *test) { pvref_check_slice(test, 12u, 14u); }
+static void t_pvref_kinds_from_14(ctest_t *test) { pvref_check_slice(test, 14u, 16u); }
+static void t_pvref_kinds_from_16(ctest_t *test) { pvref_check_slice(test, 16u, 18u); }
+static void t_pvref_kinds_from_18(ctest_t *test) { pvref_check_slice(test, 18u, 20u); }
+static void t_pvref_kinds_from_20(ctest_t *test) { pvref_check_slice(test, 20u, 22u); }
+static void t_pvref_kinds_from_22(ctest_t *test) { pvref_check_slice(test, 22u, 24u); }
+static void t_pvref_kinds_from_24(ctest_t *test) { pvref_check_slice(test, 24u, 26u); }
+static void t_pvref_kinds_from_26(ctest_t *test) { pvref_check_slice(test, 26u, A1_KIND_COUNT); }
 
 static void pvref_expect_pair(ctest_t *test, const char *want_action, bool want_deny) {
     CHECK(test, pvref_render_text(test, POSTING_TOOL_WAITING, pvref_wait_text, sizeof pvref_wait_text));
@@ -213,14 +228,6 @@ static void t_pvref_refused_draft_in_waiting_and_alerts(ctest_t *test) {
     posting_view_bench_posts()->texts[0][0] = (char)0xFFu;
     posting_view_bench_posts()->texts[0][1] = (char)0xFEu;
     pvref_expect_pair(test, "show", true);
-}
-
-static void t_pvref_seen_both_sides(ctest_t *test) {
-    pvref_seen_approved = 0u;
-    pvref_seen_refused = 0u;
-    pvref_check_slice(test, 0u, 4u);
-    CHECK(test, pvref_seen_approved > 0u);
-    CHECK(test, pvref_seen_refused > 0u);
 }
 
 static void pvref_render_four(ctest_t *test, bool is_fresh) {
@@ -253,13 +260,19 @@ static void t_pvref_no_stale_post_refused(ctest_t *test) {
 }
 
 CTEST_SUITE("posting_view_refused",
-            {"slice_0", t_pvref_slice_0},
-            {"slice_1", t_pvref_slice_1},
-            {"slice_2", t_pvref_slice_2},
-            {"slice_3", t_pvref_slice_3},
-            {"slice_4", t_pvref_slice_4},
-            {"slice_5", t_pvref_slice_5},
-            {"slice_6", t_pvref_slice_6},
+            {"kinds_from_0", t_pvref_kinds_from_0},
+            {"kinds_from_2", t_pvref_kinds_from_2},
+            {"kinds_from_4", t_pvref_kinds_from_4},
+            {"kinds_from_6", t_pvref_kinds_from_6},
+            {"kinds_from_8", t_pvref_kinds_from_8},
+            {"kinds_from_10", t_pvref_kinds_from_10},
+            {"kinds_from_12", t_pvref_kinds_from_12},
+            {"kinds_from_14", t_pvref_kinds_from_14},
+            {"kinds_from_16", t_pvref_kinds_from_16},
+            {"kinds_from_18", t_pvref_kinds_from_18},
+            {"kinds_from_20", t_pvref_kinds_from_20},
+            {"kinds_from_22", t_pvref_kinds_from_22},
+            {"kinds_from_24", t_pvref_kinds_from_24},
+            {"kinds_from_26", t_pvref_kinds_from_26},
             {"refused_draft_in_waiting_and_alerts", t_pvref_refused_draft_in_waiting_and_alerts},
-            {"seen_both_sides", t_pvref_seen_both_sides},
             {"no_stale_post_refused", t_pvref_no_stale_post_refused})
