@@ -16,6 +16,7 @@ typedef struct answer_words_item {
     posting_lines_moved moved;
     const uint8_t *post_id;
     const char *field;
+    core_str_t quote;
     uint32_t count;
     uint8_t least;
     uint8_t reason;
@@ -23,6 +24,19 @@ typedef struct answer_words_item {
     uint8_t reserved;
     int32_t shown_day;
 } answer_words_item;
+
+typedef struct answer_words_refusal {
+    core_str_t text;
+    uint32_t match_offset;
+    uint32_t match_len;
+    uint8_t reason;
+    uint8_t mismatch;
+    uint8_t reserved[6];
+} answer_words_refusal;
+
+size_t answer_words_quote(const answer_words_refusal *refusal, char *out, size_t out_cap);
+void answer_words_put_quoted(posting_view_buf *buf, uint8_t reason, core_str_t quote);
+void answer_words_text_refusal(posting_view_buf *buf, const answer_words_refusal *refusal);
 
 void answer_words_put_item(char dst[EDITORIAL_POSTING_TAIL_MAX], uint16_t *tail_used, const answer_words_item *item);
 typedef struct answer_words_choice {

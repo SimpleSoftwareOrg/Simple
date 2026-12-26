@@ -72,7 +72,7 @@ static bool text_rules_is_digit_cp(uint32_t point) {
     return point >= '0' && point <= '9';
 }
 
-static size_t text_rules_read_small_num(text_rules_cursor *cursor, size_t offset, size_t *digits, uint32_t *value) {
+size_t text_rules_read_small_num(text_rules_cursor *cursor, size_t offset, size_t *digits, uint32_t *value) {
     size_t pos = offset;
     uint32_t acc = 0;
     *digits = 0;
@@ -96,29 +96,34 @@ static size_t text_rules_read_small_num(text_rules_cursor *cursor, size_t offset
 static bool text_rules_match_hour_suffix(text_rules_cursor *cursor, size_t offset, size_t *out_end) {
     size_t pos = text_rules_skip_horiz(cursor, offset);
     text_rules_sign sign = {0};
-    if (!text_rules_sign_at(cursor->text, pos, &sign)) {
+    size_t end = 0;
+    if (!text_rules_sign_at(cursor->text, pos, &sign) ||
+        (text_rules_fold_cp(sign.codepoint) != 'h' && text_rules_fold_cp(sign.codepoint) != 0x0447u)) {
         return false;
     }
-    if (text_rules_fold_cp(sign.codepoint) != 'h' && text_rules_fold_cp(sign.codepoint) != 0x0447u) {
+    end = pos + sign.width;
+    if (end < cursor->text.length && cursor->text.bytes[end] == '.' &&
+        text_rules_right_boundary_ok(cursor->text, end + 1u)) {
+        *out_end = end + 1u;
+        return true;
+    }
+    if (!text_rules_right_boundary_ok(cursor->text, end)) {
         return false;
     }
-    if (!text_rules_right_boundary_ok(cursor->text, pos + sign.width)) {
-        return false;
-    }
-    *out_end = pos + sign.width;
+    *out_end = end;
     return true;
 }
 
-static size_t text_rules_exempt_clock_tail(text_rules_cursor *cursor, size_t sep_pos) {
+static size_t text_rules_exempt_clock_tail(text_rules_cursor *cursor, size_t sep_pos, uint32_t first_val) {
     size_t min_len = 0;
     uint32_t min_val = 0;
     size_t min_end = text_rules_read_small_num(cursor, sep_pos + 1u, &min_len, &min_val);
     size_t suf_end = 0;
-    if (min_len != 2u || min_val > 59u) {
+    if (min_len != 2u || min_val > 59u || (first_val == 24u && min_val != 0u)) {
         return 0;
     }
     if (cursor->text.bytes[sep_pos] == ':') {
-        return min_end;
+        return text_rules_match_hour_suffix(cursor, min_end, &suf_end) ? suf_end : min_end;
     }
     return text_rules_match_hour_suffix(cursor, min_end, &suf_end) ? suf_end : 0;
 }
@@ -126,13 +131,18 @@ static size_t text_rules_exempt_clock_tail(text_rules_cursor *cursor, size_t sep
 static size_t text_rules_exempt_clock(text_rules_cursor *cursor, size_t after_first, size_t first_len,
                                       uint32_t first_val) {
     size_t sep_pos = text_rules_skip_soft(cursor, after_first);
-    if (first_len == 0 || first_len > 2u || first_val > 23u || sep_pos >= cursor->text.length) {
+    size_t suf_end = 0;
+    if (first_len == 0 || first_len > 2u || first_val > 24u) {
         return 0;
     }
-    if (cursor->text.bytes[sep_pos] != ':' && cursor->text.bytes[sep_pos] != '.') {
-        return 0;
+    if (sep_pos < cursor->text.length &&
+        (cursor->text.bytes[sep_pos] == ':' || cursor->text.bytes[sep_pos] == '.')) {
+        size_t tail_end = text_rules_exempt_clock_tail(cursor, sep_pos, first_val);
+        if (tail_end != 0) {
+            return tail_end;
+        }
     }
-    return text_rules_exempt_clock_tail(cursor, sep_pos);
+    return text_rules_match_hour_suffix(cursor, after_first, &suf_end) ? suf_end : 0;
 }
 
 static size_t text_rules_exempt_year(text_rules_cursor *cursor, size_t month_end) {
@@ -203,6 +213,9 @@ static size_t text_rules_entry_exempt(text_rules_cursor *cursor, size_t after_fi
         exempt = text_rules_exempt_date(cursor, after_first, first_len, first_val);
     }
     if (exempt == 0) {
+        exempt = text_rules_exempt_day_month(cursor, after_first, first_len, first_val);
+    }
+    if (exempt == 0) {
         exempt = text_rules_exempt_age(cursor, after_first, first_len);
     }
     return exempt;
@@ -223,25 +236,37 @@ static size_t text_rules_entry_check_num(text_rules_cursor *cursor, size_t num_p
     return full.run_end;
 }
 
-static bool text_rules_entry_step(text_rules_cursor *cursor, size_t *pos, size_t *found_end) {
-    text_rules_sign sign = {0};
+static size_t text_rules_entry_skip_non_digit(text_rules_cursor *cursor, size_t pos, text_rules_sign sign) {
+    size_t end = text_rules_is_word_cp(sign.codepoint) ? text_rules_exempt_month_day(cursor, pos) : 0;
+    return end > pos ? end : (pos + sign.width);
+}
+
+static bool text_rules_entry_handle_digit(text_rules_cursor *cursor, size_t *pos, size_t *found_end) {
     bool is_price = false;
-    size_t end = 0;
-    text_rules_step(cursor);
-    if (!text_rules_sign_at(cursor->text, *pos, &sign) || sign.kind == TEXT_RULES_SIGN_LINE_BREAK) {
-        return false;
-    }
-    if (!text_rules_is_digit_cp(sign.codepoint) || !text_rules_left_boundary_ok(cursor->text, *pos)) {
-        *pos += sign.width;
-        return true;
-    }
-    end = text_rules_entry_check_num(cursor, *pos, &is_price);
+    size_t end = text_rules_entry_check_num(cursor, *pos, &is_price);
     if (is_price) {
         *found_end = end;
         return false;
     }
     *pos = end;
     return true;
+}
+
+static bool text_rules_entry_step(text_rules_cursor *cursor, size_t *pos, size_t *found_end) {
+    text_rules_sign sign = {0};
+    text_rules_step(cursor);
+    if (!text_rules_sign_at(cursor->text, *pos, &sign) || sign.kind == TEXT_RULES_SIGN_LINE_BREAK) {
+        return false;
+    }
+    if (!text_rules_left_boundary_ok(cursor->text, *pos)) {
+        *pos += sign.width;
+        return true;
+    }
+    if (!text_rules_is_digit_cp(sign.codepoint)) {
+        *pos = text_rules_entry_skip_non_digit(cursor, *pos, sign);
+        return true;
+    }
+    return text_rules_entry_handle_digit(cursor, pos, found_end);
 }
 
 static size_t text_rules_entry_find_price(text_rules_cursor *cursor, size_t after_colon) {

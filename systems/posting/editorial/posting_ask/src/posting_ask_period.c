@@ -3,6 +3,16 @@
 #include "systems/posting/editorial/answer_words/answer_words.h"
 #include "systems/posting/editorial/posting_ask/src/posting_ask_internal.h"
 
+static void posting_ask_fill_text_quote(const posting_ask_run *run, const uint8_t post_id[EDITORIAL_ID_BYTES],
+                                        answer_words_item *item) {
+    const rules_text_answer *found = &run->scratch->text_answer;
+    answer_words_refusal refusal = {.text = posts_text_of(run->facts.posts, post_id), .match_offset = found->match_offset,
+                                    .match_len = found->match_len, .reason = item->reason,
+                                    .mismatch = (found->allowed == 0u && rules_posting_reason(found->reason) == item->reason) ? 0u : 1u};
+    item->quote = (core_str_t){run->scratch->note_buf,
+                               answer_words_quote(&refusal, run->scratch->note_buf, sizeof run->scratch->note_buf)};
+}
+
 static void append_refused(const posting_ask_run *run, posting_ask_batch_counts *counts,
                            const posting_request_pair *pair, uint8_t reason) {
     const posting_desk_json_result *desk = &run->scratch->desk_result;
@@ -19,6 +29,7 @@ static void append_refused(const posting_ask_run *run, posting_ask_batch_counts 
         item.least = least;
     }
     if (reason == POSTING_REASON_PLACE_CHANGED && entry != NULL) item.moved = posting_ask_moved(run, entry, pair->content_hash);
+    if (entry != NULL) posting_ask_fill_text_quote(run, pair->post_id, &item);
     answer_words_put_item(run->scratch->answer_tail, &counts->tail_used, &item);
 }
 

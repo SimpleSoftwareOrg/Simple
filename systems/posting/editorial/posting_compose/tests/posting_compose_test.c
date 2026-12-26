@@ -212,12 +212,34 @@ static void t_posting_compose_checks_the_channel_rules(ctest_t *test) {
     CHECK_EQ_U64(test, rules_apply_term_add(posting_compose_bench_rules(), term, sizeof term - 1u), RULES_OK);
     memcpy(compose_sent_text, "A lantern walk", sizeof "A lantern walk");
     posting_compose_test_send_text(test, "terms");
-    posting_compose_test_refused(test, 2, 45, "Refused: post text contains a restricted term.\n");
+    posting_compose_test_refused(
+        test, 2, 45,
+        "Refused: the text contains \"lantern\", a word from the club's list. Change it, or remove the word with "
+        "posting_rule_set with kind term_remove.\n");
     memcpy(compose_sent_text, "Entry 15 EUR", sizeof "Entry 15 EUR");
     CHECK_EQ_U64(test, rules_apply_cadence(posting_compose_bench_rules(), &cadence), RULES_OK);
     posting_compose_test_send_text(test, "price");
-    posting_compose_test_refused(test, 2, 46, "Refused: post text contains a forbidden price.\n");
+    posting_compose_test_refused(
+        test, 2, 46, "Refused: the text contains \"15 EUR\", and this channel takes no prices. Change it.\n");
     CHECK_EQ_U64(test, posting_compose_bench_posts()->count, 0);
+}
+
+static void t_posting_compose_quotes_embedded_marks_and_updates_finding(ctest_t *test) {
+    static const uint8_t term[] = "say \"hi\"";
+    rules_cadence_set cadence = {.max_per_day = 1, .channel = 1, .forbid_prices = 1};
+    CHECK(test, posting_compose_bench_open());
+    CHECK_EQ_U64(test, rules_apply_term_add(posting_compose_bench_rules(), term, sizeof term - 1u), RULES_OK);
+    CHECK_EQ_U64(test, rules_apply_cadence(posting_compose_bench_rules(), &cadence), RULES_OK);
+    memcpy(compose_sent_text, "we say \\\"hi\\\" now", sizeof "we say \\\"hi\\\" now");
+    posting_compose_test_send_text(test, "quoted-term");
+    posting_compose_test_refused(
+        test, 2, 45,
+        "Refused: the text contains \"say \\\"hi\\\"\", a word from the club's list. Change it, or remove the word with "
+        "posting_rule_set with kind term_remove.\n");
+    memcpy(compose_sent_text, "cost \xE2\x82\xAC" "20pp", sizeof "cost \xE2\x82\xAC" "20pp");
+    posting_compose_test_send_text(test, "price-two");
+    posting_compose_test_refused(
+        test, 2, 46, "Refused: the text contains \"\xE2\x82\xAC" "20\", and this channel takes no prices. Change it.\n");
 }
 
 static void t_posting_compose_counts_utf16_units(ctest_t *test) {
@@ -263,6 +285,7 @@ CTEST_SUITE("posting_compose",
             {"ignores_other_tools", t_posting_compose_ignores_other_tools},
             {"channel_must_be_set_and_enabled", t_posting_compose_channel_must_be_set_and_enabled},
             {"checks_the_channel_rules", t_posting_compose_checks_the_channel_rules},
+            {"quotes_embedded_marks_and_updates_finding", t_posting_compose_quotes_embedded_marks_and_updates_finding},
             {"counts_utf16_units", t_posting_compose_counts_utf16_units},
             {"refuses_a_full_list", t_posting_compose_refuses_a_full_list},
             {"ignores_a_worker", t_posting_compose_ignores_a_worker})

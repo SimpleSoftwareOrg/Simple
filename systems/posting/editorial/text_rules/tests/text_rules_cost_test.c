@@ -79,6 +79,20 @@ static void text_rules_cost_check_one(ctest_t *test, const text_rules_cost_case 
     CHECK(test, answer.allowed == 1u && answer.steps < item->limit);
 }
 
+static void text_rules_cost_check_entry_hours(ctest_t *test) {
+    static const char prefix[] = "Entry: ";
+    static const char chunk[] = "22 h ";
+    size_t prefix_len = sizeof prefix - 1u;
+    size_t chunk_len = sizeof chunk - 1u;
+    text_rules_answer answer;
+    memcpy(text_rules_cost_buf, prefix, prefix_len);
+    for (size_t pos = prefix_len; pos < TEXT_RULES_COST_BYTES; pos++) {
+        text_rules_cost_buf[pos] = (uint8_t)chunk[(pos - prefix_len) % chunk_len];
+    }
+    text_rules_scan_prices((text_rules_span){text_rules_cost_buf, TEXT_RULES_COST_BYTES}, &answer);
+    CHECK(test, answer.allowed == 1u && answer.steps < 120000u);
+}
+
 static void text_rules_test_cost_prices(ctest_t *test) {
     static const text_rules_cost_case cases[] = {
         {"1", 60000u},
@@ -86,10 +100,12 @@ static void text_rules_test_cost_prices(ctest_t *test) {
         {NULL, 60000u},
         {"Entry:\n", 120000u},
         {"1-", 120000u},
+        {"1.-", 120000u},
         {"1 200 300 400 ", 120000u}};
     for (size_t idx = 0; idx < sizeof cases / sizeof cases[0]; idx++) {
         text_rules_cost_check_one(test, &cases[idx]);
     }
+    text_rules_cost_check_entry_hours(test);
 }
 
 static void text_rules_cost_fill_unseen_half_boundary(void) {

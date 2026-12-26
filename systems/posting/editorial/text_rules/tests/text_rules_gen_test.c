@@ -6,7 +6,7 @@
 #include "ctest/ctest.h"
 #include "systems/posting/editorial/text_rules/text_rules.h"
 
-enum { TEXT_RULES_GEN_COUNT = 20000, TEXT_RULES_GEN_BUF = 256, TEXT_RULES_GEN_PIECES = 6 };
+enum { TEXT_RULES_GEN_COUNT = 20000, TEXT_RULES_GEN_BUF = 256, TEXT_RULES_GEN_PIECES = 12 };
 
 typedef struct text_rules_gen_rng {
     uint64_t state;
@@ -70,7 +70,7 @@ static bool text_rules_gen_is_word_byte(uint8_t byte) {
     if ((byte >= 'a' && byte <= 'z') || (byte >= 'A' && byte <= 'Z')) {
         return true;
     }
-    return (byte >= '0' && byte <= '9') || byte == '_';
+    return (byte >= '0' && byte <= '9') || byte == '_' || byte >= 0x80u;
 }
 
 static bool text_rules_gen_plain_find(const uint8_t *buf, size_t len, const char *word) {
@@ -130,7 +130,7 @@ static bool text_rules_gen_has_raw_unseen_or_soft(const uint8_t *raw, size_t raw
         if (text_rules_gen_is_unseen_at(raw, raw_len, pos, &width)) {
             return true;
         }
-        if (raw[pos] == 0xC2u || raw[pos] == 0xE2u || raw[pos] == '\n' || raw[pos] == '\r') {
+        if (raw[pos] >= 0x80u || raw[pos] == '\n' || raw[pos] == '\r') {
             return true;
         }
         pos += 1u;
@@ -141,6 +141,11 @@ static bool text_rules_gen_has_raw_unseen_or_soft(const uint8_t *raw, size_t raw
 static size_t text_rules_gen_build(text_rules_gen_rng *rng, uint8_t *buf) {
     static const char *const pieces[] = {
         "vip", "free", "drinks", "club", "night", "20", "10", "EUR", "euro", "\xE2\x82\xAC", "$",
+        "USD", "GBP", "\xC2\xA3", "dollar", "dollars", "\xD0\xB5\xD0\xB2\xD1\x80\xD0\xB0",
+        "\xD0\xB4\xD0\xBE\xD0\xBB\xD0\xB0\xD1\x80", "\xD0\xB4\xD0\xBE\xD0\xBB\xD0\xB0\xD1\x80\xD0\xB0",
+        "lv.", "\xD0\xBB\xD0\xB2.", ".-", ",-", ".\xE2\x80\x93", ",\xE2\x80\x93",
+        "Entry:", "22 h", "22 \xD1\x87.", "Dec", "December",
+        "\xD0\xB4\xD0\xB5\xD0\xBA\xD0\xB5\xD0\xBC\xD0\xB2\xD1\x80\xD0\xB8",
         " ", "  ", "\t", "\xC2\xA0", "\xE2\x80\x89", "\xE2\x80\xAF",
         "\xE2\x80\x8B", "\xE2\x80\x8C", "\xE2\x80\x8D", "\xE2\x81\xA0", "\xEF\xBB\xBF", "\xC2\xAD",
         "\n", "\r\n", "\n\n"};
@@ -161,10 +166,20 @@ typedef struct text_rules_gen_stats {
     uint64_t plain_mismatch;
     uint64_t missed_simple;
     uint64_t total_refused;
+    uint64_t bad_price_span;
 } text_rules_gen_stats;
 
 static uint8_t text_rules_gen_raw[TEXT_RULES_GEN_BUF];
 static uint8_t text_rules_gen_norm[TEXT_RULES_GEN_BUF];
+
+static void text_rules_gen_check_price(text_rules_span raw, text_rules_gen_stats *stats) {
+    text_rules_answer price;
+    text_rules_scan_prices(raw, &price);
+    if (price.allowed == 0u &&
+        (price.match_offset > raw.length || price.match_len > raw.length - price.match_offset)) {
+        stats->bad_price_span += 1u;
+    }
+}
 
 static void text_rules_gen_one(const text_rules_terms *terms, text_rules_gen_rng *rng, text_rules_gen_stats *stats) {
     text_rules_answer answer;
@@ -182,6 +197,7 @@ static void text_rules_gen_one(const text_rules_terms *terms, text_rules_gen_rng
     if (!text_rules_gen_has_raw_unseen_or_soft(text_rules_gen_raw, raw_len) && (answer.allowed == 0u) != simple_hit) {
         stats->plain_mismatch += 1u;
     }
+    text_rules_gen_check_price((text_rules_span){text_rules_gen_raw, raw_len}, stats);
 }
 
 static void text_rules_gen_check_terms(ctest_t *test) {
@@ -196,6 +212,7 @@ static void text_rules_gen_check_terms(ctest_t *test) {
     CHECK(test, stats.total_refused > 1000u);
     CHECK_EQ_U64(test, stats.missed_simple, 0u);
     CHECK_EQ_U64(test, stats.plain_mismatch, 0u);
+    CHECK_EQ_U64(test, stats.bad_price_span, 0u);
 }
 
 CTEST_SUITE("text_rules_gen",

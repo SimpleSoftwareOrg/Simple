@@ -60,6 +60,11 @@ bool text_rules_prev_is_word(text_rules_span text, size_t offset);
 bool text_rules_match_folded_word(text_rules_cursor *cursor, size_t offset, text_rules_span word, size_t *out_end);
 bool text_rules_is_ascii_digit(uint8_t byte);
 
+size_t text_rules_read_small_num(text_rules_cursor *cursor, size_t offset, size_t *digits, uint32_t *value);
+size_t text_rules_exempt_day_month(text_rules_cursor *cursor, size_t after_first, size_t first_len,
+                                   uint32_t first_val);
+size_t text_rules_exempt_month_day(text_rules_cursor *cursor, size_t offset);
+
 text_rules_num_res text_rules_match_number(text_rules_cursor *cursor, size_t offset);
 size_t text_rules_match_currency_at(text_rules_cursor *cursor, size_t offset, bool *is_symbol);
 bool text_rules_entry_line_at(text_rules_cursor *cursor, size_t offset, text_rules_place *out_place);

@@ -3,6 +3,7 @@ load("@gate//rules:c.bzl", "c_fuzz", "c_library", "c_test")
 c_library(
     name = "text_rules",
     srcs = [
+        "src/text_rules_dates.c",
         "src/text_rules_entry.c",
         "src/text_rules_price.c",
         "src/text_rules_quote.c",

@@ -1,5 +1,6 @@
 #include <string.h>
 
+#include "systems/posting/editorial/answer_words/answer_words.h"
 #include "systems/posting/editorial/edit_fact/edit_fact.h"
 #include "systems/posting/editorial/posting_ask/src/posting_ask_internal.h"
 
@@ -100,13 +101,23 @@ static bool emit_approval(const posting_ask_run *run) {
     return posting_ask_emit_approve_wanted(run->out, &run->scratch->wanted);
 }
 
+static bool posting_ask_refuse_text(const posting_ask_run *run, const uint8_t post_id[EDITORIAL_ID_BYTES], uint8_t reason) {
+    posting_view_buf words = {.data = run->scratch->answer_tail, .cap = sizeof run->scratch->answer_tail};
+    const rules_text_answer *found = &run->scratch->text_answer;
+    answer_words_refusal refusal = {.text = posts_text_of(run->facts.posts, post_id), .match_offset = found->match_offset,
+                                    .match_len = found->match_len, .reason = reason,
+                                    .mismatch = (found->allowed == 0u && rules_posting_reason(found->reason) == reason) ? 0u : 1u};
+    answer_words_text_refusal(&words, &refusal);
+    posting_ask_refuse_saying(run, post_id, reason, &words);
+    return true;
+}
+
 static bool refuse_in_words(const posting_ask_run *run, const posting_request_pair *pair, uint8_t reason) {
     posting_ask_answer_spec desk;
-    if (reason == POSTING_REASON_APPROVAL_REFUSED) {
-        return posting_ask_say_approval(run, posts_find(run->facts.posts, pair->post_id), "Not approved: ");
-    }
+    if (reason == POSTING_REASON_APPROVAL_REFUSED) return posting_ask_say_approval(run, posts_find(run->facts.posts, pair->post_id), "Not approved: ");
     if (reason == POSTING_REASON_DESK_UNTYPEABLE) desk = answer_fact_desk(pair->post_id, &run->scratch->desk_result);
     if (reason == POSTING_REASON_DESK_UNTYPEABLE) posting_ask_emit_reply(run, &desk);
+    else if (reason == POSTING_REASON_RESTRICTED_TERM || reason == POSTING_REASON_FORBIDDEN_PRICE) return posting_ask_refuse_text(run, pair->post_id, reason);
     else if (reason == POSTING_REASON_TOO_FEW_PICTURES) posting_ask_refuse_pictures(run, pair->post_id);
     else if (reason == POSTING_REASON_PLACE_CHANGED) posting_ask_refuse_place(run, pair);
     else if (reason == POSTING_REASON_DAY_CHANGED) posting_ask_refuse_day(run, pair);

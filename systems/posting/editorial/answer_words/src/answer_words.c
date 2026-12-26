@@ -104,6 +104,15 @@ static void put_period_refusal(posting_view_buf *buf, uint8_t reason, const unsi
         format_period_pictures(buf, rest, len);
         return;
     }
+    if ((reason == POSTING_REASON_RESTRICTED_TERM || reason == POSTING_REASON_FORBIDDEN_PRICE) && len > 0u) {
+        if (buf->cap > 0u && !buf->overflow) {
+            buf->cap -= 1u;
+            answer_words_put_quoted(buf, reason, (core_str_t){(const char *)rest, len});
+            buf->cap += 1u;
+        }
+        posting_view_buf_raw(buf, "\n", 1u);
+        return;
+    }
     put_other_refusal(buf, reason);
 }
 

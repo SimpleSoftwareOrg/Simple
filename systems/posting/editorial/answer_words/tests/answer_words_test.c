@@ -227,6 +227,53 @@ static void t_answer_words_leave_room_for_the_text_of_the_person(ctest_t *test) 
     CHECK(test, !buf.overflow && buf.cap == sizeof words_room - 1u);
 }
 
+static void t_answer_words_text_refusal_quotes_and_escapes(ctest_t *test) {
+    answer_words_refusal term = {.text = core_str_from_cstr("two free\ndrinks"), .match_offset = 4u, .match_len = 11u,
+                                 .reason = POSTING_REASON_RESTRICTED_TERM};
+    answer_words_refusal price = {.text = core_str_from_cstr("cost 20 \xE2\x82\xAC"), .match_offset = 5u,
+                                  .match_len = 6u, .reason = POSTING_REASON_FORBIDDEN_PRICE};
+    answer_words_refusal marks = {.text = core_str_from_cstr("a \"hi\" b"), .match_offset = 2u, .match_len = 4u,
+                                  .reason = POSTING_REASON_RESTRICTED_TERM};
+    posting_view_buf buf = words_open();
+    answer_words_text_refusal(&buf, &term);
+    CHECK_EQ_STR(test, words_room,
+                 "Refused: the text contains \"free drinks\", a word from the club's list. Change it, or remove the "
+                 "word with posting_rule_set with kind term_remove.");
+    buf = words_open();
+    answer_words_text_refusal(&buf, &price);
+    CHECK_EQ_STR(test, words_room,
+                 "Refused: the text contains \"20 \xE2\x82\xAC\", and this channel takes no prices. Change it.");
+    buf = words_open();
+    answer_words_text_refusal(&buf, &marks);
+    CHECK_EQ_STR(test, words_room,
+                 "Refused: the text contains \"\\\"hi\\\"\", a word from the club's list. Change it, or remove the "
+                 "word with posting_rule_set with kind term_remove.");
+}
+
+static void t_answer_words_text_refusal_fallback_and_period_line(ctest_t *test) {
+    static const uint8_t post_id[EDITORIAL_ID_BYTES] = {6};
+    char tiny[64];
+    posting_view_buf buf = {.data = tiny, .cap = sizeof tiny - 1u};
+    answer_words_refusal empty = {.text = core_str_from_cstr("20 EUR"), .match_offset = 0u, .match_len = 0u,
+                                  .reason = POSTING_REASON_FORBIDDEN_PRICE};
+    answer_words_item item = {.post_id = post_id, .reason = POSTING_REASON_FORBIDDEN_PRICE,
+                              .quote = core_str_from_cstr("20 \xE2\x82\xAC")};
+    uint16_t used = 0;
+    memset(tiny, 0, sizeof tiny);
+    answer_words_put_quoted(&buf, POSTING_REASON_FORBIDDEN_PRICE, core_str_from_cstr("1234567890"));
+    CHECK_EQ_STR(test, tiny, "Refused: post text contains a forbidden price.");
+    CHECK(test, !buf.overflow);
+    buf = words_open();
+    answer_words_text_refusal(&buf, &empty);
+    CHECK_EQ_STR(test, words_room, "Refused: post text contains a forbidden price.");
+    CHECK_EQ_STR(test, words_item(0, &item, &used) + 32, " 0 46 20 \xE2\x82\xAC\n");
+    CHECK_EQ_STR(test, words_line("06000000000000000000000000000000 0 46 20 \xE2\x82\xAC") + 32,
+                 " refused: Refused: the text contains \"20 \xE2\x82\xAC\", and this channel takes no prices. Change it.\n");
+    CHECK_EQ_STR(test, words_item(EDITORIAL_POSTING_TAIL_MAX - 64u, &item, &used) + 32, " 0 46 20 \xE2\x82\xAC\n");
+    item.quote = core_str_from_cstr("123456789012345678901234567890");
+    CHECK_EQ_STR(test, words_item(EDITORIAL_POSTING_TAIL_MAX - 64u, &item, &used) + 32, " 0 46\n");
+}
+
 static void t_answer_words_count_the_later_drafts(ctest_t *test) {
     posting_view_buf buf = words_open();
     answer_words_drafts_later(&buf, 0u);
@@ -251,4 +298,6 @@ CTEST_SUITE("answer_words",
             {"name_the_changed_facts", t_answer_words_name_the_changed_facts},
             {"mark_every_line_of_a_new_text", t_answer_words_mark_every_line_of_a_new_text},
             {"leave_room_for_the_text_of_the_person", t_answer_words_leave_room_for_the_text_of_the_person},
+            {"text_refusal_quotes_and_escapes", t_answer_words_text_refusal_quotes_and_escapes},
+            {"text_refusal_fallback_and_period_line", t_answer_words_text_refusal_fallback_and_period_line},
             {"count_the_later_drafts", t_answer_words_count_the_later_drafts})

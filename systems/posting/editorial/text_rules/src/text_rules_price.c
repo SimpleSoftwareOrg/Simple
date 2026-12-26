@@ -12,11 +12,19 @@ typedef struct text_rules_currency {
 static const text_rules_currency TEXT_RULES_CURRENCIES[] = {
     {"\xE2\x82\xAC", true, false, false},
     {"$", true, false, false},
+    {"\xC2\xA3", true, false, false},
     {"euros", false, true, false},
     {"euro", false, true, false},
     {"eur", false, false, false},
+    {"usd", false, false, false},
+    {"gbp", false, false, false},
     {"bgn", false, false, false},
+    {"dollars", false, true, false},
+    {"dollar", false, true, false},
     {"\xD0\xB5\xD0\xB2\xD1\x80\xD0\xBE", false, true, false},
+    {"\xD0\xB5\xD0\xB2\xD1\x80\xD0\xB0", false, true, false},
+    {"\xD0\xB4\xD0\xBE\xD0\xBB\xD0\xB0\xD1\x80\xD0\xB0", false, true, false},
+    {"\xD0\xB4\xD0\xBE\xD0\xBB\xD0\xB0\xD1\x80", false, true, false},
     {"\xD0\xBB\xD0\xB5\xD0\xB2\xD0\xB0", false, true, false},
     {"\xD0\xBB\xD0\xB5\xD0\xB2", false, true, false},
     {"lv", false, false, true},
@@ -96,20 +104,47 @@ static size_t text_rules_try_decimal(text_rules_cursor *cursor, size_t pos, size
     return frac_end;
 }
 
+static size_t text_rules_try_dash_tail(text_rules_cursor *cursor, size_t pos) {
+    size_t sep_pos = text_rules_skip_unseen_only(cursor, pos);
+    size_t dash_pos = 0;
+    text_rules_sign sign = {0};
+    if (sep_pos >= cursor->text.length) {
+        return pos;
+    }
+    if (cursor->text.bytes[sep_pos] != '.' && cursor->text.bytes[sep_pos] != ',') {
+        return pos;
+    }
+    dash_pos = text_rules_skip_unseen_only(cursor, sep_pos + 1u);
+    if (!text_rules_sign_at(cursor->text, dash_pos, &sign)) {
+        return pos;
+    }
+    if (sign.codepoint != '-' && sign.codepoint != 0x2013u) {
+        return pos;
+    }
+    return dash_pos + sign.width;
+}
+
+static size_t text_rules_try_groups(text_rules_cursor *cursor, size_t pos, size_t *digits) {
+    size_t next_pos = text_rules_try_group(cursor, pos, digits);
+    while (next_pos > pos) {
+        pos = next_pos;
+        next_pos = text_rules_try_group(cursor, pos, digits);
+    }
+    return pos;
+}
+
 text_rules_num_res text_rules_match_number(text_rules_cursor *cursor, size_t offset) {
     text_rules_num_res result = {0};
     size_t pos = text_rules_digits_run(cursor, offset, &result.digits);
+    size_t dec_pos = 0;
     if (result.digits == 0) {
         return result;
     }
     if (result.digits <= 3u) {
-        size_t next_pos = text_rules_try_group(cursor, pos, &result.digits);
-        while (next_pos > pos) {
-            pos = next_pos;
-            next_pos = text_rules_try_group(cursor, pos, &result.digits);
-        }
+        pos = text_rules_try_groups(cursor, pos, &result.digits);
     }
-    pos = text_rules_try_decimal(cursor, pos, &result.digits);
+    dec_pos = text_rules_try_decimal(cursor, pos, &result.digits);
+    pos = dec_pos > pos ? dec_pos : text_rules_try_dash_tail(cursor, pos);
     result.end = pos;
     result.run_end = pos;
     result.ok_price = result.digits <= TEXT_RULES_PRICE_DIGITS_MAX;
@@ -124,7 +159,7 @@ static size_t text_rules_match_one_currency(text_rules_cursor *cursor, size_t of
         return 0;
     }
     if (item->allow_dot && end < cursor->text.length && cursor->text.bytes[end] == '.') {
-        if (text_rules_right_boundary_ok(cursor->text, end + 1u)) {
+        if (!check_right || text_rules_right_boundary_ok(cursor->text, end + 1u)) {
             return end + 1u;
         }
     }
@@ -134,12 +169,37 @@ static size_t text_rules_match_one_currency(text_rules_cursor *cursor, size_t of
     return end;
 }
 
+static bool text_rules_cur_lead_ok(uint32_t folded_lead, const char *word) {
+    uint32_t first = 0;
+    text_rules_span span = {.bytes = (const uint8_t *)word, .length = strlen(word)};
+    if (text_rules_utf8_next(span, 0, &first) == 0) {
+        return false;
+    }
+    return text_rules_fold_cp(first) == folded_lead;
+}
+
+static bool text_rules_lead_folded(text_rules_cursor *cursor, size_t offset, uint32_t *folded) {
+    text_rules_sign lead = {0};
+    if (!text_rules_sign_at(cursor->text, offset, &lead)) {
+        return false;
+    }
+    *folded = text_rules_fold_cp(lead.codepoint);
+    return true;
+}
+
 size_t text_rules_match_currency_at(text_rules_cursor *cursor, size_t offset, bool *is_symbol) {
     size_t count = sizeof TEXT_RULES_CURRENCIES / sizeof TEXT_RULES_CURRENCIES[0];
+    uint32_t folded = 0;
+    if (!text_rules_lead_folded(cursor, offset, &folded)) {
+        return 0;
+    }
     for (size_t idx = 0; idx < count; idx++) {
-        size_t end = text_rules_match_one_currency(cursor, offset, &TEXT_RULES_CURRENCIES[idx], true);
+        const text_rules_currency *item = &TEXT_RULES_CURRENCIES[idx];
+        size_t end = text_rules_cur_lead_ok(folded, item->word)
+                         ? text_rules_match_one_currency(cursor, offset, item, true)
+                         : 0;
         if (end != 0) {
-            *is_symbol = TEXT_RULES_CURRENCIES[idx].is_symbol;
+            *is_symbol = item->is_symbol;
             return end;
         }
     }
@@ -239,34 +299,46 @@ static bool text_rules_price_num_first(text_rules_cursor *cursor, size_t offset,
     return true;
 }
 
-static bool text_rules_cur_number_follows(text_rules_cursor *cursor, size_t cur_end, bool need_blank, size_t *out_end) {
+static bool text_rules_cur_number_follows(text_rules_cursor *cursor, size_t cur_end,
+                                          const text_rules_currency *item, size_t *out_end) {
     bool sep_valid = false;
     size_t num_start = text_rules_skip_sep(cursor, cur_end, &sep_valid);
     text_rules_num_res num = {0};
-    if (!sep_valid || (need_blank && num_start == cur_end)) {
+    if (!sep_valid || (item->need_blank_after && num_start == cur_end)) {
         return false;
     }
     num = text_rules_match_number(cursor, num_start);
-    if (!num.ok_price || !text_rules_right_boundary_ok(cursor->text, num.end)) {
+    if (!num.ok_price || (!item->is_symbol && !text_rules_right_boundary_ok(cursor->text, num.end))) {
         return false;
     }
     *out_end = text_rules_extend_range(cursor, num.end);
     return true;
 }
 
+static bool text_rules_try_cur_first(text_rules_cursor *cursor, size_t offset, const text_rules_currency *item,
+                                     text_rules_place *out_place) {
+    size_t cur_end = text_rules_match_one_currency(cursor, offset, item, false);
+    size_t num_end = 0;
+    if (cur_end != 0 && text_rules_cur_number_follows(cursor, cur_end, item, &num_end)) {
+        *out_place = (text_rules_place){offset, num_end - offset};
+        return true;
+    }
+    return false;
+}
+
 static bool text_rules_price_cur_first(text_rules_cursor *cursor, size_t offset, text_rules_place *out_place) {
     bool left_ok = text_rules_left_boundary_ok(cursor->text, offset);
     size_t count = sizeof TEXT_RULES_CURRENCIES / sizeof TEXT_RULES_CURRENCIES[0];
+    uint32_t folded = 0;
+    if (!text_rules_lead_folded(cursor, offset, &folded)) {
+        return false;
+    }
     for (size_t idx = 0; idx < count; idx++) {
         const text_rules_currency *item = &TEXT_RULES_CURRENCIES[idx];
-        size_t cur_end = 0;
-        size_t num_end = 0;
-        if (!item->is_symbol && !left_ok) {
+        if ((!item->is_symbol && !left_ok) || !text_rules_cur_lead_ok(folded, item->word)) {
             continue;
         }
-        cur_end = text_rules_match_one_currency(cursor, offset, item, false);
-        if (cur_end != 0 && text_rules_cur_number_follows(cursor, cur_end, item->need_blank_after, &num_end)) {
-            *out_place = (text_rules_place){offset, num_end - offset};
+        if (text_rules_try_cur_first(cursor, offset, item, out_place)) {
             return true;
         }
     }
