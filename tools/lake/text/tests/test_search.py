@@ -283,6 +283,9 @@ class Index(Home):
             self.assertEqual(self.ask(*wrong), search.USAGE, wrong)
             self.assertIn("behind --", self.err)
         self.found("--project", "amber", "--", "lantern", "--force")
+        self.found("lantern", "--project", "amber", "--", "--force", "--")
+        for empty in (["--"], ["--project", "amber", "--"], ["--project", "--", "lantern"]):
+            self.assertEqual(self.ask(*empty), search.USAGE, empty)
 
     def test_the_command_changes_no_file_and_writes_the_query_nowhere(self):
         self.database.execute("BEGIN")
