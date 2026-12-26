@@ -55,7 +55,19 @@ ACTS_GLUE = "#include <stddef.h>\n"
 ACTS_CALL = "static bool acts_good(void) { return acts_wiring_good(&demo_application); }"
 TALLY_ROLL = ("systems/demo_tally/system/BUCK", '"//lib/mod/roll:roll"')
 WIRING_TEST = "apps/demo/app/tests/demo_wiring_test.c"
+DEMO_SYSTEMS = 'systems = [{ name = "kiosk", root = "systems/demo_kiosk" }, { name = "tally", root = "systems/demo_tally" }]'
+PLAIN_BUCK = ('load("@gate//rules:c.bzl", "c_binary", "c_library")\n\n'
+              'c_library(name = "inner", srcs = ["inner.c"], deps = [%s])\n\n'
+              'c_binary(name = "plain", srcs = ["main.c"], deps = [":inner"])\n')
 COUNTER_LINES = evborders.code_lines(os.path.join(FIXTURES, "demo"), COUNTER)
+
+
+def plain_application(deps, systems=""):
+    """A second application `plain`, which lists `systems`; its program links `deps` through a library of its own."""
+    return [edit(SCOPES, DEMO_SYSTEMS, f'{DEMO_SYSTEMS}\n\n[[application]]\nname = "plain"\nroot = "apps/plain"\n'
+                                       f'systems = [{systems}]'),
+            ("write", "apps/plain/BUCK", PLAIN_BUCK % deps), ("write", "apps/plain/main.c", "int main(void) {\n}\n"),
+            ("write", "apps/plain/inner.c", "extern int inner;\n"), apart_list(["demo"])]
 
 
 def apart_list(names):
@@ -206,6 +218,9 @@ CASES = [
                                                                                '"tests/kit.c", "src/kit_more.c"]'))]),
     ("library-reaches-outside", [edit(EVSTEP_BUCK, KIT_FILES, KIT_FILES.replace('"tests/kit.h"]', '"kit.h"]'))]),
     ("library-reaches-outside", [edit(EVSTEP_BUCK, KIT_FILES, 'srcs = glob(["tests/*.c"]),')]),
+    ("application-hides-systems", plain_application('"//systems/demo_tally/system:system"')),
+    ("application-hides-systems", plain_application('"//systems/demo_tally/counts/catalog:catalog"')),
+    ("application-hides-systems", plain_application('"//lib/drv/loop:loop"')),
 ]
 PASSING = [
     [counter_dep("//systems/demo_tally/other/catalog:catalog")],
@@ -231,6 +246,7 @@ PASSING = [
     open_slot(),
     [apart_list(["demo", "demo_served"])],
     [("rmtree", "apps"), apart_list(["other"])],
+    plain_application('"//lib/base/core:core"'),
     linked_acts(call=ACTS_CALL),
     linked_acts(TALLY_ROLL, ACTS_CALL),
     linked_acts((APP_BUCK, '"//lib/rt/evplan:evplan"')),
@@ -313,6 +329,12 @@ class Findings(unittest.TestCase):
         with tree([counter_test_dep("//systems/demo_kiosk/desk/desk:desk")]) as built:
             self.assertEqual([finding.detail for finding in evborders.run(built.root)[0]],
                              ["counter_test depends on //systems/demo_kiosk/desk/desk:desk: a module of system 'kiosk'"])
+
+    def test_an_application_with_systems_owes_all_and_one_without_owes_nothing(self):
+        for systems, owed in (("", set()), ('"systems/plain"', {"application-without-wiring-test", "application-not-apart"})):
+            with self.subTest(systems=systems), tree(plain_application('"//lib/base/core:core"', systems)) as built:
+                findings = evborders.run(built.root)[0]
+                self.assertEqual({finding.name for finding in findings if finding.where == "apps/plain"}, owed)
 
     def test_module_too_large_names_the_package_and_its_count(self):
         with tree(sized(EVSTEP, 2001, "evstep")) as built:
