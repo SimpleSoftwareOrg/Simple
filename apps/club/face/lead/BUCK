@@ -3,12 +3,10 @@ load("@gate//rules:c.bzl", "c_fuzz", "c_library", "c_test")
 c_library(
     name = "lead",
     srcs = [
-        "src/lead_text.c",
-        "src/lead_write.c",
+        "src/lead.c",
     ],
     headers = [
         "lead.h",
-        "src/lead_internal.h",
     ],
     deps = [
         "//lib/fmt/jutf8:jutf8",

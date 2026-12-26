@@ -7,7 +7,10 @@
 #include "apps/club/face/lead/lead.h"
 #include "lib/fmt/jutf8/jutf8.h"
 
-enum { LEAD_FUZZ_TEXT_MAX = 512 };
+enum {
+    LEAD_FUZZ_TEXT_MAX = 512,
+    LEAD_FUZZ_FIELDS = 9
+};
 
 typedef struct lead_fuzz_cursor {
     const uint8_t *data;
@@ -16,9 +19,9 @@ typedef struct lead_fuzz_cursor {
 } lead_fuzz_cursor;
 
 static lead_facts lead_fuzz_facts;
-static lead_words lead_fuzz_one;
-static lead_words lead_fuzz_two;
-static char lead_fuzz_pool[LEAD_EVENTS_MAX * 3u + 5u][LEAD_FUZZ_TEXT_MAX + 1u];
+static char lead_fuzz_one[LEAD_LINE_BYTES];
+static char lead_fuzz_two[LEAD_LINE_BYTES];
+static char lead_fuzz_pool[LEAD_FUZZ_FIELDS][LEAD_FUZZ_TEXT_MAX + 1u];
 
 static void lead_fuzz_require(bool holds) {
     if (!holds) abort();
@@ -60,55 +63,53 @@ static void lead_fuzz_check_clean(const char *text, size_t capacity) {
     }
 }
 
-static void lead_fuzz_check_done(const lead_words *words, uint8_t state) {
-    size_t first_len = strlen(words->first);
-    size_t second_len = strlen(words->second);
-    lead_fuzz_check_clean(words->name, sizeof words->name);
-    lead_fuzz_check_clean(words->first, sizeof words->first);
-    lead_fuzz_check_clean(words->second, sizeof words->second);
-    if (first_len > 0) lead_fuzz_require(words->first[first_len - 1u] == '.');
-    if (second_len > 0) lead_fuzz_require(words->second[second_len - 1u] == '.');
-    if (state != LEAD_SHIFT_NONE) lead_fuzz_require(strcmp(words->second, "You do not work tonight.") != 0);
+static void lead_fuzz_check_line(core_str_t first, core_str_t second, bool require_dot) {
+    lead_fuzz_require(first.len == second.len);
+    lead_fuzz_require(memcmp(lead_fuzz_one, lead_fuzz_two, sizeof lead_fuzz_one) == 0);
+    lead_fuzz_check_clean(lead_fuzz_one, sizeof lead_fuzz_one);
+    if (first.len > 0) {
+        lead_fuzz_require(first.ptr == lead_fuzz_one);
+        if (require_dot) lead_fuzz_require(lead_fuzz_one[first.len - 1u] == '.');
+    } else {
+        lead_fuzz_require(lead_fuzz_one[0] == '\0');
+    }
 }
 
 static void lead_fuzz_fill(lead_fuzz_cursor *cursor) {
-    size_t slot = 0;
+    uint8_t flags = lead_fuzz_byte(cursor);
     memset(&lead_fuzz_facts, 0, sizeof lead_fuzz_facts);
-    lead_fuzz_facts.count = lead_fuzz_byte(cursor) % 10u;
-    lead_fuzz_facts.events_left = lead_fuzz_byte(cursor);
-    lead_fuzz_facts.events_known = (lead_fuzz_byte(cursor) & 1u) != 0;
-    for (uint32_t index = 0; index < lead_fuzz_facts.count && index < LEAD_EVENTS_MAX; index++) {
-        uint8_t flags = lead_fuzz_byte(cursor);
-        lead_fuzz_facts.events[index].name = lead_fuzz_text(cursor, slot++);
-        lead_fuzz_facts.events[index].from = lead_fuzz_text(cursor, slot++);
-        lead_fuzz_facts.events[index].until = lead_fuzz_text(cursor, slot++);
-        lead_fuzz_facts.events[index].is_running = (flags & 1u) != 0;
-        lead_fuzz_facts.events[index].is_over = (flags & 2u) != 0;
-    }
+    lead_fuzz_facts.events_known = (flags & 1u) != 0;
+    lead_fuzz_facts.event.is_running = (flags & 2u) != 0;
+    lead_fuzz_facts.more = lead_fuzz_byte(cursor);
+    lead_fuzz_facts.over = lead_fuzz_byte(cursor);
     lead_fuzz_facts.shift.state = lead_fuzz_byte(cursor);
-    lead_fuzz_facts.shift.event = lead_fuzz_byte(cursor);
-    lead_fuzz_facts.shift.place = lead_fuzz_text(cursor, slot++);
-    lead_fuzz_facts.shift.from = lead_fuzz_text(cursor, slot++);
-    lead_fuzz_facts.shift.until = lead_fuzz_text(cursor, slot++);
-    lead_fuzz_facts.next.name = lead_fuzz_text(cursor, slot++);
-    lead_fuzz_facts.next.day_words = lead_fuzz_text(cursor, slot++);
+    lead_fuzz_facts.event.name = lead_fuzz_text(cursor, 0);
+    lead_fuzz_facts.event.from = lead_fuzz_text(cursor, 1);
+    lead_fuzz_facts.event.until = lead_fuzz_text(cursor, 2);
+    lead_fuzz_facts.shift.place = lead_fuzz_text(cursor, 3);
+    lead_fuzz_facts.shift.from = lead_fuzz_text(cursor, 4);
+    lead_fuzz_facts.shift.until = lead_fuzz_text(cursor, 5);
+    lead_fuzz_facts.shift.other = lead_fuzz_text(cursor, 6);
+    lead_fuzz_facts.next.name = lead_fuzz_text(cursor, 7);
+    lead_fuzz_facts.next.day_words = lead_fuzz_text(cursor, 8);
 }
 
 int LLVMFuzzerTestOneInput(const uint8_t *data, size_t size) {
     lead_fuzz_cursor cursor = {.data = data, .size = size, .offset = 0};
-    lead_result first = LEAD_DONE;
-    lead_result second = LEAD_DONE;
+    core_str_t first;
+    core_str_t second;
     lead_fuzz_fill(&cursor);
-    first = lead_write(&lead_fuzz_facts, &lead_fuzz_one);
-    second = lead_write(&lead_fuzz_facts, &lead_fuzz_two);
-    lead_fuzz_require(first == second);
-    lead_fuzz_require(memcmp(&lead_fuzz_one, &lead_fuzz_two, sizeof lead_fuzz_one) == 0);
-    lead_fuzz_require(lead_fuzz_one.result == first);
-    if (first != LEAD_DONE) {
-        lead_fuzz_require(lead_fuzz_one.name[0] == '\0' && lead_fuzz_one.first[0] == '\0' && lead_fuzz_one.second[0] == '\0');
-        lead_fuzz_require(lead_fuzz_one.event == LEAD_NO_EVENT);
-        return 0;
+    first = lead_put_name(&lead_fuzz_facts, lead_fuzz_one);
+    second = lead_put_name(&lead_fuzz_facts, lead_fuzz_two);
+    lead_fuzz_check_line(first, second, false);
+    first = lead_put_first(&lead_fuzz_facts, lead_fuzz_one);
+    second = lead_put_first(&lead_fuzz_facts, lead_fuzz_two);
+    lead_fuzz_check_line(first, second, true);
+    first = lead_put_second(&lead_fuzz_facts, lead_fuzz_one);
+    second = lead_put_second(&lead_fuzz_facts, lead_fuzz_two);
+    lead_fuzz_check_line(first, second, true);
+    if (lead_fuzz_facts.shift.state != LEAD_SHIFT_NONE) {
+        lead_fuzz_require(strcmp(lead_fuzz_one, "You do not work tonight.") != 0);
     }
-    lead_fuzz_check_done(&lead_fuzz_one, lead_fuzz_facts.shift.state);
     return 0;
 }

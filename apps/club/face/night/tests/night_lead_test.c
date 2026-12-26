@@ -225,6 +225,38 @@ static void t_running_shift_when_running_failed_never_says_no_work(ctest_t *test
     CHECK(test, !night_kit_json_has(json, "You do not work") && !night_kit_json_has(json, "\"second\":"));
 }
 
+static void lead_fill_rest_cal(rows *builder, const void *subject) {
+    (void)subject;
+    rows_begin(builder, CALENDAR_VIEW_SHAPE_NIGHT);
+    rows_text_data(builder, CALENDAR_VIEW_KEY_ROW, core_str_from_cstr("2026-12-04"));
+    rows_unsigned_data(builder, CALENDAR_VIEW_KEY_NIGHT, 20791);
+    rows_begin(builder, CALENDAR_VIEW_SHAPE_NIGHT_EVENT);
+    rows_text_data(builder, CALENDAR_VIEW_KEY_ROW, core_str_from_cstr("ev-1"));
+    rows_text_data(builder, CALENDAR_VIEW_KEY_TITLE, core_str_from_cstr("Harbor Hall"));
+    rows_text_data(builder, CALENDAR_VIEW_KEY_SPAN, core_str_from_cstr("22:00 to 04:00"));
+    rows_rest(builder, CALENDAR_VIEW_SHAPE_NIGHT_EVENT, 2);
+}
+
+static void t_more_counts_events_that_did_not_fit(ctest_t *test) {
+    rows_reply rest_reply = {.fill = lead_fill_rest_cal};
+    const char *json = NULL;
+    night_kit_reset();
+    lead_running.bytes = 0;
+    for (uint32_t number = 1; number <= 9; number++) {
+        char name[16];
+        (void)snprintf(name, sizeof name, "Stage %u", number);
+        night_kit_event_spec event = {number, "2026-12-04 22:00:00", "2026-12-05 05:00:00", name, 1, 0, {0}};
+        night_kit_add_event(&event);
+    }
+    CHECK(test, night_kit_collect_cal("2026-12-04", "2026-12-04 12:00:00", &lead_cal));
+    CHECK(test, night_kit_collect_shifts(NIGHT_KIT_PERSON_SAM, "2026-12-04", "2026-12-04 12:00:00", &lead_shifts));
+    json = lead_run_ask(NIGHT_READ, NIGHT_NOT_ASKED, false);
+    CHECK(test, night_kit_json_has(json, "\"first\":\"Tonight, 22:00 to 05:00. 8 more events tonight.\""));
+    CHECK(test, rows_collect(&rest_reply, lead_cal.place, sizeof lead_cal.place, &lead_cal.bytes));
+    json = lead_run_ask(NIGHT_READ, NIGHT_NOT_ASKED, false);
+    CHECK(test, night_kit_json_has(json, "\"first\":\"Tonight, 22:00 to 04:00. 2 more events tonight.\""));
+}
+
 static void t_one_night_never_emits_lead(ctest_t *test) {
     const char *json = NULL;
     CHECK(test, lead_seed_one("Linden Room", 1, true, "2026-12-04 12:00:00"));
@@ -245,4 +277,5 @@ CTEST_SUITE("night_lead",
             {"refusal_omits_lead_keeps_rest", t_refusal_omits_lead_and_keeps_rest},
             {"line_breaks_and_bidi_cleaned", t_line_breaks_and_bidi_override_are_cleaned},
             {"running_failed_with_shift_no_work_absent", t_running_shift_when_running_failed_never_says_no_work},
+            {"more_counts_events_that_did_not_fit", t_more_counts_events_that_did_not_fit},
             {"one_night_never_emits_lead", t_one_night_never_emits_lead})

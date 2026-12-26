@@ -5,6 +5,7 @@ c_library(
     srcs = [
         "src/night_emit.c",
         "src/night_join.c",
+        "src/night_lead.c",
         "src/night_read.c",
         "src/night_running.c",
         "src/night_table.c",
@@ -14,7 +15,7 @@ c_library(
         "src/night_internal.h",
     ],
     deps = [
-        "//apps/club/face/night_lead:night_lead",
+        "//apps/club/face/lead:lead",
         "//lib/base/core:core",
         "//lib/view/words:words",
         "//systems/venue/calendar/calendar_view:calendar_view",
@@ -31,7 +32,6 @@ c_library(
     srcs = ["tests/night_kit.c"],
     headers = ["tests/night_kit.h"],
     deps = [
-        "//apps/club/face/night_lead:night_lead",
         "//lib/base/core:core",
         "//lib/fmt/eutime:eutime",
         "//lib/fmt/jw:jw",

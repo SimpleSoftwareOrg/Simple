@@ -5,7 +5,6 @@
 #include <stdint.h>
 
 #include "apps/club/face/night/night.h"
-#include "apps/club/face/night_lead/night_lead.h"
 #include "lib/base/core/str.h"
 
 enum {
@@ -111,7 +110,6 @@ typedef struct night_ctx {
     uint64_t shift_orphan_bits;
     uint64_t shift_here_bits;
     const night_probe *probe;
-    const night_lead_skip *lead;
     uint8_t cal_state;
     uint8_t shift_state;
     uint8_t running_state;
@@ -119,6 +117,24 @@ typedef struct night_ctx {
     bool cal_has_night;
     uint8_t reserved[3];
 } night_ctx;
+
+typedef struct night_lead_skip {
+    char event_id_buf[ROWS_DIGITS_BYTES];
+    char shift_id_buf[ROWS_DIGITS_BYTES];
+    core_str_t event_id;
+    core_str_t shift_id;
+    bool active;
+    bool has_event;
+    bool event_running;
+    bool has_shift;
+    bool omit_calm;
+    uint8_t reserved[3];
+} night_lead_skip;
+
+typedef struct night_view {
+    const night_ctx *ctx;
+    const night_lead_skip *lead;
+} night_view;
 
 extern const rows_table night_cal_root_table;
 extern const rows_table night_cal_calm_table;
@@ -145,15 +161,20 @@ bool night_join_shift_other_day(const night_ctx *ctx, const night_shift_meta *sh
 bool night_join_other_seen(const night_ctx *ctx, uint32_t limit_index, core_str_t title);
 bool night_join_probed(const night_ask *ask, const night_target *target, const night_probe *probe);
 
+struct lead_facts;
+bool night_lead_is_calm_same(core_str_t text);
+bool night_emit_lead_row(rows *builder, const struct lead_facts *facts);
+void night_lead_emit(rows *builder, const night_ctx *ctx, struct lead_facts *facts, night_lead_skip *skip);
+
 void night_emit_put_trouble(rows *builder, uint32_t *counter, core_str_t prefix, core_str_t body);
 void night_emit_root(rows *builder, const night_ctx *ctx);
-void night_emit_running(rows *builder, const night_ctx *ctx);
-void night_emit_work(rows *builder, const night_ctx *ctx, core_str_t event_id, uint64_t bits);
-void night_emit_calm(rows *builder, const night_ctx *ctx);
+void night_emit_running(rows *builder, const night_view *view);
+void night_emit_work(rows *builder, const night_view *view, core_str_t event_id, uint64_t bits);
+void night_emit_calm(rows *builder, const night_view *view);
 void night_emit_troubles(rows *builder, const night_ctx *ctx);
-void night_emit_over(rows *builder, const night_ctx *ctx);
+void night_emit_over(rows *builder, const night_view *view);
 void night_emit_ways(rows *builder, const night_ctx *ctx);
-void night_emit_events(rows *builder, const night_ctx *ctx);
+void night_emit_events(rows *builder, const night_view *view);
 void night_emit_cal_failed(rows *builder);
 
 #endif
