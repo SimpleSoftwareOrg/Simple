@@ -144,6 +144,31 @@ static void not_sent_t_case_b_refused_correction(ctest_t *test) {
     CHECK_EQ_U64(test, not_sent_count_substr(approval_kit_reply(), "not sent:"), 0u);
 }
 
+static void not_sent_check_last_reason(ctest_t *test, const char *story, const char *group, const char *reason) {
+    CHECK(test, walk_play(test, story));
+    CHECK(test, walk_take_first(test));
+    CHECK(test, approval_kit_tool(test, POSTING_TOOL_WAITING_ALL, "{}"));
+    CHECK_EQ_U64(test, not_sent_group_count(approval_kit_reply(), group), 1u);
+    CHECK(test, approval_kit_tool(test, POSTING_TOOL_WAITING, "{}"));
+    CHECK(test, approval_kit_says("waiting: 1\n") && approval_kit_says(reason));
+    CHECK_EQ_U64(test, not_sent_count_substr(approval_kit_reply(), "refused"), 0u);
+}
+
+static void not_sent_t_reason_is_of_the_last_send(ctest_t *test) {
+    char first[EDITORIAL_ID_BYTES * 2 + 16] = {0};
+    const not_sent_span named = {" pub_id=", " do=", first, sizeof first};
+    not_sent_check_last_reason(test, "leapfeapx", "held_back", " reason=the change did not arrive; ");
+    not_sent_check_last_reason(test, "leapfwleapx", "posts_not_sent", " reason=a person reported that it was not posted ");
+    CHECK(test, walk_post_tool(test, POSTING_TOOL_SHOW, "") && !approval_kit_says("refused: "));
+    CHECK(test, walk_play(test, "leapfeapf"));
+    CHECK(test, approval_kit_tool(test, POSTING_TOOL_WAITING, "{}"));
+    CHECK(test, approval_kit_says("waiting: 1\n") && approval_kit_says(" rev=3 "));
+    CHECK(test, not_sent_extract_between(approval_kit_reply(), &named));
+    CHECK(test, walk_post_tool(test, POSTING_TOOL_SHOW, ""));
+    (void)snprintf(not_sent_want, sizeof not_sent_want, "pub %s rev=3 ", first);
+    CHECK(test, approval_kit_says(not_sent_want));
+}
+
 static void not_sent_check_story_group(ctest_t *test, const char *story, bool take_first, const char *group) {
     CHECK(test, walk_play(test, story));
     if (take_first) CHECK(test, walk_take_first(test));
@@ -413,6 +438,7 @@ static void not_sent_t_missed_rescheduled_flow(ctest_t *test) {
 CTEST_SUITE("posting_not_sent",
             {"case_a_person_not_posted", not_sent_t_case_a_person_not_posted},
             {"case_b_refused_correction", not_sent_t_case_b_refused_correction},
+            {"reason_is_of_the_last_send", not_sent_t_reason_is_of_the_last_send},
             {"existing_groups_stay", not_sent_t_existing_groups_stay},
             {"way_out_and_withdraw_only", not_sent_t_way_out_and_withdraw_only},
             {"changes_after_case_a", not_sent_t_changes_after_case_a},
