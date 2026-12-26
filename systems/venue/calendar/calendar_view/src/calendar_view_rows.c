@@ -212,7 +212,7 @@ static uint8_t calendar_view_put_upcoming_row(rows *builder, const calendar_view
     rows_text_data(builder, CALENDAR_VIEW_KEY_EVENT, (core_str_t){uuid, length});
     rows_text_data(builder, CALENDAR_VIEW_KEY_TITLE, (core_str_t){title.bytes, title.len});
     calendar_view_data_day(builder, read->now_utc, entry);
-    title = calendar_view_short(title);
+    calendar_view_shorten(&title);
     rows_text_data(builder, CALENDAR_VIEW_KEY_TITLE_SHORT, (core_str_t){title.bytes, title.len});
     rows_text_data(builder, CALENDAR_VIEW_KEY_ROW, (core_str_t){uuid, length});
     calendar_view_put_upcoming_facts(builder, read->calendar, entry);

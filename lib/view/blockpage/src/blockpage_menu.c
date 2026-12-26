@@ -15,8 +15,7 @@ static const char *const menu_icons[] = {
 static const char menu_bar[] = "'@catalogId':'io.github.simplesoftwareorg.jui.nav.v1','route':{'@path':'/nav/route'},'children':[";
 
 static const char menu_side[] =
-    ",{'id':'_side','component':'Column','children':['_side__all','_side__who']}"
-    ",{'id':'_side__who','component':'Row','children':['_side__in','_who']},{'id':'_side__in','component':'Column','children':[]}"
+    ",{'id':'_side','component':'Column','children':['_side__all','_who']}"
     ",{'id':'_side__all','component':'List','weight':1,'children':['_menu']}";
 
 static const blockpage_entry *menu_entry(const blockpage_page *page, uint32_t wanted) {

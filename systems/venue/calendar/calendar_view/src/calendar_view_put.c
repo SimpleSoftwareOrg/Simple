@@ -102,15 +102,19 @@ calendar_view_title calendar_view_name(const venue_calendar_entry *entry) {
     return calendar_view_copy_title(raw.ptr, calendar_view_trim_end(raw.ptr, prefix), true);
 }
 
-calendar_view_title calendar_view_short(calendar_view_title name) {
-    const unsigned char *bytes = (const unsigned char *)name.bytes;
+void calendar_view_shorten(calendar_view_title *name) {
+    static const char mark[] = "\xE2\x80\xA6";
+    const unsigned char *bytes = (const unsigned char *)name->bytes;
     size_t place = 0;
-    for (size_t letters = 0; letters < SHORT_LETTERS && place < name.len; letters++) {
-        size_t step = json_utf8_seq_len(bytes + place, name.len - place);
-        if (step == 0u) return name;
+    for (size_t letters = 0; letters < SHORT_LETTERS && place < name->len; letters++) {
+        size_t step = json_utf8_seq_len(bytes + place, name->len - place);
+        if (step == 0u) return;
         place += step;
     }
-    if (place >= name.len) return name;
-    size_t word = calendar_view_is_blank(name.bytes[place]) ? place : calendar_view_trim_end(name.bytes, place);
-    return calendar_view_copy_title(name.bytes, word < SHORT_LEAST_BYTES ? place : word, true);
+    if (place >= name->len) return;
+    size_t word = calendar_view_is_blank(name->bytes[place]) ? place : calendar_view_trim_end(name->bytes, place);
+    name->len = word < SHORT_LEAST_BYTES ? place : word;
+    if (name->len + sizeof mark - 1u > sizeof name->bytes) return;
+    memcpy(name->bytes + name->len, mark, sizeof mark - 1u);
+    name->len += sizeof mark - 1u;
 }

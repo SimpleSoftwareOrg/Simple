@@ -140,7 +140,7 @@ typedef struct calendar_view_title {
 } calendar_view_title;
 
 calendar_view_title calendar_view_name(const venue_calendar_entry *entry);
-calendar_view_title calendar_view_short(calendar_view_title name);
+void calendar_view_shorten(calendar_view_title *name);
 
 extern const ev_module calendar_view_module;
 

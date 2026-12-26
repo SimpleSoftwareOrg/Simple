@@ -163,7 +163,7 @@ static void coming_check_short(ctest_t *test, const char *raw, const char *wante
     calendar_view_title name = {0};
     name.len = strlen(raw);
     memcpy(name.bytes, raw, name.len);
-    name = calendar_view_short(name);
+    calendar_view_shorten(&name);
     CHECK_EQ_MEM(test, name.bytes, name.len, wanted, strlen(wanted));
 }
 
