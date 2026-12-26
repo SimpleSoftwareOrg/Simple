@@ -26,8 +26,7 @@ bool blockpage_part_plain(const blockpage_work *work, uint32_t index) {
 static bool link_arrow(const blockpage_work *work, const screendoc_part *part) {
     if (part->button == 0 || !blockpage_part_plain(work, part->button - 1)) return false;
     if (!core_str_eq(frame_key(part->value, "component"), core_str_from_cstr("Icon"))) return false;
-    core_str_t name = frame_key(part->value, "name");
-    return core_str_eq(name, core_str_from_cstr("arrowForward")) || core_str_eq(name, core_str_from_cstr("chevronRight"));
+    return core_str_eq(frame_key(part->value, "name"), core_str_from_cstr("arrowForward"));
 }
 
 bool blockpage_link_gone(const blockpage_work *work, const screendoc_part *part) {

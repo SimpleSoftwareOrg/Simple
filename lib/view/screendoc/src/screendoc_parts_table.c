@@ -7,7 +7,6 @@ const char *const screendoc_icons[] = {
     "arrowForward",
     "calendarToday",
     "check",
-    "chevronRight",
     "close",
     "edit",
     "error",
@@ -28,7 +27,7 @@ const char *const screendoc_icons[] = {
     "stop",
     "warning",
 };
-const uint32_t screendoc_icon_count = 24;
+const uint32_t screendoc_icon_count = 23;
 
 static const char *const text_variant[] = {"body", "caption"};
 static const char *const text_jui_tone[] = {"quiet", "accent", "success", "warning", "error"};

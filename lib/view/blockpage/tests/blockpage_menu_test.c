@@ -234,21 +234,18 @@ static void t_a_button_can_be_only_its_words(ctest_t *test) {
 
 static void t_a_button_that_is_only_words_has_no_arrow(ctest_t *test) {
     static const char row[] = "\"look_r\",\"action\"";
-    static const char *const arrows[] = {"arrowForward", "chevronRight"};
-    for (size_t index = 0; index < sizeof arrows / sizeof *arrows; index++) {
-        blockpage_kit *kit = blockpage_kit_begin(1);
-        const char *parts = screendoc_kit_joined(
-            ",{\"id\":\"look_r\",\"component\":\"Row\",\"children\":[\"look_h\",\"look_t\",\"look_a\"]},"
-            "{\"id\":\"look_h\",\"component\":\"Icon\",\"name\":\"home\"},{\"id\":\"look_a\",\"component\":\"Icon\",\"name\":\"", arrows[index], "\"}");
-        const char *pressed = screendoc_kit_edited(menu_pressed, (screendoc_kit_edit){"\"look_t\",\"action\"", row});
-        kit->documents[0] = screendoc_kit_small("\"waiting\":{\"read\":\"desk.waiting\"}", screendoc_kit_joined(pressed, parts, ""));
-        CHECK(test, blockpage_kit_write(kit));
-        CHECK_EQ_STR(test, blockpage_kit_children(kit, "b1__look_r"), "b1__look_h b1__look_t b1__look_a");
-        kit->blocks[0].plain = 1u << 2;
-        CHECK(test, blockpage_kit_write(kit));
-        CHECK_EQ_STR(test, blockpage_kit_children(kit, "b1__look_r"), "b1__look_h b1__look_t");
-        CHECK(test, blockpage_kit_part(kit, "b1__look_a") == NULL && !blockpage_kit_shows(kit, arrows[index]));
-    }
+    static const char parts[] =
+        ",{\"id\":\"look_r\",\"component\":\"Row\",\"children\":[\"look_h\",\"look_t\",\"look_a\"]},"
+        "{\"id\":\"look_h\",\"component\":\"Icon\",\"name\":\"home\"},{\"id\":\"look_a\",\"component\":\"Icon\",\"name\":\"arrowForward\"}";
+    blockpage_kit *kit = blockpage_kit_begin(1);
+    const char *pressed = screendoc_kit_edited(menu_pressed, (screendoc_kit_edit){"\"look_t\",\"action\"", row});
+    kit->documents[0] = screendoc_kit_small("\"waiting\":{\"read\":\"desk.waiting\"}", screendoc_kit_joined(pressed, parts, ""));
+    CHECK(test, blockpage_kit_write(kit));
+    CHECK_EQ_STR(test, blockpage_kit_children(kit, "b1__look_r"), "b1__look_h b1__look_t b1__look_a");
+    kit->blocks[0].plain = 1u << 2;
+    CHECK(test, blockpage_kit_write(kit));
+    CHECK_EQ_STR(test, blockpage_kit_children(kit, "b1__look_r"), "b1__look_h b1__look_t");
+    CHECK(test, blockpage_kit_part(kit, "b1__look_a") == NULL && !blockpage_kit_shows(kit, "arrowForward"));
 }
 
 static void t_a_block_has_the_room_beside_the_menu(ctest_t *test) {
