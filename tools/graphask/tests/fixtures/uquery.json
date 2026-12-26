@@ -1,0 +1,109 @@
+{
+  "simple//lib/a:a": {
+    "buck.type": "cxx_library",
+    "deps": [],
+    "exported_deps": []
+  },
+  "simple//lib/a:a_facts": {
+    "buck.type": "c_facts"
+  },
+  "simple//lib/a:a_facts_san": {
+    "buck.type": "c_san_facts"
+  },
+  "simple//lib/a:a_mutsrc": {
+    "buck.type": "mutsrc"
+  },
+  "simple//lib/a:a_test": {
+    "buck.type": "cxx_test",
+    "deps": [
+      "simple//lib/a:a",
+      "root//ctest:ctest"
+    ]
+  },
+  "simple//lib/a:a_test_coverage": {
+    "buck.type": "cov_report"
+  },
+  "simple//lib/a:a_test_facts": {
+    "buck.type": "c_facts"
+  },
+  "simple//lib/a:a_test_facts_san": {
+    "buck.type": "c_san_facts"
+  },
+  "simple//lib/a:a_test_results": {
+    "buck.type": "ctest_results"
+  },
+  "simple//lib/b:b": {
+    "buck.type": "cxx_library",
+    "deps": [
+      "root//third_party/mbedtls:mbedtls"
+    ],
+    "exported_deps": [
+      "simple//lib/a:a"
+    ]
+  },
+  "simple//lib/b:b_facts": {
+    "buck.type": "c_facts"
+  },
+  "simple//lib/b:b_facts_san": {
+    "buck.type": "c_san_facts"
+  },
+  "simple//lib/b:b_fuzz": {
+    "buck.type": "fuzz_run"
+  },
+  "simple//lib/b:b_fuzz__bin": {
+    "buck.type": "cxx_binary",
+    "deps": [
+      "simple//lib/b:b",
+      "simple//lib/b:words"
+    ]
+  },
+  "simple//lib/b:b_fuzz__facts_unit": {
+    "buck.type": "cxx_library",
+    "deps": [
+      "simple//lib/b:b",
+      "simple//lib/b:words"
+    ],
+    "exported_deps": []
+  },
+  "simple//lib/b:b_fuzz_facts": {
+    "buck.type": "c_facts"
+  },
+  "simple//lib/b:b_fuzz_facts_san": {
+    "buck.type": "c_san_facts"
+  },
+  "simple//lib/b:b_mutsrc": {
+    "buck.type": "mutsrc"
+  },
+  "simple//lib/b:words": {
+    "buck.type": "cxx_library",
+    "deps": [],
+    "exported_deps": []
+  },
+  "simple//lib/b:words__gen": {
+    "buck.type": "c_embed_gen"
+  },
+  "simple//lib/b:words_facts": {
+    "buck.type": "c_facts"
+  },
+  "simple//lib/b:words_facts_san": {
+    "buck.type": "c_san_facts"
+  },
+  "simple//lib/b:words_mutsrc": {
+    "buck.type": "mutsrc"
+  },
+  "simple//lib/c:c": {
+    "buck.type": "cxx_binary",
+    "deps": [
+      "simple//lib/b:b"
+    ]
+  },
+  "simple//lib/c:c_facts": {
+    "buck.type": "c_facts"
+  },
+  "simple//lib/c:c_facts_san": {
+    "buck.type": "c_san_facts"
+  },
+  "simple//lib/c:c_needed": {
+    "buck.type": "needed_product"
+  }
+}

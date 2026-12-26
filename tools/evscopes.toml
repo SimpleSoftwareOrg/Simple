@@ -84,6 +84,7 @@ checked = [
     "tools/deskimage/base",
     "tools/dump",
     "tools/e2e",
+    "tools/graphask",
     "tools/hwmeter",
     "tools/hwwarn",
     "tools/lake",
