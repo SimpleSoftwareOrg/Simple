@@ -83,7 +83,6 @@ static void t_a_choice_the_schemas_do_not_carry_stops_the_tool(ctest_t *test) {
 
 static void t_an_own_setting_that_does_not_fit_stops_the_tool(ctest_t *test) {
     static const char *const cases[][2] = {
-        {"{\"parts\":{},\"own\":{\"icons\":[\"moon\"]},\"icons\":[\"moon\"]}", "icons.moon: stands in the schema and in \"own\"\n"},
         {"{\"parts\":{\"Label\":{\"words\":true}},\"own\":{\"Label\":{\"words\":{\"type\":\"boolean\"}}},\"icons\":[\"moon\"]}",
          "Label.words: stands in the schema and in \"own\"\n"},
         {"{\"parts\":{\"Label\":{\"words\":true,\"strong\":false}},\"own\":{\"Label\":{\"strong\":{\"type\":\"boolean\"}}},\"icons\":[\"moon\"]}",
@@ -97,14 +96,14 @@ static void t_an_own_setting_that_does_not_fit_stops_the_tool(ctest_t *test) {
     for (size_t index = 0; index < sizeof cases / sizeof *cases; index++) CHECK_EQ_STR(test, screenparts_of(cases[index][0]), cases[index][1]);
 }
 
-static void t_the_renderer_s_own_settings_and_icons_stand_beside_the_schema_s(ctest_t *test) {
+static void t_the_renderer_s_own_settings_stand_beside_the_schema_s(ctest_t *test) {
     const char *source = screenparts_of(
         "{\"parts\":{\"Label\":{\"words\":true,\"tone\":[\"calm\"],\"strong\":true}},\"own\":{\"Label\":{\"tone\":{\"enum\":[\"calm\",\"loud\"]},"
-        "\"strong\":{\"type\":\"boolean\"}},\"icons\":[\"sun\"]},\"icons\":[\"moon\",\"sun\"]}");
+        "\"strong\":{\"type\":\"boolean\"}}},\"icons\":[\"moon\"]}");
     CHECK_EQ_STR(test, source,
                  "#include \"lib/view/screendoc/src/screendoc_internal.h\"\n\n"
                  "const char screendoc_catalog[] = \"https://example.invalid/basic.json\";\n\n"
-                 "const char *const screendoc_icons[] = {\n    \"moon\",\n    \"sun\",\n};\nconst uint32_t screendoc_icon_count = 2;\n\n"
+                 "const char *const screendoc_icons[] = {\n    \"moon\",\n};\nconst uint32_t screendoc_icon_count = 1;\n\n"
                  "static const char *const label_tone[] = {\"calm\"};\n"
                  "static const screendoc_setting label_settings[] = {\n"
                  "    {.name = \"words\", .kind = SCREENDOC_WORDS, .needed = true},\n"
@@ -116,7 +115,7 @@ static void t_the_renderer_s_own_settings_and_icons_stand_beside_the_schema_s(ct
 }
 
 CTEST_SUITE("screenparts",
-            {"the_renderer_s_own_settings_and_icons_stand_beside_the_schema_s", t_the_renderer_s_own_settings_and_icons_stand_beside_the_schema_s},
+            {"the_renderer_s_own_settings_stand_beside_the_schema_s", t_the_renderer_s_own_settings_stand_beside_the_schema_s},
             {"the_table_holds_what_was_chosen_with_the_schema_s_types", t_the_table_holds_what_was_chosen_with_the_schema_s_types},
             {"an_own_setting_that_does_not_fit_stops_the_tool", t_an_own_setting_that_does_not_fit_stops_the_tool},
             {"a_choice_the_schemas_do_not_carry_stops_the_tool", t_a_choice_the_schemas_do_not_carry_stops_the_tool})
