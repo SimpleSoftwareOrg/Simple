@@ -1,0 +1,89 @@
+load("@gate//rules:c.bzl", "c_embed", "c_fuzz", "c_library", "c_test")
+
+c_library(
+    name = "explorebook",
+    srcs = [
+        "src/explorebook_book.c",
+        "src/explorebook_case.c",
+        "src/explorebook_emit.c",
+        "src/explorebook_fold.c",
+        "src/explorebook_glue.c",
+        "src/explorebook_on.c",
+        "src/explorebook_query.c",
+        "src/explorebook_rule.c",
+        "src/explorebook_table.c",
+    ],
+    headers = [
+        "explorebook.h",
+        "src/explorebook_part.h",
+    ],
+    deps = [
+        "//lib/mod/explore/catalog:read",
+        "//lib/rt/evcontract:evcontract",
+    ],
+    exported_deps = [
+        "//lib/mod/clock/catalog:catalog",
+        "//lib/mod/clock/catalog:wake",
+        "//lib/mod/explore/catalog:catalog",
+        "//lib/rt/evdecl:evdecl",
+    ],
+    visibility = ["PUBLIC"],
+)
+
+c_library(
+    name = "explorebook_kit",
+    srcs = [
+        "tests/explorebook_kit.c",
+        "tests/explorebook_kit_events.c",
+    ],
+    headers = ["tests/explorebook_kit.h"],
+    deps = [
+        "//lib/mod/explore/catalog:read",
+        "//lib/rt/evcat:evcat",
+    ],
+    exported_deps = [
+        ":explorebook",
+        "//lib/rt/evtest:evtest",
+    ],
+)
+
+c_test(name = "explorebook_limit_test", srcs = ["tests/explorebook_limit_test.c"], deps = [":explorebook_kit"])
+
+c_test(
+    name = "explorebook_cases_test",
+    srcs = ["tests/explorebook_cases_test.c"],
+    deps = [":explorebook_kit", "//lib/mod/explore/catalog:read"],
+)
+
+c_test(name = "explorebook_rules_test", srcs = ["tests/explorebook_rules_test.c"], deps = [":explorebook_kit"])
+
+c_test(name = "explorebook_edges_test", srcs = ["tests/explorebook_edges_test.c"], deps = [":explorebook_kit"])
+
+c_test(name = "explorebook_fixes_test", srcs = ["tests/explorebook_fixes_test.c"], deps = [":explorebook_kit"])
+
+c_test(name = "explorebook_memory_test", srcs = ["tests/explorebook_memory_test.c"], deps = [":explorebook_kit"])
+
+c_test(name = "explorebook_refused_test", srcs = ["tests/explorebook_refused_test.c"], deps = [":explorebook_kit"])
+
+c_test(name = "explorebook_replay_test", srcs = ["tests/explorebook_replay_test.c"], deps = [":explorebook_kit"])
+
+c_embed(name = "explorebook_stories", src = "tests/explorebook_stories.txt", symbol = "explorebook_stories", max_bytes = 131072)
+
+c_library(
+    name = "explorebook_story",
+    srcs = ["tests/explorebook_story.c"],
+    headers = ["tests/explorebook_story.h"],
+    deps = ["//lib/fmt/sha256:sha256"],
+    exported_deps = [
+        ":explorebook",
+        "//lib/base/core:core",
+    ],
+)
+
+c_test(
+    name = "explorebook_stories_test",
+    srcs = ["tests/explorebook_stories_test.c"],
+    deps = [":explorebook_kit", ":explorebook_stories", ":explorebook_story"],
+)
+
+c_fuzz(name = "explorebook_fuzz", srcs = ["tests/explorebook_fuzz.c"], deps = [":explorebook_kit"])

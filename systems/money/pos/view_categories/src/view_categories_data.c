@@ -74,10 +74,14 @@ static void view_categories_data_put_sync(rows *builder, const items_category_in
     if (info->sync == ITEMS_SYNC_FAILED) view_categories_data_put_why(builder, info->reason);
 }
 
-void view_categories_data_put_head(rows *builder, const items_category_info *info) {
+void view_categories_data_put_link(rows *builder, const items_category_info *info) {
     view_categories_data_put_id(builder, info->group);
     view_categories_data_put_open(builder, info->group);
     view_categories_data_put_name(builder, info->name);
+}
+
+void view_categories_data_put_head(rows *builder, const items_category_info *info) {
+    view_categories_data_put_link(builder, info);
     rows_unsigned(builder, VIEW_CATEGORIES_CATEGORY_KEY_ON_SALE, info->on_sale);
 }
 

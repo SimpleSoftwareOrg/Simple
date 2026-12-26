@@ -29,6 +29,9 @@ static const char till_items[] =
     "\"SaleItemPrimaryMeasureUnitID\":1,\"SaleItemInventoryID\":\"5001\",\"SaleItemGroupID\":\"60\",\"SaleItemGroupName\":\"Stock: Spirits\","
     "\"SaleItemName\":\"House gin\"}]}}";
 
+static const char till_refusal[] = "{\"status\":0,\"error_message\":\"No room for it\"}";
+
+const char *till_kit_refuses;
 static char till_setting[TILL_LINES_BYTES];
 
 static bool till_asked(core_str_t path, const char *method) {
@@ -39,6 +42,7 @@ static core_str_t till_answer(core_str_t path) {
     if (till_asked(path, "/login")) return core_str_from_cstr(till_login);
     if (till_asked(path, "/get-sale-item-groups")) return core_str_from_cstr(till_groups);
     if (till_asked(path, "/get-sale-items")) return core_str_from_cstr(till_items);
+    if (till_kit_refuses != NULL && till_asked(path, till_kit_refuses)) return core_str_from_cstr(till_refusal);
     if (till_asked(path, "/add-") || till_asked(path, "/update-")) return (core_str_t){NULL, 0};
     return core_str_from_cstr(till_nothing);
 }
@@ -51,6 +55,7 @@ bool till_kit_club(const char *more) {
     core_buf_put_str(&text, core_str_from_cstr(till_kit_lines));
     if (core_buf_overflow(&text) || !page_kit_start(till_setting)) return false;
     keys_kit_sent.till = till_answer;
+    till_kit_refuses = NULL;
     if (!page_kit_club() || hostsim_run_for(&clubd_kit_sim, TILL_READ_MS) != HOSTSIM_RUNNING) return false;
     return keys_kit_call("caller01", "recipes", "\"action\":\"set_size\",\"stock\":\"501\",\"size\":700,\"unit\":\"ml\"") &&
            keys_kit_call("caller01", "recipes", "\"action\":\"set\",\"product\":\"101\",\"components\":[{\"stock\":\"501\",\"amount\":50}]");

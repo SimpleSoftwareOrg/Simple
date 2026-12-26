@@ -83,7 +83,8 @@ void view_products_data_put_id_open(rows *builder, uint32_t pos_id, uint32_t key
 void view_products_data_put_sync(rows *builder, const items_view *shown);
 void view_products_data_put_sync_pair(rows *builder, uint8_t sync_key, uint8_t words_key, uint8_t state);
 void view_products_data_put_product_base(rows *builder, const items_menu *menu, const items_view *shown);
-size_t view_products_data_put_changes(rows *builder, const view_products_range *range);
+void view_products_data_put_change_name(rows *builder, const items_menu *menu, const items_change_info *change);
+void view_products_waits_row(rows *builder, const items_menu *menu, uint32_t change_id);
 void view_products_page_row(rows *builder, const view_products_read *read, uint32_t key);
 bool view_products_waits_for_category(const items_change_info *change);
 

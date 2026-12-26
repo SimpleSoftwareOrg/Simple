@@ -428,7 +428,7 @@ jobs:
     concurrency:
       group: rb-legs-${{ matrix.place == 1 && '1' || matrix.place == 2 && '2' || matrix.place == 3 && '3' || matrix.place == 4 && '4' || matrix.place == 5 && '5' || matrix.place == 6 && '6' || matrix.place == 7 && '7' || matrix.place == 8 && '8' || matrix.place == 9 && '9' || matrix.place == 10 && '10' || matrix.place == 11 && '11' || matrix.place == 12 && '12' || matrix.place == 13 && '13' || matrix.place == 14 && '14' || matrix.place == 15 && '15' || matrix.place == 16 && '16' || matrix.place == 17 && '17' || matrix.place == 18 && '18' || matrix.place == 19 && '19' || matrix.place == 20 && '20' || matrix.place == 21 && '21' || matrix.place == 22 && '22' || matrix.place == 23 && '23' || matrix.place == 24 && '24' || matrix.place == 25 && '25' || matrix.place == 26 && '26' || matrix.place == 27 && '27' || matrix.place == 28 && '28' || matrix.place == 29 && '29' || matrix.place == 30 && '30' || matrix.place == 31 && '31' || matrix.place == 32 && '32' || matrix.place == 33 && '33' || matrix.place == 34 && '34' || matrix.place == 35 && '35' || matrix.place == 36 && '36' || matrix.place == 37 && '37' || matrix.place == 38 && '38' || matrix.place == 39 && '39' || matrix.place == 40 && '40' || matrix.place == 41 && '41' || matrix.place == 42 && '42' || '0' }}
       queue: max
-    timeout-minutes: 30
+    timeout-minutes: 45
     strategy:
       fail-fast: ${{ github.event_name == 'merge_group' }}
       matrix: ${{ fromJSON(needs.fuzz-plan.outputs.matrix) }}

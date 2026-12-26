@@ -54,7 +54,7 @@ static bool head_names(const unsigned char *origin, const rawfile_record *record
     int64_t time_us;
     uint32_t index;
     memcpy(&time_us, &time_bits, sizeof time_us);
-    if (load(origin + MODEL_HEAD_AT, 4) != record->head.len || load(origin + MODEL_HEAD_AT + 6, 2) != 0) return false;
+    if (load(origin + MODEL_HEAD_AT, 4) != record->head.len) return false;
     if (load(origin + MODEL_HEAD_AT + 8, 8) != record->origin.seq || time_us != record->head.time_us) return false;
     for (index = MODEL_PAYLOAD_AT + record->head.len; index < want; index++) {
         if (origin[index] != 0) return false;

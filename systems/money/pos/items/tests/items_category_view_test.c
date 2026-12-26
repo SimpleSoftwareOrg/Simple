@@ -50,6 +50,11 @@ static const items_category_info *info_of(uint32_t group) {
     return &info;
 }
 
+static bool wished(uint32_t group, const char *name, int32_t order) {
+    items_category_wish wish = {.order = -1};
+    return items_category_wished(items_bench_menu(), group, &wish) && items_bench_is(wish.name, name) && wish.order == order;
+}
+
 static int32_t order_of(uint32_t group) {
     return info_of(group)->order;
 }
@@ -94,6 +99,25 @@ static void t_a_failed_update_is_not_overlaid_but_a_local_failed_add_is(ctest_t 
     CHECK(test, named(FIRST_LOCAL, "Ядки"));
     CHECK_EQ_I64(test, order_of(FIRST_LOCAL), 5);
     CHECK(test, info_of(FIRST_LOCAL)->order_known);
+}
+
+static void t_a_refused_change_still_says_what_was_asked(ctest_t *test) {
+    pos_category_change_set rename = {.change = 1, .rev = 1, .group = BENCH_HOT, .kind = POS_CHANGE_UPDATE, .mask = POS_CATEGORY_FIELD_NAME};
+    bench_copy(rename.name, sizeof rename.name, "Топли");
+    CHECK(test, listed() && !wished(BENCH_HOT, "", 0));
+    CHECK(test, category_change(&rename) && wished(BENCH_HOT, "Топли", 0));
+    CHECK(test, refused(1, "Locked") && named(BENCH_HOT, "Hot drinks"));
+    CHECK(test, wished(BENCH_HOT, "Топли", 0));
+    CHECK(test, add_ordered(2, FIRST_LOCAL, "Ядки", 5) && wished(FIRST_LOCAL, "Ядки", 5));
+}
+
+static void t_a_wish_needs_a_menu_a_group_and_a_place(ctest_t *test) {
+    items_category_wish wish;
+    CHECK(test, listed() && add_ordered(2, FIRST_LOCAL, "Ядки", 5));
+    CHECK(test, !items_category_wished(NULL, FIRST_LOCAL, &wish));
+    CHECK(test, !items_category_wished(items_bench_menu(), 0, &wish));
+    CHECK(test, !items_category_wished(items_bench_menu(), FIRST_LOCAL, NULL));
+    CHECK(test, !items_category_wished(items_bench_menu(), 912, &wish) && wish.name.len == 0);
 }
 
 static void t_order_and_stand_are_known_only_from_the_list(ctest_t *test) {
@@ -218,6 +242,8 @@ CTEST_SUITE("items_category_view",
     {"a_waiting_change_overlays_name_and_order", t_a_waiting_change_overlays_name_and_order},
     {"a_failed_update_is_not_overlaid_but_a_local_failed_add_is",
      t_a_failed_update_is_not_overlaid_but_a_local_failed_add_is},
+    {"a_refused_change_still_says_what_was_asked", t_a_refused_change_still_says_what_was_asked},
+    {"a_wish_needs_a_menu_a_group_and_a_place", t_a_wish_needs_a_menu_a_group_and_a_place},
     {"order_and_stand_are_known_only_from_the_list", t_order_and_stand_are_known_only_from_the_list},
     {"counts_split_by_sale_and_skip_gone_items", t_counts_split_by_sale_and_skip_gone_items},
     {"a_local_category_has_no_defaults_and_counts_waiting_products",

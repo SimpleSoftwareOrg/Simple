@@ -1,0 +1,471 @@
+#!/usr/bin/env -S python3 -I -B
+"""landscan REPO OLD NEW [WORDS]: looks for keys in everything that a landing of NEW on OLD would add.
+
+Exit 0: the look was complete and found nothing. 1: something was found; the value is never printed. 2: it could not look, which every
+caller treats like 1. LANDSCAN_GITLEAKS names the program gitleaks. README.md says what is looked at.
+"""
+
+import collections
+import functools
+import hashlib
+import json
+import os
+import pathlib
+import re
+import signal
+import subprocess
+import sys
+
+HERE = pathlib.Path(__file__).resolve().parent
+RULES = HERE.parent.parent / "apps/factory/leaks/leaks.toml"
+PIN = HERE / "gitleaks.version"
+KNOWN = ".landscan"
+SECONDS = 60
+COMMITS_MOST = 2000
+KNOWN_MOST = 1000
+WORDS_MOST = 1000
+WORD_LEAST, WORD_MOST = 4, 200
+BLOB_MOST = 32 << 20
+COMMIT_MOST = 128 << 20
+TEXT_MOST = 64 << 20
+BATCH_MOST = 4 << 20
+LINE_MOST = 16000
+PIECE_MOST = 24000
+WINDOW_MOST = 80000
+WINDOW_SHARED = 40000
+SHARED = 8000
+AROUND = 4000
+PART_LEAST = 16
+SHOWN_MOST = 200
+FOUND = 7
+CANARY = b"ya" + b"29.made-up-by-landscan-itself-0123456789"
+CANARY_RULE = "google-access-token"
+KEY_RULE = "private-key"
+KEY_BEGINS = re.compile(rb"(?i)(?=-----BEGIN)")
+CLOSING = b"." * 64 + b"KEY-----"
+WALL = [b"." * 60] * 5 + [b""]
+OPTIONS = ("--max-decode-depth", "3", "--redact=100", "--exit-code", str(FOUND), "--no-banner", "--log-level", "error",
+           "--ignore-gitleaks-allow", "--report-format", "json", "--report-path", "-")
+CONFIGURED = ("log.showSignature=false", "core.fsmonitor=false", "core.hooksPath=/dev/null")
+CLOSED_ENVIRONMENT = {"GIT_CONFIG_GLOBAL": "/dev/null", "GIT_CONFIG_NOSYSTEM": "1", "GIT_NO_LAZY_FETCH": "1", "GIT_NO_REPLACE_OBJECTS": "1",
+                      "GIT_GRAFT_FILE": "/dev/null", "GIT_OPTIONAL_LOCKS": "0", "GIT_TERMINAL_PROMPT": "0", "LC_ALL": "C"}
+CONTENT_MODES = (b"100644", b"100755", b"120000")
+
+Line = collections.namedtuple("Line", "kind commit path number added text")
+Change = collections.namedtuple("Change", "path new olds fresh")
+Find = collections.namedtuple("Find", "rule lines")
+
+
+class Stop(Exception):
+    """The look is not complete. The text is always one of ours and never holds a word of the repository or of the call."""
+
+
+def late(_number, _frame):
+    raise Stop("it took over %d s" % SECONDS)
+
+
+# ---- git
+
+def ask(repository, *words, text=b""):
+    """The output of git, with nobody's settings and none of the repository's own programs."""
+    settings = [part for setting in CONFIGURED for part in ("-c", setting)]
+    kept = {name: value for name, value in os.environ.items() if not name.startswith("GIT_")}
+    try:
+        done = subprocess.run(["git", "--no-pager", *settings, "-C", repository, *words], input=text, stdout=subprocess.PIPE,
+                              stderr=subprocess.DEVNULL, env={**kept, **CLOSED_ENVIRONMENT}, check=False)
+    except OSError:
+        raise Stop("git does not start") from None
+    if done.returncode != 0:
+        raise Stop("git cannot read the repository or one of the two commits")
+    return done.stdout
+
+
+def commit_of(repository, name):
+    return ask(repository, "rev-parse", "--verify", "--quiet", "--end-of-options", name + "^{commit}").decode("ascii").strip()
+
+
+def commits_between(repository, old, new):
+    if ask(repository, "rev-parse", "--is-shallow-repository").strip() != b"false":
+        raise Stop("the history is cut short: this is a shallow clone")
+    commits = ask(repository, "rev-list", "--reverse", "--topo-order", old + ".." + new).decode("ascii").split()
+    if not commits:
+        raise Stop("there is nothing between the two commits")
+    if len(commits) > COMMITS_MOST:
+        raise Stop("over %d commits" % COMMITS_MOST)
+    return commits
+
+
+def read_objects(repository, names):
+    """Name and content of each object, in the order of the names."""
+    output = ask(repository, "cat-file", "--batch", text="".join(name + "\n" for name in names).encode("ascii"))
+    place, found = 0, {}
+    for name in names:
+        end = output.index(b"\n", place)
+        head = output[place:end].split(b" ")
+        if len(head) != 3 or head[0].decode("ascii") != name:
+            raise Stop("an object is missing")
+        size = int(head[2])
+        found[name] = output[end + 1:end + 1 + size]
+        place = end + size + 2
+    return found
+
+
+def sizes_of(repository, names):
+    output = ask(repository, "cat-file", "--batch-check", text="".join(name + "\n" for name in names).encode("ascii"))
+    rows = [row.split(" ") for row in output.decode("ascii").splitlines()]
+    if len(rows) != len(names) or any(len(row) != 3 for row in rows):
+        raise Stop("an object is missing")
+    if any(int(row[2]) > BLOB_MOST for row in rows):
+        raise Stop("a file or message is over %d MiB" % (BLOB_MOST >> 20))
+    return {row[0]: int(row[2]) for row in rows}
+
+
+def change_of(head, path):
+    """One entry of git: as many colons as parents, then the modes, the objects and the state."""
+    parents = len(head) - len(head.lstrip(b":"))
+    words = head[parents:].split(b" ")
+    modes, names = words[:parents + 1], [word.decode("ascii") for word in words[parents + 1:2 * parents + 2]]
+    olds = [name for mode, name in zip(modes[:-1], names[:-1]) if mode in CONTENT_MODES]
+    if set(modes[-1]) == {ord("0")}:
+        return None, olds
+    fresh = not any(mode.strip(b"0") for mode in modes[:-1])
+    return Change(path, names[-1] if modes[-1] in CONTENT_MODES else None, olds, fresh), olds
+
+
+def changes(repository, rows):
+    """The changed files of each commit. A merge names only what differs from all of its parents. A file that only moved has no new content."""
+    output = ask(repository, "diff-tree", "--stdin", "--root", "-r", "-c", "--raw", "-z", "--no-abbrev", "--no-renames",
+                 "--no-relative", "--ignore-submodules=none", text="".join(row + "\n" for row in rows).encode("ascii"))
+    pieces, place, found, current = output.split(b"\0"), 0, {}, None
+    while place < len(pieces) - 1:
+        if not pieces[place].startswith(b":"):
+            current = found.setdefault(pieces[place].decode("ascii"), ([], set()))
+            place += 1
+            continue
+        change, olds = change_of(pieces[place], pieces[place + 1])
+        current[0].extend([change] if change else [])
+        current[1].update(olds)
+        place += 2
+    return {commit: [each._replace(new=None) if each.new in gone else each for each in entries] for commit, (entries, gone) in found.items()}
+
+
+# ---- what is looked at: runs of lines
+
+def lines_of(kind, commit, path, content, before=()):
+    lines = content.split(b"\n")
+    if lines[-1] == b"":
+        lines.pop()
+    return [Line(kind, commit, path, number, line not in before, line) for number, line in enumerate(lines, 1)]
+
+
+def commit_runs(commit, content):
+    """Authors, the rest of the head as one run, message. The names of the tree and of the parents are numbers of git and are left out."""
+    head, _, message = content.partition(b"\n\n")
+    lines = lines_of("head", commit, b"", head)
+    for line in lines:
+        if line.text.startswith((b"author ", b"committer ")):
+            yield [line._replace(kind="author")]
+    yield [line for line in lines if not line.text.startswith((b"tree ", b"parent ", b"author ", b"committer "))]
+    yield lines_of("message", commit, b"", message)
+
+
+def near(lines):
+    """The runs of lines within AROUND bytes of a line that is new: a key may be new only in its middle."""
+    kept, run = set(), []
+    for direction in (lines, lines[::-1]):
+        room = -1
+        for line in direction:
+            room = AROUND if line.added else room - len(line.text) - 1
+            if room >= 0:
+                kept.add(line.number)
+    for line in lines:
+        if line.number in kept:
+            run.append(line)
+        elif run:
+            yield run
+            run = []
+    yield run
+
+
+def file_runs(repository, commit, entries, sizes):
+    wanted = sorted({name for entry in entries if entry.new for name in (entry.new, *entry.olds)})
+    if sum(sizes[name] for name in wanted) > COMMIT_MOST:
+        raise Stop("the files of one commit are over %d MiB" % (COMMIT_MOST >> 20))
+    contents = read_objects(repository, wanted) if wanted else {}
+    for entry in entries:
+        if entry.new:
+            before = {line for name in entry.olds for line in contents[name].split(b"\n")}
+            yield from near(lines_of("file", commit, entry.path, contents[entry.new], before))
+
+
+def branch_runs(repository, commits):
+    inside = set(commits)
+    for row in ask(repository, "for-each-ref", "--format=%(objectname) %(*objectname) %(refname)").splitlines():
+        name, target, branch = row.split(b" ", 2)
+        for commit in {name.decode("ascii"), target.decode("ascii")} & inside:
+            yield [Line("branch", commit, b"", 0, True, branch)]
+
+
+def runs_of(repository, commits, changed):
+    names = sorted({name for entries in changed.values() for entry in entries if entry.new for name in (entry.new, *entry.olds)})
+    sizes, seen = sizes_of(repository, commits + names), set()
+    heads = read_objects(repository, commits)
+    yield from branch_runs(repository, commits)
+    for commit in commits:
+        yield from commit_runs(commit, heads[commit])
+        entries = changed.get(commit, [])
+        for path, fresh in [(entry.path, entry.fresh) for entry in entries if (entry.path, entry.fresh) not in seen]:
+            seen.add((path, fresh))
+            yield [Line("name", commit, path, 0, fresh, part) for part in path.split(b"\n")]
+        yield from file_runs(repository, commit, entries, sizes)
+
+
+# ---- gitleaks
+
+def pinned_program():
+    path = os.path.abspath(os.environ.get("LANDSCAN_GITLEAKS") or "/no/gitleaks")
+    try:
+        with open(path, "rb") as stream:
+            digest = hashlib.file_digest(stream, "sha256").hexdigest()
+    except OSError:
+        raise Stop("there is no gitleaks: LANDSCAN_GITLEAKS must name it") from None
+    if digest != PIN.read_text("ascii").strip():
+        raise Stop("this gitleaks is not the pinned one")
+    return path
+
+
+def forms(line):
+    """What gitleaks gets for one line: never empty, no zero byte, valid UTF-8. The parts of a long line share SHARED bytes."""
+    for text in [line] if b"\0" not in line else [line.replace(b"\0", b" "), line.replace(b"\0", b"")]:
+        for start in range(0, max(len(text) - SHARED, 1), LINE_MOST - SHARED):
+            part = text[start:start + LINE_MOST].decode("utf-8", "replace").replace("\ufffd", "?")
+            yield part.encode("utf-8") if part.strip() else b"."
+
+
+def pieces(sizes, most=PIECE_MOST, shared=SHARED):
+    """Ranges of lines of at most most bytes; two neighbours share up to shared bytes, so a key of up to shared bytes is whole in one of them."""
+    first, size = 0, 0
+    for place, length in enumerate(sizes):
+        if size and size + length > most:
+            yield first, place
+            first, size = place, 0
+            while first > 0 and size + sizes[first - 1] <= shared:
+                first -= 1
+                size += sizes[first]
+        size += length
+    yield first, len(sizes)
+
+
+def rows_for(line):
+    """The forms of one line, each cut before every BEGIN, with a closing line there: an open BEGIN further up cannot swallow this one."""
+    for form in forms(line.text):
+        before, *begins = KEY_BEGINS.split(form)
+        if before.strip():
+            yield before, line
+        for begin in begins:
+            yield CLOSING, None
+            yield begin, line
+
+
+def laid_out(batches):
+    """The lines for gitleaks, and for each the line it came from. Every run in a batch is at most PIECE_MOST bytes and ends with WALL,
+    so gitleaks cuts only at the empty lines between runs and no rule reaches from one run into the next."""
+    sent, places = [CANARY, b""], [None, None]
+    for rows in batches:
+        sent += [part for part, _ in rows] + WALL
+        places += [line for _, line in rows] + [None] * len(WALL)
+    return sent + [CANARY], places + [None]
+
+
+def finds_of(done, places):
+    """The finds of a complete report, old ones too. A private key that reaches a closing line or a wall (None) has no END and is no find."""
+    try:
+        rows = [(row["RuleID"], int(row["StartLine"]), int(row["EndLine"])) for row in json.loads(done.stdout)]
+    except (ValueError, KeyError, TypeError):
+        raise Stop("gitleaks gave no report") from None
+    last = len(places)
+    whole = all((CANARY_RULE, line, line) in rows for line in (1, last))
+    if done.returncode != FOUND or not whole or not all(1 <= start <= end <= last for _, start, end in rows):
+        raise Stop("gitleaks did not read the whole text")
+    reached = [(rule, places[start - 1:end]) for rule, start, end in sorted(rows, key=lambda row: (row[1], -row[2], row[0]))]
+    whole = [(rule, lines) for rule, lines in reached if rule != KEY_RULE or None not in lines]
+    return [Find(rule, tuple(dict.fromkeys(line for line in lines if line))) for rule, lines in whole]
+
+
+def run_gitleaks(program, sent, places):
+    """The text is a regular file in memory: gitleaks cuts behind what its first read returns, and from a pipe that may be only a few bytes."""
+    with open(os.memfd_create("landscan"), "w+b") as text:
+        text.write(b"\n".join(sent) + b"\n")
+        text.seek(0)
+        try:
+            done = subprocess.run([program, "stdin", "--config", str(RULES), *OPTIONS], stdin=text, stdout=subprocess.PIPE,
+                                  stderr=subprocess.DEVNULL, cwd="/", env={"PATH": "/usr/bin:/bin"}, check=False)
+        except OSError:
+            raise Stop("gitleaks does not start") from None
+    return finds_of(done, places)
+
+
+def look_at(program, batches):
+    return run_gitleaks(program, *laid_out(batches))
+
+
+def scan_rows(program, rows):
+    """A run over PIECE_MOST bytes is sent alone in overlapping windows below gitleaks' ~90 KB split, with no blank line inside a window."""
+    sizes, finds = [len(part) + 1 for part, _ in rows], []
+    for first, end in pieces(sizes, WINDOW_MOST, WINDOW_SHARED):
+        finds += look_at(program, [rows[first:end]])
+    return finds
+
+
+# ---- own words and known places
+
+def text_of(content, most, what):
+    try:
+        text = content.decode("utf-8")
+    except UnicodeDecodeError:
+        raise Stop(what + " is no text") from None
+    lines = text.split("\n")
+    if lines[-1] == "":
+        lines.pop()
+    if len(lines) > most:
+        raise Stop("%s has over %d lines" % (what, most))
+    return text
+
+
+def own_words(path, repository):
+    """The number of its line for each own word."""
+    top, real = os.path.realpath(repository), os.path.realpath(path)
+    if os.path.commonpath([top, real]) == top:
+        raise Stop("the file of own words lies in the repository")
+    try:
+        content = pathlib.Path(real).read_bytes()
+    except OSError:
+        raise Stop("the file of own words cannot be read") from None
+    rows = enumerate(text_of(content, WORDS_MOST, "the file of own words").split("\n"), 1)
+    words = {row.strip().casefold(): number for number, row in rows if row.strip()}
+    if not words or not all(WORD_LEAST <= len(word) <= WORD_MOST for word in words):
+        raise Stop("the file of own words needs words of %d to %d signs, one on each line" % (WORD_LEAST, WORD_MOST))
+    return words
+
+
+def own_finds(words, run):
+    """The new lines with an own word, and every path with one: an old path is no find, but it may not be printed."""
+    pattern = re.compile("|".join(map(re.escape, words)))
+    for line in run:
+        wanted = line.added or line.kind == "name"
+        match = pattern.search(line.text.replace(b"\0", b"").decode("utf-8", "replace").casefold()) if wanted else None
+        if match:
+            yield Find("own-word-%d" % words[match.group()], (line,))
+
+
+def known_places(repository, old):
+    """Path and digest of each known place, read from OLD: a change cannot bring its own."""
+    entry = ask(repository, "ls-tree", "-z", "--full-tree", old, "--", KNOWN)
+    if not entry:
+        return set()
+    if entry.split(b" ")[0] not in (b"100644", b"100755"):
+        raise Stop("the file of known places is no file")
+    name = entry.split(b"\t")[0].split(b" ")[2].decode("ascii")
+    text = text_of(read_objects(repository, [name])[name], KNOWN_MOST, "the file of known places")
+    rows = [row.split("\t") for row in text.split("\n") if row]
+    if not all(len(row) == 3 and row[0] and re.fullmatch("[0-9a-f]{64}", row[1]) and row[2].strip() for row in rows):
+        raise Stop("the file of known places has a wrong line")
+    return {(row[0], row[1]) for row in rows}
+
+
+# ---- what is said
+
+def shown(path):
+    """The path in plain signs: no line end and no order for a terminal gets out."""
+    return path.decode("utf-8", "surrogateescape").encode("unicode_escape").decode("ascii")
+
+
+def digest_of(find):
+    """The digest of a place: rule, path and all lines of the find. None when it is not in one file of one commit, or when it is an own word."""
+    if len({(line.kind, line.commit, line.path) for line in find.lines}) != 1 or find.lines[0].kind != "file" or find.rule.startswith("own-word-"):
+        return None
+    return hashlib.sha256(b"\0".join([find.rule.encode(), find.lines[0].path, *(line.text for line in find.lines)])).hexdigest()
+
+
+def hidden_paths(finds):
+    """Says whether a path may not be printed: something was found in it, or PART_LEAST bytes of it stand together in a line with a find."""
+    names = {line.path for find in finds for line in find.lines if line.kind == "name"}
+    text = b"\n".join(dict.fromkeys(line.text.replace(b"\0", b"") for find in finds for line in find.lines))
+
+    @functools.cache
+    def hidden(path):
+        return path in names or any(path[place:place + PART_LEAST] in text for place in range(len(path) - PART_LEAST + 1))
+    return hidden
+
+
+def rows_of(finds, known):
+    """The rows to print, each place once, and how many distinct finds are known. A find without a new line hides paths, but is not printed.
+    Two places may give the same row, so the true place is a part of the key and never of the row."""
+    rows, known_seen, hidden = {}, set(), hidden_paths(finds)
+    for find in finds:
+        if not any(line.added for line in find.lines):
+            continue
+        line, digest = next(line for line in find.lines if line.added), digest_of(find)
+        if digest and (shown(line.path), digest) in known:
+            known_seen.add((find.rule, line.kind, line.commit, line.path, line.number, digest))
+            continue
+        path = "-" if not line.path else "(withheld)" if hidden(line.path) else shown(line.path)
+        place = line.text if line.kind == "branch" else line.path
+        rows[(find.rule, line.kind, line.commit, path, str(line.number or "-"), digest or "-", place)] = None
+    return [row[:-1] for row in rows], len(known_seen)
+
+
+def look(program, words, runs):
+    finds, batch, size, whole, ran = [], [], 0, 0, False
+    for run in runs:
+        amount = sum(len(line.text) + 1 for line in run)
+        whole += amount
+        if whole > TEXT_MOST:
+            raise Stop("the change has over %d MiB to look at" % (TEXT_MOST >> 20))
+        finds += own_finds(words, run) if words else ()
+        rows = [row for line in run for row in rows_for(line)]
+        row_size = sum(len(part) + 1 for part, _ in rows)
+        if row_size > PIECE_MOST:
+            finds += scan_rows(program, rows)
+            ran = True
+            continue
+        if batch and size + row_size > BATCH_MOST:
+            finds += look_at(program, batch)
+            batch, size, ran = [], 0, True
+        batch.append(rows)
+        size += row_size
+    return finds + (look_at(program, batch) if batch or not ran else [])
+
+
+def scan(arguments):
+    if len(arguments) not in (3, 4):
+        raise Stop("usage: landscan REPO OLD NEW [WORDS]")
+    repository = os.path.abspath(arguments[0])
+    program = pinned_program()
+    words = own_words(arguments[3], repository) if len(arguments) == 4 else {}
+    old, new = (commit_of(repository, name) for name in arguments[1:3])
+    commits, known = commits_between(repository, old, new), known_places(repository, old)
+    changed = changes(repository, commits)
+    rows, left = rows_of(look(program, words, runs_of(repository, commits, changed)), known)
+    for row in rows[:SHOWN_MOST]:
+        print("\t".join(("landscan: found", *row)))
+    count = sum(len(entries) for entries in changed.values())
+    print("landscan: %d commits, %d changed files, %d found, %d known" % (len(commits), count, len(rows), left))
+    return 1 if rows else 0
+
+
+def main(arguments):
+    signal.signal(signal.SIGALRM, late)
+    signal.alarm(SECONDS)
+    try:
+        return scan(arguments)
+    except Stop as stop:
+        reason = str(stop)
+    except Exception as fault:
+        reason = "it broke (%s)" % type(fault).__name__
+    print("landscan: could not look: " + reason, file=sys.stderr)
+    return 2
+
+
+if __name__ == "__main__":
+    sys.exit(main(sys.argv[1:]))

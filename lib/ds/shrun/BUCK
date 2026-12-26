@@ -54,4 +54,6 @@ c_test(name = "shrun_limit_test", srcs = ["tests/shrun_limit_test.c"], deps = ["
 
 c_test(name = "shrun_show_test", srcs = ["tests/shrun_show_test.c"], deps = [":shrun_kit"])
 
+c_test(name = "shrun_empty_test", srcs = ["tests/shrun_empty_test.c"], deps = [":shrun_kit"])
+
 c_fuzz(name = "shrun_fuzz", srcs = ["tests/shrun_fuzz.c"], deps = [":shrun_kit"])

@@ -74,7 +74,7 @@ static void t_one_persons_reading_does_not_count_for_another(ctest_t *test) {
 
 static void t_an_article_shows_its_lines_and_how_to_confirm_it(ctest_t *test) {
     static const char *const seen[] = {"1. Clear glasses", "6. Lock cellar door", "Close every till and check the cellar before leaving.",
-                                       "Required for everyone", "tell Claude: I have read know-how article 101, version 2."};
+                                       "Required for everyone", "tell Claude: I have read \\\"Closing the bar\\\", version 2."};
     for (uint32_t index = 0; index < DAY_KIT_WIDTHS; index++) {
         face_day_kit *kit = know_kit("article", "101", KNOW_STAGE_STAFF);
         kit->ask.wide = face_day_kit_widths[index];
@@ -88,6 +88,19 @@ static void t_links_lead_only_to_what_the_person_may_read(ctest_t *test) {
     CHECK(test, know_shows("article", "102", KNOW_STAGE_STAFF) && face_day_kit_says("\"open\":\"/knowhow/101\""));
     CHECK(test, !face_day_kit_says("/knowhow/103") && !face_day_kit_says("/knowhow/104") && !face_day_kit_says("MARKED_OWNERS"));
     CHECK(test, know_shows("article", "102", KNOW_STAGE_OWNER) && face_day_kit_says("\"open\":\"/knowhow/103\"") && !face_day_kit_says("/knowhow/104"));
+}
+
+static void t_see_also_stands_once_and_only_above_links(ctest_t *test) {
+    CHECK(test, know_shows("article", "102", KNOW_STAGE_OWNER));
+    CHECK_EQ_U64(test, face_day_kit_count("\"See also\""), 1);
+    CHECK_EQ_U64(test, face_day_kit_count("\"open\":\"/knowhow/"), 2);
+    CHECK(test, know_shows("article", "101", KNOW_STAGE_STAFF) && !face_day_kit_says("See also"));
+}
+
+static void t_the_list_of_what_must_be_read_does_not_say_it_again(ctest_t *test) {
+    CHECK(test, know_shows("must_read", "", KNOW_STAGE_STAFF) && face_day_kit_says("Required for"));
+    CHECK(test, !face_day_kit_says("Must read"));
+    CHECK(test, know_shows("articles", "", KNOW_STAGE_STAFF) && face_day_kit_says("Must read"));
 }
 
 static void t_a_hidden_article_looks_like_one_that_does_not_exist(ctest_t *test) {
@@ -211,6 +224,8 @@ CTEST_SUITE("face_know_blocks",
             {"what_must_be_read_leaves_the_list_once_it_is_confirmed", t_what_must_be_read_leaves_the_list_once_it_is_confirmed},
             {"one_persons_reading_does_not_count_for_another", t_one_persons_reading_does_not_count_for_another},
             {"an_article_shows_its_lines_and_how_to_confirm_it", t_an_article_shows_its_lines_and_how_to_confirm_it},
+            {"see_also_stands_once_and_only_above_links", t_see_also_stands_once_and_only_above_links},
+            {"the_list_of_what_must_be_read_does_not_say_it_again", t_the_list_of_what_must_be_read_does_not_say_it_again},
             {"links_lead_only_to_what_the_person_may_read", t_links_lead_only_to_what_the_person_may_read},
             {"a_hidden_article_looks_like_one_that_does_not_exist", t_a_hidden_article_looks_like_one_that_does_not_exist},
             {"an_archived_article_says_so_and_asks_nothing", t_an_archived_article_says_so_and_asks_nothing},

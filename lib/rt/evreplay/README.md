@@ -2,7 +2,7 @@
 
 `evreplay_run` opens a raw event file read-only, builds a plan of its own from the application it is given (strict
 mode), and re-runs every step stored in the file with today's code, comparing each produced record with the stored
-one byte for byte. It never writes the file, the poison mark or anything else: it opens with `read_only`, so a
+one byte for byte (all but the version in its head, below). It never writes the file, the poison mark or anything else: it opens with `read_only`, so a
 torn tail is reported and not cut, and a poison mark does not stop it. It allocates nothing, uses no recursion and
 keeps all its working memory in the caller's `memory`. `evreplay.h` is section 3.11 of
 `plan/wave5/runtime.md` plus the two lines of T520b (`unrouted_step` and its padding); the contract is section 10.2 and
@@ -22,7 +22,7 @@ A replay that ends `EVREPLAY_SAME` proves that:
 - the systems and catalogs of every OPEN record match the build (section 8.5), and every routed record was
   delivered in the order, with the kind and with the bytes the routes of the OPEN in force require;
 - every step outside the imported range, re-run by today's code on the state folded from all earlier records,
-  produces exactly the stored records, CRCs included, and no step crosses a group or is left unfinished;
+  produces exactly the stored records, CRCs included, but for the version in their heads, and no step crosses a group or is left unfinished;
 - therefore the states replay ends with equal the fold of the file, which is what a host recovers.
 
 A step that read blobs is re-run with the blob function of `evreplay_config`, under the host's rule of two blob
@@ -37,6 +37,7 @@ It does not prove:
   payload or stamp was changed and resealed still replays the same when its outputs do not depend on the change;
 - anything about the fields of an OPEN record that only the host uses to place cursors or outlet sets beyond what
   `evlink_apply` checks (positions are checked not to skip a routed record, not to be exact);
+- which version wrote a record: the number in its head (`ev_head_version`) is taken as stored, not judged;
 - that the torn tail held nothing of value, or that records not yet delivered (`pending`) will ever be;
 - anything about the steps of removed routes beyond layout, `seq` and links: they are folded, not re-run, and
   `report.unrouted` counts their records;
@@ -62,7 +63,8 @@ All are zero when `evreplay_run` starts, whatever the handle held before.
    records and the group commits, and visits each record of a committed group after its COMMIT.
 3. For each EVENT or RECEIVED record (with `fold_only`, except a newer build's, below): its system must be in the build (`SYSTEMS`); its kind must have an entry
    there and pass `evcat_layout`, and its `seq` must be the system's next number (`SEQUENCE`).
-4. Inside a step: compare the record with the next produced record, bytes 4 onward first and the CRC last
+4. Inside a step: give the produced record the version of the stored one and seal it again (only when that number is not
+   0), then compare the two, bytes 4 onward first and the CRC last
    (`DIFFERENT` with the first differing byte); a record of another group is `DIFFERENT` at byte 0. Then apply it to
    `evlink`. When every produced record has been matched the step ends; after a refused step, the system's states
    are cleared and refolded from byte 64 to the end of that step.

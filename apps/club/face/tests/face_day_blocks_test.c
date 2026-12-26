@@ -116,7 +116,7 @@ static void t_the_blocks_of_the_bar_show_these_columns_and_no_other(ctest_t *tes
     CHECK_EQ_STR(test, test_shown("products", 1), "open name price words ");
     CHECK_EQ_STR(test, test_shown("product", 0), "name price words ");
     CHECK_EQ_STR(test, test_shown("product", 1), "words open amount name ");
-    CHECK_EQ_STR(test, test_shown("till_changes", 0), "open name kind asked sync_words why ");
+    CHECK_EQ_STR(test, test_shown("till_changes", 0), "open name words words ");
 }
 
 static core_str_t test_text(invented_words words, uint32_t number, uint32_t most) {

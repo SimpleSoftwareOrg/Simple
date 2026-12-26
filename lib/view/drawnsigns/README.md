@@ -11,6 +11,10 @@ ranges and verified Unicode table, or not shown. Pure, static memory, no allocat
 |---|---|---|
 | `aedb2173ca53` | `U+2190..U+2BFF`, `U+1F000..U+1FAFF` | 100 |
 
+A new bundle needs its own row: read its ranges from `js/signs.js` of that bundle, never copy the row above. The test
+`clubd_club_page/the_signs_of_the_renderer_in_use_are_known` takes the mark from `club.html` and turns red when the club serves a bundle
+that has no row here.
+
 ## Generated emoji and composition tables
 
 `emoji_table.py` (Python 3 standard library) reads `emoji-test.txt` (not in the repository, give its path) and writes `src/drawnsigns_table.h`

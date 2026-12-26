@@ -4,6 +4,7 @@
 
 #include "ctest/ctest.h"
 #include "lib/rt/evplan/evplan.h"
+#include "lib/rt/evplan/src/evplan_internal.h"
 #include "lib/rt/evplan/tests/box.h"
 #include "lib/rt/evplan/tests/expect.h"
 #include "lib/rt/evplan/tests/fixtures/fixtures.h"
@@ -23,7 +24,7 @@ static const uint16_t NONE = EVPLAN_NONE;
 
 static const expect_row DEMO_ROWS[] = {
     {DEMO_KIOSK, EV_KIND_STEP_REFUSED, EVPLAN_OUTLET, 0, 0, 0, {0, 0, 0, 0}},
-    {DEMO_KIOSK, EV_KIND_STARTED, EVPLAN_INPUT, 1, 0, 0, {1, 0, NONE, NONE}},
+    {DEMO_KIOSK, EV_KIND_STARTED, EVPLAN_INPUT | EVPLAN_HOST_ONLY, 1, 0, 0, {1, 0, NONE, NONE}},
     {DEMO_KIOSK, DESK_ASK, EVPLAN_INPUT, 1, 1, 0, {0, 0, NONE, NONE}},
     {DEMO_KIOSK, DESK_WAITING, EVPLAN_EMITTED, 0, 1, 0, {0, 1, 0, NONE}},
     {DEMO_KIOSK, DESK_ANSWER, EVPLAN_OUTLET | EVPLAN_EMITTED, 0, 1, 0, {0, 2, 0, NONE}},
@@ -32,12 +33,16 @@ static const expect_row DEMO_ROWS[] = {
     {DEMO_KIOSK, FOREIGN_COUNTS_ADDED, EVPLAN_ROUTED_IN, 1, 0, 0, {0, 1, NONE, NONE}},
     {DEMO_KIOSK, FOREIGN_COUNTS_REFUSED, EVPLAN_ROUTED_IN, 1, 0, 0, {0, 2, NONE, NONE}},
     {DEMO_TALLY, EV_KIND_STEP_REFUSED, EVPLAN_OUTLET, 0, 0, 0, {0, 0, 0, 0}},
-    {DEMO_TALLY, EV_KIND_STARTED, EVPLAN_INPUT, 1, 0, 0, {1, 0, NONE, NONE}},
+    {DEMO_TALLY, EV_KIND_STARTED, EVPLAN_INPUT | EVPLAN_HOST_ONLY, 1, 0, 0, {1, 0, NONE, NONE}},
     {DEMO_TALLY, COUNTS_ADD, EVPLAN_ROUTED_IN, 1, 0, 0, {0, 0, NONE, NONE}},
     {DEMO_TALLY, COUNTS_ADDED, EVPLAN_EMITTED, 0, 1, 1, {0, 0, 0, NONE}},
     {DEMO_TALLY, COUNTS_REFUSED, EVPLAN_EMITTED, 0, 0, 1, {NONE, NONE, NONE, 2}},
     {DEMO_TALLY, COUNTS_ROLL_PRESENT, EVPLAN_EMITTED, 0, 0, 1, {NONE, NONE, NONE, 3}},
 };
+
+static const uint64_t DEMO_BOUNDS[] = {80, 152, 328, 56, 72, 96, 104, 144, 136, 80, 152, 240, 72, 64, 96};
+
+_Static_assert(sizeof DEMO_BOUNDS / sizeof DEMO_BOUNDS[0] == sizeof DEMO_ROWS / sizeof DEMO_ROWS[0], "a bound per row");
 
 static void check_ref(ctest_t *test, const evplan_ref *ref, const evplan_ref *expected) {
     CHECK(test, ref != NULL);
@@ -77,6 +82,30 @@ static void t_kind_rows_hold_order_flags_and_references(ctest_t *test) {
     }
     CHECK_EQ_U64(test, next, 15);
     CHECK(test, evplan_ref_at(box_plan(), 15) == NULL);
+}
+
+static void t_the_plan_of_the_demo_app_is_the_same_but_for_the_mark(ctest_t *test) {
+    CHECK_EQ_I64(test, box_build(&evplan_demo_application, EVWIRE_STRICT), EVPLAN_OK);
+    for (size_t index = 0; index < sizeof DEMO_ROWS / sizeof DEMO_ROWS[0]; index++) {
+        const evplan_kind *row = evplan_kind_of(box_plan(), DEMO_ROWS[index].system, DEMO_ROWS[index].kind);
+        bool started = DEMO_ROWS[index].kind == EV_KIND_STARTED;
+        CHECK(test, row != NULL);
+        if (row == NULL) continue;
+        CHECK_EQ_U64(test, row->flags & EVPLAN_HOST_ONLY, started ? EVPLAN_HOST_ONLY : 0);
+        CHECK_EQ_U64(test, row->flags | EVPLAN_HOST_ONLY, DEMO_ROWS[index].flags | EVPLAN_HOST_ONLY);
+        CHECK_EQ_U64(test, row->bound, DEMO_BOUNDS[index]);
+        CHECK_EQ_U64(test, row->pending, 0);
+    }
+}
+
+static void t_a_host_only_kind_without_an_entry_breaks_the_plan(ctest_t *test) {
+    const uint16_t kinds[] = {EV_KIND_STARTED, EV_KIND_STARTED + 1};
+    evplan_work work = {.plan = &box_open()->plan, .placing = false, .broken = false};
+    CHECK_EQ_I64(test, box_build(&evplan_demo_application, EVWIRE_STRICT), EVPLAN_OK);
+    evplan_mark_host_only(&work, DEMO_KIOSK, kinds, 1);
+    CHECK(test, !work.broken);
+    evplan_mark_host_only(&work, DEMO_KIOSK, kinds, 2);
+    CHECK(test, work.broken);
 }
 
 static void t_kind_of_refuses_kinds_without_an_entry(ctest_t *test) {
@@ -178,6 +207,9 @@ static void t_views_read_system_scope_selectors(ctest_t *test) {
 
 CTEST_SUITE("evplan_tables",
             {"kind_rows_hold_order_flags_and_references", t_kind_rows_hold_order_flags_and_references},
+            {"the_plan_of_the_demo_app_is_the_same_but_for_the_mark",
+             t_the_plan_of_the_demo_app_is_the_same_but_for_the_mark},
+            {"a_host_only_kind_without_an_entry_breaks_the_plan", t_a_host_only_kind_without_an_entry_breaks_the_plan},
             {"kind_of_refuses_kinds_without_an_entry", t_kind_of_refuses_kinds_without_an_entry},
             {"emitted_marks_primary_kinds_after_relocation", t_emitted_marks_primary_kinds_after_relocation},
             {"slots_relocate_per_instance", t_slots_relocate_per_instance},

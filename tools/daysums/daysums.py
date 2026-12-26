@@ -36,7 +36,7 @@ NAME = re.compile(r"[!-~]{1,32}")
 DAY = re.compile(r"[0-9]{4}-[0-9]{2}-[0-9]{2}")
 FILE = re.compile(r"hw1m-([0-9]{8})T[0-9]{9}\.csv")
 TEXT = re.compile(r"[ -~]{0,64}")
-WEEKLY = re.compile(r"seven_day(?:[_:].*)?|.+-weekly")
+WEEKLY = re.compile(r"seven_day(?:[_:][ -~]*)?|[ -~]+-weekly")
 LIMIT_NUMBERS = ((3, 2**63), (4, 2**32), (5, 2**63))
 REFUSED = {("usage-report", 2): "the prices or owners.tsv", ("usage-report", 3): "answers.tsv",
            ("usage-gaps", 2): "owners.tsv or limits.tsv", ("usage-gaps", 3): "answers.tsv"}
@@ -80,7 +80,7 @@ def read_settings(path):
     if not is_numbered(data["machine"], ["folder"]) or not is_numbered(data["account"], ["window"]):
         raise Stop(SETTINGS, "each machine needs number, name and folder, each account number, name and window, and no number or name twice")
     if not all(WEEKLY.fullmatch(row["window"]) for row in data["account"]):
-        raise Stop(SETTINGS, "the window of an account is a weekly one")
+        raise Stop(SETTINGS, "the window of an account is a weekly one, in printable ASCII without a tab")
     if data["account"] and not (data["state"] and data["programs"]):
         raise Stop(SETTINGS, "accounts need state and programs")
     return Settings(zone, data["machine"], data["account"], *(os.path.expanduser(data[word]) for word in ("state", "programs", "goals")), data["send"])

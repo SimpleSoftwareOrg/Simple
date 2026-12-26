@@ -5,7 +5,8 @@ links, the host, replay and the test bench run on: per system and kind, the hand
 their fixed order and the kind's flags; per module instance, its view (reads, relocated slots, system number,
 scope base); the selector states; and the static bound of every step. It is the only door to a host, a replay
 or a bench, so it runs the wiring checks (`evreach_check`, which runs `evwire_check` first), its own four rules
-and findings 23 to 25 of `plan/wave5/runtime.md` section 7.1. `evplan.h` is a byte-for-byte copy of section 3.7.
+and findings 23 to 25 of `plan/wave5/runtime.md` section 7.1. `evplan.h` is a copy of section 3.7
+plus the mark `EVPLAN_HOST_ONLY`.
 
 The module is pure: no writable data, no I/O, no allocation, no recursion. Every table is a typed array the
 caller declares and passes in `evplan_args.tables`; selector states are the typed objects the system declarations
@@ -24,7 +25,8 @@ and its `evdecl.h` cap, every index is checked before use, every sum is 64-bit a
   `{instance number, fold row, selector number, EVPLAN_NONE}`, the selector numbered across the system (instance
   order, then selector order), as `evplan_state` and `evplan_selector_named` number it; a target `{EVPLAN_NONE,
   EVPLAN_NONE, EVPLAN_NONE, route index}`. A target of a kind is a route out of the system of that kind.
-- Flags: `EVPLAN_INPUT` for a declared input and `rt.started`; `EVPLAN_ROUTED_IN` for the `into_kind` of a route
+- Flags: `EVPLAN_INPUT` for a declared input and every host-only kind; `EVPLAN_HOST_ONLY` beside it for a kind of the
+  list below; `EVPLAN_ROUTED_IN` for the `into_kind` of a route
   into the system; `EVPLAN_OUTLET` for a declared outlet and `rt.step_refused`; `EVPLAN_EMITTED` for the primary
   kind of an emit row of an instance of the system after relocation (a further bind of an emit slot is not marked).
 - An instance: `module`, `state`, `initial`, `system` (index), `subsystem` (index, `EVPLAN_NONE` at system scope),
@@ -35,6 +37,20 @@ and its `evdecl.h` cap, every index is checked before use, every sum is 64-bit a
   pointing at `reads` and `slots`, with `system = index + 1`, `base = scope × 4096`, tail, blob and host cleared.
 - `evplan_system`: the kind layout above, `first_instance`, `instance_count`, `selector_count`, `step_bytes` and
   `largest_input` = the largest `8 + round8(fixed + tail max)` over the declared inputs (0 without inputs).
+
+## Kinds that only the host writes
+
+The host writes some records of its own at each start. `HOST_ONLY_KINDS` in `src/evplan_tables.c` lists their kinds;
+today it has one row, `rt.started`. Every row gets `EVPLAN_INPUT` and `EVPLAN_HOST_ONLY`: the kind starts a step, and
+`evinbox_push` refuses it from a driver. `evhost` still asks for `rt.started` by name in its push and its wait list.
+
+A new row needs three things:
+
+- an entry in the runtime catalog (`ev_rt_catalog` in `lib/rt/evdecl`); without it no plan builds (`EVPLAN_MEMORY`),
+- a row in `HOST_ONLY_KINDS`,
+- a record that together with a refusal fits into the smallest step: at most 96 bytes with its head, the size of a
+  routed refusal. In strict mode no step is below 96 + 80 bytes (finding 24), so a larger record would refuse
+  systems that pass today. What the handlers of the kind emit comes on top and is counted by the same finding.
 
 ## Memory that `evplan_need` accounts for
 
@@ -90,7 +106,7 @@ holds `C(k)`; a pass solves every row whose successors are all solved. When a pa
 still pending, there is a cycle; the reported kind is found by walking from the first pending row to a pending
 successor as many times as the system has rows, which ends on the cycle.
 
-Start kinds and their bounds (`evplan_step_bound`): a declared input or `rt.started` (`routed` false) `C(k)`; a
+Start kinds and their bounds (`evplan_step_bound`): a declared input or a host-only kind (`routed` false) `C(k)`; a
 kind with `EVPLAN_ROUTED_IN` (`routed` true) `C(k) + 16`, or `C(k) + 24` when its entry has no payload (`C(k)` starts at 48: the format 2 running form is `max(64 + round8(len), 72)`, a whole 72-byte reference); a routed `rt.step_refused` (`routed` true) 96 in a
 system where no module handles kind 0, and `max(96, C(0) + 16)` in one where a module does (T516c, ruling AE5):
 a module may handle the refusal routed back to it, and its handlers' cascade runs in that step, so the budget must
@@ -141,10 +157,10 @@ kind rows per system, W = 64 handler rows + 8 × 64 fold rows per instance, 65 k
 
 ## Tests
 
-`tests/fixtures` copies the fixture applications of `lib/rt/evreach` (`demo`, `fleet`, `ledger`) and adds `wide`
+`tests/fixtures_*.c` copy the fixture applications of `lib/rt/evreach` (`demo`, `fleet`, `ledger`) and add `wide`
 (a slot bound to two kinds of two subsystems, an open emit slot bound twice, initial content), `chain` (nine kinds
 each emitting 64 of the next with 65,496-byte tails, the saturating bound) and catalogs with a recorded-only
 foreign entry; `evplan_bound_test.c` adds a bank catalog with a 1,000-byte recorded-only record for a handler of kind 0. `tests/kit.c` deep-copies an application so a test changes one detail; `tests/box.c` builds into
 tables sized by `evplan_need` with guard elements on both sides. `evplan_build_fuzz` mutates rows, emits, routes,
 inputs, sizes, states and binds of four fixtures and checks, in both modes, the guards, that a wiring refusal is
-returned unchanged, that a result is repeatable, and on success the reference counts and every reference.
+returned unchanged, that a result is repeatable, that only `rt.started` is host only, and on success the reference counts and every reference.

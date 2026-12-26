@@ -107,10 +107,22 @@ static void t_a_refused_and_a_removed_routes_step_in_one_file_as_before(ctest_t 
     CHECK(test, evreplay_kit_states_match(&model));
 }
 
+static void t_a_removed_routes_step_with_versions_as_before(ctest_t *test) {
+    static const uint16_t versions[] = {1, 2, 3};
+    CHECK(test, noted_group());
+    CHECK(test, replay_kit_put_versions(versions, 3));
+    CHECK_EQ_I64(test, replay_with(&replay_app_unmarked), EVREPLAY_SAME);
+    CHECK_EQ_U64(test, report.steps, EXPECT_FILE_STEPS);
+    CHECK_EQ_U64(test, report.unrouted, marks_received() + 2u);
+    CHECK(test, kit_model_fold(&model));
+    CHECK(test, evreplay_kit_states_match(&model));
+}
+
 CTEST_SUITE("evreplay_unrouted",
             {"a_refused_step_then_a_removed_route_record_in_one_group",
              t_a_refused_step_then_a_removed_route_record_in_one_group},
             {"a_removed_route_record_then_a_refused_step_in_one_group",
              t_a_removed_route_record_then_a_refused_step_in_one_group},
             {"a_refused_and_a_removed_routes_step_in_one_file_as_before",
-             t_a_refused_and_a_removed_routes_step_in_one_file_as_before})
+             t_a_refused_and_a_removed_routes_step_in_one_file_as_before},
+            {"a_removed_routes_step_with_versions_as_before", t_a_removed_routes_step_with_versions_as_before})

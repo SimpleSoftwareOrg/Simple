@@ -134,19 +134,21 @@ overlap, so its note is never missing without a word. Only `calendar.upcoming` g
 
 ## The reads of the bar (`bar.c`, `face_collect_bar.h`)
 
-`face_collect_day` hands these five on to `face_collect_bar`. They read the states `pos.menu` and `recipes.book`.
+`face_collect_day` hands these six on to `face_collect_bar`. They read the states `pos.menu` and `recipes.book`.
 
 | Read | Arguments of a page | Means |
 |---|---|---|
-| `pos.list_categories` | `group` | that one group; left out: all groups by name, 40 at most, and it goes on after a row |
+| `pos.list_categories` | `group` | that one group; left out: all groups by name, those with nothing on sale after the others, 40 at most, and it goes on after a row |
 | `pos.list_products` | `category`, required | what is on sale in one group, 40 at most, and it goes on after a row |
 | `pos.product` | `product`, required | one product, with a note when it is not on sale, gone, or a change waits. A page only, no action |
-| `pos.check_changes` | none | what waits for the till or was refused; read for an owner only, and `false` for anybody else |
+| `pos.check_changes` | none | what waits for the till or was refused, in sentences; read for an owner only, and `false` for anybody else |
+| `pos.waiting_groups` | none | the groups that wait for the till or were refused: what was asked, and the till's reason; for an owner only. A page only, no action |
 | `recipes.get` | `product`, required | the recipe of the same product |
 
 A thing is written as in Claude: the number of the till, or `new-` and the number of the menu while the till has not given one. The menu finds its
 own entry by it. **The recipe is always looked up by the number the till gave to that entry, never by the entry's own number**: the two count apart,
-and one drink's number is another one's entry. `face_bar_join_test` holds this for crossed numbers, for a product without a number and for one
+and one drink's number is another one's entry. An address with `new-` keeps leading to its product after the till gave a number; the links on the page
+then use the number. `face_bar_join_test` holds this for crossed numbers, for a product without a number and for one
 whose recipe was written before it got one.
 
 An unknown thing is an empty answer, and the block says so in words. The price is the one the till has, never the one that waits. A product the till

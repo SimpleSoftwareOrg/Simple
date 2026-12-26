@@ -153,6 +153,7 @@ static uint64_t model_routed(const evplan_kind *row) {
 static void check_bound_row(const evplan *plan, uint16_t system, uint16_t kind) {
     const evplan_kind *row = evplan_kind_of(plan, system, kind);
     if (row == NULL || row->entry == NULL) return;
+    require(((row->flags & EVPLAN_HOST_ONLY) != 0) == (kind == EV_KIND_STARTED));
     if (row->handler_count == 0) require(row->bound == model_record(row->entry));
     require(evplan_step_bound(plan, system, kind, false) == ((row->flags & EVPLAN_INPUT) != 0 ? row->bound : 0));
     if (kind == EV_KIND_STEP_REFUSED) return;

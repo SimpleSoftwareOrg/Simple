@@ -39,3 +39,4 @@ block bar 26 must_read
 block bar 27 article
 source bar 27 knowhow.get
 page bar 25 article
+source bar 28 pos.waiting_groups

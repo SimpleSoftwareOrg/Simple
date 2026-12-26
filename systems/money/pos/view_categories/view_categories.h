@@ -16,7 +16,10 @@ enum {
     VIEW_CATEGORIES_SHAPE_TEXT = 3,
     VIEW_CATEGORIES_SHAPE_CATEGORY = 4,
     VIEW_CATEGORIES_SHAPE_PAGE = 5,
-    VIEW_CATEGORIES_SHAPE_PAGE_NOTE = 6
+    VIEW_CATEGORIES_SHAPE_PAGE_NOTE = 6,
+    VIEW_CATEGORIES_SHAPE_WAITING = 7,
+    VIEW_CATEGORIES_SHAPE_WAITING_ASKED = 8,
+    VIEW_CATEGORIES_SHAPE_WAITING_NOTE = 9
 };
 
 enum {
@@ -59,14 +62,19 @@ typedef struct view_categories_read {
     uint32_t before;
     uint32_t group;
     uint8_t rows;
-    uint8_t reserved[7];
+    bool owner;
+    uint8_t reserved[6];
 } view_categories_read;
 
 bool view_categories_list_collect(const view_categories_read *read, unsigned char *place, uint32_t capacity, uint32_t *bytes);
 bool view_categories_list_before(const view_categories_read *read, core_str_t after, uint32_t *before);
 
+bool view_categories_waiting_collect(const view_categories_read *read, unsigned char *place, uint32_t capacity, uint32_t *bytes);
+bool view_categories_waiting_before(const view_categories_read *read, core_str_t after, uint32_t *before);
+
 extern const ev_module view_categories_module;
 extern const rows_table view_categories_list_table;
 extern const rows_table view_categories_page_table;
+extern const rows_table view_categories_waiting_table;
 
 #endif

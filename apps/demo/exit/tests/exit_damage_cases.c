@@ -207,7 +207,7 @@ static void resealed_head_values(exit_case_list *list, const exit_record *record
 }
 
 static void resealed_head_framing(exit_case_list *list, const exit_record *record) {
-    add(list, sealed(record, RAWFILE_EVENT_HEAD_AT + HEAD_RESERVED_AT, FLIP), refused(EVHOST_CORRUPT, EVREPLAY_CORRUPT, 0));
+    add(list, sealed(record, RAWFILE_EVENT_HEAD_AT + HEAD_RESERVED_AT, FLIP), opens(EVREPLAY_SAME, 0));
     add(list, sealed(record, RAWFILE_EVENT_HEAD_AT, LENGTH_FLIP), refused(EVHOST_CORRUPT, EVREPLAY_CORRUPT, 0));
     add(list, sealed(record, 11u, FLIP), refused(EVHOST_CORRUPT, EVREPLAY_CORRUPT, 0));
     add(list, sealed(record, 12u, FLIP), refused(EVHOST_CORRUPT, EVREPLAY_CORRUPT, 0));
