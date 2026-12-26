@@ -7,7 +7,7 @@
 #include "lib/base/core/buf.h"
 #include "lib/drv/pageserve/src/pageserve_internal.h"
 
-enum { TARGET_FUZZ_ROOM = 1024, TARGET_FUZZ_QUERY = 8192, TARGET_FUZZ_FRONTS = 6 };
+enum { TARGET_FUZZ_ROOM = 1024, TARGET_FUZZ_QUERY = 8192, TARGET_FUZZ_FRONTS = 7 };
 
 static void pageserve_target_require(bool holds) {
     if (!holds) abort();
@@ -35,6 +35,7 @@ static size_t pageserve_target_write(const pageserve_target *target, char *room,
     core_buf_put_str(&text, core_str_from_cstr("&line="));
     core_buf_put_u64(&text, target->line);
     core_buf_put_str(&text, core_str_from_cstr(target->ground ? "&ground=1" : "&ground=0"));
+    core_buf_put_str(&text, core_str_from_cstr(target->emoji ? "&emoji=1" : "&emoji=0"));
     for (uint32_t index = 0; index < target->trouble_count; index++) {
         core_buf_put_str(&text, core_str_from_cstr(index == 0 ? "&trouble=" : ","));
         core_buf_put_u64(&text, target->troubles[index]);
@@ -55,7 +56,7 @@ static void pageserve_target_limits(const pageserve_target *target) {
 static webhead_bytes pageserve_target_query(const uint8_t *data, size_t size) {
     static const char *const fronts[TARGET_FUZZ_FRONTS] = {
         "", "at=/&wide=412&line=38&", "wide=412&line=38&at=/", "at=/&wide=412&line=38&from=/", "at=/&wide=412&line=38&trouble=",
-        "at=/&wide=412&line=38&holds=p3.9f2c0d1e2a3b4c5d."};
+        "at=/&wide=412&line=38&holds=p3.9f2c0d1e2a3b4c5d.", "at=/&wide=412&line=38&emoji="};
     static char query[TARGET_FUZZ_QUERY];
     const char *front = fronts[size == 0 ? 0 : data[0] % TARGET_FUZZ_FRONTS];
     size_t start = strlen(front);
