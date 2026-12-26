@@ -169,6 +169,8 @@ simple//lib/ds/wholeask:wholeask_fuzz	7.1
 simple//lib/ds/writeright:writeright_fuzz	0.6
 simple//lib/edge/access:access_request_fuzz	74.2
 simple//lib/edge/access:access_store_fuzz	47.9
+simple//lib/edge/dooradd:dooradd_fuzz	64.0
+simple//lib/edge/doorsign:doorsign_fuzz	153.0
 simple//lib/edge/passkeycheck:passkeycheck_fuzz	169.1
 simple//lib/edge/runmeter:runmeter_fuzz	1.1
 simple//lib/edge/sessioncheck:sessioncheck_cookie_fuzz	1.4
@@ -292,6 +294,7 @@ simple//lib/mod/explore/catalog:explore_read_fuzz	1.0
 simple//lib/mod/explore/explorebook:explorebook_fuzz	1.0
 simple//lib/mod/explore/exploreplan:exploreplan_fuzz	70.0
 simple//lib/mod/http:http_fuzz	1.1
+simple//lib/mod/keyring:keyring_fuzz	52.0
 simple//lib/mod/landing/catalog:landing_checks_fuzz	0.4
 simple//lib/mod/looks:looks_fuzz	513.0
 simple//lib/mod/mcpserve/reply:reply_fuzz	4.0
@@ -312,6 +315,8 @@ simple//lib/mod/switches:switches_fuzz	22.1
 simple//lib/mod/worktree/catalog:worktree_read_fuzz	0.5
 simple//lib/rt/evcat:evcat_layout_fuzz	0.5
 simple//lib/rt/evcat:evcat_lock_fuzz	1.5
+simple//lib/rt/evfollow:evfollow_fuzz	180.0
+simple//lib/rt/evgraft:evgraft_fuzz	1.0
 simple//lib/rt/evhost:evhost_fuzz	27.6
 simple//lib/rt/evinbox:evinbox_fuzz	2.9
 simple//lib/rt/evlink:evlink_forward_fuzz	53.9
@@ -324,6 +329,7 @@ simple//lib/rt/evsaved:evsaved_fuzz	3.6
 simple//lib/rt/evstep:evstep_digest_fuzz	0.9
 simple//lib/rt/evstep:evstep_input_fuzz	60.5
 simple//lib/rt/evstep:evstep_lift_fuzz	24.0
+simple//lib/rt/evtake:evtake_fuzz	1.0
 simple//lib/rt/evtest:evtest_fuzz	2.9
 simple//lib/rt/evtest:evtest_kit_fuzz	8.0
 simple//lib/rt/evtest:evtest_need_fuzz	6.5
@@ -337,6 +343,7 @@ simple//lib/sim/appjudge:appjudge_fuzz	278.6
 simple//lib/sim/apprules:apprules_fuzz	0.9
 simple//lib/sim/checksim:checksim_fuzz	693.3
 simple//lib/sim/hostsim:hostsim_asked_fuzz	134.0
+simple//lib/sim/itemsim:itemsim_fuzz	1.0
 simple//lib/sim/landplain:landplain_fuzz	6.5
 simple//lib/sim/landsim:landsim_fuzz	325.5
 simple//lib/sim/landworld:landscore_fuzz	4.5
@@ -549,6 +556,7 @@ simple//systems/money/shared/money_invoices:money_invoices_fuzz	14.4
 simple//systems/money/shared/money_ledger_shared:ledger_fuzz	5.3
 simple//systems/money/shared/money_sales_shared:money_sales_shared_fuzz	262.1
 simple//systems/money/shared/money_venue:money_venue_fuzz	6.9
+simple//systems/notices/foryou/from_accounts:from_accounts_fuzz	1.0
 simple//systems/notices/foryou/from_machines:from_machines_fuzz	40.0
 simple//systems/notices/foryou/from_releases:from_releases_fuzz	5.0
 simple//systems/notices/foryou/from_work:from_work_fuzz	6.0
