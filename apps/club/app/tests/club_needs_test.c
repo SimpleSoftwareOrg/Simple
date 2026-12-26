@@ -63,7 +63,7 @@ static bool argument_of_pages(const may_argument_row *row) {
 }
 
 static void t_an_argument_with_a_need_of_its_own_is_one_the_tool_takes(ctest_t *test) {
-    CHECK_EQ_U64(test, front_needs.argument_count, 18);
+    CHECK_EQ_U64(test, front_needs.argument_count, 22);
     for (size_t index = 0; index < front_needs.argument_count; index++) {
         char key[KEY_BYTES];
         const may_argument_row *row = &front_needs.arguments[index];
