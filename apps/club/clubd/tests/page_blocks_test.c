@@ -37,7 +37,7 @@ static void blocks_check(ctest_t *test, const blocks_case *one) {
 
 static const blocks_case BLOCKS_CASES[] = {
     {"/look?at=/&wide=412&line=38", "page02",
-     {"Friday 15 January", "Masks and Mirrors", "Velvet Saturday", BLOCKS_AT_BAR, "Signed in as Bar Example", "https://staff.example.org", "Practice run"},
+     {"Friday 15 January", "Masks and Mirrors", "Velvet Saturday", BLOCKS_AT_BAR, "https://staff.example.org", "Practice run"},
      {"keys.example.org", BLOCKS_AT_DOOR, "zz-note-of-bar"}},
     {"/look?at=/nights&wide=412&line=38", "page02", {"Velvet Saturday", "Red Thread", "Tonight"}, {"keys.example.org", BLOCKS_AT_DOOR}},
     {"/look?at=/night/2027-01-16&wide=412&line=38", "page02", {"Saturday 16 January", "Velvet Saturday"}, {"Paper Lanterns", BLOCKS_AT_DOOR, "Door Example"}},

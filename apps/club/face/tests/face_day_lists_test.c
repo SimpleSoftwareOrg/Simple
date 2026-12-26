@@ -155,7 +155,8 @@ static void t_the_coming_nights_stand_with_name_and_day(ctest_t *test) {
         kit->ask.wide = face_day_kit_widths[index];
         kit->later = "1";
         CHECK(test, face_day_kit_run(kit) && face_day_kit_sound(kit));
-        CHECK(test, face_day_kit_says("Tomorrow, 20:00") && face_day_kit_says("Fri 22 Jan, 22:00"));
+        CHECK(test, face_day_kit_says("\"day_short\":\"Sat 16\"") && face_day_kit_says("\"end_words\":\"20:00\""));
+        CHECK(test, face_day_kit_says("\"day_short\":\"Fri 22\"") && face_day_kit_says("\"end_words\":\"22:00\""));
         CHECK_EQ_U64(test, face_day_kit_count("Velvet Hour") + face_day_kit_count("Glass Harbour"), 2);
         CHECK_EQ_U64(test, face_day_kit_count("\"to\":\"/night/2027-01-22\""), 1);
         CHECK_EQ_U64(test, face_day_kit_count("Lantern Night"), 0);
@@ -182,7 +183,7 @@ static void t_a_page_without_tonight_has_tonight_as_its_first_night(ctest_t *tes
         const char *first = strstr(face_day_kit_lines(), "\"title\":\"Lantern Night\"");
         const char *next = strstr(face_day_kit_lines(), "\"title\":\"Velvet Hour\"");
         CHECK(test, first != NULL && next != NULL && first < next);
-        CHECK(test, face_day_kit_says("Tonight, 22:00"));
+        CHECK(test, face_day_kit_says("\"day_short\":\"Tonight\"") && face_day_kit_says("\"end_words\":\"22:00\""));
     }
 }
 
@@ -211,11 +212,11 @@ static void t_of_22_events_five_stand_and_the_next_are_one_press_away(ctest_t *t
     kit->later = "1";
     face_day_stage_nights(TEST_COMING - (STAGE_EVENTS - STAGE_TOMORROW));
     CHECK(test, face_day_kit_run(kit) && face_day_kit_sound(kit));
-    CHECK_EQ_U64(test, face_day_kit_count("\"day_words\":"), 5);
+    CHECK_EQ_U64(test, face_day_kit_count("\"day_short\":"), 5);
     CHECK(test, face_day_kit_says("\"17 more events.\"") && face_day_kit_says("_next"));
     kit->rows = "40";
     CHECK(test, face_day_kit_run(kit) && face_day_kit_sound(kit));
-    CHECK_EQ_U64(test, face_day_kit_count("\"day_words\":"), TEST_COMING);
+    CHECK_EQ_U64(test, face_day_kit_count("\"day_short\":"), TEST_COMING);
     CHECK(test, !face_day_kit_says("more event"));
 }
 
@@ -224,7 +225,7 @@ static void t_sold_out_stands_only_when_true(ctest_t *test) {
     CHECK(test, face_day_kit_run(kit) && !face_day_kit_says("Sold out"));
     face_day_stage_sell_out(STAGE_TOMORROW);
     CHECK(test, face_day_kit_run(kit));
-    CHECK_EQ_U64(test, face_day_kit_count("\"state_words\":\"Sold out\""), 1);
+    CHECK_EQ_U64(test, face_day_kit_count("\"end_words\":\"Sold out\""), 1);
 }
 
 static void t_no_coming_event_and_a_calendar_that_cannot_be_read_differ(ctest_t *test) {
