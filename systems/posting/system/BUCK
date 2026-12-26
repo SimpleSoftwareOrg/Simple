@@ -2221,3 +2221,14 @@ c_test(
         "//systems/posting/editorial/goes_out:goes_out",
     ],
 )
+
+c_test(
+    name = "posting_keys_goes_out_test",
+    srcs = ["tests/posting_keys_goes_out_test.c"],
+    deps = [":e2e_helpers"] + _TEST_DEPS + [
+        "//lib/mod/outcall/catalog:catalog",
+        "//systems/posting/channels/chan_keys:chan_keys",
+        "//systems/posting/editorial/goes_out:goes_out",
+        "//systems/posting/shared/posting_keys:posting_keys",
+    ],
+)

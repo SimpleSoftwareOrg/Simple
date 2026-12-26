@@ -13,6 +13,7 @@ c_library(
         "//systems/posting/editorial/editorial_rules:rules",
         "//systems/posting/editorial/missed_words:missed_words",
         "//systems/posting/shared/posting_halt:posting_halt",
+        "//systems/posting/shared/posting_keys:posting_keys",
         "//systems/posting/shared/posting_missed:posting_missed",
         "//systems/posting/shared/posting_renew:posting_renew",
         "//systems/posting/shared/posting_stops:posting_stops",
@@ -111,5 +112,11 @@ c_test(
 c_test(
     name = "posting_alerts_staff_test",
     srcs = ["tests/posting_alerts_staff_test.c"],
+    deps = [":posting_alerts"],
+)
+
+c_test(
+    name = "posting_alerts_keys_test",
+    srcs = ["tests/posting_alerts_keys_test.c"],
     deps = [":posting_alerts"],
 )
