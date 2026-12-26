@@ -7,6 +7,7 @@ const AWAY_MS = 20000;
 const BACK_MS = 2000;
 const DRAWN_MS = 500;
 const MANY_MS = 10000;
+const EMOJI_AGAIN_MS = 60000;
 const TRIES_MS = [2000, 5000, 10000, 30000];
 const CHANCE_MS = 5000;
 const NARROW = 599;
@@ -118,13 +119,24 @@ function colours() {
 }
 
 let emoji = null;
+let emojiTries = 0;
+let emojiAt = 0;
 
 const uiBase = () => document.querySelector("meta[name=\"jui\"]").content;
 
 async function probeEmoji() {
+  const now = performance.now();
+  if (!shown || emoji !== null || emojiTries >= 3 || (emojiTries > 0 && now - emojiAt < EMOJI_AGAIN_MS)) return;
+  emojiTries++;
+  emojiAt = now;
   try {
     const answer = await request(`${uiBase()}js/signs.js`, new AbortController(), true);
-    if (emoji === null && answer.ok && answer.text.length > 0) emoji = colours();
+    if (emoji !== null || !answer.ok || answer.text.length === 0) return;
+    const judge = () => {
+      if (emoji === null) emoji = colours();
+    };
+    if (typeof requestIdleCallback === "function") requestIdleCallback(judge);
+    else setTimeout(judge, 200);
   } catch {
     return;
   }
@@ -280,6 +292,7 @@ async function look(next) {
   answered(asked);
   try {
     await take(answer.text);
+    probeEmoji();
   } catch {
     refused(200);
   }

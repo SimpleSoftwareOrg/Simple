@@ -175,6 +175,7 @@ static core_str_t club_body(core_str_t script, const char *head) {
 static void t_the_script_asks_about_emoji(ctest_t *test) {
     core_str_t script = club_js();
     CHECK_EQ_U64(test, club_count(script, "&emoji=1"), 1);
+    CHECK_EQ_U64(test, club_count(script, "${emoji ? \"&emoji=1\" : \"\"}"), 1);
     CHECK(test, club_next(script, "&ground=", 0) < club_next(script, "&emoji=1", 0));
     CHECK(test, club_next(script, "&emoji=1", 0) < club_next(script, "&trouble=", 0));
     CHECK_EQ_U64(test, club_count(script, "const emoji ="), 0);
@@ -185,28 +186,62 @@ static void t_the_script_asks_about_emoji(ctest_t *test) {
     CHECK_EQ_U64(test, club_count(script, "queryLocalFonts"), 0);
 }
 
-static const char *const club_colour_lines[] = {
-    "new OffscreenCanvas(32, 24).getContext(\"2d\", { willReadFrequently: true });",
-    "pen.font = \"16px emoji, sans-serif\";",
-    "pen.clearRect(0, 0, 32, 24);",
-    "pen.getImageData(0, 0, 32, 24).data;",
-    "if (data[index + 3] >= 128 && spread >= 64) count++;",
-    "const one = pen.measureText(\"\\u{1F600}\").width;",
-    "return wide > 0 && wide <= one * 1.25;",
-    "const signs = [\"\\u{1FAE0}\", \"\\u{1F1E7}\\u{1F1EC}\", \"\\u{1FAF1}\\u{1F3FB}\\u200D\\u{1FAF2}\\u{1F3FC}\"];",
-    "return tinted(\"A\") === 0 && signs.every((sign) => tinted(sign) >= 12 && single(sign));"};
+static const char club_colours_text[] =
+    "function colours() {\n"
+    "  try {\n"
+    "    const pen = new OffscreenCanvas(32, 24).getContext(\"2d\", { willReadFrequently: true });\n"
+    "    pen.font = \"16px emoji, sans-serif\";\n"
+    "    pen.fillStyle = \"#000\";\n"
+    "    pen.textBaseline = \"top\";\n"
+    "    const tinted = (sign) => {\n"
+    "      pen.clearRect(0, 0, 32, 24);\n"
+    "      pen.fillText(sign, 0, 2);\n"
+    "      const data = pen.getImageData(0, 0, 32, 24).data;\n"
+    "      let count = 0;\n"
+    "      for (let index = 0; index < data.length; index += 4) {\n"
+    "        const spread = Math.max(data[index], data[index + 1], data[index + 2])"
+    " - Math.min(data[index], data[index + 1], data[index + 2]);\n"
+    "        if (data[index + 3] >= 128 && spread >= 64) count++;\n"
+    "      }\n"
+    "      return count;\n"
+    "    };\n"
+    "    const one = pen.measureText(\"\\u{1F600}\").width;\n"
+    "    const single = (sign) => {\n"
+    "      const wide = pen.measureText(sign).width;\n"
+    "      return wide > 0 && wide <= one * 1.25;\n"
+    "    };\n"
+    "    const signs = [\"\\u{1FAE0}\", \"\\u{1F1E7}\\u{1F1EC}\","
+    " \"\\u{1FAF1}\\u{1F3FB}\\u200D\\u{1FAF2}\\u{1F3FC}\"];\n"
+    "    return tinted(\"A\") === 0 && signs.every((sign) => tinted(sign) >= 12 && single(sign));\n"
+    "  } catch {\n"
+    "    return false;\n"
+    "  }\n"
+    "}";
 
 static void t_the_emoji_check_judges_three_signs_and_their_width(ctest_t *test) {
     core_str_t body = club_body(club_js(), "function colours()");
-    CHECK(test, body.len > 0);
-    for (size_t index = 0; index < sizeof club_colour_lines / sizeof club_colour_lines[0]; index++) {
-        CHECK_EQ_U64(test, club_count(body, club_colour_lines[index]), 1);
-    }
+    CHECK_EQ_MEM(test, body.ptr, body.len, club_colours_text, sizeof club_colours_text - 1);
 }
 
-static const char *const club_probe_lines[] = {
-    "const answer = await request(`${uiBase()}js/signs.js`, new AbortController(), true);",
-    "if (emoji === null && answer.ok && answer.text.length > 0) emoji = colours();"};
+static const char club_probe_text[] =
+    "async function probeEmoji() {\n"
+    "  const now = performance.now();\n"
+    "  if (!shown || emoji !== null || emojiTries >= 3"
+    " || (emojiTries > 0 && now - emojiAt < EMOJI_AGAIN_MS)) return;\n"
+    "  emojiTries++;\n"
+    "  emojiAt = now;\n"
+    "  try {\n"
+    "    const answer = await request(`${uiBase()}js/signs.js`, new AbortController(), true);\n"
+    "    if (emoji !== null || !answer.ok || answer.text.length === 0) return;\n"
+    "    const judge = () => {\n"
+    "      if (emoji === null) emoji = colours();\n"
+    "    };\n"
+    "    if (typeof requestIdleCallback === \"function\") requestIdleCallback(judge);\n"
+    "    else setTimeout(judge, 200);\n"
+    "  } catch {\n"
+    "    return;\n"
+    "  }\n"
+    "}";
 
 static const char *const club_signs_checks[] = {
     "const type = answer.headers.get(\"content-type\") ?? \"\";",
@@ -217,16 +252,44 @@ static void t_the_emoji_claim_waits_for_the_first_picture_and_signs_file(ctest_t
     core_str_t script = club_js();
     core_str_t probe = club_body(script, "async function probeEmoji()");
     core_str_t request_body = club_body(script, "async function request(");
-    core_str_t pictured = club_body(script, "function pictured()");
-    CHECK(test, probe.len > 0 && request_body.len > 0 && pictured.len > 0);
-    CHECK_EQ_U64(test, club_count(script, "probeEmoji();"), 1);
-    CHECK(test, club_next(pictured, "shown = true;", 0) < club_next(pictured, "probeEmoji();", 0));
-    CHECK(test, club_next(pictured, "probeEmoji();", 0) < pictured.len);
-    for (size_t index = 0; index < sizeof club_probe_lines / sizeof club_probe_lines[0]; index++) {
-        CHECK_EQ_U64(test, club_count(probe, club_probe_lines[index]), 1);
-    }
+    CHECK(test, request_body.len > 0);
+    CHECK_EQ_MEM(test, probe.ptr, probe.len, club_probe_text, sizeof club_probe_text - 1);
     for (size_t index = 0; index < sizeof club_signs_checks / sizeof club_signs_checks[0]; index++) {
         CHECK_EQ_U64(test, club_count(request_body, club_signs_checks[index]), 1);
+    }
+}
+
+static void t_a_good_look_retries_the_emoji_probe(ctest_t *test) {
+    core_str_t script = club_js();
+    core_str_t look = club_body(script, "async function look(next)");
+    core_str_t pictured = club_body(script, "function pictured()");
+    size_t taken = club_next(look, "  try {\n    await take(answer.text);\n    probeEmoji();\n", 0);
+    CHECK(test, look.len > 0 && pictured.len > 0);
+    CHECK_EQ_U64(test, club_count(script, "const EMOJI_AGAIN_MS = 60000;"), 1);
+    CHECK_EQ_U64(test, club_count(script, "let emojiTries = 0;"), 1);
+    CHECK_EQ_U64(test, club_count(script, "let emojiAt = 0;"), 1);
+    CHECK_EQ_U64(test, club_count(script, "probeEmoji();"), 2);
+    CHECK(test, club_next(pictured, "shown = true;", 0) < club_next(pictured, "probeEmoji();", 0));
+    CHECK(test, club_next(pictured, "probeEmoji();", 0) < pictured.len);
+    CHECK(test, taken < look.len);
+}
+
+static const char *const club_emoji_sets[] = {
+    "let emoji = null;",
+    "if (emoji === null) emoji = colours();",
+    "emoji = false;"};
+
+static const char *const club_emoji_other[] = {"emoji ?\?=", "emoji ||=", "emoji &&=", "emoji++"};
+
+static void t_emoji_is_set_only_in_its_three_places(ctest_t *test) {
+    core_str_t script = club_js();
+    CHECK_EQ_U64(test, club_count(script, "emoji = "), 3);
+    for (size_t index = 0; index < sizeof club_emoji_sets / sizeof club_emoji_sets[0]; index++) {
+        CHECK_EQ_U64(test, club_count(script, club_emoji_sets[index]), 1);
+    }
+    CHECK_EQ_U64(test, club_count(script, "emoji="), club_count(script, "&emoji=1"));
+    for (size_t index = 0; index < sizeof club_emoji_other / sizeof club_emoji_other[0]; index++) {
+        CHECK_EQ_U64(test, club_count(script, club_emoji_other[index]), 0);
     }
 }
 
@@ -253,4 +316,6 @@ CTEST_SUITE("clubd_club_page", {"the_files_of_the_club_page_stay_small", t_the_f
             {"the_script_asks_about_emoji", t_the_script_asks_about_emoji},
             {"the_emoji_check_judges_three_signs_and_their_width", t_the_emoji_check_judges_three_signs_and_their_width},
             {"the_emoji_claim_waits_for_the_first_picture_and_signs_file", t_the_emoji_claim_waits_for_the_first_picture_and_signs_file},
+            {"a_good_look_retries_the_emoji_probe", t_a_good_look_retries_the_emoji_probe},
+            {"emoji_is_set_only_in_its_three_places", t_emoji_is_set_only_in_its_three_places},
             {"a_refused_emoji_claim_is_dropped_and_retried_once", t_a_refused_emoji_claim_is_dropped_and_retried_once})
