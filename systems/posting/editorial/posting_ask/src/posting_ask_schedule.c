@@ -11,10 +11,7 @@ static posting_view_buf words_of(const posting_ask_run *run) {
 
 static bool posting_ask_schedule_stands(const posting_ask_run *run, const posts_entry *entry, int64_t due_utc,
                                         posting_view_buf *note) {
-    const goes_out_facts goes = {.content = run->facts.content,
-                                 .held = {.alerts = run->facts.alerts,
-                                          .channels = run->facts.pubs == NULL ? NULL : run->facts.pubs->channels,
-                                          .now_utc = run->now_us / 1000000}};
+    const goes_out_facts goes = {.content = run->facts.content, .held = posting_ask_held_facts(run)};
     const goes_out_plan plan = {.post_id = entry->post_id, .due_utc = due_utc, .channel = entry->channel};
     return stands_now_put_schedule(note, &goes, &plan) != STANDS_NOW_NO_ROOM && !note->overflow;
 }
@@ -29,9 +26,7 @@ static void emit_schedule_ok(const posting_ask_run *run, const posts_entry *entr
                                     .outcome = POSTING_OUTCOME_OK, .audit_outcome = POSTING_AUDIT_ALLOWED,
                                     .tail = note.data};
     memcpy(wanted.post_id, entry->post_id, EDITORIAL_ID_BYTES);
-    if (!posting_ask_schedule_stands(run, entry, due_utc, &note) || !posting_values_narrow_u16(note.used, &spec.tail_bytes)) {
-        spec.tail_bytes = 0u;
-    }
+    if (!posting_ask_schedule_stands(run, entry, due_utc, &note) || !posting_values_narrow_u16(note.used, &spec.tail_bytes)) spec.tail_bytes = 0u;
     if (!posting_ask_emit_schedule_wanted(run->out, &wanted)) return;
     posting_ask_emit_reply(run, &spec);
 }
