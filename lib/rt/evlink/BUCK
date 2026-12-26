@@ -38,11 +38,13 @@ c_library(
         "tests/link_apps.c",
         "tests/link_group.c",
         "tests/link_kit.c",
+        "tests/link_rows.c",
         "tests/link_wide.c",
     ],
     headers = [
         "tests/link_apps.h",
         "tests/link_kit.h",
+        "tests/link_rows.h",
     ],
     deps = [],
     exported_deps = [

@@ -10,6 +10,11 @@ field	origin_system	u16	24	1	plain
 field	reserved	u8	26	6	reserved
 kind	1	1	shop	rt	rt.started	external	8	none	0	0	lib/rt/evdecl
 field	starts	u64	0	1	plain
+kind	1	2	shop	rt	rt.version	external	40	none	0	0	lib/rt/evdecl
+field	digest	u8	0	32	plain
+field	index	u16	32	1	plain
+field	form	u16	34	1	plain
+field	reserved	u8	36	4	reserved
 kind	1	4096	shop	shop.till	till.wide	internal	32	none	0	0	systems/shop/till/catalog
 field	huge	u64	0	1	plain
 field	deep	i64	8	1	plain
@@ -51,5 +56,10 @@ field	origin_system	u16	24	1	plain
 field	reserved	u8	26	6	reserved
 kind	2	1	door	rt	rt.started	external	8	none	0	0	lib/rt/evdecl
 field	starts	u64	0	1	plain
+kind	2	2	door	rt	rt.version	external	40	none	0	0	lib/rt/evdecl
+field	digest	u8	0	32	plain
+field	index	u16	32	1	plain
+field	form	u16	34	1	plain
+field	reserved	u8	36	4	reserved
 kind	2	4096	door	door.hinge	hinge.opened	external	8	none	0	0	systems/door/hinge/catalog
 field	times	u64	0	1	plain
