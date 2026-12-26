@@ -34,8 +34,8 @@ static const uint8_t viewer_event[EDITORIAL_ID_BYTES] = {6};
 static const uint8_t viewer_number[EDITORIAL_ID_BYTES] = {7};
 static const uint8_t viewer_sending = 9;
 
-static bool viewer_is_refused(const void *context, const uint8_t id[EDITORIAL_ID_BYTES]) {
-    return id[0] == viewer_number[0] || id[0] == *(const uint8_t *)context;
+static bool viewer_is_refused(const void *context, const uint8_t number[EDITORIAL_ID_BYTES]) {
+    return number[0] == viewer_number[0] || number[0] == *(const uint8_t *)context;
 }
 
 static const posting_sheets_viewer viewer_person = {.access = &viewer_access, .person = VIEWER_PERSON,

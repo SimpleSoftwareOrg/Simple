@@ -97,11 +97,11 @@ static bool posts_from_service(const publications_record *rec) {
     return rec->state == EDITORIAL_PUB_FAILED_STATE && (rec->http_status != 0u || rec->actor == EDITORIAL_PUB_ACTOR_WORKER);
 }
 
-static bool posts_is_refused(const void *context, const uint8_t id[EDITORIAL_ID_BYTES]) {
+static bool posts_is_refused(const void *context, const uint8_t number[EDITORIAL_ID_BYTES]) {
     const publications_book *pubs = context;
     for (uint32_t slot = 0u; slot < pubs->count && slot < PUBLICATIONS_CAP; slot++) {
         const publications_record *rec = &pubs->records[slot];
-        if (memcmp(rec->pub_id, id, EDITORIAL_ID_BYTES) != 0 && memcmp(rec->post_id, id, EDITORIAL_ID_BYTES) != 0) continue;
+        if (memcmp(rec->pub_id, number, EDITORIAL_ID_BYTES) != 0 && memcmp(rec->post_id, number, EDITORIAL_ID_BYTES) != 0) continue;
         if (posts_from_service(rec) && publications_text(pubs, rec).len > 0u) return true;
     }
     return false;
