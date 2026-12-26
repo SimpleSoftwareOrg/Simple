@@ -12,6 +12,9 @@ names-demo > demo.names
 python3 -I -B tools/lake/names/typed.py demo.names LAKE --full > views.sql
 ```
 
+`names-factory` does the same for the application `factory`, without a table of folders: every line names `apps/factory/app`. So a new catalog
+there needs no change here.
+
 Load `views.sql` into DuckDB and ask, for example:
 `SELECT head_time_us, request, amount FROM kiosk.desk__desk_ask ORDER BY head_seq`.
 
