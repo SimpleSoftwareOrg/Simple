@@ -16,7 +16,7 @@ Front (T650d); the placeholder of `apps/club/app/club_placeholders.c` (BN1) is T
 | instances | 51 in the subsystems (10, 7, 8, 8, 18) and 5 shared; the order of 4.5: domain modules, ask, views, then `declare.rows` and `call.unwrap_2` (`call_2_module`, ruling AP2) |
 | helper libraries | `bank_lines`, `books_labels`, `invoices_lines` (BU1) are libraries of the modules, not instances |
 | binds | `payreq` (5: the `money.sales_*` facts), `watch` (5: the `bank.payreq_*` and ledger facts), `monthcheck` (7: the ledger and sales facts) and `monthchange` (11: the ledger, invoice and sales facts); the other slots of `call.unwrap_2` and of `payreq`, `watch`, `monthcheck`, `monthchange` resolve through `money_foreign` |
-| initial | five `declare.rows`: `table.tools` = `money_rows` (`MONEY_TOOLS` 11), `pos_rows` (10), `bank_rows` (6), `invoices_rows` (11), `books_rows` (21), `progress.own` {2, 1} to {2, 5} (AT1) |
+| initial | five `declare.rows`: `table.tools` = `money_rows` (`MONEY_TOOLS` 12), `pos_rows` (10), `bank_rows` (6), `invoices_rows` (11), `books_rows` (21), `progress.own` {2, 1} to {2, 5} (AT1) |
 | inputs (5) | `clock.tick` of `money`, `pos`, `bank`, `invoices`, `books`; the inbox takes all five each second (`inbox_inputs` 5, ruling CI1, as CG1 for Venue; with 4, `invoices` and `books` ticked every 2 s with `missed` 1) |
 | outlets | none (`rt.step_refused` is not listed) |
 | budgets | `inbox_inputs` 5, `inbox_bytes` 4,096, `step_bytes` 4,194,304 (below) |

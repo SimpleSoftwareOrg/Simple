@@ -172,11 +172,14 @@ static void t_the_module_reads_three_selectors_and_emits_one_kind(ctest_t *test)
     CHECK_EQ_STR(test, view_money_module.reads[0].selector, "money.sales_shared");
     CHECK_EQ_STR(test, view_money_module.reads[1].selector, "money.venue");
     CHECK_EQ_STR(test, view_money_module.reads[2].selector, "money.forecast");
-    CHECK_EQ_U64(test, view_money_module.handler_count, 1u);
+    CHECK_EQ_U64(test, view_money_module.handler_count, 2u);
     CHECK_EQ_U64(test, view_money_module.handlers[0].kind, MONEY_ANSWERED_MONEY);
     CHECK_EQ_U64(test, view_money_module.handlers[0].emit_count, 1u);
     CHECK_EQ_U64(test, view_money_module.handlers[0].emits[0].kind, MONEY_CALL_REPLY);
     CHECK_EQ_U64(test, view_money_module.handlers[0].emits[0].most, 1u);
+    CHECK_EQ_U64(test, view_money_module.handlers[1].kind, MONEY_ANSWERED_INCOME);
+    CHECK_EQ_U64(test, view_money_module.handlers[1].emit_count, 1u);
+    CHECK_EQ_U64(test, view_money_module.handlers[1].emits[0].kind, MONEY_CALL_REPLY);
     CHECK_EQ_U64(test, view_money_module.state_bytes, 0u);
     CHECK_EQ_U64(test, view_money_module.scratch_bytes, 0u);
 }

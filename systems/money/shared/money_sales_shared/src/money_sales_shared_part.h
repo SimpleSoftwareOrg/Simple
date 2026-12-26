@@ -22,6 +22,7 @@ uint32_t money_sales_shared_lane_of(uint8_t lane_register);
 void money_sales_shared_normalise(money_sales_receipt *receipt);
 bool money_sales_shared_receipt_valid(const money_sales_receipt *receipt);
 bool money_sales_shared_totals_valid(const money_sales_night_totals *totals);
+bool money_sales_shared_visitors_valid(const money_sales_night_visitors *visitors);
 
 money_sales_shared_kept money_sales_shared_kept_of(const money_sales_receipt *receipt);
 void money_sales_shared_count(uint32_t *counter);
