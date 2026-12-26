@@ -121,7 +121,7 @@ static void head_data(blockpage_work *work, const char *name, const char *patter
 
 void blockpage_head_words(blockpage_work *work) {
     const blockpage_page *page = &work->build->page;
-    head_data(work, "title", "## ~", page->title);
+    head_data(work, "title", "# ~", page->title);
     head_data(work, "who", "Signed in as ~", page->person);
     if (page->as_of.len == 0) return;
     head_data(work, "as_of", "As of ~", page->as_of);

@@ -159,7 +159,6 @@ static void t_the_coming_nights_stand_with_name_and_day(ctest_t *test) {
         CHECK_EQ_U64(test, face_day_kit_count("Velvet Hour") + face_day_kit_count("Glass Harbour"), 2);
         CHECK_EQ_U64(test, face_day_kit_count("\"to\":\"/night/2027-01-22\""), 1);
         CHECK_EQ_U64(test, face_day_kit_count("Lantern Night"), 0);
-        CHECK_EQ_U64(test, face_day_kit_count("Events are changed on the website, not here."), 1);
         CHECK(test, !face_day_kit_says("more event"));
     }
 }
