@@ -13,10 +13,14 @@
 #include "systems/posting/editorial/drafting_book/drafting_book.h"
 #include "systems/posting/editorial/live_words/live_words.h"
 #include "systems/posting/editorial/need_words/need_words.h"
+#include "systems/posting/editorial/posting_groups/posting_groups.h"
 #include "systems/posting/editorial/posting_lines/posting_lines.h"
+#include "systems/posting/editorial/posting_order/posting_order.h"
 #include "systems/posting/editorial/posting_when/posting_when.h"
 #include "systems/posting/editorial/posts_book/posts_book.h"
 #include "systems/posting/shared/posting_content/posting_content.h"
+
+enum { POSTING_ANSWER_LINES_STOPS = 2 };
 
 typedef struct posting_answer_lines_pub_row {
     const uint8_t *pub_id;
@@ -97,7 +101,12 @@ void posting_answer_lines_put_double_left(posting_view_buf *buf, const live_word
 void posting_answer_lines_put_desk_note(posting_view_buf *buf, core_str_t note);
 void posting_answer_lines_put_looks_count(posting_view_buf *buf, uint32_t total);
 
+extern const posting_group_wait posting_answer_lines_stops[POSTING_ANSWER_LINES_STOPS];
+
+void posting_answer_lines_scan_stops(const posting_alerts_state *alerts, uint8_t kind, posting_group *group);
 int64_t posting_answer_lines_where_rank(const posts_entry *entry);
+bool posting_answer_lines_next_of_event(const posts_state *posts, const uint8_t event_id[EDITORIAL_ID_BYTES],
+                                        const posting_order_key *cursor, posting_order_key *best);
 void posting_answer_lines_where_head(posting_view_buf *buf, const posts_entry *entry);
 void posting_answer_lines_where_stop(posting_view_buf *buf, uint8_t reason, uint16_t site_id);
 void posting_answer_lines_where_gone(posting_view_buf *buf, bool is_typed, int64_t gone_utc);

@@ -84,6 +84,8 @@ planned. `week_batch_state` is 16,400 bytes
 - `src/week_batch_eval.c` — release decision, scheduling, release event, wake arming.
 - `src/week_batch_plan.c` — the due second of one post: deadline, cadence, next free time, daily limit.
 - `src/week_batch_outlook.c` — the same plan as an answer for a person.
+- `week_batch_leaves.h`, `src/week_batch_leaves.c` — when a draft would leave if it were approved now, as the words of `posting_when`: with
+  its week, or by the rhythm of `schedule`.
 - `src/week_batch_book.c` — the weeks of a channel that are planned now, in order, and the posts of each. A week that has left takes only new
   approvals: a handler call plans all of them, in the order of their approvals, and schedules only its own post.
 - `src/week_batch_turns.c` — the times of several posts approved in one call.

@@ -250,7 +250,48 @@ static void posting_answer_lines_test_labels_and_need(ctest_t *test) {
     CHECK(test, posting_view_buf_part_of(&buf, POSTING_PART_DO).len > 0u);
 }
 
+static void t_answer_lines_count_the_stops_of_one_kind(ctest_t *test) {
+    static posting_alerts_state alerts;
+    posting_group group = {.count = 9u};
+    posting_answer_lines_scan_stops(&alerts, POSTING_ALERT_CHANNEL_HALTED, &group);
+    CHECK_EQ_U64(test, group.count, 0u);
+    alerts.records[1] = (posting_alert_record){.active = 1u, .kind = POSTING_ALERT_CHANNEL_HALTED, .channel = 4u, .reason = 2u, .first_us = 50000000};
+    alerts.records[2] = (posting_alert_record){.active = 1u, .kind = POSTING_ALERT_DESK_STOPPED, .site_id = 3u, .first_us = 10000000};
+    alerts.records[3] = (posting_alert_record){.kind = POSTING_ALERT_CHANNEL_HALTED, .channel = 5u, .first_us = 10000000};
+    posting_answer_lines_scan_stops(&alerts, posting_answer_lines_stops[1].kind, &group);
+    CHECK(test, group.count == 1u && group.channel == 4u && group.reason == 2u && group.oldest_us == 50000000);
+    posting_answer_lines_scan_stops(&alerts, posting_answer_lines_stops[0].kind, &group);
+    CHECK(test, group.count == 1u && group.site_id == 3u);
+    CHECK_EQ_STR(test, posting_answer_lines_stops[0].line.label, "desk_runs");
+    CHECK_EQ_STR(test, posting_answer_lines_stops[1].line.label, "channels_halted");
+}
+
+static void t_answer_lines_walk_the_posts_of_one_event(ctest_t *test) {
+    static const uint8_t channels[] = {3u, 1u, 2u, 1u};
+    static const uint8_t events[] = {0x71u, 0x71u, 0x72u, 0x72u};
+    static const uint32_t wanted[] = {1u, 0u};
+    posting_order_key cursor = {0};
+    posting_order_key next;
+    uint8_t event_id[EDITORIAL_ID_BYTES];
+    posts_init(&test_posts);
+    for (uint32_t slot = 0; slot < 4u; slot++) {
+        test_posts.entries[slot].state = EDITORIAL_POST_DRAFT;
+        test_posts.entries[slot].channel = channels[slot];
+        test_fill_id(test_posts.entries[slot].event_id, events[slot]);
+        memset(test_posts.entries[slot].post_id, (int)(slot + 1u), EDITORIAL_ID_BYTES);
+    }
+    test_fill_id(event_id, 0x71u);
+    for (uint32_t step = 0; step < 2u; step++) {
+        CHECK(test, posting_answer_lines_next_of_event(&test_posts, event_id, &cursor, &next));
+        CHECK_EQ_U64(test, next.slot, wanted[step]);
+        cursor = next;
+    }
+    CHECK(test, !posting_answer_lines_next_of_event(&test_posts, event_id, &cursor, &next));
+}
+
 CTEST_SUITE("posting_answer_lines",
+            {"count_the_stops_of_one_kind", t_answer_lines_count_the_stops_of_one_kind},
+            {"walk_the_posts_of_one_event", t_answer_lines_walk_the_posts_of_one_event},
             {"written_and_show", posting_answer_lines_test_written_and_show},
             {"replaced_and_pubs", posting_answer_lines_test_replaced_and_pubs},
             {"gone_and_differs", posting_answer_lines_test_gone_and_differs},

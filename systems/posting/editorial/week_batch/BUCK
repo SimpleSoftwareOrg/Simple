@@ -3,7 +3,7 @@ load("@gate//rules:c.bzl", "c_fuzz", "c_library", "c_test")
 c_library(
     name = "week_batch",
     srcs = glob(["src/*.c"]),
-    headers = ["week_batch.h"] + glob(["src/*.h"]),
+    headers = ["week_batch.h", "week_batch_leaves.h"] + glob(["src/*.h"]),
     deps = [
         "//lib/mod/clock/catalog:wake",
         "//lib/rt/evcontract:evcontract",
@@ -14,7 +14,10 @@ c_library(
         "//lib/rt/evdecl:evdecl",
         "//systems/posting/editorial/catalog:catalog",
         "//systems/posting/editorial/editorial_rules:rules",
+        "//systems/posting/editorial/posting_when:posting_when",
         "//systems/posting/editorial/posts:posts",
+        "//systems/posting/editorial/publications:publications",
+        "//systems/posting/editorial/schedule:schedule",
         "//systems/posting/shared/posting_content:posting_content",
     ],
     visibility = ["PUBLIC"],

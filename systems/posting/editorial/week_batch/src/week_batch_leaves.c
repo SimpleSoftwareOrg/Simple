@@ -1,4 +1,4 @@
-#include "systems/posting/editorial/posting_view/src/posting_view_plan.h"
+#include "systems/posting/editorial/week_batch/week_batch_leaves.h"
 #include "systems/posting/editorial/schedule/schedule_choice.h"
 
 _Static_assert((int)POSTING_WHEN_PLAN_HELD == (int)WEEK_BATCH_OUTLOOK_HELD && (int)POSTING_WHEN_PLAN_TIME == (int)WEEK_BATCH_OUTLOOK_PLANNED &&

@@ -3,20 +3,6 @@
 #include "systems/posting/editorial/posting_view/src/posting_view_internal.h"
 #include "systems/posting/editorial/posting_when/posting_when.h"
 
-static bool next_event_post(const posts_state *posts, const uint8_t event_id[EDITORIAL_ID_BYTES],
-                            const posting_order_key *cursor, posting_order_key *best) {
-    memset(best, 0, sizeof *best);
-    for (uint32_t idx = 0; idx < POSTS_CAP; idx++) {
-        const posts_entry *entry = &posts->entries[idx];
-        posting_order_key cand = {.rank = posting_answer_lines_where_rank(entry), .slot = idx, .active = 1u};
-        if (entry->state < EDITORIAL_POST_DRAFT || entry->state > EDITORIAL_POST_WITHDRAWN_STATE) continue;
-        if (memcmp(entry->event_id, event_id, EDITORIAL_ID_BYTES) != 0) continue;
-        memcpy(cand.item_id, entry->post_id, EDITORIAL_ID_BYTES);
-        posting_order_consider(&cand, cursor, best);
-    }
-    return best->active != 0;
-}
-
 static void format_where_prefix(posting_view_buf *buf, const posting_view_facts *facts, const posts_entry *entry) {
     posting_answer_lines_where_head(buf, entry);
     posting_view_put_post_state(buf, facts, entry);
@@ -138,7 +124,7 @@ static size_t collect_where_rows(const posting_view_ctx *ctx, posting_view_buf *
     posting_order_key next;
     size_t total = 0;
     *truncated = false;
-    while (next_event_post(ctx->facts.posts, ctx->answer->event_id, &cursor, &next)) {
+    while (posting_answer_lines_next_of_event(ctx->facts.posts, ctx->answer->event_id, &cursor, &next)) {
         const posts_entry *entry = &ctx->facts.posts->entries[next.slot];
         total = append_post_pubs(ctx, entry, buf, (total << 16) | (max_rows & 0xFFFFu));
         if (buf->overflow) *truncated = true;

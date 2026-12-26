@@ -202,6 +202,19 @@ typedef struct posting_page_show_source {
     posting_page_show_room *room;
 } posting_page_show_source;
 
+typedef struct posting_page_fill_plan {
+    uint32_t pic_count;
+    uint32_t notes_fit;
+    uint32_t pics_fit;
+    uint32_t places_fit;
+    uint32_t note_count;
+    uint32_t used;
+    uint8_t note_overflow;
+    uint8_t reserved[7];
+} posting_page_fill_plan;
+
+void posting_page_plan_show(const posting_page_show_source *src, posting_page_fill_plan *plan);
+
 void posting_page_fill_text_line(rows *builder, const void *subject);
 void posting_page_put_held_back(posting_view_buf *buf, const approval_words_post *post);
 bool posting_page_old_post_stays(const approval_words_post *post);
