@@ -125,7 +125,7 @@ typedef struct viva_sync_sync {
     viva_sync_pending pending[VIVA_SYNC_PENDING_CAP];
     int32_t raised[VIVA_SYNC_RAISED_CAP];
     uint32_t wake_s;
-    uint32_t wake_reserved;
+    uint32_t late;
 } viva_sync_sync;
 
 typedef struct viva_sync_state {

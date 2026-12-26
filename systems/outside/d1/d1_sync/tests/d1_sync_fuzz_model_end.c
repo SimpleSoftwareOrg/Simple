@@ -3,6 +3,7 @@
 #include <string.h>
 
 #include "systems/outside/d1/d1_sync/tests/d1_sync_fuzz.h"
+#include "systems/outside/shared/outside_patience/tests/patiencefx.h"
 
 typedef struct model_turn {
     d1_sync_sync *sync;
@@ -171,6 +172,9 @@ void fuzz_end_model(d1_sync_sync *expected, const d1_ended *ended) {
         abandon(&turn);
     } else {
         failed(&turn, outcome, ended->retry_after_s);
+    }
+    if (!(turn.stream < D1_SYNC_STREAMS && expected->stream[turn.stream].going != D1_SYNC_GOING_NO)) {
+        expected->late = patiencefx_next(expected->late, expected->operation, ended->outcome);
     }
     expected->operation = D1_SYNC_OPERATION_NONE;
     expected->left_s[D1_SYNC_COUNT_CALL] = 0;

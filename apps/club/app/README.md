@@ -309,7 +309,7 @@ put the simulator's disk faults on that area (`the_simulated_disk_is_the_push_ma
 
 The unanswered adds of iCash added the kinds `pos.change_held` and `pos.category_held` with their two routes Outside → Money
 (183 routes, last in the table), Outside's foreign entries 75 and 76, and `icash.sync`'s folds and emits of them: the plan has
-639 kinds and 1,290 refs. `icash.sync` is 21,408 bytes and `outside.status` 192.
+639 kinds and 1,290 refs. `icash.sync` is 21,416 bytes and `outside.status` 192.
 
 Issue 312 added event content, ticket and image entries and `calendar.content_answered` to `venue.calendar` (7 kinds, 32 total),
 the shared selector `venue.calendar_content` (1 instance), and the read action `get_event_content` (Front action 160): the plan
