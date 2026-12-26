@@ -77,13 +77,13 @@ that names a machine, or a `seal_key` that is neither 0 nor `whose`, is for the 
 
 | Type | Bytes | Content |
 |---|---|---|
-| `keyring_keys` | 26,120 | 64 rows `keyring_key` (408): 32 of the book and 32 logins; `uses` has the last use at each of 16 places, `copies` how many other machines have this version, `stale` the reason or 0 |
-| `keyring_openers` | 86,280 | 32 rows `keyring_opener` (2,696) |
+| `keyring_keys` | 27,264 | 64 rows `keyring_key` (424): 32 of the book and 32 logins; `changed_seq` is the number of the last `key_changed`, `uses` has the last use at each of 16 places, `copies` how many other machines have this version, `in_book` 1 when a book was locked after this version came, `stale` the reason or 0, `stale_mark` the fingerprint it had then, `newest` the highest version there ever was. Behind them `book`, the same as `keyring_book`: one list cannot read another, and a copy counts only for the newest book |
+| `keyring_openers` | 86,536 | 32 rows `keyring_opener` (2,704); `added_seq` is the number of the `opener_added` |
 | `keyring_waiting` | 21,640 | 8 rows `keyring_asked` (2,704): openers that wait for a touch; `asked` is the number of the `opener_asked` |
 | `keyring_book` | 120 | the last number and digest, and in `machines` the first `machine_count` machines that have it |
 
 The first `count` rows are in use. A zeroed table is the empty one. State types are not part of the lock.
-An application provides 134,160 bytes of static memory for them; its group, window and step hold no state (`lib/mod/members/catalog`).
+An application provides 135,560 bytes of static memory for them; its group, window and step hold no state (`lib/mod/members/catalog`).
 
 ## Files
 

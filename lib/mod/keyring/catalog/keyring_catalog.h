@@ -145,8 +145,19 @@ typedef struct keyring_use {
     uint32_t version;
 } keyring_use;
 
+typedef struct keyring_book {
+    uint64_t number;
+    uint8_t digest[KEYRING_DIGEST_BYTES];
+    uint32_t bytes;
+    uint32_t openers;
+    uint16_t machines[KEYRING_OPENERS_MOST];
+    uint8_t machine_count;
+    uint8_t reserved[7];
+} keyring_book;
+
 typedef struct keyring_key {
     int64_t changed_us;
+    uint64_t changed_seq;
     uint8_t fingerprint[KEYRING_FINGERPRINT_BYTES];
     uint32_t person;
     uint32_t version;
@@ -160,7 +171,10 @@ typedef struct keyring_key {
     uint8_t action;
     uint8_t stale;
     uint8_t copies;
-    uint8_t reserved[7];
+    uint8_t in_book;
+    uint8_t reserved[2];
+    uint32_t newest;
+    uint8_t stale_mark[KEYRING_FINGERPRINT_BYTES];
     char name[KEYRING_NAME_HELD_MOST];
     keyring_use uses[KEYRING_PLACES_MOST];
 } keyring_key;
@@ -169,10 +183,12 @@ typedef struct keyring_keys {
     uint32_t count;
     uint32_t reserved;
     keyring_key rows[KEYRING_KEYS_MOST];
+    keyring_book book;
 } keyring_keys;
 
 typedef struct keyring_opener {
     int64_t added_us;
+    uint64_t added_seq;
     uint32_t person;
     uint32_t seal_key;
     uint16_t opener;
@@ -216,16 +232,6 @@ typedef struct keyring_waiting {
     uint32_t reserved;
     keyring_asked rows[KEYRING_WAITING_MOST];
 } keyring_waiting;
-
-typedef struct keyring_book {
-    uint64_t number;
-    uint8_t digest[KEYRING_DIGEST_BYTES];
-    uint32_t bytes;
-    uint32_t openers;
-    uint16_t machines[KEYRING_OPENERS_MOST];
-    uint8_t machine_count;
-    uint8_t reserved[7];
-} keyring_book;
 
 _Static_assert(sizeof(keyring_key_changed) == 40, "keyring_key_changed is 40 bytes");
 _Static_assert(offsetof(keyring_key_changed, act) == 0, "keyring_key_changed.act is at 0");
@@ -313,10 +319,10 @@ _Static_assert(offsetof(keyring_book_copied, machine) == 40, "keyring_book_copie
 _Static_assert(offsetof(keyring_book_copied, reserved) == 42, "keyring_book_copied.reserved is at 42");
 
 _Static_assert(sizeof(keyring_use) == 16, "keyring_use is 16 bytes");
-_Static_assert(sizeof(keyring_key) == 408, "keyring_key is 408 bytes");
-_Static_assert(sizeof(keyring_keys) == 26120, "keyring_keys is 26120 bytes");
-_Static_assert(sizeof(keyring_opener) == 2696, "keyring_opener is 2696 bytes");
-_Static_assert(sizeof(keyring_openers) == 86280, "keyring_openers is 86280 bytes");
+_Static_assert(sizeof(keyring_key) == 424, "keyring_key is 424 bytes");
+_Static_assert(sizeof(keyring_keys) == 27264, "keyring_keys is 27264 bytes");
+_Static_assert(sizeof(keyring_opener) == 2704, "keyring_opener is 2704 bytes");
+_Static_assert(sizeof(keyring_openers) == 86536, "keyring_openers is 86536 bytes");
 _Static_assert(sizeof(keyring_asked) == 2704, "keyring_asked is 2704 bytes");
 _Static_assert(sizeof(keyring_waiting) == 21640, "keyring_waiting is 21640 bytes");
 _Static_assert(sizeof(keyring_book) == 120, "keyring_book is 120 bytes");
