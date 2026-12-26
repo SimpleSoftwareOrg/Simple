@@ -142,12 +142,12 @@ static void nearest_not_sent_stands_first(ctest_t *test) {
     for (uint32_t number = 1u; number <= PLANNED_POSTS; number++) planned_seed_not_sent(number, hours[number - 1u]);
     CHECK_EQ_U64(test, planned_list(test, ask, first), 4u);
     CHECK_EQ_U64(test, planned_rest, 2u);
-    posting_view_bench_hex(posting_view_bench_pubs()->records[3].pub_id, EDITORIAL_ID_BYTES, want);
+    posting_view_bench_hex(posting_view_bench_posts()->entries[3].post_id, EDITORIAL_ID_BYTES, want);
     CHECK_EQ_STR(test, first, want);
-    posting_view_bench_hex(posting_view_bench_pubs()->records[2].pub_id, EDITORIAL_ID_BYTES, want);
+    posting_view_bench_hex(posting_view_bench_posts()->entries[2].post_id, EDITORIAL_ID_BYTES, want);
     next.item = (core_str_t){want, 32u};
     CHECK_EQ_U64(test, planned_list(test, next, first), 2u);
-    posting_view_bench_hex(posting_view_bench_pubs()->records[4].pub_id, EDITORIAL_ID_BYTES, want);
+    posting_view_bench_hex(posting_view_bench_posts()->entries[4].post_id, EDITORIAL_ID_BYTES, want);
     CHECK_EQ_STR(test, first, want);
     CHECK_EQ_U64(test, planned_list(test, (posting_view_sheet_ask){.rows = 5u, .list = POSTING_VIEW_LIST_PLANNED}, first), 0u);
     CHECK_EQ_U64(test, planned_list(test, (posting_view_sheet_ask){.rows = 5u}, first), 0u);

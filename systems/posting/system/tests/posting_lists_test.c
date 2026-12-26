@@ -142,7 +142,7 @@ static void t_lists_a_person_says_it_is_not_online(ctest_t *test) {
     lists_check_cell(test, "state_words", "Not sent");
     lists_check_cell(test, "needs", "a person reported that it was not posted");
     lists_check_cell(test, "step", "look at it with show, then withdraw it, call edit, approve it and schedule it again; or only withdraw it");
-    CHECK(test, approval_kit_tool(test, POSTING_TOOL_WAITING, "{}") && approval_kit_says("waiting: 0\n"));
+    CHECK(test, approval_kit_tool(test, POSTING_TOOL_WAITING, "{}") && approval_kit_says("waiting: 1\n"));
 }
 
 static void t_lists_a_planned_correction_is_refused(ctest_t *test) {
@@ -151,9 +151,9 @@ static void t_lists_a_planned_correction_is_refused(ctest_t *test) {
     facts = lists_facts();
     CHECK(test, lists_find(test, &facts, POSTING_VIEW_LIST_NOT_SENT));
     lists_check_cell(test, "state", "not_sent");
-    lists_check_cell(test, "needs", "Bad Request: refused");
-    lists_check_cell(test, "step", "look at it with show, then withdraw it, which takes back the post that is online, call edit, approve it and"
-                                   " schedule it again");
+    lists_check_cell(test, "needs", "the channel refused to change it: the old text is still online, unless the message is gone");
+    lists_check_cell(test, "step", "correct the text there by hand, then call resolve with outcome \"online\"; or call withdraw to take it down,"
+                                   " then edit, approve and schedule it: it goes out as a new post");
 }
 
 static void t_lists_after_a_post_of_an_event_0(ctest_t *test) { lists_after(test, "", 0u); }

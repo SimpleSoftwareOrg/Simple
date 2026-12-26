@@ -365,7 +365,7 @@ static void view_ren_check_full_tail(ctest_t *test) {
     CHECK(test, strstr(view_ren_bench.rendered, "desk_runs count=0 oldest_age_s=0 action=none") != NULL);
     CHECK(test, strstr(view_ren_bench.rendered, "channels_halted count=0 oldest_age_s=0 action=none") != NULL);
     CHECK(test, strstr(view_ren_bench.rendered, "list_blob") == NULL);
-    CHECK(test, view_ren_bench.rendered_len < 1000u);
+    CHECK(test, view_ren_bench.rendered_len < 1060u);
 }
 
 static void t_posting_view_waiting_all_groups_and_small_with_full_tables(ctest_t *test) {

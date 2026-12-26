@@ -185,9 +185,9 @@ index.
   (`drafting_look_ahead`). Those drafts keep their state until then, so no row shows `stale` and vanishes a moment later.
 - `waiting` and `waiting_all` then say `not_seen_online count=<n> in_review_by_google=<n> action=none` while live posts of a channel that
   Simple can look at have not been seen online yet. It asks nothing of a person; `alerts` has a `not_seen` row when it takes too long.
-- `waiting_all`: one small inline answer. `posting_view_note_waiting` gives each row of `waiting` one of 19 groups, and both
+- `waiting_all`: one small inline answer. `posting_view_note_waiting` gives each row of `waiting` one of 20 groups, and both
   answers read that note, so the counts add up to the total of `waiting`: `pictures_missing`, `drafts`, `edited_texts_kept`, `stale`, `held_batches`, `publications_wait`,
-  `unknown`, `manual_packs`, `posts_stopped`, `no_time`, `posts_missed`, `plans_lost`, `posts_failed`, `event_begun`, `no_destination`,
+  `unknown`, `manual_packs`, `posts_stopped`, `no_time`, `posts_missed`, `plans_lost`, `posts_failed`, `posts_not_sent`, `event_begun`, `no_destination`,
   `changes_paused`, `channels_disabled`, `held_back` and `quiet_days`; the last three have a line only when something waits there. `desk_runs` and
   `channels_halted` count alerts, not posts.
   Each group gives count, age of the oldest item, and resolving action (`desk_runs` uses

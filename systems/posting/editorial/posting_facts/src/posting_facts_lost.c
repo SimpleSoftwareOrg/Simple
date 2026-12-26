@@ -397,11 +397,22 @@ void posting_view_put_alert_action(posting_view_buf *buf, const posting_view_fac
     if (record->kind == POSTING_ALERT_CHANNEL_HALTED) put_halted_bot(buf, facts, record);
 }
 
+static const posting_alert_record *lost_or_failed(const posting_view_facts *facts,
+                                                  const posts_entry *entry, bool *lost) {
+    const posting_alert_record *rec = facts->alerts == NULL ? NULL : posting_alerts_lost_of(facts->alerts, entry->post_id);
+    *lost = rec != NULL;
+    if (!*lost && facts->alerts != NULL) rec = posting_alerts_failed_of(facts->alerts, entry->post_id);
+    return rec;
+}
+
 void posting_view_put_lost_plan(posting_view_buf *buf, const posting_view_facts *facts, const posts_entry *entry) {
-    const posting_alert_record *record = facts->alerts == NULL ? NULL : posting_alerts_lost_of(facts->alerts, entry->post_id);
-    bool lost = record != NULL;
-    if (!lost && facts->alerts != NULL) record = posting_alerts_failed_of(facts->alerts, entry->post_id);
-    if (record == NULL || (lost && posting_facts_is_being_sent(facts, entry))) return;
+    bool lost = false;
+    const posting_alert_record *record = lost_or_failed(facts, entry, &lost);
+    if (record == NULL) {
+        posting_facts_put_not_sent_show(buf, facts, entry);
+        return;
+    }
+    if (lost && posting_facts_is_being_sent(facts, entry)) return;
     posting_view_buf_part(buf, POSTING_PART_OTHER, lost ? "plan lost" : "not sent");
     (void)posting_names_append_time(buf, facts, record->due_utc, ", it was planned for ");
     posting_view_buf_cstr(buf, ": ");
@@ -416,7 +427,7 @@ void posting_view_put_lost_plan(posting_view_buf *buf, const posting_view_facts 
 }
 
 void posting_view_put_refused(posting_view_buf *buf, const posting_view_facts *facts, const posts_entry *entry) {
-    const posting_alert_record *record = facts->alerts == NULL ? NULL : posting_alerts_refused_of(facts->alerts, entry->post_id);
+    const posting_alert_record *record = posting_facts_refused_of(facts, entry);
     if (record == NULL) return;
     posting_view_buf_part(buf, POSTING_PART_OTHER, "refused: ");
     posting_view_put_alert_reason(buf, facts, record);

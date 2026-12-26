@@ -98,6 +98,9 @@ const publications_record *posting_facts_own_pub(const posting_view_facts *facts
 const posting_alert_record *posting_view_missed(const posting_view_facts *facts, const posts_entry *entry);
 void posting_view_append_missed(posting_view_buf *buf, const posting_view_facts *facts, const posting_alert_record *missed);
 bool posting_facts_is_online(const posting_view_facts *facts, const uint8_t post_id[EDITORIAL_ID_BYTES]);
+const publications_record *posting_facts_own_pub(const posting_view_facts *facts, const posts_entry *entry);
+bool posting_facts_leaves_again(const posting_view_facts *facts, const posts_entry *entry);
+bool posting_facts_not_sent(const posting_view_facts *facts, const posts_entry *entry);
 bool posting_facts_goes_nowhere(const posting_view_facts *facts, const posts_entry *entry);
 bool posting_facts_lost_its_place(const posting_view_facts *facts, const posts_entry *entry);
 bool posting_facts_alerts_nowhere(const posting_view_facts *facts, const posts_entry *entry);
