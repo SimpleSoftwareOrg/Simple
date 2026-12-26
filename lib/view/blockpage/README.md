@@ -48,7 +48,9 @@ False means that this body is not sound or too long; `blockpage_close` still wri
 - `missing` is one sentence about what is left out of the block, such as a column this person may not see. It stands with the states, is data, and a quiet
   block that has one is drawn. A denied block does not say it.
 - The title, the foot and the line are data (`/b12/_title`, `_foot`, `_line`, `_open`), so other words leave the page as it is.
-  `fresh` puts "New" behind the title. `self_titled` leaves the title to the document. Every block but the first has a line above it.
+  `fresh` puts "New" behind the title. `self_titled` leaves the title to the document. A line stands between two blocks that are
+  both shown. Behind a block that always stands it is a part of the page; while all blocks before are quiet it is data (`/b13/_rule`), so the stamp stays
+  when one of them gets something to show.
 - Pictures are counted over the whole page: `SCREENFRAME_PICTURES_MAX`.
 
 ## Words that are not sound

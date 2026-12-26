@@ -35,6 +35,7 @@ c_library(
         "//lib/base/core:core",
         "//lib/fmt/jdom:jdom",
         "//lib/view/blockpage:blockpage",
+        "//lib/view/drawnsigns:drawnsigns",
         "//lib/view/face:face",
         "//lib/view/may:may",
         "//lib/view/pageaddress:pageaddress",
@@ -97,6 +98,12 @@ c_test(name = "pageblocks_life_test", srcs = ["tests/pageblocks_life_test.c"], d
 
 c_test(name = "pageblocks_whole_test", srcs = ["tests/pageblocks_whole_test.c"], deps = [":kit", "//lib/fmt/jutf8:jutf8", "//lib/view/screenframe:kit"])
 
+c_test(name = "pageblocks_drawn_test", srcs = ["tests/pageblocks_drawn_test.c"], deps = [":kit", "//lib/fmt/jutf8:jutf8", "//lib/view/screenframe:kit"])
+
+c_test(name = "pageblocks_drawn_cut_test", srcs = ["tests/pageblocks_drawn_cut_test.c"], deps = [":kit", "//lib/view/screenframe:kit"])
+
+c_test(name = "pageblocks_drawn_refund_test", srcs = ["tests/pageblocks_drawn_refund_test.c"], deps = [":kit", "//lib/view/screenframe:kit"])
+
 c_test(name = "pageblocks_whole_edge_test", srcs = ["tests/pageblocks_whole_edge_test.c"], deps = [":kit", "//lib/view/screenframe:kit"])
 
-c_fuzz(name = "pageblocks_fuzz", srcs = ["tests/pageblocks_fuzz.c"], deps = [":kit", "//lib/fmt/jutf8:jutf8"])
+c_fuzz(name = "pageblocks_fuzz", srcs = ["tests/pageblocks_fuzz.c"], deps = [":kit", "//lib/fmt/jutf8:jutf8", "//lib/view/screenframe:kit"])

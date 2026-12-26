@@ -242,10 +242,23 @@ static void posting_columns_meta_before_yes_covers_all(ctest_t *test) {
     CHECK(test, !posting_columns_before_yes(99u, "title"));
 }
 
+static void posting_columns_meta_before_yes_words_are_whole(ctest_t *test) {
+    uint32_t marked = 0u;
+    for (uint32_t index = 0u; index < posting_columns_show_table.column_count; index++) {
+        const rows_field *col = &posting_columns_show_table.columns[index];
+        bool long_words = col->kind == ROWS_COLUMN_WORDS && col->words_of == 0u;
+        uint8_t want = long_words && posting_columns_before_yes(col->shape, col->name) ? 1u : 0u;
+        CHECK_EQ_U64(test, col->whole, want);
+        marked += col->whole;
+    }
+    CHECK_EQ_U64(test, marked, 11u);
+}
+
 CTEST_SUITE("posting_columns_meta",
             {"waiting_table_meta", posting_columns_meta_waiting_table},
             {"show_table_meta", posting_columns_meta_show_table},
             {"all_states", posting_columns_meta_all_states},
             {"groups_and_uniqueness", posting_columns_meta_groups_and_unique},
             {"face_states_check", posting_columns_meta_face_check},
-            {"before_yes_covers_all", posting_columns_meta_before_yes_covers_all})
+            {"before_yes_covers_all", posting_columns_meta_before_yes_covers_all},
+            {"before_yes_words_are_whole", posting_columns_meta_before_yes_words_are_whole})

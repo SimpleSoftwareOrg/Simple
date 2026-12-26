@@ -68,8 +68,10 @@ static bool rows_all_kept(pageblocks *look, rows_text_kept *kept, uint64_t wante
     bool whole = true;
     for (uint32_t index = 0; whole && index < ROWS_BOUND_ROWS && rows_data_next(kept->data, &place); index++) {
         if ((wanted >> index & 1) == 0) continue;
+        uint32_t drawn_saved = look->drawn_used;
         kept->bound.rows = UINT64_C(1) << index;
         whole = kept->rows < most && rows_one_kept(look, kept);
+        if (!whole) look->drawn_used = drawn_saved;
     }
     if (kept->rows == 0) kept->place[0] = '[';
     if (kept->rows == 0) kept->used = 1;
