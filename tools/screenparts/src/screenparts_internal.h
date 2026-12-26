@@ -15,7 +15,8 @@ typedef enum {
     SCREENPARTS_CHILD,
     SCREENPARTS_CHILDREN,
     SCREENPARTS_PRESS,
-    SCREENPARTS_NUMBER
+    SCREENPARTS_NUMBER,
+    SCREENPARTS_FLAG
 } screenparts_kind;
 
 typedef struct screenparts_job {

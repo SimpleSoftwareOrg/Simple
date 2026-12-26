@@ -8,7 +8,10 @@ have, a needed setting left out, or a type the check does not know stops the too
 
 Run it again when the pin of JUI changes. The present table is from
 
-- JUI `fdd6de178044`, `catalogs/table/catalog.json`
+- JUI `38efd437c024`, `catalogs/table/catalog.json`
 - A2UI `1dec625a065ee1054d797fc96984462e84e77a51` (JUI's `conformance/a2ui.version`), `catalogs/basic/v1/catalog.json`
+
+`own` in `parts.json` describes what the renderer adds and no schema carries (JUI's `docs/catalogs/basic.md`): `juiTone` and
+`juiStrong`, each written like a line of a schema. A name that a schema has as well stops the tool: then it goes out of `own`.
 
 In `parts.json`, `true` takes a setting, a list takes these choices, a number is the highest number allowed.

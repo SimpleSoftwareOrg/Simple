@@ -11,7 +11,8 @@ typedef enum {
     SCREENDOC_CHILD = 5,
     SCREENDOC_CHILDREN = 6,
     SCREENDOC_PRESS = 7,
-    SCREENDOC_NUMBER = 8
+    SCREENDOC_NUMBER = 8,
+    SCREENDOC_FLAG = 9
 } screendoc_setting_kind;
 
 typedef struct screendoc_setting {
