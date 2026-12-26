@@ -2,9 +2,11 @@
 #define LIB_EDGE_ACCESS_ACCESS_H
 
 #include <stdbool.h>
+#include <stddef.h>
 #include <stdint.h>
 
 #include "lib/base/core/str.h"
+#include "lib/edge/sessioncheck/sessioncheck.h"
 #include "lib/mod/endpoints/catalog/endpoints_catalog.h"
 #include "lib/mod/signin/catalog/signin_catalog.h"
 
@@ -36,6 +38,18 @@ typedef enum { EDGE_NEED_MORE = 0, EDGE_RECEIVED, EDGE_REFUSED } edge_rc;
 
 typedef const signin_store *(*edge_keys_fn)(void *context);
 typedef const endpoints_rows *(*edge_endpoints_fn)(void *context);
+typedef const passkeys_sessions *(*edge_sessions_fn)(void *context);
+typedef const people_members *(*edge_members_fn)(void *context);
+typedef size_t (*edge_address_fn)(void *context, const people_person *member, char address[EDGE_LOCAL_EMAIL_MAX]);
+
+typedef struct edge_door {
+    edge_sessions_fn sessions;
+    edge_members_fn members;
+    edge_address_fn address;
+    sessioncheck_used_fn used;
+    void *context;
+    core_str_t origin;
+} edge_door;
 
 typedef struct edge_access_config {
     edge_keys_fn keys;
@@ -50,6 +64,7 @@ typedef struct edge_access_config {
     uint8_t mode;
     uint8_t reserved[6];
     const edge_local_table *local;
+    const edge_door *door;
 } edge_access_config;
 
 typedef struct edge_frame {
@@ -67,6 +82,8 @@ typedef struct edge_out {
     uint32_t capacity;
     uint32_t len;
 } edge_out;
+
+bool edge_access_ready(const edge_access_config *config);
 
 edge_rc edge_access_frame(const edge_access_config *config, edge_frame *frame, uint64_t conn, edge_out *out);
 

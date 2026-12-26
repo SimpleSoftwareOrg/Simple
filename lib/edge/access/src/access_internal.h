@@ -6,6 +6,7 @@
 #include <stdint.h>
 
 #include "lib/edge/access/access.h"
+#include "lib/edge/sessioncheck/sessioncheck.h"
 #include "lib/edge/tokencheck/tokencheck.h"
 #include "lib/fmt/httproute/httproute.h"
 #include "lib/fmt/httpsrv/httpsrv.h"
@@ -14,6 +15,8 @@
 enum { EDGE_MODE_ENFORCE = 1, EDGE_MODE_LOG = 2 };
 
 enum { EDGE_IDENTITY_EMAIL = 1, EDGE_IDENTITY_READER = 2, EDGE_IDENTITY_OTHER = 3 };
+
+enum { EDGE_SESSION_NONE = 0, EDGE_SESSION_GOOD, EDGE_SESSION_NAMELESS };
 
 enum {
     EDGE_STATUS_BAD_REQUEST = 400,
@@ -45,6 +48,7 @@ _Static_assert(HTTP_RECEIVED_BYTES + HTTP_PATH_MAX + HTTP_KID_MAX + HTTP_EMAIL_M
 _Static_assert(HTTP_REFUSED_BYTES + HTTP_PATH_MAX + HTTP_KID_MAX <= EDGE_TAIL_ROOM, "a refusal lies below the work area");
 _Static_assert(HTTP_EMAIL_MAX == HTTP_CLAIM_MAX, "an email and a claim have one cap");
 _Static_assert(EDGE_LOCAL_EMAIL_MAX == HTTP_EMAIL_MAX, "a local caller email fits its part");
+_Static_assert(EDGE_LOCAL_EMAIL_MAX <= EDGE_CLAIM_ROOM, "the address of a session fits the room of the claim");
 _Static_assert(EDGETOKEN_EMAIL_BYTES == HTTP_EMAIL_MAX + 1, "the checked email fits its part");
 _Static_assert(KEYSET_KID_BYTES == HTTP_KID_MAX, "the kid fits its part");
 _Static_assert(EDGE_HEADERS_MAX == HTTP_HEAD_PARTS_MAX, "the three MCP header values share one cap");
@@ -65,6 +69,9 @@ typedef struct edge_request {
     core_str_t method;
     core_str_t name;
     core_str_t body;
+    sessioncheck_field cookie;
+    sessioncheck_field own_page;
+    sessioncheck_field fetch_site;
     uint32_t head_bytes;
     uint32_t body_bytes;
     uint16_t status;
@@ -90,6 +97,13 @@ typedef struct edge_work {
     size_t used;
 } edge_work;
 
+typedef struct edge_session {
+    core_str_t address;
+    uint32_t number;
+    uint8_t state;
+    uint8_t reserved[3];
+} edge_session;
+
 typedef struct edge_job {
     const edge_access_config *config;
     edge_frame *frame;
@@ -98,6 +112,7 @@ typedef struct edge_job {
     edge_work work;
     edge_request request;
     edge_decision decision;
+    edge_session session;
 } edge_job;
 
 bool edge_memory_ok(const edge_frame *frame, const edge_out *out);
@@ -111,6 +126,9 @@ uint32_t edge_head_bytes(const unsigned char *bytes, uint32_t len);
 void edge_decide(edge_job *job);
 void edge_check_token(edge_job *job);
 void edge_take_claim(edge_job *job);
+
+void edge_door_ask(edge_job *job);
+bool edge_door_settle(edge_job *job);
 
 edge_rc edge_write_received(edge_job *job);
 edge_rc edge_write_refused(edge_job *job);

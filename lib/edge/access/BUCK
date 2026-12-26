@@ -4,6 +4,7 @@ c_library(
     name = "access",
     srcs = [
         "src/access_decide.c",
+        "src/access_door.c",
         "src/access_frame.c",
         "src/access_write.c",
     ],
@@ -21,6 +22,7 @@ c_library(
     ],
     exported_deps = [
         "//lib/base/core:core",
+        "//lib/edge/sessioncheck:sessioncheck",
         "//lib/mod/endpoints/catalog:catalog",
         "//lib/mod/signin/catalog:catalog",
     ],
@@ -52,6 +54,16 @@ c_library(
     ],    visibility = ["//lib/drv/socket/..."],
 )
 
+c_library(
+    name = "door_kit",
+    srcs = ["tests/access_door_kit.c"],
+    headers = ["tests/access_door_kit.h"],
+    exported_deps = [
+        ":access",
+        ":kit",
+    ],
+)
+
 c_test(name = "access_table_test", srcs = ["tests/access_table_test.c"], deps = [":access", ":kit"])
 
 c_test(name = "access_order_test", srcs = ["tests/access_order_test.c"], deps = [":access", ":kit"])
@@ -68,6 +80,16 @@ c_test(name = "access_headers_test", srcs = ["tests/access_headers_test.c"], dep
 
 c_test(name = "access_local_test", srcs = ["tests/access_local_test.c"], deps = [":access", ":kit"])
 
+c_test(name = "access_record_test", srcs = ["tests/access_record_test.c"], deps = [":kit", "//lib/fmt/sha256:sha256"])
+
+c_test(name = "access_door_table_test", srcs = ["tests/access_door_table_test.c"], deps = [":door_kit"])
+
+c_test(name = "access_door_rules_test", srcs = ["tests/access_door_rules_test.c"], deps = [":door_kit"])
+
+c_test(name = "access_door_wipe_test", srcs = ["tests/access_door_wipe_test.c"], deps = [":door_kit"])
+
 c_fuzz(name = "access_request_fuzz", srcs = ["tests/access_request_fuzz.c"], deps = [":access", ":kit"])
 
 c_fuzz(name = "access_store_fuzz", srcs = ["tests/access_store_fuzz.c"], deps = [":access", ":kit"])
+
+c_fuzz(name = "access_door_fuzz", srcs = ["tests/access_door_fuzz.c"], deps = [":door_kit"])

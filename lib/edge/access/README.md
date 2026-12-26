@@ -7,14 +7,14 @@ writable static data. It never writes an answer: the step `http.route` answers f
 
 Contract: `plan/wave5/host.md` section 4.5 (whole), the `lib/edge/access` row of section 2, D11, D25, D28, D37, 3.1,
 3.4, 3.7, 1.1 and 8; rulings U1 to U4, T1 and Z1 of `plan/wave5/rulings.md`. `access.h` grew from the section's block
-by the local credential table and `edge_access_config.local` (below).
+by the local credential table and `edge_access_config.local`, and by `edge_access_config.door` with `edge_access_ready` (both below).
 
 Dependencies: `lib/fmt/httpsrv` (framing), `lib/fmt/httproute` (origin, endpoint match, verb), `lib/edge/tokencheck`
 (the token), `lib/fmt/claims` (the unchecked claim of log mode), `lib/view/caller` (`caller_admit`, which decides what
-a forged token is), and the catalogs `lib/mod/http`, `lib/mod/endpoints`, `lib/mod/signin`.
+a forged token is), `lib/edge/sessioncheck` (the session of our own pages), and the catalogs `lib/mod/http`, `lib/mod/endpoints`, `lib/mod/signin`.
 
 Parts: `src/access_frame.c` (arguments, work memory, framing), `src/access_decide.c` (clock, token, origin, endpoint,
-claim), `src/access_write.c` (the two events and the failure event).
+claim), `src/access_door.c` (sessions), `src/access_write.c` (the two events and the failure event).
 
 ## `edge_access_frame(config, frame, conn, out)`
 
@@ -23,15 +23,15 @@ The first row that holds decides. "Written" is the event left in `out->event[0 .
 | # | Condition | Result | Reason | Status | Written |
 |---|---|---|---|---|---|
 | 0a | `out` or `out->event` NULL | `EDGE_REFUSED` | | | nothing; the frame is wiped when it can be |
-| 0b | `config` NULL; `frame` or `frame->bytes` NULL; `frame->capacity` 0; `frame->len > frame->capacity`; `out->capacity` below 38,959 | `EDGE_REFUSED` | 1 frame | 500 | the failure event (below) |
+| 0b | `config` NULL or not ready (`edge_access_ready`, below); `frame` or `frame->bytes` NULL; `frame->capacity` 0; `frame->len > frame->capacity`; `out->capacity` below 38,959 | `EDGE_REFUSED` | 1 frame | 500 | the failure event (below) |
 | 1 | `httpsrv_parse` (body limit 61,440) needs more bytes, `len < capacity` and not `peer_done` | `EDGE_NEED_MORE` | | | nothing (`out->len` 0); the frame is left as it was |
 | 2a | `httpsrv_parse` refuses the bytes | `EDGE_REFUSED` | 1 frame | 400, 411, 413, 431, 501, 505 as `httpsrv_status_of` maps it; 500 for any other | `http.refused`, block zero |
 | 2b | more bytes needed and `len == capacity` | `EDGE_REFUSED` | 1 frame | 413 | `http.refused`, block zero |
 | 2c | more bytes needed and `peer_done` | `EDGE_REFUSED` | 1 frame | 400 | `http.refused`, block zero |
 | 2d | whole request, `MCP-Protocol-Version` + `Mcp-Method` + `Mcp-Name` values above 3,328 bytes | `EDGE_REFUSED` | 1 frame | 431 | `http.refused`, block zero |
 | 3 | `frame->now_known` false | `EDGE_REFUSED` | 2 unsynced | 503 | `http.refused`, block with `present` and `mode`, not checked |
-| 3a | local mode (`config->local` not NULL) and `Cf-Access-Jwt-Assertion` absent | `EDGE_REFUSED` | 3 forged | 403 | `http.refused` with the block (`present` 0, `mode` 1), not checked |
-| 4 | enforce mode, a token checked, `caller_admit` says forged (classes forged and stale) | `EDGE_REFUSED` | 3 forged | 403 | `http.refused` with the block, the path, the kid |
+| 3a | local mode (`config->local` not NULL) and `Cf-Access-Jwt-Assertion` absent, without a good session | `EDGE_REFUSED` | 3 forged | 403 | `http.refused` with the block (`present` 0, `mode` 1), not checked |
+| 4 | enforce mode, a token checked, `caller_admit` says forged (classes forged and stale); or a good session beside a token that does not go with it, or whose address cannot be opened | `EDGE_REFUSED` | 3 forged | 403 | `http.refused` with the block, the path, the kid |
 | 5 | `Origin` present and not byte-equal to one of `origins[0 .. origin_count)` (a count above 8 refuses every origin) | `EDGE_REFUSED` | 4 origin | 403 | `http.refused` with the block, the kid |
 | 6 | the `endpoints` reader is NULL or returns NULL, a row is damaged, no accepted row holds the path, or the row lacks the verb | `EDGE_REFUSED` | 5 endpoint | 0 (`http.route` answers 404, or 405 with `Allow`) | `http.refused` with the block, the path (256 bytes at most), the kid, the verb |
 | 7 | otherwise | `EDGE_RECEIVED` | | | `http.received` with the block, path, kid, email or claim, the three MCP values, body |
@@ -207,6 +207,45 @@ grants it, and that email is written into every received event. Choose an email 
 identity. An email equal to Front's service email (ASCII case-insensitively) refuses every call, because
 `caller_admit` reserves the service email.
 
+## A session of our own pages
+
+`config.door` is optional. Without it nothing changes, byte for byte (`access_record_test` holds the digest of the events of 1,724
+requests, taken before this part existed). With it a request with a good session (`lib/edge/sessioncheck`) becomes the same
+`http.received` as after an outside sign-in: `present` 1, `checked` 1, `verdict` 0, `mode` 1, `identity` 1, `times` 0, and the plain
+address of the person. A session that is over, unknown or not from our own page counts as none.
+
+| Mode | Token | Session | Result |
+|---|---|---|---|
+| outside sign-in | good | none | person of the token |
+| outside sign-in | none | good | person, `door:N` |
+| outside sign-in | good | good | same person: `door:N`; two people: 403 |
+| outside sign-in | bad | any | 403 |
+| outside sign-in | none | none or over | received without a caller |
+| local | good | none | program, `local` |
+| local | none | good | person, `door:N` |
+| local | none | none or over | 403 |
+| local | good | good | 403: a browser never has the token, and a program has no session |
+| local | bad | any | 403 |
+
+- **The kid says how the request came in**: `door:` and the number of the session, or `local`. A token whose own kid is `local` or begins
+  with `door:` leaves the kid empty. This holds only with a door: without one the kid of a token is stored as it came, and the kid of
+  a local token stays empty.
+- **Beside a good session every token must prove the same mail address** (ASCII letters without case). A token that is bad, over, not
+  checkable, of a service or of somebody else is refused with 403. So is a session whose address cannot be opened (`address` gives 0 or
+  more than 254). The reason is *forged*; what the check of the token said stays in the event.
+- **`address`** gives the plain mail address of a person: the state holds it sealed, and `lib/edge` has no keys.
+- **`GET` and `HEAD` need no `Origin`**; a foreign one is still refused by row 5. Every other verb needs `Origin` equal to `door.origin` and
+  `Sec-Fetch-Site: same-origin`, each exactly once.
+- **`edge_access_ready(config)`** says whether a configuration may start: with a door never in log mode, never with a missing part, and
+  `door.origin` must stand in `origins`. A driver asks it at the start. A frame with such a configuration is answered with the failure event (500).
+- `used` may be told of a session although the request is refused afterwards.
+
+**The cookie is wiped** from the whole request before anything of it is stored, whether or not somebody is let in: `sessioncheck_wipe`,
+and then each further copy of the first 43 signs of `__Host-door` in the `Cookie` line, also in the path, a stored header or the body. Rows
+2a to 3 store nothing of the request. Of several
+`Cookie` lines, which open nothing, copies are looked for of two values at most: the first in the first line and the first in the head. Only the
+exact signs are found, not another spelling of them, such as with percent signs.
+
 ## Tests
 
 `access_table_test` (pinned outcomes of 1,724 requests, answers byte for byte, and for every received one the
@@ -216,8 +255,11 @@ configuration), `access_layout_test` (offsets of every field and part), `access_
 of the three MCP lines, each with an empty and a non-empty value; blanks, name case, repeated lines, look-alike
 names). `access_local_test` (local mode: one matching entry is received with its configured email and no credential
 in the event, a wrong, missing or one-byte-longer credential is refused 403, an empty or oversized table fails closed,
-unsynced, origin and enforce are retained). Fuzz: `access_request_fuzz` (request bytes against fixed stores, with empty MCP lines put before the fuzzed
+unsynced, origin and enforce are retained). `access_record_test` (the recorded bytes). With a door: `access_door_table_test` (each row of the
+table above, with and without the door), `access_door_rules_test`, `access_door_wipe_test`. Fuzz: `access_request_fuzz` (request bytes against fixed stores, with empty MCP lines put before the fuzzed
 bytes on request) and `access_store_fuzz` (arbitrary bytes and extreme counts in the key records and endpoint rows
 against fixed requests). Both check the event against the catalog (`evcat`), the frame wipe, no secret in the event,
 and that no pass is unearned; the request fuzz also checks that no part is written without its bit and that every
-empty line it put is recorded as present and empty.
+empty line it put is recorded as present and empty. `access_door_fuzz`
+runs each request with and without the door: without the name of the cookie both events are equal, a name is only given for the session
+that was sent, and no event holds the cookie.
