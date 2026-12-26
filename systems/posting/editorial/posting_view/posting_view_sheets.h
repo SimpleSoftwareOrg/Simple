@@ -1,0 +1,22 @@
+#ifndef SYSTEMS_POSTING_EDITORIAL_POSTING_VIEW_POSTING_VIEW_SHEETS_H
+#define SYSTEMS_POSTING_EDITORIAL_POSTING_VIEW_POSTING_VIEW_SHEETS_H
+
+#include <stdbool.h>
+#include <stdint.h>
+
+#include "lib/base/core/str.h"
+#include "systems/posting/editorial/posting_sheets/posting_sheets.h"
+#include "systems/posting/editorial/posting_view/posting_view.h"
+
+typedef struct posting_view_sheet_ask {
+    const posting_view_facts *facts;
+    posting_view_scratch *scratch;
+    core_str_t item;
+    uint32_t rows;
+    uint32_t reserved;
+} posting_view_sheet_ask;
+
+bool posting_view_collect_waiting(const posting_view_sheet_ask *ask, posting_sheets_page *page);
+bool posting_view_collect_post(const posting_view_sheet_ask *ask, posting_sheets_page *page);
+
+#endif

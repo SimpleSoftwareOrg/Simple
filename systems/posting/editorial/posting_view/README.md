@@ -36,6 +36,18 @@ The reply buffer and the picture lines are in `../posting_lines`, the words that
 function of the caller; nothing is sent. The list begins behind the row `after`, or at the first row if that row is not in the list any more. The answers of this module go the same way, so both show the same. What the caller gets lives only
 until its function returns: it points into the scratch. The room for a post is the memory of one `posting_view_scratch`. The time is the whole second in `facts->now_utc`.
 
+## The reads of the posts pages
+
+`posting_view_sheets.h`, for the pages of the club and for nothing else; no tool of Claude calls it.
+
+- `posting_view_collect_waiting`: up to `rows` rows of the waiting list behind the row `item`. If that number is unknown, broken or the last one, the list
+  begins anew and `gone` says so. `before` is the number of rows above.
+- `posting_view_collect_post`: one post. An unknown or broken number gives no bytes and is no error.
+- Both answer false only when the page has no room or the call is wrong. The cells are those of `posting_sheets`; the rights are the caller's business.
+
+Cost: every row looks through all posts for the next one. `posting_view_sheets_cost_test` holds ten rows of 300 posts. At 1,000 posts the search needs an
+index.
+
 ## Small answers and blob references
 
 - `show`: prints `post`, `event`, `channel`, `lang`, `revision`, `state`, `content_hash`, `unseen` (only when the text holds signs nobody can see), `button` (the address
