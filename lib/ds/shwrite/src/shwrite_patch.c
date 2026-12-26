@@ -68,6 +68,16 @@ static bool refuse_one_name(shwrite_work *work, size_t line_num) {
                        "and for a rename the lines rename from and rename to");
 }
 
+static bool refuse_binary(shwrite_work *work, size_t line_num) {
+    return refuse_line(work, line_num, "line ", " of the patch is a binary change; leave this file out");
+}
+
+static bool refuse_one_side(shwrite_work *work, size_t line_num) {
+    return refuse_line(work, line_num, "line ",
+                       " of the patch says that a file is on one side only; "
+                       "use write or rm for this file and take the line out");
+}
+
 static core_str_t strip_nl(core_str_t line) {
     if (line.len != 0 && line.ptr[line.len - 1u] == '\n') line.len--;
     return line;
@@ -353,6 +363,20 @@ static bool is_binary_line(core_str_t stripped) {
            core_str_starts_with(stripped, core_str_from_cstr("GIT binary patch"));
 }
 
+static bool is_binary_pair(core_str_t line) {
+    core_str_t end = core_str_from_cstr(" differ");
+    if (!core_str_starts_with(line, core_str_from_cstr("Binary files "))) return false;
+    core_str_t rest = shwrite_behind(line, 13);
+    if (rest.len < end.len) return false;
+    if (core_str_find(rest, core_str_from_cstr(" and ")) == CORE_NPOS) return false;
+    return core_str_eq(shwrite_behind(rest, rest.len - end.len), end);
+}
+
+static bool is_one_side(core_str_t line) {
+    if (!core_str_starts_with(line, core_str_from_cstr("Only in "))) return false;
+    return core_str_find(shwrite_behind(line, 8), core_str_from_cstr(": ")) != CORE_NPOS;
+}
+
 static bool step_meta_or_skip(shwrite_work *work, patch_run *run, core_str_t stripped, size_t scan) {
     if (stripped.len != 0 && strchr("+- \\", stripped.ptr[0]) != NULL) return refuse_lost(work, run->line_num);
     const meta_rule *rule = find_meta(stripped);
@@ -373,9 +397,8 @@ static bool step_section(shwrite_work *work, patch_run *run) {
         run->line_num++;
         return false;
     }
-    if (is_binary_line(stripped)) {
-        return refuse_line(work, run->line_num, "line ", " of the patch is a binary change; leave this file out");
-    }
+    if (is_binary_line(stripped)) return refuse_binary(work, run->line_num);
+    if (is_one_side(stripped)) return refuse_one_side(work, run->line_num);
     if (names_at(run->input, run->pos)) return read_names(work, run);
     if (core_str_starts_with(stripped, core_str_from_cstr("@@"))) return handle_hunk(work, run);
     return step_meta_or_skip(work, run, stripped, scan);
@@ -424,19 +447,24 @@ static bool say_done(shwrite_work *work, const patch_run *run) {
     return true;
 }
 
+static bool step_front(shwrite_work *work, patch_run *run) {
+    shwrite_line line = {0};
+    (void)shwrite_line_next(run->input, &run->pos, &line);
+    core_str_t stripped = strip_nl(line.text);
+    if (core_str_starts_with(stripped, core_str_from_cstr("@@ -"))) return refuse_lost(work, run->line_num);
+    if (is_binary_pair(stripped)) return refuse_binary(work, run->line_num);
+    if (is_one_side(stripped)) return refuse_one_side(work, run->line_num);
+    run->line_num++;
+    return true;
+}
+
 bool shwrite_run_patch(shwrite_work *work) {
     patch_run run = {.input = work->call->input, .line_num = 1};
     if (!parse_options(work, &run.strip)) return false;
     if (run.input.len > SHWRITE_PATCH) return shwrite_refuse(work, "patch is larger than 1 MiB");
     while (run.pos < run.input.len) {
-        if (!section_begins(run.input, run.pos)) {
-            shwrite_line line = {0};
-            (void)shwrite_line_next(run.input, &run.pos, &line);
-            if (core_str_starts_with(line.text, core_str_from_cstr("@@ -"))) return refuse_lost(work, run.line_num);
-            run.line_num++;
-            continue;
-        }
-        if (!read_section(work, &run)) return false;
+        bool taken = section_begins(run.input, run.pos) ? read_section(work, &run) : step_front(work, &run);
+        if (!taken) return false;
     }
     return run.files == 0 ? shwrite_refuse(work, "the input names no file") : say_done(work, &run);
 }

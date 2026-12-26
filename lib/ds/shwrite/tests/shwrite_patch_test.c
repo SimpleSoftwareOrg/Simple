@@ -389,6 +389,64 @@ static void t_a_bare_empty_line_before_backslash_is_refused(ctest_t *test) {
     }
 }
 
+static const char *const g_outside_cases[][2] = {
+    {"Binary files a/A and b/A differ\n--- a/a.txt\n+++ b/a.txt\n@@ -1 +1 @@\n-one\n+ONE\n",
+     "patch: line 1 of the patch is a binary change; leave this file out\n"},
+    {"Only in a: NAME\n--- a/a.txt\n+++ b/a.txt\n@@ -1 +1 @@\n-one\n+ONE\n",
+     "patch: line 1 of the patch says that a file is on one side only; use write or rm for this file and take the line out\n"},
+    {"text\nBinary files 'a/A b' and 'b/A b' differ\ndiff -ru a/a.txt b/a.txt\n"
+     "--- a/a.txt\n+++ b/a.txt\n@@ -1 +1 @@\n-one\n+ONE\n",
+     "patch: line 2 of the patch is a binary change; leave this file out\n"},
+    {"text\n\nOnly in 'a/s p': 'one side'\ndiff -ru a/a.txt b/a.txt\n"
+     "--- a/a.txt\n+++ b/a.txt\n@@ -1 +1 @@\n-one\n+ONE\n",
+     "patch: line 3 of the patch says that a file is on one side only; use write or rm for this file and take the line out\n"},
+    {"--- a/a.txt\n+++ b/a.txt\n@@ -1 +1 @@\n-one\n+ONE\nOnly in b: new\ndiff -ru a/run.sh b/run.sh\n"
+     "--- a/run.sh\n+++ b/run.sh\n@@ -1 +1 @@\n-go\n+GO\n",
+     "patch: line 6 of the patch says that a file is on one side only; use write or rm for this file and take the line out\n"},
+    {"--- a/a.txt\n+++ b/a.txt\n@@ -1 +1 @@\n-one\n+ONE\nOnly in b: new",
+     "patch: line 6 of the patch says that a file is on one side only; use write or rm for this file and take the line out\n"},
+    {"--- a/a.txt\n+++ b/a.txt\n@@ -1 +1 @@\n-one\n+ONE\n-- \n2.53.0\nBinary files a/A and b/A differ\n",
+     "patch: line 8 of the patch is a binary change; leave this file out\n"},
+    {"Only in a: NAME\n",
+     "patch: line 1 of the patch says that a file is on one side only; use write or rm for this file and take the line out\n"},
+    {"--- a/a.txt\n+++ b/a.txt\n@@ -1 +1 @@\n-one\n+ONE\nBinary files are left out.\n",
+     "patch: line 6 of the patch is a binary change; leave this file out\n"},
+    {"--- a/a.txt\n+++ b/a.txt\n@@ -1 +1 @@\n-one\n+ONE\n a.txt | 2 +-\n",
+     "patch: line 6 of the patch belongs to no hunk; correct the @@ line in front of it\n"},
+};
+
+static void t_a_difference_outside_of_a_hunk_is_refused(ctest_t *test) {
+    CHECK(test, shwrite_kit_usual());
+    for (size_t index = 0; index < sizeof g_outside_cases / sizeof g_outside_cases[0]; index++) {
+        const shwrite_kit_state *state = shwrite_kit_ask("patch", g_outside_cases[index][0]);
+        CHECK(test, state->sound && state->answer == SHWRITE_REFUSED);
+        CHECK_EQ_U64(test, state->list->count, 0);
+        CHECK_EQ_U64(test, state->said.exit_code, 1);
+        CHECK_EQ_STR(test, state->said.text, g_outside_cases[index][1]);
+    }
+}
+
+static void t_text_that_is_no_difference_stays_allowed(ctest_t *test) {
+    static const char mail[] =
+        "From 0123 Mon Sep 17 00:00:00 2001\n"
+        "Subject: keep pictures\n\n"
+        "Binary files are left out.\n"
+        "Binary files here and there are large.\n"
+        "Binary files and pictures differ\n"
+        "Binary files: none\n"
+        "Only in two places.\n"
+        "Only in two cases:\n"
+        "Only in: nothing\n"
+        " Only in a: NAME\n"
+        "---\n"
+        "--- a/a.txt\n+++ b/a.txt\n@@ -1 +1 @@\n-one\n+ONE\n";
+    CHECK(test, shwrite_kit_usual());
+    const shwrite_kit_state *state = shwrite_kit_ask("patch", mail);
+    CHECK(test, state->sound && state->answer == SHWRITE_DONE);
+    CHECK_EQ_STR(test, state->said.text, "patch: 1 file, 1 hunk\n");
+    CHECK(test, core_str_eq(shwrite_kit_find("a.txt")->content, core_str_from_cstr("ONE\ntwo\nthree\n")));
+}
+
 CTEST_SUITE("shwrite_patch",
             {"a_patch_from_git_is_applied", t_a_patch_from_git_is_applied},
             {"a_hunk_moves_to_the_one_place_that_fits", t_a_hunk_moves_to_the_one_place_that_fits},
@@ -408,4 +466,6 @@ CTEST_SUITE("shwrite_patch",
             {"strange_patches_are_refused", t_strange_patches_are_refused},
             {"mail_around_a_patch_is_skipped", t_mail_around_a_patch_is_skipped},
             {"p1_and_p0", t_p1_and_p0},
-            {"a_bare_empty_line_before_backslash_is_refused", t_a_bare_empty_line_before_backslash_is_refused})
+            {"a_bare_empty_line_before_backslash_is_refused", t_a_bare_empty_line_before_backslash_is_refused},
+            {"a_difference_outside_of_a_hunk_is_refused", t_a_difference_outside_of_a_hunk_is_refused},
+            {"text_that_is_no_difference_stays_allowed", t_text_that_is_no_difference_stays_allowed})

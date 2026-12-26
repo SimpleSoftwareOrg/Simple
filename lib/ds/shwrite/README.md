@@ -28,6 +28,12 @@ call or with `./`; both are taken off.
   keeps the source mode. A line of a patch that belongs to no hunk refuses the patch, so do names in quotes; `git log -p`
   has such lines. An old line with `\ No newline at end of file` fits only at the very end of the file, and it cannot be
   empty. Refused too, with the number of the line: a hunk head without numbers, unsupported modes, binary patches.
+  Refused as well, in front of a section, between two and behind the last one: the lines `Binary files X and Y differ`
+  and `Only in X: NAME` that `diff -r` writes, because the patch does not hold that change. A sentence of a mail in
+  exactly this form is refused too; other text is skipped in front of the first section and behind a signature `-- `,
+  but not a line that begins with `@@ -`. Between the last line of a hunk and the next section a line that begins with
+  `+`, `-`, a blank, `\` or `Binary files ` is refused too, unless it is the signature. Not noticed are other lines of
+  `diff`, such as `File X is a directory while file Y is a regular file`, and its lines in other languages.
   Refused as well: one of the two lines of a rename or copy alone, two kinds of change in one section, bad counts,
   a section that names no file, duplicate files, targets that already exist,
   non-empty deleted files, missing `\n` in the middle, two names without rename/copy, `-p2`, operands, or >1 MiB input.
@@ -62,7 +68,7 @@ about 17.2 MB (keep `static`).
 |---|---|
 | `tests/shwrite_write_test.c` | multi-file `write`, all-or-nothing refusal, byte fidelity, `--mark`, full paths, modes, `shwrite_store`, limits |
 | `tests/shwrite_replace_test.c` | duplicate matches, `--all`, overlaps, nearest-line hints, multiline, texts with `-`, UTF-8 clipping, refusals |
-| `tests/shwrite_patch_test.c` | 28 git 2.53 patches (including `renamed_and_made_a_program`), shifts, lost lines, counts, half renames, bare last lines, mail, `-p0`/`-p1` |
+| `tests/shwrite_patch_test.c` | 28 git 2.53 patches (including `renamed_and_made_a_program`), shifts, lost lines, counts, half renames, bare last lines, differences outside of a hunk, mail, `-p0`/`-p1` |
 | `tests/shwrite_files_test.c` | `mv`, `cp`, `rm`, `mkdir`, `touch`, `chmod`, `tee`, mode rules, self-moves, `NOT_OURS` |
 | `tests/shwrite_form_fuzz.c` | fuzzes `write` round-trip and `replace` against linear `memcmp` model |
-| `tests/shwrite_patch_fuzz.c` | fuzzes arbitrary patches and `textdiff` round-trips plus trailing `+x` refusal |
+| `tests/shwrite_patch_fuzz.c` | fuzzes arbitrary patches and `textdiff` round-trips plus refusal with `Only in a: x` in front or `+x` behind |
