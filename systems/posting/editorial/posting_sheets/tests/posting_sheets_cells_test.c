@@ -125,9 +125,19 @@ static void long_numbers_and_mail_addresses_are_not_shown(ctest_t *test) {
     posting_sheets_kit_write(&cells_pair, &cells_waiting, cells_fill_waiting, cells_fill_claude);
     CHECK(test, posting_sheets_kit_holds(cells_pair.sheet, cells_pair.sheet_bytes, "Ask Claude for these words."));
     CHECK(test, !cells_hide("on 24.12.2026, chat ending 7890, 12345678 bytes"));
-    CHECK(test, !cells_hide("the post a1234567890b, by @club"));
-    CHECK(test, !cells_hide("the post a1234567890123"));
-    CHECK(test, !cells_hide("1234567890b is its name"));
+}
+
+static void only_our_own_numbers_are_let_through(ctest_t *test) {
+    CHECK(test, !cells_hide("the post 0a1234567890123bcdef0123456789ab, by @club"));
+    CHECK(test, !cells_hide("0a1234567890123bcdef0123456789ab"));
+    CHECK(test, cells_hide("chat1001234567890") && cells_hide("id1001234567890 is gone") && cells_hide("1234567890b is its name"));
+    CHECK(test, cells_hide("0a1234567890123bcdef0123456789a") && cells_hide("0a1234567890123bcdef0123456789abc"));
+    CHECK(test, cells_hide("0g1234567890123bcdef0123456789ab") && cells_hide("0a1234567890123bcdef0123456789abz"));
+}
+
+static void a_phone_number_with_a_plus_is_not_shown(ctest_t *test) {
+    CHECK(test, cells_hide("call +000 12 345-67 89") && cells_hide("+00(0)1.234/5678") && cells_hide("(+000 12 345 67 8)"));
+    CHECK(test, !cells_hide("at 10:00+02:00 on 24.12.2026") && !cells_hide("+1 of 12 345 67") && !cells_hide("one + 12") && !cells_hide("ends in +"));
 }
 
 static void cells_fill_note(rows *builder, const void *subject) {
@@ -212,6 +222,8 @@ CTEST_SUITE("posting_sheets_cells",
             {"too_long_text_is_not_cut", too_long_text_is_not_cut},
             {"planted_words_stay_away", planted_words_stay_away},
             {"long_numbers_and_mail_addresses_are_not_shown", long_numbers_and_mail_addresses_are_not_shown},
+            {"only_our_own_numbers_are_let_through", only_our_own_numbers_are_let_through},
+            {"a_phone_number_with_a_plus_is_not_shown", a_phone_number_with_a_plus_is_not_shown},
             {"every_told_cell_hides_a_long_number", every_told_cell_hides_a_long_number},
             {"planned_cells_are_as_in_claude", planned_cells_are_as_in_claude},
             {"not_sent_cells_are_as_in_claude", not_sent_cells_are_as_in_claude},
