@@ -176,8 +176,8 @@ static void t_a_folder_without_files(ctest_t *test) {
     check_done(test, "rm lib-a/one.c; true < lib-a/one.c; echo $?", 0, "1\n");
     check_not_ours(test, "rm lib-a/one.c; echo a > lib-a/x");
     check_not_ours(test, "rm lib-a/one.c; echo lib*");
-    check_done(test, "rm lib-a/one.c; cat lib-a/one.c", 1, "");
-    CHECK_EQ_STR(test, g_said.errors, "cat: lib-a/one.c: No such file or directory\n");
+    check_not_ours(test, "rm lib-a/one.c; cat lib-a/one.c");
+    check_not_ours(test, "rm lib-a/one.c; cat lib-a");
     CHECK(test, shrun_kit_open());
     shrun_kit_use_extras(true);
     shrun_kit_run("folder new; echo a > new/x; cat new/x", SHRUN_LINE_BUDGET, &g_said);
