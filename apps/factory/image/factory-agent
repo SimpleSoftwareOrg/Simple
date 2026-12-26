@@ -8,6 +8,7 @@ login=/run/factory/agy-login
 out=/run/factory/out
 tools=/work/repo/gate/toolchains/prefetched/jui-tools
 token=antigravity-cli/antigravity-oauth-token-unified
+counted=""
 prompt="Your task is in the file $brief. Read all of it with your file tool first, then do exactly what it says."
 fail() {
   echo "factory-agent: $2" >&2
@@ -17,6 +18,7 @@ ended() {
   case "$1" in
     69) echo "factory-agent: $engine ended with 69; that is passed on as 1, because 69 says here that there is no way out" >&2 ;;
     75) echo "factory-agent: $engine ended with 75; that is passed on as 1, because 75 says here that the hour's requests are used up" >&2 ;;
+    76) echo "factory-agent: $engine ended with 76; that is passed on as 1, because 76 says here that the sign-in server gave no answer" >&2 ;;
     *) exit "$1" ;;
   esac
   exit 1
@@ -59,17 +61,30 @@ with_opencode() {
   codes=("${PIPESTATUS[@]}")
   ended "${codes[0]}"
 }
+own_check() {
+  curl -q -s -m 5 -o /dev/null -w '%{http_code} %header{x-factory-signin}' --noproxy '*' --cacert "$out/ca.crt" https://oauth2.googleapis.com/own-check || true
+}
 bridge() {
-  local pid code end=$((SECONDS + 10))
+  local pid said code end=$((SECONDS + 10))
   [ -S "$out/out.sock" ] && [ -r "$out/ca.crt" ] && [ -r "$out/bridge.cfg" ] || fail 69 "no way out at $out"
   "$out/haproxy/ld-linux-x86-64.so.2" --library-path "$out/haproxy" "$out/haproxy/haproxy" -db -f "$out/bridge.cfg" > /dev/null 2>&1 &
   pid=$!
-  while code="$(curl -q -s -m 5 -o /dev/null -w '%{http_code}' --noproxy '*' --cacert "$out/ca.crt" https://oauth2.googleapis.com/own-check)" || true; [ "$code" != 403 ]; do
+  while said="$(own_check)"; code="${said%% *}"; [ "$code" != 403 ]; do
     [ "$code" != 429 ] || fail 75 "the runs before used up this hour's requests; try again in an hour"
     kill -0 "$pid" 2> /dev/null || fail 69 "the way out does not start"
     [ "$SECONDS" -lt "$end" ] || fail 69 "the way out does not answer"
     sleep 0.2
   done
+  counted="${said#* }"
+}
+unanswered() {
+  local said asked waiting refused asked_before waiting_before refused_before
+  said="$(own_check)"
+  [ "${said%% *}" = 403 ] || [ "${said%% *}" = 429 ] || return 0
+  [[ "$counted ${said#* }" =~ ^([0-9]+\ ){5}[0-9]+$ ]] || return 1
+  read -r asked_before waiting_before refused_before <<< "$counted"
+  read -r asked waiting refused <<< "${said#* }"
+  [ "$refused" = "$refused_before" ] && [ "$asked" -gt "$asked_before" ] && [ "$waiting" -gt 0 ]
 }
 starts() {
   local code=0
@@ -109,6 +124,7 @@ with_agy() {
   [ ! -s "$held/stderr" ] || echo "factory-agent: agy wrote to its error output; it is not shown, because it may hold a sign-in address" >&2
   rm -rf "$HOME/.gemini"
   [ "${codes[1]}" = 0 ] || [ "${codes[0]}" != 0 ] || fail 70 "the event stream could not be read"
+  [ "${codes[0]}" = 0 ] || [ "${codes[0]}" -ge 128 ] || ! unanswered || fail 76 "the sign-in server gave no answer; the login is not to blame"
   ended "${codes[0]}"
 }
 "with_$engine"

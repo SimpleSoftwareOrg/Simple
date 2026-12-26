@@ -52,8 +52,15 @@ The key is in OpenCode's environment, so the agent's own shell commands can read
 
 Runs agy once on the same brief. `FACTORY_ENGINE=agy` starts it. Exit 64: bad arguments; 66: no brief or no
 login; 69: no way out; 70: the event stream could not be read; 75: the runs before used up this hour's
-requests; otherwise agy's exit code. 69 comes only from the check
-before the start, because the page tells what to do about it: when the agent itself ends with 69 or 75, that is passed on as 1 and the log has the true one.
+requests; 76: agy failed and the sign-in server gave no answer; otherwise agy's exit code. 69 comes only from the check
+before the start, because the page tells what to do about it: when the agent itself ends with 69, 75 or 76, that is passed on as 1 and the log has the true one.
+
+- **No answer is not a refused login.** agy says "authentication failed" also when its sign-in got a 502. So the start and a failed
+  end ask the way out what it counted: sign-ins asked, waiting since the last answer, and refused. 76 means that between the two
+  one was asked, the last ones got no answer (502, 503, 504, nothing at all, or the way out itself is gone) and none was refused
+  (400, 401, 403). The run's cause is then "no answer from the service, the login is not to blame" in place of "the model key was
+  not accepted". An agy that ended by a signal (128 or more) keeps its code, so that half-done work is never offered for
+  publishing. The counts are of all runs together, which is right only while one run works at a time.
 
 - **The login.** agy renews its login in place, so it gets a copy: the mounted folder is copied to `$HOME/.gemini`. The original is never
   written. The start is refused when `$HOME`, `/tmp/factory-agy` or `/run/factory/tmp` is not on a memory disk, when

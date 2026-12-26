@@ -43,9 +43,14 @@ certificate is made again when it has under 30 days left or the names change. A 
 - **The real server is away, or shows another name's certificate:** 503. **`factory-out` is not running:** the connection closes at once.
 
 `refused 403 own-check` in the log is our own question: the launcher asks it at the start of the factory, and `factory-agent` before every start of
-agy, to see that the way out answers. It is `GET https://oauth2.googleapis.com/own-check` and goes nowhere. It answers 403, or 429 when this hour's requests
+agy, and after an agy that failed, to see that the way out answers. It is `GET https://oauth2.googleapis.com/own-check` and goes nowhere. It answers 403, or 429 when this hour's requests
 are used up; it is not counted itself, and 200 of them an hour are logged. More of them than starts are not ours: an
 agent can ask it too.
+
+Its answer carries `x-factory-signin: ASKED WAITING REFUSED`, three counts since the way out started of `POST .../token`: the ones passed
+on; those passed on since the last one that got an answer other than 502, 503 or 504; and the ones answered 400, 401 or 403. Numbers only. HAProxy runs with one thread (`nbthread 1`), so no two answers add to a count at once; the test sends 200 sign-ins together and
+finds 200 asked and none waiting. `factory-agent` compares them
+to tell a refused login from a server that gave no answer. They count all runs together, so they too must count per run before two runs work at once.
 
 `DIR/private/requests.log` is the list of requests, and the only record of what left a container. It goes on over restarts, a hard kill included.
 HAProxy writes it through `cat`: given the file itself, HAProxy switches off that lines are added at its end, and a restart then writes over the
