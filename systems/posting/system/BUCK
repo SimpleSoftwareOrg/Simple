@@ -2207,3 +2207,17 @@ c_test(
         "//systems/posting/shared/posting_approval:posting_approval",
     ],
 )
+
+c_test(
+    name = "posting_builders_length_test",
+    srcs = ["tests/posting_builders_length_test.c"],
+    deps = [
+        "//systems/posting/channels/catalog:catalog",
+        "//systems/posting/channels/facebook:facebook_request",
+        "//systems/posting/channels/gbp:req_bench",
+        "//systems/posting/channels/instagram:instagram_common",
+        "//systems/posting/channels/telegram:bench",
+        "//systems/posting/channels/viber:viber_request",
+        "//systems/posting/editorial/goes_out:goes_out",
+    ],
+)

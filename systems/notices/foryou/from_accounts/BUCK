@@ -1,0 +1,75 @@
+load("@gate//rules:c.bzl", "c_embed", "c_fuzz", "c_library", "c_test")
+
+c_library(
+    name = "from_accounts",
+    srcs = [
+        "src/from_accounts.c",
+        "src/from_accounts_text.c",
+    ],
+    headers = [
+        "from_accounts.h",
+        "src/from_accounts_internal.h",
+    ],
+    deps = [
+        "//lib/mod/notice/catalog:book",
+        "//lib/mod/notice/catalog:checks",
+    ],
+    exported_deps = [
+        "//lib/ds/emptyrule:emptyrule",
+        "//lib/mod/notice/catalog:catalog",
+        "//systems/notices/foryou/notice_kinds:notice_kinds",
+    ],
+    visibility = ["PUBLIC"],
+)
+
+c_embed(name = "from_accounts_readme", src = "README.md", symbol = "from_accounts_readme", max_bytes = 65536)
+
+c_library(
+    name = "from_accounts_kit",
+    srcs = ["tests/from_accounts_kit.c"],
+    headers = ["tests/from_accounts_kit.h"],
+    deps = [
+        "//lib/mod/notice/catalog:checks",
+        "//lib/rt/evcat:evcat",
+    ],
+    exported_deps = [
+        ":from_accounts",
+        "//lib/mod/notice/catalog:book",
+    ],
+)
+
+c_test(
+    name = "from_accounts_test",
+    srcs = ["tests/from_accounts_test.c"],
+    deps = [
+        ":from_accounts_kit",
+        "//lib/ds/noticerule:noticerule",
+    ],
+)
+
+c_test(
+    name = "from_accounts_cause_test",
+    srcs = ["tests/from_accounts_cause_test.c"],
+    deps = [":from_accounts_kit"],
+)
+
+c_test(
+    name = "from_accounts_readme_test",
+    srcs = ["tests/from_accounts_readme_test.c"],
+    deps = [
+        ":from_accounts_kit",
+        ":from_accounts_readme",
+        "//lib/base/core:core",
+    ],
+)
+
+c_fuzz(
+    name = "from_accounts_fuzz",
+    srcs = ["tests/from_accounts_fuzz.c"],
+    deps = [
+        ":from_accounts",
+        "//lib/mod/notice/catalog:book",
+        "//lib/mod/notice/catalog:checks",
+        "//lib/rt/evcat:evcat",
+    ],
+)

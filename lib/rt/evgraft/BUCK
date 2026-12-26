@@ -1,0 +1,66 @@
+load("@gate//rules:c.bzl", "c_fuzz", "c_library", "c_test")
+
+c_library(
+    name = "evgraft_export",
+    srcs = [],
+    headers = ["evgraft_export.h"],
+    exported_deps = ["//lib/rt/evdecl:evdecl"],
+    visibility = ["PUBLIC"],
+)
+
+c_library(
+    name = "evgraft",
+    srcs = glob(["src/*.c"]),
+    headers = [
+        "evgraft.h",
+        "evgraft_export.h",
+    ] + glob(["src/*.h"]),
+    exported_deps = [
+        ":evgraft_export",
+        "//lib/rt/evcat:evcat",
+        "//lib/rt/evdecl:evdecl",
+    ],
+    visibility = ["PUBLIC"],
+)
+
+c_library(
+    name = "testkit",
+    srcs = [
+        "tests/evgraft_demo_app.c",
+        "tests/evgraft_demo_twin.c",
+        "tests/evgraft_kit.c",
+    ],
+    headers = [
+        "tests/evgraft_demo_app.h",
+        "tests/evgraft_demo_twin.h",
+        "tests/evgraft_kit.h",
+    ],
+    exported_deps = [
+        ":evgraft",
+        "//lib/rt/evplan:evplan",
+        "//lib/rt/evwire:evwire",
+    ],
+)
+
+_DEPS = [
+    ":evgraft",
+    ":testkit",
+]
+
+c_test(name = "evgraft_plan_test", srcs = ["tests/evgraft_plan_test.c"], deps = _DEPS)
+
+c_test(name = "evgraft_refuse_test", srcs = ["tests/evgraft_refuse_test.c"], deps = _DEPS)
+
+c_test(name = "evgraft_layout_test", srcs = ["tests/evgraft_layout_test.c"], deps = _DEPS)
+
+c_test(
+    name = "evgraft_drop_test",
+    srcs = ["tests/evgraft_drop_test.c"],
+    deps = _DEPS + ["//lib/mod/declare:declare"],
+)
+
+c_test(name = "evgraft_rows_test", srcs = ["tests/evgraft_rows_test.c"], deps = _DEPS)
+
+c_test(name = "evgraft_limit_test", srcs = ["tests/evgraft_limit_test.c"], deps = _DEPS)
+
+c_fuzz(name = "evgraft_fuzz", srcs = ["tests/evgraft_fuzz.c"], deps = _DEPS)
