@@ -4,7 +4,7 @@
 #include "lib/drv/treeput/tests/treeput_calls.h"
 #include "lib/drv/treeput/tests/treeput_real.h"
 
-enum { STEPS = 1000, SEED = 1278, FEW = 8, MANY = 80, MANY_EACH = 50, OLD_TIME = 1000000000, CHANGED_TEXT = 7 };
+enum { STEPS = 200, SEED = 1278, FEW = 8, MANY = 80, MANY_EACH = 50, OLD_TIME = 1000000000, CHANGED_TEXT = 7 };
 
 typedef struct marks {
     struct stat facts[TREEPUTKIT_PATHS];
@@ -36,11 +36,11 @@ static uint32_t count_removed(const treeputkit_tree *old, const treeputkit_tree 
     return count;
 }
 
-static void t_the_folder_equals_the_tree(ctest_t *test) {
+static void check_steps(ctest_t *test, uint32_t part) {
     simrng_t random;
     uint32_t good = 0;
     CHECK(test, treeputreal_begin(&real));
-    simrng_seed(&random, SEED);
+    simrng_seed(&random, SEED + part);
     CHECK_EQ_I64(test, treeputreal_to(&real, NULL, &versions[0]), TREEPUT_OK);
     for (uint32_t step = 0; step < STEPS; step++) {
         const uint32_t old = step % 2u;
@@ -58,6 +58,16 @@ static void t_the_folder_equals_the_tree(ctest_t *test) {
     CHECK_EQ_U64(test, good, STEPS);
     CHECK(test, treeputreal_end(&real));
 }
+
+static void t_the_folder_equals_the_tree(ctest_t *test) { check_steps(test, 0); }
+
+static void t_the_folder_equals_the_tree_second_part(ctest_t *test) { check_steps(test, 1); }
+
+static void t_the_folder_equals_the_tree_third_part(ctest_t *test) { check_steps(test, 2); }
+
+static void t_the_folder_equals_the_tree_fourth_part(ctest_t *test) { check_steps(test, 3); }
+
+static void t_the_folder_equals_the_tree_fifth_part(ctest_t *test) { check_steps(test, 4); }
 
 static bool open_tree(int *tree) {
     const treeput_place place = {real.slot, "tree"};
@@ -165,6 +175,10 @@ static void t_changes_on_top_of_a_version_are_laid(ctest_t *test) {
 
 CTEST_SUITE("treeput_steps",
             {"the_folder_equals_the_tree", t_the_folder_equals_the_tree},
+            {"the_folder_equals_the_tree_second_part", t_the_folder_equals_the_tree_second_part},
+            {"the_folder_equals_the_tree_third_part", t_the_folder_equals_the_tree_third_part},
+            {"the_folder_equals_the_tree_fourth_part", t_the_folder_equals_the_tree_fourth_part},
+            {"the_folder_equals_the_tree_fifth_part", t_the_folder_equals_the_tree_fifth_part},
             {"unchanged_files_keep_their_time", t_unchanged_files_keep_their_time},
             {"the_same_tree_again_changes_nothing", t_the_same_tree_again_changes_nothing},
             {"changes_on_top_of_a_version_are_laid", t_changes_on_top_of_a_version_are_laid})

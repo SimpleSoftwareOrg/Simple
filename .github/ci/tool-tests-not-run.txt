@@ -26,5 +26,6 @@ tools/lake/text/tests/test_index.py  needs the program gitleaks 8.30.1 (GITLEAKS
 tools/lake/things/tests/test_things.py  needs the program uv with DuckDB 2.0.1
 tools/lake/toolwords/tests/test_toolwords.py  needs the program uv with DuckDB 2.0.1
 tools/lake/usage/command/tests/test_usage.py  needs four built programs, the first is usage-windows (USAGE_PROGRAMS)
+tools/lake/use/tests/test_use.py  needs the program uv with DuckDB 2.0.1
 tools/lake/work/tests/test_check.py  needs the program uv with DuckDB 2.0.1
 tools/lake/work/tests/test_work.py  needs the program uv with DuckDB 2.0.1
