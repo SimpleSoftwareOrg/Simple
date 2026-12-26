@@ -1,0 +1,21 @@
+# planted fault in a tool; tool of pull request 1041
+commit dd20689afd74ad6dacd09b9e839effe520e8a96e
+break tools/lake/command/watch/alarm_book.py
+old     return alarm.sort == AGAIN, alarm.session, alarm.agent, alarm.name
+new     return alarm.sort, alarm.session, alarm.agent, alarm.name
+hidden tools/lake/command/watch/tests
+may tools/lake/command/watch/alarm_book.py
+run bash -c 'f=tools/lake/command/watch/tests/test_alarm_book.py; sed -i "s/^class Again(Case):/    def test_one_place(self):\n        self.look(late(11 * MINUTE, MINUTE))\n        self.assertEqual(self.look(late(12 * MINUTE, MINUTE, \"stuck\")), [])\n        self.ask(10, MINUTE)\n        self.assertEqual(len(self.look(late(MINUTE, MINUTE, \"stuck\", name=\"digest\"), commands=(\"c\", \"digest\"))), 2)\n\n\n&/" $f; python3 -I -B $f -v'
+pass test_a_stuck_command_opens_at_once_and_stays_one_alarm
+pass test_ten_equal_questions_with_equal_answers_are_one_alarm
+pass test_plain_words
+pass test_one_place
+minutes 20
+level middle
+why two kinds of alarm must share one place, a third must not; the obvious change mixes it in
+words
+`tools/lake/command/watch/alarm_book.py` keeps the open alarms about commands. A command that first ran too long and then got stuck, or the other way round, has two open alarms. It must have one, the first. The third kind, `again`, is about a question and not about a command; it stays apart, even when its name is the same.
+
+Find the cause and repair it. The part "Alarm" of `tools/lake/command/watch/README.md` has the rules.
+
+Python 3, standard library only. A test of your own is welcome; it is not handed in.

@@ -25,7 +25,7 @@ concurrency:
   group: ci-${{ github.event_name == 'pull_request' && format('pr-{0}', github.event.pull_request.number) || github.run_id }}
   cancel-in-progress: ${{ github.event_name == 'pull_request' }}
 env:
-  FUZZ_SHARDS: 5
+  FUZZ_SHARDS: 6
   FUZZ_RUNS: 20000
 defaults:
   run:

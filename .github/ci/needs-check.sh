@@ -113,16 +113,16 @@ names = sorted(f"simple//made/up{number}:up_fuzz" for number in range(300))
 bad = []
 few = names[:3]
 tonight = datetime.datetime.now(datetime.timezone.utc).strftime("%Y%m%d")
-for event, after, jobs, chosen, seeds in (("merge_group", 10, 7, names, "1"), ("push", 40, 7, names, "1"), ("pull_request", 0, 5, names, "1"),
-                                          ("pull_request", 41, 5, names, "1"), ("pull_request", 42, 1, few, "1,2,3,4,5"),
-                                          ("schedule", 8, 5, names, tonight)):
+for event, after, jobs, chosen, seeds in (("merge_group", 10, 7, names, "1"), ("push", 40, 7, names, "1"), ("pull_request", 0, 6, names, "1"),
+                                          ("pull_request", 41, 6, names, "1"), ("pull_request", 42, 1, few, "1,2,3,4,5"),
+                                          ("schedule", 8, 6, names, tonight)):
     with tempfile.TemporaryDirectory() as work:
         stub, output = os.path.join(work, "buck2"), os.path.join(work, "output")
         with open(stub, "w") as file:
             file.write("#!/bin/sh\n[ $1 != uquery ] || printf '%s\\n' " + " ".join(names) + "\n")
         os.chmod(stub, 0o755)
         env = dict(os.environ, BUCK2=stub, RUNNER_TEMP=work, GITHUB_OUTPUT=output, NEXT=str(after), EVENT=event,
-                   SELECTED="all" if chosen is names else " ".join(chosen), FUZZ_SHARDS="5",
+                   SELECTED="all" if chosen is names else " ".join(chosen), FUZZ_SHARDS="6",
                    NIGHTLY="true" if event == "schedule" else "false")
         subprocess.run(["bash", "-euo", "pipefail", "-c", script], cwd=root, env=env, check=True, stdout=subprocess.DEVNULL)
         legs = json.loads(open(output).read().split("matrix=", 1)[1])["include"]

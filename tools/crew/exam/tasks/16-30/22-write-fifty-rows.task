@@ -1,0 +1,33 @@
+# a page for a long list; module of pull request 1881
+commit dd20689afd74ad6dacd09b9e839effe520e8a96e
+take lib/view/rowspanel/src/rowspanel_data.c
+hidden lib/view/rowspanel/tests
+may lib/view/rowspanel/src/rowspanel_data.c
+run bash -c 'for n in rows page; do clang -std=c17 -w -D_POSIX_C_SOURCE=200809L -I. -Igate -fsanitize=address,undefined -fno-sanitize-recover=undefined lib/view/rowspanel/tests/rowspanel_{$n"_test",kit,sample}.c lib/base/core/src/*.c lib/fmt/{a2uiwire,jlex,jpnum,jpull,jutf8,jw}/src/*.c lib/view/{a2ui,layout,panels,rowspanel}/src/*.c gate/ctest/{ctest,sanlog}.c -lm -o t.out && ./t.out || exit 1; done'
+pass unknown_is_not_well
+pass old_rows_that_need_somebody_keep_their_sign
+pass empty_has_its_own_sentence
+pass the_head_has_the_sign_of_the_worst_row
+pass a_new_time_moves_no_row
+pass two_hundred_rows_give_forty_eight
+pass the_largest_list_has_the_weight_of_the_readme
+pass the_largest_list_stays_under_32_kib
+pass a_list_has_actions
+pass a_table_has_the_columns_named
+pass a_row_says_what_it_has
+pass long_and_unreadable_texts_are_made_fit
+minutes 30
+level hard
+why a list of up to 48 rows as data for a page: order, absent fields, limits of length and the last line for the rest
+words
+The file `lib/view/rowspanel/src/rowspanel_data.c` is gone. It writes the data of a list for a page: the rows and the line for those that find no place. A list with 200 rows sends 48 and says how many more there are. `src/rowspanel_internal.h` declares the five functions, `src/rowspanel_draw.c` calls them. Write the file. All JSON of the first two goes through `lib/fmt/jw`; each text goes through `rowspanel_clean`.
+
+- `rowspanel_label`: the row's own label, else the word of its state.
+- `rowspanel_rows_json`: a list with one object for each row in `room->picked`, `shown` of them. The fields, in this order: `key`, `sign`, `tone`, `title`, `note`, `label`, `time`, `count`, `value`, `due`. An empty text is left out. `sign` and `tone` come from `rowspanel_row_look`. A row without a title shows its key. Longest key 64, title 96, note 120, all others 24. A number is there only with its bit in `has`: `value` is the share, `due` stands only beside a share, both stop at 1,000.
+- `rowspanel_more_json`: `[]` when all rows are shown, else `[{"title":"..."}]` with the words of `more`; `#` becomes the number of rows not shown. The part before and the part after `#` have at most 64 bytes each.
+- `rowspanel_action_json`: `{"event":{"name":"NAME"}}`, and with a row `{"event":{"name":"NAME","context":{"row":{"@path":"key"}}}}`.
+- `rowspanel_path_json`: `{"@path":"/PANELC/PATH"}`, where PANEL is `pen->panel` and the C stays.
+
+Each answer stands in `room->json`, and its callers read it as a C string. What does not fit gives an empty text.
+
+It is C17. AGENTS.md has the rules of the house. The headers and the BUCK files stay as they are. `gate/ctest` has the small test frame, if you want to write a test of your own; it is not handed in.

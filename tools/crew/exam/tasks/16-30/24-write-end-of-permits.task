@@ -1,0 +1,28 @@
+# a driver without the machine; module of pull request 194
+commit dd20689afd74ad6dacd09b9e839effe520e8a96e
+take lib/drv/mediabook/src/mbook_permits_end.c
+hidden lib/drv/mediabook/tests/mbook_permits_test.c
+may lib/drv/mediabook/src/mbook_permits_end.c
+run bash -c 'P=lib/drv/mediabook T=$P/tests/mbook_permits_test.c; sed -i "s/^    mbook_permit_free(&permits, 4);/CHECK_EQ_U64(test,mbook_permits_taken(\&permits),32);&/;s/.*_END_MISSING.*/mbook_permit_begin(\&permits,index);&mbook_permit_finish(\&permits,index,MBOOK_END_WHOLE);/" $T; clang -std=c17 -w -I. -Igate -fsanitize=address,undefined -fno-sanitize-recover $T lib/mod/upload/catalog/upload_catalog.c lib/{base/core,drv/mediabook,rt/evdecl}/src/*.c gate/ctest/{ctest,sanlog}.c && ./a.out'
+pass an_original_is_never_found_for_a_view
+pass an_email_has_1_to_255_bytes
+pass a_permit_is_for_one_email_and_one_file
+pass an_unused_permit_ends_after_ten_seconds
+pass a_used_permit_ends_after_ten_minutes
+pass the_whole_file_in_one_answer_ends_it
+pass a_missing_part_ends_it
+pass a_revoke_ends_it_once_its_answers_have_stopped
+pass an_unknown_revoke_changes_nothing
+pass there_are_32_places_taken_until_freed
+pass a_grant_that_does_not_hold_together_is_refused
+pass a_free_place_takes_no_change
+pass the_bytes_sent_stop_at_the_largest_number
+minutes 30
+level hard
+why seven small functions over one state; the difficulty is what happens when an end comes while answers still run
+words
+The file `lib/drv/mediabook/src/mbook_permits_end.c` is gone. It holds the use of a permit and its end: `mbook_permit_begin`, `_add`, `_finish`, `_revoke`, `_ended`, `_free` and `mbook_permits_taken` of the header. `mbook_permits.c` beside it grants, finds and ages permits.
+
+Write it. The part "Permits" of `lib/drv/mediabook/README.md` has the rules. `mbook_permit_ended` gives the place of the first permit whose end can be told and fills the record; without one it gives `MBOOK_NONE` and leaves the record alone. The outcomes are in `lib/mod/upload/catalog`. A place that is free, or does not exist, takes no change. The bytes sent stop at the largest number.
+
+It is C17. AGENTS.md has the rules of the house. The headers and the BUCK files stay as they are. `gate/ctest` has the small test frame, if you want to write a test of your own; it is not handed in.

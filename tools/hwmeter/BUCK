@@ -60,6 +60,7 @@ c_library(
 c_library(
     name = "hwsys",
     srcs = [
+        "src/hwsys_dirs.c",
         "src/hwsys_disk.c",
         "src/hwsys_read.c",
         "src/hwsys_run.c",
@@ -201,10 +202,29 @@ c_fuzz(
     ],
 )
 
+c_library(
+    name = "hwothers",
+    srcs = ["src/hwothers.c"],
+    headers = ["hwothers.h"],
+    deps = [":hwparts"],
+    exported_deps = [
+        ":hwprint",
+        ":hwread",
+    ],
+    visibility = ["PUBLIC"],
+)
+
+c_test(
+    name = "hwothers_test",
+    srcs = ["tests/hwothers_test.c"],
+    deps = [":hwothers"],
+)
+
 c_binary(
     name = "hwmeter",
     srcs = ["src/hwmeter_main.c"],
     deps = [
+        ":hwothers",
         ":hwprint",
         ":hwsend",
         ":hwstore",

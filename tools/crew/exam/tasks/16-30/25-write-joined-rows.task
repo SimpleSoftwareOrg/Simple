@@ -1,0 +1,45 @@
+# rows of a page; module of pull request 1881
+commit dd20689afd74ad6dacd09b9e839effe520e8a96e
+take lib/view/spanrows/src/spanrows_fill.c
+hidden lib/view/spanrows/tests
+may lib/view/spanrows/src/spanrows_fill.c
+run bash -c 'for n in spanrows_join spanrows_limit spanrows_tree; do clang -std=c17 -w -D_POSIX_C_SOURCE=200809L -I. -Igate -fsanitize=address,undefined -fno-sanitize-recover=undefined lib/view/spanrows/tests/$n"_test.c" lib/view/spanrows/tests/spanrows_kit.c lib/base/core/src/*.c lib/view/spanrows/src/*.c gate/ctest/{ctest,sanlog}.c -lm -o t.out && ./t.out || exit 1; done'
+pass a_fault_is_never_joined_away
+pass two_hundred_stand_and_one_more_joins
+pass what_is_below_goes_along
+pass a_fault_below_keeps_its_way
+pass one_short_step_keeps_its_name
+pass many_long_ones_are_joined_too
+pass each_step_of_joining_begins_anew
+pass more_faults_than_rows_are_counted
+pass marks_of_joined_steps_stay
+pass a_night_keeps_its_time_of_day
+pass ten_minutes_are_the_edge
+pass nothing_and_no_length
+pass each_refusal_names_its_span
+pass the_last_time_is_allowed
+pass eight_thousand_deep
+pass a_sum_stops_at_the_largest_number
+pass times_are_cut_and_not_rounded
+pass words_without_room_say_so
+pass a_tap_over_browser_server_and_store
+pass a_cause_that_is_missing_is_named
+pass a_ring_ends_and_is_named
+pass the_first_of_a_ring_with_one_start_stands_on_top
+pass a_child_before_its_cause_is_moved
+pass a_running_span_lasts_until_now
+pass on_a_tie_the_first_child_is_slowest
+pass nested_time_counts_once
+pass later_work_counts_for_its_cause
+pass equal_starts_keep_their_order
+minutes 30
+level hard
+why 8,192 spans become 200 rows in two steps; what may be joined depends on everything below it
+words
+The file `lib/view/spanrows/src/spanrows_fill.c` is gone. It holds `spanrows_look`, which turns up to 8,192 spans into at most 200 rows of a page. The parts "Joining", "Units" and "Refusals" of `lib/view/spanrows/README.md` have the rules. Write it.
+
+First set all of `rows` to zero; after a refusal it stays so. Then refuse more than 8,192 spans yourself with `SPANROWS_TOO_MANY` and their number, because `spanrows_take_keys` does not look at the number. Then call `spanrows_take_keys`: its refusal is the answer, and with no span at all stop here with `SPANROWS_READY` and no rows. Then `spanrows_find_causes`, `spanrows_cut_rings`, `spanrows_set_order`, `spanrows_find_slowest`. After that `order` has the spans in the order in which they are drawn, and each node has its `cause` (the place `count` is the one top above all), `start`, `length`, `level`, `marks` and `last`, the latest end of it and of all below it. The fields `row`, `group` and `joined` of a node are free for you.
+
+A joined row has the key, the name and the level of its first span, the earliest start, the latest end and the marks of all; it is running when one of them still runs. `LONG_TOO` stands only on a joined row. "Shorter than 1 %" means length times 100 is less than the whole. Each step looks at each span a fixed number of times.
+
+It is C17. AGENTS.md has the rules of the house. The headers and the BUCK files stay as they are. `gate/ctest` has the small test frame, if you want to write a test of your own; it is not handed in.
