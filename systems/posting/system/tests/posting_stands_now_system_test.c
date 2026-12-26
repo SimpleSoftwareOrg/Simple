@@ -45,7 +45,7 @@ static void stands_sys_set_limit(ctest_t *test, uint32_t limit_s) {
                  EVSTEP_DONE);
 }
 
-static void stands_sys_channel(ctest_t *test, uint8_t mode, uint8_t enabled, uint16_t max_chars, uint8_t is_off) {
+static void stands_sys_channel(ctest_t *test, uint8_t mode, uint8_t enabled, uint16_t max_chars) {
     static _Alignas(8) unsigned char room[sizeof(editorial_channel_desc) + 4u];
     const editorial_channel_set item = {.channel = STANDS_SYS_BOT, .mode = mode, .enabled = enabled,
                                         .lang_count = 1u, .name_bytes = 4u};
@@ -55,7 +55,7 @@ static void stands_sys_channel(ctest_t *test, uint8_t mode, uint8_t enabled, uin
         .image_max_bytes = 5242880u, .sched_min_s = 0u, .sched_max_s = 86400u,
         .flags = STANDS_SYS_CAN, .media_formats = EDITORIAL_MEDIA_JPEG, .image_max = 4u,
         .channel = STANDS_SYS_BOT, .mode = mode, .outcome_class = 2u, .service = STANDS_SYS_BOT,
-        .enabled = is_off != 0u ? 0u : 1u, .image_rule = EDITORIAL_IMAGE_PUBLIC_HTTPS,
+        .enabled = 1u, .image_rule = EDITORIAL_IMAGE_PUBLIC_HTTPS,
         .lang_count = 1u, .langs = {'e', 'n'}, .name_bytes = 4u};
     memcpy(room, &desc, sizeof desc);
     memcpy(room + sizeof desc, "chan", 4u);
@@ -74,7 +74,7 @@ static void stands_sys_plan_post(ctest_t *test, int64_t start_s, int64_t due_s) 
                                 .text = "Come and dance", .event_after_s = (uint32_t)start_s,
                                 .due_utc = POSTING_BENCH_START_UTC + due_s};
     approval_kit_open(test, STANDS_SYS_BOT, STANDS_SYS_CAN);
-    stands_sys_channel(test, EDITORIAL_MODE_API, 1u, 0u, 0u);
+    stands_sys_channel(test, EDITORIAL_MODE_API, 1u, 0u);
     if (start_s != 7200) approval_kit_event(test, POSTING_BENCH_START_UTC + start_s, 1u);
     stands_sys_set_limit(test, STANDS_SYS_LONG_LIMIT_S);
     CHECK_EQ_I64(test, e2e_schedule_to_due(approval_kit_bench(), &spec), EVSTEP_DONE);
@@ -184,7 +184,7 @@ static void stands_sys_repair_switch(ctest_t *test) {
 }
 
 static void stands_sys_repair_enabled(ctest_t *test) {
-    stands_sys_channel(test, EDITORIAL_MODE_API, 1u, 0u, 0u);
+    stands_sys_channel(test, EDITORIAL_MODE_API, 1u, 0u);
 }
 
 static void stands_sys_repair_place(ctest_t *test) {
@@ -196,7 +196,7 @@ static void stands_sys_repair_quiet(ctest_t *test) {
 }
 
 static void stands_sys_repair_length(ctest_t *test) {
-    stands_sys_channel(test, EDITORIAL_MODE_API, 1u, 4096u, 0u);
+    stands_sys_channel(test, EDITORIAL_MODE_API, 1u, 4096u);
 }
 
 static void t_switched_off_holds_then_sends(ctest_t *test) {
@@ -215,7 +215,7 @@ static void t_disabled_holds_then_sends(ctest_t *test) {
                    "nothing goes out while this channel is switched off in its settings; "
                    "when it is switched on in time, it goes out by itself on %s", STANDS_SYS_DUE_TEXT);
     stands_sys_plan_post(test, 7200, STANDS_SYS_DUE_S);
-    stands_sys_channel(test, EDITORIAL_MODE_API, 0u, 0u, 0u);
+    stands_sys_channel(test, EDITORIAL_MODE_API, 0u, 0u);
     stands_sys_verify_hold_and_send(test, sentence, stands_sys_repair_enabled);
 }
 
@@ -240,7 +240,7 @@ static void t_no_place_holds_then_sends(ctest_t *test) {
                    "nothing goes out while no place is set for this post, `route_ids_set` sets one; "
                    "when that is done in time, it goes out by itself on %s", STANDS_SYS_DUE_TEXT);
     approval_kit_open(test, STANDS_SYS_BOT, STANDS_SYS_CAN);
-    stands_sys_channel(test, EDITORIAL_MODE_API, 1u, 0u, 0u);
+    stands_sys_channel(test, EDITORIAL_MODE_API, 1u, 0u);
     stands_sys_clear_place(test);
     stands_sys_set_limit(test, STANDS_SYS_LONG_LIMIT_S);
     CHECK_EQ_I64(test, e2e_schedule_to_due(approval_kit_bench(), &spec), EVSTEP_DONE);
@@ -262,7 +262,7 @@ static void t_text_too_long_shows_and_hash_unchanged(ctest_t *test) {
         "call `edit`, then `approve` and `schedule`";
     const uint32_t calls_before = approval_kit_calls();
     stands_sys_plan_post(test, 7200, STANDS_SYS_DUE_S);
-    stands_sys_channel(test, EDITORIAL_MODE_API, 1u, 3u, 0u);
+    stands_sys_channel(test, EDITORIAL_MODE_API, 1u, 3u);
     stands_sys_check_hash(test);
     stands_sys_check_both(test, sentence);
     stands_sys_check_replay(test, sentence);
@@ -348,7 +348,7 @@ static void t_manual_and_desk_say_person_and_send_nothing(ctest_t *test) {
     for (uint32_t idx = 0u; idx < 2u; idx++) {
         uint32_t calls_before;
         stands_sys_plan_post(test, 7200, STANDS_SYS_DUE_S);
-        stands_sys_channel(test, MODES[idx], 1u, 0u, 0u);
+        stands_sys_channel(test, MODES[idx], 1u, 0u);
         calls_before = approval_kit_calls();
         stands_sys_check_hash(test);
         stands_sys_check_both(test, sentence);
@@ -370,7 +370,7 @@ static void t_two_reasons_keep_goes_out_order(ctest_t *test) {
                    "when it is switched on in time, it goes out by itself on %s", STANDS_SYS_DUE_TEXT);
     stands_sys_plan_post(test, 7200, STANDS_SYS_DUE_S);
     CHECK_EQ_I64(test, e2e_set_switch(approval_kit_bench(), STANDS_SYS_BOT, 0u), EVSTEP_DONE);
-    stands_sys_channel(test, EDITORIAL_MODE_API, 0u, 0u, 0u);
+    stands_sys_channel(test, EDITORIAL_MODE_API, 0u, 0u);
     stands_sys_check_both(test, first_line);
     stands_sys_repair_enabled(test);
     stands_sys_check_both(test, second_line);
@@ -382,7 +382,7 @@ static void stands_sys_open_for_schedule(ctest_t *test) {
     CHECK(test, approval_kit_approve(test));
 }
 
-static void t_schedule_answers_for_off_stopped_hand_no_place_and_healthy(ctest_t *test) {
+static void t_schedule_names_off_and_stopped(ctest_t *test) {
     char more[64];
     (void)snprintf(more, sizeof more, ",\"due_utc\":%lld", (long long)(POSTING_BENCH_START_UTC + STANDS_SYS_DUE_S));
     stands_sys_open_for_schedule(test);
@@ -395,8 +395,13 @@ static void t_schedule_answers_for_off_stopped_hand_no_place_and_healthy(ctest_t
     CHECK(test, approval_kit_post_tool(test, POSTING_TOOL_SCHEDULE, more));
     CHECK(test, approval_kit_says(" As things stand, nothing goes out while this channel is stopped, "
                                   "`alerts` says why; when it runs again in time, it goes out by itself at that time."));
+}
+
+static void t_schedule_adds_nothing_for_hand_no_place_and_healthy(ctest_t *test) {
+    char more[64];
+    (void)snprintf(more, sizeof more, ",\"due_utc\":%lld", (long long)(POSTING_BENCH_START_UTC + STANDS_SYS_DUE_S));
     stands_sys_open_for_schedule(test);
-    stands_sys_channel(test, EDITORIAL_MODE_MANUAL, 1u, 0u, 0u);
+    stands_sys_channel(test, EDITORIAL_MODE_MANUAL, 1u, 0u);
     CHECK(test, approval_kit_post_tool(test, POSTING_TOOL_SCHEDULE, more));
     CHECK(test, !approval_kit_says("As things stand"));
     approval_kit_open(test, STANDS_SYS_BOT, STANDS_SYS_CAN);
@@ -429,6 +434,6 @@ CTEST_SUITE("posting_stands_now_system",
             {"pause_before_due_writes_nothing_and_sends_on_time", t_pause_before_due_writes_nothing_and_sends_on_time},
             {"manual_and_desk_say_person_and_send_nothing", t_manual_and_desk_say_person_and_send_nothing},
             {"two_reasons_keep_goes_out_order", t_two_reasons_keep_goes_out_order},
-            {"schedule_answers_for_off_stopped_hand_no_place_and_healthy",
-             t_schedule_answers_for_off_stopped_hand_no_place_and_healthy},
+            {"schedule_names_off_and_stopped", t_schedule_names_off_and_stopped},
+            {"schedule_adds_nothing_for_hand_no_place_and_healthy", t_schedule_adds_nothing_for_hand_no_place_and_healthy},
             {"healthy_post_and_keys_gone_stay_clean", t_healthy_post_and_keys_gone_stay_clean})
