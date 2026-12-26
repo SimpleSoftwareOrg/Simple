@@ -1,4 +1,4 @@
-load("@gate//rules:c.bzl", "c_embed")
+load("@gate//rules:c.bzl", "c_embed", "c_test")
 
 c_embed(name = "image_dockerignore", src = ".dockerignore", symbol = "factory_image_dockerignore_bytes", max_bytes = 65536)
 
@@ -16,6 +16,10 @@ c_embed(name = "image_factory_log", src = "factory-log", symbol = "factory_image
 
 c_embed(name = "image_opencode_json", src = "opencode.json", symbol = "factory_image_opencode_json_bytes", max_bytes = 65536)
 
+c_embed(name = "image_claude_json", src = "claude.json", symbol = "factory_image_claude_json_bytes", max_bytes = 65536)
+
+c_embed(name = "image_fetch_claude", src = "fetch-claude", symbol = "factory_image_fetch_claude_bytes", max_bytes = 65536)
+
 c_embed(name = "image_agy_json", src = "agy.json", symbol = "factory_image_agy_json_bytes", max_bytes = 65536)
 
 c_embed(name = "image_tests_events_jsonl", src = "tests/events.jsonl", symbol = "factory_image_tests_events_jsonl_bytes", max_bytes = 65536)
@@ -26,4 +30,15 @@ c_embed(name = "image_tests_image_test_sh", src = "tests/image_test.sh", symbol 
 
 c_embed(name = "image_tests_stub_agy_sh", src = "tests/stub_agy.sh", symbol = "factory_image_tests_stub_agy_sh_bytes", max_bytes = 65536)
 
+c_embed(name = "image_tests_stub_claude_sh", src = "tests/stub_claude.sh", symbol = "factory_image_tests_stub_claude_sh_bytes", max_bytes = 65536)
+
 c_embed(name = "image_tests_stub_opencode_sh", src = "tests/stub_opencode.sh", symbol = "factory_image_tests_stub_opencode_sh_bytes", max_bytes = 65536)
+
+c_test(
+    name = "image_words_test",
+    srcs = ["tests/image_words_test.c"],
+    deps = [
+        ":image_factory_agent",
+        "//lib/fmt/agentrow:agentrow",
+    ],
+)

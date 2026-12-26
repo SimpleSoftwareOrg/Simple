@@ -102,6 +102,31 @@ static void t_the_rest_of_the_list_asks_as_it_should(ctest_t *test) {
     CHECK_EQ_I64(test, changed(test, ".github/ci/timings.tsv", "one\n", "two\n"), GUARD_NOBODY);
 }
 
+static int32_t judged(ctest_t *test, const char *path) {
+    static char paths[256];
+    CHECK(test, guard_kit_both(path, "one\n", "two\n"));
+    (void)snprintf(paths, sizeof paths, "%s\n%s\n", path, guard_list_path);
+    return guard_kit_run(paths);
+}
+
+static void t_who_judges_an_agent_changes_only_with_the_owner(ctest_t *test) {
+    static const char *const paths[] = {"apps/factory/reader/rules.md", "systems/factory_work/run/brief/src/brief_render.c", "lib/fmt/briefform/briefform.h",
+                                        "apps/factory/out/allowed.txt", "apps/factory/image/opencode.json", "apps/factory/container/src/container_policy.c",
+                                        "apps/factory/scan/scan.h", "apps/factory/leaks/leaks.toml", "apps/factory/loop/README.md",
+                                        "apps/factory/scan_rows/scan_rows.h", "lib/ds/guardfiles/guardfiles.h", "lib/ds/judgechange/judgechange.h",
+                                        "lib/ds/readers/readers.h", "tools/guard/guard.h", "tools/guard/BUCK",
+                                        "systems/factory_work/run/patch/patch.h", "tools/guard/src/guard_look.c"};
+    for (size_t index = 0; index < sizeof paths / sizeof paths[0]; index++) {
+        CHECK_EQ_I64(test, changed(test, paths[index], "one\n", "two\n"), GUARD_OWNER);
+    }
+}
+
+static void t_a_judge_that_leaves_the_list_in_the_same_change_asks_the_owner(ctest_t *test) {
+    CHECK_EQ_I64(test, edited(test, &files_copy, "apps/factory/reader\tsealed\n", ""), GUARD_OWNER);
+    CHECK_EQ_I64(test, judged(test, "apps/factory/reader/rules.md"), GUARD_OWNER);
+    CHECK(test, guard_kit_out("apps/factory/reader/rules.md\tnot known"));
+}
+
 static void t_a_longer_lock_file_asks_the_owner_because_of_its_last_line(ctest_t *test) {
     CHECK_EQ_I64(test, edited(test, &till_copy, "head 19 ", "19 till.new 00\nhead 20 "), GUARD_OWNER);
     CHECK_EQ_I64(test, edited(test, &till_copy, "head 19 ", "19 till.new 00\nhead 19 "), GUARD_TWO_READERS);
@@ -116,5 +141,7 @@ CTEST_SUITE("guard_real",
             {"a_check_goes_only_with_the_owner", t_a_check_goes_only_with_the_owner},
             {"a_folder_that_went_away_asks_two_readers", t_a_folder_that_went_away_asks_two_readers},
             {"the_rest_of_the_list_asks_as_it_should", t_the_rest_of_the_list_asks_as_it_should},
+            {"who_judges_an_agent_changes_only_with_the_owner", t_who_judges_an_agent_changes_only_with_the_owner},
+            {"a_judge_that_leaves_the_list_in_the_same_change_asks_the_owner", t_a_judge_that_leaves_the_list_in_the_same_change_asks_the_owner},
             {"a_longer_lock_file_asks_the_owner_because_of_its_last_line",
              t_a_longer_lock_file_asks_the_owner_because_of_its_last_line})
