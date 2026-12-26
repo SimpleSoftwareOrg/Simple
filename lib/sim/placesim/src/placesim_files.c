@@ -37,14 +37,47 @@ static void take_or_bring(placesim *sim, uint32_t machine, uint32_t job) {
     else bring(sim, machine, job);
 }
 
+static void transfer_bringer(placesim *sim, uint32_t machine, uint32_t set, uint32_t to_job) {
+    placesim_state *from = &sim->jobs[sim->kept[machine][set - 1u].bringer];
+    placesim_state *to = &sim->jobs[to_job];
+    to->files_left = from->files_left;
+    from->files_left = 0;
+    from->paused_phase = PLACESIM_WAITS_FOR_FILES;
+    to->phase = PLACESIM_BRINGS_FILES;
+    sim->kept[machine][set - 1u].bringer = to_job;
+}
+
+static bool bringer_paused(const placesim *sim, uint32_t machine, uint32_t set) {
+    const placesim_state *state = &sim->jobs[sim->kept[machine][set - 1u].bringer];
+    return state->phase == PLACESIM_WAITS_FOR_BUILD && state->paused_phase == PLACESIM_BRINGS_FILES;
+}
+
 void placesim_files_begin(placesim *sim, uint32_t machine, uint32_t job) {
     uint32_t set = set_of(sim, job);
     placesim_state *state = &sim->jobs[job];
+    placesim_kept *kept;
     state->phase = PLACESIM_RUNS;
     if (set == 0) return;
+    kept = &sim->kept[machine][set - 1u];
     take_or_bring(sim, machine, job);
-    sim->kept[machine][set - 1u].users++;
-    if (!sim->kept[machine][set - 1u].here && state->phase == PLACESIM_RUNS) state->phase = PLACESIM_WAITS_FOR_FILES;
+    kept->users++;
+    if (kept->here || state->phase != PLACESIM_RUNS) return;
+    if (bringer_paused(sim, machine, set)) transfer_bringer(sim, machine, set, job);
+    else state->phase = PLACESIM_WAITS_FOR_FILES;
+}
+
+void placesim_files_after_pause(placesim *sim, uint32_t machine, uint32_t job) {
+    uint32_t set = set_of(sim, job);
+    placesim_kept *kept;
+    if (sim->plan->moving == NULL || set == 0) return;
+    kept = &sim->kept[machine][set - 1u];
+    if (kept->here || kept->bringer != job) return;
+    for (uint32_t other = sim->hosts[machine].first; other != PLACESIM_NO_JOB; other = sim->jobs[other].next) {
+        if (other != job && set_of(sim, other) == set && sim->jobs[other].phase == PLACESIM_WAITS_FOR_FILES) {
+            transfer_bringer(sim, machine, set, other);
+            return;
+        }
+    }
 }
 
 static void note_arrivals(placesim *sim, uint32_t machine) {
@@ -58,9 +91,17 @@ void placesim_files_arrive(placesim *sim, uint32_t machine) {
     if (sim->plan->moving == NULL) return;
     note_arrivals(sim, machine);
     for (uint32_t job = sim->hosts[machine].first; job != PLACESIM_NO_JOB; job = sim->jobs[job].next) {
-        placesim_state *state = &sim->jobs[job];
-        if (state->phase != PLACESIM_RUNS && sim->kept[machine][set_of(sim, job) - 1u].here) state->phase = PLACESIM_RUNS;
+        placesim_files_after_resume(sim, machine, job);
     }
+}
+
+void placesim_files_after_resume(placesim *sim, uint32_t machine, uint32_t job) {
+    placesim_state *state = &sim->jobs[job];
+    uint32_t set = set_of(sim, job);
+    if (sim->plan->moving == NULL || set == 0) return;
+    if (state->phase != PLACESIM_WAITS_FOR_FILES && state->phase != PLACESIM_BRINGS_FILES) return;
+    if (sim->kept[machine][set - 1u].here) state->phase = PLACESIM_RUNS;
+    else if (state->phase == PLACESIM_WAITS_FOR_FILES && bringer_paused(sim, machine, set)) transfer_bringer(sim, machine, set, job);
 }
 
 static void leave_set(placesim *sim, uint32_t machine, uint32_t set) {
@@ -99,11 +140,26 @@ void placesim_files_make_room(placesim *sim, uint32_t machine) {
     }
 }
 
-static uint64_t still_to_come(const placesim *sim, uint32_t machine, uint32_t bringer) {
+static uint64_t files_left_now(const placesim *sim, uint32_t machine, uint32_t bringer) {
     const placesim_state *state = &sim->jobs[bringer];
     uint64_t done = state->rate * (sim->now_ms - sim->hosts[machine].counted_ms);
-    uint64_t left = state->files_left - placesim_smaller(state->files_left, done);
-    return (left + PLACESIM_MILLION - 1u) / PLACESIM_MILLION * PLACESIM_KIB;
+    return state->files_left - placesim_smaller(state->files_left, done);
+}
+
+static uint64_t still_to_come(const placesim *sim, uint32_t machine, uint32_t bringer) {
+    return (files_left_now(sim, machine, bringer) + PLACESIM_MILLION - 1u) / PLACESIM_MILLION * PLACESIM_KIB;
+}
+
+uint64_t placesim_files_ms(const placesim *sim, uint32_t machine, uint32_t job) {
+    uint32_t set = set_of(sim, job);
+    const placesim_kept *kept;
+    uint64_t rate;
+    if (set == 0) return 0;
+    kept = &sim->kept[machine][set - 1u];
+    if (kept->here) return 0;
+    rate = sim->jobs[kept->bringer].rate;
+    if (rate == 0) rate = (uint64_t)sim->plan->moving->paces[machine].link_kib_per_s * PLACESIM_WHOLE;
+    return (files_left_now(sim, machine, kept->bringer) + rate - 1u) / rate;
 }
 
 uint64_t placesim_files_missing(const placesim *sim, uint32_t machine, uint32_t job) {

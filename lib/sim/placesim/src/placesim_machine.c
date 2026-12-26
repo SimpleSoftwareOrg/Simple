@@ -49,6 +49,7 @@ static uint64_t threads_of(const placesim *sim, uint32_t job) {
 
 static uint64_t needed_ms(const placesim_state *state) {
     uint64_t left = state->phase == PLACESIM_BRINGS_FILES ? state->files_left : state->left;
+    if (state->phase == PLACESIM_WAITS_FOR_BUILD || state->phase == PLACESIM_WAITS_FOR_FILES) return PLACESIM_NEVER;
     return state->rate == 0 ? PLACESIM_NEVER : (left + state->rate - 1u) / state->rate;
 }
 
@@ -66,7 +67,29 @@ static void pace_all(placesim *sim, uint32_t machine) {
     host->next_end_ms = least_ms == PLACESIM_NEVER ? PLACESIM_NEVER : sim->now_ms + least_ms;
 }
 
-static void refresh(placesim *sim, uint32_t machine) {
+void placesim_pause_job(placesim *sim, uint32_t job) {
+    placesim_state *state = &sim->jobs[job];
+    uint32_t machine = state->machine;
+    if (machine == PLACESIM_NO_JOB) return;
+    advance(sim, &sim->hosts[machine]);
+    if (state->phase != PLACESIM_WAITS_FOR_BUILD) state->paused_phase = state->phase;
+    state->phase = PLACESIM_WAITS_FOR_BUILD;
+    placesim_files_after_pause(sim, machine, job);
+    placesim_refresh(sim, machine);
+}
+
+void placesim_resume_job(placesim *sim, uint32_t job) {
+    placesim_state *state = &sim->jobs[job];
+    uint32_t machine = state->machine;
+    if (machine == PLACESIM_NO_JOB || state->phase != PLACESIM_WAITS_FOR_BUILD) return;
+    advance(sim, &sim->hosts[machine]);
+    state->phase = state->paused_phase;
+    if (state->phase == PLACESIM_WAITS_FOR_BUILD) state->phase = PLACESIM_RUNS;
+    placesim_files_after_resume(sim, machine, job);
+    placesim_refresh(sim, machine);
+}
+
+void placesim_refresh(placesim *sim, uint32_t machine) {
     placesim_host *host = &sim->hosts[machine];
     placerule_machine *seen = &sim->seen[machine];
     uint64_t threads = 0;
@@ -78,6 +101,7 @@ static void refresh(placesim *sim, uint32_t machine) {
         threads += threads_of(sim, job);
     }
     host->rate = rate_of(threads, &sim->plan->machines[machine]);
+    placesim_sessions_update_bursts(sim, machine);
     placesim_share_out(sim, machine);
     pace_all(sim, machine);
     placesim_files_make_room(sim, machine);
@@ -108,14 +132,19 @@ void placesim_begin(placesim *sim, uint32_t machine, const placerule_job *job) {
     placesim_state *state = &sim->jobs[job->number];
     placesim_host *host = &sim->hosts[machine];
     advance(sim, host);
+    sim->accounts_counted = false;
     state->claim = job->claim;
     state->stop = stop_of(&plan->truth, &job->claim);
+    if (state->stop == PLACESIM_ENDED && placesim_sessions_peak_passes(sim, job->number)) {
+        state->stop = PLACESIM_STOPPED_FOR_MEMORY;
+    }
     state->left = (uint64_t)placesim_run_of(&plan->truth) * PLACESIM_MILLION / (state->stop == PLACESIM_ENDED ? 1u : 2u);
     state->next = host->first;
     host->first = job->number;
     placesim_files_begin(sim, machine, job->number);
+    placesim_sessions_begin(sim, machine, job->number);
     count_wait(sim, state, plan->asked_ms);
-    refresh(sim, machine);
+    placesim_refresh(sim, machine);
     if (above_size(&sim->seen[machine])) sim->result.booked_above_size++;
 }
 
@@ -132,23 +161,38 @@ static void hold(placesim *sim, uint32_t machine, uint32_t job) {
     host->held_kib += state->held_kib;
 }
 
-static void again(placesim *sim, uint32_t job) {
+static bool memory_again(placesim *sim, uint32_t job) {
     placesim_state *state = &sim->jobs[job];
-    bool memory = state->stop == PLACESIM_STOPPED_FOR_MEMORY;
+    uint64_t allowed_kib = (uint64_t)state->claim.memory_kib + state->burst_kib;
+    bool rest = passes(sim->plan->jobs[job].truth.memory_kib, state->claim.memory_kib);
+    bool peak = placesim_sessions_peak_passes(sim, job);
+    if (rest) state->allowed_memory_kib = state->claim.memory_kib;
+    if (peak) state->allowed_peak_kib = clipped(allowed_kib);
+    return !(rest && state->claim.memory_kib >= sim->largest_memory_kib) && !(peak && allowed_kib >= sim->largest_memory_kib);
+}
+
+static bool space_again(placesim *sim, uint32_t job) {
+    placesim_state *state = &sim->jobs[job];
+    state->allowed_space_kib = state->claim.space_kib;
+    return state->claim.space_kib < sim->largest_space_kib;
+}
+
+static void again(placesim *sim, uint32_t job) {
+    bool memory = sim->jobs[job].stop == PLACESIM_STOPPED_FOR_MEMORY;
     sim->result.stopped++;
-    if (memory) state->allowed_memory_kib = state->claim.memory_kib;
-    else state->allowed_space_kib = state->claim.space_kib;
-    if (memory ? state->claim.memory_kib >= sim->largest_memory_kib : state->claim.space_kib >= sim->largest_space_kib) {
-        sim->result.never_fits++;
+    if (memory ? memory_again(sim, job) : space_again(sim, job)) {
+        placesim_enter(sim, job);
         return;
     }
-    placesim_enter(sim, job);
+    sim->result.never_fits++;
+    placesim_sessions_job_never_fits(sim, job);
 }
 
 static void end(placesim *sim, uint32_t machine, uint32_t job) {
     placesim_state *state = &sim->jobs[job];
     placesim_end news = {sim->now_ms, job, machine, state->stop};
     placesim_files_end(sim, machine, job);
+    placesim_sessions_end(sim, job);
     sim->plan->prognosis.ended(sim->plan->prognosis.context, &news);
     if (state->stop != PLACESIM_ENDED) {
         again(sim, job);
@@ -160,15 +204,28 @@ static void end(placesim *sim, uint32_t machine, uint32_t job) {
     hold(sim, machine, job);
 }
 
+static bool job_ready_to_end(placesim *sim, uint32_t job) {
+    placesim_state *state = &sim->jobs[job];
+    if (state->left > 0) return false;
+    if (placesim_sessions_waits_for_builds(sim, job)) {
+        if (state->phase != PLACESIM_WAITS_FOR_BUILD) state->paused_phase = state->phase;
+        state->phase = PLACESIM_WAITS_FOR_BUILD;
+        return false;
+    }
+    return true;
+}
+
 void placesim_end_due(placesim *sim, uint32_t machine) {
     placesim_host *host = &sim->hosts[machine];
     uint32_t *link = &host->first;
-    if (host->next_end_ms > sim->now_ms) return;
+    uint64_t peak_ms = placesim_sessions_next_peak_ms(sim, machine);
+    if (host->next_end_ms > sim->now_ms && peak_ms > sim->now_ms) return;
     advance(sim, host);
+    placesim_sessions_fire_peaks(sim, machine);
     placesim_files_arrive(sim, machine);
     while (*link != PLACESIM_NO_JOB) {
         uint32_t job = *link;
-        if (sim->jobs[job].left > 0) {
+        if (!job_ready_to_end(sim, job)) {
             link = &sim->jobs[job].next;
             continue;
         }
@@ -176,7 +233,7 @@ void placesim_end_due(placesim *sim, uint32_t machine) {
         end(sim, machine, job);
     }
     placesim_release_due(sim, machine);
-    refresh(sim, machine);
+    placesim_refresh(sim, machine);
 }
 
 void placesim_release_due(placesim *sim, uint32_t machine) {

@@ -1,4 +1,5 @@
 #include <stdbool.h>
+#include <stddef.h>
 #include <stdint.h>
 #include <string.h>
 
@@ -26,7 +27,8 @@ static placesim_rc check(const placesim_plan *plan) {
         if (!job_holds(plan, index)) return PLACESIM_E_JOB;
         work_ms += (uint64_t)plan->jobs[index].truth.run_ms + plan->jobs[index].truth.processor_ms;
     }
-    return work_ms > PLACESIM_WORK_MOST_MS || !placesim_moving_holds(plan) ? PLACESIM_E_JOB : PLACESIM_OK;
+    return work_ms > PLACESIM_WORK_MOST_MS || !placesim_moving_holds(plan) || !placesim_sessions_holds(plan) ? PLACESIM_E_JOB
+                                                                                                              : PLACESIM_OK;
 }
 
 static uint32_t larger(uint32_t left, uint32_t right) {
@@ -34,7 +36,9 @@ static uint32_t larger(uint32_t left, uint32_t right) {
 }
 
 static void start(placesim *sim, const placesim_plan *plan) {
-    memset(sim, 0, sizeof *sim);
+    memset(sim, 0, offsetof(placesim, kept));
+    if (plan->moving != NULL) memset(sim->kept, 0, sizeof sim->kept);
+    memset(sim->jobs, 0, plan->job_count * sizeof sim->jobs[0]);
     sim->plan = plan;
     sim->now_ms = plan->jobs[0].asked_ms;
     for (uint32_t index = 0; index < plan->machine_count; index++) {
@@ -43,23 +47,31 @@ static void start(placesim *sim, const placesim_plan *plan) {
         sim->hosts[index] = (placesim_host){.next_end_ms = PLACESIM_NEVER, .first = PLACESIM_NO_JOB, .held_first = PLACESIM_NO_JOB};
         sim->largest_memory_kib = larger(sim->largest_memory_kib, size->memory_kib);
         sim->largest_space_kib = larger(sim->largest_space_kib, size->space_kib);
+        sim->fastest_milli = larger(sim->fastest_milli, plan->machines[index].speed_milli);
     }
     for (uint32_t job = 0; job < plan->job_count; job++) {
         sim->jobs[job].allowed_memory_kib = DEMAND_UNKNOWN;
         sim->jobs[job].allowed_space_kib = DEMAND_UNKNOWN;
     }
+    placesim_sessions_start(sim);
 }
 
-static uint64_t next_ms(const placesim *sim) {
+static uint64_t next_event_ms(const placesim *sim) {
     uint64_t next = PLACESIM_NEVER;
     if (sim->asked < sim->plan->job_count) next = sim->plan->jobs[sim->asked].asked_ms;
     for (uint32_t index = 0; index < sim->plan->machine_count; index++) {
         const placesim_host *host = &sim->hosts[index];
         next = placesim_smaller(next, host->next_end_ms);
+        next = placesim_smaller(next, placesim_sessions_next_peak_ms(sim, index));
         if (sim->waiting_count == 0 || host->held_first == PLACESIM_NO_JOB) continue;
         next = placesim_smaller(next, sim->jobs[host->held_first].until_ms);
     }
     return next;
+}
+
+static uint64_t next_ms(placesim *sim) {
+    uint64_t next = next_event_ms(sim);
+    return placesim_smaller(next, placesim_accounts_next_ms(sim, next));
 }
 
 static void pass_time(placesim *sim, uint64_t next) {
@@ -87,6 +99,7 @@ placesim_rc placesim_run(placesim *sim, const placesim_plan *plan, placesim_resu
     placesim_rc checked = check(plan);
     memset(result, 0, sizeof *result);
     memset(&sim->loads, 0, sizeof sim->loads);
+    memset(&sim->session_loads, 0, sizeof sim->session_loads);
     if (checked != PLACESIM_OK || plan->job_count == 0) return checked;
     start(sim, plan);
     for (uint64_t next = next_ms(sim); next != PLACESIM_NEVER; next = next_ms(sim)) {
