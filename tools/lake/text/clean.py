@@ -64,7 +64,7 @@ def spread(texts):
     sent, places = [CANARY.encode("ascii"), b""], [None, None]
     for number, lines in enumerate(texts):
         for first, end in pieces(lines):
-            sent += [line if line.strip() else b"." for line in lines[first:end]] + [WALL, b""]
+            sent += [safe if (safe := line.replace(WALL, b" ")).strip() else b"." for line in lines[first:end]] + [WALL, b""]
             places += [(number, line) for line in range(first, end)] + [None, None]
     return sent + [CANARY.encode("ascii")], places + [None]
 
