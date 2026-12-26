@@ -10,10 +10,11 @@ by its sync module, so a short limit costs only time; but a list that really nee
 - Any other end of the operation, good or bad, sets its count back to 0. Another operation's end changes nothing, so
   a slow list is not kept short by the quick ones between its tries.
 - A module that begins a list again at its first page after a late one must not call `outside_patience_after` for a
-  page that is not the last: the quick first page would set the count back, and the slow page behind it would never
-  get its long try. `d1_sync` counts only when the list is over.
-- Writes do not ask here: they keep their own limit, because a write that is cut off may have been done. A log-in
-  keeps its own limit too.
+  page that was answered and is not the last: the quick first page would set the count back, and the slow page behind
+  it would never get its long try. A late page is always counted. In `d1_sync` this is one rule: the count changes
+  when the list has ended, by its last page or by a failure.
+- Writes do not ask here: they keep their own limit, because a write that is cut off may have been done. The log-in of
+  `icash_request` keeps its own limit too.
 
 The count is one 32-bit number in the module's state, two bits for each of 16 operations. The module folds its own
 `ended` event with `outside_patience_after` and asks `outside_patience_ms` when it starts a call. A new start of the
