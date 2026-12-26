@@ -57,19 +57,17 @@ static void bench_posts_on_drafted(void *state, const ev_head *head, const unsig
     posts_state *posts = state;
     editorial_post_drafted event;
     uint32_t slot;
-    uint32_t text_len;
     if (posts == NULL || payload == NULL || head->len < sizeof event) return;
     memcpy(&event, payload, sizeof event);
-    text_len = head->len - (uint32_t)sizeof event;
-    if (text_len > EDITORIAL_TEXT_MAX) text_len = EDITORIAL_TEXT_MAX;
+    if (event.text_bytes > EDITORIAL_TEXT_MAX || head->len - sizeof event < event.text_bytes) return;
     slot = bench_posts_slot(posts, event.post_id);
     if (slot == POSTS_CAP) return;
     memcpy(posts->entries[slot].post_id, event.post_id, EDITORIAL_ID_BYTES);
     posts->entries[slot].revision = event.revision;
     posts->entries[slot].channel = event.channel;
     posts->entries[slot].state = EDITORIAL_POST_DRAFT;
-    posts->entries[slot].text_bytes = (uint16_t)text_len;
-    if (text_len > 0u) memcpy(posts->texts[slot], payload + sizeof event, text_len);
+    posts->entries[slot].text_bytes = event.text_bytes;
+    if (event.text_bytes > 0u) memcpy(posts->texts[slot], payload + sizeof event, event.text_bytes);
 }
 
 static void bench_posts_on_approved(void *state, const ev_head *head, const unsigned char *payload) {
