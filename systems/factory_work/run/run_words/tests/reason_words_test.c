@@ -56,6 +56,8 @@ static void t_the_agent_is_named_with_its_cause(ctest_t *test) {
     CHECK_EQ_STR(test, core_buf_cstr(&into), "");
     run_words_agent(fresh(), RUN_AGENT_TIMEOUT, RUN_AGENT_CAUSE_WALL);
     CHECK_EQ_STR(test, core_buf_cstr(&into), ", the agent ran out of time (the time limit)");
+    run_words_agent(fresh(), RUN_AGENT_CRASHED, RUN_AGENT_CAUSE_NO_ANSWER);
+    CHECK_EQ_STR(test, core_buf_cstr(&into), ", the agent crashed (no answer from the service, the login is not to blame)");
 }
 
 static void t_a_count_has_words_around_it(ctest_t *test) {
