@@ -1,0 +1,36 @@
+load("@gate//rules:c.bzl", "c_binary", "c_fuzz", "c_library", "c_test")
+
+c_library(
+    name = "sessionplay_lib",
+    srcs = [
+        "src/sessionplay_read.c",
+        "src/sessionplay_report.c",
+        "src/sessionplay_run.c",
+        "src/sessionplay_wave.c",
+    ],
+    headers = [
+        "sessionplay.h",
+        "src/sessionplay_wave.h",
+    ],
+    deps = ["//lib/sim/simrng:simrng"],
+    exported_deps = [
+        "//lib/base/core:core",
+        "//lib/ds/accountroom:accountroom",
+        "//lib/ds/demand:demand",
+        "//lib/ds/placerule:placerule",
+        "//lib/sim/placesim:placesim",
+    ],
+    visibility = ["PUBLIC"],
+)
+
+c_binary(
+    name = "sessionplay",
+    srcs = ["src/sessionplay_main.c"],
+    deps = [":sessionplay_lib"],
+)
+
+c_test(name = "sessionplay_read_test", srcs = ["tests/sessionplay_read_test.c"], deps = [":sessionplay_lib"])
+
+c_test(name = "sessionplay_run_test", srcs = ["tests/sessionplay_run_test.c"], deps = [":sessionplay_lib"])
+
+c_fuzz(name = "sessionplay_fuzz", srcs = ["tests/sessionplay_fuzz.c"], deps = [":sessionplay_lib"])

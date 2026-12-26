@@ -9,6 +9,8 @@ about placing only: no network messages, no crashes, no node programs. Pure; all
 | `placesim_job` | the truth: run time and processor time at reference speed, memory and disk space; the last two may be unknown |
 | `placesim_moving` | optional: limits of disk and link for each machine, input files and written bytes for each job, a rule that sees them |
 | `placesim_loads` | in `placesim` after a run: time lost at the disk, bytes moved and bytes written for each machine; all 0 after an empty or refused plan |
+| `placesim_sessions` | optional: accounts using `lib/ds/accountroom`, session rest/peak memory, peak moments, and build-to-session links |
+| `placesim_session_loads` | in `placesim` after a run: first full dimension and time, wait counts by dimension, peaks fired, peak overlaps above machine memory, ended sessions, their total time and stuck sessions; all 0 after an empty or refused plan |
 | `placesim_run` | refuses a plan outside the limits, else runs it to its end |
 
 ## Rules of the simulated world
@@ -36,12 +38,12 @@ Times run from asking to the end and count jobs that ended; the 90th of 100 is t
 | `longest_wait_ms` | longest time from asking to the first start |
 | `stopped` | stops; one job can have several |
 | `never_fits` | jobs that fit no empty machine, or were stopped with the memory or disk space of the largest one |
-| `left_waiting` | jobs the rule never placed; 0 for `placerule` |
+| `left_waiting` | jobs that were never placed; 0 for `placerule` without `sessions` |
 | `processor_permille` | cores in use of all cores, from the first asking to the last end |
 | `booked_above_size` | how often a job was placed so that a machine was booked over its memory or disk space |
 | `idle_while_fitting_ms` | how long machines without a job stood beside a waiting job that fits them, summed over the machines |
 
-Not simulated: agent sessions. They stay a limit of the rule.
+Agent sessions are simulated only when `sessions` is set in the plan. Without it, every figure is the same as before.
 
 ## Disks and files
 
@@ -66,6 +68,62 @@ is no limit. These limits are the truth; `disk_operations_per_s` and `network_ki
 | `moved_bytes` | size of each set when a job begins to bring it. Writing it to the disk is not counted elsewhere |
 | `written_bytes` | `written_kib` of each job that ended there, half of it when it was stopped |
 
+## Sessions and accounts
+
+Only with `sessions` in the plan. Without it, every figure in `placesim_result` and `placesim_loads` is identical to before.
+
+- **Rest and burst memory.** A session job is booked at its rest memory (`demand_session_of`). Its burst (`safe_peak_kib` less
+  rest memory, or 0 when below) is added to `placerule_machine.burst_kib`, which holds the two largest bursts of the
+  sessions on each machine. A session with unknown `safe_peak_kib` is counted in `never_fits`.
+- **Peaks.** A session may carry up to 16 peak moments (`peak_count`, `peak_start_ms`, `peak_duration_ms`, `peak_period_ms`)
+  and a true `peak_kib`. When `peak_count` is above 0 and `peak_kib` is known and above the allowed peak (`claim.memory_kib` +
+  `burst_kib`), the session is stopped for memory after half of its work, as above. It enters again with at least twice the
+  allowed peak, cut to the largest machine; its rest claim is only raised when the rest memory passed its own claim. When a
+  peak begins, `peaks_fired` counts it, and `peak_above_size` too when the memory in use on the machine passes its size. A
+  peak that ends at that moment is over.
+- **Builds.** A non-session job may name an earlier session as its `parent_job`. It waits until that session has started. While
+  a session has a build that was asked for and has not ended (or reached `never_fits`), or has done its own work before all
+  its builds are done, it stays in `PLACESIM_WAITS_FOR_BUILD`: it uses no core and keeps its place, its rest memory, its burst
+  and its account room. If a paused session was bringing a set of files, a job on the same machine that needs the set and is
+  not paused goes on with it, from where it stands: one that waits for it, starts later or goes on after its own pause.
+- **Who goes on.** Builds of sessions that have a place are tried first. While one of them finds no room, no session starts;
+  other jobs still may. A session that starts gets its waiting builds tried before the next session starts.
+- **Stuck sessions.** Sessions can still hold the memory that their own builds need. When nothing can go on, the run ends:
+  `session_stuck` counts the sessions that then hold a place, their builds are in `left_waiting`. So ended + `never_fits` +
+  `left_waiting` + `session_stuck` is the number of jobs.
+- **Accounts (sixth dimension).** An account uses `lib/ds/accountroom` with up to 4 windows and 8 kinds; its shares are read
+  anew at each question, so `sampled_us` never grows old. Off the window that runs now goes what the running sessions use
+  until its reset, off the fresh window after it what they use then. For this a session is expected to end when its forecast
+  says, or later, when the files still to come, its own work left and its longest build that was asked for take longer. A
+  session that waits for a build without a place, or that has done its own work and waits for a build still to be asked for, has
+  no known end and counts as one that never ends. A session that is still to start counts its own run and its longest build that
+  was asked for. This is worked out again at every step. While a session still works, a build that is not yet asked for is not
+  foreseen; when it comes, an account can be used beyond its window, and that excess is not carried on. The run of a session
+  counts at the speed of the machine it would get. A session answered `FULL` or `UNKNOWN` waits and records
+  `PLACESIM_DIM_ACCOUNT`.
+- **A session that waits for a build while its account is full** does not block: a build needs no agent
+  (`ACCOUNTROOM_NOT_NEEDED`), so the build goes on, then its session.
+- **Waiting for room.** Room comes at a reset, and also inside a window: the later a run starts, the less of it lies before the
+  reset. The run is woken at the first millisecond at which a job that waits only for its account can start: the part before the
+  reset fits what is left, the part after it a fresh window. So a run longer than a whole window can start. While running sessions
+  reach beyond the window after this one, a wake-up can find the account still full; this happens about once for each window, never
+  millisecond by millisecond. A job that would find no machine is not woken for its account; it is tried again at the next event.
+- **At most 64 looks.** For each job the search goes from one possible moment to the next, at most 64 of them. Windows in which a
+  run is still too long because of its build are passed over in one look, so an account with one window needs only a few. With
+  several windows a first common moment that lies dozens of resets away can be missed. Then the job is tried again at the next
+  event (a job is asked for or ends, a peak, disk space goes), so it can start later than at the first possible moment, and other
+  events can change when. A reset alone is no such event, or a job that never fits would wake for ever.
+- **When nothing can come any more** the run ends, and the job stays in `left_waiting`, also when its first moment was missed.
+- **First full dimension.** When a waiting job cannot be placed, the reason from `placerule` or `accountroom` is counted in
+  `session_loads.wait_counts` at most once at one time; a session held back by a build counts the reason of the build. The
+  first one sets `first_full` and `first_full_ms`.
+
+| Limit | Value |
+|---|---|
+| Accounts | at most 64 (`PLACESIM_SESSION_ACCOUNTS`) |
+| Peaks per session | at most 16 (`PLACESIM_SESSION_PEAKS`) |
+| Parent build link | `parent_job < job`, parent is a session, child is not a session |
+
 ## Limits
 
 A machine has at least one core and a speed of 100 to 100,000. Times lie below 2^48 ms, and run and processor time of all jobs
@@ -76,4 +134,11 @@ jobs together within 2^38 ms. So no sum can overflow.
 
 `placesim_time_test` and `placesim_claim_test` have hand-computed cases, `placesim_rule_test` planted rules and 100 random lists.
 `placesim_disk_test` and `placesim_files_test` do the same for disks and files, `placesim_moving_test` compares `moverule` with the blind
-choice on an invented day. `placesim_fuzz`: every job ends once, and a plan without the new figures gives the old result.
+choice on an invented day. `placesim_session_test` covers rest and peak booking, waiting for builds, the account as the first full
+dimension, limits, and a plan without sessions against the figures from before sessions existed. `placesim_session_edge_test`
+covers paused bringers, accounts of paused and slowed sessions and single wait counting. `placesim_session_full_test` covers who
+goes on, stuck sessions and stops; `placesim_session_account_test` reservations across resets, `placesim_session_wake_test` the
+moments at which a waiting job starts, also after hundreds of windows, and that a build still to come does not wake it again and
+again. `placesim_session_random_test` runs 3,000 random farms with and without other events in between: every job must end at the
+same time.
+`placesim_fuzz` and `placesim_session_fuzz` check invariants on random inputs.
