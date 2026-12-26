@@ -86,6 +86,7 @@ c_library(
         "bar.c",
         "calendar.c",
         "knowhow.c",
+        "posts.c",
         "shifts.c",
     ],
     headers = ["looks.h"],
@@ -93,6 +94,7 @@ c_library(
         "//systems/house/knowhow/knowhow_keep:knowhow_keep",
         "//systems/money/pos/view_categories:view_categories",
         "//systems/money/pos/view_products:view_products",
+        "//systems/posting/editorial/posting_view:posting_view",
         "//systems/trade/recipes/recipes_ask:recipes_ask",
         "//systems/venue/calendar/calendar_view:calendar_view",
         "//systems/venue/staff/view_shifts:view_shifts",
@@ -103,12 +105,13 @@ c_library(
 
 c_library(
     name = "collect_day",
-    srcs = ["face_collect_bar.c", "face_collect_day.c", "face_collect_knowhow.c", "face_states.c"],
-    headers = ["face_collect_bar.h", "face_collect_day.h", "face_collect_knowhow.h", "face_states.h"],
+    srcs = ["face_collect_bar.c", "face_collect_day.c", "face_collect_knowhow.c", "face_collect_posts.c", "face_states.c"],
+    headers = ["face_collect_bar.h", "face_collect_day.h", "face_collect_knowhow.h", "face_collect_posts.h", "face_states.h"],
     deps = [
         ":looks",
         "//lib/fmt/eutime:eutime",
         "//lib/view/words:words",
+        "//systems/posting/editorial/posting_ask:posting_ask",
         "//systems/trade/recipes/recipes_ask:recipes_ask",
         "//systems/venue/shared/venue_calendar:venue_calendar",
         "//systems/venue/shared/venue_calendar_content:venue_calendar_content",
@@ -122,6 +125,7 @@ c_library(
         "//systems/house/knowhow/knowhow_keep:knowhow_keep",
         "//systems/money/pos/view_categories:view_categories",
         "//systems/money/pos/view_products:view_products",
+        "//systems/posting/editorial/posting_view:posting_view",
         "//systems/venue/calendar/calendar_view:calendar_view",
         "//systems/venue/staff/view_shifts:view_shifts",
     ],
@@ -274,3 +278,14 @@ c_test(name = "face_bar_join_test", srcs = ["tests/face_bar_join_test.c"], deps 
 c_test(name = "face_bar_blocks_test", srcs = ["tests/face_bar_blocks_test.c"], deps = [":bar_stage", ":day_kit"])
 
 c_test(name = "face_collect_bar_test", srcs = ["tests/face_collect_bar_test.c"], deps = [":bar_stage", ":collect_day", ":looks"])
+
+c_test(
+    name = "face_collect_posts_test",
+    srcs = ["tests/face_collect_posts_test.c"],
+    deps = [
+        ":collect_day",
+        ":looks",
+        "//systems/posting/editorial/posting_ask:posting_ask",
+        "//systems/posting/editorial/posting_view:waiting_kit",
+    ],
+)

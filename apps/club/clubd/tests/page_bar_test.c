@@ -112,6 +112,16 @@ static void t_every_read_of_every_block_finds_the_states_it_names(ctest_t *test)
     CHECK(test, clubd_page_state(&clubd_kit_sim.memory, "venue.nothing", 8) == NULL && clubd_page_home("venue.nothing") == 0);
 }
 
+static void t_the_reads_of_the_posts_find_the_states_they_name(ctest_t *test) {
+    static const bar_read posts[] = {{&club_look_posting_not_sent_posts, "{}", ""},
+                                     {&club_look_posting_waiting_posts, "{}", ""},
+                                     {&club_look_posting_planned_posts, "{}", ""},
+                                     {&club_look_posting_one_post, "{\"post\":\"00000000000000000000000000000001\"}", ""}};
+    CHECK(test, bar_club());
+    for (size_t index = 0; index < sizeof posts / sizeof posts[0]; index++) CHECK_EQ_STR(test, bar_sound(&posts[index]) ? "" : posts[index].look->read, "");
+    CHECK(test, clubd_page_home("editorial.posts") != 0 && clubd_page_home("editorial.posts") == clubd_page_home("posting.content"));
+}
+
 static void t_a_page_counts_the_systems_its_blocks_read(ctest_t *test) {
     static const char *const live[] = {"tonight", "nights", "night", "shifts", "menu"};
     const uint32_t venue = UINT32_C(1) << CLUB_VENUE;
@@ -189,6 +199,7 @@ static void t_a_change_of_the_menu_leaves_the_live_pages_alone(ctest_t *test) {
 }
 
 CTEST_SUITE("clubd_page_bar", {"every_read_of_every_block_finds_the_states_it_names", t_every_read_of_every_block_finds_the_states_it_names},
+            {"the_reads_of_the_posts_find_the_states_they_name", t_the_reads_of_the_posts_find_the_states_they_name},
             {"a_page_counts_the_systems_its_blocks_read", t_a_page_counts_the_systems_its_blocks_read},
             {"a_change_moves_the_number_of_the_pages_that_read_it", t_a_change_moves_the_number_of_the_pages_that_read_it},
             {"a_change_of_the_menu_leaves_the_live_pages_alone", t_a_change_of_the_menu_leaves_the_live_pages_alone})

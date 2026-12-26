@@ -14,5 +14,9 @@ extern const face_look club_look_pos_waiting_groups;
 extern const face_look club_look_recipes_get;
 extern const face_look club_look_knowhow_list;
 extern const face_look club_look_knowhow_get;
+extern const face_look club_look_posting_not_sent_posts;
+extern const face_look club_look_posting_waiting_posts;
+extern const face_look club_look_posting_planned_posts;
+extern const face_look club_look_posting_one_post;
 
 #endif
