@@ -4,8 +4,13 @@ c_library(
     name = "approval_watch",
     srcs = ["src/approval_watch.c"],
     headers = ["approval_watch.h"],
-    deps = ["//systems/posting/shared/posting_phase:posting_phase"],
-    exported_deps = ["//systems/posting/shared/posting_content:posting_content"],
+    deps = [
+        "//systems/posting/shared/posting_book:posting_book",
+        "//systems/posting/shared/posting_phase:posting_phase",
+    ],
+    exported_deps = [
+        "//systems/posting/shared/posting_content:posting_content",
+    ],
     visibility = ["PUBLIC"],
 )
 

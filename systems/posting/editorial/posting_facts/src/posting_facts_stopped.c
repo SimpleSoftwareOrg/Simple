@@ -1,3 +1,4 @@
+#include "systems/posting/editorial/posting_answer_lines/posting_answer_lines.h"
 #include "systems/posting/editorial/posting_facts/posting_facts.h"
 #include "systems/posting/editorial/posting_facts/src/posting_facts_internal.h"
 
@@ -34,16 +35,6 @@ bool posting_view_append_stopped(posting_view_buf *buf, const posting_view_facts
     const posting_alert_record *stop = post_known_stop_of_pub(&books, rec);
     const change_held_why why = posting_facts_held_send(facts, rec);
     if (stop == NULL && why == CHANGE_HELD_NOT) return posting_facts_put_unsent_why(buf, facts, rec, "failed, ");
-    if (!post_known_still_wanted(&books, rec)) {
-        posting_view_buf_cstr(buf, "never sent, the post was withdrawn or changed");
-        return true;
-    }
-    if (stop == NULL || why == CHANGE_HELD_DISABLED || why == CHANGE_HELD_QUEUED) {
-        posting_view_buf_cstr(buf, "waits, ");
-        posting_view_buf_cstr(buf, change_held_words(why));
-        return true;
-    }
-    posting_view_buf_cstr(buf, "waiting, the channel is stopped: ");
-    posting_alerts_put_reason(buf, stop);
+    posting_answer_lines_put_stopped_text(buf, stop, why, post_known_still_wanted(&books, rec));
     return true;
 }

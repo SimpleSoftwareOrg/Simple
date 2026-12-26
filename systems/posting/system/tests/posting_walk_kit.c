@@ -249,6 +249,32 @@ static void walk_read_pack(const rawfile_record *record) {
     walk_hex(pack.pub_id, walk_state.pack);
 }
 
+static void walk_read_due(const rawfile_record *record) {
+    static uint8_t walk_text_buf[EDITORIAL_TEXT_MAX];
+    const rules_state *rules;
+    const posts_state *posts;
+    editorial_pub_due due;
+    core_str_t text;
+    rules_post_text_req request;
+    rules_text_answer answer;
+    if (record->head.len != sizeof due) return;
+    memcpy(&due, record->payload, sizeof due);
+    rules = posting_bench_rules(approval_kit_bench());
+    posts = posting_bench_posts(approval_kit_bench());
+    if (rules == NULL || posts == NULL) return;
+    text = posts_text_of(posts, due.post_id);
+    if (text.ptr == NULL || text.len > sizeof walk_text_buf) {
+        walk_note(WALK_RULE_LOST_POST, "a post whose text cannot be read was handed over", "");
+        return;
+    }
+    if (text.len > 0u) memcpy(walk_text_buf, text.ptr, text.len);
+    request = (rules_post_text_req){.bytes = walk_text_buf, .length = text.len, .channel = due.channel};
+    rules_check_post_text(rules, &request, &answer);
+    if (answer.allowed != 1u) {
+        walk_note(WALK_RULE_LOST_POST, "a post refused by the rules was handed over", "");
+    }
+}
+
 void walk_read_log(void) {
     const evstep_area *area = &approval_kit_bench()->area;
     rawfile_record record;
@@ -258,6 +284,7 @@ void walk_read_log(void) {
         if (record.head.kind == CHANNELS_WATCH_STARTED) walk_state.operation = CHANNELS_OP_CHECK;
         if (record.head.kind == CHANNELS_OUTCALL_REQUEST) walk_read_request(&record);
         if (record.head.kind == EDITORIAL_POST_SCHEDULED) walk_read_plan(&record);
+        if (record.head.kind == EDITORIAL_PUB_DUE) walk_read_due(&record);
         if (record.head.kind == ASSIST_MANUAL_OPENED) walk_read_pack(&record);
         walk_state.read_to += record.size;
     }

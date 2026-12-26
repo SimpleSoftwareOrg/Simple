@@ -154,6 +154,16 @@ Do steps 1 through 10 in order.
    numbers above 9 digits are treated as phone numbers or identifiers. When `posting_compose`, `posting_approve`, or
    `posting_approve_period` refuses text for a term or price, the reply quotes what was found (via `text_rules_quote`) and
    names `posting_rule_set with kind term_remove` for terms; if there is no room, it falls back to the short sentence.
+   Adding a restricted term (`term_add`) or turning `forbid_prices` on for a channel also holds already-approved and
+   planned posts whose text today's rules refuse: `schedule` refuses to hand them over at send time (and marks them
+   missed once their event begins), and `drafting` ends their approval as stale (reason 4, rule changed) on the next
+   ticks (4 posts per tick) and after a restart. A correction of a live message ends the same way while the online
+   message stays. Posts that are being sent are left alone until their answer arrives, online posts stay online, and
+   deletions and withdrawals are never held. Removing the word does not release a stale post; a person approves again
+   (or edits and approves). `waiting`, `alerts`, `show`, and pages quote the offending text fresh via
+   `text_rules_quote` (and drop the quote if the rule no longer matches), naming `change the event name in the calendar`
+   first when the event title holds the banned word. The reply to `term_add` and turning `forbid_prices` on adds
+   `Held by it:` and `Online with it:` lines when any posts are affected.
    `route_form` sets how the drafts of one route look; the answer says it in words, and `setup_show` names it under the route
    (`as before` without one). `parts` take `title`, `date`, `short`, `full`, `lineup`, `dress`, `prices`; `date_style` is `short` or `long`; parts need `title` or `date`;
    `lang_two`, `text_max_chars` and `variants` are optional (a length is 0 or at least 80, with two languages 167). More pictures or a longer text than the channel takes are refused.

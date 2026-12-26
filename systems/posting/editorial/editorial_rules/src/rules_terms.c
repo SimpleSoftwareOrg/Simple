@@ -113,6 +113,16 @@ void rules_check_post_text(const rules_state *state, const rules_post_text_req *
     }
 }
 
+bool rules_found_in_text(const rules_state *state, const uint8_t *bytes, size_t length,
+                         const rules_text_answer *found) {
+    rules_text_answer check;
+    if (state == NULL || bytes == NULL || length == 0u || found == NULL) return false;
+    if (found->reason != RULES_REFUSE_RESTRICTED_TERM || found->term_len == 0u) return false;
+    rules_check_text(state, bytes, length, &check);
+    if (check.allowed != 0u || check.reason != RULES_REFUSE_RESTRICTED_TERM) return false;
+    return check.term_len == found->term_len && memcmp(check.term, found->term, found->term_len) == 0;
+}
+
 uint8_t rules_posting_reason(uint8_t rules_reason) {
     if (rules_reason == RULES_REFUSE_RESTRICTED_TERM) {
         return POSTING_REASON_RESTRICTED_TERM;

@@ -1,5 +1,6 @@
 #include "systems/posting/editorial/lost_words/lost_words.h"
 
+#include "systems/posting/editorial/answer_words/answer_words.h"
 #include "systems/posting/editorial/approval_words/approval_words.h"
 #include "systems/posting/editorial/post_moves/post_moves.h"
 #include "systems/posting/editorial/posting_out/posting_out.h"
@@ -20,6 +21,89 @@ static bool words_known(const lost_words_plan *plan, posting_content_approval *f
     if (found->earlier_why == POSTING_APPROVAL_OK || found->earlier_why >= APPROVAL_WORDS_NOT_HELD) return false;
     if (plan->approved_start_utc != found->event_start_utc) found->written_start_utc = plan->approved_start_utc;
     return found->earlier_why != POSTING_APPROVAL_EVENT_MOVED || found->event_start_utc != 0;
+}
+
+static const char *lost_words_rule_kind(uint8_t reason) {
+    if (reason == POSTING_REASON_RESTRICTED_TERM) {
+        return "\", a word that was added to the club's list after the approval";
+    }
+    return "\", and this channel takes no prices since then";
+}
+
+static const char *lost_words_rule_todo(const lost_words_rule *rule) {
+    if (rule->reason == POSTING_REASON_RESTRICTED_TERM) {
+        if (rule->in_event_name != 0u) {
+            return "change the event name in the calendar, then call edit and approve it; or remove the word with"
+                   " posting_rule_set with kind term_remove, then approve it again; or withdraw it";
+        }
+        return "change the text with edit, then approve it; or remove the word with posting_rule_set with kind"
+               " term_remove, then approve it again; or withdraw it";
+    }
+    if (rule->in_event_name != 0u) {
+        return "change the event name in the calendar, then call edit and approve it; or turn forbid_prices off with"
+               " posting_rule_set with kind cadence, then approve it again; or withdraw it";
+    }
+    return "change the text with edit, then approve it; or turn forbid_prices off with posting_rule_set with kind"
+           " cadence, then approve it again; or withdraw it";
+}
+
+static void lost_words_put_escaped(posting_view_buf *buf, const char *quote, size_t len) {
+    for (size_t index = 0u; index < len; index++) {
+        unsigned char byte = (unsigned char)quote[index];
+        char shown = quote[index];
+        if (byte == '"') {
+            posting_view_buf_raw(buf, "\\\"", 2u);
+        } else {
+            if (byte < 0x20u || byte == 0x7Fu) shown = ' ';
+            posting_view_buf_raw(buf, &shown, 1u);
+        }
+    }
+}
+
+static size_t lost_words_rule_quote(const lost_words_rule *rule, char out[256]) {
+    answer_words_refusal refusal;
+    if (rule == NULL || rule->text == NULL || rule->match_len == 0u) return 0u;
+    if (rule->reason != POSTING_REASON_RESTRICTED_TERM && rule->reason != POSTING_REASON_FORBIDDEN_PRICE) return 0u;
+    refusal = (answer_words_refusal){.text = {rule->text, rule->text_len}, .match_offset = rule->match_offset,
+                                     .match_len = rule->match_len, .reason = rule->reason};
+    return answer_words_quote(&refusal, out, 256u);
+}
+
+bool lost_words_rule_why(posting_view_buf *buf, const lost_words_rule *rule) {
+    char quoted[256];
+    size_t len = lost_words_rule_quote(rule, quoted);
+    size_t mark;
+    if (buf == NULL || buf->overflow || len == 0u) return false;
+    mark = buf->used;
+    posting_view_buf_cstr(buf, "the text contains \"");
+    lost_words_put_escaped(buf, quoted, len);
+    posting_view_buf_cstr(buf, lost_words_rule_kind(rule->reason));
+    posting_view_buf_cstr(buf, "; ");
+    posting_view_buf_cstr(buf, lost_words_rule_todo(rule));
+    if (buf->overflow) {
+        buf->used = mark;
+        buf->overflow = false;
+        return false;
+    }
+    return true;
+}
+
+bool lost_words_rule_parts(posting_view_buf *buf, const lost_words_rule *rule) {
+    char quoted[256];
+    size_t len = lost_words_rule_quote(rule, quoted);
+    size_t mark;
+    if (buf == NULL || buf->overflow || len == 0u) return false;
+    mark = buf->used;
+    posting_view_buf_part_cstr(buf, POSTING_PART_REASON, " reason=", "the text contains \"");
+    lost_words_put_escaped(buf, quoted, len);
+    posting_view_buf_cstr(buf, lost_words_rule_kind(rule->reason));
+    posting_view_buf_part_cstr(buf, POSTING_PART_DO, " do=", lost_words_rule_todo(rule));
+    if (buf->overflow) {
+        buf->used = mark;
+        buf->overflow = false;
+        return false;
+    }
+    return true;
 }
 
 void lost_words_why(posting_view_buf *buf, const lost_words_plan *plan) {
