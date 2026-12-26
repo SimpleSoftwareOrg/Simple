@@ -6,7 +6,8 @@ runs groups of steps, one per `evhost_run`, from the driver's inputs (the inboxe
 cursors). It allocates nothing: every byte it uses is the caller's `memory`, tables and scratch, and the host value
 itself, which users declare `static`. `evhost.h` is section 3.10 of
 `plan/wave5/runtime.md` with the marked block of "The space figures" appended and the additive diff of section 8.4b
-applied (`EVHOST_UNSAVED`, `report.saved`, `report.saved_at`).
+applied (`EVHOST_UNSAVED`, `report.saved`, `report.saved_at`), and with the rule and the rows of "A file a newer build
+wrote" below (`EVHOST_UNREAD`, `config.skip_rule`, `report.skipped_kinds`).
 
 Source files, by concern:
 
@@ -15,6 +16,7 @@ Source files, by concern:
 | `src/evhost_memory.c` | `evhost_memory_bytes`, the size rules, the free-space marks, the memory layout |
 | `src/evhost_config.c` | the argument, alignment and memory checks of step 1 |
 | `src/evhost_recover.c` | the recovery visit (section 10.1) and the mapping of rawfile and evlink results |
+| `src/evhost_skip.c` | the rule about unread records, the rows of the skipped kinds and their system names |
 | `src/evhost_open.c` | `evhost_open`: the open sequence |
 | `src/evhost_start.c` | the OPEN group, redelivery, the start group |
 | `src/evhost_group.c` | one group: wall stamp, budget check, one step, the `check_states` digest |
@@ -322,7 +324,31 @@ system's sequence starts at 1. A kind past the count an ahead row carries is `SE
 was. `report.skipped` counts the skipped records; `report.future_systems` and `report.ahead_catalogs` say what the
 OPEN carried. The root server prints one more line, `newer build: <s> systems, <c> catalogs ahead, <r> records
 skipped`, only when `skipped` is above 0; the start line is unchanged, so the deploy gate's comparison of start lines
-still holds. `evhost_rc` gains no value.
+still holds.
+
+**Named kinds.** The report also names what was skipped: `report.skipped_kinds` points at
+`report.skipped_kind_count` rows, at most `EVHOST_MAX_SKIPPED_KINDS` (16), in the order first seen. A row has the
+system's index and name, the kind's number and the count of its records. `report.more_skipped_kinds` says that there
+were more kinds than rows; `report.skipped` still counts every record. A build cannot know the name of a kind it
+lacks: the lock file of the newer build has it. The name of a system the build lacks comes from the file's OPEN. The
+rows lie in the host value, so they stay valid after a close and until the next `evhost_open` of that host that
+takes its arguments.
+
+**The rule.** `config.skip_rule` says what an open does with records it cannot read:
+
+| Value | The open succeeds when |
+|---|---|
+| `EVHOST_SKIP_ALL` (0) | always; unread records are skipped as above |
+| `EVHOST_SKIP_LISTED` | every skipped kind stands in `skip_kinds` (`skip_kind_count` pairs of system index and kind; an empty list allows none) |
+| `EVHOST_SKIP_NONE` | nothing was skipped |
+
+Any other value, or `EVHOST_SKIP_LISTED` with a count and no list, is `EVHOST_ARG`. A refusal is `EVHOST_UNREAD`: the
+lock is released and no byte is changed. Recovery stops at the first record the rule forbids, before the tail is
+reached, and `report.system`, `seq` and `offset` name that record. The host then reads the file a second time,
+read-only and without folding, only to fill the rows with every skipped kind, the allowed ones too. In that report
+`torn_bytes` is a tail that was found and left alone (`saved` is false). If the second reading finds the file itself
+broken, that failure is the result instead of `EVHOST_UNREAD`. An open that is allowed reads the file once, as before.
+A file that only lists newer systems or catalogs, without a record of them, opens under every rule.
 
 ## Crash points
 
@@ -421,7 +447,9 @@ of the known records; the newer build returns and delivers the backlog exactly o
 known system is `LINKS` with the file unchanged; a kind past the carried count, and a sequence gap or repeat in a
 known or a new system's skipped records, still refuse (`SEQUENCE`); a record in a system no OPEN listed is `SYSTEMS`; refold after a refusal; the newer build reopens its own file with
 nothing skipped; a crash at every file step of the older build's open, then the older and the newer build open and
-deliver exactly once) and `evhost_removed_test` (an undeclared removal is `UNSAFE` with the file unchanged; a
+deliver exactly once), `evhost_unread_test` (on `tests/unread.c`, builds with up to 20 more kinds or two more systems:
+the rows and their order, the flag at the 17th kind, the three rules, a refusal with a torn tail that changes no byte
+and no file step, damage behind an unread record) and `evhost_removed_test` (an undeclared removal is `UNSAFE` with the file unchanged; a
 declared removal, then a rollback to the build that still has the route; a build without the application's last
 system opens with nothing pending, and with a record pending into that system it opens too, keeps the record, and the
 build that has the system delivers it when it returns).
@@ -450,7 +478,7 @@ and `pair` fixtures: Venue's `hall.bulk` and Front's `desk.ask` or Back's `work.
 `evhost_cut_test` (the saved cut:
 `open_reports_the_saved_cut`, `open_fails_unsaved_and_releases_the_lock`, `a_disk_filled_by_others_gives_unsaved`,
 `the_floor_leaves_room_for_one_saved_cut`, `replay_never_reads_the_side_file`; it reads `<file>.cut` with its own
-reader), the fuzz kit `group_fuzz_kit` (`tests/group_fuzz.c`, for the apps' group-size fuzzers: the `pair_demo` application
+reader), the fuzz kit `group_fuzz_kit` (`tests/group_fuzz_kit.c`, for the apps' group-size fuzzers: the `pair_demo` application
 with a given group size, rounds of up to 64 pushed asks (65 in all, enough for 65 ready at once) and one to three runs; in each round's runs no
 group has more steps than the bound, and no group under the bound with room left is followed by one that takes an
 input or a routed record older than it; one reopen at most and the end check the states against the fold; its cost

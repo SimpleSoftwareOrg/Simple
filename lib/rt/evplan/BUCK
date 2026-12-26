@@ -27,9 +27,9 @@ c_library(
 
 _KIT = [
     "tests/box.c",
-    "tests/fixtures/fixtures_entries.c",
-    "tests/fixtures/fixtures_modules.c",
-    "tests/fixtures/fixtures_systems.c",
+    "tests/fixtures_entries.c",
+    "tests/fixtures_modules.c",
+    "tests/fixtures_systems.c",
     "tests/kit.c",
 ]
 

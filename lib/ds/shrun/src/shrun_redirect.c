@@ -60,7 +60,7 @@ static bool redirect_input(shrun *run, shrun_frame *frame, core_str_t name, core
     if (run->answer != SHRUN_MORE) return false;
     if (trailing && (!found || entry.row != NULL)) return shrun_other(run);
     if (found && entry.row == NULL) return shrun_other(run);
-    if (!found) return shrun_tree_emptied(run, path) ? shrun_other(run) : say_missing(run, frame, name, path);
+    if (!found) return say_missing(run, frame, name, path);
     if (!shrun_tree_bytes(run, entry.row, &bytes)) return shrun_other(run);
     return shrun_take_input(run, frame, bytes, true);
 }

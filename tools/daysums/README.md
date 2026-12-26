@@ -37,7 +37,7 @@ name = "nora"
 window = "seven_day"
 ```
 
-`zone` is needed; `state` and `programs` are needed with an account. `goals` is a tab-separated table with header `account`, `goal_percent`, `off_points`. Numbers are 1 to 2^63 - 1, names 1 to 32 printable signs without spaces, both unique within their kind. Windows are weekly (`seven_day`, `seven_day_...`, `seven_day:...`, `...-weekly`).
+`zone` is needed; `state` and `programs` are needed with an account. `goals` is a tab-separated table with header `account`, `goal_percent`, `off_points`. Numbers are 1 to 2^63 - 1, names 1 to 32 printable signs without spaces, both unique within their kind. Windows are weekly (`seven_day`, `seven_day_...`, `seven_day:...`, `...-weekly`) and hold only printable ASCII: a tab or another sign ends with 2 before anything is sent.
 
 ## Lines
 
@@ -73,3 +73,4 @@ python3 -I -B -m unittest discover -s tools/daysums/tests -v
 | Account day, filtering, unknown vs zero, sample gaps | `test_the_day_of_an_account`, `test_only_the_day_reaches_the_programs`, `test_not_known_is_empty`, `test_stretches_without_samples` |
 | Lost sources, determinism, `--send`, day closed, validation | `test_a_lost_source_does_not_hide_the_others`, `test_damaged_limits_are_reported_as_missing`, `test_a_table_that_a_program_refuses_is_a_lost_source`, `test_a_program_that_fails_ends_the_run`, `test_twice_is_the_same`, `test_the_lines_are_handed_over`, `test_the_day_must_be_over`, `test_wrong_words`, `test_twenty_digit_uint64_values` |
 | Real `usage-report` and `usage-gaps` | `test_with_the_real_programs`, `test_which_rises_are_used_with_the_real_programs`, `test_damaged_tables_with_the_real_programs` |
+| Windows of printable ASCII only | `test_a_window_outside_of_printable_ascii_is_refused`, `test_a_weekly_window_of_printable_ascii_is_taken` |

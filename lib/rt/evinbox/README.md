@@ -50,7 +50,7 @@ Unused bytes are always zero: `take` zeroes the entry it drops, `clear` zeroes t
 | Function | Result |
 |---|---|
 | `evinbox_init` | true: empty, storage zeroed, `inbox_next` true, `cap` and `max_entries` from the plan. False, nothing changed, for a NULL pointer, an unbuilt plan, an unknown system or `bytes` not 8-aligned |
-| `evinbox_push` | `EVINBOX_ARG`: NULL, a NULL payload with `len` above 0, or an inbox whose fields are unsound (never initialised, `bytes` NULL, a `plan` or `system` that gives no system, `cap` or `max_entries` other than the system's rounded `inbox_bytes` and `inbox_inputs`, `first` or `end` not multiples of 8 or past `cap`, `entries` above `max_entries`, `entries` 0 while `first` or `end` is not 0). `EVINBOX_NOT_INPUT`: `kind` is not a declared input of the system, or is `rt.started`. `EVINBOX_INVALID`: `evcat_layout` or `evcat_values` refuses the payload. `EVINBOX_FULL`: `max_entries` waiting, or no room (skip included). `EVINBOX_OK`: stored. A failure changes nothing |
+| `evinbox_push` | `EVINBOX_ARG`: NULL, a NULL payload with `len` above 0, or an inbox whose fields are unsound (never initialised, `bytes` NULL, a `plan` or `system` that gives no system, `cap` or `max_entries` other than the system's rounded `inbox_bytes` and `inbox_inputs`, `first` or `end` not multiples of 8 or past `cap`, `entries` above `max_entries`, `entries` 0 while `first` or `end` is not 0). `EVINBOX_NOT_INPUT`: `kind` is not an input of the system, or carries `EVPLAN_HOST_ONLY` (a kind only the host writes, such as `rt.started`; the list is in `evplan`). `EVINBOX_INVALID`: `evcat_layout` or `evcat_values` refuses the payload. `EVINBOX_FULL`: `max_entries` waiting, or no room (skip included). `EVINBOX_OK`: stored. A failure changes nothing |
 | `evinbox_peek` | true with the oldest entry (its payload points into the storage, valid until the next take or push). False when empty, and false when the stored entry is damaged: a kind of 0, a nonzero reserved field, a `len` above `EV_MAX_PAYLOAD_BYTES`, or an entry that runs past `end` (or past `cap`). The output is untouched on false |
 | `evinbox_take` | drops and zeroes the oldest entry, `inbox_next` false. Nothing on an empty inbox. When the oldest entry is damaged it drops the whole inbox as `evinbox_clear` does and sets `inbox_next` false, so a damaged storage is never read past its bounds and cannot block the system |
 | `evinbox_link_taken` | `inbox_next` true |
@@ -85,6 +85,7 @@ and `bytes` cannot be checked by any inbox function: the module trusts them.
 bounds, `note` with a text tail) and a kind that is not an input, and tests named after each behaviour: init,
 push results, full by count and by bytes, nothing changed after a refusal, the skip, FIFO order, peek and take,
 zeroed bytes, `evinbox_first` and the alternation, damaged storage, the largest input and the empty one;
+`evinbox_host_only_test` marks two kinds of the kit as host only, one of them a declared input, and sees both refused;
 `evinbox_sound_test` names each damaged field (`first`, `end` past `cap` or unaligned, `entries` above
 `max_entries`, `entries` 0 with bytes waiting, a stored kind of 0, a reserved field, a `len` past `end`, a `cap`,
 `max_entries` or `system` other than the plan's) and the sound shapes (empty, full by count and by bytes, wrapped);

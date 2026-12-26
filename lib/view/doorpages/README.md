@@ -22,7 +22,7 @@ These pages are opened by an ordinary link, never inside a frame.
 
 ## Rules
 
-Text from the server is always placed as text only (`textContent`), never as HTML. Elements are created with `createElement`. An invitation code behind `#` is read into memory and removed from the address line at once with `history.replaceState`.
+Text from the server is always placed as text only (`textContent`), never as HTML. Elements are created with `createElement`. An invitation code behind `#` is read into memory and removed from the address line at once with `history.replaceState`. If a step inside `runWork` throws, `runWork` catches it, sends no error text to the page or the server, shows the words for an unsupported browser (`TypeError`) or trying again (other errors), and frees the buttons again. Links use `--link` in both colour schemes so they reach a contrast ratio of at least 4.5 on their backgrounds; buttons keep `--go` unchanged (`#fff` on light `--go` is 4.10).
 
 ## The talk with the driver
 
@@ -46,7 +46,7 @@ Every request but the `GET` is a `POST` with JSON. Every answer has a JSON objec
 
 ## Tests and pictures
 
-`doorpages_files_test.c` checks the seven table rows, forbids outside addresses and unsafe DOM sinks in the embedded files, and compares `doorpages_headers`.
+`doorpages_files_test.c` checks the seven table rows, forbids outside addresses and unsafe DOM sinks in the embedded files, checks that text colours in `door.css` (other than the unchanged `#go` button) reach a contrast ratio of at least 4.5 in both schemes, and compares `doorpages_headers`.
 
 `test_doorpages.py` needs a Chrome, and the checks of the repository do not run it: whoever changes a page runs it.
 
