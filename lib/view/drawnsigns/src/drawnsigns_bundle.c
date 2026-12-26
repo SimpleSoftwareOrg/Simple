@@ -11,20 +11,20 @@ enum {
     DRAWNSIGNS_ARROW_LAST = 0x2BFF,
     DRAWNSIGNS_EMOJI_FIRST = 0x1F000,
     DRAWNSIGNS_EMOJI_LAST = 0x1FAFF,
-    DRAWNSIGNS_AEDB_PLACES = 100
+    DRAWNSIGNS_PLACES = 100
 };
 
-static const drawnsigns_range drawnsigns_aedb_ranges[] = {
+static const drawnsigns_range drawnsigns_bundle_ranges[] = {
     {DRAWNSIGNS_ARROW_FIRST, DRAWNSIGNS_ARROW_LAST},
     {DRAWNSIGNS_EMOJI_FIRST, DRAWNSIGNS_EMOJI_LAST},
 };
 
 static const drawnsigns_bundle drawnsigns_bundles[] = {
     {
-        .ranges = drawnsigns_aedb_ranges,
-        .range_count = sizeof drawnsigns_aedb_ranges / sizeof drawnsigns_aedb_ranges[0],
-        .places = DRAWNSIGNS_AEDB_PLACES,
-        .mark = "aedb2173ca53",
+        .ranges = drawnsigns_bundle_ranges,
+        .range_count = sizeof drawnsigns_bundle_ranges / sizeof drawnsigns_bundle_ranges[0],
+        .places = DRAWNSIGNS_PLACES,
+        .mark = "38efd437c024",
     },
 };
 
