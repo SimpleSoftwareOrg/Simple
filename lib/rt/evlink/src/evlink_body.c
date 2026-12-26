@@ -31,7 +31,7 @@ static uint64_t body_size(const evlink *links) {
     return size;
 }
 
-static void put_catalog(evlink_writer *writer, const evlink *links, const ev_catalog *catalog, uint16_t scope) {
+void evlink_put_catalog(evlink_writer *writer, const evlink *links, const ev_catalog *catalog, uint16_t scope) {
     uint8_t head[EVCAT_HASH_BYTES] = {0};
     if (!evlink_catalog_head(links, catalog, catalog->entry_count, head)) writer->cap = 0;
     evlink_put16(writer, scope);
@@ -68,12 +68,12 @@ static void put_system(evlink_writer *writer, const evlink *links, uint16_t syst
         const evlink_ahead *row = evlink_ahead_find(links, system, scope);
         const ev_catalog *catalog = evlink_catalog_of(decl, scope);
         if (row != NULL) put_ahead(writer, row);
-        else if (catalog != NULL) put_catalog(writer, links, catalog, scope);
+        else if (catalog != NULL) evlink_put_catalog(writer, links, catalog, scope);
     }
     put_outlets(writer, decl);
 }
 
-static void put_route(evlink_writer *writer, const evlink_route *route) {
+void evlink_put_route(evlink_writer *writer, const evlink_route *route) {
     evlink_put16(writer, (uint16_t)(route->from + 1u));
     evlink_put16(writer, route->from_kind);
     evlink_put16(writer, (uint16_t)(route->into + 1u));
@@ -94,6 +94,6 @@ uint32_t evlink_body(const evlink *links, unsigned char *body, uint32_t cap) {
     evlink_put64(&writer, links->starts);
     for (index = 0; index < evlink_system_total(links); index++) put_system(&writer, links, index);
     evlink_put_future(&writer, links);
-    for (index = 0; index < links->route_count; index++) put_route(&writer, &links->routes[index]);
+    for (index = 0; index < links->route_count; index++) evlink_put_route(&writer, &links->routes[index]);
     return writer.position == size ? (uint32_t)size : 0;
 }
