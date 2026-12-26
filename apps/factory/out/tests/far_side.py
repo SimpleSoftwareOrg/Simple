@@ -36,6 +36,11 @@ class One(socketserver.BaseRequestHandler):
         elif b"chunked" in low:
             while not body.endswith(b"0\r\n\r\n"):
                 body += self.request.recv(65536)
+        if path == "/token" and body.startswith(b"answer="):
+            self.answer(b"HTTP/1.1 %d Said\r\nContent-Length: 0\r\nConnection: close\r\n\r\n" % int(body[7:10]), head, body)
+            return
+        if path == "/token" and body == b"silent":
+            time.sleep(60)
         if path.endswith("streamGenerateContent"):
             self.request.sendall(b"HTTP/1.1 200 OK\r\nConnection: close\r\n\r\n")
             for turn in range(3):
