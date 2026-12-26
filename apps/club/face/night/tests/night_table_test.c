@@ -14,7 +14,7 @@ typedef struct night_expected_col {
     const char *label;
 } night_expected_col;
 
-static const night_expected_col expected_cols[35] = {
+static const night_expected_col expected_cols[38] = {
     {1, ROWS_COLUMN_IDENTITY, ROWS_RANK_THING, ROWS_CLASS_OPEN, {0}, "id", "Number"},
     {1, ROWS_COLUMN_DAY, ROWS_RANK_ALWAYS, ROWS_CLASS_OPEN, {0}, "night", "Night"},
     {1, ROWS_COLUMN_WORDS, ROWS_RANK_THING, ROWS_CLASS_OPEN, {0}, "day_words", "Day"},
@@ -50,6 +50,9 @@ static const night_expected_col expected_cols[35] = {
     {10, ROWS_COLUMN_WORDS, ROWS_RANK_ALWAYS, ROWS_CLASS_OPEN, {0}, "text", "Note"},
     {11, ROWS_COLUMN_IDENTITY, ROWS_RANK_THING, ROWS_CLASS_OPEN, {0}, "id", "Number"},
     {11, ROWS_COLUMN_LINK, ROWS_RANK_ALWAYS, ROWS_CLASS_OPEN, {0}, "to", "Open"},
+    {13, ROWS_COLUMN_WORDS, ROWS_RANK_ALWAYS, ROWS_CLASS_OPEN, {0}, "title", "Event"},
+    {13, ROWS_COLUMN_WORDS, ROWS_RANK_ALWAYS, ROWS_CLASS_OPEN, {0}, "first", "When"},
+    {13, ROWS_COLUMN_WORDS, ROWS_RANK_ALWAYS, ROWS_CLASS_OPEN, {0}, "second", "Your work"},
 };
 
 static night_kit_buf table_cal;
@@ -73,9 +76,9 @@ static bool table_has_all_ids(void) {
 static void t_table_is_sound_told_and_matches_literals(ctest_t *test) {
     CHECK(test, rows_table_sound(&night_table));
     CHECK(test, rows_table_told(&night_table));
-    CHECK_EQ_U64(test, night_table.column_count, 35);
-    CHECK_EQ_U64(test, night_table.list_count, 11);
-    for (uint32_t index = 0; index < 35; index++) {
+    CHECK_EQ_U64(test, night_table.column_count, 38);
+    CHECK_EQ_U64(test, night_table.list_count, 12);
+    for (uint32_t index = 0; index < 38; index++) {
         CHECK(test, table_col_matches(&night_table.columns[index], &expected_cols[index]));
     }
     CHECK(test, table_has_all_ids());

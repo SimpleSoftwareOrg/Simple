@@ -25,8 +25,11 @@ Outer shape: `NIGHT` (always exactly one row, `id = "night"`).
 | `MINE`, `mine` in `EVENT` | `id` (shift id), `text` (`work_words`): only the asker's own shift | open |
 | `MINE_NOTE`, `mine_notes` in `EVENT` | `text` (notes of matching shifts in order) | open |
 | `WAY`, `ways` | `id` (`night`), `to` (link to the night), when the night has an event | open |
+| `LEAD`, `lead` | `title`, `first`, `second` (0 or 1 row, omitted with `one_night` or when `lead` refuses) | open |
 
 Every column has label, rank (`ROWS_RANK_THING` for ids), and class. Missing or empty source cells are omitted. Any `CALENDAR_VIEW_SHAPE_NIGHT_EVENT` rest count is forwarded as `EVENT` rest, together with any calendar event rows beyond the first 40.
+
+When `one_night` is false, `night_fill` calls `night_lead_emit` (`src/night_lead.c`, using `apps/club/face/lead`) after writing the outer row, without copying `night_ctx`. It scans running and tonight events once (remembering up to 8 `rows_place` slots) and shifts once, then writes `title`, `first`, and `second` one line at a time into a single `LEAD_LINE_BYTES` stack buffer. On success, `lead` holds the opening words and `night` omits the duplicated `title` and `time_words` of the leading event (in `before` or `events`), the shown shift row in `before_mine` or `mine` (preserving `mine_notes`), and the exact calm sentence `"No event on this night."`. With `one_night` true, or when `lead_put_first` returns empty (refusal / invalid UTF-8), no `lead` row is emitted and every row stands unchanged.
 
 The own shift is open because it is the asker's: `shifts.mine` holds nobody else. A column about other people would be `staff`.
 
@@ -73,3 +76,4 @@ Cells of another kind are taken as the text returned by `rows_data_text`: `night
   - `NIGHT_SHIFT_ROWS_MAX` (40): at most 40 shift rows are inspected; any rows past 40 are ignored.
   - `NIGHT_OTHER_ROWS_MAX` (40): at most 40 rows are read from `calm`, `tickets`, `notes`, and shift `mine_notes`.
 - All per-row deduplication, event existence checks, and rule 5 title checks operate strictly over those 40-row caps using bitmasks cached during indexing (`event_first_bits`, `shift_first_bits`, `shift_missing_bits`, `shift_orphan_bits`, `shift_here_bits`).
+- `night_lead_emit` (`src/night_lead.c`) scans running events once (at most 40), night events once (at most 40), and shifts once (at most 40), matching shifts only against at most 8 cached `rows_place` slots. `night_lead_last_comma` and `core_str_split_once` scan `work_words` linearly.

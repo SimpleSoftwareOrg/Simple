@@ -1,3 +1,4 @@
+#include "apps/club/face/lead/lead.h"
 #include "apps/club/face/night/src/night_internal.h"
 #include "systems/venue/calendar/calendar_view/calendar_view.h"
 
@@ -146,16 +147,22 @@ bool night_join_other_seen(const night_ctx *ctx, uint32_t limit_index, core_str_
 
 static void night_join_fill(rows *builder, const void *subject) {
     const night_ctx *ctx = subject;
+    night_lead_skip lead = {0};
+    night_view view = {.ctx = ctx, .lead = &lead};
     night_emit_root(builder, ctx);
+    if (!ctx->one_night) {
+        lead_facts facts = {0};
+        night_lead_emit(builder, ctx, &facts, &lead);
+    }
     if (ctx->cal_state != NIGHT_READ) {
         night_emit_cal_failed(builder);
         return;
     }
-    night_emit_calm(builder, ctx);
+    night_emit_calm(builder, &view);
     night_emit_troubles(builder, ctx);
-    night_emit_running(builder, ctx);
-    night_emit_over(builder, ctx);
-    night_emit_events(builder, ctx);
+    night_emit_running(builder, &view);
+    night_emit_over(builder, &view);
+    night_emit_events(builder, &view);
     night_emit_ways(builder, ctx);
 }
 

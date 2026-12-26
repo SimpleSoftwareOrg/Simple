@@ -14,7 +14,7 @@ static void t_tonight_shows_the_event_and_the_own_shift(ctest_t *test) {
         kit->ask.wide = face_day_kit_widths[index];
         CHECK(test, face_day_kit_run(kit) && face_day_kit_sound(kit));
         CHECK(test, face_day_kit_says("Lantern Night"));
-        CHECK(test, face_day_kit_says("You work: Bar, 22:00 to 04:00"));
+        CHECK(test, face_day_kit_says("You: Bar, 22:00 to 04:00."));
         CHECK(test, face_day_kit_says("\"to\":\"/night/2027-01-15\""));
         CHECK(test, !face_day_kit_says("Velvet Hour"));
         CHECK(test, !face_day_kit_says("Still running"));
@@ -25,10 +25,10 @@ static void t_a_party_that_still_runs_after_seven_has_its_own_part(ctest_t *test
     face_day_kit *kit = face_day_kit_begin("tonight");
     kit->ask.now_utc = face_day_stage_utc("2027-01-15", 8);
     CHECK(test, face_day_kit_run(kit) && face_day_kit_sound(kit));
-    CHECK_EQ_U64(test, face_day_kit_count("Still running, since 22:00 until 09:00"), 1);
-    CHECK(test, face_day_kit_says("\"title\":\"Paper Moon\""));
+    CHECK_EQ_U64(test, face_day_kit_count("Open until 09:00. One more event tonight."), 1);
+    CHECK(test, face_day_kit_says("Paper Moon"));
     CHECK(test, face_day_kit_says("As of 08:00") && face_day_kit_says("Friday 15 January"));
-    CHECK(test, face_day_kit_says("You work: Bar, 22:00 to 09:00"));
+    CHECK(test, face_day_kit_says("You: Bar, until 09:00."));
     CHECK(test, face_day_kit_says("Lantern Night"));
 }
 

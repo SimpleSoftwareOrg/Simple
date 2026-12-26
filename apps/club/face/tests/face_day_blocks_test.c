@@ -20,8 +20,15 @@ static const char test_night[] =
     "{\"state_rows\":[{}],\"mine\":[{},{},{}],\"mine_notes\":[{},{},{}],\"tickets\":[{},{},{}],\"notes\":[{},{},{}]},"
     "{\"state_rows\":[{}],\"mine\":[{},{},{}],\"mine_notes\":[{},{},{}],\"tickets\":[{},{},{}],\"notes\":[{},{},{}]}"
     "]}]}}";
+static const char test_tonight[] =
+    "{\"night\":{\"none\":[],\"rows\":[{\"lead\":[{}],\"calm\":[{},{},{}],\"troubles\":[{},{},{}],"
+    "\"before\":[{\"before_mine\":[{}]},{\"before_mine\":[{}]},{\"before_mine\":[{}]}],\"ways\":[{}],\"events\":["
+    "{\"state_rows\":[{}],\"mine\":[{},{},{}],\"mine_notes\":[{},{},{}],\"tickets\":[{},{},{}],\"notes\":[{},{},{}]},"
+    "{\"state_rows\":[{}],\"mine\":[{},{},{}],\"mine_notes\":[{},{},{}],\"tickets\":[{},{},{}],\"notes\":[{},{},{}]},"
+    "{\"state_rows\":[{}],\"mine\":[{},{},{}],\"mine_notes\":[{},{},{}],\"tickets\":[{},{},{}],\"notes\":[{},{},{}]}"
+    "]}]}}";
 static const char *const test_three[TEST_BLOCKS] = {
-    test_night, test_night,
+    test_tonight, test_night,
     "{\"shifts\":{\"none\":[],\"rows\":[{\"open\":[{\"open_notes\":[{},{},{}]}],\"gone\":[]},"
     "{\"open\":[{\"open_notes\":[{},{},{}]}],\"gone\":[]},{\"open\":[{\"open_notes\":[{},{},{}]}],\"gone\":[]}]}}",
     "{\"nights\":{\"none\":[],\"rows\":[{\"begins\":[{},{},{}]},{\"begins\":[{},{},{}]},{\"begins\":[{},{},{}]}]}}", "{}",
@@ -130,7 +137,8 @@ static void t_my_shifts_shows_these_columns_and_no_other(ctest_t *test) {
 }
 
 static void t_a_night_shows_these_columns_and_no_other(ctest_t *test) {
-    CHECK_EQ_STR(test, test_shown("tonight", 0), "text text title time_words text title time_words line_up name price_words text text text to ");
+    CHECK_EQ_STR(test, test_shown("tonight", 0),
+                 "text text title time_words text title time_words line_up name price_words text text text to title first second ");
     CHECK_EQ_STR(test, test_shown("night_plan", 0),
                  "text text title time_words line_up text title time_words line_up beginning dress name price_words text text text text ");
 }
