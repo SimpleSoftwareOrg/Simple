@@ -30,6 +30,8 @@ typedef struct caller_admission {
     core_str_t email;
 } caller_admission;
 
+caller_admission caller_refuse_action(void);
+bool caller_is_service(const caller_check *check);
 caller_admission caller_admit(const caller_check *check, const caller_parts *parts, core_str_t service_email);
 bool caller_name(core_str_t email, bool reader, core_buf_t *name);
 const char *caller_service_name(uint8_t identity);

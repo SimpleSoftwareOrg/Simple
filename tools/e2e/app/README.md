@@ -163,6 +163,10 @@ holds; a disk that would pass it is refused at the kit's `simfs_init`. `the_disk
   `ticks_carry_missed_seconds_as_the_case_moves_the_clock` (after the stall, one Front and one `people` tick carry at
   least the 100 skipped seconds: under the asked clock each counts from its own last tick (P751), every other Front tick
   none; the call times are the case's).
+- `new_reader_limits_test`: `the_reader_does_its_daily_work` (greeting, a file submitted twice, the list, a reading, a broken one),
+  `every_other_action_of_the_server_is_refused` (every row of Front's action table called as the reader: three reach a system,
+  the others are refused with the sentence and no call is sent, so a row added later is covered), `another_service_token_may_use_no_action`,
+  `the_door_itself_answers_a_service_token_nothing_else`.
 - `new_access_test`: `a_fixture_token_signs_a_caller_in` (by name and by email; an expired token; no token; the reserved
   reader email; a raw header), `a_token_of_another_key_is_refused`, `scripted_answers_reach_the_key_fetch` (the second
   key's JWKS served to the key fetch lets its token in and locks the first key out; two key fetches, the start's and

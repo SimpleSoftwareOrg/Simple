@@ -8,6 +8,7 @@ static const char cannot_check_text[] = "Refused: the server cannot check sign-i
 static const char expired_text[] = "Refused: the sign-in has expired or is not valid yet. Sign in again, then retry.";
 static const char no_email_text[] = "Refused: the sign-in carries no usable email address.";
 static const char other_service_text[] = "Refused: this service token is not allowed here.";
+static const char service_action_text[] = "Refused: this service token may not use this action. Nothing changed.";
 static const char reserved_email_text[] = "Refused: this sign-in email is reserved for a service.";
 
 static caller_admission refused(uint8_t kind, const char *text, size_t length) {
@@ -17,6 +18,10 @@ static caller_admission refused(uint8_t kind, const char *text, size_t length) {
 
 static caller_admission refused_with(const char *text, size_t length) {
     return refused(CALLER_ADMIT_REFUSED, text, length);
+}
+
+caller_admission caller_refuse_action(void) {
+    return refused_with(service_action_text, sizeof service_action_text - 1u);
 }
 
 static caller_admission nobody(void) {
@@ -55,6 +60,16 @@ static caller_admission take_identity(const caller_check *check, core_str_t emai
 static uint8_t class_of_check(const caller_check *check) {
     uint8_t derived = caller_class_of_verdict(check->verdict);
     return derived == check->verdict_class ? derived : CALLER_CLASS_UNKNOWN;
+}
+
+bool caller_is_service(const caller_check *check) {
+    if (check == NULL || check->checked != 1u || check->present != 1u || check->mode != CALLER_MODE_ENFORCE) {
+        return false;
+    }
+    if (class_of_check(check) != CALLER_CLASS_PASS) {
+        return false;
+    }
+    return check->identity == CALLER_IDENTITY_READER || check->identity == CALLER_IDENTITY_OTHER;
 }
 
 static caller_admission admit_enforced(const caller_check *check, const caller_parts *parts, core_str_t service_email) {
