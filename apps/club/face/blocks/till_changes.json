@@ -12,7 +12,7 @@
   "settings": [],
   "sources": [{"name": "groups", "read": "pos.waiting_groups", "also": ["id"]},
     {"name": "changes", "read": "pos.check_changes", "also": ["id"]}],
-  "weight": [25, 3072, 25],
+  "weight": [20, 2880, 25],
   "document": [
     {"id": "root", "component": "Column", "children": ["groups", "changes"]},
     {"id": "groups", "component": "Column", "children": {"path": "/groups/rows", "componentId": "group"}},

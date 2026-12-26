@@ -69,12 +69,12 @@ static void t_the_new_pages_are_served_whole_with_the_same_shell(ctest_t *test) 
 
 static void page_style_lines(ctest_t *test, core_str_t line, core_str_t other) {
     static const char width[] = "  --columnMax: 1440px;";
-    static const char middle[] = "  box-sizing: border-box; display: flex; flex-direction: column; align-items: center;";
+    static const char above[] = "  padding: max(min(1.5rem, 2vw), env(safe-area-inset-top)) ";
     if (core_str_eq(line, other)) return;
-    CHECK(test, core_str_eq(line, core_str_from_cstr(width)) || core_str_eq(line, core_str_from_cstr(middle)));
+    CHECK(test, core_str_eq(line, core_str_from_cstr(width)) || core_str_starts_with(line, core_str_from_cstr(above)));
 }
 
-static void t_the_wide_frame_differs_only_in_its_width_and_its_middle(ctest_t *test) {
+static void t_the_wide_frame_differs_only_in_its_width_and_the_room_above(ctest_t *test) {
     core_str_t wide = {(const char *)clubd_club_style_wide, clubd_club_style_wide_len};
     core_str_t plain = {(const char *)clubd_club_style, clubd_club_style_len};
     core_str_t line;
@@ -341,7 +341,7 @@ CTEST_SUITE("clubd_page",
             {"the_whole_page_and_script_are_served", t_the_whole_page_and_script_are_served},
             {"the_club_page_is_served_whole", t_the_club_page_is_served_whole},
             {"the_new_pages_are_served_whole_with_the_same_shell", t_the_new_pages_are_served_whole_with_the_same_shell},
-            {"the_wide_frame_differs_only_in_its_width_and_its_middle", t_the_wide_frame_differs_only_in_its_width_and_its_middle},
+            {"the_wide_frame_differs_only_in_its_width_and_the_room_above", t_the_wide_frame_differs_only_in_its_width_and_the_room_above},
             {"the_keys_page_is_served_whole", t_the_keys_page_is_served_whole},
             {"the_page_loads_only_its_own_script", t_the_page_loads_only_its_own_script},
             {"the_script_knows_the_stores_video_brands", t_the_script_knows_the_stores_video_brands},

@@ -6,7 +6,7 @@
 
 #include "lib/drv/rootsetup/rootsetup.h"
 
-enum { CLUBD_CLUB_WIDE_BYTES = 1993, CLUBD_BLOCKS_WIDEST = 1440 };
+enum { CLUBD_CLUB_WIDE_BYTES = 2003, CLUBD_BLOCKS_WIDEST = 1440 };
 
 extern const root_club_page clubd_blocks_page;
 
