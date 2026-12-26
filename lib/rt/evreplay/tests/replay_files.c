@@ -5,10 +5,10 @@
 
 #include "lib/rt/evreplay/tests/replay_kit.h"
 
-enum { KIT_FILES = 4, KIT_DATA_CAP = 4 * KIT_FILE_MAX, KIT_STORE_BYTES = KIT_DATA_CAP + 65536 };
+enum { KIT_FILES = 4, KIT_DATA_CAP = 4 * KIT_FILE_MAX, KIT_STORE_BYTES = KIT_DATA_CAP + 65536, VERSION_AT = 6 };
 
 static _Alignas(16) unsigned char store[KIT_STORE_BYTES];
-static unsigned char copy[KIT_FILE_MAX];
+static _Alignas(8) unsigned char copy[KIT_FILE_MAX];
 static simfs_t files;
 
 bool replay_kit_start(void) {
@@ -122,6 +122,26 @@ bool kit_find_record(kit_wanted wanted, rawfile_record *record) {
         index++;
     }
     return false;
+}
+
+static uint32_t version_place(const rawfile_record *record) {
+    uint32_t head_at = record->type == RAWFILE_RECEIVED ? RAWFILE_RECEIVED_HEAD_AT : RAWFILE_EVENT_HEAD_AT;
+    return head_at + VERSION_AT;
+}
+
+bool replay_kit_put_versions(const uint16_t *versions, uint32_t count) {
+    uint64_t size = 0;
+    uint32_t numbered = 0;
+    rawfile_record record;
+    if (!kit_file_bytes(copy, sizeof copy, &size)) return false;
+    for (uint32_t index = 0; kit_record_at(UINT64_MAX, index, &record, NULL); index++) {
+        unsigned char *bytes = copy + record.offset;
+        if (record.type != RAWFILE_EVENT && record.type != RAWFILE_RECEIVED) continue;
+        memcpy(bytes + version_place(&record), &versions[numbered % count], sizeof *versions);
+        if (!rawfile_seal(bytes, record.size)) return false;
+        numbered++;
+    }
+    return numbered > 0 && kit_file_replace(copy, size);
 }
 
 ev_bytes kit_bytes(const void *bytes, uint32_t len) {

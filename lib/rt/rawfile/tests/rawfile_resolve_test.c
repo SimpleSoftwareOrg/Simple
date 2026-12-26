@@ -6,6 +6,8 @@
 #include "lib/rt/rawfile/tests/rawfile_fixture.h"
 #include "lib/rt/rawfile/tests/rawfile_refkit.h"
 
+enum { VERSION_AT = 22 };
+
 static rawfile g_file;
 static _Alignas(8) unsigned char g_payload[64];
 
@@ -153,6 +155,27 @@ static void t_a_reference_whose_crc_differs_is_damage(ctest_t *test) {
     CHECK_EQ_U64(test, resolve(&reference), RAWFILE_OK);
 }
 
+static bool number_origin(uint16_t version) {
+    unsigned char *bytes = refkit_window();
+    if (!fixture_read(REFKIT_FIRST_AT, bytes, REFKIT_ORIGIN_BYTES)) return false;
+    memcpy(bytes + VERSION_AT, &version, sizeof version);
+    if (!rawfile_seal(bytes, REFKIT_ORIGIN_BYTES)) return false;
+    return fixture_write_at(REFKIT_FIRST_AT, bytes, REFKIT_ORIGIN_BYTES);
+}
+
+static void t_an_origin_with_a_version_is_found(ctest_t *test) {
+    rawfile_record copy;
+    rawfile_record reference;
+    CHECK(test, start(&copy));
+    reference = refkit_reference(&copy);
+    CHECK(test, number_origin(2));
+    CHECK_EQ_U64(test, resolve(&copy), RAWFILE_OK);
+    CHECK_EQ_U64(test, copy.payload[0], 7);
+    CHECK_EQ_U64(test, fails_unchanged(&reference, RAWFILE_CORRUPT), true);
+    reference.origin.crc = refkit_crc_at(REFKIT_FIRST_AT);
+    CHECK_EQ_U64(test, resolve(&reference), RAWFILE_OK);
+}
+
 static uint32_t poisoned_from(uint32_t from) {
     uint32_t index;
     for (index = from; index < REFKIT_WINDOW_BYTES; index++) {
@@ -226,6 +249,7 @@ CTEST_SUITE("rawfile_resolve", {"a_reference_resolves_to_its_origin_payload", t_
             {"a_reference_to_a_short_origin_is_damage", t_a_reference_to_a_short_origin_is_damage},
             {"a_reference_to_another_kind_of_record_is_damage", t_a_reference_to_another_kind_of_record_is_damage},
             {"a_reference_whose_crc_differs_is_damage", t_a_reference_whose_crc_differs_is_damage},
+            {"an_origin_with_a_version_is_found", t_an_origin_with_a_version_is_found},
             {"resolve_reads_exactly_the_origin", t_resolve_reads_exactly_the_origin},
             {"a_port_failure_while_resolving_is_io", t_a_port_failure_while_resolving_is_io},
             {"resolve_refuses_a_small_or_unaligned_window", t_resolve_refuses_a_small_or_unaligned_window},

@@ -115,6 +115,10 @@ static inline bool ev_time_known(const ev_head *head) {
     return head->time_us != INT64_MIN;
 }
 
+static inline uint16_t ev_head_version(const ev_head *head) {
+    return head->reserved;
+}
+
 _Static_assert(sizeof(ev_head) == EV_HEAD_BYTES, "the event head is 32 bytes");
 _Static_assert(offsetof(ev_head, kind) == 4, "kind is at byte 4");
 _Static_assert(offsetof(ev_head, reserved) == 6, "reserved is at byte 6");
