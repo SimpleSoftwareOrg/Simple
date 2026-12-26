@@ -21,6 +21,9 @@ int LLVMFuzzerTestOneInput(const uint8_t *data, size_t size) {
         drawnsigns_fuzz_require(sign.bytes > 0);
         drawnsigns_fuzz_require(sign.bytes <= size - place);
         drawnsigns_fuzz_require(sign.kind <= DRAWNSIGNS_NOT_SHOWN);
+        if (sign.kind == DRAWNSIGNS_BROWSER) {
+            drawnsigns_fuzz_require(drawnsigns_kit_table_knows((core_str_t){.ptr = text.ptr + sign.start, .len = sign.bytes}));
+        }
         if (sign.line_break) {
             drawnsigns_fuzz_require(sign.number == 0);
         } else {
@@ -30,5 +33,9 @@ int LLVMFuzzerTestOneInput(const uint8_t *data, size_t size) {
         place += sign.bytes;
     }
     drawnsigns_fuzz_require(place == size);
+    drawnsigns_walk_begin(&walk, text, NULL, drawnsigns_kit_bundle());
+    while (drawnsigns_walk_next(&walk, &sign)) {
+        if (!sign.line_break) drawnsigns_fuzz_require(sign.kind == DRAWNSIGNS_NOT_SHOWN);
+    }
     return 0;
 }

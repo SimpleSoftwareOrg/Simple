@@ -11,7 +11,6 @@
 
 enum {
     DRAWNSIGNS_MARK_BYTES = 12,
-    DRAWNSIGNS_SEQUENCE_MAX = 32,
     DRAWNSIGNS_SHOW_MAX = 5,
     DRAWNSIGNS_PREFIX_BYTES = 24,
     DRAWNSIGNS_ITEM_MAX_BYTES = 43,
@@ -90,5 +89,6 @@ bool drawnsigns_walk_next(drawnsigns_walk *walk, drawnsigns_sign *sign);
 void drawnsigns_report_add(drawnsigns_report *report, const drawnsigns_sign *sign, bool no_room);
 size_t drawnsigns_sentence_len(const drawnsigns_report *report);
 bool drawnsigns_sentence_write(const drawnsigns_report *report, core_buf_t *out);
+bool drawnsigns_compose_sign(const screenframe_letters *letters, core_str_t piece, core_buf_t *out);
 
 #endif

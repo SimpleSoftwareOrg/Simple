@@ -278,7 +278,165 @@ static void pbref_test_dropped_row_returns_places(ctest_t *test) {
     CHECK(test, strstr(pbref_one.got_body[1].ptr, "\n(This page cannot show sign no. 71: U+1F346, no room left.)") != NULL);
 }
 
+static void pbref_test_unreadable_returns_places(ctest_t *test) {
+    pbref_init();
+    pbref_fill_emoji(pbref_row_one, 50);
+    pbref_row_one[200] = (char)0xFF;
+    pbref_fill_emoji(pbref_second_input, 100);
+    pbref_one.subjects[0] = (pbref_subject){.first = {.ptr = pbref_row_one, .len = 201}, .rows = 1};
+    pbref_one.subjects[1] = (pbref_subject){.first = {.ptr = pbref_second_input, .len = 400}, .rows = 1};
+    pbref_reset_outputs();
+    pbref_prepare_rules();
+    core_buf_t lines;
+    pageblocks_ask ask = {.asking = &pbref_one.asking, .address = core_str_from_cstr("/"), .now_utc = PBREF_NOW, .wide = 900};
+    pageblocks_asks asks = {.context = &pbref_one, .rules = &pbref_one.rules, .now = pbref_now, .plan = pbref_plan, .read = pbref_read};
+    memset(pbref_lines, 0, sizeof pbref_lines);
+    CHECK(test, core_buf_init(&lines, pbref_lines, sizeof pbref_lines));
+    CHECK(test, pageblocks_open(&pbref_look, pbref_arena, sizeof pbref_arena));
+    CHECK(test, pageblocks_begin(&pbref_look, &ask, &asks));
+    pageblocks_turn turn = PAGEBLOCKS_MORE;
+    for (uint32_t step = 0; turn == PAGEBLOCKS_MORE && step < BLOCKS_STEPS_MAX; step++) {
+        turn = pageblocks_step(&pbref_look, &lines);
+        if (turn == PAGEBLOCKS_MORE) {
+            pbref_one.slot_changed[0] = pbref_look.slots[0].words_changed;
+            pbref_one.slot_changed[1] = pbref_look.slots[SCREENBLOCK_SOURCES].words_changed;
+        }
+    }
+    pbref_parse_lines();
+    CHECK_EQ_U64(test, turn, PAGEBLOCKS_DONE);
+    CHECK(test, pbref_one.slot_changed[0] && !pbref_one.slot_changed[1]);
+    CHECK_EQ_MEM(test, pbref_one.got_body[1].ptr, pbref_one.got_body[1].len, pbref_second_input, 400);
+}
+
+static const char pbref_compose_font_json[] =
+    "{\"version\":1,\"faces\":[{\"family\":\"plain\",\"weight\":\"regular\",\"unitsPerEm\":1000,\"ranges\":["
+    "{\"first\":32,\"advances\":[250,250,500,500,500,500,500,250,500,500,500,500,250,500,250,500,500,500,500,500,"
+    "500,500,500,500,500,500,250,250,500,500,500,500,500,500,500,500,500,500,500,500,500,500,500,500,500,1000,"
+    "500,500,500,500,500,500,500,500,500,1000,500,500,500,500,500,500,500,500,500,500,500,500,500,500,500,500,"
+    "500,250,500,500,250,1000,500,500,500,500,500,500,500,500,500,1000,500,500,500,500,250,500,500]},"
+    "{\"first\":233,\"advances\":[500]},"
+    "{\"first\":768,\"advances\":[0,0,0,0,0,0,0,0,0]},"
+    "{\"first\":1040,\"advances\":[600,600,600,600,600,600,600,600,600,600,600,600,600,600,600,600,600,600,600,600,"
+    "600,600,600,600,600,600,600,600,600,600,600,600,600,600,600,600,600,600,600,600,600,600,600,600,600,600,"
+    "600,600,600,600,600,600,600,600,600,600,600,600,600,600,600,600,600,600]},"
+    "{\"first\":1105,\"advances\":[600]},"
+    "{\"first\":1117,\"advances\":[600]},"
+    "{\"first\":9633,\"advances\":[600]}],"
+    "\"maxKerning\":[]}],\"drawnAsSpace\":[],\"drawnAsNothing\":[[0,31],[127,159],[65024,65039]],\"drawnOnlyAtBreaks\":[]}";
+
+static _Alignas(CORE_ARENA_MAX_ALIGN) unsigned char pbref_compose_mem[PBREF_PARSE_BYTES];
+static screenframe_signs pbref_compose_signs;
+static screenframe_letters pbref_compose_face;
+
+static void pbref_compose_init(void) {
+    core_arena_t arena;
+    pbref_init();
+    if (pbref_compose_signs.face_count != 0) return;
+    (void)core_arena_init(&arena, pbref_compose_mem, sizeof pbref_compose_mem);
+    (void)screenframe_signs_read(&pbref_compose_signs, core_str_from_cstr(pbref_compose_font_json), &arena);
+    pbref_compose_face = (screenframe_letters){
+        .signs = &pbref_compose_signs,
+        .family = core_str_from_cstr("plain"),
+        .weight = core_str_from_cstr("regular"),
+        .of_this_page = true,
+        .as_they_stand = true,
+    };
+}
+
+static bool pbref_run_compose(core_str_t input, bool use_drawn, bool *lost) {
+    core_buf_t lines;
+    pbref_compose_init();
+    pbref_one.subjects[0] = (pbref_subject){.first = input, .rows = 1};
+    pbref_one.subjects[1] = (pbref_subject){.first = core_str_from_cstr(""), .rows = 0};
+    pbref_reset_outputs();
+    pbref_prepare_rules();
+    pbref_one.rules.letters = &pbref_compose_face;
+    pbref_one.rules.drawn = use_drawn ? drawnsigns_of(core_str_from_cstr("aedb2173ca53")) : NULL;
+    pageblocks_ask ask = {.asking = &pbref_one.asking, .address = core_str_from_cstr("/"), .now_utc = PBREF_NOW, .wide = 900};
+    pageblocks_asks asks = {.context = &pbref_one, .rules = &pbref_one.rules, .now = pbref_now, .plan = pbref_plan, .read = pbref_read};
+    memset(pbref_lines, 0, sizeof pbref_lines);
+    if (!core_buf_init(&lines, pbref_lines, sizeof pbref_lines)) return false;
+    if (!pageblocks_open(&pbref_look, pbref_arena, sizeof pbref_arena)) return false;
+    if (!pageblocks_begin(&pbref_look, &ask, &asks)) return false;
+    pageblocks_turn turn = PAGEBLOCKS_MORE;
+    for (uint32_t step = 0; turn == PAGEBLOCKS_MORE && step < BLOCKS_STEPS_MAX; step++) {
+        turn = pageblocks_step(&pbref_look, &lines);
+        if (turn == PAGEBLOCKS_MORE) {
+            pbref_one.slot_changed[0] = pbref_look.slots[0].words_changed;
+            *lost = pbref_look.signs_lost;
+        }
+    }
+    pbref_parse_lines();
+    return turn == PAGEBLOCKS_DONE;
+}
+
+static void pbref_test_decomposed_letters(ctest_t *test) {
+    bool lost = false;
+    const char *input = "\u0438\u0306 \u0418\u0306 \u0438\u0300 \u0435\u0308 e\u0301";
+    const char *composed = "\u0439 \u0419 \u045d \u0451 \u00e9";
+    const char *stress = "\u0435\u0301";
+    const char *stress_want = "\u25a1\n(This page cannot show sign no. 1: U+0435.)";
+    CHECK(test, pbref_run_compose(core_str_from_cstr(input), true, &lost));
+    CHECK(test, !pbref_one.slot_changed[0]);
+    CHECK(test, !lost);
+    CHECK_EQ_MEM(test, pbref_one.got_body[0].ptr, pbref_one.got_body[0].len, composed, strlen(composed));
+    CHECK(test, pbref_run_compose(core_str_from_cstr(input), false, &lost));
+    CHECK(test, !pbref_one.slot_changed[0]);
+    CHECK(test, !lost);
+    CHECK_EQ_MEM(test, pbref_one.got_body[0].ptr, pbref_one.got_body[0].len, composed, strlen(composed));
+    CHECK(test, pbref_run_compose(core_str_from_cstr(stress), true, &lost));
+    CHECK(test, pbref_one.slot_changed[0]);
+    CHECK(test, lost);
+    CHECK_EQ_MEM(test, pbref_one.got_body[0].ptr, pbref_one.got_body[0].len, stress_want, strlen(stress_want));
+}
+
+static void pbref_test_two_marks(ctest_t *test) {
+    bool lost = false;
+    const char *two_marks = "\u0435\u0308\u0301";
+    const char *drawn_miss = "\u25a1\n(This page cannot show sign no. 1: U+0435.)";
+    const char *plain_miss = "\u0435\u25a1\n(This text holds signs that this page cannot show.)";
+    CHECK(test, pbref_run_compose(core_str_from_cstr(two_marks), true, &lost));
+    CHECK(test, pbref_one.slot_changed[0]);
+    CHECK(test, lost);
+    CHECK_EQ_MEM(test, pbref_one.got_body[0].ptr, pbref_one.got_body[0].len, drawn_miss, strlen(drawn_miss));
+    CHECK(test, pbref_run_compose(core_str_from_cstr(two_marks), false, &lost));
+    CHECK(test, pbref_one.slot_changed[0]);
+    CHECK(test, lost);
+    CHECK_EQ_MEM(test, pbref_one.got_body[0].ptr, pbref_one.got_body[0].len, plain_miss, strlen(plain_miss));
+}
+
+static void pbref_test_no_letters_no_compose(ctest_t *test) {
+    core_buf_t lines;
+    core_str_t input = core_str_from_cstr("\u0438\u0306");
+    pbref_compose_init();
+    pbref_one.subjects[0] = (pbref_subject){.first = input, .rows = 1};
+    pbref_one.subjects[1] = (pbref_subject){.first = core_str_from_cstr(""), .rows = 0};
+    pbref_reset_outputs();
+    pbref_prepare_rules();
+    pbref_one.rules.letters = NULL;
+    pbref_one.rules.drawn = NULL;
+    pageblocks_ask ask = {.asking = &pbref_one.asking, .address = core_str_from_cstr("/"), .now_utc = PBREF_NOW, .wide = 900};
+    pageblocks_asks asks = {.context = &pbref_one, .rules = &pbref_one.rules, .now = pbref_now, .plan = pbref_plan, .read = pbref_read};
+    memset(pbref_lines, 0, sizeof pbref_lines);
+    CHECK(test, core_buf_init(&lines, pbref_lines, sizeof pbref_lines));
+    CHECK(test, pageblocks_open(&pbref_look, pbref_arena, sizeof pbref_arena));
+    CHECK(test, pageblocks_begin(&pbref_look, &ask, &asks));
+    pageblocks_turn turn = PAGEBLOCKS_MORE;
+    for (uint32_t step = 0; turn == PAGEBLOCKS_MORE && step < BLOCKS_STEPS_MAX; step++) {
+        turn = pageblocks_step(&pbref_look, &lines);
+        if (turn == PAGEBLOCKS_MORE) pbref_one.slot_changed[0] = pbref_look.slots[0].words_changed;
+    }
+    pbref_parse_lines();
+    CHECK_EQ_U64(test, turn, PAGEBLOCKS_DONE);
+    CHECK(test, !pbref_one.slot_changed[0]);
+    CHECK_EQ_MEM(test, pbref_one.got_body[0].ptr, pbref_one.got_body[0].len, input.ptr, input.len);
+}
+
 CTEST_SUITE(
     "pageblocks_drawn_refund",
-    {"dropped_row_returns_places", pbref_test_dropped_row_returns_places}
+    {"dropped_row_returns_places", pbref_test_dropped_row_returns_places},
+    {"unreadable_returns_places", pbref_test_unreadable_returns_places},
+    {"decomposed_letters", pbref_test_decomposed_letters},
+    {"two_marks", pbref_test_two_marks},
+    {"no_letters_no_compose", pbref_test_no_letters_no_compose}
 )

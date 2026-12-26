@@ -3,7 +3,7 @@ load("@gate//rules:c.bzl", "c_fuzz", "c_library", "c_test")
 c_library(
     name = "posting_view",
     srcs = glob(["src/*.c"]),
-    headers = ["posting_view.h", "posting_view_visit.h"] + glob(["src/*.h"]),
+    headers = ["posting_view.h", "posting_view_sheets.h", "posting_view_visit.h"] + glob(["src/*.h"]),
     deps = [
         "//lib/base/core:core",
         "//lib/fmt/sha256:sha256",
@@ -26,6 +26,7 @@ c_library(
         "//systems/posting/editorial/posting_groups:posting_groups",
         "//systems/posting/editorial/posting_order:posting_order",
         "//systems/posting/editorial/posting_setup:posting_setup",
+        "//systems/posting/editorial/posting_values:posting_values",
         "//systems/posting/editorial/posting_when:posting_when",
         "//systems/posting/editorial/posts:posts",
         "//systems/posting/editorial/schedule:schedule",
@@ -47,6 +48,7 @@ c_library(
         "//systems/posting/editorial/posting_facts:posting_facts",
         "//systems/posting/editorial/posting_lines:posting_lines",
         "//systems/posting/editorial/posting_page:posting_page",
+        "//systems/posting/editorial/posting_sheets:posting_sheets",
         "//systems/posting/editorial/posting_words:posting_words",
         "//lib/mod/io/catalog:catalog",
         "//lib/rt/evdecl:evdecl",
@@ -109,6 +111,27 @@ c_test(
     name = "posting_view_show_test",
     srcs = ["tests/posting_view_show_test.c"],
     deps = [":bench"],
+)
+
+c_test(
+    name = "posting_view_sheets_test",
+    srcs = ["tests/posting_view_sheets_test.c"],
+    deps = [
+        ":show_kit",
+        ":waiting_kit",
+        "//lib/view/rows:rows",
+        "//systems/posting/editorial/posting_columns:posting_columns",
+    ],
+)
+
+c_test(
+    name = "posting_view_sheets_cost_test",
+    srcs = ["tests/posting_view_sheets_cost_test.c"],
+    deps = [
+        ":waiting_kit",
+        "//lib/view/rows:rows",
+        "//systems/posting/editorial/posting_columns:posting_columns",
+    ],
 )
 
 c_test(

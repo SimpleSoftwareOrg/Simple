@@ -1,0 +1,52 @@
+load("@gate//rules:c.bzl", "c_fuzz", "c_library", "c_test")
+
+c_library(
+    name = "posting_sheets",
+    srcs = glob(["src/*.c"]),
+    headers = ["posting_sheets.h"] + glob(["src/*.h"]),
+    deps = [
+        "//systems/posting/editorial/posting_columns:posting_columns",
+        "//systems/posting/editorial/posting_lines:posting_lines",
+    ],
+    exported_deps = [
+        "//lib/view/rows:rows",
+        "//systems/posting/editorial/posting_page:posting_page",
+    ],
+    visibility = ["PUBLIC"],
+)
+
+c_library(
+    name = "kit",
+    srcs = [],
+    headers = ["tests/posting_sheets_kit.h"],
+    exported_deps = [
+        ":posting_sheets",
+        "//systems/posting/editorial/posting_columns:posting_columns",
+        "//systems/posting/editorial/posting_view:bench",
+        "//systems/posting/editorial/posting_view:posting_view",
+    ],
+)
+
+c_test(
+    name = "posting_sheets_post_test",
+    srcs = ["tests/posting_sheets_kit.c", "tests/posting_sheets_post_test.c"],
+    deps = [":kit", "//systems/posting/editorial/posting_view:show_kit"],
+)
+
+c_test(
+    name = "posting_sheets_list_test",
+    srcs = ["tests/posting_sheets_kit.c", "tests/posting_sheets_list_test.c"],
+    deps = [":kit", "//systems/posting/editorial/posting_view:waiting_kit"],
+)
+
+c_test(
+    name = "posting_sheets_cells_test",
+    srcs = ["tests/posting_sheets_cells_test.c", "tests/posting_sheets_kit.c"],
+    deps = [":kit"],
+)
+
+c_fuzz(
+    name = "posting_sheets_fuzz",
+    srcs = ["tests/posting_sheets_fuzz.c"],
+    deps = [":posting_sheets"],
+)
