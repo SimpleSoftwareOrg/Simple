@@ -439,7 +439,8 @@ async function start() {
   const { startJui } = await import(`${base}js/main.js`);
   return startJui(byId("screen"), {
     core: `${base}jui.wasm`, protocol: `${base}protocol.wasm`, packages: `${base}catalogs/site.json`, layout: `${base}catalogs/site.json`,
-    shader: `${base}quad.wgsl`, fonts: `${base}fonts/fonts.json`, theme: "ant", page: false, density: coarse() ? "touch" : "comfortable", onMessage: heard,
+    shader: `${base}quad.wgsl`, fonts: `${base}fonts/fonts.json`, theme: "work", scheme: "dark", page: false,
+    density: coarse() ? "touch" : "comfortable", onMessage: heard,
   });
 }
 
@@ -469,7 +470,7 @@ goal = { at: own() };
 history.replaceState(history.state, "", `${location.origin}${goal.at}`);
 byId("notice-link").addEventListener("click", () => notes[ORDER.find((kind) => notes[kind])].press());
 byId("screen").addEventListener("pointerdown", back);
-matchMedia("(prefers-color-scheme: dark)").addEventListener("change", () => setTimeout(tint, DRAWN_MS, FRAMES));
+matchMedia("(forced-colors: active)").addEventListener("change", () => setTimeout(tint, DRAWN_MS, FRAMES));
 document.addEventListener("visibilitychange", turned);
 addEventListener("wheel", rolled, { passive: true });
 addEventListener("popstate", came);
