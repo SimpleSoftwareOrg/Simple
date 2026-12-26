@@ -534,6 +534,29 @@ class DaysumsTest(unittest.TestCase):
             self.write_settings(text)
             self.assertEqual(self.invoke([str(self.settings), DAY])[0], 2, text)
 
+    def test_a_window_outside_of_printable_ascii_is_refused(self):
+        self.install_standins()
+        self.prepare_account()
+        kept = self.home / "kept.txt"
+        taker = self.write_script("taker.py", f"import sys\nopen({str(kept)!r}, 'wb').write(sys.stdin.buffer.read())\n")
+        self.account_settings(send=[sys.executable, str(taker)])
+        good = self.settings.read_text(encoding="ascii")
+        message = "daysums: the window of an account is a weekly one, in printable ASCII without a tab\n"
+        for window in ("seven_day_\\u00e9", "seven_day_\\tx", "seven_day:\\u001f", "seven_day:\\u007f", "lamp\\u00e9-weekly", "lamp\\t-weekly"):
+            with self.subTest(window=window):
+                self.write_settings(good.replace('window = "seven_day"', f'window = "{window}"'))
+                for more in ([], ["--send"]):
+                    self.assertEqual(self.invoke([str(self.settings), DAY, *more]), (2, "", message))
+        self.assertFalse(kept.exists() or self.seen_report.exists() or self.seen_gaps.exists())
+
+    def test_a_weekly_window_of_printable_ascii_is_taken(self):
+        self.account_settings()
+        good = self.settings.read_text(encoding="ascii")
+        for window in ("seven_day", "seven_day_", "seven_day_overage_included", "seven_day:a ~", "lamp-weekly", "a ~-weekly"):
+            with self.subTest(window=window):
+                self.write_settings(good.replace('window = "seven_day"', f'window = "{window}"'))
+                self.assertEqual(daysums.read_settings(str(self.settings)).accounts[0]["window"], window)
+
     def test_the_places_are_those_of_hwline(self):
         text = NAMES_FILE.read_text(encoding="ascii")
         names = re.findall(r'"([a-z0-9_]+)"', text)[:daysums.FIELDS]
