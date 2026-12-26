@@ -312,7 +312,15 @@ static void t_a_refused_emoji_claim_is_dropped_and_retried_once(ctest_t *test) {
     CHECK(test, claim < ask && ask < drop && drop < refuse && refuse < look.len);
 }
 
-CTEST_SUITE("clubd_club_page", {"the_files_of_the_club_page_stay_small", t_the_files_of_the_club_page_stay_small},
+static void t_the_page_stays_when_the_file_for_typing_does_not_come(ctest_t *test) {
+    core_str_t failing = club_body(club_js(), "function failing(message)");
+    CHECK_EQ_U64(test, club_count(club_js(), "const FIELDS = /^text_input\\.js:/;"), 1);
+    CHECK_EQ_U64(test, club_count(failing, "else if (shown && FIELDS.test(message.error)) trouble(\"package\");\n  else cannot();"), 1);
+}
+
+CTEST_SUITE("clubd_club_page",
+            {"the_page_stays_when_the_file_for_typing_does_not_come", t_the_page_stays_when_the_file_for_typing_does_not_come},
+            {"the_files_of_the_club_page_stay_small", t_the_files_of_the_club_page_stay_small},
             {"the_club_page_names_no_other_address_and_keeps_nothing", t_the_club_page_names_no_other_address_and_keeps_nothing},
             {"the_club_page_loads_only_its_own_script_and_style", t_the_club_page_loads_only_its_own_script_and_style},
             {"the_version_of_the_renderer_stands_in_one_file", t_the_version_of_the_renderer_stands_in_one_file},
