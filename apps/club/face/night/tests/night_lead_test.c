@@ -56,8 +56,10 @@ static void t_before_puts_lead_and_omits_duplicates_only(ctest_t *test) {
     CHECK(test, lead_seed_one("Cobalt Hall", 3, true, "2026-12-04 12:00:00"));
     json = lead_run_ask(NIGHT_READ, NIGHT_NOT_ASKED, false);
     CHECK(test, night_kit_json_has(json,
-                                   "\"lead\":[{\"title\":\"Cobalt Hall\",\"first\":\"Tonight, 22:00 to 05:00.\","
-                                   "\"second\":\"You: barman, 22:00 to 05:00.\"}]"));
+                                   "\"lead\":[{\"id\":\"lead\",\"title\":\"Cobalt Hall\","
+                                   "\"open_rows\":[{\"id\":\"open\",\"text\":\"Tonight, 22:00 to 05:00.\","
+                                   "\"to\":\"night:2026-12-04\"}],"
+                                   "\"lines\":[{\"text\":\"You: barman, 22:00 to 05:00.\"}]}]"));
     CHECK_EQ_U64(test, lead_count_text(json, "Cobalt Hall"), 1);
     CHECK_EQ_U64(test, lead_count_text(json, "22:00 to 05:00"), 2);
     CHECK(test, night_kit_json_has(json, "DJ Pine") && night_kit_json_has(json, "Door"));
@@ -83,7 +85,7 @@ static void t_two_events_each_name_once_and_shift_at_second(ctest_t *test) {
     CHECK(test, night_kit_collect_shifts(NIGHT_KIT_PERSON_SAM, "2026-12-04", "2026-12-04 12:00:00", &lead_shifts));
     json = lead_run_ask(NIGHT_READ, NIGHT_NOT_ASKED, false);
     CHECK_EQ_U64(test, lead_count_text(json, "Amber Room"), 1);
-    CHECK(test, night_kit_json_has(json, "\"second\":\"You: host, 23:00 to 05:00, at Moss Club.\""));
+    CHECK(test, night_kit_json_has(json, "\"text\":\"You: host, 23:00 to 05:00, at Moss Club.\""));
     CHECK(test, night_kit_json_has(json, "\"mine\":[]"));
 }
 
@@ -91,8 +93,8 @@ static void t_over_event_uses_before_shift_and_not_over(ctest_t *test) {
     const char *json = NULL;
     CHECK(test, lead_seed_one("Pine Set", 1, true, "2026-12-05 06:00:00"));
     json = lead_run_ask(NIGHT_READ, NIGHT_NOT_ASKED, false);
-    CHECK(test, night_kit_json_has(json, "\"first\":\"The event of tonight is over.\""));
-    CHECK(test, night_kit_json_has(json, "\"second\":\"You: barman, 22:00 to 05:00, at Pine Set.\""));
+    CHECK(test, night_kit_json_has(json, "\"text\":\"The event of tonight is over.\""));
+    CHECK(test, night_kit_json_has(json, "\"text\":\"You: barman, 22:00 to 05:00, at Pine Set.\""));
     CHECK(test, !night_kit_json_has(json, "Your shift is over."));
     CHECK(test, night_kit_json_has(json, "\"before_mine\":[]"));
 }
@@ -105,9 +107,9 @@ static void t_empty_night_omits_same_calm_and_keeps_next(ctest_t *test) {
     CHECK(test, night_kit_collect_cal("2026-12-04", "2026-12-04 12:00:00", &lead_cal));
     CHECK(test, night_kit_collect_shifts(NIGHT_KIT_PERSON_SAM, "2026-12-04", "2026-12-04 12:00:00", &lead_shifts));
     json = lead_run_ask(NIGHT_READ, NIGHT_NOT_ASKED, false);
-    CHECK(test, night_kit_json_has(json, "\"first\":\"No event tonight.\""));
+    CHECK(test, night_kit_json_has(json, "\"text\":\"No event tonight.\""));
     CHECK(test, night_kit_json_has(json, "\"calm\":[]"));
-    CHECK(test, !night_kit_json_has(json, "\"second\":"));
+    CHECK(test, night_kit_json_has(json, "\"open_rows\":[]"));
     night_kit_add_event(&later);
     CHECK(test, night_kit_collect_cal("2026-12-04", "2026-12-04 12:00:00", &lead_cal));
     json = lead_run_ask(NIGHT_READ, NIGHT_NOT_ASKED, false);
@@ -119,13 +121,13 @@ static void t_calendar_failed_and_shift_unknown_never_say_no_work(ctest_t *test)
     const char *json = NULL;
     CHECK(test, night_kit_run_join(&fail_cal, &lead_out) && night_kit_check_sound(&lead_out));
     json = night_kit_to_json(&lead_out);
-    CHECK(test, night_kit_json_has(json, "\"first\":\"The events of tonight could not be read just now.\""));
+    CHECK(test, night_kit_json_has(json, "\"text\":\"The events of tonight could not be read just now.\""));
     CHECK(test, !night_kit_json_has(json, "You do not work"));
     CHECK(test, lead_seed_one("River Room", 1, false, "2026-12-04 12:00:00"));
     json = lead_run_ask(NIGHT_FAILED, NIGHT_NOT_ASKED, false);
-    CHECK(test, !night_kit_json_has(json, "You do not work") && !night_kit_json_has(json, "\"second\":"));
+    CHECK(test, !night_kit_json_has(json, "You do not work") && night_kit_json_has(json, "\"lines\":[]"));
     json = lead_run_ask(NIGHT_NOT_FOR_YOU, NIGHT_NOT_ASKED, false);
-    CHECK(test, !night_kit_json_has(json, "You do not work") && !night_kit_json_has(json, "\"second\":"));
+    CHECK(test, !night_kit_json_has(json, "You do not work") && night_kit_json_has(json, "\"lines\":[]"));
 }
 
 static void lead_fill_rest_shifts(rows *builder, const void *subject) {
@@ -152,10 +154,10 @@ static void t_cut_off_shifts_never_say_no_work(ctest_t *test) {
     CHECK(test, lead_seed_one("Birch Room", 1, false, "2026-12-04 12:00:00"));
     CHECK(test, rows_collect(&rest_reply, lead_shifts.place, sizeof lead_shifts.place, &lead_shifts.bytes));
     json = lead_run_ask(NIGHT_READ, NIGHT_NOT_ASKED, false);
-    CHECK(test, !night_kit_json_has(json, "You do not work") && !night_kit_json_has(json, "\"second\":"));
+    CHECK(test, !night_kit_json_has(json, "You do not work") && night_kit_json_has(json, "\"lines\":[]"));
     CHECK(test, rows_collect(&many_reply, lead_shifts.place, sizeof lead_shifts.place, &lead_shifts.bytes));
     json = lead_run_ask(NIGHT_READ, NIGHT_NOT_ASKED, false);
-    CHECK(test, !night_kit_json_has(json, "You do not work") && !night_kit_json_has(json, "\"second\":"));
+    CHECK(test, !night_kit_json_has(json, "You do not work") && night_kit_json_has(json, "\"lines\":[]"));
 }
 
 static void t_gone_shift_never_says_no_work(ctest_t *test) {
@@ -170,7 +172,7 @@ static void t_gone_shift_never_says_no_work(ctest_t *test) {
     CHECK(test, night_kit_collect_cal("2026-12-04", "2026-12-04 12:00:00", &lead_cal));
     CHECK(test, night_kit_collect_shifts_open(NIGHT_KIT_PERSON_SAM, "2026-12-04 12:00:00", &lead_shifts));
     json = lead_run_ask(NIGHT_READ, NIGHT_NOT_ASKED, false);
-    CHECK(test, night_kit_json_has(json, "\"first\":\"No event tonight.\""));
+    CHECK(test, night_kit_json_has(json, "\"text\":\"No event tonight.\""));
     CHECK(test, night_kit_json_has(json, "no longer in the calendar"));
     CHECK(test, !night_kit_json_has(json, "You do not work") && !night_kit_json_has(json, "\"second\":"));
 }
@@ -251,10 +253,10 @@ static void t_more_counts_events_that_did_not_fit(ctest_t *test) {
     CHECK(test, night_kit_collect_cal("2026-12-04", "2026-12-04 12:00:00", &lead_cal));
     CHECK(test, night_kit_collect_shifts(NIGHT_KIT_PERSON_SAM, "2026-12-04", "2026-12-04 12:00:00", &lead_shifts));
     json = lead_run_ask(NIGHT_READ, NIGHT_NOT_ASKED, false);
-    CHECK(test, night_kit_json_has(json, "\"first\":\"Tonight, 22:00 to 05:00. 8 more events tonight.\""));
+    CHECK(test, night_kit_json_has(json, "\"text\":\"Tonight, 22:00 to 05:00. 8 more events tonight.\""));
     CHECK(test, rows_collect(&rest_reply, lead_cal.place, sizeof lead_cal.place, &lead_cal.bytes));
     json = lead_run_ask(NIGHT_READ, NIGHT_NOT_ASKED, false);
-    CHECK(test, night_kit_json_has(json, "\"first\":\"Tonight, 22:00 to 04:00. 2 more events tonight.\""));
+    CHECK(test, night_kit_json_has(json, "\"text\":\"Tonight, 22:00 to 04:00. 2 more events tonight.\""));
 }
 
 static void t_one_night_never_emits_lead(ctest_t *test) {

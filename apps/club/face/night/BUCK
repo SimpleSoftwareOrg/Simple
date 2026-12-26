@@ -17,8 +17,10 @@ c_library(
     deps = [
         "//apps/club/face/lead:lead",
         "//lib/base/core:core",
+        "//lib/fmt/eutime:eutime",
         "//lib/view/words:words",
         "//systems/venue/calendar/calendar_view:calendar_view",
+        "//systems/venue/shared/venue_calendar:venue_calendar",
         "//systems/venue/staff/view_shifts:view_shifts",
     ],
     exported_deps = [

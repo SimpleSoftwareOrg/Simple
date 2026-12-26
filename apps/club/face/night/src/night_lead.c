@@ -3,6 +3,7 @@
 #include "apps/club/face/lead/lead.h"
 #include "apps/club/face/night/src/night_internal.h"
 #include "lib/base/core/buf.h"
+#include "lib/view/words/words.h"
 #include "systems/venue/staff/view_shifts/view_shifts.h"
 
 enum {
@@ -313,13 +314,27 @@ static void night_lead_fill_skip(const night_ctx *ctx, const night_lead_state *s
     }
 }
 
+static core_str_t night_lead_link(const night_ctx *ctx, const night_lead_state *state,
+                                  char place[24]) {
+    char date[WORDS_DATE_BYTES];
+    core_buf_t out;
+    int64_t night = 0;
+    if (state->lead_index >= state->shown || !ctx->cal_has_night || ctx->event_first_bits == 0) return (core_str_t){NULL, 0};
+    if (!night_read_parse_i64(ctx->cal_night, &night)) return (core_str_t){NULL, 0};
+    if (!core_buf_init(&out, place, 24)) return (core_str_t){NULL, 0};
+    core_buf_put_str(&out, core_str_from_cstr("night:"));
+    core_buf_put_str(&out, (core_str_t){date, words_date_text(night, date, sizeof date)});
+    return core_buf_str(&out);
+}
+
 static bool night_lead_run(rows *builder, const night_ctx *ctx, const night_lead_state *state, lead_facts *facts) {
     night_lead_bufs bufs = {0};
+    char link_buf[24];
     *facts = (lead_facts){.more = state->more, .over = state->over, .events_known = ctx->cal_state == NIGHT_READ};
     facts->shift.state = state->shift_state;
     if (state->lead_index < state->shown) night_lead_fill_event(ctx, state, &facts->event, &bufs);
     if (state->shift_has_row) night_lead_fill_shift(ctx, state, &facts->shift, &bufs);
-    return night_emit_lead_row(builder, facts);
+    return night_emit_lead_row(builder, facts, night_lead_link(ctx, state, link_buf));
 }
 
 void night_lead_emit(rows *builder, const night_ctx *ctx, lead_facts *facts, night_lead_skip *skip) {

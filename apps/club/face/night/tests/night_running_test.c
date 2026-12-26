@@ -12,10 +12,11 @@ static calendar_view_scratch running_scratch;
 
 static const char running_now[] = "2026-12-05 08:00:00";
 static const char running_lead[] =
-    "\"lead\":[{\"title\":\"Velvet\",\"first\":\"Open until 09:05. One more event tonight.\","
-    "\"second\":\"You: barman, until 09:05.\"}]";
+    "\"lead\":[{\"id\":\"lead\",\"title\":\"Velvet\",\"open_rows\":[{\"id\":\"open\",\"text\":\"Open until 09:05. One more event tonight.\","
+    "\"to\":\"night:2026-12-05\"}],\"lines\":[{\"text\":\"You: barman, until 09:05.\"}]}]";
 static const char running_lead_unknown[] =
-    "\"lead\":[{\"title\":\"Velvet\",\"first\":\"Open until 09:05. One more event tonight.\"}]";
+    "\"lead\":[{\"id\":\"lead\",\"title\":\"Velvet\",\"open_rows\":[{\"id\":\"open\",\"text\":\"Open until 09:05. One more event tonight.\","
+    "\"to\":\"night:2026-12-05\"}],\"lines\":[]}]";
 
 typedef struct running_case {
     uint8_t state;
@@ -60,7 +61,7 @@ static void t_a_party_of_the_night_before_has_its_own_part(ctest_t *test) {
     CHECK(test, running_seed(1, "2026-12-05 09:05:00"));
     const char *said = running_said((running_case){.state = NIGHT_READ});
     CHECK(test, night_kit_json_has(said, running_lead));
-    CHECK(test, night_kit_json_has(said, "\"before\":[{\"id\":\"e1000000-0000-0000-0000-000000000001\",\"before_mine\":[]}]"));
+    CHECK(test, night_kit_json_has(said, "\"before\":[{\"id\":\"e1000000-0000-0000-0000-000000000001\",\"head\":[],\"djs\":[],\"before_mine\":[]}]"));
     CHECK(test, night_kit_json_has(said, "\"calm\":[]"));
     CHECK(test, night_kit_json_has(said, "\"title\":\"Lounge\""));
     CHECK(test, night_kit_json_has(said, "\"ways\":[{\"id\":\"night\",\"to\":\"night:2026-12-05\"}]"));

@@ -55,7 +55,7 @@ static void t_a_page_with_tonight_tells_the_running_shift_once(ctest_t *test) {
     face_day_kit_block(kit, "my_shifts");
     kit->tonight_drawn = true;
     CHECK(test, face_day_kit_run(kit) && face_day_kit_sound(kit));
-    CHECK_EQ_U64(test, face_day_kit_count("Paper Moon"), 1);
+    CHECK_EQ_U64(test, face_day_kit_count("Paper Moon"), 0);
     CHECK_EQ_U64(test, face_day_kit_count("Open until 09:00. One more event tonight."), 1);
     CHECK_EQ_U64(test, face_day_kit_count("You: Bar, until 09:00."), 1);
     CHECK(test, !face_day_kit_says("22:00 to 09:00"));
@@ -83,7 +83,7 @@ static void t_a_sold_out_party_that_still_runs_is_told(ctest_t *test) {
     face_day_stage_sell_out(STAGE_YESTERDAY);
     CHECK(test, face_day_kit_run(kit) && face_day_kit_sound(kit));
     CHECK_EQ_U64(test, face_day_kit_count("Open until 09:00. One more event tonight."), 1);
-    CHECK(test, face_day_kit_says("Paper Moon") && face_day_kit_says("You: Bar, until 09:00."));
+    CHECK(test, !face_day_kit_says("Paper Moon") && face_day_kit_says("You: Bar, until 09:00."));
 }
 
 static face_day_kit *test_change(const char *block, const test_clock *change, int32_t hour) {

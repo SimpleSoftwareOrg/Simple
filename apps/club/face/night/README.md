@@ -16,16 +16,24 @@ Outer shape: `NIGHT` (always exactly one row, `id = "night"`).
 | `NIGHT`, outer | `id`, `night` (day), `day_words`, `count` (number), `earlier` (link), `later` (link), `earlier_words`, `later_words` | open |
 | `CALM`, `calm` | `text` | open |
 | `TROUBLE`, `troubles` | `id` (`trouble-1`, ...), `text` | open |
-| `BEFORE`, `before` | `id`, `title`, `time_words`, `line_up`, `to` (link): what began before the rest and is still running or over | open |
+| `BEFORE`, `before` | `id`, `to` (link): what began before the rest and is still running or over | open |
+| `BEFORE_HEAD`, `head` in `BEFORE` | `title`, `time_words` (0 or 1 row; omitted for the leading event) | open |
+| `BEFORE_LINE_UP`, `djs` in `BEFORE` | `text` (`Line-up: <line_up>`, 0 or 1 row; omitted when unknown) | open |
 | `BEFORE_MINE`, `before_mine` in `BEFORE` | `id` (shift id), `text` (`work_words`) | open |
-| `EVENT`, `events` | `id`, `title`, `time_words`, `line_up`, `beginning`, `dress`, `to` (link) | open |
+| `EVENT`, `events` | `id`, `to` (link) | open |
+| `EVENT_HEAD`, `head` in `EVENT` | `title`, `time_words` (0 or 1 row; omitted for the leading event) | open |
+| `FACT`, `facts` in `EVENT` | `text` (known `Line-up: ...`; on `one_night`, also known `Dress: ...` and notes) | open |
+| `LINE_UP_MISS`, `miss` in `EVENT` | `text` (`Line-up missing`, 0 or 1 row when `has_now`, not over, not before today, and starting within 7 days) | open |
+| `BEGINNING`, `about` in `EVENT` | `text` (known `beginning`, 0 or 1 row on `one_night`) | open |
 | `TICKET`, `tickets` in `EVENT` | `id`, `name`, `price_words` | open |
 | `NOTE`, `notes` in `EVENT` | `text` | open |
 | `STATE`, `state_rows` in `EVENT` | `text` (0 or 1 row, non-empty `state_words`) | open |
 | `MINE`, `mine` in `EVENT` | `id` (shift id), `text` (`work_words`): only the asker's own shift | open |
 | `MINE_NOTE`, `mine_notes` in `EVENT` | `text` (notes of matching shifts in order) | open |
 | `WAY`, `ways` | `id` (`night`), `to` (link to the night), when the night has an event | open |
-| `LEAD`, `lead` | `title`, `first`, `second` (0 or 1 row, omitted with `one_night` or when `lead` refuses) | open |
+| `LEAD`, `lead` | `id`, `title` (0 or 1 row, omitted with `one_night` or when `lead` refuses) | open |
+| `LEAD_OPEN`, `open_rows` in `LEAD` | `id`, `text` (opening hours), `to` (link to the night when an event of this night exists) | open |
+| `LEAD_LINE`, `lines` in `LEAD` | `text` (plain opening line when no button, and optional own-work / next line) | open |
 
 Every column has label, rank (`ROWS_RANK_THING` for ids), and class. Missing or empty source cells are omitted. Any `CALENDAR_VIEW_SHAPE_NIGHT_EVENT` rest count is forwarded as `EVENT` rest, together with any calendar event rows beyond the first 40.
 

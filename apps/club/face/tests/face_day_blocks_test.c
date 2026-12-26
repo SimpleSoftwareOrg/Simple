@@ -11,6 +11,7 @@ enum { TEST_ARENA_BYTES = 1048576, TEST_WORDS_BYTES = 4096, TEST_COLUMN_BYTES = 
 
 static const char *const test_blocks[] = {"tonight", "night_plan", "my_shifts", "coming", "links",
                                           "categories", "products", "product", "till_changes",
+                                          "must_read", "articles",
                                           "posts_waiting", "posts_planned", "posts_not_sent", "post"};
 enum { TEST_BLOCKS = sizeof test_blocks / sizeof test_blocks[0] };
 static const char test_night[] =
@@ -37,6 +38,8 @@ static const char *const test_three[TEST_BLOCKS] = {
     "\"drinks\":{\"none\":[],\"rows\":[{\"notes\":[{},{},{}]},{\"notes\":[{},{},{}]},{\"notes\":[{},{},{}]}]}}",
     "{\"drink\":{\"none\":[],\"rows\":[{\"notes\":[{},{},{}]}]},\"recipe\":{\"none\":[],\"rows\":[{\"notes\":[{},{},{}],\"parts\":[{},{},{}]}]}}",
     "{\"changes\":{\"none\":[],\"rows\":[{},{},{}]}}",
+    "{\"unread\":{\"none\":[],\"rows\":[{},{},{}]}}",
+    "{\"articles\":{\"none\":[],\"rows\":[{},{},{}]}}",
     "{\"posts\":{\"none\":[],\"rows\":[{},{},{}]}}", "{\"posts\":{\"none\":[],\"rows\":[{},{},{}]}}", "{\"posts\":{\"none\":[],\"rows\":[{},{},{}]}}",
     "{\"post\":{\"none\":[],\"rows\":[{\"facts\":[{},{},{}],\"pictures\":[{},{},{}],\"times\":[{},{},{}],"
     "\"places\":[{},{},{}],\"notes\":[{},{},{}],\"unread\":[{},{},{}]}]}}"};
@@ -138,9 +141,9 @@ static void t_my_shifts_shows_these_columns_and_no_other(ctest_t *test) {
 
 static void t_a_night_shows_these_columns_and_no_other(ctest_t *test) {
     CHECK_EQ_STR(test, test_shown("tonight", 0),
-                 "text text title time_words text title time_words line_up name price_words text text text to title first second ");
+                 "text text title time_words text title time_words text text name price_words text text text text to text ");
     CHECK_EQ_STR(test, test_shown("night_plan", 0),
-                 "text text title time_words line_up text title time_words line_up beginning dress name price_words text text text text ");
+                 "text text title time_words text text title time_words text text text name price_words text text text ");
 }
 
 static void t_coming_shows_these_columns_and_no_other(ctest_t *test) {
@@ -148,12 +151,12 @@ static void t_coming_shows_these_columns_and_no_other(ctest_t *test) {
 }
 
 static void t_the_blocks_of_the_bar_show_these_columns_and_no_other(ctest_t *test) {
-    CHECK_EQ_STR(test, test_shown("categories", 0), "open name on_sale words ");
+    CHECK_EQ_STR(test, test_shown("categories", 0), "open name end_words ");
     CHECK_EQ_STR(test, test_shown("products", 0), "name words ");
-    CHECK_EQ_STR(test, test_shown("products", 1), "open name price words ");
+    CHECK_EQ_STR(test, test_shown("products", 1), "open name end_words ");
     CHECK_EQ_STR(test, test_shown("product", 0), "name price words ");
     CHECK_EQ_STR(test, test_shown("product", 1), "words open amount name ");
-    CHECK_EQ_STR(test, test_shown("till_changes", 0), "open name words words ");
+    CHECK_EQ_STR(test, test_shown("till_changes", 0), "open name end_words ");
 }
 
 static void t_the_blocks_of_the_posts_show_these_columns_and_no_other(ctest_t *test) {
@@ -186,7 +189,7 @@ static void t_long_and_hostile_words_stay_words(ctest_t *test) {
 
 static void t_hostile_names_of_events_stay_words(ctest_t *test) {
     static const char *const blocks[] = {"tonight", "night_plan", "coming"};
-    static const char *const lists[] = {"\"componentId\":\"b1__event\"", "\"componentId\":\"b1__event\"", "\"componentId\":\"b1__night\""};
+    static const char *const lists[] = {"\"componentId\":\"b1__e1\"", "\"componentId\":\"b1__e\"", "\"componentId\":\"b1__night\""};
     for (uint32_t index = 0; index < 3 * (INVENTED_HOSTILES + 1); index++) {
         uint32_t number = index / 3;
         invented_words words = number == 0 ? INVENTED_LONG : INVENTED_HOSTILE;

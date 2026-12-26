@@ -93,7 +93,7 @@ static void block_parts(blockpage_work *work) {
 
 static void block_view(blockpage_work *work) {
     const blockpage_block *block = work->block;
-    work->view = (screenframe_page){0};
+    memset(&work->view, 0, sizeof work->view);
     work->view.doc = block->doc;
     work->view.sources = block->sources;
     work->view.source_count = block->source_count;

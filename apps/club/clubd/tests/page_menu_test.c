@@ -51,19 +51,19 @@ static const char *const MENU_PEOPLE[MENU_TOKENS] = {"page01", "page02", "page04
 static const char *const MENU_STRANGERS[MENU_TOKENS] = {"page05", "page06"};
 
 static void t_tonight_is_as_it_was(ctest_t *test) {
-    CHECK_EQ_STR(test, menu_sums("/", MENU_PEOPLE), "4972789079f7c6a5 c474e4a24534beb6");
+    CHECK_EQ_STR(test, menu_sums("/", MENU_PEOPLE), "d6ba90331271e52f 8e82d31f45b3d410");
 }
 
 static void t_nights_is_as_it_was(ctest_t *test) {
-    CHECK_EQ_STR(test, menu_sums("/nights", MENU_PEOPLE), "ec9aa7ad54446f24 7057fd16d6adb9f1");
+    CHECK_EQ_STR(test, menu_sums("/nights", MENU_PEOPLE), "e32e10f33aa4fb68 f05731d94c3c56c9");
 }
 
 static void t_a_night_is_as_it_was(ctest_t *test) {
-    CHECK_EQ_STR(test, menu_sums("/night/2027-01-16", MENU_PEOPLE), "6a1e699815cdf238 47a83d034e38a886");
+    CHECK_EQ_STR(test, menu_sums("/night/2027-01-16", MENU_PEOPLE), "149b5744325de800 5ba68e31dddcccd0");
 }
 
 static void t_my_shifts_is_as_it_was(ctest_t *test) {
-    CHECK_EQ_STR(test, menu_sums("/shifts", MENU_PEOPLE), "b307901ddc9772e6 ab3c9addf4fcd14c");
+    CHECK_EQ_STR(test, menu_sums("/shifts", MENU_PEOPLE), "f97bca2c36d1fc3b 9d0ad6627596228d");
 }
 
 static void t_who_is_not_known_gets_the_same_menu_as_before(ctest_t *test) {
@@ -71,16 +71,19 @@ static void t_who_is_not_known_gets_the_same_menu_as_before(ctest_t *test) {
     CHECK(test, page_kit_says("not known here") && !page_kit_says("_page__") && !page_kit_says("My shifts"));
 }
 
-static const char *const MENU_SHOWN[] = {"\"children\":[\"_page__0\",\"_page__1\",\"_page__2\",\"_page__3\",\"_page__4\"]",
-                                         "\"_go./\"", "\"_go./nights\"", "\"_go./shifts\"", "\"_go./bar\"", "\"_go./knowhow\"",
-                                         "\"text\":\"Tonight\"", "\"text\":\"Nights\"", "\"text\":\"My shifts\"", "\"text\":\"Bar\"", "\"text\":\"Know-how\""};
+static const char *const MENU_NARROW[] = {"\"children\":[\"_page__0\"]", "\"_go./knowhow\"", "\"text\":\"Know-how\""};
 
 static void menu_check_listed(ctest_t *test, uint32_t width, const char *token) {
     CHECK(test, menu_get("/menu", width, token));
-    for (size_t index = 0; index < sizeof MENU_SHOWN / sizeof MENU_SHOWN[0]; index++) {
-        CHECK_EQ_STR(test, page_kit_says(MENU_SHOWN[index]) ? MENU_SHOWN[index] : "", MENU_SHOWN[index]);
+    if (width == 0) {
+        for (size_t index = 0; index < sizeof MENU_NARROW / sizeof MENU_NARROW[0]; index++) {
+            CHECK_EQ_STR(test, page_kit_says(MENU_NARROW[index]) ? MENU_NARROW[index] : "", MENU_NARROW[index]);
+        }
+        CHECK(test, !page_kit_says("_page__1"));
+    } else {
+        CHECK(test, !page_kit_says("_page__0"));
     }
-    CHECK(test, !page_kit_says("_page__5") && !page_kit_says("There is nothing") && !page_kit_says("No other pages are set"));
+    CHECK(test, !page_kit_says("There is nothing") && !page_kit_says("No other pages are set"));
 }
 
 static void t_the_menu_lists_the_five_pages_at_every_width(ctest_t *test) {

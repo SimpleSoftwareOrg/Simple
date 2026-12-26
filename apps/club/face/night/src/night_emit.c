@@ -1,6 +1,11 @@
 #include "apps/club/face/lead/lead.h"
 #include "apps/club/face/night/src/night_internal.h"
 #include "lib/base/core/buf.h"
+#include "lib/fmt/eutime/eutime.h"
+#include "lib/view/words/words.h"
+#include "systems/venue/shared/venue_calendar/venue_calendar.h"
+
+enum { NIGHT_DAY_MINUTES = 1440, NIGHT_MINUTE_SECONDS = 60, NIGHT_LINE_UP_WAIT_SECONDS = 7 * 86400 };
 
 static const char night_emit_cal_failed_text[] = "The events of this night could not be read just now.";
 static const char night_emit_shift_failed_text[] = "Your own shift could not be read just now.";
@@ -11,6 +16,10 @@ static const char night_emit_lost_running_text[] = "You have a shift that still 
 static const char night_emit_other_text[] = "You also work at another event of this night: ";
 static const char night_emit_running_failed_text[] = "Whether an earlier event is still running could not be read just now.";
 static const char night_emit_over_suffix[] = ", over";
+static const char night_emit_no_line_up[] = "Not in the calendar yet";
+static const char night_emit_no_dress[] = "Not said";
+static const char night_emit_no_text[] = "No text yet";
+static const char night_emit_line_up_missing[] = "Line-up missing";
 
 typedef struct night_emit_trouble_log {
     uint32_t counter;
@@ -48,17 +57,34 @@ void night_emit_put_trouble(rows *builder, uint32_t *counter, core_str_t prefix,
     else night_read_put_prefix_masked(builder, NIGHT_KEY_TEXT, prefix, body);
 }
 
-bool night_emit_lead_row(rows *builder, const lead_facts *facts) {
+static void night_emit_one_text(rows *builder, uint16_t shape, core_str_t text) {
+    rows_begin(builder, shape);
+    rows_text_data(builder, NIGHT_KEY_TEXT, text);
+}
+
+static void night_emit_lead_first(rows *builder, core_str_t first, core_str_t link) {
+    if (link.len > 0) {
+        rows_begin(builder, NIGHT_SHAPE_LEAD_OPEN);
+        rows_text_data(builder, NIGHT_KEY_ROW, core_str_from_cstr("open"));
+        rows_text_data(builder, NIGHT_KEY_TEXT, first);
+        rows_text_data(builder, NIGHT_KEY_LINK, link);
+        return;
+    }
+    night_emit_one_text(builder, NIGHT_SHAPE_LEAD_LINE, first);
+}
+
+bool night_emit_lead_row(rows *builder, const lead_facts *facts, core_str_t link) {
     char room[LEAD_LINE_BYTES];
     core_str_t text = lead_put_first(facts, room);
     if (text.len == 0) return false;
     rows_begin(builder, NIGHT_SHAPE_LEAD);
+    rows_text_data(builder, NIGHT_KEY_ROW, core_str_from_cstr("lead"));
     text = lead_put_name(facts, room);
     if (text.len > 0) rows_text_data(builder, NIGHT_KEY_TITLE, text);
     text = lead_put_first(facts, room);
-    if (text.len > 0) rows_text_data(builder, NIGHT_KEY_FIRST, text);
+    night_emit_lead_first(builder, text, link);
     text = lead_put_second(facts, room);
-    if (text.len > 0) rows_text_data(builder, NIGHT_KEY_SECOND, text);
+    if (text.len > 0) night_emit_one_text(builder, NIGHT_SHAPE_LEAD_LINE, text);
     return true;
 }
 
@@ -186,22 +212,84 @@ void night_emit_work(rows *builder, const night_view *view, core_str_t event_id,
     }
 }
 
+static void night_emit_known_text(rows *builder, uint16_t shape, core_str_t text, const char *unknown) {
+    if (text.len == 0 || core_str_eq(text, core_str_from_cstr(unknown))) return;
+    night_emit_one_text(builder, shape, text);
+}
+
+static void night_emit_known_prefixed(rows *builder, uint16_t shape, core_str_t text, const char *prefix) {
+    if (text.len == 0) return;
+    rows_begin(builder, shape);
+    night_read_put_prefix_masked(builder, NIGHT_KEY_TEXT, core_str_from_cstr(prefix), text);
+}
+
+static bool night_emit_is_known(core_str_t text, const char *unknown) {
+    return text.len > 0 && !core_str_eq(text, core_str_from_cstr(unknown));
+}
+
+static bool night_emit_parse_range(core_str_t text, int32_t low, int32_t high, int32_t *out) {
+    int32_t value = 0;
+    if (text.len == 0) return false;
+    for (size_t index = 0; index < text.len; index++) {
+        unsigned char byte = (unsigned char)text.ptr[index];
+        if (byte < '0' || byte > '9') return false;
+        int32_t digit = byte - '0';
+        if (digit > high || value > (high - digit) / 10) return false;
+        value = value * 10 + digit;
+    }
+    if (value < low) return false;
+    *out = value;
+    return true;
+}
+
+static bool night_emit_start_utc(const night_ctx *ctx, night_slot slot, int32_t shown_night, int64_t *out) {
+    char digits[ROWS_DIGITS_BYTES];
+    int32_t start_minutes = 0;
+    int32_t seconds = 0;
+    int32_t local_day = 0;
+    if (!night_emit_parse_range(night_read_cell(ctx, slot, "start", digits), 0, NIGHT_DAY_MINUTES - 1, &start_minutes)) return false;
+    seconds = start_minutes * NIGHT_MINUTE_SECONDS;
+    local_day = shown_night + (seconds < WORDS_NIGHT_OVER_S ? 1 : 0);
+    *out = eutime_local_to_utc(local_day, seconds, VENUE_CALENDAR_UTC_OFFSET_S);
+    return true;
+}
+
+static bool night_emit_line_up_due(const night_ctx *ctx, night_slot slot) {
+    int32_t shown_night = 0;
+    int64_t start_utc = 0;
+    if (!ctx->has_now || !ctx->cal_has_night || night_read_event_is_over(ctx, slot)) return false;
+    if (!night_emit_parse_range(ctx->cal_night, WORDS_FIRST_DAY, WORDS_LAST_DAY, &shown_night)) return false;
+    if (shown_night < words_shown_day(ctx->now_utc, VENUE_CALENDAR_UTC_OFFSET_S)) return false;
+    if (!night_emit_start_utc(ctx, slot, shown_night, &start_utc)) return false;
+    return start_utc <= ctx->now_utc || (start_utc - ctx->now_utc) <= NIGHT_LINE_UP_WAIT_SECONDS;
+}
+
+static void night_emit_over_head(rows *builder, const night_ctx *ctx, night_slot slot) {
+    char digits[ROWS_DIGITS_BYTES];
+    char title_digits[ROWS_DIGITS_BYTES];
+    core_str_t title = night_read_cell(ctx, slot, "title", title_digits);
+    core_str_t time_words = night_read_cell(ctx, slot, "time_words", digits);
+    if (title.len == 0 && time_words.len == 0) return;
+    rows_begin(builder, NIGHT_SHAPE_BEFORE_HEAD);
+    night_emit_text(builder, NIGHT_KEY_TITLE, title);
+    if (time_words.len > 0) {
+        night_read_put_suffix_cut(builder, NIGHT_KEY_TIME_WORDS, time_words, core_str_from_cstr(night_emit_over_suffix));
+    }
+}
+
 static void night_emit_over_row(rows *builder, const night_view *view, night_slot slot) {
     const night_ctx *ctx = view->ctx;
     char digits[ROWS_DIGITS_BYTES];
     char id_digits[ROWS_DIGITS_BYTES];
     core_str_t row_id = night_read_cell(ctx, slot, "id", id_digits);
-    core_str_t time_words;
     rows_begin(builder, NIGHT_SHAPE_BEFORE);
     rows_text_data(builder, NIGHT_KEY_ROW, row_id);
-    night_emit_copy(builder, ctx, slot, (night_emit_copy_pair){NIGHT_KEY_TITLE, {0}, "title"});
-    time_words = night_read_cell(ctx, slot, "time_words", digits);
-    if (time_words.len > 0) {
-        night_read_put_suffix_cut(builder, NIGHT_KEY_TIME_WORDS, time_words,
-                                  core_str_from_cstr(night_emit_over_suffix));
-    }
-    night_emit_copy(builder, ctx, slot, (night_emit_copy_pair){NIGHT_KEY_LINE_UP, {0}, "line_up"});
     night_emit_copy(builder, ctx, slot, (night_emit_copy_pair){NIGHT_KEY_LINK, {0}, "to"});
+    if (!night_emit_skip_event(view, row_id)) night_emit_over_head(builder, ctx, slot);
+    core_str_t line_up = night_read_cell(ctx, slot, "line_up", digits);
+    if (night_emit_is_known(line_up, night_emit_no_line_up)) {
+        night_emit_known_prefixed(builder, NIGHT_SHAPE_BEFORE_LINE_UP, line_up, "Line-up: ");
+    }
     night_emit_work(builder, view, row_id, ctx->shift_here_bits);
 }
 
@@ -282,19 +370,45 @@ static void night_emit_mine_notes(rows *builder, const night_view *view, core_st
     }
 }
 
+static void night_emit_event_line_up(rows *builder, const night_ctx *ctx, night_slot slot) {
+    char digits[ROWS_DIGITS_BYTES];
+    core_str_t line_up = night_read_cell(ctx, slot, "line_up", digits);
+    if (core_str_eq(line_up, core_str_from_cstr(night_emit_no_line_up))) {
+        if (night_emit_line_up_due(ctx, slot)) {
+            night_emit_one_text(builder, NIGHT_SHAPE_LINE_UP_MISS, core_str_from_cstr(night_emit_line_up_missing));
+        }
+        return;
+    }
+    if (line_up.len > 0) {
+        rows_begin(builder, NIGHT_SHAPE_FACT);
+        night_read_put_prefix_masked(builder, NIGHT_KEY_TEXT, core_str_from_cstr("Line-up: "), line_up);
+    }
+}
+
+static void night_emit_event_head(rows *builder, const night_ctx *ctx, night_slot slot) {
+    char digits[ROWS_DIGITS_BYTES];
+    char title_digits[ROWS_DIGITS_BYTES];
+    core_str_t title = night_read_cell(ctx, slot, "title", title_digits);
+    core_str_t time_words = night_read_cell(ctx, slot, "time_words", digits);
+    if (title.len == 0 && time_words.len == 0) return;
+    rows_begin(builder, NIGHT_SHAPE_EVENT_HEAD);
+    night_emit_text(builder, NIGHT_KEY_TITLE, title);
+    night_emit_text(builder, NIGHT_KEY_TIME_WORDS, time_words);
+}
+
 static void night_emit_event_fields(rows *builder, const night_view *view, night_slot slot, core_str_t row_id) {
     const night_ctx *ctx = view->ctx;
-    bool skip_head = night_emit_skip_event(view, row_id);
+    char digits[ROWS_DIGITS_BYTES];
     rows_begin(builder, NIGHT_SHAPE_EVENT);
     rows_text_data(builder, NIGHT_KEY_ROW, row_id);
-    if (!skip_head) {
-        night_emit_copy(builder, ctx, slot, (night_emit_copy_pair){NIGHT_KEY_TITLE, {0}, "title"});
-        night_emit_copy(builder, ctx, slot, (night_emit_copy_pair){NIGHT_KEY_TIME_WORDS, {0}, "time_words"});
-    }
-    night_emit_copy(builder, ctx, slot, (night_emit_copy_pair){NIGHT_KEY_LINE_UP, {0}, "line_up"});
-    night_emit_copy(builder, ctx, slot, (night_emit_copy_pair){NIGHT_KEY_BEGINNING, {0}, "beginning"});
-    night_emit_copy(builder, ctx, slot, (night_emit_copy_pair){NIGHT_KEY_DRESS, {0}, "dress"});
     night_emit_copy(builder, ctx, slot, (night_emit_copy_pair){NIGHT_KEY_LINK, {0}, "to"});
+    if (!night_emit_skip_event(view, row_id)) night_emit_event_head(builder, ctx, slot);
+    night_emit_event_line_up(builder, ctx, slot);
+    if (ctx->one_night) {
+        core_str_t dress = night_read_cell(ctx, slot, "dress", digits);
+        if (night_emit_is_known(dress, night_emit_no_dress)) night_emit_known_prefixed(builder, NIGHT_SHAPE_FACT, dress, "Dress: ");
+        night_emit_known_text(builder, NIGHT_SHAPE_BEGINNING, night_read_cell(ctx, slot, "beginning", digits), night_emit_no_text);
+    }
 }
 
 static void night_emit_event_body(rows *builder, const night_view *view, night_slot slot) {
@@ -306,8 +420,8 @@ static void night_emit_event_body(rows *builder, const night_view *view, night_s
     rows_data notes;
     night_emit_event_fields(builder, view, slot, row_id);
     night_emit_tickets(builder, ctx, slot);
-    if (night_join_open_inner(slot, &night_cal_note_table, &notes)) {
-        night_emit_text_list(builder, view, &notes, NIGHT_SHAPE_NOTE);
+    if (ctx->one_night && night_join_open_inner(slot, &night_cal_note_table, &notes)) {
+        night_emit_text_list(builder, view, &notes, NIGHT_SHAPE_FACT);
     }
     state_words = night_read_cell(ctx, slot, "state_words", state_digits);
     if (state_words.len > 0) {

@@ -168,6 +168,8 @@ static void night_join_fill(rows *builder, const void *subject) {
 
 static void night_join_begin(night_ctx *ctx, const night_ask *ask) {
     ctx->one_night = ask->one_night;
+    ctx->now_utc = ask->now_utc;
+    ctx->has_now = ask->has_now;
     ctx->running = ask->running;
     ctx->running_state = ask->running_state == NIGHT_NOT_ASKED ? NIGHT_NOT_ASKED : night_join_state_of(ask->running_state, ask->running);
     night_join_open_sources(ctx, ask);

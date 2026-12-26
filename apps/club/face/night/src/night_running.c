@@ -61,6 +61,7 @@ static void running_say(rows *builder, const night_view *view, const running_eve
     running_two_digits(&words, minutes / RUNNING_HOUR_MINUTES);
     core_buf_put_char(&words, ':');
     running_two_digits(&words, minutes % RUNNING_HOUR_MINUTES);
+    rows_begin(builder, NIGHT_SHAPE_BEFORE_HEAD);
     rows_text_data(builder, NIGHT_KEY_TITLE, event->title);
     rows_text_data(builder, NIGHT_KEY_TIME_WORDS, core_buf_str(&words));
 }

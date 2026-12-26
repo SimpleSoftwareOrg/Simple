@@ -104,11 +104,12 @@ void blockpage_menu_parts(blockpage_work *work) {
 }
 
 bool blockpage_lists_pages(const blockpage *build) {
-    return build->page.lists_pages && !build->has_body && menu_count(&build->page) > 0;
+    uint32_t from = blockpage_has_menu(build) ? menu_shown(&build->page) : 0;
+    return build->page.lists_pages && !build->has_body && menu_count(&build->page) > from;
 }
 
 bool blockpage_names_who(const blockpage *build) {
-    return !blockpage_has_menu(build) || blockpage_lists_pages(build);
+    return !blockpage_has_menu(build) || (build->page.lists_pages && !build->has_body);
 }
 
 static void menu_page(blockpage_work *work, const blockpage_entry *entry, uint32_t index) {
@@ -130,15 +131,16 @@ static void menu_page(blockpage_work *work, const blockpage_entry *entry, uint32
 void blockpage_pages_parts(blockpage_work *work) {
     const blockpage_page *page = &work->build->page;
     core_buf_t *out = &work->parts;
+    uint32_t from = blockpage_has_menu(work->build) ? menu_shown(page) : 0;
     uint32_t count = menu_count(page);
     frame_put(out, ",{'id':'_pages','component':'Column','children':[", menu_none);
-    for (uint32_t index = 0; index < count; index++) {
-        frame_put(out, index == 0 ? "'_page__" : ",'_page__", menu_none);
-        core_buf_put_u64(out, index);
+    for (uint32_t index = from; index < count; index++) {
+        frame_put(out, index == from ? "'_page__" : ",'_page__", menu_none);
+        core_buf_put_u64(out, index - from);
         core_buf_put_char(out, '"');
     }
     frame_put(out, "]}", menu_none);
-    for (uint32_t index = 0; index < count; index++) menu_page(work, menu_entry(page, index), index);
+    for (uint32_t index = from; index < count; index++) menu_page(work, menu_entry(page, index), index - from);
 }
 
 void blockpage_menu_words(blockpage_work *work) {

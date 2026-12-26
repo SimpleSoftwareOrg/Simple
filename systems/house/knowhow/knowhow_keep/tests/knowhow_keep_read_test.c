@@ -225,7 +225,42 @@ static void knowhow_read_test_change_and_archive(ctest_t *test) {
     CHECK(test, rows_data_next(&data, &place) && knowhow_world_cell_is(&data, place, "id", "39"));
 }
 
+static bool knowhow_read_test_end_is(uint32_t person, bool to_read, const char *want) {
+    knowhow_keep_read read = knowhow_world_read(&page_world_full, person, 0, 10);
+    rows_data data;
+    rows_place place = {0};
+    char digits[ROWS_DIGITS_BYTES];
+    uint32_t bytes = 0;
+    read.to_read = to_read;
+    if (!knowhow_keep_list_collect(&read, page_buf_one, sizeof page_buf_one, &bytes)) return false;
+    if (!knowhow_world_open_clean(&knowhow_keep_page_table, page_buf_one, bytes, &data)) return false;
+    if (!rows_data_next(&data, &place)) return false;
+    if (want == NULL) return rows_data_text(&data, place, core_str_from_cstr("end_words"), digits).len == 0u;
+    return knowhow_world_cell_is(&data, place, "end_words", want);
+}
+
+static void knowhow_read_test_end_words(ctest_t *test) {
+    const rows_field *col = rows_table_column(&knowhow_keep_page_table, KNOWHOW_COLUMNS_SHAPE_PAGE,
+                                              core_str_from_cstr("end_words"));
+    knowhow_world_text_spec spec = {"Barrel", "Body.", "", "bar, evening", 401, 1};
+    CHECK(test, col != NULL && col->class == ROWS_CLASS_OPEN);
+    knowhow_world_reset(&page_world_full);
+    knowhow_keep_article *article = knowhow_world_add_article(&page_world_full, 401, KNOWHOW_ACCESS_STAFF, knowhow_world_time_us);
+    knowhow_world_set_text(&page_world_full, &spec);
+    CHECK(test, knowhow_read_test_end_is(KNOWHOW_WORLD_OWNER, false, NULL));
+    article->access = KNOWHOW_ACCESS_OWNERS;
+    CHECK(test, knowhow_read_test_end_is(KNOWHOW_WORLD_OWNER, false, "Owners only"));
+    article->marks.everyone = 1;
+    article->marks.roles = KNOWHOW_ROLE_BAR | KNOWHOW_ROLE_DOOR;
+    article->marks.positions = 1;
+    CHECK(test, knowhow_read_test_end_is(KNOWHOW_WORLD_OWNER, false,
+                                         "Must read, Owners only, Required for everyone, the bar, the door, some positions"));
+    CHECK(test, knowhow_read_test_end_is(KNOWHOW_WORLD_OWNER, true,
+                                         "Owners only, Required for everyone, the bar, the door, some positions"));
+}
+
 CTEST_SUITE("knowhow_keep_read",
+            {"end_words", knowhow_read_test_end_words},
             {"who_sees_what", knowhow_read_test_who_sees_what},
             {"staff_blind_to_owners_only", knowhow_read_test_staff_blind_to_owners_only},
             {"no_staff_names_for_owner", knowhow_read_test_no_staff_names_for_owner},

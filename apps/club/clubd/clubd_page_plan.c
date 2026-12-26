@@ -188,8 +188,9 @@ static bool plan_night(const pageaddress *address, const pageblocks_ask *ask, in
     return words_date_text(*day, plan_now.night, sizeof plan_now.night) == sizeof plan_now.night;
 }
 
-static core_str_t plan_title(const pageaddress *address, const pageblocks_ask *ask, int32_t day) {
+static core_str_t plan_title(const clubd_plan_facts *facts, const pageaddress *address, const pageblocks_ask *ask, int32_t day) {
     bool is_day = clubd_plan_shows_tonight(ask->address) || plan_is_night(address->row);
+    if (clubd_plan_shows_tonight(ask->address) && facts->lead_title.len > 0) return facts->lead_title;
     if (!is_day) return core_str_from_cstr(address->row->title);
     size_t len = ask->wide < PLAN_NARROW_BELOW ? words_day_text(day, plan_now.title, sizeof plan_now.title)
                                                : words_long_day_text(day, plan_now.title, sizeof plan_now.title);
@@ -332,7 +333,7 @@ pageblocks_found clubd_plan_page(const clubd_plan_facts *facts, const pageaddres
     if (address == NULL || !plan_night(address, ask, &day)) return PAGEBLOCKS_NO_PAGE;
     if (!plan_lay((screenmerge_asker){.person = person, .sees = plan_sees}, address->row->name)) return PAGEBLOCKS_NO_PAGE;
     plan_head(facts, address, ask, &plan->page);
-    plan->page.title = plan_title(address, ask, day);
+    plan->page.title = plan_title(facts, address, ask, day);
     plan_put_blocks(facts, person, plan);
     plan_put_values(address, plan);
     return PAGEBLOCKS_PAGE;

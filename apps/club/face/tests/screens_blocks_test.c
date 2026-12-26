@@ -25,7 +25,7 @@ typedef struct sbt_block {
 } sbt_block;
 
 static const sbt_block sbt_blocks[] = {
-    {.name = "tonight", .number = 1, .need = SCREENBLOCK_BASIC},
+    {.name = "tonight", .number = 1, .need = SCREENBLOCK_BASIC, .self_titled = true},
     {.name = "night_plan", .number = 2, .need = SCREENBLOCK_BASIC},
     {.name = "my_shifts", .number = 3, .need = SCREENBLOCK_BASIC},
     {.name = "coming", .number = 4, .need = SCREENBLOCK_BASIC},

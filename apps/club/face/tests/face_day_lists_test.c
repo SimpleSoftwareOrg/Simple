@@ -213,7 +213,7 @@ static void t_of_22_events_five_stand_and_the_next_are_one_press_away(ctest_t *t
     face_day_stage_nights(TEST_COMING - (STAGE_EVENTS - STAGE_TOMORROW));
     CHECK(test, face_day_kit_run(kit) && face_day_kit_sound(kit));
     CHECK_EQ_U64(test, face_day_kit_count("\"day_short\":"), 5);
-    CHECK(test, face_day_kit_says("\"17 more events.\"") && face_day_kit_says("_next"));
+    CHECK(test, face_day_kit_says("\"Show 17 more\"") && face_day_kit_says("_next"));
     kit->rows = "40";
     CHECK(test, face_day_kit_run(kit) && face_day_kit_sound(kit));
     CHECK_EQ_U64(test, face_day_kit_count("\"day_short\":"), TEST_COMING);

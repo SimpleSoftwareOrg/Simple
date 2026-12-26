@@ -2,11 +2,12 @@
 
 static const core_str_t own_none = {0};
 static const char own_shared[] =
-    ",{'id':'_more','component':'Column','align':'start','children':['_more__t','_more__n']}"
+    ",{'id':'_more','component':'Column','align':'start','children':['_more__n','_more__s']}"
     ",{'id':'_more__t','component':'Text','variant':'caption','juiVerbatim':true,'text':{'@path':'words'}}"
+    ",{'id':'_more__s','component':'Column','children':{'path':'note','componentId':'_more__t'}}"
     ",{'id':'_more__n','component':'Column','children':{'path':'next','componentId':'_next'}}"
-    ",{'id':'_next','component':'Button','child':'_next__t','action':{'event':{'name':'_next','context':"
-    "{'list':{'@path':'list'},'after':{'@path':'after'}}}}},{'id':'_next__t','component':'Text','text':'Show the next ones'}"
+    ",{'id':'_next','component':'Button','variant':'borderless','child':'_next__t','action':{'event':{'name':'_next','context':"
+    "{'list':{'@path':'list'},'after':{'@path':'after'}}}}},{'id':'_next__t','component':'Text','juiVerbatim':true,'text':{'@path':'words'}}"
     ",{'id':'_place','component':'Column','align':'start','children':['_more__t','_place__n']}"
     ",{'id':'_place__n','component':'Column','children':{'path':'first','componentId':'_first'}}"
     ",{'id':'_first','component':'Button','child':'_first__t','action':{'event':{'name':'_first','context':"
@@ -130,11 +131,6 @@ static void own_quiet(blockpage_work *work) {
     core_buf_put_char(&work->data, ']');
 }
 
-static core_str_t own_from(const blockpage_work *work, size_t from) {
-    core_str_t all = core_buf_str(&work->data);
-    return (core_str_t){.ptr = all.ptr + from, .len = all.len - from};
-}
-
 static void own_data(blockpage_work *work) {
     core_buf_t *out = &work->data;
     frame_put(out, "{'_':", own_none);
@@ -145,13 +141,13 @@ static void own_data(blockpage_work *work) {
     blockpage_notes_words(work);
     own_quiet(work);
     core_buf_put_char(out, '}');
-    work->top = own_from(work, from);
+    work->top = (core_str_t){.ptr = core_buf_str(out).ptr + from, .len = core_buf_len(out) - from};
     frame_put(out, ",'nav':", own_none);
     from = core_buf_len(out);
     frame_put(out, "{'route':", own_none);
     frame_put_string(out, work->build->page.route);
     core_buf_put_char(out, '}');
-    work->route = own_from(work, from);
+    work->route = (core_str_t){.ptr = core_buf_str(out).ptr + from, .len = core_buf_len(out) - from};
     frame_put(out, ",'~':[]}", core_str_from_cstr(screendoc_answers));
 }
 

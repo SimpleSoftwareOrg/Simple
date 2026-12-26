@@ -48,6 +48,9 @@ static void t_a_person_sees_the_articles_for_them_and_no_trace_of_others(ctest_t
     CHECK(test, know_shows("articles", "", KNOW_STAGE_STAFF));
     CHECK(test, know_says_all(seen, 4) && !know_says_any(hidden, 4));
     CHECK_EQ_U64(test, face_day_kit_count("\"open\":\"/knowhow/"), 3);
+    CHECK_EQ_U64(test, face_day_kit_count("\"Closing the bar\""), 1);
+    CHECK_EQ_U64(test, face_day_kit_count("\"Changing a barrel\""), 1);
+    CHECK(test, face_day_kit_says("\"end_words\":"));
     CHECK(test, know_shows("articles", "", KNOW_STAGE_OWNER));
     CHECK(test, know_says_all(hidden, 3) && !know_says_any(&hidden[3], 1));
 }
