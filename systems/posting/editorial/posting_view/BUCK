@@ -212,6 +212,7 @@ c_fuzz(
         "//lib/view/rows:rows",
         "//systems/posting/editorial/approval_words:approval_words",
         "//systems/posting/editorial/posting_columns:posting_columns",
+        "//systems/posting/editorial/posting_page_said:posting_page_said",
     ],
 )
 
