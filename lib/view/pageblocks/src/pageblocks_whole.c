@@ -168,6 +168,16 @@ static void pageblocks_whole_drawn_miss(const drawnsigns_sign *sign, pageblocks_
     }
 }
 
+static bool pageblocks_whole_try_compose(const pageblocks *look, core_str_t piece, const drawnsigns_sign *sign,
+                                         pageblocks_whole_drawn_state *state) {
+    char composed[UTF8_MAX_LENGTH];
+    core_buf_t scratch;
+    if (sign->hidden || sign->keycap || !core_buf_init(&scratch, composed, sizeof composed)) return false;
+    if (!drawnsigns_compose_sign(look->own.asks.rules->letters, piece, &scratch)) return false;
+    pageblocks_whole_put(state->out, core_buf_str(&scratch), &state->flags);
+    return true;
+}
+
 static void pageblocks_whole_drawn_one(pageblocks *look, core_str_t text, const drawnsigns_sign *sign,
                                        pageblocks_whole_drawn_state *state) {
     core_str_t piece = {.ptr = text.ptr + sign->start, .len = sign->bytes};
@@ -177,7 +187,7 @@ static void pageblocks_whole_drawn_one(pageblocks *look, core_str_t text, const 
         pageblocks_whole_put(state->out, piece, &state->flags);
     } else if (sign->kind == DRAWNSIGNS_BROWSER) {
         pageblocks_whole_drawn_browser(look, piece, sign, state);
-    } else {
+    } else if (!pageblocks_whole_try_compose(look, piece, sign, state)) {
         pageblocks_whole_drawn_miss(sign, state);
     }
 }

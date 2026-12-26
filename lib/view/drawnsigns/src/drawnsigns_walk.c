@@ -14,21 +14,20 @@ enum {
     DRAWNSIGNS_COPY_PAD = 8
 };
 
-typedef struct drawnsigns_code {
-    uint32_t point;
-    size_t bytes;
-} drawnsigns_code;
-
 typedef struct drawnsigns_cluster {
+    drawnsigns_join_query query;
     size_t end;
     uint32_t points;
     bool browser;
     bool has_mod;
+    bool has_join;
     bool emoji_part;
     bool has_mark;
+    bool over_parts;
+    uint8_t reserved[2];
 } drawnsigns_cluster;
 
-static drawnsigns_code drawnsigns_decode(core_str_t text, size_t place) {
+drawnsigns_code drawnsigns_decode_point(core_str_t text, size_t place) {
     if (place >= text.len) return (drawnsigns_code){0};
     const unsigned char *bytes = (const unsigned char *)text.ptr + place;
     size_t count = json_utf8_seq_len(bytes, text.len - place);
@@ -42,14 +41,18 @@ static drawnsigns_code drawnsigns_decode(core_str_t text, size_t place) {
     return (drawnsigns_code){.point = point, .bytes = count};
 }
 
-static bool drawnsigns_fonts_have(const screenframe_letters *letters, core_str_t piece) {
+bool drawnsigns_fonts_have(const screenframe_letters *letters, core_str_t piece) {
     char copy[DRAWNSIGNS_MAX_BYTES + DRAWNSIGNS_COPY_PAD];
     core_buf_t out;
-    if (letters == NULL || letters->signs == NULL) return true;
+    if (letters == NULL || !screenframe_letters_known(letters)) return false;
     if (piece.len > DRAWNSIGNS_MAX_BYTES) return false;
     if (!core_buf_init(&out, copy, sizeof copy)) return false;
     bool lost = screenframe_plain(letters, piece, &out);
     return !lost && !core_buf_overflow(&out) && core_str_eq(core_buf_str(&out), piece);
+}
+
+static bool drawnsigns_no_letters(const drawnsigns_walk *walk) {
+    return walk->bundle != NULL && (walk->letters == NULL || !screenframe_letters_known(walk->letters));
 }
 
 static bool drawnsigns_is_lone_glue(uint32_t point) {
@@ -89,7 +92,7 @@ static void drawnsigns_take_break(const drawnsigns_walk *walk, drawnsigns_code f
 
 static bool drawnsigns_take_keycap(const drawnsigns_walk *walk, drawnsigns_code first, drawnsigns_sign *sign) {
     if (!drawnsigns_is_key_base(first.point)) return false;
-    drawnsigns_code second = drawnsigns_decode(walk->text, walk->place + first.bytes);
+    drawnsigns_code second = drawnsigns_decode_point(walk->text, walk->place + first.bytes);
     if (second.bytes == 0) return false;
     size_t bytes = first.bytes + second.bytes;
     if (second.point == DRAWNSIGNS_KEYCAP_MARK) {
@@ -97,7 +100,7 @@ static bool drawnsigns_take_keycap(const drawnsigns_walk *walk, drawnsigns_code 
         sign->keycap = true;
         return true;
     }
-    drawnsigns_code third = drawnsigns_decode(walk->text, walk->place + bytes);
+    drawnsigns_code third = drawnsigns_decode_point(walk->text, walk->place + bytes);
     if (second.point != DRAWNSIGNS_LOOK || third.bytes == 0 || third.point != DRAWNSIGNS_KEYCAP_MARK) return false;
     drawnsigns_set_sign(sign, walk->place, bytes + third.bytes, first.point);
     sign->keycap = true;
@@ -121,10 +124,11 @@ static bool drawnsigns_take_tag_flag(const drawnsigns_walk *walk, drawnsigns_cod
 static bool drawnsigns_take_flag(const drawnsigns_walk *walk, drawnsigns_code first, drawnsigns_sign *sign) {
     if (first.point == DRAWNSIGNS_FLAG_BASE) return drawnsigns_take_tag_flag(walk, first, sign);
     if (!drawnsigns_is_regional(first.point)) return false;
-    drawnsigns_code second = drawnsigns_decode(walk->text, walk->place + first.bytes);
+    drawnsigns_code second = drawnsigns_decode_point(walk->text, walk->place + first.bytes);
     bool pair = second.bytes > 0 && drawnsigns_is_regional(second.point);
     size_t bytes = pair ? first.bytes + second.bytes : first.bytes;
     bool browser = pair && drawnsigns_in_bundle(walk->bundle, second.point);
+    browser = browser && drawnsigns_table_has_flag(first.point, second.point);
     drawnsigns_set_sign(sign, walk->place, bytes, first.point);
     sign->kind = pair ? drawnsigns_flag_kind(walk, bytes, first.point, browser) : DRAWNSIGNS_NOT_SHOWN;
     return true;
@@ -144,17 +148,37 @@ static bool drawnsigns_take_special(const drawnsigns_walk *walk, drawnsigns_code
     return drawnsigns_take_keycap(walk, first, sign) || drawnsigns_take_flag(walk, first, sign);
 }
 
+static void drawnsigns_record_part(drawnsigns_cluster *cluster, uint32_t point) {
+    if (cluster->query.part_count >= DRAWNSIGNS_JOIN_PARTS_MAX) {
+        cluster->over_parts = true;
+        return;
+    }
+    cluster->query.parts[cluster->query.part_count] = point;
+    cluster->query.part_count++;
+}
+
+static void drawnsigns_record_tone(drawnsigns_cluster *cluster, uint32_t point) {
+    static const uint8_t tone_bits[DRAWNSIGNS_JOIN_PARTS_MAX] = {0x01, 0x02, 0x04, 0x08};
+    if (cluster->over_parts || cluster->query.part_count == 0 || cluster->query.part_count > DRAWNSIGNS_JOIN_PARTS_MAX) return;
+    cluster->query.tone_mask |= tone_bits[cluster->query.part_count - 1U];
+    if (cluster->query.tone_count == 0) cluster->query.first_tone = point;
+    if (cluster->query.tone_count == 1) cluster->query.second_tone = point;
+    if (cluster->query.tone_count < UINT8_MAX) cluster->query.tone_count++;
+}
+
 static bool drawnsigns_take_join(const drawnsigns_walk *walk, drawnsigns_code next, drawnsigns_cluster *cluster) {
     if (next.point != DRAWNSIGNS_JOINER) return false;
     const unsigned char *raw = (const unsigned char *)walk->text.ptr;
     if (!json_utf8_in_emoji(raw, walk->text.len, cluster->end)) return false;
-    drawnsigns_code joined = drawnsigns_decode(walk->text, cluster->end + next.bytes);
+    drawnsigns_code joined = drawnsigns_decode_point(walk->text, cluster->end + next.bytes);
     if (joined.bytes == 0) return false;
     cluster->end += next.bytes + joined.bytes;
     if (cluster->points <= DRAWNSIGNS_SEQUENCE_MAX) cluster->points += 2;
     cluster->browser = cluster->browser && drawnsigns_in_bundle(walk->bundle, joined.point);
     cluster->has_mod = false;
+    cluster->has_join = true;
     cluster->emoji_part = drawnsigns_is_emoji_base(joined.point);
+    drawnsigns_record_part(cluster, joined.point);
     return true;
 }
 
@@ -167,12 +191,16 @@ static bool drawnsigns_take_mod(const drawnsigns_walk *walk, drawnsigns_code nex
     cluster->end += next.bytes;
     if (cluster->points <= DRAWNSIGNS_SEQUENCE_MAX) cluster->points++;
     cluster->has_mod = true;
+    if (skin) {
+        cluster->browser = cluster->browser && drawnsigns_in_bundle(walk->bundle, next.point);
+        drawnsigns_record_tone(cluster, next.point);
+    }
     return true;
 }
 
 static void drawnsigns_take_marks(const drawnsigns_walk *walk, drawnsigns_cluster *cluster) {
     while (cluster->end < walk->text.len) {
-        drawnsigns_code next = drawnsigns_decode(walk->text, cluster->end);
+        drawnsigns_code next = drawnsigns_decode_point(walk->text, cluster->end);
         if (next.bytes == 0 || !drawnsigns_is_combining(next.point)) return;
         cluster->end += next.bytes;
         if (cluster->points <= DRAWNSIGNS_SEQUENCE_MAX) cluster->points++;
@@ -180,11 +208,23 @@ static void drawnsigns_take_marks(const drawnsigns_walk *walk, drawnsigns_cluste
     }
 }
 
+static bool drawnsigns_cluster_in_table(const drawnsigns_cluster *cluster) {
+    if (cluster->over_parts) return false;
+    if (cluster->has_join) return drawnsigns_table_has_join(&cluster->query);
+    if (cluster->query.part_count != 1) return false;
+    if (cluster->query.tone_mask == 0) return drawnsigns_table_has_single(cluster->query.parts[0]);
+    if (cluster->query.tone_mask == 1 && cluster->query.tone_count == 1) {
+        return drawnsigns_table_has_toned(cluster->query.parts[0]);
+    }
+    return false;
+}
+
 static uint8_t drawnsigns_cluster_kind(const drawnsigns_walk *walk, const drawnsigns_cluster *cluster, size_t bytes) {
     if (cluster->points > DRAWNSIGNS_SEQUENCE_MAX) return DRAWNSIGNS_NOT_SHOWN;
     core_str_t piece = {.ptr = walk->text.ptr + walk->place, .len = bytes};
     if (drawnsigns_fonts_have(walk->letters, piece)) return DRAWNSIGNS_FONT;
-    return cluster->browser && !cluster->has_mark ? DRAWNSIGNS_BROWSER : DRAWNSIGNS_NOT_SHOWN;
+    if (!cluster->browser || cluster->has_mark) return DRAWNSIGNS_NOT_SHOWN;
+    return drawnsigns_cluster_in_table(cluster) ? DRAWNSIGNS_BROWSER : DRAWNSIGNS_NOT_SHOWN;
 }
 
 static void drawnsigns_take_cluster(const drawnsigns_walk *walk, drawnsigns_code first, drawnsigns_sign *sign) {
@@ -194,8 +234,9 @@ static void drawnsigns_take_cluster(const drawnsigns_walk *walk, drawnsigns_code
         .browser = drawnsigns_in_bundle(walk->bundle, first.point),
         .emoji_part = drawnsigns_is_emoji_base(first.point),
     };
+    drawnsigns_record_part(&cluster, first.point);
     while (cluster.end < walk->text.len) {
-        drawnsigns_code next = drawnsigns_decode(walk->text, cluster.end);
+        drawnsigns_code next = drawnsigns_decode_point(walk->text, cluster.end);
         if (next.bytes == 0) break;
         if (!drawnsigns_take_mod(walk, next, &cluster) && !drawnsigns_take_join(walk, next, &cluster)) break;
     }
@@ -212,12 +253,13 @@ void drawnsigns_walk_begin(drawnsigns_walk *walk, core_str_t text, const screenf
 
 bool drawnsigns_walk_next(drawnsigns_walk *walk, drawnsigns_sign *sign) {
     if (walk == NULL || sign == NULL || walk->text.ptr == NULL || walk->place >= walk->text.len) return false;
-    drawnsigns_code first = drawnsigns_decode(walk->text, walk->place);
+    drawnsigns_code first = drawnsigns_decode_point(walk->text, walk->place);
     if (first.bytes == 0) {
         *sign = (drawnsigns_sign){.start = walk->place, .bytes = 1, .kind = DRAWNSIGNS_NOT_SHOWN, .valid = false};
     } else if (!drawnsigns_take_special(walk, first, sign)) {
         drawnsigns_take_cluster(walk, first, sign);
     }
+    if (!sign->line_break && drawnsigns_no_letters(walk)) sign->kind = DRAWNSIGNS_NOT_SHOWN;
     drawnsigns_finish(walk, sign);
     return true;
 }
