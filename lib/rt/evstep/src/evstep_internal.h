@@ -80,6 +80,7 @@ typedef struct evstep_tally {
     uint64_t bytes;
     bool lifted;
     evstep_cache cache;
+    const evstep_teller *teller;
 } evstep_tally;
 
 typedef struct evstep_guard {
@@ -117,6 +118,7 @@ typedef struct evstep_fault {
 
 struct evstep_work {
     const evstep_engine *engine;
+    const evstep_teller *teller;
     const evplan *plan;
     evstep_area *area;
     uint16_t system;
@@ -181,6 +183,7 @@ uint64_t evstep_lifted_blocks(const unsigned char *bytes, uint32_t count, uint64
 uint64_t evstep_page_seal(uint64_t sum, uint64_t first_word);
 evstep_page *evstep_page_slot(const evstep_cache *cache, const unsigned char *bytes, uint64_t first_word);
 uint64_t evstep_cached_sum(const evstep_cache *cache, const unsigned char *bytes, uint32_t count, uint64_t first_word);
+uint64_t evstep_part_sum(const evstep_tally *tally, const unsigned char *bytes, uint32_t count, uint64_t first_word);
 void evstep_state_tally(evstep_tally *tally, const unsigned char *state, uint32_t bytes);
 void evstep_states_tally(const evplan *plan, evstep_tally *tally);
 uint64_t evstep_states_digest(const evplan *plan, const unsigned char *owned, uint32_t owned_bytes);

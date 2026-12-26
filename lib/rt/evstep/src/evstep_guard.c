@@ -60,7 +60,8 @@ static void states_before(evstep_work *work, const evstep_span *span) {
     uint32_t owned_bytes = span == NULL ? 0 : span->bytes;
     evstep_tally tally = {.owned = owned, .owned_bytes = owned_bytes, .whole = !work->guard.total_known, .kept = 0,
                           .owned_terms = 0, .words = 0, .bytes = 0, .lifted = true,
-                          .cache = {work->engine->pages, work->engine->page_count}};
+                          .cache = {work->engine->pages, work->engine->page_count},
+                          .teller = work->teller};
     uint64_t kept;
     if (work->engine->near != NULL) {
         evstep_near_before(work, span);
@@ -76,7 +77,8 @@ static void states_before(evstep_work *work, const evstep_span *span) {
 static bool states_hold(evstep_work *work) {
     evstep_tally tally = {.owned = work->guard.owned, .owned_bytes = work->guard.owned_bytes, .whole = true,
                           .kept = 0, .owned_terms = 0, .words = 0, .bytes = 0, .lifted = true,
-                          .cache = {work->engine->pages, work->engine->page_count}};
+                          .cache = {work->engine->pages, work->engine->page_count},
+                          .teller = work->teller};
     if (work->engine->near != NULL) return evstep_near_hold(work);
     evstep_states_tally(work->plan, &tally);
     work->guard.total_known = false;

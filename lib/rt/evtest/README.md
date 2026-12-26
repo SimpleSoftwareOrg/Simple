@@ -13,8 +13,9 @@ package (`lib/rt/evtest`); only test targets may use it (`test_may_use` of `tool
 kit in the border check's sense, because the public header lives next to the README and not under `tests/`. The
 kits it is tested with, `:fixture`, `:chain` and `:rest`, are.
 
-It does no I/O, allocates nothing, has no writable data, never recurses, and every index, count and length is
-checked before use, the journal's included. The `evtest` object is 48,320 bytes and `evtest_kit` about 120 bytes
+It allocates nothing, has no writable data, never recurses, and every index, count and length is checked before use,
+the journal's included. It asks the operating system one thing, which pages of the states hold only zeros ("Pages
+nobody uses", below), and does no other I/O. The `evtest` object is 52,552 bytes and `evtest_kit` about 120 bytes
 more (a test keeps both under 64 KiB): declare them `static` (the sealed frame limit applies to tests).
 
 ## How a module test is written
@@ -158,6 +159,38 @@ a subsystem instance. An unknown or ambiguous name, a NULL name or a bench that 
 | `tests/evtest_capacity_test.c` | every capacity at its limit and one past |
 | `tests/evtest_example_test.c` | the example above |
 | `tests/evtest_fuzz.c` | fuzz: arbitrary payloads, kinds, times and `stored` flags folded and delivered to two modules; the only results are those of the header's checks (never `ARG`, `MEMORY`, `WIRING` or `OUTPUT`), numbers advance as stated, a delivery leaves outputs that parse and an area zero past them, a refusal leaves none |
+
+## Pages nobody uses
+
+The engine sums every state around each call. Most of these bytes are zero, so the bench tells the engine which pages
+it need not read (`evstep_teller`, see `lib/rt/evstep/README.md`). The sums stay the same numbers, so every
+wrong write is refused as before and names the same call.
+
+- **The source.** Linux has one page that holds only zeros. A page that was read but never written is mapped to it; the
+  first write gives the program a page of its own. The bench asks `/proc/self/pagemap` with `PAGEMAP_SCAN` (Linux 6.7
+  or later) for exactly these pages. A page that was not touched yet, was swapped out, lies in a file or in shared
+  memory, or is only partly in the state is not in the answer and is read.
+- **When.** For each state of 16 pages or more, in each pass, after the handler or fold came back. Nothing is remembered
+  from one pass to the next. The file is opened when a step first needs it and closed at the end of the step.
+- **Pages written with zeros.** Many tests clear their states with `memset`. Such pages are in use although they hold
+  only zeros. Before step 4 of a bench, and again after twice as many steps each time, it looks for them and gives them
+  back (`madvise`, `MADV_DONTNEED`). Then it reads them again, and writes the zeros back where something else appears,
+  as with a private mapping of a file. The bytes of the state stay the same. No other thread may write into a state
+  meanwhile.
+- **When it does not pay.** The first write into a page that was given back costs more than reading it. When at least
+  half of such pages are in use again at the next look, the bench leaves them and looks again after four times as many
+  steps. When less than an eighth of the bytes asked about were unused in a step, from step 4 on, it asks nothing for
+  the next seven steps and reads every page.
+- **Without the answer.** On an older kernel, or without `/proc`, every page is read as before.
+
+| File | Proves |
+|---|---|
+| `tests/wide*.c`, `wide.h` | the fixture systems `wide` (a handler and a fold that write any byte of any state on request, a second state) and `far` (a state of another system) |
+| `tests/evtest_watch_test.c` | wrong writes by a handler and by a fold, into pages in use and into unused ones, at both ends and inside, of the own state, of another module and of another system: the same refusal, call, kind and number; writing a zero over a zero is no change; a page that becomes used is read |
+| `tests/evtest_pages_test.c` | which pages count as unused, for plain, shared and file memory; pages given back at step 4, not before; a bench that clears its state again waits longer; no question for a while when little was found; states on files keep their bytes; no file stays open; a step and a delivery both ask |
+| `tests/evtest_zeros_fuzz.c` | each step of a random run ends the same with and without the answer of the operating system |
+
+On a kernel without the answer these tests still run; the checks that a page is unused then expect no such page.
 
 ## The `need` hook (tick design, mechanism K)
 

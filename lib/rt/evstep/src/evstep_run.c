@@ -23,6 +23,7 @@ static bool is_input(const evplan_kind *row, const evstep_input *input) {
 
 typedef struct run_call {
     const evstep_engine *engine;
+    const evstep_teller *teller;
     const evstep_input *input;
     evstep_area *area;
     evstep_result *result;
@@ -120,6 +121,7 @@ static evstep_rc run_step(const run_call *call) {
     if (checked != EVSTEP_DONE) return checked;
     evstep_begin(&work, call->engine, call->area, call->input->system);
     work.by_reference = call->by_reference;
+    work.teller = call->teller;
     evstep_limit(&work, reservation);
     evstep_guard_open(&work, call->area->used, NULL, 0);
     if (!start_input(&work, call->input)) return EVSTEP_ARG;
@@ -133,6 +135,15 @@ static evstep_rc run_step(const run_call *call) {
 evstep_rc evstep_run(const evstep_engine *engine, const evstep_input *input, evstep_area *area,
                      evstep_result *result) {
     run_call call = {.engine = engine, .input = input, .area = area, .result = result, .by_reference = false};
+    return run_step(&call);
+}
+
+evstep_rc evstep_run_told(const evstep_told *told, const evstep_input *input, evstep_area *area,
+                          evstep_result *result) {
+    run_call call = {.input = input, .area = area, .result = result, .by_reference = false};
+    if (told == NULL) return EVSTEP_ARG;
+    call.engine = &told->engine;
+    call.teller = &told->teller;
     return run_step(&call);
 }
 

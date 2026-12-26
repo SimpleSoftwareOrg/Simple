@@ -44,23 +44,26 @@ evtest_rc evtest_finish(evtest *bench, evstep_rc stepped, const evstep_result *r
     return EVTEST_OUTPUT;
 }
 
-static evstep_engine engine_of(const evtest *bench, const evtest_kit_config *window) {
+static evstep_told told_of(evtest *bench, const evtest_kit_config *window) {
     evstep_engine engine = {.plan = &bench->plan, .scratch = bench->config.scratch,
                             .scratch_bytes = bench->config.scratch_bytes, .check_states = true,
                             .blobs = window == NULL ? NULL : window->blobs,
                             .blob_context = window == NULL ? NULL : window->blob_context};
-    return engine;
+    return (evstep_told){.engine = engine, .teller = {.zeros = evtest_zeros, .context = bench}};
 }
 
 static evtest_rc call_handler(evtest *bench, const evtest_event *event, const evtest_kit_config *window,
                               evstep_result *result) {
     static const unsigned char none[EV_ALIGN] = {0};
-    evstep_engine engine = engine_of(bench, window);
+    evstep_told told = told_of(bench, window);
     evstep_call_args call = {.system = EVTEST_SYSTEM, .instance = bench->instance,
                              .head = evtest_head_of(bench, event, bench->next_seq),
                              .payload = event->payload == NULL ? none : event->payload};
     evstep_area area = {.bytes = bench->config.area, .used = 0, .cap = bench->config.area_bytes};
-    evstep_rc stepped = evstep_call(&engine, &call, &area, result);
+    evstep_rc stepped;
+    evtest_pages_begin(bench);
+    stepped = evstep_call_told(&told, &call, &area, result);
+    evtest_pages_end(bench);
     if (stepped == EVSTEP_NO_ROOM) return EVTEST_MEMORY;
     return evtest_finish(bench, stepped, result);
 }

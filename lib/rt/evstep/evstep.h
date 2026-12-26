@@ -52,6 +52,19 @@ typedef struct evstep_near {
     bool tracking;
 } evstep_near;
 
+typedef struct evstep_stretch {
+    uint32_t offset;
+    uint32_t bytes;
+} evstep_stretch;
+
+typedef uint32_t (*evstep_zeros_fn)(void *context, const unsigned char *bytes, uint32_t count,
+                                    const evstep_stretch **found);
+
+typedef struct evstep_teller {
+    evstep_zeros_fn zeros;
+    void *context;
+} evstep_teller;
+
 typedef struct evstep_engine {
     const evplan *plan;
     void *scratch;
@@ -63,6 +76,11 @@ typedef struct evstep_engine {
     uint32_t page_count;
     evstep_near *near;
 } evstep_engine;
+
+typedef struct evstep_told {
+    evstep_engine engine;
+    evstep_teller teller;
+} evstep_told;
 
 typedef struct evstep_input {
     uint16_t system;
@@ -101,6 +119,10 @@ evstep_rc evstep_run(const evstep_engine *engine, const evstep_input *input, evs
                      evstep_result *result);
 evstep_rc evstep_call(const evstep_engine *engine, const evstep_call_args *call, evstep_area *area,
                       evstep_result *result);
+evstep_rc evstep_run_told(const evstep_told *told, const evstep_input *input, evstep_area *area,
+                          evstep_result *result);
+evstep_rc evstep_call_told(const evstep_told *told, const evstep_call_args *call, evstep_area *area,
+                           evstep_result *result);
 ev_head evstep_head_of(const rawfile_record *record);
 void evstep_fold(const evplan *plan, uint16_t system, const ev_head *head, const unsigned char *payload);
 void evstep_fold_watched(const evplan *plan, evstep_near *near, const evstep_input *input);

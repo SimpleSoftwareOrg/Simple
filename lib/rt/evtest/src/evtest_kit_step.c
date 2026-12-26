@@ -28,20 +28,25 @@ static evtest_rc step_checks(const evtest_kit *kit, const evtest_event *event) {
     return evtest_kit_step_ready(kit, event);
 }
 
-static evstep_rc run(const evtest_kit *kit, const evtest_event *event, evstep_result *result) {
+static evstep_rc run(evtest_kit *kit, const evtest_event *event, evstep_result *result) {
     rawfile_origin origin = {.system = SOURCE_NUMBER, .seq = evtest_source_of(&kit->bench, event->kind)};
     static const unsigned char none[EV_ALIGN] = {0};
-    const evtest *bench = &kit->bench;
+    evtest *bench = &kit->bench;
+    evstep_rc stepped;
     evstep_engine engine = {.plan = &bench->plan, .scratch = bench->config.scratch,
                             .scratch_bytes = bench->config.scratch_bytes, .check_states = true,
                             .blobs = kit->extra.blobs, .blob_context = kit->extra.blob_context};
+    evstep_told told = {.engine = engine, .teller = {.zeros = evtest_zeros, .context = bench}};
     evstep_input input = {.system = EVTEST_SYSTEM, .stored = event->stored,
                           .origin = origin.seq == 0 ? NULL : &origin,
                           .head = evtest_head_of(bench, event, bench->next_seq),
                           .payload = event->payload == NULL ? none : event->payload};
     evstep_area area = {.bytes = bench->config.area, .used = 0, .cap = bench->config.area_bytes};
     memset(result, 0, sizeof *result);
-    return evstep_run(&engine, &input, &area, result);
+    evtest_pages_begin(bench);
+    stepped = evstep_run_told(&told, &input, &area, result);
+    evtest_pages_end(bench);
+    return stepped;
 }
 
 static evtest_rc failed(evstep_rc stepped) {

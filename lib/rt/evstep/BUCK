@@ -144,3 +144,7 @@ c_fuzz(name = "evstep_input_fuzz", srcs = ["tests/evstep_input_fuzz.c"], deps = 
 c_fuzz(name = "evstep_digest_fuzz", srcs = ["tests/evstep_digest_fuzz.c"], deps = [":evstep"])
 
 c_fuzz(name = "evstep_lift_fuzz", srcs = ["tests/evstep_lift_fuzz.c"], deps = [":evstep", ":bulk"])
+
+c_test(name = "evstep_zeros_test", srcs = ["tests/evstep_zeros_test.c"], deps = [":evstep", ":bulk"])
+
+c_fuzz(name = "evstep_zeros_fuzz", srcs = ["tests/evstep_zeros_fuzz.c"], deps = [":evstep"])

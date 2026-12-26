@@ -421,6 +421,8 @@ restore, and checks that a refused area holds exactly the input and the refusal.
 | `tests/evstep_lift_fuzz.c` | (P752) the differential fuzz: on the small `bulk` layout with fuzzed bytes scattered over the states, sequences of up to 24 guards through the real guard functions (a handler guard, or a fold guard owning 1 to 40 bytes or to the end of a state; a write between guards, during one, or during one and undone during the next, into any byte of any state, the last byte included), each compared with the old guard (the merged `states_before` and `states_hold` over the old sum, written out in the target): the same refusal or none after every guard; (P752b) with no buffer, 3 pages or 8 in the kit and a stored sum, seal or copy byte spoiled during a guard (a spoiled copy byte that the guard's pass did not refresh is put back), the checks of "Page copies of the state pass"; the plan digest and the moved one equal the reference chain of the four table digests, also with no instances in use; and after every guard each state's lifted sum, and its lifted tally's kept and owned terms with the guard's owned span, equal the old ones less those of zeros |
 | `tests/evstep_plan_test.c` | (P752b) the plan digest equals the chain of its four table digests written from P716's definition; a view moved by the engine (tail, tail bytes, slot count), for every instance of the system, leaves the moved digest equal to the full one; a write next to a view leaves the moved digest as it was and the full digest differs; without instances the digest chains a zero and is never moved |
 | `tests/evstep_cache_test.c` | (P752b, ruling CF) the cached sum equals the lifted sum at seven first positions (on and off the grid, near 2^64) and six lengths, twice, on dense and zero memory; pages sit on the grid of their position; a page one past a full cache is summed as without it and a write there is found, a write into a stored page after that too; a write into a stored sum or seal, a copy byte or a tag gives the right sum and refreshes the entry; tags moved onto an equal page at another position are recomputed; through the guard on the bulk layout: the same refusals with and without the buffer (NULL pages too), a write into a stored sum or copy during a call changes no outcome, and the named gap (a state byte and its copy written alike) passes where the state write alone is refused |
+| `tests/evstep_zeros_test.c` | the sum is the same with stretches at word edges, inside words, out of order, too long or in a list that is cut short, with and without page copies; a told stretch is not read; the guard asks in all four full passes of a step, and a write behind the last byte in use is refused, by a handler and by a fold |
+| `tests/evstep_zeros_fuzz.c` | both parts of a state's tally are equal with and without stretches, for any owned bytes, stretch size, shift, list length and left-out stretches |
 | `tests/evstep_input_fuzz.c` | generated inputs and scripted handler behaviours, the cheats of the memory checks included (a change of the handled record with and without a reseal, a byte past the reservation, past the budget or beyond the guard window, a byte past the declared scratch, a write into the plan, a state of another system, and a fold armed to write another state, a record, the plan or the window): the area is a valid run of sealed records or exactly the input plus a refusal; with the flag on no step in which a cheat wrote completes, and (P716) no scripted step in which no cheat wrote is refused `EV_REFUSED_STATE_CHANGED` or `EV_REFUSED_SEAL_BROKEN`; the plan and its tables are unchanged after every step without a cheat; guards around the area, the scratch and the states hold; two runs from the same state give the same bytes; folds of fuzzed payloads stay in bounds; and (P716) sequences of up to 24 guards driven through the guard functions on the lab's states, over a fuzzed step region of up to 3,192 bytes and an `evstep_call` payload of up to 64 (a handler guard, or a fold guard owning a fuzzed span of 1 to 40 bytes or to the end of a state; one write between guards or during one, into a state, the last byte of a plan region, the step's bytes or the payload): a state write during a guard outside its span, or between two guards once one has passed, is refused `EV_REFUSED_STATE_CHANGED`, a plan write during a fold guard `EV_REFUSED_STATE_CHANGED`, a write into the step's bytes or the payload during a guard `EV_REFUSED_SEAL_BROKEN`, and nothing else is refused; (P710f, `tests/routed_model.c`) three routed inputs on the `relay` fixture (an empty kind, or an order with a fuzzed tail of 0 to 200 bytes, 0 to 5 outputs of 0 to 17 words, a write into its copy, a write and a reseal, a read past it, with and without the flag) run once by `evstep_run` and once by reference, over stale bytes where the running form's padding falls: the results are the same, each stored step is the 72-byte reference written from its definition followed byte for byte by the format 1 step's bytes after its input record, a write into the copy is refused `EV_REFUSED_SEAL_BROKEN` naming the instance with the flag and no instance without, and the area past `used` and the guards hold; a driver input's step is the same bytes in both forms; an empty input on a system whose bench step is 148 bytes is `EVSTEP_NO_ROOM` by reference, the area untouched |
 | `tests/evstep_routed_test.c` | (P710f) on `tests/relay.c` (system `relay`, into which `source` routes an empty kind and an order with a text tail of up to 200 bytes; one module that emits up to four `hold.out` records of up to 16 words, writes into its input, reseals it, or copies the bytes past its payload into an output): handlers and folds get `start + 64` in the area; every stored step by reference is the reference and the format 1 step's outputs, the freed bytes zero (tails 0, 1, 7, 8, 9, 100, 200; 0, 2, 4 outputs; both flags); a write into the copy refused as a broken seal with and without the flag, a resealed one with the flag (and not seen live without it); a read past the copy sees its padding, then the first output as reserved; a refused routed step is the reference and the refusal; an empty input's outputs 8 bytes higher, inside its reservation, its padding zero over stale bytes; the reservations 1,128 and 536 and a step at exactly them in both forms; the origin's CRC in the reference, refused or not; an empty input on a bench step of 148 bytes is `EVSTEP_NO_ROOM` by reference (its 72-byte running form and a refusal do not fit) and `EV_REFUSED_OVER_BUDGET` in format 1 |
 
@@ -774,7 +776,7 @@ wrong words, so clean calls are refused.
 
 **What it is.** An optional buffer of the engine config, `evstep_engine.pages` and `page_count` (`evstep_page`, in
 `evstep.h`: a source pointer, the page's first word position, its lifted sum, a seal and a 4,096-byte copy). With a
-buffer, the lifted state pass (`part_sum` in `src/evstep_states.c`, the guard's tallies only) sums each state through
+buffer, the lifted state pass (`read_sum` in `src/evstep_zeros.c`, the guard's tallies only) sums each state through
 `evstep_cached_sum` (`src/evstep_cache.c`): the words before the first 512-word boundary of the global word positions
 and after the last one are summed as before (`evstep_lifted_blocks`); each whole grid page between is skipped when
 zero (`evstep_zero`), as before; a non-zero page is looked up in up to `EVSTEP_PAGE_PROBES` (4) slots from slot
@@ -783,7 +785,7 @@ whose seal matches its sum gives its sum only when the whole page equals the cop
 difference recomputes the page's lifted sum from the state and refreshes the copy, the sum and the seal. A page
 that finds neither its slot nor an empty one in the probes is summed as without the buffer and never stored: no
 slot is evicted and no page is skipped. A NULL buffer or a `page_count` of 0 is the code before the cache exactly
-(`part_sum` calls `evstep_lifted_sum`).
+(`read_sum` calls `evstep_lifted_sum`).
 
 Every returned value is the lifted sum of the page's bytes as they are at that moment: either it was just computed
 from them, or the bytes equal, byte for byte, the bytes it was computed from, under the same position. So every
@@ -868,6 +870,23 @@ page is not zero equals its copy; on a buffer of three equal pages at a fuzzed g
 home slots on the grid, zero pages are never stored, a page summed at another position takes the next slot, and
 tags moved onto an equal page at another position are recomputed; every stored entry is on the grid, not zero, and
 its sum and seal are those of its copy.
+
+## Zero stretches told from outside
+
+`evstep_run_told` and `evstep_call_told` do what `evstep_run` and `evstep_call` do. They take the engine together with
+a function and its context (`evstep_told`, `evstep_teller`). The state pass gives it a range of a state and gets a list
+of stretches (`evstep_stretch`: offset and bytes from the start of the range) that hold only zeros at that moment. A
+zero word adds 0 to a lifted sum, so the pass leaves these stretches out and the sum is the same number
+(`src/evstep_zeros.c`). The engine asks again behind the last stretch until it is told nothing more, so a short list is
+enough. Every pass asks anew; nothing is kept between two passes.
+
+- The words at the edge of a stretch that lie only partly in it are read. A stretch that does not fit in the range, or
+  that begins before the end of the one before it, is not used: its bytes are read.
+- The engine believes what it is told and does not look: a function that names a byte that is not zero hides a write
+  into it. Whoever hands it in must know. What is not sure is left out of the list.
+- The engine asks no operating system. `lib/rt/evtest` has the one function there is.
+- `evstep_run` and `evstep_call` have no such function, nor has an `evstep_told` whose function is NULL: their pass is
+  the one before it existed, and so it is for every application that switches `check_states` on. The near check does not use it.
 
 ## The running form and the reference (P710f, format2.md 2.1, rulings BX1 and BY)
 

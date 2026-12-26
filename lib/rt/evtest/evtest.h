@@ -10,7 +10,8 @@
 #include "lib/rt/evstep/evstep.h"
 #include "lib/rt/evwire/evwire.h"
 
-enum { EVTEST_MAX_KINDS = 512, EVTEST_MAX_REFS = 1024, EVTEST_MAX_INSTANCES = EV_MAX_INSTANCES + EV_MAX_SHARED };
+enum { EVTEST_MAX_KINDS = 512, EVTEST_MAX_REFS = 1024, EVTEST_MAX_INSTANCES = EV_MAX_INSTANCES + EV_MAX_SHARED,
+       EVTEST_ZERO_RUNS = 128 };
 
 typedef enum {
     EVTEST_OK = 0,
@@ -91,6 +92,25 @@ typedef struct evtest_wake_record {
     uint32_t from_s;
 } evtest_wake_record;
 
+typedef struct evtest_page_run {
+    uint64_t start;
+    uint64_t end;
+    uint64_t marks;
+} evtest_page_run;
+
+typedef struct evtest_page_view {
+    int32_t file;
+    uint32_t steps;
+    uint32_t due;
+    uint32_t rest;
+    uint64_t asked;
+    uint64_t found;
+    uint64_t given;
+    uint64_t left;
+    evtest_page_run runs[EVTEST_ZERO_RUNS];
+    evstep_stretch zeros[EVTEST_ZERO_RUNS];
+} evtest_page_view;
+
 struct evtest {
     evtest_config config;
     ev_system system;
@@ -108,6 +128,7 @@ struct evtest {
     ev_refusal refusal;
     evtest_need_config need;
     evtest_need_memory memory;
+    evtest_page_view pages;
 };
 
 evtest_rc evtest_open(evtest *bench, const evtest_config *config, evwire_report *report);
