@@ -129,5 +129,5 @@ void posting_view_render_waiting_all(const posting_view_ctx *ctx) {
     if (posting_view_caller_is_owner(ctx)) posting_view_append_messages(&reply, ctx);
     posting_answer_lines_append_needs(&reply, ctx->facts.alerts, ctx->facts.posts, POSTING_VIEW_INLINE_MAX);
     if (reply.overflow) return;
-    posting_reply_pages_send_text(ctx->io, (core_str_t){reply.data, reply.used}, 0);
+    posting_reply_pages_send_text(ctx->reply_io, (core_str_t){reply.data, reply.used}, 0);
 }

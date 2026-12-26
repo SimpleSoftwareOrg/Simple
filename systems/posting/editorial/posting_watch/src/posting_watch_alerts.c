@@ -170,5 +170,5 @@ void posting_watch_render_alerts(const posting_watch_ctx *ctx) {
         .ctx = ctx, .head = posting_watch_alerts_head, .rows = posting_watch_collect_alerts,
         .total = posting_watch_order_alerts(ctx), .offset = ctx->answer->revision, .limit = ctx->answer->count,
     };
-    posting_reply_pages_render(&ctx->io, &buffers, &pages);
+    posting_reply_pages_render(&ctx->reply_io, &buffers, &pages);
 }

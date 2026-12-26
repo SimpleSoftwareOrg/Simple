@@ -14,7 +14,7 @@ typedef struct posting_watch_ctx {
     ev_bytes tail;
     posting_view_facts facts;
     posting_watch_scratch *scratch;
-    posting_reply_io io;
+    posting_reply_io reply_io;
     int64_t now_us;
 } posting_watch_ctx;
 

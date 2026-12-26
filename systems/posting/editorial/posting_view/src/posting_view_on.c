@@ -48,7 +48,7 @@ static bool carries_words(const posting_view_ctx *ctx) {
 static void send_words(const posting_view_ctx *ctx) {
     posting_view_buf buf = {.data = ctx->scratch->reply_buf, .cap = POSTING_VIEW_REPLY_MAX};
     posting_page_put_answer_words(&buf, ctx->tail);
-    posting_reply_pages_send_text(ctx->io, (core_str_t){buf.data, buf.used}, 1u);
+    posting_reply_pages_send_text(ctx->reply_io, (core_str_t){buf.data, buf.used}, 1u);
 }
 
 static void send_table_refusal(const posting_view_ctx *ctx) {
@@ -60,13 +60,13 @@ static void send_table_refusal(const posting_view_ctx *ctx) {
         ctx->tail.len > 0u && ctx->tail.bytes != NULL) {
         posting_view_buf_cstr(&buf, "Refused: ");
         answer_words_desk(&buf, ctx->answer->revision, (core_str_t){(const char *)ctx->tail.bytes, ctx->tail.len});
-        posting_reply_pages_send_text(ctx->io, (core_str_t){buf.data, buf.used}, 1u);
+        posting_reply_pages_send_text(ctx->reply_io, (core_str_t){buf.data, buf.used}, 1u);
         return;
     }
     if (stale != NULL) posting_view_buf_cstr(&buf, stale);
     else answer_words_reason(&buf, ctx->answer->reason);
     posting_view_buf_raw(&buf, "\n", 1u);
-    posting_reply_pages_send_text(ctx->io, (core_str_t){buf.data, buf.used}, 1u);
+    posting_reply_pages_send_text(ctx->reply_io, (core_str_t){buf.data, buf.used}, 1u);
 }
 
 static void send_refusal(const posting_view_ctx *ctx) {
@@ -108,14 +108,13 @@ void posting_view_send_reply(const posting_reply_io *reply_io, const rows_reply 
 
 void posting_view_on_posting_answered(const ev_view *view, const ev_head *head,
                                       const editorial_posting_answered *event, ev_out *out) {
-    posting_reply_io io;
+    posting_reply_io reply_io;
     posting_view_ctx ctx = {.answer = event, .out = out, .now_us = head != NULL ? head->time_us : INT64_MIN};
-    if (view == NULL || event == NULL || out == NULL) return;
-    if (posting_reply_pages_is_watch_answer(event)) return;
-    io = view_io_of(event, out);
-    ctx.io = &io;
+    if (view == NULL || event == NULL || out == NULL || posting_reply_pages_is_watch_answer(event)) return;
+    reply_io = view_io_of(event, out);
+    ctx.reply_io = &reply_io;
     if (!load_view_facts(view, out, &ctx)) {
-        posting_reply_pages_send_unavailable(&io);
+        posting_reply_pages_send_unavailable(&reply_io);
         return;
     }
     if (event->outcome == POSTING_OUTCOME_OK) {

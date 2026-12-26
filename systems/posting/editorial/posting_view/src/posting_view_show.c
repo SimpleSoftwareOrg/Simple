@@ -97,7 +97,7 @@ static void append_show_pictures(const posting_view_ctx *ctx, const posts_entry 
 }
 
 static void emit_show_hash(const posting_view_ctx *ctx, const unsigned char *bytes, uint32_t text_len) {
-    if (ctx->out != NULL) (void)posting_reply_pages_emit_blob(ctx->io, bytes, text_len, ctx->scratch->blob_hash);
+    if (ctx->out != NULL) (void)posting_reply_pages_emit_blob(ctx->reply_io, bytes, text_len, ctx->scratch->blob_hash);
     else (void)sha256_of(bytes, text_len, ctx->scratch->blob_hash);
 }
 
@@ -118,7 +118,7 @@ void posting_view_render_show_found(const posting_view_ctx *ctx, const posts_ent
     posting_answer_lines_put_written(reply, ctx->facts.content, entry);
     posting_view_append_kept(reply, ctx, entry, (core_str_t){text.ptr, text_len});
     answer_words_text(reply, text, text_len);
-    if (ctx->out != NULL) posting_reply_pages_send_text(ctx->io, (core_str_t){reply->data, reply->used}, 0);
+    if (ctx->out != NULL) posting_reply_pages_send_text(ctx->reply_io, (core_str_t){reply->data, reply->used}, 0);
 }
 
 bool posting_view_show_sheet(const posting_view_facts *facts, posting_view_scratch *scratch,
@@ -170,7 +170,7 @@ void posting_view_render_show(const posting_view_ctx *ctx) {
     if (entry == NULL) {
         posting_view_buf_cstr(&reply, posting_view_reason_text(POSTING_REASON_POST_NOT_FOUND));
         posting_view_buf_raw(&reply, "\n", 1u);
-        posting_reply_pages_send_text(ctx->io, (core_str_t){reply.data, reply.used}, 1u);
+        posting_reply_pages_send_text(ctx->reply_io, (core_str_t){reply.data, reply.used}, 1u);
         return;
     }
     if (rows_looked(ctx->answer->call.ticket.conn)) {

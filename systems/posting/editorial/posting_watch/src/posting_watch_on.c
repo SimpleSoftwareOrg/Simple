@@ -53,9 +53,9 @@ void posting_watch_on_posting_answered(const ev_view *view, const ev_head *head,
     };
     if (view == NULL || event == NULL || out == NULL) return;
     if (!posting_reply_pages_is_watch_answer(event)) return;
-    ctx.io = posting_watch_io_of(event, out);
+    ctx.reply_io = posting_watch_io_of(event, out);
     if (!posting_watch_load_facts(view, out, &ctx)) {
-        posting_reply_pages_send_unavailable(&ctx.io);
+        posting_reply_pages_send_unavailable(&ctx.reply_io);
         return;
     }
     if (event->action == POSTING_TOOL_ALERTS) posting_watch_render_alerts(&ctx);

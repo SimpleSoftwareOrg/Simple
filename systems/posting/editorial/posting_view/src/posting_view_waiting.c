@@ -175,7 +175,9 @@ static void scan_waiting_pubs(const posting_view_facts *facts, const posting_ord
 static bool append_whole_wait_row(const posting_view_ctx *ctx, const posting_order_key *item, posting_view_buf *buf) {
     size_t mark = buf->used;
     posting_when_plan plan = {0};
-    if (item->kind == POSTING_VIEW_ROW_POST) plan = posting_facts_proposal_of(&ctx->facts, &ctx->scratch->plan_room, ctx->now_us, &ctx->facts.posts->entries[item->slot]);
+    if (item->kind == POSTING_VIEW_ROW_POST) {
+        plan = posting_facts_proposal_of(&ctx->facts, &ctx->scratch->plan_room, ctx->now_us, &ctx->facts.posts->entries[item->slot]);
+    }
     posting_view_fill_wait_row(&ctx->facts, item, &plan, buf);
     if (!buf->overflow) return true;
     buf->used = mark;
@@ -285,7 +287,7 @@ static void visit_waiting_page(const posting_view_ctx *ctx, posting_page_wait_so
 static void send_waiting_page(const posting_page_wait_source *source, const void *user) {
     const posting_view_ctx *ctx = user;
     const rows_reply reply = {.fill_data = posting_page_fill_wait, .subject = source, .table = &posting_columns_waiting_table};
-    posting_view_send_reply(ctx->io, &reply);
+    posting_view_send_reply(ctx->reply_io, &reply);
 }
 
 static uint32_t take_waiting(const posting_view_facts *facts, posting_order_key *cursor, uint32_t rows_wanted, posting_order_key *chosen) {
@@ -360,5 +362,5 @@ void posting_view_render_waiting(const posting_view_ctx *ctx) {
         render_waiting_page(ctx, pages.total);
         return;
     }
-    posting_reply_pages_render(ctx->io, &buffers, &pages);
+    posting_reply_pages_render(ctx->reply_io, &buffers, &pages);
 }

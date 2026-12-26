@@ -52,11 +52,11 @@ typedef struct posting_reply_pages_spec {
 } posting_reply_pages_spec;
 
 bool posting_reply_pages_is_watch_answer(const editorial_posting_answered *event);
-void posting_reply_pages_send_text(const posting_reply_io *io, core_str_t text, uint8_t is_error);
-void posting_reply_pages_send_unavailable(const posting_reply_io *io);
-bool posting_reply_pages_emit_blob(const posting_reply_io *io, const unsigned char *bytes, uint32_t len,
+void posting_reply_pages_send_text(const posting_reply_io *reply_io, core_str_t text, uint8_t is_error);
+void posting_reply_pages_send_unavailable(const posting_reply_io *reply_io);
+bool posting_reply_pages_emit_blob(const posting_reply_io *reply_io, const unsigned char *bytes, uint32_t len,
                                    uint8_t out_hash[IO_HASH_BYTES]);
-void posting_reply_pages_render(const posting_reply_io *io, const posting_reply_buffers *buffers,
+void posting_reply_pages_render(const posting_reply_io *reply_io, const posting_reply_buffers *buffers,
                                 const posting_reply_pages_spec *pages);
 
 #endif

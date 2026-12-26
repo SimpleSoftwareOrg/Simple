@@ -130,11 +130,11 @@ static void posting_watch_send_where_blob(const posting_watch_ctx *ctx, size_t t
     uint32_t list_len = 0;
     (void)posting_watch_collect_where(ctx, &list, POSTING_WATCH_BLOB_ROWS_MAX, &truncated);
     if (!posting_view_narrow_u32(list.used, &list_len)) return;
-    (void)posting_reply_pages_emit_blob(&ctx->io, ctx->scratch->list_buf, list_len, ctx->scratch->blob_hash);
+    (void)posting_reply_pages_emit_blob(&ctx->reply_io, ctx->scratch->list_buf, list_len, ctx->scratch->blob_hash);
     posting_answer_lines_where_blob(&reply, ctx->answer->event_id, total);
     posting_answer_lines_where_ref(&reply, ctx->scratch->blob_hash, list_len, truncated);
     drafting_put_undrafted(&reply, ctx->facts.drafting, ctx->facts.content, ctx->answer->event_id);
-    posting_reply_pages_send_text(&ctx->io, (core_str_t){reply.data, reply.used}, 0);
+    posting_reply_pages_send_text(&ctx->reply_io, (core_str_t){reply.data, reply.used}, 0);
 }
 
 void posting_watch_render_where(const posting_watch_ctx *ctx) {
@@ -147,5 +147,5 @@ void posting_watch_render_where(const posting_watch_ctx *ctx) {
     total = posting_watch_collect_where(ctx, &reply, POSTING_WATCH_INLINE_MAX, &truncated);
     if (total > POSTING_WATCH_INLINE_MAX || truncated) { posting_watch_send_where_blob(ctx, total); return; }
     drafting_put_undrafted(&reply, ctx->facts.drafting, ctx->facts.content, ctx->answer->event_id);
-    posting_reply_pages_send_text(&ctx->io, (core_str_t){reply.data, reply.used}, 0);
+    posting_reply_pages_send_text(&ctx->reply_io, (core_str_t){reply.data, reply.used}, 0);
 }

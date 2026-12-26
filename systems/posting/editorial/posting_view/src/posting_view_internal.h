@@ -36,7 +36,7 @@ typedef struct posting_view_ctx {
     posting_page_show_work *show_work;
     posting_page_show_input *show_input;
     char *show_prices;
-    const posting_reply_io *io;
+    const posting_reply_io *reply_io;
     ev_out *out;
     int64_t now_us;
     uint8_t for_page;
