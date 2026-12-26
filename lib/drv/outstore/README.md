@@ -18,7 +18,8 @@ use both at once. It holds no state of its own: the folders and the rows of `out
 | `NOT_GIVEN` | the step did not write the file it named, or it is no plain file |
 | `BUSY` | another program held the lock for a second: call again |
 | `FULL` | no more rows: call `outstore_settle`, then again. From `outstore_settle` itself: too much is pinned |
-| `NO_ROOM`, `DAMAGED`, `FAILED` | the machine, never a red step |
+| `NO_ROOM` | the machine, never a red step. From `outstore_settle`: the index disk had no room during a turn, listing a folder under the lock, or a note; `report->turns` counts the turns that ran and the report keeps what already moved or went. Free disk space and call `outstore_settle` again |
+| `DAMAGED`, `FAILED` | the machine, never a red step |
 
 The text of a step's result is stored as an output too; the row of the step names its digest. Before a found result is used, all outputs
 it names must open. Each output has a row whose key is its own digest.
@@ -37,6 +38,11 @@ an open or a settle reads it and has the lock. A put looks only at the size: unt
 the output and writes nothing, and the next open says `MISSING` once more.
 
 `outstore_settle` keeps 1,024 rows of `outindex` free: when they are missing, the outputs unused for longest go, also below the limits.
+
+When a turn of `outstore_settle` ends with `FULL` or `NO_ROOM`, no further turn runs. `outstore_settle` still calls `outstore_note` once and
+returns the worse of the turn's answer and the note's answer in this order: `OK`, `BUSY`, `FULL`, `NO_ROOM`, `DAMAGED`, `FAILED`. When a turn
+ends with `BUSY`, `DAMAGED` or `FAILED`, `outstore_settle` stops without the last note and returns that answer. Today a turn itself can
+return `NO_ROOM` (from `outindex_hold`); `FULL` comes from `outstore_note` and follows the same rule if a turn returns it.
 
 The memory is the caller's: 53.9 MB (51.4 MiB), and a room as large as the largest output.
 
