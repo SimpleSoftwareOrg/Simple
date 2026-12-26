@@ -1,0 +1,39 @@
+load("@gate//rules:c.bzl", "c_binary", "c_fuzz", "c_library", "c_test")
+
+c_library(
+    name = "grow",
+    srcs = [
+        "src/placegrow_choices.c",
+        "src/placegrow_run.c",
+        "src/placegrow_stats.c",
+    ],
+    headers = [
+        "placegrow.h",
+        "src/placegrow_internal.h",
+    ],
+    exported_deps = [
+        "//lib/base/core:core",
+        "//tools/lake/placereplay:play",
+        "//tools/lake/placereplay:read",
+    ],
+    visibility = ["PUBLIC"],
+)
+
+c_binary(
+    name = "placegrow",
+    srcs = ["src/placegrow_main.c"],
+    deps = [":grow"],
+)
+
+c_library(
+    name = "placegrow_kit",
+    srcs = ["tests/placegrow_kit.c"],
+    headers = ["tests/placegrow_kit.h"],
+    exported_deps = [":grow"],
+)
+
+c_test(name = "placegrow_choices_test", srcs = ["tests/placegrow_choices_test.c"], deps = [":placegrow_kit"])
+
+c_test(name = "placegrow_run_test", srcs = ["tests/placegrow_run_test.c"], deps = [":placegrow_kit"])
+
+c_fuzz(name = "placegrow_choices_fuzz", srcs = ["tests/placegrow_choices_fuzz.c"], deps = [":placegrow_kit"])
