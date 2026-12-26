@@ -127,7 +127,7 @@ bool clubd_plan_shows_tonight(core_str_t address) {
 static bool plan_sees(const void *person, const screenblock_need *need) {
     const may_person *asker = person;
     if (asker == NULL || (asker->flags & MAY_IS_ACTIVE) == 0) return false;
-    return need->kind == SCREENBLOCK_BASIC || (need->kind == SCREENBLOCK_OWNER && (asker->flags & MAY_IS_OWNER) != 0);
+    return need->kind == SCREENBLOCK_BASIC || need->kind == SCREENBLOCK_OWN || (need->kind == SCREENBLOCK_OWNER && (asker->flags & MAY_IS_OWNER) != 0);
 }
 
 bool clubd_plan_leads(const may_person *person, const pageaddress_row *page) {
@@ -176,15 +176,19 @@ uint32_t clubd_plan_homes_at(core_str_t address) {
     return clubd_plan_homes(pageaddress_read(club_addresses, CLUB_ADDRESSES, address, &found) ? found.row->name : "");
 }
 
+static bool plan_is_night(const pageaddress_row *row) {
+    return plan_named(row->thing, "night");
+}
+
 static bool plan_night(const pageaddress *address, const pageblocks_ask *ask, int32_t *day) {
-    bool given = address->row->thing[0] != '\0' && address->path_count == 1;
+    bool given = plan_is_night(address->row) && address->path_count == 1;
     *day = words_shown_day(ask->now_utc, VENUE_CALENDAR_UTC_OFFSET_S);
     if (given && (!eutime_day_from_text(address->path[0], day) || *day <= 0 || *day > WORDS_LAST_DAY)) return false;
     return words_date_text(*day, plan_now.night, sizeof plan_now.night) == sizeof plan_now.night;
 }
 
 static core_str_t plan_title(const pageaddress *address, const pageblocks_ask *ask, int32_t day) {
-    bool is_day = clubd_plan_shows_tonight(ask->address) || address->row->thing[0] != '\0';
+    bool is_day = clubd_plan_shows_tonight(ask->address) || plan_is_night(address->row);
     if (!is_day) return core_str_from_cstr(address->row->title);
     size_t len = ask->wide < PLAN_NARROW_BELOW ? words_day_text(day, plan_now.title, sizeof plan_now.title)
                                                : words_long_day_text(day, plan_now.title, sizeof plan_now.title);
@@ -304,6 +308,14 @@ static void plan_put_blocks(const clubd_plan_facts *facts, const may_person *per
     }
 }
 
+static void plan_put_values(const pageaddress *address, pageblocks_plan *plan) {
+    plan->values[0] = (pageblocks_value){.name = core_str_from_cstr("night"), .value = {plan_now.night, sizeof plan_now.night}};
+    plan->value_count = 1;
+    if (address->path_count != 1) return;
+    plan->values[1] = (pageblocks_value){.name = core_str_from_cstr("thing"), .value = address->path[0]};
+    plan->value_count = 2;
+}
+
 pageblocks_found clubd_plan_page(const clubd_plan_facts *facts, const pageaddress *address, const pageblocks_ask *ask, pageblocks_plan *plan) {
     const may_person *person = ask->asking->person;
     int32_t day = 0;
@@ -317,7 +329,6 @@ pageblocks_found clubd_plan_page(const clubd_plan_facts *facts, const pageaddres
     plan_head(facts, address, ask, &plan->page);
     plan->page.title = plan_title(address, ask, day);
     plan_put_blocks(facts, person, plan);
-    plan->values[0] = (pageblocks_value){.name = core_str_from_cstr("night"), .value = {plan_now.night, sizeof plan_now.night}};
-    plan->value_count = 1;
+    plan_put_values(address, plan);
     return PAGEBLOCKS_PAGE;
 }

@@ -125,22 +125,22 @@ static bool flow_pressed(char *address, uint32_t button) {
 }
 
 static void t_each_button_of_the_menu_reaches_its_page_and_back_returns(ctest_t *test) {
-    static const char *const titles[] = {"\"Friday 15 January\"", "\"Nights\"", "\"My shifts\""};
-    static const char *const addresses[] = {"/", "/nights", "/shifts"};
+    static const char *const titles[] = {"\"Friday 15 January\"", "\"Nights\"", "\"My shifts\"", "\"title\":\"Bar\"", "\"title\":\"Know-how\""};
+    static const char *const addresses[] = {"/", "/nights", "/shifts", "/bar", "/knowhow"};
     flow_browser *phone = flow_new("page02");
     char address[FLOW_WORD_BYTES] = "";
     CHECK(test, flow_ready(""));
     CHECK_EQ_STR(test, flow_go(phone, "/menu"), "new");
-    for (uint32_t button = 0; button < 3; button++) {
+    for (uint32_t button = 0; button < 5; button++) {
         CHECK(test, flow_pressed(address, button));
         CHECK_EQ_STR(test, address, addresses[button]);
         CHECK_EQ_STR(test, flow_go(phone, address), "new");
         CHECK_EQ_STR(test, flow_missing(titles[button], "createSurface"), "");
         CHECK(test, !page_kit_says("no such page") && !page_kit_says("_page__"));
         CHECK_EQ_STR(test, flow_go(phone, "/menu"), "new");
-        CHECK_EQ_STR(test, flow_missing("\"_page__2\"", "createSurface"), "");
+        CHECK_EQ_STR(test, flow_missing("\"_page__4\"", "createSurface"), "");
     }
-    CHECK(test, !flow_pressed(address, 3));
+    CHECK(test, !flow_pressed(address, 5));
 }
 
 static void flow_check_refused(ctest_t *test, const char *address) {
@@ -152,7 +152,7 @@ static void flow_check_refused(ctest_t *test, const char *address) {
 }
 
 static void t_who_is_not_known_walks_nowhere(ctest_t *test) {
-    static const char *const pages[] = {"/", "/nights", "/night/2027-01-16", "/shifts", "/menu"};
+    static const char *const pages[] = {"/", "/nights", "/night/2027-01-16", "/shifts", "/menu", "/bar", "/bar/group/10", "/bar/101", "/knowhow", "/knowhow/7"};
     CHECK(test, flow_ready(""));
     for (size_t index = 0; index < sizeof pages / sizeof pages[0]; index++) {
         CHECK(test, flow_asked(flow_new("page06"), pages[index]) && page_kit_says("not known here") && !page_kit_says("Masks and Mirrors"));
@@ -234,7 +234,8 @@ static bool flow_round(uint32_t round, uint32_t phones) {
 static void t_eight_phones_beside_a_hundred_calls_get_their_own_answers(ctest_t *test) {
     CHECK(test, flow_ready(""));
     for (uint32_t round = 0; round < FLOW_CALLS; round++) CHECK(test, flow_round(round, FLOW_PHONES));
-    CHECK(test, strstr(flow_kept[2], "\"Bar\"") != NULL && strstr(flow_kept[3], "\"Bar\"") == NULL && strstr(flow_kept[3], "\"Door\"") != NULL);
+    CHECK(test, strstr(flow_kept[2], "\"position\":\"Bar\"") != NULL && strstr(flow_kept[3], "\"position\":\"Bar\"") == NULL);
+    CHECK(test, strstr(flow_kept[3], "\"position\":\"Door\"") != NULL);
     CHECK(test, strstr(flow_kept[7], "keys.example.org") != NULL && strstr(flow_kept[4], "keys.example.org") == NULL);
     CHECK_EQ_U64(test, page_kit_open(), 0);
 }

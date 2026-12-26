@@ -15,6 +15,8 @@ const club_area club_areas[CLUB_AREAS] = {
     {.page = "tonight", .icon = "home"},
     {.page = "nights", .icon = "calendarToday"},
     {.page = "shifts", .icon = "person"},
+    {.page = "bar", .icon = "star"},
+    {.page = "knowhow", .icon = "help"},
 };
 
 static const screendoc_argument pages_upcoming_asks[] = {

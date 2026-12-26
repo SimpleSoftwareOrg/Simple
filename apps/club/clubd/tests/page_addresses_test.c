@@ -9,10 +9,22 @@ enum { ADDRESSES_LINE_BYTES = 4096 };
 
 static char addresses_line[ADDRESSES_LINE_BYTES];
 
-static bool addresses_day(core_buf_t *line, core_str_t word) {
-    if (!core_str_eq(word, core_str_from_cstr("{night}"))) return false;
-    core_buf_put_str(line, core_str_from_cstr("20\\d\\d-(?:0[1-9]|1[0-2])-(?:0[1-9]|[12]\\d|3[01])"));
-    return true;
+typedef struct addresses_kind {
+    const char *word;
+    const char *expression;
+} addresses_kind;
+
+static const addresses_kind addresses_kinds[] = {{"{night}", "20\\d\\d-(?:0[1-9]|1[0-2])-(?:0[1-9]|[12]\\d|3[01])"},
+                                                 {"{till}", "(?:new-)?\\d{1,10}"},
+                                                 {"{line}", "[1-9]\\d{0,9}(?:\\.[1-9]\\d{0,9})?"}};
+
+static bool addresses_thing(core_buf_t *line, core_str_t word) {
+    for (size_t index = 0; index < sizeof addresses_kinds / sizeof addresses_kinds[0]; index++) {
+        if (!core_str_eq(word, core_str_from_cstr(addresses_kinds[index].word))) continue;
+        core_buf_put_str(line, core_str_from_cstr(addresses_kinds[index].expression));
+        return true;
+    }
+    return false;
 }
 
 static bool addresses_pattern(core_buf_t *line, const char *pattern) {
@@ -22,7 +34,7 @@ static bool addresses_pattern(core_buf_t *line, const char *pattern) {
     for (bool more = rest.len > 0; more;) {
         core_str_t after = {0};
         more = core_str_split_once(rest, core_str_from_cstr("/"), &word, &after);
-        if (core_str_starts_with(word, core_str_from_cstr("{")) && !addresses_day(line, word)) return false;
+        if (core_str_starts_with(word, core_str_from_cstr("{")) && !addresses_thing(line, word)) return false;
         if (!core_str_starts_with(word, core_str_from_cstr("{"))) core_buf_put_str(line, word);
         if (more) core_buf_put_str(line, core_str_from_cstr("\\/"));
         rest = after;

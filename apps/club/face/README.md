@@ -7,10 +7,12 @@ The pages of the club: what their blocks are built from.
 - `face_hours.h`: the hours, in venue time, at which a phase of the day starts, and at which "tonight" changes.
   Day 12, evening 18, night 23, close 4, morning 7. "Tonight" changes at 07:00; which day that is, is told by `words_shown_day` of `lib/view/words`.
 - `addresses.c`: the one table of addresses, for the server and, as one expression, for the script of the page: `/`, `/nights`, `/night/{night}`,
-  `/shifts`, `/menu`. `thing` says which links of a list lead to a page, `parent` where Back leads. A new page is a new row, and the line `ADDRESS` in
+  `/shifts`, `/bar`, `/bar/group/{till}`, `/bar/{till}`, `/knowhow`, `/knowhow/{line}`, `/menu`. `thing` says which links of a list lead to a page, `parent` where Back leads. A new page is a new row, and the line `ADDRESS` in
   `apps/club/clubd/page/club.js` with it; `page_addresses_test` in `apps/club/clubd` compares them.
 - `pages.c`: what the pages may show: the entries of the menu (`club_areas`), the reads, values and links a document may name (`club_documents`), and who sees which
   class of column (`club_class_needs`: `open` everyone, all others only owners; `class_needs_test` holds this approved table) with the words for what is left out.
+  A page shows nothing to somebody who is not in the people list; a first call through the tools adds that person to the list, and from then on the pages
+  treat them as staff (`page_people_test` holds this).
 - `screens.list`: the lock, that is, the numbers and names of blocks, pages, settings and sources that are kept for ever.
 - `blocks/`, `standard/`: one source file for each block and each page, written by hand.
 - `tests/screens.list.held`: the second copy of the lock that the test compares with.
@@ -136,7 +138,7 @@ overlap, so its note is never missing without a word. Only `calendar.upcoming` g
 
 | Read | Arguments of a page | Means |
 |---|---|---|
-| `pos.list_categories` | `group` | that one group; left out: all groups in the order of the till, 40 at most, and it goes on after a row |
+| `pos.list_categories` | `group` | that one group; left out: all groups by name, 40 at most, and it goes on after a row |
 | `pos.list_products` | `category`, required | what is on sale in one group, 40 at most, and it goes on after a row |
 | `pos.product` | `product`, required | one product, with a note when it is not on sale, gone, or a change waits. A page only, no action |
 | `pos.check_changes` | none | what waits for the till or was refused; read for an owner only, and `false` for anybody else |

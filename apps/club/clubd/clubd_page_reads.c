@@ -57,6 +57,10 @@ const void *clubd_page_state(const root_memory *memory, const char *name, size_t
     return found == bytes ? state : NULL;
 }
 
+const void *clubd_page_counted(const root_memory *memory, uint32_t homes, const char *name, size_t bytes) {
+    return (homes & clubd_page_home(name)) == 0 ? NULL : clubd_page_state(memory, name, bytes);
+}
+
 uint64_t clubd_page_store(const root_memory *memory, uint32_t homes) {
     uint64_t events = 0;
     for (uint16_t system = 0; system < CLUB_SYSTEMS; system++) {
