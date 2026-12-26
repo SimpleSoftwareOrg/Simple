@@ -55,7 +55,7 @@ static void sheets_seed(ctest_t *test) {
 static void sheets_check_list(ctest_t *test, core_str_t after, uint32_t before, uint32_t rows) {
     const posting_view_sheet_ask ask = sheets_ask(after);
     posting_sheets_page page = sheets_page();
-    CHECK(test, posting_view_collect_waiting(&ask, &page));
+    CHECK(test, posting_view_collect_list(&ask, &page));
     CHECK_EQ_U64(test, page.before, before);
     CHECK_EQ_U64(test, page.gone, after.len > 0u && before == 0u);
     CHECK_EQ_U64(test, sheets_count(test, &page, &posting_sheets_waiting_table, SHEETS_POSTS - before - rows), rows);
@@ -76,16 +76,16 @@ static void list_refuses_what_it_cannot_do(ctest_t *test) {
     sheets_seed(test);
     ask = sheets_ask((core_str_t){NULL, 0u});
     ask.rows = 0u;
-    CHECK(test, !posting_view_collect_waiting(&ask, &page));
+    CHECK(test, !posting_view_collect_list(&ask, &page));
     CHECK(test, page.bytes == 0u && page.before == 0u && !page.gone && !page.whole);
     ask.rows = ROWS_PAGE_ROWS + 1u;
-    CHECK(test, !posting_view_collect_waiting(&ask, &page));
+    CHECK(test, !posting_view_collect_list(&ask, &page));
     ask.rows = SHEETS_ROWS;
     page.capacity = 60u;
-    CHECK(test, !posting_view_collect_waiting(&ask, &page));
+    CHECK(test, !posting_view_collect_list(&ask, &page));
     CHECK_EQ_U64(test, page.bytes, 0u);
     page.place = NULL;
-    CHECK(test, !posting_view_collect_waiting(&ask, &page));
+    CHECK(test, !posting_view_collect_list(&ask, &page));
     CHECK(test, !posting_view_collect_post(&ask, &page));
 }
 

@@ -13,7 +13,9 @@ enum {
     POSTING_SHEETS_SHAPE_PICTURE = 3,
     POSTING_SHEETS_SHAPE_PLACE = 4,
     POSTING_SHEETS_SHAPE_NOTE = 5,
-    POSTING_SHEETS_SHAPE_UNREAD = 6
+    POSTING_SHEETS_SHAPE_UNREAD = 6,
+    POSTING_SHEETS_SHAPE_PLANNED = 7,
+    POSTING_SHEETS_SHAPE_NOT_SENT = 8
 };
 
 typedef struct posting_sheets_page {
@@ -27,12 +29,18 @@ typedef struct posting_sheets_page {
 } posting_sheets_page;
 
 extern const rows_table posting_sheets_waiting_table;
+extern const rows_table posting_sheets_planned_table;
+extern const rows_table posting_sheets_not_sent_table;
 extern const rows_table posting_sheets_post_table;
 
 void posting_sheets_fill_waiting(rows *builder, const posting_page_wait_source *source);
+void posting_sheets_fill_planned(rows *builder, const posting_page_wait_source *source);
+void posting_sheets_fill_not_sent(rows *builder, const posting_page_wait_source *source);
 void posting_sheets_fill_post(rows *builder, const posting_page_show_source *source);
 void posting_sheets_begin_page(posting_sheets_page *page);
 void posting_sheets_collect_waiting(const posting_page_wait_source *source, const void *user);
+void posting_sheets_collect_planned(const posting_page_wait_source *source, const void *user);
+void posting_sheets_collect_not_sent(const posting_page_wait_source *source, const void *user);
 void posting_sheets_collect_post(const posting_page_show_source *source, const void *user);
 
 #endif

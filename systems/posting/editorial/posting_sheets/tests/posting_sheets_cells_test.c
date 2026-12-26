@@ -38,6 +38,14 @@ static void cells_fill_waiting(rows *builder, const void *subject) {
     posting_sheets_put_waiting(builder, subject);
 }
 
+static void cells_fill_planned(rows *builder, const void *subject) {
+    posting_sheets_put_planned(builder, subject);
+}
+
+static void cells_fill_not_sent(rows *builder, const void *subject) {
+    posting_sheets_put_not_sent(builder, subject);
+}
+
 static void cells_fill_claude(rows *builder, const void *subject) {
     posting_columns_put_waiting(builder, subject);
 }
@@ -98,6 +106,89 @@ static void planted_words_stay_away(ctest_t *test) {
     CHECK(test, !posting_sheets_kit_holds(cells_pair.sheet, cells_pair.sheet_bytes, "PLANTED"));
 }
 
+static bool cells_hide(const char *words) {
+    cells_shown = cells_post(0u);
+    cells_waiting = (posting_columns_waiting){.item = cells_shown.item, .beginning = core_str_from_cstr("First line")};
+    cells_waiting.item.needs = core_str_from_cstr(words);
+    posting_sheets_kit_write(&cells_pair, &cells_waiting, cells_fill_not_sent, cells_fill_claude);
+    return !posting_sheets_kit_holds(cells_pair.sheet, cells_pair.sheet_bytes, words) &&
+           posting_sheets_kit_holds(cells_pair.sheet, cells_pair.sheet_bytes, "Refused by the channel. Ask Claude what the channel answered.");
+}
+
+static void long_numbers_and_mail_addresses_are_not_shown(ctest_t *test) {
+    CHECK(test, cells_hide("chat -1001234567890 not found"));
+    CHECK(test, cells_hide("123456789"));
+    CHECK(test, cells_hide("the object 1234567_123456789"));
+    CHECK(test, cells_hide("ask key@club.example.test"));
+    cells_waiting.item.state = POSTING_COLUMNS_STATE_NEEDS_YES;
+    cells_waiting.item.needs = core_str_from_cstr("123456789");
+    posting_sheets_kit_write(&cells_pair, &cells_waiting, cells_fill_waiting, cells_fill_claude);
+    CHECK(test, posting_sheets_kit_holds(cells_pair.sheet, cells_pair.sheet_bytes, "Ask Claude for these words."));
+    CHECK(test, !cells_hide("on 24.12.2026, chat ending 7890, 12345678 bytes"));
+}
+
+static void only_our_own_numbers_are_let_through(ctest_t *test) {
+    CHECK(test, !cells_hide("the post 0a1234567890123bcdef0123456789ab, by @club"));
+    CHECK(test, !cells_hide("0a1234567890123bcdef0123456789ab"));
+    CHECK(test, cells_hide("chat1001234567890") && cells_hide("id1001234567890 is gone") && cells_hide("1234567890b is its name"));
+    CHECK(test, cells_hide("0a1234567890123bcdef0123456789a") && cells_hide("0a1234567890123bcdef0123456789abc"));
+    CHECK(test, cells_hide("0g1234567890123bcdef0123456789ab") && cells_hide("0a1234567890123bcdef0123456789abz"));
+}
+
+static void a_phone_number_with_a_plus_is_not_shown(ctest_t *test) {
+    CHECK(test, cells_hide("call +000 12 345-67 89") && cells_hide("+00(0)1.234/5678") && cells_hide("(+000 12 345 67 8)"));
+    CHECK(test, !cells_hide("at 10:00+02:00 on 24.12.2026") && !cells_hide("+1 of 12 345 67") && !cells_hide("one + 12") && !cells_hide("ends in +"));
+}
+
+static void cells_fill_note(rows *builder, const void *subject) {
+    posting_sheets_put_note(builder, subject);
+}
+
+static void every_told_cell_hides_a_long_number(ctest_t *test) {
+    static const char planted[] = "chat -1001234567890 not found";
+    const core_str_t told = core_str_from_cstr(planted);
+    const posting_columns_note note = {.note_id = core_str_from_cstr("1"), .text = told};
+    cells_shown = cells_post(0u);
+    cells_shown.item.needs = told;
+    cells_shown.item.step = told;
+    cells_shown.state_says = told;
+    posting_sheets_kit_write(&cells_pair, &cells_shown, cells_fill_post, cells_fill_show);
+    CHECK(test, !posting_sheets_kit_holds(cells_pair.sheet, cells_pair.sheet_bytes, "1001234567890"));
+    cells_waiting = (posting_columns_waiting){.item = cells_shown.item, .beginning = core_str_from_cstr("First line")};
+    posting_sheets_kit_write(&cells_pair, &cells_waiting, cells_fill_waiting, cells_fill_claude);
+    CHECK(test, posting_sheets_kit_holds(cells_pair.claude, cells_pair.claude_bytes, planted));
+    CHECK(test, !posting_sheets_kit_holds(cells_pair.sheet, cells_pair.sheet_bytes, "1001234567890"));
+    posting_sheets_kit_write(&cells_pair, &cells_waiting, cells_fill_not_sent, cells_fill_claude);
+    CHECK(test, !posting_sheets_kit_holds(cells_pair.sheet, cells_pair.sheet_bytes, "1001234567890"));
+    posting_sheets_kit_write(&cells_pair, &note, cells_fill_note, cells_fill_note);
+    CHECK(test, posting_sheets_kit_holds(cells_pair.sheet, cells_pair.sheet_bytes, "Ask Claude for these words."));
+    CHECK(test, !posting_sheets_kit_holds(cells_pair.sheet, cells_pair.sheet_bytes, "1001234567890"));
+}
+
+static void cells_check_twin(ctest_t *test, rows_fill_fn fill, const posting_sheets_kit_twin *twin) {
+    cells_waiting = (posting_columns_waiting){.item = cells_item(), .beginning = core_str_from_cstr("First line")};
+    cells_waiting.item.state = POSTING_COLUMNS_STATE_NOT_SENT;
+    posting_sheets_kit_write(&cells_pair, &cells_waiting, fill, cells_fill_claude);
+    CHECK_EQ_U64(test, posting_sheets_kit_same(test, &cells_pair, twin), 1u);
+    cells_waiting.item.has_night = 0u;
+    cells_waiting.item.has_post_id = 0u;
+    cells_waiting.item.leaves = 0;
+    cells_waiting.item.test = 0u;
+    posting_sheets_kit_write(&cells_pair, &cells_waiting, fill, cells_fill_claude);
+    CHECK_EQ_U64(test, posting_sheets_kit_same(test, &cells_pair, twin), 1u);
+    cells_waiting.item.has_item_id = 0u;
+    posting_sheets_kit_write(&cells_pair, &cells_waiting, fill, cells_fill_claude);
+    CHECK_EQ_U64(test, cells_pair.sheet_bytes, 0u);
+}
+
+static void planned_cells_are_as_in_claude(ctest_t *test) {
+    cells_check_twin(test, cells_fill_planned, &posting_sheets_kit_planned_twin);
+}
+
+static void not_sent_cells_are_as_in_claude(ctest_t *test) {
+    cells_check_twin(test, cells_fill_not_sent, &posting_sheets_kit_not_sent_twin);
+}
+
 static void no_number_no_row(ctest_t *test) {
     cells_shown = cells_post(0u);
     cells_waiting = (posting_columns_waiting){.item = cells_item(), .beginning = core_str_from_cstr("First line")};
@@ -130,5 +221,11 @@ CTEST_SUITE("posting_sheets_cells",
             {"unread_cells_stay_empty", unread_cells_stay_empty},
             {"too_long_text_is_not_cut", too_long_text_is_not_cut},
             {"planted_words_stay_away", planted_words_stay_away},
+            {"long_numbers_and_mail_addresses_are_not_shown", long_numbers_and_mail_addresses_are_not_shown},
+            {"only_our_own_numbers_are_let_through", only_our_own_numbers_are_let_through},
+            {"a_phone_number_with_a_plus_is_not_shown", a_phone_number_with_a_plus_is_not_shown},
+            {"every_told_cell_hides_a_long_number", every_told_cell_hides_a_long_number},
+            {"planned_cells_are_as_in_claude", planned_cells_are_as_in_claude},
+            {"not_sent_cells_are_as_in_claude", not_sent_cells_are_as_in_claude},
             {"no_number_no_row", no_number_no_row},
             {"every_bit_has_its_sentence", every_bit_has_its_sentence})

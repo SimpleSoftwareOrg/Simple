@@ -13,10 +13,11 @@ typedef struct posting_view_sheet_ask {
     posting_view_scratch *scratch;
     core_str_t item;
     uint32_t rows;
-    uint32_t reserved;
+    uint8_t list;
+    uint8_t reserved[3];
 } posting_view_sheet_ask;
 
-bool posting_view_collect_waiting(const posting_view_sheet_ask *ask, posting_sheets_page *page);
+bool posting_view_collect_list(const posting_view_sheet_ask *ask, posting_sheets_page *page);
 bool posting_view_collect_post(const posting_view_sheet_ask *ask, posting_sheets_page *page);
 
 #endif
