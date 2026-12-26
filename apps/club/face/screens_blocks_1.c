@@ -38,6 +38,26 @@ static const char *const screens_blocks_must_read_pages[] = {"knowhow"};
 
 static const char *const screens_blocks_article_pages[] = {"article"};
 
+static const screenblock_setting screens_blocks_posts_waiting_settings[] = {
+    {.key = "rows", .title = "How many", .counting_word = "posts", .first = "5",
+     .least = 3, .most = 10, .step = 1, .kind = SCREENBLOCK_NUMBER},
+};
+static const char *const screens_blocks_posts_waiting_pages[] = {"posts"};
+
+static const screenblock_setting screens_blocks_posts_planned_settings[] = {
+    {.key = "rows", .title = "How many", .counting_word = "posts", .first = "5",
+     .least = 3, .most = 10, .step = 1, .kind = SCREENBLOCK_NUMBER},
+};
+static const char *const screens_blocks_posts_planned_pages[] = {"posts"};
+
+static const char *const screens_blocks_post_pages[] = {"post"};
+
+static const screenblock_setting screens_blocks_posts_not_sent_settings[] = {
+    {.key = "rows", .title = "How many", .counting_word = "posts", .first = "5",
+     .least = 3, .most = 10, .step = 1, .kind = SCREENBLOCK_NUMBER},
+};
+static const char *const screens_blocks_posts_not_sent_pages[] = {"posts"};
+
 static const screenblock_row screens_blocks_rows[] = {
     {.name = "tonight", .title = "Tonight's event",
      .says = "Tonight's event, with your shift, tickets and line-up.",
@@ -111,6 +131,30 @@ static const screenblock_row screens_blocks_rows[] = {
      .need = {.kind = SCREENBLOCK_OWN, .rule = SCREENBLOCK_ALL},
      .weight = {.parts = 20, .kept = 2816, .drawn = 40}, .needs_place = "article",
      .pages = screens_blocks_article_pages, .page_count = 1, .settings = NULL, .setting_count = 0},
+    {.name = "posts_waiting", .title = "Waiting",
+     .says = "Posts that wait for somebody, the nearest event first.",
+     .number = 81, .since = 13, .reads = 1, .self_titled = false, .quiet = false,
+     .need = {.kind = SCREENBLOCK_OWNER, .rule = SCREENBLOCK_ALL},
+     .weight = {.parts = 20, .kept = 2240, .drawn = 40}, .needs_place = "",
+     .pages = screens_blocks_posts_waiting_pages, .page_count = 1, .settings = screens_blocks_posts_waiting_settings, .setting_count = 1},
+    {.name = "posts_planned", .title = "Planned",
+     .says = "Posts that go out by themselves, the next one first.",
+     .number = 82, .since = 14, .reads = 1, .self_titled = false, .quiet = false,
+     .need = {.kind = SCREENBLOCK_OWNER, .rule = SCREENBLOCK_ALL},
+     .weight = {.parts = 15, .kept = 1792, .drawn = 30}, .needs_place = "",
+     .pages = screens_blocks_posts_planned_pages, .page_count = 1, .settings = screens_blocks_posts_planned_settings, .setting_count = 1},
+    {.name = "post", .title = "One post",
+     .says = "One post as it goes out, with its text and its places.",
+     .number = 83, .since = 15, .reads = 1, .self_titled = true, .quiet = false,
+     .need = {.kind = SCREENBLOCK_OWNER, .rule = SCREENBLOCK_ALL},
+     .weight = {.parts = 35, .kept = 4224, .drawn = 60}, .needs_place = "post",
+     .pages = screens_blocks_post_pages, .page_count = 1, .settings = NULL, .setting_count = 0},
+    {.name = "posts_not_sent", .title = "Posts not sent",
+     .says = "Posts that were not sent although their event is still ahead.",
+     .number = 84, .since = 16, .reads = 1, .self_titled = false, .quiet = true,
+     .need = {.kind = SCREENBLOCK_OWNER, .rule = SCREENBLOCK_ALL},
+     .weight = {.parts = 20, .kept = 2048, .drawn = 40}, .needs_place = "",
+     .pages = screens_blocks_posts_not_sent_pages, .page_count = 1, .settings = screens_blocks_posts_not_sent_settings, .setting_count = 1},
 };
 
 static const screenblock_page screens_blocks_pages[] = {
@@ -141,6 +185,12 @@ static const screenblock_page screens_blocks_pages[] = {
     {.name = "article", .title = "Know-how", .since = 12, .most = 12,
      .need = {.kind = SCREENBLOCK_OWN, .rule = SCREENBLOCK_ALL},
      .sheet = "order article"},
+    {.name = "posts", .title = "Posts", .since = 16, .most = 12,
+     .need = {.kind = SCREENBLOCK_OWNER, .rule = SCREENBLOCK_ALL},
+     .sheet = "order posts_not_sent posts_waiting posts_planned"},
+    {.name = "post", .title = "Post", .since = 16, .most = 12,
+     .need = {.kind = SCREENBLOCK_OWNER, .rule = SCREENBLOCK_ALL},
+     .sheet = "order post"},
     {.name = "menu", .title = "More", .since = 5, .most = 40,
      .need = {.kind = SCREENBLOCK_BASIC, .rule = SCREENBLOCK_ALL},
      .sheet = "order links"},
@@ -148,8 +198,8 @@ static const screenblock_page screens_blocks_pages[] = {
 
 const screenblock_table screens_blocks = {
     .rows = screens_blocks_rows,
-    .row_count = 12,
+    .row_count = 16,
     .pages = screens_blocks_pages,
-    .page_count = 10,
+    .page_count = 12,
     .most = {.parts = 480, .kept = 24576, .drawn = 380},
 };

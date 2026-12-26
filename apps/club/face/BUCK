@@ -148,8 +148,8 @@ c_test(
 
 c_library(
     name = "blocks",
-    srcs = ["face_blocks_1.c", "face_joins.c"],
-    headers = ["face_blocks.h", "face_joins.h"],
+    srcs = ["face_blocks_1.c", "face_blocks_2.c", "face_blocks_at.c", "face_joins.c"],
+    headers = ["face_blocks.h", "face_blocks_at.h", "face_joins.h"],
     deps = [":looks", "//apps/club/face/mine:mine", "//apps/club/face/night:night"],
     exported_deps = ["//lib/view/screenblock:drawn"],
     visibility = ["PUBLIC"],
@@ -165,6 +165,7 @@ c_library(
         "//systems/house/knowhow/knowhow_keep:knowhow_keep",
         "//systems/money/pos/view_categories:view_categories",
         "//systems/money/pos/view_products:view_products",
+        "//systems/posting/editorial/posting_view:posting_view",
         "//systems/trade/recipes/recipes_ask:recipes_ask",
         "//systems/venue/calendar/calendar_view:calendar_view",
         "//systems/venue/staff/view_shifts:view_shifts",
@@ -189,8 +190,8 @@ c_library(
 
 c_library(
     name = "bar_words",
-    srcs = ["face_bar_words.c", "face_knowhow_words.c"],
-    headers = ["face_bar_words.h", "face_knowhow_words.h"],
+    srcs = ["face_bar_words.c", "face_knowhow_words.c", "face_posts_words.c"],
+    headers = ["face_bar_words.h", "face_knowhow_words.h", "face_posts_words.h"],
     exported_deps = ["//lib/view/pageblocks:pageblocks"],
     visibility = ["PUBLIC"],
 )
@@ -282,10 +283,17 @@ c_test(name = "face_collect_bar_test", srcs = ["tests/face_collect_bar_test.c"],
 c_test(
     name = "face_collect_posts_test",
     srcs = ["tests/face_collect_posts_test.c"],
-    deps = [
-        ":collect_day",
-        ":looks",
+    deps = [":collect_day", ":looks", ":posts_stage"],
+)
+
+c_library(
+    name = "posts_stage",
+    srcs = ["tests/face_posts_stage.c"],
+    headers = ["tests/face_posts_stage.h"],
+    exported_deps = [
         "//systems/posting/editorial/posting_ask:posting_ask",
         "//systems/posting/editorial/posting_view:waiting_kit",
     ],
 )
+
+c_test(name = "face_posts_blocks_test", srcs = ["tests/face_posts_blocks_test.c"], deps = [":blocks", ":day_kit", ":posts_stage"])

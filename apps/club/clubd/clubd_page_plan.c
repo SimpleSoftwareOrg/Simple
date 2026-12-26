@@ -6,9 +6,10 @@
 #include "apps/club/clubd/clubd_page_reads.h"
 #include "apps/club/face/addresses.h"
 #include "apps/club/face/face_bar_words.h"
-#include "apps/club/face/face_blocks.h"
+#include "apps/club/face/face_blocks_at.h"
 #include "apps/club/face/face_day_words.h"
 #include "apps/club/face/face_knowhow_words.h"
+#include "apps/club/face/face_posts_words.h"
 #include "apps/club/face/face_states.h"
 #include "apps/club/face/pages.h"
 #include "apps/club/face/screens_blocks.h"
@@ -44,7 +45,7 @@ const pageblocks_rules clubd_plan_rules = {.addresses = club_addresses, .documen
                                            .classes = club_class_needs, .class_words = club_class_words,
                                            .base_offset_s = VENUE_CALENDAR_UTC_OFFSET_S, .address_count = CLUB_ADDRESSES};
 
-static plan_bound plan_blocks[FACE_BLOCKS_1];
+static plan_bound plan_blocks[FACE_BLOCKS_ALL];
 static plan_room plan_now;
 
 static bool plan_named(const char *name, const char *wanted) {
@@ -54,7 +55,7 @@ static bool plan_named(const char *name, const char *wanted) {
 static const pageblocks_words *plan_know_words_of(const char *block) {
     if (plan_named(block, "articles")) return face_words_articles;
     if (plan_named(block, "must_read")) return face_words_must_read;
-    return plan_named(block, "article") ? face_words_article : NULL;
+    return plan_named(block, "article") ? face_words_article : face_posts_words_of(block, false);
 }
 
 static const pageblocks_words *plan_words_of(const char *block) {
@@ -76,7 +77,7 @@ static const screenblock_row *plan_row_of(const char *block) {
 }
 
 static bool plan_bind_one(uint32_t index, core_arena_t *arena) {
-    const screenblock_drawn *drawn = &face_blocks_1[index];
+    const screenblock_drawn *drawn = face_block_at(index);
     const screenblock_row *row = plan_row_of(drawn->name);
     if (row == NULL) return false;
     plan_blocks[index].part = (pageblocks_part){.drawn = drawn, .words = plan_words_of(drawn->name), .settings = row->settings,
@@ -86,7 +87,7 @@ static bool plan_bind_one(uint32_t index, core_arena_t *arena) {
 
 bool clubd_plan_bind(unsigned char *bytes, size_t capacity) {
     bool whole = true;
-    for (uint32_t index = 0; index < FACE_BLOCKS_1; index++) {
+    for (uint32_t index = 0; index < FACE_BLOCKS_ALL; index++) {
         core_arena_t arena;
         whole = core_arena_init(&arena, bytes, capacity) && plan_bind_one(index, &arena) && whole;
     }
@@ -94,8 +95,8 @@ bool clubd_plan_bind(unsigned char *bytes, size_t capacity) {
 }
 
 static const pageblocks_bound *plan_bound_of(const char *block) {
-    for (uint32_t index = 0; index < FACE_BLOCKS_1; index++) {
-        if (plan_named(face_blocks_1[index].name, block)) return &plan_blocks[index].bound;
+    for (uint32_t index = 0; index < FACE_BLOCKS_ALL; index++) {
+        if (plan_named(face_block_at(index)->name, block)) return &plan_blocks[index].bound;
     }
     return NULL;
 }
@@ -156,8 +157,8 @@ static uint32_t plan_homes_read(const face_look *look) {
 
 static uint32_t plan_homes_of(const char *block) {
     uint32_t homes = 0;
-    for (uint32_t index = 0; index < FACE_BLOCKS_1; index++) {
-        const screenblock_drawn *drawn = &face_blocks_1[index];
+    for (uint32_t index = 0; index < FACE_BLOCKS_ALL; index++) {
+        const screenblock_drawn *drawn = face_block_at(index);
         if (!plan_named(drawn->name, block)) continue;
         for (uint32_t place = 0; place < drawn->source_count; place++) homes |= plan_homes_read(drawn->sources[place].look);
     }
@@ -290,8 +291,12 @@ static core_str_t plan_key(uint32_t place, uint16_t number) {
 static void plan_put_block(pageblocks_plan *plan, const screenmerge_block *laid, bool works_tonight) {
     uint32_t place = plan->block_count;
     pageblocks_block *block = &plan->blocks[place];
-    *block = (pageblocks_block){.bound = plan_bound_of(laid->row->name), .key = plan_key(place, laid->row->number),
-                                .title = core_str_from_cstr(laid->row->title), .self_titled = laid->row->self_titled, .quiet = laid->row->quiet};
+    memset(block, 0, sizeof *block);
+    block->bound = plan_bound_of(laid->row->name);
+    block->key = plan_key(place, laid->row->number);
+    block->title = core_str_from_cstr(laid->row->title);
+    block->self_titled = laid->row->self_titled;
+    if (laid->row->quiet) block->quiet = plan_named(laid->row->name, "posts_not_sent") ? BLOCKPAGE_QUIET_UNNAMED : BLOCKPAGE_QUIET_NAMED;
     for (uint32_t index = 0; index < laid->value_count && index < PAGEBLOCKS_SETTINGS; index++) {
         block->values[index] = (pageblocks_value){.name = core_str_from_cstr(laid->values[index].setting->key), .value = laid->values[index].text};
         block->value_count++;

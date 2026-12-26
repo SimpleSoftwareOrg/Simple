@@ -5,11 +5,12 @@
 #include "systems/house/knowhow/knowhow_keep/knowhow_keep.h"
 #include "systems/money/pos/view_categories/view_categories.h"
 #include "systems/money/pos/view_products/view_products.h"
+#include "systems/posting/editorial/posting_view/posting_view_sheets.h"
 #include "systems/trade/recipes/recipes_ask/recipes_ask.h"
 #include "systems/venue/calendar/calendar_view/calendar_view.h"
 #include "systems/venue/staff/view_shifts/view_shifts.h"
 
-enum { PAGES_READS = 13, PAGES_PARAMETERS = 5, PAGES_LINKS = 4, PAGES_THING_BYTES = 24 };
+enum { PAGES_READS = 17, PAGES_PARAMETERS = 5, PAGES_LINKS = 4, PAGES_THING_BYTES = 24, PAGES_POST_BYTES = 32 };
 
 const club_area club_areas[CLUB_AREAS] = {
     {.page = "tonight", .icon = "home"},
@@ -35,6 +36,8 @@ static const screendoc_argument pages_product_asks[] = {{.name = "product", .lea
 
 static const screendoc_argument pages_knowhow_asks[] = {{.name = "to_read", .least = 0, .most = 1, .kind = SCREENDOC_ARGUMENT_NUMBER}};
 static const screendoc_argument pages_article_asks[] = {{.name = "article", .least = 1, .most = PAGES_THING_BYTES, .kind = SCREENDOC_ARGUMENT_PICK}};
+static const screendoc_argument pages_posts_asks[] = {{.name = "limit", .least = 1, .most = ROWS_PAGE_ROWS, .kind = SCREENDOC_ARGUMENT_NUMBER}};
+static const screendoc_argument pages_post_asks[] = {{.name = "post", .least = 1, .most = PAGES_POST_BYTES, .kind = SCREENDOC_ARGUMENT_PICK}};
 
 static const screendoc_read pages_reads[PAGES_READS] = {
     {.name = "calendar.upcoming", .table = &calendar_view_upcoming_table, .says = "title", .arguments = pages_upcoming_asks, .argument_count = 2},
@@ -48,6 +51,10 @@ static const screendoc_read pages_reads[PAGES_READS] = {
     {.name = "recipes.get", .table = &recipes_ask_page_table, .says = "name", .arguments = pages_product_asks, .argument_count = 1},
     {.name = "knowhow.list", .table = &knowhow_keep_page_table, .says = "title", .arguments = pages_knowhow_asks, .argument_count = 1},
     {.name = "knowhow.get", .table = &knowhow_keep_page_table, .says = "title", .arguments = pages_article_asks, .argument_count = 1},
+    {.name = "posting.not_sent_posts", .table = &posting_sheets_not_sent_table, .says = "title", .arguments = pages_posts_asks, .argument_count = 1},
+    {.name = "posting.waiting_posts", .table = &posting_sheets_waiting_table, .says = "title", .arguments = pages_posts_asks, .argument_count = 1},
+    {.name = "posting.planned_posts", .table = &posting_sheets_planned_table, .says = "title", .arguments = pages_posts_asks, .argument_count = 1},
+    {.name = "posting.one_post", .table = &posting_sheets_post_table, .says = "title", .arguments = pages_post_asks, .argument_count = 1},
     {.name = "club.night", .table = &night_table, .says = "day_words"},
     {.name = "club.shifts", .table = &mine_table, .says = "position"},
 };

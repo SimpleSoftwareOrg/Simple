@@ -2,7 +2,7 @@
 
 #include "systems/posting/editorial/posting_sheets/src/posting_sheets_internal.h"
 
-enum { TOLD_NUMBER_LEAST = 9, TOLD_OWN_NUMBER = 32 };
+enum { TOLD_NUMBER_LEAST = 9, TOLD_OWN_NUMBER = 32, TOLD_SENTENCE_BYTES = 400 };
 
 static bool is_digit(char sign) {
     return sign >= '0' && sign <= '9';
@@ -64,4 +64,32 @@ core_str_t posting_sheets_told(core_str_t text, uint8_t state) {
     if (text.ptr == NULL || !holds_what_no_page_shows(text)) return text;
     if (state == POSTING_COLUMNS_STATE_NOT_SENT) return core_str_from_cstr("Refused by the channel. Ask Claude what the channel answered.");
     return core_str_from_cstr("A long number or a mail address stands here, which this page does not show. Ask Claude for these words.");
+}
+
+core_str_t posting_sheets_says(core_str_t text, uint8_t state) {
+    if (text.ptr == NULL || memchr(text.ptr, ' ', text.len) == NULL) return (core_str_t){0};
+    return posting_sheets_told(text, state);
+}
+
+static bool needs_nobody(const posting_columns_item *item) {
+    if (item->state == POSTING_COLUMNS_STATE_PLANNED) return item->leaves_words.len > 0u;
+    return item->state == POSTING_COLUMNS_STATE_POSTED || item->state == POSTING_COLUMNS_STATE_SENDING ||
+           item->state == POSTING_COLUMNS_STATE_TAKEN_BACK;
+}
+
+core_str_t posting_sheets_or_ask(core_str_t told, const posting_columns_item *item) {
+    if (told.len > 0u || item->needs.len > 0u || item->step.len > 0u || needs_nobody(item)) return told;
+    return core_str_from_cstr("Ask Claude what to do with this post.");
+}
+
+void posting_sheets_put_sentence(rows *builder, uint8_t key, core_str_t text) {
+    char room[TOLD_SENTENCE_BYTES];
+    if (text.ptr == NULL || text.len == 0u) return;
+    if (text.ptr[0] < 'a' || text.ptr[0] > 'z' || text.len > sizeof room) {
+        rows_text(builder, key, text);
+        return;
+    }
+    memcpy(room, text.ptr, text.len);
+    room[0] = (char)(text.ptr[0] - 'a' + 'A');
+    rows_text(builder, key, (core_str_t){room, text.len});
 }

@@ -435,6 +435,19 @@ def laid_out(parts):
     return lines
 
 
+def held_lines(start, held):
+    """An array on one line, or its entries on lines of their own when one line is too short."""
+    line = start + ", ".join(held) + "};"
+    if len(line.encode()) <= LINE_BYTES:
+        return [line]
+    lines = ["   "]
+    for entry in held:
+        if len(lines[-1].encode()) + len(entry.encode()) + 2 > LINE_BYTES:
+            lines.append("   ")
+        lines[-1] += f" {entry},"
+    return [start] + lines + ["};"]
+
+
 def source_lines(block, name):
     before, rows = [], []
     for source in block["sources"]:
@@ -443,9 +456,8 @@ def source_lines(block, name):
             if not source.get(key):
                 continue
             label = f"{name}_{source['name']}_{key}"
-            held = ", ".join("{" + ", ".join(literal(word) for word in entry) + "}" if key != "also" else literal(entry)
-                             for entry in source[key])
-            before.append(f"static const {kind} {label}[] = {{{held}}};")
+            held = ["{" + ", ".join(literal(word) for word in entry) + "}" if key != "also" else literal(entry) for entry in source[key]]
+            before += held_lines(f"static const {kind} {label}[] = {{", held)
             parts += [f".{key} = {label}", f".{key}_count = {len(source[key])}"]
         if source.get("only"):
             parts.append(".only = true")

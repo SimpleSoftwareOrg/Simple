@@ -8,7 +8,9 @@ enum { CELLS_BITS = 13, CELLS_LONG = POSTING_COLUMNS_TEXT_MAX_BYTES + 1 };
 static posting_sheets_kit_pair cells_pair;
 static char cells_long[CELLS_LONG];
 static posting_columns_show cells_shown;
+static bool cells_dated;
 static posting_columns_waiting cells_waiting;
+static const posting_sheets_source cells_source;
 
 static posting_columns_item cells_item(void) {
     posting_columns_item item = {.title = core_str_from_cstr("Quiz night"), .channel = core_str_from_cstr("Telegram"),
@@ -36,14 +38,17 @@ static void cells_fill_show(rows *builder, const void *subject) {
 
 static void cells_fill_waiting(rows *builder, const void *subject) {
     posting_sheets_put_waiting(builder, subject);
+    posting_sheets_say_row(builder, POSTING_SHEETS_SHAPE_WAITING, subject, &cells_source);
 }
 
 static void cells_fill_planned(rows *builder, const void *subject) {
     posting_sheets_put_planned(builder, subject);
+    posting_sheets_say_row(builder, POSTING_SHEETS_SHAPE_PLANNED, subject, &cells_source);
 }
 
 static void cells_fill_not_sent(rows *builder, const void *subject) {
     posting_sheets_put_not_sent(builder, subject);
+    posting_sheets_say_row(builder, POSTING_SHEETS_SHAPE_NOT_SENT, subject, &cells_source);
 }
 
 static void cells_fill_claude(rows *builder, const void *subject) {
@@ -165,6 +170,199 @@ static void every_told_cell_hides_a_long_number(ctest_t *test) {
     CHECK(test, !posting_sheets_kit_holds(cells_pair.sheet, cells_pair.sheet_bytes, "1001234567890"));
 }
 
+static bool cells_says(const char *said, const char *shown) {
+    cells_shown = cells_post(0u);
+    cells_shown.state_says = core_str_from_cstr(said);
+    posting_sheets_kit_write(&cells_pair, &cells_shown, cells_fill_post, cells_fill_show);
+    return posting_sheets_kit_holds(cells_pair.sheet, cells_pair.sheet_bytes, shown);
+}
+
+static void one_word_of_the_program_is_not_said(ctest_t *test) {
+    CHECK(test, cells_says("It waits.", "It waits.") && !cells_says("invented", "invented") && cells_says("invented, too", "Invented, too"));
+}
+
+static void a_refusal_in_a_note_names_the_channel(ctest_t *test) {
+    const posting_columns_note note = {.note_id = core_str_from_cstr("not_sent"), .text = core_str_from_cstr("chat -1001234567890 not found")};
+    posting_sheets_kit_write(&cells_pair, &note, cells_fill_note, cells_fill_note);
+    CHECK(test, posting_sheets_kit_holds(cells_pair.sheet, cells_pair.sheet_bytes, "Refused by the channel."));
+    CHECK(test, !posting_sheets_kit_holds(cells_pair.sheet, cells_pair.sheet_bytes, "1001234567890"));
+}
+
+static void cells_fill_facts(rows *builder, const void *subject) {
+    posting_sheets_put_post(builder, subject);
+    posting_sheets_put_facts(builder, subject);
+    posting_sheets_put_step(builder, &cells_shown.item, &cells_source);
+}
+
+static void cells_facts(ctest_t *test, uint32_t unread, uint32_t facts, uint32_t times) {
+    cells_shown.unread = (uint8_t)(unread & UINT8_MAX);
+    posting_sheets_kit_write(&cells_pair, &cells_shown, cells_fill_facts, cells_fill_show);
+    CHECK_EQ_U64(test, posting_sheets_kit_count(&cells_pair, &posting_sheets_post_table, POSTING_SHEETS_SHAPE_FACT), facts);
+    CHECK_EQ_U64(test, posting_sheets_kit_count(&cells_pair, &posting_sheets_post_table, POSTING_SHEETS_SHAPE_TIME), times);
+}
+
+static uint32_t cells_said(const char *const *words, uint32_t count) {
+    uint32_t said = 0u;
+    for (uint32_t index = 0u; index < count; index++) said += posting_sheets_kit_holds(cells_pair.sheet, cells_pair.sheet_bytes, words[index]) ? 1u : 0u;
+    return said;
+}
+
+static void cells_fill_every_fact(void) {
+    cells_shown = cells_post(0u);
+    cells_shown.item.leaves_words = core_str_from_cstr("by itself");
+    cells_shown.item.needs = core_str_from_cstr("a picture");
+    cells_shown.item.step = core_str_from_cstr("chat 1234567890");
+    cells_shown.item.test = 1u;
+    cells_shown.prices = core_str_from_cstr("10 to 20");
+    cells_shown.button = core_str_from_cstr("Tickets");
+    cells_shown.starts = 1800000000;
+    cells_shown.ends = 1800003600;
+}
+
+static void a_fact_has_its_label_and_none_stands_alone(ctest_t *test) {
+    static const char *const labels[] = {"Goes out", "What is missing", "Next step, through Claude", "Prices", "Button", "test channel", "Begins", "Ends",
+                                         "In detail"};
+    static const char *const never[] = {"1234567890", "Why it was not sent"};
+    static const char *const closed[] = {"by itself", "Goes out", "Tickets", "Button", "Begins", "Ends"};
+    cells_fill_every_fact();
+    cells_facts(test, 0u, 7u, 2u);
+    CHECK_EQ_U64(test, cells_said(labels, 9u), 9u);
+    CHECK_EQ_U64(test, cells_said(never, 2u), 0u);
+    cells_facts(test, POSTING_COLUMNS_UNREAD_LEAVES | POSTING_COLUMNS_UNREAD_BUTTON | POSTING_COLUMNS_UNREAD_STARTS, 5u, 0u);
+    CHECK_EQ_U64(test, cells_said(closed, 6u), 0u);
+}
+
+static void cells_fill_place(rows *builder, const void *subject) {
+    posting_sheets_put_post(builder, &cells_shown);
+    for (uint32_t index = 0u; index < 2u; index++) posting_sheets_put_place_fact(builder, subject, core_str_from_cstr("It is held."), index);
+}
+
+static uint64_t cells_places(const char *says, uint8_t there) {
+    const posting_columns_place place = {.has_item_id = there, .channel = core_str_from_cstr("Second place"), .says = core_str_from_cstr(says),
+                                         .state = POSTING_COLUMNS_STATE_NOT_SENT};
+    cells_shown = cells_post(0u);
+    posting_sheets_kit_write(&cells_pair, &place, cells_fill_place, cells_fill_place);
+    return posting_sheets_kit_count(&cells_pair, &posting_sheets_post_table, POSTING_SHEETS_SHAPE_FACT);
+}
+
+static void a_place_says_what_the_post_does_not(ctest_t *test) {
+    static const char *const said[] = {"Second place", "Too long for this place.", "place_00", "place_01"};
+    CHECK_EQ_U64(test, cells_places("It is held.", 1u) + cells_places("failed", 1u) + cells_places("Too long for this place.", 0u), 0u);
+    CHECK_EQ_U64(test, cells_places("Too long for this place.", 1u), 2u);
+    CHECK_EQ_U64(test, cells_said(said, 4u), 4u);
+    CHECK(test, cells_places("chat -1001234567890 not found", 1u) == 2u && cells_said(said, 1u) == 1u);
+    CHECK(test, !posting_sheets_kit_holds(cells_pair.sheet, cells_pair.sheet_bytes, "1001234567890"));
+}
+
+static bool cells_goes_out(uint8_t state, const char *words, const char *label) {
+    cells_shown = cells_post(0u);
+    cells_shown.item.state = state;
+    cells_shown.item.leaves = 1800000000;
+    cells_shown.item.leaves_words = core_str_from_cstr(words);
+    cells_shown.starts = 0;
+    cells_shown.ends = 0;
+    posting_sheets_kit_write(&cells_pair, &cells_shown, cells_fill_facts, cells_fill_facts);
+    return posting_sheets_kit_holds(cells_pair.sheet, cells_pair.sheet_bytes, label);
+}
+
+static void a_time_is_no_machine_word(ctest_t *test) {
+    static const uint8_t past[] = {POSTING_COLUMNS_STATE_NOT_SENT, POSTING_COLUMNS_STATE_TOO_LATE, POSTING_COLUMNS_STATE_HAS_BEGUN,
+                                   POSTING_COLUMNS_STATE_TAKEN_BACK, POSTING_COLUMNS_STATE_POSTED, POSTING_COLUMNS_STATE_GONE};
+    for (uint8_t state = POSTING_COLUMNS_STATE_NONE; state <= POSTING_COLUMNS_STATE_COUNT; state++) {
+        const char *label = memchr(past, state, sizeof past) != NULL ? "Was to go out" : "Goes out";
+        CHECK(test, cells_goes_out(state, "Friday at 10:00", label));
+        CHECK_EQ_U64(test, posting_sheets_kit_count(&cells_pair, &posting_sheets_post_table, POSTING_SHEETS_SHAPE_TIME), 0u);
+        CHECK(test, cells_goes_out(state, "due_utc 1800000000, when it is approved", label));
+        CHECK_EQ_U64(test, posting_sheets_kit_count(&cells_pair, &posting_sheets_post_table, POSTING_SHEETS_SHAPE_TIME), 1u);
+    }
+}
+
+static void cells_fill_date(rows *builder, const void *subject) {
+    const int64_t *start_utc = subject;
+    posting_sheets_put_post(builder, &cells_shown);
+    cells_dated = posting_sheets_put_date(builder, &cells_shown, *start_utc);
+}
+
+static uint64_t cells_dates(int64_t start_utc) {
+    posting_sheets_kit_write(&cells_pair, &start_utc, cells_fill_date, cells_fill_date);
+    return posting_sheets_kit_count(&cells_pair, &posting_sheets_post_table, POSTING_SHEETS_SHAPE_TIME);
+}
+
+static void a_post_without_event_has_its_date(ctest_t *test) {
+    cells_shown = cells_post(0u);
+    cells_shown.starts = 0;
+    CHECK(test, cells_dates(1800000000) == 1u && cells_dated && posting_sheets_kit_holds(cells_pair.sheet, cells_pair.sheet_bytes, "Date"));
+    CHECK(test, cells_dates(0) == 0u && !cells_dated);
+    cells_shown.unread = POSTING_COLUMNS_UNREAD_STARTS;
+    CHECK(test, cells_dates(1800000000) == 0u && !cells_dated);
+    cells_shown.unread = 0u;
+    cells_shown.starts = 1800000000;
+    CHECK(test, cells_dates(1800000000) == 0u && !cells_dated);
+}
+
+static void a_fact_without_words_is_left_out(ctest_t *test) {
+    static const char *const labels[] = {"Why it was not sent", "What is missing", "Next step, through Claude", "Prices", "test channel", "Ends"};
+    cells_fill_every_fact();
+    cells_shown.item.state = POSTING_COLUMNS_STATE_NOT_SENT;
+    cells_shown.item.step = (core_str_t){0};
+    cells_shown.item.test = 0u;
+    cells_shown.prices = core_str_from_cstr("none");
+    cells_shown.ends = 0;
+    cells_facts(test, 0u, 4u, 1u);
+    CHECK_EQ_U64(test, cells_said(labels, 6u), 1u);
+    CHECK_EQ_U64(test, cells_said(labels, 1u), 1u);
+    cells_shown.item.has_item_id = 0u;
+    posting_sheets_kit_write(&cells_pair, &cells_shown, cells_fill_facts, cells_fill_show);
+    CHECK_EQ_U64(test, cells_pair.sheet_bytes, 0u);
+}
+
+static bool cells_ask(rows_fill_fn fill, const void *subject) {
+    posting_sheets_kit_write(&cells_pair, subject, fill, fill);
+    return posting_sheets_kit_holds(cells_pair.sheet, cells_pair.sheet_bytes, "Ask Claude what to do with this post.");
+}
+
+static bool cells_asks_in(uint8_t state, const char *leaves, const char *needs, const char *step) {
+    cells_shown = cells_post(0u);
+    cells_shown.item.state = state;
+    cells_shown.item.leaves_words = core_str_from_cstr(leaves);
+    cells_shown.item.needs = core_str_from_cstr(needs);
+    cells_shown.item.step = core_str_from_cstr(step);
+    return cells_ask(cells_fill_facts, &cells_shown);
+}
+
+static void a_post_without_reason_and_step_sends_to_claude(ctest_t *test) {
+    static const uint8_t settled[] = {POSTING_COLUMNS_STATE_POSTED, POSTING_COLUMNS_STATE_SENDING, POSTING_COLUMNS_STATE_TAKEN_BACK};
+    for (uint8_t state = POSTING_COLUMNS_STATE_NONE; state <= POSTING_COLUMNS_STATE_COUNT; state++) {
+        CHECK_EQ_U64(test, cells_asks_in(state, "", "", ""), memchr(settled, state, sizeof settled) == NULL ? 1u : 0u);
+        CHECK(test, !cells_asks_in(state, "", "a picture", "") && !cells_asks_in(state, "", "", "approve it"));
+    }
+    CHECK(test, !cells_asks_in(POSTING_COLUMNS_STATE_PLANNED, "by itself", "", ""));
+    CHECK(test, cells_asks_in(POSTING_COLUMNS_STATE_NEEDS_YES, "by itself", "", ""));
+}
+
+static void a_row_without_reason_and_step_sends_to_claude(ctest_t *test) {
+    CHECK(test, cells_asks_in(POSTING_COLUMNS_STATE_NEEDS_YES, "", "", ""));
+    cells_waiting = (posting_columns_waiting){.item = cells_shown.item};
+    CHECK(test, cells_ask(cells_fill_waiting, &cells_waiting) && cells_ask(cells_fill_not_sent, &cells_waiting));
+    cells_waiting.item.step = core_str_from_cstr("approve it");
+    CHECK(test, !cells_ask(cells_fill_waiting, &cells_waiting) && !cells_ask(cells_fill_not_sent, &cells_waiting));
+}
+
+static void cells_fill_post_note(rows *builder, const void *subject) {
+    posting_sheets_put_post(builder, &cells_shown);
+    posting_sheets_put_note(builder, subject);
+}
+
+static void the_note_of_the_hash_stays_away(ctest_t *test) {
+    const posting_columns_note hash = {.note_id = core_str_from_cstr("content_hash"), .text = core_str_from_cstr("content_hash: none")};
+    const posting_columns_note other = {.note_id = core_str_from_cstr("content"), .text = core_str_from_cstr("content: old")};
+    cells_shown = cells_post(0u);
+    posting_sheets_kit_write(&cells_pair, &hash, cells_fill_post_note, cells_fill_post_note);
+    CHECK_EQ_U64(test, posting_sheets_kit_count(&cells_pair, &posting_sheets_post_table, POSTING_SHEETS_SHAPE_NOTE), 0u);
+    posting_sheets_kit_write(&cells_pair, &other, cells_fill_post_note, cells_fill_post_note);
+    CHECK_EQ_U64(test, posting_sheets_kit_count(&cells_pair, &posting_sheets_post_table, POSTING_SHEETS_SHAPE_NOTE), 1u);
+}
+
 static void cells_check_twin(ctest_t *test, rows_fill_fn fill, const posting_sheets_kit_twin *twin) {
     cells_waiting = (posting_columns_waiting){.item = cells_item(), .beginning = core_str_from_cstr("First line")};
     cells_waiting.item.state = POSTING_COLUMNS_STATE_NOT_SENT;
@@ -225,6 +423,16 @@ CTEST_SUITE("posting_sheets_cells",
             {"only_our_own_numbers_are_let_through", only_our_own_numbers_are_let_through},
             {"a_phone_number_with_a_plus_is_not_shown", a_phone_number_with_a_plus_is_not_shown},
             {"every_told_cell_hides_a_long_number", every_told_cell_hides_a_long_number},
+            {"a_fact_has_its_label_and_none_stands_alone", a_fact_has_its_label_and_none_stands_alone},
+            {"one_word_of_the_program_is_not_said", one_word_of_the_program_is_not_said},
+            {"a_refusal_in_a_note_names_the_channel", a_refusal_in_a_note_names_the_channel},
+            {"a_place_says_what_the_post_does_not", a_place_says_what_the_post_does_not},
+            {"a_time_is_no_machine_word", a_time_is_no_machine_word},
+            {"a_post_without_event_has_its_date", a_post_without_event_has_its_date},
+            {"a_fact_without_words_is_left_out", a_fact_without_words_is_left_out},
+            {"a_post_without_reason_and_step_sends_to_claude", a_post_without_reason_and_step_sends_to_claude},
+            {"a_row_without_reason_and_step_sends_to_claude", a_row_without_reason_and_step_sends_to_claude},
+            {"the_note_of_the_hash_stays_away", the_note_of_the_hash_stays_away},
             {"planned_cells_are_as_in_claude", planned_cells_are_as_in_claude},
             {"not_sent_cells_are_as_in_claude", not_sent_cells_are_as_in_claude},
             {"no_number_no_row", no_number_no_row},

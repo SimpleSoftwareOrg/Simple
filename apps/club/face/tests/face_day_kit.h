@@ -9,6 +9,7 @@ enum { DAY_KIT_STEPS = 200, DAY_KIT_BLOCKS = 4, DAY_KIT_WIDTHS = 4, DAY_KIT_WORD
 
 typedef struct face_day_kit {
     face_day_stage *stage;
+    const void *(*posts_state)(void *context, const char *name, size_t bytes);
     pageblocks_ask ask;
     pageblocks_asks asks;
     pageblocks_rules rules;

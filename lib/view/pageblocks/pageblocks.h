@@ -99,7 +99,7 @@ typedef struct pageblocks_block {
     bool folded;
     bool fresh;
     bool self_titled;
-    bool quiet;
+    uint8_t quiet;
 } pageblocks_block;
 
 typedef struct pageblocks_plan {

@@ -61,6 +61,31 @@ static void t_failed_words_name_compose_when_no_rule_sends_the_event(ctest_t *te
     CHECK(test, failed_step(EDITORIAL_POST_SCHEDULED_STATE, "withdraw", "call edit, approve it and schedule it again"));
 }
 
+static failed_words_way failed_goes(uint8_t state, const char *told) {
+    return failed_words_way_of(&failed_content, failed_post, state, core_str_from_cstr(told));
+}
+
+static void t_failed_words_name_the_ways_that_send_again(ctest_t *test) {
+    memset(&failed_content, 0, sizeof failed_content);
+    CHECK(test, failed_goes(EDITORIAL_POST_SCHEDULED_STATE,
+                            failed_words_next(&failed_content, failed_post, EDITORIAL_POST_SCHEDULED_STATE).todo) == FAILED_WORDS_SEND_AGAIN);
+    CHECK(test, failed_goes(EDITORIAL_POST_SCHEDULED_STATE,
+                            failed_words_next_shown(&failed_content, failed_post, EDITORIAL_POST_SCHEDULED_STATE).todo) == FAILED_WORDS_SEND_AGAIN);
+    CHECK(test, failed_goes(EDITORIAL_POST_SCHEDULED_STATE, "in other words") == FAILED_WORDS_OTHER_WAY);
+    CHECK(test, failed_goes(EDITORIAL_POST_APPROVED_STATE, "schedule it again") == FAILED_WORDS_OTHER_WAY);
+}
+
+static void t_failed_words_know_that_the_old_message_is_online(ctest_t *test) {
+    memset(&failed_content, 0, sizeof failed_content);
+    failed_content.posts[0] = (posting_content_post){.used = 1, .channel = 1, .state = EDITORIAL_POST_SCHEDULED_STATE, .is_live = 1};
+    memcpy(failed_content.posts[0].post_id, failed_post, sizeof failed_post);
+    CHECK(test, failed_goes(EDITORIAL_POST_SCHEDULED_STATE, "whatever the alert says") == FAILED_WORDS_SEND_AGAIN_ONLINE);
+    CHECK(test, failed_goes(EDITORIAL_POST_DRAFT, "whatever the alert says") == FAILED_WORDS_OTHER_WAY);
+    failed_content.posts[0].is_live = 0;
+    CHECK(test, failed_goes(EDITORIAL_POST_SCHEDULED_STATE, failed_words_next(&failed_content, failed_post, EDITORIAL_POST_SCHEDULED_STATE).todo) ==
+                    FAILED_WORDS_OTHER_WAY);
+}
+
 static void failed_send_is_lost(uint8_t state) {
     posting_content_pub *pub = &failed_content.pubs[0];
     memset(pub, 0, sizeof *pub);
@@ -137,6 +162,8 @@ static void t_failed_words_put_show_lines(ctest_t *test) {
 
 CTEST_SUITE("failed_words",
             {"put_show_lines", t_failed_words_put_show_lines},
+            {"name_the_ways_that_send_again", t_failed_words_name_the_ways_that_send_again},
+            {"know_that_the_old_message_is_online", t_failed_words_know_that_the_old_message_is_online},
             {"settle_a_lost_answer_first", t_failed_words_settle_a_lost_answer_first},
             {"shown_omits_look_with_show", t_failed_words_shown_omits_look_with_show},
             {"shown_for_online_post", t_failed_words_shown_for_online_post},
