@@ -87,6 +87,7 @@ checked = [
     "tools/hwmeter",
     "tools/hwwarn",
     "tools/lake",
+    "tools/landfit",
     "tools/landtrial",
     "tools/landwatch",
     "tools/layoutpage",
