@@ -11,6 +11,7 @@ import os
 import pathlib
 import re
 import sqlite3
+import stat
 import sys
 import time
 import traceback
@@ -57,13 +58,19 @@ def name(text):
 
 
 def read_arguments(arguments):
+    """Takes what stands behind the first -- by itself: argparse treats it differently from one Python to the next."""
+    end = arguments.index("--") if "--" in arguments else len(arguments)
     parser = Parser(prog="search.py", allow_abbrev=False)
-    parser.add_argument("words", nargs="+", metavar="WORDS")
+    parser.add_argument("words", nargs="*", metavar="WORDS")
     parser.add_argument("--project", type=name)
     parser.add_argument("--since", type=day, metavar="DAY", help="2026-01-02, UTC; this day counts")
     parser.add_argument("--until", type=day, metavar="DAY", help="this day counts too")
     parser.add_argument("--from", dest="origin", choices=("user", "assistant", "document"))
-    return parser.parse_intermixed_args(arguments)
+    options = parser.parse_intermixed_args(arguments[:end])
+    options.words += arguments[end + 1:]
+    if not options.words:
+        parser.error("WORDS are missing")
+    return options
 
 
 def words_of(texts):
@@ -167,8 +174,10 @@ def answer(database, options, now_ms):
 def index_path():
     try:
         path = pathlib.Path(os.environ["TEXT_INDEX"]).expanduser().absolute() / "text.db"
-        if path.is_file():
+        if stat.S_ISREG(path.stat().st_mode):  # is_file() hides from Python 3.14 on why it could not look
             return path
+    except (FileNotFoundError, NotADirectoryError):
+        pass
     except OSError as error:
         raise Stop(NO_INDEX, "the folder of the index cannot be read: %s" % error.strerror) from None
     except (KeyError, RuntimeError):

@@ -1,37 +1,93 @@
 #!/usr/bin/env bash
-# .github/ci/tool-tests.sh BASE: runs tools/tests, the tests of evlock, evborders, evlimits, debtcheck, tagtypedefs and wave5-check, when
-# something they read differs from BASE: a file directly in tools/ or under tools/tests/, lib/mod/http/catalog/, the gate pin, or this script.
-# (tools/wave5-check.sh judges the repository itself on every change.) Every test_*.py runs, each in its own process, all at
-# once. A module that fails, or that runs no test, fails the step with its whole output. Needs git, python3 and the gate (setup.sh).
+# .github/ci/tool-tests.sh BASE: the Python tests of the repository's own tools, against the commit BASE. Two groups:
+# - tools/tests, the tests of evlock, evborders, evlimits, debtcheck, tagtypedefs and wave5-check, when something they read differs from
+#   BASE: a file directly in tools/ or under tools/tests/, lib/mod/http/catalog/, the gate pin, or this script. (tools/wave5-check.sh judges
+#   the repository itself on every change.)
+# - every tests/test_*.py that git knows below tools/crew, tools/graphask and tools/lake: all of them when something below these three
+#   folders or one of this script's files differs; else each one whose own line "# reads: WORD..." (first 40 lines, words as git takes them
+#   behind "--") names a file that differs. Those in tool-tests-not-run.txt cannot run here and are printed with the reason, each time.
+# Each file runs in a process of its own, all at once. A file that fails, or in which no test ran or all were skipped, fails the step with
+# its whole output; a folder of the three without any test fails it too. When a file of this script differs, its own test
+# tool-tests-test.sh runs first. Needs git, python3 and the gate (setup.sh).
 set -euo pipefail
 base="$1"
 cd "$(dirname "${BASH_SOURCE[0]}")/../.."
-
+list=.github/ci/tool-tests-not-run.txt folders=(tools/crew tools/graphask tools/lake)
+start=$SECONDS failed=0
 changed="$(git diff --name-only --no-renames "$base" HEAD)"
-if ! grep -qE '^(gate|tools/[^/]+|tools/tests/.+|lib/mod/http/catalog/.+|\.github/ci/tool-tests\.sh)$' <<< "$changed"; then
-  echo "tool tests: no checker and no test of one changed"
-  exit 0
-fi
-start=$SECONDS
 work="$(mktemp -d)"
 trap 'rm -rf "$work"' EXIT
-declare -A running
-for file in tools/tests/test_*.py; do
-  module="$(basename "$file" .py)"
-  (cd tools/tests && exec python3 -B -m unittest "$module") > "$work/$module" 2>&1 &
-  running[$module]=$!
-done
-failed=0
-for module in "${!running[@]}"; do
-  status=0
-  wait "${running[$module]}" || status=$?
-  if [ "$status" -ne 0 ] || ! grep -qE '^Ran [1-9][0-9]* tests?' "$work/$module"; then
-    echo "tool tests: $module failed (exit $status)"
-    cat "$work/$module"
-    failed=1
+declare -A running=() known=() reason=()
+wrong() { echo "tool tests: $1"; failed=1; }
+differs() { grep -qE "$1" <<< "$changed"; }
+
+begin() { # begin NAME FOLDER COMMAND...: one test file in a process of its own
+  local name="$1" folder="$2"
+  shift 2
+  mkdir -p "$(dirname "$work/$name")"
+  (cd "$folder" && exec timeout -k 10 900 "$@") > "$work/$name" 2>&1 < /dev/null &
+  running[$name]=$!
+}
+
+judge() { # judge NAME: waits for it; red unless it ended with 0 and at least one test ran to its end and was not skipped
+  local name="$1" status=0
+  wait "${running[$name]}" || status=$?
+  if [ "$status" -ne 0 ] || ! grep -qE '^Ran [1-9]' "$work/$name" || ! grep -qE '(^|[.]{3} )ok$' "$work/$name"; then
+    wrong "$name failed (exit $status)"
+    cat "$work/$name"
   else
-    echo "tool tests: $module: $(grep -E '^Ran ' "$work/$module")"
+    echo "tool tests: $name: $(grep -E '^Ran ' "$work/$name" | tail -n 1), $(grep -E '^OK' "$work/$name" | tail -n 1)"
   fi
+}
+
+read_list() { # fills reason: file -> why it cannot run here
+  local file why
+  while read -r file why || [ -n "$file" ]; do
+    case "$file" in '' | '#'*) continue ;; esac
+    if [ -z "${known[$file]:-}" ]; then
+      wrong "$list: $file is no test below ${folders[*]}"
+    elif [ -z "$why" ] || [ -n "${reason[$file]:-}" ]; then
+      wrong "$list: $file has no reason or stands twice"
+    else
+      reason[$file]="$why"
+      echo "tool tests: not run: $file: $why"
+    fi
+  done < "$list"
+}
+
+starts() { # starts FILE: does a file differ that its "# reads:" line names; a word that names no file is red
+  local words word
+  read -r -a words <<< "$(sed -nE '1,40s/^# reads: +(.+)$/\1/p' "$1" | tr '\n' ' ')"
+  [ "${#words[@]}" -gt 0 ] || return 1
+  for word in "${words[@]}"; do
+    [ -n "$(git ls-files -- "$word")" ] || wrong "$1: '# reads: $word' names no file"
+  done
+  [ -n "$(git diff --name-only --no-renames "$base" HEAD -- "${words[@]}")" ]
+}
+
+if differs '^\.github/ci/tool-tests[^/]*$'; then
+  .github/ci/tool-tests-test.sh || wrong "tool-tests-test.sh failed"
+fi
+if differs '^(gate|tools/[^/]+|tools/tests/.+|lib/mod/http/catalog/.+|\.github/ci/tool-tests\.sh)$'; then
+  for file in tools/tests/test_*.py; do
+    begin "$file" tools/tests python3 -B -m unittest -v "$(basename "$file" .py)"
+  done
+else
+  echo "tool tests: no checker and no test of one changed"
+fi
+mapfile -d '' -t found < <(git ls-files -z -- "${folders[@]}" | grep -zE '/tests/test_[^/]*\.py$')
+for file in "${found[@]}"; do known[$file]=1; done
+for folder in "${folders[@]}"; do
+  [[ " ${found[*]}" == *" $folder/"* ]] || wrong "git knows no tests/test_*.py below $folder"
 done
-echo "tool tests in $((SECONDS - start)) s"
+read_list
+whole=0
+git diff --quiet "$base" HEAD -- "${folders[@]}" '.github/ci/tool-tests*' || whole=1
+for file in "${found[@]}"; do
+  wanted=$whole
+  ! starts "$file" || wanted=1
+  if [ "$wanted" = 1 ] && [ -z "${reason[$file]:-}" ]; then begin "$file" . python3 -I -B "$file" -v; fi
+done
+for name in "${!running[@]}"; do judge "$name"; done
+echo "tool tests: ${#running[@]} files in $((SECONDS - start)) s"
 exit "$failed"

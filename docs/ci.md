@@ -27,6 +27,16 @@ Documentation that no target reads, and the files listed one by one in `.github/
 `.github/ci/checks-only-test.sh` fails when a target, a source file or another job reads one of those files. `plan` prints the scope, the reason and the packages, also in the
 job summary. `.github/ci/select-test.sh` holds the selection of a changed header to Buck2's reverse dependencies.
 
+**The Python tests of the tools.** `.github/ci/tool-tests.sh` in `checks` also runs every `tests/test_*.py` below `tools/crew`, `tools/graphask` and
+`tools/lake`, when something below these three folders changed or a file that a test names in its line `# reads:`. A test that cannot run there
+stands with the reason in `.github/ci/tool-tests-not-run.txt` and is printed as "not run"; a file in which no test ran is red.
+
+**The tables of the checks.** `tools/checks/known.py check --before` in `checks` compares `tools/checks` with the tree and `corners.tsv` with the
+base's: a new folder two levels deep needs a line with the next number in the same change, and no number changes its path or loses its line.
+
+**Tests with the real git.** The image has no git, so `tools/realgit/run.sh`, the last step of `checks`, builds the programs that such tests name,
+in the image, and runs every `tests/real_git.sh` of the repository outside of it. `tools/realgit/README.md` says how one is written.
+
 **Runners.** At most 60 Linux jobs at once (`.github/runner-budget.json`): each job takes one value of a concurrency group, and a job
 waiting for its group holds no runner. The test and fuzz jobs of every run share 43 places (`rb-legs-0` to `-42`): a run's first place is
 its run number times 18, mod 43, and its jobs take the places from there on. A full run of the merge queue has 18 such jobs, so two runs

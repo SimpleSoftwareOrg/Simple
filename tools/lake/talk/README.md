@@ -73,4 +73,4 @@ Any other type, damaged line, or missing expected field counts as unknown by typ
 python3 -I -B tools/lake/talk/tests/test_talk.py -v
 ```
 
-They need no gitleaks. CI does not run them.
+They need no gitleaks. The job `checks` of the CI runs them when something below `tools/lake` changed.

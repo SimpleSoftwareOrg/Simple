@@ -3,6 +3,8 @@ import pathlib
 import subprocess
 import unittest
 
+# reads: *BUCK gate .buckconfig
+
 ROOT = pathlib.Path(__file__).resolve().parents[4]
 LAKE_PACKAGES = ("tools/lake/print", "tools/lake/parquet")
 TESTS_THAT_READ_THE_LAKE = ("tools/e2e/app",)

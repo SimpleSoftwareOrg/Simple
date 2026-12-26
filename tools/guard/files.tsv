@@ -55,6 +55,8 @@ gate	judge
 .github/ci/timings.sh	sealed
 .github/ci/timings-test.sh	sealed
 .github/ci/tool-tests.sh	sealed
+.github/ci/tool-tests-test.sh	sealed
+.github/ci/tool-tests-not-run.txt	lines_open
 tools/debtcheck.sh	sealed
 tools/evborders.py	sealed
 tools/evlimits.py	sealed
