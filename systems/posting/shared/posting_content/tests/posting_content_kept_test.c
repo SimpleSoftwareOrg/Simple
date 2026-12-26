@@ -4,7 +4,7 @@
 #include "systems/posting/shared/posting_content/src/posting_content_internal.h"
 #include "systems/posting/shared/posting_content/tests/posting_content_story_kit.h"
 
-enum { KEPT_STEPS = 1500, KEPT_SEEDS = 8 };
+enum { KEPT_STEPS = 1500, KEPT_CASE_SEEDS = 2, KEPT_PLANT_SEEDS = 4 };
 
 typedef struct kept_look {
     posting_book_kept_hash kept[STORY_KIT_POSTS];
@@ -17,6 +17,7 @@ typedef struct kept_look {
 
 static kept_look kept_seen;
 static posting_content_approval kept_fresh;
+static bool kept_has_hash;
 
 static uint32_t kept_slot(uint32_t number) {
     uint8_t post_id[EDITORIAL_ID_BYTES];
@@ -24,14 +25,21 @@ static uint32_t kept_slot(uint32_t number) {
     return pc_find_post(story_kit_state(), post_id);
 }
 
-static bool kept_is_fresh(uint32_t slot, const posting_book_kept_hash *kept) {
+static void kept_make_fresh(uint32_t slot) {
     const posting_content_post *post = &story_kit_state()->posts[slot];
     const posting_send_facts facts = pc_facts_of(story_kit_state(), post->channel);
-    bool has_hash;
     memset(&kept_fresh, 0, sizeof kept_fresh);
-    has_hash = posting_send_hash(&facts, post, &kept_fresh);
-    if (kept->state != (has_hash ? POSTING_BOOK_KEPT_HASH : POSTING_BOOK_KEPT_NO_HASH)) return false;
+    kept_has_hash = posting_send_hash(&facts, post, &kept_fresh);
+}
+
+static bool kept_is_same(const posting_book_kept_hash *kept) {
+    if (kept->state != (kept_has_hash ? POSTING_BOOK_KEPT_HASH : POSTING_BOOK_KEPT_NO_HASH)) return false;
     return memcmp(kept->hash, kept_fresh.hash, sizeof kept->hash) == 0 && memcmp(kept->around, kept_fresh.around, sizeof kept->around) == 0;
+}
+
+static bool kept_is_fresh(uint32_t slot, const posting_book_kept_hash *kept) {
+    kept_make_fresh(slot);
+    return kept_is_same(kept);
 }
 
 static bool kept_knows_event(uint32_t slot) {
@@ -42,7 +50,7 @@ static void kept_note(uint32_t number, uint32_t slot, story_kit_step step) {
     const posting_book_kept_hash *before = &kept_seen.kept[number];
     const bool knows_event = kept_knows_event(slot);
     kept_seen.held += 1u;
-    if (before->state != POSTING_BOOK_KEPT_NOT && !kept_is_fresh(slot, before)) {
+    if (before->state != POSTING_BOOK_KEPT_NOT && !kept_is_same(before)) {
         kept_seen.matters[step] += 1u;
         if (step != STORY_KIT_REMOVE && kept_seen.had_event[number] != 0 && !knows_event) kept_seen.lost_row += 1u;
     }
@@ -68,11 +76,11 @@ static uint32_t kept_wrong_after(story_kit_step step) {
     return wrong;
 }
 
-static void t_kept_is_the_fresh_hash_after_every_record(ctest_t *test) {
+static void kept_check_seeds(ctest_t *test, uint64_t first) {
     static const uint8_t must_matter[] = {STORY_KIT_EVENT, STORY_KIT_NAME, STORY_KIT_SLUG, STORY_KIT_EVENT_PICTURES, STORY_KIT_REMOVE,
                                           STORY_KIT_RULE, STORY_KIT_PLACE, STORY_KIT_CHANNEL, STORY_KIT_POST_PICTURES};
     memset(&kept_seen, 0, sizeof kept_seen);
-    for (uint64_t seed = 1; seed <= KEPT_SEEDS; seed++) {
+    for (uint64_t seed = first; seed < first + KEPT_CASE_SEEDS; seed++) {
         story_kit_open(seed);
         memset(kept_seen.kept, 0, sizeof kept_seen.kept);
         for (uint32_t step = 0; step < KEPT_STEPS; step++) CHECK_EQ_U64(test, kept_wrong_after(story_kit_next()), 0);
@@ -84,6 +92,11 @@ static void t_kept_is_the_fresh_hash_after_every_record(ctest_t *test) {
     CHECK(test, kept_seen.lost_row > 0);
     CHECK(test, kept_seen.dropped > 0);
 }
+
+static void t_kept_is_fresh_seeds_1_and_2(ctest_t *test) { kept_check_seeds(test, 1u); }
+static void t_kept_is_fresh_seeds_3_and_4(ctest_t *test) { kept_check_seeds(test, 3u); }
+static void t_kept_is_fresh_seeds_5_and_6(ctest_t *test) { kept_check_seeds(test, 5u); }
+static void t_kept_is_fresh_seeds_7_and_8(ctest_t *test) { kept_check_seeds(test, 7u); }
 
 static uint32_t kept_plant(ctest_t *test, uint64_t seed) {
     uint32_t planted = 0;
@@ -102,12 +115,19 @@ static uint32_t kept_plant(ctest_t *test, uint64_t seed) {
     return planted;
 }
 
-static void t_kept_a_missed_record_is_seen(ctest_t *test) {
+static void kept_plant_seeds(ctest_t *test, uint64_t first) {
     uint32_t planted = 0;
-    for (uint64_t seed = 1; seed <= KEPT_SEEDS; seed++) planted += kept_plant(test, seed);
+    for (uint64_t seed = first; seed < first + KEPT_PLANT_SEEDS; seed++) planted += kept_plant(test, seed);
     CHECK(test, planted > 0);
 }
 
+static void t_kept_missed_is_seen_seeds_1_to_4(ctest_t *test) { kept_plant_seeds(test, 1u); }
+static void t_kept_missed_is_seen_seeds_5_to_8(ctest_t *test) { kept_plant_seeds(test, 5u); }
+
 CTEST_SUITE("posting_content_kept",
-            {"is_the_fresh_hash_after_every_record", t_kept_is_the_fresh_hash_after_every_record},
-            {"a_missed_record_is_seen", t_kept_a_missed_record_is_seen})
+            {"is_the_fresh_hash_after_every_record_seeds_1_and_2", t_kept_is_fresh_seeds_1_and_2},
+            {"is_the_fresh_hash_after_every_record_seeds_3_and_4", t_kept_is_fresh_seeds_3_and_4},
+            {"is_the_fresh_hash_after_every_record_seeds_5_and_6", t_kept_is_fresh_seeds_5_and_6},
+            {"is_the_fresh_hash_after_every_record_seeds_7_and_8", t_kept_is_fresh_seeds_7_and_8},
+            {"a_missed_record_is_seen_seeds_1_to_4", t_kept_missed_is_seen_seeds_1_to_4},
+            {"a_missed_record_is_seen_seeds_5_to_8", t_kept_missed_is_seen_seeds_5_to_8})
