@@ -2408,3 +2408,65 @@ c_test(
         "//systems/venue/people/catalog:catalog",
     ],
 )
+
+c_library(
+    name = "two_weeks_kit",
+    headers = [
+        "tests/posting_two_weeks_kit.h",
+    ],
+    exported_deps = [
+        ":e2e_helpers",
+        "//lib/fmt/sha256:sha256",
+    ],
+)
+
+c_test(
+    name = "posting_two_weeks_story_test",
+    srcs = [
+        "tests/posting_approval_kit.c",
+        "tests/posting_two_weeks_kit.c",
+        "tests/posting_two_weeks_kit_check.c",
+        "tests/posting_two_weeks_story_test.c",
+    ],
+    deps = [":two_weeks_kit"] + _TEST_DEPS + [
+        "//lib/mod/call/catalog:catalog",
+        "//lib/mod/endpoints/catalog:catalog",
+        "//lib/rt/rawfile:rawfile",
+        "//lib/view/rows:rows",
+        "//systems/venue/people/catalog:catalog",
+    ],
+)
+
+c_test(
+    name = "posting_two_weeks_variants_test",
+    srcs = [
+        "tests/posting_approval_kit.c",
+        "tests/posting_two_weeks_kit.c",
+        "tests/posting_two_weeks_kit_check.c",
+        "tests/posting_two_weeks_variants_test.c",
+    ],
+    deps = [":two_weeks_kit"] + _TEST_DEPS + [
+        "//lib/mod/call/catalog:catalog",
+        "//lib/mod/endpoints/catalog:catalog",
+        "//lib/rt/rawfile:rawfile",
+        "//lib/view/rows:rows",
+        "//systems/venue/people/catalog:catalog",
+    ],
+)
+
+c_test(
+    name = "posting_two_weeks_changes_test",
+    srcs = [
+        "tests/posting_approval_kit.c",
+        "tests/posting_two_weeks_kit.c",
+        "tests/posting_two_weeks_kit_check.c",
+        "tests/posting_two_weeks_changes_test.c",
+    ],
+    deps = [":two_weeks_kit"] + _TEST_DEPS + [
+        "//lib/mod/call/catalog:catalog",
+        "//lib/mod/endpoints/catalog:catalog",
+        "//lib/rt/rawfile:rawfile",
+        "//lib/view/rows:rows",
+        "//systems/venue/people/catalog:catalog",
+    ],
+)
