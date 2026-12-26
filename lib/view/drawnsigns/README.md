@@ -11,6 +11,10 @@ ranges, or not shown. Pure, static memory, no allocation.
 |---|---|---|
 | `aedb2173ca53` | `U+2190..U+2BFF`, `U+1F000..U+1FAFF` | 100 |
 
+A new bundle needs its own row: read its ranges from `js/signs.js` of that bundle, never copy the row above. The test
+`clubd_club_page/the_signs_of_the_renderer_in_use_are_known` takes the mark from `club.html` and turns red when the club serves a bundle
+that has no row here.
+
 ## Walking a text
 
 `drawnsigns_walk_begin` and `drawnsigns_walk_next` walk a text once, one grapheme-like sign at a time, without storing a list of signs:
