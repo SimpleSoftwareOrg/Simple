@@ -19,7 +19,7 @@ static const watch_row rows[] = {
     {.program = "docker", .word = "run", .letter = 'A'},
     {.program = "docker", .word = "kill", .letter = 'K'},
     {.program = "docker", .word = "rm", .letter = 'X'},
-    {.program = "gh", .word = "repos/SimpleSoftwareOrg/jui/issues/", .letter = 'i'},
+    {.program = "gh", .word = "number=", .letter = 'i'},
     {.program = "gh", .word = "list", .letter = 'l'},
     {.program = "gh", .word = "GET", .letter = 'f'},
     {.program = "gh", .word = "POST", .letter = 'm'},
