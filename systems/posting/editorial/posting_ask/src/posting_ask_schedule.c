@@ -2,7 +2,6 @@
 
 #include "systems/posting/editorial/held_words/held_words.h"
 #include "systems/posting/editorial/posting_ask/src/posting_ask_internal.h"
-#include "systems/posting/editorial/posting_out/posting_out.h"
 
 static posting_view_buf words_of(const posting_ask_run *run) {
     return (posting_view_buf){.data = run->scratch->answer_tail, .cap = sizeof run->scratch->answer_tail};

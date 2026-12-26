@@ -130,5 +130,10 @@ void resolve_words_refuse(posting_view_buf *buf, resolve_words_no why);
 void resolve_words_taken(posting_view_buf *buf, const uint8_t post_id[EDITORIAL_ID_BYTES], const posting_when_place *owner,
                          const posting_when_moment *start);
 void resolve_words_typed_kept(posting_view_buf *buf, core_str_t number);
+void resolve_words_missing_online(posting_view_buf *buf, const resolve_words_case *item);
+void resolve_words_missing_look(posting_view_buf *buf, const resolve_words_case *item);
+void resolve_words_missing_refuse(posting_view_buf *buf, const resolve_words_case *item);
+void resolve_words_missing_closed(posting_view_buf *buf);
+bool resolve_words_missing_say(posting_view_buf *buf, const resolve_words_case *item, bool is_closed, bool is_look);
 
 #endif

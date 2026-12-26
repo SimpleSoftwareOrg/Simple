@@ -48,7 +48,8 @@ typedef struct approval_words_will {
     uint8_t is_lost;
     uint8_t time;
     uint8_t takes_back;
-    uint8_t reserved[2];
+    uint8_t is_missing;
+    uint8_t reserved;
     pub_follow_hold hold;
     int32_t last_day;
     int32_t day;

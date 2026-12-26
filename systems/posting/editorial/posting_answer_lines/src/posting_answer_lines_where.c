@@ -138,7 +138,16 @@ static const char POSTING_ANSWER_LINES_SETTLE_TAIL[] =
 static const char POSTING_ANSWER_LINES_LOOK_GONE_HEAD[] =
     "look first: a later look did not find the message on the channel; ";
 static const char POSTING_ANSWER_LINES_LOOK_GONE_TAIL[] =
-    "; if it is there, correct the text there by hand and call reject for this new text";
+    "; if it is there, call resolve with pub_id=";
+static const char POSTING_ANSWER_LINES_LOOK_GONE_NO_ID[] =
+    "; if it is there, call resolve with the pub_id of this publication and outcome online";
+static const char POSTING_ANSWER_LINES_LOOK_SERVICE_CLOSED[] =
+    "look first: the service says that it no longer has the message, and Simple has closed it; "
+    "the new text goes out as a new post; "
+    "if you see the message on the channel all the same, delete it there by hand before you approve";
+static const char POSTING_ANSWER_LINES_LOOK_SERVICE_CLOSED_BEGUN[] =
+    "look first: the service says that it no longer has the message, and Simple has closed it; "
+    "if you see the message on the channel all the same, delete it there by hand";
 static const char POSTING_ANSWER_LINES_LOOK_REJECTED[] =
     "look first: the channel has rejected the message that is online "
     "and does not say whether an older version is there; "
@@ -153,9 +162,19 @@ static bool posting_answer_lines_has_older(const posting_answer_lines_need_out *
 static void posting_answer_lines_put_look_gone(posting_view_buf *buf,
                                                const posting_answer_lines_need_out *out) {
     bool has_begun = out->post != NULL && out->post->has_begun != 0u;
+    if (out->service_closed != 0u) {
+        posting_view_buf_cstr(buf, has_begun ? POSTING_ANSWER_LINES_LOOK_SERVICE_CLOSED_BEGUN
+                                             : POSTING_ANSWER_LINES_LOOK_SERVICE_CLOSED);
+        return;
+    }
     posting_view_buf_cstr(buf, POSTING_ANSWER_LINES_LOOK_GONE_HEAD);
-    posting_view_buf_cstr(buf, need_words_do(need_words_after_live(true, has_begun)));
-    posting_view_buf_cstr(buf, POSTING_ANSWER_LINES_LOOK_GONE_TAIL);
+    posting_view_buf_cstr(buf, need_words_gone_core(has_begun));
+    if (out->gone_pub_id != NULL) {
+        posting_view_buf_id(buf, POSTING_ANSWER_LINES_LOOK_GONE_TAIL, out->gone_pub_id);
+        posting_view_buf_cstr(buf, " and outcome online");
+        return;
+    }
+    posting_view_buf_cstr(buf, POSTING_ANSWER_LINES_LOOK_GONE_NO_ID);
 }
 
 static void posting_answer_lines_put_older_words(posting_view_buf *buf,

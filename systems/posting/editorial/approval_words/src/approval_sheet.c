@@ -25,6 +25,7 @@ static void sheet_setup(approval_sheet_sum *sum, const posting_content_approval 
 
 static approval_words_will will_in_words(approval_words_will will) {
     will.day = 0;
+    will.is_missing = 0;
     memset(will.rules, 0, sizeof will.rules);
     return will;
 }

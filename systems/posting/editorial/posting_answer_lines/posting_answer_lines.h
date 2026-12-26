@@ -53,6 +53,7 @@ typedef struct posting_answer_lines_leaving {
 typedef struct posting_answer_lines_need_out {
     const need_words_post *post;
     const uint8_t *lost_pub_id;
+    const uint8_t *gone_pub_id;
     const char *why_label;
     const char *step_label;
     const char *end;
@@ -61,7 +62,8 @@ typedef struct posting_answer_lines_need_out {
     uint8_t need;
     uint8_t older_message;
     uint8_t is_show;
-    uint8_t reserved[5];
+    uint8_t service_closed;
+    uint8_t reserved[4];
 } posting_answer_lines_need_out;
 
 void posting_answer_lines_put_written(posting_view_buf *buf, const posting_content_state *content,

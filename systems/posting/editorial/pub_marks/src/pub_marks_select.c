@@ -11,7 +11,7 @@ uint32_t pub_marks_ignored(const pub_marks_state *state) {
 
 const pub_marks_record *pub_marks_at(const pub_marks_state *state, size_t index) {
     if (state == NULL || index >= (size_t)pub_marks_count(state)) return NULL;
-    if (state->records[index].used == 0u) return NULL;
+    if (state->records[index].used == 0u || state->records[index].seen_live != 0u) return NULL;
     return &state->records[index];
 }
 
@@ -22,6 +22,7 @@ const pub_marks_record *pub_marks_find(const pub_marks_state *state, const uint8
     if (channel == 0u || channel > EDITORIAL_CHANNELS_MAX) return NULL;
     slot = pub_marks_find_slot(state, pub_id, channel);
     if (slot == PUB_MARKS_NO_SLOT || slot >= pub_marks_count(state)) return NULL;
+    if (state->records[slot].seen_live != 0u) return NULL;
     return &state->records[slot];
 }
 

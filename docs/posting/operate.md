@@ -677,6 +677,13 @@ the line `refused:` of `show` name the step.
 - **A refused correction** has an alert with `action=resolve pub_id=...`. Either correct the text there by hand and call `resolve`
   with outcome `online`: the approved text then counts as the one online, and nothing is sent. Or call `withdraw` to take the
   post down, then `edit`, `approve` and `schedule` it: it goes out as a new post.
+- **A message that Simple did not find on the channel** (`post_gone`) is refused for `edit` and `approve` until a person
+  checks it. If the message is still there, call `resolve` with its `pub_id` and outcome `online`: Simple changes
+  nothing on the channel, keeps the old time of going online, clears the `post_gone` alert, and watches the message
+  again. A waiting new text can then be approved again, or edited and approved when the post is stale. If the message
+  is really gone, call `withdraw`, then `edit`, `approve` and `schedule` to send a new post (after the event starts,
+  only `withdraw`). When the service itself answered three times that it has no such post and Simple closed it,
+  `resolve` stays refused: if you see the message all the same, delete it there by hand before a new post goes out.
 - **A message whose number was typed by hand** (`resolve` with `message` or `url`) is neither changed nor deleted by Simple, on any channel:
   it may be a message of somebody else.
   - New text: approve it. The answer and the alert say `Simple has changed nothing`. Look first

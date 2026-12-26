@@ -13,9 +13,11 @@
 #include "systems/posting/editorial/change_held/change_held.h"
 #include "systems/posting/editorial/need_words/need_words.h"
 #include "systems/posting/editorial/posting_ask/posting_ask.h"
+#include "systems/posting/editorial/resolve_number/resolve_number.h"
 #include "systems/posting/editorial/resolve_words/resolve_words.h"
 #include "systems/posting/editorial/schedule/schedule_choice.h"
 #include "systems/posting/editorial/posting_fields/posting_fields.h"
+#include "systems/posting/editorial/posting_out/posting_out.h"
 #include "systems/posting/editorial/posting_request/posting_request.h"
 #include "systems/posting/editorial/posting_values/posting_values.h"
 #include "systems/posting/editorial/correct_words/correct_words.h"
@@ -113,6 +115,23 @@ void posting_ask_do_schedule(const posting_ask_run *run);
 void posting_ask_do_alerts(const posting_ask_run *run);
 void posting_ask_do_waiting_all(const posting_ask_run *run);
 void posting_ask_do_clear(const posting_ask_run *run);
+typedef struct posting_ask_unclear {
+    const publications_record *record;
+    const posts_entry *entry;
+    posting_request_resolve request;
+    resolve_words_case words;
+    posting_view_buf buf;
+    message_number number;
+    const publications_record *owner;
+    uint8_t service;
+    uint8_t reserved[7];
+} posting_ask_unclear;
+
+void posting_ask_why_no(const posting_ask_run *run, posting_ask_unclear *item, resolve_words_no why, uint8_t reason);
+void posting_ask_answer_settled(const posting_ask_run *run, const posting_ask_unclear *item);
+resolve_words_no posting_ask_read_number(const posting_ask_run *run, posting_ask_unclear *item, bool is_missing);
+bool posting_ask_emit_online(const posting_ask_run *run, const posting_ask_unclear *item, int64_t live_utc, bool bare);
+void posting_ask_settle_clear(const posting_ask_run *run, posting_ask_unclear *item, resolve_words_no clear_why);
 void posting_ask_do_resolve(const posting_ask_run *run);
 const uint8_t *posting_ask_unclear_pub(const posting_ask_run *run, const uint8_t post_id[EDITORIAL_ID_BYTES]);
 bool posting_ask_refuse_lost_change(const posting_ask_run *run, const uint8_t post_id[EDITORIAL_ID_BYTES]);

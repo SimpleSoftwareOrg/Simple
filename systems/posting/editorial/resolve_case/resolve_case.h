@@ -8,6 +8,7 @@
 #include "systems/posting/editorial/catalog/editorial_catalog.h"
 #include "systems/posting/editorial/posts_book/posts_book.h"
 #include "systems/posting/editorial/pub_follow_book/pub_follow_book.h"
+#include "systems/posting/editorial/resolve_number/resolve_number.h"
 #include "systems/posting/editorial/resolve_words/resolve_words.h"
 #include "systems/posting/shared/posting_content/posting_content.h"
 #include "systems/posting/shared/posting_pub_derive/posting_pub_derive.h"
@@ -17,9 +18,34 @@ typedef struct resolve_case_sources {
     posting_content_approval *approval;
 } resolve_case_sources;
 
+typedef struct resolve_case_clock {
+    const uint8_t *event_id;
+    uint32_t missed_limit;
+    uint8_t reserved[4];
+} resolve_case_clock;
+
+typedef struct resolve_case_number_ask {
+    message_number_given given;
+    core_str_t known;
+    message_number_service service;
+    uint8_t is_corrected;
+    uint8_t is_edit;
+    uint8_t reserved[2];
+} resolve_case_number_ask;
+
 uint8_t resolve_case_next_step(const posts_entry *entry);
 resolve_words_no resolve_case_no_second_send(const resolve_words_case *words, uint8_t mode);
 uint8_t resolve_case_channel(const posting_content_state *content, const publications_record *record, resolve_words_case *words);
+void resolve_case_init_words(const publications_record *record, int64_t now_utc, const posting_when_moment *due,
+                             resolve_words_case *words);
+uint8_t resolve_case_is_changed(const posting_content_state *content, const uint8_t post_id[EDITORIAL_ID_BYTES],
+                                posting_content_approval *found);
+bool resolve_case_time_over(posting_view_buf *buf, const resolve_words_case *words, const resolve_case_clock *clock,
+                            posting_when_answer *answer);
+resolve_words_no resolve_case_read_number(const posting_content_state *content, const publications_record *record,
+                                          const resolve_case_number_ask *ask, message_number *dest);
+resolve_words_no resolve_case_check_number(const publications_record *record, resolve_words_case *words,
+                                           const message_number *number, resolve_words_no why);
 editorial_pub_due_wanted resolve_case_due_again(const publications_record *record);
 editorial_pub_failed_report resolve_case_left(const publications_record *record, uint32_t person);
 editorial_pub_live_report resolve_case_online(const publications_record *record, uint32_t person, int64_t now_utc);

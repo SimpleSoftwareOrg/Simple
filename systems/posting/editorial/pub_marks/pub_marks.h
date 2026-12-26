@@ -27,7 +27,8 @@ typedef struct pub_marks_record {
     uint8_t channel;
     uint8_t used;
     uint8_t is_certain;
-    uint8_t reserved[5];
+    uint8_t seen_live;
+    uint8_t reserved[4];
 } pub_marks_record;
 
 typedef struct pub_marks_state {
@@ -79,6 +80,7 @@ typedef enum pub_marks_word_kind {
 
 uint8_t pub_marks_pub_word_kind(const pub_marks_books *books, const publications_channel_view *item);
 uint8_t pub_marks_gone_word_kind(const pub_marks_books *books, const publications_record *record);
+uint8_t pub_marks_missing_kind(const pub_marks_books *books, const publications_record *record);
 const char *pub_marks_pub_word(const pub_marks_books *books, const publications_channel_view *item);
 bool pub_marks_put_gone(posting_view_buf *buf, const pub_marks_books *books, const posting_content_state *content,
                         const publications_record *rec);
