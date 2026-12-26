@@ -63,7 +63,7 @@ static const screenblock_row screens_blocks_rows[] = {
      .says = "Tonight's event, with your shift, tickets and line-up.",
      .number = 1, .since = 1, .reads = 3, .self_titled = false, .quiet = false,
      .need = {.kind = SCREENBLOCK_BASIC, .rule = SCREENBLOCK_ALL},
-     .weight = {.parts = 45, .kept = 5632, .drawn = 160}, .needs_place = "",
+     .weight = {.parts = 50, .kept = 6208, .drawn = 165}, .needs_place = "",
      .pages = screens_blocks_tonight_pages, .page_count = 1, .settings = NULL, .setting_count = 0},
     {.name = "night_plan", .title = "Events",
      .says = "The events of one night, with your shift, tickets and line-up.",

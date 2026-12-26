@@ -13,6 +13,7 @@ enum { FUZZ_PLACE_BYTES = 65488 };
 
 static unsigned char fuzz_cal[FUZZ_PLACE_BYTES];
 static unsigned char fuzz_shifts[FUZZ_PLACE_BYTES];
+static unsigned char fuzz_running[FUZZ_PLACE_BYTES];
 static unsigned char fuzz_out[FUZZ_PLACE_BYTES];
 
 typedef struct fuzz_cursor {
@@ -68,6 +69,20 @@ static void fuzz_fill_cal(rows *builder, const void *subject) {
     rows_rest(builder, CALENDAR_VIEW_SHAPE_NIGHT_EVENT, fuzz_byte(&fuzz_state) % 3);
 }
 
+static void fuzz_fill_running(rows *builder, const void *subject) {
+    uint8_t count = (uint8_t)(fuzz_byte(&fuzz_state) % 4);
+    (void)subject;
+    for (uint8_t index = 0; index < count; index++) {
+        rows_begin(builder, CALENDAR_VIEW_SHAPE_UPCOMING);
+        fuzz_put_token(builder, CALENDAR_VIEW_KEY_EVENT, (uint8_t)(fuzz_byte(&fuzz_state) % 5));
+        fuzz_put_token(builder, CALENDAR_VIEW_KEY_TITLE, (uint8_t)(fuzz_byte(&fuzz_state) % 5));
+        rows_text_data(builder, CALENDAR_VIEW_KEY_STATE,
+                       core_str_from_cstr((fuzz_byte(&fuzz_state) & 1u) != 0 ? "open" : "sold_out"));
+        fuzz_put_token(builder, CALENDAR_VIEW_KEY_NIGHT, (uint8_t)(fuzz_byte(&fuzz_state) % 6));
+        rows_unsigned_data(builder, CALENDAR_VIEW_KEY_END, fuzz_byte(&fuzz_state) % 1440);
+    }
+}
+
 static void fuzz_fill_shifts(rows *builder, const void *subject) {
     uint8_t count = (uint8_t)(fuzz_byte(&fuzz_state) % 8);
     (void)subject;
@@ -109,7 +124,23 @@ static void fuzz_check_unique_troubles(const rows_data *data, rows_place root) {
     }
 }
 
-static void fuzz_verify_out(uint32_t bytes) {
+static void fuzz_check_lead(const rows_data *data, rows_place root, bool one_night) {
+    static const rows_field lead_cols[3] = {
+        {.name = "title", .shape = 13, .key = 10, .kind = ROWS_COLUMN_WORDS},
+        {.name = "first", .shape = 13, .key = 18, .kind = ROWS_COLUMN_WORDS},
+        {.name = "second", .shape = 13, .key = 19, .kind = ROWS_COLUMN_WORDS},
+    };
+    static const rows_table lead_tbl = {.columns = lead_cols, .shape = 13, .column_count = 3};
+    rows_data inner;
+    rows_place place = {0};
+    uint32_t count = 0;
+    if (!rows_data_open(&inner, data->tail + root.start, root.end - root.start, &lead_tbl)) return;
+    while (rows_data_next(&inner, &place)) count += 1;
+    fuzz_require(count <= 1);
+    if (one_night) fuzz_require(count == 0);
+}
+
+static void fuzz_verify_out(uint32_t bytes, bool one_night) {
     rows_data data;
     rows_place root = {0};
     rows_place found = {0};
@@ -119,28 +150,33 @@ static void fuzz_verify_out(uint32_t bytes) {
     while (rows_data_next(&data, &root)) {
         outer += 1;
         fuzz_check_unique_troubles(&data, root);
+        fuzz_check_lead(&data, root, one_night);
     }
     fuzz_require(outer == 1);
 }
 
-static void fuzz_run_pair(uint32_t cal_bytes, uint32_t shift_bytes, uint8_t flags) {
+static void fuzz_run_pair(uint32_t cal_bytes, uint32_t shift_bytes, uint32_t running_bytes, uint8_t flags) {
     rows_data cal_data;
     rows_data shift_data;
+    rows_data run_data;
     uint32_t out_bytes = 0;
     bool cal_ok = rows_data_open(&cal_data, fuzz_cal, cal_bytes, &calendar_view_night_table);
     bool shift_ok = rows_data_open(&shift_data, fuzz_shifts, shift_bytes, &view_shifts_mine_table);
+    bool run_ok = rows_data_open(&run_data, fuzz_running, running_bytes, &calendar_view_upcoming_table);
     night_ask ask = {
         .calendar = cal_ok ? &cal_data : NULL,
         .shifts = shift_ok ? &shift_data : NULL,
+        .running = run_ok ? &run_data : NULL,
         .calendar_state = (uint8_t)(flags & 3u),
         .shifts_state = (uint8_t)((flags >> 2u) & 3u),
+        .running_state = (uint8_t)((flags >> 5u) & 3u),
         .one_night = (flags & 16u) != 0,
     };
     if (!night_join(&ask, fuzz_out, sizeof fuzz_out, &out_bytes)) {
         fuzz_require(out_bytes == 0);
         return;
     }
-    fuzz_verify_out(out_bytes);
+    fuzz_verify_out(out_bytes, ask.one_night);
 }
 
 int LLVMFuzzerTestOneInput(const uint8_t *data, size_t size) {
@@ -148,18 +184,22 @@ int LLVMFuzzerTestOneInput(const uint8_t *data, size_t size) {
     uint8_t flags = 0;
     uint32_t cal_bytes = 0;
     uint32_t shift_bytes = 0;
+    uint32_t running_bytes = 0;
     fuzz_state = (fuzz_cursor){.bytes = data, .length = size, .offset = 0};
     mode = fuzz_byte(&fuzz_state);
     flags = fuzz_byte(&fuzz_state);
     if ((mode & 1u) == 0) {
         cal_bytes = fuzz_slice(&fuzz_state, fuzz_cal, sizeof fuzz_cal);
         shift_bytes = fuzz_slice(&fuzz_state, fuzz_shifts, sizeof fuzz_shifts);
+        running_bytes = fuzz_slice(&fuzz_state, fuzz_running, sizeof fuzz_running);
     } else {
         rows_reply cal_reply = {.fill = fuzz_fill_cal};
         rows_reply shift_reply = {.fill = fuzz_fill_shifts};
+        rows_reply run_reply = {.fill = fuzz_fill_running};
         (void)rows_collect(&cal_reply, fuzz_cal, sizeof fuzz_cal, &cal_bytes);
         (void)rows_collect(&shift_reply, fuzz_shifts, sizeof fuzz_shifts, &shift_bytes);
+        (void)rows_collect(&run_reply, fuzz_running, sizeof fuzz_running, &running_bytes);
     }
-    fuzz_run_pair(cal_bytes, shift_bytes, flags);
+    fuzz_run_pair(cal_bytes, shift_bytes, running_bytes, flags);
     return 0;
 }

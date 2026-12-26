@@ -10,6 +10,7 @@ Pure helper that builds the opening words for the "Tonight" page of the club fac
   - `LEAD_ERR_EVENTS` (2): `count > LEAD_EVENTS_MAX` (8)
   - `LEAD_ERR_SHIFT_EVENT` (3): `shift.event != LEAD_NO_EVENT` and `shift.event >= count`
   - `LEAD_ERR_UTF8` (4): invalid UTF-8 or non-empty `core_str_t` with `ptr == NULL`
+- `lead_write_into(const lead_input *input, lead_output *output)` runs the same logic with caller-owned output slices and a `lead_event_reader` callback so callers with a 512-byte stack frame limit can call it without holding `lead_facts` or `lead_words` on one frame.
 - On every refusal (when `words != NULL`), `name`, `first`, and `second` are empty, `event` is `LEAD_NO_EVENT`, and `words->result` holds the refusal code.
 - Buffer sizes in `lead_words`: `name[200]`, `first[260]`, `second[260]`, each NUL-terminated.
 

@@ -25,8 +25,11 @@ Outer shape: `NIGHT` (always exactly one row, `id = "night"`).
 | `MINE`, `mine` in `EVENT` | `id` (shift id), `text` (`work_words`): only the asker's own shift | open |
 | `MINE_NOTE`, `mine_notes` in `EVENT` | `text` (notes of matching shifts in order) | open |
 | `WAY`, `ways` | `id` (`night`), `to` (link to the night), when the night has an event | open |
+| `LEAD`, `lead` | `title`, `first`, `second` (0 or 1 row, omitted with `one_night` or when `lead_write_into` refuses) | open |
 
 Every column has label, rank (`ROWS_RANK_THING` for ids), and class. Missing or empty source cells are omitted. Any `CALENDAR_VIEW_SHAPE_NIGHT_EVENT` rest count is forwarded as `EVENT` rest, together with any calendar event rows beyond the first 40.
+
+When `one_night` is false, `night_fill` calls `night_lead_emit` (from `apps/club/face/night_lead`) after writing the outer row. On success, `lead` holds the opening words and `night` omits the duplicated `title` and `time_words` of the leading event (in `before` or `events`), the shown shift row in `before_mine` or `mine` (preserving `mine_notes`), and the exact calm sentence `"No event on this night."`. With `one_night` true, or when `lead_write_into` refuses, no `lead` row is emitted and every row stands unchanged.
 
 The own shift is open because it is the asker's: `shifts.mine` holds nobody else. A column about other people would be `staff`.
 

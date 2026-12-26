@@ -14,6 +14,7 @@ c_library(
         "src/night_internal.h",
     ],
     deps = [
+        "//apps/club/face/night_lead:night_lead",
         "//lib/base/core:core",
         "//lib/view/words:words",
         "//systems/venue/calendar/calendar_view:calendar_view",
@@ -30,6 +31,7 @@ c_library(
     srcs = ["tests/night_kit.c"],
     headers = ["tests/night_kit.h"],
     deps = [
+        "//apps/club/face/night_lead:night_lead",
         "//lib/base/core:core",
         "//lib/fmt/eutime:eutime",
         "//lib/fmt/jw:jw",
@@ -72,6 +74,12 @@ c_test(
 c_test(
     name = "night_running_test",
     srcs = ["tests/night_running_test.c"],
+    deps = [":night_kit"],
+)
+
+c_test(
+    name = "night_lead_test",
+    srcs = ["tests/night_lead_test.c"],
     deps = [":night_kit"],
 )
 

@@ -1,0 +1,26 @@
+load("@gate//rules:c.bzl", "c_library")
+
+c_library(
+    name = "night_lead",
+    srcs = [
+        "src/night_lead_build.c",
+        "src/night_lead_call.c",
+        "src/night_lead_first.c",
+        "src/night_lead_invoke.c",
+        "src/night_lead_second.c",
+        "src/night_lead_text.c",
+    ],
+    headers = [
+        "night_lead.h",
+        "src/night_lead_internal.h",
+    ],
+    deps = [
+        "//apps/club/face/lead:lead",
+        "//lib/base/core:core",
+        "//systems/venue/staff/view_shifts:view_shifts",
+    ],
+    exported_deps = [
+        "//lib/view/rows:rows",
+    ],
+    visibility = ["//apps/club/..."],
+)

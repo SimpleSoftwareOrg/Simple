@@ -144,19 +144,41 @@ bool night_join_other_seen(const night_ctx *ctx, uint32_t limit_index, core_str_
     return false;
 }
 
+static void night_join_fill_lead(rows *builder, const night_ctx *ctx, night_lead_skip *lead) {
+    static const night_lead_cols cols = {.shape = NIGHT_SHAPE_LEAD, .title_key = NIGHT_KEY_TITLE,
+                                         .first_key = NIGHT_KEY_FIRST, .second_key = NIGHT_KEY_SECOND};
+    night_lead_source source = {
+        .cal_data = &ctx->cal_data, .shift_data = &ctx->shift_data, .running = ctx->running,
+        .event_table = &night_cal_event_table, .cal_root = ctx->cal_root, .cal_night = ctx->cal_night,
+        .cal_rest = ctx->cal_rest, .event_first_bits = ctx->event_first_bits,
+        .shift_first_bits = ctx->shift_first_bits, .shift_missing_bits = ctx->shift_missing_bits,
+        .shift_undated_bits = ctx->shift_undated_bits, .shift_running_bits = ctx->shift_running_bits,
+        .shift_orphan_bits = ctx->shift_orphan_bits, .shift_here_bits = ctx->shift_here_bits,
+        .cal_state = ctx->cal_state, .shift_state = ctx->shift_state,
+        .running_state = ctx->running_state, .cal_has_night = ctx->cal_has_night,
+    };
+    (void)night_lead_emit(builder, &source, &cols, lead);
+}
+
 static void night_join_fill(rows *builder, const void *subject) {
     const night_ctx *ctx = subject;
-    night_emit_root(builder, ctx);
-    if (ctx->cal_state != NIGHT_READ) {
+    night_ctx work = *ctx;
+    night_lead_skip lead = {0};
+    night_emit_root(builder, &work);
+    if (!work.one_night) {
+        night_join_fill_lead(builder, &work, &lead);
+        work.lead = &lead;
+    }
+    if (work.cal_state != NIGHT_READ) {
         night_emit_cal_failed(builder);
         return;
     }
-    night_emit_calm(builder, ctx);
-    night_emit_troubles(builder, ctx);
-    night_emit_running(builder, ctx);
-    night_emit_over(builder, ctx);
-    night_emit_events(builder, ctx);
-    night_emit_ways(builder, ctx);
+    night_emit_calm(builder, &work);
+    night_emit_troubles(builder, &work);
+    night_emit_running(builder, &work);
+    night_emit_over(builder, &work);
+    night_emit_events(builder, &work);
+    night_emit_ways(builder, &work);
 }
 
 static void night_join_begin(night_ctx *ctx, const night_ask *ask) {

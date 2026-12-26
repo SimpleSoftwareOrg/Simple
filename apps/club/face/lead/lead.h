@@ -71,6 +71,32 @@ typedef struct lead_words {
     lead_result result;
 } lead_words;
 
+typedef bool (*lead_event_reader)(const void *context, uint32_t index, lead_event *event);
+
+typedef struct lead_input {
+    lead_event_reader read_event;
+    const void *context;
+    lead_shift shift;
+    lead_next next;
+    uint32_t count;
+    uint32_t events_left;
+    bool events_known;
+    uint8_t reserved[7];
+} lead_input;
+
+typedef struct lead_output {
+    char *name;
+    size_t name_bytes;
+    char *first;
+    size_t first_bytes;
+    char *second;
+    size_t second_bytes;
+    uint8_t event;
+    uint8_t reserved[3];
+    lead_result result;
+} lead_output;
+
 lead_result lead_write(const lead_facts *facts, lead_words *words);
+lead_result lead_write_into(const lead_input *input, lead_output *output);
 
 #endif

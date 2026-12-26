@@ -68,12 +68,27 @@ void night_emit_root(rows *builder, const night_ctx *ctx) {
     night_emit_copy(builder, ctx, slot, (night_emit_copy_pair){NIGHT_KEY_LATER_WORDS, {0}, "later_words"});
 }
 
+static bool night_emit_skip_calm(const night_ctx *ctx, core_str_t text) {
+    return ctx->lead != NULL && ctx->lead->active && ctx->lead->omit_calm && night_lead_is_calm_same(text);
+}
+
+static bool night_emit_skip_shift(const night_ctx *ctx, core_str_t shift_id) {
+    return ctx->lead != NULL && ctx->lead->active && ctx->lead->has_shift &&
+           core_str_eq(shift_id, ctx->lead->shift_id);
+}
+
+static bool night_emit_skip_event(const night_ctx *ctx, core_str_t event_id) {
+    return ctx->lead != NULL && ctx->lead->active && ctx->lead->has_event && !ctx->lead->event_running &&
+           core_str_eq(event_id, ctx->lead->event_id);
+}
+
 static void night_emit_text_list(rows *builder, const night_ctx *ctx, const rows_data *list, uint16_t shape) {
     rows_place place = {0};
     char digits[ROWS_DIGITS_BYTES];
     for (uint32_t index = 0; index < NIGHT_OTHER_ROWS_MAX && rows_data_next(list, &place); index++) {
         core_str_t text = night_read_cell(ctx, (night_slot){list, place}, "text", digits);
         if (text.len == 0) continue;
+        if (shape == NIGHT_SHAPE_CALM && night_emit_skip_calm(ctx, text)) continue;
         rows_begin(builder, shape);
         rows_text_data(builder, NIGHT_KEY_TEXT, text);
     }
@@ -146,8 +161,10 @@ void night_emit_work(rows *builder, const night_ctx *ctx, core_str_t event_id, u
         if (!night_join_bit(bits, index)) continue;
         if (!core_str_eq(night_read_cell(ctx, slot, "event", digits), event_id)) continue;
         if (night_read_cell(ctx, slot, "work_words", digits).len == 0) continue;
+        core_str_t shift_id = night_read_cell(ctx, slot, "id", digits);
+        if (night_emit_skip_shift(ctx, shift_id)) continue;
         rows_begin(builder, NIGHT_SHAPE_BEFORE_MINE);
-        rows_text_data(builder, NIGHT_KEY_ROW, night_read_cell(ctx, slot, "id", digits));
+        rows_text_data(builder, NIGHT_KEY_ROW, shift_id);
         night_emit_copy(builder, ctx, slot, (night_emit_copy_pair){NIGHT_KEY_TEXT, {0}, "work_words"});
     }
 }
@@ -220,8 +237,10 @@ static bool night_emit_mine(rows *builder, const night_ctx *ctx, core_str_t even
         if (!night_join_bit(ctx->shift_here_bits, index)) continue;
         if (!core_str_eq(night_read_cell(ctx, slot, "event", digits), event_id)) continue;
         matched = true;
+        core_str_t shift_id = night_read_cell(ctx, slot, "id", digits);
+        if (night_emit_skip_shift(ctx, shift_id)) continue;
         rows_begin(builder, NIGHT_SHAPE_MINE);
-        rows_text_data(builder, NIGHT_KEY_ROW, night_read_cell(ctx, slot, "id", digits));
+        rows_text_data(builder, NIGHT_KEY_ROW, shift_id);
         night_emit_copy(builder, ctx, slot, (night_emit_copy_pair){NIGHT_KEY_TEXT, {0}, "work_words"});
     }
     return matched;
@@ -243,10 +262,13 @@ static void night_emit_mine_notes(rows *builder, const night_ctx *ctx, core_str_
 }
 
 static void night_emit_event_fields(rows *builder, const night_ctx *ctx, night_slot slot, core_str_t row_id) {
+    bool skip_head = night_emit_skip_event(ctx, row_id);
     rows_begin(builder, NIGHT_SHAPE_EVENT);
     rows_text_data(builder, NIGHT_KEY_ROW, row_id);
-    night_emit_copy(builder, ctx, slot, (night_emit_copy_pair){NIGHT_KEY_TITLE, {0}, "title"});
-    night_emit_copy(builder, ctx, slot, (night_emit_copy_pair){NIGHT_KEY_TIME_WORDS, {0}, "time_words"});
+    if (!skip_head) {
+        night_emit_copy(builder, ctx, slot, (night_emit_copy_pair){NIGHT_KEY_TITLE, {0}, "title"});
+        night_emit_copy(builder, ctx, slot, (night_emit_copy_pair){NIGHT_KEY_TIME_WORDS, {0}, "time_words"});
+    }
     night_emit_copy(builder, ctx, slot, (night_emit_copy_pair){NIGHT_KEY_LINE_UP, {0}, "line_up"});
     night_emit_copy(builder, ctx, slot, (night_emit_copy_pair){NIGHT_KEY_BEGINNING, {0}, "beginning"});
     night_emit_copy(builder, ctx, slot, (night_emit_copy_pair){NIGHT_KEY_DRESS, {0}, "dress"});

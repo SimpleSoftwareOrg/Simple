@@ -3,8 +3,8 @@
 #include "systems/venue/staff/view_shifts/view_shifts.h"
 
 enum {
-    NIGHT_TABLE_COLUMNS = 35,
-    NIGHT_TABLE_LISTS = 11,
+    NIGHT_TABLE_COLUMNS = 38,
+    NIGHT_TABLE_LISTS = 12,
     NIGHT_CAL_ROOT_COLUMNS = 8,
     NIGHT_CAL_CALM_COLUMNS = 1,
     NIGHT_CAL_EVENT_COLUMNS = 9,
@@ -85,6 +85,12 @@ static const rows_field night_table_columns[NIGHT_TABLE_COLUMNS] = {
      .label = "Number", .rank = ROWS_RANK_THING, .class = ROWS_CLASS_OPEN},
     {.name = "to", .shape = NIGHT_SHAPE_WAY, .key = NIGHT_KEY_LINK, .kind = ROWS_COLUMN_LINK,
      .label = "Open", .rank = ROWS_RANK_ALWAYS, .class = ROWS_CLASS_OPEN, .thing = "night"},
+    {.name = "title", .shape = NIGHT_SHAPE_LEAD, .key = NIGHT_KEY_TITLE, .kind = ROWS_COLUMN_WORDS,
+     .label = "Event", .rank = ROWS_RANK_ALWAYS, .class = ROWS_CLASS_OPEN},
+    {.name = "first", .shape = NIGHT_SHAPE_LEAD, .key = NIGHT_KEY_FIRST, .kind = ROWS_COLUMN_WORDS,
+     .label = "When", .rank = ROWS_RANK_ALWAYS, .class = ROWS_CLASS_OPEN},
+    {.name = "second", .shape = NIGHT_SHAPE_LEAD, .key = NIGHT_KEY_SECOND, .kind = ROWS_COLUMN_WORDS,
+     .label = "Your work", .rank = ROWS_RANK_ALWAYS, .class = ROWS_CLASS_OPEN},
 };
 
 static const rows_list night_table_lists[NIGHT_TABLE_LISTS] = {
@@ -99,6 +105,7 @@ static const rows_list night_table_lists[NIGHT_TABLE_LISTS] = {
     {.name = "mine", .shape = NIGHT_SHAPE_MINE, .parent = NIGHT_SHAPE_EVENT},
     {.name = "mine_notes", .shape = NIGHT_SHAPE_MINE_NOTE, .parent = NIGHT_SHAPE_EVENT},
     {.name = "ways", .shape = NIGHT_SHAPE_WAY, .parent = NIGHT_SHAPE_NIGHT},
+    {.name = "lead", .shape = NIGHT_SHAPE_LEAD, .parent = NIGHT_SHAPE_NIGHT},
 };
 
 const rows_table night_table = {

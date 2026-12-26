@@ -5,6 +5,7 @@
 #include <stdint.h>
 
 #include "apps/club/face/night/night.h"
+#include "apps/club/face/night_lead/night_lead.h"
 #include "lib/base/core/str.h"
 
 enum {
@@ -19,7 +20,8 @@ enum {
     NIGHT_SHAPE_MINE = 9,
     NIGHT_SHAPE_MINE_NOTE = 10,
     NIGHT_SHAPE_WAY = 11,
-    NIGHT_SHAPE_BEFORE_MINE = 12
+    NIGHT_SHAPE_BEFORE_MINE = 12,
+    NIGHT_SHAPE_LEAD = 13
 };
 
 enum {
@@ -39,7 +41,9 @@ enum {
     NIGHT_KEY_DRESS = 14,
     NIGHT_KEY_LINK = 15,
     NIGHT_KEY_NAME = 16,
-    NIGHT_KEY_PRICE_WORDS = 17
+    NIGHT_KEY_PRICE_WORDS = 17,
+    NIGHT_KEY_FIRST = 18,
+    NIGHT_KEY_SECOND = 19
 };
 
 enum {
@@ -107,6 +111,7 @@ typedef struct night_ctx {
     uint64_t shift_orphan_bits;
     uint64_t shift_here_bits;
     const night_probe *probe;
+    const night_lead_skip *lead;
     uint8_t cal_state;
     uint8_t shift_state;
     uint8_t running_state;
