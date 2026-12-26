@@ -24,7 +24,9 @@ core_str_t clubd_plan_name(core_str_t address);
 bool clubd_plan_leads(const may_person *person, const pageaddress_row *page);
 pageblocks_found clubd_plan_page(const clubd_plan_facts *facts, const pageaddress *address, const pageblocks_ask *ask, pageblocks_plan *plan);
 bool clubd_plan_shows_tonight(core_str_t address);
+bool clubd_plan_shows_posts(core_str_t address);
 uint32_t clubd_plan_homes(const char *page);
 uint32_t clubd_plan_homes_at(core_str_t address);
+void clubd_plan_posts(pageblocks_plan *plan, bool reads_posts);
 
 #endif

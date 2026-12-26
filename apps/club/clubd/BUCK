@@ -251,6 +251,15 @@ c_library(
 )
 
 c_library(
+    name = "posts_kit",
+    srcs = ["tests/posts_kit.c"],
+    headers = ["tests/posts_kit.h"],
+    exported_deps = [":page_kit"],
+)
+
+c_test(name = "page_posts_test", srcs = ["tests/page_posts_test.c"], deps = [":posts_kit"])
+
+c_library(
     name = "look_kit",
     srcs = ["tests/look_kit.c"],
     headers = ["tests/look_kit.h"],

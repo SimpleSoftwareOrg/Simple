@@ -105,6 +105,22 @@ static https_outcome kit_till(const keys_kit_net *net, const https_exchange *cal
     return said.len == 0 ? HTTPS_UNREACHABLE : kit_answer(call, reply, said);
 }
 
+static https_outcome kit_turn_away(keys_kit_net *net, const https_exchange *call, https_reply *reply) {
+    const bool wrong_key = net->refused != NULL && kit_has(call->wire->path, net->refused);
+    net->turned_away++;
+    (void)kit_answer(call, reply, core_str_from_cstr(wrong_key || net->lost ? key_refused : net->wrong));
+    reply->status = wrong_key ? 401u : 400u;
+    return net->lost && !wrong_key ? HTTPS_TIMEOUT : HTTPS_ANSWERED;
+}
+
+static https_outcome kit_telegram(keys_kit_net *net, const https_exchange *call, https_reply *reply) {
+    if (net->lost || net->wrong != NULL || (net->refused != NULL && kit_has(call->wire->path, net->refused))) return kit_turn_away(net, call, reply);
+    net->posts++;
+    net->first_used += kit_has(call->wire->path, keys_kit_first) ? 1u : 0u;
+    net->second_used += kit_has(call->wire->path, keys_kit_second) ? 1u : 0u;
+    return kit_answer(call, reply, core_str_from_cstr(post_taken));
+}
+
 static https_outcome kit_serve(void *context, const https_exchange *call, https_reply *reply) {
     keys_kit_net *net = context;
     if (core_str_eq(call->wire->host, core_str_from_cstr("api.cloudflare.com"))) {
@@ -112,16 +128,7 @@ static https_outcome kit_serve(void *context, const https_exchange *call, https_
     }
     if (core_str_eq(call->wire->host, core_str_from_cstr("v5.icash.bg"))) return kit_till(net, call, reply);
     if (!core_str_eq(call->wire->host, core_str_from_cstr("api.telegram.org"))) return HTTPS_UNREACHABLE;
-    if (net->refused != NULL && kit_has(call->wire->path, net->refused)) {
-        net->turned_away++;
-        (void)kit_answer(call, reply, core_str_from_cstr(key_refused));
-        reply->status = 401u;
-        return HTTPS_ANSWERED;
-    }
-    net->posts++;
-    net->first_used += kit_has(call->wire->path, keys_kit_first) ? 1u : 0u;
-    net->second_used += kit_has(call->wire->path, keys_kit_second) ? 1u : 0u;
-    return kit_answer(call, reply, core_str_from_cstr(post_taken));
+    return kit_telegram(net, call, reply);
 }
 
 bool keys_kit_credentials(const char *owner, const char *lines) {
