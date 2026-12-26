@@ -95,14 +95,14 @@ void posting_answer_lines_put_shown_day(posting_view_buf *buf, const posting_whe
     posting_when_put_day(buf, shown);
 }
 
-size_t posting_answer_lines_count_waiting(const uint8_t *post_waits, size_t post_cap,
-                                          const uint8_t *pub_waits, size_t pub_cap) {
+size_t posting_answer_lines_count_ranked(const int64_t *post_rank, size_t post_cap,
+                                         const int64_t *pub_rank, size_t pub_cap) {
     size_t total = 0;
     for (size_t index = 0; index < post_cap; index++) {
-        if (post_waits[index] != 0u) total += 1u;
+        if (post_rank[index] != POSTING_ORDER_HIDDEN) total += 1u;
     }
     for (size_t index = 0; index < pub_cap; index++) {
-        if (pub_waits[index] != 0u) total += 1u;
+        if (pub_rank[index] != POSTING_ORDER_HIDDEN) total += 1u;
     }
     return total;
 }

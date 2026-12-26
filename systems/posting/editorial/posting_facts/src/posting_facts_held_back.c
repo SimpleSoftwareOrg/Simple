@@ -1,6 +1,7 @@
 #include <string.h>
 
 #include "systems/posting/editorial/held_words/held_words.h"
+#include "systems/posting/editorial/posting_answer_lines/posting_answer_lines.h"
 #include "systems/posting/editorial/posting_facts/posting_facts.h"
 #include "systems/posting/editorial/posting_facts/src/posting_facts_internal.h"
 
@@ -96,10 +97,7 @@ static bool put_route_step(posting_view_buf *buf, const posting_view_facts *fact
 static void put_held_do(posting_view_buf *buf, const posting_view_facts *facts, const posts_entry *entry) {
     const lost_words_step step = posting_facts_held_step(facts, entry);
     if (put_route_step(buf, facts, entry)) return;
-    lost_words_put_action(buf, &step, entry->post_id);
-    posting_view_buf_part(buf, POSTING_PART_DO, " do=");
-    posting_view_buf_cstr(buf, step.todo);
-    posting_view_buf_mark_step(buf, step.action);
+    posting_answer_lines_put_step(buf, &step, entry->post_id);
 }
 
 void posting_facts_put_held_back(posting_view_buf *buf, const posting_view_facts *facts, const posts_entry *entry) {
@@ -107,18 +105,14 @@ void posting_facts_put_held_back(posting_view_buf *buf, const posting_view_facts
     if (held.action == NULL) return;
     posting_view_buf_part_cstr(buf, POSTING_PART_REASON, " reason=", held.reason);
     put_held_do(buf, facts, entry);
-    posting_names_append_tail(buf, facts, entry, " channel_name=");
-    posting_lines_put_row_end(buf);
+    posting_facts_put_name_tail(buf, facts, entry);
 }
 
 bool posting_facts_put_held_action(posting_view_buf *buf, const posting_view_facts *facts, const posting_alert_record *record) {
     const posts_entry *entry = posts_find(facts->posts, record->post_id);
     const lost_words_step step = entry == NULL ? (lost_words_step){0} : posting_facts_held_step(facts, entry);
     if (step.action == NULL) return false;
-    lost_words_put_action(buf, &step, record->post_id);
-    posting_view_buf_part(buf, POSTING_PART_DO, " do=");
-    posting_view_buf_cstr(buf, step.todo);
-    posting_view_buf_mark_step(buf, step.action);
+    posting_answer_lines_put_step(buf, &step, record->post_id);
     return true;
 }
 

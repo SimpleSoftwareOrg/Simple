@@ -771,7 +771,7 @@ A sheet without this line says elsewhere why it cannot be approved, such as `can
 **Groups of `waiting_all`:** each row of `waiting` is in one group, so the counts of these groups add up to the number that `waiting` names:
 `pictures_missing`, `drafts`, `edited_texts_kept` (a text by a person that needs a choice), `stale`, `held_batches`, `publications_wait`, `unknown`, `manual_packs`, `posts_stopped`, `channels_disabled` (posts, corrections and deletions of a channel that is disabled: `channel_set`), `changes_paused` (a deletion, correction or planned post
 that goes out by itself after a pause the channel asked for), `no_time` (approved, without a
-time), `posts_missed`, `plans_lost`, `posts_failed`, `no_destination` (approved, but the channel does not know where to send it) and `event_begun` (missed, refused or never planned, and the event has begun: nothing to do).
+time), `posts_missed`, `plans_lost`, `posts_failed`, `posts_not_sent` (a post whose send failed without an open `post_failed` alert, for example after a person settled a lost answer as not posted, or after a refused correction: open it with `show`, then follow the step it names), `no_destination` (approved, but the channel does not know where to send it) and `event_begun` (missed, refused or never planned, and the event has begun: nothing to do).
 `desk_runs` and `channels_halted` are not posts and are counted apart.
 
 **Drafts in `alerts`:** all waiting drafts of a channel are one row, `alert kind=drafts_wait channel=3 severity=person count=23 reason=23 drafts wait for

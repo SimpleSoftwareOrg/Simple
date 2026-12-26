@@ -3,10 +3,8 @@
 #include "systems/posting/editorial/posting_view/src/posting_view_internal.h"
 
 static const publications_record *sent_revision(const posting_view_facts *facts, const posts_entry *entry) {
-    uint8_t pub_id[EDITORIAL_ID_BYTES];
     if (entry->state != EDITORIAL_POST_APPROVED_STATE && entry->state != EDITORIAL_POST_SCHEDULED_STATE) return NULL;
-    if (facts->pubs == NULL || !posting_view_facts_pub_id(entry, pub_id)) return NULL;
-    return publications_by_id(facts->pubs, pub_id);
+    return facts->pubs == NULL ? NULL : posting_facts_own_pub(facts, entry);
 }
 
 static void put_what_differs(posting_view_buf *buf, const posting_view_facts *facts, const uint8_t post_id[EDITORIAL_ID_BYTES]) {

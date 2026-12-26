@@ -40,9 +40,15 @@ until its function returns: it points into the scratch. The room for a post is t
 
 `posting_view_sheets.h`, for the pages of the club and for nothing else; no tool of Claude calls it.
 
-- `posting_view_collect_waiting`: up to `rows` rows of the waiting list behind the row `item`. If that number is unknown, broken or the last one, the list
+- `posting_view_collect_list`: up to `rows` rows of the waiting list, of the posts that go out by themselves, or of those that were not sent, behind the row `item`. If that number is unknown, broken or the last one, the list
   begins anew and `gone` says so. `before` is the number of rows above.
 - `posting_view_collect_post`: one post. An unknown or broken number gives no bytes and is no error.
+- A post is planned when its state is scheduled, it is in no waiting group, and its publication is not on its way yet. Next first.
+- A post was not sent when its current text is approved or scheduled, the publication of that text failed, neither is in a waiting group, and the event is
+  ahead. That is so after a person says with `resolve` that a post is not online, or when the channel refuses a correction of a post that was scheduled once
+  more. The row says why, and the step for Claude.
+- No post is in two of these lists. In none: withdrawn, rejected, online, being sent, an approved correction on its way, and every post whose event has begun.
+  `posting_lists_test` in `systems/posting/system` holds this over stories of real events.
 - Both answer false only when the page has no room or the call is wrong. The cells are those of `posting_sheets`; the rights are the caller's business.
 
 Cost: every row looks through all posts for the next one. `posting_view_sheets_cost_test` holds ten rows of 300 posts. At 1,000 posts the search needs an
@@ -179,9 +185,9 @@ index.
   (`drafting_look_ahead`). Those drafts keep their state until then, so no row shows `stale` and vanishes a moment later.
 - `waiting` and `waiting_all` then say `not_seen_online count=<n> in_review_by_google=<n> action=none` while live posts of a channel that
   Simple can look at have not been seen online yet. It asks nothing of a person; `alerts` has a `not_seen` row when it takes too long.
-- `waiting_all`: one small inline answer. `posting_view_note_waiting` gives each row of `waiting` one of 19 groups, and both
+- `waiting_all`: one small inline answer. `posting_view_note_waiting` gives each row of `waiting` one of 20 groups, and both
   answers read that note, so the counts add up to the total of `waiting`: `pictures_missing`, `drafts`, `edited_texts_kept`, `stale`, `held_batches`, `publications_wait`,
-  `unknown`, `manual_packs`, `posts_stopped`, `no_time`, `posts_missed`, `plans_lost`, `posts_failed`, `event_begun`, `no_destination`,
+  `unknown`, `manual_packs`, `posts_stopped`, `no_time`, `posts_missed`, `plans_lost`, `posts_failed`, `posts_not_sent`, `event_begun`, `no_destination`,
   `changes_paused`, `channels_disabled`, `held_back` and `quiet_days`; the last three have a line only when something waits there. `desk_runs` and
   `channels_halted` count alerts, not posts.
   Each group gives count, age of the oldest item, and resolving action (`desk_runs` uses

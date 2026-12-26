@@ -90,6 +90,5 @@ void posting_view_put_leaving_alert(posting_view_buf *buf, const posting_view_fa
         .goes_alone = goes_by_itself(facts, rec) ? 1u : 0u,
     };
     posting_answer_lines_put_leaving_alert(buf, &info);
-    posting_names_append_tail(buf, facts, entry, " channel_name=");
-    posting_view_buf_raw(buf, "\n", 1u);
+    posting_facts_put_name_tail(buf, facts, entry);
 }

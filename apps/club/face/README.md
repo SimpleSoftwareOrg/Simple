@@ -168,6 +168,22 @@ An article that is hidden from this person gives the same bytes as one that does
 and says so. The page writes nothing: a reading is confirmed by telling Claude, and the article names the number and the version to say.
 `face_know_blocks_test` follows "Read on" through an article of 200 lines and finds each line once.
 
+## The reads of the posts (`posts.c`, `face_collect_posts.h`)
+
+`face_collect_day` hands these four on to `face_collect_posts`. They are for pages only, no actions, and nobody but an owner may ask them. No page shows them
+yet.
+
+| Read | Arguments of a page | Means |
+|---|---|---|
+| `posting.not_sent_posts` | `limit` 1 to 40 | the posts that were not sent although their event is ahead, each with why and what to tell Claude, and it goes on after a row |
+| `posting.waiting_posts` | `limit` 1 to 40 | the posts that wait for somebody, as `waiting` of Claude, the nearest event first, and it goes on after a row |
+| `posting.planned_posts` | `limit` 1 to 40 | the posts that go out by themselves, the next one first, and it goes on after a row |
+| `posting.one_post` | `post`, required | one post with its text, pictures and places |
+
+Posting has roles of its own. An owner without one gets an empty answer, never a row, as Claude tells that owner nothing about posts; the page has to say
+so in words. A state that is missing is `false`, also the one of the roles. What is left out of the rows stands in `posting_sheets`. The scratch of these reads
+is 343 KB, the largest one in `face_day_scratch`.
+
 ## The states of a read (`face_states.h`)
 
 Each read names the states it asks for. The server derives from it which systems a page depends on, and refuses a state that is not named

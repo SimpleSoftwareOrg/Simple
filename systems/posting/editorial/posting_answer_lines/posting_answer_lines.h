@@ -12,6 +12,7 @@
 #include "systems/posting/editorial/change_held/change_held.h"
 #include "systems/posting/editorial/drafting_book/drafting_book.h"
 #include "systems/posting/editorial/live_words/live_words.h"
+#include "systems/posting/editorial/lost_words/lost_words.h"
 #include "systems/posting/editorial/need_words/need_words.h"
 #include "systems/posting/editorial/posting_groups/posting_groups.h"
 #include "systems/posting/editorial/posting_lines/posting_lines.h"
@@ -117,11 +118,30 @@ void posting_answer_lines_where_ref(posting_view_buf *buf, const uint8_t hash[IO
 bool posting_answer_lines_say_new_place(posting_view_buf *buf, const posts_state *posts,
                                         const drafting_state *drafting, core_str_t line);
 void posting_answer_lines_put_shown_day(posting_view_buf *buf, const posting_when_moment *shown);
-size_t posting_answer_lines_count_waiting(const uint8_t *post_waits, size_t post_cap,
-                                          const uint8_t *pub_waits, size_t pub_cap);
+void posting_answer_lines_note_told(const posting_alerts_state *alerts, const posts_state *posts, uint8_t post_told[POSTS_CAP]);
+size_t posting_answer_lines_count_ranked(const int64_t *post_rank, size_t post_cap,
+                                         const int64_t *pub_rank, size_t pub_cap);
 void posting_answer_lines_put_waiting_head(posting_view_buf *buf, size_t total);
 posting_part posting_answer_lines_label_part(const char *label);
 void posting_answer_lines_put_label(posting_view_buf *buf, posting_part part, const char *label);
 void posting_answer_lines_put_need_text(posting_view_buf *buf, const posting_answer_lines_need_out *out);
+
+void posting_answer_lines_put_step(posting_view_buf *buf, const lost_words_step *step,
+                                   const uint8_t post_id[EDITORIAL_ID_BYTES]);
+bool posting_answer_lines_mark_missed(posting_view_buf *buf, const posting_alert_record *record);
+bool posting_answer_lines_about_message(const posting_alert_record *record);
+bool posting_answer_lines_is_refused_change(const posting_alert_record *record);
+bool posting_answer_lines_is_waiting_draft(const posting_alert_record *record, const posts_entry *entry);
+bool posting_answer_lines_about_text(const posting_alert_record *record, const posts_entry *entry);
+bool posting_answer_lines_tells_a_changed_event(const posting_alert_record *record);
+void posting_answer_lines_put_proposed(posting_view_buf *buf, const posting_when_plan *plan);
+lost_words_step posting_answer_lines_step_on_its_way(const posting_content_state *content,
+                                                     const posts_entry *entry);
+bool posting_answer_lines_may_change_what_came(const posting_content_state *content, const posts_entry *entry);
+bool posting_answer_lines_can_go_out_beside(const posting_content_state *content, const posts_entry *entry);
+bool posting_answer_lines_is_for_a_new_post(const posting_content_state *content, const posts_entry *entry);
+void posting_answer_lines_put_right_event(posting_view_buf *buf, const posting_content_state *content,
+                                          const posting_alert_record *record);
+bool posting_answer_lines_changes_a_live_post(const posting_content_state *content, const posts_entry *entry);
 
 #endif

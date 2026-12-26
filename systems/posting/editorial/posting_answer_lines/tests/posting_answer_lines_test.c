@@ -214,13 +214,13 @@ static void posting_answer_lines_test_where_lines(ctest_t *test) {
 
 static void posting_answer_lines_test_waiting_lines(ctest_t *test) {
     posting_view_buf buf = test_reset_buf();
-    uint8_t post_waits[3] = {1u, 0u, 2u};
-    uint8_t pub_waits[2] = {0u, 5u};
+    const int64_t post_rank[3] = {1, POSTING_ORDER_HIDDEN, 2};
+    const int64_t pub_rank[2] = {POSTING_ORDER_HIDDEN, 0};
     posting_when_moment shown = {.year = 2026u, .month = 12u, .day = 25u, .weekday = 4u, .is_local = 1u};
     memset(&test_drafting, 0, sizeof test_drafting);
     posting_answer_lines_put_shown_day(&buf, &shown);
     CHECK_EQ_STR(test, buf.data, ", and its sheet said Friday, 25 December 2026");
-    CHECK_EQ_U64(test, posting_answer_lines_count_waiting(post_waits, 3u, pub_waits, 2u), 3u);
+    CHECK_EQ_U64(test, posting_answer_lines_count_ranked(post_rank, 3u, pub_rank, 2u), 3u);
     buf = test_reset_buf();
     posting_answer_lines_put_waiting_head(&buf, 3u);
     CHECK_EQ_STR(test, buf.data, "waiting: 3\n");

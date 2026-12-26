@@ -10,12 +10,19 @@
 typedef void (*posting_view_waiting_fn)(const posting_page_wait_source *source, const void *user);
 typedef void (*posting_view_show_fn)(const posting_page_show_source *source, const void *user);
 
+enum {
+    POSTING_VIEW_LIST_WAITING = 0,
+    POSTING_VIEW_LIST_PLANNED = 1,
+    POSTING_VIEW_LIST_NOT_SENT = 2
+};
+
 typedef struct posting_view_waiting_ask {
     const uint8_t *after;
     posting_view_waiting_fn visit;
     const void *user;
     uint32_t rows;
-    uint32_t reserved;
+    uint8_t list;
+    uint8_t reserved[3];
 } posting_view_waiting_ask;
 
 typedef struct posting_view_show_ask {
