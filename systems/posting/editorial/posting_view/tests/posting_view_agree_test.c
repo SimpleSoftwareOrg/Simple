@@ -284,7 +284,7 @@ static void view_agree_run_slice(ctest_t *test, posting_view_show_kit_case which
     for (uint32_t first = 0u; first < VIEW_SAID_CHANGE_COUNT; first++) {
         for (uint32_t second = first + 1u; second < VIEW_SAID_CHANGE_COUNT; second++) {
             pair += 1u;
-            if (pair % 6u != turn) continue;
+            if (pair % 12u != turn) continue;
             posting_view_show_kit_again(&view_agree_bench);
             posting_view_show_kit_seed(which);
             view_said_kit_apply(first);
@@ -296,29 +296,54 @@ static void view_agree_run_slice(ctest_t *test, posting_view_show_kit_case which
     CHECK_EQ_U64(test, runs, want);
 }
 
-static void t_view_agree_draft_pairs(ctest_t *test) {
-    view_agree_run_slice(test, SHOW_KIT_DRAFT_READY, 0u, 99u);
+static void t_view_agree_draft_pairs_one(ctest_t *test) {
+    view_agree_run_slice(test, SHOW_KIT_DRAFT_READY, 0u, 49u);
 }
 
-static void t_view_agree_change_pairs(ctest_t *test) {
-    view_agree_run_slice(test, SHOW_KIT_CHANGE_CAN_EDIT, 1u, 100u);
+static void t_view_agree_draft_pairs_two(ctest_t *test) {
+    view_agree_run_slice(test, SHOW_KIT_DRAFT_READY, 6u, 50u);
 }
 
-static void t_view_agree_posted_pairs(ctest_t *test) {
-    view_agree_run_slice(test, SHOW_KIT_POSTED_ADDRESS, 2u, 99u);
+static void t_view_agree_change_pairs_one(ctest_t *test) {
+    view_agree_run_slice(test, SHOW_KIT_CHANGE_CAN_EDIT, 1u, 50u);
 }
 
-static void t_view_agree_withdrawn_pairs(ctest_t *test) {
-    view_agree_run_slice(test, SHOW_KIT_WITHDRAWN_ONLINE, 3u, 99u);
+static void t_view_agree_change_pairs_two(ctest_t *test) {
+    view_agree_run_slice(test, SHOW_KIT_CHANGE_CAN_EDIT, 7u, 50u);
 }
 
-static void t_view_agree_scheduled_pairs(ctest_t *test) {
-    view_agree_run_slice(test, SHOW_KIT_APPROVED_PLANNED, 4u, 99u);
+static void t_view_agree_posted_pairs_one(ctest_t *test) {
+    view_agree_run_slice(test, SHOW_KIT_POSTED_ADDRESS, 2u, 50u);
+}
+
+static void t_view_agree_posted_pairs_two(ctest_t *test) {
+    view_agree_run_slice(test, SHOW_KIT_POSTED_ADDRESS, 8u, 49u);
+}
+
+static void t_view_agree_withdrawn_pairs_one(ctest_t *test) {
+    view_agree_run_slice(test, SHOW_KIT_WITHDRAWN_ONLINE, 3u, 50u);
+}
+
+static void t_view_agree_withdrawn_pairs_two(ctest_t *test) {
+    view_agree_run_slice(test, SHOW_KIT_WITHDRAWN_ONLINE, 9u, 49u);
+}
+
+static void t_view_agree_scheduled_pairs_one(ctest_t *test) {
+    view_agree_run_slice(test, SHOW_KIT_APPROVED_PLANNED, 4u, 50u);
+}
+
+static void t_view_agree_scheduled_pairs_two(ctest_t *test) {
+    view_agree_run_slice(test, SHOW_KIT_APPROVED_PLANNED, 10u, 49u);
 }
 
 CTEST_SUITE("posting_view_agree",
-            {"draft_pairs", t_view_agree_draft_pairs},
-            {"change_pairs", t_view_agree_change_pairs},
-            {"posted_pairs", t_view_agree_posted_pairs},
-            {"withdrawn_pairs", t_view_agree_withdrawn_pairs},
-            {"scheduled_pairs", t_view_agree_scheduled_pairs})
+            {"draft_pairs_one", t_view_agree_draft_pairs_one},
+            {"draft_pairs_two", t_view_agree_draft_pairs_two},
+            {"change_pairs_one", t_view_agree_change_pairs_one},
+            {"change_pairs_two", t_view_agree_change_pairs_two},
+            {"posted_pairs_one", t_view_agree_posted_pairs_one},
+            {"posted_pairs_two", t_view_agree_posted_pairs_two},
+            {"withdrawn_pairs_one", t_view_agree_withdrawn_pairs_one},
+            {"withdrawn_pairs_two", t_view_agree_withdrawn_pairs_two},
+            {"scheduled_pairs_one", t_view_agree_scheduled_pairs_one},
+            {"scheduled_pairs_two", t_view_agree_scheduled_pairs_two})

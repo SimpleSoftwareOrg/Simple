@@ -3,21 +3,30 @@
 #include "systems/posting/editorial/held_words/held_words.h"
 #include "systems/posting/editorial/posting_ask/src/posting_ask_internal.h"
 #include "systems/posting/editorial/posting_out/posting_out.h"
+#include "systems/posting/editorial/stands_now/stands_now.h"
 
 static posting_view_buf words_of(const posting_ask_run *run) {
     return (posting_view_buf){.data = run->scratch->answer_tail, .cap = sizeof run->scratch->answer_tail};
+}
+
+static bool posting_ask_schedule_stands(const posting_ask_run *run, const posts_entry *entry, int64_t due_utc,
+                                        posting_view_buf *note) {
+    const goes_out_facts goes = {.content = run->facts.content, .held = posting_ask_held_facts(run)};
+    const goes_out_plan plan = {.post_id = entry->post_id, .due_utc = due_utc, .channel = entry->channel};
+    return stands_now_put_schedule(note, &goes, &plan) != STANDS_NOW_NO_ROOM && !note->overflow;
 }
 
 static void emit_schedule_ok(const posting_ask_run *run, const posts_entry *entry, int64_t due_utc,
                              const posting_view_buf *words) {
     editorial_schedule_wanted wanted = {.due_utc = due_utc, .revision = entry->revision,
                                         .channel = entry->channel, .actor = POSTS_ACTOR_PERSON};
+    posting_view_buf note = *words;
     posting_ask_answer_spec spec = {.post_id = entry->post_id, .period_from_utc = due_utc,
                                     .revision = entry->revision, .count = entry->channel,
                                     .outcome = POSTING_OUTCOME_OK, .audit_outcome = POSTING_AUDIT_ALLOWED,
-                                    .tail = words->data};
+                                    .tail = note.data};
     memcpy(wanted.post_id, entry->post_id, EDITORIAL_ID_BYTES);
-    if (!posting_values_narrow_u16(words->used, &spec.tail_bytes)) return;
+    if (!posting_ask_schedule_stands(run, entry, due_utc, &note) || !posting_values_narrow_u16(note.used, &spec.tail_bytes)) spec.tail_bytes = 0u;
     if (!posting_ask_emit_schedule_wanted(run->out, &wanted)) return;
     posting_ask_emit_reply(run, &spec);
 }
