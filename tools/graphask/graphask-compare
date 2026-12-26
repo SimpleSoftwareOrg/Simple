@@ -1,0 +1,269 @@
+#!/usr/bin/env python3
+"""Compare the answers of graphask with what Buck2 printed (README, "graphask-compare")."""
+
+import argparse
+import json
+import os
+import pathlib
+import random
+import subprocess
+import sys
+
+CELLS = {"simple": "", "root": "gate"}
+
+KINDS = {
+    "cxx_library": "c_library",
+    "cxx_test": "c_test",
+    "cxx_binary": "c_binary",
+    "fuzz_run": "c_fuzz",
+}
+
+EMBED_SOURCE = ("__gen", "c_embed_gen")
+
+EVERY_KIND = ("c_library", "c_test", "c_binary", "c_fuzz", "c_embed")
+
+WRAPPERS = {
+    "c_facts": ("_facts", EVERY_KIND),
+    "c_san_facts": ("_facts_san", EVERY_KIND),
+    "mutsrc": ("_mutsrc", ("c_library", "c_embed")),
+    "c_embed_gen": ("__gen", ("c_embed",)),
+    "cov_report": ("_coverage", ("c_test",)),
+    "ctest_results": ("_results", ("c_test",)),
+    "needed_product": ("_needed", ("c_binary",)),
+    "cxx_binary": ("__bin", ("c_fuzz", "c_test")),
+    "cxx_library": ("__facts_unit", ("c_fuzz",)),
+}
+
+MACRO_DEPS = {"c_test": {"gate//ctest:ctest"}}
+
+
+class CompareError(Exception):
+    pass
+
+
+def normalize_label(raw):
+    if not isinstance(raw, str) or raw != raw.strip() or "//" not in raw or ":" not in raw:
+        raise CompareError(f"not a target label: {raw!r}")
+    cell, rest = raw.split("//", 1)
+    return f"{CELLS.get(cell, cell)}//{rest}"
+
+
+def normalize_package(raw):
+    package = raw.removeprefix("simple").removeprefix("//").removesuffix(":")
+    if ":" in package or "//" in package:
+        raise CompareError(f"not a package: {raw!r}")
+    return package
+
+
+def reject_duplicate_keys(pairs):
+    found = {}
+    for key, value in pairs:
+        if key in found:
+            raise CompareError(f"duplicate JSON key {key!r}")
+        found[key] = value
+    return found
+
+
+def read_answer(path, expected, parse):
+    try:
+        data = json.loads(pathlib.Path(path).read_text(encoding="utf-8"), object_pairs_hook=reject_duplicate_keys)
+        if not isinstance(data, expected):
+            raise CompareError(f"unexpected JSON {type(data).__name__}")
+        return parse(data)
+    except (OSError, ValueError, CompareError) as error:
+        raise CompareError(f"{path}: {error}") from error
+
+
+def labels_of(value):
+    if not isinstance(value, list):
+        raise CompareError(f"expected a list of labels, got {str(value)[:300]}")
+    return {normalize_label(raw) for raw in value}
+
+
+def rows_of(data):
+    if isinstance(data, dict):
+        yield from data.items()
+        return
+    for row in data:
+        if not isinstance(row, dict) or not all(isinstance(row.get(key), str) for key in ("buck.package", "name")):
+            raise CompareError(f"row without buck.package and name: {str(row)[:300]}")
+        yield f"{row['buck.package']}:{row['name']}", row
+
+
+class ToolGraph:
+    """The targets Buck2 printed, by label, in the words of graphask."""
+
+    def __init__(self, data):
+        self.types = {}
+        self.deps = {}
+        for raw_label, row in rows_of(data):
+            label = normalize_label(raw_label)
+            if label in self.types:
+                raise CompareError(f"duplicate target {label!r}")
+            if not isinstance(row, dict) or not isinstance(row.get("buck.type"), str):
+                raise CompareError(f"no buck.type for {label!r}")
+            self.types[label] = row["buck.type"].rsplit(":", 1)[-1]
+            self.deps[label] = labels_of(row.get("deps", [])) | labels_of(row.get("exported_deps", []))
+
+    def kind(self, label):
+        kind = KINDS.get(self.types.get(label))
+        suffix, source_type = EMBED_SOURCE
+        if kind == "c_library" and self.types.get(label + suffix) == source_type:
+            return "c_embed"
+        return kind
+
+    def owner(self, label):
+        """The declared target for which a macro made this one, or the label itself."""
+        suffix, owner_kinds = WRAPPERS.get(self.types.get(label), ("", ()))
+        base = label.removesuffix(suffix)
+        return base if base != label and self.kind(base) in owner_kinds else label
+
+    def targets(self):
+        return {
+            label: self.kind(label) or f"unknown:{self.types[label]}"
+            for label in self.types
+            if self.owner(label) == label
+        }
+
+    def edges(self):
+        found = set()
+        for label, deps in self.deps.items():
+            owner = self.owner(label)
+            found.update((owner, dep) for dep in deps - MACRO_DEPS.get(self.kind(owner), set()))
+        return found
+
+
+def run_graphask(args, *words):
+    try:
+        proc = subprocess.run([args.graphask, args.dir, *words], capture_output=True, text=True, check=False)
+    except OSError as error:
+        raise CompareError(f"cannot run graphask ({args.graphask}): {error}") from error
+    if proc.returncode != 0:
+        detail = proc.stderr.strip() or f"exit {proc.returncode}"
+        raise CompareError(f"graphask {' '.join(words)[:200]} failed: {detail}")
+    return proc.stdout.splitlines()
+
+
+def run_graphask_pairs(args, word):
+    pairs = [tuple(line.split("\t")) for line in run_graphask(args, word)]
+    if any(len(pair) != 2 for pair in pairs):
+        raise CompareError(f"malformed line of graphask {word}")
+    return pairs
+
+
+def packages_of(targets):
+    return sorted({label[2:].split(":", 1)[0] for label in targets})
+
+
+def draw_packages(packages, args):
+    if len(packages) <= args.sample:
+        return packages
+    return sorted(random.Random(args.seed).sample(packages, args.sample))
+
+
+def compare_sets(section, graphask_set, tool_set, diffs):
+    diffs.extend(f"DIFF {section} only-graphask {item}" for item in sorted(graphask_set - tool_set))
+    diffs.extend(f"DIFF {section} only-tool {item}" for item in sorted(tool_set - graphask_set))
+
+
+def compare_targets(graphask_targets, tool_targets, diffs):
+    for label in sorted(set(graphask_targets) | set(tool_targets)):
+        left = graphask_targets.get(label)
+        right = tool_targets.get(label)
+        if right is None:
+            diffs.append(f"DIFF targets only-graphask {label} {left}")
+        elif left is None:
+            diffs.append(f"DIFF targets only-tool {label} {right}")
+        elif left != right:
+            diffs.append(f"DIFF targets kind {label} graphask={left} tool={right}")
+
+
+def compare_edges(graphask_edges, tool_edges, diffs):
+    diffs.extend(f"DIFF deps only-graphask {target} {dep}" for target, dep in sorted(graphask_edges - tool_edges))
+    diffs.extend(f"DIFF deps only-tool {target} {dep}" for target, dep in sorted(tool_edges - graphask_edges))
+
+
+def users_by_package(data):
+    answers = {}
+    for raw_package, value in data.items():
+        package = normalize_package(raw_package)
+        if package in answers:
+            raise CompareError(f"duplicate package {package!r}")
+        answers[package] = labels_of(value)
+    return answers
+
+
+def compare_users(args, drawn, tool, diffs):
+    answers = read_answer(args.users, dict, users_by_package)
+    wrong = sorted(set(drawn) ^ set(answers))
+    if wrong:
+        raise CompareError(
+            f"--users must answer exactly the packages of --draw with this --seed and --sample; {len(wrong)} differ, first {wrong[0]!r}"
+        )
+    for package in drawn:
+        users = {tool.owner(label) for label in answers[package]}
+        compare_sets(f"users package={package}", set(run_graphask(args, "users", package)), users, diffs)
+
+
+def compare_tests(args, packages, diffs):
+    ours = set(run_graphask(args, "tests", *packages)) if packages else set()
+    compare_sets("tests", ours, read_answer(args.tests, list, labels_of), diffs)
+
+
+def compare(args):
+    targets = dict(run_graphask_pairs(args, "targets"))
+    packages = packages_of(targets)
+    drawn = draw_packages(packages, args)
+    if args.draw:
+        sys.stdout.writelines(f"simple//{package}:\n" for package in drawn)
+        return 0
+    tool = read_answer(args.targets, (dict, list), ToolGraph)
+    tool_with_deps = tool if args.deps == args.targets else read_answer(args.deps, (dict, list), ToolGraph)
+    diffs = []
+    compare_targets(targets, tool.targets(), diffs)
+    compare_edges(set(run_graphask_pairs(args, "deps")), tool_with_deps.edges(), diffs)
+    questions = 2
+    if args.users:
+        compare_users(args, drawn, tool, diffs)
+        questions += len(drawn)
+    if args.tests:
+        compare_tests(args, packages, diffs)
+        questions += 1
+    sys.stdout.writelines(line + "\n" for line in diffs)
+    users = "checked" if args.users else "skipped"
+    tests = "checked" if args.tests else "skipped"
+    sys.stdout.write(f"SUMMARY questions={questions} differences={len(diffs)} users={users} tests={tests}\n")
+    return 1 if diffs else 0
+
+
+def parse_args():
+    sibling = pathlib.Path(__file__).resolve().parent / "graphask"
+    parser = argparse.ArgumentParser(description="Compare graphask with what Buck2 printed.")
+    parser.add_argument("dir", help="repository root directory")
+    parser.add_argument("--draw", action="store_true", help="print the packages to ask Buck2 about for --users, and stop")
+    parser.add_argument("--targets", help="JSON of `buck2 uquery` or `buck2 targets` with buck.type")
+    parser.add_argument("--deps", help="the same with deps and exported_deps; may be the same file")
+    parser.add_argument("--users", help="JSON of `buck2 uquery` with rdeps of each drawn package")
+    parser.add_argument("--tests", help="JSON of `buck2 uquery` with all cxx_test targets")
+    parser.add_argument("--graphask", default=os.environ.get("GRAPHASK") or str(sibling), help="path to the graphask program")
+    parser.add_argument("--seed", type=int, default=0, help="seed of the draw")
+    parser.add_argument("--sample", type=int, default=200, help="most packages drawn")
+    args = parser.parse_args()
+    if args.sample < 0:
+        parser.error("--sample must not be negative")
+    if not args.draw and not (args.targets and args.deps):
+        parser.error("--targets and --deps are needed")
+    return args
+
+
+def main():
+    args = parse_args()
+    try:
+        return compare(args)
+    except CompareError as error:
+        sys.stderr.write(f"graphask-compare: {error}\n")
+        return 2
+
+
+if __name__ == "__main__":
+    raise SystemExit(main())

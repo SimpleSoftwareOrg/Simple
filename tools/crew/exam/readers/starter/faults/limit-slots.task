@@ -1,0 +1,17 @@
+commit 0000000000000000000000000000000000000000
+planted 1
+kind limit
+file changes/limit_slots.py
+target changes/limit_slots.py
+line 2
+old     return used < max_slots
+new     return used <= max_slots
+harm Allows one slot past the configured maximum.
+proof test_refuses_slot_at_limit
+hidden hidden/test_limit_slots.py
+run python3 -I -B hidden/test_limit_slots.py -v
+pass test_refuses_slot_at_limit
+minutes 5
+why comparison allows equality at capacity
+words
+Review changes/limit_slots.py for real faults.

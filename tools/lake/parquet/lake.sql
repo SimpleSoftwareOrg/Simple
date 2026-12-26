@@ -16,7 +16,8 @@ FROM read_csv(
         'received': 'VARCHAR',
         'origin_system': 'VARCHAR',
         'origin_seq': 'VARCHAR',
-        'payload': 'VARCHAR'
+        'payload': 'VARCHAR',
+        'version': 'VARCHAR'
     }
 );
 
@@ -30,7 +31,8 @@ SELECT
     CAST(CAST(received AS UTINYINT) AS BOOLEAN) AS received,
     CAST(origin_system AS USMALLINT) AS origin_system,
     CAST(origin_seq AS UBIGINT) AS origin_seq,
-    unhex(coalesce(payload, '')) AS payload
+    unhex(coalesce(payload, '')) AS payload,
+    nullif(CAST(version AS USMALLINT), 0) AS version
 FROM printed;
 
 CREATE TABLE lake_days AS
@@ -53,7 +55,7 @@ GROUP BY system, kind, day
 ORDER BY system, kind, day;
 
 CREATE MACRO lake_part() AS TABLE
-SELECT system, kind, seq, cause, time_us, received, origin_system, origin_seq, payload
+SELECT system, kind, seq, cause, time_us, received, origin_system, origin_seq, payload, version
 FROM lake_days
 WHERE system = getvariable('part_system') AND kind = getvariable('part_kind') AND day = getvariable('part_day')
 ORDER BY seq;

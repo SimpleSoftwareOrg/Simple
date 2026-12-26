@@ -1,0 +1,51 @@
+{
+  "simple//lib/a:": [
+    "simple//lib/a:a_test_results",
+    "simple//lib/a:a_test_facts_san",
+    "simple//lib/a:a_test_facts",
+    "simple//lib/a:a_test_coverage",
+    "simple//lib/a:a_test",
+    "simple//lib/a:a_mutsrc",
+    "simple//lib/a:a_facts_san",
+    "simple//lib/a:a_facts",
+    "simple//lib/b:b_facts_san",
+    "simple//lib/b:b_facts",
+    "simple//lib/c:c_needed",
+    "simple//lib/c:c_facts_san",
+    "simple//lib/c:c_facts",
+    "simple//lib/c:c",
+    "simple//lib/b:b_fuzz_facts_san",
+    "simple//lib/b:b_fuzz_facts",
+    "simple//lib/b:b_fuzz__facts_unit",
+    "simple//lib/b:b_fuzz",
+    "simple//lib/b:b_fuzz__bin",
+    "simple//lib/b:b",
+    "simple//lib/a:a"
+  ],
+  "simple//lib/b:": [
+    "simple//lib/b:words_mutsrc",
+    "simple//lib/b:words_facts_san",
+    "simple//lib/b:words_facts",
+    "simple//lib/b:b_fuzz_facts_san",
+    "simple//lib/b:b_fuzz_facts",
+    "simple//lib/b:b_fuzz__facts_unit",
+    "simple//lib/b:b_fuzz",
+    "simple//lib/b:b_fuzz__bin",
+    "simple//lib/b:words",
+    "simple//lib/b:words__gen",
+    "simple//lib/b:b_mutsrc",
+    "simple//lib/b:b_facts_san",
+    "simple//lib/b:b_facts",
+    "simple//lib/c:c_needed",
+    "simple//lib/c:c_facts_san",
+    "simple//lib/c:c_facts",
+    "simple//lib/c:c",
+    "simple//lib/b:b"
+  ],
+  "simple//lib/c:": [
+    "simple//lib/c:c_needed",
+    "simple//lib/c:c_facts_san",
+    "simple//lib/c:c_facts",
+    "simple//lib/c:c"
+  ]
+}
