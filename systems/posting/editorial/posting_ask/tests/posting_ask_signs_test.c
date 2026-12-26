@@ -118,7 +118,7 @@ static void t_ask_signs_a_term_split_by_a_tab_is_stored_as_the_term(ctest_t *tes
     ask_signs_inline("Two free\\tdrinks");
     posting_ask_audit_ok(test, &call);
     ask_signs_stored(test, "Two free drinks");
-    CHECK(test, ask_signs_rules_allow("Two free\tdrinks") && !ask_signs_rules_allow("Two free drinks"));
+    CHECK(test, !ask_signs_rules_allow("Two free\tdrinks") && !ask_signs_rules_allow("Two free drinks"));
 }
 
 static void t_ask_signs_a_plain_text_is_answered_as_before(ctest_t *test) {

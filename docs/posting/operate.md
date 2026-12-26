@@ -139,6 +139,21 @@ Do steps 1 through 10 in order.
    `posting_rule_set` takes `kind` in `zone`, `cadence`, `quiet_date_add`, `quiet_date_remove`, `term_add`,
    `term_remove`, `slot_set`, `slot_remove`, `week_batch_add`, `week_batch_remove`, `route_story`, `route_form`, `image_form`,
    `test_account`, `notices`.
+   For `term_add` and the channel's `forbid_prices` flag, text is read as a person reads it (`text_rules`): narrow and other
+   Unicode spaces (such as U+00A0, U+2009, U+202F) and unseen signs (such as U+200B, U+200C, U+200D outside emoji, U+2060,
+   U+FEFF, U+00AD) count as either nothing or one space, while runs of spaces, tabs, and a single line break count as one space.
+   With `forbid_prices` on, amounts of up to 9 digits (including trailing `.-`, `,-`, `.–`, `,–`) beside `€`, `$`, `£`, `EUR`,
+   `USD`, `GBP`, `euro`, `euros`, `евро`, `евра`, `dollar`, `dollars`, `долар`, `долара`, `BGN`, `lv`, `lv.`, `лв`, `лв.`,
+   `лев`, or `лева` (including ranges and lists such as `20-30 лв`, `20/30 €`, `20 or 30 euro`, `lv.20`, `лв.20`, `US$ 20`,
+   `€20pp`, `$20k`), lines starting with `Entry:` or `Вход:` that carry a number other than a clock time (`22:00`, `22:00 ч.`,
+   `22.00 h`, `22.00 ч`, `22 h`, `22h`, `22 ч`, `22 ч.`, hours `0..24`), date (`3.12`, `3.12.2027`, `31 December`, `31 Dec`,
+   `December 31`, `31 декември`, `1 януари 2027`), or age (`18+`), and the phrases `free entry`, `free entrance`,
+   `вход свободен`, `свободен вход`, `безплатен вход`, `входът е свободен`, and `входът е безплатен` are refused; `€`, `$`,
+   and `£` match regardless of what follows the number, word currencies (`euro`, `euros`, `евро`, `евра`, `dollar`, `dollars`,
+   `долар`, `долара`, `лев`, `лева`) need a separator before a following number, `$` without a number stays allowed, and
+   numbers above 9 digits are treated as phone numbers or identifiers. When `posting_compose`, `posting_approve`, or
+   `posting_approve_period` refuses text for a term or price, the reply quotes what was found (via `text_rules_quote`) and
+   names `posting_rule_set with kind term_remove` for terms; if there is no room, it falls back to the short sentence.
    `route_form` sets how the drafts of one route look; the answer says it in words, and `setup_show` names it under the route
    (`as before` without one). `parts` take `title`, `date`, `short`, `full`, `lineup`, `dress`, `prices`; `date_style` is `short` or `long`; parts need `title` or `date`;
    `lang_two`, `text_max_chars` and `variants` are optional (a length is 0 or at least 80, with two languages 167). More pictures or a longer text than the channel takes are refused.

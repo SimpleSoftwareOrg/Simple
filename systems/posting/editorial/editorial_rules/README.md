@@ -58,18 +58,14 @@ When a day is quiet or full and no earlier free day exists, the first refusal re
 
 ## Restricted terms and prices
 
+- Text scanning lives in the stateless helper package `systems/posting/editorial/text_rules` (see its `README.md` for
+  whitespace, unseen signs, currencies, `Entry:`/`Вход:` lines, free-entry phrases, and search bounds).
+- `editorial_rules` stores the term list in `rules_state` and delegates `rules_check_text`, `rules_check_prices`, and
+  `rules_check_post_text` to `text_rules`, mapping results back to `RULES_REFUSE_*` and copying the matched stored term
+  into `rules_text_answer.term`.
 - All text and term inputs are strictly validated as RFC 3629 UTF-8 before any search. Invalid UTF-8 always
   returns `RULES_REFUSE_INVALID_UTF8` with `term_len == 0` and never reports a term or price match.
-- Restricted terms match whole words only (boundaries are start/end of text or any non-word codepoint; word
-  codepoints are ASCII `A-Z`, `a-z`, `0-9`, `_`, and Cyrillic `U+0400..U+04FF`).
-- Case folding covers ASCII `A-Z` and Cyrillic `U+0410..U+044F`. Characters outside those ranges (such as
-  `U+0401`/`U+0451`) are compared unchanged.
-- `rules_check_text` scans left-to-right and reports the first matching position (longest term on ties at the
-  same offset), copying the stored term bytes into `rules_text_answer.term`.
-- `rules_check_prices` detects digits (`[0-9]+([.,][0-9]+)?`) preceded or followed (with optional space, tab,
-  or NBSP) by a currency token from: euro sign (`€`), `EUR`, `BGN`, `lv`/`lv.`, or Cyrillic `лв`/`лв.`
-  (case-insensitive, whole-token boundaries). `rules_check_post_text` enforces the price check only when the
-  channel has `forbid_prices == 1`.
+- `rules_check_post_text` enforces the price check only when the channel has `forbid_prices == 1`.
 
 ## Weekly batch rule
 
@@ -103,9 +99,7 @@ cadence `lead_s` or 0 when no cadence is configured.
 - `src/rules_time.c` — local time and wall-time matches; the calendar arithmetic is `shared/posting_zone`.
 - `src/rules_state.c` — state initialization, setting folds, and selectors.
 - `src/rules_cadence.c` — cadence and channel-order scheduling.
-- `src/rules_utf8.c` — strict UTF-8 decoding, case folding, and word boundaries.
-- `src/rules_terms.c` — restricted-term matching and post text checks, and the posting reason for a refusal of the rules.
-- `src/rules_price.c` — currency price pattern detection.
+- `src/rules_terms.c` — delegation to `text_rules`, post text checks, and the posting reason for a refusal of the rules.
 - `tests/` — `rules_time_test.c`, `rules_cadence_test.c`, `rules_terms_test.c`, `rules_price_test.c`,
   `rules_capacity_test.c`, `rules_week_test.c`, `rules_refusal_state_test.c`, `rules_refusal_term_test.c`,
   `rules_refusal_fold_test.c`, `rules_refusal_fold_payload_test.c`, `rules_refusal_time_test.c`,
