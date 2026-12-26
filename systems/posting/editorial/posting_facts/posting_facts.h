@@ -129,7 +129,6 @@ void posting_view_put_lost_plan(posting_view_buf *buf, const posting_view_facts 
 bool posting_view_is_missed_post(const posting_view_facts *facts, const posts_entry *entry);
 bool posting_view_is_lost_plan(const posting_view_facts *facts, const posts_entry *entry);
 int64_t posting_view_wait_stamp(const posts_entry *entry);
-void posting_view_put_proposed(posting_view_buf *buf, const posting_when_plan *plan);
 void posting_view_fill_wait_row(const posting_view_facts *facts, const posting_order_key *item, const posting_when_plan *proposed,
                                 posting_view_buf *buf);
 lost_words_step posting_facts_list_step(const posting_view_facts *facts, const posts_entry *entry);

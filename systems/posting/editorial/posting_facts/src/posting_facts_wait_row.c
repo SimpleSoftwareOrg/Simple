@@ -20,12 +20,6 @@ int64_t posting_view_wait_stamp(const posts_entry *entry) {
     return entry->state == EDITORIAL_POST_DRAFT ? entry->created_us : entry->updated_us;
 }
 
-void posting_view_put_proposed(posting_view_buf *buf, const posting_when_plan *plan) {
-    if (plan->kind == POSTING_WHEN_PLAN_NONE) return;
-    posting_view_buf_part(buf, POSTING_PART_PROPOSED, " proposed=");
-    posting_when_put_row(buf, plan);
-}
-
 bool posting_view_is_kept(const posting_view_facts *facts, const posts_entry *entry) {
     if (entry->state != EDITORIAL_POST_STALE_STATE || entry->origin != EDITORIAL_ORIGIN_PERSON) return false;
     if (entry->reason != EDITORIAL_STALE_EVENT_CHANGED && entry->reason != EDITORIAL_STALE_RULE_CHANGED) return false;
@@ -102,7 +96,7 @@ static void put_wait_step(posting_view_buf *buf, const posting_view_facts *facts
     posting_view_buf_part_cstr(buf, POSTING_PART_ACTION, " action=", step.action);
     if (step.pub_id != NULL) posting_view_buf_part_id(buf, POSTING_PART_PUB, " pub_id=", step.pub_id);
     if (!put_what_it_waits_for(buf, facts, entry)) posting_facts_put_need_wait(buf, facts, entry, false);
-    posting_view_put_proposed(buf, proposed);
+    posting_answer_lines_put_proposed(buf, proposed);
 }
 
 static void format_wait_post(const posting_view_facts *facts, const posts_entry *entry, const posting_when_plan *proposed,
