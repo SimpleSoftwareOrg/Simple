@@ -3,6 +3,13 @@
 
 #include "lib/rt/evtake/tests/evtake_app.h"
 
+static int64_t add_around(int64_t total, int64_t amount) {
+    uint64_t bits = (uint64_t)total + (uint64_t)amount;
+    int64_t sum;
+    memcpy(&sum, &bits, sizeof sum);
+    return sum;
+}
+
 static void emit_bytes(ev_out *out, uint16_t kind, const void *bytes, uint32_t len) {
     unsigned char *place = ev_reserve(out, kind, len);
     if (place == NULL) return;
@@ -58,7 +65,7 @@ static void book_on_ask(void *state, const ev_head *head, const unsigned char *p
     evtake_desk_ask ask;
     memcpy(&ask, payload, sizeof ask);
     book->asks++;
-    book->amount += ask.amount;
+    book->amount = add_around(book->amount, ask.amount);
     book->last_cause = head->cause;
 }
 
@@ -67,7 +74,7 @@ static void book_on_reply(void *state, const ev_head *head, const unsigned char 
     evtake_desk_reply reply;
     memcpy(&reply, payload, sizeof reply);
     book->replies++;
-    book->totals += reply.total;
+    book->totals = add_around(book->totals, reply.total);
     book->last_cause = head->cause;
 }
 
@@ -171,7 +178,7 @@ static void counter_on_add(const ev_view *view, const ev_head *head, const unsig
     memcpy(&add, payload, sizeof add);
     added.key = add.key;
     added.total = (int64_t)add.amount + add.serial;
-    if (totals != NULL) added.total += totals->sums[add.key % EVTAKE_SUM_SLOTS];
+    if (totals != NULL) added.total = add_around(added.total, totals->sums[add.key % EVTAKE_SUM_SLOTS]);
     emit_bytes(out, EVTAKE_COUNT_ADDED, &added, sizeof added);
     if (add.key >= EVTAKE_NOTE_KEY) {
         note = (evtake_mark_note){.starts = EVTAKE_NOTE_KEY, .system = EVTAKE_TALLY + 1u, .reserved = 0, .spare = 0};
@@ -192,8 +199,10 @@ static void counter_on_started(const ev_view *view, const ev_head *head, const u
 static void totals_on_add(void *state, const ev_head *head, const unsigned char *payload) {
     evtake_count_totals *totals = state;
     evtake_count_add add;
+    int64_t *sum;
     memcpy(&add, payload, sizeof add);
-    totals->sums[add.key % EVTAKE_SUM_SLOTS] += add.amount;
+    sum = &totals->sums[add.key % EVTAKE_SUM_SLOTS];
+    *sum = add_around(*sum, add.amount);
     totals->last_cause = head->cause;
 }
 

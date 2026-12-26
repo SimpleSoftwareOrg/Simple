@@ -71,6 +71,8 @@ than 16 distinct kinds.
   `stored`, a routed `rt.step_refused` input).
 - `tests/evtake_cascade_test.c`: check 15 per parent, with a step whose own records are handled in the same system:
   the cascade taken equals the cascade run, one parent over its own limit, a kind that its parent does not declare.
+  Also totals at both ends of `int64_t`: the values are valid, so the step is taken, and the books of the test
+  modules add in unsigned arithmetic and go around, so that a fold stays a function of the events.
 - `tests/evtake_checks_test.c`: checks 5 to 14, 16, and 17, one test per check comparing states, area, and `used`
   byte for byte with those before.
 - `tests/evtake_limits_test.c`: checks 4, 15, and 18 (`more_records_than_declared_are_refused`, byte bound at and

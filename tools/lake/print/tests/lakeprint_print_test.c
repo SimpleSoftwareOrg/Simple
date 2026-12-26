@@ -163,7 +163,7 @@ static void t_an_empty_and_a_64_kb_payload_print(ctest_t *test) {
     CHECK_EQ_U64(test, lakesim_print(), LAKEPRINT_OK);
     CHECK(test, lakesim_printed(&view));
     CHECK(test, lakesim_output_length() > 2u * EV_MAX_PAYLOAD_BYTES);
-    CHECK(test, memcmp(lakesim_output(), "1\t4097\t1\t0\t1767225600000000\t0\t0\t0\t\n", 35) == 0);
+    CHECK(test, memcmp(lakesim_output(), "1\t4097\t1\t0\t1767225600000000\t0\t0\t0\t\t0\n", 37) == 0);
 }
 
 static void t_received_records_name_their_origin(ctest_t *test) {
@@ -255,6 +255,74 @@ static void t_a_replaced_file_stops_the_run(ctest_t *test) {
     CHECK(test, lakesim_output_length() > 0);
 }
 
+static bool commit_numbered(const lakekit_spec *specs, const uint16_t *versions, uint32_t count) {
+    uint32_t index;
+    for (index = 0; index < count; index++) {
+        if (!lakekit_event(&specs[index]) || !lakekit_version_last(RAWFILE_EVENT_HEAD_AT, versions[index])) {
+            return false;
+        }
+    }
+    return lakekit_commit();
+}
+
+static bool build_versioned(const lakekit_spec *specs, const uint16_t *versions, const lakekit_spec *received,
+                            uint64_t *end_two) {
+    const lakekit_spec closer = spec_of(1, 5, first_day_us, 1);
+    uint64_t origin_at;
+    if (!lakesim_start()) return false;
+    origin_at = lakekit_next_offset();
+    if (!commit_numbered(specs, versions, 4)) return false;
+    if (!lakekit_received(received, origin_at)) return false;
+    if (!lakekit_version_last(RAWFILE_RECEIVED_HEAD_AT, 65535) || !lakekit_commit()) return false;
+    *end_two = lakekit_synced_end();
+    return commit_one(&closer);
+}
+
+static bool expect_versioned(const lakekit_spec *specs, const uint16_t *versions, const lakekit_spec *received,
+                             uint64_t end_two) {
+    uint32_t index;
+    lakesim_expect_reset();
+    for (index = 0; index < 4; index++) {
+        if (!lakesim_expect_version(&specs[index], NULL, versions[index])) return false;
+    }
+    if (!lakesim_expect_version(received, &specs[0], 65535)) return false;
+    if (!lakesim_expect_marks(end_two, 2)) return false;
+    return lakesim_expect_system(1, 4) && lakesim_expect_system(2, 1) && lakesim_output_is_expected();
+}
+
+static void t_a_row_carries_the_version_of_its_own_record(ctest_t *test) {
+    const lakekit_spec specs[] = {spec_of(1, 1, first_day_us, 2), spec_of(1, 2, first_day_us, 2),
+                                  spec_of(1, 3, first_day_us, 2), spec_of(1, 4, first_day_us, 2)};
+    const uint16_t versions[] = {1, 2, 1, 0};
+    const lakekit_spec received = spec_of(2, 1, 0, 0);
+    uint64_t end_two = 0;
+    CHECK(test, build_versioned(specs, versions, &received, &end_two));
+    CHECK_EQ_U64(test, lakesim_print(), LAKEPRINT_OK);
+    CHECK(test, expect_versioned(specs, versions, &received, end_two));
+    CHECK(test, strstr(lakesim_output(), "2\t4098\t1\t0\t1767225600000000\t1\t1\t1\t1415\t65535\n") != NULL);
+}
+
+static void t_the_lake_goes_on(ctest_t *test) {
+    const lakekit_spec specs[] = {spec_of(1, 1, first_day_us, 2), spec_of(1, 2, first_day_us, 2),
+                                  spec_of(1, 3, first_day_us, 2)};
+    const uint16_t versions[] = {1, 2, 0};
+    uint64_t end_one;
+    uint64_t end_two;
+    CHECK(test, lakesim_start());
+    CHECK(test, commit_numbered(&specs[0], &versions[0], 1));
+    end_one = lakekit_synced_end();
+    CHECK(test, commit_numbered(&specs[1], &versions[1], 1));
+    end_two = lakekit_synced_end();
+    CHECK(test, commit_numbered(&specs[2], &versions[2], 1));
+    CHECK(test, use_commit_mark(end_one, 1, "system 1 1\n"));
+    CHECK_EQ_U64(test, lakesim_print(), LAKEPRINT_OK);
+    lakesim_expect_reset();
+    CHECK(test, lakesim_expect_version(&specs[1], NULL, 2));
+    CHECK(test, lakesim_expect_marks(end_two, 2));
+    CHECK(test, lakesim_expect_system(1, 2));
+    CHECK(test, lakesim_output_is_expected());
+}
+
 CTEST_SUITE("lakeprint_print", {"prints_committed_groups_only", t_prints_committed_groups_only},
             {"a_torn_group_is_never_printed", t_a_torn_group_is_never_printed},
             {"marks_skip_printed_records", t_marks_skip_printed_records},
@@ -264,4 +332,6 @@ CTEST_SUITE("lakeprint_print", {"prints_committed_groups_only", t_prints_committ
             {"received_records_name_their_origin", t_received_records_name_their_origin},
             {"rows_out_of_time_order_go_to_their_own_day", t_rows_out_of_time_order_go_to_their_own_day},
             {"the_last_group_waits_for_a_later_record", t_the_last_group_waits_for_a_later_record},
-            {"a_replaced_file_stops_the_run", t_a_replaced_file_stops_the_run})
+            {"a_replaced_file_stops_the_run", t_a_replaced_file_stops_the_run},
+            {"a_row_carries_the_version_of_its_own_record", t_a_row_carries_the_version_of_its_own_record},
+            {"the_lake_goes_on", t_the_lake_goes_on})
