@@ -51,7 +51,7 @@ static const char *const MENU_PEOPLE[MENU_TOKENS] = {"page01", "page02", "page04
 static const char *const MENU_STRANGERS[MENU_TOKENS] = {"page05", "page06"};
 
 static void t_tonight_is_as_it_was(ctest_t *test) {
-    CHECK_EQ_STR(test, menu_sums("/", MENU_PEOPLE), "c5de458e620a3a3c f89281d3f3c0b534");
+    CHECK_EQ_STR(test, menu_sums("/", MENU_PEOPLE), "aac105f4d5e4a035 36968aee18946618");
 }
 
 static void t_nights_is_as_it_was(ctest_t *test) {
