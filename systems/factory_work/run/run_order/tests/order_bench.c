@@ -48,6 +48,7 @@ static const ev_subsystem bench_subsystem = {
 
 static const ev_kind_ref bench_inputs[] = {
     {RUN_ASKED, &run_asked_entry}, {RUN_START_ASKED, &run_start_asked_entry}, {RUN_AGAIN_ASKED, &run_again_asked_entry},
+    {RUN_PROJECT_ASKED, &run_project_asked_entry},
     {RUN_PULL_SEEN, &run_pull_seen_entry}, {RUN_DISCARDED, &run_discarded_entry}, {RUN_AGENT_READ, &run_agent_read_entry},
     {RUN_LIMIT, &run_limit_entry}, {RUN_SHOW_ASKED, &run_show_asked_entry},
     {RUN_SHOW_PART, &run_show_part_entry}, {RUN_ISSUES_LISTED, &run_issues_listed_entry}, {RUN_AGENT_USAGE, &run_agent_usage_entry},
@@ -167,6 +168,10 @@ evtest_rc order_bench_ask(const run_asked *asked) {
 
 evtest_rc order_bench_start(const run_start_asked *asked) {
     return step_with((evtest_event){.kind = RUN_START_ASKED, .len = sizeof *asked, .payload = asked, .stored = false});
+}
+
+evtest_rc order_bench_project(const run_project_asked *asked) {
+    return step_with((evtest_event){.kind = RUN_PROJECT_ASKED, .len = sizeof *asked, .payload = asked, .stored = false});
 }
 
 evtest_rc order_bench_seen(uint64_t run_id, uint32_t pull, uint8_t state) {
