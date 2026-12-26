@@ -10,6 +10,7 @@
 #include "apps/club/face/face_posts_words.h"
 #include "apps/club/face/looks.h"
 #include "apps/club/face/screens_blocks.h"
+#include "apps/club/face/tests/face_posts_stage.h"
 #include "lib/fmt/eutime/eutime.h"
 #include "lib/view/words/words.h"
 #include "systems/front/system/front_needs.h"
@@ -59,8 +60,8 @@ static bool kit_now(void *context, const pageblocks_ask *ask, pageblocks_moment 
 
 static const void *kit_state(void *context, const char *name, size_t bytes) {
     const face_day_kit *kit = context;
-    const void *held = kit->posts_state == NULL ? NULL : kit->posts_state(NULL, name, bytes);
-    return held != NULL ? held : face_day_stage_state(kit->stage, name, bytes);
+    const void *held = face_day_stage_state(kit->stage, name, bytes);
+    return held == NULL && kit->has_posts ? face_posts_stage_state(NULL, name, bytes) : held;
 }
 
 static const pageblocks_words *kit_posts_words(const face_day_kit *kit, const char *name) {

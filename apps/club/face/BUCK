@@ -223,6 +223,7 @@ c_library(
         ":collect_day",
         ":day_words",
         ":looks",
+        ":posts_stage",
         ":screens_blocks",
         "//lib/fmt/eutime:eutime",
         "//lib/mod/call/catalog:catalog",

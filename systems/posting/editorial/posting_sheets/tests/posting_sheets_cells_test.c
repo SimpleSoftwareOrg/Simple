@@ -232,12 +232,12 @@ static void cells_fill_every_fact(void) {
 static void a_fact_has_its_label_and_none_stands_alone(ctest_t *test) {
     static const char *const labels[] = {"Goes out", "What is missing", "Next step, through Claude", "Prices", "Button", "test channel", "Begins", "Ends",
                                          "In detail", "A picture", "by itself", "The state"};
-    static const char *const never[] = {"1234567890", "Why it was not sent", "By itself"};
+    static const char *const never[] = {"1234567890", "Why it was not sent", "By itself", "a picture", "the state in"};
     static const char *const closed[] = {"by itself", "Goes out", "Tickets", "Button", "Begins", "Ends"};
     cells_fill_every_fact();
     cells_facts(test, 0u, 7u, 2u);
     CHECK_EQ_U64(test, cells_said(labels, 12u), 12u);
-    CHECK_EQ_U64(test, cells_said(never, 3u), 0u);
+    CHECK_EQ_U64(test, cells_said(never, 5u), 0u);
     cells_facts(test, POSTING_COLUMNS_UNREAD_LEAVES | POSTING_COLUMNS_UNREAD_BUTTON | POSTING_COLUMNS_UNREAD_STARTS, 5u, 0u);
     CHECK_EQ_U64(test, cells_said(closed, 6u), 0u);
 }

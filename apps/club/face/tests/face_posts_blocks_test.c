@@ -11,7 +11,7 @@ static const char *const posts_blocks[] = {"posts_waiting", "posts_planned", "po
 static face_day_kit *posts_kit(const char *block, uint8_t role) {
     face_day_kit *kit = face_day_kit_begin(block);
     if (!face_posts_stage_begin(role)) return NULL;
-    kit->posts_state = face_posts_stage_state;
+    kit->has_posts = true;
     kit->ask.now_utc = POSTING_VIEW_WAIT_KIT_NOW;
     kit->asking.now_s = POSTING_VIEW_WAIT_KIT_NOW;
     kit->person = (may_person){.person = POSTS_STAGE_OWNER, .flags = MAY_IS_ACTIVE | MAY_IS_OWNER};

@@ -14,6 +14,14 @@ static posting_setup_state stage_owners;
 static const char *stage_without;
 static char stage_hex[POSTS_STAGE_HEX_BYTES];
 
+static const void *stage_find(const stage_state_row *rows, uint32_t count, const char *name, size_t bytes) {
+    if (stage_without != NULL && strcmp(stage_without, name) == 0) return NULL;
+    for (uint32_t index = 0; index < count; index++) {
+        if (strcmp(rows[index].name, name) == 0 && rows[index].bytes == bytes) return rows[index].state;
+    }
+    return NULL;
+}
+
 const void *face_posts_stage_state(void *context, const char *name, size_t bytes) {
     const stage_state_row rows[POSTS_STAGE_STATES] = {
         {"editorial.posts", posting_view_bench_posts(), sizeof(posts_state)},
@@ -30,11 +38,7 @@ const void *face_posts_stage_state(void *context, const char *name, size_t bytes
         {"editorial.setup_owners", &stage_owners, sizeof(posting_setup_state)},
         {"editorial.posting_access", &stage_access, sizeof stage_access}};
     (void)context;
-    if (stage_without != NULL && strcmp(stage_without, name) == 0) return NULL;
-    for (uint32_t index = 0; index < POSTS_STAGE_STATES; index++) {
-        if (strcmp(rows[index].name, name) == 0 && rows[index].bytes == bytes) return rows[index].state;
-    }
-    return NULL;
+    return stage_find(rows, POSTS_STAGE_STATES, name, bytes);
 }
 
 static void stage_not_sent(uint32_t number, uint32_t slot, int64_t start_after_s) {
