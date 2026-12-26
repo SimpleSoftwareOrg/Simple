@@ -8,6 +8,8 @@ login=/run/factory/agy-login
 out=/run/factory/out
 tools=/work/repo/gate/toolchains/prefetched/jui-tools
 token=antigravity-cli/antigravity-oauth-token-unified
+claude_login=/run/factory/claude-token
+answers=oauth2.googleapis.com
 counted=""
 prompt="Your task is in the file $brief. Read all of it with your file tool first, then do exactly what it says."
 fail() {
@@ -27,6 +29,11 @@ if [ "${1:-}" = agy ]; then
   engine=agy
   model="${2:-}"
   [ "$#" = 2 ] && [[ "$model" =~ ^gemini-[a-z0-9.-]{1,64}$ ]] || fail 64 "usage: factory-agent agy gemini-MODEL"
+elif [ "${1:-}" = claude ]; then
+  engine=claude
+  answers=api.anthropic.com
+  model="${2:-}"
+  [ "$#" = 2 ] && [[ "$model" =~ ^claude-[a-z0-9.-]{1,64}$ ]] || fail 64 "usage: factory-agent claude claude-MODEL"
 else
   [ "$#" -le 1 ] && [[ "$model" == opencode-go/?* ]] || fail 64 "usage: factory-agent [opencode-go/MODEL]"
 fi
@@ -62,7 +69,7 @@ with_opencode() {
   ended "${codes[0]}"
 }
 own_check() {
-  curl -q -s -m 5 -o /dev/null -w '%{http_code} %header{x-factory-signin}' --noproxy '*' --cacert "$out/ca.crt" https://oauth2.googleapis.com/own-check || true
+  curl -q -s -m 5 -o /dev/null -w '%{http_code} %header{x-factory-signin}' --noproxy '*' --cacert "$out/ca.crt" "https://$answers/own-check" || true
 }
 bridge() {
   local pid said code end=$((SECONDS + 10))
@@ -125,6 +132,27 @@ with_agy() {
   rm -rf "$HOME/.gemini"
   [ "${codes[1]}" = 0 ] || [ "${codes[0]}" != 0 ] || fail 70 "the event stream could not be read"
   [ "${codes[0]}" = 0 ] || [ "${codes[0]}" -ge 128 ] || ! unanswered || fail 76 "the sign-in server gave no answer; the login is not to blame"
+  ended "${codes[0]}"
+}
+with_claude() {
+  local secret="" codes held=/tmp/factory-claude temp=/run/factory/tmp
+  [ -s "$claude_login" ] || fail 66 "no login at $claude_login"
+  { IFS= read -r secret || [ -n "$secret" ]; } < "$claude_login" || fail 66 "the login file is empty"
+  [[ "$secret" =~ ^sk-ant-[A-Za-z0-9_-]{32,500}$ ]] || fail 66 "the login is not a token of the known form"
+  places
+  (umask 077 && mkdir "$held") || fail 66 "no place for the error output"
+  own_disks "$HOME" "$held" "$temp"
+  stays_in_memory
+  starts "$temp" || fail 66 "nothing built in $temp can be started"
+  bridge
+  export TMPDIR="$temp" CLAUDE_CONFIG_DIR="$HOME/.claude" NODE_EXTRA_CA_CERTS="$out/ca.crt"
+  set +e
+  CLAUDE_CODE_OAUTH_TOKEN="$secret" claude -p "$prompt" --verbose --output-format stream-json --permission-mode dontAsk --model "$model" \
+    --settings /etc/factory/claude.json < /dev/null 2> "$held/stderr" | factory-log --claude-login "$claude_login"
+  codes=("${PIPESTATUS[@]}")
+  sed -E 's/sk-ant-[A-Za-z0-9_-]+/[login]/g' "$held/stderr" | tail -n 5 | cut -c 1-400 >&2
+  [ "${codes[0]}" = 0 ] || [ "${codes[1]}" != 66 ] || fail 66 "the login was refused"
+  [ "${codes[1]}" = 0 ] || [ "${codes[1]}" = 66 ] || [ "${codes[0]}" != 0 ] || fail 70 "the event stream could not be read"
   ended "${codes[0]}"
 }
 "with_$engine"
