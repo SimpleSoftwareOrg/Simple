@@ -54,10 +54,11 @@ static size_t own_date(core_str_t text, size_t pos) {
 
 static size_t digit_bytes(core_str_t text, size_t pos) {
     static const char wide[] = "\uff10";
+    static const char last[] = "\uff19";
     const core_str_t left = rest_of(text, pos);
     if (left.len > 0u && is_digit(left.ptr[0])) return 1u;
     if (left.len < TOLD_WIDE_DIGIT || memcmp(left.ptr, wide, TOLD_WIDE_DIGIT - 1u) != 0) return 0u;
-    return is_between(left.ptr[TOLD_WIDE_DIGIT - 1u], wide[TOLD_WIDE_DIGIT - 1u], (char)0x99) ? TOLD_WIDE_DIGIT : 0u;
+    return is_between(left.ptr[TOLD_WIDE_DIGIT - 1u], wide[TOLD_WIDE_DIGIT - 1u], last[TOLD_WIDE_DIGIT - 1u]) ? TOLD_WIDE_DIGIT : 0u;
 }
 
 static bool is_long_number(core_str_t text, size_t pos) {

@@ -106,26 +106,26 @@ static bool clock_plan(const char *moment) {
 
 static void t_a_post_planned_over_the_change_of_the_clocks(ctest_t *test) {
     CHECK(test, clock_open(true) && clock_write("late-spring", CLOCK_AFTER_THE_CHANGE) && clock_plan("\"at\":\"2027-03-28 10:15\""));
-    CHECK(test, clock_page("\"Goes out\"") && page_kit_says("\"Sunday, 28 March 2027 at 10:15\"") && page_kit_says("\"Mon 29 Mar, 21:00\""));
+    CHECK(test, clock_page("\"Goes out\"") && page_kit_says("\"Sun 28 Mar, 10:15\"") && page_kit_says("\"Mon 29 Mar, 21:00\""));
 }
 
-static void clock_check_pause(ctest_t *test, const char *planned) {
+static void clock_check_pause(ctest_t *test) {
     CHECK(test, posts_kit_plan(POSTS_KIT_WAITING, CLOCK_LATER_S));
     keys_kit_sent.wrong = "{\"ok\":false,\"error_code\":429,\"description\":\"Too Many Requests\",\"parameters\":{\"retry_after\":3600}}";
     CHECK(test, posts_kit_plan(POSTS_KIT_EMOJI, CLOCK_SOON_S) && hostsim_run_for(&clubd_kit_sim, CLOCK_PAUSED_MS) == HOSTSIM_RUNNING);
     keys_kit_sent.wrong = NULL;
     CHECK(test, posts_kit_look_at(POSTS_KIT_WAITING, "page01") && page_kit_says(" asked for a pause until Fri 15 Jan, 11:"));
-    CHECK(test, page_kit_says("\"Planned for\"") && page_kit_says(planned));
+    CHECK(test, page_kit_says("\"Planned for\"") && page_kit_says("\"Fri 15 Jan, 10:4"));
 }
 
 static void t_a_pause_ends_on_the_clock_of_the_club(ctest_t *test) {
     CHECK(test, clock_open(true));
-    clock_check_pause(test, "\"Friday, 15 January 2027 at 10:4");
+    clock_check_pause(test);
 }
 
 static void t_without_a_zone_a_pause_ends_at_the_same_time(ctest_t *test) {
     CHECK(test, clock_open(false));
-    clock_check_pause(test, "\"Fri 15 Jan, 10:4");
+    clock_check_pause(test);
 }
 
 static bool clock_moves(void) {

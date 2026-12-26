@@ -315,8 +315,9 @@ static void a_time_is_no_machine_word(ctest_t *test) {
                                    POSTING_COLUMNS_STATE_TAKEN_BACK, POSTING_COLUMNS_STATE_POSTED, POSTING_COLUMNS_STATE_GONE};
     for (uint8_t state = POSTING_COLUMNS_STATE_NONE; state <= POSTING_COLUMNS_STATE_COUNT; state++) {
         const char *label = memchr(past, state, sizeof past) != NULL ? "Was to go out" : "Goes out";
+        const bool is_settled = memchr(past, state, sizeof past) != NULL || state == POSTING_COLUMNS_STATE_PLANNED;
         CHECK(test, cells_goes_out(state, "Friday at 10:00", label));
-        CHECK_EQ_U64(test, posting_sheets_kit_count(&cells_pair, &posting_sheets_post_table, POSTING_SHEETS_SHAPE_TIME), 0u);
+        CHECK_EQ_U64(test, posting_sheets_kit_count(&cells_pair, &posting_sheets_post_table, POSTING_SHEETS_SHAPE_TIME), is_settled ? 1u : 0u);
         CHECK(test, cells_goes_out(state, "due_utc 1800000000, when it is approved", label));
         CHECK_EQ_U64(test, posting_sheets_kit_count(&cells_pair, &posting_sheets_post_table, POSTING_SHEETS_SHAPE_TIME), 1u);
     }
@@ -353,7 +354,7 @@ static void a_fact_without_words_is_left_out(ctest_t *test) {
     cells_shown.item.test = 0u;
     cells_shown.prices = core_str_from_cstr("none");
     cells_shown.ends = 0;
-    cells_facts(test, 0u, 4u, 1u);
+    cells_facts(test, 0u, 3u, 2u);
     CHECK_EQ_U64(test, cells_said(labels, 6u), 1u);
     CHECK_EQ_U64(test, cells_said(labels, 1u), 1u);
     cells_shown.item.has_item_id = 0u;

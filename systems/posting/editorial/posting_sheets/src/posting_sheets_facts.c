@@ -34,10 +34,15 @@ static const char *leaves_label(const posting_columns_item *item, bool is_held) 
     return is_held ? "Planned for" : "Goes out";
 }
 
+static bool is_only_a_time(const posting_columns_item *item) {
+    if (item->leaves > 0 && (item->state == POSTING_COLUMNS_STATE_PLANNED || is_past(item->state))) return true;
+    return core_str_find(item->leaves_words, core_str_from_cstr("due_utc")) != CORE_NPOS;
+}
+
 static void put_leaves(rows *builder, const posting_columns_item *item, bool is_held) {
     const char *label = leaves_label(item, is_held);
-    if (core_str_find(item->leaves_words, core_str_from_cstr("due_utc")) == CORE_NPOS) put_fact(builder, "leaves", label, item->leaves_words);
-    else put_time(builder, "leaves", label, item->leaves);
+    if (is_only_a_time(item)) put_time(builder, "leaves", label, item->leaves);
+    else put_fact(builder, "leaves", label, item->leaves_words);
 }
 
 static const char *needs_label(uint8_t state) {

@@ -60,6 +60,7 @@ These cells and lists hold sentences for people. Claude has none of them, and no
   comes from `goes_out`; a post that a person has to post and one that goes out later after a pause say that instead (`posting_sheets_held.c`).
 - Every day and every time on the page follows the clock of the page (`base_offset_s` of the viewer), also when the rules of posting name no time zone.
   The day by which a post is called is the night it belongs to, as in the list: until 07:00 the one before. A day beside a time is the one of the calendar.
+  The time of a post that is planned, or that is over, stands there as a time; only a proposed one keeps the words of Claude.
 - Whoever may not do the next step reads which right is missing and how to ask for it (`posting_sheets_rights.c`).
 - The calendar cuts a name at 56 bytes and does not say so. A name that fills them all counts as cut: it ends at its last whole word with "…". A
   name that happens to be exactly that long loses its last word here.
