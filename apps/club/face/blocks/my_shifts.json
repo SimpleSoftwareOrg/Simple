@@ -31,7 +31,7 @@
     {"id": "note", "component": "Row", "align": "start", "children": ["note_sign", "note_words"]},
     {"id": "note_sign", "component": "Icon", "name": "warning", "juiTone": "warning"},
     {"id": "note_words", "component": "Text", "juiVerbatim": true, "weight": 1, "text": {"@path": "text"}},
-    {"id": "shift_go", "component": "Icon", "name": "chevronRight", "juiTone": "quiet"},
+    {"id": "shift_go", "component": "Icon", "name": "arrowForward", "juiTone": "quiet"},
     {"id": "gone", "component": "Column", "children": {"path": "gone", "componentId": "lost"}},
     {"id": "lost", "component": "Column", "children": ["lost_day", "lost_when", "lost_notes"]},
     {"id": "lost_day", "component": "Text", "juiVerbatim": true, "text": {"@path": "day_words"}},
@@ -46,6 +46,6 @@
     {"id": "sheet", "component": "Button", "variant": "borderless", "child": "sheet_line", "action": {"event": {"name": "_go", "context": {"to": "link:shift_sheet"}}}},
     {"id": "sheet_line", "component": "Row", "align": "center", "children": ["sheet_name", "sheet_go"]},
     {"id": "sheet_name", "component": "Text", "weight": 1, "text": "Open the shift sheet"},
-    {"id": "sheet_go", "component": "Icon", "name": "chevronRight", "juiTone": "quiet"}
+    {"id": "sheet_go", "component": "Icon", "name": "arrowForward", "juiTone": "quiet"}
   ]
 }

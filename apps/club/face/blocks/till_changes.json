@@ -24,7 +24,7 @@
     {"id": "wish", "component": "Text", "juiVerbatim": true, "text": {"@path": "words"}},
     {"id": "marks", "component": "Column", "children": {"path": "notes", "componentId": "mark"}},
     {"id": "mark", "component": "Text", "juiVerbatim": true, "juiTone": "quiet", "text": {"@path": "words"}},
-    {"id": "group_go", "component": "Icon", "name": "chevronRight", "juiTone": "quiet"},
+    {"id": "group_go", "component": "Icon", "name": "arrowForward", "juiTone": "quiet"},
     {"id": "changes", "component": "Column", "children": {"path": "/changes/rows", "componentId": "change"}},
     {"id": "change", "component": "Button", "variant": "borderless", "child": "change_line", "action": {"event": {"name": "_go", "context": {"to": {"@path": "open"}}}}},
     {"id": "change_line", "component": "Row", "align": "center", "children": ["change_what", "change_go"]},
@@ -34,6 +34,6 @@
     {"id": "asked_line", "component": "Text", "juiVerbatim": true, "text": {"@path": "words"}},
     {"id": "notes", "component": "Column", "children": {"path": "notes", "componentId": "note"}},
     {"id": "note", "component": "Text", "juiVerbatim": true, "juiTone": "quiet", "text": {"@path": "words"}},
-    {"id": "change_go", "component": "Icon", "name": "chevronRight", "juiTone": "quiet"}
+    {"id": "change_go", "component": "Icon", "name": "arrowForward", "juiTone": "quiet"}
   ]
 }

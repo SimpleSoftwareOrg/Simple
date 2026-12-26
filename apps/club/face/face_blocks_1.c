@@ -46,7 +46,7 @@ static const char face_block_tonight_document[] =
     "\"way\",\"component\":\"Button\",\"variant\":\"borderless\",\"child\":\"way_line\",\"action\":{\"event\":{\"name\":\"_go"
     "\",\"context\":{\"to\":{\"@path\":\"to\"}}}}},{\"id\":\"way_line\",\"component\":\"Row\",\"align\":\"center\",\"children"
     "\":[\"way_name\",\"way_go\"]},{\"id\":\"way_name\",\"component\":\"Text\",\"weight\":1,\"text\":\"All about this night\""
-    "},{\"id\":\"way_go\",\"component\":\"Icon\",\"name\":\"chevronRight\",\"juiTone\":\"quiet\"}]}";
+    "},{\"id\":\"way_go\",\"component\":\"Icon\",\"name\":\"arrowForward\",\"juiTone\":\"quiet\"}]}";
 static const face_given face_block_tonight_night_given[] = {{"night", "night"}};
 static const face_source face_block_tonight_sources[] = {
     {.name = "night", .look = &club_look_calendar_night, .given = face_block_tonight_night_given, .given_count = 1},
@@ -122,7 +122,7 @@ static const char face_block_my_shifts_document[] =
     "{\"id\":\"note\",\"component\":\"Row\",\"align\":\"start\",\"children\":[\"note_sign\",\"note_words\"]},{\"id\":\"note_s"
     "ign\",\"component\":\"Icon\",\"name\":\"warning\",\"juiTone\":\"warning\"},{\"id\":\"note_words\",\"component\":\"Text\""
     ",\"juiVerbatim\":true,\"weight\":1,\"text\":{\"@path\":\"text\"}},{\"id\":\"shift_go\",\"component\":\"Icon\",\"name\":"
-    "\"chevronRight\",\"juiTone\":\"quiet\"},{\"id\":\"gone\",\"component\":\"Column\",\"children\":{\"path\":\"gone\",\"comp"
+    "\"arrowForward\",\"juiTone\":\"quiet\"},{\"id\":\"gone\",\"component\":\"Column\",\"children\":{\"path\":\"gone\",\"comp"
     "onentId\":\"lost\"}},{\"id\":\"lost\",\"component\":\"Column\",\"children\":[\"lost_day\",\"lost_when\",\"lost_notes\"]}"
     ",{\"id\":\"lost_day\",\"component\":\"Text\",\"juiVerbatim\":true,\"text\":{\"@path\":\"day_words\"}},{\"id\":\"lost_whe"
     "n\",\"component\":\"Text\",\"juiVerbatim\":true,\"text\":{\"@call\":\"formatString\",\"args\":{\"value\":\"${time_words}"
@@ -134,7 +134,7 @@ static const char face_block_my_shifts_document[] =
     "\"},{\"id\":\"sheet\",\"component\":\"Button\",\"variant\":\"borderless\",\"child\":\"sheet_line\",\"action\":{\"event\""
     ":{\"name\":\"_go\",\"context\":{\"to\":\"link:shift_sheet\"}}}},{\"id\":\"sheet_line\",\"component\":\"Row\",\"align\":"
     "\"center\",\"children\":[\"sheet_name\",\"sheet_go\"]},{\"id\":\"sheet_name\",\"component\":\"Text\",\"weight\":1,\"text"
-    "\":\"Open the shift sheet\"},{\"id\":\"sheet_go\",\"component\":\"Icon\",\"name\":\"chevronRight\",\"juiTone\":\"quiet\""
+    "\":\"Open the shift sheet\"},{\"id\":\"sheet_go\",\"component\":\"Icon\",\"name\":\"arrowForward\",\"juiTone\":\"quiet\""
     "}]}";
 static const face_given face_block_my_shifts_shifts_given[] = {{"days", "days"}};
 static const face_source face_block_my_shifts_sources[] = {
@@ -155,7 +155,7 @@ static const char face_block_coming_document[] =
     "t\":\"Text\",\"juiVerbatim\":true,\"text\":{\"@path\":\"title\"}},{\"id\":\"night_facts\",\"component\":\"Row\",\"childr"
     "en\":[\"night_when\",\"night_state\"]},{\"id\":\"night_when\",\"component\":\"Text\",\"juiVerbatim\":true,\"juiTone\":\""
     "quiet\",\"text\":{\"@path\":\"day_words\"}},{\"id\":\"night_state\",\"component\":\"Text\",\"juiVerbatim\":true,\"juiTon"
-    "e\":\"quiet\",\"text\":{\"@path\":\"state_words\"}},{\"id\":\"night_go\",\"component\":\"Icon\",\"name\":\"chevronRight"
+    "e\":\"quiet\",\"text\":{\"@path\":\"state_words\"}},{\"id\":\"night_go\",\"component\":\"Icon\",\"name\":\"arrowForward"
     "\",\"juiTone\":\"quiet\"}]}";
 static const char *const face_block_coming_nights_also[] = {"id"};
 static const face_source face_block_coming_sources[] = {
@@ -169,15 +169,15 @@ static const char face_block_links_document[] =
     "\"Button\",\"variant\":\"borderless\",\"child\":\"staff_line\",\"action\":{\"event\":{\"name\":\"_go\",\"context\":{\"to"
     "\":\"link:staff\"}}}},{\"id\":\"staff_line\",\"component\":\"Row\",\"align\":\"center\",\"children\":[\"staff_name\",\"s"
     "taff_go\"]},{\"id\":\"staff_name\",\"component\":\"Text\",\"weight\":1,\"text\":\"Staff app: door and seating\"},{\"id\""
-    ":\"staff_go\",\"component\":\"Icon\",\"name\":\"chevronRight\",\"juiTone\":\"quiet\"},{\"id\":\"keys\",\"component\":\"B"
+    ":\"staff_go\",\"component\":\"Icon\",\"name\":\"arrowForward\",\"juiTone\":\"quiet\"},{\"id\":\"keys\",\"component\":\"B"
     "utton\",\"variant\":\"borderless\",\"child\":\"keys_line\",\"action\":{\"event\":{\"name\":\"_go\",\"context\":{\"to\":"
     "\"link:keys\"}}}},{\"id\":\"keys_line\",\"component\":\"Row\",\"align\":\"center\",\"children\":[\"keys_name\",\"keys_go"
     "\"]},{\"id\":\"keys_name\",\"component\":\"Text\",\"weight\":1,\"text\":\"Keys for posting\"},{\"id\":\"keys_go\",\"comp"
-    "onent\":\"Icon\",\"name\":\"chevronRight\",\"juiTone\":\"quiet\"},{\"id\":\"site\",\"component\":\"Button\",\"variant\":"
+    "onent\":\"Icon\",\"name\":\"arrowForward\",\"juiTone\":\"quiet\"},{\"id\":\"site\",\"component\":\"Button\",\"variant\":"
     "\"borderless\",\"child\":\"site_line\",\"action\":{\"event\":{\"name\":\"_go\",\"context\":{\"to\":\"link:site\"}}}},{\""
     "id\":\"site_line\",\"component\":\"Row\",\"align\":\"center\",\"children\":[\"site_name\",\"site_go\"]},{\"id\":\"site_n"
     "ame\",\"component\":\"Text\",\"weight\":1,\"text\":\"Our website\"},{\"id\":\"site_go\",\"component\":\"Icon\",\"name\":"
-    "\"chevronRight\",\"juiTone\":\"quiet\"}]}";
+    "\"arrowForward\",\"juiTone\":\"quiet\"}]}";
 
 static const char face_block_categories_document[] =
     "{\"surfaceId\":\"categories\",\"catalogId\":\"https://a2ui.org/specification/v1_0/catalogs/basic/catalog.json\",\"metada"
@@ -193,7 +193,7 @@ static const char face_block_categories_document[] =
     "\"group_facts\",\"component\":\"Text\",\"juiVerbatim\":true,\"juiTone\":\"quiet\",\"text\":{\"@call\":\"formatString\","
     "\"args\":{\"value\":\"${on_sale} on sale\"}}},{\"id\":\"notes\",\"component\":\"Column\",\"children\":{\"path\":\"notes"
     "\",\"componentId\":\"note\"}},{\"id\":\"note\",\"component\":\"Text\",\"juiVerbatim\":true,\"juiTone\":\"quiet\",\"text"
-    "\":{\"@path\":\"words\"}},{\"id\":\"group_go\",\"component\":\"Icon\",\"name\":\"chevronRight\",\"juiTone\":\"quiet\"}]}";
+    "\":{\"@path\":\"words\"}},{\"id\":\"group_go\",\"component\":\"Icon\",\"name\":\"arrowForward\",\"juiTone\":\"quiet\"}]}";
 static const char *const face_block_categories_groups_also[] = {"id"};
 static const face_source face_block_categories_sources[] = {
     {.name = "groups", .look = &club_look_pos_list_categories, .also = face_block_categories_groups_also, .also_count = 1},
@@ -220,7 +220,7 @@ static const char face_block_products_document[] =
     "ame\",\"component\":\"Text\",\"juiVerbatim\":true,\"text\":{\"@path\":\"name\"}},{\"id\":\"notes\",\"component\":\"Colum"
     "n\",\"children\":{\"path\":\"notes\",\"componentId\":\"note\"}},{\"id\":\"note\",\"component\":\"Text\",\"juiVerbatim\":"
     "true,\"juiTone\":\"quiet\",\"text\":{\"@path\":\"words\"}},{\"id\":\"drink_price\",\"component\":\"Text\",\"juiVerbatim"
-    "\":true,\"text\":{\"@path\":\"price\"}},{\"id\":\"drink_go\",\"component\":\"Icon\",\"name\":\"chevronRight\",\"juiTone"
+    "\":true,\"text\":{\"@path\":\"price\"}},{\"id\":\"drink_go\",\"component\":\"Icon\",\"name\":\"arrowForward\",\"juiTone"
     "\":\"quiet\"}]}";
 static const char *const face_block_products_drinks_also[] = {"id"};
 static const face_source face_block_products_sources[] = {
@@ -251,7 +251,7 @@ static const char face_block_product_document[] =
     "line\",\"action\":{\"event\":{\"name\":\"_go\",\"context\":{\"to\":{\"@path\":\"open\"}}}}},{\"id\":\"part_line\",\"comp"
     "onent\":\"Row\",\"align\":\"center\",\"children\":[\"part_words\",\"part_go\"]},{\"id\":\"part_words\",\"component\":\"T"
     "ext\",\"juiVerbatim\":true,\"weight\":1,\"text\":{\"@call\":\"formatString\",\"args\":{\"value\":\"${amount} ${name}\"}}"
-    "},{\"id\":\"part_go\",\"component\":\"Icon\",\"name\":\"chevronRight\",\"juiTone\":\"quiet\"}]}";
+    "},{\"id\":\"part_go\",\"component\":\"Icon\",\"name\":\"arrowForward\",\"juiTone\":\"quiet\"}]}";
 static const char *const face_block_product_recipe_also[] = {"id", "parts/id"};
 static const face_source face_block_product_sources[] = {
     {.name = "drink", .look = &club_look_pos_product},
@@ -271,7 +271,7 @@ static const char face_block_till_changes_document[] =
     "\",\"children\":{\"path\":\"asked\",\"componentId\":\"wish\"}},{\"id\":\"wish\",\"component\":\"Text\",\"juiVerbatim\":t"
     "rue,\"text\":{\"@path\":\"words\"}},{\"id\":\"marks\",\"component\":\"Column\",\"children\":{\"path\":\"notes\",\"compon"
     "entId\":\"mark\"}},{\"id\":\"mark\",\"component\":\"Text\",\"juiVerbatim\":true,\"juiTone\":\"quiet\",\"text\":{\"@path"
-    "\":\"words\"}},{\"id\":\"group_go\",\"component\":\"Icon\",\"name\":\"chevronRight\",\"juiTone\":\"quiet\"},{\"id\":\"ch"
+    "\":\"words\"}},{\"id\":\"group_go\",\"component\":\"Icon\",\"name\":\"arrowForward\",\"juiTone\":\"quiet\"},{\"id\":\"ch"
     "anges\",\"component\":\"Column\",\"children\":{\"path\":\"/changes/rows\",\"componentId\":\"change\"}},{\"id\":\"change"
     "\",\"component\":\"Button\",\"variant\":\"borderless\",\"child\":\"change_line\",\"action\":{\"event\":{\"name\":\"_go\""
     ",\"context\":{\"to\":{\"@path\":\"open\"}}}}},{\"id\":\"change_line\",\"component\":\"Row\",\"align\":\"center\",\"child"
@@ -281,7 +281,7 @@ static const char face_block_till_changes_document[] =
     ",{\"id\":\"asked_line\",\"component\":\"Text\",\"juiVerbatim\":true,\"text\":{\"@path\":\"words\"}},{\"id\":\"notes\",\""
     "component\":\"Column\",\"children\":{\"path\":\"notes\",\"componentId\":\"note\"}},{\"id\":\"note\",\"component\":\"Text"
     "\",\"juiVerbatim\":true,\"juiTone\":\"quiet\",\"text\":{\"@path\":\"words\"}},{\"id\":\"change_go\",\"component\":\"Icon"
-    "\",\"name\":\"chevronRight\",\"juiTone\":\"quiet\"}]}";
+    "\",\"name\":\"arrowForward\",\"juiTone\":\"quiet\"}]}";
 static const char *const face_block_till_changes_groups_also[] = {"id"};
 static const char *const face_block_till_changes_changes_also[] = {"id"};
 static const face_source face_block_till_changes_sources[] = {
@@ -303,7 +303,7 @@ static const char face_block_articles_document[] =
     "\"@path\":\"title\"}},{\"id\":\"article_tags\",\"component\":\"Text\",\"juiVerbatim\":true,\"juiTone\":\"quiet\",\"text"
     "\":{\"@path\":\"tags\"}},{\"id\":\"notes\",\"component\":\"Column\",\"children\":{\"path\":\"notes\",\"componentId\":\"n"
     "ote\"}},{\"id\":\"note\",\"component\":\"Text\",\"juiVerbatim\":true,\"juiTone\":\"quiet\",\"text\":{\"@path\":\"words\""
-    "}},{\"id\":\"article_go\",\"component\":\"Icon\",\"name\":\"chevronRight\",\"juiTone\":\"quiet\"}]}";
+    "}},{\"id\":\"article_go\",\"component\":\"Icon\",\"name\":\"arrowForward\",\"juiTone\":\"quiet\"}]}";
 static const char *const face_block_articles_articles_also[] = {"id"};
 static const face_source face_block_articles_sources[] = {
     {.name = "articles", .look = &club_look_knowhow_list, .also = face_block_articles_articles_also, .also_count = 1},
@@ -323,7 +323,7 @@ static const char face_block_must_read_document[] =
     "rbatim\":true,\"text\":{\"@path\":\"title\"}},{\"id\":\"article_tags\",\"component\":\"Text\",\"juiVerbatim\":true,\"jui"
     "Tone\":\"quiet\",\"text\":{\"@path\":\"tags\"}},{\"id\":\"notes\",\"component\":\"Column\",\"children\":{\"path\":\"note"
     "s\",\"componentId\":\"note\"}},{\"id\":\"note\",\"component\":\"Text\",\"juiVerbatim\":true,\"juiTone\":\"quiet\",\"text"
-    "\":{\"@path\":\"words\"}},{\"id\":\"article_go\",\"component\":\"Icon\",\"name\":\"chevronRight\",\"juiTone\":\"quiet\"}"
+    "\":{\"@path\":\"words\"}},{\"id\":\"article_go\",\"component\":\"Icon\",\"name\":\"arrowForward\",\"juiTone\":\"quiet\"}"
     ",{\"id\":\"foot\",\"component\":\"Text\",\"variant\":\"caption\",\"text\":\"An article stays here until you tell Claude "
     "that you have read it.\"}]}";
 static const char *const face_block_must_read_unread_also[] = {"id"};

@@ -24,6 +24,6 @@
     {"id": "article_tags", "component": "Text", "juiVerbatim": true, "juiTone": "quiet", "text": {"@path": "tags"}},
     {"id": "notes", "component": "Column", "children": {"path": "notes", "componentId": "note"}},
     {"id": "note", "component": "Text", "juiVerbatim": true, "juiTone": "quiet", "text": {"@path": "words"}},
-    {"id": "article_go", "component": "Icon", "name": "chevronRight", "juiTone": "quiet"}
+    {"id": "article_go", "component": "Icon", "name": "arrowForward", "juiTone": "quiet"}
   ]
 }

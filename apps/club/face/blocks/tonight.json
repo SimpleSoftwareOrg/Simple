@@ -55,6 +55,6 @@
     {"id": "way", "component": "Button", "variant": "borderless", "child": "way_line", "action": {"event": {"name": "_go", "context": {"to": {"@path": "to"}}}}},
     {"id": "way_line", "component": "Row", "align": "center", "children": ["way_name", "way_go"]},
     {"id": "way_name", "component": "Text", "weight": 1, "text": "All about this night"},
-    {"id": "way_go", "component": "Icon", "name": "chevronRight", "juiTone": "quiet"}
+    {"id": "way_go", "component": "Icon", "name": "arrowForward", "juiTone": "quiet"}
   ]
 }

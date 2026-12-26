@@ -35,6 +35,6 @@
     {"id": "part_line", "component": "Row", "align": "center", "children": ["part_words", "part_go"]},
     {"id": "part_words", "component": "Text", "juiVerbatim": true, "weight": 1,
      "text": {"@call": "formatString", "args": {"value": "${amount} ${name}"}}},
-    {"id": "part_go", "component": "Icon", "name": "chevronRight", "juiTone": "quiet"}
+    {"id": "part_go", "component": "Icon", "name": "arrowForward", "juiTone": "quiet"}
   ]
 }

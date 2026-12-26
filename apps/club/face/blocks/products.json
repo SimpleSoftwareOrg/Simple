@@ -32,6 +32,6 @@
     {"id": "notes", "component": "Column", "children": {"path": "notes", "componentId": "note"}},
     {"id": "note", "component": "Text", "juiVerbatim": true, "juiTone": "quiet", "text": {"@path": "words"}},
     {"id": "drink_price", "component": "Text", "juiVerbatim": true, "text": {"@path": "price"}},
-    {"id": "drink_go", "component": "Icon", "name": "chevronRight", "juiTone": "quiet"}
+    {"id": "drink_go", "component": "Icon", "name": "arrowForward", "juiTone": "quiet"}
   ]
 }

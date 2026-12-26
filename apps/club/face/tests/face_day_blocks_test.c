@@ -109,9 +109,9 @@ static bool test_is(const json_value_t *part, const char *key, const char *word)
 }
 
 static bool test_part_quiet(const json_value_t *part) {
-    if (test_is(part, "component", "Divider") || test_is(part, "name", "arrowForward")) return false;
+    if (test_is(part, "component", "Divider")) return false;
     if (test_is(part, "component", "Button")) return test_is(part, "variant", "borderless");
-    if (test_is(part, "name", "chevronRight")) return test_is(part, "juiTone", "quiet");
+    if (test_is(part, "name", "arrowForward")) return test_is(part, "juiTone", "quiet");
     if (test_is(part, "name", "warning")) return test_is(part, "juiTone", "warning");
     return !test_is(part, "variant", "caption") || test_is(part, "id", "foot");
 }
