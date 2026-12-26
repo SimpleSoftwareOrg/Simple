@@ -1,0 +1,45 @@
+load("@gate//rules:c.bzl", "c_fuzz", "c_library", "c_test")
+
+c_library(
+    name = "billbook",
+    srcs = [
+        "src/billbook_apply.c",
+        "src/billbook_fill.c",
+        "src/billbook_look.c",
+        "src/billbook_pay.c",
+        "src/billbook_press.c",
+        "src/billbook_told.c",
+    ],
+    headers = [
+        "billbook.h",
+        "src/billbook_internal.h",
+    ],
+    exported_deps = ["//lib/view/billsum:billsum"],
+    visibility = ["PUBLIC"],
+)
+
+c_library(
+    name = "billbook_kit",
+    srcs = ["tests/billbook_kit.c"],
+    headers = ["tests/billbook_kit.h"],
+    exported_deps = [":billbook"],
+)
+
+c_test(name = "billbook_fill_test", srcs = ["tests/billbook_fill_test.c"], deps = [":billbook_kit"])
+
+c_test(name = "billbook_press_test", srcs = ["tests/billbook_press_test.c"], deps = [":billbook_kit"])
+
+c_test(name = "billbook_pay_test", srcs = ["tests/billbook_pay_test.c"], deps = [":billbook_kit"])
+
+c_test(name = "billbook_told_test", srcs = ["tests/billbook_told_test.c"], deps = [":billbook_kit"])
+
+c_test(
+    name = "billbook_random_test",
+    srcs = ["tests/billbook_random_test.c"],
+    deps = [
+        ":billbook_kit",
+        "//lib/sim/simrng:simrng",
+    ],
+)
+
+c_fuzz(name = "billbook_fuzz", srcs = ["tests/billbook_fuzz.c"], deps = [":billbook"])

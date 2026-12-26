@@ -1,0 +1,26 @@
+load("@gate//rules:c.bzl", "c_embed", "c_library", "c_test")
+
+c_library(
+    name = "billsum",
+    srcs = [
+        "src/billsum_pay.c",
+        "src/billsum_total.c",
+    ],
+    headers = ["billsum.h"],
+    visibility = ["PUBLIC"],
+)
+
+c_embed(name = "billsum_cases", src = "billsum_cases.tsv", symbol = "billsum_cases", max_bytes = 16384, nul = True)
+
+c_test(name = "billsum_cases_test", srcs = ["tests/billsum_cases_test.c"], deps = [":billsum", ":billsum_cases"])
+
+c_test(name = "billsum_limits_test", srcs = ["tests/billsum_limits_test.c"], deps = [":billsum"])
+
+c_test(
+    name = "billsum_random_test",
+    srcs = ["tests/billsum_random_test.c"],
+    deps = [
+        ":billsum",
+        "//lib/sim/simrng:simrng",
+    ],
+)

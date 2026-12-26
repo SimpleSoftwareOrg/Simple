@@ -1,0 +1,38 @@
+load("@gate//rules:c.bzl", "c_library", "c_test")
+
+c_library(
+    name = "tillsim",
+    srcs = [
+        "src/tillsim_sale.c",
+        "src/tillsim_wire.c",
+    ],
+    headers = [
+        "src/tillsim_internal.h",
+        "tillsim.h",
+    ],
+    exported_deps = ["//lib/sim/simrng:simrng"],
+    visibility = ["PUBLIC"],
+)
+
+c_library(
+    name = "tillsim_kit",
+    srcs = ["tests/tillsim_kit.c"],
+    headers = ["tests/tillsim_kit.h"],
+    exported_deps = [":tillsim"],
+)
+
+c_test(name = "tillsim_sale_test", srcs = ["tests/tillsim_sale_test.c"], deps = [":tillsim_kit"])
+
+c_test(name = "tillsim_fault_test", srcs = ["tests/tillsim_fault_test.c"], deps = [":tillsim_kit"])
+
+c_library(
+    name = "tillsim_seller",
+    srcs = ["tests/tillsim_seller.c"],
+    headers = ["tests/tillsim_seller.h"],
+    exported_deps = [
+        ":tillsim",
+        "//lib/ds/billbook:billbook",
+    ],
+)
+
+c_test(name = "tillsim_book_test", srcs = ["tests/tillsim_book_test.c"], deps = [":tillsim_seller"])
