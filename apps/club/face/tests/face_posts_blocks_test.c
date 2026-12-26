@@ -64,12 +64,14 @@ static void t_the_lists_hold_their_posts(ctest_t *test) {
 
 static void t_a_post_that_was_not_sent_says_why_and_what_to_do(ctest_t *test) {
     static const char *const says[] = {"Posts not sent", "A person reported that it was not posted", "after all."};
+    static const char *const again[] = {"A person reported that it was not posted", "Not sent: "};
     face_day_kit *kit = posts_kit(posts_blocks[2], POSTING_ROLE_READER);
     CHECK(test, kit != NULL && face_day_kit_run(kit) && face_day_kit_sound(kit));
     CHECK_EQ_U64(test, posts_say_of(says, 3), 3);
     CHECK(test, face_day_kit_says(face_posts_stage_hex(3)) && !face_day_kit_says(face_posts_stage_hex(4)));
     CHECK(test, posts_shown_one(POSTING_ROLE_READER, face_posts_stage_hex(3)));
     CHECK(test, face_day_kit_says("Not sent") && face_day_kit_says("Next step, through Claude"));
+    CHECK_EQ_U64(test, posts_say_of(again, 2), 1);
 }
 
 static void t_an_owner_without_the_role_is_told_how(ctest_t *test) {

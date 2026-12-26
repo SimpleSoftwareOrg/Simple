@@ -189,6 +189,23 @@ static void a_refusal_in_a_note_names_the_channel(ctest_t *test) {
     CHECK(test, !posting_sheets_kit_holds(cells_pair.sheet, cells_pair.sheet_bytes, "1001234567890"));
 }
 
+static bool cells_said_above(const char *name, const char *text, const char *needs) {
+    const posting_columns_note note = {.note_id = core_str_from_cstr(name), .text = core_str_from_cstr(text)};
+    cells_shown = cells_post(0u);
+    cells_shown.item.state = POSTING_COLUMNS_STATE_NOT_SENT;
+    cells_shown.item.needs = core_str_from_cstr(needs);
+    return posting_sheets_is_said_above(&note, &cells_shown, false);
+}
+
+static void a_note_that_says_the_reason_again_stays_away(ctest_t *test) {
+    CHECK(test, cells_said_above("not_sent", "not sent: nobody was there", "nobody was there"));
+    CHECK(test, cells_said_above("not_sent", "nobody was there", "nobody was there"));
+    CHECK(test, cells_said_above("not_sent", "not sent: chat 1234567890 not found", "chat 1234567890 not found"));
+    CHECK(test, !cells_said_above("not_sent", "not sent: nobody was there, and more", "nobody was there"));
+    CHECK(test, !cells_said_above("not_sent", "not sent: nobody was there", "") && !cells_said_above("not_sent", "not sent", "sent"));
+    CHECK(test, !cells_said_above("look_first", "nobody was there", "nobody was there"));
+}
+
 static void an_older_message_is_told_without_its_number(ctest_t *test) {
     const posting_columns_note note = {.note_id = core_str_from_cstr("settle_first"),
                                        .text = core_str_from_cstr("settle first: resolve pub_id=0123456789abcdef0123456789abcdef")};
@@ -436,6 +453,7 @@ CTEST_SUITE("posting_sheets_cells",
             {"a_fact_has_its_label_and_none_stands_alone", a_fact_has_its_label_and_none_stands_alone},
             {"one_word_of_the_program_is_not_said", one_word_of_the_program_is_not_said},
             {"a_refusal_in_a_note_names_the_channel", a_refusal_in_a_note_names_the_channel},
+            {"a_note_that_says_the_reason_again_stays_away", a_note_that_says_the_reason_again_stays_away},
             {"an_older_message_is_told_without_its_number", an_older_message_is_told_without_its_number},
             {"a_place_says_what_the_post_does_not", a_place_says_what_the_post_does_not},
             {"a_time_is_no_machine_word", a_time_is_no_machine_word},

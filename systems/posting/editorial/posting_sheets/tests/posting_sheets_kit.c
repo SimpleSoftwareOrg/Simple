@@ -159,6 +159,19 @@ static bool kit_is_skipped(const kit_sides *sides, const char *skipped) {
     return skipped != NULL && core_str_eq(held, core_str_from_cstr(skipped));
 }
 
+static bool kit_is_left_away(const kit_sides *sides, const posting_sheets_kit_pair *pair, const char *skipped) {
+    static const char label[] = "not sent: ";
+    const size_t bytes = sizeof label - 1u;
+    char digits[ROWS_DIGITS_BYTES];
+    const core_str_t text = rows_data_text(&sides->claude, sides->place[1], core_str_from_cstr("text"), digits);
+    core_str_t needs;
+    if (kit_is_skipped(sides, skipped)) return true;
+    if (skipped == NULL || !kit_is_skipped(sides, "not_sent")) return false;
+    needs = posting_sheets_kit_cell(pair, POSTING_SHEETS_SHAPE_POST, 0u, "needs");
+    if (text.len != needs.len + bytes || needs.len < 2u || memcmp(text.ptr, label, bytes) != 0) return false;
+    return memcmp(text.ptr + bytes + 1u, needs.ptr + 1u, needs.len - 1u) == 0;
+}
+
 uint32_t posting_sheets_kit_same(ctest_t *test, const posting_sheets_kit_pair *pair, const posting_sheets_kit_twin *twin) {
     rows_table tables[2] = {*kit_table(twin, true), *kit_table(twin, false)};
     kit_sides sides = {0};
@@ -170,7 +183,7 @@ uint32_t posting_sheets_kit_same(ctest_t *test, const posting_sheets_kit_pair *p
     sides.sheet.table = &tables[0];
     sides.claude.table = &tables[1];
     while (rows_data_next(&sides.claude, &sides.place[1])) {
-        if (kit_is_skipped(&sides, twin->skipped)) continue;
+        if (kit_is_left_away(&sides, pair, twin->skipped)) continue;
         const bool is_there = rows_data_next(&sides.sheet, &sides.place[0]);
         CHECK(test, is_there);
         if (!is_there) return count;

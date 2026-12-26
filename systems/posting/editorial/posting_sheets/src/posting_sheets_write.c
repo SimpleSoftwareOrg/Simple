@@ -199,11 +199,21 @@ void posting_sheets_put_note(rows *builder, const posting_columns_note *note) {
     posting_sheets_put_sentence(builder, POSTING_SHEETS_NOTE_KEY_TEXT, words_of_note(note));
 }
 
-static bool is_said_above(const posting_columns_note *note, const posting_columns_show *post, bool has_date) {
+static core_str_t reason_of(const posting_columns_note *note) {
+    static const char label[] = "not sent: ";
+    const size_t bytes = sizeof label - 1u;
+    const core_str_t text = note->text;
+    const bool has_label = text.len >= bytes && memcmp(text.ptr, label, bytes) == 0;
+    return has_label ? (core_str_t){text.ptr + bytes, text.len - bytes} : text;
+}
+
+bool posting_sheets_is_said_above(const posting_columns_note *note, const posting_columns_show *post, bool has_date) {
     const uint8_t state = POSTING_COLUMNS_STATE_NOT_SENT;
     if (is_note(note, "no_event")) return true;
     if (is_note(note, "date")) return has_date;
-    return is_note(note, "not_sent") && core_str_eq(posting_sheets_told(note->text, state), posting_sheets_says(post->state_says, state));
+    if (!is_note(note, "not_sent")) return false;
+    return core_str_eq(posting_sheets_told(note->text, state), posting_sheets_says(post->state_says, state)) ||
+           core_str_eq(posting_sheets_told(reason_of(note), state), posting_sheets_told(post->item.needs, state));
 }
 
 static void put_place_facts(rows *builder, const posting_page_show_work *work, uint32_t places) {
@@ -238,7 +248,7 @@ void posting_sheets_fill_post(rows *builder, const posting_page_show_source *sou
     for (uint32_t index = 0u; index < plan.pics_fit; index++) put_picture(builder, &work->pics[index]);
     put_places(builder, source, plan.places_fit);
     for (uint32_t index = 0u; index < plan.notes_fit; index++) {
-        if (!is_said_above(&work->notes[index], &work->show, has_date)) posting_sheets_put_note(builder, &work->notes[index]);
+        if (!posting_sheets_is_said_above(&work->notes[index], &work->show, has_date)) posting_sheets_put_note(builder, &work->notes[index]);
     }
     posting_sheets_put_unread(builder, unread_of(&work->show));
     posting_sheets_put_signs(builder, work->show.text);

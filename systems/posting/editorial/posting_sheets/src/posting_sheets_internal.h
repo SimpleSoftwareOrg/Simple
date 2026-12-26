@@ -117,6 +117,7 @@ enum {
 core_str_t posting_sheets_told(core_str_t text, uint8_t state);
 core_str_t posting_sheets_says(core_str_t text, uint8_t state);
 core_str_t posting_sheets_or_ask(core_str_t told, const posting_columns_item *item);
+bool posting_sheets_is_said_above(const posting_columns_note *note, const posting_columns_show *post, bool has_date);
 void posting_sheets_put_sentence(rows *builder, uint8_t key, core_str_t text);
 void posting_sheets_call(posting_view_buf *buf, const posting_columns_item *item, const posting_sheets_source *source);
 bool posting_sheets_has_a_name(const posting_sheets_source *source);
