@@ -2,41 +2,41 @@
 
 #include "systems/posting/editorial/approval_words/approval_words.h"
 #include "systems/posting/editorial/need_words/need_words.h"
-#include "systems/posting/editorial/posting_view/src/posting_view_internal.h"
+#include "systems/posting/editorial/posting_watch/src/posting_watch_internal.h"
 
-static bool waits_in_line(const posting_view_ctx *ctx, const posting_alert_record *record) {
+static bool posting_watch_waits_in_line(const posting_watch_ctx *ctx, const posting_alert_record *record) {
     const posts_entry *entry = record->kind == POSTING_ALERT_DRAFT_WAIT ? posts_find(ctx->facts.posts, record->post_id) : NULL;
-    return entry != NULL && !posting_view_is_near(ctx, entry);
+    return entry != NULL && !posting_facts_is_near(&ctx->facts, &ctx->scratch->plan_room, ctx->now_us, entry);
 }
 
-static void rank_alerts(const posting_view_ctx *ctx) {
+static void posting_watch_rank_alerts(const posting_watch_ctx *ctx) {
     const posting_view_facts *facts = &ctx->facts;
     for (uint32_t slot = 0; slot < POSTING_ALERTS_CAP; slot++) {
         const posting_alert_record *record = &facts->alerts->records[slot];
         const posts_entry *entry = posting_alerts_has_post(record) ? posts_find(facts->posts, record->post_id) : NULL;
         bool shown = posting_rows_alert_shown(facts, record);
         facts->order->alert_rank[slot] = shown ? posting_names_rank(facts, entry, facts->now_utc) : POSTING_ORDER_HIDDEN;
-        facts->order->draft_member[slot] = shown && waits_in_line(ctx, record) ? record->channel : 0u;
+        facts->order->draft_member[slot] = shown && posting_watch_waits_in_line(ctx, record) ? record->channel : 0u;
     }
 }
 
-static void join_drafts(posting_view_order *order, uint8_t channel) {
+static void posting_watch_join_drafts(posting_view_order *order, uint8_t channel) {
     posting_answer_lines_draft_join join = {.ranks = order->alert_rank, .out_ranks = order->alert_rank,
-                                              .members = order->draft_member, .cap = POSTING_ALERTS_CAP, .channel = channel};
+                                            .members = order->draft_member, .cap = POSTING_ALERTS_CAP, .channel = channel};
     posting_answer_lines_join_drafts(&join);
 }
 
-static size_t order_alerts(const posting_view_ctx *ctx) {
-    size_t shown = posting_view_more_alerts(&ctx->facts);
-    rank_alerts(ctx);
-    for (uint8_t channel = 1u; channel <= EDITORIAL_CHANNELS_MAX; channel++) join_drafts(ctx->facts.order, channel);
+static size_t posting_watch_order_alerts(const posting_watch_ctx *ctx) {
+    size_t shown = posting_watch_more_alerts(&ctx->facts);
+    posting_watch_rank_alerts(ctx);
+    for (uint8_t channel = 1u; channel <= EDITORIAL_CHANNELS_MAX; channel++) posting_watch_join_drafts(ctx->facts.order, channel);
     for (uint32_t slot = 0; slot < POSTING_ALERTS_CAP; slot++) {
         if (ctx->facts.order->alert_rank[slot] != POSTING_ORDER_HIDDEN) shown += 1u;
     }
     return shown;
 }
 
-static posting_order_key next_alert(const posting_view_facts *facts, const posting_order_key *cursor) {
+static posting_order_key posting_watch_next_alert(const posting_view_facts *facts, const posting_order_key *cursor) {
     posting_order_key best = {0};
     for (uint32_t slot = 0; slot < POSTING_ALERTS_CAP; slot++) {
         const posting_alert_record *record = &facts->alerts->records[slot];
@@ -45,11 +45,11 @@ static posting_order_key next_alert(const posting_view_facts *facts, const posti
         memcpy(cand.item_id, record->subject, EDITORIAL_ID_BYTES);
         posting_order_consider(&cand, cursor, &best);
     }
-    posting_view_more_next(facts, cursor, &best);
+    posting_watch_more_next(facts, cursor, &best);
     return best;
 }
 
-static void count_alert_drafts(const posting_view_facts *facts, need_words_drafts *drafts) {
+static void posting_watch_count_drafts(const posting_view_facts *facts, need_words_drafts *drafts) {
     for (uint32_t slot = 0; slot < POSTING_ALERTS_CAP; slot++) {
         const posts_entry *entry;
         uint8_t verdict;
@@ -66,101 +66,109 @@ static void count_alert_drafts(const posting_view_facts *facts, need_words_draft
     }
 }
 
-static bool put_drafts_line(posting_view_buf *buf, const posting_view_ctx *ctx, const posting_alert_record *record) {
+static bool posting_watch_put_drafts_line(posting_view_buf *buf, const posting_watch_ctx *ctx, const posting_alert_record *record) {
     const posting_view_facts *facts = &ctx->facts;
     need_words_drafts drafts = {.channel = facts->order->draft_member[record - facts->alerts->records]};
     if (drafts.channel == 0) return false;
-    count_alert_drafts(facts, &drafts);
+    posting_watch_count_drafts(facts, &drafts);
     need_words_put_drafts(buf, &drafts);
     posting_names_append_tail(buf, facts, posts_find(facts->posts, record->post_id), " channel_name=");
     posting_view_buf_raw(buf, "\n", 1u);
     return true;
 }
 
-static void format_alert_identity(posting_view_buf *buf, const posting_view_ctx *ctx,
-                                  const posting_alert_record *record) {
-    posting_answer_lines_alert_id(buf, record, posting_view_event_of(&ctx->facts, record));
+static void posting_watch_format_identity(posting_view_buf *buf, const posting_watch_ctx *ctx,
+                                          const posting_alert_record *record) {
+    posting_answer_lines_alert_id(buf, record, posting_watch_event_of(&ctx->facts, record));
     posting_view_put_alert_reason(buf, &ctx->facts, record);
 }
 
-static void format_alert_names(posting_view_buf *buf, const posting_view_ctx *ctx,
-                               const posting_alert_record *record) {
+static void posting_watch_format_names(posting_view_buf *buf, const posting_watch_ctx *ctx,
+                                       const posting_alert_record *record) {
     posting_alert_action action = posting_alerts_action(record->kind, record->reason,
-                                                         posting_alerts_has_post(record));
+                                                        posting_alerts_has_post(record));
     bool numbered = record->kind == POSTING_ALERT_PUB_ATTENTION || action.arg == POSTING_ALERT_ARG_CHANNEL;
     if (!posting_alerts_has_post(record)) return;
     posting_names_append_tail(buf, &ctx->facts, posts_find(ctx->facts.posts, record->post_id),
-                                  numbered ? " channel_name=" : " channel=");
+                              numbered ? " channel_name=" : " channel=");
 }
 
-static void format_alert_address(posting_view_buf *buf, const posting_view_ctx *ctx,
-                                 const posting_alert_record *record) {
+static void posting_watch_format_address(posting_view_buf *buf, const posting_watch_ctx *ctx,
+                                         const posting_alert_record *record) {
     const publications_record *pub = publications_by_id(ctx->facts.pubs, record->subject);
     if (record->kind != POSTING_ALERT_PUB_ATTENTION) return;
     posting_answer_lines_alert_addr(buf, publications_url(ctx->facts.pubs, pub),
-                                        publications_remote_id(ctx->facts.pubs, pub),
-                                        posting_alerts_is_refusal(record->reason));
+                                    publications_remote_id(ctx->facts.pubs, pub),
+                                    posting_alerts_is_refusal(record->reason));
 }
 
-static void posting_view_put_alert_planned(posting_view_buf *buf, const posting_view_ctx *ctx, const posting_alert_record *record) {
+static void posting_watch_put_planned(posting_view_buf *buf, const posting_watch_ctx *ctx, const posting_alert_record *record) {
     bool lost = record->kind == POSTING_ALERT_APPROVAL_LOST;
     if (!lost && record->kind != POSTING_ALERT_POST_MISSED && record->kind != POSTING_ALERT_POST_FAILED) return;
     (void)posting_names_append_time(buf, &ctx->facts, record->due_utc, " planned=");
     if (lost && posting_view_utc(ctx->now_us) >= record->due_utc) posting_view_buf_cstr(buf, ", the time has passed");
 }
 
-static void put_draft_time(posting_view_buf *buf, const posting_view_ctx *ctx, const posting_alert_record *record) {
+static void posting_watch_put_draft_time(posting_view_buf *buf, const posting_watch_ctx *ctx, const posting_alert_record *record) {
     const posts_entry *entry = posts_find(ctx->facts.posts, record->post_id);
     posting_when_plan plan = {0};
-    if (entry != NULL) plan = posting_view_proposal_of(ctx, entry);
+    if (entry != NULL) plan = posting_facts_proposal_of(&ctx->facts, &ctx->scratch->plan_room, ctx->now_us, entry);
     posting_answer_lines_put_proposed(buf, &plan);
 }
 
-static void format_alert_row(posting_view_buf *buf, const posting_view_ctx *ctx,
-                             const posting_alert_record *record) {
-    if (posting_rows_put_not_sent(buf, &ctx->facts, record) || put_drafts_line(buf, ctx, record)) return;
-    format_alert_identity(buf, ctx, record);
+static void posting_watch_format_alert(posting_view_buf *buf, const posting_watch_ctx *ctx,
+                                       const posting_alert_record *record) {
+    if (posting_rows_put_not_sent(buf, &ctx->facts, record) || posting_watch_put_drafts_line(buf, ctx, record)) return;
+    posting_watch_format_identity(buf, ctx, record);
     posting_alerts_put_week(buf, record);
-    posting_view_put_alert_planned(buf, ctx, record);
-    if (record->kind == POSTING_ALERT_DRAFT_WAIT) put_draft_time(buf, ctx, record);
+    posting_watch_put_planned(buf, ctx, record);
+    if (record->kind == POSTING_ALERT_DRAFT_WAIT) posting_watch_put_draft_time(buf, ctx, record);
     posting_alerts_put_times(buf, record);
     posting_view_put_alert_action(buf, &ctx->facts, record);
-    format_alert_address(buf, ctx, record);
-    format_alert_names(buf, ctx, record);
+    posting_watch_format_address(buf, ctx, record);
+    posting_watch_format_names(buf, ctx, record);
     if (record->kind == POSTING_ALERT_PUB_ATTENTION) approval_words_moved_button(buf, ctx->facts.content, record->post_id);
     if (posting_alerts_has_post(record)) posting_facts_put_side(buf, &ctx->facts, posts_find(ctx->facts.posts, record->post_id));
     posting_view_buf_raw(buf, "\n", 1u);
 }
 
-static bool append_whole_alert_row(posting_view_buf *buf, const posting_view_ctx *ctx, uint32_t slot) {
+static bool posting_watch_append_alert(posting_view_buf *buf, const posting_watch_ctx *ctx, uint32_t slot) {
     size_t mark = buf->used;
-    if (slot < POSTING_ALERTS_CAP) format_alert_row(buf, ctx, &ctx->facts.alerts->records[slot]);
-    else posting_view_more_put(buf, &ctx->facts, slot);
+    if (slot < POSTING_ALERTS_CAP) posting_watch_format_alert(buf, ctx, &ctx->facts.alerts->records[slot]);
+    else posting_watch_more_put(buf, &ctx->facts, slot);
     if (!buf->overflow) return true;
     buf->used = mark;
     return false;
 }
 
-static size_t collect_alert_rows(const posting_view_ctx *ctx, size_t offset, size_t cap,
-                                 posting_view_buf *buf) {
+static size_t posting_watch_collect_alerts(const void *raw_ctx, size_t offset, size_t cap, posting_view_buf *buf) {
+    const posting_watch_ctx *ctx = raw_ctx;
     posting_order_key cursor = {0};
     size_t emitted = 0;
     for (size_t step = 0; emitted < cap; step++) {
-        cursor = next_alert(&ctx->facts, &cursor);
+        cursor = posting_watch_next_alert(&ctx->facts, &cursor);
         if (cursor.active == 0) break;
         if (step < offset) continue;
-        if (!append_whole_alert_row(buf, ctx, cursor.slot)) break;
+        if (!posting_watch_append_alert(buf, ctx, cursor.slot)) break;
         emitted += 1u;
     }
     return emitted;
 }
 
-static void append_alerts_header(posting_view_buf *buf, const posting_view_ctx *ctx, size_t total) {
+static void posting_watch_alerts_head(posting_view_buf *buf, const void *raw_ctx, size_t total) {
+    const posting_watch_ctx *ctx = raw_ctx;
     posting_answer_lines_put_alerts_head(buf, total, posting_alerts_dropped(ctx->facts.alerts));
 }
 
-void posting_view_render_alerts(const posting_view_ctx *ctx) {
-    posting_view_pages pages = {.head = append_alerts_header, .rows = collect_alert_rows};
-    pages.total = order_alerts(ctx);
-    posting_view_render_pages(ctx, &pages);
+void posting_watch_render_alerts(const posting_watch_ctx *ctx) {
+    posting_reply_buffers buffers = {
+        .list_buf = ctx->scratch->list_buf, .list_cap = POSTING_WATCH_LIST_CAP,
+        .reply_buf = ctx->scratch->reply_buf, .reply_cap = POSTING_WATCH_REPLY_MAX,
+        .blob_hash = ctx->scratch->blob_hash,
+    };
+    posting_reply_pages_spec pages = {
+        .ctx = ctx, .head = posting_watch_alerts_head, .rows = posting_watch_collect_alerts,
+        .total = posting_watch_order_alerts(ctx), .offset = ctx->answer->revision, .limit = ctx->answer->count,
+    };
+    posting_reply_pages_render(&ctx->io, &buffers, &pages);
 }

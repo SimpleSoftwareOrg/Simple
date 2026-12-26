@@ -7,6 +7,7 @@
 #include "lib/rt/evdecl/evdecl.h"
 #include "systems/inbox/mail/catalog/mail_catalog.h"
 #include "systems/posting/editorial/catalog/editorial_catalog.h"
+#include "systems/posting/editorial/change_held/change_held.h"
 #include "systems/posting/editorial/drafting/drafting.h"
 #include "systems/posting/editorial/lost_words/lost_words.h"
 #include "systems/posting/editorial/post_stand/post_stand.h"
@@ -118,21 +119,21 @@ bool posting_facts_leaves_again(const posting_view_facts *facts, const posts_ent
 bool posting_facts_not_sent(const posting_view_facts *facts, const posts_entry *entry);
 bool posting_facts_goes_nowhere(const posting_view_facts *facts, const posts_entry *entry);
 bool posting_facts_lost_its_place(const posting_view_facts *facts, const posts_entry *entry);
-bool posting_facts_alerts_nowhere(const posting_view_facts *facts, const posts_entry *entry);
 bool posting_facts_only_the_place_changed(const posting_view_facts *facts, const posts_entry *entry);
 bool posting_facts_text_is_dropped(const posting_view_facts *facts, const posting_alert_record *record);
 bool posting_facts_alerts_held_back(const posting_view_facts *facts, const posts_entry *entry);
 bool posting_facts_is_held_back(const posting_view_facts *facts, const posts_entry *entry);
 void posting_facts_put_held_back(posting_view_buf *buf, const posting_view_facts *facts, const posts_entry *entry);
-void posting_view_put_held_back_alert(posting_view_buf *buf, const posting_view_facts *facts, const posts_entry *entry);
 bool posting_facts_waits_for_its_day(const posting_view_facts *facts, const posts_entry *entry);
 void posting_facts_put_nowhere_row(posting_view_buf *buf, const posting_view_facts *facts, const posts_entry *entry);
-void posting_view_put_nowhere_alert(posting_view_buf *buf, const posting_view_facts *facts, const posts_entry *entry);
-bool posting_facts_is_watched(const posting_view_facts *facts, uint8_t channel);
 void posting_facts_put_seen(posting_view_buf *buf, const posting_view_facts *facts, const publications_channel_view *item);
 void posting_facts_put_unseen(posting_view_buf *buf, const posting_view_facts *facts);
-bool posting_facts_is_leaving(const posting_view_facts *facts, const publications_record *rec);
-void posting_view_put_leaving_alert(posting_view_buf *buf, const posting_view_facts *facts, const publications_record *rec);
+change_held_why posting_facts_held_deletion(const posting_view_facts *facts, const publications_record *rec);
+void posting_facts_put_name_tail(posting_view_buf *buf, const posting_view_facts *facts, const posts_entry *entry);
+bool posting_facts_all_present(const posting_view_facts *facts);
+posting_when_plan posting_facts_proposal_of(const posting_view_facts *facts, rules_state *plan_room, int64_t now_us, const posts_entry *entry);
+bool posting_facts_is_near(const posting_view_facts *facts, rules_state *plan_room, int64_t now_us, const posts_entry *entry);
+void posting_facts_put_follow(posting_view_buf *buf, const posting_view_facts *facts, const publications_channel_view *item);
 uint8_t posting_view_held_group(const posting_view_facts *facts, const publications_record *rec);
 bool posting_view_pub_stopped(const posting_view_facts *facts, const uint8_t pub_id[EDITORIAL_ID_BYTES]);
 bool posting_view_append_stopped(posting_view_buf *buf, const posting_view_facts *facts,
@@ -152,7 +153,6 @@ int64_t posting_view_wait_stamp(const posts_entry *entry);
 void posting_view_fill_wait_row(const posting_view_facts *facts, const posting_order_key *item, const posting_when_plan *proposed,
                                 posting_view_buf *buf);
 lost_words_step posting_facts_list_step(const posting_view_facts *facts, const posts_entry *entry);
-const uint8_t *posting_view_event_of(const posting_view_facts *facts, const posting_alert_record *record);
 bool posting_view_lacks_picture(const posting_view_facts *facts, const posts_entry *entry);
 bool posting_view_lacks_part(const posting_view_facts *facts, const posts_entry *entry);
 void posting_approve_reset(posting_approve_ask *ask);

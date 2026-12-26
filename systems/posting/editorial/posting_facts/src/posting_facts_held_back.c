@@ -117,9 +117,3 @@ bool posting_facts_put_held_action(posting_view_buf *buf, const posting_view_fac
     posting_answer_lines_put_step(buf, &step, record->post_id);
     return true;
 }
-
-void posting_view_put_held_back_alert(posting_view_buf *buf, const posting_view_facts *facts, const posts_entry *entry) {
-    posting_view_buf_id(buf, "alert kind=held_back subject=", entry->post_id);
-    posting_view_buf_cstr(buf, " severity=person");
-    posting_facts_put_held_back(buf, facts, entry);
-}

@@ -38,6 +38,7 @@ c_library(
         "//systems/posting/editorial/posting_facts:posting_facts",
         "//systems/posting/editorial/posting_setup:posting_setup",
         "//systems/posting/editorial/posting_view:posting_view",
+        "//systems/posting/editorial/posting_watch:posting_watch",
         "//systems/posting/editorial/posts:posts",
         "//systems/posting/editorial/publications:publications",
         "//systems/posting/editorial/pub_marks:pub_marks",

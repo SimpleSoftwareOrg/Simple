@@ -175,7 +175,7 @@ static void scan_waiting_pubs(const posting_view_facts *facts, const posting_ord
 static bool append_whole_wait_row(const posting_view_ctx *ctx, const posting_order_key *item, posting_view_buf *buf) {
     size_t mark = buf->used;
     posting_when_plan plan = {0};
-    if (item->kind == POSTING_VIEW_ROW_POST) plan = posting_view_proposal_of(ctx, &ctx->facts.posts->entries[item->slot]);
+    if (item->kind == POSTING_VIEW_ROW_POST) plan = posting_facts_proposal_of(&ctx->facts, &ctx->scratch->plan_room, ctx->now_us, &ctx->facts.posts->entries[item->slot]);
     posting_view_fill_wait_row(&ctx->facts, item, &plan, buf);
     if (!buf->overflow) return true;
     buf->used = mark;
@@ -191,7 +191,8 @@ static bool next_waiting(const posting_view_facts *facts, posting_order_key *cur
     return true;
 }
 
-static size_t collect_waiting_rows(const posting_view_ctx *ctx, size_t offset, size_t cap, posting_view_buf *buf) {
+static size_t collect_waiting_rows(const void *raw_ctx, size_t offset, size_t cap, posting_view_buf *buf) {
+    const posting_view_ctx *ctx = raw_ctx;
     posting_order_key cursor = {0};
     size_t emitted = 0;
     for (size_t step = 0; emitted < cap && next_waiting(&ctx->facts, &cursor); step++) {
@@ -258,7 +259,7 @@ static void gather_wait_row(const void *raw, const posting_order_key *item,
                                    .group = rec != NULL ? facts->order->pub_waits[item->slot] : facts->order->post_waits[item->slot],
                                    .base_offset_s = facts->rules->zone_set != 0 ? facts->rules->zone.std_offset_s : 0};
     memcpy(row->item_id, item->item_id, EDITORIAL_ID_BYTES);
-    if (item->kind == POSTING_VIEW_ROW_POST) row->plan = posting_view_proposal_of(ctx, entry);
+    if (item->kind == POSTING_VIEW_ROW_POST) row->plan = posting_facts_proposal_of(facts, &ctx->scratch->plan_room, ctx->now_us, entry);
     if (entry != NULL) posting_view_fill_wait_entry(ctx, entry, row);
     else if (rec != NULL) row->channel = rec->channel;
     fill_wait_due(facts, item, entry, row);
@@ -282,8 +283,9 @@ static void visit_waiting_page(const posting_view_ctx *ctx, posting_page_wait_so
 }
 
 static void send_waiting_page(const posting_page_wait_source *source, const void *user) {
+    const posting_view_ctx *ctx = user;
     const rows_reply reply = {.fill_data = posting_page_fill_wait, .subject = source, .table = &posting_columns_waiting_table};
-    posting_view_send_reply(user, &reply);
+    posting_reply_pages_send_reply(ctx->io, &reply);
 }
 
 static uint32_t take_waiting(const posting_view_facts *facts, posting_order_key *cursor, uint32_t rows_wanted, posting_order_key *chosen) {
@@ -333,7 +335,8 @@ void posting_view_visit_waiting(const posting_view_facts *facts, posting_view_sc
     visit_waiting_page(&ctx, &source, ask->visit, ask->user);
 }
 
-static void append_waiting_head(posting_view_buf *buf, const posting_view_ctx *ctx, size_t total) {
+static void append_waiting_head(posting_view_buf *buf, const void *raw_ctx, size_t total) {
+    const posting_view_ctx *ctx = raw_ctx;
     posting_answer_lines_put_waiting_head(buf, total);
     answer_words_drafts_soon(buf, drafting_count_soon(ctx->facts.drafting, ctx->facts.content,
                                                       posting_view_utc(ctx->now_us)));
@@ -341,7 +344,15 @@ static void append_waiting_head(posting_view_buf *buf, const posting_view_ctx *c
 }
 
 void posting_view_render_waiting(const posting_view_ctx *ctx) {
-    posting_view_pages pages = {.head = append_waiting_head, .rows = collect_waiting_rows};
+    posting_reply_buffers buffers = {
+        .list_buf = ctx->scratch->list_buf, .list_cap = POSTING_VIEW_LIST_CAP,
+        .reply_buf = ctx->scratch->reply_buf, .reply_cap = POSTING_VIEW_REPLY_MAX,
+        .blob_hash = ctx->scratch->blob_hash,
+    };
+    posting_reply_pages_spec pages = {
+        .ctx = ctx, .head = append_waiting_head, .rows = collect_waiting_rows,
+        .offset = ctx->answer->revision, .limit = ctx->answer->count,
+    };
     posting_view_note_waiting(&ctx->facts);
     order_waiting(&ctx->facts, posting_view_utc(ctx->now_us));
     pages.total = count_listed(&ctx->facts);
@@ -349,5 +360,5 @@ void posting_view_render_waiting(const posting_view_ctx *ctx) {
         render_waiting_page(ctx, pages.total);
         return;
     }
-    posting_view_render_pages(ctx, &pages);
+    posting_reply_pages_render(ctx->io, &buffers, &pages);
 }

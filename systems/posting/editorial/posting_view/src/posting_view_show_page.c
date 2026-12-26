@@ -146,7 +146,7 @@ static void show_gather_input(const posting_view_ctx *ctx, const posts_entry *en
     memcpy(input->base.item_id, entry->post_id, EDITORIAL_ID_BYTES);
     memcpy(ctx->scratch->show_event_id, entry->event_id, EDITORIAL_ID_BYTES);
     posting_view_fill_wait_entry(ctx, entry, &input->base);
-    input->base.plan = posting_view_proposal_of(ctx, entry);
+    input->base.plan = posting_facts_proposal_of(facts, &ctx->scratch->plan_room, ctx->now_us, entry);
     show_put_pub_and_due(ctx, entry, cur_pub, input);
     show_scan_pubs(facts, entry, cur_pub, input);
     show_fill_event(facts, entry, input);
@@ -166,8 +166,9 @@ static void show_page_visit(const posting_view_ctx *ctx, const posts_entry *entr
 }
 
 static void show_page_send(const posting_page_show_source *source, const void *user) {
+    const posting_view_ctx *ctx = user;
     const rows_reply reply = {.fill_data = posting_page_fill_show, .subject = source, .table = &posting_columns_show_table};
-    posting_view_send_reply(user, &reply);
+    posting_reply_pages_send_reply(ctx->io, &reply);
 }
 
 void posting_view_render_show_page(const posting_view_ctx *ctx, const posts_entry *entry) {
