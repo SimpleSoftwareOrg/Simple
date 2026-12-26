@@ -60,7 +60,7 @@ before the start, because the page tells what to do about it: when the agent its
   one was asked, the last ones got no answer (502, 503, 504, nothing at all, or the way out itself is gone) and none was refused
   (400, 401, 403). The run's cause is then "no answer from the service, the login is not to blame" in place of "the model key was
   not accepted". An agy that ended by a signal (128 or more) keeps its code, so that half-done work is never offered for
-  publishing. The counts are of all runs together, which is right only while one run works at a time.
+  publishing. The counts belong to one way out, and each place has its own, so another run's sign-ins do not count.
 
 - **The login.** agy renews its login in place, so it gets a copy: the mounted folder is copied to `$HOME/.gemini`. The original is never
   written. The start is refused when `$HOME`, `/tmp/factory-agy` or `/run/factory/tmp` is not on a memory disk, when
