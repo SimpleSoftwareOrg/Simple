@@ -18,3 +18,7 @@ sentence for an older message that may still be online claims no cause. Every ot
 While the answer to a send of the post is lost, the step is `resolve`, as in `../lost_words`.
 
 The first step is `withdraw` because `edit` refuses a planned post, and a new time alone does not send the same revision again.
+
+`failed_words_way_of` is for the pages, which have a sentence of their own for the two ways that send the post again. An old message that is still online is
+seen in the facts, whatever the row tells: an alert has its own words for it. The usual way is named only when the row (`told`) says that very step. Every
+other step is `FAILED_WORDS_OTHER_WAY`, and the page keeps its words.

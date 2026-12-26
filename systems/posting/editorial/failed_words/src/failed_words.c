@@ -73,6 +73,16 @@ lost_words_step failed_words_next_shown(const posting_content_state *content,
     return failed_words_pick(content, post_id, post_state, true);
 }
 
+failed_words_way failed_words_way_of(const posting_content_state *content, const uint8_t post_id[EDITORIAL_ID_BYTES],
+                                     uint8_t post_state, core_str_t told) {
+    const lost_words_step step = failed_words_next(content, post_id, post_state);
+    if (step.todo == FAILED_ONLINE.todo) return FAILED_WORDS_SEND_AGAIN_ONLINE;
+    if (step.todo != FAILED_AGAIN.todo) return FAILED_WORDS_OTHER_WAY;
+    return core_str_eq(told, core_str_from_cstr(FAILED_AGAIN.todo)) || core_str_eq(told, core_str_from_cstr(FAILED_AGAIN_SHOW.todo))
+               ? FAILED_WORDS_SEND_AGAIN
+               : FAILED_WORDS_OTHER_WAY;
+}
+
 void failed_words_put_show(posting_view_buf *buf, const failed_words_case *item, const lost_words_step *step) {
     posting_view_buf_part(buf, POSTING_PART_REASON, "not sent: ");
     failed_words_why(buf, item);

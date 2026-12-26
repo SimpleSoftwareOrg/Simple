@@ -220,6 +220,7 @@ void posting_view_fill_wait_entry(const posting_view_ctx *ctx, const posts_entry
     row->event_id = entry->event_id;
     row->title = post_names_title(facts->content, entry);
     row->channel = entry->channel;
+    row->post_state = entry->state;
     row->channel_name = post_names_channel(facts->drafting, entry->channel);
     row->text = posts_text_of(facts->posts, entry->post_id);
     row->image_count = entry->image_count <= EDITORIAL_IMAGES_MAX ? entry->image_count : EDITORIAL_IMAGES_MAX;

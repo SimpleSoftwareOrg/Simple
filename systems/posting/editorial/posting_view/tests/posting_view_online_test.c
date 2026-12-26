@@ -1,6 +1,7 @@
 #include <string.h>
 
 #include "ctest/ctest.h"
+#include "systems/posting/editorial/failed_words/failed_words.h"
 #include "systems/posting/editorial/posting_facts/posting_facts.h"
 
 enum { ONLINE_NOW = 1800000000, ONLINE_HOUR = 3600, ONLINE_DAY = 86400, ONLINE_CHANNEL = 3 };
@@ -124,7 +125,24 @@ static void t_online_an_outstanding_answer_leaves_something_to_do(ctest_t *test)
     }
 }
 
+static uint8_t online_way(const posts_entry *entry) {
+    const core_str_t told = core_str_from_cstr("correct it there by hand");
+    return (uint8_t)failed_words_way_of(&online_content, entry->post_id, entry->state, told);
+}
+
+static void t_online_the_way_of_an_unsent_change_agrees_with_the_facts(ctest_t *test) {
+    const posts_entry *entry = online_open(EDITORIAL_POST_SCHEDULED_STATE, ONLINE_DAY);
+    online_content.posts[0] = (posting_content_post){.used = 1u, .post_id = {1u}, .event_id = {1u}, .state = EDITORIAL_POST_SCHEDULED_STATE,
+                                                     .revision = 2u, .channel = ONLINE_CHANNEL};
+    CHECK(test, posting_facts_is_online(&online_facts, entry->post_id));
+    CHECK_EQ_U64(test, online_way(entry), FAILED_WORDS_SEND_AGAIN_ONLINE);
+    online_content.pubs[0].state = POSTING_BOOK_PUB_FAILED;
+    CHECK(test, !posting_facts_is_online(&online_facts, entry->post_id));
+    CHECK_EQ_U64(test, online_way(entry), FAILED_WORDS_OTHER_WAY);
+}
+
 CTEST_SUITE("posting_view_online", {"a_draft_stays_open_until_the_event_is_over", t_online_a_draft_stays_open_until_the_event_is_over},
+            {"the_way_of_an_unsent_change_agrees_with_the_facts", t_online_the_way_of_an_unsent_change_agrees_with_the_facts},
             {"a_late_correction_says_that_it_was_not_sent", t_online_a_late_correction_says_that_it_was_not_sent},
             {"alerts_about_the_text_end_with_the_event", t_online_alerts_about_the_text_end_with_the_event},
             {"a_message_that_is_gone_is_told_once", t_online_a_message_that_is_gone_is_told_once},

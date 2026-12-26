@@ -69,12 +69,24 @@ static bool posts_collect(const posting_view_sheet_ask *sheet, const face_day_as
     return whole;
 }
 
-bool face_collect_posts(const face_day_from *from, const face_day_ask *ask, face_day_answer *answer) {
+bool face_reads_posts(const face_day_from *from, const face_day_ask *ask) {
     const posting_ask_access *access = posts_state_of(from, "editorial.posting_access", sizeof(posting_ask_access));
+    return ask->owner && access != NULL && posting_ask_role_of(access, ask->person) >= POSTING_ROLE_READER;
+}
+
+core_str_t face_posts_title(const face_day_from *from, const face_day_ask *ask, char room[POSTING_SHEETS_TITLE_BYTES]) {
+    const posting_sheets_books books = {.posts = posts_state_of(from, "editorial.posts", sizeof(posts_state)),
+                                        .content = posts_state_of(from, "posting.content", sizeof(posting_content_state))};
+    if (books.posts == NULL || books.content == NULL || !face_reads_posts(from, ask)) return (core_str_t){0};
+    return posting_sheets_title_of(&books, ask->after, room);
+}
+
+bool face_collect_posts(const face_day_from *from, const face_day_ask *ask, face_day_answer *answer) {
+    const bool access_there = posts_state_of(from, "editorial.posting_access", sizeof(posting_ask_access)) != NULL;
     const posting_view_facts facts = posts_facts(from, ask->now_utc);
     posting_view_sheet_ask sheet = {.facts = &facts, .scratch = &from->scratch->posts, .item = ask->after, .list = posts_list_of(ask->look)};
-    if (!ask->owner || access == NULL || !posts_first_there(&facts) || !posts_last_there(&facts)) return false;
+    if (!ask->owner || !access_there || !posts_first_there(&facts) || !posts_last_there(&facts)) return false;
     if (!posts_asks(ask, &sheet)) return false;
-    if (posting_ask_role_of(access, ask->person) < POSTING_ROLE_READER) return true;
+    if (!face_reads_posts(from, ask)) return true;
     return posts_collect(&sheet, ask, answer);
 }
