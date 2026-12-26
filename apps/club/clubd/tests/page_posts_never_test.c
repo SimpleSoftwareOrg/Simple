@@ -135,9 +135,9 @@ static bool never_club_without_a_key(void) {
     return posts_kit_plan(POSTS_KIT_WAITING, NEVER_IN_S);
 }
 
-static void t_a_key_that_was_never_set_is_said(ctest_t *test) {
+static void t_a_key_that_nobody_told_here_is_not_known(ctest_t *test) {
     CHECK(test, never_club_without_a_key() && posts_kit_look_at(POSTS_KIT_WAITING, "page01"));
-    CHECK(test, page_kit_says("Does not go out: ") && page_kit_says(" bot is missing."));
+    CHECK(test, page_kit_says("It is not known here whether the key for ") && !page_kit_says("\"Goes out\"") && !page_kit_says("Does not go out"));
     CHECK_EQ_U64(test, never_sent_in_hours(), 0u);
 }
 
@@ -153,5 +153,5 @@ CTEST_SUITE("clubd_page_posts_never", {"a_rewritten_answer_never_stands_there", 
             {"what_becomes_of_a_refused_post_repeats_nothing", t_what_becomes_of_a_refused_post_repeats_nothing},
             {"only_what_goes_out_says_so", t_only_what_goes_out_says_so},
             {"a_quiet_day_does_not_say_goes_out", t_a_quiet_day_does_not_say_goes_out},
-            {"a_key_that_was_never_set_is_said", t_a_key_that_was_never_set_is_said},
+            {"a_key_that_nobody_told_here_is_not_known", t_a_key_that_nobody_told_here_is_not_known},
             {"who_may_not_approve_is_not_told_to", t_who_may_not_approve_is_not_told_to})

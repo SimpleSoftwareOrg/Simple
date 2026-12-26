@@ -373,7 +373,8 @@ static void a_reason_says_more_than_the_state(ctest_t *test) {
 }
 
 static void the_words_of_a_state_are_no_reason_only_where_it_is_shown(ctest_t *test) {
-    static const uint8_t speaks[] = {POSTING_COLUMNS_STATE_TEXT_OLD, POSTING_COLUMNS_STATE_WAITS_OTHERS, POSTING_COLUMNS_STATE_NOT_SURE,
+    static const uint8_t speaks[] = {POSTING_COLUMNS_STATE_TEXT_OLD, POSTING_COLUMNS_STATE_WAITS_OTHERS, POSTING_COLUMNS_STATE_NEEDS_HELP,
+                                     POSTING_COLUMNS_STATE_SENDING,
                                      POSTING_COLUMNS_STATE_STOPPED, POSTING_COLUMNS_STATE_NO_ADDRESS, POSTING_COLUMNS_STATE_NEEDS_NEW_YES,
                                      POSTING_COLUMNS_STATE_NO_TIME_YET, POSTING_COLUMNS_STATE_HAS_BEGUN, POSTING_COLUMNS_STATE_OUT_OF_DATE,
                                      POSTING_COLUMNS_STATE_WAITS, POSTING_COLUMNS_STATE_SWITCHED_OFF, POSTING_COLUMNS_STATE_GONE};
@@ -382,8 +383,28 @@ static void the_words_of_a_state_are_no_reason_only_where_it_is_shown(ctest_t *t
         const char *words = posting_columns_state_waiting(state);
         CHECK(test, words != NULL);
         if (words == NULL) return;
+        if (state == POSTING_COLUMNS_STATE_SENDING) words = "It is being sent now. The channel has not answered yet, so it is not known whether it is online.";
         CHECK_EQ_U64(test, said_reason(state, words, memchr(speaks, state, sizeof speaks) != NULL ? words : ""), 1u);
     }
+}
+
+static void a_lost_answer_asks_to_look_and_never_to_post(ctest_t *test) {
+    static const char look[] = "Not known whether it is online. Look at the channel first.";
+    static const char way[] = "Open the channel and look. Then tell Claude: \"The post for Quiz night on Main is online.\" Or: \"It is not online.\"";
+    said_show show;
+    said_named("Quiz night");
+    show = said_of(POSTING_SHEETS_SHAPE_WAITING, "Quiz night", "Text");
+    show.row.item.state = POSTING_COLUMNS_STATE_NOT_SURE;
+    show.row.item.needs = core_str_from_cstr("the answer is lost");
+    show.row.item.step = core_str_from_cstr("look, then resolve");
+    CHECK(test, said_is(&show, POSTING_SHEETS_SHAPE_WARNING, "text", look) && said_is(&show, POSTING_SHEETS_SHAPE_MORE, "text", ""));
+    show.shape = POSTING_SHEETS_SHAPE_POST;
+    CHECK(test, said_is(&show, POSTING_SHEETS_SHAPE_WARNING, "text", look));
+    CHECK(test, said_step(&show, way, "Do not post it by hand before that: it would be there twice."));
+    show.row.item.step = core_str_from_cstr("type the number again");
+    CHECK(test, said_step(&show, "Type the number again", "These are words for Claude."));
+    show.row.item.state = POSTING_COLUMNS_STATE_BY_HAND;
+    CHECK(test, said_is(&show, POSTING_SHEETS_SHAPE_WARNING, "text", ""));
 }
 
 static bool said_where(uint8_t service, const char *channel, const char *where) {
@@ -429,6 +450,7 @@ static void a_strange_sign_is_spoken_of(ctest_t *test) {
 }
 
 CTEST_SUITE("posting_sheets_said",
+            {"a_lost_answer_asks_to_look_and_never_to_post", a_lost_answer_asks_to_look_and_never_to_post},
             {"an_event_gives_its_name", an_event_gives_its_name},
             {"a_cut_name_ends_with_a_word", a_cut_name_ends_with_a_word},
             {"a_post_without_event_is_called_by_its_words", a_post_without_event_is_called_by_its_words},

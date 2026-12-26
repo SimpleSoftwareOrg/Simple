@@ -143,9 +143,24 @@ uint8_t posting_sheets_lacks_for_step(const posting_sheets_viewer *viewer, core_
 core_str_t posting_sheets_without_refused_steps(const posting_sheets_viewer *viewer, core_str_t text);
 void posting_sheets_put_lacking(posting_view_buf *buf, const char *why, uint8_t lacks);
 void posting_sheets_put_no_yes(posting_view_buf *buf);
+bool posting_sheets_note_state(posting_columns_item *item, const posting_sheets_source *source);
+void posting_sheets_note_place(posting_columns_place *place, const posting_content_state *content);
+uint8_t posting_sheets_state_left(const posting_content_state *content, const uint8_t post_id[EDITORIAL_ID_BYTES], const posting_sheets_viewer *viewer);
+typedef enum posting_sheets_doubt {
+    POSTING_SHEETS_DOUBT_POST = 0,
+    POSTING_SHEETS_DOUBT_CHANGE = 1,
+    POSTING_SHEETS_DOUBT_DELETION = 2
+} posting_sheets_doubt;
+
+const char *posting_sheets_says_left(const posting_columns_item *item, const posting_sheets_source *source);
+posting_sheets_doubt posting_sheets_doubt_of(const posting_columns_item *item, const posting_sheets_source *source);
+bool posting_sheets_old_is_online(const posting_columns_item *item, const posting_content_state *content);
+uint32_t posting_sheets_put_left(rows *builder, const posting_sheets_viewer *viewer);
+bool posting_sheets_is_change(const posting_columns_item *item, const posting_sheets_source *source);
+goes_out_say posting_sheets_promise(const posting_columns_item *item, const posting_sheets_source *source);
 goes_out_why posting_sheets_way_out(const posting_columns_item *item, const posting_sheets_source *source);
 core_str_t posting_sheets_held_words(const posting_columns_item *item, const posting_sheets_source *source, char room[POSTING_SHEETS_HELD_BYTES]);
-const char *posting_sheets_held_label(goes_out_why why);
+const char *posting_sheets_held_label(const posting_columns_item *item, const posting_sheets_source *source);
 void posting_sheets_put_place_fact(rows *builder, const posting_columns_place *place, core_str_t said_above, uint32_t index);
 bool posting_sheets_put_date(rows *builder, const posting_columns_show *post, int64_t start_utc);
 void posting_sheets_put_note(rows *builder, const posting_columns_note *note);

@@ -2,6 +2,7 @@
 
 #include "systems/posting/editorial/alert_book/alert_book_write.h"
 #include "systems/posting/editorial/failed_words/failed_words.h"
+#include "systems/posting/shared/posting_keys/posting_keys.h"
 #include "systems/posting/editorial/posting_sheets/src/posting_sheets_internal.h"
 #include "systems/posting/editorial/posting_sheets/tests/posting_sheets_kit.h"
 #include "systems/posting/shared/posting_content/tests/posting_content_kit.h"
@@ -66,6 +67,7 @@ static void viewer_open(uint8_t state, const char *step) {
     memcpy(viewer_row.item.post_id, viewer_number, sizeof viewer_number);
     posting_alerts_init(&viewer_alerts);
     posting_alerts_note_switch(&viewer_alerts, VIEWER_CHANNEL, true);
+    viewer_alerts.keys[POSTING_KEYS_TELEGRAM_BOT_LIVE - 1].state = POSTING_ALERTS_KEY_THERE;
     memset(viewer_channels, 0, sizeof viewer_channels);
     viewer_channels[VIEWER_CHANNEL - 1] = (publications_channel){.channel = VIEWER_CHANNEL, .mode = EDITORIAL_MODE_API, .enabled = 1u, .has_desc = 1u};
 }
@@ -175,9 +177,32 @@ static void a_planned_post_says_what_holds_it(ctest_t *test) {
     viewer_row.item.channel = core_str_from_cstr("");
     CHECK(test, viewer_holds("Does not go out: the channel is disabled."));
     viewer_row.item.state = POSTING_COLUMNS_STATE_SENDING;
-    CHECK(test, viewer_page_holds("", "Goes out"));
+    CHECK(test, viewer_page_holds("It is being sent now. The channel has not answered yet, so it is not known whether it is online.", "Planned for"));
     viewer_row.item.state = POSTING_COLUMNS_STATE_NOT_SENT;
     CHECK(test, viewer_page_holds("", "Was to go out"));
+}
+
+static bool viewer_key_is_unknown(void) {
+    static const char words[] = "It is not known here whether the key for Main is there.";
+    viewer_row.item.state = POSTING_COLUMNS_STATE_NONE;
+    posting_sheets_kit_write(&viewer_pair, &viewer_person, viewer_fill_planned, viewer_fill_post);
+    if (posting_sheets_kit_holds(viewer_pair.sheet, viewer_pair.sheet_bytes, "oes not go out")) return false;
+    if (!posting_sheets_kit_holds(viewer_pair.sheet, viewer_pair.sheet_bytes, words)) return false;
+    viewer_row.item.state = POSTING_COLUMNS_STATE_PLANNED;
+    return viewer_page_holds(words, "Planned for") && viewer_line_is(POSTING_SHEETS_SHAPE_FACT, "held", "label", "What is not known");
+}
+
+static void a_key_nobody_reported_is_not_called_missing(ctest_t *test) {
+    uint8_t *state = &viewer_alerts.keys[POSTING_KEYS_TELEGRAM_BOT_LIVE - 1].state;
+    viewer_open(POSTING_COLUMNS_STATE_PLANNED, "");
+    *state = POSTING_ALERTS_KEY_UNKNOWN;
+    CHECK(test, viewer_key_is_unknown());
+    *state = POSTING_ALERTS_KEY_MISSING;
+    CHECK(test, viewer_holds("Does not go out: the key of Main's bot is missing."));
+    *state = POSTING_ALERTS_KEY_THERE;
+    CHECK(test, viewer_holds(""));
+    viewer_content.channels[VIEWER_CHANNEL - 1u].desc.service = 4u;
+    CHECK(test, viewer_key_is_unknown());
 }
 
 static bool viewer_goes_otherwise(const char *words) {
@@ -291,7 +316,8 @@ static void what_comes_first_is_told_in_plain_words(ctest_t *test) {
     CHECK_EQ_U64(test, posting_sheets_kit_count(&viewer_pair, &posting_sheets_post_table, POSTING_SHEETS_SHAPE_FACT), 0u);
 }
 
-CTEST_SUITE("posting_sheets_viewer", {"who_may_not_approve_is_told_how_to_get_the_right", who_may_not_approve_is_told_how_to_get_the_right},
+CTEST_SUITE("posting_sheets_viewer", {"a_key_nobody_reported_is_not_called_missing", a_key_nobody_reported_is_not_called_missing},
+                                     {"who_may_not_approve_is_told_how_to_get_the_right", who_may_not_approve_is_told_how_to_get_the_right},
             {"sending_after_all_names_every_right_that_is_missing", sending_after_all_names_every_right_that_is_missing},
             {"words_for_claude_name_no_step_that_is_refused", words_for_claude_name_no_step_that_is_refused},
             {"a_planned_post_says_what_holds_it", a_planned_post_says_what_holds_it},

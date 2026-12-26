@@ -46,7 +46,6 @@ static const reads_home reads_homes[] = {
     {"editorial.posting_view_messages", CLUB_POSTING},
     {"editorial.setup_owners", CLUB_POSTING},
     {"editorial.posting_access", CLUB_POSTING},
-    {"channels.keys", CLUB_POSTING},
 };
 
 static const reads_home *reads_home_of(const char *state) {

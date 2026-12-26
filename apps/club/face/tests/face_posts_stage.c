@@ -11,7 +11,6 @@ typedef struct stage_state_row {
 static posting_view_bench stage_bench;
 static posting_ask_access stage_access;
 static posting_setup_state stage_owners;
-static chan_keys_state stage_keys;
 static const char *stage_without;
 static char stage_hex[POSTS_STAGE_HEX_BYTES];
 
@@ -37,8 +36,7 @@ const void *face_posts_stage_state(void *context, const char *name, size_t bytes
         {"editorial.schedule", posting_view_bench_schedule(), sizeof(schedule_state)},
         {"editorial.posting_view_messages", posting_view_bench_state(), sizeof(posting_facts_state)},
         {"editorial.setup_owners", &stage_owners, sizeof(posting_setup_state)},
-        {"editorial.posting_access", &stage_access, sizeof stage_access},
-        {"channels.keys", &stage_keys, sizeof stage_keys}};
+        {"editorial.posting_access", &stage_access, sizeof stage_access}};
     (void)context;
     return stage_find(rows, POSTS_STAGE_STATES, name, bytes);
 }

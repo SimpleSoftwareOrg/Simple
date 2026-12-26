@@ -5,6 +5,7 @@
 #include <stdint.h>
 
 #include "lib/view/rows/rows.h"
+#include "systems/posting/editorial/drafting_book/drafting_book.h"
 #include "systems/posting/editorial/goes_out/goes_out.h"
 #include "systems/posting/editorial/posting_page/posting_page.h"
 #include "systems/posting/editorial/posting_rights/posting_rights.h"
@@ -24,7 +25,8 @@ enum {
     POSTING_SHEETS_SHAPE_FACT = 9,
     POSTING_SHEETS_SHAPE_TIME = 10,
     POSTING_SHEETS_SHAPE_ABOUT = 11,
-    POSTING_SHEETS_SHAPE_MORE = 12
+    POSTING_SHEETS_SHAPE_MORE = 12,
+    POSTING_SHEETS_SHAPE_WARNING = 13
 };
 
 typedef bool (*posting_sheets_refused_fn)(const void *context, const uint8_t number[EDITORIAL_ID_BYTES]);
@@ -32,6 +34,7 @@ typedef bool (*posting_sheets_refused_fn)(const void *context, const uint8_t num
 typedef struct posting_sheets_viewer {
     const posting_ask_access *access;
     const void *context;
+    const drafting_state *names;
     posting_sheets_refused_fn is_refused;
     goes_out_facts goes;
     uint32_t person;

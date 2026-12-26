@@ -99,15 +99,18 @@ static void put_row(rows *builder, uint16_t shape, const posting_columns_waiting
 
 static void put_list(rows *builder, const posting_page_wait_source *source, uint16_t shape, const posting_sheets_viewer *viewer) {
     const uint64_t shown = (uint64_t)source->offset + source->chosen_count;
+    uint64_t rest = source->total > shown ? source->total - shown : 0u;
+    if (shape == POSTING_SHEETS_SHAPE_WAITING && source->offset == 0u) rest += posting_sheets_put_left(builder, viewer);
     for (uint32_t index = 0u; index < source->chosen_count; index++) {
         posting_sheets_source said = {.viewer = viewer};
         posting_columns_waiting row;
         posting_sheets_gather(source, index, &said, &row);
+        if (shape == POSTING_SHEETS_SHAPE_WAITING && row.item.state == POSTING_COLUMNS_STATE_STILL_ONLINE) continue;
         if (shape == POSTING_SHEETS_SHAPE_NOT_SENT) row.item.state = POSTING_COLUMNS_STATE_NOT_SENT;
         put_row(builder, shape, &row);
         posting_sheets_say_row(builder, shape, &row, &said);
     }
-    if (source->total > shown) rows_rest(builder, shape, source->total - shown);
+    if (rest > 0u) rows_rest(builder, shape, rest);
 }
 
 void posting_sheets_fill_waiting(rows *builder, const posting_page_wait_source *source, const posting_sheets_viewer *viewer) {
@@ -214,6 +217,7 @@ bool posting_sheets_is_said_above(const posting_columns_note *note, const postin
     const uint8_t state = POSTING_COLUMNS_STATE_NOT_SENT;
     if (is_note(note, "no_event") || posting_sheets_comes_first(note)) return true;
     if (is_note(note, "date")) return has_date;
+    if (is_note(note, "wait")) return post->item.state == POSTING_COLUMNS_STATE_SENDING;
     if (!is_note(note, "not_sent")) return false;
     return core_str_eq(posting_sheets_told(note->text, state), posting_sheets_says(post->state_says, state)) ||
            core_str_eq(posting_sheets_told(reason_of(note), state), posting_sheets_told(post->item.needs, state));
@@ -253,6 +257,10 @@ void posting_sheets_fill_post(rows *builder, const posting_page_show_source *sou
     posting_page_plan_show(source, &plan);
     if (work->show.item.has_item_id == 0u) return;
     posting_sheets_hide_post(work, &plan, viewer);
+    if (posting_sheets_note_state(&work->show.item, &said)) work->show.state_says = (core_str_t){0};
+    if (posting_sheets_says(work->show.state_says, work->show.item.state).len == 0u)
+        work->show.state_says = core_str_from_cstr(posting_sheets_says_left(&work->show.item, &said));
+    for (uint32_t index = 0u; index < plan.places_fit; index++) posting_sheets_note_place(&work->places[index], said.content);
     posting_sheets_put_post(builder, &work->show);
     put_post_words(builder, work, &said, &plan);
     put_places(builder, source, plan.places_fit);

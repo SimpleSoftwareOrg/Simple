@@ -312,12 +312,13 @@ static bool cells_goes_out(uint8_t state, const char *words, const char *label) 
 
 static void a_time_is_no_machine_word(ctest_t *test) {
     static const uint8_t past[] = {POSTING_COLUMNS_STATE_NOT_SENT, POSTING_COLUMNS_STATE_TOO_LATE, POSTING_COLUMNS_STATE_HAS_BEGUN,
-                                   POSTING_COLUMNS_STATE_TAKEN_BACK, POSTING_COLUMNS_STATE_POSTED, POSTING_COLUMNS_STATE_GONE};
+                                   POSTING_COLUMNS_STATE_TAKEN_BACK, POSTING_COLUMNS_STATE_POSTED, POSTING_COLUMNS_STATE_GONE,
+                                   POSTING_COLUMNS_STATE_STILL_ONLINE};
     for (uint8_t state = POSTING_COLUMNS_STATE_NONE; state <= POSTING_COLUMNS_STATE_COUNT; state++) {
         const bool is_over = memchr(past, state, sizeof past) != NULL;
-        const bool is_settled = is_over || state == POSTING_COLUMNS_STATE_PLANNED;
-        const char *label = is_settled || state == POSTING_COLUMNS_STATE_SENDING ? "Goes out" : "Planned for";
-        if (is_over) label = "Was to go out";
+        const bool is_settled = is_over || state == POSTING_COLUMNS_STATE_PLANNED || state == POSTING_COLUMNS_STATE_WAITS_OTHERS;
+        const char *label = is_over ? "Was to go out" : "Planned for";
+        if (state == POSTING_COLUMNS_STATE_WAITS_OTHERS) label = "At the latest";
         CHECK(test, cells_goes_out(state, "Friday at 10:00", label));
         CHECK_EQ_U64(test, posting_sheets_kit_count(&cells_pair, &posting_sheets_post_table, POSTING_SHEETS_SHAPE_TIME), is_settled ? 1u : 0u);
         CHECK(test, cells_goes_out(state, "due_utc 1800000000, when it is approved", label));
@@ -379,7 +380,8 @@ static bool cells_asks_in(uint8_t state, const char *leaves, const char *needs, 
 }
 
 static void a_post_without_reason_and_step_sends_to_claude(ctest_t *test) {
-    static const uint8_t settled[] = {POSTING_COLUMNS_STATE_POSTED, POSTING_COLUMNS_STATE_SENDING, POSTING_COLUMNS_STATE_TAKEN_BACK};
+    static const uint8_t settled[] = {POSTING_COLUMNS_STATE_POSTED, POSTING_COLUMNS_STATE_SENDING, POSTING_COLUMNS_STATE_TAKEN_BACK,
+                                      POSTING_COLUMNS_STATE_NOT_SURE, POSTING_COLUMNS_STATE_STILL_ONLINE};
     for (uint8_t state = POSTING_COLUMNS_STATE_NONE; state <= POSTING_COLUMNS_STATE_COUNT; state++) {
         CHECK_EQ_U64(test, cells_asks_in(state, "", "", ""), memchr(settled, state, sizeof settled) == NULL ? 1u : 0u);
         CHECK(test, !cells_asks_in(state, "", "a picture", "") && !cells_asks_in(state, "", "", "approve it"));

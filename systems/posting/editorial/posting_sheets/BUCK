@@ -8,6 +8,7 @@ c_library(
         "//lib/fmt/eutime:eutime",
         "//lib/fmt/jutf8:jutf8",
         "//lib/view/words:words",
+        "//systems/posting/editorial/change_held:change_held",
         "//systems/posting/editorial/failed_words:failed_words",
         "//systems/posting/editorial/post_names:post_names",
         "//systems/posting/editorial/posting_columns:posting_columns",
@@ -19,11 +20,19 @@ c_library(
     ],
     exported_deps = [
         "//lib/view/rows:rows",
+        "//systems/posting/editorial/drafting_book:drafting_book",
         "//systems/posting/editorial/goes_out:goes_out",
         "//systems/posting/editorial/posting_page:posting_page",
         "//systems/posting/editorial/posting_rights:posting_rights",
         "//systems/posting/editorial/posts_book:posts_book",
     ],
+    visibility = ["PUBLIC"],
+)
+
+c_library(
+    name = "claims_words",
+    srcs = ["tests/claims_words.c"],
+    headers = ["tests/claims_words.h"],
     visibility = ["PUBLIC"],
 )
 
@@ -75,6 +84,7 @@ c_test(
         "//systems/posting/editorial/alert_book:alert_book",
         "//systems/posting/editorial/failed_words:failed_words",
         "//systems/posting/shared/posting_content:kit",
+        "//systems/posting/shared/posting_keys:posting_keys",
     ],
 )
 

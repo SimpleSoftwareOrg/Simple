@@ -111,7 +111,6 @@ c_library(
         ":looks",
         "//lib/fmt/eutime:eutime",
         "//lib/view/words:words",
-        "//systems/posting/channels/chan_keys:chan_keys",
         "//systems/posting/editorial/posting_ask:posting_ask",
         "//systems/trade/recipes/recipes_ask:recipes_ask",
         "//systems/venue/shared/venue_calendar:venue_calendar",
@@ -293,7 +292,6 @@ c_library(
     srcs = ["tests/face_posts_stage.c"],
     headers = ["tests/face_posts_stage.h"],
     exported_deps = [
-        "//systems/posting/channels/chan_keys:chan_keys",
         "//systems/posting/editorial/posting_ask:posting_ask",
         "//systems/posting/editorial/posting_view:waiting_kit",
     ],
