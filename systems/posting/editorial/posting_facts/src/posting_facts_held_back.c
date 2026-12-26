@@ -99,6 +99,7 @@ static void put_held_do(posting_view_buf *buf, const posting_view_facts *facts, 
     lost_words_put_action(buf, &step, entry->post_id);
     posting_view_buf_part(buf, POSTING_PART_DO, " do=");
     posting_view_buf_cstr(buf, step.todo);
+    posting_view_buf_mark_step(buf, step.action);
 }
 
 void posting_facts_put_held_back(posting_view_buf *buf, const posting_view_facts *facts, const posts_entry *entry) {
@@ -117,6 +118,7 @@ bool posting_facts_put_held_action(posting_view_buf *buf, const posting_view_fac
     lost_words_put_action(buf, &step, record->post_id);
     posting_view_buf_part(buf, POSTING_PART_DO, " do=");
     posting_view_buf_cstr(buf, step.todo);
+    posting_view_buf_mark_step(buf, step.action);
     return true;
 }
 

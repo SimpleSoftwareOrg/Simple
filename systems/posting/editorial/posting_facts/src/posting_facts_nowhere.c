@@ -57,6 +57,7 @@ void posting_facts_put_nowhere_row(posting_view_buf *buf, const posting_view_fac
     else if (handed_over(facts, entry) != NULL) approval_words_nowhere_too_late(buf, &post);
     else if (posting_view_facts_post_held(facts, entry, &week)) approval_words_nowhere_held(buf, &post);
     else approval_words_nowhere_step(buf, &post);
+    posting_view_buf_mark_step(buf, "route_ids_set");
     posting_names_append_tail(buf, facts, entry, " channel_name=");
     posting_lines_put_row_end(buf);
 }
@@ -86,6 +87,7 @@ bool posting_facts_put_nowhere_change(posting_view_buf *buf, const posting_view_
     if (!lost_its_place(entry, &item)) return false;
     if (!posting_content_change_has_no_place(facts->content, entry->post_id, &route_id)) return false;
     approval_words_nowhere_change(buf, entry->channel, route_id);
+    posting_view_buf_mark_step(buf, "route_ids_set");
     (void)posting_names_append_time(buf, facts, old->live_utc, " at ");
     posting_view_buf_cstr(buf, "; then call edit and approve, and Simple changes the old post");
     return true;

@@ -15,6 +15,7 @@ static void put_looking(posting_view_buf *buf, const posting_view_facts *facts, 
     posting_view_buf_part_cstr(buf, POSTING_PART_DO, " do=",
                                pub->due_utc == 0 ? "nothing yet: Simple is still looking whether the new text is online"
                                                  : "nothing yet: Simple is still looking whether the post is online");
+    posting_view_buf_mark_step(buf, "show");
     if (until_utc > facts->now_utc) (void)posting_names_append_time(buf, facts, until_utc, ", until about ");
 }
 
@@ -42,6 +43,7 @@ bool posting_facts_put_answer_step(posting_view_buf *buf, const posting_view_fac
     const publications_record *pub = undecided_of(facts, record);
     if (pub == NULL) return false;
     posting_answer_lines_put_answer_step(buf, pub->state, pub->pub_id, record->post_id);
+    posting_view_buf_mark_step(buf, pub->state == EDITORIAL_PUB_WAITS_PERSON_STATE ? "resolve" : "show");
     return true;
 }
 
@@ -62,5 +64,6 @@ bool posting_facts_put_settle_first(posting_view_buf *buf, const posting_view_fa
     }
     if (record->kind != POSTING_ALERT_APPROVAL_LOST || !posting_answer_lines_has_own_alert(facts->alerts, pub->pub_id)) return false;
     posting_answer_lines_put_settle_show(buf, record->post_id, pub->pub_id);
+    posting_view_buf_mark_step(buf, "show");
     return true;
 }

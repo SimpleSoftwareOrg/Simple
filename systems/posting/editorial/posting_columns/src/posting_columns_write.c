@@ -144,9 +144,20 @@ static void posting_columns_put_show_when(rows *builder, const posting_columns_s
     }
 }
 
+static void posting_columns_put_prices(rows *builder, core_str_t prices) {
+    if (prices.ptr == NULL || prices.len == 0u) {
+        return;
+    }
+    if (memchr(prices.ptr, '\n', prices.len) != NULL) {
+        rows_text(builder, POSTING_COLUMNS_KEY_PRICES, prices);
+        return;
+    }
+    rows_text_masked(builder, POSTING_COLUMNS_KEY_PRICES, prices, ROWS_MASK_SPACE);
+}
+
 static void posting_columns_put_show_deed(rows *builder, const posting_columns_show *show, uint32_t unread) {
     if ((unread & POSTING_COLUMNS_UNREAD_PRICES) == 0u || show->prices.len > 0u) {
-        posting_columns_put_masked(builder, POSTING_COLUMNS_KEY_PRICES, show->prices);
+        posting_columns_put_prices(builder, show->prices);
     }
     if ((unread & POSTING_COLUMNS_UNREAD_BUTTON) == 0u) {
         posting_columns_put_masked(builder, POSTING_COLUMNS_KEY_BUTTON, show->button);
@@ -177,12 +188,19 @@ static void posting_columns_put_show_body(rows *builder, const posting_columns_s
     rows_unsigned(builder, POSTING_COLUMNS_KEY_UNREAD, unread);
 }
 
+static bool posting_columns_hash_needed(const posting_columns_show *show) {
+    if (show->item.can_approve != 0u) {
+        return true;
+    }
+    return show->hash.ptr != NULL && show->hash.len > 0u;
+}
+
 static uint32_t posting_columns_show_unread_of(const posting_columns_show *show) {
     uint32_t unread = show->unread;
     if (show->text.ptr != NULL && show->text.len > POSTING_COLUMNS_TEXT_MAX_BYTES) {
         unread |= POSTING_COLUMNS_UNREAD_TEXT;
     }
-    if (!posting_columns_hash_valid(show->hash)) {
+    if (posting_columns_hash_needed(show) && !posting_columns_hash_valid(show->hash)) {
         unread |= POSTING_COLUMNS_UNREAD_HASH;
     }
     return unread;

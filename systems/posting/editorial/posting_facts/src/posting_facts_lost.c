@@ -109,6 +109,7 @@ static void put_live_action(posting_view_buf *buf, const posting_view_facts *fac
     posting_view_buf_part_id(buf, POSTING_PART_OTHER, " post_id=", record->post_id);
     posting_view_buf_part(buf, POSTING_PART_DO, " do=");
     live_words_do(buf, &item);
+    posting_view_buf_mark_step(buf, live_words_action(&item));
     if (item.is_typed != 0 && item.can_edit != 0 && item.reason == POSTING_ALERT_REASON_EVENT) posting_facts_put_right_event(buf, facts, record);
 }
 
@@ -181,6 +182,7 @@ static void put_left_reason(posting_view_buf *buf, const posting_view_facts *fac
 static void put_step(posting_view_buf *buf, const lost_words_step *step, const uint8_t post_id[EDITORIAL_ID_BYTES]) {
     lost_words_put_action(buf, step, post_id);
     posting_lines_put_todo(buf, step->typed_number, step->todo);
+    posting_view_buf_mark_step(buf, step->action);
 }
 
 static bool put_gone_action(posting_view_buf *buf, const posting_view_facts *facts, const posting_alert_record *record) {
@@ -195,6 +197,7 @@ static void put_left_action(posting_view_buf *buf, const posting_view_facts *fac
     if (put_gone_action(buf, facts, record) || posting_facts_put_nowhere_change(buf, facts, record)) return;
     if (posting_facts_is_double(facts, record)) {
         posting_answer_lines_put_double_left(buf, &item, record->subject);
+        posting_view_buf_mark_step(buf, "resolve");
         return;
     }
     if (item.is_typed == 0 && posting_facts_put_held_action(buf, facts, record)) return;
@@ -202,6 +205,7 @@ static void put_left_action(posting_view_buf *buf, const posting_view_facts *fac
     posting_view_buf_part_id(buf, POSTING_PART_OTHER, " post_id=", record->post_id);
     posting_view_buf_part(buf, POSTING_PART_DO, " do=");
     live_words_left_do(buf, &item);
+    posting_view_buf_mark_step(buf, live_words_left_action(&item));
 }
 
 static bool is_refused_change(const posting_alert_record *record) {
@@ -349,6 +353,7 @@ static bool put_no_action(posting_view_buf *buf, const posting_view_facts *facts
     if (no_step == NULL) return false;
     posting_view_buf_part_cstr(buf, POSTING_PART_ACTION, " action=", "none");
     posting_view_buf_part_cstr(buf, POSTING_PART_DO, " do=", no_step);
+    posting_view_buf_mark_step(buf, "none");
     return true;
 }
 
@@ -404,7 +409,9 @@ static lost_words_step text_step(const posting_view_facts *facts, const posting_
 }
 
 static bool put_missed_action(posting_view_buf *buf, const posting_alert_record *record) {
-    return posting_answer_lines_put_missed_action(buf, record);
+    if (!posting_answer_lines_put_missed_action(buf, record)) return false;
+    posting_view_buf_mark_step(buf, "schedule");
+    return true;
 }
 
 void posting_view_put_alert_action(posting_view_buf *buf, const posting_view_facts *facts, const posting_alert_record *shown) {
@@ -434,8 +441,10 @@ void posting_view_put_lost_plan(posting_view_buf *buf, const posting_view_facts 
     posting_view_buf_cstr(buf, ": ");
     posting_view_put_alert_reason(buf, facts, record);
     if (!lost && posting_rows_no_step(facts, record) == NULL) {
+        const lost_words_step step = text_step(facts, record, entry);
         posting_lines_put_row_end(buf);
-        posting_view_buf_part_cstr(buf, POSTING_PART_DO, "do: ", text_step(facts, record, entry).todo);
+        posting_view_buf_part_cstr(buf, POSTING_PART_DO, "do: ", step.todo);
+        posting_view_buf_mark_step(buf, step.action);
     }
     posting_lines_put_row_end(buf);
 }

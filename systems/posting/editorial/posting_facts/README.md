@@ -41,5 +41,5 @@ when the caller attaches `posting_parts` to `posting_view_buf`; other labels ope
 `posting_view_labels` labels (` reason=`, `needs: `, ` do=`, `do: `, handling a leading `\n` before opening the next part)
 to `POSTING_PART_REASON` / `POSTING_PART_DO` and closes before `labels->end` when non-empty. `posting_view_put_lost_plan`
 and `posting_view_put_refused` open `POSTING_PART_OTHER` (and `POSTING_PART_DO` for `do: `) and end lines with
-`posting_lines_put_row_end`. The answers are tested in `../posting_view/tests` (`posting_view_waiting_golden_test`,
+`posting_lines_put_row_end`. Every writer of `POSTING_PART_DO` calls `posting_view_buf_mark_step(buf, action)` with the step's action (never inspecting sentence words) so `posting_page` can withhold `can_approve` when any step's action is not `approve`. The answers are tested in `../posting_view/tests` (`posting_view_waiting_golden_test`,
 `posting_view_waiting_parts_test`, `posting_view_show_golden_test`, `posting_view_show_parts_test`), the fold in `tests/`.

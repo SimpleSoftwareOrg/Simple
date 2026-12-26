@@ -76,3 +76,14 @@ c_test(
         "//systems/posting/shared/posting_pub_derive:posting_pub_derive",
     ],
 )
+
+c_test(
+    name = "posting_facts_marks_test",
+    srcs = ["tests/posting_facts_marks_test.c"],
+    deps = [
+        ":posting_facts",
+        "//systems/posting/editorial/change_held:change_held",
+        "//systems/posting/editorial/live_words:live_words",
+        "//systems/posting/shared/posting_pub_derive:posting_pub_derive",
+    ],
+)

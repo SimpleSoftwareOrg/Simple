@@ -88,6 +88,7 @@ static void put_stand_step(posting_view_buf *buf, const post_stand *stand, const
     if (number.len > 0u && words->row == POST_STEP_ROW_CHANGE_REFUSED) {
         posting_view_buf_cstr(buf, "; if this post has another number, give resolve that number as message");
     }
+    posting_view_buf_mark_step(buf, words->action);
 }
 
 static core_str_t number_of(const posting_view_facts *facts, const post_stand *stand) {

@@ -130,6 +130,14 @@ void posting_view_buf_part_end(posting_view_buf *buf) {
     parts->spans[open].end = pos >= parts->spans[open].start ? pos : parts->spans[open].start;
 }
 
+static void posting_lines_reset_step(posting_parts *parts) {
+    if (parts->against_yes == POSTING_STEP_FOR_YES) {
+        parts->against_yes = POSTING_STEP_UNDECIDED;
+    } else {
+        parts->against_yes = POSTING_STEP_AGAINST_YES;
+    }
+}
+
 void posting_view_buf_part(posting_view_buf *buf, posting_part part, const char *label) {
     uint32_t pos = 0u;
     if (buf == NULL) return;
@@ -138,6 +146,7 @@ void posting_view_buf_part(posting_view_buf *buf, posting_part part, const char 
     if (buf->parts == NULL || buf->overflow || !posting_lines_part_valid(part)) return;
     if (posting_lines_part_seen(buf->parts, part)) {
         if (part != POSTING_PART_OTHER) buf->parts->twice |= 1u << (uint32_t)part;
+        if (part == POSTING_PART_DO) posting_lines_reset_step(buf->parts);
         return;
     }
     if (!posting_view_narrow_u32(buf->used, &pos)) return;
@@ -167,4 +176,18 @@ void posting_view_buf_part_id(posting_view_buf *buf, posting_part part, const ch
                               const uint8_t id_bytes[EDITORIAL_ID_BYTES]) {
     posting_view_buf_part(buf, part, label);
     posting_view_buf_hex(buf, id_bytes, EDITORIAL_ID_BYTES);
+}
+
+static bool posting_lines_has_do(const posting_view_buf *buf) {
+    posting_part_span span = buf->parts->spans[POSTING_PART_DO];
+    if (buf->parts->open == POSTING_PART_DO) return true;
+    if ((buf->parts->twice & (1u << (uint32_t)POSTING_PART_DO)) != 0u) return true;
+    return span.end > span.start;
+}
+
+void posting_view_buf_mark_step(posting_view_buf *buf, const char *action) {
+    bool is_approve = action != NULL && strcmp(action, "approve") == 0;
+    if (buf == NULL || buf->parts == NULL || !posting_lines_has_do(buf)) return;
+    if (buf->parts->against_yes == POSTING_STEP_AGAINST_YES) return;
+    buf->parts->against_yes = is_approve ? POSTING_STEP_FOR_YES : POSTING_STEP_AGAINST_YES;
 }

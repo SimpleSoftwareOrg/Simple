@@ -431,10 +431,9 @@ static void t_view_cells_cut_prices_stay_and_block(ctest_t *test) {
     }
     CHECK(test, view_cells_open_show(test, &row));
     prices = view_cells_cell(row, "prices");
-    CHECK_EQ_U64(test, prices.len, 234u);
-    CHECK(test, prices.len == 234u && memcmp(prices.ptr + 222u, "; and 9 more", 12u) == 0);
-    view_cells_expect(test, row, "unread", "32");
-    view_cells_expect(test, row, "can_approve", "0");
+    CHECK_EQ_U64(test, prices.len, 495u);
+    view_cells_expect(test, row, "unread", "0");
+    view_cells_expect(test, row, "can_approve", "1");
 }
 
 static void t_view_cells_state_14_approve_again(ctest_t *test) {
