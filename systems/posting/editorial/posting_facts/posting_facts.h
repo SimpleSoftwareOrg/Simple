@@ -38,6 +38,7 @@ typedef struct posting_view_order {
     uint8_t post_told[POSTS_CAP];
     uint8_t post_waits[POSTS_CAP];
     uint8_t pub_waits[PUBLICATIONS_CAP];
+    uint8_t post_refused[POSTS_CAP];
     uint8_t draft_member[POSTING_ALERTS_CAP];
 } posting_view_order;
 

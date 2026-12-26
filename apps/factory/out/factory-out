@@ -65,12 +65,15 @@ lists() {
   chmod 644 "$dir/box/hosts"
 }
 outside() {
-  local name
+  local name token="POST oauth2.googleapis.com /token" told='hdr x-factory-signin "%[var(proc.asked)] %[var(proc.waiting)] %[var(proc.refused)]"'
   cat << C
 global
   maxconn 200
   nbthread 1
   hard-stop-after 10s
+  set-var proc.asked int(0)
+  set-var proc.waiting int(0)
+  set-var proc.refused int(0)
 defaults
   mode http
   timeout connect 10s
@@ -100,7 +103,8 @@ frontend names
   http-request set-log-level silent if { sc2_http_req_rate gt 200 }
   http-request deny deny_status 403 unless { ssl_fc_sni,lower,strcmp(txn.name) eq 0 }
   http-request set-var(txn.line) str(own-check) if own
-  http-request deny deny_status 429 if own { int(1),table_http_req_rate(asked) ge $requests }
+  http-request return status 429 $told if own { int(1),table_http_req_rate(asked) ge $requests }
+  http-request return status 403 $told if own
   http-request deny deny_status 403 unless { var(txn.want) -m reg -f $dir/private/paths.lst }
   http-request set-var(txn.line) var(txn.want)
   http-request deny deny_status 400 if { req.hdr(upgrade) -m found }
@@ -109,6 +113,12 @@ frontend names
   http-request deny deny_status 413 if { req.hdr(content-length),add(0) gt 16777216 }
   http-request deny deny_status 429 if { sc1_http_req_rate gt $requests }
   http-request set-var(txn.verdict) str(passed)
+  acl signin var(txn.line) -m str "$token"
+  acl passed var(txn.verdict) -m str passed
+  http-request set-var(proc.asked) var(proc.asked),add(1) if signin
+  http-request set-var(proc.waiting) var(proc.waiting),add(1) if signin
+  http-after-response set-var(proc.waiting) int(0) if passed signin !{ status 502:504 }
+  http-after-response set-var(proc.refused) var(proc.refused),add(1) if passed signin { status 400 401 403 }
   http-request set-log-level info
   use_backend %[var(txn.name),map($dir/private/names.map)]
   http-response deny deny_status 502 if { status 101 }

@@ -67,6 +67,7 @@ static bool load_view_facts(const ev_view *view, ev_out *out, posting_view_ctx *
     ctx->facts.now_utc = posting_view_utc(ctx->now_us);
     ctx->facts.order = ctx->scratch == NULL ? NULL : &ctx->scratch->order;
     if (raw == NULL || scratch_bytes < sizeof *ctx->scratch) return false;
+    memset(ctx->scratch->order.post_refused, 0, sizeof ctx->scratch->order.post_refused);
     if (ctx->tail.len != ctx->answer->tail_bytes) return false;
     return view_facts_present(&ctx->facts);
 }
