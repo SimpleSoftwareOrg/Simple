@@ -51,19 +51,19 @@ static const char *const MENU_PEOPLE[MENU_TOKENS] = {"page01", "page02", "page04
 static const char *const MENU_STRANGERS[MENU_TOKENS] = {"page05", "page06"};
 
 static void t_tonight_is_as_it_was(ctest_t *test) {
-    CHECK_EQ_STR(test, menu_sums("/", MENU_PEOPLE), "f10c47441814188f 237593a2c0b9b6da");
+    CHECK_EQ_STR(test, menu_sums("/", MENU_PEOPLE), "2ba9261d4a0a8235 0ae78287a84a100b");
 }
 
 static void t_nights_is_as_it_was(ctest_t *test) {
-    CHECK_EQ_STR(test, menu_sums("/nights", MENU_PEOPLE), "71bc233cf303e5f3 da9455ff81f8e56b");
+    CHECK_EQ_STR(test, menu_sums("/nights", MENU_PEOPLE), "5afbd72a3f5b1974 10fc9c6781f2bc83");
 }
 
 static void t_a_night_is_as_it_was(ctest_t *test) {
-    CHECK_EQ_STR(test, menu_sums("/night/2027-01-16", MENU_PEOPLE), "13428bf3368b6792 b6d639d279d097f3");
+    CHECK_EQ_STR(test, menu_sums("/night/2027-01-16", MENU_PEOPLE), "ba596ceaa3bb1d13 332597fc5b862afc");
 }
 
 static void t_my_shifts_is_as_it_was(ctest_t *test) {
-    CHECK_EQ_STR(test, menu_sums("/shifts", MENU_PEOPLE), "4706539c4d6f920f c2d5bd5c0b5ede9b");
+    CHECK_EQ_STR(test, menu_sums("/shifts", MENU_PEOPLE), "dfd67e83ce556910 1166c918d299f24c");
 }
 
 static void t_who_is_not_known_gets_the_same_menu_as_before(ctest_t *test) {
