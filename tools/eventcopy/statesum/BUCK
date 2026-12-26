@@ -1,0 +1,36 @@
+load("@gate//rules:c.bzl", "c_binary", "c_library", "c_test")
+
+c_library(
+    name = "sum",
+    srcs = ["src/statesum.c"],
+    headers = ["statesum.h"],
+    exported_deps = [
+        "//lib/base/core:core",
+        "//lib/base/ports:ports",
+        "//lib/fmt/sha256:sha256",
+        "//lib/rt/evhost:evhost",
+        "//lib/rt/evreplay:evreplay",
+    ],
+    visibility = ["PUBLIC"],
+)
+
+c_binary(
+    name = "statesum",
+    srcs = ["src/statesum_main.c"],
+    deps = [
+        ":sum",
+        "//apps/factory/app:app",
+        "//lib/io/posix_fs:posix_fs",
+    ],
+)
+
+c_test(
+    name = "statesum_test",
+    srcs = ["tests/statesum_test.c"],
+    deps = [
+        ":sum",
+        "//apps/demo/app:app",
+        "//apps/demo/root:root",
+        "//lib/sim/hostsim:hostsim",
+    ],
+)
