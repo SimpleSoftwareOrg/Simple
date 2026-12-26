@@ -325,7 +325,7 @@ _Static_assert(EV_MAX_FIXED_BYTES % EV_ALIGN == 0, "the fixed part cap is aligne
 |---|---|
 | `len` | payload bytes after the head: the entry's fixed part plus the tail in use |
 | `kind` | `scope × 4096 + index` in the owning system's numbering (decision 4); never `EV_NO_KIND` |
-| `reserved` | the number of the version of the system that wrote the event, read with `ev_head_version`; 0: not known. A module always sees 0. Nothing writes another number yet |
+| `reserved` | the number of the version of the system that wrote the event, read with `ev_head_version`; 0: not known. A module always sees 0. **What a number stands for:** the last `rt.version` of that system with that number before the record, in the same event file; after 65,535 the numbers begin again at 1, so a reader never keeps one table for a whole file, and never one for several files. **In a received record** it is the number of the receiving system; the number of the source stands in the record of the source |
 | `seq` | position in the owning system's stream, from 1 |
 | `cause` | `seq` of the event whose handler emitted this one; 0 for an input (a driver input, a routed input or `rt.started`). In memory, for a routed record: its number in the source's stream (`ev_source_seq` of `evsource.h`); stored as 0. Inside an imported range any value |
 | `time_us` | the step's stamp, microseconds since 1970 UTC: the wall clock when a driver input or `rt.started` started the step, the origin record's stamp when a routed record did (decision 10); `INT64_MIN` when unknown; not monotonic within a stream, across steps or systems |
@@ -404,7 +404,9 @@ enum {
     EV_INBOX_ENTRY_OVERHEAD = 8
 };
 
-enum { EV_KIND_STEP_REFUSED = 0, EV_KIND_STARTED = 1, EV_NO_INSTANCE = 0xFFFF };
+enum { EV_KIND_STEP_REFUSED = 0, EV_KIND_STARTED = 1, EV_KIND_VERSION = 2, EV_NO_INSTANCE = 0xFFFF };
+
+enum { EV_VERSION_DIGEST_BYTES = 32, EV_VERSION_PROGRAM = 1, EV_VERSION_SHARED_OBJECT = 2, EV_VERSION_LAST = 0xFFFF };
 
 typedef enum { EV_U8 = 1, EV_U16, EV_U32, EV_U64, EV_I8, EV_I16, EV_I32, EV_I64, EV_CHAR } ev_scalar;
 
@@ -444,6 +446,13 @@ typedef struct {
 typedef struct {
     uint64_t starts;
 } ev_started;
+
+typedef struct {
+    uint8_t digest[32];
+    uint16_t index;
+    uint16_t form;
+    uint8_t reserved[4];
+} ev_version;
 
 typedef struct {
     const char *name;
@@ -593,10 +602,12 @@ typedef struct {
 
 extern const ev_entry ev_rt_step_refused_entry;
 extern const ev_entry ev_rt_started_entry;
+extern const ev_entry ev_rt_version_entry;
 extern const ev_catalog ev_rt_catalog;
 
 _Static_assert(sizeof(ev_step_refused) == 32, "rt.step_refused has a 32-byte fixed part");
 _Static_assert(sizeof(ev_started) == 8, "rt.started has an 8-byte fixed part");
+_Static_assert(sizeof(ev_version) == 40, "rt.version has a 40-byte fixed part");
 _Static_assert(EV_SCOPE_FOREIGN * EV_SCOPE_KINDS + EV_MAX_ENTRIES - 1 < EV_NO_KIND, "no kind is EV_NO_KIND");
 _Static_assert(EV_STEP_REFUSAL_BYTES == EV_RECORD_EVENT_OVERHEAD + 32, "a refusal is one 32-byte event record");
 
@@ -628,6 +639,7 @@ _Static_assert(EV_STEP_REFUSAL_BYTES == EV_RECORD_EVENT_OVERHEAD + 32, "a refusa
 | overheads | an EVENT record is `48 + round8(len)` bytes, a RECEIVED record `64 + round8(len)`, a refusal record 80, an inbox entry `8 + round8(len)` |
 | `ev_step_refused` | payload of `rt.step_refused` (section 9.4) |
 | `ev_started` | payload of `rt.started`: the count of starts of the file, this one included |
+| `ev_version` | payload of `rt.version`: `digest` the SHA-256 of the code that runs, `index` its number in this file (1 to `EV_VERSION_LAST`, then 1 again), `form` `EV_VERSION_PROGRAM` (the program file) or `EV_VERSION_SHARED_OBJECT` (the system's shared object). Only the host writes it, before the first record that carries the number |
 
 **The runtime catalog** `ev_rt_catalog`, defined in `src/evdecl_runtime.c`: name `rt`, scope 0, lock file
 `lib/rt/evdecl/runtime.lock` (its lock test is in `lib/rt/evcat/tests`, because it needs `evcat`):
@@ -636,13 +648,17 @@ _Static_assert(EV_STEP_REFUSAL_BYTES == EV_RECORD_EVENT_OVERHEAD + 32, "a refusa
 |---|---|---|---|---|
 | 0 | `rt.step_refused` | `at_seq u64` (0), `origin_seq u64` (8), `reason u16` (16) 1..10 (10 since T517c, 3.8 "Blob windows"), `module u16` (18), `kind u16` (20), `emit_kind u16` (22), `origin_system u16` (24), `reserved u8[6]` (26) | none | external, recorded only |
 | 1 | `rt.started` | `starts u64` (0) | none | external, recorded only |
+| 2 | `rt.version` | `digest u8[32]` (0), `index u16` (32) 1..65535, `form u16` (34) 1..2, `reserved u8[4]` (36) | none | external, recorded only |
 
 ```
 lock 1 rt 0
 0 rt.step_refused 3b65ec69931ebb5f72ff3d928d4285f469b06ef02f06d8d762763ce83f290772
 range field reason 1 10
 1 rt.started 2e489677a752d444c545ab05c14dea6a9fba765ec051720ee623cb688a0adc5e
-head 2 9ddab19f7daf5b225aecf11596feb1e3554f5110987be66c3ddcefc38aabaecf
+2 rt.version 635c50a260205916ff482da58a5914a1b3f608e4e9c266c44947c942b23fd69e
+range field index 1 65535
+range field form 1 2
+head 3 0552f48f0dc21f7f49acb636d115f475cfbe5e6bb8065b48f0c73bd4a3b94907
 ```
 
 The entry hashes and the head are those of revision 2: the reason range grew from 1..8 to 1..9 when
