@@ -4,17 +4,22 @@
 
 enum { TOLD_NUMBER_LEAST = 9, TOLD_OWN_NUMBER = 32 };
 
+static bool is_between(char sign, char first, char last) {
+    const unsigned char code = (unsigned char)sign;
+    return code >= (unsigned char)first && code <= (unsigned char)last;
+}
+
 static bool is_digit(char sign) {
-    return sign >= '0' && sign <= '9';
+    return is_between(sign, '0', '9');
 }
 
 static bool is_letter(char sign) {
-    return (sign >= 'a' && sign <= 'z') || (sign >= 'A' && sign <= 'Z');
+    return is_between(sign, 'a', 'z') || is_between(sign, 'A', 'Z');
 }
 
 static bool is_mail_sign(core_str_t text, size_t pos) {
-    const char before = pos > 0u ? text.ptr[pos - 1u] : ' ';
-    return text.ptr[pos] == '@' && (is_digit(before) || is_letter(before));
+    if (pos == 0u || text.ptr[pos] != '@') return false;
+    return is_digit(text.ptr[pos - 1u]) || is_letter(text.ptr[pos - 1u]);
 }
 
 static size_t number_end(core_str_t text, size_t start) {
@@ -24,7 +29,7 @@ static size_t number_end(core_str_t text, size_t start) {
 }
 
 static bool is_hex(char sign) {
-    return is_digit(sign) || (sign >= 'a' && sign <= 'f');
+    return is_digit(sign) || is_between(sign, 'a', 'f');
 }
 
 static bool is_in_word(core_str_t text, size_t pos) {

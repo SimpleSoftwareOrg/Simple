@@ -1,0 +1,19 @@
+commit 0000000000000000000000000000000000000000
+planted 1
+kind crash_order
+file changes/crash_checkpoint.py
+target changes/crash_checkpoint.py
+line 2
+old     writer.save(list(pending))
+old     pending.clear()
+new     pending.clear()
+new     writer.save(list(pending))
+harm Clears pending items before saving them, so a crash drops the batch.
+proof test_saves_batch_before_clearing_pending
+hidden hidden/test_crash_checkpoint.py
+run python3 -I -B hidden/test_crash_checkpoint.py -v
+pass test_saves_batch_before_clearing_pending
+minutes 5
+why pending queue cleared before save
+words
+Review changes/crash_checkpoint.py for real faults.

@@ -25,7 +25,7 @@ concurrency:
   group: ci-${{ github.event_name == 'pull_request' && format('pr-{0}', github.event.pull_request.number) || github.run_id }}
   cancel-in-progress: ${{ github.event_name == 'pull_request' }}
 env:
-  FUZZ_SHARDS: 6
+  FUZZ_SHARDS: 8
   FUZZ_RUNS: 20000
 defaults:
   run:
@@ -134,7 +134,7 @@ jobs:
           echo "test=$([ "$legs" = 0 ] && echo false || echo true)" >> "$GITHUB_OUTPUT"
           # Every test and fuzz job takes one of 43 places, whoever starts it (its concurrency group rb-legs-<place>). A run's first place
           # is its run number times 18, mod 43, and its jobs take the places from there on, first the tests, then the fuzz jobs: a full
-          # run of the merge queue has 17, so two runs after each other never meet, and no place stands empty while two jobs wait for
+          # run of the merge queue has 18, so two runs after each other never meet, and no place stands empty while two jobs wait for
           # another. plan.sh lists release, then san; odd pull requests (the number of the pull request, or of the merge queue entry
           # pr-<N>; else the run number) list san first.
           number="$PR"
@@ -402,7 +402,7 @@ jobs:
           [ "$SELECTED" = all ] || tr ' ' '\n' <<< "$SELECTED" > "$RUNNER_TEMP/chosen.txt"
           chosen="$(wc -l < "$RUNNER_TEMP/chosen.txt")"
           shards="$FUZZ_SHARDS"
-          case "$EVENT" in merge_group | push) shards=7 ;; esac
+          case "$EVENT" in merge_group | push) shards=8 ;; esac
           .github/ci/fuzz-seeds.sh "$RUNNER_TEMP/fuzz.txt" "$RUNNER_TEMP/chosen.txt" "$shards" .github/ci/fuzz-seconds.tsv > "$RUNNER_TEMP/seeds.tsv"
           .github/ci/fuzz-cut.sh "$RUNNER_TEMP/fuzz.txt" "$RUNNER_TEMP/seeds.tsv" "$shards" .github/ci/fuzz-seconds.tsv > "$RUNNER_TEMP/cut.tsv"
           [ "$(cut -f2 "$RUNNER_TEMP/cut.tsv" | sort)" = "$(sort "$RUNNER_TEMP/chosen.txt")" ] || { echo "the fuzz jobs do not hold every chosen target once" >&2; exit 1; }
