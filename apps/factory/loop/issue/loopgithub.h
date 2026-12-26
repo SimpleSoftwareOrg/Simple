@@ -1,0 +1,39 @@
+#ifndef APPS_FACTORY_LOOP_ISSUE_LOOPGITHUB_H
+#define APPS_FACTORY_LOOP_ISSUE_LOOPGITHUB_H
+
+#include <stdbool.h>
+#include <stdint.h>
+
+#include "apps/factory/loop/issue/loopissue.h"
+#include "lib/base/core/arena.h"
+#include "lib/base/core/str.h"
+
+enum { LOOPGITHUB_CHECKS = 100, LOOPGITHUB_PARENTS = 3 };
+
+extern const char loopgithub_pull_query[];
+extern const char loopgithub_queue_query[];
+
+typedef struct loopgithub_pull {
+    core_str_t node;
+    core_str_t state;
+    core_str_t head;
+    core_str_t tree;
+    core_str_t parent[LOOPGITHUB_PARENTS];
+    core_str_t bad[LOOPGITHUB_CHECKS];
+    int64_t run[LOOPGITHUB_CHECKS];
+    uint32_t parents;
+    uint32_t bads;
+    uint32_t runs;
+    bool conflict;
+    bool queued;
+    bool green;
+    bool red;
+} loopgithub_pull;
+
+bool loopgithub_read_issue(core_arena_t *arena, core_str_t text, loopissue *issue);
+bool loopgithub_read_state(core_arena_t *arena, core_str_t text, core_str_t *state);
+bool loopgithub_read_deploy(core_arena_t *arena, core_str_t text, core_str_t *conclusion);
+bool loopgithub_read_pulls(core_arena_t *arena, core_str_t text, loopissue_pulls *pulls);
+bool loopgithub_read_pull(core_arena_t *arena, core_str_t text, core_str_t required, loopgithub_pull *pull);
+
+#endif
