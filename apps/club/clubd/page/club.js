@@ -36,6 +36,8 @@ const ORDER = ["cannot", "over", "lost", "refused", "away", "left", "wait"];
 const TROUBLE = { signs: 1, unsent: 2, left: 3, other: 4, refused: 5, lost: 6, broken: 7, package: 8 };
 const NOTED = [[/^Signs no font has/, "signs"], [/it is not sent$/, "unsent"], [/the rest is left out$/, "left"], [/are sorted or filtered$/, "signs"]];
 
+const FIELDS = /^text_input\.js:/;
+
 const notes = {};
 const troubles = new Set();
 const told = new Set();
@@ -417,10 +419,16 @@ function pictured() {
   probeEmoji();
 }
 
+function failing(message) {
+  if (message.lost) lost();
+  else if (shown && FIELDS.test(message.error)) trouble("package");
+  else cannot();
+}
+
 function heard(source, message) {
   if (message.type === "a11y") pictured();
   if (message.type === "streamed") streamed(message);
-  if (message.type === "error") (message.lost ? lost : cannot)();
+  if (message.type === "error") failing(message);
   if (message.type === "action") message.json.split("\n").filter(Boolean).forEach((line) => acted(JSON.parse(line)));
   if (message.type === "package" && message.loaded === false) {
     trouble("package");

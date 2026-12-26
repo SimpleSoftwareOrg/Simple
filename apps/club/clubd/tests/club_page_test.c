@@ -327,7 +327,14 @@ static void t_the_page_is_dark_on_every_device(ctest_t *test) {
     CHECK_EQ_U64(test, club_count(start, "darken(jui, parts);\n  return jui;"), 1);
 }
 
+static void t_the_page_stays_when_the_file_for_typing_does_not_come(ctest_t *test) {
+    core_str_t failing = club_body(club_js(), "function failing(message)");
+    CHECK_EQ_U64(test, club_count(club_js(), "const FIELDS = /^text_input\\.js:/;"), 1);
+    CHECK_EQ_U64(test, club_count(failing, "else if (shown && FIELDS.test(message.error)) trouble(\"package\");\n  else cannot();"), 1);
+}
+
 CTEST_SUITE("clubd_club_page", {"the_page_is_dark_on_every_device", t_the_page_is_dark_on_every_device},
+            {"the_page_stays_when_the_file_for_typing_does_not_come", t_the_page_stays_when_the_file_for_typing_does_not_come},
             {"the_files_of_the_club_page_stay_small", t_the_files_of_the_club_page_stay_small},
             {"the_club_page_names_no_other_address_and_keeps_nothing", t_the_club_page_names_no_other_address_and_keeps_nothing},
             {"the_club_page_loads_only_its_own_script_and_style", t_the_club_page_loads_only_its_own_script_and_style},
