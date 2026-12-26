@@ -55,12 +55,22 @@ posting_when_plan posting_view_proposal_of(const posting_view_ctx *ctx, const po
     return posting_view_plan_for(&asked, entry);
 }
 
+static posting_ask_facts ask_facts(const posting_view_facts *facts) {
+    return (posting_ask_facts){.posts = facts->posts, .pubs = facts->pubs, .drafting = facts->drafting, .rules = facts->rules,
+                               .content = facts->content, .schedule = facts->schedule, .week_batch = facts->week_batch,
+                               .follow = facts->follow, .marks = facts->marks, .alerts = facts->alerts};
+}
+
 const posting_ask_outlook *posting_view_after_approve(const posting_view_ctx *ctx, const posts_entry *entry) {
-    const posting_view_facts *facts = &ctx->facts;
-    const posting_ask_facts asked = {.posts = facts->posts, .pubs = facts->pubs, .drafting = facts->drafting, .rules = facts->rules,
-                                     .content = facts->content, .schedule = facts->schedule, .week_batch = facts->week_batch,
-                                     .follow = facts->follow, .marks = facts->marks, .alerts = facts->alerts};
+    const posting_ask_facts asked = ask_facts(&ctx->facts);
     return posting_ask_after_approve(&asked, &ctx->scratch->judge_room, entry, ctx->now_us);
+}
+
+void posting_view_note_refused(const posting_view_ctx *ctx, const posts_entry *entry) {
+    const posting_ask_facts asked = ask_facts(&ctx->facts);
+    if (ctx->facts.order == NULL || entry == NULL || entry->state != EDITORIAL_POST_DRAFT) return;
+    ctx->facts.order->post_refused[entry - ctx->facts.posts->entries] =
+        posting_ask_refuses(&asked, &ctx->scratch->judge_room, entry, ctx->now_us) ? 1u : 0u;
 }
 
 void posting_view_say_proposed(posting_view_buf *buf, const posting_view_ctx *ctx, const posts_entry *entry, const posting_ask_outlook *after) {

@@ -223,11 +223,6 @@ bool posting_view_can_approve_post(const posting_view_ctx *ctx, const posts_entr
     return approval_words_sheet_why(&after->post, &ctx->scratch->judge_room.approval, hash) == POSTING_REASON_OK;
 }
 
-void posting_view_note_refused(const posting_view_ctx *ctx, const posts_entry *entry) {
-    if (ctx->facts.order == NULL || entry == NULL || entry->state != EDITORIAL_POST_DRAFT) return;
-    ctx->facts.order->post_refused[entry - ctx->facts.posts->entries] = posting_view_can_approve_post(ctx, entry) ? 0u : 1u;
-}
-
 void posting_view_fill_wait_entry(const posting_view_ctx *ctx, const posts_entry *entry, posting_page_wait_row *row) {
     const posting_view_facts *facts = &ctx->facts;
     row->has_post_id = 1u;
