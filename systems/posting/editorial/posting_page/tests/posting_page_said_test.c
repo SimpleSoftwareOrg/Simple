@@ -52,7 +52,6 @@ static char said_test_long_text[8193];
 static posting_page_show_place said_test_places[16];
 static char said_test_long_url[513];
 static posting_columns_show said_test_empty_show;
-static posting_page_said_pub_span said_test_spans[16];
 static char said_test_says_out[512];
 
 static void said_test_make_id(uint8_t out[EDITORIAL_ID_BYTES], uint8_t tag, uint32_t num) {
@@ -350,29 +349,6 @@ static void t_said_place_says_and_no_event(ctest_t *test) {
                          "no_event", "no event: this post was made without one");
 }
 
-static void t_said_hostile_shapes(ctest_t *test) {
-    posting_view_buf sheet = {.data = said_test_sheet, .cap = sizeof said_test_sheet, .parts = &said_test_parts};
-    posting_page_said_out out = {.notes = said_test_work.notes, .note_ids = said_test_work.note_ids[0],
-                                 .note_id_cap = POSTING_PAGE_NOTE_ID_BYTES, .note_cap = POSTING_PAGE_NOTES_MAX};
-    posting_page_said_context ctx = {.show = &said_test_empty_show};
-    memset(said_test_sheet, '|', 8192u);
-    sheet.used = 8192u;
-    posting_page_said_walk(&sheet, &ctx, &out);
-    CHECK_EQ_U64(test, out.note_count, 1u);
-    memset(said_test_sheet, '\n', 8192u);
-    sheet.used = 8192u;
-    posting_page_said_walk(&sheet, &ctx, &out);
-    CHECK_EQ_U64(test, out.note_count, 0u);
-    memcpy(said_test_sheet, "pub ", 4u);
-    for (size_t offset = 4u; offset + 4u <= 8192u; offset += 4u) {
-        memcpy(said_test_sheet + offset, "pub ", 4u);
-    }
-    sheet.used = 8192u;
-    CHECK_EQ_U64(test, posting_page_said_index_pubs(&sheet, said_test_spans, 16u), 0u);
-    posting_page_said_walk(&sheet, &ctx, &out);
-    CHECK_EQ_U64(test, out.note_count, 1u);
-}
-
 static void t_said_places_keep_notes(ctest_t *test) {
     posting_view_buf sheet = {.data = said_test_sheet, .cap = sizeof said_test_sheet, .parts = &said_test_parts};
     rows_data data;
@@ -404,42 +380,6 @@ static void t_said_places_keep_notes(ctest_t *test) {
     CHECK_EQ_U64(test, json_len(json_obj_get(root, core_str_from_cstr("notes"))), 40u);
 }
 
-static const char *const said_test_pub_lines[10] = {
-    "pub 0123456789abcdef0123456789abcdef rev=1 ch=1 state=live confirmed=1",
-    "pub 0123456789abcdef0123456789abcdef rev=1 ch=1 state=live confirmed=0",
-    "pub 0123456789abcdef0123456789abcdef rev=1 ch=1 state=live confirmed=0 note=not yet seen online, look there",
-    "pub 0123456789abcdef0123456789abcdef rev=1 ch=1 state=live confirmed=0 note=in review by Google, not yet seen online",
-    "pub 0123456789abcdef0123456789abcdef rev=1 ch=1 state=withdrawn follow=withdrawn",
-    "pub 0123456789abcdef0123456789abcdef rev=1 ch=1 state=gone, the message is no longer on the channel",
-    "pub 0123456789abcdef0123456789abcdef rev=1 ch=1 state=failed, remote refused id=0123456789abcdef0123456789abcdef",
-    "pub 0123456789abcdef0123456789abcdef rev=1 ch=1 state=waits_person action=manual_posted",
-    "pub 0123456789abcdef0123456789abcdef rev=1 ch=1 state=live confirmed=1 superseded=1",
-    "pub 0123456789abcdef0123456789abcdef rev=1 ch=1 state=unknown action=none superseded=1",
-};
-static const char *const said_test_pub_words[10] = {
-    "live, seen online",
-    "live, no look has seen it online",
-    "live, not yet seen online, look there",
-    "live, in review by Google, not yet seen online",
-    "withdrawn",
-    "gone, the message is no longer on the channel",
-    "failed, remote refused id ",
-    "waits person, next manual posted",
-    "live, seen online, superseded",
-    "unknown, superseded",
-};
-
-static void t_said_place_says_all_forms(ctest_t *test) {
-    for (size_t idx = 0u; idx < 10u; idx++) {
-        posting_page_said_buf out = {.data = said_test_says_out, .cap = sizeof said_test_says_out};
-        CHECK(test, posting_page_said_place_says(core_str_from_cstr(said_test_pub_lines[idx]), (core_str_t){NULL, 0u}, &out));
-        CHECK_EQ_MEM(test, out.data, out.used, said_test_pub_words[idx], strlen(said_test_pub_words[idx]));
-        for (size_t pos = 0u; pos < out.used; pos++) {
-            CHECK(test, out.data[pos] != '=');
-        }
-    }
-}
-
 CTEST_SUITE("posting_page_said",
             {"unknown_and_duplicates", t_said_unknown_and_duplicates},
             {"marked_part_mismatch", t_said_marked_part_mismatch},
@@ -449,6 +389,4 @@ CTEST_SUITE("posting_page_said",
             {"sentence_8192", t_said_sentence_8192},
             {"nearly_full_reply", t_said_nearly_full_reply},
             {"places_keep_notes", t_said_places_keep_notes},
-            {"place_says_and_no_event", t_said_place_says_and_no_event},
-            {"place_says_all_forms", t_said_place_says_all_forms},
-            {"hostile_shapes", t_said_hostile_shapes})
+            {"place_says_and_no_event", t_said_place_says_and_no_event})

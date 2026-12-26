@@ -4,7 +4,7 @@
 #include <string.h>
 
 #include "systems/posting/editorial/posting_fields/posting_fields.h"
-#include "systems/posting/editorial/posting_page/src/posting_page_internal.h"
+#include "systems/posting/editorial/posting_page_said/src/posting_page_said_internal.h"
 
 enum {
     POSTING_PAGE_CHECK_HEX_BYTES = 32
