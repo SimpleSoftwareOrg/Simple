@@ -287,7 +287,9 @@ static void vp_read_check_product_text(ctest_t *test) {
     CHECK_EQ_U64(test, out, vp_key_of(17));
     CHECK(test, view_products_product_from_text(vp_image(), core_str_from_cstr("new-8"), &out));
     CHECK_EQ_U64(test, out, 8);
-    CHECK(test, !view_products_product_from_text(vp_image(), core_str_from_cstr("new-1"), &out));
+    CHECK(test, view_products_product_from_text(vp_image(), core_str_from_cstr("new-1"), &out));
+    CHECK_EQ_U64(test, out, 1);
+    CHECK(test, !view_products_product_from_text(vp_image(), core_str_from_cstr("new-9"), &out));
     CHECK_EQ_U64(test, out, 0);
     CHECK(test, !view_products_product_from_text(vp_image(), core_str_from_cstr("999"), &out));
     CHECK_EQ_U64(test, out, 0);
@@ -337,8 +339,8 @@ static void vp_read_test_from_text_roundtrip(ctest_t *test) {
     count = view_products_kit_read_page_ids(&data, vp_read_page_ids, 40);
     vp_read_check_roundtrip_ids(test, count);
     CHECK(test, vp_applied(1, 8, 55));
-    CHECK(test, !view_products_product_from_text(vp_image(), core_str_from_cstr("new-8"), &key));
-    CHECK_EQ_U64(test, key, 0);
+    CHECK(test, view_products_product_from_text(vp_image(), core_str_from_cstr("new-8"), &key));
+    CHECK_EQ_U64(test, key, 8);
     CHECK(test, view_products_product_from_text(vp_image(), core_str_from_cstr("55"), &key));
     CHECK_EQ_U64(test, key, 8);
 }

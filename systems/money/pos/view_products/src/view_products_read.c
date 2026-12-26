@@ -157,7 +157,7 @@ bool view_products_product_from_text(const items_menu *menu, core_str_t text, ui
     *product = 0;
     if (menu == NULL || !view_products_parse_id(text, UINT32_MAX, UINT32_MAX, &parsed)) return false;
     if (parsed.local) {
-        if (!items_item_view(menu, parsed.number, &shown) || shown.pos_id != 0u) return false;
+        if (!items_item_view(menu, parsed.number, &shown)) return false;
         *product = parsed.number;
         return true;
     }
