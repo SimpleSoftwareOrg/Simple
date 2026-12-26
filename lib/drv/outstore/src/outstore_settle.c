@@ -4,6 +4,27 @@ static bool goes_on(outstore_rc said) {
     return said == OUTSTORE_OK || said == OUTSTORE_FULL || said == OUTSTORE_NO_ROOM;
 }
 
+static uint32_t settle_rank(outstore_rc said) {
+    switch (said) {
+        case OUTSTORE_OK:
+            return 0u;
+        case OUTSTORE_BUSY:
+            return 1u;
+        case OUTSTORE_FULL:
+            return 2u;
+        case OUTSTORE_NO_ROOM:
+            return 3u;
+        case OUTSTORE_DAMAGED:
+            return 4u;
+        default:
+            return 5u;
+    }
+}
+
+static outstore_rc pick_answer(outstore_rc turn, outstore_rc noted) {
+    return settle_rank(noted) > settle_rank(turn) ? noted : turn;
+}
+
 static outstore_rc outstore_turn(outstore *store, const outstore_round *round, outstore_report *report, bool *more) {
     outstore_rc said = outstore_resolve_twice(store);
     if (said != OUTSTORE_OK) return said;
@@ -34,8 +55,9 @@ static outstore_rc one_turn(outstore *store, const outstore_round *round, outsto
 static outstore_rc all_turns(outstore *store, const outstore_round *round, outstore_report *report) {
     outstore_rc said = OUTSTORE_OK;
     bool more = true;
-    while (goes_on(said) && more) said = one_turn(store, round, report, &more);
-    return goes_on(said) ? outstore_note(store, NULL, 0u) : said;
+    while (said == OUTSTORE_OK && more) said = one_turn(store, round, report, &more);
+    if (!goes_on(said)) return said;
+    return pick_answer(said, outstore_note(store, NULL, 0u));
 }
 
 outstore_rc outstore_settle(outstore *store, const outstore_round *round, outstore_report *report) {
