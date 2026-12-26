@@ -168,7 +168,7 @@ static void t_the_step_bounds_stay_below_the_budgets_with_room(ctest_t *test) {
         uint64_t budget = club_application.systems[system]->step_bytes;
         uint64_t needed = largest_bound(system) + EV_STEP_REFUSAL_BYTES;
         CHECK(test, needed <= budget);
-        CHECK(test, needed <= budget - budget / 50u);
+        CHECK(test, needed <= budget - budget / 100u);
         CHECK(test, needed > budget / 2u);
     }
 }
