@@ -45,7 +45,6 @@ c_library(
         "//systems/posting/editorial/pub_follow:pub_follow",
         "//systems/posting/editorial/schedule:schedule",
         "//systems/posting/editorial/week_batch:week_batch",
-        "//systems/posting/editorial/week_rule_setup:week_rule_setup",
         "//systems/posting/editorial/form_setup:form_setup",
         "//systems/posting/editorial/notice_setup:notice_setup",
         "//systems/posting/editorial/notices:notices",

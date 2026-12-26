@@ -285,7 +285,7 @@ static void visit_waiting_page(const posting_view_ctx *ctx, posting_page_wait_so
 static void send_waiting_page(const posting_page_wait_source *source, const void *user) {
     const posting_view_ctx *ctx = user;
     const rows_reply reply = {.fill_data = posting_page_fill_wait, .subject = source, .table = &posting_columns_waiting_table};
-    posting_reply_pages_send_reply(ctx->io, &reply);
+    posting_view_send_reply(ctx->io, &reply);
 }
 
 static uint32_t take_waiting(const posting_view_facts *facts, posting_order_key *cursor, uint32_t rows_wanted, posting_order_key *chosen) {

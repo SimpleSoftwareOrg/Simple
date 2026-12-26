@@ -16,7 +16,7 @@ content selector `posting.content`. The club application links `posting_system`.
 | budgets | `step_bytes` 4,194,304, `inbox_bytes` 65,536, `inbox_inputs` 8 |
 
 Editorial instances: `posts`, `publications`, `pub_marks`, `schedule`, `editorial_rules`, `drafting`, `posting_ask`,
-`posting_alerts`, `posting_view`, `declare.rows`, `call.unwrap_7`, `posting_setup`, `week_batch`, `week_rule_setup`, `form_setup`,
+`posting_alerts`, `posting_view`, `posting_watch`, `declare.rows`, `call.unwrap_7`, `posting_setup`, `week_batch`, `form_setup`,
 `posting_compose`, `pub_follow`.
 
 ## Wiring

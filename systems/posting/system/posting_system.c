@@ -48,7 +48,6 @@
 #include "systems/posting/editorial/pub_marks/pub_marks.h"
 #include "systems/posting/editorial/schedule/schedule.h"
 #include "systems/posting/editorial/week_batch/week_batch.h"
-#include "systems/posting/editorial/week_rule_setup/week_rule_setup.h"
 #include "systems/posting/foreign/posting_foreign.h"
 #include "systems/posting/shared/posting_content/posting_content.h"
 
@@ -184,7 +183,6 @@ static const ev_instance posting_editorial_instances[POSTING_EDITORIAL_INSTANCES
      .state_bytes = sizeof posting_pub_follow_state},
     {.module = &week_batch_module, .state = &posting_week_batch_state,
      .state_bytes = sizeof posting_week_batch_state},
-    {.module = &week_rule_setup_module},
     {.module = &form_setup_module},
     {.module = &posting_compose_module},
     {.module = &posting_facts_module, .state = &posting_facts_instance_state,

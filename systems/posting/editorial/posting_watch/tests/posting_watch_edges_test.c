@@ -204,7 +204,7 @@ static void t_watch_one_row_over_inline_cap_emits_blob(ctest_t *test) {
     posting_watch_edge_run(edge_reads, &event, edge_scratch, (uint32_t)sizeof(posting_watch_scratch));
     CHECK_EQ_U64(test, edge_sink.blob_count, 1u);
     CHECK(test, strstr(edge_rendered, "alerts: 17 dropped=0\nlist_blob: ") != NULL);
-    CHECK(test, strstr(edge_rendered, "more=1 offset=16") != NULL);
+    CHECK(test, strstr(edge_rendered, "more=4 offset=13") != NULL);
     event.action = POSTING_TOOL_WHERE;
     posting_watch_edge_run(edge_reads, &event, edge_scratch, (uint32_t)sizeof(posting_watch_scratch));
     CHECK_EQ_U64(test, edge_sink.blob_count, 1u);

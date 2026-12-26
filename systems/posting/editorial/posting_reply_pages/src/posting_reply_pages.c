@@ -9,7 +9,7 @@ bool posting_reply_pages_is_watch_answer(const editorial_posting_answered *event
     return event->action == POSTING_TOOL_ALERTS || event->action == POSTING_TOOL_WHERE;
 }
 
-void posting_reply_pages_send_reply(const posting_reply_io *io, const rows_reply *reply) {
+static void posting_reply_pages_send_reply(const posting_reply_io *io, const rows_reply *reply) {
     call_reply fixed = {0};
     uint32_t bytes = rows_prepare(reply, io->conn, &fixed);
     unsigned char *tail = io->emit_call_reply(io->out, &fixed, bytes);

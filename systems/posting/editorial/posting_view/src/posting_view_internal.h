@@ -44,6 +44,7 @@ typedef struct posting_view_ctx {
 
 void posting_view_on_posting_answered(const ev_view *view, const ev_head *head,
                                       const editorial_posting_answered *event, ev_out *out);
+void posting_view_send_reply(const posting_reply_io *reply_io, const rows_reply *reply);
 void posting_view_on_io_blob_stored(const ev_view *view, const ev_head *head,
                                     const io_blob_stored *event, ev_out *out);
 

@@ -97,6 +97,15 @@ static posting_reply_io view_io_of(const editorial_posting_answered *event, ev_o
     };
 }
 
+void posting_view_send_reply(const posting_reply_io *reply_io, const rows_reply *reply) {
+    call_reply fixed = {0};
+    uint32_t bytes = rows_prepare(reply, reply_io->conn, &fixed);
+    unsigned char *tail = reply_io->emit_call_reply(reply_io->out, &fixed, bytes);
+    if (tail == NULL) return;
+    if (bytes > 0) rows_fill_asked(reply, &fixed, tail);
+    ev_commit(reply_io->out);
+}
+
 void posting_view_on_posting_answered(const ev_view *view, const ev_head *head,
                                       const editorial_posting_answered *event, ev_out *out) {
     posting_reply_io io;

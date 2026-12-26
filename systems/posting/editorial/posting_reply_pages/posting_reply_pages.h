@@ -52,7 +52,6 @@ typedef struct posting_reply_pages_spec {
 } posting_reply_pages_spec;
 
 bool posting_reply_pages_is_watch_answer(const editorial_posting_answered *event);
-void posting_reply_pages_send_reply(const posting_reply_io *io, const rows_reply *reply);
 void posting_reply_pages_send_text(const posting_reply_io *io, core_str_t text, uint8_t is_error);
 void posting_reply_pages_send_unavailable(const posting_reply_io *io);
 bool posting_reply_pages_emit_blob(const posting_reply_io *io, const unsigned char *bytes, uint32_t len,
