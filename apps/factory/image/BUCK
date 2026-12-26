@@ -10,6 +10,8 @@ c_embed(name = "image_factory_agent", src = "factory-agent", symbol = "factory_i
 
 c_embed(name = "image_factory_chrome", src = "factory-chrome", symbol = "factory_image_factory_chrome_bytes", max_bytes = 65536)
 
+c_embed(name = "image_factory_downloads", src = "factory-downloads", symbol = "factory_image_factory_downloads_bytes", max_bytes = 65536)
+
 c_embed(name = "image_factory_harvest", src = "factory-harvest", symbol = "factory_image_factory_harvest_bytes", max_bytes = 65536, nul = True, visibility = ["PUBLIC"])
 
 c_embed(name = "image_factory_log", src = "factory-log", symbol = "factory_image_factory_log_bytes", max_bytes = 65536)
@@ -21,6 +23,14 @@ c_embed(name = "image_claude_json", src = "claude.json", symbol = "factory_image
 c_embed(name = "image_fetch_claude", src = "fetch-claude", symbol = "factory_image_fetch_claude_bytes", max_bytes = 65536)
 
 c_embed(name = "image_agy_json", src = "agy.json", symbol = "factory_image_agy_json_bytes", max_bytes = 65536)
+
+c_embed(name = "image_simple_dockerfile", src = "simple/Dockerfile", symbol = "factory_image_simple_dockerfile_bytes", max_bytes = 65536)
+
+c_embed(name = "image_simple_b2", src = "simple/b2", symbol = "factory_image_simple_b2_bytes", max_bytes = 65536)
+
+c_embed(name = "image_simple_build_base", src = "simple/build-base.sh", symbol = "factory_image_simple_build_base_bytes", max_bytes = 65536)
+
+c_embed(name = "image_tests_simple_test_sh", src = "tests/simple_test.sh", symbol = "factory_image_tests_simple_test_sh_bytes", max_bytes = 65536)
 
 c_embed(name = "image_tests_events_jsonl", src = "tests/events.jsonl", symbol = "factory_image_tests_events_jsonl_bytes", max_bytes = 65536)
 
