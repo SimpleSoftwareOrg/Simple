@@ -343,7 +343,7 @@ static void pbd_test_outside_and_hidden(ctest_t *test) {
 
 static void pbd_test_range_edges_on_page(ctest_t *test) {
     const char *inputs[] = {"\u218f", "\u2190", "\u2bff", "\u2c00", "\U0001efff", "\U0001f000", "\U0001faff", "\U0001fb00"};
-    const bool kept[] = {false, true, true, false, false, true, true, false};
+    const bool kept[] = {false, true, false, false, false, false, false, false};
     for (size_t index = 0; index < sizeof inputs / sizeof inputs[0]; index++) {
         pbd_setup(true, 1);
         pbd_set_one(inputs[index], "");

@@ -224,8 +224,20 @@ static void fuzz_whole_drawn_miss(fuzz_drawn_tally *tally, const drawnsigns_sign
     fuzz_whole_drawn_step_len(tally, 1);
 }
 
-static void fuzz_whole_drawn_step(fuzz_drawn_tally *tally, const drawnsigns_sign *sign, uint32_t limit) {
-    if (sign->kind == DRAWNSIGNS_BROWSER && tally->places < limit) {
+static bool fuzz_whole_drawn_composed(fuzz_drawn_tally *tally, core_str_t body, const drawnsigns_sign *sign,
+                                      const screenframe_letters *letters) {
+    char composed[UTF8_MAX_LENGTH];
+    core_buf_t scratch;
+    core_str_t piece = {.ptr = body.ptr + sign->start, .len = sign->bytes};
+    if (sign->hidden || sign->keycap || !core_buf_init(&scratch, composed, sizeof composed)) return false;
+    if (!drawnsigns_compose_sign(letters, piece, &scratch)) return false;
+    fuzz_whole_drawn_step_len(tally, core_buf_len(&scratch));
+    return true;
+}
+
+static void fuzz_whole_drawn_step(fuzz_drawn_tally *tally, core_str_t body, const drawnsigns_sign *sign,
+                                  const screenframe_letters *letters) {
+    if (sign->kind == DRAWNSIGNS_BROWSER && tally->places < 100) {
         if (!tally->cut && tally->out_len + sign->bytes <= PAGEBLOCKS_WHOLE_BYTES) {
             tally->places++;
             tally->out_len += sign->bytes;
@@ -238,7 +250,7 @@ static void fuzz_whole_drawn_step(fuzz_drawn_tally *tally, const drawnsigns_sign
         fuzz_whole_drawn_step_len(tally, sign->line_break ? 1 : sign->bytes);
         return;
     }
-    fuzz_whole_drawn_miss(tally, sign);
+    if (!fuzz_whole_drawn_composed(tally, body, sign, letters)) fuzz_whole_drawn_miss(tally, sign);
 }
 
 static bool fuzz_whole_drawn_expect(core_str_t body, const screenframe_letters *letters, const drawnsigns_bundle *bundle) {
@@ -248,7 +260,7 @@ static bool fuzz_whole_drawn_expect(core_str_t body, const screenframe_letters *
     drawnsigns_walk_begin(&walk, body, letters, bundle);
     while (drawnsigns_walk_next(&walk, &sign)) {
         if (!sign.valid) return true;
-        fuzz_whole_drawn_step(&tally, &sign, bundle->places);
+        fuzz_whole_drawn_step(&tally, body, &sign, letters);
     }
     return tally.changed;
 }

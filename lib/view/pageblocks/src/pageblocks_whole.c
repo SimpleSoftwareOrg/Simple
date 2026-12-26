@@ -99,18 +99,38 @@ static core_str_t pageblocks_whole_sentences(char *dest, size_t capacity, core_s
     return core_buf_str(&out);
 }
 
+static core_str_t pageblocks_whole_compose(const screenframe_letters *letters, char *dest, size_t cap, core_str_t clean) {
+    drawnsigns_walk walk;
+    drawnsigns_sign sign;
+    char one[UTF8_MAX_LENGTH];
+    core_buf_t out;
+    core_buf_t scratch;
+    if (!core_buf_init(&out, dest, cap)) return clean;
+    drawnsigns_walk_begin(&walk, clean, letters, NULL);
+    while (drawnsigns_walk_next(&walk, &sign)) {
+        core_str_t piece = {.ptr = clean.ptr + sign.start, .len = sign.bytes};
+        bool try_pair = sign.kind == DRAWNSIGNS_NOT_SHOWN && !sign.hidden && !sign.keycap && !sign.line_break;
+        if (try_pair && core_buf_init(&scratch, one, sizeof one) && drawnsigns_compose_sign(letters, piece, &scratch)) {
+            piece = core_buf_str(&scratch);
+        }
+        core_buf_put_str(&out, piece);
+    }
+    return core_buf_overflow(&out) ? clean : core_buf_str(&out);
+}
+
 static core_str_t pageblocks_whole_plain(pageblocks *look, core_str_t clean, pageblocks_whole_flags *flags) {
     const screenframe_letters *letters = look->own.asks.rules->letters;
     core_buf_t out;
     if (letters == NULL) return pageblocks_whole_sentences(look->whole_plain, sizeof look->whole_plain, clean, flags);
-    if (!core_buf_init(&out, look->whole_plain, sizeof look->whole_plain)) return (core_str_t){0};
+    clean = pageblocks_whole_compose(letters, look->whole_plain, sizeof look->whole_plain, clean);
+    if (!core_buf_init(&out, look->whole_clean, sizeof look->whole_clean)) return (core_str_t){0};
     bool lost = screenframe_plain(letters, clean, &out);
     bool over = core_buf_overflow(&out);
     bool dropped = !over && core_buf_len(&out) < clean.len;
     flags->changed = flags->changed || lost || over || dropped;
     flags->cut = flags->cut || over;
     look->signs_lost = look->signs_lost || lost;
-    return pageblocks_whole_sentences(look->whole_clean, sizeof look->whole_clean, core_buf_str(&out), flags);
+    return pageblocks_whole_sentences(look->whole_plain, sizeof look->whole_plain, core_buf_str(&out), flags);
 }
 
 _Static_assert(DRAWNSIGNS_SENTENCE_MAX + WHOLE_CUT_BYTES < PAGEBLOCKS_WHOLE_BYTES, "drawn sentence leaves room for text");
@@ -168,6 +188,16 @@ static void pageblocks_whole_drawn_miss(const drawnsigns_sign *sign, pageblocks_
     }
 }
 
+static bool pageblocks_whole_try_compose(const pageblocks *look, core_str_t piece, const drawnsigns_sign *sign,
+                                         pageblocks_whole_drawn_state *state) {
+    char composed[UTF8_MAX_LENGTH];
+    core_buf_t scratch;
+    if (sign->hidden || sign->keycap || !core_buf_init(&scratch, composed, sizeof composed)) return false;
+    if (!drawnsigns_compose_sign(look->own.asks.rules->letters, piece, &scratch)) return false;
+    pageblocks_whole_put(state->out, core_buf_str(&scratch), &state->flags);
+    return true;
+}
+
 static void pageblocks_whole_drawn_one(pageblocks *look, core_str_t text, const drawnsigns_sign *sign,
                                        pageblocks_whole_drawn_state *state) {
     core_str_t piece = {.ptr = text.ptr + sign->start, .len = sign->bytes};
@@ -177,7 +207,7 @@ static void pageblocks_whole_drawn_one(pageblocks *look, core_str_t text, const 
         pageblocks_whole_put(state->out, piece, &state->flags);
     } else if (sign->kind == DRAWNSIGNS_BROWSER) {
         pageblocks_whole_drawn_browser(look, piece, sign, state);
-    } else {
+    } else if (!pageblocks_whole_try_compose(look, piece, sign, state)) {
         pageblocks_whole_drawn_miss(sign, state);
     }
 }

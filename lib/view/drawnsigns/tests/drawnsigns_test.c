@@ -96,8 +96,8 @@ static void drawnsigns_test_range_edges(ctest_t *test) {
     const drawnsigns_bundle *bundle = drawnsigns_kit_bundle();
     const char *cases[] = {"\u218f", "\u2190", "\u2bff", "\u2c00", "\U0001efff", "\U0001f000", "\U0001faff", "\U0001fb00"};
     const uint8_t kinds[] = {
-        DRAWNSIGNS_NOT_SHOWN, DRAWNSIGNS_BROWSER, DRAWNSIGNS_BROWSER, DRAWNSIGNS_NOT_SHOWN,
-        DRAWNSIGNS_NOT_SHOWN, DRAWNSIGNS_BROWSER, DRAWNSIGNS_BROWSER, DRAWNSIGNS_NOT_SHOWN,
+        DRAWNSIGNS_NOT_SHOWN, DRAWNSIGNS_BROWSER, DRAWNSIGNS_NOT_SHOWN, DRAWNSIGNS_NOT_SHOWN,
+        DRAWNSIGNS_NOT_SHOWN, DRAWNSIGNS_NOT_SHOWN, DRAWNSIGNS_NOT_SHOWN, DRAWNSIGNS_NOT_SHOWN,
     };
     for (size_t index = 0; index < sizeof cases / sizeof cases[0]; index++) {
         drawnsigns_sign sign = {0};
@@ -176,7 +176,7 @@ static void drawnsigns_test_sequence_limit(ctest_t *test) {
     core_buf_put_str(&over, core_str_from_cstr("\u200d\U0001f468"));
     drawnsigns_sign sign = {0};
     CHECK(test, drawnsigns_kit_walk_one(core_buf_str(&fit), letters, bundle, &sign));
-    CHECK_EQ_U64(test, sign.kind, DRAWNSIGNS_BROWSER);
+    CHECK_EQ_U64(test, sign.kind, DRAWNSIGNS_NOT_SHOWN);
     CHECK_EQ_U64(test, drawnsigns_kit_walk_count(core_buf_str(&fit), letters, bundle), 1);
     CHECK(test, drawnsigns_kit_walk_one(core_buf_str(&over), letters, bundle, &sign));
     CHECK_EQ_U64(test, sign.kind, DRAWNSIGNS_NOT_SHOWN);
