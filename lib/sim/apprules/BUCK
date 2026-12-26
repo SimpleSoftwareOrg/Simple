@@ -1,0 +1,29 @@
+load("@gate//rules:c.bzl", "c_fuzz", "c_library", "c_test")
+
+c_library(
+    name = "apprules",
+    srcs = [
+        "src/apprules.c",
+        "src/apprules_table.c",
+    ],
+    headers = [
+        "apprules.h",
+        "src/apprules_internal.h",
+    ],
+    deps = ["//lib/base/core:core"],
+    exported_deps = ["//lib/rt/rawfile:rawfile"],
+    visibility = ["PUBLIC"],
+)
+
+c_library(
+    name = "apprules_kit",
+    srcs = ["tests/apprules_shop.c"],
+    headers = ["tests/apprules_shop.h"],
+    exported_deps = [":apprules"],
+)
+
+c_test(name = "apprules_shop_test", srcs = ["tests/apprules_shop_test.c"], deps = [":apprules_kit"])
+
+c_test(name = "apprules_table_test", srcs = ["tests/apprules_table_test.c"], deps = [":apprules_kit"])
+
+c_fuzz(name = "apprules_fuzz", srcs = ["tests/apprules_fuzz.c"], deps = [":apprules_kit"])

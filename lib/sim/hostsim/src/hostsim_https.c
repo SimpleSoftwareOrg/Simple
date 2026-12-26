@@ -19,15 +19,15 @@ static hostsim_rule *rule_for(hostsim *sim, const https_wire *wire) {
     return NULL;
 }
 
-static bool late(hostsim *sim, const hostsim_answer *answer, uint64_t deadline_ms) {
+static bool late(hostsim *sim, const hostsim_answer *answer, const root_asked *asked) {
     uint64_t now = hostsim_now_of(sim);
-    uint64_t room = deadline_ms > now ? deadline_ms - now : 0;
-    if (answer->delay_ms <= room) {
-        simclock_advance(&sim->clock, answer->delay_ms);
-        return false;
-    }
-    simclock_advance(&sim->clock, room);
-    return true;
+    uint64_t deadline_ms = asked->exchange->deadline_ms;
+    uint64_t left = deadline_ms > now ? deadline_ms - now : 0;
+    uint32_t room = left > UINT32_MAX ? UINT32_MAX : left & UINT32_MAX;
+    uint32_t waited = answer->delay_ms <= room ? answer->delay_ms : room;
+    simclock_advance(&sim->clock, waited);
+    if (asked->spent != NULL) asked->spent->millis[ROOT_SPENT_ANSWER] = waited;
+    return answer->delay_ms > room;
 }
 
 static https_outcome answer_with(const hostsim_answer *answer, const https_exchange *call, https_reply *reply) {
@@ -130,7 +130,7 @@ static https_outcome exchange(void *context, const root_asked *asked) {
     log_exchange(sim, rule);
     if (rule == NULL) return no_rule(sim, call, reply);
     rule->used++;
-    if (late(sim, &rule->answer, call->deadline_ms)) {
+    if (late(sim, &rule->answer, asked)) {
         reply->exchanged = 1;
         return HTTPS_TIMEOUT;
     }

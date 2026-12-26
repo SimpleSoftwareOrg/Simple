@@ -80,6 +80,7 @@ static uint32_t presses_by_id(ctest_t *test) {
 
 static run_ledger_row *add(uint64_t run_id, uint32_t issue, uint8_t phase) {
     run_ledger_row *row = &look_kit_ledger.rows[look_kit_ledger.used];
+    run_ledger_set_beside(&look_kit_ledger);
     *row = (run_ledger_row){.run_id = run_id, .issue = issue, .phase = phase, .asked_us = LOOK_KIT_SECOND};
     look_kit_ledger.used++;
     look_kit_view.run_id = run_id;
@@ -104,7 +105,7 @@ static void t_the_other_run_has_its_own_row_and_stop(ctest_t *test) {
     open_two(RUN_PHASE_RUNNING, RUN_PHASE_RUNNING);
     CHECK(test, draw());
     CHECK_EQ_STR(test, value_of("/other"),
-                 "[{\"id\":\"1000\",\"t\":\"Run 1000, issue #576: Running, 0 s, its log is not shown\","
+                 "[{\"id\":\"1000\",\"t\":\"Run 1000, issue #576: Running, 0 s\","
                  "\"stop\":[{\"id\":\"1000\",\"on\":true}]}]");
     CHECK_EQ_STR(test, value_of("/stop"), "\"Stop run 1001\"");
     CHECK(test, holds_str(children_of("run_page"), "\"run_other\",\"run_card\""));
@@ -151,19 +152,36 @@ static void end(uint32_t place, uint8_t phase) {
     look_kit_ledger.rows[place].ended_us = 2 * LOOK_KIT_SECOND;
 }
 
-static void is_listed_only(ctest_t *test) {
+static void stays_and_is_listed(ctest_t *test, const char *row) {
     CHECK(test, draw());
-    CHECK_EQ_STR(test, value_of("/other"), "[]");
-    CHECK(test, !holds_str(children_of("run_page"), "run_other"));
-    CHECK(test, holds(value_of("/earlier"), "\"id\":\"1000\""));
+    CHECK_EQ_STR(test, value_of("/other"), row);
+    CHECK(test, holds_str(children_of("run_page"), "\"run_other\",\"run_card\""));
+    CHECK(test, holds(value_of("/earlier"), "\"id\":\"1000\"") && !holds(value_of("/earlier"), "stop"));
 }
 
-static void t_an_ended_neighbour_leaves_the_row_for_the_list(ctest_t *test) {
+static void t_an_ended_neighbour_keeps_its_row_until_the_next_start(ctest_t *test) {
+    static const char row[] = "[{\"id\":\"1000\",\"t\":\"Run 1000, issue #576: Failed, 1 s\",\"stop\":[{\"id\":\"1000\",\"on\":false}]}]";
     open_two(RUN_PHASE_RUNNING, RUN_PHASE_RUNNING);
     end(0, RUN_PHASE_FAILED);
-    is_listed_only(test);
+    stays_and_is_listed(test, row);
+    CHECK_EQ_STR(test, value_of("/stop"), "\"Stop run 1001\"");
     end(1, RUN_PHASE_FAILED);
-    is_listed_only(test);
+    stays_and_is_listed(test, row);
+    (void)add(NEWEST, LAST_ISSUE, RUN_PHASE_RUNNING);
+    CHECK(test, draw());
+    CHECK_EQ_STR(test, value_of("/other"), "[]");
+    CHECK_EQ_STR(test, value_of("/stop"), "\"Stop\"");
+    CHECK(test, holds(value_of("/earlier"), "\"id\":\"1000\"") && holds(value_of("/earlier"), "\"id\":\"1001\""));
+}
+
+static void t_the_row_says_how_the_run_ended(ctest_t *test) {
+    open_two(RUN_PHASE_RUNNING, RUN_PHASE_RUNNING);
+    end(0, RUN_PHASE_READY);
+    look_kit_ledger.rows[0].outcome = RUN_AGENT_TIMEOUT;
+    look_kit_ledger.rows[0].cause = RUN_AGENT_CAUSE_WALL;
+    CHECK(test, draw() && holds(value_of("/other"), "issue #576: Not finished: the agent ran out of time, 1 s"));
+    end(0, RUN_PHASE_DISCARDED);
+    CHECK(test, draw() && holds(value_of("/other"), "issue #576: Discarded, 1 s"));
 }
 
 static bool starts(const char *places) {
@@ -181,7 +199,7 @@ static void t_one_place_keeps_the_card_on_top(ctest_t *test) {
     CHECK(test, starts("[\"run_card\",\"run_head\","));
 }
 
-static void t_two_places_show_a_row_only_while_both_work(ctest_t *test) {
+static void t_two_places_keep_the_row_until_the_next_start(ctest_t *test) {
     static const char both[] = "[\"run_other\",\"run_card\",\"run_head\",";
     (void)look_kit_open(RUN_PHASE_FREE);
     look_kit_ledger.limit = RUN_RUNS_MAX;
@@ -190,9 +208,9 @@ static void t_two_places_show_a_row_only_while_both_work(ctest_t *test) {
     (void)add(MIDDLE, OTHER_ISSUE, RUN_PHASE_RUNNING);
     CHECK(test, starts(both));
     end(0, RUN_PHASE_FAILED);
-    CHECK(test, starts("[\"run_card\",\"run_head\","));
+    CHECK(test, starts(both));
     end(1, RUN_PHASE_FAILED);
-    CHECK(test, starts("[\"run_card\",\"run_head\","));
+    CHECK(test, starts(both));
     add(NEWEST, LAST_ISSUE, RUN_PHASE_RUNNING)->asked_us = 3 * LOOK_KIT_SECOND;
     CHECK(test, starts("[\"run_card\",\"run_head\",\"run_form\","));
 }
@@ -246,14 +264,14 @@ static void neighbour_ends(uint8_t phase) {
 
 static void t_a_ready_neighbour_is_listed_with_publish(ctest_t *test) {
     neighbour_ends(RUN_PHASE_READY);
-    is_listed_only(test);
+    stays_and_is_listed(test, "[{\"id\":\"1000\",\"t\":\"Run 1000, issue #576: Ready, 1 s\",\"stop\":[{\"id\":\"1000\",\"on\":false}]}]");
     CHECK(test, core_str_starts_with(core_str_from_cstr(value_of("/earlier")), core_str_from_cstr("[{\"id\":\"1000\",")));
     CHECK(test, holds(value_of("/earlier"), "\"publish\":[{\"id\":\"1000\"}]"));
 }
 
 static void t_a_failed_neighbour_is_listed_with_retry_and_discard(ctest_t *test) {
     neighbour_ends(RUN_PHASE_FAILED);
-    is_listed_only(test);
+    CHECK(test, draw() && holds(value_of("/other"), "issue #576: Failed"));
     CHECK(test, holds(value_of("/earlier"), "\"discard\":[{\"id\":\"1000\"}],\"retry\":[{\"id\":\"1000\"}]"));
 }
 
@@ -277,7 +295,7 @@ static void has_one_place(ctest_t *test, uint8_t phase, uint8_t newest) {
     CHECK_EQ_U64(test, top ? 1u : 0u, run_ledger_works(&look_kit_ledger.rows[0]) ? 1u : 0u);
 }
 
-static void t_every_phase_has_one_place(ctest_t *test) {
+static void t_a_run_that_was_not_at_work_has_one_place(ctest_t *test) {
     for (uint8_t phase = RUN_PHASE_PREPARING; phase <= RUN_PHASE_DISCARDED; phase++) {
         has_one_place(test, phase, RUN_PHASE_RUNNING);
         has_one_place(test, phase, RUN_PHASE_FAILED);
@@ -356,8 +374,8 @@ static void t_stopping_lasts_as_long_as_the_run(ctest_t *test) {
     end(0, RUN_PHASE_READY);
     look_kit_ledger.rows[0].cause = RUN_AGENT_CAUSE_STOPPED;
     look_kit_view.now_us = 3600ll * LOOK_KIT_SECOND;
-    is_listed_only(test);
-    CHECK(test, !holds(value_of("/earlier"), "Stopping"));
+    CHECK(test, draw() && !holds(value_of("/other"), "Stopping") && !holds(value_of("/earlier"), "Stopping"));
+    CHECK(test, holds(value_of("/other"), "agent was stopped"));
     CHECK(test, holds(value_of("/earlier"), "agent was stopped"));
 }
 
@@ -379,7 +397,7 @@ CTEST_SUITE("run_two",
             {"the_working_run_is_found_behind_ended_ones", t_the_working_run_is_found_behind_ended_ones},
             {"the_row_says_the_state_as_the_card_does", t_the_row_says_the_state_as_the_card_does},
             {"one_place_keeps_the_card_on_top", t_one_place_keeps_the_card_on_top},
-            {"two_places_show_a_row_only_while_both_work", t_two_places_show_a_row_only_while_both_work},
+            {"two_places_keep_the_row_until_the_next_start", t_two_places_keep_the_row_until_the_next_start},
             {"a_run_that_had_ended_before_has_no_row", t_a_run_that_had_ended_before_has_no_row},
             {"a_setting_back_at_one_keeps_both_rows", t_a_setting_back_at_one_keeps_both_rows},
             {"a_refused_start_says_which_is_in_the_way", t_a_refused_start_says_which_is_in_the_way},
@@ -387,8 +405,9 @@ CTEST_SUITE("run_two",
             {"a_ready_neighbour_is_listed_with_publish", t_a_ready_neighbour_is_listed_with_publish},
             {"a_failed_neighbour_is_listed_with_retry_and_discard", t_a_failed_neighbour_is_listed_with_retry_and_discard},
             {"a_ready_neighbour_is_counted_with_the_rest", t_a_ready_neighbour_is_counted_with_the_rest},
-            {"an_ended_neighbour_leaves_the_row_for_the_list", t_an_ended_neighbour_leaves_the_row_for_the_list},
-            {"every_phase_has_one_place", t_every_phase_has_one_place},
+            {"an_ended_neighbour_keeps_its_row_until_the_next_start", t_an_ended_neighbour_keeps_its_row_until_the_next_start},
+            {"the_row_says_how_the_run_ended", t_the_row_says_how_the_run_ended},
+            {"a_run_that_was_not_at_work_has_one_place", t_a_run_that_was_not_at_work_has_one_place},
             {"a_run_being_published_or_discarded_stays_in_a_full_list", t_a_run_being_published_or_discarded_stays_in_a_full_list},
             {"a_held_neighbour_says_why", t_a_held_neighbour_says_why},
             {"a_held_card_names_a_full_factory_only_when_it_is", t_a_held_card_names_a_full_factory_only_when_it_is},

@@ -142,7 +142,8 @@ void posix_listen_kit_reset(void) {
     static const int64_t zero[] = {0};
     static const int64_t one[] = {1};
     static const int64_t port[] = {K_PORT};
-    static const int64_t acc[] = {20, 21, 22, 23, 24, 25, 26, 27};
+    static const int64_t acc[] = {20, 21, 22, 23, 24, 25, 26, 27, 28, 29, 30, 31,
+                                  32, 33, 34, 35, 36, 37, 38, 39, 40, 41, 42, 43};
     static const int64_t big[] = {INT64_MAX};
     posix_listen_kit_set(&K.sock, lfd, 1);
     posix_listen_kit_set(&K.reuse, zero, 1);

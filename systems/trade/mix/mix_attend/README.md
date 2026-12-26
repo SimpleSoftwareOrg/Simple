@@ -8,7 +8,7 @@ itself. It leaves every other tool alone, and the other modules leave these thre
 | Tool | Arguments | Answer |
 |---|---|---|
 | `list_sales_attendance` | `date` (required), `hour` 0..23 | the visitors (paid and comps); which entry products count; per entry product and unit price, the paid quantity and revenue; other free lines; income, bar income and receipts, and each per visitor |
-| `list_sales_nights` | `from` and `to` (required, at most 62 nights) | one line per night with counted receipts: visitors (paid, comps), income, bar income, receipts, income and bar income per visitor; then the total over the range |
+| `list_sales_nights` | `from_date` and `to_date` (required, at most 62 nights; the old `from`, `to` are still read) | one line per night with counted receipts: visitors (paid, comps), income, bar income, receipts, income and bar income per visitor; then the total over the range |
 | `set_sales_entries` | `products`: a list of 0..8 distinct point-of-sale product numbers (required) | emits `mix.entries_set` and names each product, or says it is not in the menu; the list replaces the one set before; an empty list leaves the category alone |
 
 ## Rules

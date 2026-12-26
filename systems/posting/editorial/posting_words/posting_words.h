@@ -1,10 +1,12 @@
 #ifndef SYSTEMS_POSTING_EDITORIAL_POSTING_WORDS_POSTING_WORDS_H
 #define SYSTEMS_POSTING_EDITORIAL_POSTING_WORDS_POSTING_WORDS_H
 
+#include <stdbool.h>
 #include <stdint.h>
 
 #include "systems/posting/editorial/catalog/editorial_catalog.h"
 
+bool posting_view_reason_known(uint8_t reason);
 const char *posting_view_reason_text(uint8_t reason);
 const char *posting_view_post_state_name(uint8_t state);
 const char *posting_view_pub_state_name(uint8_t state);

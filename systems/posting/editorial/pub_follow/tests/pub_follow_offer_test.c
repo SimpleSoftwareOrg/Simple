@@ -191,6 +191,25 @@ static void t_follow_offer_of_a_lost_right_goes_to_a_person(ctest_t *test) {
     }
 }
 
+static void t_follow_offer_on_a_channel_worked_by_hand_goes_to_a_person(ctest_t *test) {
+    channels_ended ended = {.operation = CHANNELS_OP_EDIT, .channel = 1u, .result = CHANNELS_RESULT_QUEUE_BUSY};
+    static const uint8_t reasons[] = {EDITORIAL_FOLLOW_ALERT_CANNOT_DELETE, EDITORIAL_FOLLOW_ALERT_CHANGE_REFUSED};
+    editorial_pub_follow_op offered;
+    editorial_pub_follow_alert alert = {0};
+    for (uint32_t row = 0; row < 4u; row++) {
+        CHECK(test, pub_follow_bench_open() && follow_offer_wait(1u, 1u));
+        if (row % 2u != 0u) pub_follow_bench_follow()->actions[0].operation = CHANNELS_OP_EDIT;
+        pub_follow_bench_set_channel(1u, EDITORIAL_CHAN_CAN_EDIT | EDITORIAL_CHAN_CAN_DELETE);
+        pub_follow_bench_pubs()->records[0].mode = EDITORIAL_MODE_API;
+        pub_follow_bench_content()->channels[0].mode = row < 2u ? EDITORIAL_MODE_MANUAL : EDITORIAL_MODE_DESK;
+        pub_follow_bench_content()->channels[0].desc.mode = pub_follow_bench_content()->channels[0].mode;
+        CHECK_EQ_I64(test, pub_follow_bench_step(CHANNELS_ENDED, &ended, sizeof ended), EVTEST_OK);
+        CHECK_EQ_U64(test, follow_offer_count(EDITORIAL_PUB_FOLLOW_OP, &offered, sizeof offered), 0u);
+        CHECK_EQ_U64(test, follow_offer_count(EDITORIAL_PUB_FOLLOW_ALERT, &alert, sizeof alert), 1u);
+        CHECK_EQ_U64(test, alert.reason, reasons[row % 2u]);
+    }
+}
+
 static void t_follow_offer_of_a_change_nobody_wants_any_more_ends(ctest_t *test) {
     static const uint32_t revisions[] = {2u, 2u, 3u, 2u, 2u};
     static const uint8_t states[] = {EDITORIAL_POST_APPROVED_STATE, EDITORIAL_POST_WITHDRAWN_STATE, EDITORIAL_POST_DRAFT,
@@ -237,6 +256,7 @@ static void t_follow_offer_of_a_change_after_the_end_of_the_event_ends(ctest_t *
 }
 
 CTEST_SUITE("pub_follow_offer",
+            {"on_a_channel_worked_by_hand_goes_to_a_person", t_follow_offer_on_a_channel_worked_by_hand_goes_to_a_person},
             {"of_a_change_after_the_end_of_the_event_ends", t_follow_offer_of_a_change_after_the_end_of_the_event_ends},
             {"room_brings_the_first_16_waiting", t_follow_offer_room_brings_the_first_16_waiting},
             {"of_a_typed_number_goes_to_a_person", t_follow_offer_of_a_typed_number_goes_to_a_person},

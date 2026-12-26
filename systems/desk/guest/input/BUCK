@@ -101,6 +101,12 @@ c_test(
     deps = [":bench", "//lib/rt/evtest:evtest"],
 )
 
+c_test(
+    name = "input_ends_test",
+    srcs = ["tests/input_ends_test.c"],
+    deps = [":bench", "//lib/rt/evtest:evtest"],
+)
+
 c_fuzz(
     name = "input_fuzz",
     srcs = ["tests/input_fuzz.c"],

@@ -5,6 +5,7 @@
 #include <stddef.h>
 #include <stdint.h>
 
+#include "systems/posting/editorial/alert_book/alert_book.h"
 #include "lib/base/core/arena.h"
 #include "lib/base/core/buf.h"
 #include "lib/base/core/str.h"
@@ -18,6 +19,7 @@
 #include "systems/posting/editorial/posting_compose/posting_compose.h"
 #include "systems/posting/editorial/posts/posts.h"
 #include "systems/posting/editorial/publications/publications.h"
+#include "systems/posting/editorial/text_signs/text_signs.h"
 #include "systems/posting/shared/posting_content/posting_content.h"
 
 enum {
@@ -25,7 +27,8 @@ enum {
     POSTING_COMPOSE_WORDS_BYTES = 256,
     POSTING_COMPOSE_HEX_BYTES = 32,
     POSTING_COMPOSE_NAME_BYTES = 6,
-    POSTING_COMPOSE_LISTED = 16
+    POSTING_COMPOSE_LISTED = 16,
+    POSTING_COMPOSE_WATCHED_DAYS = 7
 };
 
 typedef struct posting_compose_line {
@@ -55,6 +58,8 @@ typedef struct posting_compose_scratch {
     posting_pictures_image picture;
     editorial_post_images_set picture_set;
     posting_compose_shared shared;
+    text_signs_found signs;
+    char text[EDITORIAL_TEXT_MAX];
 } posting_compose_scratch;
 
 typedef struct posting_compose_run {
@@ -67,6 +72,8 @@ typedef struct posting_compose_run {
     const posting_content_state *content;
     const publications_book *publications;
     const drafting_state *drafting;
+    const posting_alerts_state *alerts;
+    int64_t now_utc;
 } posting_compose_run;
 
 typedef struct posting_compose_input {
@@ -87,6 +94,7 @@ typedef struct posting_compose_answer {
     core_str_t words;
     core_str_t picture;
     core_str_t next;
+    core_str_t stored;
     const posting_compose_shared *shared;
     const uint8_t *post_id;
     uint64_t units;
@@ -97,10 +105,14 @@ typedef struct posting_compose_answer {
     bool pictured;
     bool created;
     uint8_t reserved[4];
+    int64_t watch_start_utc;
+    bool watch_full;
+    const rules_zone_set *zone;
 } posting_compose_answer;
 
 const posting_ask_access *posting_compose_read_access(const ev_view *view);
 const posts_state *posting_compose_read_posts(const ev_view *view);
+const posting_alerts_state *posting_compose_read_alerts(const ev_view *view);
 const rules_state *posting_compose_read_rules(const ev_view *view);
 const posting_content_state *posting_compose_read_content(const ev_view *view);
 const publications_book *posting_compose_read_publications(const ev_view *view);

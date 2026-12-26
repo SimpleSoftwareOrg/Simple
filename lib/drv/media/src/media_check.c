@@ -13,14 +13,6 @@ typedef struct media_rule {
     bool json;
 } media_rule;
 
-typedef struct media_check {
-    const media_site *site;
-    const media_head *head;
-    media_work *work;
-    media_request *request;
-    webhead_fields fields;
-} media_check;
-
 static const media_rule RULES[] = {
     [MEDIA_ROUTE_NONE] = {MEDIA_METHOD_OTHER, 0, false},       [MEDIA_ROUTE_PAGE] = {MEDIA_METHOD_GET, 0, false},
     [MEDIA_ROUTE_SCRIPT] = {MEDIA_METHOD_GET, 0, false},       [MEDIA_ROUTE_OPEN] = {MEDIA_METHOD_POST, MEDIA_JSON_BYTES_MAX, true},
@@ -41,23 +33,6 @@ static media_method method_of(media_bytes word) {
         if (webhead_equal(word, core_str_from_cstr(METHOD_WORDS[index].word))) return METHOD_WORDS[index].method;
     }
     return MEDIA_METHOD_OTHER;
-}
-
-static bool asks_for(const media_check *check, media_route route) {
-    media_path path;
-    return media_path_parse(check->fields.target.bytes, check->fields.target.len, &path) == route;
-}
-
-static uint16_t person_status(media_check *check, bool reading) {
-    webhead_site site = {.origin = check->site->origin, .token = check->site->token};
-    webhead_signer signer = {.site = &site, .keys = check->head->keys, .now_utc = check->head->now_utc, .scratch = check->work->scratch,
-                             .scratch_cap = sizeof check->work->scratch, .result = &check->work->result};
-    webhead_asked asked = {.reading = reading, .page_itself = asks_for(check, MEDIA_ROUTE_PAGE),
-                           .site_optional = asks_for(check, MEDIA_ROUTE_ITEM)};
-    webhead_person person = {.email = check->request->email, .email_cap = sizeof check->request->email, .email_len = 0};
-    uint16_t status = webhead_person_check(&check->fields, &signer, &asked, &person);
-    check->request->email_len = person.email_len;
-    return status;
 }
 
 static uint16_t body_status(media_check *check, const media_rule *rule) {
@@ -100,7 +75,7 @@ static uint16_t head_status(media_check *check) {
     reading = method_of(check->fields.method) == MEDIA_METHOD_GET;
     status = webhead_single_check(&check->fields, reading);
     if (status != 0) return status;
-    status = person_status(check, reading);
+    status = media_person_status(check, reading);
     if (status != 0) return status;
     return route_status(check);
 }

@@ -1,0 +1,51 @@
+lock 1 keyring library
+0 keyring.key_changed f7cf0b3012e2416f4b50b3773918a4427994f56743472e58eb25ae3d00b1dfee
+range field act 0 9223372036854775807
+range field key 1 65535
+range field action 1 6
+range field form 1 2
+range field name_bytes 1 104
+range field name_held 1 2
+1 keyring.key_used 4841ddf1e7904bcfa6a9d0d4719fd3db94185f56e73d980b442e98d607b17af1
+range field last_us 1 9223372036854775807
+range field times 1 4294967295
+range field key 1 65535
+2 keyring.key_stale 299407639390cece7df876068dbaa491368005eb76295c86b8d6748162166053
+range field key 1 65535
+range field opener 1 32
+range field why 1 2
+3 keyring.opener_asked 6d6ba788d20eeade24346acd55739b15d77b6aeb5a320a7e67e2f110474b5032
+range field replaces 0 32
+range field public_bytes 1 2560
+range field name_bytes 1 104
+range field kind 1 2
+range field asker_class 1 3
+range field name_held 1 2
+range field seal_key 0 0
+4 keyring.opener_added 0ee7de954a8c638a94365ca0c69fffa6f9f5fd878ae9409049828702a3ddad55
+range field act 1 9223372036854775807
+range field person 1 4294967295
+range field opener 1 32
+range field kind 1 2
+range field name_held 1 2
+range field public_bytes 1 2560
+range field name_bytes 1 104
+range field seal_key 0 0
+5 keyring.opener_removed 2439c98ed409675b98178689f21e447c20135b39047d083d58a3497dd933eee6
+range field act 1 9223372036854775807
+range field opener 1 32
+range field why 1 3
+6 keyring.book_lock_wanted 5824fba32bb3e2d02f7535c0da447b04ab957068fd27ad4789a05f545b44dc75
+range field number 1 9223372036854775807
+range field openers 1 4294967295
+range field why 1 3
+7 keyring.book_locked 19c9db0441dc42272ed29f647a4dfe9818281df42423d982bbc42de8646b99a1
+range field number 1 9223372036854775807
+range field bytes 1 4294967295
+range field openers 1 4294967295
+8 keyring.book_not_locked b2c633b65b959677892d4053c52b74de7591c1072d8a2e4f5f551e3041cfcc3b
+range field number 1 9223372036854775807
+range field reason 1 6
+9 keyring.book_copied 3e3c9172ecfba92a66429c900874bbbf407e20a94df9757bb3dc315fe11402de
+range field number 1 9223372036854775807
+head 10 4b62a970c241eb3349049d10a150483c0b2ea653bea514cdca1b83ce7d2bafe8

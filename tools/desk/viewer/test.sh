@@ -5,6 +5,7 @@ here=$(cd "$(dirname "$0")" && pwd)
 . "$here/../lib.sh"
 work=$DESK_HOME/viewertest.tmp
 run=$work/run
+failure=$DESK_HOME/viewertest-failure
 desk_running && desk_fail "a guest is running; the test needs the desk for itself"
 exec 8> "$DESK_HOME/selftest.lock"
 flock -n 8 || desk_fail "another self-test is running"
@@ -14,6 +15,7 @@ finish() {
   trap - EXIT INT TERM
   [ $code = 0 ] || tail -n 5 "$run/viewer.log" "$run/viewer-errors.log" 2> /dev/null || true
   for folder in "$run" "$work/made-up"; do [ ! -s "$folder/viewer.lock" ] || flock -n "$folder/viewer.lock" true || kill "$(cat "$folder/viewer.lock")" 2> /dev/null || true; done
+  [ $code = 0 ] || [ ! -d "$run" ] || desk_keep_evidence "$here/.." "$run" "$failure" "$work/site.log"
   "$here/../stop.sh" --run "$run" > /dev/null 2>&1 || true
   [ -z "$site" ] || kill "$site" 2> /dev/null || true
   "$here/../filter/filter.sh" stop viewertest > /dev/null 2>&1 || true
@@ -23,7 +25,7 @@ finish() {
 }
 trap finish EXIT
 trap 'exit 130' INT TERM
-rm -rf "$work"
+rm -rf "$work" "$failure"
 umask 077
 mkdir -p "$work"
 printf 'form.test.example\n' > "$work/hosts"

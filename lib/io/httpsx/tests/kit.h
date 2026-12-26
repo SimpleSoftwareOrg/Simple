@@ -60,6 +60,7 @@ const char *kit_body(void);
 
 uint64_t kit_now(void);
 uint64_t kit_deadline(void);
+void kit_lookup_takes(uint64_t millis);
 uint32_t kit_lookups(void);
 uint32_t kit_attempts(void);
 uint8_t kit_attempt(uint32_t i);

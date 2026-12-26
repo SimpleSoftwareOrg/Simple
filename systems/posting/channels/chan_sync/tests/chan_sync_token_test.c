@@ -137,6 +137,7 @@ static void t_chan_sync_token_is_asked_before_a_check(ctest_t *test) {
     chan_sync_token_queue(test, 10u);
     chan_sync_token_give(test);
     (void)chan_sync_token_tick(test, 0, CHANNELS_OP_SEND);
+    CHECK(test, bench_leaves(TOKEN_CHANNEL));
     CHECK(test, chan_sync_bench_start(2));
     CHECK(test, bench_tick(0));
     CHECK(test, bench_tick(58));
@@ -246,6 +247,7 @@ static void t_chan_sync_token_restart_while_asking_asks_again_without_an_alert(c
     chan_sync_token_open(test, EDITORIAL_CLASS_LISTING);
     chan_sync_token_queue(test, 10u);
     (void)chan_sync_token_tick(test, 0, CHANNELS_OP_TOKEN_REFRESH);
+    CHECK(test, bench_leaves(TOKEN_CHANNEL));
     CHECK(test, chan_sync_bench_start(2));
     CHECK_EQ_U64(test, bench_count_kind(CHANNELS_ALERT), 0u);
     CHECK_EQ_U64(test, chan_sync_token_channel()->halted, 0u);
@@ -253,6 +255,34 @@ static void t_chan_sync_token_restart_while_asking_asks_again_without_an_alert(c
     (void)chan_sync_token_tick(test, 56, TOKEN_NO_CALL);
     chan_sync_token_give_after(test, 1);
     chan_sync_token_send(test, 10u);
+}
+
+static void t_chan_sync_token_restart_before_the_question_left_does_not_ask_twice(ctest_t *test) {
+    outcall_want refresh;
+    chan_sync_token_open(test, EDITORIAL_CLASS_LISTING);
+    chan_sync_token_queue(test, 10u);
+    refresh = chan_sync_token_tick(test, 0, CHANNELS_OP_TOKEN_REFRESH);
+    CHECK(test, chan_sync_bench_start(2));
+    (void)chan_sync_token_tick(test, 600, TOKEN_NO_CALL);
+    chan_sync_token_answer(test, &refresh, OUTCALL_OUTCOME_OK, 200);
+    chan_sync_token_send(test, 10u);
+}
+
+static void t_chan_sync_token_lost_by_a_restart_is_asked_again_for_a_waiting_send(ctest_t *test) {
+    outcall_want want;
+    chan_sync_token_open(test, EDITORIAL_CLASS_LISTING);
+    chan_sync_token_queue(test, 10u);
+    chan_sync_token_give(test);
+    want = chan_sync_token_tick(test, 0, CHANNELS_OP_SEND);
+    CHECK(test, chan_sync_bench_start(2));
+    chan_sync_token_answer(test, &want, OUTCALL_OUTCOME_NOT_CONFIGURED, 0);
+    CHECK_EQ_U64(test, chan_sync_token_ended(test).result, CHANNELS_RESULT_QUEUE_BUSY);
+    CHECK_EQ_U64(test, bench_count_kind(CHANNELS_ALERT), 0u);
+    CHECK(test, bench_tick(60));
+    chan_sync_token_give(test);
+    want = chan_sync_token_tick(test, 0, CHANNELS_OP_SEND);
+    chan_sync_token_answer(test, &want, OUTCALL_OUTCOME_NOT_CONFIGURED, 0);
+    chan_sync_token_expect_stop(test, CHANNELS_ALERT_NOT_CONFIGURED);
 }
 
 static void t_chan_sync_token_gone_from_the_driver_is_asked_once_more(ctest_t *test) {
@@ -381,6 +411,8 @@ static void t_chan_sync_token_replay_gives_the_same_book(ctest_t *test) {
 }
 
 CTEST_SUITE("chan_sync_token",
+            {"lost_by_a_restart_is_asked_again_for_a_waiting_send", t_chan_sync_token_lost_by_a_restart_is_asked_again_for_a_waiting_send},
+            {"restart_before_the_question_left_does_not_ask_twice", t_chan_sync_token_restart_before_the_question_left_does_not_ask_twice},
             {"is_asked_before_the_first_send", t_chan_sync_token_is_asked_before_the_first_send},
             {"serves_the_next_posts_until_five_minutes_before_its_end",
              t_chan_sync_token_serves_the_next_posts_until_five_minutes_before_its_end},

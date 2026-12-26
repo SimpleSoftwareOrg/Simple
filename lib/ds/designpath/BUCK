@@ -1,0 +1,29 @@
+load("@gate//rules:c.bzl", "c_fuzz", "c_library", "c_test")
+
+c_library(
+    name = "designpath",
+    srcs = glob(["src/*.c"]),
+    headers = ["designpath.h"] + glob(["src/*.h"]),
+    exported_deps = ["//lib/ds/designfit:designfit"],
+    visibility = ["PUBLIC"],
+)
+
+c_library(
+    name = "designpath_kit",
+    srcs = ["tests/designpath_kit.c"],
+    headers = ["tests/designpath_kit.h"],
+    exported_deps = [
+        ":designpath",
+        "//lib/sim/simrng:simrng",
+    ],
+)
+
+c_test(name = "designpath_test", srcs = ["tests/designpath_test.c"], deps = [":designpath_kit"])
+
+c_test(name = "designpath_hand_test", srcs = ["tests/designpath_hand_test.c"], deps = [":designpath_kit"])
+
+c_test(name = "designpath_whole_test", srcs = ["tests/designpath_whole_test.c"], deps = [":designpath_kit"])
+
+c_test(name = "designpath_gaps_test", srcs = ["tests/designpath_gaps_test.c"], deps = [":designpath_kit"])
+
+c_fuzz(name = "designpath_fuzz", srcs = ["tests/designpath_fuzz.c"], deps = [":designpath_kit"])

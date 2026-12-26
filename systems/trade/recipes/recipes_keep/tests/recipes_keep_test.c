@@ -9,7 +9,7 @@ static const uint32_t gin_group[] = {7};
 static const uint32_t two_groups[] = {3, 7};
 
 static void t_the_book_is_pinned_by_value(ctest_t *test) {
-    CHECK_EQ_U64(test, sizeof(recipes_book), 109352);
+    CHECK_EQ_U64(test, sizeof(recipes_book), 133928);
     CHECK_EQ_U64(test, RECIPES_KEEP_RECIPES, 512);
     CHECK_EQ_U64(test, RECIPES_KEEP_SIZES, 256);
     CHECK_EQ_U64(test, RECIPES_KEEP_ITEMS, 512);
@@ -189,6 +189,20 @@ static void t_a_piece_article_links_its_product(ctest_t *test) {
     CHECK_EQ_U64(test, book->links[0].stock + book->links[1].stock, 0);
 }
 
+static void t_a_link_keeps_the_newest_name_of_its_article(ctest_t *test) {
+    recipes_book *book = keep_reset();
+    keep_named_article("B-07", 601, "House beer, case of 24");
+    keep_named_article("B-08", 602, "House cider");
+    CHECK_EQ_STR(test, recipes_book_link(book, 601)->name, "House beer, case of 24");
+    CHECK_EQ_STR(test, recipes_book_link(book, 602)->name, "House cider");
+    keep_named_article("B-07", 601, "Beer");
+    CHECK_EQ_STR(test, recipes_book_link(book, 601)->name, "Beer");
+    keep_named_article("B-07", 0, "Beer");
+    CHECK(test, recipes_book_link(book, 601) == NULL);
+    CHECK_EQ_STR(test, book->links[0].name, "House cider");
+    CHECK_EQ_STR(test, book->links[1].name, "");
+}
+
 static void t_a_product_measured_in_ml_has_no_link(ctest_t *test) {
     recipes_book *book = keep_reset();
     keep_article("B-07", SUPPLY_UNIT_PIECE, 24000, 601);
@@ -282,6 +296,7 @@ CTEST_SUITE("recipes_keep",
             {"counts_beyond_the_tables_are_read_as_full", t_counts_beyond_the_tables_are_read_as_full},
             {"a_piece_article_links_its_product", t_a_piece_article_links_its_product},
             {"a_product_measured_in_ml_has_no_link", t_a_product_measured_in_ml_has_no_link},
+            {"a_link_keeps_the_newest_name_of_its_article", t_a_link_keeps_the_newest_name_of_its_article},
             {"full_links_count_what_they_could_not_keep", t_full_links_count_what_they_could_not_keep},
             {"the_tables_of_a_night_hold_only_what_it_sold", t_the_tables_of_a_night_hold_only_what_it_sold},
             {"an_item_of_its_own_takes_its_size_from_its_article", t_an_item_of_its_own_takes_its_size_from_its_article},

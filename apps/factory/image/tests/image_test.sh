@@ -47,6 +47,8 @@ inside "$tag" bash -euc '
   git rev-parse HEAD' > "$work/base"
 base="$(cat "$work/base")"
 
+check "OpenCode is the version the Dockerfile names" "opencode v$(inside "$tag" printenv FACTORY_OPENCODE_VERSION)" \
+  "$(inside "$tag" opencode --version)"
 check "CHROME names the wrapper" /opt/google/chrome/factory-chrome "$(inside "$tag" printenv CHROME)"
 check "Chrome starts through CHROME" 1 "$(inside "$tag" bash -c '"$CHROME" --headless=new --dump-dom "data:text/html,<p>drawn</p>" 2> /dev/null' | grep -c '<p>drawn</p>')"
 

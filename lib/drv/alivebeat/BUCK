@@ -1,0 +1,18 @@
+load("@gate//rules:c.bzl", "c_fuzz", "c_library", "c_test")
+
+c_library(
+    name = "alivebeat",
+    srcs = [
+        "src/alivebeat.c",
+        "src/alivebeat_datagram.c",
+    ],
+    headers = ["alivebeat.h"],
+    exported_deps = ["//lib/base/core:core"],
+    visibility = ["PUBLIC"],
+)
+
+c_test(name = "alivebeat_test", srcs = ["tests/alivebeat_test.c"], deps = [":alivebeat"])
+
+c_test(name = "alivebeat_real_test", srcs = ["tests/alivebeat_real_test.c"], deps = [":alivebeat"])
+
+c_fuzz(name = "alivebeat_fuzz", srcs = ["tests/alivebeat_fuzz.c"], deps = [":alivebeat"])

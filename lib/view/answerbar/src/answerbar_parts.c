@@ -1,0 +1,53 @@
+#include "lib/view/answerbar/src/answerbar_internal.h"
+
+static const answerbar_part answerbar_parts[] = {
+    {"answerbar", "Column", "children",
+     "[\"answerbar_notice\",\"answerbar_answer_1\",\"answerbar_answer_2\",\"answerbar_answer_3\",\"answerbar_answer_4\","
+     "\"answerbar_answer_5\",\"answerbar_main\",\"answerbar_silence\"]"},
+    {"answerbar_notice", "Column", "children", "{\"path\":\"/answerbar/notice\",\"componentId\":\"answerbar_notice_words\"}"},
+    {"answerbar_notice", "Column", "@accessibility", "{\"live\":\"polite\"}"},
+    {"answerbar_notice_words", "Text", "text", "{\"@path\":\"words\"}"},
+    {"answerbar_answer_1", "Column", "children", "{\"path\":\"/answerbar/answer_1\",\"componentId\":\"answerbar_choose_1\"}"},
+    {"answerbar_choose_1", "Button", "child", "\"answerbar_lines\""},
+    {"answerbar_choose_1", "Button", "action", "{\"event\":{\"name\":\"answerbar.choose\",\"context\":{\"shown\":{\"@path\":\"shown\"}}}}"},
+    {"answerbar_choose_1", "Button", "@checks", "[{\"condition\":{\"@path\":\"ready\"},\"message\":\"This answer rests now.\"}]"},
+    {"answerbar_choose_1", "Button", "juiShortcut", "\"1\""},
+    {"answerbar_answer_2", "Column", "children", "{\"path\":\"/answerbar/answer_2\",\"componentId\":\"answerbar_choose_2\"}"},
+    {"answerbar_choose_2", "Button", "child", "\"answerbar_lines\""},
+    {"answerbar_choose_2", "Button", "action", "{\"event\":{\"name\":\"answerbar.choose\",\"context\":{\"shown\":{\"@path\":\"shown\"}}}}"},
+    {"answerbar_choose_2", "Button", "@checks", "[{\"condition\":{\"@path\":\"ready\"},\"message\":\"This answer rests now.\"}]"},
+    {"answerbar_choose_2", "Button", "juiShortcut", "\"2\""},
+    {"answerbar_answer_3", "Column", "children", "{\"path\":\"/answerbar/answer_3\",\"componentId\":\"answerbar_choose_3\"}"},
+    {"answerbar_choose_3", "Button", "child", "\"answerbar_lines\""},
+    {"answerbar_choose_3", "Button", "action", "{\"event\":{\"name\":\"answerbar.choose\",\"context\":{\"shown\":{\"@path\":\"shown\"}}}}"},
+    {"answerbar_choose_3", "Button", "@checks", "[{\"condition\":{\"@path\":\"ready\"},\"message\":\"This answer rests now.\"}]"},
+    {"answerbar_choose_3", "Button", "juiShortcut", "\"3\""},
+    {"answerbar_answer_4", "Column", "children", "{\"path\":\"/answerbar/answer_4\",\"componentId\":\"answerbar_choose_4\"}"},
+    {"answerbar_choose_4", "Button", "child", "\"answerbar_lines\""},
+    {"answerbar_choose_4", "Button", "action", "{\"event\":{\"name\":\"answerbar.choose\",\"context\":{\"shown\":{\"@path\":\"shown\"}}}}"},
+    {"answerbar_choose_4", "Button", "@checks", "[{\"condition\":{\"@path\":\"ready\"},\"message\":\"This answer rests now.\"}]"},
+    {"answerbar_choose_4", "Button", "juiShortcut", "\"4\""},
+    {"answerbar_answer_5", "Column", "children", "{\"path\":\"/answerbar/answer_5\",\"componentId\":\"answerbar_choose_5\"}"},
+    {"answerbar_choose_5", "Button", "child", "\"answerbar_lines\""},
+    {"answerbar_choose_5", "Button", "action", "{\"event\":{\"name\":\"answerbar.choose\",\"context\":{\"shown\":{\"@path\":\"shown\"}}}}"},
+    {"answerbar_choose_5", "Button", "@checks", "[{\"condition\":{\"@path\":\"ready\"},\"message\":\"This answer rests now.\"}]"},
+    {"answerbar_choose_5", "Button", "juiShortcut", "\"5\""},
+    {"answerbar_lines", "Column", "children", "[\"answerbar_words\",\"answerbar_follows\"]"},
+    {"answerbar_words", "Text", "text", "{\"@path\":\"words\"}"},
+    {"answerbar_follows", "Text", "text", "{\"@path\":\"follows\"}"},
+    {"answerbar_follows", "Text", "variant", "\"caption\""},
+    {"answerbar_main", "Button", "child", "\"answerbar_main_lines\""},
+    {"answerbar_main", "Button", "action", "{\"event\":{\"name\":\"answerbar.give\",\"context\":{\"shown\":{\"@path\":\"/answerbar/main/shown\"}}}}"},
+    {"answerbar_main", "Button", "variant", "\"primary\""},
+    {"answerbar_main", "Button", "@checks", "[{\"condition\":{\"@path\":\"/answerbar/main/ready\"},\"message\":\"Choose an answer first.\"}]"},
+    {"answerbar_main", "Button", "juiShortcut", "\"Mod+Enter\""},
+    {"answerbar_main_lines", "Column", "children", "[\"answerbar_main_words\",\"answerbar_main_follows\"]"},
+    {"answerbar_main_words", "Text", "text", "{\"@path\":\"/answerbar/main/words\"}"},
+    {"answerbar_main_follows", "Text", "text", "{\"@path\":\"/answerbar/main/follows\"}"},
+    {"answerbar_silence", "Text", "text", "{\"@path\":\"/answerbar/silence\"}"},
+    {"answerbar_silence", "Text", "variant", "\"caption\""},
+};
+
+const answerbar_part *answerbar_part_at(size_t index) {
+    return index < sizeof answerbar_parts / sizeof *answerbar_parts ? &answerbar_parts[index] : NULL;
+}

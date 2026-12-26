@@ -131,7 +131,52 @@ static void t_non_closed_chords_and_bad_modifiers_refused(ctest_t *test) {
     CHECK(test, bench_out_refused(3));
 }
 
+static void t_alt_home_is_four_steps(ctest_t *test) {
+    CHECK(test, bench_open());
+    chords_trace.count = 0u;
+    CHECK_EQ_I64(test, bench_key(GUEST_KEY_HOME, GUEST_MOD_ALT, 0, 0), EVTEST_OK);
+    CHECK(test, bench_drain_sent(&chords_trace));
+    CHECK_EQ_U64(test, chords_trace.count, 5u);
+    input_chords_check_step(test, &chords_trace, 0u, (input_chord_expect){GUEST_KEY_ALT, 1u, 0u});
+    input_chords_check_step(test, &chords_trace, 1u, (input_chord_expect){GUEST_KEY_HOME, 1u, 0u});
+    input_chords_check_step(test, &chords_trace, 2u, (input_chord_expect){GUEST_KEY_HOME, 0u, 0u});
+    input_chords_check_step(test, &chords_trace, 3u, (input_chord_expect){GUEST_KEY_ALT, 0u, 0u});
+}
+
+static void t_alt_home_waits_until_the_mouse_button_is_up(ctest_t *test) {
+    CHECK(test, bench_open());
+    CHECK_EQ_I64(test, bench_set_frame(1280u, 800u), EVTEST_OK);
+    CHECK_EQ_I64(test, bench_click(100u, 100u, 1u, 0u), EVTEST_OK);
+    for (uint32_t step = 0u; step < 3u; step++) {
+        uint64_t request_id = bench_last_req_id();
+        CHECK_EQ_I64(test, bench_key(GUEST_KEY_HOME, GUEST_MOD_ALT, 0, 0), EVTEST_OK);
+        CHECK(test, bench_out_refused(GUEST_REFUSE_BUSY));
+        CHECK_EQ_I64(test, bench_sent(request_id), EVTEST_OK);
+    }
+    CHECK_EQ_U64(test, bench_state()->active_kind, INPUT_ACTIVE_IDLE);
+    CHECK_EQ_I64(test, bench_key(GUEST_KEY_HOME, GUEST_MOD_ALT, 0, 0), EVTEST_OK);
+    CHECK(test, bench_state()->active_kind != INPUT_ACTIVE_IDLE);
+}
+
+static void t_nine_of_all_keys_and_modifiers_go_out(ctest_t *test) {
+    uint32_t sent = 0u;
+    for (uint16_t key = 0u; key <= GUEST_KEY_MAX + 1u; key++) {
+        for (uint8_t modifiers = 0u; modifiers < 32u; modifiers++) {
+            CHECK(test, bench_open());
+            CHECK_EQ_I64(test, bench_key(key, modifiers, 0, 0), EVTEST_OK);
+            if (bench_state()->active_kind == INPUT_ACTIVE_IDLE) continue;
+            sent++;
+            CHECK(test, modifiers == 0u || (key == GUEST_KEY_TAB && modifiers == GUEST_MOD_SHIFT) ||
+                            (key == GUEST_KEY_HOME && modifiers == GUEST_MOD_ALT));
+        }
+    }
+    CHECK_EQ_U64(test, sent, 9u);
+}
+
 CTEST_SUITE("input_chords",
+            {"alt_home_is_four_steps", t_alt_home_is_four_steps},
+            {"alt_home_waits_until_the_mouse_button_is_up", t_alt_home_waits_until_the_mouse_button_is_up},
+            {"nine_of_all_keys_and_modifiers_go_out", t_nine_of_all_keys_and_modifiers_go_out},
             {"devtools_and_address_bar_chords_refused", t_devtools_and_address_bar_chords_refused},
             {"tab_window_close_source_print_save_chords_refused", t_tab_window_close_source_print_save_chords_refused},
             {"switching_and_super_chords_refused", t_switching_and_super_chords_refused},

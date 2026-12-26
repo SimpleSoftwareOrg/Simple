@@ -47,7 +47,7 @@ static const char DIFF_END[] = "}}\n";
 static const char RUN_IDLE[] =
     "{\"version\":\"1.0\",\"updateDataModel\":{\"surfaceId\":\"run\",\"value\":{\"issue\":\"\",\"minutes\":\"\",\"steps\":\"\","
     "\"again\":{},\"nav\":{\"route\":\"read\",\"stack\":[]},\"active\":false,\"stopping\":false,\"asking\":false,"
-    "\"run\":\"\",\"phase\":\"\",\"time\":\"\",\"facts\":\"\",\"why\":\"\",\"answer\":\"\""
+    "\"run\":\"\",\"phase\":\"\",\"time\":\"\",\"facts\":\"\",\"spent\":\"\",\"why\":\"\",\"answer\":\"\""
     ",\"listing\":\"No run yet: choose an issue and press Start. The open issues could not be read: a program could not start. Open issues: 0"
     " listed.\",\"issues\":[],\"result\":\"\",\"pull\":\"\",\"files\":[]"
     ",\"earlier\":[],\"other\":[],\"stop\":\"Stop\",\"card\":[],\"patch\":{},\"free\":\"\",\"disk\":{}}}}\n"

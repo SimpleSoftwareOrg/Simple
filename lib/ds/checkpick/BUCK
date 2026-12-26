@@ -1,0 +1,24 @@
+load("@gate//rules:c.bzl", "c_fuzz", "c_library", "c_test")
+
+c_library(
+    name = "checkpick",
+    srcs = ["src/checkpick.c"],
+    headers = ["checkpick.h"],
+    exported_deps = ["//lib/ds/checkrule:checkrule"],
+    visibility = ["PUBLIC"],
+)
+
+c_library(
+    name = "checkpick_kit",
+    srcs = ["tests/checkpick_kit.c"],
+    headers = ["tests/checkpick_kit.h"],
+    exported_deps = [":checkpick"],
+)
+
+c_test(name = "checkpick_budget_test", srcs = ["tests/checkpick_budget_test.c"], deps = [":checkpick_kit"])
+
+c_test(name = "checkpick_draw_test", srcs = ["tests/checkpick_draw_test.c"], deps = [":checkpick_kit"])
+
+c_test(name = "checkpick_order_test", srcs = ["tests/checkpick_order_test.c"], deps = [":checkpick_kit"])
+
+c_fuzz(name = "checkpick_fuzz", srcs = ["tests/checkpick_fuzz.c"], deps = [":checkpick"])

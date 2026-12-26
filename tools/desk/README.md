@@ -12,6 +12,7 @@ export DESK_NO_START_HOURS="12 13"                    # hours in which no deskto
 ./build.sh                                            # image from exactly those packages, about 3 minutes, needs 65 GB free
 ./selftest.sh                                         # proof on a local test page with a throw-away profile
 ./profile.sh new KEY_FILE $DESK_HOME/profile.qcow2     # once: an empty encrypted profile
+./profile.sh keep PROFILE                             # before a run: a copy. After it: good PROFILE or back PROFILE
 filter/filter.sh build                                # the way out: Squid in a container, judged by its own test
 filter/filter.sh start SITE HOSTS_FILE                # one container for each site, with that site's hosts only
 ./start.sh --key KEY_FILE --page https://HOST/PATH --filter $DESK_HOME/filter/SITE
@@ -27,6 +28,12 @@ filter/filter.sh start SITE HOSTS_FILE                # one container for each s
 - `pins.sh` and `build.sh` compare every package with the signed lists and with `versions.txt`, also those already in `debs/`, before anything is unpacked.
 - `start.sh` refuses: a filter that does not answer, a second guest, less than 60 GB free, a start in an hour of `DESK_NO_START_HOURS`, a wrong key, a bad hosts file, a page on another host,
   a changed image, a run folder with other files, a machine without a systemd user session. When it is broken off, the guest ends too.
+- **A run that is stopped halfway: the profile from before the run goes back.** A page can keep what was typed, in its storage or in a service worker, and send it later: at the next
+  visit, or by itself with no page open. Leaving the page or a new start of the guest does not help. So: `profile.sh keep` before the run; after a run that ended well
+  `good` (the copy is deleted), after any other end `back` (the copy becomes the profile, the used one is gone). Both only without a guest, and `back` before the filter opens
+  again. The state stands in `PROFILE.state` before each step, so whoever was ended in between only calls the same again. `start.sh` refuses a profile whose last run
+  is not finished. The copy is encrypted like the profile, with the same key, stands beside it with mode 0600, and there is never a second one. Not covered: a site that
+  changes its sign-in during a run may refuse the older one.
 - `stop.sh` presses the guest's power button. Chrome closes, the profile disk is closed, the guest ends. After 20 s it is ended by force.
   It touches only a folder that `start.sh` made and the QEMU of that folder. When another guest holds the desk, it stops nothing and ends with an error.
 
@@ -46,6 +53,7 @@ filter/filter.sh start SITE HOSTS_FILE                # one container for each s
 | `viewer/` | a person's view of the desktop in a browser; see `viewer/README.md` |
 | `release.py` | lets go of every key and mouse button in the guest |
 | `selftest.sh`, `test/` | the self-test, its web site and its client. `test/altgr.json` is the keyboard table |
+| `test/stopped.py` | when a test stops: a picture of the screen and what the reader says, kept with the logs in `$DESK_HOME/selftest-failure` or `viewertest-failure`. Only for the guest of a test |
 
 Outside git, in `$DESK_HOME`: `debs/` (packages), `image/` (system disk, kernel, start disk, SHA-256), `profile.qcow2`,
 `run/`, `guest.lock`, `build.lock`.
@@ -60,6 +68,8 @@ Outside git, in `$DESK_HOME`: `debs/` (packages), `image/` (system disk, kernel,
 | `qmp.sock` | keys, mouse, screenshots |
 | `stop.sock` | the same protocol, kept free for `stop.sh` and `release.py`, which need it for less than a second. A QMP socket serves one client at a time |
 | `vnc.sock` | the screen for the viewer |
+| `shots/` | where QEMU puts a `screendump`, the only folder of ours that it can fill; the desk's `--shots`. A start empties it and keeps the folder itself. Take the file over without following a link, as `screen()` in `test/desk.py` does; the desk's C program does not yet, see below |
+| `qemu/` | what QEMU sees as the run folder; the four sockets are in it, and their names above are links to them |
 | `media/` | the guest sees it as `/media`, read only |
 | `config/` | start page and Chrome's policy, `/config` in the guest, read only |
 | `config/person` | the viewer makes this file **before** it shows the screen to a person and removes it after. While it exists the reader gives no answer |
@@ -149,13 +159,20 @@ or when you do not know which keys are down, run `release.py RUN_FOLDER`, which 
 - A site that shows a secret as ordinary text on a page without a password field, for example recovery codes in a list. The reader lists that text.
 - A password field that exists for less than 0.25 s, and an alert of the browser over a sign-in page: its words are listed.
 - File modes stop mistakes, not a program that means harm and runs as the same user.
+- **Is a guest running?** The lock `guest.lock` says yes, but never no: QEMU holds it and could give it back while it runs on. So every script also asks for the guest's scope in the
+  user's systemd, whose name stands in `guest.scope` beside the lock, where QEMU cannot reach it. `stop.sh` ends everything in that scope.
 - `console.log` can grow to 4 GB; then the guest ends. `desk_running` holds the lock for a moment, so a start at that moment can be refused; try again.
 - Nothing starts the weekly rebuild by itself.
 
 ## Before the first real account
 
-- **Run QEMU under a user of its own, without rights to containers or root**, or on a small separate computer (O3). QEMU is the only wall between a
-  hostile page and the host.
+- **QEMU stands behind `bwrap`**: it sees the system's programs (read only), the image, the key, the profile and the filter's socket. No home, no socket
+  of a container service or of the user's session, no other process, no network. For it the run folder is `run/qemu`: it can write its sockets there, `console.log` and `shots/`,
+  and nothing else that the scripts read or write. It could put another socket in the place of its own, so what comes over them is never trusted. It is still the same user on the same kernel: a fault in the kernel gets past it, and whatever
+  runs as this user outside the wall can reach the run folder. A user of its own without rights to containers or root, or a small separate computer (O3), is stronger.
+  A host that forbids user namespaces to ordinary programs must allow them for `bwrap`; without `bwrap` the desk does not start.
+- **The desk's C program follows a link in `shots/`** (`lib/io/posix_fs` opens files without `O_NOFOLLOW` and `O_NONBLOCK`), and nothing checks that the bytes are a picture. A QEMU that was taken over could so
+  have a file of the user stored as a picture, or make the program wait for ever. To be closed.
 - **The key** is typed by a person and kept in memory only. Until then: a file under `/run/user`, deleted after the start.
 - `qmp.sock` and `stop.sock` both give full control of the guest: keys, screen, memory. Every program of this user can open them.
 - The filter refuses private addresses, and the viewer makes `config/person`.

@@ -147,7 +147,9 @@ static void t_plans_take_what_a_correction_was_written_from(ctest_t *test) {
     CHECK_EQ_U64(test, plans_book.count, 0);
     event.source_hash[2] = 9;
     posting_plans_drafted(&plans_book, &event);
+    CHECK(test, !posting_plans_online_known(&plans_book, plans_id(1)));
     posting_plans_note_sent(&plans_book, plans_id(1), first);
+    CHECK(test, posting_plans_online_known(&plans_book, plans_id(1)));
     CHECK(test, posting_plans_online_from(&plans_book, plans_id(1), first));
     CHECK(test, !posting_plans_online_from(&plans_book, plans_id(1), event.source_hash));
 }

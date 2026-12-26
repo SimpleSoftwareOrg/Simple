@@ -1,0 +1,50 @@
+load("@gate//rules:c.bzl", "c_fuzz", "c_library", "c_test")
+
+c_library(
+    name = "buildgraph",
+    srcs = glob(["src/*.c"]),
+    headers = [
+        "buildgraph.h",
+        "src/buildgraph_internal.h",
+    ],
+    deps = ["//lib/fmt/sha256:sha256"],
+    exported_deps = [
+        "//lib/base/core:core",
+        "//lib/fmt/buckread:buckread",
+        "//lib/fmt/includes:includes",
+    ],
+    visibility = ["PUBLIC"],
+)
+
+c_library(
+    name = "buildgraph_kit",
+    srcs = [
+        "tests/buildgraph_kit.c",
+        "tests/buildgraph_model.c",
+    ],
+    headers = [
+        "tests/buildgraph_kit.h",
+        "tests/buildgraph_model.h",
+    ],
+    deps = ["//lib/fmt/sha256:sha256"],
+    exported_deps = [":buildgraph"],
+)
+
+c_test(name = "buildgraph_ask_test", srcs = ["tests/buildgraph_ask_test.c"], deps = [":buildgraph_kit"])
+
+c_test(name = "buildgraph_make_test", srcs = ["tests/buildgraph_make_test.c"], deps = [":buildgraph_kit"])
+
+c_test(name = "buildgraph_fault_test", srcs = ["tests/buildgraph_fault_test.c"], deps = [":buildgraph_kit"])
+
+c_test(name = "buildgraph_glob_test", srcs = ["tests/buildgraph_glob_test.c"], deps = [":buildgraph_kit"])
+
+c_test(
+    name = "buildgraph_random_test",
+    srcs = ["tests/buildgraph_random_test.c"],
+    deps = [
+        ":buildgraph_kit",
+        "//lib/sim/simrng:simrng",
+    ],
+)
+
+c_fuzz(name = "buildgraph_fuzz", srcs = ["tests/buildgraph_fuzz.c"], deps = [":buildgraph_kit"])

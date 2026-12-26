@@ -124,7 +124,7 @@ static procd_config factory_procs_config(const root_crew *crew) {
     procd_config config = {
         .host = &crew->memory->host, .mono = crew->world->mono, .sys = factory_procs.ports.sys,
         .sys_ctx = factory_procs.ports.sys_ctx, .dirs = factory_procs.ports.dirs, .programs = factory_procs.programs.rows,
-        .work_root = factory_procs.work_root, .kinds = factory_procs_kinds(), .program_count = factory_procs.programs.count,
+        .work_root = factory_procs.work_root, .kinds = factory_procs_kinds(), .program_count = FACTORY_PROGRAMS,
         .kill_grace_ms = PROCD_KILL_GRACE_MS, .drain_grace_ms = PROCD_DRAIN_GRACE_MS, .poll_ms = PROCD_POLL_MS,
         .watches = false, .store = &crew->memory->stores, .run_limit = FACTORY_RUN_LIMIT, .flush_ms = PROCD_FLUSH_MS,
         .instance = factory_procs.key, .scan = factory_procs.ports.scan};
@@ -232,6 +232,7 @@ static bool factory_procs_login(const root_crew *crew) {
 static void factory_procs_code_rows(factory_programs_spec *spec) {
     char(*places)[ROOT_PATH_BYTES] = factory_procs.places;
     spec->container = factory_agent_spec(&factory_procs.agent);
+    spec->second = factory_agent_second(&factory_procs.agent);
     spec->clone = (clone_rows_spec){.git = FACTORY_GIT, .usage = FACTORY_USAGE, .mirror = places[FACTORY_PLACE_MIRROR],
                                     .hooks = places[FACTORY_PLACE_HOOKS], .gate = places[FACTORY_PLACE_GATE],
                                     .blobs = places[FACTORY_PLACE_BLOBS]};
@@ -254,7 +255,7 @@ static void factory_procs_hub_rows(factory_programs_spec *spec) {
 }
 
 static bool factory_procs_rows(void) {
-    factory_programs_spec spec;
+    static factory_programs_spec spec;
     memset(&spec, 0, sizeof spec);
     factory_procs_code_rows(&spec);
     factory_procs_hub_rows(&spec);

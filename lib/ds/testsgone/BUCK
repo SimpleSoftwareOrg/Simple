@@ -1,0 +1,32 @@
+load("@gate//rules:c.bzl", "c_fuzz", "c_library", "c_test")
+
+c_library(
+    name = "testsgone",
+    srcs = [
+        "src/testsgone_look.c",
+        "src/testsgone_order.c",
+        "src/testsgone_word.c",
+    ],
+    headers = [
+        "src/testsgone_internal.h",
+        "testsgone.h",
+    ],
+    visibility = ["PUBLIC"],
+    exported_deps = ["//lib/base/core:core"],
+)
+
+c_library(
+    name = "testsgone_kit",
+    srcs = ["tests/testsgone_kit.c"],
+    headers = ["tests/testsgone_kit.h"],
+    exported_deps = [
+        ":testsgone",
+        "//lib/base/core:core",
+    ],
+)
+
+c_test(name = "testsgone_word_test", srcs = ["tests/testsgone_word_test.c"], deps = [":testsgone_kit"])
+
+c_test(name = "testsgone_list_test", srcs = ["tests/testsgone_list_test.c"], deps = [":testsgone_kit"])
+
+c_fuzz(name = "testsgone_fuzz", srcs = ["tests/testsgone_fuzz.c"], deps = [":testsgone_kit"])

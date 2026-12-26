@@ -1,0 +1,41 @@
+load("@gate//rules:c.bzl", "c_fuzz", "c_library", "c_test")
+
+c_library(
+    name = "findlist",
+    srcs = [
+        "src/findlist_asked.c",
+        "src/findlist_choose.c",
+        "src/findlist_find.c",
+        "src/findlist_letters.c",
+        "src/findlist_lists.c",
+        "src/findlist_match.c",
+    ],
+    headers = [
+        "findlist.h",
+        "src/findlist_internal.h",
+    ],
+    deps = ["//lib/fmt/jutf8:jutf8"],
+    exported_deps = ["//lib/base/core:core"],
+    visibility = ["PUBLIC"],
+)
+
+c_library(
+    name = "kit",
+    srcs = ["tests/findlist_kit.c"],
+    headers = ["tests/findlist_kit.h"],
+    exported_deps = [":findlist"],
+)
+
+c_test(name = "findlist_typed_test", srcs = ["tests/findlist_typed_test.c"], deps = [":kit"])
+
+c_test(name = "findlist_order_test", srcs = ["tests/findlist_order_test.c"], deps = [":kit"])
+
+c_test(name = "findlist_rights_test", srcs = ["tests/findlist_rights_test.c"], deps = [":kit"])
+
+c_test(name = "findlist_choose_test", srcs = ["tests/findlist_choose_test.c"], deps = [":kit"])
+
+c_test(name = "findlist_before_test", srcs = ["tests/findlist_before_test.c"], deps = [":kit"])
+
+c_test(name = "findlist_limits_test", srcs = ["tests/findlist_limits_test.c"], deps = [":kit"])
+
+c_fuzz(name = "findlist_fuzz", srcs = ["tests/findlist_fuzz.c"], deps = [":kit"])

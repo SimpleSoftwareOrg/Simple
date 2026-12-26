@@ -2,12 +2,14 @@ load("@gate//rules:c.bzl", "c_library", "c_test")
 
 c_library(
     name = "need_words",
-    srcs = ["src/need_words.c", "src/need_words_refuse.c"],
+    srcs = ["src/need_words.c", "src/need_words_pictures.c", "src/need_words_refuse.c"],
     headers = ["need_words.h"],
     exported_deps = [
         "//systems/posting/editorial/catalog:catalog",
         "//systems/posting/editorial/posting_lines:posting_lines",
         "//systems/posting/editorial/posting_when:posting_when",
+        "//systems/posting/editorial/posts_book:posts_book",
+        "//systems/posting/shared/posting_content:posting_content",
     ],
     visibility = ["PUBLIC"],
 )

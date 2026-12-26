@@ -30,7 +30,7 @@ static const char *agy_refusal(const char *login, const char *model) {
                                     .key = core_str_from_cstr("/data/secrets/model.key"),
                                     .scan = core_str_from_cstr("/srv/bin/factory-scan"),
                                     .engine = core_str_from_cstr("agy"), .login = core_str_from_cstr(login),
-                                    .out = core_str_from_cstr("/data/out/box"),
+                                    .out = core_str_from_cstr("/data/out"),
                                     .model = core_str_from_cstr(model)};
     return factory_agent_refusal(&agent, &given, &places);
 }
@@ -40,7 +40,7 @@ static const char *engine_refusal(const char *engine, const char *model) {
                                     .key = core_str_from_cstr("/data/secrets/model.key"),
                                     .scan = core_str_from_cstr("/srv/bin/factory-scan"),
                                     .engine = core_str_from_cstr(engine), .login = core_str_from_cstr("/data/secrets/login"),
-                                    .out = core_str_from_cstr("/data/out/box"),
+                                    .out = core_str_from_cstr("/data/out"),
                                     .model = core_str_from_cstr(model)};
     return factory_agent_refusal(&agent, &given, &places);
 }
@@ -88,8 +88,8 @@ static const char *const agy_at_main[] = {
     "--volume=/srv/factory/work/cache/42:/cache",
     "--volume=/srv/factory/work/briefs/42:/work/brief:ro",
     "--volume=/data/secrets/login:/run/factory/agy-login:ro",
-    "--volume=/data/out/box:/run/factory/out:ro",
-    "--volume=/data/out/box/hosts:/etc/hosts:ro",
+    "--volume=/data/out/1/box:/run/factory/out:ro",
+    "--volume=/data/out/1/box/hosts:/etc/hosts:ro",
     "--tmpfs=/run/factory/tmp:rw,exec,nosuid,nodev,size=2147483648,mode=1777",
     "--memory=8589934592",
     "--memory-swap=8589934592",
@@ -173,6 +173,21 @@ static void t_the_first_place_is_the_argument_list_of_main(ctest_t *test) {
     same_as(test, agy_at_main, sizeof agy_at_main / sizeof agy_at_main[0]);
 }
 
+static void t_the_second_place_has_its_own_way_out(ctest_t *test) {
+    container_spec spec;
+    CHECK(test, agy_refusal("/data/secrets/login", "gemini-helium-high") == NULL);
+    spec = factory_agent_second(&agent);
+    CHECK_EQ_U64(test, spec.place, CONTAINER_SECOND_PLACE);
+    CHECK(test, container_run_list(&spec, &list));
+    CHECK(test, container_render(&list, (container_fill){.run_id = 42u}, text, sizeof text) > 0u);
+    CHECK_EQ_STR(test, spec.mounts[spec.mount_count - 2u].source, "/data/out/2/box");
+    CHECK_EQ_STR(test, spec.mounts[spec.mount_count - 1u].source, "/data/out/2/box/hosts");
+    CHECK_EQ_STR(test, factory_agent_spec(&agent).mounts[spec.mount_count - 2u].source, "/data/out/1/box");
+    CHECK(test, refusal_of(local_image, "/data/secrets/model.key", "") == NULL);
+    spec = factory_agent_second(&agent);
+    CHECK_EQ_STR(test, spec.mounts[spec.mount_count - 1u].source, "/data/secrets/model.key");
+}
+
 static void t_bad_settings_are_refused_by_name(ctest_t *test) {
     memset(long_value, 'a', LONG_VALUE);
     CHECK(test, refused_for(refusal_of("factory-agent:3", "/data/secrets/model.key", ""), "FACTORY_AGENT_IMAGE must"));
@@ -227,8 +242,8 @@ static void t_agy_gets_its_login_in_place_of_the_key(ctest_t *test) {
     CHECK_EQ_STR(test, spec.command[2], "gemini-helium-high");
     CHECK_EQ_U64(test, spec.mount_count, 6u);
     CHECK(test, argument("--network=none") && !argument("--network=bridge"));
-    CHECK(test, argument("--volume=/data/out/box:/run/factory/out:ro"));
-    CHECK(test, argument("--volume=/data/out/box/hosts:/etc/hosts:ro"));
+    CHECK(test, argument("--volume=/data/out/1/box:/run/factory/out:ro"));
+    CHECK(test, argument("--volume=/data/out/1/box/hosts:/etc/hosts:ro"));
     CHECK(test, argument("--volume=/data/secrets/login:/run/factory/agy-login:ro"));
     CHECK(test, !argument("--volume=/data/secrets/model.key:/run/factory/model.key:ro"));
     CHECK_EQ_STR(test, factory_agent_scan(&agent, "/blobs").key_file,
@@ -242,7 +257,7 @@ static void t_opencode_never_gets_the_login(ctest_t *test) {
         CHECK(test, engine_refusal(engines[index], "") == NULL);
         CHECK(test, argument("--volume=/data/secrets/model.key:/run/factory/model.key:ro"));
         CHECK(test, !argument("--volume=/data/secrets/login:/run/factory/agy-login:ro"));
-        CHECK(test, argument("--network=bridge") && !argument("--volume=/data/out/box:/run/factory/out:ro"));
+        CHECK(test, argument("--network=bridge") && !argument("--volume=/data/out/1/box:/run/factory/out:ro"));
         CHECK_EQ_U64(test, factory_agent_spec(&agent).command_count, 2u);
     }
 }
@@ -277,10 +292,10 @@ static const char *out_refusal(const char *out) {
 }
 
 static void t_agy_needs_its_way_out(ctest_t *test) {
-    size_t longest = CLONE_ROWS_PATH_MAX - strlen("/hosts");
-    CHECK(test, out_refusal("/data/out/box") == NULL);
+    size_t longest = CLONE_ROWS_PATH_MAX - strlen("/1/box/hosts");
+    CHECK(test, out_refusal("/data/out") == NULL);
     CHECK(test, refused_for(out_refusal(""), "needs FACTORY_AGY_OUT_DIR"));
-    CHECK(test, refused_for(out_refusal("out/box"), "needs FACTORY_AGY_OUT_DIR"));
+    CHECK(test, refused_for(out_refusal("out"), "needs FACTORY_AGY_OUT_DIR"));
     CHECK(test, refused_for(out_refusal("/data/../out"), "needs FACTORY_AGY_OUT_DIR"));
     CHECK(test, refused_for(out_refusal("/run/out"), "plain absolute paths"));
     memset(long_value, 'a', LONG_VALUE);
@@ -316,6 +331,7 @@ static void t_a_model_belongs_to_its_engine(ctest_t *test) {
 }
 
 CTEST_SUITE("factory_agent",
+            {"the_second_place_has_its_own_way_out", t_the_second_place_has_its_own_way_out},
             {"the_first_place_is_the_argument_list_of_main", t_the_first_place_is_the_argument_list_of_main},
             {"agy_gets_its_login_in_place_of_the_key", t_agy_gets_its_login_in_place_of_the_key},
             {"opencode_never_gets_the_login", t_opencode_never_gets_the_login},

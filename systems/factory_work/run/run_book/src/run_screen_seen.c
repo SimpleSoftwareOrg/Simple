@@ -9,6 +9,15 @@ uint64_t run_screen_log_end(const run_view *screen) {
     return screen->log_first + screen->log_count;
 }
 
+bool run_screen_reads_log(const run_view *screen) {
+    return screen != NULL && screen->patch.open != 0u && screen->patch.what == RUN_SHOW_LOG;
+}
+
+uint64_t run_screen_followed(const run_view *screen) {
+    if (screen == NULL) return 0;
+    return run_screen_reads_log(screen) ? screen->patch.run_id : screen->run_id;
+}
+
 const run_screen_note *run_screen_note_of(const run_view *screen, uint64_t run_id) {
     if (screen == NULL || run_id == 0u) return NULL;
     for (uint32_t index = 0; index < RUN_SCREEN_NOTES; index++) {

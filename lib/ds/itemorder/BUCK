@@ -1,0 +1,30 @@
+load("@gate//rules:c.bzl", "c_fuzz", "c_library", "c_test")
+
+c_library(
+    name = "itemorder",
+    srcs = ["src/itemorder.c"],
+    headers = ["itemorder.h"],
+    visibility = ["PUBLIC"],
+)
+
+c_library(
+    name = "itemorder_kit",
+    srcs = ["tests/itemorder_kit.c"],
+    headers = ["tests/itemorder_kit.h"],
+    exported_deps = [":itemorder"],
+)
+
+c_test(name = "itemorder_ready_test", srcs = ["tests/itemorder_ready_test.c"], deps = [":itemorder_kit"])
+
+c_test(name = "itemorder_order_test", srcs = ["tests/itemorder_order_test.c"], deps = [":itemorder_kit"])
+
+c_test(
+    name = "itemorder_random_test",
+    srcs = ["tests/itemorder_random_test.c"],
+    deps = [
+        ":itemorder_kit",
+        "//lib/sim/simrng:simrng",
+    ],
+)
+
+c_fuzz(name = "itemorder_fuzz", srcs = ["tests/itemorder_fuzz.c"], deps = [":itemorder"])

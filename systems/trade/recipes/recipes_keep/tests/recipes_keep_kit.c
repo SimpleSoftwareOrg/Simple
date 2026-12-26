@@ -76,6 +76,14 @@ void keep_article(const char *code, uint8_t unit, int32_t pack_milli, uint32_t s
     keep_fold(selector->folds[selector->fold_count - 1u].kind, &event, sizeof event);
 }
 
+void keep_named_article(const char *code, uint32_t stock, const char *name) {
+    const ev_selector *selector = &recipes_keep_module.selectors[0];
+    supply_article_set event = {.unit = SUPPLY_UNIT_PIECE, .pack_milli = 1000, .stock = stock, .eik = "175000001"};
+    full_text(event.code, code, sizeof event.code);
+    full_text(event.name, name, sizeof event.name);
+    keep_fold(selector->folds[selector->fold_count - 1u].kind, &event, sizeof event);
+}
+
 bool keep_linked(const recipes_book *book) {
     if (book->link_count > RECIPES_KEEP_LINKS) return false;
     for (uint32_t index = 0; index < book->link_count; index++) {

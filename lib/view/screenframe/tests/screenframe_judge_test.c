@@ -115,6 +115,17 @@ static void t_a_zero_byte_is_refused(ctest_t *test) {
     CHECK_EQ_U64(test, screenframe_judge(&letters, (core_str_t){.ptr = "a\0b", .len = 3}), SCREENFRAME_CANNOT);
 }
 
+static void t_a_text_of_spaces_only_is_empty(ctest_t *test) {
+    screenframe_letters letters = screenframe_kit_letters("regular");
+    CHECK(test, screenframe_empty(&letters, core_str_from_cstr("")));
+    CHECK(test, screenframe_empty(&letters, core_str_from_cstr(" \t\n\u00a0\u2003\u3000")));
+    CHECK(test, !screenframe_empty(&letters, core_str_from_cstr("  a")));
+    CHECK(test, !screenframe_empty(&letters, core_str_from_cstr("  \xff")));
+    letters.signs = NULL;
+    CHECK(test, screenframe_empty(&letters, core_str_from_cstr(" \u00a0")));
+    CHECK(test, !screenframe_empty(&letters, core_str_from_cstr("\u2003")));
+}
+
 CTEST_SUITE("screenframe_judge", {"plain_words_are_shown", t_plain_words_are_shown},
             {"what_is_not_listed_cannot_be_shown", t_what_is_not_listed_cannot_be_shown},
             {"marks_and_right_to_left_are_refused_though_listed", t_marks_and_right_to_left_are_refused_though_listed},
@@ -124,4 +135,5 @@ CTEST_SUITE("screenframe_judge", {"plain_words_are_shown", t_plain_words_are_sho
             {"only_three_flags_made_of_tags_are_honest", t_only_three_flags_made_of_tags_are_honest},
             {"each_weight_has_its_own_list", t_each_weight_has_its_own_list},
             {"without_a_list_nothing_is_shown", t_without_a_list_nothing_is_shown},
-            {"a_zero_byte_is_refused", t_a_zero_byte_is_refused})
+            {"a_zero_byte_is_refused", t_a_zero_byte_is_refused},
+            {"a_text_of_spaces_only_is_empty", t_a_text_of_spaces_only_is_empty})

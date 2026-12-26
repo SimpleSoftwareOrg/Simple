@@ -35,10 +35,10 @@ More names may be there:
 | Name | Value |
 |---|---|
 | `FACTORY_RUNS_AT_ONCE` | `1` (also when the line is absent) or `2`: how many runs are prepared or work at one time |
-| `FACTORY_ENGINE` | `opencode` (also when the line is absent) or `agy`; `agy` with two runs at once is refused: its way out has no limits and no socket per run yet |
+| `FACTORY_ENGINE` | `opencode` (also when the line is absent) or `agy`; each of two runs has a way out of its own with `agy` |
 | `FACTORY_MODEL` | the engine's model, `opencode-go/NAME` or `gemini-NAME`; without the line the build's own choice |
 | `FACTORY_AGY_LOGIN_DIR` | for `agy`: the folder agy signed in with, mode 0700, its login file 0600; no `FACTORY_MODEL_KEY_FILE` is needed then |
-| `FACTORY_AGY_OUT_DIR` | for `agy`: the `box` folder of a running `apps/factory/out/factory-out` |
+| `FACTORY_AGY_OUT_DIR` | for `agy`: the folder `DIR` whose `1` and `2` are each the `--dir` of one running `apps/factory/out/factory-out` (the second one only for two runs) |
 
 With both engines the launch starts the factory only if the scan finds made-up tokens (`--self-test`); the program of `apps/factory/scan` alone cannot, and
 is refused. The factory itself compares the scan's files with its own build at the start and before every run. With `agy` the way out must answer too.
@@ -50,8 +50,12 @@ nothing of it is printed.
 
 The launch needs 20 GB free, 30 GB with two runs at once. A Start does not look at the disk again. When the number goes
 from 2 to 1 while two runs work, both go on to their end, and nothing new starts until fewer than one works. Two runs
-want 16 GiB of memory for the two agents and their harvests, and 20 GiB when a harvest overlaps the other agent. With two runs the launch warns when less than 20 GiB are
-available, and starts anyway.
+want 16 GiB of memory for the two agents and their harvests, and 20 GiB when a harvest overlaps the other agent. With two runs the launch
+refuses a machine with less than 32 GiB in all, and one whose memory `free` does not tell. With less than 20 GiB available it starts
+with one run, says so, and writes 1 into the settings.
+
+With `agy` and two runs the launch also asks both ways out, and both must answer 403 (not 429, which says that this hour's requests are used up).
+The two must be two folders with two different `ca.crt`. A setting that names the folder of one place (the old form, `DIR/box`) is refused by name.
 
 ## The toolchains folder for agy
 

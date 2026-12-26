@@ -1,0 +1,25 @@
+load("@gate//rules:c.bzl", "c_fuzz", "c_library", "c_test")
+
+c_library(
+    name = "landplain",
+    srcs = ["src/landplain.c"],
+    headers = ["landplain.h"],
+    exported_deps = ["//lib/sim/landworld:landworld"],
+    visibility = ["PUBLIC"],
+)
+
+# A library may not name the ctest target, so tests/landplain_kit.c is listed in the `srcs` of every c_test.
+c_library(
+    name = "landplain_kit",
+    srcs = [],
+    headers = ["tests/landplain_kit.h"],
+    exported_deps = [":landplain"],
+)
+
+c_test(name = "landplain_rule_test", srcs = ["tests/landplain_rule_test.c", "tests/landplain_kit.c"], deps = [":landplain_kit"])
+
+c_test(name = "landplain_machine_test", srcs = ["tests/landplain_machine_test.c", "tests/landplain_kit.c"], deps = [":landplain_kit"])
+
+c_test(name = "landplain_random_test", srcs = ["tests/landplain_random_test.c", "tests/landplain_kit.c"], deps = [":landplain_kit"])
+
+c_fuzz(name = "landplain_fuzz", srcs = ["tests/landplain_fuzz.c"], deps = [":landplain"])

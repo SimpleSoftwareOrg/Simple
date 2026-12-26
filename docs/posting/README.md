@@ -87,17 +87,20 @@ The notes below cover the design and operation; the posting, desk, inbox, desk-a
 | `systems/posting/assist/desk_setup` | owner-only desk setup actions (`desk_setup`), playbook/caller/site/lease settings, and audit |
 | `systems/posting/foreign` | 13-entry `posting.foreign` catalog (7 calendar, `call.request_7`, `endpoints.verdict`, 4 people), lock |
 | `systems/posting/shared/posting_content` | shared `posting.content` selector folding editorial facts and mirrored calendar content |
+| `systems/posting/shared/posting_channel_mode` | which mode of a channel counts when its setting and its descriptor differ |
 | `systems/posting/shared/posting_desk_json` | compact desk JSON field builder and typeability checker (`posting_desk_json`) |
 | `systems/posting/shared/posting_halt` | the words for a stopped channel and the step that puts it right |
 | `systems/posting/shared/posting_keys` | constant table of the outside-service keys: number, name, form, allowed hosts, test or live |
 | `systems/posting/shared/posting_media` | carousel state, quota helpers, outcall outcome classification, and parsing helpers |
 | `systems/posting/shared/posting_picture_form` | which picture a service takes, judged by the address: the ending (Viber) and the formats each service documents |
+| `systems/posting/shared/posting_last_look` | whether a post that was handed over may still leave: the switch, the late limit, a day made quiet |
 | `systems/posting/shared/posting_missed` | how late a new post may still be sent: one limit, one default, one comparison |
 | `systems/posting/shared/posting_phase` | whether an event is ahead, has begun or is over |
 | `systems/posting/shared/posting_pub_derive` | shared publication key, hash index, view builders, and helpers |
 | `systems/posting/shared/posting_pub_rules` | publication reason texts, catalog reason map, and transition rules |
 | `systems/posting/shared/posting_roles` | the table of who may read and who may edit posts |
 | `systems/posting/shared/posting_route` | the routes, the places they name, and which of them holds for a post |
+| `systems/posting/shared/posting_send_check` | whether a post may go out now, as a new message or as a change, and what is in the way |
 | `systems/posting/shared/posting_stops` | from when to when each channel was switched off or stopped |
 | `systems/posting/shared/posting_utf8` | bounded UTF-8 prefix length helper |
 | `systems/posting/channels/chan_whose` | whose the id of a listed post is: ours, another publication's, or not known |
@@ -109,9 +112,12 @@ The notes below cover the design and operation; the posting, desk, inbox, desk-a
 | `systems/desk/guest/input` | one-step pointer moves, UTF-8/blob-key typing at one pace, refused chords, caps |
 | `systems/desk/guest/screen` | display size, frame capture lifecycle, 64-frame history ring, and coordinate mapping |
 | `systems/desk/shared/club_calls_parse` | stateless parser for club MCP JSON-RPC answers and pure integer helpers |
-| `systems/desk/work/catalog` | 81-entry `desk.work` catalog (kinds 8192..8272), lock file, and tests |
+| `systems/desk/work/catalog` | 96-entry `desk.work` catalog (kinds 8192..8287), lock file, and tests |
 | `systems/desk/work/catalog_bridge` | header-only bridge and seam event kinds, layouts, and limit constants |
+| `systems/desk/work/catalog_club` | header-only kinds, layouts and limits of the events about the club's jobs and reports |
+| `systems/desk/work/catalog_page` | header-only kinds, sizes and layouts of a page run's events: numbers and hashes only |
 | `systems/desk/work/run` | playbook run state machine, step walk, caps, gate check, bound content input, and restart handling |
+| `systems/desk/work/page_run` | walks a format 2 plan on a page the reader sees: one question at a time, any other answer is a stop |
 | `systems/desk/work/run_rules` | stateless step/key/field rules, playbook validation, tick math, and packing helpers |
 | `systems/desk/work/verify` | preview check, submit gate, prepare-only/dry-run, read-back, and verifier timeout |
 | `systems/desk/work/verify_answer` | stateless verifier answer JSON parser to closed answer codes |

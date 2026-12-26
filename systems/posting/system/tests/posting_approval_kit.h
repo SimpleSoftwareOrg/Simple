@@ -16,6 +16,7 @@ extern const char APPROVAL_KIT_OTHER_BASE[];
 
 posting_bench *approval_kit_bench(void);
 void approval_kit_open(ctest_t *test, uint8_t channel, uint16_t flags);
+void approval_kit_mode(ctest_t *test, uint8_t mode);
 void approval_kit_address(ctest_t *test, const char *base);
 void approval_kit_move_place(ctest_t *test);
 void approval_kit_set_place(ctest_t *test, const char *value);
@@ -25,6 +26,8 @@ void approval_kit_name(ctest_t *test, const char *name);
 void approval_kit_restart(ctest_t *test);
 void approval_kit_approve_in_the_old_form(void);
 void approval_kit_event(ctest_t *test, int64_t start_utc, uint8_t status);
+void approval_kit_event_until(ctest_t *test, int64_t start_utc, int64_t end_utc, uint8_t status);
+void approval_kit_other_brand_event(ctest_t *test, int64_t start_utc, uint8_t status);
 void approval_kit_remove_event(ctest_t *test);
 void approval_kit_schedule(ctest_t *test, uint8_t channel, int64_t due_utc);
 void approval_kit_draft(ctest_t *test, uint8_t channel);

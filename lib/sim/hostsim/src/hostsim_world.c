@@ -83,6 +83,7 @@ void hostsim_world_init(hostsim *sim) {
     world->lock = (ports_lock_t){.ops = &LOCK_OPS, .ctx = sim};
     world->listener = &sim->listener;
     world->keys_listener = &sim->keys_listener;
+    world->pages_listener = &sim->pages_listener;
     world->transport = hostsim_transport(sim);
 }
 

@@ -3,6 +3,7 @@ load("@gate//rules:c.bzl", "c_library", "c_test")
 c_library(
     name = "uistream",
     srcs = [
+        "src/uistream_note.c",
         "src/uistream_port.c",
         "src/uistream_read.c",
         "src/uistream_send.c",
@@ -38,4 +39,26 @@ c_test(
         ":uistream",
         "//lib/sim/hostsim:hostsim_stream_kit",
     ],
+)
+
+c_library(
+    name = "uistream_watch_kit",
+    srcs = ["tests/uistreamkit.c"],
+    headers = ["tests/uistreamkit.h"],
+    exported_deps = [
+        ":uistream",
+        "//lib/sim/hostsim:hostsim_stream_kit",
+    ],
+)
+
+c_test(
+    name = "uistream_note_test",
+    srcs = ["tests/uistream_note_test.c"],
+    deps = [":uistream_watch_kit"],
+)
+
+c_test(
+    name = "uistream_live_test",
+    srcs = ["tests/uistream_live_test.c"],
+    deps = [":uistream_watch_kit"],
 )

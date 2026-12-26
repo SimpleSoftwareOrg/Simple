@@ -1,0 +1,9 @@
+In file included from lib/io/stove/src/stove.c:6:
+In file included from lib/io/stove/stove.h:74:
+./lib/io/stove/flame.h:7:3: error: expected identifier
+    7 |   FLAME_ALL,            /* lib/io/stove/flame.h:1:1: error: not this one */
+      |   ^
+/usr/include/linux/flame.h:17:25: note: expanded from macro 'FLAME_ALL'
+   17 | #define FLAME_ALL       0
+      |                         ^
+1 error generated.

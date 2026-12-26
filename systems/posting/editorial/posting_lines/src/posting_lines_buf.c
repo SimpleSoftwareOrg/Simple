@@ -81,6 +81,13 @@ void posting_view_buf_day(posting_view_buf *buf, int32_t year, uint8_t month, ui
     posting_view_buf_digits(buf, day, 2u);
 }
 
+void posting_view_buf_clock(posting_view_buf *buf, uint8_t hour, uint8_t minute) {
+    posting_view_buf_raw(buf, " ", 1u);
+    posting_view_buf_digits(buf, hour, 2u);
+    posting_view_buf_raw(buf, ":", 1u);
+    posting_view_buf_digits(buf, minute, 2u);
+}
+
 void posting_view_buf_length(posting_view_buf *buf, uint32_t seconds) {
     uint32_t unit = seconds % 3600u == 0 ? 3600u : seconds % 60u == 0 ? 60u : 1u;
     posting_view_buf_u64(buf, seconds / unit);
@@ -90,4 +97,161 @@ void posting_view_buf_length(posting_view_buf *buf, uint32_t seconds) {
 void posting_view_buf_id(posting_view_buf *buf, const char *label, const uint8_t id_bytes[EDITORIAL_ID_BYTES]) {
     posting_view_buf_cstr(buf, label);
     posting_view_buf_hex(buf, id_bytes, EDITORIAL_ID_BYTES);
+}
+
+static bool posting_lines_part_seen(const posting_parts *parts, posting_part part) {
+    return parts->spans[part].start != 0u || parts->spans[part].end != 0u;
+}
+
+static bool posting_lines_part_valid(posting_part part) {
+    return part > POSTING_PART_NONE && part < POSTING_PARTS;
+}
+
+static uint8_t posting_lines_part_byte(uint32_t value) {
+    uint8_t out = 0u;
+    if (value <= UINT8_MAX) memcpy(&out, &value, sizeof out);
+    return out;
+}
+
+static bool posting_lines_span_inside(posting_part_span span, size_t used) {
+    return span.start <= used && span.end <= used && span.end > span.start;
+}
+
+void posting_view_buf_part_end(posting_view_buf *buf) {
+    posting_parts *parts;
+    uint32_t pos = 0u;
+    uint8_t open;
+    if (buf == NULL || buf->parts == NULL) return;
+    parts = buf->parts;
+    open = parts->open;
+    parts->open = POSTING_PART_NONE;
+    if (open == POSTING_PART_NONE || open >= POSTING_PARTS) return;
+    if (buf->overflow || !posting_view_narrow_u32(buf->used, &pos)) return;
+    parts->spans[open].end = pos >= parts->spans[open].start ? pos : parts->spans[open].start;
+}
+
+static void posting_lines_clear_flag(uint8_t *flags, uint8_t bit) {
+    if ((*flags & bit) != 0u) {
+        *flags -= bit;
+    }
+}
+
+static void posting_lines_close_do_if_open(posting_parts *parts, posting_part next_part) {
+    if (next_part == POSTING_PART_DO) {
+        if ((parts->flags & POSTING_PARTS_FLAG_DO_UNMARKED) != 0u) {
+            parts->against_yes = POSTING_STEP_AGAINST_YES;
+        } else if (parts->against_yes == POSTING_STEP_FOR_YES) {
+            parts->against_yes = POSTING_STEP_UNDECIDED;
+        }
+        parts->flags |= POSTING_PARTS_FLAG_DO_UNMARKED;
+        return;
+    }
+    if ((parts->flags & POSTING_PARTS_FLAG_DO_UNMARKED) != 0u) {
+        parts->against_yes = POSTING_STEP_AGAINST_YES;
+        posting_lines_clear_flag(&parts->flags, POSTING_PARTS_FLAG_DO_UNMARKED);
+    }
+}
+
+static void posting_lines_note_action_part(posting_parts *parts, posting_part part) {
+    if (part != POSTING_PART_ACTION) {
+        return;
+    }
+    if ((parts->flags & POSTING_PARTS_FLAG_ACTION_SEEN) != 0u &&
+        (parts->flags & POSTING_PARTS_FLAG_ACTION_MARKED) == 0u) {
+        parts->flags |= POSTING_PARTS_FLAG_ACTION_UNMARKED;
+    }
+    parts->flags |= POSTING_PARTS_FLAG_ACTION_SEEN;
+    posting_lines_clear_flag(&parts->flags, POSTING_PARTS_FLAG_ACTION_MARKED);
+}
+
+void posting_view_buf_part(posting_view_buf *buf, posting_part part, const char *label) {
+    uint32_t pos = 0u;
+    if (buf == NULL) return;
+    posting_view_buf_part_end(buf);
+    posting_view_buf_cstr(buf, label);
+    if (buf->parts == NULL || buf->overflow || !posting_lines_part_valid(part)) return;
+    posting_lines_close_do_if_open(buf->parts, part);
+    posting_lines_note_action_part(buf->parts, part);
+    if (posting_lines_part_seen(buf->parts, part)) {
+        if (part != POSTING_PART_OTHER) buf->parts->twice |= 1u << (uint32_t)part;
+        return;
+    }
+    if (!posting_view_narrow_u32(buf->used, &pos)) return;
+    buf->parts->spans[part] = (posting_part_span){.start = pos, .end = pos};
+    buf->parts->open = posting_lines_part_byte((uint32_t)part);
+}
+
+core_str_t posting_view_buf_part_of(const posting_view_buf *buf, posting_part part) {
+    posting_part_span span;
+    uint32_t limit = 0u;
+    if (buf == NULL || buf->parts == NULL || buf->data == NULL || buf->overflow) return (core_str_t){NULL, 0};
+    if (!posting_lines_part_valid(part)) return (core_str_t){NULL, 0};
+    span = buf->parts->spans[part];
+    if ((uint32_t)buf->parts->open == (uint32_t)part && posting_view_narrow_u32(buf->used, &limit)) {
+        span.end = limit >= span.start ? limit : span.start;
+    }
+    if (!posting_lines_span_inside(span, buf->used)) return (core_str_t){NULL, 0};
+    return (core_str_t){.ptr = buf->data + span.start, .len = (size_t)(span.end - span.start)};
+}
+
+void posting_view_buf_part_cstr(posting_view_buf *buf, posting_part part, const char *label, const char *text) {
+    posting_view_buf_part(buf, part, label);
+    posting_view_buf_cstr(buf, text);
+}
+
+void posting_view_buf_part_id(posting_view_buf *buf, posting_part part, const char *label,
+                              const uint8_t id_bytes[EDITORIAL_ID_BYTES]) {
+    posting_view_buf_part(buf, part, label);
+    posting_view_buf_hex(buf, id_bytes, EDITORIAL_ID_BYTES);
+}
+
+static bool posting_lines_has_do(const posting_view_buf *buf) {
+    posting_part_span span = buf->parts->spans[POSTING_PART_DO];
+    if (buf->parts->open == POSTING_PART_DO) return true;
+    if ((buf->parts->twice & (1u << (uint32_t)POSTING_PART_DO)) != 0u) return true;
+    return span.end > span.start;
+}
+
+static void posting_lines_mark_do(posting_parts *parts, const char *action) {
+    posting_action_verdict verdict = posting_lines_action_verdict_cstr(action);
+    posting_lines_clear_flag(&parts->flags, POSTING_PARTS_FLAG_DO_UNMARKED);
+    if ((parts->flags & POSTING_PARTS_FLAG_ACTION_SEEN) != 0u) {
+        parts->flags |= POSTING_PARTS_FLAG_ACTION_MARKED;
+    }
+    if (verdict == POSTING_ACTION_UNKNOWN) {
+        parts->flags |= POSTING_PARTS_FLAG_UNKNOWN_ACTION;
+    }
+    if (parts->against_yes == POSTING_STEP_AGAINST_YES) {
+        return;
+    }
+    parts->against_yes = verdict == POSTING_ACTION_YES ? POSTING_STEP_FOR_YES : POSTING_STEP_AGAINST_YES;
+}
+
+static void posting_lines_mark_without_do(posting_view_buf *buf, const char *action) {
+    posting_parts *parts = buf->parts;
+    posting_action_verdict verdict = posting_lines_action_verdict_cstr(action);
+    bool action_open = (parts->flags & POSTING_PARTS_FLAG_ACTION_SEEN) != 0u &&
+                       (parts->flags & POSTING_PARTS_FLAG_ACTION_MARKED) == 0u;
+    if (action_open) {
+        posting_view_buf_mark_action(buf, action);
+        return;
+    }
+    if (!posting_lines_has_do(buf) || verdict == POSTING_ACTION_YES) {
+        return;
+    }
+    if (verdict == POSTING_ACTION_UNKNOWN) {
+        parts->flags |= POSTING_PARTS_FLAG_UNKNOWN_ACTION;
+    }
+    parts->against_yes = POSTING_STEP_AGAINST_YES;
+}
+
+void posting_view_buf_mark_step(posting_view_buf *buf, const char *action) {
+    if (buf == NULL || buf->parts == NULL) {
+        return;
+    }
+    if ((buf->parts->flags & POSTING_PARTS_FLAG_DO_UNMARKED) != 0u) {
+        posting_lines_mark_do(buf->parts, action);
+        return;
+    }
+    posting_lines_mark_without_do(buf, action);
 }

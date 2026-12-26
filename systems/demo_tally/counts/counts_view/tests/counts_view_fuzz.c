@@ -5,6 +5,7 @@
 #include <stdlib.h>
 #include <string.h>
 
+#include "lib/view/rows/rows.h"
 #include "systems/demo_tally/counts/counts_view/tests/counts_view_bench.h"
 
 int LLVMFuzzerTestOneInput(const uint8_t *data, size_t size);
@@ -75,6 +76,15 @@ static uint32_t model_text(const fuzz_case *current, char *text, bool *is_error)
                               total, amount);
 }
 
+static bool page_reply_agrees(const unsigned char *payload, uint32_t bytes, const view_bench_reply *reply) {
+    call_reply fixed;
+    uint32_t left = reply->is_error ? 0u : 1u;
+    if (bytes != CALL_REPLY_BYTES + left) return false;
+    memcpy(&fixed, payload, sizeof fixed);
+    if (fixed.conn != reply->conn || fixed.is_error != 1u || fixed.overflow != 0u) return false;
+    return fixed.rows == 0u && fixed.bytes == left && (left == 0u || payload[CALL_REPLY_BYTES] == 0u);
+}
+
 static bool reply_agrees(const fuzz_case *current, const unsigned char *payload, uint32_t bytes) {
     char text[MODEL_CAP];
     view_bench_reply reply = {.conn = current->answered.call.ticket.conn};
@@ -85,6 +95,7 @@ static bool reply_agrees(const fuzz_case *current, const unsigned char *payload,
     } else {
         shown.len = model_text(current, text, &reply.is_error);
     }
+    if (rows_looked(reply.conn)) return page_reply_agrees(payload, bytes, &reply);
     return counts_view_bench_payload_sized(payload, bytes, &reply, shown);
 }
 

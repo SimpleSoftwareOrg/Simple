@@ -1,0 +1,205 @@
+#include "apps/club/face/screens_blocks.h"
+
+#include <stddef.h>
+
+static const char *const screens_blocks_tonight_pages[] = {"tonight"};
+
+static const char *const screens_blocks_night_plan_pages[] = {"night"};
+
+static const char *const screens_blocks_my_shifts_days[] = {"7", "14", "31"};
+static const screenblock_setting screens_blocks_my_shifts_settings[] = {
+    {.key = "days", .title = "How far ahead", .counting_word = "nights", .first = "14",
+     .choices = screens_blocks_my_shifts_days, .choice_count = 3, .kind = SCREENBLOCK_CHOICE},
+};
+static const char *const screens_blocks_my_shifts_pages[] = {"tonight", "shifts"};
+
+static const char *const screens_blocks_coming_later[] = {"0", "1"};
+static const screenblock_setting screens_blocks_coming_settings[] = {
+    {.key = "rows", .title = "How many", .counting_word = "nights", .first = "5",
+     .least = 3, .most = 40, .step = 1, .kind = SCREENBLOCK_NUMBER},
+    {.key = "later", .title = "Begin after", .counting_word = "nights", .first = "0",
+     .choices = screens_blocks_coming_later, .choice_count = 2, .kind = SCREENBLOCK_CHOICE},
+};
+static const char *const screens_blocks_coming_pages[] = {"tonight", "nights"};
+
+static const char *const screens_blocks_links_pages[] = {"tonight", "menu"};
+
+static const char *const screens_blocks_categories_pages[] = {"bar"};
+
+static const char *const screens_blocks_products_pages[] = {"group"};
+
+static const char *const screens_blocks_product_pages[] = {"product"};
+
+static const char *const screens_blocks_till_changes_pages[] = {"bar"};
+
+static const char *const screens_blocks_articles_pages[] = {"knowhow"};
+
+static const char *const screens_blocks_must_read_pages[] = {"knowhow"};
+
+static const char *const screens_blocks_article_pages[] = {"article"};
+
+static const screenblock_setting screens_blocks_posts_waiting_settings[] = {
+    {.key = "rows", .title = "How many", .counting_word = "posts", .first = "5",
+     .least = 3, .most = 10, .step = 1, .kind = SCREENBLOCK_NUMBER},
+};
+static const char *const screens_blocks_posts_waiting_pages[] = {"posts"};
+
+static const screenblock_setting screens_blocks_posts_planned_settings[] = {
+    {.key = "rows", .title = "How many", .counting_word = "posts", .first = "5",
+     .least = 3, .most = 10, .step = 1, .kind = SCREENBLOCK_NUMBER},
+};
+static const char *const screens_blocks_posts_planned_pages[] = {"posts"};
+
+static const char *const screens_blocks_post_pages[] = {"post"};
+
+static const screenblock_setting screens_blocks_posts_not_sent_settings[] = {
+    {.key = "rows", .title = "How many", .counting_word = "posts", .first = "5",
+     .least = 3, .most = 10, .step = 1, .kind = SCREENBLOCK_NUMBER},
+};
+static const char *const screens_blocks_posts_not_sent_pages[] = {"posts"};
+
+static const screenblock_row screens_blocks_rows[] = {
+    {.name = "tonight", .title = "Tonight's event",
+     .says = "Tonight's event, with your shift, tickets and line-up.",
+     .number = 1, .since = 1, .reads = 3, .self_titled = false, .quiet = false,
+     .need = {.kind = SCREENBLOCK_BASIC, .rule = SCREENBLOCK_ALL},
+     .weight = {.parts = 45, .kept = 5184, .drawn = 165}, .needs_place = "",
+     .pages = screens_blocks_tonight_pages, .page_count = 1, .settings = NULL, .setting_count = 0},
+    {.name = "night_plan", .title = "Events",
+     .says = "The events of one night, with your shift, tickets and line-up.",
+     .number = 2, .since = 2, .reads = 2, .self_titled = false, .quiet = false,
+     .need = {.kind = SCREENBLOCK_BASIC, .rule = SCREENBLOCK_ALL},
+     .weight = {.parts = 45, .kept = 5696, .drawn = 175}, .needs_place = "night",
+     .pages = screens_blocks_night_plan_pages, .page_count = 1, .settings = NULL, .setting_count = 0},
+    {.name = "my_shifts", .title = "Your next shifts",
+     .says = "When and where you work next.",
+     .number = 3, .since = 3, .reads = 1, .self_titled = false, .quiet = false,
+     .need = {.kind = SCREENBLOCK_BASIC, .rule = SCREENBLOCK_ALL},
+     .weight = {.parts = 30, .kept = 4032, .drawn = 70}, .needs_place = "",
+     .pages = screens_blocks_my_shifts_pages, .page_count = 2, .settings = screens_blocks_my_shifts_settings, .setting_count = 1},
+    {.name = "coming", .title = "Coming nights",
+     .says = "The next nights with an event.",
+     .number = 4, .since = 4, .reads = 1, .self_titled = false, .quiet = false,
+     .need = {.kind = SCREENBLOCK_BASIC, .rule = SCREENBLOCK_ALL},
+     .weight = {.parts = 15, .kept = 1664, .drawn = 30}, .needs_place = "",
+     .pages = screens_blocks_coming_pages, .page_count = 2, .settings = screens_blocks_coming_settings, .setting_count = 2},
+    {.name = "links", .title = "Other pages",
+     .says = "Buttons to the club's other pages.",
+     .number = 5, .since = 5, .reads = 0, .self_titled = false, .quiet = false,
+     .need = {.kind = SCREENBLOCK_BASIC, .rule = SCREENBLOCK_ALL},
+     .weight = {.parts = 10, .kept = 1344, .drawn = 10}, .needs_place = "",
+     .pages = screens_blocks_links_pages, .page_count = 2, .settings = NULL, .setting_count = 0},
+    {.name = "categories", .title = "The menu",
+     .says = "The groups of the menu, and how much of each is on sale.",
+     .number = 21, .since = 6, .reads = 1, .self_titled = false, .quiet = false,
+     .need = {.kind = SCREENBLOCK_BASIC, .rule = SCREENBLOCK_ALL},
+     .weight = {.parts = 15, .kept = 1856, .drawn = 35}, .needs_place = "",
+     .pages = screens_blocks_categories_pages, .page_count = 1, .settings = NULL, .setting_count = 0},
+    {.name = "products", .title = "One group of the menu",
+     .says = "What is on sale in one group, with the prices of the till.",
+     .number = 22, .since = 7, .reads = 2, .self_titled = true, .quiet = false,
+     .need = {.kind = SCREENBLOCK_BASIC, .rule = SCREENBLOCK_ALL},
+     .weight = {.parts = 20, .kept = 2624, .drawn = 45}, .needs_place = "group",
+     .pages = screens_blocks_products_pages, .page_count = 1, .settings = NULL, .setting_count = 0},
+    {.name = "product", .title = "One drink",
+     .says = "Its price in the till, and what goes into it.",
+     .number = 23, .since = 8, .reads = 2, .self_titled = true, .quiet = false,
+     .need = {.kind = SCREENBLOCK_BASIC, .rule = SCREENBLOCK_ALL},
+     .weight = {.parts = 25, .kept = 2944, .drawn = 35}, .needs_place = "product",
+     .pages = screens_blocks_product_pages, .page_count = 1, .settings = NULL, .setting_count = 0},
+    {.name = "till_changes", .title = "Waiting for the till",
+     .says = "Changes of the menu the till does not have yet, or refused.",
+     .number = 24, .since = 9, .reads = 2, .self_titled = false, .quiet = true,
+     .need = {.kind = SCREENBLOCK_OWNER, .rule = SCREENBLOCK_ALL},
+     .weight = {.parts = 25, .kept = 2880, .drawn = 25}, .needs_place = "",
+     .pages = screens_blocks_till_changes_pages, .page_count = 1, .settings = NULL, .setting_count = 0},
+    {.name = "articles", .title = "How we do things",
+     .says = "Every article of the know-how that is for you.",
+     .number = 25, .since = 10, .reads = 1, .self_titled = false, .quiet = false,
+     .need = {.kind = SCREENBLOCK_OWN, .rule = SCREENBLOCK_ALL},
+     .weight = {.parts = 15, .kept = 1856, .drawn = 30}, .needs_place = "",
+     .pages = screens_blocks_articles_pages, .page_count = 1, .settings = NULL, .setting_count = 0},
+    {.name = "must_read", .title = "Please read",
+     .says = "What you must read and have not confirmed yet.",
+     .number = 26, .since = 11, .reads = 1, .self_titled = false, .quiet = true,
+     .need = {.kind = SCREENBLOCK_OWN, .rule = SCREENBLOCK_ALL},
+     .weight = {.parts = 15, .kept = 1856, .drawn = 30}, .needs_place = "",
+     .pages = screens_blocks_must_read_pages, .page_count = 1, .settings = NULL, .setting_count = 0},
+    {.name = "article", .title = "One article",
+     .says = "Its text, line by line, and what to see also.",
+     .number = 27, .since = 12, .reads = 1, .self_titled = true, .quiet = false,
+     .need = {.kind = SCREENBLOCK_OWN, .rule = SCREENBLOCK_ALL},
+     .weight = {.parts = 20, .kept = 2816, .drawn = 40}, .needs_place = "article",
+     .pages = screens_blocks_article_pages, .page_count = 1, .settings = NULL, .setting_count = 0},
+    {.name = "posts_waiting", .title = "Waiting",
+     .says = "Posts that wait for somebody, the nearest event first.",
+     .number = 81, .since = 13, .reads = 1, .self_titled = false, .quiet = false,
+     .need = {.kind = SCREENBLOCK_OWNER, .rule = SCREENBLOCK_ALL},
+     .weight = {.parts = 20, .kept = 2240, .drawn = 40}, .needs_place = "",
+     .pages = screens_blocks_posts_waiting_pages, .page_count = 1, .settings = screens_blocks_posts_waiting_settings, .setting_count = 1},
+    {.name = "posts_planned", .title = "Planned",
+     .says = "Posts that go out by themselves, the next one first.",
+     .number = 82, .since = 14, .reads = 1, .self_titled = false, .quiet = false,
+     .need = {.kind = SCREENBLOCK_OWNER, .rule = SCREENBLOCK_ALL},
+     .weight = {.parts = 15, .kept = 1792, .drawn = 30}, .needs_place = "",
+     .pages = screens_blocks_posts_planned_pages, .page_count = 1, .settings = screens_blocks_posts_planned_settings, .setting_count = 1},
+    {.name = "post", .title = "One post",
+     .says = "One post as it goes out, with its text and its places.",
+     .number = 83, .since = 15, .reads = 1, .self_titled = true, .quiet = false,
+     .need = {.kind = SCREENBLOCK_OWNER, .rule = SCREENBLOCK_ALL},
+     .weight = {.parts = 35, .kept = 4224, .drawn = 60}, .needs_place = "post",
+     .pages = screens_blocks_post_pages, .page_count = 1, .settings = NULL, .setting_count = 0},
+    {.name = "posts_not_sent", .title = "Posts not sent",
+     .says = "Posts that were not sent although their event is still ahead.",
+     .number = 84, .since = 16, .reads = 1, .self_titled = false, .quiet = true,
+     .need = {.kind = SCREENBLOCK_OWNER, .rule = SCREENBLOCK_ALL},
+     .weight = {.parts = 20, .kept = 2048, .drawn = 40}, .needs_place = "",
+     .pages = screens_blocks_posts_not_sent_pages, .page_count = 1, .settings = screens_blocks_posts_not_sent_settings, .setting_count = 1},
+};
+
+static const screenblock_page screens_blocks_pages[] = {
+    {.name = "tonight", .title = "Tonight", .since = 1, .most = 12,
+     .need = {.kind = SCREENBLOCK_BASIC, .rule = SCREENBLOCK_ALL},
+     .sheet = "order tonight my_shifts coming links\nset coming later 1"},
+    {.name = "night", .title = "One night", .since = 2, .most = 12,
+     .need = {.kind = SCREENBLOCK_BASIC, .rule = SCREENBLOCK_ALL},
+     .sheet = "order night_plan"},
+    {.name = "shifts", .title = "My shifts", .since = 3, .most = 12,
+     .need = {.kind = SCREENBLOCK_BASIC, .rule = SCREENBLOCK_ALL},
+     .sheet = "order my_shifts\nset my_shifts days 31"},
+    {.name = "nights", .title = "Nights", .since = 4, .most = 12,
+     .need = {.kind = SCREENBLOCK_BASIC, .rule = SCREENBLOCK_ALL},
+     .sheet = "order coming\nset coming rows 40"},
+    {.name = "bar", .title = "Bar", .since = 7, .most = 12,
+     .need = {.kind = SCREENBLOCK_BASIC, .rule = SCREENBLOCK_ALL},
+     .sheet = "order till_changes categories"},
+    {.name = "group", .title = "Menu and prices", .since = 7, .most = 12,
+     .need = {.kind = SCREENBLOCK_BASIC, .rule = SCREENBLOCK_ALL},
+     .sheet = "order products"},
+    {.name = "product", .title = "Menu and prices", .since = 8, .most = 12,
+     .need = {.kind = SCREENBLOCK_BASIC, .rule = SCREENBLOCK_ALL},
+     .sheet = "order product"},
+    {.name = "knowhow", .title = "Know-how", .since = 10, .most = 12,
+     .need = {.kind = SCREENBLOCK_OWN, .rule = SCREENBLOCK_ALL},
+     .sheet = "order must_read articles"},
+    {.name = "article", .title = "Know-how", .since = 12, .most = 12,
+     .need = {.kind = SCREENBLOCK_OWN, .rule = SCREENBLOCK_ALL},
+     .sheet = "order article"},
+    {.name = "posts", .title = "Posts", .since = 16, .most = 12,
+     .need = {.kind = SCREENBLOCK_OWNER, .rule = SCREENBLOCK_ALL},
+     .sheet = "order posts_not_sent posts_waiting posts_planned"},
+    {.name = "post", .title = "Post", .since = 16, .most = 12,
+     .need = {.kind = SCREENBLOCK_OWNER, .rule = SCREENBLOCK_ALL},
+     .sheet = "order post"},
+    {.name = "menu", .title = "More", .since = 5, .most = 40,
+     .need = {.kind = SCREENBLOCK_BASIC, .rule = SCREENBLOCK_ALL},
+     .sheet = "order links"},
+};
+
+const screenblock_table screens_blocks = {
+    .rows = screens_blocks_rows,
+    .row_count = 16,
+    .pages = screens_blocks_pages,
+    .page_count = 12,
+    .most = {.parts = 480, .kept = 24576, .drawn = 380},
+};

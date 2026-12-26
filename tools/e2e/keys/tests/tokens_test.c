@@ -39,7 +39,7 @@ static void t_a_second_key_token_fails_the_jwks_and_passes_its_own(ctest_t *test
         CHECK(test, keyfx_verify(&g_rows[index], keyfx_key_by_kid(&g_rows[index], &store)) != RS256_OK);
         CHECK(test, keyfx_verify(&g_rows[index], &store.key[0].key) != RS256_OK);
     }
-    CHECK_EQ_U64(test, seen, 2u);
+    CHECK_EQ_U64(test, seen, 3u);
 }
 
 static void t_every_token_name_is_unique_and_every_odd_case_is_present(ctest_t *test) {

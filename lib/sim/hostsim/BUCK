@@ -26,6 +26,7 @@ c_library(
         "//lib/base/ports:ports",
         "//lib/drv/root:root",
         "//lib/drv/rootkeys:rootkeys",
+        "//lib/drv/rootpages:rootpages",
         "//lib/mod/clock/catalog:wake",
         "//lib/rt/evreplay:evreplay",
         "//lib/rt/rawfile:rawfile",
@@ -91,6 +92,18 @@ c_library(
     ],
 )
 
+c_library(
+    name = "hostsim_pagestand_kit",
+    srcs = ["tests/pagestand.c"],
+    headers = ["tests/pagestand.h"],
+    exported_deps = [
+        ":hostsim_vault_kit",
+        "//lib/drv/rootsetup:rootsetup",
+    ],
+)
+
+c_test(name = "hostsim_pages_test", srcs = ["tests/hostsim_pages_test.c"], deps = _DEPS + [":hostsim_pagestand_kit"])
+
 c_test(name = "hostsim_keypage_test", srcs = ["tests/hostsim_keypage_test.c"], deps = _DEPS + [":hostsim_vault_kit"])
 
 c_test(name = "hostsim_keylost_test", srcs = ["tests/hostsim_keylost_test.c"], deps = _DEPS + [":hostsim_vault_kit"])
@@ -104,6 +117,8 @@ c_test(name = "hostsim_crash_test", srcs = ["tests/hostsim_crash_test.c"], deps 
 c_test(name = "hostsim_space_test", srcs = ["tests/hostsim_space_test.c"], deps = _DEPS)
 
 c_test(name = "hostsim_fetch_test", srcs = ["tests/hostsim_fetch_test.c"], deps = _DEPS)
+
+c_test(name = "hostsim_slow_test", srcs = ["tests/hostsim_slow_test.c"], deps = _DEPS)
 
 c_test(name = "hostsim_storm_test", srcs = ["tests/hostsim_storm_test.c"], deps = _DEPS)
 

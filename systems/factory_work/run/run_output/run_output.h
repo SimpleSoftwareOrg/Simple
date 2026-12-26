@@ -73,6 +73,7 @@ uint32_t run_output_slot(const run_output_index *outputs, uint64_t run_id);
 uint32_t run_output_room(const run_output_index *outputs);
 const run_output_log *run_output_find(const run_output_index *outputs, uint64_t run_id);
 uint64_t run_output_total(const run_output_stream *stream);
+uint64_t run_output_next(const run_output_stream *stream, uint64_t first);
 uint64_t run_output_indexed_lines(const run_output_log *log);
 uint32_t run_output_indexed_chunks(const run_output_log *log);
 

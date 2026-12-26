@@ -1,0 +1,36 @@
+load("@gate//rules:c.bzl", "c_fuzz", "c_library", "c_test")
+
+c_library(
+    name = "paceline",
+    srcs = [
+        "src/paceline_pace.c",
+        "src/paceline_start.c",
+    ],
+    headers = [
+        "paceline.h",
+        "src/paceline_internal.h",
+    ],
+    visibility = ["PUBLIC"],
+)
+
+c_library(
+    name = "paceline_kit",
+    srcs = ["tests/paceline_kit.c"],
+    headers = ["tests/paceline_kit.h"],
+    exported_deps = [":paceline"],
+)
+
+c_test(name = "paceline_forecast_test", srcs = ["tests/paceline_forecast_test.c"], deps = [":paceline_kit"])
+
+c_test(name = "paceline_pace_test", srcs = ["tests/paceline_pace_test.c"], deps = [":paceline_kit"])
+
+c_test(name = "paceline_start_test", srcs = ["tests/paceline_start_test.c"], deps = [":paceline_kit"])
+
+c_fuzz(
+    name = "paceline_fuzz",
+    srcs = ["tests/paceline_fuzz.c"],
+    deps = [
+        ":paceline",
+        "//lib/sim/simrng:simrng",
+    ],
+)

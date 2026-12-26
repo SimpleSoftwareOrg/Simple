@@ -82,6 +82,25 @@ void console_lock_reset_sites(console_lock_state *state) {
     }
 }
 
+bool console_lock_takes_back(const guest_console_landmark_set *event) {
+    for (uint32_t index = 0u; index < EV_BLOB_HASH_BYTES; index++) {
+        if (event->playbook_hash[index] != 0u) return false;
+    }
+    return true;
+}
+
+void console_lock_forget_site(console_lock_state *state, uint16_t site_id) {
+    uint32_t last = console_lock_site_count(state);
+    uint32_t index = console_lock_find_site(state, site_id);
+    if (index >= last) return;
+    last--;
+    for (; index < last; index++) state->sites[index] = state->sites[index + 1u];
+    memset(&state->sites[last], 0, sizeof state->sites[last]);
+    state->site_count = last;
+    if (state->active_site_id == site_id) state->awaiting_check = 0u;
+    console_lock_reset_sites(state);
+}
+
 bool console_lock_settings_valid(const guest_console_settings_set *event) {
     if (event->probe_limit_ticks < GUEST_CONSOLE_PROBE_LIMIT_MIN) return false;
     if (event->probe_limit_ticks > GUEST_CONSOLE_PROBE_LIMIT_MAX) return false;

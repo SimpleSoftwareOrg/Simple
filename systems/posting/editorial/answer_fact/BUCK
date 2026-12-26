@@ -1,0 +1,19 @@
+load("@gate//rules:c.bzl", "c_library", "c_test")
+
+c_library(
+    name = "answer_fact",
+    srcs = ["src/answer_fact.c"],
+    headers = ["answer_fact.h"],
+    exported_deps = [
+        "//lib/mod/call/catalog:catalog",
+        "//systems/posting/editorial/catalog:catalog",
+        "//systems/posting/shared/posting_desk_json:posting_desk_json",
+    ],
+    visibility = ["PUBLIC"],
+)
+
+c_test(
+    name = "answer_fact_test",
+    srcs = ["tests/answer_fact_test.c"],
+    deps = [":answer_fact"],
+)

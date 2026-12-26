@@ -1,0 +1,33 @@
+load("@gate//rules:c.bzl", "c_fuzz", "c_library", "c_test")
+
+c_library(
+    name = "checksim",
+    srcs = [
+        "src/checksim.c",
+        "src/checksim_edit.c",
+        "src/checksim_good.c",
+        "src/checksim_keeper.c",
+        "src/checksim_leaks.c",
+        "src/checksim_world.c",
+    ],
+    headers = [
+        "checksim.h",
+        "src/checksim_internal.h",
+    ],
+    exported_deps = [
+        "//lib/ds/checkfigures:checkfigures",
+        "//lib/ds/checkpick:checkpick",
+        "//lib/ds/checkrule:checkrule",
+        "//lib/ds/faultbook:faultbook",
+        "//lib/sim/simrng:simrng",
+    ],
+    visibility = ["PUBLIC"],
+)
+
+c_test(name = "checksim_rules_test", srcs = ["tests/checksim_rules_test.c"], deps = [":checksim"])
+
+c_test(name = "checksim_year_test", srcs = ["tests/checksim_year_test.c"], deps = [":checksim"])
+
+c_test(name = "checksim_many_years_test", srcs = ["tests/checksim_many_years_test.c"], deps = [":checksim"])
+
+c_fuzz(name = "checksim_fuzz", srcs = ["tests/checksim_fuzz.c"], deps = [":checksim"])

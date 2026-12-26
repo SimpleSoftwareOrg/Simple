@@ -57,11 +57,11 @@ static bool build(void) {
     return evplan_build(&kit.bench.plan, &args, NULL) == EVPLAN_OK && seat();
 }
 
-static bool deliver(uint16_t tool, const char *args) {
+static bool deliver(uint8_t caller, uint16_t tool, const char *args) {
     static unsigned char sent[SENT_BYTES];
     uint32_t length = 0;
     while (length < SENT_BYTES && args[length] != 0) length++;
-    call_request request = {.ticket = {.conn = CONN, .person = 9, .tool = tool, .caller = CALL_CALLER_PERSON},
+    call_request request = {.ticket = {.conn = CONN, .person = 9, .tool = tool, .caller = caller},
                             .address = {.system = TRADE_NUMBER, .slot = 1}, .args_bytes = length};
     evtest_event event = {.kind = MIX_CALL_ASKED, .len = CALL_REQUEST_BYTES + length, .payload = sent, .time_us = 1000, .stored = true};
     if (length + sizeof request > sizeof sent) return false;
@@ -86,16 +86,20 @@ static void render(views_answer *answer) {
     answer->text = rendered;
 }
 
-views_answer views_ask(const mix_sales_book *book, uint16_t tool, const char *args) {
+views_answer views_ask_as(const mix_sales_book *book, uint8_t caller, uint16_t tool, const char *args) {
     views_answer answer = {.replied = false, .is_error = false, .outputs = 0, .text = ""};
     if (!opened) opened = build();
     if (!opened) return answer;
     kit.journal_used = 0;
     if (evtest_kit_refold(&kit) != EVTEST_OK) return answer;
     if (evtest_kit_preset(&kit, "mix.book", book, sizeof *book) != EVTEST_OK) return answer;
-    if (!deliver(tool, args)) return answer;
+    if (!deliver(caller, tool, args)) return answer;
     render(&answer);
     return answer;
+}
+
+views_answer views_ask(const mix_sales_book *book, uint16_t tool, const char *args) {
+    return views_ask_as(book, CALL_CALLER_PERSON, tool, args);
 }
 
 void views_sell(const views_receipt *receipt) {

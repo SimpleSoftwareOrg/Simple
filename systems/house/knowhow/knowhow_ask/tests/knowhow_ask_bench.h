@@ -10,6 +10,7 @@
 #include "systems/house/knowhow/catalog/knowhow_catalog.h"
 #include "systems/house/knowhow/knowhow_ask/knowhow_ask.h"
 #include "systems/house/knowhow/knowhow_keep/knowhow_keep.h"
+#include "systems/house/shared/house_roles/house_roles.h"
 
 enum { BENCH_SYSTEM = 6, BENCH_SLOT = 1, BENCH_CONN = 77, BENCH_STARTS = 3, BENCH_TAIL_MAX = 65472 };
 
@@ -22,6 +23,7 @@ void bench_at(int64_t time_us);
 const knowhow_book *bench_book(void);
 const knowhow_text *bench_text(void);
 const knowhow_receipts *bench_receipts(void);
+const house_roles_book *bench_roles(void);
 evtest_rc bench_fold(uint16_t kind, const void *payload, uint32_t bytes);
 evtest_rc bench_send(const call_request *call, const void *tail, uint32_t tail_bytes);
 evtest_rc bench_ask_as(uint16_t tool, uint32_t person, const char *arguments);
@@ -43,5 +45,7 @@ uint32_t bench_length(const char *text);
 bool bench_preset(const knowhow_keep_state *state);
 uint32_t bench_change(uint16_t tool, const char *arguments);
 uint32_t bench_number_after(const char *text, const char *label);
+uint32_t bench_text_reads(void);
+uint32_t bench_comparisons(void);
 
 #endif

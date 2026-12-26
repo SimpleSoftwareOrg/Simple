@@ -69,11 +69,13 @@ static void t_a_piece_has_at_most_21_lines(ctest_t *test) {
     CHECK_EQ_U64(test, lines_in(lines_part.pieces[2]), 8);
 }
 
-static void t_a_piece_ends_at_an_empty_line(ctest_t *test) {
-    CHECK(test, lines_of("one\ntwo\nthree\n\nfour\n\nfive", 40));
+static void t_an_empty_line_begins_a_piece_and_never_ends_one(ctest_t *test) {
+    CHECK(test, lines_of("one\ntwo\nthree\nfour\n\nfive\n\nsix", 40));
+    CHECK_EQ_U64(test, lines_part.piece_count, 1);
+    CHECK(test, lines_of("1\n2\n3\n4\n5\n6\n7\n8\n9\n10\n\n12\n13\n\n\n16", 40));
     CHECK_EQ_U64(test, lines_part.piece_count, 2);
-    CHECK_EQ_STR(test, screenframe_kit_piece(&lines_part, 0), "one\ntwo\nthree\n");
-    CHECK_EQ_STR(test, screenframe_kit_piece(&lines_part, 1), "four\n\nfive");
+    CHECK_EQ_STR(test, screenframe_kit_piece(&lines_part, 0), "1\n2\n3\n4\n5\n6\n7\n8\n9\n10\n\n12\n13");
+    CHECK_EQ_STR(test, screenframe_kit_piece(&lines_part, 1), "\n\n16");
 }
 
 static void t_a_part_has_at_most_2000_bytes(ctest_t *test) {
@@ -95,7 +97,7 @@ static void t_a_part_has_at_most_2000_bytes(ctest_t *test) {
 }
 
 static void t_a_part_has_at_most_64_pieces(ctest_t *test) {
-    CHECK(test, screenframe_kit_part(lines_repeat("\n", SCREENFRAME_PART_PIECES * 4 + 1), 40, 1, &lines_part));
+    CHECK(test, screenframe_kit_part(lines_repeat("\n", SCREENFRAME_PART_PIECES * SCREENFRAME_PIECE_LINES + 1), 40, 1, &lines_part));
     CHECK_EQ_U64(test, lines_part.piece_count, SCREENFRAME_PART_PIECES);
     CHECK_EQ_U64(test, lines_part.parts, 2);
 }
@@ -133,9 +135,9 @@ static void t_a_room_too_small_gives_nothing_back(ctest_t *test) {
 }
 
 static void t_a_room_for_one_piece_of_two_gives_nothing_back(ctest_t *test) {
-    static char bytes[20];
+    static char bytes[36];
     core_buf_t room;
-    screenframe_text text = {.words = core_str_from_cstr("one\ntwo\nthree\n\nfour five"),
+    screenframe_text text = {.words = core_str_from_cstr("1\n2\n3\n4\n5\n6\n7\n8\n9\n10\n11\n12\n\nfour five"),
                              .letters = screenframe_kit_letters("regular"),
                              .line = 40,
                              .part = 1};
@@ -146,6 +148,15 @@ static void t_a_room_for_one_piece_of_two_gives_nothing_back(ctest_t *test) {
     CHECK_EQ_STR(test, core_buf_cstr(&room), "kept");
 }
 
+static void t_a_text_is_long_from_22_half_lines_on(ctest_t *test) {
+    screenframe_letters letters = screenframe_kit_letters("regular");
+    CHECK(test, !screenframe_long(&letters, core_str_from_cstr(""), 40));
+    CHECK(test, !screenframe_long(&letters, lines_repeat("a\n", 21), 40));
+    CHECK(test, screenframe_long(&letters, lines_repeat("a\n", 22), 40));
+    CHECK(test, !screenframe_long(&letters, lines_repeat("m", 21 * 19), 40));
+    CHECK(test, screenframe_long(&letters, lines_repeat("m", 21 * 19 + 1), 40));
+}
+
 CTEST_SUITE("screenframe_lines", {"a_short_text_stays_as_it_is", t_a_short_text_stays_as_it_is},
             {"lines_break_after_a_space", t_lines_break_after_a_space},
             {"a_long_word_breaks_where_the_line_is_full", t_a_long_word_breaks_where_the_line_is_full},
@@ -153,10 +164,11 @@ CTEST_SUITE("screenframe_lines", {"a_short_text_stays_as_it_is", t_a_short_text_
             {"many_spaces_do_not_make_an_endless_line", t_many_spaces_do_not_make_an_endless_line},
             {"line_ends_stay_where_they_are", t_line_ends_stay_where_they_are},
             {"a_piece_has_at_most_21_lines", t_a_piece_has_at_most_21_lines},
-            {"a_piece_ends_at_an_empty_line", t_a_piece_ends_at_an_empty_line},
+            {"an_empty_line_begins_a_piece_and_never_ends_one", t_an_empty_line_begins_a_piece_and_never_ends_one},
             {"a_part_has_at_most_2000_bytes", t_a_part_has_at_most_2000_bytes},
             {"a_part_has_at_most_64_pieces", t_a_part_has_at_most_64_pieces},
             {"a_width_that_was_not_told_is_refused", t_a_width_that_was_not_told_is_refused},
             {"what_cannot_be_shown_has_no_lines", t_what_cannot_be_shown_has_no_lines},
             {"a_room_too_small_gives_nothing_back", t_a_room_too_small_gives_nothing_back},
-            {"a_room_for_one_piece_of_two_gives_nothing_back", t_a_room_for_one_piece_of_two_gives_nothing_back})
+            {"a_room_for_one_piece_of_two_gives_nothing_back", t_a_room_for_one_piece_of_two_gives_nothing_back},
+            {"a_text_is_long_from_22_half_lines_on", t_a_text_is_long_from_22_half_lines_on})

@@ -9,7 +9,7 @@ typedef struct hidden_case {
 static const char hidden_two[] = "{\"alerts\":{\"rows\":[{\"what\":\"The post waits\"},{\"what\":\"No picture\"}],\"none\":[],\"may\":[{}]}}";
 static const char hidden_list[] =
     ",{\"id\":\"list\",\"component\":\"Column\",\"weight\":1,\"children\":{\"path\":\"/alerts/rows\",\"componentId\":\"row\"}},"
-    "{\"id\":\"row\",\"component\":\"Text\",\"text\":{\"@path\":\"what\"}}";
+    "{\"id\":\"row\",\"component\":\"Text\",\"juiVerbatim\":true,\"text\":{\"@path\":\"what\"}}";
 
 static uint64_t hidden_found(ctest_t *test, const char *parts) {
     uint64_t found[SCREENDOC_SOURCES_MAX];
@@ -89,12 +89,12 @@ static void t_alerts_inside_any_other_part_do_not_count(ctest_t *test) {
     };
     hidden_each(test, cases, sizeof cases / sizeof *cases);
     const char *across = "{\"id\":\"root\",\"component\":\"Row\",\"children\":{\"path\":\"/alerts/rows\",\"componentId\":\"row\"}},"
-                         "{\"id\":\"row\",\"component\":\"Text\",\"text\":{\"@path\":\"what\"}}";
+                         "{\"id\":\"row\",\"component\":\"Text\",\"juiVerbatim\":true,\"text\":{\"@path\":\"what\"}}";
     CHECK_EQ_U64(test, hidden_found(test, across), 0);
     CHECK_EQ_U64(test, hidden_found(test, screendoc_kit_joined("{\"id\":\"root\",\"component\":\"Card\",\"child\":\"in\"},", "{\"id\":\"in\",\"component\":"
         "\"Column\",\"children\":{\"path\":\"/alerts/rows\",\"componentId\":\"one\"}},{\"id\":\"one\",\"component\":\"Card\",\"child\":\"top\"},"
         "{\"id\":\"top\",\"component\":\"Row\",\"children\":[\"mark\",\"row\"]},{\"id\":\"mark\",\"component\":\"Icon\",\"name\":\"warning\"},",
-        "{\"id\":\"row\",\"component\":\"Text\",\"text\":{\"@path\":\"what\"},\"weight\":1}")), 3);
+        "{\"id\":\"row\",\"component\":\"Text\",\"juiVerbatim\":true,\"text\":{\"@path\":\"what\"},\"weight\":1}")), 3);
 }
 
 static const char *hidden_below(const char *text, const char *weights) {

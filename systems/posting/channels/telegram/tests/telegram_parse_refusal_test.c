@@ -94,13 +94,29 @@ static void t_telegram_refusal_parse_driver_unreachable_and_tls(ctest_t *test) {
 static void t_telegram_refusal_parse_driver_too_large_and_no_room(ctest_t *test) {
     telegram_parsed parsed;
     telegram_refusal_parse_driver(4u, 0u, 200u, &parsed);
-    CHECK_EQ_U64(test, parsed.result.outcome, OUTCALL_OUTCOME_TOO_LARGE);
+    CHECK_EQ_U64(test, parsed.result.outcome, OUTCALL_OUTCOME_BAD_ANSWER);
     CHECK_EQ_U64(test, parsed.result.exchanged, 1);
     CHECK_EQ_U64(test, telegram_refusal_flags_of(&parsed), CHANNELS_DONE_FLAG_EXCHANGED);
     telegram_refusal_parse_driver(8u, 1u, 200u, &parsed);
-    CHECK_EQ_U64(test, parsed.result.outcome, OUTCALL_OUTCOME_TOO_LARGE);
+    CHECK_EQ_U64(test, parsed.result.outcome, OUTCALL_OUTCOME_BAD_ANSWER);
     CHECK_EQ_U64(test, parsed.result.exchanged, 1);
     CHECK_EQ_U64(test, telegram_refusal_flags_of(&parsed), CHANNELS_DONE_FLAG_EXCHANGED);
+}
+
+static void t_telegram_refusal_parse_unread_answer_goes_by_its_status(ctest_t *test) {
+    static const uint8_t causes[] = {4u, 8u};
+    static const struct { uint16_t status; uint8_t outcome; } cases[] = {
+        {0u, OUTCALL_OUTCOME_BAD_ANSWER},   {200u, OUTCALL_OUTCOME_BAD_ANSWER},   {400u, OUTCALL_OUTCOME_BAD_ANSWER},
+        {404u, OUTCALL_OUTCOME_BAD_ANSWER}, {401u, OUTCALL_OUTCOME_UNAUTHORIZED}, {413u, OUTCALL_OUTCOME_TOO_LARGE},
+        {429u, OUTCALL_OUTCOME_LIMITED},    {500u, OUTCALL_OUTCOME_UNKNOWN},      {599u, OUTCALL_OUTCOME_UNKNOWN}};
+    for (size_t index = 0; index < sizeof cases / sizeof cases[0] * sizeof causes; index++) {
+        size_t row = index / sizeof causes;
+        telegram_parsed parsed;
+        telegram_refusal_parse_driver(causes[index % sizeof causes], 1u, cases[row].status, &parsed);
+        CHECK_EQ_U64(test, parsed.result.outcome, cases[row].outcome);
+        CHECK_EQ_U64(test, parsed.result.exchanged, 1);
+        CHECK_EQ_U64(test, telegram_refusal_flags_of(&parsed), CHANNELS_DONE_FLAG_EXCHANGED);
+    }
 }
 
 static void t_telegram_refusal_parse_driver_busy_and_above_nine(ctest_t *test) {
@@ -341,6 +357,7 @@ CTEST_SUITE("telegram_parse_refusal",
             {"parse_null_arguments", t_telegram_refusal_parse_null_arguments},
             {"parse_driver_unreachable_and_tls", t_telegram_refusal_parse_driver_unreachable_and_tls},
             {"parse_driver_too_large_and_no_room", t_telegram_refusal_parse_driver_too_large_and_no_room},
+            {"parse_unread_answer_goes_by_its_status", t_telegram_refusal_parse_unread_answer_goes_by_its_status},
             {"parse_driver_busy_and_above_nine", t_telegram_refusal_parse_driver_busy_and_above_nine},
             {"parse_http_413_too_large", t_telegram_refusal_parse_http_413_too_large},
             {"parse_content_refusal_statuses", t_telegram_refusal_parse_content_refusal_statuses},

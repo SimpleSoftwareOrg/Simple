@@ -60,7 +60,7 @@ static void t_the_module_names_its_selector_its_reads_and_its_requests(ctest_t *
     CHECK_EQ_U64(test, shifts_module.handlers[4].kind, STAFF_ANSWERED_SHIFTS);
     CHECK_EQ_U64(test, shifts_module.handlers[5].kind, SHIFTS_SLOT_EVENT_SET);
     CHECK_EQ_U64(test, shifts_module.handlers[6].kind, SHIFTS_SLOT_EVENT_SERIES_SET);
-    CHECK_EQ_U64(test, shifts_module.slot_count, 2);
+    CHECK_EQ_U64(test, shifts_module.slot_count, 3);
     for (uint32_t index = 3; index < 7; index++) {
         CHECK_EQ_U64(test, shifts_module.handlers[index].emit_count, 1);
         CHECK_EQ_U64(test, shifts_module.handlers[index].emits[0].kind, STAFF_CLOCK_WAKE);

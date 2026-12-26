@@ -31,6 +31,7 @@ c_library(
         "//lib/drv/media:media",
         "//lib/drv/mediaserve:mediaserve",
         "//lib/drv/rootkeys:rootkeys",
+        "//lib/drv/rootpages:rootpages",
         "//lib/drv/rootserve:rootserve",
         "//lib/drv/rootsetup:rootsetup",
         "//lib/drv/rootslots:rootslots",
@@ -166,6 +167,7 @@ c_test(
 )
 c_test(name = "root_main_test", srcs = ["tests/root_main_test.c"], deps = [":root"])
 c_test(name = "root_clock_test", srcs = ["tests/root_clock_test.c"], deps = _DEPS + [":root_beat_kit"])
+c_test(name = "root_slow_test", srcs = ["tests/root_slow_test.c"], deps = _DEPS)
 c_test(name = "root_order_test", srcs = ["tests/root_order_test.c"], deps = _DEPS)
 c_test(
     name = "root_custom_driver_test",

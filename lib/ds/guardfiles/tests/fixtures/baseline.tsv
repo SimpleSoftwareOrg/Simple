@@ -1,0 +1,61 @@
+1	13	cyclomatic-complexity	//lib/base/core:buf_test	lib/base/core/tests/buf_test.c	t_put_u64_capacity_boundaries	{"limit":10}
+1	15	cyclomatic-complexity	//lib/fmt/jutf8:jutf8_test	lib/fmt/jutf8/tests/jutf8_test.c	t_sample_4	{"limit":10}
+1	0	duplicate-definition			bench_calls	{"locations":["systems/outside/icash/icash_parse_menu/tests/icash_parse_menu_bench.c","systems/outside/icash/icash_parse_receipts/tests/icash_parse_receipts_bench.c"]}
+1	0	duplicate-definition			bench_row	{"locations":["systems/venue/staff/ask_shifts/tests/ask_shifts_seed.c","systems/venue/staff/assign/tests/assign_bench.c"]}
+1	0	duplicate-definition			model_currency	{"locations":["systems/money/books/view_lines/tests/view_lines_model_account.c","systems/money/books/view_match/tests/view_match_model_text.c"]}
+1	38	function-length	//lib/fmt/httpresp:parse_reject_framing_test	lib/fmt/httpresp/tests/parse_reject_framing_test.c	run	{"limit":30}
+1	33	function-length	//lib/fmt/url:survivor_url_test	lib/fmt/url/tests/survivor_url_test.c	t_ports	{"limit":30}
+1	25	function-length	//systems/front/system:rig	systems/front/system/tests/front_rig.c	make_config	{"limit":20}
+1	22	function-length	//systems/money/money/view_cash_write:model	systems/money/money/view_cash_write/tests/view_cash_write_model_refusal.c	count_refusal	{"limit":20}
+1	0	identifier-collision	//systems/money/books/ask_close:ask_close	systems/money/books/ask_close/src/ask_close_glue.c	ask_close_emit_books_monthend_set_device	{"clashes":"ask_close_emit_books_monthend_set_supplier_class"}
+1	0	identifier-collision	//systems/money/invoices/invoices_ask:bench	systems/money/shared/money_ledger_shared/money_ledger_shared.h	money_ledger_shared_count_note_missing	{"clashes":"money_ledger_shared_count_note_complete"}
+1	0	identifier-collision	//systems/outside/d1/d1_parse:d1_parse	systems/outside/d1/d1_parse/src/d1_parse_glue.c	d1_parse_emit_calendar_put_event_series	{"clashes":"d1_parse_emit_calendar_put_event"}
+1	0	indirect-cycle-possible	//lib/drv/blobs:blobs	lib/drv/blobs/src/blobs_parts.c	blobs_take	{"caller":"already_kept","caller_file":"lib/drv/blobs/src/blobs_store.c","path":["blobs_take","take_close","finish_stream","blobs_keep","already_kept"],"sites":["lib/drv/blobs/src/blobs_store.c pointer"]}
+1	0	indirect-cycle-possible	//lib/rt/evstep:lab	lib/rt/evstep/tests/lab_acts.c	go_double_commit	{"caller":"ev_reserve","caller_file":"lib/rt/evcontract/evcontract.h","path":["go_double_commit","emit_second","probe_emit_second","ev_reserve"],"sites":["lib/rt/evcontract/evcontract.h pointer"]}
+1	0	indirect-cycle-possible	//lib/rt/evstep:lab	lib/rt/evstep/tests/lab_script.c	op_scratch	{"caller":"ev_scratch","caller_file":"lib/rt/evcontract/evcontract.h","path":["op_scratch","ev_scratch"],"sites":["lib/rt/evcontract/evcontract.h pointer"]}
+1	0	multiple-side-effects	//lib/edge/tokencheck:kit	lib/edge/tokencheck/tests/edgefx_edit.c		{}
+1	0	multiple-side-effects	//systems/money/money/view_money:model	systems/money/money/view_money/tests/view_money_model.c		{}
+1	0	multiple-side-effects	//systems/venue/staff/view_report:view_report	systems/venue/staff/view_report/src/view_report_findings.c		{}
+1	5	parameter-count	//lib/fmt/jpull:schema_diff_test	lib/fmt/jpull/tests/schema_diff_test.c	feed_next	{"limit":4}
+1	5	parameter-count	//lib/sim/simfs_tab:simfs_tab	lib/sim/simfs_tab/src/simfs_tab.c	simtab_set_data	{"limit":4}
+1	0	plain-char-arithmetic	//systems/money/pos/view_products:model	systems/money/pos/view_products/tests/view_products_model.c		{}
+1	0	plain-integer-type	//apps/demo/exit:demo_bench	lib/drv/root/root.h	root_main	{"type":"int","where":"return"}
+1	0	plain-integer-type	//lib/drv/root:root_kit	lib/drv/root/tests/fixture_run.c	fx_serve	{"type":"int","where":"return"}
+1	0	plain-integer-type	//lib/io/tls_stream:tls_stream	gate/third_party/mbedtls/gate_mbedtls_config.h	mbedtls_gate_time_unset	{"type":"long","where":"return"}
+1	0	plain-integer-type	//systems/money/bank/cardpay:bench	systems/money/bank/cardpay/tests/cardpay_bench.c	bench_put_mark	{"type":"unsigned int","where":"return"}
+1	0	plain-integer-type	//systems/money/pos/changes:bench	systems/money/pos/changes/tests/changes_bench.h	bench_done	{"type":"unsigned int","where":"return"}
+1	0	plain-integer-type	//systems/money/shared/money_venue:bench	systems/money/shared/money_venue/tests/money_venue_bench.c	money_venue_bench_fill_events#param1	{"type":"unsigned int","where":"param"}
+1	0	plain-integer-type	//systems/outside/shared/outside_money:bench	systems/outside/shared/outside_money/tests/outside_money_bench.h	outside_money_bench_fold_sample#param1	{"type":"unsigned int","where":"param"}
+1	0	plain-integer-type	//systems/outside/shared/outside_venue:fuzzkit	systems/outside/shared/outside_venue/tests/outside_venue_bench.h	outside_venue_bench_request#param1	{"type":"unsigned int","where":"param"}
+1	0	plain-integer-type	//systems/venue/calendar/cal:model	systems/venue/calendar/cal/tests/cal_bench.h	bench_number_of	{"type":"unsigned int","where":"return"}
+1	0	plain-integer-type	//systems/venue/reservations/resv:bench	systems/venue/reservations/resv/tests/resv_bench.c	bench_core#param1	{"type":"unsigned int","where":"param"}
+1	0	plain-integer-type	//systems/venue/shared/venue_calendar:bench	systems/venue/shared/venue_calendar/tests/venue_calendar_bench.c	bench_core#param1	{"type":"unsigned int","where":"param"}
+1	0	plain-integer-type	//systems/venue/staff/assign:bench	systems/venue/staff/assign/tests/assign_bench.c	bench_row#param1	{"type":"unsigned int","where":"param"}
+1	0	plain-integer-type	//systems/venue/staff/contracts:model	systems/venue/staff/contracts/tests/contracts_bench.h	start_minute	{"type":"int","where":"member"}
+1	0	plain-integer-type	//systems/venue/staff/shifts:model	systems/venue/staff/shifts/tests/shifts_bench.h	bench_id#param2	{"type":"unsigned int","where":"param"}
+1	0	pointer-cast	//lib/io/osal:osal	lib/io/osal/src/sys.c		{"cast":"pointer-to-integer","source":"volatile unsigned char *","target":"unsigned long"}
+1	0	pointer-cast	//systems/outside/viva/viva_sync:fuzzkit	systems/outside/viva/viva_sync/tests/viva_sync_fuzz_calls.c		{"cast":"byte-to-object","source":"const unsigned char *","target":"const viva_ended *"}
+1	0	side-effect-in-condition	//systems/outside/icash/icash_sync:bench	systems/outside/icash/icash_sync/tests/icash_sync_bench_scene.c		{}
+1	24	statement-count	//lib/io/posix_fs:posix_fs	lib/io/posix_fs/src/posix_fs.c	op_read_all	{"limit":20}
+1	21	statement-count	//systems/money/money/view_cash_write:model	systems/money/money/view_cash_write/tests/view_cash_write_model_refusal.c	void_refusal	{"limit":20}
+1	0	unchecked-narrowing-cast	//lib/drv/https:https	lib/drv/https/src/https_serve.c		{"cast":"narrowing","source":"unsigned long","target":"unsigned int"}
+1	0	unchecked-narrowing-cast	//lib/fmt/cred:credpair	lib/fmt/cred/tests/credpair.c		{"cast":"narrowing","source":"long","target":"int"}
+3	0	unchecked-narrowing-cast	//lib/mod/http:bench	lib/mod/http/tests/http_model.c		{"cast":"narrowing","source":"int","target":"char"}
+1	0	unchecked-narrowing-cast	//lib/rt/evlink:link_kit	lib/rt/evlink/tests/link_kit.c		{"cast":"narrowing","source":"unsigned long","target":"unsigned char"}
+1	0	unchecked-narrowing-cast	//lib/rt/rawfile:rawfile	lib/rt/rawfile/src/rawfile_parse.c		{"cast":"narrowing","source":"unsigned int","target":"unsigned short"}
+1	0	unchecked-narrowing-cast	//systems/front/notify/notify_ask:model	systems/front/notify/notify_ask/tests/notify_ask_model.c		{"cast":"narrowing","source":"long","target":"unsigned int"}
+2	0	unchecked-narrowing-cast	//systems/money/bank/view_requests:bench	systems/money/bank/view_requests/tests/view_requests_seed.c		{"cast":"narrowing","source":"unsigned long","target":"unsigned short"}
+1	0	unchecked-narrowing-cast	//systems/money/books/ask_match:ask_match	systems/money/books/ask_match/src/ask_match_change.c		{"cast":"narrowing","source":"unsigned long","target":"unsigned short"}
+1	0	unchecked-narrowing-cast	//systems/money/books/monthcheck:world	systems/money/books/monthcheck/tests/monthcheck_world_books.c		{"cast":"narrowing","source":"unsigned long","target":"unsigned char"}
+4	0	unchecked-narrowing-cast	//systems/money/books/view_export:bench	systems/money/books/view_export/tests/view_export_bench.c		{"cast":"narrowing","source":"unsigned long","target":"unsigned int"}
+2	0	unchecked-narrowing-cast	//systems/money/invoices/invoices:invoices	systems/money/invoices/invoices/src/invoices_answer.c		{"cast":"narrowing","source":"unsigned int","target":"unsigned short"}
+1	0	unchecked-narrowing-cast	//systems/money/invoices/view_list:model	systems/money/invoices/view_list/tests/view_list_model_text.c		{"cast":"narrowing","source":"int","target":"char"}
+2	0	unchecked-narrowing-cast	//systems/money/money/sales:bench	systems/money/money/sales/tests/sales_model.c		{"cast":"narrowing","source":"unsigned int","target":"unsigned char"}
+7	0	unchecked-narrowing-cast	//systems/money/pos/view_categories:bench	systems/money/pos/view_categories/tests/view_categories_seed.c		{"cast":"narrowing","source":"unsigned int","target":"char"}
+1	0	unchecked-narrowing-cast	//systems/outside/d1/d1_parse:d1_parse	systems/outside/d1/d1_parse/src/d1_parse_issue.c		{"cast":"narrowing","source":"int","target":"unsigned short"}
+3	0	unchecked-narrowing-cast	//systems/outside/icash/icash_parse_receipts:bench	systems/outside/icash/icash_parse_receipts/tests/icash_parse_receipts_bench.c		{"cast":"narrowing","source":"unsigned long","target":"unsigned int"}
+1	0	unchecked-narrowing-cast	//systems/outside/viva/viva_parse:fuzzkit	systems/outside/viva/viva_parse/tests/viva_parse_fuzz_page.c		{"cast":"narrowing","source":"unsigned long","target":"unsigned char"}
+1	0	unchecked-narrowing-cast	//systems/venue/calendar/calendar_ask:model	systems/venue/calendar/calendar_ask/tests/calendar_ask_model_json.c		{"cast":"narrowing","source":"unsigned long","target":"unsigned int"}
+1	0	unchecked-narrowing-cast	//systems/venue/reservations/reservations_ask:model	systems/venue/reservations/reservations_ask/tests/reservations_ask_model_request.c		{"cast":"narrowing","source":"unsigned long","target":"unsigned int"}
+1	0	unchecked-narrowing-cast	//systems/venue/staff/ask_shifts:ask_shifts	systems/venue/staff/ask_shifts/src/ask_shifts_on.c		{"cast":"narrowing","source":"unsigned long","target":"unsigned short"}
+2	0	unchecked-narrowing-cast	//systems/venue/staff/shifts:model	systems/venue/staff/shifts/tests/shifts_fuzz_tick.c		{"cast":"narrowing","source":"unsigned long","target":"unsigned int"}

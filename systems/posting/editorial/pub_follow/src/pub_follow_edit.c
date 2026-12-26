@@ -207,11 +207,12 @@ static pub_follow_hold hold_of_change(const ev_view *view, const publications_re
 }
 
 static void pub_follow_leave_change_to_person(const ev_view *view, ev_out *out, uint32_t revision, const publications_record *old) {
+    const char *why = pub_follow_words_of_hold(hold_of_change(view, old));
     const editorial_pub_follow_alert alert = {.revision = revision, .channel = old->channel, .reason = EDITORIAL_FOLLOW_ALERT_CHANGE_REFUSED};
     uint8_t new_pub_id[EDITORIAL_ID_BYTES];
     if (!publications_key(old->post_id, revision, old->channel, new_pub_id)) return;
     if (!pub_follow_emit_due_for(out, new_pub_id, revision, old)) return;
-    pub_follow_give_up_change(out, new_pub_id, old->channel, "the number of the message was typed by hand");
+    pub_follow_give_up_change(out, new_pub_id, old->channel, why);
     pub_follow_emit_approved_alert(out, view, old, alert);
 }
 
@@ -223,7 +224,7 @@ static void pub_follow_handle_edit_approved(const ev_view *view, ev_out *out, ui
     const editorial_pub_follow_alert alert = {.revision = old->revision, .channel = old->channel, .reason = EDITORIAL_FOLLOW_ALERT_CHANGED};
     const pub_follow_hold hold = hold_of_change(view, old);
     uint8_t new_pub_id[EDITORIAL_ID_BYTES];
-    if (hold == PUB_FOLLOW_HOLD_TYPED) {
+    if (pub_follow_left_to_a_hand(hold)) {
         pub_follow_leave_change_to_person(view, out, revision, old);
         return;
     }

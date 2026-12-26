@@ -71,6 +71,15 @@ static void t_widest_arguments_are_taken(ctest_t *test) {
     CHECK(test, task_bench_says(task_bench_conn(1), 0, "created task 1 for issue 99999999"));
 }
 
+static void t_a_worker_gets_no_answer(ctest_t *test) {
+    CHECK(test, task_bench_open());
+    for (uint8_t caller = 4; caller <= 5; caller++) {
+        CHECK_EQ_I64(test, task_bench_call_as(caller, TASK_TOOL_ADD, caller, core_str_from_cstr("{\"issue\":279,\"title\":\"t\"}")), EVTEST_OK);
+        CHECK_EQ_U64(test, evtest_output_count(task_bench_get()), 0);
+    }
+}
+
 CTEST_SUITE("task_ask_args",
             {"bad_arguments_are_refused", t_bad_arguments_are_refused},
-            {"widest_arguments_are_taken", t_widest_arguments_are_taken})
+            {"widest_arguments_are_taken", t_widest_arguments_are_taken},
+            {"a_worker_gets_no_answer", t_a_worker_gets_no_answer})

@@ -1,0 +1,4 @@
+test	lib/ds/due:due_at_test	results.jsonl	30	50	always
+random	lib/ds/due:due_fuzz	verdict	900	1000	drawn
+house	-	house.txt	-	-	always
+gate	lib/ds/due	gate.jsonl	-	-	trial

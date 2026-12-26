@@ -422,6 +422,21 @@ def refused_host():
     passed("refused host: not reached", f"{sum(text[-1] != '-' for text in lines)} connections refused in all")
 
 
+def filter_anew():
+    """A new list of hosts starts the filter anew. A page that is not told waits for its answer, and Chrome sends the next click into the dead connection."""
+    open_page("/waiting", "the page that waits", lambda _, rows: named(rows, "heading", "Waiting"))
+    limit = time.monotonic() + 10
+    while not any(row.get("get") == "/wait" for row in site_log()):
+        if time.monotonic() > limit:
+            raise Stop("the page did not ask for what it waits for")
+        time.sleep(0.2)
+    subprocess.run([here + "/../filter/filter.sh", "start", "selftest", folder + "/hosts"], check=True, stdout=subprocess.DEVNULL,
+                   env={**os.environ, "DESK_FILTER_NETWORK": "container:desk-world-selftest"})
+    reader.wait("the end of the connection", lambda _, rows: named(rows, "heading", "Ended"))
+    open_page("/other", "the next page", lambda _, rows: named(rows, "heading", "Other"))
+    passed("filter started anew: the page hears that its connection has ended, the next page loads")
+
+
 def sizes():
     reader.slowest = 0
     open_page("/rows/900", "900 buttons", lambda _, rows: named(rows, "button", "Row 899"))
@@ -454,6 +469,7 @@ def first():
     stops()
     questions()
     refused_host()
+    filter_anew()
     sizes()
 
 
@@ -469,10 +485,4 @@ try:
     first() if mode == "first" else again()
 except (Stop, OSError) as why:
     print(f"  FAILED  {why}", flush=True)
-    keep = os.environ.get("DESK_FAILURE")
-    if keep:
-        try:
-            hand.picture(keep + "/screen.png", reader)
-        except (Stop, OSError) as none:
-            print(f"  {none}", flush=True)
     sys.exit(1)

@@ -9,7 +9,7 @@ static void send_part(const posting_view_ctx *ctx, const posting_view_pages *pag
     if (!posting_view_narrow_u32(list.used, &list_len)) return;
     (void)posting_view_emit_blob(ctx, ctx->scratch->list_buf, list_len, ctx->scratch->blob_hash);
     pages->head(&reply, ctx, pages->total);
-    posting_view_put_blob_ref(&reply, "list_blob", ctx->scratch->blob_hash, list_len);
+    posting_lines_put_blob_ref(&reply, "list_blob", ctx->scratch->blob_hash, list_len);
     if (offset + listed < pages->total) posting_view_buf_cstr(&reply, " truncated=1");
     posting_view_buf_raw(&reply, "\n", 1u);
     reply.cap = POSTING_VIEW_REPLY_MAX - POSTING_VIEW_MORE_ROOM;

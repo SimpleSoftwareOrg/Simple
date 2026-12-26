@@ -17,12 +17,12 @@ static const view_refusal refusals[] = {
     {MIX_TOOL_ATTENDANCE, "{\"date\":\"2026-01-09\",\"hour\":\"23\"}", "Failed: hour: give a whole number from 0 to 23."},
     {MIX_TOOL_ATTENDANCE, "{\"date\":\"2026-01-09\",\"till\":2}", "Failed: unknown argument: till."},
     {MIX_TOOL_ATTENDANCE, "[1]", "Failed: the arguments are not a JSON object."},
-    {MIX_TOOL_NIGHTS, "{\"to\":\"2026-01-09\"}", "Failed: from: required."},
-    {MIX_TOOL_NIGHTS, "{\"from\":\"2026-01-09\"}", "Failed: to: required."},
-    {MIX_TOOL_NIGHTS, "{\"from\":\"2026-01-09\",\"to\":\"soon\"}", "Failed: to: give a night as YYYY-MM-DD."},
-    {MIX_TOOL_NIGHTS, "{\"from\":\"2026-01-10\",\"to\":\"2026-01-09\"}", "Failed: from: must not be after to."},
+    {MIX_TOOL_NIGHTS, "{\"to_date\":\"2026-01-09\"}", "Failed: from_date: required."},
+    {MIX_TOOL_NIGHTS, "{\"from_date\":\"2026-01-09\"}", "Failed: to_date: required."},
+    {MIX_TOOL_NIGHTS, "{\"from_date\":\"2026-01-09\",\"to_date\":\"soon\"}", "Failed: to_date: give a night as YYYY-MM-DD."},
+    {MIX_TOOL_NIGHTS, "{\"from_date\":\"2026-01-10\",\"to_date\":\"2026-01-09\"}", "Failed: from_date: must not be after to_date."},
     {MIX_TOOL_NIGHTS, "{\"date\":\"2026-01-09\"}", "Failed: unknown argument: date."},
-    {MIX_TOOL_NIGHTS, "{\"from\":\"2026-01-09\",\"to\":\"2026-01-09\",\"hour\":1}", "Failed: unknown argument: hour."},
+    {MIX_TOOL_NIGHTS, "{\"from_date\":\"2026-01-09\",\"to_date\":\"2026-01-09\",\"hour\":1}", "Failed: unknown argument: hour."},
 };
 
 static void t_each_refusal_has_its_text(ctest_t *test) {
@@ -51,12 +51,23 @@ static void t_a_reader_and_a_logged_caller_may_read(ctest_t *test) {
     static const uint8_t callers[] = {CALL_CALLER_READER, CALL_CALLER_LOGGED};
     CHECK(test, attend_reset(attend_menu("x")));
     for (uint32_t index = 0; index < sizeof callers; index++) {
-        attend_answer answer = attend_ask(MIX_TOOL_NIGHTS, callers[index], "{\"from\":\"2026-01-09\",\"to\":\"2026-01-10\"}");
+        attend_answer answer = attend_ask(MIX_TOOL_NIGHTS, callers[index], "{\"from_date\":\"2026-01-09\",\"to_date\":\"2026-01-10\"}");
         CHECK(test, !answer.is_error);
         CHECK(test, strstr(answer.text, "No sales.\n") != NULL);
     }
 }
 
+static void t_a_worker_is_refused(ctest_t *test) {
+    static const char nights[] = "{\"from_date\":\"2026-01-09\",\"to_date\":\"2026-01-10\"}";
+    CHECK(test, attend_reset(attend_menu("x")));
+    for (uint8_t caller = 4; caller <= 5; caller++) {
+        attend_answer answer = attend_ask(MIX_TOOL_NIGHTS, caller, nights);
+        CHECK(test, answer.replied && answer.is_error);
+        CHECK_EQ_STR(test, answer.text, "Failed: the attendance views are not available.");
+    }
+}
+
 CTEST_SUITE("mix_attend_args", {"each_refusal_has_its_text", t_each_refusal_has_its_text},
             {"other_tools_are_not_answered_here", t_other_tools_are_not_answered_here},
-            {"a_reader_and_a_logged_caller_may_read", t_a_reader_and_a_logged_caller_may_read})
+            {"a_reader_and_a_logged_caller_may_read", t_a_reader_and_a_logged_caller_may_read},
+            {"a_worker_is_refused", t_a_worker_is_refused})

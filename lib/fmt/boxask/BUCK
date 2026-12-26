@@ -1,0 +1,43 @@
+load("@gate//rules:c.bzl", "c_fuzz", "c_library", "c_test")
+
+c_library(
+    name = "boxask",
+    srcs = [
+        "src/boxask_check.c",
+        "src/boxask_judge.c",
+        "src/boxask_line.c",
+        "src/boxask_list.c",
+        "src/boxask_policy.c",
+        "src/boxask_text.c",
+    ],
+    headers = [
+        "boxask.h",
+        "src/boxask_check.h",
+        "src/boxask_judge.h",
+        "src/boxask_line.h",
+    ],
+    exported_deps = ["//lib/base/core:core"],
+    visibility = ["PUBLIC"],
+)
+
+c_library(
+    name = "boxaskkit",
+    srcs = ["tests/boxaskkit.c"],
+    headers = ["tests/boxaskkit.h"],
+    exported_deps = [":boxask"],
+)
+
+_DEPS = [
+    ":boxask",
+    ":boxaskkit",
+]
+
+c_test(name = "boxask_text_test", srcs = ["tests/boxask_text_test.c"], deps = _DEPS)
+
+c_test(name = "boxask_refusal_test", srcs = ["tests/boxask_refusal_test.c"], deps = _DEPS)
+
+c_test(name = "boxask_list_test", srcs = ["tests/boxask_list_test.c"], deps = _DEPS)
+
+c_test(name = "boxask_factory_test", srcs = ["tests/boxask_factory_test.c"], deps = _DEPS + ["//apps/factory/container:container"])
+
+c_fuzz(name = "boxask_fuzz", srcs = ["tests/boxask_fuzz.c"], deps = _DEPS)

@@ -2,6 +2,8 @@
 
 #include "systems/venue/reservations/resv/src/resv_part.h"
 
+static const char no_table[RESERVATIONS_TABLE_BYTES] = "none";
+
 static bool given(const void *first, const void *second, const void *third, const void *fourth) {
     return first != NULL && second != NULL && third != NULL && fourth != NULL;
 }
@@ -9,6 +11,7 @@ static bool given(const void *first, const void *second, const void *third, cons
 bool resv_table_taken(const resv_book *book, const uint8_t self[16], const uint8_t event[16], const char table[16]) {
     resv_view_row row;
     if (!given(book, self, event, table)) return false;
+    if (memcmp(table, no_table, RESERVATIONS_TABLE_BYTES) == 0) return false;
     for (uint32_t candidate = 0; candidate < RESV_CANDIDATES; candidate++) {
         if (!resv_candidate_view(book, candidate, &row) || row.core.status != RESERVATIONS_STATUS_ACTIVE) continue;
         if (resv_same_id(row.core.reservation, self) || !resv_same_id(row.core.event, event)) continue;

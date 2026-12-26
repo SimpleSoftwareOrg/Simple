@@ -2,3 +2,5 @@ issuer https://sign-in.example.com
 audience 3a9f0c71d2e84b65a0f1c3d5e7b92864
 kid 7e3b19c4
 reader_client_id 9c4e2b7a1d3f58e60a7b4c2d9e1f3a58.access
+page_audience 4af4f55d12dbe7fc2bf819ebf6f420147b1998dcd6d2da85103528d8da44a29c
+fresh_audience 535ce4dcbb1e9334871a26359e13f0495849b8dfa76b0152656c64f3320e3b9c

@@ -1,0 +1,36 @@
+load("@gate//rules:c.bzl", "c_embed", "c_library", "c_test")
+
+c_library(
+    name = "catalog",
+    srcs = ["advicebook_catalog.c"],
+    headers = ["advicebook_catalog.h"],
+    exported_deps = ["//lib/rt/evdecl:evdecl"],
+    visibility = ["PUBLIC"],
+)
+
+c_library(
+    name = "book",
+    srcs = ["src/advicebook_check.c", "src/advicebook_fold.c", "src/advicebook_read.c"],
+    headers = ["advicebook_book.h", "src/advicebook_inner.h"],
+    deps = ["//lib/fmt/sha256:sha256"],
+    exported_deps = [
+        ":catalog",
+        "//lib/base/core:core",
+        "//lib/rt/evcontract:evcontract",
+    ],
+    visibility = ["PUBLIC"],
+)
+
+c_embed(name = "advicebook_lock", src = "advicebook.lock", symbol = "advicebook_lock", max_bytes = 65536)
+
+c_test(
+    name = "advicebook_lock_test",
+    srcs = ["tests/advicebook_lock_test.c"],
+    deps = [":advicebook_lock", ":catalog", "//lib/rt/evcat:evcat"],
+)
+
+c_test(
+    name = "advicebook_payload_test",
+    srcs = ["tests/advicebook_payload_test.c"],
+    deps = [":catalog", "//lib/rt/evcat:evcat"],
+)

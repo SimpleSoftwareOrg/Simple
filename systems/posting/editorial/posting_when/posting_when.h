@@ -33,7 +33,8 @@ enum {
 
 enum {
     POSTING_WHEN_CLOSED_UNKNOWN = 0,
-    POSTING_WHEN_CLOSED_SENT = 1
+    POSTING_WHEN_CLOSED_SENT = 1,
+    POSTING_WHEN_CLOSED_ONLINE = 2
 };
 
 enum {
@@ -91,6 +92,7 @@ typedef struct posting_when_place {
 
 bool posting_when_read(core_str_t text, posting_when_moment *out);
 void posting_when_put_time(posting_view_buf *buf, const posting_when_moment *moment);
+void posting_when_put_day(posting_view_buf *buf, const posting_when_moment *moment);
 void posting_when_put_held(posting_view_buf *buf, uint32_t approved, uint32_t total);
 void posting_when_put_plan(posting_view_buf *buf, const posting_when_plan *plan);
 void posting_when_put_proposed(posting_view_buf *buf, const posting_when_plan *plan);

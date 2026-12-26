@@ -49,7 +49,12 @@ static const refusals_case refusals_values[] = {
     {"\"rows\":10", "\"only\":{\"channel\":[3]}", "source alerts, only: is a list of 1 to 16 values as text"},
     {"\"rows\":10", "\"only\":{\"channel\":\"3\"}", "source alerts, only: is a list of 1 to 16 values as text"},
     {"\"rows\":10", "\"only\":[\"3\"]", "source alerts, only: must be an object with channel, kind."},
+    {"{\"alerts\":{\"read\"", "{\"answers\":{\"read\"", "source answers: is a name the page keeps for itself."},
     {"{\"alerts\":{\"read\"", "{\"Alerts\":{\"read\"", "source Alerts: needs a name of at most 32 small letters"},
+    {"{\"alerts\":{\"read\"", "{\"alerts_\":{\"read\"", "source alerts_: needs a name of at most 32 small letters"},
+    {"{\"alerts\":{\"read\"", "{\"alerts__t\":{\"read\"", "digits and _, a letter first. It holds no __ and does not end in _.\n"},
+    {"\"id\":\"alert_b\"", "\"id\":\"alert__b\"", "part alert__b: needs an id of at most 48 small letters"},
+    {"\"id\":\"alert_b\"", "\"id\":\"alert_b_\"", "digits and _, a letter first. It holds no __ and does not end in _.\n"},
     {"\"title\":\"Today\"", "\"title\":\"\"", "title: must be text of 1 to 40 letters."},
     {"\"title\":\"Today\"", "\"title\":\"  \"", "title: must be text of 1 to 40 letters."},
     {"\"title\":\"Today\"", "\"title\":\"01234567890123456789012345678901234567890\"", "title: must be text of 1 to 40 letters."},
@@ -150,7 +155,8 @@ static const refusals_case refusals_settings[] = {
      "part post_look, action: \"who\" is not known. Possible: post, content_hash."},
     {"{\"@path\":\"text\"},\"weight\":1},\n{\"id\":\"alerts_list\"", "{\"@path\":\"what\"},\"weight\":1},\n{\"id\":\"alerts_list\"",
      "part alerts_calm_t, text: the row has no \"what\". It has: text."},
-    {"{\"id\":\"alerts_head\",\"component\":\"Descriptions\",", "{\"id\":\"alerts_head\",\"component\":\"Text\",\"text\":{\"@path\":\"text\"}},"
+    {"{\"id\":\"alerts_head\",\"component\":\"Descriptions\",",
+     "{\"id\":\"alerts_head\",\"component\":\"Text\",\"juiVerbatim\":true,\"text\":{\"@path\":\"text\"}},"
      "{\"id\":\"spare\",\"component\":\"Descriptions\",",
      "part alerts_head, text: \"text\" is a path inside a row, but this part is not inside a list."},
 };
@@ -264,16 +270,16 @@ static void t_a_button_says_something_and_holds_no_other_button(ctest_t *test) {
     static const char *const silent[] = {
         "{\"id\":\"in\",\"component\":\"Divider\"}", "{\"id\":\"in\",\"component\":\"Text\",\"text\":\"\"}",
         "{\"id\":\"in\",\"component\":\"Text\",\"text\":\" \\u00a0\\n\\u3000\"}", "{\"id\":\"in\",\"component\":\"Column\",\"children\":[]}",
-        "{\"id\":\"in\",\"component\":\"Text\",\"text\":{\"@call\":\"formatString\",\"args\":{\"value\":\"  \"}}}"};
+        "{\"id\":\"in\",\"component\":\"Text\",\"juiVerbatim\":true,\"text\":{\"@call\":\"formatString\",\"args\":{\"value\":\"  \"}}}"};
     static const char row[] =
         "{\"id\":\"in\",\"component\":\"Row\",\"children\":[\"line\",\"mark\"]},{\"id\":\"line\",\"component\":\"Divider\"},"
         "{\"id\":\"mark\",\"component\":\"Icon\",\"name\":\"edit\"}";
     static const char *const saying[] = {
         row,
         "{\"id\":\"in\",\"component\":\"Icon\",\"name\":\"edit\"}", "{\"id\":\"in\",\"component\":\"Text\",\"text\":\" x\"}",
-        "{\"id\":\"in\",\"component\":\"Text\",\"text\":{\"@path\":\"title\"}}",
-        "{\"id\":\"in\",\"component\":\"Text\",\"text\":{\"@call\":\"formatString\",\"args\":{\"value\":\" ${title}\"}}}",
-        "{\"id\":\"in\",\"component\":\"Text\",\"text\":{\"@call\":\"formatString\",\"args\":{\"value\":\" Go\"}}}"};
+        "{\"id\":\"in\",\"component\":\"Text\",\"juiVerbatim\":true,\"text\":{\"@path\":\"title\"}}",
+        "{\"id\":\"in\",\"component\":\"Text\",\"juiVerbatim\":true,\"text\":{\"@call\":\"formatString\",\"args\":{\"value\":\" ${title}\"}}}",
+        "{\"id\":\"in\",\"component\":\"Text\",\"juiVerbatim\":true,\"text\":{\"@call\":\"formatString\",\"args\":{\"value\":\" Go\"}}}"};
     for (size_t index = 0; index < sizeof silent / sizeof *silent; index++) {
         CHECK_EQ_STR(test, refusals_button(refusals_open, silent[index]), "part go: is a button without words. Put a Text or an Icon into it.\n");
     }
@@ -289,11 +295,12 @@ static void t_a_button_that_approves_says_so_beside_other_words(ctest_t *test) {
     const char *missing = "part go: needs a Text of its own that says only \"Approve\", because the button does that. Other words can stand beside it.\n";
     static const char deeper[] =
         "{\"id\":\"in\",\"component\":\"Column\",\"children\":{\"path\":\"look\",\"componentId\":\"say\"}},"
-        "{\"id\":\"say\",\"component\":\"Text\",\"text\":{\"@path\":\"words\"}}";
+        "{\"id\":\"say\",\"component\":\"Text\",\"juiVerbatim\":true,\"text\":{\"@path\":\"words\"}}";
     static const char *const other[] = {
         deeper,
         "{\"id\":\"in\",\"component\":\"Text\",\"text\":\"Read more\"}", "{\"id\":\"in\",\"component\":\"Text\",\"text\":\"Do not Approve\"}",
-        "{\"id\":\"in\",\"component\":\"Text\",\"text\":{\"@path\":\"title\"}}", "{\"id\":\"in\",\"component\":\"Icon\",\"name\":\"edit\"}"};
+        "{\"id\":\"in\",\"component\":\"Text\",\"juiVerbatim\":true,\"text\":{\"@path\":\"title\"}}",
+        "{\"id\":\"in\",\"component\":\"Icon\",\"name\":\"edit\"}"};
     for (size_t index = 0; index < sizeof other / sizeof *other; index++) {
         CHECK_EQ_STR(test, refusals_button(refusals_approve, other[index]), missing);
     }

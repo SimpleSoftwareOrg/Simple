@@ -10,6 +10,7 @@
 #include "systems/posting/editorial/catalog/editorial_catalog.h"
 #include "systems/posting/editorial/draft_form/draft_form.h"
 #include "systems/posting/editorial/drafting_book/drafting_book.h"
+#include "systems/posting/editorial/posting_lines/posting_lines.h"
 #include "systems/posting/shared/posting_route/posting_route.h"
 #include "systems/venue/calendar/catalog/calendar_catalog.h"
 
@@ -53,5 +54,9 @@ bool drafting_fold(drafting_state *state, const ev_head *head, const void *paylo
 drafting_ahead drafting_look_ahead(const drafting_outlook *look);
 bool drafting_is_behind(const drafting_state *state, const posting_content_state *content,
                         const uint8_t post_id[EDITORIAL_ID_BYTES]);
+void drafting_put_undrafted(posting_view_buf *buf, const drafting_state *state,
+                            const posting_content_state *content,
+                            const uint8_t event_id[EDITORIAL_ID_BYTES]);
+uint32_t drafting_count_soon(const drafting_state *state, const posting_content_state *content, int64_t now_utc);
 
 #endif

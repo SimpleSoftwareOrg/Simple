@@ -114,15 +114,24 @@ static void chan_setup_status_append_stop(chan_setup_buf *buf, const chan_setup_
     chan_setup_buf_cstr(buf, posting_halt_bot(sync->halt_reason, chan_setup_is_test(facts, channel)));
 }
 
-static void chan_setup_status_append_off(chan_setup_buf *buf, const chan_setup_facts *facts, uint8_t channel) {
+static void chan_setup_status_put_held(chan_setup_buf *buf, const chan_setup_facts *facts, uint8_t channel, const char *said) {
     const chan_sync_channel *sync = chan_sync_channel_of(facts->sync, channel);
-    uint32_t held;
-    if (sync == NULL || sync->halted != 0u || sync->switch_on != 0u) return;
-    held = chan_sync_waiting(facts->sync, channel).total;
+    const uint32_t held = chan_sync_waiting(facts->sync, channel).total;
     if (held == 0u) return;
     chan_setup_buf_kv(buf, " held=", held);
-    if (sync->no_room != 0u) chan_setup_buf_cstr(buf, " or more");
-    chan_setup_buf_cstr(buf, " (waits, the channel is switched off) do=switch the channel on, or withdraw the posts");
+    if (sync != NULL && sync->no_room != 0u) chan_setup_buf_cstr(buf, " or more");
+    chan_setup_buf_cstr(buf, said);
+}
+
+static void chan_setup_status_append_off(chan_setup_buf *buf, const chan_setup_facts *facts, uint8_t channel) {
+    const chan_sync_channel *sync = chan_sync_channel_of(facts->sync, channel);
+    if (sync == NULL || sync->halted != 0u || sync->switch_on != 0u) return;
+    chan_setup_status_put_held(buf, facts, channel, " (waits, the channel is switched off) do=switch the channel on, or withdraw the posts");
+}
+
+static bool chan_setup_is_disabled(const chan_setup_facts *facts, uint8_t channel) {
+    const chan_sync_channel *sync = chan_sync_channel_of(facts->sync, channel);
+    return sync != NULL && sync->has_desc != 0u && sync->enabled == 0u;
 }
 
 static void chan_setup_status_append_missed(chan_setup_buf *buf, const chan_setup_facts *facts, uint8_t channel) {
@@ -131,7 +140,12 @@ static void chan_setup_status_append_missed(chan_setup_buf *buf, const chan_setu
 }
 
 static void chan_setup_status_append_waiting(chan_setup_buf *buf, const chan_setup_facts *facts, uint8_t channel) {
+    static const char DISABLED[] = " (waits, the channel is disabled) do=enable the channel with channel_set, or withdraw the posts";
     chan_setup_status_append_missed(buf, facts, channel);
+    if (chan_setup_is_disabled(facts, channel)) {
+        chan_setup_status_put_held(buf, facts, channel, DISABLED);
+        return;
+    }
     chan_setup_status_append_stop(buf, facts, channel);
     chan_setup_status_append_off(buf, facts, channel);
 }

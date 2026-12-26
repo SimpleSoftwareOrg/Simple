@@ -1,0 +1,26 @@
+load("@gate//rules:c.bzl", "c_fuzz", "c_library", "c_test")
+
+c_library(
+    name = "designfit",
+    srcs = glob(["src/*.c"]),
+    headers = ["designfit.h"] + glob(["src/*.h"]),
+    visibility = ["PUBLIC"],
+)
+
+c_library(
+    name = "designfit_kit",
+    srcs = ["tests/designfit_kit.c"],
+    headers = ["tests/designfit_kit.h"],
+    exported_deps = [
+        ":designfit",
+        "//lib/sim/simrng:simrng",
+    ],
+)
+
+c_test(name = "designfit_test", srcs = ["tests/designfit_test.c"], deps = [":designfit_kit"])
+
+c_test(name = "designfit_whole_test", srcs = ["tests/designfit_whole_test.c"], deps = [":designfit_kit"])
+
+c_test(name = "designfit_changed_test", srcs = ["tests/designfit_changed_test.c"], deps = [":designfit_kit"])
+
+c_fuzz(name = "designfit_fuzz", srcs = ["tests/designfit_fuzz.c"], deps = [":designfit_kit"])

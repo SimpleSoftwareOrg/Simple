@@ -1,0 +1,91 @@
+load("@gate//rules:c.bzl", "c_embed", "c_fuzz", "c_library", "c_test")
+
+c_library(
+    name = "mockuppage",
+    srcs = [
+        "src/mockuppage_begin.c",
+        "src/mockuppage_data.c",
+        "src/mockuppage_digest.c",
+        "src/mockuppage_draw.c",
+        "src/mockuppage_mark.c",
+        "src/mockuppage_parts.c",
+        "src/mockuppage_read.c",
+        "src/mockuppage_take.c",
+        "src/mockuppage_words.c",
+    ],
+    headers = [
+        "mockuppage.h",
+        "src/mockuppage_internal.h",
+    ],
+    deps = [
+        "//lib/fmt/jdom:jdom",
+        "//lib/fmt/jutf8:jutf8",
+        "//lib/fmt/jw:jw",
+        "//lib/fmt/sha256:sha256",
+    ],
+    exported_deps = [
+        "//lib/base/core:core",
+        "//lib/fmt/a2uiwire:a2uiwire",
+        "//lib/view/a2ui:a2ui",
+        "//lib/view/answerbar:answerbar",
+        "//lib/view/marks:marks",
+        "//lib/view/mockup:mockup",
+    ],
+    visibility = ["PUBLIC"],
+)
+
+c_library(
+    name = "mockuppage_kit",
+    srcs = [
+        "tests/mockuppage_kit.c",
+        "tests/mockuppage_round.c",
+    ],
+    headers = ["tests/mockuppage_kit.h"],
+    deps = [
+        ":round_about",
+        ":round_cart_1",
+        ":round_cart_2",
+        ":round_pay_1",
+        ":round_pay_2",
+        ":round_thanks_1",
+        ":round_thanks_2",
+    ],
+    exported_deps = [":mockuppage"],
+)
+
+c_embed(name = "round_about", src = "tests/round.about.json", symbol = "round_about", nul = True)
+
+c_embed(name = "round_cart_1", src = "tests/round.1.cart.jsonl", symbol = "round_cart_1", nul = True)
+
+c_embed(name = "round_pay_1", src = "tests/round.1.pay.jsonl", symbol = "round_pay_1", nul = True)
+
+c_embed(name = "round_thanks_1", src = "tests/round.1.thanks.jsonl", symbol = "round_thanks_1", nul = True)
+
+c_embed(name = "round_cart_2", src = "tests/round.2.cart.jsonl", symbol = "round_cart_2", nul = True)
+
+c_embed(name = "round_pay_2", src = "tests/round.2.pay.jsonl", symbol = "round_pay_2", nul = True)
+
+c_embed(name = "round_thanks_2", src = "tests/round.2.thanks.jsonl", symbol = "round_thanks_2", nul = True)
+
+c_embed(name = "round_expected", src = "tests/round.expected.jsonl", symbol = "round_expected", nul = True)
+
+c_test(name = "mockuppage_agreed_test", srcs = ["tests/mockuppage_agreed_test.c"], deps = [":mockuppage_kit"])
+
+c_test(name = "mockuppage_begin_test", srcs = ["tests/mockuppage_begin_test.c"], deps = [":mockuppage_kit"])
+
+c_test(name = "mockuppage_read_test", srcs = ["tests/mockuppage_read_test.c"], deps = [":mockuppage_kit"])
+
+c_test(name = "mockuppage_size_test", srcs = ["tests/mockuppage_size_test.c"], deps = [":mockuppage_kit"])
+
+c_test(name = "mockuppage_take_test", srcs = ["tests/mockuppage_take_test.c"], deps = [":mockuppage_kit"])
+
+c_test(
+    name = "mockuppage_session_test",
+    srcs = ["tests/mockuppage_session_test.c"],
+    deps = [
+        ":mockuppage_kit",
+        ":round_expected",
+    ],
+)
+
+c_fuzz(name = "mockuppage_fuzz", srcs = ["tests/mockuppage_fuzz.c"], deps = [":mockuppage_kit"])

@@ -6,6 +6,7 @@
 
 #include "lib/mod/outcall/catalog/outcall_catalog.h"
 #include "lib/rt/rawfile/rawfile.h"
+#include "systems/posting/assist/catalog/assist_catalog.h"
 #include "systems/posting/channels/catalog/channels_catalog.h"
 
 enum { WALK_BODY = 256 };
@@ -143,7 +144,8 @@ static const char *walk_find(const rawfile_record *record, const char *needle) {
 static void walk_judge_send(void) {
     for (uint32_t index = 0; index < walk_state.message_count; index++) {
         const walk_message *message = &walk_state.messages[index];
-        if (!walk_is_own(message) || message->place != walk_state.approved_place) continue;
+        const bool is_elsewhere = message->place != walk_state.approved_place && message->is_taken_back != 0;
+        if (!walk_is_own(message) || is_elsewhere) continue;
         walk_note(WALK_RULE_SECOND_SEND, "a second post is sent while one is online", "");
         return;
     }
@@ -156,11 +158,18 @@ static void walk_judge_deletion(walk_message *message) {
     walk_state.deletions += 1u;
 }
 
+static const char *walk_why_not_by_itself(uint8_t method) {
+    if (method != WALK_SEND || walk_state.is_ahead == 0) return "back at the API, something old goes out by itself";
+    if (walk_state.has_pack != 0) return "back at the API, a post goes out by itself that a person had as a pack";
+    return walk_state.is_named == 0 ? "back at the API, a post goes out by itself that the switch did not name" : NULL;
+}
+
 static void walk_judge_mode(uint8_t method) {
+    const char *why = walk_why_not_by_itself(method);
     if (walk_state.is_by_hand != 0) {
         walk_note(WALK_RULE_WORKED_BY_HAND, "a call leaves a channel that is worked by hand", "");
-    } else if (walk_state.is_left_alone != 0 && method != WALK_LOOK) {
-        walk_note(WALK_RULE_WORKED_BY_HAND, "back at the API, something old goes out by itself", "");
+    } else if (walk_state.is_left_alone != 0 && method != WALK_LOOK && why != NULL) {
+        walk_note(WALK_RULE_WORKED_BY_HAND, why, "");
     }
 }
 
@@ -216,6 +225,30 @@ static void walk_read_started(const rawfile_record *record) {
     walk_state.operation = (uint8_t)started.operation;
 }
 
+static void walk_read_plan(const rawfile_record *record) {
+    char own_hex[WALK_HEX];
+    char post_hex[WALK_HEX];
+    editorial_post_scheduled plan;
+    if (record->head.len != sizeof plan) return;
+    memcpy(&plan, record->payload, sizeof plan);
+    walk_name_post(own_hex);
+    walk_hex(plan.post_id, post_hex);
+    if (strcmp(own_hex, post_hex) == 0 && plan.channel == walk_state.channel) walk_state.planned_utc = plan.due_utc;
+}
+
+static void walk_read_pack(const rawfile_record *record) {
+    char own_hex[WALK_HEX];
+    char post_hex[WALK_HEX];
+    assist_manual_opened pack;
+    if (record->head.len != sizeof pack) return;
+    memcpy(&pack, record->payload, sizeof pack);
+    walk_name_post(own_hex);
+    walk_hex(pack.post_id, post_hex);
+    if (strcmp(own_hex, post_hex) != 0) return;
+    walk_state.has_pack = 1;
+    walk_hex(pack.pub_id, walk_state.pack);
+}
+
 void walk_read_log(void) {
     const evstep_area *area = &approval_kit_bench()->area;
     rawfile_record record;
@@ -224,6 +257,8 @@ void walk_read_log(void) {
         if (record.head.kind == CHANNELS_STARTED) walk_read_started(&record);
         if (record.head.kind == CHANNELS_WATCH_STARTED) walk_state.operation = CHANNELS_OP_CHECK;
         if (record.head.kind == CHANNELS_OUTCALL_REQUEST) walk_read_request(&record);
+        if (record.head.kind == EDITORIAL_POST_SCHEDULED) walk_read_plan(&record);
+        if (record.head.kind == ASSIST_MANUAL_OPENED) walk_read_pack(&record);
         walk_state.read_to += record.size;
     }
 }
@@ -235,9 +270,16 @@ static void walk_channels_wait(uint32_t seconds) {
     walk_read_log();
 }
 
+static void walk_packs_wait(uint32_t seconds) {
+    const clock_tick tick = {.at_s = approval_kit_bench()->tick_at_s, .missed = seconds > 0 ? seconds - 1u : 0u};
+    (void)posting_bench_step(approval_kit_bench(), ASSIST_CLOCK_TICK, &tick, sizeof tick);
+    walk_read_log();
+}
+
 void walk_pass(uint32_t seconds) {
     (void)e2e_tick_kind(approval_kit_bench(), EDITORIAL_CLOCK_TICK, seconds);
     walk_read_log();
+    walk_packs_wait(seconds);
     walk_channels_wait(seconds);
     (void)e2e_tick_channels(approval_kit_bench(), 1);
     walk_read_log();

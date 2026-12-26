@@ -53,10 +53,18 @@ static void sources_setup_audit_t_ticket_caller_zero_layout_rejected(ctest_t *te
     sources_setup_audit_envelope_layout_rejected(test, &request, "{}", 2U);
 }
 
-static void sources_setup_audit_t_ticket_caller_four_layout_rejected(ctest_t *test) {
+static void sources_setup_audit_t_ticket_caller_six_layout_rejected(ctest_t *test) {
+    call_request request = sources_setup_audit_envelope_request(3U);
+    request.ticket.caller = 6U;
+    sources_setup_audit_envelope_layout_rejected(test, &request, "{}", 2U);
+}
+
+static void sources_setup_audit_t_ticket_workers_silent_setup(ctest_t *test) {
     call_request request = sources_setup_audit_envelope_request(3U);
     request.ticket.caller = 4U;
-    sources_setup_audit_envelope_layout_rejected(test, &request, "{}", 2U);
+    sources_setup_audit_envelope_silent_setup(test, &request, "{}", 2U);
+    request.ticket.caller = 5U;
+    sources_setup_audit_envelope_silent_setup(test, &request, "{}", 2U);
 }
 
 static void sources_setup_audit_t_args_bytes_above_max_layout_rejected(ctest_t *test) {
@@ -235,7 +243,8 @@ CTEST_SUITE("sources_setup_audit_envelope",
             {"ticket_tool_above_range_silent_setup", sources_setup_audit_t_ticket_tool_above_range_silent_setup},
             {"ticket_reserved_nonzero_layout_rejected", sources_setup_audit_t_ticket_reserved_nonzero_layout_rejected},
             {"ticket_caller_zero_layout_rejected", sources_setup_audit_t_ticket_caller_zero_layout_rejected},
-            {"ticket_caller_four_layout_rejected", sources_setup_audit_t_ticket_caller_four_layout_rejected},
+            {"ticket_caller_six_layout_rejected", sources_setup_audit_t_ticket_caller_six_layout_rejected},
+            {"ticket_workers_silent_setup", sources_setup_audit_t_ticket_workers_silent_setup},
             {"args_bytes_above_max_layout_rejected", sources_setup_audit_t_args_bytes_above_max_layout_rejected},
             {"address_system_zero_layout_rejected", sources_setup_audit_t_address_system_zero_layout_rejected},
             {"address_system_above_max_layout_rejected", sources_setup_audit_t_address_system_above_max_layout_rejected},

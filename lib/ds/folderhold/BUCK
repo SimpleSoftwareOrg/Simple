@@ -1,0 +1,35 @@
+load("@gate//rules:c.bzl", "c_fuzz", "c_library", "c_test")
+
+c_library(
+    name = "folderhold",
+    srcs = [
+        "src/folderhold_ask.c",
+        "src/folderhold_book.c",
+        "src/folderhold_path.c",
+    ],
+    headers = [
+        "folderhold.h",
+        "src/folderhold_internal.h",
+    ],
+    exported_deps = ["//lib/base/core:core"],
+    visibility = ["PUBLIC"],
+)
+
+c_library(
+    name = "folderhold_kit",
+    srcs = ["tests/folderhold_kit.c"],
+    headers = ["tests/folderhold_kit.h"],
+    exported_deps = [":folderhold"],
+)
+
+c_test(name = "folderhold_take_test", srcs = ["tests/folderhold_take_test.c"], deps = [":folderhold_kit"])
+
+c_test(name = "folderhold_free_test", srcs = ["tests/folderhold_free_test.c"], deps = [":folderhold_kit"])
+
+c_test(name = "folderhold_expect_test", srcs = ["tests/folderhold_expect_test.c"], deps = [":folderhold_kit"])
+
+c_test(name = "folderhold_path_test", srcs = ["tests/folderhold_path_test.c"], deps = [":folderhold_kit"])
+
+c_test(name = "folderhold_limit_test", srcs = ["tests/folderhold_limit_test.c"], deps = [":folderhold_kit"])
+
+c_fuzz(name = "folderhold_fuzz", srcs = ["tests/folderhold_fuzz.c"], deps = [":folderhold"])

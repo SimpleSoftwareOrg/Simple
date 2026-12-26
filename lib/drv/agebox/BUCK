@@ -1,0 +1,56 @@
+load("@gate//rules:c.bzl", "c_fuzz", "c_library", "c_test")
+
+c_library(
+    name = "agebox",
+    srcs = [
+        "src/agebox.c",
+        "src/agebox_init.c",
+        "src/agebox_run.c",
+    ],
+    headers = [
+        "agebox.h",
+        "src/agebox_parts.h",
+    ],
+    deps = ["gate//third_party/mbedtls:mbedtls"],
+    exported_deps = [
+        "//lib/base/core:core",
+        "//lib/base/ports:ports",
+        "//lib/io/posix_proc:posix_proc",
+    ],
+    visibility = ["PUBLIC"],
+)
+
+c_library(
+    name = "agebox_kit",
+    srcs = ["tests/agebox_kit.c"],
+    headers = ["tests/agebox_kit.h"],
+    exported_deps = [
+        ":agebox",
+        "//lib/sim/simclock:simclock",
+        "//lib/sim/simproc:simproc",
+    ],
+)
+
+_DEPS = [
+    ":agebox",
+    ":agebox_kit",
+]
+
+c_test(name = "agebox_init_test", srcs = ["tests/agebox_init_test.c"], deps = _DEPS)
+
+c_test(name = "agebox_call_test", srcs = ["tests/agebox_call_test.c"], deps = _DEPS)
+
+c_test(name = "agebox_run_test", srcs = ["tests/agebox_run_test.c"], deps = _DEPS)
+
+c_test(
+    name = "agebox_real_test",
+    srcs = ["tests/agebox_real_test.c"],
+    deps = [
+        ":agebox",
+        "//lib/fmt/sha256:sha256",
+        "//lib/io/posix_clock:posix_clock",
+        "//lib/io/posix_flock:posix_flock",
+    ],
+)
+
+c_fuzz(name = "agebox_fuzz", srcs = ["tests/agebox_fuzz.c"], deps = _DEPS)

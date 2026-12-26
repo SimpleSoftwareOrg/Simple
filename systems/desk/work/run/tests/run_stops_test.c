@@ -146,7 +146,24 @@ static void t_stop_submit_gate_closed(ctest_t *test) {
     CHECK_EQ_U64(test, run_last_stop_reason(run_bench_state()), 7);
 }
 
+static void t_stop_names_why_the_desk_did_not_type(ctest_t *test) {
+    static const uint8_t why[][2] = {{GUEST_FAILED_STUCK_KEY, WORK_STOP_KEY_STUCK},
+                                     {GUEST_FAILED_FOCUS_ELSEWHERE, WORK_STOP_FOCUS_MOVED},
+                                     {GUEST_FAILED_WORD_NOT_SHOWN, WORK_STOP_WORD_NOT_SHOWN},
+                                     {6, WORK_STOP_UNEXPECTED_SCREEN}};
+    for (size_t index = 0; index < sizeof why / sizeof why[0]; index++) {
+        run_step step;
+        run_bench_make_step(&step, WORK_STEP_CLICK, 0, 10);
+        CHECK(test, run_bench_open());
+        CHECK_EQ_I64(test, run_bench_load(&step, 1, 0, 100), EVTEST_OK);
+        CHECK_EQ_I64(test, run_bench_want(0, 17), EVTEST_OK);
+        CHECK_EQ_I64(test, run_bench_driver_refused(why[index][0]), EVTEST_OK);
+        CHECK_EQ_U64(test, run_last_stop_reason(run_bench_state()), why[index][1]);
+    }
+}
+
 CTEST_SUITE("run_stops",
+            {"stop_names_why_the_desk_did_not_type", t_stop_names_why_the_desk_did_not_type},
             {"stop_landmark_failed", t_stop_landmark_failed},
             {"stop_unexpected_screen", t_stop_unexpected_screen},
             {"stop_preview_differs", t_stop_preview_differs},

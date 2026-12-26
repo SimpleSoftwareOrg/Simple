@@ -101,7 +101,7 @@ static void posting_setup_rule_cadence(posting_setup_run *run) {
         return;
     }
     if (!posting_setup_emit_rule_cadence_set(run->out, &item)) return;
-    posting_setup_finish(run, &spec);
+    posting_setup_finish_quiet(run, &spec, &(posting_setup_quiet){.channel = item.channel, .weekdays = item.quiet_weekdays});
 }
 
 static bool posting_setup_check_set_op(posting_setup_run *run, bool adding, bool present, bool full) {
@@ -135,7 +135,8 @@ static void posting_setup_rule_quiet(posting_setup_run *run, bool adding) {
     if (!posting_setup_check_set_op(run, adding, rules_quiet_date_has(run->facts.rules, item.local_day),
                                     run->facts.rules->quiet_count >= RULES_QUIET_DATES_MAX)) return;
     if (adding ? !posting_setup_emit_rule_quiet_set(run->out, &item) : !posting_setup_emit_rule_quiet_rem(run->out, &item)) return;
-    posting_setup_finish(run, &spec);
+    if (adding) posting_setup_finish_quiet(run, &spec, &(posting_setup_quiet){.local_day = item.local_day});
+    else posting_setup_finish(run, &spec);
 }
 
 static bool posting_setup_term_exists(const rules_state *rules, core_str_t term) {

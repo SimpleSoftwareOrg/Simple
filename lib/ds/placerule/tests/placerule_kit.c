@@ -1,5 +1,7 @@
 #include "lib/ds/placerule/tests/placerule_kit.h"
 
+typedef bool holds_against(const placerule_question *question, uint32_t chosen, uint32_t other);
+
 placerule_machine kit_machine(void) {
     return (placerule_machine){
         .size = {.processor_milli = 12000, .memory_kib = 1000, .space_kib = 500, .disk_operations_per_s = 400, .network_kib_per_s = 300},
@@ -61,11 +63,28 @@ static bool not_better(const placerule_question *question, uint32_t chosen, uint
     return used * best_size > best_used * size || (used * best_size == best_used * size && chosen <= other);
 }
 
-static bool placed_well(const placerule_question *question, uint32_t chosen) {
+static unsigned __int128 plain_time(const placerule_machine *machine, const placerule_job *job, const placerule_machine *shared) {
+    uint64_t size = machine->size.processor_milli == 0 ? 1u : machine->size.processor_milli;
+    uint64_t used = machine->size.processor_milli == 0 ? 1u : plain_used(machine, job->claim.processor_milli);
+    uint64_t shared_size = shared->size.processor_milli == 0 ? 1u : shared->size.processor_milli;
+    uint64_t shared_speed = shared->speed_milli == 0 ? 1000u : shared->speed_milli;
+    unsigned __int128 slowed = 2u * used > size ? 2u * used : size;
+    return slowed * shared_size * shared_speed;
+}
+
+static bool not_later(const placerule_question *question, uint32_t chosen, uint32_t other) {
+    const placerule_machine *best = &question->machines[chosen];
+    const placerule_machine *machine = &question->machines[other];
+    unsigned __int128 best_time = plain_time(best, &question->job, machine);
+    unsigned __int128 time = plain_time(machine, &question->job, best);
+    return best_time == time ? not_better(question, chosen, other) : best_time < time;
+}
+
+static bool placed_well(const placerule_question *question, uint32_t chosen, holds_against *holds) {
     if (chosen >= question->count || kit_plain_fits(&question->machines[chosen], &question->job) != PLACERULE_FITS) return false;
     for (uint32_t index = 0; index < question->count; index++) {
         bool fits = kit_plain_fits(&question->machines[index], &question->job) == PLACERULE_FITS;
-        if (fits && !not_better(question, chosen, index)) return false;
+        if (fits && !holds(question, chosen, index)) return false;
     }
     return true;
 }
@@ -80,7 +99,15 @@ static bool refused_well(const placerule_question *question, placerule_reason gi
     return given == furthest;
 }
 
-bool kit_answer_holds(const placerule_question *question, placerule_answer answer) {
+static bool answer_holds(const placerule_question *question, placerule_answer answer, holds_against *holds) {
     if (answer.machine == PLACERULE_NO_MACHINE) return refused_well(question, answer.reason);
-    return answer.reason == PLACERULE_FITS && placed_well(question, answer.machine);
+    return answer.reason == PLACERULE_FITS && placed_well(question, answer.machine, holds);
+}
+
+bool kit_answer_holds(const placerule_question *question, placerule_answer answer) {
+    return answer_holds(question, answer, not_later);
+}
+
+bool kit_lowest_share_holds(const placerule_question *question, placerule_answer answer) {
+    return answer_holds(question, answer, not_better);
 }

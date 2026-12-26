@@ -287,6 +287,7 @@ static void t_chan_sync_refresh_restart_in_middle_keeps_halt(ctest_t *test) {
     outcall_want send_want;
     outcall_want refresh_want;
     chan_sync_refresh_start_flow(test, &spec, &send_want, &refresh_want);
+    CHECK(test, bench_leaves(1u));
     CHECK(test, chan_sync_bench_start(2));
     chan_sync_refresh_expect_alert(test, 1u);
     chan_sync_refresh_expect_halted(test, 1u, 1u, 0u);
@@ -309,6 +310,7 @@ static outcall_want chan_sync_refresh_open_listing_send(ctest_t *test, uint32_t 
 static outcall_want chan_sync_refresh_reach_check(ctest_t *test, uint32_t pub_num) {
     outcall_want send_want = chan_sync_refresh_open_listing_send(test, pub_num);
     outcall_want check_want;
+    CHECK(test, bench_leaves(2u));
     CHECK(test, chan_sync_bench_start(2));
     CHECK(test, bench_tick(0));
     CHECK(test, bench_tick(59));

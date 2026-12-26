@@ -1,0 +1,43 @@
+load("@gate//rules:c.bzl", "c_fuzz", "c_library", "c_test")
+
+c_library(
+    name = "blobcopy",
+    srcs = glob(["src/*.c"]),
+    headers = ["blobcopy.h"] + glob(["src/*.h"]),
+    deps = [
+        "//lib/base/core:core",
+        "//lib/fmt/sha256:sha256",
+    ],
+    exported_deps = [
+        "//lib/base/ports:ports",
+        "//lib/drv/listframe:listframe",
+    ],
+    visibility = ["PUBLIC"],
+)
+
+c_library(
+    name = "blobcopy_kit",
+    srcs = ["tests/blobcopy_kit.c"],
+    headers = ["tests/blobcopy_kit.h"],
+    deps = ["//lib/fmt/sha256:sha256"],
+    exported_deps = [
+        ":blobcopy",
+        "//lib/mod/io/catalog:catalog",
+        "//lib/sim/simfs:simfs",
+    ],
+)
+
+_DEPS = [
+    ":blobcopy",
+    ":blobcopy_kit",
+]
+
+c_test(name = "blobcopy_look_test", srcs = ["tests/blobcopy_look_test.c"], deps = _DEPS)
+
+c_test(name = "blobcopy_fetch_test", srcs = ["tests/blobcopy_fetch_test.c"], deps = _DEPS)
+
+c_test(name = "blobcopy_order_test", srcs = ["tests/blobcopy_order_test.c"], deps = _DEPS)
+
+c_test(name = "blobcopy_death_test", srcs = ["tests/blobcopy_death_test.c"], deps = _DEPS)
+
+c_fuzz(name = "blobcopy_fuzz", srcs = ["tests/blobcopy_fuzz.c"], deps = _DEPS + ["//lib/fmt/sha256:sha256"])

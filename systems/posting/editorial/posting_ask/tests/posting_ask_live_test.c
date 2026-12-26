@@ -122,12 +122,10 @@ static void t_ask_live_a_message_that_is_gone_is_not_corrected(ctest_t *test) {
 }
 
 static uint8_t ask_live_approve(ctest_t *test) {
-    static posting_content_approval found;
     uint8_t shown[EDITORIAL_HASH_BYTES];
     char more[EDITORIAL_HASH_BYTES * 2 + 32];
     size_t used = (size_t)snprintf(more, sizeof more, ",\"content_hash\":\"");
-    CHECK(test, posting_content_approval_of(posting_ask_bench_content(), posting_ask_bench_posts()->entries[0].post_id, &found));
-    posting_book_shown_hash(&found, shown);
+    CHECK(test, posting_ask_bench_shown(posting_ask_bench_posts()->entries[0].post_id, shown));
     for (size_t index = 0; index < EDITORIAL_HASH_BYTES; index++) {
         used += (size_t)snprintf(more + used, sizeof more - used, "%02x", (unsigned)shown[index]);
     }
@@ -135,12 +133,17 @@ static uint8_t ask_live_approve(ctest_t *test) {
     return ask_live_ask(test, POSTING_TOOL_APPROVE, more);
 }
 
+static void ask_live_newer_text(ctest_t *test) {
+    ask_live_setup(test, true, EDITORIAL_POST_DRAFT);
+    posting_ask_bench_posts()->entries[0].revision = 2u;
+    posting_ask_bench_content()->posts[0].revision = 2u;
+    posting_ask_bench_content()->posts[0].is_live = 0u;
+}
+
 static void t_ask_live_a_correction_of_a_message_that_is_gone_is_not_approved(ctest_t *test) {
-    ask_live_setup(test, true, EDITORIAL_POST_DRAFT);
-    posting_ask_bench_content()->posts[0].older_live = 1u;
+    ask_live_newer_text(test);
     CHECK_EQ_U64(test, ask_live_approve(test), 0);
-    ask_live_setup(test, true, EDITORIAL_POST_DRAFT);
-    posting_ask_bench_content()->posts[0].older_live = 1u;
+    ask_live_newer_text(test);
     ask_live_goes();
     CHECK_EQ_U64(test, ask_live_approve(test), POSTING_REASON_APPROVAL_REFUSED);
     CHECK(test, strstr(ask_live_words, "a later look did not find this post on the channel") != NULL);

@@ -8,6 +8,7 @@ c_library(
         "//lib/fmt/sha256:sha256",
         "//lib/mod/clock/catalog:wake",
         "//lib/rt/evcontract:evcontract",
+        "//systems/posting/editorial/answer_words:answer_words",
         "//systems/posting/editorial/approval_watch:approval_watch",
         "//systems/posting/editorial/draft_text:draft_text",
         "//systems/posting/foreign:foreign",
@@ -20,6 +21,7 @@ c_library(
         "//systems/posting/editorial/draft_event:draft_event",
         "//systems/posting/editorial/draft_form:draft_form",
         "//systems/posting/editorial/drafting_book:drafting_book",
+        "//systems/posting/editorial/posting_lines:posting_lines",
         "//systems/posting/shared/posting_content:posting_content",
         "//systems/posting/shared/posting_event_times:posting_event_times",
         "//systems/posting/shared/posting_route:posting_route",
@@ -239,5 +241,11 @@ c_fuzz(
 c_test(
     name = "drafting_names_test",
     srcs = ["tests/drafting_names_test.c"],
+    deps = [":drafting"],
+)
+
+c_test(
+    name = "drafting_undrafted_test",
+    srcs = ["tests/drafting_undrafted_test.c"],
     deps = [":drafting"],
 )

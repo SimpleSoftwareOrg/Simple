@@ -13,7 +13,7 @@ c_library(
         "src/lakeprint_state.h",
         "src/lakeprint_text.h",
     ],
-    deps = [],
+    deps = ["//lib/rt/evcontract:evcontract"],
     exported_deps = [
         "//lib/base/core:core",
         "//lib/base/ports:ports",

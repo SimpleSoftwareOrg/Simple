@@ -28,8 +28,17 @@
  *   smallest arena init() accepts (enough for any handshake of the test PKI and 16 KiB records, with an
  *   empty-ish CA bundle); TLS_STREAM_HEAP_BYTES(n) is the arena to provide for a CA bundle of n bytes (the
  *   parsed certificates are held in the arena for the life of the connection). If the arena runs out at any
- *   point, connect() fails with PORTS_STREAM_E_NET and everything it took is returned to the arena.
- *   After close(), and after any failed connect(), tls_stream_heap_used() is 0.
+ *   point, connect() fails with PORTS_STREAM_E_NET and what it took is returned to the arena.
+ *   After close(), and after any failed connect(), tls_stream_heap_used() is 0, with one exception: when the
+ *   arena refused a request, mbedTLS can keep a few blocks (256 to 1,136 bytes were measured, at 2 to 6 of
+ *   some thousand places). They stay in use, through later connects too, until init() is called again.
+ *   A block takes its size rounded up to 16 bytes plus 16, at least 32. A request takes the first free block by
+ *   address that is large enough; it walks the free blocks only. A block given back is wiped and joins its free
+ *   neighbours at once, so after close() nothing of the connection is left in the arena but such kept blocks.
+ *   A block given back twice, or a pointer that is none of ours, changes nothing in the arena and breaks the
+ *   object: nothing is handed out any more, the connect(), read() or write() under way or next fails with
+ *   PORTS_STREAM_E_NET, and so does every connect() until init() is called again. A pointer given back a second
+ *   time after its block went to somebody else cannot be told from a right one.
  *
  * PROCESS-GLOBAL HOOKS (a property of mbedTLS, documented so nobody is surprised)
  *   The allocator and the time function are process-global in mbedTLS. Therefore AT MOST ONE tls_stream_t

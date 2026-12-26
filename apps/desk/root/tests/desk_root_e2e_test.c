@@ -173,7 +173,7 @@ static bool desk_e2e_build_expected_cmds(size_t *out_pos, uint64_t *out_next_id)
         "/var/shots/shot-0000000000000003.png", "/var/shots/shot-0000000000000004.png",
         "/var/shots/shot-0000000000000005.png",
     };
-    desk_e2e_cmd_buf cbuf = {e2e_expected_prefix, sizeof e2e_expected_prefix, 0u, 2u};
+    desk_e2e_cmd_buf cbuf = {e2e_expected_prefix, sizeof e2e_expected_prefix, 0u, DESK_KIT_FIRST_JOB_COMMAND};
     for (size_t idx = 0u; idx < 4u; idx++) {
         if (!desk_e2e_append_word(&cbuf, words[idx]) || !desk_e2e_append_shot(&cbuf, shots[idx])) return false;
     }

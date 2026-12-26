@@ -105,7 +105,7 @@ says beforehand whether a list can be stored.
 |---|---|
 | draft, stale | a new hash; the state stays; the old hash approves nothing |
 | approved, scheduled | stale at once: a person edits and approves again, also when the old picture comes back |
-| a call is on its way | the call keeps the approved address; the post turns stale; the answer is still counted |
+| a call is on its way | the call keeps the approved address; the post turns stale; the answer is still counted; no approval and no plan is taken before it |
 | live | nothing; `is_live` is set by `editorial.pub_live` for the current revision and cleared by the next draft |
 | rejected, withdrawn | the state stays |
 

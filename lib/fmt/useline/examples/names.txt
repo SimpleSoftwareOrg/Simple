@@ -1,0 +1,5 @@
+names 1
+counts	59ffbb85	note	919a0c3d	TextField	yes	systems/demo_tally
+counts	59ffbb85	plus	c4adc675	Button	yes	systems/demo_tally
+counts	59ffbb85	total	04d092fd	Text	no	systems/demo_tally
+door	21f5b729	plus	c4adc675	Button	yes	systems/demo_tally

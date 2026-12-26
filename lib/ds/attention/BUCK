@@ -1,0 +1,33 @@
+load("@gate//rules:c.bzl", "c_fuzz", "c_library", "c_test")
+
+c_library(
+    name = "attention",
+    srcs = [
+        "src/attention_add.c",
+        "src/attention_week.c",
+    ],
+    headers = ["attention.h"],
+    visibility = ["PUBLIC"],
+)
+
+c_library(
+    name = "attention_kit",
+    srcs = ["tests/attention_kit.c"],
+    headers = ["tests/attention_kit.h"],
+    exported_deps = [":attention"],
+)
+
+c_test(name = "attention_look_test", srcs = ["tests/attention_look_test.c"], deps = [":attention_kit"])
+
+c_test(
+    name = "attention_random_test",
+    srcs = ["tests/attention_random_test.c"],
+    deps = [
+        ":attention_kit",
+        "//lib/sim/simrng:simrng",
+    ],
+)
+
+c_test(name = "attention_week_test", srcs = ["tests/attention_week_test.c"], deps = [":attention_kit"])
+
+c_fuzz(name = "attention_fuzz", srcs = ["tests/attention_fuzz.c"], deps = [":attention_kit"])

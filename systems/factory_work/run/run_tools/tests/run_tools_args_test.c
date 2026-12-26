@@ -159,9 +159,20 @@ static void t_the_table_is_well_formed(ctest_t *test) {
     CHECK(test, strstr(run_tools_rows[RUN_TOOLS_RETRY].description, "To repair its patch, use action 'again'.") != NULL);
 }
 
+static void t_a_worker_gets_no_answer(ctest_t *test) {
+    CHECK(test, run_tools_bench_open(false));
+    for (uint8_t caller = 4; caller <= 5; caller++) {
+        for (uint16_t tool = 0; tool <= RUN_TOOLS_COUNT; tool++) {
+            CHECK_EQ_I64(test, run_tools_bench_call_as(caller, tool, caller, core_str_from_cstr("{}")), EVTEST_OK);
+            CHECK_EQ_U64(test, run_tools_bench_outputs(), 0);
+        }
+    }
+}
+
 CTEST_SUITE("run_tools_args",
             {"bad_arguments_are_refused_in_words", t_bad_arguments_are_refused_in_words},
             {"good_arguments_become_one_order", t_good_arguments_become_one_order},
             {"a_start_carries_only_the_limits_given", t_a_start_carries_only_the_limits_given},
             {"the_table_is_well_formed", t_the_table_is_well_formed},
-            {"the_texts_know_of_two_runs", t_the_texts_know_of_two_runs})
+            {"the_texts_know_of_two_runs", t_the_texts_know_of_two_runs},
+            {"a_worker_gets_no_answer", t_a_worker_gets_no_answer})

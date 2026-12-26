@@ -114,9 +114,9 @@ static void t_a_failing_output_is_reported(ctest_t *test) {
     CHECK(test, lakesim_start() && commit_one(1, 1, 3) && commit_one(1, 2, 3) && commit_one(1, 3, 3));
     CHECK_EQ_U64(test, lakesim_print(), LAKEPRINT_OK);
     CHECK(test, lakesim_start() && commit_one(1, 1, 3) && commit_one(1, 2, 3) && commit_one(1, 3, 3));
-    lakesim_fail_output_after(82);
+    lakesim_fail_output_after(86);
     CHECK_EQ_U64(test, lakesim_print(), LAKEPRINT_OUTPUT);
-    CHECK_EQ_U64(test, lakesim_output_length(), 82);
+    CHECK_EQ_U64(test, lakesim_output_length(), 86);
 }
 
 static void t_the_marks_pass_a_group_without_rows(ctest_t *test) {

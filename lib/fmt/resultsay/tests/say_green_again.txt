@@ -1,0 +1,3 @@
+GREEN edit 7 on version 2201
+green again simple://lib/a:a_test adds_two
+green again simple://lib/b:b_test stops

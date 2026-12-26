@@ -17,11 +17,9 @@ finish() {
   local code=$?
   trap - EXIT INT TERM
   if [ $code != 0 ] && [ -d "$run" ]; then
-    mkdir -p -m 700 "$failure"
-    cp "$run"/*.log "$failure/" 2> /dev/null || true
-    echo "== FAILED. Logs are in $failure"
+    desk_keep_evidence "$here" "$run" "$failure" "$work/site.log"
   fi
-  for folder in "$run" "$work/other"; do "$here/stop.sh" --run "$folder" > /dev/null 2>&1 || true; done
+  for folder in "$run" "$work/other" "$work/let-go"; do "$here/stop.sh" --run "$folder" > /dev/null 2>&1 || true; done
   [ -z "$stranger" ] || pkill -P "$stranger" 2> /dev/null || true
   for helper in $site $stranger $holder $starting; do kill "$helper" 2> /dev/null || true; done
   [ $code = 0 ] || "$here/filter/filter.sh" log selftest > "$failure/filter.log" 2> /dev/null || true
@@ -36,7 +34,6 @@ rm -rf "$work" "$failure"
 umask 077
 ulimit -Sc "$(ulimit -Hc)"  # start.sh must forbid core dumps itself
 mkdir -p "$work" "$failure"
-export DESK_FAILURE=$failure
 
 passed() { echo "  ok  $*" | tee -a "$work/checks"; }
 wrong() { echo "  FAILED  $*"; exit 1; }
@@ -99,6 +96,7 @@ passed "no path of one machine in the files"
 [ "$(bash -c '. "$1/lib.sh"; ulimit -Sc' _ "$here")" = 0 ] || wrong "a program that gets the key can leave a core dump"
 passed "no core dump of the programs that get the key"
 desk_checks "$work/checks" "$here/test/rules.py"
+desk_checks "$work/checks" "$here/test/profile.sh"
 
 [ "$DESK_NO_START_HOURS" = "$callers_hours" ] || wrong "the checks changed the caller's hours"
 passed "the caller's hours still hold for the guests below"
@@ -197,10 +195,32 @@ message=$(start "$work/key" "$other" 2>&1) && wrong "start.sh took a folder with
 [[ $message == *"holds other files"* ]] || wrong "unclear message: $message"
 passed "start.sh refuses a folder with other files"
 
+echo "== a guest that gives the lock back and runs on"
+let_go=$work/let-go
+mkdir "$let_go"
+touch "$let_go/$DESK_MARK" "$let_go/profile" "$let_go/read.sock"
+scope=desk-$$-$RANDOM.scope
+echo "$scope $let_go" > "$DESK_GUEST"
+(exec 9> "$DESK_LOCK"; flock 9; exec systemd-run --user --scope --unit "$scope" --quiet --collect bash -c 'trap "" TERM; flock -u 9; echo ready > "$1"; exec sleep 300' _ "$let_go/ready") > /dev/null 2>&1 8>&- &
+for _ in {1..100}; do [ -s "$let_go/ready" ] && break; sleep 0.1; done
+[ -s "$let_go/ready" ] && flock -n "$DESK_LOCK" true || wrong "the stand-in did not give the lock back; this test proves nothing"
+state() { systemctl --user show -p ActiveState --value "$scope"; }
+[ "$(state)" = active ] || wrong "the stand-in does not run; this test proves nothing"
+message=$(start "$work/key" "$let_go" 2>&1) && wrong "a second guest started beside it"
+[[ $message == *"gave the desk's lock back and still runs"* ]] || wrong "unclear message: $message"
+message=$("$here/profile.sh" keep "$let_go/profile" 2>&1) && wrong "its profile was copied"
+[[ $message == *"a guest is running"* ]] || wrong "unclear message: $message"
+desk_tidy "$let_go"
+[ -e "$let_go/read.sock" ] || wrong "its sockets were deleted"
+passed "no start, no copy of the profile, no tidying beside it"
+message=$("$here/stop.sh" --run "$let_go" 2>&1) || wrong "stop.sh did not end it: $message"
+[ "$(state)" = inactive ] || wrong "stop.sh says \"$message\" and it runs on"
+passed "stop.sh ends it" "$message"
+
 echo "== a start that is broken off"
 "$here/start.sh" --key "$work/key" --run "$run" "${options[@]}" 8>&- > /dev/null 2>&1 &
 starting=$!
-for _ in {1..100}; do [ -s "$run/qemu.pid" ] && break; sleep 0.05; done
+for _ in {1..1200}; do [ -s "$run/qemu.pid" ] || ! kill -0 $starting 2> /dev/null && break; sleep 0.05; done # on a busy host the image's hash alone takes seconds
 [ -s "$run/qemu.pid" ] || wrong "the start did not get as far as the guest"
 kill $starting
 wait $starting && wrong "a start that was broken off reports success"
@@ -208,19 +228,72 @@ starting=
 desk_running && wrong "the guest runs on after its start was broken off"
 [ -z "$(ls "$run"/*.sock "$run/qemu.pid" 2> /dev/null)" ] || wrong "sockets are left"
 passed "the guest ends with it, nothing is left"
+# QEMU as somebody else's child: the start cannot learn its number, as when it comes too late.
+mkdir "$work/late"
+printf '#!/bin/bash\n%s "$@" &\nwait\n' "$(command -v bwrap)" > "$work/late/bwrap"
+chmod +x "$work/late/bwrap"
+PATH="$work/late:$PATH" "$here/start.sh" --key "$work/key" --run "$run" "${options[@]}" 8>&- > "$work/late/said" 2>&1 & # not start(): kill would only end the shell around it
+starting=$!
+for _ in {1..1800}; do grep -aqs '^desk: ready' "$run/console.log" || ! kill -0 $starting 2> /dev/null && break; sleep 0.1; done
+scope=$(desk_scope) && scope=${scope%% *} && desk_scope_runs "$scope" || wrong "the guest without a number did not run: $(tail -n 2 "$work/late/said")"
+sleep 2
+kill -0 $starting 2> /dev/null && [ ! -s "$work/late/said" ] || wrong "a start reports ready without the guest's number"
+[ ! -s "$run/qemu.pid" ] || wrong "the start knows the number after all; this test proves nothing"
+kill $starting
+sleep 0.05
+kill $starting 2> /dev/null || true # a second signal must not end the cleaning half-way
+wait $starting && wrong "a start that was broken off reports success"
+starting=
+for _ in {1..50}; do desk_running || break; sleep 0.1; done
+desk_running && wrong "the guest whose number nobody knew runs on"
+desk_scope_runs "$scope" && wrong "something of the guest is left in $scope"
+[ -z "$(ls -d "$run"/*.sock "$run/qemu" 2> /dev/null)" ] || wrong "the cleaning was ended half-way"
+passed "a guest whose number nobody knows is never reported ready, and ends too"
 
 echo "== first start"
 seconds() { local now; now=$(date +%s%N); echo "$(((now - $1) / 100000000))" | sed 's/.$/.&/; s/^\./0./'; }
+# What a guest that was taken over could leave: links to files of the user in the places that the next start writes to.
+echo untouched > "$work/secret"
+chmod 640 "$work/secret"
+mkdir "$work/theirs"
+rm -rf "$run/config"
+ln -s "$work/theirs" "$run/config"
+mkdir -p "$run/shots"
+ln -sfn "$work/secret" "$run/shots/screen.png"
+shots=$(stat -c %i "$run/shots")
+for name in hosts console.log qemu.log qemu.pid; do ln -sfn "$work/secret" "$run/$name"; done
+for name in policy.json start.new start.html; do ln -s "$work/secret" "$work/theirs/$name"; done
 began=$(date +%s%N)
-start | sed 's/^/  /'
+start 47< "$work/theirs" | sed 's/^/  /'
 first_start=$(seconds "$began")
 guest=$(cat "$run/qemu.pid")
+[ "$(cat "$work/secret")" = untouched ] && [ "$(stat -c %a "$work/secret")" = 640 ] || wrong "the start wrote through a link that an earlier guest left"
+[ ! -L "$run/config" ] && [ ! -L "$run/hosts" ] && [ ! -L "$run/console.log" ] || wrong "a link of an earlier guest is still there"
+passed "links that an earlier guest left are not followed"
+[ -z "$(ls -A "$run/shots")" ] && [ "$(stat -c %i "$run/shots")" = "$shots" ] || wrong "shots is not the same folder, emptied"
+passed "shots is emptied and stays the same folder: who has it open sees the next pictures"
 [ "$(stat -c %a "$run")" = 700 ] || wrong "the folder is open to others"
-[ "$(stat -c %a "$run"/*.sock | sort -u)" = 600 ] || wrong "a socket is open to others"
+[ "$(stat -L -c %a "$run"/*.sock | sort -u)" = 600 ] || wrong "a socket is open to others"
 passed "folder 0700, sockets 0600"
 message=$(start 2>&1) && wrong "a second guest started"
 [[ $message == *"a guest is running already"* ]] || wrong "unclear message: $message"
 passed "a second start is refused"
+root=/proc/$guest/root
+[ -d "$root$run/config" ] || wrong "nobody can say what QEMU sees"
+[ ! -e "$root$here/selftest.sh" ] && [ ! -e "$root/run" ] && [ ! -e "$root/etc" ] && [ ! -e "$root/var" ] || wrong "QEMU sees more files than it needs"
+for space in pid net ipc mnt user; do [ "$(readlink "/proc/$guest/ns/$space")" != "$(readlink /proc/$$/ns/$space)" ] || wrong "QEMU shares the host's space: $space"; done
+[ "$(awk 'NR > 2 {print $1}' "/proc/$guest/net/dev")" = lo: ] || wrong "QEMU has a network"
+passed "QEMU sees its own files only, no network and no other process"
+[ "$(cd "$root$run" && ls -A | LC_ALL=C sort | tr '\n' ' ')" = "config console.log media qemu.pid qmp.sock read.sock shots stop.sock vnc.sock " ] || wrong "QEMU sees more of the run folder than it needs: $(ls -A "$root$run" | tr '\n' ' ')"
+awk -v run="$run" '$5 == run "/config" || $5 == run "/media" {found++; if ($6 !~ /^ro(,|$)/) bad = 1} END {exit bad || found != 2}' "/proc/$guest/mountinfo" || wrong "QEMU can write to config or media"
+passed "of the run folder QEMU may write its sockets, console.log and shots, nothing that the scripts write"
+for handle in /proc/"$guest"/fd/*; do [ "$(readlink "$handle")" != "$work/theirs" ] || wrong "a folder that the caller had open went through the wall"; done
+passed "a folder that the caller of start.sh has open does not reach QEMU"
+desk_guest_ours "$guest" "$run" || wrong "the guest is not known as the one that was started"
+echo "desk-1-1.scope $(readlink -f "$run")" > "$work/another.scope"
+(DESK_GUEST=$work/another.scope; desk_guest_ours "$guest" "$run") && wrong "a QEMU outside the noted scope was taken for the guest"
+desk_guest_ours $$ "$run" && wrong "this script was taken for the guest"
+passed "the guest is known by its program, folder, scope and lock, not by one of them"
 if grep -qaF -f "$work/key" /proc/[0-9]*/cmdline 2> /dev/null; then wrong "a process shows the key"; fi
 passed "no process shows the key"
 group=/sys/fs/cgroup$(cut -d: -f3- "/proc/$guest/cgroup")
@@ -260,6 +333,20 @@ sleep 1
 "$here/stop.sh" --run "$run" | sed 's/^/  /'
 start | sed 's/^/  /'
 desk_checks "$work/checks" "$here/test/run.py" again "$work" | sed 's/second start/start after a crash/'
+"$here/stop.sh" --run "$run" > /dev/null
+
+echo "== the profile from before a run goes back"
+"$here/profile.sh" keep "$work/profile.qcow2" | sed 's/^/  /'
+start | sed 's/^/  /'
+"$here/profile.sh" back "$work/profile.qcow2" > /dev/null 2>&1 && wrong "the profile was changed under a running guest"
+"$here/stop.sh" --run "$run" > /dev/null
+used=$(sha256sum < "$work/profile.qcow2")
+message=$(start 2>&1) && wrong "a guest started although nobody said how the last run ended"
+[[ $message == *"is not finished"* ]] || wrong "unclear message: $message"
+"$here/profile.sh" back "$work/profile.qcow2" | sed 's/^/  /'
+[ "$(sha256sum < "$work/profile.qcow2")" != "$used" ] || wrong "the used profile is still there"
+start | sed 's/^/  /'
+desk_checks "$work/checks" "$here/test/run.py" again "$work" | sed 's/second start/start with the profile from before the run/'
 "$here/stop.sh" --run "$run" > /dev/null
 
 echo "== logs"

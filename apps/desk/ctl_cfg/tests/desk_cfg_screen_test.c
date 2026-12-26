@@ -100,10 +100,11 @@ static const char desk_cfg_test_dual_text[] =
     "check dual_screen hash 5,6,70,80 abababababababababababababababababababababababababababababababab\n"
     "check dual_screen crop 7,8,90,100 cdcdcdcdcdcdcdcdcdcdcdcdcdcdcdcdcdcdcdcdcdcdcdcdcdcdcdcdcdcdcdcd 12 34\n"
     "check dual_screen model 0,0,1280,800 screen_matches\n"
-    "step 1 move next_btn home_screen 1000\n"
-    "step 2 click next_btn dual_screen 1000\n"
+    "step 1 wait home_screen home_screen 1000\n"
+    "step 2 move next_btn home_screen 1000\n"
+    "step 3 click next_btn dual_screen 1000\n"
     "preview 0,0,1280,800 preview_matches title\n"
-    "gate 2 next_btn submit_ready\n"
+    "gate 3 next_btn submit_ready\n"
     "readback dual_screen readback_outcome 1000\n";
 
 static const char desk_cfg_test_model_text[] =
@@ -116,10 +117,11 @@ static const char desk_cfg_test_model_text[] =
     "check home_screen model 0,0,1280,800 session_alive\n"
     "screen after_screen\n"
     "check after_screen model 0,0,1280,800 screen_matches\n"
-    "step 1 move next_btn home_screen 1000\n"
-    "step 2 click next_btn after_screen 1000\n"
+    "step 1 wait home_screen home_screen 1000\n"
+    "step 2 move next_btn home_screen 1000\n"
+    "step 3 click next_btn after_screen 1000\n"
     "preview 0,0,1280,800 preview_matches title\n"
-    "gate 2 next_btn submit_ready\n"
+    "gate 3 next_btn submit_ready\n"
     "readback after_screen readback_outcome 1000\n";
 
 static const char desk_cfg_test_delta_text[] =
@@ -134,10 +136,11 @@ static const char desk_cfg_test_delta_text[] =
     "check first_screen crop 0,0,10,10 efefefefefefefefefefefefefefefefefefefefefefefefefefefefefefefef 7 0\n"
     "screen second_screen\n"
     "check second_screen crop 0,0,20,20 1212121212121212121212121212121212121212121212121212121212121212 9 255\n"
-    "step 1 move next_btn first_screen 1000\n"
-    "step 2 click next_btn second_screen 1000\n"
+    "step 1 wait home_screen home_screen 1000\n"
+    "step 2 move next_btn first_screen 1000\n"
+    "step 3 click next_btn second_screen 1000\n"
     "preview 0,0,1280,800 preview_matches title\n"
-    "gate 2 next_btn submit_ready\n"
+    "gate 3 next_btn submit_ready\n"
     "readback second_screen readback_outcome 1000\n";
 
 static const char desk_cfg_test_shared_text[] =
@@ -150,10 +153,11 @@ static const char desk_cfg_test_shared_text[] =
     "check home_screen model 0,0,1280,800 session_alive\n"
     "screen after_screen\n"
     "check after_screen crop 100,100,40,20 abababababababababababababababababababababababababababababababab 5\n"
-    "step 1 move next_btn home_screen 1000\n"
-    "step 2 click next_btn after_screen 1000\n"
+    "step 1 wait home_screen home_screen 1000\n"
+    "step 2 move next_btn home_screen 1000\n"
+    "step 3 click next_btn after_screen 1000\n"
     "preview 0,0,1280,800 preview_matches title\n"
-    "gate 2 next_btn submit_ready\n"
+    "gate 3 next_btn submit_ready\n"
     "readback after_screen readback_outcome 1000\n";
 
 static const char desk_cfg_test_conflict_text[] =
@@ -166,10 +170,11 @@ static const char desk_cfg_test_conflict_text[] =
     "check home_screen model 0,0,1280,800 session_alive\n"
     "screen after_screen\n"
     "check after_screen crop 100,100,80,20 abababababababababababababababababababababababababababababababab 5\n"
-    "step 1 move next_btn home_screen 1000\n"
-    "step 2 click next_btn after_screen 1000\n"
+    "step 1 wait home_screen home_screen 1000\n"
+    "step 2 move next_btn home_screen 1000\n"
+    "step 3 click next_btn after_screen 1000\n"
     "preview 0,0,1280,800 preview_matches title\n"
-    "gate 2 next_btn submit_ready\n"
+    "gate 3 next_btn submit_ready\n"
     "readback after_screen readback_outcome 1000\n";
 
 static bool desk_cfg_test_convert(core_str_t text) {
@@ -233,7 +238,8 @@ static void desk_cfg_test_check_blobs(ctest_t *test, uint32_t count,
 }
 
 static void desk_cfg_test_example_screen_checks(ctest_t *test) {
-    static const desk_cfg_test_record_want wants[5] = {
+    static const desk_cfg_test_record_want wants[6] = {
+        {0, 1, 0, 0, 0, 0, 1280, 64, 0x77},
         {12, 2, 5, 0, 240, 540, 260, 80, 0x88},
         {13, 2, 5, 0, 240, 540, 260, 80, 0x88},
         {14, 2, 4, 0, 160, 120, 960, 520, 0x99},
@@ -254,14 +260,14 @@ static void desk_cfg_test_example_screen_checks(ctest_t *test) {
     CHECK(test, desk_cfg_test_convert(text));
     CHECK_EQ_U64(test, desk_cfg_test_parsed.has_playbook, 1u);
     desk_cfg_test_check_header(test, text);
-    desk_cfg_test_check_records(test, 5, wants);
+    desk_cfg_test_check_records(test, 6, wants);
     desk_cfg_test_check_blobs(test, 8, blobs);
 }
 
 static void desk_cfg_test_step_hash_and_crop_records(ctest_t *test) {
     static const desk_cfg_test_record_want wants[2] = {
-        {1, 1, 0, 0, 5, 6, 70, 80, 0xab},
-        {1, 2, 12, 34, 7, 8, 90, 100, 0xcd},
+        {2, 1, 0, 0, 5, 6, 70, 80, 0xab},
+        {2, 2, 12, 34, 7, 8, 90, 100, 0xcd},
     };
     static const desk_cfg_test_blob_want blobs[1] = {
         {27000, 0xcd},
@@ -283,8 +289,8 @@ static void desk_cfg_test_model_only_has_no_records(ctest_t *test) {
 
 static void desk_cfg_test_crop_delta_zero_and_255_carried(ctest_t *test) {
     static const desk_cfg_test_record_want wants[2] = {
-        {0, 2, 7, 0, 0, 0, 10, 10, 0xef},
-        {1, 2, 9, 255, 0, 0, 20, 20, 0x12},
+        {1, 2, 7, 0, 0, 0, 10, 10, 0xef},
+        {2, 2, 9, 255, 0, 0, 20, 20, 0x12},
     };
     core_str_t text = {desk_cfg_test_delta_text, sizeof desk_cfg_test_delta_text - 1u};
     CHECK(test, desk_cfg_test_convert(text));
@@ -294,7 +300,7 @@ static void desk_cfg_test_crop_delta_zero_and_255_carried(ctest_t *test) {
 
 static void desk_cfg_test_crop_blob_shared_same_size_once(ctest_t *test) {
     static const desk_cfg_test_record_want wants[1] = {
-        {1, 2, 5, 0, 100, 100, 40, 20, 0xab},
+        {2, 2, 5, 0, 100, 100, 40, 20, 0xab},
     };
     static const desk_cfg_test_blob_want blobs[1] = {
         {2400, 0xab},

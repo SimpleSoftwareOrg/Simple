@@ -1,0 +1,29 @@
+load("@gate//rules:c.bzl", "c_fuzz", "c_library", "c_test")
+
+c_library(
+    name = "moverule",
+    srcs = ["src/moverule.c"],
+    headers = ["moverule.h"],
+    visibility = ["PUBLIC"],
+)
+
+c_library(
+    name = "moverule_kit",
+    srcs = ["tests/moverule_kit.c"],
+    headers = ["tests/moverule_kit.h"],
+    exported_deps = [":moverule"],
+)
+
+c_test(name = "moverule_files_test", srcs = ["tests/moverule_files_test.c"], deps = [":moverule_kit"])
+c_test(name = "moverule_time_test", srcs = ["tests/moverule_time_test.c"], deps = [":moverule_kit"])
+
+c_test(
+    name = "moverule_random_test",
+    srcs = ["tests/moverule_random_test.c"],
+    deps = [
+        ":moverule_kit",
+        "//lib/sim/simrng:simrng",
+    ],
+)
+
+c_fuzz(name = "moverule_fuzz", srcs = ["tests/moverule_fuzz.c"], deps = [":moverule_kit"])

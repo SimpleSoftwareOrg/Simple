@@ -1,0 +1,16 @@
+lock 1 buslink library
+0 buslink.arrived d60e78825f208cc8321ff7abcb4189c2df6c892291e58b00b30cd68667cc59cf
+range field bytes 0 65448
+range field spare 0 0
+1 buslink.hole f26371f36ab95fbd5f62e6e396272c1996e7bb8bc2737c4b748fb8a302d88754
+range field spare 0 0
+2 buslink.refused 3ddb1a3ca46820eee0345f5f905f989f7cc75f00d23a94d97e7925db1abe3a7e
+range field bytes 0 65448
+range field reason 1 255
+range field spare_bytes 0 0
+range field spare 0 0
+3 buslink.peer 7e42ba1fe250e4fe455861d78698df99ab931e84deeac10d4acfa70609eea08b
+range field state 1 255
+range field spare_byte 0 0
+range field spare 0 0
+head 4 e5579e9e55e670567fba99192006ab5960d8b3becc53d7d6f8755c0acf27b9f6

@@ -152,6 +152,7 @@ posting_ask_bench *posting_ask_audit_bench_ref(void) {
 }
 
 const char *posting_ask_audit_reason_sentence(uint8_t reason) {
+    if (reason == POSTING_REASON_UNSEEN_SIGN) return "Refused: the text has a sign that nobody can see.";
     return reason <= POSTING_REASON_TOO_FEW_PICTURES ? POSTING_ASK_AUDIT_SENTENCES[reason] : "Refused: unknown reason.";
 }
 

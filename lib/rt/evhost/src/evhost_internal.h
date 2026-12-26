@@ -14,6 +14,7 @@ enum {
     EVHOST_MAX_BLOCK = 65536,
     EVHOST_SLACK_BLOCKS = 2,
     EVHOST_STARTED_BYTES = 8,
+    EVHOST_VERSION_BYTES = EV_RECORD_EVENT_OVERHEAD + 40,
     EVHOST_FLUSH_GROUPS = 64
 };
 
@@ -45,7 +46,13 @@ evhost_rc evhost_recover(evhost *host, evhost_report *report);
 evhost_rc evhost_open_space(evhost *host, evhost_report *report);
 evhost_rc evhost_write_open_group(evhost *host, evhost_report *report);
 evhost_rc evhost_redeliver(evhost *host, uint64_t *count);
+evhost_rc evhost_start_step(evhost_group *group, uint16_t system, uint16_t kind, ev_bytes payload);
 evhost_rc evhost_start_group(evhost *host);
+
+bool evhost_codes_hold(const evhost_config *config);
+void evhost_version_note(evhost *host, const rawfile_record *record);
+evhost_rc evhost_version_step(evhost_group *group, uint16_t system);
+bool evhost_version_stamp(evhost_group *group, const evstep_input *input, uint32_t from);
 
 int64_t evhost_wall_stamp(const evhost *host);
 void evhost_group_start(evhost_group *group, evhost *host);
@@ -57,6 +64,11 @@ evhost_rc evhost_group_finish(evhost_group *group);
 bool evhost_is_outlet(const evhost *host, const rawfile_record *record);
 bool evhost_deliver_record(evhost *host, const rawfile_record *record, bool again);
 evhost_rc evhost_refold(evhost *host, uint16_t system);
+
+bool evhost_skip_rule_holds(const evhost_config *config);
+bool evhost_skip_allowed(const evhost_config *config, uint16_t system, uint16_t kind);
+void evhost_skip_forget(evhost *host);
+void evhost_skip_note(evhost *host, uint16_t system, uint16_t kind);
 
 bool evhost_waits_listed(const evhost_config *config);
 bool evhost_waits_hold(const evhost *host);

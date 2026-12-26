@@ -205,6 +205,7 @@ static void desk_st_put_header(const desk_app *app, const desk_ctl_state *ctl, c
     desk_ctl_status_put_kv(out, "console_locked", locked ? "true" : "false");
     desk_ctl_status_put_kv(out, "console_lock_reason", desk_st_lock_reason_name(console_lock_reason(con)));
     desk_st_put_i64(out, "console_lock_since_utc", since_us > 0 ? since_us / INT64_C(1000000) : 0);
+    desk_ctl_status_put_kv(out, "landmark_check", desk_ctl_landmark_way(app));
     desk_ctl_status_put_kv(out, "monitor", run != NULL && !run_monitor_is_down(run) ? "up" : "down");
     desk_ctl_status_put_u64(out, "input_events_since_lock", ctl->obs.input_since_lock);
     desk_ctl_status_put_u64(out, "capture_events_since_lock", ctl->obs.capture_since_lock);

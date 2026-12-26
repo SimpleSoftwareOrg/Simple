@@ -125,6 +125,7 @@ c_library(
         "//lib/fmt/playbook:playbook",
         "//lib/sim/qmpsim:qmpsim",
         "//lib/sim/simclock:simclock",
+        "//lib/sim/simforeign:simforeign",
         "//lib/sim/simfs:simfs",
         "//lib/sim/simrng:simrng",
         "//systems/desk/guest/screen:screen",

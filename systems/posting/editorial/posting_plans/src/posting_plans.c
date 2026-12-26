@@ -105,6 +105,12 @@ bool posting_plans_online_from(const posting_plans *plans, const uint8_t post_id
     return plan != NULL && memcmp(plan->online_from, source_hash, sizeof plan->online_from) == 0;
 }
 
+bool posting_plans_online_known(const posting_plans *plans, const uint8_t post_id[EDITORIAL_ID_BYTES]) {
+    static const uint8_t none[POSTING_PLANS_MARK_BYTES] = {0};
+    const posting_plan *plan = posting_plans_of(plans, post_id);
+    return plan != NULL && memcmp(plan->online_from, none, sizeof none) != 0;
+}
+
 void posting_plans_ended(posting_plans *plans, const uint8_t post_id[EDITORIAL_ID_BYTES]) {
     posting_plan *plan = plan_of(plans, post_id);
     if (plan != NULL) plan->state = POSTING_PLANS_NONE;

@@ -20,6 +20,8 @@ bool guestmon_is_shot_name(const char *name, size_t len);
 bool guestmon_build_shot_path(const guestmon *driver, const char *shot_name, char *out_path, size_t *out_len);
 
 void guestmon_answers_flush(guestmon *driver);
+size_t guestmon_release_begin(guestmon *driver, bool keep_space);
+bool guestmon_release_continue(guestmon *driver);
 void guestmon_push_done(guestmon *driver, uint64_t request_num, uint64_t cmd_id);
 void guestmon_push_shot_done(guestmon *driver, const guestmon_shot_done *record);
 void guestmon_push_failed(guestmon *driver, uint64_t request_num, uint64_t cmd_id, uint8_t reason);

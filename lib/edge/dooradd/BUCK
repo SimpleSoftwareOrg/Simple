@@ -1,0 +1,66 @@
+load("@gate//rules:c.bzl", "c_fuzz", "c_library", "c_test")
+
+c_library(
+    name = "dooradd",
+    srcs = [
+        "src/dooradd_begin.c",
+        "src/dooradd_code.c",
+        "src/dooradd_events.c",
+        "src/dooradd_finish.c",
+        "src/dooradd_invite.c",
+        "src/dooradd_people.c",
+        "src/dooradd_question.c",
+        "src/dooradd_second.c",
+    ],
+    headers = [
+        "dooradd.h",
+        "src/dooradd_internal.h",
+    ],
+    deps = [
+        "//lib/fmt/passkeydata:passkeydata",
+        "//lib/fmt/sha256:sha256",
+        "//lib/mod/acts/catalog:rules",
+        "//lib/mod/members/catalog:rules",
+        "//lib/mod/passkeys/catalog:rules",
+    ],
+    exported_deps = [
+        "//lib/base/core:core",
+        "//lib/edge/doorsign:talk",
+        "//lib/edge/passkeycheck:passkeycheck",
+        "//lib/fmt/personseal:personseal",
+        "//lib/mod/acts/catalog:catalog",
+        "//lib/mod/members/catalog:catalog",
+        "//lib/mod/passkeys/catalog:catalog",
+    ],
+    visibility = ["PUBLIC"],
+)
+
+c_library(
+    name = "kit",
+    srcs = ["tests/dooradd_kit.c"],
+    headers = ["tests/dooradd_kit.h"],
+    exported_deps = [
+        ":dooradd",
+        "//lib/sim/passkeysim:passkeysim",
+    ],
+    deps = [
+        "//lib/fmt/personseal:personseal",
+        "//lib/mod/members/catalog:rules",
+        "//lib/mod/passkeys/catalog:rules",
+        "//lib/rt/evcat:evcat",
+    ],
+)
+
+_DEPS = [":dooradd", ":kit", "//lib/fmt/personseal:personseal", "//lib/fmt/sha256:sha256", "//lib/rt/evcat:evcat"]
+
+c_test(name = "dooradd_code_test", srcs = ["tests/dooradd_code_test.c"], deps = _DEPS)
+
+c_test(name = "dooradd_invite_test", srcs = ["tests/dooradd_invite_test.c"], deps = _DEPS)
+
+c_test(name = "dooradd_join_test", srcs = ["tests/dooradd_join_test.c"], deps = _DEPS)
+
+c_test(name = "dooradd_second_test", srcs = ["tests/dooradd_second_test.c"], deps = _DEPS + ["//lib/mod/acts/catalog:rules"])
+
+c_test(name = "dooradd_secret_test", srcs = ["tests/dooradd_secret_test.c"], deps = _DEPS)
+
+c_fuzz(name = "dooradd_fuzz", srcs = ["tests/dooradd_fuzz.c"], deps = _DEPS)

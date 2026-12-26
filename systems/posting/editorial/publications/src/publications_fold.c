@@ -4,6 +4,7 @@
 #include <string.h>
 
 #include "systems/posting/editorial/publications/src/publications_glue.h"
+#include "systems/posting/shared/posting_channel_mode/posting_channel_mode.h"
 
 static void store_text(char *dest, uint16_t cap, ev_bytes tail, uint16_t *out_len) {
     uint32_t len = tail.len;
@@ -38,7 +39,8 @@ static bool allow_fold_move(publications_book *book, uint32_t slot, uint8_t to_s
     publications_transition step = {.from_state = book->records[slot].state, .to_state = to_state,
                                     .actor = move->actor, .mode = book->records[slot].mode,
                                     .confirmed = move->reserved[0],
-                                    .is_change = book->records[slot].due_utc == 0 ? 1u : 0u};
+                                    .is_change = book->records[slot].due_utc == 0 ? 1u : 0u,
+                                    .is_unsent = posting_pub_is_unsent(&book->records[slot]) ? 1u : 0u};
     if (publications_check_transition(&step) != PUB_REASON_OK) {
         posting_pub_bump_counter(&book->n_ignored);
         return false;
@@ -213,7 +215,8 @@ void publications_book_on_channel_set(void *state, const ev_head *head, const ed
     if (book == NULL || event == NULL || event->channel == 0 || event->channel > EDITORIAL_CHANNELS_MAX) return;
     if (event->mode < EDITORIAL_MODE_API || event->mode > EDITORIAL_MODE_DESK || event->enabled > 1u) return;
     slot = &book->channels[event->channel - 1u];
-    slot->channel = event->channel; slot->mode = event->mode; slot->enabled = event->enabled;
+    slot->mode_said = posting_channel_mode_by_setting(slot->mode_said, event->mode);
+    slot->channel = event->channel; slot->mode = posting_channel_mode_of(slot->mode_said); slot->enabled = event->enabled;
 }
 
 void publications_book_on_channel_desc(void *state, const ev_head *head, const editorial_channel_desc *event) {
@@ -226,6 +229,7 @@ void publications_book_on_channel_desc(void *state, const ev_head *head, const e
         return;
     }
     slot = &book->channels[event->channel - 1u];
-    slot->channel = event->channel; slot->mode = event->mode; slot->outcome_class = event->outcome_class;
+    slot->mode_said = posting_channel_mode_by_descriptor(slot->mode_said, event->mode);
+    slot->channel = event->channel; slot->mode = posting_channel_mode_of(slot->mode_said); slot->outcome_class = event->outcome_class;
     slot->enabled = event->enabled; slot->has_desc = 1u;
 }

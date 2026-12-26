@@ -13,6 +13,8 @@ typedef struct pproc_ends_t {
     int32_t err_write;
     int32_t error_read;
     int32_t error_write;
+    int32_t in_read;
+    int32_t in_write;
     int64_t pidfd;
 } pproc_ends_t;
 
@@ -23,6 +25,8 @@ static void ends_init(pproc_ends_t *ends) {
     ends->err_write = -1;
     ends->error_read = -1;
     ends->error_write = -1;
+    ends->in_read = -1;
+    ends->in_write = -1;
     ends->pidfd = -1;
 }
 
@@ -44,10 +48,12 @@ static void ends_close(const pproc_sys_t *sys, void *sys_ctx, pproc_ends_t *ends
     pproc_close_fd(sys, sys_ctx, &ends->err_write);
     pproc_close_fd(sys, sys_ctx, &ends->error_read);
     pproc_close_fd(sys, sys_ctx, &ends->error_write);
+    pproc_close_fd(sys, sys_ctx, &ends->in_read);
+    pproc_close_fd(sys, sys_ctx, &ends->in_write);
     pproc_close_fd64(sys, sys_ctx, &ends->pidfd);
 }
 
-static int64_t ends_open(const pproc_t *proc, pproc_ends_t *ends) {
+static int64_t ends_open(const pproc_t *proc, pproc_ends_t *ends, bool input) {
     ends_init(ends);
     int64_t error = end_connect(proc->sys, proc->sys_ctx, &ends->out_read, &ends->out_write);
     if (error == 0) {
@@ -55,6 +61,9 @@ static int64_t ends_open(const pproc_t *proc, pproc_ends_t *ends) {
     }
     if (error == 0) {
         error = end_connect(proc->sys, proc->sys_ctx, &ends->error_read, &ends->error_write);
+    }
+    if (error == 0 && input) {
+        error = end_connect(proc->sys, proc->sys_ctx, &ends->in_read, &ends->in_write);
     }
     if (error != 0) {
         ends_close(proc->sys, proc->sys_ctx, ends);
@@ -81,6 +90,7 @@ static void fill_child_args(pproc_child_args_t *args, const pproc_t *proc, const
     args->out_write = ends->out_write;
     args->err_write = ends->err_write;
     args->error_write = ends->error_write;
+    args->in_read = ends->in_read;
 }
 
 static pproc_rc_t start_fail(pproc_t *proc, int64_t error_number) {
@@ -103,6 +113,7 @@ static int64_t parent_setup(pproc_t *proc, pproc_ends_t *ends, int64_t child_pid
     if (error == 0) error = parent_nonblock(proc, ends->out_read);
     if (error == 0) error = parent_nonblock(proc, ends->err_read);
     if (error == 0) error = parent_nonblock(proc, ends->error_read);
+    if (error == 0 && ends->in_write >= 0) error = parent_nonblock(proc, ends->in_write);
     if (error != 0) return error;
     int64_t result = proc->sys->pidfd_open(proc->sys_ctx, child_pid, 0);
     ends->pidfd = result >= 0 ? result : -1;
@@ -130,6 +141,7 @@ static void parent_store(pproc_t *proc, pproc_ends_t *ends, int64_t child_pid) {
     proc->out_fd = ends->out_read;
     proc->err_fd = ends->err_read;
     proc->error_fd = ends->error_read;
+    proc->in_fd = ends->in_write;
     ends->error_read = -1;
     proc->kill_phase = 0;
     proc->exit_recorded = false;
@@ -141,15 +153,16 @@ static pproc_rc_t parent_finish(pproc_t *proc, pproc_ends_t *ends, int64_t child
     pproc_close_fd(proc->sys, proc->sys_ctx, &ends->out_write);
     pproc_close_fd(proc->sys, proc->sys_ctx, &ends->err_write);
     pproc_close_fd(proc->sys, proc->sys_ctx, &ends->error_write);
+    pproc_close_fd(proc->sys, proc->sys_ctx, &ends->in_read);
     int64_t error = parent_setup(proc, ends, child_pid);
     if (error != 0) return parent_fail(proc, ends, child_pid, error);
     parent_store(proc, ends, child_pid);
     return PPROC_OK;
 }
 
-static pproc_rc_t start_launch(pproc_t *proc, const pproc_start_t *spec, int64_t parent_pid) {
+static pproc_rc_t start_launch(pproc_t *proc, const pproc_start_t *spec, int64_t parent_pid, bool input) {
     pproc_ends_t ends;
-    int64_t error = ends_open(proc, &ends);
+    int64_t error = ends_open(proc, &ends, input);
     if (error != 0) return start_fail(proc, error);
     pproc_child_args_t args;
     fill_child_args(&args, proc, spec, &ends);
@@ -167,12 +180,20 @@ static pproc_rc_t start_launch(pproc_t *proc, const pproc_start_t *spec, int64_t
     return parent_finish(proc, &ends, forked);
 }
 
-pproc_rc_t pproc_start(pproc_t *proc, const pproc_start_t *spec) {
+static pproc_rc_t start_checked(pproc_t *proc, const pproc_start_t *spec, bool input) {
     if (!start_valid(proc, spec)) return PPROC_ARG;
     proc->error_number = 0;
     int64_t parent_pid = proc->sys->getpid(proc->sys_ctx);
     if (parent_pid < 0) return start_fail(proc, pproc_error_of(parent_pid));
-    return start_launch(proc, spec, parent_pid);
+    return start_launch(proc, spec, parent_pid, input);
+}
+
+pproc_rc_t pproc_start(pproc_t *proc, const pproc_start_t *spec) {
+    return start_checked(proc, spec, false);
+}
+
+pproc_rc_t pproc_start_with_input(pproc_t *proc, const pproc_start_t *spec) {
+    return start_checked(proc, spec, true);
 }
 
 static pproc_rc_t start_poll_fail(pproc_t *proc, int64_t error_number) {
@@ -184,6 +205,7 @@ static pproc_rc_t start_poll_fail(pproc_t *proc, int64_t error_number) {
     pproc_close_fd(proc->sys, proc->sys_ctx, &proc->out_fd);
     pproc_close_fd(proc->sys, proc->sys_ctx, &proc->err_fd);
     pproc_close_fd(proc->sys, proc->sys_ctx, &proc->error_fd);
+    pproc_close_fd(proc->sys, proc->sys_ctx, &proc->in_fd);
     pproc_close_fd64(proc->sys, proc->sys_ctx, &proc->pidfd);
     pproc_reset(proc);
     proc->error_number = error_number;

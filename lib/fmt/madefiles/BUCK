@@ -1,0 +1,22 @@
+load("@gate//rules:c.bzl", "c_fuzz", "c_library", "c_test")
+
+c_library(
+    name = "madefiles",
+    srcs = [
+        "src/madefiles_path.c",
+        "src/madefiles_read.c",
+        "src/madefiles_sort.c",
+    ],
+    headers = [
+        "madefiles.h",
+        "src/madefiles_internal.h",
+    ],
+    exported_deps = ["//lib/base/core:core"],
+    visibility = ["PUBLIC"],
+)
+
+c_test(name = "madefiles_read_test", srcs = ["tests/madefiles_read_test.c"], deps = [":madefiles"])
+
+c_test(name = "madefiles_sort_test", srcs = ["tests/madefiles_sort_test.c"], deps = [":madefiles"])
+
+c_fuzz(name = "madefiles_fuzz", srcs = ["tests/madefiles_fuzz.c"], deps = [":madefiles"])

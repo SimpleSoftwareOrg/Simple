@@ -266,6 +266,7 @@ static void t_chan_sync_gosweep_restart_frees_in_flight(ctest_t *test) {
     CHECK(test, chan_sync_gosweep_queue(test, 1, 40));
     CHECK(test, bench_tick(0));
     CHECK(test, chan_sync_in_flight(bench_book(), 1) != NULL);
+    CHECK(test, bench_leaves(1));
     CHECK(test, chan_sync_bench_start(2));
     CHECK(test, chan_sync_in_flight(bench_book(), 1) == NULL);
 }
@@ -352,6 +353,7 @@ static void t_chan_sync_gosweep_refresh_restart_frees_slot(ctest_t *test) {
     chan_sync_gosweep_start_refresh(test, 73);
     CHECK(test, bench_tick(0));
     CHECK(test, chan_sync_in_flight(bench_book(), 1) != NULL);
+    CHECK(test, bench_leaves(1));
     CHECK(test, chan_sync_bench_start(2));
     CHECK(test, chan_sync_in_flight(bench_book(), 1) == NULL);
     CHECK_EQ_U64(test, chan_sync_channel_of(bench_book(), 1)->halted, 1);

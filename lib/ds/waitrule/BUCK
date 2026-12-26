@@ -1,0 +1,12 @@
+load("@gate//rules:c.bzl", "c_fuzz", "c_library", "c_test")
+
+c_library(
+    name = "waitrule",
+    srcs = ["src/waitrule.c"],
+    headers = ["waitrule.h"],
+    visibility = ["PUBLIC"],
+)
+
+c_test(name = "waitrule_test", srcs = ["tests/waitrule_test.c"], deps = [":waitrule"])
+
+c_fuzz(name = "waitrule_fuzz", srcs = ["tests/waitrule_fuzz.c"], deps = [":waitrule"])

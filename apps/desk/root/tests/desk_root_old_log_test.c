@@ -10,14 +10,19 @@ enum {
     DESK_OLD_LOG_GROUP_BYTES = 131072,
     DESK_OLD_LOG_GUEST_ENTRIES = 42,
     DESK_OLD_LOG_WORK_ENTRIES = 75,
-    DESK_OLD_LOG_INPUTS = 57,
+    DESK_OLD_LOG_INPUT_LATER_FOLDS = 5,
+    DESK_OLD_LOG_OLD_INPUTS = 57,
+    DESK_OLD_LOG_INPUTS = 60,
     DESK_OLD_LOG_OLD_OUTLETS = 48,
-    DESK_OLD_LOG_OUTLETS = 49
+    DESK_OLD_LOG_OUTLETS = 51
 };
 
 static desk_root_kit old_log_kit;
 static ev_catalog old_log_guest_catalog;
 static ev_subsystem old_log_subsystems[2];
+static ev_instance old_log_guest_instances[DESK_GUEST_INSTANCES];
+static ev_selector old_log_input_selector;
+static ev_module old_log_input_module;
 static ev_kind_ref old_log_inputs[DESK_OLD_LOG_INPUTS];
 static ev_kind_ref old_log_outlets[DESK_OLD_LOG_OUTLETS];
 static ev_system old_log_system;
@@ -39,17 +44,39 @@ static bool desk_old_log_ignore(void *context, const rawfile_record *record) {
     return true;
 }
 
+static void desk_old_log_fill_kinds(void) {
+    static const ev_kind_ref later_inputs[DESK_OLD_LOG_INPUTS - DESK_OLD_LOG_OLD_INPUTS] = {
+        {WORK_PAGE_PLAN_LOADED, &work_page_plan_loaded_entry}, {WORK_PAGE_ANSWERED, &pageread_done_entry},
+        {WORK_SITE_LOOKING_SET, &work_site_looking_set_entry}};
+    static const ev_kind_ref later_outlets[DESK_OLD_LOG_OUTLETS - DESK_OLD_LOG_OLD_OUTLETS] = {
+        {WORK_FRAMECHECK_WANTED, &framecheck_wanted_entry}, {WORK_PAGE_ASKED, &work_page_asked_entry},
+        {WORK_PAGE_STOPPED, &work_page_stopped_entry}};
+    memcpy(old_log_inputs, desk_system.inputs, DESK_OLD_LOG_OLD_INPUTS * sizeof old_log_inputs[0]);
+    memcpy(old_log_inputs + DESK_OLD_LOG_OLD_INPUTS, later_inputs, sizeof later_inputs);
+    memcpy(old_log_outlets, desk_system.outlets, DESK_OLD_LOG_OLD_OUTLETS * sizeof old_log_outlets[0]);
+    memcpy(old_log_outlets + DESK_OLD_LOG_OLD_OUTLETS, later_outlets, sizeof later_outlets);
+}
+
+static void desk_old_log_fill_guest(void) {
+    old_log_guest_catalog = guest_catalog;
+    old_log_guest_catalog.entry_count = DESK_OLD_LOG_GUEST_ENTRIES;
+    old_log_input_selector = input_module.selectors[0];
+    old_log_input_selector.fold_count -= DESK_OLD_LOG_INPUT_LATER_FOLDS;
+    old_log_input_module = input_module;
+    old_log_input_module.selectors = &old_log_input_selector;
+    memcpy(old_log_guest_instances, desk_system.subsystems[0].instances, sizeof old_log_guest_instances);
+    old_log_guest_instances[0].module = &old_log_input_module;
+    old_log_subsystems[0] = desk_system.subsystems[0];
+    old_log_subsystems[0].catalog = &old_log_guest_catalog;
+    old_log_subsystems[0].instances = old_log_guest_instances;
+}
+
 static bool desk_old_log_build_old_system(void) {
     evplan_args args;
     evwire_report report;
-    old_log_guest_catalog = guest_catalog;
-    old_log_guest_catalog.entry_count = DESK_OLD_LOG_GUEST_ENTRIES;
-    old_log_subsystems[0] = desk_system.subsystems[0];
-    old_log_subsystems[0].catalog = &old_log_guest_catalog;
+    desk_old_log_fill_guest();
     old_log_subsystems[1] = desk_system.subsystems[1];
-    memcpy(old_log_inputs, desk_system.inputs, sizeof old_log_inputs);
-    memcpy(old_log_outlets, desk_system.outlets, DESK_OLD_LOG_OLD_OUTLETS * sizeof old_log_outlets[0]);
-    old_log_outlets[DESK_OLD_LOG_OLD_OUTLETS] = (ev_kind_ref){WORK_FRAMECHECK_WANTED, &framecheck_wanted_entry};
+    desk_old_log_fill_kinds();
     old_log_system = desk_system;
     old_log_system.subsystems = old_log_subsystems;
     old_log_system.inputs = old_log_inputs;

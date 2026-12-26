@@ -113,10 +113,17 @@ static void take_shifts_of(mine_state *mine, const shifts_event *event) {
     }
 }
 
+static bool begins_in(const shifts_query *query, const shifts_event *event) {
+    int64_t start = event->calendar == NULL ? event->start_utc : event->calendar->core.start_utc;
+    if (query->event_from_utc == 0 && query->event_to_utc == 0) return true;
+    return start >= query->event_from_utc && start < query->event_to_utc;
+}
+
 static void take_entry(const shifts_reader *reader, mine_state *mine, const shifts_entry *entry) {
     shifts_event event;
     if (entry->state == SHIFTS_ENTRY_FREE || !holds_row_of(entry, mine->query.person)) return;
     if (!shifts_event_of(reader, entry->identity, &event) || event.state == SHIFTS_STATE_ORPHAN) return;
+    if (!begins_in(&mine->query, &event)) return;
     take_shifts_of(mine, &event);
 }
 

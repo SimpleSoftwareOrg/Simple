@@ -74,7 +74,7 @@ static void fill_text(rows *builder, const void *subject) {
 }
 
 uint32_t bench_reply_tail(const bench_text *spec, call_reply *fixed, unsigned char *tail) {
-    rows_reply reply = {fill_text, spec->text, spec->is_error, {0}};
+    rows_reply reply = {.fill = fill_text, .subject = spec->text, .is_error = spec->is_error};
     uint32_t bytes = rows_prepare(&reply, spec->conn, fixed);
     if (bytes > BENCH_TAIL_ROOM) return 0;
     rows_fill(&reply, tail, bytes);

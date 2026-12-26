@@ -120,12 +120,12 @@ void posting_setup_owners_on_owners_seeded(void *raw_state, const ev_head *head,
 }
 
 static bool posting_setup_audit_valid(const editorial_setup_audited *event) {
-    if (event->action > CALL_TOOL_MAX || event->caller > CALL_CALLER_LOGGED) return false;
+    if (event->action > CALL_TOOL_MAX || event->caller > CALL_CALLER_MAX) return false;
     if (event->setting_kind > EDITORIAL_SETUP_SETTING_MAX) return false;
     if (event->outcome < EDITORIAL_SETUP_OUTCOME_ALLOWED || event->outcome > EDITORIAL_SETUP_OUTCOME_INVALID) {
         return false;
     }
-    return event->reason <= POSTING_REASON_MAX && posting_values_all_zero(event->reserved, sizeof event->reserved);
+    return event->reason <= POSTING_REASON_READ_MAX && posting_values_all_zero(event->reserved, sizeof event->reserved);
 }
 
 void posting_setup_owners_on_audited(void *raw_state, const ev_head *head, const editorial_setup_audited *event) {

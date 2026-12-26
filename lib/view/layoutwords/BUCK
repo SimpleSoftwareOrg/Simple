@@ -1,0 +1,37 @@
+load("@gate//rules:c.bzl", "c_fuzz", "c_library", "c_test")
+
+c_library(
+    name = "layoutwords",
+    srcs = [
+        "src/layoutwords_answer.c",
+        "src/layoutwords_change.c",
+        "src/layoutwords_moved.c",
+        "src/layoutwords_show.c",
+    ],
+    headers = [
+        "layoutwords.h",
+        "src/layoutwords_internal.h",
+    ],
+    exported_deps = [
+        "//lib/base/core:core",
+        "//lib/view/layout:layout",
+        "//lib/view/layouthistory:layouthistory",
+        "//lib/view/panels:panels",
+    ],
+    visibility = ["PUBLIC"],
+)
+
+c_library(
+    name = "layoutwords_kit",
+    srcs = ["tests/layoutwords_kit.c"],
+    headers = ["tests/layoutwords_kit.h"],
+    exported_deps = [":layoutwords"],
+)
+
+c_test(name = "layoutwords_change_test", srcs = ["tests/layoutwords_change_test.c"], deps = [":layoutwords_kit"])
+
+c_test(name = "layoutwords_moved_test", srcs = ["tests/layoutwords_moved_test.c"], deps = [":layoutwords_kit"])
+
+c_test(name = "layoutwords_text_test", srcs = ["tests/layoutwords_text_test.c"], deps = [":layoutwords_kit"])
+
+c_fuzz(name = "layoutwords_fuzz", srcs = ["tests/layoutwords_fuzz.c"], deps = [":layoutwords_kit"])

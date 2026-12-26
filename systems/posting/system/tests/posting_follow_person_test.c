@@ -1,3 +1,4 @@
+#include <stdio.h>
 #include <string.h>
 
 #include "systems/posting/system/tests/posting_composed_kit.h"
@@ -227,6 +228,36 @@ static void person_lineup(ctest_t *test, const char *names) {
     approval_kit_run_to_call(test);
 }
 
+static const char *person_takes_new_text(void) {
+    static char args[1024];
+    static const char HEAD[] = "\nnew_text (without the \"| \" before each line):\n";
+    const char *line = strstr(approval_kit_reply(), HEAD);
+    size_t used = 0;
+    if (line == NULL) return "";
+    for (line += sizeof HEAD - 1u; strncmp(line, "| ", 2u) == 0; line += strcspn(line, "\n") + 1u) {
+        used += (size_t)snprintf(args + used, sizeof args - used, "%s%.*s", used == 0u ? ",\"text\":\"" : "\\n",
+                                 (int)strcspn(line + 2u, "\n"), line + 2u);
+        if (used + 2u > sizeof args) return "";
+    }
+    memcpy(args + used, "\"", 2u);
+    return args;
+}
+
+static void t_a_suggested_text_with_an_unseen_sign_is_refused_by_edit(ctest_t *test) {
+    uint32_t edits;
+    person_go_live(test);
+    person_lineup(test, "First\xe2\x80\xa8" "Band");
+    CHECK(test, place_kit_drafted_tool(test, POSTING_TOOL_SHOW, "") && approval_kit_says("First\xe2\x80\xa8" "Band"));
+    edits = approval_kit_count(EDITORIAL_EDIT_WANTED);
+    CHECK(test, !place_kit_drafted_tool(test, POSTING_TOOL_EDIT, person_takes_new_text()));
+    CHECK(test, approval_kit_says("Refused: the text has a sign that nobody can see, in line ") && approval_kit_says("First\" (U+2028, a line break"));
+    CHECK_EQ_U64(test, approval_kit_count(EDITORIAL_EDIT_WANTED), edits);
+    person_lineup(test, "First Band");
+    CHECK(test, place_kit_drafted_tool(test, POSTING_TOOL_SHOW, "") && approval_kit_says("First Band"));
+    CHECK(test, place_kit_drafted_tool(test, POSTING_TOOL_EDIT, person_takes_new_text()));
+    CHECK_EQ_U64(test, approval_kit_count(EDITORIAL_EDIT_WANTED), edits + 1u);
+}
+
 static void person_corrects_the_lineup(ctest_t *test) {
     editorial_route_set rule = place_kit_rule(1, 0);
     approval_kit_open(test, PERSON_BOT, PERSON_CAN_EDIT);
@@ -402,4 +433,5 @@ CTEST_SUITE("posting_follow_person",
             {"an_edit_of_a_live_post_is_a_new_draft", t_an_edit_of_a_live_post_is_a_new_draft},
             {"an_edit_of_a_live_post_needs_no_right_to_delete", t_an_edit_of_a_live_post_needs_no_right_to_delete},
             {"an_edit_of_a_live_post_names_the_hand_last", t_an_edit_of_a_live_post_names_the_hand_last},
-            {"an_edit_of_an_approved_post_names_the_way", t_an_edit_of_an_approved_post_names_the_way})
+            {"an_edit_of_an_approved_post_names_the_way", t_an_edit_of_an_approved_post_names_the_way},
+            {"a_suggested_text_with_an_unseen_sign_is_refused_by_edit", t_a_suggested_text_with_an_unseen_sign_is_refused_by_edit})

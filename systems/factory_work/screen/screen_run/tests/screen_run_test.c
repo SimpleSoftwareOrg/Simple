@@ -163,9 +163,14 @@ static void t_a_press_opens_a_part_of_the_patch(ctest_t *test) {
     CHECK(test, shows("patch", "run", "{\"run\":\"715\",\"part\":\"1\",\"what\":\"3\"}", &want));
     want = (run_show_asked){.run_id = 715, .what = RUN_SHOW_PATCH};
     CHECK(test, shows("patch", "run", "{\"run\":715,\"what\":4}", &want));
-    want.run_id = 0;
-    want.what = RUN_SHOW_LOG;
+}
+
+static void t_a_press_opens_a_log_or_closes_the_page(ctest_t *test) {
+    run_show_asked want = {.what = RUN_SHOW_LOG};
     CHECK(test, shows("log", "run", "{}", &want));
+    CHECK(test, shows("log", "run", "{\"run\":\"71x\"}", &want));
+    want.run_id = 715;
+    CHECK(test, shows("log", "run", "{\"run\":\"715\"}", &want) && shows("log", "run", "{\"run\":715,\"part\":2,\"what\":3}", &want));
     CHECK(test, !shows("log", "runs", "{}", &want) && !shows("retry", "run", "{}", &want));
     CHECK_EQ_U64(test, verb_of("patch", "run"), SCREEN_RUN_NONE);
 }
@@ -205,4 +210,5 @@ CTEST_SUITE("screen_run",
             {"a_press_carries_the_run_it_was_drawn_for", t_a_press_carries_the_run_it_was_drawn_for},
             {"a_press_opens_the_disk_page", t_a_press_opens_the_disk_page},
             {"a_press_opens_a_part_of_the_patch", t_a_press_opens_a_part_of_the_patch},
+            {"a_press_opens_a_log_or_closes_the_page", t_a_press_opens_a_log_or_closes_the_page},
             {"the_module_emits_the_ask", t_the_module_emits_the_ask})

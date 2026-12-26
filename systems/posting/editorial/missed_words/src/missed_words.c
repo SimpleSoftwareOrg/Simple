@@ -16,6 +16,10 @@ void missed_words_why(posting_view_buf *buf, uint8_t cause, uint32_t limit_s) {
         posting_view_buf_cstr(buf, "the event has already begun");
         return;
     }
+    if (cause == MISSED_WORDS_BY_HAND) {
+        posting_view_buf_cstr(buf, "its time came while the channel was worked by hand");
+        return;
+    }
     posting_view_buf_cstr(buf, cause_text(cause));
     posting_view_buf_cstr(buf, "it was more than ");
     posting_view_buf_length(buf, limit_s);
@@ -39,6 +43,21 @@ void missed_words_not_sent(posting_view_buf *buf, const missed_words_old *old) {
     }
     put_count(buf, " action=waiting do=look at waiting, ", old->ahead);
     posting_view_buf_cstr(buf, " can still be scheduled again\n");
+}
+
+void missed_words_too_late(posting_view_buf *buf, const missed_words_held *held) {
+    put_count(buf, "alert kind=posts_held channel=", held->channel);
+    put_count(buf, " severity=info count=", held->count);
+    put_count(buf, " reason=", held->count);
+    posting_view_buf_cstr(buf, held->count == 1u ? " approved post is" : " approved posts are");
+    posting_view_buf_cstr(buf, " too late to go out by now, because the channel is ");
+    posting_view_buf_cstr(buf, held->is_disabled ? "disabled" : "switched off");
+    posting_view_buf_cstr(buf, " action=waiting do=look at waiting and withdraw what is no longer wanted");
+    if (held->ahead != 0) {
+        put_count(buf, "; ", held->ahead);
+        posting_view_buf_cstr(buf, " can still go out: let the channel run again and then schedule it for a new time");
+    }
+    posting_view_buf_cstr(buf, "\n");
 }
 
 const char *missed_words_over(uint8_t phase) {

@@ -62,6 +62,7 @@ void chan_keys_bench_reset(chan_keys_bench *bench) {
     bench->kit.journal_used = 0;
     bench->kit.bench.next_seq = 1u;
     bench->kit.bench.outputs = 0;
+    memset(keys_bench_area, 0, bench->kit.bench.output_bytes);
     bench->kit.bench.output_bytes = 0;
     bench->kit.spoiled = false;
 }

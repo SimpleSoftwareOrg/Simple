@@ -8,8 +8,8 @@ metadata-only `editorial.posting_audited` entry per call.
 Parts without state are in their own packages: the book of rights and audits in `../posting_rights`, hexadecimal ids and
 picture names in `../posting_fields`, the arguments of every action in `../posting_request`,
 reading and wording a time in `../posting_when`, the lines of `approve_period` in `../answer_words`, and the sentences of
-`resolve` in `../resolve_words`, with the number a person names in `../resolve_number`, and what an edit takes over from the post in
-`../edit_fact`.
+`resolve` in `../resolve_words`, with its decisions and events in `../resolve_case` and the number a person names in `../resolve_number`,
+what an edit takes over from the post in `../edit_fact`, and the answer and audit events in `../answer_fact`.
 
 Tool family: `posting` (tools 0..8 in `editorial_posting_table.c`; tools 19, 20, 21 and 23 are `alerts`, `waiting_all`,
 `clear` and `resolve`).
@@ -50,6 +50,10 @@ The caller gives exactly one of `text` and `text_blob`. Both together are refuse
 Inline `text` is a JSON string of 0..8,192 bytes of UTF-8 after decoding. Not a string is `35`, longer is `3`, invalid
 UTF-8 (a lone surrogate escape included) is `47`. The call handler runs the post checks and emits `edit_wanted` with
 the exact text as its tail; the answer carries the text's SHA-256 and size.
+
+In both ways a tab is stored as a space and CR LF as a line break, and any other sign that nobody can see is refused with
+`62` (`text_signs`). After such a change the answer carries, in place of the SHA-256, what changed and the text as stored; a
+text too long for the 4,096 bytes of the answer is not cut: the words say to call `show`.
 
 `text_blob` is `{"hash": "<64 hex>", "bytes": 0..8192}`. Because `ev_view_blob` only serves a hash present as 32 raw
 bytes in the handler's payload, `call.asked` emits internal `editorial.posting_edit_blob` carrying the raw 32-byte
@@ -133,6 +137,12 @@ Arguments are strict JSON objects with closed key lists; IDs and hashes require 
 | 54 | `POSTING_REASON_APPROVAL_REFUSED` | `approve`, `schedule`: the event or the button is not what it was; the tail is the sentence of `editorial/approval_words` |
 | 55 | `POSTING_REASON_DRAFT_BEHIND` | `approve`, `approve_period`: the event or a setting changed after the draft was written and the next tick writes it anew (`drafting_is_behind`) |
 | 56 | `POSTING_REASON_UNCLEAR` | `edit`: the answer to an earlier send, to a change or to a deletion was lost; the tail names `resolve` and the `pub_id`, or `withdraw` |
+| 57 | `POSTING_REASON_PLACE_CHANGED` | `Refused: the destination changed since this post was shown. Ask an owner if you did not expect it. Then call show and approve with the new content_hash.` (after it the old place, if the hash proves it, the new one, and whether the words changed too) |
+| 58 | `POSTING_REASON_RULE_CHANGED` | `Refused: the rule for this channel has changed since you looked. Call show, read it, and approve with the new content_hash.` |
+| 59 | `POSTING_REASON_DAY_CHANGED` | `approve`: the post would leave on another day than its sheet said; the tail names both |
+| 60 | `POSTING_REASON_NO_TIME_LATER` | `approve_period`: `Refused: no free time for this post after the day you saw.` |
+| 61 | `POSTING_REASON_SOONER` | `approve_period`: `Refused: this post would now go out on an earlier day than its sheet said. Call show, read it, and approve with the new content_hash.` |
+| 62 | `POSTING_REASON_UNSEEN_SIGN` | `edit`, `compose`: the text has a sign that nobody can see (`text_signs`); the words name the line, the characters before it and the kind of sign |
 
 Code `48` is not returned by any tool. `approve_period` approves only listed pairs whose hashes still match; drafts in
 the period that were not listed are never approved and are counted in `revision`.
@@ -142,6 +152,9 @@ revision, then `approve_wanted` for that revision. One call does this for one po
 
 `approve` refuses a draft whose event is cancelled, removed, hidden, over or moved, unless an older revision is live: then the
 approval is for the edit of that post, and `schedule` refuses to send it. `edit` writes the new revision for the event's present start.
+
+When `posting.content` holds no row for a post that is online, `edit`, `approve` and `withdraw` refuse with `54` and the true reason
+(`posting_ask_refuse_out_of_reach`): without the row nothing says where the message is, so an edit would go out as a second post.
 
 ## A post whose answer was lost (`resolve`)
 
@@ -185,6 +198,19 @@ online is not held back. `withdraw` closes such a deletion in the same call for 
 post it also closes a message that was left to a person. `../../system/tests/posting_way_out_system_test.c` walks through the states of
 a post and of its publication: each has an action that is accepted, and each action that `alerts` or `waiting` names is accepted.
 
+## What approving does
+
+`posting_ask_after_approve` is the only place that decides it. It goes through every gate of `approve` (a lost correction, a draft that is
+behind, cut fields, text rules, too few pictures, what the desk can type) and asks the functions that send later: `week_batch_outlook_of`,
+`schedule_choice_make` and `pub_follow_next_change`, with the publish switch and the stops from `../posting_alerts`. The answer is an
+`approval_words_will`: the kind, the reason, and what it waits for. `show` prints it, `approve` and `approve_period` act on it, and the
+`content_hash` holds it, so a new reason is in all three by itself. The time is passed in. It is in no event and in no stored hash.
+`approve` refuses a post that would leave on another day than its sheet said. `approve_period` checks each pair as `approve` does, except the
+day: `week_batch_take_turns` gives the posts of one call their times, the earlier wanted time first and then the order listed. A post may get a later
+day than its sheet said, never an earlier one: refused with `61`, or with `60` when no time is left. The approvals leave in that order, so the week's batch plans what the answer says.
+`../../system/tests/posting_sheet_kinds_system_test.c` compares two sheets
+line by line for every kind of event that `show` and `approve` read, and counts the calls that leave.
+
 ## Limits
 
 - Approvers: 64; editors/readers: 128; audit ring: 64 (metadata only; `audit_total` saturates at `UINT32_MAX`).
@@ -193,8 +219,10 @@ a post and of its publication: each has an action that is accepted, and each act
   period). Drafts in the period not listed in `items` are counted in `revision` (`unlisted_in_period`), never approved,
   and the call still answers OK when a listed pair is approved or no pairs are listed.
 - `edit`: text, inline or as a blob, 0..8,192 bytes; optional `images` 0..4 variant names (1..32 bytes of `[a-z0-9-]`).
-- `reject`: optional `reason_code` 1..4 (default 1); optional `note` 0..512 bytes. Only a draft post may be rejected;
-  any other state is refused with reason `6`.
+- `reject`: optional `reason_code` 1..4 (default 1); optional `note` 0..512 bytes. A draft may be rejected, and an
+  approved text that is held back beside an older post or whose change was given up with nothing sent (`posting_out_may_drop_text`). Then
+  only that text is given up: the older post stays, no call goes out, and the approval before counts again as what should be online, for
+  judging only. Any other state is refused with reason `6`.
 - `withdraw`: optional `reason_code` 1..4 (default 1); optional `note` 0..512 bytes. Draft, stale, approved, and
   scheduled posts emit `withdraw_wanted`; so does a rejected one while a message of it is or may be online (the rejected text was a
   correction). Otherwise a rejected post is refused with reason `6` when no message of it is left to a person.
@@ -208,6 +236,8 @@ a post and of its publication: each has an action that is accepted, and each act
   out, and one alert stays open until `resolve` with `not_online`, or until the channel itself proves it. A further `withdraw` that can do
   nothing is refused with reason `6`: its answer says that the message may still be online, to look, to delete it by hand, and names the
   `resolve` call with its `pub_id`. A withdrawn post without a message that may be online is refused with reason `6` as well.
+  When a new text waits that was never handed over and Simple can neither change nor delete the message (its number not typed by hand), `resolve` `not_online` closes it without a `withdraw` before it,
+  and the new text stays. For any other message that counts as online the answer names `withdraw`.
 - `clear`: `site_id` (alias `site`) 1..65535 and `stop_reason` (alias `reason`) 1..11; emits one
   `editorial.desk_cleared` with the caller person, site id, and reason, and answers
   `Cleared stop site_id=<n> reason=<n>` with `revision` site id and `count` reason. The published schema names

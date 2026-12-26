@@ -7,6 +7,11 @@ static const publications_record *message_of_post(const posting_view_facts *fact
     return online == NULL || facts->pubs == NULL ? NULL : publications_by_id(facts->pubs, online->pub_id);
 }
 
+bool posting_facts_event_is_hidden(const posting_view_facts *facts, const uint8_t post_id[EDITORIAL_ID_BYTES]) {
+    posting_content_approval found;
+    return posting_content_approval_of(facts->content, post_id, &found) && found.event_why == POSTING_APPROVAL_EVENT_NOT_PUBLIC;
+}
+
 bool posting_facts_is_gone(const posting_view_facts *facts, const uint8_t post_id[EDITORIAL_ID_BYTES]) {
     const publications_record *online = message_of_post(facts, post_id);
     if (online == NULL || facts->marks == NULL || !pub_marks_gone_utc(facts->marks, online->pub_id, online->channel, NULL)) return false;
@@ -33,6 +38,7 @@ static bool is_about_text(const posting_view_facts *facts, const posting_alert_r
     if (record->kind == POSTING_ALERT_PUB_ATTENTION) {
         if (posting_facts_is_double(facts, record)) return false;
         if (posting_facts_left_online(facts, record)) return true;
+        if (posting_facts_text_is_dropped(facts, record)) return !posting_facts_event_is_hidden(facts, record->post_id);
         return record->reason == POSTING_ALERT_REASON_EVENT || record->reason == POSTING_ALERT_REASON_ADDRESS ||
                record->reason == POSTING_ALERT_REASON_CHANGE_REFUSED;
     }
@@ -49,11 +55,6 @@ static bool lost_is_moot(const posting_view_facts *facts, const posting_alert_re
     const publications_record *pub = publications_by_id(facts->pubs, record->subject);
     if (record->kind != POSTING_ALERT_PUB_WAIT && record->kind != POSTING_ALERT_UNKNOWN_GAVE_UP) return false;
     return pub != NULL && pub_follow_lost_is_moot(facts->follow, pub);
-}
-
-bool posting_facts_withdrawal_stands(const posting_view_facts *facts, const uint8_t post_id[EDITORIAL_ID_BYTES]) {
-    const publications_record *online = message_of_post(facts, post_id);
-    return online != NULL && pub_follow_withdrawal_stands(facts->follow, online->pub_id, online->channel);
 }
 
 bool posting_facts_tells_withdrawal(const posting_view_facts *facts, const posting_alert_record *record) {
@@ -75,14 +76,18 @@ static bool tells_a_withdrawal(uint8_t reason) {
            reason == POSTING_ALERT_REASON_PLACE_MOVED || reason == POSTING_ALERT_REASON_CANNOT_DELETE;
 }
 
+static bool a_newer_text_is_told(const posting_view_facts *facts, const posts_entry *entry) {
+    posting_content_approval found;
+    if (!posting_content_approval_of(facts->content, entry->post_id, &found)) return false;
+    return found.edits_live != 0 || posting_facts_alerts_held_back(facts, entry);
+}
+
 static bool has_a_newer_text(const posting_view_facts *facts, const posting_alert_record *record) {
     const posts_entry *entry = posts_find(facts->posts, record->post_id);
-    posting_content_approval found;
     if (record->kind != POSTING_ALERT_PUB_ATTENTION || record->reason != EDITORIAL_FOLLOW_ALERT_CHANGED || entry == NULL) return false;
     if (entry->state == EDITORIAL_POST_WITHDRAWN_STATE || entry->state == EDITORIAL_POST_REJECTED_STATE) return false;
     if (posting_facts_tells_withdrawal(facts, record) || posting_facts_left_online(facts, record)) return false;
-    if (posting_facts_typed_number(facts, record->subject).len > 0u) return false;
-    return posting_content_approval_of(facts->content, record->post_id, &found) && found.edits_live != 0;
+    return posting_facts_typed_number(facts, record->subject).len == 0u && a_newer_text_is_told(facts, entry);
 }
 
 static bool is_wanted_again(const posting_view_facts *facts, const posting_alert_record *record) {

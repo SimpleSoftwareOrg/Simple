@@ -1,0 +1,53 @@
+load("@gate//rules:c.bzl", "c_fuzz", "c_library", "c_test")
+
+c_library(
+    name = "outbook",
+    srcs = [
+        "src/outbook.c",
+        "src/outbook_next.c",
+        "src/outbook_queue.c",
+        "src/outbook_rows.c",
+    ],
+    headers = [
+        "outbook.h",
+        "src/outbook_internal.h",
+    ],
+    visibility = ["PUBLIC"],
+)
+
+c_library(
+    name = "outbook_kit",
+    srcs = [
+        "tests/outbook_kit.c",
+        "tests/outbook_plain.c",
+    ],
+    headers = [
+        "tests/outbook_kit.h",
+        "tests/outbook_plain.h",
+    ],
+    exported_deps = [":outbook"],
+)
+
+c_test(name = "outbook_limits_test", srcs = ["tests/outbook_limits_test.c"], deps = [":outbook_kit"])
+
+c_test(name = "outbook_owner_test", srcs = ["tests/outbook_owner_test.c"], deps = [":outbook_kit"])
+
+c_test(
+    name = "outbook_order_test",
+    srcs = ["tests/outbook_order_test.c"],
+    deps = [
+        ":outbook_kit",
+        "//lib/sim/simrng:simrng",
+    ],
+)
+
+c_test(
+    name = "outbook_model_test",
+    srcs = ["tests/outbook_model_test.c"],
+    deps = [
+        ":outbook_kit",
+        "//lib/sim/simrng:simrng",
+    ],
+)
+
+c_fuzz(name = "outbook_fuzz", srcs = ["tests/outbook_fuzz.c"], deps = [":outbook_kit"])

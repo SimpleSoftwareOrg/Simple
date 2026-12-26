@@ -139,6 +139,35 @@ static void t_view_show_fits_longest_text_with_sixteen_longest_publications(ctes
     CHECK(test, view_show_bench.rendered_len > 18000u && view_show_bench.rendered_len < 24576u);
 }
 
+static void view_show_seed_sheet(void) {
+    posting_content_post *held = &posting_view_bench_content()->posts[0];
+    const posts_entry *entry = &posting_view_bench_posts()->entries[0];
+    *held = (posting_content_post){.revision = entry->revision, .text_bytes = 4, .channel = entry->channel, .state = entry->state,
+                                   .lang = {entry->lang[0], entry->lang[1]}, .used = 1, .text = "Text"};
+    memcpy(held->post_id, entry->post_id, EDITORIAL_ID_BYTES);
+    memcpy(held->event_id, entry->event_id, EDITORIAL_ID_BYTES);
+}
+
+static void t_view_show_fits_the_longest_text_with_unseen_signs(ctest_t *test) {
+    size_t plain;
+    for (size_t index = 0; index < 8192u; index += 4u) memcpy(view_show_long_text + index, "\xf0\x9f\x94\xa5", 4u);
+    memset(view_show_long_text + 7936, 'x', 256u);
+    view_show_open(test, view_show_long_text);
+    view_show_seed_longest_head();
+    view_show_seed_longest_pubs();
+    view_show_seed_sheet();
+    view_show_render(test);
+    plain = view_show_bench.rendered_len;
+    CHECK_EQ_U64(test, view_show_count("\nunseen: "), 0u);
+    for (size_t index = 0; index < 85u; index++) memcpy(view_show_long_text + 7936 + index * 3u, "\xe2\x80\xa8", 3u);
+    memcpy(posting_view_bench_posts()->texts[0], view_show_long_text, 8192u);
+    view_show_render(test);
+    view_show_check_end(test, view_show_long_text);
+    CHECK_EQ_U64(test, view_show_count("\nunseen: a sign nobody can see (U+2028, a line break of another kind) in line 1 after \""), 1u);
+    CHECK_EQ_U64(test, view_show_count("\", and 84 more; they go out as they are."), 1u);
+    CHECK(test, view_show_bench.rendered_len < 24576u && view_show_bench.rendered_len - plain <= 280u);
+}
+
 static void t_view_show_says_that_google_reviews_the_post(ctest_t *test) {
     posting_content_channel *slot = &posting_view_bench_content()->channels[1];
     posting_view_bench_pub_spec spec = {.num = 1u, .channel = 2u, .state = EDITORIAL_PUB_LIVE_STATE,
@@ -174,5 +203,6 @@ CTEST_SUITE("posting_view_show",
             {"puts_imitated_field_lines_after_text", t_view_show_puts_imitated_field_lines_after_text},
             {"fits_longest_text_with_sixteen_longest_publications",
              t_view_show_fits_longest_text_with_sixteen_longest_publications},
+            {"fits_the_longest_text_with_unseen_signs", t_view_show_fits_the_longest_text_with_unseen_signs},
             {"says_that_google_reviews_the_post", t_view_show_says_that_google_reviews_the_post},
             {"buffer_has_its_own_size", t_view_show_buffer_has_its_own_size})

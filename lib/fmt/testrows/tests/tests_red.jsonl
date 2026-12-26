@@ -1,0 +1,9 @@
+{"id":"kettle/it_boils","status":"pass","asserts":3,"reason":""}
+{"id":"kettle/it_whistles","status":"fail","asserts":5,"reason":"2 of 5 checks failed; first: lib/ds/kettle/tests/kettle_test.c:41: CHECK_EQ_U64(kettle_heat(&kettle), 100u): 99 != 100"}
+{"id":"kettle/it_is_dropped","status":"fail","asserts":0,"reason":"killed by signal 11; AddressSanitizer: SEGV at lib/ds/kettle/src/kettle.c:17 kettle_pour"}
+{"id":"kettle/it_overflows","status":"fail","asserts":0,"reason":"exited with status 1 before reporting; UBSan: signed integer overflow: 2147483647 + 1 cannot be represented in type 'int' at lib/ds/kettle/src/kettle.c:34 kettle_heat"}
+{"id":"kettle/it_leaves","status":"fail","asserts":0,"reason":"exited with status 3 before reporting"}
+{"id":"kettle/it_never_boils","status":"fail","asserts":0,"reason":"timeout after 10 s"}
+{"id":"kettle/it_checks_nothing","status":"fail","asserts":0,"reason":"no checks executed"}
+{"id":"kettle/it_reads_a_file","status":"fail","asserts":2,"reason":"1 of 2 checks failed; first: /work/slot-3/tree/lib/ds/kettle/tests/kettle_test.c:77: CHECK(open_file(\"/work/slot-3/tree/lib/ds/kettle/tests/tea.txt\"))"}
+{"summary":{"total":8,"passed":1}}

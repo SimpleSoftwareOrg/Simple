@@ -3,6 +3,18 @@
 
 #include "lib/ds/placerule/placerule.h"
 
+enum { ROOMY_PARTS = 2, WORD_BITS = 32 };
+
+typedef struct share {
+    uint32_t used;
+    uint32_t whole;
+} share;
+
+typedef struct product {
+    uint64_t high;
+    uint64_t low;
+} product;
+
 static uint32_t at_most(uint32_t wanted, uint32_t most) {
     return wanted < most ? wanted : most;
 }
@@ -39,26 +51,49 @@ placerule_reason placerule_fits(const placerule_machine *machine, const placerul
     return PLACERULE_FITS;
 }
 
-static uint64_t used_after(const placerule_machine *machine, const placerule_job *job) {
+static share share_after(const placerule_machine *machine, const placerule_job *job) {
     uint32_t size = machine->size.processor_milli;
-    return size == 0 ? 1u : (uint64_t)machine->booked.processor_milli + at_most(job->claim.processor_milli, size);
+    if (size == 0) return (share){1, 1};
+    return (share){machine->booked.processor_milli + at_most(job->claim.processor_milli, size), size};
 }
 
-static uint64_t whole_of(const placerule_machine *machine) {
-    return machine->size.processor_milli == 0 ? 1u : machine->size.processor_milli;
+static share slowing(share loaded) {
+    return ROOMY_PARTS * (uint64_t)loaded.used <= loaded.whole ? (share){1, ROOMY_PARTS} : loaded;
 }
 
-static bool less_loaded(const placerule_question *question, uint32_t left, uint32_t right) {
+static uint32_t speed_of(const placerule_machine *machine) {
+    return machine->speed_milli == 0 ? PLACERULE_SPEED_MILLI : machine->speed_milli;
+}
+
+static product times(uint64_t left, uint32_t right) {
+    uint64_t low = (left & UINT32_MAX) * right;
+    return (product){(left >> WORD_BITS) * right + (low >> WORD_BITS), low & UINT32_MAX};
+}
+
+static int compare(uint64_t left, uint64_t right) {
+    return (left > right) - (left < right);
+}
+
+static int compare_times(share left, uint32_t left_speed, share right, uint32_t right_speed) {
+    product one = times((uint64_t)left.used * right.whole, right_speed);
+    product other = times((uint64_t)right.used * left.whole, left_speed);
+    return one.high != other.high ? compare(one.high, other.high) : compare(one.low, other.low);
+}
+
+static bool ends_sooner(const placerule_question *question, uint32_t left, uint32_t right) {
     const placerule_machine *one = &question->machines[left];
     const placerule_machine *other = &question->machines[right];
-    return used_after(one, &question->job) * whole_of(other) < used_after(other, &question->job) * whole_of(one);
+    share here = share_after(one, &question->job);
+    share there = share_after(other, &question->job);
+    int order = compare_times(slowing(here), speed_of(one), slowing(there), speed_of(other));
+    return order != 0 ? order < 0 : (uint64_t)here.used * there.whole < (uint64_t)there.used * here.whole;
 }
 
 placerule_answer placerule_least_loaded(const placerule_question *question) {
     placerule_answer answer = {PLACERULE_NO_MACHINE, PLACERULE_NOT_OPEN};
     for (uint32_t index = 0; index < question->count; index++) {
         placerule_reason reason = placerule_fits(&question->machines[index], &question->job);
-        if (reason == PLACERULE_FITS && (answer.machine == PLACERULE_NO_MACHINE || less_loaded(question, index, answer.machine))) {
+        if (reason == PLACERULE_FITS && (answer.machine == PLACERULE_NO_MACHINE || ends_sooner(question, index, answer.machine))) {
             answer.machine = index;
         }
         if (reason > answer.reason) answer.reason = reason;

@@ -46,7 +46,7 @@ static const guest_launch_row guest_launch_rows[] = {
     {"-device", "virtio-keyboard-pci", "", GUEST_LAUNCH_VALUE_NONE},
     {"-device", "virtio-tablet-pci", "", GUEST_LAUNCH_VALUE_NONE},
     {"-netdev",
-     "user,id=net,restrict=on,ipv6=off,guestfwd=tcp:10.0.2.100:3128-cmd:socat -t 300 - UNIX-CONNECT:", "",
+     "user,id=net,restrict=on,ipv6=off,guestfwd=tcp:10.0.2.100:3128-cmd:socat -t 300 FD:0,,shut-down UNIX-CONNECT:", "",
      GUEST_LAUNCH_FILTER_SOCKET},
     {"-device", "virtio-net-pci,netdev=net", "", GUEST_LAUNCH_VALUE_NONE},
     {"-virtfs", "local,path=", "/config,mount_tag=config,security_model=none,readonly=on",

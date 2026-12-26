@@ -1,0 +1,47 @@
+load("@gate//rules:c.bzl", "c_fuzz", "c_library", "c_test")
+
+c_library(
+    name = "sessioncast",
+    srcs = [
+        "src/sessioncast_add.c",
+        "src/sessioncast_expect.c",
+        "src/sessioncast_fit.c",
+        "src/sessioncast_row.c",
+    ],
+    headers = [
+        "sessioncast.h",
+        "src/sessioncast_internal.h",
+    ],
+    exported_deps = ["//lib/ds/demand:demand"],
+    visibility = ["PUBLIC"],
+    deps = ["//lib/ds/placerule:placerule"],
+)
+
+c_library(
+    name = "sessioncast_kit",
+    srcs = ["tests/sessioncast_kit.c"],
+    headers = ["tests/sessioncast_kit.h"],
+    exported_deps = [
+        ":sessioncast",
+        "//lib/ds/demand:demand",
+    ],
+)
+
+c_test(name = "sessioncast_expect_test", srcs = ["tests/sessioncast_expect_test.c"], deps = [":sessioncast_kit"])
+
+c_test(name = "sessioncast_stop_test", srcs = ["tests/sessioncast_stop_test.c"], deps = [":sessioncast_kit"])
+
+c_test(name = "sessioncast_table_test", srcs = ["tests/sessioncast_table_test.c"], deps = [":sessioncast_kit"])
+
+c_test(name = "sessioncast_fit_test", srcs = ["tests/sessioncast_fit_test.c"], deps = [":sessioncast_kit"])
+
+c_test(
+    name = "sessioncast_truth_test",
+    srcs = ["tests/sessioncast_truth_test.c"],
+    deps = [
+        ":sessioncast_kit",
+        "//lib/sim/simrng:simrng",
+    ],
+)
+
+c_fuzz(name = "sessioncast_fuzz", srcs = ["tests/sessioncast_fuzz.c"], deps = [":sessioncast_kit"])

@@ -27,7 +27,9 @@ static bool one_line(uistream *stream, uint32_t slot) {
     memcpy(stream->event, &head, sizeof head);
     memcpy(stream->event + sizeof head, open->read, end);
     said = uistream_push(stream, stream->config.kinds.action, UI_ACTION_BYTES + end);
-    if (said != DRV_STOPPED) consume(open, end + 1u);
+    if (said == DRV_STOPPED) return false;
+    uistream_note_line(stream, open, end);
+    consume(open, end + 1u);
     return said == DRV_PUSHED;
 }
 

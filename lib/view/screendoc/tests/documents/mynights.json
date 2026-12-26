@@ -2,15 +2,15 @@
 {"id":"root","component":"Column","children":["shifts_head","shifts_calm","shifts_list","nights_head","nights_calm","nights_list"]},
 {"id":"shifts_head","component":"Text","text":"I work"},
 {"id":"shifts_calm","component":"Column","children":{"path":"/shifts/none","componentId":"shifts_none"}},
-{"id":"shifts_none","component":"Text","text":{"@path":"text"}},
+{"id":"shifts_none","component":"Text","juiVerbatim":true,"text":{"@path":"text"}},
 {"id":"shifts_list","component":"Column","children":{"path":"/shifts/rows","componentId":"shift"}},
 {"id":"shift","component":"Card","child":"shift_c"},
 {"id":"shift_c","component":"Column","children":["shift_title","shift_when"]},
-{"id":"shift_title","component":"Text","text":{"@call":"formatString","args":{"value":"${title}: ${position}"}}},
-{"id":"shift_when","component":"Text","text":{"@call":"formatString","args":{"value":"${day_words}, ${time_words}"}}},
+{"id":"shift_title","component":"Text","juiVerbatim":true,"text":{"@call":"formatString","args":{"value":"${title}: ${position}"}}},
+{"id":"shift_when","component":"Text","juiVerbatim":true,"text":{"@call":"formatString","args":{"value":"${day_words}, ${time_words}"}}},
 {"id":"nights_head","component":"Text","text":"All coming nights"},
 {"id":"nights_calm","component":"Column","children":{"path":"/nights/none","componentId":"nights_none"}},
-{"id":"nights_none","component":"Text","text":{"@path":"text"}},
+{"id":"nights_none","component":"Text","juiVerbatim":true,"text":{"@path":"text"}},
 {"id":"nights_list","component":"Column","children":{"path":"/nights/rows","componentId":"night"}},
-{"id":"night","component":"Text","text":{"@call":"formatString","args":{"value":"${title}, ${day_words}"}},"variant":"caption"}
+{"id":"night","component":"Text","juiVerbatim":true,"text":{"@call":"formatString","args":{"value":"${title}, ${day_words}"}},"variant":"caption"}
 ]}

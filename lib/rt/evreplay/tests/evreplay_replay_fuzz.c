@@ -168,6 +168,17 @@ static void replay_raw(const uint8_t *data, size_t size) {
     replay_checked(&replay_app, true);
 }
 
+static void replay_versions(fuzz_input *input, const fuzz_base *base, const ev_application *application) {
+    unsigned char bytes[6];
+    uint16_t versions[3];
+    uint32_t index;
+    for (index = 0; index < sizeof bytes; index++) bytes[index] = take(input);
+    memcpy(versions, bytes, sizeof versions);
+    require(replay_kit_put_versions(versions, 3));
+    require(replay_checked(application, false) == EVREPLAY_SAME && evreplay_kit_states_match(&base->model));
+    require(replay_checked(application, true) == EVREPLAY_SAME && evreplay_kit_states_match(&base->model));
+}
+
 int LLVMFuzzerTestOneInput(const uint8_t *data, size_t size) {
     fuzz_input input = {data, size, 0};
     const fuzz_base *base;
@@ -187,5 +198,6 @@ int LLVMFuzzerTestOneInput(const uint8_t *data, size_t size) {
     }
     require(replay_checked(base_apps[index], false) == EVREPLAY_SAME && evreplay_kit_states_match(&base->model));
     require(replay_checked(base_apps[index], true) == EVREPLAY_SAME && evreplay_kit_states_match(&base->model));
+    replay_versions(&input, base, base_apps[index]);
     return 0;
 }

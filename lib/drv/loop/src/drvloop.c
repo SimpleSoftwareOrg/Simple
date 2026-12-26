@@ -82,6 +82,12 @@ bool drvloop_init(drvloop *loop, const drvloop_config *config) {
     return true;
 }
 
+bool drvloop_tell_slow(drvloop *loop, const drvloop_slow_port *slow) {
+    if (loop == NULL || loop->config.host == NULL || slow == NULL || slow->say == NULL) return false;
+    loop->slow = *slow;
+    return true;
+}
+
 int64_t drvloop_now(const drvloop *loop) {
     uint64_t reading = loop->config.mono.ops->now_ms(loop->config.mono.ctx);
     return reading > (uint64_t)INT64_MAX ? INT64_MAX : (int64_t)reading;

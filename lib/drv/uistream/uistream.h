@@ -18,6 +18,9 @@ enum {
     UISTREAM_RECVS = 4,
     UISTREAM_SENDS = 4,
     UISTREAM_CONN_SHIFT = 32,
+    UISTREAM_LIVE_MS = 250,
+    UISTREAM_UNITS = 2048,
+    UISTREAM_SEND_BYTES = 2 * UI_QUEUE_BYTES,
     UISTREAM_NEWLINE = '\n'
 };
 
@@ -51,6 +54,22 @@ typedef struct uistream_screens {
     const uistream_screens_ops *ops;
 } uistream_screens;
 
+typedef enum uistream_way { UISTREAM_RECEIVED = 1, UISTREAM_SENT } uistream_way;
+
+typedef struct uistream_note {
+    uint64_t conn;
+    uint64_t number;
+    const unsigned char *line;
+    uint32_t len;
+    uistream_way way;
+} uistream_note;
+
+typedef struct uistream_watch {
+    void *context;
+    void (*noted)(void *context, const uistream_note *note);
+    bool (*moved)(void *context);
+} uistream_watch;
+
 typedef struct uistream_kinds {
     uint16_t system;
     uint16_t opened;
@@ -68,6 +87,7 @@ typedef struct uistream_config {
     uistream_kinds kinds;
     const char *selector;
     uistream_screens screens;
+    uistream_watch watch;
 } uistream_config;
 
 typedef struct uistream_slot {
@@ -75,16 +95,21 @@ typedef struct uistream_slot {
     uint64_t sent;
     uint64_t drain_ms;
     uint64_t stale_ms;
+    uint64_t lines_in;
+    uint64_t units_out;
     uint32_t phase;
     uint32_t stale;
     uint32_t reason;
     uint32_t skipped;
     uint32_t drop_bytes;
     uint32_t read_len;
+    uint32_t send_start;
     uint32_t send_off;
     uint32_t send_len;
     uint8_t read[UISTREAM_READ_BYTES];
-    uint8_t send[UI_QUEUE_BYTES];
+    uint32_t unit_count;
+    uint32_t unit_lens[UISTREAM_UNITS];
+    uint8_t send[UISTREAM_SEND_BYTES];
 } uistream_slot;
 
 typedef struct uistream {
@@ -96,9 +121,11 @@ typedef struct uistream {
     uint64_t starts;
     uint64_t synced;
     uint64_t now_ms;
+    uint64_t drawn_ms;
     uint32_t counter;
     uint16_t selector;
     bool drawn;
+    bool live;
     uistream_slot slots[UI_MAX_CONN];
     _Alignas(8) unsigned char held[UISTREAM_EVENT_BYTES];
     _Alignas(8) unsigned char event[UISTREAM_EVENT_BYTES];

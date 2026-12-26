@@ -250,6 +250,8 @@ run_ledger_row *room_kit_fullest(uint8_t phase, uint8_t stage, uint8_t reason) {
     row->stage = stage;
     row->reason = reason;
     fill_row(row);
+    look_kit_view.log_count = RUN_OUTPUT_LINES_MAX;
+    look_kit_view.total = UINT32_MAX;
     return row;
 }
 

@@ -59,7 +59,7 @@ typedef struct chan_watch_channel {
     uint32_t reactor_call;
     uint8_t channel;
     uint8_t has_desc;
-    uint8_t mode;
+    uint8_t mode_said;
     uint8_t outcome_class;
     uint8_t service;
     uint8_t enabled;

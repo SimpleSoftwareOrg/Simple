@@ -1,0 +1,26 @@
+load("@gate//rules:c.bzl", "c_fuzz", "c_library", "c_test")
+
+c_library(
+    name = "nodeframe",
+    srcs = ["src/nodeframe.c"],
+    headers = ["nodeframe.h"],
+    deps = ["//lib/rt/evcat:evcat"],
+    exported_deps = ["//lib/mod/nodework/catalog:catalog"],
+    visibility = ["PUBLIC"],
+)
+
+c_library(
+    name = "framekit",
+    srcs = ["tests/framekit.c"],
+    headers = ["tests/framekit.h"],
+    exported_deps = [":nodeframe"],
+)
+
+_DEPS = [
+    ":framekit",
+    ":nodeframe",
+]
+
+c_test(name = "nodeframe_test", srcs = ["tests/nodeframe_test.c"], deps = _DEPS)
+
+c_fuzz(name = "nodeframe_fuzz", srcs = ["tests/nodeframe_fuzz.c"], deps = _DEPS)

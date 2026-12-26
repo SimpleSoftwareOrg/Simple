@@ -321,7 +321,7 @@ static bool token_gone(const chan_sync_done_ctx *ctx, const chan_sync_channel *c
     int64_t now_utc = posting_media_time_utc(ctx->after->head.time_us);
     if (ctx->event->outcome != OUTCALL_OUTCOME_NOT_CONFIGURED) return false;
     if (!chan_sync_takes_token(chan->service)) return false;
-    return chan->refresh_used == 0 || chan_sync_refresh_floor_ok(chan, now_utc);
+    return chan->refresh_used == 0 || chan->token_use_s == 0 || chan_sync_refresh_floor_ok(chan, now_utc);
 }
 
 static void ask_token_again(chan_sync_done_ctx *ctx) {
@@ -331,6 +331,13 @@ static void ask_token_again(chan_sync_done_ctx *ctx) {
     ctx->parsed.retryable = 1;
     ctx->parsed.remote_bytes = 0;
     emit_ended_and_fold(ctx);
+}
+
+static bool held_before_it_left(const chan_sync_done_ctx *ctx) {
+    const chan_sync_after *after = ctx->after;
+    const posting_content_call call = {.pub_id = ctx->item.pub_id, .time_us = after->head.time_us, .operation = ctx->item.operation};
+    if (ctx->event->outcome != OUTCALL_OUTCOME_REFUSED || (ctx->arg.flags & CHANNELS_DONE_FLAG_NOT_SENT) == 0) return false;
+    return chan_sync_is_for_a_hand(&after->book, &ctx->item) || posting_content_stays(after->content, &call) != POSTING_STAY_NOT;
 }
 
 static void handle_check_refused(chan_sync_done_ctx *ctx, const chan_sync_channel *chan) {
@@ -401,7 +408,7 @@ static void handle_publish_after(chan_sync_done_ctx *ctx, const chan_sync_channe
 
 static void handle_publish_done(chan_sync_done_ctx *ctx) { channels_story_refused ref = {0}; uint32_t err = ctx->arg.error_code;
     const chan_sync_channel *chan = &ctx->after->book.channels[ctx->item.channel - 1];
-    if (token_gone(ctx, chan)) {
+    if (token_gone(ctx, chan) || held_before_it_left(ctx)) {
         ask_token_again(ctx);
         return;
     }
@@ -419,10 +426,8 @@ static void handle_publish_done(chan_sync_done_ctx *ctx) { channels_story_refuse
 static uint8_t find_quota_channel(const chan_sync_book *book, const outcall_done *event) {
     if (event->operation != CHANNELS_OP_CHECK) return 0;
     for (uint8_t channel = 1; channel <= CHANNELS_CHANNELS_MAX; channel++) {
-        const chan_sync_channel *chan = &book->channels[channel - 1];
-        if (chan->quota.call != 0 && chan->quota.call == event->call && chan->service == event->service) {
-            return channel;
-        }
+        const uint32_t call = book->channels[channel - 1].quota.call;
+        if (call != 0 && call == event->call) return channel;
     }
     return 0;
 }
@@ -432,8 +437,7 @@ static uint32_t find_flying_for_done(const chan_sync_book *book, const outcall_d
         const chan_sync_item *cand = &book->items[index];
         bool flying = cand->phase == CHAN_PHASE_IN_FLIGHT || cand->phase == CHAN_PHASE_CHECK_IN_FLIGHT;
         if (!flying || cand->channel < 1 || cand->channel > CHANNELS_CHANNELS_MAX) continue;
-        if (cand->call != event->call || cand->operation != event->operation) continue;
-        if (book->channels[cand->channel - 1].service == event->service) return index;
+        if (cand->call == event->call && cand->operation == event->operation) return index;
     }
     return CHAN_SYNC_QUEUE_CAP;
 }

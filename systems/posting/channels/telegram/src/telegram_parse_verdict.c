@@ -57,7 +57,6 @@ static void finish(tg_verdict_ctx *ctx, uint8_t outcome, uint8_t exchanged) {
 }
 
 static uint8_t driver_other_of(uint8_t drv, uint8_t *exchanged) {
-    if (drv == TG_DRV_TOO_LARGE || drv == TG_DRV_NO_ROOM) return OUTCALL_OUTCOME_TOO_LARGE;
     if (drv == TG_DRV_BAD_ANSWER) return OUTCALL_OUTCOME_BAD_ANSWER;
     if (drv == TG_DRV_NO_SECRET) {
         *exchanged = 0u;
@@ -221,6 +220,8 @@ static void judge_parsed(tg_verdict_ctx *ctx) {
     judge_non_200_fallback(ctx);
 }
 
+static bool answer_is_unread(uint8_t drv) { return drv == TG_DRV_TOO_LARGE || drv == TG_DRV_NO_ROOM; }
+
 bool telegram_parse_answer(const telegram_parse_input *input, telegram_parsed *parsed) {
     telegram_json_doc doc;
     tg_verdict_ctx ctx = {.input = input, .doc = &doc, .parsed = parsed};
@@ -228,14 +229,9 @@ bool telegram_parse_answer(const telegram_parse_input *input, telegram_parsed *p
     memset(parsed, 0, sizeof *parsed);
     if (input == NULL || input->event == NULL) return false;
     memset(&doc, 0, sizeof doc);
-    if (input->event->outcome != TG_DRV_ANSWERED) {
-        map_driver_failure(&ctx);
-        return true;
-    }
-    if (!telegram_parse_json(input, &doc)) {
-        judge_non_200_fallback(&ctx);
-        return true;
-    }
-    judge_parsed(&ctx);
+    if (answer_is_unread(input->event->outcome)) judge_non_200_fallback(&ctx);
+    else if (input->event->outcome != TG_DRV_ANSWERED) map_driver_failure(&ctx);
+    else if (telegram_parse_json(input, &doc)) judge_parsed(&ctx);
+    else judge_non_200_fallback(&ctx);
     return true;
 }

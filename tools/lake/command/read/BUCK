@@ -1,0 +1,45 @@
+load("@gate//rules:c.bzl", "c_binary", "c_fuzz", "c_library", "c_test")
+
+c_library(
+    name = "read",
+    srcs = [
+        "src/command_read.c",
+        "src/command_rows.c",
+        "src/command_text.c",
+    ],
+    headers = [
+        "command_read.h",
+        "src/command_text.h",
+    ],
+    deps = ["//lib/fmt/sha256:sha256"],
+    exported_deps = [
+        "//lib/base/core:core",
+        "//lib/fmt/jpull:jpull",
+        "//tools/lake/command/kind:kind",
+        "//tools/lake/usage/read:read",
+    ],
+    visibility = ["PUBLIC"],
+)
+
+c_binary(
+    name = "command-rows",
+    srcs = ["src/command_rows_main.c"],
+    deps = [":read"],
+)
+
+c_library(
+    name = "read_kit",
+    srcs = ["tests/read_kit.c"],
+    headers = ["tests/read_kit.h"],
+    exported_deps = [":read"],
+)
+
+c_test(name = "command_start_test", srcs = ["tests/command_start_test.c"], deps = [":read_kit"])
+
+c_test(name = "command_end_test", srcs = ["tests/command_end_test.c"], deps = [":read_kit"])
+
+c_test(name = "command_rows_test", srcs = ["tests/command_rows_test.c"], deps = [":read_kit"])
+
+c_test(name = "command_private_test", srcs = ["tests/command_private_test.c"], deps = [":read_kit"])
+
+c_fuzz(name = "command_read_fuzz", srcs = ["tests/command_read_fuzz.c"], deps = [":read"])

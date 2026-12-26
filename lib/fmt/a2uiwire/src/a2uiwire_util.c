@@ -32,6 +32,14 @@ bool a2ui_fail_from_tok(a2ui_in_event_t *out, const jpull_tok_t *tok) {
     return a2ui_fail_event(out, A2UI_REASON_BAD_JSON, tok->offset);
 }
 
+bool a2ui_pull_start(a2ui_scratch_t *scratch, core_str_t text) {
+    jpull_limits_t limits = jpull_limits_default();
+    limits.max_depth = A2UI_MAX_DEPTH;
+    limits.skip_overlong = true;
+    return jpull_init(&scratch->pull, scratch->room, sizeof scratch->room, &limits) &&
+           jpull_feed(&scratch->pull, text, true);
+}
+
 bool a2ui_check_utf8(core_str_t text, uint64_t *bad_offset) {
     const unsigned char *bytes = (const unsigned char *)text.ptr;
     size_t pos = 0;

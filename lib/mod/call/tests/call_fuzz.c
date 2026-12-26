@@ -106,7 +106,7 @@ static envelope build_envelope(reader *input) {
     built.request.ticket.conn = take_value(input, 8);
     built.request.ticket.person = (uint32_t)take_value(input, 4);
     built.request.ticket.tool = (uint16_t)(shape % 5u == 0u ? take_value(input, 2) : take_byte(input) % 160u);
-    built.request.ticket.caller = (uint8_t)(shape % 7u == 0u ? take_byte(input) : 1u + take_byte(input) % 3u);
+    built.request.ticket.caller = (uint8_t)(shape % 7u == 0u ? take_byte(input) : 1u + take_byte(input) % 5u);
     built.request.ticket.reserved = shape % 29u == 0u ? take_byte(input) : 0u;
     built.request.starts = pick_starts(input);
     built.request.address.system = pick_field(input, current_place()->system, CALL_SYSTEM_MAX);
@@ -125,7 +125,7 @@ static bool layout_holds(const envelope *built) {
 static bool values_hold(const envelope *built) {
     const call_request *request = &built->request;
     return request->ticket.tool <= CALL_TOOL_MAX && request->ticket.caller >= CALL_CALLER_PERSON &&
-           request->ticket.caller <= CALL_CALLER_LOGGED && request->address.system >= 1u &&
+           request->ticket.caller <= CALL_CALLER_MAX && request->address.system >= 1u &&
            request->address.system <= CALL_SYSTEM_MAX && request->address.slot >= 1u &&
            request->address.slot <= CALL_SLOT_MAX && request->args_bytes <= CALL_ARGS_MAX;
 }

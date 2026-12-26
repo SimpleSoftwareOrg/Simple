@@ -1,0 +1,47 @@
+load("@gate//rules:c.bzl", "c_fuzz", "c_library", "c_test")
+
+c_library(
+    name = "relguard",
+    srcs = [
+        "src/relguard.c",
+        "src/relguard_begin.c",
+        "src/relguard_chance.c",
+        "src/relguard_figures.c",
+        "src/relguard_judged.c",
+        "src/relguard_times.c",
+    ],
+    headers = [
+        "relguard.h",
+        "src/relguard_internal.h",
+    ],
+    visibility = ["PUBLIC"],
+)
+
+c_library(
+    name = "relguard_kit",
+    srcs = [],
+    headers = ["tests/relguard_kit.h"],
+    exported_deps = [":relguard"],
+)
+
+c_test(name = "relguard_chance_test", srcs = ["tests/relguard_chance_test.c", "tests/relguard_kit.c"], deps = [":relguard_kit"])
+
+c_test(name = "relguard_count_test", srcs = ["tests/relguard_count_test.c", "tests/relguard_kit.c"], deps = [":relguard_kit"])
+
+c_test(name = "relguard_judged_test", srcs = ["tests/relguard_judged_test.c", "tests/relguard_kit.c"], deps = [":relguard_kit"])
+
+c_test(
+    name = "relguard_quiet_test",
+    srcs = [
+        "tests/relguard_kit.c",
+        "tests/relguard_quiet_test.c",
+    ],
+    deps = [
+        ":relguard_kit",
+        "//lib/sim/simrng:simrng",
+    ],
+)
+
+c_test(name = "relguard_stop_test", srcs = ["tests/relguard_kit.c", "tests/relguard_stop_test.c"], deps = [":relguard_kit"])
+
+c_fuzz(name = "relguard_fuzz", srcs = ["tests/relguard_fuzz.c"], deps = [":relguard"])

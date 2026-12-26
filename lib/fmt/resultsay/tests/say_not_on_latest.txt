@@ -1,0 +1,6 @@
+NOT ON THE LATEST edit 7 on version 2201, first at lib/a/src/a.c:30:12: yours is right, but it no longer fits version 2207
+error at lib/a/src/a.c:30:12
+> too few arguments to function call, expected 3, have 2
+changed on the latest: lib/b/b.h
+changed on the latest: lib/b/src/b.c
+to go on: ws move

@@ -15,9 +15,14 @@ static const pnet_sys_t *under(const httpsx_obj_t *o)
 static int64_t memo_resolve(void *ctx, const char *host, pnet_addr_t *out, size_t cap, size_t *n)
 {
     httpsx_obj_t *o = obj_of(ctx);
+    int64_t r;
     if (o->hint == NULL) {
-        return under(o)->resolve(o->cfg.net_ctx, host, out, cap, n);
+        httpsx_phase_enter(o, HTTPSX_PHASE_LOOKUP);
+        r = under(o)->resolve(o->cfg.net_ctx, host, out, cap, n);
+        httpsx_phase_enter(o, HTTPSX_PHASE_CONNECT);
+        return r;
     }
+    httpsx_phase_enter(o, HTTPSX_PHASE_CONNECT);
     out[0] = o->hint->addr;
     *n = 1u;
     return 0;
@@ -31,6 +36,7 @@ static int64_t memo_socket(void *ctx, uint8_t family)
 
 static void note_reached(httpsx_obj_t *o)
 {
+    httpsx_phase_enter(o, HTTPSX_PHASE_HANDSHAKE);
     o->reached = true;
     o->reached_addr = o->tried;
 }

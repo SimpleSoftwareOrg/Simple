@@ -42,6 +42,10 @@ static void rows_restore_flat(rows *builder, const rows *mark) {
 
 void rows_restore(rows *builder, const rows *mark) {
     if (builder == NULL || mark == NULL) return;
+    if (builder->page != NULL) {
+        builder->overflow = true;
+        return;
+    }
     builder->shown = mark->shown;
     builder->column = mark->column;
     builder->overflow = mark->overflow;

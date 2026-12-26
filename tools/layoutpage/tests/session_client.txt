@@ -1,0 +1,9 @@
+{"version":"1.0","action":{"name":"layout.change","surfaceId":"layoutpage","sourceComponentId":"Dock","timestamp":"2030-01-01T00:00:00Z","context":{"change":"add plan right runs","base":1}}}
+{"version":"1.0","action":{"name":"layout.change","surfaceId":"layoutpage","sourceComponentId":"Dock","timestamp":"2030-01-01T00:00:01Z","context":{"change":"move cost into runs 0","base":2}}}
+{"version":"1.0","action":{"name":"layout.change","surfaceId":"layoutpage","sourceComponentId":"Dock","timestamp":"2030-01-01T00:00:02Z","context":{"change":"share 1 300","base":3}}}
+{"version":"1.0","action":{"name":"layout.change","surfaceId":"layoutpage","sourceComponentId":"Dock","timestamp":"2030-01-01T00:00:03Z","context":{"change":"undo","base":4}}}
+{"version":"1.0","action":{"name":"layout.change","surfaceId":"layoutpage","sourceComponentId":"Dock","timestamp":"2030-01-01T00:00:04Z","context":{"change":"standard","base":5}}}
+{"version":"1.0","action":{"name":"layout.change","surfaceId":"layoutpage","sourceComponentId":"Dock","timestamp":"2030-01-01T00:00:05Z","context":{"change":"close alarms","base":6}}}
+{"version":"1.0","action":{"name":"layout.change","surfaceId":"layoutpage","sourceComponentId":"Dock","timestamp":"2030-01-01T00:00:06Z","context":{"change":"close cost","base":4}}}
+{"version":"1.0","action":{"name":"layout.change","surfaceId":"layoutpage","sourceComponentId":"Dock","timestamp":"2030-01-01T00:00:07Z","context":{"change":"close plan","base":7}}}
+{"version":"1.0","action":{"name":"layout.change","surfaceId":"layoutpage","sourceComponentId":"Dock","timestamp":"2030-01-01T00:00:08Z","context":{"change":"undo","base":7}}}

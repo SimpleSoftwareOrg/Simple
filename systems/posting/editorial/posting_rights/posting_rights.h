@@ -4,6 +4,7 @@
 #include <stdbool.h>
 #include <stdint.h>
 
+#include "lib/mod/call/catalog/call_catalog.h"
 #include "lib/rt/evcontract/evcontract.h"
 #include "systems/posting/editorial/catalog/editorial_catalog.h"
 
@@ -60,5 +61,9 @@ void posting_ask_access_on_editor_set(posting_ask_access *access, const ev_head 
                                       const editorial_posting_editor_set *event);
 void posting_ask_access_on_audited(posting_ask_access *access, const ev_head *head,
                                    const editorial_posting_audited *event);
+bool posting_ask_ticket_valid(const call_request *event);
+bool posting_ask_tool_known(uint16_t tool);
+bool posting_ask_answered_elsewhere(uint16_t tool);
+uint8_t posting_ask_authorize(const posting_ask_access *access, const call_ticket *ticket, uint8_t action);
 
 #endif

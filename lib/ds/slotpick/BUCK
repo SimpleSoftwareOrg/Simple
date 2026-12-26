@@ -1,0 +1,30 @@
+load("@gate//rules:c.bzl", "c_fuzz", "c_library", "c_test")
+
+c_library(
+    name = "slotpick",
+    srcs = ["src/slotpick.c"],
+    headers = ["slotpick.h"],
+    visibility = ["PUBLIC"],
+)
+
+c_library(
+    name = "slotpick_kit",
+    srcs = ["tests/slotpick_kit.c"],
+    headers = ["tests/slotpick_kit.h"],
+    exported_deps = [":slotpick"],
+)
+
+c_test(name = "slotpick_choice_test", srcs = ["tests/slotpick_choice_test.c"], deps = [":slotpick_kit"])
+
+c_test(name = "slotpick_keep_test", srcs = ["tests/slotpick_keep_test.c"], deps = [":slotpick_kit"])
+
+c_test(
+    name = "slotpick_day_test",
+    srcs = ["tests/slotpick_day_test.c"],
+    deps = [
+        ":slotpick_kit",
+        "//lib/sim/simrng:simrng",
+    ],
+)
+
+c_fuzz(name = "slotpick_fuzz", srcs = ["tests/slotpick_fuzz.c"], deps = [":slotpick_kit"])

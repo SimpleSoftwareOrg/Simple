@@ -1,0 +1,69 @@
+load("@gate//rules:c.bzl", "c_embed", "c_fuzz", "c_library", "c_test")
+
+c_library(
+    name = "from_releases",
+    srcs = [
+        "src/from_releases_build.c",
+        "src/from_releases_text.c",
+    ],
+    headers = [
+        "from_releases.h",
+        "src/from_releases_internal.h",
+    ],
+    deps = [
+        "//lib/fmt/jutf8:jutf8",
+        "//lib/mod/notice/catalog:checks",
+    ],
+    exported_deps = [
+        "//lib/base/core:core",
+        "//lib/mod/notice/catalog:catalog",
+        "//systems/notices/foryou/notice_kinds:notice_kinds",
+    ],
+    visibility = ["PUBLIC"],
+)
+
+c_embed(name = "from_releases_readme", src = "README.md", symbol = "from_releases_readme", max_bytes = 65536)
+
+c_library(
+    name = "from_releases_kit",
+    srcs = ["tests/from_releases_kit.c"],
+    headers = ["tests/from_releases_kit.h"],
+    exported_deps = [
+        ":from_releases",
+        "//lib/mod/notice/catalog:book",
+        "//lib/mod/notice/catalog:checks",
+        "//lib/rt/evcat:evcat",
+    ],
+)
+
+c_test(
+    name = "from_releases_test",
+    srcs = ["tests/from_releases_test.c"],
+    deps = [":from_releases_kit"],
+)
+
+c_test(
+    name = "from_releases_text_test",
+    srcs = ["tests/from_releases_text_test.c"],
+    deps = [":from_releases_kit"],
+)
+
+c_test(
+    name = "from_releases_readme_test",
+    srcs = ["tests/from_releases_readme_test.c"],
+    deps = [
+        ":from_releases_kit",
+        ":from_releases_readme",
+    ],
+)
+
+c_fuzz(
+    name = "from_releases_fuzz",
+    srcs = ["tests/from_releases_fuzz.c"],
+    deps = [
+        ":from_releases",
+        "//lib/mod/notice/catalog:book",
+        "//lib/mod/notice/catalog:checks",
+        "//lib/rt/evcat:evcat",
+    ],
+)

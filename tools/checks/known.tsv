@@ -1,0 +1,213 @@
+# name or pattern	kind	protected group	state	proof	what it guards
+check:clone	gate	none	always	-	The judged tree is a clean copy of exactly this commit.
+check:contract	gate	security	always	-	Tests and contracts are changed only by the role that may change them.
+check:suppressions	gate	security	always	-	No new exception silences a check without an approval.
+check:assemble	gate	none	always	-	Only plain files that belong to the product are judged.
+check:toolchain	gate	security	always	-	The compiler and the libraries are the pinned ones.
+check:buckfiles	gate	security	always	-	BUCK files use only the allowed macros and words.
+check:semantic-suppressions	gate	security	always	-	No exception hides behind another spelling.
+check:symbols	gate	none	always	-	The outside names and calls of each module are the allowed ones.
+check:layering	gate	security	always	-	A module uses only modules of a lower level.
+check:decoupling	gate	security	always	-	Modules meet only at their contracts.
+check:build	gate	none	always	-	Everything builds in every mode without a warning.
+check:structure	gate	none	always	-	Functions stay short and simple and call no ring.
+check:mode-divergence	gate	memory	always	-	The sanitizer build runs the same code as the release build.
+check:tests-release	gate	none	always	-	Every expected test passed in the release build.
+check:tests-san	gate	memory	always	-	Every expected test passed under the memory checkers.
+check:tests-stub	gate	none	always	-	A new test is red while the code is only a stub.
+check:perf	gate	none	always	-	The cost of a call grows no faster than its class allows.
+check:mutants	gate	none	always	-	A small planted fault turns a test red.
+check:witness-tests	gate	none	always	-	The tests pass with a second, separate implementation.
+check:mutants-witness	gate	none	always	-	The tests find planted faults in the second implementation too.
+check:evlock-lint	house	old_logs	always	-	Every catalog of events is written in the form that can be locked.
+check:evlock-check	house	old_logs	always	-	Lock files fit their catalogs, so old logs stay readable.
+check:evlock-grows	house	old_logs	always	-	A locked event is never changed or taken away.
+check:evborders	house	security	always	-	Modules, drivers and systems use only what they may use.
+check:evlimits	house	none	always	-	Size and style limits of C files.
+check:debtcheck	house	security	always	-	Findings of the gate beyond the list of old ones are refused.
+check:tagtypedefs	house	none	always	-	Every struct has a tag, so the gate can tell types apart.
+*:*	test	none	always	-	One module does what its README says.
+*:*_fuzz	random	none	always	-	Random input breaks no rule and no memory.
+lib/drv/blobs:blobs_rows_fuzz	stored	incident	always	-	Stored inputs that once found a planted fault.
+lib/drv/root:root_wiring_fuzz	stored	incident	always	-	Stored inputs that once found a planted fault.
+*:*corpus*_test	stored	incident	always	-	Stored texts that a reader must take or refuse.
+*:*_lock_test	lock	old_logs	always	-	The events of a catalog are the locked ones.
+*:*_replay_test	test	old_logs	always	-	A stored log gives the same state again.
+*:*_wiring_test	border	security	always	-	A program joins exactly the modules and rights it declares.
+*:*access_test	border	security	always	-	Who may do what, and who may not.
+*:*signin*	test	security	always	-	Signing in, and staying out without it.
+*:*signin*_fuzz	random	security	always	-	Random input to this protected part breaks no rule and no memory.
+*:*passkey*	test	security	always	-	The keys people sign in with.
+*:*passkey*_fuzz	random	security	always	-	Random input to this protected part breaks no rule and no memory.
+*:*keyring*	test	security	always	-	The keys people sign in with.
+*:*secret*	test	secrets	always	-	Secrets are read, used and wiped, and never shown.
+*:*secret*_fuzz	random	secrets	always	-	Random input to this protected part breaks no rule and no memory.
+*:*cred*	test	secrets	always	-	Stored credentials are checked and never shown.
+*:*leak*	test	secrets	always	-	Nothing private leaves in a result.
+lib/drv/box*:*	test	sandbox	always	-	The closed box of an agent lets nothing through.
+lib/drv/box*:*_fuzz	random	sandbox	always	-	Random input to this protected part breaks no rule and no memory.
+lib/fmt/boxorder:*	test	sandbox	always	-	What a closed box is asked to do.
+lib/fmt/boxorder:*_fuzz	random	sandbox	always	-	Random input to this protected part breaks no rule and no memory.
+*:*crash*	test	lost_data	always	-	Nothing that was said to be stored is lost in a crash.
+lib/edge/*:*	test	security	always	-	The door of the server: who is let in, and with which token.
+lib/edge/*:*_fuzz	random	security	always	-	Random input to this protected part breaks no rule and no memory.
+lib/mod/caller:*	test	security	always	-	Which person an address belongs to.
+lib/mod/caller:*_fuzz	random	security	always	-	Random input to this protected part breaks no rule and no memory.
+lib/fmt/keyset:*	test	security	always	-	The keys that sign-in tokens are checked with.
+lib/fmt/keyset:*_fuzz	random	security	always	-	Random input to this protected part breaks no rule and no memory.
+lib/fmt/keyset:keyset_record_lock_test	lock	old_logs	always	-	The stored form of a sign-in key is the locked one.
+lib/io/es256:*	test	security	always	-	Signatures of passkeys are checked, and a wrong one is refused.
+lib/io/es256:*_fuzz	random	security	always	-	Random input to this protected part breaks no rule and no memory.
+lib/io/rs256:*	test	security	always	-	Signatures of sign-in tokens are checked, and a forged one is refused.
+lib/io/tls_stream:*	test	security	always	-	Closed connections: the right host, a good certificate, no cut stream.
+lib/io/cabundle:*	test	security	always	-	The list of trusted issuers of certificates.
+lib/fmt/hmac:*	test	security	always	-	Signatures with a shared key are checked in constant time.
+lib/fmt/hooksig:*	test	security	always	-	The signature of a message from outside is checked.
+lib/fmt/hooksig:*_fuzz	random	security	always	-	Random input to this protected part breaks no rule and no memory.
+lib/drv/hook*:*	test	security	always	-	Only signed messages from outside are taken.
+lib/drv/hook*:*_fuzz	random	security	always	-	Random input to this protected part breaks no rule and no memory.
+lib/drv/mediaserve:*	test	security	always	-	A file opens only with a yes for this person, and a yes taken back stops it.
+systems/house/shared/house_access:*	test	security	always	-	Who may read or change a case, and who may not.
+systems/house/shared/house_access:*_fuzz	random	security	always	-	Random input to this protected part breaks no rule and no memory.
+*:*_right*_test	border	security	always	-	Who may do what, and who may not.
+*:*_auth_test	border	security	always	-	Who may ask, and who is refused.
+lib/drv/media:media_token_test	test	security	always	-	Only a good sign-in token opens this page.
+lib/drv/pageserve:pageserve_token_test	test	security	always	-	Only a good sign-in token opens this page.
+lib/drv/https:*	test	secrets	always	-	A secret goes only to the host it belongs to, and an answer that shows one is refused.
+lib/drv/https:*_fuzz	random	secrets	always	-	Random input to this protected part breaks no rule and no memory.
+lib/fmt/keybook:*	test	secrets	always	-	The keys of outside services are kept, changed and wiped.
+lib/fmt/keybook:*_fuzz	random	secrets	always	-	Random input to this protected part breaks no rule and no memory.
+lib/drv/rootkeys:*	test	secrets	always	-	The page for keys opens only when it is asked for, and says no value.
+lib/drv/rootkeys:*_fuzz	random	secrets	always	-	Random input to this protected part breaks no rule and no memory.
+lib/drv/keyserve:*	test	secrets	always	-	A typed key goes to the key book and nowhere else.
+lib/drv/keyserve:*_fuzz	random	secrets	always	-	Random input to this protected part breaks no rule and no memory.
+systems/posting/channels/chan_keys:*	test	secrets	always	-	No value of a key is in an event, a state or an answer.
+systems/posting/channels/chan_keys:*_fuzz	random	secrets	always	-	Random input to this protected part breaks no rule and no memory.
+apps/club/clubd:keys_*	test	secrets	always	-	A key from the page is used, and a removed one never again.
+lib/drv/root:root_keydir_test	test	secrets	always	-	The folder of the keys belongs to one user alone, or it is refused.
+systems/factory_work/run/hide:*	test	secrets	always	-	What looks like a key is hidden before a line is shown.
+*:*wipe*	test	secrets	always	-	Secrets are gone from memory after use.
+*:*_token_test	test	secrets	always	-	Access tokens of outside services are used, renewed and never shown.
+*:*privacy*	test	secrets	always	-	No private text stands in an event.
+*:*private_test	test	secrets	always	-	Nothing private stands in a table or a fixture.
+lib/rt/evreplay:*	test	old_logs	always	-	A stored log gives the same state again, byte for byte.
+lib/rt/evreplay:*_fuzz	random	old_logs	always	-	Random input to this protected part breaks no rule and no memory.
+lib/rt/evcat:*lock*	lock	old_logs	always	-	A lock file is written and read without a loss.
+lib/rt/evcat:evcat_lock_fuzz	random	old_logs	always	-	Random input to this protected part breaks no rule and no memory.
+*:*old_log*	test	old_logs	always	-	A stored log gives the same state again.
+lib/rt/rawfile:*	test	lost_data	always	-	The file of events: what was committed is there after any stop.
+lib/rt/rawfile:*_fuzz	random	lost_data	always	-	Random input to this protected part breaks no rule and no memory.
+apps/demo/exit:*	test	lost_data	always	-	The whole runtime stops at each point and loses nothing.
+*:*damage*	test	lost_data	always	-	Damaged records are found and refused.
+*:*_tear_test	test	lost_data	always	-	A record that was written in part is found and cut off.
+lib/io/posix_fs:*fsync*	test	lost_data	always	-	A write is on the disk before it counts.
+apps/factory/container:*	test	sandbox	always	-	The closed box of an agent is started with the allowed folders and flags only.
+apps/factory/scan:*	test	secrets	always	-	A patch or report that holds the key of a model is found before it can become public.
+apps/factory/scan:*_fuzz	random	secrets	always	-	Random input to this protected part breaks no rule and no memory.
+apps/factory/said:*	test	secrets	always	-	The key is hidden in the words of an agent before a person sees them.
+apps/factory/said:*_fuzz	random	secrets	always	-	Random input to this protected part breaks no rule and no memory.
+lib/drv/personkeys:*	test	secrets	always	-	The key of each person is held in one place, and a destroyed one never opens a text again.
+lib/drv/personkeys:*_fuzz	random	secrets	always	-	Random input to this protected part breaks no rule and no memory.
+lib/fmt/personseal:*	test	secrets	always	-	A name stands in an event only sealed with the key of its person.
+lib/fmt/personseal:*_fuzz	random	secrets	always	-	Random input to this protected part breaks no rule and no memory.
+lib/fmt/personmark:*	test	secrets	always	-	A mark says whether it belongs to a mail address, and never shows one.
+lib/fmt/personmark:*_fuzz	random	secrets	always	-	Random input to this protected part breaks no rule and no memory.
+lib/drv/pageread:*	test	secrets	always	-	What a page shows can be private: it is wiped after each answer and stands in no event.
+lib/drv/pageread:*_fuzz	random	secrets	always	-	Random input to this protected part breaks no rule and no memory.
+systems/posting/system:posting_keys_system_test	test	secrets	always	-	The value of a key is in no answer and not in the log.
+lib/io/httpsx:request_test	test	secrets	always	-	A request with a secret is wiped after a good and after a bad answer.
+lib/drv/socket:socket_memory_test	test	secrets	always	-	A sign-in token stays nowhere in the driver.
+systems/outside/icash/icash_request:icash_request_module_test	test	secrets	always	-	No secret stands in an event.
+systems/outside/d1/d1_request:d1_request_config_test	test	secrets	always	-	No secret stands in an event.
+systems/outside/viva/catalog:viva_rows_test	test	secrets	always	-	No secret stands in an event.
+systems/posting/channels/facebook:facebook_module_test	test	secrets	always	-	A request shows no credentials.
+systems/posting/channels/instagram:instagram_module_test	test	secrets	always	-	A link that holds a token is dropped.
+systems/inbox/system:inbox_actor_test	test	secrets	always	-	A message from outside is sent on, and the secrets stay hidden.
+systems/factory_work/run/run_screen:run_log_look_test	test	secrets	always	-	A key in the log of a run is hidden on the page too.
+systems/inbox/system:inbox_link_test	test	secrets	always	-	The facts of a link hold no name, address or text of a guest.
+systems/posting/channels/facebook:facebook_request_test	test	secrets	always	-	The bytes of a request hold the name of a key, never its value.
+systems/posting/channels/gbp:gbp_parse_module_test	test	secrets	always	-	A link that holds a token is dropped.
+systems/posting/channels/instagram:instagram_audit_answer_test	test	secrets	always	-	A link that holds a token is dropped.
+lib/drv/exports:exports_test	test	secrets	always	-	An exported text is wiped after it was written.
+apps/desk/root:desk_root_content_test	test	secrets	always	-	What the desk types stands in no event.
+apps/desk/root:desk_root_text_log_test	test	secrets	always	-	What the desk types stands in no event.
+lib/view/pagelook:pagelook_columns_test	test	secrets	always	-	A value that this person may not see is never said, also when a source fails.
+lib/mod/http:*	test	security	always	-	A forged or foreign request gets the refusal and nothing else.
+lib/mod/http:*_fuzz	random	security	always	-	Random input to this protected part breaks no rule and no memory.
+lib/fmt/httproute:*	test	security	always	-	Which pages may call the server, and what the others get.
+lib/fmt/httproute:*_fuzz	random	security	always	-	Random input to this protected part breaks no rule and no memory.
+lib/drv/webhead:*	test	security	always	-	The checks on the head of a request before a signed-in page reads more.
+lib/drv/webhead:*_fuzz	random	security	always	-	Random input to this protected part breaks no rule and no memory.
+lib/view/caller:*	test	security	always	-	Whether a request has a caller, and who it is.
+lib/view/caller:*_fuzz	random	security	always	-	Random input to this protected part breaks no rule and no memory.
+lib/fmt/claims:*	test	security	always	-	A sign-in token is read as it stands, and a broken one is refused.
+lib/fmt/claims:*_fuzz	random	security	always	-	Random input to this protected part breaks no rule and no memory.
+systems/house/cases/cases_ask:*	test	security	always	-	Who may open, read or change a case, and who may not.
+systems/house/cases/cases_ask:*_fuzz	random	security	always	-	Random input to this protected part breaks no rule and no memory.
+systems/house/cases/cases_gate:*	test	security	always	-	Who may read or add a file of a case, and who may not.
+systems/house/cases/cases_gate:*_fuzz	random	security	always	-	Random input to this protected part breaks no rule and no memory.
+systems/house/knowhow/knowhow_ask:*	test	security	always	-	Who may read or change an article, and who may not.
+systems/house/knowhow/knowhow_ask:*_fuzz	random	security	always	-	Random input to this protected part breaks no rule and no memory.
+systems/house/shared/house_roles:*	test	security	always	-	Who works here with which role, and who owns the house.
+systems/house/shared/house_roles:*_fuzz	random	security	always	-	Random input to this protected part breaks no rule and no memory.
+lib/drv/pageserve:pageserve_refusal_test	test	security	always	-	A stranger and a call from a foreign page are refused.
+lib/drv/socket:socket_keys_test	test	security	always	-	A token waits for its keys and gets in only when one of them fits.
+lib/mod/mcpserve:mcpserve_call_test	test	security	always	-	A forged caller gets a bare refusal.
+apps/club/clubd:page_first_test	test	security	always	-	The page refuses a wrong token and a person without a right.
+apps/club/app:club_inbox_hooks_test	test	security	always	-	A message with a bad signature changes nothing.
+systems/factory_crew/work/accounts:accounts_owner_test	test	security	always	-	Only the owner of an account lends or changes it.
+systems/factory_crew/work/limits:limits_held_test	test	security	always	-	Only the owner of an account says that a limit is free again.
+systems/factory_work/run/brief:brief_render_test	test	security	always	-	The text of a stranger never becomes the task of an agent.
+systems/factory_work/run/run_brief:run_brief_fail_test	test	security	always	-	The text of a stranger never becomes the task of an agent.
+apps/factory/root:factory_author_test	test	security	always	-	The text of a stranger never becomes the task of an agent.
+lib/drv/blobs:blobs_disk_test	test	lost_data	always	-	A file that could not be written is never called stored.
+lib/drv/blobs:blobs_mend_test	test	lost_data	always	-	A missing or damaged file is built again from its parts.
+lib/drv/root:root_open_test	test	lost_data	always	-	A torn end of the log is cut, saved and said.
+lib/drv/verstore:verstore_journal_test	test	lost_data	always	-	A line that was written in part is written again whole.
+apps/club/clubd:sta*_test	test	lost_data	always	-	A torn end of the log is said at the start and kept for a look.
+systems/inbox/mail/replies:replies_policy_test	test	security	always	-	A forged event clears no mark and sends no reply elsewhere.
+systems/inbox/mail/replies:replies_retention_test	test	security	always	-	A forged event clears no mark and sends no reply elsewhere.
+lib/ds/verbook:*	test	way_back	always	-	Which older version a program goes back to, and that a barred one never starts again.
+lib/ds/verbook:*_fuzz	random	way_back	always	-	Random input to this protected part breaks no rule and no memory.
+lib/ds/relguard:*	test	way_back	always	-	A bad new version is stopped while the old one still runs, and a stop stays.
+lib/ds/relguard:*_fuzz	random	way_back	always	-	Random input to this protected part breaks no rule and no memory.
+lib/fmt/boxargs:*	test	sandbox	always	-	What a program in a closed box may see and use.
+lib/fmt/boxargs:*_fuzz	random	sandbox	always	-	Random input to this protected part breaks no rule and no memory.
+lib/ds/guardfiles:*	test	security	always	-	A protected file that becomes looser, or that cannot be judged, is found.
+lib/ds/guardfiles:*_fuzz	random	security	always	-	Random input to this protected part breaks no rule and no memory.
+lib/ds/crewrole:*	test	security	always	-	What each job for an agent may do.
+lib/ds/crewrole:*_fuzz	random	security	always	-	Random input to this protected part breaks no rule and no memory.
+lib/ds/noticerule:*	test	security	always	-	Whose answer to a notice counts, and which sign-in it needs.
+lib/ds/noticerule:*_fuzz	random	security	always	-	Random input to this protected part breaks no rule and no memory.
+lib/view/acttable:*	test	security	always	-	Who may do an action, who may answer, and when the passkey is touched again.
+lib/view/acttable:*_fuzz	random	security	always	-	Random input to this protected part breaks no rule and no memory.
+lib/view/screenasks:*	test	security	always	-	A yes counts once, for this person and for exactly what was asked.
+lib/view/screenasks:*_fuzz	random	security	always	-	Random input to this protected part breaks no rule and no memory.
+lib/rt/evreach:*	test	security	always	-	An event crosses into another system only on a declared way.
+lib/rt/evreach:*_fuzz	random	security	always	-	Random input to this protected part breaks no rule and no memory.
+systems/posting/shared/posting_roles:*	test	security	always	-	Who may read and who may edit posts.
+lib/drv/mediabook:mbook_permits_test	test	security	always	-	A permit is for one person and one file, and it ends.
+systems/venue/people/people_view:people_view_owners_test	test	security	always	-	Who is an owner, and who is not.
+systems/inbox/mail/inbox_view:inbox_view_roles_test	test	security	always	-	Rights are off until they are given, and an erased person has none.
+systems/posting/system:posting_key_rows_test	test	secrets	always	-	The screen of the keys shows nothing of a value.
+lib/rt/evsaved:evsaved_turn_test	test	lost_data	always	-	A stop at any step of a write leaves the older saved state usable.
+lib/rt/evlink:evlink_dropped_test	test	lost_data	always	-	An event that waits for a system is never dropped without a word.
+tools/e2e*:*	end_to_end	none	always	-	A whole program answers like for a user.
+tools/e2e*:*_fuzz	random	none	always	-	Random input breaks no rule and no memory.
+*:*_e2e_test	end_to_end	none	always	-	A whole program answers like for a user.
+*:*_real_test	end_to_end	none	always	-	The real program of the machine is used, no stand-in.
+lib/view/may:*	test	security	always	-	Who may see or do what in each area; what it does not know it refuses.
+lib/view/may:*_fuzz	random	security	always	-	Random input to this protected part breaks no rule and no memory.
+lib/ds/originrule:*	test	security	always	-	What a run that reads the text of strangers may have.
+lib/ds/originrule:*_fuzz	random	security	always	-	Random input to this protected part breaks no rule and no memory.
+lib/ds/judgechange:*	test	security	always	-	The gate, its tools and its rules change only after their proofs.
+lib/ds/judgechange:*_fuzz	random	security	always	-	Random input to this protected part breaks no rule and no memory.
+lib/mod/consentbook:*	test	security	always	-	Nobody who said no is measured.
+lib/mod/consentbook:*_fuzz	random	security	always	-	Random input to this protected part breaks no rule and no memory.
+lib/ds/landrevert:*	test	way_back	always	-	When a machine may take a change back by itself, and when not.
+lib/ds/landrevert:*_fuzz	random	way_back	always	-	Random input to this protected part breaks no rule and no memory.
+lib/rt/evsaved:evsaved_doubt_test	test	lost_data	always	-	A saved state that is damaged or does not fit is never used.
+systems/venue/people/people:people_owners_test	test	security	always	-	Only an owner changes who belongs to the team.
+systems/venue/people/people:people_owners_fold_test	test	security	always	-	A damaged record never changes who the owners are.
+apps/club/venue:club_venue_owners_test	test	security	always	-	The list of owners is read exactly or refused.
+apps/club/venue:club_venue_owners_fuzz	random	security	always	-	Random input to this protected part breaks no rule and no memory.

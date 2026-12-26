@@ -46,7 +46,7 @@ uint32_t desk_scene_qmp_count(const desk_scene *scene, const char *needle) {
 }
 
 bool desk_scene_submit_click_sent(const desk_scene *scene) {
-    return desk_scene_qmp_count(scene, "\"button\":\"left\",\"down\":false") >= 4u;
+    return desk_scene_qmp_count(scene, "\"button\":\"left\",\"down\":false") >= 4u + DESK_SCENE_START_UPS;
 }
 
 static bool desk_scene_kill_due(const desk_scene *scene, uint32_t case_id) {

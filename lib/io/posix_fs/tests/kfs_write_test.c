@@ -251,7 +251,36 @@ static void t_append_one_byte_then_fsync_failure_rolls_back(ctest_t *t) {
     kit_rig_open(t, &g_rig);
     kf_fail(&g_rig.kf, 5, 1u, ENOSPC); /* new file: A Z W S [s fails] */
     CHECK_EQ_I64(t, app("log", "x", 1), PORTS_KFS_E_NO_SPACE);
-    CHECK_EQ_STR(t, kf_log(&g_rig.kf), "AZWSsTC");
+    CHECK_EQ_STR(t, kf_log(&g_rig.kf), "AZWSsTCL");
+    CHECK(t, !kf_has(&g_rig.kf, "log"));
+}
+
+static void t_a_second_append_after_a_failed_first_one_syncs_the_folder(ctest_t *t) {
+    static const char *const first[] = {"AZCL", "AZWCL", "AZWSTCL", "AZWSsTCL"};
+    for (unsigned k = 0; k < sizeof first / sizeof first[0]; k++) {
+        kit_rig_open(t, &g_rig);
+        kf_fail(&g_rig.kf, k + 2u, 1u, ENOSPC);
+        CHECK_EQ_I64(t, app("log", "one\n", 4), PORTS_KFS_E_NO_SPACE);
+        CHECK_EQ_STR(t, kf_log(&g_rig.kf), first[k]);
+        CHECK(t, !kf_has(&g_rig.kf, "log"));
+        kf_fail(&g_rig.kf, 0, 0, 0);
+        kf_log_reset(&g_rig.kf);
+        CHECK_EQ_I64(t, app("log", "two\n", 4), PORTS_KFS_OK);
+        CHECK_EQ_STR(t, kf_log(&g_rig.kf), "AZWSsC");
+        CHECK(t, kf_is(&g_rig.kf, "log", "two\n", 4));
+        CHECK(t, !g_rig.kf.dir_dirty);
+        kf_log_reset(&g_rig.kf);
+        CHECK_EQ_I64(t, app("log", "three\n", 6), PORTS_KFS_OK);
+        CHECK_EQ_STR(t, kf_log(&g_rig.kf), "AaZWSC"); /* an ordinary append: no directory fsync */
+    }
+}
+
+static void t_a_failed_removal_after_a_failed_first_append_keeps_the_status(ctest_t *t) {
+    kit_rig_open(t, &g_rig);
+    kf_fail(&g_rig.kf, 3, 1u, ENOSPC); /* A Z [W fails] C */
+    kf_fail2(&g_rig.kf, 5, EIO);       /* and the unlinkat */
+    CHECK_EQ_I64(t, app("log", "one\n", 4), PORTS_KFS_E_NO_SPACE);
+    CHECK_EQ_STR(t, kf_log(&g_rig.kf), "AZWCL");
     CHECK(t, kf_is(&g_rig.kf, "log", "", 0));
 }
 
@@ -263,7 +292,7 @@ static void t_the_largest_size_is_not_an_argument_error(ctest_t *t) {
     kit_rig_open(t, &g_rig);
     kf_fail(&g_rig.kf, 3, 1u, EIO);
     CHECK_EQ_I64(t, app("log", g_big, POSIX_FS_MAX_SIZE), PORTS_KFS_E_IO);
-    CHECK_EQ_STR(t, kf_log(&g_rig.kf), "AZWC");
+    CHECK_EQ_STR(t, kf_log(&g_rig.kf), "AZWCL");
     CHECK_EQ_I64(t, rep("k", g_big, (size_t)POSIX_FS_MAX_SIZE + 1u, 0600u), PORTS_KFS_E_ARG);
     CHECK_EQ_I64(t, app("log", g_big, (size_t)POSIX_FS_MAX_SIZE + 1u), PORTS_KFS_E_ARG);
 }
@@ -365,6 +394,10 @@ CTEST_SUITE("posix_fs_write",
     {"append_open_race_and_directory_errors", t_append_open_race_and_directory_errors},
     {"append_one_byte", t_append_one_byte},
     {"append_one_byte_then_fsync_failure_rolls_back", t_append_one_byte_then_fsync_failure_rolls_back},
+    {"a_second_append_after_a_failed_first_one_syncs_the_folder",
+     t_a_second_append_after_a_failed_first_one_syncs_the_folder},
+    {"a_failed_removal_after_a_failed_first_append_keeps_the_status",
+     t_a_failed_removal_after_a_failed_first_append_keeps_the_status},
     {"the_largest_size_is_not_an_argument_error", t_the_largest_size_is_not_an_argument_error},
     {"a_later_write_returning_more_than_asked_is_e_io", t_a_later_write_returning_more_than_asked_is_e_io},
     {"each_write_asks_for_exactly_the_remainder", t_each_write_asks_for_exactly_the_remainder},

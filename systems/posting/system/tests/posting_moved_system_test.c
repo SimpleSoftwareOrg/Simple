@@ -10,7 +10,8 @@ static const char MOVED_NO_RIGHT[] = "{\"error\":{\"code\":403,\"message\":\"not
 static const char MOVED_ALERT[] = " reason=still online, to be deleted there by hand: this channel has another destination since it went out ";
 static const char MOVED_GONE[] = " do=delete it there by hand, then call resolve with outcome not_online; until then it counts as online ";
 
-static const char MOVED_CHANGE[] = " do=this channel has another destination since then, so Simple cannot change the old post; if its text is wrong, ";
+static const char MOVED_CHANGE[] = " do=this channel has another destination since then, so Simple cannot change the old post; if the old text is right, or you"
+                                   " correct it there by hand, call reject; if the destination was changed by mistake, set it again with route_ids_set";
 
 static void moved_go_live(ctest_t *test) {
     approval_kit_open(test, MOVED_GOOGLE, MOVED_CAN_BOTH);
@@ -85,9 +86,11 @@ static void t_moved_live_post_is_not_changed_at_the_new_place(ctest_t *test) {
     moved_alerts_say(test, " kind=pub_attention ", "the old text is still online", MOVED_CHANGE);
     CHECK(test, approval_kit_approve(test));
     CHECK(test, approval_kit_says("; Simple has changed nothing: this channel has another destination since then, so Simple cannot change the old post"));
-    CHECK(test, approval_kit_post_tool(test, POSTING_TOOL_SHOW, "") && approval_kit_says("place: this channel has another destination since then"));
+    CHECK(test, approval_kit_post_tool(test, POSTING_TOOL_SHOW, ""));
+    CHECK(test, approval_kit_says("place: this channel has another destination since then"));
     moved_no_call_leaves(test, 1);
-    moved_alerts_say(test, "alerts: 1 ", " action=withdraw ", MOVED_CHANGE);
+    moved_alerts_say(test, "alerts: 1 ", " action=reject ",
+                     " do=if the old text is right, or you correct it there by hand, call reject; if the destination was");
     moved_alerts_say(test, "alerts: 1 ", " kind=pub_attention ",
                      " reason=Simple has changed nothing: the old post is still online, so the new text was not sent old_message=");
     moved_withdraw(test, 1);

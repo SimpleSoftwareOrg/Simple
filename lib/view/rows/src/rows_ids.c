@@ -33,13 +33,25 @@ static core_str_t rows_id_at(const rows_ids *ids, uint32_t start, char digits[RO
     return rows_data_text(ids->data, (rows_place){start, ids->data->bytes}, core_str_from_cstr("id"), digits);
 }
 
-static bool rows_id_plain(core_str_t text) {
+bool rows_id_plain(core_str_t text) {
     if (text.len == 0 || text.len > ROWS_ID_MAX) return false;
     for (size_t position = 0; position < text.len; position++) {
         unsigned char byte = (unsigned char)text.ptr[position];
         if (byte < ROWS_ID_FIRST || byte > ROWS_ID_LAST) return false;
     }
     return true;
+}
+
+static bool rows_id_sign(unsigned char byte) {
+    bool letter = (byte >= 'a' && byte <= 'z') || (byte >= 'A' && byte <= 'Z');
+    return letter || (byte >= '0' && byte <= '9') || byte == '.' || byte == '_' || byte == '-';
+}
+
+static bool rows_id_fits(core_str_t text) {
+    for (size_t position = 0; position < text.len; position++) {
+        if (!rows_id_sign((unsigned char)text.ptr[position])) return false;
+    }
+    return text.len > 0 && text.len <= ROWS_ID_MAX;
 }
 
 static bool rows_id_taken(const rows_ids *ids, uint32_t shape, uint32_t level, core_str_t own) {
@@ -59,7 +71,7 @@ static bool rows_id_good(rows_ids *ids) {
     ids->starts[level] = ids->offset;
     if (!rows_shape_ids(ids->data->table, shape)) return true;
     core_str_t own = rows_id_at(ids, ids->offset, digits);
-    return rows_id_plain(own) && !rows_id_taken(ids, shape, level, own);
+    return rows_id_fits(own) && !rows_id_taken(ids, shape, level, own);
 }
 
 bool rows_data_idless(const rows_data *data, rows_place *found) {

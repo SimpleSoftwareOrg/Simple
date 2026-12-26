@@ -1,0 +1,71 @@
+#ifndef LIB_VIEW_PAGEBLOCKS_BOUND_PAGEBLOCKS_BOUND_H
+#define LIB_VIEW_PAGEBLOCKS_BOUND_PAGEBLOCKS_BOUND_H
+
+#include <stdbool.h>
+#include <stdint.h>
+
+#include "lib/base/core/arena.h"
+#include "lib/base/core/str.h"
+#include "lib/view/face/face.h"
+#include "lib/view/rows/rows.h"
+#include "lib/view/screenblock/screenblock_drawn.h"
+#include "lib/view/screendoc/screendoc.h"
+
+enum {
+    PAGEBLOCKS_DOCUMENT_BYTES = 4096,
+    PAGEBLOCKS_DOCUMENT_PARTS = 60,
+    PAGEBLOCKS_GIVEN = 8,
+    PAGEBLOCKS_SETTINGS = 8,
+    PAGEBLOCKS_GIVEN_BYTES = 512,
+    PAGEBLOCKS_HANDED = 2
+};
+
+typedef struct pageblocks_words {
+    const char *name;
+    const char *area;
+    const char *calm;
+    const char *one;
+    const char *many;
+} pageblocks_words;
+
+typedef struct pageblocks_part {
+    const screenblock_drawn *drawn;
+    const pageblocks_words *words;
+    const screenblock_setting *settings;
+    uint8_t setting_count;
+    uint8_t reserved[7];
+} pageblocks_part;
+
+typedef struct pageblocks_given {
+    const char *name;
+    const char *parameter;
+    uint16_t from;
+    uint16_t bytes;
+    uint8_t kind;
+    uint8_t reserved[3];
+} pageblocks_given;
+
+typedef struct pageblocks_bound_source {
+    uint64_t columns[ROWS_BOUND_WORDS];
+    pageblocks_given given[PAGEBLOCKS_GIVEN];
+    uint32_t classes;
+    uint8_t given_count;
+    bool pressed;
+    uint8_t reserved[2];
+    char text[PAGEBLOCKS_GIVEN_BYTES];
+} pageblocks_bound_source;
+
+typedef struct pageblocks_bound {
+    const pageblocks_part *part;
+    pageblocks_bound_source sources[SCREENBLOCK_SOURCES];
+} pageblocks_bound;
+
+bool pageblocks_bind(pageblocks_bound *bound, const pageblocks_part *part, const screendoc_rules *documents, core_arena_t *arena);
+bool pageblocks_joined(const pageblocks_bound *bound);
+uint32_t pageblocks_shown(const pageblocks_part *part);
+const rows_table *pageblocks_table(const pageblocks_bound *bound, uint32_t place);
+bool pageblocks_documents(screendoc_rules *all, const pageblocks_part *part, const screendoc_rules *page, core_arena_t *arena);
+const screenblock_setting *pageblocks_setting_named(const pageblocks_part *part, core_str_t name);
+bool pageblocks_setting_takes(const screenblock_setting *setting, core_str_t value);
+
+#endif

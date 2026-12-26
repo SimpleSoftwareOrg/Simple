@@ -10,14 +10,6 @@ static const args_field missing_field = {.name = "missing_only", .wrong = "missi
 static const args_field offset_field = {.name = "offset", .wrong = "offset must be a whole number from 0",
                                         .bad = "offset must be a whole number from 0", .low = 0, .high = UINT32_MAX};
 
-typedef struct recipes_ask_listing {
-    const recipes_book *book;
-    uint32_t group;
-    uint32_t offset;
-    bool missing_only;
-    uint8_t reserved[7];
-} recipes_ask_listing;
-
 static bool in_group(const recipes_item *item, uint32_t group) {
     uint32_t count = item->group_count < RECIPES_KEEP_GROUPS ? item->group_count : RECIPES_KEEP_GROUPS;
     for (uint32_t index = 0; index < count; index++) {
@@ -26,7 +18,7 @@ static bool in_group(const recipes_item *item, uint32_t group) {
     return false;
 }
 
-static bool listed(const recipes_ask_listing *listing, const recipes_item *item) {
+bool recipes_ask_listed(const recipes_ask_listing *listing, const recipes_item *item) {
     if (item->status != POS_STATUS_NORMAL) return false;
     if (listing->group != 0u && !in_group(item, listing->group)) return false;
     if (!listing->missing_only) return true;
@@ -62,7 +54,7 @@ static void fill_list(rows *builder, const void *subject) {
     uint32_t shown = 0;
     for (uint32_t index = 0; index < count; index++) {
         const recipes_item *item = &listing->book->items[index];
-        if (!listed(listing, item)) continue;
+        if (!recipes_ask_listed(listing, item)) continue;
         seen++;
         if (seen <= listing->offset) continue;
         if (rows_shown(builder) > RECIPES_ASK_PAGE_BYTES) {
@@ -116,5 +108,7 @@ void recipes_ask_list(const recipes_ask_run *run) {
     (void)args_u64(run->reader, &offset_field, &offset);
     if (recipes_ask_refused(run)) return;
     listing.offset = offset & UINT32_MAX;
-    recipes_ask_reply(run, fill_list, &listing, 0);
+    rows_reply reply = {.fill = fill_list, .subject = &listing, .fill_data = recipes_ask_fill_list_data,
+                        .table = &recipes_ask_product_table};
+    recipes_ask_answer(run, &reply);
 }

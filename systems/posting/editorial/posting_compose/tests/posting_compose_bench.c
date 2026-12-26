@@ -1,5 +1,6 @@
 #include "systems/posting/channels/catalog/channels_catalog.h"
 #include "systems/posting/editorial/posting_compose/tests/posting_compose_bench.h"
+#include "systems/posting/editorial/alert_book/alert_book.h"
 
 #include <string.h>
 
@@ -25,6 +26,7 @@ static rules_state compose_bench_rules_state;
 static posting_content_state compose_bench_content_state;
 static publications_state compose_bench_publications_state;
 static drafting_state compose_bench_drafting_state;
+static posting_alerts_state compose_bench_alerts_state;
 static evtest_kit compose_bench_kit;
 
 static const ev_selector compose_stub_access_sel[] = {
@@ -45,6 +47,11 @@ static const ev_selector compose_stub_drafting_sel[] = {{.name = "editorial.draf
 static const ev_module compose_stub_drafting = {
     .name = "editorial.drafting", .selectors = compose_stub_drafting_sel, .selector_count = 1,
     .state_bytes = sizeof(drafting_state)};
+static const ev_selector compose_stub_alerts_sel[] = {
+    {.name = "editorial.posting_alerts", .bytes = sizeof(posting_alerts_state)}};
+static const ev_module compose_stub_alerts = {
+    .name = "editorial.posting_alerts", .selectors = compose_stub_alerts_sel, .selector_count = 1,
+    .state_bytes = sizeof(posting_alerts_state)};
 static const ev_module compose_stub_access = {
     .name = "editorial.posting_ask", .selectors = compose_stub_access_sel, .selector_count = 1,
     .state_bytes = sizeof(posting_ask_access)};
@@ -70,6 +77,8 @@ static const ev_instance compose_bench_instances[] = {
      .state_bytes = sizeof compose_bench_publications_state},
     {.module = &compose_stub_drafting, .state = &compose_bench_drafting_state,
      .state_bytes = sizeof compose_bench_drafting_state},
+    {.module = &compose_stub_alerts, .state = &compose_bench_alerts_state,
+     .state_bytes = sizeof compose_bench_alerts_state},
 };
 
 static const ev_instance compose_bench_shared[] = {
@@ -220,6 +229,16 @@ bool posting_compose_bench_reply(char out[POSTING_COMPOSE_BENCH_REPLY_BYTES], ui
     if (rows_render(payload + sizeof reply, head.len - CALL_REPLY_BYTES, &text) != ROWS_RENDERED) return false;
     out[text.len] = '\0';
     return true;
+}
+
+uint32_t posting_compose_bench_reply_overflow(void) {
+    ev_head head;
+    const unsigned char *payload = NULL;
+    uint32_t seen = 0;
+    call_reply reply;
+    if (!compose_bench_find(EDITORIAL_CALL_REPLY, &seen, &head, &payload) || head.len < sizeof reply) return UINT32_MAX;
+    memcpy(&reply, payload, sizeof reply);
+    return reply.overflow;
 }
 
 bool posting_compose_bench_audit(editorial_posting_audited *out) {

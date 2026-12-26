@@ -164,7 +164,15 @@ static void t_chan_quota_unauthorized_halts_and_records_failure(ctest_t *test) {
     CHECK_EQ_U64(test, chan_sync_channel_of(bench_book(), 5u)->quota.set, 0u);
 }
 
+static void t_quota_answer_is_taken_after_the_service_changed(ctest_t *test) {
+    const outcall_want want = quota_open_two_step(test);
+    CHECK(test, bench_add_channel(5u, 4u, EDITORIAL_CLASS_LISTING, EDITORIAL_CHAN_TWO_STEP));
+    quota_answer_ok(test, &want, 0u, 100u);
+    CHECK_EQ_U64(test, bench_book()->channels[4].quota.call, 0u);
+}
+
 CTEST_SUITE("chan_sync_quota",
+            {"answer_is_taken_after_the_service_changed", t_quota_answer_is_taken_after_the_service_changed},
             {"quota_full_waits_rereads_and_publishes", t_chan_quota_full_waits_rereads_and_publishes},
             {"quota_fresh_reading_is_used_within_hour", t_chan_quota_fresh_reading_is_used_within_hour},
             {"quota_reading_older_than_hour_is_read_again", t_chan_quota_reading_older_than_hour_is_read_again},

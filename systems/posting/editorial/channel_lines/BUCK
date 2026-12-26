@@ -1,0 +1,25 @@
+load("@gate//rules:c.bzl", "c_library", "c_test")
+
+c_library(
+    name = "channel_lines",
+    srcs = ["src/channel_lines.c"],
+    headers = ["channel_lines.h"],
+    deps = [
+        "//systems/posting/editorial/catalog:catalog",
+        "//systems/posting/shared/posting_route:posting_route",
+    ],
+    exported_deps = [
+        "//systems/posting/editorial/posting_lines:posting_lines",
+        "//systems/posting/shared/posting_content:posting_content",
+    ],
+    visibility = ["PUBLIC"],
+)
+
+c_test(
+    name = "channel_lines_test",
+    srcs = ["tests/channel_lines_test.c"],
+    deps = [
+        ":channel_lines",
+        "//systems/posting/editorial/catalog:catalog",
+    ],
+)

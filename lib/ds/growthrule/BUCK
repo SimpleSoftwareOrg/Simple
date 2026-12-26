@@ -1,0 +1,40 @@
+load("@gate//rules:c.bzl", "c_fuzz", "c_library", "c_test")
+
+c_library(
+    name = "growthrule",
+    srcs = [
+        "src/growthrule_ahead.c",
+        "src/growthrule_now.c",
+    ],
+    headers = ["growthrule.h"],
+    visibility = ["PUBLIC"],
+)
+
+c_library(
+    name = "growthrule_kit",
+    srcs = ["tests/growthrule_kit.c"],
+    headers = ["tests/growthrule_kit.h"],
+    exported_deps = [":growthrule"],
+)
+
+c_test(name = "growthrule_ahead_test", srcs = ["tests/growthrule_ahead_test.c"], deps = [":growthrule_kit"])
+
+c_test(name = "growthrule_now_test", srcs = ["tests/growthrule_now_test.c"], deps = [":growthrule_kit"])
+
+c_test(
+    name = "growthrule_random_test",
+    srcs = ["tests/growthrule_random_test.c"],
+    deps = [
+        ":growthrule_kit",
+        "//lib/sim/simrng:simrng",
+    ],
+)
+
+c_fuzz(
+    name = "growthrule_fuzz",
+    srcs = ["tests/growthrule_fuzz.c"],
+    deps = [
+        ":growthrule_kit",
+        "//lib/sim/simrng:simrng",
+    ],
+)

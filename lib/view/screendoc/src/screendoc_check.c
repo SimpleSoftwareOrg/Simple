@@ -1,4 +1,5 @@
 #include "lib/view/screendoc/src/screendoc_internal.h"
+#include "lib/view/screenweight/screenweight.h"
 
 enum { CHECK_JSON_DEPTH = 12 };
 
@@ -31,6 +32,16 @@ static void check_words(screendoc_judge *judge) {
     }
 }
 
+static void check_weight(screendoc_judge *judge) {
+    screenweight weight = {0};
+    bool good = true;
+    for (uint32_t index = 0; good && index < judge->doc->part_count; index++) good = screenweight_add(&weight, judge->doc->parts[index].value);
+    if (good && weight.kept <= SCREENDOC_KEPT_MAX && weight.sent <= SCREENDOC_SENT_MAX) return;
+    screendoc_say(judge, screendoc_at("components"),
+                  "together hold more than a page can take. Each setting counts, a button's action and a date the most. Take parts out, or make a "
+                  "second screen.");
+}
+
 bool screendoc_check(screendoc *doc, const screendoc_input *input, core_buf_t *reasons) {
     screendoc_judge judge = {.doc = doc, .rules = input->rules, .reasons = reasons, .screen = input->screen};
     *doc = (screendoc){0};
@@ -40,5 +51,6 @@ bool screendoc_check(screendoc *doc, const screendoc_input *input, core_buf_t *r
     if (json_type(root) != JSON_OBJECT) return false;
     screendoc_parts(&judge, screendoc_get(root, "components"));
     check_words(&judge);
+    check_weight(&judge);
     return judge.reason_count == 0;
 }

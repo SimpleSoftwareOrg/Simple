@@ -9,6 +9,13 @@ static bool desk_cfg_landmark_dup(const desk_ctl_parsed *out, uint16_t site_id) 
     return false;
 }
 
+static bool desk_cfg_hash_named(const uint8_t hash[EV_BLOB_HASH_BYTES]) {
+    for (uint32_t idx = 0u; idx < EV_BLOB_HASH_BYTES; idx++) {
+        if (hash[idx] != 0u) return true;
+    }
+    return false;
+}
+
 static bool desk_cfg_take_triple_toks(desk_ctl_span rest, desk_ctl_span toks[3]) {
     for (uint32_t idx = 0u; idx < 3u; idx++) {
         if (!desk_ctl_take_token(&rest, &toks[idx])) return false;
@@ -27,6 +34,7 @@ static bool desk_cfg_parse_landmark(desk_ctl_span rest, const desk_ctl_parsed *o
     }
     if (desk_cfg_landmark_dup(out, desk_ctl_u16_from_u32(site_raw))) return false;
     if (!desk_ctl_parse_hex_bytes(toks[1], slot->playbook_hash, EV_BLOB_HASH_BYTES)) return false;
+    if (!desk_cfg_hash_named(slot->playbook_hash)) return false;
     if (!desk_ctl_parse_u32_span(toks[2], &code)) return false;
     slot->site_id = desk_ctl_u16_from_u32(site_raw);
     slot->landmark_code = code;

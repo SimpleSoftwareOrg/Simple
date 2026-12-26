@@ -21,26 +21,9 @@ static void expect(bool holds) {
     if (!holds) abort();
 }
 
-static void put_name(core_buf_t *line, core_str_t name) {
-    core_buf_put_str(line, name.len == 0 ? core_str_from_cstr("-") : name);
-    core_buf_put_char(line, '\t');
-}
-
 static void put_number(core_buf_t *line, uint64_t number) {
     core_buf_put_u64(line, number);
     core_buf_put_char(line, '\t');
-}
-
-static void put_source(core_buf_t *line, const usage_source *source) {
-    expect(source->kind < fuzz_kinds.count);
-    put_name(line, core_str_from_cstr(fuzz_kind_rows[source->kind].word));
-    put_name(line, source->account);
-    put_name(line, source->model);
-    put_number(line, source->inode);
-    put_number(line, source->size);
-    put_number(line, (uint64_t)source->changed_us);
-    core_buf_put_str(line, source->path);
-    core_buf_put_char(line, '\n');
 }
 
 static void check_order(const usage_source *before, const usage_source *source) {
@@ -58,7 +41,10 @@ static void check_list(core_str_t text) {
     expect(core_buf_init(&written, fuzz_written, sizeof fuzz_written));
     expect(result == USAGE_LIST_OK || (fuzz_list.count == 0 && fuzz_list.line > 0));
     for (index = 0; index < fuzz_list.count; index++) {
-        put_source(&written, &fuzz_sources[index]);
+        expect(fuzz_sources[index].kind < fuzz_kinds.count);
+        expect(usage_list_find(&fuzz_list, fuzz_sources[index].path) == &fuzz_sources[index]);
+        usage_source_write(&fuzz_sources[index], &fuzz_kinds, &written);
+        core_buf_put_char(&written, '\n');
         for (other = 0; other < index; other++) {
             check_order(&fuzz_sources[other], &fuzz_sources[index]);
             expect(!core_str_eq(fuzz_sources[other].path, fuzz_sources[index].path));

@@ -150,9 +150,22 @@ static void t_week_rule_setup_refuses_bad_route_story(ctest_t *test) {
         "{\"kind\":\"route_story\",\"route_id\":1,\"channel\":1,\"story\":\"yes\"}");
 }
 
+static void t_week_rule_setup_leaves_a_worker_alone(ctest_t *test) {
+    static const char adds[] = "{\"kind\":\"week_batch_add\",\"channel\":2}";
+    week_rule_setup_test_open(test);
+    week_rule_setup_test_set_zone(test);
+    for (uint8_t caller = 4; caller <= 5; caller++) {
+        CHECK_EQ_I64(test, week_rule_setup_bench_submit(adds, caller, 1u, 18u), EVTEST_OK);
+        CHECK_EQ_U64(test, week_rule_setup_bench_count(EDITORIAL_RULE_WEEK_BATCH_SET), 0u);
+        CHECK_EQ_U64(test, week_rule_setup_bench_count(EDITORIAL_CALL_REPLY), 0u);
+        CHECK_EQ_U64(test, week_rule_setup_bench_count(EDITORIAL_SETUP_AUDITED), 0u);
+    }
+}
+
 CTEST_SUITE("week_rule_setup",
             {"owner_adds_and_removes", t_week_rule_setup_owner_adds_and_removes},
             {"refuses_duplicate_missing_and_no_zone", t_week_rule_setup_refuses_duplicate_missing_and_no_zone},
             {"bad_args_and_non_owner", t_week_rule_setup_bad_args_and_non_owner},
             {"owner_sets_route_story", t_week_rule_setup_owner_sets_route_story},
-            {"refuses_bad_route_story", t_week_rule_setup_refuses_bad_route_story})
+            {"refuses_bad_route_story", t_week_rule_setup_refuses_bad_route_story},
+            {"leaves_a_worker_alone", t_week_rule_setup_leaves_a_worker_alone})

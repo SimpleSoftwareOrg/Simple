@@ -311,6 +311,16 @@ static bool cp_schedule(const char *post_hex, const char *more) {
     return cp_ok("caller01", "posting", cp_args);
 }
 
+static void cp_check_new_look(ctest_t *test, const char *old_approve) {
+    static char post_hex[33];
+    static char hash_hex[65];
+    CHECK(test, !cp_ok("caller01", "posting", old_approve));
+    CHECK(test, strstr(cp_reply, "Call show, read it, and approve with the hash it gives.") != NULL);
+    cp_show_post(test, post_hex, hash_hex);
+    (void)snprintf(cp_args, sizeof cp_args, "\"action\":\"approve\",\"post_id\":\"%s\",\"content_hash\":\"%s\"", post_hex, hash_hex);
+    CHECK(test, cp_ok("caller01", "posting", cp_args));
+}
+
 static void cp_check_missing_settings(ctest_t *test, const char *post_hex, const char *approve) {
     CHECK(test, !cp_schedule(post_hex, ""));
     CHECK(test, strstr(cp_reply, "the venue's time zone is not set") != NULL);
@@ -319,7 +329,7 @@ static void cp_check_missing_settings(ctest_t *test, const char *post_hex, const
                       "\"dst_start_month\":3,\"dst_start_hour_utc\":1,\"dst_end_month\":10,\"dst_end_hour_utc\":1"));
     CHECK(test, !cp_schedule(post_hex, ""));
     CHECK(test, strstr(cp_reply, "after this post was approved, the time zone was changed. To post it after all, approve it again") != NULL);
-    CHECK(test, cp_ok("caller01", "posting", approve));
+    cp_check_new_look(test, approve);
     CHECK(test, !cp_schedule(post_hex, ""));
     CHECK(test, strstr(cp_reply, "site_desk has no rhythm, so say when") != NULL);
 }
@@ -347,7 +357,7 @@ static void t_pictures_and_time_in_words_through_endpoint(ctest_t *test) {
     CHECK(test, cp_refused("caller01", "posting", approve));
     CHECK(test, strstr(cp_reply, "this post has 0 pictures, but site_desk needs at least 1") != NULL);
     cp_describe_channel(test, "\"image_rule\":0");
-    CHECK(test, cp_ok("caller01", "posting", approve));
+    cp_check_new_look(test, approve);
     cp_check_missing_settings(test, post_hex, approve);
     cp_check_plan_words(test, post_hex);
     CHECK(test, club_sim_stopped());

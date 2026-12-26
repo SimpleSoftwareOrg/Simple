@@ -16,6 +16,8 @@ typedef struct net_script {
     uint32_t sockets;
     uint32_t connects;
     uint32_t sends;
+    uint32_t connect_takes_ms;
+    uint32_t recv_takes_ms;
 } net_script;
 
 static net_script script;
@@ -36,6 +38,7 @@ static int64_t net_connect(void *context, int handle, const pnet_addr_t *addr, u
     (void)addr;
     (void)port;
     script.connects++;
+    simclock_advance(&clock_now, script.connect_takes_ms);
     return script.connect;
 }
 
@@ -66,6 +69,7 @@ static int64_t net_recv(void *context, int handle, void *buffer, size_t cap) {
     (void)handle;
     (void)buffer;
     (void)cap;
+    simclock_advance(&clock_now, script.recv_takes_ms);
     return script.recv;
 }
 
@@ -166,6 +170,24 @@ static void t_a_request_httpsx_refuses_is_a_bad_answer(ctest_t *test) {
     CHECK_EQ_U64(test, script.sockets, 0);
 }
 
+static void t_the_parts_of_an_exchange_are_told_when_asked_for(ctest_t *test) {
+    root_exchanger port = begin();
+    https_reply reply;
+    root_spent spent;
+    https_wire wire = {.method = core_str_from_cstr("GET"), .host = core_str_from_cstr("192.0.2.7"),
+                       .path = core_str_from_cstr("/keys")};
+    https_exchange call = {.wire = &wire, .deadline_ms = START_MS + BUDGET_MS, .answer = answer, .capacity = sizeof answer};
+    root_asked asked = {.exchange = &call, .reply = &reply, .spent = &spent};
+    memset(&spent, 0x5A, sizeof spent);
+    script.connect_takes_ms = 220;
+    script.recv_takes_ms = 3300;
+    CHECK(test, port.exchange(port.context, &asked) != HTTPS_ANSWERED);
+    CHECK_EQ_U64(test, spent.millis[ROOT_SPENT_LOOKUP], 0);
+    CHECK_EQ_U64(test, spent.millis[ROOT_SPENT_CONNECT], 220);
+    CHECK_EQ_U64(test, spent.millis[ROOT_SPENT_HANDSHAKE], 3300);
+    CHECK_EQ_U64(test, spent.millis[ROOT_SPENT_ANSWER], 0);
+}
+
 static void t_a_missing_net_is_refused(ctest_t *test) {
     CHECK(test, !root_httpsx_init(&transport, NULL, simclock_port(&clock_now), simclock_wall_port(&clock_now)));
     CHECK(test, !root_httpsx_init(NULL, &scripted, simclock_port(&clock_now), simclock_wall_port(&clock_now)));
@@ -196,6 +218,7 @@ CTEST_SUITE("root_transport",
             {"a_handshake_cut_short_counts_as_exchanged", t_a_handshake_cut_short_counts_as_exchanged},
             {"a_passed_deadline_touches_nothing", t_a_passed_deadline_touches_nothing},
             {"a_request_httpsx_refuses_is_a_bad_answer", t_a_request_httpsx_refuses_is_a_bad_answer},
+            {"the_parts_of_an_exchange_are_told_when_asked_for", t_the_parts_of_an_exchange_are_told_when_asked_for},
             {"a_missing_net_is_refused", t_a_missing_net_is_refused},
             {"extra_headers_go_through_the_builder_before_the_net",
              t_extra_headers_go_through_the_builder_before_the_net})

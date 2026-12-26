@@ -26,14 +26,45 @@ enum {
     SCREENDOC_WORDS_MAX = 4096,
     SCREENDOC_DRAWN_MAX = 380,
     SCREENDOC_STORED_MAX = 5600,
-    SCREENDOC_LINES_BEFORE_MAX = 24
+    SCREENDOC_KEPT_MAX = 16384,
+    SCREENDOC_SENT_MAX = 57344,
+    SCREENDOC_LINES_BEFORE_MAX = 24,
+    SCREENDOC_COLUMNS_MAX = 256,
+    SCREENDOC_LISTS_MAX = 64,
+    SCREENDOC_MARK_BITS = 64,
+    SCREENDOC_CHOICES_MAX = 16,
+    SCREENDOC_ARGUMENT_BYTES = 64,
+    SCREENDOC_PARAMETERS_MAX = 8,
+    SCREENDOC_LINKS_MAX = 8,
+    SCREENDOC_LINK_NAME_BYTES = 24
 };
+
+typedef enum {
+    SCREENDOC_ARGUMENT_NUMBER = 0,
+    SCREENDOC_ARGUMENT_NIGHT = 1,
+    SCREENDOC_ARGUMENT_RANGE = 2,
+    SCREENDOC_ARGUMENT_MONTH = 3,
+    SCREENDOC_ARGUMENT_CHOICE = 4,
+    SCREENDOC_ARGUMENT_PICK = 5,
+    SCREENDOC_ARGUMENT_WORDS = 6,
+    SCREENDOC_ARGUMENT_PLACE = 7
+} screendoc_argument_kind;
 
 typedef struct screendoc_argument {
     const char *name;
+    const char *const *choices;
     int32_t least;
     int32_t most;
+    uint16_t choice_count;
+    uint8_t kind;
+    uint8_t reserved[5];
 } screendoc_argument;
+
+typedef struct screendoc_parameter {
+    const char *name;
+    uint8_t kind;
+    uint8_t reserved[7];
+} screendoc_parameter;
 
 typedef struct screendoc_read {
     const char *name;
@@ -61,17 +92,34 @@ typedef struct screendoc_rules {
     const screendoc_read *reads;
     const rows_closed *closed;
     const screendoc_press *presses;
+    const screendoc_parameter *parameters;
+    const char *const *links;
     uint16_t read_count;
     uint16_t closed_count;
     uint16_t press_count;
-    uint8_t reserved[2];
+    uint16_t parameter_count;
+    uint16_t link_count;
+    bool moves;
+    uint8_t reserved[5];
 } screendoc_rules;
+
+typedef struct screendoc_marks {
+    uint64_t columns[SCREENDOC_COLUMNS_MAX / SCREENDOC_MARK_BITS];
+    uint64_t lists;
+} screendoc_marks;
 
 typedef struct screendoc_source {
     const json_value_t *value;
     const screendoc_read *read;
     core_str_t name;
+    screendoc_marks shown;
 } screendoc_source;
+
+typedef enum {
+    SCREENDOC_TOP = 0,
+    SCREENDOC_ROW = 1,
+    SCREENDOC_LINE = 2
+} screendoc_scope;
 
 typedef struct screendoc_part {
     const json_value_t *value;
@@ -81,8 +129,9 @@ typedef struct screendoc_part {
     uint32_t scope;
     uint32_t depth;
     uint32_t button;
+    uint32_t source;
     bool placed;
-    uint8_t reserved[7];
+    uint8_t reserved[3];
 } screendoc_part;
 
 typedef struct screendoc_feed {
@@ -139,9 +188,16 @@ typedef struct screendoc_input {
 } screendoc_input;
 
 bool screendoc_rules_sound(const screendoc_rules *rules);
+bool screendoc_text_stands(const json_value_t *part);
+bool screendoc_name_sound(core_str_t name, size_t most);
+core_str_t screendoc_link_of(const json_value_t *action);
+bool screendoc_shows_column(const screendoc_source *source, uint32_t column);
+bool screendoc_shows_list(const screendoc_source *source, uint32_t list);
 bool screendoc_check(screendoc *doc, const screendoc_input *input, core_buf_t *reasons);
 size_t screendoc_drawn(screendoc *doc, const screendoc_feed *feed);
 size_t screendoc_stored(screendoc *doc, const screendoc_feed *feed);
+extern const char screendoc_answers[];
+size_t screendoc_computed(screendoc *doc, const screendoc_feed *feed);
 void screendoc_found(screendoc *doc, const screendoc_feed *feed, core_str_t read, uint64_t found[SCREENDOC_SOURCES_MAX]);
 
 #endif

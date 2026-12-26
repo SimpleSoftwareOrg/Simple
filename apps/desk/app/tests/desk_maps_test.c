@@ -39,7 +39,7 @@ static const char *const desk_maps_expected_qcodes[GUEST_KEY_MAX + 1u] = {
     "up", "down", "left", "right",
     NULL, NULL, NULL, NULL, NULL, NULL, NULL, NULL, NULL, NULL, NULL, NULL,
     "shift", "ctrl", "alt", NULL,
-    "alt_r",
+    "alt_r", "home",
 };
 
 static bool desk_maps_row_matches_qcode(uint16_t desk_key) {
@@ -54,7 +54,7 @@ static bool desk_maps_row_matches_qcode(uint16_t desk_key) {
 
 static void t_desk_app_key_map_closed_and_divergent_codes(ctest_t *test) {
     uint16_t mapped = 0u;
-    CHECK_EQ_U64(test, GUEST_KEY_MAX, 74u);
+    CHECK_EQ_U64(test, GUEST_KEY_MAX, 75u);
     CHECK_EQ_U64(test, desk_app_key_map[GUEST_KEY_BACKSPACE], 52u);
     CHECK_EQ_U64(test, desk_app_key_map[GUEST_KEY_ESCAPE], 51u);
     CHECK_EQ_U64(test, desk_app_key_map[GUEST_KEY_SHIFT], 62u);
@@ -64,7 +64,7 @@ static void t_desk_app_key_map_closed_and_divergent_codes(ctest_t *test) {
     for (uint16_t code = 0u; code <= GUEST_KEY_MAX; code++) {
         CHECK(test, desk_maps_row_matches_qcode(code));
     }
-    CHECK(test, !desk_app_map_key(75u, &mapped));
+    CHECK(test, !desk_app_map_key(76u, &mapped));
     CHECK(test, !desk_app_map_key(GUEST_KEY_TAB, NULL));
 }
 

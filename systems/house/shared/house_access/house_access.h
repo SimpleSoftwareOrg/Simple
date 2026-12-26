@@ -126,6 +126,7 @@ house_verdict house_access_case(const house_caller *caller, const house_case_ask
 house_verdict house_access_media_get(const house_caller *caller, const house_media_ask *ask);
 house_verdict house_access_media_attach(const house_caller *caller, const house_media_ask *ask);
 house_verdict house_access_knowhow(const house_caller *caller, const house_knowhow_ask *ask);
+bool house_access_knowhow_opens(const house_caller *caller);
 uint32_t house_access_grant_level(const house_case_facts *target, uint32_t person, int32_t today);
 uint32_t house_access_grant_slot(const house_case_facts *target, uint32_t person);
 

@@ -59,12 +59,13 @@ static void t_inbox_view_verdict_null_fields_refused(ctest_t *test) {
 
 static void t_inbox_view_verdict_non_person_caller_refused(ctest_t *test) {
     uint8_t thread_id[MAIL_ID_BYTES] = {0};
-    inbox_view_caller caller = {.person = 1, .caller_class = CALL_CALLER_READER,
-                                .role = INBOX_VIEW_ROLE_OWNER, .active = true};
-    inbox_view_verdict_query query;
+    inbox_view_caller caller = {.person = 1, .role = INBOX_VIEW_ROLE_OWNER, .active = true};
     CHECK(test, inbox_view_bench_open(&inbox_view_verdict_b));
-    query = inbox_view_verdict_query_of(&caller, thread_id);
-    CHECK_EQ_U64(test, inbox_view_thread_verdict_at(&query), 2);
+    for (uint8_t caller_class = 2; caller_class <= 5; caller_class++) {
+        inbox_view_verdict_query query = inbox_view_verdict_query_of(&caller, thread_id);
+        caller.caller_class = caller_class;
+        CHECK_EQ_U64(test, inbox_view_thread_verdict_at(&query), 2);
+    }
 }
 
 static void t_inbox_view_verdict_inactive_caller_refused(ctest_t *test) {

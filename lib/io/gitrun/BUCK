@@ -1,0 +1,41 @@
+load("@gate//rules:c.bzl", "c_binary", "c_fuzz", "c_library", "c_test")
+
+c_library(
+    name = "gitrun",
+    srcs = [
+        "src/gitrun_ask.c",
+        "src/gitrun_make.c",
+        "src/gitrun_run.c",
+        "src/gitrun_words.c",
+    ],
+    headers = [
+        "gitrun.h",
+        "src/gitrun_parts.h",
+    ],
+    deps = ["//lib/io/posix_fs:posix_fs"],
+    exported_deps = [
+        "//lib/base/core:core",
+        "//lib/io/posix_clock:posix_clock",
+        "//lib/io/posix_proc:posix_proc",
+    ],
+    visibility = ["PUBLIC"],
+)
+
+c_library(
+    name = "gitrun_kit",
+    srcs = ["tests/gitrun_kit.c"],
+    headers = ["tests/gitrun_kit.h"],
+    exported_deps = [":gitrun"],
+)
+
+c_binary(name = "gitrun_try", srcs = ["tests/gitrun_try_main.c"], deps = [":gitrun"])
+
+c_test(name = "gitrun_words_test", srcs = ["tests/gitrun_words_test.c"], deps = [":gitrun_kit"])
+
+c_test(name = "gitrun_end_test", srcs = ["tests/gitrun_end_test.c"], deps = [":gitrun_kit"])
+
+c_test(name = "gitrun_answer_test", srcs = ["tests/gitrun_answer_test.c"], deps = [":gitrun_kit"])
+
+c_test(name = "gitrun_refuse_test", srcs = ["tests/gitrun_refuse_test.c"], deps = [":gitrun_kit"])
+
+c_fuzz(name = "gitrun_answer_fuzz", srcs = ["tests/gitrun_answer_fuzz.c"], deps = [":gitrun"])

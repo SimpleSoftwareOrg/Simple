@@ -30,5 +30,8 @@ apps/factory/clone_rows/tests/follow_git_test.sh
 ```
 
 Exercises the real `git` on a sparse clone made with steps 0 to 2 and checked with steps 7 and 8 (normal patch,
-binary file, symlinks, wrong old mode, hidden sparse files, and a filter program in `.gitattributes`). Fails if `git`
-is missing.
+binary file, symlinks, wrong old mode, hidden sparse files, and a filter program in `.gitattributes`). Then it makes a
+whole clone, with the steps that remove the remote and bring `gate`, and reads its settings: no remote, no credential
+helper, no URL rewrite, the hook path is the factory's empty directory, and no hook file. The `gate` submodule keeps one
+remote, the factory's own mirror of `gate` by its path on the host; the test holds that it is that one and no other.
+Fails if `git` is missing.

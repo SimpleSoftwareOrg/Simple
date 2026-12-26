@@ -5,6 +5,7 @@
 #include <stddef.h>
 #include <stdint.h>
 
+#include "lib/base/core/buf.h"
 #include "lib/base/core/str.h"
 #include "lib/rt/evcontract/evcontract.h"
 #include "lib/view/rows/rows.h"
@@ -22,6 +23,8 @@ typedef struct view_categories_subject {
 
 typedef struct view_categories_plan {
     rows_fill_fn fill;
+    rows_fill_fn fill_data;
+    const rows_table *table;
     uint8_t is_error;
     uint8_t reserved[7];
 } view_categories_plan;
@@ -58,7 +61,13 @@ void view_categories_put_key_row(rows *builder, const view_categories_subject *s
 void view_categories_put_more(rows *builder, size_t left, const char *tail);
 void view_categories_put_refusal(rows *builder, const view_categories_subject *subject);
 
+size_t view_categories_listed(const items_menu *menu, uint32_t *groups);
+bool view_categories_id_is(uint32_t group, core_str_t text);
 void view_categories_fill_list(rows *builder, const void *subject);
+void view_categories_data_list(rows *builder, const void *subject);
+void view_categories_data_append_id(core_buf_t *buffer, uint32_t group);
+void view_categories_data_put_link(rows *builder, const items_category_info *info);
+void view_categories_data_put_head(rows *builder, const items_category_info *info);
 void view_categories_fill_changed(rows *builder, const void *subject);
 void view_categories_fill_unchanged(rows *builder, const void *subject);
 void view_categories_fill_dropped(rows *builder, const void *subject);

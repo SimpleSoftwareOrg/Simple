@@ -1,0 +1,34 @@
+load("@gate//rules:c.bzl", "c_embed", "c_fuzz", "c_library", "c_test")
+
+c_library(
+    name = "link",
+    srcs = ["desk_link.c"],
+    headers = ["desk_link.h"],
+    deps = ["//lib/fmt/deskplan/address:address"],
+    exported_deps = [
+        "//apps/desk/pages:pages",
+        "//lib/base/core:core",
+        "//lib/base/ports:ports",
+    ],
+    visibility = ["PUBLIC"],
+)
+
+c_test(
+    name = "desk_link_test",
+    srcs = ["tests/desk_link_test.c"],
+    deps = [
+        ":link",
+        "//apps/desk/pages:desk_pages_plan",
+        "//lib/io/posix_fs:posix_fs",
+        "//tools/desk:desk_lib_text",
+    ],
+)
+
+c_fuzz(
+    name = "desk_link_fuzz",
+    srcs = ["tests/desk_link_fuzz.c"],
+    deps = [
+        ":link",
+        "//lib/fmt/deskplan/address:address",
+    ],
+)

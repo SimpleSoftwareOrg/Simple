@@ -1,0 +1,12 @@
+load("@gate//rules:c.bzl", "c_fuzz", "c_library", "c_test")
+
+c_library(
+    name = "noticerule",
+    srcs = ["src/noticerule.c"],
+    headers = ["noticerule.h"],
+    visibility = ["PUBLIC"],
+)
+
+c_test(name = "noticerule_test", srcs = ["tests/noticerule_test.c"], deps = [":noticerule"])
+
+c_fuzz(name = "noticerule_fuzz", srcs = ["tests/noticerule_fuzz.c"], deps = [":noticerule"])

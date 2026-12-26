@@ -36,7 +36,8 @@ typedef struct posts_reject_req {
     editorial_post_rejected fact;
     const char *note;
     uint8_t actor;
-    uint8_t reserved[7];
+    uint8_t is_held_back;
+    uint8_t reserved[6];
 } posts_reject_req;
 
 typedef struct posts_withdraw_req {

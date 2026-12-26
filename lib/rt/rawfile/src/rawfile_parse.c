@@ -29,7 +29,7 @@ static bool decode_head(const unsigned char *bytes, rawfile_record *record, uint
     uint64_t end;
     if (record->system == 0 || record->size < head_offset + EV_HEAD_BYTES) return false;
     record->head = head_from(bytes + head_offset);
-    if (record->head.reserved != 0 || record->head.len > EV_MAX_PAYLOAD_BYTES) return false;
+    if (record->head.len > EV_MAX_PAYLOAD_BYTES) return false;
     end = (uint64_t)head_offset + EV_HEAD_BYTES + record->head.len;
     if (record->size != (uint64_t)head_offset + EV_HEAD_BYTES + rawfile_round8(record->head.len)) return false;
     record->payload = bytes + head_offset + EV_HEAD_BYTES;

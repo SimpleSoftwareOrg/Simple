@@ -54,6 +54,7 @@ void schedule_state_on_post_withdrawn(void *state, const ev_head *head, const ed
 void schedule_state_on_post_rejected(void *state, const ev_head *head, const editorial_post_rejected *event,
                                      ev_bytes tail);
 void schedule_state_on_pub_due(void *state, const ev_head *head, const editorial_pub_due *event);
+void schedule_state_on_pub_live(void *state, const ev_head *head, const editorial_pub_live *event);
 void schedule_state_on_channel_set(void *state, const ev_head *head, const editorial_channel_set *event,
                                    ev_bytes tail);
 void schedule_state_on_channel_desc(void *state, const ev_head *head, const editorial_channel_desc *event,
@@ -68,6 +69,7 @@ const publications_book *schedule_read_publications(const ev_view *view);
 bool schedule_start_has_begun(const posts_state *posts, const schedule_entry *entry, int64_t now_utc);
 const posting_content_state *schedule_read_content(const ev_view *view);
 const posts_state *schedule_read_posts(const ev_view *view);
+const rules_state *schedule_read_rules(const ev_view *view);
 bool schedule_emit_post_scheduled(ev_out *out, const editorial_post_scheduled *event);
 bool schedule_emit_rejected(ev_out *out, const editorial_rejected *event);
 bool schedule_emit_pub_due(ev_out *out, const editorial_pub_due *event);

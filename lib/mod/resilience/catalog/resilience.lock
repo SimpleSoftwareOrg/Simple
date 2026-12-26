@@ -1,0 +1,163 @@
+lock 1 resilience library
+0 resilience.machine_seen ba0d71ef97eace5dee1387cdf32471e394f4fce6992190e7f7c997ffa2be392a
+range field heard_us 0 9223372036854775807
+range field machine 1 31
+range field state 1 4
+range field spare_bytes 0 0
+1 resilience.list_seen 89267d188d8ed950a1aaa6a7fc81d76350d440cd19e519ea302b07180e552665
+range field place 0 9223372036854775807
+range field whole 0 4294967294
+range field voters 0 4294967294
+range field votes 0 4294967294
+range field forgot 0 4294967294
+range field gap_from_us 0 9223372036854775807
+range field list 1 4294967295
+range field number 0 4294967295
+range field asides 0 4294967295
+range field writer 0 31
+range field reason 0 255
+range field by_itself 0 255
+range field state 1 255
+range field known 0 255
+range field gap_because 0 255
+range field spare_bytes 0 0
+2 resilience.copy_seen 130821fb798ef81331f432a5db5216329961d880e45fbd5c0a00cff0afd7e98a
+range field place 0 9223372036854775807
+range field differs_at 0 9223372036854775807
+range field list 1 4294967295
+range field behind_ms 0 4294967295
+range field differs_system 0 16
+range field machine 1 31
+range field state 1 255
+range field reason 0 255
+range field known 0 255
+range field spare_bytes 0 0
+3 resilience.tail_aside e4d36cdb31bb1409659b81b2e566e8e1e5f19d69be7853af30d48b3e31be23d6
+range field place 0 9223372036854775807
+range field bytes 1 9223372036854775807
+range field list 1 4294967295
+range field writer 0 4294967295
+range field records 0 4294967295
+range field machine 1 31
+range field spare_bytes 0 0
+4 resilience.act_unknown e5e9f6cbdc5428588c368e55b73e17cddb48c76a21e100b87377e57977f8d61d
+range field seq 1 9223372036854775807
+range field asked 0 9223372036854775807
+range field sent_us 0 9223372036854775807
+range field cluster 0 4294967295
+range field list 1 4294967295
+range field writer 0 4294967295
+range field system 1 16
+range field kind 1 255
+range field why 0 255
+range field machine 0 31
+range field spare_byte 0 0
+range field project 0 4294967295
+range field spare 0 0
+5 resilience.event_aside f5ae31b6138427487d6e879c907c869fdb500002ab7edcae5ee84b4e982c9fd5
+range field seq 1 9223372036854775807
+range field machines 0 4294967294
+range field cluster 0 4294967295
+range field list 1 4294967295
+range field writer 0 4294967295
+range field deaths 1 65535
+range field system 1 16
+range field state 1 255
+range field spare_byte 0 0
+range field spare 0 0
+6 resilience.file_missing 1c466d2c5a840c816522605355a8543e94293083450e1275182bff393c69a803
+range field seq 1 9223372036854775807
+range field cluster 0 4294967295
+range field list 1 4294967295
+range field writer 0 4294967295
+range field system 1 16
+range field machine 1 31
+range field state 1 255
+range field spare_bytes 0 0
+7 resilience.files_seen 5d635d70de72abd6fbbe05c12bb73444b32af9298ed4c1adc22e4226e1ec75ca
+range field behind_bytes 0 9223372036854775807
+range field left_out 0 4294967295
+range field drops 0 4294967295
+range field from 1 31
+range field into 0 31
+range field place 0 255
+range field state 1 255
+range field spare 0 0
+8 resilience.way_seen 7dcbc97a6c6bc0526597410187778fb5a8d74cac2b70b7842ee742ee39020495
+range field heard_us 0 9223372036854775807
+range field from_list 1 4294967295
+range field into_list 1 4294967295
+range field state 1 255
+range field spare_bytes 0 0
+9 resilience.outside_seen f7320daa3b949233a0376cf7bdc05b57e8db92fbe172fa4cc2cde95bbb3af6d7
+range field taken_us 0 9223372036854775807
+range field bytes 0 9223372036854775807
+range field oldest_us 0 9223372036854775807
+range field restored_us 0 9223372036854775807
+range field outcome 1 3
+range field equal 0 2
+range field spare_bytes 0 0
+10 resilience.restart_asked 56efbd0f5432c8bbb18c2eae50d5b9337cccf8977def8907c1010df73b6cd3f9
+range field latest_us 0 9223372036854775807
+range field person 0 4294967295
+range field machine 1 31
+range field why 0 3
+range field wish 1 2
+range field spare_byte 0 0
+11 resilience.machine_busy 937fdc6f649cae6cb8d82781587b18eec4b356448246bb2523dfe5555615afb6
+range field jobs 0 4294967295
+range field machine 1 31
+range field refuses 0 1
+range field spare_bytes 0 0
+12 resilience.hold_restart 181b4506a97394c078817b0308053131dfdab930c1202b2cc21b3a196d1ba8a3
+range field hold 1 9223372036854775807
+range field since_us 0 9223372036854775807
+range field machine 1 31
+range field sign 1 2
+range field why 0 1
+range field spare_bytes 0 0
+13 resilience.empty_machine eac7fd5a33d529cffe4e43bb5b4163f21603af0d1e9637913b5b6a0a35e33265
+range field asked 1 9223372036854775807
+range field machine 1 31
+range field sign 1 255
+range field why 0 255
+range field spare_bytes 0 0
+14 resilience.restart_now 1e43466e25a6f86a54bdb566a97fe94550012656a727b033e5eb7f8b3f4efc55
+range field asked 1 9223372036854775807
+range field jobs 0 4294967295
+range field machine 1 31
+range field why 1 3
+range field spare_bytes 0 0
+15 resilience.restart_done b2244dd3aa6b8e27332e3e89b2bacde0fdd635ccb6ba850635596a4644cc2241
+range field asked 1 9223372036854775807
+range field machine 1 31
+range field how 1 2
+range field spare_bytes 0 0
+16 resilience.hand_over c3e63b59f0a40fa06d5b3c2481f0407f9df92f6b97bad94f3fe4912ee00feb30
+range field asked 0 9223372036854775807
+range field list 1 4294967295
+range field writer 1 4294967295
+range field from 1 31
+range field into 1 31
+range field why 1 3
+range field spare_byte 0 0
+range field spare 0 0
+17 resilience.warned 55d00235746e0afbc4ba8e15ebdc10e4c315b66f3931dc16142743f2ec5f89a1
+range field about 0 9223372036854775807
+range field since_us 0 9223372036854775807
+range field list 0 4294967295
+range field machine 0 31
+range field what 1 255
+range field because 0 255
+range field spare_byte 0 0
+range field spare 0 0
+18 resilience.over 543d7cc9ecc2abee39b0ffe834660d9eb0d385436980db99061387f3545d2789
+range field about 0 9223372036854775807
+range field since_us 0 9223372036854775807
+range field until_us 0 9223372036854775807
+range field list 0 4294967295
+range field machine 0 31
+range field what 1 255
+range field how 1 255
+range field spare_byte 0 0
+head 19 bf2bbe7042f23bc75ac0f38344ecad008f70469f9b7b7034667a8cee110c840f

@@ -57,8 +57,11 @@ static void chan_keys_fuzz_push(const uint8_t *data) {
     channels_key_changed event = chan_keys_fuzz_event(data);
     const chan_keys_row *row = chan_keys_row_of(chan_keys_bench_state(), event.key);
     chan_keys_row before = {0};
+    evtest_rc pushed;
     if (row != NULL) before = *row;
-    if (chan_keys_bench_push(&fuzz_bench, &event) == EVTEST_OK && row != NULL) chan_keys_fuzz_check_change(&event, &before);
+    pushed = chan_keys_bench_push(&fuzz_bench, &event);
+    chan_keys_fuzz_require(pushed != EVTEST_ARG);
+    if (pushed == EVTEST_OK && row != NULL) chan_keys_fuzz_check_change(&event, &before);
 }
 
 static void chan_keys_fuzz_ask(const uint8_t *data, size_t size) {
@@ -66,11 +69,14 @@ static void chan_keys_fuzz_ask(const uint8_t *data, size_t size) {
     size_t bytes = size < sizeof args - 1u ? size : sizeof args - 1u;
     chan_keys_bench_question question = {.args = args, .person = data[1] % 5u, .tool = (uint16_t)(data[2] % 6u),
                                          .caller = (uint8_t)(1u + data[3] % 3u)};
+    evtest_rc asked;
     if ((data[0] & 1u) != 0u) {
         memset(args, 0, sizeof args);
         memcpy(args, data, bytes);
     }
-    if (chan_keys_bench_ask(&fuzz_bench, &question) != EVTEST_OK) return;
+    asked = chan_keys_bench_ask(&fuzz_bench, &question);
+    chan_keys_fuzz_require(asked != EVTEST_ARG);
+    if (asked != EVTEST_OK) return;
     chan_keys_fuzz_require(fuzz_bench.replies == (question.tool == 4u ? 1u : 0u));
     chan_keys_fuzz_require(fuzz_bench.audits == fuzz_bench.replies);
     if (question.person == CHAN_KEYS_BENCH_STAFF && question.tool == 4u) chan_keys_fuzz_require(fuzz_bench.is_error == 1u);
@@ -80,7 +86,7 @@ static void chan_keys_fuzz_page(const uint8_t *data, size_t size) {
     char address[KEYS_FUZZ_ARGS] = {0};
     size_t bytes = size < sizeof address - 1u ? size : sizeof address - 1u;
     memcpy(address, data, bytes);
-    (void)chan_keys_bench_page(&fuzz_bench, address);
+    chan_keys_fuzz_require(chan_keys_bench_page(&fuzz_bench, address) != EVTEST_ARG);
 }
 
 int LLVMFuzzerTestOneInput(const uint8_t *data, size_t size) {

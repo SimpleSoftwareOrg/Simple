@@ -86,6 +86,7 @@ week_batch_state *posting_ask_bench_week_batch(void);
 pub_follow_state *posting_ask_bench_follow(void);
 pub_marks_state *posting_ask_bench_marks(void);
 posting_alerts_state *posting_ask_bench_alerts(void);
+bool posting_ask_bench_shown(const uint8_t post_id[EDITORIAL_ID_BYTES], uint8_t out_hash[EDITORIAL_HASH_BYTES]);
 
 void posting_ask_bench_id(uint8_t out[EDITORIAL_ID_BYTES], uint8_t tag, uint32_t num);
 void posting_ask_bench_hex(const uint8_t *bytes, size_t len, char *out);

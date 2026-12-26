@@ -128,7 +128,7 @@ void manual_ask_state_on_chan_desc(void *raw_state, const ev_head *head,
 }
 
 static bool manual_ask_audit_valid(const assist_manual_audited *event) {
-    if (event->action > ASSIST_MANUAL_ACTION_UNKNOWN || event->caller > CALL_CALLER_LOGGED) return false;
+    if (event->action > ASSIST_MANUAL_ACTION_UNKNOWN || event->caller > CALL_CALLER_MAX) return false;
     if (event->outcome < ASSIST_AUDIT_ALLOWED || event->outcome > ASSIST_AUDIT_INVALID) return false;
     return event->reason <= ASSIST_AUDIT_REASON_MAX;
 }

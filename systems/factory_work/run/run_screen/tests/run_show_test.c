@@ -376,6 +376,35 @@ static void t_a_refusal_takes_the_note_off_the_open_page(ctest_t *test) {
     check_text_gone(test);
 }
 
+static bool state_holds(const char *words) {
+    const unsigned char *bytes = (const void *)screen_bench_view();
+    size_t len = strlen(words);
+    for (size_t offset = 0; offset + len <= sizeof(run_view); offset++) {
+        if (memcmp(bytes + offset, words, len) == 0) return true;
+    }
+    return false;
+}
+
+static void refused_after(ctest_t *test, uint8_t what_closes, uint64_t run_id) {
+    run_brief_failed failed = {.run_id = NEXT, .step = 1u, .reason = RUN_BRIEF_WHY_SECRET};
+    ready_run(test, PATCH);
+    sent(test, NEXT, "secret words");
+    open_note(test, NEXT);
+    if (what_closes != 0u) CHECK_EQ_I64(test, screen_bench_show(run_id, 0, what_closes), EVTEST_OK);
+    else CHECK_EQ_I64(test, screen_bench_run((uint64_t)NEXT + 1u), EVTEST_OK);
+    CHECK(test, state_holds("secret words"));
+    CHECK_EQ_I64(test, screen_bench_step(RUN_BRIEF_FAILED, &failed, sizeof failed), EVTEST_OK);
+    CHECK(test, !state_holds("secret words"));
+}
+
+static void t_a_refusal_after_the_page_closed_leaves_no_word_in_the_state(ctest_t *test) {
+    refused_after(test, RUN_SHOW_LOG, 0u);
+    refused_after(test, RUN_SHOW_LOG, NEXT);
+    refused_after(test, RUN_SHOW_LOG, (uint64_t)NEXT + 1u);
+    refused_after(test, RUN_SHOW_DISK, 0u);
+    refused_after(test, 0u, 0u);
+}
+
 static void t_the_next_follow_up_closes_an_open_note(ctest_t *test) {
     ready_run(test, PATCH);
     sent(test, NEXT, "the first");
@@ -416,6 +445,7 @@ static void t_a_note_the_scan_did_not_pass_is_not_shown(ctest_t *test) {
 }
 
 CTEST_SUITE("run_show",
+            {"a_closed_page_keeps_no_refused_word", t_a_refusal_after_the_page_closed_leaves_no_word_in_the_state},
             {"a_refusal_takes_the_note_off_the_open_page", t_a_refusal_takes_the_note_off_the_open_page},
             {"the_next_follow_up_closes_an_open_note", t_the_next_follow_up_closes_an_open_note},
             {"a_retry_of_a_follow_up_has_no_note", t_a_retry_of_a_follow_up_has_no_note},

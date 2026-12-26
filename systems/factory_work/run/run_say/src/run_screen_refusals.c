@@ -66,11 +66,23 @@ static void say_issue_busy(core_buf_t *into, const run_screen_sight *sight) {
 static bool say_busy(core_buf_t *into, const run_screen_sight *sight) {
     const run_view *screen = sight->screen;
     if (screen->answer != RUN_ANSWER_BUSY) return false;
-    if (screen->verb == RUN_VERB_PUBLISH) {
+    const run_ledger_row *other = run_ledger_find(sight->ledger, screen->refused_run);
+    if (screen->verb == RUN_VERB_PUBLISH && other != NULL && other->phase == RUN_PHASE_PUBLISHING) {
+        run_words_count(into, "run ", screen->refused_run, ", which went on from it, is publishing");
+    } else if (screen->verb == RUN_VERB_PUBLISH) {
         run_words_count(into, "run ", screen->refused_run, " is continuing this patch. Wait for it, or stop it first");
     } else {
         say_issue_busy(into, sight);
     }
+    return true;
+}
+
+static bool say_published_after(core_buf_t *into, const run_screen_sight *sight) {
+    const run_view *screen = sight->screen;
+    if (screen->verb != RUN_VERB_PUBLISH || screen->answer != RUN_ANSWER_WRONG_STATE) return false;
+    const run_ledger_row *later = run_ledger_published_after(sight->ledger, screen->refused_run);
+    if (later == NULL) return false;
+    run_words_count(into, "run ", later->run_id, ", which went on from it, is published");
     return true;
 }
 
@@ -80,7 +92,7 @@ static void say_refusal(core_buf_t *into, const run_screen_sight *sight) {
         run_words_put(into, "that run can no longer be stopped");
         return;
     }
-    if (say_again(into, sight) || say_busy(into, sight)) return;
+    if (say_again(into, sight) || say_busy(into, sight) || say_published_after(into, sight)) return;
     run_words_put(into, reason_of(screen, sight->ledger));
 }
 

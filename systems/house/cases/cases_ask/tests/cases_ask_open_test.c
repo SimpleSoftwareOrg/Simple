@@ -130,6 +130,17 @@ static void t_the_999th_number_of_a_year_is_the_last(ctest_t *test) {
                                  "Refused: the 999 case numbers of this year are used up; nothing was changed.\n"));
 }
 
+static void t_a_worker_is_refused(ctest_t *test) {
+    call_request call = {.ticket = {.conn = ASK_BENCH_CONN, .person = ASK_BENCH_OWNER, .tool = CASES_TOOL_GET},
+                         .starts = ASK_BENCH_STARTS, .address = {.system = ASK_BENCH_SYSTEM, .slot = ASK_BENCH_SLOT}, .args_bytes = 2};
+    CHECK(test, ask_bench_reset());
+    for (uint8_t caller = 4; caller <= 5; caller++) {
+        call.ticket.caller = caller;
+        CHECK_EQ_I64(test, ask_bench_send(&call, "{}", 2), EVTEST_OK);
+        CHECK_EQ_U64(test, ask_bench_outputs(), 0);
+    }
+}
+
 CTEST_SUITE("cases_ask_open", {"an_owner_opens_a_case_and_the_open_is_audited", t_an_owner_opens_a_case_and_the_open_is_audited},
             {"the_reply_names_the_case_and_says_it_is_kept", t_the_reply_names_the_case_and_says_it_is_kept},
             {"numbers_count_up_within_the_year", t_numbers_count_up_within_the_year},
@@ -137,4 +148,5 @@ CTEST_SUITE("cases_ask_open", {"an_owner_opens_a_case_and_the_open_is_audited", 
             {"outsiders_are_refused_first_and_audited", t_outsiders_are_refused_first_and_audited},
             {"bad_arguments_are_refused_and_audited_as_invalid", t_bad_arguments_are_refused_and_audited_as_invalid},
             {"a_description_holds_16000_bytes", t_a_description_holds_16000_bytes},
-            {"the_999th_number_of_a_year_is_the_last", t_the_999th_number_of_a_year_is_the_last})
+            {"the_999th_number_of_a_year_is_the_last", t_the_999th_number_of_a_year_is_the_last},
+            {"a_worker_is_refused", t_a_worker_is_refused})

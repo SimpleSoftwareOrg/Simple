@@ -57,3 +57,9 @@ c_test(
     srcs = ["tests/private_test.c"],
     deps = [":testkit", ":clock", ":config", ":emails", ":jwks", ":other_jwks", ":readme", ":tokens"],
 )
+
+c_test(
+    name = "page_test",
+    srcs = ["tests/page_test.c"],
+    deps = [":testkit", ":jwks", ":config", "//lib/edge/tokencheck:tokencheck"],
+)

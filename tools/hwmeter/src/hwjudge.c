@@ -9,6 +9,14 @@ static const int64_t hwjudge_most = INT64_C(1) << 40u;
 
 static const char *const hwjudge_words[] = {", good\n", ", BAD: too far off\n", ", BAD: a second is missing\n", ", BAD: a field is empty\n"};
 
+static const hwline_column hwjudge_columns[HWTRUTH_KINDS] = {
+    [HWTRUTH_CPU] = HWLINE_CPU_OURS,
+    [HWTRUTH_MEMORY] = HWLINE_MEM_OURS,
+    [HWTRUTH_TMPFS] = HWLINE_MEM_OURS,
+    [HWTRUTH_CACHE] = HWLINE_MEM_OURS,
+    [HWTRUTH_DISK] = HWLINE_WRITE_KIB_OURS,
+};
+
 typedef struct hwjudge_mean {
     int64_t weighted;
     int64_t span_ms;
@@ -86,7 +94,7 @@ static hwjudge_verdict hwjudge_lines(hwjudge_walk *walk, core_str_t rest, hwline
 hwjudge_result hwjudge_step(core_str_t lines, const hwtruth *truth, hwline *line) {
     hwjudge_walk walk = {
         .truth = truth,
-        .column = truth->kind == HWTRUTH_CPU ? HWLINE_CPU_OURS : HWLINE_MEM_OURS,
+        .column = hwjudge_columns[truth->kind],
         .reached_ms = truth->number[HWTRUTH_START_MS] - HWJUDGE_QUIET_MS,
     };
     hwjudge_result result = {.verdict = hwjudge_lines(&walk, lines, line)};

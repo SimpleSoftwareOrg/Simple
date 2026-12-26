@@ -1,0 +1,8 @@
+{
+  "name": "nights",
+  "title": "Nights",
+  "family": "day",
+  "need": ["basic"],
+  "most": 12,
+  "sheet": ["order coming", "set coming rows 40"]
+}

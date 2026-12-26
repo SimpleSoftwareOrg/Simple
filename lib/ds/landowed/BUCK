@@ -1,0 +1,29 @@
+load("@gate//rules:c.bzl", "c_fuzz", "c_library", "c_test")
+
+c_library(
+    name = "landowed",
+    srcs = [
+        "src/landowed_apply.c",
+        "src/landowed_look.c",
+    ],
+    headers = [
+        "landowed.h",
+        "src/landowed_internal.h",
+    ],
+    visibility = ["PUBLIC"],
+)
+
+c_library(
+    name = "landowed_kit",
+    srcs = ["tests/landowed_kit.c"],
+    headers = ["tests/landowed_kit.h"],
+    exported_deps = [":landowed"],
+)
+
+c_test(name = "landowed_test", srcs = ["tests/landowed_test.c"], deps = [":landowed_kit"])
+
+c_test(name = "landowed_row_test", srcs = ["tests/landowed_row_test.c"], deps = [":landowed_kit"])
+
+c_test(name = "landowed_limits_test", srcs = ["tests/landowed_limits_test.c"], deps = [":landowed_kit"])
+
+c_fuzz(name = "landowed_fuzz", srcs = ["tests/landowed_fuzz.c"], deps = [":landowed"])

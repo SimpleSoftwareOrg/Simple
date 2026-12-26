@@ -1,0 +1,159 @@
+load("@gate//rules:c.bzl", "c_embed", "c_fuzz", "c_library", "c_test")
+
+c_library(
+    name = "catalog",
+    srcs = [
+        "landing_catalog.c",
+        "src/landing_change_rows.c",
+        "src/landing_line_rows.c",
+        "src/landing_proof_rows.c",
+    ],
+    headers = [
+        "landing_catalog.h",
+        "landing_change_events.h",
+        "landing_codes.h",
+        "landing_line_events.h",
+        "landing_proof_events.h",
+    ],
+    exported_deps = ["//lib/rt/evdecl:evdecl"],
+    visibility = ["PUBLIC"],
+)
+
+c_library(
+    name = "checks",
+    srcs = [
+        "src/landing_change_pairs.c",
+        "src/landing_checks.c",
+        "src/landing_line_pairs.c",
+        "src/landing_proof_pairs.c",
+        "src/landing_rules.c",
+        "src/landing_word.c",
+    ],
+    headers = ["landing_checks.h", "src/landing_pairs.h", "src/landing_rules.h"],
+    exported_deps = [":catalog", "//lib/base/core:core", "//lib/rt/evcontract:evcontract"],
+    visibility = ["PUBLIC"],
+)
+
+c_embed(name = "landing_lock", src = "landing.lock", symbol = "landing_lock", max_bytes = 65536)
+
+c_embed(name = "landing_layout", src = "tests/landing_layout.txt", symbol = "landing_layout", max_bytes = 65536)
+
+c_embed(name = "landing_stories", src = "tests/landing_stories.txt", symbol = "landing_stories", max_bytes = 262144)
+
+c_embed(name = "landing_orders", src = "tests/landing_orders.txt", symbol = "landing_orders", max_bytes = 65536)
+
+c_embed(
+    name = "landing_sound_lines",
+    src = "tests/landing_sound_lines.txt",
+    symbol = "landing_sound_lines",
+    max_bytes = 65536,
+)
+
+c_library(
+    name = "landing_kit",
+    srcs = [
+        "tests/landing_kit.c",
+        "tests/landing_kit_stories.c",
+        "tests/landing_kit_text.c",
+    ],
+    headers = ["tests/landing_kit.h", "tests/landing_kit_text.h"],
+    deps = [
+        ":checks",
+        ":landing_stories",
+        "//lib/fmt/landquestion:landquestion",
+        "//lib/fmt/nameno:nameno",
+        "//lib/fmt/sha256:sha256",
+        "//lib/rt/evcat:evcat",
+    ],
+    exported_deps = [":catalog", "//lib/base/core:core", "//lib/rt/evcontract:evcontract"],
+)
+
+c_library(
+    name = "landing_folds",
+    srcs = [
+        "tests/landing_fold.c",
+        "tests/landing_fold_look.c",
+        "tests/landing_fold_order.c",
+        "tests/landing_outside.c",
+    ],
+    headers = ["tests/landing_fold.h", "tests/landing_outside.h"],
+    deps = [
+        ":landing_kit",
+        "//lib/ds/landline:landline",
+        "//lib/fmt/nameno:nameno",
+        "//lib/fmt/sha256:sha256",
+    ],
+    exported_deps = [
+        ":catalog",
+        "//lib/base/core:core",
+        "//lib/ds/landowed:landowed",
+        "//lib/rt/evcontract:evcontract",
+    ],
+)
+
+c_test(
+    name = "landing_lock_test",
+    srcs = ["tests/landing_lock_test.c"],
+    deps = [":catalog", ":landing_kit", ":landing_lock", "//lib/rt/evcat:evcat"],
+)
+
+c_test(
+    name = "landing_rows_test",
+    srcs = ["tests/landing_rows_test.c"],
+    deps = [":catalog", ":landing_kit", ":landing_layout"],
+)
+
+c_test(name = "landing_stories_test", srcs = ["tests/landing_stories_test.c"], deps = [":landing_kit"])
+
+c_test(
+    name = "landing_codes_test",
+    srcs = ["tests/landing_codes_test.c"],
+    deps = [
+        ":catalog",
+        "//lib/ds/landdoor:landdoor",
+        "//lib/ds/landline:landline",
+        "//lib/fmt/buildask:buildask",
+        "//lib/fmt/landquestion:landquestion",
+        "//lib/fmt/sha256:sha256",
+    ],
+)
+
+c_test(
+    name = "landing_payload_test",
+    srcs = ["tests/landing_payload_test.c"],
+    deps = [":catalog", ":landing_kit", "//lib/rt/evcat:evcat"],
+)
+
+c_test(
+    name = "landing_border_test",
+    srcs = ["tests/landing_border_test.c"],
+    deps = [":catalog", ":landing_kit"],
+)
+
+c_test(
+    name = "landing_checks_test",
+    srcs = ["tests/landing_checks_test.c"],
+    deps = [":catalog", ":landing_kit", ":landing_sound_lines"],
+)
+
+c_test(
+    name = "landing_fold_test",
+    srcs = ["tests/landing_fold_test.c"],
+    deps = [":landing_folds", ":landing_kit"],
+)
+
+c_test(
+    name = "landing_lost_test",
+    srcs = ["tests/landing_lost_test.c"],
+    deps = [":landing_folds", ":landing_kit", ":landing_orders"],
+)
+
+c_test(
+    name = "landing_reader_test",
+    srcs = ["tests/landing_reader_test.c"],
+    deps = [":landing_folds", ":landing_kit"],
+)
+
+c_test(name = "landing_word_test", srcs = ["tests/landing_word_test.c"], deps = [":checks"])
+
+c_fuzz(name = "landing_checks_fuzz", srcs = ["tests/landing_checks_fuzz.c"], deps = [":checks"])

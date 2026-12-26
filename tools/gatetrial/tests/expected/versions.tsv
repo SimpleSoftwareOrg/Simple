@@ -1,0 +1,7 @@
+kind	what	in
+flag	-Wold	only before
+pin	llvm overlay_sha256 18	only before
+pin	llvm url https://example.invalid/18	only before
+flag	-Wnew	only after
+pin	llvm overlay_sha256 19	only after
+pin	llvm url https://example.invalid/19	only after

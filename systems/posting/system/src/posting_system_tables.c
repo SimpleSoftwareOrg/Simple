@@ -25,7 +25,8 @@ const declare_tool posting_system_ed_tools[POSTING_EDITORIAL_TOOLS] = {
                "\"content_hash\":{\"type\":\"string\",\"minLength\":64,\"maxLength\":64}},\"required\":[\"post_id\",\"content_hash\"],"
                "\"additionalProperties\":false}"},
     {.name = "posting_approve_period", .title = "Approve listed posts in a period", .annotations = 0,
-     .description = "Approves up to 64 listed (post_id, content_hash) pairs whose events start inside [from_utc, to_utc].",
+     .description = "Approves up to 64 listed (post_id, content_hash) pairs whose events start inside [from_utc, to_utc]. "
+                    "The period is that of the events, not of the time the posts go out.",
      .schema = "{\"type\":\"object\",\"properties\":{\"from_utc\":{\"type\":\"integer\"},\"to_utc\":{\"type\":\"integer\"},"
                "\"items\":{\"type\":\"array\",\"maxItems\":64,\"items\":{\"type\":\"object\",\"properties\":{"
                "\"post_id\":{\"type\":\"string\",\"minLength\":32,\"maxLength\":32},"

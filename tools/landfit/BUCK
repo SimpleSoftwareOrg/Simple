@@ -1,0 +1,62 @@
+load("@gate//rules:c.bzl", "c_binary", "c_fuzz", "c_library", "c_test")
+
+c_library(
+    name = "landfit_lib",
+    srcs = [
+        "src/landfit_files.c",
+        "src/landfit_git.c",
+        "src/landfit_graph.c",
+        "src/landfit_parse.c",
+        "src/landfit_plan.c",
+        "src/landfit_step.c",
+        "src/landfit_undo.c",
+    ],
+    headers = [
+        "landfit.h",
+        "src/landfit_internal.h",
+    ],
+    deps = [
+        "//lib/fmt/gitrows:gitrows",
+        "//lib/fmt/sha256:sha256",
+        "//lib/io/posix_fs:posix_fs",
+    ],
+    exported_deps = [
+        "//lib/base/core:core",
+        "//lib/fmt/buckread:buckread",
+        "//lib/fmt/landmark:landmark",
+        "//lib/fmt/landorder:landorder",
+        "//lib/fmt/madefiles:madefiles",
+        "//lib/io/gitrun:gitrun",
+    ],
+    visibility = ["PUBLIC"],
+)
+
+c_binary(
+    name = "landfit",
+    srcs = ["src/landfit_main.c"],
+    deps = [
+        ":landfit_lib",
+        "//lib/fmt/sha256:sha256",
+    ],
+)
+
+c_library(
+    name = "landfit_kit",
+    srcs = ["tests/landfit_kit.c"],
+    headers = ["tests/landfit_kit.h"],
+    exported_deps = [":landfit_lib"],
+)
+
+c_test(name = "landfit_parse_test", srcs = ["tests/landfit_parse_test.c"], deps = [":landfit_kit"])
+
+c_test(name = "landfit_graph_test", srcs = ["tests/landfit_graph_test.c"], deps = [":landfit_kit"])
+
+c_test(name = "landfit_plan_test", srcs = ["tests/landfit_plan_test.c"], deps = [":landfit_kit"])
+
+c_test(name = "landfit_edges_test", srcs = ["tests/landfit_edges_test.c"], deps = [":landfit_kit"])
+
+c_test(name = "landfit_limits_test", srcs = ["tests/landfit_limits_test.c"], deps = [":landfit_kit"])
+
+c_test(name = "landfit_commits_test", srcs = ["tests/landfit_commits_test.c"], deps = [":landfit_kit"])
+
+c_fuzz(name = "landfit_fuzz", srcs = ["tests/landfit_fuzz.c"], deps = [":landfit_kit"])

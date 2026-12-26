@@ -14,3 +14,12 @@ c_test(
     srcs = ["tests/approval_watch_test.c"],
     deps = [":approval_watch"],
 )
+
+c_test(
+    name = "approval_watch_story_test",
+    srcs = ["tests/approval_watch_story_test.c"],
+    deps = [
+        ":approval_watch",
+        "//systems/posting/shared/posting_content:story_kit",
+    ],
+)

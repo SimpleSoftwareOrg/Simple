@@ -169,6 +169,16 @@ static void t_a_broken_call_gets_the_failure_text(ctest_t *test) {
     CHECK(test, bench_refused_is(CALL_TOOL_MAX, "{}", broken));
 }
 
+static void t_a_worker_is_refused(ctest_t *test) {
+    call_request call = bench_call(RECIPES_TOOL_GET, 2);
+    CHECK(test, bench_reset() && bench_menu());
+    for (uint8_t caller = 4; caller <= 5; caller++) {
+        call.ticket.caller = caller;
+        CHECK_EQ_I64(test, bench_send(&call, "{}", 2), EVTEST_OK);
+        CHECK_EQ_U64(test, bench_outputs(), 0);
+    }
+}
+
 CTEST_SUITE("recipes_ask_read",
             {"the_list_shows_every_product_in_id_order", t_the_list_shows_every_product_in_id_order},
             {"the_list_shows_recipes_and_products_without_stock", t_the_list_shows_recipes_and_products_without_stock},
@@ -181,4 +191,5 @@ CTEST_SUITE("recipes_ask_read",
             {"get_shows_a_stock_item_and_its_users", t_get_shows_a_stock_item_and_its_users},
             {"get_shows_a_recipe_whose_product_left_the_menu", t_get_shows_a_recipe_whose_product_left_the_menu},
             {"get_arguments_are_checked", t_get_arguments_are_checked},
-            {"a_broken_call_gets_the_failure_text", t_a_broken_call_gets_the_failure_text})
+            {"a_broken_call_gets_the_failure_text", t_a_broken_call_gets_the_failure_text},
+            {"a_worker_is_refused", t_a_worker_is_refused})

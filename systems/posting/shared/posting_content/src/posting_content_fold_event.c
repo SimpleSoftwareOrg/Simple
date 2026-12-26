@@ -16,13 +16,26 @@ enum {
 
 static posting_content_event *reset_or_get_event(posting_content_state *state, const ev_head *head, posting_event_fact fact) {
     posting_event_book_seats seats = {.events = state->events, .times = &state->times, .posts = state->posts, .dropped = &state->events_dropped};
+    uint8_t before[CALENDAR_ID_BYTES];
     uint32_t slot;
     fact.source_seq = ev_source_seq(head);
     fact.time_us = head->time_us;
     slot = posting_event_times_take(&state->times, &fact) ? posting_event_book_place(&seats, &fact) : PC_NO_SLOT;
     if (slot == PC_NO_SLOT) return NULL;
+    memcpy(before, state->events[slot].event_id, sizeof before);
     posting_event_book_open(&state->events[slot], fact.event_id, pc_take_order(state));
+    if (memcmp(before, fact.event_id, sizeof before) != 0) pc_keep_hashes_of_event(state, before);
     return &state->events[slot];
+}
+
+static void take_core(posting_content_event *dest, const calendar_event_set *event) {
+    dest->start_utc = event->start_utc;
+    dest->end_utc = event->end_utc;
+    dest->status = event->status;
+    dest->brand = event->brand;
+    dest->extra_brands = event->extra_brands;
+    dest->kind = event->kind;
+    dest->has_core = 1;
 }
 
 void posting_content_book_on_eset(void *raw, const ev_head *head, const calendar_event_set *event) {
@@ -36,14 +49,9 @@ void posting_content_book_on_eset(void *raw, const ev_head *head, const calendar
     dest = reset_or_get_event(state, head, (posting_event_fact){.event_id = event->event_id, .end_utc = event->end_utc,
                                                                   .kind = POSTING_EVENT_CORE});
     if (dest == NULL) return;
-    dest->start_utc = event->start_utc;
-    dest->end_utc = event->end_utc;
-    dest->status = event->status;
-    dest->brand = event->brand;
-    dest->extra_brands = event->extra_brands;
-    dest->kind = event->kind;
-    dest->has_core = 1;
+    take_core(dest, event);
     pc_note_changes(state, head->time_us);
+    pc_keep_hashes_of_event(state, event->event_id);
 }
 
 static bool pc_short_text_valid(const calendar_put_name *event, ev_bytes tail) {
@@ -68,6 +76,7 @@ void posting_content_book_on_ename(void *raw, const ev_head *head, const calenda
     pc_store_short_text(dest->name, &dest->name_len, event, tail);
     dest->has_name = 1;
     pc_note_changes(state, head->time_us);
+    pc_keep_hashes_of_event(state, event->event_id);
 }
 
 void posting_content_book_on_eslug(void *raw, const ev_head *head, const calendar_put_name *event,
@@ -77,7 +86,9 @@ void posting_content_book_on_eslug(void *raw, const ev_head *head, const calenda
     _Static_assert(POSTING_CONTENT_SLUG_BYTES == CALENDAR_TEXT_MAX, "a slug is one calendar text");
     if (!pc_short_text_valid(event, tail)) { pc_bump_unapplied(state); return; }
     dest = reset_or_get_event(state, head, (posting_event_fact){.event_id = event->event_id, .kind = POSTING_EVENT_SLUG});
-    if (dest != NULL) pc_store_short_text(dest->slug, &dest->slug_len, event, tail);
+    if (dest == NULL) return;
+    pc_store_short_text(dest->slug, &dest->slug_len, event, tail);
+    pc_keep_hashes_of_event(state, event->event_id);
 }
 
 _Static_assert(sizeof(posting_event_ticket) == sizeof(calendar_ticket_row), "the book keeps the calendar's ticket rows");
@@ -126,7 +137,9 @@ void posting_content_book_on_eimg(void *raw, const ev_head *head, const calendar
     posting_content_event *dest;
     if (!posting_pictures_event_list_valid(&change)) { pc_bump_unapplied(state); return; }
     dest = reset_or_get_event(state, head, (posting_event_fact){.event_id = event->event_id, .kind = POSTING_EVENT_IMAGES});
-    if (dest != NULL) posting_event_book_put_images(dest, &images);
+    if (dest == NULL) return;
+    posting_event_book_put_images(dest, &images);
+    pc_keep_hashes_of_event(state, event->event_id);
 }
 
 void posting_content_book_on_edrop(void *raw, const ev_head *head, const calendar_drop_event *event) {
@@ -136,6 +149,7 @@ void posting_content_book_on_edrop(void *raw, const ev_head *head, const calenda
     uint32_t slot = pc_find_event(state, event->event_id);
     if (!posting_event_times_take(&state->times, &fact) || slot == PC_NO_SLOT) return;
     posting_event_book_forget(&state->events[slot], &state->times);
+    pc_keep_hashes_of_event(state, event->event_id);
 }
 
 void posting_content_book_on_tick(void *raw, const ev_head *head, const clock_tick *event) {

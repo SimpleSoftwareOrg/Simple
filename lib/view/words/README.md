@@ -83,5 +83,9 @@ setarch -R <words_fuzz__bin> -seed=1 -runs=200000 -reload=0 -rss_limit_mb=2048
 `tests/mutate.sh` applies each mutant of the sources in turn and requires that a directed test fails and that the
 repeatable fuzz run fails; it prints one line per mutant and `SURVIVORS n`.
 
-For a screen's day words, `words_day_text` writes a day as `Fri 4 Dec` and `words_near_day` gives `Today` or `Tomorrow`
-for the two nearest days, else nothing.
+For a screen's day words, `words_day_text` writes a day as `Fri 4 Dec`, `words_long_day_text` as `Friday 4 December`, and
+`words_near_day` gives `Today` or `Tomorrow` for the two nearest days, else nothing. `words_shown_day` is the day a screen is about: before 07:00
+it is still the day before. A start belongs to a day by the same border: one at 06:59 to the day before, one at 07:00 to its own.
+`words_span_day` is the day something is shown under: while it runs the shown day, else the day of its start. `words_near_span` is that day in words:
+`Tonight` for a start from 18:00 on or after midnight, `Today` for one between 07:00 and 18:00, `Tomorrow` for the day after, else nothing.
+A heading that asks `words_span_day` and a row that asks `words_near_span` can never disagree. What has ended is for the caller to leave out.

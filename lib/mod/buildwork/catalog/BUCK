@@ -1,0 +1,121 @@
+load("@gate//rules:c.bzl", "c_embed", "c_fuzz", "c_library", "c_test")
+
+c_library(
+    name = "catalog",
+    srcs = ["buildwork_catalog.c"],
+    headers = ["buildwork_catalog.h"],
+    exported_deps = ["//lib/rt/evdecl:evdecl"],
+    visibility = ["PUBLIC"],
+)
+
+c_library(
+    name = "read",
+    srcs = [
+        "src/buildwork_read_answered.c",
+        "src/buildwork_read_asked.c",
+        "src/buildwork_read_other.c",
+        "src/buildwork_read_text.c",
+        "src/buildwork_rules.c",
+    ],
+    headers = ["buildwork_read.h", "src/buildwork_rules.h"],
+    deps = ["//lib/fmt/buildask:buildask", "//lib/fmt/nameno:nameno", "//lib/fmt/sha256:sha256"],
+    exported_deps = [":catalog", "//lib/base/core:core", "//lib/rt/evcontract:evcontract"],
+    visibility = ["PUBLIC"],
+)
+
+c_library(
+    name = "buildbook_book",
+    srcs = ["src/buildbook_book.c"],
+    headers = ["buildbook_book.h"],
+    exported_deps = [":catalog", ":read", "//lib/rt/evcontract:evcontract"],
+    visibility = ["PUBLIC"],
+)
+
+c_test(name = "buildbook_book_test", srcs = ["tests/buildbook_book_test.c"], deps = [":buildbook_book"])
+
+c_library(
+    name = "tellbook_book",
+    srcs = ["src/tellbook_book.c"],
+    headers = ["tellbook_book.h"],
+    exported_deps = [":catalog", ":read", "//lib/rt/evcontract:evcontract"],
+    visibility = ["PUBLIC"],
+)
+
+c_test(name = "tellbook_book_test", srcs = ["tests/tellbook_book_test.c"], deps = [":tellbook_book"])
+
+c_embed(name = "buildwork_lock", src = "buildwork.lock", symbol = "buildwork_lock", max_bytes = 65536)
+
+c_embed(name = "buildwork_stories", src = "tests/buildwork_stories.txt", symbol = "buildwork_stories", max_bytes = 131072)
+
+c_library(
+    name = "buildwork_kit",
+    srcs = [
+        "tests/buildwork_kit.c",
+        "tests/buildwork_kit_good.c",
+        "tests/buildwork_kit_layouts.c",
+        "tests/buildwork_kit_sound.c",
+    ],
+    headers = ["tests/buildwork_kit.h"],
+    deps = [":read", "//lib/fmt/nameno:nameno", "//lib/fmt/sha256:sha256", "//lib/rt/evcat:evcat"],
+    exported_deps = [":catalog", "//lib/base/core:core"],
+)
+
+c_test(
+    name = "buildwork_lock_test",
+    srcs = ["tests/buildwork_lock_test.c"],
+    deps = [":buildwork_kit", ":buildwork_lock", ":catalog", "//lib/rt/evcat:evcat"],
+)
+
+c_test(
+    name = "buildwork_rows_test",
+    srcs = ["tests/buildwork_rows_test.c"],
+    deps = [":buildwork_kit", ":catalog", "//lib/rt/evcat:evcat"],
+)
+
+c_test(
+    name = "buildwork_codes_test",
+    srcs = ["tests/buildwork_codes_test.c"],
+    deps = [":catalog", "//lib/fmt/buildask:buildask", "//lib/fmt/sha256:sha256"],
+)
+
+c_test(
+    name = "buildwork_payload_test",
+    srcs = ["tests/buildwork_payload_test.c"],
+    deps = [":buildwork_kit", ":catalog", "//lib/rt/evcat:evcat"],
+)
+
+c_test(
+    name = "buildwork_stories_test",
+    srcs = ["tests/buildwork_stories_test.c"],
+    deps = [":buildwork_kit", ":buildwork_stories"],
+)
+
+c_test(
+    name = "buildwork_read_asked_test",
+    srcs = ["tests/buildwork_read_asked_test.c"],
+    deps = [":buildwork_kit"],
+)
+
+c_test(
+    name = "buildwork_read_answered_test",
+    srcs = ["tests/buildwork_read_answered_test.c"],
+    deps = [":buildwork_kit", ":read"],
+)
+
+c_test(
+    name = "buildwork_read_other_test",
+    srcs = ["tests/buildwork_read_other_test.c"],
+    deps = [":buildwork_kit", ":read"],
+)
+
+c_test(
+    name = "buildwork_read_text_test",
+    srcs = ["tests/buildwork_read_text_test.c"],
+    deps = [":read", "//lib/fmt/buildask:buildask", "//lib/fmt/nameno:nameno", "//lib/fmt/sha256:sha256"],
+)
+
+c_fuzz(
+    name = "buildwork_read_fuzz",
+    srcs = ["tests/buildwork_read_fuzz.c"],
+    deps = [":buildwork_kit", ":read", "//lib/rt/evcat:evcat"],
+)

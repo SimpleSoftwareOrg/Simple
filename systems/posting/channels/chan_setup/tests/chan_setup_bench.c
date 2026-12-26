@@ -84,6 +84,7 @@ void chan_setup_bench_reset(chan_setup_bench *bench) {
     bench->kit.journal_used = 0;
     bench->kit.bench.next_seq = 1u;
     bench->kit.bench.outputs = 0;
+    memset(chan_bench_area, 0, bench->kit.bench.output_bytes);
     bench->kit.bench.output_bytes = 0;
     bench->kit.spoiled = false;
     bench->has_reply = 0u;

@@ -219,8 +219,50 @@ static void t_by_hand_a_number_that_was_not_found_is_not_gone(ctest_t *test) {
     by_hand_sent = 0;
 }
 
+static void by_hand_new_start(ctest_t *test) {
+    approval_kit_event(test, APPROVAL_KIT_START + BY_HAND_DAY_S, 1);
+    by_hand_wait(test);
+    (void)approval_kit_approve(test);
+}
+
+static void by_hand_change_is_corrected_there(ctest_t *test) {
+    CHECK(test, approval_kit_tool(test, POSTING_TOOL_ALERTS, "{}") && approval_kit_says("alert kind=post_gone "));
+    CHECK(test, approval_kit_says(" action=resolve pub_id=") && !approval_kit_says(" action=withdraw "));
+    CHECK(test, approval_kit_says("orrect the text there by hand, then call resolve with outcome \"online\""));
+}
+
+static void t_by_hand_a_number_that_was_not_found_takes_no_post_down(ctest_t *test) {
+    by_hand_lose(test, &BY_HAND_ON_PAGE, 3);
+    by_hand_looks(test, 6);
+    CHECK(test, by_hand_resolve(test, 1u, by_hand_told->given));
+    by_hand_new_start(test);
+    by_hand_wait(test);
+    by_hand_looks(test, 6);
+    by_hand_change_is_corrected_there(test);
+    CHECK(test, approval_kit_says("if this post has another number, give resolve that number as message"));
+}
+
+static void t_by_hand_a_refused_change_names_no_edit_after_the_look(ctest_t *test) {
+    static const e2e_answer_spec good = {.status = 200u, .outcome = 0u, .exchanged = 1u, .body = "{\"id\":\"100000000001\",\"post_id\":\"100000000001_42\"}"};
+    static const e2e_answer_spec refused = {.status = 400u, .outcome = 0u, .exchanged = 1u, .body = "{\"error\":{\"code\":100,\"message\":\"no\"}}"};
+    approval_kit_open(test, BY_HAND_PAGE, 3);
+    approval_kit_schedule(test, BY_HAND_PAGE, POSTING_BENCH_START_UTC + 60);
+    approval_kit_run_to_call(test);
+    CHECK_EQ_I64(test, e2e_answer_latest_go(approval_kit_bench(), &good), EVSTEP_DONE);
+    by_hand_wait(test);
+    by_hand_new_start(test);
+    approval_kit_run_to_call(test);
+    CHECK_EQ_I64(test, e2e_answer_latest_go(approval_kit_bench(), &refused), EVSTEP_DONE);
+    by_hand_wait(test);
+    by_hand_looks(test, 12);
+    by_hand_change_is_corrected_there(test);
+    CHECK(test, !approval_kit_says("call edit with the new text"));
+}
+
 CTEST_SUITE("posting_by_hand",
             {"the_whole_life_looks_first", t_by_hand_the_whole_life_looks_first},
             {"a_moved_channel_looks_first", t_by_hand_a_moved_channel_looks_first},
             {"a_removed_event_looks_first", t_by_hand_a_removed_event_looks_first},
-            {"a_number_that_was_not_found_is_not_gone", t_by_hand_a_number_that_was_not_found_is_not_gone})
+            {"a_number_that_was_not_found_is_not_gone", t_by_hand_a_number_that_was_not_found_is_not_gone},
+            {"a_number_that_was_not_found_takes_no_post_down", t_by_hand_a_number_that_was_not_found_takes_no_post_down},
+            {"a_refused_change_names_no_edit_after_the_look", t_by_hand_a_refused_change_names_no_edit_after_the_look})

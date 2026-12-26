@@ -5,8 +5,8 @@
 
 static viewlog_text viewlog_of(const run_view *screen) {
     const run_screen_patch *patch = &screen->patch;
-    if (patch->open == 0u) {
-        return (viewlog_text){.key = screen->run_id, .first = screen->log_first, .end = run_screen_log_end(screen),
+    if (patch->open == 0u || run_screen_reads_log(screen)) {
+        return (viewlog_text){.key = run_screen_followed(screen), .first = screen->log_first, .end = run_screen_log_end(screen),
                             .text = screen->text, .bytes = screen->text_bytes};
     }
     return (viewlog_text){.key = patch->key, .end = patch->rows, .text = patch->text, .bytes = patch->text_bytes, .plain = true};

@@ -1,0 +1,60 @@
+load("@gate//rules:c.bzl", "c_embed", "c_fuzz", "c_library", "c_test")
+
+c_library(
+    name = "shell",
+    srcs = [
+        "src/shell_data.c",
+        "src/shell_draw.c",
+        "src/shell_entries.c",
+        "src/shell_follow.c",
+        "src/shell_parts.c",
+        "src/shell_read.c",
+        "src/shell_screens.c",
+        "src/shell_words.c",
+    ],
+    headers = [
+        "shell.h",
+        "src/shell_internal.h",
+    ],
+    deps = [
+        "//lib/fmt/jdom:jdom",
+        "//lib/fmt/jutf8:jutf8",
+        "//lib/fmt/jw:jw",
+    ],
+    exported_deps = [
+        "//lib/base/core:core",
+        "//lib/fmt/a2uiwire:a2uiwire",
+        "//lib/view/a2ui:a2ui",
+        "//lib/view/layouthistory:layouthistory",
+        "//lib/view/panels:panels",
+    ],
+    visibility = ["PUBLIC"],
+)
+
+c_library(
+    name = "shell_kit",
+    srcs = ["tests/shell_kit.c"],
+    headers = ["tests/shell_kit.h"],
+    exported_deps = [":shell"],
+)
+
+c_embed(name = "session_expected", src = "tests/session.expected.jsonl", symbol = "session_expected", nul = True)
+
+c_test(name = "shell_follow_test", srcs = ["tests/shell_follow_test.c"], deps = [":shell_kit"])
+
+c_test(name = "shell_page_test", srcs = ["tests/shell_page_test.c"], deps = [":shell_kit"])
+
+c_test(name = "shell_read_test", srcs = ["tests/shell_read_test.c"], deps = [":shell_kit"])
+
+c_test(name = "shell_screens_test", srcs = ["tests/shell_screens_test.c"], deps = [":shell_kit"])
+
+c_test(
+    name = "shell_session_test",
+    srcs = ["tests/shell_session_test.c"],
+    deps = [
+        ":session_expected",
+        ":shell_kit",
+    ],
+)
+
+c_fuzz(name = "shell_fuzz", srcs = ["tests/shell_fuzz.c"], deps = [":shell_kit"])

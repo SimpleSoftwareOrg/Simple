@@ -66,7 +66,8 @@ static void posting_setup_emit_editor(posting_setup_run *run, const editorial_po
         return;
     }
     if (!posting_setup_emit_editor_set(run->out, event)) return;
-    posting_setup_finish(run, &spec);
+    if (event->role < posting_ask_role_of(run->facts.access, event->person)) posting_setup_finish_approver(run, &spec, event->person);
+    else posting_setup_finish(run, &spec);
 }
 
 void posting_setup_do_editors(posting_setup_run *run) {
@@ -94,7 +95,8 @@ static void posting_setup_emit_approver(posting_setup_run *run, const editorial_
         return;
     }
     if (!posting_setup_emit_approver_set(run->out, event)) return;
-    posting_setup_finish(run, &spec);
+    if (event->enabled == 0u && posting_ask_is_approver(run->facts.access, event->person)) posting_setup_finish_approver(run, &spec, event->person);
+    else posting_setup_finish(run, &spec);
 }
 
 void posting_setup_do_approvers(posting_setup_run *run) {

@@ -7,7 +7,7 @@ runs). `get_sales_status` (`mix.status`) shows the window asked and how many of 
 
 ## The tool
 
-Arguments `from` and `to`, both required, nights as YYYY-MM-DD (Money's nights: `eutime_night` with base offset 7,200,
+Arguments `from_date` and `to_date` (the old `from` and `to` are still read), both required, nights as YYYY-MM-DD (Money's nights: `eutime_night` with base offset 7,200,
 `MIX_SALES_UTC_OFFSET_S`), nothing else. The answer, when the request is kept:
 
 `Asked to read the receipt lines of 2026-09-14 to 2026-12-13 (91 nights) again. It runs in the background, one call every
@@ -17,12 +17,12 @@ Refusals (an error reply and no `mix.backfill_wanted`):
 
 | Case | Text after `Failed: ` |
 |---|---|
-| a malformed date, or one outside 2000-01-01..2099-12-31 | `from: give a night as YYYY-MM-DD.` (or `to: ...`) |
-| `from` or `to` missing | `from: required.`, `to: required.` |
+| a malformed date, or one outside 2000-01-01..2099-12-31 | `from_date: give a night as YYYY-MM-DD.` (or `to_date: ...`) |
+| `from_date` or `to_date` missing | `from_date: required.`, `to_date: required.` |
 | another argument | `unknown argument: <name>.` |
-| `from` after `to` | `from: must not be after to.` |
-| more than 92 nights (`MIX_BACKFILL_NIGHTS_MAX`) | `from and to: at most 92 nights.` |
-| `to` is the night of the call's time or later | `to: that night is not over yet.` |
+| `from_date` after `to_date` | `from_date: must not be after to_date.` |
+| more than 92 nights (`MIX_BACKFILL_NIGHTS_MAX`) | `from_date and to_date: at most 92 nights.` |
+| `to_date` is the night of the call's time or later | `to_date: that night is not over yet.` |
 | a caller other than a person (a service reader, a log-mode caller) | `only a person may ask for a backfill.` |
 | arguments longer than 1,024 bytes | `the arguments are too long.` |
 | the call's time is not known | `the time is not known.` |

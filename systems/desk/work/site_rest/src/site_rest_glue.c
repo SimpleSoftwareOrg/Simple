@@ -107,6 +107,13 @@ static void site_rest_state_thunk_rested(void *state, const ev_head *head,
     site_rest_state_on_rested(state, head, &event);
 }
 
+static void site_rest_state_thunk_looking_set(void *state, const ev_head *head,
+                                              const unsigned char *payload) {
+    work_site_looking_set event;
+    memcpy(&event, payload, sizeof event);
+    site_rest_state_on_looking_set(state, head, &event);
+}
+
 static const ev_emit site_rest_run_wanted_emits[] = {
     {.kind = WORK_SITE_START_REFUSED, .most = 1, .entry = &work_site_start_refused_entry},
     {.kind = WORK_SITE_START_ALLOWED, .most = 1, .entry = &work_site_start_allowed_entry},
@@ -170,6 +177,8 @@ static const ev_fold site_rest_state_folds[] = {
      .entry = &work_site_enabled_set_entry, .fold = site_rest_state_thunk_enabled_set},
     {.kind = WORK_SITE_RESTED, .least = sizeof(work_site_rested),
      .entry = &work_site_rested_entry, .fold = site_rest_state_thunk_rested},
+    {.kind = WORK_SITE_LOOKING_SET, .least = sizeof(work_site_looking_set),
+     .entry = &work_site_looking_set_entry, .fold = site_rest_state_thunk_looking_set},
 };
 
 static const ev_selector site_rest_selectors[] = {

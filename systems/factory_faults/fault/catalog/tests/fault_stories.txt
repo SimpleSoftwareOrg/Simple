@@ -1,0 +1,582 @@
+# One log, told in stories, everything invented. Fields that are 0 are left out. A key is number/epoch, its cluster is 1; without / the epoch is 1 too.
+# n:NAME is the number of a name, + in it is a blank. d:x is a digest, g:x one of 20 bytes and the rest 0. h24 is a moment: 24 hours after the start.
+# Behind | stand the texts, a ; between two. A line with > is the clock. A line with = says what the book of faults holds then, and which wishes are out.
+## an incident on its usual way, with the guard made beside the repair
+# item 900 (short number 15) is an incident seen in production
+1000 opened item=900 project=2 item_number=15 when=1 seen=1 origin=3 public=1
+= 1000 open
+# its own agents look, name the kind and repair with a guard; nobody is asked twice
+> tick h3
+1010 kinded fault=1000 kind=n:time+compared+across+clocks writer=410 written_by=2 tree=g:a1 tree_form=1 run=620 said_by=2 origin=3 name_bytes=27 | time compared across clocks
+1020 answered fault=1000 item=900 check=n:simple:lib/ds/due:due_at_test run=630 said_by=2 answer=2 sees=1 origin=3 check_name_bytes=29 | simple:lib/ds/due:due_at_test
+1030 proven fault=1000 answered=1020 check=n:simple:lib/ds/due:due_at_test check_version=88 proof_bytes=41200 proof_hash=d:t1 good=300 good_wanted=300 repeats=20 parts_wanted=31 parts_held=31 said_by=3
+# proven, but the repair has not landed: closing now would end a stage that is not open yet
+= 1000 open named answered proven
+# a reader sends the repair back. Also when its coder says no new answer, the old proof is worth nothing
+1034 work_undone item=900 undone_why=16
+= 1000 open named
+1035 answered fault=1000 item=900 check=n:simple:lib/ds/due:due_at_test run=631 said_by=2 answer=2 sees=1 origin=3 check_name_bytes=29 | simple:lib/ds/due:due_at_test
+= 1000 open named answered
+1038 proven fault=1000 answered=1035 check=n:simple:lib/ds/due:due_at_test check_version=87 proof_bytes=41300 proof_hash=d:t0 good=300 good_wanted=300 repeats=20 parts_wanted=31 parts_held=31 said_by=3
+> tick h9
+# it goes to its landing, and comes from there to its guard
+1039 opened item=900 project=2 item_number=15 when=3 origin=3 public=1
+= 1000 open named answered proven
+1040 opened item=900 project=2 item_number=15 when=2 origin=3 public=1
+1041 closed fault=1000 item=900 because=1038 check=n:simple:lib/ds/due:due_at_test kind=n:time+compared+across+clocks project=2 how=1 seen=1 answer=2 sees=1 public=1
+= 1000 closed named answered proven due
+# the item closes after it; that is no news
+1042 work_closed item=900 project=2 item_how=2 item_kind=9
+= 1000 closed named answered proven due
+## nobody names the kind, the repair lands without a guard, and the guard is dropped once
+1100 opened item=910 project=2 item_number=16 when=1 seen=1 origin=3 public=1
+> tick h23
+= 1100 open
+> tick h24
+1101 control_wanted fault=1100 item=910 words_bytes=1200 words_hash=d:w1101 project=2 item_number=16 round=1 what=1 why=2 origin=3 public=1
+= 1100 open asks:name
+# run 640 found that run 411 wrote it
+1110 kinded fault=1100 kind=n:list+full+and+nobody+is+told writer=411 written_by=2 tree=g:a2 tree_form=1 run=640 said_by=2 origin=3 name_bytes=28 | list full and nobody is told
+1112 work_closed item=911 cause=1100 cause_kind=14 project=2 item_how=2 item_kind=5
+= 1100 open named
+> tick h30
+1120 opened item=910 project=2 item_number=16 when=2 origin=3 public=1
+1121 control_wanted fault=1100 item=910 kind=n:list+full+and+nobody+is+told writer=411 words_bytes=1200 words_hash=d:w1121 project=2 item_number=16 round=1 name_bytes=28 what=2 why=1 origin=3 public=1 | list full and nobody is told
+= 1100 open named due asks:guard
+# the guard is made and proven, but it is not in the tree yet. Then its piece of work is dropped: the guard never landed
+1125 answered fault=1100 item=912 check=n:simple:lib/ds/list:list_full_is_told run=650 said_by=2 answer=3 sees=1 origin=3 check_name_bytes=36 | simple:lib/ds/list:list_full_is_told
+1126 proven fault=1100 answered=1125 check=n:simple:lib/ds/list:list_full_is_told check_version=89 proof_bytes=39800 proof_hash=d:t2 good=298 good_wanted=298 repeats=20 real_finds=2 parts_wanted=31 parts_held=31 said_by=3
+= 1100 open named answered proven due asks:guard
+1130 work_closed item=912 cause=1100 cause_kind=3 project=2 item_how=3 item_kind=3
+= 1100 open named due
+# nothing is asked twice in a day, or two systems could drive each other in a circle
+> tick h53
+= 1100 open named due
+> tick h54
+1131 control_wanted fault=1100 item=910 kind=n:list+full+and+nobody+is+told writer=411 words_bytes=1200 words_hash=d:w1131 project=2 item_number=16 round=2 name_bytes=28 what=2 why=3 origin=3 public=1 | list full and nobody is told
+1140 answered fault=1100 item=913 check=n:simple:lib/ds/list:list_full_is_told run=651 said_by=2 answer=3 sees=1 origin=3 check_name_bytes=36 | simple:lib/ds/list:list_full_is_told
+1141 proven fault=1100 answered=1140 check=n:simple:lib/ds/list:list_full_is_told check_version=89 proof_bytes=39800 proof_hash=d:t2 good=298 good_wanted=298 repeats=20 real_finds=2 parts_wanted=31 parts_held=31 said_by=3
+# a reader sends item 913 back, and the next check is another one. The old one must not stay in the book
+1142 work_undone item=913 undone_why=16
+= 1100 open named due asks:guard
+1143 answered fault=1100 item=913 check=n:simple:lib/ds/list:list_is_full run=652 said_by=2 answer=3 sees=1 origin=3 check_name_bytes=31 | simple:lib/ds/list:list_is_full
+1150 proven fault=1100 answered=1143 check=n:simple:lib/ds/list:list_is_full check_version=90 proof_bytes=39900 proof_hash=d:t2 good=298 good_wanted=298 repeats=20 real_finds=2 parts_wanted=31 parts_held=31 said_by=3
+= 1100 open named answered proven due asks:guard
+1151 work_closed item=913 cause=1100 cause_kind=3 project=2 item_how=2 item_kind=3
+1152 closed fault=1100 item=910 because=1150 check=n:simple:lib/ds/list:list_is_full kind=n:list+full+and+nobody+is+told project=2 how=1 seen=1 answer=3 sees=1 public=1
+= 1100 closed named answered proven due
+## a second fault of a kind in another project, two sweeps, and a third one
+1200 opened item=920 project=2 item_number=17 when=1 seen=1 origin=3 public=1
+1201 kinded fault=1200 kind=n:one+too+many+at+an+end writer=412 written_by=2 tree=g:a3 tree_form=1 run=660 said_by=2 origin=3 name_bytes=22 | one too many at an end
+1210 opened item=921 project=3 item_number=4 when=1 seen=5 origin=3
+# written before runs were kept: the tree is known, the run is not
+1211 kinded fault=1210 kind=n:one+too+many+at+an+end written_by=5 tree=g:a4 tree_form=1 run=661 said_by=2 origin=3 name_bytes=22 | one too many at an end
+1212 sweep_wanted kind=n:one+too+many+at+an+end first=1200 second=1210 writer_first=412 item=921 words_bytes=1200 words_hash=d:w1212 project=3 round=1 name_bytes=22 origin=3 | one too many at an end
+1213 sweep_wanted kind=n:one+too+many+at+an+end first=1200 second=1210 writer_first=412 item=920 words_bytes=1200 words_hash=d:w1213 project=2 round=1 name_bytes=22 origin=3 | one too many at an end
+# the same kind for the same fault once more changes nothing
+1214 kinded fault=1210 kind=n:one+too+many+at+an+end written_by=5 tree=g:a4 tree_form=1 run=661 said_by=2 origin=3 name_bytes=22 | one too many at an end
+# the sweep of project 3 is done, that of project 2 still runs
+1220 work_closed item=931 cause=n:one+too+many+at+an+end cause_kind=4 project=3 item_how=2 item_kind=5
+= sweep one+too+many+at+an+end/3 over
+= sweep one+too+many+at+an+end/2 out
+1230 opened item=922 project=2 item_number=18 when=1 seen=1 origin=3 public=1
+1231 kinded fault=1230 kind=n:one+too+many+at+an+end writer=414 written_by=2 tree=g:a5 tree_form=1 run=662 said_by=2 origin=3 name_bytes=22 | one too many at an end
+1240 opened item=923 project=3 item_number=5 when=1 seen=1 origin=3
+1241 kinded fault=1240 kind=n:one+too+many+at+an+end writer=415 written_by=2 tree=g:a6 tree_form=1 run=663 said_by=2 origin=3 name_bytes=22 | one too many at an end
+1242 sweep_wanted kind=n:one+too+many+at+an+end first=1200 second=1240 writer_first=412 writer_second=415 item=923 words_bytes=1200 words_hash=d:w1242 project=3 round=2 name_bytes=22 origin=3 | one too many at an end
+## an owner lets a fault stay without a guard, the program is down on the day, and then it is guarded
+1300 opened item=940 project=2 item_number=19 when=1 seen=1 origin=3 public=1
+1301 kinded fault=1300 kind=n:a+disk+that+is+wrong writer=416 written_by=2 tree=g:a7 tree_form=1 run=670 said_by=2 origin=3 name_bytes=20 | a disk that is wrong
+1310 opened item=940 project=2 item_number=19 when=2 origin=3 public=1
+1311 control_wanted fault=1300 item=940 kind=n:a+disk+that+is+wrong writer=416 words_bytes=1200 words_hash=d:w1311 project=2 item_number=19 round=1 name_bytes=20 what=2 why=1 origin=3 public=1 | a disk that is wrong
+> tick h5
+1320 excuse_wanted fault=1300 item=940 run=671 until_us=h700 project=2 item_number=19 name_bytes=20 reason_bytes=38 said_by=2 origin=3 public=1 asks=1 | a disk that is wrong; the test needs a disk that comes later
+# question 5000 is asked, and the owner says yes. Silence would leave the fault as it is, for ever
+> tick h20
+1330 excused fault=1300 ask=5000 until_us=h700 person=1 asks=1
+1331 closed fault=1300 item=940 because=1330 until_us=h700 kind=n:a+disk+that+is+wrong project=2 how=2 seen=1 public=1
+= 1300 excused named due asks:guard
+1332 work_closed item=940 project=2 item_how=2 item_kind=9
+> tick h699
+= 1300 excused named due asks:guard
+# down from hour 699 to hour 712. The wish for the guard is still out, so there is no second one
+> tick h712
+1333 opened_again fault=1300 item=940 closed=1331 until_us=h700 project=2 reopened_by=1 public=1
+= 1300 open named due asks:guard
+# a rehearsal is its own proof: no older versions, no repeats, and no version of its own
+1350 answered fault=1300 item=941 check=n:simple:rehearsal:a+disk+answers+wrong run=672 said_by=2 answer=7 origin=3 check_name_bytes=37 | simple:rehearsal:a disk answers wrong
+1351 proven fault=1300 answered=1350 check=n:simple:rehearsal:a+disk+answers+wrong proof_bytes=900 proof_hash=d:t3 parts_wanted=64 parts_held=64 said_by=3
+= 1300 open named answered proven due asks:guard
+1352 work_closed item=941 cause=1300 cause_kind=3 project=2 item_how=2 item_kind=3
+1353 closed fault=1300 item=940 because=1351 check=n:simple:rehearsal:a+disk+answers+wrong kind=n:a+disk+that+is+wrong project=2 how=1 seen=1 answer=7 public=1
+= 1300 closed named answered proven due
+## guarded while the exception still runs
+1400 opened item=950 project=2 item_number=20 when=1 seen=1 origin=3 public=1
+1401 kinded fault=1400 kind=n:a+library+changed+its+mind written_by=4 run=680 said_by=2 origin=3 name_bytes=26 | a library changed its mind
+1402 opened item=950 project=2 item_number=20 when=2 origin=3 public=1
+1403 control_wanted fault=1400 item=950 kind=n:a+library+changed+its+mind words_bytes=1200 words_hash=d:w1403 project=2 item_number=20 round=1 name_bytes=26 what=2 why=1 origin=3 public=1 | a library changed its mind
+1410 excused fault=1400 ask=5010 until_us=h900 person=1 asks=1
+1411 closed fault=1400 item=950 because=1410 until_us=h900 kind=n:a+library+changed+its+mind project=2 how=2 seen=1 public=1
+1420 answered fault=1400 item=951 check=n:simple:limit:answer+bytes run=681 said_by=2 answer=5 origin=3 check_name_bytes=25 | simple:limit:answer bytes
+1421 proven fault=1400 answered=1420 check=n:simple:limit:answer+bytes proof_bytes=20100 proof_hash=d:t4 good=300 good_wanted=300 parts_wanted=80 parts_held=80 said_by=3
+= 1400 excused named answered proven due asks:guard
+1422 work_closed item=951 cause=1400 cause_kind=3 project=2 item_how=2 item_kind=3
+1423 closed fault=1400 item=950 because=1421 check=n:simple:limit:answer+bytes kind=n:a+library+changed+its+mind project=2 how=1 how_before=2 seen=1 answer=5 public=1
+# the day comes, and nothing happens
+> tick h900
+= 1400 closed named answered proven due
+# another one, whose guard is taken back while the exception still runs: the exception holds again
+1440 opened item=952 project=2 item_number=49 when=2 origin=3 public=1
+1441 control_wanted fault=1440 item=952 words_bytes=1200 words_hash=d:w1441 project=2 item_number=49 round=1 what=1 why=1 origin=3 public=1
+1442 excused fault=1440 ask=5011 until_us=h990 person=1 asks=1
+1443 closed fault=1440 item=952 because=1442 until_us=h990 project=2 how=2 public=1
+1444 work_closed item=952 project=2 item_how=2 item_kind=9
+1445 kinded fault=1440 kind=n:a+stuck+timer written_by=1 run=683 said_by=2 origin=3 name_bytes=13 | a stuck timer
+1446 answered fault=1440 item=953 check=n:simple:lib/ds/timer:timer_test run=684 said_by=2 answer=2 sees=1 origin=3 check_name_bytes=30 | simple:lib/ds/timer:timer_test
+1447 proven fault=1440 answered=1446 check=n:simple:lib/ds/timer:timer_test check_version=108 proof_bytes=40000 proof_hash=d:v4 good=300 good_wanted=300 repeats=20 parts_wanted=31 parts_held=31 said_by=3
+1448 work_closed item=953 project=2 item_how=2 item_kind=3
+1449 closed fault=1440 item=952 because=1447 check=n:simple:lib/ds/timer:timer_test kind=n:a+stuck+timer project=2 how=1 how_before=2 answer=2 sees=1 public=1
+1450 work_undone item=953 undone_why=2
+1451 opened_again fault=1440 item=952 closed=1449 project=2 reopened_by=2 public=1
+1452 closed fault=1440 item=952 because=1442 until_us=h990 kind=n:a+stuck+timer project=2 how=2 public=1
+= 1440 excused named due asks:name
+## the cause comes back although its guard was proven
+1500 opened item=960 project=2 item_number=21 when=1 seen=1 origin=3 public=1
+1501 kinded fault=1500 kind=n:a+word+is+cut+off writer=417 written_by=2 tree=g:a8 tree_form=1 run=690 said_by=2 origin=3 name_bytes=17 | a word is cut off
+1502 answered fault=1500 item=960 check=n:simple:lib/fmt/cut:cut_long_test run=691 said_by=2 answer=2 sees=1 origin=3 check_name_bytes=32 | simple:lib/fmt/cut:cut_long_test
+1503 proven fault=1500 answered=1502 check=n:simple:lib/fmt/cut:cut_long_test check_version=92 proof_bytes=40000 proof_hash=d:t5 good=300 good_wanted=300 repeats=20 parts_wanted=31 parts_held=31 said_by=3
+1504 opened item=960 project=2 item_number=21 when=3 origin=3 public=1
+1505 opened item=960 project=2 item_number=21 when=2 origin=3 public=1
+1506 closed fault=1500 item=960 because=1503 check=n:simple:lib/fmt/cut:cut_long_test kind=n:a+word+is+cut+off project=2 how=1 seen=1 answer=2 sees=1 public=1
+# weeks later a report with a newer version: a new item that points back, so a new fault
+1600 opened item=970 back=960 project=2 item_number=30 when=1 seen=1 origin=3 public=1
+1601 guard_failed fault=1500 again=1600 check=n:simple:lib/fmt/cut:cut_long_test check_version=92 project=2 answer=2 sees=1 public=1
+1610 kinded fault=1600 kind=n:a+word+is+cut+off writer=418 written_by=2 tree=g:a9 tree_form=1 run=692 said_by=2 origin=3 name_bytes=17 | a word is cut off
+1611 sweep_wanted kind=n:a+word+is+cut+off first=1500 second=1600 writer_first=417 writer_second=418 item=970 words_bytes=1200 words_hash=d:w1611 project=2 round=1 name_bytes=17 origin=3 public=1 | a word is cut off
+= 1500 closed named answered proven due
+= 1600 open named
+## a double, and a fault that was none
+1700 opened item=980 project=2 item_number=22 when=1 seen=1 origin=3 public=1
+1701 opened item=981 project=2 item_number=23 when=1 seen=2 origin=3 public=1
+1702 kinded fault=1700 kind=n:a+lost+message writer=419 written_by=2 tree=g:b1 tree_form=1 run=700 said_by=2 origin=3 name_bytes=14 | a lost message
+# 981 was the same thing and is closed as a double before it got a kind, so there is no sweep
+1710 work_closed item=981 other=980 project=2 item_how=4 item_kind=9
+1711 closed fault=1701 item=981 because=1710 other=1700 project=2 how=3 seen=2 public=1
+= 1701 gone
+# a person of ours reported it. On its way the words of somebody outside were added, so from then on it is foreign. The machine of the reporter was wrong
+1720 opened item=982 project=2 item_number=24 when=1 seen=1 origin=3 public=1
+# the agent that looks says "no change needed", which leads straight to the stage "guard"
+1722 opened item=982 project=2 item_number=24 when=2 origin=4 public=1
+1723 control_wanted fault=1720 item=982 words_bytes=1200 words_hash=d:w1723 project=2 item_number=24 round=1 what=1 why=1 origin=4 public=1
+1725 excuse_wanted fault=1720 item=982 run=702 project=2 item_number=24 reason_bytes=51 said_by=2 origin=4 public=1 asks=2 | the clock of the reporting machine was a day behind
+1730 excused fault=1720 ask=5030 person=1 asks=2
+1731 closed fault=1720 item=982 because=1730 project=2 how=4 seen=1 public=1
+= 1720 gone
+# dropping the piece of work is no way round: the fault goes on without it
+1740 opened item=983 project=2 item_number=25 when=1 seen=1 origin=3 public=1
+1750 work_closed item=983 project=2 item_how=3 item_kind=9
+1751 control_wanted fault=1740 item=983 words_bytes=1200 words_hash=d:w1751 project=2 item_number=25 round=1 what=1 why=3 origin=3 public=1
+= 1740 open due asks:name
+# the item is closed, so the question hangs on none; the items would refuse one about 983
+1755 excuse_wanted fault=1740 run=703 project=2 item_number=25 reason_bytes=32 said_by=2 origin=3 public=1 asks=2 | the page was open in two windows
+1756 excused fault=1740 ask=5031 person=1 asks=2
+1757 closed fault=1740 item=983 because=1756 project=2 how=4 seen=1 public=1
+= 1740 gone
+# 980 gets its guard, and later the cause comes back. The new item points at 981, the double: the guard of 980 has failed
+1760 answered fault=1700 item=980 check=n:simple:lib/ds/mail:mail_test run=704 said_by=2 answer=2 sees=1 origin=3 check_name_bytes=28 | simple:lib/ds/mail:mail_test
+1761 proven fault=1700 answered=1760 check=n:simple:lib/ds/mail:mail_test check_version=103 proof_bytes=40000 proof_hash=d:u6 good=300 good_wanted=300 repeats=20 parts_wanted=31 parts_held=31 said_by=3
+1762 opened item=980 project=2 item_number=22 when=3 origin=3 public=1
+1763 opened item=980 project=2 item_number=22 when=2 origin=3 public=1
+1764 closed fault=1700 item=980 because=1761 check=n:simple:lib/ds/mail:mail_test kind=n:a+lost+message project=2 how=1 seen=1 answer=2 sees=1 public=1
+1770 opened item=984 back=981 project=2 item_number=40 when=1 seen=1 origin=3 public=1
+1771 guard_failed fault=1700 again=1770 check=n:simple:lib/ds/mail:mail_test check_version=103 project=2 answer=2 sees=1 public=1
+## the book is full
+> room 1
+1800 opened item=990 project=2 item_number=26 when=1 seen=1 origin=3 public=1
+1801 opened item=991 project=2 item_number=27 when=1 seen=2 origin=3 public=1
+1802 refused opened=1801 item=991 project=2 reason=1 when=1 public=1
+= 1801 nothing
+# "it was none" needs no waiting item. The item hears it once more when it comes to its guard
+1805 excused fault=1800 ask=5040 person=1 asks=2
+1806 closed fault=1800 item=990 because=1805 project=2 how=4 seen=1 public=1
+1810 opened item=990 project=2 item_number=26 when=2 origin=3 public=1
+1811 closed fault=1800 item=990 because=1805 project=2 how=4 how_before=4 seen=1 public=1
+# there is room when the item reaches its stage "guard": it is taken now, and the fault has this number
+1820 opened item=991 project=2 item_number=27 when=2 seen=2 origin=3 public=1
+1821 control_wanted fault=1820 item=991 words_bytes=1200 words_hash=d:w1821 project=2 item_number=27 round=1 what=1 why=1 origin=3 public=1
+= 1820 open due asks:name
+## an item from before the system, and a fault that is seen only from outside
+# the items ran in the factory before the faults did: nobody heard when item 890 was opened
+1900 opened item=890 project=2 item_number=9 when=2 origin=3 public=1
+1901 control_wanted fault=1900 item=890 words_bytes=1200 words_hash=d:w1901 project=2 item_number=9 round=1 what=1 why=1 origin=3 public=1
+1910 kinded fault=1900 kind=n:order+of+two+saves written_by=1 run=710 said_by=2 origin=3 name_bytes=18 | order of two saves
+1911 control_wanted fault=1900 item=890 kind=n:order+of+two+saves words_bytes=1200 words_hash=d:w1911 project=2 item_number=9 round=1 name_bytes=18 what=2 why=1 origin=3 public=1 | order of two saves
+1912 work_closed item=892 cause=1900 cause_kind=14 project=2 item_how=2 item_kind=5
+# a failed end-to-end test, repaired, and no smaller test was found
+1920 opened item=893 project=2 item_number=28 when=1 seen=2 origin=3 public=1
+1921 kinded fault=1920 kind=n:a+page+keeps+old+rows writer=421 written_by=2 tree=g:b2 tree_form=1 run=711 said_by=2 origin=3 name_bytes=21 | a page keeps old rows
+1922 answered fault=1920 item=893 check=n:simple:tools/e2e:page_after_save run=712 said_by=2 answer=2 sees=3 origin=3 check_name_bytes=32 | simple:tools/e2e:page_after_save
+1923 proven fault=1920 answered=1922 check=n:simple:tools/e2e:page_after_save check_version=93 proof_bytes=52000 proof_hash=d:t6 good=45 good_wanted=45 repeats=20 parts_wanted=31 parts_held=31 said_by=3
+1924 opened item=893 project=2 item_number=28 when=3 origin=3 public=1
+1925 opened item=893 project=2 item_number=28 when=2 origin=3 public=1
+1926 closed fault=1920 item=893 because=1923 check=n:simple:tools/e2e:page_after_save kind=n:a+page+keeps+old+rows project=2 how=1 seen=2 answer=2 sees=3 public=1
+= outside 1920
+# an item that goes to its landing when the system comes: the landing is heard, so its own guard counts
+1930 opened item=894 project=2 item_number=52 when=3 origin=3 public=1
+= 1930 open
+1931 kinded fault=1930 kind=n:a+lost+comma written_by=1 run=713 said_by=2 origin=3 name_bytes=12 | a lost comma
+1932 answered fault=1930 item=894 check=n:simple:lib/fmt/comma:comma_test run=714 said_by=2 answer=2 sees=1 origin=3 check_name_bytes=31 | simple:lib/fmt/comma:comma_test
+1933 proven fault=1930 answered=1932 check=n:simple:lib/fmt/comma:comma_test check_version=112 proof_bytes=40000 proof_hash=d:w9 good=300 good_wanted=300 repeats=20 parts_wanted=31 parts_held=31 said_by=3
+1934 opened item=894 project=2 item_number=52 when=2 origin=3 public=1
+1935 closed fault=1930 item=894 because=1933 check=n:simple:lib/fmt/comma:comma_test kind=n:a+lost+comma project=2 how=1 answer=2 sees=1 public=1
+## two agents and an owner at the same moment, and everything twice
+2000 opened item=995 project=2 item_number=29 when=1 seen=1 origin=3 public=1
+2001 opened item=995 project=2 item_number=29 when=1 seen=1 origin=3 public=1
+= 2001 nothing
+2002 opened item=996 project=2 item_number=31 when=1 seen=1 origin=3 public=1
+2003 kinded fault=2002 kind=n:a+key+used+twice writer=422 written_by=2 tree=g:b3 tree_form=1 run=720 said_by=2 origin=3 name_bytes=16 | a key used twice
+# two agents name one fault. The later name holds, and only with it there are two of a kind
+2004 kinded fault=2000 kind=n:a+number+reused writer=423 written_by=2 tree=g:b4 tree_form=1 run=721 said_by=2 origin=3 name_bytes=15 | a number reused
+2005 kinded fault=2000 kind=n:a+key+used+twice writer=423 written_by=2 tree=g:b4 tree_form=1 run=722 said_by=2 origin=4 name_bytes=16 | a key used twice
+2006 sweep_wanted kind=n:a+key+used+twice first=2002 second=2000 writer_first=422 writer_second=423 item=995 words_bytes=1200 words_hash=d:w2006 project=2 round=1 name_bytes=16 origin=4 public=1 | a key used twice
+2010 opened item=995 project=2 item_number=29 when=2 origin=3 public=1
+2011 control_wanted fault=2000 item=995 kind=n:a+key+used+twice writer=423 words_bytes=1200 words_hash=d:w2011 project=2 item_number=29 round=1 name_bytes=16 what=2 why=1 origin=4 public=1 | a key used twice
+2020 answered fault=2000 item=997 check=n:simple:lib/ds/keys:keys_test run=723 said_by=2 answer=3 sees=1 origin=3 check_name_bytes=28 | simple:lib/ds/keys:keys_test
+2021 answered fault=2000 item=997 check=n:simple:lib/ds/keys:keys_once_test run=723 said_by=2 answer=3 sees=1 origin=3 check_name_bytes=33 | simple:lib/ds/keys:keys_once_test
+# the table for the first answer comes late and counts nothing
+2022 proven fault=2000 answered=2020 check=n:simple:lib/ds/keys:keys_test check_version=94 proof_bytes=40100 proof_hash=d:t7 good=300 good_wanted=300 repeats=20 parts_wanted=31 parts_held=31 said_by=3
+= 2000 open named answered due asks:guard
+2023 proven fault=2000 answered=2021 check=n:simple:lib/ds/keys:keys_once_test check_version=95 proof_bytes=40200 proof_hash=d:t8 good=300 good_wanted=300 repeats=20 parts_wanted=31 parts_held=31 said_by=3
+2024 work_closed item=997 cause=2000 cause_kind=3 project=2 item_how=2 item_kind=3
+2025 closed fault=2000 item=995 because=2023 check=n:simple:lib/ds/keys:keys_once_test kind=n:a+key+used+twice project=2 how=1 seen=1 answer=3 sees=1 public=1
+# the yes of the owner comes one event later: the fault is closed for good, and the yes changes nothing
+2030 excused fault=2000 ask=5020 until_us=h400 person=1 asks=1
+# the landing was taken back in the same moment, so 2025 met no open stage, and the repair with its guard is out of the tree
+2040 work_undone item=995 undone_why=2
+2041 opened_again fault=2000 item=995 closed=2025 project=2 reopened_by=2 public=1
+# item 995 is open and back at its repair: its own agents make the guard, and no wish goes out
+= 2000 open named
+# the old table once more: its answer does not count any longer
+2042 proven fault=2000 answered=2021 check=n:simple:lib/ds/keys:keys_once_test check_version=95 proof_bytes=40200 proof_hash=d:t8 good=300 good_wanted=300 repeats=20 parts_wanted=31 parts_held=31 said_by=3
+= 2000 open named
+2043 answered fault=2000 item=995 check=n:simple:lib/ds/keys:keys_once_test run=724 said_by=2 answer=3 sees=1 origin=3 check_name_bytes=33 | simple:lib/ds/keys:keys_once_test
+2044 proven fault=2000 answered=2043 check=n:simple:lib/ds/keys:keys_once_test check_version=97 proof_bytes=40300 proof_hash=d:u1 good=300 good_wanted=300 repeats=20 parts_wanted=31 parts_held=31 said_by=3
+2045 opened item=995 project=2 item_number=29 when=3 origin=3 public=1
+2046 opened item=995 project=2 item_number=29 when=2 origin=3 public=1
+2047 closed fault=2000 item=995 because=2044 check=n:simple:lib/ds/keys:keys_once_test kind=n:a+key+used+twice project=2 how=1 seen=1 answer=3 sees=1 public=1
+> tick h400
+= 2000 closed named answered proven due
+## a second machine takes over, and a number comes twice
+2100 opened item=998 project=2 item_number=32 when=1 seen=1 origin=3 public=1
+# the end of the file of items was lost with the first machine; the second writer gave the number 998 again
+2110 opened item=998/2 project=2 item_number=32 when=1 seen=1 origin=3 public=1
+2111 kinded fault=2110 kind=n:a+lost+message writer=424 written_by=2 tree=g:b5 tree_form=1 run=730 said_by=2 origin=3 name_bytes=14 | a lost message
+2112 answered fault=2110 item=998/2 check=n:simple:lib/ds/mail:mail_test run=731 said_by=2 answer=3 sees=1 origin=3 check_name_bytes=28 | simple:lib/ds/mail:mail_test
+2113 proven fault=2110 answered=2112 check=n:simple:lib/ds/mail:mail_test check_version=96 proof_bytes=40300 proof_hash=d:t9 good=300 good_wanted=300 repeats=20 parts_wanted=31 parts_held=31 said_by=3
+2114 opened item=998/2 project=2 item_number=32 when=3 origin=3 public=1
+2115 opened item=998/2 project=2 item_number=32 when=2 origin=3 public=1
+2116 closed fault=2110 item=998/2 because=2113 check=n:simple:lib/ds/mail:mail_test kind=n:a+lost+message project=2 how=1 seen=1 answer=3 sees=1 public=1
+= 2100 open
+= 2110 closed named answered proven due
+# nobody works on 998 of epoch 1 any more, and the items do not know it. A person asks for its fault without the item
+2120 excuse_wanted fault=2100 person=4 project=2 item_number=32 reason_bytes=37 said_by=1 origin=2 public=1 asks=2 | the same report lives on in the other
+2121 excused fault=2100 ask=5050 person=1 asks=2
+2122 closed fault=2100 item=998 because=2121 project=2 how=4 seen=1 public=1
+= 2100 gone
+## a landing is taken back, before the proof and after it
+3000 opened item=1010 project=2 item_number=33 when=1 seen=1 origin=3 public=1
+3001 kinded fault=3000 kind=n:a+retry+without+an+end writer=425 written_by=2 tree=g:b6 tree_form=1 run=740 said_by=2 origin=3 name_bytes=22 | a retry without an end
+3002 opened item=1010 project=2 item_number=33 when=2 origin=3 public=1
+3003 control_wanted fault=3000 item=1010 kind=n:a+retry+without+an+end writer=425 words_bytes=1200 words_hash=d:w3003 project=2 item_number=33 round=1 name_bytes=22 what=2 why=1 origin=3 public=1 | a retry without an end
+= 3000 open named due asks:guard
+# the landing is taken back: the item is at its repair again and waits for nothing here
+3010 work_undone item=1010 undone_why=2
+= 3000 open named asks:guard
+# the new repair brings a guard, and it is proven before it lands. Nothing closes
+3011 answered fault=3000 item=1010 check=n:simple:lib/ds/retry:retry_ends_ok run=741 said_by=2 answer=2 sees=1 origin=3 check_name_bytes=33 | simple:lib/ds/retry:retry_ends_ok
+3012 proven fault=3000 answered=3011 check=n:simple:lib/ds/retry:retry_ends_ok check_version=98 proof_bytes=40000 proof_hash=d:u2 good=300 good_wanted=300 repeats=20 parts_wanted=31 parts_held=31 said_by=3
+= 3000 open named answered proven asks:guard
+# a reader sends it back, and the next one has another guard
+3013 work_undone item=1010 undone_why=16
+3015 answered fault=3000 item=1010 check=n:simple:lib/ds/retry:retry_ends_test run=742 said_by=2 answer=2 sees=1 origin=3 check_name_bytes=35 | simple:lib/ds/retry:retry_ends_test
+3016 proven fault=3000 answered=3015 check=n:simple:lib/ds/retry:retry_ends_test check_version=99 proof_bytes=40100 proof_hash=d:u3 good=300 good_wanted=300 repeats=20 parts_wanted=31 parts_held=31 said_by=3
+3019 opened item=1010 project=2 item_number=33 when=3 origin=3 public=1
+3020 opened item=1010 project=2 item_number=33 when=2 origin=3 public=1
+3021 closed fault=3000 item=1010 because=3016 check=n:simple:lib/ds/retry:retry_ends_test kind=n:a+retry+without+an+end project=2 how=1 seen=1 answer=2 sees=1 public=1
+# another fault: its guard is made in a piece of work of its own, and the landing of that one is taken back
+3030 opened item=1011 project=2 item_number=34 when=1 seen=1 origin=3 public=1
+3031 kinded fault=3030 kind=n:a+wrong+time+zone writer=426 written_by=2 tree=g:b7 tree_form=1 run=743 said_by=2 origin=3 name_bytes=17 | a wrong time zone
+3032 opened item=1011 project=2 item_number=34 when=2 origin=3 public=1
+3033 control_wanted fault=3030 item=1011 kind=n:a+wrong+time+zone writer=426 words_bytes=1200 words_hash=d:w3033 project=2 item_number=34 round=1 name_bytes=17 what=2 why=1 origin=3 public=1 | a wrong time zone
+3034 answered fault=3030 item=1012 check=n:simple:lib/fmt/zone:zone_test run=744 said_by=2 answer=3 sees=1 origin=3 check_name_bytes=29 | simple:lib/fmt/zone:zone_test
+3035 proven fault=3030 answered=3034 check=n:simple:lib/fmt/zone:zone_test check_version=100 proof_bytes=40000 proof_hash=d:u4 good=300 good_wanted=300 repeats=20 parts_wanted=31 parts_held=31 said_by=3
+# before item 1012 lands the answer of its build is withdrawn, and with it the proof
+3036 work_undone item=1012 undone_why=4
+= 3030 open named due asks:guard
+3042 answered fault=3030 item=1012 check=n:simple:lib/fmt/zone:zone_test run=745 said_by=2 answer=3 sees=1 origin=3 check_name_bytes=29 | simple:lib/fmt/zone:zone_test
+3043 proven fault=3030 answered=3042 check=n:simple:lib/fmt/zone:zone_test check_version=101 proof_bytes=40000 proof_hash=d:u5 good=300 good_wanted=300 repeats=20 parts_wanted=31 parts_held=31 said_by=3
+3044 work_closed item=1012 cause=3030 cause_kind=3 project=2 item_how=2 item_kind=3
+3045 closed fault=3030 item=1011 because=3043 check=n:simple:lib/fmt/zone:zone_test kind=n:a+wrong+time+zone project=2 how=1 seen=1 answer=3 sees=1 public=1
+3046 work_closed item=1011 project=2 item_how=2 item_kind=9
+# more than a day after the wish the landing of the guard is taken back. Both items are closed, so nobody comes to a guard again: a wish goes out at once
+> tick h30
+3050 work_undone item=1012 undone_why=2
+3051 opened_again fault=3030 item=1011 closed=3045 project=2 reopened_by=2 public=1
+3052 control_wanted fault=3030 item=1011 kind=n:a+wrong+time+zone writer=426 words_bytes=1200 words_hash=d:w3052 project=2 item_number=34 round=2 name_bytes=17 what=2 why=3 origin=3 public=1 | a wrong time zone
+# an answer that names the piece of work whose landing was taken back closes nothing
+3053 answered fault=3030 item=1012 check=n:simple:lib/fmt/zone:zone_test run=746 said_by=2 answer=3 sees=1 origin=3 check_name_bytes=29 | simple:lib/fmt/zone:zone_test
+3054 proven fault=3030 answered=3053 check=n:simple:lib/fmt/zone:zone_test check_version=102 proof_bytes=40000 proof_hash=d:u7 good=300 good_wanted=300 repeats=20 parts_wanted=31 parts_held=31 said_by=3
+= 3030 open named answered proven due asks:guard
+3055 answered fault=3030 item=1013 check=n:simple:lib/fmt/zone:zone_test run=747 said_by=2 answer=3 sees=1 origin=3 check_name_bytes=29 | simple:lib/fmt/zone:zone_test
+# this time it lands before the table is ready
+3056 work_closed item=1013 cause=3030 cause_kind=3 project=2 item_how=2 item_kind=3
+= 3030 open named answered due
+3057 proven fault=3030 answered=3055 check=n:simple:lib/fmt/zone:zone_test check_version=103 proof_bytes=40000 proof_hash=d:w1 good=300 good_wanted=300 repeats=20 parts_wanted=31 parts_held=31 said_by=3
+3058 closed fault=3030 item=1011 because=3057 check=n:simple:lib/fmt/zone:zone_test kind=n:a+wrong+time+zone project=2 how=1 seen=1 answer=3 sees=1 public=1
+# the repair itself is taken back, six hours after the last wish: the clock sends the next one
+> tick h36
+3060 work_undone item=1011 undone_why=2
+3061 opened_again fault=3030 item=1011 closed=3058 project=2 reopened_by=2 public=1
+= 3030 open named due
+> tick h54
+3062 control_wanted fault=3030 item=1011 kind=n:a+wrong+time+zone writer=426 words_bytes=1200 words_hash=d:w3062 project=2 item_number=34 round=3 name_bytes=17 what=2 why=3 origin=3 public=1 | a wrong time zone
+# nor one that names the item of the fault, whose repair is out of the tree
+3063 answered fault=3030 item=1011 check=n:simple:lib/fmt/zone:zone_test run=748 said_by=2 answer=3 sees=1 origin=3 check_name_bytes=29 | simple:lib/fmt/zone:zone_test
+3064 proven fault=3030 answered=3063 check=n:simple:lib/fmt/zone:zone_test check_version=104 proof_bytes=40000 proof_hash=d:w2 good=300 good_wanted=300 repeats=20 parts_wanted=31 parts_held=31 said_by=3
+= 3030 open named answered proven due asks:guard
+# the guard lands, and only then its run says the answer
+3065 work_closed item=1014 cause=3030 cause_kind=3 project=2 item_how=2 item_kind=3
+3066 answered fault=3030 item=1014 check=n:simple:lib/fmt/zone:zone_test run=749 said_by=2 answer=3 sees=1 origin=3 check_name_bytes=29 | simple:lib/fmt/zone:zone_test
+3067 proven fault=3030 answered=3066 check=n:simple:lib/fmt/zone:zone_test check_version=105 proof_bytes=40000 proof_hash=d:w3 good=300 good_wanted=300 repeats=20 parts_wanted=31 parts_held=31 said_by=3
+3068 closed fault=3030 item=1011 because=3067 check=n:simple:lib/fmt/zone:zone_test kind=n:a+wrong+time+zone project=2 how=1 seen=1 answer=3 sees=1 public=1
+## the items do not take a wish
+4000 opened item=1020 project=2 item_number=35 when=1 seen=1 origin=3 public=1
+4001 kinded fault=4000 kind=n:a+lock+never+freed writer=427 written_by=2 tree=g:b8 tree_form=1 run=750 said_by=2 origin=3 name_bytes=18 | a lock never freed
+4002 opened item=1020 project=2 item_number=35 when=2 origin=3 public=1
+4003 control_wanted fault=4000 item=1020 kind=n:a+lock+never+freed writer=427 words_bytes=1200 words_hash=d:w4003 project=2 item_number=35 round=1 name_bytes=18 what=2 why=1 origin=3 public=1 | a lock never freed
+# 20 finds are open and 256 wait: "the list outside is full", and no piece of work will ever close
+4004 wish_lost cause=4000 project=2 cause_kind=3 lost_by=1 code=7
+> tick h23
+= 4000 open named due
+> tick h24
+4005 control_wanted fault=4000 item=1020 kind=n:a+lock+never+freed writer=427 words_bytes=1200 words_hash=d:w4005 project=2 item_number=35 round=2 name_bytes=18 what=2 why=6 origin=3 public=1 | a lock never freed
+# now a place was free, and the book of the items refused it: too many are open
+4006 wish_lost cause=4000 project=2 cause_kind=3 lost_by=2 code=11
+> tick h48
+4007 control_wanted fault=4000 item=1020 kind=n:a+lock+never+freed writer=427 words_bytes=1200 words_hash=d:w4007 project=2 item_number=35 round=3 name_bytes=18 what=2 why=6 origin=3 public=1 | a lock never freed
+= 4000 open named due asks:guard
+## a fault changes its kind, and a sweep is not taken
+4100 opened item=1030 project=2 item_number=36 when=1 seen=1 origin=3 public=1
+4101 kinded fault=4100 kind=n:a+wrong+number writer=428 written_by=2 tree=g:b9 tree_form=1 run=760 said_by=2 origin=3 name_bytes=14 | a wrong number
+4110 opened item=1031 project=2 item_number=37 when=1 seen=1 origin=3 public=1
+4111 kinded fault=4110 kind=n:a+wrong+number writer=429 written_by=2 tree=g:c1 tree_form=1 run=761 said_by=2 origin=3 name_bytes=14 | a wrong number
+4112 sweep_wanted kind=n:a+wrong+number first=4100 second=4110 writer_first=428 writer_second=429 item=1031 words_bytes=1200 words_hash=d:w4112 project=2 round=1 name_bytes=14 origin=3 public=1 | a wrong number
+# the first one gets a better name, and a third fault has it too: two sweeps with the same first fault, and two keys
+4113 kinded fault=4100 kind=n:a+sum+that+wraps writer=428 written_by=2 tree=g:b9 tree_form=1 run=762 said_by=2 origin=3 name_bytes=16 | a sum that wraps
+4120 opened item=1032 project=2 item_number=38 when=1 seen=1 origin=3 public=1
+4121 kinded fault=4120 kind=n:a+sum+that+wraps writer=430 written_by=2 tree=g:c2 tree_form=1 run=763 said_by=2 origin=3 name_bytes=16 | a sum that wraps
+4122 sweep_wanted kind=n:a+sum+that+wraps first=4100 second=4120 writer_first=428 writer_second=430 item=1032 words_bytes=1200 words_hash=d:w4122 project=2 round=1 name_bytes=16 origin=3 public=1 | a sum that wraps
+4130 work_closed item=1033 cause=n:a+wrong+number cause_kind=4 project=2 item_how=2 item_kind=5
+= sweep a+wrong+number/2 over
+= sweep a+sum+that+wraps/2 out
+4131 wish_lost cause=n:a+sum+that+wraps project=2 cause_kind=4 lost_by=1 code=7
+= sweep a+sum+that+wraps/2 lost
+> tick h24
+4132 sweep_wanted kind=n:a+sum+that+wraps first=4100 second=4120 writer_first=428 writer_second=430 item=1032 words_bytes=1200 words_hash=d:w4132 project=2 round=2 name_bytes=16 origin=3 public=1 | a sum that wraps
+= sweep a+sum+that+wraps/2 out
+# one fault in project 3 and one in project 2, so two sweeps. The one of project 3 is not taken, and its fault gets a better name
+4140 opened item=1034 project=3 item_number=6 when=1 seen=1 origin=3
+4141 kinded fault=4140 kind=n:a+lost+update writer=431 written_by=2 tree=g:c3 tree_form=1 run=764 said_by=2 origin=3 name_bytes=13 | a lost update
+4142 opened item=1035 project=2 item_number=41 when=1 seen=1 origin=3 public=1
+4143 kinded fault=4142 kind=n:a+lost+update writer=432 written_by=2 tree=g:c4 tree_form=1 run=765 said_by=2 origin=3 name_bytes=13 | a lost update
+4144 sweep_wanted kind=n:a+lost+update first=4140 second=4142 writer_first=431 writer_second=432 item=1035 words_bytes=1200 words_hash=d:w4144 project=2 round=1 name_bytes=13 origin=3 | a lost update
+4145 sweep_wanted kind=n:a+lost+update first=4140 second=4142 writer_first=431 writer_second=432 item=1034 words_bytes=1200 words_hash=d:w4145 project=3 round=1 name_bytes=13 origin=3 | a lost update
+4146 wish_lost cause=n:a+lost+update project=3 cause_kind=4 lost_by=1 code=7
+4147 kinded fault=4140 kind=n:two+writers+at+once writer=431 written_by=2 tree=g:c3 tree_form=1 run=766 said_by=2 origin=3 name_bytes=19 | two writers at once
+4150 opened item=1036 project=2 item_number=42 when=1 seen=1 origin=3 public=1
+4151 kinded fault=4150 kind=n:a+lost+update writer=433 written_by=2 tree=g:c5 tree_form=1 run=767 said_by=2 origin=3 name_bytes=13 | a lost update
+# there are two of the kind again, but none in project 3: nothing to look for there
+> tick h48
+= sweep a+lost+update/3 lost
+# the next one in project 3 brings it back
+4160 opened item=1037 project=3 item_number=7 when=1 seen=1 origin=3
+4161 kinded fault=4160 kind=n:a+lost+update writer=434 written_by=2 tree=g:c6 tree_form=1 run=768 said_by=2 origin=3 name_bytes=13 | a lost update
+# and one more in project 2, whose sweep still runs
+4164 opened item=1038 project=2 item_number=50 when=1 seen=1 origin=3 public=1
+4165 kinded fault=4164 kind=n:a+lost+update writer=440 written_by=2 tree=g:d3 tree_form=1 run=769 said_by=2 origin=3 name_bytes=13 | a lost update
+> tick h49
+4166 sweep_wanted kind=n:a+lost+update first=4142 second=4160 writer_first=432 writer_second=434 item=1037 words_bytes=1200 words_hash=d:w4166 project=3 round=2 name_bytes=13 origin=3 | a lost update
+## the exception is renewed, lies unanswered, is refused and sent back; with the longest name and a sealed reason
+4200 opened item=1040 project=2 item_number=39 when=1 seen=1 origin=3 public=1
+4201 kinded fault=4200 kind=n:a+library+outside+changed+the+order+of+its+answers+and+nobody+compared+the+old+order+with+the+new+one+before+we+used+itb written_by=4 run=770 said_by=2 origin=3 name_bytes=120 | a library outside changed the order of its answers and nobody compared the old order with the new one before we used itb
+4202 opened item=1040 project=2 item_number=39 when=2 origin=3 public=1
+4203 control_wanted fault=4200 item=1040 kind=n:a+library+outside+changed+the+order+of+its+answers+and+nobody+compared+the+old+order+with+the+new+one+before+we+used+itb words_bytes=1200 words_hash=d:w4203 project=2 item_number=39 round=1 name_bytes=120 what=2 why=1 origin=3 public=1 | a library outside changed the order of its answers and nobody compared the old order with the new one before we used itb
+4210 excuse_wanted fault=4200 item=1040 until_us=h100 person=4 project=2 item_number=39 name_bytes=120 reason_bytes=28 reason_seal=2 said_by=1 origin=3 public=1 asks=1 | a library outside changed the order of its answers and nobody compared the old order with the new one before we used itb; (28 bytes nobody here reads)
+4211 excused fault=4200 ask=5060 until_us=h100 person=1 asks=1
+4212 closed fault=4200 item=1040 because=4211 until_us=h100 kind=n:a+library+outside+changed+the+order+of+its+answers+and+nobody+compared+the+old+order+with+the+new+one+before+we+used+itb project=2 how=2 seen=1 public=1
+4213 work_closed item=1040 project=2 item_how=2 item_kind=9
+> tick h100
+4214 opened_again fault=4200 item=1040 closed=4212 until_us=h100 project=2 reopened_by=1 public=1
+# one more month. The item is closed since 4213, so the question hangs on none
+4220 excuse_wanted fault=4200 until_us=h200 person=4 project=2 item_number=39 name_bytes=120 reason_bytes=28 reason_seal=2 said_by=1 origin=3 public=1 asks=1 | a library outside changed the order of its answers and nobody compared the old order with the new one before we used itb; (28 bytes nobody here reads)
+4221 excused fault=4200 ask=5061 until_us=h200 person=1 asks=1
+4222 closed fault=4200 item=1040 because=4221 until_us=h200 kind=n:a+library+outside+changed+the+order+of+its+answers+and+nobody+compared+the+old+order+with+the+new+one+before+we+used+itb project=2 how=2 seen=1 public=1
+= 4200 excused named due asks:guard
+> tick h200
+4223 opened_again fault=4200 item=1040 closed=4222 until_us=h200 project=2 reopened_by=1 public=1
+= 4200 open named due asks:guard
+# a wish that nobody answers until its day has passed. The next one is a question of its own, with another `own`
+4230 excuse_wanted fault=4200 until_us=h300 person=4 project=2 item_number=39 name_bytes=120 reason_bytes=28 reason_seal=2 said_by=1 origin=3 public=1 asks=1 | a library outside changed the order of its answers and nobody compared the old order with the new one before we used itb; (28 bytes nobody here reads)
+= 4200 open named due asks:guard+excuse
+> tick h300
+= 4200 open named due asks:guard
+4231 excuse_wanted fault=4200 until_us=h500 person=4 project=2 item_number=39 name_bytes=120 reason_bytes=28 reason_seal=2 said_by=1 origin=3 public=1 asks=1 | a library outside changed the order of its answers and nobody compared the old order with the new one before we used itb; (28 bytes nobody here reads)
+# another day is another question. The word about the older one leaves the newer one alone
+4232 excuse_wanted fault=4200 until_us=h550 person=4 project=2 item_number=39 name_bytes=120 reason_bytes=28 reason_seal=2 said_by=1 origin=3 public=1 asks=1 | a library outside changed the order of its answers and nobody compared the old order with the new one before we used itb; (28 bytes nobody here reads)
+# 512 questions are open, so both are refused; the wish is dropped, and the record says why
+4233 excuse_lost fault=4200 own=4231 project=2 asks=1 lost_by=3 code=6
+= 4200 open named due asks:guard+excuse
+4234 excuse_lost fault=4200 own=4232 project=2 asks=1 lost_by=3 code=6
+= 4200 open named due asks:guard
+4235 excuse_wanted fault=4200 until_us=h500 person=4 project=2 item_number=39 name_bytes=120 reason_bytes=28 reason_seal=2 said_by=1 origin=3 public=1 asks=1 | a library outside changed the order of its answers and nobody compared the old order with the new one before we used itb; (28 bytes nobody here reads)
+4236 excuse_wanted fault=4200 until_us=h600 person=4 project=2 item_number=39 name_bytes=120 reason_bytes=28 reason_seal=2 said_by=1 origin=3 public=1 asks=1 | a library outside changed the order of its answers and nobody compared the old order with the new one before we used itb; (28 bytes nobody here reads)
+# the owner sends one back and says yes to the other
+4237 excuse_lost fault=4200 until_us=h500 project=2 asks=1 lost_by=4 code=2
+= 4200 open named due asks:guard+excuse
+4238 excused fault=4200 ask=5062 until_us=h600 person=1 asks=1
+4239 closed fault=4200 item=1040 because=4238 until_us=h600 kind=n:a+library+outside+changed+the+order+of+its+answers+and+nobody+compared+the+old+order+with+the+new+one+before+we+used+itb project=2 how=2 seen=1 public=1
+= 4200 excused named due asks:guard
+## one check guards two faults, and it is not good enough
+4300 opened item=1050 project=2 item_number=43 when=1 seen=1 origin=3 public=1
+4301 kinded fault=4300 kind=n:a+stale+cache writer=435 written_by=2 tree=g:c7 tree_form=1 run=780 said_by=2 origin=3 name_bytes=13 | a stale cache
+4302 opened item=1051 project=2 item_number=44 when=1 seen=1 origin=3 public=1
+4303 kinded fault=4302 kind=n:a+stale+cache writer=436 written_by=2 tree=g:c8 tree_form=1 run=781 said_by=2 origin=3 name_bytes=13 | a stale cache
+4304 sweep_wanted kind=n:a+stale+cache first=4300 second=4302 writer_first=435 writer_second=436 item=1051 words_bytes=1200 words_hash=d:w4304 project=2 round=1 name_bytes=13 origin=3 public=1 | a stale cache
+# both guards are one check, made in one part of the work, which names no cause
+4310 answered fault=4300 item=1052 check=n:simple:check:cache-is-new run=782 said_by=2 answer=4 sees=2 origin=3 check_name_bytes=25 | simple:check:cache-is-new
+4311 answered fault=4302 item=1052 check=n:simple:check:cache-is-new run=782 said_by=2 answer=4 sees=2 origin=3 check_name_bytes=25 | simple:check:cache-is-new
+4312 proven fault=4300 answered=4310 check=n:simple:check:cache-is-new check_version=104 proof_bytes=40000 proof_hash=d:u8 good=300 good_wanted=300 repeats=20 parts_wanted=31 parts_held=31 said_by=3
+4313 proven fault=4302 answered=4311 check=n:simple:check:cache-is-new check_version=104 proof_bytes=40000 proof_hash=d:u9 good=300 good_wanted=300 repeats=20 parts_wanted=31 parts_held=31 said_by=3
+4314 opened item=1050 project=2 item_number=43 when=2 origin=3 public=1
+# the guard is on its way in another piece of work, so nothing is asked for
+= 4300 open named answered proven due
+4315 work_closed item=1052 project=2 item_how=2 item_kind=3
+4316 closed fault=4300 item=1050 because=4312 check=n:simple:check:cache-is-new kind=n:a+stale+cache project=2 how=1 seen=1 answer=4 sees=2 public=1
+4317 work_closed item=1050 project=2 item_how=2 item_kind=9
+= 4302 open named answered proven
+# the cause of 4300 comes back. The check has failed, so the proof of the open fault is worth nothing either
+4320 opened item=1053 back=1050 project=2 item_number=45 when=1 seen=1 origin=3 public=1
+4321 guard_failed fault=4300 again=4320 check=n:simple:check:cache-is-new check_version=104 project=2 answer=4 sees=2 public=1
+= 4300 closed named answered proven due
+= 4302 open named
+## the repair is dropped after its guard was proven, and a proof that waits for nothing
+4400 opened item=1060 project=2 item_number=46 when=1 seen=1 origin=3 public=1
+4401 kinded fault=4400 kind=n:a+double+sale writer=437 written_by=2 tree=g:c9 tree_form=1 run=790 said_by=2 origin=3 name_bytes=13 | a double sale
+4402 answered fault=4400 item=1060 check=n:simple:lib/ds/sale:sale_test run=791 said_by=2 answer=2 sees=1 origin=3 check_name_bytes=28 | simple:lib/ds/sale:sale_test
+4403 proven fault=4400 answered=4402 check=n:simple:lib/ds/sale:sale_test check_version=105 proof_bytes=40000 proof_hash=d:v1 good=300 good_wanted=300 repeats=20 parts_wanted=31 parts_held=31 said_by=3
+# a person drops the item before the landing: neither the repair nor its guard is in the tree
+4404 work_closed item=1060 project=2 item_how=3 item_kind=9
+4405 control_wanted fault=4400 item=1060 kind=n:a+double+sale writer=437 words_bytes=1200 words_hash=d:w4405 project=2 item_number=46 round=1 name_bytes=13 what=2 why=3 origin=3 public=1 | a double sale
+= 4400 open named due asks:guard
+# another fault: its answer names a piece of work that was closed long ago, and no word about that one comes any more
+4410 opened item=1061 project=2 item_number=47 when=1 seen=1 origin=3 public=1
+4411 kinded fault=4410 kind=n:a+late+receipt writer=438 written_by=2 tree=g:d1 tree_form=1 run=792 said_by=2 origin=3 name_bytes=14 | a late receipt
+4412 answered fault=4410 item=870 check=n:simple:lib/ds/receipt:receipt_test person=4 said_by=1 answer=2 sees=1 origin=1 check_name_bytes=34 | simple:lib/ds/receipt:receipt_test
+4413 proven fault=4410 answered=4412 check=n:simple:lib/ds/receipt:receipt_test check_version=106 proof_bytes=40000 proof_hash=d:v2 good=300 good_wanted=300 repeats=20 parts_wanted=31 parts_held=31 said_by=3
+4414 opened item=1061 project=2 item_number=47 when=2 origin=3 public=1
+4415 opened item=1061 project=2 item_number=47 when=2 origin=3 public=1
+> tick h23
+= 4410 open named answered proven due
+# better one piece of work too many than a fault that waits for ever
+> tick h24
+4416 control_wanted fault=4410 item=1061 kind=n:a+late+receipt writer=438 words_bytes=1200 words_hash=d:w4416 project=2 item_number=47 round=1 name_bytes=14 what=2 why=1 origin=3 public=1 | a late receipt
+# a third one: its guard is made in a part of the work without a wish, and that part is dropped. Nobody else would ask now
+4420 opened item=1062 project=2 item_number=48 when=1 seen=1 origin=3 public=1
+4421 kinded fault=4420 kind=n:a+lost+letter writer=439 written_by=2 tree=g:d2 tree_form=1 run=793 said_by=2 origin=3 name_bytes=13 | a lost letter
+4422 answered fault=4420 item=1063 check=n:simple:lib/ds/letter:letter_test run=794 said_by=2 answer=3 sees=1 origin=4 check_name_bytes=32 | simple:lib/ds/letter:letter_test
+4423 proven fault=4420 answered=4422 check=n:simple:lib/ds/letter:letter_test check_version=107 proof_bytes=40000 proof_hash=d:v3 good=300 good_wanted=300 repeats=20 parts_wanted=31 parts_held=31 said_by=3
+4424 opened item=1062 project=2 item_number=48 when=2 origin=3 public=1
+4425 work_closed item=1063 project=2 item_how=3 item_kind=3
+4426 control_wanted fault=4420 item=1062 kind=n:a+lost+letter writer=439 words_bytes=1200 words_hash=d:w4426 project=2 item_number=48 round=1 name_bytes=13 what=2 why=3 origin=4 public=1 | a lost letter
+## a guard that was made and never landed
+5000 opened item=1070 project=2 item_number=53 when=1 seen=1 origin=3 public=1
+5001 kinded fault=5000 kind=n:a+wrong+colour writer=441 written_by=2 tree=g:d4 tree_form=1 run=800 said_by=2 origin=3 name_bytes=14 | a wrong colour
+5002 answered fault=5000 item=1070 check=n:simple:lib/ds/colour:colour_test run=801 said_by=2 answer=2 sees=1 origin=3 check_name_bytes=32 | simple:lib/ds/colour:colour_test
+5003 proven fault=5000 answered=5002 check=n:simple:lib/ds/colour:colour_test check_version=109 proof_bytes=40000 proof_hash=d:w4 good=300 good_wanted=300 repeats=20 parts_wanted=31 parts_held=31 said_by=3
+# the coder ends his step with "back", the finding is wrong: the look begins its round 2
+5004 work_undone item=1070 undone_why=16
+= 5000 open named
+# it says "no change needed", which leads straight to the guard. Check lib/ds/colour:colour_test is in no tree
+5005 opened item=1070 project=2 item_number=53 when=2 origin=3 public=1
+5006 control_wanted fault=5000 item=1070 kind=n:a+wrong+colour writer=441 words_bytes=1200 words_hash=d:w5006 project=2 item_number=53 round=1 name_bytes=14 what=2 why=1 origin=3 public=1 | a wrong colour
+# another one: the coder proves a guard and then says "no change needed" himself, so nothing goes back and nothing lands (see 5031)
+5010 opened item=1071 project=2 item_number=54 when=1 seen=1 origin=3 public=1
+5011 kinded fault=5010 kind=n:a+long+pause writer=442 written_by=2 tree=g:d5 tree_form=1 run=802 said_by=2 origin=3 name_bytes=12 | a long pause
+5012 answered fault=5010 item=1071 check=n:simple:lib/ds/pause:pause_test run=803 said_by=2 answer=2 sees=1 origin=3 check_name_bytes=30 | simple:lib/ds/pause:pause_test
+5013 proven fault=5010 answered=5012 check=n:simple:lib/ds/pause:pause_test check_version=110 proof_bytes=40000 proof_hash=d:w5 good=300 good_wanted=300 repeats=20 parts_wanted=31 parts_held=31 said_by=3
+# a third one: the run that looks for the name makes a guard too. Its piece of work is an investigation: it is done, and nothing of it lands
+5020 opened item=1072 project=2 item_number=55 when=2 origin=3 public=1
+5021 control_wanted fault=5020 item=1072 words_bytes=1200 words_hash=d:w5021 project=2 item_number=55 round=1 what=1 why=1 origin=3 public=1
+5022 kinded fault=5020 kind=n:a+blind+retry written_by=1 run=804 said_by=2 origin=3 name_bytes=13 | a blind retry
+5023 control_wanted fault=5020 item=1072 kind=n:a+blind+retry words_bytes=1200 words_hash=d:w5023 project=2 item_number=55 round=1 name_bytes=13 what=2 why=1 origin=3 public=1 | a blind retry
+5024 answered fault=5020 item=1073 check=n:simple:lib/ds/retry:blind_test run=804 said_by=2 answer=3 sees=1 origin=3 check_name_bytes=30 | simple:lib/ds/retry:blind_test
+5025 proven fault=5020 answered=5024 check=n:simple:lib/ds/retry:blind_test check_version=111 proof_bytes=40000 proof_hash=d:w6 good=300 good_wanted=300 repeats=20 parts_wanted=31 parts_held=31 said_by=3
+= 5020 open named answered proven due asks:name+guard
+5026 work_closed item=1073 cause=5020 cause_kind=14 project=2 item_how=2 item_kind=5
+= 5020 open named due asks:guard
+# a fourth one, whose guard is made in item 1071 while that one is still at work. 1071 is an incident and ends as "done" without a landing
+5027 opened item=1074 project=2 item_number=56 when=1 seen=1 origin=3 public=1
+5028 kinded fault=5027 kind=n:a+stale+page writer=443 written_by=2 tree=g:d6 tree_form=1 run=805 said_by=2 origin=3 name_bytes=12 | a stale page
+5029 answered fault=5027 item=1071 check=n:simple:lib/ds/page:page_test run=806 said_by=2 answer=2 sees=1 origin=3 check_name_bytes=28 | simple:lib/ds/page:page_test
+5030 proven fault=5027 answered=5029 check=n:simple:lib/ds/page:page_test check_version=113 proof_bytes=40000 proof_hash=d:w7 good=300 good_wanted=300 repeats=20 parts_wanted=31 parts_held=31 said_by=3
+# 1071 comes to its guard without a landing: its own guard counts no more. The one for 5027 waits until 1071 ends
+5031 opened item=1071 project=2 item_number=54 when=2 origin=3 public=1
+5032 control_wanted fault=5010 item=1071 kind=n:a+long+pause writer=442 words_bytes=1200 words_hash=d:w5032 project=2 item_number=54 round=1 name_bytes=12 what=2 why=1 origin=3 public=1 | a long pause
+= 5010 open named due asks:guard
+= 5027 open named answered proven
+5033 opened item=1074 project=2 item_number=56 when=2 origin=3 public=1
+5034 excused fault=5010 ask=5070 person=1 asks=2
+5035 closed fault=5010 item=1071 because=5034 kind=n:a+long+pause project=2 how=4 seen=1 public=1
+5036 work_closed item=1071 project=2 item_how=2 item_kind=9
+5037 control_wanted fault=5027 item=1074 kind=n:a+stale+page writer=443 words_bytes=1200 words_hash=d:w5037 project=2 item_number=56 round=1 name_bytes=12 what=2 why=3 origin=3 public=1 | a stale page
+= 5027 open named due asks:guard
+# a fifth one: 1075 is an incident as well, but it landed. Its guard counts
+5040 opened item=1075 project=2 item_number=57 when=1 seen=1 origin=3 public=1
+5041 opened item=1076 project=2 item_number=58 when=2 origin=3 public=1
+5042 control_wanted fault=5041 item=1076 words_bytes=1200 words_hash=d:w5042 project=2 item_number=58 round=1 what=1 why=1 origin=3 public=1
+5043 kinded fault=5041 kind=n:a+lost+page written_by=1 run=807 said_by=2 origin=3 name_bytes=11 | a lost page
+5044 control_wanted fault=5041 item=1076 kind=n:a+lost+page words_bytes=1200 words_hash=d:w5044 project=2 item_number=58 round=1 name_bytes=11 what=2 why=1 origin=3 public=1 | a lost page
+5045 answered fault=5041 item=1075 check=n:simple:lib/ds/book:book_test run=808 said_by=2 answer=2 sees=1 origin=3 check_name_bytes=28 | simple:lib/ds/book:book_test
+5046 proven fault=5041 answered=5045 check=n:simple:lib/ds/book:book_test check_version=114 proof_bytes=40000 proof_hash=d:w8 good=300 good_wanted=300 repeats=20 parts_wanted=31 parts_held=31 said_by=3
+5047 opened item=1075 project=2 item_number=57 when=3 origin=3 public=1
+5048 opened item=1075 project=2 item_number=57 when=2 origin=3 public=1
+5049 control_wanted fault=5040 item=1075 words_bytes=1200 words_hash=d:w5049 project=2 item_number=57 round=1 what=1 why=1 origin=3 public=1
+5050 excused fault=5040 ask=5071 person=1 asks=2
+5051 closed fault=5040 item=1075 because=5050 project=2 how=4 seen=1 public=1
+5052 work_closed item=1075 project=2 item_how=2 item_kind=9
+5053 closed fault=5041 item=1076 because=5046 check=n:simple:lib/ds/book:book_test kind=n:a+lost+page project=2 how=1 answer=2 sees=1 public=1
+# a sixth one: the landing sends the work back, and the next run ends with "no change needed". The way to the first landing counts no more
+5060 opened item=1077 project=2 item_number=59 when=1 seen=1 origin=3 public=1
+5061 kinded fault=5060 kind=n:a+lost+order writer=444 written_by=2 tree=g:d7 tree_form=1 run=809 said_by=2 origin=3 name_bytes=12 | a lost order
+5062 opened item=1077 project=2 item_number=59 when=3 origin=3 public=1
+5063 work_undone item=1077 undone_why=16
+5064 answered fault=5060 item=1077 check=n:simple:lib/ds/order:order_test run=810 said_by=2 answer=2 sees=1 origin=3 check_name_bytes=30 | simple:lib/ds/order:order_test
+5065 proven fault=5060 answered=5064 check=n:simple:lib/ds/order:order_test check_version=115 proof_bytes=40000 proof_hash=d:x1 good=300 good_wanted=300 repeats=20 parts_wanted=31 parts_held=31 said_by=3
+5066 opened item=1077 project=2 item_number=59 when=2 origin=3 public=1
+5067 control_wanted fault=5060 item=1077 kind=n:a+lost+order writer=444 words_bytes=1200 words_hash=d:w5067 project=2 item_number=59 round=1 name_bytes=12 what=2 why=1 origin=3 public=1 | a lost order
+# a seventh one: its guard is made in 1078, whose own fault was none. 1078 went to its landing once, came back, and ends without a second one
+5070 opened item=1078 project=2 item_number=60 when=1 seen=1 origin=3 public=1
+5071 excused fault=5070 ask=5073 person=1 asks=2
+5072 closed fault=5070 item=1078 because=5071 project=2 how=4 seen=1 public=1
+5073 opened item=1078 project=2 item_number=60 when=3 origin=3 public=1
+5074 work_undone item=1078 undone_why=16
+5075 opened item=1079 project=2 item_number=61 when=1 seen=1 origin=3 public=1
+5076 kinded fault=5075 kind=n:a+torn+line writer=445 written_by=2 tree=g:d8 tree_form=1 run=811 said_by=2 origin=3 name_bytes=11 | a torn line
+5077 answered fault=5075 item=1078 check=n:simple:lib/ds/line:line_test run=812 said_by=2 answer=2 sees=1 origin=3 check_name_bytes=28 | simple:lib/ds/line:line_test
+5078 proven fault=5075 answered=5077 check=n:simple:lib/ds/line:line_test check_version=116 proof_bytes=40000 proof_hash=d:x2 good=300 good_wanted=300 repeats=20 parts_wanted=31 parts_held=31 said_by=3
+5079 opened item=1079 project=2 item_number=61 when=2 origin=3 public=1
+5080 opened item=1078 project=2 item_number=60 when=2 origin=3 public=1
+5081 closed fault=5070 item=1078 because=5071 project=2 how=4 how_before=4 seen=1 public=1
+5082 work_closed item=1078 project=2 item_how=2 item_kind=9
+5083 control_wanted fault=5075 item=1079 kind=n:a+torn+line writer=445 words_bytes=1200 words_hash=d:w5083 project=2 item_number=61 round=1 name_bytes=11 what=2 why=3 origin=3 public=1 | a torn line
+= 5075 open named due asks:guard

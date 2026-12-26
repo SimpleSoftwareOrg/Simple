@@ -94,7 +94,7 @@
 - **What it is.** `apps/desk` fetches each approved image URL at claim time, hashes and measures it, and stages it. The club
   records no image facts for this option.
 - **What changes where.** Catalog: no calendar image-fact entries; append desk/work entries if claim or job image references
-  change shape, because `work_club_image_ref` carries `blob_hash` and `byte_len` (`systems/desk/work/catalog/work_club.h`)
+  change shape, because `work_club_image_ref` carries `blob_hash` and `byte_len` (`systems/desk/work/catalog_club/catalog_club.h`)
   and `club_calls` requires `images` objects with `hash` and `bytes` (`systems/desk/work/club_calls/README.md`). Modules:
   `assist/desk_ask` stops refusing images (`src/desk_ask_claim.c`) and returns variant/URL refs; `assist/desk_jobs`;
   `apps/desk` `content_bind`, `club_calls`, `desk_media.c`; raise or bypass the 1 MiB `lib/drv/blobs` cap

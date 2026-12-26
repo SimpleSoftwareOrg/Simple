@@ -26,7 +26,7 @@ static void images_line(posting_view_buf *buf, const posting_content_state *cont
                         core_str_t variant) {
     bool composed = posting_approval_has_no_event(picture->event_id);
     posting_route_address address;
-    posting_view_buf_cstr(buf, "image: ");
+    posting_view_buf_part(buf, POSTING_PART_OTHER, "image: ");
     posting_view_buf_plain(buf, variant.ptr, variant.len);
     if (posting_content_picture_out(content, picture, &address)) {
         posting_view_buf_raw(buf, " ", 1u);
@@ -34,7 +34,7 @@ static void images_line(posting_view_buf *buf, const posting_content_state *cont
     } else {
         posting_view_buf_cstr(buf, images_why_not(posting_content_image_base(content), picture->stored, composed));
     }
-    posting_view_buf_raw(buf, "\n", 1u);
+    posting_lines_put_row_end(buf);
 }
 
 void posting_lines_append_images(posting_view_buf *buf, const posting_content_state *content,

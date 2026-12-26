@@ -116,7 +116,7 @@ static void desk_ctl_note_lock_and_drv(desk_ctl_state *ctl, uint16_t kind) {
 
 static bool desk_ctl_status_kind(uint16_t kind) {
     return kind == WORK_PERSON_NEEDED || kind == WORK_RUN_ENDED || kind == GUEST_MONITOR_DOWN ||
-           kind == WORK_SITE_ENABLED_SET || kind == WORK_SITE_RESTED;
+           kind == WORK_SITE_ENABLED_SET || kind == WORK_SITE_RESTED || kind == WORK_SITE_LOOKING_SET;
 }
 
 static bool desk_ctl_note_clear_event(desk_ctl_state *ctl, const evhost_delivery *delivery) {
@@ -182,6 +182,7 @@ void desk_ctl_before_turn(desk_app *app, desk_ctl_state *ctl) {
     if (ctl->has_settings != 0u && desk_ctl_poll_due(ctl)) {
         (void)desk_ctl_settings_load(app, ctl, false);
     }
+    desk_ctl_landmarks_take_back(app, ctl);
     if (ctl->settings_dirty_apply != 0u) {
         (void)desk_ctl_apply_next_setting(app, ctl);
     }

@@ -14,6 +14,7 @@ static _Alignas(8) evplan_instance wiring_instances[DESK_APP_PLAN_INSTANCES];
 static evplan wiring_plan;
 static evwire_report wiring_report;
 static desk_app wiring_app;
+static desk_app_memory wiring_memory;
 static desk_app_queued wiring_out;
 
 static bool desk_app_build_plan(void) {
@@ -98,7 +99,7 @@ static void desk_wiring_check_rows_declared(ctest_t *test) {
 }
 
 static void t_desk_app_bridge_table_matches_system_ports(ctest_t *test) {
-    CHECK_EQ_U64(test, sizeof desk_app_bridge_table / sizeof desk_app_bridge_table[0], 16u);
+    CHECK_EQ_U64(test, sizeof desk_app_bridge_table / sizeof desk_app_bridge_table[0], 18u);
     for (size_t idx = 0u; idx < DESK_APP_BRIDGE_COUNT; idx++) {
         const desk_app_bridge_row *row = &desk_app_bridge_table[idx];
         CHECK(test, desk_app_has_ref(desk_system.outlets, desk_system.outlet_count, row->outlet_kind));
@@ -191,6 +192,7 @@ static void t_desk_app_https_row_wires_the_header_pair_from_the_catalog(ctest_t 
     uint16_t count;
     bool found = false;
     memset(&wiring_app, 0, sizeof wiring_app);
+    wiring_app.memory = &wiring_memory;
     wiring_app.https_row = desk_app_https_row();
     CHECK_EQ_U64(test, wiring_app.https_row.answered_kind, WORK_OUTCALL_ANSWERED);
     CHECK_EQ_U64(test, wiring_app.https_row.stored_kind, WORK_IO_BLOB_STORED);
@@ -211,6 +213,7 @@ static void t_desk_app_framecheck_wanted_binds_to_driver(ctest_t *test) {
     bool wanted_found = false;
     bool done_found = false;
     memset(&wiring_app, 0, sizeof wiring_app);
+    wiring_app.memory = &wiring_memory;
     CHECK_EQ_U64(test, desk_app_kind_of(&framecheck_wanted_entry), WORK_FRAMECHECK_WANTED);
     CHECK_EQ_U64(test, desk_app_kind_of(&framecheck_done_entry), WORK_FRAMECHECK_DONE);
     CHECK(test, desk_app_is_external_input(WORK_FRAMECHECK_WANTED));
@@ -224,6 +227,27 @@ static void t_desk_app_framecheck_wanted_binds_to_driver(ctest_t *test) {
     }
     CHECK(test, wanted_found);
     CHECK(test, !done_found);
+}
+
+static bool wiring_binds(uint16_t kind, uint8_t driver) {
+    drv_binding bindings[DESK_APP_LOOP_BINDINGS_MOST];
+    uint16_t count = desk_app_fill_bindings(&wiring_app, bindings);
+    for (uint16_t idx = 0u; idx < count; idx++) {
+        if (bindings[idx].kind == kind) return bindings[idx].driver == driver;
+    }
+    return false;
+}
+
+static void t_desk_app_page_questions_need_a_reader(ctest_t *test) {
+    memset(&wiring_app, 0, sizeof wiring_app);
+    wiring_app.memory = &wiring_memory;
+    CHECK(test, desk_app_is_external_input(WORK_PAGE_PLAN_LOADED));
+    CHECK(test, !desk_app_is_external_input(WORK_PAGE_ANSWERED));
+    CHECK(test, !wiring_binds(WORK_PAGE_ASKED, 4u));
+    wiring_memory.pages.ready = true;
+    CHECK(test, wiring_binds(WORK_PAGE_ASKED, 4u));
+    CHECK(test, wiring_binds(WORK_PAGE_STOPPED, 4u));
+    wiring_memory.pages.ready = false;
 }
 
 static void t_desk_app_secret_names_list_exactly_two(ctest_t *test) {
@@ -256,4 +280,5 @@ CTEST_SUITE("desk_wiring",
             {"desk_app_https_row_wires_the_header_pair_from_the_catalog",
              t_desk_app_https_row_wires_the_header_pair_from_the_catalog},
             {"desk_app_framecheck_wanted_binds_to_driver", t_desk_app_framecheck_wanted_binds_to_driver},
+            {"desk_app_page_questions_need_a_reader", t_desk_app_page_questions_need_a_reader},
             {"desk_app_secret_names_list_exactly_two", t_desk_app_secret_names_list_exactly_two})

@@ -53,7 +53,7 @@ static uint64_t file_bytes(unsigned char *into) {
 }
 
 static void t_removed_route_with_pending_record_is_links_file_unchanged(ctest_t *test) {
-    evhost_config config;
+    static evhost_config config;
     evhost_report report;
     uint64_t size;
     uint64_t steps;

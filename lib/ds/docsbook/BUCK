@@ -1,0 +1,91 @@
+load("@gate//rules:c.bzl", "c_embed", "c_fuzz", "c_library", "c_test")
+
+c_library(
+    name = "docsbook",
+    srcs = [
+        "src/docs_book.c",
+        "src/docs_check.c",
+        "src/docs_check_papers.c",
+        "src/docs_fold.c",
+        "src/docs_landed.c",
+        "src/docs_links.c",
+        "src/docs_papers.c",
+        "src/docs_same.c",
+        "src/docs_ways.c",
+    ],
+    headers = [
+        "docsbook.h",
+        "src/docs_inner.h",
+    ],
+    exported_deps = ["//lib/mod/docs/catalog:read"],
+    visibility = ["PUBLIC"],
+)
+
+c_embed(name = "docs_stories", src = "tests/docs_stories.txt", symbol = "docs_stories", max_bytes = 131072)
+
+c_test(
+    name = "docs_stories_test",
+    srcs = ["tests/docs_stories_test.c"],
+    deps = [":docsbook", ":docs_stories", "//lib/base/core:core", "//lib/rt/evcat:evcat"],
+)
+
+c_library(
+    name = "docsbook_kit",
+    srcs = ["tests/docsbook_kit.c"],
+    headers = ["tests/docsbook_kit.h"],
+    exported_deps = [":docsbook"],
+)
+
+c_test(
+    name = "docs_book_rules_test",
+    srcs = ["tests/docs_book_rules_test.c"],
+    deps = [":docsbook_kit"],
+)
+
+c_test(
+    name = "docs_book_papers_test",
+    srcs = ["tests/docs_book_papers_test.c"],
+    deps = [":docsbook_kit"],
+)
+
+c_test(
+    name = "docs_book_answers_test",
+    srcs = ["tests/docs_book_answers_test.c"],
+    deps = [":docsbook_kit"],
+)
+
+c_test(
+    name = "docs_book_leave_test",
+    srcs = ["tests/docs_book_leave_test.c"],
+    deps = [":docsbook_kit"],
+)
+
+c_test(
+    name = "docs_book_links_test",
+    srcs = ["tests/docs_book_links_test.c"],
+    deps = [":docsbook_kit"],
+)
+
+c_test(
+    name = "docs_book_landed_test",
+    srcs = ["tests/docs_book_landed_test.c"],
+    deps = [":docsbook_kit"],
+)
+
+c_test(
+    name = "docs_book_limits_test",
+    srcs = ["tests/docs_book_limits_test.c"],
+    deps = [":docsbook_kit"],
+)
+
+c_test(
+    name = "docs_book_year_test",
+    srcs = ["tests/docs_book_year_test.c"],
+    deps = [":docsbook_kit"],
+)
+
+c_fuzz(
+    name = "docs_book_fuzz",
+    srcs = ["tests/docs_book_fuzz.c"],
+    deps = [":docsbook_kit"],
+)

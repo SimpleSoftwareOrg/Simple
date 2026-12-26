@@ -9,6 +9,7 @@ static const char *const hwtruth_names[HWTRUTH_KINDS] = {
     [HWTRUTH_MEMORY] = "memory",
     [HWTRUTH_TMPFS] = "tmpfs",
     [HWTRUTH_CACHE] = "cache",
+    [HWTRUTH_DISK] = "disk",
 };
 
 const char *hwtruth_name(hwtruth_kind kind) {

@@ -1,0 +1,37 @@
+lock 1 line library
+0 line.opened 60ae262d597c84e44adb52ae01593968e666a594a438fe71a2621e3b283e034f
+range field heard 0 9223372036854775807
+range field connection 1 4
+range field spare 0 0
+1 line.in 926b9cf7d87c4e79ce0ed1a82e00c3d35c1b73b42d00341f49fa82b8499a4682
+range field number 1 9223372036854775807
+range field connection 1 4
+range field length 0 16384
+range field form 0 0
+range field spare_byte 0 0
+range field spare_code 0 0
+range field spare 0 0
+2 line.out 93b026c64297e32ad11a4f1af7ca0f7096f1642b9394e85eb0e0ded0a47d8984
+range field number 1 9223372036854775807
+range field connection 1 4
+range field length 0 16384
+range field form 0 0
+range field spare_byte 0 0
+range field spare_code 0 0
+range field spare 0 0
+3 line.closed d445f933a5564a2ee0f6155e66796c2c91d423b9c259688111e33b6d2302a0a3
+range field connection 1 4
+range field reason 1 6
+range field spare_byte 0 0
+range field spare_code 0 0
+4 line.taken 18ac03e9d1ff8c9c82ca8ef37de91d1d6f1ce1ee14796af2e02f33c93418cef0
+range field number 1 9223372036854775807
+range field connection 1 4
+range field spare 0 0
+5 line.refused 1d085b2a1e17914cfbd01b74cdd4f12c94851cd2867d5c4b715d4282d6c4495e
+range field number 1 9223372036854775807
+range field connection 1 4
+range field reason 1 2
+range field spare_byte 0 0
+range field spare_code 0 0
+head 6 404c85c3c423a8dff992e4f9d5bc9888f9ac9946cec3cfade1749db3be1615ce

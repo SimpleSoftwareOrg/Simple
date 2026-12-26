@@ -1,0 +1,41 @@
+load("@gate//rules:c.bzl", "c_fuzz", "c_library", "c_test")
+
+c_library(
+    name = "landworld",
+    srcs = [
+        "src/landscore.c",
+        "src/landworld.c",
+        "src/landworld_build.c",
+        "src/landworld_truth.c",
+    ],
+    headers = [
+        "landscore.h",
+        "landworld.h",
+        "src/landworld_inside.h",
+    ],
+    exported_deps = ["//lib/sim/simrng:simrng"],
+    visibility = ["PUBLIC"],
+)
+
+c_library(
+    name = "landworld_kit",
+    srcs = ["tests/landworld_kit.c"],
+    headers = ["tests/landworld_kit.h"],
+    exported_deps = [":landworld"],
+)
+
+c_test(name = "landworld_build_test", srcs = ["tests/landworld_build_test.c"], deps = [":landworld_kit"])
+
+c_test(name = "landworld_fault_test", srcs = ["tests/landworld_fault_test.c"], deps = [":landworld_kit"])
+
+c_test(name = "landworld_plant_test", srcs = ["tests/landworld_plant_test.c"], deps = [":landworld_kit"])
+
+c_test(name = "landscore_test", srcs = ["tests/landscore_test.c"], deps = [":landworld_kit"])
+
+c_test(name = "landworld_main_test", srcs = ["tests/landworld_main_test.c"], deps = [":landworld_kit"])
+
+c_test(name = "landworld_random_test", srcs = ["tests/landworld_random_test.c"], deps = [":landworld_kit"])
+
+c_fuzz(name = "landworld_fuzz", srcs = ["tests/landworld_fuzz.c"], deps = [":landworld"])
+
+c_fuzz(name = "landscore_fuzz", srcs = ["tests/landscore_fuzz.c"], deps = [":landworld"])

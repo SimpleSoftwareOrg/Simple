@@ -17,7 +17,20 @@ Each entry is also written out as one line, `<n>. met: <item> -- <note>`, into `
 note: with none, nobody shows the list). The lines are the agent's words made literal: a byte outside printable ASCII, so also a
 letter that is not ASCII, becomes `?`, as do a backquote, `~`, `@` and `#`; a newline is a space, `"` is `'`, `\` is `/`, and the
 colon of `://` is left out, so that nothing closes an issue by address. An item or a note that `page_rows` marks as a key or a path
-of this machine is replaced whole by a sentence that says so. An item has 100 bytes, a note 800 and all lines together 5,600: a text
+of this machine is replaced whole by a sentence that says so; it is looked for in the agent's text and again in what is written.
+
+What keeps a key in a note from the public text (tried with made-up ones):
+
+| Form | The scan stops it (the run is not publishable, and the request is not posted) | The marking withholds it |
+|---|---|---|
+| The model key; a present token of agy's login, whatever its form | yes, by value | by form, where it has a known one |
+| `ghp_`, `github_pat_`, `xoxb-`, `AKIA`, `AIza`, a signed token (JWT), `ya29.` in their full shape | yes, by form | yes, but `ya29.` only after a `/` |
+| `sk-` of no known maker, a shortened key | no | only if it looks like a key: 16 or more bytes with such a start, or 32 of mixed case and digits |
+| A value after `KEY=`, `TOKEN=`, `SECRET=` or `PASSWORD=` (capitals), bare, in quotes or after a space; a quoted value of a quoted name that ends in token, secret or password, or ends in key with 16 bytes or more (a shorter value after "...key" is shown) | no | yes: this is the only guard |
+| Any other `NAME=value`, `NAME = value` with a space before the sign, or `token: value` without quotes | no | no |
+| A token renewed during a run, of no known form | no | only if it looks like a key |
+
+An item has 100 bytes, a note 800 and all lines together 5,600: a text
 that does not fit ends ` (cut)`, and the entries after it, and those after the twentieth, are only counted.
 
 `report_line` writes `agent reports N checks: P passed, F failed; Q open questions`, or `agent gave no report` for NULL.

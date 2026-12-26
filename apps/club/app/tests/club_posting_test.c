@@ -13,12 +13,12 @@
 #include "systems/front/system/front_system.h"
 #include "systems/front/system/front_table.h"
 #include "systems/posting/channels/catalog/channels_catalog.h"
+#include "systems/posting/editorial/posting_ask/tests/posting_ask_sheet_kit.h"
 #include "systems/posting/editorial/catalog/editorial_catalog.h"
 #include "systems/posting/editorial/drafting/drafting.h"
 #include "systems/posting/editorial/posts/posts.h"
 #include "systems/posting/editorial/publications/publications.h"
 #include "systems/posting/foreign/posting_foreign.h"
-#include "systems/posting/shared/posting_content/tests/posting_content_kit.h"
 #include "systems/venue/calendar/catalog/calendar_catalog.h"
 #include "systems/venue/feedback/catalog/feedback_catalog.h"
 #include "systems/venue/foreign/venue_foreign.h"
@@ -371,6 +371,16 @@ static void club_posting_test_t_venue_events_match_without_posting(ctest_t *test
     CHECK(test, club_posting_test_snaps_equal());
 }
 
+static const void *club_posting_test_state(const char *selector) {
+    uint32_t bytes = 0;
+    return hostsim_state(&club_sim_host, CLUB_POSTING, selector, &bytes);
+}
+
+static bool club_posting_test_sheet(const uint8_t post_id[EDITORIAL_ID_BYTES], char hex_hash[65]) {
+    const posting_ask_sheet_kit kit = {.state = club_posting_test_state, .now_us = (int64_t)hostsim_wall_ms(&club_sim_host) * 1000};
+    return posting_ask_sheet_kit_hex(&kit, post_id, hex_hash);
+}
+
 static bool club_posting_test_approve_and_schedule(ctest_t *test, uint8_t post_id[EDITORIAL_ID_BYTES],
                                                    char hex_post[33]) {
     static char hex_hash[65];
@@ -378,13 +388,11 @@ static bool club_posting_test_approve_and_schedule(ctest_t *test, uint8_t post_i
     uint32_t bytes = 0;
     const posts_state *posts = hostsim_state(&club_sim_host, CLUB_POSTING, "editorial.posts", &bytes);
     const posts_entry *entry = posts == NULL ? NULL : posts_find(posts, post_id);
-    const posting_content_state *content;
     int64_t due_utc;
     CHECK(test, entry != NULL && entry->state == EDITORIAL_POST_DRAFT);
     if (entry == NULL) return false;
     due_utc = (int64_t)hostsim_wall_ms(&club_sim_host) / 1000 + CLUB_POSTING_TEST_ONE_HOUR_S;
-    content = hostsim_state(&club_sim_host, CLUB_POSTING, "posting.content", &bytes);
-    if (content == NULL || !posting_content_kit_hex(content, post_id, hex_hash)) return false;
+    if (!club_posting_test_sheet(post_id, hex_hash)) return false;
     (void)snprintf(args, sizeof args, "\"action\":\"approve\",\"post_id\":\"%s\",\"content_hash\":\"%s\"",
                    hex_post, hex_hash);
     if (!club_posting_test_call_ok("caller01", "posting", args)) return false;

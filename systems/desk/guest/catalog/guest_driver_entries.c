@@ -72,6 +72,7 @@ _Static_assert(offsetof(guest_monitor_down, reserved) == 9, "monitor_down.reserv
 _Static_assert(sizeof(guest_vm_event) == GUEST_VM_EVENT_BYTES, "vm_event is 16 bytes");
 _Static_assert(offsetof(guest_vm_event, kind) == 8, "vm_event.kind at 8");
 _Static_assert(offsetof(guest_vm_event, reserved) == 9, "vm_event.reserved at 9");
+_Static_assert(sizeof(guest_input_end_wanted) == GUEST_INPUT_END_WANTED_BYTES, "input_end_wanted is 8 bytes");
 
 static const ev_field guest_input_done_fields[] = {
     {.name = "request_id", .scalar = EV_U64, .offset = offsetof(guest_input_done, request_id), .count = 1},
@@ -103,6 +104,11 @@ static const ev_field guest_vm_event_fields[] = {
      .offset = offsetof(guest_vm_event, reserved), .count = 7},
 };
 
+static const ev_field guest_input_end_wanted_fields[] = {
+    {.name = "reserved", .scalar = EV_U8, .role = EV_RESERVED,
+     .offset = offsetof(guest_input_end_wanted, reserved), .count = 8},
+};
+
 const ev_entry guest_input_done_entry = {
     .name = "guest.input_done", .border = EV_EXTERNAL, .use = EV_CONSUMED,
     .fixed_bytes = sizeof(guest_input_done), .fields = guest_input_done_fields,
@@ -127,3 +133,8 @@ const ev_entry guest_vm_event_entry = {
     .name = "guest.vm_event", .border = EV_EXTERNAL, .use = EV_CONSUMED,
     .fixed_bytes = sizeof(guest_vm_event), .fields = guest_vm_event_fields,
     .field_count = sizeof guest_vm_event_fields / sizeof guest_vm_event_fields[0]};
+
+const ev_entry guest_input_end_wanted_entry = {
+    .name = "guest.input_end_wanted", .border = EV_EXTERNAL, .use = EV_CONSUMED,
+    .fixed_bytes = sizeof(guest_input_end_wanted), .fields = guest_input_end_wanted_fields,
+    .field_count = sizeof guest_input_end_wanted_fields / sizeof guest_input_end_wanted_fields[0]};

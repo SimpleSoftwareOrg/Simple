@@ -1,0 +1,53 @@
+load("@gate//rules:c.bzl", "c_fuzz", "c_library", "c_test")
+
+c_library(
+    name = "boxgroup",
+    srcs = [
+        "src/boxgroup.c",
+        "src/boxgroup_clear.c",
+        "src/boxgroup_limit.c",
+        "src/boxgroup_sys.c",
+    ],
+    headers = [
+        "boxgroup.h",
+        "src/boxgroup_parts.h",
+    ],
+    exported_deps = [
+        "//lib/base/core:core",
+        "//lib/fmt/attemptfile:attemptfile",
+    ],
+    visibility = ["PUBLIC"],
+)
+
+c_library(
+    name = "boxgroup_kit",
+    srcs = ["tests/boxgroupkit.c"],
+    headers = ["tests/boxgroupkit.h"],
+    exported_deps = [":boxgroup"],
+)
+
+_DEPS = [
+    ":boxgroup",
+    ":boxgroup_kit",
+]
+
+c_test(name = "boxgroup_open_test", srcs = ["tests/boxgroup_open_test.c"], deps = _DEPS)
+
+c_test(name = "boxgroup_limit_test", srcs = ["tests/boxgroup_limit_test.c"], deps = _DEPS)
+
+c_test(name = "boxgroup_close_test", srcs = ["tests/boxgroup_close_test.c"], deps = _DEPS)
+
+c_test(name = "boxgroup_cause_test", srcs = ["tests/boxgroup_cause_test.c"], deps = _DEPS)
+
+c_test(name = "boxgroup_sys_test", srcs = ["tests/boxgroup_sys_test.c"], deps = [":boxgroup"])
+
+c_test(
+    name = "boxgroup_program_test",
+    srcs = ["tests/boxgroup_program_test.c"],
+    deps = [
+        ":boxgroup",
+        "//lib/io/posix_proc:posix_proc",
+    ],
+)
+
+c_fuzz(name = "boxgroup_fuzz", srcs = ["tests/boxgroup_fuzz.c"], deps = [":boxgroup"])

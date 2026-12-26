@@ -11,8 +11,14 @@ static core_str_t names_read_at(const void *list, uint32_t index) {
 }
 
 static core_str_t names_press_at(const void *list, uint32_t index) {
-    const screendoc_press *presses = list;
-    return core_str_from_cstr(presses[index].name);
+    const screendoc_rules *rules = list;
+    if (index < rules->press_count) return core_str_from_cstr(rules->presses[index].name);
+    return core_str_from_cstr(screendoc_moves[index - rules->press_count].name);
+}
+
+static core_str_t names_parameter_at(const void *list, uint32_t index) {
+    const screendoc_parameter *parameters = list;
+    return core_str_from_cstr(parameters[index].name);
 }
 
 static core_str_t names_argument_at(const void *list, uint32_t index) {
@@ -78,7 +84,12 @@ screendoc_names screendoc_names_reads(const screendoc_rules *rules) {
 }
 
 screendoc_names screendoc_names_presses(const screendoc_rules *rules) {
-    return (screendoc_names){.named = names_press_at, .list = rules->presses, .count = rules->press_count};
+    uint32_t moves = rules->moves ? screendoc_move_count : 0;
+    return (screendoc_names){.named = names_press_at, .list = rules, .count = rules->press_count + moves};
+}
+
+screendoc_names screendoc_names_parameters(const screendoc_rules *rules) {
+    return (screendoc_names){.named = names_parameter_at, .list = rules->parameters, .count = rules->parameter_count};
 }
 
 screendoc_names screendoc_names_arguments(const screendoc_read *read) {

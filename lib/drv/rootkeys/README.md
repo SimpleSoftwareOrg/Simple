@@ -18,7 +18,7 @@ None has a `_HOSTS` line. Without any of them nothing happens: no output line, n
 | Line | Must be | Journal line `<program>: no key page: ...` |
 |---|---|---|
 | `KEYS_DIR` | an absolute path without `.` and `..`, outside `--dir`; the directory must exist, be no link, belong to the server's user give no right to group and others (0700), hold no `keys.book` that is a link or that others can use, and serve no other server | `KEYS_DIR must be an absolute path ...`, `cannot use the directory of KEYS_DIR` |
-| `KEYS_PORT` | 1 to 65535, not the main, media or hooks port | `KEYS_PORT must be 1 to 65535 and differ from the other ports of this server`, `cannot listen on the port of KEYS_PORT` |
+| `KEYS_PORT` | 1 to 65535, not the main, media or hooks port, not `PAGE_PORT` | `KEYS_PORT must be 1 to 65535 and differ from the other ports of this server`, `cannot listen on the port of KEYS_PORT` |
 | `KEYS_ORIGIN` | `https://` and a host name | `KEYS_ORIGIN must be https:// followed by a host name` |
 | `KEYS_AUDIENCE` | 1 to 128 printable ASCII characters, not `ACCESS_AUDIENCE` | `KEYS_AUDIENCE must be ...`, `KEYS_AUDIENCE must differ from ACCESS_AUDIENCE` |
 

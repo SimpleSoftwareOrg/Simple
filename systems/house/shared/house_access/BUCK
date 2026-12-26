@@ -57,6 +57,12 @@ c_test(
     deps = [":bench"],
 )
 
+c_test(
+    name = "house_access_opens_test",
+    srcs = ["tests/house_access_opens_test.c"],
+    deps = [":bench"],
+)
+
 c_fuzz(
     name = "house_access_fuzz",
     srcs = ["tests/house_access_fuzz.c"],

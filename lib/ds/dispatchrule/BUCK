@@ -1,0 +1,18 @@
+load("@gate//rules:c.bzl", "c_fuzz", "c_library", "c_test")
+
+c_library(
+    name = "dispatchrule",
+    srcs = [
+        "src/dispatchrule.c",
+        "src/dispatchrule_rows.c",
+    ],
+    headers = ["dispatchrule.h"],
+    exported_deps = ["//lib/ds/crewrole:crewrole"],
+    visibility = ["PUBLIC"],
+)
+
+c_test(name = "dispatchrule_test", srcs = ["tests/dispatchrule_test.c"], deps = [":dispatchrule"])
+
+c_test(name = "dispatchrule_rows_test", srcs = ["tests/dispatchrule_rows_test.c"], deps = [":dispatchrule"])
+
+c_fuzz(name = "dispatchrule_fuzz", srcs = ["tests/dispatchrule_fuzz.c"], deps = [":dispatchrule"])

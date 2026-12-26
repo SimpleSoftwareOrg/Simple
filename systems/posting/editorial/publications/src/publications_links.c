@@ -3,6 +3,8 @@
 #include <string.h>
 #include "systems/posting/editorial/publications/src/publications_glue.h"
 
+_Static_assert(POSTING_PUB_DERIVE_NO_CALL == OUTCALL_OUTCOME_OK, "a failure without a failed call never left");
+
 static const ev_bytes no_bytes = {.bytes = NULL, .len = 0, .reserved = 0};
 static int64_t utc_of_head(const ev_head *head) { return (head == NULL || head->time_us == INT64_MIN) ? 0 : head->time_us / 1000000; }
 static const publications_record *lookup_pub(const publications_book *book, const uint8_t pub_id[EDITORIAL_ID_BYTES], uint8_t channel) {
@@ -160,13 +162,16 @@ static publications_pending *queue_chan_ended(publications_book *book, const cha
     }
     return slot;
 }
+static bool ends_a_lost_send(const channels_ended *event) {
+    if (event->result == CHANNELS_RESULT_LIVE) return true;
+    return event->result == CHANNELS_RESULT_CONTENT_REFUSED && event->operation != CHANNELS_OP_SEND && event->operation != CHANNELS_OP_PUBLISH_STEP;
+}
 static bool chan_ended_applies(const publications_book *book, const publications_record *rec,
                                const channels_ended *event) {
-    bool settles = event->result == CHANNELS_RESULT_LIVE || event->result == CHANNELS_RESULT_CONTENT_REFUSED;
     if (rec->state == EDITORIAL_PUB_IN_FLIGHT_STATE) return true;
     if (rec->state == EDITORIAL_PUB_DUE_STATE && event->result == CHANNELS_RESULT_CONTENT_REFUSED && event->call == 0u) return true;
     if (has_pending_op(book, event->pub_id, PUBLICATIONS_OP_FLIGHT)) return true;
-    return rec->state == EDITORIAL_PUB_UNKNOWN_STATE && settles;
+    return rec->state == EDITORIAL_PUB_UNKNOWN_STATE && ends_a_lost_send(event);
 }
 static void note_answered_number(publications_book *book, const publications_record *rec, const channels_ended *event) {
     if (event->operation != CHANNELS_OP_SEND || event->result != CHANNELS_RESULT_LIVE || event->remote_id_bytes == 0 || rec->due_utc == 0) return;

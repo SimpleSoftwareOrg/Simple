@@ -1,0 +1,54 @@
+load("@gate//rules:c.bzl", "c_fuzz", "c_library", "c_test")
+
+c_library(
+    name = "shread",
+    srcs = [
+        "src/shread.c",
+        "src/shread_ask.c",
+        "src/shread_count.c",
+        "src/shread_ends.c",
+        "src/shread_find.c",
+        "src/shread_lines.c",
+        "src/shread_list.c",
+        "src/shread_match.c",
+        "src/shread_names.c",
+        "src/shread_options.c",
+        "src/shread_path.c",
+        "src/shread_print.c",
+        "src/shread_say.c",
+        "src/shread_walk.c",
+    ],
+    headers = [
+        "shread.h",
+        "src/shread_internal.h",
+    ],
+    exported_deps = [
+        "//lib/base/core:core",
+        "//lib/ds/treerows:treerows",
+    ],
+    visibility = ["PUBLIC"],
+)
+
+c_library(
+    name = "shread_kit",
+    srcs = [
+        "tests/shread_golden.c",
+        "tests/shread_golden_tree.c",
+        "tests/shread_kit.c",
+    ],
+    headers = [
+        "tests/shread_golden.h",
+        "tests/shread_kit.h",
+    ],
+    exported_deps = [":shread"],
+)
+
+c_test(name = "shread_golden_test", srcs = ["tests/shread_golden_test.c"], deps = [":shread_kit"])
+
+c_test(name = "shread_refusal_test", srcs = ["tests/shread_refusal_test.c"], deps = [":shread_kit"])
+
+c_test(name = "shread_change_test", srcs = ["tests/shread_change_test.c"], deps = [":shread_kit"])
+
+c_test(name = "shread_turn_test", srcs = ["tests/shread_turn_test.c"], deps = [":shread_kit"])
+
+c_fuzz(name = "shread_fuzz", srcs = ["tests/shread_fuzz.c"], deps = [":shread_kit"])

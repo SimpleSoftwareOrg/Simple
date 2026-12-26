@@ -1,0 +1,20 @@
+load("@gate//rules:c.bzl", "c_fuzz", "c_library", "c_test")
+
+c_library(
+    name = "crewrole",
+    srcs = [
+        "src/crewrole_lacks.c",
+        "src/crewrole_rows.c",
+        "src/crewrole_rules.c",
+    ],
+    headers = ["crewrole.h"],
+    visibility = ["PUBLIC"],
+)
+
+c_test(name = "crewrole_rows_test", srcs = ["tests/crewrole_rows_test.c"], deps = [":crewrole"])
+
+c_test(name = "crewrole_rules_test", srcs = ["tests/crewrole_rules_test.c"], deps = [":crewrole"])
+
+c_test(name = "crewrole_lacks_test", srcs = ["tests/crewrole_lacks_test.c"], deps = [":crewrole"])
+
+c_fuzz(name = "crewrole_fuzz", srcs = ["tests/crewrole_fuzz.c"], deps = [":crewrole"])

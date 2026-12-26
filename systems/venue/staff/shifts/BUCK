@@ -111,6 +111,18 @@ c_test(
 )
 
 c_test(
+    name = "shifts_times_test",
+    srcs = ["tests/shifts_times_test.c"],
+    deps = [":bench"],
+)
+
+c_test(
+    name = "shifts_times_log_test",
+    srcs = ["tests/shifts_times_log_test.c"],
+    deps = [":bench", "//lib/rt/evtest:evtest"],
+)
+
+c_test(
     name = "shifts_module_test",
     srcs = ["tests/shifts_module_test.c"],
     deps = [":bench", "//lib/rt/evtest:evtest"],

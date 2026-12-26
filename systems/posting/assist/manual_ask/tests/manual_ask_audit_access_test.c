@@ -131,6 +131,13 @@ static void t_manual_ask_audit_ticket_caller_4_dropped(ctest_t *test) {
     manual_ask_audit_helpers_check_drop(test, &manual_ask_audit_access_bench, &req);
 }
 
+static void t_manual_ask_audit_ticket_caller_5_dropped(ctest_t *test) {
+    call_request req = manual_ask_audit_access_request(8u);
+    req.ticket.caller = 5u;
+    CHECK(test, manual_ask_audit_open_editor(&manual_ask_audit_access_bench));
+    manual_ask_audit_helpers_check_drop(test, &manual_ask_audit_access_bench, &req);
+}
+
 static void t_manual_ask_audit_address_system_0_dropped(ctest_t *test) {
     call_request req = manual_ask_audit_access_request(8u);
     req.address.system = 0u;
@@ -201,6 +208,7 @@ CTEST_SUITE("manual_ask_audit_access",
             {"ticket_tool_160_dropped", t_manual_ask_audit_ticket_tool_160_dropped},
             {"ticket_caller_0_dropped", t_manual_ask_audit_ticket_caller_0_dropped},
             {"ticket_caller_4_dropped", t_manual_ask_audit_ticket_caller_4_dropped},
+            {"ticket_caller_5_dropped", t_manual_ask_audit_ticket_caller_5_dropped},
             {"address_system_0_dropped", t_manual_ask_audit_address_system_0_dropped},
             {"address_system_17_dropped", t_manual_ask_audit_address_system_17_dropped},
             {"address_system_other_dropped", t_manual_ask_audit_address_system_other_dropped},

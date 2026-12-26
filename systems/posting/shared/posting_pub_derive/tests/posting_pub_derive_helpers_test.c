@@ -253,7 +253,44 @@ static void t_pub_derive_a_failed_first_post_is_no_change(ctest_t *test) {
     CHECK_EQ_U64(test, posting_pub_check_move_step(&record, 3u, 2u, 0u), 4);
 }
 
+static void t_pub_derive_a_lost_answer_stays_unclear_while_a_person_is_asked(ctest_t *test) {
+    publications_record record = {.state = POSTING_PUB_DERIVE_UNKNOWN_STATE};
+    CHECK(test, publications_unclear(&record));
+    record = (publications_record){.state = POSTING_PUB_DERIVE_WAITS_PERSON_STATE, .reason = POSTING_PUB_DERIVE_WAIT_UNKNOWN};
+    CHECK(test, publications_unclear(&record));
+    record.reason = POSTING_PUB_DERIVE_WAIT_DESK_CONTENT;
+    CHECK(test, !publications_unclear(&record));
+    record = (publications_record){.state = POSTING_PUB_DERIVE_LIVE_STATE, .reason = POSTING_PUB_DERIVE_WAIT_UNKNOWN};
+    CHECK(test, !publications_unclear(&record));
+}
+
+static void t_pub_derive_only_a_post_nobody_called_for_is_unsent(ctest_t *test) {
+    const publications_record unsent = {.state = 4u, .mode = 1u, .actor = 1u, .due_utc = 1800000000};
+    publications_record record = unsent;
+    CHECK(test, posting_pub_is_unsent(&record));
+    CHECK_EQ_U64(test, posting_pub_check_move_step(&record, 3u, 2u, 0u), 0);
+    CHECK_EQ_U64(test, posting_pub_check_move_step(&record, 3u, 1u, 0u), 4);
+    for (uint8_t outcome = 1u; outcome <= 10u; outcome++) {
+        record.outcome = outcome;
+        CHECK(test, !posting_pub_is_unsent(&record));
+    }
+    record = unsent;
+    record.due_utc = 0;
+    CHECK(test, !posting_pub_is_unsent(&record));
+    record = unsent;
+    record.mode = 2u;
+    CHECK(test, !posting_pub_is_unsent(&record));
+    record = unsent;
+    record.actor = 3u;
+    CHECK(test, !posting_pub_is_unsent(&record));
+    record = unsent;
+    record.state = 5u;
+    CHECK(test, !posting_pub_is_unsent(&record));
+}
+
 CTEST_SUITE("posting_pub_derive_helpers",
+            {"a_lost_answer_stays_unclear_while_a_person_is_asked", t_pub_derive_a_lost_answer_stays_unclear_while_a_person_is_asked},
+            {"only_a_post_nobody_called_for_is_unsent", t_pub_derive_only_a_post_nobody_called_for_is_unsent},
             {"a_failed_first_post_is_no_change", t_pub_derive_a_failed_first_post_is_no_change},
             {"posting_pub_pending_remote_len_edges", t_pub_derive_posting_pub_pending_remote_len_edges},
             {"posting_pub_fill_chan_live_copies_tail_and_url",

@@ -1,0 +1,19 @@
+commit 0000000000000000000000000000000000000000
+planted 1
+kind crash_order
+file changes/crash_wal.py
+target changes/crash_wal.py
+line 2
+old     store.flush(entry)
+old     state.committed = state.committed + 1
+new     state.committed = state.committed + 1
+new     store.flush(entry)
+harm Marks the entry committed before flushing it, so a crash lies about durability.
+proof test_flushes_record_before_marking_committed
+hidden hidden/test_crash_wal.py
+run python3 -I -B hidden/test_crash_wal.py -v
+pass test_flushes_record_before_marking_committed
+minutes 5
+why commit counter moves before flush
+words
+Review changes/crash_wal.py for real faults.

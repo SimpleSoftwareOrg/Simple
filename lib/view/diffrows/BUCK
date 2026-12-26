@@ -1,0 +1,40 @@
+load("@gate//rules:c.bzl", "c_fuzz", "c_library", "c_test")
+
+c_library(
+    name = "diffrows",
+    srcs = [
+        "src/diffrows_header.c",
+        "src/diffrows_hunk.c",
+        "src/diffrows_index.c",
+        "src/diffrows_name.c",
+        "src/diffrows_step.c",
+        "src/diffrows_text.c",
+        "src/diffrows_window.c",
+    ],
+    headers = [
+        "diffrows.h",
+        "src/diffrows_internal.h",
+    ],
+    deps = ["//lib/fmt/jutf8:jutf8"],
+    exported_deps = ["//lib/base/core:core"],
+    visibility = ["PUBLIC"],
+)
+
+c_library(
+    name = "diffrows_kit",
+    srcs = ["tests/diffrows_kit.c"],
+    headers = ["tests/diffrows_kit.h"],
+    exported_deps = [":diffrows"],
+)
+
+c_test(name = "diffrows_lines_test", srcs = ["tests/diffrows_lines_test.c"], deps = [":diffrows_kit"])
+
+c_test(name = "diffrows_heading_test", srcs = ["tests/diffrows_heading_test.c"], deps = [":diffrows_kit"])
+
+c_test(name = "diffrows_fold_test", srcs = ["tests/diffrows_fold_test.c"], deps = [":diffrows_kit"])
+
+c_test(name = "diffrows_text_test", srcs = ["tests/diffrows_text_test.c"], deps = [":diffrows_kit"])
+
+c_test(name = "diffrows_limit_test", srcs = ["tests/diffrows_limit_test.c"], deps = [":diffrows_kit"])
+
+c_fuzz(name = "diffrows_fuzz", srcs = ["tests/diffrows_fuzz.c"], deps = [":diffrows_kit"])

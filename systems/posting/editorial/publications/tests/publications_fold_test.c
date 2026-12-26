@@ -373,9 +373,9 @@ static void test_confirmed_live_without_address_keeps_stored_address(ctest_t *te
     CHECK(test, core_str_eq(publications_url(bench_book(), record), core_str_from_cstr(address)));
 }
 
-static uint8_t pubfold_state_after_end(ctest_t *test, uint8_t from_state, uint8_t result) {
+static uint8_t pubfold_state_after(ctest_t *test, uint8_t from_state, uint8_t result, uint16_t operation) {
     editorial_pub_due due = bench_make_due(34, 1, 1, EDITORIAL_MODE_API);
-    channels_ended ended = {.call = 1u, .operation = 1u, .channel = 1u, .result = result};
+    channels_ended ended = {.call = 1u, .operation = operation, .channel = 1u, .result = result};
     const publications_record *record;
     CHECK(test, bench_open());
     CHECK(test, bench_seed_to_state(&due, from_state, 0));
@@ -384,6 +384,10 @@ static uint8_t pubfold_state_after_end(ctest_t *test, uint8_t from_state, uint8_
     pubfold_drain_tick(test);
     record = publications_by_id(bench_book(), due.pub_id);
     return record == NULL ? 0u : record->state;
+}
+
+static uint8_t pubfold_state_after_end(ctest_t *test, uint8_t from_state, uint8_t result) {
+    return pubfold_state_after(test, from_state, result, CHANNELS_OP_SEND);
 }
 
 static void test_refused_key_leaves_the_publication_waiting(ctest_t *test) {
@@ -396,10 +400,17 @@ static void test_refused_key_leaves_the_publication_waiting(ctest_t *test) {
 }
 
 static void test_check_settles_an_unknown_publication(ctest_t *test) {
-    CHECK_EQ_U64(test, pubfold_state_after_end(test, EDITORIAL_PUB_UNKNOWN_STATE, CHANNELS_RESULT_AUTH_REFUSED),
+    CHECK_EQ_U64(test, pubfold_state_after(test, EDITORIAL_PUB_UNKNOWN_STATE, CHANNELS_RESULT_AUTH_REFUSED, CHANNELS_OP_CHECK),
                  EDITORIAL_PUB_UNKNOWN_STATE);
-    CHECK_EQ_U64(test, pubfold_state_after_end(test, EDITORIAL_PUB_UNKNOWN_STATE, CHANNELS_RESULT_CONTENT_REFUSED),
+    CHECK_EQ_U64(test, pubfold_state_after(test, EDITORIAL_PUB_UNKNOWN_STATE, CHANNELS_RESULT_CONTENT_REFUSED, CHANNELS_OP_CHECK),
                  EDITORIAL_PUB_FAILED_STATE);
+}
+
+static void test_a_refused_send_settles_no_lost_one(ctest_t *test) {
+    CHECK_EQ_U64(test, pubfold_state_after(test, EDITORIAL_PUB_UNKNOWN_STATE, CHANNELS_RESULT_CONTENT_REFUSED, CHANNELS_OP_SEND),
+                 EDITORIAL_PUB_UNKNOWN_STATE);
+    CHECK_EQ_U64(test, pubfold_state_after(test, EDITORIAL_PUB_UNKNOWN_STATE, CHANNELS_RESULT_CONTENT_REFUSED, CHANNELS_OP_PUBLISH_STEP),
+                 EDITORIAL_PUB_UNKNOWN_STATE);
 }
 
 static void test_old_log_with_a_failed_refused_key_folds(ctest_t *test) {
@@ -435,6 +446,7 @@ static void test_every_tick_clears_the_pending_wake(ctest_t *test) {
 CTEST_SUITE("publications_fold",
             {"refused_key_leaves_the_publication_waiting", test_refused_key_leaves_the_publication_waiting},
             {"check_settles_an_unknown_publication", test_check_settles_an_unknown_publication},
+            {"a_refused_send_settles_no_lost_one", test_a_refused_send_settles_no_lost_one},
             {"old_log_with_a_failed_refused_key_folds", test_old_log_with_a_failed_refused_key_folds},
             {"every_tick_clears_the_pending_wake", test_every_tick_clears_the_pending_wake},
             {"live_keeps_remote_id_url_and_event_timestamps", test_live_keeps_remote_id_url_and_event_timestamps},

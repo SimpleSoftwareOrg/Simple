@@ -1,5 +1,6 @@
 #include "systems/posting/editorial/approval_words/approval_words.h"
 #include "systems/posting/editorial/need_words/need_words.h"
+#include "systems/posting/editorial/posting_answer_lines/posting_answer_lines.h"
 #include "systems/posting/editorial/posting_facts/posting_facts.h"
 #include "systems/posting/shared/posting_picture_form/posting_picture_form.h"
 #include "systems/posting/shared/posting_utf8/posting_utf8.h"
@@ -19,18 +20,13 @@ static bool lacks_text(const posting_view_facts *facts, const posts_entry *entry
     return !posting_utf8_says_something(text.ptr, text.len) && !posting_content_goes_bare(facts->content, entry->post_id);
 }
 
-static bool changes_a_live_post(const posting_view_facts *facts, const posts_entry *entry) {
-    posting_content_approval found;
-    return posting_content_approval_of(facts->content, entry->post_id, &found) && found.edits_live != 0;
-}
-
 static need_words_post look_at(const posting_view_facts *facts, const posts_entry *entry) {
     posting_content_channel channel;
     posting_picture_form_text refused;
     need_words_post post = {.state = entry->state, .pictures = entry->image_count, .message = message_of(facts, entry),
                             .has_begun = posting_rows_ahead(facts, entry) ? 0u : 1u};
     if (entry->state == EDITORIAL_POST_DRAFT) post.no_text = lacks_text(facts, entry) ? 1u : 0u;
-    if (changes_a_live_post(facts, entry)) return post;
+    if (posting_answer_lines_changes_a_live_post(facts->content, entry)) return post;
     if (posting_content_channel_of(facts->content, entry->channel, &channel) && channel.has_desc != 0) {
         post.pictures_least = channel.desc.image_min;
     }
@@ -64,6 +60,7 @@ lost_words_step posting_facts_next(const posting_view_facts *facts, const posts_
     need_words_post post;
     uint8_t need = need_of(facts, entry, &post);
     lost_words_step step = posting_facts_first(facts, entry);
+    if (step.action == NULL) step = posting_facts_held_step(facts, entry);
     if (step.action != NULL) return step;
     if (!need_words_lacks_part(need)) return lost_words_next(facts->content, entry->post_id, entry->state);
     step.action = need_words_action(need);
@@ -71,15 +68,28 @@ lost_words_step posting_facts_next(const posting_view_facts *facts, const posts_
     return step;
 }
 
+void posting_facts_put_need_wait(posting_view_buf *buf, const posting_view_facts *facts, const posts_entry *entry,
+                                 bool is_picture) {
+    static const posting_view_labels wait_labels = {.why = " reason=", .step = " do="};
+    static const posting_view_labels picture_labels = {.why = " do=", .step = "; "};
+    posting_view_put_need(buf, facts, entry, is_picture ? &picture_labels : &wait_labels);
+}
+
 void posting_view_put_need(posting_view_buf *buf, const posting_view_facts *facts, const posts_entry *entry,
                            const posting_view_labels *labels) {
     need_words_post post;
     uint8_t need = need_of(facts, entry, &post);
+    posting_answer_lines_need_out out = {
+        .post = &post,
+        .why_label = labels->why,
+        .step_label = labels->step,
+        .end = labels->end,
+        .why_part = posting_answer_lines_label_part(labels->why),
+        .step_part = posting_answer_lines_label_part(labels->step),
+        .need = need,
+    };
     if (!need_words_lacks_part(need) && !need_words_is_after_live(need)) return;
     if (labels->is_show && need == NEED_WORDS_PICTURE_REFUSED) return;
-    posting_view_buf_cstr(buf, labels->why);
-    need_words_put_why(buf, &post);
-    posting_view_buf_cstr(buf, labels->step);
-    posting_view_buf_cstr(buf, need_words_do(need));
-    posting_view_buf_cstr(buf, labels->end);
+    posting_answer_lines_put_need_text(buf, &out);
+    if (out.why_part == POSTING_PART_DO || out.step_part == POSTING_PART_DO) posting_view_buf_mark_step(buf, need_words_action(need));
 }

@@ -29,8 +29,8 @@ with `event-without-subscriber` (`roll.present` is consumed, and `tally` emits i
 
 ## The plan
 
-`evplan_need` reports 25 kinds, 19 references and 4 instances: `DEMO_PLAN_KINDS` (kiosk 9: two runtime, four desk, three
-foreign; tally 16: two runtime, fourteen counts), `DEMO_PLAN_REFS` (the handler and fold rows of both systems and the four route
+`evplan_need` reports 28 kinds, 19 references and 4 instances: `DEMO_PLAN_KINDS` (kiosk 10: three runtime, four desk, three
+foreign; tally 18: three runtime, fifteen counts), `DEMO_PLAN_REFS` (the handler and fold rows of both systems and the four route
 targets; 16 since T525c, whose desk has one handler row more, of the routed `rt.step_refused`, and one fold row swapped,
 `counts.add` for `desk.ask`; 19 since T563c, whose counter has two handler rows more, `counts.ask_add` and `counts.ask_show`, and one
 fold row more, `counts.answered`) and `DEMO_PLAN_INSTANCES`.
@@ -61,7 +61,7 @@ system number 2 and Front system number 3. Its 11 routes are the four kiosk-tall
 
 | Name | What |
 |---|---|
-| `DEMO_SERVED_PLAN_KINDS`, `_REFS`, `_INSTANCES` | 80 (9 kiosk, 19 tally, 52 Front), 132, 18 |
+| `DEMO_SERVED_PLAN_KINDS`, `_REFS`, `_INSTANCES` | 83 (10 kiosk, 20 tally, 53 Front), 132, 18 |
 | `demo_served_tables[]` | `counts_ask_table`, `demo_front_table`: the `initial` table of each `declare.rows` instance, in system order |
 | `demo_served_check` | `root_config.check`: `declare_tables_check` over the list (a `demo_served_list` as context replaces it in tests); writes `tool <name> is declared twice` or `tool <name> does not run from exactly one action` |
 | `demo_served_bindings[]` | socket (Front `http.send`, `http.received`, `http.refused`, `rt.step_refused`), console (`io.line`), HTTPS (`outcall.request` with `outcall.answered`), clock (Front and tally ticks, their `clock.wake` outlets and both systems' `rt.step_refused`; P751), drop (the kiosk's `desk.answer`) |

@@ -53,6 +53,7 @@ bool args_open(args_reader *reader, core_arena_t *arena, core_str_t tail, core_b
 bool args_known(args_reader *reader, const args_keys *keys);
 bool args_known_in(args_reader *reader, const json_value_t *object, const args_keys *keys, core_str_t prefix);
 const json_value_t *args_value(const args_reader *reader, const char *name);
+args_field args_old_spelling(args_reader *reader, const args_field *field, const char *old);
 args_rc args_presence(args_reader *reader, const args_field *field, const json_value_t **value);
 args_rc args_bool(args_reader *reader, const args_field *field, bool *value);
 args_rc args_u64(args_reader *reader, const args_field *field, uint64_t *value);

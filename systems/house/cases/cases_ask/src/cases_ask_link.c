@@ -1,9 +1,10 @@
 #include <stdbool.h>
 #include <stdint.h>
 
+#include "lib/fmt/eutime/eutime.h"
 #include "systems/house/cases/cases_ask/src/cases_ask_glue.h"
 
-enum { ROLE_KEYS = 3, RELATE_KEYS = 3, ROLES = 6 };
+enum { ROLE_KEYS = 3, RELATE_KEYS = 3, ROLES = 6, DAY_ROOM = 16 };
 
 static const char *const role_keys[ROLE_KEYS] = {"case", "profile", "role"};
 static const char *const relate_keys[RELATE_KEYS] = {"case", "other", "related"};
@@ -20,7 +21,6 @@ static uint8_t read_role(const cases_ask_run *run) {
 
 static void link_room(const cases_ask_run *run, const cases_person_role *event) {
     const cases_people *people = run->facts.people;
-    if (args_failing(run->reader) || event->role == CASES_ROLE_NONE) return;
     if (cases_file_link_of(people, event->case_id, event->profile) != NULL) return;
     if (cases_file_bounded(people->link_count, CASES_FILE_LINKS) >= CASES_FILE_LINKS) {
         cases_ask_limit(run, "Refused: the case files hold 1024 profile roles, the most they can; nothing was changed.");
@@ -28,6 +28,23 @@ static void link_room(const cases_ask_run *run, const cases_person_role *event) 
     }
     if (cases_file_profile_links(people, event->profile) < CASES_FILE_PROFILE_CASES) return;
     cases_ask_limit(run, "Refused: this profile is already part of 32 cases, the most; nothing was changed.");
+}
+
+static void keep_banned(const cases_ask_run *run, const cases_person_role *event) {
+    const cases_file_outcome *found = cases_file_outcome_of(run->facts.actions, event->case_id, event->profile);
+    char day[DAY_ROOM] = {0};
+    if (found == NULL) return;
+    if (cases_file_link_of(run->facts.people, event->case_id, event->profile) == NULL) return;
+    if (!cases_file_ban_holds(found) || found->ban_to < run->tonight) return;
+    cases_ask_fail_number(run->reader, "Refused: profile ", event->profile, " has a ban until the night of ");
+    core_buf_put_str(run->reader->text, (core_str_t){day, eutime_day_to_text(found->ban_to, day, sizeof day)});
+    core_buf_put_str(run->reader->text, core_str_from_cstr("; withdraw it first; nothing was changed."));
+}
+
+static void guard_role(const cases_ask_run *run, const cases_person_role *event) {
+    if (args_failing(run->reader)) return;
+    if (event->role == CASES_ROLE_NONE) keep_banned(run, event);
+    if (event->role != CASES_ROLE_NONE) link_room(run, event);
 }
 
 static void say_role(const cases_ask_run *run, const cases_person_role *event, bool changed) {
@@ -51,7 +68,7 @@ void cases_ask_role(const cases_ask_run *run) {
     (void)cases_ask_case(run, event.case_id, &ask);
     run->seen->profile = event.profile;
     cases_ask_kept_profile(run, event.profile);
-    link_room(run, &event);
+    guard_role(run, &event);
     if (cases_ask_refused(run)) return;
     if (event.role == CASES_ROLE_NONE) changed = cases_file_link_of(run->facts.people, event.case_id, event.profile) != NULL;
     if (changed && !cases_ask_emit(run, &record)) return;

@@ -1,0 +1,54 @@
+load("@gate//rules:c.bzl", "c_fuzz", "c_library", "c_test")
+
+c_library(
+    name = "bookcopy",
+    srcs = [
+        "src/bookcopy_files.c",
+        "src/bookcopy_receiver.c",
+        "src/bookcopy_sender.c",
+        "src/bookcopy_wire.c",
+    ],
+    headers = [
+        "bookcopy.h",
+        "src/bookcopy_parts.h",
+    ],
+    deps = ["//lib/fmt/sha256:sha256"],
+    exported_deps = [
+        "//lib/base/core:core",
+        "//lib/base/ports:ports",
+        "//lib/drv/listframe:listframe",
+        "//lib/mod/keyring/catalog:catalog",
+    ],
+    visibility = ["PUBLIC"],
+)
+
+c_library(
+    name = "bookcopy_kit",
+    srcs = ["tests/bookcopy_kit.c"],
+    headers = ["tests/bookcopy_kit.h"],
+    exported_deps = [
+        ":bookcopy",
+        "//lib/fmt/sha256:sha256",
+        "//lib/sim/netsim:netsim",
+        "//lib/sim/simfs:simfs",
+    ],
+)
+
+_DEPS = [
+    ":bookcopy",
+    ":bookcopy_kit",
+]
+
+c_test(name = "bookcopy_wire_test", srcs = ["tests/bookcopy_wire_test.c"], deps = _DEPS)
+
+c_test(name = "bookcopy_send_test", srcs = ["tests/bookcopy_send_test.c"], deps = _DEPS)
+
+c_test(name = "bookcopy_net_test", srcs = ["tests/bookcopy_net_test.c"], deps = _DEPS)
+
+c_test(name = "bookcopy_death_test", srcs = ["tests/bookcopy_death_test.c"], deps = _DEPS)
+
+c_test(name = "bookcopy_open_test", srcs = ["tests/bookcopy_open_test.c"], deps = _DEPS)
+
+c_test(name = "bookcopy_lost_test", srcs = ["tests/bookcopy_lost_test.c"], deps = _DEPS)
+
+c_fuzz(name = "bookcopy_fuzz", srcs = ["tests/bookcopy_fuzz.c"], deps = _DEPS)

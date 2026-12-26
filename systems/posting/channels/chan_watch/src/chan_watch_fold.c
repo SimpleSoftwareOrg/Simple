@@ -3,6 +3,7 @@
 #include <string.h>
 
 #include "systems/posting/channels/chan_watch/src/chan_watch_glue.h"
+#include "systems/posting/shared/posting_channel_mode/posting_channel_mode.h"
 
 static bool nonzero_id(const uint8_t identifier[CHANNELS_ID_BYTES]) {
     for (uint32_t index = 0; index < CHANNELS_ID_BYTES; index++) {
@@ -255,9 +256,9 @@ void chan_watch_book_on_channel_desc(chan_watch_book *book, const ev_head *head,
     chan = &book->channels[event->channel - 1];
     chan->channel = event->channel;
     chan->has_desc = 1;
-    chan->mode = event->mode;
+    chan->mode_said = posting_channel_mode_by_descriptor(chan->mode_said, event->mode);
     chan->outcome_class = event->outcome_class;
-    chan->service = event->service;
+    chan->service = posting_channel_mode_service(chan->service, event->mode, event->service);
     chan->enabled = event->enabled <= 1 ? event->enabled : 0;
     if (chan_watch_chan_watchable(chan)) promote_unwatched_for_channel(book, event->channel);
     else relabel_unwatched_for_channel(book, event->channel, chan->outcome_class);
@@ -272,5 +273,5 @@ void chan_watch_book_on_channel_set(chan_watch_book *book, const ev_head *head, 
     chan = &book->channels[event->channel - 1];
     chan->channel = event->channel;
     chan->enabled = event->enabled <= 1 ? event->enabled : 0;
-    if (chan->has_desc == 0) chan->mode = event->mode;
+    chan->mode_said = posting_channel_mode_by_setting(chan->mode_said, event->mode);
 }

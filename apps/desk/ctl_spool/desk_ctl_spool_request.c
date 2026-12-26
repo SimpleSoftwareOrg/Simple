@@ -13,9 +13,11 @@ static const desk_sp_cmd_row desk_sp_cmd_rows[] = {
     {"rest", 4u, DESK_CTL_REQ_REST},
     {"enable", 6u, DESK_CTL_REQ_ENABLE},
     {"disable", 7u, DESK_CTL_REQ_DISABLE},
+    {"look", 4u, DESK_CTL_REQ_LOOK},
+    {"nolook", 6u, DESK_CTL_REQ_NOLOOK},
 };
 
-static const char *desk_sp_kind_name(uint8_t kind) {
+const char *desk_ctl_request_name(uint8_t kind) {
     for (uint32_t index = 0u; index < sizeof desk_sp_cmd_rows / sizeof desk_sp_cmd_rows[0]; index++) {
         if (desk_sp_cmd_rows[index].kind == kind) return desk_sp_cmd_rows[index].name;
     }
@@ -149,7 +151,7 @@ static bool desk_sp_format_body(const desk_ctl_clear_req *req, const char *name,
 bool desk_ctl_format_request(const desk_ctl_clear_req *req, core_buf_t *out) {
     const char *name;
     if (req == NULL || out == NULL || req->version != 1u || req->req_time_us <= 0) return false;
-    name = desk_sp_kind_name(req->kind);
+    name = desk_ctl_request_name(req->kind);
     if (name == NULL || !desk_ctl_site_name_ok((core_str_t){req->site_name, req->site_len})) return false;
     if (req->kind == DESK_CTL_REQ_REST &&
         (req->minutes < DESK_CTL_REST_MIN_MINUTES || req->minutes > DESK_CTL_REST_MAX_MINUTES)) {
@@ -164,7 +166,7 @@ bool desk_ctl_format_clear_req(const desk_ctl_clear_req *req, core_buf_t *out) {
 }
 
 static bool desk_sp_spec_valid(const desk_ctl_request_spec *spec) {
-    if (spec == NULL || desk_sp_kind_name(spec->kind) == NULL) return false;
+    if (spec == NULL || desk_ctl_request_name(spec->kind) == NULL) return false;
     if (!desk_ctl_site_name_ok(spec->site_name)) return false;
     if (spec->kind != DESK_CTL_REQ_REST) return true;
     return spec->minutes >= DESK_CTL_REST_MIN_MINUTES && spec->minutes <= DESK_CTL_REST_MAX_MINUTES;

@@ -13,8 +13,10 @@ HOUSE = 6
 SCOPE = 2 * 4096
 UNKNOWN_TIME = -(2**63)
 CASE_TARGET = 1
+CASE_OWNER = 1
+OWNED = (17, 18, 19)
 VIEWED = 9
-FIELD_COUNT = 9
+FIELD_COUNT = 10
 SEEN = {1: "allowed", 2: "refused", 3: "not found", 4: "invalid"}
 ACTIONS = (
     "list search get create update add_entry add_action complete_action set_outcome bans export people person "
@@ -33,6 +35,10 @@ LAYOUTS = {
     9: ("viewed", "<QIIIHBBB7x", "conn person case_id profile items action outcome caller", ""),
     10: ("erased", "<IIB5xH", "target editor target_kind", "reason"),
     11: ("exported", "<IIII32s", "case_id editor bytes reserved hash", ""),
+    17: ("media_set", "<QIIIBBBB32s", "bytes media owner editor owner_kind scope type parts hash", ""),
+    18: ("media_seen", "<QIIIBBBx", "conn person media owner owner_kind act why", ""),
+    19: ("upload_opened", "<QQIIIBBBB", "conn bytes upload owner person owner_kind scope kind parts", ""),
+    20: ("rights_changed", "<II", "case_id person", ""),
 }
 AFTER_LENGTHS = {4: "source media_count", 6: "done", 7: "outcome ban_scope series_count series"}
 
@@ -69,6 +75,8 @@ def decode(index, payload):
 def about(index, fields, case_id):
     if index == 10:
         return fields["target_kind"] == CASE_TARGET and fields["target"] == case_id
+    if index in OWNED:
+        return fields["owner_kind"] == CASE_OWNER and fields["owner"] == case_id
     return case_id in (fields["case_id"], fields.get("other"))
 
 
@@ -103,8 +111,8 @@ def rows_of(lines):
         if marked or not line[:1].isdigit():
             continue
         parts = line.rstrip("\n").split("\t")
-        if len(parts) != FIELD_COUNT or not all(re.fullmatch(r"-?[0-9]+", part) for part in parts[:8]):
-            raise Malformed("a row does not have its nine fields")
+        if len(parts) != FIELD_COUNT or not all(re.fullmatch(r"-?[0-9]+", part) for part in parts[:8] + parts[9:]):
+            raise Malformed("a row does not have its ten fields")
         if int(parts[0]) == HOUSE and parts[5] == "0":
             yield {"kind": int(parts[1]), "seq": int(parts[2]), "time_us": int(parts[4]), "payload": bytes.fromhex(parts[8])}
     if not marked:

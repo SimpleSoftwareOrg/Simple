@@ -264,6 +264,118 @@ static void t_a_hole_larger_than_the_request_is_split_and_accounted(ctest_t *t)
     kit_done(&g_s);
 }
 
+/* ---- a pointer given back twice: the object fails closed until init() ---- */
+
+static uint64_t wall_giving_back_twice(void *ctx)
+{
+    void *block = mbedtls_calloc(1, 16);
+    (void) ctx;
+    mbedtls_free(block);
+    mbedtls_free(block);
+    return KIT_TIME_VALID;
+}
+
+static void t_a_block_given_back_twice_breaks_the_open_connection(ctest_t *t)
+{
+    ports_stream_t p;
+    unsigned char byte = 1;
+    size_t n = 0;
+    void *block;
+    CHECK_EQ_I64(t, open_on(g_arena, ARENA_MAX, &p), PORTS_STREAM_OK);
+    block = mbedtls_calloc(1, 16);
+    mbedtls_free(block);
+    CHECK(t, tls_stream_kit_exchange(p, 16, 16, 16));
+    mbedtls_free(block);
+    CHECK(t, mbedtls_calloc(1, 16) == NULL);
+    CHECK_EQ_I64(t, p.ops->write(p.ctx, &byte, 1), PORTS_STREAM_E_NET);
+    CHECK_EQ_I64(t, p.ops->read(p.ctx, &byte, 1, &n), PORTS_STREAM_E_NET);
+    CHECK_EQ_I64(t, p.ops->close(p.ctx), PORTS_STREAM_OK);
+    CHECK_EQ_U64(t, tls_stream_heap_used(&g_s), 0);
+    CHECK_EQ_I64(t, p.ops->connect(p.ctx, core_str_from_cstr(TLS_PEER_HOST), (uint16_t) KIT_PORT, KIT_DEADLINE), PORTS_STREAM_E_NET);
+    kit_done(&g_s);
+    CHECK(t, run_on(t, g_arena, ARENA_MAX, NULL));
+}
+
+static void t_a_block_given_back_twice_in_the_handshake_fails_the_connect(ctest_t *t)
+{
+    tls_stream_config_t c;
+    ports_stream_t p;
+    tls_stream_kit_reset();
+    c = tls_stream_kit_config(kit_ca_root());
+    c.wall.unix_seconds = wall_giving_back_twice;
+    CHECK_EQ_I64(t, kit_peer_start(TLS_PEER_EC_VALID, false), 0);
+    CHECK(t, tls_stream_init(&g_s, &c));
+    p = tls_stream_port(&g_s);
+    CHECK_EQ_I64(t, p.ops->connect(p.ctx, core_str_from_cstr(TLS_PEER_HOST), (uint16_t) KIT_PORT, KIT_DEADLINE), PORTS_STREAM_E_NET);
+    CHECK_EQ_U64(t, tls_stream_heap_used(&g_s), 0);
+    CHECK_EQ_I64(t, p.ops->write(p.ctx, "x", 1), PORTS_STREAM_E_CLOSED);
+    kit_done(&g_s);
+}
+
+static tls_stream_transport_t g_under;
+static tls_stream_transport_ops_t g_watched;
+static uint32_t g_sends;
+static uint32_t g_wrong_at;
+
+static long send_and_give_back_wrongly(tls_stream_tctx_t *ctx, const void *buf, size_t len)
+{
+    static alignas(16) unsigned char foreign[64];
+    long sent = g_under.ops->send(ctx, buf, len);
+    g_sends++;
+    if (g_sends == g_wrong_at) {
+        mbedtls_free(foreign + 32);
+    }
+    return sent;
+}
+
+static ports_stream_err_t connect_with_a_wrong_free_at(uint32_t send)
+{
+    tls_stream_config_t c;
+    ports_stream_t p;
+    tls_stream_kit_reset();
+    c = tls_stream_kit_config(kit_ca_root());
+    g_under = c.transport;
+    g_watched = *c.transport.ops;
+    g_watched.send = send_and_give_back_wrongly;
+    c.transport.ops = &g_watched;
+    g_sends = 0;
+    g_wrong_at = send;
+    if (kit_peer_start(TLS_PEER_EC_VALID, false) != 0 || !tls_stream_init(&g_s, &c)) {
+        return PORTS_STREAM_E_ARG;
+    }
+    p = tls_stream_port(&g_s);
+    return p.ops->connect(p.ctx, core_str_from_cstr(TLS_PEER_HOST), (uint16_t) KIT_PORT, KIT_DEADLINE);
+}
+
+static void t_a_wrong_free_at_the_last_send_of_the_handshake_fails_the_connect(ctest_t *t)
+{
+    uint32_t last;
+    CHECK_EQ_I64(t, connect_with_a_wrong_free_at(0), PORTS_STREAM_OK);
+    last = g_sends;
+    CHECK(t, last >= 2u);
+    kit_done(&g_s);
+    CHECK_EQ_I64(t, connect_with_a_wrong_free_at(last), PORTS_STREAM_E_NET);
+    CHECK_EQ_U64(t, g_sends, last);
+    CHECK_EQ_U64(t, tls_stream_heap_used(&g_s), 0);
+    kit_done(&g_s);
+}
+
+static void t_nothing_of_a_connection_is_left_in_the_arena(ctest_t *t)
+{
+    ports_stream_t p;
+    size_t left = 0;
+    size_t i;
+    memset(g_arena, 0, sizeof g_arena);
+    CHECK_EQ_I64(t, open_on(g_arena, ARENA_MAX, &p), PORTS_STREAM_OK);
+    CHECK(t, tls_stream_kit_exchange(p, 5000, 5000, 5000));
+    CHECK_EQ_I64(t, p.ops->close(p.ctx), PORTS_STREAM_OK);
+    for (i = 16; i < sizeof g_arena; i++) {
+        left += g_arena[i] != 0U ? 1u : 0u;
+    }
+    CHECK_EQ_U64(t, left, 0);
+    kit_done(&g_s);
+}
+
 CTEST_SUITE("tls_stream_heap",
     { "every_offset_of_an_unaligned_arena_works", t_every_offset_of_an_unaligned_arena_works },
     { "the_least_arena_works_and_one_block_less_fails", t_the_least_arena_works_and_one_block_less_fails },
@@ -273,4 +385,8 @@ CTEST_SUITE("tls_stream_heap",
     { "overflowing_and_unfittable_requests_give_null", t_overflowing_and_unfittable_requests_give_null },
     { "a_block_costs_its_payload_rounded_up_plus_a_header", t_a_block_costs_its_payload_rounded_up_plus_a_header },
     { "neighbouring_free_blocks_merge_and_an_exact_fit_is_reused", t_neighbouring_free_blocks_merge_and_an_exact_fit_is_reused },
-    { "a_hole_larger_than_the_request_is_split_and_accounted", t_a_hole_larger_than_the_request_is_split_and_accounted })
+    { "a_hole_larger_than_the_request_is_split_and_accounted", t_a_hole_larger_than_the_request_is_split_and_accounted },
+    { "a_block_given_back_twice_breaks_the_open_connection", t_a_block_given_back_twice_breaks_the_open_connection },
+    { "a_block_given_back_twice_in_the_handshake_fails_the_connect", t_a_block_given_back_twice_in_the_handshake_fails_the_connect },
+    { "a_wrong_free_at_the_last_send_fails_the_connect", t_a_wrong_free_at_the_last_send_of_the_handshake_fails_the_connect },
+    { "nothing_of_a_connection_is_left_in_the_arena", t_nothing_of_a_connection_is_left_in_the_arena })

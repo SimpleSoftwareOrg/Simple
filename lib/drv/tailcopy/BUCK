@@ -1,0 +1,44 @@
+load("@gate//rules:c.bzl", "c_fuzz", "c_library", "c_test")
+
+c_library(
+    name = "tailcopy",
+    srcs = glob(["src/*.c"]),
+    headers = ["tailcopy.h"] + glob(["src/*.h"]),
+    deps = [
+        "//lib/fmt/sha256:sha256",
+        "gate//third_party/mbedtls:mbedtls",
+    ],
+    exported_deps = [
+        "//lib/base/core:core",
+        "//lib/base/ports:ports",
+        "//lib/drv/listframe:listframe",
+    ],
+    visibility = ["PUBLIC"],
+)
+
+c_library(
+    name = "tailcopy_kit",
+    srcs = ["tests/tailcopy_kit.c"],
+    headers = ["tests/tailcopy_kit.h"],
+    exported_deps = [
+        ":tailcopy",
+        "//lib/sim/simfs:simfs",
+    ],
+)
+
+_DEPS = [
+    ":tailcopy",
+    ":tailcopy_kit",
+]
+
+c_test(name = "tailcopy_follow_test", srcs = ["tests/tailcopy_follow_test.c"], deps = _DEPS)
+
+c_test(name = "tailcopy_limit_test", srcs = ["tests/tailcopy_limit_test.c"], deps = _DEPS)
+
+c_test(name = "tailcopy_drop_test", srcs = ["tests/tailcopy_drop_test.c"], deps = _DEPS)
+
+c_test(name = "tailcopy_death_test", srcs = ["tests/tailcopy_death_test.c"], deps = _DEPS)
+
+c_test(name = "tailcopy_real_test", srcs = ["tests/tailcopy_real_test.c"], deps = [":tailcopy"])
+
+c_fuzz(name = "tailcopy_fuzz", srcs = ["tests/tailcopy_fuzz.c"], deps = _DEPS)

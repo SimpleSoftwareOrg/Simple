@@ -1,0 +1,19 @@
+load("@gate//rules:c.bzl", "c_fuzz", "c_library", "c_test")
+
+c_library(
+    name = "idlerule",
+    srcs = ["src/idlerule.c"],
+    headers = ["idlerule.h"],
+    visibility = ["PUBLIC"],
+)
+
+c_test(
+    name = "idlerule_test",
+    srcs = ["tests/idlerule_test.c"],
+    deps = [
+        ":idlerule",
+        "//lib/fmt/hwline:hwline",
+    ],
+)
+
+c_fuzz(name = "idlerule_fuzz", srcs = ["tests/idlerule_fuzz.c"], deps = [":idlerule"])

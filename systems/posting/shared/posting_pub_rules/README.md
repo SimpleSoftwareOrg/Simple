@@ -10,7 +10,8 @@ catalog symbol; `editorial/publications` re-exports its header through `publicat
 - `publications_catalog_reason` maps each reason to the editorial rejected code; an unknown reason maps to
   `POSTING_PUB_RULES_REJECTED_BAD_TRANSITION`.
 - `publications_check_transition` checks the from-state, to-state, actor, mode, retryable, confirmed and wait
-  reason fields of one `publications_transition` against the Publication state table.
+  reason fields of one `publications_transition` against the Publication state table. A person makes a failed API publication live only when it is
+  a change (`is_change`) or a post that never left (`is_unsent`).
 
 ## Limits and failure cases
 

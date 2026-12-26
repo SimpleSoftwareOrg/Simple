@@ -1,0 +1,374 @@
+## limit=0 Story 1: three papers are agreed at once, an old design gives way, and the code moves on
+91 paper_agreed day=1 answer=0 : item.seq=4000 item.cluster=1 item.epoch=1 settled=610 paper=580 run=77 digest=d1 bytes=3100 project=3 item_number=9 person=2 title_bytes=10 place=1 papers=1 kind=1 class=1 author_kind=1 how=1 origin=3 | door.entry
+92 opened day=1 answer=0 : item.seq=4000 item.cluster=1 item.epoch=1 agreed=91 run=77 document=1 project=3 item_number=9 person=2 title_bytes=10 kind=2 class=1 author_kind=1 | door.entry
+93 version_set day=1 answer=0 : agreed=91 settled=610 run=77 item.seq=4000 item.cluster=1 item.epoch=1 digest=d1 document=1 version=1 bytes=3100 item_number=9 person=2 author_kind=1 how=1 origin=3
+94 linked day=1 answer=0 : target_item.seq=4000 target_item.cluster=1 target_item.epoch=1 document=1 target_number=9 person=2 relation=1 target_kind=2 is_on=1 made_by=3 author_kind=1
+95 linked day=1 answer=0 : document=1 version=1 target_project=3 person=2 target_bytes=8 relation=2 target_kind=3 is_on=1 made_by=2 author_kind=1 | lib/door
+96 state_set day=1 answer=0 : settled=610 run=77 item.seq=4000 item.cluster=1 item.epoch=1 document=1 version=1 item_number=9 person=2 state=2 before=1 cause=2 author_kind=1
+97 item_closed day=1 answer=0 : item.seq=4000 item.cluster=1 item.epoch=1 closed=620 item_number=9 project=3 person=2 how=1
+= document 1 version=1 state=2 doubt=0 mark=1 links=2
+201 paper_agreed day=5 answer=0 : item.seq=4711 item.cluster=1 item.epoch=1 settled=655 paper=640 digest=d9 bytes=900 project=3 item_number=14 person=2 title_bytes=10 place=1 papers=3 kind=3 class=1 author_kind=1 how=1 variant=2 origin=3 | door pages
+202 paper_waits day=5 answer=0 : agreed=201 item.seq=4711 item.cluster=1 item.epoch=1 settled=655 paper=640 digest=d9 bytes=900 project=3 item_number=14 person=2 title_bytes=10 place=1 papers=3 kind=3 class=1 author_kind=1 how=1 variant=2 origin=3 why=2 | door pages
+= book waiting=1
+203 paper_agreed day=5 answer=0 : item.seq=4711 item.cluster=1 item.epoch=1 settled=655 paper=641 run=80 digest=d2 bytes=4200 project=3 item_number=14 person=2 title_bytes=9 place=2 papers=3 kind=1 class=1 author_kind=1 how=1 origin=3 | door.gate
+204 opened day=5 answer=0 : item.seq=4711 item.cluster=1 item.epoch=1 agreed=203 run=80 document=2 project=3 item_number=14 person=2 title_bytes=9 kind=2 class=1 author_kind=1 | door.gate
+205 version_set day=5 answer=0 : agreed=203 settled=655 run=80 item.seq=4711 item.cluster=1 item.epoch=1 digest=d2 document=2 version=1 bytes=4200 item_number=14 person=2 author_kind=1 how=1 origin=3
+206 linked day=5 answer=0 : target_item.seq=4711 target_item.cluster=1 target_item.epoch=1 document=2 target_number=14 person=2 relation=1 target_kind=2 is_on=1 made_by=3 author_kind=1
+207 linked day=5 answer=0 : target_digest=d9 document=2 person=2 target_bytes=10 relation=4 target_kind=5 is_on=1 made_by=3 author_kind=1 | door pages
+208 linked day=5 answer=0 : document=2 version=1 target_project=3 person=2 target_bytes=8 relation=2 target_kind=3 is_on=1 made_by=2 author_kind=1 | lib/door
+209 state_set day=5 answer=0 : settled=655 run=80 item.seq=4711 item.cluster=1 item.epoch=1 document=2 version=1 item_number=14 person=2 state=2 before=1 cause=2 author_kind=1
+= document 1 state=2
+= book waiting=0
+210 paper_agreed day=5 answer=0 : item.seq=4711 item.cluster=1 item.epoch=1 settled=655 paper=641 run=80 digest=d3 bytes=2000 project=3 item_number=14 person=2 title_bytes=4 place=3 papers=3 kind=1 class=1 author_kind=1 how=1 origin=3 | door
+211 opened day=5 answer=0 : item.seq=4711 item.cluster=1 item.epoch=1 agreed=210 run=80 document=3 project=3 item_number=14 person=2 title_bytes=4 kind=2 class=1 author_kind=1 | door
+212 version_set day=5 answer=0 : agreed=210 settled=655 run=80 item.seq=4711 item.cluster=1 item.epoch=1 digest=d3 document=3 version=1 bytes=2000 item_number=14 person=2 author_kind=1 how=1 origin=3
+213 linked day=5 answer=0 : target_item.seq=4711 target_item.cluster=1 target_item.epoch=1 document=3 target_number=14 person=2 relation=1 target_kind=2 is_on=1 made_by=3 author_kind=1
+214 linked day=5 answer=0 : target_digest=d9 document=3 person=2 target_bytes=10 relation=4 target_kind=5 is_on=1 made_by=3 author_kind=1 | door pages
+215 state_set day=5 answer=0 : settled=655 run=80 item.seq=4711 item.cluster=1 item.epoch=1 document=3 version=1 item_number=14 person=2 state=2 before=1 cause=2 author_kind=1
+216 state_set day=5 answer=7 way=4 : settled=655 item.seq=4711 item.cluster=1 item.epoch=1 document=1 by_document=2 version=1 item_number=14 person=2 state=3 before=2 cause=7 author_kind=1
+217 item_closed day=5 answer=0 : item.seq=4711 item.cluster=1 item.epoch=1 closed=660 item_number=14 project=3 person=2 how=1
+219 state_set day=5 answer=0 : settled=655 item.seq=4711 item.cluster=1 item.epoch=1 document=1 by_document=2 version=1 item_number=14 person=2 state=3 before=2 cause=7 author_kind=1
+= document 1 state=3 by=2
+= document 2 state=2 links=3
+230 paper_agreed day=5 answer=32 : item.seq=4711 item.cluster=1 item.epoch=1 settled=655 paper=641 run=80 digest=d2 bytes=4200 project=3 item_number=14 person=2 title_bytes=9 place=2 papers=3 kind=1 class=1 author_kind=1 how=1 origin=3 | door.gate
+240 folders_landed day=5 answer=0 : call=239 landed_us=431000000000 commit=d50 project=3 item_number=14 folders_bytes=22 folders=2 id_bytes=20 source=1 | lib/door,lib/door/src,
+241 doubted day=5 answer=35 : landed=240 document=2 version=1 folder=1
+250 folders_landed day=6 answer=0 : call=249 commit=d51 project=4 folders_bytes=9 folders=1 id_bytes=20 source=1 | lib/door,
+251 doubted day=6 answer=35 : landed=250 document=2 version=1 folder=1
+260 folders_landed day=8 answer=0 : call=259 commit=d52 project=3 item_number=20 folders_bytes=18 folders=2 id_bytes=20 source=1 | docs,lib/door/src,
+261 doubted day=8 answer=0 : landed=260 document=2 version=1 folder=2
+= document 2 state=2 doubt=261
+263 folders_landed day=8 answer=32 : call=262 commit=d52 project=3 item_number=20 folders_bytes=18 folders=2 id_bytes=20 source=1 | docs,lib/door/src,
+270 doubted day=9 answer=32 : landed=260 document=2 version=1 folder=1
+280 checked day=9 answer=0 : call=279 seen=270 document=2 version=1 person=5 author_kind=2
+= document 2 state=2 doubt=0
+## limit=0 Story 2: two people save on the same version
+301 text_wanted day=1 answer=0 : call=300 answer_to=9001 project=3 person=2 title_bytes=6 way=1 kind=1 class=1 author_kind=2 origin=2 | Autumn
+303 opened day=1 answer=0 : call=300 document=1 project=3 person=2 title_bytes=6 kind=1 class=1 author_kind=2 | Autumn
+304 version_set day=1 answer=0 : call=300 digest=d10 document=1 version=1 bytes=800 person=2 author_kind=2 origin=2
+= document 1 version=1 state=1 mark=0
+311 text_wanted day=2 answer=0 : call=310 answer_to=9002 document=1 base=1 person=2 why_bytes=5 way=1 author_kind=2 origin=2 | dates
+313 text_wanted day=2 answer=0 : call=312 answer_to=9003 document=1 base=1 person=5 why_bytes=6 way=1 author_kind=2 origin=2 | prices
+315 version_set day=2 answer=0 : call=310 digest=d11 document=1 version=2 base=1 bytes=820 person=2 why_bytes=5 author_kind=2 origin=2 | dates
+317 refused day=2 answer=0 : about=312 document=1 newest=2 reason=1 what=1
+= document 1 version=2 base=1
+318 version_set day=2 answer=1 : call=312 digest=d12 document=1 version=2 base=1 bytes=830 person=5 author_kind=2 origin=2
+321 text_wanted day=2 answer=0 : call=320 answer_to=9003 document=1 base=2 person=5 why_bytes=27 way=1 author_kind=2 origin=2 | prices, on top of the dates
+323 version_set day=2 answer=0 : call=320 digest=d13 document=1 version=3 base=2 bytes=860 person=5 why_bytes=27 author_kind=2 origin=2 | prices, on top of the dates
+= document 1 version=3 base=2
+## limit=0 Story 3: an agent wants another decision than the owner
+401 opened day=1 answer=0 : call=399 document=1 project=3 person=1 title_bytes=15 kind=3 class=1 author_kind=1 | One log for all
+402 version_set day=1 answer=0 : call=399 digest=d20 document=1 version=1 bytes=1500 person=1 author_kind=1 origin=1
+403 state_set day=1 answer=0 : call=399 document=1 version=1 person=1 state=2 before=1 cause=1 author_kind=1
+= document 1 state=2 mark=1
+411 refused day=3 answer=0 : about=410 document=1 newest=1 reason=4 what=1
+412 version_set day=3 answer=4 : call=410 run=90 digest=d20 document=1 version=2 base=1 bytes=1500 person=1 author_kind=3 origin=1
+421 opened day=3 answer=0 : call=419 run=90 document=2 project=3 person=1 title_bytes=24 kind=3 class=1 author_kind=3 | One log for each machine
+422 version_set day=3 answer=0 : call=419 run=90 digest=d21 document=2 version=1 bytes=1700 person=1 author_kind=3 origin=3
+424 linked day=3 answer=0 : call=423 run=90 document=2 target_number=1 person=1 relation=7 target_kind=1 is_on=1 made_by=1 author_kind=3
+426 state_set day=3 answer=4 : call=425 run=90 document=1 by_document=2 version=1 person=1 state=3 before=2 cause=1 author_kind=3
+= document 1 state=2 by=0
+= document 2 state=1 mark=0
+430 state_set day=4 answer=0 : call=429 document=2 version=1 person=1 state=2 before=1 cause=1 author_kind=1
+431 state_set day=4 answer=0 : call=429 document=1 by_document=2 version=1 person=1 reason_bytes=8 state=3 before=2 cause=1 author_kind=1 | measured
+= document 1 state=3 by=2
+= document 2 state=2 mark=1
+440 state_set day=5 answer=5 : call=439 document=2 by_document=1 version=1 person=1 state=3 before=2 cause=1 author_kind=1
+441 refused day=5 answer=0 : about=439 document=2 newest=1 other=1 reason=5 what=2
+450 state_set day=6 answer=4 : call=449 run=91 document=2 version=1 person=1 state=4 before=2 cause=1 author_kind=3
+## limit=0 Story 4: silence decides, the item closes, and the document leaves the book
+501 paper_agreed day=5 answer=0 : item.seq=5100 item.cluster=1 item.epoch=1 settled=720 ask=700 agreed_us=172800000000 digest=d30 bytes=600 project=3 item_number=21 title_bytes=25 place=1 papers=1 kind=2 class=1 author_kind=4 how=3 origin=3 | Which colour for the sign
+502 opened day=5 answer=0 : item.seq=5100 item.cluster=1 item.epoch=1 agreed=501 ask=700 document=1 project=3 item_number=21 title_bytes=25 kind=3 class=1 author_kind=4 | Which colour for the sign
+503 version_set day=5 answer=0 : agreed=501 settled=720 item.seq=5100 item.cluster=1 item.epoch=1 written_us=172800000000 digest=d30 document=1 version=1 bytes=600 item_number=21 author_kind=4 how=3 origin=3
+504 linked day=5 answer=0 : target_item.seq=5100 target_item.cluster=1 target_item.epoch=1 document=1 target_number=21 relation=1 target_kind=2 is_on=1 made_by=3 author_kind=4
+505 state_set day=5 answer=0 : settled=720 item.seq=5100 item.cluster=1 item.epoch=1 document=1 version=1 item_number=21 state=2 before=1 cause=4 author_kind=4
+= document 1 state=2 mark=0
+510 item_closed day=5 answer=0 : item.seq=5100 item.cluster=1 item.epoch=1 closed=790 item_number=21 project=3 person=1 how=1
+521 version_set day=6 answer=0 : call=519 digest=d31 document=1 version=2 base=1 bytes=640 person=1 author_kind=1 origin=3
+= document 1 version=2 state=2 mark=1
+530 version_set day=7 answer=4 : call=529 run=95 digest=d30 document=1 version=3 base=2 bytes=600 brought_back=1 person=1 author_kind=3 origin=3
+531 left day=11 answer=33 : since_us=432000000000 document=1 why=3
+540 left day=12 answer=0 : since_us=432000000000 document=1 why=3
+= document 1 in_book=0 state=2 mark=1
+550 state_set day=20 answer=4 : call=549 run=96 document=1 version=2 person=1 state=4 before=2 cause=1 author_kind=3
+551 refused day=20 answer=0 : about=549 document=1 newest=2 reason=4 what=2
+560 version_wanted day=20 answer=0 : call=559 answer_to=9210 digest=d31 document=1 version=2 run=97
+561 version_wanted day=20 answer=8 : call=558 answer_to=9211 digest=d30 document=1 version=1 run=97
+570 linked day=20 answer=8 : call=569 document=1 target_project=3 person=1 target_bytes=9 relation=2 target_kind=3 is_on=1 made_by=1 author_kind=1 | apps/sign
+571 refused day=20 answer=0 : about=569 document=1 newest=2 reason=8 what=3
+572 checked day=20 answer=8 : call=568 document=1 version=2 person=1 author_kind=1
+580 changed day=20 answer=17 : call=579 document=1 project=3 person=1 title_bytes=4 kind=3 class=2 author_kind=1 said=8 | Sign
+581 changed day=20 answer=0 : call=579 document=1 project=3 person=1 kind=3 class=2 author_kind=1 said=8
+= document 1 class=2
+## limit=0 Story 5: a program hands in a text with a key, then a clean one
+601 text_wanted day=1 answer=0 : call=600 answer_to=9100 run=60 digest=d40 project=3 person=1 title_bytes=9 way=2 kind=5 class=1 author_kind=3 origin=4 | Load test
+602 text_taken day=1 answer=0 : wanted=601 digest=d40 result=2
+= book documents=0
+610 text_wanted day=1 answer=0 : call=609 answer_to=9101 run=60 digest=d41 project=3 person=1 title_bytes=9 way=2 kind=5 class=1 author_kind=3 origin=4 | Load test
+611 text_taken day=1 answer=0 : wanted=610 digest=d41 result=4
+620 text_wanted day=1 answer=0 : call=619 answer_to=9102 run=60 digest=d41 project=3 person=1 title_bytes=9 way=2 kind=5 class=1 state=2 author_kind=3 origin=4 | Load test
+622 text_taken day=1 answer=0 : wanted=620 digest=d41 bytes=65536 result=1
+623 opened day=1 answer=0 : call=619 run=60 document=1 project=3 person=1 title_bytes=9 kind=5 class=1 author_kind=3 | Load test
+624 version_set day=1 answer=0 : call=619 run=60 digest=d41 document=1 version=1 bytes=65536 person=1 author_kind=3 origin=4
+625 state_set day=1 answer=0 : call=619 run=60 document=1 version=1 person=1 state=2 before=1 cause=1 author_kind=3
+= document 1 version=1 state=2
+= book documents=1
+630 text_taken day=1 answer=0 : wanted=620 digest=d41 bytes=65536 result=1
+## limit=2 Story 6: the book is full (limit 2 documents)
+701 opened day=1 answer=0 : call=698 document=1 project=3 person=1 title_bytes=6 kind=3 class=1 author_kind=1 | Rule A
+702 version_set day=1 answer=0 : call=698 digest=d60 document=1 version=1 bytes=100 person=1 author_kind=1 origin=1
+703 state_set day=1 answer=0 : call=698 document=1 version=1 person=1 state=2 before=1 cause=1 author_kind=1
+704 opened day=1 answer=0 : call=699 document=2 project=3 person=1 title_bytes=6 kind=3 class=1 author_kind=1 | Rule B
+705 version_set day=1 answer=0 : call=699 digest=d61 document=2 version=1 bytes=100 person=1 author_kind=1 origin=1
+710 paper_agreed day=2 answer=0 : item.seq=6000 item.cluster=1 item.epoch=1 settled=800 paper=799 digest=d62 bytes=500 project=3 item_number=30 person=2 title_bytes=4 place=1 papers=1 kind=1 class=1 author_kind=2 how=1 origin=4 | till
+711 paper_waits day=2 answer=0 : agreed=710 item.seq=6000 item.cluster=1 item.epoch=1 settled=800 paper=799 digest=d62 bytes=500 project=3 item_number=30 person=2 title_bytes=4 place=1 papers=1 kind=1 class=1 author_kind=2 how=1 origin=4 why=1 | till
+712 opened day=2 answer=9 : agreed=710 document=3 project=3 title_bytes=4 kind=2 class=1 author_kind=2 | till
+713 item_closed day=2 answer=0 : item.seq=6000 item.cluster=1 item.epoch=1 closed=805 item_number=30 project=3 person=2 how=1
+= book waiting=1 documents=2
+714 left day=2 answer=34 : since_us=86400000000 document=1 why=3 early=1
+720 state_set day=3 answer=0 : call=719 document=2 version=1 person=1 state=2 before=1 cause=1 author_kind=1
+721 state_set day=3 answer=0 : call=719 document=1 by_document=2 version=1 person=1 state=3 before=2 cause=1 author_kind=1
+730 left day=3 answer=0 : since_us=259200000000 document=1 why=1 early=1
+731 opened day=3 answer=0 : item.seq=6000 item.cluster=1 item.epoch=1 agreed=710 document=3 project=3 item_number=30 person=2 title_bytes=4 kind=2 class=1 author_kind=2 | till
+732 version_set day=3 answer=0 : agreed=710 settled=800 item.seq=6000 item.cluster=1 item.epoch=1 written_us=172800000000 digest=d62 document=3 version=1 bytes=500 item_number=30 person=2 author_kind=2 how=1 origin=4
+733 state_set day=3 answer=0 : settled=800 item.seq=6000 item.cluster=1 item.epoch=1 document=3 version=1 item_number=30 person=2 state=2 before=1 cause=2 author_kind=2
+= book waiting=0 documents=2
+= document 1 in_book=0 state=3 by=2
+740 version_set day=4 answer=8 : call=739 digest=d63 document=1 version=2 base=1 bytes=100 person=1 author_kind=1 origin=1
+741 refused day=4 answer=0 : about=739 document=1 newest=1 reason=8 what=1
+750 state_set day=4 answer=5 : call=749 document=2 by_document=1 version=1 person=1 state=3 before=2 cause=1 author_kind=1
+## limit=0 Story 7: an old report moves in, in two parts, and one of them gets another class
+801 opened day=100 answer=0 : call=795 source_digest=d79 document=1 project=3 person=1 source_part=1 source_parts=2 title_bytes=15 kind=5 class=1 author_kind=3 | Machines 1 of 2
+802 version_set day=100 answer=0 : call=795 written_us=1728000000000 digest=d70 document=1 version=1 bytes=40000 person=1 author_kind=3 moved_in=1 source_author=1 origin=4
+803 opened day=100 answer=0 : call=796 source_digest=d79 document=2 project=3 person=1 source_part=2 source_parts=2 title_bytes=15 kind=5 class=1 author_kind=3 | Machines 2 of 2
+804 version_set day=100 answer=0 : call=796 written_us=1728000000000 digest=d71 document=2 version=1 bytes=30000 person=1 author_kind=3 moved_in=1 source_author=1 origin=4
+805 linked day=100 answer=0 : call=797 document=2 target_number=1 person=1 relation=6 target_kind=1 is_on=1 made_by=1 author_kind=3
+= document 1 version=1 state=1 mark=0 class=1
+810 changed day=101 answer=0 : call=809 document=2 project=3 person=1 title_bytes=15 kind=5 class=2 author_kind=1 said=8 | Machines 2 of 2
+= document 2 class=2 mark=0
+820 changed day=102 answer=4 : call=819 run=97 document=2 project=3 person=1 title_bytes=15 kind=5 class=1 author_kind=3 said=8 | Machines 2 of 2
+830 changed day=103 answer=0 : call=829 document=1 project=3 person=5 title_bytes=20 kind=5 class=1 author_kind=2 said=1 | Machines, first part
+= document 1 version=1 | Machines, first part
+## limit=0 Story 8: an older text comes back, and somebody confirms too late
+901 opened day=1 answer=0 : call=898 document=1 project=3 person=2 title_bytes=19 kind=6 class=2 author_kind=1 | Restore the service
+902 version_set day=1 answer=0 : call=898 digest=d80 document=1 version=1 bytes=5000 person=2 author_kind=1 origin=1
+903 state_set day=1 answer=0 : call=898 document=1 version=1 person=2 state=2 before=1 cause=1 author_kind=1
+904 linked day=1 answer=0 : document=1 version=1 target_project=3 person=2 target_bytes=12 relation=2 target_kind=3 is_on=1 made_by=2 author_kind=1 | apps/service
+910 version_set day=2 answer=0 : call=909 digest=d81 document=1 version=2 base=1 bytes=5200 person=2 why_bytes=8 author_kind=1 origin=1 | new path
+911 linked day=2 answer=0 : document=1 version=1 target_project=3 person=2 target_bytes=12 relation=2 target_kind=3 made_by=2 author_kind=1 | apps/service
+= document 1 version=2 links=0
+920 version_wanted day=3 answer=0 : call=919 answer_to=9200 digest=d80 document=1 version=1 bytes=5000
+930 version_set day=3 answer=0 : call=929 digest=d80 document=1 version=3 base=2 bytes=5000 brought_back=1 person=2 author_kind=1 origin=1
+931 linked day=3 answer=0 : document=1 version=3 target_project=3 person=2 target_bytes=12 relation=2 target_kind=3 is_on=1 made_by=2 author_kind=1 | apps/service
+= document 1 version=3 state=2 links=1
+940 folders_landed day=4 answer=0 : call=939 commit=d90 project=3 folders_bytes=17 folders=1 id_bytes=20 joined=1 source=1 | apps/service/src,
+941 doubted day=4 answer=0 : landed=940 document=1 version=3 folder=1
+950 checked day=4 answer=0 : call=949 seen=935 document=1 version=3 person=2 author_kind=1
+= document 1 doubt=941
+960 checked day=4 answer=0 : call=959 seen=941 document=1 version=3 person=2 author_kind=1
+= document 1 doubt=0
+970 checked day=5 answer=1 : call=969 document=1 version=2 person=2 author_kind=1
+980 folders_landed day=6 answer=0 : call=979 commit=d91 project=3 folders_bytes=13 folders=1 id_bytes=20 source=1 | apps/service,
+981 doubted day=6 answer=0 : landed=980 document=1 version=3 folder=1
+990 folders_landed day=6 answer=0 : call=989 commit=d92 project=3 folders_bytes=17 folders=1 id_bytes=20 source=1 | apps/service/src,
+992 checked day=6 answer=0 : call=991 seen=985 document=1 version=3 person=2 author_kind=1
+= document 1 doubt=981
+994 checked day=6 answer=0 : call=993 seen=991 document=1 version=3 person=2 author_kind=1
+= document 1 doubt=0
+## limit=0 Story 9: the machine stops in the middle of a save
+1000 text_wanted day=1 answer=0 : call=999 answer_to=9300 run=61 digest=d95 project=3 person=1 title_bytes=5 way=2 kind=4 class=1 author_kind=3 origin=3 | Notes
+= book documents=0
+1003 text_taken day=1 answer=0 : wanted=1000 digest=d95 bytes=300 result=1
+1010 text_wanted day=1 answer=0 : call=1009 answer_to=9301 run=61 digest=d95 project=3 person=1 title_bytes=5 way=2 kind=4 class=1 author_kind=3 origin=3 | Notes
+1011 text_taken day=1 answer=0 : wanted=1010 digest=d95 bytes=300 result=1
+1012 opened day=1 answer=0 : call=1009 run=61 document=1 project=3 person=1 title_bytes=5 kind=4 class=1 author_kind=3 | Notes
+1013 version_set day=1 answer=0 : call=1009 run=61 digest=d95 document=1 version=1 bytes=300 person=1 author_kind=3 origin=3
+= book documents=1
+## limit=0 Story 10: a text that is there already, one template for two documents, and a store that does not answer
+1101 text_wanted day=1 answer=0 : call=1100 answer_to=9400 project=3 person=2 title_bytes=6 way=1 kind=1 class=1 author_kind=2 origin=2 | Autumn
+1103 opened day=1 answer=0 : call=1100 document=1 project=3 person=2 title_bytes=6 kind=1 class=1 author_kind=2 | Autumn
+1104 version_set day=1 answer=0 : call=1100 digest=d10 document=1 version=1 bytes=200 person=2 author_kind=2 origin=2
+1110 text_wanted day=1 answer=0 : call=1109 answer_to=9401 project=4 person=2 title_bytes=6 way=1 kind=1 class=1 author_kind=2 origin=2 | Winter
+1112 opened day=1 answer=0 : call=1109 document=2 project=4 person=2 title_bytes=6 kind=1 class=1 author_kind=2 | Winter
+1113 version_set day=1 answer=0 : call=1109 digest=d10 document=2 version=1 bytes=200 person=2 author_kind=2 origin=2
+= book documents=2
+1120 text_wanted day=1 answer=0 : call=1119 answer_to=9402 project=3 person=2 title_bytes=6 way=1 kind=1 class=1 author_kind=2 origin=2 | Autumn
+1122 refused day=1 answer=0 : about=1119 document=1 newest=1 reason=21 what=1 version=1
+= book documents=2
+1130 text_wanted day=2 answer=0 : call=1129 answer_to=9403 document=1 base=1 person=5 way=1 state=2 author_kind=2 origin=2
+1132 state_set day=2 answer=0 : call=1129 document=1 version=1 person=5 state=2 before=1 cause=1 author_kind=2
+1133 refused day=2 answer=0 : about=1129 document=1 newest=1 reason=21 what=1 held=1 version=1
+= document 1 version=1 state=2
+1134 version_set day=2 answer=21 : call=1129 digest=d10 document=1 version=2 base=1 bytes=200 person=5 author_kind=2 origin=2
+1140 text_wanted day=3 answer=0 : call=1139 answer_to=9404 document=1 base=1 person=2 why_bytes=5 way=1 author_kind=2 origin=2 | dates
+1142 version_set day=3 answer=0 : call=1139 digest=d18 document=1 version=2 base=1 bytes=260 person=2 why_bytes=5 author_kind=2 origin=2 | dates
+1144 version_set day=3 answer=0 : call=1138 digest=d19 document=1 version=3 base=2 bytes=270 person=5 author_kind=2 origin=2
+1150 text_wanted day=3 answer=0 : call=1149 answer_to=9405 document=1 base=1 person=2 why_bytes=5 way=1 author_kind=2 origin=2 | dates
+1152 refused day=3 answer=0 : about=1149 document=1 newest=3 reason=21 what=1 version=2
+1160 text_wanted day=3 answer=0 : call=1159 answer_to=9406 document=1 base=3 person=2 way=1 author_kind=2 origin=2
+1171 refused day=3 answer=0 : about=1159 document=1 newest=3 reason=13 what=1
+= book documents=2
+= document 1 version=3
+## limit=1 Story 11: a paper waits while its item closes, the link says it twice, and an answer has no piece of work (limit 1 documents)
+1201 opened day=1 answer=0 : call=1198 document=1 project=3 person=1 title_bytes=6 kind=3 class=1 author_kind=1 | Rule A
+1202 version_set day=1 answer=0 : call=1198 digest=d60 document=1 version=1 bytes=100 person=1 author_kind=1 origin=1
+1210 paper_agreed day=2 answer=0 : item.seq=6100 item.cluster=1 item.epoch=1 settled=800 paper=799 digest=d62 bytes=500 project=3 item_number=31 person=2 title_bytes=4 place=1 papers=1 kind=1 class=1 author_kind=2 how=1 origin=3 | till
+1211 paper_waits day=2 answer=0 : agreed=1210 item.seq=6100 item.cluster=1 item.epoch=1 settled=800 paper=799 digest=d62 bytes=500 project=3 item_number=31 person=2 title_bytes=4 place=1 papers=1 kind=1 class=1 author_kind=2 how=1 origin=3 why=1 | till
+1220 item_closed day=2 answer=0 : item.seq=6100 item.cluster=1 item.epoch=1 closed=830 item_number=31 project=3 person=2 how=1
+1231 paper_agreed day=3 answer=32 : item.seq=6100 item.cluster=1 item.epoch=1 settled=800 paper=799 digest=d62 bytes=500 project=3 item_number=31 person=2 title_bytes=4 place=1 papers=1 kind=1 class=1 author_kind=2 how=1 origin=3 | till
+= book waiting=1 documents=1
+1240 state_set day=4 answer=0 : call=1239 document=1 version=1 person=1 state=4 before=1 cause=1 author_kind=1
+1241 left day=4 answer=0 : since_us=345600000000 document=1 why=2 early=1
+1242 opened day=4 answer=0 : item.seq=6100 item.cluster=1 item.epoch=1 agreed=1210 document=2 project=3 item_number=31 person=2 title_bytes=4 kind=2 class=1 author_kind=2 | till
+1243 version_set day=4 answer=0 : agreed=1210 settled=800 item.seq=6100 item.cluster=1 item.epoch=1 written_us=172800000000 digest=d62 document=2 version=1 bytes=500 item_number=31 person=2 author_kind=2 how=1 origin=3
+1244 state_set day=4 answer=0 : settled=800 item.seq=6100 item.cluster=1 item.epoch=1 document=2 version=1 item_number=31 person=2 state=2 before=1 cause=2 author_kind=2
+= book waiting=0 documents=1
+1260 left day=8 answer=33 : since_us=172800000000 document=2 why=4
+1270 left day=9 answer=0 : since_us=172800000000 document=2 why=4
+= document 2 in_book=0 state=2
+1280 paper_agreed day=10 answer=0 : settled=870 ask=860 digest=d66 bytes=300 project=3 person=1 title_bytes=33 place=1 papers=1 kind=2 class=1 author_kind=1 how=2 origin=3 | May mails go out in two languages
+1281 opened day=10 answer=0 : agreed=1280 ask=860 document=3 project=3 person=1 title_bytes=33 kind=3 class=1 author_kind=1 | May mails go out in two languages
+1282 version_set day=10 answer=0 : agreed=1280 settled=870 digest=d66 document=3 version=1 bytes=300 person=1 author_kind=1 how=2 origin=3
+1283 state_set day=10 answer=0 : settled=870 document=3 version=1 person=1 state=2 before=1 cause=3 author_kind=1
+1284 paper_agreed day=10 answer=32 : settled=870 ask=860 digest=d66 bytes=300 project=3 person=1 title_bytes=33 place=1 papers=1 kind=2 class=1 author_kind=1 how=2 origin=3 | May mails go out in two languages
+1290 left day=16 answer=33 : since_us=864000000000 document=3 why=3
+1291 left day=17 answer=0 : since_us=864000000000 document=3 why=3
+= document 3 in_book=0 state=2 mark=1
+## limit=1 Story 12: the clock is set back, then its time is not known (limit 1 documents)
+1301 opened day=5 answer=0 : call=1298 document=1 project=3 person=1 title_bytes=6 kind=3 class=1 author_kind=1 | Rule A
+1302 version_set day=5 answer=0 : call=1298 digest=d60 document=1 version=1 bytes=100 person=1 author_kind=1 origin=1
+1310 paper_agreed day=6 answer=0 : item.seq=6200 item.cluster=1 item.epoch=1 settled=840 paper=839 digest=d64 bytes=500 project=3 item_number=32 person=2 title_bytes=6 place=1 papers=1 kind=1 class=1 author_kind=3 how=1 origin=3 | scales
+1311 paper_waits day=6 answer=0 : agreed=1310 item.seq=6200 item.cluster=1 item.epoch=1 settled=840 paper=839 digest=d64 bytes=500 project=3 item_number=32 person=2 title_bytes=6 place=1 papers=1 kind=1 class=1 author_kind=3 how=1 origin=3 why=1 | scales
+1312 item_closed day=6 answer=0 : item.seq=6200 item.cluster=1 item.epoch=1 closed=845 item_number=32 project=3 person=2 how=1
+1320 state_set day=-1 answer=0 : call=1319 document=1 version=1 person=1 state=4 before=1 cause=1 author_kind=1
+1321 left day=5 answer=17 : since_us=-1 document=1 why=2
+1322 left day=5 answer=0 : since_us=-1 document=1 why=2 early=1
+1323 opened day=5 answer=0 : item.seq=6200 item.cluster=1 item.epoch=1 agreed=1310 document=2 project=3 item_number=32 person=2 title_bytes=6 kind=2 class=1 author_kind=3 | scales
+1324 version_set day=5 answer=0 : agreed=1310 settled=840 item.seq=6200 item.cluster=1 item.epoch=1 written_us=518400000000 digest=d64 document=2 version=1 bytes=500 item_number=32 person=2 author_kind=3 how=1 origin=3
+1325 state_set day=5 answer=0 : settled=840 item.seq=6200 item.cluster=1 item.epoch=1 document=2 version=1 item_number=32 person=2 state=2 before=1 cause=2 author_kind=3
+= document 2 version=1 state=2 mark=0
+1330 paper_agreed day=-1 answer=0 : item.seq=6300 item.cluster=1 item.epoch=1 settled=850 paper=849 digest=d65 bytes=500 project=3 item_number=33 person=2 title_bytes=7 place=1 papers=1 kind=1 class=1 author_kind=2 how=1 origin=3 | printer
+1331 paper_waits day=-1 answer=0 : agreed=1330 item.seq=6300 item.cluster=1 item.epoch=1 settled=850 paper=849 digest=d65 bytes=500 project=3 item_number=33 person=2 title_bytes=7 place=1 papers=1 kind=1 class=1 author_kind=2 how=1 origin=3 why=1 | printer
+1332 item_closed day=-1 answer=0 : item.seq=6300 item.cluster=1 item.epoch=1 closed=855 item_number=33 project=3 person=2 how=1
+1340 state_set day=7 answer=0 : call=1339 document=2 version=1 person=2 state=4 before=2 cause=1 author_kind=2
+1341 left day=7 answer=0 : since_us=604800000000 document=2 why=2 early=1
+1342 opened day=7 answer=0 : item.seq=6300 item.cluster=1 item.epoch=1 agreed=1330 document=3 project=3 item_number=33 person=2 title_bytes=7 kind=2 class=1 author_kind=2 | printer
+1343 version_set day=7 answer=0 : agreed=1330 settled=850 item.seq=6300 item.cluster=1 item.epoch=1 written_us=-1 digest=d65 document=3 version=1 bytes=500 item_number=33 person=2 author_kind=2 how=1 origin=3
+= book waiting=0 documents=1
+## limit=0 Story 13: a withdrawn text is agreed again, one was written down already, a template is used again, and an older answer comes last
+1401 paper_agreed day=1 answer=0 : item.seq=5200 item.cluster=1 item.epoch=1 settled=720 paper=700 digest=d30 bytes=600 project=3 item_number=22 person=1 title_bytes=13 place=1 papers=1 kind=1 class=1 author_kind=1 how=1 origin=3 | tickets.paper
+1402 opened day=1 answer=0 : item.seq=5200 item.cluster=1 item.epoch=1 agreed=1401 document=1 project=3 item_number=22 person=1 title_bytes=13 kind=2 class=1 author_kind=1 | tickets.paper
+1403 version_set day=1 answer=0 : agreed=1401 settled=720 item.seq=5200 item.cluster=1 item.epoch=1 digest=d30 document=1 version=1 bytes=600 item_number=22 person=1 author_kind=1 how=1 origin=3
+1404 linked day=1 answer=0 : document=1 version=1 target_project=3 person=1 target_bytes=10 relation=2 target_kind=3 is_on=1 made_by=2 author_kind=1 | lib/ticket
+1405 state_set day=1 answer=0 : settled=720 item.seq=5200 item.cluster=1 item.epoch=1 document=1 version=1 item_number=22 person=1 state=2 before=1 cause=2 author_kind=1
+1406 item_closed day=1 answer=0 : item.seq=5200 item.cluster=1 item.epoch=1 closed=725 item_number=22 project=3 person=1 how=1
+1410 state_set day=2 answer=0 : call=1409 document=1 version=1 person=1 reason_bytes=8 state=4 before=2 cause=1 author_kind=1 | too thin
+1411 left day=9 answer=0 : since_us=172800000000 document=1 why=2
+= document 1 in_book=0 state=4
+1420 paper_agreed day=30 answer=0 : item.seq=5300 item.cluster=1 item.epoch=1 settled=900 paper=880 agreed_us=-1 digest=d30 bytes=600 project=3 item_number=40 person=1 title_bytes=13 place=1 papers=1 kind=1 class=1 author_kind=1 how=1 origin=3 | tickets.paper
+1421 refused day=30 answer=7 : about=1420 document=1 newest=1 reason=21 what=6 version=1
+1422 opened day=30 answer=0 : item.seq=5300 item.cluster=1 item.epoch=1 agreed=1420 document=2 project=3 item_number=40 person=1 title_bytes=13 kind=2 class=1 author_kind=1 | tickets.paper
+1423 version_set day=30 answer=0 : agreed=1420 settled=900 item.seq=5300 item.cluster=1 item.epoch=1 written_us=-1 digest=d30 document=2 version=1 bytes=600 item_number=40 person=1 author_kind=1 how=1 origin=3
+1424 linked day=30 answer=0 : document=2 version=1 target_project=3 person=1 target_bytes=10 relation=2 target_kind=3 is_on=1 made_by=2 author_kind=1 | lib/ticket
+1425 state_set day=30 answer=0 : settled=900 item.seq=5300 item.cluster=1 item.epoch=1 document=2 version=1 item_number=40 person=1 state=2 before=1 cause=2 author_kind=1
+1426 item_closed day=30 answer=0 : item.seq=5300 item.cluster=1 item.epoch=1 closed=905 item_number=40 project=3 person=1 how=1
+= document 2 state=2 version=1
+= document 1 state=4
+1430 opened day=31 answer=0 : call=1429 document=3 project=3 item_number=41 person=2 title_bytes=13 kind=2 class=1 author_kind=2 | tickets.price
+1431 version_set day=31 answer=0 : call=1429 digest=d31 document=3 version=1 bytes=640 item_number=41 person=2 author_kind=2 origin=2
+1440 paper_agreed day=32 answer=0 : item.seq=5400 item.cluster=1 item.epoch=1 settled=920 paper=910 digest=d31 bytes=640 project=3 item_number=41 person=1 title_bytes=13 place=1 papers=1 kind=1 class=1 author_kind=1 how=1 origin=2 | tickets.price
+1441 opened day=32 answer=21 : item.seq=5400 item.cluster=1 item.epoch=1 agreed=1440 document=4 project=3 item_number=41 person=1 title_bytes=13 kind=2 class=1 author_kind=1 | tickets.price
+1442 state_set day=32 answer=0 : settled=920 item.seq=5400 item.cluster=1 item.epoch=1 document=3 version=1 item_number=41 person=1 state=2 before=1 cause=2 author_kind=1
+1443 refused day=32 answer=0 : about=1440 document=3 newest=1 reason=21 what=6 held=1 version=1
+1444 item_closed day=32 answer=0 : item.seq=5400 item.cluster=1 item.epoch=1 closed=925 item_number=41 project=3 person=1 how=1
+= document 3 version=1 state=2 mark=1
+1450 text_wanted day=33 answer=0 : call=1449 answer_to=9410 project=3 person=2 title_bytes=6 way=1 kind=1 class=1 author_kind=2 origin=2 | Autumn
+1452 opened day=33 answer=0 : call=1449 document=4 project=3 person=2 title_bytes=6 kind=1 class=1 author_kind=2 | Autumn
+1453 version_set day=33 answer=0 : call=1449 digest=d32 document=4 version=1 bytes=200 person=2 author_kind=2 origin=2
+1460 state_set day=34 answer=0 : call=1459 document=4 version=1 person=2 state=4 before=1 cause=1 author_kind=2
+1470 text_wanted day=35 answer=0 : call=1469 answer_to=9411 project=3 person=2 title_bytes=6 way=1 kind=1 class=1 author_kind=2 origin=2 | Autumn
+1472 refused day=35 answer=7 : about=1469 document=4 newest=1 reason=21 what=1 version=1
+1473 opened day=35 answer=0 : call=1469 document=5 project=3 person=2 title_bytes=6 kind=1 class=1 author_kind=2 | Autumn
+1474 version_set day=35 answer=0 : call=1469 digest=d32 document=5 version=1 bytes=200 person=2 author_kind=2 origin=2
+= document 5 version=1 state=1
+1480 paper_agreed day=36 answer=0 : item.seq=5500 item.cluster=1 item.epoch=1 settled=850 ask=840 agreed_us=1728000000000 digest=d33 bytes=610 project=3 item_number=42 person=2 title_bytes=25 place=1 papers=1 kind=2 class=1 author_kind=2 how=2 origin=3 | Where tickets are printed
+1481 opened day=36 answer=0 : item.seq=5500 item.cluster=1 item.epoch=1 agreed=1480 ask=840 document=6 project=3 item_number=42 person=2 title_bytes=25 kind=3 class=1 author_kind=2 | Where tickets are printed
+1482 version_set day=36 answer=0 : agreed=1480 settled=850 item.seq=5500 item.cluster=1 item.epoch=1 written_us=1728000000000 digest=d33 document=6 version=1 bytes=610 item_number=42 person=2 author_kind=2 how=2 origin=3
+1483 state_set day=36 answer=0 : settled=850 item.seq=5500 item.cluster=1 item.epoch=1 document=6 version=1 item_number=42 person=2 state=2 before=1 cause=3 author_kind=2
+1484 item_closed day=36 answer=0 : item.seq=5500 item.cluster=1 item.epoch=1 closed=980 item_number=42 project=3 person=2 how=1
+= document 6 state=2
+## limit=0 Story 14: an owner stands behind a decision that is current already, and an agent cannot borrow the mark
+1501 opened day=100 answer=0 : call=1499 source_digest=d78 document=1 project=3 person=1 title_bytes=17 kind=3 class=1 author_kind=3 | Prices end with 0
+1502 version_set day=100 answer=0 : call=1499 written_us=1728000000000 digest=d74 document=1 version=1 bytes=900 person=1 author_kind=3 moved_in=1 source_author=1 origin=4
+1503 state_set day=100 answer=0 : call=1499 document=1 version=1 person=1 state=2 before=1 cause=8 author_kind=3
+= document 1 state=2 mark=0
+1510 state_set day=101 answer=7 : call=1509 run=98 document=1 version=1 person=1 state=2 before=2 cause=1 author_kind=3
+1520 state_set day=102 answer=0 : call=1519 document=1 version=1 person=1 state=2 before=2 cause=1 author_kind=1
+= document 1 state=2 version=1 mark=1
+1521 state_set day=102 answer=7 : call=1518 document=1 version=1 person=1 state=2 before=2 cause=1 author_kind=1
+1530 state_set day=103 answer=4 : call=1529 run=99 document=1 version=1 person=1 state=4 before=2 cause=1 author_kind=3
+1540 opened day=104 answer=0 : call=1538 document=2 project=3 person=1 title_bytes=18 kind=1 class=1 author_kind=1 | How we make prices
+1541 version_set day=104 answer=0 : call=1538 digest=d75 document=2 version=1 bytes=900 person=1 author_kind=1 origin=1
+1542 state_set day=104 answer=0 : call=1538 document=2 version=1 person=1 state=2 before=1 cause=1 author_kind=1
+1550 version_set day=105 answer=0 : call=1549 run=99 digest=d76 document=2 version=2 base=1 bytes=950 person=1 author_kind=3 origin=3
+1552 changed day=105 answer=4 : call=1551 run=99 document=2 project=3 person=1 title_bytes=18 kind=3 class=1 author_kind=3 said=4 | How we make prices
+1553 refused day=105 answer=0 : about=1551 document=2 newest=2 reason=4 what=5
+1560 changed day=106 answer=0 : call=1559 document=2 project=3 person=1 title_bytes=18 kind=3 class=1 author_kind=1 said=4 | How we make prices
+= document 2 kind=3 version=2 state=2 mark=1
+1570 state_set day=107 answer=4 : call=1569 run=99 document=2 version=2 person=1 state=4 before=2 cause=1 author_kind=3
+## limit=0 Story 15: a person and the text name the same folder
+1601 opened day=1 answer=0 : call=1598 document=1 project=3 person=2 title_bytes=14 kind=6 class=1 author_kind=2 | Close the door
+1602 version_set day=1 answer=0 : call=1598 digest=d82 document=1 version=1 bytes=700 person=2 author_kind=2 origin=2
+1603 state_set day=1 answer=0 : call=1598 document=1 version=1 person=2 state=2 before=1 cause=1 author_kind=2
+1604 linked day=1 answer=0 : document=1 version=1 target_project=3 person=2 target_bytes=8 relation=2 target_kind=3 is_on=1 made_by=2 author_kind=2 | lib/door
+1610 linked day=2 answer=0 : call=1609 document=1 target_project=3 person=5 target_bytes=8 relation=2 target_kind=3 is_on=1 made_by=1 author_kind=2 | lib/door
+1611 linked day=2 answer=32 : call=1608 document=1 target_project=3 person=6 target_bytes=8 relation=2 target_kind=3 is_on=1 made_by=1 author_kind=2 | lib/door
+1612 opened day=2 answer=0 : call=1607 document=2 project=3 person=2 title_bytes=4 kind=2 class=1 author_kind=2 | door
+1613 version_set day=2 answer=0 : call=1607 digest=d84 document=2 version=1 bytes=730 person=2 author_kind=2 origin=2
+1614 state_set day=2 answer=0 : call=1607 document=2 version=1 person=2 state=2 before=1 cause=1 author_kind=2
+1615 linked day=2 answer=0 : document=2 version=1 target_project=3 person=2 target_bytes=8 relation=2 target_kind=3 is_on=1 made_by=2 author_kind=2 | lib/door
+1616 state_set day=2 answer=7 way=2 : document=1 by_document=2 version=1 person=2 state=3 before=2 cause=7 author_kind=2
+= document 1 links=1
+1620 version_set day=3 answer=0 : call=1619 digest=d83 document=1 version=2 base=1 bytes=720 person=2 author_kind=2 origin=2
+1621 linked day=3 answer=0 : document=1 version=1 target_project=3 person=2 target_bytes=8 relation=2 target_kind=3 made_by=2 author_kind=2 | lib/door
+= document 1 links=1
+1630 folders_landed day=4 answer=0 : call=1629 commit=d93 project=3 folders_bytes=9 folders=1 id_bytes=20 source=1 | lib/door,
+1631 doubted day=4 answer=0 : landed=1630 document=1 version=2 folder=1
+1632 doubted day=4 answer=0 : landed=1630 document=2 version=1 folder=1
+1640 linked day=5 answer=0 : call=1639 document=1 target_project=3 person=5 target_bytes=8 relation=2 target_kind=3 made_by=1 author_kind=2 | lib/door
+= document 1 links=0 doubt=1631
+1650 version_set day=6 answer=0 : call=1649 digest=d85 document=1 version=3 base=2 bytes=730 person=2 author_kind=2 origin=2
+= document 1 version=3 doubt=0
+## limit=0 Story 16: a question without a piece of work ends by its limit, and the owner answers it later
+1701 paper_agreed day=1 answer=0 : settled=1690 ask=1680 digest=d86 bytes=300 project=3 title_bytes=16 place=1 papers=1 kind=2 class=1 author_kind=4 how=3 origin=3 | Mails on Sundays
+1702 opened day=1 answer=0 : agreed=1701 ask=1680 document=1 project=3 title_bytes=16 kind=3 class=1 author_kind=4 | Mails on Sundays
+1703 version_set day=1 answer=0 : agreed=1701 settled=1690 digest=d86 document=1 version=1 bytes=300 author_kind=4 how=3 origin=3
+1704 state_set day=1 answer=0 : settled=1690 document=1 version=1 state=2 before=1 cause=4 author_kind=4
+1705 left day=8 answer=0 : since_us=86400000000 document=1 why=3
+= document 1 in_book=0 state=2 mark=0
+1710 paper_agreed day=9 answer=0 : settled=1709 ask=1680 digest=d87 bytes=310 project=3 person=1 title_bytes=16 place=1 papers=1 kind=2 class=1 author_kind=1 how=2 origin=3 | Mails on Sundays
+1711 opened day=9 answer=0 : agreed=1710 ask=1680 document=2 project=3 person=1 title_bytes=16 kind=3 class=1 author_kind=1 | Mails on Sundays
+1712 version_set day=9 answer=0 : agreed=1710 settled=1709 digest=d87 document=2 version=1 bytes=310 person=1 author_kind=1 how=2 origin=3
+1713 state_set day=9 answer=0 : settled=1709 document=2 version=1 person=1 state=2 before=1 cause=3 author_kind=1
+1714 state_set day=9 answer=0 : settled=1709 document=1 by_document=2 version=1 person=1 state=3 before=2 cause=3 author_kind=1
+= document 1 in_book=0 state=3 by=2
+= document 2 in_book=1 state=2 mark=1
+## limit=0 Story 17: a large piece of work closes, and the design of its part is the one that was built
+1801 paper_agreed day=12 answer=0 : item.seq=5600 item.cluster=1 item.epoch=1 settled=1790 paper=1770 digest=d90 bytes=900 project=3 item_number=43 person=2 title_bytes=11 place=1 papers=2 kind=1 class=1 author_kind=1 how=1 origin=3 | shelf.parts
+1802 opened day=12 answer=0 : item.seq=5600 item.cluster=1 item.epoch=1 agreed=1801 document=1 project=3 item_number=43 person=2 title_bytes=11 kind=2 class=1 author_kind=1 | shelf.parts
+1803 version_set day=12 answer=0 : agreed=1801 settled=1790 item.seq=5600 item.cluster=1 item.epoch=1 digest=d90 document=1 version=1 bytes=900 item_number=43 person=2 author_kind=1 how=1 origin=3
+1804 linked day=12 answer=0 : target_item.seq=5600 target_item.cluster=1 target_item.epoch=1 document=1 target_number=43 person=2 relation=1 target_kind=2 is_on=1 made_by=3 author_kind=1
+1805 linked day=12 answer=0 : document=1 version=1 target_project=3 person=2 target_bytes=9 relation=2 target_kind=3 is_on=1 made_by=2 author_kind=1 | lib/shelf
+1806 state_set day=12 answer=0 : settled=1790 item.seq=5600 item.cluster=1 item.epoch=1 document=1 version=1 item_number=43 person=2 state=2 before=1 cause=2 author_kind=1
+1810 paper_agreed day=12 answer=0 : item.seq=5600 item.cluster=1 item.epoch=1 settled=1790 paper=1780 digest=d91 bytes=2100 project=3 item_number=43 person=2 title_bytes=5 place=2 papers=2 kind=1 class=1 author_kind=1 how=1 origin=3 | shelf
+1811 opened day=12 answer=0 : item.seq=5600 item.cluster=1 item.epoch=1 agreed=1810 document=2 project=3 item_number=43 person=2 title_bytes=5 kind=2 class=1 author_kind=1 | shelf
+1812 version_set day=12 answer=0 : agreed=1810 settled=1790 item.seq=5600 item.cluster=1 item.epoch=1 digest=d91 document=2 version=1 bytes=2100 item_number=43 person=2 author_kind=1 how=1 origin=3
+1813 linked day=12 answer=0 : target_item.seq=5600 target_item.cluster=1 target_item.epoch=1 document=2 target_number=43 person=2 relation=1 target_kind=2 is_on=1 made_by=3 author_kind=1
+1814 linked day=12 answer=0 : document=2 version=1 target_project=3 person=2 target_bytes=9 relation=2 target_kind=3 is_on=1 made_by=2 author_kind=1 | lib/shelf
+1815 state_set day=12 answer=0 : settled=1790 item.seq=5600 item.cluster=1 item.epoch=1 document=2 version=1 item_number=43 person=2 state=2 before=1 cause=2 author_kind=1
+1816 state_set day=12 answer=7 way=4 : settled=1790 item.seq=5600 item.cluster=1 item.epoch=1 document=1 by_document=2 version=1 item_number=43 person=2 state=3 before=2 cause=7 author_kind=1
+1817 item_closed day=12 answer=0 : item.seq=5600 item.cluster=1 item.epoch=1 closed=1795 item_number=43 project=3 person=2 how=1
+1819 state_set day=12 answer=7 way=1 : settled=1790 item.seq=5600 item.cluster=1 item.epoch=1 document=2 by_document=1 version=1 item_number=43 person=2 state=3 before=2 cause=7 author_kind=1
+1820 state_set day=12 answer=0 : settled=1790 item.seq=5600 item.cluster=1 item.epoch=1 document=1 by_document=2 version=1 item_number=43 person=2 state=3 before=2 cause=7 author_kind=1
+= document 1 state=3 by=2
+= document 2 state=2 mark=1

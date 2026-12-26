@@ -51,6 +51,7 @@ void shifts_roster_on_row_set(shifts_roster *state, const ev_head *head, const s
 
 static void free_entry(shifts_roster *state, uint32_t index) {
     shifts_drop_stale_notes(state, index);
+    shifts_forget_removed(state, state->event[index].identity);
     memset(&state->event[index], 0, sizeof state->event[index]);
     shifts_count_down(&state->n_events);
 }

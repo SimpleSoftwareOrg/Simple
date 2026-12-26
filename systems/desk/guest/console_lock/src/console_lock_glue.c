@@ -142,6 +142,7 @@ static const ev_emit console_lock_clock_tick_emits[] = {
 };
 
 static const ev_emit console_lock_landmark_set_emits[] = {
+    {.kind = GUEST_CONSOLE_LOCKED, .most = 1, .entry = &guest_console_locked_entry},
     {.kind = GUEST_CONSOLE_LANDMARK_WANTED, .most = 1, .entry = &guest_console_landmark_wanted_entry},
 };
 

@@ -43,11 +43,11 @@ static uint16_t catalog_kind(uint16_t index) {
     return (uint16_t)(COUNTS_SCOPE * EV_SCOPE_KINDS + index);
 }
 
-static void t_plan_needs_two_runtime_kinds_plus_every_catalog_entry(ctest_t *test) {
+static void t_plan_needs_three_runtime_kinds_plus_every_catalog_entry(ctest_t *test) {
     evplan_counts counts = {0};
     tally_bench_describe(&bench);
     CHECK(test, evplan_need(&bench.application, &counts));
-    CHECK_EQ_U64(test, counts.kinds, 2u + counts_catalog.entry_count);
+    CHECK_EQ_U64(test, counts.kinds, 3u + counts_catalog.entry_count);
     CHECK_EQ_U64(test, counts.instances, tally_system.subsystems[0].instance_count);
     CHECK_EQ_U64(test, counts.refs, declared_handler_rows() + declared_fold_rows());
 }
@@ -154,8 +154,8 @@ static void t_label_reads_tally_and_totals_read_zero_after_state_reset(ctest_t *
 }
 
 CTEST_SUITE("tally_plan",
-            {"plan_needs_two_runtime_kinds_plus_every_catalog_entry",
-             t_plan_needs_two_runtime_kinds_plus_every_catalog_entry},
+            {"plan_needs_three_runtime_kinds_plus_every_catalog_entry",
+             t_plan_needs_three_runtime_kinds_plus_every_catalog_entry},
             {"plan_has_one_kind_row_per_catalog_entry", t_plan_has_one_kind_row_per_catalog_entry},
             {"plan_holds_every_handler_row_the_modules_declare", t_plan_holds_every_handler_row_the_modules_declare},
             {"plan_holds_every_fold_row_the_modules_declare", t_plan_holds_every_fold_row_the_modules_declare},

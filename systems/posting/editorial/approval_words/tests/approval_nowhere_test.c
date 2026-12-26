@@ -40,13 +40,31 @@ static void t_a_channel_without_a_default_is_named(ctest_t *test) {
     nowhere_open(test);
     CHECK(test, nowhere_says(approval_words_put_nowhere,
                              "This post goes nowhere yet and is not sent: channel 2 has no default destination. An owner sets it with"
-                             " route_ids_set, route_id 0 and channel 2; the approval then still holds.\n"));
+                             " route_ids_set, route_id 0 and channel 2; the approval then still holds. If the post gets a button with it, the approval ends,"
+                             " and `waiting` names the post again.\n"));
     CHECK(test, nowhere_says(approval_words_put_nowhere_note,
                              "; it goes nowhere yet: channel 2 has no default destination. An owner sets it with route_ids_set, route_id 0"
                              " and channel 2"));
     CHECK(test, nowhere_says(approval_words_nowhere_step,
                              "this post goes nowhere: channel 2 has no default destination action=route_ids_set route_id=0 channel=2"
                              " do=set it with route_ids_set, route_id 0 and channel 2, then the post goes out at its time"));
+}
+
+static void t_a_post_without_an_event_never_gets_a_button(ctest_t *test) {
+    nowhere_open(test);
+    nowhere_content.events[0].used = 0;
+    memset(nowhere_content.posts[0].event_id, 0, sizeof nowhere_content.posts[0].event_id);
+    CHECK(test, nowhere_says(approval_words_put_nowhere,
+                             "This post goes nowhere yet and is not sent: channel 2 has no default destination. An owner sets it with"
+                             " route_ids_set, route_id 0 and channel 2; the approval then still holds.\n"));
+}
+
+static void t_a_post_that_lost_its_place_is_approved_after_it(ctest_t *test) {
+    nowhere_open(test);
+    CHECK(test, nowhere_says(approval_words_nowhere_again,
+                             "this post goes nowhere: channel 2 has no default destination action=route_ids_set route_id=0 channel=2"
+                             " do=set it with route_ids_set, route_id 0 and channel 2, then look at it with show, approve it and schedule it"
+                             " again; or withdraw it"));
 }
 
 static void t_a_post_on_its_way_is_not_promised(ctest_t *test) {
@@ -74,7 +92,8 @@ static void t_a_route_with_ids_but_no_destination_is_named(ctest_t *test) {
 
 static void t_a_post_with_a_destination_says_nothing(ctest_t *test) {
     static const nowhere_say SAYS[] = {approval_words_put_nowhere, approval_words_put_nowhere_note, approval_words_nowhere_step,
-                                       approval_words_nowhere_held, approval_words_nowhere_too_late};
+                                       approval_words_nowhere_held, approval_words_nowhere_too_late,
+                                       approval_words_nowhere_again};
     nowhere_open(test);
     nowhere_give_ids(EDITORIAL_ROUTE_ID_CHAT);
     for (size_t index = 0; index < sizeof SAYS / sizeof SAYS[0]; index++) CHECK(test, nowhere_says(SAYS[index], ""));
@@ -91,6 +110,8 @@ static void t_nowhere_a_change_names_its_own_channel(ctest_t *test) {
 CTEST_SUITE("approval_nowhere",
             {"a_change_names_its_own_channel", t_nowhere_a_change_names_its_own_channel},
             {"a_channel_without_a_default_is_named", t_a_channel_without_a_default_is_named},
+            {"a_post_without_an_event_never_gets_a_button", t_a_post_without_an_event_never_gets_a_button},
+            {"a_post_that_lost_its_place_is_approved_after_it", t_a_post_that_lost_its_place_is_approved_after_it},
             {"a_post_on_its_way_is_not_promised", t_a_post_on_its_way_is_not_promised},
             {"a_post_of_a_waiting_week_is_not_promised", t_a_post_of_a_waiting_week_is_not_promised},
             {"a_route_with_ids_but_no_destination_is_named", t_a_route_with_ids_but_no_destination_is_named},

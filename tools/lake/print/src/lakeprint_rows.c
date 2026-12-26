@@ -2,6 +2,7 @@
 #include <stddef.h>
 #include <stdint.h>
 
+#include "lib/rt/evcontract/evcontract.h"
 #include "tools/lake/print/lakeprint.h"
 #include "tools/lake/print/src/lakeprint_state.h"
 #include "tools/lake/print/src/lakeprint_text.h"
@@ -63,6 +64,8 @@ static void put_row(lakeprint_line *line, const rawfile_record *record) {
     put_field(line, received ? record->origin.system : 0u);
     put_field(line, received ? record->origin.seq : 0u);
     lakeprint_put_hex(line, record->payload, record->head.len);
+    lakeprint_put_char(line, '\t');
+    lakeprint_put_u64(line, ev_head_version(&record->head));
     lakeprint_put_char(line, '\n');
 }
 

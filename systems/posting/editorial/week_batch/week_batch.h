@@ -70,10 +70,35 @@ typedef struct week_batch_approvals {
 typedef struct week_batch_outlook {
     int64_t due_utc;
     int64_t latest_utc;
+    int64_t whole_utc;
     week_batch_counts counts;
     uint8_t kind;
     uint8_t reserved[7];
 } week_batch_outlook;
+
+typedef enum week_batch_out {
+    WEEK_BATCH_OUT_NOT = 0,
+    WEEK_BATCH_OUT_NO_TIME = 1,
+    WEEK_BATCH_OUT_SOONER = 2
+} week_batch_out;
+
+typedef struct week_batch_turn {
+    uint8_t post_id[EDITORIAL_ID_BYTES];
+    int64_t wanted_utc;
+    int32_t shown_day;
+    int32_t week_day;
+    uint8_t listed;
+    uint8_t has_time;
+    uint8_t is_moved;
+    uint8_t out;
+} week_batch_turn;
+
+typedef struct week_batch_turns {
+    week_batch_turn *turns;
+    uint8_t (*post_ids)[EDITORIAL_ID_BYTES];
+    uint32_t count;
+    uint8_t reserved[4];
+} week_batch_turns;
 
 _Static_assert(sizeof(week_batch_record) == WEEK_BATCH_RECORD_BYTES, "week_batch_record is 8 bytes");
 _Static_assert(sizeof(week_batch_state) == WEEK_BATCH_STATE_BYTES, "week_batch_state is 16400 bytes");
@@ -91,7 +116,9 @@ const week_batch_record *week_batch_find_record(const week_batch_state *state, u
 bool week_batch_post_held(const week_batch_query *query, week_batch_counts *out);
 const posts_entry *week_batch_missing_beside(const week_batch_query *query);
 bool week_batch_group_counts(const week_batch_query *query, uint8_t channel, int32_t week_day, week_batch_counts *out);
+void week_batch_take_turns(const week_batch_query *query, const week_batch_approvals *approvals, const week_batch_turns *asked);
 void week_batch_outlook_of(const week_batch_query *query, const week_batch_approvals *approvals,
                            week_batch_outlook *answer);
+bool week_batch_waits(const week_batch_query *query, int64_t now_us, int64_t *out_latest_utc);
 
 #endif

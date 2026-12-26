@@ -100,11 +100,11 @@ static void setup_take(notice_setup_bench *bench) {
     }
 }
 
-void setup_bench_ask(notice_setup_bench *bench, const char *args, uint32_t person) {
+void setup_bench_ask_as(notice_setup_bench *bench, uint8_t caller, const char *args, uint32_t person) {
     static _Alignas(8) unsigned char payload[CALL_REQUEST_BYTES + SETUP_BENCH_ARGS];
     size_t len = strlen(args);
     uint32_t len_u32 = 0u;
-    call_request request = {.ticket = {.conn = 9u, .person = person, .tool = POSTING_SETUP_TOOL_RULE, .caller = 1u},
+    call_request request = {.ticket = {.conn = 9u, .person = person, .tool = POSTING_SETUP_TOOL_RULE, .caller = caller},
                                   .starts = 1u, .address = {.system = 7u, .slot = 1u}};
     evtest_event event = {.kind = EDITORIAL_CALL_ASKED, .payload = payload,
                                 .time_us = NOTICES_BENCH_NOON * INT64_C(1000000)};
@@ -117,4 +117,8 @@ void setup_bench_ask(notice_setup_bench *bench, const char *args, uint32_t perso
     if (bench->kit.journal_used + SETUP_STEP > sizeof setup_journal) bench->kit.journal_used = 0u;
     if (evtest_kit_step(&bench->kit, &event) != EVTEST_OK) abort();
     setup_take(bench);
+}
+
+void setup_bench_ask(notice_setup_bench *bench, const char *args, uint32_t person) {
+    setup_bench_ask_as(bench, 1u, args, person);
 }

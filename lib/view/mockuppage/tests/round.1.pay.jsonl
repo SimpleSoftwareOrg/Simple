@@ -1,0 +1,2 @@
+{"version":"1.0","createSurface":{"surfaceId":"pay","catalogId":"https://a2ui.org/specification/v1_0/catalogs/basic/catalog.json"}}
+{"version":"1.0","updateComponents":{"surfaceId":"pay","components":[{"id":"root","component":"Column","children":["done"]},{"id":"done","component":"Button","child":"done_words","action":{"event":{"name":"order.done"}}},{"id":"done_words","component":"Text","text":"Done"}]}}

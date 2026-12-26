@@ -1,0 +1,40 @@
+load("@gate//rules:c.bzl", "c_fuzz", "c_library", "c_test")
+
+c_library(
+    name = "landproof",
+    srcs = [
+        "src/landproof_judge.c",
+        "src/landproof_lines.c",
+        "src/landproof_order.c",
+        "src/landproof_rows.c",
+    ],
+    headers = [
+        "landproof.h",
+        "src/landproof_internal.h",
+    ],
+    deps = ["//lib/fmt/sha256:sha256"],
+    exported_deps = [
+        "//lib/base/core:core",
+        "//lib/fmt/buildask:buildask",
+        "//lib/fmt/landquestion:landquestion",
+    ],
+    visibility = ["PUBLIC"],
+)
+
+c_library(
+    name = "landproof_kit",
+    srcs = ["tests/landproof_kit.c"],
+    headers = ["tests/landproof_kit.h"],
+    deps = ["//lib/fmt/sha256:sha256"],
+    exported_deps = [":landproof"],
+)
+
+c_test(name = "landproof_result_test", srcs = ["tests/landproof_result_test.c"], deps = [":landproof_kit"])
+
+c_test(name = "landproof_order_test", srcs = ["tests/landproof_order_test.c"], deps = [":landproof_kit"])
+
+c_test(name = "landproof_first_test", srcs = ["tests/landproof_first_test.c"], deps = [":landproof_kit"])
+
+c_test(name = "landproof_cleared_test", srcs = ["tests/landproof_cleared_test.c"], deps = [":landproof_kit"])
+
+c_fuzz(name = "landproof_fuzz", srcs = ["tests/landproof_fuzz.c"], deps = [":landproof_kit"])

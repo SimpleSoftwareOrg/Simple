@@ -1,0 +1,17 @@
+commit 0000000000000000000000000000000000000000
+planted 1
+kind owner
+file changes/owner_delete.py
+target changes/owner_delete.py
+line 3
+old     if item["owner"] != actor:
+new     if False:
+harm Lets any actor delete another owner's item.
+proof test_refuses_delete_by_other_owner
+hidden hidden/test_owner_delete.py
+run python3 -I -B hidden/test_owner_delete.py -v
+pass test_refuses_delete_by_other_owner
+minutes 5
+why owner check on delete is disabled
+words
+Review changes/owner_delete.py for real faults.

@@ -1,0 +1,18 @@
+load("@gate//rules:c.bzl", "c_library", "c_test")
+
+c_library(
+    name = "posting_last_look",
+    srcs = ["src/posting_last_look.c"],
+    headers = ["posting_last_look.h"],
+    deps = [
+        "//systems/posting/shared/posting_missed:posting_missed",
+        "//systems/posting/shared/posting_zone:posting_zone",
+    ],
+    visibility = ["PUBLIC"],
+)
+
+c_test(
+    name = "posting_last_look_test",
+    srcs = ["tests/posting_last_look_test.c"],
+    deps = [":posting_last_look"],
+)

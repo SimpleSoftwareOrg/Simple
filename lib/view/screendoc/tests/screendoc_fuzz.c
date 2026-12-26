@@ -18,7 +18,7 @@ static const char *const fuzz_words[] = {
     "{\"@call\":\"formatString\",\"args\":{\"value\":\"${\"}}", "{\"@call\":\"formatString\",\"args\":{\"value\":\"\\\\${}\"}}", "\"www.x\"",
         "\"0888 123 456\"",
     "\"31/12/2026 22:00\"", "\"\\u2764\\ufe0f\"", "\"a@b\"", "\"\\uff10\\uff18\\uff18\\uff18 123 456\"", "\"Approve\"", "\"Row\"", "9", "[\"list\"]",
-    "\"a\\u200db\"", "\"\\ud83d\\udc69\\u200d\\ud83d\\udcbb\"", "\"a\\n\\n\\n\\nb\"", "\"Text\"", "\"Card\"", "\"Column\"", "\"Divider\"",
+    "\"a\\u200db\"", "\"\\ud83d\\udc69\\u200d\\ud83d\\udcbb\"", "\"a\\n\\n\\n\\nb\"", "\"Text\"", "\"juiVerbatim\"", "\"Card\"", "\"Column\"", "\"Divider\"",
         "\"Button\"", "\"Image\"",
     "\"caption\"", "\"contain\"", "\"center\"", "\"home\"", "\"screens.open\"", "\"desk.approve\"", "\"desk.alerts\"", "\"cases.list\"",
     "{\"event\":{\"name\":\"screens.open\",\"context\":{\"screen\":\"week\"}}}"};
@@ -103,7 +103,7 @@ static void screendoc_fuzz_counts(void) {
 static bool fuzz_judge(const char *document, uint8_t which) {
     static const char *const screens[] = {"today", "week", "channels", "mynights"};
     const char *said = screendoc_kit_reasons(document, screens[which % FUZZ_DOCUMENTS]);
-    screendoc_fuzz_require(!screendoc_kit_holds(said, "do not fit") && !screendoc_kit_holds(said, "reasons differ"));
+    screendoc_fuzz_require(!screendoc_kit_broke(said));
     if (*said != '\0') return false;
     screendoc_fuzz_counts();
     return true;

@@ -86,7 +86,9 @@ static void ask_fuzz_check_emits(void) {
     ask_fuzz_require(posting_ask_bench_records_valid(&ask_fuzz_bench));
     ask_fuzz_require(answers <= 1u);
     ask_fuzz_require(audits <= 1u);
-    ask_fuzz_require(handoffs + posting_ask_bench_count(&ask_fuzz_bench, EDITORIAL_EDIT_WANTED) <= 1u);
+    ask_fuzz_require(handoffs <= 1u);
+    ask_fuzz_require(posting_ask_bench_count(&ask_fuzz_bench, EDITORIAL_EDIT_WANTED) <= 1u);
+    ask_fuzz_require(handoffs == 0u || (answers == 1u && audits == 1u));
     ask_fuzz_require(posting_ask_approver_count(posting_ask_bench_access()) <= POSTING_ASK_APPROVERS_CAP);
     ask_fuzz_require(posting_ask_editor_count(posting_ask_bench_access()) <= POSTING_ASK_EDITORS_CAP);
 }
@@ -127,7 +129,7 @@ int LLVMFuzzerTestOneInput(const uint8_t *data, size_t size) {
     tail_len = (uint32_t)(size - 16 <= CALL_ARGS_MAX ? size - 16 : CALL_ARGS_MAX);
     posting_ask_bench_put_blob(&ask_fuzz_bench, tail, tail_len <= EDITORIAL_TEXT_MAX ? tail_len : 0u, blob_hash);
     ask_fuzz_build_req(data, tail_len, &req);
-    (void)posting_ask_bench_ask_raw(&ask_fuzz_bench, &req, tail, tail_len);
+    ask_fuzz_require(posting_ask_bench_ask_raw(&ask_fuzz_bench, &req, tail, tail_len) != EVTEST_ARG);
     ask_fuzz_check_emits();
     return 0;
 }

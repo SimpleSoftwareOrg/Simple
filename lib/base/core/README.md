@@ -1,0 +1,13 @@
+# lib/base/core
+
+Byte slices, text buffers, number reading and an arena.
+Look here before you write a string helper of your own; most packages use it. Nothing here allocates: the caller gives the memory.
+
+| Header | What it gives | Take it when |
+|---|---|---|
+| `str.h` | `core_str_t`, a view of bytes that owns nothing, with compare, find, trim and split | text comes in, or goes to another function without a copy |
+| `buf.h` | `core_buf_t`, which puts bytes, text and numbers one behind the other into a fixed buffer | text goes out |
+| `parse.h` | an unsigned decimal number, one hex digit, small letters of ASCII | a number stands in text |
+| `arena.h` | `core_arena_t`, which hands out pieces of one block, all given back together | several parts whose sizes are known only at run time share one block |
+
+Not here: text with a form of its own, such as JSON or an address (`lib/fmt`), and tables, queues and rules (`lib/ds`).

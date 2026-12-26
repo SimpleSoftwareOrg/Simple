@@ -24,7 +24,9 @@ reasons. Without it no text is printed.
 
 The record's own time in UTC, its `seq` in House, the kind and every field by name, as `cases_catalog.h` defines them. A
 view also shows its action and outcome in words. `person`, `editor`, `recorder` and `assignee` are person numbers of the
-people directory, not names.
+people directory, not names. The records of a file (`upload_opened`, `media_set`, `media_seen`) are listed when the file
+belongs to the case; `type`, `act` and `why` are the numbers of `cases_catalog.h`. `rights_changed` is listed when it
+names the case, not when it is for all.
 
 ## Limits
 
@@ -34,6 +36,7 @@ people directory, not names.
   some malformed calls) are not part of one case's trail.
 - `cases.person_set` (a profile) names no case and is not listed; the profiles of a case are in its `person_role` and
   `outcome_set` lines.
+- Rows that an older `lakeprint` printed have one field less and are refused: print them again.
 
 Exit 0: printed. Exit 1: usage. Exit 2: the rows are incomplete or damaged, or no single case has the number; nothing is
 printed. An unfinished `lakeprint` run has no marks at its end and is refused.

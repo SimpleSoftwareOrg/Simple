@@ -48,11 +48,19 @@ that end a landmark check in `landmark_check`: a matching landmark `work.verify_
 `work.guest_console_locked`, `guest.console_unlocked`, `work.guest_screen_refused`, a playbook without the
 landmark step, a clock or work tick timeout, and `EV_KIND_STARTED`.
 
+`verify_client_landmark_step` gives the same first step index for a playbook that is not loaded yet, so that a loader
+can refuse one whose step looks at another screen than the landmark.
+
+`verify_client_landmark_judge` says who answers the landmark question for a playbook hash: `PICTURE` (2, a stored picture
+of the landmark step is loaded), `MODEL` (1, the step is known and has no picture), or `NOBODY` (0, no loaded playbook with
+that hash checks a landmark).
+
 A `work.verify_asked` with `run_id` `WORK_LANDMARK_RUN_ID`, an open request hash equal to the loaded set's
 playbook hash, and a local record at the remembered landmark step takes the local path. Its pending request
 uses `WORK_QKIND_LANDMARK` and selects records at the remembered landmark step. Every reply carries
 `WORK_QKIND_LANDMARK`, the ask's `run_id` and `step_index`; `ASK_MODEL` then runs the model path, while
-`ANSWER_NO` replies `WORK_VERIFY_NO`. Without matching records, without an open request, or for another
+`ANSWER_NO` replies `WORK_VERIFY_NO`. A stored picture that says no is final here: after a `NO_MATCH` of any of the records the model is
+never asked, it is asked only when no comparison came about (outcomes 3..7). Without matching records, without an open request, or for another
 playbook hash the model path bytes are unchanged. Landmark checks do not change the run's local counters.
 
 The run's counters `local_asked`, `local_matched`, `local_model` and `local_no` count local step screen and

@@ -6,7 +6,7 @@ rows belong to the caller; a row is 464 bytes of plain data and all zero is empt
 | Part | Content |
 |---|---|
 | `costbook_row` | one kind or one class: the last 16 values of each of the seven expected figures of `demand`, newest first |
-| `costbook_add` | enters one ended job in the row of its class and the row of its kind; true when an old row had to go |
+| `costbook_add` | enters one ended job in the row of its class and the row of its kind; true when an old row had to go. One call can push out two rows and still answers with one yes |
 | `costbook_expect` | the `demand` of the next job, and for each of the nine figures where it came from |
 
 ## Rules

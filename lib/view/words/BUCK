@@ -28,7 +28,7 @@ c_library(
     exported_deps = [":words"],
 )
 
-c_test(name = "words_day_test", srcs = ["tests/words_day_test.c"], deps = [":words", ":kit"])
+c_test(name = "words_day_test", srcs = ["tests/words_day_test.c"], deps = [":words", ":kit", "//lib/fmt/eutime:eutime"])
 
 c_test(name = "words_date_test", srcs = ["tests/words_date_test.c"], deps = [":words", ":kit"])
 

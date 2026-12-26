@@ -22,7 +22,7 @@ static void put_utc(posting_view_buf *buf, const posting_when_moment *moment) {
     posting_view_buf_i64(buf, moment->utc);
 }
 
-static void put_day(posting_view_buf *buf, const posting_when_moment *moment) {
+void posting_when_put_day(posting_view_buf *buf, const posting_when_moment *moment) {
     if (!has_local(moment)) {
         put_utc(buf, moment);
         return;
@@ -37,7 +37,7 @@ static void put_day(posting_view_buf *buf, const posting_when_moment *moment) {
 }
 
 void posting_when_put_time(posting_view_buf *buf, const posting_when_moment *moment) {
-    put_day(buf, moment);
+    posting_when_put_day(buf, moment);
     if (!has_local(moment)) {
         return;
     }
@@ -180,7 +180,7 @@ static void put_choices(posting_view_buf *buf, const posting_when_answer *answer
 static void say_skipped(posting_view_buf *buf, const posting_when_place *place, const posting_when_answer *answer) {
     (void)place;
     posting_view_buf_cstr(buf, "Not planned: this hour does not exist on ");
-    put_day(buf, &answer->due);
+    posting_when_put_day(buf, &answer->due);
     posting_view_buf_cstr(buf, ", because the clocks go forward.");
     put_choices(buf, answer);
 }
@@ -188,7 +188,7 @@ static void say_skipped(posting_view_buf *buf, const posting_when_place *place, 
 static void say_double(posting_view_buf *buf, const posting_when_place *place, const posting_when_answer *answer) {
     (void)place;
     posting_view_buf_cstr(buf, "Not planned: this hour comes twice on ");
-    put_day(buf, &answer->due);
+    posting_when_put_day(buf, &answer->due);
     posting_view_buf_cstr(buf, ", because the clocks go back.");
     put_choices(buf, answer);
 }
@@ -214,7 +214,7 @@ static void say_after_start(posting_view_buf *buf, const posting_when_place *pla
 
 static void say_quiet(posting_view_buf *buf, const posting_when_place *place, const posting_when_answer *answer) {
     posting_view_buf_cstr(buf, "Not planned: ");
-    put_day(buf, &answer->due);
+    posting_when_put_day(buf, &answer->due);
     posting_view_buf_cstr(buf, " is a quiet day for ");
     posting_when_put_channel(buf, place);
     posting_view_buf_cstr(buf, ".");
@@ -227,7 +227,7 @@ static void say_full(posting_view_buf *buf, const posting_when_place *place, con
     posting_view_buf_cstr(buf, " already has ");
     posting_view_buf_u64(buf, answer->day_posts);
     posting_view_buf_cstr(buf, answer->day_posts == 1u ? " post on " : " posts on ");
-    put_day(buf, &answer->due);
+    posting_when_put_day(buf, &answer->due);
     posting_view_buf_cstr(buf, ", and its limit is ");
     posting_view_buf_u64(buf, answer->day_limit);
     posting_view_buf_cstr(buf, " a day.");

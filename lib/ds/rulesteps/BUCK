@@ -1,0 +1,37 @@
+load("@gate//rules:c.bzl", "c_fuzz", "c_library", "c_test")
+
+c_library(
+    name = "rulesteps",
+    srcs = glob(["src/*.c"]),
+    headers = [
+        "rulesteps.h",
+        "src/rulesteps_internal.h",
+    ],
+    exported_deps = [
+        "//lib/base/core:core",
+        "//lib/ds/buildgraph:buildgraph",
+    ],
+    visibility = ["PUBLIC"],
+)
+
+c_library(
+    name = "rulesteps_kit",
+    srcs = [
+        "tests/rulesteps_gate.c",
+        "tests/rulesteps_kit.c",
+    ],
+    headers = [
+        "tests/rulesteps_gate.h",
+        "tests/rulesteps_kit.h",
+    ],
+    deps = ["//lib/fmt/sha256:sha256"],
+    exported_deps = [":rulesteps"],
+)
+
+c_test(name = "rulesteps_test", srcs = ["tests/rulesteps_test.c"], deps = [":rulesteps_kit"])
+
+c_test(name = "rulesteps_flags_test", srcs = ["tests/rulesteps_flags_test.c"], deps = [":rulesteps_kit"])
+
+c_test(name = "rulesteps_why_test", srcs = ["tests/rulesteps_why_test.c"], deps = [":rulesteps_kit"])
+
+c_fuzz(name = "rulesteps_fuzz", srcs = ["tests/rulesteps_fuzz.c"], deps = [":rulesteps_kit"])

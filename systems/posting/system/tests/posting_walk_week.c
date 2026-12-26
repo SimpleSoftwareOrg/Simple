@@ -116,6 +116,11 @@ bool walk_week_is_due(void) {
     return walk_clock() > week_latest();
 }
 
+int64_t walk_goes_out_at(void) {
+    if (walk_now()->planned_utc != 0) return walk_now()->planned_utc;
+    return walk_is_in_a_week() && !walk_waits_for_approval() ? week_latest() : 0;
+}
+
 bool walk_week_is_left_behind(void) {
     const walk_world *world = walk_now();
     return walk_is_in_a_week() && world->neighbour_state == WALK_NEIGHBOUR_APPROVED && world->neighbour_sent == 0 && walk_week_is_due();

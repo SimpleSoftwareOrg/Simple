@@ -41,9 +41,11 @@ supply_night *report_bench_night(int32_t night, int64_t gross_cents, int64_t ent
 void report_bench_drain(int32_t night, uint32_t stock, uint8_t unit, int64_t amount_milli);
 void report_bench_bar(void);
 
+const report_bench_answer *report_bench_ask_as(uint8_t caller, uint16_t tool, const char *arguments);
 const report_bench_answer *report_bench_ask(uint16_t tool, const char *arguments);
 bool report_bench_answer_is(uint16_t tool, const char *arguments, const char *text);
 bool report_bench_refused_is(uint16_t tool, const char *arguments, const char *text);
+bool report_bench_silent_as(uint8_t caller, uint16_t tool, const char *arguments);
 bool report_bench_silent(uint16_t tool, const char *arguments);
 
 #endif

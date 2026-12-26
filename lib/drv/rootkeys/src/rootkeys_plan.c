@@ -79,7 +79,8 @@ static void root_keys_decide(const root_crew *crew, const root_keys_lines *lines
     root_keys_around around = {.data_dir = memory->args.dir,
                                .issuer = memory->access.edge.issuer,
                                .audience = memory->access.edge.audience,
-                               .ports = {memory->args.port, memory->args.media_port, memory->args.hooks_port}};
+                               .ports = {memory->args.port, memory->args.media_port, memory->args.hooks_port,
+                                         root_port_named(memory, "PAGE_PORT")}};
     root_keys_verdict verdict = root_keys_judge(lines, &around);
     keys->book_wanted = verdict.dir_usable;
     if (verdict.dir_usable) root_keys_keep_dir(keys, lines->dir);

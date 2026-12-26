@@ -35,6 +35,88 @@ Before `clubd_dispatch` starts the server, and so before a secret is read, it se
 processes of the same user cannot read the server's memory or open files under `/proc`. If the system refuses, one line says so and the
 server runs on. `status` and `states` read no secret and stay as they were.
 
+## The club page
+
+`page/club.html`, `page/club.js` and `page/club.css` are the club page in the browser (`club_page`, `club_script`, `club_style`), for the page server of
+`lib/drv/pageserve`. The page starts the renderer, asks `/look` for its lines and says in one band what is wrong: sign-in over, connecting again, no
+connection, picture lost. It keeps nothing in the browser and types no colour: the ground is read from the renderer's own picture, the rest are the
+browser's own colour names. The version of the renderer stands only in `club.html`.
+
+The server's half is `clubd_page.c` (who asks, which page, its words) and `clubd_page_reads.c` (the reads). `/` shows the first page,
+`page/first.json`: the own shift that runs or comes next in one sentence, the nights of this day with their hour under "Tonight", ten coming nights, fourteen own shifts and the
+links of `PAGE_LINKS`; its title is the day, which changes at 07:00. A page below 360 px gets
+`page/first_narrow.json`, where each name stands below its day; `page_first_test` holds that nothing else differs. The page is one column of at
+most 720 px at the left; the wheel moves it from the ground beside it too. The reads are `shifts.mine` and `calendar.upcoming`,
+whose argument `later` asks for the nights of this day (0) or of the later days (1); without it come all. A night that still runs is one of this
+day until it ends, and an event of the morning belongs to its own day (`calendar_view`, "Named columns for a screen"). The reads are taken from the
+state at the moment of the look: a look is no event, writes nothing and calls no other server.
+
+- Only the columns that `first.json` shows leave the server, and the `id` of each coming night, which the button below the list sends back. The identity
+  of tonight's night and of a shift and the `title` of the next shift stay here, because the page does not need them.
+- An empty block "Tonight" says "No night is planned for tonight.", or "Nothing more is planned for tonight." when an event of this day has ended
+  already (`page_tonight_test`).
+- "Show the next ones" stands below the coming nights when there are more than ten. The script then asks for `/?after=nights.<id of the last one>` and gets
+  the page with the nights behind it and the button "Back to the first"; the place stands in the script only, so a page loaded anew starts at the first
+  night. Any other name behind `?` is refused with 400. The other lists have no such button and say how many more there are.
+- A link of `PAGE_LINKS` that cannot be opened safely is left out at the start, so the page itself always comes (`page_links_test`).
+- A person is known by the e-mail of the sign-in, and only by it: nobody is added and nothing is changed. An unknown e-mail and a person who was
+  removed get the same page: "This sign-in is not known here. Ask an owner of the club.", without a name,
+  a link or `PAGE_NOTE`. For somebody known every other address has the sentence "There is no such page for you."
+- **Every known person of the club gets the page, not only an owner.** Until pages can be opened one by one, the sign-in list in front of
+  the server decides who comes in. `CLUB_OWNERS` decides here only that the port opens at all and that the link `keys` is shown to owners.
+- The hour's line names a look `tonight`, or `other` for everything else.
+- **The viewer.** `PAGE_VIEWER_CLIENT_ID` (`lib/drv/rootpages`) may name one login that is no person and only looks. It gets the first page as "Viewer, look only": the nights, and in
+  the place of everything else "Not for this login: the shifts." `front_needs.viewer` says which reads are open to it, and a new one is closed until it is named there. Of a night it gets
+  `id`, `title`, `day_words` and `start` and nothing else (`clubd_page_viewer_columns`), whatever `first.json` comes to show. It gets no
+  name, no address, no `PAGE_NOTE` and of the links only `site`; a new link is closed too. It counts nowhere as a person. Each of its looks is one journal line with the hour and the count.
+  Only the viewer may ask for the standard page of an area: `at=/?area=bar`, `door`, `host`, `events` or `office`. Today they are all the same page, and the page says so.
+- The lengths in `clubd_page.h` are those of the three files: change them together (`page_test`).
+
+### The pages of several blocks
+
+`PAGE_BLOCKS=on` in the credentials file puts the pages of `lib/view/pageblocks` in the place of the first page; without the line, or with `off`, everything
+above stays as it is, byte for byte (`page_blocks_same_test`). Any other word is said as "PAGE_BLOCKS is left out" and counts as off.
+
+- **Pages**: `/`, `/nights`, `/night/{night}`, `/shifts`, `/menu`, from the table `apps/club/face/addresses.c`. `clubd_page_plan.c` lays the standard sheet of the
+  page (`apps/club/face/screens_blocks_1.c`) for this person and gives each block its title, settings, words and key `b<number>`.
+- **`/menu`** lists every page of the menu that this person may open, as buttons, at every width (`lists_pages`), above the links to other sites. The other pages
+  do not. `page_menu_test` holds the bytes of the other four.
+- **Desk** (`clubd_page_blocks.c`): one place for each of the eight connections, and one arena for all, because a call of the page server ends before the next begins.
+- **States** (`clubd_page_state`): each state is read in the system that owns it: the menu in money, the recipes in trade, all others in the venue.
+  A state with no known system is not read. `clubd_page_store` counts the events of the systems the blocks of this page read (`face_states.c` names the
+  states of each read), so the menu moves a look at the bar and leaves the other pages alone. A state whose system is not counted is refused.
+  All reads come from the state of the moment and answer at once, so none is late today. When an event of the venue comes during a look, the look begins anew.
+- **Who**: a person whom the venue knows gets these pages. The viewer, an unknown e-mail and a removed person get today's answer from today's desk, with the
+  same bytes, one at a time; a second one waits. So no new read is open to the viewer before `front_needs` and this desk say so.
+- **Rights** are asked at the start and again when something changed. Somebody who is removed during a look gets no page (503).
+- **Links**: `PAGE_LINKS` is `name[:need]=https://...`; `clubd_page_need.c` knows the needs `everyone` and `owner`. Without a need `keys` is for owners and every other
+  link for everyone. An unknown need opens no page server. A link that this person may not follow is not on the page, and the block `links` is left out when nothing is left for it.
+- **Frame**: `page/club_wide.css` is `club.css` with 1,440 px and the page in the middle (`page_test`). The column of 720 px then stands in the middle of what the menu leaves.
+- **Without a socket**: `club_page_compose` (`clubd_page_compose.c`) gives the same bytes as `/look` for an address, an e-mail and a moment, and tells parts, bytes and reads. It uses the places of the server: while any look runs it gives false and touches nothing.
+  It uses the desk of the server, so it must not run while the server looks.
+
+### Moves between pages
+
+The script can already move between pages of several blocks (`lib/view/pageblocks`), told by the `stamp` in the first line of an answer. The first page of
+today has none and behaves as before.
+
+- **What it follows**: only an address that fits the line `ADDRESS`, at most 128 bytes; what stands behind `#` is cut off. The line is the table
+  `apps/club/face/addresses.c` written as one expression; `page_addresses_test` compares them byte for byte. Anything else does nothing.
+- **Move** (`_go.<address>`, or `_go` with `to`): asks with `from` and `holds`, and changes the address bar when the answer is there. The latest press
+  wins: the look before is given up, and its answer is never drawn, however late it comes. A second press on the same way asks nothing.
+- **Back** (`_back.<address>`, the key of the phone, the browser's own button): a page that lies below is there at once, where the reader left it, and is
+  then read again. If none lies below, it is asked for. `_back` goes back in the browser's list only when the entry before is ours and is that page;
+  else it leads to the page above. The server keeps one page below, so from a third level back the page comes from the server, at its first line.
+- **More rows** (`_next` with `list` and `after`, `_first`): the address bar says `?after=<list>.<id>`, without a new entry. So the place in the list
+  stands after a reload and after Back.
+- **A move that fails** leaves the page and its address, and says why; it is made when the line is back. Refused with 400: "This page could not be shown."
+
+## The words for other programs
+
+`page/outside.txt` holds the words that programs outside this repository look for or write: the journal lines of the page server, the link
+names of `PAGE_LINKS`, their separator, length and needs, the words of `PAGE_BLOCKS`, and the policy sent with every page. The line `off` ends with a blank. `outside_test`
+starts the server with good and with bad lines and compares.
+
 ## The `/media` page
 
 `page/media.html` and `page/media.js` are built into the binary (`media_page`, `media_script`) and served by
@@ -141,6 +223,18 @@ transport; `tests/kit.c` stops the process on its first turn after it listens) a
 | `kept_test` | with a blob place as large as the data disk, `tools/list` asked three times leaves a `STORED` row; after a stop, `blobs/` emptied or each blob overwritten, the restart answers `tools/list` three times with status 200 and the first answer's bytes and says the rebuild once; with `blobs/` whole it rebuilds nothing |
 | `people_test` | `serves_people_over_mcp_in_simulation`: a fixture token of `hostsim` (`tools/e2e/keys`, S2) signs `caller01` in; `people list`, `people add` and `people list` are answered over MCP and the file replays `SAME` |
 | `main_test` | the production `root_main` with this configuration: `import` is usage (exit 2); an unreadable credentials directory exits 1 and makes no directory |
+| `page_addresses_test` | the table of addresses is sound, a thing has one page, the script knows the same addresses |
+| `club_page_test` | the three files of the club page: sizes, no foreign address, no inline script, one version of the renderer, its words and what it asks |
+| `page_rest_test` | the page beside the rest of the server: a thousand looks and a page that always fails leave the event file, every state and every next number as without them; with a page that never ends and stuck browsers every call is answered and a post goes out |
+| `page_first_test` | the first page over the whole simulated server (`page_kit`: an invented club of five people, seven nights and three shifts): what a person sees, only the own shifts, nothing for another audience, an unknown or a removed person; 100 looks beside 50 tool calls leave the event file, every state and every next number equal; 200 openings leave no place taken; a restart in the middle; lines of later pages stop nothing; without the `PAGE_*` lines file, states and lines are as in a program without pages |
+| `page_blocks_test` | the pages of several blocks over the whole simulated server: what an owner, the bar, the door and somebody without a shift see on each page, one sentence for an unknown and a removed person, no block of links without an address, an unknown need, an address without a page, a list that goes on |
+| `page_bar_test` | every read of every block finds the states it names, and no other, on a server filled over an invented till (`till_kit`: three groups, three products, one recipe); which systems a page counts; a change of the menu during a look leaves the bytes and the reads of the five other pages alone |
+| `page_blocks_same_test` | the first page is the same with the setting missing, off and unclear; the viewer gets the same bytes with it on; eight looks at once equal the same looks one by one; no event and no state from a look |
+| `page_blocks_time_test` | the day changes at 07:00, also on both nights when the clock changes; a page made without a socket has the same bytes; an event removed before, during and after a look; a person removed during one |
+| `page_blocks_desk_test` | the callbacks alone: eight looks step by step in turn equal the same looks alone; the second reader of the first page waits; a dropped look makes room; a removed person loses only their own look; without an owner nobody gets a page |
+| `page_flow_test` | whole walks over the simulated server: through the pages and back; an unknown person, a former one and a wrong sign-in; somebody who leaves between two looks; keys and page both on; a restart in the middle; 8 phones beside 100 calls, none mixed up; 200 looks leave every state and next number equal and no address or e-mail in the log |
+| `page_viewer_test` | the viewer over the whole simulated server: the nights with exactly the named columns and no name, shift, note or closed link; each area; every other page closed; the same bytes for a person beside it; no event, no state and no person from its looks |
+| `outside_test` | `page/outside.txt` has its eight lines; the server says its words for good and bad `PAGE_*` lines, takes each link name with 200 bytes and not with 201, and sends its policy |
 | `page_test` | the page and its script are the two files, whole; no inline style or script, no other address |
 | `status_newer_test` | `a_newer_log_is_read_and_the_skipped_records_are_said`: a served file with an added OPEN whose first catalog lists one more kind, and two records of that kind: exit 0, the line on standard error, the five lines on standard output; `the_states_of_a_newer_log_are_refused`: exit 1 and only the line |
 | `states_test` | `prints_every_declared_state_as_the_server_held_it` (each hash equals the one of the running server's own state, each line once, and the count), `only_the_declared_tables_are_fixed` (17, all `declare.table`), `the_working_memory_never_changes_a_hash`, `no_hashed_state_holds_a_memory_address`, `no_module_keeps_anything_outside_its_declared_states`; each failure exits 1 and says why: `an_unreadable_state_is_named`, `a_torn_end_is_a_failure_and_kept`, `a_failed_replay_is_a_failure`, `a_missing_event_file_is_a_failure_and_not_made`, `output_that_stops_is_a_failure` |

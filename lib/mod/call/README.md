@@ -14,7 +14,7 @@ row of `lib/mod/call`, 3.3, 3.10, 5, 6.7, 7.1, 11.1) and `plan/wave5/runtime.md`
 | `address.system` is not this instance's system, or not 1 to 16 | nothing | always |
 | `address.slot` is not this instance's subsystem slot (`ev_view_base / 4096`), or not 1 to 5 | nothing | always |
 | `starts` is not the start the instance last saw in `rt.started` (older or newer) | nothing | always |
-| `ticket.tool` above 159, `ticket.caller` outside 1 to 3, `ticket.reserved` not 0 | nothing | a stored record of an older build; the module never emits a record its own catalog would refuse |
+| `ticket.tool` above 159, `ticket.caller` outside 1 to 3, `ticket.reserved` not 0 | nothing | a stored record of an older build; the module never emits a record its own catalog would refuse. Caller 4 and 5 (the desk and the inbox worker) are in the catalog's range but not served yet |
 | the tail the view holds is not `args_bytes` long, or `args_bytes` is above 65,472 | nothing | a stated length that disagrees with the record |
 | the host refuses the reservation | nothing | the step is refused by the host |
 

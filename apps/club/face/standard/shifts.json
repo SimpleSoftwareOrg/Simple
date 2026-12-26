@@ -1,0 +1,8 @@
+{
+  "name": "shifts",
+  "title": "My shifts",
+  "family": "day",
+  "need": ["basic"],
+  "most": 12,
+  "sheet": ["order my_shifts", "set my_shifts days 31"]
+}

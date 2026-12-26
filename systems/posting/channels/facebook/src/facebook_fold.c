@@ -189,7 +189,8 @@ void facebook_on_outcall_go(const ev_view *evview, const ev_head *head, const ou
     if (scratch == NULL) { refuse_go(evout, head->seq, CHANNELS_REFUSE_OVER_LIMIT); return; }
     memcpy(&arg, event->arg, sizeof arg);
     scratch->req_input.starts = 0u;
-    if (posting_content_lookup(facebook_read_content(evview), arg.pub_id, &scratch->view_room)) {
+    const posting_content_call call = {.pub_id = arg.pub_id, .time_us = head->time_us, .operation = event->operation};
+    if (posting_content_lookup_to_call(facebook_read_content(evview), &call, &scratch->view_room)) {
         scratch->req_input.starts = 1u;
     }
     run_go_build(head, event, scratch, evout);

@@ -182,6 +182,12 @@ static void chan_sync_book_thunk_outcall_done(void *state, const ev_head *head, 
     chan_sync_book_on_outcall_done(state, head, &event);
 }
 
+static void chan_sync_book_thunk_outcall_go(void *state, const ev_head *head, const unsigned char *payload) {
+    outcall_go event;
+    memcpy(&event, payload, sizeof event);
+    chan_sync_book_on_outcall_go(state, head, &event);
+}
+
 static const ev_entry *const chan_sync_slots[] = {
     &editorial_pub_due_entry,
     &editorial_channel_desc_entry,
@@ -196,6 +202,7 @@ static const ev_emit chan_sync_tick_emits[] = {
     {.kind = CHANNELS_OUTCALL_WANT, .most = CHANNELS_CHANNELS_MAX, .entry = &outcall_want_entry},
     {.kind = CHANNELS_REFUSAL_TEXT, .most = 1, .entry = &channels_refusal_text_entry},
     {.kind = CHANNELS_ENDED, .most = 2, .entry = &channels_ended_entry},
+    {.kind = CHANNELS_ALERT, .most = 1, .entry = &channels_alert_entry},
     {.kind = CHANNELS_CLOCK_WAKE, .most = 1, .entry = &clock_wake_entry},
 };
 
@@ -223,7 +230,7 @@ static const ev_emit chan_sync_wake_emits[] = {
 
 static const ev_handler chan_sync_handlers[] = {
     {.kind = CHANNELS_CLOCK_TICK, .least = sizeof(clock_tick), .entry = &clock_tick_entry,
-     .handle = chan_sync_thunk_clock_tick, .emits = chan_sync_tick_emits, .emit_count = 5},
+     .handle = chan_sync_thunk_clock_tick, .emits = chan_sync_tick_emits, .emit_count = 6},
     {.kind = CHANNELS_OUTCALL_DONE, .least = sizeof(outcall_done), .entry = &outcall_done_entry,
      .handle = chan_sync_thunk_outcall_done, .emits = chan_sync_done_emits, .emit_count = 9},
     {.kind = EV_KIND_STARTED, .least = sizeof(ev_started), .entry = &ev_rt_started_entry,
@@ -246,6 +253,8 @@ static const ev_handler chan_sync_handlers[] = {
 static const ev_fold chan_sync_book_folds[] = {
     {.kind = CHANNELS_OUTCALL_DONE, .least = sizeof(outcall_done),
      .entry = &outcall_done_entry, .fold = chan_sync_book_thunk_outcall_done},
+    {.kind = CHANNELS_OUTCALL_GO, .least = sizeof(outcall_go),
+     .entry = &outcall_go_entry, .fold = chan_sync_book_thunk_outcall_go},
     {.kind = CHANNELS_SWITCH_SET, .least = sizeof(channels_switch_set),
      .entry = &channels_switch_set_entry, .fold = chan_sync_book_thunk_switch_set},
     {.kind = CHANNELS_STARTED, .least = sizeof(channels_started),

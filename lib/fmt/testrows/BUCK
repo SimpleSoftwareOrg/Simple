@@ -1,0 +1,90 @@
+load("@gate//rules:c.bzl", "c_embed", "c_fuzz", "c_library", "c_test")
+
+c_library(
+    name = "testrows",
+    srcs = [
+        "src/testrows.c",
+        "src/testrows_compiler.c",
+        "src/testrows_fields.c",
+        "src/testrows_fuzz.c",
+        "src/testrows_lines.c",
+        "src/testrows_report.c",
+        "src/testrows_text.c",
+    ],
+    headers = [
+        "testrows.h",
+        "src/testrows_internal.h",
+    ],
+    exported_deps = [
+        "//lib/base/core:core",
+        "//lib/fmt/jpull:jpull",
+    ],
+    visibility = ["PUBLIC"],
+)
+
+c_embed(name = "tests_green", src = "tests/tests_green.jsonl", symbol = "testrows_tests_green")
+
+c_embed(name = "tests_red", src = "tests/tests_red.jsonl", symbol = "testrows_tests_red")
+
+c_embed(name = "fuzz_green", src = "tests/fuzz_green.txt", symbol = "testrows_fuzz_green")
+
+c_embed(name = "fuzz_red", src = "tests/fuzz_red.txt", symbol = "testrows_fuzz_red")
+
+c_embed(name = "fuzz_overflow", src = "tests/fuzz_overflow.txt", symbol = "testrows_fuzz_overflow")
+
+c_embed(name = "report_green", src = "tests/report_green.json", symbol = "testrows_report_green")
+
+c_embed(name = "report_red", src = "tests/report_red.json", symbol = "testrows_report_red")
+
+c_embed(name = "checks", src = "tests/checks.jsonl", symbol = "testrows_checks")
+
+c_embed(name = "compiler_plain", src = "tests/compiler_plain.txt", symbol = "testrows_compiler_plain")
+
+c_embed(name = "compiler_macro", src = "tests/compiler_macro.txt", symbol = "testrows_compiler_macro")
+
+c_embed(name = "compiler_header", src = "tests/compiler_header.txt", symbol = "testrows_compiler_header")
+
+c_embed(name = "compiler_link", src = "tests/compiler_link.txt", symbol = "testrows_compiler_link")
+
+c_embed(name = "rows", src = "tests/rows.txt", symbol = "testrows_rows")
+
+c_library(
+    name = "testrows_kit",
+    srcs = [
+        "tests/testrows_kit.c",
+        "tests/testrows_try.c",
+    ],
+    headers = ["tests/testrows_kit.h"],
+    deps = [
+        ":checks",
+        ":compiler_header",
+        ":compiler_link",
+        ":compiler_macro",
+        ":compiler_plain",
+        ":fuzz_green",
+        ":fuzz_overflow",
+        ":fuzz_red",
+        ":report_green",
+        ":report_red",
+        ":rows",
+        ":tests_green",
+        ":tests_red",
+    ],
+    exported_deps = [":testrows"],
+)
+
+c_test(name = "testrows_files_test", srcs = ["tests/testrows_files_test.c"], deps = [":testrows_kit"])
+
+c_test(name = "testrows_whole_test", srcs = ["tests/testrows_whole_test.c"], deps = [":testrows_kit"])
+
+c_test(name = "testrows_text_test", srcs = ["tests/testrows_text_test.c"], deps = [":testrows_kit"])
+
+c_fuzz(name = "testrows_tests_fuzz", srcs = ["tests/testrows_tests_fuzz.c"], deps = [":testrows_kit"])
+
+c_fuzz(name = "testrows_fuzz_fuzz", srcs = ["tests/testrows_fuzz_fuzz.c"], deps = [":testrows_kit"])
+
+c_fuzz(name = "testrows_report_fuzz", srcs = ["tests/testrows_report_fuzz.c"], deps = [":testrows_kit"])
+
+c_fuzz(name = "testrows_checks_fuzz", srcs = ["tests/testrows_checks_fuzz.c"], deps = [":testrows_kit"])
+
+c_fuzz(name = "testrows_compiler_fuzz", srcs = ["tests/testrows_compiler_fuzz.c"], deps = [":testrows_kit"])

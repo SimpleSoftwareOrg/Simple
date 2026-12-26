@@ -1,0 +1,39 @@
+load("@gate//rules:c.bzl", "c_fuzz", "c_library", "c_test")
+
+c_library(
+    name = "acttable",
+    srcs = [
+        "src/acttable_covers.c",
+        "src/acttable_may.c",
+        "src/acttable_ok.c",
+        "src/acttable_rules.c",
+    ],
+    headers = [
+        "acttable.h",
+        "src/acttable_internal.h",
+    ],
+    exported_deps = [
+        "//lib/mod/acts/catalog:catalog",
+        "//lib/view/declare:declare",
+    ],
+    visibility = ["PUBLIC"],
+)
+
+c_library(
+    name = "acttable_kit",
+    srcs = ["tests/acttable_kit.c"],
+    headers = ["tests/acttable_kit.h"],
+    exported_deps = [":acttable"],
+)
+
+c_test(name = "acttable_row_test", srcs = ["tests/acttable_row_test.c"], deps = [":acttable_kit"])
+
+c_test(name = "acttable_ok_test", srcs = ["tests/acttable_ok_test.c"], deps = [":acttable_kit"])
+
+c_test(name = "acttable_release_test", srcs = ["tests/acttable_release_test.c"], deps = [":acttable_kit"])
+
+c_test(name = "acttable_question_test", srcs = ["tests/acttable_question_test.c"], deps = [":acttable_kit"])
+
+c_test(name = "acttable_covers_test", srcs = ["tests/acttable_covers_test.c"], deps = [":acttable_kit"])
+
+c_fuzz(name = "acttable_fuzz", srcs = ["tests/acttable_fuzz.c"], deps = [":acttable"])

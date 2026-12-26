@@ -44,6 +44,7 @@ typedef struct recipes_link {
     char code[SUPPLY_CODE_BYTES];
     uint8_t unit;
     uint8_t reserved[2];
+    char name[SUPPLY_NAME_BYTES];
 } recipes_link;
 
 typedef struct recipes_book {
@@ -80,8 +81,8 @@ _Static_assert(sizeof(trade_drain_recipe) == 72, "a recipe is 72 bytes");
 _Static_assert(sizeof(trade_drain_size) == 12, "a size is 12 bytes");
 _Static_assert(sizeof(recipes_item) == 80, "a menu item is 80 bytes");
 _Static_assert(sizeof(recipes_category) == 60, "a category is 60 bytes");
-_Static_assert(sizeof(recipes_link) == 48, "a link is 48 bytes");
-_Static_assert(sizeof(recipes_book) == 109352, "the book is 109,352 bytes");
+_Static_assert(sizeof(recipes_link) == 96, "a link is 96 bytes");
+_Static_assert(sizeof(recipes_book) == 133928, "the book is 133,928 bytes");
 _Static_assert(sizeof(recipes_tables) == 21516, "the tables of a night are 21,516 bytes");
 _Static_assert(RECIPES_KEEP_RECIPES == TRADE_DRAIN_RECIPES_MAX && RECIPES_KEEP_SIZES == TRADE_DRAIN_SIZES_MAX, "drain limits");
 _Static_assert(RECIPES_PARTS_MAX == TRADE_DRAIN_PARTS_MAX, "a recipe holds as many parts as trade_drain takes");

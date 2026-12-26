@@ -77,6 +77,29 @@ static void test_key_press_and_release(ctest_t *test) {
                  "{\"type\":\"key\",\"data\":{\"key\":{\"type\":\"qcode\",\"data\":\"kp_0\"},\"down\":false}}]}}\n");
 }
 
+static void test_many_ups_in_one_line(ctest_t *test) {
+    static char room[512];
+    core_buf_t out;
+    core_str_t keys[] = {core_str_from_cstr("shift"), core_str_from_cstr("spc")};
+    core_str_t bad[] = {core_str_from_cstr("shift"), core_str_from_cstr("a-b")};
+    qmp_button button = QMP_BTN_LEFT;
+    qmp_button wrong = (qmp_button)99;
+    qmp_ups ups = {.keys = keys, .buttons = &button, .key_count = 2u, .button_count = 1u};
+    qmp_ups bad_key = {.keys = bad, .buttons = &button, .key_count = 2u, .button_count = 1u};
+    qmp_ups bad_button = {.keys = keys, .buttons = &wrong, .key_count = 2u, .button_count = 1u};
+    CHECK(test, core_buf_init(&out, room, sizeof room));
+    CHECK_EQ_I64(test, qmp_encode_ups(&out, &ups), QMP_CODEC_OK);
+    CHECK_EQ_STR(test, core_buf_cstr(&out),
+                 "{\"execute\":\"input-send-event\",\"arguments\":{\"events\":["
+                 "{\"type\":\"key\",\"data\":{\"key\":{\"type\":\"qcode\",\"data\":\"shift\"},\"down\":false}},"
+                 "{\"type\":\"key\",\"data\":{\"key\":{\"type\":\"qcode\",\"data\":\"spc\"},\"down\":false}},"
+                 "{\"type\":\"btn\",\"data\":{\"button\":\"left\",\"down\":false}}]}}\n");
+    CHECK_EQ_I64(test, qmp_encode_ups(&out, &bad_key), QMP_CODEC_ARG);
+    CHECK_EQ_I64(test, qmp_encode_ups(&out, &bad_button), QMP_CODEC_ARG);
+    CHECK_EQ_I64(test, qmp_encode_ups(NULL, &ups), QMP_CODEC_ARG);
+    CHECK_EQ_I64(test, qmp_encode_ups(&out, NULL), QMP_CODEC_ARG);
+}
+
 static void test_key_rejects_bad_qcode(ctest_t *test) {
     char room[256];
     core_buf_t out;
@@ -140,6 +163,7 @@ CTEST_SUITE("qmp_encode",
             {"button_press_and_release", test_button_press_and_release},
             {"all_button_names", test_all_button_names},
             {"key_press_and_release", test_key_press_and_release},
+            {"many_ups_in_one_line", test_many_ups_in_one_line},
             {"key_rejects_bad_qcode", test_key_rejects_bad_qcode},
             {"screendump_png", test_screendump_png},
             {"screendump_rejects_bad_path_and_utf8", test_screendump_rejects_bad_path_and_utf8},

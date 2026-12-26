@@ -36,11 +36,15 @@ static bool value_letter(unsigned char letter) {
     return letter >= 'a' && letter <= 'z';
 }
 
+static bool value_follows(unsigned char letter, unsigned char before) {
+    if (letter == '_') return before != '_';
+    return value_letter(letter) || (letter >= '0' && letter <= '9');
+}
+
 bool screendoc_name_sound(core_str_t name, size_t most) {
     if (name.len == 0 || name.len > most || !value_letter((unsigned char)name.ptr[0])) return false;
     for (size_t index = 1; index < name.len; index++) {
-        unsigned char letter = (unsigned char)name.ptr[index];
-        if (!value_letter(letter) && !(letter >= '0' && letter <= '9') && letter != '_') return false;
+        if (!value_follows((unsigned char)name.ptr[index], (unsigned char)name.ptr[index - 1])) return false;
     }
-    return true;
+    return name.ptr[name.len - 1] != '_';
 }

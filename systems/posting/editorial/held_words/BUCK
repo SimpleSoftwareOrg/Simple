@@ -1,0 +1,23 @@
+load("@gate//rules:c.bzl", "c_library", "c_test")
+
+c_library(
+    name = "held_words",
+    srcs = [
+        "src/held_read.c",
+        "src/held_words.c",
+    ],
+    headers = ["held_words.h"],
+    deps = ["//systems/posting/shared/posting_phase:posting_phase"],
+    exported_deps = [
+        "//systems/posting/editorial/posting_lines:posting_lines",
+        "//systems/posting/editorial/posting_out:posting_out",
+        "//systems/posting/shared/posting_content:posting_content",
+    ],
+    visibility = ["PUBLIC"],
+)
+
+c_test(
+    name = "held_words_test",
+    srcs = ["tests/held_words_test.c"],
+    deps = [":held_words"],
+)

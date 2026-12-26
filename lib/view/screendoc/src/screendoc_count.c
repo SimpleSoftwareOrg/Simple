@@ -89,6 +89,25 @@ size_t screendoc_stored(screendoc *doc, const screendoc_feed *feed) {
     return bytes;
 }
 
+static size_t count_computed(const screendoc_stop *stop) {
+    const json_value_t *spoken = screendoc_get(stop->part, "@accessibility");
+    size_t bytes = screendoc_words_size(screendoc_get(stop->part, "description"), stop->row, stop->width).bytes;
+    bytes += screendoc_words_size(screendoc_get(spoken, "label"), stop->row, stop->width).bytes;
+    bytes += screendoc_words_size(screendoc_get(spoken, "description"), stop->row, stop->width).bytes;
+    for (uint32_t index = 0; index < sizeof count_drawn / sizeof *count_drawn; index++) {
+        const json_value_t *words = screendoc_get(stop->part, count_drawn[index]);
+        if (screendoc_get(words, "@call") != NULL) bytes += screendoc_words_size(words, stop->row, stop->width).bytes;
+    }
+    return bytes;
+}
+
+size_t screendoc_computed(screendoc *doc, const screendoc_feed *feed) {
+    size_t bytes = 0;
+    screendoc_walk_begin(doc, feed);
+    for (const screendoc_stop *stop = screendoc_walk_next(doc); stop != NULL; stop = screendoc_walk_next(doc)) bytes += count_computed(stop);
+    return bytes;
+}
+
 void screendoc_found(screendoc *doc, const screendoc_feed *feed, core_str_t read, uint64_t found[SCREENDOC_SOURCES_MAX]) {
     size_t before = 0;
     screendoc_walk_begin(doc, feed);

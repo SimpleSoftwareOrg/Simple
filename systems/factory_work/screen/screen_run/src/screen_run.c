@@ -184,13 +184,16 @@ bool screen_run_read_show(screen_run_scratch *scratch, core_str_t line, run_show
     core_str_t context;
     *asked = (run_show_asked){.what = RUN_SHOW_LOG};
     if (!screen_run_decode(scratch, line) || !screen_run_same(action->surface_id, action->surface_id_len, "run")) return false;
-    if (screen_run_same(action->name, action->name_len, "log")) return true;
+    context = screen_run_context(action, line);
+    if (screen_run_same(action->name, action->name_len, "log")) {
+        asked->run_id = screen_run_id(&scratch->wire, context);
+        return true;
+    }
     if (screen_run_same(action->name, action->name_len, "disks")) {
         asked->what = RUN_SHOW_DISK;
         return true;
     }
     if (!screen_run_same(action->name, action->name_len, "patch")) return false;
-    context = screen_run_context(action, line);
     asked->run_id = screen_run_id(&scratch->wire, context);
     asked->what = screen_run_what(&scratch->wire, context);
     if (screen_run_open(&scratch->wire, context)) asked->part = screen_run_member(&scratch->wire.pull, "part", SCREEN_RUN_DIGITS) & UINT32_MAX;

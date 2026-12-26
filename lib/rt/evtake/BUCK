@@ -1,0 +1,60 @@
+load("@gate//rules:c.bzl", "c_fuzz", "c_library", "c_test")
+
+c_library(
+    name = "evtake",
+    srcs = [
+        "src/evtake_emits.c",
+        "src/evtake_input.c",
+        "src/evtake_take.c",
+    ],
+    headers = [
+        "evtake.h",
+        "src/evtake_internal.h",
+    ],
+    deps = ["//lib/rt/evcat:evcat"],
+    exported_deps = [
+        "//lib/rt/evcontract:evcontract",
+        "//lib/rt/evdecl:evdecl",
+        "//lib/rt/evplan:evplan",
+        "//lib/rt/evstep:evstep",
+        "//lib/rt/rawfile:rawfile",
+    ],
+    visibility = ["PUBLIC"],
+)
+
+c_library(
+    name = "evtake_kit",
+    srcs = [
+        "tests/evtake_app.c",
+        "tests/evtake_batch.c",
+        "tests/evtake_kit.c",
+        "tests/evtake_modules.c",
+    ],
+    headers = [
+        "tests/evtake_app.h",
+        "tests/evtake_kit.h",
+    ],
+    exported_deps = [
+        ":evtake",
+        "//lib/rt/evcat:evcat",
+        "//lib/rt/evcontract:evcontract",
+        "//lib/rt/evdecl:evdecl",
+        "//lib/rt/evplan:evplan",
+        "//lib/rt/evstep:evstep",
+        "//lib/rt/rawfile:rawfile",
+    ],
+)
+
+_TEST_DEPS = [":evtake", ":evtake_kit"]
+
+c_test(name = "evtake_args_test", srcs = ["tests/evtake_args_test.c"], deps = _TEST_DEPS)
+
+c_test(name = "evtake_cascade_test", srcs = ["tests/evtake_cascade_test.c"], deps = _TEST_DEPS)
+
+c_test(name = "evtake_checks_test", srcs = ["tests/evtake_checks_test.c"], deps = _TEST_DEPS)
+
+c_test(name = "evtake_limits_test", srcs = ["tests/evtake_limits_test.c"], deps = _TEST_DEPS)
+
+c_test(name = "evtake_step_test", srcs = ["tests/evtake_step_test.c"], deps = _TEST_DEPS)
+
+c_fuzz(name = "evtake_fuzz", srcs = ["tests/evtake_fuzz.c"], deps = _TEST_DEPS)

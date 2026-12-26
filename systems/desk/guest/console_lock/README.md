@@ -20,6 +20,10 @@ It does no I/O, reads no clock, holds no writable static data, and calls no othe
   configured site (up to 32 sites set by `guest.console_landmark_set`), carrying `check_id`, `playbook_hash`,
   `landmark_code`, and `site_id`.
   With zero configured sites, the console stays locked with reason `NO_LANDMARK` (6) and does not unlock.
+- **Taking a landmark back:** `guest.console_landmark_set` with a `playbook_hash` of 32 zero bytes removes that site and
+  puts every other one back to not checked; an open check of that site no longer counts. An unlocked console is locked
+  by it. A site that is not there changes nothing. A build that does not know this keeps the site with a playbook that
+  does not exist: its console stays locked until a landmark is set for the site again.
 - **Unlock:** Only after every configured site returns `guest.console_landmark_checked` with matching `check_id`,
   matching `site_id`, and `passed == 1` while the probe is still `FREE` and fresh does the module emit
   `guest.console_unlocked`.

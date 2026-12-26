@@ -1,0 +1,51 @@
+load("@gate//rules:c.bzl", "c_fuzz", "c_library", "c_test")
+
+c_library(
+    name = "marks",
+    srcs = [
+        "src/marks_ask.c",
+        "src/marks_book.c",
+        "src/marks_exam.c",
+        "src/marks_fold.c",
+        "src/marks_glue.c",
+        "src/marks_on.c",
+    ],
+    headers = [
+        "marks.h",
+        "src/marks_glue.h",
+    ],
+    deps = [
+        "//lib/rt/evcontract:evcontract",
+    ],
+    exported_deps = [
+        "//lib/ds/scorebook:scorebook",
+        "//lib/rt/evdecl:evdecl",
+        "//systems/factory_crew/work/catalog:catalog",
+    ],
+    visibility = ["PUBLIC"],
+)
+
+c_library(
+    name = "bench",
+    srcs = ["tests/marks_bench.c"],
+    headers = ["tests/marks_bench.h"],
+    exported_deps = [
+        ":marks",
+        "//lib/rt/evtest:evtest",
+        "//systems/factory_crew/work/catalog:catalog",
+    ],
+)
+
+c_test(name = "marks_judge_test", srcs = ["tests/marks_judge_test.c"], deps = [":bench"])
+
+c_test(name = "marks_reader_test", srcs = ["tests/marks_reader_test.c"], deps = [":bench"])
+
+c_test(name = "marks_exam_test", srcs = ["tests/marks_exam_test.c"], deps = [":bench"])
+
+c_test(name = "marks_r10_test", srcs = ["tests/marks_r10_test.c"], deps = [":bench"])
+
+c_test(name = "marks_trial_test", srcs = ["tests/marks_trial_test.c"], deps = [":bench"])
+
+c_test(name = "marks_limits_test", srcs = ["tests/marks_limits_test.c"], deps = [":bench"])
+
+c_fuzz(name = "marks_fuzz", srcs = ["tests/marks_fuzz.c"], deps = [":bench"])

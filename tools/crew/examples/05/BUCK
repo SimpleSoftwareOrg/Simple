@@ -1,0 +1,26 @@
+load("@gate//rules:c.bzl", "c_library", "c_test")
+
+c_library(
+    name = "lampwatch",
+    srcs = ["src/lampwatch_fold.c", "src/lampwatch_glue.c", "src/lampwatch_on.c"],
+    headers = ["lampwatch.h", "src/lampwatch_glue.h"],
+    deps = [
+        "//lib/mod/clock/catalog:catalog",
+        "//lib/mod/clock/catalog:wake",
+        "//lib/rt/evcontract:evcontract",
+        "//tools/crew/examples/02:catalog",
+    ],
+    exported_deps = ["//lib/rt/evdecl:evdecl"],
+    visibility = ["PUBLIC"],
+)
+
+c_test(
+    name = "lampwatch_test",
+    srcs = ["tests/lampwatch_test.c"],
+    deps = [
+        ":lampwatch",
+        "//lib/mod/clock/catalog:catalog",
+        "//lib/rt/evtest:evtest",
+        "//tools/crew/examples/02:catalog",
+    ],
+)

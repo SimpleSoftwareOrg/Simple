@@ -26,7 +26,8 @@ Owner-only setup actions for the `channels` subsystem of the `posting` system.
   A stopped channel also shows `held=N (waiting, the channel is stopped: <why>)` when posts wait in it (`held=N or more`
   when the queue had no place for another one), and
   `do=<step>, then switch the channel on again`. A channel that is switched off by hand and has posts waiting shows
-  `held=N (waits, the channel is switched off) do=switch the channel on, or withdraw the posts`. `missed=N` counts the
+  `held=N (waits, the channel is switched off) do=switch the channel on, or withdraw the posts`. When the channel is disabled, that comes
+  before both: `held=N (waits, the channel is disabled) do=enable the channel with channel_set, or withdraw the posts`. `missed=N` counts the
   channel's posts that missed their time and whose event is not over. `<why>` and `<step>` come from `shared/posting_halt`.
   An API channel without a destination of its own says ` no default destination: set it with route_ids_set, route_id 0` at the end, as
   `chan_setup_show` does.

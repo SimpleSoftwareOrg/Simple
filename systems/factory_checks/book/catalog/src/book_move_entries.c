@@ -1,0 +1,148 @@
+#include "systems/factory_checks/book/catalog/book_records.h"
+
+static const ev_field book_moved_fields[] = {
+    {.name = "check", .scalar = EV_U64, .offset = offsetof(book_moved, check), .count = 1},
+    {.name = "version", .scalar = EV_U64, .offset = offsetof(book_moved, version), .count = 1},
+    {.name = "proof", .scalar = EV_U8, .offset = offsetof(book_moved, proof), .count = BOOK_DIGEST_BYTES},
+    {.name = "yes", .scalar = EV_U64, .offset = offsetof(book_moved, yes), .count = 1},
+    {.name = "run", .scalar = EV_U64, .offset = offsetof(book_moved, run), .count = 1,
+     .bounded = true, .low = 0, .high = INT64_MAX},
+    {.name = "cpu_ms", .scalar = EV_U64, .offset = offsetof(book_moved, cpu_ms), .count = 1,
+     .bounded = true, .low = 0, .high = INT64_MAX},
+    {.name = "wait_ms", .scalar = EV_U64, .offset = offsetof(book_moved, wait_ms), .count = 1,
+     .bounded = true, .low = 0, .high = INT64_MAX},
+    {.name = "wait_timed", .scalar = EV_U32, .offset = offsetof(book_moved, wait_timed), .count = 1,
+     .bounded = true, .low = 0, .high = UINT32_MAX},
+    {.name = "cpu_timed", .scalar = EV_U32, .offset = offsetof(book_moved, cpu_timed), .count = 1,
+     .bounded = true, .low = 0, .high = UINT32_MAX},
+    {.name = "runs", .scalar = EV_U32, .offset = offsetof(book_moved, runs), .count = 1,
+     .bounded = true, .low = 0, .high = UINT32_MAX},
+    {.name = "reds", .scalar = EV_U32, .offset = offsetof(book_moved, reds), .count = 1,
+     .bounded = true, .low = 0, .high = UINT32_MAX},
+    {.name = "catches", .scalar = EV_U32, .offset = offsetof(book_moved, catches), .count = 1,
+     .bounded = true, .low = 0, .high = UINT32_MAX},
+    {.name = "false_alarms", .scalar = EV_U32, .offset = offsetof(book_moved, false_alarms), .count = 1,
+     .bounded = true, .low = 0, .high = UINT32_MAX},
+    {.name = "unsteady", .scalar = EV_U32, .offset = offsetof(book_moved, unsteady), .count = 1,
+     .bounded = true, .low = 0, .high = UINT32_MAX},
+    {.name = "misses", .scalar = EV_U32, .offset = offsetof(book_moved, misses), .count = 1,
+     .bounded = true, .low = 0, .high = UINT32_MAX},
+    {.name = "began", .scalar = EV_U32, .offset = offsetof(book_moved, began), .count = 1,
+     .bounded = true, .low = 0, .high = UINT32_MAX},
+    {.name = "most", .scalar = EV_U32, .offset = offsetof(book_moved, most), .count = 1,
+     .bounded = true, .low = 0, .high = BOOK_CERTAIN},
+    {.name = "project", .scalar = EV_U32, .offset = offsetof(book_moved, project), .count = 1,
+     .bounded = true, .low = 1, .high = UINT32_MAX},
+    {.name = "person", .scalar = EV_U32, .offset = offsetof(book_moved, person), .count = 1,
+     .bounded = true, .low = 0, .high = UINT32_MAX},
+    {.name = "corner", .scalar = EV_U16, .offset = offsetof(book_moved, corner), .count = 1,
+     .bounded = true, .low = 0, .high = UINT16_MAX},
+    {.name = "share", .scalar = EV_U16, .offset = offsetof(book_moved, share), .count = 1,
+     .bounded = true, .low = 0, .high = BOOK_EVERY_EDIT},
+    {.name = "rule", .scalar = EV_U16, .offset = offsetof(book_moved, rule), .count = 1,
+     .bounded = true, .low = 0, .high = UINT16_MAX},
+    {.name = "from", .scalar = EV_U8, .offset = offsetof(book_moved, from), .count = 1,
+     .bounded = true, .low = BOOK_TRIAL, .high = BOOK_DRAWN},
+    {.name = "to_state", .scalar = EV_U8, .offset = offsetof(book_moved, to_state), .count = 1,
+     .bounded = true, .low = BOOK_TRIAL, .high = BOOK_DRAWN},
+    {.name = "why", .scalar = EV_U8, .offset = offsetof(book_moved, why), .count = 1,
+     .bounded = true, .low = BOOK_MOVED_QUIET, .high = BOOK_MOVED_SHARE_REFUSED},
+    {.name = "by_whom", .scalar = EV_U8, .offset = offsetof(book_moved, by_whom), .count = 1,
+     .bounded = true, .low = BOOK_BY_RULE, .high = BOOK_BY_HAND},
+    {.name = "yes_form", .scalar = EV_U8, .offset = offsetof(book_moved, yes_form), .count = 1,
+     .bounded = true, .low = BOOK_YES_NONE, .high = BOOK_YES_COMMIT},
+    {.name = "later_1", .scalar = EV_U8, .offset = offsetof(book_moved, later_1), .count = 1,
+     .bounded = true, .low = 0, .high = 0},
+    {.name = "later_4", .scalar = EV_U32, .offset = offsetof(book_moved, later_4), .count = 1,
+     .bounded = true, .low = 0, .high = 0},
+};
+
+static const ev_field book_noisy_fields[] = {
+    {.name = "check", .scalar = EV_U64, .offset = offsetof(book_noisy, check), .count = 1},
+    {.name = "version", .scalar = EV_U64, .offset = offsetof(book_noisy, version), .count = 1},
+    {.name = "project", .scalar = EV_U32, .offset = offsetof(book_noisy, project), .count = 1,
+     .bounded = true, .low = 1, .high = UINT32_MAX},
+    {.name = "runs", .scalar = EV_U32, .offset = offsetof(book_noisy, runs), .count = 1,
+     .bounded = true, .low = 0, .high = UINT32_MAX},
+    {.name = "reds", .scalar = EV_U32, .offset = offsetof(book_noisy, reds), .count = 1,
+     .bounded = true, .low = 0, .high = UINT32_MAX},
+    {.name = "ended", .scalar = EV_U32, .offset = offsetof(book_noisy, ended), .count = 1,
+     .bounded = true, .low = 0, .high = UINT32_MAX},
+    {.name = "false_alarms", .scalar = EV_U32, .offset = offsetof(book_noisy, false_alarms), .count = 1,
+     .bounded = true, .low = 0, .high = UINT32_MAX},
+    {.name = "unsteady", .scalar = EV_U32, .offset = offsetof(book_noisy, unsteady), .count = 1,
+     .bounded = true, .low = 0, .high = UINT32_MAX},
+    {.name = "corner", .scalar = EV_U16, .offset = offsetof(book_noisy, corner), .count = 1,
+     .bounded = true, .low = 0, .high = UINT16_MAX},
+    {.name = "why", .scalar = EV_U8, .offset = offsetof(book_noisy, why), .count = 1,
+     .bounded = true, .low = BOOK_NOISY_FALSE_ALARMS, .high = BOOK_NOISY_TRIAL},
+    {.name = "later_1", .scalar = EV_U8, .offset = offsetof(book_noisy, later_1), .count = 1,
+     .bounded = true, .low = 0, .high = 0},
+    {.name = "later_4", .scalar = EV_U32, .offset = offsetof(book_noisy, later_4), .count = 1,
+     .bounded = true, .low = 0, .high = 0},
+};
+
+static const ev_field book_stage_set_fields[] = {
+    {.name = "yes", .scalar = EV_U64, .offset = offsetof(book_stage_set, yes), .count = 1},
+    {.name = "project", .scalar = EV_U32, .offset = offsetof(book_stage_set, project), .count = 1,
+     .bounded = true, .low = 1, .high = UINT32_MAX},
+    {.name = "day", .scalar = EV_U32, .offset = offsetof(book_stage_set, day), .count = 1,
+     .bounded = true, .low = 1, .high = UINT32_MAX},
+    {.name = "stage", .scalar = EV_U8, .offset = offsetof(book_stage_set, stage), .count = 1,
+     .bounded = true, .low = BOOK_STAGE_RECORD, .high = BOOK_STAGE_SWITCH},
+    {.name = "yes_form", .scalar = EV_U8, .offset = offsetof(book_stage_set, yes_form), .count = 1,
+     .bounded = true, .low = BOOK_YES_COMMIT, .high = BOOK_YES_COMMIT},
+    {.name = "later_2", .scalar = EV_U16, .offset = offsetof(book_stage_set, later_2), .count = 1,
+     .bounded = true, .low = 0, .high = 0},
+    {.name = "later_4", .scalar = EV_U32, .offset = offsetof(book_stage_set, later_4), .count = 1,
+     .bounded = true, .low = 0, .high = 0},
+};
+
+static const ev_field book_held_row_fields[] = {
+    {.name = "check", .scalar = EV_U64, .offset = offsetof(book_held_row, check), .count = 1},
+    {.name = "corner", .scalar = EV_U16, .offset = offsetof(book_held_row, corner), .count = 1,
+     .bounded = true, .low = 1, .high = UINT16_MAX},
+    {.name = "later_2", .scalar = EV_U16, .offset = offsetof(book_held_row, later_2), .count = 1,
+     .bounded = true, .low = 0, .high = 0},
+    {.name = "later_4", .scalar = EV_U32, .offset = offsetof(book_held_row, later_4), .count = 1,
+     .bounded = true, .low = 0, .high = 0},
+};
+
+static const ev_field book_looked_fields[] = {
+    {.name = "list", .scalar = EV_U64, .offset = offsetof(book_looked, list), .count = 1,
+     .bounded = true, .low = 1, .high = INT64_MAX},
+    {.name = "day", .scalar = EV_U32, .offset = offsetof(book_looked, day), .count = 1,
+     .bounded = true, .low = 1, .high = UINT32_MAX},
+    {.name = "next", .scalar = EV_U32, .offset = offsetof(book_looked, next), .count = 1,
+     .bounded = true, .low = 0, .high = UINT32_MAX},
+    {.name = "looked", .scalar = EV_U32, .offset = offsetof(book_looked, looked), .count = 1,
+     .bounded = true, .low = 0, .high = UINT32_MAX},
+    {.name = "moved", .scalar = EV_U16, .offset = offsetof(book_looked, moved), .count = 1,
+     .bounded = true, .low = 0, .high = UINT16_MAX},
+    {.name = "noisy", .scalar = EV_U16, .offset = offsetof(book_looked, noisy), .count = 1,
+     .bounded = true, .low = 0, .high = UINT16_MAX},
+    {.name = "held", .scalar = EV_U16, .role = EV_TAIL_COUNT, .offset = offsetof(book_looked, held), .count = 1,
+     .bounded = true, .low = 0, .high = BOOK_HELD_MOST},
+    {.name = "rule", .scalar = EV_U16, .offset = offsetof(book_looked, rule), .count = 1,
+     .bounded = true, .low = 1, .high = UINT16_MAX},
+    {.name = "later_4", .scalar = EV_U32, .offset = offsetof(book_looked, later_4), .count = 1,
+     .bounded = true, .low = 0, .high = 0},
+};
+
+const ev_entry book_moved_entry = {
+    .name = "book.moved", .border = EV_EXTERNAL, .use = EV_CONSUMED, .fixed_bytes = sizeof(book_moved),
+    .fields = book_moved_fields, .field_count = sizeof book_moved_fields / sizeof book_moved_fields[0]};
+
+const ev_entry book_noisy_entry = {
+    .name = "book.noisy", .border = EV_EXTERNAL, .use = EV_CONSUMED, .fixed_bytes = sizeof(book_noisy),
+    .fields = book_noisy_fields, .field_count = sizeof book_noisy_fields / sizeof book_noisy_fields[0]};
+
+const ev_entry book_stage_set_entry = {
+    .name = "book.stage_set", .border = EV_EXTERNAL, .use = EV_CONSUMED, .fixed_bytes = sizeof(book_stage_set),
+    .fields = book_stage_set_fields, .field_count = sizeof book_stage_set_fields / sizeof book_stage_set_fields[0]};
+
+const ev_entry book_looked_entry = {
+    .name = "book.looked", .border = EV_EXTERNAL, .use = EV_CONSUMED, .fixed_bytes = sizeof(book_looked),
+    .fields = book_looked_fields, .field_count = sizeof book_looked_fields / sizeof book_looked_fields[0],
+    .tail = EV_TAIL_RECORDS, .tail_max_bytes = BOOK_HELD_MOST * sizeof(book_held_row), .tail_record_bytes = sizeof(book_held_row),
+    .tail_fields = book_held_row_fields, .tail_field_count = sizeof book_held_row_fields / sizeof book_held_row_fields[0]};

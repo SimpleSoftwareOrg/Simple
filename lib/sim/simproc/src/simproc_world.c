@@ -85,6 +85,9 @@ static void child_end_due(const simproc *world, simproc_child *child, uint64_t n
     if (program->end == SIMPROC_HANGS || child->written < program->chunk_count) {
         return;
     }
+    if (program->reads_input && child->input && !child->input_ended) {
+        return;
+    }
     if (child->started_ms + program->end_ms > now) {
         return;
     }
@@ -100,6 +103,9 @@ void simproc_settle(simproc *world) {
     for (uint32_t index = 0; index < SIMPROC_CHILDREN; index++) {
         simproc_child *child = &world->children[index];
         if (child->state == SIMPROC_RUNNING && child->program >= 0) {
+            if (world->programs[child->program].reads_input) {
+                child->input_waiting = 0;
+            }
             child_write_due(world, child, now);
             child_end_due(world, child, now);
         }

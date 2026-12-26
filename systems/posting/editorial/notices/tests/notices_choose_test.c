@@ -14,7 +14,7 @@ static void t_notices_every_kind_has_its_class(ctest_t *test) {
     static const uint8_t at_once[] = {POSTING_ALERT_CHANNEL_HALTED, POSTING_ALERT_REFRESH_FAILED, POSTING_ALERT_DESK_STOPPED,
                                       POSTING_ALERT_REJECTED_AFTER, POSTING_ALERT_PUB_ATTENTION, POSTING_ALERT_UNKNOWN_GAVE_UP,
                                       POSTING_ALERT_POST_MISSED, POSTING_ALERT_POST_FAILED, POSTING_ALERT_POST_GONE,
-                                      POSTING_ALERT_NOT_SEEN};
+                                      POSTING_ALERT_NOT_SEEN, POSTING_ALERT_WEEK_CHANGED};
     notices_bench_open(&choose_bench);
     (void)notice_bench_event(1u, "Winter ball");
     for (uint8_t kind = 1u; kind < UINT8_MAX; kind++) {
@@ -23,10 +23,22 @@ static void t_notices_every_kind_has_its_class(ctest_t *test) {
         choose_bench.words.list.count = 0u;
         posting_view_bench_posts()->count = 0u;
         record.kind = kind;
+        if (kind == POSTING_ALERT_WEEK_CHANGED) record.reason = 1u;
         if (kind == POSTING_ALERT_DESK_JOB || kind == POSTING_ALERT_STAFF_BOT) wanted = NOTICES_CLASS_NEVER;
         if (memchr(at_once, kind, sizeof at_once) != NULL) wanted = NOTICES_CLASS_AT_ONCE;
         CHECK_EQ_I64(test, class_at(&record, NOTICES_BENCH_NOON), wanted);
     }
+}
+
+static void t_notices_a_week_change_is_news_for_an_hour_and_of_its_own_brand(ctest_t *test) {
+    posting_alert_record record;
+    notices_bench_open(&choose_bench);
+    record = *notices_bench_alert(&choose_bench, POSTING_ALERT_WEEK_CHANGED, NOTICES_BENCH_NOON);
+    record.reason = 1u;
+    CHECK_EQ_I64(test, class_at(&record, NOTICES_BENCH_NOON), NOTICES_CLASS_AT_ONCE);
+    CHECK_EQ_I64(test, class_at(&record, NOTICES_BENCH_NOON + 3600), NOTICES_CLASS_DAILY);
+    record.reason = 2u;
+    CHECK_EQ_I64(test, class_at(&record, NOTICES_BENCH_NOON), NOTICES_CLASS_NEVER);
 }
 
 static void t_notices_a_near_deadline_goes_at_once(ctest_t *test) {
@@ -103,6 +115,8 @@ static void t_notices_book_keeps_open_rows_and_recent_ones(ctest_t *test) {
 }
 
 CTEST_SUITE("notices_choose",
+            {"a_week_change_is_news_for_an_hour_and_of_its_own_brand",
+             t_notices_a_week_change_is_news_for_an_hour_and_of_its_own_brand},
             {"every_kind_has_its_class", t_notices_every_kind_has_its_class},
             {"a_near_deadline_goes_at_once", t_notices_a_near_deadline_goes_at_once},
             {"a_waiting_post_depends_on_its_reason", t_notices_a_waiting_post_depends_on_its_reason},

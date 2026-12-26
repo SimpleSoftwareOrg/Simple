@@ -236,7 +236,7 @@ void desk_ask_state_on_desk_audited(void *raw_state, const ev_head *head, const 
     uint32_t slot;
     (void)head;
     if (state == NULL || event == NULL) return;
-    if (event->action > ASSIST_DESK_TOOL_UNKNOWN || event->caller > CALL_CALLER_LOGGED ||
+    if (event->action > ASSIST_DESK_TOOL_UNKNOWN || event->caller > CALL_CALLER_MAX ||
         event->outcome < ASSIST_AUDIT_ALLOWED || event->outcome > ASSIST_AUDIT_INVALID ||
         event->reason > ASSIST_AUDIT_REASON_MAX) {
         desk_ask_bump_unapplied(state);
@@ -254,7 +254,7 @@ void desk_ask_state_on_desk_blob_audited(void *raw_state, const ev_head *head,
     desk_ask_state *state = raw_state;
     (void)head;
     if (state == NULL || event == NULL) return;
-    if (event->action != ASSIST_DESK_BLOB_ACTION || event->caller > CALL_CALLER_LOGGED ||
+    if (event->action != ASSIST_DESK_BLOB_ACTION || event->caller > CALL_CALLER_MAX ||
         event->outcome < ASSIST_AUDIT_ALLOWED || event->outcome > ASSIST_AUDIT_INVALID ||
         event->reason > ASSIST_AUDIT_REASON_MAX) {
         desk_ask_bump_unapplied(state);

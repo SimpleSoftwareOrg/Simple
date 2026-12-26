@@ -167,14 +167,14 @@ static void render(void) {
     answer.replied = true;
 }
 
-const report_bench_answer *report_bench_ask(uint16_t tool, const char *arguments) {
+const report_bench_answer *report_bench_ask_as(uint8_t caller, uint16_t tool, const char *arguments) {
     uint32_t length = strlen(arguments) & UINT32_MAX;
     ev_view_read reads[3] = {{.state = &staged_supply, .bytes = sizeof staged_supply},
                              {.state = &staged_staff, .bytes = sizeof staged_staff},
                              {.state = &staged_nights, .bytes = sizeof staged_nights}};
     ev_view view = {.tail = (const unsigned char *)arguments, .tail_bytes = length, .reads = reads, .read_count = read_count};
     ev_out out = {.reserve = direct_reserve, .commit = direct_commit, .host = &run, .scratch = direct_scratch};
-    call_request call = {.ticket = {.conn = REPORT_BENCH_CONN, .person = REPORT_BENCH_PERSON, .tool = tool, .caller = CALL_CALLER_PERSON},
+    call_request call = {.ticket = {.conn = REPORT_BENCH_CONN, .person = REPORT_BENCH_PERSON, .tool = tool, .caller = caller},
                          .address = {.system = 5, .slot = 3}, .args_bytes = length};
     ev_head head = {.len = (sizeof call + length) & UINT32_MAX, .kind = SUPPLY_CALL_ASKED, .seq = 1};
     unsigned char payload[sizeof call];
@@ -183,6 +183,10 @@ const report_bench_answer *report_bench_ask(uint16_t tool, const char *arguments
     supply_report_module.handlers[0].handle(&view, &head, payload, &out);
     render();
     return &answer;
+}
+
+const report_bench_answer *report_bench_ask(uint16_t tool, const char *arguments) {
+    return report_bench_ask_as(CALL_CALLER_PERSON, tool, arguments);
 }
 
 static bool answered_with(uint16_t tool, const char *arguments, const char *text, bool error) {
@@ -198,7 +202,11 @@ bool report_bench_refused_is(uint16_t tool, const char *arguments, const char *t
     return answered_with(tool, arguments, text, true);
 }
 
-bool report_bench_silent(uint16_t tool, const char *arguments) {
-    (void)report_bench_ask(tool, arguments);
+bool report_bench_silent_as(uint8_t caller, uint16_t tool, const char *arguments) {
+    (void)report_bench_ask_as(caller, tool, arguments);
     return run.reserves == 0u && run.commits == 0u;
+}
+
+bool report_bench_silent(uint16_t tool, const char *arguments) {
+    return report_bench_silent_as(CALL_CALLER_PERSON, tool, arguments);
 }

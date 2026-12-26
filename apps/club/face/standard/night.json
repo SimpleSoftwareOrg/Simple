@@ -1,0 +1,8 @@
+{
+  "name": "night",
+  "title": "One night",
+  "family": "day",
+  "need": ["basic"],
+  "most": 12,
+  "sheet": ["order night_plan"]
+}

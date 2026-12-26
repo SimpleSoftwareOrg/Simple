@@ -176,6 +176,29 @@ qmp_codec_rc qmp_encode_key(core_buf_t *out, core_str_t qcode, bool down) {
     return finish_line(&writer, out);
 }
 
+static bool qmp_ups_valid(const qmp_ups *ups) {
+    if (ups == NULL) return false;
+    for (size_t index = 0u; index < ups->key_count; index++) {
+        if (!qcode_valid(ups->keys[index])) return false;
+    }
+    for (size_t index = 0u; index < ups->button_count; index++) {
+        if (button_name(ups->buttons[index]) == NULL) return false;
+    }
+    return true;
+}
+
+qmp_codec_rc qmp_encode_ups(core_buf_t *out, const qmp_ups *ups) {
+    json_writer_t writer;
+    if (out == NULL || !qmp_ups_valid(ups) || !json_w_init(&writer, out)) {
+        return QMP_CODEC_ARG;
+    }
+    begin_input_events(&writer);
+    for (size_t index = 0u; index < ups->key_count; index++) write_key_event(&writer, ups->keys[index], false);
+    for (size_t index = 0u; index < ups->button_count; index++) write_button_event(&writer, button_name(ups->buttons[index]), false);
+    end_input_events(&writer);
+    return finish_line(&writer, out);
+}
+
 qmp_codec_rc qmp_encode_screendump(core_buf_t *out, core_str_t filename) {
     json_writer_t writer;
     if (out == NULL || !filename_valid(filename) || !json_w_init(&writer, out)) {

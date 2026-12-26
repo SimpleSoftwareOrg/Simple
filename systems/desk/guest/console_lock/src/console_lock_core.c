@@ -92,12 +92,22 @@ void console_lock_on_settings_set(const ev_view *view, const ev_head *head, cons
     (void)out;
 }
 
+static void console_lock_emit_taken_back(const console_lock_state *state, uint16_t site_id, ev_out *out) {
+    if (state->locked_emitted != 0u || console_lock_find_site(state, site_id) >= CONSOLE_SITES_MAX) return;
+    console_lock_send_locked(out);
+}
+
 void console_lock_on_landmark_set(const ev_view *view, const ev_head *head, const guest_console_landmark_set *event,
                                   ev_out *out) {
     const console_lock_state *state = console_lock_read_state(view);
     console_site_entry entry = {0};
     (void)head;
-    if (state == NULL || console_lock_site_count(state) != 0u) return;
+    if (state == NULL) return;
+    if (console_lock_takes_back(event)) {
+        console_lock_emit_taken_back(state, event->site_id, out);
+        return;
+    }
+    if (console_lock_site_count(state) != 0u) return;
     if (!console_lock_probe_free_fresh(state) || state->rest_remaining != 0u) return;
     if (state->work_allowed != 0u || state->awaiting_check != 0u || state->stop_emitted != 0u) return;
     memcpy(entry.playbook_hash, event->playbook_hash, sizeof entry.playbook_hash);
@@ -212,6 +222,10 @@ void console_lock_state_on_lm_set(console_lock_state *state, const ev_head *head
     uint32_t count = console_lock_site_count(state);
     uint32_t index = console_lock_find_site(state, event->site_id);
     (void)head;
+    if (console_lock_takes_back(event)) {
+        console_lock_forget_site(state, event->site_id);
+        return;
+    }
     if (index >= CONSOLE_SITES_MAX) {
         if (count >= CONSOLE_SITES_MAX) return;
         index = count;

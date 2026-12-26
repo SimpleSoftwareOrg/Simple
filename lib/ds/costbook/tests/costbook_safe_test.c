@@ -104,6 +104,19 @@ static void t_a_job_that_once_fitted_is_never_too_large(ctest_t *test) {
     CHECK_EQ_U64(test, kit_ask(&question).value.safe_memory_kib, 99990 + KIT_MARGIN);
 }
 
+static void t_a_safe_disk_space_is_cut_to_the_largest_machine(ctest_t *test) {
+    costbook_question question = kit_question(KIT_KIND);
+    demand used = kit_nothing();
+    kit_begin(8);
+    used.space_kib = 99990;
+    kit_add_used(KIT_KIND, used);
+    question.largest_memory_kib = 50;
+    question.largest_space_kib = 100000;
+    CHECK_EQ_U64(test, kit_ask(&question).value.safe_space_kib, 100000);
+    question.largest_space_kib = 99989;
+    CHECK_EQ_U64(test, kit_ask(&question).value.safe_space_kib, 99990 + KIT_MARGIN);
+}
+
 static void t_a_repeat_is_cut_until_the_largest_machine_was_too_small(ctest_t *test) {
     costbook_question again = kit_question(KIT_KIND);
     kit_begin(8);
@@ -145,6 +158,7 @@ CTEST_SUITE("costbook_safe",
             {"a_job_stopped_for_disk_space_is_not_entered", t_a_job_stopped_for_disk_space_is_not_entered},
             {"twice_as_much_never_lowers_a_safe_value", t_twice_as_much_never_lowers_a_safe_value},
             {"a_job_that_once_fitted_is_never_too_large", t_a_job_that_once_fitted_is_never_too_large},
+            {"a_safe_disk_space_is_cut_to_the_largest_machine", t_a_safe_disk_space_is_cut_to_the_largest_machine},
             {"a_repeat_is_cut_until_the_largest_machine_was_too_small", t_a_repeat_is_cut_until_the_largest_machine_was_too_small},
             {"a_first_value_is_neither_raised_nor_cut", t_a_first_value_is_neither_raised_nor_cut},
             {"the_largest_values_stay_known", t_the_largest_values_stay_known})

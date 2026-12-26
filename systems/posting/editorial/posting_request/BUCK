@@ -15,6 +15,7 @@ c_library(
         "//lib/view/args:args",
         "//systems/posting/editorial/catalog:catalog",
         "//systems/posting/editorial/posting_when:posting_when",
+        "//systems/posting/editorial/posts_book:posts_book",
     ],
     visibility = ["PUBLIC"],
 )

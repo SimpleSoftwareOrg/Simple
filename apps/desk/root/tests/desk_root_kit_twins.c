@@ -2,6 +2,21 @@
 
 #include "apps/desk/root/tests/desk_root_kit.h"
 
+enum { DESK_KIT_COLOUR_BYTES = 3072, DESK_KIT_COLOUR_TAIL = 3050 };
+
+static const unsigned char desk_kit_one_colour[DESK_KIT_COLOUR_BYTES] = {
+    0x89, 0x50, 0x4e, 0x47, 0x0d, 0x0a, 0x1a, 0x0a, 0x00, 0x00, 0x00, 0x0d,
+    0x49, 0x48, 0x44, 0x52, 0x00, 0x00, 0x05, 0x00, 0x00, 0x00, 0x03, 0x20,
+    0x08, 0x02, 0x00, 0x00, 0x00, 0xf3, 0xfa, 0x58, 0xac, 0x00, 0x00, 0x0b,
+    0xc7, 0x49, 0x44, 0x41, 0x54, 0x78, 0xda, 0xed, 0xd7, 0x31, 0x11, 0x00,
+    0x00, 0x08, 0x03, 0x31, 0x34, 0xa0, 0x05, 0x2d, 0xf8, 0x97, 0x02, 0x12,
+    0xd8, 0x49, 0xee, 0x15, 0x74, 0x6b, 0x04, 0x00, 0x00, 0x00, 0x3c, 0x91,
+    0xd5, 0x9b, 0x1d, 0x00, 0x00, 0x00, 0x70, 0x80, 0x01,
+    [DESK_KIT_COLOUR_TAIL] =
+    0x8e, 0x06, 0x46, 0xc8, 0x02, 0x71, 0xa0, 0xcf, 0xf2, 0xbe, 0x00, 0x00,
+    0x00, 0x00, 0x49, 0x45, 0x4e, 0x44, 0xae, 0x42, 0x60, 0x82
+};
+
 static const char desk_kit_greeting[] =
     "{\"QMP\":{\"version\":{\"qemu\":{\"major\":8,\"minor\":2,\"micro\":0}}}}";
 
@@ -24,6 +39,11 @@ uint8_t desk_kit_u8_of(uint32_t value) {
     uint32_t clamped = value & 0xFFu;
     memcpy(&out, &clamped, sizeof out);
     return out;
+}
+
+void desk_kit_show_one_colour(desk_root_kit *kit) {
+    kit->shot_bytes = desk_kit_one_colour;
+    kit->shot_bytes_len = DESK_KIT_COLOUR_BYTES;
 }
 
 static bool desk_kit_extract_shot_name(const char *cmd, size_t len, char *out_name) {
@@ -49,6 +69,7 @@ static void desk_kit_write_fake_shot(desk_root_kit *kit, const char *cmd, size_t
         return;
     }
     memset(pixels, (int)(0x30u + (kit->qmp_shot_seq & 0x3fu)), sizeof pixels);
+    (void)simforeign_picture_head(pixels, sizeof pixels, kit->settings.display_width, kit->settings.display_height);
     (void)shots.ops->replace(shots.ctx, (core_str_t){shot_name, 25u}, pixels, sizeof pixels, 0600u);
 }
 
@@ -99,6 +120,10 @@ static void desk_kit_answer_command(desk_root_kit *kit, const char *text, size_t
         desk_kit_format_error_reply(kit, cmd_id);
         return;
     }
+    if (kit->qmp_refuse_tab != 0u && desk_kit_has_bytes(text, len, "\"data\":\"tab\"},\"down\":true")) {
+        desk_kit_format_error_reply(kit, cmd_id);
+        return;
+    }
     desk_kit_format_ok_reply(kit, cmd_id);
 }
 
@@ -125,24 +150,38 @@ static void desk_kit_note_qmp_site(desk_root_kit *kit, const char *text, size_t 
     kit->qmp_input_site_count++;
 }
 
+static bool desk_kit_hides(const desk_root_kit *kit, const char *text, size_t len) {
+    return kit->keep_start_release == 0u && kit->app.mon_start_release != 0u && desk_kit_has_bytes(text, len, "input-send-event");
+}
+
+static void desk_kit_answer_or_close(desk_root_kit *kit, const char *text, size_t len) {
+    if (kit->qmp_close_armed == 0u || kit->qmp_cmd_count != kit->qmp_cmds_before_close) {
+        desk_kit_answer_command(kit, text, len, desk_kit_parse_cmd_id(text, len));
+        return;
+    }
+    kit->qmp_close_armed = 0u;
+    kit->qmp_reply_step = (qmpsim_step){QMPSIM_STEP_CLOSE, {NULL, 0u}};
+    kit->qmp.config.steps = &kit->qmp_reply_step;
+    kit->qmp.config.step_count = 1u;
+    kit->qmp.step_pos = 0u;
+}
+
 static qmp_io_rc desk_kit_qmp_send(void *context, const void *buf, size_t len, size_t *sent) {
     desk_root_kit *kit = context;
     const char *text = buf;
-    uint64_t cmd_id = desk_kit_parse_cmd_id(text, len);
+    size_t recorded = kit->qmp.record_len;
+    bool hidden = desk_kit_hides(kit, text, len);
     desk_kit_note_qmp_site(kit, text, len);
     kit->qmp_send_seen++;
-    kit->qmp_cmd_count++;
+    kit->qmp_cmd_count += hidden ? 0u : 1u;
     if (desk_kit_has_bytes(text, len, "\"screendump\"")) desk_kit_write_fake_shot(kit, text, len);
-    if (kit->qmp_close_armed != 0u && kit->qmp_cmd_count == kit->qmp_cmds_before_close) {
-        kit->qmp_close_armed = 0u;
-        kit->qmp_reply_step = (qmpsim_step){QMPSIM_STEP_CLOSE, {NULL, 0u}};
-        kit->qmp.config.steps = &kit->qmp_reply_step;
-        kit->qmp.config.step_count = 1u;
-        kit->qmp.step_pos = 0u;
-    } else {
-        desk_kit_answer_command(kit, text, len, cmd_id);
+    desk_kit_answer_or_close(kit, text, len);
+    qmp_io_rc status = qmpsim_send(&kit->qmp, buf, len, sent);
+    if (hidden) {
+        memset(kit->qmp_record + recorded, 0, kit->qmp.record_len - recorded);
+        kit->qmp.record_len = recorded;
     }
-    return qmpsim_send(&kit->qmp, buf, len, sent);
+    return status;
 }
 
 static qmp_io_rc desk_kit_qmp_recv(void *context, char *out_buf, size_t out_cap, size_t *out_len) {

@@ -78,7 +78,7 @@ person and night into one record after 64, and the separate refusal ring are F53
 - `list_case_people`: 50 a page from `offset`; owners see every profile, staff the ones they may see. The number of cases behind
   a profile counts only the ones the caller may see.
 - `set_case_role`: `case`, `profile`, `role` subject, victim, witness, reporter, staff or none (none removes the profile
-  from the case). A profile is part of at most 32 cases; the files hold 1,024 roles.
+  from the case; refused while a ban of the profile from this case stands, tonight or later). A profile is part of at most 32 cases; the files hold 1,024 roles.
 - `relate_cases`: `case`, `other`, `related` (default true); at most 256 links.
 - `add_case_entry`: `case`, `text` 1..32,000 bytes, `source` staff (default), guest, camera, authority or other. Owners
   and contributors only, so a viewer is refused and a person without a grant does not find the case. Entries are never

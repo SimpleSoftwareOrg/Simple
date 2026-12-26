@@ -20,6 +20,7 @@ posting_content_state *form_setup_bench_content(void);
 drafting_state *form_setup_bench_drafting(void);
 void form_setup_bench_route(uint16_t route_id, uint8_t channel, const char *lang);
 void form_setup_bench_channel(uint8_t channel, const editorial_channel_desc *desc);
+evtest_rc form_setup_bench_call_as(uint8_t caller, const char *args, uint32_t person, uint16_t tool);
 evtest_rc form_setup_bench_call(const char *args, uint32_t person, uint16_t tool);
 evtest_rc form_setup_bench_submit(const char *args);
 uint32_t form_setup_bench_count(uint16_t kind);

@@ -10,6 +10,7 @@
 #include "lib/view/args/args.h"
 #include "systems/posting/editorial/catalog/editorial_catalog.h"
 #include "systems/posting/editorial/posting_when/posting_when.h"
+#include "systems/posting/editorial/posts_book/posts_book.h"
 
 typedef struct posting_request_edit {
     editorial_posting_edit_blob event;
@@ -77,6 +78,8 @@ bool posting_request_read_pair(args_reader *reader, posting_request_pair *pair);
 bool posting_request_read_period(args_reader *reader, posting_request_pair pairs[POSTING_APPROVE_PERIOD_MAX],
                                  posting_request_period *period, uint8_t *out_reason);
 bool posting_request_has_post(const posting_request_pair *pairs, size_t count, const uint8_t post_id[EDITORIAL_ID_BYTES]);
+bool posting_request_in_period(const posting_request_period *period, int64_t utc);
+uint32_t posting_request_unlisted(const posts_state *posts, const posting_request_pair *pairs, const posting_request_period *period, size_t count);
 bool posting_request_read_note(args_reader *reader, editorial_note_wanted *event, core_str_t *note, uint8_t *out_reason);
 bool posting_request_read_nothing(args_reader *reader);
 bool posting_request_read_page(args_reader *reader, posting_request_page *page);

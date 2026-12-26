@@ -61,6 +61,9 @@ without `to` means what it meant before.
 `NO_ADDRESS` also covers an item without `to` and an address that is never followed: plain http outside `.test.example`,
 or a path with `.`, `..`, `%2e`, `%2f`, `%5c`, `%00` or a malformed escape.
 
+`pagetree_link_is(doc, index, host, path)` is stricter: one host, and the link's path is exactly this one, also when it ends
+in `/`.
+
 For the caller: no address means do not click. The address is where the link says it leads; a script or the site can
 still send the browser elsewhere, so check the new page's address after the click.
 
@@ -127,6 +130,8 @@ second control that a person cannot tell from the target. Path patterns are matc
   hosts ending in `.test.example`), exact lowercase DNS host (no userinfo, port, trailing dot, empty label, or `%`,
   max `253` bytes), and no `.`, `..`, `%2e`, `%2f`, `%5c`, `%00`, or malformed `%` escapes in the path. A path pattern
   ending in `/` matches prefixes below it; any other pattern matches only itself exactly.
+- `pagetree_is_start_page(doc)`: the page is the desk's own start page, exactly `file:///config/start.html`. No function
+  here accepts any other `file:` address.
 - `pagetree_text_equal(doc, index, approved)`: compares byte for byte with three allowances only: `\r\n` counts as
   `\n`, one trailing `\n` is ignored, and U+00A0 (`0xC2 0xA0`) counts as `' '`. Returns status and `first_diff`
   offset in the normalized stream, never any text.

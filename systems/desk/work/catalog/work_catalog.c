@@ -4,6 +4,7 @@
 #include "lib/mod/framecheck/catalog/framecheck_catalog.h"
 #include "lib/mod/io/catalog/io_catalog.h"
 #include "lib/mod/outcall/catalog/outcall_catalog.h"
+#include "lib/mod/pageread/catalog/pageread_catalog.h"
 
 static const ev_entry *const work_entries[] = {
     &work_playbook_loaded_entry,
@@ -90,6 +91,17 @@ static const ev_entry *const work_entries[] = {
     &framecheck_done_entry,
     &work_screen_checks_loaded_entry,
     &work_control_checks_loaded_entry,
+    &work_page_plan_loaded_entry,
+    &work_page_run_started_entry,
+    &work_page_moved_entry,
+    &work_page_asked_entry,
+    &pageread_done_entry,
+    &work_page_stopped_entry,
+    &work_site_looking_set_entry,
+    &work_page_release_wanted_entry,
+    &work_page_released_entry,
+    &work_page_link_wanted_entry,
+    &work_page_link_written_entry,
 };
 
 static const ev_catalog *const work_libraries[] = {
@@ -97,6 +109,7 @@ static const ev_catalog *const work_libraries[] = {
     &io_library,
     &outcall_library,
     &framecheck_library,
+    &pageread_library,
 };
 
 const ev_catalog work_catalog = {

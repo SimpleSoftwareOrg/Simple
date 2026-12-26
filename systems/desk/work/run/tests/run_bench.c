@@ -78,6 +78,13 @@ static const ev_kind_ref run_bench_inputs[] = {
     {WORK_READBACK_WAIT_SET, &work_readback_wait_set_entry},
     {WORK_VERIFY_TIMEOUT_SET, &work_verify_timeout_set_entry},
     {WORK_RUN_STOP_WANTED, &work_run_stop_wanted_entry},
+    {WORK_PAGE_PLAN_LOADED, &work_page_plan_loaded_entry},
+    {WORK_PAGE_RUN_STARTED, &work_page_run_started_entry},
+    {WORK_PAGE_RELEASE_WANTED, &work_page_release_wanted_entry},
+    {WORK_PAGE_MOVED, &work_page_moved_entry},
+    {WORK_RUN_STARTED, &work_run_started_entry},
+    {WORK_RUN_ENDED, &work_run_ended_entry},
+    {WORK_SITE_CLEARED, &work_site_cleared_entry},
     {RUN_BENCH_FOREIGN_INPUT_REFUSED, &work_guest_input_refused_entry},
     {RUN_BENCH_FOREIGN_SCREEN_FRAME, &work_guest_screen_frame_entry},
     {RUN_BENCH_FOREIGN_SCREEN_REFUSED, &work_guest_screen_refused_entry},
@@ -290,6 +297,11 @@ evtest_rc run_bench_unlock(void) {
 
 evtest_rc run_bench_input_refused(uint16_t reason) {
     guest_input_refused event = {.reason = reason};
+    return run_bench_step_raw(RUN_BENCH_FOREIGN_INPUT_REFUSED, &event, sizeof event);
+}
+
+evtest_rc run_bench_driver_refused(uint16_t detail) {
+    guest_input_refused event = {.reason = GUEST_REFUSE_DRIVER, .detail = detail};
     return run_bench_step_raw(RUN_BENCH_FOREIGN_INPUT_REFUSED, &event, sizeof event);
 }
 

@@ -1,0 +1,85 @@
+load("@gate//rules:c.bzl", "c_embed", "c_fuzz", "c_library", "c_test")
+
+c_library(
+    name = "catalog",
+    srcs = ["fault_catalog.c", "src/fault_entries.c"],
+    headers = ["fault_catalog.h", "fault_codes.h", "fault_records.h"],
+    deps = [
+        "//lib/mod/call/catalog:catalog",
+        "//lib/mod/caller/catalog:catalog",
+        "//lib/mod/clock/catalog:catalog",
+        "//lib/mod/declare/catalog:catalog",
+        "//lib/mod/io/catalog:catalog",
+    ],
+    exported_deps = ["//lib/rt/evdecl:evdecl"],
+    visibility = ["PUBLIC"],
+)
+
+c_library(
+    name = "sound",
+    srcs = [
+        "src/fault_names.c",
+        "src/fault_rules.c",
+        "src/fault_sound.c",
+        "src/fault_sound_told.c",
+        "src/fault_sound_wishes.c",
+    ],
+    headers = ["fault_sound.h", "src/fault_rules.h"],
+    deps = ["//lib/fmt/jutf8:jutf8", "//lib/fmt/nameno:nameno"],
+    exported_deps = [":catalog", "//lib/base/core:core"],
+    visibility = ["PUBLIC"],
+)
+
+c_embed(name = "fault_lock", src = "fault.lock", symbol = "fault_lock", max_bytes = 65536)
+
+c_embed(name = "fault_stories", src = "tests/fault_stories.txt", symbol = "fault_stories", max_bytes = 131072)
+
+c_library(
+    name = "fault_kit",
+    srcs = ["tests/fault_kit.c", "tests/fault_kit_good.c", "tests/fault_kit_layouts.c"],
+    headers = ["tests/fault_kit.h"],
+    deps = [":sound", "//lib/fmt/nameno:nameno", "//lib/fmt/sha256:sha256", "//lib/rt/evcat:evcat"],
+    exported_deps = [":catalog", "//lib/base/core:core"],
+)
+
+c_test(
+    name = "fault_lock_test",
+    srcs = ["tests/fault_lock_test.c"],
+    deps = [
+        ":catalog",
+        ":fault_kit",
+        ":fault_lock",
+        "//lib/mod/call/catalog:catalog",
+        "//lib/mod/caller/catalog:catalog",
+        "//lib/mod/clock/catalog:catalog",
+        "//lib/mod/declare/catalog:catalog",
+        "//lib/mod/io/catalog:catalog",
+        "//lib/rt/evcat:evcat",
+    ],
+)
+
+c_test(
+    name = "fault_rows_test",
+    srcs = ["tests/fault_rows_test.c"],
+    deps = [":catalog", ":fault_kit", "//lib/rt/evcat:evcat"],
+)
+
+c_test(name = "fault_codes_test", srcs = ["tests/fault_codes_test.c"], deps = [":catalog"])
+
+c_test(
+    name = "fault_payload_test",
+    srcs = ["tests/fault_payload_test.c"],
+    deps = [":catalog", ":fault_kit", "//lib/rt/evcat:evcat"],
+)
+
+c_test(name = "fault_names_test", srcs = ["tests/fault_names_test.c"], deps = [":fault_kit", ":sound", "//lib/fmt/nameno:nameno"])
+
+c_test(name = "fault_sound_test", srcs = ["tests/fault_sound_test.c"], deps = [":fault_kit", ":sound"])
+
+c_test(name = "fault_sound_wishes_test", srcs = ["tests/fault_sound_wishes_test.c"], deps = [":fault_kit", ":sound"])
+
+c_test(name = "fault_wish_test", srcs = ["tests/fault_wish_test.c"], deps = [":fault_kit"])
+
+c_test(name = "fault_stories_test", srcs = ["tests/fault_stories_test.c"], deps = [":fault_kit", ":fault_stories"])
+
+c_fuzz(name = "fault_sound_fuzz", srcs = ["tests/fault_sound_fuzz.c"], deps = [":fault_kit", ":sound", "//lib/fmt/nameno:nameno"])

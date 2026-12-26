@@ -53,6 +53,7 @@ static const ev_kind_ref site_rest_inputs[] = {
     {WORK_SITE_CLEARED, &work_site_cleared_entry},
     {WORK_SITE_ENABLED_SET, &work_site_enabled_set_entry},
     {WORK_SITE_RESTED, &work_site_rested_entry},
+    {WORK_SITE_LOOKING_SET, &work_site_looking_set_entry},
     {SITE_REST_BENCH_FOREIGN_CLOCK_TICK, &clock_tick_entry},
 };
 

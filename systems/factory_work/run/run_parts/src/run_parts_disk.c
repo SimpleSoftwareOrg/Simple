@@ -88,6 +88,7 @@ static const run_screen_prop disk_size_props[] = {
 static const run_screen_prop disk_name_props[] = {
     {"text", "{\"@path\":\"n\"}"},
     {"weight", "3"},
+    {"juiVerbatim", "true"},
 };
 static const run_screen_prop disk_where_props[] = {
     {"text", "{\"@path\":\"w\"}"},

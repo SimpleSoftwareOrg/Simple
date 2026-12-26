@@ -1,0 +1,37 @@
+load("@gate//rules:c.bzl", "c_embed", "c_library", "c_test")
+
+c_library(
+    name = "catalog",
+    srcs = ["line_catalog.c"],
+    headers = ["line_catalog.h"],
+    exported_deps = ["//lib/rt/evdecl:evdecl"],
+    visibility = ["PUBLIC"],
+)
+
+c_library(
+    name = "book",
+    srcs = ["src/linebook_fold.c"],
+    headers = ["linebook_book.h"],
+    exported_deps = [":catalog"],
+    visibility = ["PUBLIC"],
+)
+
+c_embed(name = "line_lock", src = "line.lock", symbol = "line_lock", max_bytes = 65536)
+
+c_test(
+    name = "line_lock_test",
+    srcs = ["tests/line_lock_test.c"],
+    deps = [":catalog", ":line_lock", "//lib/rt/evcat:evcat"],
+)
+
+c_test(
+    name = "line_rows_test",
+    srcs = ["tests/line_rows_test.c"],
+    deps = [":catalog", "//lib/rt/evcat:evcat"],
+)
+
+c_test(
+    name = "line_payload_test",
+    srcs = ["tests/line_payload_test.c"],
+    deps = [":catalog", "//lib/rt/evcat:evcat"],
+)

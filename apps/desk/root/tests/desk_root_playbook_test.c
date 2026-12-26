@@ -22,7 +22,7 @@ static const char pb_test_text[] =
 
 static const char pb_test_two_text[] =
     "playbook beta_post 1 1280 800\nhost site-beta.test.example\nprecond session_alive\nprecond console_unlocked\n"
-    "landmark first_home\ncontrol title_box 200,150,400,40 none none Title\ncontrol submit_btn 800,600,160,40 none none Publish\n"
+    "landmark second_home\ncontrol title_box 200,150,400,40 none none Title\ncontrol submit_btn 800,600,160,40 none none Publish\n"
     "screen first_home\ncheck first_home model 0,0,1280,800 no_blocker\nscreen second_home\n"
     "check second_home model 0,0,1280,800 screen_matches\n"
     "step 1 move title_box first_home 2000\nstep 2 click title_box second_home 2000\nstep 3 wait second_home second_home 3000\n"

@@ -122,6 +122,13 @@ void chan_watch_bench_switch(bool is_on, bool is_halted) {
     }
 }
 
+static void bench_forget_event(void) {
+    if (bench_content_state.pubs[0].used == 0) return;
+    memset(&bench_content_state.pubs[0], 0, sizeof bench_content_state.pubs[0]);
+    memset(&bench_content_state.posts[0], 0, sizeof bench_content_state.posts[0]);
+    memset(&bench_content_state.events[0], 0, sizeof bench_content_state.events[0]);
+}
+
 bool chan_watch_bench_open(void) {
     evwire_report report;
     evtest_config config = {.system_name = "posting", .subsystem = &bench_subsystem, .foreign = &bench_foreign,
@@ -133,7 +140,7 @@ bool chan_watch_bench_open(void) {
                                .step_bytes = 32768, .inputs = bench_inputs, .input_count = 12,
                                .need = &bench_need_config};
     memset(&bench_state, 0, sizeof bench_state);
-    memset(&bench_content_state, 0, sizeof bench_content_state);
+    bench_forget_event();
     memset(&bench_kit, 0, sizeof bench_kit);
     bench_time_us = (int64_t)CHAN_WATCH_BENCH_BASE_TIME_S * CHAN_WATCH_BENCH_MICROS;
     bench_at_s = 0;
@@ -147,7 +154,7 @@ const chan_watch_book *chan_watch_bench_book(void) {
 }
 
 void chan_watch_bench_event_starts(uint32_t pub_num, int64_t start_utc) {
-    memset(&bench_content_state, 0, sizeof bench_content_state);
+    bench_forget_event();
     bench_content_state.pubs[0].used = 1u;
     chan_watch_bench_make_id(bench_content_state.pubs[0].pub_id, pub_num);
     bench_content_state.pubs[0].post_id[0] = 0x51u;

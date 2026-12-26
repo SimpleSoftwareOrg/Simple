@@ -105,7 +105,8 @@ Do steps 1 through 10 in order.
    **See that it worked:** the line `place:` in `posting_show` of the first post must say `goes to the channel's main place`. If it
    says `goes to nowhere yet`, set the ids with `route_id` 0. An approval given before that says it as its first sentence, and the
    post stands in `alerts` and `waiting` with `action=route_ids_set route_id=0 channel=<n>` until the ids are there. The approval then
-   still holds, and the post goes out once at its time. Ids on a route whose `kind_mask` is 0 count for no post. See "A post without a
+   still holds, and the post goes out once at its time, unless the same call sets the address of the button (kind 8) and the post has an
+   event: that approval did not cover the button, so call `edit` and `approve` again. Ids on a route whose `kind_mask` is 0 count for no post. See "A post without a
    destination" for what happens when the time passes first.
    Give a Telegram channel as its number, never as `@name`: with a name, a live message cannot be edited or withdrawn.
    The number of a private channel starts with `-100`. Copy the link of one of its messages,
@@ -116,7 +117,7 @@ Do steps 1 through 10 in order.
    **Do not change or remove the destination while a post of the channel is online or its answer is open** (a `waiting` row that asks
    whether the message is there): Simple then cannot correct or delete the message, and it does not keep a number that you give with
    `posting_resolve`. If it has happened, set the old destination again and then call `posting_resolve`.
-   **Write down the old destination before you change it.** Simple never shows its id. Messages that are online stay at the old place, and a
+   **Write down the old destination before you change it.** Simple shows only the last four characters of its number. Messages that are online stay at the old place, and a
    person has to change or delete them there by hand. If it was not written down, look it up on the platform itself: its list of the
    channels, pages or locations that the account manages, or the link of an old message.
 
@@ -189,6 +190,8 @@ Do steps 1 through 10 in order.
 7. **Grant editor and approver rights (`posting_editors_set`, `posting_approvers_set`).**
    Empty lists deny everyone. `role`: `0` none, `1` reader, `2` editor (cap 128). Approver is a separate grant (cap 64).
    Examples: `{"person":2,"role":2}` and `{"person":2,"enabled":true}`.
+   Approvals stay valid when a person loses the right to approve or gets a smaller role. The answer names the posts they approved that are
+   still to go out: withdraw a post that should not.
    Refusals: `Refused: editors list is full (max 128).`, `Refused: approvers list is full (max 64).`.
 
 8. **Place credentials in the host secrets store (`lib/drv/secrets`).**
@@ -261,9 +264,21 @@ address outside Simple that the owner controls and that answers 200; nothing Sim
 **Switching off:** call `posting_switch_set` with `{"channel":1,"enabled":false}`.
 Active owners may always switch off.
 Sends stop on the next tick; due publications stay waiting with reason `switch_off`. They stand in `posting_waiting` and are
-counted by `posting_status` (`held=N (waits, the channel is switched off)`); there is no alert, because a person did it.
-A call already in flight finishes and settles normally (`live`, `failed`, or `unknown`).
-The switch holds back everything that has not started: new posts, corrections and deletions. So a message that is withdrawn while the
+counted by `posting_status` (`held=N (waits, the channel is switched off)`). There is no alert at first, because a person did it.
+Once a post has waited longer than `missed_limit_s` after its time, or its event has begun, it does not go out any more, and `posting_alerts`
+has one line for the channel: `alert kind=posts_held channel=1 severity=info count=2 reason=2 approved posts are too late to go out by now,
+because the channel is switched off action=waiting do=look at waiting and withdraw what is no longer wanted; ...`. What to do: call
+`posting_withdraw` for each post that nobody wants any more. To send one after all, switch the channel on, wait a minute, then call
+`posting_schedule` for it with a new time. The line goes when each of these posts is withdrawn or planned again; after switching on,
+`kind=posts_not_sent` stands in its place until then. A disabled channel has the same line with `because the channel is disabled`; once it is
+enabled again, each of its posts has a `post_missed` row.
+A call that has left finishes and settles normally (`live`, `failed`, or `unknown`). A new post whose call is started but still waits to leave does
+not leave: Simple looks at the switch once more at the last moment and puts the post back to the others that wait. A correction or a deletion whose
+call has started still goes, so a message that is online comes down.
+The same last look holds a post that is later than `missed_limit_s` by then, or whose day was made quiet after it was due. Such a post is not put
+back: it ends as not sent, with a row in `posting_alerts` and in `posting_waiting` that says why (`state=failed action=show reason=not sent: ...`). A disabled channel holds a
+post like a switched off one.
+The switch holds back everything whose call has not started: new posts, corrections and deletions. So a message that is withdrawn while the
 channel is off stays online until the channel is on again. The answer to `posting_withdraw` says so, `posting_waiting` and `posting_alerts`
 name it (`the message is still online, its deletion waits: the channel is switched off`), and `held=` counts it. If it must go at once,
 delete it by hand and then call `posting_resolve` with the `pub_id` of the row and the outcome `not_online`: both rows go. Once the
@@ -272,9 +287,9 @@ once, see below); if the message was still there after all, it is deleted then. 
 a channel wants a pause after too many calls (`the channel asked for a pause`): then Simple deletes the message by itself after the pause.
 A new post that is withdrawn while the channel is off is not sent later either; `held=` counts it until the channel is on again, and then it
 ends as `failed`.
-Use this switch to stop a channel, `posting_switch_set` with `"enabled":false`. **Never change a running channel to manual:** approved posts
-then do not go out, a withdrawn message can stay online, and nothing says so. Once the channel is back at the API, what waited can still
-go out by itself, late.
+Use this switch to stop a channel for a while, `posting_switch_set` with `"enabled":false`: what waits goes on when the channel is on again.
+**Changing a running channel to manual or desk is for good:** what waited then becomes work for a person, and Simple does not take it up again
+when the channel is back at the API. See "A channel set to be worked by hand" below.
 On `listing` channels (`outcome_class = 1`), read-only `CHECK` calls for `unknown` items still run while switched off.
 Resolve every `in_flight` and `unknown` publication before re-enabling the old publisher.
 
@@ -329,7 +344,7 @@ Post text and event text are always treated as data and never parsed as commands
 |---|---|---|---|
 | `waiting` (`posting_waiting`) | reader (`1+`) | `offset?` (`0..6144`), `limit?` (`1..16`) | Drafts, stale, failed, unknown, waiting pubs; upcoming events first (see "Long lists") |
 | `show` (`posting_show`) | reader (`1+`) | `post_id` (32 hex) | Metadata, `content_hash`, `button` address, `text_blob` ref, images, cuts, pubs, then the post text after a `text:` line |
-| `edit` (`posting_edit`) | editor (`2`) | `post_id`, `text` or `text_blob: {hash, bytes}`, `images?` (0..4) | Creates next revision from inline text or a blob |
+| `edit` (`posting_edit`) | editor (`2`) | `post_id`, `text` or `text_blob: {hash, bytes}`, `images?` (0..4) | Creates next revision from inline text or a blob. A tab becomes a space and CR LF a line break, and the answer then shows the text as stored; any other sign nobody can see is refused with its place |
 | `approve` (`posting_approve`) | approver | `post_id`, `content_hash` (64 hex) | Approves the exact hash `show` prints; checks the event, cuts and rules |
 | `approve_period` (`posting_approve_period`) | approver | `from_utc`, `to_utc`, `items` (<= 64) | Approves listed pairs; refuses blind approval |
 | `reject` (`posting_reject`) | editor (`2`) | `post_id`, `reason_code?` (`1..4`), `note?` (<= 512 B) | Rejects draft with reason `1..4` |
@@ -348,6 +363,8 @@ Use it for a message that no single calendar event makes, for example a weekly r
 
 - `key`: 1 to 64 bytes of `a-z`, `0-9` and `-`, the name of this message, for example `week-2030-01-07`.
 - `channel` `1..16`, `brand` `1..8`, `lang` two lowercase letters, `text` 1 to 8,192 bytes of UTF-8.
+  A tab becomes a space and CR LF a line break; the answer then shows the text as stored. Any other sign that nobody can see
+  (a zero-width space, a line break of another kind, ...) is refused, and the answer names its place.
 - `start_utc`: the time the message is about in UTC seconds, `1..7258031999`; for a round-up, the first day of the week.
   The form of `schedule` without a time plans nothing after it, and `approve_period` and the weekly batch count the post by it.
 
@@ -436,6 +453,12 @@ event's start, is on a quiet day, or is on a day that already has the channel's 
 count; failed ones and ones that missed their time do not. An owner can change the limit in the channel's rhythm. On a day
 when the clocks change, an hour that does not exist or comes twice is refused and the answer gives both choices as `due_utc`.
 They also need the venue's time zone (`rule_set`, kind `zone`), and the form without a time needs a rhythm.
+A day that becomes quiet after a post got its time holds that post: it does not go out on that day and has a row in `waiting`. Withdraw it,
+schedule it for a day that is not quiet, or take the quiet day back. A time given with `due_utc` after the day became quiet is kept.
+A post that is `due` already, such as one approved without a time or one that waits for a disabled channel, does not go out on that day either.
+When its turn comes it ends as not sent, `its day was made a quiet day while it waited to leave`, with a row in `alerts` and in `waiting`: call
+`withdraw`, `edit`, `approve` and `schedule` to send it another day. If the quiet day is taken back before that, it goes out. The answer to
+the call that makes the day quiet names each such post.
 A post written by hand without an event has no event's start: `at` and `due_utc` plan it for any later time, also after the time
 it was written for, as a late notice. Quiet days and the daily limit still hold for `at`. The form without a time counts back
 from that time and is refused after it.
@@ -467,6 +490,9 @@ goes out only when a person then calls `schedule` with `at`.
   is switched off: call `schedule` for it.
 
 A post that was already handed over for sending cannot be planned again, except one that missed its time.
+A post that is online cannot be planned again either, also when a person put it there and answered `online`: `schedule` says since when
+it is online. Call `edit` to correct it, `withdraw` to take it down, or `compose` for another post. After it was taken down, `edit`,
+`approve` and `schedule` send it again as a new message.
 
 **A post that missed its time:** a post is not sent later than `missed_limit_s` after its time: neither when the server was
 down or its clock was wrong at that time, nor when it waited too long in a stopped or switched off channel. Nothing of it left,
@@ -488,12 +514,15 @@ At its time nothing is sent. Set the destination within the late limit (`missed_
 once. After the limit, or when its event has begun, it is a missed post like any other (`it has no destination; ...`, as long as it has none),
 and setting the destination sends nothing by itself. A post of the weekly batch is named the same way.
 The first destination keeps the approval. Any change after that, also taking the destination away, ends it: a planned post gets an
-`approval_lost` alert with `the place this post goes to was changed`, and one without a time stands in `waiting` with `action=approve`.
+`approval_lost` alert with `the place this post goes to was changed`, and it stands in `waiting` with `action=approve`. While the channel has
+no destination at all, both name `route_ids_set` first: set it, then `show`, `approve` and `schedule`; no `edit` is needed. A post that had
+no time yet gets the `no_destination` row in `alerts`.
 No staff notice goes out about a missing destination; one goes out only when the post was missed.
 
 **Approved posts of a switched off channel:** they are not sent, and that is what the switch is for. They get no `post_missed`
 row each. `alerts` has one line for the channel: `alert kind=posts_not_sent channel=3 severity=info count=7 reason=7 approved
 posts were not sent, because the channel was switched off at the planned time`. It stands for 7 days after the last of them.
+While the channel is still off, the line is `kind=posts_held`, see "Switching off".
 Switching the channel on sends none of them. `do=` says how many can still be scheduled again; `waiting` lists those.
 
 **When the event has begun or is over:** a post cannot be scheduled after the start of its event, neither with `at` nor with
@@ -517,6 +546,11 @@ accepts the approval, the planned post does not go out. `alerts` then has one `a
 has the line `plan lost, it was planned for ...: <reason>`, and `waiting_all` counts it under `plans_lost`. The row ends when the
 post has a new time (`show`, `approve`, `schedule`; a post that is `stale` needs `edit` first, except after a changed setting of its
 channel), or when it is withdrawn or rejected. The row names the step. A post that was approved without a time gets no alert; `waiting` lists it.
+
+When this happens while the post is being sent, `alerts` says nothing yet, and `waiting` has one row with `action=show`: `it is being sent
+right now; wait a minute and look here again`. `approve` and `schedule` refuse too and say to wait; `edit` keeps the new text and says to wait. After
+the answer the usual rows come. `withdraw` is possible at once: if the message arrives, Simple deletes it, or `alerts` asks a person
+to delete it where the channel cannot. While the channel has asked its bot to pause, the post has not left yet, and the usual rows stay.
 
 **A planned post that was refused:** when the platform refuses a post for good, or a desk run ends without posting it, nothing is
 on the channel and nothing is tried again. `alerts` then has one `post_failed` row: the post, the channel, `planned=<date and
@@ -635,6 +669,11 @@ the line `refused:` of `show` name the step.
   to the old place. The alert says so. Delete the message there by hand and call `resolve` as it says, or set the old destination again first:
   then Simple can change and delete it as before. To find the old place, see step 4 of the setup, `posting_route_ids_set`.
   Looks at the new place prove nothing about the old message: Simple does not say that it is gone, and takes no post there for its own.
+- **You removed the old message by hand while a new text waits**, and Simple can neither change nor delete that message (Viber, Instagram, or
+  another destination since then): `withdraw`, `resolve` with outcome `not_online`, then `edit`, `approve` and `schedule`, as the alert says.
+  Or shorter: `resolve` with outcome `not_online` at once. The new text then stays, and `waiting` names what it still needs. Simple has not
+  looked: the log keeps your word with your name and the time. The short way does not hold for a number that was typed by hand (Simple would
+  have to say what to look for first), nor once a correction of that message was handed over: then `withdraw` comes first.
 - **A refused correction** has an alert with `action=resolve pub_id=...`. Either correct the text there by hand and call `resolve`
   with outcome `online`: the approved text then counts as the one online, and nothing is sent. Or call `withdraw` to take the
   post down, then `edit`, `approve` and `schedule` it: it goes out as a new post.
@@ -656,6 +695,26 @@ the line `refused:` of `show` name the step.
   - A newer message that Simple sent itself can be online beside it. Then `approve` and `show` name both: Simple changes its own message,
     and leaves the typed one alone. If the typed one is an old copy of the post, delete it there by hand; if not, leave it. Then call
     `resolve` as `alerts` says.
+- **A channel set to be worked by hand** (`posting_channel_set` or `posting_channel_desc_set` with mode 2, by hand, or 3, desk) gets nothing from
+  Simple any more, also not what was approved, planned or waiting before. One of the two calls is enough. To bring the channel back to the API,
+  both must say mode 1; the order does not matter. The answer of both calls says `Mode that counts: ...`. While only one side still says by hand,
+  the answer and every row in `alerts` and `waiting` about a post that was due name the one call that ends it. That call does not send those posts. A call that is already on its way ends, and its answer is noted. The rest is told in `alerts`:
+  - A post that was due: post it there by hand, then call `resolve` with outcome `online`, or `withdraw` if nobody shall post it.
+    If an older message of the same post is online or could be, the row does not ask for that: settle the older message first, as `alerts` says.
+  - A post planned for later becomes a `manual_pack` when its time comes: `manual_posted` or `manual_skip` ends it. If the channel is back at
+    mode 1 before that time, Simple sends the post at its time. The answer of the call that ends by hand names each such post with its title,
+    its time and the `withdraw` call that stops it, and then the posts that do not go out, because their time came before, each with its next step.
+    A post without a destination is named apart, with the same `withdraw` call: it goes out as soon as one is set in time.
+    `held while its day is quiet` behind a time means: the day became quiet after the post got its time, so it goes out only if the quiet day is
+    taken back in time. When the answer has no room for every post, it says how many are missing. No call lists planned posts by title: use
+    `where` with the `event_id` of the event, or `show` with the `post_id`.
+    Did somebody post such a post by hand already, from the text in `show`? Simple cannot know that, and the answer asks it: call `withdraw` for it now.
+  - A post whose time came just before the switch back, so that nobody got it as a pack: it is not sent. `alerts` names it as missed;
+    schedule it again or withdraw it.
+  - A correction: correct the text there by hand, then call `resolve` with outcome `online`.
+  - A deletion: delete the message there by hand, then call `resolve` with outcome `not_online`.
+  - A lost answer: Simple does not look any more. Look there, then call `resolve` as `alerts` says.
+  Setting the channel back to mode 1 sends nothing of this by itself. Do what `alerts` says; a post that never went out can be scheduled again.
 - **A wrong or expired key** (401) stops the channel, also when the call was a deletion. The alert then says that the message is still
   online; its deletion runs by itself once the channel is switched on with the right key.
 
@@ -692,10 +751,27 @@ or not at all while the old post is online on a channel that cannot change it.
 approved already and waits for post ...`. Approve that one, or withdraw it, and the batch gets its times.
 When the other post needs something else first, such as a text, `action` names that step and `do` leads to its own row. To send the approved post on its own, call `schedule`.
 
+**What `approve` does by itself:** `show` says it in the line `after approve:`, and `approve` does just that.
+
+| Line | What happens |
+|---|---|
+| `it still has to be scheduled` | nothing goes out until somebody calls `schedule` |
+| `it goes out by itself on ...` or `... with the week's batch, at the latest on ...` | the weekly batch plans and sends it, no other step is needed |
+| `it is planned by itself on ...; this channel is not posted through its API, so somebody has to put it up there` | the plan is made, a person posts it |
+| `the change goes out by itself at once` | the post is live and the approval changes it, also with the week's batch |
+| `the change goes out by itself when the pause that this channel asked for is over, at the earliest on ...` | the same, but the channel has just answered that it gets too many requests; nobody has to do anything. When a pause begins or ends after the look, `approve` asks for a new `show` |
+| `Simple changes nothing online, a person has to change the post there: ...` | the post is live, but the channel cannot change a post, the number was typed by hand, or it is not certain where the message is |
+| `nothing goes out while publishing is switched off; when it is switched on in time, ...` | the approval counts, and the post leaves later without another question; the same for a channel that is stopped or switched off in its settings. Several reasons are all named, joined by `, and while` |
+| ``nothing goes out while the old message of this post may still be online, `alerts` says what to do; when it is gone in time, ...`` | the post was withdrawn and has a new text; the new text waits until it is certain that the old message is gone |
+| ``nothing goes out while no place is set for this post, `route_ids_set` sets one; when that is done in time, ...`` | the approval counts, but the post has no chat, page or location to go to |
+| ``nothing, `approve` refuses this post now: ...`` | `approve` would refuse, for this reason |
+
+A sheet without this line says elsewhere why it cannot be approved, such as `cannot go out:` or `needs: a picture is missing`.
+
 **Groups of `waiting_all`:** each row of `waiting` is in one group, so the counts of these groups add up to the number that `waiting` names:
-`pictures_missing`, `drafts`, `edited_texts_kept` (a text by a person that needs a choice), `stale`, `held_batches`, `publications_wait`, `unknown`, `manual_packs`, `posts_stopped`, `changes_paused` (a deletion or correction
+`pictures_missing`, `drafts`, `edited_texts_kept` (a text by a person that needs a choice), `stale`, `held_batches`, `publications_wait`, `unknown`, `manual_packs`, `posts_stopped`, `channels_disabled` (posts, corrections and deletions of a channel that is disabled: `channel_set`), `changes_paused` (a deletion, correction or planned post
 that goes out by itself after a pause the channel asked for), `no_time` (approved, without a
-time), `posts_missed`, `plans_lost`, `posts_failed`, `no_destination` (approved, but the channel does not know where to send it) and `event_begun` (missed, refused or never planned, and the event has begun: nothing to do).
+time), `posts_missed`, `plans_lost`, `posts_failed`, `posts_not_sent` (a post whose send failed without an open `post_failed` alert, for example after a person settled a lost answer as not posted, or after a refused correction: open it with `show`, then follow the step it names), `no_destination` (approved, but the channel does not know where to send it) and `event_begun` (missed, refused or never planned, and the event has begun: nothing to do).
 `desk_runs` and `channels_halted` are not posts and are counted apart.
 
 **Drafts in `alerts`:** all waiting drafts of a channel are one row, `alert kind=drafts_wait channel=3 severity=person count=23 reason=23 drafts wait for
@@ -766,11 +842,49 @@ and `schedule` says so.
 **What "stale" means:** an approved, scheduled, or draft post loses its approval when the source event changes,
 when the address behind its button changes, when an image URL changes under the same variant name, when a setting above
 changes, or when its route or channel is disabled.
-The `content_hash` (version 3) covers text, every image variant name and resolved URL, language, the button's address or that there
-is none, whether the post has an event, the event's start, and on Google also the event's title and end.
-Any change to one of them produces a new hash and causes `approve` to refuse an old hash.
-The hash also says whether the approval changes the post that is live or sends a new one. If a channel loses or gets the right to
-edit after `show`, `approve` refuses the old hash.
+The hash stored with an approval (version 3) covers text, every image variant name and resolved URL, language, the button's address or
+that there is none, whether the post has an event, the event's start, and on Google also the event's title and end.
+The `content_hash` that `show` prints covers more. Its first half is what a person reads: all of that, title and end of the event on every
+channel, the channel's name, the time zone, the picture addresses with the channel's prefix, what still holds the post up (such as
+`cannot go out`, `hidden` or `not settled`), and what the approval does: the line `after approve:` above, with every reason it waits for.
+So publishing switched on or off, a stopped channel, a channel now posted by hand, the weekly batch, a missing picture, or one reason more or
+less ends an older sheet. For a post that is still to go out it also covers the rules that a person set for it (hour, days, posts per day,
+quiet days, weekly batch, a time of its own, planning window, limit for late posts) and the day on which it leaves.
+
+| Changed since `show` | `approve` | `approve_period` |
+|---|---|---|
+| A rule | refused: `the rule for this channel has changed since you looked` | the same |
+| The post leaves on another day | refused, and the refusal names the new day and the old one | a later day: approved, and named first in the answer. An earlier day, or no time left: refused, and the posts of its week wait for it |
+| The post leaves at another hour of the same day | approved; the answer names the time | approved; the answer names the time |
+
+What may move under the same hash is this list and nothing else: the hour in `proposed:` and `after approve:`; the time at which a pause of the
+channel ends; whether a new post waits for the batch or leaves alone; the rows about earlier publications; since when a withdrawn post is wanted
+again; the value of a number typed by hand; and, while the event of a live post is hidden, whether a person has to delete the post there before
+`withdraw`.
+Its second half is where the post goes: service, bot, chat, page, place or account, feed post or story, and the brand. Any change to one of
+them makes `approve` and `approve_period` refuse the old hash. When the destination changed, the refusal says so, and also whether something
+else on the sheet changed; when it can no longer tell for which place the sheet was shown, it only asks for a new `show`.
+**Two posts of one `approve_period` that want the same free time:** the one with the earlier time comes first, and with equal times the one
+listed first. The other gets the time that the rules give it next. On the same or a later day it is approved; on an earlier day, or when no time is left, it is
+refused. The refused post is still a draft, so the others of its week wait with the week's batch until it is approved or rejected;
+the answer says so above its list. Do it before the latest time of that week, or the others leave late or not at all. A post whose
+sheet named no day at all is not refused for that: it is approved without a time and holds up no other. The answer lists the posts that leave at another time than on their sheet first, as
+`approved, at another time than on its sheet; planned for ..., and its sheet said ...`. `from_utc` and `to_utc` are the starts of the events, not the
+times when the posts go out. Posts that leave together
+with the week's batch do not compete: their sheets already count the whole week.
+`show` and that refusal name the place by its kind and the last four characters of its number, such as `chat ending in 1234`, and the test
+bot as `TEST bot`. The whole number is never shown; a number of fewer than eight characters is only called short. The refusal names the
+place that the sheet was shown for, too, when it is the current one with the other bot or the one before the last change. After more
+changes it names only the new place.
+No hash sees a new token behind the same secret name. If you replace a token there, the new bot must be the same account or an
+administrator of the same chats, and every approved post goes out with it: look at `waiting` first.
+For a hand-written post it also covers what the `week:` line says: that an event of its week moved, got another end or name, was
+cancelled, removed, hidden or added since the text was written, or that the week is not watched. So `approve` and `approve_period` with a
+hash from before such a change are refused with `content hash does not match`: call `show` again. Without the line the hash is the same as
+before. An event that begins between `show` and `approve` leaves the line by the clock, so one refusal can come although nobody did
+anything. A post that is approved already keeps its yes and goes out; the change stands as a row in `alerts`.
+An approval that is already given is judged as before; when it is lost because the place or the time zone changed, call `show` before the
+new `approve`. A `content_hash` shown by a build from before this rule is refused once: call `show` again.
 Cut bits (`0..8`: `djs`, `description_en`, `description_bg`, `short_description_en`, `short_description_bg`, `dress_code`,
 `dress_code_bg`, `tickets`, `images`) block approval only for fields used by that draft; unknown bits (`9..15`) fail closed.
 
@@ -787,9 +901,12 @@ When the answer to the deletion was lost, it says `withdrawn, it is not known wh
 
 | State | Meaning for a person | Resolving action in `waiting` |
 |---|---|---|
-| `due` | Waiting for switch, slot, hold, or worker claim | Not in `waiting`; check switch/watch/desk status |
+| `due` | Waiting for slot, hold, or worker claim | Not in `waiting`; check watch/desk status |
 | `in_flight` | Call or desk lease is currently running | While `show` says `in_flight`, do not approve again; wait for the answer (or for the end of the lease) |
 | `waiting, the channel is stopped: <reason>` | `due` or `in_flight`, and the channel stopped itself | `switch_set` after the cause is removed |
+| `waits, the channel is disabled` | `due`, and the channel is disabled in `channel_set` or in its descriptor | `channel_set`; past the missed limit `withdraw` |
+| `waits, the channel asked for a pause` | A planned post or a correction during a pause | None; it goes out by itself, a planned post only within the missed limit |
+| `waits, the bot takes no call for this channel now` | `in_flight`, but the call has not left: another channel of the same bot asked for a pause | None; it goes out by itself, within the missed limit and while the channel is on; a correction goes in any case |
 | `live` | Published (`confirmed` is 0 after the send, 1 after a look has seen the post or a desk live report with evidence) | None; terminal state |
 | `failed`, then the refusal in words when one is stored | Did not publish; a planned post also has a `post_failed` alert | `show`, which says the next step |
 | `unknown` | May have published; never sent again without a person | `resolve`; while Simple still looks at the channel it answers that you should wait |
@@ -864,6 +981,8 @@ max `32,768` B (`160` B per line). Read-back scripts are max `4,096` B (`readbac
 | `site` | `site ID NAME` | `ID` `1..65535`, `NAME` `[a-z][a-z0-9_]{2,31}`, max `32` |
 | `playbook` | `playbook FILE SHA256HEX` | Reviewed canonical playbook; lowercase hash must match |
 | `readback` | `readback FILE SHA256HEX` | Optional read-back script; lowercase hash must match |
+| `page_plan` | `page_plan FILE SHA256HEX` | Optional format 2 plan; only with `page_site` and `--reader-socket`. A run also needs `--guest-folder` |
+| `page_site` | `page_site FILE SHA256HEX` | Reviewed description of the plan's site; a change stops a run that is going on |
 | `site_hours` | `site_hours EN START END` | Global UTC minutes: `EN` `0|1`, `START`/`END` `0..1439` (`start == end`: 24 h) |
 | `site_rest` | `site_rest WARN OTHER GAP` | Global seconds: `WARN` `3600..2592000`, `OTHER` `0..2592000`, `GAP` `0..86400` |
 | `step_classes` | `step_classes SHA256HEX CSV` | `1..64` items of `keep` or `short`; max `16` entries |
@@ -872,7 +991,7 @@ max `32,768` B (`160` B per line). Read-back scripts are max `4,096` B (`readbac
 | `readback_wait` | `readback_wait TICKS` | `1..86400` (default `600`) |
 | `club_config` | `club_config HOST PATH SECRET RENEW BASE MAX BUDGET` | `RENEW<=7200`, `BASE<=600`, `MAX<=3600`, `BUDGET<=15000` ms; distinct secret |
 | `console_settings` | `console_settings PROBE REST` | `PROBE` `2..600` (default `10`), `REST` `0..3600` (default `30`) |
-| `console_landmark` | `console_landmark SITE SHA256HEX CODE` | Max `32`; without landmarks console stays locked (`no_landmark`) |
+| `console_landmark` | `console_landmark SITE SHA256HEX CODE` | Max `32`; `SHA256HEX` of the `playbook` line; without landmarks console stays locked (`no_landmark`) |
 | `input_caps` | `input_caps ACTIONS RUNS SUBMITS` | Per run / per UTC day / per site per UTC day |
 | `input_frame` | `input_frame W H` | `1..16384` |
 | `input_seed` | `input_seed SEED` | Read and ignored: the input pace is fixed (old settings files still load) |
@@ -898,7 +1017,9 @@ screen_size 1280 800
 ```
 
 Only values differing from current state emit events. A bad settings file changes nothing and sets `settings_errors`,
-`settings_error_line`, and `settings_error_reason` in status. Playbooks using `Shift+Tab` are refused.
+`settings_error_line`, and `settings_error_reason` in status. One exception: refused at the start of the worker, it takes
+back the landmarks that an earlier start left in the log, and the console stays locked until settings load. Correct the
+file, or restart the worker when only a file that the settings name was wrong. Playbooks using `Shift+Tab` are refused.
 
 ### Reading status (`desk_worker status --status PATH [--max-age SEC] [--net-counter PATH]`)
 
@@ -914,9 +1035,14 @@ Exit codes: `0` ok, `1` not running / stale / failure, `2` bad CLI usage.
   the status command still succeeds for a running worker.
 - `console_locked` / `console_lock_reason` / `console_lock_since_utc`: lockout state (`none`, `start`, `held`,
   `unknown`, `probe_timeout`, `rest`, `no_landmark`, `landmark_pending`, `signin`).
+- `landmark_check`: how the screen of a locked console is judged, by the landmarks bound now: `picture` (compared with the
+  stored one); `none` (no landmark is bound: the settings were refused at the start or name none; the console stays locked,
+  see `settings_error_reason`); `only a model can answer, without one the console stays locked`: give the landmark screen a
+  `hash` or `crop` check; or `no loaded playbook checks it, the console stays locked`: the `console_landmark` line names
+  another playbook than the `playbook` line.
 - `monitor`: `up` or `down`.
 - `input_events_since_lock`, `capture_events_since_lock`: must both be `0` while locked.
-- `half_typed`: shown only when the desk left a half-typed character open; click into the guest and press Escape once.
+- `half_typed`: shown only when the desk left a half-typed character open; do not click into the guest; press Escape once.
 - `job`, `job_step`, `job_phase`: active job hex id or `none`, step index, and phase (`idle`, `act`, `capture`,
   `check`, `waiting_readback`, `at_gate`, `waiting_person`, `done`, `stopped`, `unknown`).
 - `last_claim_utc` / `last_claim_outcome` (`none`, `job`, `empty`, `bad_job`, `refused`, `failed`),
@@ -954,14 +1080,16 @@ A rising `refused_connections` means a playbook or a site tries to reach a host 
 
 A **stop** halts a site without touching the screen and opens a `work.person_needed` item:
 `landmark_failed` (1), `unexpected_screen` (2, applies `warning_rest_s`), `preview_differs` (3), `cap_reached` (4),
-`person_at_console` (5), `verifier_unavailable` (6), `submit_gate_closed` (7), `monitor_down` (8), `vm_gone` (9).
+`person_at_console` (5), `verifier_unavailable` (6), `submit_gate_closed` (7), `monitor_down` (8), `vm_gone` (9),
+`key_stuck` (12), `focus_moved` (13), `word_not_shown` (14); these three rest the site like `unexpected_screen`.
 1. Take the console via the `desk-console` SSH lock wrapper.
 2. Confirm `console_locked=true`, `input_events_since_lock=0`, and `capture_events_since_lock=0` in `status`.
 3. Inspect and fix the guest screen manually, then close the console.
 4. Confirm `console_locked=false`, wait for `resting_until_utc` to expire if set (clearing never shortens rest),
    and run `desk_worker clear SITE --spool DIR` as `--owner-uid`.
    The spool dir must be `0700` and request files mode `0600` (`clear 1 SITE TIME_US NONCE_HEX`, max `160` B).
-   Each clear runs at most once across crashes; it refuses with `console_locked` or `run_active`.
+   Each clear runs at most once across crashes; it refuses with `console_locked` or `run_active`,
+   the second also while a page run goes on.
 
 **After a crash:** restart `desk_worker serve`.
 It replays `events.raw` in fold-only mode before starting any driver, resets `console_lock` to `start` (locked),
@@ -972,7 +1100,7 @@ Checked against: `apps/desk/README.md`, `apps/desk/root/README.md`, `apps/desk/c
 `apps/desk/ctl/desk_ctl_spool.c`, `apps/desk/ctl/desk_ctl_settings_apply.c`, `apps/desk/ctl_cfg/desk_ctl_settings_parse.c`,
 `apps/desk/ctl_cfg/desk_ctl_settings_guest.c`, `systems/desk/system/README.md`, `systems/desk/work/site_rest/README.md`,
 `systems/desk/work/run/README.md`, `systems/desk/guest/console_lock/README.md`, `systems/posting/assist/desk_setup/README.md`,
-`systems/posting/assist/desk_ask/README.md`, `systems/desk/work/catalog/work_club.h`,
+`systems/posting/assist/desk_ask/README.md`, `systems/desk/work/catalog_club/catalog_club.h`,
 `systems/desk/guest/catalog/guest_catalog.h`.
 
 ### Making reference crops
@@ -1146,7 +1274,12 @@ HTTP answer and nothing is stored.
 | `Refused: the account (kind 3) may hold only letters, digits, - and _.` | Also for `location (kind 4)` and `user (kind 7)` | `posting_route_ids_set` with the bare id |
 | `Refused: confirm old_publisher_stopped=true before turning the publish switch on.` | Cutover not confirmed | Stop old publisher, verify, pass `true` |
 | `Refused: this draft is stale; use edit to make a new revision, then approve that one.` | The event, a route or a channel changed | Call `posting_edit`, then `posting_show` and `posting_approve` |
-| `Refused: content hash does not match the current text, somebody may have changed it. Call show, read it, and approve with the hash it gives.` | Somebody wrote another text since you looked, or the hash is mistyped | Call `posting_show`, read the text, approve with its hash |
+| `Refused: content hash does not match the current text, somebody may have changed it. Call show, read it, and approve with the hash it gives.` | Text, picture, button, event, channel name or time zone changed since you looked, the approval would now do something else than the line `after approve:` said (section "What `approve` does by itself"), or the hash is mistyped or from an older build | Call `posting_show`, read it, approve with its hash |
+| `Refused: the rule for this channel has changed since you looked. Call show, read it, and approve with the new content_hash.` | Somebody changed the hour, the days, the quiet days, the weekly batch, the planning window or another rule of this post | Call `posting_show`, read the new day and time, then `posting_approve` |
+| `Refused: this post would now go out on <day and time>, and the sheet you looked at said <day>. Call show, read it, and approve with the new content_hash.` | Another post took the free time, or the day is over | Call `posting_show`, then `posting_approve` |
+| `Refused: no free time for this post after the day you saw.` | `approve_period`: other posts took every time that is left before its event | Move another post, or change the rules of the channel; then `posting_show` |
+| `Refused: this post would now go out on an earlier day than its sheet said. Call show, read it, and approve with the new content_hash.` | `approve_period`: another post took the time of this one, and the rules now give it an earlier day | Call `posting_show`, then `posting_approve` |
+| `Refused: the destination changed since this post was shown. Ask an owner if you did not expect it. Then call show and approve with the new content_hash.` | Chat, page, place, account, bot, service, story or brand changed since `show` | Ask an owner whether the change was meant, call `posting_show`, then `posting_approve` |
 | `Refused: every post in the period must be listed with its current content hash.` | Unlisted post in period | List all posts in `[from_utc, to_utc]` |
 | `source event has a cut field and cannot be approved` | Draft uses a cut source field (or unknown bit) | Fix source event or shorten draft |
 | `Refused: a post with this key exists; edit it instead.` | `compose` with a used key | Use `edit` with the post id in the answer |
@@ -1171,6 +1304,7 @@ HTTP answer and nothing is stored.
 | `worker=not_running` (`reason=stale` / `missing` / `bad_file`) | Desk status old, absent, or unreadable | Check `desk_worker` process and `--status` path |
 | `landmark_failed` / `signin` | Landmark check failed or session expired | Take console, sign in, close, `clear` |
 | `unexpected_screen` | Blocker, popup, or warning seen | Take console, resolve, wait rest, `clear` |
+| `key_stuck` / `focus_moved` / `word_not_shown` | The desk stopped typing: a key would not come up, the focus left the field, or the word did not appear | Take console, look at the field, clear it, `clear` |
 | `preview_differs` | Preview check failed before submit | Inspect evidence hash, fix content/playbook |
 | `control_missing` | Crop missed, model missed, or no fallback | Console: evidence frame, `deskcrop` crop, new hash |
 | `verifier_unavailable` | Verifier unanswered past `verify_timeout` | Check verifier service (not built yet) |

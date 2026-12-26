@@ -51,6 +51,8 @@ static const life_answer life_answers[] = {
     [CLUB_LIFE_SIDE_503_SENT] = {"{\"ok\":false,\"error_code\":503,\"description\":\"Service Unavailable\"}", HTTPS_ANSWERED, 503},
     [CLUB_LIFE_SIDE_LOST_BEFORE] = {"", HTTPS_TIMEOUT, 0},
     [CLUB_LIFE_SIDE_CUT] = {"{\"ok\":true,\"result\":{\"mess", HTTPS_ANSWERED, 200},
+    [CLUB_LIFE_SIDE_TOO_LARGE] = {"", HTTPS_TOO_LARGE, 0},
+    [CLUB_LIFE_SIDE_413] = {"{\"ok\":false,\"error_code\":413,\"description\":\"Request Entity Too Large\"}", HTTPS_ANSWERED, 413},
     [CLUB_LIFE_SIDE_NO_CHAT] = {"{\"ok\":false,\"error_code\":400,\"description\":\"Bad Request: chat not found\"}",
                                 HTTPS_ANSWERED, 400},
     [CLUB_LIFE_SIDE_NO_RIGHTS] = {"{\"ok\":false,\"error_code\":400,\"description\":\"Bad Request: need administrator rights"
@@ -114,7 +116,8 @@ static https_outcome life_give_message(const https_exchange *call, https_reply *
 }
 
 static bool life_is_sent(club_life_side side) {
-    return side == CLUB_LIFE_SIDE_WELL || side == CLUB_LIFE_SIDE_LOST || side == CLUB_LIFE_SIDE_503_SENT || side == CLUB_LIFE_SIDE_CUT;
+    return side == CLUB_LIFE_SIDE_WELL || side == CLUB_LIFE_SIDE_LOST || side == CLUB_LIFE_SIDE_503_SENT || side == CLUB_LIFE_SIDE_CUT ||
+           side == CLUB_LIFE_SIDE_TOO_LARGE;
 }
 
 static https_outcome life_send(club_life_far *far, const https_exchange *call, https_reply *reply) {

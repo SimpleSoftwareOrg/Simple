@@ -52,17 +52,20 @@ unforgeable from inside a payload.
 
 | Type | Bytes after the frame | Size |
 |---|---|---|
-| EVENT | head at 16 (`len u32`, `kind u16`, `reserved u16` = 0, `seq u64`, `cause u64`, `time_us i64`), payload at 48, zero padding | `48 + round8(len)` |
+| EVENT | head at 16 (`len u32`, `kind u16`, `reserved u16`: the version, `seq u64`, `cause u64`, `time_us i64`), payload at 48, zero padding | `48 + round8(len)` |
 | RECEIVED | `origin_seq u64` at 16, `origin_offset u64` at 24, head at 32, payload at 64, zero padding | `64 + round8(len)` |
 | OPEN | body at 16, zero padding | `16 + round8(body bytes)`, body at most 32,768 |
 | COMMIT | `group_bytes u32` at 16, `records u32` at 20, `group_number u64` at 24, `file_value u64` at 32 | 40 |
 | IMPORT | body at 16, zero padding | `16 + round8(body bytes)`, body at most 32,768 |
 
 A record parses (`rawfile_parse`) when its size fits the bytes present and the limits above, its CRC matches, its
-type is known, every zero field is zero, for EVENT and RECEIVED `reserved` is 0, `len` is at most
-`EV_MAX_PAYLOAD_BYTES`, the size equals the formula and the padding is zero, for RECEIVED the origin system is
+type is known, every zero field is zero, for EVENT and RECEIVED `len` is at most `EV_MAX_PAYLOAD_BYTES`, the size equals the formula and the padding is zero, for RECEIVED the origin system is
 1 to 65,535 and not its own system, and for COMMIT the size is 40 and system and detail are 0. Parsing cannot
 check a COMMIT's file value: the walk of `rawfile_open` and `rawfile_next` compare it with the header's.
+
+The 2 bytes `reserved` of the head are the number of the version that wrote the event (`ev_head_version`,
+`lib/rt/evcontract/README.md`). Every number parses; 0 means not known. `rawfile_put_event` still refuses a head with
+a number other than 0, so every file written through it holds 0.
 
 ### Bodies the module writes
 
@@ -285,8 +288,8 @@ start, and `window_bytes` is then 0. `record.group` is `window_at`. Move a curso
 | `tests/rawfile_crc_slicing_test.c` | all eight tables regenerated from the polynomial and compared entry by entry; every length 0 to 64 at every start offset 0 to 7, constant-byte buffers, lengths up to 65,536 and every byte value at every position of two words, each against a bitwise reference kept in the test |
 | `tests/rawfile_crc_fuzz.c` | `rawfile_crc32c` of the input (from a start offset taken from its first byte) equals a bitwise reference; the function does not chain, so there is no split |
 | `tests/rawfile_layout_test.c` | header, EVENT, RECEIVED, OPEN, IMPORT, COMMIT and the begun group byte by byte; `rawfile_event_bytes`; constants |
-| `tests/rawfile_put_test.c` | put, body and seal with their caps and refusals |
-| `tests/rawfile_parse_test.c` | every structural check of a record, the COMMIT's bytes 16 to 40 |
+| `tests/rawfile_put_test.c` | put, body and seal with their caps and refusals; no version is written |
+| `tests/rawfile_parse_test.c` | every structural check of a record, the version of an EVENT and of a RECEIVED, the COMMIT's bytes 16 to 40 |
 | `tests/rawfile_open_test.c` | every argument rule of open, create, create with `import`, missing files |
 | `tests/rawfile_walk_test.c` | visits, refusal, a cursor inside a visit, bad headers, accessors |
 | `tests/rawfile_commit_test.c` | commit results, two syncs, `RAWFILE_DAMAGED`, group limits, the file value |

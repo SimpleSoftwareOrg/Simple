@@ -1,0 +1,50 @@
+load("@gate//rules:c.bzl", "c_fuzz", "c_library", "c_test")
+
+c_library(
+    name = "pipe",
+    srcs = ["src/nodepipe.c"],
+    headers = ["nodepipe.h"],
+    exported_deps = ["//lib/drv/nodeframe:nodeframe"],
+    visibility = ["PUBLIC"],
+)
+
+c_library(
+    name = "link",
+    srcs = ["src/nodelink.c"],
+    headers = ["nodelink.h"],
+    exported_deps = [
+        "//lib/base/ports:ports",
+        "//lib/drv/loop:loop",
+        "//lib/drv/nodeframe:nodeframe",
+        "//lib/drv/nodehealth:nodehealth",
+        "//lib/mod/nodework/catalog:catalog",
+        "//lib/rt/evhost:evhost",
+    ],
+    visibility = ["PUBLIC"],
+)
+
+c_library(
+    name = "link_kit",
+    srcs = [
+        "tests/kit_app.c",
+        "tests/kit_host.c",
+        "tests/kit_wire.c",
+    ],
+    headers = ["tests/kit.h"],
+    deps = ["//lib/sim/simrng:simrng"],
+    exported_deps = [
+        ":link",
+        "//lib/sim/simclock:simclock",
+        "//lib/sim/simfs:simfs",
+    ],
+)
+
+c_test(name = "nodepipe_test", srcs = ["tests/nodepipe_test.c"], deps = [":pipe"])
+
+c_test(name = "nodelink_health_test", srcs = ["tests/nodelink_health_test.c"], deps = [":link", ":link_kit"])
+
+c_test(name = "nodelink_inbox_test", srcs = ["tests/nodelink_inbox_test.c"], deps = [":link", ":link_kit"])
+
+c_test(name = "nodelink_order_test", srcs = ["tests/nodelink_order_test.c"], deps = [":link", ":link_kit"])
+
+c_fuzz(name = "nodepipe_fuzz", srcs = ["tests/nodepipe_fuzz.c"], deps = [":pipe"])

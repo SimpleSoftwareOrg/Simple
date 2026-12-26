@@ -51,7 +51,7 @@ T644b depends on this module. It handles the requests, `change_done`, `change_re
 | Items | `items_menu_read`, `items_key_of_pos_id`, `items_item_view`, `items_list` |
 | Groups | `items_group_name`, `items_group_by_name`, `items_group_describe`, `items_group_list`, `items_group_is_local` |
 | Changes | `items_change_of`, `items_change_get`, `items_changes`, `items_change_counts` |
-| Categories | `items_category_describe`, `items_category_of_key`, `items_category_change_counts` |
+| Categories | `items_category_describe`, `items_category_wished` (what the last change asked for, also after a refusal), `items_category_of_key`, `items_category_change_counts` |
 | Text | `items_text_ok`, `items_fold_equal` |
 
 ## Deviations (T1)
@@ -77,6 +77,10 @@ T644b depends on this module. It handles the requests, `change_done`, `change_re
 | `catalog_category_capacity_test` | `items_group_test` (eviction rules) |
 
 The request, change, done/refused and category input cases go to T644b. The layout and compat cases went to the catalog (T640b).
+
+`items_till_price(menu, key, &cents)` gives the price the till holds now. It is false for a product the till does not have (not in the
+table, or local: made here and not yet told by the till). `items_item_view` differs: it shows the asked price while a change waits.
+`items_till_sells(menu, key)` tells in the same way whether the till sells the product now, whatever waits.
 
 ## Tests
 

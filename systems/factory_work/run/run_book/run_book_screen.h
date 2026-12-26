@@ -88,7 +88,7 @@ typedef struct run_view {
 } run_view;
 
 _Static_assert(sizeof(run_screen_patch) == RUN_SCREEN_PATCH_BYTES, "the shown patch is 8,160 bytes");
-_Static_assert(sizeof(run_view) == RUN_SCREEN_VIEW_BYTES, "run.screen is 59,632 bytes");
+_Static_assert(sizeof(run_view) == RUN_SCREEN_VIEW_BYTES, "run.screen is 63,792 bytes");
 
 _Static_assert(sizeof(run_screen_note) == RUN_SCREEN_NOTE_BYTES, "a kept note is 1,040 bytes");
 const run_screen_note *run_screen_note_of(const run_view *screen, uint64_t run_id);
@@ -96,6 +96,8 @@ bool run_screen_note_withheld(const run_ledger_row *row);
 bool run_screen_shows(const run_view *screen, const run_ledger_row *row);
 bool run_screen_opened(const run_view *screen, const run_ledger_row *row);
 uint64_t run_screen_log_end(const run_view *screen);
+bool run_screen_reads_log(const run_view *screen);
+uint64_t run_screen_followed(const run_view *screen);
 uint32_t run_screen_age(int64_t now_us, const run_issues_book *issues);
 clockwake_need run_screen_fresh_need(void);
 clockwake_need run_screen_age_need(int64_t now_us, const run_issues_book *issues);

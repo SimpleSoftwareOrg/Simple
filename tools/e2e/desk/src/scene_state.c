@@ -323,6 +323,7 @@ static void desk_scene_bind_world(desk_scene *scene) {
         .context = scene,
         .open_place = desk_scene_open_place,
         .close_places = desk_scene_close_places,
+        .shots_reader = simforeign_port(&scene->shots_folder),
         .say = desk_scene_say,
         .stopping = desk_scene_stopping,
         .lock = {.ops = &desk_scene_lock_ops, .ctx = scene},
@@ -342,6 +343,7 @@ static void desk_scene_init_simfs(desk_scene *scene) {
     (void)simfs_init(&scene->data_fs, scene->data_mem, sizeof scene->data_mem, 16u, DESK_SCENE_DATA_BYTES);
     (void)simfs_init(&scene->blob_fs, scene->blob_mem, sizeof scene->blob_mem, 64u, DESK_SCENE_BLOB_BYTES);
     (void)simfs_init(&scene->shots_fs, scene->shots_mem, sizeof scene->shots_mem, 16u, DESK_SCENE_SHOTS_BYTES);
+    scene->shots_folder = (simforeign){.files = simfs_port(&scene->shots_fs)};
     (void)simfs_init(&scene->creds_fs, scene->creds_mem, sizeof scene->creds_mem, 4u, DESK_SCENE_CREDS_BYTES);
     (void)simfs_init(&scene->settings_fs, scene->settings_mem, sizeof scene->settings_mem, 8u, DESK_SCENE_SETTINGS_BYTES);
     (void)simfs_init(&scene->status_fs, scene->status_mem, sizeof scene->status_mem, 4u, DESK_SCENE_STATUS_BYTES);
@@ -374,8 +376,8 @@ bool desk_scene_open_scene(desk_scene *scene, uint32_t seed, uint32_t case_id) {
     qcfg.record_buf = scene->qmp_record;
     qcfg.record_cap = sizeof scene->qmp_record;
     (void)qmpsim_init(&scene->qmp, &qcfg);
-    if (!desk_scene_prepare_scene(scene, seed, case_id)) return false;
     desk_scene_init_settings(scene);
+    if (!desk_scene_prepare_scene(scene, seed, case_id)) return false;
     desk_scene_bind_world(scene);
     scene->lock_file_present = 1u;
     return desk_scene_start_app(scene);

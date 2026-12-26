@@ -1,8 +1,12 @@
 #include <string.h>
 
 #include "systems/posting/editorial/need_words/need_words.h"
+#include "systems/posting/editorial/posting_answer_lines/posting_answer_lines.h"
 #include "systems/posting/editorial/posting_facts/posting_facts.h"
 #include "systems/posting/editorial/posting_facts/src/posting_facts_internal.h"
+#include "systems/posting/editorial/stopped_words/stopped_words.h"
+#include "systems/posting/shared/posting_missed/posting_missed.h"
+#include "systems/posting/shared/posting_phase/posting_phase.h"
 
 bool posting_view_is_missed_post(const posting_view_facts *facts, const posts_entry *entry) {
     return facts->order->post_told[entry - facts->posts->entries] == POSTING_ALERT_POST_MISSED;
@@ -16,42 +20,26 @@ int64_t posting_view_wait_stamp(const posts_entry *entry) {
     return entry->state == EDITORIAL_POST_DRAFT ? entry->created_us : entry->updated_us;
 }
 
-void posting_view_put_proposed(posting_view_buf *buf, const posting_when_plan *plan) {
-    if (plan->kind == POSTING_WHEN_PLAN_NONE) return;
-    posting_view_buf_cstr(buf, " proposed=");
-    posting_when_put_row(buf, plan);
-}
-
 bool posting_view_is_kept(const posting_view_facts *facts, const posts_entry *entry) {
     if (entry->state != EDITORIAL_POST_STALE_STATE || entry->origin != EDITORIAL_ORIGIN_PERSON) return false;
     if (entry->reason != EDITORIAL_STALE_EVENT_CHANGED && entry->reason != EDITORIAL_STALE_RULE_CHANGED) return false;
     return drafting_event_find(facts->drafting, entry->event_id) != NULL;
 }
 
-static void format_wait_head(posting_view_buf *buf, uint32_t revision, uint8_t channel, const char *state) {
-    posting_view_buf_cstr(buf, " rev=");
-    posting_view_buf_u64(buf, revision);
-    posting_view_buf_cstr(buf, " ch=");
-    posting_view_buf_u64(buf, channel);
-    posting_view_buf_cstr(buf, " state=");
-    posting_view_buf_cstr(buf, state);
-}
-
-static void format_wait_ids(posting_view_buf *buf, const uint8_t pub_id[EDITORIAL_ID_BYTES],
-                            const uint8_t post_id[EDITORIAL_ID_BYTES]) {
-    posting_view_buf_id(buf, "pub ", pub_id);
-    posting_view_buf_id(buf, " post=", post_id);
+static void posting_facts_put_wait_tail(posting_view_buf *buf, const posting_view_facts *facts, const posts_entry *entry) {
+    posting_names_append_tail(buf, facts, entry, " channel=");
+    posting_facts_put_side(buf, facts, entry);
+    posting_lines_put_row_end(buf);
 }
 
 static void format_wait_missed(const posting_view_facts *facts, const posts_entry *entry, posting_view_buf *buf) {
     const posting_alert_record *missed = posting_view_missed(facts, entry);
     if (missed == NULL) return;
     posting_view_buf_id(buf, "post ", entry->post_id);
-    format_wait_head(buf, entry->revision, entry->channel, "");
+    posting_lines_put_wait_head(buf, entry->revision, entry->channel, "");
     posting_view_append_missed(buf, facts, missed);
     posting_view_put_alert_action(buf, facts, missed);
-    posting_names_append_tail(buf, facts, entry, " channel=");
-    posting_view_buf_raw(buf, "\n", 1u);
+    posting_facts_put_wait_tail(buf, facts, entry);
 }
 
 lost_words_step posting_facts_wait_step(const posting_view_facts *facts, const posts_entry *entry) {
@@ -60,75 +48,109 @@ lost_words_step posting_facts_wait_step(const posting_view_facts *facts, const p
     return step;
 }
 
+static lost_words_step posting_facts_group_step(const posting_view_facts *facts, const posts_entry *entry, uint8_t group) {
+    if (group == POSTING_VIEW_GROUP_NOWHERE) {
+        return entry->state == EDITORIAL_POST_STALE_STATE ? posting_facts_wait_step(facts, entry) : (lost_words_step){.action = "route_ids_set"};
+    }
+    if (group == POSTING_VIEW_GROUP_HELD_BACK) return posting_facts_held_step(facts, entry);
+    if (group == POSTING_VIEW_GROUP_QUIET) return posting_facts_quiet_step();
+    if (group == POSTING_VIEW_GROUP_MISSED) return posting_facts_missed_step(facts, entry);
+    if (group == POSTING_VIEW_GROUP_NOT_SENT) return posting_facts_not_sent_step(facts, entry);
+    if (group == POSTING_VIEW_GROUP_HELD) return (lost_words_step){.action = "none"};
+    return posting_facts_wait_step(facts, entry);
+}
+
+lost_words_step posting_facts_list_step(const posting_view_facts *facts, const posts_entry *entry) {
+    size_t slot = entry == NULL || facts->posts == NULL ? POSTS_CAP : (size_t)(entry - facts->posts->entries);
+    uint8_t group = slot < POSTS_CAP && facts->order != NULL ? facts->order->post_waits[slot] : POSTING_VIEW_GROUP_NONE;
+    if (group == POSTING_VIEW_GROUP_NONE) return (lost_words_step){0};
+    if (group == POSTING_VIEW_GROUP_BEGUN || posting_rows_too_late(facts, entry)) {
+        return (lost_words_step){.action = "none", .todo = posting_lines_too_late_todo()};
+    }
+    return posting_facts_group_step(facts, entry, group);
+}
+
 static bool put_what_it_waits_for(posting_view_buf *buf, const posting_view_facts *facts, const posts_entry *entry) {
     const lost_words_step kept = posting_facts_kept_step(facts, entry);
     if (kept.action == NULL) return false;
-    posting_facts_put_todo(buf, &kept);
+    posting_lines_put_todo(buf, kept.typed_number, kept.todo);
+    posting_view_buf_mark_step(buf, kept.action);
     return true;
 }
 
-static void format_wait_nowhere(const posting_view_facts *facts, const posts_entry *entry, posting_view_buf *buf) {
-    posting_view_buf_id(buf, "post ", entry->post_id);
-    format_wait_head(buf, entry->revision, entry->channel, posting_view_post_state_name(entry->state));
-    posting_facts_put_nowhere_row(buf, facts, entry);
+static void put_wait_step(posting_view_buf *buf, const posting_view_facts *facts, const posts_entry *entry, const posting_when_plan *proposed) {
+    const lost_words_step step = posting_facts_wait_step(facts, entry);
+    posting_view_buf_part_cstr(buf, POSTING_PART_ACTION, " action=", step.action);
+    if (step.pub_id != NULL) posting_view_buf_part_id(buf, POSTING_PART_PUB, " pub_id=", step.pub_id);
+    if (!put_what_it_waits_for(buf, facts, entry)) posting_facts_put_need_wait(buf, facts, entry, false);
+    posting_answer_lines_put_proposed(buf, proposed);
 }
 
-static void put_wait_step(posting_view_buf *buf, const posting_view_facts *facts, const posts_entry *entry, const posting_when_plan *proposed) {
-    static const posting_view_labels labels = {" reason=", " do=", "", false};
-    const lost_words_step step = posting_facts_wait_step(facts, entry);
-    posting_view_buf_cstr(buf, " action=");
-    posting_view_buf_cstr(buf, step.action);
-    if (step.pub_id != NULL) posting_view_buf_id(buf, " pub_id=", step.pub_id);
-    if (!put_what_it_waits_for(buf, facts, entry)) posting_view_put_need(buf, facts, entry, &labels);
-    posting_view_put_proposed(buf, proposed);
+static bool posting_facts_format_wait_grouped(const posting_view_facts *facts, const posts_entry *entry,
+                                              uint8_t group, posting_view_buf *buf) {
+    if (group != POSTING_VIEW_GROUP_NOWHERE && group != POSTING_VIEW_GROUP_HELD_BACK &&
+        group != POSTING_VIEW_GROUP_QUIET && group != POSTING_VIEW_GROUP_NOT_SENT) return false;
+    posting_view_buf_id(buf, "post ", entry->post_id);
+    posting_lines_put_wait_head(buf, entry->revision, entry->channel, posting_view_post_state_name(entry->state));
+    if (group == POSTING_VIEW_GROUP_NOWHERE) posting_facts_put_nowhere_row(buf, facts, entry);
+    else if (group == POSTING_VIEW_GROUP_HELD_BACK) posting_facts_put_held_back(buf, facts, entry);
+    else if (group == POSTING_VIEW_GROUP_QUIET) posting_facts_put_quiet_row(buf, facts, entry);
+    else posting_facts_put_not_sent_row(buf, facts, entry);
+    return true;
 }
 
 static void format_wait_post(const posting_view_facts *facts, const posts_entry *entry, const posting_when_plan *proposed,
                              posting_view_buf *buf) {
-    static const char TOO_LATE[] = " reason=not sent: the event has begun action=none do=nothing, this row ends with the event";
     posting_view_buf_id(buf, "post ", entry->post_id);
-    format_wait_head(buf, entry->revision, entry->channel, posting_view_post_state_name(entry->state));
-    posting_view_buf_cstr(buf, " ts=");
+    posting_lines_put_wait_head(buf, entry->revision, entry->channel, posting_view_post_state_name(entry->state));
+    posting_view_buf_part(buf, POSTING_PART_OTHER, " ts=");
     posting_view_buf_i64(buf, posting_view_wait_stamp(entry) / 1000000);
-    if (posting_rows_too_late(facts, entry)) posting_view_buf_cstr(buf, TOO_LATE);
+    if (posting_rows_too_late(facts, entry)) posting_lines_put_too_late(buf);
     else put_wait_step(buf, facts, entry, proposed);
-    posting_names_append_tail(buf, facts, entry, " channel=");
-    posting_view_buf_raw(buf, "\n", 1u);
+    posting_facts_put_wait_tail(buf, facts, entry);
 }
 
-static void format_wait_pub_reason(posting_view_buf *buf, const publications_book *pubs,
+static void format_wait_pub_reason(posting_view_buf *buf, const posting_view_facts *facts,
                                    const publications_record *rec) {
-    core_str_t note;
+    if (posting_facts_put_unsent_why(buf, facts, rec, NULL)) return;
     if (rec->state != EDITORIAL_PUB_WAITS_PERSON_STATE || rec->reason != EDITORIAL_WAIT_DESK_CONTENT) return;
-    note = publications_text(pubs, rec);
-    posting_view_buf_cstr(buf, " reason=desk_content");
-    if (note.len > 0u && note.ptr != NULL) {
-        posting_view_buf_cstr(buf, " (");
-        posting_view_buf_plain(buf, note.ptr, note.len);
-        posting_view_buf_raw(buf, ")", 1u);
-    }
+    posting_answer_lines_put_desk_note(buf, publications_text(facts->pubs, rec));
+}
+
+static uint32_t limit_of(const posting_view_facts *facts) {
+    return posting_missed_limit(facts->alerts == NULL ? 0u : facts->alerts->missed_limit_s);
+}
+
+bool posting_facts_has_begun(const posting_view_facts *facts, const publications_record *rec) {
+    const posts_entry *post = rec->due_utc == 0 ? NULL : posts_find(facts->posts, rec->post_id);
+    if (post == NULL) return false;
+    return posting_missed_past_start(rec->due_utc, posting_phase_start_of(post->event_id, post->event_start_utc), facts->now_utc);
 }
 
 static void put_run_again(posting_view_buf *buf, const posting_view_facts *facts, const publications_record *rec) {
-    if (posting_facts_held_edit(facts, rec) == CHANGE_HELD_PAUSED) {
-        posting_view_buf_cstr(buf, " action=none do=nothing: Simple sends the new text by itself after the pause");
-        return;
-    }
-    posting_view_buf_cstr(buf, " action=switch_set channel=");
-    posting_view_buf_u64(buf, rec->channel);
+    const uint32_t limit_s = limit_of(facts);
+    const stopped_words_case item = {.post_id = rec->post_id,
+                                     .limit_s = limit_s,
+                                     .why = posting_facts_held_send(facts, rec),
+                                     .channel = rec->channel,
+                                     .is_change = rec->due_utc == 0,
+                                     .has_begun = posting_facts_has_begun(facts, rec),
+                                     .is_late = rec->due_utc != 0 && posting_missed_is_late(rec->due_utc, facts->now_utc, limit_s)};
+    stopped_words_put_step(buf, &item);
+    posting_view_buf_mark_step(buf, "none");
+    if (!item.has_begun && !item.is_late && posting_facts_goes_out_on_a_quiet_day(facts, rec)) posting_lines_put_quiet_note(buf);
 }
 
 static void format_wait_stopped(const posting_view_facts *facts, const publications_record *rec,
                                 posting_view_buf *buf) {
-    format_wait_ids(buf, rec->pub_id, rec->post_id);
-    format_wait_head(buf, rec->revision, rec->channel, "");
+    posting_lines_put_wait_ids(buf, rec->pub_id, rec->post_id);
+    posting_lines_put_wait_head(buf, rec->revision, rec->channel, "");
     if (posting_facts_held_deletion(facts, rec) != CHANGE_HELD_NOT) {
         posting_facts_put_leaving_wait(buf, facts, rec);
     } else if (posting_view_append_stopped(buf, facts, rec->pub_id)) {
         put_run_again(buf, facts, rec);
     }
-    posting_names_append_tail(buf, facts, posts_find(facts->posts, rec->post_id), " channel=");
-    posting_view_buf_raw(buf, "\n", 1u);
+    posting_facts_put_wait_tail(buf, facts, posts_find(facts->posts, rec->post_id));
 }
 
 static void format_wait_pub(const posting_view_facts *facts, const publications_record *rec,
@@ -137,34 +159,21 @@ static void format_wait_pub(const posting_view_facts *facts, const publications_
         format_wait_stopped(facts, rec, buf);
         return;
     }
-    format_wait_ids(buf, rec->pub_id, rec->post_id);
-    format_wait_head(buf, rec->revision, rec->channel, posting_view_pub_state_name(rec->state));
-    posting_view_buf_cstr(buf, " action=");
-    posting_view_buf_cstr(buf, posting_view_pub_action_name(rec->state, rec->reason));
+    posting_lines_put_wait_ids(buf, rec->pub_id, rec->post_id);
+    posting_lines_put_wait_head(buf, rec->revision, rec->channel, posting_view_pub_state_name(rec->state));
+    posting_view_buf_part_cstr(buf, POSTING_PART_ACTION, " action=", posting_view_pub_action_name(rec->state, rec->reason));
     if (facts->order->pub_waits[rec - facts->pubs->records] == POSTING_VIEW_GROUP_PACKS) {
-        posting_view_buf_cstr(buf, " do=");
-        posting_view_buf_cstr(buf, need_words_pack(posting_rows_ahead(facts, posts_find(facts->posts, rec->post_id))));
+        posting_view_buf_part_cstr(buf, POSTING_PART_DO, " do=", need_words_pack(posting_rows_ahead(facts, posts_find(facts->posts, rec->post_id))));
+        posting_view_buf_mark_step(buf, "manual_posted");
     }
-    format_wait_pub_reason(buf, facts->pubs, rec);
-    posting_names_append_tail(buf, facts, posts_find(facts->posts, rec->post_id), " channel=");
-    posting_view_buf_raw(buf, "\n", 1u);
-}
-
-static const char *step_beside(const lost_words_step *step) {
-    if (strcmp(step->action, "approve") == 0) return ": approve that one, or withdraw it";
-    return ": do first what its own row says, or withdraw it";
+    format_wait_pub_reason(buf, facts, rec);
+    posting_facts_put_wait_tail(buf, facts, posts_find(facts->posts, rec->post_id));
 }
 
 static void put_missing(const posting_view_facts *facts, const posts_entry *held, uint32_t count, posting_view_buf *buf) {
     const posting_facts_missing missing = posting_facts_missing_beside(facts, held);
     lost_words_put_action(buf, &missing.step, missing.post_id);
-    posting_view_buf_cstr(buf, " do=this post is approved already and waits for ");
-    if (count > 1u) {
-        posting_view_buf_u64(buf, count);
-        posting_view_buf_cstr(buf, " other posts of the week, first for ");
-    }
-    posting_view_buf_id(buf, "post ", missing.post_id);
-    posting_view_buf_cstr(buf, step_beside(&missing.step));
+    posting_lines_put_missing(buf, count, missing.post_id, strcmp(missing.step.action, "approve") == 0);
 }
 
 static void format_wait_held(const posting_view_facts *facts, const posts_entry *entry, posting_view_buf *buf) {
@@ -172,14 +181,13 @@ static void format_wait_held(const posting_view_facts *facts, const posts_entry 
     uint8_t pub_id[EDITORIAL_ID_BYTES];
     if (!posting_view_facts_post_held(facts, entry, &counts) ||
         !posting_view_facts_pub_id(entry, pub_id)) return;
-    format_wait_ids(buf, pub_id, entry->post_id);
-    format_wait_head(buf, entry->revision, entry->channel, "held");
+    posting_lines_put_wait_ids(buf, pub_id, entry->post_id);
+    posting_lines_put_wait_head(buf, entry->revision, entry->channel, "held");
     put_missing(facts, entry, counts.blocking, buf);
-    posting_view_buf_cstr(buf, " reason=");
+    posting_view_buf_part(buf, POSTING_PART_REASON, " reason=");
     posting_when_put_held(buf, counts.approved, counts.total);
     posting_facts_put_nowhere_note(buf, facts, entry);
-    posting_names_append_tail(buf, facts, entry, " channel=");
-    posting_view_buf_raw(buf, "\n", 1u);
+    posting_facts_put_wait_tail(buf, facts, entry);
 }
 
 void posting_view_fill_wait_row(const posting_view_facts *facts, const posting_order_key *item, const posting_when_plan *proposed,
@@ -190,9 +198,8 @@ void posting_view_fill_wait_row(const posting_view_facts *facts, const posting_o
         format_wait_held(facts, &facts->posts->entries[item->slot], buf);
     } else if (posting_view_is_missed_post(facts, &facts->posts->entries[item->slot])) {
         format_wait_missed(facts, &facts->posts->entries[item->slot], buf);
-    } else if (facts->order->post_waits[item->slot] == POSTING_VIEW_GROUP_NOWHERE) {
-        format_wait_nowhere(facts, &facts->posts->entries[item->slot], buf);
-    } else {
+    } else if (!posting_facts_format_wait_grouped(facts, &facts->posts->entries[item->slot],
+                                                    facts->order->post_waits[item->slot], buf)) {
         format_wait_post(facts, &facts->posts->entries[item->slot], proposed, buf);
     }
 }

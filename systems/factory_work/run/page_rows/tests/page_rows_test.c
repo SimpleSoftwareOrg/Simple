@@ -68,6 +68,13 @@ static void t_what_looks_like_a_secret_is_telling(ctest_t *test) {
     CHECK(test, !page_rows_telling(core_str_from_cstr("GET /rows")) && !page_rows_telling(core_str_from_cstr("fine")));
 }
 
+static void t_a_key_that_is_one_word_after_a_slash_is_telling(ctest_t *test) {
+    CHECK(test, page_rows_telling(core_str_from_cstr("see /TOKEN=abc123456")));
+    CHECK(test, page_rows_telling(core_str_from_cstr("see /ghp_madeup000000000000")));
+    CHECK(test, !page_rows_telling(core_str_from_cstr("/rows /issues-12 /v2")));
+}
+
 CTEST_SUITE("page_rows", {"only_a_quote_has_stars", t_only_a_quote_has_stars}, {"an_unseen_letter_is_named_once", t_an_unseen_letter_is_named_once},
             {"a_long_row_goes_on", t_a_long_row_goes_on}, {"the_places_are_counted", t_the_places_are_counted},
-            {"rows_fall_into_parts", t_rows_fall_into_parts}, {"what_looks_like_a_secret_is_telling", t_what_looks_like_a_secret_is_telling})
+            {"rows_fall_into_parts", t_rows_fall_into_parts}, {"what_looks_like_a_secret_is_telling", t_what_looks_like_a_secret_is_telling},
+            {"a_key_that_is_one_word_after_a_slash_is_telling", t_a_key_that_is_one_word_after_a_slash_is_telling})

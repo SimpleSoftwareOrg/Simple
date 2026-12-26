@@ -5,7 +5,6 @@
 #include <string.h>
 
 #include "lib/base/core/buf.h"
-#include "lib/fmt/kerntables/kerntables.h"
 #include "tools/hwmeter/hwparts.h"
 
 enum { HWREAD_TICK_US = 10000, HWREAD_WORD_BITS = 64, HWREAD_KIB = 1024, HWREAD_THREAD = 1000 };
@@ -65,6 +64,10 @@ static hwread_state hwread_text(hwread *reader, core_str_t group, const char *fi
     }
     *text = (core_str_t){reader->text, (size_t)length};
     return HWREAD_READ;
+}
+
+bool hwread_file(hwread *reader, core_str_t group, const char *file, core_str_t *text) {
+    return hwread_text(reader, group, file, text) == HWREAD_READ;
 }
 
 static hwread_state hwread_optional(hwread *reader, core_str_t group, const char *file, core_str_t *text) {

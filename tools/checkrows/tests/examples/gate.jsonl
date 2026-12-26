@@ -1,0 +1,2 @@
+{"check": "structure", "version": "abababababababababababababababababababababababababababababababab", "said": "red", "ms": 412, "cpu_ms": 390, "findings": [{"key": "f9b59099edcfaec3021f48cb6b545369983b75d6081c8101b353f81b431c2940", "rule": "function-length", "module": "lib/ds/due:due", "file": "lib/ds/due/src/due.c", "function": "due_at"}]}
+{"check": "clone", "version": "cdcdcdcdcdcdcdcdcdcdcdcdcdcdcdcdcdcdcdcdcdcdcdcdcdcdcdcdcdcdcdcd", "said": "nothing", "ms": 3, "cpu_ms": 2, "findings": []}

@@ -1,0 +1,67 @@
+load("@gate//rules:c.bzl", "c_fuzz", "c_library", "c_test")
+
+c_library(
+    name = "outstore",
+    srcs = glob(["src/*.c"]),
+    headers = [
+        "outstore.h",
+        "src/outstore_parts.h",
+    ],
+    deps = [
+        "//lib/fmt/sha256:sha256",
+        "//lib/io/posix_fs:posix_fs",
+    ],
+    exported_deps = [
+        "//lib/base/core:core",
+        "//lib/base/ports:ports",
+        "//lib/drv/outindex:outindex",
+        "//lib/ds/outbook:outbook",
+    ],
+    visibility = ["PUBLIC"],
+)
+
+c_library(
+    name = "outstore_kit",
+    srcs = ["tests/outstore_kit.c"],
+    headers = ["tests/outstore_kit.h"],
+    deps = ["//lib/fmt/sha256:sha256"],
+    exported_deps = [
+        ":outstore",
+        "//lib/sim/simfs:simfs",
+    ],
+)
+
+c_library(
+    name = "outstore_real_kit",
+    srcs = ["tests/outstore_real_kit.c"],
+    headers = ["tests/outstore_real_kit.h"],
+    exported_deps = [
+        ":outstore",
+        "//lib/io/posix_clock:posix_clock",
+        "//lib/io/posix_flock:posix_flock",
+        "//lib/io/posix_fs:posix_fs",
+    ],
+)
+
+_DEPS = [
+    ":outstore",
+    ":outstore_kit",
+]
+
+c_test(name = "outstore_put_test", srcs = ["tests/outstore_put_test.c"], deps = _DEPS)
+
+c_test(name = "outstore_open_test", srcs = ["tests/outstore_open_test.c"], deps = _DEPS)
+
+c_test(name = "outstore_settle_test", srcs = ["tests/outstore_settle_test.c"], deps = _DEPS)
+
+c_test(name = "outstore_together_test", srcs = ["tests/outstore_together_test.c"], deps = _DEPS)
+
+c_test(name = "outstore_full_test", srcs = ["tests/outstore_full_test.c"], deps = _DEPS)
+
+c_test(name = "outstore_stop_test", srcs = ["tests/outstore_stop_test.c"], deps = _DEPS)
+
+c_test(name = "outstore_real_test", srcs = ["tests/outstore_real_test.c"], deps = [":outstore", ":outstore_real_kit"])
+
+c_test(name = "outstore_list_test", srcs = ["tests/outstore_list_test.c"], deps = [":outstore", ":outstore_real_kit"])
+
+c_fuzz(name = "outstore_fuzz", srcs = ["tests/outstore_fuzz.c"], deps = _DEPS)

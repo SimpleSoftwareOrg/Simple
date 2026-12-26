@@ -1,0 +1,20 @@
+# planted fault in a driver over a made-up port; module of pull request 1878
+commit dd20689afd74ad6dacd09b9e839effe520e8a96e
+break lib/drv/alivebeat/src/alivebeat.c
+old     if (!beat->turn_done || beat->append_failed) return false;
+new     if (!beat->turn_done) return false;
+hidden lib/drv/alivebeat/tests
+may lib/drv/alivebeat/src
+run bash -c 'clang -std=c17 -w -D_POSIX_C_SOURCE=200809L -I. -Igate -fsanitize=address,undefined -fno-sanitize-recover=undefined lib/drv/alivebeat/tests/alivebeat_test.c lib/base/core/src/*.c lib/drv/alivebeat/src/*.c gate/ctest/{ctest,sanlog}.c -lm -o t.out && ./t.out'
+pass no_beat_when_an_append_failed
+pass an_append_that_failed_before_ready_counts
+pass a_beat_each_half
+minutes 10
+level easy
+why one condition is missing in one line; the README says in bold when a beat goes
+words
+`lib/drv/alivebeat` tells the service manager that a program still works. One case is wrong: when the event file cannot be written any more, the sign of life still goes out as long as the loop turns. So nobody restarts a program that loses everything.
+
+Find the cause and repair it. `lib/drv/alivebeat/README.md` says when a beat may go.
+
+It is C17. AGENTS.md has the rules of the house. The headers and the BUCK files stay as they are. `gate/ctest` has the small test frame, if you want to write a test of your own; it is not handed in.

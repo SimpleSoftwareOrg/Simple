@@ -64,13 +64,13 @@ Design sources: [docs/posting/records.md](../../../../docs/posting/records.md),
 - `assist.desk_site_set` carries `site_id` (`1..65535`), `channel` (`1..16`), and `flags` (`0..3`).
 - `assist.desk_lease_minutes_set` carries `lease_minutes` (`1..120`).
 - `assist.lease_renewed` carries `job_id`, `lease_seq` (`1..INT64_MAX`), `lease_end_utc`, and `worker_id` (`1..UINT32_MAX`).
-- `assist.desk_audited` carries `job_id` (or zero), `call_conn`, `person`, `action` (`0..3`), `caller` (`0..3`),
+- `assist.desk_audited` carries `job_id` (or zero), `call_conn`, `person`, `action` (`0..3`), `caller` (`0..5`),
   `outcome` (`1..4`), and `reason` (`0..15`), with no content.
 - `assist.setup_audited` carries `value_hash[32]`, `call_conn`, `person`, `action`, `caller`, `setting_kind`,
   `outcome` (`1..4`), and `reason` (`0..63`), with no secret or raw credential.
-- `assist.manual_audited` carries `pub_id` (or zero), `call_conn`, `person`, `action` (`0..4`), `caller` (`0..3`),
+- `assist.manual_audited` carries `pub_id` (or zero), `call_conn`, `person`, `action` (`0..4`), `caller` (`0..5`),
   `outcome` (`1..4`), and `reason` (`0..15`), with no text or URL.
-- `assist.desk_blob_audited` carries `job_id` (or zero), `call_conn`, `person`, `action` (`0`), `caller` (`0..3`),
+- `assist.desk_blob_audited` carries `job_id` (or zero), `call_conn`, `person`, `action` (`0`), `caller` (`0..5`),
   `outcome` (`1..4`), and `reason` (`0..15`), with no content.
 - The tool rows of the desk are in `systems/posting/system/src/posting_system_tables.c`, their action rows in Front's table.
 

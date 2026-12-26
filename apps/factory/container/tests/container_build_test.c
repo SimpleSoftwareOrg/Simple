@@ -42,15 +42,15 @@ static const char expected_largest_id[] =
 
 static const container_mount login_mounts[] = {
     {.source = "/srv/factory/secrets/login", .target = "/run/factory/agy-login", .read_only = true},
-    {.source = "/srv/factory/out/box", .target = "/run/factory/out", .read_only = true},
-    {.source = "/srv/factory/out/box/hosts", .target = "/etc/hosts", .read_only = true},
+    {.source = "/srv/factory/out/1/box", .target = "/run/factory/out", .read_only = true},
+    {.source = "/srv/factory/out/1/box/hosts", .target = "/etc/hosts", .read_only = true},
 };
 
 static const char expected_login[] =
     "/usr/bin/docker\0" "run\0" "--init\0" "--name=factory-7\0" "--user=1000:1000\0" "--cap-drop=ALL\0"
     "--security-opt=no-new-privileges\0" "--read-only\0" "--tmpfs=/tmp:rw,nosuid,nodev,size=1073741824\0"
     "--network=none\0" "--env=HOME=/tmp/home\0" "--volume=/srv/factory/secrets/login:/run/factory/agy-login:ro\0"
-    "--volume=/srv/factory/out/box:/run/factory/out:ro\0" "--volume=/srv/factory/out/box/hosts:/etc/hosts:ro\0"
+    "--volume=/srv/factory/out/1/box:/run/factory/out:ro\0" "--volume=/srv/factory/out/1/box/hosts:/etc/hosts:ro\0"
     "--tmpfs=/run/factory/tmp:rw,exec,nosuid,nodev,size=2147483648,mode=1777\0" "--memory=6291456\0" "--memory-swap=6291456\0"
     "--ulimit=core=0\0" "--cpus=0.001\0"
     "--pids-limit=1\0" "busybox@sha256:d08c8fa1bd2ff48a2e28bab531d5076edf66eed42730a526557206210ebe529c\0" "true\0";
@@ -70,6 +70,8 @@ static char big_docker[CONTAINER_PATH_MAX + 1];
 static char big_env[CONTAINER_PATH_MAX + 1];
 static char big_source[CONTAINER_PATH_MAX + 1];
 static char big_target[CONTAINER_PATH_MAX + 1];
+static char big_way[CONTAINER_PATH_MAX + 1];
+static char big_hosts[CONTAINER_PATH_MAX + 1];
 static char big_prefix[CONTAINER_PREFIX_MAX + 1];
 static char big_image[CONTAINER_IMAGE_MAX + 1];
 static char big_word[CONTAINER_WORD_MAX + 1];
@@ -104,6 +106,9 @@ static void fill_largest(void) {
     fill_path(big_env);
     fill_path(big_source);
     fill_path(big_target);
+    fill_path(big_hosts);
+    memcpy(big_hosts + CONTAINER_PATH_MAX - strlen("/1/box/hosts"), "/1/box/hosts", sizeof "/1/box/hosts");
+    memcpy(big_way, big_hosts, CONTAINER_PATH_MAX - strlen("/hosts"));
     memset(big_prefix, 'p', CONTAINER_PREFIX_MAX);
     memset(big_word, 'w', CONTAINER_WORD_MAX);
     memset(big_image, 'i', CONTAINER_IMAGE_MAX - 72);
@@ -189,8 +194,8 @@ static void t_the_most_pieces_a_spec_can_give_fit(ctest_t *test) {
                                                    {"/srv/t", "/work/repo/gate/toolchains/prefetched", false, true},
                                                    {"/srv/b", "/work/brief", true, true},
                                                    {"/srv/l", "/run/factory/agy-login", false, true},
-                                                   {"/srv/o", "/run/factory/out", false, true},
-                                                   {"/srv/o/hosts", "/etc/hosts", false, true}};
+                                                   {"/srv/o/1/box", "/run/factory/out", false, true},
+                                                   {"/srv/o/1/box/hosts", "/etc/hosts", false, true}};
     container_spec spec = small_spec();
     spec.env_file = "/srv/e";
     spec.command = five;
@@ -226,15 +231,15 @@ static void t_the_largest_spec_with_a_login_fits(ctest_t *test) {
                                                    {big_source, "/work/repo/gate/toolchains/prefetched", false, true},
                                                    {big_source, "/work/brief", true, true},
                                                    {big_source, "/run/factory/agy-login", false, true},
-                                                   {big_source, "/run/factory/out", false, true},
-                                                   {big_source, "/etc/hosts", false, true}};
+                                                   {big_way, "/run/factory/out", false, true},
+                                                   {big_hosts, "/etc/hosts", false, true}};
     container_spec spec = {.docker = big_docker, .prefix = big_prefix, .image = big_image, .command = three, .mounts = seven,
                            .memory_bytes = UINT64_MAX, .command_count = 3u, .mount_count = CONTAINER_MOUNTS_MAX,
                            .cpu_millis = CONTAINER_CPU_MILLIS_MAX, .pids = CONTAINER_PIDS_MAX, .offline = true};
     fill_largest();
     CHECK(test, container_run_list(&spec, &list));
     CHECK_EQ_U64(test, list.count, 28u);
-    CHECK_EQ_U64(test, list.used, 3691u);
+    CHECK_EQ_U64(test, list.used, 3685u);
 }
 
 CTEST_SUITE("container_build",

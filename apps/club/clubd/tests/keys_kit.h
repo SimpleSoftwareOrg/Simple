@@ -16,6 +16,9 @@ typedef struct keys_kit_net {
     uint32_t first_used;
     uint32_t second_used;
     uint32_t events;
+    const char *const *nights;
+    bool (*before_due)(void);
+    core_str_t (*till)(core_str_t path);
 } keys_kit_net;
 
 typedef struct keys_kit_ask {
@@ -37,6 +40,7 @@ bool keys_kit_credentials(const char *owner, const char *lines);
 bool keys_kit_put(const char *name, const char *text);
 bool keys_kit_drop(const char *name);
 bool keys_kit_start(void);
+bool keys_kit_start_with(const root_config *root, const char *lines);
 bool keys_kit_restart(void);
 bool keys_kit_call(const char *token_name, const char *tool, const char *arguments);
 uint16_t keys_kit_ask_page(const keys_kit_ask *ask);

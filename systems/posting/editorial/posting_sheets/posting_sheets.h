@@ -1,0 +1,59 @@
+#ifndef SYSTEMS_POSTING_EDITORIAL_POSTING_SHEETS_POSTING_SHEETS_H
+#define SYSTEMS_POSTING_EDITORIAL_POSTING_SHEETS_POSTING_SHEETS_H
+
+#include <stdbool.h>
+#include <stdint.h>
+
+#include "lib/view/rows/rows.h"
+#include "systems/posting/editorial/posting_page/posting_page.h"
+#include "systems/posting/editorial/posts_book/posts_book.h"
+
+enum { POSTING_SHEETS_TITLE_BYTES = 90 };
+
+enum {
+    POSTING_SHEETS_SHAPE_WAITING = 1,
+    POSTING_SHEETS_SHAPE_POST = 2,
+    POSTING_SHEETS_SHAPE_PICTURE = 3,
+    POSTING_SHEETS_SHAPE_PLACE = 4,
+    POSTING_SHEETS_SHAPE_NOTE = 5,
+    POSTING_SHEETS_SHAPE_UNREAD = 6,
+    POSTING_SHEETS_SHAPE_PLANNED = 7,
+    POSTING_SHEETS_SHAPE_NOT_SENT = 8,
+    POSTING_SHEETS_SHAPE_FACT = 9,
+    POSTING_SHEETS_SHAPE_TIME = 10,
+    POSTING_SHEETS_SHAPE_ABOUT = 11,
+    POSTING_SHEETS_SHAPE_MORE = 12
+};
+
+typedef struct posting_sheets_page {
+    unsigned char *place;
+    uint32_t capacity;
+    uint32_t bytes;
+    uint32_t before;
+    bool gone;
+    bool whole;
+    uint8_t reserved[2];
+} posting_sheets_page;
+
+typedef struct posting_sheets_books {
+    const posts_state *posts;
+    const posting_content_state *content;
+} posting_sheets_books;
+
+extern const rows_table posting_sheets_waiting_table;
+extern const rows_table posting_sheets_planned_table;
+extern const rows_table posting_sheets_not_sent_table;
+extern const rows_table posting_sheets_post_table;
+
+void posting_sheets_fill_waiting(rows *builder, const posting_page_wait_source *source);
+void posting_sheets_fill_planned(rows *builder, const posting_page_wait_source *source);
+void posting_sheets_fill_not_sent(rows *builder, const posting_page_wait_source *source);
+void posting_sheets_fill_post(rows *builder, const posting_page_show_source *source);
+core_str_t posting_sheets_title_of(const posting_sheets_books *books, core_str_t number, char room[POSTING_SHEETS_TITLE_BYTES]);
+void posting_sheets_begin_page(posting_sheets_page *page);
+void posting_sheets_collect_waiting(const posting_page_wait_source *source, const void *user);
+void posting_sheets_collect_planned(const posting_page_wait_source *source, const void *user);
+void posting_sheets_collect_not_sent(const posting_page_wait_source *source, const void *user);
+void posting_sheets_collect_post(const posting_page_show_source *source, const void *user);
+
+#endif

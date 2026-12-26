@@ -154,6 +154,19 @@ The first six are `app_https_rc_t` of section 5.3 in the same order.
 whatever the result (task T704b: the root driver's `exchanged` flag, which a wrapper of the seam's `connect` used to
 keep). It is false after a refused call and for an object that was never initialised (`tests/connect_test.c`).
 
+`httpsx_spent(x)` says where the time of the last `httpsx_exchange` went, in milliseconds of `clock`, whatever the
+result; all four are 0 after a refused call and for an object that was never initialised (`tests/spent_test.c`):
+
+| `millis[...]` | From | To |
+|---|---|---|
+| `HTTPSX_PHASE_LOOKUP` | the name is asked for | the resolver answers; 0 with a remembered address |
+| `HTTPSX_PHASE_CONNECT` | an address is known | the peer accepts, or the try ends |
+| `HTTPSX_PHASE_HANDSHAKE` | the trusted certificates are read; again from the accepted connection on | an address is asked for; the peer's certificate is verified, or the try ends |
+| `HTTPSX_PHASE_ANSWER` | the handshake is done | the call returns: the request, the wait, the answer, the close and the wiping |
+
+The time of a second try within the exchange is added to the first's. A figure ends at `UINT32_MAX`, and a clock that
+goes back adds nothing.
+
 ## Deadlines
 
 One absolute deadline covers the whole exchange: connect, handshake, writing the request, reading the answer,
@@ -214,6 +227,7 @@ address and open descriptors, and keeps the plaintext request the server receive
 - `request_test`: the exact bytes sent, every request rule, the wiping, `rs` on failure.
 - `retry_after_test`: every rule of `retry_after_s`, each on a 429 and a 503 with a `Content-Length` and a chunked
   body; a trailer; a failed exchange; the next exchange starting from 0.
+- `spent_test`: which part of an exchange each wait belongs to, two tries, the largest figure, a clock that goes back.
 - `init_test`: every configuration rule and the arena sizes.
 - `headers_test`: four extra headers in exact wire bytes, empty extra, name and value limits, every denied name in any
   case, hostile names and values, duplicates, five headers, slices without bytes, and the public head builder.

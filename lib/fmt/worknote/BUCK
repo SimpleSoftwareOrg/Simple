@@ -1,0 +1,47 @@
+load("@gate//rules:c.bzl", "c_fuzz", "c_library", "c_test")
+
+c_library(
+    name = "worknote",
+    srcs = [
+        "src/worknote_form.c",
+        "src/worknote_quote.c",
+        "src/worknote_read.c",
+        "src/worknote_write.c",
+    ],
+    headers = [
+        "src/worknote_internal.h",
+        "worknote.h",
+    ],
+    deps = ["//lib/fmt/jutf8:jutf8"],
+    exported_deps = [
+        "//lib/base/core:core",
+        "//lib/fmt/jpull:jpull",
+    ],
+    visibility = ["PUBLIC"],
+)
+
+c_library(
+    name = "worknote_kit",
+    srcs = ["tests/worknote_kit.c"],
+    headers = ["tests/worknote_kit.h"],
+    exported_deps = [":worknote"],
+)
+
+c_test(name = "worknote_read_test", srcs = ["tests/worknote_read_test.c"], deps = [":worknote_kit"])
+
+c_test(name = "worknote_limit_test", srcs = ["tests/worknote_limit_test.c"], deps = [":worknote_kit"])
+
+c_test(name = "worknote_quote_test", srcs = ["tests/worknote_quote_test.c"], deps = [":worknote"])
+
+c_test(name = "worknote_write_test", srcs = ["tests/worknote_write_test.c"], deps = [":worknote_kit"])
+
+c_fuzz(name = "worknote_fuzz", srcs = ["tests/worknote_fuzz.c"], deps = [":worknote_kit"])
+
+c_fuzz(
+    name = "worknote_quote_fuzz",
+    srcs = ["tests/worknote_quote_fuzz.c"],
+    deps = [
+        ":worknote",
+        "//lib/fmt/jutf8:jutf8",
+    ],
+)

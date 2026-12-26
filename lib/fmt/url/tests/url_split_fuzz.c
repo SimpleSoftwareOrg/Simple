@@ -19,7 +19,9 @@ static const char *const url_split_fuzz_seeds[] = {
     "https://example.test/a?b=c#frag",
     "HTTPS://Example.TEST:8443/x",
     "https://127.0.0.1:1/",
-    "http://example.test/"
+    "http://example.test/",
+    "https://name@example.test/",
+    "https://example.test?x=@y"
 };
 
 static bool url_split_fuzz_seeded;
@@ -152,11 +154,28 @@ static void url_split_fuzz_check_split(core_str_t input) {
     url_split_fuzz_check_bytes(input);
 }
 
+static void url_split_fuzz_check_opens(core_str_t input) {
+    http_url_t parsed;
+    bool split = http_url_split(input, &parsed) == HTTP_OK;
+    size_t index = URL_SPLIT_FUZZ_SCHEME_LENGTH;
+    if (!http_url_opens(input)) {
+        url_split_fuzz_require(!split || memcmp(input.ptr, "https", 5) != 0);
+        return;
+    }
+    url_split_fuzz_check_bytes(input);
+    url_split_fuzz_require(input.len > URL_SPLIT_FUZZ_SCHEME_LENGTH && memcmp(input.ptr, "https://", URL_SPLIT_FUZZ_SCHEME_LENGTH) == 0);
+    while (index < input.len && strchr("/?#", input.ptr[index]) == NULL) {
+        url_split_fuzz_require(strchr("@%\\", input.ptr[index]) == NULL);
+        index++;
+    }
+}
+
 static void url_split_fuzz_check_seeds(void) {
     size_t index;
     for (index = 0; index < sizeof url_split_fuzz_seeds / sizeof url_split_fuzz_seeds[0]; index++) {
         core_str_t seed = core_str_from_cstr(url_split_fuzz_seeds[index]);
         url_split_fuzz_check_split(seed);
+        url_split_fuzz_check_opens(seed);
     }
 }
 
@@ -170,5 +189,6 @@ int LLVMFuzzerTestOneInput(const uint8_t *data, size_t size) {
     input.ptr = (const char *)data;
     input.len = size;
     url_split_fuzz_check_split(input);
+    url_split_fuzz_check_opens(input);
     return 0;
 }

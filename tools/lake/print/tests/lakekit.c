@@ -6,7 +6,7 @@
 #include "lib/sim/simrng/simrng.h"
 #include "tools/lake/print/tests/lakekit.h"
 
-enum { LAKEKIT_SIZE_AT = 4, LAKEKIT_OPEN_BODY_BYTES = 8, LAKEKIT_OPEN_FILL = 0x11 };
+enum { LAKEKIT_SIZE_AT = 4, LAKEKIT_VERSION_AT = 6, LAKEKIT_OPEN_BODY_BYTES = 8, LAKEKIT_OPEN_FILL = 0x11 };
 
 static rawfile lakekit_file;
 static rawfile_guard lakekit_guard;
@@ -116,6 +116,7 @@ bool lakekit_received(const lakekit_spec *spec, uint64_t origin_offset) {
     event.head.kind = spec->kind;
     event.head.seq = spec->seq;
     event.head.cause = 0;
+    event.head.reserved = 0;
     size = rawfile_put_event(place, LAKEKIT_GROUP_MAX - lakekit_used, &event);
     if (size > 0) memcpy(place + RAWFILE_RECEIVED_HEAD_AT + EV_HEAD_BYTES, origin.payload, origin.head.len);
     return staged(size);
@@ -132,6 +133,14 @@ bool lakekit_alter_last(uint32_t byte_at) {
     unsigned char *last = lakekit_area + lakekit_used - lakekit_last_size;
     if (lakekit_last_size == 0 || byte_at >= lakekit_last_size) return false;
     last[byte_at] ^= 0x01u;
+    return rawfile_seal(last, lakekit_last_size);
+}
+
+bool lakekit_version_last(uint32_t head_at, uint16_t version) {
+    unsigned char *last = lakekit_area + lakekit_used - lakekit_last_size;
+    if (lakekit_last_size < head_at + EV_HEAD_BYTES) return false;
+    last[head_at + LAKEKIT_VERSION_AT] = (unsigned char)(version & 0xFFu);
+    last[head_at + LAKEKIT_VERSION_AT + 1u] = (unsigned char)(version >> 8);
     return rawfile_seal(last, lakekit_last_size);
 }
 

@@ -1,0 +1,54 @@
+load("@gate//rules:c.bzl", "c_binary", "c_fuzz", "c_library", "c_test")
+
+c_library(
+    name = "against",
+    srcs = [
+        "src/usage_against_add.c",
+        "src/usage_against_judge.c",
+        "src/usage_against_run.c",
+        "src/usage_against_theirs.c",
+        "src/usage_against_write.c",
+    ],
+    headers = [
+        "src/usage_against_parts.h",
+        "usage_against.h",
+    ],
+    deps = [
+        "//tools/lake/usage/lines:lines",
+    ],
+    exported_deps = [
+        "//lib/base/core:core",
+        "//lib/base/ports:ports",
+        "//lib/ds/slotindex:slotindex",
+        "//lib/fmt/eutime:eutime",
+        "//tools/lake/usage/record:record",
+    ],
+    visibility = ["PUBLIC"],
+)
+
+c_binary(
+    name = "usage-against",
+    srcs = ["src/usage_against_main.c"],
+    deps = [
+        ":against",
+        "//lib/io/posix_fs:posix_fs",
+    ],
+)
+
+c_library(
+    name = "against_kit",
+    srcs = ["tests/against_kit.c"],
+    headers = ["tests/against_kit.h"],
+    exported_deps = [
+        ":against",
+        "//lib/sim/simfs:simfs",
+    ],
+)
+
+c_test(name = "usage_against_judge_test", srcs = ["tests/usage_against_judge_test.c"], deps = [":against_kit"])
+
+c_test(name = "usage_against_test", srcs = ["tests/usage_against_test.c"], deps = [":against_kit"])
+
+c_test(name = "usage_against_edge_test", srcs = ["tests/usage_against_edge_test.c"], deps = [":against_kit"])
+
+c_fuzz(name = "usage_against_fuzz", srcs = ["tests/usage_against_fuzz.c"], deps = [":against"])

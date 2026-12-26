@@ -1,0 +1,47 @@
+load("@gate//rules:c.bzl", "c_fuzz", "c_library", "c_test")
+
+c_library(
+    name = "pagediff",
+    srcs = [
+        "src/pagediff_data.c",
+        "src/pagediff_fill.c",
+        "src/pagediff_judge.c",
+        "src/pagediff_load.c",
+        "src/pagediff_table.c",
+        "src/pagediff_text.c",
+        "src/pagediff_tree.c",
+        "src/pagediff_value.c",
+    ],
+    headers = [
+        "pagediff.h",
+        "src/pagediff_internal.h",
+    ],
+    deps = ["//lib/view/mockup:mockup_places"],
+    exported_deps = [
+        "//lib/base/core:core",
+        "//lib/fmt/jpull:jpull",
+        "//lib/fmt/jw:jw",
+    ],
+    visibility = ["PUBLIC"],
+)
+
+c_library(
+    name = "pagediff_kit",
+    srcs = ["tests/pagediff_kit.c"],
+    headers = ["tests/pagediff_kit.h"],
+    exported_deps = [":pagediff"],
+)
+
+c_test(name = "pagediff_data_test", srcs = ["tests/pagediff_data_test.c"], deps = [":pagediff_kit"])
+
+c_test(name = "pagediff_kinds_test", srcs = ["tests/pagediff_kinds_test.c"], deps = [":pagediff_kit"])
+
+c_test(name = "pagediff_words_test", srcs = ["tests/pagediff_words_test.c"], deps = [":pagediff_kit"])
+
+c_test(name = "pagediff_match_test", srcs = ["tests/pagediff_match_test.c"], deps = [":pagediff_kit"])
+
+c_test(name = "pagediff_refused_test", srcs = ["tests/pagediff_refused_test.c"], deps = [":pagediff_kit"])
+
+c_test(name = "pagediff_limits_test", srcs = ["tests/pagediff_limits_test.c"], deps = [":pagediff_kit"])
+
+c_fuzz(name = "pagediff_fuzz", srcs = ["tests/pagediff_fuzz.c"], deps = [":pagediff_kit"])

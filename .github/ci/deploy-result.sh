@@ -2,9 +2,11 @@
 # .github/ci/deploy-result.sh: sourced by deploy.sh (and deploy-result-test.sh). result_code LINE prints the exit code that a result
 # line of the VM's forced command (simple-private deploy/vm/clubd-deploy-root) stands for: 0 deployed, 3 refused, 4 blocked,
 # 5 rolled back with the old binary healthy and watched, 6 rolled back but the old binary's watch or pulls failed, 7 rolled back and
-# the old binary is not healthy, 8 busy, 9 a line it does not understand. Only a well-formed line counts: an unknown or malformed line
+# the old binary is not healthy, 8 busy, 9 a line it does not understand, 10 deployed but the page is not right. Only a well-formed line counts: an unknown or malformed line
 # is 9 (a failure), never 0. The fields are matched as words, so `old_watch=ok` is not read as `watch=ok`.
 #   deployed     reason=already_live; or reason=ok with watch=ok and pulls=ok|unchecked (pulls=ok may come with skipped=<a,b>)
+#                With page=off (nobody answers on the page's port) or page=open (it answers without a sign-in) that is 10; page=ok,
+#                page=unchecked (see page_note) and no page= at all (a deployer or settings without a page) are 0; any other word is 9.
 #   refused      reason=busy is 8; any other reason (status_check_failed:<why>, pull_check_unavailable, ...) is 3
 #   rolled_back  old_health=ok, old_watch=ok and pulls=ok|unchecked is 5 (any reason, also reason=pulls:status_failed); old_health=ok
 #                with old_watch or pulls failed or unknown is 6; old_health failed or unknown, or none (interrupted run), is 7.
@@ -19,6 +21,127 @@ field() {
   return 1
 }
 
+# page_code LINE: what the page of a deployed line makes of it: 0, 10 or 9.
+page_code() {
+  local page
+  page="$(field "$1" page)" || { echo 0; return; }
+  case "$page" in ok | unchecked) echo 0 ;; off | open) echo 10 ;; *) echo 9 ;; esac
+}
+
+# known_lines: every line the VM's deployer says, as regular expressions; @N a number, @S a sha256, @C a commit, @I the number of a run,
+# @T a time, @W a word, @E how a status command ended, @R why a version was refused or taken back. A line it says anew belongs here and in deploy-result-test.sh; until then the job is as green, without its words.
+status_words='(yes|no|failed:([0-9]+|box|copy|form))'
+reason_words='((health|watch|old_health):[a-z0-9_]+|pulls:(status_failed|no_pull:[a-z0-9_,]+)|status_check_failed:([0-9]+|box|copy|form)|prev_cannot_open:code=[0-9]+|[a-z0-9_]+)'
+known_lines() {
+  sed -e 's/@N/[0-9]{1,12}/g' -e 's/@S/[0-9a-f]{64}/g' -e 's/@C/([0-9a-f]{40}|unknown|-)/g' -e 's/@I/[0-9]{8}-[0-9]{6}-[0-9]+/g' \
+    -e 's/@T/([0-9]{4}-[0-9]{2}-[0-9]{2}T[0-9:]{8}Z|-?[0-9]+)/g' \
+    -e 's/@W/[a-z0-9_:,]+/g' -e "s/@E/$status_words/g" -e "s/@R/$reason_words/g" << 'EOF'
+the page check: see the log on the server
+(live binary|clubd\.prev) @S, recorded: (@S|unknown) @C (@T|unknown)
+service [a-z]+; event file (present|missing)
+interrupted run waiting for recovery: [a-z_]+
+last: none
+received @N bytes, sha256 matches, commit @C
+scripts: clubd-deploy-root @S, sandbox\.sh @S
+provenance: built from @C by [A-Za-z0-9_-]+/[A-Za-z0-9_-]+/\.github/workflows/[a-z0-9_-]+\.yml on refs/heads/[a-z0-9_/-]+ \(Sigstore bundle, verified offline\)
+provenance: not checked \(PROVENANCE=off\)
+configured outside systems:( [a-z0-9_]+)+
+rehearsal: live @S against new @S on copies of the live event file, reads [0-9-]{10} to [0-9-]{10}, policy [a-z_]+
+  no work image: the copies go into memory
+  the live build deleted or replaced blobs of its copy
+  reads( [a-z_]+=[a-z0-9_]+)+
+  actions (that no rehearsal reads \(reads\.py knows them neither as a read nor as a write\)|new in this binary, not compared): [a-z_.,]+
+  oneway=[a-z]+ \(open [a-z]*, after reads [a-z]*\)( unknown because [a-z_]+)?
+(  the club page in the rehearsal|the club page before the stop|the club page after the switch): ok
+  the binary names no version of JUI's files
+  the files of JUI [0-9a-f]{12} are not there or not whole; no page is looked at, so this is only said
+status command: [a-z.]+ @E, [a-z.]+ @E; pull check [a-z]+
+pull check: (no outside system configured|off \(PULL_CHECK=off\)); pulls unchecked
+pull check: status failed on a copy of the live file \(clubd\.prev ([0-9]+|box|copy|form), live ([0-9]+|box|copy|form)\)
+pull check by [a-z.]+'s status
+pull baseline: gated( [a-z0-9_]+)+; skipped( [a-z0-9_]+)+
+pull [a-z0-9_]+ skipped: not healthy before the stop \(last successful pull @T, last failure @T\)
+pull [a-z0-9_]+ ok \(last successful pull @T\)
+pull [a-z0-9_]+: last_ok_utc -?[0-9]+ is not a time \(negative, or after now \+ 60 s\); not counted
+the new binary is safe to switch to; going on
+stopped the service at [0-9:]{8}Z
+switched: clubd\.prev is @S; started again after @N s
+start: the live file is open(, a torn end was cut)?
+tools/list 200 after about @N s
+health ok; clubd answered again @N s after the stop
+watching for @N s \(every @N s\): no restart, clean journal, tools/list unchanged, event file growing
+watch ok: the event file grew; pulls @W
+WARNING: the (service|new binary in the rehearsal) needs more memory than is good for it; the figures are in the log on the server
+ROLLBACK: @R
+the previous binary cannot open the file the new one left: restored the copy taken at the stop \(new file kept in failed/@I\)
+the previous binary cannot open the file the new one left and it was not restored \(archive=[a-z]+\)
+unexpected error after the switch \(exit @N\): rolling back
+an earlier run was interrupted in phase [a-z_]+ \(new @S, old @S\)
+clubd\.prev opens the live data: put back
+clubd\.prev does not open the live data \(code @N\): the new binary stays; a person must look
+recovered: the old binary serves
+recovery: the service is not healthy \(@R\)
+unreadable state/phase: set aside
+state/phase is @N s old and from this boot: set aside as phase\.stale-@I, not acted on
+  the work image is still attached: left for the next run or boot
+  the work (image|area of run) [a-z.]*@I is still in use: left alone
+EOF
+}
+hidden="a line that is not public was left out here (an error of the connection or of the server, or a new sentence)"
+
+# result_words LINE: a result line, also after "last: ", with a ? for whatever has another form than the VM's fields. Of
+# log= only the name of the file is said.
+result_words() {
+  local words word form said=""
+  read -r -a words <<< "$1"
+  for word in "${words[@]}"; do
+    case "$word" in log=/*) word="log=${word##*/}" ;; esac
+    case "$word" in
+      log=*) form='log=([0-9]{8}-[0-9]{6}-[0-9]+-[a-z]+\.log|null)' ;;
+      status=*) form="status=$status_words/$status_words" ;;
+      reason=* | why=*) form="[a-z]+=$reason_words" ;;
+      old_health=* | old_watch=* | pulls=* | old_pulls=*) form='[a-z_]+=([a-z]+|failed:([a-z0-9_]+|no_pull:[a-z0-9_,]+))' ;;
+      key=*) form='key=[A-Za-z0-9_]+' ;;
+      *=*) form='[a-z_]+=[A-Za-z0-9_,-]*' ;;
+      *) form='last:|missing_config|disk_for_copies|disk_for_work|memory_for_work|work_mb_too_small' ;;
+    esac
+    if ! [[ "$word" =~ ^($form)$ ]]; then [[ "$word" =~ ^([a-z_]+=) ]] && word="${BASH_REMATCH[1]}?" || word="?"; fi
+    said="$said${said:+ }$word"
+  done
+  printf '%s\n' "$said"
+}
+
+# public: standard input as strangers may read it: the log, the summary and the issues of this repository are public. Only the lines of
+# known_lines and result lines come through; anything else, an error of ssh, sudo or bash above all, is the one sentence `hidden`, once
+# for several in a row. It never fails, and nothing is decided on what it prints: result_code reads the line as the VM said it.
+public() {
+  local line known before=""
+  known="$(known_lines | paste -sd '|')" || known=""
+  while IFS= read -r line || [ -n "$line" ]; do
+    if [[ "$line" =~ ^(last:\ )?result=[a-z_]+(\ |$) ]]; then line="$(result_words "$line")"
+    elif ! [[ -n "$known" && "$line" =~ ^($known)$ ]]; then line="$hidden"; fi
+    [ "$line" = "$hidden" ] && [ "$before" = "$hidden" ] || printf '%s\n' "$line"
+    before="$line"
+  done < <(page_words)
+  return 0
+}
+
+# page_words: standard input without the way the page is wrong: page= is ok, unchecked or failed, a reason about the page is
+# page_failed, and a sentence about it that is not ": ok" goes. The words themselves stand in the server's own log.
+page_words() {
+  sed -E -e '/^(last: )?result=/!{/[Cc]lub page|page check|the page (server )?listens/{/: ok$/!s/.*/the page check: see the log on the server/}}' \
+    -e 's/(^|[ (])page=(ok|unchecked)([ ).:]|$)/\1page:\2\3/g; s/page=[^ ):]*/page=failed/g; s/(^|[ (])page:(ok|unchecked)([ ).:]|$)/\1page=\2\3/g' \
+    -e 's/page_[a-z_]+/page_failed/g'
+}
+
+# page_note LINE: one sentence for a page= that is not ok, or nothing.
+page_note() {
+  case "$(field "$1" page || true)" in
+    unchecked) echo "deployed, but it is not known whether the page is right (page=unchecked): look at it" ;;
+    off | open) echo "deployed, but the page check failed; the server's own log says why" ;;
+  esac
+}
+
 result_code() {
   local line="$1" result reason sha pulls skipped
   read -r result _ <<< "$line"
@@ -30,9 +153,9 @@ result_code() {
   case "$result" in
     result=deployed)
       [[ "$sha" =~ ^[0-9a-f]{64}$ ]] || { echo 9; return; }
-      if [ "$reason" = already_live ]; then echo 0
+      if [ "$reason" = already_live ]; then page_code "$line"
       elif [ "$reason" = ok ] && [ "$(field "$line" watch || true)" = ok ] &&
-        { [ "$pulls" = ok ] || [ "$pulls" = unchecked ]; }; then echo 0
+        { [ "$pulls" = ok ] || [ "$pulls" = unchecked ]; }; then page_code "$line"
       else echo 9
       fi ;;
     result=blocked) [ -n "$reason" ] && echo 4 || echo 9 ;;

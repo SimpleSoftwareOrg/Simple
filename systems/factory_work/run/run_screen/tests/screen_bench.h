@@ -15,7 +15,7 @@
 #include "systems/factory_work/run/run_output/run_output.h"
 #include "systems/factory_work/run/run_screen/run_screen.h"
 
-enum { SCREEN_BENCH_BLOBS = 8, SCREEN_BENCH_ISSUE = 576, SCREEN_BENCH_WALL_MS = 3600000 };
+enum { SCREEN_BENCH_BLOBS = 24, SCREEN_BENCH_ISSUE = 576, SCREEN_BENCH_WALL_MS = 3600000 };
 
 bool screen_bench_open(void);
 evtest_rc screen_bench_step(uint16_t kind, const void *payload, uint32_t len);

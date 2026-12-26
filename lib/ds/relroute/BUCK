@@ -1,0 +1,24 @@
+load("@gate//rules:c.bzl", "c_fuzz", "c_library", "c_test")
+
+c_library(
+    name = "relroute",
+    srcs = [
+        "src/relroute_key.c",
+        "src/relroute_version.c",
+    ],
+    headers = ["relroute.h"],
+    visibility = ["PUBLIC"],
+)
+
+c_test(name = "relroute_key_test", srcs = ["tests/relroute_key_test.c"], deps = [":relroute"])
+
+c_test(
+    name = "relroute_version_test",
+    srcs = ["tests/relroute_version_test.c"],
+    deps = [
+        ":relroute",
+        "//lib/sim/simrng:simrng",
+    ],
+)
+
+c_fuzz(name = "relroute_fuzz", srcs = ["tests/relroute_fuzz.c"], deps = [":relroute"])

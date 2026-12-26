@@ -18,7 +18,7 @@
 enum {
     POSTING_COMPOSE_BENCH_EDITOR = 5,
     POSTING_COMPOSE_BENCH_READER = 6,
-    POSTING_COMPOSE_BENCH_REPLY_BYTES = 1024
+    POSTING_COMPOSE_BENCH_REPLY_BYTES = 24576
 };
 
 typedef struct posting_compose_bench_call {
@@ -47,6 +47,7 @@ evtest_rc posting_compose_bench_ask(const char *args);
 uint32_t posting_compose_bench_count(uint16_t kind);
 uint32_t posting_compose_bench_total(void);
 bool posting_compose_bench_reply(char out[POSTING_COMPOSE_BENCH_REPLY_BYTES], uint8_t *is_error);
+uint32_t posting_compose_bench_reply_overflow(void);
 bool posting_compose_bench_audit(editorial_posting_audited *out);
 bool posting_compose_bench_wanted(posting_compose_bench_draft *out);
 bool posting_compose_bench_keep(void);

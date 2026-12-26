@@ -83,7 +83,7 @@ static void fuzz_build_event(const uint8_t *rec, uint32_t *out_pair) {
         fuzz_copy_ev(&event, sizeof event, GUEST_CONSOLE_SETTINGS_SET, out_pair);
     } else if (choice == 3u) {
         guest_console_landmark_set event = {0};
-        clk_bench_fill_hash(event.playbook_hash, rec[1]);
+        if (rec[1] % 4u != 0u) clk_bench_fill_hash(event.playbook_hash, rec[1]);
         event.landmark_code = fuzz_u32(rec, 2u);
         event.site_id = (uint16_t)(fuzz_u32(rec, 6u) & 0xFFFFu);
         fuzz_copy_ev(&event, sizeof event, GUEST_CONSOLE_LANDMARK_SET, out_pair);

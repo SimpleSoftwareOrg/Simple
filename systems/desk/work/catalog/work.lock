@@ -12,7 +12,7 @@ range field phase 1 4
 4 work.step_ended 48f68eaf0b10138eea5888ce269d11f85398da6b4fcd49a96bea49e63e812204
 range field step_index 0 63
 range field result 1 4
-range field stop_reason 0 11
+range field stop_reason 0 14
 5 work.verify_asked 481c92a3fd3035c01038c356eeed8d60d3e3c5277eea867382d421443f7bc5ea
 range field step_index 0 63
 range field question_code 1 8
@@ -25,10 +25,10 @@ range field reason 1 4
 9 work.run_ended 080a9b2506c1cedd01e65137c051d241cfa64206820386b92ce49a19ba790051
 range field last_step 0 63
 range field result 1 4
-range field stop_reason 0 11
+range field stop_reason 0 14
 range field next_action 0 2
 10 work.rejected f4413fe953723f3c3fa19d1e493abada7a0b72db6275a57a5dff56bb1f35f5e5
-range field reason 1 9
+range field reason 1 10
 11 work.tick 92938efb2bd18a538e928ec25485ab46bdc92dd1d8bcfe6b64e3fef2acc4578e
 12 work.typed_content f817d422217296f5135c0d714671d5f554610d15a7ece08ea12d7228abf43779
 range field step_index 0 63
@@ -43,7 +43,7 @@ range field field_code 1 10
 15 work.preview_ended fefbb46061101f08b8639ca147fae93bc52deb50ac0c7601aae6686fbfafa20a
 range field step_index 0 63
 range field passed 0 1
-range field stop_reason 0 11
+range field stop_reason 0 14
 range field field_code 0 10
 range field fields_checked 0 12
 16 work.gate_result fd1529d9d8ebd5e08463215dc6e72888a83953f454b0d10c4eef803b6281ded6
@@ -68,7 +68,7 @@ range field tries_done 0 16
 range field url_bytes 0 512
 range field result 1 2
 range field next_action 0 2
-range field stop_reason 0 11
+range field stop_reason 0 14
 21 work.step_classes_set 5f7b2a44a72dcb5ac9fbed7be516de2c93b0bfcb891d6277169bda938a0a9dc1
 range field step_count 1 64
 range record retention_class 1 2
@@ -92,15 +92,15 @@ range field end_min_utc 0 1439
 range field enabled 0 1
 27 work.site_cleared 4766c116f336b43aec39d478c04afbd2640937ce9e54b538e9a4bc9e985cda21
 range field person_id 1 4294967295
-range field stop_reason 0 11
+range field stop_reason 0 14
 28 work.site_clear_refused 1894bde68effbf19f9639d2b9ad5ce9e2b3adbeca6ee08a0cee033f04bcf9002
 range field reason 1 4
-range field stop_reason 0 11
+range field stop_reason 0 14
 29 work.person_needed 81ff1622e05e20c4e447da2363cb16defa1fd878487b9e97c28a45b7963d04f3
-range field stop_reason 0 11
+range field stop_reason 0 14
 30 work.site_start_refused b302daa859a16c322a49c5dd03547e4a09559b7f3e328b95a0d4fc74bad67130
 range field reason 1 6
-range field stop_reason 0 11
+range field stop_reason 0 14
 31 work.guest_click_wanted 3713498f532257bc1d7923bb96540cee41c0bbabae99e08dd18fb52c64c5c8ba
 32 work.guest_type_wanted 7121176e944055e8d916d72f551cc598720ee7973a96d52fe96ea81706e1b63a
 range field text_bytes 0 2048
@@ -124,7 +124,7 @@ range record field_len 0 2048
 range record field_code 1 10
 41 work.run_stop_detail 7df58fcc1c39342a665c99b049c00a4ab425ca053e63747179f416eba38b9982
 range field step_index 0 63
-range field stop_reason 0 11
+range field stop_reason 0 14
 42 work.verify_replied 4397eddca406e0064c72b183d0e2ae908b09be6565d82ecea2685d455e397245
 43 clock.tick 10114b5fba110f46a3959a4e70096c54f80fd9780913ebeb8b4cac8856aa7c75
 44 clock.wake 126082e466c2ca5e92926095df476974ca91dfa885ae225492a808ba66ffb803
@@ -325,4 +325,47 @@ range record left 0 1279
 range record top 0 799
 range record width 1 1280
 range record height 1 800
-head 85 b04f9da35658a1ba279a74f1fd822d821728e45754021314955b6c624fd7c0b7
+85 work.page_plan_loaded a3f1a76986c96a1900477d0938eada37592434cedf8d880b69dcd57274807f14
+range field screen_controls 0 64
+range field step_count 1 64
+range field screen_count 1 16
+range field job 1 7
+range field own_test 0 1
+range record wait_ms 0 30000
+range record kind 1 9
+range record screen 0 15
+range record control 0 63
+range record field 0 10
+86 work.page_run_started fe96ba24e0d60b192f10c63f74e7c624ab27b3444796933254f595b0fc35567d
+range field step_count 1 64
+87 work.page_moved 1e29e62bbaf9264a4ab1f3d044130458babae5e478ca94582d37d62e0e03622a
+range field step_index 0 63
+range field state 0 63
+range field part 0 7
+88 work.page_asked d14499a2f063b130e50f3f93115187433fdf5a58123aeacb5f596e69aa6d2337
+range field step_index 0 63
+range field question 1 5
+range field screen 0 15
+range field part 0 7
+range field state 1 63
+range field flags 0 3
+89 pageread.done 187676c2b6f6387ba3acda9691f9d9d9bf0a7575f3275906ef7873ab34f749b8
+range field outcome 1 14
+90 work.page_stopped 8c3e80a59c9fb50661cb24adc0946d8e1e795d7c8d6553fe208a4d58254c3e4c
+range field step_index 0 63
+range field state 0 63
+range field why 1 63
+range field question 0 5
+range field screen 0 15
+range field part 0 7
+91 work.site_looking_set df868ac6ac5ef10a202cd4fb76f589710fd12cbdfe7d76a086db2071d5f869e2
+range field person_id 1 4294967295
+range field released 0 1
+range field sender 1 2
+92 work.page_release_wanted 68c937d6bb980def0aac052bef95a585e6a828a9d6b3c458b971398279f14bad
+range field state 5 50
+93 work.page_released 00836ebcd3247cad6ac43c91b3f4e4ded4907f42dafd632f22d2a33b192fe08f
+94 work.page_link_wanted 050330103a87040bc56fc78b5137a94016354e88d8b8ee9c44e86d08449c01de
+95 work.page_link_written bd009e50565812e15bb91803d1fd7228c776cf621d127cb0a042631b4a7edfd0
+range field answer 1 4
+head 96 1fdb47fc76e6d9b3f8239c278f15286c5ae8dfcf3cda46139bb7a6dac6f89dfb

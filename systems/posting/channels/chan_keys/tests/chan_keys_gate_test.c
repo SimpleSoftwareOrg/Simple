@@ -92,6 +92,16 @@ static void t_chan_keys_gate_refuses_arguments_in_one_sentence(ctest_t *test) {
     }
 }
 
+static void t_chan_keys_gate_leaves_a_worker_without_an_answer(ctest_t *test) {
+    chan_keys_bench_question worker = {.args = "{}", .person = CHAN_KEYS_BENCH_OWNER, .tool = 4u};
+    chan_keys_gate_open(test);
+    for (uint8_t caller = 4; caller <= 5; caller++) {
+        worker.caller = caller;
+        CHECK_EQ_I64(test, chan_keys_bench_ask(&gate_bench, &worker), EVTEST_OK);
+        CHECK_EQ_U64(test, evtest_output_count(&gate_bench.kit.bench), 0);
+    }
+}
+
 CTEST_SUITE("chan_keys_gate",
             {"answers_each_owner_with_one_audit", t_chan_keys_gate_answers_each_owner_with_one_audit},
             {"refuses_staff", t_chan_keys_gate_refuses_staff},
@@ -100,4 +110,5 @@ CTEST_SUITE("chan_keys_gate",
             {"refuses_everybody_before_the_owners_are_known",
              t_chan_keys_gate_refuses_everybody_before_the_owners_are_known},
             {"leaves_the_other_tools_alone", t_chan_keys_gate_leaves_the_other_tools_alone},
-            {"refuses_arguments_in_one_sentence", t_chan_keys_gate_refuses_arguments_in_one_sentence})
+            {"refuses_arguments_in_one_sentence", t_chan_keys_gate_refuses_arguments_in_one_sentence},
+            {"leaves_a_worker_without_an_answer", t_chan_keys_gate_leaves_a_worker_without_an_answer})

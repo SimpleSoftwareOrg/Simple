@@ -1,0 +1,49 @@
+#ifndef LIB_MOD_NODEWORK_NODEBOOK_TESTS_NODEBOOK_BENCH_H
+#define LIB_MOD_NODEWORK_NODEBOOK_TESTS_NODEBOOK_BENCH_H
+
+#include <stdbool.h>
+#include <stdint.h>
+
+#include "lib/mod/nodework/nodebook/nodebook.h"
+#include "lib/rt/evtest/evtest.h"
+
+enum {
+    BENCH_REPORT = EV_SCOPE_KINDS,
+    BENCH_WANT,
+    BENCH_REFUSED,
+    BENCH_BEAT,
+    BENCH_JOB_WANTED,
+    BENCH_NODE_CHANGED,
+    BENCH_LOOK,
+    BENCH_PLACED,
+    BENCH_ENDED,
+    BENCH_NOT_STARTED,
+    BENCH_JOB_DROPPED
+};
+
+enum { BENCH_DIGEST_FILL = 0x5A, BENCH_MEMORY = 1000, BENCH_WALL_MS = 60000, BENCH_UNKNOWN_KEY = 1000000 };
+
+bool bench_open(void);
+evtest_kit *bench_kit(void);
+const nodebook_state *bench_book(void);
+uint32_t bench_waiting_at_look(void);
+
+evtest_rc bench_step(uint16_t kind, const void *payload, uint32_t bytes);
+evtest_rc bench_deliver(uint16_t kind, const void *payload, uint32_t bytes);
+evtest_rc bench_start(void);
+uint64_t bench_want_job(void);
+uint64_t bench_place(uint64_t job, uint16_t node);
+evtest_rc bench_refuse(uint64_t seq, uint16_t node, uint8_t reason);
+
+void bench_list_clear(void);
+nodework_seen *bench_list(uint64_t seq, uint8_t phase);
+evtest_rc bench_report(uint16_t node);
+evtest_rc bench_report_as(const nodework_report *report);
+
+uint8_t bench_phase(uint64_t seq);
+uint32_t bench_count(uint16_t kind);
+uint32_t bench_orders(uint8_t verb);
+bool bench_ordered(uint8_t verb, uint64_t seq, uint16_t node);
+bool bench_output(uint16_t kind, uint32_t which, void *payload, uint32_t bytes);
+
+#endif

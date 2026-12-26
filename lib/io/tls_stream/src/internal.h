@@ -20,7 +20,9 @@ typedef struct tls_heap_t {
     size_t size;         /* a multiple of 16 */
     size_t used;         /* bytes in allocated blocks, headers included */
     size_t peak;
+    unsigned char *holes; /* the first free block, NULL when the arena is full */
     bool failed;         /* an allocation was refused since the last connect started */
+    bool broken;         /* a block was given back twice or is not ours: nothing is handed out any more */
 } tls_heap_t;
 
 /* The object that lives inside tls_stream_t. A zeroed object (magic 0) is "unusable". */

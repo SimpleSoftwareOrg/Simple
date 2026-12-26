@@ -142,13 +142,17 @@ evtest_rc run_tools_bench_end(uint16_t kind, uint64_t run_id) {
     return kind == RUN_LOST ? bench_step(kind, &lost, sizeof lost) : EVTEST_ARG;
 }
 
-evtest_rc run_tools_bench_call_bytes(uint16_t tool, uint32_t which, core_str_t args) {
-    call_request call = {.ticket = {.conn = run_tools_bench_conn(which), .person = 1, .tool = tool, .caller = CALL_CALLER_PERSON},
+evtest_rc run_tools_bench_call_as(uint8_t caller, uint16_t tool, uint32_t which, core_str_t args) {
+    call_request call = {.ticket = {.conn = run_tools_bench_conn(which), .person = 1, .tool = tool, .caller = caller},
                          .starts = 1, .address = {.system = 1, .slot = RUN_SCOPE}, .args_bytes = args.len & UINT32_MAX};
     if (args.len > RUN_TOOLS_BENCH_ARGS_MAX) return EVTEST_ARG;
     memcpy(bench_sent, &call, sizeof call);
     if (args.len > 0u) memcpy(bench_sent + sizeof call, args.ptr, args.len);
     return bench_step(RUN_CALL_ASKED, bench_sent, CALL_REQUEST_BYTES + call.args_bytes);
+}
+
+evtest_rc run_tools_bench_call_bytes(uint16_t tool, uint32_t which, core_str_t args) {
+    return run_tools_bench_call_as(CALL_CALLER_PERSON, tool, which, args);
 }
 
 evtest_rc run_tools_bench_call(uint16_t tool, uint32_t which, const char *args) {

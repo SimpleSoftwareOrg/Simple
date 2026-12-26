@@ -172,6 +172,7 @@ c_test(
         ":look_kit",
         "//lib/base/core:core",
         "//systems/factory_work/run/disk_rules:disk_rules",
+        "//systems/factory_work/run/run_parts:run_parts",
     ],
 )
 
@@ -230,6 +231,21 @@ c_test(
 c_test(
     name = "run_two_test",
     srcs = ["tests/run_two_test.c"],
+    deps = [
+        ":look_kit",
+        "//lib/base/core:core",
+    ],
+)
+
+c_test(
+    name = "run_log_test",
+    srcs = ["tests/run_log_test.c"],
+    deps = [":bench"],
+)
+
+c_test(
+    name = "run_log_look_test",
+    srcs = ["tests/run_log_look_test.c"],
     deps = [
         ":look_kit",
         "//lib/base/core:core",

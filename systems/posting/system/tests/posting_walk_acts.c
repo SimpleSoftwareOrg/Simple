@@ -21,7 +21,8 @@ void walk_name_post(char post_hex[WALK_HEX]) {
 
 bool walk_is_of_another_post(const char *row) {
     char post_hex[WALK_HEX];
-    if (!walk_has_no_event() || (strstr(row, "kind=draft_wait") == NULL && strncmp(row, "post ", 5) != 0)) return false;
+    if (!walk_has_no_event() && walk_now()->kind != WALK_BY_HAND) return false;
+    if (strstr(row, "kind=draft_wait") == NULL && strncmp(row, "post ", 5) != 0) return false;
     walk_name_post(post_hex);
     return strstr(row, post_hex) == NULL;
 }
@@ -133,6 +134,7 @@ static bool walk_edit(ctest_t *test) {
 
 static bool walk_reject(ctest_t *test) {
     if (!walk_post_tool(test, POSTING_TOOL_REJECT, ",\"note\":\"no\"")) return false;
+    walk_give_up_what_waits();
     walk_now()->is_rejected = 1;
     walk_now()->is_unapproved = 0;
     return true;
@@ -148,6 +150,12 @@ static bool walk_withdraw(ctest_t *test) {
 
 static bool walk_schedule_now(ctest_t *test) {
     return walk_post_tool(test, POSTING_TOOL_SCHEDULE, ",\"at\":\"now\"");
+}
+
+static bool walk_schedule_anew(ctest_t *test) {
+    char more[48];
+    (void)snprintf(more, sizeof more, ",\"due_utc\":%lld", (long long)walk_clock() + WALK_ANEW_S);
+    return walk_post_tool(test, POSTING_TOOL_SCHEDULE, more);
 }
 
 static bool walk_event_is(ctest_t *test, uint8_t status) {
@@ -240,10 +248,13 @@ static bool walk_goes_by_mode(ctest_t *test, uint8_t is_by_hand) {
 static bool walk_worked_by_hand(ctest_t *test) {
     if (walk_now()->is_by_hand != 0) return false;
     walk_now()->is_left_alone = 1;
+    walk_now()->has_pack = 0;
+    walk_now()->is_named = 0;
     return walk_goes_by_mode(test, 1);
 }
 
 static bool walk_back_at_the_api(ctest_t *test) {
+    if (walk_now()->is_by_hand == 0 || !walk_switch_back(test)) return false;
     return walk_goes_by_mode(test, 0);
 }
 
@@ -259,6 +270,7 @@ static bool walk_time_to(int64_t utc) {
     const int64_t now = walk_clock();
     if (now >= utc) return false;
     walk_pass((uint32_t)(utc - now));
+    for (uint32_t turn = 0; walk_now()->is_by_hand != 0 && turn < 2u; turn++) walk_pass(1u);
     return true;
 }
 
@@ -285,6 +297,8 @@ static bool walk_restart_after_it_was_done(ctest_t *test) {
     return true;
 }
 
+static const char WALK_SETTINGS[] = "VdGUCDIAomRHPkzE";
+
 static const walk_letter WALK_LETTERS[] = {
     {'c', walk_call_goes}, {'l', walk_ok}, {'f', walk_refused}, {'x', walk_lost}, {'y', walk_lost_but_done},
     {'v', walk_show}, {'b', walk_approve_shown}, {'a', walk_approve}, {'e', walk_edit}, {'r', walk_reject},
@@ -294,19 +308,24 @@ static const walk_letter WALK_LETTERS[] = {
     {'N', walk_neighbour_approved}, {'X', walk_neighbour_withdrawn},
     {'B', walk_week_goes_out}, {'M', walk_somebody_posts_the_same},
     {'t', walk_twin_approved}, {'j', walk_twin_corrected}, {'i', walk_twin_withdrawn}, {'g', walk_twin_loses_an_answer}, {'o', walk_twin_is_switched},
-    {'I', walk_worked_by_hand}, {'A', walk_back_at_the_api}, {'u', walk_answers_falsely},
+    {'I', walk_worked_by_hand}, {'K', walk_open_the_pack}, {'L', walk_schedule_anew}, {'A', walk_back_at_the_api}, {'u', walk_answers_falsely},
     {'V', walk_place_changes}, {'d', walk_place_goes_away}, {'G', walk_place_on_a_wrong_route}, {'U', walk_place_is_set}};
 
+static bool walk_do(ctest_t *test, const walk_letter *step) {
+    const char letter = step->letter;
+    const bool is_done = step->act(test);
+    walk_judge_words("the tool: ", approval_kit_reply());
+    if (!is_done || (strchr(WALK_SETTINGS, letter) != NULL && !walk_has_arrived(letter))) return false;
+    walk_read_log();
+    if (strchr("ab", letter) != NULL) walk_now()->has_pack = 0;
+    if (walk_now()->is_by_hand == 0 && strchr("aberwpLmRHPkz", letter) != NULL) walk_now()->is_left_alone = 0;
+    return true;
+}
+
 bool walk_act(ctest_t *test, char letter) {
+    if (walk_has_no_event() && strchr("mRHEPkz", letter) != NULL) return false;
     for (size_t index = 0; index < sizeof WALK_LETTERS / sizeof WALK_LETTERS[0]; index++) {
-        bool is_done = false;
-        if (WALK_LETTERS[index].letter != letter) continue;
-        if (walk_has_no_event() && strchr("mRHEPkz", letter) != NULL) return false;
-        is_done = WALK_LETTERS[index].act(test);
-        walk_judge_words("the tool: ", approval_kit_reply());
-        if (is_done) walk_read_log();
-        if (is_done && walk_now()->is_by_hand == 0 && strchr("aberwpmRHPkz", letter) != NULL) walk_now()->is_left_alone = 0;
-        return is_done;
+        if (WALK_LETTERS[index].letter == letter) return walk_do(test, &WALK_LETTERS[index]);
     }
     return false;
 }
@@ -379,6 +398,7 @@ static void walk_open(ctest_t *test, uint8_t channel, char kind, bool has_twin) 
     if (walk_has_no_event()) walk_draft_without_event(test, channel, APPROVAL_KIT_EVENT, "Come and dance");
     if (kind == 0 || kind == WALK_FOR_LATER || kind == WALK_IN_A_WEEK) walk_simple_drafts(test);
     if (kind != WALK_BY_HAND) walk_plan(test);
+    CHECK(test, walk_has_arrived(0));
     walk_read_log();
 }
 

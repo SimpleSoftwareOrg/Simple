@@ -18,7 +18,7 @@ static const range_expect range_lines[] = {
     {"range field check.verdict 0 15\n", 2},
     {"range field check.verdict_class 0 4\n", 2},
     {"range field check.mode 0 2\n", 2},
-    {"range field check.identity 0 3\n", 2},
+    {"range field check.identity 0 5\n", 2},
     {"range field check.times 0 3\n", 2},
     {"range field path_bytes 0 256\n", 2},
     {"range field kid_bytes 0 128\n", 2},

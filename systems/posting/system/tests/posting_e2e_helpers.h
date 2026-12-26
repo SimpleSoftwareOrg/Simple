@@ -29,7 +29,10 @@ typedef struct e2e_chan_spec {
     uint8_t service;
     uint16_t flags;
     uint8_t image_max;
-    uint8_t reserved;
+    uint8_t image_min;
+    const char *name;
+    uint8_t is_off;
+    uint8_t reserved[7];
 } e2e_chan_spec;
 
 typedef struct e2e_image_spec {
@@ -65,6 +68,7 @@ evstep_rc e2e_give_token(posting_bench *bench);
 uint32_t e2e_count_token_calls(const posting_bench *bench);
 void e2e_drain_editorial(posting_bench *bench, uint32_t ticks);
 evstep_rc e2e_answer_latest_go(posting_bench *bench, const e2e_answer_spec *spec);
+uint32_t e2e_area_count_request_text(const posting_bench *bench, const char *needle);
 uint32_t e2e_area_count_kind(const posting_bench *bench, uint16_t kind);
 bool e2e_area_has_request_text(const posting_bench *bench, const char *needle);
 bool e2e_area_has_alert(const posting_bench *bench, uint8_t channel, uint8_t reason);

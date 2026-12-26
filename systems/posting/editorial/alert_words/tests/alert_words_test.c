@@ -33,7 +33,7 @@ static void t_alert_words_without_a_post_the_step_names_the_publication(ctest_t 
 }
 
 static void t_alert_words_every_kind_says_what_ends_it(ctest_t *test) {
-    static const uint8_t ends[POSTING_ALERT_MAX + 1] = {0, 1, 3, 2, 4, 4, 3, 3, 3, 0, 0, 3, 0, 1, 1, 1, 0, 3};
+    static const uint8_t ends[POSTING_ALERT_MAX + 1] = {0, 1, 3, 2, 4, 4, 3, 3, 3, 0, 0, 3, 0, 1, 1, 1, 0, 3, 0, 1};
     for (uint8_t kind = 0u; kind <= POSTING_ALERT_MAX; kind++) {
         CHECK_EQ_U64(test, posting_alerts_closes_with(kind, POSTING_ALERT_CLOSES_WITH_POST), ends[kind] & 1u);
         CHECK_EQ_U64(test, posting_alerts_closes_with(kind, POSTING_ALERT_CLOSES_WITH_PUB), (ends[kind] >> 1u) & 1u);

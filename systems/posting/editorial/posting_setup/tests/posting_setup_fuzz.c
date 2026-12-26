@@ -15,17 +15,21 @@ static void posting_setup_fuzz_require(bool holds) {
     if (!holds) abort();
 }
 
+static void posting_setup_fuzz_seen(evtest_rc stepped) {
+    posting_setup_fuzz_require(stepped != EVTEST_ARG);
+}
+
 static void posting_setup_fuzz_seed_people(const uint8_t *data) {
     const char *owners[1] = {"owner@venue-example.test"};
     if ((data[0] & 1u) != 0u) {
-        (void)posting_setup_bench_add_person(&setup_fuzz_bench, 1u, "Owner", owners[0]);
-        (void)posting_setup_bench_seed_owners(&setup_fuzz_bench, owners, 1u, 100);
+        posting_setup_fuzz_seen(posting_setup_bench_add_person(&setup_fuzz_bench, 1u, "Owner", owners[0]));
+        posting_setup_fuzz_seen(posting_setup_bench_seed_owners(&setup_fuzz_bench, owners, 1u, 100));
     }
     if ((data[0] & 2u) != 0u) {
-        (void)posting_setup_bench_add_person(&setup_fuzz_bench, 2u, "Other", "other@venue-example.test");
+        posting_setup_fuzz_seen(posting_setup_bench_add_person(&setup_fuzz_bench, 2u, "Other", "other@venue-example.test"));
     }
     if ((data[0] & 4u) != 0u) {
-        (void)posting_setup_bench_remove_person(&setup_fuzz_bench, 1u, 200);
+        posting_setup_fuzz_seen(posting_setup_bench_remove_person(&setup_fuzz_bench, 1u, 200));
     }
 }
 
@@ -60,7 +64,7 @@ int LLVMFuzzerTestOneInput(const uint8_t *data, size_t size) {
     req.address.system = (data[6] & 1u) != 0u ? 7u : 1u;
     req.address.slot = (uint16_t)((data[7] & 1u) != 0u ? EDITORIAL_SCOPE : 0u);
     req.args_bytes = tail_len;
-    (void)posting_setup_bench_ask_raw(&setup_fuzz_bench, &req, tail, tail_len);
+    posting_setup_fuzz_require(posting_setup_bench_ask_raw(&setup_fuzz_bench, &req, tail, tail_len) != EVTEST_ARG);
     posting_setup_fuzz_check();
     return 0;
 }

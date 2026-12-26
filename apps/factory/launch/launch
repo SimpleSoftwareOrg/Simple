@@ -129,16 +129,41 @@ check_scan() {
   fi
 }
 
+check_place() {
+  local folder="$1" place="$2" box="$1/$2/box" code
+  if [[ "$folder" != /* || ! -f "$box/hosts" || ! -f "$box/ca.crt" || ! -f "$box/bridge.cfg" ]]; then
+    problems+=("no way out of place $place in the folder of FACTORY_AGY_OUT_DIR: start apps/factory/out/factory-out --dir FACTORY_AGY_OUT_DIR/$place")
+    return 0
+  fi
+  code="$(curl -s -m 10 -o /dev/null -w '%{http_code}' --unix-socket "$box/out.sock" --cacert "$box/ca.crt" \
+    https://oauth2.googleapis.com/own-check 2> /dev/null)" || true
+  if [ "$code" = 429 ] && [ "${given[FACTORY_RUNS_AT_ONCE]:-}" = 2 ]; then
+    problems+=("the way out of place $place has used up this hour's requests: two runs need both ways out free")
+  elif [[ "$code" != 403 && "$code" != 429 ]]; then
+    problems+=("the way out of place $place in FACTORY_AGY_OUT_DIR does not answer: start apps/factory/out/factory-out")
+  fi
+}
+
+check_two_places() {
+  local folder="$1"
+  [ "${given[FACTORY_RUNS_AT_ONCE]:-}" = 2 ] || return 0
+  check_place "$folder" 2
+  if [ "$folder/1/box" -ef "$folder/2/box" ]; then
+    problems+=("the two places of FACTORY_AGY_OUT_DIR are one folder")
+  elif [ -f "$folder/1/box/ca.crt" ] && cmp -s "$folder/1/box/ca.crt" "$folder/2/box/ca.crt"; then
+    problems+=("the two places of FACTORY_AGY_OUT_DIR have the same certificate: give each its own factory-out")
+  fi
+}
+
 check_out() {
-  local folder="${given[FACTORY_AGY_OUT_DIR]:-}" code
+  local folder="${given[FACTORY_AGY_OUT_DIR]:-}"
   if [ -z "$folder" ]; then
-    problems+=("FACTORY_AGY_OUT_DIR is missing: FACTORY_ENGINE=agy needs the box folder of apps/factory/out/factory-out")
-  elif [[ "$folder" != /* || ! -f "$folder/hosts" || ! -f "$folder/ca.crt" || ! -f "$folder/bridge.cfg" ]]; then
-    problems+=("no way out in the folder of FACTORY_AGY_OUT_DIR: start apps/factory/out/factory-out")
+    problems+=("FACTORY_AGY_OUT_DIR is missing: FACTORY_ENGINE=agy needs the folder that holds 1/box of apps/factory/out/factory-out")
+  elif [[ -f "$folder/hosts" || "$folder" = */box ]]; then
+    problems+=("FACTORY_AGY_OUT_DIR names the folder of one place: give the folder above, which holds 1/box and 2/box")
   else
-    code="$(curl -s -m 10 -o /dev/null -w '%{http_code}' --unix-socket "$folder/out.sock" --cacert "$folder/ca.crt" \
-      https://oauth2.googleapis.com/own-check 2> /dev/null)" || true
-    [[ "$code" = 403 || "$code" = 429 ]] || problems+=("the way out of FACTORY_AGY_OUT_DIR does not answer: start apps/factory/out/factory-out")
+    check_place "$folder" 1
+    check_two_places "$folder"
   fi
 }
 
@@ -153,6 +178,20 @@ check_engine() {
   esac
 }
 
+decide_runs() {
+  local total="" available=""
+  [ "${given[FACTORY_RUNS_AT_ONCE]:-}" = 2 ] || return 0
+  read -r total available < <(free -m 2> /dev/null | awk '/^Mem:/ {print $2, $7}') || true
+  if [[ ! "$total" =~ ^[0-9]+$ || ! "$available" =~ ^[0-9]+$ ]]; then
+    problems+=("two runs at once need to know the memory of this machine, and free does not say it: take out FACTORY_RUNS_AT_ONCE")
+  elif [ "$total" -lt 32768 ]; then
+    problems+=("two runs at once want a machine with 32 GB, and this one has $((total / 1024)): take out FACTORY_RUNS_AT_ONCE")
+  elif [ "$available" -lt 20480 ]; then
+    say "only $((available / 1024)) GB of memory available: starting with one run at a time, not two"
+    given[FACTORY_RUNS_AT_ONCE]=1
+  fi
+}
+
 check_settings() {
   local name value
   for name in "${names[@]}"; do
@@ -161,9 +200,8 @@ check_settings() {
   done
   value="${given[FACTORY_RUNS_AT_ONCE]:-}"
   [ -z "$value" ] || [ "$value" = 1 ] || [ "$value" = 2 ] || problems+=("FACTORY_RUNS_AT_ONCE must be 1 or 2")
+  decide_runs
   check_engine
-  [ "$value" != 2 ] || [ "${given[FACTORY_ENGINE]:-}" != agy ] \
-    || problems+=("FACTORY_ENGINE=agy works on one run at a time: the way out has no limits and no socket per run yet; take out FACTORY_RUNS_AT_ONCE")
   value="${given[FACTORY_SCAN_FILE]:-}"
   [ -z "$value" ] || [[ -f "$value" && -x "$value" && "$value" == /* ]] \
     || problems+=("no factory-scan program at the FACTORY_SCAN_FILE path: make the folder that apps/factory/leaks/README.md describes")
@@ -178,13 +216,6 @@ check_settings() {
   [ -z "$value" ] || [ -d "$value" ] || problems+=("the gh directory of FACTORY_GH_CONFIG_DIR does not exist: run gh auth login")
 }
 
-check_memory() {
-  local available
-  [ "${given[FACTORY_RUNS_AT_ONCE]:-}" = 2 ] || return 0
-  available="$(free -m 2> /dev/null | awk '/^Mem:/ {print $7}' || true)"
-  [ -z "$available" ] || [ "$available" -ge 20480 ] \
-    || say "warning: only $((available / 1024)) GB of memory available: two runs at once may want 20"
-}
 
 check_machine() {
   local tool free
@@ -210,7 +241,6 @@ check_machine() {
   elif [ "$free" -lt 60 ]; then
     say "warning: only $free GB free under $dir"
   fi
-  check_memory
 }
 
 check_all() {

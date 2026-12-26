@@ -1,0 +1,40 @@
+load("@gate//rules:c.bzl", "c_fuzz", "c_library", "c_test")
+
+c_library(
+    name = "readers",
+    srcs = [
+        "src/readers_class.c",
+        "src/readers_list.c",
+        "src/readers_take.c",
+    ],
+    headers = [
+        "readers.h",
+        "src/readers_internal.h",
+    ],
+    visibility = ["PUBLIC"],
+)
+
+c_library(
+    name = "readers_kit",
+    srcs = ["tests/readers_kit.c"],
+    headers = ["tests/readers_kit.h"],
+    deps = ["//lib/base/core:core"],
+    exported_deps = [":readers"],
+)
+
+c_test(name = "readers_count_test", srcs = ["tests/readers_count_test.c"], deps = [":readers_kit"])
+
+c_test(name = "readers_class_test", srcs = ["tests/readers_class_test.c"], deps = [":readers_kit"])
+
+c_test(name = "readers_take_test", srcs = ["tests/readers_take_test.c"], deps = [":readers_kit"])
+
+c_test(
+    name = "readers_more_test",
+    srcs = ["tests/readers_more_test.c"],
+    deps = [
+        ":readers_kit",
+        "//lib/sim/simrng:simrng",
+    ],
+)
+
+c_fuzz(name = "readers_fuzz", srcs = ["tests/readers_fuzz.c"], deps = [":readers"])

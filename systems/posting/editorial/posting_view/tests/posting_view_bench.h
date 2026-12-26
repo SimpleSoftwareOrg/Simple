@@ -69,6 +69,7 @@ pub_follow_state *posting_view_bench_follow(void);
 posting_content_state *posting_view_bench_content(void);
 rules_state *posting_view_bench_rules(void);
 week_batch_state *posting_view_bench_week_batch(void);
+schedule_state *posting_view_bench_schedule(void);
 
 void posting_view_bench_id(uint8_t out[EDITORIAL_ID_BYTES], uint8_t tag, uint32_t num);
 void posting_view_bench_hex(const uint8_t *bytes, size_t len, char *out);

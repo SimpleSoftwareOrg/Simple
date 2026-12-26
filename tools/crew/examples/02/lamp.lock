@@ -1,0 +1,11 @@
+lock 1 example.lamp 1
+0 lamp.turned ee43cec22ee35fcd48c3eb7f768e733b403a4a2c53f56d23992fc9cb7a0e4275
+range field lamp 1 8
+range field state 1 2
+1 lamp.asked 4aa5ec86214ca95dc31a3ff9cfde5e1fdcffcf46776253eaa6c48e17337c9950
+2 lamp.told 35fdacf25bd370ce05821ee55ff7c195987515737fcc4c62ed776c684923cf16
+range field state 0 2
+3 lamp.quiet ec07c01b8d31051c6f35511ec2f339a325d7b87d4faba47eade4f718587c14f0
+4 clock.tick 10114b5fba110f46a3959a4e70096c54f80fd9780913ebeb8b4cac8856aa7c75
+5 clock.wake 126082e466c2ca5e92926095df476974ca91dfa885ae225492a808ba66ffb803
+head 6 093daacb2cbfb35df5dc5fef7f6f85ad6e15b30c846f69d3d9fecf7679dd042a

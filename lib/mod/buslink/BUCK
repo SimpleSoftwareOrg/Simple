@@ -1,0 +1,33 @@
+load("@gate//rules:c.bzl", "c_fuzz", "c_library", "c_test")
+
+c_library(
+    name = "buslink",
+    srcs = glob(["src/*.c"]),
+    headers = ["buslink.h"] + glob(["src/*.h"]),
+    deps = ["//lib/rt/evcontract:evcontract"],
+    exported_deps = [
+        "//lib/mod/buslink/catalog:catalog",
+        "//lib/mod/buslink/catalog:ways",
+        "//lib/rt/evdecl:evdecl",
+    ],
+    visibility = ["PUBLIC"],
+)
+
+c_library(
+    name = "buslinkbench",
+    srcs = ["tests/buslinkbench.c", "tests/buslinkbench_item.c"],
+    headers = ["tests/buslinkbench.h", "tests/buslinkbench_item.h"],
+    exported_deps = [":buslink", "//lib/rt/evtest:evtest"],
+)
+
+c_test(name = "buslink_way_test", srcs = ["tests/buslink_way_test.c"], deps = [":buslinkbench"])
+
+c_test(name = "buslink_refused_test", srcs = ["tests/buslink_refused_test.c"], deps = [":buslinkbench"])
+
+c_test(
+    name = "buslink_step_test",
+    srcs = ["tests/buslink_step_test.c"],
+    deps = [":buslinkbench", "//lib/sim/fleetsim:fleetsim", "//lib/sim/machinesim:machinesim"],
+)
+
+c_fuzz(name = "buslink_fuzz", srcs = ["tests/buslink_fuzz.c"], deps = [":buslinkbench"])

@@ -92,8 +92,9 @@ void run_screen_view_on_brief_failed(run_view *screen, const ev_head *head, cons
         memset(screen->notes[index].text, 0, sizeof screen->notes[index].text);
         screen->notes[index].bytes = 0;
     }
-    if (patch->open == 0u || patch->what != RUN_SHOW_NOTE || patch->run_id != event->run_id) return;
-    run_screen_blank_note_page(patch, head->seq);
+    if (patch->run_id != event->run_id) return;
+    if (patch->what == RUN_SHOW_NOTE) run_screen_blank_note_page(patch, head->seq);
+    else memset(patch->text, 0, sizeof patch->text);
 }
 
 void run_screen_view_on_follows(run_view *screen, const ev_head *head, const run_follows *event, ev_bytes tail) {

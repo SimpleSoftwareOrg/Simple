@@ -1,0 +1,16 @@
+load("@gate//rules:c.bzl", "c_library", "c_test")
+
+c_library(
+    name = "lampdesk",
+    srcs = ["src/lampdesk_glue.c", "src/lampdesk_on.c"],
+    headers = ["lampdesk.h", "src/lampdesk_glue.h"],
+    deps = ["//lib/rt/evcontract:evcontract", "//tools/crew/examples/02:catalog"],
+    exported_deps = ["//lib/rt/evdecl:evdecl"],
+    visibility = ["PUBLIC"],
+)
+
+c_test(
+    name = "lampdesk_test",
+    srcs = ["tests/lampdesk_test.c"],
+    deps = [":lampdesk", "//lib/rt/evtest:evtest", "//tools/crew/examples/02:catalog", "//tools/crew/examples/03:lampbook"],
+)

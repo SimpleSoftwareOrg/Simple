@@ -1,0 +1,675 @@
+# What this repository uses and what is not ours, and why. README.md says how a row is written and what the program does not see;
+# outside.py compares the list with the tree.
+# A pin is a name, a version and a digest, as `outside.py found` prints them; - is what the tree does not say.
+
+[[outside]]
+name = "mbedTLS"
+for = "Encrypted connections, certificates, signatures and digests in our programs, and the far end of a connection in tests."
+kind = "library"
+licence = "Apache-2.0 OR GPL-2.0-or-later"
+pins = [
+    "mbedtls 3.6.7 a7e8bcbec0e6f761b4af24f25677626b35f762f68eef79c08677a363212d11f6",
+    "mbedtls_srv 3.6.7 a7e8bcbec0e6f761b4af24f25677626b35f762f68eef79c08677a363212d11f6",
+    "gate/third_party/mbedtls - -",
+    "gate/third_party/tls_peer - -",
+]
+where = [
+    "lib/io/tls_stream",
+    "lib/io/rs256",
+    "lib/io/es256",
+    "lib/fmt/sha256",
+    "lib/fmt/hmac",
+    "lib/fmt/keybook",
+    "lib/fmt/personseal",
+    "lib/fmt/pixcheck",
+    "lib/drv/blobs",
+    "lib/drv/media",
+    "lib/drv/personkeys",
+    "lib/drv/verstore",
+    "lib/ds/stagetable",
+    "lib/ds/treerows",
+    "lib/rt/evcat",
+    "lib/view/declare",
+    "lib/sim/passkeysim",
+]
+instead = "Own encryption. Never: mistakes there are not seen, and many people look at this one."
+leave = "Another library in the modules named above. Each uses it only inside its src folder, no public header shows it."
+watch = "The gate's repository raises it, Simple gets it with the gate."
+
+[[outside]]
+name = "LVGL"
+for = "Pictures and widgets for programs with a screen. The gate offers it; no program in Simple links it today."
+kind = "library"
+licence = "MIT"
+pins = [
+    "lvgl 9.6.0 b20ee3acc1bba13c62d854f9ebd62e4c51e0b443b1e0225892e86442defa84df",
+    "gate/third_party/lvgl - -",
+]
+where = ["gate/third_party/lvgl"]
+instead = "Own drawing of widgets. Fonts, layout and input are years of work."
+leave = "Take the label out of the gate's list. Nothing in Simple changes."
+watch = "The gate's repository raises it, Simple gets it with the gate."
+
+[[outside]]
+name = "CA certificates of Mozilla"
+for = "Which issuers of certificates our programs trust when they open a connection."
+kind = "library"
+licence = "MPL-2.0"
+pins = ["lib/io/cabundle - 63b8745da6c79f07959d4234de3bd92a0d16deb623c7480284d5b6599d046b29"]
+where = ["lib/io/cabundle"]
+instead = "An own list of issuers. We cannot judge them, Mozilla does it in the open."
+leave = "Another list in the same PEM form in the same file."
+watch = "Nobody by itself. A person changes it by hand."
+
+[[outside]]
+name = "LLVM"
+for = "Compiler, linker, tools for object files and the sanitizers for every C program."
+kind = "build tool"
+licence = "Apache-2.0 WITH LLVM-exception"
+pins = ["llvm 19.1.7 4a5ec53951a584ed36f80240f6fbf8fdd46b4cf6c7ee87cc2d5018dc37caf679"]
+where = ["gate/toolchains"]
+instead = "An own compiler. No."
+leave = "Another compiler for C17 in the gate's toolchain; the sanitizers and the fuzzing need a replacement too."
+watch = "The gate's repository raises it, Simple gets it with the gate."
+
+[[outside]]
+name = "Libraries of the LLVM tools"
+for = "libstdc++, libxml2, ICU, zlib, zstd and liblzma beside the compiler, so that it loads nothing from the machine."
+kind = "build tool"
+licence = "GPL-3.0 with the runtime exception (libstdc++, libgcc), MIT, Unicode-3.0, Zlib, BSD-3-Clause, 0BSD"
+pins = ["llvm:overlay - f73f7b2c191f739da297ede39d55bb81331969449e8db3621551b57d9af0ee53"]
+where = ["gate/toolchains"]
+instead = "Nothing to write: the finished compiler asks for exactly these."
+leave = "Goes with LLVM, or with an LLVM that is linked without them."
+watch = "The gate's repository raises it, Simple gets it with the gate."
+
+[[outside]]
+name = "Sysroot of Debian 11 from Chromium"
+for = "Headers and libraries of glibc 2.31 and X11 that programs are built against, so that they run on old and new machines."
+kind = "build tool"
+licence = "LGPL-2.1-or-later (glibc), GPL-3.0 with the runtime exception (libgcc), MIT (X11)"
+pins = [
+    "sysroot - f851add76bdae472fb6c94b4f920bc4a132d85ac607951391297f636af7e934e",
+    "sysroot:overlay 10.2.1 3b711374092b84e732c4e73cf33e02cff02e34a5f105eb6467de8d9038e4cd9d",
+]
+where = ["gate/toolchains"]
+instead = "An own set of headers and stubs. It would have to follow glibc for ever."
+leave = "Another sysroot archive in the gate's toolchain, or linking against musl."
+watch = "The gate's repository raises it, Simple gets it with the gate."
+
+[[outside]]
+name = "Buck2"
+for = "Builds and tests everything and keeps what was built."
+kind = "build tool"
+licence = "MIT OR Apache-2.0"
+pins = ["buck2 - 400f5fde930a62ff6f64513fb5a7e88fa1847afa85758cadd9484dc93446fa94"]
+where = [
+    "gate/tools/buck2.version",
+    ".github/ci/setup.sh",
+]
+instead = "An own build program. Caches and far machines are most of the work, and they are finished here."
+leave = "Bazel is the nearest one; the rules in gate/rules would be written again."
+watch = "The gate's repository raises it, Simple gets it with the gate."
+
+[[outside]]
+name = "DuckDB"
+for = "Reads and writes the tables of the lake (Parquet) and answers SQL. Only in tools on our machines, never in a program that serves people."
+kind = "build tool"
+licence = "MIT"
+pins = ["duckdb 2.0.1 -"]
+where = ["tools/lake"]
+instead = "Own Parquet files and an own SQL. The form is large and public, a finished reader is safer."
+leave = "Parquet is an open form: any other program that reads it can take over."
+watch = "Nobody by itself. A person changes it by hand."
+
+[[outside]]
+name = "checkout"
+for = "Puts the commit on the machine of a CI job."
+kind = "build tool"
+licence = "MIT"
+pins = ["actions/checkout v7.0.1 3d3c42e5aac5ba805825da76410c181273ba90b1"]
+where = [".github/workflows"]
+instead = "Four lines of git. We take this one because it also cleans up the token."
+leave = "git fetch in a step of our own."
+watch = "Nobody by itself. A person changes it by hand."
+
+[[outside]]
+name = "upload-artifact and download-artifact"
+for = "Carry files from one CI job to the next and keep them for a look."
+kind = "build tool"
+licence = "MIT"
+pins = [
+    "actions/upload-artifact v7.0.2 cf430e030ddbb5b0abf93d22962f4752f3646cd9",
+    "actions/download-artifact v8.0.2 9000827ccba6bdab643e8b6fd33ac0654aef8333",
+]
+where = [".github/workflows"]
+instead = "Own calls of a service that GitHub does not describe."
+leave = "Files in a release, as the worker image does it already."
+watch = "Nobody by itself. A person changes it by hand."
+
+[[outside]]
+name = "attest-build-provenance"
+for = "Signs which commit and which job a released program came from."
+kind = "build tool"
+licence = "MIT"
+pins = ["actions/attest-build-provenance v4.2.2 4d101475d8b20a2381f78447822ac1eab6504dd8"]
+where = [".github/workflows"]
+instead = "Own signing with an own key. Then somebody has to guard the key."
+leave = "Sigstore's cosign, or a release without the signature: the digest is compared anyway."
+watch = "Nobody by itself. A person changes it by hand."
+
+[[outside]]
+name = "Ubuntu"
+for = "The base of two images: the worker that builds and tests in CI, and the desk's way out."
+kind = "image program"
+licence = "Many, one for each package"
+pins = [
+    "ubuntu - b7521181b30c566b297c6b60a0a59124213353c05552c67c76285ffef2866486",
+    "ubuntu 26.04 a8417def3fc37c2d8cf513fe69ef871d415a45a27847779fae461c5047710edd",
+]
+where = [
+    ".github/ci/worker-image/Dockerfile",
+    "tools/desk/filter",
+]
+instead = "An own system of programs. No."
+leave = "Debian: the same package manager, nearly the same names."
+watch = "For the worker nobody by itself, a person changes the digest; for the way out filter.sh pin, once a week."
+
+[[outside]]
+name = "Python in the worker image"
+for = "Runs the gate's small scripts inside build steps, with what its packages need."
+kind = "image program"
+licence = "PSF-2.0, and MIT, GPL-3.0, blessing and public domain for what it needs"
+pins = [
+    "python3 3.12.3-0ubuntu2.1 -",
+    "python3-minimal 3.12.3-0ubuntu2.1 -",
+    "python3.12 3.12.3-1ubuntu0.18 -",
+    "python3.12-minimal 3.12.3-1ubuntu0.18 -",
+    "libpython3-stdlib 3.12.3-0ubuntu2.1 -",
+    "libpython3.12-stdlib 3.12.3-1ubuntu0.18 -",
+    "libpython3.12-minimal 3.12.3-1ubuntu0.18 -",
+    "libexpat1 2.6.1-2ubuntu0.9 -",
+    "media-types 10.1.0 -",
+    "netbase 6.4 -",
+    "tzdata 2026f-0ubuntu0.24.04.1 -",
+    "readline-common 8.2-4build1 -",
+    "libreadline8t64 8.2-4build1 -",
+    "libsqlite3-0 3.45.1-1ubuntu2.12 -",
+]
+where = [".github/ci/worker-image/Dockerfile"]
+instead = "The scripts in C. The gate does that step by step."
+leave = "When no build step calls a script any more, the lines are deleted."
+watch = "Nobody by itself. A person raises the day of the snapshot in the Dockerfile and builds the image anew."
+
+[[outside]]
+name = "XZ Utils and lbzip2"
+for = "Unpack the archives that a build fetches."
+kind = "image program"
+licence = "0BSD, LGPL-2.1-or-later and GPL (XZ Utils), GPL-3.0-or-later (lbzip2)"
+pins = [
+    "xz-utils 5.6.1+really5.4.5-1ubuntu0.4 -",
+    "lbzip2 2.5-2.3 -",
+]
+where = [".github/ci/worker-image/Dockerfile"]
+instead = "Own unpacking. Damaged archives are a known way in, so finished programs are better."
+leave = "Python's standard library, or archives in another form."
+watch = "Nobody by itself. A person raises the day of the snapshot in the Dockerfile and builds the image anew."
+
+[[outside]]
+name = "zip and unzip"
+for = "Pack and unpack zip files in build steps."
+kind = "image program"
+licence = "Info-ZIP"
+pins = [
+    "zip 3.0-13ubuntu0.3 -",
+    "unzip 6.0-28ubuntu4.1 -",
+]
+where = [".github/ci/worker-image/Dockerfile"]
+instead = "Own zip files."
+leave = "Python's zipfile does the same."
+watch = "Nobody by itself. A person raises the day of the snapshot in the Dockerfile and builds the image anew."
+
+[[outside]]
+name = "libX11 and what it loads"
+for = "Lets a test start a program that links X11."
+kind = "image program"
+licence = "MIT, and BSD-3-Clause for libbsd"
+pins = [
+    "libx11-6 2:1.8.7-1ubuntu0.1 -",
+    "libx11-data 2:1.8.7-1ubuntu0.1 -",
+    "libxcb1 1.15-1ubuntu2 -",
+    "libxau6 1:1.0.9-1build6 -",
+    "libxdmcp6 1:1.1.3-0ubuntu6 -",
+    "libbsd0 0.12.1-1build1.1 -",
+]
+where = [".github/ci/worker-image/Dockerfile"]
+instead = "The protocol of X11 by hand."
+leave = "Take the lines out: Simple's programs load no library but glibc (.buckconfig, glibc_only)."
+watch = "Nobody by itself. A person raises the day of the snapshot in the Dockerfile and builds the image anew."
+
+[[outside]]
+name = "CA certificates in images"
+for = "Lets apt fetch over https while an image is built, and gives the desk a list of good issuers."
+kind = "image program"
+licence = "MPL-2.0, GPL-2.0-or-later for the scripts"
+pins = [
+    "ca-certificates - -",
+    "ca-certificates 20250419+deb13u1 c10585ac22c7f617a73d394eea29ba71d0356f350ae973b19043d1b017f80f54",
+    "ca-certificates 20261223T090000Z -",
+]
+where = [
+    ".github/ci/worker-image/Dockerfile",
+    "tools/desk/filter/Dockerfile",
+    "tools/desk/packages.txt",
+]
+instead = "An own list of issuers, see the row of Mozilla's list."
+leave = "lib/io/cabundle has the same list as a file."
+watch = "In each image the same one as for its other packages."
+
+[[outside]]
+name = "OpenCode"
+for = "Runs a model as a coding agent in the factory's container."
+kind = "image program"
+licence = "MIT"
+pins = ["FACTORY_OPENCODE_VERSION 2.2.0 -"]
+where = ["apps/factory/image"]
+instead = "An own agent program. The tools for files and shells change every week, others follow that."
+leave = "apps/factory/image/factory-agent knows a second engine already; a third is one more function there."
+watch = "Nobody by itself. A person changes the base image and the number in the Dockerfile; the image test compares both."
+
+[[outside]]
+name = "BusyBox image"
+for = "Stands in for the agent when the factory has no agent image: it writes a line each second for ten minutes."
+kind = "image program"
+licence = "GPL-2.0-only"
+pins = ["busybox - d08c8fa1bd2ff48a2e28bab531d5076edf66eed42730a526557206210ebe529c"]
+where = ["apps/factory/root/factory_agent.c"]
+instead = "An own image with one small program."
+leave = "Any other image that has awk; its name stands in one line of apps/factory/root/factory_agent.c."
+watch = "Nobody by itself. A person changes the digest by hand."
+
+[[outside]]
+name = "Google Chrome"
+for = "The browser of the desk, in which a person signs in to sites without an API."
+kind = "image program"
+licence = "Google's terms, free of charge, not open"
+pins = ["google-chrome-stable 159.0.8154.112-1 41145cd1d7b45a1e6138cb5dd57af3ceadd500693c011638c9befc8be8cede84"]
+where = ["tools/desk"]
+instead = "An own browser. No."
+leave = "Chromium from Debian: the same rules file and the same page tree. Some sites may treat it differently."
+watch = "tools/desk/pins.sh finds the newest signed version, once a week."
+
+[[outside]]
+name = "Weston and seatd"
+for = "The screen of the desk: shows one window, takes keys and mouse."
+kind = "image program"
+licence = "MIT"
+pins = [
+    "weston 14.0.2-1 cb2cddfc082a6f14d15e4682cdbb9778439f9b89123ed41356f108ccb3ebb48e",
+    "seatd 0.9.1-1 f2f36d7660ca281c1e2603c21f6f87acc0990149017a49777d222cdca9a4a3c6",
+]
+where = ["tools/desk"]
+instead = "An own compositor. Input, clipboard and drivers are the long part."
+leave = "cage or sway, with another start line in guest/session.sh."
+watch = "tools/desk/pins.sh finds the newest signed version, once a week."
+
+[[outside]]
+name = "D-Bus"
+for = "Carries the talk between Chrome and the reader of the page."
+kind = "image program"
+licence = "AFL-2.1 OR GPL-2.0-or-later"
+pins = [
+    "dbus-daemon 1.16.6-0+deb13u1 37b0bb08391522f51e9fa335eba0a006cccf23798ec87a779c19ebcb7cef25a2",
+    "dbus-bin 1.16.6-0+deb13u1 749af5481ce26326b6b5febd5d43c2cbeafbe2a989f069e1dffa374863dd215f",
+]
+where = ["tools/desk"]
+instead = "Another way to the tree of a page. Chrome speaks only this one to readers."
+leave = "dbus-broker does the same."
+watch = "tools/desk/pins.sh finds the newest signed version, once a week."
+
+[[outside]]
+name = "AT-SPI"
+for = "The tree of a page as programs for blind people see it; the desk's reader reads it."
+kind = "image program"
+licence = "LGPL-2.1-or-later"
+pins = [
+    "at-spi2-core 2.56.2-1+deb13u2 5378aee8237adb78c0c523b74ec90dff71a52d31f20bb86fdd55841ae3200a21",
+    "gir1.2-atspi-2.0 2.56.2-1+deb13u2 c220e788bfe852180b8e804bbc7f2e017bb589d6700612b6e7dcf6ca5bcb3280",
+]
+where = ["tools/desk/guest"]
+instead = "Reading the picture. It is slower and makes mistakes."
+leave = "Chrome's own debugging port, which a site may notice."
+watch = "tools/desk/pins.sh finds the newest signed version, once a week."
+
+[[outside]]
+name = "Python in the desk"
+for = "Runs the page reader and the power button in the guest."
+kind = "image program"
+licence = "PSF-2.0, LGPL-2.1-or-later for python3-gi"
+pins = [
+    "python3-minimal 3.13.5-1 a5d2371bebf3689f676e3f3bae800371bcc4392a8a51269e23d528249b399615",
+    "python3-gi 3.50.0-4+b1 c1a63f7fd1ca15f5ae7483136a7ee736d97955133ec11796a744cedfa7b3aca5",
+]
+where = ["tools/desk/guest"]
+instead = "The two programs in C."
+leave = "They are short: about two files to write again."
+watch = "tools/desk/pins.sh finds the newest signed version, once a week."
+
+[[outside]]
+name = "GTK"
+for = "The window in which Chrome lets a person choose a file."
+kind = "image program"
+licence = "LGPL-2.1-or-later"
+pins = ["libgtk-3-0t64 3.24.49-3 4aa8828f01365f937f3bf69f812c8107ee4c8a2b208ffdd7656e8de5de81d98f"]
+where = ["tools/desk"]
+instead = "An own window. Chrome loads only this one."
+leave = "Goes with Chrome."
+watch = "tools/desk/pins.sh finds the newest signed version, once a week."
+
+[[outside]]
+name = "Linux in the desk"
+for = "The kernel of the guest computer."
+kind = "image program"
+licence = "GPL-2.0-only WITH Linux-syscall-note"
+pins = ["linux-image-amd64 6.12.122-1 87eedfce3918905cb91b602962944b6479a700a0771f2aa02ee703061e7ee95e"]
+where = ["tools/desk"]
+instead = "An own kernel. No."
+leave = "The kernel of another distribution; the start disk needs eleven modules by name."
+watch = "tools/desk/pins.sh finds the newest signed version, once a week."
+
+[[outside]]
+name = "Start of the desk"
+for = "Small programs with which the guest starts: shell, disks, kernel modules, keyboard tables."
+kind = "image program"
+licence = "BSD-3-Clause (dash), GPL-2.0 (BusyBox, e2fsprogs, kmod), MIT (xkb-data)"
+pins = [
+    "dash 0.5.12-12 a8902cb6d8650134764a25fb80aec8589d858ef71ece1680a62e84816c37bb04",
+    "busybox-static 1:1.37.0-6+b9 598a3fd92bdafc34cd81196b2952ad36e910e47a4ecf162f8ce5e8e262598e53",
+    "e2fsprogs 1.47.2-3+b12 e9e638eb3e22b5f14d01ce0b28aa512a5a22fcc0e70d1c733444579b67ea236b",
+    "kmod 34.2-2 d56f9311beb17cd15447d11d91fd4de94d23a47d4619e8806b1b807b40c72e53",
+    "xkb-data 2.42-1 196ff18533382f64e057ea49df2bb486bd4275a4cc0917361edb560b8756dada",
+]
+where = ["tools/desk/guest"]
+instead = "Own programs for the same. They are finished and small."
+leave = "BusyBox can do most of what the others do."
+watch = "tools/desk/pins.sh finds the newest signed version, once a week."
+
+[[outside]]
+name = "Fonts of the desk"
+for = "Letters for Latin and Cyrillic, signs and emoji on the pages in the desk."
+kind = "image program"
+licence = "Bitstream Vera (DejaVu), OFL-1.1 (Noto)"
+pins = [
+    "fonts-dejavu-core 2.37-8 86635b3d25b3655fc11cb3ecc3af59f0bf19643b02b94f2de48bd10253cdba12",
+    "fonts-noto-core 20201225-2 97978d09b68445fcf85342b106cd2e812d7813e3d5626f9884a5f344c3a55973",
+    "fonts-noto-color-emoji 2.051-0+deb13u1 03141cd51c0e9ff8ad858fcf2d8234f8a00ae4d7a0872df43a71519359c54e8c",
+]
+where = ["tools/desk"]
+instead = "Own letters. No."
+leave = "Any other fonts with Cyrillic; pictures of pages will look different."
+watch = "tools/desk/pins.sh finds the newest signed version, once a week."
+
+[[outside]]
+name = "noVNC"
+for = "Shows the desk's screen to a person in a browser."
+kind = "image program"
+licence = "MPL-2.0"
+pins = ["novnc 1:1.6.0-2 743733315653ef290ff4a82800caa8d52d01ff817232c05749bbb8a7f2d39e81"]
+where = ["tools/desk/viewer"]
+instead = "An own viewer for the screen protocol in JavaScript."
+leave = "The protocol (RFB) is open, other viewers speak it."
+watch = "tools/desk/pins.sh finds the newest signed version, once a week."
+
+[[outside]]
+name = "Debian packages that the desk's packages need"
+for = "Everything that Chrome, Weston, Python and the others load. Nobody asked for one of them by name."
+kind = "image program"
+licence = "Many, one for each package"
+pins = ["tools/desk/versions.txt 366-packages 97e005a789d344b518e9d1671fcd361ee2dfa3fad096ffa17b921d6f6e263fcf"]
+where = ["tools/desk/versions.txt"]
+instead = "Nothing to write: they come with the programs that are asked for."
+leave = "Fewer programs in packages.txt, then the list gets shorter by itself."
+watch = "tools/desk/pins.sh finds the newest signed version, once a week."
+
+[[outside]]
+name = "Squid"
+for = "Lets a desk reach only the hosts on its list, and looks into the encrypted head to do so."
+kind = "image program"
+licence = "GPL-2.0-or-later"
+pins = ["squid-openssl 20261223T090000Z -"]
+where = ["tools/desk/filter"]
+instead = "An own filtering proxy. Filtering is where finished tools come first."
+leave = "Envoy or mitmproxy with the same list of hosts; test.sh judges the result from outside."
+watch = "tools/desk/filter/filter.sh pin moves to the archive of the day, once a week."
+
+[[outside]]
+name = "socat"
+for = "Joins a Unix socket and the port of Squid."
+kind = "image program"
+licence = "GPL-2.0-only"
+pins = ["socat 20261223T090000Z -"]
+where = ["tools/desk/filter"]
+instead = "About a hundred lines of C."
+leave = "systemd-socket-proxyd, or those lines."
+watch = "tools/desk/filter/filter.sh pin moves to the archive of the day, once a week."
+
+[[outside]]
+name = "OpenSSL in the desk's way out"
+for = "Makes the self-signed certificate that Squid needs to start."
+kind = "image program"
+licence = "Apache-2.0"
+pins = ["openssl 20261223T090000Z -"]
+where = ["tools/desk/filter"]
+instead = "Own certificates by hand."
+leave = "Any other program that writes a self-signed certificate."
+watch = "tools/desk/filter/filter.sh pin moves to the archive of the day, once a week."
+
+[[outside]]
+name = "GitHub Actions"
+for = "Runs the checks of every change on machines of GitHub."
+kind = "service"
+licence = "GitHub's terms"
+pins = ["ubuntu-24.04 - -"]
+where = [".github/workflows"]
+instead = "Own machines for CI. They have to be guarded and kept running."
+leave = "The scripts in .github/ci do the work and run on any Linux machine; only the workflow files are GitHub's."
+watch = "GitHub renews the machines; labels.sh refuses every other label."
+limit = "No money: standard machines are free for a public repository, labels.sh refuses the paid ones, and runner-budget.json caps how many run at once."
+
+[[outside]]
+name = "OpenCode Go"
+for = "The models that OpenCode calls when it works in the factory's container. Paid."
+kind = "service"
+licence = "The provider's terms"
+pins = ["opencode-go - -"]
+where = [
+    "apps/factory/image",
+    "apps/factory/root",
+]
+instead = "Own models on own machines. That is a project of its own."
+leave = "FACTORY_ENGINE=agy uses the other model service. A third one is a new name in opencode.json, factory-agent and apps/factory/root."
+watch = "Nobody by itself. A person changes the model in FACTORY_MODEL or in the code."
+limit = "Not set yet. No sum stands in this repository, the owner has to set one. The provider has limits of use of its own and then refuses."
+
+[[outside]]
+name = "Antigravity"
+for = "The models that agy calls as the factory's other engine. It also signs in at oauth2.googleapis.com, see Google Business Profile."
+kind = "service"
+licence = "Google's terms"
+pins = [
+    "daily-cloudcode-pa.googleapis.com - -",
+    "www.googleapis.com - -",
+]
+where = [
+    "apps/factory/out",
+    "apps/factory/image",
+    "apps/factory/root",
+]
+instead = "Own models on own machines. That is a project of its own."
+leave = "FACTORY_ENGINE=opencode uses the other model service."
+watch = "Nobody by itself. A new address is refused by apps/factory/out until a person adds it."
+limit = "Not set yet. The owner has to set a sum. Without another number apps/factory/out lets 1,000 requests pass in an hour; the provider has limits of its own."
+
+[[outside]]
+name = "Telegram"
+for = "Posts, notices and messages of guests through the Bot API."
+kind = "service"
+licence = "Telegram's terms for bots"
+pins = ["api.telegram.org - -"]
+where = [
+    "systems/posting/channels/telegram",
+    "systems/posting/channels/notice_send",
+    "systems/inbox/sources/telegram_in",
+    "systems/inbox/sources/telegram_send",
+]
+instead = "No own network reaches the same people."
+leave = "One module for each direction. Without them posts go out by the manual channel."
+watch = "Nobody by itself; the interface has no version number."
+limit = "No money: the calls used here are free of charge."
+
+[[outside]]
+name = "Facebook and Instagram"
+for = "Posts, and answers to messages, through Meta's Graph API."
+kind = "service"
+licence = "Meta's terms for developers"
+pins = [
+    "graph.facebook.com - -",
+    "graph.instagram.com - -",
+]
+where = [
+    "systems/posting/channels/facebook",
+    "systems/posting/channels/instagram",
+    "systems/inbox/sources/hooks_send",
+]
+instead = "No own network reaches the same people."
+leave = "One module for each. Without them posts go out by the manual channel."
+watch = "The version stands in the path of the request. Nobody looks by itself; the README of the Facebook channel asks for a look once a year."
+limit = "No money: the calls used here are free of charge, and Meta limits their number. Nothing here buys advertising."
+
+[[outside]]
+name = "Google Business Profile"
+for = "Posts of events, and reviews with their answers."
+kind = "service"
+licence = "Google's terms for APIs"
+pins = [
+    "mybusiness.googleapis.com - -",
+    "oauth2.googleapis.com - -",
+]
+where = [
+    "systems/posting/channels/gbp",
+    "systems/inbox/sources/reviews_in",
+    "systems/inbox/sources/reviews_send",
+    "systems/inbox/sources/reviews_shared",
+]
+instead = "Reviews live at Google only."
+leave = "Switch the channel off; a person answers on Google's own page."
+watch = "The version stands in the path of the request. Nobody looks by itself; a person has to read Google's notices."
+limit = "No money: the calls used here are free of charge, and Google limits their number."
+
+[[outside]]
+name = "Viber"
+for = "Posts to a channel."
+kind = "service"
+licence = "Viber's terms"
+pins = ["chatapi.viber.com - -"]
+where = ["systems/posting/channels/viber"]
+instead = "No own network reaches the same people."
+leave = "One module. Without it posts go out by the manual channel."
+watch = "Nobody by itself."
+limit = "Not set yet. No price for these calls is known here; the owner has to set a limit."
+
+[[outside]]
+name = "Viva"
+for = "Reads card payments and the movements of the account."
+kind = "service"
+licence = "The contract with the payment provider"
+pins = [
+    "www.vivapayments.com - -",
+    "accounts.vivapayments.com - -",
+    "api.vivapayments.com - -",
+]
+where = ["systems/outside/viva"]
+instead = "Taking cards needs a licence."
+leave = "Another provider is another subsystem beside systems/outside/viva; the money books see only its events."
+watch = "Nobody by itself."
+limit = "Not set yet. The program only reads and moves no money; no price for a call is known here."
+
+[[outside]]
+name = "iCash"
+for = "The cash desk: reads sales, writes items and groups."
+kind = "service"
+licence = "The contract with the maker of the cash desk"
+pins = ["v5.icash.bg - -"]
+where = ["systems/outside/icash"]
+instead = "An own cash desk. It has to follow the tax law in every detail."
+leave = "Another cash desk is another subsystem beside systems/outside/icash."
+watch = "Nobody by itself; the version stands in the path and the host."
+limit = "Not set yet. No price for a call is known here."
+
+[[outside]]
+name = "Cloudflare D1"
+for = "The database of the booking site: bookings are read and changed."
+kind = "service"
+licence = "Cloudflare's terms"
+pins = ["api.cloudflare.com - -"]
+where = ["systems/outside/d1"]
+instead = "An own booking site with a database of our own. That is a project of its own."
+leave = "Bookings are copied into our own events already; then only the site has to move."
+watch = "Nobody by itself."
+limit = "No sum is set yet. The program holds itself to 20 calls at once and then one every 6 seconds (d1_sync)."
+
+[[ours]]
+name = "gate"
+why = "The gate c-rigor-gate is our own project in a repository of its own. What it brings from outside is found and listed here."
+
+[[ours]]
+name = "gate/selftest/third_party/lvgl"
+why = "Tests of the gate for LVGL, with a font that was made for them."
+
+[[ours]]
+name = "gate/gate/tests/fixtures/structure/vendor/art"
+why = "Invented files with which the gate tests itself."
+
+[[ours]]
+name = "gate/gate/tests/fixtures/structure/vendor/src"
+why = "Invented files with which the gate tests itself."
+
+[[ours]]
+name = "gate/third_party/ALLOWED_LABELS"
+why = "The gate's own list of the libraries that a product may use."
+
+[[ours]]
+name = "gate/third_party/ALLOWED_TEST_LABELS"
+why = "The gate's own list of the libraries that a test may use."
+
+[[ours]]
+name = "gate/third_party/RESERVED_PREFIXES"
+why = "The gate's own list of beginnings of names that belong to the libraries."
+
+[[ours]]
+name = "gate/third_party/extract.py"
+why = "The gate's own program, called when a library's archive is unpacked."
+
+[[ours]]
+name = "gate/third_party/tp_facts.py"
+why = "The gate's own program, called when a library is built."
+
+[[ours]]
+name = "gate/gate/tests/fixtures/structure/vendor/ast.json"
+why = "An invented file with which the gate tests itself."
+
+[[ours]]
+name = "gate/gate/tests/fixtures/structure/vendor/includes.txt"
+why = "An invented file with which the gate tests itself."
+
+[[ours]]
+name = "factory-agent"
+why = "Our own base image, built outside of this repository. What is in it cannot be seen here (#296)."
+
+[[ours]]
+name = "gmail.com"
+why = "No service that is called: the ending of an address, compared when two bookings are matched."
+
+[[ours]]
+name = "googlemail.com"
+why = "The same ending in its older form."

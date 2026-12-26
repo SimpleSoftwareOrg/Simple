@@ -38,6 +38,7 @@ void pproc_reset(pproc_t *proc) {
     proc->kill_phase = 0;
     proc->error_number = 0;
     proc->exit_recorded = false;
+    proc->in_fd = -1;
     proc->kill_started_ms = 0u;
     proc->exit_info = (pproc_exit_t){0};
 }
@@ -241,6 +242,7 @@ pproc_rc_t pproc_close(pproc_t *proc) {
     pproc_close_fd(proc->sys, proc->sys_ctx, &proc->out_fd);
     pproc_close_fd(proc->sys, proc->sys_ctx, &proc->err_fd);
     pproc_close_fd(proc->sys, proc->sys_ctx, &proc->error_fd);
+    pproc_close_fd(proc->sys, proc->sys_ctx, &proc->in_fd);
     pproc_close_fd64(proc->sys, proc->sys_ctx, &proc->pidfd);
     pproc_reset(proc);
     return PPROC_OK;

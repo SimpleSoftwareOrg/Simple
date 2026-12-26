@@ -4,8 +4,8 @@
 enum { AUDIT_ACTION_INDEX = 158, AUDIT_ACTIONS = 2, BANS_ACTION_INDEX = 157 };
 
 static const declare_action audit_actions[AUDIT_ACTIONS] = {
-    {.family = "cases", .name = "audit", .summary = "Who saw or changed the case files (owners).", .tool = "get_case_audit"},
-    {.family = "cases", .name = "erase", .summary = "Erase a case or a profile for good (owners).", .tool = "erase_case_data"},
+    {.family = "cases", .name = "audit", .summary = "Audit (owners).", .tool = "get_case_audit"},
+    {.family = "cases", .name = "erase", .summary = "Erase for good, cannot be undone (owners).", .tool = "erase_case_data"},
 };
 
 static void t_the_audit_actions_follow_the_file_actions(ctest_t *test) {

@@ -7,11 +7,6 @@
 #include "tools/lake/usage/list/usage_list.h"
 #include "tools/lake/usage/record/usage_record.h"
 
-typedef struct list_reader {
-    usage_list *list;
-    const usage_list_kinds *kinds;
-} list_reader;
-
 static bool printable(core_str_t text, unsigned char last) {
     size_t index;
     for (index = 0; index < text.len; index++) {
@@ -68,58 +63,75 @@ static int order_of_paths(core_str_t first, core_str_t second) {
     return (first.len > second.len) - (first.len < second.len);
 }
 
-static bool in_order(const list_reader *reader, const usage_source *before, const usage_source *source) {
-    uint32_t rank_before = reader->kinds->kinds[before->kind].rank;
-    uint32_t rank = reader->kinds->kinds[source->kind].rank;
+static bool in_order(const usage_list_kinds *kinds, const usage_source *before, const usage_source *source) {
+    uint32_t rank_before = kinds->kinds[before->kind].rank;
+    uint32_t rank = kinds->kinds[source->kind].rank;
     if (rank != rank_before) return rank > rank_before;
     if (source->changed_us != before->changed_us) return source->changed_us > before->changed_us;
     return order_of_paths(before->path, source->path) <= 0;
 }
 
-static bool add_path(usage_list *list, core_str_t path) {
+const usage_source *usage_list_find(const usage_list *list, core_str_t path) {
     uint32_t bucket = slotindex_of_bytes((const unsigned char *)path.ptr, (uint32_t)path.len);
     uint32_t slot = slotindex_first(list->index, bucket);
     while (slot != SLOTINDEX_NONE) {
-        if (core_str_eq(list->sources[slot].path, path)) return false;
+        if (core_str_eq(list->sources[slot].path, path)) return &list->sources[slot];
         slot = slotindex_next(list->index, slot);
     }
-    slotindex_add(list->index, bucket, list->count);
-    return true;
+    return NULL;
 }
 
-static usage_list_rc add_line(const list_reader *reader, core_str_t line) {
-    usage_list *list = reader->list;
+void usage_list_start(usage_list *list) {
+    list->count = 0;
+    list->line = 0;
+    memset(list->index, 0, sizeof *list->index);
+}
+
+usage_list_rc usage_list_add(usage_list *list, core_str_t line, const usage_list_kinds *kinds) {
     usage_source *source;
     if (list->count >= list->capacity || list->count >= SLOTINDEX_SLOTS) return USAGE_LIST_FULL;
     source = &list->sources[list->count];
-    if (!take_source(line, reader->kinds, source)) return USAGE_LIST_MALFORMED;
-    if (list->count > 0 && !in_order(reader, source - 1, source)) return USAGE_LIST_UNSORTED;
-    if (!add_path(list, source->path)) return USAGE_LIST_REPEATED;
+    if (!take_source(line, kinds, source)) return USAGE_LIST_MALFORMED;
+    if (list->count > 0 && !in_order(kinds, source - 1, source)) return USAGE_LIST_UNSORTED;
+    if (usage_list_find(list, source->path) != NULL) return USAGE_LIST_REPEATED;
+    slotindex_add(list->index, slotindex_of_bytes((const unsigned char *)source->path.ptr, (uint32_t)source->path.len),
+                  list->count);
     list->count++;
     return USAGE_LIST_OK;
 }
 
-static usage_list_rc add_lines(const list_reader *reader, core_str_t text) {
+usage_list_rc usage_list_read(usage_list *list, core_str_t text, const usage_list_kinds *kinds) {
     static const core_str_t end = {"\n", 1};
     usage_list_rc result = USAGE_LIST_OK;
+    usage_list_start(list);
     while (result == USAGE_LIST_OK && text.len > 0) {
         core_str_t line;
         core_str_t rest;
         bool whole = core_str_split_once(text, end, &line, &rest);
-        reader->list->line++;
-        result = whole ? add_line(reader, line) : USAGE_LIST_MALFORMED;
+        list->line++;
+        result = whole ? usage_list_add(list, line, kinds) : USAGE_LIST_MALFORMED;
         text = rest;
     }
+    if (result != USAGE_LIST_OK) list->count = 0;
     return result;
 }
 
-usage_list_rc usage_list_read(usage_list *list, core_str_t text, const usage_list_kinds *kinds) {
-    list_reader reader = {list, kinds};
-    usage_list_rc result;
-    list->count = 0;
-    list->line = 0;
-    memset(list->index, 0, sizeof *list->index);
-    result = add_lines(&reader, text);
-    if (result != USAGE_LIST_OK) list->count = 0;
-    return result;
+static void put_name(core_buf_t *line, core_str_t name) {
+    core_buf_put_str(line, name.len == 0 ? core_str_from_cstr("-") : name);
+    core_buf_put_char(line, '\t');
+}
+
+static void put_number(core_buf_t *line, uint64_t number) {
+    core_buf_put_u64(line, number);
+    core_buf_put_char(line, '\t');
+}
+
+void usage_source_write(const usage_source *source, const usage_list_kinds *kinds, core_buf_t *line) {
+    put_name(line, core_str_from_cstr(kinds->kinds[source->kind].word));
+    put_name(line, source->account);
+    put_name(line, source->model);
+    put_number(line, source->inode);
+    put_number(line, source->size);
+    put_number(line, (uint64_t)source->changed_us);
+    core_buf_put_str(line, source->path);
 }

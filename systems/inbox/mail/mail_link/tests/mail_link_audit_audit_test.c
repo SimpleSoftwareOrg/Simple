@@ -61,13 +61,24 @@ static void mail_link_audit_audit_refuses_caller_zero(ctest_t *test) {
     CHECK_EQ_U64(test, mail_link_audit_held(mail_link_bench_audit(), true), 0);
 }
 
-static void mail_link_audit_audit_refuses_caller_four(ctest_t *test) {
+static void mail_link_audit_audit_refuses_caller_six(ctest_t *test) {
     mail_link_viewed viewed = mail_link_audit_audit_make(1U, 1U, 1U);
-    viewed.caller = 4U;
+    viewed.caller = 6U;
     CHECK(test, mail_link_bench_open(&mail_link_audit_audit_bench));
     CHECK(test, mail_link_audit_audit_fold(&viewed));
     CHECK_EQ_U64(test, mail_link_audit_held(mail_link_bench_audit(), false), 0);
     CHECK_EQ_U64(test, mail_link_audit_held(mail_link_bench_audit(), true), 0);
+}
+
+static void mail_link_audit_audit_keeps_the_workers(ctest_t *test) {
+    mail_link_viewed viewed = mail_link_audit_audit_make(1U, 1U, 1U);
+    CHECK(test, mail_link_bench_open(&mail_link_audit_audit_bench));
+    viewed.caller = 4U;
+    CHECK(test, mail_link_audit_audit_fold(&viewed));
+    CHECK_EQ_U64(test, mail_link_audit_held(mail_link_bench_audit(), false), 1);
+    viewed.caller = 5U;
+    CHECK(test, mail_link_audit_audit_fold(&viewed));
+    CHECK_EQ_U64(test, mail_link_audit_held(mail_link_bench_audit(), false), 2);
 }
 
 static void mail_link_audit_audit_refuses_reserved_nonzero(ctest_t *test) {
@@ -230,7 +241,8 @@ CTEST_SUITE("mail_link_audit_audit",
             {"refuses_outcome_five", mail_link_audit_audit_refuses_outcome_five},
             {"refuses_action_three", mail_link_audit_audit_refuses_action_three},
             {"refuses_caller_zero", mail_link_audit_audit_refuses_caller_zero},
-            {"refuses_caller_four", mail_link_audit_audit_refuses_caller_four},
+            {"refuses_caller_six", mail_link_audit_audit_refuses_caller_six},
+            {"keeps_the_workers", mail_link_audit_audit_keeps_the_workers},
             {"refuses_reserved_nonzero", mail_link_audit_audit_refuses_reserved_nonzero},
             {"refuses_null_audit_accessors", mail_link_audit_audit_refuses_null_audit_accessors},
             {"allowed_ring_holds_2048", mail_link_audit_audit_allowed_ring_holds_2048},

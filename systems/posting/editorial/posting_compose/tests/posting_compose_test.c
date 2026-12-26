@@ -12,7 +12,7 @@ static const char COMPOSE_ARGS[] =
 static char compose_reply_text[POSTING_COMPOSE_BENCH_REPLY_BYTES];
 static char compose_sent_args[65536];
 static char compose_sent_text[16384];
-static char compose_expected[160];
+static char compose_expected[256];
 static posting_compose_bench_draft compose_draft;
 
 static void posting_compose_test_refused(ctest_t *test, uint8_t outcome, uint8_t reason, const char *words) {
@@ -114,7 +114,8 @@ static void t_posting_compose_answers_with_the_post_and_next_action(ctest_t *tes
     CHECK_EQ_U64(test, audit.reason, 0);
     posting_compose_test_shown_id(compose_draft.wanted.post_id, shown);
     (void)snprintf(compose_expected, sizeof compose_expected,
-                   "post: %s\nrevision: 1\nnext: show the post, then approve it with the content hash shown\n", shown);
+                   "post: %s\nrevision: 1\nnext: show the post, then approve it with the content hash shown\n"
+                   "watched: a change to an event of 2027-01-15 to 2027-01-21 is listed in alerts\n", shown);
     CHECK(test, posting_compose_bench_reply(compose_reply_text, &is_error));
     CHECK_EQ_U64(test, is_error, 0);
     CHECK_EQ_STR(test, compose_reply_text, compose_expected);
@@ -244,6 +245,14 @@ static void t_posting_compose_refuses_a_full_list(ctest_t *test) {
     CHECK(test, posting_compose_bench_open());
 }
 
+static void t_posting_compose_ignores_a_worker(ctest_t *test) {
+    CHECK(test, posting_compose_bench_open());
+    for (uint8_t caller = 4; caller <= 5; caller++) {
+        posting_compose_test_as(test, POSTING_COMPOSE_BENCH_EDITOR, caller);
+        CHECK_EQ_U64(test, posting_compose_bench_total(), 0);
+    }
+}
+
 CTEST_SUITE("posting_compose",
             {"event_id_is_the_labelled_hash", t_posting_compose_event_id_is_the_labelled_hash},
             {"accepts_one_draft", t_posting_compose_accepts_one_draft},
@@ -255,4 +264,5 @@ CTEST_SUITE("posting_compose",
             {"channel_must_be_set_and_enabled", t_posting_compose_channel_must_be_set_and_enabled},
             {"checks_the_channel_rules", t_posting_compose_checks_the_channel_rules},
             {"counts_utf16_units", t_posting_compose_counts_utf16_units},
-            {"refuses_a_full_list", t_posting_compose_refuses_a_full_list})
+            {"refuses_a_full_list", t_posting_compose_refuses_a_full_list},
+            {"ignores_a_worker", t_posting_compose_ignores_a_worker})

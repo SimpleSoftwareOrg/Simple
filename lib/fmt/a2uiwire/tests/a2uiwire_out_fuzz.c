@@ -77,6 +77,25 @@ static void verify_json_line(core_str_t line) {
     }
 }
 
+static a2ui_out_rc_t run_answered(core_buf_t *out, core_str_t bytes) {
+    a2ui_press_t press = {0, 0};
+    a2ui_press_t again;
+    char filled[sizeof press.session + sizeof press.input] = {0};
+    for (size_t place = 0; bytes.len > 0u && place < sizeof filled; place++) {
+        filled[place] = bytes.ptr[place % bytes.len];
+    }
+    memcpy(&press.session, filled, sizeof press.session);
+    memcpy(&press.input, filled + sizeof press.session, sizeof press.input);
+    a2ui_out_rc_t status = a2ui_encode_answered(out, &press);
+    if (status != A2UI_OUT_OK || !a2ui_answered_of(core_buf_str(out), &again)) {
+        __builtin_trap();
+    }
+    if (again.session != press.session || again.input != press.input) {
+        __builtin_trap();
+    }
+    return status;
+}
+
 static a2ui_out_rc_t run_encoder(core_buf_t *out, uint8_t tag, core_str_t first, core_str_t second) {
     core_str_t version = core_str_from_cstr("1.0");
     unsigned int mode = tag & 3u;
@@ -107,7 +126,9 @@ int LLVMFuzzerTestOneInput(const uint8_t *data, size_t size) {
     const char *rest = (const char *)(data + 2u);
     core_str_t first = {rest, split};
     core_str_t second = {rest + split, rest_len - split};
-    a2ui_out_rc_t status = run_encoder(&out, data[0], first, second);
+    bool answers = (data[0] & 8u) != 0u;
+    core_str_t whole = {rest, rest_len};
+    a2ui_out_rc_t status = answers ? run_answered(&out, whole) : run_encoder(&out, data[0], first, second);
     if (status == A2UI_OUT_OK) {
         verify_json_line(core_buf_str(&out));
     } else if (core_buf_len(&out) != 0u) {

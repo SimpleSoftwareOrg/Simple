@@ -1,0 +1,32 @@
+load("@gate//rules:c.bzl", "c_library", "c_test")
+
+c_library(
+    name = "screenmerge",
+    srcs = [
+        "src/merge_page.c",
+        "src/merge_rights.c",
+        "src/merge_settings.c",
+    ],
+    headers = [
+        "screenmerge.h",
+        "src/screenmerge_internal.h",
+    ],
+    deps = ["//lib/view/screenline:screenline"],
+    exported_deps = [
+        "//lib/base/core:core",
+        "//lib/view/screenblock:screenblock",
+        "//lib/view/screensheet:screensheet",
+    ],
+    visibility = ["PUBLIC"],
+)
+
+c_library(
+    name = "kit",
+    srcs = ["tests/merge_kit.c"],
+    headers = ["tests/merge_kit.h"],
+    exported_deps = [":screenmerge"],
+)
+
+c_test(name = "screenmerge_standard_test", srcs = ["tests/merge_standard_test.c"], deps = [":kit"])
+
+c_test(name = "screenmerge_rights_test", srcs = ["tests/merge_rights_test.c"], deps = [":kit"])

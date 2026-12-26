@@ -220,11 +220,16 @@ static void answer_reading(tools_turn *turn) {
     if (tool == RUN_TOOLS_ISSUES) refresh_issues(turn);
 }
 
+static bool caller_known(const call_request *call) {
+    return call->ticket.caller >= CALL_CALLER_PERSON && call->ticket.caller <= CALL_CALLER_LOGGED;
+}
+
 void run_tools_on_call_asked(const ev_view *view, const ev_head *head, const call_request *event, ev_out *out) {
     uint32_t scratch_bytes = 0;
     run_tools_scratch *scratch = ev_scratch(out, &scratch_bytes);
     tools_turn turn = {.view = view, .head = head, .call = event, .out = out, .order = {.call_seq = head->seq}};
     uint16_t tool = event->ticket.tool;
+    if (!caller_known(event)) return;
     if (tool >= RUN_TOOLS_COUNT) refuse(&turn, "no such tool");
     else if (scratch == NULL || scratch_bytes < sizeof *scratch) refuse(&turn, "the factory has no room for this call");
     else if (!open_arguments(&turn, scratch)) refuse(&turn, "the arguments must be a JSON object");

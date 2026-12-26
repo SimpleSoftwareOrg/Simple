@@ -1,6 +1,6 @@
 #include "lib/view/screenframe/src/screenframe_internal.h"
 
-enum { TEXT_ROOM_OF_TEN = 9, TEXT_TEN = 10, TEXT_GAP_AFTER_LINES = 4 };
+enum { TEXT_GAP_AFTER_LINES = 12, TEXT_HALF = 2 };
 
 typedef struct text_piece {
     size_t start;
@@ -21,14 +21,16 @@ typedef struct text_walk {
 
 static text_piece text_piece_at(const screenframe_measure *measure, size_t place) {
     text_piece piece = {.start = place, .next = place};
+    bool words = false;
     while (piece.next < measure->text.len && piece.lines < SCREENFRAME_PIECE_LINES) {
         screenframe_line line = screenframe_line_at(measure, piece.next);
         size_t bytes = line.end - line.start + 1;
         if (piece.lines > 0 && piece.bytes + bytes > SCREENFRAME_PART_BYTES) break;
+        if (words && line.end == line.start && piece.lines >= TEXT_GAP_AFTER_LINES) break;
+        words = line.end > line.start;
         piece.bytes += bytes;
         piece.next = line.next;
         piece.lines++;
-        if (line.end == line.start && piece.lines >= TEXT_GAP_AFTER_LINES) break;
     }
     return piece;
 }
@@ -94,10 +96,18 @@ bool screenframe_text_part(const screenframe_text *text, core_buf_t *room, scree
     screenframe_measure measure = {.text = text->words,
                                    .signs = text->letters.signs,
                                    .face = screenframe_face_of(&text->letters),
-                                   .most = text->line * SCREENFRAME_LETTER_UNITS / TEXT_TEN * TEXT_ROOM_OF_TEN};
+                                   .most = text->line * SCREENFRAME_LETTER_UNITS / SCREENFRAME_LINE_WHOLE * SCREENFRAME_LINE_USED};
     text_walk walk = {.measure = &measure, .room = room, .part = part, .wanted = text->part};
     if (text_walked(&walk)) return true;
     core_buf_truncate(room, before);
     *part = (screenframe_part){0};
     return false;
+}
+
+bool screenframe_long(const screenframe_letters *letters, core_str_t text, uint32_t line) {
+    screenframe_measure measure = {.text = text, .signs = letters->signs, .face = screenframe_face_of(letters)};
+    measure.most = line * SCREENFRAME_LETTER_UNITS / TEXT_HALF;
+    uint32_t lines = 0;
+    for (size_t place = 0; place < text.len && lines <= SCREENFRAME_PIECE_LINES; lines++) place = screenframe_line_at(&measure, place).next;
+    return lines > SCREENFRAME_PIECE_LINES;
 }

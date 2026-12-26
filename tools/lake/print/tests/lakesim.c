@@ -116,17 +116,27 @@ static bool expect_hex(const lakekit_spec *owner, uint32_t len) {
         pair[1] = digits[value & 0x0Fu];
         if (!expect_text(pair)) return false;
     }
-    return expect_text("\n");
+    return true;
 }
 
-bool lakesim_expect_row(const lakekit_spec *row, const lakekit_spec *origin) {
+static bool expect_number(uint16_t version) {
+    char text[16];
+    int written = snprintf(text, sizeof text, "\t%u\n", (unsigned)version);
+    return written > 0 && (size_t)written < sizeof text && expect_text(text);
+}
+
+bool lakesim_expect_version(const lakekit_spec *row, const lakekit_spec *origin, uint16_t version) {
     char fields[256];
     const lakekit_spec *owner = origin == NULL ? row : origin;
     int written = snprintf(fields, sizeof fields, "%u\t%u\t%" PRIu64 "\t0\t%" PRId64 "\t%d\t%u\t%" PRIu64 "\t",
                            (unsigned)row->system, (unsigned)row->kind, row->seq, owner->time_us, origin == NULL ? 0 : 1,
                            origin == NULL ? 0u : (unsigned)origin->system, origin == NULL ? (uint64_t)0 : origin->seq);
     if (written < 0 || (size_t)written >= sizeof fields || !expect_text(fields)) return false;
-    return expect_hex(owner, owner->len);
+    return expect_hex(owner, owner->len) && expect_number(version);
+}
+
+bool lakesim_expect_row(const lakekit_spec *row, const lakekit_spec *origin) {
+    return lakesim_expect_version(row, origin, 0);
 }
 
 uint32_t lakesim_crc_at(uint64_t offset) {

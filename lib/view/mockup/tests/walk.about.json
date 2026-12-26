@@ -1,0 +1,1 @@
+{"title":"Pay at the bar","why":{"1":"One button, always at the same place"},"start":"cart","taps":[{"page":"cart","part":"pay","next":"pay"},{"page":"pay","part":"done","next":"thanks"},{"page":"thanks","part":"again","next":"cart"}],"drawn":"by hand"}

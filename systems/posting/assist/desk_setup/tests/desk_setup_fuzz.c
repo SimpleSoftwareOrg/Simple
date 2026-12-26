@@ -156,6 +156,10 @@ static void desk_setup_audit_fuzz_require(bool holds) {
     if (!holds) abort();
 }
 
+static void desk_setup_audit_fuzz_seen(evtest_rc stepped) {
+    desk_setup_audit_fuzz_require(stepped != EVTEST_ARG);
+}
+
 static const char *desk_setup_audit_fuzz_choose(const char *const *table, size_t count,
                                                 uint8_t selector) {
     size_t index = (size_t)selector % count;
@@ -199,16 +203,16 @@ static void desk_setup_audit_fuzz_seed(const uint8_t *data) {
     if ((data[0] & 2u) != 0u) person_email = "OWNER@VENUE-EXAMPLE.TEST";
     if ((data[0] & 4u) != 0u) person_email = "staff@venue-example.test";
     if ((data[0] & 1u) != 0u) {
-        (void)desk_setup_bench_add_person(&desk_setup_audit_fuzz_bench, 1u, "Owner", person_email);
+        desk_setup_audit_fuzz_seen(desk_setup_bench_add_person(&desk_setup_audit_fuzz_bench, 1u, "Owner", person_email));
         owners[0] = (data[0] & 8u) != 0u ? "OWNER@VENUE-EXAMPLE.TEST" : "owner@venue-example.test";
-        (void)desk_setup_bench_seed_owners(&desk_setup_audit_fuzz_bench, owners, 1u, 100);
+        desk_setup_audit_fuzz_seen(desk_setup_bench_seed_owners(&desk_setup_audit_fuzz_bench, owners, 1u, 100));
     }
     if ((data[0] & 16u) != 0u) {
-        (void)desk_setup_bench_add_person(&desk_setup_audit_fuzz_bench, 2u, "Other",
-                                          "staff@venue-example.test");
+        desk_setup_audit_fuzz_seen(desk_setup_bench_add_person(&desk_setup_audit_fuzz_bench, 2u, "Other",
+                                          "staff@venue-example.test"));
     }
     if ((data[0] & 32u) != 0u) {
-        (void)desk_setup_bench_remove_person(&desk_setup_audit_fuzz_bench, 1u, 200);
+        desk_setup_audit_fuzz_seen(desk_setup_bench_remove_person(&desk_setup_audit_fuzz_bench, 1u, 200));
     }
     if ((data[0] & 64u) != 0u) desk_setup_audit_fuzz_fill_callers();
 }
@@ -227,7 +231,7 @@ static void desk_setup_audit_fuzz_run_call(const uint8_t *data, size_t size) {
         args = desk_setup_audit_fuzz_args_for(tool, data[7]);
     }
     desk_setup_bench_call call = {.tool = tool, .caller = 1u, .person = 1u, .conn = 7u, .args = args};
-    (void)desk_setup_bench_ask(&desk_setup_audit_fuzz_bench, &call);
+    desk_setup_audit_fuzz_require(desk_setup_bench_ask(&desk_setup_audit_fuzz_bench, &call) != EVTEST_ARG);
 }
 
 static void desk_setup_audit_fuzz_run_envelope(const uint8_t *data) {

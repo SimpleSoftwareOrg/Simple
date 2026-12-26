@@ -1,0 +1,77 @@
+load("@gate//rules:c.bzl", "c_embed", "c_fuzz", "c_library", "c_test")
+
+c_library(
+    name = "from_work",
+    srcs = [
+        "src/from_work_build.c",
+        "src/from_work_text.c",
+    ],
+    headers = [
+        "from_work.h",
+        "src/from_work_internal.h",
+    ],
+    deps = [
+        "//lib/fmt/jutf8:jutf8",
+        "//lib/mod/notice/catalog:checks",
+    ],
+    exported_deps = [
+        "//lib/base/core:core",
+        "//lib/mod/notice/catalog:catalog",
+        "//systems/notices/foryou/notice_kinds:notice_kinds",
+    ],
+    visibility = ["PUBLIC"],
+)
+
+c_embed(name = "from_work_readme", src = "README.md", symbol = "from_work_readme", max_bytes = 65536)
+
+c_library(
+    name = "from_work_kit",
+    srcs = ["tests/from_work_kit.c"],
+    headers = ["tests/from_work_kit.h"],
+    exported_deps = [
+        ":from_work",
+        "//lib/mod/notice/catalog:book",
+        "//lib/mod/notice/catalog:checks",
+        "//lib/rt/evcat:evcat",
+    ],
+)
+
+c_test(
+    name = "from_work_test",
+    srcs = ["tests/from_work_test.c"],
+    deps = [
+        ":from_work_kit",
+        "//lib/ds/askbook:askbook",
+        "//lib/ds/noticerule:noticerule",
+    ],
+)
+
+c_test(
+    name = "from_work_text_test",
+    srcs = ["tests/from_work_text_test.c"],
+    deps = [
+        ":from_work_kit",
+        "//lib/fmt/jutf8:jutf8",
+    ],
+)
+
+c_test(
+    name = "from_work_readme_test",
+    srcs = ["tests/from_work_readme_test.c"],
+    deps = [
+        ":from_work_kit",
+        ":from_work_readme",
+    ],
+)
+
+c_fuzz(
+    name = "from_work_fuzz",
+    srcs = ["tests/from_work_fuzz.c"],
+    deps = [
+        ":from_work",
+        "//lib/fmt/jutf8:jutf8",
+        "//lib/mod/notice/catalog:book",
+        "//lib/mod/notice/catalog:checks",
+        "//lib/rt/evcat:evcat",
+    ],
+)

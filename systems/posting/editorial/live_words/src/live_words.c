@@ -17,10 +17,24 @@ static bool is_open_refusal(const live_words_case *item) {
     return item->reason == POSTING_ALERT_REASON_CHANGE_REFUSED && item->can_edit != 0 && item->is_typed == 0;
 }
 
+static bool version_approves(const live_words_case *item) {
+    return item->is_typed == 0 && item->post_state == EDITORIAL_POST_DRAFT;
+}
+
 const char *live_words_action(const live_words_case *item) {
     if (is_open_refusal(item)) return "show";
     if (item->reason == POSTING_ALERT_REASON_CHANGE_REFUSED && item->is_begun != 0) return "show";
     return item->reason == POSTING_ALERT_REASON_EVENT ? "show" : "withdraw";
+}
+
+const char *live_words_mark(const live_words_case *item) {
+    if (item->reason == POSTING_ALERT_REASON_EVENT && item->can_edit != 0 && version_approves(item)) {
+        return "approve";
+    }
+    if (is_open_refusal(item) && item->post_state == EDITORIAL_POST_DRAFT) {
+        return "approve";
+    }
+    return live_words_action(item);
 }
 
 static const char *new_version_step(uint8_t post_state, bool is_kept) {
@@ -152,6 +166,13 @@ static void put_left_after_start(posting_view_buf *buf, const live_words_case *i
 
 const char *live_words_left_action(const live_words_case *item) {
     return can_be_changed(item) || item->is_begun != 0 ? "show" : "withdraw";
+}
+
+const char *live_words_left_mark(const live_words_case *item) {
+    if (can_be_changed(item) && version_approves(item)) {
+        return "approve";
+    }
+    return live_words_left_action(item);
 }
 
 void live_words_left_do(posting_view_buf *buf, const live_words_case *item) {

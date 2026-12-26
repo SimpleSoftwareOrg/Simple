@@ -75,6 +75,28 @@ How the tests treat fragment rows (F502b):
   that appends moves it there. Summaries are presentation: F534 rewrote the `list` action's summary in place in
   `front_actions_f533.h` (its index and name stay).
 
+## What each action needs (`front_needs.h`, target `needs`)
+
+`front_needs` has one row for each declared action: which right it needs (`lib/view/may`, areas of `systems/venue/people/catalog`),
+whether all of its terms or one of them is enough, and whether it only looks or changes something. `front_need_whys` has the reason
+for each row, one short sentence. Both lie in one file a family, `front_needs_<family>.h`, a need and its reason in the same order.
+
+- The tables are data; they hold no code and decide nothing by themselves.
+- Whoever declares an action adds its need and its reason in the same change, the row pinned in `tests/needs_pinned.h` too. Without them
+  `front_needs_test` is red and the build stops.
+- `front_needs.arguments` holds the arguments that need more than their action, and those a page may give. One of these with an empty term needs no more
+  than its action. An argument without a row is refused.
+- `front_page_reads` and `front_page_arguments` name what only a page asks: a read that is no action, and arguments no action takes. Once a tool has
+  one of them, a test is red until its entry is taken out here.
+- `front_needs.viewer` names what the login that only looks (`MAY_CALLER_VIEWER`) may read. It is closed for every action that is not in it, a new one too, and a changing
+  action stays closed also when it is named. A longer list is a decision of the owners.
+- A changed need is a decision of the owners: the pinned row changes in the same change, so that it is seen.
+
+| Test | What |
+|---|---|
+| `front_needs_test` | one need and one reason for each action, none twice, none for an unknown action, the pinned rows, the arguments, the one look of the viewer and all changing actions closed to it |
+| `club_needs_test` in `apps/club/app` | `writes` is the opposite of the tool's own read-only mark, and the arguments exist in the schema |
+
 ## Tests of the table
 
 `front_table_golden_test` compares each of the 15 families, its actions and the server row with `tools/e2e/golden/rows/` (`<family>_rows_equal_golden`) and the two tool rows with the notifications toolset (`the_notification_tool_rows_equal_golden`).

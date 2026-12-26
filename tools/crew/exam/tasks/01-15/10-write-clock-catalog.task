@@ -1,0 +1,17 @@
+# old entries of a catalog stay as they are; catalog of pull request 4
+commit dd20689afd74ad6dacd09b9e839effe520e8a96e
+take lib/mod/clock/catalog/clock_catalog.c
+hidden lib/mod/clock/catalog/tests
+hidden lib/mod/clock/catalog/clock.lock
+may lib/mod/clock/catalog/clock_catalog.c
+run bash -c 'clang -std=c17 -w -D_POSIX_C_SOURCE=200809L -I. -Igate -fsanitize=address,undefined lib/mod/clock/catalog/tests/clock_rows_test.c lib/mod/clock/catalog/clock_catalog.c lib/rt/evdecl/src/*.c lib/rt/evcat/src/evcat_{[^hl]*,layout}.c lib/base/core/src/*.c gate/ctest/{ctest,sanlog}.c -lm -o t.out && ./t.out && python3 -I -B tools/evlock.py --root . write lib/mod/clock/catalog > new.lock && cmp new.lock lib/mod/clock/catalog/clock.lock && echo the_lock_is_the_same'
+pass the_lock_is_the_same
+minutes 20
+level middle
+why few lines, but each name, type, order and role counts: the hash of an entry sees them all
+words
+The file `lib/mod/clock/catalog/clock_catalog.c` is gone. It is the table that describes the two stored entries of the clock: `clock.tick` and `clock.wake`. Files with these entries exist, so the table must describe exactly what the header and `lib/mod/clock/catalog/README.md` say: the same names, order, types, places and roles. A changed word would make old files unreadable.
+
+Write it. Other catalogs, for example `lib/mod/caller/catalog`, show the form. Both entries are external and consumed. The word `reserved` of the tick has the role of a reserved field.
+
+It is C17. AGENTS.md has the rules of the house. The headers and the BUCK files stay as they are. `gate/ctest` has the small test frame, if you want to write a test of your own; it is not handed in.

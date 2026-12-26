@@ -1,0 +1,82 @@
+load("@gate//rules:c.bzl", "c_fuzz", "c_library", "c_test")
+
+c_library(
+    name = "file",
+    srcs = [
+        "src/measurefile.c",
+        "src/measurefile_folder.c",
+        "src/measurefile_group.c",
+        "src/measurefile_name.c",
+    ],
+    headers = [
+        "measurefile.h",
+        "src/measurefile_parts.h",
+    ],
+    deps = [
+        "//lib/fmt/eutime:eutime",
+        "//lib/rt/evcat:evcat",
+    ],
+    exported_deps = [
+        "//lib/base/core:core",
+        "//lib/base/ports:ports",
+        "//lib/mod/measure/catalog:catalog",
+        "//lib/rt/evcontract:evcontract",
+        "//lib/rt/evdecl:evdecl",
+        "//lib/rt/rawfile:rawfile",
+    ],
+    visibility = ["PUBLIC"],
+)
+
+c_library(
+    name = "measurekit",
+    srcs = [
+        "tests/measurekit.c",
+        "tests/measurekit_folder.c",
+        "tests/measurekit_read.c",
+    ],
+    headers = ["tests/measurekit.h"],
+    deps = [
+        "//lib/rt/evcat:evcat",
+        "//lib/sim/simrng:simrng",
+    ],
+    exported_deps = [
+        ":file",
+        "//lib/sim/simfs:simfs",
+    ],
+)
+
+c_test(
+    name = "measurefile_name_test",
+    srcs = ["tests/measurefile_name_test.c"],
+    deps = [":file"],
+)
+
+c_test(
+    name = "measurefile_group_test",
+    srcs = ["tests/measurefile_group_test.c"],
+    deps = [":measurekit"],
+)
+
+c_test(
+    name = "measurefile_age_test",
+    srcs = ["tests/measurefile_age_test.c"],
+    deps = [":measurekit"],
+)
+
+c_test(
+    name = "measurefile_crash_test",
+    srcs = ["tests/measurefile_crash_test.c"],
+    deps = [":measurekit"],
+)
+
+c_test(
+    name = "measurefile_space_test",
+    srcs = ["tests/measurefile_space_test.c"],
+    deps = [":measurekit"],
+)
+
+c_fuzz(
+    name = "measurefile_fuzz",
+    srcs = ["tests/measurefile_fuzz.c"],
+    deps = [":measurekit"],
+)

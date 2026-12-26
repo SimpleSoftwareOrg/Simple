@@ -1,0 +1,40 @@
+load("@gate//rules:c.bzl", "c_fuzz", "c_library", "c_test")
+
+c_library(
+    name = "pickrule",
+    srcs = [
+        "src/pickrule_accounts.c",
+        "src/pickrule_choose.c",
+        "src/pickrule_propose.c",
+        "src/pickrule_verdict.c",
+    ],
+    headers = [
+        "pickrule.h",
+        "src/pickrule_internal.h",
+    ],
+    visibility = ["PUBLIC"],
+)
+
+c_library(
+    name = "pickrule_kit",
+    srcs = ["tests/pickrule_kit.c"],
+    headers = ["tests/pickrule_kit.h"],
+    exported_deps = [":pickrule"],
+)
+
+c_test(name = "pickrule_accounts_test", srcs = ["tests/pickrule_accounts_test.c"], deps = [":pickrule_kit"])
+
+c_test(name = "pickrule_reasons_test", srcs = ["tests/pickrule_reasons_test.c"], deps = [":pickrule_kit"])
+
+c_test(name = "pickrule_order_test", srcs = ["tests/pickrule_order_test.c"], deps = [":pickrule_kit"])
+
+c_test(name = "pickrule_propose_test", srcs = ["tests/pickrule_propose_test.c"], deps = [":pickrule_kit"])
+
+c_fuzz(
+    name = "pickrule_fuzz",
+    srcs = ["tests/pickrule_fuzz.c"],
+    deps = [
+        ":pickrule",
+        "//lib/sim/simrng:simrng",
+    ],
+)

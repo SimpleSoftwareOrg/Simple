@@ -1,0 +1,25 @@
+load("@gate//rules:c.bzl", "c_library")
+
+c_library(
+    name = "bound",
+    srcs = [
+        "src/pageblocks_bind.c",
+        "src/pageblocks_setting.c",
+    ],
+    headers = [
+        "pageblocks_bound.h",
+        "src/pageblocks_bound_internal.h",
+    ],
+    deps = [
+        "//lib/fmt/jdom:jdom",
+        "//lib/view/blockpage:blockpage",
+    ],
+    exported_deps = [
+        "//lib/base/core:core",
+        "//lib/view/face:face",
+        "//lib/view/rows:rows",
+        "//lib/view/screenblock:drawn",
+        "//lib/view/screendoc:screendoc",
+    ],
+    visibility = ["PUBLIC"],
+)

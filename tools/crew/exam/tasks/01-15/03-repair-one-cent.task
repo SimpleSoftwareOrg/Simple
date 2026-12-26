@@ -1,0 +1,18 @@
+# planted fault; module of pull request 4
+commit dd20689afd74ad6dacd09b9e839effe520e8a96e
+break lib/fmt/euro/src/euro.c
+old     return (magnitude * EURO_BGN_RATE_SCALE + ROUNDING_HALF) / EURO_BGN_PER_EUR_SCALED;
+new     return magnitude * EURO_BGN_RATE_SCALE / EURO_BGN_PER_EUR_SCALED;
+hidden lib/fmt/euro/tests
+may lib/fmt/euro/src
+run bash -c 'clang -std=c17 -w -D_POSIX_C_SOURCE=200809L -I. -Igate -fsanitize=address,undefined -fno-sanitize-recover=undefined lib/fmt/euro/tests/euro_convert_test.c lib/fmt/euro/src/*.c gate/ctest/{ctest,sanlog}.c -lm -o t.out && ./t.out'
+pass halves_round_away_from_zero_in_both_signs
+minutes 10
+level easy
+why the fault stands in one line of a file of 35 lines, and the README has the formula
+words
+`euro_from_cents` in `lib/fmt/euro` gives some lev amounts one cent too small: 1 stotinka becomes 0 euro cents, and 10,000 become 5,112 where 5,113 is right. Negative amounts are off in the same way. Euro amounts are right.
+
+Find the cause and repair it. `lib/fmt/euro/README.md` says what is right.
+
+It is C17. AGENTS.md has the rules of the house. The headers and the BUCK files stay as they are. `gate/ctest` has the small test frame, if you want to write a test of your own; it is not handed in.

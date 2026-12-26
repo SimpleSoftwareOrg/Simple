@@ -88,6 +88,8 @@ src="data:image/gif;base64,R0lGODlhAQABAAAAACH5BAEKAAEALAAAAAABAAEAAAICTAEAOw=="
 <button onclick="document.getElementById('d').value='2027-01-16'">Fill</button>
 <button onclick="window.onbeforeunload=event=>{event.preventDefault();return 1};this.textContent='Changed'">Change</button>"""
 # Its style sheet comes after 5 s, and until then Chrome shows no picture of it.
+WAITING = """<!doctype html><title>Waiting</title><h1>Waiting</h1>
+<script>fetch('/wait').catch(()=>{document.querySelector('h1').textContent='Ended'})</script>"""
 HELD = """<!doctype html><title>Held</title><script>let clicks=0,keys=0;
 const say=()=>{document.getElementById('count').textContent=`${clicks} clicks, ${keys} keys`};
 addEventListener('click',()=>{clicks++;say()});addEventListener('keydown',()=>{keys++;say()});
@@ -138,13 +140,16 @@ class Page(http.server.BaseHTTPRequestHandler):
             return self.answer("noted")
         self.log_line(get=path, cookie="desk_test=signed-in" in self.headers.get("Cookie", ""))
         fixed = {"/": FORM, "/login": LOGIN, "/code": CODE, "/values": VALUES, "/region": REGION, "/links": LINKS, "/cover": COVER, "/own": OWN, "/token": TOKEN, "/recovery": RECOVERY, "/typing": TYPING,
-                 "/challenge": CHALLENGE, "/questions": QUESTIONS, "/other": "<!doctype html><title>Other</title><h1>Other</h1>",
+                 "/challenge": CHALLENGE, "/waiting": WAITING, "/questions": QUESTIONS, "/other": "<!doctype html><title>Other</title><h1>Other</h1>",
                  "/leave": "<!doctype html><title>Leave</title><a href='https://refused.test.example/'>Away</a><img src='https://refused.test.example/x.png'>"}
         if path == "/held":
             self.answer(HELD.replace("STAMP", str(time.time_ns())))
         elif path.startswith("/held.css"):
             time.sleep(5)
             self.answer("h1{color:navy}", extra=[("Content-Type", "text/css")])
+        elif path == "/wait":
+            time.sleep(60)
+            self.answer("nobody waits for this")
         elif path == "/box":
             self.answer("<!doctype html><title>Refused</title><h1>Refused</h1>", 401, [("WWW-Authenticate", 'Basic realm="House"')])
         elif path in fixed:

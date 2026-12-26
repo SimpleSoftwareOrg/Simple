@@ -3,6 +3,8 @@
 #include "systems/posting/editorial/pub_follow/src/pub_follow_internal.h"
 #include "systems/posting/editorial/sent_place/sent_place.h"
 
+_Static_assert((int)PUBLICATIONS_CAP == (int)POSTING_CONTENT_PUBS_CAP, "posting.content has a row for every message");
+
 static uint8_t pub_follow_stale_reason(const posts_entry *post) {
     if (post->reason == EDITORIAL_STALE_EVENT_REMOVED) return EDITORIAL_FOLLOW_ALERT_REMOVED;
     if (post->reason == EDITORIAL_STALE_EVENT_CANCELLED) return EDITORIAL_FOLLOW_ALERT_CANCELLED;

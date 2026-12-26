@@ -72,14 +72,26 @@ static void t_put_event_refuses_a_record_parse_would_refuse(ctest_t *test) {
     memset(g_area, FILL, sizeof g_area);
     CHECK_EQ_U64(test, rawfile_put_event(g_area, AREA_BYTES, &event), 0);
     event = event_of(1, 8);
-    event.head.reserved = 1;
-    CHECK_EQ_U64(test, rawfile_put_event(g_area, AREA_BYTES, &event), 0);
-    event = event_of(1, 8);
     event.origin = &origin;
     CHECK_EQ_U64(test, rawfile_put_event(g_area, AREA_BYTES, &event), 0);
     origin.system = 1;
     CHECK_EQ_U64(test, rawfile_put_event(g_area, AREA_BYTES, &event), 0);
     CHECK(test, untouched(0, 128));
+}
+
+static void t_put_event_writes_no_version_yet(ctest_t *test) {
+    rawfile_origin origin = {2, 5, 640, 0};
+    rawfile_event event = event_of(1, 8);
+    memset(g_area, FILL, sizeof g_area);
+    event.head.reserved = 1;
+    CHECK_EQ_U64(test, rawfile_put_event(g_area, AREA_BYTES, &event), 0);
+    event.origin = &origin;
+    CHECK_EQ_U64(test, rawfile_put_event(g_area, AREA_BYTES, &event), 0);
+    event.head.reserved = UINT16_MAX;
+    CHECK_EQ_U64(test, rawfile_put_event(g_area, AREA_BYTES, &event), 0);
+    CHECK(test, untouched(0, 128));
+    event.head.reserved = 0;
+    CHECK_EQ_U64(test, rawfile_put_event(g_area, AREA_BYTES, &event), 72);
 }
 
 static void t_put_event_zeroes_payload_and_does_not_seal(ctest_t *test) {
@@ -173,6 +185,7 @@ CTEST_SUITE("rawfile_put",
             {"put_event_refuses_a_size_above_cap", t_put_event_refuses_a_size_above_cap},
             {"put_received_refuses_a_size_above_cap", t_put_received_refuses_a_size_above_cap},
             {"put_event_refuses_a_record_parse_would_refuse", t_put_event_refuses_a_record_parse_would_refuse},
+            {"put_event_writes_no_version_yet", t_put_event_writes_no_version_yet},
             {"put_event_zeroes_payload_and_does_not_seal", t_put_event_zeroes_payload_and_does_not_seal},
             {"put_body_refuses_other_types", t_put_body_refuses_other_types},
             {"put_body_refuses_a_body_above_the_cap", t_put_body_refuses_a_body_above_the_cap},

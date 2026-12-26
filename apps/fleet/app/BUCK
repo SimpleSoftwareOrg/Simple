@@ -1,0 +1,28 @@
+load("@gate//rules:c.bzl", "c_library", "c_test")
+
+c_library(
+    name = "app",
+    srcs = [
+        "fleet_app.c",
+        "fleet_host.c",
+    ],
+    headers = ["fleet_app.h"],
+    deps = ["//systems/fleet/system:system"],
+    exported_deps = [
+        "//lib/rt/evdecl:evdecl",
+        "//lib/rt/evhost:evhost",
+    ],
+    visibility = ["PUBLIC"],
+)
+
+c_test(
+    name = "fleet_wiring_test",
+    srcs = ["tests/fleet_wiring_test.c"],
+    deps = [
+        ":app",
+        "//lib/rt/evplan:evplan",
+        "//lib/rt/evwire:evwire",
+        "//systems/fleet/system:system",
+        "//systems/fleet/work/catalog:catalog",
+    ],
+)

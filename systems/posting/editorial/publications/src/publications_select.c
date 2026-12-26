@@ -14,10 +14,6 @@ const publications_record *publications_at(const publications_book *book, size_t
     if (book == NULL || index >= publications_safe_count(book) || !publications_slot_valid(book, index)) return NULL;
     return &book->records[index];
 }
-bool publications_unclear(const publications_record *record) {
-    if (record->state == EDITORIAL_PUB_UNKNOWN_STATE) return true;
-    return record->state == EDITORIAL_PUB_WAITS_PERSON_STATE && record->reason == EDITORIAL_WAIT_UNKNOWN;
-}
 static size_t slot_of_record(const publications_book *book, const publications_record *record) {
     uint32_t count = publications_safe_count(book);
     if (book == NULL || record == NULL) return PUBLICATIONS_NO_SLOT;

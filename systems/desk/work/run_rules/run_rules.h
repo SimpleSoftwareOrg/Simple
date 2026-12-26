@@ -17,6 +17,8 @@ bool run_step_kind_ok(uint8_t kind);
 bool run_playbook_header_ok(const work_playbook_loaded *header, uint32_t tail_bytes);
 bool run_steps_array_ok(const work_step *steps, uint16_t count);
 bool run_tail_steps_ok(const unsigned char *tail, uint32_t tail_bytes, uint16_t count);
+bool run_page_header_ok(const work_page_plan_loaded *plan, uint32_t tail_bytes);
+bool run_page_plan_ok(const work_page_plan_loaded *plan, ev_bytes tail);
 bool run_step_is_gate(const work_step *steps, uint16_t step_count, uint16_t gate_step, uint16_t step_index);
 uint32_t run_effective_step_cap(uint32_t step_cap);
 uint32_t run_add_ticks_sat(uint32_t base, uint32_t delta);

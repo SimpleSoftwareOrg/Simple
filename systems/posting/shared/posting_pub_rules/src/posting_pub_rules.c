@@ -98,7 +98,7 @@ static publications_reason check_from_failed(const publications_transition *move
         return move->actor == POSTING_PUB_RULES_ACTOR_PERSON ? PUB_REASON_OK : PUB_REASON_BAD_ACTOR;
     }
     if (move->to_state == POSTING_PUB_RULES_LIVE_STATE && move->actor == POSTING_PUB_RULES_ACTOR_PERSON &&
-        move->mode == POSTING_PUB_RULES_MODE_API && move->is_change == 1u) return PUB_REASON_OK;
+        move->mode == POSTING_PUB_RULES_MODE_API && (move->is_change | move->is_unsent) == 1u) return PUB_REASON_OK;
     return PUB_REASON_BAD_TRANSITION;
 }
 

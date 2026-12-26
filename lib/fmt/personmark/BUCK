@@ -1,0 +1,43 @@
+load("@gate//rules:c.bzl", "c_fuzz", "c_library", "c_test")
+
+c_library(
+    name = "personmark",
+    srcs = ["src/personmark.c"],
+    headers = ["personmark.h"],
+    deps = ["//lib/fmt/hmac:hmac"],
+    exported_deps = ["//lib/base/core:core"],
+    visibility = ["PUBLIC"],
+)
+
+c_library(
+    name = "testkit",
+    srcs = ["tests/personmark_kit.c"],
+    headers = ["tests/personmark_kit.h"],
+    exported_deps = [":personmark"],
+)
+
+c_test(
+    name = "personmark_address_test",
+    srcs = ["tests/personmark_address_test.c"],
+    deps = [":personmark", ":testkit"],
+)
+
+c_test(
+    name = "personmark_door_test",
+    srcs = ["tests/personmark_door_test.c"],
+    deps = [":personmark", ":testkit", "//lib/view/caller:caller"],
+)
+
+c_test(
+    name = "personmark_keys_test",
+    srcs = ["tests/personmark_keys_test.c"],
+    deps = [":personmark", ":testkit"],
+)
+
+c_test(
+    name = "personmark_pinned_test",
+    srcs = ["tests/personmark_pinned_test.c"],
+    deps = [":personmark", ":testkit"],
+)
+
+c_fuzz(name = "personmark_fuzz", srcs = ["tests/personmark_fuzz.c"], deps = [":personmark"])

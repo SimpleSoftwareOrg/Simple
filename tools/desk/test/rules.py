@@ -277,9 +277,10 @@ check("visit: one that begins and ends inside a slow answer is noted, and the an
 os.remove(reader.LEFT)
 
 
-def pictured(answers, person=False, came=False):
+def pictured(answers, person=False, came=False, link=None):
     """Is there a picture, and what is said, when the reader answers like this before and after?"""
-    os.makedirs(os.path.join(work, "run/config"), exist_ok=True)
+    for part in ("config", "shots"):
+        os.makedirs(os.path.join(work, "run", part), exist_ok=True)
     path, mark = os.path.join(work, "shot.png"), os.path.join(work, "run/config/person")
     for old in (path, mark):
         if os.path.exists(old):
@@ -290,14 +291,14 @@ def pictured(answers, person=False, came=False):
     hand.folder = os.path.join(work, "run")
 
     def command(name, filename, **_):
-        open(filename, "w").close()
+        os.symlink(link, filename) if link else open(filename, "w").close()
         if came:
             open(mark, "w").close()
     hand.command = command
     try:
         hand.picture(path, SimpleNamespace(ask=lambda: waiting.pop(0)))
         return os.path.exists(path), ""
-    except desk.Stop as why:
+    except (desk.Stop, OSError) as why:
         return os.path.exists(path), str(why)
 
 
@@ -307,4 +308,19 @@ for name, made in (("while a person is there", pictured([READ, READ], person=Tru
                    ("when a person came meanwhile", pictured([READ, READ], came=True)), ("when the reader is silent afterwards", pictured([READ, None])),
                    ("on a sign-in page", pictured([SIGN_IN, SIGN_IN])), ("when a sign-in page came meanwhile", pictured([READ, SIGN_IN]))):
     check(f"picture: refused {name}, with the reason, and none is left", not made[0] and made[1].startswith("no picture: "))
+told = pictured([READ, READ], link=os.path.abspath(__file__))
+check("picture: a link in the place of QEMU's file is not followed", not told[0] and "symbolic links" in told[1] and os.listdir(os.path.join(work, "run/shots")) == [])
 shutil.rmtree(work)
+
+
+def not_taken(answers):
+    """What a stop says when the effect of a click is not seen and the reader answers like this, again and again."""
+    waiting = [answers[number % len(answers)] for number in range(100)]
+    try:
+        desk.taken(SimpleNamespace(wait=lambda *all: desk.Reader.wait(SimpleNamespace(ask=lambda: waiting.pop(0)), *all)), "the click", lambda _, rows: rows, 0.5)
+    except desk.NotTaken as why:
+        return re.sub("[0-9]+", lambda one: "0" if one[0] == "0" else "N", str(why))
+
+
+for name, answers, silent in (("the page without the effect", [READ], "0"), ("no answer at all", [None], "N")):
+    check(f"not taken: the stop tells {name} from the other", not_taken(answers) == f"not taken: the click; it was done once and is not done again; did not see: the click (the reader was asked N times and gave no answer {silent} times)")

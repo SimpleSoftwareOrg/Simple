@@ -302,8 +302,7 @@ void chan_watch_on_outcall_done(const ev_view *view, const ev_head *head, const 
     uint32_t index;
     ctx.after = chan_watch_begin(view, head, out);
     ctx.out = out;
-    if (ctx.after == NULL || event->call == 0) return;
-    if (event->service < 1 || event->service > CHANNELS_SERVICES_MAX) return;
+    if (ctx.after == NULL || !chan_watch_is_channel_answer(event)) return;
     index = chan_watch_find_flying_for_done(&ctx.after->book, event);
     if (index == CHAN_WATCH_CAP) {
         if (chan_watch_free_reactor(&ctx.after->book, event)) chan_watch_wake_after_step(out);

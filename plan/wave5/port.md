@@ -1211,7 +1211,7 @@ function; the frame's second pass is part of T606a (`a_fold_only_pass_reads_the_
   `read_only`; its visit returns committed groups only, so a torn group is never read and no `seq` it held is ever
   printed (C18, `runtime.md` 12.2 R6), and a read-only open writes no side file and cuts nothing (ruling AA1). For
   each EVENT and RECEIVED record whose (system, `seq`) is above the mark of its system it prints one tab-separated
-  line: system, kind, `seq`, `cause`, `time_us`, received flag, origin system, origin `seq`, payload as hex. It never
+  line: system, kind, `seq`, `cause`, `time_us`, received flag, origin system, origin `seq`, payload as hex, number of the version (0: not known). It never
   prints the last group of the file: it prints only groups followed by at least one later byte of the file. The host
   writes a group's records only after the COMMIT of the group before returned from its `append_sync` (`runtime.md`
   8.6 steps 4 and 5), so a group with bytes after it was synced and is never cut later; the last group, which a

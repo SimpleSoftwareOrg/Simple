@@ -1,12 +1,26 @@
 #ifndef SYSTEMS_MONEY_POS_VIEW_CATEGORIES_VIEW_CATEGORIES_H
 #define SYSTEMS_MONEY_POS_VIEW_CATEGORIES_VIEW_CATEGORIES_H
 
+#include <stdbool.h>
 #include <stdint.h>
 
+#include "lib/base/core/str.h"
 #include "lib/rt/evdecl/evdecl.h"
+#include "lib/view/rows/rows.h"
 #include "systems/money/pos/catalog/pos_catalog.h"
+#include "systems/money/pos/items/items.h"
 
-enum { VIEW_CATEGORIES_SHAPE_HEAD = 1, VIEW_CATEGORIES_SHAPE_LINE = 2, VIEW_CATEGORIES_SHAPE_TEXT = 3 };
+enum {
+    VIEW_CATEGORIES_SHAPE_HEAD = 1,
+    VIEW_CATEGORIES_SHAPE_LINE = 2,
+    VIEW_CATEGORIES_SHAPE_TEXT = 3,
+    VIEW_CATEGORIES_SHAPE_CATEGORY = 4,
+    VIEW_CATEGORIES_SHAPE_PAGE = 5,
+    VIEW_CATEGORIES_SHAPE_PAGE_NOTE = 6,
+    VIEW_CATEGORIES_SHAPE_WAITING = 7,
+    VIEW_CATEGORIES_SHAPE_WAITING_ASKED = 8,
+    VIEW_CATEGORIES_SHAPE_WAITING_NOTE = 9
+};
 
 enum {
     VIEW_CATEGORIES_KEY_TEXT = 1,
@@ -20,6 +34,20 @@ enum {
     VIEW_CATEGORIES_KEY_STAND = 9
 };
 
+enum {
+    VIEW_CATEGORIES_CATEGORY_KEY_ID = 1,
+    VIEW_CATEGORIES_CATEGORY_KEY_OPEN = 2,
+    VIEW_CATEGORIES_CATEGORY_KEY_NAME = 3,
+    VIEW_CATEGORIES_CATEGORY_KEY_ON_SALE = 4,
+    VIEW_CATEGORIES_CATEGORY_KEY_RETIRED = 5,
+    VIEW_CATEGORIES_CATEGORY_KEY_ORDER = 6,
+    VIEW_CATEGORIES_CATEGORY_KEY_SYNC = 7,
+    VIEW_CATEGORIES_CATEGORY_KEY_WHY = 8,
+    VIEW_CATEGORIES_CATEGORY_KEY_SYNC_WORDS = 9
+};
+
+enum { VIEW_CATEGORIES_PAGE_KEY_WORDS = 1 };
+
 enum { VIEW_CATEGORIES_TEXT_BUDGET = 24000, VIEW_CATEGORIES_CLOSING_RESERVE = 128 };
 
 typedef struct view_categories_scratch {
@@ -28,6 +56,25 @@ typedef struct view_categories_scratch {
 
 _Static_assert(sizeof(view_categories_scratch) == 2048, "the view scratch is 2,048 bytes");
 
+typedef struct view_categories_read {
+    const items_menu *menu;
+    view_categories_scratch *scratch;
+    uint32_t before;
+    uint32_t group;
+    uint8_t rows;
+    bool owner;
+    uint8_t reserved[6];
+} view_categories_read;
+
+bool view_categories_list_collect(const view_categories_read *read, unsigned char *place, uint32_t capacity, uint32_t *bytes);
+bool view_categories_list_before(const view_categories_read *read, core_str_t after, uint32_t *before);
+
+bool view_categories_waiting_collect(const view_categories_read *read, unsigned char *place, uint32_t capacity, uint32_t *bytes);
+bool view_categories_waiting_before(const view_categories_read *read, core_str_t after, uint32_t *before);
+
 extern const ev_module view_categories_module;
+extern const rows_table view_categories_list_table;
+extern const rows_table view_categories_page_table;
+extern const rows_table view_categories_waiting_table;
 
 #endif

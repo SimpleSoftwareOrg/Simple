@@ -8,11 +8,12 @@ static bool is_approved_text(const approval_words_case *item) {
     return item->state == EDITORIAL_POST_APPROVED_STATE || item->state == EDITORIAL_POST_SCHEDULED_STATE;
 }
 
-static void put_way(posting_view_buf *buf, const approval_words_case *item) {
-    const bool is_typed = item->typed_number.len > 0;
-    const bool has_step = item->found->can_edit != 0 && !(is_typed && is_approved_text(item));
-    posting_view_buf_cstr(buf, " To correct it, ");
-    if (has_step) posting_view_buf_cstr(buf, item->state == EDITORIAL_POST_DRAFT ? "approve this new text" : "call edit, then approve");
+static void approval_online_put_step(posting_view_buf *buf, const approval_words_case *item,
+                                     bool is_typed, bool has_step) {
+    if (has_step) {
+        posting_view_buf_cstr(buf, item->state == EDITORIAL_POST_DRAFT ? "approve this new text" : "call edit, then approve");
+        if (item->state == EDITORIAL_POST_DRAFT) posting_view_buf_mark_said_approve(buf);
+    }
     if (is_typed) {
         if (has_step) posting_view_buf_cstr(buf, ", then ");
         posting_view_put_look_first(buf, item->typed_number, POSTING_LINES_LOOK_STEP);
@@ -20,6 +21,13 @@ static void put_way(posting_view_buf *buf, const approval_words_case *item) {
     } else if (!has_step) {
         posting_view_buf_cstr(buf, "change it by hand in the channel");
     }
+}
+
+static void put_way(posting_view_buf *buf, const approval_words_case *item) {
+    const bool is_typed = item->typed_number.len > 0;
+    const bool has_step = item->found->can_edit != 0 && !(is_typed && is_approved_text(item));
+    posting_view_buf_cstr(buf, " To correct it, ");
+    approval_online_put_step(buf, item, is_typed, has_step);
     if (item->found->can_edit == 0 && item->found->phase == POSTING_PHASE_AHEAD) {
         posting_view_buf_cstr(buf, ", or call withdraw, then edit, approve and schedule to send a new one");
     }
@@ -54,7 +62,8 @@ static const char *new_picture_way(const posting_content_approval *found) {
 void approval_words_bare(posting_view_buf *buf, const posting_content_state *content,
                          const uint8_t post_id[EDITORIAL_ID_BYTES]) {
     if (!posting_content_goes_bare(content, post_id)) return;
-    posting_view_buf_cstr(buf, "This post has no text, as the form of its route says: it goes out as the event's title, date "
+    posting_view_buf_part_cstr(buf, POSTING_PART_OTHER, "",
+                               "This post has no text, as the form of its route says: it goes out as the event's title, date "
                                "and button with the pictures listed here.\n");
 }
 
@@ -63,13 +72,14 @@ void approval_words_picture_stays(posting_view_buf *buf, const posting_content_s
     posting_content_approval found;
     if (!posting_content_approval_of(content, post_id, &found) || found.edits_live == 0 || found.without_number != 0) return;
     if (found.live_picture == 0 && found.picture_count == 0) return;
-    posting_view_buf_cstr(buf, "picture: stays as it is online");
+    posting_view_buf_part_cstr(buf, POSTING_PART_OTHER, "picture: ", "stays as it is online");
     if (found.live_picture == 0) posting_view_buf_cstr(buf, " (none)");
     posting_view_buf_cstr(buf, ": this channel cannot change the picture of a live post.");
     if (found.picture_count > 0) posting_view_buf_cstr(buf, " The pictures named below are not sent.");
     posting_view_buf_cstr(buf, " To replace the picture too, ");
     posting_view_buf_cstr(buf, new_picture_way(&found));
-    posting_view_buf_cstr(buf, ".\n");
+    posting_view_buf_raw(buf, ".", 1u);
+    posting_lines_put_row_end(buf);
 }
 
 bool approval_words_no_new_picture(posting_view_buf *buf, const posting_content_state *content,
@@ -142,8 +152,10 @@ void approval_words_picture_unknown(posting_view_buf *buf, const posting_content
     posting_content_approval found;
     if (!posting_content_approval_of(content, post_id, &found) || posting_content_stays_online(&found)) return;
     if (first_form(content, post_id, true) == POSTING_PICTURE_FORM_OK) return;
-    posting_view_buf_cstr(buf, "picture: the format of a picture could not be judged, because its address has no known ending."
-                               " Open it and look before you approve.\n");
+    posting_view_buf_part_cstr(buf, POSTING_PART_OTHER, "picture: ",
+                               "the format of a picture could not be judged, because its address has no known ending."
+                               " Open it and look before you approve.");
+    posting_lines_put_row_end(buf);
 }
 
 static bool lacks_number(const approval_words_post *post) {
@@ -151,12 +163,22 @@ static bool lacks_number(const approval_words_post *post) {
     return online != NULL && online->mode == POSTING_BOOK_MODE_API && online->remote_id_bytes == 0 && online->due_utc != 0;
 }
 
+static bool is_posted_by_a_person(const approval_words_post *post) {
+    const posting_book_pub *online = posting_book_online(post->content->pubs, post->post_id);
+    return online != NULL && online->mode != POSTING_BOOK_MODE_API;
+}
+
+static const char CLOSED_BY_A_PERSON[] = "Not changed: a person posted this by hand, so Simple does not change it. Correct it there by hand. To send"
+                                         " a new post instead, remove it there by hand, call withdraw and do what its answer says, then edit, approve"
+                                         " and schedule.";
+
 static const char *way_to_a_new_text(const approval_words_post *post, const posting_content_approval *found) {
     const editorial_channel_desc *desc = &post->content->channels[post->channel - 1u].desc;
     uint16_t flags = desc->mode == EDITORIAL_MODE_API && found->place_moved == 0 ? desc->flags : 0u;
     if (!posting_content_stays_online(found)) {
         return "Not changed: this post is approved. To change it, call withdraw, then edit, approve and schedule.";
     }
+    if (flags != 0 && is_posted_by_a_person(post)) return CLOSED_BY_A_PERSON;
     if ((flags & EDITORIAL_CHAN_CAN_DELETE) != 0 && lacks_number(post)) {
         return "Not changed: this post is live, but the number of its message is not known, so Simple cannot change or delete it. Delete the"
                " message there by hand, call withdraw and do what its answer says, then edit, approve and schedule: it goes out as a new post.";

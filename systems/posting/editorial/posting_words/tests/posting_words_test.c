@@ -1,5 +1,6 @@
 #include <stddef.h>
 #include <stdint.h>
+#include <string.h>
 
 #include "ctest/ctest.h"
 #include "systems/posting/editorial/posting_words/posting_words.h"
@@ -64,9 +65,12 @@ static const char *const REASONS[] = {
     "Refused: the post may not go out as it was written. Call show for the cause.",
     "Refused: the event or a setting changed after this draft was written; in a few seconds call show again and approve the new text.",
     "Refused: an earlier sending of this post is not settled. Call waiting for it, then resolve.",
-    "Refused: unknown reason.",
-    "Refused: unknown reason.",
-    "Refused: unknown reason.",
+    "Refused: the destination changed since this post was shown. Ask an owner if you did not expect it. Then call show and approve with the new content_hash.",
+    "Refused: the rule for this channel has changed since you looked. Call show, read it, and approve with the new content_hash.",
+    "Refused: this post would now go out on another day than its sheet said. Call show, read it, and approve with the new content_hash.",
+    "Refused: no free time for this post after the day you saw.",
+    "Refused: this post would now go out on an earlier day than its sheet said. Call show, read it, and approve with the new content_hash.",
+    "Refused: the text has a sign that nobody can see.",
     "Refused: unknown reason.",
     "Refused: unknown reason.",
     "Refused: unknown reason.",
@@ -114,6 +118,22 @@ static void test_every_reason_has_its_sentence(ctest_t *test) {
     }
 }
 
+static void test_a_reason_is_known_when_it_has_a_sentence(ctest_t *test) {
+    for (unsigned reason = 0; reason <= UINT8_MAX; reason++) {
+        bool named = strcmp(posting_view_reason_text((uint8_t)reason), "Refused: unknown reason.") != 0;
+        CHECK_EQ_U64(test, posting_view_reason_known((uint8_t)reason), named);
+    }
+}
+
+static void test_no_reason_with_a_name_is_unknown(ctest_t *test) {
+    CHECK_EQ_U64(test, sizeof REASONS / sizeof REASONS[0] > POSTING_REASON_END, 1u);
+    for (unsigned reason = 1u; reason < POSTING_REASON_END; reason++) {
+        CHECK(test, posting_view_reason_known((uint8_t)reason));
+        CHECK(test, strstr(posting_view_reason_text((uint8_t)reason), "unknown reason") == NULL);
+    }
+    CHECK(test, !posting_view_reason_known(POSTING_REASON_END));
+}
+
 static void test_every_state_has_its_name(ctest_t *test) {
     for (unsigned state = 0; state < WORDS_STATES; state++) {
         CHECK_EQ_STR(test, posting_view_post_state_name((uint8_t)state), POST_STATES[state]);
@@ -130,5 +150,7 @@ static void test_every_waiting_publication_has_its_action(ctest_t *test) {
 }
 
 CTEST_SUITE("posting_words", {"every_reason_has_its_sentence", test_every_reason_has_its_sentence},
+            {"a_reason_is_known_when_it_has_a_sentence", test_a_reason_is_known_when_it_has_a_sentence},
+            {"no_reason_with_a_name_is_unknown", test_no_reason_with_a_name_is_unknown},
             {"every_state_has_its_name", test_every_state_has_its_name},
             {"every_waiting_publication_has_its_action", test_every_waiting_publication_has_its_action})

@@ -17,6 +17,7 @@ void posting_content_book_on_closed(void *raw, const ev_head *head, const editor
     (void)head;
     slot = pc_find_pub(state, event->pub_id);
     if (event->reason != EDITORIAL_FOLLOW_CLOSED_WITHDRAWN) {
+        posting_book_note_replaced(state->pubs, event->pub_id);
         if (is_change_of_a_message(state, slot)) posting_book_still_leaving(state->posts, event->post_id);
         return;
     }
@@ -38,8 +39,29 @@ void posting_content_book_on_follow(void *raw, const ev_head *head, const editor
     }
     slot = pc_find_pub(state, event->pub_id);
     if (slot == PC_NO_SLOT) return;
+    if (event->operation == EDITORIAL_FOLLOW_OP_DELETE) posting_book_note_deletion(&state->pubs[slot], POSTING_BOOK_DELETION_RUNS);
     if (event->operation == EDITORIAL_FOLLOW_OP_EDIT) {
         state->pubs[slot].has_picture = posting_book_picture_online(state->posts, state->pubs, event->old_pub_id, event->post_id);
     }
     posting_book_set_number(&state->pubs[slot], tail.bytes, event->remote_id_bytes);
+}
+
+static bool leaves_deletion_to_a_person(uint8_t reason) {
+    return reason == EDITORIAL_FOLLOW_ALERT_PERSON || reason == EDITORIAL_FOLLOW_ALERT_PLACE_MOVED ||
+           reason == EDITORIAL_FOLLOW_ALERT_CANNOT_DELETE;
+}
+
+void posting_content_book_on_alert(void *raw, const ev_head *head, const editorial_pub_follow_alert *event) {
+    posting_content_state *state = raw;
+    uint32_t slot;
+    bool was_possible;
+    (void)head;
+    if (!pc_all_zero(event->reserved, sizeof event->reserved)) {
+        pc_bump_unapplied(state);
+        return;
+    }
+    slot = pc_find_pub(state, event->pub_id);
+    if (slot == PC_NO_SLOT || !leaves_deletion_to_a_person(event->reason)) return;
+    was_possible = event->reason == EDITORIAL_FOLLOW_ALERT_CANNOT_DELETE || pc_channel_has(state, event->channel, EDITORIAL_CHAN_CAN_DELETE);
+    posting_book_note_deletion(&state->pubs[slot], was_possible ? POSTING_BOOK_DELETION_REFUSED : POSTING_BOOK_DELETION_NOT_POSSIBLE);
 }

@@ -37,6 +37,9 @@ Replaying an old stored log (warning events without the new control entries) fol
 - `work.site_enabled_set` sets a site enabled or disabled for a person (`person_id` 1..UINT32_MAX, `enabled` 0..1).
   Sites start enabled. A disabled site refuses starts with `WORK_START_DISABLED` (6), so it is never claimed or run.
   Disabling an active site does not interrupt the running job; the job finishes normally and later starts stay refused.
+- `work.site_looking_set` releases a site for looking (`released` 1) with one description of it, by hash, or takes that back.
+  Only a release sent by the host counts; taking back counts from every sender. A site that nobody released is closed, and so is
+  one that fell out of the table. `site_rest_site_looking` answers for a site and a description.
 - `work.site_rested` rests one site until an absolute time (`rest_until_us`), requested at `requested_time_us`
   with a positive duration up to the 30-day cap. Rest deadlines only extend, never shorten.
   A person rest ends by time without a clear; it does not affect other sites.

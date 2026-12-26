@@ -10,6 +10,7 @@
 
 enum {
     RULES_ID_BYTES = 16,
+    RULES_SETUP_SUM_BYTES = 4,
     RULES_CHANNELS_MAX = EDITORIAL_CHANNELS_MAX,
     RULES_QUIET_DATES_MAX = 64,
     RULES_TERMS_MAX = 128,
@@ -21,6 +22,7 @@ enum {
     RULES_LAST_DAY = 84005,
     RULES_OFFSET_LIMIT_S = 64800,
     RULES_WEEKDAYS_MASK = 127,
+    RULES_WEEKDAYS = 7,
     RULES_DAYS_SEARCH_MAX = 366
 };
 
@@ -110,6 +112,8 @@ typedef struct rules_state {
     int32_t quiet_dates[RULES_QUIET_DATES_MAX];
     rules_term_entry terms[RULES_TERMS_MAX];
     rules_slot_record scheduled[RULES_SCHEDULED_MAX];
+    uint64_t weekday_quiet_at[RULES_CHANNELS_MAX][RULES_WEEKDAYS];
+    uint64_t date_quiet_at[RULES_QUIET_DATES_MAX];
     uint32_t quiet_count;
     uint32_t term_count;
     uint32_t scheduled_count;
@@ -174,6 +178,14 @@ typedef struct rules_text_answer {
     uint8_t term[RULES_TERM_BYTES_MAX];
 } rules_text_answer;
 
+typedef struct rules_setup_ask {
+    const uint8_t *event_id;
+    uint32_t window_days;
+    uint32_t late_limit_s;
+    uint8_t channel;
+    uint8_t reserved[7];
+} rules_setup_ask;
+
 _Static_assert(sizeof(rules_dst_switch) == 4, "rules_dst_switch is 4 bytes");
 _Static_assert(sizeof(rules_zone_set) == 16, "rules_zone_set is 16 bytes");
 _Static_assert(sizeof(rules_cadence_set) == 16, "rules_cadence_set is 16 bytes");
@@ -186,7 +198,7 @@ _Static_assert(sizeof(rules_utc_match) == 24, "rules_utc_match is 24 bytes");
 _Static_assert(sizeof(rules_post_req) == 40, "rules_post_req is 40 bytes");
 _Static_assert(sizeof(rules_schedule_answer) == 16, "rules_schedule_answer is 16 bytes");
 _Static_assert(sizeof(rules_text_answer) == 76, "rules_text_answer is 76 bytes");
-_Static_assert(sizeof(rules_state) == 17456, "rules_state is 17456 bytes");
+_Static_assert(sizeof(rules_state) == 18864, "rules_state is 18864 bytes");
 _Static_assert(sizeof(rules_state) <= EV_MAX_STATE_BYTES, "rules_state fits EV_MAX_STATE_BYTES");
 
 typedef struct rules_state editorial_rules_state;
@@ -211,12 +223,14 @@ bool rules_day_from_ymd(int32_t year, uint8_t month, uint8_t day, int32_t *out_d
 bool rules_ymd_from_day(int32_t local_day, int32_t *year, uint8_t *month, uint8_t *day);
 uint8_t rules_weekday(int32_t local_day);
 int32_t rules_offset_s(const rules_zone_set *zone, int64_t utc);
+void rules_setup_sum(const rules_state *state, const rules_setup_ask *ask, uint8_t out[RULES_SETUP_SUM_BYTES]);
 int32_t rules_local_day(const rules_zone_set *zone, int64_t utc);
 bool rules_utc_to_local(const rules_zone_set *zone, int64_t utc, rules_local_time *out);
 uint8_t rules_local_to_utc(const rules_zone_set *zone, const rules_local_time *local, rules_utc_match *out);
 
 const rules_cadence_set *rules_channel_of(const rules_state *state, uint8_t channel);
 bool rules_quiet_date_has(const rules_state *state, int32_t local_day);
+uint64_t rules_quiet_at(const rules_state *state, uint8_t channel, int32_t local_day);
 bool rules_week_batch_enabled(const rules_state *state, uint8_t channel);
 bool rules_week_day(const rules_state *state, int64_t utc, int32_t *out_week_day);
 uint32_t rules_channel_lead_s(const rules_state *state, uint8_t channel);
@@ -227,5 +241,6 @@ void rules_schedule_post(const rules_state *state, const rules_post_req *request
 void rules_check_text(const rules_state *state, const uint8_t *bytes, size_t length, rules_text_answer *out);
 void rules_check_prices(const uint8_t *bytes, size_t length, rules_text_answer *out);
 void rules_check_post_text(const rules_state *state, const rules_post_text_req *request, rules_text_answer *out);
+uint8_t rules_posting_reason(uint8_t rules_reason);
 
 #endif

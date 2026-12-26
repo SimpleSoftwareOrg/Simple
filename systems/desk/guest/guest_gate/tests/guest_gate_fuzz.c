@@ -94,7 +94,17 @@ static uint16_t gate_fuzz_dispatch(uint8_t tag, uint8_t arg) {
     return event.kind;
 }
 
+static bool gate_fuzz_check_alt(const guest_gate_state *before, uint16_t key_code) {
+    bool held = (before->held_mods & GUEST_MOD_ALT) != 0u;
+    if (!held && key_code != GUEST_KEY_ALT && key_code != GUEST_KEY_HOME) return false;
+    gate_fuzz_require(before->alt_right == 0u);
+    gate_fuzz_require(before->held_mods == (held ? GUEST_MOD_ALT : 0u));
+    gate_fuzz_require(key_code == (held ? GUEST_KEY_HOME : GUEST_KEY_ALT));
+    return true;
+}
+
 static void gate_fuzz_check_held(const guest_gate_state *before, uint16_t key_code) {
+    if (gate_fuzz_check_alt(before, key_code)) return;
     bool modifier = key_code == GUEST_KEY_SHIFT || key_code == GUEST_KEY_CTRL || key_code == GUEST_KEY_ALT_RIGHT;
     if ((before->held_mods & GUEST_MOD_CTRL) != 0u) {
         gate_fuzz_require(key_code == GUEST_KEY_SHIFT || key_code == GUEST_KEY_U);

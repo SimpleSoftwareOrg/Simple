@@ -15,6 +15,8 @@ trap cleanup EXIT
 row_copy='clone --quiet --no-checkout --no-hardlinks --template= -- .'
 row_sparse='sparse-checkout set --no-cone /* !AGENTS.md !AGENTS.override.md !CLAUDE.md !CLAUDE.local.md !GEMINI.md !.cursorrules !.mcp.json !opencode.json !opencode.jsonc !.claude !.agent !.agents !.opencode !.gemini !.cursor !.codex'
 row_switch='switch --quiet --detach'
+row_unremote='remote remove origin'
+row_gate='-c protocol.file.allow=always -c submodule update --quiet --init gate'
 row_apply='--attr-source=4b825dc642cb6eb9a060e54bf8d69288fbee4904 apply --index --whitespace=nowarn'
 row_diff='--no-replace-objects --attr-source=4b825dc642cb6eb9a060e54bf8d69288fbee4904 diff --cached --no-ext-diff --no-textconv --binary --no-renames --no-color --full-index --unified=3 --inter-hunk-context=0 --diff-algorithm=myers --indent-heuristic --src-prefix=a/ --dst-prefix=b/ --ignore-submodules=none --'
 
@@ -23,6 +25,8 @@ set -f
 read -r -a sparse_arr <<< "$row_sparse"
 set +f
 read -r -a switch_arr <<< "$row_switch"
+read -r -a unremote_arr <<< "$row_unremote"
+read -r -a gate_arr <<< "$row_gate"
 read -r -a apply_arr <<< "$row_apply"
 read -r -a diff_arr <<< "$row_diff"
 
@@ -230,5 +234,31 @@ cmp -s "$work/filter.patch" "$work/filter.out" || fail "filter patch did not rou
 (cd "$work/filter_ctrl" && git_clean "${apply_arr[@]:1}" "$work/filter.patch")
 [ -e "$work/ran_ctrl" ] || fail "filter control did not run the filter program"
 echo "follow_git_test: filter program never ran ok"
+
+mkdir -p "$work/conf_hooks" "$work/conf_clone"
+git_make init -q --initial-branch=main "$work/conf_gate"
+printf 'rules\n' > "$work/conf_gate/rules.txt"
+git_make -C "$work/conf_gate" add -A
+git_make -C "$work/conf_gate" commit -q -m gate
+git_clean clone -q --mirror "$work/conf_gate" "$work/conf_gate_mirror"
+git_make init -q --initial-branch=main "$work/conf_src"
+git_make -c protocol.file.allow=always -C "$work/conf_src" submodule --quiet add "$work/conf_gate" gate
+git_make -C "$work/conf_src" commit -q -m base
+cbase="$(git_make -C "$work/conf_src" rev-parse HEAD)"
+git_clean clone -q --mirror "$work/conf_src" "$work/conf_mirror"
+clone_mirror "$work/conf_mirror" "$work/conf_hooks" "$work/conf_clone" "$cbase"
+(cd "$work/conf_clone" && git_clean "${unremote_arr[@]}")
+(cd "$work/conf_clone" && git_clean "${gate_arr[@]:0:3}" "submodule.gate.url=$work/conf_gate_mirror" "${gate_arr[@]:3}")
+[ -f "$work/conf_clone/gate/rules.txt" ] || fail "the gate step brought no files"
+config="$(git_clean -C "$work/conf_clone" config --list)"
+[ -z "$(git_clean -C "$work/conf_clone" remote)" ] || fail "the clone has a remote"
+if grep -Eiq '^(remote|credential|include|includeif|url|http)\.' <<< "$config"; then fail "config of the clone: $config"; fi
+[ "$(grep -i '^core\.hookspath=' <<< "$config")" = "core.hookspath=$work/conf_hooks" ] || fail "hook path: $config"
+inner="$(git_clean -C "$work/conf_clone/gate" config --list)"
+if grep -Eiq '^(credential|include|includeif|url|http)\.|^core\.hookspath=|\.pushurl=' <<< "$inner"; then fail "config of gate: $inner"; fi
+[ "$(grep -E '^remote\..*\.url=' <<< "$inner")" = "remote.origin.url=$work/conf_gate_mirror" ] || fail "remotes of gate: $inner"
+[ -z "$(find "$work/conf_clone/.git/hooks" "$work/conf_clone/.git/modules/gate/hooks" -type f ! -name '*.sample' 2> /dev/null)" ] \
+  || fail "the clone holds a hook"
+echo "follow_git_test: no remote, credential helper or hook in the clone ok"
 
 echo "follow_git_test: ok"

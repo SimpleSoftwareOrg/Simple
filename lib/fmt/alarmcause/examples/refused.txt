@@ -1,0 +1,16 @@
+no-value	alarm-1	errors	app web	1700000000000			No words	
+no-value	alarm-1	errors	app web	1700000000000			Plain prose	No processor time for 20 minutes.
+no-value	alarm-1	errors	app web	1700000000000			Empty value	value=; limit=5/100; version=1; question=error_share
+no-value	alarm-1	errors	app web	1700000000000			Blank value	value=   ; limit=5/100; version=1; question=error_share
+bad-order	alarm-1	errors	app web	1700000000000			Wrong order	limit=5/100; value=10/100; version=1; question=error_share
+bad-limit	alarm-1	errors	app web	1700000000000			Missing limit	value=10/100
+bad-order	alarm-1	errors	app web	1700000000000			Version before limit	value=10/100; version=1; limit=5/100; question=error_share
+bad-version	alarm-1	errors	app web	1700000000000			Missing version	value=10/100; limit=5/100
+bad-version	alarm-1	errors	app web	1700000000000			Leading zero	value=10/100; limit=5/100; version=01; question=error_share
+bad-version	alarm-1	errors	app web	1700000000000			Signed version	value=10/100; limit=5/100; version=+1; question=error_share
+bad-version	alarm-1	errors	app web	1700000000000			Overflow version	value=10/100; limit=5/100; version=18446744073709551616; question=error_share
+bad-version	alarm-1	errors	app web	1700000000000			Empty version	value=10/100; limit=5/100; version=; question=error_share
+no-question	alarm-1	errors	app web	1700000000000			Missing question	value=10/100; limit=5/100; version=1
+no-question	alarm-1	errors	app web	1700000000000			Empty question	value=10/100; limit=5/100; version=1; question=
+no-question	alarm-1	errors	app web	1700000000000			Blank question	value=10/100; limit=5/100; version=1; question=   
+bad-line	alarm-2	errors	app web	1700000000000			Bad mark	value=10/100; limit=5/100; version=1; question=error_share

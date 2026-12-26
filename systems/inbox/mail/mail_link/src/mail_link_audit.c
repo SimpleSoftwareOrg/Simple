@@ -97,7 +97,7 @@ static void mail_link_put_allowed(mail_link_audit_book *audit, const mail_link_a
 static bool mail_link_viewed_ok(const mail_link_viewed *event) {
     if (event->outcome < MAIL_INBOX_AUDIT_ALLOWED || event->outcome > MAIL_INBOX_AUDIT_INVALID) return false;
     if (event->action > MAIL_LINK_ACTION_UNLINK) return false;
-    if (event->caller < CALL_CALLER_PERSON || event->caller > CALL_CALLER_LOGGED) return false;
+    if (event->caller < CALL_CALLER_PERSON || event->caller > CALL_CALLER_MAX) return false;
     return mail_link_all_zero(event->reserved, sizeof event->reserved);
 }
 

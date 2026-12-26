@@ -52,6 +52,7 @@ enum {
     HOSTSIM_STUCK_TURNS = 100000,
     HOSTSIM_LISTENER_HANDLE = 3,
     HOSTSIM_KEYS_HANDLE = 4,
+    HOSTSIM_PAGES_HANDLE = 5,
     HOSTSIM_FIRST_HANDLE = 16
 };
 
@@ -165,7 +166,7 @@ typedef struct hostsim_client {
     bool closed;
     bool refused;
     bool dropped;
-    bool calls_keys;
+    uint8_t handle;
     unsigned char request[HOSTSIM_REQUEST_BYTES];
     unsigned char answer[HOSTSIM_ANSWER_BYTES];
 } hostsim_client;
@@ -190,6 +191,7 @@ typedef struct hostsim {
     simfs_t key_fs;
     plis_t listener;
     plis_t keys_listener;
+    plis_t pages_listener;
     rawfile_guard guard;
     evreplay replay;
     hostsim_rule rules[HOSTSIM_RULES];
@@ -220,7 +222,9 @@ typedef struct hostsim {
     bool port_in_use;
     bool settling;
     bool keys_port_in_use;
+    bool pages_port_in_use;
     uint16_t keys_port;
+    uint16_t pages_port;
     hostsim_client clients[HOSTSIM_CLIENTS];
     _Alignas(16) unsigned char data_storage[HOSTSIM_DATA_BYTES + HOSTSIM_STORAGE_SLACK];
     _Alignas(16) unsigned char blob_storage[HOSTSIM_BLOB_BYTES + HOSTSIM_STORAGE_SLACK];
@@ -246,6 +250,7 @@ int64_t hostsim_wall_ms(const hostsim *sim);
 uint32_t hostsim_client_at(hostsim *sim, uint64_t at_ms, const void *bytes, uint32_t len);
 bool hostsim_client_more(hostsim *sim, uint32_t client, uint64_t at_ms, core_str_t bytes);
 bool hostsim_client_keys(hostsim *sim, uint32_t client);
+bool hostsim_client_pages(hostsim *sim, uint32_t client);
 bool hostsim_client_end(hostsim *sim, uint32_t client, uint64_t at_ms);
 bool hostsim_client_reset(hostsim *sim, uint32_t client, uint64_t at_ms);
 uint32_t hostsim_post(hostsim *sim, uint64_t at_ms, const hostsim_request *request);
@@ -256,6 +261,7 @@ bool hostsim_settled(const hostsim *sim, uint32_t client);
 uint32_t hostsim_idle_waits(const hostsim *sim);
 const plis_sys_t *hostsim_listener_table(void);
 const plis_sys_t *hostsim_keys_table(void);
+const plis_sys_t *hostsim_pages_table(void);
 
 uint32_t hostsim_rule_add(hostsim *sim, const hostsim_answer *answer);
 uint32_t hostsim_rule_used(const hostsim *sim, uint32_t rule);

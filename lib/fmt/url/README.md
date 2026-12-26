@@ -17,6 +17,9 @@ Pure C17, static memory only, no allocation, no I/O and no writable static data.
 - `http_url_split`: an `https://` scheme (letters in either case), an authority, then a `/` path. `host` and `target`
   are slices of the input. `target` runs from the first `/` after the authority to the first `#` or the end, so a
   fragment is dropped. The host is case-preserved and excludes its port.
+- `http_url_opens`: may a person be sent to this address? Yes when a browser goes to the host that a reader sees in it. The scheme is `https://` in small
+  letters, then `host` or `host:port` as above up to the first `/`, `?` or `#`, or to the end; a path is not needed. So a name before the host
+  (`https://name@host`), the same written `%40` or `%2540`, a `\` and a control byte are refused. Behind the host an `@` is an ordinary sign.
 
 ## Limits and refusals
 
@@ -33,5 +36,6 @@ Pure C17, static memory only, no allocation, no I/O and no writable static data.
 
 - `url.h` is the public header. `src/base.c` and `src/split.c` are the implementation.
 - `tests/url_test.c`, `tests/url_base_test.c`, `tests/url_edge_test.c` and `tests/survivor_url_test.c` are the tests.
+- `tests/url_opens_test.c` holds which addresses may be opened.
 - `tests/url_split_fuzz.c` fuzzes accepted URL splits, slice order, reconstruction, authority parsing and byte checks.
 - `tests/url_normalize_fuzz.c` fuzzes base normalisation, validity, idempotence, exact fit and buffer refusal.

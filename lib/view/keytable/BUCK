@@ -1,0 +1,47 @@
+load("@gate//rules:c.bzl", "c_fuzz", "c_library", "c_test")
+
+c_library(
+    name = "keytable",
+    srcs = [
+        "src/keytable_change.c",
+        "src/keytable_kept.c",
+        "src/keytable_key.c",
+        "src/keytable_show.c",
+    ],
+    headers = [
+        "keytable.h",
+        "src/keytable_internal.h",
+    ],
+    exported_deps = ["//lib/base/core:core"],
+    visibility = ["PUBLIC"],
+)
+
+c_library(
+    name = "keytable_kit",
+    srcs = ["tests/keytable_kit.c"],
+    headers = ["tests/keytable_kit.h"],
+    exported_deps = [":keytable"],
+)
+
+c_test(name = "keytable_key_test", srcs = ["tests/keytable_key_test.c"], deps = [":keytable_kit"])
+
+c_test(name = "keytable_kept_test", srcs = ["tests/keytable_kept_test.c"], deps = [":keytable_kit"])
+
+c_test(name = "keytable_start_test", srcs = ["tests/keytable_start_test.c"], deps = [":keytable_kit"])
+
+c_test(name = "keytable_change_test", srcs = ["tests/keytable_change_test.c"], deps = [":keytable_kit"])
+
+c_test(name = "keytable_letter_test", srcs = ["tests/keytable_letter_test.c"], deps = [":keytable_kit"])
+
+c_test(name = "keytable_show_test", srcs = ["tests/keytable_show_test.c"], deps = [":keytable_kit"])
+
+c_test(
+    name = "keytable_random_test",
+    srcs = ["tests/keytable_random_test.c"],
+    deps = [
+        ":keytable_kit",
+        "//lib/sim/simrng:simrng",
+    ],
+)
+
+c_fuzz(name = "keytable_fuzz", srcs = ["tests/keytable_fuzz.c"], deps = [":keytable_kit"])

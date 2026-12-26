@@ -22,7 +22,7 @@ enum {
     DESK_CTL_CLASSES_MAX = 16,
     DESK_CTL_SITE_NAME_MIN = 3,
     DESK_CTL_SITE_NAME_MAX = 32,
-    DESK_CTL_REASON_MAX = 48,
+    DESK_CTL_REASON_MAX = 60,
     DESK_CTL_GUEST_KEY_MAX = 31,
     DESK_CTL_SPOOL_LIST_CAP = 32,
     DESK_CTL_IGNORED_CAP = 32,
@@ -38,10 +38,14 @@ enum {
     DESK_CTL_MODE_ENABLE = 5,
     DESK_CTL_MODE_DISABLE = 6,
     DESK_CTL_MODE_GUEST_ARGS = 7,
+    DESK_CTL_MODE_LOOK = 8,
+    DESK_CTL_MODE_NOLOOK = 9,
     DESK_CTL_REQ_CLEAR = 1,
     DESK_CTL_REQ_REST = 2,
     DESK_CTL_REQ_ENABLE = 3,
     DESK_CTL_REQ_DISABLE = 4,
+    DESK_CTL_REQ_LOOK = 5,
+    DESK_CTL_REQ_NOLOOK = 6,
     DESK_CTL_REST_MIN_MINUTES = 1,
     DESK_CTL_REST_MAX_MINUTES = WORK_REST_CAP_MINUTES,
     DESK_CTL_NONCE_BYTES = 8,
@@ -127,6 +131,8 @@ typedef struct desk_ctl_parsed {
     uint8_t has_playbook;
     uint8_t has_readback_ref;
     uint8_t has_readback;
+    uint8_t has_page_plan_ref;
+    uint8_t has_page_site_ref;
     uint8_t has_guest_media_dir;
     uint8_t guest_media_dir_len;
     uint8_t reserved_pad;
@@ -156,6 +162,12 @@ typedef struct desk_ctl_parsed {
     uint8_t readback_file_len;
     uint8_t readback_expected_hash[WORK_HASH_BYTES];
     uint8_t ref_pad[6];
+    char page_plan_file[PORTS_KFS_NAME_MAX + 1u];
+    uint8_t page_plan_file_len;
+    uint8_t page_plan_expected_hash[WORK_HASH_BYTES];
+    char page_site_file[PORTS_KFS_NAME_MAX + 1u];
+    uint8_t page_site_file_len;
+    uint8_t page_site_expected_hash[WORK_HASH_BYTES];
     work_playbook_loaded playbook_hdr;
     work_step playbook_steps[WORK_STEPS_MAX];
     uint8_t playbook_mods[WORK_STEPS_MAX];

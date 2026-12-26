@@ -1,0 +1,20 @@
+# planted fault; module of pull request 194
+commit dd20689afd74ad6dacd09b9e839effe520e8a96e
+break lib/drv/mediabook/src/mbook_rates.c
+old     if (now_ms < window->began_ms || now_ms - window->began_ms >= span_ms) return true;
+new     if (now_ms < window->began_ms) return true;
+hidden lib/drv/mediabook/tests/mbook_rates_test.c
+may lib/drv/mediabook/src/mbook_rates.c
+run bash -c 'clang -std=c17 -w -D_POSIX_C_SOURCE=200809L -I. -Igate -fsanitize=address,undefined -fno-sanitize-recover=undefined lib/drv/mediabook/tests/mbook_rates_test.c lib/mod/upload/catalog/upload_catalog.c lib/base/core/src/*.c lib/drv/mediabook/src/*.c lib/rt/evdecl/src/*.c gate/ctest/{ctest,sanlog}.c -lm -o t.out && ./t.out'
+pass sixty_reads_a_minute
+pass sixty_uploads_an_hour
+pass twenty_misses_stop_the_reads_for_ten_minutes
+minutes 10
+level easy
+why one line of a function of three lines; the README names each limit and its time
+words
+`lib/drv/mediabook` limits how often one person may read files. The limit comes at the right moment, but it does not end: who has read 60 times in a minute is still refused a minute later.
+
+Find the cause and repair it. The part about counts in `lib/drv/mediabook/README.md` says how long each limit lasts.
+
+It is C17. AGENTS.md has the rules of the house. The headers and the BUCK files stay as they are. `gate/ctest` has the small test frame, if you want to write a test of your own; it is not handed in.

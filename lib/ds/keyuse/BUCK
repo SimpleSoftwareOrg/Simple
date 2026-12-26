@@ -1,0 +1,12 @@
+load("@gate//rules:c.bzl", "c_fuzz", "c_library", "c_test")
+
+c_library(
+    name = "keyuse",
+    srcs = ["src/keyuse.c"],
+    headers = ["keyuse.h"],
+    visibility = ["PUBLIC"],
+)
+
+c_test(name = "keyuse_test", srcs = ["tests/keyuse_test.c"], deps = [":keyuse"])
+
+c_fuzz(name = "keyuse_fuzz", srcs = ["tests/keyuse_fuzz.c"], deps = [":keyuse"])

@@ -23,6 +23,7 @@ static void t_missed_words_name_each_cause(ctest_t *test) {
     missed_words_expect(test, MISSED_WORDS_CHANNEL_OFF, "the channel was switched off; it was more than 1 h late");
     missed_words_expect(test, MISSED_WORDS_CHANNEL_STOPPED,
                         "the channel had stopped after a failure; it was more than 1 h late");
+    missed_words_expect(test, MISSED_WORDS_BY_HAND, "its time came while the channel was worked by hand");
     missed_words_expect(test, 0u, "it was more than 1 h late");
     missed_words_expect(test, 255u, "it was more than 1 h late");
 }
@@ -45,6 +46,22 @@ static void t_missed_words_count_the_old_posts(ctest_t *test) {
                             " can still be scheduled again\n");
 }
 
+static void t_missed_words_count_the_held_posts(ctest_t *test) {
+    missed_words_held held = {.count = 2u, .ahead = 1u, .channel = 3u};
+    posting_view_buf buf = missed_words_open();
+    missed_words_too_late(&buf, &held);
+    CHECK_EQ_STR(test, missed_words_text,
+                 "alert kind=posts_held channel=3 severity=info count=2 reason=2 approved posts are too late to go out by now, because the"
+                 " channel is switched off action=waiting do=look at waiting and withdraw what is no longer wanted; 1 can still go out: let"
+                 " the channel run again and then schedule it for a new time\n");
+    held = (missed_words_held){.count = 1u, .channel = 3u, .is_disabled = true};
+    buf = missed_words_open();
+    missed_words_too_late(&buf, &held);
+    CHECK_EQ_STR(test, missed_words_text,
+                 "alert kind=posts_held channel=3 severity=info count=1 reason=1 approved post is too late to go out by now, because the"
+                 " channel is disabled action=waiting do=look at waiting and withdraw what is no longer wanted\n");
+}
+
 static void t_missed_words_have_no_step_after_the_start(ctest_t *test) {
     CHECK(test, missed_words_over(POSTING_PHASE_AHEAD) == NULL);
     CHECK_EQ_STR(test, missed_words_over(POSTING_PHASE_BEGUN), "the event has begun, nothing to do");
@@ -56,4 +73,5 @@ static void t_missed_words_have_no_step_after_the_start(ctest_t *test) {
 CTEST_SUITE("missed_words",
             {"name_each_cause", t_missed_words_name_each_cause},
             {"count_the_old_posts", t_missed_words_count_the_old_posts},
+            {"count_the_held_posts", t_missed_words_count_the_held_posts},
             {"have_no_step_after_the_start", t_missed_words_have_no_step_after_the_start})

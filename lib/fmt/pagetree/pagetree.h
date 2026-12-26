@@ -257,10 +257,12 @@ pagetree_blocker_result pagetree_blocker(const pagetree_doc *doc, const pagetree
                                          const pagetree_box *target);
 pagetree_text_result pagetree_text_equal(const pagetree_doc *doc, uint32_t index, core_str_t approved);
 
+bool pagetree_is_start_page(const pagetree_doc *doc);
 bool pagetree_host_is(const pagetree_doc *doc, core_str_t host);
 bool pagetree_path_starts(const pagetree_doc *doc, core_str_t prefix);
 pagetree_link_status pagetree_link_leads(const pagetree_doc *doc, uint32_t index, const pagetree_host_list *hosts,
                                          core_str_t path);
+bool pagetree_link_is(const pagetree_doc *doc, uint32_t index, core_str_t host, core_str_t path);
 pagetree_reach_status pagetree_reaches(const pagetree_doc *doc, uint32_t index, uint32_t point_x, uint32_t point_y);
 bool pagetree_url_host_is(core_str_t url, core_str_t host);
 bool pagetree_url_path_starts(core_str_t url, core_str_t prefix);

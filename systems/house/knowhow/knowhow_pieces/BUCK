@@ -1,0 +1,39 @@
+load("@gate//rules:c.bzl", "c_fuzz", "c_library", "c_test")
+
+c_library(
+    name = "knowhow_pieces",
+    srcs = [
+        "src/knowhow_pieces_plain.c",
+        "src/knowhow_pieces_walk.c",
+    ],
+    headers = [
+        "knowhow_pieces.h",
+        "src/knowhow_pieces_internal.h",
+    ],
+    exported_deps = ["//lib/base/core:core"],
+    visibility = ["PUBLIC"],
+)
+
+c_test(
+    name = "knowhow_pieces_walk_test",
+    srcs = ["tests/knowhow_pieces_walk_test.c"],
+    deps = [":knowhow_pieces"],
+)
+
+c_test(
+    name = "knowhow_pieces_cut_test",
+    srcs = ["tests/knowhow_pieces_cut_test.c"],
+    deps = [":knowhow_pieces"],
+)
+
+c_test(
+    name = "knowhow_pieces_plain_test",
+    srcs = ["tests/knowhow_pieces_plain_test.c"],
+    deps = [":knowhow_pieces"],
+)
+
+c_fuzz(
+    name = "knowhow_pieces_fuzz",
+    srcs = ["tests/knowhow_pieces_fuzz.c"],
+    deps = [":knowhow_pieces"],
+)

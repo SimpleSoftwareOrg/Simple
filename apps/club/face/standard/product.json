@@ -1,0 +1,8 @@
+{
+  "name": "product",
+  "title": "Menu and prices",
+  "family": "bar",
+  "need": ["basic"],
+  "most": 12,
+  "sheet": ["order product"]
+}

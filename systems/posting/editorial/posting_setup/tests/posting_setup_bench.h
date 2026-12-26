@@ -12,7 +12,9 @@
 #include "systems/posting/editorial/editorial_rules/rules.h"
 #include "systems/posting/editorial/posting_ask/posting_ask.h"
 #include "systems/posting/editorial/posting_setup/posting_setup.h"
+#include "systems/posting/editorial/posts/posts.h"
 #include "systems/posting/editorial/schedule/schedule.h"
+#include "systems/posting/editorial/week_batch/week_batch.h"
 #include "systems/posting/foreign/posting_foreign.h"
 #include "systems/posting/shared/posting_content/posting_content.h"
 #include "systems/venue/people/catalog/people_catalog.h"
@@ -54,6 +56,7 @@ posting_ask_access *posting_setup_bench_access(void);
 rules_state *posting_setup_bench_rules(void);
 drafting_state *posting_setup_bench_drafting(void);
 schedule_state *posting_setup_bench_schedule(void);
+posts_state *posting_setup_bench_posts(void);
 posting_content_state *posting_setup_bench_content(void);
 
 typedef struct posting_setup_bench_ev {

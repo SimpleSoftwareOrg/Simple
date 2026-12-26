@@ -1,0 +1,14 @@
+#ifndef LIB_DS_PACELINE_SRC_PACELINE_INTERNAL_H
+#define LIB_DS_PACELINE_SRC_PACELINE_INTERNAL_H
+
+#include <stdbool.h>
+#include <stdint.h>
+
+#include "lib/ds/paceline/paceline.h"
+
+uint64_t paceline_passed(int64_t from_us, int64_t until_us);
+uint64_t paceline_goal(const paceline_rule *rule);
+bool paceline_has_period(const paceline_reading *reading, int64_t now_us);
+bool paceline_is_fresh(const paceline_rule *rule, const paceline_reading *reading, int64_t now_us);
+
+#endif

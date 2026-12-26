@@ -1,0 +1,5 @@
+{"version":"1.0","createSurface":{"surfaceId":"counts","catalogId":"https://example.invalid/basic.json"}}
+{"version":"1.0","updateComponents":{"surfaceId":"counts","components":[{"id":"root","component":"Column","children":["total","plus","rows"]},{"id":"total","component":"Text","text":"marker_label_one"},{"id":"plus","component":"Button","child":"plus_label","action":{"event":{"name":"add"}}},{"id":"plus_label","component":"Text","text":"marker_label_two"},{"id":"rows","component":"List","children":{"path":"/rows","componentId":"row"}},{"id":"row","component":"Card","child":"note"},{"id":"note","component":"TextField","label":"marker_label_three","value":{"path":"note"}}]}}
+{"version":"1.0","updateDataModel":{"surfaceId":"counts","value":{"rows":[{"note":"marker_text_one"},{"note":"marker_text_two"},{"note":"marker_text_three"}]}}}
+{"version":"1.0","updateComponents":{"surfaceId":"counts","components":[{"id":"total","component":"Text","text":"marker_label_four","action":{"event":{"name":"open"}}}]}}
+{"version":"1.0","deleteSurface":{"surfaceId":"counts"}}

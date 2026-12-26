@@ -1,0 +1,20 @@
+{"surfaceId":"first","catalogId":"https://a2ui.org/specification/v1_0/catalogs/basic/catalog.json","metadata":{"extensions":{"simple_screen":{"title":"Tonight","icon":"home","sources":{"next":{"read":"rota.mine","rows":1},"nights":{"read":"diary.upcoming","rows":10,"args":{"brand":2}}}}}},"components":[
+{"id":"root","component":"Column","children":["next_may","nights_may"]},
+{"id":"next_may","component":"Column","children":{"path":"/next/may","componentId":"next"}},
+{"id":"next","component":"Column","children":["next_none","next_rows"]},
+{"id":"next_none","component":"Column","children":{"path":"/next/none","componentId":"next_none_t"}},
+{"id":"next_none_t","component":"Text","juiVerbatim":true,"text":{"@path":"text"}},
+{"id":"next_rows","component":"Column","children":{"path":"/next/rows","componentId":"next_t"}},
+{"id":"next_t","component":"Text","juiVerbatim":true,"text":{"@call":"formatString","args":{"value":"Your next shift: ${day_words}, ${time_words}, ${position}."}}},
+{"id":"nights_may","component":"Column","children":{"path":"/nights/may","componentId":"nights"}},
+{"id":"nights","component":"Column","children":["nights_head","nights_none","nights_rows"]},
+{"id":"nights_head","component":"Text","text":"### Coming nights"},
+{"id":"nights_none","component":"Column","children":{"path":"/nights/none","componentId":"nights_none_t"}},
+{"id":"nights_none_t","component":"Text","juiVerbatim":true,"text":{"@path":"text"}},
+{"id":"nights_rows","component":"Column","children":{"path":"/nights/rows","componentId":"night"}},
+{"id":"night","component":"Column","children":["night_line","night_rule"]},
+{"id":"night_line","component":"Row","align":"start","children":["night_day","night_title"]},
+{"id":"night_day","component":"Text","juiVerbatim":true,"text":{"@path":"day_words"},"weight":2},
+{"id":"night_title","component":"Text","juiVerbatim":true,"text":{"@path":"title"},"weight":5},
+{"id":"night_rule","component":"Divider"}
+]}

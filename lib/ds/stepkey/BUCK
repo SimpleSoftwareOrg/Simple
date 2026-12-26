@@ -1,0 +1,41 @@
+load("@gate//rules:c.bzl", "c_fuzz", "c_library", "c_test")
+
+c_library(
+    name = "stepkey",
+    srcs = [
+        "src/stepkey_check.c",
+        "src/stepkey_make.c",
+        "src/stepkey_read.c",
+        "src/stepkey_table.c",
+    ],
+    headers = [
+        "src/stepkey_internal.h",
+        "stepkey.h",
+    ],
+    deps = ["//lib/fmt/sha256:sha256"],
+    exported_deps = [
+        "//lib/base/core:core",
+        "//lib/ds/treerows:treerows",
+        "//lib/fmt/boxargs:boxargs",
+    ],
+    visibility = ["PUBLIC"],
+)
+
+c_library(
+    name = "stepkeykit",
+    srcs = ["tests/stepkeykit.c"],
+    headers = ["tests/stepkeykit.h"],
+    exported_deps = [":stepkey"],
+)
+
+c_test(name = "stepkey_key_test", srcs = ["tests/stepkey_key_test.c"], deps = [":stepkeykit"])
+
+c_test(name = "stepkey_order_test", srcs = ["tests/stepkey_order_test.c"], deps = [":stepkeykit"])
+
+c_test(name = "stepkey_read_test", srcs = ["tests/stepkey_read_test.c"], deps = [":stepkeykit"])
+
+c_test(name = "stepkey_refusal_test", srcs = ["tests/stepkey_refusal_test.c"], deps = [":stepkeykit"])
+
+c_test(name = "stepkey_result_test", srcs = ["tests/stepkey_result_test.c"], deps = [":stepkeykit"])
+
+c_fuzz(name = "stepkey_fuzz", srcs = ["tests/stepkey_fuzz.c"], deps = [":stepkeykit"])

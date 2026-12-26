@@ -1,0 +1,25 @@
+load("@gate//rules:c.bzl", "c_fuzz", "c_library", "c_test")
+
+c_library(
+    name = "talkform",
+    srcs = glob(["src/*.c"]),
+    headers = ["talkform.h"] + glob(["src/*.h"]),
+    deps = ["//lib/fmt/jutf8:jutf8"],
+    exported_deps = ["//lib/base/core:core"],
+    visibility = ["PUBLIC"],
+)
+
+c_library(
+    name = "talkform_kit",
+    srcs = ["tests/talkform_kit.c"],
+    headers = ["tests/talkform_kit.h"],
+    exported_deps = [":talkform"],
+)
+
+c_test(name = "talkform_read_test", srcs = ["tests/talkform_read_test.c"], deps = [":talkform_kit"])
+
+c_test(name = "talkform_refusal_test", srcs = ["tests/talkform_refusal_test.c"], deps = [":talkform_kit"])
+
+c_test(name = "talkform_write_test", srcs = ["tests/talkform_write_test.c"], deps = [":talkform_kit"])
+
+c_fuzz(name = "talkform_fuzz", srcs = ["tests/talkform_fuzz.c"], deps = [":talkform_kit"])

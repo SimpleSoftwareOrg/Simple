@@ -66,7 +66,8 @@ The status column says how firm each rule is:
 | Module state | Modules hold none. State is selectors over the stored log | Decided |
 | Storage | Every event is stored, with no exception: requests, reads, replies, effect requests and results. Nothing is deleted | Decided |
 | Borders | System and subsystem borders are enforced from the first module. Only drivers are exempt from events-only | Decided |
-| Reads | A read is a request event answered by an event. Both are stored | Decided |
+| Reads | A read is a request event answered by an event. Both are stored. The one exception is a look at a page, the next row | Decided |
+| Looks at a page | A look at a page is not an event. It calls the same modules over the published state, may only emit the kinds its row names, changes nothing and is counted by the hour without a person. Looks at guests' contacts, cases and the inbox are stored | Decided |
 | Raw event file | One append-only file per host holds every event of its systems. Restart and replay read it and nothing else | Decided |
 | Secrets | No secret is ever in an event. Credentials are removed at the edge | Decided |
 | Host | A core that orders and stores, plus drivers that do I/O. Everything else is a pure module, HTTP and MCP parsing included | Decided |
@@ -581,8 +582,10 @@ Proposed details:
 | Blob store | Payloads above the event cap | Immutable files named by content hash | Full |
 
 - **Every event is stored, with no exception:** requests, reads, replies, effect requests and their
-  results. Nothing is deleted. Safety, and the ability to repeat everything the system did and to test with
+  results. A look at a page is not an event (the row "Looks at a page" of §1). Nothing is deleted. Safety, and the ability to repeat everything the system did and to test with
   it, come before disk use.
+- **Measurements are events of the same form, but never in this file:** they lie in files of their own with an end
+  date ([measurements.md](measurements.md)).
 - **The raw event file is what the system trusts.** The events of a step are synced to it before any reply
   leaves and before any driver acts. Restart and replay tests read this file and nothing else.
 - **It is one plain file.** A record holds the system it belongs to, the event, and a checksum. Systems that

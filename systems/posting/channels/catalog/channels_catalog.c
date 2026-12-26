@@ -298,7 +298,7 @@ static const ev_field channels_setup_audited_fields[] = {
     {.name = "action", .scalar = EV_U16, .offset = offsetof(channels_setup_audited, action), .count = 1,
      .bounded = true, .low = 0, .high = CALL_TOOL_MAX},
     {.name = "caller", .scalar = EV_U8, .offset = offsetof(channels_setup_audited, caller), .count = 1,
-     .bounded = true, .low = 0, .high = CALL_CALLER_LOGGED},
+     .bounded = true, .low = 0, .high = CALL_CALLER_MAX},
     {.name = "setting_kind", .scalar = EV_U8, .offset = offsetof(channels_setup_audited, setting_kind), .count = 1,
      .bounded = true, .low = 0, .high = CHANNELS_SETUP_SETTING_MAX},
     {.name = "outcome", .scalar = EV_U8, .offset = offsetof(channels_setup_audited, outcome), .count = 1,

@@ -99,6 +99,26 @@ static void plan(const run_output_stream *stream, const run_output_wanted *event
     if (left < event->count) window->count = left & UINT32_MAX;
 }
 
+static uint32_t lines_of_a_read(const run_output_stream *stream, uint32_t chunk, uint32_t skip) {
+    uint32_t lines = 0;
+    for (uint32_t index = chunk; index < stream->count && index < chunk + RUN_OUTPUT_WINDOWS; index++) {
+        const run_output_chunk *row = &stream->chunks[index];
+        bool last = index + 1u == stream->count || index + 1u == chunk + RUN_OUTPUT_WINDOWS || row[1].missing != 0u;
+        if (row->missing != 0u) break;
+        lines += row->lines;
+        if (last && row->open != 0u) lines++;
+    }
+    return lines > skip ? lines - skip : 0u;
+}
+
+uint64_t run_output_next(const run_output_stream *stream, uint64_t first) {
+    uint64_t from = first > stream->kept_from ? first : stream->kept_from;
+    uint32_t skip = 0;
+    uint32_t lines = lines_of_a_read(stream, locate(stream, from, &skip), skip);
+    if (lines == 0u) lines = 1u;
+    return from + (lines < RUN_OUTPUT_LINES_MAX ? lines : RUN_OUTPUT_LINES_MAX);
+}
+
 static void read_lines(const ev_view *view, const run_output_stream *stream, run_output_window *window,
                        run_output_text *text) {
     output_cursor cursor = {.view = view, .stream = stream};

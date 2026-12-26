@@ -11,7 +11,7 @@ It reads three selectors of its own subsystem: `supply.book` (suppliers, article
 
 ## The tools
 
-A call names one night (`date`) or a span (`from`, `to`, at most 62 nights); `get_restock_order` needs the span and a
+A call names one night (`date`) or a span (`from_date`, `to_date`, at most 62 nights; the old `from`, `to` are still read); `get_restock_order` needs the span and a
 supplier.
 
 | Tool | Answer |

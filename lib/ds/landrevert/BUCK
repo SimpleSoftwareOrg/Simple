@@ -1,0 +1,12 @@
+load("@gate//rules:c.bzl", "c_fuzz", "c_library", "c_test")
+
+c_library(
+    name = "landrevert",
+    srcs = ["src/landrevert.c"],
+    headers = ["landrevert.h"],
+    visibility = ["PUBLIC"],
+)
+
+c_test(name = "landrevert_test", srcs = ["tests/landrevert_test.c"], deps = [":landrevert"])
+
+c_fuzz(name = "landrevert_fuzz", srcs = ["tests/landrevert_fuzz.c"], deps = [":landrevert"])

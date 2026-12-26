@@ -25,7 +25,7 @@ static void parts_add(screendoc_judge *judge, const json_value_t *value) {
         return;
     }
     if (!screendoc_name_sound(name, PARTS_ID_MAX)) {
-        screendoc_say(judge, where, "needs an id of at most 48 small letters, digits and _, a letter first.");
+        screendoc_say(judge, where, "needs an id of at most 48 small letters, digits and _, a letter first. It holds no __ and does not end in _.");
         return;
     }
     if (screendoc_part_named(doc, name) < doc->part_count) {
@@ -77,8 +77,8 @@ static const screendoc_setting *parts_setting(const screendoc_kind *kind, core_s
 }
 
 static void parts_settings(screendoc_spot *spot, const screendoc_kind *kind) {
-    static const char *const frame[] = {"id", "component", "@catalogId"};
-    screendoc_names framed = screendoc_names_text(frame, 3);
+    static const char *const frame[] = {"id", "component", "@catalogId", "juiVerbatim"};
+    screendoc_names framed = screendoc_names_text(frame, screendoc_is(spot->part->value, "Text") ? 4 : 3);
     const json_value_t *value = spot->part->value;
     for (size_t index = 0; index < json_len(value); index++) {
         core_str_t name = json_key_at(value, index);
@@ -108,6 +108,7 @@ static void parts_judge(screendoc_judge *judge, const screendoc_part *part) {
     }
     parts_catalog(&spot, kind);
     parts_needed(&spot, kind);
+    screendoc_verbatim(&spot);
     parts_settings(&spot, kind);
 }
 

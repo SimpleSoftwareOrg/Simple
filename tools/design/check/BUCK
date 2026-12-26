@@ -1,0 +1,70 @@
+load("@gate//rules:c.bzl", "c_binary", "c_fuzz", "c_library", "c_test")
+
+c_library(
+    name = "designcheck_lib",
+    srcs = [
+        "src/designcheck_command.c",
+        "src/designcheck_examples.c",
+        "src/designcheck_extract.c",
+        "src/designcheck_fit.c",
+        "src/designcheck_fs.c",
+        "src/designcheck_load.c",
+        "src/designcheck_model.c",
+        "src/designcheck_out.c",
+        "src/designcheck_plan.c",
+        "src/designcheck_room.c",
+        "src/designcheck_rows.c",
+        "src/designcheck_run.c",
+        "src/designcheck_text.c",
+        "src/designcheck_words.c",
+    ],
+    headers = [
+        "designcheck.h",
+        "src/designcheck_fs.h",
+        "src/designcheck_internal.h",
+    ],
+    deps = [
+        "//lib/io/posix_fs:posix_fs",
+    ],
+    exported_deps = [
+        "//lib/base/core:core",
+        "//lib/ds/designfit:designfit",
+        "//lib/ds/designpath:designpath",
+        "//lib/fmt/designform:designform",
+        "//lib/fmt/relplan:relplan",
+    ],
+    visibility = ["PUBLIC"],
+)
+
+c_binary(
+    name = "designcheck",
+    srcs = ["src/designcheck_main.c"],
+    deps = [":designcheck_lib"],
+)
+
+c_library(
+    name = "designcheck_kit",
+    srcs = ["tests/designcheck_kit.c"],
+    headers = ["tests/designcheck_kit.h"],
+    exported_deps = [":designcheck_lib"],
+)
+
+c_test(name = "designcheck_command_test", srcs = ["tests/designcheck_command_test.c"], deps = [":designcheck_kit"])
+
+c_test(name = "designcheck_rows_test", srcs = ["tests/designcheck_rows_test.c"], deps = [":designcheck_kit"])
+
+c_test(name = "designcheck_folder_test", srcs = ["tests/designcheck_folder_test.c"], deps = [":designcheck_kit"])
+
+c_test(name = "designcheck_faults_test", srcs = ["tests/designcheck_faults_test.c"], deps = [":designcheck_kit"])
+
+c_test(name = "designcheck_io_test", srcs = ["tests/designcheck_io_test.c"], deps = [":designcheck_kit"])
+
+c_test(name = "designcheck_limits_test", srcs = ["tests/designcheck_limits_test.c"], deps = [":designcheck_kit"])
+
+c_test(name = "designcheck_listing_test", srcs = ["tests/designcheck_listing_test.c"], deps = [":designcheck_kit"])
+
+c_test(name = "designcheck_output_test", srcs = ["tests/designcheck_output_test.c"], deps = [":designcheck_kit"])
+
+c_test(name = "designcheck_plan_test", srcs = ["tests/designcheck_plan_test.c"], deps = [":designcheck_kit"])
+
+c_fuzz(name = "designcheck_fuzz", srcs = ["tests/designcheck_fuzz.c"], deps = [":designcheck_lib"])

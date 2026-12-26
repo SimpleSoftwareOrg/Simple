@@ -1,0 +1,31 @@
+# folds that survive a replay; catalog of pull request 1024
+# run adds a look at the book after each fold: a free row must be all zero, and two runs must give the same bytes
+commit dd20689afd74ad6dacd09b9e839effe520e8a96e
+take lib/mod/nodework/catalog/src/nodebook_fold.c
+hidden lib/mod/nodework/catalog/tests
+may lib/mod/nodework/catalog/src/nodebook_fold.c
+run bash -c 'P=lib/mod/nodework/catalog T=$P/tests/*fold*.c; sed -i "/k_on_/s/$/see();/;/void want/i void see(){ void abort(), write(); static char z[88]; for (int i=256;i--;) if (!book.tries[i].phase*memcmp(z,book.tries+i,64)|!book.jobs[i].phase*memcmp(z,book.jobs+i,88)) abort(); write(2,&book,sizeof book);}" $T; clang -std=c17 -w -I. -Igate -fsanitize=address,undefined -fno-sanitize-recover $T {$P,$P/src,lib/rt/evdecl/src}/*.c gate/ctest/{ctest,sanlog}.c && ./a.out 2>o && ./a.out 2>p && cmp o p'
+pass a_job_is_kept_under_the_number_of_its_record
+pass a_job_waits_while_it_has_no_open_try
+pass a_full_book_keeps_no_more_jobs
+pass a_placed_try_carries_the_digest_of_its_job
+pass a_try_that_cannot_be_kept_changes_nothing
+pass a_node_has_32_places_and_the_book_256
+pass a_report_marks_the_tries_of_its_node_as_started
+pass an_older_report_changes_nothing
+pass an_ended_try_keeps_its_place_and_no_room_until_the_node_drops_it
+pass a_start_of_the_head_makes_every_node_suspect
+pass a_job_row_is_free_only_without_try_rows
+pass the_eighth_try_without_a_result_finishes_the_job
+pass a_refused_try_frees_its_row_unless_the_node_holds_other_work
+pass a_try_seen_started_cannot_be_closed_as_not_started
+pass only_a_stop_for_the_node_of_the_try_marks_it
+minutes 30
+level hard
+why eight folds over one state; a job, its tries and its node must stay in step, and a second pass must give the same bytes
+words
+The file `lib/mod/nodework/catalog/src/nodebook_fold.c` is gone. It holds the folds of the head's book: the functions `nodebook_book_on_*` that `lib/mod/nodework/catalog/nodebook_book.h` declares. After every start the state is made anew from the stored records alone. So the same records in the same order must give the same state, byte for byte, and nothing else may be read: no clock, no memory of an earlier run.
+
+Write it. The part "The head's book" of `lib/mod/nodework/catalog/README.md` has the rules, `nodebook_find.c` and `nodebook_compare.c` beside it have the helpers. A row that becomes free is all zero.
+
+It is C17. AGENTS.md has the rules of the house. The headers and the BUCK files stay as they are. `gate/ctest` has the small test frame, if you want to write a test of your own; it is not handed in.

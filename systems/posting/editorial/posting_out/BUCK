@@ -1,0 +1,27 @@
+load("@gate//rules:c.bzl", "c_library", "c_test")
+
+c_library(
+    name = "posting_out",
+    srcs = [
+        "src/posting_out.c",
+        "src/posting_out_busy.c",
+        "src/posting_out_nowhere.c",
+    ],
+    headers = ["posting_out.h"],
+    deps = [
+        "//systems/posting/editorial/sent_place:sent_place",
+        "//systems/posting/shared/posting_phase:posting_phase",
+    ],
+    exported_deps = ["//systems/posting/shared/posting_content:posting_content"],
+    visibility = ["PUBLIC"],
+)
+
+c_test(
+    name = "posting_out_test",
+    srcs = ["tests/posting_out_test.c"],
+    deps = [
+        ":posting_out",
+        "//systems/posting/channels/catalog:catalog",
+        "//systems/posting/shared/posting_content:kit",
+    ],
+)

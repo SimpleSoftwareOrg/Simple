@@ -1,0 +1,1724 @@
+# The log of a landing order, told in stories. Stories 1 to 19 are one log, 20 to 22 begin with an empty one.
+# A line with > is an input; one without a number of ours behind it is a record of another catalog. Fields that are 0 are left out, and so are
+# project=1, id_bytes=20 and tree_kind=1. word:text is a part of the tail, its length is counted. The text of a question is made by the kit.
+# Behind | stand the rows: item, commit, change, version, landing taken back; or key, check, machine. A line with = says what a fold holds then.
+## 1. The very first start
+# nobody has said yet who writes and where the copies are: the door is shut
+> 1 rt.started
+2 door reason=8 state=1 way=3
+# the program reads the branch once. What stands there becomes number 1
+> 3 moved_outside commit=m1 tree=t1 landing=1 line=1
+4 copy_wanted commit=m1 landing=1 try=1 sort=1 line=1 place:second name:refs/heads/latest
+5 asked key=k1 tree=t1 ahead=t1 build=1 landing=1 limit_ms=3600000 form=2 use=2 why=4 try=1
+# the second machine has it: the door opens
+> 6 proc.exited
+7 run_over order=4 order_digest=o4 output=u4.1 output_bytes=90 ran_ms=60 try=1 how=1
+8 said order=4 commit=m1 output=u4.1 output_bytes=90 try=1 program=2 result=1
+9 copied wanted=4 commit=m1 landing=1 try=1 sort=1 line=1 result=1 place:second
+10 door reason=8 state=2 way=1
+# which targets does this tree require? The list has a digest, so the question can be written
+> 11 answer_came key=k1 answer=a1 log=l1 build=1 answer_bytes=420 log_bytes=2100 what=1 ahead_log=l1 ahead_log_bytes=2000
+12 listed tree=t1 targets=l1 ahead_targets=l1 rules=r1 image=i1 program=p1 judge=j1 build=1 count=40 checks=12 checks_ahead=12
+13 asked key=k2 question=q1 tree=t1 ahead=t1 build=2 landing=1 limit_ms=3600000 form=1 use=2 why=4 try=1
+> 14 answer_came key=k2 answer=a2 log=l2 build=2 answer_bytes=420 log_bytes=2100 what=1
+15 told answer=a2 log=l2 build=2 required=12 seen=12 machine=3 took_ms=520000 answer_bytes=420 log_bytes=2100 verdict=1 level=2 machines=1
+> 16 clock.tick
+17 opened answer=a2 to_commit=m1 to_tree=t1 question=q1 landing=1 build=2 line=2 attempt=1
+> 18 proc.exited
+19 run_over order=17 order_digest=o17 output=u17.1 output_bytes=90 ran_ms=60 try=1 how=1
+20 said order=17 commit=m1 tree=t1 output=u17.1 output_bytes=90 try=1 program=1 result=1 attempt=1
+21 good commit=m1 tree=t1 question=q1 landing=1 build=2 state=1
+22 copy_wanted commit=m1 landing=1 try=1 sort=1 line=2 place:second name:refs/heads/good
+23 copy_wanted commit=m1 landing=1 try=1 sort=2 line=2 place:public name:refs/heads/main
+> 24 proc.exited
+25 run_over order=22 order_digest=o22 output=u22.1 output_bytes=90 ran_ms=60 try=1 how=1
+26 said order=22 commit=m1 output=u22.1 output_bytes=90 try=1 program=2 result=1
+27 copied wanted=22 commit=m1 landing=1 try=1 sort=1 line=2 result=1 place:second
+> 28 proc.exited
+29 run_over order=23 order_digest=o23 output=u23.1 output_bytes=90 ran_ms=60 try=1 how=1
+30 said order=23 commit=m1 output=u23.1 output_bytes=90 try=1 program=2 result=1
+31 copied wanted=23 commit=m1 landing=1 try=1 sort=2 line=2 result=1 place:public
+= latest=1 good=1 door=open line=- waiting=- owed=0
+## 2. A usual change, from the offer to *good*
+# review, trial and build start at the same moment: `offered` goes to those who read, `fit_wanted` to landfit
+> 32 brought item.seq=500 item.cluster=1 item.epoch=1 answer_to=7001 run.seq=900 run.cluster=1 run.epoch=1 word=500 word_kind=1 commit=c1 tree=wc1 source=1
+33 offered item.seq=500 item.cluster=1 item.epoch=1 brought=32 run.seq=900 run.cluster=1 run.epoch=1 word=500 word_kind=1 commit=c1 tree=wc1 change=1 version=1 source=1
+34 answered about=32 answer_to=7001 change=1 version=1 result=1
+35 fit_wanted on_commit=m1 on_landing=1 changes=1 what=1 | c1/1/1
+> 36 proc.exited
+37 run_over order=35 order_digest=o35 output=u35.1 output_bytes=90 ran_ms=60 try=1 how=1
+38 fitted wanted=35 tree=t2 change=1 version=1 on_landing=1 step=1 steps=1 result=1 layout=1 protected=1 folders:lib/door
+39 asked key=k3 tree=t2 ahead=t1 build=3 landing=1 limit_ms=3600000 form=2 use=1 why=1 try=1 change=1 version=1 depth=1
+> 40 answer_came key=k3 answer=a3 log=l3 build=3 answer_bytes=420 log_bytes=2100 what=1 ahead_log=h3 ahead_log_bytes=2000
+41 listed tree=t2 targets=l3 ahead_targets=h3 rules=r1 image=i1 program=p1 judge=j1 build=3 count=40 checks=12 checks_ahead=12
+42 asked key=k4 question=q2 tree=t2 ahead=t1 build=4 landing=1 limit_ms=3600000 form=1 use=1 why=1 try=1 change=1 version=1 depth=1
+# a yes for exactly this version and this commit gives the seat
+> 43 agreed answer_to=7002 run.seq=901 run.cluster=1 run.epoch=1 commit=c1 change=1 version=1 kind=1 role=1
+44 answered about=43 answer_to=7002 change=1 version=1 result=1
+45 joined seat=1 change=1 version=1
+= latest=1 good=1 door=open line=1.1 waiting=- owed=0
+# green. The commits are made with the number of the landing and the digest of the question in them
+> 46 answer_came key=k4 answer=a4 log=l4 build=4 answer_bytes=420 log_bytes=2100 what=1
+47 told answer=a4 log=l4 build=4 required=12 seen=12 machine=3 took_ms=400000 answer_bytes=420 log_bytes=2100 verdict=1 level=2 machines=1
+48 fit_wanted on_commit=m1 question=q2 landing=2 on_landing=1 changes=1 what=2 | c1/1/1
+> 49 proc.exited
+50 run_over order=48 order_digest=o48 output=u48.1 output_bytes=90 ran_ms=60 try=1 how=1
+51 fitted wanted=48 tree=t2 commit=m2 change=1 version=1 on_landing=1 step=1 steps=1 result=1 layout=1 protected=1 folders:lib/door
+> 52 clock.tick
+53 opened answer=a4 from_commit=m1 to_commit=m2 from_tree=t1 to_tree=t2 question=q2 landing=2 before=1 build=4 changes=1 line=1 attempt=2 | 500.1.1/c1/1/1
+# nothing has landed before landmove said so
+> 54 proc.exited
+55 run_over order=53 order_digest=o53 output=u53.1 output_bytes=90 ran_ms=60 try=1 how=1
+56 said order=53 commit=m2 tree=t2 output=u53.1 output_bytes=90 try=1 program=1 result=1 attempt=2 newest_landing=2
+57 landed opened=53 commit=m2 tree=t2 landing=2 changes=1 attempt=2
+58 door reason=3 state=1 way=3
+59 copy_wanted commit=m2 from_commit=m1 landing=2 try=1 sort=1 line=1 place:second name:refs/heads/latest
+60 asked key=k5 tree=t2 ahead=t1 build=5 landing=2 limit_ms=3600000 form=2 use=2 why=4 try=1
+> 61 proc.exited
+62 run_over order=59 order_digest=o59 output=u59.1 output_bytes=90 ran_ms=60 try=1 how=1
+63 said order=59 commit=m2 output=u59.1 output_bytes=90 try=1 program=2 result=1
+64 copied wanted=59 commit=m2 landing=2 try=1 sort=1 line=1 result=1 place:second
+65 door reason=3 state=2 way=1
+> 66 answer_came key=k5 answer=a5 log=l5 build=5 answer_bytes=420 log_bytes=2100 what=1 ahead_log=h5 ahead_log_bytes=2000
+67 listed tree=t2 targets=l5 ahead_targets=h5 rules=r1 image=i1 program=p1 judge=j1 build=5 count=40 checks=12 checks_ahead=12
+68 asked key=k6 question=q3 tree=t2 ahead=t1 build=6 landing=2 limit_ms=3600000 form=1 use=2 why=4 try=1
+> 69 answer_came key=k6 answer=a6 log=l6 build=6 answer_bytes=420 log_bytes=2100 what=1
+70 told answer=a6 log=l6 build=6 required=12 seen=12 machine=3 took_ms=510000 answer_bytes=420 log_bytes=2100 verdict=1 level=2 machines=1
+> 71 clock.tick
+72 opened answer=a6 from_commit=m1 to_commit=m2 from_tree=t1 to_tree=t2 question=q3 landing=2 before=1 build=6 line=2 attempt=3
+> 73 proc.exited
+74 run_over order=72 order_digest=o72 output=u72.1 output_bytes=90 ran_ms=60 try=1 how=1
+75 said order=72 commit=m2 tree=t2 output=u72.1 output_bytes=90 try=1 program=1 result=1 attempt=3 newest_landing=2
+76 good commit=m2 tree=t2 question=q3 landing=2 before=1 build=6 state=1
+77 copy_wanted commit=m2 from_commit=m1 landing=2 try=1 sort=1 line=2 place:second name:refs/heads/good
+78 copy_wanted commit=m2 from_commit=m1 landing=2 try=1 sort=2 line=2 place:public name:refs/heads/main
+> 79 proc.exited
+80 run_over order=77 order_digest=o77 output=u77.1 output_bytes=90 ran_ms=60 try=1 how=1
+81 said order=77 commit=m2 output=u77.1 output_bytes=90 try=1 program=2 result=1
+82 copied wanted=77 commit=m2 landing=2 try=1 sort=1 line=2 result=1 place:second
+> 83 proc.exited
+84 run_over order=78 order_digest=o78 output=u78.1 output_bytes=90 ran_ms=60 try=1 how=1
+85 said order=78 commit=m2 output=u78.1 output_bytes=90 try=1 program=2 result=1
+86 copied wanted=78 commit=m2 landing=2 try=1 sort=2 line=2 result=1 place:public
+= latest=2 good=2 door=open line=- waiting=- owed=0
+## 3. A red that is nobody's fault
+> 87 brought item.seq=501 item.cluster=1 item.epoch=1 answer_to=7003 run.seq=902 run.cluster=1 run.epoch=1 word=501 word_kind=1 commit=c2 tree=wc2 source=1
+88 offered item.seq=501 item.cluster=1 item.epoch=1 brought=87 run.seq=902 run.cluster=1 run.epoch=1 word=501 word_kind=1 commit=c2 tree=wc2 change=2 version=1 source=1
+89 answered about=87 answer_to=7003 change=2 version=1 result=1
+90 fit_wanted on_commit=m2 on_landing=2 changes=1 what=1 | c2/2/1
+# the workshop was stopped and pushes once more. The same commit is no new version
+> 91 brought item.seq=501 item.cluster=1 item.epoch=1 answer_to=7004 run.seq=902 run.cluster=1 run.epoch=1 word=501 word_kind=1 commit=c2 tree=wc2 source=1
+92 answered about=91 answer_to=7004 change=2 version=1 result=3 why=10
+> 93 agreed answer_to=7005 run.seq=901 run.cluster=1 run.epoch=1 commit=c2 change=2 version=1 kind=1 role=1
+94 answered about=93 answer_to=7005 change=2 version=1 result=1
+> 95 proc.exited
+96 run_over order=90 order_digest=o90 output=u90.1 output_bytes=90 ran_ms=60 try=1 how=1
+97 fitted wanted=90 tree=t3 change=2 version=1 on_landing=2 step=1 steps=1 result=1 layout=1 protected=1 folders:lib/lamp
+98 joined seat=2 change=2 version=1
+99 asked key=k7 tree=t3 ahead=t2 build=7 landing=2 limit_ms=3600000 form=2 use=1 why=1 try=1 change=2 version=1 depth=1
+> 100 answer_came key=k7 answer=a7 log=l7 build=7 answer_bytes=420 log_bytes=2100 what=1 ahead_log=h7 ahead_log_bytes=2000
+101 listed tree=t3 targets=l7 ahead_targets=h7 rules=r1 image=i1 program=p1 judge=j1 build=7 count=40 checks=12 checks_ahead=12
+102 asked key=k8 question=q4 tree=t3 ahead=t2 build=8 landing=2 limit_ms=3600000 form=1 use=1 why=1 try=1 change=2 version=1 depth=1
+# one red. The check gets a number and a name; only this one check runs again
+> 103 answer_came key=k8 answer=a8 log=l8 build=8 answer_bytes=420 log_bytes=2100 what=1
+104 check_named key=n1 check=1 name://lib/door:close_test folder:lib/door
+105 told answer=a8 log=l8 build=8 required=12 seen=12 reds=1 named=1 machine=3 took_ms=400000 answer_bytes=420 log_bytes=2100 verdict=2 level=2 machines=1 | 0/1/3
+106 asked key=k9 question=q5 tree=t3 ahead=t2 build=9 landing=2 limit_ms=600000 form=1 use=3 why=3 try=1 check=1 about=8 place=2 depth=1 not_machines=8 seat=2
+# green on another machine: `landblame` says unsteady. Was it so before? The tree ahead is asked, too
+> 107 answer_came key=k9 answer=a9 log=l9 build=9 answer_bytes=420 log_bytes=2100 what=1
+108 told answer=a9 log=l9 build=9 required=1 seen=1 machine=4 took_ms=9000 answer_bytes=420 log_bytes=2100 verdict=1 level=2 machines=1
+109 asked key=k10 question=q6 tree=t2 ahead=t2 build=10 landing=2 limit_ms=600000 form=1 use=3 why=3 try=1 check=1 about=8 place=1
+> 110 answer_came key=k10 answer=a10 log=l10 build=10 answer_bytes=420 log_bytes=2100 what=1
+111 told answer=a10 log=l10 build=10 required=1 seen=1 reds=1 named=1 machine=5 took_ms=9000 answer_bytes=420 log_bytes=2100 verdict=2 level=2 machines=1 | 0/1/5
+112 asked key=k10f question=q6 tree=t2 ahead=t2 build=11 landing=2 limit_ms=600000 form=1 use=3 why=3 try=2 check=1 about=8 place=1 fresh=1
+# red and green on the tree ahead: old. It is cleared, the change keeps its seat, the check becomes a task
+> 113 answer_came key=k10f answer=a11 log=l11 build=11 answer_bytes=420 log_bytes=2100 what=1
+114 told answer=a11 log=l11 build=11 required=1 seen=1 machine=3 took_ms=9000 answer_bytes=420 log_bytes=2100 verdict=1 level=2 machines=1
+115 cleared build=8 check=1 green_build=9 why=1
+116 fit_wanted on_commit=m2 question=q4 landing=3 on_landing=2 changes=1 what=2 | c2/2/1
+117 task_wanted item.seq=501 item.cluster=1 item.epoch=1 proof=l8 check=1 change=2 version=1 proof_bytes=2100 why=1 name://lib/door:close_test folder:lib/door
+> 118 proc.exited
+119 run_over order=116 order_digest=o116 output=u116.1 output_bytes=90 ran_ms=60 try=1 how=1
+120 fitted wanted=116 tree=t3 commit=m3 change=2 version=1 on_landing=2 step=1 steps=1 result=1 layout=1 protected=1 folders:lib/lamp
+> 121 clock.tick
+122 opened answer=a8 from_commit=m2 to_commit=m3 from_tree=t2 to_tree=t3 question=q4 landing=3 before=2 build=8 changes=1 line=1 attempt=4 | 501.1.1/c2/2/1
+= cleared=1:1 order=3
+> 123 proc.exited
+124 run_over order=122 order_digest=o122 output=u122.1 output_bytes=90 ran_ms=60 try=1 how=1
+125 said order=122 commit=m3 tree=t3 output=u122.1 output_bytes=90 try=1 program=1 result=1 attempt=4 newest_landing=3
+126 landed opened=122 commit=m3 tree=t3 landing=3 changes=1 attempt=4
+127 door reason=3 state=1 way=3
+128 copy_wanted commit=m3 from_commit=m2 landing=3 try=1 sort=1 line=1 place:second name:refs/heads/latest
+> 129 proc.exited
+130 run_over order=128 order_digest=o128 output=u128.1 output_bytes=90 ran_ms=60 try=1 how=1
+131 said order=128 commit=m3 output=u128.1 output_bytes=90 try=1 program=2 result=1
+132 copied wanted=128 commit=m3 landing=3 try=1 sort=1 line=1 result=1 place:second
+133 door reason=3 state=2 way=1
+= latest=3 good=2 door=open line=- waiting=- owed=0
+## 4. Two changes, one is at fault, comes back and gets a no
+> 134 brought item.seq=502 item.cluster=1 item.epoch=1 answer_to=7006 run.seq=903 run.cluster=1 run.epoch=1 word=502 word_kind=1 commit=c3 tree=wc3 source=1
+135 offered item.seq=502 item.cluster=1 item.epoch=1 brought=134 run.seq=903 run.cluster=1 run.epoch=1 word=502 word_kind=1 commit=c3 tree=wc3 change=3 version=1 source=1
+136 answered about=134 answer_to=7006 change=3 version=1 result=1
+137 fit_wanted on_commit=m3 on_landing=3 changes=1 what=1 | c3/3/1
+> 138 brought item.seq=503 item.cluster=1 item.epoch=1 answer_to=7007 run.seq=904 run.cluster=1 run.epoch=1 word=503 word_kind=1 commit=c4 tree=wc4 source=1
+139 offered item.seq=503 item.cluster=1 item.epoch=1 brought=138 run.seq=904 run.cluster=1 run.epoch=1 word=503 word_kind=1 commit=c4 tree=wc4 change=4 version=1 source=1
+140 answered about=138 answer_to=7007 change=4 version=1 result=1
+141 fit_wanted on_commit=m3 on_landing=3 changes=1 what=1 | c4/4/1
+> 142 agreed answer_to=7008 run.seq=901 run.cluster=1 run.epoch=1 commit=c3 change=3 version=1 kind=1 role=1
+143 answered about=142 answer_to=7008 change=3 version=1 result=1
+> 144 agreed answer_to=7009 run.seq=901 run.cluster=1 run.epoch=1 commit=c4 change=4 version=1 kind=1 role=1
+145 answered about=144 answer_to=7009 change=4 version=1 result=1
+> 146 proc.exited
+147 run_over order=137 order_digest=o137 output=u137.1 output_bytes=90 ran_ms=60 try=1 how=1
+148 fitted wanted=137 tree=t4a change=3 version=1 on_landing=3 step=1 steps=1 result=1 layout=1 protected=1 folders:lib/sum
+149 joined seat=3 change=3 version=1
+150 asked key=k12 tree=t4a ahead=t3 build=12 landing=3 limit_ms=3600000 form=2 use=1 why=1 try=1 change=3 version=1 depth=1
+> 151 answer_came key=k12 answer=a12 log=l12 build=12 answer_bytes=420 log_bytes=2100 what=1 ahead_log=h12 ahead_log_bytes=2000
+152 listed tree=t4a targets=l12 ahead_targets=h12 rules=r1 image=i1 program=p1 judge=j1 build=12 count=40 checks=12 checks_ahead=12
+153 asked key=k13 question=q7 tree=t4a ahead=t3 build=13 landing=3 limit_ms=3600000 form=1 use=1 why=1 try=1 change=3 version=1 depth=1
+> 154 proc.exited
+155 run_over order=141 order_digest=o141 output=u141.1 output_bytes=90 ran_ms=60 try=1 how=1
+156 fitted wanted=141 tree=t4b change=4 version=1 on_landing=3 step=1 steps=1 result=1 layout=1 protected=1 folders:lib/cart
+157 joined seat=4 change=4 version=1
+158 fit_wanted on_commit=m3 on_landing=3 changes=2 what=1 | c3/3/1, c4/4/1
+# the trial of both together gives one tree for each step
+> 159 proc.exited
+160 run_over order=158 order_digest=o158 output=u158.1 output_bytes=90 ran_ms=60 try=1 how=1
+161 fitted wanted=158 tree=t4a change=3 version=1 on_landing=3 step=1 steps=2 result=1 layout=1 protected=1 folders:lib/sum
+162 fitted wanted=158 tree=t4 change=4 version=1 on_landing=3 step=2 steps=2 result=1 layout=1 protected=1 folders:lib/cart
+163 asked key=k14 tree=t4 ahead=t3 build=14 landing=3 limit_ms=3600000 form=2 use=1 why=2 try=1 depth=2 seat=4
+> 164 answer_came key=k14 answer=a14 log=l14 build=14 answer_bytes=420 log_bytes=2100 what=1 ahead_log=h14 ahead_log_bytes=2000
+165 listed tree=t4 targets=l14 ahead_targets=h14 rules=r1 image=i1 program=p1 judge=j1 build=14 count=40 checks=12 checks_ahead=12
+166 asked key=k15 question=q8 tree=t4 ahead=t3 build=15 landing=3 limit_ms=3600000 form=1 use=1 why=2 try=1 depth=2 seat=4
+> 167 answer_came key=k13 answer=a13 log=l13 build=13 answer_bytes=420 log_bytes=2100 what=1
+168 told answer=a13 log=l13 build=13 required=12 seen=12 machine=3 took_ms=400000 answer_bytes=420 log_bytes=2100 verdict=1 level=2 machines=1
+169 fit_wanted on_commit=m3 question=q7 landing=4 on_landing=3 changes=1 what=2 | c3/3/1
+# while the first one lands, the stack comes back red. The search goes over its two steps
+> 170 proc.exited
+171 run_over order=169 order_digest=o169 output=u169.1 output_bytes=90 ran_ms=60 try=1 how=1
+172 fitted wanted=169 tree=t4a commit=m4 change=3 version=1 on_landing=3 step=1 steps=1 result=1 layout=1 protected=1 folders:lib/sum
+> 173 clock.tick
+174 opened answer=a13 from_commit=m3 to_commit=m4 from_tree=t3 to_tree=t4a question=q7 landing=4 before=3 build=13 changes=1 line=1 attempt=5 | 502.1.1/c3/3/1
+> 175 answer_came key=k15 answer=a15 log=l15 build=15 answer_bytes=420 log_bytes=2100 what=1
+176 check_named key=n2 check=2 name://apps/shop:sum_test folder:apps/shop
+177 told answer=a15 log=l15 build=15 required=12 seen=12 reds=1 named=1 machine=3 took_ms=400000 answer_bytes=420 log_bytes=2100 verdict=2 level=2 machines=1 | 0/2/3
+178 asked key=k16 question=q9 tree=t4 ahead=t3 build=16 landing=3 limit_ms=600000 form=1 use=3 why=3 try=1 check=2 about=15 place=3 depth=2 not_machines=8 seat=4
+> 179 answer_came key=k16 answer=a16 log=l16 build=16 answer_bytes=420 log_bytes=2100 what=1
+180 told answer=a16 log=l16 build=16 required=1 seen=1 reds=1 named=1 machine=4 took_ms=8000 answer_bytes=420 log_bytes=2100 verdict=2 level=2 machines=1 | 0/2/4
+181 asked key=k16f question=q9 tree=t4 ahead=t3 build=17 landing=3 limit_ms=600000 form=1 use=3 why=3 try=2 check=2 about=15 place=3 depth=2 seat=4 fresh=1
+> 182 answer_came key=k16f answer=a17 log=l17 build=17 answer_bytes=420 log_bytes=2100 what=1
+183 told answer=a17 log=l17 build=17 required=1 seen=1 reds=1 named=1 machine=5 took_ms=8000 answer_bytes=420 log_bytes=2100 verdict=2 level=2 machines=1 | 0/2/5
+184 asked key=k18 question=q10 tree=t4a ahead=t3 build=18 landing=3 limit_ms=600000 form=1 use=3 why=3 try=1 check=2 about=15 place=2 depth=1 seat=3
+> 185 proc.exited
+186 run_over order=174 order_digest=o174 output=u174.1 output_bytes=90 ran_ms=60 try=1 how=1
+187 said order=174 commit=m4 tree=t4a output=u174.1 output_bytes=90 try=1 program=1 result=1 attempt=5 newest_landing=4
+188 landed opened=174 commit=m4 tree=t4a landing=4 changes=1 attempt=5
+189 door reason=3 state=1 way=3
+190 copy_wanted commit=m4 from_commit=m3 landing=4 try=1 sort=1 line=1 place:second name:refs/heads/latest
+> 191 proc.exited
+192 run_over order=190 order_digest=o190 output=u190.1 output_bytes=90 ran_ms=60 try=1 how=1
+193 said order=190 commit=m4 output=u190.1 output_bytes=90 try=1 program=2 result=1
+194 copied wanted=190 commit=m4 landing=4 try=1 sort=1 line=1 result=1 place:second
+195 door reason=3 state=2 way=1
+> 196 answer_came key=k18 answer=a18 log=l18 build=18 answer_bytes=420 log_bytes=2100 what=1
+197 told answer=a18 log=l18 build=18 required=1 seen=1 machine=4 took_ms=8000 answer_bytes=420 log_bytes=2100 verdict=1 level=2 machines=1
+198 asked key=k19 question=q11 tree=t4b ahead=t3 build=19 landing=3 limit_ms=600000 form=1 use=3 why=3 try=1 check=2 about=15 place=3 depth=1 alone=1 seat=4
+> 199 answer_came key=k19 answer=a19 log=l19 build=19 answer_bytes=420 log_bytes=2100 what=1
+200 told answer=a19 log=l19 build=19 required=1 seen=1 reds=1 named=1 machine=4 took_ms=8000 answer_bytes=420 log_bytes=2100 verdict=2 level=2 machines=1 | 0/2/4
+201 asked key=k19f question=q11 tree=t4b ahead=t3 build=20 landing=3 limit_ms=600000 form=1 use=3 why=3 try=2 check=2 about=15 place=3 depth=1 alone=1 seat=4 fresh=1
+> 202 answer_came key=k19f answer=a20 log=l20 build=20 answer_bytes=420 log_bytes=2100 what=1
+203 told answer=a20 log=l20 build=20 required=1 seen=1 reds=1 named=1 machine=5 took_ms=8000 answer_bytes=420 log_bytes=2100 verdict=2 level=2 machines=1 | 0/2/5
+204 asked key=k19f question=q11 tree=t4b ahead=t3 build=21 landing=3 limit_ms=600000 form=1 use=3 why=3 try=3 check=2 about=15 place=3 depth=1 alone=1 seat=4 fresh=1
+# three reds alone, green ahead: it is this change. The author gets one answer, with everything in it
+> 205 answer_came key=k19f answer=a21 log=l21 build=21 answer_bytes=420 log_bytes=2100 what=1
+206 told answer=a21 log=l21 build=21 required=1 seen=1 reds=1 named=1 machine=3 took_ms=8000 answer_bytes=420 log_bytes=2100 verdict=2 level=2 machines=1 | 0/2/3
+207 left item.seq=503 item.cluster=1 item.epoch=1 tree=t4b proof=l15 change=4 version=1 seat=4 check=2 proof_bytes=2100 reds=6 greens_ahead=1 why=2 costs=1 name://apps/shop:sum_test folder:apps/shop
+= latest=4 good=2 door=open line=- waiting=- owed=0
+# the same word again: it is version 2 of change 4
+> 208 brought item.seq=503 item.cluster=1 item.epoch=1 answer_to=7010 run.seq=905 run.cluster=1 run.epoch=1 word=503 word_kind=1 commit=c5 tree=wc5 source=1
+209 offered item.seq=503 item.cluster=1 item.epoch=1 brought=208 run.seq=905 run.cluster=1 run.epoch=1 word=503 word_kind=1 commit=c5 tree=wc5 change=4 version=2 source=1
+210 answered about=208 answer_to=7010 change=4 version=2 result=1
+211 fit_wanted on_commit=m4 on_landing=4 changes=1 what=1 | c5/4/2
+> 212 proc.exited
+213 run_over order=211 order_digest=o211 output=u211.1 output_bytes=90 ran_ms=60 try=1 how=1
+214 fitted wanted=211 tree=t5b change=4 version=2 on_landing=4 step=1 steps=1 result=1 layout=1 protected=1 folders:lib/cart
+215 asked key=k22 tree=t5b ahead=t4a build=22 landing=4 limit_ms=3600000 form=2 use=1 why=1 try=1 change=4 version=2 depth=1
+> 216 answer_came key=k22 answer=a22 log=l22 build=22 answer_bytes=420 log_bytes=2100 what=1 ahead_log=h22 ahead_log_bytes=2000
+217 listed tree=t5b targets=l22 ahead_targets=h22 rules=r1 image=i1 program=p1 judge=j1 build=22 count=40 checks=12 checks_ahead=12
+218 asked key=k23 question=q12 tree=t5b ahead=t4a build=23 landing=4 limit_ms=3600000 form=1 use=1 why=1 try=1 change=4 version=2 depth=1
+# a yes for the old version is refused and gives no seat; so is the word of the author
+> 219 agreed answer_to=7011 run.seq=901 run.cluster=1 run.epoch=1 commit=c4 change=4 version=1 kind=1 role=1
+220 answered about=219 answer_to=7011 change=4 version=1 result=3 why=3
+> 221 agreed answer_to=7012 run.seq=905 run.cluster=1 run.epoch=1 commit=c5 change=4 version=2 kind=1 role=1
+222 answered about=221 answer_to=7012 change=4 version=2 result=3 why=5
+# the reader says no. The build is not needed any more, and that is its end. Its answer comes all the same: it is told as late, and it ends nothing
+> 223 not_agreed answer_to=7013 run.seq=901 run.cluster=1 run.epoch=1 commit=c5 change=4 version=2 why=1
+224 answered about=223 answer_to=7013 change=4 version=2 result=1
+225 left item.seq=503 item.cluster=1 item.epoch=1 change=4 version=2 why=8
+226 dropped build=23 why=1
+> 227 answer_came key=k23 answer=a23 log=l23 build=23 answer_bytes=420 log_bytes=2100 what=1
+228 told answer=a23 log=l23 build=23 required=12 seen=12 machine=3 took_ms=400000 answer_bytes=420 log_bytes=2100 verdict=1 level=2 machines=1 late=1
+= latest=4 good=2 door=open line=- waiting=- owed=0
+## 5. A break that was named and agreed to
+> 229 brought item.seq=504 item.cluster=1 item.epoch=1 answer_to=7014 run.seq=906 run.cluster=1 run.epoch=1 word=504 word_kind=1 commit=c6 tree=wc6 folders=2 source=1 folders:apps/shop,apps/desk
+230 offered item.seq=504 item.cluster=1 item.epoch=1 brought=229 run.seq=906 run.cluster=1 run.epoch=1 word=504 word_kind=1 commit=c6 tree=wc6 change=5 version=1 folders=2 source=1 folders:apps/shop,apps/desk
+231 answered about=229 answer_to=7014 change=5 version=1 result=1
+232 fit_wanted on_commit=m4 on_landing=4 changes=1 what=1 | c6/5/1
+> 233 agreed answer_to=7015 run.seq=901 run.cluster=1 run.epoch=1 commit=c6 change=5 version=1 kind=1 role=1
+234 answered about=233 answer_to=7015 change=5 version=1 result=1
+> 235 agreed answer_to=7016 run.seq=901 run.cluster=1 run.epoch=1 commit=c6 change=5 version=1 folders=2 kind=2 role=1 folders:apps/shop,apps/desk
+236 answered about=235 answer_to=7016 change=5 version=1 result=1
+> 237 proc.exited
+238 run_over order=232 order_digest=o232 output=u232.1 output_bytes=90 ran_ms=60 try=1 how=1
+239 fitted wanted=232 tree=t5 change=5 version=1 on_landing=4 step=1 steps=1 result=1 layout=1 protected=1 folders:lib/price
+240 joined seat=5 change=5 version=1
+241 asked key=k24 tree=t5 ahead=t4a build=24 landing=4 limit_ms=3600000 form=2 use=1 why=1 try=1 change=5 version=1 depth=1
+> 242 answer_came key=k24 answer=a24 log=l24 build=24 answer_bytes=420 log_bytes=2100 what=1 ahead_log=h24 ahead_log_bytes=2000
+243 listed tree=t5 targets=l24 ahead_targets=h24 rules=r1 image=i1 program=p1 judge=j1 build=24 count=40 checks=12 checks_ahead=12
+244 asked key=k25 question=q13 tree=t5 ahead=t4a build=25 landing=4 limit_ms=3600000 form=1 use=1 why=1 try=1 change=5 version=1 depth=1
+# red in a folder that was named and agreed to: cleared with the reason 3. It lands, and the folder owes
+> 245 answer_came key=k25 answer=a25 log=l25 build=25 answer_bytes=420 log_bytes=2100 what=1
+246 check_named key=n3 check=3 name://apps/shop:door_test folder:apps/shop
+247 told answer=a25 log=l25 build=25 required=12 seen=12 reds=1 named=1 machine=3 took_ms=400000 answer_bytes=420 log_bytes=2100 verdict=2 level=2 machines=1 | 0/3/3
+248 cleared build=25 check=3 change=5 version=1 why=3
+249 fit_wanted on_commit=m4 question=q13 landing=5 on_landing=4 changes=1 what=2 | c6/5/1
+> 250 proc.exited
+251 run_over order=249 order_digest=o249 output=u249.1 output_bytes=90 ran_ms=60 try=1 how=1
+252 fitted wanted=249 tree=t5 commit=m5 change=5 version=1 on_landing=4 step=1 steps=1 result=1 layout=1 protected=1 folders:lib/price
+> 253 clock.tick
+254 opened answer=a25 from_commit=m4 to_commit=m5 from_tree=t4a to_tree=t5 question=q13 landing=5 before=4 build=25 changes=1 line=1 attempt=6 | 504.1.1/c6/5/1
+= cleared=3:3 order=5
+> 255 proc.exited
+256 run_over order=254 order_digest=o254 output=u254.1 output_bytes=90 ran_ms=60 try=1 how=1
+257 said order=254 commit=m5 tree=t5 output=u254.1 output_bytes=90 try=1 program=1 result=1 attempt=6 newest_landing=5
+258 landed opened=254 commit=m5 tree=t5 landing=5 changes=1 attempt=6
+259 owed check=3 landing=5 change=5 version=1 red_landing=5 state=1 folder:apps/shop
+260 task_wanted item.seq=504 item.cluster=1 item.epoch=1 proof=l25 check=3 landing=5 change=5 version=1 proof_bytes=2100 why=2 name://apps/shop:door_test folder:apps/shop
+261 door reason=3 state=1 way=3
+262 copy_wanted commit=m5 from_commit=m4 landing=5 try=1 sort=1 line=1 place:second name:refs/heads/latest
+263 asked key=k26 tree=t5 ahead=t2 build=26 landing=5 limit_ms=3600000 form=2 use=2 why=4 try=1
+> 264 proc.exited
+265 run_over order=262 order_digest=o262 output=u262.1 output_bytes=90 ran_ms=60 try=1 how=1
+266 said order=262 commit=m5 output=u262.1 output_bytes=90 try=1 program=2 result=1
+267 copied wanted=262 commit=m5 landing=5 try=1 sort=1 line=1 result=1 place:second
+268 door reason=3 state=2 way=1
+# the whole software is red in the same check: *good* does not move, and nobody is blamed (R12)
+> 269 answer_came key=k26 answer=a26 log=l26 build=26 answer_bytes=420 log_bytes=2100 what=1 ahead_log=h26 ahead_log_bytes=2000
+270 listed tree=t5 targets=l26 ahead_targets=h26 rules=r1 image=i1 program=p1 judge=j1 build=26 count=40 checks=12 checks_ahead=12
+271 asked key=k27 question=q14 tree=t5 ahead=t2 build=27 landing=5 limit_ms=3600000 form=1 use=2 why=4 try=1
+> 272 answer_came key=k27 answer=a27 log=l27 build=27 answer_bytes=420 log_bytes=2100 what=1
+273 told answer=a27 log=l27 build=27 required=12 seen=12 reds=1 named=1 machine=3 took_ms=400000 answer_bytes=420 log_bytes=2100 verdict=2 level=2 machines=1 | 0/3/3
+= latest=5 good=2 door=open line=- waiting=- owed=1
+# the repair of the folder is a change like any other. The check is green on the new landing: paid
+> 274 brought item.seq=505 item.cluster=1 item.epoch=1 answer_to=7017 run.seq=907 run.cluster=1 run.epoch=1 word=505 word_kind=1 commit=c7 tree=wc7 source=1
+275 offered item.seq=505 item.cluster=1 item.epoch=1 brought=274 run.seq=907 run.cluster=1 run.epoch=1 word=505 word_kind=1 commit=c7 tree=wc7 change=6 version=1 source=1
+276 answered about=274 answer_to=7017 change=6 version=1 result=1
+277 fit_wanted on_commit=m5 on_landing=5 changes=1 what=1 | c7/6/1
+> 278 agreed answer_to=7018 run.seq=901 run.cluster=1 run.epoch=1 commit=c7 change=6 version=1 kind=1 role=1
+279 answered about=278 answer_to=7018 change=6 version=1 result=1
+> 280 proc.exited
+281 run_over order=277 order_digest=o277 output=u277.1 output_bytes=90 ran_ms=60 try=1 how=1
+282 fitted wanted=277 tree=t6 change=6 version=1 on_landing=5 step=1 steps=1 result=1 layout=1 protected=1 folders:apps/shop
+283 joined seat=6 change=6 version=1
+284 asked key=k28 tree=t6 ahead=t5 build=28 landing=5 limit_ms=3600000 form=2 use=1 why=1 try=1 change=6 version=1 depth=1
+> 285 answer_came key=k28 answer=a28 log=l28 build=28 answer_bytes=420 log_bytes=2100 what=1 ahead_log=h28 ahead_log_bytes=2000
+286 listed tree=t6 targets=l28 ahead_targets=h28 rules=r1 image=i1 program=p1 judge=j1 build=28 count=40 checks=12 checks_ahead=12
+287 asked key=k29 question=q15 tree=t6 ahead=t5 build=29 landing=5 limit_ms=3600000 form=1 use=1 why=1 try=1 change=6 version=1 depth=1
+> 288 answer_came key=k29 answer=a29 log=l29 build=29 answer_bytes=420 log_bytes=2100 what=1
+289 told answer=a29 log=l29 build=29 required=12 seen=12 machine=3 took_ms=400000 answer_bytes=420 log_bytes=2100 verdict=1 level=2 machines=1
+290 fit_wanted on_commit=m5 question=q15 landing=6 on_landing=5 changes=1 what=2 | c7/6/1
+> 291 proc.exited
+292 run_over order=290 order_digest=o290 output=u290.1 output_bytes=90 ran_ms=60 try=1 how=1
+293 fitted wanted=290 tree=t6 commit=m6 change=6 version=1 on_landing=5 step=1 steps=1 result=1 layout=1 protected=1 folders:apps/shop
+> 294 clock.tick
+295 opened answer=a29 from_commit=m5 to_commit=m6 from_tree=t5 to_tree=t6 question=q15 landing=6 before=5 build=29 changes=1 line=1 attempt=7 | 505.1.1/c7/6/1
+> 296 proc.exited
+297 run_over order=295 order_digest=o295 output=u295.1 output_bytes=90 ran_ms=60 try=1 how=1
+298 said order=295 commit=m6 tree=t6 output=u295.1 output_bytes=90 try=1 program=1 result=1 attempt=7 newest_landing=6
+299 landed opened=295 commit=m6 tree=t6 landing=6 changes=1 attempt=7
+300 owed check=3 landing=5 change=5 version=1 state=3 folder:apps/shop
+301 door reason=3 state=1 way=3
+302 copy_wanted commit=m6 from_commit=m5 landing=6 try=1 sort=1 line=1 place:second name:refs/heads/latest
+303 asked key=k30 tree=t6 ahead=t2 build=30 landing=6 limit_ms=3600000 form=2 use=2 why=4 try=1
+> 304 proc.exited
+305 run_over order=302 order_digest=o302 output=u302.1 output_bytes=90 ran_ms=60 try=1 how=1
+306 said order=302 commit=m6 output=u302.1 output_bytes=90 try=1 program=2 result=1
+307 copied wanted=302 commit=m6 landing=6 try=1 sort=1 line=1 result=1 place:second
+308 door reason=3 state=2 way=1
+> 309 answer_came key=k30 answer=a30 log=l30 build=30 answer_bytes=420 log_bytes=2100 what=1 ahead_log=h30 ahead_log_bytes=2000
+310 listed tree=t6 targets=l30 ahead_targets=h30 rules=r1 image=i1 program=p1 judge=j1 build=30 count=40 checks=12 checks_ahead=12
+311 asked key=k31 question=q16 tree=t6 ahead=t2 build=31 landing=6 limit_ms=3600000 form=1 use=2 why=4 try=1
+> 312 answer_came key=k31 answer=a31 log=l31 build=31 answer_bytes=420 log_bytes=2100 what=1
+313 told answer=a31 log=l31 build=31 required=12 seen=12 machine=3 took_ms=400000 answer_bytes=420 log_bytes=2100 verdict=1 level=2 machines=1
+> 314 clock.tick
+315 opened answer=a31 from_commit=m2 to_commit=m6 from_tree=t2 to_tree=t6 question=q16 landing=6 before=2 build=31 line=2 attempt=8
+> 316 proc.exited
+317 run_over order=315 order_digest=o315 output=u315.1 output_bytes=90 ran_ms=60 try=1 how=1
+318 said order=315 commit=m6 tree=t6 output=u315.1 output_bytes=90 try=1 program=1 result=1 attempt=8 newest_landing=6
+319 good commit=m6 tree=t6 question=q16 landing=6 before=2 build=31 state=1
+= latest=6 good=6 door=open line=- waiting=- owed=0
+## 6. Changes that do not fit
+> 320 brought item.seq=506 item.cluster=1 item.epoch=1 answer_to=7019 run.seq=908 run.cluster=1 run.epoch=1 word=506 word_kind=1 commit=c8 tree=wc8 source=1
+321 offered item.seq=506 item.cluster=1 item.epoch=1 brought=320 run.seq=908 run.cluster=1 run.epoch=1 word=506 word_kind=1 commit=c8 tree=wc8 change=7 version=1 source=1
+322 answered about=320 answer_to=7019 change=7 version=1 result=1
+323 fit_wanted on_commit=m6 on_landing=6 changes=1 what=1 | c8/7/1
+> 324 agreed answer_to=7020 run.seq=901 run.cluster=1 run.epoch=1 commit=c8 change=7 version=1 kind=1 role=1
+325 answered about=324 answer_to=7020 change=7 version=1 result=1
+> 326 proc.exited
+327 run_over order=323 order_digest=o323 output=u323.1 output_bytes=90 ran_ms=60 try=1 how=1
+328 fitted wanted=323 tree=t7a change=7 version=1 on_landing=6 step=1 steps=1 result=1 layout=1 protected=1 folders:lib/rain
+329 joined seat=7 change=7 version=1
+330 asked key=k32 tree=t7a ahead=t6 build=32 landing=6 limit_ms=3600000 form=2 use=1 why=1 try=1 change=7 version=1 depth=1
+> 331 answer_came key=k32 answer=a32 log=l32 build=32 answer_bytes=420 log_bytes=2100 what=1 ahead_log=h32 ahead_log_bytes=2000
+332 listed tree=t7a targets=l32 ahead_targets=h32 rules=r1 image=i1 program=p1 judge=j1 build=32 count=40 checks=12 checks_ahead=12
+333 asked key=k33 question=q17 tree=t7a ahead=t6 build=33 landing=6 limit_ms=3600000 form=1 use=1 why=1 try=1 change=7 version=1 depth=1
+> 334 brought item.seq=507 item.cluster=1 item.epoch=1 answer_to=7021 run.seq=909 run.cluster=1 run.epoch=1 word=507 word_kind=1 commit=c9 tree=wc9 source=1
+335 offered item.seq=507 item.cluster=1 item.epoch=1 brought=334 run.seq=909 run.cluster=1 run.epoch=1 word=507 word_kind=1 commit=c9 tree=wc9 change=8 version=1 source=1
+336 answered about=334 answer_to=7021 change=8 version=1 result=1
+337 fit_wanted on_commit=m6 on_landing=6 changes=1 what=1 | c9/8/1
+# it fits onto *latest* but not onto change 7, which waits before it: it is held, and nobody is to blame
+> 338 proc.exited
+339 run_over order=337 order_digest=o337 output=u337.1 output_bytes=90 ran_ms=60 try=1 how=1
+340 fitted wanted=337 tree=t7b change=8 version=1 on_landing=6 step=1 steps=1 result=1 layout=1 protected=1 folders:lib/rain
+> 341 agreed answer_to=7022 run.seq=901 run.cluster=1 run.epoch=1 commit=c9 change=8 version=1 kind=1 role=1
+342 answered about=341 answer_to=7022 change=8 version=1 result=1
+343 joined seat=8 change=8 version=1
+344 fit_wanted on_commit=m6 on_landing=6 changes=2 what=1 | c8/7/1, c9/8/1
+> 345 proc.exited
+346 run_over order=344 order_digest=o344 output=u344.1 output_bytes=90 ran_ms=60 try=1 how=1
+347 fitted wanted=344 tree=t7a change=7 version=1 on_landing=6 step=1 steps=2 result=1 layout=1 protected=1 folders:lib/rain
+348 fitted wanted=344 change=8 version=1 other_change=7 other_version=1 on_landing=6 step=2 steps=2 result=3 layout=1 protected=1 paths:lib/rain/rain.c folders:lib/rain
+349 held seat=8 change=8 version=1 behind=7 why=1
+# change 7 lands; now the trial on *latest* decides
+> 350 answer_came key=k33 answer=a33 log=l33 build=33 answer_bytes=420 log_bytes=2100 what=1
+351 told answer=a33 log=l33 build=33 required=12 seen=12 machine=3 took_ms=400000 answer_bytes=420 log_bytes=2100 verdict=1 level=2 machines=1
+352 fit_wanted on_commit=m6 question=q17 landing=7 on_landing=6 changes=1 what=2 | c8/7/1
+> 353 proc.exited
+354 run_over order=352 order_digest=o352 output=u352.1 output_bytes=90 ran_ms=60 try=1 how=1
+355 fitted wanted=352 tree=t7a commit=m7 change=7 version=1 on_landing=6 step=1 steps=1 result=1 layout=1 protected=1 folders:lib/rain
+> 356 clock.tick
+357 opened answer=a33 from_commit=m6 to_commit=m7 from_tree=t6 to_tree=t7a question=q17 landing=7 before=6 build=33 changes=1 line=1 attempt=9 | 506.1.1/c8/7/1
+> 358 proc.exited
+359 run_over order=357 order_digest=o357 output=u357.1 output_bytes=90 ran_ms=60 try=1 how=1
+360 said order=357 commit=m7 tree=t7a output=u357.1 output_bytes=90 try=1 program=1 result=1 attempt=9 newest_landing=7
+361 landed opened=357 commit=m7 tree=t7a landing=7 changes=1 attempt=9
+362 door reason=3 state=1 way=3
+363 copy_wanted commit=m7 from_commit=m6 landing=7 try=1 sort=1 line=1 place:second name:refs/heads/latest
+364 held seat=8 change=8 version=1
+365 fit_wanted on_commit=m7 on_landing=7 changes=1 what=1 | c9/8/1
+> 366 proc.exited
+367 run_over order=363 order_digest=o363 output=u363.1 output_bytes=90 ran_ms=60 try=1 how=1
+368 said order=363 commit=m7 output=u363.1 output_bytes=90 try=1 program=2 result=1
+369 copied wanted=363 commit=m7 landing=7 try=1 sort=1 line=1 result=1 place:second
+370 door reason=3 state=2 way=1
+> 371 proc.exited
+372 run_over order=365 order_digest=o365 output=u365.1 output_bytes=90 ran_ms=60 try=1 how=1
+373 fitted wanted=365 change=8 version=1 on_landing=7 step=1 steps=1 result=2 layout=1 protected=1 paths:lib/rain/rain.c folders:lib/rain
+374 left item.seq=507 item.cluster=1 item.epoch=1 tree=t7a change=8 version=1 seat=8 landing=7 why=4 costs=1 paths:lib/rain/rain.c
+= latest=7 good=6 door=open line=- waiting=- owed=0
+## 7. The program is killed while a landing is open
+> 375 brought item.seq=508 item.cluster=1 item.epoch=1 answer_to=7023 run.seq=910 run.cluster=1 run.epoch=1 word=508 word_kind=1 commit=c10 tree=wc10 source=1
+376 offered item.seq=508 item.cluster=1 item.epoch=1 brought=375 run.seq=910 run.cluster=1 run.epoch=1 word=508 word_kind=1 commit=c10 tree=wc10 change=9 version=1 source=1
+377 answered about=375 answer_to=7023 change=9 version=1 result=1
+378 fit_wanted on_commit=m7 on_landing=7 changes=1 what=1 | c10/9/1
+> 379 agreed answer_to=7024 run.seq=901 run.cluster=1 run.epoch=1 commit=c10 change=9 version=1 kind=1 role=1
+380 answered about=379 answer_to=7024 change=9 version=1 result=1
+> 381 proc.exited
+382 run_over order=378 order_digest=o378 output=u378.1 output_bytes=90 ran_ms=60 try=1 how=1
+383 fitted wanted=378 tree=t8 change=9 version=1 on_landing=7 step=1 steps=1 result=1 layout=1 protected=1 folders:lib/clock
+384 joined seat=9 change=9 version=1
+385 asked key=k34 tree=t8 ahead=t7a build=34 landing=7 limit_ms=3600000 form=2 use=1 why=1 try=1 change=9 version=1 depth=1
+> 386 answer_came key=k34 answer=a34 log=l34 build=34 answer_bytes=420 log_bytes=2100 what=1 ahead_log=h34 ahead_log_bytes=2000
+387 listed tree=t8 targets=l34 ahead_targets=h34 rules=r1 image=i1 program=p1 judge=j1 build=34 count=40 checks=12 checks_ahead=12
+388 asked key=k35 question=q18 tree=t8 ahead=t7a build=35 landing=7 limit_ms=3600000 form=1 use=1 why=1 try=1 change=9 version=1 depth=1
+> 389 answer_came key=k35 answer=a35 log=l35 build=35 answer_bytes=420 log_bytes=2100 what=1
+390 told answer=a35 log=l35 build=35 required=12 seen=12 machine=3 took_ms=400000 answer_bytes=420 log_bytes=2100 verdict=1 level=2 machines=1
+391 fit_wanted on_commit=m7 question=q18 landing=8 on_landing=7 changes=1 what=2 | c10/9/1
+> 392 proc.exited
+393 run_over order=391 order_digest=o391 output=u391.1 output_bytes=90 ran_ms=60 try=1 how=1
+394 fitted wanted=391 tree=t8 commit=m8 change=9 version=1 on_landing=7 step=1 steps=1 result=1 layout=1 protected=1 folders:lib/clock
+> 395 clock.tick
+396 opened answer=a35 from_commit=m7 to_commit=m8 from_tree=t7a to_tree=t8 question=q18 landing=8 before=7 build=35 changes=1 line=1 attempt=10 | 508.1.1/c10/9/1
+# the machine stops here. At the start the door is shut, and the run is not known. Not known is never landed
+> 397 rt.started
+398 door reason=8 state=1 way=3
+399 copy_wanted commit=m7 landing=7 try=1 sort=1 line=1 place:second name:refs/heads/latest
+> 400 proc.unknown
+401 run_over order=396 order_digest=o396 how=5 try=1
+402 said order=396 program=1 result=8 try=1 attempt=10
+= latest=7 open=8 order=8
+# the same order again. landmove finds its own commit in the history: it was done
+> 403 proc.exited
+404 run_over order=396 order_digest=o396 output=u396.2 output_bytes=90 ran_ms=60 try=2 how=1
+405 said order=396 commit=m8 tree=t8 output=u396.2 output_bytes=90 try=2 program=1 result=2 attempt=10 newest_landing=8
+406 landed opened=396 commit=m8 tree=t8 landing=8 changes=1 attempt=10
+407 door reason=3 state=1 way=3
+408 copy_wanted commit=m8 from_commit=m7 landing=8 try=1 sort=1 line=1 place:second name:refs/heads/latest
+> 409 proc.exited
+410 run_over order=399 order_digest=o399 output=u399.1 output_bytes=90 ran_ms=60 try=1 how=1
+411 said order=399 commit=m7 output=u399.1 output_bytes=90 try=1 program=2 result=1
+412 copied wanted=399 commit=m7 landing=7 try=1 sort=1 line=1 result=1 place:second
+> 413 proc.exited
+414 run_over order=408 order_digest=o408 output=u408.1 output_bytes=90 ran_ms=60 try=1 how=1
+415 said order=408 commit=m8 output=u408.1 output_bytes=90 try=1 program=2 result=1
+416 copied wanted=408 commit=m8 landing=8 try=1 sort=1 line=1 result=1 place:second
+417 door reason=3 state=2 way=3
+418 door reason=8 state=2 way=1
+= latest=8 good=6 door=open line=- waiting=- owed=0
+## 8. Only the whole software sees the fault: taken back by rule
+> 419 brought item.seq=509 item.cluster=1 item.epoch=1 answer_to=7025 run.seq=911 run.cluster=1 run.epoch=1 word=509 word_kind=1 commit=c11 tree=wc11 source=1
+420 offered item.seq=509 item.cluster=1 item.epoch=1 brought=419 run.seq=911 run.cluster=1 run.epoch=1 word=509 word_kind=1 commit=c11 tree=wc11 change=10 version=1 source=1
+421 answered about=419 answer_to=7025 change=10 version=1 result=1
+422 fit_wanted on_commit=m8 on_landing=8 changes=1 what=1 | c11/10/1
+> 423 agreed answer_to=7026 run.seq=901 run.cluster=1 run.epoch=1 commit=c11 change=10 version=1 kind=1 role=1
+424 answered about=423 answer_to=7026 change=10 version=1 result=1
+> 425 proc.exited
+426 run_over order=422 order_digest=o422 output=u422.1 output_bytes=90 ran_ms=60 try=1 how=1
+427 fitted wanted=422 tree=t9 change=10 version=1 on_landing=8 step=1 steps=1 result=1 layout=1 protected=1 folders:apps/desk
+428 joined seat=10 change=10 version=1
+429 asked key=k36 tree=t9 ahead=t8 build=36 landing=8 limit_ms=3600000 form=2 use=1 why=1 try=1 change=10 version=1 depth=1
+> 430 answer_came key=k36 answer=a36 log=l36 build=36 answer_bytes=420 log_bytes=2100 what=1 ahead_log=h36 ahead_log_bytes=2000
+431 listed tree=t9 targets=l36 ahead_targets=h36 rules=r1 image=i1 program=p1 judge=j1 build=36 count=40 checks=12 checks_ahead=12
+432 asked key=k37 question=q19 tree=t9 ahead=t8 build=37 landing=8 limit_ms=3600000 form=1 use=1 why=1 try=1 change=10 version=1 depth=1
+> 433 answer_came key=k37 answer=a37 log=l37 build=37 answer_bytes=420 log_bytes=2100 what=1
+434 told answer=a37 log=l37 build=37 required=12 seen=12 machine=3 took_ms=400000 answer_bytes=420 log_bytes=2100 verdict=1 level=2 machines=1
+435 fit_wanted on_commit=m8 question=q19 landing=9 on_landing=8 changes=1 what=2 | c11/10/1
+> 436 proc.exited
+437 run_over order=435 order_digest=o435 output=u435.1 output_bytes=90 ran_ms=60 try=1 how=1
+438 fitted wanted=435 tree=t9 commit=m9 change=10 version=1 on_landing=8 step=1 steps=1 result=1 layout=1 protected=1 folders:apps/desk
+> 439 clock.tick
+440 opened answer=a37 from_commit=m8 to_commit=m9 from_tree=t8 to_tree=t9 question=q19 landing=9 before=8 build=37 changes=1 line=1 attempt=11 | 509.1.1/c11/10/1
+> 441 proc.exited
+442 run_over order=440 order_digest=o440 output=u440.1 output_bytes=90 ran_ms=60 try=1 how=1
+443 said order=440 commit=m9 tree=t9 output=u440.1 output_bytes=90 try=1 program=1 result=1 attempt=11 newest_landing=9
+444 landed opened=440 commit=m9 tree=t9 landing=9 changes=1 attempt=11
+445 door reason=3 state=1 way=3
+446 copy_wanted commit=m9 from_commit=m8 landing=9 try=1 sort=1 line=1 place:second name:refs/heads/latest
+447 asked key=k38 tree=t9 ahead=t6 build=38 landing=9 limit_ms=3600000 form=2 use=2 why=4 try=1
+> 448 proc.exited
+449 run_over order=446 order_digest=o446 output=u446.1 output_bytes=90 ran_ms=60 try=1 how=1
+450 said order=446 commit=m9 output=u446.1 output_bytes=90 try=1 program=2 result=1
+451 copied wanted=446 commit=m9 landing=9 try=1 sort=1 line=1 result=1 place:second
+452 door reason=3 state=2 way=1
+> 453 answer_came key=k38 answer=a38 log=l38 build=38 answer_bytes=420 log_bytes=2100 what=1 ahead_log=h38 ahead_log_bytes=2000
+454 listed tree=t9 targets=l38 ahead_targets=h38 rules=r1 image=i1 program=p1 judge=j1 build=38 count=40 checks=12 checks_ahead=12
+455 asked key=k39 question=q20 tree=t9 ahead=t6 build=39 landing=9 limit_ms=3600000 form=1 use=2 why=4 try=1
+> 456 answer_came key=k39 answer=a39 log=l39 build=39 answer_bytes=420 log_bytes=2100 what=1
+457 check_named key=n4 check=4 name://apps/desk:start_test folder:apps/desk
+458 told answer=a39 log=l39 build=39 required=12 seen=12 reds=1 named=1 machine=3 took_ms=400000 answer_bytes=420 log_bytes=2100 verdict=2 level=2 machines=1 | 0/4/3
+459 asked key=k40 question=q21 tree=t9 ahead=t6 build=40 landing=9 limit_ms=600000 form=1 use=3 why=3 try=1 check=4 about=39 place=4 not_machines=8
+> 460 answer_came key=k40 answer=a40 log=l40 build=40 answer_bytes=420 log_bytes=2100 what=1
+461 told answer=a40 log=l40 build=40 required=1 seen=1 reds=1 named=1 machine=4 took_ms=9000 answer_bytes=420 log_bytes=2100 verdict=2 level=2 machines=1 | 0/4/4
+462 asked key=k40f question=q21 tree=t9 ahead=t6 build=41 landing=9 limit_ms=600000 form=1 use=3 why=3 try=2 check=4 about=39 place=4 fresh=1
+> 463 answer_came key=k40f answer=a41 log=l41 build=41 answer_bytes=420 log_bytes=2100 what=1
+464 told answer=a41 log=l41 build=41 required=1 seen=1 reds=1 named=1 machine=5 took_ms=9000 answer_bytes=420 log_bytes=2100 verdict=2 level=2 machines=1 | 0/4/5
+465 asked key=k40f question=q21 tree=t9 ahead=t6 build=42 landing=9 limit_ms=600000 form=1 use=3 why=3 try=3 check=4 about=39 place=4 fresh=1
+> 466 answer_came key=k40f answer=a42 log=l42 build=42 answer_bytes=420 log_bytes=2100 what=1
+467 told answer=a42 log=l42 build=42 required=1 seen=1 reds=1 named=1 machine=3 took_ms=9000 answer_bytes=420 log_bytes=2100 verdict=2 level=2 machines=1 | 0/4/3
+468 asked key=k43 question=q22 tree=t8 ahead=t6 build=43 landing=8 limit_ms=600000 form=1 use=3 why=3 try=1 check=4 about=39 place=3
+> 469 answer_came key=k43 answer=a43 log=l43 build=43 answer_bytes=420 log_bytes=2100 what=1
+470 told answer=a43 log=l43 build=43 required=1 seen=1 machine=4 took_ms=9000 answer_bytes=420 log_bytes=2100 verdict=1 level=2 machines=1
+471 asked key=k43f question=q22 tree=t8 ahead=t6 build=44 landing=8 limit_ms=600000 form=1 use=3 why=3 try=2 check=4 about=39 place=3 fresh=1
+> 472 answer_came key=k43f answer=a44 log=l44 build=44 answer_bytes=420 log_bytes=2100 what=1
+473 told answer=a44 log=l44 build=44 required=1 seen=1 machine=5 took_ms=9000 answer_bytes=420 log_bytes=2100 verdict=1 level=2 machines=1
+474 asked key=k43f question=q22 tree=t8 ahead=t6 build=45 landing=8 limit_ms=600000 form=1 use=3 why=3 try=3 check=4 about=39 place=3 fresh=1
+> 475 answer_came key=k43f answer=a45 log=l45 build=45 answer_bytes=420 log_bytes=2100 what=1
+476 told answer=a45 log=l45 build=45 required=1 seen=1 machine=3 took_ms=9000 answer_bytes=420 log_bytes=2100 verdict=1 level=2 machines=1
+# landing 9 is at fault: with it four reds, without it three greens. The undoing is tried first
+477 marked check=4 landing=9 build=39 line=2 state=1 fault=1
+478 fit_wanted on_commit=m9 takes_back=9 on_landing=9 what=3
+> 479 proc.exited
+480 run_over order=478 order_digest=o478 output=u478.1 output_bytes=90 ran_ms=60 try=1 how=1
+481 fitted wanted=478 tree=t10 commit=c12 takes_back=9 on_landing=9 step=1 steps=1 result=1 built_on=1 layout=1 protected=1 folders:apps/desk
+# landfit says the rest of R7: nothing later is built on landing 9, no permanent layout and no protected file is touched. So the machine offers it and gives the agreement of the rule, for this commit only
+482 brought commit=c12 tree=t10 takes_back=9 class=1 source=2
+483 offered brought=482 commit=c12 tree=t10 change=11 version=1 takes_back=9 class=1 source=2
+484 answered about=482 change=11 version=1 result=1
+485 agreed commit=c12 change=11 version=1 takes_back=9 kind=4 class=1 role=3
+486 answered about=485 change=11 version=1 result=1
+487 fit_wanted on_commit=m9 on_landing=9 changes=1 what=1 | c12/11/1
+> 488 proc.exited
+489 run_over order=487 order_digest=o487 output=u487.1 output_bytes=90 ran_ms=60 try=1 how=1
+490 fitted wanted=487 tree=t10 change=11 version=1 on_landing=9 step=1 steps=1 result=1 layout=1 protected=1 folders:apps/desk
+491 joined seat=11 change=11 version=1 class=1
+492 asked key=k46 tree=t10 ahead=t9 build=46 landing=9 limit_ms=3600000 form=2 use=1 why=1 try=1 change=11 version=1 depth=1
+> 493 answer_came key=k46 answer=a46 log=l46 build=46 answer_bytes=420 log_bytes=2100 what=1 ahead_log=h46 ahead_log_bytes=2000
+494 listed tree=t10 targets=l46 ahead_targets=h46 rules=r1 image=i1 program=p1 judge=j1 build=46 count=40 checks=12 checks_ahead=12
+495 asked key=k47 question=q23 tree=t10 ahead=t9 build=47 landing=9 limit_ms=3600000 form=1 use=1 why=1 try=1 change=11 version=1 depth=1
+> 496 answer_came key=k47 answer=a47 log=l47 build=47 answer_bytes=420 log_bytes=2100 what=1
+497 told answer=a47 log=l47 build=47 required=12 seen=12 machine=3 took_ms=400000 answer_bytes=420 log_bytes=2100 verdict=1 level=2 machines=1
+498 fit_wanted on_commit=m9 question=q23 landing=10 on_landing=9 changes=1 what=2 | c12/11/1
+> 499 proc.exited
+500 run_over order=498 order_digest=o498 output=u498.1 output_bytes=90 ran_ms=60 try=1 how=1
+501 fitted wanted=498 tree=t10 commit=m10 change=11 version=1 on_landing=9 step=1 steps=1 result=1 layout=1 protected=1 folders:apps/desk
+> 502 clock.tick
+503 opened answer=a47 from_commit=m9 to_commit=m10 from_tree=t9 to_tree=t10 question=q23 landing=10 before=9 build=47 changes=1 line=1 attempt=12 | 0.0.0/c12/11/1/9
+> 504 proc.exited
+505 run_over order=503 order_digest=o503 output=u503.1 output_bytes=90 ran_ms=60 try=1 how=1
+506 said order=503 commit=m10 tree=t10 output=u503.1 output_bytes=90 try=1 program=1 result=1 attempt=12 newest_landing=10
+507 landed opened=503 commit=m10 tree=t10 landing=10 changes=1 taken_back=1 attempt=12
+508 task_wanted item.seq=509 item.cluster=1 item.epoch=1 landing=9 change=10 version=1 why=5
+509 door reason=3 state=1 way=3
+510 copy_wanted commit=m10 from_commit=m9 landing=10 try=1 sort=1 line=1 place:second name:refs/heads/latest
+511 asked key=k48 tree=t10 ahead=t6 build=48 landing=10 limit_ms=3600000 form=2 use=2 why=4 try=1
+> 512 proc.exited
+513 run_over order=510 order_digest=o510 output=u510.1 output_bytes=90 ran_ms=60 try=1 how=1
+514 said order=510 commit=m10 output=u510.1 output_bytes=90 try=1 program=2 result=1
+515 copied wanted=510 commit=m10 landing=10 try=1 sort=1 line=1 result=1 place:second
+516 door reason=3 state=2 way=1
+> 517 answer_came key=k48 answer=a48 log=l48 build=48 answer_bytes=420 log_bytes=2100 what=1 ahead_log=h48 ahead_log_bytes=2000
+518 listed tree=t10 targets=l48 ahead_targets=h48 rules=r1 image=i1 program=p1 judge=j1 build=48 count=40 checks=12 checks_ahead=12
+519 asked key=k49 question=q24 tree=t10 ahead=t6 build=49 landing=10 limit_ms=3600000 form=1 use=2 why=4 try=1
+> 520 answer_came key=k49 answer=a49 log=l49 build=49 answer_bytes=420 log_bytes=2100 what=1
+521 told answer=a49 log=l49 build=49 required=12 seen=12 machine=3 took_ms=400000 answer_bytes=420 log_bytes=2100 verdict=1 level=2 machines=1
+522 marked check=4 build=49 line=2 state=2
+> 523 clock.tick
+524 opened answer=a49 from_commit=m6 to_commit=m10 from_tree=t6 to_tree=t10 question=q24 landing=10 before=6 build=49 line=2 attempt=13
+> 525 proc.exited
+526 run_over order=524 order_digest=o524 output=u524.1 output_bytes=90 ran_ms=60 try=1 how=1
+527 said order=524 commit=m10 tree=t10 output=u524.1 output_bytes=90 try=1 program=1 result=1 attempt=13 newest_landing=10
+528 good commit=m10 tree=t10 question=q24 landing=10 before=6 build=49 state=1
+# a reader looks at it afterwards. Without this record `landaudit` names the landing after 24 hours
+> 529 agreed answer_to=7027 run.seq=901 run.cluster=1 run.epoch=1 commit=c12 change=11 version=1 kind=5 role=1 takes_back=9
+530 answered about=529 answer_to=7027 change=11 version=1 result=1
+= latest=10 good=10 door=open line=- waiting=- owed=0
+## 9. An answer is taken back after the landing
+# the night built landing 10 without any store and got another result. The release must not take it now
+> 531 answer_came key=k49 answer=a49 log=l49 build=49 answer_bytes=420 log_bytes=2100 what=2
+532 withdrawn question=q24 build=49 landing=10 line=2 why=1
+533 door question=q24 reason=5 state=1 way=3
+534 good commit=m10 tree=t10 question=q24 landing=10 build=49 state=2
+535 asked key=k50 question=q24 tree=t10 ahead=t6 build=50 landing=10 limit_ms=3600000 form=1 use=2 why=4 try=2 fresh=1
+= latest=10 good=10? door=shut
+# the same question, fresh, is green: the same landing is good again, and the door opens
+> 536 answer_came key=k50 answer=a50 log=l50 build=50 answer_bytes=420 log_bytes=2100 what=1
+537 told answer=a50 log=l50 build=50 required=12 seen=12 machine=3 took_ms=1900000 answer_bytes=420 log_bytes=2100 verdict=1 level=2 machines=1
+538 good commit=m10 tree=t10 question=q24 landing=10 build=50 state=1
+539 door question=q24 reason=5 state=2 way=1
+= latest=10 good=10 door=open line=- waiting=- owed=0
+## 10. The word of a person
+> 540 brought item.seq=510 item.cluster=1 item.epoch=1 answer_to=7028 run.seq=912 run.cluster=1 run.epoch=1 word=510 word_kind=1 commit=c13 tree=wc13 source=1
+541 offered item.seq=510 item.cluster=1 item.epoch=1 brought=540 run.seq=912 run.cluster=1 run.epoch=1 word=510 word_kind=1 commit=c13 tree=wc13 change=12 version=1 source=1
+542 answered about=540 answer_to=7028 change=12 version=1 result=1
+543 fit_wanted on_commit=m10 on_landing=10 changes=1 what=1 | c13/12/1
+> 544 agreed answer_to=7029 run.seq=901 run.cluster=1 run.epoch=1 commit=c13 change=12 version=1 kind=1 role=1
+545 answered about=544 answer_to=7029 change=12 version=1 result=1
+> 546 proc.exited
+547 run_over order=543 order_digest=o543 output=u543.1 output_bytes=90 ran_ms=60 try=1 how=1
+548 fitted wanted=543 tree=t11a change=12 version=1 on_landing=10 step=1 steps=1 result=1 layout=1 protected=1 folders:lib/bell
+549 joined seat=12 change=12 version=1
+550 asked key=k51 tree=t11a ahead=t10 build=51 landing=10 limit_ms=3600000 form=2 use=1 why=1 try=1 change=12 version=1 depth=1
+> 551 answer_came key=k51 answer=a51 log=l51 build=51 answer_bytes=420 log_bytes=2100 what=1 ahead_log=h51 ahead_log_bytes=2000
+552 listed tree=t11a targets=l51 ahead_targets=h51 rules=r1 image=i1 program=p1 judge=j1 build=51 count=40 checks=12 checks_ahead=12
+553 asked key=k52 question=q25 tree=t11a ahead=t10 build=52 landing=10 limit_ms=3600000 form=1 use=1 why=1 try=1 change=12 version=1 depth=1
+> 554 brought item.seq=511 item.cluster=1 item.epoch=1 answer_to=7030 run.seq=913 run.cluster=1 run.epoch=1 word=511 word_kind=1 commit=c14 tree=wc14 source=1
+555 offered item.seq=511 item.cluster=1 item.epoch=1 brought=554 run.seq=913 run.cluster=1 run.epoch=1 word=511 word_kind=1 commit=c14 tree=wc14 change=13 version=1 source=1
+556 answered about=554 answer_to=7030 change=13 version=1 result=1
+557 fit_wanted on_commit=m10 on_landing=10 changes=1 what=1 | c14/13/1
+> 558 agreed answer_to=7031 run.seq=901 run.cluster=1 run.epoch=1 commit=c14 change=13 version=1 kind=1 role=1
+559 answered about=558 answer_to=7031 change=13 version=1 result=1
+> 560 proc.exited
+561 run_over order=557 order_digest=o557 output=u557.1 output_bytes=90 ran_ms=60 try=1 how=1
+562 fitted wanted=557 tree=t11b change=13 version=1 on_landing=10 step=1 steps=1 result=1 layout=1 protected=1 folders:lib/gate
+563 joined seat=13 change=13 version=1
+564 asked key=k53 tree=t11b ahead=t10 build=53 landing=10 limit_ms=3600000 form=2 use=1 why=1 try=1 change=13 version=1 depth=1
+> 565 answer_came key=k53 answer=a53 log=l53 build=53 answer_bytes=420 log_bytes=2100 what=1 ahead_log=h53 ahead_log_bytes=2000
+566 listed tree=t11b targets=l53 ahead_targets=h53 rules=r1 image=i1 program=p1 judge=j1 build=53 count=40 checks=12 checks_ahead=12
+567 asked key=k54 question=q26 tree=t11b ahead=t10 build=54 landing=10 limit_ms=3600000 form=1 use=1 why=1 try=1 change=13 version=1 depth=1
+> 568 brought item.seq=512 item.cluster=1 item.epoch=1 answer_to=7032 run.seq=914 run.cluster=1 run.epoch=1 word=512 word_kind=1 commit=c15 tree=wc15 source=1
+569 offered item.seq=512 item.cluster=1 item.epoch=1 brought=568 run.seq=914 run.cluster=1 run.epoch=1 word=512 word_kind=1 commit=c15 tree=wc15 change=14 version=1 source=1
+570 answered about=568 answer_to=7032 change=14 version=1 result=1
+571 fit_wanted on_commit=m10 on_landing=10 changes=1 what=1 | c15/14/1
+> 572 agreed answer_to=7033 run.seq=901 run.cluster=1 run.epoch=1 commit=c15 change=14 version=1 kind=1 role=1
+573 answered about=572 answer_to=7033 change=14 version=1 result=1
+> 574 proc.exited
+575 run_over order=571 order_digest=o571 output=u571.1 output_bytes=90 ran_ms=60 try=1 how=1
+576 fitted wanted=571 tree=t11c change=14 version=1 on_landing=10 step=1 steps=1 result=1 layout=1 protected=1 folders:lib/sign
+577 joined seat=14 change=14 version=1
+578 asked key=k55 tree=t11c ahead=t10 build=55 landing=10 limit_ms=3600000 form=2 use=1 why=1 try=1 change=14 version=1 depth=1
+> 579 answer_came key=k55 answer=a55 log=l55 build=55 answer_bytes=420 log_bytes=2100 what=1 ahead_log=h55 ahead_log_bytes=2000
+580 listed tree=t11c targets=l55 ahead_targets=h55 rules=r1 image=i1 program=p1 judge=j1 build=55 count=40 checks=12 checks_ahead=12
+581 asked key=k56 question=q27 tree=t11c ahead=t10 build=56 landing=10 limit_ms=3600000 form=1 use=1 why=1 try=1 change=14 version=1 depth=1
+= line=12.1,13.1,14.1
+> 582 wished answer_to=7034 person=4 change=14 version=1 what=1
+583 answered about=582 answer_to=7034 change=14 version=1 result=1
+584 put_first wish=582 seat=14 change=14 version=1
+= line=14.1,12.1,13.1
+> 585 answer_came key=k56 answer=a56 log=l56 build=56 answer_bytes=420 log_bytes=2100 what=1
+586 told answer=a56 log=l56 build=56 required=12 seen=12 machine=3 took_ms=400000 answer_bytes=420 log_bytes=2100 verdict=1 level=2 machines=1
+587 fit_wanted on_commit=m10 question=q27 landing=11 on_landing=10 changes=1 what=2 | c15/14/1
+> 588 proc.exited
+589 run_over order=587 order_digest=o587 output=u587.1 output_bytes=90 ran_ms=60 try=1 how=1
+590 fitted wanted=587 tree=t11c commit=m11 change=14 version=1 on_landing=10 step=1 steps=1 result=1 layout=1 protected=1 folders:lib/sign
+> 591 clock.tick
+592 opened answer=a56 from_commit=m10 to_commit=m11 from_tree=t10 to_tree=t11c question=q27 landing=11 before=10 build=56 changes=1 line=1 attempt=14 | 512.1.1/c15/14/1
+# *out* while a landing is open waits until it is over (R30)
+> 593 wished answer_to=7035 person=4 change=12 version=1 what=2
+594 answered about=593 answer_to=7035 change=12 version=1 result=4
+> 595 proc.exited
+596 run_over order=592 order_digest=o592 output=u592.1 output_bytes=90 ran_ms=60 try=1 how=1
+597 said order=592 commit=m11 tree=t11c output=u592.1 output_bytes=90 try=1 program=1 result=1 attempt=14 newest_landing=11
+598 landed opened=592 commit=m11 tree=t11c landing=11 changes=1 attempt=14
+599 door reason=3 state=1 way=3
+600 copy_wanted commit=m11 from_commit=m10 landing=11 try=1 sort=1 line=1 place:second name:refs/heads/latest
+601 left item.seq=510 item.cluster=1 item.epoch=1 change=12 version=1 seat=12 person=4 why=1
+602 dropped build=52 why=1
+603 dropped build=54 why=1
+604 fit_wanted on_commit=m11 on_landing=11 changes=1 what=1 | c14/13/1
+> 605 proc.exited
+606 run_over order=600 order_digest=o600 output=u600.1 output_bytes=90 ran_ms=60 try=1 how=1
+607 said order=600 commit=m11 output=u600.1 output_bytes=90 try=1 program=2 result=1
+608 copied wanted=600 commit=m11 landing=11 try=1 sort=1 line=1 result=1 place:second
+609 door reason=3 state=2 way=1
+= latest=11 line=13.1
+# a stop, and the door again. Builds go on meanwhile
+> 610 wished answer_to=7036 act.seq=88 act.cluster=1 act.epoch=1 person=4 what=3
+611 answered about=610 answer_to=7036 result=1
+612 door wish=610 person=4 reason=6 state=1 way=3
+> 613 proc.exited
+614 run_over order=604 order_digest=o604 output=u604.1 output_bytes=90 ran_ms=60 try=1 how=1
+615 fitted wanted=604 tree=t12 change=13 version=1 on_landing=11 step=1 steps=1 result=1 layout=1 protected=1 folders:lib/gate
+616 asked key=k57 tree=t12 ahead=t11c build=57 landing=11 limit_ms=3600000 form=2 use=1 why=1 try=1 change=13 version=1 depth=1
+> 617 answer_came key=k57 answer=a57 log=l57 build=57 answer_bytes=420 log_bytes=2100 what=1 ahead_log=h57 ahead_log_bytes=2000
+618 listed tree=t12 targets=l57 ahead_targets=h57 rules=r1 image=i1 program=p1 judge=j1 build=57 count=40 checks=12 checks_ahead=12
+619 asked key=k58 question=q28 tree=t12 ahead=t11c build=58 landing=11 limit_ms=3600000 form=1 use=1 why=1 try=1 change=13 version=1 depth=1
+> 620 answer_came key=k58 answer=a58 log=l58 build=58 answer_bytes=420 log_bytes=2100 what=1
+621 told answer=a58 log=l58 build=58 required=12 seen=12 machine=3 took_ms=400000 answer_bytes=420 log_bytes=2100 verdict=1 level=2 machines=1
+> 622 wished answer_to=7037 act.seq=89 act.cluster=1 act.epoch=1 person=4 what=4 reason=6
+623 answered about=622 answer_to=7037 result=1
+624 door wish=622 person=4 reason=6 state=2 way=1
+625 fit_wanted on_commit=m11 question=q28 landing=12 on_landing=11 changes=1 what=2 | c14/13/1
+> 626 proc.exited
+627 run_over order=625 order_digest=o625 output=u625.1 output_bytes=90 ran_ms=60 try=1 how=1
+628 fitted wanted=625 tree=t12 commit=m12 change=13 version=1 on_landing=11 step=1 steps=1 result=1 layout=1 protected=1 folders:lib/gate
+> 629 clock.tick
+630 opened answer=a58 from_commit=m11 to_commit=m12 from_tree=t11c to_tree=t12 question=q28 landing=12 before=11 build=58 changes=1 line=1 attempt=15 | 511.1.1/c14/13/1
+> 631 proc.exited
+632 run_over order=630 order_digest=o630 output=u630.1 output_bytes=90 ran_ms=60 try=1 how=1
+633 said order=630 commit=m12 tree=t12 output=u630.1 output_bytes=90 try=1 program=1 result=1 attempt=15 newest_landing=12
+634 landed opened=630 commit=m12 tree=t12 landing=12 changes=1 attempt=15
+635 door reason=3 state=1 way=3
+636 copy_wanted commit=m12 from_commit=m11 landing=12 try=1 sort=1 line=1 place:second name:refs/heads/latest
+> 637 proc.exited
+638 run_over order=636 order_digest=o636 output=u636.1 output_bytes=90 ran_ms=60 try=1 how=1
+639 said order=636 commit=m12 output=u636.1 output_bytes=90 try=1 program=2 result=1
+640 copied wanted=636 commit=m12 landing=12 try=1 sort=1 line=1 result=1 place:second
+641 door reason=3 state=2 way=1
+= latest=12 good=10 door=open line=- waiting=- owed=0
+## 11. A change that makes the build hang, and a sick machine
+> 642 brought item.seq=513 item.cluster=1 item.epoch=1 answer_to=7038 run.seq=915 run.cluster=1 run.epoch=1 word=513 word_kind=1 commit=c16 tree=wc16 source=1
+643 offered item.seq=513 item.cluster=1 item.epoch=1 brought=642 run.seq=915 run.cluster=1 run.epoch=1 word=513 word_kind=1 commit=c16 tree=wc16 change=15 version=1 source=1
+644 answered about=642 answer_to=7038 change=15 version=1 result=1
+645 fit_wanted on_commit=m12 on_landing=12 changes=1 what=1 | c16/15/1
+> 646 agreed answer_to=7039 run.seq=901 run.cluster=1 run.epoch=1 commit=c16 change=15 version=1 kind=1 role=1
+647 answered about=646 answer_to=7039 change=15 version=1 result=1
+> 648 proc.exited
+649 run_over order=645 order_digest=o645 output=u645.1 output_bytes=90 ran_ms=60 try=1 how=1
+650 fitted wanted=645 tree=t13 change=15 version=1 on_landing=12 step=1 steps=1 result=1 layout=1 protected=1 folders:lib/loop
+651 joined seat=15 change=15 version=1
+652 asked key=k59 tree=t13 ahead=t12 build=59 landing=12 limit_ms=3600000 form=2 use=1 why=1 try=1 change=15 version=1 depth=1
+> 653 answer_came key=k59 answer=a59 log=l59 build=59 answer_bytes=420 log_bytes=2100 what=1 ahead_log=h59 ahead_log_bytes=2000
+654 listed tree=t13 targets=l59 ahead_targets=h59 rules=r1 image=i1 program=p1 judge=j1 build=59 count=40 checks=12 checks_ahead=12
+655 asked key=k60 question=q29 tree=t13 ahead=t12 build=60 landing=12 limit_ms=3600000 form=1 use=1 why=1 try=1 change=15 version=1 depth=1
+# no answer in the limit: nobody's fault. `order` repeats the question of `intake`: the same record with `why` 5 and `about`
+> 656 clock.tick
+657 told build=60 took_ms=3600000 verdict=5
+658 asked key=k60r question=q29 tree=t13 ahead=t12 build=61 landing=12 limit_ms=3600000 form=1 use=1 why=5 fresh=1 try=2 change=15 version=1 depth=1 about=60 place=2 not_machines=16
+# late again: *latest* alone is asked, and that is quick. So it is this change
+> 659 clock.tick
+660 told build=61 took_ms=3600000 verdict=5
+661 asked key=k62r question=q30 tree=t12 ahead=t12 build=62 landing=12 limit_ms=3600000 form=1 use=1 why=5 fresh=1 try=1 about=60 place=1 not_machines=16
+> 662 answer_came key=k62r answer=a62 log=l62 build=62 answer_bytes=420 log_bytes=2100 what=1
+663 told answer=a62 log=l62 build=62 required=12 seen=12 machine=3 took_ms=410000 answer_bytes=420 log_bytes=2100 verdict=1 level=2 machines=1
+664 left item.seq=513 item.cluster=1 item.epoch=1 tree=t13 change=15 version=1 seat=15 took_ms=3600000 usual_ms=410000 why=5 costs=1
+# the answer of the first try comes after all. It is told as late. The change has gone back, so nothing follows
+> 665 answer_came key=k60 answer=a60 log=l60 build=60 answer_bytes=420 log_bytes=2100 what=1
+666 told answer=a60 log=l60 build=60 required=12 seen=12 machine=3 took_ms=400000 answer_bytes=420 log_bytes=2100 verdict=1 level=2 machines=1 late=1
+# a machine that said red alone three times gets no more single runs. The counts lie in the records above
+> 667 brought item.seq=514 item.cluster=1 item.epoch=1 answer_to=7040 run.seq=916 run.cluster=1 run.epoch=1 word=514 word_kind=1 commit=c17 tree=wc17 source=1
+668 offered item.seq=514 item.cluster=1 item.epoch=1 brought=667 run.seq=916 run.cluster=1 run.epoch=1 word=514 word_kind=1 commit=c17 tree=wc17 change=16 version=1 source=1
+669 answered about=667 answer_to=7040 change=16 version=1 result=1
+670 fit_wanted on_commit=m12 on_landing=12 changes=1 what=1 | c17/16/1
+> 671 agreed answer_to=7041 run.seq=901 run.cluster=1 run.epoch=1 commit=c17 change=16 version=1 kind=1 role=1
+672 answered about=671 answer_to=7041 change=16 version=1 result=1
+> 673 proc.exited
+674 run_over order=670 order_digest=o670 output=u670.1 output_bytes=90 ran_ms=60 try=1 how=1
+675 fitted wanted=670 tree=t14 change=16 version=1 on_landing=12 step=1 steps=1 result=1 layout=1 protected=1 folders:lib/wind
+676 joined seat=16 change=16 version=1
+677 asked key=k63 tree=t14 ahead=t12 build=63 landing=12 limit_ms=3600000 form=2 use=1 why=1 try=1 change=16 version=1 depth=1
+> 678 answer_came key=k63 answer=a63 log=l63 build=63 answer_bytes=420 log_bytes=2100 what=1 ahead_log=h63 ahead_log_bytes=2000
+679 listed tree=t14 targets=l63 ahead_targets=h63 rules=r1 image=i1 program=p1 judge=j1 build=63 count=40 checks=12 checks_ahead=12
+680 asked key=k64 question=q31 tree=t14 ahead=t12 build=64 landing=12 limit_ms=3600000 form=1 use=1 why=1 try=1 change=16 version=1 depth=1
+> 681 answer_came key=k64 answer=a64 log=l64 build=64 answer_bytes=420 log_bytes=2100 what=1
+682 told answer=a64 log=l64 build=64 required=12 seen=12 reds=3 named=3 machine=6 took_ms=400000 answer_bytes=420 log_bytes=2100 verdict=2 level=2 machines=1 | 0/1/6, 0/2/6, 0/4/6
+683 asked key=k65 question=q32 tree=t14 ahead=t12 build=65 landing=12 limit_ms=600000 form=1 use=3 why=3 try=1 check=1 about=64 place=2 depth=1 seat=16 not_machines=64
+684 asked key=k66 question=q33 tree=t14 ahead=t12 build=66 landing=12 limit_ms=600000 form=1 use=3 why=3 try=1 check=2 about=64 place=2 depth=1 seat=16 not_machines=64
+685 asked key=k67 question=q34 tree=t14 ahead=t12 build=67 landing=12 limit_ms=600000 form=1 use=3 why=3 try=1 check=4 about=64 place=2 depth=1 seat=16 not_machines=64
+> 686 answer_came key=k65 answer=a65 log=l65 build=65 answer_bytes=420 log_bytes=2100 what=1
+687 told answer=a65 log=l65 build=65 required=1 seen=1 machine=3 took_ms=9000 answer_bytes=420 log_bytes=2100 verdict=1 level=2 machines=1
+> 688 answer_came key=k66 answer=a66 log=l66 build=66 answer_bytes=420 log_bytes=2100 what=1
+689 told answer=a66 log=l66 build=66 required=1 seen=1 machine=3 took_ms=9000 answer_bytes=420 log_bytes=2100 verdict=1 level=2 machines=1
+> 690 answer_came key=k67 answer=a67 log=l67 build=67 answer_bytes=420 log_bytes=2100 what=1
+691 told answer=a67 log=l67 build=67 required=1 seen=1 machine=3 took_ms=9000 answer_bytes=420 log_bytes=2100 verdict=1 level=2 machines=1
+692 machine_doubted machine=6 check=4 build=64 times=3 state=1
+# a red of a doubted machine is no proof against the change; the whole question goes to another one
+# the author's piece of work was stopped meanwhile
+> 693 not_agreed answer_to=7042 commit=c17 change=16 version=1 why=3
+694 answered about=693 answer_to=7042 change=16 version=1 result=1
+695 left item.seq=514 item.cluster=1 item.epoch=1 change=16 version=1 seat=16 why=10
+= latest=12 good=10 door=open line=- waiting=- owed=0
+## 12. A copy that is away, and a foreign commit at the public one
+> 696 brought item.seq=515 item.cluster=1 item.epoch=1 answer_to=7043 run.seq=917 run.cluster=1 run.epoch=1 word=515 word_kind=1 commit=c18 tree=wc18 source=1
+697 offered item.seq=515 item.cluster=1 item.epoch=1 brought=696 run.seq=917 run.cluster=1 run.epoch=1 word=515 word_kind=1 commit=c18 tree=wc18 change=17 version=1 source=1
+698 answered about=696 answer_to=7043 change=17 version=1 result=1
+699 fit_wanted on_commit=m12 on_landing=12 changes=1 what=1 | c18/17/1
+> 700 agreed answer_to=7044 run.seq=901 run.cluster=1 run.epoch=1 commit=c18 change=17 version=1 kind=1 role=1
+701 answered about=700 answer_to=7044 change=17 version=1 result=1
+> 702 proc.exited
+703 run_over order=699 order_digest=o699 output=u699.1 output_bytes=90 ran_ms=60 try=1 how=1
+704 fitted wanted=699 tree=t15 change=17 version=1 on_landing=12 step=1 steps=1 result=1 layout=1 protected=1 folders:lib/tide
+705 joined seat=17 change=17 version=1
+706 asked key=k68 tree=t15 ahead=t12 build=68 landing=12 limit_ms=3600000 form=2 use=1 why=1 try=1 change=17 version=1 depth=1
+> 707 answer_came key=k68 answer=a68 log=l68 build=68 answer_bytes=420 log_bytes=2100 what=1 ahead_log=h68 ahead_log_bytes=2000
+708 listed tree=t15 targets=l68 ahead_targets=h68 rules=r1 image=i1 program=p1 judge=j1 build=68 count=40 checks=12 checks_ahead=12
+709 asked key=k69 question=q35 tree=t15 ahead=t12 build=69 landing=12 limit_ms=3600000 form=1 use=1 why=1 try=1 change=17 version=1 depth=1
+> 710 answer_came key=k69 answer=a69 log=l69 build=69 answer_bytes=420 log_bytes=2100 what=1
+711 told answer=a69 log=l69 build=69 required=12 seen=12 machine=3 took_ms=400000 answer_bytes=420 log_bytes=2100 verdict=1 level=2 machines=1
+712 fit_wanted on_commit=m12 question=q35 landing=13 on_landing=12 changes=1 what=2 | c18/17/1
+> 713 proc.exited
+714 run_over order=712 order_digest=o712 output=u712.1 output_bytes=90 ran_ms=60 try=1 how=1
+715 fitted wanted=712 tree=t15 commit=m13 change=17 version=1 on_landing=12 step=1 steps=1 result=1 layout=1 protected=1 folders:lib/tide
+> 716 clock.tick
+717 opened answer=a69 from_commit=m12 to_commit=m13 from_tree=t12 to_tree=t15 question=q35 landing=13 before=12 build=69 changes=1 line=1 attempt=16 | 515.1.1/c18/17/1
+> 718 proc.exited
+719 run_over order=717 order_digest=o717 output=u717.1 output_bytes=90 ran_ms=60 try=1 how=1
+720 said order=717 commit=m13 tree=t15 output=u717.1 output_bytes=90 try=1 program=1 result=1 attempt=16 newest_landing=13
+721 landed opened=717 commit=m13 tree=t15 landing=13 changes=1 attempt=16
+722 door reason=3 state=1 way=3
+723 copy_wanted commit=m13 from_commit=m12 landing=13 try=1 sort=1 line=1 place:second name:refs/heads/latest
+724 asked key=k70 tree=t15 ahead=t10 build=70 landing=13 limit_ms=3600000 form=2 use=2 why=4 try=1
+# the second machine is away: nothing lands meanwhile, builds go on. Again after 10 s, then 20 s, at most 10 min
+> 725 proc.exited
+726 run_over order=723 order_digest=o723 output=u723.1 output_bytes=90 ran_ms=60 try=1 exit_code=3 how=1
+727 said order=723 output=u723.1 output_bytes=90 exit_code=3 try=1 program=2 result=7
+728 copied wanted=723 again_us=1766600010000000 landing=13 try=1 sort=1 line=1 result=5 place:second
+= latest=13 door=shut
+> 729 clock.tick
+730 copy_wanted commit=m13 from_commit=m12 landing=13 try=2 sort=1 line=1 place:second name:refs/heads/latest
+> 731 answer_came key=k70 answer=a70 log=l70 build=70 answer_bytes=420 log_bytes=2100 what=1 ahead_log=h70 ahead_log_bytes=2000
+732 listed tree=t15 targets=l70 ahead_targets=h70 rules=r1 image=i1 program=p1 judge=j1 build=70 count=40 checks=12 checks_ahead=12
+733 asked key=k71 question=q36 tree=t15 ahead=t10 build=71 landing=13 limit_ms=3600000 form=1 use=2 why=4 try=1
+> 734 answer_came key=k71 answer=a71 log=l71 build=71 answer_bytes=420 log_bytes=2100 what=1
+735 told answer=a71 log=l71 build=71 required=12 seen=12 machine=3 took_ms=400000 answer_bytes=420 log_bytes=2100 verdict=1 level=2 machines=1
+> 736 clock.tick
+737 opened answer=a71 from_commit=m10 to_commit=m13 from_tree=t10 to_tree=t15 question=q36 landing=13 before=10 build=71 line=2 attempt=17
+> 738 proc.exited
+739 run_over order=737 order_digest=o737 output=u737.1 output_bytes=90 ran_ms=60 try=1 how=1
+740 said order=737 commit=m13 tree=t15 output=u737.1 output_bytes=90 try=1 program=1 result=1 attempt=17 newest_landing=13
+741 good commit=m13 tree=t15 question=q36 landing=13 before=10 build=71 state=1
+742 copy_wanted commit=m13 from_commit=m10 landing=13 try=1 sort=1 line=2 place:second name:refs/heads/good
+743 copy_wanted commit=m13 from_commit=m2 landing=13 try=1 sort=2 line=2 place:public name:refs/heads/main
+> 744 proc.exited
+745 run_over order=730 order_digest=o730 output=u730.1 output_bytes=90 ran_ms=60 try=1 how=1
+746 said order=730 commit=m13 output=u730.1 output_bytes=90 try=1 program=2 result=1
+747 copied wanted=730 commit=m13 landing=13 try=2 sort=1 line=1 result=1 place:second
+748 door reason=3 state=2 way=1
+# somebody pushed to the public copy. Nothing is overwritten, a person hears it, and our work goes on
+> 749 proc.exited
+750 run_over order=743 order_digest=o743 output=u743.1 output_bytes=90 ran_ms=60 try=1 exit_code=4 how=1
+751 said order=743 commit=x1 output=u743.1 output_bytes=90 exit_code=4 try=1 program=2 result=5
+752 copied wanted=743 commit=x1 landing=13 try=1 sort=2 line=2 result=3 place:public
+753 task_wanted proof=u743.1 proof_bytes=90 landing=13 why=6 name:public
+> 754 proc.exited
+755 run_over order=742 order_digest=o742 output=u742.1 output_bytes=90 ran_ms=60 try=1 how=1
+756 said order=742 commit=m13 output=u742.1 output_bytes=90 try=1 program=2 result=1
+757 copied wanted=742 commit=m13 landing=13 try=1 sort=1 line=2 result=1 place:second
+= latest=13 good=13 door=open line=- waiting=- owed=0
+## 13. The program that moves the branch says no, and once: stop the line
+> 758 brought item.seq=516 item.cluster=1 item.epoch=1 answer_to=7045 run.seq=918 run.cluster=1 run.epoch=1 word=516 word_kind=1 commit=c19 tree=wc19 source=1
+759 offered item.seq=516 item.cluster=1 item.epoch=1 brought=758 run.seq=918 run.cluster=1 run.epoch=1 word=516 word_kind=1 commit=c19 tree=wc19 change=18 version=1 source=1
+760 answered about=758 answer_to=7045 change=18 version=1 result=1
+761 fit_wanted on_commit=m13 on_landing=13 changes=1 what=1 | c19/18/1
+> 762 agreed answer_to=7046 run.seq=901 run.cluster=1 run.epoch=1 commit=c19 change=18 version=1 kind=1 role=1
+763 answered about=762 answer_to=7046 change=18 version=1 result=1
+> 764 proc.exited
+765 run_over order=761 order_digest=o761 output=u761.1 output_bytes=90 ran_ms=60 try=1 how=1
+766 fitted wanted=761 tree=t16a change=18 version=1 on_landing=13 step=1 steps=1 result=1 layout=1 protected=1 folders:tools/judge
+767 joined seat=18 change=18 version=1
+768 asked key=k72 tree=t16a ahead=t15 build=72 landing=13 limit_ms=3600000 form=2 use=1 why=1 try=1 change=18 version=1 depth=1
+> 769 answer_came key=k72 answer=a72 log=l72 build=72 answer_bytes=420 log_bytes=2100 what=1 ahead_log=h72 ahead_log_bytes=2000
+770 listed tree=t16a targets=l72 ahead_targets=h72 rules=r1 image=i1 program=p1 judge=j1 build=72 count=40 checks=12 checks_ahead=12
+771 asked key=k73 question=q37 tree=t16a ahead=t15 build=73 landing=13 limit_ms=3600000 form=1 use=1 why=1 try=1 change=18 version=1 depth=1
+> 772 brought item.seq=517 item.cluster=1 item.epoch=1 answer_to=7047 run.seq=919 run.cluster=1 run.epoch=1 word=517 word_kind=1 commit=c20 tree=wc20 source=1
+773 offered item.seq=517 item.cluster=1 item.epoch=1 brought=772 run.seq=919 run.cluster=1 run.epoch=1 word=517 word_kind=1 commit=c20 tree=wc20 change=19 version=1 source=1
+774 answered about=772 answer_to=7047 change=19 version=1 result=1
+775 fit_wanted on_commit=m13 on_landing=13 changes=1 what=1 | c20/19/1
+> 776 agreed answer_to=7048 run.seq=901 run.cluster=1 run.epoch=1 commit=c20 change=19 version=1 kind=1 role=1
+777 answered about=776 answer_to=7048 change=19 version=1 result=1
+> 778 proc.exited
+779 run_over order=775 order_digest=o775 output=u775.1 output_bytes=90 ran_ms=60 try=1 how=1
+780 fitted wanted=775 tree=t16b change=19 version=1 on_landing=13 step=1 steps=1 result=1 layout=1 protected=1 folders:lib/door
+781 joined seat=19 change=19 version=1
+782 fit_wanted on_commit=m13 on_landing=13 changes=2 what=1 | c19/18/1, c20/19/1
+> 783 proc.exited
+784 run_over order=782 order_digest=o782 output=u782.1 output_bytes=90 ran_ms=60 try=1 how=1
+785 fitted wanted=782 tree=t16a change=18 version=1 on_landing=13 step=1 steps=2 result=1 layout=1 protected=1 folders:tools/judge
+786 fitted wanted=782 tree=t16 change=19 version=1 on_landing=13 step=2 steps=2 result=1 layout=1 protected=1 folders:lib/door
+787 asked key=k74 tree=t16 ahead=t15 build=74 landing=13 limit_ms=3600000 form=2 use=1 why=2 try=1 depth=2 seat=19
+> 788 answer_came key=k74 answer=a74 log=l74 build=74 answer_bytes=420 log_bytes=2100 what=1 ahead_log=h74 ahead_log_bytes=2000
+789 listed tree=t16 targets=l74 ahead_targets=h74 rules=r1 image=i1 program=p1 judge=j1 build=74 count=40 checks=12 checks_ahead=12
+790 asked key=k75 question=q38 tree=t16 ahead=t15 build=75 landing=13 limit_ms=3600000 form=1 use=1 why=2 try=1 depth=2 seat=19
+> 791 answer_came key=k75 answer=a75 log=l75 build=75 answer_bytes=420 log_bytes=2100 what=1
+792 told answer=a75 log=l75 build=75 required=12 seen=12 machine=3 took_ms=400000 answer_bytes=420 log_bytes=2100 verdict=1 level=2 machines=1
+793 fit_wanted on_commit=m13 question=q38 landing=14 on_landing=13 changes=2 what=2 | c19/18/1, c20/19/1
+> 794 proc.exited
+795 run_over order=793 order_digest=o793 output=u793.1 output_bytes=90 ran_ms=60 try=1 how=1
+796 fitted wanted=793 tree=t16a commit=m14x change=18 version=1 on_landing=13 step=1 steps=2 result=1 layout=1 protected=1 folders:tools/judge
+797 fitted wanted=793 tree=t16 commit=m14y change=19 version=1 on_landing=13 step=2 steps=2 result=1 layout=1 protected=1 folders:lib/door
+> 798 clock.tick
+799 opened answer=a75 from_commit=m13 to_commit=m14y from_tree=t15 to_tree=t16 question=q38 landing=14 before=13 build=75 changes=2 line=1 attempt=18 | 516.1.1/c19/18/1, 517.1.1/c20/19/1
+# landmove believes nobody: its own look at the guard says that change 18 touches the judge. The landing is over, nothing has moved, and both changes stay in the line
+> 800 proc.exited
+801 run_over order=799 order_digest=o799 output=u799.1 output_bytes=90 ran_ms=60 try=1 exit_code=5 how=1
+802 said order=799 commit=m13 tree=t15 output=u799.1 output_bytes=90 change=18 try=1 program=1 result=3 refusal=13 exit_code=5 attempt=18 newest_landing=13
+803 joined seat=18 change=18 version=1 alone=1
+= latest=13 door=open line=18.1,19.1
+# alone it is refused, too: a secret stands in it. It goes back at once and costs no try
+> 804 answer_came key=k73 answer=a73 log=l73 build=73 answer_bytes=420 log_bytes=2100 what=1
+805 told answer=a73 log=l73 build=73 required=12 seen=12 machine=3 took_ms=400000 answer_bytes=420 log_bytes=2100 verdict=1 level=2 machines=1
+806 fit_wanted on_commit=m13 question=q37 landing=14 on_landing=13 changes=1 what=2 | c19/18/1
+> 807 proc.exited
+808 run_over order=806 order_digest=o806 output=u806.1 output_bytes=90 ran_ms=60 try=1 how=1
+809 fitted wanted=806 tree=t16a commit=m14z change=18 version=1 on_landing=13 step=1 steps=1 result=1 layout=1 protected=1 folders:tools/judge
+> 810 clock.tick
+811 opened answer=a73 from_commit=m13 to_commit=m14z from_tree=t15 to_tree=t16a question=q37 landing=14 before=13 build=73 changes=1 line=1 attempt=19 | 516.1.1/c19/18/1
+> 812 proc.exited
+813 run_over order=811 order_digest=o811 output=u811.1 output_bytes=90 ran_ms=60 try=1 exit_code=6 how=1
+814 said order=811 commit=m13 tree=t15 output=u811.1 output_bytes=90 change=18 try=1 program=1 result=3 refusal=6 exit_code=6 attempt=19 newest_landing=13
+815 left item.seq=516 item.cluster=1 item.epoch=1 proof=u811.1 proof_bytes=90 change=18 version=1 seat=18 why=9 refusal=6 paths:lib/door/key.txt
+816 fit_wanted on_commit=m13 on_landing=13 changes=1 what=1 | c20/19/1
+> 817 proc.exited
+818 run_over order=816 order_digest=o816 output=u816.1 output_bytes=90 ran_ms=60 try=1 how=1
+819 fitted wanted=816 tree=t16b change=19 version=1 on_landing=13 step=1 steps=1 result=1 layout=1 protected=1 folders:lib/door
+820 asked key=k76 tree=t16b ahead=t15 build=76 landing=13 limit_ms=3600000 form=2 use=1 why=1 try=1 change=19 version=1 depth=1
+> 821 answer_came key=k76 answer=a76 log=l76 build=76 answer_bytes=420 log_bytes=2100 what=1 ahead_log=h76 ahead_log_bytes=2000
+822 listed tree=t16b targets=l76 ahead_targets=h76 rules=r1 image=i1 program=p1 judge=j1 build=76 count=40 checks=12 checks_ahead=12
+823 asked key=k77 question=q39 tree=t16b ahead=t15 build=77 landing=13 limit_ms=3600000 form=1 use=1 why=1 try=1 change=19 version=1 depth=1
+> 824 answer_came key=k77 answer=a77 log=l77 build=77 answer_bytes=420 log_bytes=2100 what=1
+825 told answer=a77 log=l77 build=77 required=12 seen=12 machine=3 took_ms=400000 answer_bytes=420 log_bytes=2100 verdict=1 level=2 machines=1
+826 fit_wanted on_commit=m13 question=q39 landing=14 on_landing=13 changes=1 what=2 | c20/19/1
+> 827 proc.exited
+828 run_over order=826 order_digest=o826 output=u826.1 output_bytes=90 ran_ms=60 try=1 how=1
+829 fitted wanted=826 tree=t16b commit=m14 change=19 version=1 on_landing=13 step=1 steps=1 result=1 layout=1 protected=1 folders:lib/door
+> 830 clock.tick
+831 opened answer=a77 from_commit=m13 to_commit=m14 from_tree=t15 to_tree=t16b question=q39 landing=14 before=13 build=77 changes=1 line=1 attempt=20 | 517.1.1/c20/19/1
+# this time the branch moved, and the tree there is not the proven one. `said` brings the newest number in the branch, 14, so the state gets 15
+> 832 proc.exited
+833 run_over order=831 order_digest=o831 output=u831.1 output_bytes=90 ran_ms=60 try=1 exit_code=9 how=1
+834 said order=831 commit=x2 tree=tx2 output=u831.1 output_bytes=90 try=1 program=1 result=6 exit_code=9 attempt=20 newest_landing=14
+835 left item.seq=517 item.cluster=1 item.epoch=1 change=19 version=1 seat=19 why=9
+836 moved_outside commit=x2 tree=tx2 before=14 landing=15 line=1
+837 door reason=4 state=1 way=3
+838 task_wanted landing=14 proof=u831.1 proof_bytes=90 why=7
+839 copy_wanted commit=x2 from_commit=m13 landing=15 try=1 sort=1 line=1 place:second name:refs/heads/latest
+> 840 proc.exited
+841 run_over order=839 order_digest=o839 output=u839.1 output_bytes=90 ran_ms=60 try=1 how=1
+842 said order=839 commit=x2 output=u839.1 output_bytes=90 try=1 program=2 result=1
+843 copied wanted=839 commit=x2 landing=15 try=1 sort=1 line=1 result=1 place:second
+# only a person opens this again
+> 844 wished answer_to=7049 act.seq=90 act.cluster=1 act.epoch=1 person=4 what=4 reason=4
+845 answered about=844 answer_to=7049 result=1
+846 door wish=844 person=4 reason=4 state=2 way=1
+= latest=15 good=13 door=open line=- waiting=- owed=0
+## 14. Two landings are taken back by one
+# two changes land one after the other, each green in its folders
+> 847 brought item.seq=518 item.cluster=1 item.epoch=1 answer_to=7050 run.seq=920 run.cluster=1 run.epoch=1 word=518 word_kind=1 commit=c21 tree=wc21 source=1
+848 offered item.seq=518 item.cluster=1 item.epoch=1 brought=847 run.seq=920 run.cluster=1 run.epoch=1 word=518 word_kind=1 commit=c21 tree=wc21 change=20 version=1 source=1
+849 answered about=847 answer_to=7050 change=20 version=1 result=1
+850 fit_wanted on_commit=x2 on_landing=15 changes=1 what=1 | c21/20/1
+> 851 agreed answer_to=7051 run.seq=901 run.cluster=1 run.epoch=1 commit=c21 change=20 version=1 kind=1 role=1
+852 answered about=851 answer_to=7051 change=20 version=1 result=1
+> 853 proc.exited
+854 run_over order=850 order_digest=o850 output=u850.1 output_bytes=90 ran_ms=60 try=1 how=1
+855 fitted wanted=850 tree=tr16 change=20 version=1 on_landing=15 step=1 steps=1 result=1 layout=1 protected=1 folders:apps/desk
+856 joined seat=20 change=20 version=1
+857 asked key=k78 tree=tr16 ahead=tx2 build=78 landing=15 limit_ms=3600000 form=2 use=1 why=1 try=1 change=20 version=1 depth=1
+> 858 answer_came key=k78 answer=a78 log=l78 build=78 answer_bytes=420 log_bytes=2100 what=1 ahead_log=h78 ahead_log_bytes=2000
+859 listed tree=tr16 targets=l78 ahead_targets=h78 rules=r1 image=i1 program=p1 judge=j1 build=78 count=40 checks=12 checks_ahead=12
+860 asked key=k79 question=q40 tree=tr16 ahead=tx2 build=79 landing=15 limit_ms=3600000 form=1 use=1 why=1 try=1 change=20 version=1 depth=1
+> 861 answer_came key=k79 answer=a79 log=l79 build=79 answer_bytes=420 log_bytes=2100 what=1
+862 told answer=a79 log=l79 build=79 required=12 seen=12 machine=3 took_ms=400000 answer_bytes=420 log_bytes=2100 verdict=1 level=2 machines=1
+863 fit_wanted on_commit=x2 question=q40 landing=16 on_landing=15 changes=1 what=2 | c21/20/1
+> 864 proc.exited
+865 run_over order=863 order_digest=o863 output=u863.1 output_bytes=90 ran_ms=60 try=1 how=1
+866 fitted wanted=863 tree=tr16 commit=m16 change=20 version=1 on_landing=15 step=1 steps=1 result=1 layout=1 protected=1 folders:apps/desk
+> 867 clock.tick
+868 opened answer=a79 from_commit=x2 to_commit=m16 from_tree=tx2 to_tree=tr16 question=q40 landing=16 before=15 build=79 changes=1 line=1 attempt=21 | 518.1.1/c21/20/1
+> 869 proc.exited
+870 run_over order=868 order_digest=o868 output=u868.1 output_bytes=90 ran_ms=60 try=1 how=1
+871 said order=868 commit=m16 tree=tr16 output=u868.1 output_bytes=90 try=1 program=1 result=1 attempt=21 newest_landing=16
+872 landed opened=868 commit=m16 tree=tr16 landing=16 changes=1 attempt=21
+873 door reason=3 state=1 way=3
+874 copy_wanted commit=m16 from_commit=x2 landing=16 try=1 sort=1 line=1 place:second name:refs/heads/latest
+> 875 proc.exited
+876 run_over order=874 order_digest=o874 output=u874.1 output_bytes=90 ran_ms=60 try=1 how=1
+877 said order=874 commit=m16 output=u874.1 output_bytes=90 try=1 program=2 result=1
+878 copied wanted=874 commit=m16 landing=16 try=1 sort=1 line=1 result=1 place:second
+879 door reason=3 state=2 way=1
+> 880 brought item.seq=519 item.cluster=1 item.epoch=1 answer_to=7052 run.seq=921 run.cluster=1 run.epoch=1 word=519 word_kind=1 commit=c22 tree=wc22 source=1
+881 offered item.seq=519 item.cluster=1 item.epoch=1 brought=880 run.seq=921 run.cluster=1 run.epoch=1 word=519 word_kind=1 commit=c22 tree=wc22 change=21 version=1 source=1
+882 answered about=880 answer_to=7052 change=21 version=1 result=1
+883 fit_wanted on_commit=m16 on_landing=16 changes=1 what=1 | c22/21/1
+> 884 agreed answer_to=7053 run.seq=901 run.cluster=1 run.epoch=1 commit=c22 change=21 version=1 kind=1 role=1
+885 answered about=884 answer_to=7053 change=21 version=1 result=1
+> 886 proc.exited
+887 run_over order=883 order_digest=o883 output=u883.1 output_bytes=90 ran_ms=60 try=1 how=1
+888 fitted wanted=883 tree=tr17 change=21 version=1 on_landing=16 step=1 steps=1 result=1 layout=1 protected=1 folders:apps/door
+889 joined seat=21 change=21 version=1
+890 asked key=k80 tree=tr17 ahead=tr16 build=80 landing=16 limit_ms=3600000 form=2 use=1 why=1 try=1 change=21 version=1 depth=1
+> 891 answer_came key=k80 answer=a80 log=l80 build=80 answer_bytes=420 log_bytes=2100 what=1 ahead_log=h80 ahead_log_bytes=2000
+892 listed tree=tr17 targets=l80 ahead_targets=h80 rules=r1 image=i1 program=p1 judge=j1 build=80 count=40 checks=12 checks_ahead=12
+893 asked key=k81 question=q41 tree=tr17 ahead=tr16 build=81 landing=16 limit_ms=3600000 form=1 use=1 why=1 try=1 change=21 version=1 depth=1
+> 894 answer_came key=k81 answer=a81 log=l81 build=81 answer_bytes=420 log_bytes=2100 what=1
+895 told answer=a81 log=l81 build=81 required=12 seen=12 machine=3 took_ms=400000 answer_bytes=420 log_bytes=2100 verdict=1 level=2 machines=1
+896 fit_wanted on_commit=m16 question=q41 landing=17 on_landing=16 changes=1 what=2 | c22/21/1
+> 897 proc.exited
+898 run_over order=896 order_digest=o896 output=u896.1 output_bytes=90 ran_ms=60 try=1 how=1
+899 fitted wanted=896 tree=tr17 commit=m17 change=21 version=1 on_landing=16 step=1 steps=1 result=1 layout=1 protected=1 folders:apps/door
+> 900 clock.tick
+901 opened answer=a81 from_commit=m16 to_commit=m17 from_tree=tr16 to_tree=tr17 question=q41 landing=17 before=16 build=81 changes=1 line=1 attempt=22 | 519.1.1/c22/21/1
+> 902 proc.exited
+903 run_over order=901 order_digest=o901 output=u901.1 output_bytes=90 ran_ms=60 try=1 how=1
+904 said order=901 commit=m17 tree=tr17 output=u901.1 output_bytes=90 try=1 program=1 result=1 attempt=22 newest_landing=17
+905 landed opened=901 commit=m17 tree=tr17 landing=17 changes=1 attempt=22
+906 door reason=3 state=1 way=3
+907 copy_wanted commit=m17 from_commit=m16 landing=17 try=1 sort=1 line=1 place:second name:refs/heads/latest
+> 908 proc.exited
+909 run_over order=907 order_digest=o907 output=u907.1 output_bytes=90 ran_ms=60 try=1 how=1
+910 said order=907 commit=m17 output=u907.1 output_bytes=90 try=1 program=2 result=1
+911 copied wanted=907 commit=m17 landing=17 try=1 sort=1 line=1 result=1 place:second
+912 door reason=3 state=2 way=1
+# the whole software is built in two parts on two machines. So `machine` is 0, and each red names its own
+> 913 clock.tick
+914 asked key=k82 tree=tr17 ahead=t15 build=82 landing=17 limit_ms=3600000 form=2 use=2 why=4 try=1
+> 915 answer_came key=k82 answer=a82 log=l82 build=82 answer_bytes=420 log_bytes=2100 what=1 ahead_log=h82 ahead_log_bytes=2000
+916 listed tree=tr17 targets=l82 ahead_targets=h82 rules=r1 image=i1 program=p1 judge=j1 build=82 count=40 checks=12 checks_ahead=12
+917 asked key=k83 question=q42 tree=tr17 ahead=t15 build=83 landing=17 limit_ms=3600000 form=1 use=2 why=4 try=1
+> 918 answer_came key=k83 answer=a83 log=l83 build=83 answer_bytes=420 log_bytes=2100 what=1
+919 check_named key=n5 check=5 name://apps/door:ring_test folder:apps/door
+920 told answer=a83 log=l83 build=83 required=12 seen=12 reds=2 named=2 took_ms=400000 answer_bytes=420 log_bytes=2100 verdict=2 level=2 machines=2 | 0/4/3, 0/5/5
+# not on the machine that said red, and never on machine 6, which is doubted: bits 3 and 6, then bits 5 and 6
+921 asked key=k84 question=q43 tree=tr17 ahead=t15 build=84 landing=17 limit_ms=600000 form=1 use=3 why=3 try=1 check=4 about=83 place=4 not_machines=72
+922 asked key=k85 question=q44 tree=tr17 ahead=t15 build=85 landing=17 limit_ms=600000 form=1 use=3 why=3 try=1 check=5 about=83 place=4 not_machines=96
+> 923 answer_came key=k84 answer=a84 log=l84 build=84 answer_bytes=420 log_bytes=2100 what=1
+924 told answer=a84 log=l84 build=84 required=1 seen=1 reds=1 named=1 machine=4 took_ms=9000 answer_bytes=420 log_bytes=2100 verdict=2 level=2 machines=1 | 0/4/4
+# the other runs of both searches are left out, they look like those of story 8. Each check has its own landing at fault
+> 925 answer_came key=k85 answer=a85 log=l85 build=85 answer_bytes=420 log_bytes=2100 what=1
+926 told answer=a85 log=l85 build=85 required=1 seen=1 reds=1 named=1 machine=4 took_ms=9000 answer_bytes=420 log_bytes=2100 verdict=2 level=2 machines=1 | 0/5/4
+927 marked check=4 landing=16 build=83 line=2 state=1 fault=1
+928 fit_wanted on_commit=m17 takes_back=16 on_landing=17 what=3
+929 marked check=5 landing=17 build=83 line=2 state=1 fault=1
+930 fit_wanted on_commit=m17 takes_back=17 on_landing=17 what=3
+> 931 proc.exited
+932 run_over order=928 order_digest=o928 output=u928.1 output_bytes=90 ran_ms=60 try=1 how=1
+933 fitted wanted=928 tree=tr18a commit=c23 takes_back=16 on_landing=17 step=1 steps=1 result=1 built_on=1 layout=1 protected=1 folders:apps/desk
+934 brought commit=c23 tree=tr18a takes_back=16 class=1 source=2
+935 offered brought=934 commit=c23 tree=tr18a change=22 version=1 takes_back=16 class=1 source=2
+936 answered about=934 change=22 version=1 result=1
+937 agreed commit=c23 change=22 version=1 takes_back=16 kind=4 class=1 role=3
+938 answered about=937 change=22 version=1 result=1
+939 fit_wanted on_commit=m17 on_landing=17 changes=1 what=1 | c23/22/1
+> 940 proc.exited
+941 run_over order=930 order_digest=o930 output=u930.1 output_bytes=90 ran_ms=60 try=1 how=1
+942 fitted wanted=930 tree=tr18b commit=c24 takes_back=17 on_landing=17 step=1 steps=1 result=1 built_on=1 layout=1 protected=1 folders:apps/door
+943 brought commit=c24 tree=tr18b takes_back=17 class=1 source=2
+944 offered brought=943 commit=c24 tree=tr18b change=23 version=1 takes_back=17 class=1 source=2
+945 answered about=943 change=23 version=1 result=1
+946 agreed commit=c24 change=23 version=1 takes_back=17 kind=4 class=1 role=3
+947 answered about=946 change=23 version=1 result=1
+948 fit_wanted on_commit=m17 on_landing=17 changes=1 what=1 | c24/23/1
+# both stand at the front, and all waiting repairs go into one stack. Their builds alone are left out
+> 949 proc.exited
+950 run_over order=939 order_digest=o939 output=u939.1 output_bytes=90 ran_ms=60 try=1 how=1
+951 fitted wanted=939 tree=tr18a change=22 version=1 on_landing=17 step=1 steps=1 result=1 layout=1 protected=1 folders:apps/desk
+952 joined seat=22 change=22 version=1 class=1
+> 953 proc.exited
+954 run_over order=948 order_digest=o948 output=u948.1 output_bytes=90 ran_ms=60 try=1 how=1
+955 fitted wanted=948 tree=tr18b change=23 version=1 on_landing=17 step=1 steps=1 result=1 layout=1 protected=1 folders:apps/door
+956 joined seat=23 change=23 version=1 class=1
+957 fit_wanted on_commit=m17 on_landing=17 changes=2 what=1 | c23/22/1, c24/23/1
+= latest=17 good=13 line=22.1,23.1
+> 958 proc.exited
+959 run_over order=957 order_digest=o957 output=u957.1 output_bytes=90 ran_ms=60 try=1 how=1
+960 fitted wanted=957 tree=tr18a change=22 version=1 on_landing=17 step=1 steps=2 result=1 layout=1 protected=1 folders:apps/desk
+961 fitted wanted=957 tree=tr18 change=23 version=1 on_landing=17 step=2 steps=2 result=1 layout=1 protected=1 folders:apps/door
+962 asked key=k86 tree=tr18 ahead=tr17 build=86 landing=17 limit_ms=3600000 form=2 use=1 why=2 try=1 depth=2 seat=23
+> 963 answer_came key=k86 answer=a86 log=l86 build=86 answer_bytes=420 log_bytes=2100 what=1 ahead_log=h86 ahead_log_bytes=2000
+964 listed tree=tr18 targets=l86 ahead_targets=h86 rules=r1 image=i1 program=p1 judge=j1 build=86 count=40 checks=12 checks_ahead=12
+965 asked key=k87 question=q45 tree=tr18 ahead=tr17 build=87 landing=17 limit_ms=3600000 form=1 use=1 why=2 try=1 depth=2 seat=23
+> 966 answer_came key=k87 answer=a87 log=l87 build=87 answer_bytes=420 log_bytes=2100 what=1
+967 told answer=a87 log=l87 build=87 required=12 seen=12 machine=3 took_ms=400000 answer_bytes=420 log_bytes=2100 verdict=1 level=2 machines=1
+968 fit_wanted on_commit=m17 question=q45 landing=18 on_landing=17 changes=2 what=2 | c23/22/1, c24/23/1
+> 969 proc.exited
+970 run_over order=968 order_digest=o968 output=u968.1 output_bytes=90 ran_ms=60 try=1 how=1
+971 fitted wanted=968 tree=tr18a commit=m18x change=22 version=1 on_landing=17 step=1 steps=2 result=1 layout=1 protected=1 folders:apps/desk
+972 fitted wanted=968 tree=tr18 commit=m18 change=23 version=1 on_landing=17 step=2 steps=2 result=1 layout=1 protected=1 folders:apps/door
+> 973 clock.tick
+974 opened answer=a87 from_commit=m17 to_commit=m18 from_tree=tr17 to_tree=tr18 question=q45 landing=18 before=17 build=87 changes=2 line=1 attempt=23 | 0.0.0/c23/22/1/16, 0.0.0/c24/23/1/17
+> 975 proc.exited
+976 run_over order=974 order_digest=o974 output=u974.1 output_bytes=90 ran_ms=60 try=1 how=1
+977 said order=974 commit=m18 tree=tr18 output=u974.1 output_bytes=90 try=1 program=1 result=1 attempt=23 newest_landing=18
+978 landed opened=974 commit=m18 tree=tr18 landing=18 changes=2 taken_back=2 attempt=23
+979 task_wanted item.seq=518 item.cluster=1 item.epoch=1 landing=16 change=20 version=1 why=5
+980 task_wanted item.seq=519 item.cluster=1 item.epoch=1 landing=17 change=21 version=1 why=5
+981 door reason=3 state=1 way=3
+982 copy_wanted commit=m18 from_commit=m17 landing=18 try=1 sort=1 line=1 place:second name:refs/heads/latest
+983 asked key=k88 tree=tr18 ahead=t15 build=88 landing=18 limit_ms=3600000 form=2 use=2 why=4 try=1
+> 984 proc.exited
+985 run_over order=982 order_digest=o982 output=u982.1 output_bytes=90 ran_ms=60 try=1 how=1
+986 said order=982 commit=m18 output=u982.1 output_bytes=90 try=1 program=2 result=1
+987 copied wanted=982 commit=m18 landing=18 try=1 sort=1 line=1 result=1 place:second
+988 door reason=3 state=2 way=1
+> 989 answer_came key=k88 answer=a88 log=l88 build=88 answer_bytes=420 log_bytes=2100 what=1 ahead_log=h88 ahead_log_bytes=2000
+990 listed tree=tr18 targets=l88 ahead_targets=h88 rules=r1 image=i1 program=p1 judge=j1 build=88 count=40 checks=12 checks_ahead=12
+991 asked key=k89 question=q46 tree=tr18 ahead=t15 build=89 landing=18 limit_ms=3600000 form=1 use=2 why=4 try=1
+> 992 answer_came key=k89 answer=a89 log=l89 build=89 answer_bytes=420 log_bytes=2100 what=1
+993 told answer=a89 log=l89 build=89 required=12 seen=12 machine=3 took_ms=400000 answer_bytes=420 log_bytes=2100 verdict=1 level=2 machines=1
+994 marked check=4 build=89 line=2 state=2
+995 marked check=5 build=89 line=2 state=2
+> 996 clock.tick
+997 opened answer=a89 from_commit=m13 to_commit=m18 from_tree=t15 to_tree=tr18 question=q46 landing=18 before=13 build=89 line=2 attempt=24
+> 998 proc.exited
+999 run_over order=997 order_digest=o997 output=u997.1 output_bytes=90 ran_ms=60 try=1 how=1
+1000 said order=997 commit=m18 tree=tr18 output=u997.1 output_bytes=90 try=1 program=1 result=1 attempt=24 newest_landing=18
+1001 good commit=m18 tree=tr18 question=q46 landing=18 before=13 build=89 state=1
+> 1002 agreed answer_to=7054 run.seq=901 run.cluster=1 run.epoch=1 commit=c23 change=22 version=1 kind=5 role=1 takes_back=16
+1003 answered about=1002 answer_to=7054 change=22 version=1 result=1
+> 1004 agreed answer_to=7055 run.seq=901 run.cluster=1 run.epoch=1 commit=c24 change=23 version=1 kind=5 role=1 takes_back=17
+1005 answered about=1004 answer_to=7055 change=23 version=1 result=1
+# *good* goes over 14 to 18 in one move. The rows of 18 say that the work of 16 and that of 17 are not in it
+= latest=18 good=18 door=open line=- waiting=- owed=0
+## 15. The answer that came late is red
+> 1006 brought item.seq=520 item.cluster=1 item.epoch=1 answer_to=7056 run.seq=924 run.cluster=1 run.epoch=1 word=520 word_kind=1 commit=c25 tree=wc25 source=1
+1007 offered item.seq=520 item.cluster=1 item.epoch=1 brought=1006 run.seq=924 run.cluster=1 run.epoch=1 word=520 word_kind=1 commit=c25 tree=wc25 change=24 version=1 source=1
+1008 answered about=1006 answer_to=7056 change=24 version=1 result=1
+1009 fit_wanted on_commit=m18 on_landing=18 changes=1 what=1 | c25/24/1
+> 1010 agreed answer_to=7057 run.seq=901 run.cluster=1 run.epoch=1 commit=c25 change=24 version=1 kind=1 role=1
+1011 answered about=1010 answer_to=7057 change=24 version=1 result=1
+> 1012 proc.exited
+1013 run_over order=1009 order_digest=o1009 output=u1009.1 output_bytes=90 ran_ms=60 try=1 how=1
+1014 fitted wanted=1009 tree=tr19 change=24 version=1 on_landing=18 step=1 steps=1 result=1 layout=1 protected=1 folders:lib/hall
+1015 joined seat=24 change=24 version=1
+1016 asked key=k90 tree=tr19 ahead=tr18 build=90 landing=18 limit_ms=3600000 form=2 use=1 why=1 try=1 change=24 version=1 depth=1
+> 1017 answer_came key=k90 answer=a90 log=l90 build=90 answer_bytes=420 log_bytes=2100 what=1 ahead_log=h90 ahead_log_bytes=2000
+1018 listed tree=tr19 targets=l90 ahead_targets=h90 rules=r1 image=i1 program=p1 judge=j1 build=90 count=40 checks=12 checks_ahead=12
+1019 asked key=k91 question=q47 tree=tr19 ahead=tr18 build=91 landing=18 limit_ms=3600000 form=1 use=1 why=1 try=1 change=24 version=1 depth=1
+> 1020 clock.tick
+1021 told build=91 took_ms=3600000 verdict=5
+1022 asked key=k91r question=q47 tree=tr19 ahead=tr18 build=92 landing=18 limit_ms=3600000 form=1 use=1 why=5 fresh=1 try=2 change=24 version=1 depth=1 about=91 place=2 not_machines=16
+# the first try answers after all, and it is red. It ends nothing, but it is the first real answer to this question, and nothing has landed on it yet
+> 1023 answer_came key=k91 answer=a91 log=l91 build=91 answer_bytes=420 log_bytes=2100 what=1
+1024 told answer=a91 log=l91 build=91 required=12 seen=12 reds=1 named=1 machine=3 took_ms=3700000 answer_bytes=420 log_bytes=2100 verdict=2 level=2 machines=1 late=1 | 0/1/3
+1025 asked key=k93 question=q48 tree=tr19 ahead=tr18 build=93 landing=18 limit_ms=600000 form=1 use=3 why=3 try=1 check=1 about=91 place=2 depth=1 seat=24 not_machines=72
+# the second try is green. A repeat never turns red into green (R3): `differs`, and nothing lands
+> 1026 answer_came key=k91r answer=a92 log=l92 build=92 answer_bytes=420 log_bytes=2100 what=1
+1027 told answer=a92 log=l92 build=92 required=12 seen=12 machine=4 took_ms=400000 answer_bytes=420 log_bytes=2100 verdict=1 level=2 machines=1 differs=1
+= latest=18 line=24.1
+# this check was unsteady long before (story 3), and alone it is green on the same tree. So the red has its reason
+> 1028 answer_came key=k93 answer=a93 log=l93 build=93 answer_bytes=420 log_bytes=2100 what=1
+1029 told answer=a93 log=l93 build=93 required=1 seen=1 machine=4 took_ms=9000 answer_bytes=420 log_bytes=2100 verdict=1 level=2 machines=1
+1030 cleared build=91 check=1 green_build=93 why=1
+1031 fit_wanted on_commit=m18 question=q47 landing=19 on_landing=18 changes=1 what=2 | c25/24/1
+> 1032 proc.exited
+1033 run_over order=1031 order_digest=o1031 output=u1031.1 output_bytes=90 ran_ms=60 try=1 how=1
+1034 fitted wanted=1031 tree=tr19 commit=m19 change=24 version=1 on_landing=18 step=1 steps=1 result=1 layout=1 protected=1 folders:lib/hall
+> 1035 clock.tick
+1036 opened answer=a91 from_commit=m18 to_commit=m19 from_tree=tr18 to_tree=tr19 question=q47 landing=19 before=18 build=91 changes=1 line=1 attempt=25 | 520.1.1/c25/24/1
+= cleared=1:1 order=19
+> 1037 proc.exited
+1038 run_over order=1036 order_digest=o1036 output=u1036.1 output_bytes=90 ran_ms=60 try=1 how=1
+1039 said order=1036 commit=m19 tree=tr19 output=u1036.1 output_bytes=90 try=1 program=1 result=1 attempt=25 newest_landing=19
+1040 landed opened=1036 commit=m19 tree=tr19 landing=19 changes=1 attempt=25
+1041 door reason=3 state=1 way=3
+1042 copy_wanted commit=m19 from_commit=m18 landing=19 try=1 sort=1 line=1 place:second name:refs/heads/latest
+> 1043 proc.exited
+1044 run_over order=1042 order_digest=o1042 output=u1042.1 output_bytes=90 ran_ms=60 try=1 how=1
+1045 said order=1042 commit=m19 output=u1042.1 output_bytes=90 try=1 program=2 result=1
+1046 copied wanted=1042 commit=m19 landing=19 try=1 sort=1 line=1 result=1 place:second
+1047 door reason=3 state=2 way=1
+= latest=19 good=18 door=open line=- waiting=- owed=0
+## 16. Somebody sets *good* back by hand
+> 1048 clock.tick
+1049 asked key=k94 tree=tr19 ahead=tr18 build=94 landing=19 limit_ms=3600000 form=2 use=2 why=4 try=1
+> 1050 answer_came key=k94 answer=a94 log=l94 build=94 answer_bytes=420 log_bytes=2100 what=1 ahead_log=h94 ahead_log_bytes=2000
+1051 listed tree=tr19 targets=l94 ahead_targets=h94 rules=r1 image=i1 program=p1 judge=j1 build=94 count=40 checks=12 checks_ahead=12
+1052 asked key=k95 question=q49 tree=tr19 ahead=tr18 build=95 landing=19 limit_ms=3600000 form=1 use=2 why=4 try=1
+> 1053 answer_came key=k95 answer=a95 log=l95 build=95 answer_bytes=420 log_bytes=2100 what=1
+1054 told answer=a95 log=l95 build=95 required=12 seen=12 machine=3 took_ms=400000 answer_bytes=420 log_bytes=2100 verdict=1 level=2 machines=1
+> 1055 clock.tick
+1056 opened answer=a95 from_commit=m18 to_commit=m19 from_tree=tr18 to_tree=tr19 question=q49 landing=19 before=18 build=95 line=2 attempt=26
+# landmove finds the branch at the commit of landing 13. The record says so, and it uses up no number. A release must wait
+> 1057 proc.exited
+1058 run_over order=1056 order_digest=o1056 output=u1056.1 output_bytes=90 ran_ms=60 try=1 exit_code=4 how=1
+1059 said order=1056 commit=m13 tree=t15 output=u1056.1 output_bytes=90 try=1 program=1 result=5 exit_code=4 attempt=26 newest_landing=13
+1060 moved_outside commit=m13 tree=t15 before=13 landing=13 line=2
+1061 good commit=m18 tree=tr18 question=q46 landing=18 build=89 state=2
+1062 asked key=k96 tree=tr19 ahead=t15 build=96 landing=19 limit_ms=3600000 form=2 use=2 why=4 try=1
+= latest=19 good=13? door=open
+# another tree stands ahead now, so it is another question. *Good* goes on from where it stands; the next landing is 20
+> 1063 answer_came key=k96 answer=a96 log=l96 build=96 answer_bytes=420 log_bytes=2100 what=1 ahead_log=h96 ahead_log_bytes=2000
+1064 listed tree=tr19 targets=l96 ahead_targets=h96 rules=r1 image=i1 program=p1 judge=j1 build=96 count=40 checks=12 checks_ahead=12
+1065 asked key=k97 question=q50 tree=tr19 ahead=t15 build=97 landing=19 limit_ms=3600000 form=1 use=2 why=4 try=1
+> 1066 answer_came key=k97 answer=a97 log=l97 build=97 answer_bytes=420 log_bytes=2100 what=1
+1067 told answer=a97 log=l97 build=97 required=12 seen=12 machine=3 took_ms=400000 answer_bytes=420 log_bytes=2100 verdict=1 level=2 machines=1
+> 1068 clock.tick
+1069 opened answer=a97 from_commit=m13 to_commit=m19 from_tree=t15 to_tree=tr19 question=q50 landing=19 before=13 build=97 line=2 attempt=27
+# meanwhile somebody has set it to x2, the state that somebody else made in story 13. Its newest line says 14, but by our records it is landing 15. *Good* stands on 15 now, and the next order begins there
+> 1070 proc.exited
+1071 run_over order=1069 order_digest=o1069 output=u1069.1 output_bytes=90 ran_ms=60 try=1 exit_code=4 how=1
+1072 said order=1069 commit=x2 tree=tx2 output=u1069.1 output_bytes=90 try=1 program=1 result=5 exit_code=4 attempt=27 newest_landing=14
+1073 moved_outside commit=x2 tree=tx2 before=14 landing=15 line=2
+1074 good commit=m18 tree=tr18 question=q46 landing=18 build=89 state=2
+1075 asked key=k98 tree=tr19 ahead=tx2 build=98 landing=19 limit_ms=3600000 form=2 use=2 why=4 try=1
+= latest=19 good=15? door=open
+> 1076 answer_came key=k98 answer=a98 log=l98 build=98 answer_bytes=420 log_bytes=2100 what=1 ahead_log=h98 ahead_log_bytes=2000
+1077 listed tree=tr19 targets=l98 ahead_targets=h98 rules=r1 image=i1 program=p1 judge=j1 build=98 count=40 checks=12 checks_ahead=12
+1078 asked key=k99 question=q51 tree=tr19 ahead=tx2 build=99 landing=19 limit_ms=3600000 form=1 use=2 why=4 try=1
+> 1079 answer_came key=k99 answer=a99 log=l99 build=99 answer_bytes=420 log_bytes=2100 what=1
+1080 told answer=a99 log=l99 build=99 required=12 seen=12 machine=3 took_ms=400000 answer_bytes=420 log_bytes=2100 verdict=1 level=2 machines=1
+> 1081 clock.tick
+1082 opened answer=a99 from_commit=x2 to_commit=m19 from_tree=tx2 to_tree=tr19 question=q51 landing=19 before=15 build=99 line=2 attempt=28
+> 1083 proc.exited
+1084 run_over order=1082 order_digest=o1082 output=u1082.1 output_bytes=90 ran_ms=60 try=1 how=1
+1085 said order=1082 commit=m19 tree=tr19 output=u1082.1 output_bytes=90 try=1 program=1 result=1 attempt=28 newest_landing=19
+1086 good commit=m19 tree=tr19 question=q51 landing=19 before=15 build=99 state=1
+= latest=19 good=19 door=open line=- waiting=- owed=0
+## 17. A fault that the machine may not take back
+# the change makes a permanent layout longer. The lock is a protected file, so an owner has to say yes. But the only owner made it himself: two others read it, then he confirms it
+> 1087 brought item.seq=521 item.cluster=1 item.epoch=1 answer_to=7058 person=4 word=521 word_kind=1 commit=c26 tree=wc26 source=1
+1088 offered item.seq=521 item.cluster=1 item.epoch=1 brought=1087 person=4 word=521 word_kind=1 commit=c26 tree=wc26 change=25 version=1 source=1
+1089 answered about=1087 answer_to=7058 change=25 version=1 result=1
+1090 fit_wanted on_commit=m19 on_landing=19 changes=1 what=1 | c26/25/1
+> 1091 agreed answer_to=7059 run.seq=901 run.cluster=1 run.epoch=1 commit=c26 change=25 version=1 kind=1 role=1
+1092 answered about=1091 answer_to=7059 change=25 version=1 result=1
+> 1093 agreed answer_to=7060 run.seq=902 run.cluster=1 run.epoch=1 commit=c26 change=25 version=1 kind=1 role=1
+1094 answered about=1093 answer_to=7060 change=25 version=1 result=1
+> 1095 agreed settled.seq=812 settled.cluster=1 settled.epoch=1 answer_to=7061 commit=c26 change=25 version=1 person=4 kind=3 role=2
+1096 answered about=1095 answer_to=7061 change=25 version=1 result=1
+> 1097 proc.exited
+1098 run_over order=1090 order_digest=o1090 output=u1090.1 output_bytes=90 ran_ms=60 try=1 how=1
+1099 fitted wanted=1090 tree=tr20 change=25 version=1 on_landing=19 step=1 steps=1 result=1 layout=2 protected=3 folders:systems/shop/catalog
+1100 joined seat=25 change=25 version=1
+1101 asked key=k100 tree=tr20 ahead=tr19 build=100 landing=19 limit_ms=3600000 form=2 use=1 why=1 try=1 change=25 version=1 depth=1
+> 1102 answer_came key=k100 answer=a100 log=l100 build=100 answer_bytes=420 log_bytes=2100 what=1 ahead_log=h100 ahead_log_bytes=2000
+1103 listed tree=tr20 targets=l100 ahead_targets=h100 rules=r1 image=i1 program=p1 judge=j1 build=100 count=40 checks=12 checks_ahead=12
+1104 asked key=k101 question=q52 tree=tr20 ahead=tr19 build=101 landing=19 limit_ms=3600000 form=1 use=1 why=1 try=1 change=25 version=1 depth=1
+> 1105 answer_came key=k101 answer=a101 log=l101 build=101 answer_bytes=420 log_bytes=2100 what=1
+1106 told answer=a101 log=l101 build=101 required=12 seen=12 machine=3 took_ms=400000 answer_bytes=420 log_bytes=2100 verdict=1 level=2 machines=1
+1107 fit_wanted on_commit=m19 question=q52 landing=20 on_landing=19 changes=1 what=2 | c26/25/1
+> 1108 proc.exited
+1109 run_over order=1107 order_digest=o1107 output=u1107.1 output_bytes=90 ran_ms=60 try=1 how=1
+1110 fitted wanted=1107 tree=tr20 commit=m20 change=25 version=1 on_landing=19 step=1 steps=1 result=1 layout=2 protected=3 folders:systems/shop/catalog
+> 1111 clock.tick
+1112 opened answer=a101 from_commit=m19 to_commit=m20 from_tree=tr19 to_tree=tr20 question=q52 landing=20 before=19 build=101 changes=1 line=1 attempt=29 | 521.1.1/c26/25/1
+> 1113 proc.exited
+1114 run_over order=1112 order_digest=o1112 output=u1112.1 output_bytes=90 ran_ms=60 try=1 how=1
+1115 said order=1112 commit=m20 tree=tr20 output=u1112.1 output_bytes=90 try=1 program=1 result=1 attempt=29 newest_landing=20
+1116 landed opened=1112 commit=m20 tree=tr20 landing=20 changes=1 attempt=29
+1117 door reason=3 state=1 way=3
+1118 copy_wanted commit=m20 from_commit=m19 landing=20 try=1 sort=1 line=1 place:second name:refs/heads/latest
+> 1119 proc.exited
+1120 run_over order=1118 order_digest=o1118 output=u1118.1 output_bytes=90 ran_ms=60 try=1 how=1
+1121 said order=1118 commit=m20 output=u1118.1 output_bytes=90 try=1 program=2 result=1
+1122 copied wanted=1118 commit=m20 landing=20 try=1 sort=1 line=1 result=1 place:second
+1123 door reason=3 state=2 way=1
+> 1124 clock.tick
+1125 asked key=k102 tree=tr20 ahead=tr19 build=102 landing=20 limit_ms=3600000 form=2 use=2 why=4 try=1
+> 1126 answer_came key=k102 answer=a102 log=l102 build=102 answer_bytes=420 log_bytes=2100 what=1 ahead_log=h102 ahead_log_bytes=2000
+1127 listed tree=tr20 targets=l102 ahead_targets=h102 rules=r1 image=i1 program=p1 judge=j1 build=102 count=40 checks=12 checks_ahead=12
+1128 asked key=k103 question=q53 tree=tr20 ahead=tr19 build=103 landing=20 limit_ms=3600000 form=1 use=2 why=4 try=1
+# the whole is red. The runs of the search are left out
+> 1129 answer_came key=k103 answer=a103 log=l103 build=103 answer_bytes=420 log_bytes=2100 what=1
+1130 told answer=a103 log=l103 build=103 required=12 seen=12 reds=1 named=1 machine=3 took_ms=400000 answer_bytes=420 log_bytes=2100 verdict=2 level=2 machines=1 | 0/4/3
+1131 marked check=4 landing=20 build=103 line=2 state=1 fault=1
+1132 fit_wanted on_commit=m20 takes_back=20 on_landing=20 what=3
+# it could be undone, but that changes a permanent layout (32) and a protected file (512), and two were taken back in the last 24 hours (128)
+> 1133 proc.exited
+1134 run_over order=1132 order_digest=o1132 output=u1132.1 output_bytes=90 ran_ms=60 try=1 how=1
+1135 fitted wanted=1132 tree=tr21x commit=c27x takes_back=20 on_landing=20 step=1 steps=1 result=1 built_on=1 layout=2 protected=3 folders:systems/shop/catalog
+1136 task_wanted item.seq=521 item.cluster=1 item.epoch=1 proof=l103 check=4 landing=20 change=25 version=1 proof_bytes=2100 reasons=672 why=4 name://apps/desk:start_test folder:apps/desk
+= latest=20 good=19 door=open line=- waiting=- owed=0
+## 18. New versions, and a no, while a landing is open
+> 1137 brought item.seq=522 item.cluster=1 item.epoch=1 answer_to=7062 run.seq=926 run.cluster=1 run.epoch=1 word=522 word_kind=1 commit=c27 tree=wc27 source=1
+1138 offered item.seq=522 item.cluster=1 item.epoch=1 brought=1137 run.seq=926 run.cluster=1 run.epoch=1 word=522 word_kind=1 commit=c27 tree=wc27 change=26 version=1 source=1
+1139 answered about=1137 answer_to=7062 change=26 version=1 result=1
+1140 fit_wanted on_commit=m20 on_landing=20 changes=1 what=1 | c27/26/1
+> 1141 agreed answer_to=7063 run.seq=901 run.cluster=1 run.epoch=1 commit=c27 change=26 version=1 kind=1 role=1
+1142 answered about=1141 answer_to=7063 change=26 version=1 result=1
+> 1143 proc.exited
+1144 run_over order=1140 order_digest=o1140 output=u1140.1 output_bytes=90 ran_ms=60 try=1 how=1
+1145 fitted wanted=1140 tree=tr21 change=26 version=1 on_landing=20 step=1 steps=1 result=1 layout=1 protected=1 folders:lib/kite
+1146 joined seat=26 change=26 version=1
+1147 asked key=k104 tree=tr21 ahead=tr20 build=104 landing=20 limit_ms=3600000 form=2 use=1 why=1 try=1 change=26 version=1 depth=1
+> 1148 answer_came key=k104 answer=a104 log=l104 build=104 answer_bytes=420 log_bytes=2100 what=1 ahead_log=h104 ahead_log_bytes=2000
+1149 listed tree=tr21 targets=l104 ahead_targets=h104 rules=r1 image=i1 program=p1 judge=j1 build=104 count=40 checks=12 checks_ahead=12
+1150 asked key=k105 question=q54 tree=tr21 ahead=tr20 build=105 landing=20 limit_ms=3600000 form=1 use=1 why=1 try=1 change=26 version=1 depth=1
+> 1151 brought item.seq=523 item.cluster=1 item.epoch=1 answer_to=7064 run.seq=927 run.cluster=1 run.epoch=1 word=523 word_kind=1 commit=c28 tree=wc28 source=1
+1152 offered item.seq=523 item.cluster=1 item.epoch=1 brought=1151 run.seq=927 run.cluster=1 run.epoch=1 word=523 word_kind=1 commit=c28 tree=wc28 change=27 version=1 source=1
+1153 answered about=1151 answer_to=7064 change=27 version=1 result=1
+1154 fit_wanted on_commit=m20 on_landing=20 changes=1 what=1 | c28/27/1
+> 1155 agreed answer_to=7065 run.seq=901 run.cluster=1 run.epoch=1 commit=c28 change=27 version=1 kind=1 role=1
+1156 answered about=1155 answer_to=7065 change=27 version=1 result=1
+> 1157 proc.exited
+1158 run_over order=1154 order_digest=o1154 output=u1154.1 output_bytes=90 ran_ms=60 try=1 how=1
+1159 fitted wanted=1154 tree=tr21b change=27 version=1 on_landing=20 step=1 steps=1 result=1 layout=1 protected=1 folders:lib/moon
+1160 joined seat=27 change=27 version=1
+1161 asked key=k106 tree=tr21b ahead=tr20 build=106 landing=20 limit_ms=3600000 form=2 use=1 why=1 try=1 change=27 version=1 depth=1
+> 1162 answer_came key=k106 answer=a106 log=l106 build=106 answer_bytes=420 log_bytes=2100 what=1 ahead_log=h106 ahead_log_bytes=2000
+1163 listed tree=tr21b targets=l106 ahead_targets=h106 rules=r1 image=i1 program=p1 judge=j1 build=106 count=40 checks=12 checks_ahead=12
+1164 asked key=k107 question=q55 tree=tr21b ahead=tr20 build=107 landing=20 limit_ms=3600000 form=1 use=1 why=1 try=1 change=27 version=1 depth=1
+> 1165 brought item.seq=524 item.cluster=1 item.epoch=1 answer_to=7066 run.seq=928 run.cluster=1 run.epoch=1 word=524 word_kind=1 commit=c29 tree=wc29 source=1
+1166 offered item.seq=524 item.cluster=1 item.epoch=1 brought=1165 run.seq=928 run.cluster=1 run.epoch=1 word=524 word_kind=1 commit=c29 tree=wc29 change=28 version=1 source=1
+1167 answered about=1165 answer_to=7066 change=28 version=1 result=1
+1168 fit_wanted on_commit=m20 on_landing=20 changes=1 what=1 | c29/28/1
+> 1169 agreed answer_to=7067 run.seq=901 run.cluster=1 run.epoch=1 commit=c29 change=28 version=1 kind=1 role=1
+1170 answered about=1169 answer_to=7067 change=28 version=1 result=1
+> 1171 proc.exited
+1172 run_over order=1168 order_digest=o1168 output=u1168.1 output_bytes=90 ran_ms=60 try=1 how=1
+1173 fitted wanted=1168 tree=tr21c change=28 version=1 on_landing=20 step=1 steps=1 result=1 layout=1 protected=1 folders:lib/star
+1174 joined seat=28 change=28 version=1
+1175 asked key=k108 tree=tr21c ahead=tr20 build=108 landing=20 limit_ms=3600000 form=2 use=1 why=1 try=1 change=28 version=1 depth=1
+> 1176 answer_came key=k108 answer=a108 log=l108 build=108 answer_bytes=420 log_bytes=2100 what=1 ahead_log=h108 ahead_log_bytes=2000
+1177 listed tree=tr21c targets=l108 ahead_targets=h108 rules=r1 image=i1 program=p1 judge=j1 build=108 count=40 checks=12 checks_ahead=12
+1178 asked key=k109 question=q56 tree=tr21c ahead=tr20 build=109 landing=20 limit_ms=3600000 form=1 use=1 why=1 try=1 change=28 version=1 depth=1
+> 1179 clock.tick
+1180 fit_wanted on_commit=m20 on_landing=20 changes=2 what=1 | c27/26/1, c28/27/1
+> 1181 proc.exited
+1182 run_over order=1180 order_digest=o1180 output=u1180.1 output_bytes=90 ran_ms=60 try=1 how=1
+1183 fitted wanted=1180 tree=tr21 change=26 version=1 on_landing=20 step=1 steps=2 result=1 layout=1 protected=1 folders:lib/kite
+1184 fitted wanted=1180 tree=tr21d change=27 version=1 on_landing=20 step=2 steps=2 result=1 layout=1 protected=1 folders:lib/moon
+1185 asked key=k110 tree=tr21d ahead=tr20 build=110 landing=20 limit_ms=3600000 form=2 use=1 why=2 try=1 depth=2 seat=27
+> 1186 answer_came key=k110 answer=a110 log=l110 build=110 answer_bytes=420 log_bytes=2100 what=1 ahead_log=h110 ahead_log_bytes=2000
+1187 listed tree=tr21d targets=l110 ahead_targets=h110 rules=r1 image=i1 program=p1 judge=j1 build=110 count=40 checks=12 checks_ahead=12
+1188 asked key=k111 question=q57 tree=tr21d ahead=tr20 build=111 landing=20 limit_ms=3600000 form=1 use=1 why=2 try=1 depth=2 seat=27
+> 1189 answer_came key=k111 answer=a111 log=l111 build=111 answer_bytes=420 log_bytes=2100 what=1
+1190 told answer=a111 log=l111 build=111 required=12 seen=12 machine=3 took_ms=400000 answer_bytes=420 log_bytes=2100 verdict=1 level=2 machines=1
+1191 fit_wanted on_commit=m20 question=q57 landing=21 on_landing=20 changes=2 what=2 | c27/26/1, c28/27/1
+> 1192 proc.exited
+1193 run_over order=1191 order_digest=o1191 output=u1191.1 output_bytes=90 ran_ms=60 try=1 how=1
+1194 fitted wanted=1191 tree=tr21 commit=m21x change=26 version=1 on_landing=20 step=1 steps=2 result=1 layout=1 protected=1 folders:lib/kite
+1195 fitted wanted=1191 tree=tr21d commit=m21y change=27 version=1 on_landing=20 step=2 steps=2 result=1 layout=1 protected=1 folders:lib/moon
+> 1196 clock.tick
+1197 opened answer=a111 from_commit=m20 to_commit=m21y from_tree=tr20 to_tree=tr21d question=q57 landing=21 before=20 build=111 changes=2 line=1 attempt=30 | 522.1.1/c27/26/1, 523.1.1/c28/27/1
+# landmove refuses: by its own look change 27 touches the judge. The next order has the same number of a landing and another `attempt`
+> 1198 proc.exited
+1199 run_over order=1197 order_digest=o1197 output=u1197.1 output_bytes=90 ran_ms=60 try=1 exit_code=5 how=1
+1200 said order=1197 commit=m20 tree=tr20 output=u1197.1 output_bytes=90 change=27 try=1 program=1 result=3 refusal=13 exit_code=5 attempt=30 newest_landing=20
+1201 joined seat=27 change=27 version=1 alone=1
+> 1202 answer_came key=k105 answer=a105 log=l105 build=105 answer_bytes=420 log_bytes=2100 what=1
+1203 told answer=a105 log=l105 build=105 required=12 seen=12 machine=3 took_ms=400000 answer_bytes=420 log_bytes=2100 verdict=1 level=2 machines=1
+1204 fit_wanted on_commit=m20 question=q54 landing=21 on_landing=20 changes=1 what=2 | c27/26/1
+> 1205 proc.exited
+1206 run_over order=1204 order_digest=o1204 output=u1204.1 output_bytes=90 ran_ms=60 try=1 how=1
+1207 fitted wanted=1204 tree=tr21 commit=m21 change=26 version=1 on_landing=20 step=1 steps=1 result=1 layout=1 protected=1 folders:lib/kite
+> 1208 clock.tick
+1209 opened answer=a105 from_commit=m20 to_commit=m21 from_tree=tr20 to_tree=tr21 question=q54 landing=21 before=20 build=105 changes=1 line=1 attempt=31 | 522.1.1/c27/26/1
+# the old version could not leave now (R30). So both pushes are refused with 7: push again when the landing is over
+> 1210 brought item.seq=523 item.cluster=1 item.epoch=1 answer_to=7068 run.seq=927 run.cluster=1 run.epoch=1 word=523 word_kind=1 commit=c30 tree=wc30 source=1
+1211 answered about=1210 answer_to=7068 change=27 version=1 result=3 why=7
+> 1212 brought item.seq=522 item.cluster=1 item.epoch=1 answer_to=7069 run.seq=926 run.cluster=1 run.epoch=1 word=522 word_kind=1 commit=c31 tree=wc31 source=1
+1213 answered about=1212 answer_to=7069 change=26 version=1 result=3 why=7
+# a new word needs nobody to leave: it is taken
+> 1214 brought item.seq=525 item.cluster=1 item.epoch=1 answer_to=7070 run.seq=929 run.cluster=1 run.epoch=1 word=525 word_kind=1 commit=c32 tree=wc32 source=1
+1215 offered item.seq=525 item.cluster=1 item.epoch=1 brought=1214 run.seq=929 run.cluster=1 run.epoch=1 word=525 word_kind=1 commit=c32 tree=wc32 change=29 version=1 source=1
+1216 answered about=1214 answer_to=7070 change=29 version=1 result=1
+1217 fit_wanted on_commit=m20 on_landing=20 changes=1 what=1 | c32/29/1
+# the no of a reader is taken, and it counts after the landing
+> 1218 not_agreed answer_to=7071 commit=c29 change=28 version=1 why=1 run.seq=901 run.cluster=1 run.epoch=1
+1219 answered about=1218 answer_to=7071 change=28 version=1 result=4
+= latest=20 open=21 line=26.1,27.1,28.1 waiting=29.1
+> 1220 proc.exited
+1221 run_over order=1209 order_digest=o1209 output=u1209.1 output_bytes=90 ran_ms=60 try=1 how=1
+1222 said order=1209 commit=m21 tree=tr21 output=u1209.1 output_bytes=90 try=1 program=1 result=1 attempt=31 newest_landing=21
+1223 landed opened=1209 commit=m21 tree=tr21 landing=21 changes=1 attempt=31
+1224 door reason=3 state=1 way=3
+1225 copy_wanted commit=m21 from_commit=m20 landing=21 try=1 sort=1 line=1 place:second name:refs/heads/latest
+1226 left item.seq=524 item.cluster=1 item.epoch=1 change=28 version=1 seat=28 why=8
+> 1227 proc.exited
+1228 run_over order=1225 order_digest=o1225 output=u1225.1 output_bytes=90 ran_ms=60 try=1 how=1
+1229 said order=1225 commit=m21 output=u1225.1 output_bytes=90 try=1 program=2 result=1
+1230 copied wanted=1225 commit=m21 landing=21 try=1 sort=1 line=1 result=1 place:second
+1231 door reason=3 state=2 way=1
+# the ends of the builds 107 and 109 are left out: two `dropped`, one after the landing, one after the no
+# both push again. Change 27 gets its second version; change 26 has landed, so its word begins a new change
+> 1232 brought item.seq=523 item.cluster=1 item.epoch=1 answer_to=7072 run.seq=927 run.cluster=1 run.epoch=1 word=523 word_kind=1 commit=c30 tree=wc30 source=1
+1233 left item.seq=523 item.cluster=1 item.epoch=1 change=27 version=1 seat=27 why=7
+1234 offered item.seq=523 item.cluster=1 item.epoch=1 brought=1232 run.seq=927 run.cluster=1 run.epoch=1 word=523 word_kind=1 commit=c30 tree=wc30 change=27 version=2 source=1
+1235 answered about=1232 answer_to=7072 change=27 version=2 result=1
+1236 fit_wanted on_commit=m21 on_landing=21 changes=1 what=1 | c30/27/2
+> 1237 brought item.seq=522 item.cluster=1 item.epoch=1 answer_to=7073 run.seq=926 run.cluster=1 run.epoch=1 word=522 word_kind=1 commit=c31 tree=wc31 source=1
+1238 offered item.seq=522 item.cluster=1 item.epoch=1 brought=1237 run.seq=926 run.cluster=1 run.epoch=1 word=522 word_kind=1 commit=c31 tree=wc31 change=30 version=1 source=1
+1239 answered about=1237 answer_to=7073 change=30 version=1 result=1
+1240 fit_wanted on_commit=m21 on_landing=21 changes=1 what=1 | c31/30/1
+= latest=21 good=19 door=open line=- waiting=27.2,29.1,30.1 owed=0
+## 19. Three red landings in one build, and an undoing that goes back
+# landfit asks the guard: change 27 needs an owner now. `held` says so at once, or nobody would ask one
+> 1241 proc.exited
+1242 run_over order=1236 order_digest=o1236 output=u1236.1 output_bytes=90 ran_ms=60 try=1 how=1
+1243 fitted wanted=1236 tree=tr22y change=27 version=2 on_landing=21 step=1 steps=1 result=1 layout=1 protected=3 folders:lib/moon
+1244 held change=27 version=2 why=4
+# two changes with a yes land one after the other, each green in its folders
+> 1245 agreed answer_to=7074 run.seq=901 run.cluster=1 run.epoch=1 commit=c31 change=30 version=1 kind=1 role=1
+1246 answered about=1245 answer_to=7074 change=30 version=1 result=1
+> 1247 agreed answer_to=7075 run.seq=901 run.cluster=1 run.epoch=1 commit=c32 change=29 version=1 kind=1 role=1
+1248 answered about=1247 answer_to=7075 change=29 version=1 result=1
+> 1249 proc.exited
+1250 run_over order=1240 order_digest=o1240 output=u1240.1 output_bytes=90 ran_ms=60 try=1 how=1
+1251 fitted wanted=1240 tree=tr22 change=30 version=1 on_landing=21 step=1 steps=1 result=1 layout=1 protected=1 folders:lib/moss
+1252 joined seat=29 change=30 version=1
+1253 asked key=k112 tree=tr22 ahead=tr21 build=112 landing=21 limit_ms=3600000 form=2 use=1 why=1 try=1 change=30 version=1 depth=1
+> 1254 answer_came key=k112 answer=a112 log=l112 build=112 answer_bytes=420 log_bytes=2100 what=1 ahead_log=h112 ahead_log_bytes=2000
+1255 listed tree=tr22 targets=l112 ahead_targets=h112 rules=r1 image=i1 program=p1 judge=j1 build=112 count=40 checks=12 checks_ahead=12
+1256 asked key=k113 question=q58 tree=tr22 ahead=tr21 build=113 landing=21 limit_ms=3600000 form=1 use=1 why=1 try=1 change=30 version=1 depth=1
+> 1257 answer_came key=k113 answer=a113 log=l113 build=113 answer_bytes=420 log_bytes=2100 what=1
+1258 told answer=a113 log=l113 build=113 required=12 seen=12 machine=3 took_ms=400000 answer_bytes=420 log_bytes=2100 verdict=1 level=2 machines=1
+1259 fit_wanted on_commit=m21 question=q58 landing=22 on_landing=21 changes=1 what=2 | c31/30/1
+> 1260 proc.exited
+1261 run_over order=1259 order_digest=o1259 output=u1259.1 output_bytes=90 ran_ms=60 try=1 how=1
+1262 fitted wanted=1259 tree=tr22 commit=m22 change=30 version=1 on_landing=21 step=1 steps=1 result=1 layout=1 protected=1 folders:lib/moss
+> 1263 clock.tick
+1264 opened answer=a113 from_commit=m21 to_commit=m22 from_tree=tr21 to_tree=tr22 question=q58 landing=22 before=21 build=113 changes=1 line=1 attempt=32 | 522.1.1/c31/30/1
+> 1265 proc.exited
+1266 run_over order=1264 order_digest=o1264 output=u1264.1 output_bytes=90 ran_ms=60 try=1 how=1
+1267 said order=1264 commit=m22 tree=tr22 output=u1264.1 output_bytes=90 try=1 program=1 result=1 attempt=32 newest_landing=22
+1268 landed opened=1264 commit=m22 tree=tr22 landing=22 changes=1 attempt=32
+1269 door reason=3 state=1 way=3
+1270 copy_wanted commit=m22 from_commit=m21 landing=22 try=1 sort=1 line=1 place:second name:refs/heads/latest
+1271 fit_wanted on_commit=m22 on_landing=22 changes=1 what=1 | c32/29/1
+> 1272 proc.exited
+1273 run_over order=1270 order_digest=o1270 output=u1270.1 output_bytes=90 ran_ms=60 try=1 how=1
+1274 said order=1270 commit=m22 output=u1270.1 output_bytes=90 try=1 program=2 result=1
+1275 copied wanted=1270 commit=m22 landing=22 try=1 sort=1 line=1 result=1 place:second
+1276 door reason=3 state=2 way=1
+> 1277 proc.exited
+1278 run_over order=1271 order_digest=o1271 output=u1271.1 output_bytes=90 ran_ms=60 try=1 how=1
+1279 fitted wanted=1271 tree=tr23 change=29 version=1 on_landing=22 step=1 steps=1 result=1 layout=1 protected=1 folders:lib/pond
+1280 joined seat=30 change=29 version=1
+1281 asked key=k114 tree=tr23 ahead=tr22 build=114 landing=22 limit_ms=3600000 form=2 use=1 why=1 try=1 change=29 version=1 depth=1
+> 1282 answer_came key=k114 answer=a114 log=l114 build=114 answer_bytes=420 log_bytes=2100 what=1 ahead_log=h114 ahead_log_bytes=2000
+1283 listed tree=tr23 targets=l114 ahead_targets=h114 rules=r1 image=i1 program=p1 judge=j1 build=114 count=40 checks=12 checks_ahead=12
+1284 asked key=k115 question=q59 tree=tr23 ahead=tr22 build=115 landing=22 limit_ms=3600000 form=1 use=1 why=1 try=1 change=29 version=1 depth=1
+> 1285 answer_came key=k115 answer=a115 log=l115 build=115 answer_bytes=420 log_bytes=2100 what=1
+1286 told answer=a115 log=l115 build=115 required=12 seen=12 machine=3 took_ms=400000 answer_bytes=420 log_bytes=2100 verdict=1 level=2 machines=1
+1287 fit_wanted on_commit=m22 question=q59 landing=23 on_landing=22 changes=1 what=2 | c32/29/1
+> 1288 proc.exited
+1289 run_over order=1287 order_digest=o1287 output=u1287.1 output_bytes=90 ran_ms=60 try=1 how=1
+1290 fitted wanted=1287 tree=tr23 commit=m23 change=29 version=1 on_landing=22 step=1 steps=1 result=1 layout=1 protected=1 folders:lib/pond
+> 1291 clock.tick
+1292 opened answer=a115 from_commit=m22 to_commit=m23 from_tree=tr22 to_tree=tr23 question=q59 landing=23 before=22 build=115 changes=1 line=1 attempt=33 | 525.1.1/c32/29/1
+> 1293 proc.exited
+1294 run_over order=1292 order_digest=o1292 output=u1292.1 output_bytes=90 ran_ms=60 try=1 how=1
+1295 said order=1292 commit=m23 tree=tr23 output=u1292.1 output_bytes=90 try=1 program=1 result=1 attempt=33 newest_landing=23
+1296 landed opened=1292 commit=m23 tree=tr23 landing=23 changes=1 attempt=33
+1297 door reason=3 state=1 way=3
+1298 copy_wanted commit=m23 from_commit=m22 landing=23 try=1 sort=1 line=1 place:second name:refs/heads/latest
+> 1299 proc.exited
+1300 run_over order=1298 order_digest=o1298 output=u1298.1 output_bytes=90 ran_ms=60 try=1 how=1
+1301 said order=1298 commit=m23 output=u1298.1 output_bytes=90 try=1 program=2 result=1
+1302 copied wanted=1298 commit=m23 landing=23 try=1 sort=1 line=1 result=1 place:second
+1303 door reason=3 state=2 way=1
+> 1304 clock.tick
+1305 asked key=k116 tree=tr23 ahead=tr19 build=116 landing=23 limit_ms=3600000 form=2 use=2 why=4 try=1
+> 1306 answer_came key=k116 answer=a116 log=l116 build=116 answer_bytes=420 log_bytes=2100 what=1 ahead_log=h116 ahead_log_bytes=2000
+1307 listed tree=tr23 targets=l116 ahead_targets=h116 rules=r1 image=i1 program=p1 judge=j1 build=116 count=40 checks=12 checks_ahead=12
+1308 asked key=k117 question=q60 tree=tr23 ahead=tr19 build=117 landing=23 limit_ms=3600000 form=1 use=2 why=4 try=1
+# four checks are red. 4 has its mark since story 17, and a reader has it. The runs of the three searches are left out: each finds a landing of its own
+> 1309 answer_came key=k117 answer=a117 log=l117 build=117 answer_bytes=420 log_bytes=2100 what=1
+1310 check_named key=n6 check=6 name://lib/kite:kite_test folder:lib/kite
+1311 check_named key=n7 check=7 name://lib/moss:moss_test folder:lib/moss
+1312 check_named key=n8 check=8 name://lib/pond:pond_test folder:lib/pond
+1313 told answer=a117 log=l117 build=117 required=12 seen=12 reds=4 named=4 machine=3 took_ms=400000 answer_bytes=420 log_bytes=2100 verdict=2 level=2 machines=1 | 0/4/3, 0/6/3, 0/7/3, 0/8/3
+1314 marked check=6 landing=21 build=117 line=2 state=1 fault=1
+1315 fit_wanted on_commit=m23 takes_back=21 on_landing=23 what=3
+1316 marked check=7 landing=22 build=117 line=2 state=1 fault=1
+1317 fit_wanted on_commit=m23 takes_back=22 on_landing=23 what=3
+1318 marked check=8 landing=23 build=117 line=2 state=1 fault=1
+1319 fit_wanted on_commit=m23 takes_back=23 on_landing=23 what=3
+> 1320 proc.exited
+1321 run_over order=1315 order_digest=o1315 output=u1315.1 output_bytes=90 ran_ms=60 try=1 how=1
+1322 fitted wanted=1315 tree=tr24a commit=c33 takes_back=21 on_landing=23 step=1 steps=1 result=1 built_on=1 layout=1 protected=1 folders:lib/kite
+1323 brought commit=c33 tree=tr24a takes_back=21 class=1 source=2
+1324 offered brought=1323 commit=c33 tree=tr24a change=31 version=1 takes_back=21 class=1 source=2
+1325 answered about=1323 change=31 version=1 result=1
+1326 agreed commit=c33 change=31 version=1 takes_back=21 kind=4 class=1 role=3
+1327 answered about=1326 change=31 version=1 result=1
+1328 fit_wanted on_commit=m23 on_landing=23 changes=1 what=1 | c33/31/1
+> 1329 proc.exited
+1330 run_over order=1317 order_digest=o1317 output=u1317.1 output_bytes=90 ran_ms=60 try=1 how=1
+1331 fitted wanted=1317 tree=tr24b commit=c34 takes_back=22 on_landing=23 step=1 steps=1 result=1 built_on=1 layout=1 protected=1 folders:lib/moss
+1332 brought commit=c34 tree=tr24b takes_back=22 class=1 source=2
+1333 offered brought=1332 commit=c34 tree=tr24b change=32 version=1 takes_back=22 class=1 source=2
+1334 answered about=1332 change=32 version=1 result=1
+1335 agreed commit=c34 change=32 version=1 takes_back=22 kind=4 class=1 role=3
+1336 answered about=1335 change=32 version=1 result=1
+1337 fit_wanted on_commit=m23 on_landing=23 changes=1 what=1 | c34/32/1
+# the third could be undone as well. But two of the last 24 hours are on their way, though none has landed: a reader gets it (128)
+> 1338 proc.exited
+1339 run_over order=1319 order_digest=o1319 output=u1319.1 output_bytes=90 ran_ms=60 try=1 how=1
+1340 fitted wanted=1319 tree=tr24c commit=c35 takes_back=23 on_landing=23 step=1 steps=1 result=1 built_on=1 layout=1 protected=1 folders:lib/pond
+1341 task_wanted item.seq=525 item.cluster=1 item.epoch=1 proof=l117 check=8 landing=23 change=29 version=1 proof_bytes=2100 reasons=128 why=4 name://lib/pond:pond_test folder:lib/pond
+# the builds of each repair alone are left out
+> 1342 proc.exited
+1343 run_over order=1328 order_digest=o1328 output=u1328.1 output_bytes=90 ran_ms=60 try=1 how=1
+1344 fitted wanted=1328 tree=tr24a change=31 version=1 on_landing=23 step=1 steps=1 result=1 layout=1 protected=1 folders:lib/kite
+1345 joined seat=31 change=31 version=1 class=1
+> 1346 proc.exited
+1347 run_over order=1337 order_digest=o1337 output=u1337.1 output_bytes=90 ran_ms=60 try=1 how=1
+1348 fitted wanted=1337 tree=tr24b change=32 version=1 on_landing=23 step=1 steps=1 result=1 layout=1 protected=1 folders:lib/moss
+1349 joined seat=32 change=32 version=1 class=1
+1350 fit_wanted on_commit=m23 on_landing=23 changes=2 what=1 | c33/31/1, c34/32/1
+> 1351 proc.exited
+1352 run_over order=1350 order_digest=o1350 output=u1350.1 output_bytes=90 ran_ms=60 try=1 how=1
+1353 fitted wanted=1350 tree=tr24a change=31 version=1 on_landing=23 step=1 steps=2 result=1 layout=1 protected=1 folders:lib/kite
+1354 fitted wanted=1350 tree=tr24 change=32 version=1 on_landing=23 step=2 steps=2 result=1 layout=1 protected=1 folders:lib/moss
+1355 asked key=k118 tree=tr24 ahead=tr23 build=118 landing=23 limit_ms=3600000 form=2 use=1 why=2 try=1 depth=2 seat=32
+> 1356 answer_came key=k118 answer=a118 log=l118 build=118 answer_bytes=420 log_bytes=2100 what=1 ahead_log=h118 ahead_log_bytes=2000
+1357 listed tree=tr24 targets=l118 ahead_targets=h118 rules=r1 image=i1 program=p1 judge=j1 build=118 count=40 checks=12 checks_ahead=12
+1358 asked key=k119 question=q61 tree=tr24 ahead=tr23 build=119 landing=23 limit_ms=3600000 form=1 use=1 why=2 try=1 depth=2 seat=32
+> 1359 answer_came key=k119 answer=a119 log=l119 build=119 answer_bytes=420 log_bytes=2100 what=1
+1360 told answer=a119 log=l119 build=119 required=12 seen=12 machine=3 took_ms=400000 answer_bytes=420 log_bytes=2100 verdict=1 level=2 machines=1
+1361 fit_wanted on_commit=m23 question=q61 landing=24 on_landing=23 changes=2 what=2 | c33/31/1, c34/32/1
+> 1362 proc.exited
+1363 run_over order=1361 order_digest=o1361 output=u1361.1 output_bytes=90 ran_ms=60 try=1 how=1
+1364 fitted wanted=1361 tree=tr24a commit=m24x change=31 version=1 on_landing=23 step=1 steps=2 result=1 layout=1 protected=1 folders:lib/kite
+1365 fitted wanted=1361 tree=tr24 commit=m24 change=32 version=1 on_landing=23 step=2 steps=2 result=1 layout=1 protected=1 folders:lib/moss
+> 1366 clock.tick
+1367 opened answer=a119 from_commit=m23 to_commit=m24 from_tree=tr23 to_tree=tr24 question=q61 landing=24 before=23 build=119 changes=2 line=1 attempt=34 | 0.0.0/c33/31/1/21, 0.0.0/c34/32/1/22
+# a second machine that still thought it was the writer has landed 24, 25 and 26. No record of ours knows this commit: `newest_landing` says where it stands
+> 1368 proc.exited
+1369 run_over order=1367 order_digest=o1367 output=u1367.1 output_bytes=90 ran_ms=60 try=1 exit_code=4 how=1
+1370 said order=1367 commit=x4 tree=tx4 output=u1367.1 output_bytes=90 try=1 program=1 result=5 exit_code=4 attempt=34 newest_landing=26
+1371 moved_outside commit=x4 tree=tx4 before=26 landing=27 line=1
+1372 copy_wanted commit=x4 from_commit=m23 landing=27 try=1 sort=1 line=1 place:second name:refs/heads/latest
+> 1373 proc.exited
+1374 run_over order=1372 order_digest=o1372 output=u1372.1 output_bytes=90 ran_ms=60 try=1 how=1
+1375 said order=1372 commit=x4 output=u1372.1 output_bytes=90 try=1 program=2 result=1
+1376 copied wanted=1372 commit=x4 landing=27 try=1 sort=1 line=1 result=1 place:second
+# *latest* is another one now. So both are tried again: `intake` asks whether change 32 still fits, `good` asks whether the rule still holds for landing 21
+> 1377 clock.tick
+1378 fit_wanted on_commit=x4 on_landing=27 changes=1 what=1 | c34/32/1
+1379 fit_wanted on_commit=x4 takes_back=21 on_landing=27 what=3
+> 1380 proc.exited
+1381 run_over order=1378 order_digest=o1378 output=u1378.1 output_bytes=90 ran_ms=60 try=1 how=1
+1382 fitted wanted=1378 change=32 version=1 on_landing=27 step=1 steps=1 result=2 layout=1 protected=1 paths:lib/moss/moss.c folders:lib/moss
+1383 left change=32 version=1 seat=32 landing=27 why=4 costs=1 paths:lib/moss/moss.c
+1384 task_wanted item.seq=522 item.cluster=1 item.epoch=1 proof=l117 check=7 landing=22 change=30 version=1 proof_bytes=2100 reasons=264 why=4 name://lib/moss:moss_test folder:lib/moss
+# it would still fit, and its folders are as they were. But 26 made `apps/orbit`, which uses `lib/kite`: later work is built on landing 21
+> 1385 proc.exited
+1386 run_over order=1379 order_digest=o1379 output=u1379.1 output_bytes=90 ran_ms=60 try=1 how=1
+1387 fitted wanted=1379 tree=tx5 commit=c36 takes_back=21 on_landing=27 step=1 steps=1 built_on_landing=26 result=1 built_on=3 layout=1 protected=1 folders:lib/kite
+1388 left change=31 version=1 seat=31 landing=26 why=11
+1389 task_wanted item.seq=522 item.cluster=1 item.epoch=1 proof=l117 check=6 landing=21 change=26 version=1 proof_bytes=2100 reasons=272 why=4 name://lib/kite:kite_test folder:lib/kite
+= latest=27 good=19 door=open line=- waiting=27.2 owed=0
+## 20. The log is lost, the branches are there, and an answer comes late
+empty log
+> 1 rt.started
+2 door reason=8 state=1 way=3
+# the newest commit of *latest* says `Landing: 21`, that of *good* 19. *Latest* gets 22. Our log is new and knows no landing with the commit of *good*: `landing` is 0, and it stands on 19
+> 3 moved_outside commit=m21 tree=tr21 before=21 landing=22 line=1
+4 copy_wanted commit=m21 landing=22 try=1 sort=1 line=1 place:second name:refs/heads/latest
+> 5 moved_outside commit=m19 tree=tr19 before=19 line=2
+6 asked key=k1 tree=tr21 ahead=tr19 build=1 landing=22 limit_ms=3600000 form=2 use=2 why=4 try=1
+> 7 proc.exited
+8 run_over order=4 order_digest=o4 output=u4.1 output_bytes=90 ran_ms=60 try=1 how=1
+9 said order=4 commit=m21 output=u4.1 output_bytes=90 try=1 program=2 result=1
+10 copied wanted=4 commit=m21 landing=22 try=1 sort=1 line=1 result=1 place:second
+11 door reason=8 state=2 way=1
+= latest=22 good=19 door=open line=- waiting=- owed=0
+> 12 answer_came key=k1 answer=a1 log=l1 build=1 answer_bytes=420 log_bytes=2100 what=1 ahead_log=h1 ahead_log_bytes=2000
+13 listed tree=tr21 targets=l1 ahead_targets=h1 rules=r1 image=i1 program=p1 judge=j1 build=1 count=40 checks=12 checks_ahead=12
+14 asked key=k2 question=q1 tree=tr21 ahead=tr19 build=2 landing=22 limit_ms=3600000 form=1 use=2 why=4 try=1
+> 15 answer_came key=k2 answer=a2 log=l2 build=2 answer_bytes=420 log_bytes=2100 what=1
+16 told answer=a2 log=l2 build=2 required=12 seen=12 machine=3 took_ms=400000 answer_bytes=420 log_bytes=2100 verdict=1 level=2 machines=1
+> 17 clock.tick
+18 opened answer=a2 from_commit=m19 to_commit=m21 from_tree=tr19 to_tree=tr21 question=q1 landing=22 before=19 build=2 line=2 attempt=1
+# somebody has moved *good* to the commit of landing 20 meanwhile. No record of ours knows this one either
+> 19 proc.exited
+20 run_over order=18 order_digest=o18 output=u18.1 output_bytes=90 ran_ms=60 try=1 exit_code=4 how=1
+21 said order=18 commit=m20 tree=tr20 output=u18.1 output_bytes=90 try=1 program=1 result=5 exit_code=4 attempt=1 newest_landing=20
+22 moved_outside commit=m20 tree=tr20 before=20 line=2
+23 asked key=k3 tree=tr21 ahead=tr20 build=3 landing=22 limit_ms=3600000 form=2 use=2 why=4 try=1
+> 24 answer_came key=k3 answer=a3 log=l3 build=3 answer_bytes=420 log_bytes=2100 what=1 ahead_log=h3 ahead_log_bytes=2000
+25 listed tree=tr21 targets=l3 ahead_targets=h3 rules=r1 image=i1 program=p1 judge=j1 build=3 count=40 checks=12 checks_ahead=12
+26 asked key=k4 question=q2 tree=tr21 ahead=tr20 build=4 landing=22 limit_ms=3600000 form=1 use=2 why=4 try=1
+# no answer in the limit. The question is one of `good`, but `order` repeats it, as every question
+> 27 clock.tick
+28 told build=4 took_ms=3600000 verdict=5
+29 asked key=k7 question=q2 tree=tr21 ahead=tr20 build=5 landing=22 limit_ms=3600000 form=1 use=2 why=5 fresh=1 try=2 about=4 place=2 not_machines=16
+> 30 answer_came key=k7 answer=a5 log=l5 build=5 answer_bytes=420 log_bytes=2100 what=1
+31 told answer=a5 log=l5 build=5 required=12 seen=12 machine=4 took_ms=400000 answer_bytes=420 log_bytes=2100 verdict=1 level=2 machines=1
+> 32 clock.tick
+33 opened answer=a5 from_commit=m20 to_commit=m21 from_tree=tr20 to_tree=tr21 question=q2 landing=22 before=20 build=5 line=2 attempt=2
+> 34 proc.exited
+35 run_over order=33 order_digest=o33 output=u33.1 output_bytes=90 ran_ms=60 try=1 how=1
+36 said order=33 commit=m21 tree=tr21 output=u33.1 output_bytes=90 try=1 program=1 result=1 attempt=2 newest_landing=21
+37 good commit=m21 tree=tr21 question=q2 landing=22 before=20 build=5 state=1
+= latest=22 good=22 door=open line=- waiting=- owed=0
+# now the first try answers after all, and it is red. *Good* stands on this question: the answer that was used is taken back, the same question is asked fresh, and `blame` looks at the red check
+> 38 answer_came key=k4 answer=a4 log=l4 build=4 answer_bytes=420 log_bytes=2100 what=1
+39 check_named key=n1 check=1 name://lib/kite:kite_test folder:lib/kite
+40 told answer=a4 log=l4 build=4 required=12 seen=12 reds=1 named=1 machine=3 took_ms=3700000 answer_bytes=420 log_bytes=2100 verdict=2 level=2 machines=1 late=1 differs=1 | 0/1/3
+41 asked key=k6 question=q3 tree=tr21 ahead=tr20 build=6 landing=22 limit_ms=600000 form=1 use=3 why=3 try=1 check=1 about=4 place=2 not_machines=8
+42 withdrawn question=q2 build=5 landing=22 line=2 why=4
+43 door question=q2 reason=5 state=1 way=3
+44 good commit=m21 tree=tr21 question=q2 landing=22 build=5 state=2
+45 asked key=k7 question=q2 tree=tr21 ahead=tr20 build=7 landing=22 limit_ms=3600000 form=1 use=2 why=4 try=3 fresh=1
+= latest=22 good=22? door=shut
+# alone it is green on the same tree, so it is unsteady and the red has its reason. The fresh build is green, too
+> 46 answer_came key=k6 answer=a6 log=l6 build=6 answer_bytes=420 log_bytes=2100 what=1
+47 told answer=a6 log=l6 build=6 required=1 seen=1 machine=5 took_ms=9000 answer_bytes=420 log_bytes=2100 verdict=1 level=2 machines=1
+48 cleared build=4 check=1 green_build=6 why=1
+> 49 answer_came key=k7 answer=a7 log=l7 build=7 answer_bytes=420 log_bytes=2100 what=1
+50 told answer=a7 log=l7 build=7 required=12 seen=12 machine=5 took_ms=1900000 answer_bytes=420 log_bytes=2100 verdict=1 level=2 machines=1
+51 good commit=m21 tree=tr21 question=q2 landing=22 build=7 state=1
+52 door question=q2 reason=5 state=2 way=1
+= latest=22 good=22 door=open line=- waiting=- owed=0
+## 21. *Good* begins on a state from before the landing order
+empty log
+> 1 rt.started
+2 door reason=8 state=1 way=3
+> 3 moved_outside commit=m1 tree=t1 landing=1 line=1
+4 copy_wanted commit=m1 landing=1 try=1 sort=1 line=1 place:second name:refs/heads/latest
+# no landing has this commit, and there is no line: `landing` and `before` are 0. *Good* stands on number 0, with a tree
+> 5 moved_outside commit=x0 tree=tx0 line=2
+6 asked key=k1 tree=t1 ahead=tx0 build=1 landing=1 limit_ms=3600000 form=2 use=2 why=4 try=1
+> 7 proc.exited
+8 run_over order=4 order_digest=o4 output=u4.1 output_bytes=90 ran_ms=60 try=1 how=1
+9 said order=4 commit=m1 output=u4.1 output_bytes=90 try=1 program=2 result=1
+10 copied wanted=4 commit=m1 landing=1 try=1 sort=1 line=1 result=1 place:second
+11 door reason=8 state=2 way=1
+> 12 answer_came key=k1 answer=a1 log=l1 build=1 answer_bytes=420 log_bytes=2100 what=1 ahead_log=h1 ahead_log_bytes=2000
+13 listed tree=t1 targets=l1 ahead_targets=h1 rules=r1 image=i1 program=p1 judge=j1 build=1 count=40 checks=12 checks_ahead=12
+14 asked key=k2 question=q1 tree=t1 ahead=tx0 build=2 landing=1 limit_ms=3600000 form=1 use=2 why=4 try=1
+> 15 answer_came key=k2 answer=a2 log=l2 build=2 answer_bytes=420 log_bytes=2100 what=1
+16 check_named key=n1 check=1 name://lib/kite:kite_test folder:lib/kite
+17 told answer=a2 log=l2 build=2 required=12 seen=12 reds=1 named=1 machine=3 took_ms=400000 answer_bytes=420 log_bytes=2100 verdict=2 level=2 machines=1 | 0/1/3
+18 asked key=k3 question=q2 tree=t1 ahead=tx0 build=3 landing=1 limit_ms=600000 form=1 use=3 why=3 try=1 check=1 about=2 place=2 not_machines=8
+# green alone. Was it unsteady before? The tree ahead is asked: `place` 1, `landing` 0
+> 19 answer_came key=k3 answer=a3 log=l3 build=3 answer_bytes=420 log_bytes=2100 what=1
+20 told answer=a3 log=l3 build=3 required=1 seen=1 machine=4 took_ms=9000 answer_bytes=420 log_bytes=2100 verdict=1 level=2 machines=1
+21 asked key=k4 question=q3 tree=tx0 ahead=tx0 build=4 limit_ms=600000 form=1 use=3 why=3 try=1 check=1 about=2 place=1
+# no answer in the limit: the repeat says the same, also the 0
+> 22 clock.tick
+23 told build=4 took_ms=600000 verdict=5
+24 asked key=k4f question=q3 tree=tx0 ahead=tx0 build=5 limit_ms=600000 form=1 use=3 why=5 fresh=1 try=2 check=1 about=4 place=1 not_machines=16
+> 25 answer_came key=k4f answer=a5 log=l5 build=5 answer_bytes=420 log_bytes=2100 what=1
+26 told answer=a5 log=l5 build=5 required=1 seen=1 reds=1 named=1 machine=5 took_ms=9000 answer_bytes=420 log_bytes=2100 verdict=2 level=2 machines=1 | 0/1/5
+27 asked key=k4f question=q3 tree=tx0 ahead=tx0 build=6 limit_ms=600000 form=1 use=3 why=3 try=3 check=1 about=2 place=1 fresh=1
+# red and green there: old. *Good* leaves the state without a number, so `before` is 0 and `from_commit` is not
+> 28 answer_came key=k4f answer=a6 log=l6 build=6 answer_bytes=420 log_bytes=2100 what=1
+29 told answer=a6 log=l6 build=6 required=1 seen=1 machine=3 took_ms=9000 answer_bytes=420 log_bytes=2100 verdict=1 level=2 machines=1
+30 cleared build=2 check=1 green_build=3 why=1
+31 task_wanted proof=l2 check=1 proof_bytes=2100 why=1 name://lib/kite:kite_test folder:lib/kite
+= latest=1 good=0 door=open line=- waiting=- owed=0
+> 32 clock.tick
+33 opened answer=a2 from_commit=x0 to_commit=m1 from_tree=tx0 to_tree=t1 question=q1 landing=1 build=2 line=2 attempt=1
+> 34 proc.exited
+35 run_over order=33 order_digest=o33 output=u33.1 output_bytes=90 ran_ms=60 try=1 how=1
+36 said order=33 commit=m1 tree=t1 output=u33.1 output_bytes=90 try=1 program=1 result=1 attempt=1
+37 good commit=m1 tree=t1 question=q1 landing=1 build=2 state=1
+= latest=1 good=1 door=open line=- waiting=- owed=0
+## 22. A red that comes while its landing is open, and a yes that is missing later
+empty log
+> 1 rt.started
+2 door reason=8 state=1 way=3
+> 3 moved_outside commit=m1 tree=t1 landing=1 line=1
+4 copy_wanted commit=m1 landing=1 try=1 sort=1 line=1 place:second name:refs/heads/latest
+> 5 moved_outside commit=m1 tree=t1 landing=1 line=2
+6 asked key=k1 tree=t1 ahead=t1 build=1 landing=1 limit_ms=3600000 form=2 use=2 why=4 try=1
+> 7 proc.exited
+8 run_over order=4 order_digest=o4 output=u4.1 output_bytes=90 ran_ms=60 try=1 how=1
+9 said order=4 commit=m1 output=u4.1 output_bytes=90 try=1 program=2 result=1
+10 copied wanted=4 commit=m1 landing=1 try=1 sort=1 line=1 result=1 place:second
+11 door reason=8 state=2 way=1
+# the build of *good* is left out. A reader says yes at the socket, and the change gets its seat
+> 12 brought item.seq=601 item.cluster=1 item.epoch=1 answer_to=7101 run.seq=951 run.cluster=1 run.epoch=1 word=601 word_kind=1 commit=c1 tree=wc1 source=1
+13 offered item.seq=601 item.cluster=1 item.epoch=1 brought=12 run.seq=951 run.cluster=1 run.epoch=1 word=601 word_kind=1 commit=c1 tree=wc1 change=1 version=1 source=1
+14 answered about=12 answer_to=7101 change=1 version=1 result=1
+15 fit_wanted on_commit=m1 on_landing=1 changes=1 what=1 | c1/1/1
+> 16 agreed answer_to=7102 run.seq=952 run.cluster=1 run.epoch=1 commit=c1 change=1 version=1 kind=1 role=1
+17 answered about=16 answer_to=7102 change=1 version=1 result=1
+> 18 proc.exited
+19 run_over order=15 order_digest=o15 output=u15.1 output_bytes=90 ran_ms=60 try=1 how=1
+20 fitted wanted=15 tree=t2 change=1 version=1 on_landing=1 step=1 steps=1 result=1 layout=1 protected=1 folders:lib/lamp
+21 joined seat=1 change=1 version=1
+22 asked key=k2 tree=t2 ahead=t1 build=2 landing=1 limit_ms=3600000 form=2 use=1 why=1 try=1 change=1 version=1 depth=1
+# the link of the items says the same yes, and that this is a repair for production: the same seat once more, now with the class
+> 23 agreed answer_to=7103 run.seq=952 run.cluster=1 run.epoch=1 commit=c1 change=1 version=1 kind=1 role=1 class=2
+24 answered about=23 answer_to=7103 change=1 version=1 result=1
+25 joined seat=1 change=1 version=1 class=2
+> 26 answer_came key=k2 answer=a2 log=l2 build=2 answer_bytes=420 log_bytes=2100 what=1 ahead_log=h2 ahead_log_bytes=2000
+27 listed tree=t2 targets=l2 ahead_targets=h2 rules=r1 image=i1 program=p1 judge=j1 build=2 count=40 checks=12 checks_ahead=12
+28 asked key=k3 question=q1 tree=t2 ahead=t1 build=3 landing=1 limit_ms=3600000 form=1 use=1 why=1 try=1 change=1 version=1 depth=1
+> 29 brought item.seq=602 item.cluster=1 item.epoch=1 answer_to=7104 run.seq=953 run.cluster=1 run.epoch=1 word=602 word_kind=1 commit=c2 tree=wc2 source=1
+30 offered item.seq=602 item.cluster=1 item.epoch=1 brought=29 run.seq=953 run.cluster=1 run.epoch=1 word=602 word_kind=1 commit=c2 tree=wc2 change=2 version=1 source=1
+31 answered about=29 answer_to=7104 change=2 version=1 result=1
+32 fit_wanted on_commit=m1 on_landing=1 changes=1 what=1 | c2/2/1
+> 33 agreed answer_to=7105 run.seq=952 run.cluster=1 run.epoch=1 commit=c2 change=2 version=1 kind=1 role=1
+34 answered about=33 answer_to=7105 change=2 version=1 result=1
+> 35 proc.exited
+36 run_over order=32 order_digest=o32 output=u32.1 output_bytes=90 ran_ms=60 try=1 how=1
+37 fitted wanted=32 tree=t2b change=2 version=1 on_landing=1 step=1 steps=1 result=1 layout=1 protected=1 folders:lib/moon
+38 joined seat=2 change=2 version=1
+# its own builds are left out. The question of change 1 stays without an answer and is asked again; the second try is green
+> 39 clock.tick
+40 told build=3 took_ms=3600000 verdict=5
+41 asked key=k6 question=q1 tree=t2 ahead=t1 build=4 landing=1 limit_ms=3600000 form=1 use=1 why=5 fresh=1 try=2 change=1 version=1 depth=1 about=3 place=2 not_machines=16
+> 42 answer_came key=k6 answer=a4 log=l4 build=4 answer_bytes=420 log_bytes=2100 what=1
+43 told answer=a4 log=l4 build=4 required=12 seen=12 machine=4 took_ms=400000 answer_bytes=420 log_bytes=2100 verdict=1 level=2 machines=1
+44 fit_wanted on_commit=m1 question=q1 landing=2 on_landing=1 changes=1 what=2 | c1/1/1
+> 45 proc.exited
+46 run_over order=44 order_digest=o44 output=u44.1 output_bytes=90 ran_ms=60 try=1 how=1
+47 fitted wanted=44 tree=t2 commit=m2 change=1 version=1 on_landing=1 step=1 steps=1 result=1 layout=1 protected=1 folders:lib/lamp
+> 48 clock.tick
+49 opened answer=a4 from_commit=m1 to_commit=m2 from_tree=t1 to_tree=t2 question=q1 landing=2 before=1 build=4 changes=1 line=1 attempt=1 | 601.1.1/c1/1/1
+# now the first try answers, and it is red. The landing is open: nothing is taken back yet, only the red check is searched
+> 50 answer_came key=k3 answer=a3 log=l3 build=3 answer_bytes=420 log_bytes=2100 what=1
+51 check_named key=n1 check=1 name://lib/lamp:lamp_test folder:lib/lamp
+52 told answer=a3 log=l3 build=3 required=12 seen=12 reds=1 named=1 machine=3 took_ms=3700000 answer_bytes=420 log_bytes=2100 verdict=2 level=2 machines=1 late=1 differs=1 | 0/1/3
+53 asked key=k5 question=q2 tree=t2 ahead=t1 build=5 landing=1 limit_ms=600000 form=1 use=3 why=3 try=1 check=1 about=3 place=2 depth=1 seat=1 not_machines=8
+= latest=1 good=1 door=open open=2
+# the branch has moved: the answer that was used is taken back at once. It is a question of *latest*, so *good* is not doubted
+> 54 proc.exited
+55 run_over order=49 order_digest=o49 output=u49.1 output_bytes=90 ran_ms=60 try=1 how=1
+56 said order=49 commit=m2 tree=t2 output=u49.1 output_bytes=90 try=1 program=1 result=1 attempt=1 newest_landing=2
+57 landed opened=49 commit=m2 tree=t2 landing=2 changes=1 attempt=1
+58 door reason=3 state=1 way=3
+59 copy_wanted commit=m2 from_commit=m1 landing=2 try=1 sort=1 line=1 place:second name:refs/heads/latest
+60 withdrawn question=q1 build=4 landing=2 line=1 why=4
+61 door question=q1 reason=5 state=1 way=3
+62 asked key=k6 question=q1 tree=t2 ahead=t1 build=6 landing=1 limit_ms=3600000 form=1 use=1 why=4 try=3 depth=1 fresh=1
+63 fit_wanted on_commit=m2 on_landing=2 changes=1 what=1 | c2/2/1
+> 64 proc.exited
+65 run_over order=59 order_digest=o59 output=u59.1 output_bytes=90 ran_ms=60 try=1 how=1
+66 said order=59 commit=m2 output=u59.1 output_bytes=90 try=1 program=2 result=1
+67 copied wanted=59 commit=m2 landing=2 try=1 sort=1 line=1 result=1 place:second
+68 door reason=3 state=2 way=3
+= latest=2 good=1 door=shut line=2.1
+# landing 2 has put a file of `lib/moon` on the list of the protected ones. Change 2 has its seat and needs an owner now; when his yes comes, no `joined` follows, so `held` ends by itself
+> 69 proc.exited
+70 run_over order=63 order_digest=o63 output=u63.1 output_bytes=90 ran_ms=60 try=1 how=1
+71 fitted wanted=63 tree=t3 change=2 version=1 on_landing=2 step=1 steps=1 result=1 layout=1 protected=3 folders:lib/moon
+72 held seat=2 change=2 version=1 why=4
+> 73 agreed answer_to=7106 settled.seq=9001 settled.cluster=1 settled.epoch=1 commit=c2 change=2 version=1 person=4 kind=3 role=2
+74 answered about=73 answer_to=7106 change=2 version=1 result=1
+75 held seat=2 change=2 version=1
+# alone the check is green on the same tree: unsteady. The fresh build is green, too, and at the next tick the door opens
+> 76 answer_came key=k5 answer=a5 log=l5 build=5 answer_bytes=420 log_bytes=2100 what=1
+77 told answer=a5 log=l5 build=5 required=1 seen=1 machine=4 took_ms=9000 answer_bytes=420 log_bytes=2100 verdict=1 level=2 machines=1
+78 cleared build=3 check=1 green_build=5 why=1
+> 79 answer_came key=k6 answer=a6 log=l6 build=6 answer_bytes=420 log_bytes=2100 what=1
+80 told answer=a6 log=l6 build=6 required=12 seen=12 machine=5 took_ms=1900000 answer_bytes=420 log_bytes=2100 verdict=1 level=2 machines=1
+> 81 clock.tick
+82 door question=q1 reason=5 state=2 way=1
+= latest=2 good=1 door=open line=2.1 waiting=- owed=0

@@ -8,7 +8,7 @@
 #include "lib/drv/rootsetup/rootsetup.h"
 #include "lib/rt/evcontract/evcontract.h"
 
-enum { ROOT_KEYS_OTHER_PORTS = 3 };
+enum { ROOT_KEYS_OTHER_PORTS = 4 };
 
 extern const core_str_t root_keys_book_file;
 extern const core_str_t root_keys_new_file;
@@ -25,7 +25,6 @@ typedef struct root_keys_around {
     core_str_t issuer;
     core_str_t audience;
     uint16_t ports[ROOT_KEYS_OTHER_PORTS];
-    uint16_t reserved;
 } root_keys_around;
 
 typedef struct root_keys_verdict {

@@ -142,6 +142,9 @@ Design sources: [docs/posting/records.md](../../../../docs/posting/records.md) a
   the existing `0..63` range. `POSTING_REASON_TIME_REFUSED = 52` (`schedule` cannot use this time) and
   `POSTING_REASON_TOO_FEW_PICTURES = 53` follow them, then `POSTING_REASON_APPROVAL_REFUSED = 54` and `POSTING_REASON_DRAFT_BEHIND = 55`
   (the next tick writes this draft anew).
+- A record may hold a reason `0..63` (`POSTING_REASON_MAX`): the runtime refuses to write a higher one. A reader takes a stored
+  reason up to 127 (`POSTING_REASON_READ_MAX`), so that a program can read a file in which a later one wrote higher reasons.
+  Before the range grows, the program one would go back to must read them, and every other program that folds this file.
 - `editorial.desk_cleared` is 8 B (`person` u32 1..`UINT32_MAX`, `site_id` u16 1..65535, `reason` u8 1..11,
   `reserved` u8): a person with the approver right clears the open desk stop for that site and stop reason.
 - `editorial.posting_audited` and `editorial.posting_answered` widen `action` from `0..21` to `0..22`: 21 is `clear`

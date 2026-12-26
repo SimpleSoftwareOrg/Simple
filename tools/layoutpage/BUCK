@@ -1,0 +1,39 @@
+load("@gate//rules:c.bzl", "c_binary", "c_embed", "c_fuzz", "c_library", "c_test")
+
+c_library(
+    name = "layoutpage_page",
+    srcs = [
+        "src/layoutpage.c",
+        "src/layoutpage_rows.c",
+    ],
+    headers = ["layoutpage.h"],
+    deps = [
+        "//lib/base/core:core",
+        "//lib/fmt/jdom:jdom",
+    ],
+    exported_deps = [
+        "//lib/fmt/a2uiwire:a2uiwire",
+        "//lib/view/a2ui:a2ui",
+        "//lib/view/layouthistory:layouthistory",
+        "//lib/view/panels:panels",
+    ],
+    visibility = ["PUBLIC"],
+)
+
+c_binary(name = "layoutpage", srcs = ["src/layoutpage_main.c"], deps = [":layoutpage_page"])
+
+c_embed(name = "session_client_txt", src = "tests/session_client.txt", symbol = "session_client_txt", nul = True)
+
+c_embed(name = "session_server_txt", src = "tests/session_server.txt", symbol = "session_server_txt", nul = True)
+
+c_test(
+    name = "layoutpage_test",
+    srcs = ["tests/layoutpage_test.c"],
+    deps = [
+        ":layoutpage_page",
+        ":session_client_txt",
+        ":session_server_txt",
+    ],
+)
+
+c_fuzz(name = "layoutpage_fuzz", srcs = ["tests/layoutpage_fuzz.c"], deps = [":layoutpage_page"])

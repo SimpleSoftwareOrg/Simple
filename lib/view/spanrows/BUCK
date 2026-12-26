@@ -1,0 +1,32 @@
+load("@gate//rules:c.bzl", "c_fuzz", "c_library", "c_test")
+
+c_library(
+    name = "spanrows",
+    srcs = [
+        "src/spanrows_fill.c",
+        "src/spanrows_keys.c",
+        "src/spanrows_order.c",
+        "src/spanrows_words.c",
+    ],
+    headers = [
+        "spanrows.h",
+        "src/spanrows_internal.h",
+    ],
+    exported_deps = ["//lib/base/core:core"],
+    visibility = ["PUBLIC"],
+)
+
+c_library(
+    name = "kit",
+    srcs = ["tests/spanrows_kit.c"],
+    headers = ["tests/spanrows_kit.h"],
+    exported_deps = [":spanrows"],
+)
+
+c_test(name = "spanrows_tree_test", srcs = ["tests/spanrows_tree_test.c"], deps = [":kit"])
+
+c_test(name = "spanrows_join_test", srcs = ["tests/spanrows_join_test.c"], deps = [":kit"])
+
+c_test(name = "spanrows_limit_test", srcs = ["tests/spanrows_limit_test.c"], deps = [":kit"])
+
+c_fuzz(name = "spanrows_fuzz", srcs = ["tests/spanrows_fuzz.c"], deps = [":kit"])

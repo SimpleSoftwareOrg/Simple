@@ -4,7 +4,13 @@
 #include <stdio.h>
 #include <string.h>
 
+#include "apps/club/clubd/club_page.h"
+#include "apps/club/clubd/club_script.h"
+#include "apps/club/clubd/club_style.h"
+#include "apps/club/clubd/club_style_wide.h"
 #include "apps/club/clubd/clubd_keys.h"
+#include "apps/club/clubd/clubd_page.h"
+#include "apps/club/clubd/clubd_page_blocks.h"
 #include "apps/club/clubd/clubd_root.h"
 #include "apps/club/clubd/keys_page.h"
 #include "apps/club/clubd/keys_script.h"
@@ -38,6 +44,46 @@ static void t_the_keys_page_is_served_whole(ctest_t *test) {
     CHECK_EQ_U64(test, clubd_key_page.shell.len, clubd_keys_shell_len);
     CHECK(test, clubd_key_page.page.bytes == clubd_keys_page && clubd_key_page.script.bytes == clubd_keys_script);
     CHECK(test, clubd_key_page.style.bytes == clubd_keys_style && clubd_key_page.shell.bytes == clubd_keys_shell);
+}
+
+static void t_the_club_page_is_served_whole(ctest_t *test) {
+    CHECK(test, clubd_root_config.club_page == &clubd_app_page);
+    CHECK_EQ_U64(test, clubd_app_page.shell.len, clubd_club_page_len);
+    CHECK_EQ_U64(test, clubd_app_page.file_count, 2);
+    CHECK_EQ_U64(test, clubd_app_page.files[0].len, clubd_club_script_len);
+    CHECK_EQ_U64(test, clubd_app_page.files[1].len, clubd_club_style_len);
+    CHECK(test, clubd_app_page.shell.bytes == clubd_club_page);
+    CHECK(test, clubd_app_page.files[0].bytes == clubd_club_script && clubd_app_page.files[1].bytes == clubd_club_style);
+}
+
+static void t_the_new_pages_are_served_whole_with_the_same_shell(ctest_t *test) {
+    CHECK(test, clubd_app_page.switched == &clubd_blocks_page && clubd_blocks_page.switched == NULL);
+    CHECK(test, clubd_blocks_page.asks.places == PAGESERVE_CONNECTIONS && clubd_blocks_page.viewers);
+    CHECK(test, clubd_blocks_page.shell.bytes == clubd_club_page);
+    CHECK_EQ_U64(test, clubd_blocks_page.shell.len, clubd_club_page_len);
+    CHECK_EQ_U64(test, clubd_blocks_page.file_count, 2);
+    CHECK(test, clubd_blocks_page.files[0].bytes == clubd_club_script && clubd_blocks_page.files[1].bytes == clubd_club_style_wide);
+    CHECK_EQ_U64(test, clubd_blocks_page.files[0].len, clubd_club_script_len);
+    CHECK_EQ_U64(test, clubd_blocks_page.files[1].len, clubd_club_style_wide_len);
+}
+
+static void page_style_lines(ctest_t *test, core_str_t line, core_str_t other) {
+    static const char width[] = "  --columnMax: 1440px;";
+    static const char middle[] = "  box-sizing: border-box; display: flex; flex-direction: column; align-items: center;";
+    if (core_str_eq(line, other)) return;
+    CHECK(test, core_str_eq(line, core_str_from_cstr(width)) || core_str_eq(line, core_str_from_cstr(middle)));
+}
+
+static void t_the_wide_frame_differs_only_in_its_width_and_its_middle(ctest_t *test) {
+    core_str_t wide = {(const char *)clubd_club_style_wide, clubd_club_style_wide_len};
+    core_str_t plain = {(const char *)clubd_club_style, clubd_club_style_len};
+    core_str_t line;
+    core_str_t other;
+    while (core_str_split_once(wide, core_str_from_cstr("\n"), &line, &wide) && core_str_split_once(plain, core_str_from_cstr("\n"), &other, &plain)) {
+        page_style_lines(test, line, other);
+    }
+    CHECK(test, core_str_eq(wide, plain));
+    CHECK_EQ_U64(test, CLUBD_BLOCKS_WIDEST, 1440);
 }
 
 static const char *const never[] = {"<style", "style=", "onclick", "http:", "https:", "innerHTML", "eval(", "location.", " download", "blob:"};
@@ -107,7 +153,7 @@ static void t_the_key_page_has_no_inline_script(ctest_t *test) {
     CHECK(test, has(keys_page_text(), "<script type=\"module\" src=\"/keys/app.js\"></script>"));
     CHECK(test, has(keys_page_text(), "<link rel=\"stylesheet\" href=\"/keys/app.css\">"));
     CHECK(test, has(keys_page_text(), "<a id=\"notice-link\" href=\"/keys\" hidden>"));
-    CHECK_EQ_U64(test, keys_count(keys_page_text(), "href=\""), 7);
+    CHECK_EQ_U64(test, keys_count(keys_page_text(), "href=\""), 5);
     CHECK_EQ_U64(test, keys_count(keys_page_text(), "src=\""), 1);
 }
 
@@ -123,13 +169,19 @@ static void t_jui_gets_no_address_it_could_send_its_recording_to(ctest_t *test) 
     CHECK(test, !has(keys_shell_text(), "replay:"));
     CHECK(test, !has(keys_shell_text(), "actions:"));
     CHECK(test, !has(keys_shell_text(), "stream:"));
+    CHECK(test, has(keys_shell_text(), "page: false,"));
     CHECK(test, has(keys_shell_text(), "layout: `${base}catalogs/site.json`"));
     CHECK(test, has(keys_shell_text(), "window.addEventListener(\"paste\", guard, true)"));
     CHECK(test, has(keys_shell_text(), "window.addEventListener(\"drop\", guard, true)"));
-    CHECK(test, has(keys_page_text(), "<meta name=\"jui\" content=\"/ui/bdb39dca5386/\">"));
-    CHECK_EQ_U64(test, keys_count(keys_page_text(), "<link rel=\"modulepreload\" href=\"/ui/bdb39dca5386/js/"), 5);
-    CHECK_EQ_U64(test, keys_count(keys_page_text(), "rel=\"modulepreload\""), 5);
+    CHECK(test, has(keys_page_text(), "<meta name=\"jui\" content=\"/ui/aedb2173ca53/\">"));
+    CHECK_EQ_U64(test, keys_count(keys_page_text(), "<link rel=\"modulepreload\" href=\"/ui/aedb2173ca53/js/"), 3);
+    CHECK_EQ_U64(test, keys_count(keys_page_text(), "rel=\"modulepreload\""), 3);
     CHECK(test, !has(keys_shell_text(), "keys"));
+}
+
+static void t_a_sign_without_a_font_does_not_close_the_key_page(ctest_t *test) {
+    CHECK(test, has(keys_shell_text(), "const SIGNS = \"Signs no font has\";"));
+    CHECK(test, has(keys_shell_text(), "if (error && !error.message?.startsWith(SIGNS)) partly();"));
 }
 
 static const char *const keys_needed[] = {"\"Content-Type\": \"text/plain\"", "addEventListener(\"pagehide\", leave)",
@@ -278,6 +330,7 @@ static void t_the_key_script_asks_only_for_ids_of_the_page(ctest_t *test) {
 }
 
 CTEST_SUITE("clubd_page",
+            {"a_sign_without_a_font_does_not_close_the_key_page", t_a_sign_without_a_font_does_not_close_the_key_page},
             {"the_key_scripts_call_only_what_they_define", t_the_key_scripts_call_only_what_they_define},
             {"the_key_script_asks_only_for_ids_of_the_page", t_the_key_script_asks_only_for_ids_of_the_page},
             {"the_key_script_has_own_words_for_the_staff_key", t_the_key_script_has_own_words_for_the_staff_key},
@@ -286,6 +339,9 @@ CTEST_SUITE("clubd_page",
             {"the_key_field_is_the_browsers_own", t_the_key_field_is_the_browsers_own},
             {"jui_gets_no_address_it_could_send_its_recording_to", t_jui_gets_no_address_it_could_send_its_recording_to},
             {"the_whole_page_and_script_are_served", t_the_whole_page_and_script_are_served},
+            {"the_club_page_is_served_whole", t_the_club_page_is_served_whole},
+            {"the_new_pages_are_served_whole_with_the_same_shell", t_the_new_pages_are_served_whole_with_the_same_shell},
+            {"the_wide_frame_differs_only_in_its_width_and_its_middle", t_the_wide_frame_differs_only_in_its_width_and_its_middle},
             {"the_keys_page_is_served_whole", t_the_keys_page_is_served_whole},
             {"the_page_loads_only_its_own_script", t_the_page_loads_only_its_own_script},
             {"the_script_knows_the_stores_video_brands", t_the_script_knows_the_stores_video_brands},

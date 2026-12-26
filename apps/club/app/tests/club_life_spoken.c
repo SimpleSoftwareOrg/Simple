@@ -75,6 +75,10 @@ static bool spoken_schedule(spoken_turn *turn) {
     return spoken_call("schedule", turn, ",\"at\":\"now\"");
 }
 
+static bool spoken_reject(spoken_turn *turn) {
+    return spoken_call("reject", turn, "");
+}
+
 static bool spoken_withdraw(spoken_turn *turn) {
     return spoken_call("withdraw", turn, "");
 }
@@ -130,7 +134,7 @@ static const spoken_verb spoken_verbs[] = {
     {"show", spoken_show},         {"edit", spoken_edit},     {"approve", spoken_approve}, {"schedule", spoken_schedule},
     {"withdraw", spoken_withdraw}, {"delete", spoken_delete}, {"remove", spoken_delete}, {"resolve", spoken_resolve},
     {"correct", spoken_correct},   {"do what its answer says", spoken_do_the_answer},
-    {"route_ids_set", spoken_place},
+    {"route_ids_set", spoken_place}, {"reject", spoken_reject},
 };
 
 static bool spoken_is_word(const char *sentence, const char *place, size_t length) {
@@ -154,7 +158,7 @@ static const spoken_verb *spoken_next(const char *sentence, const char **from) {
 }
 
 static void spoken_cut(char *sentence) {
-    static const char *const ends[] = {" channel=", " channel_name=", "; or ", ", or ", "\\u000a"};
+    static const char *const ends[] = {" channel=", " channel_name=", "; or ", ", or ", "; if the destination was changed by mistake", "\\u000a"};
     for (size_t index = 0; index < sizeof ends / sizeof ends[0]; index++) {
         char *place = strstr(sentence, ends[index]);
         if (place != NULL) *place = '\0';
@@ -191,6 +195,15 @@ static void spoken_pub(const char *row, spoken_turn *turn) {
     if (place != NULL) (void)snprintf(turn->pub, sizeof turn->pub, "%.32s", strchr(place, '=') + 1);
 }
 
+static void spoken_first_way(char *words) {
+    static const char right[] = "if the old text is right, or ";
+    char *other;
+    if (strncmp(words, right, strlen(right)) != 0) return;
+    memmove(words, words + strlen(right), strlen(words + strlen(right)) + 1u);
+    other = strstr(words, "; if ");
+    if (other != NULL) *other = '\0';
+}
+
 static bool spoken_say(uint32_t number, const char *row, const char *sentence) {
     static char words[SPOKEN_SENTENCE];
     spoken_turn turn = {.number = number};
@@ -199,6 +212,7 @@ static bool spoken_say(uint32_t number, const char *row, const char *sentence) {
     (void)snprintf(words, sizeof words, "%s", sentence);
     spoken_pub(row, &turn);
     spoken_message(row, &turn);
+    spoken_first_way(words);
     spoken_cut(words);
     return spoken_steps(&turn, words);
 }
@@ -241,6 +255,13 @@ bool club_life_spoken_alert(uint32_t number) {
     return spoken_find(number, false, row) && spoken_row(number, row);
 }
 
+bool club_life_spoken_alert_if_wrong(uint32_t number) {
+    static const char wrong[] = "; if it is wrong, ";
+    static char row[CLUB_LIFE_ADVICE_BYTES];
+    const char *way = spoken_find(number, false, row) ? strstr(row, wrong) : NULL;
+    return way != NULL && spoken_say(number, row, way + strlen(wrong));
+}
+
 bool club_life_spoken_waiting(uint32_t number) {
     static char row[CLUB_LIFE_ADVICE_BYTES];
     char post[CLUB_LIFE_POST_CHARS];
@@ -251,11 +272,25 @@ bool club_life_spoken_waiting(uint32_t number) {
     return spoken_row(number, row);
 }
 
+static bool spoken_lasts(const char *row) {
+    return strstr(row, "; this notice stays until the event is over") != NULL;
+}
+
+bool club_life_spoken_only_a_notice(void) {
+    static char row[CLUB_LIFE_ADVICE_BYTES];
+    uint32_t open = club_life_advice_open();
+    for (uint32_t index = 0; index < open; index++) {
+        if (!club_life_advice_row(index, row) || !spoken_lasts(row)) return false;
+    }
+    return open > 0u;
+}
+
 bool club_life_spoken_all(uint32_t number, uint32_t turns, bool last_first) {
     static char row[CLUB_LIFE_ADVICE_BYTES];
     for (uint32_t turn = 0; turn < turns; turn++) {
         if (!spoken_find(number, last_first, row)) return true;
         if (!spoken_row(number, row) || !club_life_pass(SPOKEN_SETTLE_S)) return false;
+        if (spoken_lasts(row) && club_life_spoken_only_a_notice()) return true;
     }
     if (!spoken_find(number, last_first, row)) return true;
     (void)fprintf(stderr, "still open after its own steps: %s\n", row);

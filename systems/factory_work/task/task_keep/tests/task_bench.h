@@ -16,6 +16,7 @@ enum { TASK_BENCH_PERSON = 7, TASK_BENCH_TIME = 1000, TASK_BENCH_ARGS_MAX = 1024
 bool task_bench_open(void);
 evtest *task_bench_get(void);
 uint64_t task_bench_conn(uint32_t which);
+evtest_rc task_bench_call_as(uint8_t caller, uint16_t tool, uint32_t which, core_str_t args);
 evtest_rc task_bench_call(uint16_t tool, uint32_t which, core_str_t args);
 evtest_rc task_bench_asked(const task_asked *asked, core_str_t tail);
 evtest_rc task_bench_preset(const task_book *book);

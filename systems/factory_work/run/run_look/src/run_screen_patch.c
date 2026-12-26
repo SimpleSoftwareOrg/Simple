@@ -10,6 +10,7 @@
 #include "systems/factory_work/run/run_tools_text/run_tools_text.h"
 
 typedef void (*run_screen_say)(core_buf_t *into, const run_screen_patch *patch, const run_ledger_row *row);
+typedef void (*run_screen_tell)(core_buf_t *into, const run_screen_sight *sight, const run_ledger_row *row);
 
 const run_screen_patch *run_screen_shown_patch(const run_screen_sight *sight) {
     if (sight == NULL || sight->screen == NULL || sight->screen->patch.open == 0u || run_screen_shown_disk(sight)) return NULL;
@@ -28,8 +29,12 @@ static bool is_note(const run_screen_patch *patch) {
     return patch != NULL && patch->what == RUN_SHOW_NOTE;
 }
 
+static bool is_log(const run_screen_patch *patch) {
+    return patch != NULL && patch->what == RUN_SHOW_LOG;
+}
+
 static bool is_other(const run_screen_patch *patch) {
-    return is_said(patch) || is_note(patch);
+    return is_said(patch) || is_note(patch) || is_log(patch);
 }
 
 static bool is_read(const run_screen_patch *patch) {
@@ -49,7 +54,7 @@ static bool is_cut_off(const run_screen_patch *patch, const run_ledger_row *row)
 }
 
 static bool can_publish(const run_screen_sight *sight, const run_ledger_row *row) {
-    return run_screen_opened(sight->screen, row) && run_ledger_can(row, RUN_VERB_PUBLISH) && run_ledger_continued_by(sight->ledger, row->run_id) == NULL;
+    return run_screen_opened(sight->screen, row) && run_ledger_may_publish(sight->ledger, row);
 }
 
 bool run_screen_patch_publish(const run_screen_sight *sight) {
@@ -71,6 +76,7 @@ bool run_screen_patch_noted(const run_screen_sight *sight) {
     const run_screen_patch *patch = run_screen_shown_patch(sight);
     if (patch == NULL) return false;
     const run_ledger_row *row = run_ledger_find(sight->ledger, patch->run_id);
+    if (is_log(patch)) return run_screen_log_noted(sight, row);
     return (patch->marked > 0u && !is_note(patch)) || !is_whole(patch) || is_refused(patch, row) || is_failed(patch, row) || is_cut_off(patch, row);
 }
 
@@ -80,6 +86,10 @@ static void say_run(core_buf_t *into, const run_screen_patch *patch, const run_l
 }
 
 static void say_title(core_buf_t *into, const run_screen_patch *patch, const run_ledger_row *row) {
+    if (is_log(patch)) {
+        run_screen_say_log_title(into, patch->run_id, row);
+        return;
+    }
     if (is_note(patch)) {
         run_words_count(into, "Note sent for run ", patch->run_id, "");
         return;
@@ -232,16 +242,23 @@ static void put_flags(json_writer_t *writer, const run_screen_sight *sight, cons
     put_flag(writer, "later", whole && patch->part + 1u < patch->parts);
     put_flag(writer, "said", run_ledger_has_words(row));
     put_flag(writer, "patch", run_ledger_has_patch(row));
+    put_flag(writer, "stop", row != NULL && row->halt == RUN_HALT_NONE && run_ledger_can(row, RUN_VERB_STOP));
+}
+
+static void say_page(core_buf_t *words, const run_screen_sight *sight, const run_ledger_row *row, size_t index) {
+    static const run_screen_say says[] = {say_run, say_title, say_facts, say_note, say_back, say_next, say_words, say_what};
+    static const run_screen_tell tells[] = {NULL, NULL, run_screen_say_log_facts, run_screen_say_log_note, NULL, NULL, NULL, NULL};
+    const run_screen_patch *patch = &sight->screen->patch;
+    core_buf_truncate(words, 0);
+    if (is_log(patch) && tells[index] != NULL) tells[index](words, sight, row);
+    else says[index](words, patch, row);
 }
 
 static void put_open(json_writer_t *writer, const run_screen_sight *sight, core_buf_t *words) {
     static const char *const keys[] = {"run", "title", "facts", "note", "back", "next", "words", "what"};
-    static const run_screen_say says[] = {say_run, say_title, say_facts, say_note, say_back, say_next, say_words, say_what};
-    const run_screen_patch *patch = &sight->screen->patch;
-    const run_ledger_row *row = run_ledger_find(sight->ledger, patch->run_id);
+    const run_ledger_row *row = run_ledger_find(sight->ledger, sight->screen->patch.run_id);
     for (size_t index = 0; index < sizeof keys / sizeof keys[0]; index++) {
-        core_buf_truncate(words, 0);
-        says[index](words, patch, row);
+        say_page(words, sight, row, index);
         run_screen_put_member(writer, keys[index], core_buf_str(words));
     }
     put_name(writer, sight, row, words);

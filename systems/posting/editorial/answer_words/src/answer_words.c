@@ -19,7 +19,7 @@ static uint32_t parse_decimal_u32(const unsigned char *bytes, size_t len) {
 static uint8_t parse_decimal_u8(const unsigned char *bytes, size_t len) {
     uint32_t value = parse_decimal_u32(bytes, len);
     uint8_t out = 0;
-    return value <= POSTING_REASON_MAX && posting_view_narrow_u8(value, &out) ? out : 0u;
+    return posting_view_narrow_u8(value, &out) ? out : 0u;
 }
 
 static size_t find_space(const unsigned char *bytes, size_t len) {
@@ -74,6 +74,27 @@ uint32_t answer_words_approved(ev_bytes tail, uint8_t *post_ids) {
     return approved;
 }
 
+void answer_words_reason(posting_view_buf *buf, uint8_t reason) {
+    if (posting_view_reason_known(reason)) {
+        posting_view_buf_cstr(buf, posting_view_reason_text(reason));
+        return;
+    }
+    posting_view_buf_cstr(buf, "Refused: unknown reason ");
+    posting_view_buf_u64(buf, reason);
+    posting_view_buf_cstr(buf, ".");
+}
+
+static void put_other_refusal(posting_view_buf *buf, uint8_t reason) {
+    if (reason == POSTING_REASON_BAD_TRANSITION) {
+        posting_view_buf_cstr(buf, "it is not a draft any more: it was approved, withdrawn or rejected, or it is stale; call show to see which");
+    } else if (reason == POSTING_REASON_OK) {
+        posting_view_buf_cstr(buf, "Refused: unknown reason.");
+    } else {
+        answer_words_reason(buf, reason);
+    }
+    posting_view_buf_raw(buf, "\n", 1u);
+}
+
 static void put_period_refusal(posting_view_buf *buf, uint8_t reason, const unsigned char *rest, size_t len) {
     if (reason == POSTING_REASON_DESK_UNTYPEABLE && len > 0u) {
         format_period_desk_refusal(buf, rest, len);
@@ -83,18 +104,15 @@ static void put_period_refusal(posting_view_buf *buf, uint8_t reason, const unsi
         format_period_pictures(buf, rest, len);
         return;
     }
-    posting_view_buf_cstr(buf, reason == POSTING_REASON_BAD_TRANSITION
-                                   ? "it is not a draft any more: it was approved, withdrawn or rejected, or it is stale; call show to see which"
-                                   : posting_view_reason_text(reason));
-    posting_view_buf_raw(buf, "\n", 1u);
+    put_other_refusal(buf, reason);
 }
 
 void answer_words_period_line(posting_view_buf *buf, const unsigned char *line, size_t len) {
     size_t rest;
-    if (len < 36u || line[32] != ' ' || line[34] != ' ') return;
+    if (len < 35u || line[32] != ' ' || line[34] != ' ') return;
     posting_view_buf_plain(buf, (const char *)line, 32u);
     if (line[33] == '1') {
-        posting_view_buf_cstr(buf, " approved");
+        posting_view_buf_cstr(buf, len > 36u ? " approved, at another time than on its sheet" : " approved");
         return;
     }
     rest = 35u + find_space(line + 35u, len - 35u);
@@ -112,18 +130,25 @@ void answer_words_period_head(posting_view_buf *buf, const editorial_posting_ans
     posting_view_buf_raw(buf, "\n", 1u);
 }
 
-void answer_words_edited(posting_view_buf *buf, const editorial_posting_answered *answer, ev_bytes tail) {
+void answer_words_edited(posting_view_buf *buf, const editorial_posting_answered *answer, ev_bytes tail, bool is_being_sent) {
     posting_view_buf_cstr(buf, "Edited post ");
     posting_view_buf_hex(buf, answer->post_id, EDITORIAL_ID_BYTES);
     posting_view_buf_cstr(buf, " revision=");
     posting_view_buf_u64(buf, answer->revision);
-    if (tail.len == 64u && tail.bytes != NULL) {
+    if (answer->has_blob != 0u && tail.len == 64u && tail.bytes != NULL) {
         posting_view_buf_cstr(buf, " text_blob=");
         posting_view_buf_plain(buf, (const char *)tail.bytes, 64u);
         posting_view_buf_cstr(buf, " bytes=");
         posting_view_buf_u64(buf, answer->count);
     }
-    posting_view_buf_cstr(buf, "\nNothing goes out before it is approved: call show, then approve.\n");
+    posting_view_buf_cstr(buf, is_being_sent ? "\nNothing of this new text goes out before it is approved. The post is being sent right now with its"
+                                               " older text, and the channel has not answered yet. Wait a minute, then call waiting: it names the next step.\n"
+                                             : "\nNothing goes out before it is approved: call show, then approve.\n");
+}
+
+void answer_words_changed_text(posting_view_buf *buf, const editorial_posting_answered *answer, ev_bytes tail) {
+    if (answer->has_blob != 0u || tail.bytes == NULL) return;
+    posting_view_buf_raw(buf, (const char *)tail.bytes, tail.len);
 }
 
 void answer_words_scheduled(posting_view_buf *buf, const editorial_posting_answered *answer) {

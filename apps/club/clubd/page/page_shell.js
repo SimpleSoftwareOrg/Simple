@@ -4,6 +4,7 @@ const READ_MS = 20000;
 const CANNOT = "The page could not be drawn. Load it again, or open it in a current Safari, Chrome, Edge or Firefox.";
 const PARTLY = "This page could not be shown whole. Load it again. If it stays like this, ask Claude.";
 const SLOW = "Still loading. Keep this page open.";
+const SIGNS = "Signs no font has";
 const SEEN_MS = 500;
 const DRAWN_MS = 2000;
 const TAP_PX = 10;
@@ -180,7 +181,7 @@ export function reload() {
 function acted(line) {
   const { action, error } = JSON.parse(line);
   if (error?.code === "INVALID_ACTION") return void (blocked || held());
-  if (error) partly();
+  if (error && !error.message?.startsWith(SIGNS)) partly();
   if (told || blocked || !action || !Object.hasOwn(deeds, action.name)) return;
   if (!stale && changed >= pressed) {
     stale = true;
@@ -252,7 +253,7 @@ export async function openShell(name, table, keeps, lists) {
     const { startJui } = await import(`${base}js/main.js`);
     ui = await startJui(byId("screen"), {
       core: `${base}jui.wasm`, protocol: `${base}protocol.wasm`, packages: `${base}catalogs/site.json`, layout: `${base}catalogs/site.json`,
-      shader: `${base}quad.wgsl`, fonts: `${base}fonts/fonts.json`, theme: "ant",
+      shader: `${base}quad.wgsl`, fonts: `${base}fonts/fonts.json`, theme: "ant", page: false,
       density: matchMedia("(pointer:coarse)").matches ? "touch" : "comfortable", onMessage: heard,
     });
   } catch (error) {

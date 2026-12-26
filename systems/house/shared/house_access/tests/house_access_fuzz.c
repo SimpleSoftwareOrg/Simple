@@ -187,6 +187,9 @@ static void judge_knowhow(reader *input) {
         if (action == 15) ask.action = take_byte(input);
         same(house_access_knowhow(&scene.caller, &ask), house_access_model_knowhow(&scene.caller, &ask));
     }
+    house_knowhow_ask list_ask = {.article = NULL, .action = HOUSE_KNOWHOW_LIST};
+    bool model_opens = house_access_model_knowhow(&scene.caller, &list_ask).answer == HOUSE_ALLOWED;
+    require(house_access_knowhow_opens(&scene.caller) == model_opens);
 }
 
 int LLVMFuzzerTestOneInput(const uint8_t *data, size_t size) {

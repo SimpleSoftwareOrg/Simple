@@ -42,7 +42,13 @@ typedef struct run_state {
     uint8_t step_wait_fresh;
     uint8_t monitor_down;
     uint8_t input_done;
-    uint8_t life_pad[2];
+    uint8_t page_active;
+    uint8_t page_waits;
+    uint32_t page_run_id;
+    uint16_t page_site_id;
+    uint8_t page_wait_reason;
+    uint8_t has_page_plan;
+    uint8_t page_plan_hash[WORK_HASH_BYTES];
     uint32_t run_id;
     uint32_t last_run_id;
     uint32_t wait_budget_ticks;
@@ -113,6 +119,7 @@ bool run_plan_typed_begin(const run_state *state, run_plan_typed_scan *scan,
                           work_typed_content *content, work_typed_fields *header);
 bool run_plan_typed_write(const run_state *state, const run_plan_typed_scan *scan,
                           unsigned char *tail, uint32_t tail_bytes);
+bool run_plan_is_page_plan(const run_state *state, const uint8_t plan_hash[WORK_HASH_BYTES]);
 uint16_t run_plan_wanted_problem(const run_state *state, const work_run_wanted *event);
 void run_plan_build_started(const run_state *state, const work_run_wanted *event,
                             work_run_started *started);

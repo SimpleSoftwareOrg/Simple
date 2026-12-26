@@ -50,6 +50,11 @@ c_test(
     deps = [":bench"],
 )
 c_test(
+    name = "run_output_next_test",
+    srcs = ["tests/run_output_next_test.c"],
+    deps = [":bench"],
+)
+c_test(
     name = "run_output_window_test",
     srcs = ["tests/run_output_window_test.c"],
     deps = [":bench"],

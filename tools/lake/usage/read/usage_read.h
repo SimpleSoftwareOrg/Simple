@@ -8,7 +8,7 @@
 #include "lib/fmt/jpull/jpull.h"
 #include "tools/lake/usage/record/usage_record.h"
 
-enum { USAGE_PATH_BYTES = 96, USAGE_SCRATCH_BYTES = 96, USAGE_CLAUDE_FIELDS = 20 };
+enum { USAGE_PATH_BYTES = 96, USAGE_SCRATCH_BYTES = 96, USAGE_READING_FIELDS = 20 };
 
 typedef enum {
     USAGE_FIELD_MISSING = 0,
@@ -51,14 +51,24 @@ typedef enum {
     USAGE_LINE_MALFORMED
 } usage_line_kind;
 
+typedef struct usage_reading_file {
+    char model[USAGE_TEXT_BYTES + 1];
+    int64_t time_ms;
+} usage_reading_file;
+
 typedef struct usage_reading {
     usage_fields_work work;
-    usage_field fields[USAGE_CLAUDE_FIELDS];
+    usage_field fields[USAGE_READING_FIELDS];
     usage_answer answer;
     usage_limit limit;
+    usage_reading_file file;
     bool odd;
 } usage_reading;
 
+bool usage_reading_open(usage_reading *reading, core_str_t model, int64_t file_ms);
+
 usage_line_kind usage_claude_read(usage_reading *reading, core_str_t line);
+usage_line_kind usage_agy_read(usage_reading *reading, core_str_t line);
+usage_line_kind usage_opencode_read(usage_reading *reading, core_str_t line);
 
 #endif

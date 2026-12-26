@@ -8,28 +8,31 @@
 enum { EIK_SHORT = 9, EIK_LONG = 13 };
 
 static const args_field date_field = {.name = "date", .wrong = "date must be a day such as 2026-12-05"};
-static const args_field from_field = {.name = "from", .missing = "from is required with to",
-                                      .wrong = "from must be a day such as 2026-12-01"};
-static const args_field to_field = {.name = "to", .missing = "to is required with from", .wrong = "to must be a day such as 2026-12-07"};
+static const args_field from_field = {.name = "from_date", .missing = "from_date is required with to_date",
+                                      .wrong = "from_date must be a day such as 2026-12-01"};
+static const args_field to_field = {.name = "to_date", .missing = "to_date is required with from_date",
+                                    .wrong = "to_date must be a day such as 2026-12-07"};
 static const args_field supplier_field = {.name = "supplier", .missing = "supplier is required: the supplier's EIK",
                                           .wrong = "supplier must be an EIK of 9 or 13 digits"};
 
 static void known(const supply_report_run *run, bool dated) {
-    static const char *const dated_keys[] = {"date", "from", "to"};
-    static const char *const supplier_keys[] = {"supplier", "from", "to"};
-    args_keys keys = {.names = dated ? dated_keys : supplier_keys, .count = 3, .echo = ARGS_ECHO_MARK_CUT,
+    static const char *const dated_keys[] = {"date", "from_date", "to_date", "from", "to"};
+    static const char *const supplier_keys[] = {"supplier", "from_date", "to_date", "from", "to"};
+    args_keys keys = {.names = dated ? dated_keys : supplier_keys, .count = 5, .echo = ARGS_ECHO_MARK_CUT,
                       .before = "unknown argument: ", .after = "."};
     (void)args_known(run->reader, &keys);
 }
 
 static void read_range(const supply_report_run *run, supply_report_span *span) {
-    (void)argday_day_2000(run->reader, &from_field, &span->from);
-    (void)argday_day_2000(run->reader, &to_field, &span->until);
+    args_field first = args_old_spelling(run->reader, &from_field, "from");
+    args_field last = args_old_spelling(run->reader, &to_field, "to");
+    (void)argday_day_2000(run->reader, &first, &span->from);
+    (void)argday_day_2000(run->reader, &last, &span->until);
     if (args_failing(run->reader)) return;
     if (span->until < span->from) {
-        args_fail(run->reader, "to must not be before from");
+        args_fail(run->reader, "to_date must not be before from_date");
     } else if (span->until - span->from >= SUPPLY_REPORT_NIGHTS_MAX) {
-        args_fail(run->reader, "from to to spans at most 62 nights");
+        args_fail(run->reader, "from_date to to_date spans at most 62 nights");
     }
 }
 
@@ -39,20 +42,26 @@ static void read_date(const supply_report_run *run, supply_report_span *span) {
     span->one = true;
 }
 
+static bool is_ranged(const args_reader *reader) {
+    return args_value(reader, "from_date") != NULL || args_value(reader, "to_date") != NULL || args_value(reader, "from") != NULL ||
+           args_value(reader, "to") != NULL;
+}
+
 bool supply_report_span_read(const supply_report_run *run, supply_report_span *span, bool dated) {
     bool has_date = args_value(run->reader, "date") != NULL;
-    bool ranged = args_value(run->reader, "from") != NULL || args_value(run->reader, "to") != NULL;
+    bool ranged = is_ranged(run->reader);
     memset(span, 0, sizeof *span);
     known(run, dated);
     if (args_failing(run->reader)) return false;
     if (has_date && ranged) {
-        args_fail(run->reader, "give date, or from and to, not both");
+        args_fail(run->reader, "give date, or from_date and to_date, not both");
     } else if (has_date) {
         read_date(run, span);
     } else if (ranged) {
         read_range(run, span);
     } else {
-        args_fail(run->reader, dated ? "date, or from and to, is required" : "from and to are required: the first and last night");
+        args_fail(run->reader, dated ? "date, or from_date and to_date, is required"
+                               : "from_date and to_date are required: the first and last night");
     }
     return !args_failing(run->reader);
 }

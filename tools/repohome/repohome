@@ -1,0 +1,368 @@
+#!/usr/bin/env python3
+"""repohome make DIR --hook PROGRAM | check DIR [--hook PROGRAM] | tidy DIR
+
+Creates a bare sha1/reftable git repository with fixed safe settings, checks them without changing it,
+and runs upkeep without removing unreachable objects younger than 14 days.
+"""
+
+import argparse
+import os
+import pathlib
+import re
+import shutil
+import subprocess
+import sys
+
+DONE = 0
+FAILED = 1
+USAGE = 2
+
+MIN_GIT_VERSION = (2, 45)
+MAX_INPUT_BYTES = "104857600"
+PRUNE_EXPIRE = "14.days.ago"
+OFFER_PREFIX = "refs/for/"
+HIDDEN_PREFIX = "refs/change/"
+INITIAL_BRANCH = "latest"
+REQUIRED_BRANCHES = ("refs/heads/latest", "refs/heads/good")
+
+FORBIDDEN_CONFIG_PREFIXES = (
+    "include.",
+    "includeif.",
+    "receive.fsck.",
+    "transfer.fsck.",
+    "transfer.hiderefs",
+    "receive.hiderefs",
+)
+
+FIXED_IDENTITY = {
+    "GIT_AUTHOR_NAME": "repohome",
+    "GIT_AUTHOR_EMAIL": "repohome@example.invalid",
+    "GIT_AUTHOR_DATE": "2026-01-01T00:00:00Z",
+    "GIT_COMMITTER_NAME": "repohome",
+    "GIT_COMMITTER_EMAIL": "repohome@example.invalid",
+    "GIT_COMMITTER_DATE": "2026-01-01T00:00:00Z",
+}
+
+SETTINGS = (
+    ("core.bare", "true"),
+    ("core.repositoryformatversion", "1"),
+    ("extensions.refstorage", "reftable"),
+    ("transfer.fsckobjects", "true"),
+    ("receive.fsckobjects", "true"),
+    ("receive.maxinputsize", MAX_INPUT_BYTES),
+    ("receive.autogc", "false"),
+    ("gc.auto", "0"),
+    ("gc.pruneexpire", PRUNE_EXPIRE),
+    ("receive.denydeletes", "true"),
+    ("receive.denynonfastforwards", "true"),
+    ("receive.procreceiverefs", OFFER_PREFIX),
+    ("uploadpack.hiderefs", HIDDEN_PREFIX),
+)
+
+CONFIG_TO_WRITE = (
+    ("transfer.fsckobjects", "true"),
+    ("receive.fsckobjects", "true"),
+    ("receive.maxinputsize", MAX_INPUT_BYTES),
+    ("receive.autogc", "false"),
+    ("gc.auto", "0"),
+    ("gc.pruneexpire", PRUNE_EXPIRE),
+    ("receive.denydeletes", "true"),
+    ("receive.denynonfastforwards", "true"),
+    ("receive.procreceiverefs", OFFER_PREFIX),
+    ("uploadpack.hiderefs", HIDDEN_PREFIX),
+)
+
+PRE_RECEIVE_HOOK = (
+    "#!/bin/sh\n"
+    "refused=0\n"
+    "while IFS=' ' read -r old_oid new_oid ref_name || [ -n \"$old_oid\" ]; do\n"
+    "  case \"$ref_name\" in\n"
+    "    refs/for/?*)\n"
+    "      ;;\n"
+    "    *)\n"
+    "      printf 'repohome: R24 direct push refused: %s\\n' \"$ref_name\" >&2\n"
+    "      refused=1\n"
+    "      ;;\n"
+    "  esac\n"
+    "done\n"
+    "exit \"$refused\"\n"
+).encode("ascii")
+
+
+class RepohomeError(Exception):
+    pass
+
+
+def clean_git_env(extra=None):
+    env = {key: value for key, value in os.environ.items() if not key.startswith("GIT_")}
+    env["LC_ALL"] = "C"
+    env["GIT_CONFIG_NOSYSTEM"] = "1"
+    env["GIT_CONFIG_GLOBAL"] = "/dev/null"
+    env["GIT_TERMINAL_PROMPT"] = "0"
+    if extra:
+        env.update(extra)
+    return env
+
+
+def run_git(args, input_bytes=None, extra_env=None, allow_codes=(0,)):
+    try:
+        result = subprocess.run(
+            ["git", *args],
+            input=input_bytes,
+            stdin=None if input_bytes is not None else subprocess.DEVNULL,
+            stdout=subprocess.PIPE,
+            stderr=subprocess.PIPE,
+            env=clean_git_env(extra_env),
+        )
+    except OSError as error:
+        raise RepohomeError(f"git is not found or cannot run: {error.strerror or error}") from None
+    if result.returncode not in allow_codes:
+        detail = result.stderr.decode("utf-8", "replace").strip()
+        raise RepohomeError(f"git {' '.join(args)} failed ({result.returncode}): {detail}")
+    return result
+
+
+def check_git_version():
+    output = run_git(["version"]).stdout.decode("utf-8", "replace").strip()
+    match = re.match(r"^git version (\d+)\.(\d+)", output)
+    if not match:
+        raise RepohomeError(f"cannot read git version: {output}")
+    major, minor = int(match.group(1)), int(match.group(2))
+    if (major, minor) < MIN_GIT_VERSION:
+        raise RepohomeError(f"git 2.45 or newer is required for reftable; found {major}.{minor}")
+
+
+def validate_hook(hook_path):
+    path = pathlib.Path(hook_path)
+    if not path.is_file() or not os.access(path, os.X_OK):
+        raise RepohomeError(f"hook program must be an executable file: {hook_path}")
+    return os.path.abspath(hook_path)
+
+
+def config_values(repo_dir, key):
+    config_file = repo_dir / "config"
+    if not config_file.is_file():
+        raise RepohomeError(f"missing config file: {config_file}")
+    result = run_git(
+        ["config", "--file", str(config_file), "--no-includes", "--null", "--get-all", key],
+        allow_codes=(0, 1),
+    )
+    if result.returncode == 1:
+        return []
+    raw = result.stdout.decode("utf-8", "surrogateescape")
+    if not raw:
+        return []
+    if raw.endswith("\0"):
+        raw = raw[:-1]
+    return raw.split("\0")
+
+
+def config_keys(repo_dir):
+    config_file = repo_dir / "config"
+    if not config_file.is_file():
+        raise RepohomeError(f"missing config file: {config_file}")
+    result = run_git(
+        ["config", "--file", str(config_file), "--no-includes", "--null", "--name-only", "--list"],
+        allow_codes=(0,),
+    )
+    raw = result.stdout.decode("utf-8", "surrogateescape")
+    if not raw:
+        return []
+    return [entry for entry in raw.split("\0") if entry]
+
+
+def write_initial_refs(repo_dir):
+    git_dir = "--git-dir=" + str(repo_dir)
+    empty_tree = run_git([git_dir, "mktree"], input_bytes=b"").stdout.decode("ascii").strip()
+    commit_oid = run_git(
+        [git_dir, "commit-tree", empty_tree, "-m", "initial empty state"],
+        extra_env=FIXED_IDENTITY,
+    ).stdout.decode("ascii").strip()
+    for ref_name in REQUIRED_BRANCHES:
+        run_git([git_dir, "update-ref", ref_name, commit_oid])
+
+
+def install_hooks(repo_dir, hook_abs):
+    hooks_dir = repo_dir / "hooks"
+    hooks_dir.mkdir(exist_ok=True)
+    pre_hook = hooks_dir / "pre-receive"
+    pre_hook.write_bytes(PRE_RECEIVE_HOOK)
+    pre_hook.chmod(0o755)
+    proc_hook = hooks_dir / "proc-receive"
+    if os.path.lexists(proc_hook):
+        proc_hook.unlink()
+    os.symlink(hook_abs, proc_hook)
+
+
+def command_make(args):
+    check_git_version()
+    hook_abs = validate_hook(args.hook)
+    target = pathlib.Path(args.dir)
+    created = False
+    if target.exists() or target.is_symlink():
+        if not target.is_dir():
+            raise RepohomeError(f"path already exists and is not a directory: {args.dir}")
+        if any(target.iterdir()):
+            raise RepohomeError(f"directory is not empty: {args.dir}")
+    else:
+        target.mkdir(parents=True)
+        created = True
+    try:
+        run_git([
+            "init",
+            "--bare",
+            "--object-format=sha1",
+            "--ref-format=reftable",
+            "--initial-branch=" + INITIAL_BRANCH,
+            str(target),
+        ])
+        git_dir = "--git-dir=" + str(target)
+        for key, value in CONFIG_TO_WRITE:
+            run_git([git_dir, "config", "--local", key, value])
+        write_initial_refs(target)
+        install_hooks(target, hook_abs)
+    except Exception:
+        if created:
+            shutil.rmtree(target, ignore_errors=True)
+        raise
+    print(f"repohome: ready at {target}")
+    return DONE
+
+
+def check_config_entries(repo_dir):
+    problems = []
+    for key, expected in SETTINGS:
+        try:
+            values = config_values(repo_dir, key)
+        except RepohomeError as error:
+            problems.append(f"{key}: cannot read ({error})")
+            continue
+        if values != [expected]:
+            found = values if values else "unset"
+            problems.append(f"{key}: expected [{expected}], found {found}")
+    try:
+        object_values = config_values(repo_dir, "extensions.objectformat")
+        if object_values not in ([], ["sha1"]):
+            problems.append(f"extensions.objectformat: expected unset or [sha1], found {object_values}")
+    except RepohomeError as error:
+        problems.append(f"extensions.objectformat: cannot read ({error})")
+    try:
+        worktree_config = config_values(repo_dir, "extensions.worktreeconfig")
+        if worktree_config:
+            problems.append(f"extensions.worktreeconfig: expected unset, found {worktree_config}")
+    except RepohomeError as error:
+        problems.append(f"extensions.worktreeconfig: cannot read ({error})")
+    try:
+        hooks_path = config_values(repo_dir, "core.hookspath")
+        if hooks_path:
+            problems.append(f"core.hookspath: expected unset, found {hooks_path}")
+    except RepohomeError as error:
+        problems.append(f"core.hookspath: cannot read ({error})")
+    try:
+        seen = set()
+        for key in config_keys(repo_dir):
+            if key.lower().startswith(FORBIDDEN_CONFIG_PREFIXES) and key not in seen:
+                seen.add(key)
+                problems.append(f"{key}: not allowed")
+    except RepohomeError as error:
+        problems.append(f"config: cannot read ({error})")
+    return problems
+
+
+def check_refs(repo_dir):
+    problems = []
+    git_dir = "--git-dir=" + str(repo_dir)
+    head_res = run_git(["--no-optional-locks", git_dir, "symbolic-ref", "HEAD"], allow_codes=(0, 1, 128))
+    head_value = head_res.stdout.decode("utf-8", "replace").strip() if head_res.returncode == 0 else ""
+    if head_value != "refs/heads/" + INITIAL_BRANCH:
+        problems.append(f"HEAD: expected refs/heads/{INITIAL_BRANCH}, found {head_value or 'missing'}")
+    for ref_name in REQUIRED_BRANCHES:
+        ref_res = run_git(["--no-optional-locks", git_dir, "show-ref", "--verify", ref_name], allow_codes=(0, 1, 128))
+        if ref_res.returncode != 0:
+            problems.append(f"{ref_name}: missing")
+    return problems
+
+
+def check_hooks(repo_dir, expected_hook):
+    problems = []
+    hooks_dir = repo_dir / "hooks"
+    pre_hook = hooks_dir / "pre-receive"
+    if not pre_hook.is_file() or pre_hook.is_symlink():
+        problems.append("hooks/pre-receive: missing or not a regular file")
+    else:
+        if not os.access(pre_hook, os.X_OK):
+            problems.append("hooks/pre-receive: not executable")
+        if pre_hook.read_bytes() != PRE_RECEIVE_HOOK:
+            problems.append("hooks/pre-receive: contents differ from R24 hook")
+    proc_hook = hooks_dir / "proc-receive"
+    if not os.path.lexists(proc_hook):
+        problems.append("hooks/proc-receive: missing")
+    elif not proc_hook.is_file():
+        problems.append("hooks/proc-receive: target is missing or not a file")
+    elif not os.access(proc_hook, os.X_OK):
+        problems.append("hooks/proc-receive: not executable")
+    elif expected_hook is not None and os.path.realpath(proc_hook) != os.path.realpath(expected_hook):
+        problems.append(f"hooks/proc-receive: points to {os.path.realpath(proc_hook)}, expected {os.path.realpath(expected_hook)}")
+    return problems
+
+
+def command_check(args):
+    check_git_version()
+    repo_dir = pathlib.Path(args.dir)
+    if not repo_dir.is_dir():
+        raise RepohomeError(f"directory not found: {args.dir}")
+    problems = []
+    problems.extend(check_config_entries(repo_dir))
+    problems.extend(check_refs(repo_dir))
+    problems.extend(check_hooks(repo_dir, args.hook))
+    if problems:
+        for line in problems:
+            print(line)
+        return FAILED
+    print(f"repohome: ok {repo_dir}")
+    return DONE
+
+
+def command_tidy(args):
+    check_git_version()
+    repo_dir = pathlib.Path(args.dir)
+    if not repo_dir.is_dir():
+        raise RepohomeError(f"directory not found: {args.dir}")
+    run_git(["--git-dir=" + str(repo_dir), "gc", "--prune=" + PRUNE_EXPIRE])
+    print(f"repohome: tidied {repo_dir}")
+    return DONE
+
+
+def parse_args(argv):
+    parser = argparse.ArgumentParser(prog="repohome", description=__doc__.splitlines()[2])
+    commands = parser.add_subparsers(dest="command", required=True)
+
+    make_cmd = commands.add_parser("make")
+    make_cmd.add_argument("dir")
+    make_cmd.add_argument("--hook", required=True)
+
+    check_cmd = commands.add_parser("check")
+    check_cmd.add_argument("dir")
+    check_cmd.add_argument("--hook")
+
+    tidy_cmd = commands.add_parser("tidy")
+    tidy_cmd.add_argument("dir")
+
+    return parser.parse_args(argv)
+
+
+def main(argv):
+    try:
+        args = parse_args(argv)
+    except SystemExit as exc:
+        return exc.code if isinstance(exc.code, int) else USAGE
+    handlers = {"make": command_make, "check": command_check, "tidy": command_tidy}
+    try:
+        return handlers[args.command](args)
+    except RepohomeError as error:
+        print(f"repohome: {error}", file=sys.stderr)
+        return FAILED
+
+
+if __name__ == "__main__":
+    sys.exit(main(sys.argv[1:]))

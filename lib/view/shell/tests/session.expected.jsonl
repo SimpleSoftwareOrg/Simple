@@ -1,0 +1,55 @@
+{"version":"1.0","updateDataModel":{"surfaceId":"wall","path":"/dock/layout","value":"tabs(runs)"}}
+{"version":"1.0","updateDataModel":{"surfaceId":"wall","path":"/dock/revision","value":2}}
+{"version":"1.0","updateDataModel":{"surfaceId":"wall","path":"/closed","value":[{"title":"Cost","change":"add cost"},{"title":"Alarms","change":"add alarms"}]}}
+{"version":"1.0","updateDataModel":{"surfaceId":"wall","path":"/dock/revision","value":3}}
+{"version":"1.0","updateDataModel":{"surfaceId":"wall","path":"/shell/before","value":[{"words":"Runs","change":"screen open 1"},{"words":"Money","change":"screen open 2"}]}}
+{"version":"1.0","updateDataModel":{"surfaceId":"wall","path":"/shell/after","value":[]}}
+{"version":"1.0","updateDataModel":{"surfaceId":"wall","path":"/shell/open","value":"Runs 2"}}
+{"version":"1.0","updateDataModel":{"surfaceId":"wall","path":"/shell/name","value":"Runs 2"}}
+{"version":"1.0","updateDataModel":{"surfaceId":"wall","path":"/shell/spoken","value":"Runs 2, the open screen"}}
+{"version":"1.0","updateDataModel":{"surfaceId":"wall","path":"/dock/revision","value":4}}
+{"version":"1.0","updateDataModel":{"surfaceId":"wall","path":"/shell/open","value":"Night"}}
+{"version":"1.0","updateDataModel":{"surfaceId":"wall","path":"/shell/name","value":"Night"}}
+{"version":"1.0","updateDataModel":{"surfaceId":"wall","path":"/shell/spoken","value":"Night, the open screen"}}
+{"version":"1.0","updateDataModel":{"surfaceId":"wall","path":"/dock/layout","value":"tabs(runs,cost)"}}
+{"version":"1.0","updateDataModel":{"surfaceId":"wall","path":"/dock/revision","value":5}}
+{"version":"1.0","updateDataModel":{"surfaceId":"wall","path":"/closed","value":[{"title":"Alarms","change":"add alarms"}]}}
+{"version":"1.0","updateDataModel":{"surfaceId":"wall","path":"/shell/before","value":[{"words":"Runs","change":"screen open 1"},{"words":"Money","change":"screen open 2"},{"words":"Night","change":"screen open 3"}]}}
+{"version":"1.0","updateDataModel":{"surfaceId":"wall","path":"/shell/open","value":"Screen 2"}}
+{"version":"1.0","updateDataModel":{"surfaceId":"wall","path":"/shell/name","value":"Screen 2"}}
+{"version":"1.0","updateDataModel":{"surfaceId":"wall","path":"/shell/spoken","value":"Screen 2, the open screen"}}
+{"version":"1.0","updateDataModel":{"surfaceId":"wall","path":"/dock/layout","value":"tabs(runs)"}}
+{"version":"1.0","updateDataModel":{"surfaceId":"wall","path":"/dock/revision","value":6}}
+{"version":"1.0","updateDataModel":{"surfaceId":"wall","path":"/closed","value":[{"title":"Cost","change":"add cost"},{"title":"Alarms","change":"add alarms"}]}}
+{"version":"1.0","updateDataModel":{"surfaceId":"wall","path":"/shell/before","value":[{"words":"Runs","change":"screen open 1"},{"words":"Money","change":"screen open 2"}]}}
+{"version":"1.0","updateDataModel":{"surfaceId":"wall","path":"/shell/after","value":[{"words":"Screen 2","change":"screen open 4"}]}}
+{"version":"1.0","updateDataModel":{"surfaceId":"wall","path":"/shell/open","value":"Night"}}
+{"version":"1.0","updateDataModel":{"surfaceId":"wall","path":"/shell/name","value":"Night"}}
+{"version":"1.0","updateDataModel":{"surfaceId":"wall","path":"/shell/spoken","value":"Night, the open screen"}}
+{"version":"1.0","updateDataModel":{"surfaceId":"wall","path":"/dock/layout","value":"tabs(runs,cost)"}}
+{"version":"1.0","updateDataModel":{"surfaceId":"wall","path":"/dock/revision","value":7}}
+{"version":"1.0","updateDataModel":{"surfaceId":"wall","path":"/closed","value":[{"title":"Alarms","change":"add alarms"}]}}
+{"version":"1.0","updateDataModel":{"surfaceId":"wall","path":"/shell/after","value":[]}}
+{"version":"1.0","updateDataModel":{"surfaceId":"wall","path":"/shell/open","value":"Screen 2"}}
+{"version":"1.0","updateDataModel":{"surfaceId":"wall","path":"/shell/name","value":"Screen 2"}}
+{"version":"1.0","updateDataModel":{"surfaceId":"wall","path":"/shell/spoken","value":"Screen 2, the open screen"}}
+{"version":"1.0","updateDataModel":{"surfaceId":"wall","path":"/shell/said","value":[{"words":"Closed the screen Night. Undo brings it back."}]}}
+{"version":"1.0","updateDataModel":{"surfaceId":"wall","path":"/dock/layout","value":"tabs(runs)"}}
+{"version":"1.0","updateDataModel":{"surfaceId":"wall","path":"/dock/revision","value":8}}
+{"version":"1.0","updateDataModel":{"surfaceId":"wall","path":"/closed","value":[{"title":"Cost","change":"add cost"},{"title":"Alarms","change":"add alarms"}]}}
+{"version":"1.0","updateDataModel":{"surfaceId":"wall","path":"/shell/after","value":[{"words":"Screen 2","change":"screen open 4"}]}}
+{"version":"1.0","updateDataModel":{"surfaceId":"wall","path":"/shell/open","value":"Night"}}
+{"version":"1.0","updateDataModel":{"surfaceId":"wall","path":"/shell/name","value":"Night"}}
+{"version":"1.0","updateDataModel":{"surfaceId":"wall","path":"/shell/spoken","value":"Night, the open screen"}}
+{"version":"1.0","updateDataModel":{"surfaceId":"wall","path":"/shell/said","value":[{"words":"Back again: the screen Night"}]}}
+{"version":"1.0","updateDataModel":{"surfaceId":"wall","path":"/dock/revision","value":9}}
+{"version":"1.0","updateDataModel":{"surfaceId":"wall","path":"/shell/before","value":[]}}
+{"version":"1.0","updateDataModel":{"surfaceId":"wall","path":"/shell/after","value":[{"words":"Money","change":"screen open 2"},{"words":"Night","change":"screen open 3"},{"words":"Screen 2","change":"screen open 4"}]}}
+{"version":"1.0","updateDataModel":{"surfaceId":"wall","path":"/shell/open","value":"Runs"}}
+{"version":"1.0","updateDataModel":{"surfaceId":"wall","path":"/shell/name","value":"Runs"}}
+{"version":"1.0","updateDataModel":{"surfaceId":"wall","path":"/shell/spoken","value":"Runs, the open screen"}}
+{"version":"1.0","updateDataModel":{"surfaceId":"wall","path":"/shell/said","value":[]}}
+{"version":"1.0","updateDataModel":{"surfaceId":"wall","path":"/dock/layout","value":"tabs(runs,cost)"}}
+{"version":"1.0","updateDataModel":{"surfaceId":"wall","path":"/dock/revision","value":10}}
+{"version":"1.0","updateDataModel":{"surfaceId":"wall","path":"/closed","value":[{"title":"Alarms","change":"add alarms"}]}}
+{"version":"1.0","updateDataModel":{"surfaceId":"wall","path":"/shell/said","value":[{"words":"Undone: closing Cost"}]}}

@@ -1,10 +1,18 @@
-load("@gate//rules:c.bzl", "c_embed", "c_library", "c_test")
+load("@gate//rules:c.bzl", "c_embed", "c_fuzz", "c_library", "c_test")
 
 c_library(
     name = "catalog",
     srcs = ["caller_catalog.c"],
     headers = ["caller_catalog.h"],
     exported_deps = ["//lib/rt/evdecl:evdecl"],
+    visibility = ["PUBLIC"],
+)
+
+c_library(
+    name = "checks",
+    srcs = ["src/caller_checks.c"],
+    headers = ["caller_checks.h"],
+    exported_deps = [":catalog"],
     visibility = ["PUBLIC"],
 )
 
@@ -26,4 +34,36 @@ c_test(
     name = "caller_payload_test",
     srcs = ["tests/caller_payload_test.c"],
     deps = [":catalog", "//lib/rt/evcat:evcat"],
+)
+
+c_test(
+    name = "caller_sealed_rows_test",
+    srcs = ["tests/caller_sealed_rows_test.c"],
+    deps = [
+        ":catalog",
+        "//lib/fmt/personseal:personseal",
+        "//lib/mod/call/catalog:catalog",
+        "//lib/mod/members/catalog:catalog",
+        "//lib/rt/evcat:evcat",
+    ],
+)
+
+c_test(
+    name = "caller_sealed_payload_test",
+    srcs = ["tests/caller_sealed_payload_test.c"],
+    deps = [":catalog", "//lib/rt/evcat:evcat"],
+)
+
+c_test(name = "caller_checks_test", srcs = ["tests/caller_checks_test.c"], deps = [":checks"])
+
+c_test(
+    name = "caller_stories_test",
+    srcs = ["tests/caller_stories_test.c"],
+    deps = [":checks", "//lib/rt/evcat:evcat"],
+)
+
+c_fuzz(
+    name = "caller_checks_fuzz",
+    srcs = ["tests/caller_checks_fuzz.c"],
+    deps = [":checks", "//lib/rt/evcat:evcat"],
 )

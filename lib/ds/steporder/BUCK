@@ -1,0 +1,45 @@
+load("@gate//rules:c.bzl", "c_fuzz", "c_library", "c_test")
+
+c_library(
+    name = "steporder",
+    srcs = [
+        "src/steporder.c",
+        "src/steporder_begin.c",
+        "src/steporder_heap.c",
+    ],
+    headers = [
+        "src/steporder_internal.h",
+        "steporder.h",
+    ],
+    visibility = ["PUBLIC"],
+)
+
+c_library(
+    name = "steporder_kit",
+    srcs = [
+        "tests/steporder_kit.c",
+        "tests/steporder_plain.c",
+    ],
+    headers = [
+        "tests/steporder_kit.h",
+        "tests/steporder_plain.h",
+    ],
+    exported_deps = [":steporder"],
+)
+
+c_test(name = "steporder_order_test", srcs = ["tests/steporder_order_test.c"], deps = [":steporder_kit"])
+
+c_test(name = "steporder_end_test", srcs = ["tests/steporder_end_test.c"], deps = [":steporder_kit"])
+
+c_test(name = "steporder_limits_test", srcs = ["tests/steporder_limits_test.c"], deps = [":steporder_kit"])
+
+c_test(
+    name = "steporder_random_test",
+    srcs = ["tests/steporder_random_test.c"],
+    deps = [
+        ":steporder_kit",
+        "//lib/sim/simrng:simrng",
+    ],
+)
+
+c_fuzz(name = "steporder_fuzz", srcs = ["tests/steporder_fuzz.c"], deps = [":steporder_kit"])

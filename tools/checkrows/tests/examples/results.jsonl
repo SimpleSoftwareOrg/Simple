@@ -1,0 +1,3 @@
+{"id":"due/at_noon","status":"pass","asserts":2,"reason":""}
+{"id":"due/at_night","status":"fail","asserts":1,"reason":"tests/due_at_test.c:9: 3 is not 4"}
+{"summary":{"total":2,"passed":1}}

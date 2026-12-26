@@ -1,4 +1,5 @@
 #include "lib/view/screendoc/src/screendoc_internal.h"
+#include "lib/view/screentext/screentext.h"
 
 static const char *const about_document[] = {"surfaceId", "catalogId", "metadata", "components"};
 static const char *const about_metadata[] = {"extensions"};
@@ -25,7 +26,7 @@ static bool about_blank(core_str_t text) {
 static void about_title(screendoc_judge *judge, const json_value_t *value) {
     core_str_t title = screendoc_text(value);
     judge->doc->title = title;
-    if (about_blank(title) || screendoc_letters(title) > SCREENDOC_TITLE_MAX) {
+    if (about_blank(title) || screentext_letters(title) > SCREENDOC_TITLE_MAX) {
         screendoc_say(judge, screendoc_at("title"), "must be text of 1 to 40 letters.");
         return;
     }

@@ -58,6 +58,7 @@ static uint32_t ask_unc_sends(void) {
 
 static const char *ask_unc_why_not(uint8_t state) {
     if (state == EDITORIAL_PUB_UNKNOWN_STATE) return "still looking";
+    if (state == EDITORIAL_PUB_LIVE_STATE) return "it is known that this post is online, or somebody settled it already. If its message is gone";
     if (state == EDITORIAL_PUB_WAITS_PERSON_STATE) return "this publication waits for a person, and `resolve` does not settle it";
     return state == EDITORIAL_PUB_DUE_STATE || state == EDITORIAL_PUB_IN_FLIGHT_STATE ? "it is not known yet how" : "it is known how";
 }

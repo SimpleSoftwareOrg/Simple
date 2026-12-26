@@ -258,11 +258,22 @@ static void sources_setup_audit_events_t_audit_viewed_invalid_rejected(ctest_t *
     CHECK(test, sources_setup_audit_events_audit_rejected(test, &event));
     event = (sources_setup_viewed){.outcome = 1U, .action = 1U, .caller = 0U};
     CHECK(test, sources_setup_audit_events_audit_rejected(test, &event));
-    event = (sources_setup_viewed){.outcome = 1U, .action = 1U, .caller = 4U};
+    event = (sources_setup_viewed){.outcome = 1U, .action = 1U, .caller = 6U};
     CHECK(test, sources_setup_audit_events_audit_rejected(test, &event));
     event = (sources_setup_viewed){.outcome = 1U, .action = 1U, .caller = 1U};
     event.reserved[0] = 1U;
     CHECK(test, sources_setup_audit_events_audit_rejected(test, &event));
+}
+
+static void sources_setup_audit_events_t_audit_viewed_workers_kept(ctest_t *test) {
+    sources_setup_viewed event = {.outcome = 1U, .action = 1U, .caller = 4U};
+    sources_setup_audit_events_reset();
+    CHECK(test, sources_setup_audit_events_direct(&sources_setup_audit_events_audit, SOURCES_SETUP_VIEWED, &event,
+                                                  sizeof event));
+    event.caller = 5U;
+    CHECK(test, sources_setup_audit_events_direct(&sources_setup_audit_events_audit, SOURCES_SETUP_VIEWED, &event,
+                                                  sizeof event));
+    CHECK_EQ_U64(test, sources_setup_audit_held(&sources_setup_audit_events_audit, false), 2U);
 }
 
 static void sources_setup_audit_events_t_config_enabled_invalid_ignored(ctest_t *test) {
@@ -316,5 +327,6 @@ CTEST_SUITE("sources_setup_audit_events",
             {"stale_owners_ignored", sources_setup_audit_events_t_stale_owners_ignored},
             {"stale_person_changes_ignored", sources_setup_audit_events_t_stale_person_changes_ignored},
             {"audit_viewed_invalid_rejected", sources_setup_audit_events_t_audit_viewed_invalid_rejected},
+            {"audit_viewed_workers_kept", sources_setup_audit_events_t_audit_viewed_workers_kept},
             {"config_enabled_invalid_ignored", sources_setup_audit_events_t_config_enabled_invalid_ignored},
             {"config_submit_invalid_ignored", sources_setup_audit_events_t_config_submit_invalid_ignored})

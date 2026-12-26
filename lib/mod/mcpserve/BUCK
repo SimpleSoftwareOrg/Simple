@@ -86,6 +86,12 @@ c_test(
     deps = [":bench", "//lib/rt/evtest:evtest", "//lib/view/caller:caller"],
 )
 
+c_test(
+    name = "mcpserve_send_test",
+    srcs = ["tests/mcpserve_send_test.c"],
+    deps = [":bench", "//lib/rt/evtest:evtest", "//lib/view/served:served"],
+)
+
 c_test(name = "mcpserve_clock_test", srcs = ["tests/mcpserve_clock_test.c"], deps = [":bench", "//lib/rt/evtest:evtest"])
 
 c_test(name = "mcpserve_wake_test", srcs = ["tests/mcpserve_wake_test.c"], deps = [":bench", "//lib/rt/evtest:evtest"])

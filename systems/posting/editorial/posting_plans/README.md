@@ -14,6 +14,7 @@ One row per post, 2,048 rows, as many as `posts` holds, so a post never lacks on
 | `posting_plans_note_online` | first `pub_attention_needed` of another publication than that one | what the text online was written from: the draft of now, when nothing better is known |
 | `posting_plans_note_sent` | the same, when it is known what that text was written from | that, also when a newer draft waits by now |
 | `posting_plans_online_from` | reading | whether the text online was written from these facts of the event |
+| `posting_plans_online_known` | reading | whether the server knows from which facts the text online was written |
 | `posting_plans_gone` | `pub_follow_closed`, deleted by hand | a post that was online becomes a lost plan; returns it, else NULL |
 | `posting_plans_ended` | `post_withdrawn`, `post_rejected` | no plan |
 | `posting_plans_lose` | `post_stale` | a planned post becomes lost and keeps the start that was approved; else NULL |

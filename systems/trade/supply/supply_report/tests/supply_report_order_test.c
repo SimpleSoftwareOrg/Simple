@@ -3,7 +3,7 @@
 #include "ctest/ctest.h"
 #include "systems/trade/supply/supply_report/tests/supply_report_bench.h"
 
-static const char week[] = "{\"supplier\":\"175000001\",\"from\":\"2027-01-01\",\"to\":\"2027-01-07\"}";
+static const char week[] = "{\"supplier\":\"175000001\",\"from_date\":\"2027-01-01\",\"to_date\":\"2027-01-07\"}";
 
 static void two_nights(void) {
     report_bench_reset();
@@ -57,14 +57,19 @@ static void t_a_supplier_with_nothing_drained_has_nothing_to_order(ctest_t *test
 static void t_the_supplier_and_span_are_checked(ctest_t *test) {
     report_bench_reset();
     report_bench_bar();
+    CHECK(test, report_bench_refused_is(SUPPLY_TOOL_ORDER, "{\"from_date\":\"2027-01-01\",\"to_date\":\"2027-01-03\"}",
+                                 "supplier is required: the supplier's EIK\n"));
     CHECK(test, report_bench_refused_is(SUPPLY_TOOL_ORDER, "{\"from\":\"2027-01-01\",\"to\":\"2027-01-03\"}",
                                  "supplier is required: the supplier's EIK\n"));
-    CHECK(test, report_bench_refused_is(SUPPLY_TOOL_ORDER, "{\"supplier\":\"175000009\",\"from\":\"2027-01-01\",\"to\":\"2027-01-03\"}",
+    CHECK(test, report_bench_refused_is(SUPPLY_TOOL_ORDER,
+                                 "{\"supplier\":\"175000001\",\"from\":\"2027-01-01\",\"from_date\":\"2027-01-01\"}",
+                                 "give from_date or from, not both\n"));
+    CHECK(test, report_bench_refused_is(SUPPLY_TOOL_ORDER, "{\"supplier\":\"175000009\",\"from_date\":\"2027-01-01\",\"to_date\":\"2027-01-03\"}",
                                  "supplier is not a kept supplier; see list_suppliers.\n"));
-    CHECK(test, report_bench_refused_is(SUPPLY_TOOL_ORDER, "{\"supplier\":\"17500000A\",\"from\":\"2027-01-01\",\"to\":\"2027-01-03\"}",
+    CHECK(test, report_bench_refused_is(SUPPLY_TOOL_ORDER, "{\"supplier\":\"17500000A\",\"from_date\":\"2027-01-01\",\"to_date\":\"2027-01-03\"}",
                                  "supplier must be an EIK of 9 or 13 digits.\n"));
     CHECK(test, report_bench_refused_is(SUPPLY_TOOL_ORDER, "{\"supplier\":\"175000001\",\"date\":\"2027-01-01\"}", "unknown argument: date.\n"));
-    CHECK(test, report_bench_refused_is(SUPPLY_TOOL_ORDER, "{\"supplier\":\"175000001\"}", "from and to are required: the first and last night\n"));
+    CHECK(test, report_bench_refused_is(SUPPLY_TOOL_ORDER, "{\"supplier\":\"175000001\"}", "from_date and to_date are required: the first and last night\n"));
 }
 
 CTEST_SUITE("supply_report_order", {"whole_packs_cover_the_drained_amount", t_whole_packs_cover_the_drained_amount},

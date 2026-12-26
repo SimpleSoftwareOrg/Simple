@@ -1,0 +1,16 @@
+load("@gate//rules:c.bzl", "c_library", "c_test")
+
+c_library(
+    name = "nameno",
+    srcs = ["src/nameno.c"],
+    headers = ["nameno.h"],
+    exported_deps = [
+        "//lib/base/core:core",
+        "//lib/fmt/sha256:sha256",
+    ],
+    visibility = ["PUBLIC"],
+)
+
+c_test(name = "nameno_test", srcs = ["tests/nameno_test.c"], deps = [":nameno"])
+
+c_test(name = "nameno_zero_test", srcs = ["tests/nameno_zero_test.c"], deps = [":nameno"])

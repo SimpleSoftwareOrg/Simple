@@ -52,10 +52,10 @@ Design source: [docs/posting/reading.md](../../../../docs/posting/reading.md).
 | 38 | 4134 | `io.blob_close` | 32 | From `io_library` |
 | 39 | 4135 | `mail.access_set` | 32 | Request: `thread_id[16]` (all zero = all threads), `end_utc` (0 = no end), `person` (>= 1), `enabled` (0..1) |
 | 40 | 4136 | `mail.thread_erased` | 32 | Fact: `thread_id[16]`, `erased_utc`, `person` (>= 1) |
-| 41 | 4137 | `mail.inbox_viewed` | 40 | Fact: `conn`, `thread_id[16]`, `person`, `items`, `action` (0..11), `outcome` (1..4), `caller` (1..3) |
+| 41 | 4137 | `mail.inbox_viewed` | 40 | Fact: `conn`, `thread_id[16]`, `person`, `items`, `action` (0..11), `outcome` (1..4), `caller` (1..5) |
 | 42 | 4138 | `mail.inbox_answered` | 96 | Fact: `call`, `thread_id`, `reply_id`, `detail_utc`, `offset`, `items`, `action`, `outcome` (1..8), `reply_reason`, filters |
 | 43 | 4139 | `clock.wake` | 8 | From `clock_library` |
-| 44 | 4140 | `mail.setup_viewed` | 40 | Fact: metadata-only owner setup audit (`action` 0..6, `outcome` 1..4, `caller` 1..3) |
+| 44 | 4140 | `mail.setup_viewed` | 40 | Fact: metadata-only owner setup audit (`action` 0..6, `outcome` 1..4, `caller` 1..5) |
 | 45 | 4141 | `mail.recipient_blob` | 104 | Request: matches `sources.recipient_blob` (hashes and byte length only, no raw id) |
 | 46 | 4142 | `mail.send_wanted` | 160 | Outlet: matches `sources.send_wanted` (hashes and lengths only, no text or raw id) |
 | 47 | 4143 | `mail.send_ended` | 64 | Input: matches `sources.send_ended` (`outcome` 1..3, `reason` 0..5, `http_status` 0..599) |
@@ -64,7 +64,7 @@ Design source: [docs/posting/reading.md](../../../../docs/posting/reading.md).
 | 50 | 4146 | `mail.send_refused` | 32 | Fact: actor send-time refusal (`reason` 1..11) |
 | 51 | 4147 | `mail.thread_linked` | 32 | Fact: `thread_id[16]`, `linked_utc`, `person_id` (>= 1), `linked_by` (>= 1) |
 | 52 | 4148 | `mail.thread_unlinked` | 32 | Fact: `thread_id[16]`, `unlinked_utc`, `person_id` (>= 1), `unlinked_by` (>= 1) |
-| 53 | 4149 | `mail.link_viewed` | 40 | Fact: metadata-only link audit (`action` 0..2, `outcome` 1..4, `caller` 1..3) |
+| 53 | 4149 | `mail.link_viewed` | 40 | Fact: metadata-only link audit (`action` 0..2, `outcome` 1..4, `caller` 1..5) |
 | 54 | 4150 | `mail.reply_failed_too_long` | 32 | Fact: `reply_id`, `failed_utc`, `reason` (`5` too long) |
 | 55 | 4151 | `mail.recipient_blob_long` | 104 | Request: matches `sources.recipient_blob_long`; `blob_bytes` `1..128` |
 | 56 | 4152 | `mail.send_wanted_long` | 160 | Outlet: matches `sources.send_wanted_long`; `recipient_blob_bytes` `1..128` |

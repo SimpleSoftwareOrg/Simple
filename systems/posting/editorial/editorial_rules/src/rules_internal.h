@@ -19,6 +19,8 @@ typedef struct rules_match_pos {
     uint32_t slot;
 } rules_match_pos;
 
+void rules_note_weekdays(rules_state *state, uint8_t channel, uint8_t before, uint64_t log_pos);
+void rules_note_date(rules_state *state, uint64_t log_pos);
 bool rules_all_zero(const uint8_t *bytes, size_t count);
 posting_zone_setting rules_zone_setting(const rules_zone_set *zone);
 bool rules_is_dst_at(const rules_zone_set *zone, int64_t utc);

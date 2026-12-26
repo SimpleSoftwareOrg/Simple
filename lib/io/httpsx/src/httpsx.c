@@ -133,6 +133,7 @@ static httpsx_rc_t run(httpsx_obj_t *o, const httpsx_request_t *rq, const httpsx
     }
     port = tls_stream_port(&o->tls);
     rc = httpsx_open(o, port, rq->host);
+    httpsx_phase_enter(o, HTTPSX_PHASE_ANSWER);
     if (rc == HTTPSX_OK) {
         rc = converse(o, port, core_buf_str(&out), rq->body);
         (void) port.ops->close(port.ctx);
@@ -158,6 +159,7 @@ static void clear_outputs(httpsx_obj_t *obj, httpsx_response_t *response)
     }
     if (obj != NULL) {
         obj->connect_began = false;
+        httpsx_phase_begin(obj);
     }
 }
 
@@ -185,6 +187,7 @@ httpsx_rc_t httpsx_exchange_headers(httpsx_t *x, const httpsx_call_t *call)
     obj->body = call->body;
     obj->cap = call->cap;
     rc = run(obj, call->request, call->extra);
+    httpsx_phase_enter(obj, HTTPSX_PHASE_ANSWER);
     wipe(obj);
     if (rc == HTTPSX_OK) copy_response(obj, call->response);
     return rc;
@@ -196,6 +199,13 @@ httpsx_rc_t httpsx_exchange(httpsx_t *x, const httpsx_request_t *rq, uint64_t de
     httpsx_call_t call = {.request = rq, .extra = NULL, .deadline_ms = deadline_ms, .body = body, .cap = cap,
                           .response = rs};
     return httpsx_exchange_headers(x, &call);
+}
+
+httpsx_spent_t httpsx_spent(httpsx_t *client)
+{
+    static const httpsx_spent_t nothing;
+    const httpsx_obj_t *obj = obj_of(client);
+    return obj != NULL ? obj->spent : nothing;
 }
 
 bool httpsx_connect_began(httpsx_t *client)

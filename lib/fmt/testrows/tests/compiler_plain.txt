@@ -1,0 +1,7 @@
+lib/ds/kettle/tests/kettle_test.c:193:58: error: use of undeclared identifier 'kettle_lid'
+  193 |     CHECK_EQ_U64(kettle_heat(&kettle), kettle_lid);
+      |                                        ^
+lib/ds/kettle/tests/kettle_test.c:201:5: error: call to undeclared function 'kettle_open'; ISO C99 and later do not support implicit function declarations [-Wimplicit-function-declaration]
+  201 |     kettle_open(&kettle);
+      |     ^
+2 errors generated.

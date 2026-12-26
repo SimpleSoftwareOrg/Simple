@@ -39,6 +39,9 @@ typedef struct httpsx_obj_t {
     uint16_t status;
     uint16_t retry_after_lines;
     uint32_t retry_after_s;
+    httpsx_phase phase;
+    uint64_t phase_began_ms;
+    httpsx_spent_t spent;
 } httpsx_obj_t;
 
 const pnet_sys_t *httpsx_memo_net(void);
@@ -53,6 +56,8 @@ bool httpsx_headers_ok(const httpsx_extra_t *extra);
 void httpsx_headers_write(core_buf_t *out, const httpsx_extra_t *extra);
 
 bool httpsx_late(const httpsx_obj_t *o);
+void httpsx_phase_begin(httpsx_obj_t *obj);
+void httpsx_phase_enter(httpsx_obj_t *obj, httpsx_phase next);
 httpsx_rc_t httpsx_open(httpsx_obj_t *o, ports_stream_t port, core_str_t host);
 httpsx_rc_t httpsx_answer_read(httpsx_obj_t *o, ports_stream_t port);
 void httpsx_retry_after_take(httpsx_obj_t *obj, core_str_t name, core_str_t value);

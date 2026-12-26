@@ -66,6 +66,9 @@ static void pipe_release(simproc *world, int32_t pipe_index, uint32_t kind) {
     }
     if (kind == SIMPROC_FD_WRITE) {
         pipe_entry->write_open = false;
+        if (pipe_entry->input) {
+            world->children[pipe_entry->child].input_ended = true;
+        }
     }
     if (!pipe_entry->read_open && !pipe_entry->write_open) {
         *pipe_entry = (simproc_pipe){.child = -1};
@@ -152,6 +155,9 @@ static int64_t read_descriptor(simproc *world, int32_t descriptor, pproc_buffer_
         return -(int64_t)EBADF;
     }
     simproc_pipe *pipe_entry = &world->pipes[entry->pipe_index];
+    if (pipe_entry->input) {
+        return -(int64_t)EBADF;
+    }
     if (pipe_entry->child < 0) {
         return pipe_read(pipe_entry, buffer);
     }
@@ -182,6 +188,9 @@ int64_t simproc_sys_write(void *ctx, int32_t descriptor, const void *memory, siz
         return -(int64_t)EBADF;
     }
     simproc_pipe *pipe_entry = &world->pipes[entry->pipe_index];
+    if (pipe_entry->input) {
+        return simproc_input_write(world, descriptor, memory, length);
+    }
     uint64_t count = length < sizeof pipe_entry->error_number ? length : sizeof pipe_entry->error_number;
     memcpy(&pipe_entry->error_number, memory, count);
     pipe_entry->error_len = count;
@@ -212,6 +221,10 @@ int64_t simproc_sys_dup2(void *ctx, int64_t old_fd, int64_t new_fd) {
     simproc *world = ctx;
     if (world == NULL || world->building < 0) {
         return -(int64_t)EINVAL;
+    }
+    if (new_fd == SIMPROC_STDIN_FD) {
+        simproc_input_attach(world, old_fd);
+        return 0;
     }
     if (new_fd == SIMPROC_STDOUT_FD) {
         return attach(world, old_fd, PPROC_STDOUT);

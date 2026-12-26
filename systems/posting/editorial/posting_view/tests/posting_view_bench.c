@@ -135,6 +135,7 @@ void posting_view_bench_reset_facts(posting_view_bench *bench) {
     view_bench_reset_states();
     bench->kit.journal_used = 0;
     bench->kit.bench.next_seq = 1u;
+    memset(view_bench_area, 0, bench->kit.bench.output_bytes);
     bench->kit.bench.outputs = 0;
     bench->kit.bench.output_bytes = 0;
     bench->kit.spoiled = false;
@@ -167,6 +168,7 @@ pub_follow_state *posting_view_bench_follow(void) { return &view_bench_follow_st
 posting_content_state *posting_view_bench_content(void) { return &view_bench_content_state; }
 rules_state *posting_view_bench_rules(void) { return &view_bench_rules_state; }
 week_batch_state *posting_view_bench_week_batch(void) { return &view_bench_week_batch_state; }
+schedule_state *posting_view_bench_schedule(void) { return &view_bench_schedule_state; }
 
 static bool view_bench_u8(size_t value, uint8_t *out) {
     if (value > UINT8_MAX) return false;

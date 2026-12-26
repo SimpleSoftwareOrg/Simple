@@ -1,0 +1,82 @@
+load("@gate//rules:c.bzl", "c_embed", "c_fuzz", "c_library", "c_test")
+
+c_library(
+    name = "exploreplan",
+    srcs = [
+        "src/exploreplan_emit.c",
+        "src/exploreplan_fold.c",
+        "src/exploreplan_glue.c",
+        "src/exploreplan_on.c",
+        "src/exploreplan_table.c",
+        "src/exploreplan_told.c",
+        "src/exploreplan_util.c",
+    ],
+    headers = [
+        "exploreplan.h",
+        "src/exploreplan_part.h",
+    ],
+    deps = [
+        "//lib/fmt/nameno:nameno",
+        "//lib/mod/explore/catalog:read",
+        "//lib/rt/evcontract:evcontract",
+    ],
+    exported_deps = [
+        "//lib/ds/explorepick:explorepick",
+        "//lib/mod/clock/catalog:catalog",
+        "//lib/mod/clock/catalog:wake",
+        "//lib/mod/explore/catalog:catalog",
+        "//lib/rt/evdecl:evdecl",
+    ],
+    visibility = ["PUBLIC"],
+)
+
+c_library(
+    name = "exploreplan_kit",
+    srcs = [
+        "tests/exploreplan_kit.c",
+    ],
+    headers = ["tests/exploreplan_kit.h"],
+    deps = [
+        "//lib/mod/explore/catalog:read",
+        "//lib/rt/evcat:evcat",
+    ],
+    exported_deps = [
+        ":exploreplan",
+        "//lib/rt/evtest:evtest",
+    ],
+)
+
+c_test(name = "exploreplan_rank_test", srcs = ["tests/exploreplan_rank_test.c"], deps = [":exploreplan_kit"])
+
+c_test(name = "exploreplan_seeds_test", srcs = ["tests/exploreplan_seeds_test.c"], deps = [":exploreplan_kit"])
+
+c_test(name = "exploreplan_screens_test", srcs = ["tests/exploreplan_screens_test.c"], deps = [":exploreplan_kit"])
+
+c_test(name = "exploreplan_versions_test", srcs = ["tests/exploreplan_versions_test.c"], deps = [":exploreplan_kit"])
+
+c_test(name = "exploreplan_table_test", srcs = ["tests/exploreplan_table_test.c"], deps = [":exploreplan_kit"])
+
+c_test(name = "exploreplan_emit_test", srcs = ["tests/exploreplan_emit_test.c"], deps = [":exploreplan_kit"])
+
+c_test(name = "exploreplan_replay_test", srcs = ["tests/exploreplan_replay_test.c"], deps = [":exploreplan_kit"])
+
+c_embed(name = "exploreplan_stories", src = "tests/exploreplan_stories.txt", symbol = "exploreplan_stories", max_bytes = 131072)
+
+c_library(
+    name = "exploreplan_story",
+    srcs = ["tests/exploreplan_story.c"],
+    headers = ["tests/exploreplan_story.h"],
+    deps = ["//lib/fmt/sha256:sha256"],
+    exported_deps = [
+        ":exploreplan",
+        "//lib/base/core:core",
+    ],
+)
+
+c_test(
+    name = "exploreplan_stories_test",
+    srcs = ["tests/exploreplan_stories_test.c"],
+    deps = [":exploreplan_kit", ":exploreplan_stories", ":exploreplan_story"],
+)
+
+c_fuzz(name = "exploreplan_fuzz", srcs = ["tests/exploreplan_fuzz.c"], deps = [":exploreplan_kit"])

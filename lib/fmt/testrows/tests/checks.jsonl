@@ -1,0 +1,4 @@
+{"check":"structure","version":"aaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaa","said":"red","ms":412,"cpu_ms":412,"findings":[{"key":"1111111111111111111111111111111111111111111111111111111111111111","rule":"function-lines","module":"lib/ds/kettle","file":"lib/ds/kettle/src/kettle.c","function":"kettle_pour"},{"key":"2222222222222222222222222222222222222222222222222222222222222222","rule":"nesting","module":"lib/ds/kettle","file":"lib/ds/kettle/src/kettle.c","function":"kettle_heat"}]}
+{"check":"suppressions","version":"bbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbb","said":"green","ms":9,"cpu_ms":9,"findings":[]}
+{"check":"buckfiles","version":"cccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccc","said":"nothing","ms":1,"cpu_ms":1,"findings":[]}
+{"check":"symbols","version":"dddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddd","said":"did_not_run","ms":0,"cpu_ms":0,"findings":[]}

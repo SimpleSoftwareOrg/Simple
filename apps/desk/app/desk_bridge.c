@@ -14,6 +14,8 @@ const desk_app_bridge_row desk_app_bridge_table[DESK_APP_BRIDGE_COUNT] = {
     {WORK_GUEST_KEY_WANTED, GUEST_INPUT_KEY_WANTED, DESK_BRIDGE_COPY, {0}},
     {WORK_GUEST_SCREEN_WANTED, GUEST_SCREEN_WANTED, DESK_BRIDGE_COPY, {0}},
     {WORK_RUN_STARTED, GUEST_INPUT_RUN_STARTED, DESK_BRIDGE_RUN_STARTED, {0}},
+    {WORK_RUN_ENDED, GUEST_INPUT_END_WANTED, DESK_BRIDGE_INPUT_END, {0}},
+    {WORK_PAGE_RELEASE_WANTED, GUEST_INPUT_END_WANTED, DESK_BRIDGE_INPUT_END, {0}},
     {GUEST_INPUT_REFUSED, WORK_GUEST_INPUT_REFUSED, DESK_BRIDGE_COPY, {0}},
     {GUEST_SCREEN_FRAME, WORK_GUEST_SCREEN_FRAME, DESK_BRIDGE_COPY, {0}},
     {GUEST_SCREEN_REFUSED, WORK_GUEST_SCREEN_REFUSED, DESK_BRIDGE_COPY, {0}},
@@ -51,10 +53,12 @@ static const uint16_t desk_app_external_kinds[] = {
     WORK_SITE_CLEARED,
     WORK_SITE_ENABLED_SET,
     WORK_SITE_RESTED,
+    WORK_SITE_LOOKING_SET,
     WORK_CLUB_CONFIG_SET,
     WORK_READBACK_WAIT_SET,
     WORK_VERIFY_TIMEOUT_SET,
     WORK_MEDIA_DIR_SET,
+    WORK_PAGE_PLAN_LOADED,
 };
 
 bool desk_app_is_external_input(uint16_t kind) {
@@ -111,10 +115,8 @@ bool desk_app_translate_bridge(uint16_t outlet_kind, const unsigned char *payloa
         return desk_app_build_run_started(payload, len, out_entry);
     }
     out_entry->kind = row->input_kind;
-    out_entry->len = len;
-    if (len > 0u) {
-        memcpy(out_entry->payload, payload, len);
-    }
+    out_entry->len = row->form == DESK_BRIDGE_INPUT_END ? GUEST_INPUT_END_WANTED_BYTES : len;
+    if (row->form == DESK_BRIDGE_COPY && len > 0u) memcpy(out_entry->payload, payload, len);
     return true;
 }
 
@@ -160,7 +162,7 @@ bool desk_app_enqueue_mon(desk_app *app, const desk_app_mon_req *req) {
         if (app->counts.monitor_cancelled < UINT64_MAX) app->counts.monitor_cancelled++;
         return false;
     }
-    if (app->mon_count == 0u) app->mon_release_refused = 0u;
+    if (app->mon_count == 0u) app->mon_release.refused = 0u;
     slot = (app->mon_head + app->mon_count) % DESK_APP_QUEUE_CAP;
     app->mon_q[slot] = *req;
     app->mon_count++;
@@ -175,7 +177,7 @@ void desk_app_queue_cancel_monitor(desk_app *app) {
     }
     app->mon_number.stopped = 1u;
     app->mon_word.state = DESK_WORD_NONE;
-    if (desk_app_keys_any(&app->mon_keys_down)) app->mon_release_pending = 1u;
+    if (desk_app_holds_any(app)) app->mon_release_pending = 1u;
 }
 
 bool desk_app_host_locked(const desk_app *app) {
@@ -225,102 +227,28 @@ void desk_app_flush_queues(desk_app *app) {
     }
 }
 
-static void desk_app_capture_mon_move(desk_app *app, const unsigned char *payload, uint32_t len) {
-    guest_input_pointer_move move;
-    desk_app_mon_req req;
-    if (len != sizeof move || desk_app_host_locked(app)) {
-        if (app->counts.monitor_cancelled < UINT64_MAX) app->counts.monitor_cancelled++;
-        return;
-    }
-    memcpy(&move, payload, sizeof move);
-    memset(&req, 0, sizeof req);
-    req.kind = DESK_MON_MOVE;
-    req.pos_x = move.pos_x;
-    req.pos_y = move.pos_y;
-    req.request_id = move.request_id;
-    (void)desk_app_enqueue_mon(app, &req);
-}
-
-static void desk_app_capture_mon_button(desk_app *app, const unsigned char *payload, uint32_t len) {
-    guest_input_button button;
-    desk_app_mon_req req;
-    if (len != sizeof button || desk_app_host_locked(app)) {
-        if (app->counts.monitor_cancelled < UINT64_MAX) app->counts.monitor_cancelled++;
-        return;
-    }
-    memcpy(&button, payload, sizeof button);
-    memset(&req, 0, sizeof req);
-    req.kind = DESK_MON_BUTTON;
-    req.button_or_pressed = button.button;
-    req.key_or_pad = button.pressed;
-    req.request_id = button.request_id;
-    (void)desk_app_enqueue_mon(app, &req);
-}
-
-static void desk_app_capture_mon_key(desk_app *app, const unsigned char *payload, uint32_t len) {
-    guest_input_key key_ev;
-    desk_app_mon_req req;
-    if (len != sizeof key_ev || desk_app_host_locked(app)) {
-        if (app->counts.monitor_cancelled < UINT64_MAX) app->counts.monitor_cancelled++;
-        return;
-    }
-    memcpy(&key_ev, payload, sizeof key_ev);
-    memset(&req, 0, sizeof req);
-    req.kind = DESK_MON_KEY;
-    req.button_or_pressed = key_ev.pressed;
-    req.key_or_pad = key_ev.key_code;
-    req.request_id = key_ev.request_id;
-    (void)desk_app_enqueue_mon(app, &req);
-}
-
-static bool desk_app_landmark_shot(const desk_app *app, const guest_screen_wanted *wanted) {
-    if ((uint32_t)wanted->step_num != (uint32_t)GUEST_SCREEN_LANDMARK_STEP) return false;
+static bool desk_app_landmark_shot(const desk_app *app, uint32_t step_num) {
+    if (step_num != (uint32_t)GUEST_SCREEN_LANDMARK_STEP) return false;
     return !consolelock_is_locked(&app->consolelock_drv);
 }
 
-static void desk_app_capture_mon_shot(desk_app *app, const unsigned char *payload, uint32_t len) {
-    guest_screen_wanted wanted;
+static void desk_app_capture_mon(desk_app *app, uint16_t kind, const unsigned char *payload, uint32_t len) {
     desk_app_mon_req req;
-    if (len != sizeof wanted) {
+    bool read = desk_press_read(kind, payload, len, &req);
+    bool shot = read && req.kind == DESK_MON_SHOT;
+    if (!read || (desk_app_host_locked(app) && !(shot && desk_app_landmark_shot(app, req.pos_x)))) {
         if (app->counts.monitor_cancelled < UINT64_MAX) app->counts.monitor_cancelled++;
         return;
     }
-    memcpy(&wanted, payload, sizeof wanted);
-    if (desk_app_host_locked(app) && !desk_app_landmark_shot(app, &wanted)) {
-        if (app->counts.monitor_cancelled < UINT64_MAX) app->counts.monitor_cancelled++;
-        return;
-    }
-    memset(&req, 0, sizeof req);
-    req.kind = DESK_MON_SHOT;
-    req.pos_x = wanted.step_num;
-    (void)desk_app_enqueue_mon(app, &req);
-}
-
-static void desk_app_capture_mon_blob_key(desk_app *app, const unsigned char *payload, uint32_t len) {
-    guest_input_blob_key bkey;
-    desk_app_mon_req req;
-    if (len != sizeof bkey || desk_app_host_locked(app)) {
-        if (app->counts.monitor_cancelled < UINT64_MAX) app->counts.monitor_cancelled++;
-        return;
-    }
-    memcpy(&bkey, payload, sizeof bkey);
-    memset(&req, 0, sizeof req);
-    req.kind = DESK_MON_BLOB_KEY;
-    req.pos_x = bkey.offset;
-    req.pos_y = bkey.length;
-    req.key_index = bkey.key_index;
-    req.request_id = bkey.request_id;
-    memcpy(req.blob_hash, bkey.blob_hash, EV_BLOB_HASH_BYTES);
     (void)desk_app_enqueue_mon(app, &req);
 }
 
 static bool desk_app_observe_mon(desk_app *app, uint16_t kind, const unsigned char *payload, uint32_t len) {
-    if (kind == GUEST_DRIVER_POINTER_MOVE) desk_app_capture_mon_move(app, payload, len);
-    else if (kind == GUEST_DRIVER_BUTTON) desk_app_capture_mon_button(app, payload, len);
-    else if (kind == GUEST_DRIVER_KEY) desk_app_capture_mon_key(app, payload, len);
-    else if (kind == GUEST_DRIVER_BLOB_KEY) desk_app_capture_mon_blob_key(app, payload, len);
-    else if (kind == GUEST_DRIVER_SCREEN_WANTED) desk_app_capture_mon_shot(app, payload, len);
-    else return false;
+    if (kind != GUEST_DRIVER_POINTER_MOVE && kind != GUEST_DRIVER_BUTTON && kind != GUEST_DRIVER_KEY &&
+        kind != GUEST_DRIVER_BLOB_KEY && kind != GUEST_DRIVER_SCREEN_WANTED) {
+        return false;
+    }
+    desk_app_capture_mon(app, kind, payload, len);
     return true;
 }
 
@@ -339,6 +267,10 @@ static bool desk_app_is_verifier_clear(uint16_t kind) {
 
 static void desk_app_observe_outlet(desk_app *app, uint16_t kind, const unsigned char *payload, uint32_t len) {
     if (desk_app_observe_mon(app, kind, payload, len)) return;
+    if (desk_opening_note(&app->opening, &app->mon_keys_down, kind, (ev_bytes){.bytes = payload, .len = len})) {
+        app->mon_release_pending = 1u;
+        app->mon_release.refused = 0u;
+    }
     if (kind == WORK_MEDIA_STAGE_WANTED) {
         desk_media_note_stage_wanted(app, payload, len);
         return;
@@ -370,6 +302,7 @@ static void desk_app_after_deliver(desk_app *app, const evhost_delivery *deliver
     } else if (delivery->head.kind == WORK_RUN_ENDED) {
         desk_app_queue_cancel_monitor(app);
     }
+    if (delivery->head.kind == WORK_RUN_ENDED || delivery->head.kind == WORK_PAGE_RELEASE_WANTED) app->input_end_pending = 1u;
     if (app->observer != NULL) app->observer(app->observer_context, delivery);
     desk_app_bridge_from_outlet(app, delivery);
     desk_app_observe_outlet(app, delivery->head.kind, delivery->payload, delivery->head.len);

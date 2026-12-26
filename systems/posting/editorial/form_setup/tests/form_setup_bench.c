@@ -120,8 +120,8 @@ void form_setup_bench_channel(uint8_t channel, const editorial_channel_desc *des
     form_setup_bench_content_state.channels[channel - 1u].desc = *desc;
 }
 
-evtest_rc form_setup_bench_call(const char *args, uint32_t person, uint16_t tool) {
-    call_request request = {.starts = 1u, .ticket = {.conn = 9u, .person = person, .tool = tool, .caller = 1u},
+evtest_rc form_setup_bench_call_as(uint8_t caller, const char *args, uint32_t person, uint16_t tool) {
+    call_request request = {.starts = 1u, .ticket = {.conn = 9u, .person = person, .tool = tool, .caller = caller},
                             .address = {.system = 7u, .slot = 1u}};
     size_t len = strlen(args);
     evtest_event event;
@@ -136,6 +136,10 @@ evtest_rc form_setup_bench_call(const char *args, uint32_t person, uint16_t tool
         form_setup_bench_kit.journal_used = 0u;
     }
     return evtest_kit_step(&form_setup_bench_kit, &event);
+}
+
+evtest_rc form_setup_bench_call(const char *args, uint32_t person, uint16_t tool) {
+    return form_setup_bench_call_as(1u, args, person, tool);
 }
 
 evtest_rc form_setup_bench_submit(const char *args) {

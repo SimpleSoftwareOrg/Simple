@@ -93,9 +93,9 @@ static void t_limits_and_sizes_pinned_by_literal(ctest_t *test) {
     CHECK_EQ_U64(test, CHAN_SYNC_RATE_MAX_S, 3600);
     CHECK_EQ_U64(test, CHAN_SYNC_ALERT_STREAK, 5);
     CHECK_EQ_U64(test, CHAN_SYNC_REFRESH_FLOOR_S, 600);
-    CHECK_EQ_U64(test, sizeof(chan_sync_channel), 1248);
+    CHECK_EQ_U64(test, sizeof(chan_sync_channel), 1256);
     CHECK_EQ_U64(test, sizeof(chan_sync_item), 248);
-    CHECK_EQ_U64(test, sizeof(chan_sync_book), 35872);
+    CHECK_EQ_U64(test, sizeof(chan_sync_book), 36000);
 }
 
 

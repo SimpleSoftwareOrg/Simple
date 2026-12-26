@@ -1,0 +1,21 @@
+# planted fault; module of pull request 4
+commit dd20689afd74ad6dacd09b9e839effe520e8a96e
+break lib/fmt/eutime/src/eutime.c
+old     return summer_in_force(as_summer) ? as_summer : wall - base;
+new     return summer_in_force(wall - base) ? as_summer : wall - base;
+hidden lib/fmt/eutime/tests
+may lib/fmt/eutime/src
+run bash -c 'clang -std=c17 -w -D_POSIX_C_SOURCE=200809L -I. -Igate -fsanitize=address,undefined -fno-sanitize-recover=undefined lib/fmt/eutime/tests/local_test.c lib/fmt/eutime/tests/eufx.c lib/base/core/src/*.c lib/fmt/eutime/src/*.c gate/ctest/{ctest,sanlog}.c -lm -o t.out && ./t.out'
+pass march_skipped_hour_maps_as_standard_time
+pass october_repeated_hour_maps_to_the_summer_occurrence
+minutes 30
+level hard
+why it is wrong for a few hours of the year only, and the obvious repair breaks the other change of the clocks
+words
+`eutime_local_to_utc` in `lib/fmt/eutime` turns local time into UTC. On the two nights when the clocks change it is wrong for some times; on all other days it is right.
+
+What is right: in October an hour comes twice, and the first one, still in summer time, is meant. In March an hour does not exist; such a time is read as standard time.
+
+Find the cause and repair it.
+
+It is C17. AGENTS.md has the rules of the house. The headers and the BUCK files stay as they are. `gate/ctest` has the small test frame, if you want to write a test of your own; it is not handed in.

@@ -143,6 +143,16 @@ static uint8_t read_clocks(const schedule_choice_facts *facts, const schedule_ch
     return POSTING_WHEN_OK;
 }
 
+posting_when_moment schedule_choice_day(int32_t local_day) {
+    posting_when_moment moment = {.weekday = rules_weekday(local_day), .is_local = 1u};
+    int32_t year = 0;
+    if (local_day <= 0 || local_day > EDITORIAL_RULE_DAY_MAX || !rules_ymd_from_day(local_day, &year, &moment.month, &moment.day)) {
+        return (posting_when_moment){0};
+    }
+    memcpy(&moment.year, &year, sizeof moment.year);
+    return moment;
+}
+
 posting_when_moment schedule_choice_moment(const rules_state *rules, int64_t utc) {
     rules_local_time local;
     if (rules->zone_set != 1u || !rules_utc_to_local(&rules->zone, utc, &local)) {

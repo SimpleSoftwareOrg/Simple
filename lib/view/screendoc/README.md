@@ -1,7 +1,8 @@
 # `screendoc`: may this document be a screen?
 
 A pure module. It reads one A2UI v1.0 document (a surface with its components and our extension `simple_screen`) and says whether it may
-be drawn as a screen. It knows no system: the reads with their columns, the presses and the closed reads come in as `screendoc_rules`.
+be drawn as a screen. What stands in the words themselves is seen by `lib/view/screentext`. It knows no system: the reads with their
+columns, the presses and the closed reads come in as `screendoc_rules`.
 
 - `screendoc_check(doc, input, reasons)` gives true, or false with one to eight sentences in `reasons`, one a line. Each names the place and
   says what to write instead. Words of the document come back in them only as printable ASCII.
@@ -16,7 +17,13 @@ columns of the same names, or are not identities or switches; a part with no pla
 nobody sees; more than two empty lines in a row or 12 lines in one text; more than the limits in `screendoc.h`.
 
 - **Marks nobody sees** are those of `json_utf8_hidden`, and signs without a shape of their own: U+2800, private letters, rings around
-  letters. U+200D passes only between two emoji, U+FE0F only right after one.
+  letters. U+200D passes only between two emoji, U+FE0F only where an emoji has it (`json_utf8_in_emoji`).
+- **Names of parts and sources** are small letters, digits and `_`, a letter first, without `__` and without `_` at the end (`screendoc_name_sound`).
+  `screenframe` joins its ids from them with `__`. So an id falls apart at its first `__` in one way only, and no two parts of a page can share one.
+- **Words from the data stand sign for sign.** A Text whose `text` is not written in the document needs `"juiVerbatim": true`, written so. Without it
+  the renderer reads Markdown: "# Friday" becomes a heading without its sign. No document can set it to anything else. `screendoc_text_stands`
+  answers this for one part; `screenframe` asks the same function for every part of a finished page. A renderer that does not know the
+  property drops it without a word, so the caller also asks `screenframe_draws_verbatim`.
 - **Addresses and telephone numbers** are looked for after folding: letters, digits, dots and dashes of other alphabets become the plain
   ones they look like. `evil.com`, `клуб.бг` and `name@evil.de` are addresses. A date (`31/12/2026`, `2026-12-31`) never counts as digits of
   a telephone number. The lists are not complete and cannot be: `evil dot com` passes.
@@ -37,8 +44,42 @@ the server asks on a page of its own before anything happens. An application mus
 The lists above lean on it too: endings such as `evil.top` or `evil.fr` are not in them and pass. **Whoever wants to remove the question page or
 let an action skip it must first replace this check:** without the page a sentence on a screen is all a person has to go by.
 
+## Values and moves of the page
+
+An argument of a read has a kind (`screendoc_argument.kind`). A document writes its value, or `{"param":"night"}` for a value of the address.
+
+| Kind | Written in the document |
+|---|---|
+| `NUMBER` 0 | a whole number from `least` to `most` |
+| `NIGHT` 1, `MONTH` 3 | `"2026-12-31"`, `"2026-12"`, a day or month that exists |
+| `RANGE` 2 | `"week"`, `"month"`, `"last_month"` |
+| `CHOICE` 4 | one of 1 to 16 `choices` of the row |
+| `PICK` 5 | an id of `least` to `most` (at most 64) letters, digits and `.` `_` `-` |
+| `WORDS` 6 | `least` to `most` (at most 64) bytes of text with something to read and no marks nobody sees |
+| `PLACE` 7 | nothing: it comes only from the address |
+
+`screendoc_rules.parameters` lists the values the address of this page has, at most 8, each with its kind. A name that is not there, or a value of
+another kind, is refused with the name. The value itself never stands in the document: the caller takes it from the address it has read.
+
+With `screendoc_rules.moves` a button may also start one of five moves: `_go` with `{"to":{"@path":"open"}}`, where the column is a link of the
+row (`ROWS_COLUMN_LINK`), or with `{"to":"link:staff"}`, a name of `screendoc_rules.links` (at most 8, 24 bytes each) for a page outside, and `_back`, `_again`, `_next`, `_first` without a context. No action of the caller may have one of these names.
+A column that is a link is never shown as text.
+Without parameters and without `moves` a document is judged as before.
+
 "Close to it" names only what differs in one letter of four, or holds the word that was written. It looks through all reads and presses of
 the rules, so the caller passes only those this person may use.
+
+## Which columns a document shows
+
+After `screendoc_check` each source knows what the document uses under its rows. Every reference goes through one place (`screendoc_column_named`):
+a path, a `${...}`, a picture, a label for readers, a value of a press, a list inside a row. So whatever is accepted there is marked there.
+
+| Function | Says |
+|---|---|
+| `screendoc_shows_column`, `screendoc_shows_list` | the column or list with this place in the table of the read is used under this source |
+
+Two sources of one read are marked apart; `screendoc_part.source` says to which source a part in rows belongs. A table has at most 256 columns and 64 lists; `screendoc_rules_sound` is false above that, and past
+the last mark nothing counts as shown.
 
 ## Three counts
 
@@ -50,7 +91,13 @@ A count looks at each drawn part at most four times, however wide its Row is (`w
 |---|---|---|
 | `screendoc_drawn` | parts the renderer draws, rows times parts | `SCREENDOC_DRAWN_MAX` |
 | `screendoc_stored` | bytes in the renderer's store of words: a word twice, on a button three times | `SCREENDOC_STORED_MAX` |
+| `screendoc_computed` | only the words the renderer computes itself: a template, a description, a label for a reader | the page's limit in `screenframe` |
 | `screendoc_found` | the rows of one read that a person really finds, one bit a row | |
+
+**The weight of the parts** (`lib/view/screenweight`): a screen may keep 16,384 bytes of settings and send 57,344; the rest of the renderer's room
+belongs to the page around it. A shorter list does not help here, so a screen over it is refused when it is stored, not when it is opened.
+
+**One name is kept for the page:** no source may be called `answers` (`screendoc_answers`). The page writes its own answers there.
 
 A row is found when its telling column (`says`) stands there as plain Text, word for word and with no other label for screen readers, in an
 open place and not too far down.
@@ -76,5 +123,10 @@ With `feed == NULL` the counts take no data: no rows, and each `may` list drawn 
 | `screendoc_refusals_test` | values, settings, paths, places, written words |
 | `screendoc_count_test` | the three counts |
 | `screendoc_hidden_test` | ways to hide an alert: weight, width, cards, icons, long text; no setting for a colour, no part that covers |
+| `screendoc_verbatim_test` | each Text of four screens without `juiVerbatim`, or with another value |
+| `screendoc_shown_test` | which columns and lists count as shown, two sources of one read, the most columns of a table |
 | `screendoc_limits_test` | each limit at its edge, the arena, unsound rules |
+| `screendoc_address_test` | each kind of argument, values of the address, the five moves, unsound rows |
+| `screendoc_weight_test` | the two weights of a document at their edge, and which words count as computed |
 | `screendoc_fuzz` | edits of the four screens, or raw bytes; a document that passes also goes through the counts |
+| `screendoc_address_fuzz` | raw bytes as arguments of a read and as the action of a button |

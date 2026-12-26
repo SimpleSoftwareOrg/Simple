@@ -1,0 +1,49 @@
+load("@gate//rules:c.bzl", "c_fuzz", "c_library", "c_test")
+
+c_library(
+    name = "wholeask",
+    srcs = [
+        "src/wholeask_deal.c",
+        "src/wholeask_join.c",
+        "src/wholeask_sort.c",
+        "src/wholeask_split.c",
+        "src/wholeask_sum.c",
+    ],
+    headers = [
+        "src/wholeask_internal.h",
+        "wholeask.h",
+    ],
+    exported_deps = [
+        "//lib/base/core:core",
+        "//lib/fmt/buildask:buildask",
+    ],
+    visibility = ["PUBLIC"],
+)
+
+c_library(
+    name = "wholeask_kit",
+    srcs = [
+        "tests/wholeask_kit.c",
+        "tests/wholeask_kit_real.c",
+    ],
+    headers = ["tests/wholeask_kit.h"],
+    deps = ["//lib/fmt/sha256:sha256"],
+    exported_deps = [":wholeask"],
+)
+
+c_test(
+    name = "wholeask_split_test",
+    srcs = ["tests/wholeask_split_test.c"],
+    deps = [
+        ":wholeask_kit",
+        "//lib/sim/simrng:simrng",
+    ],
+)
+
+c_test(name = "wholeask_parts_test", srcs = ["tests/wholeask_parts_test.c"], deps = [":wholeask_kit"])
+
+c_test(name = "wholeask_join_test", srcs = ["tests/wholeask_join_test.c"], deps = [":wholeask_kit"])
+
+c_test(name = "wholeask_sum_test", srcs = ["tests/wholeask_sum_test.c"], deps = [":wholeask_kit"])
+
+c_fuzz(name = "wholeask_fuzz", srcs = ["tests/wholeask_fuzz.c"], deps = [":wholeask_kit"])

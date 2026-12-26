@@ -1,0 +1,3 @@
+RED edit 7 on version 2201, first at lib/a/src/a.c:3:10
+error at lib/a/src/a.c:3:10 and in 4 more
+> 'lib/old/old.h' file not found

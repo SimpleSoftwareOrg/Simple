@@ -1,0 +1,21 @@
+load("@gate//rules:c.bzl", "c_fuzz", "c_library", "c_test")
+
+c_library(
+    name = "landshake",
+    srcs = ["src/landshake.c"],
+    headers = ["landshake.h"],
+    visibility = ["PUBLIC"],
+)
+
+c_test(name = "landshake_test", srcs = ["tests/landshake_test.c"], deps = [":landshake"])
+
+c_test(
+    name = "landshake_random_test",
+    srcs = ["tests/landshake_random_test.c"],
+    deps = [
+        ":landshake",
+        "//lib/sim/simrng:simrng",
+    ],
+)
+
+c_fuzz(name = "landshake_fuzz", srcs = ["tests/landshake_fuzz.c"], deps = [":landshake"])

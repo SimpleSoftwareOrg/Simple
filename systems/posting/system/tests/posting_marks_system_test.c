@@ -187,7 +187,7 @@ static void t_a_brand_without_a_place_is_refused_until_it_has_one(ctest_t *test)
     place_kit_route(test, &own);
     place_kit_ids(test, 2, PLACE_KIT_MAIN);
     marks_plan(test);
-    CHECK(test, marks_show(test, "place: goes to the place set for brand 1, as a feed post\n"));
+    CHECK(test, marks_show(test, "place: goes to the place set for brand 1 (chat ending in 7776), as a feed post\n"));
     marks_run_late(test);
     CHECK_EQ_U64(test, approval_kit_calls(), 1);
     CHECK(test, place_kit_went_to(PLACE_KIT_MAIN));

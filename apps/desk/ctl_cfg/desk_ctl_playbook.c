@@ -1,6 +1,6 @@
 #include <string.h>
 
-#include "apps/desk/ctl_cfg/desk_ctl_cfg.h"
+#include "apps/desk/ctl_cfg/desk_ctl_cfg_internal.h"
 #include "lib/fmt/sha256/sha256.h"
 
 typedef struct desk_pb_key_row {
@@ -247,6 +247,7 @@ bool desk_pb_convert_file(const desk_pb_input *input, desk_ctl_parsed *out, desk
     if (!desk_pb_check_hash_and_parse(input, digest, err)) return false;
     desk_pb_fill_playbook_hdr(input->scratch, digest, out);
     if (!desk_pb_fill_all_steps(input->scratch, out, err)) return false;
+    if (!desk_pb_landmark_is_checked(input->scratch, out, err)) return false;
     if (!desk_pb_fill_screen_checks(input->scratch, digest, out, err)) return false;
     if (!desk_pb_fill_control_checks(input->scratch, digest, out, err)) return false;
     if (!desk_pb_fill_crop_blobs(input->scratch, input->text, &out->crop_blobs, err)) return false;

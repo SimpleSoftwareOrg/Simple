@@ -1,0 +1,36 @@
+load("@gate//rules:c.bzl", "c_fuzz", "c_library", "c_test")
+
+c_library(
+    name = "sharesplit",
+    srcs = [
+        "src/sharesplit_add.c",
+        "src/sharesplit_expect.c",
+    ],
+    headers = [
+        "sharesplit.h",
+        "src/sharesplit_internal.h",
+    ],
+    visibility = ["PUBLIC"],
+)
+
+c_library(
+    name = "sharesplit_kit",
+    srcs = ["tests/sharesplit_kit.c"],
+    headers = ["tests/sharesplit_kit.h"],
+    exported_deps = [":sharesplit"],
+)
+
+c_test(name = "sharesplit_expect_test", srcs = ["tests/sharesplit_expect_test.c"], deps = [":sharesplit_kit"])
+
+c_test(name = "sharesplit_parts_test", srcs = ["tests/sharesplit_parts_test.c"], deps = [":sharesplit_kit"])
+
+c_test(name = "sharesplit_rise_test", srcs = ["tests/sharesplit_rise_test.c"], deps = [":sharesplit_kit"])
+
+c_fuzz(
+    name = "sharesplit_fuzz",
+    srcs = ["tests/sharesplit_fuzz.c"],
+    deps = [
+        ":sharesplit",
+        "//lib/sim/simrng:simrng",
+    ],
+)

@@ -62,7 +62,7 @@ if checks.get("env", {}).get("TESTED") != "${{ needs.plan.outputs.tested }}":
 for st in checks["steps"]:
     name, cond = st.get("name", ""), str(st.get("if", ""))
     gated = "env.TESTED != 'true'" in cond
-    if any(k in name for k in ("Runner labels", "Runner budget", "needs-check.sh", "deploy-test.sh", "shape.sh", "reads.sh", "tool-tests.sh", "checks-only-test.sh", "select-test.sh", "timings-test.sh", "wave5-check.sh", "Does the gate-debt")) and not gated:
+    if any(k in name for k in ("Runner labels", "Runner budget", "needs-check.sh", "deploy-test.sh", "shape.sh", "reads.sh", "tool-tests.sh", "checks-only-test.sh", "select-test.sh", "timings-test.sh", "known.py", "realgit/run.sh", "wave5-check.sh", "Does the gate-debt")) and not gated:
         bad.append(f"checks step '{name}' must run only if env.TESTED != 'true'")
 plan = jobs["plan"]
 if plan.get("outputs", {}).get("tested") != "${{ steps.tested.outputs.tested }}":
@@ -113,16 +113,16 @@ names = sorted(f"simple//made/up{number}:up_fuzz" for number in range(300))
 bad = []
 few = names[:3]
 tonight = datetime.datetime.now(datetime.timezone.utc).strftime("%Y%m%d")
-for event, after, jobs, chosen, seeds in (("merge_group", 10, 7, names, "1"), ("push", 40, 7, names, "1"), ("pull_request", 0, 5, names, "1"),
-                                          ("pull_request", 41, 5, names, "1"), ("pull_request", 42, 1, few, "1,2,3,4,5"),
-                                          ("schedule", 8, 5, names, tonight)):
+for event, after, jobs, chosen, seeds in (("merge_group", 10, 8, names, "1"), ("push", 40, 8, names, "1"), ("pull_request", 0, 8, names, "1"),
+                                          ("pull_request", 41, 8, names, "1"), ("pull_request", 42, 1, few, "1,2,3,4,5"),
+                                          ("schedule", 8, 8, names, tonight)):
     with tempfile.TemporaryDirectory() as work:
         stub, output = os.path.join(work, "buck2"), os.path.join(work, "output")
         with open(stub, "w") as file:
             file.write("#!/bin/sh\n[ $1 != uquery ] || printf '%s\\n' " + " ".join(names) + "\n")
         os.chmod(stub, 0o755)
         env = dict(os.environ, BUCK2=stub, RUNNER_TEMP=work, GITHUB_OUTPUT=output, NEXT=str(after), EVENT=event,
-                   SELECTED="all" if chosen is names else " ".join(chosen), FUZZ_SHARDS="5",
+                   SELECTED="all" if chosen is names else " ".join(chosen), FUZZ_SHARDS="8",
                    NIGHTLY="true" if event == "schedule" else "false")
         subprocess.run(["bash", "-euo", "pipefail", "-c", script], cwd=root, env=env, check=True, stdout=subprocess.DEVNULL)
         legs = json.loads(open(output).read().split("matrix=", 1)[1])["include"]

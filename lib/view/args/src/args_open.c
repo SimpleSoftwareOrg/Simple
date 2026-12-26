@@ -45,6 +45,24 @@ args_rc args_refuse(args_reader *reader, const char *text) {
     return ARGS_FAILED;
 }
 
+static void refuse_both(args_reader *reader, const char *name, const char *old) {
+    if (reader->failed) return;
+    reader->failed = true;
+    args_put_cstr(reader->text, "give ");
+    args_put_cstr(reader->text, name);
+    args_put_cstr(reader->text, " or ");
+    args_put_cstr(reader->text, old);
+    args_put_cstr(reader->text, ", not both");
+}
+
+args_field args_old_spelling(args_reader *reader, const args_field *field, const char *old) {
+    args_field spelled = *field;
+    if (args_value(reader, old) == NULL) return spelled;
+    if (args_value(reader, field->name) == NULL) spelled.name = old;
+    else refuse_both(reader, field->name, old);
+    return spelled;
+}
+
 bool args_failing(const args_reader *reader) {
     return reader == NULL || reader->failed;
 }
