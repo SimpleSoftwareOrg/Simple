@@ -1,5 +1,5 @@
 #include "ctest/ctest.h"
-#include "systems/posting/editorial/posting_view/src/posting_view_plan.h"
+#include "systems/posting/editorial/week_batch/week_batch_leaves.h"
 #include "systems/posting/editorial/schedule/tests/schedule_choice_bench.h"
 
 static const rules_cadence_set PROPOSAL_DAY_BEFORE = {.lead_s = 86400, .max_per_day = 1,

@@ -93,17 +93,6 @@ static uint32_t posting_page_count_places_fit(uint32_t *used, const posting_page
     return fit;
 }
 
-typedef struct posting_page_fill_plan {
-    uint32_t pic_count;
-    uint32_t notes_fit;
-    uint32_t pics_fit;
-    uint32_t places_fit;
-    uint32_t note_count;
-    uint32_t used;
-    uint8_t note_overflow;
-    uint8_t reserved[7];
-} posting_page_fill_plan;
-
 static void posting_page_run_said(const posting_page_show_source *src, const posting_columns_show *built,
                                   posting_page_fill_plan *plan) {
     posting_page_show_work *work = src->room->work;
@@ -179,26 +168,27 @@ static void posting_page_emit_full_show(rows *builder, const posting_page_show_s
     }
 }
 
-static void posting_page_fill_show_with_work(rows *builder, const posting_page_show_source *src) {
+void posting_page_plan_show(const posting_page_show_source *src, posting_page_fill_plan *plan) {
     posting_page_show_work *work = src->room->work;
-    posting_page_fill_plan plan = {0};
+    *plan = (posting_page_fill_plan){0};
     posting_page_build_show(src->input, src->sheet, src->room, &work->show);
     if (posting_page_measure_show(&work->show) > ROWS_TAIL_MAX) {
         work->show.text = (core_str_t){NULL, 0u};
         work->show.unread |= POSTING_COLUMNS_UNREAD_TEXT;
     }
     posting_page_build_show_places(src->input, src->sheet, src->room);
-    posting_page_build_show_pics(src->input, src->room, work->pics, &plan.pic_count);
-    posting_page_measure_plan(src, &work->show, &plan);
-    posting_page_emit_full_show(builder, src, &work->show, &plan);
+    posting_page_build_show_pics(src->input, src->room, work->pics, &plan->pic_count);
+    posting_page_measure_plan(src, &work->show, plan);
 }
 
 void posting_page_fill_show(rows *builder, const void *subject) {
     const posting_page_show_source *src = subject;
+    posting_page_fill_plan plan;
     if (builder == NULL || src == NULL || src->input == NULL || src->sheet == NULL || src->room == NULL) return;
     if (src->room->work == NULL) {
         posting_page_fill_show_no_work(builder, src);
         return;
     }
-    posting_page_fill_show_with_work(builder, src);
+    posting_page_plan_show(src, &plan);
+    posting_page_emit_full_show(builder, src, &src->room->work->show, &plan);
 }

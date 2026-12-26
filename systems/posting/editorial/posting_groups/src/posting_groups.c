@@ -2,6 +2,28 @@
 
 #include "systems/posting/editorial/posting_groups/posting_groups.h"
 
+const posting_group_wait posting_groups_waiting[POSTING_VIEW_GROUPS - 1] = {
+    {{"pictures_missing", "show", POSTING_ALERT_ARG_POST, {0}}, POSTING_VIEW_GROUP_PICTURES, {0}},
+    {{"drafts", "approve", POSTING_ALERT_ARG_POST, {0}}, POSTING_VIEW_GROUP_DRAFTS, {0}},
+    {{"edited_texts_kept", "show", POSTING_ALERT_ARG_POST, {0}}, POSTING_VIEW_GROUP_KEPT, {0}},
+    {{"stale", "show", POSTING_ALERT_ARG_POST, {0}}, POSTING_VIEW_GROUP_STALE, {0}},
+    {{"held_batches", "approve", POSTING_ALERT_ARG_POST, {0}}, POSTING_VIEW_GROUP_HELD, {0}},
+    {{"publications_wait", NULL, POSTING_ALERT_ARG_PUB, {0}}, POSTING_VIEW_GROUP_WAITS, {0}},
+    {{"unknown", "resolve", POSTING_ALERT_ARG_PUB, {0}}, POSTING_VIEW_GROUP_UNKNOWN, {0}},
+    {{"manual_packs", "manual_posted", POSTING_ALERT_ARG_PUB, {0}}, POSTING_VIEW_GROUP_PACKS, {0}},
+    {{"posts_stopped", "switch_set", POSTING_ALERT_ARG_CHANNEL, {0}}, POSTING_VIEW_GROUP_STOPPED, {0}},
+    {{"channels_disabled", "channel_set", POSTING_ALERT_ARG_CHANNEL, {0}}, POSTING_VIEW_GROUP_DISABLED, {0}},
+    {{"no_destination", "route_ids_set", POSTING_ALERT_ARG_CHANNEL, {0}}, POSTING_VIEW_GROUP_NOWHERE, {0}},
+    {{"held_back", "show", POSTING_ALERT_ARG_POST, {0}}, POSTING_VIEW_GROUP_HELD_BACK, {0}},
+    {{"quiet_days", "withdraw", POSTING_ALERT_ARG_POST, {0}}, POSTING_VIEW_GROUP_QUIET, {0}},
+    {{"changes_paused", "none", POSTING_ALERT_ARG_NONE, {0}}, POSTING_VIEW_GROUP_PAUSED, {0}},
+    {{"no_time", "schedule", POSTING_ALERT_ARG_POST, {0}}, POSTING_VIEW_GROUP_NO_TIME, {0}},
+    {{"posts_missed", "schedule", POSTING_ALERT_ARG_POST, {0}}, POSTING_VIEW_GROUP_MISSED, {0}},
+    {{"plans_lost", "show", POSTING_ALERT_ARG_POST, {0}}, POSTING_VIEW_GROUP_LOST, {0}},
+    {{"posts_failed", "show", POSTING_ALERT_ARG_POST, {0}}, POSTING_VIEW_GROUP_FAILED, {0}},
+    {{"event_begun", "show", POSTING_ALERT_ARG_POST, {0}}, POSTING_VIEW_GROUP_BEGUN, {0}}
+};
+
 void posting_groups_note(posting_group *group, int64_t stamp_us, const uint8_t subject[EDITORIAL_ID_BYTES]) {
     group->count += 1u;
     if (group->has != 0) {

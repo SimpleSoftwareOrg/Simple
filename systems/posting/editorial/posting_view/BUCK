@@ -3,7 +3,7 @@ load("@gate//rules:c.bzl", "c_fuzz", "c_library", "c_test")
 c_library(
     name = "posting_view",
     srcs = glob(["src/*.c"]),
-    headers = ["posting_view.h"] + glob(["src/*.h"]),
+    headers = ["posting_view.h", "posting_view_visit.h"] + glob(["src/*.h"]),
     deps = [
         "//lib/base/core:core",
         "//lib/fmt/sha256:sha256",
@@ -540,6 +540,17 @@ c_test(
     deps = [
         ":a1_kit",
         ":said_kit",
+        "//systems/posting/editorial/posting_columns:posting_columns",
+    ],
+)
+
+c_test(
+    name = "posting_view_visit_test",
+    srcs = ["tests/posting_view_visit_test.c"],
+    deps = [
+        ":show_kit",
+        ":waiting_kit",
+        "//lib/view/rows:rows",
         "//systems/posting/editorial/posting_columns:posting_columns",
     ],
 )

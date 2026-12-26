@@ -2,7 +2,7 @@
 
 #include "systems/posting/editorial/answer_words/answer_words.h"
 #include "systems/posting/editorial/approval_words/approval_words.h"
-#include "systems/posting/editorial/posting_view/src/posting_view_plan.h"
+#include "systems/posting/editorial/week_batch/week_batch_leaves.h"
 #include "systems/posting/editorial/posting_view/src/posting_view_internal.h"
 #include "systems/posting/editorial/posting_when/posting_when.h"
 #include "systems/posting/shared/posting_missed/posting_missed.h"

@@ -30,6 +30,12 @@ The reply buffer and the picture lines are in `../posting_lines`, the words that
   `(event not known)` otherwise. An event without a name is `(no name)`.
 - Control bytes in names become spaces.
 
+## The same rows without an answer
+
+`posting_view_visit_waiting` and `posting_view_visit_show` (`posting_view_visit.h`) gather the rows of `waiting` and `show` from the read tables and hand them to a
+function of the caller; nothing is sent. The list begins behind the row `after`, or at the first row if that row is not in the list any more. The answers of this module go the same way, so both show the same. What the caller gets lives only
+until its function returns: it points into the scratch. The room for a post is the memory of one `posting_view_scratch`. The time is the whole second in `facts->now_utc`.
+
 ## Small answers and blob references
 
 - `show`: prints `post`, `event`, `channel`, `lang`, `revision`, `state`, `content_hash`, `unseen` (only when the text holds signs nobody can see), `button` (the address

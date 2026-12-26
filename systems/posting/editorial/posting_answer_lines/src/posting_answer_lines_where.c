@@ -10,6 +10,20 @@ int64_t posting_answer_lines_where_rank(const posts_entry *entry) {
            (int64_t)(unsigned char)entry->lang[1];
 }
 
+bool posting_answer_lines_next_of_event(const posts_state *posts, const uint8_t event_id[EDITORIAL_ID_BYTES],
+                                        const posting_order_key *cursor, posting_order_key *best) {
+    memset(best, 0, sizeof *best);
+    for (uint32_t idx = 0; idx < POSTS_CAP; idx++) {
+        const posts_entry *entry = &posts->entries[idx];
+        posting_order_key cand = {.rank = posting_answer_lines_where_rank(entry), .slot = idx, .active = 1u};
+        if (entry->state < EDITORIAL_POST_DRAFT || entry->state > EDITORIAL_POST_WITHDRAWN_STATE) continue;
+        if (memcmp(entry->event_id, event_id, EDITORIAL_ID_BYTES) != 0) continue;
+        memcpy(cand.item_id, entry->post_id, EDITORIAL_ID_BYTES);
+        posting_order_consider(&cand, cursor, best);
+    }
+    return best->active != 0;
+}
+
 void posting_answer_lines_where_head(posting_view_buf *buf, const posts_entry *entry) {
     posting_view_buf_cstr(buf, "ch=");
     posting_view_buf_u64(buf, entry->channel);
