@@ -254,9 +254,9 @@ static void knowhow_read_test_end_words(ctest_t *test) {
     article->marks.roles = KNOWHOW_ROLE_BAR | KNOWHOW_ROLE_DOOR;
     article->marks.positions = 1;
     CHECK(test, knowhow_read_test_end_is(KNOWHOW_WORLD_OWNER, false,
-                                         "Must read, Owners only, Required for everyone, the bar, the door, some positions"));
+                                         "Must read, owners only, required for everyone, the bar, the door, some positions"));
     CHECK(test, knowhow_read_test_end_is(KNOWHOW_WORLD_OWNER, true,
-                                         "Owners only, Required for everyone, the bar, the door, some positions"));
+                                         "Owners only, required for everyone, the bar, the door, some positions"));
 }
 
 CTEST_SUITE("knowhow_keep_read",

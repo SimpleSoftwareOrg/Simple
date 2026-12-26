@@ -168,8 +168,13 @@ static void knowhow_columns_page_way(rows *builder, uint32_t article, uint32_t l
 
 static void knowhow_columns_end_add(core_buf_t *buffer, core_str_t text) {
     if (text.len == 0u || text.ptr == NULL) return;
-    if (core_buf_len(buffer) > 0u) core_buf_put_str(buffer, core_str_from_cstr(", "));
-    core_buf_put_str(buffer, text);
+    if (core_buf_len(buffer) == 0u) {
+        core_buf_put_str(buffer, text);
+        return;
+    }
+    core_buf_put_str(buffer, core_str_from_cstr(", "));
+    core_buf_put_char(buffer, core_ascii_lower(text.ptr[0]));
+    core_buf_put_str(buffer, (core_str_t){.ptr = text.ptr + 1, .len = text.len - 1});
 }
 
 static void knowhow_columns_page_end(rows *builder, const knowhow_columns_article *article, bool to_read) {
@@ -182,7 +187,7 @@ static void knowhow_columns_page_end(rows *builder, const knowhow_columns_articl
     if (article->owners_only != 0u) knowhow_columns_end_add(&buffer, core_str_from_cstr("Owners only"));
     knowhow_columns_name_whom(&whom_buf, article);
     if (core_buf_len(&whom_buf) > 0u) {
-        knowhow_columns_end_add(&buffer, core_str_from_cstr(core_buf_len(&buffer) == 0u ? "Required for " : "required for "));
+        knowhow_columns_end_add(&buffer, core_str_from_cstr("Required for "));
         core_buf_put_str(&buffer, core_buf_str(&whom_buf));
     }
     if (core_buf_len(&buffer) > 0u) rows_text(builder, KNOWHOW_COLUMNS_KEY_END_WORDS, core_buf_str(&buffer));
