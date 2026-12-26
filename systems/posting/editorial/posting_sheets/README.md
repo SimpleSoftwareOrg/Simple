@@ -17,10 +17,11 @@ The rows that the posts pages of the club show: the list of what waits, and one 
   of one. Notes may name the last four digits of a chat, as Claude does.
 - Whether a post may be approved, what happens then, the number of the text, and the kind of the next step: nobody decides on these pages. The next step
   stands there in the words that Claude reads.
-- What a service or a person said about a failure may hold the whole number of a chat or a mail address. When it has nine digits in a row, a
-  telephone number that begins with a plus, or a mail address, the cell says "Refused by the channel. Ask Claude what the channel answered.", or, when it was not a
-  refusal, that something is not shown here (`posting_sheets_told`). Only a whole word of 32 hexadecimal signs passes, as our own numbers are. A
-  telephone number with spaces and without a plus is not found. The text of a post itself is never touched.
+- What a service answered. The viewer of the page tells whether a cell holds such words (`is_answer`); then it says "Refused by the channel. Ask Claude
+  what the channel answered." (`posting_sheets_hide_row`, `posting_sheets_hide_post`). Our own reasons stand as they are.
+- Behind that stands a second net for every cell with words (`posting_sheets_told`): nine digits, also with blanks or signs between them, an "@" after
+  another sign, or a word of 24 signs. Our own numbers of 32 hexadecimal signs, our dates ("2027-01-16 08:00") and plain web addresses pass. The text of
+  a post itself is never touched.
 - The address of a picture; its name is there.
 - A state in one word of the program, as "draft" or "failed": the state stands above it in words (`posting_sheets_says`).
 - A note that says again what stands above it: that a post has no event, its date, and a refusal that the state already tells.
@@ -50,10 +51,16 @@ These cells and lists hold sentences for people. Claude has none of them, and no
 - In these sentences (`posting_sheets_call`) an event stands with its name. A post without one is called by its first words in apostrophes, at most 40
   signs, cut at a word, without a full stop. The day is added only when it tells two apart: another event of the same name, or another post without an event
   on the same channel that begins the same, in any state. Two posts for one event on one channel are not told apart; Claude asks.
-- A quotation mark within a title or a channel becomes an apostrophe or goes away, so it cannot end the sentence.
+- A quotation mark within a title or a channel becomes an apostrophe or goes away, so it cannot end the sentence. A name of such marks alone gives way
+  to the day: "Send the post of Fri 15 Jan on Main after all."
 - Sentences of Claude begin with a capital letter here (`posting_sheets_put_sentence`), up to 400 bytes. Nothing else in them changes.
 - The note `not_sent` stays away when it only says the reason again, with or without "not sent: " before it.
-- The note `settle_first` of Claude carries the number of an older message; here it is a sentence without the number.
+- The notes `look_first` and `settle_first` stand above the next step, in words of this page: those of Claude name tools and a number.
+- A planned post that will not go out as things stand says so: "Does not go out: Main is switched off." The time then stands as "Planned for". The answer
+  comes from `goes_out`; a post that a person has to post and one that goes out later after a pause say that instead (`posting_sheets_held.c`).
+- Every day and every time on the page follows the clock of the page (`base_offset_s` of the viewer), also when the rules of posting name no time zone.
+  The day by which a post is called is the night it belongs to, as in the list: until 07:00 the one before. A day beside a time is the one of the calendar.
+- Whoever may not do the next step reads which right is missing and how to ask for it (`posting_sheets_rights.c`).
 - The calendar cuts a name at 56 bytes and does not say so. A name that fills them all counts as cut: it ends at its last whole word with "…". A
   name that happens to be exactly that long loses its last word here.
 - The letters of the page are those of the fonts in the renderer (Latin, Greek, Cyrillic, common signs). A sign that is missing in `WHERE_LETTERS` only brings the

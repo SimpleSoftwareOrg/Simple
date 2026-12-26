@@ -91,31 +91,35 @@ void posting_sheets_put_not_sent(rows *builder, const posting_columns_waiting *n
     rows_unsigned(builder, POSTING_SHEETS_NOT_SENT_KEY_TEST, item->test != 0u ? 1u : 0u);
 }
 
-typedef void (*sheet_put_fn)(rows *builder, const posting_columns_waiting *row);
+static void put_row(rows *builder, uint16_t shape, const posting_columns_waiting *row) {
+    if (shape == POSTING_SHEETS_SHAPE_PLANNED) posting_sheets_put_planned(builder, row);
+    else if (shape == POSTING_SHEETS_SHAPE_NOT_SENT) posting_sheets_put_not_sent(builder, row);
+    else posting_sheets_put_waiting(builder, row);
+}
 
-static void put_list(rows *builder, const posting_page_wait_source *source, uint16_t shape, sheet_put_fn put_row) {
+static void put_list(rows *builder, const posting_page_wait_source *source, uint16_t shape, const posting_sheets_viewer *viewer) {
     const uint64_t shown = (uint64_t)source->offset + source->chosen_count;
     for (uint32_t index = 0u; index < source->chosen_count; index++) {
-        posting_sheets_source said;
+        posting_sheets_source said = {.viewer = viewer};
         posting_columns_waiting row;
         posting_sheets_gather(source, index, &said, &row);
         if (shape == POSTING_SHEETS_SHAPE_NOT_SENT) row.item.state = POSTING_COLUMNS_STATE_NOT_SENT;
-        put_row(builder, &row);
+        put_row(builder, shape, &row);
         posting_sheets_say_row(builder, shape, &row, &said);
     }
     if (source->total > shown) rows_rest(builder, shape, source->total - shown);
 }
 
-void posting_sheets_fill_waiting(rows *builder, const posting_page_wait_source *source) {
-    put_list(builder, source, POSTING_SHEETS_SHAPE_WAITING, posting_sheets_put_waiting);
+void posting_sheets_fill_waiting(rows *builder, const posting_page_wait_source *source, const posting_sheets_viewer *viewer) {
+    put_list(builder, source, POSTING_SHEETS_SHAPE_WAITING, viewer);
 }
 
-void posting_sheets_fill_planned(rows *builder, const posting_page_wait_source *source) {
-    put_list(builder, source, POSTING_SHEETS_SHAPE_PLANNED, posting_sheets_put_planned);
+void posting_sheets_fill_planned(rows *builder, const posting_page_wait_source *source, const posting_sheets_viewer *viewer) {
+    put_list(builder, source, POSTING_SHEETS_SHAPE_PLANNED, viewer);
 }
 
-void posting_sheets_fill_not_sent(rows *builder, const posting_page_wait_source *source) {
-    put_list(builder, source, POSTING_SHEETS_SHAPE_NOT_SENT, posting_sheets_put_not_sent);
+void posting_sheets_fill_not_sent(rows *builder, const posting_page_wait_source *source, const posting_sheets_viewer *viewer) {
+    put_list(builder, source, POSTING_SHEETS_SHAPE_NOT_SENT, viewer);
 }
 
 static uint32_t unread_of(const posting_columns_show *post) {
@@ -188,7 +192,6 @@ static bool is_note(const posting_columns_note *note, const char *name) {
 }
 
 static core_str_t words_of_note(const posting_columns_note *note) {
-    if (is_note(note, "settle_first")) return core_str_from_cstr("An older message of this post is not settled. Ask Claude to settle it first.");
     return posting_sheets_told(note->text, is_note(note, "not_sent") ? POSTING_COLUMNS_STATE_NOT_SENT : POSTING_COLUMNS_STATE_NONE);
 }
 
@@ -209,16 +212,11 @@ static core_str_t reason_of(const posting_columns_note *note) {
 
 bool posting_sheets_is_said_above(const posting_columns_note *note, const posting_columns_show *post, bool has_date) {
     const uint8_t state = POSTING_COLUMNS_STATE_NOT_SENT;
-    if (is_note(note, "no_event")) return true;
+    if (is_note(note, "no_event") || posting_sheets_comes_first(note)) return true;
     if (is_note(note, "date")) return has_date;
     if (!is_note(note, "not_sent")) return false;
     return core_str_eq(posting_sheets_told(note->text, state), posting_sheets_says(post->state_says, state)) ||
            core_str_eq(posting_sheets_told(reason_of(note), state), posting_sheets_told(post->item.needs, state));
-}
-
-static void put_place_facts(rows *builder, const posting_page_show_work *work, uint32_t places) {
-    const core_str_t said = posting_sheets_says(work->show.state_says, work->show.item.state);
-    for (uint32_t index = 0u; index < places; index++) posting_sheets_put_place_fact(builder, &work->places[index], said, index);
 }
 
 static void put_places(rows *builder, const posting_page_show_source *source, uint32_t places) {
@@ -226,30 +224,37 @@ static void put_places(rows *builder, const posting_page_show_source *source, ui
     if (source->room->place_total > places) rows_rest(builder, POSTING_SHEETS_SHAPE_PLACE, source->room->place_total - places);
 }
 
-static void put_post_words(rows *builder, const posting_page_show_work *work, const posting_sheets_source *said, uint32_t places) {
+static void put_post_words(rows *builder, const posting_page_show_work *work, const posting_sheets_source *said, const posting_page_fill_plan *plan) {
     const posting_columns_waiting row = {.item = work->show.item, .beginning = work->show.item.title};
+    const core_str_t says = posting_sheets_says(work->show.state_says, work->show.item.state);
     posting_sheets_put_where(builder, &row.item, said);
     posting_sheets_say_row(builder, POSTING_SHEETS_SHAPE_POST, &row, said);
-    posting_sheets_put_facts(builder, &work->show);
-    put_place_facts(builder, work, places);
+    posting_sheets_put_facts(builder, &work->show, said);
+    for (uint32_t index = 0u; index < plan->places_fit; index++) posting_sheets_put_place_fact(builder, &work->places[index], says, index);
+    for (uint32_t index = 0u; index < plan->notes_fit; index++) posting_sheets_put_first(builder, &work->notes[index]);
     posting_sheets_put_step(builder, &work->show.item, said);
 }
 
-void posting_sheets_fill_post(rows *builder, const posting_page_show_source *source) {
-    const posting_page_show_work *work = source->room->work;
-    const posting_sheets_source said = posting_sheets_source_of(&source->input->base);
+static void put_notes(rows *builder, const posting_page_show_work *work, const posting_page_fill_plan *plan, const posting_sheets_source *said) {
+    const bool has_date = posting_sheets_put_date(builder, &work->show, said->start_utc);
+    for (uint32_t index = 0u; index < plan->pics_fit; index++) put_picture(builder, &work->pics[index]);
+    for (uint32_t index = 0u; index < plan->notes_fit; index++) {
+        if (posting_sheets_is_said_above(&work->notes[index], &work->show, has_date)) continue;
+        posting_sheets_put_note(builder, &work->notes[index]);
+    }
+}
+
+void posting_sheets_fill_post(rows *builder, const posting_page_show_source *source, const posting_sheets_viewer *viewer) {
+    posting_page_show_work *work = source->room->work;
+    posting_sheets_source said = posting_sheets_source_of(&source->input->base, viewer);
     posting_page_fill_plan plan;
-    bool has_date;
     posting_page_plan_show(source, &plan);
     if (work->show.item.has_item_id == 0u) return;
+    posting_sheets_hide_post(work, &plan, viewer);
     posting_sheets_put_post(builder, &work->show);
-    put_post_words(builder, work, &said, plan.places_fit);
-    has_date = posting_sheets_put_date(builder, &work->show, source->input->base.event_start_utc);
-    for (uint32_t index = 0u; index < plan.pics_fit; index++) put_picture(builder, &work->pics[index]);
+    put_post_words(builder, work, &said, &plan);
     put_places(builder, source, plan.places_fit);
-    for (uint32_t index = 0u; index < plan.notes_fit; index++) {
-        if (!posting_sheets_is_said_above(&work->notes[index], &work->show, has_date)) posting_sheets_put_note(builder, &work->notes[index]);
-    }
+    put_notes(builder, work, &plan, &said);
     posting_sheets_put_unread(builder, unread_of(&work->show));
     posting_sheets_put_signs(builder, work->show.text);
 }

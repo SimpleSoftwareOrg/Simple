@@ -5,7 +5,9 @@
 #include <stdint.h>
 
 #include "lib/view/rows/rows.h"
+#include "systems/posting/editorial/goes_out/goes_out.h"
 #include "systems/posting/editorial/posting_page/posting_page.h"
+#include "systems/posting/editorial/posting_rights/posting_rights.h"
 #include "systems/posting/editorial/posts_book/posts_book.h"
 
 enum { POSTING_SHEETS_TITLE_BYTES = 90 };
@@ -25,7 +27,19 @@ enum {
     POSTING_SHEETS_SHAPE_MORE = 12
 };
 
+typedef bool (*posting_sheets_answered_fn)(const void *context, const uint8_t post_id[EDITORIAL_ID_BYTES], core_str_t words);
+
+typedef struct posting_sheets_viewer {
+    const posting_ask_access *access;
+    const void *context;
+    posting_sheets_answered_fn is_answer;
+    goes_out_facts goes;
+    uint32_t person;
+    int32_t base_offset_s;
+} posting_sheets_viewer;
+
 typedef struct posting_sheets_page {
+    const posting_sheets_viewer *viewer;
     unsigned char *place;
     uint32_t capacity;
     uint32_t bytes;
@@ -45,10 +59,10 @@ extern const rows_table posting_sheets_planned_table;
 extern const rows_table posting_sheets_not_sent_table;
 extern const rows_table posting_sheets_post_table;
 
-void posting_sheets_fill_waiting(rows *builder, const posting_page_wait_source *source);
-void posting_sheets_fill_planned(rows *builder, const posting_page_wait_source *source);
-void posting_sheets_fill_not_sent(rows *builder, const posting_page_wait_source *source);
-void posting_sheets_fill_post(rows *builder, const posting_page_show_source *source);
+void posting_sheets_fill_waiting(rows *builder, const posting_page_wait_source *source, const posting_sheets_viewer *viewer);
+void posting_sheets_fill_planned(rows *builder, const posting_page_wait_source *source, const posting_sheets_viewer *viewer);
+void posting_sheets_fill_not_sent(rows *builder, const posting_page_wait_source *source, const posting_sheets_viewer *viewer);
+void posting_sheets_fill_post(rows *builder, const posting_page_show_source *source, const posting_sheets_viewer *viewer);
 core_str_t posting_sheets_title_of(const posting_sheets_books *books, core_str_t number, char room[POSTING_SHEETS_TITLE_BYTES]);
 void posting_sheets_begin_page(posting_sheets_page *page);
 void posting_sheets_collect_waiting(const posting_page_wait_source *source, const void *user);

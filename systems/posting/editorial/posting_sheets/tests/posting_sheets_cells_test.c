@@ -10,7 +10,7 @@ static char cells_long[CELLS_LONG];
 static posting_columns_show cells_shown;
 static bool cells_dated;
 static posting_columns_waiting cells_waiting;
-static const posting_sheets_source cells_source;
+static const posting_sheets_source cells_source = {.viewer = &posting_sheets_kit_viewer};
 
 static posting_columns_item cells_item(void) {
     posting_columns_item item = {.title = core_str_from_cstr("Quiz night"), .channel = core_str_from_cstr("Telegram"),
@@ -132,6 +132,32 @@ static void long_numbers_and_mail_addresses_are_not_shown(ctest_t *test) {
     CHECK(test, !cells_hide("on 24.12.2026, chat ending 7890, 12345678 bytes"));
 }
 
+static void numbers_keys_and_addresses_of_other_shapes_are_not_shown(ctest_t *test) {
+    static const char *const hidden[] = {"chat -100 999 888 7776 is gone",
+                                         "chat 1009-9988-87776",
+                                         "call 0888 123 456",
+                                         "chat \uff11\uff12\uff13\uff14\uff15\uff16\uff17\uff18\uff19",
+                                         "start_utc 1800300600",
+                                         "ask first_last_@example.org",
+                                         "ask \u043a\u043b\u0443\u0431@example.org",
+                                         "access_token=EAABsbCS1iHgBAexample",
+                                         "https://example.org/a?access_token=short",
+                                         "abcdefghijklmnopqrstuvwx",
+                                         "on 2027-01-16 08:001 234 567",
+                                         "chat 2027-91-16 08:00",
+                                         "on 2027-01-16 08:00Z12 345",
+                                         "chat 1027-01-16 08:00",
+                                         "chat -2027-01-16 08:00"};
+    for (uint32_t index = 0u; index < sizeof hidden / sizeof hidden[0]; index++) CHECK(test, cells_hide(hidden[index]));
+}
+
+static void our_own_dates_and_addresses_are_let_through(ctest_t *test) {
+    static const char *const shown[] = {"pub_id=0a1234567890123bcdef0123456789ab waits", "see https://example.org/a-longer-address", "message 42 of 12 345 678",
+                                        "abcdefghijklmnopqrstuvw", "it was planned for 2027-01-16 08:00: a rule changed",
+                                        "it was planned for 2027-01-16 08:00Z: a rule changed", "at \"2027-12-31 23:59\""};
+    for (uint32_t index = 0u; index < sizeof shown / sizeof shown[0]; index++) CHECK(test, !cells_hide(shown[index]));
+}
+
 static void only_our_own_numbers_are_let_through(ctest_t *test) {
     CHECK(test, !cells_hide("the post 0a1234567890123bcdef0123456789ab, by @club"));
     CHECK(test, !cells_hide("0a1234567890123bcdef0123456789ab"));
@@ -203,20 +229,12 @@ static void a_note_that_says_the_reason_again_stays_away(ctest_t *test) {
     CHECK(test, cells_said_above("not_sent", "not sent: chat 1234567890 not found", "chat 1234567890 not found"));
     CHECK(test, !cells_said_above("not_sent", "not sent: nobody was there, and more", "nobody was there"));
     CHECK(test, !cells_said_above("not_sent", "not sent: nobody was there", "") && !cells_said_above("not_sent", "not sent", "sent"));
-    CHECK(test, !cells_said_above("look_first", "nobody was there", "nobody was there"));
-}
-
-static void an_older_message_is_told_without_its_number(ctest_t *test) {
-    const posting_columns_note note = {.note_id = core_str_from_cstr("settle_first"),
-                                       .text = core_str_from_cstr("settle first: resolve pub_id=0123456789abcdef0123456789abcdef")};
-    posting_sheets_kit_write(&cells_pair, &note, cells_fill_note, cells_fill_note);
-    CHECK(test, posting_sheets_kit_holds(cells_pair.sheet, cells_pair.sheet_bytes, "Ask Claude to settle it first."));
-    CHECK(test, !posting_sheets_kit_holds(cells_pair.sheet, cells_pair.sheet_bytes, "0123456789abcdef"));
+    CHECK(test, !cells_said_above("invented", "nobody was there", "nobody was there"));
 }
 
 static void cells_fill_facts(rows *builder, const void *subject) {
     posting_sheets_put_post(builder, subject);
-    posting_sheets_put_facts(builder, subject);
+    posting_sheets_put_facts(builder, subject, &cells_source);
     posting_sheets_put_step(builder, &cells_shown.item, &cells_source);
 }
 
@@ -454,7 +472,8 @@ CTEST_SUITE("posting_sheets_cells",
             {"one_word_of_the_program_is_not_said", one_word_of_the_program_is_not_said},
             {"a_refusal_in_a_note_names_the_channel", a_refusal_in_a_note_names_the_channel},
             {"a_note_that_says_the_reason_again_stays_away", a_note_that_says_the_reason_again_stays_away},
-            {"an_older_message_is_told_without_its_number", an_older_message_is_told_without_its_number},
+            {"numbers_keys_and_addresses_of_other_shapes_are_not_shown", numbers_keys_and_addresses_of_other_shapes_are_not_shown},
+            {"our_own_dates_and_addresses_are_let_through", our_own_dates_and_addresses_are_let_through},
             {"a_place_says_what_the_post_does_not", a_place_says_what_the_post_does_not},
             {"a_time_is_no_machine_word", a_time_is_no_machine_word},
             {"a_post_without_event_has_its_date", a_post_without_event_has_its_date},

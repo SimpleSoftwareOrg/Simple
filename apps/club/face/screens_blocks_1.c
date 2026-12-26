@@ -141,7 +141,7 @@ static const screenblock_row screens_blocks_rows[] = {
      .says = "Posts that go out by themselves, the next one first.",
      .number = 82, .since = 14, .reads = 1, .self_titled = false, .quiet = false,
      .need = {.kind = SCREENBLOCK_OWNER, .rule = SCREENBLOCK_ALL},
-     .weight = {.parts = 15, .kept = 1792, .drawn = 30}, .needs_place = "",
+     .weight = {.parts = 20, .kept = 2112, .drawn = 35}, .needs_place = "",
      .pages = screens_blocks_posts_planned_pages, .page_count = 1, .settings = screens_blocks_posts_planned_settings, .setting_count = 1},
     {.name = "post", .title = "One post",
      .says = "One post as it goes out, with its text and its places.",

@@ -71,13 +71,32 @@ static bool posts_not_online(posts_kit_which which) {
     return keys_kit_call("caller01", "posting", posts_arguments);
 }
 
-bool posts_kit_club(const char *more) {
-    if (!page_kit_start(more) || !page_kit_club() || !keys_kit_channel_ready()) return false;
+static bool posts_zone(void) {
+    return keys_kit_call("caller01", "posting",
+                         "\"action\":\"rule_set\",\"kind\":\"zone\",\"std_offset_s\":7200,\"dst_offset_s\":10800,\"dst_start_month\":3,"
+                         "\"dst_start_hour_utc\":1,\"dst_end_month\":10,\"dst_end_hour_utc\":1") &&
+           strstr(keys_kit_reply, "efused") == NULL;
+}
+
+static bool posts_ground(const char *more, bool has_zone) {
+    return page_kit_start(more) && page_kit_club() && keys_kit_channel_ready() && (!has_zone || posts_zone());
+}
+
+static bool posts_club(const char *more, bool has_zone) {
+    if (!posts_ground(more, has_zone)) return false;
     if (keys_kit_change("PUT", "", keys_kit_first) != 200) return false;
     for (uint32_t which = 0; which < POSTS_KIT_POSTS; which++) {
         if (!posts_compose(which)) return false;
     }
     return posts_kit_plan(POSTS_KIT_PLANNED, 2 * POSTS_DAY_S) && posts_not_online(POSTS_KIT_NOT_SENT) && posts_refused(POSTS_KIT_REFUSED);
+}
+
+bool posts_kit_club(const char *more) {
+    return posts_club(more, true);
+}
+
+bool posts_kit_club_without_zone(const char *more) {
+    return posts_club(more, false);
 }
 
 bool posts_kit_role(const char *role) {

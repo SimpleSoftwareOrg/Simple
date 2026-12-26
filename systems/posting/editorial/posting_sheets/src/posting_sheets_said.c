@@ -21,18 +21,31 @@ static const said_way SAID_WAY[SAID_WAYS] = {
                                         "The old post is still online. Claude tells you what is possible, shows you the text again and asks for your yes."},
     [SAID_WAY_YES] = {"Read the text. If it is right, tell Claude: \"Show me the post", ", I want to approve it.\"", ""}};
 
-posting_sheets_source posting_sheets_source_of(const posting_page_wait_row *row) {
-    return (posting_sheets_source){.content = row->content, .event_id = row->event_id, .text = row->text, .start_utc = row->event_start_utc,
-                                   .base_offset_s = row->base_offset_s, .post_state = row->post_state, .channel = row->channel};
+static int32_t clock_of(const posting_page_wait_row *row, const posting_sheets_viewer *viewer) {
+    return viewer == NULL ? row->base_offset_s : viewer->base_offset_s;
+}
+
+posting_sheets_source posting_sheets_source_of(const posting_page_wait_row *row, const posting_sheets_viewer *viewer) {
+    return (posting_sheets_source){.viewer = viewer,
+                                   .content = row->content,
+                                   .event_id = row->event_id,
+                                   .text = row->text,
+                                   .start_utc = row->event_start_utc,
+                                   .base_offset_s = clock_of(row, viewer),
+                                   .post_state = row->post_state,
+                                   .channel = row->channel};
 }
 
 void posting_sheets_gather(const posting_page_wait_source *source, uint32_t index, posting_sheets_source *said, posting_columns_waiting *row) {
     posting_view_buf words = {.data = source->room->row_text, .cap = source->room->row_text_cap, .parts = source->room->parts};
     posting_page_wait_row input = {0};
+    const posting_sheets_viewer *viewer = said->viewer;
     *source->room->parts = (posting_parts){0};
     source->gather(source->ctx, &source->chosen[index], &input, &words);
+    input.base_offset_s = clock_of(&input, viewer);
     posting_page_build_wait(&input, &words, source->room, row);
-    *said = posting_sheets_source_of(&input);
+    *said = posting_sheets_source_of(&input, viewer);
+    posting_sheets_hide_row(&row->item, viewer);
 }
 
 static bool is_same_sign(char byte) {
@@ -127,6 +140,12 @@ static size_t way_of(const posting_columns_item *item, const posting_sheets_sour
     return (size_t)failed_words_way_of(source->content, item->post_id, source->post_state, item->step);
 }
 
+static uint8_t lacks_of(size_t way, const posting_columns_item *item, const posting_sheets_source *source) {
+    if (way == SAID_WAY_YES) return posting_sheets_lacks_to_approve(source->viewer);
+    if (way == FAILED_WORDS_OTHER_WAY) return posting_sheets_lacks_for_step(source->viewer, item->step);
+    return posting_sheets_lacks_to_send_again(source->viewer);
+}
+
 static void put_line(rows *builder, uint16_t shape, const char *name, core_str_t text) {
     if (text.ptr == NULL || text.len == 0u) return;
     rows_begin(builder, shape);
@@ -134,24 +153,43 @@ static void put_line(rows *builder, uint16_t shape, const char *name, core_str_t
     rows_text_masked(builder, POSTING_SHEETS_LINE_KEY_TEXT, text, ROWS_MASK_SPACE);
 }
 
+static void put_missing_right(posting_view_buf *buf, size_t way, uint8_t lacks) {
+    static const char *const why[SAID_WAYS] = {"For the next step", "To send it after all", "To send the new text after all", ""};
+    if (way == SAID_WAY_YES) posting_sheets_put_no_yes(buf);
+    else posting_sheets_put_lacking(buf, why[way], lacks);
+}
+
 static void put_way(rows *builder, uint8_t key, const posting_columns_item *item, const posting_sheets_source *source) {
-    const said_way *way = &SAID_WAY[way_of(item, source)];
+    const size_t way = way_of(item, source);
+    const uint8_t lacks = lacks_of(way, item, source);
     char room[SAID_SENTENCE_BYTES];
     posting_view_buf buf = {.data = room, .cap = sizeof room};
-    if (way->lead == NULL) {
+    if (lacks == 0u && SAID_WAY[way].lead == NULL) {
         posting_sheets_put_sentence(builder, key, posting_sheets_or_ask(posting_sheets_told(item->step, POSTING_COLUMNS_STATE_NONE), item));
         return;
     }
-    posting_view_buf_cstr(&buf, way->lead);
-    posting_sheets_call(&buf, item, source);
-    posting_view_buf_cstr(&buf, way->end);
+    if (lacks != 0u) {
+        put_missing_right(&buf, way, lacks);
+    } else {
+        posting_view_buf_cstr(&buf, SAID_WAY[way].lead);
+        posting_sheets_call(&buf, item, source);
+        posting_view_buf_cstr(&buf, SAID_WAY[way].end);
+    }
     rows_text(builder, key, (core_str_t){room, buf.used});
 }
 
 static void put_hint(rows *builder, const posting_columns_item *item, const posting_sheets_source *source) {
-    const char *hint = SAID_WAY[way_of(item, source)].hint;
+    const size_t way = way_of(item, source);
+    const char *hint = SAID_WAY[way].hint;
+    if (lacks_of(way, item, source) != 0u) return;
     if (hint == NULL) hint = item->step.len > 0u ? "These are words for Claude." : "";
     put_line(builder, POSTING_SHEETS_SHAPE_MORE, "hint", core_str_from_cstr(hint));
+}
+
+static void put_held(rows *builder, const posting_columns_item *item, const posting_sheets_source *source) {
+    const goes_out_why why = posting_sheets_way_out(item, source);
+    char room[POSTING_SHEETS_HELD_BYTES];
+    if (why != GOES_OUT_BY_ITSELF) put_line(builder, POSTING_SHEETS_SHAPE_MORE, "held", posting_sheets_held_words(item, source, room));
 }
 
 static bool says_no_more(core_str_t needs, uint8_t state) {
@@ -181,6 +219,7 @@ void posting_sheets_say_row(rows *builder, uint16_t shape, const posting_columns
     put_line(builder, POSTING_SHEETS_SHAPE_ABOUT, "about", about_of(source, row));
     if (shape == POSTING_SHEETS_SHAPE_NOT_SENT) put_hint(builder, &row->item, source);
     if (shape == POSTING_SHEETS_SHAPE_WAITING) put_reason(builder, &row->item);
+    if (shape == POSTING_SHEETS_SHAPE_PLANNED) put_held(builder, &row->item, source);
 }
 
 static bool has_a_step(const posting_columns_item *item, const posting_sheets_source *source) {

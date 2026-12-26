@@ -130,9 +130,13 @@ static void t_the_viewer_sees_the_same_as_before(ctest_t *test) {
     CHECK_EQ_STR(test, page_posts_text(), "");
 }
 
-static bool page_posts_closed(const char *address) {
-    if (!posts_kit_look(address, "page01") || page_kit_says("approve")) return false;
+static bool page_posts_shut(const char *address, const char *token) {
+    if (!posts_kit_look(address, token) || page_kit_says("approve")) return false;
     return page_kit_says(page_posts_role) && page_posts_text()[0] == '\0' && page_posts_told()[0] == '\0';
+}
+
+static bool page_posts_closed(const char *address) {
+    return page_posts_shut(address, "page01");
 }
 
 static void t_an_owner_without_the_role_reads_nothing(ctest_t *test) {
@@ -154,6 +158,48 @@ static void t_the_role_opens_and_closes_the_page_at_once(ctest_t *test) {
     page_posts_check_shut_again(test);
 }
 
+static bool page_posts_owners(const char *owners) {
+    static char lines[2 * PAGE_POSTS_LINES];
+    const int written = snprintf(lines, sizeof lines, "%s%s", page_kit_lines, page_posts_lines);
+    clubd_kit_sim.client_count = 0;
+    return written > 0 && (size_t)written < sizeof lines && keys_kit_credentials(owners, lines) && keys_kit_restart();
+}
+
+static bool page_posts_second_owner(void) {
+    if (!page_posts_open("") || !page_posts_owners("caller01@example.org,caller04@example.org")) return false;
+    return keys_kit_call("caller01", "posting", "\"action\":\"editors_set\",\"person\":4,\"role\":1");
+}
+
+static void page_posts_check_second_reads(ctest_t *test) {
+    CHECK(test, posts_kit_look("/posts", "page04") && page_kit_says("Posts not sent") && page_kit_says(page_posts_link(POSTS_KIT_WAITING)));
+    CHECK(test, posts_kit_look_at(POSTS_KIT_WAITING, "page04") && page_kit_says(posts_kit_texts[POSTS_KIT_WAITING]));
+    CHECK(test, posts_kit_look("/menu", "page04") && page_kit_says("_go./posts"));
+}
+
+static void t_an_owner_who_was_removed_finds_no_page(ctest_t *test) {
+    CHECK(test, page_posts_second_owner());
+    page_posts_check_second_reads(test);
+    CHECK(test, keys_kit_call("caller01", "people", "\"action\":\"remove\",\"person\":4"));
+    page_posts_check_closed(test, "page04");
+    CHECK(test, posts_kit_look("/posts", "page01") && page_kit_says("Posts not sent"));
+}
+
+static void t_who_is_no_owner_any_more_finds_no_page_with_the_role(ctest_t *test) {
+    CHECK(test, page_posts_second_owner());
+    page_posts_check_second_reads(test);
+    CHECK(test, page_posts_owners(keys_kit_owner));
+    page_posts_check_closed(test, "page04");
+    CHECK(test, posts_kit_look("/posts", "page01") && page_kit_says("Posts not sent"));
+}
+
+static void t_the_role_taken_between_two_looks_closes_a_post(ctest_t *test) {
+    CHECK(test, page_posts_second_owner());
+    page_posts_check_second_reads(test);
+    CHECK(test, keys_kit_call("caller01", "posting", "\"action\":\"editors_set\",\"person\":4,\"role\":0"));
+    for (uint32_t index = 0; index < PAGE_POSTS_ADDRESSES; index++) CHECK(test, page_posts_shut(page_posts_address(index), "page04"));
+    CHECK(test, posts_kit_look_at(POSTS_KIT_WAITING, "page01") && page_kit_says(posts_kit_texts[POSTS_KIT_WAITING]));
+}
+
 CTEST_SUITE("clubd_page_posts", {"an_owner_with_a_role_sees_the_three_lists", t_an_owner_with_a_role_sees_the_three_lists},
             {"each_post_has_its_page_and_the_way_back", t_each_post_has_its_page_and_the_way_back},
             {"nobody_else_learns_that_the_page_is_there", t_nobody_else_learns_that_the_page_is_there},
@@ -161,4 +207,7 @@ CTEST_SUITE("clubd_page_posts", {"an_owner_with_a_role_sees_the_three_lists", t_
             {"a_list_of_unsent_posts_without_a_post_is_not_spoken_of", t_a_list_of_unsent_posts_without_a_post_is_not_spoken_of},
             {"an_unknown_number_is_no_post", t_an_unknown_number_is_no_post},
             {"an_owner_without_the_role_reads_nothing", t_an_owner_without_the_role_reads_nothing},
-            {"the_role_opens_and_closes_the_page_at_once", t_the_role_opens_and_closes_the_page_at_once})
+            {"the_role_opens_and_closes_the_page_at_once", t_the_role_opens_and_closes_the_page_at_once},
+            {"an_owner_who_was_removed_finds_no_page", t_an_owner_who_was_removed_finds_no_page},
+            {"who_is_no_owner_any_more_finds_no_page_with_the_role", t_who_is_no_owner_any_more_finds_no_page_with_the_role},
+            {"the_role_taken_between_two_looks_closes_a_post", t_the_role_taken_between_two_looks_closes_a_post})

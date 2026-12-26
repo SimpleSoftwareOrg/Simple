@@ -39,16 +39,18 @@ static const char face_block_posts_planned_document[] =
     "\":\"post\"}},{\"id\":\"post\",\"component\":\"Button\",\"child\":\"post_line\",\"action\":{\"event\":{\"name\":\"_go\","
     "\"context\":{\"to\":{\"@path\":\"open\"}}}}},{\"id\":\"post_line\",\"component\":\"Row\",\"align\":\"center\",\"children"
     "\":[\"post_what\",\"post_go\"]},{\"id\":\"post_what\",\"component\":\"Column\",\"weight\":1,\"children\":[\"post_title\""
-    ",\"post_about\",\"post_where\"]},{\"id\":\"post_title\",\"component\":\"Text\",\"juiVerbatim\":true,\"text\":{\"@path\":"
-    "\"heading\"}},{\"id\":\"post_about\",\"component\":\"Column\",\"children\":{\"path\":\"about\",\"componentId\":\"about\""
-    "}},{\"id\":\"about\",\"component\":\"Text\",\"juiVerbatim\":true,\"variant\":\"caption\",\"text\":{\"@path\":\"text\"}},"
-    "{\"id\":\"post_where\",\"component\":\"Row\",\"children\":[\"post_channel\",\"post_leaves\"]},{\"id\":\"post_channel\","
-    "\"component\":\"Text\",\"juiVerbatim\":true,\"variant\":\"caption\",\"text\":{\"@path\":\"channel\"}},{\"id\":\"post_lea"
-    "ves\",\"component\":\"Text\",\"juiVerbatim\":true,\"variant\":\"caption\",\"text\":{\"@path\":\"leaves\"}},{\"id\":\"pos"
-    "t_go\",\"component\":\"Icon\",\"name\":\"arrowForward\"}]}";
-static const char *const face_block_posts_planned_posts_also[] = {"id", "about/id"};
+    ",\"post_about\",\"post_holds\",\"post_where\"]},{\"id\":\"post_title\",\"component\":\"Text\",\"juiVerbatim\":true,\"tex"
+    "t\":{\"@path\":\"heading\"}},{\"id\":\"post_about\",\"component\":\"Column\",\"children\":{\"path\":\"about\",\"componen"
+    "tId\":\"about\"}},{\"id\":\"about\",\"component\":\"Text\",\"juiVerbatim\":true,\"variant\":\"caption\",\"text\":{\"@pat"
+    "h\":\"text\"}},{\"id\":\"post_holds\",\"component\":\"Column\",\"children\":{\"path\":\"holds\",\"componentId\":\"hold\""
+    "}},{\"id\":\"hold\",\"component\":\"Text\",\"juiVerbatim\":true,\"text\":{\"@path\":\"text\"}},{\"id\":\"post_where\",\""
+    "component\":\"Row\",\"children\":[\"post_channel\",\"post_leaves\"]},{\"id\":\"post_channel\",\"component\":\"Text\",\"j"
+    "uiVerbatim\":true,\"variant\":\"caption\",\"text\":{\"@path\":\"channel\"}},{\"id\":\"post_leaves\",\"component\":\"Text"
+    "\",\"juiVerbatim\":true,\"variant\":\"caption\",\"text\":{\"@path\":\"leaves\"}},{\"id\":\"post_go\",\"component\":\"Ico"
+    "n\",\"name\":\"arrowForward\"}]}";
+static const char *const face_block_posts_planned_posts_also[] = {"id", "about/id", "holds/id"};
 static const face_source face_block_posts_planned_sources[] = {
-    {.name = "posts", .look = &club_look_posting_planned_posts, .also = face_block_posts_planned_posts_also, .also_count = 2},
+    {.name = "posts", .look = &club_look_posting_planned_posts, .also = face_block_posts_planned_posts_also, .also_count = 3},
 };
 
 static const char face_block_post_document[] =

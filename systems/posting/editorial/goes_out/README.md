@@ -15,3 +15,6 @@ one that holds is the answer. It holds no state. It is meant for the pages of th
 
 Not asked, because it needs the call itself: an address or a picture that the service refuses, too many hashtags, a key that is there but wrong
 and was not tried yet.
+
+Not known either: a missing key of any service but Telegram. The key book (`posting_keys`) holds the keys of the Telegram bots only, so for a channel
+of another service the answer can be `GOES_OUT_BY_ITSELF` although its key is missing.

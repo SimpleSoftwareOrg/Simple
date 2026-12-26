@@ -54,6 +54,10 @@ static const rows_field sheet_planned_fields[] = {
      .rank = ROWS_RANK_ALWAYS, .class = ROWS_CLASS_OPEN, .label = "Test"},
     {.name = "heading", .shape = POSTING_SHEETS_SHAPE_PLANNED, .key = POSTING_SHEETS_KEY_HEADING, .kind = ROWS_COLUMN_WORDS,
      .rank = ROWS_RANK_ALWAYS, .class = ROWS_CLASS_OPEN, .whole = 1u, .label = "Post"},
+    {.name = "id", .shape = POSTING_SHEETS_SHAPE_MORE, .key = POSTING_SHEETS_LINE_KEY_ID, .kind = ROWS_COLUMN_IDENTITY,
+     .rank = ROWS_RANK_THING, .class = ROWS_CLASS_OPEN, .label = "Number"},
+    {.name = "text", .shape = POSTING_SHEETS_SHAPE_MORE, .key = POSTING_SHEETS_LINE_KEY_TEXT, .kind = ROWS_COLUMN_WORDS,
+     .rank = ROWS_RANK_ALWAYS, .class = ROWS_CLASS_OPEN, .whole = 1u, .label = "What holds it"},
     {.name = "id", .shape = POSTING_SHEETS_SHAPE_ABOUT, .key = POSTING_SHEETS_LINE_KEY_ID, .kind = ROWS_COLUMN_IDENTITY,
      .rank = ROWS_RANK_THING, .class = ROWS_CLASS_OPEN, .label = "Number"},
     {.name = "text", .shape = POSTING_SHEETS_SHAPE_ABOUT, .key = POSTING_SHEETS_LINE_KEY_TEXT, .kind = ROWS_COLUMN_WORDS,
@@ -191,6 +195,7 @@ static const rows_list sheet_waiting_lists[] = {
 
 static const rows_list sheet_planned_lists[] = {
     {.name = "about", .shape = POSTING_SHEETS_SHAPE_ABOUT, .parent = POSTING_SHEETS_SHAPE_PLANNED},
+    {.name = "holds", .shape = POSTING_SHEETS_SHAPE_MORE, .parent = POSTING_SHEETS_SHAPE_PLANNED},
 };
 
 static const rows_list sheet_not_sent_lists[] = {

@@ -27,8 +27,8 @@ static said_show said_of(uint16_t shape, const char *title, const char *text) {
                                            .has_post_id = 1u, .state = POSTING_COLUMNS_STATE_NEEDS_YES};
     memcpy(show.row.item.post_id, said_post, sizeof said_post);
     show.row.beginning = words;
-    show.source = (posting_sheets_source){.content = &said_content, .event_id = said_event, .text = words, .channel = SAID_CHANNEL,
-                                          .post_state = EDITORIAL_POST_SCHEDULED_STATE};
+    show.source = (posting_sheets_source){.viewer = &posting_sheets_kit_viewer, .content = &said_content, .event_id = said_event, .text = words,
+                                          .channel = SAID_CHANNEL, .post_state = EDITORIAL_POST_SCHEDULED_STATE};
     return show;
 }
 
@@ -224,6 +224,18 @@ static void a_post_without_event_has_a_short_name_for_claude(ctest_t *test) {
     CHECK(test, said_called("One, two, three \u2013\nand more", "'One, two, three' on Main") && said_called("........", "'.' on Main"));
 }
 
+static void a_title_of_marks_alone_gives_way_to_the_day(ctest_t *test) {
+    said_show show = said_draft("", "\"\" \u201c\u201d");
+    said_without_event();
+    CHECK(test, said_yes(&show, "on Main"));
+    show.source.start_utc = 1800000000;
+    CHECK(test, said_yes(&show, "of Fri 15 Jan on Main"));
+    show = said_draft("\"'\"", "Text");
+    said_named("\"'\"");
+    show.source.start_utc = 1800000000;
+    CHECK(test, said_yes(&show, "of Fri 15 Jan on Main"));
+}
+
 static void a_short_name_has_forty_signs(ctest_t *test) {
     CHECK(test, said_called("aaaaaaaaaaaaaaaaaaa bbbbbbbbbbbbbbbbbbbb", "'aaaaaaaaaaaaaaaaaaa bbbbbbbbbbbbbbbbbbbb' on Main"));
     CHECK(test, said_called("aaaaaaaaaaaaaaaaaaa bbbbbbbbbbbbbbbbbbbbb", "'aaaaaaaaaaaaaaaaaaa' on Main"));
@@ -408,6 +420,7 @@ CTEST_SUITE("posting_sheets_said",
             {"only_a_post_that_needs_a_yes_says_how_to_approve", only_a_post_that_needs_a_yes_says_how_to_approve},
             {"a_title_does_not_end_the_sentence", a_title_does_not_end_the_sentence},
             {"a_post_without_event_has_a_short_name_for_claude", a_post_without_event_has_a_short_name_for_claude},
+            {"a_title_of_marks_alone_gives_way_to_the_day", a_title_of_marks_alone_gives_way_to_the_day},
             {"a_short_name_has_forty_signs", a_short_name_has_forty_signs},
             {"the_day_tells_two_posts_that_begin_the_same_apart", the_day_tells_two_posts_that_begin_the_same_apart},
             {"the_day_tells_two_events_of_one_name_apart", the_day_tells_two_events_of_one_name_apart},

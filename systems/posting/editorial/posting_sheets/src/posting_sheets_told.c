@@ -2,7 +2,7 @@
 
 #include "systems/posting/editorial/posting_sheets/src/posting_sheets_internal.h"
 
-enum { TOLD_NUMBER_LEAST = 9, TOLD_OWN_NUMBER = 32, TOLD_SENTENCE_BYTES = 400 };
+enum { TOLD_NUMBER_LEAST = 9, TOLD_OWN_NUMBER = 32, TOLD_WORD_LEAST = 24, TOLD_WIDE_DIGIT = 3, TOLD_SENTENCE_BYTES = 400 };
 
 static bool is_between(char sign, char first, char last) {
     const unsigned char code = (unsigned char)sign;
@@ -13,54 +13,93 @@ static bool is_digit(char sign) {
     return is_between(sign, '0', '9');
 }
 
-static bool is_letter(char sign) {
-    return is_between(sign, 'a', 'z') || is_between(sign, 'A', 'Z');
-}
-
-static bool is_mail_sign(core_str_t text, size_t pos) {
-    if (pos == 0u || text.ptr[pos] != '@') return false;
-    return is_digit(text.ptr[pos - 1u]) || is_letter(text.ptr[pos - 1u]);
-}
-
-static size_t number_end(core_str_t text, size_t start) {
-    size_t end = start;
-    while (end < text.len && is_digit(text.ptr[end])) end += 1u;
-    return end;
-}
-
-static bool is_hex(char sign) {
-    return is_digit(sign) || is_between(sign, 'a', 'f');
-}
-
 static bool is_in_word(core_str_t text, size_t pos) {
-    return pos < text.len && (is_digit(text.ptr[pos]) || is_letter(text.ptr[pos]));
+    return pos < text.len && (is_digit(text.ptr[pos]) || is_between(text.ptr[pos], 'a', 'z') || is_between(text.ptr[pos], 'A', 'Z'));
 }
 
-static bool is_own_number(core_str_t text, size_t pos) {
-    size_t start = pos;
-    size_t end;
-    while (start > 0u && is_in_word(text, start - 1u)) start -= 1u;
-    end = start;
-    while (is_in_word(text, end) && is_hex(text.ptr[end])) end += 1u;
-    return end - start == TOLD_OWN_NUMBER && !is_in_word(text, end);
+static bool is_blank(core_str_t text, size_t pos) {
+    return pos >= text.len || (unsigned char)text.ptr[pos] <= (unsigned char)' ';
 }
 
-static bool is_phone_number(core_str_t text, size_t pos) {
-    uint32_t digits = 0u;
-    if (text.ptr[pos] != '+') return false;
-    for (size_t next = pos + 1u; next < text.len && (is_digit(text.ptr[next]) || strchr(" -()./", text.ptr[next]) != NULL); next++) {
-        digits += is_digit(text.ptr[next]) ? 1u : 0u;
+static core_str_t rest_of(core_str_t text, size_t pos) {
+    return (core_str_t){text.ptr + pos, text.len - pos};
+}
+
+static size_t own_number(core_str_t text, size_t pos) {
+    size_t end = pos;
+    if (pos > 0u && is_in_word(text, pos - 1u)) return 0u;
+    while (end < text.len && (is_digit(text.ptr[end]) || is_between(text.ptr[end], 'a', 'f'))) end += 1u;
+    return end - pos == TOLD_OWN_NUMBER && !is_in_word(text, end) ? TOLD_OWN_NUMBER : 0u;
+}
+
+static bool has_form(core_str_t text, size_t pos, const char *form) {
+    const size_t bytes = strlen(form);
+    if (text.len - pos < bytes) return false;
+    for (size_t index = 0u; index < bytes; index++) {
+        const char sign = text.ptr[pos + index];
+        if (form[index] == '0' ? !is_digit(sign) : sign != form[index]) return false;
+    }
+    return true;
+}
+
+static size_t own_date(core_str_t text, size_t pos) {
+    static const char form[] = "2000-00-00 00:00";
+    size_t bytes = sizeof form - 1u;
+    if (pos > 0u && !is_blank(text, pos - 1u) && text.ptr[pos - 1u] != '"') return 0u;
+    if (!has_form(text, pos, form)) return 0u;
+    if (pos + bytes < text.len && text.ptr[pos + bytes] == 'Z') bytes += 1u;
+    if (is_in_word(text, pos + bytes)) return 0u;
+    return is_between(text.ptr[pos + 5u], '0', '1') && is_between(text.ptr[pos + 8u], '0', '3') ? bytes : 0u;
+}
+
+static size_t digit_bytes(core_str_t text, size_t pos) {
+    static const char wide[] = "\uff10";
+    const core_str_t left = rest_of(text, pos);
+    if (left.len > 0u && is_digit(left.ptr[0])) return 1u;
+    if (left.len < TOLD_WIDE_DIGIT || memcmp(left.ptr, wide, TOLD_WIDE_DIGIT - 1u) != 0) return 0u;
+    return is_between(left.ptr[TOLD_WIDE_DIGIT - 1u], wide[TOLD_WIDE_DIGIT - 1u], (char)0x99) ? TOLD_WIDE_DIGIT : 0u;
+}
+
+static bool is_long_number(core_str_t text, size_t pos) {
+    size_t digits = 0u;
+    size_t next = pos;
+    if (digit_bytes(text, pos) == 0u) return false;
+    while (next < text.len && digits < TOLD_NUMBER_LEAST) {
+        const size_t bytes = digit_bytes(text, next);
+        if (bytes == 0u && strchr(" -()./", text.ptr[next]) == NULL) return false;
+        digits += bytes > 0u ? 1u : 0u;
+        next += bytes > 0u ? bytes : 1u;
     }
     return digits >= TOLD_NUMBER_LEAST;
 }
 
+static bool is_mail_sign(core_str_t text, size_t pos) {
+    return text.ptr[pos] == '@' && pos > 0u && !is_blank(text, pos - 1u);
+}
+
+static bool is_plain_address(core_str_t word) {
+    return core_str_starts_with(word, core_str_from_cstr("https://")) && core_str_find(word, core_str_from_cstr("?")) == CORE_NPOS;
+}
+
+static bool is_long_word(core_str_t text, size_t pos) {
+    size_t signs = 0u;
+    size_t end = pos;
+    if (pos > 0u && !is_blank(text, pos - 1u)) return false;
+    while (!is_blank(text, end)) {
+        const size_t own = own_number(text, end);
+        if (own == 0u && ((unsigned char)text.ptr[end] & 0xC0u) != 0x80u) signs += 1u;
+        end += own > 0u ? own : 1u;
+    }
+    return signs >= TOLD_WORD_LEAST && !is_plain_address((core_str_t){text.ptr + pos, end - pos});
+}
+
 static bool holds_what_no_page_shows(core_str_t text) {
-    for (size_t pos = 0u; pos < text.len; pos++) {
-        const size_t end = number_end(text, pos);
-        if (is_mail_sign(text, pos) || is_phone_number(text, pos)) return true;
-        if (end == pos) continue;
-        if (end - pos >= TOLD_NUMBER_LEAST && !is_own_number(text, pos)) return true;
-        pos = end - 1u;
+    size_t pos = 0u;
+    while (pos < text.len) {
+        const size_t own = own_number(text, pos) + own_date(text, pos);
+        if (is_long_word(text, pos)) return true;
+        if (own == 0u && (is_mail_sign(text, pos) || is_long_number(text, pos))) return true;
+        pos += own > 0u ? own : 1u;
     }
     return false;
 }
@@ -68,7 +107,7 @@ static bool holds_what_no_page_shows(core_str_t text) {
 core_str_t posting_sheets_told(core_str_t text, uint8_t state) {
     if (text.ptr == NULL || !holds_what_no_page_shows(text)) return text;
     if (state == POSTING_COLUMNS_STATE_NOT_SENT) return core_str_from_cstr("Refused by the channel. Ask Claude what the channel answered.");
-    return core_str_from_cstr("A long number or a mail address stands here, which this page does not show. Ask Claude for these words.");
+    return core_str_from_cstr("A long number, a key or an address stands here, which this page does not show. Ask Claude for these words.");
 }
 
 core_str_t posting_sheets_says(core_str_t text, uint8_t state) {

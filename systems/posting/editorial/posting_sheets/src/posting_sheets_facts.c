@@ -29,8 +29,13 @@ static bool is_past(uint8_t state) {
            state == POSTING_COLUMNS_STATE_TAKEN_BACK || state == POSTING_COLUMNS_STATE_POSTED || state == POSTING_COLUMNS_STATE_GONE;
 }
 
-static void put_leaves(rows *builder, const posting_columns_item *item) {
-    const char *label = is_past(item->state) ? "Was to go out" : "Goes out";
+static const char *leaves_label(const posting_columns_item *item, bool is_held) {
+    if (is_past(item->state)) return "Was to go out";
+    return is_held ? "Planned for" : "Goes out";
+}
+
+static void put_leaves(rows *builder, const posting_columns_item *item, bool is_held) {
+    const char *label = leaves_label(item, is_held);
     if (core_str_find(item->leaves_words, core_str_from_cstr("due_utc")) == CORE_NPOS) put_fact(builder, "leaves", label, item->leaves_words);
     else put_time(builder, "leaves", label, item->leaves);
 }
@@ -39,10 +44,20 @@ static const char *needs_label(uint8_t state) {
     return state == POSTING_COLUMNS_STATE_NOT_SENT ? "Why it was not sent" : "What is missing";
 }
 
-void posting_sheets_put_facts(rows *builder, const posting_columns_show *post) {
+static bool put_holding_fact(rows *builder, const posting_columns_item *item, const posting_sheets_source *source) {
+    const goes_out_why why = item->state == POSTING_COLUMNS_STATE_PLANNED ? posting_sheets_way_out(item, source) : GOES_OUT_BY_ITSELF;
+    char room[POSTING_SHEETS_HELD_BYTES];
+    if (why == GOES_OUT_BY_ITSELF) return false;
+    put_fact(builder, "held", posting_sheets_held_label(why), posting_sheets_held_words(item, source, room));
+    return true;
+}
+
+void posting_sheets_put_facts(rows *builder, const posting_columns_show *post, const posting_sheets_source *source) {
     const posting_columns_item *item = &post->item;
+    bool is_held;
     if (item->has_item_id == 0u) return;
-    if ((post->unread & POSTING_COLUMNS_UNREAD_LEAVES) == 0u) put_leaves(builder, item);
+    is_held = put_holding_fact(builder, item, source);
+    if ((post->unread & POSTING_COLUMNS_UNREAD_LEAVES) == 0u) put_leaves(builder, item, is_held);
     put_said(builder, "says", core_str_from_cstr("In detail"), posting_sheets_says(post->state_says, item->state));
     put_said(builder, "needs", core_str_from_cstr(needs_label(item->state)), posting_sheets_told(item->needs, item->state));
     put_fact(builder, "prices", "Prices", post->prices);
@@ -66,4 +81,24 @@ void posting_sheets_put_place_fact(rows *builder, const posting_columns_place *p
     name[sizeof name - 3u] = "0123456789"[index / 10u];
     name[sizeof name - 2u] = "0123456789"[index % 10u];
     put_said(builder, name, place->channel, words);
+}
+
+bool posting_sheets_comes_first(const posting_columns_note *note) {
+    return core_str_starts_with(note->note_id, core_str_from_cstr("look_first")) || core_str_starts_with(note->note_id, core_str_from_cstr("settle_first"));
+}
+
+void posting_sheets_put_first(rows *builder, const posting_columns_note *note) {
+    const bool is_rejected = core_str_find(note->text, core_str_from_cstr("rejected")) != CORE_NPOS;
+    const char *label = "Look first";
+    const char *words = "A later look did not find the message of this post on the channel. Open the channel and look, then decide about the new text.";
+    if (!posting_sheets_comes_first(note)) return;
+    if (is_rejected) words = "The channel has rejected the message that is online. Open the channel and look, then decide about the new text.";
+    if (core_str_starts_with(note->note_id, core_str_from_cstr("settle_first"))) {
+        label = "Settle first";
+        words = "An earlier change of this post has no answer yet. Tell Claude whether it is online.";
+    }
+    rows_begin(builder, POSTING_SHEETS_SHAPE_FACT);
+    rows_text(builder, POSTING_SHEETS_FACT_KEY_ID, note->note_id);
+    rows_text(builder, POSTING_SHEETS_FACT_KEY_LABEL, core_str_from_cstr(label));
+    rows_text(builder, POSTING_SHEETS_FACT_KEY_WORDS, core_str_from_cstr(words));
 }

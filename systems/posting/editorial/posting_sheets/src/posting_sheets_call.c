@@ -102,18 +102,36 @@ static void put_day(posting_view_buf *buf, const posting_sheets_source *source) 
     posting_view_buf_plain(buf, day, words_day_text(words_shown_day(start_utc, source->base_offset_s), day, sizeof day));
 }
 
+static bool has_only_marks(core_str_t text) {
+    size_t pos = 0u;
+    while (pos < text.len) {
+        const size_t quote = quote_bytes(text, pos);
+        if (quote == 0u && text.ptr[pos] != ' ' && text.ptr[pos] != '\'') return false;
+        pos += quote > 0u ? quote : 1u;
+    }
+    return true;
+}
+
+static bool needs_its_day(const posting_sheets_source *source, const posting_columns_item *item, core_str_t called) {
+    if (source->content == NULL || source->event_id == NULL) return false;
+    if (posting_sheets_has_a_name(source)) return is_other_event_of_that_name(source, item->title);
+    return is_other_text_that_begins_so(source, item->post_id, called);
+}
+
+static void put_name(posting_view_buf *buf, core_str_t called, bool has_a_name) {
+    posting_view_buf_cstr(buf, has_a_name ? " for " : " '");
+    put_without_quotes(buf, called, has_a_name ? "'" : "");
+    if (!has_a_name) posting_view_buf_cstr(buf, "'");
+}
+
 void posting_sheets_call(posting_view_buf *buf, const posting_columns_item *item, const posting_sheets_source *source) {
     const bool has_a_name = posting_sheets_has_a_name(source);
     char room[POSTING_SHEETS_TITLE_BYTES];
     const core_str_t title = posting_sheets_title(source, item->title, room);
     const core_str_t called = has_a_name ? title : short_of(title);
-    posting_view_buf_cstr(buf, has_a_name ? " for " : " '");
-    put_without_quotes(buf, called, has_a_name ? "'" : "");
-    if (!has_a_name) posting_view_buf_cstr(buf, "'");
-    if (source->content != NULL && source->event_id != NULL &&
-        (has_a_name ? is_other_event_of_that_name(source, item->title) : is_other_text_that_begins_so(source, item->post_id, called))) {
-        put_day(buf, source);
-    }
+    const bool is_nameless = has_only_marks(called);
+    if (!is_nameless) put_name(buf, called, has_a_name);
+    if (is_nameless || needs_its_day(source, item, called)) put_day(buf, source);
     posting_view_buf_cstr(buf, " on ");
     put_without_quotes(buf, item->channel, "'");
 }
