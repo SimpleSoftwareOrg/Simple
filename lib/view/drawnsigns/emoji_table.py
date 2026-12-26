@@ -3,6 +3,13 @@ import hashlib, re, sys, unicodedata
 from pathlib import Path
 EXPECTED_SHA256 = "1d8a944f88d7952f7ef7c5167fef3c67995bcae24543949710231b03a201acda"
 MAX_EMOJI, SKIN, REG = (14, 0), set(range(0x1F3FB, 0x1F400)), set(range(0x1F1E6, 0x1F200))
+SYMBOL_RANGES = (
+    ("arrows", 0x2190, 0x21FF),
+    ("circled_numbers_low", 0x2460, 0x2473),
+    ("circled_numbers_high", 0x24EA, 0x24FE),
+    ("shapes", 0x25A0, 0x25FF),
+    ("misc_and_dingbats", 0x2600, 0x27BF),
+)
 TAG_FLAGS = {(0x1F3F4, 0xE0067, 0xE0062, a, b, c, 0xE007F) for a, b, c in ((0xE0065, 0xE006E, 0xE0067), (0xE0073, 0xE0063, 0xE0074), (0xE0077, 0xE006C, 0xE0073))}
 LINE_RE = re.compile(r"^([0-9A-F ]+?)\s*;\s*([a-z-]+)\s*#\s*.+?\s+E(\d+\.\d+)\s+")
 META = ("source_version", "source_sha256", "emoji_max", "symbols_version", "unicode_version")
@@ -16,6 +23,11 @@ DECLS = (
 )
 def in_bundle(code):
     return (0x2190 <= code <= 0x2BFF) or (0x1F000 <= code <= 0x1FAFF)
+def symbol_points():
+    points = set()
+    for _, first, last in SYMBOL_RANGES:
+        points.update(code for code in range(first, last + 1) if unicodedata.ucd_3_2_0.category(chr(code)) != "Cn")
+    return points
 def split_join(clean):
     parts, tones, mask = [], [], 0
     for code in clean:
@@ -66,7 +78,7 @@ def build_tables(entries):
             singles.add(clean[0])
         elif len(clean) == 2 and clean[1] in SKIN and in_bundle(clean[0]):
             toned.add(clean[0])
-    singles.update(c for c in range(0x2190, 0x2C00) if c != 0x2800 and unicodedata.ucd_3_2_0.category(chr(c)) != "Cn")
+    singles.update(symbol_points())
     jparts, jrows = [], []
     for parts in sorted(joins, key=lambda seq: (len(seq), seq)):
         by_mask = joins[parts]
@@ -114,6 +126,35 @@ def knows(codes, tables):
         return (((clean[0] - 0x1F1E6) << 8) | (clean[1] - 0x1F1E6)) in set(flags)
     return (any(lo <= clean[0] <= hi for lo, hi in sr) if len(clean) == 1
             else len(clean) == 2 and clean[1] in SKIN and any(lo <= clean[0] <= hi for lo, hi in tr))
+def digest_from_entries(entries):
+    singles, toned, flags, joins = set(), set(), set(), {}
+    for codes, status, ver in entries:
+        if ver > MAX_EMOJI or status == "component" or 0x20E3 in codes or 0xE007F in codes:
+            continue
+        clean = tuple(c for c in codes if c != 0xFE0F)
+        if 0x200D in clean:
+            joins.setdefault(tuple(c for c in clean if c != 0x200D and c not in SKIN), set()).add(clean)
+        elif len(clean) == 2 and all(c in REG for c in clean):
+            flags.add(clean)
+        elif len(clean) == 1 and in_bundle(clean[0]):
+            singles.add(clean[0])
+        elif len(clean) == 2 and clean[1] in SKIN and in_bundle(clean[0]):
+            toned.add(clean[0])
+    singles.update(symbol_points())
+    hasher = hashlib.sha256()
+    for code in sorted(singles):
+        hasher.update(chr(code).encode("utf-8") + b"\n")
+    for base in sorted(toned):
+        for tone in range(0x1F3FB, 0x1F400):
+            hasher.update((chr(base) + chr(tone)).encode("utf-8") + b"\n")
+    for first, second in sorted(flags):
+        hasher.update((chr(first) + chr(second)).encode("utf-8") + b"\n")
+    for parts in sorted(joins, key=lambda seq: (len(seq), seq)):
+        for seq in sorted(joins[parts], key=lambda item: (any(c in SKIN for c in item), item)):
+            hasher.update("".join(chr(c) for c in seq).encode("utf-8") + b"\n")
+    for seq in sorted(TAG_FLAGS):
+        hasher.update("".join(chr(c) for c in seq).encode("utf-8") + b"\n")
+    return hasher.hexdigest()
 def main():
     check, paths = "--check" in sys.argv[1:], [a for a in sys.argv[1:] if a != "--check"]
     root = Path(__file__).resolve().parent
@@ -127,10 +168,11 @@ def main():
     if size > 24576:
         raise SystemExit(f"table too large: {size}")
     hdr_path, src_path = root / "src" / "drawnsigns_table.h", root / "src" / "drawnsigns_table.c"
+    table_sha = digest_from_entries(entries)
     if not check:
         hdr_path.write_text(out_hdr, "utf-8")
         src_path.write_text(out_src, "utf-8")
-        return print(f"wrote sr={len(sr)} tr={len(tr)} flags={len(flags)} joins={len(jrows)} compose={len(compose)} bytes={size}")
+        return print(f"wrote sr={len(sr)} tr={len(tr)} flags={len(flags)} joins={len(jrows)} compose={len(compose)} bytes={size} sha256={table_sha}")
     if hdr_path.read_text("utf-8") != out_hdr or src_path.read_text("utf-8") != out_src:
         raise SystemExit("generated files differ")
     shown = refused = 0
@@ -144,6 +186,6 @@ def main():
                 if not knows(codes, tables):
                     raise SystemExit(f"missing <=14.0 entry: {codes}")
                 shown += 1
-    print(f"ok shown={shown} refused={refused} bytes={size}")
+    print(f"ok shown={shown} refused={refused} bytes={size} sha256={table_sha}")
 if __name__ == "__main__":
     main()

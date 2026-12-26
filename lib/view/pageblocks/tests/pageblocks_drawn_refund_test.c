@@ -374,21 +374,69 @@ static void pbref_test_decomposed_letters(ctest_t *test) {
     bool lost = false;
     const char *input = "\u0438\u0306 \u0418\u0306 \u0438\u0300 \u0435\u0308 e\u0301";
     const char *composed = "\u0439 \u0419 \u045d \u0451 \u00e9";
-    CHECK(test, pbref_run_compose(core_str_from_cstr(input), true, &lost));
-    CHECK(test, !pbref_one.slot_changed[0] && !lost);
-    CHECK_EQ_MEM(test, pbref_one.got_body[0].ptr, pbref_one.got_body[0].len, composed, strlen(composed));
-    CHECK(test, pbref_run_compose(core_str_from_cstr(input), false, &lost));
-    CHECK(test, pbref_one.slot_changed[0] && lost);
     const char *stress = "\u0435\u0301";
     const char *stress_want = "\u25a1\n(This page cannot show sign no. 1: U+0435.)";
+    CHECK(test, pbref_run_compose(core_str_from_cstr(input), true, &lost));
+    CHECK(test, !pbref_one.slot_changed[0]);
+    CHECK(test, !lost);
+    CHECK_EQ_MEM(test, pbref_one.got_body[0].ptr, pbref_one.got_body[0].len, composed, strlen(composed));
+    CHECK(test, pbref_run_compose(core_str_from_cstr(input), false, &lost));
+    CHECK(test, !pbref_one.slot_changed[0]);
+    CHECK(test, !lost);
+    CHECK_EQ_MEM(test, pbref_one.got_body[0].ptr, pbref_one.got_body[0].len, composed, strlen(composed));
     CHECK(test, pbref_run_compose(core_str_from_cstr(stress), true, &lost));
-    CHECK(test, pbref_one.slot_changed[0] && lost);
+    CHECK(test, pbref_one.slot_changed[0]);
+    CHECK(test, lost);
     CHECK_EQ_MEM(test, pbref_one.got_body[0].ptr, pbref_one.got_body[0].len, stress_want, strlen(stress_want));
+}
+
+static void pbref_test_two_marks(ctest_t *test) {
+    bool lost = false;
+    const char *two_marks = "\u0435\u0308\u0301";
+    const char *drawn_miss = "\u25a1\n(This page cannot show sign no. 1: U+0435.)";
+    const char *plain_miss = "\u0435\u25a1\n(This text holds signs that this page cannot show.)";
+    CHECK(test, pbref_run_compose(core_str_from_cstr(two_marks), true, &lost));
+    CHECK(test, pbref_one.slot_changed[0]);
+    CHECK(test, lost);
+    CHECK_EQ_MEM(test, pbref_one.got_body[0].ptr, pbref_one.got_body[0].len, drawn_miss, strlen(drawn_miss));
+    CHECK(test, pbref_run_compose(core_str_from_cstr(two_marks), false, &lost));
+    CHECK(test, pbref_one.slot_changed[0]);
+    CHECK(test, lost);
+    CHECK_EQ_MEM(test, pbref_one.got_body[0].ptr, pbref_one.got_body[0].len, plain_miss, strlen(plain_miss));
+}
+
+static void pbref_test_no_letters_no_compose(ctest_t *test) {
+    core_buf_t lines;
+    core_str_t input = core_str_from_cstr("\u0438\u0306");
+    pbref_compose_init();
+    pbref_one.subjects[0] = (pbref_subject){.first = input, .rows = 1};
+    pbref_one.subjects[1] = (pbref_subject){.first = core_str_from_cstr(""), .rows = 0};
+    pbref_reset_outputs();
+    pbref_prepare_rules();
+    pbref_one.rules.letters = NULL;
+    pbref_one.rules.drawn = NULL;
+    pageblocks_ask ask = {.asking = &pbref_one.asking, .address = core_str_from_cstr("/"), .now_utc = PBREF_NOW, .wide = 900};
+    pageblocks_asks asks = {.context = &pbref_one, .rules = &pbref_one.rules, .now = pbref_now, .plan = pbref_plan, .read = pbref_read};
+    memset(pbref_lines, 0, sizeof pbref_lines);
+    CHECK(test, core_buf_init(&lines, pbref_lines, sizeof pbref_lines));
+    CHECK(test, pageblocks_open(&pbref_look, pbref_arena, sizeof pbref_arena));
+    CHECK(test, pageblocks_begin(&pbref_look, &ask, &asks));
+    pageblocks_turn turn = PAGEBLOCKS_MORE;
+    for (uint32_t step = 0; turn == PAGEBLOCKS_MORE && step < BLOCKS_STEPS_MAX; step++) {
+        turn = pageblocks_step(&pbref_look, &lines);
+        if (turn == PAGEBLOCKS_MORE) pbref_one.slot_changed[0] = pbref_look.slots[0].words_changed;
+    }
+    pbref_parse_lines();
+    CHECK_EQ_U64(test, turn, PAGEBLOCKS_DONE);
+    CHECK(test, !pbref_one.slot_changed[0]);
+    CHECK_EQ_MEM(test, pbref_one.got_body[0].ptr, pbref_one.got_body[0].len, input.ptr, input.len);
 }
 
 CTEST_SUITE(
     "pageblocks_drawn_refund",
     {"dropped_row_returns_places", pbref_test_dropped_row_returns_places},
     {"unreadable_returns_places", pbref_test_unreadable_returns_places},
-    {"decomposed_letters", pbref_test_decomposed_letters}
+    {"decomposed_letters", pbref_test_decomposed_letters},
+    {"two_marks", pbref_test_two_marks},
+    {"no_letters_no_compose", pbref_test_no_letters_no_compose}
 )

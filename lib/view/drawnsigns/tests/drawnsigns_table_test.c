@@ -25,6 +25,7 @@ static const char dt_post_font_json[] =
     "{\"first\":1040,\"advances\":[600,600,600,600,600,600,600,600,600,600,600,600,600,600,600,600,600,600,600,600,"
     "600,600,600,600,600,600,600,600,600,600,600,600,600,600,600,600,600,600,600,600,600,600,600,600,600,600,"
     "600,600,600,600,600,600,600,600,600,600,600,600,600,600,600,600,600,600]},"
+    "{\"first\":1105,\"advances\":[600]},"
     "{\"first\":8482,\"advances\":[700]},"
     "{\"first\":9633,\"advances\":[600]}],"
     "\"maxKerning\":[]}],\"drawnAsSpace\":[],\"drawnAsNothing\":[[0,31],[127,159],[65024,65039]],\"drawnOnlyAtBreaks\":[]}";
@@ -181,14 +182,14 @@ static void dt_test_all_singles(ctest_t *test) {
     uint32_t point = 0;
     uint32_t built = 0;
     drawnsigns_kit_table_counts(&counts);
-    CHECK_EQ_U64(test, counts.singles, 3426);
+    CHECK_EQ_U64(test, counts.singles, 1830);
     for (uint32_t index = 0; drawnsigns_kit_table_single_at(index, &point); index++) {
         CHECK(test, core_buf_init(&out, mem, sizeof mem));
         dt_put_utf8(&out, point);
         dt_expect_browser(test, core_buf_str(&out));
         built++;
     }
-    CHECK_EQ_U64(test, built, 3426);
+    CHECK_EQ_U64(test, built, 1830);
 }
 
 static void dt_test_all_toned(ctest_t *test) {
@@ -390,12 +391,68 @@ static void dt_test_composing_needs_the_letter(ctest_t *test) {
     char bytes[DT_BUF] = {0};
     core_buf_t out;
     core_str_t apart = core_str_from_cstr("\u0438\u0306");
+    core_str_t two_marks = core_str_from_cstr("\u0435\u0308\u0301");
+    drawnsigns_sign sign = {0};
     CHECK(test, core_buf_init(&out, bytes, sizeof bytes));
     CHECK(test, !drawnsigns_compose_sign(dt_empty_letters(), apart, &out));
     CHECK(test, !drawnsigns_compose_sign(NULL, apart, &out));
     CHECK_EQ_U64(test, core_buf_str(&out).len, 0);
     CHECK(test, drawnsigns_compose_sign(dt_post_letters(), apart, &out));
     CHECK_EQ_MEM(test, bytes, core_buf_str(&out).len, "\u0439", 2);
+    CHECK(test, core_buf_init(&out, bytes, sizeof bytes));
+    CHECK(test, drawnsigns_compose_sign(dt_post_letters(), core_str_from_cstr("\u0435\u0308"), &out));
+    CHECK_EQ_MEM(test, bytes, core_buf_str(&out).len, "\u0451", 2);
+    CHECK(test, core_buf_init(&out, bytes, sizeof bytes));
+    CHECK(test, !drawnsigns_compose_sign(dt_post_letters(), two_marks, &out));
+    CHECK_EQ_U64(test, core_buf_str(&out).len, 0);
+    CHECK(test, drawnsigns_kit_walk_one(two_marks, dt_post_letters(), drawnsigns_kit_bundle(), &sign));
+    CHECK_EQ_U64(test, sign.bytes, 6);
+    CHECK_EQ_U64(test, sign.first, 0x0435);
+    CHECK_EQ_U64(test, sign.kind, DRAWNSIGNS_NOT_SHOWN);
+    CHECK_EQ_U64(test, drawnsigns_kit_walk_count(two_marks, dt_post_letters(), drawnsigns_kit_bundle()), 1);
+}
+
+static void drawnsigns_table_test_symbol_ranges(ctest_t *test) {
+    const screenframe_letters *letters = dt_empty_letters();
+    const drawnsigns_bundle *bundle = drawnsigns_kit_bundle();
+    const char *refused[] = {"\u2200", "\u237f", "\u2400", "\u2500", "\u2801", "\u27f6", "\u249c"};
+    const char *kept[] = {
+        "\u2190", "\u21ff", "\u2460", "\u2473", "\u24ea", "\u24fe",
+        "\u25a0", "\u25ff", "\u2600", "\u27be", "\u27bf",
+        "\u2328", "\u23f0", "\u24c2", "\u2934", "\u2b50",
+    };
+    for (size_t index = 0; index < sizeof refused / sizeof refused[0]; index++) {
+        core_str_t text = core_str_from_cstr(refused[index]);
+        drawnsigns_sign sign = {0};
+        CHECK(test, drawnsigns_kit_walk_one(text, letters, bundle, &sign));
+        CHECK_EQ_U64(test, sign.kind, DRAWNSIGNS_NOT_SHOWN);
+        CHECK(test, !drawnsigns_kit_table_knows(text));
+    }
+    for (size_t index = 0; index < sizeof kept / sizeof kept[0]; index++) {
+        dt_expect_browser(test, core_str_from_cstr(kept[index]));
+    }
+}
+
+static void drawnsigns_table_test_join_one_tone_refused(ctest_t *test) {
+    const screenframe_letters *letters = dt_empty_letters();
+    const drawnsigns_bundle *bundle = drawnsigns_kit_bundle();
+    const char *cases[] = {
+        "\U0001f9d1\U0001f3fb\u200d\U0001f91d\u200d\U0001f9d1",
+        "\U0001f9d1\u200d\U0001f91d\u200d\U0001f9d1\U0001f3fb",
+        "\U0001f468\U0001f3fb\u200d\u2764\ufe0f\u200d\U0001f468",
+        "\U0001f468\u200d\u2764\ufe0f\u200d\U0001f468\U0001f3fb",
+        "\U0001faf1\U0001f3fb\u200d\U0001faf2",
+        "\U0001faf1\u200d\U0001faf2\U0001f3fb",
+    };
+    for (size_t index = 0; index < sizeof cases / sizeof cases[0]; index++) {
+        core_str_t text = core_str_from_cstr(cases[index]);
+        drawnsigns_sign sign = {0};
+        CHECK(test, drawnsigns_kit_walk_one(text, letters, bundle, &sign));
+        CHECK_EQ_U64(test, sign.bytes, text.len);
+        CHECK_EQ_U64(test, sign.kind, DRAWNSIGNS_NOT_SHOWN);
+        CHECK_EQ_U64(test, drawnsigns_kit_walk_count(text, letters, bundle), 1);
+        CHECK(test, !drawnsigns_kit_table_knows(text));
+    }
 }
 
 CTEST_SUITE(
@@ -409,5 +466,7 @@ CTEST_SUITE(
     {"no_usable_letters", dt_test_no_usable_letters},
     {"ordinary_posts", dt_test_ordinary_posts},
     {"hostile_opening_marks", dt_test_hostile_opening_marks},
-    {"composing_needs_the_letter", dt_test_composing_needs_the_letter}
+    {"composing_needs_the_letter", dt_test_composing_needs_the_letter},
+    {"symbol_ranges", drawnsigns_table_test_symbol_ranges},
+    {"join_one_tone_refused", drawnsigns_table_test_join_one_tone_refused}
 )
