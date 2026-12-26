@@ -108,7 +108,7 @@ It declares the `mail` and `sources` subsystems with `inbox.foreign` and no shar
 
 ## Budgets and plan sizes
 
-- With the `front` and `venue` stand-ins and 11 routes in `inbox_bench`, `evplan_need` returns `kinds` 197, `refs` 258,
+- With the `front` and `venue` stand-ins and 11 routes in `inbox_bench`, `evplan_need` returns `kinds` 200, `refs` 258,
   `instances` 24.
 - `evplan_largest_input` is 65,512 bytes (`outcall.answered`).
 - `step_bytes` is 4,194,304 (the next power of two above the worst-case `sources` tick bound plus 80 bytes).
@@ -120,7 +120,7 @@ It declares the `mail` and `sources` subsystems with `inbox.foreign` and no shar
 - `tests/inbox_system_test.c`: declaration, `inbox.foreign`, `declare.rows`, `call.unwrap_8`, budgets,
   `sources.message_ready`/`mail.receive_message` and window layout equality, strict and bench plan builds,
   `inbox_blob_fate`.
-- `tests/inbox_bounds_test.c`: `evplan_need` counts (197 kinds, 258 refs, 24 instances), step bounds against
+- `tests/inbox_bounds_test.c`: `evplan_need` counts (200 kinds, 258 refs, 24 instances), step bounds against
   `step_bytes`, and `inbox_bytes` against `evplan_largest_input`.
 - `tests/inbox_line_test.c`: a full `outcall.queue` with all six services ready: five calls go in the first tick,
   the rest in order after a restart, none lost or sent twice.

@@ -39,6 +39,7 @@ simfs_t kit_fs;
 simclock_t kit_clock;
 rawfile_guard kit_guard;
 kit_record kit_records[KIT_RECORDS];
+ev_version kit_told[KIT_RECORDS];
 
 static _Alignas(16) unsigned char fs_storage[KIT_STORAGE_BYTES];
 static kit_room first_room;
@@ -125,6 +126,7 @@ static void remember_delivery(kit_seen *seen, const evhost_delivery *delivery) {
     seen->kind = delivery->head.kind;
     seen->seq = delivery->head.seq;
     seen->time_us = delivery->head.time_us;
+    seen->number = ev_head_version(&delivery->head);
     seen->value = note.value;
     seen->synced_end = evhost_synced_end(&kit_host);
     seen->fsyncs = simfs_fsyncs(&kit_fs);

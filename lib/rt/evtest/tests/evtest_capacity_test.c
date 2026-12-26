@@ -5,7 +5,7 @@
 #include "ctest/ctest.h"
 #include "lib/rt/evtest/tests/fixture.h"
 
-enum { WIDE_ENTRY_MAX = EV_MAX_ENTRIES, RUNTIME_KINDS = 2, ROWS_AT_LIMIT = 1024 };
+enum { WIDE_ENTRY_MAX = EV_MAX_ENTRIES, RUNTIME_KINDS = 3, ROWS_AT_LIMIT = 1024 };
 
 static evtest bench;
 static evwire_report report;

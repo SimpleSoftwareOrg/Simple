@@ -49,7 +49,9 @@ enum {
     EV_INBOX_ENTRY_OVERHEAD = 8
 };
 
-enum { EV_KIND_STEP_REFUSED = 0, EV_KIND_STARTED = 1, EV_NO_INSTANCE = 0xFFFF };
+enum { EV_KIND_STEP_REFUSED = 0, EV_KIND_STARTED = 1, EV_KIND_VERSION = 2, EV_NO_INSTANCE = 0xFFFF };
+
+enum { EV_VERSION_DIGEST_BYTES = 32, EV_VERSION_PROGRAM = 1, EV_VERSION_SHARED_OBJECT = 2, EV_VERSION_LAST = 0xFFFF };
 
 typedef enum { EV_U8 = 1, EV_U16, EV_U32, EV_U64, EV_I8, EV_I16, EV_I32, EV_I64, EV_CHAR } ev_scalar;
 
@@ -88,6 +90,13 @@ typedef struct ev_step_refused {
 typedef struct ev_started {
     uint64_t starts;
 } ev_started;
+
+typedef struct ev_version {
+    uint8_t digest[32];
+    uint16_t index;
+    uint16_t form;
+    uint8_t reserved[4];
+} ev_version;
 
 typedef struct ev_field {
     const char *name;
@@ -235,10 +244,12 @@ typedef struct ev_application {
 
 extern const ev_entry ev_rt_step_refused_entry;
 extern const ev_entry ev_rt_started_entry;
+extern const ev_entry ev_rt_version_entry;
 extern const ev_catalog ev_rt_catalog;
 
 _Static_assert(sizeof(ev_step_refused) == 32, "rt.step_refused has a 32-byte fixed part");
 _Static_assert(sizeof(ev_started) == 8, "rt.started has an 8-byte fixed part");
+_Static_assert(sizeof(ev_version) == 40, "rt.version has a 40-byte fixed part");
 _Static_assert(EV_SCOPE_FOREIGN * EV_SCOPE_KINDS + EV_MAX_ENTRIES - 1 < EV_NO_KIND, "no kind is EV_NO_KIND");
 _Static_assert(EV_STEP_REFUSAL_BYTES == EV_RECORD_EVENT_OVERHEAD + 32, "a refusal is one 32-byte event record");
 

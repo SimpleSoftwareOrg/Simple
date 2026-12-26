@@ -133,6 +133,30 @@ c_test(
 )
 
 c_library(
+    name = "version_kit",
+    srcs = ["tests/version_kit.c"],
+    headers = ["tests/version_kit.h"],
+    deps = ["//lib/rt/evcat:evcat"],
+    exported_deps = [
+        ":evhost",
+        ":host_kit",
+    ],
+)
+
+c_test(name = "evhost_version_test", srcs = ["tests/evhost_version_test.c"], deps = _DEPS + [":version_kit"])
+
+c_test(name = "evhost_version_crash_test", srcs = ["tests/evhost_version_crash_test.c"], deps = _DEPS + [":version_kit"])
+
+c_test(
+    name = "evhost_version_file_test",
+    srcs = ["tests/evhost_version_file_test.c"],
+    deps = _DEPS + [
+        ":version_kit",
+        "//lib/rt/evreplay:evreplay",
+    ],
+)
+
+c_library(
     name = "press",
     srcs = ["tests/press.c"],
     headers = ["tests/press.h"],
@@ -147,6 +171,7 @@ c_test(
     srcs = ["tests/evhost_source_test.c"],
     deps = _DEPS + [
         ":press",
+        ":version_kit",
         "//lib/rt/evreplay:evreplay",
     ],
 )
@@ -202,5 +227,6 @@ c_fuzz(
         ":evhost",
         ":fuzz_kit",
         ":host_kit",
+        ":version_kit",
     ],
 )

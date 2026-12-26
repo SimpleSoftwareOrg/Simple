@@ -44,6 +44,7 @@ static void blob_reply(const ev_view *view, const desk_ask *ask, ev_out *out) {
 static void clerk_on_ask(const ev_view *view, const ev_head *head, const unsigned char *payload, ev_out *out) {
     desk_ask ask;
     memcpy(&ask, payload, sizeof ask);
+    if (pair_knob.stray_cheat == CHEAT_OWN) remember(payload, head->len);
     if (ask.act == ACT_STRAY) cheat(pair_knob.stray_cheat);
     remember(payload, head->len);
     if (ask.act == ACT_REPLY || ask.act == ACT_STRAY) emit_note(out, DESK_REPLY, ask.value);
@@ -102,6 +103,13 @@ static void tally_fold(void *state, const ev_head *head, const unsigned char *pa
     if (head->kind == EV_KIND_STEP_REFUSED) tally->refusals++;
 }
 
+static void version_fold(void *state, const ev_head *head, const unsigned char *payload) {
+    (void)state;
+    (void)head;
+    (void)payload;
+    cheat(CHEAT_STATE);
+}
+
 static void sum_fold(void *state, const ev_head *head, const unsigned char *payload) {
     work_sum *sum = state;
     pair_note note = {.value = 0};
@@ -147,10 +155,11 @@ static const ev_fold tally_folds[] = {
     {.kind = EV_KIND_STARTED, .least = sizeof(ev_started), .entry = &ev_rt_started_entry, .fold = tally_fold},
     {.kind = EV_KIND_STEP_REFUSED, .least = sizeof(ev_step_refused), .entry = &ev_rt_step_refused_entry,
      .fold = tally_fold},
+    {.kind = EV_KIND_VERSION, .least = sizeof(ev_version), .entry = &ev_rt_version_entry, .fold = version_fold},
 };
 
 static const ev_selector clerk_selectors[] = {
-    {.name = "desk.tally", .offset = 0, .bytes = sizeof(desk_tally), .folds = tally_folds, .fold_count = 5},
+    {.name = "desk.tally", .offset = 0, .bytes = sizeof(desk_tally), .folds = tally_folds, .fold_count = 6},
 };
 
 const ev_module desk_clerk_module = {.name = "desk.clerk", .handlers = clerk_handlers, .handler_count = 3,
