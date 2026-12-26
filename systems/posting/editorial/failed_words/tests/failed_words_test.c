@@ -153,6 +153,16 @@ static void t_failed_words_shown_for_online_post(ctest_t *test) {
 
 static char failed_show_room[256];
 
+static void t_failed_words_put_show_says_not_sent_once(ctest_t *test) {
+    posting_view_buf buf = {.data = failed_show_room, .cap = sizeof failed_show_room - 1u};
+    const lost_words_step step = {.action = "edit", .todo = "call edit"};
+    failed_words_case item = {.actor = EDITORIAL_PUB_ACTOR_SYSTEM};
+    item.told = core_str_from_cstr("not sent: its time passed too long ago; to send it, schedule it again");
+    memset(failed_show_room, 0, sizeof failed_show_room);
+    failed_words_put_show(&buf, &item, &step);
+    CHECK_EQ_STR(test, failed_show_room, "not sent: its time passed too long ago\ndo: call edit\n");
+}
+
 static void t_failed_words_put_show_lines(ctest_t *test) {
     posting_parts parts = {0};
     posting_view_buf buf = {.data = failed_show_room, .cap = sizeof failed_show_room - 1u, .parts = &parts};
@@ -170,6 +180,7 @@ static void t_failed_words_put_show_lines(ctest_t *test) {
 
 CTEST_SUITE("failed_words",
             {"put_show_lines", t_failed_words_put_show_lines},
+            {"put_show_says_not_sent_once", t_failed_words_put_show_says_not_sent_once},
             {"name_the_ways_that_send_again", t_failed_words_name_the_ways_that_send_again},
             {"know_that_the_old_message_is_online", t_failed_words_know_that_the_old_message_is_online},
             {"settle_a_lost_answer_first", t_failed_words_settle_a_lost_answer_first},
