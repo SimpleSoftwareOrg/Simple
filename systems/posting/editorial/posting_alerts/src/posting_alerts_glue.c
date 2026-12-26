@@ -169,6 +169,12 @@ static void posting_alerts_list_thunk_notice_ended(void *state, const ev_head *h
     posting_alerts_list_on_notice_ended(state, head, &event);
 }
 
+static void posting_alerts_list_thunk_key_changed(void *state, const ev_head *head, const unsigned char *payload) {
+    channels_key_changed event;
+    memcpy(&event, payload, sizeof event);
+    posting_alerts_list_on_key_changed(state, head, &event);
+}
+
 static void posting_alerts_list_thunk_notices_set(void *state, const ev_head *head, const unsigned char *payload) {
     editorial_notices_set event;
     memcpy(&event, payload, sizeof event);
@@ -349,6 +355,8 @@ static const ev_fold posting_alerts_list_folds[] = {
      .entry = &editorial_desk_cleared_entry, .fold = posting_alerts_list_thunk_desk_cleared},
     {.kind = POSTING_ALERTS_SLOT_NOTICE_ENDED, .least = sizeof(channels_notice_ended),
      .entry = &channels_notice_ended_entry, .fold = posting_alerts_list_thunk_notice_ended},
+    {.kind = POSTING_ALERTS_SLOT_KEY_CHANGED, .least = sizeof(channels_key_changed),
+     .entry = &channels_key_changed_entry, .fold = posting_alerts_list_thunk_key_changed},
     {.kind = EDITORIAL_NOTICES_SET, .least = sizeof(editorial_notices_set),
      .entry = &editorial_notices_set_entry, .fold = posting_alerts_list_thunk_notices_set}
 };
@@ -358,7 +366,7 @@ static const ev_entry *const posting_alerts_slots[] = {
     &assist_manual_opened_entry, &assist_manual_alerted_entry, &assist_manual_link_recorded_entry,
     &assist_manual_closed_entry, &assist_job_opened_entry, &assist_job_reported_entry,
     &assist_lease_expired_entry, &assist_desk_site_set_entry, &channels_story_refused_entry,
-    &channels_notice_ended_entry
+    &channels_notice_ended_entry, &channels_key_changed_entry
 };
 
 static const ev_selector posting_alerts_selectors[] = {

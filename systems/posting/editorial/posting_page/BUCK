@@ -20,6 +20,7 @@ c_library(
         "//systems/posting/editorial/posting_fields:posting_fields",
         "//systems/posting/editorial/posting_lines:posting_lines",
         "//systems/posting/editorial/posting_order:posting_order",
+        "//systems/posting/editorial/posting_page_said:posting_page_said",
         "//systems/posting/editorial/posting_when:posting_when",
         "//systems/posting/shared/posting_book:posting_book",
         "//systems/posting/shared/posting_content:posting_content",
@@ -45,6 +46,7 @@ c_test(
     srcs = ["tests/posting_page_show_test.c"],
     deps = [
         ":posting_page",
+        "//systems/posting/editorial/posting_page_said:posting_page_said",
         "//systems/posting/shared/posting_approval:posting_approval",
         "//systems/posting/shared/posting_content:kit",
         "//systems/posting/shared/posting_pictures:kit",
@@ -60,6 +62,7 @@ c_test(
         "//lib/fmt/jdom:jdom",
         "//lib/fmt/jw:jw",
         "//lib/view/rows:rows",
+        "//systems/posting/editorial/posting_page_said:posting_page_said",
         "//systems/posting/shared/posting_approval:posting_approval",
     ],
 )
@@ -92,5 +95,15 @@ c_test(
         ":posting_page",
         "//systems/posting/shared/posting_approval:posting_approval",
         "//systems/posting/shared/posting_content:kit",
+    ],
+)
+
+c_test(
+    name = "posting_page_show_extra_test",
+    srcs = ["tests/posting_page_show_extra_test.c"],
+    deps = [
+        ":posting_page",
+        "//systems/posting/editorial/posting_page_said:posting_page_said",
+        "//systems/posting/shared/posting_approval:posting_approval",
     ],
 )

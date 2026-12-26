@@ -24,6 +24,7 @@ c_library(
         "//systems/posting/editorial/resolve_words:resolve_words",
         "//systems/posting/editorial/sent_words:sent_words",
         "//systems/posting/editorial/stand_words:stand_words",
+        "//systems/posting/editorial/stands_now:stands_now",
         "//systems/posting/editorial/stopped_words:stopped_words",
         "//systems/posting/editorial/week_words:week_words",
         "//systems/posting/foreign:foreign",
@@ -85,6 +86,16 @@ c_test(
         ":posting_facts",
         "//systems/posting/editorial/change_held:change_held",
         "//systems/posting/editorial/live_words:live_words",
+        "//systems/posting/shared/posting_pub_derive:posting_pub_derive",
+    ],
+)
+
+c_test(
+    name = "posting_facts_actions_test",
+    srcs = ["tests/posting_facts_actions_test.c"],
+    deps = [
+        ":posting_facts",
+        "//systems/posting/editorial/posting_answer_lines:posting_answer_lines",
         "//systems/posting/shared/posting_pub_derive:posting_pub_derive",
     ],
 )

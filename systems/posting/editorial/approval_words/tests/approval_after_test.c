@@ -113,7 +113,30 @@ static void t_a_refusal_is_named_once_on_the_sheet(ctest_t *test) {
     after_check(test, AFTER_REFUSED, sizeof AFTER_REFUSED / sizeof AFTER_REFUSED[0]);
 }
 
+static void t_waits_for_and_by_person_share_the_words(ctest_t *test) {
+    static char text[512];
+    const posting_when_moment moment = {.utc = 1800349200, .year = 2027, .month = 1, .day = 19,
+                                        .hour = 12, .weekday = 1, .is_local = 1};
+    posting_view_buf buf = {.data = text, .cap = sizeof text - 1u};
+    memset(text, 0, sizeof text);
+    approval_words_put_waits_for(&buf, APPROVAL_WORDS_WAITS_NOT, &moment);
+    CHECK_EQ_STR(test, text, "");
+    approval_words_put_waits_for(&buf, APPROVAL_WORDS_WAITS_KEY, &moment);
+    CHECK_EQ_STR(test, text,
+                 "nothing goes out while the key of this channel is missing on the server; "
+                 "when it is set in time, it goes out by itself on Tuesday, 19 January 2027 at 12:00");
+    buf = (posting_view_buf){.data = text, .cap = sizeof text - 1u};
+    memset(text, 0, sizeof text);
+    approval_words_put_waits_for(&buf, APPROVAL_WORDS_WAITS_SWITCH, NULL);
+    CHECK_EQ_STR(test, text,
+                 "nothing goes out while publishing is switched off; "
+                 "when it is switched on in time, it goes out by itself at that time.");
+    CHECK_EQ_STR(test, approval_words_by_person(),
+                 "this channel is not posted through its API, so somebody has to put it up there");
+}
+
 CTEST_SUITE("approval_after",
             {"a_new_post_leaves_by_itself_or_waits_for_schedule", t_a_new_post_leaves_by_itself_or_waits_for_schedule},
             {"a_change_goes_out_or_stays_with_a_person", t_a_change_goes_out_or_stays_with_a_person},
-            {"a_refusal_is_named_once_on_the_sheet", t_a_refusal_is_named_once_on_the_sheet})
+            {"a_refusal_is_named_once_on_the_sheet", t_a_refusal_is_named_once_on_the_sheet},
+            {"waits_for_and_by_person_share_the_words", t_waits_for_and_by_person_share_the_words})

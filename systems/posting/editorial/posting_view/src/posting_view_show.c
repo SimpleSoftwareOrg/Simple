@@ -56,12 +56,14 @@ static void append_show_notes(posting_view_buf *buf, const posting_view_facts *f
     if (posting_view_put_week(buf, facts, entry->post_id, "week: ")) posting_view_buf_raw(buf, "\n", 1u);
 }
 
-static void append_show_head(posting_view_buf *buf, const posting_view_facts *facts, const posts_entry *entry) {
+static void append_show_head(posting_view_buf *buf, const posting_view_ctx *ctx, const posts_entry *entry) {
+    const posting_view_facts *facts = &ctx->facts;
     const posting_alert_record *missed = posting_view_missed(facts, entry);
     posting_answer_lines_put_show_head(buf, entry);
     if (missed == NULL) posting_view_put_post_state(buf, facts, entry);
     else posting_view_append_missed(buf, facts, missed);
     posting_lines_put_row_end(buf);
+    if (missed == NULL && ctx->for_page == 0u) posting_facts_stands(buf, facts, entry, false);
     append_show_notes(buf, facts, entry);
     posting_view_put_no_step(buf, "do: ", posting_view_no_step(facts, entry), "\n");
 }
@@ -105,7 +107,8 @@ void posting_view_render_show_found(const posting_view_ctx *ctx, const posts_ent
     size_t bounded = text.len <= EDITORIAL_TEXT_MAX ? text.len : EDITORIAL_TEXT_MAX;
     if (!posting_view_narrow_u32(bounded, &text_len)) return;
     emit_show_hash(ctx, (const unsigned char *)(text.ptr != NULL ? text.ptr : ""), text_len);
-    append_show_head(reply, &ctx->facts, entry);
+    posting_view_note_refused(ctx, entry);
+    append_show_head(reply, ctx, entry);
     append_show_approval(ctx, entry, reply);
     posting_names_append_show(reply, &ctx->facts, entry);
     posting_lines_put_blob_ref(reply, "text_blob", ctx->scratch->blob_hash, text_len);
@@ -132,6 +135,7 @@ void posting_view_fill_show_sheet(const posting_view_ctx *ctx, const posts_entry
                                  posting_view_buf *sheet, uint8_t *deed_kind) {
     posting_view_ctx sheet_ctx = *ctx;
     sheet_ctx.out = NULL;
+    sheet_ctx.for_page = 1u;
     ctx->scratch->wait_parts = (posting_parts){0};
     posting_view_note_waiting(&ctx->facts);
     posting_view_render_show_found(&sheet_ctx, entry, sheet);

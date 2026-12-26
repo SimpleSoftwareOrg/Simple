@@ -8,10 +8,36 @@ one that holds is the answer. It holds no state. It is meant for the pages of th
 | `goes_out_as_things_stand` | The answer for one planned post. The caller gives its time, and `is_quiet` when it knows that the day was made quiet. A pause of the channel counts only when it is not over at that time: `GOES_OUT_LATER` when the post is still sent after it, `GOES_OUT_PAUSED` when the pause ends after the limit for late posts or after the start of the event. |
 | `goes_out_pause_end` | When the pause ends that holds the post at its time, 0 when none does. |
 | `goes_out_text_fits` | Whether the request builder of the service takes this text. A test in `systems/posting/system` compares it with each builder at the limit and one over. |
-| `goes_out_key_bit` | The bit of `keys_gone` for a key number of `posting_keys`. The caller reads the keys, because their book is a module. |
+| `goes_out_key_of` | Whether the key needed for a channel is unknown, there, missing, or not needed (not Telegram, or not posted through its API). A test-account channel asks the test key, any other the live key. |
+| `goes_out_keys_gone` | Builds `keys_gone` from `posting_alerts_state`; only `missing` sets a bit, and the staff bot key is never included. |
+| `goes_out_promise` | What a reader may be told for a planned post, combining `goes_out_as_things_stand` and `goes_out_key_of`. |
+| `goes_out_key_bit` | The bit of `keys_gone` for a key number of `posting_keys`. |
 | `goes_out_words` | The answer in words. |
 
 `GOES_OUT_BY_HAND` and `GOES_OUT_AT_THE_DESK` are no faults: Simple does not send such a post, somebody has to.
+
+## Promise to the reader
+
+Pages and answers must ask `goes_out_promise` and never combine `goes_out_as_things_stand` and `goes_out_key_of` themselves. `GOES_OUT_SAY_GOES`
+means it goes out by itself (or later, after a pause) and its key is there or not needed; `GOES_OUT_SAY_PLANNED` means nothing speaks against it
+but the key is unknown ("Planned for", never "Goes out"); `GOES_OUT_SAY_NOT` means a reason applies (from `goes_out_as_things_stand` or a missing key).
+
+| `goes_out_why` | `UNKNOWN` | `THERE` | `MISSING` | `NOT_NEEDED` |
+|---|---|---|---|---|
+| `GOES_OUT_BY_ITSELF` | `PLANNED` | `GOES` | `NOT` | `GOES` |
+| `GOES_OUT_LATER` | `PLANNED` | `GOES` | `NOT` | `GOES` |
+| `GOES_OUT_DISABLED` | `NOT` | `NOT` | `NOT` | `NOT` |
+| `GOES_OUT_OFF` | `NOT` | `NOT` | `NOT` | `NOT` |
+| `GOES_OUT_STOPPED` | `NOT` | `NOT` | `NOT` | `NOT` |
+| `GOES_OUT_NO_PLACE` | `NOT` | `NOT` | `NOT` | `NOT` |
+| `GOES_OUT_OLD_ONLINE` | `NOT` | `NOT` | `NOT` | `NOT` |
+| `GOES_OUT_QUIET_DAY` | `NOT` | `NOT` | `NOT` | `NOT` |
+| `GOES_OUT_PAUSED` | `NOT` | `NOT` | `NOT` | `NOT` |
+| `GOES_OUT_NO_YES` | `NOT` | `NOT` | `NOT` | `NOT` |
+| `GOES_OUT_TOO_LONG` | `NOT` | `NOT` | `NOT` | `NOT` |
+| `GOES_OUT_NO_KEY` | `NOT` | `NOT` | `NOT` | `NOT` |
+| `GOES_OUT_BY_HAND` | `NOT` | `NOT` | `NOT` | `NOT` |
+| `GOES_OUT_AT_THE_DESK` | `NOT` | `NOT` | `NOT` | `NOT` |
 
 Not asked, because it needs the call itself: an address or a picture that the service refuses, too many hashtags, a key that is there but wrong
 and was not tried yet.

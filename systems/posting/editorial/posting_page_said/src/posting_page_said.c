@@ -4,11 +4,11 @@
 #include <string.h>
 
 #include "lib/base/core/buf.h"
-#include "systems/posting/editorial/posting_page/src/posting_page_internal.h"
+#include "systems/posting/editorial/posting_page_said/src/posting_page_said_internal.h"
 #include "systems/posting/shared/posting_approval/posting_approval.h"
 
 enum {
-    POSTING_PAGE_SAID_KEY_SLOTS = 48,
+    POSTING_PAGE_SAID_KEY_SLOTS = 49,
     POSTING_PAGE_SAID_SLOT_CANNOT = 36,
     POSTING_PAGE_SAID_SLOT_PRICE = 44,
     POSTING_PAGE_SAID_SLOT_OTHER = 46,
@@ -82,6 +82,8 @@ static const posting_page_said_rule POSTING_PAGE_SAID_RULES[] = {
     {.prefix = "check: ", .key = "check", .kind = POSTING_PAGE_SAID_NOTE, .target = 0u, .key_slot = 41u},
     {.prefix = "edited_text_new_time", .key = "edited_text_new_time", .kind = POSTING_PAGE_SAID_NOTE, .target = 0u, .key_slot = 42u},
     {.prefix = "new_text", .key = "new_text", .kind = POSTING_PAGE_SAID_NOTE, .target = 0u, .key_slot = 43u},
+    {.prefix = "look first: ", .key = "look_first", .kind = POSTING_PAGE_SAID_NOTE, .target = 0u, .key_slot = 48u},
+    {.prefix = "settle first: ", .key = "settle_first", .kind = POSTING_PAGE_SAID_NOTE, .target = 0u, .key_slot = 45u},
 };
 
 static const posting_page_said_rule POSTING_PAGE_SAID_OTHER = {

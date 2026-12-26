@@ -9,7 +9,9 @@
 #include "systems/posting/editorial/posting_view/tests/posting_view_waiting_kit.h"
 
 static posting_view_bench lstep_bench;
+static posting_view_scratch lstep_scratch;
 static posting_view_order lstep_order;
+static posting_view_ctx lstep_ctx;
 static uint32_t lstep_counts[POSTING_VIEW_GROUPS];
 static char lstep_act[64];
 
@@ -94,9 +96,11 @@ static void lstep_check_rendered(ctest_t *test, int64_t now_utc, uint8_t action_
                  .address = {.system = 1u, .slot = 1u}},
         .action = action_tool, .outcome = 1u, .count = 16u};
     posting_view_facts facts = lstep_facts(now_utc);
+    lstep_ctx = (posting_view_ctx){.facts = facts, .scratch = &lstep_scratch, .now_us = now_utc * 1000000};
     posting_view_note_waiting(&facts);
     CHECK_EQ_I64(test, posting_view_bench_render(&lstep_bench, &wait_ans, NULL, 0u), EVTEST_OK);
     for (uint32_t slot = 0u; slot < POSTS_CAP; slot++) {
+        posting_view_note_refused(&lstep_ctx, &facts.posts->entries[slot]);
         lstep_check_post(test, &facts, slot, lstep_bench.rendered);
     }
 }
@@ -114,13 +118,20 @@ static void lstep_check_slice(ctest_t *test, uint32_t start, uint32_t end) {
     }
 }
 
-static void t_list_step_generator_0(ctest_t *test) { lstep_check_slice(test, 0u, 4u); }
-static void t_list_step_generator_1(ctest_t *test) { lstep_check_slice(test, 4u, 8u); }
-static void t_list_step_generator_2(ctest_t *test) { lstep_check_slice(test, 8u, 12u); }
-static void t_list_step_generator_3(ctest_t *test) { lstep_check_slice(test, 12u, 16u); }
-static void t_list_step_generator_4(ctest_t *test) { lstep_check_slice(test, 16u, 20u); }
-static void t_list_step_generator_5(ctest_t *test) { lstep_check_slice(test, 20u, 24u); }
-static void t_list_step_generator_6(ctest_t *test) { lstep_check_slice(test, 24u, A1_KIND_COUNT); }
+static void t_list_step_generator_0(ctest_t *test) { lstep_check_slice(test, 0u, 2u); }
+static void t_list_step_generator_1(ctest_t *test) { lstep_check_slice(test, 2u, 4u); }
+static void t_list_step_generator_2(ctest_t *test) { lstep_check_slice(test, 4u, 6u); }
+static void t_list_step_generator_3(ctest_t *test) { lstep_check_slice(test, 6u, 8u); }
+static void t_list_step_generator_4(ctest_t *test) { lstep_check_slice(test, 8u, 10u); }
+static void t_list_step_generator_5(ctest_t *test) { lstep_check_slice(test, 10u, 12u); }
+static void t_list_step_generator_6(ctest_t *test) { lstep_check_slice(test, 12u, 14u); }
+static void t_list_step_generator_7(ctest_t *test) { lstep_check_slice(test, 14u, 16u); }
+static void t_list_step_generator_8(ctest_t *test) { lstep_check_slice(test, 16u, 18u); }
+static void t_list_step_generator_9(ctest_t *test) { lstep_check_slice(test, 18u, 20u); }
+static void t_list_step_generator_10(ctest_t *test) { lstep_check_slice(test, 20u, 22u); }
+static void t_list_step_generator_11(ctest_t *test) { lstep_check_slice(test, 22u, 24u); }
+static void t_list_step_generator_12(ctest_t *test) { lstep_check_slice(test, 24u, 26u); }
+static void t_list_step_generator_13(ctest_t *test) { lstep_check_slice(test, 26u, A1_KIND_COUNT); }
 
 static void lstep_seed_quiet_post(void) {
     editorial_post_approved approved = {.revision = 1u, .person = 1u};
@@ -233,5 +244,12 @@ CTEST_SUITE("posting_view_list_step",
             {"list_step_generator_4", t_list_step_generator_4},
             {"list_step_generator_5", t_list_step_generator_5},
             {"list_step_generator_6", t_list_step_generator_6},
+            {"list_step_generator_7", t_list_step_generator_7},
+            {"list_step_generator_8", t_list_step_generator_8},
+            {"list_step_generator_9", t_list_step_generator_9},
+            {"list_step_generator_10", t_list_step_generator_10},
+            {"list_step_generator_11", t_list_step_generator_11},
+            {"list_step_generator_12", t_list_step_generator_12},
+            {"list_step_generator_13", t_list_step_generator_13},
             {"list_step_groups_first", t_list_step_groups_first},
             {"list_step_groups_more", t_list_step_groups_more})

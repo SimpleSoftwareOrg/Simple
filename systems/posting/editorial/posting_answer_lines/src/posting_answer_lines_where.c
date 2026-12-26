@@ -130,13 +130,153 @@ void posting_answer_lines_put_label(posting_view_buf *buf, posting_part part, co
     else posting_view_buf_cstr(buf, label);
 }
 
+static const char POSTING_ANSWER_LINES_SETTLE_HEAD[] =
+    "settle first: an earlier change of this post has no answer yet; "
+    "call resolve with pub_id=";
+static const char POSTING_ANSWER_LINES_SETTLE_TAIL[] =
+    ", then decide about the new text";
+static const char POSTING_ANSWER_LINES_LOOK_GONE_HEAD[] =
+    "look first: a later look did not find the message on the channel; ";
+static const char POSTING_ANSWER_LINES_LOOK_GONE_TAIL[] =
+    "; if it is there, correct the text there by hand and call reject for this new text";
+static const char POSTING_ANSWER_LINES_LOOK_REJECTED[] =
+    "look first: the channel has rejected the message that is online "
+    "and does not say whether an older version is there; "
+    "open the channel and look, then decide about the new text";
+static const char POSTING_ANSWER_LINES_DENY_DO[] =
+    "look at it with show; `approve` refuses this post now, and show says why";
+
+static bool posting_answer_lines_has_older(const posting_answer_lines_need_out *out) {
+    return out->lost_pub_id != NULL || out->older_message != NEED_WORDS_MESSAGE_FINE;
+}
+
+static void posting_answer_lines_put_look_gone(posting_view_buf *buf,
+                                               const posting_answer_lines_need_out *out) {
+    bool has_begun = out->post != NULL && out->post->has_begun != 0u;
+    posting_view_buf_cstr(buf, POSTING_ANSWER_LINES_LOOK_GONE_HEAD);
+    posting_view_buf_cstr(buf, need_words_do(need_words_after_live(true, has_begun)));
+    posting_view_buf_cstr(buf, POSTING_ANSWER_LINES_LOOK_GONE_TAIL);
+}
+
+static void posting_answer_lines_put_older_words(posting_view_buf *buf,
+                                                 const posting_answer_lines_need_out *out,
+                                                 const char *between) {
+    bool has_settle = out->lost_pub_id != NULL;
+    bool has_look = out->older_message != NEED_WORDS_MESSAGE_FINE;
+    if (has_settle) {
+        posting_view_buf_id(buf, POSTING_ANSWER_LINES_SETTLE_HEAD, out->lost_pub_id);
+        posting_view_buf_cstr(buf, POSTING_ANSWER_LINES_SETTLE_TAIL);
+        if (has_look) posting_view_buf_cstr(buf, between);
+    }
+    if (!has_look) return;
+    if (out->older_message == NEED_WORDS_MESSAGE_GONE) posting_answer_lines_put_look_gone(buf, out);
+    else posting_view_buf_cstr(buf, POSTING_ANSWER_LINES_LOOK_REJECTED);
+}
+
+static void posting_answer_lines_put_older_show(posting_view_buf *buf,
+                                                const posting_answer_lines_need_out *out) {
+    if (!posting_answer_lines_has_older(out)) return;
+    posting_view_buf_part(buf, POSTING_PART_ONLINE, "");
+    posting_answer_lines_put_older_words(buf, out, "\n");
+    posting_view_buf_part_end(buf);
+    posting_view_buf_raw(buf, "\n", 1u);
+}
+
+static void posting_answer_lines_put_older_wait(posting_view_buf *buf,
+                                                const posting_answer_lines_need_out *out,
+                                                bool has_reason) {
+    if (!posting_answer_lines_has_older(out)) return;
+    posting_view_buf_part(buf, POSTING_PART_ONLINE, has_reason ? "; " : " reason=");
+    posting_answer_lines_put_older_words(buf, out, "; ");
+    posting_view_buf_part_end(buf);
+}
+
+void posting_answer_lines_put_older(posting_view_buf *buf, const posting_answer_lines_need_out *out) {
+    if (out->is_show != 0u) posting_answer_lines_put_older_show(buf, out);
+    else if (out->why_part == POSTING_PART_REASON) posting_answer_lines_put_older_wait(buf, out, false);
+}
+
+static void posting_answer_lines_put_older_between(posting_view_buf *buf,
+                                                   const posting_answer_lines_need_out *out) {
+    const char *step_label = out->step_label;
+    if (out->is_show != 0u) {
+        posting_view_buf_part_end(buf);
+        posting_view_buf_raw(buf, "\n", 1u);
+        posting_answer_lines_put_older_show(buf, out);
+        if (step_label[0] == '\n') step_label += 1;
+    } else if (out->why_part == POSTING_PART_REASON) {
+        posting_answer_lines_put_older_wait(buf, out, true);
+    }
+    posting_answer_lines_put_label(buf, out->step_part, step_label);
+}
+
 void posting_answer_lines_put_need_text(posting_view_buf *buf, const posting_answer_lines_need_out *out) {
     posting_answer_lines_put_label(buf, out->why_part, out->why_label);
     need_words_put_why(buf, out->post);
-    posting_answer_lines_put_label(buf, out->step_part, out->step_label);
+    posting_answer_lines_put_older_between(buf, out);
     posting_view_buf_cstr(buf, need_words_do(out->need));
     if (out->end != NULL && out->end[0] != '\0') {
         posting_view_buf_part_end(buf);
         posting_view_buf_cstr(buf, out->end);
     }
+}
+
+bool posting_answer_lines_put_need_or_older(posting_view_buf *buf,
+                                            const posting_answer_lines_need_out *out) {
+    bool has_need = need_words_lacks_part(out->need) || need_words_is_after_live(out->need);
+    if (!has_need || (out->is_show != 0u && out->need == NEED_WORDS_PICTURE_REFUSED)) {
+        posting_answer_lines_put_older(buf, out);
+        return false;
+    }
+    posting_answer_lines_put_need_text(buf, out);
+    return out->why_part == POSTING_PART_DO || out->step_part == POSTING_PART_DO;
+}
+
+lost_words_step posting_answer_lines_deny_draft(lost_words_step step, uint8_t state,
+                                                bool is_refused, uint8_t older_message) {
+    if (state != EDITORIAL_POST_DRAFT || !is_refused) return step;
+    if (step.action == NULL || strcmp(step.action, "approve") != 0) return step;
+    if (older_message == NEED_WORDS_MESSAGE_GONE) return (lost_words_step){.action = "show"};
+    return (lost_words_step){.action = "show", .todo = POSTING_ANSWER_LINES_DENY_DO};
+}
+
+bool posting_answer_lines_is_deny_do(core_str_t todo) {
+    size_t len = sizeof POSTING_ANSWER_LINES_DENY_DO - 1u;
+    return todo.ptr != NULL && todo.len == len && memcmp(todo.ptr, POSTING_ANSWER_LINES_DENY_DO, len) == 0;
+}
+
+void posting_answer_lines_deny_do(posting_view_buf *buf, lost_words_step step) {
+    if (step.todo == NULL || !posting_answer_lines_is_deny_do(core_str_from_cstr(step.todo))) return;
+    posting_view_buf_part_cstr(buf, POSTING_PART_DO, " do=", step.todo);
+    posting_view_buf_mark_step(buf, "show");
+}
+
+void posting_answer_lines_put_seen(posting_view_buf *buf, uint32_t confirmed,
+                                   bool unseen, bool is_business) {
+    posting_view_buf_cstr(buf, " confirmed=");
+    posting_view_buf_u64(buf, confirmed);
+    if (!unseen) return;
+    posting_view_buf_cstr(buf, is_business ? " note=in review by Google, not yet seen online"
+                                           : " note=not yet seen online, look there");
+}
+
+void posting_answer_lines_put_unseen(posting_view_buf *buf, uint32_t total, uint32_t reviewed) {
+    if (total == 0u) return;
+    posting_view_buf_cstr(buf, "not_seen_online count=");
+    posting_view_buf_u64(buf, total);
+    posting_view_buf_cstr(buf, " in_review_by_google=");
+    posting_view_buf_u64(buf, reviewed);
+    posting_view_buf_cstr(buf, " action=none (live, but no look has seen them online yet; show and where say which)\n");
+}
+
+bool posting_answer_lines_say_scheduled(posting_view_buf *buf, const posting_when_plan *plan,
+                                        bool leaves_batch) {
+    if (leaves_batch) {
+        posting_view_buf_cstr(buf, "It leaves the week's batch; the other approved posts of that week still wait.\n");
+        return false;
+    }
+    posting_view_buf_cstr(buf, "Nothing changed: this post stays ");
+    posting_when_put_plan(buf, plan);
+    posting_view_buf_cstr(buf, ". To send this post on its own, call schedule with at \"YYYY-MM-DD HH:MM\" or \"now\".\n");
+    return true;
 }

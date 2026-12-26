@@ -366,7 +366,7 @@ static lost_words_step text_step(const posting_view_facts *facts, const posting_
     if (step.action == NULL) step = posting_facts_held_step(facts, entry);
     if (step.action != NULL || record->kind == POSTING_ALERT_POST_MISSED) return step;
     if (record->kind == POSTING_ALERT_POST_FAILED) return failed_words_next(facts->content, entry->post_id, entry->state);
-    step = lost_words_next(facts->content, entry->post_id, entry->state);
+    step = posting_facts_text_next(facts, entry);
     return posting_answer_lines_is_waiting_draft(record, entry) && strcmp(step.action, "approve") == 0
                ? (lost_words_step){0} : step;
 }

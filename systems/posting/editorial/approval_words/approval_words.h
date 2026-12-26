@@ -36,7 +36,8 @@ typedef enum approval_words_waits {
     APPROVAL_WORDS_WAITS_STOPPED = 8,
     APPROVAL_WORDS_WAITS_SWITCH = 16,
     APPROVAL_WORDS_WAITS_OLD = 32,
-    APPROVAL_WORDS_WAITS_PAUSE = 64
+    APPROVAL_WORDS_WAITS_PAUSE = 64,
+    APPROVAL_WORDS_WAITS_KEY = 128
 } approval_words_waits;
 
 enum { APPROVAL_WORDS_RULES_BYTES = 4 };
@@ -96,6 +97,8 @@ int32_t approval_words_sheet_day(const uint8_t asked[EDITORIAL_HASH_BYTES]);
 void approval_words_other_day(posting_view_buf *buf, const posting_when_moment *now, const posting_when_moment *then);
 bool approval_words_may_approve(const approval_words_post *post, posting_content_approval *found);
 void approval_words_put_after(posting_view_buf *buf, const approval_words_will *will, const posting_when_plan *plan);
+void approval_words_put_waits_for(posting_view_buf *buf, uint8_t waits, const posting_when_moment *moment);
+const char *approval_words_by_person(void);
 posting_lines_moved approval_words_sheet_moved(const approval_words_post *post, const posting_content_approval *found,
                                                const uint8_t asked[EDITORIAL_HASH_BYTES]);
 bool approval_words_is_being_sent(const posting_content_state *content, const uint8_t post_id[EDITORIAL_ID_BYTES], uint8_t post_state,
