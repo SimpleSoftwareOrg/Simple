@@ -18,13 +18,13 @@ static const char own_foot[] =
     ",{'id':'_quiet','component':'Column','children':{'path':'/_/quiet','componentId':'_state'}}";
 
 static const char own_who[] =
-    ",{'id':'_who','component':'Text','variant':'caption','juiVerbatim':true,'text':{'@path':'/_/who'}}";
+    ",{'id':'_who','component':'Text','variant':'caption','juiTone':'quiet','juiVerbatim':true,'text':{'@path':'/_/who'}}";
 
 static void own_root(blockpage_work *work) {
     const blockpage *build = work->build;
     core_buf_t *out = &work->parts;
     bool menu = blockpage_has_menu(build);
-    if (menu && build->page.wide >= BLOCKPAGE_NARROW_BELOW) {
+    if (blockpage_has_side(build)) {
         frame_put(out, ",{'id':'root','component':'Row','align':'stretch','children':['_side','_middle']}", own_none);
     } else {
         frame_put(out, ",{'id':'root','component':'Column','children':['_middle'", own_none);
@@ -38,7 +38,7 @@ static void own_root(blockpage_work *work) {
 static uint32_t own_spare(const blockpage *build) {
     uint32_t room = build->page.wide;
     if (build->has_body) return 0;
-    if (room >= BLOCKPAGE_NARROW_BELOW && blockpage_has_menu(build)) room -= BLOCKPAGE_SIDE;
+    if (blockpage_has_side(build)) room -= BLOCKPAGE_SIDE;
     return room > BLOCKPAGE_ROOM_MOST ? (room - BLOCKPAGE_ROOM_MOST) / BLOCKPAGE_ROOM_STEP : 0;
 }
 
@@ -61,7 +61,7 @@ static void own_scroll(blockpage_work *work) {
         frame_put(out, ",'_~'", (core_str_t){.ptr = build->pieces[index].key, .len = build->pieces[index].key_bytes});
     }
     if (build->has_body) frame_put(out, ",'c_body'", own_none);
-    frame_put(out, blockpage_names_who(build) ? ",'_quiet','_who','_answers']}" : ",'_quiet','_answers']}", own_none);
+    frame_put(out, blockpage_names_who(build) && !blockpage_has_side(build) ? ",'_quiet','_who','_answers']}" : ",'_quiet','_answers']}", own_none);
 }
 
 static void own_parts(blockpage_work *work) {

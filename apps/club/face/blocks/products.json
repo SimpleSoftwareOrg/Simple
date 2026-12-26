@@ -24,7 +24,7 @@
     {"id": "group_note", "component": "Text", "juiVerbatim": true, "juiTone": "quiet", "text": {"@path": "words"}},
     {"id": "calm", "component": "Column", "children": {"path": "/drinks/none", "componentId": "calm_words"}},
     {"id": "calm_words", "component": "Text", "juiVerbatim": true, "text": {"@path": "text"}},
-    {"id": "drinks", "component": "Column", "children": {"path": "/drinks/rows", "componentId": "drink"}},
+    {"id": "drinks", "component": "Column", "juiRows": true, "children": {"path": "/drinks/rows", "componentId": "drink"}},
     {"id": "drink", "component": "Button", "variant": "borderless", "child": "drink_line", "action": {"event": {"name": "_go", "context": {"to": {"@path": "open"}}}}},
     {"id": "drink_line", "component": "Row", "align": "center", "children": ["drink_name", "drink_end"]},
     {"id": "drink_name", "component": "Text", "juiVerbatim": true, "weight": 3, "text": {"@path": "name"}},
