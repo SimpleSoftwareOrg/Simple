@@ -680,6 +680,15 @@ c_test(
 )
 
 c_test(
+    name = "posting_view_stands_now_test",
+    srcs = ["tests/posting_view_stands_now_test.c"],
+    deps = [
+        ":show_kit",
+        "//systems/posting/shared/posting_content:kit",
+    ],
+)
+
+c_test(
     name = "posting_view_refused_test",
     srcs = ["tests/posting_view_refused_test.c"],
     deps = [

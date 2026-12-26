@@ -39,6 +39,7 @@ typedef struct posting_view_ctx {
     char *show_prices;
     ev_out *out;
     int64_t now_us;
+    uint8_t for_page;
 } posting_view_ctx;
 
 typedef struct posting_view_pages {

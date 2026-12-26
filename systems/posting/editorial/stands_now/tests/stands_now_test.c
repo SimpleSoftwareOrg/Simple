@@ -1,0 +1,283 @@
+#include <string.h>
+
+#include "ctest/ctest.h"
+#include "systems/posting/editorial/alert_book/alert_book_write.h"
+#include "systems/posting/editorial/stands_now/stands_now.h"
+#include "systems/posting/shared/posting_content/tests/posting_content_kit.h"
+
+enum {
+    STANDS_CHANNEL = 3,
+    STANDS_NOW = 1800000000,
+    STANDS_DUE = 1800086400,
+    STANDS_START = 1800172800,
+    STANDS_PAUSE_S = 3600,
+    STANDS_SOON_S = 600,
+    STANDS_LIVE_KEY = 2
+};
+
+static const uint8_t STANDS_POST[EDITORIAL_ID_BYTES] = {9};
+static const uint8_t STANDS_EVENT[EDITORIAL_ID_BYTES] = {7};
+static posting_content_state stands_content;
+static posting_alerts_state stands_alerts;
+static publications_channel stands_channels[EDITORIAL_CHANNELS_MAX];
+static goes_out_facts stands_facts;
+static goes_out_plan stands_plan;
+static char stands_out[1024];
+
+static const char *const STANDS_EXPECTED[GOES_OUT_WHYS] = {
+    [GOES_OUT_BY_ITSELF] = "",
+    [GOES_OUT_DISABLED] =
+        "nothing goes out while this channel is switched off in its settings; "
+        "when it is switched on in time, it goes out by itself on Saturday, 16 January 2027 at 10:00",
+    [GOES_OUT_OFF] =
+        "nothing goes out while publishing is switched off; "
+        "when it is switched on in time, it goes out by itself on Saturday, 16 January 2027 at 10:00",
+    [GOES_OUT_STOPPED] =
+        "nothing goes out while this channel is stopped, `alerts` says why; "
+        "when it runs again in time, it goes out by itself on Saturday, 16 January 2027 at 10:00",
+    [GOES_OUT_NO_PLACE] =
+        "nothing goes out while no place is set for this post, `route_ids_set` sets one; "
+        "when that is done in time, it goes out by itself on Saturday, 16 January 2027 at 10:00",
+    [GOES_OUT_OLD_ONLINE] =
+        "nothing goes out while the old message of this post may still be online, `alerts` says what to do; "
+        "when it is gone in time, it goes out by itself on Saturday, 16 January 2027 at 10:00",
+    [GOES_OUT_QUIET_DAY] =
+        "nothing goes out: its day became a quiet day after its time was set, so it does not go out on that day",
+    [GOES_OUT_PAUSED] =
+        "nothing goes out for it: this channel asked for a pause until Friday, 15 January 2027 at 11:00, "
+        "and that is too late for this post",
+    [GOES_OUT_NO_YES] = "",
+    [GOES_OUT_TOO_LONG] =
+        "nothing goes out: the text is longer than this channel takes now; "
+        "call `edit`, then `approve` and `schedule`",
+    [GOES_OUT_NO_KEY] =
+        "nothing goes out while the key of this channel is missing on the server; "
+        "when it is set in time, it goes out by itself on Saturday, 16 January 2027 at 10:00",
+    [GOES_OUT_BY_HAND] =
+        "this channel is not posted through its API, so somebody has to put it up there",
+    [GOES_OUT_AT_THE_DESK] =
+        "this channel is not posted through its API, so somebody has to put it up there",
+    [GOES_OUT_LATER] =
+        "it goes out later than planned: this channel asked for a pause until Friday, 15 January 2027 at 11:00"};
+
+static void stands_open(ctest_t *test) {
+    static const posting_route_ids place = {.present = 1u, .count = 1u, .channel = STANDS_CHANNEL,
+                                            .items = {{.kind = 1u, .len = 14u, .value = "-1001234567890"}}};
+    const editorial_rule_zone_set zone = {.std_offset_s = 7200, .dst_offset_s = 7200};
+    const editorial_post_drafted fact = {.post_id = {9}, .event_id = {7}, .event_start_utc = STANDS_START,
+                                         .revision = 1u, .text_bytes = 4u, .channel = STANDS_CHANNEL,
+                                         .brand = 1u, .lang = {'e', 'n'}};
+    memset(&stands_content, 0, sizeof stands_content);
+    memset(stands_channels, 0, sizeof stands_channels);
+    posting_alerts_init(&stands_alerts);
+    posting_alerts_note_switch(&stands_alerts, STANDS_CHANNEL, true);
+    stands_channels[STANDS_CHANNEL - 1u] = (publications_channel){
+        .channel = STANDS_CHANNEL, .mode = EDITORIAL_MODE_API, .enabled = 1u, .has_desc = 1u};
+    stands_content.zone = zone;
+    stands_content.has_zone = 1u;
+    CHECK(test, posting_content_kit_event(&stands_content, STANDS_EVENT, STANDS_START));
+    stands_content.channels[STANDS_CHANNEL - 1u].has_desc = 1u;
+    stands_content.channels[STANDS_CHANNEL - 1u].desc = (editorial_channel_desc){
+        .mode = EDITORIAL_MODE_API, .service = 1u, .enabled = 1u};
+    CHECK(test, posting_route_take_ids(&stands_content.places, &place));
+    CHECK(test, posting_content_kit_post(&stands_content, &fact, "Text"));
+    CHECK(test, posting_content_kit_approve(&stands_content, STANDS_POST));
+    stands_content.posts[0].state = POSTING_BOOK_POST_SCHEDULED;
+    stands_facts = (goes_out_facts){
+        .content = &stands_content,
+        .held = {.alerts = &stands_alerts, .channels = stands_channels, .now_utc = STANDS_NOW}};
+    stands_plan = (goes_out_plan){.post_id = STANDS_POST, .due_utc = STANDS_DUE, .channel = STANDS_CHANNEL};
+}
+
+static posting_view_buf stands_reset(void) {
+    memset(stands_out, 0, sizeof stands_out);
+    return (posting_view_buf){.data = stands_out, .cap = sizeof stands_out - 1u};
+}
+
+static void stands_make_more(goes_out_why why) {
+    if (why == GOES_OUT_PAUSED || why == GOES_OUT_LATER) {
+        posting_stops_pause(&stands_alerts.stops, STANDS_CHANNEL, (int64_t)STANDS_NOW * 1000000, STANDS_PAUSE_S);
+        stands_plan.due_utc = STANDS_NOW + STANDS_SOON_S;
+        stands_alerts.missed_limit_s = why == GOES_OUT_PAUSED ? 600u : 21600u;
+    } else if (why == GOES_OUT_NO_YES) {
+        stands_content.posts[0].has_approval = 0u;
+    } else if (why == GOES_OUT_TOO_LONG) {
+        stands_content.channels[STANDS_CHANNEL - 1u].desc.text_max_chars = 3u;
+    } else if (why == GOES_OUT_NO_KEY) {
+        stands_facts.keys_gone = goes_out_key_bit(STANDS_LIVE_KEY);
+    } else if (why == GOES_OUT_BY_HAND) {
+        stands_channels[STANDS_CHANNEL - 1u].mode = EDITORIAL_MODE_MANUAL;
+    } else if (why == GOES_OUT_AT_THE_DESK) {
+        stands_channels[STANDS_CHANNEL - 1u].mode = EDITORIAL_MODE_DESK;
+    }
+}
+
+static void stands_make_reason(ctest_t *test, goes_out_why why) {
+    stands_open(test);
+    if (why == GOES_OUT_DISABLED) {
+        stands_channels[STANDS_CHANNEL - 1u].enabled = 0u;
+    } else if (why == GOES_OUT_OFF) {
+        posting_alerts_note_switch(&stands_alerts, STANDS_CHANNEL, false);
+    } else if (why == GOES_OUT_STOPPED) {
+        uint8_t subject[EDITORIAL_ID_BYTES];
+        posting_alerts_channel_id(STANDS_CHANNEL, subject);
+        posting_alerts_raise(&stands_alerts, &(posting_alert_raise_req){
+            .subject = subject, .kind = POSTING_ALERT_CHANNEL_HALTED,
+            .channel = STANDS_CHANNEL, .http_status = 500u,
+            .time_us = (int64_t)STANDS_NOW * 1000000});
+    } else if (why == GOES_OUT_NO_PLACE) {
+        memset(stands_content.places.channel_route_ids, 0, sizeof stands_content.places.channel_route_ids);
+    } else if (why == GOES_OUT_OLD_ONLINE) {
+        stands_content.pubs[0] = (posting_content_pub){.pub_id = {3}, .post_id = {9}, .revision = 7u,
+                                                       .channel = STANDS_CHANNEL, .used = 1u,
+                                                       .mode = EDITORIAL_MODE_API, .state = POSTING_BOOK_PUB_LIVE};
+    } else if (why == GOES_OUT_QUIET_DAY) {
+        stands_plan.is_quiet = 1u;
+    } else {
+        stands_make_more(why);
+    }
+}
+
+static void t_all_fourteen_reasons_are_accounted_for(ctest_t *test) {
+    for (uint32_t why = 0u; why < GOES_OUT_WHYS; why++) {
+        posting_view_buf buf = stands_reset();
+        bool wrote;
+        stands_make_reason(test, (goes_out_why)why);
+        CHECK_EQ_U64(test, goes_out_as_things_stand(&stands_facts, &stands_plan), why);
+        wrote = stands_now_write(&buf, &stands_facts, &stands_plan, false);
+        CHECK_EQ_U64(test, wrote ? 1u : 0u, STANDS_EXPECTED[why][0] != '\0' ? 1u : 0u);
+        CHECK_EQ_STR(test, stands_out, STANDS_EXPECTED[why]);
+    }
+    CHECK_EQ_U64(test, GOES_OUT_WHYS, 14u);
+}
+
+static void t_keys_gone_is_zero_and_put_uses_it(ctest_t *test) {
+    posting_view_buf buf = stands_reset();
+    CHECK_EQ_U64(test, stands_now_keys_gone(), 0u);
+    stands_make_reason(test, GOES_OUT_NO_KEY);
+    stands_now_put(&buf, &stands_facts, &stands_plan, false);
+    CHECK_EQ_STR(test, stands_out, "");
+    buf = stands_reset();
+    stands_now_put_schedule(&buf, &stands_facts, &stands_plan);
+    CHECK_EQ_STR(test, stands_out, "");
+}
+
+static void t_show_and_where_wrappers_and_non_scheduled(ctest_t *test) {
+    static const uint8_t STATES[] = {POSTING_BOOK_POST_DRAFT, POSTING_BOOK_POST_STALE, POSTING_BOOK_POST_APPROVED,
+                                     POSTING_BOOK_POST_REJECTED, POSTING_BOOK_POST_WITHDRAWN};
+    posting_view_buf buf;
+    stands_make_reason(test, GOES_OUT_OFF);
+    for (uint32_t idx = 0u; idx < sizeof STATES; idx++) {
+        stands_content.posts[0].state = STATES[idx];
+        buf = stands_reset();
+        stands_now_put(&buf, &stands_facts, &stands_plan, false);
+        CHECK_EQ_STR(test, stands_out, "");
+    }
+    stands_content.posts[0].state = POSTING_BOOK_POST_SCHEDULED;
+    buf = stands_reset();
+    stands_now_put(&buf, &stands_facts, &stands_plan, false);
+    CHECK_EQ_STR(test, stands_out,
+                 "as things stand: nothing goes out while publishing is switched off; "
+                 "when it is switched on in time, it goes out by itself on Saturday, 16 January 2027 at 10:00\n");
+    buf = stands_reset();
+    stands_now_put(&buf, &stands_facts, &stands_plan, true);
+    CHECK_EQ_STR(test, stands_out,
+                 " as_things_stand=nothing goes out while publishing is switched off; "
+                 "when it is switched on in time, it goes out by itself on Saturday, 16 January 2027 at 10:00");
+}
+
+static void t_own_pub_and_overflow_suppress_output(ctest_t *test) {
+    char tiny[20];
+    posting_view_buf buf;
+    stands_make_reason(test, GOES_OUT_OFF);
+    stands_content.pubs[0] = (posting_content_pub){.pub_id = {4}, .post_id = {9}, .revision = 1u,
+                                                   .channel = STANDS_CHANNEL, .used = 1u,
+                                                   .mode = EDITORIAL_MODE_API, .state = POSTING_BOOK_PUB_DUE};
+    buf = stands_reset();
+    stands_now_put(&buf, &stands_facts, &stands_plan, false);
+    CHECK_EQ_STR(test, stands_out, "");
+    stands_content.pubs[0].state = POSTING_BOOK_PUB_IN_FLIGHT;
+    buf = stands_reset();
+    stands_now_put(&buf, &stands_facts, &stands_plan, false);
+    CHECK_EQ_STR(test, stands_out, "");
+    stands_content.pubs[0].state = POSTING_BOOK_PUB_LIVE;
+    buf = stands_reset();
+    stands_now_put(&buf, &stands_facts, &stands_plan, false);
+    CHECK_EQ_STR(test, stands_out, "");
+    stands_content.pubs[0].used = 0u;
+    memset(tiny, 0, sizeof tiny);
+    buf = (posting_view_buf){.data = tiny, .cap = sizeof tiny - 1u};
+    stands_now_put(&buf, &stands_facts, &stands_plan, false);
+    CHECK_EQ_U64(test, buf.used, 0u);
+    CHECK(test, !buf.overflow);
+}
+
+static void t_schedule_skips_hand_place_quiet_and_replaces_moment(ctest_t *test) {
+    posting_view_buf buf;
+    stands_make_reason(test, GOES_OUT_BY_HAND);
+    buf = stands_reset();
+    stands_now_put_schedule(&buf, &stands_facts, &stands_plan);
+    CHECK_EQ_STR(test, stands_out, "");
+    stands_make_reason(test, GOES_OUT_NO_PLACE);
+    buf = stands_reset();
+    stands_now_put_schedule(&buf, &stands_facts, &stands_plan);
+    CHECK_EQ_STR(test, stands_out, "");
+    stands_make_reason(test, GOES_OUT_QUIET_DAY);
+    buf = stands_reset();
+    stands_now_put_schedule(&buf, &stands_facts, &stands_plan);
+    CHECK_EQ_STR(test, stands_out, "");
+    stands_make_reason(test, GOES_OUT_STOPPED);
+    stands_content.posts[0].state = POSTING_BOOK_POST_APPROVED;
+    buf = stands_reset();
+    posting_view_buf_cstr(&buf, "Done.");
+    stands_now_put_schedule(&buf, &stands_facts, &stands_plan);
+    CHECK_EQ_STR(test, stands_out,
+                 "Done. As things stand, nothing goes out while this channel is stopped, `alerts` says why; "
+                 "when it runs again in time, it goes out by itself at that time.");
+    stands_make_reason(test, GOES_OUT_AT_THE_DESK);
+    buf = stands_reset();
+    posting_view_buf_cstr(&buf, "Done.");
+    stands_now_put_schedule(&buf, &stands_facts, &stands_plan);
+    CHECK_EQ_STR(test, stands_out,
+                 "Done. As things stand, this channel is not posted through its API, so somebody has to put it up there");
+}
+
+static void t_pause_over_before_due_writes_nothing(ctest_t *test) {
+    posting_view_buf buf = stands_reset();
+    stands_open(test);
+    posting_stops_pause(&stands_alerts.stops, STANDS_CHANNEL, (int64_t)STANDS_NOW * 1000000, STANDS_PAUSE_S);
+    stands_plan.due_utc = STANDS_NOW + STANDS_PAUSE_S;
+    stands_now_put(&buf, &stands_facts, &stands_plan, false);
+    CHECK_EQ_STR(test, stands_out, "");
+    stands_content.posts[0].event_start_utc = STANDS_NOW + STANDS_PAUSE_S - 1;
+    stands_plan.due_utc = STANDS_NOW + STANDS_SOON_S;
+    stands_alerts.missed_limit_s = 21600u;
+    buf = stands_reset();
+    stands_now_put(&buf, &stands_facts, &stands_plan, false);
+    CHECK_EQ_STR(test, stands_out,
+                 "as things stand: nothing goes out for it: this channel asked for a pause until "
+                 "Friday, 15 January 2027 at 11:00, and that is too late for this post\n");
+}
+
+static void t_full_pubs_table_stays_bounded(ctest_t *test) {
+    posting_view_buf buf = stands_reset();
+    stands_make_reason(test, GOES_OUT_OFF);
+    for (uint32_t slot = 0u; slot < POSTING_BOOK_PUBS; slot++) {
+        stands_content.pubs[slot] = (posting_content_pub){
+            .used = 1u, .post_id = {1}, .revision = 2u, .channel = STANDS_CHANNEL, .state = POSTING_BOOK_PUB_LIVE};
+    }
+    stands_now_put(&buf, &stands_facts, &stands_plan, false);
+    CHECK_EQ_STR(test, stands_out,
+                 "as things stand: nothing goes out while publishing is switched off; "
+                 "when it is switched on in time, it goes out by itself on Saturday, 16 January 2027 at 10:00\n");
+    CHECK_EQ_U64(test, POSTING_BOOK_PUBS, 4096u);
+}
+
+CTEST_SUITE("stands_now",
+            {"all_fourteen_reasons_are_accounted_for", t_all_fourteen_reasons_are_accounted_for},
+            {"keys_gone_is_zero_and_put_uses_it", t_keys_gone_is_zero_and_put_uses_it},
+            {"show_and_where_wrappers_and_non_scheduled", t_show_and_where_wrappers_and_non_scheduled},
+            {"own_pub_and_overflow_suppress_output", t_own_pub_and_overflow_suppress_output},
+            {"schedule_skips_hand_place_quiet_and_replaces_moment", t_schedule_skips_hand_place_quiet_and_replaces_moment},
+            {"pause_over_before_due_writes_nothing", t_pause_over_before_due_writes_nothing},
+            {"full_pubs_table_stays_bounded", t_full_pubs_table_stays_bounded})
