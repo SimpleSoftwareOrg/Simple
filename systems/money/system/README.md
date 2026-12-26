@@ -16,7 +16,7 @@ Front (T650d); the placeholder of `apps/club/app/club_placeholders.c` (BN1) is T
 | instances | 51 in the subsystems (10, 7, 8, 8, 18) and 5 shared; the order of 4.5: domain modules, ask, views, then `declare.rows` and `call.unwrap_2` (`call_2_module`, ruling AP2) |
 | helper libraries | `bank_lines`, `books_labels`, `invoices_lines` (BU1) are libraries of the modules, not instances |
 | binds | `payreq` (5: the `money.sales_*` facts), `watch` (5: the `bank.payreq_*` and ledger facts), `monthcheck` (7: the ledger and sales facts) and `monthchange` (11: the ledger, invoice and sales facts); the other slots of `call.unwrap_2` and of `payreq`, `watch`, `monthcheck`, `monthchange` resolve through `money_foreign` |
-| initial | five `declare.rows`: `table.tools` = `money_rows` (`MONEY_TOOLS` 11), `pos_rows` (10), `bank_rows` (6), `invoices_rows` (11), `books_rows` (21), `progress.own` {2, 1} to {2, 5} (AT1) |
+| initial | five `declare.rows`: `table.tools` = `money_rows` (`MONEY_TOOLS` 12), `pos_rows` (10), `bank_rows` (6), `invoices_rows` (11), `books_rows` (21), `progress.own` {2, 1} to {2, 5} (AT1) |
 | inputs (5) | `clock.tick` of `money`, `pos`, `bank`, `invoices`, `books`; the inbox takes all five each second (`inbox_inputs` 5, ruling CI1, as CG1 for Venue; with 4, `invoices` and `books` ticked every 2 s with `missed` 1) |
 | outlets | none (`rt.step_refused` is not listed) |
 | budgets | `inbox_inputs` 5, `inbox_bytes` 4,096, `step_bytes` 4,194,304 (below) |
@@ -101,22 +101,23 @@ route but the five `declare.row` routes (the known gap, pinned by `a_missing_dec
 
 | Start kind | Bound in bytes |
 |---|---|
-| routed `call.request_2` | 3,882,496 (the largest) |
-| `rt.started` | 1,314,840 |
-| `clock.tick` of `money`, `pos` | 262,976 each |
-| `clock.tick` of `bank` | 263,144 |
-| `clock.tick` of `books` | 263,312 |
-| `clock.tick` of `invoices` | 263,144 |
-| routed `rt.step_refused` | 608 |
+| routed `call.request_2` | 4,138,488 (the largest) |
+| `rt.started` | 1,315,120 |
+| `clock.tick` of `money`, `pos` | 263,032 each |
+| `clock.tick` of `bank` | 263,200 |
+| `clock.tick` of `books` | 263,368 |
+| `clock.tick` of `invoices` | 263,200 |
+| routed `rt.step_refused` | 888 |
 | routed pos mirror inputs | 312 to 784 (`pos.put_category` 784, `put_item` 776) |
 | routed `money.sales_put_taken_up_to` | 28,576 |
 | routed `money.sales_put_receipt` | 1,600 |
 | routed `bank.wallet_put_beneficiary` | 1,168 |
 | every other routed kind | 72 to 392 (pinned one by one in `money_bounds_test`) |
 
-The largest bound plus 80 (a refusal) is 3,882,576; `step_bytes` is the next power of two above it, 4,194,304 (ruling AU2), not
+The largest bound plus 80 (a refusal) is 4,138,568; `step_bytes` is the next power of two above it, 4,194,304 (ruling AU2), not
 4.8's prediction of 8,388,608 (4.8 says each system declaration task reports its exact bound; the bound passes the budget with
-room, so no doubling). The inbox holds the largest input record (24 bytes, a tick; `inbox_bytes` 4,096).
+room, so no doubling). 55,736 bytes stay free: one more action that answers a call needs 66,624, so the next one has to raise the step and
+the group first. The inbox holds the largest input record (24 bytes, a tick; `inbox_bytes` 4,096).
 
 ## Tests
 

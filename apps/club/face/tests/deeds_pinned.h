@@ -18,6 +18,7 @@ static const deeds_pin deeds_pinned[] = {
     {"feedback.withdraw", "asked; refused; done"},
     {"feedback.set_status", "asked; harmless; done"},
     {"money.set_forecast", "with care; harmless; done"},
+    {"money.set_income", "with care; harmless; done"},
     {"pos.add_product", "with care; refused; requested"},
     {"pos.update_product", "with care; harmless; requested"},
     {"pos.remove_product", "with care; harmless; requested"},

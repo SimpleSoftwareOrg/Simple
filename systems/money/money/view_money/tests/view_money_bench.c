@@ -441,22 +441,30 @@ static void direct_commit(ev_out *out) {
     run->commits++;
 }
 
-void vmb_direct(const money_answered_money *answered, const char *tail, uint32_t tail_bytes, vmb_direct_run *run) {
+void vmb_direct_given(const vmb_given *given, vmb_direct_run *run) {
+    const ev_handler *handler = &view_money_module.handlers[given->handler];
     ev_view_read reads[3] = {{.state = &staged_sales, .bytes = sizeof staged_sales},
                              {.state = &staged_venue, .bytes = sizeof staged_venue},
                              {.state = &staged_forecasts, .bytes = sizeof staged_forecasts}};
-    uint32_t read_count = 3u - (run->reads_missing > 3u ? 3u : run->reads_missing);
     uint32_t reads_missing = run->reads_missing;
-    ev_view view = {.tail = (const unsigned char *)tail, .tail_bytes = tail_bytes, .reads = reads,
-                    .read_count = read_count};
+    ev_view view = {.tail = (const unsigned char *)given->tail, .tail_bytes = given->tail_bytes, .reads = reads,
+                    .read_count = 3u - (reads_missing > 3u ? 3u : reads_missing)};
     ev_out out = {.reserve = direct_reserve, .commit = direct_commit, .host = run};
     unsigned char payload[MONEY_ANSWERED_MONEY_BYTES];
-    ev_head head = {.len = MONEY_ANSWERED_MONEY_BYTES + tail_bytes, .kind = MONEY_ANSWERED_MONEY, .seq = 1,
-                    .time_us = now_us};
-    memcpy(payload, answered, sizeof payload);
+    ev_head head = {.len = given->fixed_bytes + given->tail_bytes, .kind = handler->kind, .seq = 1, .time_us = now_us};
+    memcpy(payload, given->fixed, given->fixed_bytes);
     memset(run, 0, sizeof *run);
     run->reads_missing = reads_missing;
-    view_money_module.handlers[0].handle(&view, &head, payload, &out);
+    handler->handle(&view, &head, payload, &out);
+}
+
+evtest_rc vmb_deliver_income(const money_answered_income *answered) {
+    evtest_event event = {.kind = MONEY_ANSWERED_INCOME, .len = sizeof *answered, .payload = sent, .time_us = now_us,
+                          .stored = true};
+    evtest_rc result = vmb_publish();
+    if (result != EVTEST_OK) return result;
+    memcpy(sent, answered, sizeof *answered);
+    return evtest_kit_deliver(&kit, &event);
 }
 
 bool vmb_direct_text(const vmb_direct_run *run, core_str_t *text, bool *is_error) {
