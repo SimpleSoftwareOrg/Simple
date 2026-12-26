@@ -1,0 +1,598 @@
+#!/usr/bin/env python3
+"""prdoor --list FILE --mirror DIR --home DIR --repo OWNER/REPO [--expected-count N] [--withdraw-cmd PROGRAM]
+
+Reads a saved JSON list of open pull requests, compares against refs/change/pr-N[/V] in the home
+repository, pushes ready same-repository heads as refs/for/latest/pr-N, and takes back each closed pull
+request once, only when the caller confirms the full list count.
+"""
+
+import argparse
+import json
+import os
+import pathlib
+import re
+import signal
+import subprocess
+import sys
+import time
+
+DONE = 0
+FAILED = 1
+USAGE = 2
+
+MAX_LIST_BYTES = 16 * 1024 * 1024
+MAX_PULL_REQUESTS = 10000
+MAX_PR_NUMBER = 4294967295
+MAX_BRANCH_BYTES = 255
+MAX_LABEL_COUNT = 64
+MAX_LABEL_BYTES = 128
+MAX_TITLE_BYTES = 1024
+MAX_REPO_BYTES = 255
+MAX_REASON_BYTES = 240
+GIT_TIMEOUT_SECONDS = 50
+STOP_GRACE_SECONDS = 2
+
+OID_RE = re.compile(r"[0-9a-f]{40}\Z")
+ASCII_DIGITS_RE = re.compile(r"[0-9]+\Z")
+REPO_PART_RE = re.compile(r"[A-Za-z0-9._-]+\Z")
+CHANGE_VERSIONED_RE = re.compile(r"^refs/change/pr-([1-9][0-9]*)/([1-9][0-9]*)\Z")
+CHANGE_PLAIN_RE = re.compile(r"^refs/change/pr-([1-9][0-9]*)\Z")
+WITHDRAWN_RE = re.compile(r"^refs/change/withdrawn/pr-([1-9][0-9]*)/(0|[1-9][0-9]*)\Z")
+REJECTED_REASON_RE = re.compile(r"\[(?:remote )?rejected\]\s+\S+\s+->\s+\S+\s+\((.+)\)\s*\Z")
+
+
+class PrdoorError(Exception):
+    pass
+
+
+def is_control_char(ch):
+    code = ord(ch)
+    return code < 32 or 0x7F <= code <= 0x9F or code in (0x2028, 0x2029)
+
+
+def is_surrogate_char(ch):
+    code = ord(ch)
+    return 0xD800 <= code <= 0xDFFF
+
+
+def has_control_chars(text):
+    return any(is_control_char(ch) for ch in text)
+
+
+def has_surrogates(text):
+    return any(is_surrogate_char(ch) for ch in text)
+
+
+def has_whitespace(text):
+    return any(ch.isspace() for ch in text)
+
+
+def clean_text(text, max_bytes=MAX_REASON_BYTES):
+    chars = []
+    for ch in str(text).strip():
+        if is_control_char(ch) or is_surrogate_char(ch):
+            chars.append("?")
+        else:
+            chars.append(ch)
+    cleaned = "".join(chars).strip()
+    encoded = cleaned.encode("utf-8", "replace")
+    if len(encoded) > max_bytes:
+        cleaned = encoded[:max_bytes].decode("utf-8", "ignore")
+    return cleaned or "unknown reason"
+
+
+def emit(kind, pr_label, head_label, reason):
+    print(f"{kind}\t{clean_text(pr_label, 32)}\t{clean_text(head_label, 64)}\t{clean_text(reason)}", flush=True)
+
+
+def validate_path(value, name):
+    if not value or has_control_chars(value):
+        raise PrdoorError(f"invalid {name}: empty or contains control characters")
+    if value.startswith("-"):
+        raise PrdoorError(f"invalid {name}: must not start with '-'")
+    return pathlib.Path(os.path.abspath(value))
+
+
+def validate_repo(repo):
+    if not repo or len(repo.encode("utf-8")) > MAX_REPO_BYTES:
+        raise PrdoorError(f"invalid --repo: length must be 1 to {MAX_REPO_BYTES} bytes")
+    if has_control_chars(repo) or has_whitespace(repo) or repo.startswith("-"):
+        raise PrdoorError(f"invalid --repo: {clean_text(repo)}")
+    parts = repo.split("/")
+    if len(parts) != 2:
+        raise PrdoorError("--repo must have form OWNER/REPO")
+    for part in parts:
+        if not REPO_PART_RE.fullmatch(part) or part in (".", "..") or part.startswith("-"):
+            raise PrdoorError(f"invalid --repo component: {clean_text(part)}")
+    return repo
+
+
+def parse_expected_count(text):
+    if not ASCII_DIGITS_RE.fullmatch(text):
+        raise ValueError(f"--expected-count must be a non-negative integer: {text!r}")
+    value = int(text)
+    if value > MAX_PULL_REQUESTS:
+        raise ValueError(f"--expected-count exceeds {MAX_PULL_REQUESTS}: {value}")
+    return value
+
+
+def validate_withdraw_cmd(value):
+    if value is None:
+        return None
+    path = validate_path(value, "--withdraw-cmd")
+    if not path.is_file() or not os.access(path, os.X_OK):
+        raise PrdoorError(f"--withdraw-cmd must be an executable file: {value}")
+    return path
+
+
+def clean_git_env():
+    env = {key: value for key, value in os.environ.items() if not key.startswith("GIT_")}
+    env["LC_ALL"] = "C"
+    env["GIT_CONFIG_NOSYSTEM"] = "1"
+    env["GIT_CONFIG_GLOBAL"] = "/dev/null"
+    env["GIT_TERMINAL_PROMPT"] = "0"
+    return env
+
+
+def group_is_alive(process):
+    process.poll()
+    try:
+        os.killpg(process.pid, 0)
+    except ProcessLookupError:
+        return False
+    return True
+
+
+def end_group(process):
+    for number, seconds in ((signal.SIGTERM, STOP_GRACE_SECONDS), (signal.SIGKILL, 0)):
+        if not group_is_alive(process):
+            return
+        os.killpg(process.pid, number)
+        deadline = time.monotonic() + seconds
+        while time.monotonic() < deadline and group_is_alive(process):
+            time.sleep(0.02)
+
+
+def run_limited(words):
+    with subprocess.Popen(
+        words,
+        stdin=subprocess.DEVNULL,
+        stdout=subprocess.PIPE,
+        stderr=subprocess.PIPE,
+        env=clean_git_env(),
+        start_new_session=True,
+    ) as process:
+        try:
+            stdout, stderr = process.communicate(timeout=GIT_TIMEOUT_SECONDS)
+        except BaseException:
+            end_group(process)
+            raise
+    return subprocess.CompletedProcess(words, process.returncode, stdout, stderr)
+
+
+def run_git(args, allow_codes=(0,)):
+    try:
+        result = run_limited(["git", *args])
+    except subprocess.TimeoutExpired:
+        raise PrdoorError(f"git timed out after {GIT_TIMEOUT_SECONDS} s") from None
+    except OSError as error:
+        raise PrdoorError(f"git is not found or cannot run: {error.strerror or error}") from None
+    if result.returncode not in allow_codes:
+        detail = clean_text(result.stderr.decode("utf-8", "replace"))
+        raise PrdoorError(f"git {' '.join(args)} failed ({result.returncode}): {detail}")
+    return result
+
+
+def verify_git_dir(path, name):
+    if not path.is_dir():
+        raise PrdoorError(f"{name} directory not found: {path}")
+    run_git(["--no-optional-locks", "--git-dir=" + str(path), "rev-parse", "--git-dir"])
+
+
+def reject_duplicate_keys(pairs):
+    obj = {}
+    for key, value in pairs:
+        if key in obj:
+            raise PrdoorError(f"duplicate JSON key: {clean_text(key, 64)}")
+        obj[key] = value
+    return obj
+
+
+def reject_non_standard_constant(token):
+    raise PrdoorError(f"invalid JSON constant: {clean_text(token, 32)}")
+
+
+def load_pr_list(list_path):
+    if not list_path.is_file():
+        raise PrdoorError(f"list file not found: {list_path}")
+    size = list_path.stat().st_size
+    if size > MAX_LIST_BYTES:
+        raise PrdoorError(f"list file exceeds {MAX_LIST_BYTES} bytes ({size})")
+    try:
+        raw = list_path.read_bytes()
+    except OSError as error:
+        raise PrdoorError(f"cannot read list file: {error.strerror or error}") from None
+    if len(raw) > MAX_LIST_BYTES:
+        raise PrdoorError(f"list file exceeds {MAX_LIST_BYTES} bytes ({len(raw)})")
+    try:
+        text = raw.decode("utf-8")
+    except UnicodeDecodeError:
+        raise PrdoorError("list file is not valid UTF-8") from None
+    try:
+        data = json.loads(
+            text,
+            object_pairs_hook=reject_duplicate_keys,
+            parse_constant=reject_non_standard_constant,
+        )
+    except PrdoorError:
+        raise
+    except (ValueError, RecursionError) as error:
+        raise PrdoorError(f"invalid JSON in list file: {clean_text(error)}") from None
+    if not isinstance(data, list):
+        raise PrdoorError("list file must contain a JSON array")
+    if len(data) > MAX_PULL_REQUESTS:
+        raise PrdoorError(f"list has {len(data)} entries; limit is {MAX_PULL_REQUESTS}")
+    return data
+
+
+def withdrawn_ref(number, version):
+    return f"refs/change/withdrawn/pr-{number}/{version}"
+
+
+def summarize_offers(number, versions, withdrawn):
+    latest = max(versions)
+    taken_back = max((version for version in versions if withdrawn.get((number, version)) == versions[version][0]), default=-1)
+    heads = {}
+    for version in sorted(versions):
+        oid, refname = versions[version]
+        if version > taken_back:
+            heads.setdefault(oid, refname)
+    return {
+        "heads": heads,
+        "latest_version": latest,
+        "latest_oid": versions[latest][0],
+        "withdrawn": taken_back == latest,
+    }
+
+
+def load_home_offers(home_dir):
+    res = run_git(
+        ["--no-optional-locks", "--git-dir=" + str(home_dir), "for-each-ref", "--format=%(objectname) %(refname)", "refs/change/"]
+    )
+    offers = {}
+    withdrawn = {}
+    for raw_line in res.stdout.decode("utf-8", "replace").splitlines():
+        parts = raw_line.split(" ", 1)
+        if len(parts) != 2:
+            raise PrdoorError(f"unexpected for-each-ref line in home: {clean_text(raw_line)}")
+        oid, refname = parts
+        match = WITHDRAWN_RE.fullmatch(refname)
+        if match:
+            withdrawn[(int(match.group(1)), int(match.group(2)))] = oid
+            continue
+        match = CHANGE_VERSIONED_RE.fullmatch(refname)
+        if match:
+            number = int(match.group(1))
+            version = int(match.group(2))
+        else:
+            plain = CHANGE_PLAIN_RE.fullmatch(refname)
+            if not plain:
+                continue
+            number = int(plain.group(1))
+            version = 0
+        if number > MAX_PR_NUMBER or version > MAX_PR_NUMBER:
+            continue
+        if not OID_RE.fullmatch(oid):
+            raise PrdoorError(f"invalid commit id at {clean_text(refname, 64)} in home: {clean_text(oid, 64)}")
+        offers.setdefault(number, {})[version] = (oid, refname)
+    return {number: summarize_offers(number, versions, withdrawn) for number, versions in offers.items()}
+
+
+def is_valid_pr_number(value):
+    return isinstance(value, int) and not isinstance(value, bool) and 1 <= value <= MAX_PR_NUMBER
+
+
+def is_foreign(head_repo, home_repo):
+    if not isinstance(head_repo, str) or not head_repo:
+        return True
+    return head_repo != home_repo
+
+
+def validate_branch(branch):
+    if not isinstance(branch, str):
+        return False, "branch is not a string"
+    if has_surrogates(branch):
+        return False, "branch contains a lone surrogate"
+    encoded = branch.encode("utf-8")
+    if len(encoded) == 0 or len(encoded) > MAX_BRANCH_BYTES:
+        return False, f"branch length must be 1 to {MAX_BRANCH_BYTES} bytes"
+    if has_control_chars(branch):
+        return False, "branch contains a control character"
+    if has_whitespace(branch):
+        return False, "branch contains whitespace"
+    if branch.startswith("-"):
+        return False, "branch starts with '-'"
+    if branch.startswith("/") or branch.endswith("/") or "//" in branch:
+        return False, "branch has invalid slash placement"
+    if ".." in branch or "@{" in branch or branch.endswith(".lock"):
+        return False, "branch contains forbidden git sequence"
+    for bad in ("~", "^", ":", "?", "*", "[", "\\"):
+        if bad in branch:
+            return False, "branch contains forbidden git character"
+    return True, ""
+
+
+def validate_labels(labels):
+    if labels is None:
+        return True, ""
+    if not isinstance(labels, list):
+        return False, "labels is not a list"
+    if len(labels) > MAX_LABEL_COUNT:
+        return False, f"more than {MAX_LABEL_COUNT} labels"
+    for label in labels:
+        if not isinstance(label, str):
+            return False, "label is not a string"
+        if has_surrogates(label):
+            return False, "label contains a lone surrogate"
+        encoded = label.encode("utf-8")
+        if len(encoded) == 0 or len(encoded) > MAX_LABEL_BYTES:
+            return False, f"label length must be 1 to {MAX_LABEL_BYTES} bytes"
+        if has_control_chars(label):
+            return False, "label contains a control character"
+        if has_whitespace(label):
+            return False, "label contains whitespace"
+        if label.startswith("-"):
+            return False, "label starts with '-'"
+    return True, ""
+
+
+def validate_title(title):
+    if title is None:
+        return True, ""
+    if not isinstance(title, str):
+        return False, "title is not a string"
+    if has_surrogates(title):
+        return False, "title contains a lone surrogate"
+    encoded = title.encode("utf-8")
+    if len(encoded) > MAX_TITLE_BYTES:
+        return False, f"title exceeds {MAX_TITLE_BYTES} bytes"
+    if has_control_chars(title):
+        return False, "title contains a control character"
+    return True, ""
+
+
+def commit_exists_in_mirror(mirror_dir, head_oid):
+    res = run_git(
+        ["--no-optional-locks", "--git-dir=" + str(mirror_dir), "cat-file", "-t", head_oid],
+        allow_codes=(0, 1, 128),
+    )
+    if res.returncode != 0:
+        return False
+    return res.stdout.decode("ascii", "replace").strip() == "commit"
+
+
+def extract_push_reason(stderr_text, returncode):
+    raw_lines = [line for line in stderr_text.splitlines() if line.strip()]
+    for line in reversed(raw_lines):
+        match = REJECTED_REASON_RE.search(line)
+        if match:
+            return clean_text(match.group(1))
+    for line in raw_lines:
+        stripped = line.lstrip()
+        if stripped.startswith("remote:"):
+            return clean_text(stripped[len("remote:"):])
+    if raw_lines:
+        return clean_text(raw_lines[-1])
+    return f"push failed (exit {returncode})"
+
+
+def push_offer(mirror_dir, home_dir, number, head_oid):
+    target_ref = f"refs/for/latest/pr-{number}"
+    res = run_git(
+        ["--git-dir=" + str(mirror_dir), "push", "--", str(home_dir), f"{head_oid}:{target_ref}"],
+        allow_codes=(0, 1, 128),
+    )
+    if res.returncode == 0:
+        return True, target_ref
+    reason = extract_push_reason(res.stderr.decode("utf-8", "replace"), res.returncode)
+    return False, reason
+
+
+def offer_head(record, mirror_dir, home_dir, number, head_oid):
+    try:
+        if not commit_exists_in_mirror(mirror_dir, head_oid):
+            return "refused", "commit missing in mirror", False
+        pushed, detail = push_offer(mirror_dir, home_dir, number, head_oid)
+    except PrdoorError as error:
+        return "refused", str(error), False
+    if not pushed:
+        return "refused", detail, False
+    if record is None or not record["withdrawn"] or record["latest_version"] > 0:
+        return "offered", detail, True
+    try:
+        run_git(["--git-dir=" + str(home_dir), "update-ref", "-d", withdrawn_ref(number, record["latest_version"])])
+    except PrdoorError as error:
+        return "offered", f"{detail}; the old mark stays: {error}", False
+    return "offered", detail, True
+
+
+def run_withdraw(withdraw_cmd, number, version, head_oid):
+    try:
+        res = run_limited([str(withdraw_cmd), f"pr-{number}.{version}", head_oid, "no"])
+    except subprocess.TimeoutExpired:
+        return False, f"withdraw command timed out after {GIT_TIMEOUT_SECONDS} s"
+    except OSError as error:
+        return False, f"withdraw command failed to start: {error.strerror or error}"
+    if res.returncode == 0:
+        return True, "taken back by withdraw command"
+    detail = clean_text(res.stderr.decode("utf-8", "replace"))
+    if detail and detail != "unknown reason":
+        return False, detail
+    return False, f"withdraw command failed (exit {res.returncode})"
+
+
+def take_back(withdraw_cmd, home_dir, number, record):
+    version, oid = record["latest_version"], record["latest_oid"]
+    ok, reason = run_withdraw(withdraw_cmd, number, version, oid)
+    if not ok:
+        return False, reason
+    try:
+        run_git(["--git-dir=" + str(home_dir), "update-ref", withdrawn_ref(number, version), oid])
+    except PrdoorError as error:
+        return False, f"taken back, but not remembered: {error}"
+    return True, reason
+
+
+def process_entry(entry, duplicate_numbers, offers, mirror_dir, home_dir, home_repo):
+    if not isinstance(entry, dict):
+        emit("refused", "pr-?", "-", "entry is not an object")
+        return False
+    number = entry.get("number")
+    if not is_valid_pr_number(number):
+        emit("refused", "pr-?", "-", "invalid number")
+        return False
+    pr_label = f"pr-{number}"
+    raw_head = entry.get("head")
+    head_label = raw_head if isinstance(raw_head, str) and OID_RE.fullmatch(raw_head) else "-"
+    if number in duplicate_numbers:
+        emit("refused", pr_label, head_label, "duplicate number")
+        return False
+    if head_label == "-":
+        emit("refused", pr_label, "-", "invalid head commit id")
+        return False
+    head_repo = entry.get("head_repository")
+    if is_foreign(head_repo, home_repo):
+        if not isinstance(head_repo, str) or not head_repo:
+            emit("foreign", pr_label, head_label, "head repository missing or empty")
+        else:
+            emit("foreign", pr_label, head_label, f"head repository {clean_text(head_repo, 128)} is not {home_repo}")
+        return True
+    draft = entry.get("draft")
+    if not isinstance(draft, bool):
+        emit("refused", pr_label, head_label, "invalid draft flag")
+        return False
+    if draft:
+        emit("draft", pr_label, head_label, "draft pull request")
+        return True
+    ok, reason = validate_branch(entry.get("branch"))
+    if not ok:
+        emit("refused", pr_label, head_label, reason)
+        return False
+    if "labels" in entry:
+        ok, reason = validate_labels(entry.get("labels"))
+        if not ok:
+            emit("refused", pr_label, head_label, reason)
+            return False
+    if "title" in entry:
+        ok, reason = validate_title(entry.get("title"))
+        if not ok:
+            emit("refused", pr_label, head_label, reason)
+            return False
+    record = offers.get(number)
+    if record is not None and head_label in record["heads"]:
+        emit("known", pr_label, head_label, f"already offered at {record['heads'][head_label]}")
+        return True
+    kind, detail, ok = offer_head(record, mirror_dir, home_dir, number, head_label)
+    emit(kind, pr_label, head_label, detail)
+    return ok
+
+
+def scan_open_numbers(entries):
+    seen = set()
+    duplicates = set()
+    unsafe = False
+    for entry in entries:
+        if not isinstance(entry, dict):
+            unsafe = True
+            continue
+        number = entry.get("number")
+        if not is_valid_pr_number(number):
+            unsafe = True
+            continue
+        if number in seen:
+            duplicates.add(number)
+            unsafe = True
+        else:
+            seen.add(number)
+    return seen, duplicates, unsafe
+
+
+def withdraw_closed(offers, open_numbers, expected_count, got_count, unsafe, withdraw_cmd, home_dir):
+    if expected_count is None or got_count != expected_count or unsafe:
+        exp_text = "missing" if expected_count is None else str(expected_count)
+        unsafe_text = "yes" if unsafe else "no"
+        emit("list_incomplete", "-", "-", f"expected={exp_text} got={got_count} unsafe={unsafe_text}; nothing taken back")
+        return False
+    all_ok = True
+    for number in sorted(offers):
+        if number in open_numbers or offers[number]["withdrawn"]:
+            continue
+        oid = offers[number]["latest_oid"]
+        pr_label = f"pr-{number}"
+        if withdraw_cmd is None:
+            emit("withdraw_pending", pr_label, oid, "closed but no withdraw command given")
+            all_ok = False
+        else:
+            ok, reason = take_back(withdraw_cmd, home_dir, number, offers[number])
+            if ok:
+                emit("withdrawn", pr_label, oid, reason)
+            else:
+                emit("withdraw_failed", pr_label, oid, reason)
+                all_ok = False
+    return all_ok
+
+
+def parse_args(argv):
+    parser = argparse.ArgumentParser(prog="prdoor", description=__doc__.splitlines()[2])
+    parser.add_argument("--list", required=True, dest="list_file")
+    parser.add_argument("--mirror", required=True)
+    parser.add_argument("--home", required=True)
+    parser.add_argument("--repo", required=True)
+    parser.add_argument("--expected-count", type=parse_expected_count, default=None)
+    parser.add_argument("--withdraw-cmd", default=None)
+    return parser.parse_args(argv)
+
+
+def run(args):
+    list_path = validate_path(args.list_file, "--list")
+    mirror_dir = validate_path(args.mirror, "--mirror")
+    home_dir = validate_path(args.home, "--home")
+    home_repo = validate_repo(args.repo)
+    withdraw_cmd = validate_withdraw_cmd(args.withdraw_cmd)
+    verify_git_dir(mirror_dir, "--mirror")
+    verify_git_dir(home_dir, "--home")
+    entries = load_pr_list(list_path)
+    offers = load_home_offers(home_dir)
+    open_numbers, duplicate_numbers, unsafe = scan_open_numbers(entries)
+    all_ok = True
+    for entry in entries:
+        if not process_entry(entry, duplicate_numbers, offers, mirror_dir, home_dir, home_repo):
+            all_ok = False
+    if not withdraw_closed(offers, open_numbers, args.expected_count, len(entries), unsafe, withdraw_cmd, home_dir):
+        all_ok = False
+    return DONE if all_ok else FAILED
+
+
+def stop(number, _frame):
+    signal.signal(number, signal.SIG_IGN)
+    sys.exit(128 + number)
+
+
+def main(argv):
+    try:
+        args = parse_args(argv)
+    except (SystemExit, ValueError) as exc:
+        if isinstance(exc, SystemExit):
+            return exc.code if isinstance(exc.code, int) else USAGE
+        print(f"prdoor: {exc}", file=sys.stderr)
+        return USAGE
+    signal.signal(signal.SIGTERM, stop)
+    try:
+        return run(args)
+    except PrdoorError as error:
+        print(f"prdoor: {error}", file=sys.stderr)
+        return FAILED
+
+
+if __name__ == "__main__":
+    sys.exit(main(sys.argv[1:]))

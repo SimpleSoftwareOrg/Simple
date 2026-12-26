@@ -1,0 +1,70 @@
+load("@gate//rules:c.bzl", "c_binary", "c_embed", "c_fuzz", "c_library", "c_test")
+
+c_library(
+    name = "designstub_lib",
+    srcs = [
+        "src/designstub_build.c",
+        "src/designstub_command.c",
+        "src/designstub_emit.c",
+        "src/designstub_emit_cat.c",
+        "src/designstub_emit_glue.c",
+        "src/designstub_emit_mod.c",
+        "src/designstub_events.c",
+        "src/designstub_fs.c",
+        "src/designstub_layout.c",
+        "src/designstub_libraries.c",
+        "src/designstub_model.c",
+        "src/designstub_names.c",
+        "src/designstub_subsystems.c",
+        "src/designstub_symbols.c",
+        "src/designstub_text.c",
+    ],
+    headers = [
+        "designstub.h",
+        "src/designstub_internal.h",
+    ],
+    deps = [
+        "//lib/io/posix_fs:posix_fs",
+    ],
+    exported_deps = [
+        "//lib/base/core:core",
+        "//lib/fmt/designform:designform",
+        "//lib/rt/evdecl:evdecl",
+        "//tools/design/check:designcheck_lib",
+    ],
+    visibility = ["PUBLIC"],
+)
+
+c_binary(
+    name = "designstub",
+    srcs = ["src/designstub_main.c"],
+    deps = [":designstub_lib"],
+)
+
+c_library(
+    name = "designstub_kit",
+    srcs = ["tests/designstub_kit.c"],
+    headers = ["tests/designstub_kit.h"],
+    exported_deps = [":designstub_lib"],
+)
+
+c_test(name = "designstub_names_test", srcs = ["tests/designstub_names_test.c"], deps = [":designstub_kit"])
+
+c_test(name = "designstub_layout_test", srcs = ["tests/designstub_layout_test.c"], deps = [":designstub_kit"])
+
+c_embed(name = "designstub_example", src = "tests/designstub_example.txt", symbol = "designstub_example_text", max_bytes = 65536)
+
+c_test(
+    name = "designstub_generate_test",
+    srcs = ["tests/designstub_generate_test.c"],
+    deps = [
+        ":designstub_example",
+        ":designstub_kit",
+    ],
+)
+
+c_test(name = "designstub_io_test", srcs = ["tests/designstub_io_test.c"], deps = [":designstub_kit", "//lib/io/posix_fs:posix_fs"])
+
+c_test(name = "designstub_limits_test", srcs = ["tests/designstub_limits_test.c"], deps = [":designstub_kit"])
+
+c_fuzz(name = "designstub_fuzz", srcs = ["tests/designstub_fuzz.c"], deps = [":designstub_lib"])
