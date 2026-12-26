@@ -40,3 +40,13 @@ block bar 27 article
 source bar 27 knowhow.get
 page bar 25 article
 source bar 28 pos.waiting_groups
+block posting 81 posts_waiting
+source posting 81 posting.waiting_posts
+block posting 82 posts_planned
+source posting 82 posting.planned_posts
+block posting 83 post
+source posting 83 posting.one_post
+block posting 84 posts_not_sent
+source posting 84 posting.not_sent_posts
+page posting 81 posts
+page posting 82 post

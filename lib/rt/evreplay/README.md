@@ -37,7 +37,8 @@ It does not prove:
   payload or stamp was changed and resealed still replays the same when its outputs do not depend on the change;
 - anything about the fields of an OPEN record that only the host uses to place cursors or outlet sets beyond what
   `evlink_apply` checks (positions are checked not to skip a routed record, not to be exact);
-- which version wrote a record: the number in its head (`ev_head_version`) is taken as stored, not judged;
+- which version wrote a record: the number in its head (`ev_head_version`) is taken as stored, not judged. An `rt.version` record
+  is a start step of its own, like `rt.started`, and its payload is taken as given (`a_file_with_rt_version_replays_same`);
 - that the torn tail held nothing of value, or that records not yet delivered (`pending`) will ever be;
 - anything about the steps of removed routes beyond layout, `seq` and links: they are folded, not re-run, and
   `report.unrouted` counts their records;

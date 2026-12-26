@@ -1,0 +1,15 @@
+load("@gate//rules:c.bzl", "c_library", "c_test")
+
+c_library(
+    name = "stepdisk",
+    srcs = ["src/stepdisk.c"],
+    headers = ["stepdisk.h"],
+    deps = ["//lib/base/core:core"],
+    exported_deps = [
+        "//lib/base/ports:ports",
+        "//lib/io/posix_fs:posix_fs",
+    ],
+    visibility = ["PUBLIC"],
+)
+
+c_test(name = "stepdisk_test", srcs = ["tests/stepdisk_test.c"], deps = [":stepdisk", "//lib/base/core:core"])

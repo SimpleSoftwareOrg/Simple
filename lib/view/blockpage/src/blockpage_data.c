@@ -178,7 +178,7 @@ static void data_around(blockpage_work *work) {
 static void data_rule(blockpage_work *work) {
     bool stands = false;
     if (!blockpage_rule_waits(work)) return;
-    for (uint32_t index = 0; index < work->index; index++) stands = stands || !work->build->pieces[index].nothing;
+    for (uint32_t index = 0; index < work->index; index++) stands = stands || work->build->pieces[index].nothing == 0;
     frame_put(&work->data, stands ? ",'_rule':[{}]" : ",'_rule':[]", work->key);
 }
 
@@ -200,7 +200,7 @@ void blockpage_block_data(blockpage_work *work) {
     core_buf_put_char(out, ']');
     data_around(work);
     data_rule(work);
-    if (work->block->quiet) frame_put(out, work->piece.nothing ? ",'_seen':[]" : ",'_seen':[{}]", work->key);
+    if (work->block->quiet != 0) frame_put(out, work->piece.nothing != 0 ? ",'_seen':[]" : ",'_seen':[{}]", work->key);
     for (uint32_t index = 0; !work->denied && index < work->block->source_count; index++) data_source(work, index);
     core_buf_put_char(out, '}');
 }

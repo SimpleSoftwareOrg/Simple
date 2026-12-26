@@ -19,6 +19,15 @@ static const ev_field ev_rt_started_fields[] = {
     {.name = "starts", .scalar = EV_U64, .offset = offsetof(ev_started, starts), .count = 1},
 };
 
+static const ev_field ev_rt_version_fields[] = {
+    {.name = "digest", .scalar = EV_U8, .offset = offsetof(ev_version, digest), .count = EV_VERSION_DIGEST_BYTES},
+    {.name = "index", .scalar = EV_U16, .offset = offsetof(ev_version, index), .count = 1,
+     .bounded = true, .low = 1, .high = EV_VERSION_LAST},
+    {.name = "form", .scalar = EV_U16, .offset = offsetof(ev_version, form), .count = 1,
+     .bounded = true, .low = EV_VERSION_PROGRAM, .high = EV_VERSION_SHARED_OBJECT},
+    {.name = "reserved", .scalar = EV_U8, .role = EV_RESERVED, .offset = offsetof(ev_version, reserved), .count = 4},
+};
+
 const ev_entry ev_rt_step_refused_entry = {
     .name = "rt.step_refused", .border = EV_EXTERNAL, .use = EV_RECORDED_ONLY, .fixed_bytes = sizeof(ev_step_refused),
     .fields = ev_rt_step_refused_fields,
@@ -28,7 +37,11 @@ const ev_entry ev_rt_started_entry = {
     .name = "rt.started", .border = EV_EXTERNAL, .use = EV_RECORDED_ONLY, .fixed_bytes = sizeof(ev_started),
     .fields = ev_rt_started_fields, .field_count = sizeof ev_rt_started_fields / sizeof ev_rt_started_fields[0]};
 
-static const ev_entry *const ev_rt_entries[] = {&ev_rt_step_refused_entry, &ev_rt_started_entry};
+const ev_entry ev_rt_version_entry = {
+    .name = "rt.version", .border = EV_EXTERNAL, .use = EV_RECORDED_ONLY, .fixed_bytes = sizeof(ev_version),
+    .fields = ev_rt_version_fields, .field_count = sizeof ev_rt_version_fields / sizeof ev_rt_version_fields[0]};
+
+static const ev_entry *const ev_rt_entries[] = {&ev_rt_step_refused_entry, &ev_rt_started_entry, &ev_rt_version_entry};
 
 const ev_catalog ev_rt_catalog = {
     .name = "rt",

@@ -1,0 +1,65 @@
+load("@gate//rules:c.bzl", "c_fuzz", "c_library", "c_test")
+
+c_library(
+    name = "evfollow",
+    srcs = [
+        "src/evfollow_bytes.c",
+        "src/evfollow_open.c",
+        "src/evfollow_place.c",
+        "src/evfollow_read.c",
+    ],
+    headers = [
+        "evfollow.h",
+        "src/evfollow_internal.h",
+    ],
+    deps = [],
+    exported_deps = [
+        "//lib/base/core:core",
+        "//lib/base/ports:ports",
+        "//lib/rt/rawfile:rawfile",
+    ],
+    visibility = ["PUBLIC"],
+)
+
+c_library(
+    name = "evfollow_kit",
+    srcs = ["tests/evfollow_kit.c"],
+    headers = ["tests/evfollow_kit.h"],
+    deps = [],
+    exported_deps = [
+        ":evfollow",
+        "//lib/base/core:core",
+        "//lib/base/ports:ports",
+        "//lib/rt/evcontract:evcontract",
+        "//lib/rt/rawfile:rawfile",
+        "//lib/sim/simfs:simfs",
+        "//lib/sim/simrng:simrng",
+    ],
+)
+
+_TEST_DEPS = [":evfollow", ":evfollow_kit"]
+
+c_test(name = "evfollow_whole_test", srcs = ["tests/evfollow_whole_test.c"], deps = _TEST_DEPS)
+
+c_test(name = "evfollow_place_test", srcs = ["tests/evfollow_place_test.c"], deps = _TEST_DEPS)
+
+c_test(name = "evfollow_match_test", srcs = ["tests/evfollow_match_test.c"], deps = _TEST_DEPS)
+
+c_test(name = "evfollow_change_test", srcs = ["tests/evfollow_change_test.c"], deps = _TEST_DEPS + ["//lib/sim/stepdisk:stepdisk"])
+
+c_test(name = "evfollow_process_test", srcs = ["tests/evfollow_process_test.c"], deps = _TEST_DEPS + ["//lib/sim/stepdisk:stepdisk"])
+
+c_library(
+    name = "evfollow_fuzz_model",
+    srcs = ["tests/evfollow_fuzz_model.c"],
+    headers = ["tests/evfollow_fuzz_model.h"],
+    deps = [],
+    exported_deps = [
+        ":evfollow",
+        ":evfollow_kit",
+    ],
+)
+
+c_test(name = "evfollow_fuzz_test", srcs = ["tests/evfollow_fuzz_test.c"], deps = _TEST_DEPS + [":evfollow_fuzz_model"])
+
+c_fuzz(name = "evfollow_fuzz", srcs = ["tests/evfollow_fuzz.c"], deps = _TEST_DEPS + [":evfollow_fuzz_model"])

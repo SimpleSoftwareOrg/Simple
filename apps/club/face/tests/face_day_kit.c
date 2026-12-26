@@ -3,17 +3,19 @@
 #include <string.h>
 
 #include "apps/club/face/face_bar_words.h"
-#include "apps/club/face/face_blocks.h"
-#include "apps/club/face/face_collect_day.h"
+#include "apps/club/face/face_blocks_at.h"
+#include "apps/club/face/face_collect_posts.h"
 #include "apps/club/face/face_day_words.h"
 #include "apps/club/face/face_knowhow_words.h"
+#include "apps/club/face/face_posts_words.h"
 #include "apps/club/face/looks.h"
 #include "apps/club/face/screens_blocks.h"
+#include "apps/club/face/tests/face_posts_stage.h"
 #include "lib/fmt/eutime/eutime.h"
 #include "lib/view/words/words.h"
 #include "systems/front/system/front_needs.h"
 
-enum { KIT_ADDRESSES = 8 };
+enum { KIT_ADDRESSES = 10 };
 
 const uint32_t face_day_kit_widths[DAY_KIT_WIDTHS] = {320, 390, 768, 1280};
 static const pageaddress_row kit_addresses[KIT_ADDRESSES] = {
@@ -27,6 +29,8 @@ static const pageaddress_row kit_addresses[KIT_ADDRESSES] = {
     {.name = "/knowhow", .pattern = "/knowhow", .title = "Know-how", .takes = 1 << PAGEADDRESS_AFTER},
     {.name = "/knowhow/{line}", .pattern = "/knowhow/{line}", .parent = "/knowhow", .title = "Know-how", .thing = "article",
      .takes = 1 << PAGEADDRESS_AFTER},
+    {.name = "/posts", .pattern = "/posts", .title = "Posts", .takes = 1 << PAGEADDRESS_AFTER},
+    {.name = "/posts/{form}", .pattern = "/posts/{form}", .parent = "/posts", .title = "Post", .thing = "post", .takes = 1 << PAGEADDRESS_AFTER},
 };
 static face_day_kit kit_one;
 static pageblocks kit_look;
@@ -35,8 +39,8 @@ static _Alignas(CORE_ARENA_MAX_ALIGN) unsigned char kit_arena[PAGEBLOCKS_ARENA_B
 static char kit_lines[PAGEBLOCKS_LINES_BYTES];
 
 const screenblock_drawn *face_day_kit_drawn(const char *block) {
-    for (uint32_t index = 0; index < FACE_BLOCKS_1; index++) {
-        if (strcmp(face_blocks_1[index].name, block) == 0) return &face_blocks_1[index];
+    for (uint32_t index = 0; index < FACE_BLOCKS_ALL; index++) {
+        if (strcmp(face_block_at(index)->name, block) == 0) return face_block_at(index);
     }
     return NULL;
 }
@@ -54,10 +58,25 @@ static bool kit_now(void *context, const pageblocks_ask *ask, pageblocks_moment 
     return true;
 }
 
+static const void *kit_state(void *context, const char *name, size_t bytes) {
+    const face_day_kit *kit = context;
+    const void *held = face_day_stage_state(kit->stage, name, bytes);
+    return held == NULL && kit->has_posts ? face_posts_stage_state(NULL, name, bytes) : held;
+}
+
+static const pageblocks_words *kit_posts_words(const face_day_kit *kit, const char *name) {
+    face_day_kit *own = &kit_one;
+    const face_day_from from = {.context = own, .state = kit_state, .scratch = &kit_scratch};
+    const face_day_ask ask = {.person = kit->person.person, .owner = (kit->person.flags & MAY_IS_OWNER) != 0};
+    return face_posts_words_of(name, face_reads_posts(&from, &ask));
+}
+
 static void kit_plan_block(const face_day_kit *kit, uint32_t index, pageblocks_block *block) {
     const char *name = kit->bounds[index].part->drawn->name;
+    const pageblocks_words *posts = kit_posts_words(kit, name);
     *block = kit->blocks[index];
     block->bound = &kit->bounds[index];
+    if (posts != NULL) block->words = posts;
     if (strcmp(name, "my_shifts") == 0) block->words = &kit->words;
     if (strcmp(name, "coming") == 0 && kit->later[0] == '1') block->words = face_words_coming_later;
     block->values[0] = (pageblocks_value){.name = core_str_from_cstr("days"), .value = core_str_from_cstr(kit->days)};
@@ -82,7 +101,7 @@ static pageblocks_found kit_plan(void *context, const pageaddress *address, cons
 
 static pageblocks_state kit_read(void *context, const pageblocks_ask *ask, const pageblocks_source *source, pageblocks_answer *answer) {
     const face_day_kit *kit = context;
-    face_day_from from = {.context = kit->stage, .state = face_day_stage_state, .scratch = &kit_scratch};
+    face_day_from from = {.context = context, .state = kit_state, .scratch = &kit_scratch};
     face_day_ask day = {.look = source->look, .arguments = source->arguments, .after = source->after, .now_utc = ask->now_utc,
                         .person = ask->asking->person->person, .rows = source->rows, .tonight_drawn = kit->tonight_drawn,
                         .owner = (ask->asking->person->flags & MAY_IS_OWNER) != 0};
@@ -108,7 +127,7 @@ static void kit_rules(face_day_kit *kit) {
 static const pageblocks_words *kit_know_words_of(const char *block) {
     if (strcmp(block, "articles") == 0) return face_words_articles;
     if (strcmp(block, "must_read") == 0) return face_words_must_read;
-    return strcmp(block, "article") == 0 ? face_words_article : NULL;
+    return strcmp(block, "article") == 0 ? face_words_article : face_posts_words_of(block, false);
 }
 
 static const pageblocks_words *kit_words_of(const char *block) {

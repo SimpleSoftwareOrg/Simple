@@ -277,6 +277,10 @@ static void t_a_quiet_block_with_nothing_is_named_in_the_last_line(ctest_t *test
     CHECK_EQ_STR(test, blockpage_kit_words(kit, "_/quiet/0/text"), "Nothing now: Coming nights, Please read.");
     CHECK(test, json_type(blockpage_kit_at(kit, "b2/_seen")) == JSON_ARRAY && json_len(blockpage_kit_at(kit, "b2/_seen")) == 0);
     CHECK(test, blockpage_kit_at(kit, "b1/_seen") == NULL);
+    kit->blocks[1].quiet = BLOCKPAGE_QUIET_UNNAMED;
+    CHECK(test, blockpage_kit_write(kit));
+    CHECK_EQ_STR(test, blockpage_kit_words(kit, "_/quiet/0/text"), "Nothing now: Please read.");
+    CHECK(test, blockpage_kit_at(kit, "b2/_seen") != NULL && json_len(blockpage_kit_at(kit, "b2/_seen")) == 0);
     kit->rows.state = SCREENFRAME_FAILED;
     CHECK(test, blockpage_kit_write(kit));
     CHECK_EQ_U64(test, json_len(blockpage_kit_at(kit, "_/quiet")), 0);

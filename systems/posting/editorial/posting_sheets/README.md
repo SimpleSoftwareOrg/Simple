@@ -8,7 +8,8 @@ The rows that the posts pages of the club show: the list of what waits, and one 
 | `posting_sheets_fill_waiting` | the chosen rows of the waiting list, and how many follow |
 | `posting_sheets_fill_planned` | the chosen rows of the posts that go out by themselves, and how many follow |
 | `posting_sheets_fill_not_sent` | the chosen rows of the posts that were not sent, each with why and the way out, and how many follow |
-| `posting_sheets_fill_post` | one post with its pictures, places, notes, and a sentence for each thing that could not be read |
+| `posting_sheets_title_of` | nothing: gives the title of one post by its number, for the head of a page |
+| `posting_sheets_fill_post` | one post with its labelled facts and times, its pictures, places, notes, and a sentence for each thing that could not be read |
 
 ## What is left out, and why
 
@@ -21,7 +22,44 @@ The rows that the posts pages of the club show: the list of what waits, and one 
   refusal, that something is not shown here (`posting_sheets_told`). Only a whole word of 32 hexadecimal signs passes, as our own numbers are. A
   telephone number with spaces and without a plus is not found. The text of a post itself is never touched.
 - The address of a picture; its name is there.
+- A state in one word of the program, as "draft" or "failed": the state stands above it in words (`posting_sheets_says`).
+- A note that says again what stands above it: that a post has no event, its date, and a refusal that the state already tells.
+- The note `content_hash`, which says that a post has no number of its text.
 - `unread` is no number here. Each bit is a sentence in the list `unread`; a bit that this package does not know has a sentence too.
 
-A cell that is on a page holds the same as the cell of the same name in `posting_columns`; the tests compare every one and name the ones left out, so a new
+`facts` and `times` say again what stands in the cells of the post, each with its label, and only when there is something to say. What a place says
+beside its state is a fact too, with the name of the channel, unless the post says the same. A page draws these two lists,
+so no label stands there without words.
+
+## What a person reads
+
+These cells and lists hold sentences for people. Claude has none of them, and none is a copy of a Claude cell.
+
+| Where | What it says |
+| --- | --- |
+| `heading` | The name of the event. Without an event, or when the event has no name here, the first line of the text, cut at a word (90 bytes) |
+| `about` | Below it: the first words of the text when they are not the name; or "Without an event"; or what is wrong with the event |
+| `where` | The service and the channel: "Telegram, Tg main". A service without a name here is left out |
+| `reasons` | What is missing, in the list of what waits, unless it only says the state again |
+| `way`, the fact `step` | What to tell Claude, with the title and the channel of this post |
+| `hints` | What Claude does then |
+| `unread`, row `signs` | Only when the text holds a sign outside the letters of the page: this device may not draw it |
+
+- The sentence for a yes stands only at a post that needs one and can get it. The one for a post that was not sent stands when `failed_words_way_of` knows
+  the way: the usual one, or an old message that is still online. Any other step keeps the words of Claude.
+- In these sentences (`posting_sheets_call`) an event stands with its name. A post without one is called by its first words in apostrophes, at most 40
+  signs, cut at a word, without a full stop. The day is added only when it tells two apart: another event of the same name, or another post without an event
+  on the same channel that begins the same, in any state. Two posts for one event on one channel are not told apart; Claude asks.
+- A quotation mark within a title or a channel becomes an apostrophe or goes away, so it cannot end the sentence.
+- Sentences of Claude begin with a capital letter here (`posting_sheets_put_sentence`), up to 400 bytes. Nothing else in them changes.
+- The note `not_sent` stays away when it only says the reason again, with or without "not sent: " before it.
+- The note `settle_first` of Claude carries the number of an older message; here it is a sentence without the number.
+- The calendar cuts a name at 56 bytes and does not say so. A name that fills them all counts as cut: it ends at its last whole word with "…". A
+  name that happens to be exactly that long loses its last word here.
+- The letters of the page are those of the fonts in the renderer (Latin, Greek, Cyrillic, common signs). A sign that is missing in `WHERE_LETTERS` only brings the
+  sentence; whoever changes the fonts looks at that table.
+- A post that has neither a reason nor a next step says "Ask Claude what to do with this post."; only a post that is planned with its time, is being sent,
+  is online or was taken back says nothing (`posting_sheets_or_ask`).
+
+A cell that is on a page holds the same as the cell of the same name in `posting_columns`, but for the capital letter; the tests compare every one and name the ones left out, so a new
 column of Claude turns them red until somebody decides about it.

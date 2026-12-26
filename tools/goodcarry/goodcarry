@@ -1,0 +1,952 @@
+#!/usr/bin/env python3
+"""goodcarry REPO GOOD BRANCH APP --host PROGRAM [--whatships PROGRAM] [--whatships-seconds N] [--work DIR] [--state DIR]
+
+Keeps a delivery branch on good through at most one open request, stops on any
+R47 violation (never-good commit or tree mismatch after taking a request), and
+asks for nothing when whatships reports the app program is unchanged.
+"""
+
+import argparse
+import fcntl
+import hashlib
+import json
+import os
+import pathlib
+import re
+import signal
+import subprocess
+import sys
+import tempfile
+import time
+
+DONE = 0
+FAILED = 1
+USAGE = 2
+STOP = 3
+LOCKED = 4
+
+MAX_LANDING_COMMITS = 4096
+MAX_CARRIED_COMMITS = 65536
+MAX_WHATSHIPS_BYTES = 2 * 1024 * 1024
+MAX_HOST_BYTES = 1024 * 1024
+MAX_STATE_BYTES = 1024 * 1024
+MAX_BODY_BYTES = 65536
+MAX_APP_BYTES = 64
+MAX_REF_BYTES = 255
+MAX_ID_BYTES = 64
+MAX_COMMIT_BYTES = 131072
+MAX_U32 = 4294967295
+MAX_U32_DIGITS = 10
+COMMAND_TIMEOUT_SECONDS = 60
+WHATSHIPS_SECONDS = 4 * 3600
+MAX_WHATSHIPS_SECONDS = 24 * 3600
+GRACE_SECONDS = 60
+KILL_SECONDS = 10
+STATE_LOCK = "goodcarry.lock"
+WORK_LOCK = "goodcarry-work.lock"
+ENDING_SIGNALS = (signal.SIGHUP, signal.SIGINT, signal.SIGTERM)
+
+OID_RE = re.compile(r"[0-9a-f]{40}\Z")
+DIGEST64_RE = re.compile(r"[0-9a-f]{64}\Z")
+DIGITS_RE = re.compile(r"[0-9]+\Z")
+POSITIVE_INT_RE = re.compile(r"[1-9][0-9]*\Z")
+APP_RE = re.compile(r"[A-Za-z0-9._-]+\Z")
+LANDING_RE = re.compile(r"^Landing: ([1-9][0-9]*) ([1-9][0-9]*)/([1-9][0-9]*)\Z")
+CHANGE_RE = re.compile(r"^Landing-change: ([1-9][0-9]*)\.([1-9][0-9]*)\Z")
+TAKES_BACK_RE = re.compile(r"^Landing-takes-back: ([1-9][0-9]*)\Z")
+BREAKS_PREFIX = "Landing-breaks: "
+PROGRAM_WORDS = ("same", "changed", "new", "gone")
+
+STATE_KEYS = {
+    "version",
+    "status",
+    "stopped",
+    "stop_reason",
+    "request_id",
+    "request_base",
+    "request_good",
+    "request_tree",
+}
+
+
+class GoodcarryError(Exception):
+    pass
+
+
+class GoodcarryLocked(Exception):
+    pass
+
+
+class GoodcarryStop(Exception):
+    def __init__(self, reason):
+        super().__init__(reason)
+        self.reason = reason
+
+
+def is_control_char(ch):
+    code = ord(ch)
+    return code < 32 or 0x7F <= code <= 0x9F or code in (0x2028, 0x2029)
+
+
+def is_surrogate_char(ch):
+    code = ord(ch)
+    return 0xD800 <= code <= 0xDFFF
+
+
+def has_control_chars(text):
+    return any(is_control_char(ch) for ch in text)
+
+
+def has_whitespace(text):
+    return any(ch.isspace() for ch in text)
+
+
+def split_lf_lines(text):
+    return [line[:-1] if line.endswith("\r") else line for line in text.split("\n")]
+
+
+def parse_u32(digits):
+    if len(digits) > MAX_U32_DIGITS:
+        return None
+    value = int(digits)
+    if value > MAX_U32:
+        return None
+    return value
+
+
+def clean_text(text, max_bytes=240):
+    chars = ["?" if is_control_char(ch) or is_surrogate_char(ch) else ch for ch in str(text)]
+    cleaned = "".join(chars).strip()
+    encoded = cleaned.encode("utf-8", "replace")
+    if len(encoded) > max_bytes:
+        cleaned = encoded[:max_bytes].decode("utf-8", "ignore")
+    return cleaned
+
+
+def validate_path(value, name):
+    if not value or has_control_chars(value):
+        raise GoodcarryError(f"invalid {name}: empty or contains control characters")
+    if value.startswith("-"):
+        raise GoodcarryError(f"invalid {name}: must not start with '-'")
+    return pathlib.Path(os.path.abspath(value))
+
+
+def validate_executable(value, name):
+    path = validate_path(value, name)
+    if not path.is_file() or not os.access(path, os.X_OK):
+        raise GoodcarryError(f"{name} must be an executable file: {value}")
+    return path
+
+
+def validate_app(app):
+    if not app or len(app.encode("utf-8")) > MAX_APP_BYTES:
+        raise GoodcarryError(f"invalid APP: length must be 1 to {MAX_APP_BYTES} bytes")
+    if not APP_RE.fullmatch(app) or app in (".", "..") or app.startswith("-"):
+        raise GoodcarryError(f"invalid APP: {clean_text(app, MAX_APP_BYTES)}")
+    return app
+
+
+def normalize_ref(name, label):
+    if not name or has_control_chars(name) or has_whitespace(name):
+        raise GoodcarryError(f"invalid {label} ref: empty, whitespace, or control characters")
+    if name.startswith("-"):
+        raise GoodcarryError(f"invalid {label} ref: must not start with '-'")
+    full = name if name.startswith("refs/") else f"refs/heads/{name}"
+    if len(full.encode("utf-8")) > MAX_REF_BYTES:
+        raise GoodcarryError(f"invalid {label} ref: exceeds {MAX_REF_BYTES} bytes")
+    if full.startswith("/") or full.endswith("/") or "//" in full:
+        raise GoodcarryError(f"invalid {label} ref: invalid slash placement")
+    if ".." in full or "@{" in full or full.endswith(".lock"):
+        raise GoodcarryError(f"invalid {label} ref: forbidden git sequence")
+    for bad in ("~", "^", ":", "?", "*", "[", "\\"):
+        if bad in full:
+            raise GoodcarryError(f"invalid {label} ref: forbidden git character")
+    return full
+
+
+def validate_request_id(req_id):
+    if not isinstance(req_id, str):
+        raise GoodcarryError("host returned non-string request id")
+    if not req_id or len(req_id.encode("utf-8")) > MAX_ID_BYTES:
+        raise GoodcarryError(f"invalid request id length (1 to {MAX_ID_BYTES} bytes)")
+    if req_id.startswith("-") or has_control_chars(req_id) or has_whitespace(req_id):
+        raise GoodcarryError(f"invalid request id: {clean_text(req_id, MAX_ID_BYTES)}")
+    return req_id
+
+
+def reject_duplicate_keys(pairs):
+    obj = {}
+    for key, value in pairs:
+        if key in obj:
+            raise GoodcarryError(f"duplicate JSON key: {clean_text(key, 64)}")
+        obj[key] = value
+    return obj
+
+
+def reject_non_standard_constant(token):
+    raise GoodcarryError(f"invalid JSON constant: {clean_text(token, 32)}")
+
+
+def parse_strict_json(raw_bytes, label, max_bytes):
+    if len(raw_bytes) > max_bytes:
+        raise GoodcarryError(f"{label} exceeds {max_bytes} bytes ({len(raw_bytes)})")
+    try:
+        text = raw_bytes.decode("utf-8")
+    except UnicodeDecodeError:
+        raise GoodcarryError(f"{label} is not valid UTF-8") from None
+    try:
+        return json.loads(
+            text,
+            object_pairs_hook=reject_duplicate_keys,
+            parse_constant=reject_non_standard_constant,
+        )
+    except GoodcarryError:
+        raise
+    except ValueError as error:
+        raise GoodcarryError(f"invalid JSON in {label}: {clean_text(error)}") from None
+
+
+def clean_git_env():
+    env = {key: value for key, value in os.environ.items() if not key.startswith("GIT_")}
+    env["LC_ALL"] = "C"
+    env["GIT_CONFIG_NOSYSTEM"] = "1"
+    env["GIT_CONFIG_GLOBAL"] = "/dev/null"
+    env["GIT_TERMINAL_PROMPT"] = "0"
+    env["GIT_NO_REPLACE_OBJECTS"] = "1"
+    env["GIT_NO_LAZY_FETCH"] = "1"
+    env["GIT_GRAFT_FILE"] = "/dev/null"
+    return env
+
+
+def run_git(repo, args, input_bytes=None, allow_codes=(0,)):
+    try:
+        result = subprocess.run(
+            ["git", "--no-optional-locks", "-C", str(repo), *args],
+            input=input_bytes,
+            stdin=None if input_bytes is not None else subprocess.DEVNULL,
+            stdout=subprocess.PIPE,
+            stderr=subprocess.PIPE,
+            env=clean_git_env(),
+            timeout=COMMAND_TIMEOUT_SECONDS,
+        )
+    except subprocess.TimeoutExpired:
+        raise GoodcarryError(f"git timed out after {COMMAND_TIMEOUT_SECONDS} s") from None
+    except OSError as error:
+        raise GoodcarryError(f"git is not found or cannot run: {error.strerror or error}") from None
+    if result.returncode not in allow_codes:
+        detail = clean_text(result.stderr.decode("utf-8", "replace"))
+        raise GoodcarryError(f"git {' '.join(args)} failed ({result.returncode}): {detail}")
+    return result
+
+
+def resolve_git_dir(repo):
+    if not repo.is_dir():
+        raise GoodcarryError(f"REPO directory not found: {repo}")
+    res = run_git(repo, ["rev-parse", "--absolute-git-dir"])
+    raw = res.stdout.decode("utf-8", "surrogateescape").strip()
+    if not raw:
+        raise GoodcarryError("git returned empty git directory")
+    return pathlib.Path(raw)
+
+
+def resolve_commit(repo, ref_name):
+    res = run_git(repo, ["rev-parse", "--verify", "--end-of-options", f"{ref_name}^{{commit}}"])
+    oid = res.stdout.decode("ascii", "replace").strip()
+    if not OID_RE.fullmatch(oid):
+        raise GoodcarryError(f"ref {ref_name} did not resolve to a 40-hex commit id")
+    return oid
+
+
+def resolve_tree(repo, commit_oid):
+    res = run_git(repo, ["rev-parse", "--verify", f"{commit_oid}^{{tree}}"])
+    tree = res.stdout.decode("ascii", "replace").strip()
+    if not OID_RE.fullmatch(tree):
+        raise GoodcarryError(f"commit {commit_oid} did not resolve to a 40-hex tree id")
+    return tree
+
+
+def is_ancestor(repo, ancestor, descendant):
+    res = run_git(repo, ["merge-base", "--is-ancestor", ancestor, descendant], allow_codes=(0, 1))
+    return res.returncode == 0
+
+
+def read_carried(repo, good_commit, branch_commit):
+    """Every commit of the branch that good does not hold, the newest first: its tree and its parents."""
+    res = run_git(repo, [
+        "rev-list", "--topo-order", "--no-commit-header", "--format=%H %T %P",
+        f"--max-count={MAX_CARRIED_COMMITS + 1}", f"{good_commit}..{branch_commit}",
+    ])
+    rows = [line.split() for line in res.stdout.decode("ascii", "replace").splitlines() if line]
+    if len(rows) > MAX_CARRIED_COMMITS:
+        raise GoodcarryError(f"more than {MAX_CARRIED_COMMITS} commits in good..branch")
+    for row in rows:
+        if len(row) < 2 or not all(OID_RE.fullmatch(word) for word in row):
+            raise GoodcarryError(f"invalid row from rev-list: {clean_text(' '.join(row), 64)}")
+    return {row[0]: (row[1], row[2:]) for row in rows}
+
+
+def read_trees(repo, commits):
+    if not commits:
+        return {}
+    asked = "".join(f"{commit}^{{tree}}\n" for commit in commits).encode("ascii")
+    res = run_git(repo, ["cat-file", "--batch-check=%(objectname)"], input_bytes=asked)
+    trees = res.stdout.decode("ascii", "replace").splitlines()
+    if len(trees) != len(commits) or not all(OID_RE.fullmatch(tree) for tree in trees):
+        raise GoodcarryError("cannot read the trees of the parents in good")
+    return dict(zip(commits, trees))
+
+
+def fault_of_branch(repo, good_commit, branch_commit):
+    """What the branch holds that was never good, or an empty text; read from git alone.
+
+    A commit outside of good is a clean take when it is a merge and has the tree of a parent that good holds.
+    The newest one must also hold nothing of good beyond that parent: its files would be lost.
+    """
+    carried = read_carried(repo, good_commit, branch_commit)
+    if not carried:
+        return ""
+    trees = read_trees(repo, sorted({parent for _, parents in carried.values() for parent in parents if parent not in carried}))
+    taken = {
+        commit: [parent for parent in parents if trees.get(parent) == tree]
+        for commit, (tree, parents) in carried.items()
+    }
+    for commit, (_, parents) in carried.items():
+        if len(set(parents)) < 2 or not taken[commit]:
+            return f"never_good_commit:{commit[:12]}"
+    for parent in taken[branch_commit]:
+        res = run_git(repo, ["rev-list", "--count", f"{parent}..{branch_commit}"])
+        if int(res.stdout) == len(carried):
+            return ""
+    return f"good_dropped:{branch_commit[:12]}"
+
+
+def default_state_dir(git_dir, branch_ref, app):
+    slug = re.sub(r"[^A-Za-z0-9._-]", "_", app)[:24] or "app"
+    digest = hashlib.sha256(f"{branch_ref}\0{app}".encode("utf-8")).hexdigest()[:12]
+    return git_dir / "goodcarry" / f"{slug}-{digest}"
+
+
+def take_lock(folder, name, word):
+    lock_fd = os.open(folder / name, os.O_CREAT | os.O_RDWR, 0o600)
+    try:
+        fcntl.flock(lock_fd, fcntl.LOCK_EX | fcntl.LOCK_NB)
+    except BlockingIOError:
+        os.close(lock_fd)
+        raise GoodcarryLocked(f"{word}={folder}") from None
+    return lock_fd
+
+
+def empty_state():
+    return {
+        "version": 1,
+        "status": "idle",
+        "stopped": False,
+        "stop_reason": "",
+        "request_id": None,
+        "request_base": None,
+        "request_good": None,
+        "request_tree": None,
+    }
+
+
+def validate_state(data):
+    if not isinstance(data, dict):
+        raise GoodcarryError("state.json must be a JSON object")
+    if set(data.keys()) != STATE_KEYS:
+        raise GoodcarryError("state.json has unexpected or missing keys")
+    if data["version"] != 1 or isinstance(data["version"], bool):
+        raise GoodcarryError("state.json version must be 1")
+    if data["status"] not in ("idle", "pending", "open"):
+        raise GoodcarryError("state.json status must be idle, pending, or open")
+    if not isinstance(data["stopped"], bool):
+        raise GoodcarryError("state.json stopped must be a boolean")
+    if not isinstance(data["stop_reason"], str):
+        raise GoodcarryError("state.json stop_reason must be a string")
+    if data["status"] == "open":
+        validate_request_id(data["request_id"])
+    elif data["request_id"] is not None:
+        validate_request_id(data["request_id"])
+    if data["status"] in ("pending", "open"):
+        for key in ("request_base", "request_good", "request_tree"):
+            val = data[key]
+            if not isinstance(val, str) or not OID_RE.fullmatch(val):
+                raise GoodcarryError(f"state.json {key} must be a 40-hex id")
+    else:
+        for key in ("request_base", "request_good", "request_tree"):
+            if data[key] is not None:
+                raise GoodcarryError(f"state.json {key} must be null when idle")
+    return data
+
+
+def load_state(state_path):
+    if not state_path.exists():
+        return empty_state()
+    if not state_path.is_file():
+        raise GoodcarryError(f"state.json is not a regular file: {state_path}")
+    size = state_path.stat().st_size
+    if size > MAX_STATE_BYTES:
+        raise GoodcarryError(f"state.json exceeds {MAX_STATE_BYTES} bytes ({size})")
+    try:
+        raw = state_path.read_bytes()
+    except OSError as error:
+        raise GoodcarryError(f"cannot read state.json: {error.strerror or error}") from None
+    return validate_state(parse_strict_json(raw, "state.json", MAX_STATE_BYTES))
+
+
+def save_state(state_path, state):
+    validate_state(state)
+    payload = (json.dumps(state, indent=2, sort_keys=True) + "\n").encode("utf-8")
+    if len(payload) > MAX_STATE_BYTES:
+        raise GoodcarryError(f"state.json payload exceeds {MAX_STATE_BYTES} bytes")
+    tmp_path = state_path.with_name(f".state.{os.getpid()}.tmp")
+    fd = os.open(tmp_path, os.O_WRONLY | os.O_CREAT | os.O_TRUNC, 0o600)
+    try:
+        os.write(fd, payload)
+        os.fsync(fd)
+    finally:
+        os.close(fd)
+    os.replace(tmp_path, state_path)
+
+
+def record_stop(state_path, state, reason):
+    state["stopped"] = True
+    state["stop_reason"] = clean_text(reason, 240)
+    save_state(state_path, state)
+    raise GoodcarryStop(state["stop_reason"])
+
+
+def forget_request(state_path, state):
+    state.update(empty_state())
+    save_state(state_path, state)
+
+
+def check_r47(repo, state_path, state, good_commit, branch_commit, branch_tree):
+    asked = state["status"] in ("open", "pending")
+    taken = asked and branch_commit != state["request_base"]
+    if taken:
+        req_good = state["request_good"]
+        req_tree = state["request_tree"]
+        if branch_tree != req_tree:
+            record_stop(state_path, state, f"tree_mismatch:branch={branch_tree[:12]}:expected={req_tree[:12]}")
+        if not is_ancestor(repo, req_good, branch_commit):
+            record_stop(state_path, state, f"request_not_taken_cleanly:missing={req_good[:12]}")
+        if not is_ancestor(repo, req_good, good_commit):
+            record_stop(state_path, state, f"request_good_not_in_good:{req_good[:12]}")
+    fault = fault_of_branch(repo, good_commit, branch_commit)
+    if fault:
+        record_stop(state_path, state, fault)
+    if taken or (asked and branch_commit == good_commit):
+        forget_request(state_path, state)
+
+
+def parse_ship_output(raw_bytes, app):
+    if len(raw_bytes) > MAX_WHATSHIPS_BYTES:
+        return True, "whatships output exceeded 2 MiB"
+    if not raw_bytes:
+        return True, "whatships returned empty output"
+    try:
+        text = raw_bytes.decode("utf-8")
+    except UnicodeDecodeError:
+        return True, "whatships output is not valid UTF-8"
+
+    matches = []
+    for raw_line in split_lf_lines(text):
+        if raw_line != "ship" and not raw_line.startswith(("ship ", "ship\t")):
+            continue
+        fields = raw_line.split(" ")
+        if len(fields) != 8 or fields[1] != "1":
+            return True, "whatships emitted an unknown ship row"
+        row_app, program, systems, before, after, folders = fields[2:]
+        if not systems or has_control_chars(systems):
+            return True, "whatships emitted invalid systems field"
+        if program not in PROGRAM_WORDS:
+            return True, f"whatships emitted unknown program state: {clean_text(program, 32)}"
+        if not DIGITS_RE.fullmatch(folders):
+            return True, "whatships emitted invalid folder count"
+        for digest in (before, after):
+            if digest != "-" and not DIGEST64_RE.fullmatch(digest):
+                return True, "whatships emitted invalid program digest"
+        if row_app == app:
+            matches.append((program, before, after))
+
+    if len(matches) == 0:
+        return True, f"whatships returned no ship 1 row for {app}"
+    if len(matches) > 1:
+        return True, f"whatships returned multiple ship 1 rows for {app}"
+    program, before, after = matches[0]
+    if program == "same":
+        if before == "-" or after == "-" or before != after:
+            return True, "whatships reported same with missing or differing digests"
+        return False, "same"
+    return True, f"program={program}"
+
+
+def group_lives(child, number):
+    try:
+        os.killpg(child.pid, number)
+    except ProcessLookupError:
+        return False
+    return True
+
+
+def end_group(child, grace):
+    """Asks first, as a terminal does, so that whatships ends Buck2 and removes its folder; then ends all that is left."""
+    for number, seconds in ((signal.SIGINT, grace), (signal.SIGKILL, KILL_SECONDS)):
+        alive = group_lives(child, number)
+        stop_at = time.monotonic() + seconds
+        while alive and time.monotonic() < stop_at:
+            time.sleep(0.05)
+            child.poll()
+            alive = group_lives(child, 0)
+        if not alive:
+            break
+    child.poll()
+
+
+def run_whatships(cmd, app, seconds, work):
+    """whatships gets the lock of its folder too: when goodcarry is killed, the folder stays locked until whatships has ended."""
+    held = ()
+    try:
+        if work is not None:
+            work.mkdir(parents=True, exist_ok=True)
+            held = (take_lock(work, WORK_LOCK, "work"),)
+        with tempfile.TemporaryDirectory(prefix="goodcarry-", ignore_cleanup_errors=True) as place:
+            answer = pathlib.Path(place) / "answer"
+            with answer.open("wb") as stream:
+                child = subprocess.Popen(
+                    cmd,
+                    stdin=subprocess.DEVNULL,
+                    stdout=stream,
+                    stderr=subprocess.DEVNULL,
+                    env={**clean_git_env(), "TMPDIR": place},
+                    start_new_session=True,
+                    pass_fds=held,
+                )
+            try:
+                code = child.wait(timeout=seconds)
+            except subprocess.TimeoutExpired:
+                return True, f"whatships timed out after {seconds} s"
+            finally:
+                before = signal.pthread_sigmask(signal.SIG_BLOCK, ENDING_SIGNALS)
+                try:
+                    end_group(child, min(GRACE_SECONDS, seconds))
+                finally:
+                    signal.pthread_sigmask(signal.SIG_SETMASK, before)
+            if code != 0:
+                return True, f"whatships exited {code}"
+            with answer.open("rb") as stream:
+                return parse_ship_output(stream.read(MAX_WHATSHIPS_BYTES + 1), app)
+    except OSError as error:
+        return True, f"whatships could not run: {clean_text(error.strerror or error)}"
+    finally:
+        for lock_fd in held:
+            os.close(lock_fd)
+
+
+def parse_landmark_paragraph(message):
+    lines = split_lf_lines(message)
+    end = len(lines)
+    while end > 0 and not lines[end - 1].strip():
+        end -= 1
+    if end == 0:
+        return "", None
+    subject = clean_text(lines[0], 200)
+    start = end
+    while start > 0 and lines[start - 1].strip():
+        start -= 1
+    paragraph = lines[start:end]
+
+    landing = None
+    changes = []
+    takes_back = None
+    breaks = []
+    for line in paragraph:
+        m_land = LANDING_RE.fullmatch(line)
+        if m_land:
+            num = parse_u32(m_land.group(1))
+            place = parse_u32(m_land.group(2))
+            total = parse_u32(m_land.group(3))
+            if landing is not None or num is None or place is None or total is None or place > total:
+                return subject, None
+            landing = (num, place, total)
+            continue
+        m_chg = CHANGE_RE.fullmatch(line)
+        if m_chg:
+            chg = parse_u32(m_chg.group(1))
+            ver = parse_u32(m_chg.group(2))
+            if chg is None or ver is None:
+                return subject, None
+            changes.append(f"{chg}.{ver}")
+            continue
+        m_tb = TAKES_BACK_RE.fullmatch(line)
+        if m_tb:
+            val = parse_u32(m_tb.group(1))
+            if takes_back is not None or val is None:
+                return subject, None
+            takes_back = val
+            continue
+        if line.startswith(BREAKS_PREFIX):
+            path = clean_text(line[len(BREAKS_PREFIX):], 240)
+            if path:
+                breaks.append(path)
+    if landing is None:
+        return subject, None
+    return subject, {
+        "landing": landing[0],
+        "place": landing[1],
+        "total": landing[2],
+        "changes": changes,
+        "takes_back": takes_back,
+        "breaks": breaks,
+    }
+
+
+def read_commit_messages(repo, branch_commit, good_commit):
+    res = run_git(repo, ["rev-list", "--reverse", "--topo-order", f"{branch_commit}..{good_commit}"])
+    commits = [line for line in res.stdout.decode("ascii", "replace").splitlines() if line]
+    if len(commits) > MAX_LANDING_COMMITS:
+        raise GoodcarryError(f"more than {MAX_LANDING_COMMITS} commits in branch..good ({len(commits)})")
+    if not commits:
+        return []
+    batch_input = ("\n".join(commits) + "\n").encode("ascii")
+    raw = run_git(repo, ["cat-file", "--batch"], input_bytes=batch_input).stdout
+    entries = []
+    pos = 0
+    for expected_oid in commits:
+        nl = raw.find(b"\n", pos)
+        if nl < 0:
+            raise GoodcarryError("truncated cat-file --batch header")
+        header = raw[pos:nl].decode("ascii", "replace").split(" ")
+        if len(header) != 3 or header[0] != expected_oid or header[1] != "commit":
+            raise GoodcarryError(f"unexpected cat-file header for {expected_oid[:12]}")
+        size = int(header[2])
+        if size > MAX_COMMIT_BYTES:
+            raise GoodcarryError(f"commit {expected_oid[:12]} exceeds {MAX_COMMIT_BYTES} bytes")
+        start = nl + 1
+        end = start + size
+        if end >= len(raw):
+            raise GoodcarryError("truncated cat-file --batch payload")
+        payload = raw[start:end].decode("utf-8", "replace")
+        pos = end + 1
+        sep = payload.find("\n\n")
+        message = payload[sep + 2:] if sep >= 0 else ""
+        subject, mark = parse_landmark_paragraph(message)
+        entries.append((expected_oid, subject, mark))
+    return entries
+
+
+def format_request_body(app, branch_ref, good_commit, reason, commit_entries):
+    items = []
+    by_landing = {}
+    for oid, subject, mark in commit_entries:
+        if mark is None:
+            items.append({"kind": "commit", "oid": oid, "subject": subject or "(no subject)"})
+            continue
+        num = mark["landing"]
+        existing = by_landing.get(num)
+        if existing is None:
+            existing = {
+                "kind": "landing",
+                "landing": num,
+                "changes": list(mark["changes"]),
+                "takes_back": mark["takes_back"],
+                "breaks": list(mark["breaks"]),
+                "subject": subject or "(no subject)",
+            }
+            by_landing[num] = existing
+            items.append(existing)
+        else:
+            for chg in mark["changes"]:
+                if chg not in existing["changes"]:
+                    existing["changes"].append(chg)
+            if mark["takes_back"] is not None:
+                existing["takes_back"] = mark["takes_back"]
+            for path in mark["breaks"]:
+                if path not in existing["breaks"]:
+                    existing["breaks"].append(path)
+            if mark["place"] == mark["total"] and subject:
+                existing["subject"] = subject
+
+    header_lines = [
+        f"Carry good ({good_commit[:12]}) to {branch_ref} for {app}.",
+        f"whatships: {clean_text(reason, 200)}",
+        "",
+        "Landings:",
+    ]
+    bullet_lines = []
+    for item in items:
+        if item["kind"] == "commit":
+            bullet_lines.append(f"- {item['oid'][:12]} (no landing line) - {item['subject']}")
+            continue
+        details = []
+        if item["changes"]:
+            details.append("changes: " + ", ".join(item["changes"]))
+        if item["takes_back"] is not None:
+            details.append(f"takes back: {item['takes_back']}")
+        if item["breaks"]:
+            details.append("breaks: " + ", ".join(item["breaks"]))
+        suffix = f" ({'; '.join(details)})" if details else ""
+        bullet_lines.append(f"- Landing {item['landing']}{suffix} - {item['subject']}")
+
+    prefix = "\n".join(header_lines) + "\n"
+    body_bytes = prefix.encode("utf-8")
+    kept = []
+    for idx, line in enumerate(bullet_lines):
+        encoded = (line + "\n").encode("utf-8")
+        remaining = len(bullet_lines) - idx - 1
+        reserve = len(f"... and {remaining} more\n".encode("utf-8")) if remaining > 0 else 0
+        if len(body_bytes) + len(encoded) + reserve > MAX_BODY_BYTES:
+            left = len(bullet_lines) - idx
+            kept.append(f"... and {left} more")
+            break
+        kept.append(line)
+        body_bytes += encoded
+    result = prefix + "\n".join(kept) + "\n"
+    if len(result.encode("utf-8")) > MAX_BODY_BYTES:
+        result = result.encode("utf-8")[:MAX_BODY_BYTES].decode("utf-8", "ignore")
+    return result, len(items)
+
+
+def run_host(host_path, args, stdin_text=None):
+    env = {key: value for key, value in os.environ.items() if not key.startswith("GIT_")}
+    env["LC_ALL"] = "C"
+    stdin_bytes = stdin_text.encode("utf-8") if stdin_text is not None else None
+    try:
+        res = subprocess.run(
+            [str(host_path), *args],
+            input=stdin_bytes,
+            stdin=None if stdin_bytes is not None else subprocess.DEVNULL,
+            stdout=subprocess.PIPE,
+            stderr=subprocess.PIPE,
+            env=env,
+            timeout=COMMAND_TIMEOUT_SECONDS,
+        )
+    except subprocess.TimeoutExpired:
+        raise GoodcarryError(f"host {args[0]} timed out after {COMMAND_TIMEOUT_SECONDS} s") from None
+    except OSError as error:
+        raise GoodcarryError(f"host {args[0]} could not run: {clean_text(error.strerror or error)}") from None
+    if res.returncode != 0:
+        detail = clean_text(res.stderr.decode("utf-8", "replace"))
+        raise GoodcarryError(f"host {args[0]} failed ({res.returncode}): {detail}")
+    return res.stdout
+
+
+def host_list(host_path, repo, branch_ref, good_ref, app):
+    raw = run_host(host_path, [
+        "list",
+        "--repo", str(repo),
+        "--base", branch_ref,
+        "--head", good_ref,
+        "--app", app,
+    ])
+    data = parse_strict_json(raw, "host list output", MAX_HOST_BYTES)
+    if not isinstance(data, list):
+        raise GoodcarryError("host list output must be a JSON array")
+    requests = []
+    for entry in data:
+        if not isinstance(entry, dict):
+            raise GoodcarryError("host list entry must be a JSON object")
+        req_id = validate_request_id(entry.get("id"))
+        head = entry.get("head")
+        if not isinstance(head, str) or not OID_RE.fullmatch(head):
+            raise GoodcarryError("host list entry head must be a 40-hex commit id")
+        body = entry.get("body")
+        if body is not None and not isinstance(body, str):
+            raise GoodcarryError("host list entry body must be a string when present")
+        requests.append({"id": req_id, "head": head, "body": body})
+    return requests
+
+
+def host_create(host_path, repo, branch_ref, good_ref, good_commit, app, title, body):
+    raw = run_host(
+        host_path,
+        [
+            "create",
+            "--repo", str(repo),
+            "--base", branch_ref,
+            "--head", good_ref,
+            "--good", good_commit,
+            "--app", app,
+            "--title", title,
+        ],
+        stdin_text=body,
+    )
+    data = parse_strict_json(raw, "host create output", MAX_HOST_BYTES)
+    if not isinstance(data, dict):
+        raise GoodcarryError("host create output must be a JSON object")
+    return validate_request_id(data.get("id"))
+
+
+def host_update(host_path, req_id, repo, branch_ref, good_ref, good_commit, app, title, body):
+    raw = run_host(
+        host_path,
+        [
+            "update",
+            "--repo", str(repo),
+            "--id", req_id,
+            "--base", branch_ref,
+            "--head", good_ref,
+            "--good", good_commit,
+            "--app", app,
+            "--title", title,
+        ],
+        stdin_text=body,
+    )
+    data = parse_strict_json(raw, "host update output", MAX_HOST_BYTES)
+    if not isinstance(data, dict):
+        raise GoodcarryError("host update output must be a JSON object")
+    returned_id = validate_request_id(data.get("id"))
+    if returned_id != req_id:
+        raise GoodcarryError(f"host update returned mismatched id: {returned_id} != {req_id}")
+    return returned_id
+
+
+def carry(args):
+    repo = validate_path(args.repo, "REPO")
+    good_ref = normalize_ref(args.good, "GOOD")
+    branch_ref = normalize_ref(args.branch, "BRANCH")
+    app = validate_app(args.app)
+    host_path = validate_executable(args.host, "--host")
+    if args.whatships is not None:
+        ws_cmd = [str(validate_executable(args.whatships, "--whatships"))]
+    else:
+        default_ws = pathlib.Path(__file__).resolve().parent.parent / "whatships" / "whatships.py"
+        ws_cmd = [sys.executable, "-I", "-B", str(default_ws)]
+
+    work = validate_path(args.work, "--work") if args.work is not None else None
+    work_words = ["--work", str(work)] if work is not None else []
+
+    git_dir = resolve_git_dir(repo)
+    if args.state is not None:
+        state_dir = validate_path(args.state, "--state")
+    else:
+        state_dir = default_state_dir(git_dir, branch_ref, app)
+    state_dir.mkdir(parents=True, exist_ok=True)
+    state_path = state_dir / "state.json"
+
+    lock_fd = take_lock(state_dir, STATE_LOCK, "state")
+    try:
+        state = load_state(state_path)
+        if state["stopped"]:
+            print(f"stop reason=previous_stop: {state['stop_reason']}")
+            return STOP
+
+        good_commit = resolve_commit(repo, good_ref)
+        branch_commit = resolve_commit(repo, branch_ref)
+        good_tree = resolve_tree(repo, good_commit)
+        branch_tree = resolve_tree(repo, branch_commit)
+
+        check_r47(repo, state_path, state, good_commit, branch_commit, branch_tree)
+
+        if branch_commit == good_commit or (
+            branch_tree == good_tree and is_ancestor(repo, good_commit, branch_commit)
+        ):
+            print(f"unchanged app={app} branch={branch_commit[:12]} good={good_commit[:12]}")
+            return DONE
+
+        ws_cmd += ["--root", str(repo), *work_words, branch_commit, good_commit]
+        changed, reason = run_whatships(ws_cmd, app, args.whatships_seconds, work)
+        if not changed:
+            print(f"unchanged app={app} branch={branch_commit[:12]} good={good_commit[:12]}")
+            return DONE
+
+        requests = host_list(host_path, repo, branch_ref, good_ref, app)
+        if resolve_commit(repo, branch_ref) != branch_commit:
+            raise GoodcarryError(f"{branch_ref} moved while whatships worked; nothing was asked for, run again")
+        if len(requests) > 1:
+            record_stop(state_path, state, f"multiple_open_requests:{len(requests)}")
+
+        commit_entries = read_commit_messages(repo, branch_commit, good_commit)
+        body, landing_count = format_request_body(app, branch_ref, good_commit, reason, commit_entries)
+        title = f"Carry good {good_commit[:12]} to {branch_ref} ({app})"
+
+        if len(requests) == 1:
+            req = requests[0]
+            if req["head"] == good_commit and req["body"] == body:
+                state["status"] = "open"
+                state["request_id"] = req["id"]
+                state["request_base"] = branch_commit
+                state["request_good"] = good_commit
+                state["request_tree"] = good_tree
+                save_state(state_path, state)
+                print(f"current id={req['id']} app={app} branch={branch_commit[:12]} good={good_commit[:12]}")
+                return DONE
+
+            state["status"] = "pending"
+            state["request_id"] = req["id"]
+            state["request_base"] = branch_commit
+            state["request_good"] = good_commit
+            state["request_tree"] = good_tree
+            save_state(state_path, state)
+            host_update(host_path, req["id"], repo, branch_ref, good_ref, good_commit, app, title, body)
+            state["status"] = "open"
+            save_state(state_path, state)
+            print(f"updated id={req['id']} app={app} branch={branch_commit[:12]} good={good_commit[:12]} landings={landing_count}")
+            return DONE
+
+        state["status"] = "pending"
+        state["request_id"] = None
+        state["request_base"] = branch_commit
+        state["request_good"] = good_commit
+        state["request_tree"] = good_tree
+        save_state(state_path, state)
+        req_id = host_create(host_path, repo, branch_ref, good_ref, good_commit, app, title, body)
+        state["status"] = "open"
+        state["request_id"] = req_id
+        save_state(state_path, state)
+        print(f"created id={req_id} app={app} branch={branch_commit[:12]} good={good_commit[:12]} landings={landing_count}")
+        return DONE
+    finally:
+        os.close(lock_fd)
+
+
+def whatships_seconds(text):
+    if len(text) > MAX_U32_DIGITS or not POSITIVE_INT_RE.fullmatch(text) or int(text) > MAX_WHATSHIPS_SECONDS:
+        raise argparse.ArgumentTypeError(f"must be 1 to {MAX_WHATSHIPS_SECONDS}")
+    return int(text)
+
+
+def parse_args(argv):
+    parser = argparse.ArgumentParser(prog="goodcarry", description=__doc__.splitlines()[2])
+    parser.add_argument("repo")
+    parser.add_argument("good")
+    parser.add_argument("branch")
+    parser.add_argument("app")
+    parser.add_argument("--host", required=True)
+    parser.add_argument("--whatships", default=None)
+    parser.add_argument("--whatships-seconds", type=whatships_seconds, default=WHATSHIPS_SECONDS)
+    parser.add_argument("--work", default=None)
+    parser.add_argument("--state", default=None)
+    return parser.parse_args(argv)
+
+
+def leave(number, _frame):
+    """A closed terminal often sends more than one signal; the later ones must not break off the cleaning up."""
+    for later in ENDING_SIGNALS:
+        signal.signal(later, signal.SIG_IGN)
+    raise SystemExit(128 + number)
+
+
+def main(argv):
+    try:
+        args = parse_args(argv)
+    except SystemExit as exc:
+        return exc.code if isinstance(exc.code, int) else USAGE
+    for number in ENDING_SIGNALS:
+        if number != signal.SIGHUP or signal.getsignal(number) != signal.SIG_IGN:
+            signal.signal(number, leave)
+    try:
+        return carry(args)
+    except GoodcarryLocked as locked:
+        print(f"locked {locked}")
+        return LOCKED
+    except GoodcarryStop as stop:
+        print(f"stop reason={stop.reason}")
+        return STOP
+    except GoodcarryError as error:
+        print(f"goodcarry: {error}", file=sys.stderr)
+        return FAILED
+
+
+if __name__ == "__main__":
+    sys.exit(main(sys.argv[1:]))

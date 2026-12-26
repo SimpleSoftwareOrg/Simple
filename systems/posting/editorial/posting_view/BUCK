@@ -248,7 +248,10 @@ c_test(
 c_test(
     name = "posting_view_online_test",
     srcs = ["tests/posting_view_online_test.c"],
-    deps = [":bench"],
+    deps = [
+        ":bench",
+        "//systems/posting/editorial/failed_words:failed_words",
+    ],
 )
 
 c_test(

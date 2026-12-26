@@ -31,6 +31,13 @@ static const expected_field STARTED_FIELDS[] = {
     {"starts", EV_U64, EV_PLAIN, 0, 1, false, 0, 0},
 };
 
+static const expected_field VERSION_FIELDS[] = {
+    {"digest", EV_U8, EV_PLAIN, 0, 32, false, 0, 0},
+    {"index", EV_U16, EV_PLAIN, 32, 1, true, 1, 65535},
+    {"form", EV_U16, EV_PLAIN, 34, 1, true, 1, 2},
+    {"reserved", EV_U8, EV_RESERVED, 36, 4, false, 0, 0},
+};
+
 static uint32_t scalar_bytes(ev_scalar scalar) {
     switch (scalar) {
     case EV_U8:
@@ -91,21 +98,33 @@ static void t_started_row_matches_its_struct_field_by_field(ctest_t *test) {
     check_no_tail(test, entry);
 }
 
-static void t_both_runtime_entries_are_external_and_recorded_only(ctest_t *test) {
+static void t_version_row_matches_its_struct_field_by_field(ctest_t *test) {
+    const ev_entry *entry = &ev_rt_version_entry;
+    CHECK_EQ_STR(test, entry->name, "rt.version");
+    CHECK_EQ_U64(test, entry->fixed_bytes, sizeof(ev_version));
+    check_fields(test, entry, VERSION_FIELDS, sizeof VERSION_FIELDS / sizeof VERSION_FIELDS[0]);
+    check_no_tail(test, entry);
+}
+
+static void t_all_runtime_entries_are_external_and_recorded_only(ctest_t *test) {
     CHECK_EQ_U64(test, ev_rt_step_refused_entry.border, EV_EXTERNAL);
     CHECK_EQ_U64(test, ev_rt_step_refused_entry.use, EV_RECORDED_ONLY);
     CHECK_EQ_U64(test, ev_rt_started_entry.border, EV_EXTERNAL);
     CHECK_EQ_U64(test, ev_rt_started_entry.use, EV_RECORDED_ONLY);
+    CHECK_EQ_U64(test, ev_rt_version_entry.border, EV_EXTERNAL);
+    CHECK_EQ_U64(test, ev_rt_version_entry.use, EV_RECORDED_ONLY);
 }
 
-static void t_runtime_catalog_lists_both_entries_at_their_kind_indices(ctest_t *test) {
+static void t_runtime_catalog_lists_every_entry_at_its_kind_index(ctest_t *test) {
     CHECK_EQ_STR(test, ev_rt_catalog.name, "rt");
     CHECK_EQ_U64(test, ev_rt_catalog.scope, EV_SCOPE_RUNTIME);
-    CHECK_EQ_U64(test, ev_rt_catalog.entry_count, 2);
+    CHECK_EQ_U64(test, ev_rt_catalog.entry_count, 3);
     CHECK(test, ev_rt_catalog.entries[EV_KIND_STEP_REFUSED] == &ev_rt_step_refused_entry);
     CHECK(test, ev_rt_catalog.entries[EV_KIND_STARTED] == &ev_rt_started_entry);
+    CHECK(test, ev_rt_catalog.entries[EV_KIND_VERSION] == &ev_rt_version_entry);
     CHECK_EQ_U64(test, EV_KIND_STEP_REFUSED, 0);
     CHECK_EQ_U64(test, EV_KIND_STARTED, 1);
+    CHECK_EQ_U64(test, EV_KIND_VERSION, 2);
 }
 
 static void t_runtime_catalog_has_no_libraries(ctest_t *test) {
@@ -113,7 +132,7 @@ static void t_runtime_catalog_has_no_libraries(ctest_t *test) {
     CHECK_EQ_U64(test, ev_rt_catalog.library_count, 0);
 }
 
-static void t_reason_is_bounded_one_to_ten_and_nothing_else_is_bounded(ctest_t *test) {
+static void t_reason_is_bounded_one_to_ten_and_nothing_else_of_a_refusal(ctest_t *test) {
     unsigned bounded = 0;
     const ev_field *reason = &ev_rt_step_refused_entry.fields[2];
     for (uint16_t index = 0; index < ev_rt_step_refused_entry.field_count; index++) {
@@ -130,7 +149,8 @@ static void t_reason_is_bounded_one_to_ten_and_nothing_else_is_bounded(ctest_t *
 CTEST_SUITE("evdecl_runtime_rows",
     {"step_refused_row_matches_its_struct_field_by_field", t_step_refused_row_matches_its_struct_field_by_field},
     {"started_row_matches_its_struct_field_by_field", t_started_row_matches_its_struct_field_by_field},
-    {"both_runtime_entries_are_external_and_recorded_only", t_both_runtime_entries_are_external_and_recorded_only},
-    {"runtime_catalog_lists_both_entries_at_their_kind_indices", t_runtime_catalog_lists_both_entries_at_their_kind_indices},
+    {"version_row_matches_its_struct_field_by_field", t_version_row_matches_its_struct_field_by_field},
+    {"all_runtime_entries_are_external_and_recorded_only", t_all_runtime_entries_are_external_and_recorded_only},
+    {"runtime_catalog_lists_every_entry_at_its_kind_index", t_runtime_catalog_lists_every_entry_at_its_kind_index},
     {"runtime_catalog_has_no_libraries", t_runtime_catalog_has_no_libraries},
-    {"reason_is_bounded_one_to_ten_and_nothing_else_is_bounded", t_reason_is_bounded_one_to_ten_and_nothing_else_is_bounded})
+    {"reason_is_bounded_one_to_ten_and_nothing_else_of_a_refusal", t_reason_is_bounded_one_to_ten_and_nothing_else_of_a_refusal})

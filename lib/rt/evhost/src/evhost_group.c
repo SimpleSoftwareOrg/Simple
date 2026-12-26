@@ -75,6 +75,7 @@ evhost_rc evhost_group_step(evhost_group *group, const evstep_input *input, evho
     host->next_seq[input->system] = result.next_seq;
     group->steps++;
     group->records += result.records;
+    if (!evhost_version_stamp(group, input, start)) return EVHOST_DAMAGED;
     if (host->config.check_states && !evhost_trail(host->area, start, group->area.used, &group->trail)) {
         return EVHOST_DAMAGED;
     }

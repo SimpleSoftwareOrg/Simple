@@ -66,12 +66,19 @@ largest kind of any scope is one below `EV_SCOPE_KINDS` entries and `EV_NO_KIND`
 
 ## The runtime catalog
 
-`ev_rt_catalog`: name `rt`, scope 0, no libraries. Both entries are external and recorded only.
+`ev_rt_catalog`: name `rt`, scope 0, no libraries. All entries are external and recorded only.
 
 | Index | Entry | Fixed part (offset) | Tail |
 |---|---|---|---|
 | 0 | `rt.step_refused` | `at_seq u64` (0), `origin_seq u64` (8), `reason u16` (16) bounded 1..10, `module u16` (18), `kind u16` (20), `emit_kind u16` (22), `origin_system u16` (24), `reserved u8[6]` (26) | none |
 | 1 | `rt.started` | `starts u64` (0) | none |
+| 2 | `rt.version` | `digest u8[32]` (0), `index u16` (32) bounded 1..65535, `form u16` (34) bounded 1..2, `reserved u8[4]` (36) | none |
+
+`rt.version` says which code a version number of a system stands for (`ev_version`): `digest` is the SHA-256 of the
+program file (`form` `EV_VERSION_PROGRAM`) or of the system's shared object (`EV_VERSION_SHARED_OBJECT`), `index` the
+number that the head of each record carries (`ev_head_version`), at most `EV_VERSION_LAST`; then 1 comes again. Only
+the host writes it (`lib/rt/evhost`, "The version that wrote a record"). Every OPEN record lists the length and the
+hash of this catalog for each system, so a new entry changes these 40-byte rows in the files of every program.
 
 `runtime.lock` is a plain data file next to the header; no build rule carries it. The code that checks it against
 `ev_rt_catalog` is `lib/rt/evcat`, which owns the lock test.
@@ -80,6 +87,6 @@ largest kind of any scope is one below `EV_SCOPE_KINDS` entries and `EV_NO_KIND`
 
 | File | Proves |
 |---|---|
-| `tests/evdecl_runtime_rows_test.c` | both rows field by field against the structs, `reason` bounded 1..10 and nothing else bounded, border and use, the catalog |
-| `tests/evdecl_layout_test.c` | sizes and offsets of `ev_step_refused` and `ev_started`, no padding, reasons numbered, `EV_REFUSED_SEAL_BROKEN` still 9 and `EV_REFUSED_BLOB_WINDOWS` 10, the last reason, enum values |
+| `tests/evdecl_runtime_rows_test.c` | all rows field by field against the structs, `reason` bounded 1..10, `index` 1..65535, `form` 1..2 and nothing else bounded, border and use, the catalog |
+| `tests/evdecl_layout_test.c` | sizes and offsets of `ev_step_refused`, `ev_started` and `ev_version`, no padding, reasons numbered, `EV_REFUSED_SEAL_BROKEN` still 9 and `EV_REFUSED_BLOB_WINDOWS` 10, the last reason, enum values |
 | `tests/evdecl_limits_test.c` | `inbox_inputs` and `EV_MAX_INBOX_INPUTS`, every formable kind below `EV_NO_KIND`, the scopes, record overheads against section 8.2, the limits |

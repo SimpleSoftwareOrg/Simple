@@ -82,6 +82,7 @@ static evhost_rc recover_event(evhost_walk *walk, const rawfile_record *record) 
     evhost_rc result = check_event(host, record, &skip);
     if (result == EVHOST_OK) result = apply_link(walk, record);
     if (result != EVHOST_OK) return result;
+    if (!skip) evhost_version_note(host, record);
     if (!skip && !walk->counting) evstep_fold(&host->plan, system, &head, record->payload);
     host->next_seq[system] = record->head.seq + 1u;
     walk->report->records++;

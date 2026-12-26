@@ -170,8 +170,8 @@ and says so. The page writes nothing: a reading is confirmed by telling Claude, 
 
 ## The reads of the posts (`posts.c`, `face_collect_posts.h`)
 
-`face_collect_day` hands these four on to `face_collect_posts`. They are for pages only, no actions, and nobody but an owner may ask them. No page shows them
-yet.
+`face_collect_day` hands these four on to `face_collect_posts`. They are for pages only, no actions, and nobody but an owner may ask them. No address
+leads to their pages yet.
 
 | Read | Arguments of a page | Means |
 |---|---|---|
@@ -180,9 +180,13 @@ yet.
 | `posting.planned_posts` | `limit` 1 to 40 | the posts that go out by themselves, the next one first, and it goes on after a row |
 | `posting.one_post` | `post`, required | one post with its text, pictures and places |
 
-Posting has roles of its own. An owner without one gets an empty answer, never a row, as Claude tells that owner nothing about posts; the page has to say
-so in words. A state that is missing is `false`, also the one of the roles. What is left out of the rows stands in `posting_sheets`. The scratch of these reads
+Posting has roles of its own. An owner without one gets an empty answer, never a row, as Claude tells that owner nothing about posts; the page says
+so in one sentence. A state that is missing is `false`, also the one of the roles. What is left out of the rows stands in `posting_sheets`. The scratch of these reads
 is 343 KB, the largest one in `face_day_scratch`.
+
+The pages: `posts` has the blocks `posts_not_sent` (quiet, first), `posts_waiting` and `posts_planned`; `post` has the block `post`. They only show; nothing
+on them approves or changes a post, and the words for Claude stand beside. `face_posts_words_of` gives a block its words, for somebody who
+reads the posts and for an owner without a role in posting, who gets the sentence how to get it. `face_reads_posts` tells which.
 
 ## The states of a read (`face_states.h`)
 

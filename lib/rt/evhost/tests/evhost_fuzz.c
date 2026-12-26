@@ -5,6 +5,7 @@
 #include <string.h>
 
 #include "lib/rt/evhost/tests/fuzz_model.h"
+#include "lib/rt/evhost/tests/version_kit.h"
 
 enum {
     MAX_OPERATIONS = 24,
@@ -360,6 +361,7 @@ static void reopen(void) {
     pair_knob.stray_cheat = CHEAT_NONE;
     kit_outlet.refuse_at = 0;
     read_image("events", &before_open);
+    if (config.codes != NULL) config.codes = version_kit_codes[(ledger.reopens + ledger.runs) % VERSION_PROGRAMS];
     require(kit_open(&config, NULL) == EVHOST_OK);
     model_opened(&fuzz_host_model, &config);
     require_every_byte_kept();
@@ -430,6 +432,22 @@ static void choose_waits(uint8_t choice) {
     config.wait_kinds = choice == WAIT_CHOICES - 1u ? NULL : &wrong_marks[choice - VALID_CHOICES];
 }
 
+static void choose_codes(uint8_t choice) {
+    if (choice % 2u == 0) return;
+    config.codes = version_kit_codes[choice % VERSION_PROGRAMS];
+    config.code_count = VERSION_SYSTEMS;
+}
+
+static void require_numbers_explained(void) {
+    uint32_t count = kit_walk();
+    require(count != UINT32_MAX && version_kit_explained(0, count));
+    for (uint32_t index = 0; index < count; index++) {
+        const kit_record *record = &kit_records[index];
+        bool numbered = config.codes != NULL && stepped(record) && record->kind != EV_KIND_VERSION;
+        require((record->number != 0) == numbered);
+    }
+}
+
 static void open_marked(void) {
     require(evhost_drain_bytes(&config) == model_drain_bytes(&config));
     config.reserve_bytes = evhost_drain_bytes(&config);
@@ -452,6 +470,7 @@ int LLVMFuzzerTestOneInput(const uint8_t *data, size_t size) {
     config.check_states = next_byte(&bytes) % STATES_CHECKED_ONE_IN == 0;
     config.group_steps = (uint16_t)(1u + next_byte(&bytes) % GROUP_STEPS_MOST);
     choose_waits(next_byte(&bytes) % WAIT_CHOICES);
+    choose_codes(next_byte(&bytes));
     open_marked();
     for (uint32_t count = 0; count < MAX_OPERATIONS && bytes.position < size; count++) {
         operate(&bytes);
@@ -465,5 +484,6 @@ int LLVMFuzzerTestOneInput(const uint8_t *data, size_t size) {
     drain_to_idle();
     model_close(&fuzz_host_model, faulty());
     model_matches_host(&fuzz_host_model);
+    require_numbers_explained();
     return 0;
 }
