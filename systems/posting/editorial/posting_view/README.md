@@ -108,8 +108,8 @@ The reply buffer and the picture lines are in `../posting_lines`, the words that
   no `io.blob_close`, no header lines before rows, `limit` ignored, at most 40 rows from `offset`, remainder reported
   via `rows_rest`). It chooses items once using `posting_view_note_waiting`, ranks and `posting_order_consider`, calls
   `posting_view_fill_wait_row` once per row per pass (`rows_prepare` / `rows_fill_asked`) to extract `REASON`, `DO` and
-  `PROPOSED` via `posting_parts`, and builds cells via `../posting_page`. `can_approve` calls `posting_view_after_approve`,
-  `approval_words_sheet_hash` and `approval_words_sheet_why` (for drafts and posts with `approve_again != 0`).
+  `PROPOSED` via `posting_parts`, and builds cells via `../posting_page`. Only `posting.show` decides about a yes.
+  `can_approve` calls `posting_view_after_approve`, `approval_words_sheet_hash` and `approval_words_sheet_why` (for drafts and posts with `approve_again != 0`).
   `posting.show` and `posting.waiting` read the same `pub_marks_pub_word_kind` / `pub_marks_gone_word_kind` verdicts as
   the text answers (a place whose message a look did not find is `gone` or `not_sure` too, although the line of the place
   in the text says `state=live` and only the line `state:` above it says it), and ask `posting_alerts_stop_of` / `posting_stops_pause_left_s` / `publications_channel_of` directly

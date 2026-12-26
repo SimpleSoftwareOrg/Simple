@@ -6,7 +6,7 @@ depends on no event module, and never allocates.
 
 Also holds pure helpers moved unchanged from `editorial.posting_view`: `posting_page_fill_text_line`,
 `posting_page_put_held_back`, `posting_page_old_post_stays`, `posting_page_put_taken_down`,
-`posting_page_say_changed_setup`, `posting_page_put_answer_words`.
+`posting_page_say_changed_setup`, `posting_page_put_answer_words`. Only `posting.show` decides about a yes; `posting.waiting` rows are a summary and withhold `can_approve` when a step advises against or the event is missing from the content book.
 
 ## Waiting rows
 
@@ -53,13 +53,13 @@ Also holds pure helpers moved unchanged from `editorial.posting_view`: `posting_
   - `day` is the local day of `event_start_utc` (`rules_utc_to_local` and `rules_day_from_ymd`, UTC when no zone is
     set); `starts` and `ends` come from `posting.content`.
   - `prices` formats tickets via `room->get_ticket` (or `input->tickets`) in order (`name_en`, else `name_bg`, else
-    `Ticket N`), money from `face_words_money` (negative clamped to 0), `" for two"` when `per_couple != 0`, joined by
-    `"; "`, at most 255 content bytes in the 256-byte NUL-terminated buffer (`out->cap - 1`), cut only between tickets
-    with `"; and N more"` (or `"and N more"` when none fits). Any cut, overflow, missing ticket reader with
-    `ticket_count > 0`, or `ticket_count > 16` sets bit 32 (`POSTING_COLUMNS_UNREAD_PRICES`). An event with
-    `ticket_count == 0` leaves `prices` empty without bit 32; when the post text then names an amount (digit next to
-    U+20AC, `EUR`, `euro`, `BGN`, or `лв` with at most one space between, Latin case-insensitive), `posting_page_said_walk`
-    emits note `price` (`price: the text names an amount, the calendar has no prices`).
+    `Ticket N`), cleaning bytes `< 0x20` or `0x7F` (including line breaks) inside each name to spaces, money from
+    `face_words_money` (negative clamped to 0), `" for two"` when `per_couple != 0`, joined by `"\n"`, up to
+    `POSTING_PAGE_PRICES_MAX` (3,232 bytes = `16 * (200 + 2)`), cut only between tickets with `"\nand N more"` (or
+    `"and N more"` when none fits). Any cut, overflow, missing ticket reader with `ticket_count > 0`, or
+    `ticket_count > 16` sets bit 32 (`POSTING_COLUMNS_UNREAD_PRICES`). An event with `ticket_count == 0` leaves
+    `prices` empty without bit 32; when the post text then names an amount (`posting_columns_names_amount`),
+    `posting_page_said_walk` emits note `price` (`price: the text names an amount, the calendar has no prices`).
   - `text` is passed unchanged (up to 8,192 bytes); raw bytes including tabs, zero-width signs, newlines, control bytes
     and invalid UTF-8 are preserved in the row tail (`rows_data_text`), while JSON rendering follows `rows_words`.
   - `posting_page_fill_pictures_and_places` runs after `posting_columns_put_show` writes `dest` (and its
@@ -74,6 +74,7 @@ Also holds pure helpers moved unchanged from `editorial.posting_view`: `posting_
   - `channel_state`: 0 (omitted) when unknown (`has_desc == 0 && has_set == 0`), 5 disabled (`enabled == 0` or
     `pub_disabled != 0`), 4 by hand (`posting_content_by_hand`), 3 stopped (`pub_stopped != 0`), 2 off
     (`switched_off != 0`; `EDITORIAL_ACCOUNT_TEST` is not off), else 1 on.
+  - `can_delete` is not covered by the content hash, so a page that shows it has to compare it again before it acts on a yes.
   - `unread`: sets `POSTING_COLUMNS_UNREAD_GOES_TO`, `POSTING_COLUMNS_UNREAD_LEAVES`, `POSTING_COLUMNS_UNREAD_BUTTON`,
     `POSTING_COLUMNS_UNREAD_DEED` and `POSTING_COLUMNS_UNREAD_HASH` on sheet overflow or matching bits in
     `parts->twice`, `POSTING_COLUMNS_UNREAD_TITLE`, `POSTING_COLUMNS_UNREAD_DAY`, `POSTING_COLUMNS_UNREAD_STARTS` and
@@ -120,10 +121,9 @@ then present revision's publication, then first waiting publication):
   `POSTING_PAGE_PLACES_MAX` (16) places; re-walks at most once if a picture or place is dropped by `ROWS_TAIL_MAX`,
   setting `POSTING_COLUMNS_UNREAD_SENTENCE` (2048) before the second walk and capping written counts to those the walk
   was told. Notes are emitted before `pictures` and `places` so a long list of places cannot push a note out.
-- `posting_page_text_names_amount`: single forward pass over `text.len` (at most 4 bytes checked per position, no
-  backtracking); tracks digit and currency adjacency gaps (0, 1 space, or > 1).
+- `posting_columns_names_amount`: single forward pass in `posting_columns/src/posting_columns_amount.c` (no backtracking, fixed 7-token table).
 - `posting_page_find_cannot`: single forward pass up to `text:` / `text: none` reusing `posting_page_said_read_sentence`.
-- `posting_page_refuse_step`: scans `full` once for `". "`, checking a fixed table of 18 advice prefixes at each break.
+- `posting_page_refuse_step`: scans `full` once for `". "`, checking a fixed table of 20 advice prefixes at each break.
 - `posting_page_said_walk` (`src/posting_page_said.c`): single forward pass from byte 0 up to exact `text:` or
   `text: none`; `| ` continuation lines advance the same offset and never restart. Sets `overflow = 1` when `sheet`,
   `sheet->data`, `ctx`, or `ctx->show` is `NULL`. Table lookup scans a fixed table

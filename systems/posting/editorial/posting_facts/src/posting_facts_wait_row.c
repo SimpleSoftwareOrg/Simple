@@ -54,6 +54,7 @@ static bool put_what_it_waits_for(posting_view_buf *buf, const posting_view_fact
     const lost_words_step kept = posting_facts_kept_step(facts, entry);
     if (kept.action == NULL) return false;
     posting_lines_put_todo(buf, kept.typed_number, kept.todo);
+    posting_view_buf_mark_step(buf, kept.action);
     return true;
 }
 
@@ -123,6 +124,7 @@ static void put_run_again(posting_view_buf *buf, const posting_view_facts *facts
                                      .has_begun = posting_facts_has_begun(facts, rec),
                                      .is_late = rec->due_utc != 0 && posting_missed_is_late(rec->due_utc, facts->now_utc, limit_s)};
     stopped_words_put_step(buf, &item);
+    posting_view_buf_mark_step(buf, "none");
     if (!item.has_begun && !item.is_late && posting_facts_goes_out_on_a_quiet_day(facts, rec)) posting_lines_put_quiet_note(buf);
 }
 
@@ -151,6 +153,7 @@ static void format_wait_pub(const posting_view_facts *facts, const publications_
     posting_view_buf_part_cstr(buf, POSTING_PART_ACTION, " action=", posting_view_pub_action_name(rec->state, rec->reason));
     if (facts->order->pub_waits[rec - facts->pubs->records] == POSTING_VIEW_GROUP_PACKS) {
         posting_view_buf_part_cstr(buf, POSTING_PART_DO, " do=", need_words_pack(posting_rows_ahead(facts, posts_find(facts->posts, rec->post_id))));
+        posting_view_buf_mark_step(buf, "manual_posted");
     }
     format_wait_pub_reason(buf, facts, rec);
     posting_names_append_tail(buf, facts, posts_find(facts->posts, rec->post_id), " channel=");

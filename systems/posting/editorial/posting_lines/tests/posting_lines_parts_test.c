@@ -164,10 +164,71 @@ static void t_posting_lines_parts_numbers_and_online_twice(ctest_t *test) {
     CHECK_EQ_U64(test, posting_view_buf_part_of(&buf, (posting_part)15).len, 0u);
 }
 
+static void posting_lines_parts_apply_step(posting_view_buf *buf, uint8_t kind) {
+    posting_view_buf_part_cstr(buf, POSTING_PART_DO, "do: ", kind == 1u ? "approve" : "step");
+    if (kind == 1u) {
+        posting_view_buf_mark_step(buf, "approve");
+    } else if (kind == 2u) {
+        posting_view_buf_mark_step(buf, "reject");
+    }
+}
+
+static void t_posting_lines_parts_step_pairs(ctest_t *test) {
+    static const uint8_t expected[3][3] = {
+        {2u, 2u, 2u},
+        {0u, 1u, 2u},
+        {2u, 2u, 2u},
+    };
+    for (uint8_t first = 0u; first < 3u; first++) {
+        for (uint8_t second = 0u; second < 3u; second++) {
+            posting_parts parts = {0};
+            posting_view_buf buf = {.data = posting_lines_parts_room,
+                                    .cap = sizeof posting_lines_parts_room - 1u, .parts = &parts};
+            posting_lines_parts_apply_step(&buf, first);
+            posting_lines_parts_apply_step(&buf, second);
+            CHECK_EQ_U64(test, parts.against_yes, expected[first][second]);
+        }
+    }
+}
+
+static void posting_lines_parts_check_mark(ctest_t *test, const posting_view_buf *buf, uint8_t want_mark) {
+    CHECK(test, posting_view_buf_part_of(buf, POSTING_PART_DO).len > 0u);
+    CHECK_EQ_U64(test, buf->parts->against_yes, want_mark);
+    CHECK(test, buf->parts->against_yes != 0u);
+}
+
+static void t_posting_lines_parts_writer_marks(ctest_t *test) {
+    uint8_t pub_id[EDITORIAL_ID_BYTES] = {0x31u};
+    uint8_t post_id[EDITORIAL_ID_BYTES] = {0x11u};
+    posting_parts parts = {0};
+    posting_view_buf buf = {.data = posting_lines_parts_room,
+                            .cap = sizeof posting_lines_parts_room - 1u, .parts = &parts};
+    posting_view_put_no_step(&buf, "do: ", "nothing to do", "\n");
+    posting_lines_parts_check_mark(test, &buf, 2u);
+    parts = (posting_parts){0};
+    buf = (posting_view_buf){.data = posting_lines_parts_room, .cap = sizeof posting_lines_parts_room - 1u, .parts = &parts};
+    posting_lines_put_missing(&buf, 1u, post_id, true);
+    posting_lines_parts_check_mark(test, &buf, 2u);
+    parts = (posting_parts){0};
+    buf = (posting_view_buf){.data = posting_lines_parts_room, .cap = sizeof posting_lines_parts_room - 1u, .parts = &parts};
+    posting_lines_put_leaving_step(&buf, pub_id, true, false);
+    posting_lines_parts_check_mark(test, &buf, 2u);
+    parts = (posting_parts){0};
+    buf = (posting_view_buf){.data = posting_lines_parts_room, .cap = sizeof posting_lines_parts_room - 1u, .parts = &parts};
+    posting_lines_put_leaving_step(&buf, pub_id, false, true);
+    posting_lines_parts_check_mark(test, &buf, 2u);
+    parts = (posting_parts){0};
+    buf = (posting_view_buf){.data = posting_lines_parts_room, .cap = sizeof posting_lines_parts_room - 1u, .parts = &parts};
+    posting_lines_put_too_late(&buf);
+    posting_lines_parts_check_mark(test, &buf, 2u);
+}
+
 CTEST_SUITE("posting_lines_parts",
             {"in_order_and_closed", t_posting_lines_parts_in_order_and_closed},
             {"empty_and_twice", t_posting_lines_parts_empty_and_twice},
             {"null_and_unknown", t_posting_lines_parts_null_and_unknown},
             {"exact_fit_and_overflow", t_posting_lines_parts_exact_fit_and_overflow},
             {"open_and_rewind", t_posting_lines_parts_open_and_rewind},
-            {"numbers_and_online_twice", t_posting_lines_parts_numbers_and_online_twice})
+            {"numbers_and_online_twice", t_posting_lines_parts_numbers_and_online_twice},
+            {"step_pairs", t_posting_lines_parts_step_pairs},
+            {"writer_marks", t_posting_lines_parts_writer_marks})

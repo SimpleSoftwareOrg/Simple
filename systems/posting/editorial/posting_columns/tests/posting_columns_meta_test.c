@@ -180,7 +180,6 @@ static const posting_columns_meta_entry posting_columns_meta_optional[] = {
     {.name = "night", .shape = POSTING_COLUMNS_SHAPE_SHOW},
     {.name = "state", .shape = POSTING_COLUMNS_SHAPE_SHOW},
     {.name = "state_words", .shape = POSTING_COLUMNS_SHAPE_SHOW},
-    {.name = "step", .shape = POSTING_COLUMNS_SHAPE_SHOW},
     {.name = "step_kind", .shape = POSTING_COLUMNS_SHAPE_SHOW},
     {.name = "picture_state", .shape = POSTING_COLUMNS_SHAPE_SHOW},
     {.name = "lang", .shape = POSTING_COLUMNS_SHAPE_SHOW},
@@ -236,8 +235,8 @@ static void posting_columns_meta_before_yes_covers_all(ctest_t *test) {
         const rows_list *list = &posting_columns_show_table.lists[index];
         posting_columns_meta_tally(test, list->parent, list->name, counts);
     }
-    CHECK_EQ_U64(test, counts[0], 24u);
-    CHECK_EQ_U64(test, counts[1], 29u);
+    CHECK_EQ_U64(test, counts[0], 25u);
+    CHECK_EQ_U64(test, counts[1], 28u);
     CHECK(test, !posting_columns_before_yes(POSTING_COLUMNS_SHAPE_SHOW, NULL));
     CHECK(test, !posting_columns_before_yes(99u, "title"));
 }
@@ -251,7 +250,7 @@ static void posting_columns_meta_before_yes_words_are_whole(ctest_t *test) {
         CHECK_EQ_U64(test, col->whole, want);
         marked += col->whole;
     }
-    CHECK_EQ_U64(test, marked, 11u);
+    CHECK_EQ_U64(test, marked, 12u);
 }
 
 CTEST_SUITE("posting_columns_meta",

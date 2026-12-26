@@ -87,6 +87,7 @@ static void posting_facts_need_with(posting_view_buf *buf, const posting_view_fa
     };
     if (!need_words_lacks_part(need) && !need_words_is_after_live(need)) return;
     posting_answer_lines_put_need_text(buf, &out);
+    if (out.why_part == POSTING_PART_DO || out.step_part == POSTING_PART_DO) posting_view_buf_mark_step(buf, need_words_action(need));
 }
 
 void posting_facts_put_need_wait(posting_view_buf *buf, const posting_view_facts *facts, const posts_entry *entry,
@@ -110,4 +111,5 @@ void posting_view_put_need(posting_view_buf *buf, const posting_view_facts *fact
     if (!need_words_lacks_part(need) && !need_words_is_after_live(need)) return;
     if (labels->is_show && need == NEED_WORDS_PICTURE_REFUSED) return;
     posting_answer_lines_put_need_text(buf, &out);
+    if (out.why_part == POSTING_PART_DO || out.step_part == POSTING_PART_DO) posting_view_buf_mark_step(buf, need_words_action(need));
 }

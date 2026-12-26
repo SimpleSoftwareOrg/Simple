@@ -26,6 +26,7 @@ void posting_facts_put_quiet_row(posting_view_buf *buf, const posting_view_facts
                                "its day became a quiet day after its time was set, so it does not go out on that day");
     lost_words_put_action(buf, &step, entry->post_id);
     posting_lines_put_todo(buf, step.typed_number, step.todo);
+    posting_view_buf_mark_step(buf, step.action);
     posting_names_append_tail(buf, facts, entry, " channel=");
     posting_lines_put_row_end(buf);
 }

@@ -73,12 +73,12 @@ Lists inside `SHOW`:
 One static table in `src/posting_columns_table.c` marks every column and list of `posting_columns_show_table` that must be
 seen before approving. Lists are queried with their parent shape (`POSTING_COLUMNS_SHAPE_SHOW`) and list name (`"notes"`).
 True: `title`, `channel`, `leaves`, `leaves_words`, `goes_to`, `day`, `starts`, `ends`, `prices`, `event`, `button`,
-`deed`, `deed_words`, `text`, `channel_state`, `can_delete`, `test`, `picture` (both `SHOW` and `PICTURE`), `needs`,
+`deed`, `deed_words`, `text`, `channel_state`, `can_delete`, `test`, `picture` (both `SHOW` and `PICTURE`), `needs`, `step`,
 `state_says`, `unread`, list `notes` (`SHOW`), and `text` (`NOTE`). Every other column or list returns `false`.
 
 Every words column of these (without `words_of`) has `whole` = 1: a page keeps its line breaks, says when it holds signs that
 the page cannot show, and says when it is cut. A page that asks for a yes reads both marks (`words_changed`, `words_cut`) and
-asks for none when one is set. They are `title`, `channel`, `leaves_words`, `needs`, `goes_to`, `prices`, `button`,
+asks for none when one is set. They are `title`, `channel`, `leaves_words`, `needs`, `step`, `goes_to`, `prices`, `button`,
 `deed_words`, `text`, `state_says` (`SHOW`) and `text` (`NOTE`).
 
 ## `unread` bits
@@ -95,7 +95,7 @@ asks for none when one is set. They are `title`, `channel`, `leaves_words`, `nee
 | 128 | `POSTING_COLUMNS_UNREAD_TEXT` | `text` (also set when `text.len > 8192`) |
 | 256 | `POSTING_COLUMNS_UNREAD_PICTURES` | `picture`, `picture_state` |
 | 512 | `POSTING_COLUMNS_UNREAD_DEED` | `deed`, `deed_words` |
-| 1024 | `POSTING_COLUMNS_UNREAD_HASH` | `hash` (also set when `hash` is empty, > 64 bytes, or not lowercase hex) |
+| 1024 | `POSTING_COLUMNS_UNREAD_HASH` | `hash` (set when `can_approve != 0` and hash is invalid/empty, or when a non-empty hash is > 64 bytes or not lowercase hex) |
 | 2048 | `POSTING_COLUMNS_UNREAD_SENTENCE` | none (set when a sheet sentence could not become a note row or the sheet overflowed) |
 
 In `posting_columns_put_show`, after `unread` is finalized (including bits 128 and 1024), any non-zero `unread` forces
@@ -110,9 +110,11 @@ In `posting_columns_put_show`, after `unread` is finalized (including bits 128 a
   UTF-8 letters or when `room` fills), skips invalid UTF-8 bytes, cuts at the last space inside the 120 when present,
   appends `…` (U+2026) only when something was left out. Backing up for `…` scans at most the bytes written in
   `place` once (never exceeds `room`).
+- `posting_columns_names_amount(text)`: single forward pass over `text.len` (fixed 7-token table: `€`, `лв`, `евро`, `leva`, `euro`, `eur`, `bgn`). Allows at most one space, one line break, or one U+00A0 no-break space between digit and currency token; Latin and Cyrillic words match upper and lower case and must neither follow nor precede a Latin or Cyrillic letter (digits are allowed, e.g. `20лв`). Not found: Cyrillic `лева`, `лев`, `USD`, `$`, `£`, tabs, or two spaces/line breaks/no-break spaces.
 - `hash` validation: rejects `NULL`, length `0`, or length `> 64` before looping, so it inspects at most 64 bytes for
   lowercase hex (`0..9`, `a..f`). Today `approval_words_put_hash` writes `EDITORIAL_HASH_BYTES` (32) as 64 lowercase
   hex letters.
+- `prices` writing: `posting_columns_put_prices` writes `rows_text` when `prices` contains `\n` (callers such as `posting_page` clean control bytes inside each ticket name before joining with `\n`), and uses `ROWS_MASK_SPACE` when there is no `\n`.
 
 ## Left out on purpose
 

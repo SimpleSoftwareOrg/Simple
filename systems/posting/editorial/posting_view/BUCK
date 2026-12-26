@@ -467,3 +467,79 @@ c_test(
         "//systems/posting/foreign:foreign",
     ],
 )
+
+c_test(
+    name = "posting_view_time_audit_test",
+    srcs = ["tests/posting_view_time_audit_test.c"],
+    deps = [
+        ":show_kit",
+        "//lib/view/pageblocks:pageblocks",
+        "//lib/view/rows:rows",
+        "//systems/posting/editorial/posting_columns:posting_columns",
+    ],
+)
+
+c_test(
+    name = "posting_view_s6_test",
+    srcs = ["tests/posting_view_s6_test.c"],
+    deps = [
+        ":show_kit",
+        "//lib/fmt/jdom:jdom",
+        "//lib/view/pageblocks:pageblocks",
+        "//systems/posting/editorial/posting_columns:posting_columns",
+    ],
+)
+
+c_test(
+    name = "posting_view_s4_test",
+    srcs = ["tests/posting_view_s4_test.c"],
+    deps = [
+        ":said_kit",
+        "//lib/view/rows:rows",
+        "//systems/posting/editorial/posting_columns:posting_columns",
+    ],
+)
+
+c_test(
+    name = "posting_view_steps_test",
+    srcs = ["tests/posting_view_steps_test.c"],
+    deps = [
+        "//systems/posting/editorial/alert_words:alert_words",
+        "//systems/posting/editorial/failed_words:failed_words",
+        "//systems/posting/editorial/held_words:held_words",
+        "//systems/posting/editorial/live_words:live_words",
+        "//systems/posting/editorial/lost_words:lost_words",
+        "//systems/posting/editorial/need_words:need_words",
+        "//systems/posting/editorial/posting_lines:posting_lines",
+        "//systems/posting/editorial/sent_place:sent_place",
+        "//systems/posting/editorial/stand_words:stand_words",
+        "//systems/posting/shared/posting_approval:posting_approval",
+    ],
+)
+
+c_library(
+    name = "a1_kit",
+    srcs = ["tests/posting_view_a1_kit.c"],
+    headers = ["tests/posting_view_a1_kit.h"],
+    deps = [
+        "//lib/rt/evcat:evcat",
+        "//systems/posting/editorial/posting_ask:posting_ask",
+        "//systems/posting/editorial/posting_columns:posting_columns",
+        "//systems/posting/foreign:foreign",
+    ],
+    exported_deps = [
+        ":show_kit",
+        "//lib/base/core:core",
+        "//lib/view/rows:rows",
+    ],
+)
+
+c_test(
+    name = "posting_view_a1_test",
+    srcs = ["tests/posting_view_a1_test.c"],
+    deps = [
+        ":a1_kit",
+        ":said_kit",
+        "//systems/posting/editorial/posting_columns:posting_columns",
+    ],
+)

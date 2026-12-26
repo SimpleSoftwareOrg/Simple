@@ -187,5 +187,6 @@ void posting_columns_put_picture(rows *builder, const posting_columns_picture *p
 void posting_columns_put_place(rows *builder, const posting_columns_place *place);
 void posting_columns_put_note(rows *builder, const posting_columns_note *note);
 bool posting_columns_before_yes(uint16_t shape, const char *name);
+bool posting_columns_names_amount(core_str_t text);
 
 #endif

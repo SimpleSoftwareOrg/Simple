@@ -2,6 +2,7 @@
 
 #include "lib/view/words/words.h"
 #include "systems/posting/editorial/posting_page/src/posting_page_internal.h"
+#include "systems/posting/shared/posting_approval/posting_approval.h"
 #include "systems/posting/shared/posting_pictures/posting_pictures.h"
 
 void posting_page_put_night(const posting_page_wait_row *input, posting_columns_item *item) {
@@ -92,7 +93,8 @@ static core_str_t posting_page_refuse_step(core_str_t full) {
         "Take the old post down first:", "If `alerts` says ", "Call edit with text set",
         "Call withdraw to close", "Call reject to close", "The post that is online stays",
         "Look at it with show,", "This channel cannot take", "If it is online, correct",
-        "Wait a minute, then call waiting", "Tell the operator;", "To send it as a new post,"};
+        "Wait a minute, then call waiting", "Tell the operator;", "To send it as a new post,",
+        "To post it all the same, write it with compose.", "Settle that first: call resolve with "};
     size_t total = sizeof leads / sizeof leads[0];
     for (size_t pos = 0u; pos + 2u < full.len; pos++) {
         core_str_t rest;
@@ -105,6 +107,21 @@ static core_str_t posting_page_refuse_step(core_str_t full) {
     return (core_str_t){NULL, 0u};
 }
 
+static bool posting_page_put_cannot(const posting_page_wait_row *input, posting_view_buf *buf,
+                                    posting_columns_item *item) {
+    posting_when_plan none = {0};
+    size_t start = 15u;
+    size_t len;
+    if (input->refuse_post->will.kind != APPROVAL_WORDS_CANNOT) return false;
+    approval_words_put_after(buf, &input->refuse_post->will, &none);
+    if (buf->overflow || buf->used <= start || memcmp(buf->data, "after approve: ", start) != 0) return false;
+    len = buf->used - start;
+    if (buf->data[buf->used - 1u] == '\n') len -= 1u;
+    if (len == 0u) return false;
+    item->needs = (core_str_t){buf->data + start, len};
+    return true;
+}
+
 static bool posting_page_put_refuse(const posting_page_wait_row *input, const posting_view_buf *text_buf,
                                     posting_page_room *room, posting_columns_item *item) {
     posting_view_buf buf;
@@ -113,27 +130,57 @@ static bool posting_page_put_refuse(const posting_page_wait_row *input, const po
     if (text_buf->used >= room->row_text_cap) return false;
     buf = (posting_view_buf){.data = room->row_text + text_buf->used,
                              .cap = room->row_text_cap - text_buf->used};
-    if (!approval_words_refuse(&buf, input->refuse_post, "", input->refuse_found)) return false;
+    if (!approval_words_refuse(&buf, input->refuse_post, "", input->refuse_found)) {
+        return posting_page_put_cannot(input, &buf, item);
+    }
     if (buf.overflow || buf.used == 0u) return false;
     item->needs = (core_str_t){buf.data, buf.used};
     if (item->step.len == 0u) item->step = posting_page_refuse_step(item->needs);
     return true;
 }
 
+bool posting_page_step_against(const posting_view_buf *sheet, core_str_t step) {
+    if (step.len == 0u) return false;
+    if (sheet == NULL || sheet->parts == NULL) return true;
+    return sheet->parts->against_yes != POSTING_STEP_FOR_YES;
+}
+
+static bool posting_page_event_missing(const posting_page_wait_row *input) {
+    if (input->has_post_id == 0u || input->content == NULL || input->event_id == NULL) return false;
+    if (posting_approval_has_no_event(input->event_id)) return false;
+    return posting_lines_event(input->content, input->event_id) == NULL;
+}
+
+static bool posting_page_apply_missing_event(const posting_page_wait_row *input, posting_columns_item *item) {
+    if (!posting_page_event_missing(input)) return false;
+    if (item->can_approve == 0u && item->state != POSTING_COLUMNS_STATE_NEEDS_YES) return false;
+    item->can_approve = 0u;
+    if (item->needs.len > 0u) return false;
+    item->needs = core_str_from_cstr(
+        "The event of this post cannot be read here; look at the post before you decide.");
+    return true;
+}
+
+static void posting_page_put_needs(const posting_page_wait_row *input, const posting_view_buf *text_buf,
+                                   posting_page_room *room, posting_columns_item *item) {
+    core_str_t reason = posting_view_buf_part_of(text_buf, POSTING_PART_REASON);
+    const char *fallback = posting_columns_state_long(item->state);
+    if (reason.len > 0u) item->needs = reason;
+    else (void)posting_page_put_refuse(input, text_buf, room, item);
+    (void)posting_page_apply_missing_event(input, item);
+    if (item->needs.len == 0u && fallback != NULL) item->needs = core_str_from_cstr(fallback);
+}
+
 static void posting_page_put_words(const posting_page_wait_row *input, const posting_view_buf *text_buf,
                                    posting_page_room *room, posting_columns_waiting *dest) {
     posting_columns_item *item = &dest->item;
-    core_str_t reason = posting_view_buf_part_of(text_buf, POSTING_PART_REASON);
-    const char *fallback = posting_columns_state_long(item->state);
     if (input->channel_name.len > 0u || input->channel > 0u) {
         item->channel = posting_columns_channel_words(input->channel_name, input->channel,
                                                       room->channel, room->channel_cap);
     }
     item->step = posting_view_buf_part_of(text_buf, POSTING_PART_DO);
-    if (reason.len > 0u) item->needs = reason;
-    else if (!posting_page_put_refuse(input, text_buf, room, item) && fallback != NULL) {
-        item->needs = core_str_from_cstr(fallback);
-    }
+    if (posting_page_step_against(text_buf, item->step)) item->can_approve = 0u;
+    posting_page_put_needs(input, text_buf, room, item);
     if (input->has_post_id != 0u && input->text.ptr != NULL && input->text.len > 0u) {
         dest->beginning = posting_columns_beginning(input->text, room->beginning, room->beginning_cap);
     }

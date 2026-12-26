@@ -40,7 +40,6 @@ typedef struct posting_view_scratch {
     char wait_moment[64];
     char wait_lang[2];
     uint8_t wait_pad[6];
-    char show_prices[256];
     char show_ticket[200];
     char show_pic_addr[4][256];
     char show_place_chan[16][32];

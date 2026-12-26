@@ -35,11 +35,18 @@ typedef struct posting_part_span {
     uint32_t end;
 } posting_part_span;
 
+enum {
+    POSTING_STEP_UNDECIDED = 0,
+    POSTING_STEP_FOR_YES = 1,
+    POSTING_STEP_AGAINST_YES = 2
+};
+
 typedef struct posting_parts {
     posting_part_span spans[POSTING_PARTS];
     uint32_t twice;
     uint8_t open;
-    uint8_t reserved[3];
+    uint8_t against_yes;
+    uint8_t reserved[2];
 } posting_parts;
 
 _Static_assert(sizeof(posting_parts) == 128, "posting_parts is 128 bytes");
@@ -98,6 +105,7 @@ core_str_t posting_view_buf_part_of(const posting_view_buf *buf, posting_part pa
 void posting_view_buf_part_cstr(posting_view_buf *buf, posting_part part, const char *label, const char *text);
 void posting_view_buf_part_id(posting_view_buf *buf, posting_part part, const char *label,
                               const uint8_t id_bytes[EDITORIAL_ID_BYTES]);
+void posting_view_buf_mark_step(posting_view_buf *buf, const char *action);
 
 bool posting_view_narrow_u32(size_t value, uint32_t *out);
 bool posting_view_narrow_u8(uint32_t value, uint8_t *out);
