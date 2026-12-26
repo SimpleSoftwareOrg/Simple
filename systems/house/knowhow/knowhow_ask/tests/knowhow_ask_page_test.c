@@ -12,6 +12,7 @@ static knowhow_keep_scratch both_scratch;
 static unsigned char both_place[ROWS_TAIL_MAX];
 static char both_asked[BOTH_ROOM];
 static uint32_t both_articles[BOTH_KINDS];
+static const char *const both_titles[BOTH_KINDS] = {"Plain", "All", "Bar", "Door", "Hidden", "Old", "Named"};
 
 static knowhow_keep_read both_read(uint32_t person, uint32_t article, bool to_read) {
     return (knowhow_keep_read){.roles = bench_roles(), .book = bench_book(), .text = bench_text(), .receipts = bench_receipts(),
@@ -30,10 +31,9 @@ static void both_do(uint16_t tool, uint32_t person, uint32_t article, const char
 }
 
 static bool both_seed(void) {
-    static const char *const titles[BOTH_KINDS] = {"Plain", "All", "Bar", "Door", "Hidden", "Old", "Named"};
     if (!bench_reset()) return false;
     for (uint32_t index = 0; index < BOTH_KINDS; index++) {
-        both_articles[index] = both_make(titles[index], index == 4u ? ",\"access\":\"owners\"" : "");
+        both_articles[index] = both_make(both_titles[index], index == 4u ? ",\"access\":\"owners\"" : "");
         if (both_articles[index] == 0u) return false;
     }
     both_do(KNOWHOW_TOOL_REQUIRE, BENCH_OWNER, both_articles[1], ",\"everyone\":true");
@@ -134,10 +134,20 @@ static bool both_page_says(uint32_t person, uint32_t article, const char *words)
     return false;
 }
 
-static bool both_page_asks(uint32_t article, uint32_t version) {
+static bool both_page_asks(uint32_t kind, uint32_t version) {
     char words[BOTH_ROOM];
-    (void)snprintf(words, sizeof words, "Must read. When you have read it, tell Claude: I have read know-how article %u, version %u.", article, version);
-    return both_page_says(BENCH_STAFF, article, words);
+    (void)snprintf(words, sizeof words, "Must read. When you have read it, tell Claude: I have read \"%s\", version %u.", both_titles[kind], version);
+    return both_page_says(BENCH_STAFF, both_articles[kind], words);
+}
+
+static bool both_found_by_title(uint32_t kind) {
+    uint32_t ids[BOTH_IDS] = {0};
+    bool is_error = false;
+    (void)snprintf(both_asked, sizeof both_asked, "{\"text\":\"%s\"}", both_titles[kind]);
+    if (bench_ask_as(KNOWHOW_TOOL_SEARCH, BENCH_STAFF, both_asked) != EVTEST_OK) return false;
+    const char *said = bench_reply(&is_error);
+    if (is_error || said == NULL) return false;
+    return both_holds(ids, knowhow_ask_dkit_text_ids(said, true, ids, BOTH_IDS), both_articles[kind]);
 }
 
 static bool both_confirm(uint32_t article, uint32_t version) {
@@ -152,7 +162,7 @@ static void both_test_what_the_page_asks_to_say_confirms_the_reading(ctest_t *te
     CHECK(test, both_seed());
     uint32_t article = both_articles[1];
     uint32_t before = both_page_ids(BENCH_STAFF, true, ids);
-    CHECK(test, both_page_asks(article, 1) && both_holds(ids, before, article));
+    CHECK(test, both_page_asks(1, 1) && both_found_by_title(1) && both_holds(ids, before, article));
     CHECK(test, both_confirm(article, 1));
     CHECK(test, !both_page_says(BENCH_STAFF, article, "Must read"));
     CHECK_EQ_U64(test, both_page_ids(BENCH_STAFF, true, ids), before - 1);
@@ -166,10 +176,10 @@ static void both_test_a_new_version_asks_again_and_the_old_one_no_longer_counts(
     CHECK(test, !both_page_says(BENCH_STAFF, article, "Must read"));
     (void)snprintf(both_asked, sizeof both_asked, "{\"article\":%u,\"body\":\"Other words\"}", article);
     CHECK_EQ_U64(test, bench_change(KNOWHOW_TOOL_UPDATE, both_asked), 2);
-    CHECK(test, both_page_asks(article, 2) && !both_page_asks(article, 1));
+    CHECK(test, both_page_asks(2, 2) && !both_page_asks(2, 1));
     (void)snprintf(both_asked, sizeof both_asked, "{\"article\":%u,\"version\":1}", article);
     CHECK(test, bench_ask_as(KNOWHOW_TOOL_READ, BENCH_STAFF, both_asked) == EVTEST_OK && bench_reply(&is_error) != NULL && is_error);
-    CHECK(test, both_page_asks(article, 2));
+    CHECK(test, both_page_asks(2, 2));
 }
 
 CTEST_SUITE("knowhow_ask_page",

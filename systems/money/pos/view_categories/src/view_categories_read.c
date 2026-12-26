@@ -31,9 +31,28 @@ static bool read_ok(const view_categories_read *read) {
     return read != NULL && read->menu != NULL && read->scratch != NULL;
 }
 
+static bool read_sells(const items_menu *menu, uint32_t group) {
+    items_category_info info;
+    return items_category_describe(menu, group, &info) && info.on_sale > 0;
+}
+
+static size_t read_ordered(const items_menu *menu, uint32_t *groups, size_t count) {
+    size_t sold = 0;
+    size_t idle = 0;
+    for (size_t index = 0; index < count; index++) {
+        uint32_t group = groups[index];
+        bool sells = read_sells(menu, group);
+        groups[sells ? sold : POS_GROUPS_CAP + idle] = group;
+        sold += sells ? 1 : 0;
+        idle += sells ? 0 : 1;
+    }
+    for (size_t index = 0; index < idle; index++) groups[sold + index] = groups[POS_GROUPS_CAP + index];
+    return count;
+}
+
 static size_t read_selected(const view_categories_read *read) {
     size_t count = view_categories_listed(read->menu, read->scratch->keys);
-    if (read->group == 0) return count;
+    if (read->group == 0) return read_ordered(read->menu, read->scratch->keys, count);
     for (size_t index = 0; index < count; index++) {
         if (read->scratch->keys[index] != read->group) continue;
         read->scratch->keys[0] = read->group;
@@ -76,12 +95,12 @@ bool view_categories_list_collect(const view_categories_read *read, unsigned cha
     return rows_collect(&reply, place, capacity, bytes);
 }
 
-static bool read_is(uint32_t group, core_str_t after) {
+bool view_categories_id_is(uint32_t group, core_str_t text) {
     char storage[CATEGORIES_READ_ID_BYTES];
     core_buf_t buffer;
     if (!core_buf_init(&buffer, storage, sizeof storage)) return false;
     view_categories_data_append_id(&buffer, group);
-    return core_str_eq(core_buf_str(&buffer), after);
+    return core_str_eq(core_buf_str(&buffer), text);
 }
 
 bool view_categories_list_before(const view_categories_read *read, core_str_t after, uint32_t *before) {
@@ -90,7 +109,7 @@ bool view_categories_list_before(const view_categories_read *read, core_str_t af
     if (!read_ok(read)) return false;
     size_t count = read_selected(read);
     for (uint32_t index = 0; index + 1u < count; index++) {
-        if (!read_is(read->scratch->keys[index], after)) continue;
+        if (!view_categories_id_is(read->scratch->keys[index], after)) continue;
         *before = index + 1u;
         return true;
     }

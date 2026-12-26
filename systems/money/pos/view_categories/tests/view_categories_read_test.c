@@ -295,7 +295,35 @@ static void vc_read_test_capacity_and_refusals(ctest_t *test) {
     CHECK_EQ_U64(test, bytes, 0);
 }
 
+static const char *vc_read_order(void) {
+    static char order[128];
+    rows_data data;
+    uint32_t bytes = 0;
+    view_categories_read read = vc_read_make(0, 0, 40);
+    memset(order, 0, sizeof order);
+    if (!view_categories_list_collect(&read, vc_read_place, sizeof vc_read_place, &bytes)) return "no answer";
+    if (!rows_data_open(&data, vc_read_place, bytes, &view_categories_page_table)) return "not open";
+    uint32_t count = vc_read_ids(&data, vc_read_page_ids, 40);
+    for (uint32_t index = 0; index < count; index++) {
+        size_t used = strlen(order);
+        (void)snprintf(order + used, sizeof order - used, "%s ", vc_read_page_ids[index]);
+    }
+    return order;
+}
+
+static void vc_read_test_groups_with_nothing_on_sale_stand_last(ctest_t *test) {
+    uint32_t before = 0;
+    CHECK(test, vc_reset() && vc_group(10, "Ale") && vc_group(11, "Beer") && vc_group(12, "Cider") && vc_group(13, "Dry") && vc_group(14, "Extra"));
+    CHECK_EQ_STR(test, vc_read_order(), "10 11 12 13 14 ");
+    CHECK(test, vc_item(201, 650, 11, "Pale") && vc_item(202, 650, 14, "Olives"));
+    CHECK_EQ_STR(test, vc_read_order(), "11 14 10 12 13 ");
+    view_categories_read read = vc_read_make(0, 0, 40);
+    CHECK(test, view_categories_list_before(&read, core_str_from_cstr("14"), &before));
+    CHECK_EQ_U64(test, before, 2);
+}
+
 CTEST_SUITE("view_categories_read",
+            {"groups_with_nothing_on_sale_stand_last", vc_read_test_groups_with_nothing_on_sale_stand_last},
             {"link_thing", vc_read_test_link_thing},
             {"matches_handler", vc_read_test_matches_handler},
             {"a_name_that_waits_has_a_note", vc_read_test_a_name_that_waits_has_a_note},

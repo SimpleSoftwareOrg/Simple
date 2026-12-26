@@ -275,6 +275,12 @@ c_test(
 )
 
 c_test(
+    name = "page_groups_test",
+    srcs = ["tests/page_groups_test.c"],
+    deps = [":till_kit"],
+)
+
+c_test(
     name = "page_looks_test",
     srcs = ["tests/page_looks_test.c"],
     deps = [

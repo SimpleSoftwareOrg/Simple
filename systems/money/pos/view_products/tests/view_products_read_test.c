@@ -70,7 +70,7 @@ static bool vp_read_links_prefixed(const unsigned char *bytes, uint32_t length, 
 
 static void vp_read_check_link_tables(ctest_t *test) {
     CHECK(test, vp_read_check_link_col(&view_products_page_table, "product"));
-    CHECK(test, vp_read_check_link_col(&view_products_changes_table, "product"));
+    CHECK(test, vp_read_check_link_col(&view_products_waiting_table, "product"));
 }
 
 static void vp_read_test_link_things(ctest_t *test) {
@@ -83,7 +83,7 @@ static void vp_read_test_link_things(ctest_t *test) {
     CHECK(test, view_products_list_collect(&read, vp_read_place, sizeof vp_read_place, &bytes));
     CHECK(test, vp_read_links_prefixed(vp_read_place, bytes, &view_products_page_table, "product:"));
     CHECK(test, view_products_changes_collect(&read, vp_read_place, sizeof vp_read_place, &bytes));
-    CHECK(test, vp_read_links_prefixed(vp_read_place, bytes, &view_products_changes_table, "product:"));
+    CHECK(test, vp_read_links_prefixed(vp_read_place, bytes, &view_products_waiting_table, "product:"));
     read.product = vp_key_of(17);
     CHECK(test, view_products_one_collect(&read, vp_read_place, sizeof vp_read_place, &bytes));
     CHECK(test, vp_read_links_prefixed(vp_read_place, bytes, &view_products_page_table, "product:"));
@@ -97,7 +97,7 @@ static const vp_direct_run *vp_read_handler_data(uint16_t tool, uint32_t key) {
     return vp_direct(&input);
 }
 
-static bool vp_read_same_rows(const rows_data *page, const rows_data *told) {
+static bool vp_read_same_rows(const rows_data *page, const rows_data *told, size_t count) {
     static const char *const names[] = {"id", "open", "name", "price"};
     char left[ROWS_DIGITS_BYTES];
     char right[ROWS_DIGITS_BYTES];
@@ -105,7 +105,7 @@ static bool vp_read_same_rows(const rows_data *page, const rows_data *told) {
     rows_place theirs = {0};
     while (rows_data_next(page, &ours)) {
         if (!rows_data_next(told, &theirs)) return false;
-        for (size_t index = 0; index < sizeof names / sizeof names[0]; index++) {
+        for (size_t index = 0; index < count; index++) {
             core_str_t name = core_str_from_cstr(names[index]);
             if (!core_str_eq(rows_data_text(page, ours, name, left), rows_data_text(told, theirs, name, right))) return false;
         }
@@ -126,7 +126,7 @@ static void vp_read_check_list_matches(ctest_t *test, uint32_t total, uint32_t r
     CHECK(test, run->reserved_bytes >= CALL_REPLY_BYTES);
     CHECK(test, rows_data_open(&page, vp_read_place, bytes, &view_products_page_table));
     CHECK(test, rows_data_open(&told, run->bytes + CALL_REPLY_BYTES, run->reserved_bytes - CALL_REPLY_BYTES, &view_products_list_table));
-    CHECK(test, vp_read_same_rows(&page, &told));
+    CHECK(test, vp_read_same_rows(&page, &told, 4));
     CHECK_EQ_U64(test, view_products_kit_row_count(&page), total - rest_want);
     CHECK_EQ_U64(test, rows_data_rest(&page, (rows_place){0, bytes}, VIEW_PRODUCTS_SHAPE_PAGE), rest_want);
 }
@@ -135,15 +135,17 @@ static void vp_read_check_changes_matches(ctest_t *test, uint32_t total, uint32_
     view_products_read read;
     const vp_direct_run *run;
     rows_data data;
+    rows_data told;
     uint32_t bytes = 0;
     CHECK(test, vp_read_seed_changes(total));
     read = vp_read_make(0, 0, 0, 40);
     CHECK(test, view_products_changes_collect(&read, vp_read_place, sizeof vp_read_place, &bytes));
     run = vp_read_handler_data(POS_TOOL_GET_PRODUCT_CHANGE, 0);
     CHECK(test, run->reserved_bytes >= CALL_REPLY_BYTES);
-    CHECK_EQ_MEM(test, vp_read_place, bytes, run->bytes + CALL_REPLY_BYTES, run->reserved_bytes - CALL_REPLY_BYTES);
-    CHECK(test, rows_data_open(&data, vp_read_place, bytes, &view_products_changes_table));
-    CHECK_EQ_U64(test, rows_data_rest(&data, (rows_place){0, bytes}, VIEW_PRODUCTS_SHAPE_CHANGE), rest_want);
+    CHECK(test, rows_data_open(&data, vp_read_place, bytes, &view_products_waiting_table));
+    CHECK(test, rows_data_open(&told, run->bytes + CALL_REPLY_BYTES, run->reserved_bytes - CALL_REPLY_BYTES, &view_products_changes_table));
+    CHECK(test, vp_read_same_rows(&data, &told, 3));
+    CHECK_EQ_U64(test, rows_data_rest(&data, (rows_place){0, bytes}, VIEW_PRODUCTS_SHAPE_WAITING), rest_want);
 }
 
 static void vp_read_test_list_matches_handler(ctest_t *test) {
@@ -249,13 +251,13 @@ static void vp_read_test_changes_pagination(ctest_t *test) {
     for (uint32_t step = 0; step < 6u; step++) {
         read = vp_read_make(0, 0, before, 7);
         CHECK(test, view_products_changes_collect(&read, vp_read_place, sizeof vp_read_place, &bytes));
-        CHECK(test, rows_data_open(&data, vp_read_place, bytes, &view_products_changes_table));
-        CHECK(test, vp_read_walk_step(&data, &view_products_changes_table, vp_read_all_ids, &seen));
+        CHECK(test, rows_data_open(&data, vp_read_place, bytes, &view_products_waiting_table));
+        CHECK(test, vp_read_walk_step(&data, &view_products_waiting_table, vp_read_all_ids, &seen));
         if (step < 5u) {
             CHECK(test, view_products_changes_before(&read, core_str_from_cstr(vp_read_all_ids[seen - 1u]), &before));
             CHECK_EQ_U64(test, before, (step + 1u) * 7u);
         } else {
-            CHECK_EQ_U64(test, rows_data_rest(&data, (rows_place){0, bytes}, VIEW_PRODUCTS_SHAPE_CHANGE), 0);
+            CHECK_EQ_U64(test, rows_data_rest(&data, (rows_place){0, bytes}, VIEW_PRODUCTS_SHAPE_WAITING), 0);
             CHECK(test, !view_products_changes_before(&read, core_str_from_cstr(vp_read_all_ids[seen - 1u]), &before) && before == 0u);
         }
     }
@@ -285,7 +287,9 @@ static void vp_read_check_product_text(ctest_t *test) {
     CHECK_EQ_U64(test, out, vp_key_of(17));
     CHECK(test, view_products_product_from_text(vp_image(), core_str_from_cstr("new-8"), &out));
     CHECK_EQ_U64(test, out, 8);
-    CHECK(test, !view_products_product_from_text(vp_image(), core_str_from_cstr("new-1"), &out));
+    CHECK(test, view_products_product_from_text(vp_image(), core_str_from_cstr("new-1"), &out));
+    CHECK_EQ_U64(test, out, 1);
+    CHECK(test, !view_products_product_from_text(vp_image(), core_str_from_cstr("new-9"), &out));
     CHECK_EQ_U64(test, out, 0);
     CHECK(test, !view_products_product_from_text(vp_image(), core_str_from_cstr("999"), &out));
     CHECK_EQ_U64(test, out, 0);
@@ -335,8 +339,8 @@ static void vp_read_test_from_text_roundtrip(ctest_t *test) {
     count = view_products_kit_read_page_ids(&data, vp_read_page_ids, 40);
     vp_read_check_roundtrip_ids(test, count);
     CHECK(test, vp_applied(1, 8, 55));
-    CHECK(test, !view_products_product_from_text(vp_image(), core_str_from_cstr("new-8"), &key));
-    CHECK_EQ_U64(test, key, 0);
+    CHECK(test, view_products_product_from_text(vp_image(), core_str_from_cstr("new-8"), &key));
+    CHECK_EQ_U64(test, key, 8);
     CHECK(test, view_products_product_from_text(vp_image(), core_str_from_cstr("55"), &key));
     CHECK_EQ_U64(test, key, 8);
 }

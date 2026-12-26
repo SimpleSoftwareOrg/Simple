@@ -1,8 +1,10 @@
+#include <stdio.h>
+
 #include "apps/club/face/tests/face_bar_stage.h"
 #include "apps/club/face/tests/face_day_kit.h"
 #include "ctest/ctest.h"
 
-enum { JOIN_KEY = 7, JOIN_NUMBER = 300, JOIN_OTHER_KEY = 300, JOIN_OTHER_NUMBER = 7, JOIN_NEW_KEY = 3, JOIN_LATE_NUMBER = 900 };
+enum { JOIN_KEY = 7, JOIN_NUMBER = 300, JOIN_OTHER_KEY = 300, JOIN_OTHER_NUMBER = 7, JOIN_NEW_KEY = 3, JOIN_LATE_NUMBER = 900, JOIN_LINES_BYTES = 65536 };
 
 static face_day_kit *join_kit(const char *thing) {
     face_day_kit *kit = face_day_kit_begin("product");
@@ -48,7 +50,21 @@ static void t_a_recipe_written_before_the_number_is_shown_once_it_is_known(ctest
     CHECK(test, join_shows(kit, "900", "This product is not on the menu.", "No recipe is known for it."));
     CHECK(test, face_bar_stage_applied(JOIN_NEW_KEY, BAR_STAGE_NEW + JOIN_NEW_KEY, JOIN_LATE_NUMBER));
     CHECK(test, join_shows(kit, "900", "\"name\":\"Cedar\"", "\"amount\":\"33\""));
-    CHECK(test, join_shows(kit, "new-3", "This product is not on the menu.", "No recipe is known for it."));
+    CHECK(test, join_shows(kit, "new-3", "\"name\":\"Cedar\"", "\"amount\":\"33\""));
+    CHECK(test, !face_day_kit_says("not on the menu") && !face_day_kit_says("Not in the till yet"));
+}
+
+static void t_the_address_from_before_the_number_shows_the_same_page(ctest_t *test) {
+    static char kept[JOIN_LINES_BYTES];
+    face_day_kit *kit = join_kit("");
+    CHECK(test, face_bar_stage_new(JOIN_NEW_KEY, "Cedar") && face_bar_stage_recipe(JOIN_LATE_NUMBER, 33));
+    CHECK(test, face_bar_stage_applied(JOIN_NEW_KEY, BAR_STAGE_NEW + JOIN_NEW_KEY, JOIN_LATE_NUMBER));
+    CHECK(test, join_shows(kit, "900", "\"name\":\"Cedar\"", "\"amount\":\"33\""));
+    (void)snprintf(kept, sizeof kept, "%s", face_day_kit_lines());
+    CHECK(test, join_shows(kit, "new-3", "\"name\":\"Cedar\"", "\"amount\":\"33\""));
+    CHECK_EQ_STR(test, face_day_kit_lines(), kept);
+    CHECK(test, face_bar_stage_gone(JOIN_LATE_NUMBER) && join_shows(kit, "new-3", "Gone from the till", "\"amount\":\"33\""));
+    CHECK(test, join_shows(kit, "new-900", "This product is not on the menu.", "No recipe is known for it."));
 }
 
 static void t_a_product_that_is_gone_says_so_and_keeps_its_own_recipe(ctest_t *test) {
@@ -65,4 +81,5 @@ CTEST_SUITE("face_bar_join",
             {"a_product_without_a_recipe_never_borrows_the_one_of_its_key", t_a_product_without_a_recipe_never_borrows_the_one_of_its_key},
             {"a_product_without_a_number_shows_no_recipe", t_a_product_without_a_number_shows_no_recipe},
             {"a_recipe_written_before_the_number_is_shown_once_it_is_known", t_a_recipe_written_before_the_number_is_shown_once_it_is_known},
+            {"the_address_from_before_the_number_shows_the_same_page", t_the_address_from_before_the_number_shows_the_same_page},
             {"a_product_that_is_gone_says_so_and_keeps_its_own_recipe", t_a_product_that_is_gone_says_so_and_keeps_its_own_recipe})

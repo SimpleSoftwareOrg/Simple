@@ -131,7 +131,9 @@ Left out on purpose (no column): stand name and number, tax group, unit, count o
 
 ## Reads for the pages of the club
 
-`view_categories_list_collect` fills the categories of a page straight from the state, all of them or the one of `group`;
+`view_categories_list_collect` fills the categories of a page straight from the state, all of them or the one of `group`; groups with nothing on sale stand last, unlike in the tool;
+`view_categories_waiting_collect` fills only those with a change that waits or was refused, for an owner only: what was asked, how it stands, the till's reason. A
+refused new name stands there and nowhere else: the group itself keeps the name of the till. Its table is `view_categories_waiting_table`.
 `_before` finds the place after the last row a reader has seen. `view_categories_page_table` holds number, link, name, how many
 products are on sale, and a note: "Not in the till yet" for a category the till
 does not have, "Change not in the till yet" for one whose new name waits.
