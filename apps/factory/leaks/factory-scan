@@ -130,7 +130,7 @@ check() {
 self_test() {
   local token="1//0made-up-by-the-self-test-0123456789" opaque="made-up-opaque-token-0123456789" text
   known="$(printf '{"a":"%s"}' "$opaque" | tokens)"
-  for text in "x $token" "x $opaque" "word"$'\n'"$(printf 'x%s' "$token" | base64 -w 20)" "word"$'\n'"$(printf 'x%s' "$opaque" | base64 -w 20)" \
+  for text in "x $token" "x $opaque" "x sk-ant-made-up-by-the-self-test-0123456789" "word"$'\n'"$(printf 'x%s' "$token" | base64 -w 20)" "word"$'\n'"$(printf 'x%s' "$opaque" | base64 -w 20)" \
     "$(printf '%s' "$opaque" | od -An -v -tx1)"; do
     gathered=""
     gather_text "$text"
