@@ -48,7 +48,8 @@ typedef enum {
     RAWFILE_CLOSED,
     RAWFILE_POISONED,
     RAWFILE_DAMAGED,
-    RAWFILE_UNSAVED
+    RAWFILE_UNSAVED,
+    RAWFILE_PLACE
 } rawfile_rc;
 
 typedef struct rawfile_origin {
@@ -85,6 +86,12 @@ typedef struct rawfile_guard {
     bool poisoned;
 } rawfile_guard;
 
+typedef struct rawfile_place {
+    uint64_t offset;
+    uint64_t group;
+    uint32_t crc;
+} rawfile_place;
+
 typedef struct rawfile_open_args {
     ports_kfs_t files;
     ports_random_t random;
@@ -97,6 +104,7 @@ typedef struct rawfile_open_args {
     uint32_t buffer_bytes;
     rawfile_visit_fn visit;
     void *context;
+    rawfile_place begin;
 } rawfile_open_args;
 
 typedef struct rawfile_opened {
@@ -127,6 +135,12 @@ typedef struct rawfile {
     bool open;
 } rawfile;
 
+typedef struct rawfile_aside {
+    unsigned char *buffer;
+    uint32_t buffer_bytes;
+    uint64_t records;
+} rawfile_aside;
+
 typedef struct rawfile_cursor {
     unsigned char *window;
     uint32_t window_cap;
@@ -142,6 +156,10 @@ bool rawfile_is_open(const rawfile *file);
 uint64_t rawfile_synced_end(const rawfile *file);
 uint32_t rawfile_group_max(const rawfile *file);
 rawfile_rc rawfile_unpoison(ports_kfs_t files, core_str_t name);
+
+rawfile_rc rawfile_begin_copy(ports_kfs_t files, core_str_t name, const unsigned char *header, uint32_t count);
+rawfile_rc rawfile_take(rawfile *file, const unsigned char *bytes, uint32_t count);
+rawfile_rc rawfile_set_aside(rawfile *file, uint64_t offset, rawfile_aside *aside);
 
 bool rawfile_cursor_init(rawfile_cursor *cursor, unsigned char *window, uint32_t window_cap, uint64_t offset);
 rawfile_rc rawfile_next(const rawfile *file, rawfile_cursor *cursor, rawfile_record *record);
