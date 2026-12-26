@@ -220,9 +220,7 @@ static void posting_page_apply_show_missing_event(const posting_page_show_input 
     if (show->item.state != POSTING_COLUMNS_STATE_NEEDS_YES) return;
     show->item.can_approve = 0u;
     if (show->item.needs.len == 0u) show->item.needs = core_str_from_cstr(posting_page_missing_event_text);
-    if (sheet->parts != NULL && sheet->parts->against_yes == POSTING_STEP_FOR_YES) {
-        show->item.step = (core_str_t){NULL, 0u};
-    }
+    if (sheet->parts != NULL && sheet->parts->against_yes == POSTING_STEP_FOR_YES) show->item.step = (core_str_t){NULL, 0u};
 }
 
 static void posting_page_apply_refuse_words(const posting_view_buf *sheet, posting_columns_show *show) {
