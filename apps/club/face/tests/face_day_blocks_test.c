@@ -100,6 +100,31 @@ static void t_the_weight_of_every_block_is_true(ctest_t *test) {
     }
 }
 
+static const char *const test_quiet[] = {"tonight", "night_plan", "my_shifts", "coming", "links", "categories",
+                                         "products", "product", "till_changes", "articles", "article", "must_read"};
+
+static bool test_is(const json_value_t *part, const char *key, const char *word) {
+    core_str_t found = {0};
+    return json_get_str(json_obj_get(part, core_str_from_cstr(key)), &found) && core_str_eq(found, core_str_from_cstr(word));
+}
+
+static bool test_part_quiet(const json_value_t *part) {
+    if (test_is(part, "component", "Divider") || test_is(part, "name", "arrowForward")) return false;
+    if (test_is(part, "component", "Button")) return test_is(part, "variant", "borderless");
+    if (test_is(part, "name", "chevronRight")) return test_is(part, "juiTone", "quiet");
+    if (test_is(part, "name", "warning")) return test_is(part, "juiTone", "warning");
+    return !test_is(part, "variant", "caption") || test_is(part, "id", "foot");
+}
+
+static void t_rows_are_quiet_and_only_what_needs_somebody_has_a_colour(ctest_t *test) {
+    (void)face_day_kit_begin("links");
+    for (size_t index = 0; index < sizeof test_quiet / sizeof *test_quiet; index++) {
+        const screendoc *doc = test_checked(test_quiet[index]);
+        CHECK(test, doc != NULL && doc->part_count > 0);
+        for (uint32_t part = 0; doc != NULL && part < doc->part_count; part++) CHECK(test, test_part_quiet(doc->parts[part].value));
+    }
+}
+
 static void t_my_shifts_shows_these_columns_and_no_other(ctest_t *test) {
     CHECK_EQ_STR(test, test_shown("my_shifts", 0), "title day_words time_words position to text day_words time_words position text ");
 }
@@ -207,6 +232,7 @@ static void t_a_page_may_ask_what_the_look_takes(ctest_t *test) {
 CTEST_SUITE("face_day_blocks",
             {"a_page_may_ask_what_the_look_takes", t_a_page_may_ask_what_the_look_takes},
             {"every_document_is_accepted_and_small", t_every_document_is_accepted_and_small},
+            {"rows_are_quiet_and_only_what_needs_somebody_has_a_colour", t_rows_are_quiet_and_only_what_needs_somebody_has_a_colour},
             {"the_weight_of_every_block_is_true", t_the_weight_of_every_block_is_true},
             {"my_shifts_shows_these_columns_and_no_other", t_my_shifts_shows_these_columns_and_no_other},
             {"a_night_shows_these_columns_and_no_other", t_a_night_shows_these_columns_and_no_other},

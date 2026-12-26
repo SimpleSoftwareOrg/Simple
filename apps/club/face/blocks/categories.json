@@ -11,7 +11,7 @@
   "icon": "info",
   "settings": [],
   "sources": [{"name": "groups", "read": "pos.list_categories", "also": ["id"]}],
-  "weight": [15, 1856, 35],
+  "weight": [15, 1920, 35],
   "document": [
     {"id": "root", "component": "Column", "children": ["calm", "groups"]},
     {"id": "calm", "component": "Column", "children": {"path": "/groups/none", "componentId": "calm_words"}},
