@@ -182,7 +182,7 @@ static void knowhow_columns_page_end(rows *builder, const knowhow_columns_articl
     if (article->owners_only != 0u) knowhow_columns_end_add(&buffer, core_str_from_cstr("Owners only"));
     knowhow_columns_name_whom(&whom_buf, article);
     if (core_buf_len(&whom_buf) > 0u) {
-        knowhow_columns_end_add(&buffer, core_str_from_cstr("Required for "));
+        knowhow_columns_end_add(&buffer, core_str_from_cstr(core_buf_len(&buffer) == 0u ? "Required for " : "required for "));
         core_buf_put_str(&buffer, core_buf_str(&whom_buf));
     }
     if (core_buf_len(&buffer) > 0u) rows_text(builder, KNOWHOW_COLUMNS_KEY_END_WORDS, core_buf_str(&buffer));

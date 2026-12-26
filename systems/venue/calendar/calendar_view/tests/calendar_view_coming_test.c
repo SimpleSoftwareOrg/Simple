@@ -159,6 +159,23 @@ static void t_names_cut_at_blank_without_comma_or_broken_utf8(ctest_t *test) {
     coming_check_name(test, bad_mid, 56, "(cannot be shown)");
 }
 
+static void coming_check_short(ctest_t *test, const char *raw, const char *wanted) {
+    calendar_view_title name = {0};
+    name.len = strlen(raw);
+    memcpy(name.bytes, raw, name.len);
+    name = calendar_view_short(name);
+    CHECK_EQ_MEM(test, name.bytes, name.len, wanted, strlen(wanted));
+}
+
+static void t_a_short_name_ends_after_a_word_at_forty_letters(ctest_t *test) {
+    coming_check_short(test, "", "");
+    coming_check_short(test, "aaaaaaaaaaaaaaaaaaa bbbbbbbbbbbbbbbbbbbb", "aaaaaaaaaaaaaaaaaaa bbbbbbbbbbbbbbbbbbbb");
+    coming_check_short(test, "aaaaaaaaaaaaaaaaaaa bbbbbbbbbbbbbbbbbbbb c", "aaaaaaaaaaaaaaaaaaa bbbbbbbbbbbbbbbbbbbb\xE2\x80\xA6");
+    coming_check_short(test, "aaaaaaaaaaaaaaaaaaaaa bbbbbbbbbbbbbbbbbbb,c", "aaaaaaaaaaaaaaaaaaaaa\xE2\x80\xA6");
+    coming_check_short(test, "aaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaa", "aaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaa\xE2\x80\xA6");
+    coming_check_short(test, "Slow Music and Long Letters: an evening for everybody\xE2\x80\xA6", "Slow Music and Long Letters: an evening\xE2\x80\xA6");
+}
+
 static void t_night_page_and_coming_share_cut_name(ctest_t *test) {
     static const char full_56[] = "Slow Music and Long Letters: an evening for everybody wh";
     static const char wanted[] = "Slow Music and Long Letters: an evening for everybody\xE2\x80\xA6";
@@ -191,4 +208,5 @@ CTEST_SUITE("calendar_view_coming",
              t_a_running_event_from_yesterday_is_this_week_with_since},
             {"end_words_shows_state_or_start_hour", t_end_words_shows_state_or_start_hour},
             {"names_cut_at_blank_without_comma_or_broken_utf8", t_names_cut_at_blank_without_comma_or_broken_utf8},
+            {"a_short_name_ends_after_a_word_at_forty_letters", t_a_short_name_ends_after_a_word_at_forty_letters},
             {"night_page_and_coming_share_cut_name", t_night_page_and_coming_share_cut_name})

@@ -19,7 +19,7 @@
     {"id": "groups", "component": "Column", "juiRows": true, "children": {"path": "/groups/rows", "componentId": "group"}},
     {"id": "group", "component": "Button", "variant": "borderless", "child": "group_line", "action": {"event": {"name": "_go", "context": {"to": {"@path": "open"}}}}},
     {"id": "group_line", "component": "Row", "align": "center", "children": ["group_name", "group_end"]},
-    {"id": "group_name", "component": "Text", "juiVerbatim": true, "weight": 3, "text": {"@path": "name"}},
-    {"id": "group_end", "component": "Text", "juiVerbatim": true, "juiTone": "quiet", "weight": 2, "text": {"@path": "end_words"}}
+    {"id": "group_name", "component": "Text", "juiVerbatim": true, "weight": 1, "text": {"@path": "name"}},
+    {"id": "group_end", "component": "Text", "juiVerbatim": true, "juiTone": "quiet", "text": {"@path": "end_words"}}
   ]
 }

@@ -147,7 +147,7 @@ static void t_a_night_shows_these_columns_and_no_other(ctest_t *test) {
 }
 
 static void t_coming_shows_these_columns_and_no_other(ctest_t *test) {
-    CHECK_EQ_STR(test, test_shown("coming", 0), "title to day_short end_words text ");
+    CHECK_EQ_STR(test, test_shown("coming", 0), "to day_short title_short end_words text ");
 }
 
 static void t_the_blocks_of_the_bar_show_these_columns_and_no_other(ctest_t *test) {

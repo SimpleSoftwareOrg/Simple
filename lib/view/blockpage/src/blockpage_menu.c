@@ -15,7 +15,7 @@ static const char *const menu_icons[] = {
 static const char menu_bar[] = "'@catalogId':'io.github.simplesoftwareorg.jui.nav.v1','route':{'@path':'/nav/route'},'children':[";
 
 static const char menu_side[] =
-    ",{'id':'_side','component':'Column','children':['_side__all','_who']},{'id':'_side__all','component':'List','weight':1,'children':['_menu']}";
+    ",{'id':'_side','component':'Column','children':['_side__all','_side__who']},{'id':'_side__who','component':'Row','children':['_side__in','_who']},{'id':'_side__in','component':'Column','children':[]},{'id':'_side__all','component':'List','weight':1,'children':['_menu']}";
 
 static const blockpage_entry *menu_entry(const blockpage_page *page, uint32_t wanted) {
     uint32_t sound = 0;
@@ -140,7 +140,7 @@ void blockpage_pages_parts(blockpage_work *work) {
     core_buf_t *out = &work->parts;
     uint32_t from = blockpage_has_menu(work->build) ? menu_shown(page) : 0;
     uint32_t count = menu_count(page);
-    frame_put(out, ",{'id':'_pages','component':'Column','children':[", menu_none);
+    frame_put(out, ",{'id':'_pages','component':'Column','juiRows':true,'children':[", menu_none);
     for (uint32_t index = from; index < count; index++) {
         frame_put(out, index == from ? "'_page__" : ",'_page__", menu_none);
         core_buf_put_u64(out, index - from);

@@ -4,31 +4,6 @@
 
 #include "apps/club/face/looks.h"
 
-static const char face_block_posts_waiting_document[] =
-    "{\"surfaceId\":\"posts_waiting\",\"catalogId\":\"https://a2ui.org/specification/v1_0/catalogs/basic/catalog.json\",\"met"
-    "adata\":{\"extensions\":{\"simple_screen\":{\"title\":\"Waiting\",\"icon\":\"info\",\"sources\":{\"posts\":{\"read\":\"p"
-    "osting.waiting_posts\",\"args\":{\"limit\":{\"param\":\"rows\"}}}}}}},\"components\":[{\"id\":\"root\",\"component\":\"C"
-    "olumn\",\"children\":[\"calm\",\"posts\"]},{\"id\":\"calm\",\"component\":\"Column\",\"children\":{\"path\":\"/posts/non"
-    "e\",\"componentId\":\"calm_words\"}},{\"id\":\"calm_words\",\"component\":\"Text\",\"juiVerbatim\":true,\"text\":{\"@pat"
-    "h\":\"text\"}},{\"id\":\"posts\",\"component\":\"Column\",\"children\":{\"path\":\"/posts/rows\",\"componentId\":\"post"
-    "\"}},{\"id\":\"post\",\"component\":\"Button\",\"child\":\"post_line\",\"action\":{\"event\":{\"name\":\"_go\",\"context"
-    "\":{\"to\":{\"@path\":\"open\"}}}}},{\"id\":\"post_line\",\"component\":\"Row\",\"align\":\"center\",\"children\":[\"pos"
-    "t_what\",\"post_go\"]},{\"id\":\"post_what\",\"component\":\"Column\",\"weight\":1,\"children\":[\"post_title\",\"post_a"
-    "bout\",\"post_where\",\"post_state\",\"post_reasons\"]},{\"id\":\"post_title\",\"component\":\"Text\",\"juiVerbatim\":tr"
-    "ue,\"text\":{\"@path\":\"heading\"}},{\"id\":\"post_about\",\"component\":\"Column\",\"children\":{\"path\":\"about\",\""
-    "componentId\":\"about\"}},{\"id\":\"about\",\"component\":\"Text\",\"juiVerbatim\":true,\"variant\":\"caption\",\"text\""
-    ":{\"@path\":\"text\"}},{\"id\":\"post_where\",\"component\":\"Row\",\"children\":[\"post_night\",\"post_channel\"]},{\"i"
-    "d\":\"post_night\",\"component\":\"Text\",\"juiVerbatim\":true,\"variant\":\"caption\",\"text\":{\"@path\":\"night\"}},{"
-    "\"id\":\"post_channel\",\"component\":\"Text\",\"juiVerbatim\":true,\"variant\":\"caption\",\"text\":{\"@path\":\"channe"
-    "l\"}},{\"id\":\"post_state\",\"component\":\"Text\",\"juiVerbatim\":true,\"text\":{\"@path\":\"state_words\"}},{\"id\":"
-    "\"post_reasons\",\"component\":\"Column\",\"children\":{\"path\":\"reasons\",\"componentId\":\"reason\"}},{\"id\":\"reas"
-    "on\",\"component\":\"Text\",\"juiVerbatim\":true,\"text\":{\"@path\":\"text\"}},{\"id\":\"post_go\",\"component\":\"Icon"
-    "\",\"name\":\"arrowForward\"}]}";
-static const char *const face_block_posts_waiting_posts_also[] = {"id", "about/id", "reasons/id"};
-static const face_source face_block_posts_waiting_sources[] = {
-    {.name = "posts", .look = &club_look_posting_waiting_posts, .also = face_block_posts_waiting_posts_also, .also_count = 3},
-};
-
 static const char face_block_posts_planned_document[] =
     "{\"surfaceId\":\"posts_planned\",\"catalogId\":\"https://a2ui.org/specification/v1_0/catalogs/basic/catalog.json\",\"met"
     "adata\":{\"extensions\":{\"simple_screen\":{\"title\":\"Planned\",\"icon\":\"calendarToday\",\"sources\":{\"posts\":{\"r"
@@ -117,7 +92,6 @@ static const face_source face_block_posts_not_sent_sources[] = {
 };
 
 const screenblock_drawn face_blocks_2[FACE_BLOCKS_2] = {
-    {.name = "posts_waiting", .document = face_block_posts_waiting_document, .sources = face_block_posts_waiting_sources, .number = 81, .source_count = 1},
     {.name = "posts_planned", .document = face_block_posts_planned_document, .sources = face_block_posts_planned_sources, .number = 82, .source_count = 1},
     {.name = "post", .document = face_block_post_document, .sources = face_block_post_sources, .number = 83, .source_count = 1},
     {.name = "posts_not_sent", .document = face_block_posts_not_sent_document, .sources = face_block_posts_not_sent_sources, .number = 84, .source_count = 1},

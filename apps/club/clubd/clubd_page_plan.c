@@ -39,7 +39,7 @@ typedef struct plan_room {
     char clock[WORDS_CLOCK_BYTES];
     char night[WORDS_DATE_BYTES];
     char owners[BLOCKPAGE_OWNERS_BYTES];
-    bool nights;
+    const char *alone;
 } plan_room;
 
 const pageblocks_rules clubd_plan_rules = {.addresses = club_addresses, .documents = &club_documents, .needs = &front_needs,
@@ -290,6 +290,11 @@ static core_str_t plan_key(uint32_t place, uint16_t number) {
     return core_buf_str(&key);
 }
 
+static const char *plan_alone(const char *page) {
+    if (plan_named(page, "nights")) return "coming";
+    return plan_named(page, "shifts") ? "my_shifts" : "";
+}
+
 static void plan_put_block(pageblocks_plan *plan, const screenmerge_block *laid, bool works_tonight) {
     uint32_t place = plan->block_count;
     pageblocks_block *block = &plan->blocks[place];
@@ -297,7 +302,7 @@ static void plan_put_block(pageblocks_plan *plan, const screenmerge_block *laid,
     block->bound = plan_bound_of(laid->row->name);
     block->key = plan_key(place, laid->row->number);
     block->title = core_str_from_cstr(laid->row->title);
-    block->self_titled = laid->row->self_titled || (plan_now.nights && plan_named(laid->row->name, "coming"));
+    block->self_titled = laid->row->self_titled || plan_named(laid->row->name, plan_now.alone);
     if (laid->row->quiet) block->quiet = plan_named(laid->row->name, "posts_not_sent") ? BLOCKPAGE_QUIET_UNNAMED : BLOCKPAGE_QUIET_NAMED;
     for (uint32_t index = 0; index < laid->value_count && index < PAGEBLOCKS_SETTINGS; index++) {
         block->values[index] = (pageblocks_value){.name = core_str_from_cstr(laid->values[index].setting->key), .value = laid->values[index].text};
@@ -335,7 +340,7 @@ pageblocks_found clubd_plan_page(const clubd_plan_facts *facts, const pageaddres
     if (!plan_lay((screenmerge_asker){.person = person, .sees = plan_sees}, address->row->name)) return PAGEBLOCKS_NO_PAGE;
     plan_head(facts, address, ask, &plan->page);
     plan->page.title = plan_title(facts, address, ask, day);
-    plan_now.nights = plan_named(address->row->name, "nights");
+    plan_now.alone = plan_alone(address->row->name);
     plan_put_blocks(facts, person, plan);
     plan_put_values(address, plan);
     return PAGEBLOCKS_PAGE;
