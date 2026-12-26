@@ -12,4 +12,6 @@ c_embed(name = "launch_test", src = "tests/launch_test.sh", symbol = "factory_la
 
 c_embed(name = "esbuild_cases", src = "tests/esbuild_cases.sh", symbol = "factory_esbuild_cases_script", max_bytes = 65536)
 
+c_embed(name = "projects_cases", src = "tests/projects_cases.sh", symbol = "factory_projects_cases_script", max_bytes = 65536)
+
 c_embed(name = "launch_stand_in", src = "tests/stand_in", symbol = "factory_launch_stand_in", max_bytes = 65536)

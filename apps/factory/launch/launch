@@ -4,11 +4,11 @@ usage="usage: launch --dir DIR --factory BINARY --jui BINARY --settings FILE [--
 names=(FACTORY_AGENT_IMAGE FACTORY_MODEL_KEY_FILE FACTORY_SCAN_FILE FACTORY_TOOLCHAINS FACTORY_GH_CONFIG_DIR
   FACTORY_JUI_URL FACTORY_GATE_URL)
 optional=(FACTORY_RUNS_AT_ONCE FACTORY_ISSUE_LABEL FACTORY_DISK_ROOTS FACTORY_ENGINE FACTORY_MODEL FACTORY_AGY_LOGIN_DIR
-  FACTORY_AGY_OUT_DIR)
+  FACTORY_AGY_OUT_DIR FACTORY_PROJECTS_URL)
 dir="" factory="" jui="" settings="" port=18120 window=1 refresh=60 fetch_timeout=120
-mirror_line=+refs/heads/main:refs/heads/main
-factory_pid="" jui_pid="" refresh_pid="" fetch_pid="" stop=0 esbuild=""
-declare -A given=()
+factory_pid="" jui_pid="" refresh_pid="" fetch_pid="" stop=0 esbuild="" docker_answers=1
+declare -A given=() project=()
+others=()
 problems=()
 
 say() { echo "launch: $*" >&2; }
@@ -60,6 +60,55 @@ read_settings() {
     fi
     given["$name"]="${line#*=}"
   done < "$settings"
+}
+
+read_projects() {
+  local file="$dir/projects.conf" line number=""
+  [ -e "$file" ] || return 0
+  [ -r "$file" ] || die "cannot read $file"
+  while IFS= read -r line || [ -n "$line" ]; do
+    case "$line" in
+      project=*)
+        number="${line#project=}"
+        if [[ ! "$number" =~ ^[1-9][0-9]{0,9}$ ]]; then
+          problems+=("projects.conf has a project whose number is not one: project=NUMBER, from 1")
+          return 0
+        fi
+        [ "$number" = 1 ] || others+=("$number")
+        ;;
+      \#* | "") ;;
+      *=*) [ -z "$number" ] || project["$number.${line%%=*}"]="${line#*=}" ;;
+    esac
+  done < "$file"
+}
+
+open_others() {
+  local number
+  for number in "${others[@]}"; do [ "${project[$number.state]:-open}" = closed ] || echo "$number"; done
+}
+
+check_source() {
+  local number="$1" repository="$2" branch="$3" what="$4" part='[A-Za-z0-9_][A-Za-z0-9._-]*'
+  if [[ ! "$repository" =~ ^$part/$part$ ]]; then
+    problems+=("project $number in projects.conf has no ${what}repository of the form OWNER/NAME")
+  elif [[ ! "$branch" =~ ^$part(/$part)*$ || "$branch" == *..* || "$branch" == *. ]]; then
+    problems+=("project $number in projects.conf has no ${what}branch with a plain name")
+  fi
+}
+
+check_projects() {
+  local number image tools
+  for number in $(open_others); do
+    image="${project[$number.image]:-}"
+    tools="${project[$number.tools]:-}"
+    check_source "$number" "${project[$number.repository]:-}" "${project[$number.branch]:-}" ""
+    [ -z "${project[$number.gate_repository]:-}" ] \
+      || check_source "$number" "${project[$number.gate_repository]}" "${project[$number.gate_branch]:-}" gate_
+    if [ "$docker_answers" = 1 ] && { [[ "$image" != *@sha256:* ]] || ! docker image inspect "$image" > /dev/null 2>&1; }; then
+      problems+=("the image of project $number in projects.conf is not here: build it (apps/factory/image/README.md)")
+    fi
+    [ -z "$tools" ] || [ -d "$tools" ] || problems+=("the folder of tools of project $number in projects.conf does not exist: $tools")
+  done
 }
 
 check_key() {
@@ -225,6 +274,7 @@ check_machine() {
     command -v "$tool" > /dev/null || problems+=("$tool is not on PATH: install it")
   done
   if ! docker info > /dev/null 2>&1; then
+    docker_answers=0
     problems+=("docker does not answer: start it, and check that you may use it")
   elif [ -n "${given[FACTORY_AGENT_IMAGE]:-}" ]; then
     if [[ "${given[FACTORY_AGENT_IMAGE]}" != *@sha256:* ]]; then
@@ -252,18 +302,21 @@ check_all() {
   exec 9> "$dir/launch.lock"
   flock -n 9 || die "another launch is running on $dir: stop it first"
   read_settings
+  read_projects
   check_settings
   check_machine
+  check_projects
   [ "${#problems[@]}" = 0 ] && return 0
   for line in "${problems[@]}"; do say "$line"; done
   exit 2
 }
 
 mirror() {
-  local url="$1" path="$2" code=0
+  local url="$1" path="$2" branch="${3:-main}" code=0
+  local mirror_line="+refs/heads/$branch:refs/heads/$branch"
   if [ ! -d "$path" ] || [ "$(git -C "$path" config --get-all remote.origin.fetch 2> /dev/null)" != "$mirror_line" ]; then
     rm -rf "$path.partial"
-    git clone --quiet --bare --single-branch --branch main --no-tags --no-local -- "$url" "$path.partial" 9>&- \
+    git clone --quiet --bare --single-branch --branch "$branch" --no-tags --no-local -- "$url" "$path.partial" 9>&- \
       || die "cannot clone $url"
     git -C "$path.partial" config remote.origin.fetch "$mirror_line" || die "cannot set up the mirror of $url"
     [ ! -d "$path" ] || mv "$path" "$path.aside-$(date -u +%Y%m%dT%H%M%SZ)" || die "cannot set aside $path"
@@ -286,10 +339,30 @@ mirror() {
   fi
 }
 
+mirror_of_other() {
+  local url="$1" path="$2" branch="$3"
+  if [ -d "$path" ] && [ "$(git -C "$path" config --get remote.origin.url 2> /dev/null)" != "$url" ]; then
+    mv "$path" "$path.aside-$(date -u +%Y%m%dT%H%M%SZ)" || die "cannot set aside $path"
+  fi
+  mirror "$url" "$path" "$branch"
+}
+
+mirrors_of_others() {
+  local number from="${given[FACTORY_PROJECTS_URL]:-https://github.com}"
+  for number in $(open_others); do
+    [ "$stop" = 0 ] || return 0
+    mirror_of_other "$from/${project[$number.repository]}.git" "$dir/work/mirror-p$number" "${project[$number.branch]}"
+    [ "$stop" = 0 ] || return 0
+    [ -z "${project[$number.gate_repository]:-}" ] \
+      || mirror_of_other "$from/${project[$number.gate_repository]}.git" "$dir/work/gate-mirror-p$number" "${project[$number.gate_branch]}"
+  done
+}
+
 mirrors() {
   mirror "${given[FACTORY_JUI_URL]}" "$dir/work/mirror"
   [ "$stop" = 0 ] || return 0
   mirror "${given[FACTORY_GATE_URL]}" "$dir/work/gate-mirror"
+  mirrors_of_others
 }
 
 esbuild_answer() {
