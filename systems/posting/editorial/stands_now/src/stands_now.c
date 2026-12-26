@@ -129,31 +129,12 @@ bool stands_now_write(posting_view_buf *buf, const goes_out_facts *facts, const 
     return true;
 }
 
-static bool can_put_why(const goes_out_facts *facts, const goes_out_plan *plan, bool for_schedule) {
-    const goes_out_why why = goes_out_as_things_stand(facts, plan);
-    if (why == GOES_OUT_BY_ITSELF || why == GOES_OUT_NO_YES) return false;
-    if (for_schedule && skipped_for_schedule(why)) return false;
-    if (waits_bit_of(why) != APPROVAL_WORDS_WAITS_NOT && !for_schedule && plan->due_utc == 0) return false;
-    if ((why == GOES_OUT_LATER || why == GOES_OUT_PAUSED) && goes_out_pause_end(facts, plan) == 0) return false;
-    return true;
-}
-
-static bool is_ready_post(const goes_out_facts *facts, const goes_out_plan *plan, bool for_schedule) {
-    const uint32_t slot = posting_book_find_post(facts->content->posts, plan->post_id);
-    const posting_content_post *post;
-    if (slot >= POSTING_CONTENT_POSTS_CAP) return false;
-    post = &facts->content->posts[slot];
-    if (!for_schedule && post->state != POSTING_BOOK_POST_SCHEDULED) return false;
-    return !own_pub_exists(facts->content, post) && can_put_why(facts, plan, for_schedule);
-}
-
 void stands_now_put(posting_view_buf *buf, const goes_out_facts *facts, const goes_out_plan *plan, bool is_where) {
     goes_out_facts local;
     size_t mark;
     if (!is_valid_ask(buf, facts, plan)) return;
     local = *facts;
     local.keys_gone = stands_now_keys_gone();
-    if (!is_ready_post(&local, plan, false)) return;
     mark = buf->used;
     posting_view_buf_cstr(buf, is_where ? " as_things_stand=" : "as things stand: ");
     if (!stands_now_write(buf, &local, plan, false)) {
@@ -174,7 +155,6 @@ void stands_now_put_schedule(posting_view_buf *buf, const goes_out_facts *facts,
     if (!is_valid_ask(buf, facts, plan)) return;
     local = *facts;
     local.keys_gone = stands_now_keys_gone();
-    if (!is_ready_post(&local, plan, true)) return;
     mark = buf->used;
     posting_view_buf_cstr(buf, mark > 0u ? " As things stand, " : "As things stand, ");
     if (!stands_now_write(buf, &local, plan, true) || buf->overflow) {

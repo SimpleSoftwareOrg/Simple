@@ -156,10 +156,10 @@ static void t_keys_gone_is_zero_and_put_uses_it(ctest_t *test) {
     CHECK_EQ_U64(test, stands_now_keys_gone(), 0u);
     stands_make_reason(test, GOES_OUT_NO_KEY);
     stands_now_put(&buf, &stands_facts, &stands_plan, false);
-    CHECK_EQ_STR(test, stands_out, "");
+    CHECK_EQ_U64(test, buf.used, 0u);
     buf = stands_reset();
     stands_now_put_schedule(&buf, &stands_facts, &stands_plan);
-    CHECK_EQ_STR(test, stands_out, "");
+    CHECK_EQ_U64(test, buf.used, 0u);
 }
 
 static void t_show_and_where_wrappers_and_non_scheduled(ctest_t *test) {
@@ -171,7 +171,7 @@ static void t_show_and_where_wrappers_and_non_scheduled(ctest_t *test) {
         stands_content.posts[0].state = STATES[idx];
         buf = stands_reset();
         stands_now_put(&buf, &stands_facts, &stands_plan, false);
-        CHECK_EQ_STR(test, stands_out, "");
+        CHECK_EQ_U64(test, buf.used, 0u);
     }
     stands_content.posts[0].state = POSTING_BOOK_POST_SCHEDULED;
     buf = stands_reset();
@@ -195,15 +195,15 @@ static void t_own_pub_and_overflow_suppress_output(ctest_t *test) {
                                                    .mode = EDITORIAL_MODE_API, .state = POSTING_BOOK_PUB_DUE};
     buf = stands_reset();
     stands_now_put(&buf, &stands_facts, &stands_plan, false);
-    CHECK_EQ_STR(test, stands_out, "");
+    CHECK_EQ_U64(test, buf.used, 0u);
     stands_content.pubs[0].state = POSTING_BOOK_PUB_IN_FLIGHT;
     buf = stands_reset();
     stands_now_put(&buf, &stands_facts, &stands_plan, false);
-    CHECK_EQ_STR(test, stands_out, "");
+    CHECK_EQ_U64(test, buf.used, 0u);
     stands_content.pubs[0].state = POSTING_BOOK_PUB_LIVE;
     buf = stands_reset();
     stands_now_put(&buf, &stands_facts, &stands_plan, false);
-    CHECK_EQ_STR(test, stands_out, "");
+    CHECK_EQ_U64(test, buf.used, 0u);
     stands_content.pubs[0].used = 0u;
     memset(tiny, 0, sizeof tiny);
     buf = (posting_view_buf){.data = tiny, .cap = sizeof tiny - 1u};
@@ -217,15 +217,15 @@ static void t_schedule_skips_hand_place_quiet_and_replaces_moment(ctest_t *test)
     stands_make_reason(test, GOES_OUT_BY_HAND);
     buf = stands_reset();
     stands_now_put_schedule(&buf, &stands_facts, &stands_plan);
-    CHECK_EQ_STR(test, stands_out, "");
+    CHECK_EQ_U64(test, buf.used, 0u);
     stands_make_reason(test, GOES_OUT_NO_PLACE);
     buf = stands_reset();
     stands_now_put_schedule(&buf, &stands_facts, &stands_plan);
-    CHECK_EQ_STR(test, stands_out, "");
+    CHECK_EQ_U64(test, buf.used, 0u);
     stands_make_reason(test, GOES_OUT_QUIET_DAY);
     buf = stands_reset();
     stands_now_put_schedule(&buf, &stands_facts, &stands_plan);
-    CHECK_EQ_STR(test, stands_out, "");
+    CHECK_EQ_U64(test, buf.used, 0u);
     stands_make_reason(test, GOES_OUT_STOPPED);
     stands_content.posts[0].state = POSTING_BOOK_POST_APPROVED;
     buf = stands_reset();
@@ -248,7 +248,7 @@ static void t_pause_over_before_due_writes_nothing(ctest_t *test) {
     posting_stops_pause(&stands_alerts.stops, STANDS_CHANNEL, (int64_t)STANDS_NOW * 1000000, STANDS_PAUSE_S);
     stands_plan.due_utc = STANDS_NOW + STANDS_PAUSE_S;
     stands_now_put(&buf, &stands_facts, &stands_plan, false);
-    CHECK_EQ_STR(test, stands_out, "");
+    CHECK_EQ_U64(test, buf.used, 0u);
     stands_content.posts[0].event_start_utc = STANDS_NOW + STANDS_PAUSE_S - 1;
     stands_plan.due_utc = STANDS_NOW + STANDS_SOON_S;
     stands_alerts.missed_limit_s = 21600u;
