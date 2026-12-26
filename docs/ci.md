@@ -34,6 +34,9 @@ stands with the reason in `.github/ci/tool-tests-not-run.txt` and is printed as 
 **The tables of the checks.** `tools/checks/known.py check --before` in `checks` compares `tools/checks` with the tree and `corners.tsv` with the
 base's: a new folder two levels deep needs a line with the next number in the same change, and no number changes its path or loses its line.
 
+**Tests with the real git.** The image has no git, so `tools/realgit/run.sh`, the last step of `checks`, builds the programs that such tests name,
+in the image, and runs every `tests/real_git.sh` of the repository outside of it. `tools/realgit/README.md` says how one is written.
+
 **Runners.** At most 60 Linux jobs at once (`.github/runner-budget.json`): each job takes one value of a concurrency group, and a job
 waiting for its group holds no runner. The test and fuzz jobs of every run share 43 places (`rb-legs-0` to `-42`): a run's first place is
 its run number times 18, mod 43, and its jobs take the places from there on. A full run of the merge queue has 18 such jobs, so two runs

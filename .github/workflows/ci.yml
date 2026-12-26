@@ -370,6 +370,13 @@ jobs:
       - name: tools/wave5-check.sh (locks, growth, borders, limits, gate debt, tagged typedefs)
         if: env.TESTED != 'true'
         run: DEBTCHECK_BASE="$BASE" tools/wave5-check.sh "$BASE"
+      - name: Every tests/real_git.sh, found by itself, with the real git and programs built in the image (tools/realgit/run.sh)
+        if: env.TESTED != 'true'
+        run: |
+          start=$SECONDS
+          gate/tools/buck2 kill
+          bash tools/realgit/run.sh
+          echo "real git in $((SECONDS - start)) s"
 
   fuzz-plan:
     needs: plan

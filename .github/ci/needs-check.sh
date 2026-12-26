@@ -62,7 +62,7 @@ if checks.get("env", {}).get("TESTED") != "${{ needs.plan.outputs.tested }}":
 for st in checks["steps"]:
     name, cond = st.get("name", ""), str(st.get("if", ""))
     gated = "env.TESTED != 'true'" in cond
-    if any(k in name for k in ("Runner labels", "Runner budget", "needs-check.sh", "deploy-test.sh", "shape.sh", "reads.sh", "tool-tests.sh", "checks-only-test.sh", "select-test.sh", "timings-test.sh", "known.py", "wave5-check.sh", "Does the gate-debt")) and not gated:
+    if any(k in name for k in ("Runner labels", "Runner budget", "needs-check.sh", "deploy-test.sh", "shape.sh", "reads.sh", "tool-tests.sh", "checks-only-test.sh", "select-test.sh", "timings-test.sh", "known.py", "realgit/run.sh", "wave5-check.sh", "Does the gate-debt")) and not gated:
         bad.append(f"checks step '{name}' must run only if env.TESTED != 'true'")
 plan = jobs["plan"]
 if plan.get("outputs", {}).get("tested") != "${{ steps.tested.outputs.tested }}":
