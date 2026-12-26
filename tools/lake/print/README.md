@@ -17,7 +17,7 @@ the rows into Parquet.
 
 ## Rows
 
-One line per EVENT and RECEIVED record whose `seq` is above the mark of its system, in file order, nine fields
+One line per EVENT and RECEIVED record whose `seq` is above the mark of its system, in file order, ten fields
 separated by tabs:
 
 | Field | EVENT | RECEIVED |
@@ -31,6 +31,13 @@ separated by tabs:
 | origin system | `0` | the origin system the record names |
 | origin seq | `0` | the origin `seq` the record names |
 | payload | lower-case hex, empty for an empty payload | the payload `rawfile_resolve` gives |
+| version | `ev_head_version` of the record, `0` when it is not known | the same of the record's **own** head, not of its origin |
+
+Numbers of versions can come round again and count only inside one event file and for one system. What a number stands
+for is the last `rt.version` row (`kind = 2`, payload fields `digest` and `index`) of the same system with the same
+number before the row, in the same file. `lakeprint` reads one raw file per run and prints no file field: the directory of
+the lake keeps the file (`tools/lake/parquet/README.md`, with the question that joins them). A question over two files
+goes over the digest, never over the number alone.
 
 Numbers are decimal; system and kind are printed as numbers, not names. An unknown time (`INT64_MIN`) prints as
 `-9223372036854775808`. OPEN and IMPORT records print nothing. Every line starts with a digit.
@@ -88,13 +95,13 @@ which must hold the file's largest group plus 40 bytes. The program gives `LAKEP
 - `lakeprint_print_test`: the ten tests of section 8 on `lib/sim/simfs`. `an_empty_and_a_64_kb_payload_print` is the
   section's `an_empty_and_a_64_KB_payload_print` in lower case, as test names must be. The day split of
   `rows_out_of_time_order_go_to_their_own_day` is the script's; the printer test shows each row keeps its own time,
-  out of order and unknown.
+  out of order and unknown. Also `a_row_carries_the_version_of_its_own_record` and `the_lake_goes_on`.
 - `lakeprint_edge_test`: damage, a missing file, arguments, memory bounds, a failing output, marks on a group without
   rows, a stale mark.
 - `lakeprint_marks_test`: the marks parser and writer.
 - `lakeprint_marks_fuzz`: the marks parser on raw bytes and on generated near-valid texts; accepted text must write
   back byte for byte and read back to the same marks. Run:
   `setarch -R <bin> -seed=1 -runs=200000 -reload=0 -artifact_prefix=<dir>/`.
-- `tests/test_rdeps.py`: no target outside `tools/lake` depends on it, and no `BUCK` outside names it. Run by hand from
+- `tests/test_rdeps.py`: only `tools/lake` and the tests of `tools/e2e/app` depend on it, and no other `BUCK` names it. Run by hand from
   the repository root: `python3 -I -B -m unittest discover -s tools/lake/print/tests`.
 - `lakegen` writes a small raw file with every row shape for the script's tests: `lakegen <dir>/<file> <groups>`.

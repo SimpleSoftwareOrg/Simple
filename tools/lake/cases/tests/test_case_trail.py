@@ -19,7 +19,7 @@ MARKS = "lakemarks 1\ncommit 64 1 1\nsystem 6 1\n"
 
 
 def row(seq, index, payload, system=6, received=0):
-    fields = [system, 8192 + index, seq, 0, 1000000 * seq, received, 0, 0, payload.hex()]
+    fields = [system, 8192 + index, seq, 0, 1000000 * seq, received, 0, 0, payload.hex(), 0]
     return "\t".join(str(field) for field in fields) + "\n"
 
 
@@ -40,6 +40,20 @@ def run(text, *arguments):
     return code, out.getvalue()
 
 
+def file_row(seq, index, owner=CASE, owner_kind=1):
+    """A record about the file 70 of a case (kind 1) or of an article (kind 2)."""
+    values = {
+        17: (5, 70, owner, PERSON, owner_kind, 3, 1, 2, bytes(32)),
+        18: (9, PERSON, 70, owner, owner_kind, 4, 3),
+        19: (9, 5, 70, owner, PERSON, owner_kind, 3, 1, 2),
+    }[index]
+    return row(seq, index, struct.pack(case_trail.LAYOUTS[index][1], *values) + (bytes(64) if index == 17 else b""))
+
+
+def rights(seq, case_id):
+    return row(seq, 20, struct.pack(case_trail.LAYOUTS[20][1], case_id, PERSON))
+
+
 LOG = (
     row(1, 0, case_set(CASE, NUMBER, b"Fight\nat the door", b"two guests"))
     + row(2, 0, case_set(OTHER, NUMBER + 1))
@@ -49,6 +63,15 @@ LOG = (
     + row(6, 10, struct.pack(case_trail.LAYOUTS[10][1], CASE, PERSON, 2, 0))
     + row(7, 10, struct.pack(case_trail.LAYOUTS[10][1], CASE, PERSON, 1, 4) + b"done")
 )
+
+
+FILES = """\
+1970-01-01 00:00:08.000000Z seq=8 upload_opened conn=9 bytes=5 upload=70 owner=41 person=3 owner_kind=1 scope=3 kind=1 parts=2
+1970-01-01 00:00:09.000000Z seq=9 media_set bytes=5 media=70 owner=41 editor=3 owner_kind=1 scope=3 type=1 parts=2 hash=0000000000000000000000000000000000000000000000000000000000000000
+1970-01-01 00:00:10.000000Z seq=10 media_seen conn=9 person=3 media=70 owner=41 owner_kind=1 act=4 why=3
+1970-01-01 00:00:11.000000Z seq=11 rights_changed case_id=41 person=3
+8 records of case 41
+"""
 
 
 class CaseTrailTest(unittest.TestCase):
@@ -72,12 +95,28 @@ class CaseTrailTest(unittest.TestCase):
         log = LOG + row(8, 9, viewed(CASE), received=1) + row(8, 9, viewed(CASE), system=5)
         self.assertTrue(run(log + MARKS, str(CASE))[1].endswith("4 records of case 41\n"))
 
+    def test_the_files_of_the_case_and_its_rights_are_listed(self):
+        code, out = run(LOG + file_row(8, 19) + file_row(9, 17) + file_row(10, 18) + rights(11, CASE) + MARKS, str(CASE))
+        self.assertEqual(code, 0)
+        self.assertEqual(out.splitlines()[4:], FILES.splitlines())
+
+    def test_files_of_another_case_or_article_and_rights_of_all_are_not_listed(self):
+        others = "".join(file_row(8 + place, index, OTHER) + file_row(11 + place, index, CASE, 2) for place, index in enumerate((17, 18, 19)))
+        self.assertEqual(run(LOG + others + rights(14, 0) + rights(15, OTHER) + MARKS, str(CASE)), run(LOG + MARKS, str(CASE)))
+
     def test_incomplete_or_damaged_input_prints_nothing(self):
         self.assertEqual(run(LOG, str(CASE)), (2, ""))
         self.assertEqual(run(LOG[LOG.index("\n") + 1 :] + MARKS, str(CASE)), (2, ""))
         self.assertEqual(run(row(1, 9, viewed(CASE)[:-1]) + MARKS, str(CASE)), (2, ""))
         self.assertEqual(run(row(1, 0, case_set(CASE, NUMBER, b"long")[:-1]) + MARKS, str(CASE)), (2, ""))
         self.assertEqual(run("6\t8201\n" + MARKS, str(CASE)), (2, ""))
+
+    def test_a_line_of_another_length_is_refused(self):
+        short = LOG.replace("\t0\n", "\n", 1)
+        long = LOG.replace("\t0\n", "\t0\t0\n", 1)
+        bad_version = LOG.replace("\t0\n", "\tx\n", 1)
+        for text in (short, long, bad_version):
+            self.assertEqual(run(text + MARKS, str(CASE)), (2, ""))
 
     def test_a_wrong_command_line_is_refused(self):
         for arguments in ([], ["0"], ["x"], ["1", "2"]):
