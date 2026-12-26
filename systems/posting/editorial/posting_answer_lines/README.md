@@ -8,6 +8,7 @@ Pure helper holding line formatting and small scans moved unchanged from `editor
 | `src/posting_answer_lines_show.c` | `show` header, `written:`/`replaced:`, `wanted_again`, publication row prefix, `gone`/`not_found`, and `what_differs` |
 | `src/posting_answer_lines_alerts.c` | `needs_person` list, draft-wait leader/joining, alert identity/address/header, leaving alert body, settle/answer-step helpers |
 | `src/posting_answer_lines_where.c` | `where` rank/prefix/alert/gone/blob lines, `approve_period` moved-place and shown-day lines, waiting count/head, and `need` label/part output |
+| `src/posting_answer_lines_steps.c` | the step, the proposed time and the right event of a row, and what a record or the content alone decides |
 
 ## Bounds
 

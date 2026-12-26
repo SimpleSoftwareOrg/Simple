@@ -125,7 +125,7 @@ static void block_begin(blockpage_work *work) {
         if (state == SCREENFRAME_NONE) calm++;
     }
     work->piece.quiet = block->quiet;
-    work->piece.nothing = block->quiet && block->source_count > 0 && calm == block->source_count && !blockpage_says(block->missing);
+    work->piece.nothing = block->source_count > 0 && calm == block->source_count && !blockpage_says(block->missing) ? block->quiet : 0;
 }
 
 bool blockpage_block_whole(blockpage_work *work) {
@@ -174,7 +174,7 @@ bool blockpage_line(blockpage_work *work, const char *why) {
     memset(work->piece.shown, 0, sizeof work->piece.shown);
     work->piece.line = true;
     work->piece.quiet = false;
-    work->piece.nothing = false;
+    work->piece.nothing = 0;
     block_line_parts(work, open);
     blockpage_line_data(work, block_why(work, denied ? "you do not have access to this." : why), open);
     if (!blockpage_weigh_parts(work) || !blockpage_weigh_data(work, 1 + work->key.len)) return false;

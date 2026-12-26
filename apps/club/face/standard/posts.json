@@ -1,0 +1,8 @@
+{
+  "name": "posts",
+  "title": "Posts",
+  "family": "posting",
+  "need": ["owner"],
+  "most": 12,
+  "sheet": ["order posts_not_sent posts_waiting posts_planned"]
+}

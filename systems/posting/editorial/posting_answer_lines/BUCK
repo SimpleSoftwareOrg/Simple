@@ -13,6 +13,7 @@ c_library(
         "//systems/posting/editorial/posting_fields:posting_fields",
         "//systems/posting/editorial/posting_words:posting_words",
         "//systems/posting/editorial/sent_words:sent_words",
+        "//systems/posting/shared/posting_approval:posting_approval",
         "//systems/posting/shared/posting_book:posting_book",
     ],
     exported_deps = [
@@ -23,6 +24,7 @@ c_library(
         "//systems/posting/editorial/change_held:change_held",
         "//systems/posting/editorial/drafting_book:drafting_book",
         "//systems/posting/editorial/live_words:live_words",
+        "//systems/posting/editorial/lost_words:lost_words",
         "//systems/posting/editorial/need_words:need_words",
         "//systems/posting/editorial/posting_groups:posting_groups",
         "//systems/posting/editorial/posting_lines:posting_lines",
@@ -43,5 +45,19 @@ c_test(
         "//systems/posting/editorial/posting_lines:posting_lines",
         "//systems/posting/editorial/posting_order:posting_order",
         "//systems/posting/editorial/posts_book:posts_book",
+    ],
+)
+
+c_test(
+    name = "posting_answer_lines_steps_test",
+    srcs = ["tests/posting_answer_lines_steps_test.c"],
+    deps = [
+        ":posting_answer_lines",
+        "//systems/posting/editorial/alert_book:alert_book",
+        "//systems/posting/editorial/lost_words:lost_words",
+        "//systems/posting/editorial/posting_lines:posting_lines",
+        "//systems/posting/editorial/posting_when:posting_when",
+        "//systems/posting/editorial/posts_book:posts_book",
+        "//systems/posting/shared/posting_approval:posting_approval",
     ],
 )

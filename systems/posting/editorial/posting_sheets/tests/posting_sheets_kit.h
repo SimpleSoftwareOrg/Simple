@@ -18,6 +18,7 @@ typedef struct posting_sheets_kit_pair {
 
 typedef struct posting_sheets_kit_twin {
     const char *const *left_out;
+    const char *skipped;
     uint32_t left_out_count;
     uint16_t sheet_shape;
     uint16_t claude_shape;

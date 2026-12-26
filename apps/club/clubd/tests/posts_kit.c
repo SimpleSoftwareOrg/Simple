@@ -1,0 +1,98 @@
+#include "apps/club/clubd/tests/posts_kit.h"
+
+#include <stdio.h>
+#include <string.h>
+
+enum { POSTS_HASH_DIGITS = 64, POSTS_ARGUMENTS_BYTES = 512, POSTS_TARGET_BYTES = 128, POSTS_DAY_S = 86400, POSTS_SOON_S = 120, POSTS_SENT_MS = 720000 };
+
+static const char posts_wrong[] = "{\"ok\":false,\"error_code\":400,\"description\":\"Bad Request: chat -1009998887776 has no such topic\"}";
+const char *const posts_kit_texts[POSTS_KIT_POSTS] = {"Quiz night: bring two friends and one good guess.", "Vinyl evening: the needle drops at nine.",
+                                                      "Open stage: ten chairs, one microphone.", "Film night: the curtain opens at ten.",
+                                                      "Garden breakfast \xf0\x9f\x8c\xb8 with music."};
+char posts_kit_numbers[POSTS_KIT_POSTS][POSTS_KIT_DIGITS + 1];
+static char posts_arguments[POSTS_ARGUMENTS_BYTES];
+static char posts_target[POSTS_TARGET_BYTES];
+
+static long long posts_wall(void) {
+    return (long long)(hostsim_wall_ms(&clubd_kit_sim) / 1000);
+}
+
+static bool posts_digits(const char *mark, char *into, uint32_t digits) {
+    const char *place = strstr(keys_kit_reply, mark);
+    if (place == NULL || strspn(place + strlen(mark), "0123456789abcdef") < digits) return false;
+    memcpy(into, place + strlen(mark), digits);
+    into[digits] = '\0';
+    return true;
+}
+
+static bool posts_compose(uint32_t which) {
+    (void)snprintf(posts_arguments, sizeof posts_arguments,
+                   "\"action\":\"compose\",\"key\":\"invented-%u\",\"channel\":1,\"lang\":\"en\",\"brand\":1,\"start_utc\":%lld,\"text\":\"%s\"",
+                   (unsigned)which, posts_wall() + (long long)(which + 3u) * POSTS_DAY_S, posts_kit_texts[which]);
+    return keys_kit_call("caller01", "posting", posts_arguments) && posts_digits("post: ", posts_kit_numbers[which], POSTS_KIT_DIGITS);
+}
+
+static bool posts_about(const char *action, uint32_t which, const char *rest) {
+    (void)snprintf(posts_arguments, sizeof posts_arguments, "\"action\":\"%s\",\"post_id\":\"%s\"%s", action, posts_kit_numbers[which], rest);
+    return keys_kit_call("caller01", "posting", posts_arguments);
+}
+
+bool posts_kit_plan(posts_kit_which which, uint32_t after_s) {
+    static char rest[POSTS_TARGET_BYTES];
+    char hash[POSTS_HASH_DIGITS + 1];
+    if (!posts_about("show", which, "") || !posts_digits("content_hash: ", hash, POSTS_HASH_DIGITS)) return false;
+    (void)snprintf(rest, sizeof rest, ",\"content_hash\":\"%s\"", hash);
+    if (!posts_about("approve", which, rest)) return false;
+    (void)snprintf(rest, sizeof rest, ",\"due_utc\":%lld", posts_wall() + after_s);
+    return posts_about("schedule", which, rest);
+}
+
+static bool posts_leaves(posts_kit_which which) {
+    const uint32_t before = keys_kit_sent.turned_away;
+    return posts_kit_plan(which, POSTS_SOON_S) && hostsim_run_for(&clubd_kit_sim, POSTS_SENT_MS) == HOSTSIM_RUNNING && keys_kit_sent.turned_away > before;
+}
+
+static bool posts_refused(posts_kit_which which) {
+    bool ran;
+    keys_kit_sent.wrong = posts_wrong;
+    ran = posts_leaves(which);
+    keys_kit_sent.wrong = NULL;
+    return ran;
+}
+
+static bool posts_not_online(posts_kit_which which) {
+    char pub[POSTS_KIT_DIGITS + 1];
+    bool ran;
+    keys_kit_sent.lost = true;
+    ran = posts_leaves(which);
+    keys_kit_sent.lost = false;
+    if (!ran || !keys_kit_call("caller01", "posting", "\"action\":\"waiting\"") || !posts_digits("pub ", pub, POSTS_KIT_DIGITS)) return false;
+    (void)snprintf(posts_arguments, sizeof posts_arguments, "\"action\":\"resolve\",\"pub_id\":\"%s\",\"outcome\":\"not_online\"", pub);
+    return keys_kit_call("caller01", "posting", posts_arguments);
+}
+
+bool posts_kit_club(const char *more) {
+    if (!page_kit_start(more) || !page_kit_club() || !keys_kit_channel_ready()) return false;
+    if (keys_kit_change("PUT", "", keys_kit_first) != 200) return false;
+    for (uint32_t which = 0; which < POSTS_KIT_POSTS; which++) {
+        if (!posts_compose(which)) return false;
+    }
+    return posts_kit_plan(POSTS_KIT_PLANNED, 2 * POSTS_DAY_S) && posts_not_online(POSTS_KIT_NOT_SENT) && posts_refused(POSTS_KIT_REFUSED);
+}
+
+bool posts_kit_role(const char *role) {
+    (void)snprintf(posts_arguments, sizeof posts_arguments, "\"action\":\"editors_set\",\"person\":1,\"role\":%s", role);
+    return keys_kit_call("caller01", "posting", posts_arguments);
+}
+
+bool posts_kit_look(const char *address, const char *token) {
+    (void)snprintf(posts_target, sizeof posts_target, "/look?at=%s&wide=412&line=38", address);
+    clubd_kit_sim.client_count = 0;
+    return page_kit_get(posts_target, token) == 200;
+}
+
+bool posts_kit_look_at(posts_kit_which which, const char *token) {
+    char address[POSTS_TARGET_BYTES];
+    (void)snprintf(address, sizeof address, "/posts/%s", posts_kit_numbers[which]);
+    return posts_kit_look(address, token);
+}

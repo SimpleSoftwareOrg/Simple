@@ -34,20 +34,12 @@ void posting_view_put_failed_why(posting_view_buf *buf, const posting_view_facts
     failed_words_why(buf, &item);
 }
 
-bool posting_facts_put_unsent_why(posting_view_buf *buf, const posting_view_facts *facts, const publications_record *rec,
-                                  const char *label) {
+bool posting_facts_put_unsent_why(posting_view_buf *buf, const posting_view_facts *facts,
+                                  const publications_record *rec, const char *label) {
     if (rec == NULL || rec->state != EDITORIAL_PUB_FAILED_STATE || rec->mode != EDITORIAL_MODE_API) return false;
     if (publications_text(facts->pubs, rec).len == 0) return false;
-    posting_view_buf_cstr(buf, label);
-    posting_view_put_failed_why(buf, facts, rec);
-    return true;
-}
-
-bool posting_facts_put_unsent_part(posting_view_buf *buf, const posting_view_facts *facts, const publications_record *rec,
-                                   posting_part part) {
-    if (rec == NULL || rec->state != EDITORIAL_PUB_FAILED_STATE || rec->mode != EDITORIAL_MODE_API) return false;
-    if (publications_text(facts->pubs, rec).len == 0) return false;
-    posting_view_buf_part(buf, part, " reason=");
+    if (label != NULL) posting_view_buf_cstr(buf, label);
+    else posting_view_buf_part(buf, POSTING_PART_REASON, " reason=");
     posting_view_put_failed_why(buf, facts, rec);
     return true;
 }

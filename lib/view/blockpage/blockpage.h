@@ -45,6 +45,8 @@ enum {
     BLOCKPAGE_SOURCE_BYTES = 15
 };
 
+enum { BLOCKPAGE_QUIET_NAMED = 1, BLOCKPAGE_QUIET_UNNAMED = 2 };
+
 typedef struct blockpage_block {
     screendoc *doc;
     const screenframe_source *sources;
@@ -60,7 +62,7 @@ typedef struct blockpage_block {
     bool folded;
     bool fresh;
     bool self_titled;
-    bool quiet;
+    uint8_t quiet;
     uint8_t reserved[4];
 } blockpage_block;
 
@@ -159,7 +161,7 @@ typedef struct blockpage_piece {
     uint32_t pictures;
     uint8_t shown[SCREENDOC_SOURCES_MAX];
     bool quiet;
-    bool nothing;
+    uint8_t nothing;
     bool filled;
     bool line;
     bool absent;

@@ -1,0 +1,164 @@
+#include <stdio.h>
+#include <string.h>
+
+#include "apps/club/clubd/tests/posts_kit.h"
+#include "ctest/ctest.h"
+
+enum { PAGE_POSTS_PEOPLE = 5, PAGE_POSTS_ADDRESSES = 6, PAGE_POSTS_LINES = 1024, PAGE_POSTS_LINK = 64, PAGE_POSTS_NEVER = 8 };
+
+static const char page_posts_role[] = "You may not read the posts yet.";
+static const char page_posts_missing[] = "There is no such page for you.";
+static const char *const page_posts_never[PAGE_POSTS_NEVER] = {"1009998887776", "998887776", "zz-invented", "content_hash", "caller01@", "Bearer",
+                                                                "images.example", "1000000001"};
+static char page_posts_lines[PAGE_POSTS_LINES];
+static char page_posts_kept[PAGE_KIT_REPLY_BYTES];
+
+static bool page_posts_open(const char *more) {
+    int written = snprintf(page_posts_lines, sizeof page_posts_lines, "PAGE_BLOCKS=on\n%s%s", keys_kit_lines, more);
+    return written > 0 && (size_t)written < sizeof page_posts_lines && posts_kit_club(page_posts_lines);
+}
+
+static const char *page_posts_link(posts_kit_which which) {
+    static char link[PAGE_POSTS_LINK];
+    (void)snprintf(link, sizeof link, "/posts/%s", posts_kit_numbers[which]);
+    return link;
+}
+
+static const char *page_posts_told(void) {
+    for (uint32_t index = 0; index < PAGE_POSTS_NEVER; index++) {
+        if (page_kit_says(page_posts_never[index])) return page_posts_never[index];
+    }
+    return "";
+}
+
+static const char *page_posts_text(void) {
+    for (uint32_t which = 0; which < POSTS_KIT_POSTS; which++) {
+        if (page_kit_says(posts_kit_texts[which])) return posts_kit_texts[which];
+    }
+    return "";
+}
+
+static const char *page_posts_lacks(const char *const *words, size_t count) {
+    for (size_t index = 0; index < count; index++) {
+        if (!page_kit_says(words[index])) return words[index];
+    }
+    return "";
+}
+
+static void t_an_owner_with_a_role_sees_the_three_lists(ctest_t *test) {
+    static const char *const words[] = {"\"title\":\"Posts\"", "Posts not sent",
+                                        "A person reported that it was not posted"};
+    CHECK(test, page_posts_open(""));
+    CHECK(test, posts_kit_look("/posts", "page01"));
+    CHECK_EQ_STR(test, page_posts_lacks(words, sizeof words / sizeof words[0]), "");
+    for (uint32_t which = POSTS_KIT_WAITING; which <= POSTS_KIT_NOT_SENT; which++) CHECK(test, page_kit_says(page_posts_link(which)));
+    CHECK(test, !page_kit_says(page_posts_role));
+    CHECK_EQ_STR(test, page_posts_told(), "");
+}
+
+static const char *const page_posts_titles[POSTS_KIT_POSTS] = {"\"title\":\"Quiz night: bring", "\"title\":\"Vinyl evening: the", "\"title\":\"Open stage: ten",
+                                                              "\"title\":\"Film night: the", "\"title\":\"Garden breakfast"};
+
+static void t_each_post_has_its_page_and_the_way_back(ctest_t *test) {
+    static const char *const says[POSTS_KIT_POSTS] = {"I want to approve it.", "Goes out", "\"state_words\":\"Not sent\"",
+                                                         "Refused by the channel.", "\xf0\x9f\x8c\xb8"};
+    CHECK(test, page_posts_open(""));
+    for (uint32_t which = 0; which < POSTS_KIT_POSTS; which++) {
+        CHECK(test, posts_kit_look_at(which, "page01"));
+        CHECK_EQ_STR(test, page_kit_says(says[which]) ? "" : says[which], "");
+        CHECK(test, page_kit_says("\"_back./posts\"") && !page_kit_says("\"title\":\"Post\""));
+        CHECK_EQ_STR(test, page_kit_says(page_posts_titles[which]) ? "" : page_posts_titles[which], "");
+        CHECK_EQ_STR(test, page_posts_told(), "");
+    }
+}
+
+static void t_a_list_of_unsent_posts_without_a_post_is_not_spoken_of(ctest_t *test) {
+    int written = snprintf(page_posts_lines, sizeof page_posts_lines, "PAGE_BLOCKS=on\n%s", keys_kit_lines);
+    CHECK(test, written > 0 && (size_t)written < sizeof page_posts_lines && page_kit_start(page_posts_lines));
+    CHECK(test, page_kit_club() && keys_kit_channel_ready());
+    CHECK(test, posts_kit_look("/posts", "page01") && page_kit_says("Needs a yes") && page_kit_says("No post is planned."));
+    CHECK(test, !page_kit_says("Nothing now"));
+}
+
+static void t_an_unknown_number_is_no_post(ctest_t *test) {
+    CHECK(test, page_posts_open(""));
+    CHECK(test, posts_kit_look("/posts/ffffffffffffffffffffffffffffffff", "page01"));
+    CHECK(test, page_kit_says("This post is not here.") && page_kit_says("\"title\":\"Post\""));
+    CHECK(test, posts_kit_look("/posts/12", "page01") && page_kit_says(page_posts_missing));
+}
+
+static const char *page_posts_address(uint32_t index) {
+    return index < POSTS_KIT_POSTS ? page_posts_link(index) : "/posts";
+}
+
+static void page_posts_put(char *text, const char *from, const char *into) {
+    for (char *place = strstr(text, from); place != NULL; place = strstr(place, from)) memcpy(place, into, strlen(into));
+}
+
+static bool page_posts_like_a_missing_one(const char *address, const char *token) {
+    static char invented[PAGE_POSTS_LINK];
+    (void)snprintf(invented, sizeof invented, "%s", address);
+    page_posts_put(invented, "posts", "pasta");
+    if (!posts_kit_look(invented, token)) return false;
+    memcpy(page_posts_kept, page_kit_reply, sizeof page_posts_kept);
+    if (!posts_kit_look(address, token)) return false;
+    page_posts_put(page_kit_reply, "posts", "pasta");
+    return strcmp(page_kit_reply, page_posts_kept) == 0;
+}
+
+static void page_posts_check_closed(ctest_t *test, const char *token) {
+    for (uint32_t index = 0; index < PAGE_POSTS_ADDRESSES; index++) CHECK(test, page_posts_like_a_missing_one(page_posts_address(index), token));
+    CHECK(test, posts_kit_look("/menu", token) && !page_kit_says("_go./posts"));
+}
+
+static void t_nobody_else_learns_that_the_page_is_there(ctest_t *test) {
+    static const char *const people[PAGE_POSTS_PEOPLE] = {"page02", "page03", "page04", "page05", "page06"};
+    CHECK(test, page_posts_open(""));
+    for (uint32_t person = 0; person < PAGE_POSTS_PEOPLE; person++) page_posts_check_closed(test, people[person]);
+    CHECK(test, posts_kit_look("/posts", "page02") && page_kit_says(page_posts_missing));
+    CHECK(test, !page_posts_like_a_missing_one("/posts", "page01"));
+}
+
+static void t_the_viewer_sees_the_same_as_before(ctest_t *test) {
+    CHECK(test, page_posts_open("PAGE_VIEWER_CLIENT_ID=0123456789abcdef0123456789abcdef.access\n"));
+    clubd_kit_sim.memory.pages.viewer = hostsim_setting("reader_client_id");
+    clubd_kit_sim.memory.pages.server.config.signin.site.token.audience = hostsim_setting("audience");
+    for (uint32_t index = POSTS_KIT_NOT_SENT; index < PAGE_POSTS_ADDRESSES; index++) {
+        CHECK(test, page_posts_like_a_missing_one(page_posts_address(index), "service_reader"));
+    }
+    CHECK(test, posts_kit_look("/menu", "service_reader") && !page_kit_says("_go./posts"));
+    CHECK_EQ_STR(test, page_posts_text(), "");
+}
+
+static bool page_posts_closed(const char *address) {
+    if (!posts_kit_look(address, "page01") || page_kit_says("approve")) return false;
+    return page_kit_says(page_posts_role) && page_posts_text()[0] == '\0' && page_posts_told()[0] == '\0';
+}
+
+static void t_an_owner_without_the_role_reads_nothing(ctest_t *test) {
+    CHECK(test, page_posts_open("") && posts_kit_role("0"));
+    for (uint32_t index = 0; index < PAGE_POSTS_ADDRESSES; index++) CHECK(test, page_posts_closed(page_posts_address(index)));
+    CHECK(test, !page_kit_says("Posts not sent") && !page_kit_says("Planned"));
+    CHECK(test, posts_kit_look("/menu", "page01") && page_kit_says("_go./posts"));
+}
+
+static void page_posts_check_shut_again(ctest_t *test) {
+    CHECK(test, posts_kit_role("0") && page_posts_closed("/posts"));
+    CHECK(test, !page_kit_says(page_posts_link(POSTS_KIT_WAITING)));
+}
+
+static void t_the_role_opens_and_closes_the_page_at_once(ctest_t *test) {
+    CHECK(test, page_posts_open("") && posts_kit_role("0") && page_posts_closed("/posts"));
+    CHECK(test, posts_kit_role("1") && !page_posts_closed("/posts"));
+    CHECK(test, !page_kit_says(page_posts_role) && page_kit_says(page_posts_link(POSTS_KIT_WAITING)));
+    page_posts_check_shut_again(test);
+}
+
+CTEST_SUITE("clubd_page_posts", {"an_owner_with_a_role_sees_the_three_lists", t_an_owner_with_a_role_sees_the_three_lists},
+            {"each_post_has_its_page_and_the_way_back", t_each_post_has_its_page_and_the_way_back},
+            {"nobody_else_learns_that_the_page_is_there", t_nobody_else_learns_that_the_page_is_there},
+            {"the_viewer_sees_the_same_as_before", t_the_viewer_sees_the_same_as_before},
+            {"a_list_of_unsent_posts_without_a_post_is_not_spoken_of", t_a_list_of_unsent_posts_without_a_post_is_not_spoken_of},
+            {"an_unknown_number_is_no_post", t_an_unknown_number_is_no_post},
+            {"an_owner_without_the_role_reads_nothing", t_an_owner_without_the_role_reads_nothing},
+            {"the_role_opens_and_closes_the_page_at_once", t_the_role_opens_and_closes_the_page_at_once})

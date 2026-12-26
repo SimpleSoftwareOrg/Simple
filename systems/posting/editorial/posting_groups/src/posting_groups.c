@@ -21,6 +21,7 @@ const posting_group_wait posting_groups_waiting[POSTING_VIEW_GROUPS - 1] = {
     {{"posts_missed", "schedule", POSTING_ALERT_ARG_POST, {0}}, POSTING_VIEW_GROUP_MISSED, {0}},
     {{"plans_lost", "show", POSTING_ALERT_ARG_POST, {0}}, POSTING_VIEW_GROUP_LOST, {0}},
     {{"posts_failed", "show", POSTING_ALERT_ARG_POST, {0}}, POSTING_VIEW_GROUP_FAILED, {0}},
+    {{"posts_not_sent", "show", POSTING_ALERT_ARG_POST, {0}}, POSTING_VIEW_GROUP_NOT_SENT, {0}},
     {{"event_begun", "show", POSTING_ALERT_ARG_POST, {0}}, POSTING_VIEW_GROUP_BEGUN, {0}}
 };
 

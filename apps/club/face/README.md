@@ -7,7 +7,8 @@ The pages of the club: what their blocks are built from.
 - `face_hours.h`: the hours, in venue time, at which a phase of the day starts, and at which "tonight" changes.
   Day 12, evening 18, night 23, close 4, morning 7. "Tonight" changes at 07:00; which day that is, is told by `words_shown_day` of `lib/view/words`.
 - `addresses.c`: the one table of addresses, for the server and, as one expression, for the script of the page: `/`, `/nights`, `/night/{night}`,
-  `/shifts`, `/bar`, `/bar/group/{till}`, `/bar/{till}`, `/knowhow`, `/knowhow/{line}`, `/menu`. `thing` says which links of a list lead to a page, `parent` where Back leads. A new page is a new row, and the line `ADDRESS` in
+  `/shifts`, `/bar`, `/bar/group/{till}`, `/bar/{till}`, `/knowhow`, `/knowhow/{line}`,
+  `/posts`, `/posts/{form}`, `/menu`. `thing` says which links of a list lead to a page, `parent` where Back leads. A new page is a new row, and the line `ADDRESS` in
   `apps/club/clubd/page/club.js` with it; `page_addresses_test` in `apps/club/clubd` compares them.
 - `pages.c`: what the pages may show: the entries of the menu (`club_areas`), the reads, values and links a document may name (`club_documents`), and who sees which
   class of column (`club_class_needs`: `open` everyone, all others only owners; `class_needs_test` holds this approved table) with the words for what is left out.
@@ -170,8 +171,8 @@ and says so. The page writes nothing: a reading is confirmed by telling Claude, 
 
 ## The reads of the posts (`posts.c`, `face_collect_posts.h`)
 
-`face_collect_day` hands these four on to `face_collect_posts`. They are for pages only, no actions, and nobody but an owner may ask them. No page shows them
-yet.
+`face_collect_day` hands these four on to `face_collect_posts`. They are for pages only, no actions, and nobody but an owner may ask them.
+`/posts` and `/posts/{form}` are for owners; for everybody else these addresses are like any address that does not exist (`page_posts_test`).
 
 | Read | Arguments of a page | Means |
 |---|---|---|
@@ -180,9 +181,14 @@ yet.
 | `posting.planned_posts` | `limit` 1 to 40 | the posts that go out by themselves, the next one first, and it goes on after a row |
 | `posting.one_post` | `post`, required | one post with its text, pictures and places |
 
-Posting has roles of its own. An owner without one gets an empty answer, never a row, as Claude tells that owner nothing about posts; the page has to say
-so in words. A state that is missing is `false`, also the one of the roles. What is left out of the rows stands in `posting_sheets`. The scratch of these reads
+Posting has roles of its own. An owner without one gets an empty answer, never a row, as Claude tells that owner nothing about posts; the page says
+so in one sentence. A state that is missing is `false`, also the one of the roles. What is left out of the rows stands in `posting_sheets`. The scratch of these reads
 is 343 KB, the largest one in `face_day_scratch`.
+
+The pages: `posts` has the blocks `posts_not_sent` (quiet, first), `posts_waiting` and `posts_planned`; `post` has the block `post`. They only show; nothing
+on them approves or changes a post, and the words for Claude stand beside. `face_posts_words_of` gives a block its words, for somebody who
+reads the posts and for an owner without a role in posting, who gets the sentence how to get it. `face_reads_posts` tells which. For
+that owner the page `posts` keeps only `posts_waiting`, so that no empty list says something that is not known (`clubd_plan_posts`).
 
 ## The states of a read (`face_states.h`)
 

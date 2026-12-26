@@ -5,12 +5,21 @@ c_library(
     srcs = glob(["src/*.c"]),
     headers = ["posting_sheets.h"] + glob(["src/*.h"]),
     deps = [
+        "//lib/fmt/jutf8:jutf8",
+        "//lib/view/words:words",
+        "//systems/posting/editorial/failed_words:failed_words",
+        "//systems/posting/editorial/post_names:post_names",
         "//systems/posting/editorial/posting_columns:posting_columns",
         "//systems/posting/editorial/posting_lines:posting_lines",
+        "//systems/posting/editorial/posting_values:posting_values",
+        "//systems/posting/shared/posting_approval:posting_approval",
+        "//systems/posting/shared/posting_content:posting_content",
+        "//systems/posting/shared/posting_picture_form:posting_picture_form",
     ],
     exported_deps = [
         "//lib/view/rows:rows",
         "//systems/posting/editorial/posting_page:posting_page",
+        "//systems/posting/editorial/posts_book:posts_book",
     ],
     visibility = ["PUBLIC"],
 )
@@ -30,7 +39,7 @@ c_library(
 c_test(
     name = "posting_sheets_post_test",
     srcs = ["tests/posting_sheets_kit.c", "tests/posting_sheets_post_test.c"],
-    deps = [":kit", "//systems/posting/editorial/posting_view:show_kit"],
+    deps = [":kit", "//systems/posting/editorial/posting_view:show_kit", "//systems/posting/shared/posting_approval:posting_approval"],
 )
 
 c_test(
@@ -43,6 +52,16 @@ c_test(
     name = "posting_sheets_cells_test",
     srcs = ["tests/posting_sheets_cells_test.c", "tests/posting_sheets_kit.c"],
     deps = [":kit"],
+)
+
+c_test(
+    name = "posting_sheets_said_test",
+    srcs = ["tests/posting_sheets_kit.c", "tests/posting_sheets_said_test.c"],
+    deps = [
+        ":kit",
+        "//systems/posting/editorial/failed_words:failed_words",
+        "//systems/posting/shared/posting_approval:posting_approval",
+    ],
 )
 
 c_fuzz(

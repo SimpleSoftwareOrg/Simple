@@ -16,7 +16,8 @@ typedef struct addresses_kind {
 
 static const addresses_kind addresses_kinds[] = {{"{night}", "20\\d\\d-(?:0[1-9]|1[0-2])-(?:0[1-9]|[12]\\d|3[01])"},
                                                  {"{till}", "(?:new-)?\\d{1,10}"},
-                                                 {"{line}", "[1-9]\\d{0,9}(?:\\.[1-9]\\d{0,9})?"}};
+                                                 {"{line}", "[1-9]\\d{0,9}(?:\\.[1-9]\\d{0,9})?"},
+                                                 {"{form}", "[0-9a-f]{32}"}};
 
 static bool addresses_thing(core_buf_t *line, core_str_t word) {
     for (size_t index = 0; index < sizeof addresses_kinds / sizeof addresses_kinds[0]; index++) {

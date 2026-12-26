@@ -305,6 +305,17 @@ class ScreenblocksTest(unittest.TestCase):
         self.club.block("books", document=[TEXT[0] | {"text": "x" * 4096}], weight=[1, 64, 1])
         self.refused("at most 4096 and 60")
 
+    def test_a_long_list_of_an_answer_stands_on_lines_of_its_own(self):
+        for count, own in ((1, True), (3, True), (4, False), (12, False)):
+            held = [f"a_list_with_a_long_name_{number:02}/id" for number in range(count)]
+            self.club.block("books", document=TEXT, weight=[1, 64, 1], sources=[{"name": "one", "read": "library.books", "also": held}])
+            self.written()
+            drawn = self.club.read(screenblocks.DRAWN.format(1))
+            array = drawn.split("static const char *const face_block_books_one_also[] = {")[1].split("};")[0]
+            self.assertEqual([word.strip() for word in array.strip().strip(",").split(",")], [f'"{word}"' for word in held])
+            self.assertEqual("\n" not in array, own)
+            self.assertLessEqual(max(len(line) for line in drawn.split("\n")), 160)
+
     def test_a_joined_block_names_its_join_and_its_sources(self):
         join = {"header": "apps/club/face/pair/pair.h", "fill": "pair_fill", "table": "pair_table", "name": "pair", "read": "library.pair", "rows": 1}
         sources = [{"name": "one", "read": "library.books", "also": ["id"]},

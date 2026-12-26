@@ -10,8 +10,8 @@ Shapes: `POSTING_COLUMNS_SHAPE_WAITING` (2), `POSTING_COLUMNS_SHAPE_SHOW` (3), `
 
 ## States (`posting_columns_states`)
 
-22 states (1..22) and `POSTING_COLUMNS_GROUPS` (20). `posting_columns_state_of_group` returns 0 for group 0 and for
-every group >= 20. `posting_columns_state_word`, `_short`, `_long`, `_tone` return `NULL` / `0` for unknown numbers.
+22 states (1..22) and `POSTING_COLUMNS_GROUPS` (21). `posting_columns_state_of_group` returns 0 for group 0 and for
+every group >= 21. `posting_columns_state_word`, `_short`, `_long`, `_tone` return `NULL` / `0` for unknown numbers.
 `face_states_check(&posting_columns_states, ...)` returns `FACE_SOUND`.
 
 | No. | Group(s) / Name | Word of the cell | Short | Long | Tone |
@@ -23,7 +23,7 @@ every group >= 20. `posting_columns_state_word`, `_short`, `_long`, `_tone` retu
 | 5 | SENDING | `being_sent` | Being sent | Is being sent | normal (1) |
 | 6 | POSTED | `posted` | Posted | Posted | normal (1) |
 | 7 | 6 | `not_sure` | Not sure | Not sure whether it is out | broken (3) |
-| 8 | 11 | `not_sent` | Not sent | Was not sent | broken (3) |
+| 8 | 11, 20 | `not_sent` | Not sent | Was not sent | broken (3) |
 | 9 | 8, 16 | `stopped` | Stopped | The channel is stopped | broken (3) |
 | 10 | 9 | `too_late` | Too late | Missed its time | broken (3) |
 | 11 | TAKEN_BACK | `taken_back` | Taken back | Taken back | normal (1) |

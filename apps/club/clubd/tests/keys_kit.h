@@ -11,6 +11,8 @@ enum { KEYS_KIT_REPLY_BYTES = 8192, KEYS_KIT_LIVE = 2 };
 
 typedef struct keys_kit_net {
     const char *refused;
+    const char *wrong;
+    bool lost;
     uint32_t turned_away;
     uint32_t posts;
     uint32_t first_used;

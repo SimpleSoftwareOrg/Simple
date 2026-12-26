@@ -38,7 +38,7 @@ False means that this body is not sound or too long; `blockpage_close` still wri
   here now."
 - A **folded** block is its `line` and, with an address, *Open*. It needs no document.
 - A **quiet** block with nothing to show is not drawn; the last line names it: "Nothing now: Close the night, Please read." A source that failed or is
-  denied is not nothing.
+  denied is not nothing. With `BLOCKPAGE_QUIET_UNNAMED` the last line does not name it either: for a block that only speaks when something is wrong.
 - **All sources denied**: the title and who can give access, folded or not. No foot, no "New", no line, no *Open*, no
   path of a source and no count goes out. With the page's `closed` those words and the area stand there, and no owner is
   named. Without its document it is "Close the night: you do not have access to this."
