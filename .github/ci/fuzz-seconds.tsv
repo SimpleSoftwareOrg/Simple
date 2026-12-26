@@ -167,6 +167,7 @@ simple//lib/ds/verbook:verbook_fuzz	0.8
 simple//lib/ds/waitrule:waitrule_fuzz	0.4
 simple//lib/ds/wholeask:wholeask_fuzz	7.1
 simple//lib/ds/writeright:writeright_fuzz	0.6
+simple//lib/edge/access:access_door_fuzz	292.0
 simple//lib/edge/access:access_request_fuzz	74.2
 simple//lib/edge/access:access_store_fuzz	47.9
 simple//lib/edge/dooradd:dooradd_fuzz	64.0
