@@ -6,6 +6,7 @@
 #include "apps/club/clubd/club_page.h"
 #include "apps/club/clubd/club_script.h"
 #include "apps/club/clubd/club_style.h"
+#include "apps/club/clubd/club_style_wide.h"
 #include "ctest/ctest.h"
 #include "lib/base/core/str.h"
 #include "lib/view/drawnsigns/drawnsigns.h"
@@ -312,7 +313,22 @@ static void t_a_refused_emoji_claim_is_dropped_and_retried_once(ctest_t *test) {
     CHECK(test, claim < ask && ask < drop && drop < refuse && refuse < look.len);
 }
 
-CTEST_SUITE("clubd_club_page", {"the_files_of_the_club_page_stay_small", t_the_files_of_the_club_page_stay_small},
+static void t_the_page_is_dark_on_every_device(ctest_t *test) {
+    core_str_t darken = club_body(club_js(), "function darken(jui, ");
+    core_str_t start = club_body(club_js(), "async function start()");
+    core_str_t wide = {.ptr = (const char *)clubd_club_style_wide, .len = clubd_club_style_wide_len};
+    CHECK_EQ_U64(test, club_count(club_html(), "<meta name=\"color-scheme\" content=\"dark\">"), 1);
+    CHECK_EQ_U64(test, club_count(club_css(), "color-scheme: dark;"), 1);
+    CHECK_EQ_U64(test, club_count(wide, "color-scheme: dark;"), 1);
+    CHECK_EQ_U64(test, club_count(darken, "scheme.dark"), 1);
+    CHECK_EQ_U64(test, club_count(club_js(), "scheme.light"), 0);
+    CHECK_EQ_U64(test, club_count(darken, "if (forced.matches) return;"), 1);
+    CHECK_EQ_U64(test, club_count(darken, "(prefers-color-scheme: dark)"), 1);
+    CHECK_EQ_U64(test, club_count(start, "darken(jui, parts);\n  return jui;"), 1);
+}
+
+CTEST_SUITE("clubd_club_page", {"the_page_is_dark_on_every_device", t_the_page_is_dark_on_every_device},
+            {"the_files_of_the_club_page_stay_small", t_the_files_of_the_club_page_stay_small},
             {"the_club_page_names_no_other_address_and_keeps_nothing", t_the_club_page_names_no_other_address_and_keeps_nothing},
             {"the_club_page_loads_only_its_own_script_and_style", t_the_club_page_loads_only_its_own_script_and_style},
             {"the_version_of_the_renderer_stands_in_one_file", t_the_version_of_the_renderer_stands_in_one_file},
