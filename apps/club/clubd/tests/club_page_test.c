@@ -165,6 +165,23 @@ static void t_the_renderer_gets_no_address_it_could_send_its_recording_to(ctest_
     CHECK_EQ_U64(test, club_count(club_js(), "page: false"), 1);
 }
 
+static void t_the_script_asks_about_emoji(ctest_t *test) {
+    core_str_t script = club_js();
+    size_t start = club_next(script, "function colours()", 0);
+    size_t end = club_next(script, "\nfunction ", start);
+    core_str_t body = {.ptr = script.ptr + start, .len = end > start ? end - start : 0};
+    CHECK_EQ_U64(test, club_count(script, "&emoji=1"), 1);
+    CHECK(test, club_next(script, "&ground=", 0) < club_next(script, "&emoji=1", 0));
+    CHECK(test, club_next(script, "&emoji=1", 0) < club_next(script, "&trouble=", 0));
+    CHECK_EQ_U64(test, club_count(script, "const emoji = colours();"), 1);
+    CHECK(test, start < script.len && start < end);
+    CHECK_EQ_U64(test, club_count(body, "\"A\""), 1);
+    CHECK_EQ_U64(test, club_count(body, "\"\\u{1F600}\""), 1);
+    CHECK_EQ_U64(test, club_count(script, "navigator.userAgent"), 0);
+    CHECK_EQ_U64(test, club_count(script, "document.fonts"), 0);
+    CHECK_EQ_U64(test, club_count(script, "queryLocalFonts"), 0);
+}
+
 CTEST_SUITE("clubd_club_page", {"the_files_of_the_club_page_stay_small", t_the_files_of_the_club_page_stay_small},
             {"the_club_page_names_no_other_address_and_keeps_nothing", t_the_club_page_names_no_other_address_and_keeps_nothing},
             {"the_club_page_loads_only_its_own_script_and_style", t_the_club_page_loads_only_its_own_script_and_style},
@@ -174,4 +191,5 @@ CTEST_SUITE("clubd_club_page", {"the_files_of_the_club_page_stay_small", t_the_f
             {"the_script_asks_as_the_server_reads", t_the_script_asks_as_the_server_reads},
             {"every_button_of_the_server_does_something", t_every_button_of_the_server_does_something},
             {"a_press_during_a_look_ends_it_and_a_late_answer_is_dropped", t_a_press_during_a_look_ends_it_and_a_late_answer_is_dropped},
-            {"the_renderer_gets_no_address_it_could_send_its_recording_to", t_the_renderer_gets_no_address_it_could_send_its_recording_to})
+            {"the_renderer_gets_no_address_it_could_send_its_recording_to", t_the_renderer_gets_no_address_it_could_send_its_recording_to},
+            {"the_script_asks_about_emoji", t_the_script_asks_about_emoji})

@@ -80,7 +80,7 @@ static bool pageserve_look_begin(pageserve *driver, uint32_t index) {
                          .from = {.ptr = target->from, .len = target->from_len},
                          .holds = {.ptr = target->holds, .len = target->holds_len},
                          .email = {.ptr = slot->email, .len = slot->email_len},
-                         .person = slot->person, .wide = target->wide, .line = target->line, .ground = target->ground,
+                         .person = slot->person, .wide = target->wide, .line = target->line, .ground = target->ground, .emoji = target->emoji,
                          .now_utc = slot->now_utc, .starts = driver->starts, .counter = slot->order};
     slot->place = pageserve_place_free(driver);
     pageserve_turn_to(driver, index);

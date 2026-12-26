@@ -88,13 +88,38 @@ function holding() {
   return `&from=${top().at}&holds=${pages.map((page) => [page.surface, page.stamp, ...page.weight].join(".")).join(",")}`;
 }
 
+function colours() {
+  try {
+    const pen = new OffscreenCanvas(24, 24).getContext("2d", { willReadFrequently: true });
+    pen.font = "16px sans-serif";
+    pen.fillStyle = "#000";
+    pen.textBaseline = "top";
+    const tinted = (sign) => {
+      pen.clearRect(0, 0, 24, 24);
+      pen.fillText(sign, 0, 2);
+      const data = pen.getImageData(0, 0, 24, 24).data;
+      let count = 0;
+      for (let index = 0; index < data.length; index += 4) {
+        const spread = Math.max(data[index], data[index + 1], data[index + 2]) - Math.min(data[index], data[index + 1], data[index + 2]);
+        if (data[index + 3] >= 128 && spread >= 64) count++;
+      }
+      return count;
+    };
+    return tinted("A") === 0 && tinted("\u{1F600}") >= 12;
+  } catch {
+    return false;
+  }
+}
+
+const emoji = colours();
+
 function address() {
   const letter = parseFloat(getComputedStyle(document.documentElement).fontSize) / 16;
   const room = Math.round(innerWidth / letter);
   const wide = Math.min(Math.max(coarse() && innerHeight < FLAT ? Math.min(room, NARROW) : room, 200), 9999);
   const line = Math.min(Math.max(Math.round(wide / SIGN_WIDTH), 6), 80);
   const report = [...troubles].map((kind) => TROUBLE[kind]).sort().join(",");
-  return `/look?at=${goal.at}${holding()}&wide=${wide}&line=${line}&ground=${coarse() ? 1 : 0}${report ? `&trouble=${report}` : ""}`;
+  return `/look?at=${goal.at}${holding()}&wide=${wide}&line=${line}&ground=${coarse() ? 1 : 0}${emoji ? "&emoji=1" : ""}${report ? `&trouble=${report}` : ""}`;
 }
 
 async function request(target, stop) {
