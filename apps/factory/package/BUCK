@@ -1,0 +1,22 @@
+load("@gate//rules:c.bzl", "c_embed", "c_test")
+
+c_embed(name = "package", src = "package", symbol = "factory_package_script", max_bytes = 65536)
+
+c_embed(name = "start", src = "start", symbol = "factory_package_start", max_bytes = 65536)
+
+c_embed(name = "parts", src = "parts.txt", symbol = "factory_package_parts", max_bytes = 65536)
+
+c_embed(name = "programs", src = "programs.txt", symbol = "factory_package_programs", max_bytes = 65536)
+
+c_embed(name = "lowest", src = "lowest.txt", symbol = "factory_package_lowest", max_bytes = 4096)
+
+c_embed(name = "package_test", src = "tests/package_test.sh", symbol = "factory_package_test_script", max_bytes = 65536)
+
+c_test(
+    name = "parts_test",
+    srcs = ["tests/parts_test.c"],
+    deps = [
+        ":parts",
+        "//lib/base/core:core",
+    ],
+)
