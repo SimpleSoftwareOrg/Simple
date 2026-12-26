@@ -44,10 +44,10 @@ static void t_steps_put_step_and_missed_mark(ctest_t *test) {
     memset(steps_room, 0, sizeof steps_room);
     parts = (posting_parts){0};
     buf = (posting_view_buf){.data = steps_room, .cap = sizeof steps_room - 1u, .parts = &parts};
-    CHECK(test, !posting_answer_lines_put_missed_mark(&buf, &record));
+    CHECK(test, !posting_answer_lines_mark_missed(&buf, &record));
     record.kind = POSTING_ALERT_POST_MISSED;
     memcpy(record.post_id, post_id, EDITORIAL_ID_BYTES);
-    CHECK(test, posting_answer_lines_put_missed_mark(&buf, &record));
+    CHECK(test, posting_answer_lines_mark_missed(&buf, &record));
     CHECK(test, strstr(steps_room, "action=schedule") != NULL);
     CHECK_EQ_U64(test, parts.against_yes, POSTING_STEP_AGAINST_YES);
 }
@@ -59,7 +59,7 @@ static void t_steps_message_and_refused_predicates(ctest_t *test) {
     posting_alert_record record = {0};
     for (uint32_t idx = 0u; idx < 3u; idx++) {
         record.kind = msg_kinds[idx];
-        CHECK_EQ_I64(test, posting_answer_lines_is_about_a_message(&record) ? 1 : 0, msg_want[idx] ? 1 : 0);
+        CHECK_EQ_I64(test, posting_answer_lines_about_message(&record) ? 1 : 0, msg_want[idx] ? 1 : 0);
     }
     record.kind = POSTING_ALERT_PUB_ATTENTION;
     record.reason = POSTING_ALERT_REASON_CHANGE_REFUSED;
@@ -86,7 +86,7 @@ static void t_steps_draft_text_and_changed_predicates(ctest_t *test) {
     CHECK(test, !posting_answer_lines_is_waiting_draft(&record, &entry));
     for (uint32_t idx = 0u; idx < 5u; idx++) {
         record.kind = text_kinds[idx];
-        CHECK_EQ_I64(test, posting_answer_lines_is_about_a_text(&record, &entry) ? 1 : 0, text_want[idx] ? 1 : 0);
+        CHECK_EQ_I64(test, posting_answer_lines_about_text(&record, &entry) ? 1 : 0, text_want[idx] ? 1 : 0);
     }
     record.kind = POSTING_ALERT_PUB_ATTENTION;
     record.reason = POSTING_ALERT_REASON_EVENT;
