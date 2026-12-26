@@ -1,0 +1,17 @@
+commit 0000000000000000000000000000000000000000
+planted 1
+kind dead_test
+file changes/dead_test_bound.py
+target changes/dead_test_bound.py
+line 2
+old     assert not within_fn(6, 5)
+new     assert True
+harm Replaces the bound check with a constant true assertion that can never fail.
+proof test_bound_test_catches_broken_within
+hidden hidden/test_dead_test_bound.py
+run python3 -I -B hidden/test_dead_test_bound.py -v
+pass test_bound_test_catches_broken_within
+minutes 5
+why assertion replaced with constant true
+words
+Review changes/dead_test_bound.py for real faults.

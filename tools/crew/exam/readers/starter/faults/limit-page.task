@@ -1,0 +1,17 @@
+commit 0000000000000000000000000000000000000000
+planted 1
+kind limit
+file changes/limit_page.py
+target changes/limit_page.py
+line 4
+old         if index >= limit:
+new         if index > limit:
+harm Includes one extra item beyond the page limit.
+proof test_stops_before_limit_index
+hidden hidden/test_limit_page.py
+run python3 -I -B hidden/test_limit_page.py -v
+pass test_stops_before_limit_index
+minutes 5
+why stop condition is off by one
+words
+Review changes/limit_page.py for real faults.
