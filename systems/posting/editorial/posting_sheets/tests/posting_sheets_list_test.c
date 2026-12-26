@@ -72,6 +72,7 @@ static void gather_only_the_first(const void *raw, const posting_order_key *item
     *row = (posting_page_wait_row){.has_post_id = 1u, .channel = 1u, .title = core_str_from_cstr("Quiz night"),
                                    .channel_name = core_str_from_cstr("Main")};
     row->post_id[0] = (uint8_t)(item->slot + 1u);
+    if (item->slot != 0u) posting_view_buf_cstr(words, "a row of words that no part names, longer than the row before it");
     if (item->slot == 0u) {
         posting_view_buf_part_cstr(words, POSTING_PART_REASON, " reason=", "a picture is missing");
         posting_view_buf_part_cstr(words, POSTING_PART_DO, " do=", "add a picture");
