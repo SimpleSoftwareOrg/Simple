@@ -5,7 +5,6 @@
 #include "ctest/ctest.h"
 
 enum {
-    WAY_LINES = 1024,
     WAY_HOURS = 4,
     WAY_IN_S = 10800,
     WAY_HOUR_MS = 3600000,
@@ -38,28 +37,10 @@ static const way_row way_too_long = {"\"action\":\"channel_desc_set\",\"channel\
                                      "\"text_max_chars\":10,\"image_rule\":1,\"langs\":[\"en\"],\"name\":\"tg_main\"", way_long_enough,
                                      "Does not go out: its text is longer than "};
 static const char way_no_key[] = " bot is missing.";
-static char way_lines[WAY_LINES];
-
-static bool way_open(uint32_t after_s) {
-    const int written = snprintf(way_lines, sizeof way_lines, "PAGE_BLOCKS=on\n%s", keys_kit_lines);
-    if (written <= 0 || (size_t)written >= sizeof way_lines || !posts_kit_club(way_lines)) return false;
-    return after_s == 0u || posts_kit_plan(POSTS_KIT_WAITING, after_s);
-}
-
-static bool way_call(const char *words) {
-    return keys_kit_call("caller01", "posting", words) && strstr(keys_kit_reply, "efused") == NULL;
-}
-
-static bool way_run(uint32_t rounds, uint64_t round_ms) {
-    for (uint32_t round = 0; round < rounds; round++) {
-        if (hostsim_run_for(&clubd_kit_sim, round_ms) != HOSTSIM_RUNNING) return false;
-    }
-    return true;
-}
 
 static uint32_t way_sent_later(void) {
     const uint32_t before = keys_kit_sent.posts;
-    return way_run(WAY_HOURS, WAY_HOUR_MS) ? keys_kit_sent.posts - before : WAY_BROKEN;
+    return posts_kit_run(WAY_HOURS, WAY_HOUR_MS) ? keys_kit_sent.posts - before : WAY_BROKEN;
 }
 
 static bool way_says(const char *words) {
@@ -73,14 +54,14 @@ static bool way_is_plain(void) {
 }
 
 static void way_check_comes_and_goes(ctest_t *test, const way_row *row) {
-    CHECK(test, way_open(WAY_IN_S) && way_is_plain());
-    CHECK(test, way_call(row->off) && way_says(row->words));
-    CHECK(test, way_call(row->again) && way_is_plain());
+    CHECK(test, posts_kit_open(WAY_IN_S) && way_is_plain());
+    CHECK(test, posts_kit_call(row->off) && way_says(row->words));
+    CHECK(test, posts_kit_call(row->again) && way_is_plain());
     CHECK_EQ_U64(test, way_sent_later(), 1u);
 }
 
 static void way_check_stays(ctest_t *test, const way_row *row) {
-    CHECK(test, way_open(WAY_IN_S) && way_call(row->off) && way_says(row->words));
+    CHECK(test, posts_kit_open(WAY_IN_S) && posts_kit_call(row->off) && way_says(row->words));
     CHECK_EQ_U64(test, way_sent_later(), 0u);
 }
 
@@ -109,30 +90,30 @@ static void t_a_text_too_long_is_not_sent(ctest_t *test) {
 }
 
 static void t_a_key_removed_and_set_again(ctest_t *test) {
-    CHECK(test, way_open(WAY_IN_S) && way_is_plain());
+    CHECK(test, posts_kit_open(WAY_IN_S) && way_is_plain());
     CHECK(test, keys_kit_change("POST", "/remove", "") == WAY_OK && way_says(way_no_key));
     CHECK(test, keys_kit_change("PUT", "", keys_kit_first) == WAY_OK && way_is_plain());
     CHECK_EQ_U64(test, way_sent_later(), 1u);
 }
 
 static void t_a_key_that_stays_away_sends_nothing(ctest_t *test) {
-    CHECK(test, way_open(WAY_IN_S) && keys_kit_change("POST", "/remove", "") == WAY_OK && way_says(way_no_key));
+    CHECK(test, posts_kit_open(WAY_IN_S) && keys_kit_change("POST", "/remove", "") == WAY_OK && way_says(way_no_key));
     CHECK_EQ_U64(test, way_sent_later(), 0u);
 }
 
 static void t_a_key_the_service_refuses_stops_the_channel(ctest_t *test) {
-    CHECK(test, way_open(WAY_IN_S));
+    CHECK(test, posts_kit_open(WAY_IN_S));
     keys_kit_sent.refused = "1000000001";
-    CHECK(test, posts_kit_plan(POSTS_KIT_EMOJI, WAY_SOON_S) && way_run(12u, WAY_MINUTE_MS));
+    CHECK(test, posts_kit_plan(POSTS_KIT_EMOJI, WAY_SOON_S) && posts_kit_run(12u, WAY_MINUTE_MS));
     CHECK(test, way_says("Does not go out: ") && page_kit_says(" is stopped."));
     CHECK_EQ_U64(test, way_sent_later(), 0u);
 }
 
 static bool way_paused(uint32_t after_s) {
     bool ran;
-    if (!way_open(0u) || !posts_kit_plan(POSTS_KIT_WAITING, after_s)) return false;
+    if (!posts_kit_open(0u) || !posts_kit_plan(POSTS_KIT_WAITING, after_s)) return false;
     keys_kit_sent.wrong = way_too_many;
-    ran = posts_kit_plan(POSTS_KIT_EMOJI, WAY_SOON_S) && way_run(1u, WAY_PAUSED_MS);
+    ran = posts_kit_plan(POSTS_KIT_EMOJI, WAY_SOON_S) && posts_kit_run(1u, WAY_PAUSED_MS);
     keys_kit_sent.wrong = NULL;
     return ran;
 }
@@ -143,7 +124,7 @@ static void t_a_pause_makes_it_later(ctest_t *test) {
 }
 
 static void t_a_pause_beyond_the_limit_loses_it(ctest_t *test) {
-    CHECK(test, way_paused(WAY_PAUSE_SOON_S) && way_call("\"action\":\"limits_set\",\"missed_limit_s\":600"));
+    CHECK(test, way_paused(WAY_PAUSE_SOON_S) && posts_kit_call("\"action\":\"limits_set\",\"missed_limit_s\":600"));
     CHECK(test, way_says("Does not go out: ") && page_kit_says(" asked for a pause that ends too late for it."));
     CHECK_EQ_U64(test, way_sent_later(), 0u);
 }
@@ -154,7 +135,7 @@ static void t_a_pause_that_is_over_by_then_says_nothing(ctest_t *test) {
 }
 
 static void way_check_no_reason(ctest_t *test, const char *change) {
-    CHECK(test, way_open(WAY_IN_S) && way_call(change) && way_is_plain());
+    CHECK(test, posts_kit_open(WAY_IN_S) && posts_kit_call(change) && way_is_plain());
     CHECK_EQ_U64(test, way_sent_later(), 1u);
 }
 
@@ -172,14 +153,14 @@ static bool way_refused_page(const char *words) {
 }
 
 static void t_words_of_the_service_never_stand_there(ctest_t *test) {
-    CHECK(test, way_open(0u));
+    CHECK(test, posts_kit_open(0u));
     keys_kit_sent.wrong = way_plain_refusal;
-    CHECK(test, posts_kit_plan(POSTS_KIT_WAITING, WAY_SOON_S) && way_run(12u, WAY_MINUTE_MS));
+    CHECK(test, posts_kit_plan(POSTS_KIT_WAITING, WAY_SOON_S) && posts_kit_run(12u, WAY_MINUTE_MS));
     CHECK(test, posts_kit_look("/posts", "page01") && way_refused_page("Not sent"));
     CHECK(test, posts_kit_look_at(POSTS_KIT_WAITING, "page01") && way_refused_page("Not sent"));
 }
 
-CTEST_SUITE("clubd_page_posts_way", {"by_hand_and_back", t_by_hand_and_back}, {"by_hand_is_not_sent_by_simple", t_by_hand_is_not_sent_by_simple},
+CTEST_SUITE("clubd_page_posts_way",            {"by_hand_and_back", t_by_hand_and_back}, {"by_hand_is_not_sent_by_simple", t_by_hand_is_not_sent_by_simple},
             {"at_the_desk_and_back", t_at_the_desk_and_back}, {"at_the_desk_is_not_sent_by_simple", t_at_the_desk_is_not_sent_by_simple},
             {"a_text_too_long_and_back", t_a_text_too_long_and_back}, {"a_text_too_long_is_not_sent", t_a_text_too_long_is_not_sent},
             {"a_key_removed_and_set_again", t_a_key_removed_and_set_again}, {"a_key_that_stays_away_sends_nothing", t_a_key_that_stays_away_sends_nothing},

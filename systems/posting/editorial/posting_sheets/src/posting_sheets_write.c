@@ -239,8 +239,10 @@ static void put_notes(rows *builder, const posting_page_show_work *work, const p
     const bool has_date = posting_sheets_put_date(builder, &work->show, said->start_utc);
     for (uint32_t index = 0u; index < plan->pics_fit; index++) put_picture(builder, &work->pics[index]);
     for (uint32_t index = 0u; index < plan->notes_fit; index++) {
-        if (posting_sheets_is_said_above(&work->notes[index], &work->show, has_date)) continue;
-        posting_sheets_put_note(builder, &work->notes[index]);
+        posting_columns_note note = work->notes[index];
+        if (posting_sheets_is_said_above(&note, &work->show, has_date)) continue;
+        note.text = posting_sheets_without_refused_steps(said->viewer, note.text);
+        if (note.text.len > 0u || work->notes[index].text.len == 0u) posting_sheets_put_note(builder, &note);
     }
 }
 

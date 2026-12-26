@@ -17,8 +17,10 @@ The rows that the posts pages of the club show: the list of what waits, and one 
   of one. Notes may name the last four digits of a chat, as Claude does.
 - Whether a post may be approved, what happens then, the number of the text, and the kind of the next step: nobody decides on these pages. The next step
   stands there in the words that Claude reads.
-- What a service answered. The viewer of the page tells whether a cell holds such words (`is_answer`); then it says "Refused by the channel. Ask Claude
-  what the channel answered." (`posting_sheets_hide_row`, `posting_sheets_hide_post`). Our own reasons stand as they are.
+- What a service answered. The viewer of the page tells whether a sending, or a sending of a post, was refused with words (`is_refused`). The reason of
+  that post, its state in detail, its place and the notes that repeat the reason then say "Refused by the channel. Ask Claude what the channel answered."
+  (`posting_sheets_hide_row`, `posting_sheets_hide_post`). The record decides, never a comparison of words. Without a refusal our own reasons stand.
+- In a note, every sentence from the first one on that names a step the asker may not take. The next step says how to get the right.
 - Behind that stands a second net for every cell with words (`posting_sheets_told`): nine digits, also with blanks or signs between them, an "@" after
   another sign, or a word of 24 signs. Our own numbers of 32 hexadecimal signs, our dates ("2027-01-16 08:00") and plain web addresses pass. The text of
   a post itself is never touched.

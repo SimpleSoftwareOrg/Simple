@@ -27,12 +27,12 @@ enum {
     POSTING_SHEETS_SHAPE_MORE = 12
 };
 
-typedef bool (*posting_sheets_answered_fn)(const void *context, const uint8_t post_id[EDITORIAL_ID_BYTES], core_str_t words);
+typedef bool (*posting_sheets_refused_fn)(const void *context, const uint8_t id[EDITORIAL_ID_BYTES]);
 
 typedef struct posting_sheets_viewer {
     const posting_ask_access *access;
     const void *context;
-    posting_sheets_answered_fn is_answer;
+    posting_sheets_refused_fn is_refused;
     goes_out_facts goes;
     uint32_t person;
     int32_t base_offset_s;

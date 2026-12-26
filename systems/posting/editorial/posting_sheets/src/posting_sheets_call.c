@@ -4,7 +4,7 @@
 #include "systems/posting/editorial/posting_sheets/src/posting_sheets_internal.h"
 #include "systems/posting/shared/posting_approval/posting_approval.h"
 
-enum { CALL_SIGNS = 40, CALL_DAY_BYTES = 32 };
+enum { CALL_SIGNS = 40, CALL_DAY_BYTES = 32, CALL_BEYOND_ASCII = 0x80 };
 
 static size_t mark_at(core_str_t text, size_t pos, const char *const *marks, size_t count) {
     for (size_t index = 0u; index < count; index++) {
@@ -102,12 +102,23 @@ static void put_day(posting_view_buf *buf, const posting_sheets_source *source) 
     posting_view_buf_plain(buf, day, words_day_text(words_shown_day(start_utc, source->base_offset_s), day, sizeof day));
 }
 
+static bool is_name_sign(unsigned char byte) {
+    return (byte >= '0' && byte <= '9') || (byte >= 'A' && byte <= 'Z') || (byte >= 'a' && byte <= 'z');
+}
+
+static size_t mark_bytes(core_str_t text, size_t pos) {
+    static const char *const marks[] = {"\u2013", "\u2014", "\u2026", "\u2018", "\u2019", "\u201a", "\u2022", "\u00b7"};
+    if ((unsigned char)text.ptr[pos] < CALL_BEYOND_ASCII) return is_name_sign((unsigned char)text.ptr[pos]) ? 0u : 1u;
+    return mark_at(text, pos, marks, sizeof marks / sizeof marks[0]);
+}
+
 static bool has_only_marks(core_str_t text) {
     size_t pos = 0u;
     while (pos < text.len) {
         const size_t quote = quote_bytes(text, pos);
-        if (quote == 0u && text.ptr[pos] != ' ' && text.ptr[pos] != '\'') return false;
-        pos += quote > 0u ? quote : 1u;
+        const size_t bytes = quote > 0u ? quote : mark_bytes(text, pos);
+        if (bytes == 0u) return false;
+        pos += bytes;
     }
     return true;
 }

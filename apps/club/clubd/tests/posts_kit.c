@@ -4,6 +4,7 @@
 #include <string.h>
 
 enum { POSTS_HASH_DIGITS = 64, POSTS_ARGUMENTS_BYTES = 512, POSTS_TARGET_BYTES = 128, POSTS_DAY_S = 86400, POSTS_SOON_S = 120, POSTS_SENT_MS = 720000 };
+enum { KIT_OPEN_BYTES = 1024 };
 
 static const char posts_wrong[] = "{\"ok\":false,\"error_code\":400,\"description\":\"Bad Request: chat -1009998887776 has no such topic\"}";
 const char *const posts_kit_texts[POSTS_KIT_POSTS] = {"Quiz night: bring two friends and one good guess.", "Vinyl evening: the needle drops at nine.",
@@ -114,4 +115,22 @@ bool posts_kit_look_at(posts_kit_which which, const char *token) {
     char address[POSTS_TARGET_BYTES];
     (void)snprintf(address, sizeof address, "/posts/%s", posts_kit_numbers[which]);
     return posts_kit_look(address, token);
+}
+
+bool posts_kit_open(uint32_t after_s) {
+    static char lines[KIT_OPEN_BYTES];
+    const int written = snprintf(lines, sizeof lines, "PAGE_BLOCKS=on\n%s", keys_kit_lines);
+    if (written <= 0 || (size_t)written >= sizeof lines || !posts_kit_club(lines)) return false;
+    return after_s == 0u || posts_kit_plan(POSTS_KIT_WAITING, after_s);
+}
+
+bool posts_kit_call(const char *words) {
+    return keys_kit_call("caller01", "posting", words) && strstr(keys_kit_reply, "efused") == NULL;
+}
+
+bool posts_kit_run(uint32_t rounds, uint64_t round_ms) {
+    for (uint32_t round = 0; round < rounds; round++) {
+        if (hostsim_run_for(&clubd_kit_sim, round_ms) != HOSTSIM_RUNNING) return false;
+    }
+    return true;
 }

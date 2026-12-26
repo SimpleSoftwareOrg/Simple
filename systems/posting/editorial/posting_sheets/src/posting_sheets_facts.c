@@ -30,8 +30,9 @@ static bool is_past(uint8_t state) {
 }
 
 static const char *leaves_label(const posting_columns_item *item, bool is_held) {
+    const bool goes = item->state == POSTING_COLUMNS_STATE_PLANNED || item->state == POSTING_COLUMNS_STATE_SENDING;
     if (is_past(item->state)) return "Was to go out";
-    return is_held ? "Planned for" : "Goes out";
+    return goes && !is_held ? "Goes out" : "Planned for";
 }
 
 static bool is_only_a_time(const posting_columns_item *item) {

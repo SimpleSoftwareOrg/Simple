@@ -265,6 +265,8 @@ c_test(name = "page_posts_clock_test", srcs = ["tests/page_posts_clock_test.c"],
 
 c_test(name = "page_posts_way_test", srcs = ["tests/page_posts_way_test.c"], deps = [":posts_kit"])
 
+c_test(name = "page_posts_never_test", srcs = ["tests/page_posts_never_test.c"], deps = [":posts_kit"])
+
 c_library(
     name = "look_kit",
     srcs = ["tests/look_kit.c"],

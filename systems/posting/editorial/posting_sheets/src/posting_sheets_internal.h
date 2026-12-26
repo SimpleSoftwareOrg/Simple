@@ -140,6 +140,7 @@ void posting_sheets_put_facts(rows *builder, const posting_columns_show *post, c
 uint8_t posting_sheets_lacks_to_approve(const posting_sheets_viewer *viewer);
 uint8_t posting_sheets_lacks_to_send_again(const posting_sheets_viewer *viewer);
 uint8_t posting_sheets_lacks_for_step(const posting_sheets_viewer *viewer, core_str_t step);
+core_str_t posting_sheets_without_refused_steps(const posting_sheets_viewer *viewer, core_str_t text);
 void posting_sheets_put_lacking(posting_view_buf *buf, const char *why, uint8_t lacks);
 void posting_sheets_put_no_yes(posting_view_buf *buf);
 goes_out_why posting_sheets_way_out(const posting_columns_item *item, const posting_sheets_source *source);

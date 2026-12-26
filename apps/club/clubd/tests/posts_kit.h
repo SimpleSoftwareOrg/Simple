@@ -19,6 +19,9 @@ extern const char *const posts_kit_texts[POSTS_KIT_POSTS];
 extern char posts_kit_numbers[POSTS_KIT_POSTS][POSTS_KIT_DIGITS + 1];
 
 bool posts_kit_club(const char *more);
+bool posts_kit_open(uint32_t after_s);
+bool posts_kit_call(const char *words);
+bool posts_kit_run(uint32_t rounds, uint64_t round_ms);
 bool posts_kit_club_without_zone(const char *more);
 bool posts_kit_plan(posts_kit_which which, uint32_t after_s);
 bool posts_kit_role(const char *role);

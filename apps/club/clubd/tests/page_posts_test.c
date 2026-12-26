@@ -119,6 +119,15 @@ static void t_nobody_else_learns_that_the_page_is_there(ctest_t *test) {
     CHECK(test, !page_posts_like_a_missing_one("/posts", "page01"));
 }
 
+static void t_staff_with_a_posting_role_learn_nothing_either(ctest_t *test) {
+    CHECK(test, page_posts_open(""));
+    CHECK(test, posts_kit_call("\"action\":\"editors_set\",\"person\":2,\"role\":2"));
+    CHECK(test, posts_kit_call("\"action\":\"approvers_set\",\"person\":2,\"enabled\":true"));
+    page_posts_check_closed(test, "page02");
+    CHECK(test, posts_kit_look("/posts", "page02") && page_kit_says(page_posts_missing));
+    CHECK(test, posts_kit_look("/posts", "page01") && page_kit_says("Quiz night"));
+}
+
 static void t_the_viewer_sees_the_same_as_before(ctest_t *test) {
     CHECK(test, page_posts_open("PAGE_VIEWER_CLIENT_ID=0123456789abcdef0123456789abcdef.access\n"));
     clubd_kit_sim.memory.pages.viewer = hostsim_setting("reader_client_id");
@@ -203,6 +212,7 @@ static void t_the_role_taken_between_two_looks_closes_a_post(ctest_t *test) {
 CTEST_SUITE("clubd_page_posts", {"an_owner_with_a_role_sees_the_three_lists", t_an_owner_with_a_role_sees_the_three_lists},
             {"each_post_has_its_page_and_the_way_back", t_each_post_has_its_page_and_the_way_back},
             {"nobody_else_learns_that_the_page_is_there", t_nobody_else_learns_that_the_page_is_there},
+            {"staff_with_a_posting_role_learn_nothing_either", t_staff_with_a_posting_role_learn_nothing_either},
             {"the_viewer_sees_the_same_as_before", t_the_viewer_sees_the_same_as_before},
             {"a_list_of_unsent_posts_without_a_post_is_not_spoken_of", t_a_list_of_unsent_posts_without_a_post_is_not_spoken_of},
             {"an_unknown_number_is_no_post", t_an_unknown_number_is_no_post},

@@ -265,10 +265,10 @@ static void cells_fill_every_fact(void) {
 }
 
 static void a_fact_has_its_label_and_none_stands_alone(ctest_t *test) {
-    static const char *const labels[] = {"Goes out", "What is missing", "Next step, through Claude", "Prices", "Button", "test channel", "Begins", "Ends",
+    static const char *const labels[] = {"Planned for", "What is missing", "Next step, through Claude", "Prices", "Button", "test channel", "Begins", "Ends",
                                          "In detail", "A picture", "by itself", "The state"};
     static const char *const never[] = {"1234567890", "Why it was not sent", "By itself", "a picture", "the state in"};
-    static const char *const closed[] = {"by itself", "Goes out", "Tickets", "Button", "Begins", "Ends"};
+    static const char *const closed[] = {"by itself", "Planned for", "Tickets", "Button", "Begins", "Ends"};
     cells_fill_every_fact();
     cells_facts(test, 0u, 7u, 2u);
     CHECK_EQ_U64(test, cells_said(labels, 12u), 12u);
@@ -314,8 +314,10 @@ static void a_time_is_no_machine_word(ctest_t *test) {
     static const uint8_t past[] = {POSTING_COLUMNS_STATE_NOT_SENT, POSTING_COLUMNS_STATE_TOO_LATE, POSTING_COLUMNS_STATE_HAS_BEGUN,
                                    POSTING_COLUMNS_STATE_TAKEN_BACK, POSTING_COLUMNS_STATE_POSTED, POSTING_COLUMNS_STATE_GONE};
     for (uint8_t state = POSTING_COLUMNS_STATE_NONE; state <= POSTING_COLUMNS_STATE_COUNT; state++) {
-        const char *label = memchr(past, state, sizeof past) != NULL ? "Was to go out" : "Goes out";
-        const bool is_settled = memchr(past, state, sizeof past) != NULL || state == POSTING_COLUMNS_STATE_PLANNED;
+        const bool is_over = memchr(past, state, sizeof past) != NULL;
+        const bool is_settled = is_over || state == POSTING_COLUMNS_STATE_PLANNED;
+        const char *label = is_settled || state == POSTING_COLUMNS_STATE_SENDING ? "Goes out" : "Planned for";
+        if (is_over) label = "Was to go out";
         CHECK(test, cells_goes_out(state, "Friday at 10:00", label));
         CHECK_EQ_U64(test, posting_sheets_kit_count(&cells_pair, &posting_sheets_post_table, POSTING_SHEETS_SHAPE_TIME), is_settled ? 1u : 0u);
         CHECK(test, cells_goes_out(state, "due_utc 1800000000, when it is approved", label));

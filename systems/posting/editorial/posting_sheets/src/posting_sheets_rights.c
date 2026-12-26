@@ -59,6 +59,17 @@ uint8_t posting_sheets_lacks_for_step(const posting_sheets_viewer *viewer, core_
     return lacks;
 }
 
+core_str_t posting_sheets_without_refused_steps(const posting_sheets_viewer *viewer, core_str_t text) {
+    size_t start = 0u;
+    for (size_t pos = 0u; text.ptr != NULL && pos < text.len; pos++) {
+        const bool ends = pos + 1u == text.len || (text.ptr[pos] == '.' && text.ptr[pos + 1u] == ' ');
+        if (!ends) continue;
+        if (posting_sheets_lacks_for_step(viewer, (core_str_t){text.ptr + start, pos + 1u - start}) != 0u) return (core_str_t){text.ptr, start};
+        start = pos + 1u;
+    }
+    return text;
+}
+
 void posting_sheets_put_lacking(posting_view_buf *buf, const char *why, uint8_t lacks) {
     const char *name = RIGHTS_NAMES[lacks % RIGHTS_SETS];
     posting_view_buf_cstr(buf, why);

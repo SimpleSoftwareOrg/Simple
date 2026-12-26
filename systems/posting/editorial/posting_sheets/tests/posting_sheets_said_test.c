@@ -221,7 +221,24 @@ static void a_post_without_event_has_a_short_name_for_claude(ctest_t *test) {
     CHECK(test, said_called("One good guess.", "'One good guess' on Main") && said_called("And so on. ...", "'And so on' on Main"));
     CHECK(test, said_called("Who comes?", "'Who comes?' on Main") && said_called("Dr. No is here", "'Dr. No is here' on Main"));
     CHECK(test, said_called("The big \"summer\" evening", "'The big summer evening' on Main"));
-    CHECK(test, said_called("One, two, three \u2013\nand more", "'One, two, three' on Main") && said_called("........", "'.' on Main"));
+    CHECK(test, said_called("One, two, three \u2013\nand more", "'One, two, three' on Main") && said_called("One ... two", "'One ... two' on Main"));
+}
+
+static void a_title_of_dots_and_dashes_gives_way_to_the_day(ctest_t *test) {
+    static const char *const titles[] = {"...", "........", "\u2026", "-", "\u2013 \u2014", "\u2018\u2019", "'", "?!", "\u201a\u2019 \u2022", "\u00b7"};
+    static const char *const names[] = {"7", "-A-", "\u0427", "\u2026\u0427", "\U0001f384", "\u20ac"};
+    for (size_t index = 0u; index < sizeof titles / sizeof *titles; index++) {
+        said_show show = said_draft(titles[index], "Text");
+        said_named(titles[index]);
+        show.source.start_utc = 1800000000;
+        CHECK(test, said_yes(&show, "of Fri 15 Jan on Main"));
+    }
+    for (size_t index = 0u; index < sizeof names / sizeof *names; index++) {
+        said_show show = said_draft(names[index], "Text");
+        said_named(names[index]);
+        show.source.start_utc = 1800000000;
+        CHECK(test, !said_yes(&show, "of Fri 15 Jan on Main"));
+    }
 }
 
 static void a_title_of_marks_alone_gives_way_to_the_day(ctest_t *test) {
@@ -420,6 +437,7 @@ CTEST_SUITE("posting_sheets_said",
             {"only_a_post_that_needs_a_yes_says_how_to_approve", only_a_post_that_needs_a_yes_says_how_to_approve},
             {"a_title_does_not_end_the_sentence", a_title_does_not_end_the_sentence},
             {"a_post_without_event_has_a_short_name_for_claude", a_post_without_event_has_a_short_name_for_claude},
+            {"a_title_of_dots_and_dashes_gives_way_to_the_day", a_title_of_dots_and_dashes_gives_way_to_the_day},
             {"a_title_of_marks_alone_gives_way_to_the_day", a_title_of_marks_alone_gives_way_to_the_day},
             {"a_short_name_has_forty_signs", a_short_name_has_forty_signs},
             {"the_day_tells_two_posts_that_begin_the_same_apart", the_day_tells_two_posts_that_begin_the_same_apart},

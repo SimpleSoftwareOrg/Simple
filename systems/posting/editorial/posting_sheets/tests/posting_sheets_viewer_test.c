@@ -32,14 +32,15 @@ static posting_columns_waiting viewer_row;
 static posting_columns_show viewer_post;
 static const uint8_t viewer_event[EDITORIAL_ID_BYTES] = {6};
 static const uint8_t viewer_number[EDITORIAL_ID_BYTES] = {7};
+static const uint8_t viewer_sending = 9;
 
-static bool viewer_is_answer(const void *context, const uint8_t post_id[EDITORIAL_ID_BYTES], core_str_t words) {
-    return post_id[0] == viewer_number[0] && core_str_find(words, core_str_from_cstr(context)) != CORE_NPOS;
+static bool viewer_is_refused(const void *context, const uint8_t id[EDITORIAL_ID_BYTES]) {
+    return id[0] == viewer_number[0] || id[0] == *(const uint8_t *)context;
 }
 
 static const posting_sheets_viewer viewer_person = {.access = &viewer_access, .person = VIEWER_PERSON,
-                                                    .context = "channel said",
-                                                    .is_answer = viewer_is_answer,
+                                                    .context = &viewer_sending,
+                                                    .is_refused = viewer_is_refused,
                                                     .goes = {.content = &viewer_content,
                                                              .held = {.alerts = &viewer_alerts, .channels = viewer_channels, .now_utc = VIEWER_NOW}}};
 
@@ -222,35 +223,44 @@ static void the_name_of_the_channel_stands_inside_the_reason(ctest_t *test) {
     CHECK(test, viewer_holds("Does not go out: it needs a new yes."));
 }
 
-static bool viewer_hides(core_str_t *cell, posting_columns_item *item) {
-    *cell = core_str_from_cstr("not sent: the channel said no way");
+static const char viewer_refused[] = "Refused by the channel. Ask Claude what the channel answered.";
+
+static bool viewer_hides(posting_columns_item *item) {
+    item->needs = core_str_from_cstr("no");
     posting_sheets_hide_row(item, &viewer_person);
-    return core_str_eq(*cell, core_str_from_cstr("Refused by the channel. Ask Claude what the channel answered."));
+    return core_str_eq(item->needs, core_str_from_cstr(viewer_refused));
 }
 
 static void words_of_a_service_never_stand_there(ctest_t *test) {
     posting_columns_item *item = &viewer_row.item;
     viewer_open(POSTING_COLUMNS_STATE_NOT_SENT, "");
-    CHECK(test, viewer_hides(&item->needs, item) && viewer_hides(&item->step, item));
-    item->needs = core_str_from_cstr("Our own reason");
+    CHECK(test, viewer_hides(item));
+    item->needs = (core_str_t){0};
     posting_sheets_hide_row(item, &viewer_person);
-    CHECK(test, core_str_eq(item->needs, core_str_from_cstr("Our own reason")));
+    CHECK(test, item->needs.len == 0u);
+    item->state = POSTING_COLUMNS_STATE_NEEDS_YES;
+    CHECK(test, !viewer_hides(item));
+    item->state = POSTING_COLUMNS_STATE_NOT_SENT;
     item->post_id[0] = 8u;
-    CHECK(test, !viewer_hides(&item->needs, item));
+    CHECK(test, !viewer_hides(item));
 }
 
 static void every_place_of_the_page_hides_the_answer(ctest_t *test) {
     static posting_page_show_work work;
-    const posting_page_fill_plan plan = {.places_fit = 1u, .notes_fit = 1u};
-    const core_str_t answer = core_str_from_cstr("the channel said no");
+    const posting_page_fill_plan plan = {.places_fit = 2u, .notes_fit = 2u};
+    const core_str_t answer = core_str_from_cstr("Failed, no");
     viewer_open(POSTING_COLUMNS_STATE_NOT_SENT, "");
+    viewer_row.item.needs = answer;
     work.show = (posting_columns_show){.item = viewer_row.item, .state_says = answer, .text = answer};
-    work.places[0].says = answer;
-    work.places[1].says = answer;
-    work.notes[0].text = answer;
+    for (uint32_t index = 0u; index < 3u; index++) work.places[index] = (posting_columns_place){.has_item_id = 1u, .item_id = {9}, .says = answer};
+    work.places[1].item_id[0] = 8u;
+    work.notes[0] = (posting_columns_note){.note_id = core_str_from_cstr("not_sent"), .text = answer};
+    work.notes[1] = (posting_columns_note){.note_id = core_str_from_cstr("online"), .text = answer};
     posting_sheets_hide_post(&work, &plan, &viewer_person);
-    CHECK(test, !core_str_eq(work.show.state_says, answer) && !core_str_eq(work.places[0].says, answer) && !core_str_eq(work.notes[0].text, answer));
-    CHECK(test, core_str_eq(work.show.text, answer) && core_str_eq(work.places[1].says, answer));
+    CHECK(test, core_str_eq(work.show.item.needs, core_str_from_cstr(viewer_refused)) && core_str_eq(work.show.state_says, work.show.item.needs));
+    CHECK(test, core_str_eq(work.places[0].says, work.show.item.needs) && core_str_eq(work.notes[0].text, work.show.item.needs));
+    CHECK(test, core_str_eq(work.show.text, answer) && core_str_eq(work.places[1].says, answer) && core_str_eq(work.places[2].says, answer));
+    CHECK(test, core_str_eq(work.notes[1].text, answer));
 }
 
 static void viewer_fill_first(rows *builder, const void *subject) {

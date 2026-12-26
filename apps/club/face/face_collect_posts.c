@@ -8,8 +8,6 @@
 #include "systems/posting/editorial/posting_view/posting_view_visit.h"
 #include "systems/venue/shared/venue_calendar/venue_calendar.h"
 
-enum { POSTS_ANSWER_BYTES = 24 };
-
 static const void *posts_state_of(const face_day_from *from, const char *name, size_t bytes) {
     return from->state(from->context, name, bytes);
 }
@@ -90,8 +88,7 @@ core_str_t face_posts_title(const face_day_from *from, const face_day_ask *ask, 
 static uint32_t posts_keys_gone(const chan_keys_state *keys) {
     uint32_t gone = 0u;
     for (uint32_t number = 1u; number <= CHANNELS_KEYS_MAX; number++) {
-        const chan_keys_row *row = chan_keys_row_of(keys, number);
-        if (row->is_set == 0u && (row->missing != 0u || row->action == CHANNELS_KEY_REMOVED)) gone |= goes_out_key_bit(number);
+        if (chan_keys_row_of(keys, number)->is_set == 0u) gone |= goes_out_key_bit(number);
     }
     return gone;
 }
@@ -100,33 +97,18 @@ static bool posts_from_service(const publications_record *rec) {
     return rec->state == EDITORIAL_PUB_FAILED_STATE && (rec->http_status != 0u || rec->actor == EDITORIAL_PUB_ACTOR_WORKER);
 }
 
-static bool posts_same_sign(char shown, char answered) {
-    return shown == answered || (shown == ' ' && (unsigned char)answered < (unsigned char)' ');
-}
-
-static bool posts_holds(core_str_t words, core_str_t answer) {
-    const size_t bytes = answer.len < POSTS_ANSWER_BYTES ? answer.len : POSTS_ANSWER_BYTES;
-    if (bytes == 0u) return false;
-    for (size_t start = 0u; start + bytes <= words.len; start++) {
-        size_t same = 0u;
-        while (same < bytes && posts_same_sign(words.ptr[start + same], answer.ptr[same])) same++;
-        if (same == bytes) return true;
-    }
-    return false;
-}
-
-static bool posts_is_answer(const void *context, const uint8_t post_id[EDITORIAL_ID_BYTES], core_str_t words) {
+static bool posts_is_refused(const void *context, const uint8_t id[EDITORIAL_ID_BYTES]) {
     const publications_book *pubs = context;
     for (uint32_t slot = 0u; slot < pubs->count && slot < PUBLICATIONS_CAP; slot++) {
         const publications_record *rec = &pubs->records[slot];
-        if (!posts_from_service(rec) || memcmp(rec->post_id, post_id, EDITORIAL_ID_BYTES) != 0) continue;
-        if (posts_holds(words, publications_text(pubs, rec))) return true;
+        if (memcmp(rec->pub_id, id, EDITORIAL_ID_BYTES) != 0 && memcmp(rec->post_id, id, EDITORIAL_ID_BYTES) != 0) continue;
+        if (posts_from_service(rec) && publications_text(pubs, rec).len > 0u) return true;
     }
     return false;
 }
 
 static posting_sheets_viewer posts_viewer(const posting_view_facts *facts, const posting_ask_access *access, uint32_t person) {
-    return (posting_sheets_viewer){.access = access, .context = facts->pubs, .is_answer = posts_is_answer, .person = person,
+    return (posting_sheets_viewer){.access = access, .context = facts->pubs, .is_refused = posts_is_refused, .person = person,
                                    .base_offset_s = VENUE_CALENDAR_UTC_OFFSET_S,
                                    .goes = {.content = facts->content,
                                             .held = {.alerts = facts->alerts, .follow = facts->follow, .channels = facts->pubs->channels,
