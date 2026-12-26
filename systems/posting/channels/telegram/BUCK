@@ -111,6 +111,7 @@ c_library(
         "//systems/posting/channels/catalog:catalog",
         "//systems/posting/shared/posting_content:posting_content",
     ],
+    visibility = ["PUBLIC"],
 )
 
 c_test(
