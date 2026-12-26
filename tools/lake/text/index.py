@@ -11,6 +11,7 @@ import fcntl
 import hashlib
 import importlib.util
 import json
+import math
 import os
 import pathlib
 import re
@@ -23,6 +24,14 @@ DONE, USAGE, CONFIG, STATE, SOURCE, FULL, CLEANER, BUSY = 0, 1, 2, 3, 4, 5, 6, 7
 INDEX_MOST = 5 * 10**9
 LINE_MOST = 8 * 1024 * 1024
 PASSAGE_MOST = 2048
+SCHEMA = "2"
+TIME_END = 253402300800000
+ID_MOST, TITLE_MOST, LINK_MOST, STATE_MOST, ABOUT_NAME_MOST, TEXT_MOST = 128, 200, 300, 16, 128, 1024 * 1024
+KINDS = ("ticket", "review", "commit", "decision", "document", "note", "message")
+AUTHORS = ("owner", "agent", "program", "outside")
+SIGNS = re.compile(r"[!-~]+")
+STATE_WORD = re.compile(r"[a-z]{1,16}")
+LINE_SIGNS = re.compile("[\x00-\x1f\x7f\x85\u2028\u2029]")
 PROJECT = re.compile(r"[A-Za-z0-9_.-]{1,64}")
 REMINDER = re.compile(r"<system-reminder>.*?</system-reminder>", re.DOTALL)
 FROM_PROGRAM = re.compile(r"\s*<(?:task-notification|local-command-[a-z]+|command-[a-z]+|bash-[a-z]+)>")
@@ -33,6 +42,9 @@ CREATE TABLE sources(id INTEGER PRIMARY KEY, entry TEXT, name TEXT, project TEXT
                      place INTEGER, refused INTEGER, UNIQUE(entry, name));
 CREATE TABLE places(passage INTEGER PRIMARY KEY, source INTEGER, number INTEGER, origin TEXT, time_ms INTEGER,
                     UNIQUE(source, number));
+CREATE TABLE things(source INTEGER PRIMARY KEY, project TEXT, id TEXT, title TEXT, state TEXT, link TEXT,
+                    replaced_by TEXT, author TEXT, digest TEXT, UNIQUE(project, id));
+CREATE TABLE feeds(entry TEXT, id TEXT, path TEXT, name TEXT, read_ms INTEGER, PRIMARY KEY(entry, id));
 CREATE VIRTUAL TABLE passages USING fts5(text, tokenize = "unicode61 tokenchars '_'");
 INSERT INTO passages(passages, rank) VALUES('secure-delete', 1);
 """
@@ -43,6 +55,7 @@ refused = refused + excluded.refused"""
 Entry = collections.namedtuple("Entry", "kind project folder key")
 Source = collections.namedtuple("Source", "entry name path inode size changed place")
 Message = collections.namedtuple("Message", "origin time_ms text place refused")
+Thing = collections.namedtuple("Thing", "entry project id kind title time_ms state link replaced_by author text digest")
 
 
 def load(name):
@@ -76,6 +89,15 @@ def read_line(words, entries, line):
     if word in ("index", "gitleaks") and rest and word not in words:
         words[word] = os.path.abspath(os.path.expanduser(rest[0].strip()))
         return
+    if word == "things":
+        if not rest:
+            raise ValueError
+        folder = os.path.abspath(os.path.expanduser(rest[0].strip()))
+        entry = Entry(word, "", folder, digest(word, "", folder))
+        if entry in entries:
+            raise ValueError
+        entries.append(entry)
+        return
     parts = rest[0].split(None, 1) if rest else []
     if word not in READERS or len(parts) != 2 or not PROJECT.fullmatch(parts[0]):
         raise ValueError
@@ -106,14 +128,24 @@ def broken(error):
     raise error
 
 
-def files_of(entry):
-    """Paths of the plain files of an entry; links and folders that begin with a dot are left out."""
-    found, ending = [], READERS[entry.kind][0]
+def walk_entry(entry, ending, also=None):
+    """Regular files ending in ending (and optional exact name also); links and dot-folders are left out."""
+    found, extra = [], []
     for folder, folders, names in os.walk(entry.folder, onerror=broken):
         folders[:] = [name for name in folders if not name.startswith(".")]
-        paths = [os.path.join(folder, name) for name in names if name.lower().endswith(ending)]
-        found += [path for path in paths if stat.S_ISREG(os.lstat(path).st_mode)]
-    return sorted(found)
+        for name in names:
+            path = os.path.join(folder, name)
+            if name.lower().endswith(ending) and stat.S_ISREG(os.lstat(path).st_mode):
+                found.append(path)
+            elif also and name == also and stat.S_ISREG(os.lstat(path).st_mode):
+                extra.append(path)
+    return sorted(found), sorted(extra)
+
+
+def files_of(entry):
+    """Paths of the plain files of an entry; links and folders that begin with a dot are left out."""
+    ending = ".things.jsonl" if entry.kind == "things" else READERS[entry.kind][0]
+    return walk_entry(entry, ending)[0]
 
 
 def time_of(row):
@@ -250,6 +282,7 @@ def forget(database, sources):
     for source in sources:
         database.execute("DELETE FROM passages WHERE rowid IN (SELECT passage FROM places WHERE source = ?)", (source,))
         removed += database.execute("DELETE FROM places WHERE source = ?", (source,)).rowcount
+        database.execute("DELETE FROM things WHERE source = ?", (source,))
         database.execute("DELETE FROM sources WHERE id = ?", (source,))
     if removed:
         database.execute("INSERT INTO passages(passages) VALUES('rebuild')")
@@ -295,51 +328,349 @@ def read_file(batch, entry, path):
             batch.add(source, message, source.place == 0 and step == 0)
 
 
+def once(pairs):
+    found = dict(pairs)
+    if len(found) != len(pairs):
+        raise ValueError
+    return found
+
+
+def valid_text(value, most, single_line=False, needed=True):
+    if value is None and not needed:
+        return ""
+    if not isinstance(value, str) or (single_line and LINE_SIGNS.search(value)):
+        raise ValueError
+    if len(value.encode("utf-8")) > most or "\0" in value:
+        raise ValueError
+    return value
+
+
+def valid_link(value):
+    if value == "":
+        raise ValueError
+    return valid_text(value, LINK_MOST, single_line=True, needed=False)
+
+
+def valid_token(value, most, pattern=SIGNS, needed=True):
+    if value is None and not needed:
+        return ""
+    if not isinstance(value, str) or not pattern.fullmatch(value) or len(value.encode("utf-8")) > most:
+        raise ValueError
+    return value
+
+
+def valid_time(value, needed=False):
+    if value is None and not needed:
+        return None
+    if type(value) is not int or not 0 <= value < TIME_END:
+        raise ValueError
+    return value
+
+
+def no_surrogate_or_nul(value):
+    stack = [value]
+    while stack:
+        item = stack.pop()
+        if isinstance(item, str):
+            if "\0" in item:
+                raise ValueError
+            item.encode("utf-8")
+        elif isinstance(item, float) and not math.isfinite(item):
+            raise ValueError
+        elif isinstance(item, dict):
+            stack.extend(item.keys())
+            stack.extend(item.values())
+        elif isinstance(item, list):
+            stack.extend(item)
+
+
+def thing_of(entry, line):
+    """A validated Thing from one line of *.things.jsonl, or None when it breaks a rule."""
+    if line.endswith(b"\r\n"):
+        raw = line[:-2]
+    elif line.endswith(b"\n"):
+        raw = line[:-1]
+    else:
+        raw = line
+    if len(raw) > LINE_MOST or b"\0" in raw:
+        return None
+    try:
+        row = json.loads(raw.decode("utf-8"), object_pairs_hook=once)
+        if not isinstance(row, dict):
+            return None
+        no_surrogate_or_nul(row)
+        kind, author = row.get("kind"), row.get("author")
+        if kind not in KINDS or author not in AUTHORS:
+            raise ValueError
+        return Thing(entry, valid_token(row.get("project"), 64, PROJECT), valid_token(row.get("id"), ID_MOST), kind,
+                     valid_text(row.get("title"), TITLE_MOST, single_line=True), valid_time(row.get("time_ms")),
+                     valid_token(row.get("state"), STATE_MOST, STATE_WORD, needed=False),
+                     valid_link(row.get("link")),
+                     valid_token(row.get("replaced_by"), ID_MOST, needed=False), author,
+                     valid_text(row.get("text"), TEXT_MOST), hashlib.sha256(raw).hexdigest())
+    except (ValueError, UnicodeDecodeError, RecursionError):
+        return None
+
+
+def about_of(path):
+    """(source, read_ms) from an about.json file."""
+    with open(os.open(path, os.O_RDONLY | os.O_NOFOLLOW), "rb") as stream:
+        raw = stream.read(clean.BATCH_MOST + 1)
+    if len(raw) > clean.BATCH_MOST:
+        raise ValueError
+    row = json.loads(raw.decode("utf-8"), object_pairs_hook=once)
+    if not isinstance(row, dict):
+        raise ValueError
+    no_surrogate_or_nul(row)
+    name = valid_text(row.get("source"), ABOUT_NAME_MOST, single_line=True)
+    if not name:
+        raise ValueError
+    return name, valid_time(row.get("read_ms"), needed=True)
+
+
+def add_thing(database, thing, title_bytes, link_bytes, body_bytes):
+    title = title_bytes.decode("utf-8", "replace")
+    link = link_bytes.decode("utf-8", "replace")
+    cursor = database.execute(
+        "INSERT INTO sources(entry, name, project, path, inode, changed, place, refused) VALUES(?, ?, ?, '', '', 0, 0, 0)",
+        (thing.entry.key, digest(thing.project, thing.id), thing.project))
+    source_id = cursor.lastrowid
+    database.execute("INSERT INTO things VALUES(?, ?, ?, ?, ?, ?, ?, ?, ?)",
+                     (source_id, thing.project, thing.id, title, thing.state, link, thing.replaced_by, thing.author, thing.digest))
+    prose = b"\n".join(part for part in (title_bytes, body_bytes) if part)
+    passage = database.execute("SELECT coalesce(max(passage), 0) FROM places").fetchone()[0]
+    for step, part in enumerate(filter(bytes.strip, passages_of(prose)), 1):
+        words = part.decode("utf-8", "replace").strip()
+        database.execute("INSERT INTO passages(rowid, text) VALUES(?, ?)", (passage + step, words))
+        database.execute("INSERT INTO places VALUES(?, ?, ?, ?, ?)", (passage + step, source_id, step, thing.kind, thing.time_ms))
+
+
+class ThingBatch:
+    """Changed things cleaned in separate calls per field (title, link and text) and stored in one transaction."""
+
+    def __init__(self, database, program):
+        self.database, self.program = database, program
+        self.empty()
+
+    def empty(self):
+        self.items, self.replace, self.size = [], [], 0
+
+    def add(self, thing, old_source):
+        fields = [thing.title.encode("utf-8"), thing.link.encode("utf-8"), thing.text.encode("utf-8")]
+        cost = sum(map(len, fields))
+        if self.items and self.size + cost > clean.BATCH_MOST:
+            self.store()
+        self.items.append((thing, fields))
+        if old_source is not None:
+            self.replace.append(old_source)
+        self.size += cost
+
+    def store(self):
+        if not self.items:
+            return
+        columns = []
+        for col in range(3):
+            entries = [(idx, fields[col]) for idx, (_, fields) in enumerate(self.items) if fields[col]]
+            if entries:
+                result = clean.clean(self.program, [field for _, field in entries])
+                columns.append({idx: value for (idx, _), value in zip(entries, result)})
+            else:
+                columns.append({})
+        with transaction(self.database):
+            forget(self.database, self.replace)
+            for idx, (thing, _) in enumerate(self.items):
+                title, link, body = (columns[col].get(idx, b"") for col in range(3))
+                add_thing(self.database, thing, title, link, body)
+        self.empty()
+
+
 def list_files(entries):
-    """The files of each entry; None for an entry that cannot be read now."""
-    listed = {}
+    """The files (and for things, about.json files) of each entry; None for an entry that cannot be read now."""
+    listed, abouts = {}, {}
     for entry in entries:
         try:
-            listed[entry] = files_of(entry)
+            if entry.kind == "things":
+                listed[entry], abouts[entry] = walk_entry(entry, ".things.jsonl", "about.json")
+            else:
+                listed[entry] = files_of(entry)
         except OSError:
-            say("a folder of %s cannot be read; what the index has of it stays" % entry.project)
+            say("a folder of %s cannot be read; what the index has of it stays" % (entry.project or entry.folder))
             listed[entry] = None
-    return listed
+            if entry.kind == "things":
+                abouts[entry] = None
+    return listed, abouts
+
+
+def read_things_entry(entry, paths, about_paths):
+    """Reads all *.things.jsonl and about.json of one things folder; None if a *.things.jsonl cannot be read."""
+    mine, counts, refused, whole = {}, collections.Counter(), 0, True
+    for path in paths:
+        try:
+            with open(os.open(path, os.O_RDONLY | os.O_NOFOLLOW), "rb") as stream:
+                for line in stream:
+                    thing = thing_of(entry, line)
+                    if thing is None:
+                        refused += 1
+                    else:
+                        key = (thing.project, thing.id)
+                        mine[key] = thing
+                        counts[key] += 1
+        except OSError:
+            say("a file of %s could not be read; what the index has of it stays" % entry.folder)
+            return None, None, 0, [], set(), False
+    feeds, bad_feeds = [], set()
+    for path in about_paths:
+        relpath = os.path.relpath(path, entry.folder)
+        feed_id = digest(relpath)
+        try:
+            name, read_ms = about_of(path)
+            feeds.append((entry.key, feed_id, os.fsencode(relpath).replace(b"\n", b"?"), name, read_ms))
+        except (OSError, ValueError, UnicodeDecodeError, RecursionError):
+            say("about.json %s could not be read" % relpath)
+            bad_feeds.add(feed_id)
+            whole = False
+    return mine, counts, refused, feeds, bad_feeds, whole
+
+
+def clean_feeds(program, feeds):
+    cleaned, chunk, size = [], [], 0
+    for feed in feeds:
+        raw = feed[2]
+        if chunk and size + len(raw) > clean.BATCH_MOST:
+            cleaned.extend(clean.clean(program, chunk))
+            chunk, size = [], 0
+        chunk.append(raw)
+        size += len(raw)
+    if chunk:
+        cleaned.extend(clean.clean(program, chunk))
+    return [(entry_key, feed_id, path.decode("utf-8", "replace"), name, read_ms)
+            for (entry_key, feed_id, _, name, read_ms), path in zip(feeds, cleaned)]
+
+
+def update_feeds(database, entry_key, about_paths, folder, feeds, bad_feeds):
+    kept = {digest(os.path.relpath(path, folder)) for path in about_paths}
+    with transaction(database):
+        stored = [row[0] for row in database.execute("SELECT id FROM feeds WHERE entry = ?", (entry_key,)).fetchall()]
+        for feed_id in stored:
+            if feed_id not in kept and feed_id not in bad_feeds:
+                database.execute("DELETE FROM feeds WHERE entry = ? AND id = ?", (entry_key, feed_id))
+        database.executemany("INSERT OR REPLACE INTO feeds VALUES(?, ?, ?, ?, ?)", feeds)
+
+
+def update_things(database, program, entries, listed, abouts):
+    """Updates all things entries and feeds; returns (whole, refused_count)."""
+    thing_entries = [entry for entry in entries if entry.kind == "things"]
+    if not thing_entries:
+        return True, 0
+    ready, kept_entries, refused, whole = [], set(), 0, True
+    for entry in thing_entries:
+        if listed[entry] is None:
+            whole = False
+            continue
+        mine, counts, count, feeds, bad_feeds, entry_whole = read_things_entry(entry, listed[entry], abouts[entry])
+        whole = whole and entry_whole
+        if mine is None:
+            continue
+        kept_entries.add(entry.key)
+        refused += count
+        ready.append((entry, mine, counts, feeds, bad_feeds))
+    mine_by_key = {entry.key: mine for entry, mine, _, _, _ in ready}
+    existing_all = database.execute(
+        "SELECT things.project, things.id, things.source, things.digest, sources.entry "
+        "FROM things JOIN sources ON sources.id = things.source").fetchall()
+    claimed = {}
+    for project, thing_id, source_id, digest_hex, owner in existing_all:
+        key = (project, thing_id)
+        if owner not in kept_entries or key in mine_by_key[owner]:
+            claimed[key] = owner
+    for entry, mine, counts, _, _ in ready:
+        blocked = []
+        for key in mine:
+            owner = claimed.get(key)
+            if owner is None:
+                claimed[key] = entry.key
+            elif owner != entry.key:
+                blocked.append(key)
+        for key in blocked:
+            del mine[key]
+            refused += counts[key]
+    existing_by_entry = collections.defaultdict(dict)
+    for project, thing_id, source_id, digest_hex, owner in existing_all:
+        existing_by_entry[owner][(project, thing_id)] = (source_id, digest_hex)
+    gone_by_key = {}
+    for entry, mine, _, _, _ in ready:
+        for key, (source_id, _) in existing_by_entry[entry.key].items():
+            if key not in mine:
+                gone_by_key[key] = source_id
+    all_feeds = [feed for _, _, _, feeds, _ in ready for feed in feeds]
+    cleaned_all = clean_feeds(program, all_feeds)
+    batch = ThingBatch(database, program)
+    for entry, mine, _, _, _ in ready:
+        existing = existing_by_entry[entry.key]
+        for key, thing in mine.items():
+            old = existing.get(key)
+            if old is None:
+                batch.add(thing, gone_by_key.pop(key, None))
+            elif old[1] != thing.digest:
+                batch.add(thing, old[0])
+    batch.store()
+    gone_rest = list(gone_by_key.values())
+    if gone_rest:
+        with transaction(database):
+            forget(database, gone_rest)
+    offset = 0
+    for entry, _, _, feeds, bad_feeds in ready:
+        end = offset + len(feeds)
+        update_feeds(database, entry.key, abouts[entry], entry.folder, cleaned_all[offset:end], bad_feeds)
+        offset = end
+    return whole, refused
 
 
 def drop_gone(database, listed):
     """Takes out documents that are gone and entries the configuration no longer names; transcripts that are gone stay."""
-    kept = {entry.key: None if files is None or entry.kind == "transcripts" else
+    kept = {entry.key: None if files is None or entry.kind in ("transcripts", "things") else
             {digest(os.path.relpath(path, entry.folder)) for path in files} for entry, files in listed.items()}
     rows = database.execute("SELECT id, entry, name FROM sources").fetchall()
     gone = [place for place, entry, name in rows if entry not in kept or kept[entry] is not None and name not in kept[entry]]
-    if gone:
+    stale_feeds = [entry for (entry,) in database.execute("SELECT DISTINCT entry FROM feeds").fetchall() if entry not in kept]
+    if gone or stale_feeds:
         with transaction(database):
             forget(database, gone)
+            for entry in stale_feeds:
+                database.execute("DELETE FROM feeds WHERE entry = ?", (entry,))
 
 
 def update(database, program, entries):
-    """Brings the index up to date; whether every source could be read."""
-    listed, batch, whole = list_files(entries), Batch(database, program), True
+    """Brings the index up to date; returns (whether every source could be read, refused things count)."""
+    listed, abouts = list_files(entries)
+    batch, whole = Batch(database, program), True
     drop_gone(database, listed)
-    for entry, path in ((entry, path) for entry, files in listed.items() for path in files or ()):
+    for entry, path in ((entry, path) for entry, files in listed.items() if entry.kind != "things" for path in files or ()):
         try:
             read_file(batch, entry, path)
         except OSError:
             say("a file of %s could not be read" % entry.project)
             whole = False
     batch.store()
-    return whole and None not in listed.values()
+    things_whole, things_refused = update_things(database, program, entries, listed, abouts)
+    return whole and things_whole and None not in listed.values(), things_refused
 
 
-def rules_of(path):
-    """The rules an index was built with; None when there is no index yet."""
+def form_of(path):
+    """(rules, schema) an index was built with; None when there is no index yet."""
     if not os.path.exists(path):
         return None
     with contextlib.closing(sqlite3.connect(path)) as database:
         if not database.execute("SELECT 1 FROM sqlite_schema WHERE name = 'about'").fetchone():
             return None
-        return database.execute("SELECT value FROM about WHERE name = 'rules'").fetchone()[0]
+        rows = dict(database.execute("SELECT name, value FROM about WHERE name IN ('rules', 'schema')").fetchall())
+        return (rows.get("rules"), rows.get("schema")) if "rules" in rows else None
+
+
+def rules_of(path):
+    """The rules an index was built with; None when there is no index yet."""
+    found = form_of(path)
+    return found[0] if found else None
 
 
 def open_index(path, rules):
@@ -353,6 +684,7 @@ def open_index(path, rules):
             for statement in filter(str.strip, TABLES.split(";\n")):
                 database.execute(statement)
             database.execute("INSERT INTO about VALUES('rules', ?)", (rules,))
+            database.execute("INSERT INTO about VALUES('schema', ?)", (SCHEMA,))
     return database
 
 
@@ -363,9 +695,10 @@ def remove(path):
 
 
 def choose(path, rules):
-    """The index to write: the present one, or with other rules a new one beside it."""
-    chosen = path if rules_of(path) in (None, rules) else path + ".new"
-    if chosen == path or rules_of(chosen) not in (None, rules):
+    """The index to write: the present one, or with other rules or form a new one beside it."""
+    want = (rules, SCHEMA)
+    chosen = path if form_of(path) in (None, want) else path + ".new"
+    if chosen == path or form_of(chosen) not in (None, want):
         remove(path + ".new")
     return chosen
 
@@ -392,15 +725,21 @@ def open_folder(path):
 def write_index(path, rules, program, entries):
     chosen = choose(path, rules)
     with contextlib.closing(open_index(chosen, rules)) as database:
-        whole = update(database, program, entries)
+        whole, things_refused = update(database, program, entries)
         if whole:
             database.execute("INSERT OR REPLACE INTO about VALUES('read_ms', ?)", (time.time_ns() // 1000000,))
-        counts = database.execute("SELECT (SELECT count(*) FROM places), count(*), total(refused) FROM sources").fetchone()
+        counts = database.execute(
+            "SELECT (SELECT count(*) FROM places WHERE source NOT IN (SELECT source FROM things)), count(*), total(refused)"
+            " FROM sources WHERE id NOT IN (SELECT source FROM things)"
+        ).fetchone()
         print("%d passages of %d files; %d messages or documents refused: too long or damaged" % counts)
+        if any(entry.kind == "things" for entry in entries) or things_refused:
+            thing_count = database.execute("SELECT count(*) FROM things").fetchone()[0]
+            print("%d things; %d things refused: wrong form or duplicate folder" % (thing_count, things_refused))
     if chosen != path and whole:
         os.replace(chosen, path)
     elif chosen != path:
-        say("the index with the old rules stays until every source can be read")
+        say("the index with the old rules or form stays until every source can be read")
     return DONE if whole else SOURCE
 
 
