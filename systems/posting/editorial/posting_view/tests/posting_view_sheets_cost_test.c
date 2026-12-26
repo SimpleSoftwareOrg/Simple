@@ -42,7 +42,7 @@ static uint64_t cost_micros(const posting_view_sheet_ask *ask, posting_sheets_pa
     for (uint32_t turn = 0u; turn < COST_TURNS; turn++) {
         const clock_t since = clock();
         uint64_t spent;
-        if (!posting_view_collect_waiting(ask, page)) return UINT64_MAX;
+        if (!posting_view_collect_list(ask, page)) return UINT64_MAX;
         spent = (uint64_t)(clock() - since) * 1000000u / CLOCKS_PER_SEC;
         if (spent < best) best = spent;
     }

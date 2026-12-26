@@ -94,6 +94,7 @@ posting_facts_missing posting_facts_missing_beside(const posting_view_facts *fac
 bool posting_view_facts_post_held(const posting_view_facts *facts, const posts_entry *entry,
                                   week_batch_counts *counts);
 bool posting_view_facts_pub_id(const posts_entry *entry, uint8_t out[EDITORIAL_ID_BYTES]);
+const publications_record *posting_facts_own_pub(const posting_view_facts *facts, const posts_entry *entry);
 const posting_alert_record *posting_view_missed(const posting_view_facts *facts, const posts_entry *entry);
 void posting_view_append_missed(posting_view_buf *buf, const posting_view_facts *facts, const posting_alert_record *missed);
 bool posting_facts_is_online(const posting_view_facts *facts, const uint8_t post_id[EDITORIAL_ID_BYTES]);

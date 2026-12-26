@@ -25,8 +25,7 @@ void posting_view_append_missed(posting_view_buf *buf, const posting_view_facts 
 }
 
 const char *posting_view_no_step(const posting_view_facts *facts, const posts_entry *entry) {
-    uint8_t pub_id[EDITORIAL_ID_BYTES];
-    const publications_record *rec = posting_view_facts_pub_id(entry, pub_id) ? publications_by_id(facts->pubs, pub_id) : NULL;
+    const publications_record *rec = posting_facts_own_pub(facts, entry);
     const uint8_t phase = posting_names_phase(facts, entry);
     const char *unsent = phase == POSTING_PHASE_OVER ? posting_facts_unsent_text(facts, entry) : NULL;
     if (unsent != NULL) return unsent;

@@ -15,7 +15,7 @@ Every loop runs at most the fixed caller-passed capacity or table size:
 - `posting_answer_lines_append_needs`: at most `max_shown` iterations (each calls `posting_alerts_next_need`, bounded by `POSTING_ALERTS_CAP`).
 - `posting_answer_lines_draft_leader` and `posting_answer_lines_join_drafts`: bounded by `join->cap` (`POSTING_ALERTS_CAP`).
 - `posting_answer_lines_has_own_alert`: bounded by `POSTING_ALERTS_CAP`.
-- `posting_answer_lines_count_waiting`: bounded by `post_cap` and `pub_cap`.
+- `posting_answer_lines_count_ranked`: the rows of a list, those whose rank is not `POSTING_ORDER_HIDDEN`; bounded by `post_cap` and `pub_cap`.
 - No search scans row text.
 
 Covered by `posting_answer_lines_test` and the existing golden and parts tests in `../posting_view/tests`.

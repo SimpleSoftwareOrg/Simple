@@ -26,6 +26,8 @@ static void sheets_show(ctest_t *test, posting_view_show_kit_case which) {
 static void tables_are_sound(ctest_t *test) {
     CHECK(test, rows_table_sound(&posting_sheets_waiting_table) && rows_table_sound(&posting_sheets_post_table));
     CHECK(test, rows_table_ids(&posting_sheets_waiting_table, POSTING_SHEETS_SHAPE_WAITING));
+    CHECK(test, rows_table_sound(&posting_sheets_planned_table) && rows_table_ids(&posting_sheets_planned_table, POSTING_SHEETS_SHAPE_PLANNED));
+    CHECK(test, rows_table_sound(&posting_sheets_not_sent_table) && rows_table_ids(&posting_sheets_not_sent_table, POSTING_SHEETS_SHAPE_NOT_SENT));
     for (uint32_t shape = POSTING_SHEETS_SHAPE_POST; shape <= POSTING_SHEETS_SHAPE_UNREAD; shape++) {
         CHECK(test, rows_table_ids(&posting_sheets_post_table, shape));
     }
@@ -91,6 +93,45 @@ static void no_number_of_a_chat_and_no_address(ctest_t *test) {
     CHECK(test, claude_tells > 0u);
 }
 
+static void sheets_plant_refusals(const char *told) {
+    publications_book *pubs = posting_view_bench_pubs();
+    const size_t bytes = strlen(told);
+    for (uint32_t slot = 0u; slot < PUBLICATIONS_CAP; slot++) {
+        if (pubs->records[slot].state == 0u) continue;
+        pubs->records[slot].state = EDITORIAL_PUB_FAILED_STATE;
+        pubs->records[slot].mode = EDITORIAL_MODE_API;
+        pubs->records[slot].text_bytes = (uint16_t)bytes;
+        memcpy(pubs->texts[slot], told, bytes);
+    }
+}
+
+static uint32_t sheets_places_hidden(void) {
+    static const char hidden[] = "Refused by the channel. Ask Claude what the channel answered.";
+    uint32_t count = 0u;
+    for (uint32_t row = 0u; row < posting_sheets_kit_count(&sheets_pair, &posting_sheets_post_table, POSTING_SHEETS_SHAPE_PLACE); row++) {
+        const core_str_t cell = posting_sheets_kit_cell(&sheets_pair, POSTING_SHEETS_SHAPE_PLACE, row, "says");
+        if (cell.len == sizeof hidden - 1u && memcmp(cell.ptr, hidden, sizeof hidden - 1u) == 0) count += 1u;
+    }
+    return count;
+}
+
+static void a_number_in_a_refusal_is_not_shown(ctest_t *test) {
+    uint32_t claude_tells = 0u;
+    uint32_t places = 0u;
+    for (uint32_t which = SHOW_KIT_DRAFT_READY; which < SHOW_KIT_COUNT; which++) {
+        if (which == SHOW_KIT_UNKNOWN_ID) continue;
+        CHECK(test, posting_view_show_kit_open(&sheets_bench));
+        posting_view_show_kit_seed((posting_view_show_kit_case)which);
+        sheets_plant_refusals("chat -1009876543210 not found");
+        CHECK(test, posting_sheets_kit_post(&sheets_pair, POSTING_VIEW_SHOW_KIT_POST));
+        claude_tells += posting_sheets_kit_holds(sheets_pair.claude, sheets_pair.claude_bytes, "1009876543210") ? 1u : 0u;
+        CHECK(test, !posting_sheets_kit_holds(sheets_pair.sheet, sheets_pair.sheet_bytes, "1009876543210"));
+        places += sheets_places_hidden();
+    }
+    CHECK_EQ_U64(test, claude_tells, 13u);
+    CHECK(test, places >= claude_tells);
+}
+
 static void unknown_post_is_not_there(ctest_t *test) {
     CHECK(test, posting_view_show_kit_open(&sheets_bench));
     posting_view_show_kit_seed(SHOW_KIT_DRAFT_READY);
@@ -105,4 +146,5 @@ CTEST_SUITE("posting_sheets_post",
             {"places_left_out_are_counted", places_left_out_are_counted},
             {"whole_text_is_there", whole_text_is_there},
             {"no_number_of_a_chat_and_no_address", no_number_of_a_chat_and_no_address},
+            {"a_number_in_a_refusal_is_not_shown", a_number_in_a_refusal_is_not_shown},
             {"unknown_post_is_not_there", unknown_post_is_not_there})

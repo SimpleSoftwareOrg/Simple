@@ -24,6 +24,8 @@ typedef struct posting_sheets_kit_twin {
 } posting_sheets_kit_twin;
 
 extern const posting_sheets_kit_twin posting_sheets_kit_list_twin;
+extern const posting_sheets_kit_twin posting_sheets_kit_planned_twin;
+extern const posting_sheets_kit_twin posting_sheets_kit_not_sent_twin;
 extern const posting_sheets_kit_twin posting_sheets_kit_post_twin;
 
 void posting_sheets_kit_list(posting_sheets_kit_pair *pair, const uint8_t *after, uint32_t rows);

@@ -61,7 +61,35 @@ enum {
     POSTING_SHEETS_UNREAD_KEY_TEXT = 2
 };
 
+enum {
+    POSTING_SHEETS_PLANNED_KEY_ID = 1,
+    POSTING_SHEETS_PLANNED_KEY_OPEN = 2,
+    POSTING_SHEETS_PLANNED_KEY_TITLE = 3,
+    POSTING_SHEETS_PLANNED_KEY_NIGHT = 4,
+    POSTING_SHEETS_PLANNED_KEY_CHANNEL = 5,
+    POSTING_SHEETS_PLANNED_KEY_LEAVES = 6,
+    POSTING_SHEETS_PLANNED_KEY_TEST = 7
+};
+
+enum {
+    POSTING_SHEETS_NOT_SENT_KEY_ID = 1,
+    POSTING_SHEETS_NOT_SENT_KEY_OPEN = 2,
+    POSTING_SHEETS_NOT_SENT_KEY_TITLE = 3,
+    POSTING_SHEETS_NOT_SENT_KEY_NIGHT = 4,
+    POSTING_SHEETS_NOT_SENT_KEY_CHANNEL = 5,
+    POSTING_SHEETS_NOT_SENT_KEY_STATE = 6,
+    POSTING_SHEETS_NOT_SENT_KEY_STATE_WORDS = 7,
+    POSTING_SHEETS_NOT_SENT_KEY_LEAVES = 8,
+    POSTING_SHEETS_NOT_SENT_KEY_NEEDS = 9,
+    POSTING_SHEETS_NOT_SENT_KEY_STEP = 10,
+    POSTING_SHEETS_NOT_SENT_KEY_TEST = 11
+};
+
+core_str_t posting_sheets_told(core_str_t text, uint8_t state);
 void posting_sheets_put_waiting(rows *builder, const posting_columns_waiting *waiting);
+void posting_sheets_put_planned(rows *builder, const posting_columns_waiting *planned);
+void posting_sheets_put_not_sent(rows *builder, const posting_columns_waiting *not_sent);
+void posting_sheets_put_note(rows *builder, const posting_columns_note *note);
 void posting_sheets_put_post(rows *builder, const posting_columns_show *post);
 void posting_sheets_put_unread(rows *builder, uint32_t unread);
 

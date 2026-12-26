@@ -117,8 +117,9 @@ void posting_answer_lines_where_ref(posting_view_buf *buf, const uint8_t hash[IO
 bool posting_answer_lines_say_new_place(posting_view_buf *buf, const posts_state *posts,
                                         const drafting_state *drafting, core_str_t line);
 void posting_answer_lines_put_shown_day(posting_view_buf *buf, const posting_when_moment *shown);
-size_t posting_answer_lines_count_waiting(const uint8_t *post_waits, size_t post_cap,
-                                          const uint8_t *pub_waits, size_t pub_cap);
+void posting_answer_lines_note_told(const posting_alerts_state *alerts, const posts_state *posts, uint8_t post_told[POSTS_CAP]);
+size_t posting_answer_lines_count_ranked(const int64_t *post_rank, size_t post_cap,
+                                         const int64_t *pub_rank, size_t pub_cap);
 void posting_answer_lines_put_waiting_head(posting_view_buf *buf, size_t total);
 posting_part posting_answer_lines_label_part(const char *label);
 void posting_answer_lines_put_label(posting_view_buf *buf, posting_part part, const char *label);

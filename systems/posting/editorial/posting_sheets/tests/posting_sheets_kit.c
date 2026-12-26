@@ -7,6 +7,9 @@
 enum { SHEETS_KIT_NOW = 1800000000 };
 
 static const char *const KIT_LIST_LEFT_OUT[] = {"post", "pub", "leaves_words", "step", "step_kind", "picture", "picture_state", "lang", "can_approve"};
+static const char *const KIT_PLANNED_LEFT_OUT[] = {"post", "pub", "leaves_words", "step", "step_kind", "picture", "picture_state", "lang", "can_approve",
+                                                   "state", "state_words", "needs", "beginning"};
+static const char *const KIT_NOT_SENT_LEFT_OUT[] = {"post", "pub", "leaves_words", "step_kind", "picture", "picture_state", "lang", "can_approve", "beginning"};
 static const char *const KIT_POST_LEFT_OUT[] = {"open", "post", "pub", "night", "step_kind", "picture", "picture_state", "lang", "can_approve",
                                                 "event", "revision", "goes_to", "deed", "deed_words", "written", "hash", "channel_state",
                                                 "channel_state_words", "can_delete", "unread"};
@@ -15,6 +18,14 @@ const posting_sheets_kit_twin posting_sheets_kit_list_twin = {.left_out = KIT_LI
                                                               .left_out_count = sizeof KIT_LIST_LEFT_OUT / sizeof KIT_LIST_LEFT_OUT[0],
                                                               .sheet_shape = POSTING_SHEETS_SHAPE_WAITING,
                                                               .claude_shape = POSTING_COLUMNS_SHAPE_WAITING};
+const posting_sheets_kit_twin posting_sheets_kit_planned_twin = {.left_out = KIT_PLANNED_LEFT_OUT,
+                                                                 .left_out_count = sizeof KIT_PLANNED_LEFT_OUT / sizeof KIT_PLANNED_LEFT_OUT[0],
+                                                                 .sheet_shape = POSTING_SHEETS_SHAPE_PLANNED,
+                                                                 .claude_shape = POSTING_COLUMNS_SHAPE_WAITING};
+const posting_sheets_kit_twin posting_sheets_kit_not_sent_twin = {.left_out = KIT_NOT_SENT_LEFT_OUT,
+                                                                  .left_out_count = sizeof KIT_NOT_SENT_LEFT_OUT / sizeof KIT_NOT_SENT_LEFT_OUT[0],
+                                                                  .sheet_shape = POSTING_SHEETS_SHAPE_NOT_SENT,
+                                                                  .claude_shape = POSTING_COLUMNS_SHAPE_WAITING};
 const posting_sheets_kit_twin posting_sheets_kit_post_twin = {.left_out = KIT_POST_LEFT_OUT,
                                                               .left_out_count = sizeof KIT_POST_LEFT_OUT / sizeof KIT_POST_LEFT_OUT[0],
                                                               .sheet_shape = POSTING_SHEETS_SHAPE_POST,
@@ -75,9 +86,10 @@ bool posting_sheets_kit_post(posting_sheets_kit_pair *pair, uint32_t number) {
 }
 
 static const rows_table *kit_table(const posting_sheets_kit_twin *twin, bool is_sheet) {
-    const bool is_list = twin->sheet_shape == POSTING_SHEETS_SHAPE_WAITING;
-    if (is_sheet) return is_list ? &posting_sheets_waiting_table : &posting_sheets_post_table;
-    return is_list ? &posting_columns_waiting_table : &posting_columns_show_table;
+    if (!is_sheet) return twin->claude_shape == POSTING_COLUMNS_SHAPE_WAITING ? &posting_columns_waiting_table : &posting_columns_show_table;
+    if (twin->sheet_shape == POSTING_SHEETS_SHAPE_PLANNED) return &posting_sheets_planned_table;
+    if (twin->sheet_shape == POSTING_SHEETS_SHAPE_NOT_SENT) return &posting_sheets_not_sent_table;
+    return twin->sheet_shape == POSTING_SHEETS_SHAPE_WAITING ? &posting_sheets_waiting_table : &posting_sheets_post_table;
 }
 
 static bool kit_is_left_out(const posting_sheets_kit_twin *twin, const char *name) {
