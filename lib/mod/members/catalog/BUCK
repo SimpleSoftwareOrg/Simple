@@ -8,6 +8,21 @@ c_library(
     visibility = ["PUBLIC"],
 )
 
+c_library(
+    name = "rules",
+    srcs = ["src/members_rules_come.c", "src/members_rules_people.c"],
+    headers = ["members_rules.h"],
+    deps = [
+        "//lib/mod/acts/catalog:catalog",
+        "//lib/mod/passkeys/catalog:rules",
+    ],
+    exported_deps = [
+        ":catalog",
+        "//lib/mod/passkeys/catalog:catalog",
+    ],
+    visibility = ["PUBLIC"],
+)
+
 c_embed(name = "members_lock", src = "members.lock", symbol = "members_lock", max_bytes = 65536)
 
 c_test(
@@ -26,4 +41,10 @@ c_test(
     name = "members_change_test",
     srcs = ["tests/members_change_test.c"],
     deps = [":catalog", "//lib/rt/evcat:evcat"],
+)
+
+c_test(
+    name = "members_rules_test",
+    srcs = ["tests/members_rules_test.c"],
+    deps = [":catalog", ":rules", "//lib/mod/acts/catalog:catalog", "//lib/mod/passkeys/catalog:catalog"],
 )
