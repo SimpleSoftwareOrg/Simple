@@ -161,7 +161,7 @@ verdicts are unspecified, but no byte outside `[payload, payload + len)` is read
 |---|---|---|
 | `evhost_push` (driver input) | yes | yes |
 | an emitted record, when its handler returns | yes, plus zero padding | yes |
-| `rt.started` and refusal records the runtime writes | yes | yes |
+| `rt.started`, `rt.version` and refusal records the runtime writes | yes | yes |
 | a record read from the file (recovery, refold, replay input, link cursor) | yes | no |
 | a record the converter writes | yes | yes |
 | `evtest_fold`, `evtest_deliver` | yes | yes, unless the event is marked `stored` |

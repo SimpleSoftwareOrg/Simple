@@ -10,7 +10,9 @@ python3 -I -B tools/checks/known.py list [--versions FILE]
 ```
 
 Exit 0: good. Exit 1: `check` found something, one line each. Exit 2: usage, or something cannot be read; then one line on standard error and
-nothing else. `--root DIR` in front takes another tree. Nothing in the CI calls it yet. Tests: `python3 -B tools/checks/tests/test_known.py -v`.
+nothing else. `--root DIR` in front takes another tree. The job `checks` of the CI runs
+`check --before` with `corners.tsv` of the base, so a new folder two levels deep brings its line in the same change.
+Tests, by hand: `python3 -B tools/checks/tests/test_known.py -v`.
 
 ## `known.tsv` (tabs between the columns)
 

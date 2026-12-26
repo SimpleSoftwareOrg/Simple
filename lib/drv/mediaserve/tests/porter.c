@@ -178,8 +178,9 @@ static bool stores_start(void) {
 
 static bool process_start(void) {
     mserve_config config = porter_config();
-    evhost_config hosting = host_config();
+    static evhost_config hosting;
     uint16_t port = 0;
+    hosting = host_config();
     memset(memory, 0, sizeof memory);
     memset(&porter_host, 0, sizeof porter_host);
     memset(&porter_book, 0, sizeof porter_book);

@@ -1,5 +1,5 @@
 system 2 money
-catalog money 0 rt 2
+catalog money 0 rt 3
 catalog money 1 money.money 28
 catalog money 2 money.pos 42
 catalog money 3 money.bank 30

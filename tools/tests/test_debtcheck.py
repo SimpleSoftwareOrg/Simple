@@ -259,6 +259,88 @@ class Ratchet(unittest.TestCase):
         self.assertEqual(self.check()[0], 0)
 
 
+FINDING = "stack-frame\t//lib/scratch:scratch\tlib/scratch/scratch.c:3\tscratch_total\t{}"
+SECOND = "plain-integer-type\t//lib/scratch:scratch\tlib/scratch/scratch.h:9\tscratch_state\t{\"member\":\"small\"}"
+OLD_DEBT = "1\t0\tstack-frame\t//lib/scratch:other\tlib/scratch/scratch.c\tscratch_total\t{}\n"
+
+
+def count(rule, beyond, total=None):
+    return f"count\t{rule}\t{beyond if total is None else total} findings, {beyond} beyond the baseline"
+
+
+class BrokenReport(unittest.TestCase):
+    """A stand-in for the gate's tool prints a planted report and ends with a planted code, so these need no toolchain."""
+
+    def setUp(self):
+        self.repository = Repository({"lib/scratch/BUCK": BUCK, "lib/scratch/scratch.h": HEADER, "lib/scratch/scratch.c": SOURCE})
+        self.addCleanup(self.repository.close)
+        self.scratch = self.repository.scratch
+        write(self.repository.root, "lib/scratch/scratch.c", SOURCE + "\n")
+        write(self.scratch, "baseline.tsv", OLD_DEBT)
+        for program in ("gate/out/release/rigor", "clang"):
+            write(self.scratch, program, "#!/bin/sh\n")
+            os.chmod(os.path.join(self.scratch, program), 0o755)
+        os.makedirs(os.path.join(self.scratch, "sysroot"))
+
+    def check(self, code, *lines, text=None, before="", output=None):
+        write(self.scratch, "report", text if text is not None else "".join(line + "\n" for line in lines))
+        write(self.scratch, "gate/tools/debt.sh", f'{before}\ncat "{self.scratch}/report"\nexit {code}\n')
+        environment = {"RIGOR_GATE_DIR": "gate", "RIGOR_CLANG": "clang", "RIGOR_SYSROOT": "sysroot", "DEBTCHECK_BASELINE": "baseline.tsv"}
+        environment = {name: os.path.join(self.scratch, path) for name, path in environment.items()}
+        if output is None:
+            return run_debtcheck(self.repository.root, "base", environment=environment)
+        with open(output, "w", encoding="utf-8") as handle:
+            done = subprocess.run(["bash", SCRIPT, "base"], cwd=self.repository.root, stdout=handle, stderr=subprocess.PIPE, text=True,
+                                  check=False, env=dict(os.environ, **environment))
+        return done.returncode, done.stderr
+
+    def assert_invalid(self, result, words):
+        self.assertEqual(result[0], 2, result[1])
+        self.assertIn(words, result[1])
+        self.assertNotIn("no finding beyond the baseline", result[1])
+
+    def test_a_whole_report_keeps_its_verdict(self):
+        self.assertEqual(self.check(0)[0], 0)
+        self.assertEqual(self.check(0, count("stack-frame", 0, 4))[0], 0)
+        code, output = self.check(1, FINDING, count("stack-frame", 1))
+        self.assertEqual(code, 0, output)
+        self.assertIn("1 finding(s) beyond the baseline credited as old debt, 0 remaining", output)
+        code, output = self.check(1, FINDING, SECOND, count("stack-frame", 1), count("plain-integer-type", 1))
+        self.assertEqual(code, 1, output)
+        self.assertIn("1 finding(s) beyond the baseline credited as old debt, 1 remaining", output)
+
+    def test_code_1_with_an_empty_report_is_no_result(self):
+        self.assert_invalid(self.check(1), "the tool ended with 1 and reported no finding")
+
+    def test_code_1_with_counts_and_other_text_alone_is_no_result(self):
+        self.assert_invalid(self.check(1, "no space is left", count("stack-frame", 0, 4)), "the tool ended with 1 and reported no finding")
+
+    def test_a_report_without_its_counts_is_no_result(self):
+        self.assert_invalid(self.check(1, FINDING), "the report is cut off: no count of stack-frame")
+
+    def test_a_report_cut_in_the_middle_of_a_finding_is_no_result(self):
+        self.assert_invalid(self.check(1, text=f"{FINDING}\n{SECOND[:40]}"), "the report is cut off: no count of stack-frame")
+
+    def test_a_finding_that_is_missing_from_the_report_is_no_result(self):
+        self.assert_invalid(self.check(1, FINDING, count("stack-frame", 1), count("plain-integer-type", 1)),
+                            "the report is not whole: 0 of 1 finding(s) of plain-integer-type")
+
+    def test_code_0_with_a_finding_or_a_count_beyond_is_no_result(self):
+        self.assert_invalid(self.check(0, SECOND, count("plain-integer-type", 1)), "the tool ended with 0 and reported 1 finding(s)")
+        self.assert_invalid(self.check(0, count("plain-integer-type", 1)), "0 of 1 finding(s) of plain-integer-type")
+
+    def test_a_tool_that_was_stopped_is_no_result(self):
+        self.assert_invalid(self.check(0, before="kill -KILL $$"), "the tool ended with 137")
+
+    def test_a_disk_that_the_scans_filled_is_no_result(self):
+        full = 'while [ $# -gt 0 ] && [ "$1" != --work ]; do shift; done\n[ $# -gt 0 ] || exit 0\nmkdir -p "$2"\nln -s /dev/full "${2%/*}/room"'
+        self.assert_invalid(self.check(0, before=full), "is full: the result is not valid")
+
+    def test_a_result_that_cannot_be_printed_is_no_result(self):
+        self.assertEqual(self.check(1, FINDING, count("stack-frame", 1), output="/dev/full")[0], 2)
+        self.assertEqual(self.check(0, output="/dev/full")[0], 2)
+
+
 TWIN_PACKAGE_BUCK = 'load("@gate//rules:c.bzl", "c_library")\n\nc_library(\n    name = "twin",\n    srcs = ["twin.c"],\n' \
                     '    headers = [],\n    deps = [],\n)\n'
 
