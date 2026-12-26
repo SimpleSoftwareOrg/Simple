@@ -1,0 +1,38 @@
+#ifndef SYSTEMS_POSTING_EDITORIAL_POSTING_SHEETS_POSTING_SHEETS_H
+#define SYSTEMS_POSTING_EDITORIAL_POSTING_SHEETS_POSTING_SHEETS_H
+
+#include <stdbool.h>
+#include <stdint.h>
+
+#include "lib/view/rows/rows.h"
+#include "systems/posting/editorial/posting_page/posting_page.h"
+
+enum {
+    POSTING_SHEETS_SHAPE_WAITING = 1,
+    POSTING_SHEETS_SHAPE_POST = 2,
+    POSTING_SHEETS_SHAPE_PICTURE = 3,
+    POSTING_SHEETS_SHAPE_PLACE = 4,
+    POSTING_SHEETS_SHAPE_NOTE = 5,
+    POSTING_SHEETS_SHAPE_UNREAD = 6
+};
+
+typedef struct posting_sheets_page {
+    unsigned char *place;
+    uint32_t capacity;
+    uint32_t bytes;
+    uint32_t before;
+    bool gone;
+    bool whole;
+    uint8_t reserved[2];
+} posting_sheets_page;
+
+extern const rows_table posting_sheets_waiting_table;
+extern const rows_table posting_sheets_post_table;
+
+void posting_sheets_fill_waiting(rows *builder, const posting_page_wait_source *source);
+void posting_sheets_fill_post(rows *builder, const posting_page_show_source *source);
+void posting_sheets_begin_page(posting_sheets_page *page);
+void posting_sheets_collect_waiting(const posting_page_wait_source *source, const void *user);
+void posting_sheets_collect_post(const posting_page_show_source *source, const void *user);
+
+#endif
