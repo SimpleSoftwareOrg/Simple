@@ -1,6 +1,8 @@
 #include <string.h>
 
-#include "systems/posting/editorial/posting_view/src/posting_view_internal.h"
+#include "systems/posting/editorial/posting_answer_lines/posting_answer_lines.h"
+#include "systems/posting/editorial/posting_facts/posting_facts.h"
+#include "systems/posting/editorial/posting_facts/src/posting_facts_internal.h"
 
 static const publications_record *sent_revision(const posting_view_facts *facts, const posts_entry *entry) {
     if (entry->state != EDITORIAL_POST_APPROVED_STATE && entry->state != EDITORIAL_POST_SCHEDULED_STATE) return NULL;

@@ -183,6 +183,8 @@ bool posting_view_visit_show(const posting_view_facts *facts, void *room, const 
     const posts_entry *entry = posts_find(facts->posts, ask->post_id);
     if (entry == NULL) return false;
     ctx.facts.order = &scratch->order;
+    ctx.facts.approve_ask = &scratch->approve_ask;
+    posting_approve_reset(&scratch->approve_ask);
     show_page_visit(&ctx, entry, ask->visit, ask->user);
     return true;
 }

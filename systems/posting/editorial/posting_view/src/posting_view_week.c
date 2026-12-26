@@ -67,10 +67,8 @@ const posting_ask_outlook *posting_view_after_approve(const posting_view_ctx *ct
 }
 
 void posting_view_note_refused(const posting_view_ctx *ctx, const posts_entry *entry) {
-    const posting_ask_facts asked = ask_facts(&ctx->facts);
-    if (ctx->facts.order == NULL || entry == NULL || entry->state != EDITORIAL_POST_DRAFT) return;
-    ctx->facts.order->post_refused[entry - ctx->facts.posts->entries] =
-        posting_ask_refuses(&asked, &ctx->scratch->judge_room, entry, ctx->now_us) ? 1u : 0u;
+    if (entry == NULL || entry->state == 0u) return;
+    (void)posting_facts_may_approve(&ctx->facts, entry);
 }
 
 void posting_view_say_proposed(posting_view_buf *buf, const posting_view_ctx *ctx, const posts_entry *entry, const posting_ask_outlook *after) {

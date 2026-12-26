@@ -107,7 +107,6 @@ void posting_view_render_show_found(const posting_view_ctx *ctx, const posts_ent
     size_t bounded = text.len <= EDITORIAL_TEXT_MAX ? text.len : EDITORIAL_TEXT_MAX;
     if (!posting_view_narrow_u32(bounded, &text_len)) return;
     emit_show_hash(ctx, (const unsigned char *)(text.ptr != NULL ? text.ptr : ""), text_len);
-    posting_view_note_refused(ctx, entry);
     append_show_head(reply, ctx, entry);
     append_show_approval(ctx, entry, reply);
     posting_names_append_show(reply, &ctx->facts, entry);
@@ -127,6 +126,8 @@ bool posting_view_show_sheet(const posting_view_facts *facts, posting_view_scrat
     const posts_entry *entry = posts_find(facts->posts, post_id);
     posting_view_ctx ctx = {.facts = *facts, .scratch = scratch, .now_us = facts->now_utc * 1000000};
     if (entry == NULL) return false;
+    ctx.facts.approve_ask = &scratch->approve_ask;
+    posting_approve_reset(&scratch->approve_ask);
     posting_view_render_show_found(&ctx, entry, reply);
     return true;
 }

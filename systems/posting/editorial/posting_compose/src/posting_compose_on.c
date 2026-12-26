@@ -18,6 +18,16 @@ static bool address_ours(const ev_view *view, const call_request *event) {
     return event->address.slot == ev_view_base(view) / EV_SCOPE_KINDS;
 }
 
+static bool load_run_books_ready(const posting_compose_run *run) {
+    const void *const books[] = {run->access, run->posts, run->rules, run->content,
+                                 run->publications, run->drafting, run->alerts,
+                                 run->follow, run->marks};
+    for (size_t index = 0u; index < sizeof books / sizeof books[0]; index++) {
+        if (books[index] == NULL) return false;
+    }
+    return true;
+}
+
 static bool load_run(const ev_view *view, posting_compose_run *run) {
     uint32_t room = 0;
     run->scratch = ev_scratch(run->out, &room);
@@ -28,9 +38,11 @@ static bool load_run(const ev_view *view, posting_compose_run *run) {
     run->publications = posting_compose_read_publications(view);
     run->drafting = posting_compose_read_drafting(view);
     run->alerts = posting_compose_read_alerts(view);
+    run->follow = posting_compose_read_follow(view);
+    run->marks = posting_compose_read_marks(view);
     if (run->scratch == NULL || room < sizeof *run->scratch) return false;
-    return run->access != NULL && run->posts != NULL && run->rules != NULL && run->content != NULL &&
-           run->publications != NULL && run->drafting != NULL && run->alerts != NULL;
+    posting_approve_reset(&run->scratch->approve_ask);
+    return load_run_books_ready(run);
 }
 
 bool posting_compose_caller_may(const posting_compose_run *run) {

@@ -43,6 +43,8 @@ typedef struct need_words_post {
 typedef struct need_words_drafts {
     uint32_t count;
     uint32_t no_picture;
+    uint32_t can_approve;
+    uint32_t refused;
     uint8_t channel;
     uint8_t reserved[3];
 } need_words_drafts;
@@ -60,5 +62,7 @@ const char *need_words_pack(bool event_ahead);
 void need_words_put_drafts(posting_view_buf *buf, const need_words_drafts *drafts);
 void need_words_refuse_pictures(posting_view_buf *buf, const need_words_post *post, const posting_when_place *place);
 bool need_words_pictures_missing(const posting_content_state *content, const posts_entry *entry, uint8_t *out_least);
+bool need_words_refuse_entry(posting_view_buf *buf, const posting_content_state *content,
+                             const posts_entry *entry, const posting_when_place *place);
 
 #endif

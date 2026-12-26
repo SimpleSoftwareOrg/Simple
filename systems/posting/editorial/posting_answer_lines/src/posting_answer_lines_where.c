@@ -252,12 +252,21 @@ bool posting_answer_lines_put_need_or_older(posting_view_buf *buf,
     return out->why_part == POSTING_PART_DO || out->step_part == POSTING_PART_DO;
 }
 
-lost_words_step posting_answer_lines_deny_draft(lost_words_step step, uint8_t state,
-                                                bool is_refused, uint8_t older_message) {
-    if (state != EDITORIAL_POST_DRAFT || !is_refused) return step;
+lost_words_step posting_answer_lines_guard_draft(lost_words_step step, uint8_t state,
+                                                 uint8_t verdict, uint8_t older_message) {
+    if (state != EDITORIAL_POST_DRAFT || verdict == POSTING_ANSWER_LINES_APPROVE_TAKES) return step;
     if (step.action == NULL || strcmp(step.action, "approve") != 0) return step;
+    if (verdict == POSTING_ANSWER_LINES_APPROVE_NOT_ASKED) {
+        return (lost_words_step){.action = "show", .todo = "look at it with show"};
+    }
     if (older_message == NEED_WORDS_MESSAGE_GONE) return (lost_words_step){.action = "show"};
     return (lost_words_step){.action = "show", .todo = POSTING_ANSWER_LINES_DENY_DO};
+}
+
+lost_words_step posting_answer_lines_deny_draft(lost_words_step step, uint8_t state,
+                                                bool is_refused, uint8_t older_message) {
+    uint8_t verdict = is_refused ? POSTING_ANSWER_LINES_APPROVE_REFUSES : POSTING_ANSWER_LINES_APPROVE_TAKES;
+    return posting_answer_lines_guard_draft(step, state, verdict, older_message);
 }
 
 bool posting_answer_lines_is_deny_do(core_str_t todo) {

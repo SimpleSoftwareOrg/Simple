@@ -66,9 +66,16 @@ static const char *need_drafts(const need_words_drafts *drafts) {
 static void t_need_many_drafts_are_one_line(ctest_t *test) {
     need_words_drafts drafts = {.count = 23u, .channel = 3u};
     CHECK_EQ_STR(test, need_drafts(&drafts), "alert kind=drafts_wait channel=3 severity=person count=23 reason=23 drafts wait for"
-                                             " approval action=waiting do=look at waiting and approve them there; the first of them:");
+                                             " approval action=waiting do=look at waiting; the first of them:");
+    drafts.can_approve = 21u;
     drafts.no_picture = 2u;
-    CHECK(test, strstr(need_drafts(&drafts), " drafts wait for approval, a picture is missing for 2 of them action=") != NULL);
+    CHECK(test, strstr(need_drafts(&drafts), " drafts wait for approval, a picture is missing for 2 of them action=waiting"
+                                             " do=look at waiting and approve them there; the first of them:") != NULL);
+    drafts.can_approve = 20u;
+    drafts.refused = 1u;
+    CHECK(test, strstr(need_drafts(&drafts), ", approve refuses 1 of them action=waiting do=look at waiting and approve them there;") != NULL);
+    drafts.can_approve = 0u;
+    CHECK(test, strstr(need_drafts(&drafts), ", approve refuses 1 of them action=waiting do=look at waiting; the first of them:") != NULL);
 }
 
 static void t_need_two_of_three_pictures_are_counted(ctest_t *test) {

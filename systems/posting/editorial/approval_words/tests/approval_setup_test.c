@@ -21,7 +21,8 @@ static bool setup_are(const posting_view_buf *buf, const char *expected) {
 
 static bool setup_says(uint8_t why, uint8_t online, uint8_t state, const char *expected) {
     posting_view_buf buf = {.data = setup_room, .cap = sizeof setup_room};
-    approval_words_case item = {.lead = "", .content = &setup_content, .found = &setup_found, .why = why, .online = online, .state = state};
+    approval_words_case item = {.lead = "", .content = &setup_content, .found = &setup_found, .why = why, .online = online, .state = state,
+                                .will = {.kind = state == EDITORIAL_POST_DRAFT ? APPROVAL_WORDS_CHANGES : APPROVAL_WORDS_NOT_ASKED}};
     approval_words_say(&buf, &item);
     return setup_are(&buf, expected);
 }
@@ -182,7 +183,8 @@ static void t_only_a_draft_is_marked_as_said_to_be_approved(ctest_t *test) {
     for (uint32_t index = 0; index < 3; index++) {
         posting_parts parts = {0};
         posting_view_buf buf = {.data = setup_room, .cap = sizeof setup_room, .parts = &parts};
-        approval_words_case item = {.found = &setup_found, .why = POSTING_APPROVAL_EVENT_MOVED, .state = states[index]};
+        approval_words_case item = {.found = &setup_found, .why = POSTING_APPROVAL_EVENT_MOVED, .state = states[index],
+                                    .will = {.kind = APPROVAL_WORDS_CHANGES}};
         setup_open(true);
         setup_found.can_edit = 1;
         approval_words_online(&buf, &item);

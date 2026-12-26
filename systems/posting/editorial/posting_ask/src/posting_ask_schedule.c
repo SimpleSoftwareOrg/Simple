@@ -95,9 +95,10 @@ static void schedule_chosen(const posting_ask_run *run, const posts_entry *entry
 
 static void refuse_state(const posting_ask_run *run, const posts_entry *entry) {
     posting_view_buf words = words_of(run);
-    const uint8_t reason = run->scratch->rejected.reason;
+    const uint8_t reason = run->scratch->gate.rejected.reason;
     bool closed = entry->state == EDITORIAL_POST_DRAFT || entry->state == EDITORIAL_POST_WITHDRAWN_STATE;
-    if (entry->state == EDITORIAL_POST_WITHDRAWN_STATE && posting_ask_event_hidden(run, entry)) closed = false;
+    run->scratch->after.post = posting_ask_words_post_of(&run->facts, entry);
+    if (entry->state == EDITORIAL_POST_WITHDRAWN_STATE && approval_words_event_hidden(&run->scratch->after.post)) closed = false;
     if (!closed && posting_ask_say_approval(run, entry, "Not planned: ")) return;
     posting_when_say_state(&words, entry->state, entry->reason);
     posting_ask_refuse_saying(run, entry->post_id, reason, &words);
@@ -124,17 +125,19 @@ static bool refuse_what_is_online(const posting_ask_run *run, const posts_entry 
 }
 
 static bool refuse_held_back(const posting_ask_run *run, const posts_entry *entry) {
-    const approval_words_post post = posting_ask_words_post(run, entry);
     posting_view_buf words = words_of(run);
+    run->scratch->after.post = posting_ask_words_post_of(&run->facts, entry);
     if (posting_ask_refuse_lost_change(run, entry->post_id)) return true;
-    if (post.next.typed.len != 0u || !held_words_refuse(&words, run->facts.content, entry->post_id, "Not planned: ")) return false;
+    if (run->scratch->after.post.next.typed.len != 0u ||
+        !held_words_refuse(&words, run->facts.content, entry->post_id, "Not planned: ")) return false;
     posting_ask_refuse_saying(run, entry->post_id, POSTING_REASON_APPROVAL_REFUSED, &words);
     return true;
 }
 
 static bool refuse_unplannable(const posting_ask_run *run, const posts_entry *entry) {
     if (refuse_held_back(run, entry)) return true;
-    if (posting_ask_may_plan(run, entry)) return refuse_what_is_online(run, entry);
+    run->scratch->after.post = posting_ask_words_post_of(&run->facts, entry);
+    if (approval_words_may_plan(&run->scratch->after.post, &run->scratch->gate.approval)) return refuse_what_is_online(run, entry);
     (void)posting_ask_say_approval(run, entry, "Not planned: ");
     return true;
 }
@@ -143,7 +146,7 @@ static void schedule_approved(const posting_ask_run *run, const posts_entry *ent
     int64_t latest_utc = 0;
     uint8_t least = 0u;
     if (refuse_unplannable(run, entry)) return;
-    if (run->scratch->approval.edits_live == 0 && need_words_pictures_missing(run->facts.content, entry, &least)) {
+    if (run->scratch->gate.approval.edits_live == 0 && need_words_pictures_missing(run->facts.content, entry, &least)) {
         posting_ask_refuse_pictures(run, wish->post_id);
     } else if (schedule_choice_is_closed(run->facts.schedule, entry, wish->due_utc, wish->form)) {
         refuse_closed(run, entry);
@@ -160,12 +163,12 @@ static void finish_schedule(const posting_ask_run *run, const posting_request_ti
     const posts_entry *entry = posts_find(run->facts.posts, wish->post_id);
     if (entry == NULL) {
         posting_ask_refuse(run, wish->post_id, POSTING_OUTCOME_NOT_FOUND, POSTING_REASON_POST_NOT_FOUND);
-    } else if (posting_ask_is_being_sent(run, entry)) {
+    } else if (approval_words_is_being_sent(run->facts.content, entry->post_id, entry->state, entry->revision)) {
         (void)posting_ask_say_approval(run, entry, "Not planned: ");
-    } else if (schedule_choice_may_plan(run->facts.posts, entry, wish->due_utc, &run->scratch->rejected)) {
+    } else if (schedule_choice_may_plan(run->facts.posts, entry, wish->due_utc, &run->scratch->gate.rejected)) {
         schedule_approved(run, entry, wish);
     } else if (wish->form == POSTING_WHEN_FORM_UTC) {
-        posting_ask_refuse(run, wish->post_id, POSTING_OUTCOME_REFUSED, run->scratch->rejected.reason);
+        posting_ask_refuse(run, wish->post_id, POSTING_OUTCOME_REFUSED, run->scratch->gate.rejected.reason);
     } else {
         refuse_state(run, entry);
     }

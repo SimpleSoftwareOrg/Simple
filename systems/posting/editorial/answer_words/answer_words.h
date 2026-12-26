@@ -52,7 +52,15 @@ void answer_words_period_line(posting_view_buf *buf, const unsigned char *line, 
 void answer_words_reason(posting_view_buf *buf, uint8_t reason);
 void answer_words_desk(posting_view_buf *buf, uint32_t count, core_str_t field);
 void answer_words_changed_text(posting_view_buf *buf, const editorial_posting_answered *answer, ev_bytes tail);
-void answer_words_edited(posting_view_buf *buf, const editorial_posting_answered *answer, ev_bytes tail, bool is_being_sent);
+enum {
+    ANSWER_WORDS_APPROVE_NOT_ASKED = 0,
+    ANSWER_WORDS_APPROVE_TAKES = 1,
+    ANSWER_WORDS_APPROVE_REFUSES = 2,
+    ANSWER_WORDS_APPROVE_BEING_SENT = 3
+};
+
+void answer_words_edited(posting_view_buf *buf, const editorial_posting_answered *answer, ev_bytes tail,
+                         uint8_t approve_verdict);
 void answer_words_scheduled(posting_view_buf *buf, const editorial_posting_answered *answer);
 void answer_words_cleared(posting_view_buf *buf, const editorial_posting_answered *answer);
 void answer_words_decided(posting_view_buf *buf, const editorial_posting_answered *answer);

@@ -134,6 +134,14 @@ void posting_answer_lines_put_label(posting_view_buf *buf, posting_part part, co
 void posting_answer_lines_put_older(posting_view_buf *buf, const posting_answer_lines_need_out *out);
 bool posting_answer_lines_put_need_or_older(posting_view_buf *buf, const posting_answer_lines_need_out *out);
 void posting_answer_lines_put_need_text(posting_view_buf *buf, const posting_answer_lines_need_out *out);
+enum {
+    POSTING_ANSWER_LINES_APPROVE_NOT_ASKED = 0,
+    POSTING_ANSWER_LINES_APPROVE_TAKES = 1,
+    POSTING_ANSWER_LINES_APPROVE_REFUSES = 2
+};
+
+lost_words_step posting_answer_lines_guard_draft(lost_words_step step, uint8_t state,
+                                                 uint8_t verdict, uint8_t older_message);
 lost_words_step posting_answer_lines_deny_draft(lost_words_step step, uint8_t state,
                                                 bool is_refused, uint8_t older_message);
 bool posting_answer_lines_is_deny_do(core_str_t todo);

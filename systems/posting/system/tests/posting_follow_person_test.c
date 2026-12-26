@@ -142,7 +142,7 @@ static void t_a_second_move_keeps_a_correction_nobody_approved_yet(ctest_t *test
     person_go_live(test);
     person_move(test);
     CHECK(test, place_kit_drafted_tool(test, POSTING_TOOL_EDIT, PERSON_OWN_RETIMED));
-    CHECK(test, approval_kit_says("Nothing goes out before it is approved: call show, then approve."));
+    CHECK(test, approval_kit_says("Nothing goes out before it is approved: look at it with show."));
     person_second_move_keeps(test, 1);
     CHECK(test, person_is_told(test));
 }

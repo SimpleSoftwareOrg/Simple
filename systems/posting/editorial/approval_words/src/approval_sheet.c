@@ -1,6 +1,7 @@
 #include <string.h>
 
 #include "systems/posting/editorial/approval_words/src/approval_sheet_sum.h"
+#include "systems/posting/editorial/posting_words/posting_words.h"
 #include "systems/posting/shared/posting_route/posting_route.h"
 
 typedef struct sheet_place_then {
@@ -139,4 +140,65 @@ posting_lines_moved approval_words_sheet_moved(const approval_words_post *post, 
         break;
     }
     return moved;
+}
+
+void approval_words_refuse_day(posting_view_buf *buf, const posting_when_moment *due, const posting_when_moment *then) {
+    if (due->utc != 0 && then->is_local != 0) approval_words_other_day(buf, due, then);
+    else posting_view_buf_cstr(buf, posting_view_reason_text(POSTING_REASON_DAY_CHANGED));
+}
+
+void approval_words_refuse_place(posting_view_buf *buf, const posting_lines_moved *moved, core_str_t channel_name) {
+    posting_view_buf_cstr(buf, posting_view_reason_text(POSTING_REASON_PLACE_CHANGED));
+    posting_lines_put_moved(buf, moved, channel_name);
+}
+
+uint8_t approval_words_waits_flags(bool disabled, bool stopped, bool switched_off) {
+    uint8_t waits = APPROVAL_WORDS_WAITS_NOT;
+    if (disabled) waits |= APPROVAL_WORDS_WAITS_CHANNEL;
+    if (stopped) waits |= APPROVAL_WORDS_WAITS_STOPPED;
+    if (switched_off) waits |= APPROVAL_WORDS_WAITS_SWITCH;
+    return waits;
+}
+
+approval_words_will approval_words_will_change(bool is_channel_hold, pub_follow_hold hold, uint8_t waits) {
+    if (is_channel_hold) hold = PUB_FOLLOW_HOLD_CHANNEL;
+    if (hold != PUB_FOLLOW_HOLD_NONE) return (approval_words_will){.kind = APPROVAL_WORDS_DOES_NOTHING, .hold = hold};
+    return (approval_words_will){.kind = APPROVAL_WORDS_CHANGES, .waits = waits};
+}
+
+approval_words_will approval_words_will_keep(const approval_words_post *post) {
+    const bool is_posted = post->next.hold == PUB_FOLLOW_HOLD_POSTED;
+    return (approval_words_will){.kind = APPROVAL_WORDS_DOES_NOTHING, .hold = is_posted ? PUB_FOLLOW_HOLD_POSTED : PUB_FOLLOW_HOLD_CHANNEL};
+}
+
+bool approval_words_note_pause(approval_words_will *will, uint64_t left_s) {
+    if (left_s == 0 || will->kind != APPROVAL_WORDS_CHANGES) return false;
+    will->waits |= APPROVAL_WORDS_WAITS_PAUSE;
+    return true;
+}
+
+approval_words_will approval_words_will_send(const approval_words_send *send) {
+    approval_words_will will = {.kind = send->by_itself != 0u ? APPROVAL_WORDS_GOES_OUT : APPROVAL_WORDS_NEEDS_SCHEDULE,
+                                .waits = APPROVAL_WORDS_WAITS_PERSON};
+    if (send->no_time != 0u) will.time = POSTING_WHEN_NO_TIME_LEFT;
+    if (send->no_leaves != 0u) will.time = send->entry_state == EDITORIAL_POST_DRAFT ? send->time_outcome : POSTING_WHEN_NO_CLOCK;
+    if (send->is_api != 0u) {
+        will.waits = send->waits;
+        if (send->no_place != 0u) will.waits |= APPROVAL_WORDS_WAITS_PLACE;
+    }
+    if (send->older_live == POSTING_CONTENT_LIVE_LEAVING) will.waits |= APPROVAL_WORDS_WAITS_OLD;
+    return will;
+}
+
+bool approval_words_edit_signs_refused(posting_view_buf *words, core_str_t *text, const text_signs_found *signs,
+                                       posting_view_buf *room) {
+    if (signs->tabs + signs->breaks + signs->refused == 0u) return false;
+    if (text_signs_clean(text, room->data, room->cap) && text->len <= UINT16_MAX) return false;
+    text_signs_say_refused(words, *text, signs);
+    return true;
+}
+
+void approval_words_put_changed_text(posting_view_buf *words, const text_signs_found *signs, core_str_t text) {
+    text_signs_say_changed(words, signs);
+    text_signs_put_stored(words, text);
 }

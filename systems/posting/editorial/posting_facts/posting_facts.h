@@ -18,6 +18,7 @@
 #include "systems/posting/editorial/posting_when/posting_when.h"
 #include "systems/posting/editorial/posting_words/posting_words.h"
 #include "systems/posting/editorial/posts/posts.h"
+#include "systems/posting/editorial/posting_ask/posting_ask.h"
 #include "systems/posting/editorial/pub_follow/pub_follow.h"
 #include "systems/posting/editorial/pub_marks/pub_marks.h"
 #include "systems/posting/editorial/publications/publications.h"
@@ -31,6 +32,19 @@ typedef struct posting_facts_state {
     mail_waiting_for_posting summary;
 } posting_facts_state;
 
+typedef enum posting_approve_verdict {
+    POSTING_APPROVE_NOT_ASKED = 0,
+    POSTING_APPROVE_TAKES = 1,
+    POSTING_APPROVE_REFUSES = 2
+} posting_approve_verdict;
+
+typedef struct posting_approve_ask {
+    uint8_t marks[POSTS_CAP];
+    uint32_t asked_count;
+    uint32_t reserved;
+    posting_ask_refuse_room room;
+} posting_approve_ask;
+
 typedef struct posting_view_order {
     int64_t post_rank[POSTS_CAP];
     int64_t pub_rank[PUBLICATIONS_CAP];
@@ -38,7 +52,6 @@ typedef struct posting_view_order {
     uint8_t post_told[POSTS_CAP];
     uint8_t post_waits[POSTS_CAP];
     uint8_t pub_waits[PUBLICATIONS_CAP];
-    uint8_t post_refused[POSTS_CAP];
     uint8_t draft_member[POSTING_ALERTS_CAP];
 } posting_view_order;
 
@@ -56,6 +69,7 @@ typedef struct posting_view_facts {
     const posting_facts_state *messages;
     const posting_setup_state *owners;
     posting_view_order *order;
+    posting_approve_ask *approve_ask;
     int64_t now_utc;
 } posting_view_facts;
 
@@ -141,6 +155,11 @@ lost_words_step posting_facts_list_step(const posting_view_facts *facts, const p
 const uint8_t *posting_view_event_of(const posting_view_facts *facts, const posting_alert_record *record);
 bool posting_view_lacks_picture(const posting_view_facts *facts, const posts_entry *entry);
 bool posting_view_lacks_part(const posting_view_facts *facts, const posts_entry *entry);
+void posting_approve_reset(posting_approve_ask *ask);
+uint8_t posting_facts_may_approve(const posting_view_facts *facts, const posts_entry *entry);
+bool posting_view_is_old_version(const posting_view_facts *facts, const posts_entry *entry);
+bool posting_view_put_old_version(posting_view_buf *buf, const posting_view_facts *facts, const posts_entry *entry, const char *lead);
+void posting_view_put_post_state(posting_view_buf *buf, const posting_view_facts *facts, const posts_entry *entry);
 void posting_view_put_need(posting_view_buf *buf, const posting_view_facts *facts, const posts_entry *entry,
                            const posting_view_labels *labels);
 bool posting_view_is_kept(const posting_view_facts *facts, const posts_entry *entry);

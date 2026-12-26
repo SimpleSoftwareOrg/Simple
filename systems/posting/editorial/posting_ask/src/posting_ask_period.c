@@ -5,17 +5,14 @@
 
 static void posting_ask_fill_text_quote(const posting_ask_run *run, const uint8_t post_id[EDITORIAL_ID_BYTES],
                                         answer_words_item *item) {
-    const rules_text_answer *found = &run->scratch->text_answer;
-    answer_words_refusal refusal = {.text = posts_text_of(run->facts.posts, post_id), .match_offset = found->match_offset,
-                                    .match_len = found->match_len, .reason = item->reason,
-                                    .mismatch = (found->allowed == 0u && rules_posting_reason(found->reason) == item->reason) ? 0u : 1u};
+    const answer_words_refusal refusal = posting_ask_refused_text(run, post_id, item->reason);
     item->quote = (core_str_t){run->scratch->note_buf,
                                answer_words_quote(&refusal, run->scratch->note_buf, sizeof run->scratch->note_buf)};
 }
 
 static void append_refused(const posting_ask_run *run, posting_ask_batch_counts *counts,
                            const posting_request_pair *pair, uint8_t reason) {
-    const posting_desk_json_result *desk = &run->scratch->desk_result;
+    const posting_desk_json_result *desk = &run->scratch->gate.desk_result;
     const posts_entry *entry = posts_find(run->facts.posts, pair->post_id);
     answer_words_item item = {.post_id = pair->post_id, .reason = reason};
     uint8_t least = 0u;
@@ -28,14 +25,11 @@ static void append_refused(const posting_ask_run *run, posting_ask_batch_counts 
         item.count = entry->image_count;
         item.least = least;
     }
-    if (reason == POSTING_REASON_PLACE_CHANGED && entry != NULL) item.moved = posting_ask_moved(run, entry, pair->content_hash);
+    if (reason == POSTING_REASON_PLACE_CHANGED && entry != NULL) {
+        item.moved = approval_words_sheet_moved(&posting_ask_judge(run, entry)->post, &run->scratch->gate.approval, pair->content_hash);
+    }
     if (entry != NULL) posting_ask_fill_text_quote(run, pair->post_id, &item);
     answer_words_put_item(run->scratch->answer_tail, &counts->tail_used, &item);
-}
-
-static void bump_count(uint16_t *slot) {
-    size_t next = (size_t)*slot + 1u;
-    (void)posting_values_narrow_u16(next, slot);
 }
 
 static uint8_t check_in_period(const posting_ask_run *run, const posting_request_period *period, size_t index, week_batch_turns *asked) {
@@ -45,7 +39,7 @@ static uint8_t check_in_period(const posting_ask_run *run, const posting_request
     if (reason == POSTING_REASON_POST_NOT_FOUND) return reason;
     if (!posting_request_in_period(period, run->scratch->after.post.event_start_utc)) return POSTING_REASON_OUT_OF_PERIOD;
     if (reason != POSTING_REASON_OK && reason != POSTING_REASON_DAY_CHANGED) return reason;
-    if (run->scratch->approval.approve_again != 0) return POSTING_REASON_APPROVAL_REFUSED;
+    if (run->scratch->gate.approval.approve_again != 0) return POSTING_REASON_APPROVAL_REFUSED;
     if (run->scratch->after.post.will.kind == APPROVAL_WORDS_GOES_OUT) {
         turn.has_time = 1u;
         if (run->scratch->after.due.utc != 0) turn.wanted_utc = run->scratch->after.due.utc;
@@ -62,8 +56,8 @@ static void approve_turn(const posting_ask_run *run, const week_batch_turn *turn
     const answer_words_item item = {.post_id = pair->post_id, .shown_day = turn->shown_day,
                                     .is_moved = turn->has_time != 0 ? turn->is_moved : 0u};
     (void)posting_ask_check_pair(run, pair);
-    if (!posting_ask_emit_approve_wanted(run->out, &run->scratch->wanted)) return;
-    bump_count(&counts->approved);
+    if (!posting_ask_emit_approve_wanted(run->out, &run->scratch->gate.wanted)) return;
+    (void)posting_values_narrow_u16((size_t)counts->approved + 1u, &counts->approved);
     answer_words_put_item(run->scratch->answer_tail, &counts->tail_used, &item);
 }
 
@@ -84,7 +78,7 @@ static void refuse_rest(const posting_ask_run *run, size_t count, posting_ask_ba
         const uint8_t reason = run->scratch->reasons[index];
         if (reason == POSTING_REASON_OK) continue;
         if (counts->refused == 0) counts->first_reason = reason;
-        bump_count(&counts->refused);
+        (void)posting_values_narrow_u16((size_t)counts->refused + 1u, &counts->refused);
         append_refused(run, counts, &run->scratch->pairs[index], reason);
     }
 }

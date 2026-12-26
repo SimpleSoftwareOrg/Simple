@@ -139,7 +139,22 @@ void answer_words_period_head(posting_view_buf *buf, const editorial_posting_ans
     posting_view_buf_raw(buf, "\n", 1u);
 }
 
-void answer_words_edited(posting_view_buf *buf, const editorial_posting_answered *answer, ev_bytes tail, bool is_being_sent) {
+static const char *answer_words_edited_next_line(uint8_t approve_verdict) {
+    if (approve_verdict == ANSWER_WORDS_APPROVE_BEING_SENT) {
+        return "\nNothing of this new text goes out before it is approved. The post is being sent right now with its"
+               " older text, and the channel has not answered yet. Wait a minute, then call waiting: it names the next step.\n";
+    }
+    if (approve_verdict == ANSWER_WORDS_APPROVE_TAKES) {
+        return "\nNothing goes out before it is approved: call show, then approve.\n";
+    }
+    if (approve_verdict == ANSWER_WORDS_APPROVE_REFUSES) {
+        return "\nNothing goes out before it is approved: look at it with show; `approve` refuses this post now, and show says why.\n";
+    }
+    return "\nNothing goes out before it is approved: look at it with show.\n";
+}
+
+void answer_words_edited(posting_view_buf *buf, const editorial_posting_answered *answer, ev_bytes tail,
+                         uint8_t approve_verdict) {
     posting_view_buf_cstr(buf, "Edited post ");
     posting_view_buf_hex(buf, answer->post_id, EDITORIAL_ID_BYTES);
     posting_view_buf_cstr(buf, " revision=");
@@ -150,9 +165,7 @@ void answer_words_edited(posting_view_buf *buf, const editorial_posting_answered
         posting_view_buf_cstr(buf, " bytes=");
         posting_view_buf_u64(buf, answer->count);
     }
-    posting_view_buf_cstr(buf, is_being_sent ? "\nNothing of this new text goes out before it is approved. The post is being sent right now with its"
-                                               " older text, and the channel has not answered yet. Wait a minute, then call waiting: it names the next step.\n"
-                                             : "\nNothing goes out before it is approved: call show, then approve.\n");
+    posting_view_buf_cstr(buf, answer_words_edited_next_line(approve_verdict));
 }
 
 void answer_words_changed_text(posting_view_buf *buf, const editorial_posting_answered *answer, ev_bytes tail) {

@@ -11,7 +11,6 @@ static bool waits_in_line(const posting_view_ctx *ctx, const posting_alert_recor
 
 static void rank_alerts(const posting_view_ctx *ctx) {
     const posting_view_facts *facts = &ctx->facts;
-    memset(facts->order->post_refused, 0, sizeof facts->order->post_refused);
     for (uint32_t slot = 0; slot < POSTING_ALERTS_CAP; slot++) {
         const posting_alert_record *record = &facts->alerts->records[slot];
         const posts_entry *entry = posting_alerts_has_post(record) ? posts_find(facts->posts, record->post_id) : NULL;
@@ -50,15 +49,28 @@ static posting_order_key next_alert(const posting_view_facts *facts, const posti
     return best;
 }
 
+static void count_alert_drafts(const posting_view_facts *facts, need_words_drafts *drafts) {
+    for (uint32_t slot = 0; slot < POSTING_ALERTS_CAP; slot++) {
+        const posts_entry *entry;
+        uint8_t verdict;
+        if (facts->order->draft_member[slot] != drafts->channel) continue;
+        entry = posts_find(facts->posts, facts->alerts->records[slot].post_id);
+        drafts->count += 1u;
+        if (posting_view_lacks_picture(facts, entry)) {
+            drafts->no_picture += 1u;
+            continue;
+        }
+        verdict = posting_facts_may_approve(facts, entry);
+        if (verdict == POSTING_APPROVE_TAKES) drafts->can_approve += 1u;
+        else if (verdict == POSTING_APPROVE_REFUSES) drafts->refused += 1u;
+    }
+}
+
 static bool put_drafts_line(posting_view_buf *buf, const posting_view_ctx *ctx, const posting_alert_record *record) {
     const posting_view_facts *facts = &ctx->facts;
     need_words_drafts drafts = {.channel = facts->order->draft_member[record - facts->alerts->records]};
     if (drafts.channel == 0) return false;
-    for (uint32_t slot = 0; slot < POSTING_ALERTS_CAP; slot++) {
-        if (facts->order->draft_member[slot] != drafts.channel) continue;
-        drafts.count += 1u;
-        if (posting_view_lacks_picture(facts, posts_find(facts->posts, facts->alerts->records[slot].post_id))) drafts.no_picture += 1u;
-    }
+    count_alert_drafts(facts, &drafts);
     need_words_put_drafts(buf, &drafts);
     posting_names_append_tail(buf, facts, posts_find(facts->posts, record->post_id), " channel_name=");
     posting_view_buf_raw(buf, "\n", 1u);
@@ -112,7 +124,6 @@ static void format_alert_row(posting_view_buf *buf, const posting_view_ctx *ctx,
     posting_view_put_alert_planned(buf, ctx, record);
     if (record->kind == POSTING_ALERT_DRAFT_WAIT) put_draft_time(buf, ctx, record);
     posting_alerts_put_times(buf, record);
-    if (posting_alerts_has_post(record)) posting_view_note_refused(ctx, posts_find(ctx->facts.posts, record->post_id));
     posting_view_put_alert_action(buf, &ctx->facts, record);
     format_alert_address(buf, ctx, record);
     format_alert_names(buf, ctx, record);

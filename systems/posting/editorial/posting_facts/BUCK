@@ -40,6 +40,7 @@ c_library(
         "//systems/posting/editorial/drafting:drafting",
         "//systems/posting/editorial/editorial_rules:rules",
         "//systems/posting/editorial/lost_words:lost_words",
+        "//systems/posting/editorial/posting_ask:posting_ask",
         "//systems/posting/editorial/post_known:post_known",
         "//systems/posting/editorial/post_stand:post_stand",
         "//systems/posting/editorial/posting_alerts:posting_alerts",

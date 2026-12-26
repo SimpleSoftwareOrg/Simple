@@ -127,7 +127,7 @@ static void t_answer_words_of_a_single_answer(ctest_t *test) {
     answer_words_cleared(&buf, &answer);
     CHECK_EQ_STR(test, words_room, "Cleared stop site_id=3 reason=2\n");
     buf = words_open();
-    answer_words_edited(&buf, &answer, (ev_bytes){0}, false);
+    answer_words_edited(&buf, &answer, (ev_bytes){0}, ANSWER_WORDS_APPROVE_TAKES);
     CHECK_EQ_STR(test, words_room, "Edited post 05000000000000000000000000000000 revision=3\n"
                                    "Nothing goes out before it is approved: call show, then approve.\n");
 }
@@ -135,10 +135,18 @@ static void t_answer_words_of_a_single_answer(ctest_t *test) {
 static void t_answer_words_of_an_edit_during_a_call(ctest_t *test) {
     editorial_posting_answered answer = {.post_id = {5}, .revision = 3};
     posting_view_buf buf = words_open();
-    answer_words_edited(&buf, &answer, (ev_bytes){0}, true);
+    answer_words_edited(&buf, &answer, (ev_bytes){0}, ANSWER_WORDS_APPROVE_BEING_SENT);
     CHECK_EQ_STR(test, words_room, "Edited post 05000000000000000000000000000000 revision=3\n"
                                    "Nothing of this new text goes out before it is approved. The post is being sent right now with its older text,"
                                    " and the channel has not answered yet. Wait a minute, then call waiting: it names the next step.\n");
+    buf = words_open();
+    answer_words_edited(&buf, &answer, (ev_bytes){0}, ANSWER_WORDS_APPROVE_NOT_ASKED);
+    CHECK_EQ_STR(test, words_room, "Edited post 05000000000000000000000000000000 revision=3\n"
+                                   "Nothing goes out before it is approved: look at it with show.\n");
+    buf = words_open();
+    answer_words_edited(&buf, &answer, (ev_bytes){0}, ANSWER_WORDS_APPROVE_REFUSES);
+    CHECK_EQ_STR(test, words_room, "Edited post 05000000000000000000000000000000 revision=3\n"
+                                   "Nothing goes out before it is approved: look at it with show; `approve` refuses this post now, and show says why.\n");
 }
 
 static void t_answer_words_of_a_shown_post(ctest_t *test) {

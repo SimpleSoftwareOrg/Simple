@@ -44,6 +44,21 @@ static uint8_t has_begun(const posting_view_facts *facts, const posts_entry *ent
     return posting_rows_ahead(facts, entry) ? 0u : 1u;
 }
 
+_Static_assert((int)POSTING_APPROVE_NOT_ASKED == (int)LIVE_WORDS_APPROVE_NOT_ASKED &&
+               (int)POSTING_APPROVE_TAKES == (int)LIVE_WORDS_APPROVE_TAKES &&
+               (int)POSTING_APPROVE_REFUSES == (int)LIVE_WORDS_APPROVE_REFUSES, "approve verdicts match");
+_Static_assert((int)POSTING_APPROVE_NOT_ASKED == (int)POSTING_ANSWER_LINES_APPROVE_NOT_ASKED &&
+               (int)POSTING_APPROVE_TAKES == (int)POSTING_ANSWER_LINES_APPROVE_TAKES &&
+               (int)POSTING_APPROVE_REFUSES == (int)POSTING_ANSWER_LINES_APPROVE_REFUSES, "line verdicts match");
+
+static uint8_t live_case_verdict(const posting_view_facts *facts, const posts_entry *entry,
+                                 const live_words_case *item) {
+    if (entry == NULL || entry->state != EDITORIAL_POST_DRAFT || item->can_edit == 0) {
+        return POSTING_APPROVE_NOT_ASKED;
+    }
+    return posting_facts_may_approve(facts, entry);
+}
+
 live_words_case posting_facts_live_case(const posting_view_facts *facts, const posting_alert_record *record) {
     const post_known_books books = posting_facts_books(facts);
     const posts_entry *entry = posts_find(facts->posts, record->post_id);
@@ -56,6 +71,7 @@ live_words_case posting_facts_live_case(const posting_view_facts *facts, const p
     item.is_withdrawn = post_known_tells_withdrawal(&books, record) ? 1u : 0u;
     item.is_apart = item.is_withdrawn != 0 && posting_answer_lines_is_for_a_new_post(facts->content, entry) ? 1u : 0u;
     post_known_note_rights(&books, &item, record);
+    item.approve_verdict = live_case_verdict(facts, entry, &item);
     return item;
 }
 

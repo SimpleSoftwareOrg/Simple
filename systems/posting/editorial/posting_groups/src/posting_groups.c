@@ -4,10 +4,10 @@
 
 const posting_group_wait posting_groups_waiting[POSTING_VIEW_GROUPS - 1] = {
     {{"pictures_missing", "show", POSTING_ALERT_ARG_POST, {0}}, POSTING_VIEW_GROUP_PICTURES, {0}},
-    {{"drafts", "approve", POSTING_ALERT_ARG_POST, {0}}, POSTING_VIEW_GROUP_DRAFTS, {0}},
+    {{"drafts", "show", POSTING_ALERT_ARG_POST, {0}}, POSTING_VIEW_GROUP_DRAFTS, {0}},
     {{"edited_texts_kept", "show", POSTING_ALERT_ARG_POST, {0}}, POSTING_VIEW_GROUP_KEPT, {0}},
     {{"stale", "show", POSTING_ALERT_ARG_POST, {0}}, POSTING_VIEW_GROUP_STALE, {0}},
-    {{"held_batches", "approve", POSTING_ALERT_ARG_POST, {0}}, POSTING_VIEW_GROUP_HELD, {0}},
+    {{"held_batches", "show", POSTING_ALERT_ARG_POST, {0}}, POSTING_VIEW_GROUP_HELD, {0}},
     {{"publications_wait", NULL, POSTING_ALERT_ARG_PUB, {0}}, POSTING_VIEW_GROUP_WAITS, {0}},
     {{"unknown", "resolve", POSTING_ALERT_ARG_PUB, {0}}, POSTING_VIEW_GROUP_UNKNOWN, {0}},
     {{"manual_packs", "manual_posted", POSTING_ALERT_ARG_PUB, {0}}, POSTING_VIEW_GROUP_PACKS, {0}},
@@ -63,6 +63,18 @@ void posting_groups_put_arg(posting_view_buf *buf, uint8_t arg, const posting_gr
     }
 }
 
+static void posting_groups_put_tail(posting_view_buf *buf, const posting_group *group) {
+    if (group->others != 0) {
+        posting_view_buf_cstr(buf, group->others_label);
+        posting_view_buf_u64(buf, group->others);
+    }
+    if (group->refused != 0) {
+        posting_view_buf_cstr(buf, " others_refused=");
+        posting_view_buf_u64(buf, group->refused);
+    }
+    posting_view_buf_raw(buf, "\n", 1u);
+}
+
 void posting_groups_put_line(posting_view_buf *buf, int64_t now_us, const posting_group *group,
                              const posting_group_line *desc) {
     posting_view_buf_cstr(buf, desc->label);
@@ -77,9 +89,5 @@ void posting_groups_put_line(posting_view_buf *buf, int64_t now_us, const postin
     posting_view_buf_cstr(buf, " action=");
     posting_view_buf_cstr(buf, desc->action);
     posting_groups_put_arg(buf, desc->arg, group);
-    if (group->others != 0) {
-        posting_view_buf_cstr(buf, group->others_label);
-        posting_view_buf_u64(buf, group->others);
-    }
-    posting_view_buf_raw(buf, "\n", 1u);
+    posting_groups_put_tail(buf, group);
 }

@@ -31,6 +31,7 @@ typedef struct posting_view_scratch {
     publications_channel_view pub_views[POSTING_VIEW_INLINE_MAX];
     uint8_t blob_hash[IO_HASH_BYTES];
     posting_view_order order;
+    posting_approve_ask approve_ask;
     posting_order_key wait_chosen[40];
     posting_parts wait_parts;
     posting_route_address wait_picture;

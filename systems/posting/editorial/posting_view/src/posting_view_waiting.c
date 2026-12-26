@@ -94,7 +94,6 @@ static uint8_t group_of_post(const posting_view_facts *facts, const posts_entry 
 
 void posting_view_note_waiting(const posting_view_facts *facts) {
     posting_answer_lines_note_told(facts->alerts, facts->posts, facts->order->post_told);
-    memset(facts->order->post_refused, 0, sizeof facts->order->post_refused);
     for (uint32_t idx = 0; idx < PUBLICATIONS_CAP; idx++) {
         facts->order->pub_waits[idx] = group_of_pub(facts, &facts->pubs->records[idx]);
     }
@@ -173,19 +172,10 @@ static void scan_waiting_pubs(const posting_view_facts *facts, const posting_ord
     }
 }
 
-static void note_row_refused(const posting_view_ctx *ctx, const posting_order_key *item) {
-    const posts_entry *entry = item->kind == POSTING_VIEW_ROW_POST ? &ctx->facts.posts->entries[item->slot] : NULL;
-    if (item->kind == POSTING_VIEW_ROW_HELD) {
-        entry = posts_find(ctx->facts.posts, posting_facts_missing_beside(&ctx->facts, &ctx->facts.posts->entries[item->slot]).post_id);
-    }
-    posting_view_note_refused(ctx, entry);
-}
-
 static bool append_whole_wait_row(const posting_view_ctx *ctx, const posting_order_key *item, posting_view_buf *buf) {
     size_t mark = buf->used;
     posting_when_plan plan = {0};
     if (item->kind == POSTING_VIEW_ROW_POST) plan = posting_view_proposal_of(ctx, &ctx->facts.posts->entries[item->slot]);
-    note_row_refused(ctx, item);
     posting_view_fill_wait_row(&ctx->facts, item, &plan, buf);
     if (!buf->overflow) return true;
     buf->used = mark;
@@ -217,10 +207,10 @@ bool posting_view_can_approve_post(const posting_view_ctx *ctx, const posts_entr
     uint8_t hash[EDITORIAL_HASH_BYTES];
     if (entry == NULL || entry->channel == 0u || entry->channel > EDITORIAL_CHANNELS_MAX) return false;
     after = posting_view_after_approve(ctx, entry);
-    if (entry->state != EDITORIAL_POST_DRAFT && ctx->scratch->judge_room.approval.approve_again == 0u) return false;
+    if (entry->state != EDITORIAL_POST_DRAFT && ctx->scratch->judge_room.gate.approval.approve_again == 0u) return false;
     if (after->post.will.kind == APPROVAL_WORDS_NOT_ASKED || after->post.will.kind == APPROVAL_WORDS_CANNOT) return false;
-    if (!approval_words_sheet_hash(&after->post, &ctx->scratch->judge_room.approval, hash)) return false;
-    return approval_words_sheet_why(&after->post, &ctx->scratch->judge_room.approval, hash) == POSTING_REASON_OK;
+    if (!approval_words_sheet_hash(&after->post, &ctx->scratch->judge_room.gate.approval, hash)) return false;
+    return approval_words_sheet_why(&after->post, &ctx->scratch->judge_room.gate.approval, hash) == POSTING_REASON_OK;
 }
 
 void posting_view_fill_wait_entry(const posting_view_ctx *ctx, const posts_entry *entry, posting_page_wait_row *row) {
@@ -255,7 +245,7 @@ static void gather_wait_refuse(const posting_view_ctx *ctx, const posting_order_
     if (item->kind != POSTING_VIEW_ROW_POST || entry == NULL || entry->state != EDITORIAL_POST_DRAFT) return;
     if (entry->channel == 0u || entry->channel > EDITORIAL_CHANNELS_MAX || row->can_approve != 0u) return;
     row->refuse_post = &ctx->scratch->judge_room.after.post;
-    row->refuse_found = &ctx->scratch->judge_room.approval;
+    row->refuse_found = &ctx->scratch->judge_room.gate.approval;
 }
 
 static void gather_wait_row(const void *raw, const posting_order_key *item,
@@ -272,7 +262,6 @@ static void gather_wait_row(const void *raw, const posting_order_key *item,
     if (entry != NULL) posting_view_fill_wait_entry(ctx, entry, row);
     else if (rec != NULL) row->channel = rec->channel;
     fill_wait_due(facts, item, entry, row);
-    note_row_refused(ctx, item);
     posting_view_fill_wait_row(facts, item, &row->plan, text_buf);
     row->step_is_general = posting_answer_lines_is_deny_do(posting_view_buf_part_of(text_buf, POSTING_PART_DO)) ? 1u : 0u;
     gather_wait_refuse(ctx, item, entry, row);
@@ -330,6 +319,8 @@ void posting_view_visit_waiting(const posting_view_facts *facts, posting_view_sc
     posting_page_wait_source source = {.chosen = scratch->wait_chosen};
     posting_order_key cursor = {0};
     ctx.facts.order = &scratch->order;
+    ctx.facts.approve_ask = &scratch->approve_ask;
+    posting_approve_reset(&scratch->approve_ask);
     posting_view_note_waiting(&ctx.facts);
     order_list(&ctx.facts, ask->list);
     source.total = count_listed(&ctx.facts);

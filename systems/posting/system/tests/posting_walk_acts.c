@@ -297,6 +297,35 @@ static bool walk_restart_after_it_was_done(ctest_t *test) {
     return true;
 }
 
+static bool walk_edit_price(ctest_t *test) {
+    walk_world *world = walk_now();
+    if (!walk_post_tool(test, POSTING_TOOL_EDIT, ",\"text\":\"Entry number 10 EUR\"")) return false;
+    world->texts += 1u;
+    world->draft_text = world->texts;
+    world->is_rejected = 0;
+    world->is_told = 0;
+    world->is_unapproved = 1;
+    return true;
+}
+
+static bool walk_ban_draft_word(ctest_t *test) {
+    static _Alignas(8) unsigned char room[sizeof(editorial_rule_term) + 16u];
+    const char *word = walk_now()->draft_text == 0u ? "dance" : "number";
+    uint8_t word_len = (uint8_t)strlen(word);
+    editorial_rule_term added = {.term_bytes = word_len};
+    (void)test;
+    memcpy(room, &added, sizeof added);
+    memcpy(room + sizeof added, word, word_len);
+    return posting_bench_step(approval_kit_bench(), EDITORIAL_RULE_TERM_ADDED, room,
+                              (uint32_t)(sizeof added + word_len)) == EVSTEP_DONE;
+}
+
+static bool walk_forbid_prices(ctest_t *test) {
+    editorial_rule_cadence_set cadence = {.channel = walk_now()->channel, .max_per_day = 2u, .forbid_prices = 1u};
+    (void)test;
+    return posting_bench_step(approval_kit_bench(), EDITORIAL_RULE_CADENCE_SET, &cadence, sizeof cadence) == EVSTEP_DONE;
+}
+
 static const char WALK_SETTINGS[] = "VdGUCDIAomRHPkzE";
 
 static const walk_letter WALK_LETTERS[] = {
@@ -309,7 +338,8 @@ static const walk_letter WALK_LETTERS[] = {
     {'B', walk_week_goes_out}, {'M', walk_somebody_posts_the_same},
     {'t', walk_twin_approved}, {'j', walk_twin_corrected}, {'i', walk_twin_withdrawn}, {'g', walk_twin_loses_an_answer}, {'o', walk_twin_is_switched},
     {'I', walk_worked_by_hand}, {'K', walk_open_the_pack}, {'L', walk_schedule_anew}, {'A', walk_back_at_the_api}, {'u', walk_answers_falsely},
-    {'V', walk_place_changes}, {'d', walk_place_goes_away}, {'G', walk_place_on_a_wrong_route}, {'U', walk_place_is_set}};
+    {'V', walk_place_changes}, {'d', walk_place_goes_away}, {'G', walk_place_on_a_wrong_route}, {'U', walk_place_is_set},
+    {'q', walk_ban_draft_word}, {'J', walk_edit_price}, {'F', walk_forbid_prices}};
 
 static bool walk_do(ctest_t *test, const walk_letter *step) {
     const char letter = step->letter;
