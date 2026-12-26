@@ -62,8 +62,8 @@ static const char *const opencode_at_main[] = {
     "--volume=/srv/factory/work/briefs/42:/work/brief:ro",
     "--volume=/data/toolchains:/work/repo/gate/toolchains/prefetched:ro",
     "--volume=/data/secrets/model.key:/run/factory/model.key:ro",
-    "--memory=8589934592",
-    "--memory-swap=8589934592",
+    "--memory=10737418240",
+    "--memory-swap=10737418240",
     "--ulimit=core=0",
     "--cpus=6.000",
     "--pids-limit=2048",
@@ -91,8 +91,8 @@ static const char *const agy_at_main[] = {
     "--volume=/data/out/1/box:/run/factory/out:ro",
     "--volume=/data/out/1/box/hosts:/etc/hosts:ro",
     "--tmpfs=/run/factory/tmp:rw,exec,nosuid,nodev,size=2147483648,mode=1777",
-    "--memory=8589934592",
-    "--memory-swap=8589934592",
+    "--memory=10737418240",
+    "--memory-swap=10737418240",
     "--ulimit=core=0",
     "--cpus=6.000",
     "--pids-limit=2048",
@@ -142,11 +142,11 @@ static void t_the_agent_gets_its_five_mounts(ctest_t *test) {
     CHECK(test, argument("--volume=/data/secrets/model.key:/run/factory/model.key:ro"));
 }
 
-static void t_the_agent_gets_eight_gibibytes_and_six_processors(ctest_t *test) {
+static void t_the_agent_gets_ten_gibibytes_and_six_processors(ctest_t *test) {
     CHECK(test, refusal_of(local_image, "/data/secrets/model.key", "") == NULL);
     CHECK_EQ_U64(test, factory_agent_spec(&agent).mount_count, 4u);
-    CHECK(test, argument("--memory=8589934592"));
-    CHECK(test, argument("--memory-swap=8589934592"));
+    CHECK(test, argument("--memory=10737418240"));
+    CHECK(test, argument("--memory-swap=10737418240"));
     CHECK(test, argument("--ulimit=core=0"));
     CHECK(test, argument("--cpus=6.000"));
     CHECK(test, argument("--pids-limit=2048"));
@@ -344,5 +344,5 @@ CTEST_SUITE("factory_agent",
             {"an_agent_without_a_scan_is_refused", t_an_agent_without_a_scan_is_refused},
             {"no_setting_runs_the_placeholder", t_no_setting_runs_the_placeholder},
             {"the_agent_gets_its_five_mounts", t_the_agent_gets_its_five_mounts},
-            {"the_agent_gets_eight_gibibytes_and_six_processors", t_the_agent_gets_eight_gibibytes_and_six_processors},
+            {"the_agent_gets_ten_gibibytes_and_six_processors", t_the_agent_gets_ten_gibibytes_and_six_processors},
             {"bad_settings_are_refused_by_name", t_bad_settings_are_refused_by_name})

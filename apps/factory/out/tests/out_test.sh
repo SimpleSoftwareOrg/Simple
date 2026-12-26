@@ -228,13 +228,17 @@ check "nor can others read it" 700 "$(stat -c %a "$dir/private")"
 sum="$(sha256sum < "$dir/box/ca.crt")"
 stop "$out"
 cp -r "$here" "$work/copy"
-for text in "" "POST $sign /token/.*" "$sign /token" "POST $sign /token extra"; do
+for text in "" "agy POST $sign /token/.*" "agy $sign /token" "POST $sign /token" "other POST $sign /token" "agy POST $sign /token extra"; do
   cp "$here/allowed.txt" "$work/copy/allowed.txt"
   [ -n "$text" ] && echo "$text" >> "$work/copy/allowed.txt" || : > "$work/copy/allowed.txt"
   code=0
   "$work/copy/factory-out" --dir "$work/other" --haproxy "$tree" --make > "$work/said" 2>&1 || code=$?
   check "a list with \"$text\": no start" "2 1" "$code $(grep -c 'allowed.txt is missing, empty or has a wrong line' "$work/said")"
 done
+grep -v '^claude ' "$here/allowed.txt" > "$work/copy/allowed.txt"
+code=0
+"$work/copy/factory-out" --dir "$work/other" --haproxy "$tree" --program claude --make > "$work/said" 2>&1 || code=$?
+check "a program without a line: no start" "2 1" "$code $(grep -c 'allowed.txt has no line for claude' "$work/said")"
 check "no way out: a clear end" 000 "$(ask "$sign" /token -d a=b)"
 way_out --requests 3
 check "a second start leaves the inner HAProxy alive" 0 "$(kill -0 "$bridge" 2> /dev/null; echo $?)"
@@ -302,6 +306,31 @@ for _ in $(seq 250); do questions+=("https://$sign/own-check"); done
 curl -s -m 60 --cacert "$dir/box/ca.crt" --connect-to ::127.0.0.1:443 -o /dev/null "${questions[@]}"
 settled
 check "our question is logged 200 times an hour, not without end" 200 "$(($(grep -c '^[0-9]* refused 403 own-check ' "$log") - own))"
+stop "$out"
+vendor=api.anthropic.com
+real_certificate "DNS:$vendor"
+far_side
+way_out --program claude
+check "the names inside are those of this program" "$vendor" "$(sed -n 's/^127.0.0.1 //p' "$dir/box/hosts" | grep -v '^localhost$')"
+check "Claude Code's request comes through" 200 "$(ask "$vendor" '/v1/messages?beta=true' -d a=b)"
+check "to its vendor" "$vendor" "$(jq -r .name "$work/arrived" | tail -n 1)"
+for path in / /v1/files /v1/messages/batches /v1/messages/count_tokens /v1/sessions /api/oauth/usage /api/hello; do
+  refused "the vendor's $path" 403 "$(ask "$vendor" "$path" -d a=b)"
+done
+refused "a listed path with another method" 403 "$(ask "$vendor" /v1/messages)"
+refused "another host behind its greeting" 403 "$(ask "$vendor" /v1/messages -d a=b -H "Host: $sign")"
+refused "a name of the other program" 000 "$(ask "$sign" /token -d a=b)"
+refused "a name of nobody" 000 "$(ask "$other" / -d a=b)"
+check "our question goes to this name" 403 "$(ask "$vendor" /own-check)"
+settled_at() { ask "$vendor" /settled > /dev/null; wait_for grep -q "^[0-9]* refused 403 not listed $(sum_of "GET $vendor /settled") " "$log"; }
+own="$(grep -c '^[0-9]* refused 403 own-check ' "$log" || true)"
+ask "$vendor" /own-check > /dev/null
+settled_at
+check "and the log calls it our own there too" $((own + 1)) "$(grep -c '^[0-9]* refused 403 own-check ' "$log" || true)"
+stop "$out"
+stop "$far"
+real_certificate "DNS:*.googleapis.com"
+way_out
 kill -KILL "$out"
 wait "$out" 2> /dev/null || true
 check "killed hard, it leaves its socket behind" 0 "$(test -S "$dir/box/out.sock"; echo $?)"
