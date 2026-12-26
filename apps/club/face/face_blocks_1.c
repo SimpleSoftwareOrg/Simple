@@ -147,14 +147,15 @@ static const char face_block_coming_document[] =
     "\":[{\"id\":\"root\",\"component\":\"Column\",\"children\":[\"calm\",\"nights\"]},{\"id\":\"calm\",\"component\":\"Colum"
     "n\",\"children\":{\"path\":\"/nights/none\",\"componentId\":\"calm_words\"}},{\"id\":\"calm_words\",\"component\":\"Text"
     "\",\"juiVerbatim\":true,\"text\":{\"@path\":\"text\"}},{\"id\":\"nights\",\"component\":\"Column\",\"children\":{\"path"
-    "\":\"/nights/rows\",\"componentId\":\"night\"}},{\"id\":\"night\",\"component\":\"Button\",\"variant\":\"borderless\",\""
-    "child\":\"night_line\",\"action\":{\"event\":{\"name\":\"_go\",\"context\":{\"to\":{\"@path\":\"to\"}}}}},{\"id\":\"nigh"
-    "t_line\",\"component\":\"Row\",\"align\":\"center\",\"children\":[\"night_what\"]},{\"id\":\"night_what\",\"component\":"
-    "\"Column\",\"weight\":1,\"children\":[\"night_title\",\"night_facts\"]},{\"id\":\"night_title\",\"component\":\"Text\","
-    "\"juiVerbatim\":true,\"text\":{\"@path\":\"title\"}},{\"id\":\"night_facts\",\"component\":\"Row\",\"children\":[\"night"
-    "_when\",\"night_state\"]},{\"id\":\"night_when\",\"component\":\"Text\",\"juiVerbatim\":true,\"juiTone\":\"quiet\",\"tex"
-    "t\":{\"@path\":\"day_words\"}},{\"id\":\"night_state\",\"component\":\"Text\",\"juiVerbatim\":true,\"juiTone\":\"quiet\""
-    ",\"text\":{\"@path\":\"state_words\"}}]}";
+    "\":\"/nights/rows\",\"componentId\":\"night\"}},{\"id\":\"night\",\"component\":\"Column\",\"children\":[\"begins\",\"ni"
+    "ght_tap\"]},{\"id\":\"begins\",\"component\":\"Column\",\"children\":{\"path\":\"begins\",\"componentId\":\"begins_words"
+    "\"}},{\"id\":\"begins_words\",\"component\":\"Text\",\"juiVerbatim\":true,\"juiTone\":\"quiet\",\"text\":{\"@path\":\"te"
+    "xt\"}},{\"id\":\"night_tap\",\"component\":\"Button\",\"variant\":\"borderless\",\"child\":\"night_line\",\"action\":{\""
+    "event\":{\"name\":\"_go\",\"context\":{\"to\":{\"@path\":\"to\"}}}}},{\"id\":\"night_line\",\"component\":\"Row\",\"alig"
+    "n\":\"center\",\"children\":[\"night_day\",\"night_title\",\"night_end\"]},{\"id\":\"night_day\",\"component\":\"Text\","
+    "\"juiVerbatim\":true,\"juiTone\":\"quiet\",\"weight\":2,\"text\":{\"@path\":\"day_short\"}},{\"id\":\"night_title\",\"co"
+    "mponent\":\"Text\",\"juiVerbatim\":true,\"weight\":7,\"text\":{\"@path\":\"title\"}},{\"id\":\"night_end\",\"component\""
+    ":\"Text\",\"juiVerbatim\":true,\"juiTone\":\"quiet\",\"text\":{\"@path\":\"end_words\"}}]}";
 static const char *const face_block_coming_nights_also[] = {"id"};
 static const face_source face_block_coming_sources[] = {
     {.name = "nights", .look = &club_look_calendar_upcoming, .also = face_block_coming_nights_also, .also_count = 1},

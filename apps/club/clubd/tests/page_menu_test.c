@@ -51,19 +51,19 @@ static const char *const MENU_PEOPLE[MENU_TOKENS] = {"page01", "page02", "page04
 static const char *const MENU_STRANGERS[MENU_TOKENS] = {"page05", "page06"};
 
 static void t_tonight_is_as_it_was(ctest_t *test) {
-    CHECK_EQ_STR(test, menu_sums("/", MENU_PEOPLE), "cb64a1d8b6cca304 39b16bdd83cf88cc");
+    CHECK_EQ_STR(test, menu_sums("/", MENU_PEOPLE), "7e075cd58eece58d 07050808d7c8c8e6");
 }
 
 static void t_nights_is_as_it_was(ctest_t *test) {
-    CHECK_EQ_STR(test, menu_sums("/nights", MENU_PEOPLE), "9e0ae338952c8317 7955b2b1d9afb014");
+    CHECK_EQ_STR(test, menu_sums("/nights", MENU_PEOPLE), "ec9aa7ad54446f24 7057fd16d6adb9f1");
 }
 
 static void t_a_night_is_as_it_was(ctest_t *test) {
-    CHECK_EQ_STR(test, menu_sums("/night/2027-01-16", MENU_PEOPLE), "6a1e699815cdf238 47a83d034e38a886");
+    CHECK_EQ_STR(test, menu_sums("/night/2027-01-16", MENU_PEOPLE), "ba596ceaa3bb1d13 332597fc5b862afc");
 }
 
 static void t_my_shifts_is_as_it_was(ctest_t *test) {
-    CHECK_EQ_STR(test, menu_sums("/shifts", MENU_PEOPLE), "b307901ddc9772e6 ab3c9addf4fcd14c");
+    CHECK_EQ_STR(test, menu_sums("/shifts", MENU_PEOPLE), "6484cf18b114d1ad e9e439d88f8de904");
 }
 
 static void t_who_is_not_known_gets_the_same_menu_as_before(ctest_t *test) {
@@ -100,7 +100,25 @@ static void t_the_menu_lists_the_pages_when_no_link_is_set(ctest_t *test) {
     CHECK(test, !page_kit_says("openUrl"));
 }
 
+static uint32_t menu_count_in(const char *text, const char *needle) {
+    uint32_t found = 0;
+    size_t length = strlen(needle);
+    for (const char *place = strstr(text, needle); place != NULL; place = strstr(place + length, needle)) found++;
+    return found;
+}
+
+static void t_nights_groups_by_week_and_cuts_long_name(ctest_t *test) {
+    CHECK(test, page_kit_start(MENU_LINKS) && page_kit_club());
+    CHECK(test, menu_get("/nights", 0, "page02"));
+    CHECK_EQ_U64(test, menu_count_in(page_kit_reply, "\"This week\""), 1);
+    CHECK_EQ_U64(test, menu_count_in(page_kit_reply, "\"Next week\""), 1);
+    CHECK_EQ_U64(test, menu_count_in(page_kit_reply, "\"Later\""), 0);
+    CHECK(test, page_kit_says("Slow Music and Long Letters: an evening for everybody\xE2\x80\xA6"));
+    CHECK(test, !page_kit_says("everybody wh"));
+}
+
 CTEST_SUITE("clubd_page_menu", {"tonight_is_as_it_was", t_tonight_is_as_it_was}, {"nights_is_as_it_was", t_nights_is_as_it_was},
+            {"nights_groups_by_week_and_cuts_long_name", t_nights_groups_by_week_and_cuts_long_name},
             {"a_night_is_as_it_was", t_a_night_is_as_it_was}, {"my_shifts_is_as_it_was", t_my_shifts_is_as_it_was},
             {"who_is_not_known_gets_the_same_menu_as_before", t_who_is_not_known_gets_the_same_menu_as_before},
             {"the_menu_lists_the_five_pages_at_every_width", t_the_menu_lists_the_five_pages_at_every_width},
