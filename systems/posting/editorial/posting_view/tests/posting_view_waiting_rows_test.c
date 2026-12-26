@@ -207,7 +207,7 @@ static const wait_rows_expect wait_rows_exp_group[POSTING_VIEW_GROUPS] = {
            "(event not known)", "Channel 1", "20834", "10000000000000000000000000000003", NULL,
            "post:10000000000000000000000000000003", "Post body", "0"},
     [4] = {"waits_for_the_others", "Waits for the others", "held for the week's batch: 1 of 2 approved",
-           "this post is approved already and waits for post 10000000000000000000000000000002: approve that one, or withdraw it",
+           "this post is approved already and waits for post 10000000000000000000000000000002: do first what its own row says, or withdraw it",
            "(event not known)", "Channel 1", "20834", "10000000000000000000000000000001",
            "5bff8bc9db682be8c4759018a575fbdb", "post:10000000000000000000000000000001", "Post body", "0"},
     [5] = {"by_hand", "By hand", "To be posted by hand", NULL,

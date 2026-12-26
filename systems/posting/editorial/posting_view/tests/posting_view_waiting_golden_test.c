@@ -30,7 +30,8 @@ static void t_waiting_golden_text_groups(ctest_t *test) {
     posting_view_wait_kit_text_row(2u, POSTING_VIEW_GROUP_DRAFTS);
     posting_view_gold_expect(test,
         "waiting: 1\n"
-        "post 10000000000000000000000000000002 rev=1 ch=1 state=draft ts=1800000002 action=approve"
+        "post 10000000000000000000000000000002 rev=1 ch=1 state=draft ts=1800000002 action=show"
+        " do=look at it with show; `approve` refuses this post now, and show says why"
         " date=2027-01-16 08:00 title=(event not known)\n");
     CHECK(test, posting_view_wait_kit_open(&posting_view_gold_bench));
     posting_view_wait_kit_text_row(3u, POSTING_VIEW_GROUP_STALE);
@@ -66,10 +67,11 @@ static void t_waiting_golden_held_and_state_groups(ctest_t *test) {
     posting_view_gold_expect(test,
         "waiting: 2\n"
         "pub 5bff8bc9db682be8c4759018a575fbdb post=10000000000000000000000000000001 rev=1 ch=1 state=held"
-        " action=approve post_id=10000000000000000000000000000002"
-        " do=this post is approved already and waits for post 10000000000000000000000000000002: approve that one, or withdraw it"
+        " action=show post_id=10000000000000000000000000000002"
+        " do=this post is approved already and waits for post 10000000000000000000000000000002: do first what its own row says, or withdraw it"
         " reason=held for the week's batch: 1 of 2 approved date=2027-01-16 08:00 title=(event not known)\n"
-        "post 10000000000000000000000000000002 rev=1 ch=1 state=draft ts=1800000002 action=approve"
+        "post 10000000000000000000000000000002 rev=1 ch=1 state=draft ts=1800000002 action=show"
+        " do=look at it with show; `approve` refuses this post now, and show says why"
         " proposed=no free time is left before the start"
         " date=2027-01-16 08:00 title=(event not known)\n");
 }
@@ -267,19 +269,22 @@ static void t_waiting_golden_proposed_times(ctest_t *test) {
     posting_view_wait_kit_seed_plan(POSTING_VIEW_WAIT_KIT_PLAN_TIME);
     posting_view_gold_expect(test,
         "waiting: 1\n"
-        "post 10000000000000000000000000000001 rev=1 ch=1 state=draft ts=1800000001 action=approve"
+        "post 10000000000000000000000000000001 rev=1 ch=1 state=draft ts=1800000001 action=show"
+        " do=look at it with show; `approve` refuses this post now, and show says why"
         " proposed=2027-01-24 09:00 channel=news date=2027-01-25 08:00 title=(event not known)\n");
     CHECK(test, posting_view_wait_kit_open(&posting_view_gold_bench));
     posting_view_wait_kit_seed_plan(POSTING_VIEW_WAIT_KIT_PLAN_RHYTHM);
     posting_view_gold_expect(test,
         "waiting: 1\n"
-        "post 10000000000000000000000000000001 rev=1 ch=1 state=draft ts=1800000001 action=approve"
+        "post 10000000000000000000000000000001 rev=1 ch=1 state=draft ts=1800000001 action=show"
+        " do=look at it with show; `approve` refuses this post now, and show says why"
         " proposed=2027-01-24 09:00 channel=news date=2027-01-25 08:00 title=(event not known)\n");
     CHECK(test, posting_view_wait_kit_open(&posting_view_gold_bench));
     posting_view_wait_kit_seed_plan(POSTING_VIEW_WAIT_KIT_PLAN_NO_TIME);
     posting_view_gold_expect(test,
         "waiting: 1\n"
-        "post 10000000000000000000000000000001 rev=1 ch=1 state=draft ts=1800000001 action=approve"
+        "post 10000000000000000000000000000001 rev=1 ch=1 state=draft ts=1800000001 action=show"
+        " do=look at it with show; `approve` refuses this post now, and show says why"
         " proposed=no free time is left before the start channel=news date=2027-01-15 08:30 title=(event not known)\n");
 }
 
@@ -288,19 +293,22 @@ static void t_waiting_golden_proposed_held_and_week(ctest_t *test) {
     posting_view_wait_kit_seed_plan(POSTING_VIEW_WAIT_KIT_PLAN_HELD);
     posting_view_gold_expect(test,
         "waiting: 2\n"
-        "post 10000000000000000000000000000001 rev=1 ch=1 state=draft ts=1800000001 action=approve"
+        "post 10000000000000000000000000000001 rev=1 ch=1 state=draft ts=1800000001 action=show"
+        " do=look at it with show; `approve` refuses this post now, and show says why"
         " proposed=2027-01-24 09:00 channel=news date=2027-01-25 08:00 title=(event not known)\n"
         "pub 2bb15fb74fab140cd7ad42c7d3ff3b5c post=10000000000000000000000000000002 rev=1 ch=1"
-        " state=held action=approve post_id=10000000000000000000000000000001"
-        " do=this post is approved already and waits for post 10000000000000000000000000000001: approve that one, or withdraw it"
+        " state=held action=show post_id=10000000000000000000000000000001"
+        " do=this post is approved already and waits for post 10000000000000000000000000000001: do first what its own row says, or withdraw it"
         " reason=held for the week's batch: 1 of 2 approved channel=news date=2027-01-25 08:00 title=(event not known)\n");
     CHECK(test, posting_view_wait_kit_open(&posting_view_gold_bench));
     posting_view_wait_kit_seed_plan(POSTING_VIEW_WAIT_KIT_PLAN_WHOLE_WEEK);
     posting_view_gold_expect(test,
         "waiting: 2\n"
-        "post 10000000000000000000000000000001 rev=1 ch=1 state=draft ts=1800000001 action=approve"
+        "post 10000000000000000000000000000001 rev=1 ch=1 state=draft ts=1800000001 action=show"
+        " do=look at it with show; `approve` refuses this post now, and show says why"
         " proposed=2027-01-24 09:00 with the whole week, at the latest 2027-01-25 07:00 channel=news date=2027-01-25 08:00 title=(event not known)\n"
-        "post 10000000000000000000000000000002 rev=1 ch=1 state=draft ts=1800000002 action=approve"
+        "post 10000000000000000000000000000002 rev=1 ch=1 state=draft ts=1800000002 action=show"
+        " do=look at it with show; `approve` refuses this post now, and show says why"
         " proposed=2027-01-23 09:00 with the whole week, at the latest 2027-01-25 07:00 channel=news date=2027-01-25 08:00 title=(event not known)\n");
 }
 
@@ -310,14 +318,16 @@ static void t_waiting_golden_titles_and_side(ctest_t *test) {
     posting_view_wait_kit_post(1u, 1u, EDITORIAL_POST_DRAFT, POSTING_VIEW_WAIT_KIT_DAY);
     posting_view_gold_expect(test,
         "waiting: 1\n"
-        "post 10000000000000000000000000000001 rev=1 ch=1 state=draft ts=1800000001 action=approve"
+        "post 10000000000000000000000000000001 rev=1 ch=1 state=draft ts=1800000001 action=show"
+        " do=look at it with show; `approve` refuses this post now, and show says why"
         " date=2027-01-16 08:00 title=Show do=x reason=y action=z\n");
     CHECK(test, posting_view_wait_kit_open(&posting_view_gold_bench));
     posting_view_wait_kit_event(2u, POSTING_VIEW_WAIT_KIT_DAY, "Bad\t\x01\x7fTitle");
     posting_view_wait_kit_post(2u, 1u, EDITORIAL_POST_DRAFT, POSTING_VIEW_WAIT_KIT_DAY);
     posting_view_gold_expect(test,
         "waiting: 1\n"
-        "post 10000000000000000000000000000002 rev=1 ch=1 state=draft ts=1800000002 action=approve"
+        "post 10000000000000000000000000000002 rev=1 ch=1 state=draft ts=1800000002 action=show"
+        " do=look at it with show; `approve` refuses this post now, and show says why"
         " date=2027-01-16 08:00 title=Bad   Title\n");
     CHECK(test, posting_view_wait_kit_open(&posting_view_gold_bench));
     posting_view_wait_kit_seed_side_note(3u, 1u);
@@ -337,7 +347,8 @@ static void t_waiting_golden_page_after_offset(ctest_t *test) {
     CHECK(test, posting_view_wait_kit_render(&posting_view_gold_bench, 16u, 16u));
     CHECK_EQ_STR(test, posting_view_gold_bench.rendered,
         "waiting: 17\n"
-        "post 10000000000000000000000000000011 rev=1 ch=1 state=draft ts=1800000017 action=approve"
+        "post 10000000000000000000000000000011 rev=1 ch=1 state=draft ts=1800000017 action=show"
+        " do=look at it with show; `approve` refuses this post now, and show says why"
         " date=2027-01-16 08:00 title=(event not known)\n");
 }
 

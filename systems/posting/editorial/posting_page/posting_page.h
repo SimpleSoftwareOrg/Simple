@@ -66,6 +66,7 @@ typedef struct posting_page_wait_row {
     uint8_t channel;
     uint8_t group;
     uint8_t can_approve;
+    uint8_t step_is_general;
     uint8_t post_state;
 } posting_page_wait_row;
 

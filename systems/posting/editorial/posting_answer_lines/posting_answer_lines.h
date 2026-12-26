@@ -52,13 +52,16 @@ typedef struct posting_answer_lines_leaving {
 
 typedef struct posting_answer_lines_need_out {
     const need_words_post *post;
+    const uint8_t *lost_pub_id;
     const char *why_label;
     const char *step_label;
     const char *end;
     posting_part why_part;
     posting_part step_part;
     uint8_t need;
-    uint8_t reserved[7];
+    uint8_t older_message;
+    uint8_t is_show;
+    uint8_t reserved[5];
 } posting_answer_lines_need_out;
 
 void posting_answer_lines_put_written(posting_view_buf *buf, const posting_content_state *content,
@@ -124,7 +127,18 @@ size_t posting_answer_lines_count_ranked(const int64_t *post_rank, size_t post_c
 void posting_answer_lines_put_waiting_head(posting_view_buf *buf, size_t total);
 posting_part posting_answer_lines_label_part(const char *label);
 void posting_answer_lines_put_label(posting_view_buf *buf, posting_part part, const char *label);
+void posting_answer_lines_put_older(posting_view_buf *buf, const posting_answer_lines_need_out *out);
+bool posting_answer_lines_put_need_or_older(posting_view_buf *buf, const posting_answer_lines_need_out *out);
 void posting_answer_lines_put_need_text(posting_view_buf *buf, const posting_answer_lines_need_out *out);
+lost_words_step posting_answer_lines_deny_draft(lost_words_step step, uint8_t state,
+                                                bool is_refused, uint8_t older_message);
+bool posting_answer_lines_is_deny_do(core_str_t todo);
+void posting_answer_lines_deny_do(posting_view_buf *buf, lost_words_step step);
+void posting_answer_lines_put_seen(posting_view_buf *buf, uint32_t confirmed,
+                                   bool unseen, bool is_business);
+void posting_answer_lines_put_unseen(posting_view_buf *buf, uint32_t total, uint32_t reviewed);
+bool posting_answer_lines_say_scheduled(posting_view_buf *buf, const posting_when_plan *plan,
+                                        bool leaves_batch);
 
 void posting_answer_lines_put_step(posting_view_buf *buf, const lost_words_step *step,
                                    const uint8_t post_id[EDITORIAL_ID_BYTES]);
