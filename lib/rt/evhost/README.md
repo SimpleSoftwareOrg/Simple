@@ -19,6 +19,7 @@ Source files, by concern:
 | `src/evhost_skip.c` | the rule about unread records, the rows of the skipped kinds and their system names |
 | `src/evhost_open.c` | `evhost_open`: the open sequence |
 | `src/evhost_start.c` | the OPEN group, redelivery, the start group |
+| `src/evhost_version.c` | the version that wrote a record: the digests of the config, the number at a start, `rt.version`, the stamp after a step |
 | `src/evhost_group.c` | one group: wall stamp, budget check, one step, the `check_states` digest |
 | `src/evhost_finish.c` | commit, refold, delivery, refusal count |
 | `src/evhost_run.c` | `evhost_run`: free space, readiness, the order rule |
@@ -47,7 +48,7 @@ Layout, from `memory.bytes`: the system windows, the spare window, the inboxes, 
 | Mark | Value | Use |
 |---|---|---|
 | one saved cut `cut` | `48 + group_bytes + 40 + slack` | room for the side record of the largest cut an open can make (section 8.4b, ruling AA2) |
-| floor `F` | `cut + (16 + RAWFILE_MAX_BODY_BYTES + 40 + slack) + Σ (step_bytes + 40 + slack)` | room for one saved cut, the OPEN group and a start group; not checked, the open sequence is exempt |
+| floor `F` | `cut + (16 + RAWFILE_MAX_BODY_BYTES + 40 + slack) + Σ (step_bytes + 40 + slack)` | room for one saved cut, the OPEN group and a start group; with digests (`config.codes`) also the 88 bytes of one `rt.version` + 40 + slack for each system; not checked, the open sequence is exempt |
 | step mark `S` | `F + group_bytes + 40 + slack` | `evhost_run` returns `EVHOST_LOW_SPACE` when a source is ready and free space is below it |
 | push mark `P` | `S + reserve_bytes` | `evhost_push` returns `EVHOST_FULL` while the last reading is below it |
 
@@ -94,14 +95,15 @@ without a push or a port call.
 1. Checks: NULL host or config, a host already open or inside `deliver`, NULL `deliver` or guard, a port table with
    a NULL entry, a bad file name (empty, above `RAWFILE_MAX_NAME_BYTES`, or failing the kfs name rules), a bad size,
    memory, tables or scratch not 8-aligned, scratch below the largest module scratch, a mark list (`wait_kinds`) of
-   more than `EVHOST_MAX_WAIT_KINDS` (16) entries, or NULL with a count: `EVHOST_ARG`. Memory below
+   more than `EVHOST_MAX_WAIT_KINDS` (16) entries, or NULL with a count, a list of digests (`codes`) that does not
+   fit (below): `EVHOST_ARG`. Memory below
    `evhost_memory_bytes` or a table below `evplan_need`: `EVHOST_MEMORY`. The host is reset; a blob window set
    before is kept.
 2. The lock: one `acquire(lock_key, EVHOST_LOCK_DEADLINE)`; anything but OK is `EVHOST_LOCKED`, with nothing else
    touched. From here every failure releases the lock.
 3. `evplan_build` in strict mode (`EVHOST_WIRING`, `EVHOST_MEMORY`, `EVHOST_ARG`); a marked kind that is not an
-   input of its system (or names a system outside the application), or `rt.started`, is `EVHOST_ARG` (the lock is
-   released); marks; layout; inboxes initialised empty, the inbox first.
+   input of its system (or names a system outside the application), or a kind that only the host writes (`rt.started`,
+   `rt.version`), is `EVHOST_ARG` (the lock is released); marks; layout; inboxes initialised empty, the inbox first.
 4. `rawfile_open` with `group_max = group_bytes`, the group area as buffer and the recovery visit: for EVENT and
    RECEIVED records the system must be in the build (`EVHOST_SYSTEMS`), the kind must have an entry and pass
    `evcat_layout`, and `seq` must be the system's next number (`EVHOST_SEQUENCE`); then `evlink_apply` and
@@ -124,7 +126,8 @@ without a push or a port call.
 9. Redelivery: a cursor from the last step group, in file order, while the records belong to that group; each
    record that is an outlet in this build and passes `evlink_prior_outlet` is delivered with `again` true.
    `deliver` false is `EVHOST_OUTLET`.
-10. The start group: one `rt.started` step per system in index order, stamped from the wall clock. A group closes
+10. The start group: one `rt.started` step per system in index order, stamped from the wall clock; before it an
+    `rt.version` step for a system whose code changed ("The version that wrote a record"). A group closes
     when the next step's reservation (the bound of `rt.started` plus 80) would not fit, after a refusal, or at `group_steps`; each is committed, refolded, delivered
     (`again` false) and its refusals counted, as in a run.
 11. `EVHOST_OK`; the round robin starts again at system 0, and every system's next source is its inbox.
@@ -156,10 +159,42 @@ dropped. Then one group:
   RECEIVED) plus `EV_STEP_REFUSAL_BYTES`; `step_bytes` when the kind is not a start or the bound does not fit it. The
   host first picks the source the system would take (the alternation above), then checks that source's
   reservation; a step that does not fit closes the group and is the first of the next.
-- **Time.** A driver input and `rt.started` carry the wall clock in microseconds, or unknown (`INT64_MIN`) when the
+- **Time.** A driver input, `rt.started` and `rt.version` carry the wall clock in microseconds, or unknown (`INT64_MIN`) when the
   wall clock is not synced, the seconds are outside ±9,223,372,036,853, or the milliseconds are above 999. A routed
   input carries its origin's `time_us`.
 - **Numbering.** A step takes its system's next `seq` when it starts; a push carries no number.
+
+## The version that wrote a record
+
+From one stored record a person gets to the exact program that wrote it. `config.codes` names the code that runs: a list
+with one `evhost_code` per system, in index order, `code_count` equal to the application's systems. `digest` is the
+SHA-256 of the program file (`form` `EV_VERSION_PROGRAM`) or of the system's shared object
+(`EV_VERSION_SHARED_OBJECT`). The caller takes the digest; the host reads no program file. A list with another count, a
+count without a list, or another form is `EVHOST_ARG`.
+
+`NULL` and 0, the default: every record carries the number 0 and no `rt.version` is written. Such a program writes the
+bytes of the build before, but for the row of the runtime catalog in its OPEN records, which has one entry more.
+
+With a list, at each open:
+
+- Recovery keeps the last `rt.version` of each system. The same digest: the number goes on and nothing is written.
+  Another one, or none yet: the next number, and an `rt.version` step just before the system's `rt.started`. So the
+  explanation stands before the first record that carries the number, in the same group or an earlier one, and never
+  behind it when the process dies.
+- After 65,535 (`EV_VERSION_LAST`) comes 1 again, never 0. `rt.version` itself carries 0: it says its number in its
+  payload.
+- After every step the host puts the number into the head of each record of the step (events, a received record, a
+  refusal, also one inside the `rt.version` step) and seals it again. A record that does not parse at that point is
+  `EVHOST_DAMAGED`; it is not sealed over.
+- A received record carries the number of the receiving system. A driver and an outlet get the stored head with its
+  number; a module sees 0 (`lib/rt/evcontract/README.md`).
+
+**How a reader finds the program:** the last `rt.version` of the record's system with the record's number before the
+record, in the same file. Never one table for a whole file, and never one for several files.
+
+A host without a list that opens a file with numbers writes 0 again; a later host with the same digest as the last
+`rt.version` goes on with that number. An `rt.version` record has 88 bytes. A start costs that much for each system
+whose code changed and nothing for the others.
 
 ## Catalog heads
 
@@ -244,7 +279,8 @@ stays deterministic: the same file, pushes, runs and wall readings give the same
 
 ## The write path of one group
 
-1. Each step runs through `evstep_run` on the group area; the step's records end at `area.used`. With
+1. Each step runs through `evstep_run` on the group area; the step's records end at `area.used`. Then every record of
+   the step gets the version number of its system and a new seal (below), before anything takes its CRC. With
    `check_states`, a CRC-32C chain over the records (each record's CRC-32C mixed into the digest) is extended after
    every step.
 2. With `check_states`, the chain is recomputed over `[0, used)` in one pass; a difference is `EVHOST_DAMAGED` and
@@ -442,6 +478,14 @@ module by module:
 
 ## Tests
 
+`evhost_version_test`, `evhost_version_crash_test` and `evhost_version_file_test` hold "The version that wrote a
+record" (kit `tests/version_kit.c`, whose reader looks as a person would): builds that take turns on one file; the same
+build twice; one system that changed; digests that differ only in the first or only in the last byte; 65,535 and
+then 1; the stored head at a driver and an outlet; no digests; lists that do not fit; the floor; a record broken inside its own step; no driver can send `rt.version`; a dying disk at every
+file step, also with one step a group; the bytes of the build before without digests (size and CRC of a file that build
+wrote, the row of the runtime catalog put back); replay of a file with numbers; a build that lacks the kind skips it
+and folds the same states.
+
 `evhost_forward_test` (an older build opens a newer file and skips its records with the states equal to a model
 of the known records; the newer build returns and delivers the backlog exactly once; a pending newer record into a
 known system is `LINKS` with the file unchanged; a kind past the carried count, and a sequence gap or repeat in a
@@ -529,6 +573,9 @@ nothing of the host's own code:
 - **The close.** `evhost_close` with a held slot writes groups with every slot ready until nothing is ready (at most
   64); the model predicts each of them, and a close without a held slot writes nothing. Only an armed fault may end
   the groups early.
+- **The version.** One input in two gives digests, and each reopen takes one of three programs: the same one or
+  another. At the end every number in the file is explained before it is used, and without digests every record
+  carries 0.
 - **The open.** A mark list the host cannot keep (an outlet, `rt.started`, a system the application lacks, a missing
   list) refuses the open with `EVHOST_ARG`; `evhost_drain_bytes` equals the model's sum (`inbox_inputs`, plus one for
   a system with a mark, times `step_bytes`, over systems with inputs).

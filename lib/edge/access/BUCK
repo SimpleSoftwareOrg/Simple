@@ -10,6 +10,7 @@ c_library(
     ],
     headers = [
         "access.h",
+        "access_door.h",
         "src/access_internal.h",
     ],
     deps = [

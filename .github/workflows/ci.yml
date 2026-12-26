@@ -334,6 +334,11 @@ jobs:
       - name: Gate
         if: env.TESTED != 'true'
         run: .github/ci/setup.sh
+      - name: The tables of the checks, and no corner lost its number or path (tools/checks/known.py)
+        if: env.TESTED != 'true'
+        run: |
+          git show "$BASE:tools/checks/corners.tsv" > "$RUNNER_TEMP/corners.before.tsv"
+          python3 -I -B tools/checks/known.py check --before "$RUNNER_TEMP/corners.before.tsv"
       - name: The tests of the repository's own checkers, when a checker or its tests changed (.github/ci/tool-tests.sh)
         if: env.TESTED != 'true'
         run: .github/ci/tool-tests.sh "$BASE"
@@ -365,6 +370,13 @@ jobs:
       - name: tools/wave5-check.sh (locks, growth, borders, limits, gate debt, tagged typedefs)
         if: env.TESTED != 'true'
         run: DEBTCHECK_BASE="$BASE" tools/wave5-check.sh "$BASE"
+      - name: Every tests/real_git.sh, found by itself, with the real git and programs built in the image (tools/realgit/run.sh)
+        if: env.TESTED != 'true'
+        run: |
+          start=$SECONDS
+          gate/tools/buck2 kill
+          bash tools/realgit/run.sh
+          echo "real git in $((SECONDS - start)) s"
 
   fuzz-plan:
     needs: plan

@@ -2,6 +2,7 @@
 
 #include "systems/posting/editorial/approval_words/approval_words.h"
 #include "systems/posting/editorial/lost_words/lost_words.h"
+#include "systems/posting/editorial/posting_answer_lines/posting_answer_lines.h"
 #include "systems/posting/editorial/posting_facts/posting_facts.h"
 #include "systems/posting/editorial/posting_facts/src/posting_facts_internal.h"
 
@@ -41,20 +42,6 @@ static bool waits_for_the_deletion(const posting_view_facts *facts, const public
     return posting_lines_text_is_kept(entry->state) && pub_follow_deletion_waits(facts->follow, record->pub_id, record->channel);
 }
 
-static lost_words_step step_on_its_way(const posting_view_facts *facts, const posts_entry *entry) {
-    static const lost_words_step WAITS = {
-        .action = "show", .todo = "nothing, the old post may still go out and is deleted first; after that the new text can be planned"};
-    posting_content_approval found;
-    if (!posting_lines_text_is_kept(entry->state) || !posting_content_approval_of(facts->content, entry->post_id, &found)) return (lost_words_step){0};
-    return found.older_live == POSTING_CONTENT_LIVE_LEAVING ? WAITS : (lost_words_step){0};
-}
-
-static bool may_change_what_came(const posting_view_facts *facts, const posts_entry *entry) {
-    posting_content_approval found;
-    if (!posting_content_approval_of(facts->content, entry->post_id, &found)) return false;
-    return found.approve_again != 0 && found.lost_why == POSTING_APPROVAL_OLD_CAME;
-}
-
 bool posting_facts_is_being_sent(const posting_view_facts *facts, const posts_entry *entry) {
     if (entry == NULL || posting_lines_text_is_kept(entry->state)) return false;
     return approval_words_is_being_sent(facts->content, entry->post_id, entry->state, entry->revision);
@@ -63,13 +50,15 @@ bool posting_facts_is_being_sent(const posting_view_facts *facts, const posts_en
 lost_words_step posting_facts_kept_step(const posting_view_facts *facts, const posts_entry *entry) {
     static const lost_words_step IS_SENT = {.action = "show", .todo = "nothing, it is being sent right now; wait a minute and look here again"};
     static const lost_words_step WAITS = {.action = "show", .todo = "nothing, the old message is deleted first; after that the new text can be planned"};
-    lost_words_step step = step_on_its_way(facts, entry);
+    lost_words_step step = posting_answer_lines_step_on_its_way(facts->content, entry);
     if (posting_facts_is_being_sent(facts, entry)) return IS_SENT;
     uint32_t count = facts->follow == NULL ? 0u : publications_count(facts->pubs);
     for (uint32_t index = 0; index < count; index++) {
         const publications_record *record = publications_at(facts->pubs, index);
         if (!pub_follow_left_of_post(record, entry)) continue;
-        if (counts_as_online(facts, record, entry)) return may_change_what_came(facts, entry) ? step : gone_step(facts, record, entry);
+        if (counts_as_online(facts, record, entry)) {
+            return posting_answer_lines_may_change_what_came(facts->content, entry) ? step : gone_step(facts, record, entry);
+        }
         if (!waits_for_the_deletion(facts, record, entry)) continue;
         step = posting_facts_deletion_needs_person(facts, record) ? gone_step(facts, record, entry) : WAITS;
     }

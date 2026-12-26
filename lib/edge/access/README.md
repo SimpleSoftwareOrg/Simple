@@ -209,7 +209,8 @@ identity. An email equal to Front's service email (ASCII case-insensitively) ref
 
 ## A session of our own pages
 
-`config.door` is optional. Without it nothing changes, byte for byte (`access_record_test` holds the digest of the events of 1,724
+`config.door` is optional. Its type stands in `access_door.h`, apart from `access.h`: that header brings the catalogs of people and sessions, and an
+application without a door may have types of its own with the same names. Without it nothing changes, byte for byte (`access_record_test` holds the digest of the events of 1,724
 requests, taken before this part existed). With it a request with a good session (`lib/edge/sessioncheck`) becomes the same
 `http.received` as after an outside sign-in: `present` 1, `checked` 1, `verdict` 0, `mode` 1, `identity` 1, `times` 0, and the plain
 address of the person. A session that is over, unknown or not from our own page counts as none.

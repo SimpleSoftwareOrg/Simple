@@ -39,9 +39,10 @@ static void t_groups_name_a_site_and_nothing_when_empty(ctest_t *test) {
 static void t_groups_say_what_to_do_first(ctest_t *test) {
     static const char *const labels[] = {"pictures_missing", "drafts", "edited_texts_kept", "stale", "held_batches", "publications_wait", "unknown",
                                          "manual_packs", "posts_stopped", "channels_disabled", "no_destination", "held_back", "quiet_days",
-                                         "changes_paused", "no_time", "posts_missed", "plans_lost", "posts_failed", "event_begun"};
+                                         "changes_paused", "no_time", "posts_missed", "plans_lost", "posts_failed",
+                                         "posts_not_sent", "event_begun"};
     static const char *const actions[] = {"show", "approve", "show", "show", "approve", "by reason", "resolve", "manual_posted", "switch_set", "channel_set",
-                                          "route_ids_set", "show", "withdraw", "none", "schedule", "schedule", "show", "show", "show"};
+                                          "route_ids_set", "show", "withdraw", "none", "schedule", "schedule", "show", "show", "show", "show"};
     uint32_t kinds = 0u;
     for (uint32_t index = 0; index < POSTING_VIEW_GROUPS - 1u; index++) {
         const posting_group_line *line = &posting_groups_waiting[index].line;

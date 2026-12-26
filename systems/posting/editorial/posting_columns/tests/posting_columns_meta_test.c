@@ -149,10 +149,10 @@ static void posting_columns_meta_check_channel_states(ctest_t *test) {
 }
 
 static void posting_columns_meta_groups_and_unique(ctest_t *test) {
-    static const uint8_t expected[20] = {0, 1, 1, 2, 3, 12, 7, 12, 9, 10, 14, 8, 15, 16, 17, 13, 9, 19, 20, 21};
+    static const uint8_t expected[21] = {0, 1, 1, 2, 3, 12, 7, 12, 9, 10, 14, 8, 15, 16, 17, 13, 9, 19, 20, 21, 8};
     for (uint32_t group = 0; group < 256u; group++) {
         uint8_t got = posting_columns_state_of_group((uint8_t)group);
-        uint8_t want = group < 20u ? expected[group] : 0u;
+        uint8_t want = group < 21u ? expected[group] : 0u;
         CHECK_EQ_U64(test, got, want);
         if (group >= 1u && group < POSTING_VIEW_GROUPS) {
             CHECK(test, got != 0u);

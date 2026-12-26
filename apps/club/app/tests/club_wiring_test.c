@@ -73,7 +73,7 @@ static void t_plan_has_references_left(ctest_t *test) {
 }
 
 static void t_plan_sizes_are_pinned(ctest_t *test) {
-    CHECK_EQ_U64(test, CLUB_PLAN_KINDS, 923);
+    CHECK_EQ_U64(test, CLUB_PLAN_KINDS, 931);
     CHECK_EQ_U64(test, CLUB_ROUTES, 217);
     CHECK_EQ_U64(test, CLUB_BINDINGS, 110);
     CHECK_EQ_U64(test, CLUB_TABLES, 22);

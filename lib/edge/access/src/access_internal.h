@@ -5,8 +5,7 @@
 #include <stddef.h>
 #include <stdint.h>
 
-#include "lib/edge/access/access.h"
-#include "lib/edge/sessioncheck/sessioncheck.h"
+#include "lib/edge/access/access_door.h"
 #include "lib/edge/tokencheck/tokencheck.h"
 #include "lib/fmt/httproute/httproute.h"
 #include "lib/fmt/httpsrv/httpsrv.h"

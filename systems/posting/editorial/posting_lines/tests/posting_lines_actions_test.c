@@ -137,8 +137,24 @@ static void t_decide_yes_replaces_soft_needs(ctest_t *test) {
     CHECK_EQ_U64(test, out.fill_needs_from_list, 0u);
 }
 
+static void t_action_named_lookup(ctest_t *test) {
+    size_t count = posting_lines_action_count();
+    for (size_t idx = 0u; idx < count; idx++) {
+        const char *name = posting_lines_action_at(idx);
+        CHECK(test, posting_lines_action_named(core_str_from_cstr(name)) == name);
+    }
+    CHECK(test, posting_lines_action_named(core_str_from_cstr("approv")) == NULL);
+    CHECK(test, posting_lines_action_named(core_str_from_cstr("approves")) == NULL);
+    CHECK(test, posting_lines_action_named(core_str_from_cstr("withdr")) == NULL);
+    CHECK(test, posting_lines_action_named(core_str_from_cstr("withdraws")) == NULL);
+    CHECK(test, posting_lines_action_named(core_str_from_cstr("")) == NULL);
+    CHECK(test, posting_lines_action_named((core_str_t){NULL, 0u}) == NULL);
+    CHECK(test, posting_lines_action_named((core_str_t){NULL, 4u}) == NULL);
+}
+
 CTEST_SUITE("posting_lines_actions",
             {"action_table_verdicts", t_action_table_verdicts},
+            {"action_named_lookup", t_action_named_lookup},
             {"mark_orders", t_mark_orders},
             {"decide_yes_action_flags", t_decide_yes_action_flags},
             {"decide_yes_list_and_edit", t_decide_yes_list_and_edit},

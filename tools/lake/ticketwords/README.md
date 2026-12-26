@@ -73,7 +73,8 @@ Each fault gives one line on standard error. 3, 5 and 6 are the code also after 
 
 ## Tests
 
-With a made-up `gh`, without network. CI does not run them. From the repository root:
+With a made-up `gh`, without network. The job `checks` of the CI runs them when something below
+`tools/lake` changed. From the repository root:
 
 ```
 python3 -I -B tools/lake/ticketwords/tests/test_ticketwords.py -v

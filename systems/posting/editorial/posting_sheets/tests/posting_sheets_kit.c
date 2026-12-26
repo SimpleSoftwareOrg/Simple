@@ -4,12 +4,12 @@
 
 #include "systems/posting/editorial/posting_view/posting_view_visit.h"
 
-enum { SHEETS_KIT_NOW = 1800000000 };
+enum { SHEETS_KIT_NOW = 1800000000, KIT_SENTENCE_BYTES = 400 };
 
 static const char *const KIT_LIST_LEFT_OUT[] = {"post", "pub", "leaves_words", "step", "step_kind", "picture", "picture_state", "lang"};
 static const char *const KIT_PLANNED_LEFT_OUT[] = {"post", "pub", "leaves_words", "step", "step_kind", "picture", "picture_state", "lang",
-                                                   "state", "state_words", "needs", "beginning"};
-static const char *const KIT_NOT_SENT_LEFT_OUT[] = {"post", "pub", "leaves_words", "step_kind", "picture", "picture_state", "lang", "beginning"};
+                                                   "state", "state_words", "needs"};
+static const char *const KIT_NOT_SENT_LEFT_OUT[] = {"post", "pub", "leaves_words", "step_kind", "picture", "picture_state", "lang"};
 static const char *const KIT_POST_LEFT_OUT[] = {"open", "post", "pub", "night", "step_kind", "picture", "picture_state", "lang", "can_approve",
                                                 "event", "revision", "goes_to", "deed", "deed_words", "written", "hash", "channel_state",
                                                 "channel_state_words", "can_delete", "unread"};
@@ -99,6 +99,28 @@ static bool kit_is_left_out(const posting_sheets_kit_twin *twin, const char *nam
     return false;
 }
 
+static bool kit_is_one_word(const char *name, core_str_t said) {
+    if (strcmp(name, "state_says") != 0 && strcmp(name, "says") != 0) return false;
+    return said.ptr != NULL && memchr(said.ptr, ' ', said.len) == NULL;
+}
+
+static bool kit_is_a_sentence(const rows_field *field) {
+    static const char *const names[] = {"needs", "step", "state_says", "says"};
+    if (field->shape == POSTING_COLUMNS_SHAPE_NOTE && strcmp(field->name, "text") == 0) return true;
+    for (uint32_t index = 0u; index < sizeof names / sizeof names[0]; index++) {
+        if (strcmp(field->name, names[index]) == 0) return true;
+    }
+    return false;
+}
+
+static void kit_same_sentence(ctest_t *test, core_str_t got, core_str_t want) {
+    const bool is_small = want.len > 0u && want.len <= KIT_SENTENCE_BYTES && want.ptr[0] >= 'a' && want.ptr[0] <= 'z';
+    CHECK(test, want.len <= KIT_SENTENCE_BYTES && got.len == want.len && got.len > 0u);
+    if (got.len != want.len || got.len == 0u) return;
+    CHECK_EQ_U64(test, (unsigned char)got.ptr[0], (unsigned char)(is_small ? want.ptr[0] - 'a' + 'A' : want.ptr[0]));
+    CHECK_EQ_MEM(test, got.ptr + 1u, got.len - 1u, want.ptr + 1u, want.len - 1u);
+}
+
 typedef struct kit_sides {
     rows_data sheet;
     rows_data claude;
@@ -119,13 +141,35 @@ static void kit_same_row(ctest_t *test, const kit_sides *sides, const posting_sh
         got = rows_data_text(sheet, sides->place[0], name, kit_digits);
         CHECK_EQ_U64(test, rows_table_column(sheet->table, twin->sheet_shape, name) == NULL, kit_is_left_out(twin, field->name));
         if (kit_is_left_out(twin, field->name)) continue;
+        if (kit_is_one_word(field->name, want)) want = (core_str_t){0};
         CHECK_EQ_U64(test, got.ptr == NULL, want.ptr == NULL);
-        if (want.ptr != NULL) CHECK_EQ_MEM(test, got.ptr, got.len, want.ptr, want.len);
+        if (want.ptr == NULL || got.ptr == NULL) continue;
+        if (kit_is_a_sentence(field)) kit_same_sentence(test, got, want);
+        else CHECK_EQ_MEM(test, got.ptr, got.len, want.ptr, want.len);
     }
 }
 
 static bool kit_open(rows_data *data, const posting_sheets_kit_pair *pair, const rows_table *table, bool is_sheet) {
     return is_sheet ? rows_data_open(data, pair->sheet, pair->sheet_bytes, table) : rows_data_open(data, pair->claude, pair->claude_bytes, table);
+}
+
+static bool kit_is_skipped(const kit_sides *sides, const char *skipped) {
+    char digits[ROWS_DIGITS_BYTES];
+    const core_str_t held = rows_data_text(&sides->claude, sides->place[1], core_str_from_cstr("id"), digits);
+    return skipped != NULL && core_str_eq(held, core_str_from_cstr(skipped));
+}
+
+static bool kit_is_left_away(const kit_sides *sides, const posting_sheets_kit_pair *pair, const char *skipped) {
+    static const char label[] = "not sent: ";
+    const size_t bytes = sizeof label - 1u;
+    char digits[ROWS_DIGITS_BYTES];
+    const core_str_t text = rows_data_text(&sides->claude, sides->place[1], core_str_from_cstr("text"), digits);
+    core_str_t needs;
+    if (kit_is_skipped(sides, skipped)) return true;
+    if (skipped == NULL || !kit_is_skipped(sides, "not_sent")) return false;
+    needs = posting_sheets_kit_cell(pair, POSTING_SHEETS_SHAPE_POST, 0u, "needs");
+    if (text.len != needs.len + bytes || needs.len < 2u || memcmp(text.ptr, label, bytes) != 0) return false;
+    return memcmp(text.ptr + bytes + 1u, needs.ptr + 1u, needs.len - 1u) == 0;
 }
 
 uint32_t posting_sheets_kit_same(ctest_t *test, const posting_sheets_kit_pair *pair, const posting_sheets_kit_twin *twin) {
@@ -139,6 +183,7 @@ uint32_t posting_sheets_kit_same(ctest_t *test, const posting_sheets_kit_pair *p
     sides.sheet.table = &tables[0];
     sides.claude.table = &tables[1];
     while (rows_data_next(&sides.claude, &sides.place[1])) {
+        if (kit_is_left_away(&sides, pair, twin->skipped)) continue;
         const bool is_there = rows_data_next(&sides.sheet, &sides.place[0]);
         CHECK(test, is_there);
         if (!is_there) return count;

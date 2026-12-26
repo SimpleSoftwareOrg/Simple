@@ -5,6 +5,7 @@
 #include <stddef.h>
 #include <stdint.h>
 
+#include "lib/edge/access/access_door.h"
 #include "lib/edge/access/tests/edgekit.h"
 
 enum {

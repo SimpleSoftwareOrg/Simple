@@ -6,7 +6,7 @@
 #include "systems/posting/editorial/approval_words/approval_words.h"
 #include "systems/posting/editorial/posting_view/tests/posting_view_bench.h"
 
-enum { NEED_NOW = 1800000000, NEED_DAY = 86400, NEED_CHANNEL = 1, NEED_SHOW = 1, NEED_GROUPS = 13, NEED_MANY = 9 };
+enum { NEED_NOW = 1800000000, NEED_DAY = 86400, NEED_CHANNEL = 1, NEED_SHOW = 1, NEED_GROUPS = 14, NEED_MANY = 9 };
 
 static const char need_step[] = "put the picture into the event's page in the calendar; the draft follows by itself, then approve it";
 static const char need_why[] = "a picture is missing: this channel needs one, the post has none";
@@ -264,7 +264,7 @@ static void need_one_of_each(void) {
 static void t_view_need_every_waiting_row_is_in_one_group(ctest_t *test) {
     static const char *const labels[NEED_GROUPS] = {"pictures_missing", "drafts", "stale", "held_batches", "publications_wait",
                                                     "unknown", "manual_packs", "posts_stopped", "no_time", "posts_missed",
-                                                    "plans_lost", "posts_failed", "event_begun"};
+                                                    "plans_lost", "posts_failed", "posts_not_sent", "event_begun"};
     uint64_t sum = 0;
     need_open(test);
     need_one_of_each();
@@ -273,7 +273,7 @@ static void t_view_need_every_waiting_row_is_in_one_group(ctest_t *test) {
     (void)need_read(test, POSTING_TOOL_WAITING_ALL, 0u);
     for (uint32_t index = 0; index < NEED_GROUPS; index++) {
         uint64_t count = need_count(labels[index]);
-        CHECK_EQ_U64(test, count, index == 3u || index == 7u || index == 12u ? 0u : 1u);
+        CHECK_EQ_U64(test, count, index == 3u || index == 7u || index == 12u || index == 13u ? 0u : 1u);
         sum += count;
     }
     CHECK_EQ_U64(test, sum, 10);

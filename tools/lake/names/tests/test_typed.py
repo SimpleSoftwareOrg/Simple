@@ -184,7 +184,7 @@ class Lake(unittest.TestCase):
 class Texts(unittest.TestCase):
     def test_the_same_names_give_the_same_bytes(self):
         kinds = typed.read_names(MADE)
-        self.assertEqual(len(kinds), 10)
+        self.assertEqual(len(kinds), 12)
         self.assertEqual(typed.sql_of(kinds, "/nowhere", None), typed.sql_of(typed.read_names(MADE), "/nowhere", None))
 
     def test_a_damaged_listing_is_refused(self):

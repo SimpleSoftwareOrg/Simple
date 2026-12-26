@@ -178,6 +178,25 @@ static void t_list_step_groups_first(ctest_t *test) {
     lstep_check_seeded(test, POSTING_VIEW_GROUP_LOST);
 }
 
+static void lstep_seed_not_sent(bool with_refused) {
+    publications_book *pubs = posting_view_bench_pubs();
+    publications_record *rec;
+    uint32_t slot;
+    posting_view_wait_kit_channel(1u, "news", 1u, 0u);
+    posting_view_wait_kit_post(1u, 1u, EDITORIAL_POST_SCHEDULED_STATE, POSTING_VIEW_WAIT_KIT_DAY);
+    posting_view_wait_kit_pub(1u, 1u, EDITORIAL_PUB_FAILED_STATE, 0u);
+    slot = pubs->count - 1u;
+    rec = &pubs->records[slot];
+    rec->actor = with_refused ? EDITORIAL_PUB_ACTOR_SYSTEM : EDITORIAL_PUB_ACTOR_PERSON;
+    (void)publications_key(rec->post_id, rec->revision, rec->channel, rec->pub_id);
+    (void)posting_pub_index_insert(pubs->index, rec->pub_id, slot);
+    if (!with_refused) return;
+    posting_view_bench_posts()->entries[0].due_utc = POSTING_VIEW_WAIT_KIT_NOW + 600;
+    rec->due_utc = POSTING_VIEW_WAIT_KIT_NOW + 300;
+    posting_view_wait_kit_alert(1u, POSTING_ALERT_PUB_ATTENTION, 1u, POSTING_ALERT_REASON_CHANGE_REFUSED);
+    memcpy(posting_view_bench_alerts()->records[1].subject, rec->pub_id, EDITORIAL_ID_BYTES);
+}
+
 static void t_list_step_groups_more(ctest_t *test) {
     memset(lstep_counts, 0, sizeof lstep_counts);
     CHECK(test, posting_view_wait_kit_open(&lstep_bench));
@@ -198,6 +217,12 @@ static void t_list_step_groups_more(ctest_t *test) {
     CHECK(test, posting_view_wait_kit_open(&lstep_bench));
     lstep_seed_quiet_post();
     lstep_check_seeded(test, POSTING_VIEW_GROUP_QUIET);
+    CHECK(test, posting_view_wait_kit_open(&lstep_bench));
+    lstep_seed_not_sent(false);
+    lstep_check_seeded(test, POSTING_VIEW_GROUP_NOT_SENT);
+    CHECK(test, posting_view_wait_kit_open(&lstep_bench));
+    lstep_seed_not_sent(true);
+    lstep_check_seeded(test, POSTING_VIEW_GROUP_NOT_SENT);
 }
 
 CTEST_SUITE("posting_view_list_step",

@@ -74,6 +74,7 @@ static const uint8_t posting_columns_group_states[] = {
     POSTING_COLUMNS_STATE_WAITS,
     POSTING_COLUMNS_STATE_SWITCHED_OFF,
     POSTING_COLUMNS_STATE_QUIET_DAY,
+    POSTING_COLUMNS_STATE_NOT_SENT,
 };
 
 static const posting_columns_channel_pair posting_columns_channel_rows[] = {
@@ -89,7 +90,7 @@ _Static_assert(sizeof posting_columns_state_rows / sizeof posting_columns_state_
 _Static_assert(sizeof posting_columns_state_longs / sizeof posting_columns_state_longs[0] == POSTING_COLUMNS_STATE_COUNT,
                "posting_columns_state_longs holds 22 entries");
 _Static_assert(sizeof posting_columns_group_states / sizeof posting_columns_group_states[0] == POSTING_COLUMNS_GROUPS,
-               "posting_columns_group_states holds 20 entries");
+               "posting_columns_group_states holds 21 entries");
 _Static_assert(sizeof posting_columns_channel_rows / sizeof posting_columns_channel_rows[0] == POSTING_COLUMNS_CHANNEL_DISABLED,
                "posting_columns_channel_rows holds 5 entries");
 

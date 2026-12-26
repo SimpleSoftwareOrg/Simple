@@ -141,6 +141,37 @@ static void t_a_record_with_a_version_is_read(ctest_t *test) {
     check_same(test);
 }
 
+static uint32_t version_rows(void) {
+    rawfile_record record;
+    uint32_t count = 0;
+    for (uint32_t index = 0; kit_record_at(UINT64_MAX, index, &record, NULL); index++) {
+        if (record.type == RAWFILE_EVENT && record.head.kind == EV_KIND_VERSION) count++;
+    }
+    return count;
+}
+
+static bool asked_once(bool rows) {
+    host_setup setup = kit_setup(&replay_app);
+    kit_ask ask = kit_ask_of(1, 34, ASK_FORWARD);
+    setup.version_rows = rows;
+    if (!replay_kit_start() || !host_open(&setup) || !host_push(&ask) || !host_run_idle()) return false;
+    host_close();
+    return true;
+}
+
+static void t_a_file_with_rt_version_replays_same(ctest_t *test) {
+    evreplay_report plain;
+    CHECK(test, asked_once(false));
+    CHECK_EQ_I64(test, replay_mode(&replay_app, false), EVREPLAY_SAME);
+    plain = report;
+    CHECK(test, asked_once(true));
+    CHECK_EQ_U64(test, version_rows(), 2);
+    CHECK_EQ_I64(test, replay_mode(&replay_app, false), EVREPLAY_SAME);
+    CHECK_EQ_U64(test, report.steps, plain.steps + 2u);
+    CHECK_EQ_U64(test, report.records, plain.records + 2u);
+    check_same(test);
+}
+
 static void t_every_version_is_read(ctest_t *test) {
     static const uint16_t versions[] = {UINT16_MAX, 0, 0x0100, 0x00FF, 0x8000};
     CHECK(test, kit_clean_file());
@@ -226,6 +257,7 @@ static void t_only_the_version_may_differ(ctest_t *test) {
 }
 
 CTEST_SUITE("evreplay_version", {"a_record_with_a_version_is_read", t_a_record_with_a_version_is_read},
+            {"a_file_with_rt_version_replays_same", t_a_file_with_rt_version_replays_same},
             {"every_version_is_read", t_every_version_is_read},
             {"a_module_never_sees_the_version", t_a_module_never_sees_the_version},
             {"a_module_that_got_a_version_would_be_noticed", t_a_module_that_got_a_version_would_be_noticed},

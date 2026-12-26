@@ -41,8 +41,9 @@ and its `evdecl.h` cap, every index is checked before use, every sum is 64-bit a
 ## Kinds that only the host writes
 
 The host writes some records of its own at each start. `HOST_ONLY_KINDS` in `src/evplan_tables.c` lists their kinds;
-today it has one row, `rt.started`. Every row gets `EVPLAN_INPUT` and `EVPLAN_HOST_ONLY`: the kind starts a step, and
-`evinbox_push` refuses it from a driver. `evhost` still asks for `rt.started` by name in its push and its wait list.
+it has two rows, `rt.started` and `rt.version`. Every row gets `EVPLAN_INPUT` and `EVPLAN_HOST_ONLY`: the kind starts a
+step, and `evinbox_push` refuses it from a driver. `evhost` asks for the mark in its push and its wait list, not for a
+name, so a new row needs no change there.
 
 A new row needs three things:
 
@@ -125,7 +126,7 @@ handler of kind 0 that emits one `desk.answer` makes kiosk's 80 + 72 + 16 = 168 
 
 ## Termination
 
-No walk follows an edge without a bound. With S = 16 systems, N = 108 instances per system, K = 2 + 6 × 4,095
+No walk follows an edge without a bound. With S = 16 systems, N = 108 instances per system, K = 3 + 6 × 4,095
 kind rows per system, W = 64 handler rows + 8 × 64 fold rows per instance, 65 kinds per row and R = 512 routes:
 
 | Walk | Bound |
@@ -163,4 +164,4 @@ each emitting 64 of the next with 65,496-byte tails, the saturating bound) and c
 foreign entry; `evplan_bound_test.c` adds a bank catalog with a 1,000-byte recorded-only record for a handler of kind 0. `tests/kit.c` deep-copies an application so a test changes one detail; `tests/box.c` builds into
 tables sized by `evplan_need` with guard elements on both sides. `evplan_build_fuzz` mutates rows, emits, routes,
 inputs, sizes, states and binds of four fixtures and checks, in both modes, the guards, that a wiring refusal is
-returned unchanged, that a result is repeatable, that only `rt.started` is host only, and on success the reference counts and every reference.
+returned unchanged, that a result is repeatable, that only `rt.started` and `rt.version` are host only, and on success the reference counts and every reference.

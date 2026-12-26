@@ -4,6 +4,8 @@ import pathlib
 import re
 import unittest
 
+# reads: lib/rt/evdecl/src systems/demo_front/mcp/catalog systems/demo_kiosk systems/demo_tally
+
 HERE = pathlib.Path(__file__).resolve().parent
 ROOT = HERE.parents[3]
 ROW = re.compile(r'\{&(\w+), "([a-z0-9_/]+)"\}')

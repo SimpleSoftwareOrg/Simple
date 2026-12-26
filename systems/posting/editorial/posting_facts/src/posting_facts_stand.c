@@ -1,6 +1,7 @@
 #include <string.h>
 
 #include "systems/posting/editorial/held_words/held_words.h"
+#include "systems/posting/editorial/posting_answer_lines/posting_answer_lines.h"
 #include "systems/posting/editorial/posting_facts/posting_facts.h"
 #include "systems/posting/editorial/posting_facts/src/posting_facts_internal.h"
 #include "systems/posting/editorial/posting_out/posting_out.h"
@@ -136,6 +137,6 @@ bool posting_facts_put_stand_action(posting_view_buf *buf, const posting_view_fa
     put_stand_step(buf, &stand, words, number_of(facts, &stand));
     if (may_keep_the_old(facts, entry, words)) posting_view_buf_cstr(buf, "; or call reject if the old text is right");
     if (words->row != POST_STEP_ROW_CHANGE_REFUSED || posting_facts_typed_number(facts, record->subject).len == 0u) return true;
-    posting_facts_put_right_event(buf, facts, record);
+    posting_answer_lines_put_right_event(buf, facts->content, record);
     return true;
 }

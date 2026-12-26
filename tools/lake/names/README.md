@@ -63,7 +63,8 @@ longer compiles, because the table includes its header by the whole path. A wron
 
 ## Tests
 
-The C tests run with Buck2; `tests/demo` holds the test that links the whole demo. The Python ones are run by hand, the CI does not run them:
-`python3 -B tools/lake/names/tests/test_typed.py -v` and `test_folders.py`. The first takes DuckDB 2.0.1 from the cache of `uv`
-(`LAKE_UV` names the binary) and is red without it. There is no fuzz target: the input of the C part is constant data of
-the build. `test_random_payloads_equal_struct` compares drawn layouts and payloads with Python's `struct`.
+The C tests run with Buck2; `tests/demo` holds the test that links the whole demo. The Python ones are
+`python3 -B tools/lake/names/tests/test_typed.py -v` and `test_folders.py`. The job `checks` of the CI runs only the second: the
+first takes DuckDB 2.0.1 from the cache of `uv` (`LAKE_UV` names the binary) and is red without it. There is no fuzz target: the
+input of the C part is constant data of the build. `test_random_payloads_equal_struct` compares drawn layouts and payloads with
+Python's `struct`.

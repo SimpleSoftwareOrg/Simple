@@ -10,7 +10,8 @@
 enum { TEST_ARENA_BYTES = 1048576, TEST_WORDS_BYTES = 4096, TEST_COLUMN_BYTES = 256, TEST_SAID_BYTES = 64, TEST_STEP = 5, TEST_KEPT_STEP = 64 };
 
 static const char *const test_blocks[] = {"tonight", "night_plan", "my_shifts", "coming", "links",
-                                          "categories", "products", "product", "till_changes"};
+                                          "categories", "products", "product", "till_changes",
+                                          "posts_waiting", "posts_planned", "posts_not_sent", "post"};
 enum { TEST_BLOCKS = sizeof test_blocks / sizeof test_blocks[0] };
 static const char test_night[] =
     "{\"night\":{\"none\":[],\"rows\":[{\"calm\":[{},{},{}],\"troubles\":[{},{},{}],"
@@ -28,7 +29,10 @@ static const char *const test_three[TEST_BLOCKS] = {
     "{\"group\":{\"none\":[],\"rows\":[{\"notes\":[{},{},{}]}]},"
     "\"drinks\":{\"none\":[],\"rows\":[{\"notes\":[{},{},{}]},{\"notes\":[{},{},{}]},{\"notes\":[{},{},{}]}]}}",
     "{\"drink\":{\"none\":[],\"rows\":[{\"notes\":[{},{},{}]}]},\"recipe\":{\"none\":[],\"rows\":[{\"notes\":[{},{},{}],\"parts\":[{},{},{}]}]}}",
-    "{\"changes\":{\"none\":[],\"rows\":[{},{},{}]}}"};
+    "{\"changes\":{\"none\":[],\"rows\":[{},{},{}]}}",
+    "{\"posts\":{\"none\":[],\"rows\":[{},{},{}]}}", "{\"posts\":{\"none\":[],\"rows\":[{},{},{}]}}", "{\"posts\":{\"none\":[],\"rows\":[{},{},{}]}}",
+    "{\"post\":{\"none\":[],\"rows\":[{\"facts\":[{},{},{}],\"pictures\":[{},{},{}],\"times\":[{},{},{}],"
+    "\"places\":[{},{},{}],\"notes\":[{},{},{}],\"unread\":[{},{},{}]}]}}"};
 
 static _Alignas(CORE_ARENA_MAX_ALIGN) unsigned char test_bytes[TEST_ARENA_BYTES];
 static core_arena_t test_arena;
@@ -119,6 +123,13 @@ static void t_the_blocks_of_the_bar_show_these_columns_and_no_other(ctest_t *tes
     CHECK_EQ_STR(test, test_shown("till_changes", 0), "open name words words ");
 }
 
+static void t_the_blocks_of_the_posts_show_these_columns_and_no_other(ctest_t *test) {
+    CHECK_EQ_STR(test, test_shown("posts_waiting", 0), "open night channel state_words heading text text ");
+    CHECK_EQ_STR(test, test_shown("posts_planned", 0), "open channel leaves heading text ");
+    CHECK_EQ_STR(test, test_shown("posts_not_sent", 0), "open night channel needs heading way text text ");
+    CHECK_EQ_STR(test, test_shown("post", 0), "state_words text name channel state_words since text text label words label at where text text ");
+}
+
 static core_str_t test_text(invented_words words, uint32_t number, uint32_t most) {
     core_buf_t room;
     memset(test_words, 0, sizeof test_words);
@@ -159,7 +170,9 @@ static void t_hostile_names_of_events_stay_words(ctest_t *test) {
 static const face_look *const page_looks[] = {&club_look_calendar_upcoming,   &club_look_calendar_night, &club_look_shifts_mine,
                                               &club_look_pos_list_categories, &club_look_pos_list_products, &club_look_pos_product,
                                               &club_look_pos_check_changes,   &club_look_recipes_get,
-                                              &club_look_knowhow_list,        &club_look_knowhow_get};
+                                              &club_look_knowhow_list,        &club_look_knowhow_get,
+                                              &club_look_posting_waiting_posts, &club_look_posting_planned_posts,
+                                              &club_look_posting_not_sent_posts, &club_look_posting_one_post};
 
 static const face_argument *look_takes(const face_look *look, const char *name) {
     for (uint32_t index = 0; index < look->argument_count; index++) {
@@ -188,7 +201,7 @@ static void t_a_page_may_ask_what_the_look_takes(ctest_t *test) {
             CHECK_EQ_I64(test, asked->most, taken->kind == FACE_ARGUMENT_PICK ? taken->byte_limit : taken->most);
         }
     }
-    CHECK_EQ_U64(test, compared, 11);
+    CHECK_EQ_U64(test, compared, 15);
 }
 
 CTEST_SUITE("face_day_blocks",
@@ -199,5 +212,6 @@ CTEST_SUITE("face_day_blocks",
             {"a_night_shows_these_columns_and_no_other", t_a_night_shows_these_columns_and_no_other},
             {"coming_shows_these_columns_and_no_other", t_coming_shows_these_columns_and_no_other},
             {"the_blocks_of_the_bar_show_these_columns_and_no_other", t_the_blocks_of_the_bar_show_these_columns_and_no_other},
+            {"the_blocks_of_the_posts_show_these_columns_and_no_other", t_the_blocks_of_the_posts_show_these_columns_and_no_other},
             {"long_and_hostile_words_stay_words", t_long_and_hostile_words_stay_words},
             {"hostile_names_of_events_stay_words", t_hostile_names_of_events_stay_words})

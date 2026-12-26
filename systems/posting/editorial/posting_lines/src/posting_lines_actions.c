@@ -45,18 +45,28 @@ const char *posting_lines_action_at(size_t index) {
     return POSTING_LINES_ACTION_TABLE[index].name;
 }
 
-posting_action_verdict posting_lines_action_verdict(core_str_t action) {
+static const posting_lines_action_entry *posting_lines_action_find(core_str_t action) {
     if (action.ptr == NULL || action.len == 0u) {
-        return POSTING_ACTION_UNKNOWN;
+        return NULL;
     }
     for (size_t index = 0u; index < POSTING_LINES_ACTION_COUNT; index++) {
         const char *name = POSTING_LINES_ACTION_TABLE[index].name;
         size_t need = strlen(name);
         if (action.len == need && memcmp(action.ptr, name, need) == 0) {
-            return POSTING_LINES_ACTION_TABLE[index].verdict;
+            return &POSTING_LINES_ACTION_TABLE[index];
         }
     }
-    return POSTING_ACTION_UNKNOWN;
+    return NULL;
+}
+
+const char *posting_lines_action_named(core_str_t action) {
+    const posting_lines_action_entry *entry = posting_lines_action_find(action);
+    return entry == NULL ? NULL : entry->name;
+}
+
+posting_action_verdict posting_lines_action_verdict(core_str_t action) {
+    const posting_lines_action_entry *entry = posting_lines_action_find(action);
+    return entry == NULL ? POSTING_ACTION_UNKNOWN : entry->verdict;
 }
 
 posting_action_verdict posting_lines_action_verdict_cstr(const char *action) {

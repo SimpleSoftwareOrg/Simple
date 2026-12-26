@@ -197,8 +197,8 @@ static void t_show_parts_posted_address(ctest_t *test) {
 static void t_show_parts_failed(ctest_t *test) {
     static const show_parts_expect expect = {
         .state = "failed, remote refused",
-        .reason = NULL,
-        .todo = NULL,
+        .reason = "remote refused",
+        .todo = "withdraw it, call edit, approve it and schedule it again; or only withdraw it",
         .proposed = NULL,
         .after = NULL,
         .hash = "975b97a918ce41819f7af474000000004f036a5e54c1e3d16238d9e700000000",

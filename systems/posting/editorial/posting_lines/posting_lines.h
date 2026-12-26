@@ -147,6 +147,7 @@ void posting_view_buf_mark_step(posting_view_buf *buf, const char *action);
 void posting_view_buf_mark_action(posting_view_buf *buf, const char *action);
 void posting_view_buf_mark_online(posting_view_buf *buf, const char *action);
 void posting_view_buf_mark_said_approve(posting_view_buf *buf);
+const char *posting_lines_action_named(core_str_t action);
 posting_action_verdict posting_lines_action_verdict(core_str_t action);
 posting_action_verdict posting_lines_action_verdict_cstr(const char *action);
 size_t posting_lines_action_count(void);

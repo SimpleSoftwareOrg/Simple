@@ -147,7 +147,8 @@ passages with all words: 1; with any of the words: 14
 
 ## Tests
 
-CI does not run them. From the repository root:
+The job `checks` of the CI runs `test_search.py` when something below `tools/lake` changed, and not the other two, which need gitleaks.
+From the repository root:
 
 ```
 GITLEAKS=FILE python3 -I -B tools/lake/text/tests/test_clean.py -v

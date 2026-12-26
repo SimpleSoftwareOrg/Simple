@@ -100,7 +100,7 @@ static void put_draft_time(posting_view_buf *buf, const posting_view_ctx *ctx, c
     const posts_entry *entry = posts_find(ctx->facts.posts, record->post_id);
     posting_when_plan plan = {0};
     if (entry != NULL) plan = posting_view_proposal_of(ctx, entry);
-    posting_view_put_proposed(buf, &plan);
+    posting_answer_lines_put_proposed(buf, &plan);
 }
 
 static void format_alert_row(posting_view_buf *buf, const posting_view_ctx *ctx,
