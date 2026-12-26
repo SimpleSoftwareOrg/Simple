@@ -1,0 +1,6 @@
+#ifndef APPS_FACTORY_APP_FACTORY_FRONT_TABLES_H
+#define APPS_FACTORY_APP_FACTORY_FRONT_TABLES_H
+
+&factory_front_table,
+
+#endif
