@@ -21,7 +21,9 @@ static void t_runtime_lock_matches_catalog(ctest_t *test) {
 static void t_runtime_kinds_find_their_entries(ctest_t *test) {
     CHECK(test, evcat_entry(&ev_rt_catalog, EV_KIND_STEP_REFUSED) == &ev_rt_step_refused_entry);
     CHECK(test, evcat_entry(&ev_rt_catalog, EV_KIND_STARTED) == &ev_rt_started_entry);
-    CHECK(test, evcat_entry(&ev_rt_catalog, 2) == NULL);
+    CHECK(test, evcat_entry(&ev_rt_catalog, EV_KIND_VERSION) == &ev_rt_version_entry);
+    CHECK_EQ_U64(test, EV_KIND_VERSION, 2);
+    CHECK(test, evcat_entry(&ev_rt_catalog, 3) == NULL);
 }
 
 CTEST_SUITE("evcat_runtime_lock",

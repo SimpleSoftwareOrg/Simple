@@ -1,0 +1,31 @@
+{
+  "name": "posts_planned",
+  "title": "Planned",
+  "says": "Posts that go out by themselves, the next one first.",
+  "family": "posting",
+  "need": ["owner"],
+  "pages": ["posts"],
+  "needs_place": "",
+  "self_titled": false,
+  "quiet": false,
+  "icon": "calendarToday",
+  "settings": [{"key": "rows", "title": "How many", "counts": "posts", "first": "5", "least": 3, "most": 10, "step": 1}],
+  "sources": [{"name": "posts", "read": "posting.planned_posts", "arguments": {"limit": {"param": "rows"}}, "also": ["id", "about/id"]}],
+  "weight": [15, 1792, 30],
+  "document": [
+    {"id": "root", "component": "Column", "children": ["calm", "posts"]},
+    {"id": "calm", "component": "Column", "children": {"path": "/posts/none", "componentId": "calm_words"}},
+    {"id": "calm_words", "component": "Text", "juiVerbatim": true, "text": {"@path": "text"}},
+    {"id": "posts", "component": "Column", "children": {"path": "/posts/rows", "componentId": "post"}},
+    {"id": "post", "component": "Button", "child": "post_line", "action": {"event": {"name": "_go", "context": {"to": {"@path": "open"}}}}},
+    {"id": "post_line", "component": "Row", "align": "center", "children": ["post_what", "post_go"]},
+    {"id": "post_what", "component": "Column", "weight": 1, "children": ["post_title", "post_about", "post_where"]},
+    {"id": "post_title", "component": "Text", "juiVerbatim": true, "text": {"@path": "heading"}},
+    {"id": "post_about", "component": "Column", "children": {"path": "about", "componentId": "about"}},
+    {"id": "about", "component": "Text", "juiVerbatim": true, "variant": "caption", "text": {"@path": "text"}},
+    {"id": "post_where", "component": "Row", "children": ["post_channel", "post_leaves"]},
+    {"id": "post_channel", "component": "Text", "juiVerbatim": true, "variant": "caption", "text": {"@path": "channel"}},
+    {"id": "post_leaves", "component": "Text", "juiVerbatim": true, "variant": "caption", "text": {"@path": "leaves"}},
+    {"id": "post_go", "component": "Icon", "name": "arrowForward"}
+  ]
+}

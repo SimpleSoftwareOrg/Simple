@@ -186,7 +186,8 @@ static bool kit_start_blobs(void) {
 }
 
 static bool kit_open_host(void) {
-    evhost_config hcfg = kit_host_cfg();
+    static evhost_config hcfg;
+    hcfg = kit_host_cfg();
     evhost_set_blobs(&procd_kit.host, blobs_window, &procd_kit.store);
     return evhost_open(&procd_kit.host, &hcfg, NULL) == EVHOST_OK;
 }

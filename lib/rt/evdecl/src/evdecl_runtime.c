@@ -18,6 +18,13 @@ static const ev_field started_fields[] = {
     {"starts", EV_U64, EV_PLAIN, offsetof(ev_started, starts), 1, false, 0, 0},
 };
 
+static const ev_field version_fields[] = {
+    {"digest", EV_U8, EV_PLAIN, offsetof(ev_version, digest), 32, false, 0, 0},
+    {"index", EV_U16, EV_PLAIN, offsetof(ev_version, index), 1, true, 1, 65535},
+    {"form", EV_U16, EV_PLAIN, offsetof(ev_version, form), 1, true, 1, 2},
+    {"reserved", EV_U8, EV_RESERVED, offsetof(ev_version, reserved), 4, false, 0, 0},
+};
+
 const ev_entry ev_rt_step_refused_entry = {
     "rt.step_refused", EV_EXTERNAL, EV_RECORDED_ONLY, sizeof(ev_step_refused),
     step_refused_fields, sizeof step_refused_fields / sizeof step_refused_fields[0],
@@ -30,7 +37,13 @@ const ev_entry ev_rt_started_entry = {
     EV_TAIL_NONE, 0, 0, NULL, 0,
 };
 
-static const ev_entry *const rt_entries[] = {&ev_rt_step_refused_entry, &ev_rt_started_entry};
+const ev_entry ev_rt_version_entry = {
+    "rt.version", EV_EXTERNAL, EV_RECORDED_ONLY, sizeof(ev_version),
+    version_fields, sizeof version_fields / sizeof version_fields[0],
+    EV_TAIL_NONE, 0, 0, NULL, 0,
+};
+
+static const ev_entry *const rt_entries[] = {&ev_rt_step_refused_entry, &ev_rt_started_entry, &ev_rt_version_entry};
 
 const ev_catalog ev_rt_catalog = {
     "rt", EV_SCOPE_RUNTIME, rt_entries, sizeof rt_entries / sizeof rt_entries[0], NULL, 0,

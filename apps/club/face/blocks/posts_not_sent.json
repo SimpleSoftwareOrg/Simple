@@ -1,0 +1,33 @@
+{
+  "name": "posts_not_sent",
+  "title": "Posts not sent",
+  "says": "Posts that were not sent although their event is still ahead.",
+  "family": "posting",
+  "need": ["owner"],
+  "pages": ["posts"],
+  "needs_place": "",
+  "self_titled": false,
+  "quiet": true,
+  "icon": "warning",
+  "settings": [{"key": "rows", "title": "How many", "counts": "posts", "first": "5", "least": 3, "most": 10, "step": 1}],
+  "sources": [{"name": "posts", "read": "posting.not_sent_posts", "arguments": {"limit": {"param": "rows"}}, "also": ["id", "about/id", "hints/id"]}],
+  "weight": [20, 2048, 40],
+  "document": [
+    {"id": "root", "component": "Column", "children": ["posts"]},
+    {"id": "posts", "component": "Column", "children": {"path": "/posts/rows", "componentId": "post"}},
+    {"id": "post", "component": "Button", "child": "post_line", "action": {"event": {"name": "_go", "context": {"to": {"@path": "open"}}}}},
+    {"id": "post_line", "component": "Row", "align": "center", "children": ["post_what", "post_go"]},
+    {"id": "post_what", "component": "Column", "weight": 1, "children": ["post_title", "post_about", "post_where", "post_needs", "post_way", "post_hints"]},
+    {"id": "post_title", "component": "Text", "juiVerbatim": true, "text": {"@path": "heading"}},
+    {"id": "post_about", "component": "Column", "children": {"path": "about", "componentId": "about"}},
+    {"id": "about", "component": "Text", "juiVerbatim": true, "variant": "caption", "text": {"@path": "text"}},
+    {"id": "post_where", "component": "Row", "children": ["post_night", "post_channel"]},
+    {"id": "post_night", "component": "Text", "juiVerbatim": true, "variant": "caption", "text": {"@path": "night"}},
+    {"id": "post_channel", "component": "Text", "juiVerbatim": true, "variant": "caption", "text": {"@path": "channel"}},
+    {"id": "post_needs", "component": "Text", "juiVerbatim": true, "text": {"@path": "needs"}},
+    {"id": "post_way", "component": "Text", "juiVerbatim": true, "text": {"@path": "way"}},
+    {"id": "post_hints", "component": "Column", "children": {"path": "hints", "componentId": "hint"}},
+    {"id": "hint", "component": "Text", "juiVerbatim": true, "variant": "caption", "text": {"@path": "text"}},
+    {"id": "post_go", "component": "Icon", "name": "arrowForward"}
+  ]
+}

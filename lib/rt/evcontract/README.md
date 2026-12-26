@@ -17,7 +17,7 @@ byte 32 and is 8-aligned. An event is at most `EV_MAX_EVENT_BYTES` (65,536) byte
 |---|---|---|---|---|
 | 0 | 4 | `len` | `uint32_t` | payload bytes after the head: the entry's fixed part plus the tail in use |
 | 4 | 2 | `kind` | `uint16_t` | `scope × 4096 + index` in the owning system's numbering; never `EV_NO_KIND` |
-| 6 | 2 | `reserved` | `uint16_t` | the number of the version of the system that wrote the event, read with `ev_head_version`; 0: not known. See below |
+| 6 | 2 | `reserved` | `uint16_t` | the number of the version of the system that wrote the event, read with `ev_head_version`; 0: not known. In a received record: of the receiving system. See below |
 | 8 | 8 | `seq` | `uint64_t` | position in the owning system's stream, from 1 |
 | 16 | 8 | `cause` | `uint64_t` | `seq` of the event whose handler emitted this one; 0 for an input (a driver input, a routed input or `rt.started`), and stored as 0; inside an imported range any value. In memory, for a routed record: its number in the source's stream, read only with `ev_source_seq` (below) |
 | 24 | 8 | `time_us` | `int64_t` | the step's stamp, microseconds since 1970 UTC; `INT64_MIN` when unknown; not monotonic within a stream, across steps or systems |
@@ -28,14 +28,18 @@ The field widths and offsets are fixed by `_Static_assert` in the header and pro
 ## The version that wrote an event
 
 `reserved` holds the number of the version of the system that wrote the event; 0 means not known, as in every event
-stored so far. The field keeps its name, because many places use it. Three rules:
+of a program that gives its host no digests. The field keeps its name, because many places use it. The rules:
 
-- Readers of files (`lib/rt/rawfile`, `lib/rt/evreplay`) take every number. Nothing writes a number other than 0 yet:
-  `rawfile_put_event` refuses it.
+- **What a number stands for:** the last `rt.version` of that system with that number before the record, in the same
+  event file. After 65,535 the numbers begin again at 1, so a reader never keeps one table for a whole file, and never
+  one for several files: number 5 of a system in two files can be two programs.
+- **In a received record** it is the number of the receiving system. The number of the source stands in the record of
+  the source.
+- Readers of files (`lib/rt/rawfile`, `lib/rt/evreplay`) take every number. Only the host writes one other than 0
+  (`lib/rt/evhost`, "The version that wrote a record"): `rawfile_put_event` refuses it.
 - A module never sees the number. Its answer must not depend on who wrote an event, so the runtime gives a handler
   and a fold a head with 0 (`evstep_head_of` in `lib/rt/evstep`). A driver or an outlet is no module: it gets the
   stored head, with its number.
-- What a number stands for is not in the head.
 
 ## Constants
 

@@ -1,0 +1,31 @@
+# Tests below tools/crew, tools/graphask and tools/lake that .github/ci/tool-tests.sh does not run, one per line: "<file>  <the program that is
+# missing in the hosted checks>". They are printed each time as "not run". The README beside each program says how to run them by hand. A line
+# that names no test file, has no reason or stands twice is red. Only a missing program is a reason, never a red test.
+tools/lake/bare/tests/test_bare.py  needs the program uv with DuckDB 2.0.1
+tools/lake/checks/tests/test_check_counts.py  needs the program uv with DuckDB 2.0.1
+tools/lake/checks/tests/test_check_ends.py  needs the program uv with DuckDB 2.0.1
+tools/lake/checks/tests/test_check_files.py  needs the program uv with DuckDB 2.0.1
+tools/lake/checks/tests/test_check_many.py  needs the program uv with DuckDB 2.0.1
+tools/lake/checks/tests/test_check_report.py  needs the program uv with DuckDB 2.0.1
+tools/lake/checks/tests/test_check_slips.py  needs the program uv with DuckDB 2.0.1
+tools/lake/command/watch/tests/test_alarms.py  needs the built program command-rows (COMMAND_PROGRAMS)
+tools/lake/command/watch/tests/test_command_state.py  needs the built program command-rows (COMMAND_PROGRAMS)
+tools/lake/disks/tests/test_disks.py  needs the program uv with DuckDB 2.0.1
+tools/lake/measure/tests/test_measures.py  needs the program uv with DuckDB 2.0.1
+tools/lake/measure/tests/test_measures_cut.py  needs the program uv with DuckDB 2.0.1
+tools/lake/measure/tests/test_measures_names.py  needs the program uv with DuckDB 2.0.1
+tools/lake/milestone/tests/test_milestone.py  needs the program uv with DuckDB 2.0.1
+tools/lake/names/tests/test_typed.py  needs the program uv with DuckDB 2.0.1
+tools/lake/parquet/tests/test_lake.py  needs the program uv with DuckDB 2.0.1 (LAKE_UV) and the built programs lakeprint and lakegen (LAKEPRINT, LAKEGEN)
+tools/lake/searchuse/tests/test_searchuse.py  needs the program uv with DuckDB 2.0.1
+tools/lake/slower/tests/test_slower.py  needs the program uv with DuckDB 2.0.1
+tools/lake/tables/tests/test_builds.py  needs DuckDB for Python and the built program command-kind (LAKE_PROGRAMS)
+tools/lake/tables/tests/test_tables.py  needs DuckDB for Python and the built program command-kind (LAKE_PROGRAMS)
+tools/lake/text/tests/test_clean.py  needs the program gitleaks 8.30.1 (GITLEAKS)
+tools/lake/text/tests/test_index.py  needs the program gitleaks 8.30.1 (GITLEAKS)
+tools/lake/things/tests/test_things.py  needs the program uv with DuckDB 2.0.1
+tools/lake/toolwords/tests/test_toolwords.py  needs the program uv with DuckDB 2.0.1
+tools/lake/usage/command/tests/test_usage.py  needs four built programs, the first is usage-windows (USAGE_PROGRAMS)
+tools/lake/use/tests/test_use.py  needs the program uv with DuckDB 2.0.1
+tools/lake/work/tests/test_check.py  needs the program uv with DuckDB 2.0.1
+tools/lake/work/tests/test_work.py  needs the program uv with DuckDB 2.0.1

@@ -16,21 +16,21 @@ static void expect_need(ctest_t *test, const ev_application *application, const 
 }
 
 static void t_need_matches_the_demo_table_sizes(ctest_t *test) {
-    const evplan_counts demo = {15, 15, 4};
+    const evplan_counts demo = {17, 15, 4};
     expect_need(test, &evplan_demo_application, &demo);
 }
 
 static void t_need_counts_every_catalog_of_every_system(ctest_t *test) {
-    const evplan_counts fleet = {18, 19, 6};
-    const evplan_counts ledger = {9, 5, 5};
-    const evplan_counts chain = {11, 8, 1};
+    const evplan_counts fleet = {21, 19, 6};
+    const evplan_counts ledger = {10, 5, 5};
+    const evplan_counts chain = {12, 8, 1};
     expect_need(test, &evplan_fleet_application, &fleet);
     expect_need(test, &evplan_ledger_application, &ledger);
     expect_need(test, &chain_application, &chain);
 }
 
 static void t_need_counts_one_reference_per_bound_kind(ctest_t *test) {
-    const evplan_counts wide = {9, 8, 7};
+    const evplan_counts wide = {10, 8, 7};
     expect_need(test, &evplan_wide_application, &wide);
 }
 

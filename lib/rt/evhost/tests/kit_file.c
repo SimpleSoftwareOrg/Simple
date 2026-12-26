@@ -19,20 +19,25 @@ static core_str_t file_name(void) {
     return (core_str_t){.ptr = FILE_NAME, .len = sizeof FILE_NAME - 1u};
 }
 
+static void keep_told(ev_version *told, const rawfile_record *record) {
+    memset(told, 0, sizeof *told);
+    if (record->type != RAWFILE_EVENT || record->head.kind != EV_KIND_VERSION) return;
+    if (record->head.len == sizeof *told) memcpy(told, record->payload, sizeof *told);
+}
+
 static bool keep_record(void *context, const rawfile_record *record) {
     kit_walk_state *state = context;
     kit_record *kept;
     pair_note note = {.value = 0};
     if (state->count >= KIT_RECORDS) return false;
+    keep_told(&kit_told[state->count], record);
     kept = &kit_records[state->count++];
-    memset(kept, 0, sizeof *kept);
-    kept->type = record->type;
+    *kept = (kit_record){.type = record->type, .kind = record->head.kind, .size = record->size};
     kept->system = record->system == 0 ? EVHOST_NONE : (uint16_t)(record->system - 1u);
-    kept->kind = record->head.kind;
-    kept->size = record->size;
     kept->seq = record->head.seq;
     kept->cause = record->head.cause;
     kept->time_us = record->head.time_us;
+    kept->number = ev_head_version(&record->head);
     kept->offset = record->offset;
     kept->group = record->group;
     kept->origin = record->origin;
@@ -197,20 +202,26 @@ rawfile_rc kit_craft_import(void) {
     return result;
 }
 
-rawfile_rc kit_craft_event(uint16_t number, uint16_t kind, uint64_t seq, uint64_t value) {
+rawfile_rc kit_craft_payload(uint16_t number, uint16_t kind, uint64_t seq, ev_bytes payload) {
     rawfile file;
     rawfile_guard guard = {.poisoned = false};
-    pair_note note = {.value = value};
     rawfile_event event = {.system = number, .origin = NULL,
-                           .head = {.len = sizeof note, .kind = kind, .seq = seq, .time_us = 7}};
+                           .head = {.len = payload.len, .kind = kind, .seq = seq, .time_us = 7}};
     uint32_t size;
     rawfile_rc result = craft_open(&file, &guard, false);
     if (result != RAWFILE_OK) return result;
     memset(walk_buffer, 0, sizeof walk_buffer);
     size = rawfile_put_event(walk_buffer, sizeof walk_buffer, &event);
-    memcpy(walk_buffer + RAWFILE_EVENT_HEAD_AT + EV_HEAD_BYTES, &note, sizeof note);
+    memcpy(walk_buffer + RAWFILE_EVENT_HEAD_AT + EV_HEAD_BYTES, payload.bytes, payload.len);
     if (size == 0 || !rawfile_seal(walk_buffer, size)) return RAWFILE_ARG;
     result = rawfile_commit(&file, walk_buffer, size, sizeof walk_buffer);
     rawfile_close(&file);
     return result;
+}
+
+rawfile_rc kit_craft_event(uint16_t number, uint16_t kind, uint64_t seq, uint64_t value) {
+    pair_note note = {.value = value};
+    unsigned char bytes[sizeof note];
+    memcpy(bytes, &note, sizeof note);
+    return kit_craft_payload(number, kind, seq, (ev_bytes){.bytes = bytes, .len = sizeof bytes, .reserved = 0});
 }

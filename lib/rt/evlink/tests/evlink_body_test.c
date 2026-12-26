@@ -8,6 +8,7 @@
 #include "lib/rt/evlink/open_256_routes_before_raw.h"
 #include "lib/rt/evlink/tests/link_apps.h"
 #include "lib/rt/evlink/tests/link_kit.h"
+#include "lib/rt/evlink/tests/link_rows.h"
 
 enum { EXPECTED_CAP = 24000, RECORDS_CAP = 64, NAME_FIELD = 48, HEAD_ROWS = 8 };
 
@@ -164,6 +165,7 @@ static void t_an_open_of_256_routes_is_as_the_earlier_build_wrote_it(ctest_t *te
     uint32_t bytes = written_open(test, wide_earlier_application());
     CHECK_EQ_U64(test, bytes, 17808);
     CHECK_EQ_U64(test, g_records[0].size, 17824);
+    CHECK(test, link_rows_before(g_on_disk, bytes) > 0);
     CHECK_EQ_MEM(test, g_on_disk, bytes, open_256_routes_before_raw, open_256_routes_before_raw_len);
 }
 

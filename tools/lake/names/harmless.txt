@@ -7,6 +7,9 @@ rt rt.step_refused field kind
 rt rt.step_refused field emit_kind
 rt rt.step_refused field origin_system
 rt rt.started field starts
+rt rt.version field digest
+rt rt.version field index
+rt rt.version field form
 kiosk.desk roll.present field starts
 kiosk.desk roll.present field system
 kiosk.desk roll.present field base

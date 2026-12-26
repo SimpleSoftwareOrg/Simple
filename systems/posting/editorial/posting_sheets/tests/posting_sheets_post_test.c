@@ -2,6 +2,7 @@
 
 #include "systems/posting/editorial/posting_sheets/tests/posting_sheets_kit.h"
 #include "systems/posting/editorial/posting_view/tests/posting_view_show_kit.h"
+#include "systems/posting/shared/posting_approval/posting_approval.h"
 
 static posting_view_bench sheets_bench;
 static posting_sheets_kit_pair sheets_pair;
@@ -13,7 +14,8 @@ static const posting_sheets_kit_twin PICTURE_TWIN = {.left_out = PICTURE_LEFT_OU
                                                      .sheet_shape = POSTING_SHEETS_SHAPE_PICTURE, .claude_shape = POSTING_COLUMNS_SHAPE_PICTURE};
 static const posting_sheets_kit_twin PLACE_TWIN = {.left_out = PLACE_LEFT_OUT, .left_out_count = 2u,
                                                    .sheet_shape = POSTING_SHEETS_SHAPE_PLACE, .claude_shape = POSTING_COLUMNS_SHAPE_PLACE};
-static const posting_sheets_kit_twin NOTE_TWIN = {.sheet_shape = POSTING_SHEETS_SHAPE_NOTE, .claude_shape = POSTING_COLUMNS_SHAPE_NOTE};
+static const posting_sheets_kit_twin NOTE_TWIN = {.skipped = "content_hash",
+                                                  .sheet_shape = POSTING_SHEETS_SHAPE_NOTE, .claude_shape = POSTING_COLUMNS_SHAPE_NOTE};
 
 static void sheets_show(ctest_t *test, posting_view_show_kit_case which) {
     CHECK(test, posting_view_show_kit_open(&sheets_bench));
@@ -24,13 +26,13 @@ static void sheets_show(ctest_t *test, posting_view_show_kit_case which) {
 }
 
 static void tables_are_sound(ctest_t *test) {
+    static const uint16_t shapes[] = {POSTING_SHEETS_SHAPE_POST, POSTING_SHEETS_SHAPE_PICTURE, POSTING_SHEETS_SHAPE_PLACE, POSTING_SHEETS_SHAPE_NOTE,
+                                      POSTING_SHEETS_SHAPE_UNREAD, POSTING_SHEETS_SHAPE_FACT, POSTING_SHEETS_SHAPE_TIME};
     CHECK(test, rows_table_sound(&posting_sheets_waiting_table) && rows_table_sound(&posting_sheets_post_table));
     CHECK(test, rows_table_ids(&posting_sheets_waiting_table, POSTING_SHEETS_SHAPE_WAITING));
     CHECK(test, rows_table_sound(&posting_sheets_planned_table) && rows_table_ids(&posting_sheets_planned_table, POSTING_SHEETS_SHAPE_PLANNED));
     CHECK(test, rows_table_sound(&posting_sheets_not_sent_table) && rows_table_ids(&posting_sheets_not_sent_table, POSTING_SHEETS_SHAPE_NOT_SENT));
-    for (uint32_t shape = POSTING_SHEETS_SHAPE_POST; shape <= POSTING_SHEETS_SHAPE_UNREAD; shape++) {
-        CHECK(test, rows_table_ids(&posting_sheets_post_table, shape));
-    }
+    for (uint32_t index = 0u; index < sizeof shapes / sizeof shapes[0]; index++) CHECK(test, rows_table_ids(&posting_sheets_post_table, shapes[index]));
 }
 
 static void post_says_what_claude_says(ctest_t *test) {
@@ -58,6 +60,31 @@ static void unread_is_a_sentence(ctest_t *test) {
     CHECK_EQ_MEM(test, words.ptr, words.len, "The prices could not be read in full here.", 42u);
     sheets_show(test, SHOW_KIT_DRAFT_READY);
     CHECK_EQ_U64(test, posting_sheets_kit_count(&sheets_pair, &posting_sheets_post_table, POSTING_SHEETS_SHAPE_UNREAD), 0u);
+}
+
+static bool sheets_dated(void) {
+    const core_str_t note = core_str_from_cstr("date: ");
+    const uint32_t notes = posting_sheets_kit_count(&sheets_pair, &posting_sheets_post_table, POSTING_SHEETS_SHAPE_NOTE);
+    for (uint32_t row = 0u; row < notes; row++) {
+        if (core_str_find(posting_sheets_kit_cell(&sheets_pair, POSTING_SHEETS_SHAPE_NOTE, row, "text"), note) != CORE_NPOS) return false;
+    }
+    return posting_sheets_kit_holds(sheets_pair.claude, sheets_pair.claude_bytes, "date: ") &&
+           posting_sheets_kit_holds(sheets_pair.sheet, sheets_pair.sheet_bytes, "Date");
+}
+
+static void a_post_without_event_shows_its_date_once(ctest_t *test) {
+    posts_state *posts = posting_view_bench_posts();
+    CHECK(test, posting_view_show_kit_open(&sheets_bench));
+    posting_view_show_kit_seed(SHOW_KIT_DRAFT_READY);
+    for (uint32_t slot = 0u; slot < POSTS_CAP; slot++) {
+        posting_approval_mark_no_event(posts->entries[slot].event_id);
+        posts->entries[slot].event_start_utc = 1800003600;
+    }
+    CHECK(test, posting_sheets_kit_post(&sheets_pair, POSTING_VIEW_SHOW_KIT_POST) && sheets_dated());
+    CHECK(test, posting_sheets_kit_holds(sheets_pair.claude, sheets_pair.claude_bytes, "made without one"));
+    CHECK(test, !posting_sheets_kit_holds(sheets_pair.sheet, sheets_pair.sheet_bytes, "made without one"));
+    sheets_show(test, SHOW_KIT_DRAFT_READY);
+    CHECK(test, !sheets_dated());
 }
 
 static void places_left_out_are_counted(ctest_t *test) {
@@ -140,6 +167,7 @@ static void unknown_post_is_not_there(ctest_t *test) {
 }
 
 CTEST_SUITE("posting_sheets_post",
+            {"a_post_without_event_shows_its_date_once", a_post_without_event_shows_its_date_once},
             {"tables_are_sound", tables_are_sound},
             {"post_says_what_claude_says", post_says_what_claude_says},
             {"unread_is_a_sentence", unread_is_a_sentence},
