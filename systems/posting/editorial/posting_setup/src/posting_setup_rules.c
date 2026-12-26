@@ -28,7 +28,7 @@ static void posting_setup_rule_zone(posting_setup_run *run) {
     posting_zone_setting zone;
     run->setting = POSTING_SETUP_SET_ZONE;
     (void)args_known(run->reader, &keys);
-    if (!posting_answer_lines_setup_read_zone(run->reader, &item)) {
+    if (!posting_answer_lines_read_zone(run->reader, &item)) {
         posting_setup_finish_fail(run, EDITORIAL_SETUP_OUTCOME_INVALID, POSTING_SETUP_REASON_OUT_OF_RANGE,
                                   "Refused: invalid timezone rule (months 0/0 with equal offsets, or distinct 1..12).\n");
         return;
@@ -49,7 +49,7 @@ static void posting_setup_rule_cadence(posting_setup_run *run) {
     posting_setup_audit_spec spec = {.outcome = EDITORIAL_SETUP_OUTCOME_ALLOWED, .text = "Updated cadence rule.\n"};
     run->setting = POSTING_SETUP_SET_CADENCE;
     (void)args_known(run->reader, &keys);
-    if (!posting_answer_lines_setup_read_cadence(run->reader, &item)) {
+    if (!posting_answer_lines_read_cadence(run->reader, &item)) {
         posting_setup_finish_fail(run, EDITORIAL_SETUP_OUTCOME_INVALID, POSTING_SETUP_REASON_OUT_OF_RANGE,
                                   "Refused: invalid cadence rule field or bound.\n");
         return;
@@ -183,7 +183,7 @@ static void posting_setup_rule_slot_set(posting_setup_run *run) {
     run->setting = POSTING_SETUP_SET_SLOT_SET;
     (void)args_known(run->reader, &keys);
     (void)args_i64(run->reader, &FIELD_DUE, &due_utc);
-    if (!posting_answer_lines_setup_read_slot_id(run->reader, item.event_id, &item.channel)) {
+    if (!posting_answer_lines_read_slot_id(run->reader, item.event_id, &item.channel)) {
         posting_setup_finish_fail(run, EDITORIAL_SETUP_OUTCOME_INVALID, POSTING_SETUP_REASON_BAD_ARGS,
                                   "Refused: slot_set requires 32-hex event_id, channel 1..16, and due_utc.\n");
         return;
@@ -199,7 +199,7 @@ static void posting_setup_rule_slot_rem(posting_setup_run *run) {
     posting_setup_audit_spec spec = {.outcome = EDITORIAL_SETUP_OUTCOME_ALLOWED, .text = "Removed rule slot.\n"};
     run->setting = POSTING_SETUP_SET_SLOT_REMOVE;
     (void)args_known(run->reader, &keys);
-    if (!posting_answer_lines_setup_read_slot_id(run->reader, item.event_id, &item.channel)) {
+    if (!posting_answer_lines_read_slot_id(run->reader, item.event_id, &item.channel)) {
         posting_setup_finish_fail(run, EDITORIAL_SETUP_OUTCOME_INVALID, POSTING_SETUP_REASON_BAD_ARGS,
                                   "Refused: slot_remove requires 32-hex event_id and channel 1..16.\n");
         return;

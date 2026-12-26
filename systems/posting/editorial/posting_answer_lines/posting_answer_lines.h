@@ -189,20 +189,20 @@ typedef struct posting_answer_lines_impact {
     core_str_t when;
 } posting_answer_lines_impact;
 
-bool posting_answer_lines_setup_read_channel(args_reader *reader, editorial_channel_set *item, core_str_t *name);
-bool posting_answer_lines_setup_read_desc(args_reader *reader, editorial_channel_desc *item, core_str_t *name);
+bool posting_answer_lines_read_channel(args_reader *reader, editorial_channel_set *item, core_str_t *name);
+bool posting_answer_lines_read_desc(args_reader *reader, editorial_channel_desc *item, core_str_t *name);
 const char *posting_answer_lines_setup_desc_limit_err(const editorial_channel_desc *item);
-bool posting_answer_lines_setup_read_route(args_reader *reader, editorial_route_set *item);
+bool posting_answer_lines_read_route(args_reader *reader, editorial_route_set *item);
 bool posting_answer_lines_setup_collect_route_ids(args_reader *reader, editorial_route_ids_set *item,
                                                   unsigned char *emit_buf, uint32_t *tail_len);
 const char *posting_answer_lines_setup_id_refusal(uint8_t kind, core_str_t value);
-bool posting_answer_lines_setup_read_zone(args_reader *reader, editorial_rule_zone_set *item);
-bool posting_answer_lines_setup_read_cadence(args_reader *reader, editorial_rule_cadence_set *item);
-bool posting_answer_lines_setup_read_slot_id(args_reader *reader, uint8_t event_id[EDITORIAL_ID_BYTES],
+bool posting_answer_lines_read_zone(args_reader *reader, editorial_rule_zone_set *item);
+bool posting_answer_lines_read_cadence(args_reader *reader, editorial_rule_cadence_set *item);
+bool posting_answer_lines_read_slot_id(args_reader *reader, uint8_t event_id[EDITORIAL_ID_BYTES],
                                              uint8_t *channel);
 bool posting_answer_lines_setup_parse_section(args_reader *reader, uint8_t *out);
-void posting_answer_lines_setup_put_impact_held(posting_view_buf *buf, const posting_answer_lines_impact *info);
-void posting_answer_lines_setup_put_impact_online(posting_view_buf *buf, const posting_answer_lines_impact *info);
+void posting_answer_lines_held_by_it(posting_view_buf *buf, const posting_answer_lines_impact *info);
+void posting_answer_lines_online_with_it(posting_view_buf *buf, const posting_answer_lines_impact *info);
 
 typedef struct posting_answer_lines_limits {
     uint32_t missed;
@@ -211,9 +211,9 @@ typedef struct posting_answer_lines_limits {
     bool has_window;
 } posting_answer_lines_limits;
 
-bool posting_answer_lines_setup_read_limits(args_reader *reader, posting_answer_lines_limits *out);
-bool posting_answer_lines_setup_read_editor(args_reader *reader, editorial_posting_editor_set *out);
-bool posting_answer_lines_setup_read_approver(args_reader *reader, editorial_posting_approver_set *out);
+bool posting_answer_lines_read_limits(args_reader *reader, posting_answer_lines_limits *out);
+bool posting_answer_lines_read_editor(args_reader *reader, editorial_posting_editor_set *out);
+bool posting_answer_lines_read_approver(args_reader *reader, editorial_posting_approver_set *out);
 void posting_answer_lines_put_tail_parts(posting_view_buf *buf, const char *channel_label,
                                          core_str_t channel, bool is_test);
 void posting_answer_lines_put_stopped_text(posting_view_buf *buf, const posting_alert_record *stop,

@@ -43,7 +43,7 @@ void posting_setup_do_channel(posting_setup_run *run) {
     editorial_channel_set item = {0};
     core_str_t name = {0};
     (void)args_known(run->reader, &keys);
-    if (!posting_answer_lines_setup_read_channel(run->reader, &item, &name)) {
+    if (!posting_answer_lines_read_channel(run->reader, &item, &name)) {
         (void)posting_setup_fail_chan(run, "Refused: channel name must be 1 to 32 bytes of a-z, 0-9, _ or -.\n");
         return;
     }
@@ -79,7 +79,7 @@ void posting_setup_do_desc(posting_setup_run *run) {
     unsigned char *tail;
     posting_setup_audit_spec spec = {.outcome = EDITORIAL_SETUP_OUTCOME_ALLOWED, .text = "Updated channel descriptor.\n"};
     (void)args_known(run->reader, &keys);
-    if (!posting_answer_lines_setup_read_desc(run->reader, &item, &name)) {
+    if (!posting_answer_lines_read_desc(run->reader, &item, &name)) {
         (void)posting_setup_fail_chan(run, "Refused: invalid channel descriptor field or range.\n");
         return;
     }
@@ -104,7 +104,7 @@ void posting_setup_do_route(posting_setup_run *run) {
     drafting_route route;
     posting_setup_audit_spec spec = {.outcome = EDITORIAL_SETUP_OUTCOME_ALLOWED, .text = "Updated route.\n"};
     (void)args_known(run->reader, &keys);
-    if (!posting_answer_lines_setup_read_route(run->reader, &item)) {
+    if (!posting_answer_lines_read_route(run->reader, &item)) {
         (void)posting_setup_fail_chan(run, "Refused: invalid route arguments; lang must be 2 lowercase ASCII letters.\n");
         return;
     }

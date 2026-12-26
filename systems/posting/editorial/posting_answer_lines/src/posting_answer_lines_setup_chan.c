@@ -109,7 +109,7 @@ static bool setup_read_desc_req(args_reader *reader, editorial_channel_desc *ite
            posting_values_narrow_u8(sv_val, &item->service);
 }
 
-bool posting_answer_lines_setup_read_channel(args_reader *reader, editorial_channel_set *item, core_str_t *name) {
+bool posting_answer_lines_read_channel(args_reader *reader, editorial_channel_set *item, core_str_t *name) {
     uint64_t raw_ch = 0u, raw_mode = 0u, raw_lc = 0u;
     bool enabled = false;
     (void)args_u64(reader, &SETUP_FIELD_CHANNEL, &raw_ch);
@@ -123,7 +123,7 @@ bool posting_answer_lines_setup_read_channel(args_reader *reader, editorial_chan
            posting_values_narrow_u8(raw_lc, &item->lang_count) && posting_values_narrow_u8(name->len, &item->name_bytes);
 }
 
-bool posting_answer_lines_setup_read_desc(args_reader *reader, editorial_channel_desc *item, core_str_t *name) {
+bool posting_answer_lines_read_desc(args_reader *reader, editorial_channel_desc *item, core_str_t *name) {
     return setup_read_desc_req(reader, item, name) && posting_values_valid_name(*name) &&
            setup_read_desc_u32s(reader, item) && setup_read_desc_u16s(reader, item) &&
            setup_opt_u8(reader, "image_rule", EDITORIAL_IMAGE_PATH, &item->image_rule) &&
@@ -147,7 +147,7 @@ const char *posting_answer_lines_setup_desc_limit_err(const editorial_channel_de
     return NULL;
 }
 
-bool posting_answer_lines_setup_read_route(args_reader *reader, editorial_route_set *item) {
+bool posting_answer_lines_read_route(args_reader *reader, editorial_route_set *item) {
     uint64_t route_id = 0u, ch_val = 0u, br_val = 0u, km_val = 0u, lead = 0u, flags = 0u;
     bool enabled = false;
     core_str_t lang = {0};

@@ -21,26 +21,28 @@ static size_t bench_log_len;
 static uint64_t bench_seq;
 
 static const ev_selector bench_pubs_selectors[] = {{.name = "editorial.publications", .bytes = sizeof(publications_book)}};
+static uint32_t bench_posts_slot(const posts_state *posts, const uint8_t post_id[EDITORIAL_ID_BYTES]) {
+    for (uint32_t slot = 0u; slot < POSTS_CAP; slot++) {
+        if (posts->entries[slot].state != 0u && memcmp(posts->entries[slot].post_id, post_id, EDITORIAL_ID_BYTES) == 0) return slot;
+    }
+    return posts->count;
+}
+
 static void bench_posts_on_approved(void *state, const ev_head *head, const unsigned char *payload) {
     posts_state *posts = state;
     editorial_post_approved event;
+    uint32_t slot;
     (void)head;
     if (posts == NULL || payload == NULL) return;
     memcpy(&event, payload, sizeof event);
-    for (uint32_t slot = 0u; slot < POSTS_CAP; slot++) {
-        if (posts->entries[slot].state != 0u &&
-            memcmp(posts->entries[slot].post_id, event.post_id, EDITORIAL_ID_BYTES) == 0) {
-            posts->entries[slot].revision = event.revision;
-            posts->entries[slot].state = EDITORIAL_POST_APPROVED_STATE;
-            return;
-        }
-    }
-    if (posts->count >= POSTS_CAP) return;
-    memcpy(posts->entries[posts->count].post_id, event.post_id, EDITORIAL_ID_BYTES);
-    posts->entries[posts->count].revision = event.revision;
-    posts->entries[posts->count].state = EDITORIAL_POST_APPROVED_STATE;
-    posts->entries[posts->count].text_bytes = 2u;
-    memcpy(posts->texts[posts->count], "ok", 2u);
+    slot = bench_posts_slot(posts, event.post_id);
+    if (slot >= POSTS_CAP) return;
+    posts->entries[slot].revision = event.revision;
+    posts->entries[slot].state = EDITORIAL_POST_APPROVED_STATE;
+    if (slot < posts->count) return;
+    memcpy(posts->entries[slot].post_id, event.post_id, EDITORIAL_ID_BYTES);
+    posts->entries[slot].text_bytes = 2u;
+    memcpy(posts->texts[slot], "ok", 2u);
     posts->count += 1u;
 }
 

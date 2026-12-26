@@ -46,7 +46,7 @@ static bool rules_opt_cadence(args_reader *reader, editorial_rule_cadence_set *i
            posting_values_narrow_u16(v_max, &item->max_per_day);
 }
 
-bool posting_answer_lines_setup_read_zone(args_reader *reader, editorial_rule_zone_set *item) {
+bool posting_answer_lines_read_zone(args_reader *reader, editorial_rule_zone_set *item) {
     int64_t std_val = 0, dst_val = 0;
     (void)args_i64(reader, &RULES_FIELD_OFFSET_STD, &std_val);
     (void)args_i64(reader, &RULES_FIELD_OFFSET_DST, &dst_val);
@@ -59,7 +59,7 @@ bool posting_answer_lines_setup_read_zone(args_reader *reader, editorial_rule_zo
            !args_failing(reader) && posting_values_zone_valid(item);
 }
 
-bool posting_answer_lines_setup_read_cadence(args_reader *reader, editorial_rule_cadence_set *item) {
+bool posting_answer_lines_read_cadence(args_reader *reader, editorial_rule_cadence_set *item) {
     uint64_t raw_ch = 0u;
     (void)args_u64(reader, &RULES_FIELD_CHANNEL, &raw_ch);
     return posting_values_narrow_u8(raw_ch, &item->channel) && rules_opt_cadence(reader, item) &&
@@ -69,7 +69,7 @@ bool posting_answer_lines_setup_read_cadence(args_reader *reader, editorial_rule
            rules_req_u8(reader, "order_rank", 16u, &item->order_rank) && !args_failing(reader);
 }
 
-bool posting_answer_lines_setup_read_slot_id(args_reader *reader, uint8_t event_id[EDITORIAL_ID_BYTES],
+bool posting_answer_lines_read_slot_id(args_reader *reader, uint8_t event_id[EDITORIAL_ID_BYTES],
                                              uint8_t *channel) {
     core_str_t ev_hex = {0};
     uint64_t raw_ch = 0u;
@@ -104,7 +104,7 @@ static void setup_put_impact_channel(posting_view_buf *buf, core_str_t name, uin
     posting_view_buf_u64(buf, channel);
 }
 
-void posting_answer_lines_setup_put_impact_held(posting_view_buf *buf, const posting_answer_lines_impact *info) {
+void posting_answer_lines_held_by_it(posting_view_buf *buf, const posting_answer_lines_impact *info) {
     if (info->count == 0u || info->post_id == NULL) return;
     posting_view_buf_cstr(buf, "Held by it: ");
     posting_view_buf_u64(buf, info->count);
@@ -117,7 +117,7 @@ void posting_answer_lines_setup_put_impact_held(posting_view_buf *buf, const pos
     posting_view_buf_cstr(buf, "); each waits for a person.\n");
 }
 
-void posting_answer_lines_setup_put_impact_online(posting_view_buf *buf, const posting_answer_lines_impact *info) {
+void posting_answer_lines_online_with_it(posting_view_buf *buf, const posting_answer_lines_impact *info) {
     if (info->count == 0u || info->post_id == NULL) return;
     posting_view_buf_cstr(buf, "Online with it: ");
     posting_view_buf_u64(buf, info->count);
@@ -143,7 +143,7 @@ static const args_field LIMITS_FIELD_ROLE = {"role", "Refused: role is required 
 static const args_field LIMITS_FIELD_ENABLED = {"enabled", "Refused: enabled boolean is required.\n",
     "Refused: enabled must be true or false.\n", "Refused: enabled must be true or false.\n", 0, 0};
 
-bool posting_answer_lines_setup_read_limits(args_reader *reader, posting_answer_lines_limits *out) {
+bool posting_answer_lines_read_limits(args_reader *reader, posting_answer_lines_limits *out) {
     uint64_t raw_missed = 0u, raw_window = 0u;
     out->has_missed = args_u64(reader, &LIMITS_FIELD_MISSED, &raw_missed) == ARGS_GIVEN;
     out->has_window = args_u64(reader, &LIMITS_FIELD_WINDOW, &raw_window) == ARGS_GIVEN;
@@ -153,7 +153,7 @@ bool posting_answer_lines_setup_read_limits(args_reader *reader, posting_answer_
     return true;
 }
 
-bool posting_answer_lines_setup_read_editor(args_reader *reader, editorial_posting_editor_set *out) {
+bool posting_answer_lines_read_editor(args_reader *reader, editorial_posting_editor_set *out) {
     uint64_t raw_person = 0u, raw_role = 0u;
     (void)args_u64(reader, &LIMITS_FIELD_PERSON, &raw_person);
     (void)args_u64(reader, &LIMITS_FIELD_ROLE, &raw_role);
@@ -161,7 +161,7 @@ bool posting_answer_lines_setup_read_editor(args_reader *reader, editorial_posti
            posting_values_narrow_u8(raw_role, &out->role);
 }
 
-bool posting_answer_lines_setup_read_approver(args_reader *reader, editorial_posting_approver_set *out) {
+bool posting_answer_lines_read_approver(args_reader *reader, editorial_posting_approver_set *out) {
     uint64_t raw_person = 0u;
     bool enabled = false;
     (void)args_u64(reader, &LIMITS_FIELD_PERSON, &raw_person);

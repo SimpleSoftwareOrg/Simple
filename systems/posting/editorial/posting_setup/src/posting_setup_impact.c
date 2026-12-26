@@ -98,6 +98,6 @@ void posting_setup_impact_put(posting_view_buf *buf, const posting_setup_facts *
     held_info = posting_setup_impact_info(facts, &sum.held,
                                           posting_setup_impact_when(after, sum.held.first_due_utc, time_room));
     online_info = posting_setup_impact_info(facts, &sum.online, (core_str_t){0});
-    posting_answer_lines_setup_put_impact_held(buf, &held_info);
-    posting_answer_lines_setup_put_impact_online(buf, &online_info);
+    posting_answer_lines_held_by_it(buf, &held_info);
+    posting_answer_lines_online_with_it(buf, &online_info);
 }
