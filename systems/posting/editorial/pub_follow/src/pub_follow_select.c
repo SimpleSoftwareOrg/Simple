@@ -70,11 +70,6 @@ pub_follow_hold pub_follow_send_hold(const publications_book *book, const postin
     return pub_follow_change_hold(book, content, record);
 }
 
-bool pub_follow_newer_is_out(const pub_follow_state *state, const publications_book *book, const publications_record *old) {
-    const pub_follow_list list = pub_follow_list_of(book);
-    return pub_follow_list_newer_is_out(&list, state, old);
-}
-
 static bool is_told_as_changed(const pub_follow_action *action) {
     return action != NULL && action->operation == 0 && action->status == PUB_FOLLOW_STATUS_MANUAL &&
            action->reason == EDITORIAL_FOLLOW_ALERT_CHANGED;

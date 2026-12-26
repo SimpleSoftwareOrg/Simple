@@ -298,6 +298,39 @@ static void t_fold_channel_events_track_delete_and_unknown(ctest_t *test) {
     check_channel_delete_refused(test);
 }
 
+static const pub_follow_action *fold_deletion_answered(ctest_t *test, uint8_t actor, uint16_t http_status) {
+    const editorial_pub_follow_op remove = fold_make_op(23u, 23u, EDITORIAL_FOLLOW_OP_DELETE, "remote");
+    editorial_pub_live live = {.person = 7u, .channel = 1u, .actor = actor};
+    channels_ended ended = {.operation = CHANNELS_OP_DELETE, .channel = 1u, .result = CHANNELS_RESULT_LIVE, .http_status = http_status};
+    pub_follow_init(&fold_state);
+    memcpy(live.pub_id, remove.pub_id, EDITORIAL_ID_BYTES);
+    memcpy(ended.pub_id, remove.pub_id, EDITORIAL_ID_BYTES);
+    CHECK(test, fold_fixed(&fold_state, EDITORIAL_PUB_LIVE, &live, sizeof live));
+    CHECK(test, pub_follow_mark_for(&fold_state, remove.pub_id, 1u) == NULL);
+    CHECK(test, pub_follow_seen_by_person(&fold_state, remove.pub_id, 1u) == (actor == EDITORIAL_PUB_ACTOR_PERSON));
+    CHECK(test, fold_op(&fold_state, &remove, "remote"));
+    CHECK(test, pub_follow_deletion_waits(&fold_state, remove.pub_id, 1u));
+    CHECK(test, fold_fixed(&fold_state, CHANNELS_ENDED, &ended, sizeof ended));
+    CHECK(test, !pub_follow_deletion_waits(&fold_state, remove.pub_id, 1u));
+    return pub_follow_action_for(&fold_state, remove.pub_id, 1u);
+}
+
+static void t_fold_not_found_is_not_gone_when_a_person_saw_it(ctest_t *test) {
+    const pub_follow_action *action = fold_deletion_answered(test, EDITORIAL_PUB_ACTOR_PERSON, 404u);
+    CHECK_EQ_U64(test, action->status, PUB_FOLLOW_STATUS_FAILED);
+    CHECK_EQ_U64(test, action->reason, EDITORIAL_FOLLOW_ALERT_PERSON);
+    CHECK(test, pub_follow_mark_for(&fold_state, action->pub_id, 1u) == NULL);
+    CHECK(test, pub_follow_waits_for_a_person(&fold_state, action->pub_id, 1u));
+    CHECK(test, !pub_follow_may_ask_again(&fold_state, action->pub_id, 1u));
+    action = fold_deletion_answered(test, EDITORIAL_PUB_ACTOR_PERSON, 400u);
+    CHECK_EQ_U64(test, action->status, PUB_FOLLOW_STATUS_FAILED);
+    action = fold_deletion_answered(test, EDITORIAL_PUB_ACTOR_PERSON, 200u);
+    CHECK_EQ_U64(test, action->status, PUB_FOLLOW_STATUS_WITHDRAWN);
+    CHECK_EQ_U64(test, pub_follow_mark_for(&fold_state, action->pub_id, 1u)->state, PUB_FOLLOW_MARK_WITHDRAWN);
+    action = fold_deletion_answered(test, EDITORIAL_PUB_ACTOR_SYSTEM, 404u);
+    CHECK_EQ_U64(test, action->status, PUB_FOLLOW_STATUS_WITHDRAWN);
+}
+
 static void t_fold_capacity_clamps_and_drops(ctest_t *test) {
     editorial_pub_follow_op extra = fold_make_op(4000u, 4001u, EDITORIAL_FOLLOW_OP_EDIT, "remote");
     editorial_pub_follow_closed closed;
@@ -482,6 +515,7 @@ static void t_fold_a_change_given_up_by_a_person_is_not_refused(ctest_t *test) {
 }
 
 CTEST_SUITE("pub_follow_fold",
+            {"not_found_is_not_gone_when_a_person_saw_it", t_fold_not_found_is_not_gone_when_a_person_saw_it},
             {"a_refused_change_is_open_until_it_is_replaced_or_deleted", t_fold_a_refused_change_is_open_until_it_is_replaced_or_deleted},
             {"a_refused_change_of_a_message_that_has_to_go_is_closed", t_fold_a_refused_change_of_a_message_that_has_to_go_is_closed},
             {"a_deletion_left_to_a_person_is_given_up", t_fold_a_deletion_left_to_a_person_is_given_up},

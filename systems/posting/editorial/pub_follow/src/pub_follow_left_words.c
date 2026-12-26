@@ -6,7 +6,10 @@ resolve_words_no pub_follow_left_why_clear(const pub_follow_left *item) {
     const publications_record *record = item->record;
     const bool is_wanted = item->entry != NULL && item->entry->state != EDITORIAL_POST_WITHDRAWN_STATE;
     if (record->state == EDITORIAL_PUB_DUE_STATE || record->state == EDITORIAL_PUB_IN_FLIGHT_STATE) return RESOLVE_WORDS_NO_OPEN;
-    if (record->state == EDITORIAL_PUB_LIVE_STATE && is_wanted) return RESOLVE_WORDS_NO_STILL_LIVE;
+    if (record->state == EDITORIAL_PUB_LIVE_STATE && is_wanted) {
+        return pub_follow_deletion_waits(item->facts.follow, record->pub_id, record->channel) ? RESOLVE_WORDS_NO_LEAVING
+                                                                                                  : RESOLVE_WORDS_NO_STILL_LIVE;
+    }
     if (record->state != EDITORIAL_PUB_WAITS_PERSON_STATE || publications_unclear(record)) return RESOLVE_WORDS_NO_CLEAR;
     return RESOLVE_WORDS_NO_WAITS;
 }

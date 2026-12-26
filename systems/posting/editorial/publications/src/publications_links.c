@@ -129,7 +129,7 @@ static publications_pending *queue_chan_refused(publications_book *book, const c
 }
 static ev_bytes live_address_of(const publications_book *book, const uint8_t pub_id[EDITORIAL_ID_BYTES],
                                 uint8_t channel) {
-    channels_address_slice slice = channels_address_cache_get(&book->address_cache, pub_id, channel);
+    channels_address_slice slice = publications_address_get(&book->address_cache, pub_id, channel);
     if (slice.found == 0) return no_bytes;
     return (ev_bytes){.bytes = slice.url, .len = slice.bytes, .reserved = 0};
 }

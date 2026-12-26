@@ -241,7 +241,34 @@ static void t_pub_marks_word_kinds_and_mismatch(ctest_t *test) {
     CHECK_EQ_U64(test, pub_marks_pub_word_kind(&no_follow, &view), PUB_MARKS_WORD_STORED);
 }
 
+static void t_pub_marks_missing_only_while_nothing_else_stands(ctest_t *test) {
+    static const uint8_t pub_id[EDITORIAL_ID_BYTES] = {0x61u};
+    static const uint8_t standing[2] = {PUB_FOLLOW_MARK_SUPERSEDED, PUB_FOLLOW_MARK_WITHDRAWN};
+    static const uint8_t waiting[2] = {PUB_FOLLOW_STATUS_PENDING, PUB_FOLLOW_STATUS_IN_FLIGHT};
+    pub_marks_books books = {.marks = &pub_test_marks, .follow = &pub_test_follow, .pubs = &pub_test_pubs};
+    pub_test_spec spec = {pub_id, "77", 2u, EDITORIAL_PUB_LIVE_STATE, EDITORIAL_PUB_ACTOR_SYSTEM, {0}};
+    pub_test_reset();
+    pub_test_add_pub(&spec);
+    pub_test_add_gone(pub_id, 2u, 2u);
+    CHECK_EQ_U64(test, pub_marks_missing_kind(&books, &pub_test_pubs.records[0]), PUB_MARKS_WORD_GONE_CHANNEL);
+    pub_test_add_mark(pub_id, 2u, PUB_FOLLOW_MARK_SEEN);
+    CHECK_EQ_U64(test, pub_marks_missing_kind(&books, &pub_test_pubs.records[0]), PUB_MARKS_WORD_GONE_CHANNEL);
+    for (uint32_t index = 0; index < 2u; index++) {
+        pub_test_follow.marks[0].state = standing[index];
+        CHECK_EQ_U64(test, pub_marks_gone_word_kind(&books, &pub_test_pubs.records[0]), PUB_MARKS_WORD_GONE_CHANNEL);
+        CHECK_EQ_U64(test, pub_marks_missing_kind(&books, &pub_test_pubs.records[0]), PUB_MARKS_WORD_STORED);
+    }
+    pub_test_follow.marks[0].state = PUB_FOLLOW_MARK_SEEN;
+    pub_test_add_action(pub_id, 2u, EDITORIAL_FOLLOW_OP_DELETE, PUB_FOLLOW_STATUS_FAILED);
+    CHECK_EQ_U64(test, pub_marks_missing_kind(&books, &pub_test_pubs.records[0]), PUB_MARKS_WORD_GONE_CHANNEL);
+    for (uint32_t index = 0; index < 2u; index++) {
+        pub_test_follow.actions[0].status = waiting[index];
+        CHECK_EQ_U64(test, pub_marks_missing_kind(&books, &pub_test_pubs.records[0]), PUB_MARKS_WORD_STORED);
+    }
+}
+
 CTEST_SUITE("pub_marks_pub",
+            {"missing_only_while_nothing_else_stands", t_pub_marks_missing_only_while_nothing_else_stands},
             {"typed", t_pub_marks_typed},
             {"not_found", t_pub_marks_not_found},
             {"message_there", t_pub_marks_message_there},

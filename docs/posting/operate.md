@@ -572,6 +572,10 @@ For such a channel `show` and `where` say whether a look has seen the post: `con
 `note=in review by Google, not yet seen online` or `note=not yet seen online, look there`. Channels that Simple cannot ask, such as
 a Telegram channel, have no `confirmed` in these answers: `state=live` there means that the channel took the message.
 `waiting` and `waiting_all` count such posts in the line `not_seen_online`; it asks nothing of you.
+When a look did not find a post and you said with `resolve` that it is online, `show`, `where` and `waiting` say so with your number and the
+time, until a later look does not find it either. If you withdraw such a post and the channel answers that it does not have it, that does not
+count as gone, because a person saw it: look at the channel, then call `resolve` with outcome `not_online`. Until then no new text goes out.
+While the message is being deleted, `resolve` takes no word about it.
 
 **A post withdrawn while it is being sent:** when the message still goes live, Simple deletes it where the channel can delete.
 Else `alerts` has a `pub_attention` row with the message's address, and a person deletes it. The same holds when the event is
@@ -677,6 +681,13 @@ the line `refused:` of `show` name the step.
 - **A refused correction** has an alert with `action=resolve pub_id=...`. Either correct the text there by hand and call `resolve`
   with outcome `online`: the approved text then counts as the one online, and nothing is sent. Or call `withdraw` to take the
   post down, then `edit`, `approve` and `schedule` it: it goes out as a new post.
+- **A message that Simple did not find on the channel** (`post_gone`) is refused for `edit` and `approve` until a person
+  checks it. If the message is still there, call `resolve` with its `pub_id` and outcome `online`: Simple changes
+  nothing on the channel, keeps the old time of going online, clears the `post_gone` alert, and watches the message
+  again. A waiting new text can then be approved again, or edited and approved when the post is stale. If the message
+  is really gone, call `withdraw`, then `edit`, `approve` and `schedule` to send a new post (after the event starts,
+  only `withdraw`). When the service itself answered three times that it has no such post and Simple closed it,
+  `resolve` stays refused: if you see the message all the same, delete it there by hand before a new post goes out.
 - **A message whose number was typed by hand** (`resolve` with `message` or `url`) is neither changed nor deleted by Simple, on any channel:
   it may be a message of somebody else.
   - New text: approve it. The answer and the alert say `Simple has changed nothing`. Look first

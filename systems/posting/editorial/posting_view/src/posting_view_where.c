@@ -43,7 +43,7 @@ static void format_where_marks(const posting_view_ctx *ctx, posting_view_buf *bu
         return;
     }
     (void)posting_view_put_old_version(buf, &ctx->facts, posts_find(ctx->facts.posts, post_id), " online=");
-    if (!posting_view_is_watched(&ctx->facts, item->channel)) {
+    if (!posting_facts_is_watched(&ctx->facts, item->channel)) {
         posting_view_buf_cstr(buf, " watch=unwatched (channel cannot be asked)");
     }
 }
@@ -75,7 +75,7 @@ static void format_where_published(const posting_view_ctx *ctx, posting_view_buf
     if (!posting_view_append_stopped(buf, &ctx->facts, item->pub_id)) {
         posting_view_buf_cstr(buf, pub_marks_pub_word(&books, item));
     }
-    posting_view_put_seen(buf, &ctx->facts, item);
+    posting_facts_put_seen(buf, &ctx->facts, item);
     posting_view_put_follow(buf, &ctx->facts, item);
     format_where_marks(ctx, buf, item, entry->post_id);
     posting_lines_put_address(buf, item->url);
