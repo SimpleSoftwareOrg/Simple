@@ -140,13 +140,13 @@ static void t_a_title_of_161_letters_is_cut_with_a_sign(ctest_t *test) {
     kit->blocks[0].title = kit->page.title = test_long('a', 160);
     CHECK(test, blockpage_kit_write(kit));
     CHECK_EQ_U64(test, strlen(blockpage_kit_words(kit, "b1/_title")), strlen("### ") + 160);
-    CHECK_EQ_U64(test, strlen(blockpage_kit_words(kit, "_/title")), strlen("## ") + 160);
+    CHECK_EQ_U64(test, strlen(blockpage_kit_words(kit, "_/title")), strlen("# ") + 160);
     kit->blocks[0].title = kit->page.title = test_long('a', 161);
     CHECK(test, blockpage_kit_write(kit));
     const char *words = blockpage_kit_words(kit, "b1/_title");
     CHECK_EQ_U64(test, strlen(words), strlen("### ") + 160);
     CHECK_EQ_STR(test, words + strlen("### ") + 156, "a\u2026");
-    CHECK_EQ_STR(test, blockpage_kit_words(kit, "_/title") + strlen("## ") + 156, "a\u2026");
+    CHECK_EQ_STR(test, blockpage_kit_words(kit, "_/title") + strlen("# ") + 156, "a\u2026");
 }
 
 static void t_words_of_the_page_are_cleaned(ctest_t *test) {
@@ -154,9 +154,9 @@ static void t_words_of_the_page_are_cleaned(ctest_t *test) {
         const char *given;
         const char *shown;
     } cases[] = {
-        {"Two\nlines", "## Two lines"},         {"\n\tTo\u202enight ", "## Tonight"}, {"Late\u2028night", "## Late night"},
-        {"Late\u200b night\x7f", "## Late night"}, {"Ni\xffght", "## Ni?ght"},         {"\u2764\ufe0f", "## \u2764\ufe0f"},
-        {"\u202e", "## This page"},             {"", "## This page"},
+        {"Two\nlines", "# Two lines"},         {"\n\tTo\u202enight ", "# Tonight"}, {"Late\u2028night", "# Late night"},
+        {"Late\u200b night\x7f", "# Late night"}, {"Ni\xffght", "# Ni?ght"},         {"\u2764\ufe0f", "# \u2764\ufe0f"},
+        {"\u202e", "# This page"},             {"", "# This page"},
     };
     for (size_t index = 0; index < sizeof cases / sizeof *cases; index++) {
         blockpage_kit *kit = blockpage_kit_begin(1);

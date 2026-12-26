@@ -40,7 +40,7 @@ static void t_every_page_of_the_menu_has_a_button_at_every_width(ctest_t *test) 
         CHECK(test, blockpage_kit_shows(kit, "{\"id\":\"_pages\",\"component\":\"Column\",\"children\":["));
         CHECK(test, core_str_eq(blockpage_kit_setting(kit, "_page__4__t", "text"), pages_str("Know-how")));
         CHECK(test, core_str_eq(blockpage_kit_setting(kit, "_page__0__t", "text"), pages_str("Tonight")));
-        CHECK(test, blockpage_kit_shows(kit, "{\"id\":\"_page__4\",\"component\":\"Button\",\"child\":\"_page__4__t\","
+        CHECK(test, blockpage_kit_shows(kit, "{\"id\":\"_page__4\",\"component\":\"Button\",\"variant\":\"borderless\",\"child\":\"_page__4__in\","
                                              "\"action\":{\"event\":{\"name\":\"_go./knowhow\",\"context\":{}}}}"));
     }
 }
@@ -85,7 +85,7 @@ static void t_only_sound_entries_are_listed_and_their_words_are_clean(ctest_t *t
     CHECK(test, blockpage_kit_write(kit));
     CHECK_EQ_STR(test, blockpage_kit_children(kit, "_pages"), "_page__0 _page__1 _page__2");
     CHECK(test, core_str_eq(blockpage_kit_setting(kit, "_page__0__t", "text"), pages_str("My shifts [here](/bar)")));
-    CHECK(test, blockpage_kit_shows(kit, "{\"id\":\"_page__0__t\",\"component\":\"Text\",\"juiVerbatim\":true,"));
+    CHECK(test, blockpage_kit_shows(kit, "{\"id\":\"_page__0__t\",\"component\":\"Text\",\"weight\":1,\"juiVerbatim\":true,"));
     CHECK_EQ_STR(test, blockpage_kit_words(kit, "_/quiet/0/text"), "Left out here: 2 entries of the menu.");
 }
 
