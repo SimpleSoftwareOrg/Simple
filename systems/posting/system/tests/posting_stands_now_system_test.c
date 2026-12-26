@@ -67,20 +67,6 @@ static void stands_sys_channel(ctest_t *test, uint8_t mode, uint8_t enabled, uin
                                           (uint32_t)(sizeof item + 4u)), EVSTEP_DONE);
 }
 
-static void stands_sys_plan_post(ctest_t *test, int64_t start_s, int64_t due_s) {
-    static const char *const NAMES[1] = {"poster"};
-    const e2e_post_spec spec = {.num = APPROVAL_KIT_EVENT, .channel = STANDS_SYS_BOT, .mode = 1u,
-                                .has_image = 1u, .image_count = 1u, .variants = NAMES,
-                                .text = "Come and dance", .event_after_s = (uint32_t)start_s,
-                                .due_utc = POSTING_BENCH_START_UTC + due_s};
-    approval_kit_open(test, STANDS_SYS_BOT, STANDS_SYS_CAN);
-    stands_sys_channel(test, EDITORIAL_MODE_API, 1u, 0u);
-    if (start_s != 7200) approval_kit_event(test, POSTING_BENCH_START_UTC + start_s, 1u);
-    stands_sys_set_limit(test, STANDS_SYS_LONG_LIMIT_S);
-    CHECK_EQ_I64(test, e2e_schedule_to_due(approval_kit_bench(), &spec), EVSTEP_DONE);
-    stands_sys_note_hash(test);
-}
-
 static void stands_sys_clear_place(ctest_t *test) {
     static _Alignas(8) unsigned char room[sizeof(editorial_route_ids_set) + 64u];
     const size_t base_len = strlen(APPROVAL_KIT_BASE);
@@ -90,6 +76,25 @@ static void stands_sys_clear_place(ctest_t *test) {
     memcpy(room + sizeof ids, APPROVAL_KIT_BASE, base_len);
     CHECK_EQ_I64(test, posting_bench_step(approval_kit_bench(), EDITORIAL_ROUTE_IDS_SET, room,
                                           (uint32_t)(sizeof ids + base_len)), EVSTEP_DONE);
+}
+
+static void stands_sys_plan_post_opt(ctest_t *test, int64_t start_s, int64_t due_s, bool no_place) {
+    static const char *const NAMES[1] = {"poster"};
+    const e2e_post_spec spec = {.num = APPROVAL_KIT_EVENT, .channel = STANDS_SYS_BOT, .mode = 1u,
+                                .has_image = 1u, .image_count = 1u, .variants = NAMES,
+                                .text = "Come and dance", .event_after_s = (uint32_t)start_s,
+                                .due_utc = POSTING_BENCH_START_UTC + due_s};
+    approval_kit_open(test, STANDS_SYS_BOT, STANDS_SYS_CAN);
+    stands_sys_channel(test, EDITORIAL_MODE_API, 1u, 0u);
+    if (no_place) stands_sys_clear_place(test);
+    if (start_s != 7200) approval_kit_event(test, POSTING_BENCH_START_UTC + start_s, 1u);
+    stands_sys_set_limit(test, STANDS_SYS_LONG_LIMIT_S);
+    CHECK_EQ_I64(test, e2e_schedule_to_due(approval_kit_bench(), &spec), EVSTEP_DONE);
+    stands_sys_note_hash(test);
+}
+
+static void stands_sys_plan_post(ctest_t *test, int64_t start_s, int64_t due_s) {
+    stands_sys_plan_post_opt(test, start_s, due_s, false);
 }
 
 static void stands_sys_other_call(ctest_t *test, uint16_t status, const char *body) {
@@ -231,20 +236,10 @@ static void t_stopped_holds_then_sends(ctest_t *test) {
 
 static void t_no_place_holds_then_sends(ctest_t *test) {
     static char sentence[256];
-    static const char *const NAMES[1] = {"poster"};
-    const e2e_post_spec spec = {.num = APPROVAL_KIT_EVENT, .channel = STANDS_SYS_BOT, .mode = 1u,
-                                .has_image = 1u, .image_count = 1u, .variants = NAMES,
-                                .text = "Come and dance", .event_after_s = 7200u,
-                                .due_utc = POSTING_BENCH_START_UTC + STANDS_SYS_DUE_S};
     (void)snprintf(sentence, sizeof sentence,
                    "nothing goes out while no place is set for this post, `route_ids_set` sets one; "
                    "when that is done in time, it goes out by itself on %s", STANDS_SYS_DUE_TEXT);
-    approval_kit_open(test, STANDS_SYS_BOT, STANDS_SYS_CAN);
-    stands_sys_channel(test, EDITORIAL_MODE_API, 1u, 0u);
-    stands_sys_clear_place(test);
-    stands_sys_set_limit(test, STANDS_SYS_LONG_LIMIT_S);
-    CHECK_EQ_I64(test, e2e_schedule_to_due(approval_kit_bench(), &spec), EVSTEP_DONE);
-    stands_sys_note_hash(test);
+    stands_sys_plan_post_opt(test, 7200, STANDS_SYS_DUE_S, true);
     stands_sys_verify_hold_and_send(test, sentence, stands_sys_repair_place);
 }
 
@@ -421,6 +416,71 @@ static void t_healthy_post_and_keys_gone_stay_clean(ctest_t *test) {
     CHECK_EQ_U64(test, stands_now_keys_gone(), 0u);
 }
 
+static uint32_t stands_sys_rand(uint64_t *seed) {
+    *seed = *seed * 6364136223846793005ULL + 1442695040888963407ULL;
+    return (uint32_t)(*seed >> 32);
+}
+
+static void stands_sys_gen_channel(ctest_t *test, uint32_t bits) {
+    const uint8_t mode = (bits % 6u) != 0u ? EDITORIAL_MODE_API : ((bits & 1u) != 0u ? EDITORIAL_MODE_DESK : EDITORIAL_MODE_MANUAL);
+    stands_sys_channel(test, mode, ((bits >> 3) & 3u) != 0u ? 1u : 0u, ((bits >> 5) & 7u) == 0u ? 3u : 0u);
+}
+
+static void stands_sys_gen_holds(ctest_t *test, uint32_t bits, bool no_place) {
+    const uint32_t pause_mode = (bits >> 8) & 3u;
+    if (!no_place && ((bits >> 15) & 7u) == 0u) stands_sys_halt(test);
+    else if (!no_place && pause_mode == 1u) stands_sys_pause(test, 300u);
+    else if (!no_place && pause_mode == 2u) {
+        stands_sys_set_limit(test, (bits & 2u) != 0u ? STANDS_SYS_SHORT_LIMIT_S : STANDS_SYS_LONG_LIMIT_S);
+        stands_sys_pause(test, (bits & 4u) != 0u ? STANDS_SYS_PAUSE_S : 7200u);
+    }
+    stands_sys_gen_channel(test, bits);
+}
+
+static void stands_sys_gen_apply(ctest_t *test, uint32_t bits) {
+    const uint32_t pause_mode = (bits >> 8) & 3u;
+    const bool no_place = ((bits >> 18) & 7u) == 0u;
+    stands_sys_plan_post_opt(test, 7200, pause_mode == 2u ? STANDS_SYS_SOON_S : STANDS_SYS_DUE_S, no_place);
+    stands_sys_gen_holds(test, bits, no_place);
+    if (((bits >> 13) & 3u) == 0u) CHECK_EQ_I64(test, e2e_set_switch(approval_kit_bench(), STANDS_SYS_BOT, 0u), EVSTEP_DONE);
+    if (((bits >> 21) & 7u) == 0u) stands_sys_quiet(test, EDITORIAL_RULE_QUIET_DATE_SET);
+}
+
+static void stands_sys_gen_verify(ctest_t *test, uint32_t bits) {
+    const uint32_t pause_mode = (bits >> 8) & 3u;
+    const uint32_t calls_before = approval_kit_calls();
+    bool says_none;
+    bool says_later;
+    bool says_stop;
+    CHECK(test, approval_kit_post_tool(test, POSTING_TOOL_SHOW, ""));
+    says_none = !approval_kit_says("as things stand:");
+    says_later = approval_kit_says("it goes out later than planned:");
+    says_stop = approval_kit_says("nothing goes out") || approval_kit_says("somebody has to put it up there");
+    if (pause_mode == 1u) {
+        stands_sys_pass(test, 360u);
+        stands_sys_answer_other_if_open(test, calls_before);
+        stands_sys_pass(test, STANDS_SYS_DUE_S);
+        stands_sys_pass_until_call(test, calls_before + 1u);
+    } else stands_sys_pass(test, pause_mode == 2u ? STANDS_SYS_SOON_S + 60u : STANDS_SYS_DUE_S + 60u);
+    if (says_later) {
+        CHECK_EQ_U64(test, approval_kit_calls(), calls_before);
+        stands_sys_pass(test, 3600u);
+        stands_sys_answer_other_if_open(test, calls_before);
+        stands_sys_pass_until_call(test, calls_before);
+        CHECK(test, approval_kit_calls() > calls_before);
+    } else if (says_stop) CHECK_EQ_U64(test, approval_kit_calls(), calls_before);
+    else if (says_none) CHECK(test, approval_kit_calls() > calls_before);
+}
+
+static void t_generated_truth_sample(ctest_t *test) {
+    uint64_t seed = 0x51A4D501ULL;
+    for (uint32_t step = 0u; step < 50u; step++) {
+        const uint32_t bits = stands_sys_rand(&seed);
+        stands_sys_gen_apply(test, bits);
+        stands_sys_gen_verify(test, bits);
+    }
+}
+
 CTEST_SUITE("posting_stands_now_system",
             {"switched_off_holds_then_sends", t_switched_off_holds_then_sends},
             {"disabled_holds_then_sends", t_disabled_holds_then_sends},
@@ -436,4 +496,5 @@ CTEST_SUITE("posting_stands_now_system",
             {"two_reasons_keep_goes_out_order", t_two_reasons_keep_goes_out_order},
             {"schedule_names_off_and_stopped", t_schedule_names_off_and_stopped},
             {"schedule_adds_nothing_for_hand_no_place_and_healthy", t_schedule_adds_nothing_for_hand_no_place_and_healthy},
-            {"healthy_post_and_keys_gone_stay_clean", t_healthy_post_and_keys_gone_stay_clean})
+            {"healthy_post_and_keys_gone_stay_clean", t_healthy_post_and_keys_gone_stay_clean},
+            {"generated_truth_sample", t_generated_truth_sample})

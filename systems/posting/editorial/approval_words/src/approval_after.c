@@ -17,7 +17,7 @@ static const waits_words WAITS[] = {
     {.waits = APPROVAL_WORDS_WAITS_KEY, .because = "the key of this channel is missing on the server",
      .until = "it is set"}};
 
-static const char BY_A_PERSON[] = "; this channel is not posted through its API, so somebody has to put it up there";
+static const char BY_A_PERSON[] = "this channel is not posted through its API, so somebody has to put it up there";
 
 static const char *const LEFT_TO_A_PERSON[PUB_FOLLOW_HOLD_POSTED + 1] = {
     [PUB_FOLLOW_HOLD_TYPED] = "the number of the message online was typed by hand",
@@ -88,7 +88,10 @@ static void put_new(posting_view_buf *buf, const approval_words_will *will, cons
         posting_view_buf_cstr(buf, by_hand ? "it is planned by itself" : "it goes out by itself");
         put_moment(buf, plan);
     }
-    if (by_hand) posting_view_buf_cstr(buf, BY_A_PERSON);
+    if (by_hand) {
+        posting_view_buf_cstr(buf, "; ");
+        posting_view_buf_cstr(buf, BY_A_PERSON);
+    }
 }
 
 void approval_words_put_after(posting_view_buf *buf, const approval_words_will *will, const posting_when_plan *plan) {
@@ -115,7 +118,7 @@ void approval_words_put_waits_for(posting_view_buf *buf, uint8_t waits, const po
 }
 
 const char *approval_words_by_person(void) {
-    return BY_A_PERSON + 2;
+    return BY_A_PERSON;
 }
 
 void approval_words_other_day(posting_view_buf *buf, const posting_when_moment *now, const posting_when_moment *then) {
