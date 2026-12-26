@@ -27,16 +27,17 @@ static bool never_refused_page(const char *words) {
 typedef struct never_answer {
     const char *sent;
     const char *seen;
-    const char *listed;
+    bool stops;
+    uint8_t reserved[7];
 } never_answer;
 
-static const never_answer never_answers[] = {{"Bad Request: CHAT_ADMIN_REQUIRED now", "ADMIN", "Refused by the channel."},
-                                             {"chat_write_forbidden for this one", "forbidden", "Stopped"},
-                                             {"Q_Z", "Q Z", "Refused by the channel."},
-                                             {"Forbidden: bot action=none was kicked", "kicked", "Stopped"},
-                                             {"0123456789abcdef0123456789abcdef is wrong here", "wrong here", "Refused by the channel."},
-                                             {"\\u0417\\u0430\\u043f_\\u0440\\u0435", "\u0417\u0430\u043f", "Refused by the channel."},
-                                             {"nope", "nope", "Refused by the channel."}};
+static const never_answer never_answers[] = {{"Bad Request: CHAT_ADMIN_REQUIRED now", "ADMIN", .stops = false},
+                                             {"chat_write_forbidden for this one", "forbidden", .stops = true},
+                                             {"Q_Z", "Q Z", .stops = false},
+                                             {"Forbidden: bot action=none was kicked", "kicked", .stops = false},
+                                             {"0123456789abcdef0123456789abcdef is wrong here", "wrong here", .stops = false},
+                                             {"\\u0417\\u0430\\u043f_\\u0440\\u0435", "\u0417\u0430\u043f", .stops = false},
+                                             {"nope", "nope", .stops = false}};
 
 static bool never_answered(const char *words) {
     static char answer[256];
@@ -63,8 +64,9 @@ static bool never_of_the_post(const char *action) {
 static void t_a_rewritten_answer_never_stands_there(ctest_t *test) {
     for (size_t index = 0; index < sizeof never_answers / sizeof *never_answers; index++) {
         CHECK(test, never_answered(never_answers[index].sent));
-        CHECK(test, posts_kit_look("/posts", "page01") && page_kit_says(never_answers[index].listed));
-        CHECK(test, posts_kit_look_at(POSTS_KIT_WAITING, "page01") && never_refused_page("Not sent"));
+        CHECK(test, posts_kit_look("/posts", "page01") && page_kit_says(never_answers[index].stops ? "Stopped" : "Refused by the channel."));
+        CHECK(test, posts_kit_look_at(POSTS_KIT_WAITING, "page01"));
+        CHECK(test, never_answers[index].stops ? page_kit_says("Waiting, the channel is stopped: ") : never_refused_page("Not sent"));
         CHECK(test, never_seen(never_answers[index].seen));
     }
 }
