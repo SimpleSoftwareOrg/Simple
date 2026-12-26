@@ -289,6 +289,104 @@ static void t_answer_lines_walk_the_posts_of_one_event(ctest_t *test) {
     CHECK(test, !posting_answer_lines_next_of_event(&test_posts, event_id, &cursor, &next));
 }
 
+static void t_answer_lines_older_uses_online_part_unmarked(ctest_t *test) {
+    posting_view_buf buf = test_reset_buf();
+    posting_parts parts = {0};
+    posting_answer_lines_need_out out = {
+        .why_part = POSTING_PART_REASON,
+        .older_message = NEED_WORDS_MESSAGE_GONE,
+        .is_show = 1u,
+    };
+    buf.parts = &parts;
+    posting_answer_lines_put_older(&buf, &out);
+    CHECK(test, posting_view_buf_part_of(&buf, POSTING_PART_ONLINE).len > 0u);
+    CHECK_EQ_U64(test, parts.flags, 0u);
+    CHECK_EQ_U64(test, parts.against_yes, 0u);
+    parts = (posting_parts){0};
+    buf.used = 0u;
+    out.is_show = 0u;
+    posting_answer_lines_put_older(&buf, &out);
+    CHECK(test, posting_view_buf_part_of(&buf, POSTING_PART_ONLINE).len > 0u);
+    CHECK_EQ_U64(test, parts.flags, 0u);
+    CHECK_EQ_U64(test, parts.against_yes, 0u);
+}
+
+static void t_answer_lines_gone_sentence(ctest_t *test) {
+    static const char want_ahead[] =
+        "look first: a later look did not find the message on the channel; "
+        "open the channel and look; only if the post is really gone: withdraw it, "
+        "call edit, approve it and schedule it again; "
+        "if it is there, correct the text there by hand and call reject for this new text";
+    static const char want_begun[] =
+        "look first: a later look did not find the message on the channel; "
+        "open the channel and look; only if the post is really gone: withdraw it; "
+        "the event has begun, so it is not sent a second time; "
+        "if it is there, correct the text there by hand and call reject for this new text";
+    need_words_post post = {.has_begun = 0u};
+    posting_answer_lines_need_out out = {.post = &post, .why_part = POSTING_PART_REASON,
+                                         .older_message = NEED_WORDS_MESSAGE_GONE, .is_show = 1u};
+    posting_view_buf buf = test_reset_buf();
+    posting_answer_lines_put_older(&buf, &out);
+    CHECK(test, strstr(test_text_buf, want_ahead) != NULL);
+    buf = test_reset_buf();
+    post.has_begun = 1u;
+    posting_answer_lines_put_older(&buf, &out);
+    CHECK(test, strstr(test_text_buf, want_begun) != NULL);
+}
+
+static void t_answer_lines_deny_draft_step(ctest_t *test) {
+    static const char want_do[] =
+        "look at it with show; `approve` refuses this post now, and show says why";
+    posting_view_buf buf = test_reset_buf();
+    lost_words_step approve = {.action = "approve", .todo = "ok"};
+    lost_words_step edit = {.action = "edit", .todo = "fix"};
+    lost_words_step denied = posting_answer_lines_deny_draft(approve, EDITORIAL_POST_DRAFT, true, NEED_WORDS_MESSAGE_FINE);
+    CHECK_EQ_STR(test, denied.action, "show");
+    CHECK_EQ_STR(test, denied.todo, want_do);
+    CHECK(test, posting_answer_lines_is_deny_do(core_str_from_cstr(want_do)));
+    CHECK(test, !posting_answer_lines_is_deny_do(core_str_from_cstr("fix")));
+    CHECK(test, !posting_answer_lines_is_deny_do((core_str_t){NULL, 0u}));
+    posting_answer_lines_deny_do(&buf, denied);
+    CHECK(test, strstr(test_text_buf, " do=look at it with show; `approve` refuses this post now, and show says why") != NULL);
+    denied = posting_answer_lines_deny_draft(approve, EDITORIAL_POST_DRAFT, true, NEED_WORDS_MESSAGE_GONE);
+    CHECK_EQ_STR(test, denied.action, "show");
+    CHECK(test, denied.todo == NULL);
+    buf = test_reset_buf();
+    posting_answer_lines_deny_do(&buf, denied);
+    CHECK_EQ_U64(test, buf.used, 0u);
+    CHECK_EQ_STR(test, posting_answer_lines_deny_draft(approve, EDITORIAL_POST_DRAFT, false, NEED_WORDS_MESSAGE_FINE).action, "approve");
+    CHECK_EQ_STR(test, posting_answer_lines_deny_draft(edit, EDITORIAL_POST_DRAFT, true, NEED_WORDS_MESSAGE_FINE).action, "edit");
+    CHECK_EQ_STR(test, posting_answer_lines_deny_draft(approve, EDITORIAL_POST_STALE_STATE, true, NEED_WORDS_MESSAGE_FINE).action, "approve");
+}
+
+static void t_answer_lines_seen_and_scheduled(ctest_t *test) {
+    posting_view_buf buf = test_reset_buf();
+    posting_when_plan plan = {.kind = POSTING_WHEN_PLAN_HELD, .approved = 1u, .total = 2u};
+    posting_answer_lines_put_seen(&buf, 0u, true, true);
+    CHECK_EQ_STR(test, test_text_buf, " confirmed=0 note=in review by Google, not yet seen online");
+    buf = test_reset_buf();
+    posting_answer_lines_put_seen(&buf, 1u, false, false);
+    CHECK_EQ_STR(test, test_text_buf, " confirmed=1");
+    buf = test_reset_buf();
+    posting_answer_lines_put_seen(&buf, 0u, true, false);
+    CHECK_EQ_STR(test, test_text_buf, " confirmed=0 note=not yet seen online, look there");
+    buf = test_reset_buf();
+    posting_answer_lines_put_unseen(&buf, 0u, 0u);
+    CHECK_EQ_U64(test, buf.used, 0u);
+    posting_answer_lines_put_unseen(&buf, 3u, 1u);
+    CHECK_EQ_STR(test, test_text_buf,
+                 "not_seen_online count=3 in_review_by_google=1 action=none "
+                 "(live, but no look has seen them online yet; show and where say which)\n");
+    buf = test_reset_buf();
+    CHECK(test, !posting_answer_lines_say_scheduled(&buf, &plan, true));
+    CHECK_EQ_STR(test, test_text_buf,
+                 "It leaves the week's batch; the other approved posts of that week still wait.\n");
+    buf = test_reset_buf();
+    CHECK(test, posting_answer_lines_say_scheduled(&buf, &plan, false));
+    CHECK(test, strstr(test_text_buf, "Nothing changed: this post stays ") == test_text_buf);
+    CHECK(test, strstr(test_text_buf, "call schedule with at \"YYYY-MM-DD HH:MM\" or \"now\".\n") != NULL);
+}
+
 CTEST_SUITE("posting_answer_lines",
             {"count_the_stops_of_one_kind", t_answer_lines_count_the_stops_of_one_kind},
             {"walk_the_posts_of_one_event", t_answer_lines_walk_the_posts_of_one_event},
@@ -302,4 +400,8 @@ CTEST_SUITE("posting_answer_lines",
             {"desk_and_looks", posting_answer_lines_test_desk_and_looks},
             {"where_lines", posting_answer_lines_test_where_lines},
             {"waiting_lines", posting_answer_lines_test_waiting_lines},
-            {"labels_and_need", posting_answer_lines_test_labels_and_need})
+            {"labels_and_need", posting_answer_lines_test_labels_and_need},
+            {"older_uses_online_part_unmarked", t_answer_lines_older_uses_online_part_unmarked},
+            {"gone_sentence", t_answer_lines_gone_sentence},
+            {"deny_draft_step", t_answer_lines_deny_draft_step},
+            {"seen_and_scheduled", t_answer_lines_seen_and_scheduled})

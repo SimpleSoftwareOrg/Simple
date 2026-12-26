@@ -17,11 +17,18 @@ static const char brief_rows_config[] = "GH_CONFIG_DIR=";
 static const char brief_rows_slash[] = "/";
 static const char brief_rows_none[] = "";
 
+static const char brief_rows_question[] =
+    "query=query($number:Int!){repository(owner:\"SimpleSoftwareOrg\",name:\"jui\"){assignableUsers(first:100){nodes{login}}"
+    "issueOrPullRequest(number:$number){__typename ...on Issue{title body authorAssociation author{...on User{login}}"
+    "labels(first:100){nodes{name}}}...on PullRequest{title authorAssociation author{...on User{login}}}}}}";
+static const char brief_rows_card[] =
+    ".data.repository|[.assignableUsers.nodes[].login]as$inside|.issueOrPullRequest|{title,body,"
+    "author_association:(if .author.login|type==\"string\"and IN($inside[])then\"COLLABORATOR\"else .authorAssociation end),"
+    "pull_request:(.__typename!=\"Issue\"),labels:[.labels.nodes[]?|{name}]}";
+
 static const procd_template brief_rows_issue[BRIEF_ROWS_ISSUE_TEMPLATES] = {
-    {.prefix = "api"},
-    {.prefix = "repos/SimpleSoftwareOrg/jui/issues/", .slot = PROCD_SLOT_UINT},
-    {.prefix = "--jq"},
-    {.prefix = "{title,body,author_association,pull_request:has(\"pull_request\"),labels:[.labels[]|{name}]}"}};
+    {.prefix = "api"}, {.prefix = "graphql"}, {.prefix = "-F"}, {.prefix = "number=", .slot = PROCD_SLOT_UINT},
+    {.prefix = "-f"}, {.prefix = brief_rows_question}, {.prefix = "--jq"}, {.prefix = brief_rows_card}};
 static const procd_template brief_rows_head[BRIEF_ROWS_HEAD_TEMPLATES] = {
     {.prefix = "rev-parse"}, {.prefix = "--verify"}, {.prefix = "HEAD"}};
 static const procd_template brief_rows_rules[BRIEF_ROWS_RULES_TEMPLATES] = {

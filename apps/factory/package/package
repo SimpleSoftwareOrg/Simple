@@ -1,0 +1,113 @@
+#!/usr/bin/env bash
+set -euo pipefail
+export LC_ALL=C
+usage="usage: package --tree SIMPLE --programs DIR --gitleaks FILE --image NAME@sha256:HEX --folder FOLDER [--window DIR]"
+here="$(cd "$(dirname "$(readlink -f "${BASH_SOURCE[0]}")")" && pwd)"
+tree="" programs="" gitleaks="" image="" folder="" window=""
+commit="" rows=""
+
+die() {
+  echo "package: $*" >&2
+  exit 2
+}
+
+words() {
+  while [ "$#" -gt 0 ]; do
+    [ "$#" -ge 2 ] || die "$usage"
+    case "$1" in
+      --tree) tree="$2" ;;
+      --programs) programs="$2" ;;
+      --gitleaks) gitleaks="$2" ;;
+      --image) image="$2" ;;
+      --folder) folder="$2" ;;
+      --window) window="$2" ;;
+      *) die "$usage" ;;
+    esac
+    shift 2
+  done
+  [ -n "$tree" ] && [ -n "$programs" ] && [ -n "$gitleaks" ] && [ -n "$folder" ] || die "$usage"
+  [[ "$image" =~ ^[a-z0-9][a-z0-9._/:-]*@sha256:[0-9a-f]{64}$ ]] || die "--image takes NAME@sha256:HEX"
+}
+
+check_source() {
+  local changed
+  commit="$(git -C "$tree" rev-parse HEAD)" || die "$tree is no git tree"
+  changed="$(git -C "$tree" status --porcelain)" || die "git does not say the state of $tree"
+  [ -z "$changed" ] || die "$tree is not clean: a version is made from a commit"
+  [ "$(git -C "$tree" rev-parse --is-shallow-repository)" = false ] || die "$tree has only a part of the history: its commits cannot be counted"
+  [ "$(cat "$programs/sha" 2> /dev/null)" = "$commit" ] || die "$programs/sha does not name the commit $commit"
+  [ "$here" = "$(cd "$tree" && pwd -P)/apps/factory/package" ] || die "use the package program of $tree itself"
+}
+
+source_of() {
+  case "$1" in
+    tree)
+      git -C "$tree" ls-files --error-unmatch -- "$2" > /dev/null 2>&1 || die "$2 is not in the commit"
+      echo "$tree/$2"
+      ;;
+    program) echo "$programs/$2" ;;
+    given) echo "$gitleaks" ;;
+    *) die "parts.txt has a row that is not tree, program or given" ;;
+  esac
+}
+
+digest_of() { [ ! -f "$1" ] || sha256sum < "$1" | cut -d ' ' -f 1; }
+
+keep_part() {
+  local file="$1" name="$2" digest next="$folder/parts/.next"
+  [[ "/$name" =~ ^(/[A-Za-z0-9_-][A-Za-z0-9._-]*)+$ ]] || die "part $name: a name takes letters, digits, dot, dash and underscore"
+  [ -f "$file" ] && [ -s "$file" ] || die "part $name is missing: no file $file"
+  digest="$(digest_of "$file")"
+  if [ "$(digest_of "$folder/parts/$digest")" != "$digest" ]; then
+    rm -f "$next"
+    cp -- "$file" "$next"
+    [ "$(digest_of "$next")" = "$digest" ] || die "part $name changed while it was copied"
+    chmod 555 "$next"
+    sync "$next"
+    mv -f "$next" "$folder/parts/$digest"
+  fi
+  rows+="#: part $digest $name"$'\n'
+}
+
+keep_parts() {
+  local name kind from file
+  while read -r name kind from; do
+    file="$(source_of "$kind" "$from")" || exit 2
+    keep_part "$file" "$name"
+  done < "$here/parts.txt"
+  [ -z "$window" ] || keep_window
+}
+
+keep_window() {
+  local list="$folder/parts/.window" name
+  [ -d "$window" ] || die "no window folder $window"
+  (cd "$window" && find . ! -type d ! -type f -print) > "$list" || die "$window cannot be read whole"
+  [ ! -s "$list" ] || die "$window holds something that is neither a file nor a folder: $(head -n 1 "$list")"
+  (cd "$window" && find . -type f -printf '%P\0' | sort -z) > "$list" || die "$window cannot be read whole"
+  [ -s "$list" ] || die "$window holds no file"
+  while IFS= read -r -d '' name; do keep_part "$window/$name" "window/$name"; done < "$list"
+  rm -f "$list"
+}
+
+write_start() {
+  local next="$folder/app/.next" number lowest digest
+  number="$(git -C "$tree" rev-list --count --first-parent HEAD)"
+  lowest="$(cat "$here/lowest.txt")"
+  [[ "$lowest" =~ ^[0-9]{1,9}$ ]] && [ "$lowest" -le "$number" ] || die "lowest.txt must hold a number of at most $number"
+  {
+    cat "$here/start"
+    printf '#: commit %s\n#: number %s\n#: lowest %s\n#: image %s\n%s' "$commit" "$number" "$lowest" "$image" "$rows"
+  } > "$next"
+  chmod 700 "$next"
+  sync "$next"
+  digest="$(digest_of "$next")"
+  mv -f "$next" "$folder/app/$digest"
+  echo "$digest"
+}
+
+umask 077
+words "$@"
+check_source
+mkdir -p "$folder/parts" "$folder/app"
+keep_parts
+write_start

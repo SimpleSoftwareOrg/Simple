@@ -80,4 +80,4 @@ the agent rules from the mirror, the brief into `<--dir>/work/briefs/<run id>`),
 `git clone --mirror <url> <--dir>/work/mirror` and the same for the `gate` submodule in `<--dir>/work/gate-mirror`; the
 factory only reads them. At start the binary makes the empty hooks directory `<--dir>/work/hooks`. When a run's directory is
 opened, its build cache `<--dir>/work/cache/<run id>` and the toolchains' mountpoint in the clone are made too, so the
-factory's user owns them. The container gets 8 GiB, 6 processors and 2,048 processes.
+factory's user owns them. The container gets 10 GiB, 6 processors and 2,048 processes.

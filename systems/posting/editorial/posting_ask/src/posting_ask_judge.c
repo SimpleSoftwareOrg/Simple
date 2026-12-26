@@ -126,9 +126,18 @@ const posting_ask_outlook *posting_ask_judge(const posting_ask_run *run, const p
     return found;
 }
 
+static const call_request SOMEBODY = {.ticket = {.person = 1u}};
+
 const posting_ask_outlook *posting_ask_after_approve(const posting_ask_facts *facts, posting_ask_scratch *scratch, const posts_entry *entry,
                                                      int64_t now_us) {
-    static const call_request SOMEBODY = {.ticket = {.person = 1u}};
     const posting_ask_run run = {.call = &SOMEBODY, .now_us = now_us, .facts = *facts, .scratch = scratch};
     return posting_ask_judge(&run, entry);
+}
+
+bool posting_ask_refuses(const posting_ask_facts *facts, posting_ask_scratch *scratch, const posts_entry *entry, int64_t now_us) {
+    const posting_ask_run run = {.call = &SOMEBODY, .now_us = now_us, .facts = *facts, .scratch = scratch};
+    const approval_words_post post = posting_ask_words_post(&run, entry);
+    uint8_t hash[EDITORIAL_HASH_BYTES];
+    if (!approval_words_may_approve(&post, &scratch->approval)) return true;
+    return posting_ask_gates(&run, entry) != POSTING_REASON_OK || !approval_words_sheet_hash(&post, &scratch->approval, hash);
 }

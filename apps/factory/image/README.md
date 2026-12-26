@@ -1,12 +1,14 @@
 # factory agent image
 
-What a factory run's container holds: a thin layer on a local base image that has OpenCode, Buck2 behind `b2`, `git`, `jq` and the
-tools JUI's checks call. The layer adds two commands, the log formatter and OpenCode's configuration. The Dockerfile names the OpenCode version of the base (`FACTORY_OPENCODE_VERSION`), and the image test
-compares it with what the program says of itself. The base is built outside this
+What a factory run's container holds: a layer on a local base image that has OpenCode, agy, Buck2 behind `b2`, `git`, `jq` and the
+tools JUI's checks call. The layer adds two commands, the log formatter, Claude Code and the settings of the three programs. The Dockerfile names the OpenCode version of the base (`FACTORY_OPENCODE_VERSION`), and the image test
+compares it with what the program says of itself. It also names the version and the SHA-256 of Claude Code, as the vendor publishes them; the
+build refuses a program with another sum. The base is built outside this
 repository (issue #296 is the pinned, reproducible image); the build here downloads nothing and has no network.
 
 ```
-apps/factory/image/build.sh [TAG]             # default factory-run:1; needs the image factory-agent:3; prints the image Id
+apps/factory/image/fetch-claude FOLDER        # downloads the pinned Claude Code into FOLDER, or finds it there; checks its sum
+apps/factory/image/build.sh FOLDER [TAG]      # default factory-run:1; needs the image factory-agent:3; prints the image Id
 apps/factory/image/tests/image_test.sh TAG    # no network, no model; ends with "image_test: ok"
 ```
 
@@ -21,8 +23,9 @@ The factory runs an image by digest (`<name>@sha256:<64 hex>`, the Id `build.sh`
 | `/work/brief/brief.md` | the run's brief, read-only; line 3 names the base commit (40 hex) |
 | `/run/factory/model.key` | the model key, read-only, for `factory-agent` only: the bare key, or one `OPENCODE_API_KEY=KEY` line |
 | `/run/factory/agy-login` | in place of the key, for `factory-agent agy` only: the folder with agy's login, read-only |
-| `/run/factory/out`, `/etc/hosts` | for `factory-agent agy` only: the way out and the names that lead to it, read-only |
-| `/run/factory/tmp` | for `factory-agent agy` only: `TMPDIR`, a memory disk on which programs start |
+| `/run/factory/claude-token` | in place of the key, for `factory-agent claude` only: the file with its login, read-only |
+| `/run/factory/out`, `/etc/hosts` | for `factory-agent agy` and `claude` only: the way out and the names that lead to it, read-only |
+| `/run/factory/tmp` | for `factory-agent agy` and `claude` only: `TMPDIR`, a memory disk on which programs start |
 | `/work/repo/gate/toolchains/prefetched` | prefetched toolchain trees, read-only. Make the directory in the clone first, else Docker makes it as root |
 
 ## Chrome for web tests
@@ -52,8 +55,15 @@ The key is in OpenCode's environment, so the agent's own shell commands can read
 
 Runs agy once on the same brief. `FACTORY_ENGINE=agy` starts it. Exit 64: bad arguments; 66: no brief or no
 login; 69: no way out; 70: the event stream could not be read; 75: the runs before used up this hour's
-requests; otherwise agy's exit code. 69 comes only from the check
-before the start, because the page tells what to do about it: when the agent itself ends with 69 or 75, that is passed on as 1 and the log has the true one.
+requests; 76: agy failed and the sign-in server gave no answer; otherwise agy's exit code. 69 comes only from the check
+before the start, because the page tells what to do about it: when the agent itself ends with 69, 75 or 76, that is passed on as 1 and the log has the true one.
+
+- **No answer is not a refused login.** agy says "authentication failed" also when its sign-in got a 502. So the start and a failed
+  end ask the way out what it counted: sign-ins asked, waiting since the last answer, and refused. 76 means that between the two
+  one was asked, the last ones got no answer (502, 503, 504, nothing at all, or the way out itself is gone) and none was refused
+  (400, 401, 403). The run's cause is then "no answer from the service, the login is not to blame" in place of "the model key was
+  not accepted". An agy that ended by a signal (128 or more) keeps its code, so that half-done work is never offered for
+  publishing. The counts belong to one way out, and each place has its own, so another run's sign-ins do not count.
 
 - **The login.** agy renews its login in place, so it gets a copy: the mounted folder is copied to `$HOME/.gemini`. The original is never
   written. The start is refused when `$HOME`, `/tmp/factory-agy` or `/run/factory/tmp` is not on a memory disk, when
@@ -80,6 +90,24 @@ What is not prevented: the login must be readable for agy, so it is readable for
 read-only mount. An agent that changes a token before it prints it is not noticed by `factory-log`; a line break inside it is enough. agy's web search
 runs at the provider and is not stopped here, and neither is a program that the agent writes itself. What the container may reach is decided by
 whoever starts it.
+
+## factory-agent claude claude-MODEL
+
+Runs Claude Code once on the same brief, with the words of `lib/fmt/agentrow`. Exit 64: bad arguments; 66: no brief, no login, or the vendor
+refused the login; 69 and 75: the way out, as for agy; 70: the event stream could not be read; otherwise the exit code of
+Claude Code, but 1 when that is 69, 75 or 76.
+
+- **The login** is one line in the mounted file `/run/factory/claude-token`, a token that `claude setup-token` makes. It reaches the program as an
+  environment value, never as an argument. Claude Code does not pass it on to the commands it starts, but they can read the file.
+- **The same rules as for agy** hold for memory disks, swap, core files, `TMPDIR` and the way out, which must list `api.anthropic.com`.
+- **stdout and stderr:** `factory-log --claude-login FILE` writes `[login]` in place of the token and of every text of its form (`sk-ant-`).
+  Of what the program writes to its own error output the last five lines are shown, cut at 400 characters and cleaned of texts of that form.
+- **claude.json** is its settings. Its answers are kept below `$HOME/.claude` and go with the container. Its own memory, helpers, workflows,
+  background tasks, planned starts, hooks, updates and reports are off. A tool that is not on the list is refused without a question.
+
+Tools of Claude Code: `Bash`, `Edit`, `Read`, `Write`.
+
+`git push` and `gh` are denied, which prevents accidents and is no protection, as for agy.
 
 ## factory-harvest
 
