@@ -314,17 +314,13 @@ static void t_a_refused_emoji_claim_is_dropped_and_retried_once(ctest_t *test) {
 }
 
 static void t_the_page_is_dark_on_every_device(ctest_t *test) {
-    core_str_t darken = club_body(club_js(), "function darken(jui, ");
     core_str_t start = club_body(club_js(), "async function start()");
     core_str_t wide = {.ptr = (const char *)clubd_club_style_wide, .len = clubd_club_style_wide_len};
     CHECK_EQ_U64(test, club_count(club_html(), "<meta name=\"color-scheme\" content=\"dark\">"), 1);
     CHECK_EQ_U64(test, club_count(club_css(), "color-scheme: dark;"), 1);
     CHECK_EQ_U64(test, club_count(wide, "color-scheme: dark;"), 1);
-    CHECK_EQ_U64(test, club_count(darken, "scheme.dark"), 1);
-    CHECK_EQ_U64(test, club_count(club_js(), "scheme.light"), 0);
-    CHECK_EQ_U64(test, club_count(darken, "if (forced.matches) return;"), 1);
-    CHECK_EQ_U64(test, club_count(darken, "(prefers-color-scheme: dark)"), 1);
-    CHECK_EQ_U64(test, club_count(start, "darken(jui, parts);\n  return jui;"), 1);
+    CHECK_EQ_U64(test, club_count(start, "theme: \"work\", scheme: \"dark\","), 1);
+    CHECK_EQ_U64(test, club_count(club_js(), "scheme"), 1);
 }
 
 static void t_the_page_stays_when_the_file_for_typing_does_not_come(ctest_t *test) {
