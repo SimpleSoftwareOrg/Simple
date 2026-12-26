@@ -77,8 +77,10 @@ static void t_waiting_names_winter_and_summer_local_time(ctest_t *test) {
     (void)names_event(1u, "Winter night", NAMES_WINTER_UTC);
     (void)names_event(2u, "Summer night", NAMES_SUMMER_UTC);
     names_render(test, &answer);
-    CHECK(test, names_has("action=approve channel=Test channel date=2027-01-15 22:00 title=Winter night\n"));
-    CHECK(test, names_has("action=approve channel=Test channel date=2027-07-17 22:00 title=Summer night\n"));
+    CHECK(test, names_has("action=show do=look at it with show; `approve` refuses this post now, and show says why"
+                          " channel=Test channel date=2027-01-15 22:00 title=Winter night\n"));
+    CHECK(test, names_has("action=show do=look at it with show; `approve` refuses this post now, and show says why"
+                          " channel=Test channel date=2027-07-17 22:00 title=Summer night\n"));
 }
 
 static void t_date_without_zone_rule_is_utc_with_z(ctest_t *test) {
@@ -161,7 +163,8 @@ static void t_unknown_channel_is_left_out_and_controls_are_spaces(ctest_t *test)
     (void)names_post(1u, EDITORIAL_POST_DRAFT, NAMES_WINTER_UTC);
     (void)names_event(1u, "Two\nlines\x7f", NAMES_WINTER_UTC);
     names_render(test, &answer);
-    CHECK(test, names_has("action=approve date=2027-01-15 20:00Z title=Two lines \n"));
+    CHECK(test, names_has("action=show do=look at it with show; `approve` refuses this post now, and show says why"
+                          " date=2027-01-15 20:00Z title=Two lines \n"));
     CHECK(test, !names_has("channel="));
 }
 

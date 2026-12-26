@@ -9,7 +9,9 @@
 #include "systems/posting/editorial/posting_view/tests/posting_view_waiting_kit.h"
 
 static posting_view_bench lstep_bench;
+static posting_view_scratch lstep_scratch;
 static posting_view_order lstep_order;
+static posting_view_ctx lstep_ctx;
 static uint32_t lstep_counts[POSTING_VIEW_GROUPS];
 static char lstep_act[64];
 
@@ -94,9 +96,11 @@ static void lstep_check_rendered(ctest_t *test, int64_t now_utc, uint8_t action_
                  .address = {.system = 1u, .slot = 1u}},
         .action = action_tool, .outcome = 1u, .count = 16u};
     posting_view_facts facts = lstep_facts(now_utc);
+    lstep_ctx = (posting_view_ctx){.facts = facts, .scratch = &lstep_scratch, .now_us = now_utc * 1000000};
     posting_view_note_waiting(&facts);
     CHECK_EQ_I64(test, posting_view_bench_render(&lstep_bench, &wait_ans, NULL, 0u), EVTEST_OK);
     for (uint32_t slot = 0u; slot < POSTS_CAP; slot++) {
+        posting_view_note_refused(&lstep_ctx, &facts.posts->entries[slot]);
         lstep_check_post(test, &facts, slot, lstep_bench.rendered);
     }
 }

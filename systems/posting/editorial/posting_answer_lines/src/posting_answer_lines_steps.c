@@ -6,7 +6,7 @@
 void posting_answer_lines_put_step(posting_view_buf *buf, const lost_words_step *step,
                                    const uint8_t post_id[EDITORIAL_ID_BYTES]) {
     lost_words_put_action(buf, step, post_id);
-    posting_lines_put_todo(buf, step->typed_number, step->todo);
+    if (step->todo != NULL) posting_lines_put_todo(buf, step->typed_number, step->todo);
     posting_view_buf_mark_step(buf, step->action);
 }
 

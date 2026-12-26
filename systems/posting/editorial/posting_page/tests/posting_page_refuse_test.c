@@ -291,9 +291,44 @@ static void t_refuse_cannot_label(ctest_t *test) {
     }
 }
 
+static void ref_check_with_step(ctest_t *test, const char *given_step, uint8_t is_general,
+                                const char *want_prefix) {
+    posting_page_wait_row input = {
+        .content = &ref_content, .refuse_post = &ref_post, .refuse_found = &ref_found,
+        .event_id = ref_event_id, .has_post_id = 1u, .channel = 1u, .group = 1u,
+        .step_is_general = is_general};
+    posting_view_buf buf = {.data = ref_row_text, .cap = sizeof ref_row_text, .parts = &ref_parts};
+    size_t want_len = strlen(want_prefix);
+    memset(&ref_parts, 0, sizeof ref_parts);
+    posting_view_buf_part_cstr(&buf, POSTING_PART_DO, " do=", given_step);
+    memcpy(input.item_id, ref_post_id, EDITORIAL_ID_BYTES);
+    memcpy(input.post_id, ref_post_id, EDITORIAL_ID_BYTES);
+    posting_page_build_wait(&input, &buf, &ref_room, &ref_built);
+    CHECK(test, ref_built.item.step.len >= want_len);
+    if (ref_built.item.step.len >= want_len) {
+        CHECK_EQ_MEM(test, ref_built.item.step.ptr, want_len, want_prefix, want_len);
+    }
+}
+
+static void t_refuse_general_step_yields_to_better(ctest_t *test) {
+    static const char general[] =
+        "look at it with show; `approve` refuses this post now, and show says why";
+    ref_reset();
+    ref_content.events[0].status = 0u;
+    ref_check_with_step(test, general, 1u, "To post it after all, ");
+    ref_reset();
+    ref_content.events[0].status = 0u;
+    ref_check_with_step(test, "Keep this specific step.", 0u, "Keep this specific step.");
+    ref_reset();
+    ref_post.will.kind = APPROVAL_WORDS_CANNOT;
+    ref_post.will.why = 47u;
+    ref_check_with_step(test, general, 1u, general);
+}
+
 CTEST_SUITE("posting_page_refuse",
             {"refuse_leads_group_one", t_refuse_leads_group_one},
             {"refuse_leads_group_two", t_refuse_leads_group_two},
             {"refuse_leads_group_three", t_refuse_leads_group_three},
             {"refuse_leads_group_four", t_refuse_leads_group_four},
-            {"refuse_cannot_label", t_refuse_cannot_label})
+            {"refuse_cannot_label", t_refuse_cannot_label},
+            {"refuse_general_step_yields_to_better", t_refuse_general_step_yields_to_better})

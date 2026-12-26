@@ -136,6 +136,7 @@ static void show_gather_input(const posting_view_ctx *ctx, const posts_entry *en
     uint8_t pub_id[EDITORIAL_ID_BYTES];
     const publications_record *cur_pub = posting_view_facts_pub_id(entry, pub_id) ? publications_by_id(facts->pubs, pub_id) : NULL;
     lost_words_step list_step = posting_facts_list_step(facts, entry);
+    if (list_step.todo != NULL && posting_answer_lines_is_deny_do(core_str_from_cstr(list_step.todo))) list_step.todo = NULL;
     uint8_t off = facts->alerts != NULL && posting_alerts_switched_off(facts->alerts, entry->channel) ? 1u : 0u;
     *input = (posting_page_show_input){
         .base = {.content = facts->content, .base_offset_s = facts->rules->zone_set != 0 ? facts->rules->zone.std_offset_s : 0},

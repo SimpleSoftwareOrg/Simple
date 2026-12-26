@@ -41,15 +41,10 @@ void posting_view_say_waiting(posting_view_buf *buf, const posting_view_ctx *ctx
 
 bool posting_view_say_scheduled(posting_view_buf *buf, const posting_view_ctx *ctx) {
     week_batch_outlook outlook = outlook_of(ctx, ctx->answer->post_id, 0u);
+    posting_when_plan plan;
     if (outlook.kind != WEEK_BATCH_OUTLOOK_HELD) return false;
-    if (ctx->answer->period_to_utc == 0) {
-        posting_view_buf_cstr(buf, "It leaves the week's batch; the other approved posts of that week still wait.\n");
-        return false;
-    }
-    posting_view_buf_cstr(buf, "Nothing changed: this post stays ");
-    put_outlook(buf, ctx->facts.rules, &outlook);
-    posting_view_buf_cstr(buf, ". To send this post on its own, call schedule with at \"YYYY-MM-DD HH:MM\" or \"now\".\n");
-    return true;
+    plan = posting_view_plan_of(ctx->facts.rules, &outlook);
+    return posting_answer_lines_say_scheduled(buf, &plan, ctx->answer->period_to_utc == 0);
 }
 
 posting_when_plan posting_view_proposal_of(const posting_view_ctx *ctx, const posts_entry *entry) {
@@ -60,12 +55,22 @@ posting_when_plan posting_view_proposal_of(const posting_view_ctx *ctx, const po
     return posting_view_plan_for(&asked, entry);
 }
 
+static posting_ask_facts ask_facts(const posting_view_facts *facts) {
+    return (posting_ask_facts){.posts = facts->posts, .pubs = facts->pubs, .drafting = facts->drafting, .rules = facts->rules,
+                               .content = facts->content, .schedule = facts->schedule, .week_batch = facts->week_batch,
+                               .follow = facts->follow, .marks = facts->marks, .alerts = facts->alerts};
+}
+
 const posting_ask_outlook *posting_view_after_approve(const posting_view_ctx *ctx, const posts_entry *entry) {
-    const posting_view_facts *facts = &ctx->facts;
-    const posting_ask_facts asked = {.posts = facts->posts, .pubs = facts->pubs, .drafting = facts->drafting, .rules = facts->rules,
-                                     .content = facts->content, .schedule = facts->schedule, .week_batch = facts->week_batch,
-                                     .follow = facts->follow, .marks = facts->marks, .alerts = facts->alerts};
+    const posting_ask_facts asked = ask_facts(&ctx->facts);
     return posting_ask_after_approve(&asked, &ctx->scratch->judge_room, entry, ctx->now_us);
+}
+
+void posting_view_note_refused(const posting_view_ctx *ctx, const posts_entry *entry) {
+    const posting_ask_facts asked = ask_facts(&ctx->facts);
+    if (ctx->facts.order == NULL || entry == NULL || entry->state != EDITORIAL_POST_DRAFT) return;
+    ctx->facts.order->post_refused[entry - ctx->facts.posts->entries] =
+        posting_ask_refuses(&asked, &ctx->scratch->judge_room, entry, ctx->now_us) ? 1u : 0u;
 }
 
 void posting_view_say_proposed(posting_view_buf *buf, const posting_view_ctx *ctx, const posts_entry *entry, const posting_ask_outlook *after) {

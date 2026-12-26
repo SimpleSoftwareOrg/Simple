@@ -94,6 +94,7 @@ static uint8_t group_of_post(const posting_view_facts *facts, const posts_entry 
 
 void posting_view_note_waiting(const posting_view_facts *facts) {
     posting_answer_lines_note_told(facts->alerts, facts->posts, facts->order->post_told);
+    memset(facts->order->post_refused, 0, sizeof facts->order->post_refused);
     for (uint32_t idx = 0; idx < PUBLICATIONS_CAP; idx++) {
         facts->order->pub_waits[idx] = group_of_pub(facts, &facts->pubs->records[idx]);
     }
@@ -172,10 +173,19 @@ static void scan_waiting_pubs(const posting_view_facts *facts, const posting_ord
     }
 }
 
+static void note_row_refused(const posting_view_ctx *ctx, const posting_order_key *item) {
+    const posts_entry *entry = item->kind == POSTING_VIEW_ROW_POST ? &ctx->facts.posts->entries[item->slot] : NULL;
+    if (item->kind == POSTING_VIEW_ROW_HELD) {
+        entry = posts_find(ctx->facts.posts, posting_facts_missing_beside(&ctx->facts, &ctx->facts.posts->entries[item->slot]).post_id);
+    }
+    posting_view_note_refused(ctx, entry);
+}
+
 static bool append_whole_wait_row(const posting_view_ctx *ctx, const posting_order_key *item, posting_view_buf *buf) {
     size_t mark = buf->used;
     posting_when_plan plan = {0};
     if (item->kind == POSTING_VIEW_ROW_POST) plan = posting_view_proposal_of(ctx, &ctx->facts.posts->entries[item->slot]);
+    note_row_refused(ctx, item);
     posting_view_fill_wait_row(&ctx->facts, item, &plan, buf);
     if (!buf->overflow) return true;
     buf->used = mark;
@@ -261,7 +271,9 @@ static void gather_wait_row(const void *raw, const posting_order_key *item,
     if (entry != NULL) posting_view_fill_wait_entry(ctx, entry, row);
     else if (rec != NULL) row->channel = rec->channel;
     fill_wait_due(facts, item, entry, row);
+    note_row_refused(ctx, item);
     posting_view_fill_wait_row(facts, item, &row->plan, text_buf);
+    row->step_is_general = posting_answer_lines_is_deny_do(posting_view_buf_part_of(text_buf, POSTING_PART_DO)) ? 1u : 0u;
     gather_wait_refuse(ctx, item, entry, row);
 }
 
