@@ -74,6 +74,15 @@ static void t_a_choice_the_schemas_do_not_carry_stops_the_tool(ctest_t *test) {
         {"{\"parts\":{\"Other\":{\"words\":true}},\"icons\":[\"moon\"]}",
          "Other.common_types.json#/$defs/Unheard: stands on a schema the tool does not know\n"},
         {"{\"parts\":{},\"icons\":[\"sun\"]}", "icons.sun: the schema has no such icon\n"},
+        {"{\"parts\":{}}", "icons: the selection has none\n"},
+        {"[]", "selection: is no JSON object, or is too long\n"},
+    };
+    for (size_t index = 0; index < sizeof cases / sizeof *cases; index++) CHECK_EQ_STR(test, screenparts_of(cases[index][0]), cases[index][1]);
+    CHECK_EQ_STR(test, screenparts_from("{", "{}"), "basic schema: is no JSON object, or is too long\n");
+}
+
+static void t_an_own_setting_that_does_not_fit_stops_the_tool(ctest_t *test) {
+    static const char *const cases[][2] = {
         {"{\"parts\":{},\"own\":{\"icons\":[\"moon\"]},\"icons\":[\"moon\"]}", "icons.moon: stands in the schema and in \"own\"\n"},
         {"{\"parts\":{\"Label\":{\"words\":true}},\"own\":{\"Label\":{\"words\":{\"type\":\"boolean\"}}},\"icons\":[\"moon\"]}",
          "Label.words: stands in the schema and in \"own\"\n"},
@@ -81,13 +90,11 @@ static void t_a_choice_the_schemas_do_not_carry_stops_the_tool(ctest_t *test) {
          "Label.strong: is chosen with true\n"},
         {"{\"parts\":{\"Label\":{\"words\":true,\"tone\":[\"loud\"]}},\"own\":{\"Label\":{\"tone\":{\"enum\":[\"calm\"]}}},\"icons\":[\"moon\"]}",
          "Label.tone: the schema does not have all of these choices\n"},
-        {"{\"parts\":{\"Press\":{\"child\":true,\"action\":true,\"tone\":[\"calm\"]}},\"own\":{\"Label\":{\"tone\":{\"enum\":[\"calm\"]}}},\"icons\":[\"moon\"]}",
+        {"{\"parts\":{\"Press\":{\"child\":true,\"action\":true,\"tone\":[\"calm\"]}},"
+         "\"own\":{\"Label\":{\"tone\":{\"enum\":[\"calm\"]}}},\"icons\":[\"moon\"]}",
          "Press.tone: the schema has no such setting\n"},
-        {"{\"parts\":{}}", "icons: the selection has none\n"},
-        {"[]", "selection: is no JSON object, or is too long\n"},
     };
     for (size_t index = 0; index < sizeof cases / sizeof *cases; index++) CHECK_EQ_STR(test, screenparts_of(cases[index][0]), cases[index][1]);
-    CHECK_EQ_STR(test, screenparts_from("{", "{}"), "basic schema: is no JSON object, or is too long\n");
 }
 
 static void t_the_renderer_s_own_settings_and_icons_stand_beside_the_schema_s(ctest_t *test) {
@@ -111,4 +118,5 @@ static void t_the_renderer_s_own_settings_and_icons_stand_beside_the_schema_s(ct
 CTEST_SUITE("screenparts",
             {"the_renderer_s_own_settings_and_icons_stand_beside_the_schema_s", t_the_renderer_s_own_settings_and_icons_stand_beside_the_schema_s},
             {"the_table_holds_what_was_chosen_with_the_schema_s_types", t_the_table_holds_what_was_chosen_with_the_schema_s_types},
+            {"an_own_setting_that_does_not_fit_stops_the_tool", t_an_own_setting_that_does_not_fit_stops_the_tool},
             {"a_choice_the_schemas_do_not_carry_stops_the_tool", t_a_choice_the_schemas_do_not_carry_stops_the_tool})
