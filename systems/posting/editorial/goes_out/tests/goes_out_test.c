@@ -61,14 +61,25 @@ static void t_a_channel_without_an_address_gets_nothing(ctest_t *test) {
     CHECK_EQ_U64(test, goes_now(), GOES_OUT_NO_PLACE);
 }
 
+static void t_an_older_message_that_is_online_holds_it(ctest_t *test) {
+    goes_open(test);
+    goes_content.pubs[0] = (posting_content_pub){.pub_id = {3}, .post_id = {9}, .revision = 7u, .channel = GOES_CHANNEL, .used = 1u,
+                                                 .mode = EDITORIAL_MODE_API, .state = POSTING_BOOK_PUB_LIVE};
+    CHECK_EQ_U64(test, goes_now(), GOES_OUT_OLD_ONLINE);
+    goes_content.pubs[0].used = 0u;
+    CHECK_EQ_U64(test, goes_now(), GOES_OUT_BY_ITSELF);
+}
+
 static void t_a_pause_makes_it_later(ctest_t *test) {
     goes_open(test);
     posting_stops_pause(&goes_alerts.stops, GOES_CHANNEL, (int64_t)GOES_NOW * 1000000, GOES_PAUSE_S);
     CHECK_EQ_U64(test, goes_now(), GOES_OUT_BY_ITSELF);
+    CHECK_EQ_I64(test, goes_out_pause_end(&goes_facts, &goes_plan), 0);
     goes_plan.due_utc = GOES_NOW + GOES_PAUSE_S;
     CHECK_EQ_U64(test, goes_now(), GOES_OUT_BY_ITSELF);
     goes_plan.due_utc = GOES_NOW + GOES_SOON_S;
     CHECK_EQ_U64(test, goes_now(), GOES_OUT_LATER);
+    CHECK_EQ_I64(test, goes_out_pause_end(&goes_facts, &goes_plan), GOES_NOW + GOES_PAUSE_S);
     goes_content.channels[GOES_CHANNEL - 1u].desc.text_max_chars = 3u;
     CHECK_EQ_U64(test, goes_now(), GOES_OUT_TOO_LONG);
 }
@@ -146,6 +157,7 @@ static void t_every_answer_but_the_first_has_words(ctest_t *test) {
 CTEST_SUITE("goes_out", {"a_planned_post_goes_out", t_a_planned_post_goes_out},
             {"the_channel_holds_it_and_lets_it_go", t_the_channel_holds_it_and_lets_it_go},
             {"a_channel_without_an_address_gets_nothing", t_a_channel_without_an_address_gets_nothing},
+            {"an_older_message_that_is_online_holds_it", t_an_older_message_that_is_online_holds_it},
             {"a_pause_makes_it_later", t_a_pause_makes_it_later},
             {"a_pause_past_the_last_moment_loses_it", t_a_pause_past_the_last_moment_loses_it},
             {"the_text_is_longer_than_the_channel_takes", t_the_text_is_longer_than_the_channel_takes},

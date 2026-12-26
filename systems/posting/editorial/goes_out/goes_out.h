@@ -44,6 +44,7 @@ typedef struct goes_out_plan {
 } goes_out_plan;
 
 goes_out_why goes_out_as_things_stand(const goes_out_facts *facts, const goes_out_plan *plan);
+int64_t goes_out_pause_end(const goes_out_facts *facts, const goes_out_plan *plan);
 bool goes_out_text_fits(const editorial_channel_desc *desc, core_str_t text, bool has_picture);
 uint32_t goes_out_key_bit(uint32_t number);
 const char *goes_out_words(goes_out_why why);

@@ -17,14 +17,17 @@ static int64_t moment_of(const goes_out_facts *facts, const goes_out_plan *plan)
     return plan->due_utc > facts->held.now_utc ? plan->due_utc : facts->held.now_utc;
 }
 
-static goes_out_why why_by_pause(const goes_out_facts *facts, const goes_out_plan *plan, const posting_content_post *post) {
-    const posting_alerts_state *alerts = facts->held.alerts;
+int64_t goes_out_pause_end(const goes_out_facts *facts, const goes_out_plan *plan) {
     const int64_t moment_utc = moment_of(facts, plan);
-    const uint64_t left_s = posting_stops_pause_left_s(&alerts->stops, plan->channel, moment_utc);
+    const uint64_t left_s = posting_stops_pause_left_s(&facts->held.alerts->stops, plan->channel, moment_utc);
+    if (left_s == 0u) return 0;
+    return left_s < (uint64_t)(INT64_MAX - moment_utc) ? moment_utc + (int64_t)left_s : INT64_MAX;
+}
+
+static goes_out_why why_by_pause(const goes_out_facts *facts, const goes_out_plan *plan, const posting_content_post *post) {
+    const int64_t leaves_utc = goes_out_pause_end(facts, plan);
     const int64_t start_utc = posting_phase_start_of(post->event_id, post->event_start_utc);
-    int64_t leaves_utc = INT64_MAX;
-    if (left_s < (uint64_t)(INT64_MAX - moment_utc)) leaves_utc = moment_utc + (int64_t)left_s;
-    if (posting_missed_is_late(plan->due_utc, leaves_utc, alerts->missed_limit_s)) return GOES_OUT_PAUSED;
+    if (posting_missed_is_late(plan->due_utc, leaves_utc, facts->held.alerts->missed_limit_s)) return GOES_OUT_PAUSED;
     return posting_missed_past_start(plan->due_utc, start_utc, leaves_utc) ? GOES_OUT_PAUSED : GOES_OUT_LATER;
 }
 
