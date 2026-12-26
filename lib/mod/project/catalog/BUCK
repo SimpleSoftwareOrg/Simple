@@ -1,0 +1,48 @@
+load("@gate//rules:c.bzl", "c_embed", "c_library", "c_test")
+
+c_library(
+    name = "catalog",
+    srcs = ["project_catalog.c"],
+    headers = ["project_catalog.h"],
+    exported_deps = ["//lib/rt/evdecl:evdecl"],
+    visibility = ["PUBLIC"],
+)
+
+c_library(
+    name = "book",
+    srcs = ["src/project_fold.c", "src/project_read.c"],
+    headers = ["project_book.h", "src/project_inner.h"],
+    exported_deps = [
+        ":catalog",
+        "//lib/base/core:core",
+        "//lib/rt/evcontract:evcontract",
+    ],
+    visibility = ["PUBLIC"],
+)
+
+c_embed(name = "project_lock", src = "project.lock", symbol = "project_lock", max_bytes = 65536)
+
+c_test(
+    name = "project_lock_test",
+    srcs = ["tests/project_lock_test.c"],
+    deps = [":catalog", ":project_lock", "//lib/rt/evcat:evcat"],
+)
+
+c_test(
+    name = "project_payload_test",
+    srcs = ["tests/project_payload_test.c"],
+    deps = [":catalog", "//lib/rt/evcat:evcat"],
+)
+
+c_library(
+    name = "bench",
+    srcs = ["tests/project_bench.c"],
+    headers = ["tests/project_bench.h"],
+    exported_deps = [":book", "//lib/rt/evcat:evcat"],
+)
+
+c_test(name = "project_set_test", srcs = ["tests/project_set_test.c"], deps = [":bench"])
+
+c_test(name = "project_held_test", srcs = ["tests/project_held_test.c"], deps = [":bench"])
+
+c_test(name = "project_replay_test", srcs = ["tests/project_replay_test.c"], deps = [":bench"])
