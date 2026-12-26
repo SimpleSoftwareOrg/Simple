@@ -1,5 +1,6 @@
 #include "lib/view/blockpage/src/blockpage_internal.h"
 
+static const core_str_t own_none = {0};
 static const char own_shared[] =
     ",{'id':'_more','component':'Column','align':'start','children':['_more__t','_more__n']}"
     ",{'id':'_more__t','component':'Text','variant':'caption','juiVerbatim':true,'text':{'@path':'words'}}"
@@ -21,17 +22,16 @@ static const char own_who[] =
 static void own_root(blockpage_work *work) {
     const blockpage *build = work->build;
     core_buf_t *out = &work->parts;
-    core_str_t none = {0};
     bool menu = blockpage_has_menu(build);
     if (menu && build->page.wide >= BLOCKPAGE_NARROW_BELOW) {
-        frame_put(out, ",{'id':'root','component':'Row','align':'stretch','children':['_side','_middle']}", none);
+        frame_put(out, ",{'id':'root','component':'Row','align':'stretch','children':['_side','_middle']}", own_none);
     } else {
-        frame_put(out, ",{'id':'root','component':'Column','children':['_middle'", none);
-        if (menu) frame_put(out, ",'_menu'", none);
-        if (build->has_body && build->body_foot) frame_put(out, ",'c_foot'", none);
-        frame_put(out, "]}", none);
+        frame_put(out, ",{'id':'root','component':'Column','children':['_middle'", own_none);
+        if (menu) frame_put(out, ",'_menu'", own_none);
+        if (build->has_body && build->body_foot) frame_put(out, ",'c_foot'", own_none);
+        frame_put(out, "]}", own_none);
     }
-    frame_put(out, ",{'id':'_middle','component':'Row','weight':1,'children':['_scroll','_beside']}", none);
+    frame_put(out, ",{'id':'_middle','component':'Row','weight':1,'children':['_scroll','_beside']}", own_none);
 }
 
 static uint32_t own_spare(const blockpage *build) {
@@ -43,8 +43,8 @@ static uint32_t own_spare(const blockpage *build) {
 
 static void own_beside(blockpage_work *work) {
     uint32_t spare = own_spare(work->build);
-    frame_put(&work->parts, ",{'id':'_beside','component':'Column','children':[]", (core_str_t){0});
-    if (spare > 0) frame_put(&work->parts, ",'weight':", (core_str_t){0});
+    frame_put(&work->parts, ",{'id':'_beside','component':'Column','children':[]", own_none);
+    if (spare > 0) frame_put(&work->parts, ",'weight':", own_none);
     if (spare > 0) core_buf_put_u64(&work->parts, spare);
     core_buf_put_char(&work->parts, '}');
 }
@@ -52,37 +52,35 @@ static void own_beside(blockpage_work *work) {
 static void own_scroll(blockpage_work *work) {
     const blockpage *build = work->build;
     core_buf_t *out = &work->parts;
-    core_str_t none = {0};
-    frame_put(out, ",{'id':'_scroll','component':'List','weight':", none);
+    frame_put(out, ",{'id':'_scroll','component':'List','weight':", own_none);
     core_buf_put_u64(out, own_spare(build) > 0 ? BLOCKPAGE_ROOM_MOST / BLOCKPAGE_ROOM_STEP : 1);
-    frame_put(out, ",'children':['_head','_notes'", none);
-    if (blockpage_lists_pages(build)) frame_put(out, ",'_pages'", none);
+    frame_put(out, ",'children':['_head','_notes'", own_none);
+    if (blockpage_lists_pages(build)) frame_put(out, ",'_pages'", own_none);
     for (uint32_t index = 0; !build->has_body && index < build->count; index++) {
         frame_put(out, ",'_~'", (core_str_t){.ptr = build->pieces[index].key, .len = build->pieces[index].key_bytes});
     }
-    if (build->has_body) frame_put(out, ",'c_body'", none);
-    frame_put(out, blockpage_names_who(build) ? ",'_quiet','_who','_answers']}" : ",'_quiet','_answers']}", none);
+    if (build->has_body) frame_put(out, ",'c_body'", own_none);
+    frame_put(out, blockpage_names_who(build) ? ",'_quiet','_who','_answers']}" : ",'_quiet','_answers']}", own_none);
 }
 
 static void own_parts(blockpage_work *work) {
-    core_str_t none = {0};
     own_root(work);
     own_scroll(work);
     own_beside(work);
     blockpage_head_parts(work);
     blockpage_notes_parts(work);
-    if (!work->build->has_body) frame_put(&work->parts, own_shared, none);
+    if (!work->build->has_body) frame_put(&work->parts, own_shared, own_none);
     if (blockpage_has_menu(work->build)) blockpage_menu_parts(work);
     if (blockpage_lists_pages(work->build)) blockpage_pages_parts(work);
-    frame_put(&work->parts, own_foot, none);
-    if (blockpage_names_who(work->build)) frame_put(&work->parts, own_who, none);
+    frame_put(&work->parts, own_foot, own_none);
+    if (blockpage_names_who(work->build)) frame_put(&work->parts, own_who, own_none);
     frame_answers(&work->parts);
 }
 
 static void own_sentence(blockpage_work *work) {
     if (core_buf_len(&work->words) == 0) return;
     blockpage_next(&work->data);
-    frame_put(&work->data, "{'text':", (core_str_t){0});
+    frame_put(&work->data, "{'text':", own_none);
     frame_put_string(&work->data, core_buf_str(&work->words));
     core_buf_put_char(&work->data, '}');
     core_buf_truncate(&work->words, 0);
@@ -118,7 +116,7 @@ static void own_lost(blockpage_work *work, uint64_t count, const char *one, cons
 }
 
 static void own_quiet(blockpage_work *work) {
-    frame_put(&work->data, ",'quiet':[", (core_str_t){0});
+    frame_put(&work->data, ",'quiet':[", own_none);
     core_buf_truncate(&work->words, 0);
     own_nothing(work);
     own_said(work);
@@ -139,8 +137,7 @@ static core_str_t own_from(const blockpage_work *work, size_t from) {
 
 static void own_data(blockpage_work *work) {
     core_buf_t *out = &work->data;
-    core_str_t none = {0};
-    frame_put(out, "{'_':", none);
+    frame_put(out, "{'_':", own_none);
     size_t from = core_buf_len(out);
     core_buf_put_char(out, '{');
     blockpage_head_words(work);
@@ -149,9 +146,9 @@ static void own_data(blockpage_work *work) {
     own_quiet(work);
     core_buf_put_char(out, '}');
     work->top = own_from(work, from);
-    frame_put(out, ",'nav':", none);
+    frame_put(out, ",'nav':", own_none);
     from = core_buf_len(out);
-    frame_put(out, "{'route':", none);
+    frame_put(out, "{'route':", own_none);
     frame_put_string(out, work->build->page.route);
     core_buf_put_char(out, '}');
     work->route = own_from(work, from);
