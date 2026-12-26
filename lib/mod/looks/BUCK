@@ -1,0 +1,42 @@
+load("@gate//rules:c.bzl", "c_fuzz", "c_library", "c_test")
+
+c_library(
+    name = "looks",
+    srcs = glob(["src/*.c"]),
+    headers = ["looks.h"] + glob(["src/*.h"]),
+    deps = [
+        "//lib/mod/members/catalog:catalog",
+        "//lib/rt/evcontract:evcontract",
+        "//lib/view/sight:sight",
+    ],
+    exported_deps = [
+        "//lib/mod/looks/catalog:catalog",
+        "//lib/rt/evdecl:evdecl",
+    ],
+    visibility = ["PUBLIC"],
+)
+
+c_library(
+    name = "bench",
+    srcs = ["tests/looks_bench.c", "tests/looks_bench_modules.c"],
+    headers = ["tests/looks_bench.h", "tests/looks_bench_modules.h"],
+    exported_deps = [
+        ":looks",
+        "//lib/mod/members/catalog:catalog",
+        "//lib/rt/evtest:evtest",
+    ],
+)
+
+c_test(name = "looks_answer_test", srcs = ["tests/looks_answer_test.c"], deps = [":bench"])
+
+c_test(name = "looks_day_test", srcs = ["tests/looks_day_test.c"], deps = [":bench"])
+
+c_test(name = "looks_wait_test", srcs = ["tests/looks_wait_test.c"], deps = [":bench"])
+
+c_test(
+    name = "looks_store_test",
+    srcs = ["tests/looks_store_test.c"],
+    deps = [":bench", "//lib/sim/fleetsim:fleetsim", "//lib/sim/machinesim:machinesim"],
+)
+
+c_fuzz(name = "looks_fuzz", srcs = ["tests/looks_fuzz.c"], deps = [":bench"])
