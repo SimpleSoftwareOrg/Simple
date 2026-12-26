@@ -53,6 +53,7 @@ enum {
     CHEAT_WRITE = 1,
     CHEAT_RESEAL = 2,
     CHEAT_STATE = 3,
+    CHEAT_OWN = 4,
     STATE_FLIP = 0x01
 };
 

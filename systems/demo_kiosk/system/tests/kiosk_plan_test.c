@@ -65,11 +65,11 @@ static uint32_t rows_over_all_kinds(bool folds) {
     return rows;
 }
 
-static void t_plan_needs_two_runtime_kinds_plus_every_desk_and_foreign_entry(ctest_t *test) {
+static void t_plan_needs_three_runtime_kinds_plus_every_desk_and_foreign_entry(ctest_t *test) {
     evplan_counts counts = {0};
     kiosk_bench_describe(&bench);
     CHECK(test, evplan_need(&bench.application, &counts));
-    CHECK_EQ_U64(test, counts.kinds, 2u + desk_catalog.entry_count + kiosk_foreign.entry_count);
+    CHECK_EQ_U64(test, counts.kinds, 3u + desk_catalog.entry_count + kiosk_foreign.entry_count);
     CHECK_EQ_U64(test, counts.instances, kiosk_system.subsystems[0].instance_count);
     CHECK_EQ_U64(test, counts.refs, declared_handler_rows() + declared_fold_rows());
 }
@@ -192,8 +192,8 @@ static void t_label_is_kiosk_desk_and_book_and_roster_zero_after_state_reset(cte
 }
 
 CTEST_SUITE("kiosk_plan",
-            {"plan_needs_two_runtime_kinds_plus_every_desk_and_foreign_entry",
-             t_plan_needs_two_runtime_kinds_plus_every_desk_and_foreign_entry},
+            {"plan_needs_three_runtime_kinds_plus_every_desk_and_foreign_entry",
+             t_plan_needs_three_runtime_kinds_plus_every_desk_and_foreign_entry},
             {"plan_has_one_kind_row_per_desk_entry", t_plan_has_one_kind_row_per_desk_entry},
             {"plan_has_one_kind_row_per_foreign_entry", t_plan_has_one_kind_row_per_foreign_entry},
             {"plan_holds_every_handler_row_the_modules_declare", t_plan_holds_every_handler_row_the_modules_declare},

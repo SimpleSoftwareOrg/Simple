@@ -57,9 +57,9 @@ static void t_every_entry_appears_once(ctest_t *test) {
         counts[system <= DEMO_SYSTEMS ? system : 0]++;
     }
     CHECK_EQ_U64(test, counts[0], 0);
-    CHECK_EQ_U64(test, counts[1], 9);
-    CHECK_EQ_U64(test, counts[2], 19);
-    CHECK_EQ_U64(test, counts[3], 52);
+    CHECK_EQ_U64(test, counts[1], 10);
+    CHECK_EQ_U64(test, counts[2], 20);
+    CHECK_EQ_U64(test, counts[3], 53);
 }
 
 static void t_the_first_line_names_the_application(ctest_t *test) {

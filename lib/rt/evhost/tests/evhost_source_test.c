@@ -5,6 +5,7 @@
 #include "ctest/ctest.h"
 #include "lib/rt/evhost/tests/kit.h"
 #include "lib/rt/evhost/tests/press.h"
+#include "lib/rt/evhost/tests/version_kit.h"
 #include "lib/rt/evreplay/evreplay.h"
 #include "lib/rt/rawfile/rawfile.h"
 
@@ -216,6 +217,7 @@ static void t_a_file_is_written_as_the_earlier_build_wrote_it(ctest_t *test) {
     open_as(test, &press_history_application);
     CHECK_EQ_I64(test, kit_drain(NULL), EVHOST_IDLE);
     evhost_close(&kit_host);
+    CHECK_EQ_U64(test, version_kit_rows(3, 2), 6);
     CHECK(test, kit_read_file(file_bytes, sizeof file_bytes, &size));
     CHECK_EQ_U64(test, size, SOURCE_QUIET_BYTES);
     CHECK_EQ_U64(test, rawfile_crc32c(file_bytes, (uint32_t)size), QUIET_CRC);

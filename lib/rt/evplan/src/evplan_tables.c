@@ -4,7 +4,7 @@
 
 #include "lib/rt/evplan/src/evplan_internal.h"
 
-static const uint16_t HOST_ONLY_KINDS[] = {EV_KIND_STARTED};
+static const uint16_t HOST_ONLY_KINDS[] = {EV_KIND_STARTED, EV_KIND_VERSION};
 
 static uint32_t input_entry_bytes(const ev_system *system) {
     uint16_t inputs = evplan_listed(system->inputs, system->input_count, EV_MAX_INPUTS);

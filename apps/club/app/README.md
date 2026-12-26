@@ -140,7 +140,7 @@ T605f found), `cross-system-without-link` or `event-without-subscriber` for ever
 
 ## The plan
 
-`evplan_need`: 923 kinds and 235 instances (`CLUB_PLAN_KINDS`, `_INSTANCES`), both exact, for 217 routes, 110 bindings and
+`evplan_need`: 931 kinds and 235 instances (`CLUB_PLAN_KINDS`, `_INSTANCES`), both exact, for 217 routes, 110 bindings and
 22 tool tables. The references are not typed: every route, handler and fold needs at least one, so `CLUB_PLAN_REFS` is room for more than
 there are. `plan_has_references_left` prints how many are used and turns red when fewer than `CLUB_PLAN_REFS_LEAST_LEFT` are left, while
 the club still starts. Then raise the room. The measured step bounds of the strict plan: Venue 2,402,768, Money 4,071,864, Outside 617,376, Front 2,113,920,

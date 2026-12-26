@@ -27,6 +27,7 @@ typedef struct kit_record {
     uint16_t system;
     uint16_t kind;
     uint32_t size;
+    uint16_t number;
     uint64_t seq;
     uint64_t cause;
     int64_t time_us;
@@ -42,6 +43,7 @@ typedef struct kit_seen {
     uint16_t kind;
     uint64_t seq;
     int64_t time_us;
+    uint16_t number;
     uint64_t value;
     uint64_t synced_end;
     uint64_t fsyncs;
@@ -88,6 +90,7 @@ extern simfs_t kit_fs;
 extern simclock_t kit_clock;
 extern rawfile_guard kit_guard;
 extern kit_record kit_records[KIT_RECORDS];
+extern ev_version kit_told[KIT_RECORDS];
 
 void kit_reset(void);
 evhost_config kit_config(const ev_application *application);
@@ -112,6 +115,7 @@ bool kit_in_file(uint32_t count, uint16_t system, uint64_t seq);
 uint32_t kit_count_kind(uint32_t count, uint16_t system, uint16_t kind);
 bool kit_lock_held(void);
 rawfile_rc kit_craft_import(void);
+rawfile_rc kit_craft_payload(uint16_t number, uint16_t kind, uint64_t seq, ev_bytes payload);
 rawfile_rc kit_craft_event(uint16_t number, uint16_t kind, uint64_t seq, uint64_t value);
 void kit_clear_outlet(void);
 void kit_process_died(void);
