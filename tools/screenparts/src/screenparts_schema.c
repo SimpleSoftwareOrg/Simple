@@ -161,12 +161,9 @@ bool screenparts_icons_known(const screenparts_job *job) {
     const json_value_t *icons = screenparts_get(job->selection, "icons");
     const json_value_t *icon = json_obj_get(screenparts_get(job->basic, "components"), core_str_from_cstr("Icon"));
     const json_value_t *known = screenparts_get(json_at(screenparts_get(schema_property(icon, core_str_from_cstr("name")), "oneOf"), 0), "enum");
-    const json_value_t *own = schema_own(job, core_str_from_cstr("icons"));
     for (size_t index = 0; index < json_len(icons); index++) {
         core_str_t name = screenparts_text(json_at(icons, index));
-        bool stands = screenparts_has(known, name);
-        const char *why = stands ? "stands in the schema and in \"own\"" : "the schema has no such icon";
-        if (stands == screenparts_has(own, name)) return screenparts_fail(job, core_str_from_cstr("icons"), name, why);
+        if (!screenparts_has(known, name)) return screenparts_fail(job, core_str_from_cstr("icons"), name, "the schema has no such icon");
     }
     return json_len(icons) > 0 || screenparts_fail(job, core_str_from_cstr("icons"), (core_str_t){0}, "the selection has none");
 }

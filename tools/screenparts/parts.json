@@ -14,11 +14,10 @@
   "needed": {"Image": ["description", "fit"], "Descriptions": ["title"]},
   "own": {
     "Text": {"juiTone": {"enum": ["quiet", "accent", "success", "warning", "error"]}, "juiStrong": {"type": "boolean"}},
-    "Icon": {"juiTone": {"enum": ["quiet", "accent", "success", "warning", "error"]}},
-    "icons": ["chevronRight"]
+    "Icon": {"juiTone": {"enum": ["quiet", "accent", "success", "warning", "error"]}}
   },
   "icons": [
-    "add", "arrowForward", "calendarToday", "check", "chevronRight", "close", "edit", "error", "event", "help", "home", "info", "mail", "notifications", "pause",
+    "add", "arrowForward", "calendarToday", "check", "close", "edit", "error", "event", "help", "home", "info", "mail", "notifications", "pause",
     "person", "phone", "photo", "refresh", "send", "settings", "star", "stop", "warning"
   ]
 }
