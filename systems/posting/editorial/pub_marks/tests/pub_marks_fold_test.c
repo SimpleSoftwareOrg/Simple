@@ -203,24 +203,33 @@ static void t_pub_marks_only_a_person_live_clears(ctest_t *test) {
     CHECK(test, pub_marks_find(&pub_marks_fold_state, gone.pub_id, 3u) == NULL);
 }
 
+static void pub_marks_fold_nobody_saw(ctest_t *test, const uint8_t *pub_id, uint8_t channel) {
+    CHECK(test, pub_marks_seen(&pub_marks_fold_state, pub_id, channel) == NULL);
+}
+
+static void pub_marks_fold_word(ctest_t *test, const editorial_pub_live *live) {
+    const ev_head head = {.kind = EDITORIAL_PUB_LIVE, .len = EDITORIAL_PUB_LIVE_BYTES, .time_us = 6000999999};
+    CHECK(test, pub_marks_fold(&pub_marks_fold_state, &head, live));
+}
+
 static void t_pub_marks_keeps_who_saw_it_and_when(ctest_t *test) {
     channels_gone gone = pub_marks_fold_make(9u, 3u, 5000);
     editorial_pub_live live = pub_marks_fold_make_live(gone.pub_id, 3u, EDITORIAL_PUB_ACTOR_PERSON);
-    const ev_head head = {.kind = EDITORIAL_PUB_LIVE, .len = EDITORIAL_PUB_LIVE_BYTES, .time_us = 6000999999};
     const pub_marks_record *seen;
     live.person = 31u;
     pub_marks_init(&pub_marks_fold_state);
-    CHECK(test, pub_marks_fold(&pub_marks_fold_state, &head, &live));
-    CHECK(test, pub_marks_seen(&pub_marks_fold_state, gone.pub_id, 3u) == NULL);
+    pub_marks_fold_word(test, &live);
+    pub_marks_fold_nobody_saw(test, gone.pub_id, 3u);
     CHECK(test, pub_marks_fold_add(&pub_marks_fold_state, &gone));
-    CHECK(test, pub_marks_seen(&pub_marks_fold_state, gone.pub_id, 3u) == NULL);
-    CHECK(test, pub_marks_fold(&pub_marks_fold_state, &head, &live));
+    pub_marks_fold_nobody_saw(test, gone.pub_id, 3u);
+    pub_marks_fold_word(test, &live);
     seen = pub_marks_seen(&pub_marks_fold_state, gone.pub_id, 3u);
     CHECK(test, seen != NULL && seen->seen_by == 31u && seen->seen_utc == 6000);
-    CHECK(test, pub_marks_seen(&pub_marks_fold_state, gone.pub_id, 4u) == NULL);
-    CHECK(test, pub_marks_seen(NULL, gone.pub_id, 3u) == NULL && pub_marks_seen(&pub_marks_fold_state, NULL, 3u) == NULL);
+    pub_marks_fold_nobody_saw(test, gone.pub_id, 4u);
+    CHECK(test, pub_marks_seen(NULL, gone.pub_id, 3u) == NULL);
+    pub_marks_fold_nobody_saw(test, NULL, 3u);
     CHECK(test, pub_marks_fold_add(&pub_marks_fold_state, &gone));
-    CHECK(test, pub_marks_seen(&pub_marks_fold_state, gone.pub_id, 3u) == NULL);
+    pub_marks_fold_nobody_saw(test, gone.pub_id, 3u);
 }
 
 static void t_pub_marks_later_gone_restores_mark(ctest_t *test) {

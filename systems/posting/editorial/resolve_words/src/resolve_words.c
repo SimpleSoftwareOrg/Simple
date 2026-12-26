@@ -341,10 +341,6 @@ void resolve_words_two_online(posting_view_buf *buf, const uint8_t pub_id[EDITOR
     posting_view_buf_cstr(buf, " and outcome \"not_online\".");
 }
 
-void resolve_words_old_gone(posting_view_buf *buf) {
-    posting_view_buf_cstr(buf, "Noted, on your word: the old post is no longer online. Simple has not looked. The new post stays online.");
-}
-
 void resolve_words_stays(posting_view_buf *buf, const resolve_words_old *old) {
     static const char *const WHY[] = {"Simple has not deleted this message.", "The channel's answer to the deletion of this message was lost.",
                                       "The channel refused to delete this message."};
