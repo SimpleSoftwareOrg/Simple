@@ -86,10 +86,14 @@ const char *posting_lines_gone_todo(bool is_lost, bool spares_new) {
     return TODO[is_lost ? 1 : 0][spares_new ? 1 : 0];
 }
 
+const char *posting_lines_too_late_todo(void) {
+    return "nothing, this row ends with the event";
+}
+
 void posting_lines_put_too_late(posting_view_buf *buf) {
     posting_view_buf_part_cstr(buf, POSTING_PART_REASON, " reason=", "not sent: the event has begun");
     posting_view_buf_part_cstr(buf, POSTING_PART_ACTION, " action=", "none");
-    posting_view_buf_part_cstr(buf, POSTING_PART_DO, " do=", "nothing, this row ends with the event");
+    posting_view_buf_part_cstr(buf, POSTING_PART_DO, " do=", posting_lines_too_late_todo());
     posting_view_buf_mark_step(buf, "none");
 }
 

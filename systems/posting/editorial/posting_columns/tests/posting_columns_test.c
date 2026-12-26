@@ -188,7 +188,7 @@ static void posting_columns_test_full_waiting(ctest_t *test) {
         {"state", "needs_a_yes"}, {"state_words", "Needs a yes"}, {"leaves", "1800001000"},
         {"leaves_words", "tomorrow morning"}, {"needs", "approval"}, {"step", "review"},
         {"step_kind", "2"}, {"beginning", "First line of post"}, {"picture", "pic-01"},
-        {"picture_state", "1"}, {"lang", "en"}, {"test", "1"}, {"can_approve", "1"},
+        {"picture_state", "1"}, {"lang", "en"}, {"test", "1"}, {"can_approve", NULL},
     };
     rows_data data;
     rows_place bad = {0};

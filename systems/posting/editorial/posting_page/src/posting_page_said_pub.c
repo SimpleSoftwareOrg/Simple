@@ -4,7 +4,7 @@
 #include <string.h>
 
 #include "systems/posting/editorial/posting_fields/posting_fields.h"
-#include "systems/posting/editorial/posting_page/posting_page.h"
+#include "systems/posting/editorial/posting_page/src/posting_page_internal.h"
 
 enum {
     POSTING_PAGE_PUB_ID_HEX = 32
@@ -190,11 +190,6 @@ static void posting_page_pub_put_words(posting_page_pub_writer *writer, core_str
     }
 }
 
-static bool posting_page_pub_is_state_word(core_str_t span, const char *word) {
-    size_t need = strlen(word);
-    return span.len == need && memcmp(span.ptr, word, need) == 0;
-}
-
 static bool posting_page_pub_match_confirmed(core_str_t body, size_t *offset, posting_page_pub_writer *writer) {
     size_t pos = *offset;
     if (posting_page_pub_starts(body, pos, " confirmed=0")) {
@@ -252,7 +247,7 @@ static bool posting_page_pub_emit_follow(core_str_t body, size_t *offset, postin
     size_t pos = *offset + 8u;
     size_t end = posting_page_pub_token_end(body, pos);
     core_str_t val = {body.ptr + pos, end - pos};
-    if (!(writer->is_withdrawn && posting_page_pub_is_state_word(val, "withdrawn"))) {
+    if (!(writer->is_withdrawn && posting_page_eq_cstr(val, "withdrawn"))) {
         posting_page_pub_put_cstr(writer, ", ");
         posting_page_pub_put_words(writer, val);
     }
@@ -317,16 +312,8 @@ bool posting_page_said_place_says(core_str_t line, core_str_t address, posting_p
     return !writer.overflow && writer.used > 0u;
 }
 
-static size_t posting_page_pub_line_end(const posting_view_buf *sheet, size_t start) {
-    size_t pos = start;
-    while (pos < sheet->used && sheet->data[pos] != '\n') {
-        pos += 1u;
-    }
-    return pos;
-}
-
 static bool posting_page_pub_is_stop(core_str_t line) {
-    return posting_page_pub_is_state_word(line, "text:") || posting_page_pub_is_state_word(line, "text: none");
+    return posting_page_eq_cstr(line, "text:") || posting_page_eq_cstr(line, "text: none");
 }
 
 static bool posting_page_pub_record_line(core_str_t line, size_t start, size_t end,
@@ -354,7 +341,7 @@ uint32_t posting_page_said_index_pubs(const posting_view_buf *sheet, posting_pag
         return 0u;
     }
     while (offset < sheet->used && found < cap) {
-        size_t end = posting_page_pub_line_end(sheet, offset);
+        size_t end = posting_page_line_end(sheet, offset);
         core_str_t line = {sheet->data + offset, end - offset};
         if (posting_page_pub_is_stop(line)) {
             break;

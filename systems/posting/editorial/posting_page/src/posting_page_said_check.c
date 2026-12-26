@@ -10,11 +10,6 @@ enum {
     POSTING_PAGE_CHECK_HEX_BYTES = 32
 };
 
-static bool posting_page_check_eq_cstr(core_str_t text, const char *word) {
-    size_t need = strlen(word);
-    return text.len == need && memcmp(text.ptr, word, need) == 0;
-}
-
 static bool posting_page_check_parse_u64(core_str_t text, uint64_t *out) {
     uint64_t val = 0u;
     if (text.len == 0u) {
@@ -68,22 +63,12 @@ static bool posting_page_check_hex_eq(core_str_t body, uint8_t present,
     return memcmp(parsed, value, sizeof parsed) == 0;
 }
 
-static char posting_page_check_upper(char letter) {
-    static const char upper[] = "ABCDEFGHIJKLMNOPQRSTUVWXYZ";
-    unsigned char byte = 0u;
-    memcpy(&byte, &letter, 1u);
-    if (byte >= 'a' && byte <= 'z') {
-        return upper[byte - 'a'];
-    }
-    return letter;
-}
-
 static bool posting_page_check_lang(const posting_columns_show *show, core_str_t body) {
     if (show->item.lang.len != 2u || body.len != 2u || show->item.lang.ptr == NULL) {
         return false;
     }
-    return posting_page_check_upper(body.ptr[0]) == posting_page_check_upper(show->item.lang.ptr[0]) &&
-           posting_page_check_upper(body.ptr[1]) == posting_page_check_upper(show->item.lang.ptr[1]);
+    return posting_page_upper_ascii(body.ptr[0]) == posting_page_upper_ascii(show->item.lang.ptr[0]) &&
+           posting_page_upper_ascii(body.ptr[1]) == posting_page_upper_ascii(show->item.lang.ptr[1]);
 }
 
 static bool posting_page_check_blob(const posting_columns_show *show, core_str_t body) {
@@ -108,7 +93,7 @@ static bool posting_page_check_images(const posting_page_said_context *ctx, core
     if ((ctx->show->unread & POSTING_COLUMNS_UNREAD_PICTURES) != 0u) {
         return false;
     }
-    if (posting_page_check_eq_cstr(body, "none")) {
+    if (posting_page_eq_cstr(body, "none")) {
         return ctx->picture_written == 0u;
     }
     if (body.len == 0u) {

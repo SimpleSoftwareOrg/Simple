@@ -8,11 +8,12 @@ static bool is_approved_text(const approval_words_case *item) {
     return item->state == EDITORIAL_POST_APPROVED_STATE || item->state == EDITORIAL_POST_SCHEDULED_STATE;
 }
 
-static void put_way(posting_view_buf *buf, const approval_words_case *item) {
-    const bool is_typed = item->typed_number.len > 0;
-    const bool has_step = item->found->can_edit != 0 && !(is_typed && is_approved_text(item));
-    posting_view_buf_cstr(buf, " To correct it, ");
-    if (has_step) posting_view_buf_cstr(buf, item->state == EDITORIAL_POST_DRAFT ? "approve this new text" : "call edit, then approve");
+static void approval_online_put_step(posting_view_buf *buf, const approval_words_case *item,
+                                     bool is_typed, bool has_step) {
+    if (has_step) {
+        posting_view_buf_cstr(buf, item->state == EDITORIAL_POST_DRAFT ? "approve this new text" : "call edit, then approve");
+        if (item->state == EDITORIAL_POST_DRAFT) posting_view_buf_mark_said_approve(buf);
+    }
     if (is_typed) {
         if (has_step) posting_view_buf_cstr(buf, ", then ");
         posting_view_put_look_first(buf, item->typed_number, POSTING_LINES_LOOK_STEP);
@@ -20,6 +21,13 @@ static void put_way(posting_view_buf *buf, const approval_words_case *item) {
     } else if (!has_step) {
         posting_view_buf_cstr(buf, "change it by hand in the channel");
     }
+}
+
+static void put_way(posting_view_buf *buf, const approval_words_case *item) {
+    const bool is_typed = item->typed_number.len > 0;
+    const bool has_step = item->found->can_edit != 0 && !(is_typed && is_approved_text(item));
+    posting_view_buf_cstr(buf, " To correct it, ");
+    approval_online_put_step(buf, item, is_typed, has_step);
     if (item->found->can_edit == 0 && item->found->phase == POSTING_PHASE_AHEAD) {
         posting_view_buf_cstr(buf, ", or call withdraw, then edit, approve and schedule to send a new one");
     }

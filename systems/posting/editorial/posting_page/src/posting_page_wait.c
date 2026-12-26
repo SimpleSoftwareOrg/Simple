@@ -70,9 +70,10 @@ void posting_page_put_picture(const posting_page_wait_row *input, posting_page_r
     }
 }
 
-static char posting_page_upper_ascii(char letter) {
+char posting_page_upper_ascii(char letter) {
     static const char upper[] = "ABCDEFGHIJKLMNOPQRSTUVWXYZ";
-    unsigned char byte = (unsigned char)letter;
+    unsigned char byte = 0u;
+    memcpy(&byte, &letter, 1u);
     if (byte >= 'a' && byte <= 'z') return upper[byte - 'a'];
     return letter;
 }
@@ -139,12 +140,6 @@ static bool posting_page_put_refuse(const posting_page_wait_row *input, const po
     return true;
 }
 
-bool posting_page_step_against(const posting_view_buf *sheet, core_str_t step) {
-    if (step.len == 0u) return false;
-    if (sheet == NULL || sheet->parts == NULL) return true;
-    return sheet->parts->against_yes != POSTING_STEP_FOR_YES;
-}
-
 static bool posting_page_event_missing(const posting_page_wait_row *input) {
     if (input->has_post_id == 0u || input->content == NULL || input->event_id == NULL) return false;
     if (posting_approval_has_no_event(input->event_id)) return false;
@@ -164,7 +159,7 @@ static bool posting_page_apply_missing_event(const posting_page_wait_row *input,
 static void posting_page_put_needs(const posting_page_wait_row *input, const posting_view_buf *text_buf,
                                    posting_page_room *room, posting_columns_item *item) {
     core_str_t reason = posting_view_buf_part_of(text_buf, POSTING_PART_REASON);
-    const char *fallback = posting_columns_state_long(item->state);
+    const char *fallback = posting_columns_state_waiting(item->state);
     if (reason.len > 0u) item->needs = reason;
     else (void)posting_page_put_refuse(input, text_buf, room, item);
     (void)posting_page_apply_missing_event(input, item);
@@ -179,7 +174,6 @@ static void posting_page_put_words(const posting_page_wait_row *input, const pos
                                                       room->channel, room->channel_cap);
     }
     item->step = posting_view_buf_part_of(text_buf, POSTING_PART_DO);
-    if (posting_page_step_against(text_buf, item->step)) item->can_approve = 0u;
     posting_page_put_needs(input, text_buf, room, item);
     if (input->has_post_id != 0u && input->text.ptr != NULL && input->text.len > 0u) {
         dest->beginning = posting_columns_beginning(input->text, room->beginning, room->beginning_cap);

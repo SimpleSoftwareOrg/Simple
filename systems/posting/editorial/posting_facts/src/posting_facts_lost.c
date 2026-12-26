@@ -109,7 +109,7 @@ static void put_live_action(posting_view_buf *buf, const posting_view_facts *fac
     posting_view_buf_part_id(buf, POSTING_PART_OTHER, " post_id=", record->post_id);
     posting_view_buf_part(buf, POSTING_PART_DO, " do=");
     live_words_do(buf, &item);
-    posting_view_buf_mark_step(buf, live_words_action(&item));
+    posting_view_buf_mark_step(buf, live_words_mark(&item));
     if (item.is_typed != 0 && item.can_edit != 0 && item.reason == POSTING_ALERT_REASON_EVENT) posting_facts_put_right_event(buf, facts, record);
 }
 
@@ -205,7 +205,7 @@ static void put_left_action(posting_view_buf *buf, const posting_view_facts *fac
     posting_view_buf_part_id(buf, POSTING_PART_OTHER, " post_id=", record->post_id);
     posting_view_buf_part(buf, POSTING_PART_DO, " do=");
     live_words_left_do(buf, &item);
-    posting_view_buf_mark_step(buf, live_words_left_action(&item));
+    posting_view_buf_mark_step(buf, live_words_left_mark(&item));
 }
 
 static bool is_refused_change(const posting_alert_record *record) {
@@ -334,6 +334,7 @@ static bool put_waiting_deletion(posting_view_buf *buf, const posting_view_facts
     if (!halted_deletion(facts, record)) return false;
     posting_alerts_put_halted_deletion(buf, record);
     put_halted_bot(buf, facts, record);
+    posting_view_buf_mark_action(buf, posting_alerts_action(record->kind, record->reason, posting_alerts_has_post(record)).name);
     return true;
 }
 
@@ -408,6 +409,14 @@ static lost_words_step text_step(const posting_view_facts *facts, const posting_
     return is_waiting_draft(record, entry) && strcmp(step.action, "approve") == 0 ? (lost_words_step){0} : step;
 }
 
+lost_words_step posting_facts_missed_step(const posting_view_facts *facts, const posts_entry *entry) {
+    lost_words_step step = posting_facts_first(facts, entry);
+    if (step.action != NULL && posting_facts_settle_shows(facts, step.pub_id)) step.action = "show";
+    if (step.action == NULL) step = posting_facts_held_step(facts, entry);
+    if (step.action != NULL) return step;
+    return (lost_words_step){.action = "schedule", .todo = posting_alerts_advice(POSTING_ALERT_POST_MISSED)};
+}
+
 static bool put_missed_action(posting_view_buf *buf, const posting_alert_record *record) {
     if (!posting_answer_lines_put_missed_action(buf, record)) return false;
     posting_view_buf_mark_step(buf, "schedule");
@@ -428,6 +437,7 @@ void posting_view_put_alert_action(posting_view_buf *buf, const posting_view_fac
     }
     if (put_missed_action(buf, record)) return;
     posting_alerts_put_action(buf, record);
+    posting_view_buf_mark_action(buf, posting_alerts_action(record->kind, record->reason, posting_alerts_has_post(record)).name);
     if (record->kind == POSTING_ALERT_CHANNEL_HALTED) put_halted_bot(buf, facts, record);
 }
 

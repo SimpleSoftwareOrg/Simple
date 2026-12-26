@@ -289,7 +289,7 @@ static void wait_edge_check_full_page(ctest_t *test, const wait_edge_reply *repl
     CHECK(test, reply->tail_bytes > 0u && reply->tail_bytes <= 65488u);
     CHECK(test, wait_edge_open_data(test, reply, &data));
     while (rows_data_next(&data, &cursor.place)) {
-        if (seen == 0u) wait_edge_expect_cell(test, &cursor, "can_approve", "1");
+        if (seen == 0u) wait_edge_expect_cell(test, &cursor, "can_approve", NULL);
         seen += 1u;
     }
     CHECK_EQ_U64(test, seen, 40u);
@@ -351,7 +351,7 @@ static void wait_edge_seed_one_approvable(ctest_t *test) {
     wait_edge_seed_approvable_draft(test, 1u);
 }
 
-static void wait_edge_check_approve(ctest_t *test, const char *want_cell, bool want_ask) {
+static void wait_edge_check_approve(ctest_t *test, bool want_ask) {
     wait_edge_reply reply;
     rows_data data;
     wait_edge_cursor cursor = {.data = &data};
@@ -360,7 +360,7 @@ static void wait_edge_check_approve(ctest_t *test, const char *want_cell, bool w
     CHECK(test, wait_edge_run(wait_edge_look_conn, 0u, 16u, &reply));
     CHECK(test, wait_edge_open_data(test, &reply, &data));
     CHECK(test, rows_data_next(&data, &cursor.place));
-    wait_edge_expect_cell(test, &cursor, "can_approve", want_cell);
+    wait_edge_expect_cell(test, &cursor, "can_approve", NULL);
     CHECK(test, !rows_data_next(&data, &cursor.place));
 }
 
@@ -387,18 +387,18 @@ static void wait_edge_set_blank_text(ctest_t *test) {
 
 static void t_waiting_edge_can_approve_refusals(ctest_t *test) {
     wait_edge_seed_one_approvable(test);
-    wait_edge_check_approve(test, "1", true);
+    wait_edge_check_approve(test, true);
     posting_view_bench_content()->channels[0].desc.image_min = 1u;
-    wait_edge_check_approve(test, "0", false);
+    wait_edge_check_approve(test, false);
     wait_edge_seed_one_approvable(test);
     posting_view_bench_content()->events[1].status = 4u;
-    wait_edge_check_approve(test, "0", false);
+    wait_edge_check_approve(test, false);
     wait_edge_seed_one_approvable(test);
     posting_view_bench_content()->events[1].status = POSTING_CONTENT_STATUS_CANCELLED;
-    wait_edge_check_approve(test, "0", false);
+    wait_edge_check_approve(test, false);
     wait_edge_seed_one_approvable(test);
     posting_view_bench_content()->events[1].used = 0u;
-    wait_edge_check_approve(test, "0", false);
+    wait_edge_check_approve(test, false);
 }
 
 static void wait_edge_check_closed_approve(ctest_t *test) {
@@ -413,7 +413,7 @@ static void wait_edge_check_closed_approve(ctest_t *test) {
 static void wait_edge_check_no_destination(ctest_t *test) {
     memset(&posting_view_bench_content()->places.channel_route_ids[0], 0,
            sizeof posting_view_bench_content()->places.channel_route_ids[0]);
-    wait_edge_check_approve(test, "1", true);
+    wait_edge_check_approve(test, true);
     CHECK(test, (wait_edge_judge.after.post.will.waits & APPROVAL_WORDS_WAITS_PLACE) != 0u);
 }
 
@@ -426,10 +426,10 @@ static void t_waiting_edge_can_approve_more_refusals(ctest_t *test) {
     wait_edge_seed_one_approvable(test);
     memset(posting_view_bench_content()->places.routes, 0,
            sizeof posting_view_bench_content()->places.routes);
-    wait_edge_check_approve(test, "0", false);
+    wait_edge_check_approve(test, false);
     wait_edge_seed_one_approvable(test);
     wait_edge_set_blank_text(test);
-    wait_edge_check_approve(test, "0", false);
+    wait_edge_check_approve(test, false);
 }
 
 static void t_waiting_edge_refusal_has_no_words(ctest_t *test) {

@@ -87,7 +87,7 @@ static const posting_page_said_rule POSTING_PAGE_SAID_RULES[] = {
 static const posting_page_said_rule POSTING_PAGE_SAID_OTHER = {
     .prefix = "", .key = "other", .kind = POSTING_PAGE_SAID_NOTE, .key_slot = POSTING_PAGE_SAID_SLOT_OTHER};
 
-static bool posting_page_said_eq_cstr(core_str_t text, const char *word) {
+bool posting_page_eq_cstr(core_str_t text, const char *word) {
     size_t need = strlen(word);
     return text.len == need && memcmp(text.ptr, word, need) == 0;
 }
@@ -98,7 +98,7 @@ bool posting_page_said_starts(core_str_t text, const char *prefix) {
 }
 
 static bool posting_page_said_is_stop(core_str_t line) {
-    return posting_page_said_eq_cstr(line, "text:") || posting_page_said_eq_cstr(line, "text: none");
+    return posting_page_eq_cstr(line, "text:") || posting_page_eq_cstr(line, "text: none");
 }
 
 static bool posting_page_said_is_cont(core_str_t line) {
@@ -110,7 +110,7 @@ static const posting_page_said_rule *posting_page_said_find_rule(core_str_t sent
     for (size_t index = 0u; index < total; index++) {
         const posting_page_said_rule *rule = &POSTING_PAGE_SAID_RULES[index];
         if (rule->kind == POSTING_PAGE_SAID_EMPTY) {
-            if (posting_page_said_eq_cstr(sentence, rule->prefix)) {
+            if (posting_page_eq_cstr(sentence, rule->prefix)) {
                 return rule;
             }
         } else if (posting_page_said_starts(sentence, rule->prefix)) {
@@ -176,7 +176,7 @@ static void posting_page_said_handle(const posting_page_said_context *ctx, posti
     posting_page_said_emit_note(state, out, rule, sentence);
 }
 
-static size_t posting_page_said_line_end(const posting_view_buf *sheet, size_t start) {
+size_t posting_page_line_end(const posting_view_buf *sheet, size_t start) {
     size_t pos = start;
     while (pos < sheet->used && sheet->data[pos] != '\n') {
         pos += 1u;
@@ -185,10 +185,10 @@ static size_t posting_page_said_line_end(const posting_view_buf *sheet, size_t s
 }
 
 static size_t posting_page_said_read_sentence(const posting_view_buf *sheet, size_t start, size_t *end_out) {
-    size_t end = posting_page_said_line_end(sheet, start);
+    size_t end = posting_page_line_end(sheet, start);
     size_t next = end < sheet->used ? end + 1u : end;
     while (next < sheet->used) {
-        size_t cont_end = posting_page_said_line_end(sheet, next);
+        size_t cont_end = posting_page_line_end(sheet, next);
         core_str_t cont_line = {sheet->data + next, cont_end - next};
         if (!posting_page_said_is_cont(cont_line)) {
             break;
@@ -202,7 +202,7 @@ static size_t posting_page_said_read_sentence(const posting_view_buf *sheet, siz
 
 static bool posting_page_said_next(const posting_view_buf *sheet, size_t *offset, core_str_t *out) {
     while (*offset < sheet->used) {
-        size_t end = posting_page_said_line_end(sheet, *offset);
+        size_t end = posting_page_line_end(sheet, *offset);
         core_str_t line = {sheet->data + *offset, end - *offset};
         size_t next;
         if (posting_page_said_is_stop(line)) return false;
@@ -218,13 +218,14 @@ static bool posting_page_said_next(const posting_view_buf *sheet, size_t *offset
     return false;
 }
 
-core_str_t posting_page_find_cannot(const posting_view_buf *sheet) {
+core_str_t posting_page_find_line(const posting_view_buf *sheet, const char *prefix) {
     size_t offset = 0u;
+    size_t prefix_len = strlen(prefix);
     core_str_t line;
     if (sheet == NULL || sheet->data == NULL) return (core_str_t){NULL, 0u};
     while (posting_page_said_next(sheet, &offset, &line)) {
-        if (posting_page_said_starts(line, "cannot go out: ")) {
-            return (core_str_t){line.ptr + 15u, line.len - 15u};
+        if (posting_page_said_starts(line, prefix)) {
+            return (core_str_t){line.ptr + prefix_len, line.len - prefix_len};
         }
     }
     return (core_str_t){NULL, 0u};

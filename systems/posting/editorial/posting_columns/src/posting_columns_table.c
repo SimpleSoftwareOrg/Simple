@@ -44,8 +44,6 @@ static const rows_field posting_columns_waiting_fields[] = {
      .kind = ROWS_COLUMN_WORDS, .rank = ROWS_RANK_WIDE, .class = ROWS_CLASS_OPEN, .label = "Language"},
     {.name = "test", .shape = POSTING_COLUMNS_SHAPE_WAITING, .key = POSTING_COLUMNS_KEY_TEST,
      .kind = ROWS_COLUMN_SWITCH, .rank = ROWS_RANK_ALWAYS, .class = ROWS_CLASS_OPEN, .label = "Test"},
-    {.name = "can_approve", .shape = POSTING_COLUMNS_SHAPE_WAITING, .key = POSTING_COLUMNS_KEY_CAN_APPROVE,
-     .kind = ROWS_COLUMN_SWITCH, .rank = ROWS_RANK_THING, .class = ROWS_CLASS_OPEN, .label = "May be approved"},
 };
 
 static const rows_field posting_columns_show_fields[] = {
