@@ -9,8 +9,10 @@ c_library(
         "factory_login.c",
         "factory_model.c",
         "factory_model_libc.c",
+        "factory_others.c",
         "factory_procs.c",
         "factory_program_libc.c",
+        "factory_projects.c",
         "factory_root.c",
         "factory_screens.c",
         "factory_settings.c",
@@ -22,15 +24,16 @@ c_library(
         "factory_leaks.h",
         "factory_login.h",
         "factory_model.h",
+        "factory_others.h",
         "factory_procs.h",
         "factory_program.h",
+        "factory_projects.h",
         "factory_root.h",
         "factory_settings.h",
         "factory_stream.h",
     ],
     deps = [
         "//apps/factory/app:app",
-        "//apps/factory/app:programs",
         "//apps/factory/leaks:leaks_rules",
         "//apps/factory/leaks:leaks_said",
         "//apps/factory/leaks:leaks_scan",
@@ -48,9 +51,11 @@ c_library(
         "//systems/factory_work/screen/screen_press:screen_press",
     ],
     exported_deps = [
+        "//apps/factory/app:programs",
         "//apps/factory/clone_rows:clone_rows",
         "//apps/factory/container:container",
         "//apps/factory/disk_rows:disk_rows",
+        "//apps/factory/projects:projects",
         "//apps/factory/said_rows:said_rows",
         "//apps/factory/scan_rows:scan_rows",
         "//lib/drv/proc:proc",
@@ -456,5 +461,43 @@ c_test(
         "//systems/factory_work/run/run_disk:run_disk",
         "//systems/factory_work/run/run_keep:run_keep",
         "//systems/factory_work/run/run_ledger:run_ledger",
+    ],
+)
+
+c_test(
+    name = "factory_projects_test",
+    srcs = ["tests/factory_projects_test.c"],
+    deps = [
+        ":procs_twin",
+        ":root",
+        "//apps/factory/projects:projects",
+        "//lib/base/core:core",
+        "//lib/sim/hostsim:hostsim",
+        "//lib/sim/hostsim:hostsim_unix",
+    ],
+)
+
+c_test(
+    name = "factory_wired_test",
+    srcs = ["tests/factory_wired_test.c"],
+    deps = [
+        ":again_bench",
+        ":procs_twin",
+        ":root",
+        "//apps/factory/projects:projects",
+        "//lib/base/core:core",
+        "//lib/sim/hostsim:hostsim",
+        "//lib/sim/hostsim:hostsim_unix",
+    ],
+)
+
+c_test(
+    name = "factory_others_test",
+    srcs = ["tests/factory_others_test.c"],
+    deps = [
+        ":root",
+        "//apps/factory/app:programs",
+        "//apps/factory/projects:projects",
+        "//lib/base/core:core",
     ],
 )
