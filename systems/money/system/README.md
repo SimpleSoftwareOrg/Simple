@@ -101,22 +101,23 @@ route but the five `declare.row` routes (the known gap, pinned by `a_missing_dec
 
 | Start kind | Bound in bytes |
 |---|---|
-| routed `call.request_2` | 3,882,496 (the largest) |
-| `rt.started` | 1,314,840 |
-| `clock.tick` of `money`, `pos` | 262,976 each |
-| `clock.tick` of `bank` | 263,144 |
-| `clock.tick` of `books` | 263,312 |
-| `clock.tick` of `invoices` | 263,144 |
-| routed `rt.step_refused` | 608 |
+| routed `call.request_2` | 4,138,488 (the largest) |
+| `rt.started` | 1,315,120 |
+| `clock.tick` of `money`, `pos` | 263,032 each |
+| `clock.tick` of `bank` | 263,200 |
+| `clock.tick` of `books` | 263,368 |
+| `clock.tick` of `invoices` | 263,200 |
+| routed `rt.step_refused` | 888 |
 | routed pos mirror inputs | 312 to 784 (`pos.put_category` 784, `put_item` 776) |
 | routed `money.sales_put_taken_up_to` | 28,576 |
 | routed `money.sales_put_receipt` | 1,600 |
 | routed `bank.wallet_put_beneficiary` | 1,168 |
 | every other routed kind | 72 to 392 (pinned one by one in `money_bounds_test`) |
 
-The largest bound plus 80 (a refusal) is 3,882,576; `step_bytes` is the next power of two above it, 4,194,304 (ruling AU2), not
+The largest bound plus 80 (a refusal) is 4,138,568; `step_bytes` is the next power of two above it, 4,194,304 (ruling AU2), not
 4.8's prediction of 8,388,608 (4.8 says each system declaration task reports its exact bound; the bound passes the budget with
-room, so no doubling). The inbox holds the largest input record (24 bytes, a tick; `inbox_bytes` 4,096).
+room, so no doubling). 55,736 bytes stay free: one more action that answers a call needs 66,624, so the next one has to raise the step and
+the group first. The inbox holds the largest input record (24 bytes, a tick; `inbox_bytes` 4,096).
 
 ## Tests
 
