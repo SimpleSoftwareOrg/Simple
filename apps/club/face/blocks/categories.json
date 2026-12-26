@@ -18,13 +18,12 @@
     {"id": "calm_words", "component": "Text", "juiVerbatim": true, "text": {"@path": "text"}},
     {"id": "groups", "component": "Column", "children": {"path": "/groups/rows", "componentId": "group"}},
     {"id": "group", "component": "Button", "variant": "borderless", "child": "group_line", "action": {"event": {"name": "_go", "context": {"to": {"@path": "open"}}}}},
-    {"id": "group_line", "component": "Row", "align": "center", "children": ["group_what", "group_go"]},
-    {"id": "group_what", "component": "Column", "weight": 1, "children": ["group_name", "group_facts", "notes"]},
+    {"id": "group_line", "component": "Row", "align": "center", "children": ["group_what", "group_facts"]},
+    {"id": "group_what", "component": "Column", "weight": 1, "children": ["group_name", "notes"]},
     {"id": "group_name", "component": "Text", "juiVerbatim": true, "text": {"@path": "name"}},
     {"id": "group_facts", "component": "Text", "juiVerbatim": true, "juiTone": "quiet",
      "text": {"@call": "formatString", "args": {"value": "${on_sale} on sale"}}},
     {"id": "notes", "component": "Column", "children": {"path": "notes", "componentId": "note"}},
-    {"id": "note", "component": "Text", "juiVerbatim": true, "juiTone": "quiet", "text": {"@path": "words"}},
-    {"id": "group_go", "component": "Icon", "name": "arrowForward", "juiTone": "quiet"}
+    {"id": "note", "component": "Text", "juiVerbatim": true, "juiTone": "quiet", "text": {"@path": "words"}}
   ]
 }

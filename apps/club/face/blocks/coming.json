@@ -19,12 +19,11 @@
     {"id": "calm_words", "component": "Text", "juiVerbatim": true, "text": {"@path": "text"}},
     {"id": "nights", "component": "Column", "children": {"path": "/nights/rows", "componentId": "night"}},
     {"id": "night", "component": "Button", "variant": "borderless", "child": "night_line", "action": {"event": {"name": "_go", "context": {"to": {"@path": "to"}}}}},
-    {"id": "night_line", "component": "Row", "align": "center", "children": ["night_what", "night_go"]},
+    {"id": "night_line", "component": "Row", "align": "center", "children": ["night_what"]},
     {"id": "night_what", "component": "Column", "weight": 1, "children": ["night_title", "night_facts"]},
     {"id": "night_title", "component": "Text", "juiVerbatim": true, "text": {"@path": "title"}},
     {"id": "night_facts", "component": "Row", "children": ["night_when", "night_state"]},
     {"id": "night_when", "component": "Text", "juiVerbatim": true, "juiTone": "quiet", "text": {"@path": "day_words"}},
-    {"id": "night_state", "component": "Text", "juiVerbatim": true, "juiTone": "quiet", "text": {"@path": "state_words"}},
-    {"id": "night_go", "component": "Icon", "name": "arrowForward", "juiTone": "quiet"}
+    {"id": "night_state", "component": "Text", "juiVerbatim": true, "juiTone": "quiet", "text": {"@path": "state_words"}}
   ]
 }
