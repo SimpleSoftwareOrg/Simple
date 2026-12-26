@@ -46,6 +46,7 @@ static bool sheet_words(const approval_words_post *post, const posting_content_a
     approval_sheet_add(&sum, &will, sizeof will);
     sheet_setup(&sum, found);
     if (post->week_sum != NULL) approval_sheet_add(&sum, post->week_sum, EDITORIAL_HASH_BYTES);
+    if (post->revision > 1u) approval_sheet_add(&sum, &post->revision, sizeof post->revision);
     approval_sheet_add_pictures(&sum, post);
     memcpy(out, sum.bytes, APPROVAL_SHEET_SUM);
     return sum.is_whole;

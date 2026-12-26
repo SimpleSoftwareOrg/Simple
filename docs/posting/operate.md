@@ -896,6 +896,8 @@ cancelled, removed, hidden or added since the text was written, or that the week
 hash from before such a change are refused with `content hash does not match`: call `show` again. Without the line the hash is the same as
 before. An event that begins between `show` and `approve` leaves the line by the clock, so one refusal can come although nobody did
 anything. A post that is approved already keeps its yes and goes out; the change stands as a row in `alerts`.
+It also covers the revision of a post that was edited: when somebody edits a text away and back again, a hash from before that is refused, because it was read for
+an older text. Call `show` again.
 An approval that is already given is judged as before; when it is lost because the place or the time zone changed, call `show` before the
 new `approve`. A `content_hash` shown by a build from before this rule is refused once: call `show` again.
 Cut bits (`0..8`: `djs`, `description_en`, `description_bg`, `short_description_en`, `short_description_bg`, `dress_code`,

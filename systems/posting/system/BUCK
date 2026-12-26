@@ -2327,3 +2327,15 @@ c_test(
         "//systems/posting/shared/posting_pictures:kit",
     ],
 )
+
+c_test(
+    name = "posting_old_yes_system_test",
+    srcs = [
+        "tests/posting_approval_kit.c",
+        "tests/posting_old_yes_system_test.c",
+    ],
+    deps = [":e2e_helpers"] + _TEST_DEPS + [
+        "//systems/posting/shared/posting_approval:posting_approval",
+        "//systems/posting/shared/posting_pictures:kit",
+    ],
+)
