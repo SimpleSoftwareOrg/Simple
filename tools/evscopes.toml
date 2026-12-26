@@ -95,6 +95,7 @@ checked = [
     "tools/landwatch",
     "tools/layoutpage",
     "tools/loggen",
+    "tools/machinewatch",
     "tools/measure",
     "tools/mockupplaces",
     "tools/nodelab",
