@@ -1,0 +1,857 @@
+#!/usr/bin/env python3
+"""homewatch follow --state DIR FROM HOME... | days [--state DIR | --log FILE] [--limit SECONDS]
+
+Follows one branch from one address into one or more homes without forcing, logs one line per run,
+and summarizes each UTC day with gaps, restarts, lag, and commits a home never received.
+"""
+
+import argparse
+import concurrent.futures
+import datetime
+import errno
+import fcntl
+import hashlib
+import io
+import os
+import pathlib
+import re
+import signal
+import subprocess
+import sys
+import time
+
+DONE = 0
+FAILED = 1
+USAGE = 2
+LOCKED = 3
+
+LOG_MAGIC = "hw1"
+MAX_HOMES = 32
+MAX_LOG_LINE_BYTES = 4096
+MAX_EPOCH = 4102444800
+MAX_LIMIT_SECONDS = 8640000
+MAX_BOOT_ID_LEN = 64
+MAX_LABEL_BASE_LEN = 20
+RUN_SECONDS = 50
+MAX_RUN_SECONDS = 3600
+FROM_SHARE_PERCENT = 40
+STOP_GRACE_SECONDS = 2
+SECONDS_PER_MINUTE = 60
+MINUTES_PER_DAY = 1440
+
+VALID_STATUSES = ("ok", "partial", "home_error", "rewound", "from_error")
+VALID_STATES = ("ok", "ahead", "away", "diverged", "held", "error")
+OID_RE = re.compile(r"^(?:[0-9a-f]{40}|[0-9a-f]{64})\Z")
+TOKEN_RE = re.compile(r"^[A-Za-z0-9._-]+\Z")
+LABEL_RE = re.compile(r"^[A-Za-z0-9._-]+\Z")
+ASCII_DIGITS_RE = re.compile(r"[0-9]+\Z")
+SAFE_NAME_RE = re.compile(r"[^A-Za-z0-9._-]+")
+REMOTE_HOST_RE = re.compile(r"^[^/\s]+:")
+
+
+class HomewatchError(Exception):
+    pass
+
+
+class GitTimeout(HomewatchError):
+    pass
+
+
+def current_time():
+    override = os.environ.get("HOMEWATCH_NOW")
+    if override is not None:
+        return parse_nonneg_int(override, "HOMEWATCH_NOW", MAX_EPOCH)
+    return int(time.time())
+
+
+def current_boot_id():
+    override = os.environ.get("HOMEWATCH_BOOT_ID")
+    if override is not None:
+        return clean_token(override, "HOMEWATCH_BOOT_ID", MAX_BOOT_ID_LEN)
+    try:
+        raw = pathlib.Path("/proc/sys/kernel/random/boot_id").read_text(encoding="ascii")
+    except OSError:
+        return "-"
+    stripped = raw.strip()
+    if not stripped or len(stripped) > MAX_BOOT_ID_LEN or not TOKEN_RE.fullmatch(stripped):
+        return "-"
+    return stripped
+
+
+def run_seconds():
+    override = os.environ.get("HOMEWATCH_RUN_SECONDS")
+    if override is None:
+        return RUN_SECONDS
+    value = parse_nonneg_int(override, "HOMEWATCH_RUN_SECONDS", MAX_RUN_SECONDS)
+    if value == 0:
+        raise HomewatchError("HOMEWATCH_RUN_SECONDS must be at least 1")
+    return value
+
+
+def parse_nonneg_int(text, name, maximum):
+    if not isinstance(text, str) or not ASCII_DIGITS_RE.fullmatch(text):
+        raise HomewatchError(f"{name} must be a non-negative integer: {text!r}")
+    if len(text.lstrip("0")) > len(str(maximum)):
+        raise HomewatchError(f"{name} exceeds limit {maximum}")
+    value = int(text)
+    if value > maximum:
+        raise HomewatchError(f"{name} exceeds limit {maximum}: {value}")
+    return value
+
+
+def clean_token(text, name, max_len):
+    if not text or len(text) > max_len or not TOKEN_RE.fullmatch(text):
+        raise HomewatchError(f"invalid {name}: {text!r}")
+    return text
+
+
+def has_control_chars(text):
+    return any(ord(ch) < 32 or ord(ch) == 127 for ch in text)
+
+
+def validate_address(address, name):
+    if not address or has_control_chars(address):
+        raise HomewatchError(f"invalid {name}: empty or contains control characters")
+    if address.startswith("-"):
+        raise HomewatchError(f"invalid {name}: must not start with '-'")
+    return address
+
+
+def normalize_branch(branch, name):
+    if not branch or has_control_chars(branch):
+        raise HomewatchError(f"invalid {name}: empty or contains control characters")
+    short = branch[len("refs/heads/"):] if branch.startswith("refs/heads/") else branch
+    if not short or short.startswith("-") or short.startswith("/") or short.endswith("/"):
+        raise HomewatchError(f"invalid {name}: {branch!r}")
+    if ".." in short or "@{" in short or short.endswith(".lock") or " " in short or "\t" in short:
+        raise HomewatchError(f"invalid {name}: {branch!r}")
+    for bad in ("~", "^", ":", "?", "*", "[", "\\"):
+        if bad in short:
+            raise HomewatchError(f"invalid {name}: {branch!r}")
+    return short, "refs/heads/" + short
+
+
+def is_remote_address(address):
+    return "://" in address or bool(REMOTE_HOST_RE.match(address))
+
+
+def canonical_home_key(address):
+    if is_remote_address(address):
+        return address.rstrip("/") or address
+    return os.path.abspath(address)
+
+
+def make_home_label(address):
+    canonical = canonical_home_key(address)
+    base = canonical.rstrip("/").rsplit("/", 1)[-1]
+    if ":" in base and "://" not in canonical:
+        base = base.rsplit(":", 1)[-1]
+    safe = SAFE_NAME_RE.sub("_", base).strip("_") or "home"
+    safe = safe[:MAX_LABEL_BASE_LEN]
+    digest = hashlib.sha256(canonical.encode("utf-8", "surrogateescape")).hexdigest()[:8]
+    return f"{safe}-{digest}"
+
+
+def clean_git_env():
+    env = {key: value for key, value in os.environ.items() if not key.startswith("GIT_")}
+    env["LC_ALL"] = "C"
+    env["GIT_CONFIG_NOSYSTEM"] = "1"
+    env["GIT_CONFIG_GLOBAL"] = "/dev/null"
+    env["GIT_TERMINAL_PROMPT"] = "0"
+    return env
+
+
+def signal_group(process, number):
+    try:
+        os.killpg(process.pid, number)
+    except (ProcessLookupError, PermissionError):
+        pass
+
+
+def stop_group(process):
+    """Ends git and the programs it started: first politely, so that git takes its lock files away."""
+    signal_group(process, signal.SIGTERM)
+    end = time.monotonic() + STOP_GRACE_SECONDS
+    while time.monotonic() < end:
+        if os.waitid(os.P_PID, process.pid, os.WEXITED | os.WNOWAIT | os.WNOHANG) is not None:
+            break
+        time.sleep(0.02)
+    signal_group(process, signal.SIGKILL)
+    process.stdout.close()
+    process.stderr.close()
+    try:
+        process.wait(timeout=STOP_GRACE_SECONDS)
+    except subprocess.TimeoutExpired:
+        pass
+
+
+def run_git(args, deadline):
+    allowed = deadline - time.monotonic()
+    if allowed <= 0:
+        raise GitTimeout("no time left for git")
+    try:
+        process = subprocess.Popen(
+            ["git", *args],
+            stdin=subprocess.DEVNULL,
+            stdout=subprocess.PIPE,
+            stderr=subprocess.PIPE,
+            env=clean_git_env(),
+            start_new_session=True,
+        )
+    except OSError as error:
+        raise HomewatchError(f"git is not found or cannot run: {error.strerror or error}") from None
+    try:
+        output, errors = process.communicate(timeout=allowed)
+    except subprocess.TimeoutExpired:
+        stop_group(process)
+        raise GitTimeout("git timed out") from None
+    except BaseException:
+        stop_group(process)
+        raise
+    return subprocess.CompletedProcess(args, process.returncode, output, errors)
+
+
+def is_non_fast_forward(stderr_text):
+    for line in stderr_text.splitlines():
+        verdict = line.strip()
+        if verdict.startswith("! [") and verdict.endswith(("(non-fast-forward)", "(fetch first)")):
+            return True
+    return False
+
+
+def ensure_mirror(mirror_dir, deadline):
+    if (mirror_dir / "HEAD").is_file():
+        return
+    mirror_dir.mkdir(parents=True, exist_ok=True)
+    git_dir = "--git-dir=" + str(mirror_dir)
+    for args in (
+        ["init", "--bare", "--quiet", str(mirror_dir)],
+        [git_dir, "config", "--local", "transfer.fsckobjects", "true"],
+        [git_dir, "config", "--local", "receive.fsckobjects", "true"],
+    ):
+        res = run_git(args, deadline)
+        if res.returncode != 0:
+            detail = res.stderr.decode("utf-8", "replace").strip()
+            raise HomewatchError(f"cannot make {mirror_dir} ({res.returncode}): {detail}")
+
+
+def read_local_oid(repo_dir, ref_name, deadline):
+    res = run_git(
+        ["--no-optional-locks", "--git-dir=" + str(repo_dir), "rev-parse", "--verify", ref_name],
+        deadline,
+    )
+    if res.returncode != 0:
+        return "-"
+    oid = res.stdout.decode("ascii", "replace").strip()
+    return oid if OID_RE.fullmatch(oid) else "-"
+
+
+def probe_remote_ref(mirror_dir, address, ref_name, deadline):
+    try:
+        res = run_git(
+            ["--git-dir=" + str(mirror_dir), "ls-remote", "--heads", "--", address, ref_name],
+            deadline,
+        )
+    except GitTimeout:
+        return False, "-"
+    if res.returncode != 0:
+        return False, "-"
+    lines = res.stdout.decode("ascii", "replace").splitlines()
+    for line in lines:
+        parts = line.split()
+        if len(parts) == 2 and parts[1] == ref_name and OID_RE.fullmatch(parts[0]):
+            return True, parts[0]
+    return True, "-"
+
+
+def read_remote_oid(mirror_dir, address, ref_name, deadline):
+    _, oid = probe_remote_ref(mirror_dir, address, ref_name, deadline)
+    return oid
+
+
+def fetch_from_upstream(mirror_dir, upstream, branch_ref, run_deadline):
+    now = time.monotonic()
+    from_deadline = now + (run_deadline - now) * FROM_SHARE_PERCENT / 100
+    old_oid = read_local_oid(mirror_dir, branch_ref, run_deadline)
+    refspec = f"{branch_ref}:{branch_ref}"
+    try:
+        res = run_git(
+            ["--git-dir=" + str(mirror_dir), "fetch", "--no-tags", "--", upstream, refspec],
+            from_deadline,
+        )
+    except GitTimeout as error:
+        held_oid = read_local_oid(mirror_dir, branch_ref, run_deadline)
+        return "from_error", "-", held_oid, f"cannot fetch {branch_ref} from {upstream}: {error}"
+    if res.returncode == 0:
+        new_oid = read_local_oid(mirror_dir, branch_ref, run_deadline)
+        if new_oid == "-":
+            return "from_error", "-", old_oid, f"fetched ref missing in mirror: {branch_ref}"
+        return "ok", new_oid, new_oid, ""
+    stderr_text = res.stderr.decode("utf-8", "replace").strip()
+    if old_oid != "-" and is_non_fast_forward(stderr_text):
+        remote_oid = read_remote_oid(mirror_dir, upstream, branch_ref, from_deadline)
+        return "rewound", remote_oid, old_oid, f"branch {branch_ref} went back at {upstream}; left alone"
+    return "from_error", "-", old_oid, f"cannot fetch {branch_ref} from {upstream}: {stderr_text}"
+
+
+def check_local_ahead(home_path, target_oid, home_oid, deadline):
+    if target_oid == "-" or home_oid == "-" or home_oid == target_oid:
+        return False
+    res = run_git(
+        ["--no-optional-locks", "--git-dir=" + str(home_path), "merge-base", "--is-ancestor", target_oid, home_oid],
+        deadline,
+    )
+    return res.returncode == 0
+
+
+def sync_local_home(mirror_dir, home_path, src_ref, dst_ref, target_oid, deadline):
+    if not os.path.isdir(home_path):
+        return "away", "-"
+    if not os.access(home_path, os.R_OK | os.X_OK):
+        return "away", "-"
+    before_oid = read_local_oid(home_path, dst_ref, deadline)
+    if target_oid != "-" and before_oid == target_oid:
+        return "ok", before_oid
+    if target_oid != "-" and check_local_ahead(home_path, target_oid, before_oid, deadline):
+        return "ahead", before_oid
+    if target_oid == "-":
+        return "error", before_oid
+    refspec = f"{src_ref}:{dst_ref}"
+    res = run_git(
+        ["--git-dir=" + str(home_path), "fetch", "--no-tags", "--", str(mirror_dir), refspec],
+        deadline,
+    )
+    after_oid = read_local_oid(home_path, dst_ref, deadline)
+    if res.returncode == 0:
+        return ("ok", after_oid) if after_oid == target_oid else ("error", after_oid)
+    if is_non_fast_forward(res.stderr.decode("utf-8", "replace")):
+        return "diverged", after_oid
+    return "error", after_oid
+
+
+def sync_remote_home(mirror_dir, home_url, src_ref, dst_ref, target_oid, deadline):
+    if target_oid == "-":
+        return "error", "-"
+    refspec = f"{src_ref}:{dst_ref}"
+    res = run_git(["--git-dir=" + str(mirror_dir), "push", "--", home_url, refspec], deadline)
+    if res.returncode == 0:
+        return "ok", target_oid
+    reachable, current_oid = probe_remote_ref(mirror_dir, home_url, dst_ref, deadline)
+    if is_non_fast_forward(res.stderr.decode("utf-8", "replace")):
+        return "diverged", current_oid
+    return ("error", current_oid) if reachable else ("away", "-")
+
+
+def read_local_or_remote_oid(mirror_dir, home, dst_ref, deadline):
+    if is_remote_address(home):
+        return read_remote_oid(mirror_dir, home, dst_ref, deadline)
+    if not os.path.isdir(home) or not os.access(home, os.R_OK | os.X_OK):
+        return "-"
+    return read_local_oid(home, dst_ref, deadline)
+
+
+def visit_home(home, mirror_dir, src_ref, dst_ref, mirror_oid, held, deadline):
+    try:
+        if held:
+            return "held", read_local_or_remote_oid(mirror_dir, home, dst_ref, deadline)
+        sync = sync_remote_home if is_remote_address(home) else sync_local_home
+        return sync(mirror_dir, home, src_ref, dst_ref, mirror_oid, deadline)
+    except GitTimeout:
+        return ("held" if held else "away"), "-"
+    except HomewatchError:
+        return ("held" if held else "error"), "-"
+
+
+def visit_homes(homes, *details):
+    """All homes at the same time: one that hangs takes no time from the others."""
+    with concurrent.futures.ThreadPoolExecutor(max_workers=len(homes)) as pool:
+        visits = [pool.submit(visit_home, home, *details) for home in homes]
+        return [visit.result() for visit in visits]
+
+
+def lacks_commit(state, home_oid, wanted_oid):
+    if home_oid == wanted_oid:
+        return False
+    return state in ("diverged", "error")
+
+
+def requeue_lost_commit(home_pending, rec, state, home_oid, wanted_oid, epoch):
+    """A home that had the commit and now shows another one is behind again, from this run on."""
+    if wanted_oid in rec and lacks_commit(state, home_oid, wanted_oid):
+        rec.discard(wanted_oid)
+        home_pending.append((wanted_oid, epoch))
+
+
+def load_pending_map(log_path):
+    """Replay valid log lines to compute pending and received commits per home."""
+    seen_at = {}
+    pending = {}
+    received = {}
+    if not log_path.is_file():
+        return seen_at, pending, received
+    try:
+        raw = log_path.read_bytes()
+    except OSError:
+        return seen_at, pending, received
+    for raw_line in io.BytesIO(raw):
+        record, _ = parse_log_line(raw_line)
+        if record is None:
+            continue
+        epoch, _, status, from_oid, mirror_oid, entries = record
+        if status in ("ok", "partial", "home_error") and from_oid != "-":
+            if from_oid not in seen_at:
+                seen_at[from_oid] = epoch
+            for label, state, home_oid, _ in entries:
+                home_pending = pending.setdefault(label, [])
+                rec = received.setdefault(label, set())
+                requeue_lost_commit(home_pending, rec, state, home_oid, from_oid, epoch)
+                if state in ("ok", "ahead"):
+                    for pending_oid, _ in home_pending:
+                        rec.add(pending_oid)
+                    rec.add(from_oid)
+                    home_pending.clear()
+                elif from_oid not in rec and not any(oid == from_oid for oid, _ in home_pending):
+                    home_pending.append((from_oid, seen_at[from_oid]))
+        elif status == "from_error" and mirror_oid != "-":
+            for label, state, home_oid, _ in entries:
+                home_pending = pending.setdefault(label, [])
+                rec = received.setdefault(label, set())
+                requeue_lost_commit(home_pending, rec, state, home_oid, mirror_oid, epoch)
+                if state in ("ok", "ahead"):
+                    for pending_oid, _ in home_pending:
+                        rec.add(pending_oid)
+                    rec.add(mirror_oid)
+                    home_pending.clear()
+    return seen_at, pending, received
+
+
+def append_log_line(log_path, line_text):
+    data = (line_text + "\n").encode("ascii")
+    if len(data) > MAX_LOG_LINE_BYTES:
+        raise HomewatchError(f"log line exceeds {MAX_LOG_LINE_BYTES} bytes ({len(data)})")
+    log_path.parent.mkdir(parents=True, exist_ok=True)
+    fd = os.open(str(log_path), os.O_RDWR | os.O_CREAT | os.O_APPEND, 0o644)
+    try:
+        size = os.fstat(fd).st_size
+        if size > 0 and os.pread(fd, 1, size - 1) != b"\n":
+            data = b"\n" + data
+        written = os.write(fd, data)
+        if written != len(data):
+            raise HomewatchError(f"short write to log: {written} of {len(data)} bytes")
+    finally:
+        os.close(fd)
+
+
+def acquire_lock(lock_path):
+    lock_path.parent.mkdir(parents=True, exist_ok=True)
+    fd = os.open(str(lock_path), os.O_CREAT | os.O_RDWR, 0o644)
+    try:
+        fcntl.flock(fd, fcntl.LOCK_EX | fcntl.LOCK_NB)
+    except OSError as error:
+        os.close(fd)
+        if error.errno in (errno.EAGAIN, errno.EWOULDBLOCK):
+            return None
+        raise HomewatchError(f"cannot lock {lock_path}: {error.strerror or error}") from None
+    return fd
+
+
+def resolve_state_dir(args):
+    value = args.state if args.state is not None else os.environ.get("HOMEWATCH_STATE")
+    if not value:
+        raise HomewatchError("state directory is required (--state DIR or HOMEWATCH_STATE)")
+    return pathlib.Path(value)
+
+
+def compute_behind_seconds(label, state, home_oid, from_oid, now, seen_at, pending, received):
+    if from_oid == "-":
+        return "-"
+    if state in ("ok", "ahead"):
+        return "0"
+    if state == "held":
+        return "-"
+    home_pending = pending.get(label, [])
+    if home_pending:
+        oldest_seen = home_pending[0][1]
+    elif from_oid in received.get(label, ()):
+        return "0" if lacks_commit(state, home_oid, from_oid) else "-"
+    else:
+        oldest_seen = seen_at.get(from_oid, now)
+    return str(max(0, now - oldest_seen))
+
+
+def command_follow(args):
+    state_dir = resolve_state_dir(args)
+    log_path = pathlib.Path(args.log) if args.log else state_dir / "homewatch.log"
+    _, src_ref = normalize_branch(args.branch, "branch")
+    dst_branch_arg = args.to_branch if args.to_branch is not None else args.branch
+    _, dst_ref = normalize_branch(dst_branch_arg, "to-branch")
+    upstream = validate_address(args.upstream, "FROM")
+    homes = [validate_address(item, "HOME") for item in args.homes]
+    if len(homes) < 1 or len(homes) > MAX_HOMES:
+        raise HomewatchError(f"home count must be between 1 and {MAX_HOMES}, got {len(homes)}")
+    canonical_homes = [canonical_home_key(item) for item in homes]
+    if len(set(canonical_homes)) != len(canonical_homes):
+        raise HomewatchError("duplicate home address")
+    labels = [make_home_label(item) for item in homes]
+    if len(set(labels)) != len(labels):
+        raise HomewatchError("duplicate home label")
+    now = current_time()
+    boot_id = current_boot_id()
+    run_deadline = time.monotonic() + run_seconds()
+
+    lock_fd = acquire_lock(state_dir / "homewatch.lock")
+    if lock_fd is None:
+        print(f"homewatch: already running: {state_dir / 'homewatch.lock'}", file=sys.stderr)
+        return LOCKED
+    try:
+        mirror_dir = state_dir / "mirror.git"
+        ensure_mirror(mirror_dir, run_deadline)
+        seen_at, pending, received = load_pending_map(log_path)
+        fetch_status, from_oid, mirror_oid, detail = fetch_from_upstream(
+            mirror_dir, upstream, src_ref, run_deadline
+        )
+        visits = visit_homes(
+            homes, mirror_dir, src_ref, dst_ref, mirror_oid, fetch_status == "rewound", run_deadline
+        )
+
+        entries = []
+        ok_count = 0
+        for label, (state, home_oid) in zip(labels, visits):
+            if state in ("ok", "ahead"):
+                ok_count += 1
+            behind = compute_behind_seconds(
+                label,
+                state,
+                home_oid,
+                from_oid if fetch_status == "ok" else "-",
+                now,
+                seen_at,
+                pending,
+                received,
+            )
+            entries.append(f"{label},{state},{home_oid},{behind}")
+
+        if fetch_status == "rewound":
+            status = "rewound"
+            exit_code = FAILED
+            print(f"homewatch: {detail}", file=sys.stderr)
+        elif fetch_status == "from_error":
+            status = "from_error"
+            exit_code = FAILED
+            print(f"homewatch: {detail}", file=sys.stderr)
+        elif ok_count == len(homes):
+            status = "ok"
+            exit_code = DONE
+        elif ok_count > 0:
+            status = "partial"
+            exit_code = FAILED
+        else:
+            status = "home_error"
+            exit_code = FAILED
+
+        parts = [LOG_MAGIC, str(now), boot_id, status, from_oid, mirror_oid, str(len(homes)), *entries]
+        append_log_line(log_path, "\t".join(parts))
+        return exit_code
+    finally:
+        os.close(lock_fd)
+
+
+def parse_oid_or_dash(text):
+    if text == "-":
+        return text
+    return text if OID_RE.fullmatch(text) else None
+
+
+def parse_log_line(raw_line):
+    if len(raw_line) > MAX_LOG_LINE_BYTES:
+        return None, f"line exceeds {MAX_LOG_LINE_BYTES} bytes"
+    if not raw_line.endswith(b"\n"):
+        return None, "missing newline"
+    body = raw_line[:-1]
+    if b"\x00" in body:
+        return None, "contains NUL byte"
+    try:
+        text = body.decode("ascii")
+    except UnicodeDecodeError:
+        return None, "non-ASCII bytes"
+    fields = text.split("\t")
+    if len(fields) < 8 or fields[0] != LOG_MAGIC:
+        return None, "wrong header or column count"
+    if not ASCII_DIGITS_RE.fullmatch(fields[1]):
+        return None, "invalid timestamp"
+    epoch = int(fields[1])
+    if epoch > MAX_EPOCH:
+        return None, "timestamp out of range"
+    boot_id = fields[2]
+    if not boot_id or len(boot_id) > MAX_BOOT_ID_LEN or not TOKEN_RE.fullmatch(boot_id):
+        return None, "invalid boot id"
+    status = fields[3]
+    if status not in VALID_STATUSES:
+        return None, "unknown status"
+    from_oid = parse_oid_or_dash(fields[4])
+    mirror_oid = parse_oid_or_dash(fields[5])
+    if from_oid is None or mirror_oid is None:
+        return None, "invalid commit id"
+    if not ASCII_DIGITS_RE.fullmatch(fields[6]):
+        return None, "invalid home count"
+    home_count = int(fields[6])
+    if home_count < 1 or home_count > MAX_HOMES or len(fields) != 7 + home_count:
+        return None, "home count mismatch"
+    entries = []
+    for item in fields[7:]:
+        cols = item.split(",")
+        if len(cols) != 4:
+            return None, "invalid home entry"
+        label, state, home_oid_raw, behind_raw = cols
+        if not LABEL_RE.fullmatch(label) or state not in VALID_STATES:
+            return None, "invalid home label or state"
+        home_oid = parse_oid_or_dash(home_oid_raw)
+        if home_oid is None:
+            return None, "invalid home commit id"
+        if behind_raw != "-" and (not ASCII_DIGITS_RE.fullmatch(behind_raw) or int(behind_raw) > MAX_EPOCH):
+            return None, "invalid behind seconds"
+        entries.append((label, state, home_oid, behind_raw))
+    return (epoch, boot_id, status, from_oid, mirror_oid, entries), ""
+
+
+def epoch_to_day(epoch):
+    dt = datetime.datetime.fromtimestamp(epoch, tz=datetime.timezone.utc)
+    return dt.date()
+
+
+def day_start_minute(day_value):
+    dt = datetime.datetime(day_value.year, day_value.month, day_value.day, tzinfo=datetime.timezone.utc)
+    return int(dt.timestamp()) // SECONDS_PER_MINUTE
+
+
+def new_day_stats():
+    return {
+        "max_lag": None,
+        "gaps": 0,
+        "restarts": 0,
+        "never_got": 0,
+        "rewound": 0,
+        "from_errors": 0,
+        "clock_back": 0,
+        "minutes": set(),
+    }
+
+
+def record_max_lag(stats, lag):
+    if stats["max_lag"] is None or lag > stats["max_lag"]:
+        stats["max_lag"] = lag
+
+
+def analyze_records(records, since_arg, until_arg):
+    day_stats = {}
+    seen_at = {}
+    pending = {}
+    received = {}
+    all_minutes = []
+    prev_epoch = None
+    prev_boot = None
+    start_min_bound = since_arg // SECONDS_PER_MINUTE if since_arg is not None else None
+    end_min_excl = until_arg // SECONDS_PER_MINUTE if until_arg is not None else None
+
+    for epoch, boot_id, status, from_oid, mirror_oid, entries in records:
+        minute = epoch // SECONDS_PER_MINUTE
+        day_val = epoch_to_day(epoch)
+        in_window = True
+        if start_min_bound is not None and minute < start_min_bound:
+            in_window = False
+        if end_min_excl is not None and minute >= end_min_excl:
+            in_window = False
+
+        if in_window:
+            stats = day_stats.setdefault(day_val, new_day_stats())
+            stats["minutes"].add(minute)
+            all_minutes.append(minute)
+            if prev_epoch is not None and epoch < prev_epoch:
+                stats["clock_back"] += 1
+            if prev_boot is not None and boot_id != prev_boot:
+                stats["restarts"] += 1
+                stats["gaps"] += 1
+            if status == "rewound":
+                stats["rewound"] += 1
+            elif status == "from_error":
+                stats["from_errors"] += 1
+        prev_epoch = epoch
+        prev_boot = boot_id
+
+        if status in ("ok", "partial", "home_error") and from_oid != "-":
+            if from_oid not in seen_at:
+                seen_at[from_oid] = epoch
+            for label, state, home_oid, _ in entries:
+                home_pending = pending.setdefault(label, [])
+                rec = received.setdefault(label, set())
+                requeue_lost_commit(home_pending, rec, state, home_oid, from_oid, epoch)
+                if state in ("ok", "ahead"):
+                    if home_pending:
+                        oldest_seen = home_pending[0][1]
+                        if in_window:
+                            record_max_lag(day_stats[day_val], max(0, epoch - oldest_seen))
+                        for pending_oid, _ in home_pending:
+                            rec.add(pending_oid)
+                        home_pending.clear()
+                    elif in_window:
+                        record_max_lag(day_stats[day_val], 0)
+                    rec.add(from_oid)
+                else:
+                    if from_oid not in rec and not any(oid == from_oid for oid, _ in home_pending):
+                        home_pending.append((from_oid, seen_at[from_oid]))
+                    if home_pending and in_window:
+                        record_max_lag(day_stats[day_val], max(0, epoch - home_pending[0][1]))
+        elif status == "from_error" and mirror_oid != "-":
+            for label, state, home_oid, _ in entries:
+                home_pending = pending.setdefault(label, [])
+                rec = received.setdefault(label, set())
+                requeue_lost_commit(home_pending, rec, state, home_oid, mirror_oid, epoch)
+                if state in ("ok", "ahead"):
+                    if home_pending:
+                        oldest_seen = home_pending[0][1]
+                        if in_window:
+                            record_max_lag(day_stats[day_val], max(0, epoch - oldest_seen))
+                        for pending_oid, _ in home_pending:
+                            rec.add(pending_oid)
+                        home_pending.clear()
+                    rec.add(mirror_oid)
+                elif home_pending and in_window:
+                    record_max_lag(day_stats[day_val], max(0, epoch - home_pending[0][1]))
+
+    never_got_commits = set()
+    for home_pending in pending.values():
+        for oid, first_seen in home_pending:
+            first_min = first_seen // SECONDS_PER_MINUTE
+            if start_min_bound is not None and first_min < start_min_bound:
+                continue
+            if end_min_excl is not None and first_min >= end_min_excl:
+                continue
+            never_got_commits.add((oid, epoch_to_day(first_seen)))
+    for _, d_val in never_got_commits:
+        day_stats.setdefault(d_val, new_day_stats())["never_got"] += 1
+
+    if not all_minutes and (start_min_bound is None or end_min_excl is None):
+        raise HomewatchError("no valid log lines in requested window")
+    start_min = start_min_bound if start_min_bound is not None else min(all_minutes)
+    end_min = end_min_excl - 1 if end_min_excl is not None else max(all_minutes)
+    return day_stats, start_min, end_min
+
+
+def count_missing_minutes(day_stats, start_min, end_min):
+    first_day = epoch_to_day(start_min * SECONDS_PER_MINUTE)
+    last_day = epoch_to_day(end_min * SECONDS_PER_MINUTE)
+    ordered_days = []
+    current_day = first_day
+    while current_day <= last_day:
+        stats = day_stats.setdefault(current_day, new_day_stats())
+        d_start = max(start_min, day_start_minute(current_day))
+        d_end = min(end_min, day_start_minute(current_day) + MINUTES_PER_DAY - 1)
+        expected = max(0, d_end - d_start + 1)
+        present = sum(1 for minute in stats["minutes"] if d_start <= minute <= d_end)
+        stats["gaps"] += max(0, expected - present)
+        ordered_days.append((current_day, stats))
+        current_day += datetime.timedelta(days=1)
+    return ordered_days
+
+
+def command_days(args):
+    if args.log:
+        log_path = pathlib.Path(args.log)
+    else:
+        log_path = resolve_state_dir(args) / "homewatch.log"
+    limit = parse_nonneg_int(args.limit, "limit", MAX_LIMIT_SECONDS)
+    since_arg = parse_nonneg_int(args.since, "since", MAX_EPOCH) if args.since is not None else None
+    until_arg = parse_nonneg_int(args.until, "until", MAX_EPOCH) if args.until is not None else None
+    if until_arg is not None and until_arg == 0:
+        print("homewatch: --until must be greater than 0", file=sys.stderr)
+        return USAGE
+    if since_arg is not None and until_arg is not None and since_arg >= until_arg:
+        print("homewatch: --since must be less than --until", file=sys.stderr)
+        return USAGE
+    if not log_path.is_file():
+        raise HomewatchError(f"log file not found: {log_path}")
+
+    raw = log_path.read_bytes()
+    records = []
+    cut_count = 0
+    for line_no, raw_line in enumerate(io.BytesIO(raw), start=1):
+        record, reason = parse_log_line(raw_line)
+        if record is None:
+            cut_count += 1
+            print(f"homewatch: cut line {line_no}: {reason}", file=sys.stderr)
+        else:
+            records.append(record)
+    if not records:
+        raise HomewatchError(f"no valid log lines in {log_path}")
+
+    day_stats, start_min, end_min = analyze_records(records, since_arg, until_arg)
+    if start_min > end_min:
+        raise HomewatchError("no valid log lines in requested window")
+    ordered_days = count_missing_minutes(day_stats, start_min, end_min)
+
+    streak = 0
+    for day_val, stats in ordered_days:
+        max_lag = stats["max_lag"]
+        lag_text = "-" if max_lag is None else str(max_lag)
+        ok = (
+            max_lag is not None
+            and max_lag <= limit
+            and stats["gaps"] == 0
+            and stats["restarts"] == 0
+            and stats["never_got"] == 0
+            and stats["rewound"] == 0
+            and stats["from_errors"] == 0
+            and stats["clock_back"] == 0
+        )
+        streak = streak + 1 if ok else 0
+        status_text = "ok" if ok else "fail"
+        print(
+            f"day\t{day_val.isoformat()}\tmax_lag={lag_text}\tgaps={stats['gaps']}"
+            f"\trestarts={stats['restarts']}\tnever_got={stats['never_got']}"
+            f"\trewound={stats['rewound']}\tfrom_errors={stats['from_errors']}"
+            f"\tclock_back={stats['clock_back']}\tstatus={status_text}"
+        )
+    print(f"streak\t{streak}\tlimit={limit}\tdays={len(ordered_days)}\tcut={cut_count}")
+    return DONE
+
+
+def parse_args(argv):
+    parser = argparse.ArgumentParser(prog="homewatch", description=__doc__.splitlines()[2])
+    commands = parser.add_subparsers(dest="command", required=True)
+
+    follow_cmd = commands.add_parser("follow")
+    follow_cmd.add_argument("--state")
+    follow_cmd.add_argument("--log")
+    follow_cmd.add_argument("--branch", default="main")
+    follow_cmd.add_argument("--to-branch")
+    follow_cmd.add_argument("upstream")
+    follow_cmd.add_argument("homes", nargs="+")
+
+    days_cmd = commands.add_parser("days")
+    days_cmd.add_argument("--state")
+    days_cmd.add_argument("--log")
+    days_cmd.add_argument("--limit", default="120")
+    days_cmd.add_argument("--since")
+    days_cmd.add_argument("--until")
+
+    return parser.parse_args(argv)
+
+
+def main(argv):
+    try:
+        args = parse_args(argv)
+    except SystemExit as exc:
+        return exc.code if isinstance(exc.code, int) else USAGE
+    handlers = {"follow": command_follow, "days": command_days}
+    try:
+        return handlers[args.command](args)
+    except HomewatchError as error:
+        print(f"homewatch: {error}", file=sys.stderr)
+        return FAILED
+    except OSError as error:
+        print(f"homewatch: {error.filename or 'system'}: {error.strerror or error}", file=sys.stderr)
+        return FAILED
+
+
+if __name__ == "__main__":
+    sys.exit(main(sys.argv[1:]))
