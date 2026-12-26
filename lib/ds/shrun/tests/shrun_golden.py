@@ -8,9 +8,13 @@ The tree is made in the folder that is named, and removed again.
 functions in the kit. Messages of the shell itself lose their beginning (`bash: line 1: `). A changed file stands as PATH=TEXT, a deleted one as PATH-."""
 import os
 import re
+import resource
 import shutil
+import signal
 import subprocess
 import sys
+
+LARGEST_FILE = 1 << 20
 
 TREE = {"a.txt": "one\ntwo\nthree\n", "b.txt": "bee\n", "lib-a/one.c": "int first;\n", "lib/.hidden.c": "hidden\n", "lib/deep/two.c": "int two;\n",
         "lib/deep/two.h": "two\n", "lib/one.c": "int one;\n", "no_end": "last", "with space": "space\n", "x1": "1\n", "x2": "2\n"}
@@ -47,6 +51,25 @@ COMMANDS = [
 ]
 
 
+def small_files():
+    resource.setrlimit(resource.RLIMIT_FSIZE, (LARGEST_FILE, LARGEST_FILE))
+
+
+def whole_group(words, folder):
+    """A command may read what it writes and never end: files stay small, and after the time limit all that it started is ended."""
+    program = subprocess.Popen(words, stdin=subprocess.DEVNULL, stdout=subprocess.PIPE, stderr=subprocess.PIPE, cwd=folder,
+                               env={"PATH": "/usr/bin:/bin", "LC_ALL": "C"}, start_new_session=True, preexec_fn=small_files)
+    try:
+        out, err = program.communicate(timeout=10)
+        return subprocess.CompletedProcess(words, program.returncode, out, err)
+    finally:
+        try:
+            os.killpg(program.pid, signal.SIGKILL)
+        except ProcessLookupError:
+            pass
+        program.wait()
+
+
 def run(folder, command):
     os.mkdir(folder)
     for path, text in TREE.items():
@@ -54,9 +77,7 @@ def run(folder, command):
         with open(os.path.join(folder, path), "w", encoding="ascii") as stream:
             stream.write(text)
     text = FUNCTIONS + command.replace("/tree", folder) + "\n"
-    done = subprocess.run(
-        ["bash", "--noprofile", "--norc", "-c", text], stdin=subprocess.DEVNULL, capture_output=True, check=False, cwd=folder,
-        env={"PATH": "/usr/bin:/bin", "LC_ALL": "C"}, timeout=10)
+    done = whole_group(["bash", "--noprofile", "--norc", "-c", text], folder)
     after = {}
     for top, _, names in os.walk(folder):
         for name in names:

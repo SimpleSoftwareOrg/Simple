@@ -30,13 +30,13 @@ A caller joins words with `shrun_word` entries (`name`, `tool`, `changes`). `shr
 - A value for one command other than `LC_ALL=C`, `LANG=C`, or `LC_COLLATE=C`.
 - Two readers of one non-empty input (for example `(cat; cat) < a.txt`).
 - Reading a file that is being written and has bytes, also bytes that the running word gave out in this very turn, or opening or removing a file that is already open.
-- A folder in which the line left no file: `<` from it, `>` to it or into it, a file that a word puts in its place, and listing the folder above it. The same listing with a remembered folder that has no file yet.
+- A folder in which the line left no file, also one that the line itself made (`mv lib/deep new; rm new/*`): `<` from it, `>` to it or into it, `shrun_tree_find` on it (for example as the target of `mv` or `cp`, also after `rm -r d`, or as a parent part when a word checks a path below it), a file that a word puts in its place, its name behind a pattern (`echo l*b/deep`), and listing the folder above it. The same listing with a remembered folder that has no file yet.
 - Links, other repositories, `..`, `/dev/*` other than `/dev/null`, and paths outside `place`.
 - A form (`(...)`, `for`, `if`) whose redirect file cannot be opened.
 
 ## Other than bash
 
-- To a word, `shrun_tree_find` says that a folder in which the line left no file is not there. This is right after `rm -r d` and wrong after `rm d/*`: `rm d/*; cat d` says "No such file or directory", bash says "Is a directory"; `mv d e` ends with 1, in bash with 0. A file that a word puts into `d` is taken.
+- A folder in which the line left no file is not there for `shrun_tree_look`, though a file that a word puts into it without calling `shrun_tree_find` on it is taken. A word that calls `shrun_tree_find` on that folder gets `SHRUN_NOT_OURS`, so the whole line goes to the box (for example `rm lib-a/*; mv lib/deep lib-a`, `rm lib-a/*; cp -r lib/deep lib-a`, `mv lib/deep new; rm new/*; mv lib-a new`, and also `rm -r d; mv e d`).
 - A remembered folder stays until the end of the line; a word has no way to take it back.
 - Stages of a pipe run one after the other, so all error lines appear in stage order.
 - `shrun_show` puts output before errors. When together they exceed 65,536 bytes, it keeps the first and last 32,000 bytes (aligned to a line break or UTF-8 boundary) with a summary line naming how many bytes and lines were left out.
@@ -76,6 +76,7 @@ One step may be longer than the budget: a pattern over the whole tree, the diges
 | `tests/shrun_line_test.c` | Pipes, joins, loops, not-ours cases, links, open files, empty folders, notes, modes, line input |
 | `tests/shrun_limit_test.c` | Loop turn cap, nested captures, repeated writes, 16 MiB pipe, what is taken from the budget, choices of braces, variable and file count limits |
 | `tests/shrun_show_test.c` | Whole output, line-aligned truncation, errors, UTF-8 boundary cuts |
+| `tests/shrun_empty_test.c` | Emptied folders, of the caller and of the line itself: target of `mv` and `cp -r`, redirects, patterns; folders that never had files, deleted files |
 | `tests/shrun_fuzz.c` | Raw lines and generated grammar lines comparing budget 1, big budget, and `( LINE )` |
 
-Regenerate `tests/shrun_golden.c` with `python3 -I -B tests/shrun_golden.py FOLDER`.
+Regenerate `tests/shrun_golden.c` with `python3 -I -B tests/shrun_golden.py FOLDER`. A command there may write files of at most 1 MiB and has 10 seconds; then all that it started is ended.
