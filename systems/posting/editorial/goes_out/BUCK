@@ -1,0 +1,33 @@
+load("@gate//rules:c.bzl", "c_library", "c_test")
+
+c_library(
+    name = "goes_out",
+    srcs = glob(["src/*.c"]),
+    headers = ["goes_out.h"] + glob(["src/*.h"]),
+    deps = [
+        "//systems/posting/editorial/posting_length:posting_length",
+        "//systems/posting/editorial/posting_out:posting_out",
+        "//systems/posting/shared/posting_approval:posting_approval",
+        "//systems/posting/shared/posting_keys:posting_keys",
+        "//systems/posting/shared/posting_missed:posting_missed",
+        "//systems/posting/shared/posting_phase:posting_phase",
+        "//systems/posting/shared/posting_route:posting_route",
+    ],
+    exported_deps = [
+        "//lib/base/core:core",
+        "//systems/posting/editorial/catalog:catalog",
+        "//systems/posting/editorial/change_held:change_held",
+        "//systems/posting/shared/posting_content:posting_content",
+    ],
+    visibility = ["PUBLIC"],
+)
+
+c_test(
+    name = "goes_out_test",
+    srcs = ["tests/goes_out_test.c"],
+    deps = [
+        ":goes_out",
+        "//systems/posting/editorial/alert_book:alert_book",
+        "//systems/posting/shared/posting_content:kit",
+    ],
+)
