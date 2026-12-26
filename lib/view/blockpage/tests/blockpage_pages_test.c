@@ -40,7 +40,7 @@ static void t_every_page_of_the_menu_has_a_button_at_every_width(ctest_t *test) 
         CHECK(test, blockpage_kit_shows(kit, "{\"id\":\"_pages\",\"component\":\"Column\",\"children\":["));
         CHECK(test, core_str_eq(blockpage_kit_setting(kit, "_page__4__t", "text"), pages_str("Know-how")));
         CHECK(test, core_str_eq(blockpage_kit_setting(kit, "_page__0__t", "text"), pages_str("Tonight")));
-        CHECK(test, blockpage_kit_shows(kit, "{\"id\":\"_page__4\",\"component\":\"Button\",\"child\":\"_page__4__t\","
+        CHECK(test, blockpage_kit_shows(kit, "{\"id\":\"_page__4\",\"component\":\"Button\",\"variant\":\"borderless\",\"child\":\"_page__4__in\","
                                              "\"action\":{\"event\":{\"name\":\"_go./knowhow\",\"context\":{}}}}"));
     }
 }
@@ -56,7 +56,7 @@ static void t_a_page_that_does_not_ask_is_as_it_was(ctest_t *test) {
         strncat(sums, pages_sum(kit), 17);
         strncat(sums, " ", 2);
     }
-    CHECK_EQ_STR(test, sums, "f49960fa08a0e8e7 aca493ae19161359 5e1f88a8f5b0c4d0 b6241e13b8b65f57 ");
+    CHECK_EQ_STR(test, sums, "22444d390d038955 91b0167e34409ef5 211c091c47c3baad 9ec9d6d246073013 ");
 }
 
 static void t_a_page_with_pages_does_not_say_there_are_none(ctest_t *test) {
@@ -85,7 +85,7 @@ static void t_only_sound_entries_are_listed_and_their_words_are_clean(ctest_t *t
     CHECK(test, blockpage_kit_write(kit));
     CHECK_EQ_STR(test, blockpage_kit_children(kit, "_pages"), "_page__0 _page__1 _page__2");
     CHECK(test, core_str_eq(blockpage_kit_setting(kit, "_page__0__t", "text"), pages_str("My shifts [here](/bar)")));
-    CHECK(test, blockpage_kit_shows(kit, "{\"id\":\"_page__0__t\",\"component\":\"Text\",\"juiVerbatim\":true,"));
+    CHECK(test, blockpage_kit_shows(kit, "{\"id\":\"_page__0__t\",\"component\":\"Text\",\"weight\":1,\"juiVerbatim\":true,"));
     CHECK_EQ_STR(test, blockpage_kit_words(kit, "_/quiet/0/text"), "Left out here: 2 entries of the menu.");
 }
 

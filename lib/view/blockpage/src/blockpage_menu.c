@@ -114,9 +114,11 @@ static void menu_page(blockpage_work *work, const blockpage_entry *entry, uint32
     core_buf_truncate(&work->words, 0);
     core_buf_put_u64(&work->words, index);
     number = core_buf_str(&work->words);
-    frame_put(out, ",{'id':'_page__~','component':'Button','child':'_page__~__t'", number);
+    frame_put(out, ",{'id':'_page__~','component':'Button','variant':'borderless','child':'_page__~__in'", number);
     blockpage_go(out, "_go", entry->address);
-    frame_put(out, ",{'id':'_page__~__t','component':'Text','juiVerbatim':true,'text':", number);
+    frame_put(out, ",{'id':'_page__~__in','component':'Row','align':'center','children':['_page__~__t','_page__~__go']}", number);
+    frame_put(out, ",{'id':'_page__~__go','component':'Icon','name':'arrowForward','juiTone':'quiet'}", number);
+    frame_put(out, ",{'id':'_page__~__t','component':'Text','weight':1,'juiVerbatim':true,'text':", number);
     core_buf_truncate(&work->words, 0);
     blockpage_clean(&work->words, entry->title, BLOCKPAGE_TITLE_BYTES);
     frame_put_string(out, core_buf_str(&work->words));
