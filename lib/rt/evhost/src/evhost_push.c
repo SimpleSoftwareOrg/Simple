@@ -14,7 +14,7 @@ static evhost_rc input_check(const evhost *host, const evhost_input *input) {
     const evplan_kind *kind = evplan_kind_of(&host->plan, input->system, input->kind);
     const unsigned char *payload = input->payload;
     if (kind == NULL || kind->entry == NULL || (kind->flags & EVPLAN_INPUT) == 0) return EVHOST_NOT_INPUT;
-    if (input->kind == EV_KIND_STARTED) return EVHOST_NOT_INPUT;
+    if ((kind->flags & EVPLAN_HOST_ONLY) != 0) return EVHOST_NOT_INPUT;
     if (input->len > EV_MAX_PAYLOAD_BYTES) return EVHOST_INVALID;
     if (evcat_layout(kind->entry, payload, input->len) != EVCAT_VALID) return EVHOST_INVALID;
     if (evcat_values(kind->entry, payload, input->len) != EVCAT_VALID) return EVHOST_INVALID;

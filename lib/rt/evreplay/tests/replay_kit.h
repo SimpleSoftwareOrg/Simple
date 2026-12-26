@@ -52,6 +52,7 @@ typedef struct host_setup {
     host_fault fault;
     bool fault_fired;
     bool time_unknown;
+    bool version_rows;
     int64_t clock;
     int64_t clock_step;
     uint32_t group_steps;

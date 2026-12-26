@@ -75,6 +75,11 @@ typedef struct evhost_wait_kind {
     uint16_t kind;
 } evhost_wait_kind;
 
+typedef struct evhost_code {
+    unsigned char digest[EV_VERSION_DIGEST_BYTES];
+    uint16_t form;
+} evhost_code;
+
 typedef enum { EVHOST_SKIP_ALL = 0, EVHOST_SKIP_LISTED, EVHOST_SKIP_NONE } evhost_skip_rule;
 
 typedef struct evhost_skip_kind {
@@ -112,11 +117,13 @@ typedef struct evhost_config {
     bool check_states;
     uint16_t wait_kind_count;
     uint16_t skip_kind_count;
+    uint16_t code_count;
     const evhost_wait_kind *wait_kinds;
     evlink_head *head_rows;
     uint32_t head_cap;
     evhost_skip_rule skip_rule;
     const evhost_skip_kind *skip_kinds;
+    const evhost_code *codes;
 } evhost_config;
 
 typedef struct evhost_report {
@@ -192,6 +199,7 @@ typedef struct evhost {
     evhost_skipped skipped_kinds[EVHOST_MAX_SKIPPED_KINDS];
     uint16_t skipped_kind_count;
     bool more_skipped_kinds;
+    ev_version versions[EV_MAX_SYSTEMS];
 } evhost;
 
 size_t evhost_memory_bytes(const evhost_config *config);

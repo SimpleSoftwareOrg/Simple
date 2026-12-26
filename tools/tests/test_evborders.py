@@ -287,7 +287,7 @@ class Findings(unittest.TestCase):
             code, output = run_main(evborders.main, ["--root", built.root])
             self.assertEqual(code, evlock.EXIT_CLEAN, output)
             self.assertIn("18 packages with 42 targets (1 test kits), 3 glue files, 5 catalog directories checked, the largest "
-                          "package lib/rt/evdecl with 242 code lines", output)
+                          "package lib/rt/evdecl with 262 code lines", output)
             self.assertIn("2 legacy packages under systems/oldclub, lib/rt/rx not checked; 0 findings", output)
 
     def test_a_runtime_package_is_checked_and_a_legacy_one_counted(self):
