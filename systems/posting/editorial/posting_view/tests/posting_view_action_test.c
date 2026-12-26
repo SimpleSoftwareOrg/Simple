@@ -1,5 +1,6 @@
 #include <stdbool.h>
 #include <stdint.h>
+#include <stdlib.h>
 #include <string.h>
 
 #include "ctest/ctest.h"
@@ -10,6 +11,8 @@
 #include "systems/posting/editorial/posting_view/tests/posting_view_a1_kit.h"
 #include "systems/posting/editorial/posting_view/tests/posting_view_said_kit.h"
 #include "systems/posting/editorial/posting_view/tests/posting_view_said_oracle.h"
+
+enum { ACT_KINDS_A_CASE = 2, ACT_CASES = 15, ACT_PAIRS = 1008 };
 
 static posting_view_bench act_bench;
 static posting_view_scratch act_scratch;
@@ -323,24 +326,59 @@ static void act_check_list_agrees(ctest_t *test, uint32_t kind, uint32_t change)
     }
 }
 
-static void act_check_list_slice(ctest_t *test, uint32_t start, uint32_t end) {
-    act_open_clean(test);
-    for (uint32_t kind = start; kind < end && kind < A1_KIND_COUNT; kind++) {
-        if (kind == SHOW_KIT_UNKNOWN_ID) continue;
-        for (uint32_t change = 0u; change <= VIEW_SAID_CHANGE_COUNT; change++) {
-            act_check_list_agrees(test, kind, change);
-        }
+static uint32_t act_kinds_of(uint32_t number) {
+    uint32_t kinds = 0u;
+    for (uint32_t kind = number * ACT_KINDS_A_CASE; kind < (number + 1u) * ACT_KINDS_A_CASE; kind++) {
+        if (kind < A1_KIND_COUNT && kind != SHOW_KIT_UNKNOWN_ID) kinds++;
     }
+    return kinds;
 }
 
-static void t_list_and_show_agree_0(ctest_t *test) { act_check_list_slice(test, 0u, 4u); }
-static void t_list_and_show_agree_1(ctest_t *test) { act_check_list_slice(test, 4u, 8u); }
-static void t_list_and_show_agree_2(ctest_t *test) { act_check_list_slice(test, 8u, 12u); }
-static void t_list_and_show_agree_3(ctest_t *test) { act_check_list_slice(test, 12u, 16u); }
-static void t_list_and_show_agree_4(ctest_t *test) { act_check_list_slice(test, 16u, 20u); }
-static void t_list_and_show_agree_5(ctest_t *test) { act_check_list_slice(test, 20u, 24u); }
-static void t_list_and_show_agree_6(ctest_t *test) { act_check_list_slice(test, 24u, A1_KIND_COUNT); }
+static uint32_t act_number_in(const char *name) {
+    const char *digits = strpbrk(name, "0123456789");
+    return digits == NULL ? ACT_CASES : (uint32_t)strtoul(digits, NULL, 10);
+}
 
+static void act_check_list_case(ctest_t *test, const char *name) {
+    uint32_t number = act_number_in(name);
+    uint32_t pairs = 0u;
+    CHECK(test, number < ACT_CASES);
+    act_open_clean(test);
+    for (uint32_t kind = number * ACT_KINDS_A_CASE; kind < (number + 1u) * ACT_KINDS_A_CASE; kind++) {
+        if (kind >= A1_KIND_COUNT || kind == SHOW_KIT_UNKNOWN_ID) continue;
+        for (uint32_t change = 0u; change <= VIEW_SAID_CHANGE_COUNT; change++) {
+            act_check_list_agrees(test, kind, change);
+            pairs++;
+        }
+    }
+    CHECK_EQ_U64(test, pairs, act_kinds_of(number) * (VIEW_SAID_CHANGE_COUNT + 1u));
+}
+
+static void t_list_and_show_agree_on_every_pair(ctest_t *test) {
+    uint32_t kinds = 0u;
+    for (uint32_t number = 0u; number < ACT_CASES; number++) {
+        CHECK(test, act_kinds_of(number) > 0u);
+        kinds += act_kinds_of(number);
+    }
+    CHECK_EQ_U64(test, kinds, A1_KIND_COUNT - 1u);
+    CHECK_EQ_U64(test, kinds * (VIEW_SAID_CHANGE_COUNT + 1u), ACT_PAIRS);
+}
+
+static void t_list_and_show_agree_00(ctest_t *test) { act_check_list_case(test, __func__); }
+static void t_list_and_show_agree_01(ctest_t *test) { act_check_list_case(test, __func__); }
+static void t_list_and_show_agree_02(ctest_t *test) { act_check_list_case(test, __func__); }
+static void t_list_and_show_agree_03(ctest_t *test) { act_check_list_case(test, __func__); }
+static void t_list_and_show_agree_04(ctest_t *test) { act_check_list_case(test, __func__); }
+static void t_list_and_show_agree_05(ctest_t *test) { act_check_list_case(test, __func__); }
+static void t_list_and_show_agree_06(ctest_t *test) { act_check_list_case(test, __func__); }
+static void t_list_and_show_agree_07(ctest_t *test) { act_check_list_case(test, __func__); }
+static void t_list_and_show_agree_08(ctest_t *test) { act_check_list_case(test, __func__); }
+static void t_list_and_show_agree_09(ctest_t *test) { act_check_list_case(test, __func__); }
+static void t_list_and_show_agree_10(ctest_t *test) { act_check_list_case(test, __func__); }
+static void t_list_and_show_agree_11(ctest_t *test) { act_check_list_case(test, __func__); }
+static void t_list_and_show_agree_12(ctest_t *test) { act_check_list_case(test, __func__); }
+static void t_list_and_show_agree_13(ctest_t *test) { act_check_list_case(test, __func__); }
+static void t_list_and_show_agree_14(ctest_t *test) { act_check_list_case(test, __func__); }
 CTEST_SUITE("posting_view_action",
             {"change_no_edit_refuses_yes", t_change_no_edit_refuses_yes},
             {"change_can_edit_delete_refused", t_change_can_edit_delete_refused},
@@ -348,10 +386,19 @@ CTEST_SUITE("posting_view_action",
             {"taken_down_all_four_reasons", t_taken_down_all_four_reasons},
             {"event_moved_edit_said_approve", t_event_moved_edit_said_approve},
             {"clear_marks_between_shows", t_clear_marks_between_shows},
-            {"list_and_show_agree_0", t_list_and_show_agree_0},
-            {"list_and_show_agree_1", t_list_and_show_agree_1},
-            {"list_and_show_agree_2", t_list_and_show_agree_2},
-            {"list_and_show_agree_3", t_list_and_show_agree_3},
-            {"list_and_show_agree_4", t_list_and_show_agree_4},
-            {"list_and_show_agree_5", t_list_and_show_agree_5},
-            {"list_and_show_agree_6", t_list_and_show_agree_6})
+            {"list_and_show_agree_on_every_pair", t_list_and_show_agree_on_every_pair},
+            {"list_and_show_agree_00", t_list_and_show_agree_00},
+            {"list_and_show_agree_01", t_list_and_show_agree_01},
+            {"list_and_show_agree_02", t_list_and_show_agree_02},
+            {"list_and_show_agree_03", t_list_and_show_agree_03},
+            {"list_and_show_agree_04", t_list_and_show_agree_04},
+            {"list_and_show_agree_05", t_list_and_show_agree_05},
+            {"list_and_show_agree_06", t_list_and_show_agree_06},
+            {"list_and_show_agree_07", t_list_and_show_agree_07},
+            {"list_and_show_agree_08", t_list_and_show_agree_08},
+            {"list_and_show_agree_09", t_list_and_show_agree_09},
+            {"list_and_show_agree_10", t_list_and_show_agree_10},
+            {"list_and_show_agree_11", t_list_and_show_agree_11},
+            {"list_and_show_agree_12", t_list_and_show_agree_12},
+            {"list_and_show_agree_13", t_list_and_show_agree_13},
+            {"list_and_show_agree_14", t_list_and_show_agree_14})

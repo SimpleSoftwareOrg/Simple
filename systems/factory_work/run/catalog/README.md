@@ -151,7 +151,7 @@ the scanner's state (`agent_scan`, layout 1), so the log alone rebuilds the read
 usage lines; `chunk` and `offset` point at the line in the stored chunk. `run.agent.ended {run_id, task_id,
 exit_code, outcome, cause, signal, tally}` is the harness's outcome: 1 success, 2 failed, 3 timeout, 4 quota,
 5 crashed; causes 0 none, 1 wall, 2 stopped, 3 killed, 4 lost, 5 refused, 6 auth, 7 quota, 8 provider, 9 error,
-10 signal, 11 exit, 12 empty, 13 silent. They were appended as entries 27 to 31.
+10 signal, 11 exit, 12 empty, 13 silent, 14 no answer. They were appended as entries 27 to 31.
 
 ### The brief entries (#300)
 
