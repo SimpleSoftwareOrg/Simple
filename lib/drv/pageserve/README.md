@@ -13,6 +13,7 @@ Every address needs somebody who is signed in for this page's own origin and aud
 - `GET /app/in`: a small page that says "You are signed in. Go back to the other page."
 - `GET` of any other path of `a-z 0-9 / _ . -`, at most 128 bytes, without `..` or `//`, with or without a query: the shell. The bytes are the same for every address and every person.
 - Never pages: what begins with `/ui/`, `/cdn-cgi/`, `/app/` or `/pic/`, and exactly `/look`, `/press`, `/text`, `/receipt`, `/pic-ok`.
+- `POST /press` (when `config.presses` is set): accepts one JSON press body (`lib/fmt/pressbody`), checks it through `webhead_write_check`, runs at most two presses at once (body included), and answers 200 `application/json` with `Cache-Control: no-store`. When `config.presses` is all empty, `/press` stays off and answers 404 as before.
 
 ## The target of a look
 
@@ -47,6 +48,7 @@ Somebody who is signed in and whom the application does not know gets the shell 
 
 For each person in 60 seconds: 30 looks, 90 changes, 60 receipts, 200 pictures. None eats from another. The shell and the files are not counted, and a refused request is not counted.
 Only looks are asked today. 32 persons are counted at once; one more is refused with 429 until a counter is free. All persons with number 0 share one counter.
+When `config.presses` is set, presses use `PAGESERVE_KIND_CHANGE` (90 in 60 seconds), and a refused press counts once the person is known.
 There is no counter by address, because every request comes from the proxy.
 
 ## The viewer
@@ -93,6 +95,16 @@ The time of a page is the sum of its steps. The clock has whole milliseconds, so
 The mark is the first 12 hex digits of SHA-256 over the SHA-256 digests of the files, in their order.
 It is worked out at the start. `config.files_mark` holds 12 signs that stand in the shell for it, and every one of them is replaced; a shell without them does not start.
 A file under the present mark may be kept by the browser. Under another mark the present file is given and may not be kept: a shell from before a restart must not stay without its script.
+
+## Presses
+
+When all callbacks of `config.presses` (`begin`, `step`, `drop`) are given, `/press` accepts `POST` only (anything after `/press`, including a query, is 400).
+Order of checks: head, sign-in and origin/host, look-only login (403 for every `POST`), person (not known, left or paused: 403 at once), rate, `webhead_write_check`, place (at most 2 connections hold a press at once, third gets 503 with `Retry-After: 1`), body (10 seconds from end of head, extra bytes after `Content-Length` get 400).
+No refusal reads the body into the program or echoes any part of it.
+Presses and looks take turns so a press never waits behind more than one look.
+`FAILED`, empty output, overflow, a refused `begin`, or no answer after `PAGESERVE_WORK_MS` answers 200 `application/json` with `{"outcome":"unknown"}`.
+`drop` is called once when the line is cut during `PAGESERVE_WORKING`.
+No name, number, body or address of a press is written to the journal; `presses` in the night line counts presses handed to the taker.
 
 ## Limits
 

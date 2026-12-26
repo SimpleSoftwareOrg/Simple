@@ -47,6 +47,7 @@ static bool pageserve_signin_sound(const pageserve_signin *signin) {
 
 static bool pageserve_config_sound(const pageserve_config *config) {
     if (!pageserve_ports_sound(config) || !pageserve_asks_sound(&config->asks)) return false;
+    if (!pageserve_presses_sound(&config->presses)) return false;
     if (config->shell.bytes == NULL || config->shell.len == 0) return false;
     return pageserve_signin_sound(&config->signin) && pageserve_files_sound(config);
 }

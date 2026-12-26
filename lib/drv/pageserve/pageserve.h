@@ -12,10 +12,13 @@
 #include "lib/drv/webhead/webhead.h"
 #include "lib/io/posix_listen/posix_listen.h"
 #include "lib/mod/signin/catalog/signin_catalog.h"
+#include "lib/fmt/pressbody/pressbody.h"
 
 enum {
     PAGESERVE_CONNECTIONS = 8,
-    PAGESERVE_BACKLOG = 16
+    PAGESERVE_BACKLOG = 16,
+    PAGESERVE_PRESS_PLACES = 2,
+    PAGESERVE_PRESS_BODY_MAX = 1024
 };
 
 enum {
@@ -117,6 +120,27 @@ typedef struct pageserve_asks {
     uint32_t places;
 } pageserve_asks;
 
+typedef struct pageserve_press {
+    core_str_t tap;
+    core_str_t thing;
+    core_str_t seen;
+    core_str_t email;
+    int64_t now_utc;
+    uint64_t starts;
+    uint64_t counter;
+    pageserve_person person;
+    pressbody_form form;
+    uint8_t number[PRESSBODY_NUMBER_BYTES];
+    uint8_t reserved[4];
+} pageserve_press;
+
+typedef struct pageserve_presses {
+    void *context;
+    bool (*begin)(void *context, const pageserve_press *press);
+    pageserve_step (*step)(void *context, core_buf_t *answer);
+    void (*drop)(void *context);
+} pageserve_presses;
+
 typedef struct pageserve_file {
     const char *name;
     const char *type;
@@ -147,6 +171,7 @@ typedef struct pageserve_config {
     ports_wall_t wall;
     pageserve_signin signin;
     pageserve_asks asks;
+    pageserve_presses presses;
     pageserve_sink sink;
     pageserve_text shell;
     const pageserve_file *files;
@@ -174,6 +199,7 @@ typedef struct pageserve_counter {
 typedef enum pageserve_phase {
     PAGESERVE_FREE = 0,
     PAGESERVE_HEAD,
+    PAGESERVE_PRESS_BODY,
     PAGESERVE_WAITING,
     PAGESERVE_WORKING,
     PAGESERVE_SENDING,
@@ -210,6 +236,7 @@ typedef struct pageserve_slot {
     bool signed_in;
     bool blocked;
     bool drain;
+    bool press;
     size_t head_len;
     size_t lead_len;
     size_t lead_sent;
@@ -268,6 +295,15 @@ typedef struct pageserve_work {
     edgetoken_result_t result;
 } pageserve_work;
 
+typedef struct pageserve_press_room {
+    size_t body_len;
+    size_t body_got;
+    pressbody parsed;
+    bool used;
+    uint8_t reserved[3];
+    unsigned char body[PAGESERVE_PRESS_BODY_MAX];
+} pageserve_press_room;
+
 typedef struct pageserve {
     pageserve_config config;
     uint64_t starts;
@@ -279,11 +315,13 @@ typedef struct pageserve {
     char line[PAGESERVE_LINE_BYTES];
     size_t shell_len;
     bool listening;
+    bool press_turn;
     char mark[PAGESERVE_MARK_SIGNS];
     char shell[PAGESERVE_SHELL_BYTES];
     pageserve_work work;
     pageserve_viewer viewer;
     pageserve_counter counters[PAGESERVE_PERSONS];
+    pageserve_press_room press_rooms[PAGESERVE_PRESS_PLACES];
     pageserve_slot slots[PAGESERVE_CONNECTIONS];
 } pageserve;
 
