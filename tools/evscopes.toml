@@ -85,6 +85,7 @@ checked = [
     "tools/dump",
     "tools/e2e",
     "tools/eventcopy",
+    "tools/farcopy",
     "tools/graphask",
     "tools/guard",
     "tools/hwmeter",
