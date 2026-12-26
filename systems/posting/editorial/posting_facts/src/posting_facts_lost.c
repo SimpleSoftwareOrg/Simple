@@ -272,7 +272,7 @@ static bool put_picture_step(posting_view_buf *buf, const posting_view_facts *fa
 
 static lost_words_step first_step(const posting_view_facts *facts, const posting_alert_record *record) {
     lost_words_step step = {0};
-    if (posting_answer_lines_is_about_a_message(record)) step = posting_facts_deletion_step(facts, record);
+    if (posting_answer_lines_about_message(record)) step = posting_facts_deletion_step(facts, record);
     if (step.action != NULL || !posting_alerts_leads_to_text(record->kind, record->reason)) return step;
     step = lost_words_settle(facts->content, record->post_id);
     if (step.action != NULL) return step;
@@ -308,7 +308,7 @@ static bool put_waiting_deletion(posting_view_buf *buf, const posting_view_facts
 }
 
 static bool put_message_action(posting_view_buf *buf, const posting_view_facts *facts, const posting_alert_record *record) {
-    return posting_answer_lines_is_about_a_message(record) &&
+    return posting_answer_lines_about_message(record) &&
            !posting_answer_lines_is_refused_change(record) && put_gone_action(buf, facts, record);
 }
 
@@ -360,7 +360,7 @@ static bool put_begun_step(posting_view_buf *buf, const posting_view_facts *fact
 
 static lost_words_step text_step(const posting_view_facts *facts, const posting_alert_record *record, const posts_entry *entry) {
     lost_words_step step = {0};
-    if (!posting_answer_lines_is_about_a_text(record, entry)) return step;
+    if (!posting_answer_lines_about_text(record, entry)) return step;
     step = posting_facts_first(facts, entry);
     if (step.action == NULL && record->kind == POSTING_ALERT_POST_FAILED) step = posting_facts_hand_step(facts, entry);
     if (step.action == NULL) step = posting_facts_held_step(facts, entry);
@@ -391,7 +391,7 @@ void posting_view_put_alert_action(posting_view_buf *buf, const posting_view_fac
         lost_put_step(buf, facts, record, &step);
         return;
     }
-    if (posting_answer_lines_put_missed_mark(buf, record)) return;
+    if (posting_answer_lines_mark_missed(buf, record)) return;
     posting_alerts_put_action(buf, record);
     posting_view_buf_mark_action(buf, posting_alerts_action(record->kind, record->reason, posting_alerts_has_post(record)).name);
     if (record->kind == POSTING_ALERT_CHANNEL_HALTED) put_halted_bot(buf, facts, record);

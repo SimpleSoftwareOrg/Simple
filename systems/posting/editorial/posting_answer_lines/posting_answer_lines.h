@@ -128,11 +128,11 @@ void posting_answer_lines_put_need_text(posting_view_buf *buf, const posting_ans
 
 void posting_answer_lines_put_step(posting_view_buf *buf, const lost_words_step *step,
                                    const uint8_t post_id[EDITORIAL_ID_BYTES]);
-bool posting_answer_lines_put_missed_mark(posting_view_buf *buf, const posting_alert_record *record);
-bool posting_answer_lines_is_about_a_message(const posting_alert_record *record);
+bool posting_answer_lines_mark_missed(posting_view_buf *buf, const posting_alert_record *record);
+bool posting_answer_lines_about_message(const posting_alert_record *record);
 bool posting_answer_lines_is_refused_change(const posting_alert_record *record);
 bool posting_answer_lines_is_waiting_draft(const posting_alert_record *record, const posts_entry *entry);
-bool posting_answer_lines_is_about_a_text(const posting_alert_record *record, const posts_entry *entry);
+bool posting_answer_lines_about_text(const posting_alert_record *record, const posts_entry *entry);
 bool posting_answer_lines_tells_a_changed_event(const posting_alert_record *record);
 void posting_answer_lines_put_proposed(posting_view_buf *buf, const posting_when_plan *plan);
 lost_words_step posting_answer_lines_step_on_its_way(const posting_content_state *content,

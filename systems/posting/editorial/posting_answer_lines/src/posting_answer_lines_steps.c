@@ -10,13 +10,13 @@ void posting_answer_lines_put_step(posting_view_buf *buf, const lost_words_step 
     posting_view_buf_mark_step(buf, step->action);
 }
 
-bool posting_answer_lines_put_missed_mark(posting_view_buf *buf, const posting_alert_record *record) {
+bool posting_answer_lines_mark_missed(posting_view_buf *buf, const posting_alert_record *record) {
     if (!posting_answer_lines_put_missed_action(buf, record)) return false;
     posting_view_buf_mark_step(buf, "schedule");
     return true;
 }
 
-bool posting_answer_lines_is_about_a_message(const posting_alert_record *record) {
+bool posting_answer_lines_about_message(const posting_alert_record *record) {
     return record->kind == POSTING_ALERT_UNKNOWN_GAVE_UP || record->kind == POSTING_ALERT_PUB_ATTENTION;
 }
 
@@ -28,7 +28,7 @@ bool posting_answer_lines_is_waiting_draft(const posting_alert_record *record, c
     return record->kind == POSTING_ALERT_DRAFT_WAIT && entry->state == EDITORIAL_POST_DRAFT;
 }
 
-bool posting_answer_lines_is_about_a_text(const posting_alert_record *record, const posts_entry *entry) {
+bool posting_answer_lines_about_text(const posting_alert_record *record, const posts_entry *entry) {
     if (record->kind == POSTING_ALERT_POST_FAILED || record->kind == POSTING_ALERT_POST_MISSED) return true;
     return record->kind == POSTING_ALERT_APPROVAL_LOST || posting_answer_lines_is_waiting_draft(record, entry);
 }
