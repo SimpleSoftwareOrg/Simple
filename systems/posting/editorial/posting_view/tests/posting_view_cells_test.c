@@ -306,7 +306,7 @@ static void t_view_cells_price_note_and_waiting_reasons(ctest_t *test) {
     posting_view_show_kit_again(&view_cells_bench);
     posting_view_show_kit_seed(SHOW_KIT_FOUR_PICTURES_ONE_BAD);
     CHECK(test, view_cells_open_waiting(test, &row));
-    view_cells_expect(test, row, "can_approve", "0");
+    view_cells_expect(test, row, "can_approve", NULL);
     view_cells_expect(test, row, "needs",
                       "a picture has no address under the picture base, so the post would go out without it."
                       " Change the pictures with edit, then approve, then schedule.");

@@ -202,15 +202,28 @@ static uint32_t posting_page_show_unread(const posting_page_show_input *input, c
     return unread;
 }
 
-static void posting_page_put_sheet_parts(const posting_view_buf *sheet, posting_columns_show *show) {
+static void posting_page_apply_yes(const posting_page_show_input *input, const posting_view_buf *sheet,
+                                   posting_columns_show *show) {
+    posting_lines_yes_ask ask = {.parts = sheet->parts, .list_action = input->list_action,
+                                 .can_approve = show->item.can_approve,
+                                 .has_step = show->item.step.len > 0u ? 1u : 0u,
+                                 .has_needs = show->item.needs.len > 0u ? 1u : 0u};
+    posting_lines_yes_out out = posting_lines_decide_yes(&ask);
+    show->item.can_approve = out.can_approve;
+    if (out.set_unread != 0u) show->unread |= POSTING_COLUMNS_UNREAD_SENTENCE;
+    if (out.fill_step_from_list != 0u && input->list_todo != NULL) show->item.step = core_str_from_cstr(input->list_todo);
+    if (out.fill_needs_from_online != 0u) show->item.needs = posting_page_find_line(sheet, "online: ");
+    if (out.fill_needs_from_refused != 0u) show->item.needs = posting_page_find_line(sheet, "refused: ");
+    if (out.fill_needs_from_list != 0u && input->list_todo != NULL) show->item.needs = core_str_from_cstr(input->list_todo);
+}
+
+static void posting_page_put_sheet_parts(const posting_page_show_input *input, const posting_view_buf *sheet,
+                                         posting_columns_show *show) {
     show->state_says = posting_view_buf_part_of(sheet, POSTING_PART_STATE);
     show->item.needs = posting_view_buf_part_of(sheet, POSTING_PART_REASON);
-    if (show->item.needs.len == 0u) show->item.needs = posting_page_find_cannot(sheet);
+    if (show->item.needs.len == 0u) show->item.needs = posting_page_find_line(sheet, "cannot go out: ");
     show->item.step = posting_view_buf_part_of(sheet, POSTING_PART_DO);
-    if (posting_page_step_against(sheet, show->item.step)) show->item.can_approve = 0u;
-    if (show->item.step.len > 0u && (sheet->parts == NULL || sheet->parts->against_yes == POSTING_STEP_UNDECIDED)) {
-        show->unread |= POSTING_COLUMNS_UNREAD_SENTENCE;
-    }
+    posting_page_apply_yes(input, sheet, show);
     show->goes_to = posting_view_buf_part_of(sheet, POSTING_PART_PLACE);
     show->button = posting_view_buf_part_of(sheet, POSTING_PART_BUTTON);
     show->deed_words = posting_view_buf_part_of(sheet, POSTING_PART_AFTER);
@@ -329,7 +342,7 @@ static uint8_t posting_page_put_show_event(const posting_page_show_input *input,
 static void posting_page_put_show_body(const posting_page_show_input *input, const posting_view_buf *sheet,
                                        posting_page_show_room *room, posting_columns_show *show) {
     uint8_t prices_cut = posting_page_put_show_event(input, room, show);
-    posting_page_put_sheet_parts(sheet, show);
+    posting_page_put_sheet_parts(input, sheet, show);
     show->deed = posting_page_deed_of(input->deed_kind);
     show->text = input->base.text;
     show->channel_state = posting_page_channel_state_of(input);

@@ -6,7 +6,7 @@ depends on no event module, and never allocates.
 
 Also holds pure helpers moved unchanged from `editorial.posting_view`: `posting_page_fill_text_line`,
 `posting_page_put_held_back`, `posting_page_old_post_stays`, `posting_page_put_taken_down`,
-`posting_page_say_changed_setup`, `posting_page_put_answer_words`. Only `posting.show` decides about a yes; `posting.waiting` rows are a summary and withhold `can_approve` when a step advises against or the event is missing from the content book.
+`posting_page_say_changed_setup`, `posting_page_put_answer_words`. A post gets a yes (`can_approve` 1) only when the real `approve` accepts it and every action advised in `step`, the list, `refused:`, or `online:` is `approve` (or `edit` when the writer marked `"approve this new text"`). Only `posting.show` decides and carries `can_approve`. `posting.waiting` only says what waits, using `"Needs a look"` instead of `"Waits for a yes"`.
 
 ## Waiting rows
 
@@ -14,7 +14,7 @@ Also holds pure helpers moved unchanged from `editorial.posting_view`: `posting_
   `posting_view_buf` written by `posting_view_fill_wait_row` for that item.
   - `needs` comes from `POSTING_PART_REASON`, else from `approval_words_refuse` when `refuse_post` and `refuse_found`
     are given (for a draft that cannot go out, with `step` extracted from the advice sentence when `DO` is empty),
-    falling back to `posting_columns_state_long(state)`.
+    falling back to `posting_columns_state_waiting(state)`.
   - `step` comes from `POSTING_PART_DO`; omitted when empty (unless filled by `posting_page_refuse_step`).
   - `leaves` is `plan.leaves.utc` (the time when only this post is approved) and `leaves_words` keeps `POSTING_PART_PROPOSED`
     (both times when the week batch gives both); when no proposal is present and `due_moment.utc > 0`, `leaves` is

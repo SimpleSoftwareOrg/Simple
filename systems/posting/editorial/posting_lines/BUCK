@@ -40,6 +40,12 @@ c_test(
     deps = [":posting_lines"],
 )
 
+c_test(
+    name = "posting_lines_actions_test",
+    srcs = ["tests/posting_lines_actions_test.c"],
+    deps = [":posting_lines"],
+)
+
 c_fuzz(
     name = "posting_lines_parts_fuzz",
     srcs = ["tests/posting_lines_parts_fuzz.c"],

@@ -122,6 +122,10 @@ static void show_rows_check_part(ctest_t *test, rows_place place, const posting_
             CHECK(test, show_rows_has_bytes((const unsigned char *)sheet->data, sheet->used, "cannot go out: "));
             return;
         }
+        if (part == POSTING_PART_DO && got.ptr != NULL) {
+            CHECK_EQ_MEM(test, show_rows_cell(&show_rows_data, place, "can_approve").ptr, 1u, "0", 1u);
+            return;
+        }
         if (part != POSTING_PART_PROPOSED) CHECK(test, got.ptr == NULL);
         return;
     }
@@ -256,7 +260,7 @@ static void t_show_rows_changes_and_channels(ctest_t *test) {
         .deed = "3", .can_approve = "1", .can_delete = "1", .picture_state = "0", .unread = "0"};
     static const show_rows_expect no_edit = {
         .state = "needs_a_yes", .state_short = "Needs a yes", .channel_state = "on",
-        .deed = "3", .can_approve = "1", .can_delete = "0", .picture_state = "0", .unread = "0"};
+        .deed = "3", .can_approve = "0", .can_delete = "0", .picture_state = "0", .unread = "0"};
     static const show_rows_expect stopped = {
         .state = "stopped", .state_short = "Stopped", .channel_state = "stopped",
         .deed = NULL, .can_approve = "0", .can_delete = "1", .picture_state = "0", .unread = "0", .pub_present = "1"};

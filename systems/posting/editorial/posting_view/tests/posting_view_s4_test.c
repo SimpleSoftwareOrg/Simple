@@ -11,7 +11,6 @@
 static const uint64_t s4_look_conn = 13835058055282163719u;
 static posting_view_bench s4_bench;
 static char s4_can_digits[ROWS_DIGITS_BYTES];
-static char s4_unread_digits[ROWS_DIGITS_BYTES];
 static char s4_wait_can_digits[ROWS_DIGITS_BYTES];
 static char s4_digits[ROWS_DIGITS_BYTES];
 static char s4_hash_buf[65];
@@ -54,12 +53,10 @@ static bool s4_is_valid_hash(core_str_t hash) {
     return true;
 }
 
-static void s4_check_wait_rows(ctest_t *test, core_str_t show_can, core_str_t show_unread) {
+static void s4_check_wait_rows(ctest_t *test) {
     s4_reply wait_rep;
     rows_data wait_data;
     rows_place wait_place = {0};
-    bool show_blocks = core_str_eq(show_can, core_str_from_cstr("0")) &&
-                       core_str_eq(show_unread, core_str_from_cstr("0"));
     CHECK(test, s4_run_tool(POSTING_TOOL_WAITING, &wait_rep));
     if (wait_rep.tail_bytes == 0u) return;
     CHECK(test, rows_data_open(&wait_data, wait_rep.tail, wait_rep.tail_bytes, &posting_columns_waiting_table));
@@ -68,10 +65,8 @@ static void s4_check_wait_rows(ctest_t *test, core_str_t show_can, core_str_t sh
                                              core_str_from_cstr("can_approve"), s4_wait_can_digits);
         core_str_t wait_needs = rows_data_text(&wait_data, wait_place,
                                                core_str_from_cstr("needs"), s4_digits);
-        if (show_blocks) CHECK(test, core_str_eq(wait_can, core_str_from_cstr("0")));
-        if (core_str_eq(wait_can, core_str_from_cstr("0"))) {
-            CHECK(test, !core_str_eq(wait_needs, core_str_from_cstr("Waits for a yes")));
-        }
+        CHECK(test, wait_can.ptr == NULL);
+        CHECK(test, !core_str_eq(wait_needs, core_str_from_cstr("Waits for a yes")));
     }
 }
 
@@ -80,20 +75,18 @@ static void s4_check_one(ctest_t *test) {
     rows_data show_data;
     rows_place show_place = {0};
     core_str_t show_can;
-    core_str_t show_unread;
     core_str_t show_hash;
     CHECK(test, s4_run_tool(POSTING_TOOL_SHOW, &show_rep));
     CHECK(test, rows_data_open(&show_data, show_rep.tail, show_rep.tail_bytes, &posting_columns_show_table));
     CHECK(test, rows_data_next(&show_data, &show_place));
     show_can = rows_data_text(&show_data, show_place, core_str_from_cstr("can_approve"), s4_can_digits);
-    show_unread = rows_data_text(&show_data, show_place, core_str_from_cstr("unread"), s4_unread_digits);
     show_hash = rows_data_text(&show_data, show_place, core_str_from_cstr("hash"), s4_hash_buf);
     if (core_str_eq(show_can, core_str_from_cstr("1"))) CHECK(test, s4_is_valid_hash(show_hash));
     if (core_str_eq(show_can, core_str_from_cstr("0"))) {
         core_str_t show_needs = rows_data_text(&show_data, show_place, core_str_from_cstr("needs"), s4_digits);
         CHECK(test, !core_str_eq(show_needs, core_str_from_cstr("Waits for a yes")));
     }
-    s4_check_wait_rows(test, show_can, show_unread);
+    s4_check_wait_rows(test);
 }
 
 static void s4_run_group_slice(ctest_t *test, posting_view_show_kit_case which, uint32_t turn,
@@ -157,7 +150,7 @@ static void t_s4_missing_event_and_begun(ctest_t *test) {
     CHECK(test, rows_data_open(&data, wait_rep.tail, wait_rep.tail_bytes, &posting_columns_waiting_table));
     CHECK(test, rows_data_next(&data, &place));
     cell = rows_data_text(&data, place, core_str_from_cstr("can_approve"), s4_digits);
-    CHECK(test, core_str_eq(cell, core_str_from_cstr("0")));
+    CHECK(test, cell.ptr == NULL);
     cell = rows_data_text(&data, place, core_str_from_cstr("needs"), s4_digits);
     CHECK(test, core_str_eq(cell, core_str_from_cstr(s4_missing_event_words)));
     s4_check_begun_show(test);

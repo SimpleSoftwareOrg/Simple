@@ -139,7 +139,7 @@ static void wait_rows_check_first(ctest_t *test, const wait_rows_cursor *cursor,
     wait_rows_expect_cell(test, cursor, "picture_state", exp->picture_state);
     wait_rows_expect_cell(test, cursor, "lang", "EN");
     wait_rows_expect_cell(test, cursor, "test", "0");
-    wait_rows_expect_cell(test, cursor, "can_approve", "0");
+    wait_rows_expect_cell(test, cursor, "can_approve", NULL);
 }
 
 static void wait_rows_compare_text_and_data(ctest_t *test, const wait_rows_expect *exp) {
