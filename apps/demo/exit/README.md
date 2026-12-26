@@ -108,6 +108,8 @@ average 13 to 16 with other builds running. Every target is under 2.1 s in both 
 
 Totals with T529b: 67 test targets, 98 ctest cases, 22 of them negatives; all pass in release and san.
 
+Measured again on 2026-12-26, all 69 programs, three runs each, on a shared workstation with other builds running, not on the CI's machine: the longest in san is `torn_group_2_tail` with 1.62 s, the slowest of its three runs; `demo_perf_is_repeatable`, which the tables above do not list, takes 0.03 s. No program may take more than 30 s in san on the CI's machine.
+
 The expected answer of every damage case is written by `tests/exit_damage_cases.c` from the case alone (sections 8.2,
 8.4, 9.5 and 10.2), and the judge compares field by field: the replay result and, where the record is named, its
 offset; the host result; no poison; for an open host the states against the own fold of the file after the open and
