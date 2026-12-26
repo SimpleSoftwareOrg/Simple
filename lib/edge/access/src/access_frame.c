@@ -1,5 +1,6 @@
 #include <string.h>
 
+#include "lib/base/core/parse.h"
 #include "lib/edge/access/src/access_internal.h"
 
 static const char token_header[] = "Cf-Access-Jwt-Assertion";
@@ -100,6 +101,40 @@ static void settle_unframed(edge_job *job, httpsrv_rc_t outcome) {
     }
 }
 
+static const char cookie_header[] = "Cookie";
+static const char fetch_site_header[] = "Sec-Fetch-Site";
+
+static bool same_header(core_str_t left, core_str_t right) {
+    if (left.len != right.len) {
+        return false;
+    }
+    for (size_t index = 0; index < left.len; index++) {
+        if (core_ascii_lower(left.ptr[index]) != core_ascii_lower(right.ptr[index])) {
+            return false;
+        }
+    }
+    return true;
+}
+
+static sessioncheck_field field_of(const httpsrv_req_t *parsed, const char *name, size_t size) {
+    core_str_t wanted = {name, size - 1u};
+    sessioncheck_field field = {.value = httpsrv_header(parsed, wanted)};
+    for (uint8_t index = 0; index < parsed->n_hdr; index++) {
+        field.count += same_header(parsed->hdr[index].name, wanted) ? 1u : 0u;
+    }
+    return field;
+}
+
+static void summarize_door(edge_job *job, const httpsrv_req_t *parsed) {
+    edge_request *request = &job->request;
+    if (job->config->door == NULL) {
+        return;
+    }
+    request->cookie = field_of(parsed, cookie_header, sizeof cookie_header);
+    request->own_page = field_of(parsed, origin_header, sizeof origin_header);
+    request->fetch_site = field_of(parsed, fetch_site_header, sizeof fetch_site_header);
+}
+
 void edge_frame_request(edge_job *job) {
     httpsrv_req_t *parsed = (httpsrv_req_t *)(void *)job->work.base;
     edge_frame *frame = job->frame;
@@ -112,6 +147,7 @@ void edge_frame_request(edge_job *job) {
         return;
     }
     summarize(job, parsed, (uint32_t)consumed);
+    summarize_door(job, parsed);
     settle_framed(job, (uint32_t)consumed);
 }
 
@@ -136,7 +172,7 @@ edge_rc edge_access_frame(const edge_access_config *config, edge_frame *frame, u
         return EDGE_REFUSED;
     }
     out->len = 0;
-    if (config == NULL || !edge_memory_ok(frame, out)) {
+    if (!edge_access_ready(config) || !edge_memory_ok(frame, out)) {
         return edge_write_failed(&job);
     }
     edge_work_open(&job);

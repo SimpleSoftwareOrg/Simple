@@ -188,20 +188,36 @@ static void judge(edge_job *job) {
     }
 }
 
+static bool local_checked(edge_job *job) {
+    if (job->decision.check.present == 0u && job->session.state == EDGE_SESSION_NONE) {
+        return false;
+    }
+    if (job->decision.check.present == 1u) {
+        check_local_token(job);
+    }
+    return true;
+}
+
+static bool credentials_checked(edge_job *job) {
+    if (job->config->local != NULL) {
+        return local_checked(job);
+    }
+    if (job->decision.check.present == 1u) {
+        edge_check_token(job);
+    }
+    return true;
+}
+
 void edge_decide(edge_job *job) {
     open_decision(job);
     if (!job->frame->now_known) {
         refuse(&job->decision, HTTP_REFUSED_UNSYNCED, EDGE_STATUS_UNSYNCED);
         return;
     }
-    if (job->config->local != NULL) {
-        if (job->decision.check.present == 0u) {
-            refuse(&job->decision, HTTP_REFUSED_FORGED, EDGE_STATUS_FORBIDDEN);
-            return;
-        }
-        check_local_token(job);
-    } else if (job->decision.check.present == 1u) {
-        edge_check_token(job);
+    edge_door_ask(job);
+    if (!credentials_checked(job) || !edge_door_settle(job)) {
+        refuse(&job->decision, HTTP_REFUSED_FORGED, EDGE_STATUS_FORBIDDEN);
+        return;
     }
     judge(job);
 }
