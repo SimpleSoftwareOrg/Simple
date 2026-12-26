@@ -26,6 +26,15 @@ posting_sheets_source posting_sheets_source_of(const posting_page_wait_row *row)
                                    .base_offset_s = row->base_offset_s, .post_state = row->post_state, .channel = row->channel};
 }
 
+void posting_sheets_gather(const posting_page_wait_source *source, uint32_t index, posting_sheets_source *said, posting_columns_waiting *row) {
+    posting_view_buf words = {.data = source->room->row_text, .cap = source->room->row_text_cap, .parts = source->room->parts};
+    posting_page_wait_row input = {0};
+    *source->room->parts = (posting_parts){0};
+    source->gather(source->ctx, &source->chosen[index], &input, &words);
+    posting_page_build_wait(&input, &words, source->room, row);
+    *said = posting_sheets_source_of(&input);
+}
+
 static bool is_same_sign(char byte) {
     return ((unsigned char)byte & 0xC0u) == 0x80u;
 }
@@ -68,7 +77,8 @@ static core_str_t first_words(core_str_t text, char room[POSTING_SHEETS_TITLE_BY
             memcpy(room + whole, "\u2026", SAID_MORE_BYTES);
             return (core_str_t){room, whole + SAID_MORE_BYTES};
         }
-        room[used] = is_gap ? ' ' : text.ptr[pos];
+        room[used] = ' ';
+        if (!is_gap) room[used] = text.ptr[pos];
         used += 1u;
     }
     return core_str_trim((core_str_t){room, used});
@@ -111,10 +121,10 @@ static bool is_for_a_yes(const posting_columns_item *item) {
     return item->can_approve != 0u && (item->state == POSTING_COLUMNS_STATE_NEEDS_YES || item->state == POSTING_COLUMNS_STATE_NEEDS_NEW_YES);
 }
 
-static uint8_t way_of(const posting_columns_item *item, const posting_sheets_source *source) {
+static size_t way_of(const posting_columns_item *item, const posting_sheets_source *source) {
     if (is_for_a_yes(item)) return SAID_WAY_YES;
     if (item->state != POSTING_COLUMNS_STATE_NOT_SENT || item->has_post_id == 0u || source->content == NULL) return FAILED_WORDS_OTHER_WAY;
-    return (uint8_t)failed_words_way_of(source->content, item->post_id, source->post_state, item->step);
+    return (size_t)failed_words_way_of(source->content, item->post_id, source->post_state, item->step);
 }
 
 static void put_line(rows *builder, uint16_t shape, const char *name, core_str_t text) {

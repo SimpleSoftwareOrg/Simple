@@ -93,28 +93,12 @@ void posting_sheets_put_not_sent(rows *builder, const posting_columns_waiting *n
 
 typedef void (*sheet_put_fn)(rows *builder, const posting_columns_waiting *row);
 
-typedef struct sheet_catch {
-    const posting_page_wait_source *from;
-    posting_sheets_source *source;
-} sheet_catch;
-
-static void catch_source(const void *raw, const posting_order_key *item, posting_page_wait_row *row, posting_view_buf *words) {
-    const sheet_catch *held = raw;
-    held->from->gather(held->from->ctx, item, row, words);
-    *held->source = posting_sheets_source_of(row);
-}
-
 static void put_list(rows *builder, const posting_page_wait_source *source, uint16_t shape, sheet_put_fn put_row) {
     const uint64_t shown = (uint64_t)source->offset + source->chosen_count;
-    posting_sheets_source said = {0};
-    const sheet_catch held = {.from = source, .source = &said};
-    posting_page_wait_source caught = *source;
-    caught.ctx = &held;
-    caught.gather = catch_source;
     for (uint32_t index = 0u; index < source->chosen_count; index++) {
-        posting_view_buf words = {.data = source->room->row_text, .cap = source->room->row_text_cap, .parts = source->room->parts};
+        posting_sheets_source said;
         posting_columns_waiting row;
-        posting_page_gather_and_build(&caught, index, &words, &row);
+        posting_sheets_gather(source, index, &said, &row);
         if (shape == POSTING_SHEETS_SHAPE_NOT_SENT) row.item.state = POSTING_COLUMNS_STATE_NOT_SENT;
         put_row(builder, &row);
         posting_sheets_say_row(builder, shape, &row, &said);

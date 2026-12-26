@@ -120,6 +120,7 @@ core_str_t posting_sheets_or_ask(core_str_t told, const posting_columns_item *it
 void posting_sheets_put_sentence(rows *builder, uint8_t key, core_str_t text);
 void posting_sheets_call(posting_view_buf *buf, const posting_columns_item *item, const posting_sheets_source *source);
 bool posting_sheets_has_a_name(const posting_sheets_source *source);
+void posting_sheets_gather(const posting_page_wait_source *source, uint32_t index, posting_sheets_source *said, posting_columns_waiting *row);
 posting_sheets_source posting_sheets_source_of(const posting_page_wait_row *row);
 core_str_t posting_sheets_title(const posting_sheets_source *source, core_str_t name, char room[POSTING_SHEETS_TITLE_BYTES]);
 void posting_sheets_say_row(rows *builder, uint16_t shape, const posting_columns_waiting *row, const posting_sheets_source *source);
