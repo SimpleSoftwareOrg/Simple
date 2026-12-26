@@ -95,12 +95,12 @@ bool view_categories_list_collect(const view_categories_read *read, unsigned cha
     return rows_collect(&reply, place, capacity, bytes);
 }
 
-static bool read_is(uint32_t group, core_str_t after) {
+bool view_categories_id_is(uint32_t group, core_str_t text) {
     char storage[CATEGORIES_READ_ID_BYTES];
     core_buf_t buffer;
     if (!core_buf_init(&buffer, storage, sizeof storage)) return false;
     view_categories_data_append_id(&buffer, group);
-    return core_str_eq(core_buf_str(&buffer), after);
+    return core_str_eq(core_buf_str(&buffer), text);
 }
 
 bool view_categories_list_before(const view_categories_read *read, core_str_t after, uint32_t *before) {
@@ -109,7 +109,7 @@ bool view_categories_list_before(const view_categories_read *read, core_str_t af
     if (!read_ok(read)) return false;
     size_t count = read_selected(read);
     for (uint32_t index = 0; index + 1u < count; index++) {
-        if (!read_is(read->scratch->keys[index], after)) continue;
+        if (!view_categories_id_is(read->scratch->keys[index], after)) continue;
         *before = index + 1u;
         return true;
     }

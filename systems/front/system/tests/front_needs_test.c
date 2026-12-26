@@ -125,7 +125,7 @@ static void t_no_changing_action_opens_for_the_viewer_even_when_named(ctest_t *t
 }
 
 static void t_the_reads_of_a_page_alone_need_what_their_family_needs(ctest_t *test) {
-    static const char *const pinned[] = {"calendar.night looks: basic", "pos.product looks: basic"};
+    static const char *const pinned[] = {"calendar.night looks: basic", "pos.product looks: basic", "pos.waiting_groups looks: owner"};
     CHECK_EQ_U64(test, FRONT_PAGE_READS, sizeof pinned / sizeof pinned[0]);
     for (size_t index = 0; index < FRONT_PAGE_READS; index++) {
         char text[NEED_TEXT_BYTES];

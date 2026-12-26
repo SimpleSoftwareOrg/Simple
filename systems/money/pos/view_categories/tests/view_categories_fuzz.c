@@ -269,6 +269,13 @@ static void view_categories_fuzz_check_reads(const fuzz_case *current, const uin
         require(!rows_data_unnamed(&data_view, &found));
     }
     (void)view_categories_list_before(&read, text, &before);
+    read.owner = data[21] >= 42u;
+    if (view_categories_waiting_collect(&read, place, capacity, &bytes)) {
+        require(read.owner && bytes <= capacity);
+        require(rows_data_open(&data_view, place, bytes, &view_categories_waiting_table));
+        require(!rows_data_unnamed(&data_view, &found) && !rows_data_idless(&data_view, &found));
+    }
+    (void)view_categories_waiting_before(&read, text, &before);
 }
 
 int LLVMFuzzerTestOneInput(const uint8_t *data, size_t size) {

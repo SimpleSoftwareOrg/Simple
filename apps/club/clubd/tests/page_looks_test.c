@@ -12,7 +12,7 @@
 #include "systems/money/pos/items/items.h"
 #include "systems/trade/recipes/recipes_keep/recipes_keep.h"
 
-enum { LOOKS_WORDS_BYTES = 160, LOOKS_FIRST_NUMBER = 701 };
+enum { LOOKS_WORDS_BYTES = 160, LOOKS_FIRST_NUMBER = 701, LOOKS_MINUTE_MS = 60000 };
 
 typedef struct looks_change {
     const char *address;
@@ -55,6 +55,11 @@ static bool looks_changed_at(const looks_change *change, uint32_t steps) {
     return looks_put(change) && look_kit_finish(0);
 }
 
+static bool looks_in_one_minute(void) {
+    uint64_t gone = (uint64_t)hostsim_wall_ms(&clubd_kit_sim) % LOOKS_MINUTE_MS;
+    return gone < LOOKS_MINUTE_MS / 2 || hostsim_run_for(&clubd_kit_sim, LOOKS_MINUTE_MS - gone) == HOSTSIM_RUNNING;
+}
+
 static void looks_check(ctest_t *test, const looks_change *change) {
     uint32_t reads = 0;
     uint32_t steps = 0;
@@ -64,7 +69,7 @@ static void looks_check(ctest_t *test, const looks_change *change) {
         uint32_t before = clubd_blocks_reads();
         uint32_t alone = 0;
         uint32_t ignored = 0;
-        CHECK(test, looks_changed_at(change, place));
+        CHECK(test, looks_in_one_minute() && looks_changed_at(change, place));
         uint32_t used = clubd_blocks_reads() - before;
         CHECK_EQ_U64(test, used > reads, change->anew);
         CHECK(test, looks_alone(change, &alone, &ignored));

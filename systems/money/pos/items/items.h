@@ -189,6 +189,12 @@ typedef struct items_category_info {
     core_str_t reason;
 } items_category_info;
 
+typedef struct items_category_wish {
+    int32_t order;
+    uint8_t reserved[4];
+    core_str_t name;
+} items_category_wish;
+
 extern const ev_module items_module;
 
 bool items_menu_read(const items_menu *menu);
@@ -210,6 +216,7 @@ size_t items_changes(const items_menu *menu, uint32_t *changes, size_t cap);
 void items_change_counts(const items_menu *menu, uint32_t *waiting, uint32_t *failed);
 
 bool items_category_describe(const items_menu *menu, uint32_t group, items_category_info *out);
+bool items_category_wished(const items_menu *menu, uint32_t group, items_category_wish *wish);
 uint32_t items_category_of_key(const items_menu *menu, uint32_t key);
 void items_category_change_counts(const items_menu *menu, uint32_t *waiting, uint32_t *failed);
 

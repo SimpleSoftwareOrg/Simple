@@ -6,6 +6,6 @@
 extern const pageblocks_words face_words_categories[1];
 extern const pageblocks_words face_words_products[2];
 extern const pageblocks_words face_words_product[2];
-extern const pageblocks_words face_words_till_changes[1];
+extern const pageblocks_words face_words_till_changes[2];
 
 #endif

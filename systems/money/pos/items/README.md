@@ -51,7 +51,7 @@ T644b depends on this module. It handles the requests, `change_done`, `change_re
 | Items | `items_menu_read`, `items_key_of_pos_id`, `items_item_view`, `items_list` |
 | Groups | `items_group_name`, `items_group_by_name`, `items_group_describe`, `items_group_list`, `items_group_is_local` |
 | Changes | `items_change_of`, `items_change_get`, `items_changes`, `items_change_counts` |
-| Categories | `items_category_describe`, `items_category_of_key`, `items_category_change_counts` |
+| Categories | `items_category_describe`, `items_category_wished` (what the last change asked for, also after a refusal), `items_category_of_key`, `items_category_change_counts` |
 | Text | `items_text_ok`, `items_fold_equal` |
 
 ## Deviations (T1)

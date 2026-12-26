@@ -43,6 +43,13 @@ const face_look club_look_pos_check_changes = {
     .class = FACE_QUIET,
 };
 
+const face_look club_look_pos_waiting_groups = {
+    .read = "pos.waiting_groups",
+    .thing = &view_categories_waiting_table,
+    .way = FACE_COLLECT,
+    .class = FACE_QUIET,
+};
+
 const face_look club_look_recipes_get = {
     .read = "recipes.get",
     .thing = &recipes_ask_page_table,

@@ -99,6 +99,16 @@ bool items_category_describe(const items_menu *menu, uint32_t group, items_categ
     return true;
 }
 
+bool items_category_wished(const items_menu *menu, uint32_t group, items_category_wish *wish) {
+    if (menu == NULL || group == 0 || wish == NULL) return false;
+    *wish = (items_category_wish){.name = items_empty_text()};
+    uint32_t slot = items_group_at(menu, group);
+    if (slot == ITEMS_MISSING || menu->categories.entries[slot].change == 0) return false;
+    wish->order = menu->categories.entries[slot].want_order;
+    wish->name = items_text(menu->categories.entries[slot].want_name, POS_NAME_BYTES);
+    return true;
+}
+
 uint32_t items_category_of_key(const items_menu *menu, uint32_t key) {
     if (menu == NULL || key == 0) return 0;
     for (uint32_t slot = 0; slot < POS_GROUPS_CAP; slot++) {
