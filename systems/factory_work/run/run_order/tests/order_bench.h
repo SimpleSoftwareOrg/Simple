@@ -28,6 +28,7 @@ bool order_bench_titled(const char *title);
 evtest_rc order_bench_step(uint16_t kind, const void *payload, uint32_t len);
 evtest_rc order_bench_ask(const run_asked *asked);
 evtest_rc order_bench_start(const run_start_asked *asked);
+evtest_rc order_bench_project(const run_project_asked *asked);
 evtest_rc order_bench_seen(uint64_t run_id, uint32_t pull, uint8_t state);
 bool order_bench_limited(uint32_t row, uint16_t steps);
 evtest_rc order_bench_read(uint64_t run_id, uint32_t steps);

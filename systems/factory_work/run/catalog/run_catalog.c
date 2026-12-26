@@ -266,6 +266,9 @@ static const ev_entry *const run_entries[] = {
     &run_follows_entry,
     &run_clone_check_entry,
     &run_place_set_entry,
+    &run_project_asked_entry,
+    &run_project_set_entry,
+    &run_read_over_entry,
 };
 
 static const ev_catalog *const run_libraries[] = {
