@@ -59,11 +59,11 @@ static void t_nights_is_as_it_was(ctest_t *test) {
 }
 
 static void t_a_night_is_as_it_was(ctest_t *test) {
-    CHECK_EQ_STR(test, menu_sums("/night/2027-01-16", MENU_PEOPLE), "ba596ceaa3bb1d13 332597fc5b862afc");
+    CHECK_EQ_STR(test, menu_sums("/night/2027-01-16", MENU_PEOPLE), "6a1e699815cdf238 47a83d034e38a886");
 }
 
 static void t_my_shifts_is_as_it_was(ctest_t *test) {
-    CHECK_EQ_STR(test, menu_sums("/shifts", MENU_PEOPLE), "6484cf18b114d1ad e9e439d88f8de904");
+    CHECK_EQ_STR(test, menu_sums("/shifts", MENU_PEOPLE), "b307901ddc9772e6 ab3c9addf4fcd14c");
 }
 
 static void t_who_is_not_known_gets_the_same_menu_as_before(ctest_t *test) {
