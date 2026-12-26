@@ -90,10 +90,9 @@ static void own_sentence(blockpage_work *work) {
 }
 
 static void own_nothing(blockpage_work *work) {
-    const blockpage *build = work->build;
-    for (uint32_t index = 0; index < build->count; index++) {
-        const blockpage_piece *piece = &build->pieces[index];
-        if (!piece->nothing) continue;
+    for (uint32_t index = 0; index < work->build->count; index++) {
+        const blockpage_piece *piece = &work->build->pieces[index];
+        if (piece->nothing != BLOCKPAGE_QUIET_NAMED) continue;
         core_buf_put_str(&work->words, core_str_from_cstr(core_buf_len(&work->words) == 0 ? "Nothing now: " : ", "));
         core_buf_put_str(&work->words, (core_str_t){.ptr = piece->title, .len = piece->title_bytes});
     }

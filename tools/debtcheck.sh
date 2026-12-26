@@ -2,8 +2,13 @@
 # The gate-debt ratchet of plan/wave5/gate-debt.md: the packages of lib/, apps/ and systems/ that hold a file changed between
 # <base-rev> and the work tree (committed and uncommitted, untracked files too) are judged by the gate's tools/debt.sh against
 # tools/debt/baseline.tsv. Exit 0: no finding beyond the baseline (or no package touched); 1: findings beyond it, printed;
-# 2: usage error or the tool cannot run. Environment: RIGOR_GATE_DIR, RIGOR_CLANG, RIGOR_SYSROOT, RIGOR_MBEDTLS (defaults: the
-# lead's paths), DEBTCHECK_BASELINE (default tools/debt/baseline.tsv of the work tree), DEBTCHECK_CELL (default simple), DEBTCHECK_BASE (the revision the touched set is taken against, default <base-rev>).
+# 2: usage error, or no valid result: the tool cannot run or was stopped, a source did not scan, the temporary directory is full, or
+# the report is not whole: the tool ended with 1 and reported no finding, or with 0 and reported one, or the findings of a rule are
+# not as many as its line `count` says (these lines come last, so a report that was cut off misses them). The report is kept in memory
+# and not in a file; the scans stay in a directory of our own until the end, so a disk that they filled is still full when we look.
+# Environment: RIGOR_GATE_DIR, RIGOR_CLANG, RIGOR_SYSROOT, RIGOR_MBEDTLS (defaults: the lead's paths), DEBTCHECK_BASELINE (default
+# tools/debt/baseline.tsv of the work tree), DEBTCHECK_CELL (default simple), DEBTCHECK_BASE (the revision the touched set is taken
+# against, default <base-rev>).
 # A finding the gate prints beyond the baseline is credited as old debt (ruling CE3) when the baseline holds its key without the
 # target (rule, file, function, detail) for some target, its count in its own target (the baseline's count there plus the printed
 # ones) is at most the largest count any baseline target has for that key, and its value is at most the largest value any has.
@@ -15,7 +20,7 @@
 # is never credited.
 # Credited findings are printed with the baseline target or locations that cover them; the exit is 1 only when a finding remains
 # beyond the baseline.
-set -u
+set -uo pipefail
 export LC_ALL=C
 
 stop() { echo "debtcheck: $1" >&2; exit 2; }
@@ -50,7 +55,7 @@ touched_packages() {
     local file package
     while IFS= read -r file; do
         case "$file" in lib/* | apps/* | systems/*) ;; *) continue ;; esac
-        package="$(package_of "$file")" && echo "$package"
+        if package="$(package_of "$file")"; then echo "$package"; fi
     done | sort -u
 }
 
@@ -68,7 +73,7 @@ outermost() {
 }
 
 credit() {
-    awk -F'\t' -v baseline="$1" -v changed_list="$3" -v base="$4" '
+    awk -F'\t' -v baseline="$1" -v changed_list="$2" -v base="$3" '
         BEGIN {
             OFS = "\t"
             while ((getline entry < changed_list) > 0) if (entry != "") changed[entry] = 1
@@ -143,11 +148,27 @@ credit() {
             }
             printf "debtcheck: %d finding(s) beyond the baseline credited as old debt, %d remaining\n", credited, remaining
             exit remaining > 0 ? 1 : 0
-        }' "$2"
+        }'
+}
+
+whole() { # whole STATUS < REPORT: says why the report does not fit to the exit code STATUS or to its own `count` lines, and fails then
+    awk -F'\t' -v status="$1" '
+        $1 == "count" { counted[$2] = $3; sub(/^[0-9]+ findings, /, "", counted[$2]); counted[$2] += 0; next }
+        NF >= 5 { found[$1]++; findings++ }
+        END {
+            if (status == 1 && !findings) why = "the tool ended with 1 and reported no finding"
+            if (status == 0 && findings) why = "the tool ended with 0 and reported " findings " finding(s)"
+            for (rule in found) if (!(rule in counted)) why = "the report is cut off: no count of " rule
+            for (rule in counted) if (counted[rule] != found[rule] + 0)
+                why = "the report is not whole: " found[rule] + 0 " of " counted[rule] " finding(s) of " rule
+            if (why != "") print why
+            exit why != ""
+        }'
 }
 
 list="$(changed_files)" || stop "git diff against $base failed"
-mapfile -t packages < <(printf '%s\n' "$list" | touched_packages | outermost)
+touched="$(printf '%s\n' "$list" | touched_packages | outermost)" || stop "the touched packages cannot be listed"
+mapfile -t packages < <(printf '%s' "$touched")
 if [ "${#packages[@]}" -eq 0 ]; then
     echo "debtcheck: no package touched against $base, nothing to judge"
     exit 0
@@ -167,19 +188,21 @@ baseline="${DEBTCHECK_BASELINE:-$root/tools/debt/baseline.tsv}"
 [ -f "$baseline" ] || stop "no baseline at $baseline"
 
 cd "$root" || stop "cannot enter $root"
-report="$(mktemp "${TMPDIR:-/tmp}/debtcheck.XXXXXX")" || stop "cannot make a temporary file"
-changed="$(mktemp "${TMPDIR:-/tmp}/debtcheck-changed.XXXXXX")" || { rm -f -- "$report"; stop "cannot make a temporary file"; }
-trap 'rm -f -- "$report" "$changed"' EXIT
-printf '%s\n' "$list" > "$changed" || stop "cannot write the changed files"
-RIGOR_GATE_DIR="$gate" RIGOR_CLANG="$clang" RIGOR_SYSROOT="$sysroot" RIGOR_MBEDTLS="$mbedtls" \
-    bash "$gate/tools/debt.sh" --cell "${DEBTCHECK_CELL:-simple}" --baseline "$baseline" "${packages[@]}" > "$report"
+work="$(mktemp -d "${TMPDIR:-/tmp}/debtcheck.XXXXXX")" || stop "cannot make a temporary directory"
+trap 'rm -rf -- "$work"' EXIT
+printf '%s\n' "$list" > "$work/changed" || stop "cannot write the changed files"
+report="$(RIGOR_GATE_DIR="$gate" RIGOR_CLANG="$clang" RIGOR_SYSROOT="$sysroot" RIGOR_MBEDTLS="$mbedtls" \
+    bash "$gate/tools/debt.sh" --work "$work/scans" --cell "${DEBTCHECK_CELL:-simple}" --baseline "$baseline" "${packages[@]}")"
 status=$?
-cat "$report"
-if grep -qE '^(count	)?unit-not-scanned	' "$report"; then
+[ -z "$report" ] || printf '%s\n' "$report" || stop "cannot print the report"
+[ "$status" -le 1 ] || stop "the tool ended with $status: there is no result"
+if [[ $'\n'"$report" =~ $'\n'(count$'\t')?unit-not-scanned$'\t' ]]; then
     stop "a source did not scan (unit-not-scanned): the result is not valid"
 fi
+why="$(printf '%s\n' "$report" | whole "$status")" || stop "${why:-the report cannot be read}: the result is not valid"
+head -c 1048576 /dev/zero > "$work/room" || stop "${TMPDIR:-/tmp} is full: the result is not valid"
 if [ "$status" -eq 1 ]; then
-    credit "$baseline" "$report" "$changed" "$base"
+    printf '%s\n' "$report" | credit "$baseline" "$work/changed" "$base"
     case $? in
         0) status=0 ;;
         1) status=1 ;;
@@ -187,8 +210,8 @@ if [ "$status" -eq 1 ]; then
     esac
 fi
 if [ "$status" -eq 0 ]; then
-    echo "debtcheck: no finding beyond the baseline"
-elif [ "$status" -eq 1 ]; then
+    echo "debtcheck: no finding beyond the baseline" || stop "cannot print the result"
+else
     echo "debtcheck: findings beyond tools/debt/baseline.tsv: fix them; the baseline only shrinks" >&2
 fi
 exit "$status"
