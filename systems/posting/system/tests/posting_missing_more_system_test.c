@@ -192,6 +192,14 @@ static uint32_t missing_more_cut_note(char *line) {
     return 1u;
 }
 
+static void missing_more_check_same_lines(ctest_t *test) {
+    CHECK(test, missing_more_online_before[0] != '\0');
+    CHECK_EQ_STR(test, missing_more_online_after, missing_more_online_before);
+    CHECK_EQ_U64(test, missing_more_cut_note(missing_more_where_after), 1u);
+    CHECK_EQ_U64(test, missing_more_cut_note(missing_more_where_before), 1u);
+    CHECK_EQ_STR(test, missing_more_where_after, missing_more_where_before);
+}
+
 static void t_missing_more_show_where_online_and_not_typed(ctest_t *test) {
     core_str_t typed;
     char event_args[64];
@@ -214,11 +222,7 @@ static void t_missing_more_show_where_online_and_not_typed(ctest_t *test) {
     CHECK(test, approval_kit_tool(test, POSTING_TOOL_WHERE, event_args));
     missing_more_copy_line(approval_kit_reply(), "ch=", missing_more_where_after,
                            sizeof missing_more_where_after);
-    CHECK(test, missing_more_online_before[0] != '\0');
-    CHECK_EQ_STR(test, missing_more_online_after, missing_more_online_before);
-    CHECK_EQ_U64(test, missing_more_cut_note(missing_more_where_after), 1u);
-    CHECK_EQ_U64(test, missing_more_cut_note(missing_more_where_before), 1u);
-    CHECK_EQ_STR(test, missing_more_where_after, missing_more_where_before);
+    missing_more_check_same_lines(test);
     typed = pub_follow_typed_number_of(posting_bench_pubs(approval_kit_bench()), missing_more_pub());
     CHECK_EQ_U64(test, typed.len, 0u);
     CHECK_EQ_U64(test, missing_more_pub()->remote_id_bytes, 6u);

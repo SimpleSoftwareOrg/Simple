@@ -33,6 +33,10 @@ void resolve_words_missing_refuse(posting_view_buf *buf, const resolve_words_cas
     resolve_words_put_missing_way(buf, item->is_begun);
 }
 
+void resolve_words_old_gone(posting_view_buf *buf) {
+    posting_view_buf_cstr(buf, "Noted, on your word: the old post is no longer online. Simple has not looked. The new post stays online.");
+}
+
 void resolve_words_missing_closed(posting_view_buf *buf) {
     posting_view_buf_cstr(buf, "Nothing changed: the service itself says that it has no such post, "
                                "and Simple has closed it. If you see the message on the channel all "
