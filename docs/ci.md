@@ -31,6 +31,9 @@ job summary. `.github/ci/select-test.sh` holds the selection of a changed header
 `tools/lake`, when something below these three folders changed or a file that a test names in its line `# reads:`. A test that cannot run there
 stands with the reason in `.github/ci/tool-tests-not-run.txt` and is printed as "not run"; a file in which no test ran is red.
 
+**The tables of the checks.** `tools/checks/known.py check --before` in `checks` compares `tools/checks` with the tree and `corners.tsv` with the
+base's: a new folder two levels deep needs a line with the next number in the same change, and no number changes its path or loses its line.
+
 **Runners.** At most 60 Linux jobs at once (`.github/runner-budget.json`): each job takes one value of a concurrency group, and a job
 waiting for its group holds no runner. The test and fuzz jobs of every run share 43 places (`rb-legs-0` to `-42`): a run's first place is
 its run number times 18, mod 43, and its jobs take the places from there on. A full run of the merge queue has 18 such jobs, so two runs

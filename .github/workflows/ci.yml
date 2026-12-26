@@ -334,6 +334,11 @@ jobs:
       - name: Gate
         if: env.TESTED != 'true'
         run: .github/ci/setup.sh
+      - name: The tables of the checks, and no corner lost its number or path (tools/checks/known.py)
+        if: env.TESTED != 'true'
+        run: |
+          git show "$BASE:tools/checks/corners.tsv" > "$RUNNER_TEMP/corners.before.tsv"
+          python3 -I -B tools/checks/known.py check --before "$RUNNER_TEMP/corners.before.tsv"
       - name: The tests of the repository's own checkers, when a checker or its tests changed (.github/ci/tool-tests.sh)
         if: env.TESTED != 'true'
         run: .github/ci/tool-tests.sh "$BASE"
