@@ -33,6 +33,19 @@ static const reads_home reads_homes[] = {
     {"venue.calendar_content", CLUB_VENUE}, {"staff.roster", CLUB_VENUE},  {"pos.menu", CLUB_MONEY},
     {"recipes.book", CLUB_TRADE},           {"house.roles", CLUB_HOUSE},   {"knowhow.book", CLUB_HOUSE},
     {"knowhow.text", CLUB_HOUSE},           {"knowhow.receipts", CLUB_HOUSE},
+    {"editorial.posts", CLUB_POSTING},
+    {"editorial.publications", CLUB_POSTING},
+    {"editorial.drafting", CLUB_POSTING},
+    {"editorial.posting_alerts", CLUB_POSTING},
+    {"editorial.pub_marks", CLUB_POSTING},
+    {"posting.content", CLUB_POSTING},
+    {"editorial.pub_follow", CLUB_POSTING},
+    {"editorial.rules", CLUB_POSTING},
+    {"editorial.week_batch", CLUB_POSTING},
+    {"editorial.schedule", CLUB_POSTING},
+    {"editorial.posting_view_messages", CLUB_POSTING},
+    {"editorial.setup_owners", CLUB_POSTING},
+    {"editorial.posting_access", CLUB_POSTING},
 };
 
 static const reads_home *reads_home_of(const char *state) {
