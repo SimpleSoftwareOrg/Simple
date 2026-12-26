@@ -78,6 +78,7 @@ static bool day_mine_nights(const face_day_ask *ask, view_shifts_mine_read *read
 }
 
 static bool day_mine(const face_day_from *from, const face_day_ask *ask, face_day_answer *answer) {
+    if (ask->viewer) return true;
     view_shifts_mine_read read = {.roster = from->state(from->context, "staff.roster", sizeof(shifts_roster)),
                                   .calendar = day_calendar(from),
                                   .people = from->state(from->context, "venue.people", sizeof(venue_people_people)),

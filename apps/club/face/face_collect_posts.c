@@ -75,7 +75,8 @@ static bool posts_collect(const posting_view_sheet_ask *sheet, const posting_she
 
 bool face_reads_posts(const face_day_from *from, const face_day_ask *ask) {
     const posting_ask_access *access = posts_state_of(from, "editorial.posting_access", sizeof(posting_ask_access));
-    return ask->owner && access != NULL && posting_ask_role_of(access, ask->person) >= POSTING_ROLE_READER;
+    if (!ask->owner || access == NULL) return false;
+    return ask->viewer || posting_ask_role_of(access, ask->person) >= POSTING_ROLE_READER;
 }
 
 core_str_t face_posts_title(const face_day_from *from, const face_day_ask *ask, char room[POSTING_SHEETS_TITLE_BYTES]) {

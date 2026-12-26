@@ -85,25 +85,28 @@ static uint32_t looks_of_the_viewer(ctest_t *test, const may_needs *needs, uint8
     return allowed;
 }
 
-static void t_the_viewer_opens_the_coming_nights_and_nothing_else(ctest_t *test) {
+static const char *const viewer_opens[] = {
+    "calendar.upcoming", "calendar.night", "shifts.mine",  "pos.list_categories",    "pos.list_products",     "pos.product",           "pos.check_changes",
+    "pos.waiting_groups", "recipes.get",   "knowhow.list", "knowhow.get",            "posting.not_sent_posts", "posting.waiting_posts", "posting.planned_posts",
+    "posting.one_post"};
+enum { VIEWER_OPENS = sizeof viewer_opens / sizeof viewer_opens[0], VIEWER_ACTIONS = 9 };
+
+static void t_the_viewer_opens_the_reads_written_here_and_nothing_else(ctest_t *test) {
     may_asking asking = {.now_s = 1800000000, .caller = MAY_CALLER_VIEWER, .door = MAY_DOOR_PAGE};
-    CHECK_EQ_U64(test, looks_of_the_viewer(test, &front_needs, MAY_DOOR_PAGE), 1);
+    CHECK_EQ_U64(test, front_needs.viewer_count, VIEWER_OPENS);
+    for (size_t index = 0; index < VIEWER_OPENS; index++) {
+        CHECK_EQ_STR(test, index < front_needs.viewer_count ? front_needs.viewer[index] : "", viewer_opens[index]);
+        CHECK(test, may_decide(&front_needs, &asking, core_str_from_cstr(viewer_opens[index])).allowed);
+    }
+    CHECK_EQ_U64(test, looks_of_the_viewer(test, &front_needs, MAY_DOOR_PAGE), VIEWER_ACTIONS);
     CHECK_EQ_U64(test, looks_of_the_viewer(test, &front_needs, MAY_DOOR_CLAUDE), 0);
-    CHECK(test, may_decide(&front_needs, &asking, core_str_from_cstr("calendar.upcoming")).allowed);
 }
 
-static void t_no_read_of_the_blocks_opens_for_the_viewer(ctest_t *test) {
-    static const char *const closed[] = {"calendar.night", "shifts.mine", "club.night", "club.shifts"};
-    static const char *const given[][2] = {{"calendar.night", "night"}, {"shifts.mine", "night"}, {"shifts.mine", "days"}};
-    may_asking asking = {.now_s = 1800000000, .caller = MAY_CALLER_VIEWER};
-    for (uint8_t door = MAY_DOOR_CLAUDE; door <= MAY_DOOR_PAGE; door++) {
-        asking.door = door;
-        for (size_t index = 0; index < sizeof closed / sizeof closed[0]; index++) {
-            const char *opened = may_decide(&front_needs, &asking, core_str_from_cstr(closed[index])).allowed ? closed[index] : "";
-            CHECK_EQ_STR(test, opened, "");
-        }
-        for (size_t index = 0; index < sizeof given / sizeof given[0]; index++) {
-            CHECK(test, !may_argument(&front_needs, &asking, core_str_from_cstr(given[index][0]), core_str_from_cstr(given[index][1])));
+static void t_guests_cases_and_the_inbox_stay_closed_for_the_viewer(ctest_t *test) {
+    static const char *const closed[] = {"cases.", "inbox.", "reservations.", "people.", "feedback.", "cash.", "bank.", "labour."};
+    for (size_t index = 0; index < front_needs.viewer_count; index++) {
+        for (size_t family = 0; family < sizeof closed / sizeof closed[0]; family++) {
+            CHECK(test, !core_str_starts_with(core_str_from_cstr(front_needs.viewer[index]), core_str_from_cstr(closed[family])));
         }
     }
 }
@@ -115,13 +118,13 @@ static void t_no_changing_action_opens_for_the_viewer_even_when_named(ctest_t *t
     for (size_t index = 0; index < PINNED_ROWS; index++) {
         const may_need *need = may_need_of(&front_needs, core_str_from_cstr(needs_pinned[index].action));
         names[index] = needs_pinned[index].action;
-        looks += need != NULL && need->kind == MAY_BASIC && need->writes == 0 ? 1u : 0u;
+        looks += need != NULL && need->writes == 0 ? 1u : 0u;
     }
     all.viewer = names;
     all.viewer_count = PINNED_ROWS;
     CHECK_EQ_U64(test, looks_of_the_viewer(test, &all, MAY_DOOR_PAGE), looks);
     CHECK_EQ_U64(test, looks_of_the_viewer(test, &all, MAY_DOOR_CLAUDE), 0);
-    CHECK_EQ_U64(test, looks, 14);
+    CHECK_EQ_U64(test, looks, 94);
 }
 
 static void t_the_reads_of_a_page_alone_need_what_their_family_needs(ctest_t *test) {
@@ -268,8 +271,8 @@ static void t_a_reason_is_one_sentence_of_at_most_eighty_bytes(ctest_t *test) {
 CTEST_SUITE("front_needs", {"every_action_of_the_club_has_one_need_and_one_reason", t_every_action_of_the_club_has_one_need_and_one_reason},
             {"the_needs_are_sound", t_the_needs_are_sound},
             {"the_needs_are_the_ones_written_here", t_the_needs_are_the_ones_written_here},
-            {"the_viewer_opens_the_coming_nights_and_nothing_else", t_the_viewer_opens_the_coming_nights_and_nothing_else},
-            {"no_read_of_the_blocks_opens_for_the_viewer", t_no_read_of_the_blocks_opens_for_the_viewer},
+            {"the_viewer_opens_the_reads_written_here_and_nothing_else", t_the_viewer_opens_the_reads_written_here_and_nothing_else},
+            {"guests_cases_and_the_inbox_stay_closed_for_the_viewer", t_guests_cases_and_the_inbox_stay_closed_for_the_viewer},
             {"no_changing_action_opens_for_the_viewer_even_when_named", t_no_changing_action_opens_for_the_viewer_even_when_named},
             {"the_reads_of_a_page_alone_need_what_their_family_needs", t_the_reads_of_a_page_alone_need_what_their_family_needs},
             {"no_need_is_tied_to_a_door_yet", t_no_need_is_tied_to_a_door_yet},

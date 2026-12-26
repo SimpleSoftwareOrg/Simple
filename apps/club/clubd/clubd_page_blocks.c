@@ -28,6 +28,7 @@ typedef struct blocks_seat {
     blocks_turn turn;
     uint32_t person;
     uint32_t homes;
+    bool viewer;
     char kept_bytes[BLOCKS_KEPT_BYTES];
 } blocks_seat;
 
@@ -42,6 +43,7 @@ typedef struct blocks_desk {
     _Alignas(CORE_ARENA_MAX_ALIGN) unsigned char arena[PAGEBLOCKS_ARENA_BYTES];
 } blocks_desk;
 
+static const char BLOCKS_AREA[] = "/?area=";
 static blocks_desk blocks_place;
 
 static const pageserve_asks *blocks_first(void) {
@@ -88,7 +90,7 @@ static bool blocks_now(void *context, const pageblocks_ask *ask, pageblocks_mome
     const blocks_desk *desk = context;
     const blocks_seat *seat = &desk->seats[desk->seated];
     *moment = (pageblocks_moment){.store = clubd_page_store(desk->facts.memory, seat->homes), .now_ms = blocks_clock(desk), .now_s = ask->now_utc};
-    return clubd_page_rights(desk->facts.memory, seat->person, &moment->person);
+    return seat->viewer || clubd_page_rights(desk->facts.memory, seat->person, &moment->person);
 }
 
 static const void *blocks_state(void *context, const char *name, size_t bytes) {
@@ -103,25 +105,31 @@ static bool blocks_works_tonight(blocks_desk *desk, const pageblocks_ask *ask) {
     return face_day_works_tonight(&from, &(face_day_ask){.now_utc = ask->now_utc, .person = person->person});
 }
 
+static face_day_ask blocks_asker(const pageblocks_ask *ask) {
+    const may_person *person = clubd_plan_asker(ask->asking);
+    if (person == NULL) return (face_day_ask){0};
+    return (face_day_ask){.person = person->person, .owner = (person->flags & MAY_IS_OWNER) != 0, .viewer = ask->asking->caller == MAY_CALLER_VIEWER};
+}
+
 static bool blocks_reads_posts(blocks_desk *desk, const pageblocks_ask *ask) {
     const face_day_from from = {.context = desk, .state = blocks_state, .scratch = &desk->scratch};
-    const may_person *person = ask->asking->person;
-    if (person == NULL) return false;
-    return face_reads_posts(&from, &(face_day_ask){.person = person->person, .owner = (person->flags & MAY_IS_OWNER) != 0});
+    const face_day_ask asker = blocks_asker(ask);
+    return face_reads_posts(&from, &asker);
 }
 
 static void blocks_name_post(blocks_desk *desk, const pageaddress *address, const pageblocks_ask *ask, pageblocks_plan *plan) {
     const face_day_from from = {.context = desk, .state = blocks_state, .scratch = &desk->scratch};
-    const may_person *person = ask->asking->person;
+    face_day_ask asker = blocks_asker(ask);
     core_str_t title;
-    if (address->path_count != 1 || person == NULL) return;
-    title = face_posts_title(&from, &(face_day_ask){.person = person->person, .owner = (person->flags & MAY_IS_OWNER) != 0, .after = address->path[0]},
-                             desk->title);
+    if (address->path_count != 1) return;
+    asker.after = address->path[0];
+    title = face_posts_title(&from, &asker, desk->title);
     if (title.len != 0) plan->page.title = title;
 }
 
 static pageblocks_found blocks_plan(void *context, const pageaddress *address, const pageblocks_ask *ask, pageblocks_plan *plan) {
     blocks_desk *desk = context;
+    desk->facts.viewer = ask->asking->caller == MAY_CALLER_VIEWER;
     desk->facts.works_tonight = blocks_works_tonight(desk, ask);
     pageblocks_found found = clubd_plan_page(&desk->facts, address, ask, plan);
     if (found != PAGEBLOCKS_PAGE || !clubd_plan_shows_posts(ask->address)) return found;
@@ -131,7 +139,7 @@ static pageblocks_found blocks_plan(void *context, const pageaddress *address, c
 }
 
 static bool blocks_leads(void *context, const pageblocks_ask *ask, const pageaddress_row *page) {
-    return context != NULL && clubd_plan_leads(ask->asking->person, page);
+    return context != NULL && clubd_plan_leads(ask->asking, page);
 }
 
 static void blocks_timed(blocks_desk *desk, const char *read, uint64_t since) {
@@ -146,11 +154,15 @@ static void blocks_timed(blocks_desk *desk, const char *read, uint64_t since) {
 static pageblocks_state blocks_read(void *context, const pageblocks_ask *ask, const pageblocks_source *source, pageblocks_answer *answer) {
     blocks_desk *desk = context;
     face_day_from from = {.context = desk, .state = blocks_state, .scratch = &desk->scratch};
-    face_day_ask day = {.look = source->look, .arguments = source->arguments, .after = source->after, .now_utc = ask->now_utc,
-                        .person = ask->asking->person->person, .rows = source->rows, .tonight_drawn = clubd_plan_shows_tonight(ask->address),
-                        .owner = (ask->asking->person->flags & MAY_IS_OWNER) != 0};
+    face_day_ask day = blocks_asker(ask);
     face_day_answer read = {.place = answer->place, .capacity = answer->capacity};
     uint64_t since = blocks_clock(desk);
+    day.look = source->look;
+    day.arguments = source->arguments;
+    day.after = source->after;
+    day.now_utc = ask->now_utc;
+    day.rows = source->rows;
+    day.tonight_drawn = clubd_plan_shows_tonight(ask->address);
     bool whole = source->only.len == 0 && face_collect_day(&from, &day, &read);
     blocks_timed(desk, source->look->read, since);
     answer->bytes = read.bytes;
@@ -198,15 +210,23 @@ static bool blocks_begin_own(blocks_desk *desk, const pageserve_ask *ask) {
                                   .leads = blocks_leads};
     blocks_seat *seat = blocks_seat_of(desk);
     may_person person;
-    may_asking asking = {.person = &person, .now_s = ask->now_utc, .caller = CALL_CALLER_PERSON, .door = MAY_DOOR_PAGE};
+    bool viewer = ask->person.standing == PAGESERVE_VIEWER;
+    may_asking asking = {.person = viewer ? NULL : &person, .now_s = ask->now_utc, .caller = viewer ? MAY_CALLER_VIEWER : CALL_CALLER_PERSON,
+                         .door = MAY_DOOR_PAGE};
     pageblocks_ask own = {.asking = &asking, .address = ask->address, .from = ask->from, .holds = ask->holds, .now_utc = ask->now_utc,
                           .wide = ask->wide < CLUBD_BLOCKS_WIDEST ? ask->wide : CLUBD_BLOCKS_WIDEST};
-    if (!clubd_page_rights(desk->facts.memory, ask->person.number, &person)) return false;
-    seat->person = ask->person.number;
+    if (!viewer && !clubd_page_rights(desk->facts.memory, ask->person.number, &person)) return false;
+    seat->person = viewer ? 0 : ask->person.number;
+    seat->viewer = viewer;
     seat->homes = clubd_plan_homes_at(ask->address);
     seat->name = clubd_plan_name(ask->address);
     seat->turn = SEAT_BLOCKS;
     return pageblocks_begin(&seat->look, &own, &asks);
+}
+
+static bool blocks_draws(const pageserve_ask *ask) {
+    if (ask->person.standing == PAGESERVE_KNOWN) return true;
+    return ask->person.standing == PAGESERVE_VIEWER && !core_str_starts_with(ask->address, core_str_from_cstr(BLOCKS_AREA));
 }
 
 static bool blocks_begin(void *context, const pageserve_ask *ask) {
@@ -215,7 +235,7 @@ static bool blocks_begin(void *context, const pageserve_ask *ask) {
     blocks_drop(desk);
     seat->slowest = (pageserve_read){0};
     seat->name = core_str_from_cstr("other");
-    if (ask->person.standing == PAGESERVE_KNOWN ? blocks_begin_own(desk, ask) : blocks_wait_for_first(seat, ask)) return true;
+    if (blocks_draws(ask) ? blocks_begin_own(desk, ask) : blocks_wait_for_first(seat, ask)) return true;
     blocks_drop(desk);
     return false;
 }

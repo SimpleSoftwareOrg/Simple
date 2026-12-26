@@ -13,6 +13,7 @@ typedef struct clubd_plan_facts {
     const root_page_link *links;
     size_t link_count;
     core_str_t note;
+    bool viewer;
     bool works_tonight;
 } clubd_plan_facts;
 
@@ -21,7 +22,8 @@ extern const pageblocks_rules clubd_plan_rules;
 bool clubd_plan_bind(unsigned char *bytes, size_t capacity);
 core_str_t clubd_plan_name(core_str_t address);
 
-bool clubd_plan_leads(const may_person *person, const pageaddress_row *page);
+const may_person *clubd_plan_asker(const may_asking *asking);
+bool clubd_plan_leads(const may_asking *asking, const pageaddress_row *page);
 pageblocks_found clubd_plan_page(const clubd_plan_facts *facts, const pageaddress *address, const pageblocks_ask *ask, pageblocks_plan *plan);
 bool clubd_plan_shows_tonight(core_str_t address);
 bool clubd_plan_shows_posts(core_str_t address);

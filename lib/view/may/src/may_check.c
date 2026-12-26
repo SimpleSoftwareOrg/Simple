@@ -151,7 +151,7 @@ static const char *may_viewer_fault(const may_needs *needs) {
     for (size_t index = 0; index < needs->viewer_count; index++) {
         const may_need *need = may_need_of(needs, core_str_from_cstr(needs->viewer[index]));
         if (need == NULL) return "the viewer has an action without a need";
-        if (need->kind != MAY_BASIC || need->writes != 0) return "the viewer has more than a basic look";
+        if (need->writes != 0) return "the viewer has more than a look";
         if (may_viewer_repeats(needs, index)) return "the viewer has an action twice";
     }
     return NULL;
