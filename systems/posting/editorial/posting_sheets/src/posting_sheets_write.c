@@ -203,12 +203,16 @@ static bool is_note(const posting_columns_note *note, const char *name) {
     return core_str_eq(note->note_id, core_str_from_cstr(name));
 }
 
+static core_str_t words_of_note(const posting_columns_note *note) {
+    if (is_note(note, "settle_first")) return core_str_from_cstr("An older message of this post is not settled. Ask Claude to settle it first.");
+    return posting_sheets_told(note->text, is_note(note, "not_sent") ? POSTING_COLUMNS_STATE_NOT_SENT : POSTING_COLUMNS_STATE_NONE);
+}
+
 void posting_sheets_put_note(rows *builder, const posting_columns_note *note) {
-    const uint8_t state = is_note(note, "not_sent") ? POSTING_COLUMNS_STATE_NOT_SENT : POSTING_COLUMNS_STATE_NONE;
     if (note->note_id.len == 0u || is_note(note, "content_hash")) return;
     rows_begin(builder, POSTING_SHEETS_SHAPE_NOTE);
     rows_text(builder, POSTING_SHEETS_NOTE_KEY_ID, note->note_id);
-    posting_sheets_put_sentence(builder, POSTING_SHEETS_NOTE_KEY_TEXT, posting_sheets_told(note->text, state));
+    posting_sheets_put_sentence(builder, POSTING_SHEETS_NOTE_KEY_TEXT, words_of_note(note));
 }
 
 static bool is_said_above(const posting_columns_note *note, const posting_columns_show *post, bool has_date) {

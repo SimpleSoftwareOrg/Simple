@@ -52,6 +52,7 @@ These cells and lists hold sentences for people. Claude has none of them, and no
   on the same channel that begins the same, in any state. Two posts for one event on one channel are not told apart; Claude asks.
 - A quotation mark within a title or a channel becomes an apostrophe or goes away, so it cannot end the sentence.
 - Sentences of Claude begin with a capital letter here (`posting_sheets_put_sentence`), up to 400 bytes. Nothing else in them changes.
+- The note `settle_first` of Claude carries the number of an older message; here it is a sentence without the number.
 - The calendar cuts a name at 56 bytes and does not say so. A name that fills them all counts as cut: it ends at its last whole word with "…". A
   name that happens to be exactly that long loses its last word here.
 - The letters of the page are those of the fonts in the renderer (Latin, Greek, Cyrillic, common signs). A sign that is missing in `WHERE_LETTERS` only brings the

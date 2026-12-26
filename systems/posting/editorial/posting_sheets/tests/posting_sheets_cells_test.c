@@ -189,6 +189,14 @@ static void a_refusal_in_a_note_names_the_channel(ctest_t *test) {
     CHECK(test, !posting_sheets_kit_holds(cells_pair.sheet, cells_pair.sheet_bytes, "1001234567890"));
 }
 
+static void an_older_message_is_told_without_its_number(ctest_t *test) {
+    const posting_columns_note note = {.note_id = core_str_from_cstr("settle_first"),
+                                       .text = core_str_from_cstr("settle first: resolve pub_id=0123456789abcdef0123456789abcdef")};
+    posting_sheets_kit_write(&cells_pair, &note, cells_fill_note, cells_fill_note);
+    CHECK(test, posting_sheets_kit_holds(cells_pair.sheet, cells_pair.sheet_bytes, "Ask Claude to settle it first."));
+    CHECK(test, !posting_sheets_kit_holds(cells_pair.sheet, cells_pair.sheet_bytes, "0123456789abcdef"));
+}
+
 static void cells_fill_facts(rows *builder, const void *subject) {
     posting_sheets_put_post(builder, subject);
     posting_sheets_put_facts(builder, subject);
@@ -428,6 +436,7 @@ CTEST_SUITE("posting_sheets_cells",
             {"a_fact_has_its_label_and_none_stands_alone", a_fact_has_its_label_and_none_stands_alone},
             {"one_word_of_the_program_is_not_said", one_word_of_the_program_is_not_said},
             {"a_refusal_in_a_note_names_the_channel", a_refusal_in_a_note_names_the_channel},
+            {"an_older_message_is_told_without_its_number", an_older_message_is_told_without_its_number},
             {"a_place_says_what_the_post_does_not", a_place_says_what_the_post_does_not},
             {"a_time_is_no_machine_word", a_time_is_no_machine_word},
             {"a_post_without_event_has_its_date", a_post_without_event_has_its_date},
