@@ -8,6 +8,7 @@
 #include "apps/club/clubd/club_style.h"
 #include "ctest/ctest.h"
 #include "lib/base/core/str.h"
+#include "lib/view/drawnsigns/drawnsigns.h"
 
 enum { CLUB_VERSION_SIGNS = 12, CLUB_PRELOADS = 3 };
 
@@ -81,6 +82,14 @@ static void t_the_version_of_the_renderer_stands_in_one_file(ctest_t *test) {
     CHECK_EQ_U64(test, named, 1 + CLUB_PRELOADS);
     CHECK_EQ_U64(test, club_count(page, "rel=\"modulepreload\" href=\"/ui/"), CLUB_PRELOADS);
     CHECK_EQ_U64(test, club_count(club_js(), "/ui/") + club_count(club_css(), "/ui/"), 0);
+}
+
+static void t_the_signs_of_the_renderer_in_use_are_known(ctest_t *test) {
+    core_str_t page = club_html();
+    size_t place = club_next(page, "/ui/", 0) + 4;
+    CHECK(test, place + CLUB_VERSION_SIGNS <= page.len);
+    if (place + CLUB_VERSION_SIGNS > page.len) return;
+    CHECK(test, drawnsigns_of((core_str_t){.ptr = page.ptr + place, .len = CLUB_VERSION_SIGNS}) != NULL);
 }
 
 typedef struct club_part {
@@ -169,6 +178,7 @@ CTEST_SUITE("clubd_club_page", {"the_files_of_the_club_page_stay_small", t_the_f
             {"the_club_page_names_no_other_address_and_keeps_nothing", t_the_club_page_names_no_other_address_and_keeps_nothing},
             {"the_club_page_loads_only_its_own_script_and_style", t_the_club_page_loads_only_its_own_script_and_style},
             {"the_version_of_the_renderer_stands_in_one_file", t_the_version_of_the_renderer_stands_in_one_file},
+            {"the_signs_of_the_renderer_in_use_are_known", t_the_signs_of_the_renderer_in_use_are_known},
             {"every_part_the_script_looks_for_is_on_the_page", t_every_part_the_script_looks_for_is_on_the_page},
             {"the_script_has_words_for_every_trouble", t_the_script_has_words_for_every_trouble},
             {"the_script_asks_as_the_server_reads", t_the_script_asks_as_the_server_reads},

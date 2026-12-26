@@ -337,7 +337,7 @@ c_test(
 c_test(
     name = "club_page_test",
     srcs = ["tests/club_page_test.c"],
-    deps = [":club_page", ":club_script", ":club_style", "//lib/base/core:core"],
+    deps = [":club_page", ":club_script", ":club_style", "//lib/base/core:core", "//lib/view/drawnsigns:drawnsigns"],
 )
 
 c_test(
