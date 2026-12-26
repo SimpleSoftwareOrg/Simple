@@ -129,8 +129,7 @@ static bool posting_page_put_refuse(const posting_page_wait_row *input, const po
     if (input->refuse_post == NULL || input->refuse_found == NULL ||
         input->refuse_post->content == NULL || input->refuse_post->post_id == NULL) return false;
     if (text_buf->used >= room->row_text_cap) return false;
-    buf = (posting_view_buf){.data = room->row_text + text_buf->used,
-                             .cap = room->row_text_cap - text_buf->used};
+    buf = (posting_view_buf){.data = room->row_text + text_buf->used, .cap = room->row_text_cap - text_buf->used};
     if (!approval_words_refuse(&buf, input->refuse_post, "", input->refuse_found)) {
         return posting_page_put_cannot(input, &buf, item);
     }
@@ -146,13 +145,14 @@ static bool posting_page_event_missing(const posting_page_wait_row *input) {
     return posting_lines_event(input->content, input->event_id) == NULL;
 }
 
+const char posting_page_missing_event_text[] = "The event of this post cannot be read here; look at the post before you decide.";
+
 static bool posting_page_apply_missing_event(const posting_page_wait_row *input, posting_columns_item *item) {
     if (!posting_page_event_missing(input)) return false;
     if (item->can_approve == 0u && item->state != POSTING_COLUMNS_STATE_NEEDS_YES) return false;
     item->can_approve = 0u;
     if (item->needs.len > 0u) return false;
-    item->needs = core_str_from_cstr(
-        "The event of this post cannot be read here; look at the post before you decide.");
+    item->needs = core_str_from_cstr(posting_page_missing_event_text);
     return true;
 }
 
@@ -163,18 +163,21 @@ static void posting_page_put_needs(const posting_page_wait_row *input, const pos
     if (reason.len > 0u) item->needs = reason;
     else (void)posting_page_put_refuse(input, text_buf, room, item);
     (void)posting_page_apply_missing_event(input, item);
+    if (item->needs.len == 0u) item->needs = posting_view_buf_part_of(text_buf, POSTING_PART_ONLINE);
     if (item->needs.len == 0u && fallback != NULL) item->needs = core_str_from_cstr(fallback);
 }
 
 static void posting_page_put_words(const posting_page_wait_row *input, const posting_view_buf *text_buf,
                                    posting_page_room *room, posting_columns_waiting *dest) {
     posting_columns_item *item = &dest->item;
+    core_str_t saved = posting_view_buf_part_of(text_buf, POSTING_PART_DO);
     if (input->channel_name.len > 0u || input->channel > 0u) {
         item->channel = posting_columns_channel_words(input->channel_name, input->channel,
                                                       room->channel, room->channel_cap);
     }
-    item->step = posting_view_buf_part_of(text_buf, POSTING_PART_DO);
+    if (input->step_is_general == 0u) item->step = saved;
     posting_page_put_needs(input, text_buf, room, item);
+    if (item->step.len == 0u) item->step = saved;
     if (input->has_post_id != 0u && input->text.ptr != NULL && input->text.len > 0u) {
         dest->beginning = posting_columns_beginning(input->text, room->beginning, room->beginning_cap);
     }

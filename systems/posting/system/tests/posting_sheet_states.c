@@ -89,8 +89,14 @@ static bool sheet_states_starts(const char *line, const char *with) {
     return strncmp(line, with, strlen(with)) == 0;
 }
 
+bool sheet_states_tells_of_the_older_message(const char *line) {
+    return sheet_states_starts(line, "settle first: an earlier change of this post has no answer yet; ") ||
+           sheet_states_starts(line, "look first: the channel has rejected the message that is online ");
+}
+
 static bool sheet_states_only_reports(const char *line) {
-    return sheet_states_starts(line, "pub ") || sheet_states_starts(line, "publications:") || sheet_states_starts(line, "more_publications=");
+    return sheet_states_starts(line, "pub ") || sheet_states_starts(line, "publications:") ||
+           sheet_states_starts(line, "more_publications=") || sheet_states_tells_of_the_older_message(line);
 }
 
 static const char *sheet_states_line(const char *text, char line[STATES_LINE]) {
@@ -146,10 +152,10 @@ static void sheet_states_drop_what_may_move(char *line, bool in_period) {
     if (found != NULL) sheet_states_drop(found, sizeof latest - 1u);
 }
 
-static bool sheet_states_reads_same(bool in_period) {
+bool sheet_states_compare_texts(const char *before, const char *after, bool in_period) {
     static char lines[2][STATES_LINE];
-    const char *left = sheet_states_before;
-    const char *right = sheet_states_after;
+    const char *left = before;
+    const char *right = after;
     while (left != NULL && right != NULL) {
         left = sheet_states_line(left, lines[0]);
         right = sheet_states_line(right, lines[1]);
@@ -158,6 +164,10 @@ static bool sheet_states_reads_same(bool in_period) {
         if (strcmp(lines[0], lines[1]) != 0) return false;
     }
     return left == right;
+}
+
+static bool sheet_states_reads_same(bool in_period) {
+    return sheet_states_compare_texts(sheet_states_before, sheet_states_after, in_period);
 }
 
 static uint32_t sheet_states_promise(void) {

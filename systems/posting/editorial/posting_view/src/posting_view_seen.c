@@ -27,11 +27,8 @@ static bool is_unseen(const posting_view_facts *facts, const publications_record
 void posting_view_put_seen(posting_view_buf *buf, const posting_view_facts *facts, const publications_channel_view *item) {
     posting_content_channel found;
     if (!looks_at(facts, item->channel, &found)) return;
-    posting_view_buf_cstr(buf, " confirmed=");
-    posting_view_buf_u64(buf, item->confirmed);
-    if (!is_unseen(facts, publications_by_id(facts->pubs, item->pub_id))) return;
-    posting_view_buf_cstr(buf, found.desc.service == CHANNELS_SERVICE_BUSINESS ? " note=in review by Google, not yet seen online"
-                                                                                : " note=not yet seen online, look there");
+    posting_answer_lines_put_seen(buf, item->confirmed, is_unseen(facts, publications_by_id(facts->pubs, item->pub_id)),
+                                  found.desc.service == CHANNELS_SERVICE_BUSINESS);
 }
 
 void posting_view_put_unseen(posting_view_buf *buf, const posting_view_facts *facts) {
@@ -44,10 +41,5 @@ void posting_view_put_unseen(posting_view_buf *buf, const posting_view_facts *fa
         total += 1u;
         if (found.desc.service == CHANNELS_SERVICE_BUSINESS) reviewed += 1u;
     }
-    if (total == 0u) return;
-    posting_view_buf_cstr(buf, "not_seen_online count=");
-    posting_view_buf_u64(buf, total);
-    posting_view_buf_cstr(buf, " in_review_by_google=");
-    posting_view_buf_u64(buf, reviewed);
-    posting_view_buf_cstr(buf, " action=none (live, but no look has seen them online yet; show and where say which)\n");
+    posting_answer_lines_put_unseen(buf, total, reviewed);
 }

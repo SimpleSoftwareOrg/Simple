@@ -92,22 +92,19 @@ static core_str_t posting_page_format_ticket(const posting_page_ticket *ticket, 
     return out.overflow ? (core_str_t){NULL, 0u} : core_buf_str(&out);
 }
 
+static void posting_page_put_more_tickets(core_buf_t *out, bool lead_newline, uint32_t remaining) {
+    if (lead_newline) core_buf_put_str(out, core_str_from_cstr("\n"));
+    core_buf_put_str(out, core_str_from_cstr("and "));
+    core_buf_put_u64(out, (uint64_t)remaining);
+    core_buf_put_str(out, core_str_from_cstr(" more"));
+}
+
 static size_t posting_page_more_bytes(size_t used, uint32_t remaining) {
     char suffix[24];
     core_buf_t buf;
     (void)core_buf_init(&buf, suffix, sizeof suffix);
-    if (used > 0u) core_buf_put_str(&buf, core_str_from_cstr("\n"));
-    core_buf_put_str(&buf, core_str_from_cstr("and "));
-    core_buf_put_u64(&buf, (uint64_t)remaining);
-    core_buf_put_str(&buf, core_str_from_cstr(" more"));
+    posting_page_put_more_tickets(&buf, used > 0u, remaining);
     return core_buf_str(&buf).len;
-}
-
-static void posting_page_put_more_tickets(core_buf_t *out, uint32_t remaining) {
-    if (out->len > 0u) core_buf_put_str(out, core_str_from_cstr("\n"));
-    core_buf_put_str(out, core_str_from_cstr("and "));
-    core_buf_put_u64(out, (uint64_t)remaining);
-    core_buf_put_str(out, core_str_from_cstr(" more"));
 }
 
 static bool posting_page_ticket_fits(const core_buf_t *out, size_t sep, size_t one_len, size_t keep) {
@@ -164,7 +161,7 @@ static core_str_t posting_page_build_prices(const posting_page_show_input *input
     written = posting_page_fill_tickets(input, room, total, &out);
     if (written < total) {
         *cut = 1u;
-        posting_page_put_more_tickets(&out, total - written);
+        posting_page_put_more_tickets(&out, out.len > 0u, total - written);
     }
     if (out.overflow) *cut = 1u;
     return out.overflow ? (core_str_t){NULL, 0u} : core_buf_str(&out);
@@ -217,6 +214,25 @@ static void posting_page_apply_yes(const posting_page_show_input *input, const p
     if (out.fill_needs_from_list != 0u && input->list_todo != NULL) show->item.needs = core_str_from_cstr(input->list_todo);
 }
 
+static void posting_page_apply_show_missing_event(const posting_page_show_input *input,
+                                                  const posting_view_buf *sheet, posting_columns_show *show) {
+    if (input->has_event != 0u || posting_approval_has_no_event(input->base.event_id)) return;
+    if (show->item.state != POSTING_COLUMNS_STATE_NEEDS_YES) return;
+    show->item.can_approve = 0u;
+    if (show->item.needs.len == 0u) show->item.needs = core_str_from_cstr(posting_page_missing_event_text);
+    if (sheet->parts != NULL && sheet->parts->against_yes == POSTING_STEP_FOR_YES) {
+        show->item.step = (core_str_t){NULL, 0u};
+    }
+}
+
+static void posting_page_apply_refuse_words(const posting_view_buf *sheet, posting_columns_show *show) {
+    const bool is_for_yes = sheet->parts != NULL && sheet->parts->against_yes == POSTING_STEP_FOR_YES;
+    core_str_t *dest = is_for_yes ? &show->item.needs : &show->item.step;
+    if (show->item.can_approve != 0u || show->item.needs.len > 0u || dest->len > 0u) return;
+    if (!posting_page_said_starts(show->deed_words, "nothing, `approve` refuses")) return;
+    *dest = (core_str_t){show->deed_words.ptr + sizeof "nothing, " - 1u, show->deed_words.len - (sizeof "nothing, " - 1u)};
+}
+
 static void posting_page_put_sheet_parts(const posting_page_show_input *input, const posting_view_buf *sheet,
                                          posting_columns_show *show) {
     show->state_says = posting_view_buf_part_of(sheet, POSTING_PART_STATE);
@@ -224,9 +240,11 @@ static void posting_page_put_sheet_parts(const posting_page_show_input *input, c
     if (show->item.needs.len == 0u) show->item.needs = posting_page_find_line(sheet, "cannot go out: ");
     show->item.step = posting_view_buf_part_of(sheet, POSTING_PART_DO);
     posting_page_apply_yes(input, sheet, show);
+    posting_page_apply_show_missing_event(input, sheet, show);
     show->goes_to = posting_view_buf_part_of(sheet, POSTING_PART_PLACE);
     show->button = posting_view_buf_part_of(sheet, POSTING_PART_BUTTON);
     show->deed_words = posting_view_buf_part_of(sheet, POSTING_PART_AFTER);
+    posting_page_apply_refuse_words(sheet, show);
     show->written = posting_view_buf_part_of(sheet, POSTING_PART_WRITTEN);
     show->hash = posting_view_buf_part_of(sheet, POSTING_PART_HASH);
     if (show->item.can_approve == 0u && show->hash.len == 4u && memcmp(show->hash.ptr, "none", 4u) == 0) {
@@ -377,34 +395,28 @@ void posting_page_build_show(const posting_page_show_input *input, const posting
     posting_page_put_show_body(input, sheet, room, dest);
 }
 
-static bool posting_page_place_fits(const rows *builder, const posting_columns_place *place, uint32_t reserve) {
-    rows measure = {.capacity = ROWS_TAIL_MAX, .counting = true};
-    posting_columns_put_place(&measure, place);
-    if (measure.overflow || reserve > ROWS_TAIL_MAX) return false;
-    if (measure.used > ROWS_TAIL_MAX - reserve) return false;
-    return builder->used <= ROWS_TAIL_MAX - reserve - measure.used;
-}
-
-static bool posting_page_picture_fits(const rows *builder, const posting_columns_picture *picture) {
-    rows measure = {.capacity = ROWS_TAIL_MAX, .counting = true};
-    posting_columns_put_picture(&measure, picture);
-    if (measure.overflow || measure.used > ROWS_TAIL_MAX) return false;
-    return builder->used <= ROWS_TAIL_MAX - measure.used;
+static bool posting_page_measure_fits(const rows *builder, const rows *measure, uint32_t reserve) {
+    if (measure->overflow || reserve > ROWS_TAIL_MAX || measure->used > ROWS_TAIL_MAX - reserve) return false;
+    return builder->used <= ROWS_TAIL_MAX - reserve - measure->used;
 }
 
 static bool posting_page_fill_one_picture(rows *builder, const posting_page_show_source *src, uint32_t slot) {
+    rows measure = {.capacity = ROWS_TAIL_MAX, .counting = true};
     posting_columns_picture pic;
     if (!posting_page_build_one_picture(src->input, slot, src->room, &pic)) return true;
-    if (!posting_page_picture_fits(builder, &pic)) return false;
+    posting_columns_put_picture(&measure, &pic);
+    if (!posting_page_measure_fits(builder, &measure, 0u)) return false;
     posting_columns_put_picture(builder, &pic);
     return true;
 }
 
 static bool posting_page_fill_one_place(rows *builder, const posting_page_show_source *src, uint32_t index) {
+    rows measure = {.capacity = ROWS_TAIL_MAX, .counting = true};
     posting_columns_place place;
     uint32_t reserve = src->room->place_total > index + 1u ? POSTING_PAGE_REST_BYTES : 0u;
     posting_page_build_one_place(src->input, index, src->room, &place);
-    if (!posting_page_place_fits(builder, &place, reserve)) return false;
+    posting_columns_put_place(&measure, &place);
+    if (!posting_page_measure_fits(builder, &measure, reserve)) return false;
     posting_columns_put_place(builder, &place);
     return true;
 }

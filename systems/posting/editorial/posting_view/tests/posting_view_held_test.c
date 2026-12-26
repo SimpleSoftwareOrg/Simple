@@ -45,8 +45,8 @@ static void t_waiting_shows_held_publication_with_counts(ctest_t *test) {
     held_open(test, &answer, POSTING_TOOL_WAITING);
     held_move_event(1800100000);
     CHECK_EQ_I64(test, posting_view_bench_render(&held_bench, &answer, NULL, 0), EVTEST_OK);
-    CHECK(test, strstr(held_bench.rendered, "state=held action=approve post_id=10000000000000000000000000000002 do=this post is approved already"
-                                            " and waits for post 10000000000000000000000000000002: approve that one, or withdraw it"
+    CHECK(test, strstr(held_bench.rendered, "state=held action=show post_id=10000000000000000000000000000002 do=this post is approved already"
+                                            " and waits for post 10000000000000000000000000000002: do first what its own row says, or withdraw it"
                                             " reason=held for the week's batch: 1 of 2 approved") != NULL);
     CHECK(test, strstr(held_bench.rendered, "waiting: 2") != NULL);
 }

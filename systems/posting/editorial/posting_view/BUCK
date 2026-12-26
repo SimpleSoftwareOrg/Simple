@@ -661,3 +661,28 @@ c_test(
         "//systems/posting/shared/posting_approval:posting_approval",
     ],
 )
+
+c_test(
+    name = "posting_view_older_note_test",
+    srcs = ["tests/posting_view_older_note_test.c"],
+    deps = [
+        ":a1_kit",
+        ":said_kit",
+        ":waiting_kit",
+        "//lib/base/core:core",
+        "//lib/view/rows:rows",
+        "//systems/posting/editorial/posting_columns:posting_columns",
+        "//systems/posting/shared/posting_pub_derive:posting_pub_derive",
+    ],
+)
+
+c_test(
+    name = "posting_view_refused_test",
+    srcs = ["tests/posting_view_refused_test.c"],
+    deps = [
+        ":a1_kit",
+        ":said_kit",
+        "//lib/view/rows:rows",
+        "//systems/posting/editorial/posting_columns:posting_columns",
+    ],
+)

@@ -105,6 +105,7 @@ void posting_view_render_show_found(const posting_view_ctx *ctx, const posts_ent
     size_t bounded = text.len <= EDITORIAL_TEXT_MAX ? text.len : EDITORIAL_TEXT_MAX;
     if (!posting_view_narrow_u32(bounded, &text_len)) return;
     emit_show_hash(ctx, (const unsigned char *)(text.ptr != NULL ? text.ptr : ""), text_len);
+    posting_view_note_refused(ctx, entry);
     append_show_head(reply, &ctx->facts, entry);
     append_show_approval(ctx, entry, reply);
     posting_names_append_show(reply, &ctx->facts, entry);

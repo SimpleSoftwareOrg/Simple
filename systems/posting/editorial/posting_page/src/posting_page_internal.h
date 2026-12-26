@@ -21,6 +21,8 @@ typedef enum posting_page_fact {
     POSTING_PAGE_FACT_MORE_PUBS = 15
 } posting_page_fact;
 
+extern const char posting_page_missing_event_text[];
+
 void posting_page_put_ids(const posting_page_wait_row *input, posting_columns_item *item);
 void posting_page_put_night(const posting_page_wait_row *input, posting_columns_item *item);
 void posting_page_put_leaves(const posting_page_wait_row *input, const posting_view_buf *text_buf,
