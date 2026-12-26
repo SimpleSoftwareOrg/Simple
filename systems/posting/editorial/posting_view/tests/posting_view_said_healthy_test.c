@@ -227,7 +227,8 @@ static void healthy_check_case(ctest_t *test, posting_view_show_kit_case which, 
     row.can_approve = rows_data_text(&healthy_data, row.place, core_str_from_cstr("can_approve"), healthy_digits);
     posting_view_bench_id(post_id, 0x10u, POSTING_VIEW_SHOW_KIT_POST);
     if (healthy_call_approve(post_id, row.hash, &answer) && answer.outcome == POSTING_OUTCOME_OK) {
-        CHECK_EQ_MEM(test, row.can_approve.ptr, row.can_approve.len, "1", 1u);
+        CHECK_EQ_MEM(test, row.can_approve.ptr, row.can_approve.len,
+                     which == SHOW_KIT_CHANGE_NO_EDIT ? "0" : "1", 1u);
     }
 }
 

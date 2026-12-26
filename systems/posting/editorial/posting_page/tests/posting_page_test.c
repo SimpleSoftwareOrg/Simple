@@ -158,7 +158,7 @@ static void page_test_lang_test_leaves_and_fallbacks(ctest_t *test) {
     CHECK_EQ_U64(test, page_test_built.item.test, 1u);
     CHECK_EQ_I64(test, page_test_built.item.leaves, 1800003600);
     CHECK(test, core_str_eq(page_test_built.item.leaves_words, core_str_from_cstr("Friday, 15 January 2027 at 09:00")));
-    CHECK(test, core_str_eq(page_test_built.item.needs, core_str_from_cstr("Waits for a yes")));
+    CHECK(test, core_str_eq(page_test_built.item.needs, core_str_from_cstr("Needs a look")));
     CHECK_EQ_U64(test, page_test_built.item.step.len, 0u);
     CHECK_EQ_U64(test, page_test_built.item.step_kind, 0u);
     input.lang[0] = '\0';

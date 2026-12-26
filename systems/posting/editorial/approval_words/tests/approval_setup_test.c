@@ -177,6 +177,19 @@ static void t_a_live_post_asks_for_nothing(ctest_t *test) {
                            "the event was cancelled. If it should not stay online, delete it there by hand, then call resolve as `alerts` says."));
 }
 
+static void t_only_a_draft_is_marked_as_said_to_be_approved(ctest_t *test) {
+    static const uint8_t states[3] = {EDITORIAL_POST_DRAFT, EDITORIAL_POST_STALE_STATE, EDITORIAL_POST_SCHEDULED_STATE};
+    for (uint32_t index = 0; index < 3; index++) {
+        posting_parts parts = {0};
+        posting_view_buf buf = {.data = setup_room, .cap = sizeof setup_room, .parts = &parts};
+        approval_words_case item = {.found = &setup_found, .why = POSTING_APPROVAL_EVENT_MOVED, .state = states[index]};
+        setup_open(true);
+        setup_found.can_edit = 1;
+        approval_words_online(&buf, &item);
+        CHECK_EQ_U64(test, (parts.flags & POSTING_PARTS_FLAG_SAID_APPROVE) != 0u, states[index] == EDITORIAL_POST_DRAFT);
+    }
+}
+
 static void t_a_channel_that_cannot_take_down_gets_another_way(ctest_t *test) {
     setup_open(true);
     CHECK(test, setup_says(POSTING_APPROVAL_EDIT_ONLY, 0, 0,
@@ -337,6 +350,7 @@ CTEST_SUITE("approval_setup",
             {"the_test_bot_is_named_after_the_place", t_the_test_bot_is_named_after_the_place},
             {"the_place_line_says_when_the_place_was_changed", t_the_place_line_says_when_the_place_was_changed},
             {"a_live_post_asks_for_nothing", t_a_live_post_asks_for_nothing},
+            {"only_a_draft_is_marked_as_said_to_be_approved", t_only_a_draft_is_marked_as_said_to_be_approved},
             {"a_channel_that_cannot_take_down_gets_another_way", t_a_channel_that_cannot_take_down_gets_another_way},
             {"the_picture_of_a_live_post_stays", t_the_picture_of_a_live_post_stays},
             {"a_new_picture_for_a_live_post_is_refused", t_a_new_picture_for_a_live_post_is_refused})

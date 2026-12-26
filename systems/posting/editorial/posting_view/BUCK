@@ -589,3 +589,64 @@ c_test(
         "//systems/posting/editorial/posting_columns:posting_columns",
     ],
 )
+
+c_test(
+    name = "posting_view_action_test",
+    srcs = ["tests/posting_view_action_test.c"],
+    deps = [
+        ":a1_kit",
+        ":said_kit",
+        "//lib/base/core:core",
+        "//lib/view/rows:rows",
+        "//systems/posting/editorial/posting_columns:posting_columns",
+    ],
+)
+
+c_test(
+    name = "posting_view_follow_replay_test",
+    srcs = ["tests/posting_view_follow_replay_test.c"],
+    deps = [
+        ":a1_kit",
+        "//lib/view/rows:rows",
+    ],
+)
+
+c_test(
+    name = "posting_view_list_step_test",
+    srcs = ["tests/posting_view_list_step_test.c"],
+    deps = [
+        ":a1_kit",
+        ":said_kit",
+        ":waiting_kit",
+    ],
+)
+
+c_test(
+    name = "posting_view_draft_words_test",
+    srcs = ["tests/posting_view_draft_words_test.c"],
+    deps = [
+        ":show_kit",
+        "//lib/view/rows:rows",
+        "//systems/posting/editorial/posting_columns:posting_columns",
+    ],
+)
+
+c_test(
+    name = "posting_view_table_test",
+    srcs = ["tests/posting_view_table_test.c"],
+    deps = [
+        "//systems/posting/editorial/alert_words:alert_words",
+        "//systems/posting/editorial/failed_words:failed_words",
+        "//systems/posting/editorial/held_words:held_words",
+        "//systems/posting/editorial/live_words:live_words",
+        "//systems/posting/editorial/lost_words:lost_words",
+        "//systems/posting/editorial/need_words:need_words",
+        "//systems/posting/editorial/post_moves:post_moves",
+        "//systems/posting/editorial/posting_lines:posting_lines",
+        "//systems/posting/editorial/posting_words:posting_words",
+        "//systems/posting/editorial/sent_place:sent_place",
+        "//systems/posting/editorial/stand_words:stand_words",
+        "//systems/posting/editorial/stopped_words:stopped_words",
+        "//systems/posting/shared/posting_approval:posting_approval",
+    ],
+)

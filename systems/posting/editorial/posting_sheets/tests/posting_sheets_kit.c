@@ -6,10 +6,10 @@
 
 enum { SHEETS_KIT_NOW = 1800000000 };
 
-static const char *const KIT_LIST_LEFT_OUT[] = {"post", "pub", "leaves_words", "step", "step_kind", "picture", "picture_state", "lang", "can_approve"};
-static const char *const KIT_PLANNED_LEFT_OUT[] = {"post", "pub", "leaves_words", "step", "step_kind", "picture", "picture_state", "lang", "can_approve",
+static const char *const KIT_LIST_LEFT_OUT[] = {"post", "pub", "leaves_words", "step", "step_kind", "picture", "picture_state", "lang"};
+static const char *const KIT_PLANNED_LEFT_OUT[] = {"post", "pub", "leaves_words", "step", "step_kind", "picture", "picture_state", "lang",
                                                    "state", "state_words", "needs", "beginning"};
-static const char *const KIT_NOT_SENT_LEFT_OUT[] = {"post", "pub", "leaves_words", "step_kind", "picture", "picture_state", "lang", "can_approve", "beginning"};
+static const char *const KIT_NOT_SENT_LEFT_OUT[] = {"post", "pub", "leaves_words", "step_kind", "picture", "picture_state", "lang", "beginning"};
 static const char *const KIT_POST_LEFT_OUT[] = {"open", "post", "pub", "night", "step_kind", "picture", "picture_state", "lang", "can_approve",
                                                 "event", "revision", "goes_to", "deed", "deed_words", "written", "hash", "channel_state",
                                                 "channel_state_words", "can_delete", "unread"};
