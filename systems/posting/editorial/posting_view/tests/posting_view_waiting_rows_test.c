@@ -178,6 +178,20 @@ static void wait_rows_seed_group_19(void) {
     posting_view_wait_kit_post(1u, 1u, EDITORIAL_POST_SCHEDULED_STATE, POSTING_VIEW_WAIT_KIT_DAY);
 }
 
+static void wait_rows_seed_group_20(void) {
+    publications_book *pubs = posting_view_bench_pubs();
+    publications_record *rec;
+    uint32_t slot;
+    posting_view_wait_kit_channel(1u, "news", 1u, 0u);
+    posting_view_wait_kit_post(1u, 1u, EDITORIAL_POST_SCHEDULED_STATE, POSTING_VIEW_WAIT_KIT_DAY);
+    posting_view_wait_kit_pub(1u, 1u, EDITORIAL_PUB_FAILED_STATE, 0u);
+    slot = pubs->count - 1u;
+    rec = &pubs->records[slot];
+    rec->actor = EDITORIAL_PUB_ACTOR_PERSON;
+    (void)publications_key(rec->post_id, rec->revision, rec->channel, rec->pub_id);
+    (void)posting_pub_index_insert(pubs->index, rec->pub_id, slot);
+}
+
 static const wait_rows_expect wait_rows_exp_group[POSTING_VIEW_GROUPS] = {
     [1] = {"needs_a_yes", "Needs a yes", "a picture is missing: this channel needs one, the post has none",
            "put the picture into the event's page in the calendar; the draft follows by itself, then approve it",
@@ -251,6 +265,10 @@ static const wait_rows_expect wait_rows_exp_group[POSTING_VIEW_GROUPS] = {
             "its day became a quiet day after its time was set, so it does not go out on that day",
             "withdraw it, or schedule it for a day that is not quiet",
             "(event not known)", "Channel 1", "20834", "10000000000000000000000000000001", NULL,
+            "post:10000000000000000000000000000001", "Post body", "0"},
+    [20] = {"not_sent", "Not sent", "a person reported that it was not posted",
+            "look at it with show, then withdraw it, call edit, approve it and schedule it again; or only withdraw it",
+            "(event not known)", "News", "20834", "10000000000000000000000000000001", NULL,
             "post:10000000000000000000000000000001", "Post body", "0"},
 };
 
@@ -326,6 +344,9 @@ static void t_waiting_rows_groups_14_to_19(ctest_t *test) {
     CHECK(test, posting_view_wait_kit_open(&wait_rows_bench));
     wait_rows_seed_group_19();
     wait_rows_compare_text_and_data(test, &wait_rows_exp_group[19]);
+    CHECK(test, posting_view_wait_kit_open(&wait_rows_bench));
+    wait_rows_seed_group_20();
+    wait_rows_compare_text_and_data(test, &wait_rows_exp_group[20]);
 }
 
 CTEST_SUITE("posting_view_waiting_rows",

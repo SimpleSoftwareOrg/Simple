@@ -98,6 +98,9 @@ const publications_record *posting_facts_own_pub(const posting_view_facts *facts
 const posting_alert_record *posting_view_missed(const posting_view_facts *facts, const posts_entry *entry);
 void posting_view_append_missed(posting_view_buf *buf, const posting_view_facts *facts, const posting_alert_record *missed);
 bool posting_facts_is_online(const posting_view_facts *facts, const uint8_t post_id[EDITORIAL_ID_BYTES]);
+const publications_record *posting_facts_own_pub(const posting_view_facts *facts, const posts_entry *entry);
+bool posting_facts_leaves_again(const posting_view_facts *facts, const posts_entry *entry);
+bool posting_facts_not_sent(const posting_view_facts *facts, const posts_entry *entry);
 bool posting_facts_goes_nowhere(const posting_view_facts *facts, const posts_entry *entry);
 bool posting_facts_lost_its_place(const posting_view_facts *facts, const posts_entry *entry);
 bool posting_facts_alerts_nowhere(const posting_view_facts *facts, const posts_entry *entry);
@@ -129,7 +132,6 @@ void posting_view_put_lost_plan(posting_view_buf *buf, const posting_view_facts 
 bool posting_view_is_missed_post(const posting_view_facts *facts, const posts_entry *entry);
 bool posting_view_is_lost_plan(const posting_view_facts *facts, const posts_entry *entry);
 int64_t posting_view_wait_stamp(const posts_entry *entry);
-void posting_view_put_proposed(posting_view_buf *buf, const posting_when_plan *plan);
 void posting_view_fill_wait_row(const posting_view_facts *facts, const posting_order_key *item, const posting_when_plan *proposed,
                                 posting_view_buf *buf);
 lost_words_step posting_facts_list_step(const posting_view_facts *facts, const posts_entry *entry);
