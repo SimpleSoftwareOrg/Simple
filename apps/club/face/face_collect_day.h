@@ -11,6 +11,7 @@
 #include "systems/house/knowhow/knowhow_keep/knowhow_keep.h"
 #include "systems/money/pos/view_categories/view_categories.h"
 #include "systems/money/pos/view_products/view_products.h"
+#include "systems/posting/editorial/posting_view/posting_view_sheets.h"
 #include "systems/venue/calendar/calendar_view/calendar_view.h"
 #include "systems/venue/staff/view_shifts/view_shifts.h"
 
@@ -21,6 +22,7 @@ typedef struct face_day_scratch {
     view_categories_scratch categories;
     view_products_scratch products;
     knowhow_keep_scratch knowhow;
+    posting_view_scratch posts;
 } face_day_scratch;
 
 typedef struct face_day_from {

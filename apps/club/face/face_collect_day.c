@@ -2,6 +2,7 @@
 
 #include "apps/club/face/face_collect_bar.h"
 #include "apps/club/face/face_collect_knowhow.h"
+#include "apps/club/face/face_collect_posts.h"
 #include "apps/club/face/looks.h"
 #include "lib/fmt/eutime/eutime.h"
 #include "lib/view/words/words.h"
@@ -98,6 +99,11 @@ bool face_day_works_tonight(const face_day_from *from, const face_day_ask *ask) 
     return reader.roster != NULL && reader.calendar != NULL && shifts_of_person(&reader, &query, NULL, 0) > 0;
 }
 
+static bool day_of_a_system(const face_day_from *from, const face_day_ask *ask, face_day_answer *answer) {
+    if (face_is_posts(ask->look)) return face_collect_posts(from, ask, answer);
+    return face_is_knowhow(ask->look) ? face_collect_knowhow(from, ask, answer) : face_collect_bar(from, ask, answer);
+}
+
 bool face_collect_day(const face_day_from *from, const face_day_ask *ask, face_day_answer *answer) {
     if (answer == NULL) return false;
     answer->bytes = 0;
@@ -108,5 +114,5 @@ bool face_collect_day(const face_day_from *from, const face_day_ask *ask, face_d
     answer->gone = ask->after.len > 0;
     if (ask->look == &club_look_calendar_night) return day_one_night(from, ask, answer);
     if (ask->look == &club_look_shifts_mine) return day_mine(from, ask, answer);
-    return face_is_knowhow(ask->look) ? face_collect_knowhow(from, ask, answer) : face_collect_bar(from, ask, answer);
+    return day_of_a_system(from, ask, answer);
 }

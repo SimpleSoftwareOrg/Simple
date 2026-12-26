@@ -21,6 +21,22 @@ static const states_row states_rows[] = {
     {&club_look_recipes_get, {"pos.menu", "recipes.book"}},
     {&club_look_knowhow_list, {"house.roles", "knowhow.book", "knowhow.text", "knowhow.receipts"}},
     {&club_look_knowhow_get, {"house.roles", "knowhow.book", "knowhow.text", "knowhow.receipts"}},
+    {&club_look_posting_not_sent_posts,
+     {"editorial.posts", "editorial.publications", "editorial.drafting", "editorial.posting_alerts",
+      "editorial.pub_marks", "posting.content", "editorial.pub_follow", "editorial.rules",
+      "editorial.week_batch", "editorial.schedule", "editorial.posting_view_messages", "editorial.setup_owners", "editorial.posting_access"}},
+    {&club_look_posting_waiting_posts,
+     {"editorial.posts", "editorial.publications", "editorial.drafting", "editorial.posting_alerts",
+      "editorial.pub_marks", "posting.content", "editorial.pub_follow", "editorial.rules",
+      "editorial.week_batch", "editorial.schedule", "editorial.posting_view_messages", "editorial.setup_owners", "editorial.posting_access"}},
+    {&club_look_posting_planned_posts,
+     {"editorial.posts", "editorial.publications", "editorial.drafting", "editorial.posting_alerts",
+      "editorial.pub_marks", "posting.content", "editorial.pub_follow", "editorial.rules",
+      "editorial.week_batch", "editorial.schedule", "editorial.posting_view_messages", "editorial.setup_owners", "editorial.posting_access"}},
+    {&club_look_posting_one_post,
+     {"editorial.posts", "editorial.publications", "editorial.drafting", "editorial.posting_alerts",
+      "editorial.pub_marks", "posting.content", "editorial.pub_follow", "editorial.rules",
+      "editorial.week_batch", "editorial.schedule", "editorial.posting_view_messages", "editorial.setup_owners", "editorial.posting_access"}},
 };
 
 uint32_t face_states_of(const face_look *look, const char *const **names) {
