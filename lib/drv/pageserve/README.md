@@ -22,7 +22,7 @@ The names stand in any order, each at most once; `at`, `wide` and `line` are nee
 
 - `at`: the address of a page, at most 128 bytes. What follows its `?` goes to the page as it is, parted by `,`. `from`: the page before, by the same rule, or empty.
 - `wide`: 200 to 9,999. `line`: 6 to 80. `ground`: 1 for a coarse pointer, else 0.
-- `emoji`: `1` when the page claims its device draws emoji in colour. It is a claim, never a right: missing, repeated (even twice `1`) or any other value counts as no and does not refuse the look. A value still holds at most 16 visible ASCII bytes. It may decide only how something is shown and whether a question may be put on a page, never what somebody may do.
+- `emoji`: `1` when the page claims its device draws emoji in colour. The page says it only after its first picture and after the file for emoji has arrived, so the first look of a page never carries it. It is a claim, never a right: missing, repeated (even twice `1`) or any other value counts as no and does not refuse the look. A value still holds at most 16 visible ASCII bytes. It may decide only how something is shown and whether a question may be put on a page, never what somebody may do.
 - `holds`: up to two entries `surface.stamp.components.values.bytes.settings`, parted by `,`; at most 512 components, 2,047 values, 32,768 bytes and
   32,768 bytes of settings each. The last number may be missing.
 - `trouble`: what the drawing engine reported since the last look, digits 1 to 8 parted by `,`, each once: 1 signs, 2 unsent, 3 left, 4 other, 5 refused, 6 lost, 7 broken, 8 package.

@@ -90,14 +90,14 @@ function holding() {
 
 function colours() {
   try {
-    const pen = new OffscreenCanvas(24, 24).getContext("2d", { willReadFrequently: true });
-    pen.font = "16px sans-serif";
+    const pen = new OffscreenCanvas(32, 24).getContext("2d", { willReadFrequently: true });
+    pen.font = "16px emoji, sans-serif";
     pen.fillStyle = "#000";
     pen.textBaseline = "top";
     const tinted = (sign) => {
-      pen.clearRect(0, 0, 24, 24);
+      pen.clearRect(0, 0, 32, 24);
       pen.fillText(sign, 0, 2);
-      const data = pen.getImageData(0, 0, 24, 24).data;
+      const data = pen.getImageData(0, 0, 32, 24).data;
       let count = 0;
       for (let index = 0; index < data.length; index += 4) {
         const spread = Math.max(data[index], data[index + 1], data[index + 2]) - Math.min(data[index], data[index + 1], data[index + 2]);
@@ -105,13 +105,30 @@ function colours() {
       }
       return count;
     };
-    return tinted("A") === 0 && tinted("\u{1F600}") >= 12;
+    const one = pen.measureText("\u{1F600}").width;
+    const single = (sign) => {
+      const wide = pen.measureText(sign).width;
+      return wide > 0 && wide <= one * 1.25;
+    };
+    const signs = ["\u{1FAE0}", "\u{1F1E7}\u{1F1EC}", "\u{1FAF1}\u{1F3FB}\u200D\u{1FAF2}\u{1F3FC}"];
+    return tinted("A") === 0 && signs.every((sign) => tinted(sign) >= 12 && single(sign));
   } catch {
     return false;
   }
 }
 
-const emoji = colours();
+let emoji = null;
+
+const uiBase = () => document.querySelector("meta[name=\"jui\"]").content;
+
+async function probeEmoji() {
+  try {
+    const answer = await request(`${uiBase()}js/signs.js`, new AbortController(), true);
+    if (emoji === null && answer.ok && answer.text.length > 0) emoji = colours();
+  } catch {
+    return;
+  }
+}
 
 function address() {
   const letter = parseFloat(getComputedStyle(document.documentElement).fontSize) / 16;
@@ -122,14 +139,17 @@ function address() {
   return `/look?at=${goal.at}${holding()}&wide=${wide}&line=${line}&ground=${coarse() ? 1 : 0}${emoji ? "&emoji=1" : ""}${report ? `&trouble=${report}` : ""}`;
 }
 
-async function request(target, stop) {
+async function request(target, stop, full) {
   const wait = setTimeout(() => stop.abort(), READ_MS);
   try {
     const answer = await fetch(target, {
-      credentials: "same-origin", redirect: "manual", cache: "no-store", headers: { "X-Requested-With": "XMLHttpRequest" }, signal: stop.signal,
+      credentials: "same-origin", redirect: "manual", cache: full ? "default" : "no-store", headers: { "X-Requested-With": "XMLHttpRequest" }, signal: stop.signal,
     });
     if (answer.type === "opaqueredirect") return { status: 401, text: "" };
-    return { status: answer.status, text: await answer.text() };
+    if (!full) return { status: answer.status, text: await answer.text() };
+    const type = answer.headers.get("content-type") ?? "";
+    if (!answer.ok || answer.redirected || !/^(?:text|application)\/(?:x-)?(?:java|ecma)script(?:\s*;|$)/i.test(type)) return { ok: false, text: "" };
+    return { ok: true, text: await answer.text() };
   } catch {
     return { status: 0, text: "" };
   } finally {
@@ -247,10 +267,15 @@ async function look(next) {
   settled();
   const mine = asking = new AbortController();
   const asked = [...troubles];
+  const claimed = emoji === true;
   slow = [setTimeout(() => byId("stage").classList.add("busy"), LINE_MS), setTimeout(() => shown && say("wait", LONG), LONG_MS)];
   const answer = await request(address(), mine);
   if (mine !== asking) return;
   settled();
+  if (answer.status === 400 && claimed) {
+    emoji = false;
+    return look(goal);
+  }
   if (answer.status !== 200) return refused(answer.status);
   answered(asked);
   try {
@@ -374,6 +399,7 @@ function pictured() {
   shown = true;
   say("wait", "");
   tint(FRAMES);
+  probeEmoji();
 }
 
 function heard(source, message) {
@@ -388,7 +414,7 @@ function heard(source, message) {
 }
 
 async function start() {
-  const base = document.querySelector("meta[name=\"jui\"]").content;
+  const base = uiBase();
   const { startJui } = await import(`${base}js/main.js`);
   return startJui(byId("screen"), {
     core: `${base}jui.wasm`, protocol: `${base}protocol.wasm`, packages: `${base}catalogs/site.json`, layout: `${base}catalogs/site.json`,

@@ -125,7 +125,7 @@ static const char *const club_asks[] = {"`/look?at=${goal.at}${holding()}&wide=$
                                         "[page.surface, page.stamp, ...page.weight].join(\".\")",
                                         "\"X-Requested-With\": \"XMLHttpRequest\"",
                                         "redirect: \"manual\"",
-                                        "cache: \"no-store\"",
+                                        "cache: full ? \"default\" : \"no-store\"",
                                         "{ signs: 1, unsent: 2, left: 3, other: 4, refused: 5, lost: 6, broken: 7, package: 8 }",
                                         "document.querySelector(\"meta[name=\\\"jui\\\"]\").content"};
 
@@ -165,21 +165,79 @@ static void t_the_renderer_gets_no_address_it_could_send_its_recording_to(ctest_
     CHECK_EQ_U64(test, club_count(club_js(), "page: false"), 1);
 }
 
+static core_str_t club_body(core_str_t script, const char *head) {
+    size_t start = club_next(script, head, 0);
+    size_t end = club_next(script, "\n}\n", start);
+    if (start >= script.len || end >= script.len) return (core_str_t){.ptr = "", .len = 0};
+    return (core_str_t){.ptr = script.ptr + start, .len = end - start + 2};
+}
+
 static void t_the_script_asks_about_emoji(ctest_t *test) {
     core_str_t script = club_js();
-    size_t start = club_next(script, "function colours()", 0);
-    size_t end = club_next(script, "\nfunction ", start);
-    core_str_t body = {.ptr = script.ptr + start, .len = end > start ? end - start : 0};
     CHECK_EQ_U64(test, club_count(script, "&emoji=1"), 1);
     CHECK(test, club_next(script, "&ground=", 0) < club_next(script, "&emoji=1", 0));
     CHECK(test, club_next(script, "&emoji=1", 0) < club_next(script, "&trouble=", 0));
-    CHECK_EQ_U64(test, club_count(script, "const emoji = colours();"), 1);
-    CHECK(test, start < script.len && start < end);
-    CHECK_EQ_U64(test, club_count(body, "\"A\""), 1);
-    CHECK_EQ_U64(test, club_count(body, "\"\\u{1F600}\""), 1);
+    CHECK_EQ_U64(test, club_count(script, "const emoji ="), 0);
+    CHECK_EQ_U64(test, club_count(script, "let emoji = null;"), 1);
+    CHECK_EQ_U64(test, club_count(script, "signs.js"), 1);
     CHECK_EQ_U64(test, club_count(script, "navigator.userAgent"), 0);
     CHECK_EQ_U64(test, club_count(script, "document.fonts"), 0);
     CHECK_EQ_U64(test, club_count(script, "queryLocalFonts"), 0);
+}
+
+static const char *const club_colour_lines[] = {
+    "new OffscreenCanvas(32, 24).getContext(\"2d\", { willReadFrequently: true });",
+    "pen.font = \"16px emoji, sans-serif\";",
+    "pen.clearRect(0, 0, 32, 24);",
+    "pen.getImageData(0, 0, 32, 24).data;",
+    "if (data[index + 3] >= 128 && spread >= 64) count++;",
+    "const one = pen.measureText(\"\\u{1F600}\").width;",
+    "return wide > 0 && wide <= one * 1.25;",
+    "const signs = [\"\\u{1FAE0}\", \"\\u{1F1E7}\\u{1F1EC}\", \"\\u{1FAF1}\\u{1F3FB}\\u200D\\u{1FAF2}\\u{1F3FC}\"];",
+    "return tinted(\"A\") === 0 && signs.every((sign) => tinted(sign) >= 12 && single(sign));"};
+
+static void t_the_emoji_check_judges_three_signs_and_their_width(ctest_t *test) {
+    core_str_t body = club_body(club_js(), "function colours()");
+    CHECK(test, body.len > 0);
+    for (size_t index = 0; index < sizeof club_colour_lines / sizeof club_colour_lines[0]; index++) {
+        CHECK_EQ_U64(test, club_count(body, club_colour_lines[index]), 1);
+    }
+}
+
+static const char *const club_probe_lines[] = {
+    "const answer = await request(`${uiBase()}js/signs.js`, new AbortController(), true);",
+    "if (emoji === null && answer.ok && answer.text.length > 0) emoji = colours();"};
+
+static const char *const club_signs_checks[] = {
+    "const type = answer.headers.get(\"content-type\") ?? \"\";",
+    "if (!answer.ok || answer.redirected || !/^(?:text|application)\\/(?:x-)?(?:java|ecma)script(?:\\s*;|$)/i.test(type)) return { ok: false, text: \"\" };",
+    "return { ok: true, text: await answer.text() };"};
+
+static void t_the_emoji_claim_waits_for_the_first_picture_and_signs_file(ctest_t *test) {
+    core_str_t script = club_js();
+    core_str_t probe = club_body(script, "async function probeEmoji()");
+    core_str_t request_body = club_body(script, "async function request(");
+    core_str_t pictured = club_body(script, "function pictured()");
+    CHECK(test, probe.len > 0 && request_body.len > 0 && pictured.len > 0);
+    CHECK_EQ_U64(test, club_count(script, "probeEmoji();"), 1);
+    CHECK(test, club_next(pictured, "shown = true;", 0) < club_next(pictured, "probeEmoji();", 0));
+    CHECK(test, club_next(pictured, "probeEmoji();", 0) < pictured.len);
+    for (size_t index = 0; index < sizeof club_probe_lines / sizeof club_probe_lines[0]; index++) {
+        CHECK_EQ_U64(test, club_count(probe, club_probe_lines[index]), 1);
+    }
+    for (size_t index = 0; index < sizeof club_signs_checks / sizeof club_signs_checks[0]; index++) {
+        CHECK_EQ_U64(test, club_count(request_body, club_signs_checks[index]), 1);
+    }
+}
+
+static void t_a_refused_emoji_claim_is_dropped_and_retried_once(ctest_t *test) {
+    core_str_t look = club_body(club_js(), "async function look(next)");
+    size_t claim = club_next(look, "  const claimed = emoji === true;\n", 0);
+    size_t ask = club_next(look, "  const answer = await request(address(), mine);\n", 0);
+    size_t drop = club_next(look, "  if (answer.status === 400 && claimed) {\n    emoji = false;\n    return look(goal);\n  }\n", 0);
+    size_t refuse = club_next(look, "  if (answer.status !== 200) return refused(answer.status);\n", 0);
+    CHECK(test, look.len > 0);
+    CHECK(test, claim < ask && ask < drop && drop < refuse && refuse < look.len);
 }
 
 CTEST_SUITE("clubd_club_page", {"the_files_of_the_club_page_stay_small", t_the_files_of_the_club_page_stay_small},
@@ -192,4 +250,7 @@ CTEST_SUITE("clubd_club_page", {"the_files_of_the_club_page_stay_small", t_the_f
             {"every_button_of_the_server_does_something", t_every_button_of_the_server_does_something},
             {"a_press_during_a_look_ends_it_and_a_late_answer_is_dropped", t_a_press_during_a_look_ends_it_and_a_late_answer_is_dropped},
             {"the_renderer_gets_no_address_it_could_send_its_recording_to", t_the_renderer_gets_no_address_it_could_send_its_recording_to},
-            {"the_script_asks_about_emoji", t_the_script_asks_about_emoji})
+            {"the_script_asks_about_emoji", t_the_script_asks_about_emoji},
+            {"the_emoji_check_judges_three_signs_and_their_width", t_the_emoji_check_judges_three_signs_and_their_width},
+            {"the_emoji_claim_waits_for_the_first_picture_and_signs_file", t_the_emoji_claim_waits_for_the_first_picture_and_signs_file},
+            {"a_refused_emoji_claim_is_dropped_and_retried_once", t_a_refused_emoji_claim_is_dropped_and_retried_once})
