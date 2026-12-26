@@ -4,6 +4,8 @@
 
 #include "lib/rt/evplan/src/evplan_internal.h"
 
+static const uint16_t HOST_ONLY_KINDS[] = {EV_KIND_STARTED};
+
 static uint32_t input_entry_bytes(const ev_system *system) {
     uint16_t inputs = evplan_listed(system->inputs, system->input_count, EV_MAX_INPUTS);
     uint64_t largest = 0;
@@ -61,6 +63,10 @@ static void mark(evplan_work *work, uint16_t system, uint16_t kind, uint16_t fla
     row->flags = (uint16_t)(row->flags | flag);
 }
 
+void evplan_mark_host_only(evplan_work *work, uint16_t system, const uint16_t *kinds, uint16_t count) {
+    for (uint16_t index = 0; index < count; index++) mark(work, system, kinds[index], EVPLAN_INPUT | EVPLAN_HOST_ONLY);
+}
+
 typedef struct evplan_marks {
     const ev_kind_ref *refs;
     uint16_t count;
@@ -89,7 +95,7 @@ static void mark_system(evplan_work *work, uint16_t system) {
     evplan_marks inputs = {decl->inputs, evplan_listed(decl->inputs, decl->input_count, EV_MAX_INPUTS), EVPLAN_INPUT};
     evplan_marks outlets = {decl->outlets, evplan_listed(decl->outlets, decl->outlet_count, EV_MAX_OUTLETS),
                             EVPLAN_OUTLET};
-    mark(work, system, EV_KIND_STARTED, EVPLAN_INPUT);
+    evplan_mark_host_only(work, system, HOST_ONLY_KINDS, sizeof HOST_ONLY_KINDS / sizeof HOST_ONLY_KINDS[0]);
     mark(work, system, EV_KIND_STEP_REFUSED, EVPLAN_OUTLET);
     mark_list(work, system, &inputs);
     mark_list(work, system, &outlets);

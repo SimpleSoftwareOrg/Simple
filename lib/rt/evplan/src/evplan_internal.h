@@ -87,6 +87,7 @@ evplan_rc evplan_state_shared(const ev_application *application, evwire_report *
 void evplan_fill_kinds(evplan_work *work);
 void evplan_fill_instances(evplan_work *work);
 void evplan_fill_flags(evplan_work *work);
+void evplan_mark_host_only(evplan_work *work, uint16_t system, const uint16_t *kinds, uint16_t count);
 void evplan_fill_refs(evplan_work *work);
 evplan_rc evplan_link_rules(const evplan *plan, evwire_report *report);
 bool evplan_resolve_bounds(const evplan *plan, evwire_report *report);
