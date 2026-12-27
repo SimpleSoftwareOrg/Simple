@@ -23,8 +23,10 @@ c_library(
         "//lib/io/posix_fs:posix_fs",
         "//lib/io/posix_rand:posix_rand",
         "//lib/mod/clock/catalog:catalog",
+        "//lib/mod/project/catalog:catalog",
         "//lib/mod/ui/catalog:catalog",
         "//lib/rt/evdecl:evdecl",
+        "//systems/factory_work/projects/catalog:catalog",
         "//systems/factory_work/run/catalog:catalog",
         "//systems/factory_work/screen/catalog:catalog",
         "//systems/factory_work/screen/screen_press:screen_press",
@@ -63,7 +65,11 @@ c_library(
 c_test(
     name = "handback_plan_test",
     srcs = ["tests/handback_plan_test.c"],
-    deps = [":handback"],
+    deps = [
+        ":handback",
+        "//lib/mod/project/catalog:book",
+        "//systems/factory_work/projects/catalog:catalog",
+    ],
 )
 
 c_test(

@@ -22,6 +22,9 @@ Neither side starts a program or sends anything: every outlet is taken and dropp
 - Add it to the list of kinds that may be skipped only when an older version stays right without it. The reader of the
   piece decides that. A kind that is missing there makes the check red as soon as it is written.
 
+`project.set` is an input and may be skipped: an older version has one project and goes on with it. `project.held` is not in the plan, because nothing
+writes it yet and an older version would start work on a project that is held.
+
 ## Between the two processes
 
 The old program is started as `OLD-PROGRAM serve WORK-DIR` and answers messages on its standard input and output
