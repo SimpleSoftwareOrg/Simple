@@ -99,7 +99,8 @@ static void t_a_correction_after_the_event_moved(ctest_t *test) {
     yes_correct(test);
     approval_kit_event(test, APPROVAL_KIT_START + YES_HOUR_S, YES_PUBLIC);
     yes_judge(test, &(yes_case){YES_CHANGES, " do not approve this one. Changed since then: the event was moved from Friday, 15 January 2027 at 12:00 to"
-                                             " Friday, 15 January 2027 at 13:00 after this post was written. If the text online names the old time, it is wrong now.\n",
+                                             " Friday, 15 January 2027 at 13:00 after this post was written. If the text online names the"
+                                             " old time, it is wrong now.\n",
                                 YES_AT_ONCE, 1u, 0u});
 }
 
