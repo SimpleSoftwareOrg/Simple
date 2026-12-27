@@ -52,7 +52,7 @@ static bool loopwork_leave(loopwork *work, const loopbook_ticket *ticket, bool c
 
 static bool loopwork_conflict(loopwork *work, const loopbook_ticket *ticket) {
     loopevent *event;
-    if (!loopwork_free(work)) return false;
+    if (!loopwork_free_to_queue(work)) return false;
     if (looprules_rule(LOOPRULES_CONFLICT, ticket->conflicts).then == LOOPRULES_ASIDE) {
         if (!loopwork_aside(work, ticket, core_str_from_cstr("it conflicts with main again"), false)) return false;
         return loopwork_ask_pull(work, "HAND", " conflicts with main again", ticket);
@@ -71,7 +71,7 @@ static bool loopwork_conflict(loopwork *work, const loopbook_ticket *ticket) {
 }
 
 static bool loopwork_rerun(loopwork *work, const loopbook_ticket *ticket) {
-    if (!loopwork_free(work)) return false;
+    if (!loopwork_free_to_queue(work)) return false;
     for (uint32_t index = 0; index < work->pull.runs; index++) {
         loopwork_github(work, "run rerun");
         loopcommand_add_number(&work->command, "", work->pull.run[index]);
@@ -101,7 +101,7 @@ static bool loopwork_red(loopwork *work, const loopbook_ticket *ticket) {
 }
 
 static bool loopwork_queue(loopwork *work, const loopbook_ticket *ticket) {
-    if (!loopwork_free(work)) return false;
+    if (!loopwork_free_to_queue(work)) return false;
     if (ticket->queues >= LOOPWORK_FALLS) {
         if (!loopwork_aside(work, ticket, core_str_from_cstr("it fell out of the merge queue three times"), true)) return false;
         return loopwork_ask_pull(work, "HAND", " fell out of the merge queue three times", ticket);
