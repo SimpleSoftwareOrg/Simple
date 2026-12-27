@@ -58,6 +58,14 @@ uint8_t pub_marks_gone_word_kind(const pub_marks_books *books, const publication
     return pub_marks_is_typed(books, record) ? PUB_MARKS_WORD_TYPED_UNSEEN : PUB_MARKS_WORD_GONE_CHANNEL;
 }
 
+uint8_t pub_marks_missing_kind(const pub_marks_books *books, const publications_record *record) {
+    uint8_t kind = pub_marks_gone_word_kind(books, record);
+    if (kind == PUB_MARKS_WORD_GONE_SERVICE) return kind;
+    if (kind != PUB_MARKS_WORD_GONE_CHANNEL) return PUB_MARKS_WORD_STORED;
+    if (pub_follow_deletion_waits(books->follow, record->pub_id, record->channel)) return PUB_MARKS_WORD_STORED;
+    return pub_marks_mark_of(books, record->pub_id, record->channel) == NULL ? kind : PUB_MARKS_WORD_STORED;
+}
+
 const char *pub_marks_pub_word(const pub_marks_books *books, const publications_channel_view *item) {
     uint8_t kind = pub_marks_pub_word_kind(books, item);
     if (kind == PUB_MARKS_WORD_GONE_SERVICE) return "gone, the service no longer has the post";

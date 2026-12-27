@@ -38,7 +38,8 @@ typedef enum resolve_words_no {
     RESOLVE_WORDS_NO_WAITS = 22,
     RESOLVE_WORDS_NO_STILL_LIVE = 23,
     RESOLVE_WORDS_NO_UNSENT = 24,
-    RESOLVE_WORDS_NO_MAX = 24
+    RESOLVE_WORDS_NO_LEAVING = 25,
+    RESOLVE_WORDS_NO_MAX = 25
 } resolve_words_no;
 
 typedef enum resolve_words_next {
@@ -56,6 +57,7 @@ typedef struct resolve_words_case {
     core_str_t text;
     core_str_t number;
     int64_t now_utc;
+    uint32_t person;
     uint8_t is_edit;
     uint8_t is_newer;
     uint8_t is_withdrawn;
@@ -130,5 +132,10 @@ void resolve_words_refuse(posting_view_buf *buf, resolve_words_no why);
 void resolve_words_taken(posting_view_buf *buf, const uint8_t post_id[EDITORIAL_ID_BYTES], const posting_when_place *owner,
                          const posting_when_moment *start);
 void resolve_words_typed_kept(posting_view_buf *buf, core_str_t number);
+void resolve_words_missing_online(posting_view_buf *buf, const resolve_words_case *item);
+void resolve_words_missing_look(posting_view_buf *buf, const resolve_words_case *item);
+void resolve_words_missing_refuse(posting_view_buf *buf, const resolve_words_case *item);
+void resolve_words_missing_closed(posting_view_buf *buf);
+bool resolve_words_missing_say(posting_view_buf *buf, const resolve_words_case *item, bool is_closed, bool is_look);
 
 #endif

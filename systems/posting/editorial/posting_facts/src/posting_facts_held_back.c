@@ -55,18 +55,20 @@ bool posting_facts_is_held_back(const posting_view_facts *facts, const posts_ent
 }
 
 static bool was_left_online(const posting_view_facts *facts, const posting_alert_record *record) {
+    const post_known_books books = posting_facts_books(facts);
     const publications_record *old = publications_by_id(facts->pubs, record->subject);
     if (pub_follow_left_online(facts->follow, facts->pubs, record->subject) != NULL) return true;
     if (old == NULL || old->state != EDITORIAL_PUB_LIVE_STATE) return false;
-    if (record->reason == POSTING_ALERT_REASON_CHANGE_REFUSED) return posting_facts_change_was_not_sent(facts, record);
+    if (record->reason == POSTING_ALERT_REASON_CHANGE_REFUSED) return post_known_change_was_not_sent(&books, record);
     return record->reason == EDITORIAL_FOLLOW_ALERT_CHANGED;
 }
 
 bool posting_facts_text_is_dropped(const posting_view_facts *facts, const posting_alert_record *record) {
+    const post_known_books books = posting_facts_books(facts);
     const posts_entry *entry = posts_find(facts->posts, record->post_id);
     if (record->kind != POSTING_ALERT_PUB_ATTENTION || facts->follow == NULL || facts->pubs == NULL) return false;
-    if (entry == NULL || entry->state != EDITORIAL_POST_REJECTED_STATE || posting_facts_is_double(facts, record)) return false;
-    return !posting_facts_tells_withdrawal(facts, record) && was_left_online(facts, record);
+    if (entry == NULL || entry->state != EDITORIAL_POST_REJECTED_STATE || post_known_is_double(&books, record)) return false;
+    return !post_known_tells_withdrawal(&books, record) && was_left_online(facts, record);
 }
 
 static bool needs_a_person(const posting_view_facts *facts, const posts_entry *entry) {

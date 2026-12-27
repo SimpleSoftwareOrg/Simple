@@ -25,8 +25,15 @@ static void sheet_setup(approval_sheet_sum *sum, const posting_content_approval 
 
 static approval_words_will will_in_words(approval_words_will will) {
     will.day = 0;
+    will.is_missing = 0;
     memset(will.rules, 0, sizeof will.rules);
     return will;
+}
+
+static void sheet_post(approval_sheet_sum *sum, const approval_words_post *post) {
+    if (post->week_sum != NULL) approval_sheet_add(sum, post->week_sum, EDITORIAL_HASH_BYTES);
+    if (post->revision > 1u) approval_sheet_add(sum, &post->revision, sizeof post->revision);
+    approval_sheet_add_pictures(sum, post);
 }
 
 static bool sheet_words(const approval_words_post *post, const posting_content_approval *found, uint8_t out[APPROVAL_SHEET_SUM]) {
@@ -44,8 +51,7 @@ static bool sheet_words(const approval_words_post *post, const posting_content_a
     approval_sheet_add(&sum, post->channel_name.ptr, post->channel_name.len);
     approval_sheet_add(&sum, &will, sizeof will);
     sheet_setup(&sum, found);
-    if (post->week_sum != NULL) approval_sheet_add(&sum, post->week_sum, EDITORIAL_HASH_BYTES);
-    approval_sheet_add_pictures(&sum, post);
+    sheet_post(&sum, post);
     memcpy(out, sum.bytes, APPROVAL_SHEET_SUM);
     return sum.is_whole;
 }
