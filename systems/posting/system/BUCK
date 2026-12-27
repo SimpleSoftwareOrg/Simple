@@ -1595,3 +1595,15 @@ c_test(
         "//systems/venue/people/catalog:catalog",
     ],
 )
+
+c_test(
+    name = "posting_change_sheet_test",
+    srcs = ["tests/posting_kit_judge.c", "tests/posting_change_sheet_test.c"],
+    deps = [":two_weeks_kit"] + _TEST_DEPS + [
+        "//lib/mod/call/catalog:catalog",
+        "//lib/mod/endpoints/catalog:catalog",
+        "//lib/rt/rawfile:rawfile",
+        "//lib/view/rows:rows",
+        "//systems/venue/people/catalog:catalog",
+    ],
+)
