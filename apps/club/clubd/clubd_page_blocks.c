@@ -57,6 +57,7 @@ static const char *const blocks_press_names[CLUBD_PRESS_COUNT] = {"knowhow", "po
 static const char *const blocks_press_pages[CLUBD_PRESS_COUNT] = {"knowhow", "posts", NULL};
 _Static_assert(CALENDAR_VIEW_NAME_BYTES <= POSTING_SHEETS_TITLE_BYTES, "a night's name has room in the title");
 
+static const clubd_press_rules blocks_press_rules = {.is_on = clubd_page_press_on};
 static blocks_desk blocks_place;
 
 static const pageserve_asks *blocks_first(void) {
@@ -72,7 +73,7 @@ static void blocks_told(void *context, const root_page_facts *facts) {
     clubd_page_told(blocks_first()->context, facts);
     desk->facts = (clubd_plan_facts){.memory = facts->memory, .links = facts->links, .link_count = facts->link_count, .note = facts->note};
     desk->press_bits = facts->press;
-    clubd_press_told(facts->host, clubd_page_press_on);
+    clubd_press_told(facts->host, &blocks_press_rules);
     clubd_plan_off_set(facts->off);
     desk->seated = 0;
     desk->bound = clubd_plan_bind(desk->arena, sizeof desk->arena);

@@ -13,9 +13,11 @@ typedef enum clubd_press_family {
     CLUBD_PRESS_COUNT
 } clubd_press_family;
 
-typedef bool (*clubd_press_switch)(clubd_press_family family);
+typedef struct clubd_press_rules {
+    bool (*is_on)(clubd_press_family family);
+} clubd_press_rules;
 
-void clubd_press_told(evhost *host, clubd_press_switch is_on);
+void clubd_press_told(evhost *host, const clubd_press_rules *rules);
 bool clubd_press_begin(void *context, const pageserve_press *press);
 pageserve_step clubd_press_step(void *context, const pageserve_press_handle *handle, pageserve_press_answer *answer);
 void clubd_press_drop(void *context, const pageserve_press_handle *handle);
