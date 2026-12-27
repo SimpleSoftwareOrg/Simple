@@ -22,8 +22,48 @@ c_test(
 )
 
 c_test(
+    name = "rescue_forgets_test",
+    srcs = ["tests/rescue_forgets_test.c"],
+    deps = [
+        ":trialkit",
+        "//apps/factory/rescue:factory_rescue",
+        "//apps/factory/rescue:rescue_trial",
+    ],
+)
+
+c_test(
+    name = "rescue_forgets_unknown_test",
+    srcs = ["tests/rescue_forgets_unknown_test.c"],
+    deps = [
+        ":trialkit",
+        "//apps/factory/rescue:factory_rescue",
+        "//apps/factory/rescue:rescue_trial",
+    ],
+)
+
+c_test(
     name = "releaser_outcome_test",
     srcs = ["tests/releaser_outcome_test.c"],
+    deps = [
+        ":trialkit",
+        ":factory_releaser",
+        ":releaser_trial",
+    ],
+)
+
+c_test(
+    name = "releaser_forgets_test",
+    srcs = ["tests/releaser_forgets_test.c"],
+    deps = [
+        ":trialkit",
+        ":factory_releaser",
+        ":releaser_trial",
+    ],
+)
+
+c_test(
+    name = "releaser_forgets_unknown_test",
+    srcs = ["tests/releaser_forgets_unknown_test.c"],
     deps = [
         ":trialkit",
         ":factory_releaser",
