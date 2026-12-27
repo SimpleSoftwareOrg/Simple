@@ -15,12 +15,12 @@ typedef struct yes_case {
 } yes_case;
 
 static const char YES_ONLINE[] = "{\"ok\":true,\"result\":{\"message_id\":42,\"chat\":{\"id\":-1009998887776,\"type\":\"channel\"}}}";
-static const char YES_CHANGES[] = "\nonline: this post is live. After the approval the message online changes to the text below; until the change has gone out, it"
-                                  " stays as it is. If the text online is right, call reject.";
-static const char YES_LEFT[] = "\nonline: this post is live and stays online as it is, also after the approval. Nothing has to be done unless the text online"
-                               " is wrong. To correct it, approve this new text, then ";
-static const char YES_WITHDRAWN[] = "\nonline: this post was withdrawn and its message is still online. To end it, delete it there by hand, then call resolve as"
-                                    " `alerts` says.";
+static const char YES_CHANGES[] = "\nonline: this post is live. After the approval the message online changes to the text below; until the change has gone out,"
+                                  " it stays as it is. If the text online is right, call reject.";
+static const char YES_LEFT[] = "\nonline: this post is live and stays online as it is, also after the approval. Nothing has to be done unless the"
+                               " text online is wrong. To correct it, approve this new text, then ";
+static const char YES_WITHDRAWN[] = "\nonline: this post was withdrawn and its message is still online. To end it, delete it there by hand, then call resolve"
+                                    " as `alerts` says.";
 static const char YES_AT_ONCE[] = "\nafter approve: the change goes out by itself at once\n";
 static const char YES_NOTHING[] = "\nafter approve: Simple changes nothing online, a person has to change the post there: ";
 
@@ -83,7 +83,8 @@ static void t_a_correction_waits_for_the_switch(ctest_t *test) {
     yes_correct(test);
     yes_switch(test, 0);
     yes_judge(test, &(yes_case){YES_CHANGES, "call reject.\n",
-                                "\nafter approve: nothing goes out while publishing is switched off; when it is switched on in time, the change goes out", 0u, 0u});
+                                "\nafter approve: nothing goes out while publishing is switched off; when it is switched on in time, the change"
+                                " goes out by itself", 0u, 0u});
     yes_switch(test, 1);
     for (uint32_t round = 0; round < 3u; round++) approval_kit_run_to_call(test);
     CHECK(test, approval_kit_calls() == 2u && e2e_area_has_request_text(approval_kit_bench(), "/editMessage"));

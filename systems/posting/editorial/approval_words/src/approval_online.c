@@ -16,16 +16,18 @@ static bool is_left_as_it_is(const approval_words_case *item) {
     return item->state == EDITORIAL_POST_DRAFT && item->will.kind == APPROVAL_WORDS_DOES_NOTHING;
 }
 
+static void put_step_to_the_yes(posting_view_buf *buf, const approval_words_case *item) {
+    const bool draft_ok = item->state == EDITORIAL_POST_DRAFT && item->will.kind != APPROVAL_WORDS_CANNOT &&
+                          item->will.kind != APPROVAL_WORDS_NOT_ASKED;
+    posting_view_buf_cstr(buf, draft_ok ? "approve this new text"
+                                        : item->state == EDITORIAL_POST_DRAFT ? "look at why approve refuses this new text above"
+                                                                              : "call edit, then approve");
+    if (draft_ok) posting_view_buf_mark_said_approve(buf);
+}
+
 static void approval_online_put_step(posting_view_buf *buf, const approval_words_case *item,
                                      bool is_typed, bool has_step) {
-    if (has_step) {
-        const bool draft_ok = item->state == EDITORIAL_POST_DRAFT && item->will.kind != APPROVAL_WORDS_CANNOT &&
-                              item->will.kind != APPROVAL_WORDS_NOT_ASKED;
-        posting_view_buf_cstr(buf, draft_ok ? "approve this new text"
-                                            : item->state == EDITORIAL_POST_DRAFT ? "look at why approve refuses this new text above"
-                                                                                  : "call edit, then approve");
-        if (draft_ok) posting_view_buf_mark_said_approve(buf);
-    }
+    if (has_step) put_step_to_the_yes(buf, item);
     if (is_typed) {
         if (has_step) posting_view_buf_cstr(buf, ", then ");
         posting_view_put_look_first(buf, item->typed_number, POSTING_LINES_LOOK_STEP);
