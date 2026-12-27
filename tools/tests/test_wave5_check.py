@@ -5,7 +5,9 @@ import collections
 import concurrent.futures
 import os
 import re
+import shutil
 import subprocess
+import tempfile
 import unittest
 
 import test_evborders
@@ -130,6 +132,58 @@ class Wave5Check(unittest.TestCase):
                 done = subprocess.run(["bash", SCRIPT, "base"], cwd=built.root, capture_output=True, env={**os.environ, "LC_ALL": "C.UTF-8"})
                 self.assertEqual(done.returncode, 1, done.stderr)
                 self.assertIn(b"put its lines into BUCK or .buckconfig: " + name, done.stderr)
+
+    def test_a_tracked_file_that_git_reads_by_itself_is_refused(self):
+        for name in (".gitattributes", "lib/.gitattributes", "lib/\u00e9/.gitattributes"):
+            with self.subTest(name=name), tree([("write", name, "*.c text eol=crlf\n")], committed=True) as built:
+                self.assertEqual(run_script(built.root, "base")[0], 0)
+                git(built.root, "add", "-f", name)
+                code, output = run_script(built.root, "base")
+                self.assertEqual(code, 1, output)
+                self.assertIn(f"git reads this file and writes other bytes into the tree; take it away: {name}", output)
+
+    def test_a_tracked_link_is_refused(self):
+        for name, target in (("lib/other.txt", "../tools/evborders.py"), ("lib/nowhere", "/nowhere"), ("lib/\u00e9", "."), ("link", "."), ("\nlink", "."), ("\n/link", "."), ("lib/a b", ".")):
+            with self.subTest(name=name), tree(committed=True) as built:
+                os.makedirs(os.path.dirname(os.path.join(built.root, name)), exist_ok=True)
+                os.symlink(target, os.path.join(built.root, name))
+                self.assertEqual(run_script(built.root, "base")[0], 0)
+                git(built.root, "add", "-f", name)
+                code, output = run_script(built.root, "base")
+                self.assertEqual(code, 1, output)
+                self.assertIn(f"a link shows one file under two names; put the file itself here: \"{name.replace(chr(10), ' ')}\"", output)
+
+    def test_a_setting_that_hides_a_submodule_is_refused(self):
+        plain = '[submodule "gate"]\n\tpath = gate\n\turl = https://example.invalid/gate\n'
+        for text, want, said in ((plain, 0, "7 of 7"), (plain + "\tignore = all\n", 1, "take this setting away: submodule.gate.ignore"),
+                                 (plain + "\tIgnore = none\n", 1, "take this setting away: submodule.gate.ignore"), (plain + "\tignore\n", 1, "take this setting away"),
+                                 (plain + "[submodule", 2, "git cannot read .gitmodules")):
+            with self.subTest(text=text), tree([("write", ".gitmodules", text)], committed=True) as built:
+                code, output = run_script(built.root, "base")
+                self.assertEqual(code, want, output)
+                self.assertIn(said, output)
+
+    def test_no_answer_of_a_tool_is_no_yes(self):
+        """The first command that asks for these words prints what it has, then fails."""
+        for tool, words, said in (("git", "ls-files -s", "git cannot list the links"), ("git", "ls-files -z", "git cannot list the files"),
+                                  ("sed", "120000", "git cannot list the links"), ("grep", "BUCK_TREE", "the names of the files cannot be looked through"),
+                                  ("grep", "gitattributes", "the names of the files cannot be looked through")):
+            with self.subTest(tool=tool, words=words), tree(committed=True) as built, tempfile.TemporaryDirectory() as place:
+                with open(os.path.join(place, tool), "w", encoding="utf-8") as file:
+                    file.write(f'#!/bin/bash\n{shutil.which(tool)} "$@"\ncode=$?\ncase "$*" in *"{words}"*) exit 2 ;; esac\nexit "$code"\n')
+                os.chmod(os.path.join(place, tool), 0o755)
+                code, output = run_script(built.root, "base", environment={"PATH": f"{place}:{os.environ['PATH']}"})
+                self.assertEqual(code, 2, output)
+                self.assertIn(said, output)
+
+    def test_many_names_are_looked_through_without_room_for_a_file(self):
+        with tree(committed=True) as built:
+            blob = subprocess.run(["git", "-C", built.root, "hash-object", "-w", "--stdin"], input="x", capture_output=True, text=True, check=True).stdout.strip()
+            names = ["lib/.gitattributes"] + [f"lib/{number:04}{'x' * 100}" for number in range(2000)]
+            subprocess.run(["git", "-C", built.root, "update-index", "--index-info"], input="".join(f"100644 {blob}\t{name}\n" for name in names), text=True, check=True)
+            result = subprocess.run(["bash", "-c", 'ulimit -f 0; exec "$0" base', SCRIPT], cwd=built.root, capture_output=True, text=True, check=False)
+            self.assertEqual(result.returncode, 1, result.stderr)
+            self.assertIn("take it away: lib/.gitattributes", result.stderr)
 
     def test_the_two_files_of_the_root_and_test_data_pass(self):
         names = (".buckconfig", ".buckroot", "tools/tests/fixtures/demo/BUCK.fixture", "tools/desk/packages.txt", ".github/ci/local.buckconfig")

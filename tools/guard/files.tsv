@@ -5,9 +5,12 @@ tools/checks/known.tsv	lines_shut looser=4:removed,trial words=6
 tools/checks/corners.tsv	lines_shut words=3
 tools/checks/stage.tsv	sealed
 tools/checks/gone.tsv	sealed
+tools/checks/known.py	sealed
+tools/realgit	sealed
 tools/guard/files.tsv	lines_shut
 gate	judge
 .buckconfig	sealed
+apps/factory/clone_rows	sealed
 apps/factory/container	sealed
 apps/factory/image	sealed
 apps/factory/leaks	sealed
@@ -32,6 +35,7 @@ tools/guard/src	sealed
 .github/workflows	sealed
 .github/factory	sealed
 .github/runner-budget.jq	sealed
+.github/runner-budget.json	sealed
 .github/runner-budget.sh	sealed
 .github/ci/addresses.sh	sealed
 .github/ci/approved.sh	sealed
