@@ -6,6 +6,8 @@ static const char start_arguments[] =
     "{\"type\":\"object\",\"properties\":{"
     "\"issue\":{\"type\":\"integer\",\"minimum\":1,\"maximum\":99999999,"
     "\"description\":\"The number of an open issue. It need not be in the list of action 'issues'.\"},"
+    "\"project\":{\"type\":\"integer\",\"minimum\":1,\"maximum\":999,"
+    "\"description\":\"The number of the project the issue belongs to. Default 1, the first project of this factory.\"},"
     "\"minutes\":{\"type\":\"integer\",\"minimum\":1,\"maximum\":60,"
     "\"description\":\"The run is ended after this many minutes. Default 60.\"},"
     "\"steps\":{\"type\":\"integer\",\"minimum\":1,\"maximum\":500,"
@@ -59,7 +61,8 @@ const declare_tool run_tools_rows[] = {
          .title = "Start a run",
          .description =
              "Starts a coding agent on one issue in a fresh container with its own clone of the repository. Returns at "
-             "once with the run's number: 'run 1234 started for issue 576'. The work takes from a few minutes up to one "
+             "once with the run's number: 'run 1234 started for issue 576'; for another project than the first "
+             "'run 1234 started for issue 12 of project 2'. The work takes from a few minutes up to one "
              "hour: ask with action 'run' about every 30 seconds. The factory works on one run, or two when the factory is set so: "
              "'busy: run 1200 is working' means that no place is free or that this issue is being worked on; wait for that run "
              "or stop it. Nothing is published by a start. Next: action 'run' to see the state, action 'log' to read what "

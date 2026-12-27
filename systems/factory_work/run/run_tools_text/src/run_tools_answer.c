@@ -74,6 +74,7 @@ static void say_busy(core_buf_t *text, const run_answered *answer, const run_led
     if (other == NULL || run_ledger_limit(book) == RUN_RUNS_DEFAULT) return;
     run_tools_put(text, " on issue ");
     core_buf_put_u64(text, other->issue);
+    run_tools_put_project(text, " of project ", other);
     if (other->issue != answer->issue) run_tools_put(text, ", and no more runs start at once");
 }
 
