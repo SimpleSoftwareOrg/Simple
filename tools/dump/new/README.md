@@ -99,6 +99,7 @@ printed or compared here, and are checked by their own package tests; each such 
 | `signin.keys`, `signin.limiter`, `signin.pace` | Front (`signin`, `signin.fetch`) | starting empty | `initial` |
 | `outcall.calls`, `outcall.blobs` | Front (`outcall`: 7.3's `outcall.queue`) | starting empty | `initial` |
 | `mcpserve.calls`, `mcpserve.kept` | Front | starting empty | `initial` |
+| `press.settings`, `press.book` | Front (`press`) | starting empty: the presses of the club's pages, which the old application never had; `initial=0` after the first press | `initial` |
 | `feedback.book` | Venue `feedback/requests` | compared (7.3: `requests`) | `feedback.*` (T617c) |
 | `staff.roster`, `staff.contracts` | Venue `staff/shifts`, `staff/contracts` | compared (7.3: `shifts`, `contracts`) | `shifts.*`, `contracts.*` (T617c) |
 | `staff.labourwatch_raises` | Venue `staff/labourwatch` | derived (7.3: a raiser's raised set) | `labour.*` (T617c) |
