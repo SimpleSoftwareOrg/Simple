@@ -238,7 +238,85 @@ static void t_a_cut_press_runs_on_beside_the_next_in_its_place(ctest_t *test) {
     CHECK(test, press_has_read(1, 2));
 }
 
-CTEST_SUITE("clubd_page_press", {"a_cut_press_runs_on_beside_the_next_in_its_place", t_a_cut_press_runs_on_beside_the_next_in_its_place},
+static uint16_t press_look(const char *address, const char *token_name) {
+    char target[PRESS_BODY_BYTES];
+    int written = snprintf(target, sizeof target, "/look?at=%s&wide=412&line=38", address);
+    clubd_kit_sim.client_count = 0;
+    return written > 0 && (size_t)written < sizeof target ? page_kit_get(target, token_name) : 0;
+}
+
+static bool press_admit_viewer(void) {
+    clubd_kit_sim.memory.pages.viewer = hostsim_setting("reader_client_id");
+    clubd_kit_sim.memory.pages.server.config.signin.site.token.audience = hostsim_setting("audience");
+    return true;
+}
+
+static void press_check_article_hidden(ctest_t *test, const char *path, const char *token) {
+    CHECK_EQ_U64(test, press_look(path, token), 200);
+    CHECK(test, !page_kit_says("I have read this") && !page_kit_says("\"tap\":\"knowhow.read\""));
+}
+
+static void press_check_article_shown(ctest_t *test, const char *path, const char *token) {
+    CHECK_EQ_U64(test, press_look(path, token), 200);
+    CHECK(test, page_kit_says("I have read this") && page_kit_says("\"tap\":\"knowhow.read\""));
+}
+
+static void t_article_page_shows_the_button_only_with_the_switch_and_person(ctest_t *test) {
+    char path[PRESS_BODY_BYTES];
+    CHECK(test, press_start("PAGE_BLOCKS=on\nPAGE_VIEWER_CLIENT_ID=0123456789abcdef0123456789abcdef.access\n"));
+    (void)snprintf(path, sizeof path, "/knowhow/%s", press_article_words);
+    press_check_article_hidden(test, path, "page02");
+    CHECK(test, press_start("PAGE_BLOCKS=on\nPAGE_PRESS=knowhow\nPAGE_VIEWER_CLIENT_ID=0123456789abcdef0123456789abcdef.access\n"));
+    press_check_article_shown(test, path, "page02");
+    CHECK(test, press_admit_viewer());
+    press_check_article_hidden(test, path, "service_reader");
+}
+
+static void t_removed_person_gets_no_button(ctest_t *test) {
+    char path[PRESS_BODY_BYTES];
+    CHECK(test, press_start(PRESS_ON));
+    (void)snprintf(path, sizeof path, "/knowhow/%s", press_article_words);
+    CHECK(test, keys_kit_call("caller01", "people", "\"action\":\"remove\",\"person\":2"));
+    CHECK_EQ_U64(test, press_look(path, "page02"), 200);
+    CHECK(test, !page_kit_says("I have read this") && !page_kit_says("\"tap\":\"knowhow.read\""));
+}
+
+static bool press_row_body(char *out, size_t cap) {
+    const char *tap = strstr(page_kit_reply, "\"tap\":\"");
+    const char *thing = strstr(page_kit_reply, "\"thing\":\"");
+    const char *seen = strstr(page_kit_reply, "\"seen\":\"");
+    if (tap == NULL || thing == NULL || seen == NULL) return false;
+    tap += strlen("\"tap\":\"");
+    thing += strlen("\"thing\":\"");
+    seen += strlen("\"seen\":\"");
+    size_t tap_len = strcspn(tap, "\"");
+    size_t thing_len = strcspn(thing, "\"");
+    size_t seen_len = strcspn(seen, "\"");
+    if (tap_len > 64u || thing_len > 64u || seen_len > 64u) return false;
+    int written = snprintf(out, cap, "{\"tap\":\"%.*s\",\"thing\":\"%.*s\",\"seen\":\"%.*s\",\"number\":\"000102030405060708090a0b0c0d0e0f\"}",
+                           (int)tap_len, tap, (int)thing_len, thing, (int)seen_len, seen);
+    return written > 0 && (size_t)written < cap;
+}
+
+static void t_page_then_press_then_page_shows_read_once(ctest_t *test) {
+    static char path[PRESS_BODY_BYTES];
+    static char body[PRESS_BODY_BYTES];
+    CHECK(test, press_start(PRESS_ON));
+    (void)snprintf(path, sizeof path, "/knowhow/%s", press_article_words);
+    CHECK_EQ_U64(test, press_look(path, "page02"), 200);
+    CHECK(test, page_kit_says("I have read this") && press_row_body(body, sizeof body));
+    CHECK_EQ_U64(test, press_play(body, "page02"), 200);
+    CHECK_EQ_STR(test, page_kit_reply, "{\"outcome\":\"done\",\"words\":\"Done.\"}");
+    CHECK_EQ_U64(test, press_look(path, "page02"), 200);
+    CHECK(test, page_kit_says("You have read this version.") && !page_kit_says("I have read this"));
+    CHECK_EQ_U64(test, press_in_log(MCP_PRESS_ASKED), 1);
+}
+
+CTEST_SUITE("clubd_page_press",
+            {"article_page_shows_the_button_only_with_the_switch_and_person", t_article_page_shows_the_button_only_with_the_switch_and_person},
+            {"removed_person_gets_no_button", t_removed_person_gets_no_button},
+            {"page_then_press_then_page_shows_read_once", t_page_then_press_then_page_shows_read_once},
+            {"a_cut_press_runs_on_beside_the_next_in_its_place", t_a_cut_press_runs_on_beside_the_next_in_its_place},
             {"a_page_that_is_off_takes_its_press_with_it", t_a_page_that_is_off_takes_its_press_with_it},
             {"a_done_press_stays_done_when_the_page_goes_off", t_a_done_press_stays_done_when_the_page_goes_off},
             {"a_press_is_the_tool_and_is_done", t_a_press_is_the_tool_and_is_done},

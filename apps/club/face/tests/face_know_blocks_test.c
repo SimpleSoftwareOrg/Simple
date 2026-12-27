@@ -4,6 +4,7 @@
 #include "apps/club/face/tests/face_day_kit.h"
 #include "apps/club/face/tests/face_know_stage.h"
 #include "ctest/ctest.h"
+#include "lib/view/screenweight/screenweight.h"
 
 enum { KNOW_KEPT_BYTES = 65536, KNOW_THING_BYTES = 24, KNOW_LINES = 200, KNOW_VISITS = 12, KNOW_LONG = 300, KNOW_WORDS_BYTES = 40 };
 
@@ -63,7 +64,7 @@ static bool know_unread_are(face_day_kit *kit, bool closing, bool barrel) {
 static void t_what_must_be_read_leaves_the_list_once_it_is_confirmed(ctest_t *test) {
     face_day_kit *kit = know_kit("must_read", "", KNOW_STAGE_STAFF);
     CHECK(test, face_know_stage_begin(kit->stage, INVENTED_SHORT) && know_unread_are(kit, true, true));
-    CHECK(test, face_day_kit_says("An article stays here until you tell Claude that you have read it.") && !face_day_kit_says("\"_seen\":[]"));
+    CHECK(test, face_day_kit_says("An article stays here until you have said that you have read it.") && !face_day_kit_says("\"_seen\":[]"));
     CHECK(test, face_know_stage_read(INVENTED_ART_CLOSING, KNOW_STAGE_STAFF) && know_unread_are(kit, false, true));
     CHECK(test, face_know_stage_read(INVENTED_ART_BARREL, KNOW_STAGE_STAFF) && know_unread_are(kit, false, false));
     CHECK(test, face_day_kit_says("\"_seen\":[]"));
@@ -222,7 +223,49 @@ static void t_a_removed_and_an_unknown_person_read_nothing(ctest_t *test) {
     }
 }
 
+static bool know_run_press(uint32_t person) {
+    face_day_kit *kit = know_kit("article", "101", person);
+    kit->may_press = true;
+    return face_know_stage_begin(kit->stage, INVENTED_SHORT) && know_run(kit);
+}
+
+static void t_an_article_shows_the_read_button_only_when_allowed(ctest_t *test) {
+    CHECK(test, know_run_press(KNOW_STAGE_STAFF));
+    CHECK(test, face_day_kit_says("You are asked to read this.") && face_day_kit_says("I have read this"));
+    CHECK(test, face_day_kit_says("\"_press\"") && face_day_kit_says("\"tap\":\"knowhow.read\""));
+    CHECK(test, !face_day_kit_says("tell Claude"));
+    CHECK(test, know_run_press(KNOW_STAGE_READ));
+    CHECK(test, face_day_kit_says("You have read this version.") && !face_day_kit_says("I have read this"));
+}
+
+static void t_the_article_block_weight_is_true(ctest_t *test) {
+    static _Alignas(CORE_ARENA_MAX_ALIGN) unsigned char bytes[262144];
+    static screendoc doc;
+    static char reasons[SCREENDOC_REASONS_BYTES];
+    static const char sample[] =
+        "{\"article\":{\"none\":[],\"rows\":[{\"notes\":[{},{}],\"text\":[{},{},{}],\"asked\":[{}],\"mine\":[{}],"
+        "\"read\":[{}],\"ways\":[{}],\"also\":[{}],\"links\":[{},{}]}]}}";
+    core_arena_t arena;
+    core_buf_t out;
+    screenweight weight = {0};
+    const json_value_t *data = NULL;
+    const screenblock_drawn *drawn = face_day_kit_drawn("article");
+    const screenblock_row *row = face_day_kit_row("article");
+    CHECK(test, drawn != NULL && row != NULL && core_arena_init(&arena, bytes, sizeof bytes) && core_buf_init(&out, reasons, sizeof reasons));
+    screendoc_input input = {.text = core_str_from_cstr(drawn->document), .screen = core_str_from_cstr(drawn->name),
+                             .rules = &club_documents, .arena = &arena};
+    CHECK(test, screendoc_check(&doc, &input, &out));
+    CHECK(test, json_parse(&arena, core_str_from_cstr(sample), NULL, &data, NULL) == JSON_OK);
+    for (uint32_t part = 0; part < doc.part_count; part++) CHECK(test, screenweight_add(&weight, doc.parts[part].value));
+    const screendoc_feed feed = {.data = data, .rows = {1}};
+    CHECK_EQ_U64(test, ((doc.part_count + 4u) / 5u) * 5u, row->weight.parts);
+    CHECK_EQ_U64(test, ((weight.kept + 63u) / 64u) * 64u, row->weight.kept);
+    CHECK_EQ_U64(test, ((screendoc_drawn(&doc, &feed) + 4u) / 5u) * 5u, row->weight.drawn);
+}
+
 CTEST_SUITE("face_know_blocks",
+            {"the_article_block_weight_is_true", t_the_article_block_weight_is_true},
+            {"an_article_shows_the_read_button_only_when_allowed", t_an_article_shows_the_read_button_only_when_allowed},
             {"a_person_sees_the_articles_for_them_and_no_trace_of_others", t_a_person_sees_the_articles_for_them_and_no_trace_of_others},
             {"what_must_be_read_leaves_the_list_once_it_is_confirmed", t_what_must_be_read_leaves_the_list_once_it_is_confirmed},
             {"one_persons_reading_does_not_count_for_another", t_one_persons_reading_does_not_count_for_another},

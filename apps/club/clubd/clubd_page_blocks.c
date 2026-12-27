@@ -216,6 +216,7 @@ static pageblocks_state blocks_read(void *context, const pageblocks_ask *ask, co
     day.now_utc = ask->now_utc;
     day.rows = source->rows;
     day.tonight_drawn = clubd_plan_shows_tonight(ask->address);
+    day.may_press = clubd_page_press_on(CLUBD_PRESS_KNOWHOW) && !day.viewer;
     bool whole = source->only.len == 0 && face_collect_day(&from, &day, &read);
     blocks_timed(desk, source->look->read, since);
     answer->bytes = read.bytes;

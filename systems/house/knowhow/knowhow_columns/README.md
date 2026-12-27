@@ -8,7 +8,7 @@ visibility and privacy before calling.
 
 Shapes defined in `knowhow_columns.h`: `KNOWHOW_COLUMNS_SHAPE_LINE` (1), `KNOWHOW_COLUMNS_SHAPE_ARTICLE` (2),
 `KNOWHOW_COLUMNS_SHAPE_PIECE` (3), `KNOWHOW_COLUMNS_SHAPE_HEADING` (4), `KNOWHOW_COLUMNS_SHAPE_BODY` (5),
-`KNOWHOW_COLUMNS_SHAPE_LINK` (6) and `KNOWHOW_COLUMNS_SHAPE_FOUND` (7) are in use; shape 8 is reserved. Shapes 9 to 12 are the ones of a page.
+`KNOWHOW_COLUMNS_SHAPE_LINK` (6) and `KNOWHOW_COLUMNS_SHAPE_FOUND` (7) are in use; shape 8 is reserved. Shapes 9 to 17 are the ones of a page.
 
 ## List columns (`knowhow_columns_list_table`, shape 2)
 
@@ -63,7 +63,7 @@ counted); the first piece always goes in. `knowhow_columns_put_detail` makes two
 (one to count and find `next`, bounded by `KNOWHOW_PIECES_MAX` = 4,096; one to emit up to `next`, calling
 `knowhow_pieces_plain` at most 41 times to plan and 40 times to emit).
 
-## Page columns (`knowhow_keep_page_table`, shape 9 with lists `notes`, `text`, `ways`, `also`, `links`)
+## Page columns (`knowhow_keep_page_table`, shape 9 with lists `notes`, `text`, `asked`, `mine`, `read`, `ways`, `also`, `links`)
 
 For the pages of the club, in lists and for one article. It holds no name of a person: `id`, `open`, `title`, `tags`, `changed`,
 `version`, and `end_words` (class `open`: in lists, `Must read` when `!to_read` and unread and `Owners only`, joined with `, `; tags are left out; max 85 bytes). This package writes the cells; `knowhow_keep` fills the rows and owns the table, because the club may use modules only.
@@ -75,6 +75,9 @@ For the pages of the club, in lists and for one article. It holds no name of a p
 - `text`: one row for each line that is written, because a page turns a line break inside a cell into a space. Marks are taken off
   as in the pieces of the tool. Only a single line above 800 bytes is cut, at a sentence or a word.
 - One look shows up to 40 lines or 6,000 bytes, so that it fits into the 16,384 bytes a page keeps for a block.
+- `asked`: `words` (`You are asked to read this.`), emitted only when `may_press` is set, the whole latest article is shown, the article is not archived, required and unread.
+- `mine`: `id` (`<article>.<version>`), `words` (`I have read this`), `tap` (`knowhow.read`), `thing` (`<article>`), `seen` (`<version>`), emitted when `may_press` is set, the whole latest article is shown and unread; replaces the `tell Claude` note.
+- `read`: `words` (`You have read this version.`), emitted when `may_press` is set, the whole latest article is shown and the latest version has been marked read.
 - `ways`: `id`, `open`, `title`: "Read on" (`105.41`) while there is more, "From the beginning" (`105`) when the look did not begin there.
 - `also`: the words `See also`, once, only when a link follows.
 - `links`: `id`, `open`, `title` of the articles to see also.

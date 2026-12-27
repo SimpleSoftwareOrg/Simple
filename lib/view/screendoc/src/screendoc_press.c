@@ -7,6 +7,7 @@ static const char *const press_event[] = {"name", "context"};
 static const char *const press_binding[] = {"@path"};
 
 static const char *const press_goes_to[] = {"to"};
+static const char *const press_tap_takes[] = {"tap", "thing", "seen"};
 
 const screendoc_press screendoc_moves[] = {
     {.name = "_go", .takes = press_goes_to, .take_count = 1},
@@ -14,6 +15,7 @@ const screendoc_press screendoc_moves[] = {
     {.name = "_again"},
     {.name = "_next"},
     {.name = "_first"},
+    {.name = "_press", .takes = press_tap_takes, .take_count = 3},
 };
 const uint32_t screendoc_move_count = sizeof screendoc_moves / sizeof screendoc_moves[0];
 

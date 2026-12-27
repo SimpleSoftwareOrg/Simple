@@ -299,7 +299,102 @@ static void knowhow_seen_test_a_title_that_changes_on_a_page_gives_way_to_the_nu
     }
 }
 
+static bool knowhow_seen_test_press_bytes(knowhow_keep_read *read, uint32_t *out_bytes) {
+    *out_bytes = 0;
+    return knowhow_keep_article_collect(read, link_buf, sizeof link_buf, out_bytes);
+}
+
+static void knowhow_seen_test_check_press(ctest_t *test, uint32_t article, const char *present, const char *absent) {
+    knowhow_keep_read read = knowhow_world_read(&link_world, KNOWHOW_WORLD_STAFF, article, 10);
+    uint32_t bytes = 0;
+    read.may_press = true;
+    CHECK(test, knowhow_seen_test_press_bytes(&read, &bytes));
+    CHECK(test, knowhow_world_contains(link_buf, bytes, present));
+    CHECK(test, !knowhow_world_contains(link_buf, bytes, absent));
+}
+
+static void knowhow_seen_test_press_states(ctest_t *test) {
+    knowhow_seen_test_seed_must_read();
+    knowhow_seen_test_check_press(test, 11, "You are asked to read this.", "tell Claude");
+    knowhow_seen_test_check_press(test, 11, "I have read this", "You have read this version.");
+    knowhow_seen_test_check_press(test, 11, "knowhow.read", "tell Claude");
+    knowhow_seen_test_check_press(test, 14, "I have read this", "You are asked to read this.");
+    knowhow_seen_test_check_press(test, 12, "You have read this version.", "I have read this");
+    knowhow_seen_test_check_press(test, 13, "13.2", "You have read this version.");
+    knowhow_seen_test_check_press(test, 13, "I have read this", "tell Claude");
+}
+
+static void knowhow_seen_test_press_off_and_edges(ctest_t *test) {
+    static unsigned char plain_buf[ROWS_TAIL_MAX];
+    uint32_t plain_bytes = 0;
+    uint32_t bytes = 0;
+    knowhow_seen_test_seed_must_read();
+    knowhow_keep_read read = knowhow_world_read(&link_world, KNOWHOW_WORLD_STAFF, 11, 10);
+    CHECK(test, knowhow_seen_test_press_bytes(&read, &plain_bytes));
+    memcpy(plain_buf, link_buf, plain_bytes);
+    read.may_press = true;
+    read.looks = true;
+    read.person = 0;
+    CHECK(test, knowhow_seen_test_press_bytes(&read, &bytes));
+    CHECK(test, !knowhow_world_contains(link_buf, bytes, "I have read this"));
+    CHECK(test, !knowhow_world_contains(link_buf, bytes, "You are asked to read this."));
+    knowhow_world_text_spec multi = {"Multi", "Line one.\nLine two.", "", "", 11, 1};
+    read = knowhow_world_read(&link_world, KNOWHOW_WORLD_STAFF, 11, 10);
+    knowhow_world_set_text(&link_world, &multi);
+    read.line = 1;
+    CHECK(test, knowhow_seen_test_press_bytes(&read, &plain_bytes));
+    memcpy(plain_buf, link_buf, plain_bytes);
+    read.may_press = true;
+    CHECK(test, knowhow_seen_test_press_bytes(&read, &bytes));
+    CHECK_EQ_MEM(test, link_buf, bytes, plain_buf, plain_bytes);
+    read = knowhow_world_read(&link_world, KNOWHOW_WORLD_OWNER, 15, 10);
+    (void)knowhow_world_add_article(&link_world, 15, KNOWHOW_ACCESS_OWNERS, knowhow_world_time_us - 50);
+    read.person = KNOWHOW_WORLD_STAFF;
+    read.may_press = true;
+    CHECK(test, knowhow_seen_test_press_bytes(&read, &bytes) && bytes == 0u);
+}
+
+static void knowhow_seen_test_press_full_receipts(ctest_t *test) {
+    static unsigned char plain_buf[ROWS_TAIL_MAX];
+    uint32_t plain_bytes = 0;
+    uint32_t bytes = 0;
+    knowhow_seen_test_seed_must_read();
+    knowhow_keep_read read = knowhow_world_read(&link_world, KNOWHOW_WORLD_STAFF, 11, 10);
+    CHECK(test, knowhow_seen_test_press_bytes(&read, &plain_bytes));
+    memcpy(plain_buf, link_buf, plain_bytes);
+    link_world.receipts.reader_count = 64;
+    for (uint32_t index = 0; index < 64u; index++) link_world.receipts.readers[index] = 100u + index;
+    read.may_press = true;
+    CHECK(test, knowhow_seen_test_press_bytes(&read, &bytes));
+    CHECK_EQ_MEM(test, link_buf, bytes, plain_buf, plain_bytes);
+    link_world.receipts.reader_count = 1;
+    link_world.receipts.readers[0] = KNOWHOW_WORLD_STAFF;
+    link_world.receipts.count = 512;
+    for (uint32_t index = 0; index < 512u; index++) link_world.receipts.receipts[index].article = 1000u + index;
+    CHECK(test, knowhow_seen_test_press_bytes(&read, &bytes));
+    CHECK_EQ_MEM(test, link_buf, bytes, plain_buf, plain_bytes);
+}
+
+static void knowhow_seen_test_press_full_existing(ctest_t *test) {
+    uint32_t bytes = 0;
+    knowhow_seen_test_seed_must_read();
+    link_world.receipts.reader_count = 64;
+    for (uint32_t index = 0; index < 64u; index++) link_world.receipts.readers[index] = 100u + index;
+    link_world.receipts.readers[0] = KNOWHOW_WORLD_STAFF;
+    link_world.receipts.count = 512;
+    link_world.receipts.receipts[0] = (knowhow_receipt){.article = 11, .version = 1, .readers = 0};
+    for (uint32_t index = 1; index < 512u; index++) link_world.receipts.receipts[index].article = 1000u + index;
+    knowhow_keep_read read = knowhow_world_read(&link_world, KNOWHOW_WORLD_STAFF, 11, 10);
+    read.may_press = true;
+    CHECK(test, knowhow_seen_test_press_bytes(&read, &bytes));
+    CHECK(test, knowhow_world_contains(link_buf, bytes, "I have read this"));
+}
+
 CTEST_SUITE("knowhow_keep_seen",
+            {"press_states", knowhow_seen_test_press_states},
+            {"press_off_and_edges", knowhow_seen_test_press_off_and_edges},
+            {"press_full_receipts", knowhow_seen_test_press_full_receipts},
+            {"press_full_existing", knowhow_seen_test_press_full_existing},
             {"a_title_that_changes_on_a_page_gives_way_to_the_number", knowhow_seen_test_a_title_that_changes_on_a_page_gives_way_to_the_number},
             {"who_must_read_is_a_note", knowhow_seen_test_who_must_read_is_a_note},
             {"must_read", knowhow_seen_test_must_read},
