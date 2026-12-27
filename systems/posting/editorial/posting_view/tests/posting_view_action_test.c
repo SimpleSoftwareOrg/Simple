@@ -12,7 +12,7 @@
 #include "systems/posting/editorial/posting_view/tests/posting_view_said_kit.h"
 #include "systems/posting/editorial/posting_view/tests/posting_view_said_oracle.h"
 
-enum { ACT_KINDS_A_CASE = 2, ACT_CASES = 15, ACT_PAIRS = 1008 };
+enum { ACT_PAIRS = 1008 };
 
 static posting_view_bench act_bench;
 static posting_view_scratch act_scratch;
@@ -333,42 +333,21 @@ static void act_check_list_agrees(ctest_t *test, uint32_t kind, uint32_t change)
     }
 }
 
-static uint32_t act_kinds_of(uint32_t number) {
-    uint32_t kinds = 0u;
-    for (uint32_t kind = number * ACT_KINDS_A_CASE; kind < (number + 1u) * ACT_KINDS_A_CASE; kind++) {
-        if (kind < A1_KIND_COUNT && kind != SHOW_KIT_UNKNOWN_ID) kinds++;
-    }
-    return kinds;
-}
-
 static uint32_t act_number_in(const char *name) {
     const char *digits = strpbrk(name, "0123456789");
-    return digits == NULL ? ACT_CASES : (uint32_t)strtoul(digits, NULL, 10);
+    return digits == NULL ? A1_KIND_COUNT : (uint32_t)strtoul(digits, NULL, 10);
 }
 
 static void act_check_list_case(ctest_t *test, const char *name) {
-    uint32_t number = act_number_in(name);
-    uint32_t pairs = 0u;
-    CHECK(test, number < ACT_CASES);
+    uint32_t kind = act_number_in(name);
+    CHECK(test, kind < A1_KIND_COUNT);
+    CHECK(test, kind != SHOW_KIT_UNKNOWN_ID);
     act_open_clean(test);
-    for (uint32_t kind = number * ACT_KINDS_A_CASE; kind < (number + 1u) * ACT_KINDS_A_CASE; kind++) {
-        if (kind >= A1_KIND_COUNT || kind == SHOW_KIT_UNKNOWN_ID) continue;
-        for (uint32_t change = 0u; change <= VIEW_SAID_CHANGE_COUNT; change++) {
-            act_check_list_agrees(test, kind, change);
-            pairs++;
-        }
-    }
-    CHECK_EQ_U64(test, pairs, act_kinds_of(number) * (VIEW_SAID_CHANGE_COUNT + 1u));
+    for (uint32_t change = 0u; change <= VIEW_SAID_CHANGE_COUNT; change++) act_check_list_agrees(test, kind, change);
 }
 
 static void t_list_and_show_agree_on_every_pair(ctest_t *test) {
-    uint32_t kinds = 0u;
-    for (uint32_t number = 0u; number < ACT_CASES; number++) {
-        CHECK(test, act_kinds_of(number) > 0u);
-        kinds += act_kinds_of(number);
-    }
-    CHECK_EQ_U64(test, kinds, A1_KIND_COUNT - 1u);
-    CHECK_EQ_U64(test, kinds * (VIEW_SAID_CHANGE_COUNT + 1u), ACT_PAIRS);
+    CHECK_EQ_U64(test, (A1_KIND_COUNT - 1u) * (VIEW_SAID_CHANGE_COUNT + 1u), ACT_PAIRS);
 }
 
 static void t_list_and_show_agree_00(ctest_t *test) { act_check_list_case(test, __func__); }
@@ -386,6 +365,19 @@ static void t_list_and_show_agree_11(ctest_t *test) { act_check_list_case(test, 
 static void t_list_and_show_agree_12(ctest_t *test) { act_check_list_case(test, __func__); }
 static void t_list_and_show_agree_13(ctest_t *test) { act_check_list_case(test, __func__); }
 static void t_list_and_show_agree_14(ctest_t *test) { act_check_list_case(test, __func__); }
+static void t_list_and_show_agree_15(ctest_t *test) { act_check_list_case(test, __func__); }
+static void t_list_and_show_agree_16(ctest_t *test) { act_check_list_case(test, __func__); }
+static void t_list_and_show_agree_17(ctest_t *test) { act_check_list_case(test, __func__); }
+static void t_list_and_show_agree_18(ctest_t *test) { act_check_list_case(test, __func__); }
+static void t_list_and_show_agree_19(ctest_t *test) { act_check_list_case(test, __func__); }
+static void t_list_and_show_agree_20(ctest_t *test) { act_check_list_case(test, __func__); }
+static void t_list_and_show_agree_21(ctest_t *test) { act_check_list_case(test, __func__); }
+static void t_list_and_show_agree_22(ctest_t *test) { act_check_list_case(test, __func__); }
+static void t_list_and_show_agree_23(ctest_t *test) { act_check_list_case(test, __func__); }
+static void t_list_and_show_agree_25(ctest_t *test) { act_check_list_case(test, __func__); }
+static void t_list_and_show_agree_26(ctest_t *test) { act_check_list_case(test, __func__); }
+static void t_list_and_show_agree_27(ctest_t *test) { act_check_list_case(test, __func__); }
+static void t_list_and_show_agree_28(ctest_t *test) { act_check_list_case(test, __func__); }
 CTEST_SUITE("posting_view_action",
             {"change_no_edit_refuses_yes", t_change_no_edit_refuses_yes},
             {"change_can_edit_delete_refused", t_change_can_edit_delete_refused},
@@ -409,4 +401,17 @@ CTEST_SUITE("posting_view_action",
             {"list_and_show_agree_11", t_list_and_show_agree_11},
             {"list_and_show_agree_12", t_list_and_show_agree_12},
             {"list_and_show_agree_13", t_list_and_show_agree_13},
-            {"list_and_show_agree_14", t_list_and_show_agree_14})
+            {"list_and_show_agree_14", t_list_and_show_agree_14},
+            {"list_and_show_agree_15", t_list_and_show_agree_15},
+            {"list_and_show_agree_16", t_list_and_show_agree_16},
+            {"list_and_show_agree_17", t_list_and_show_agree_17},
+            {"list_and_show_agree_18", t_list_and_show_agree_18},
+            {"list_and_show_agree_19", t_list_and_show_agree_19},
+            {"list_and_show_agree_20", t_list_and_show_agree_20},
+            {"list_and_show_agree_21", t_list_and_show_agree_21},
+            {"list_and_show_agree_22", t_list_and_show_agree_22},
+            {"list_and_show_agree_23", t_list_and_show_agree_23},
+            {"list_and_show_agree_25", t_list_and_show_agree_25},
+            {"list_and_show_agree_26", t_list_and_show_agree_26},
+            {"list_and_show_agree_27", t_list_and_show_agree_27},
+            {"list_and_show_agree_28", t_list_and_show_agree_28})

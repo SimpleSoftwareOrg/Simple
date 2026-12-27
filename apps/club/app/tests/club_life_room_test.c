@@ -17,12 +17,12 @@ static bool room_open(uint8_t channel) {
     return club_life_twins_open(channel);
 }
 
-static bool room_write_others(void) {
+static bool room_write_others(uint32_t start_s) {
     char key[CLUB_LIFE_POST_CHARS];
     char other[CLUB_LIFE_POST_CHARS];
     for (uint32_t number = 0; number < ROOM_OTHERS; number++) {
         (void)snprintf(key, sizeof key, "other-%u", (unsigned)number);
-        if (!club_life_compose(key, CLUB_LIFE_DAY_S, other)) return false;
+        if (!club_life_compose(key, start_s, other)) return false;
     }
     return true;
 }
@@ -48,7 +48,7 @@ static uint32_t room_sends(void) {
 static void room_unsent(ctest_t *test, uint8_t channel) {
     CHECK(test, room_open(channel) && club_life_twins_id(CLUB_LIFE_THIS_WEEK, room_post));
     CHECK(test, club_life_twins_plan_in(CLUB_LIFE_LAST_WEEK, ROOM_LATER_S) && club_life_approve(room_post));
-    CHECK(test, room_write_others() && club_life_twins_restart());
+    CHECK(test, room_write_others(CLUB_LIFE_DAY_S) && club_life_twins_restart());
     CHECK(test, club_life_pass(ROOM_LATER_S + ROOM_PASS_S));
     CHECK_EQ_U64(test, club_life_twins_online(CLUB_LIFE_LAST_WEEK), 1);
     CHECK(test, club_life_twins_now(CLUB_LIFE_THIS_WEEK) && club_life_pass(ROOM_PASS_S));
@@ -66,7 +66,7 @@ static void room_withdrawn(ctest_t *test) {
 }
 
 static void room_corrected(ctest_t *test, uint8_t channel) {
-    CHECK(test, room_live(channel) && room_write_others() && club_life_twins_restart());
+    CHECK(test, room_live(channel) && room_write_others(CLUB_LIFE_DAY_S) && club_life_twins_restart());
     CHECK(test, club_life_twins_rename(CLUB_LIFE_THIS_WEEK) && club_life_pass(ROOM_PASS_S));
     CHECK(test, club_life_approve(room_post) && club_life_pass(ROOM_PASS_S));
     CHECK_EQ_U64(test, room_edits(), 1);
@@ -144,7 +144,7 @@ static void club_life_room_a_live_post_is_corrected_on_google(ctest_t *test) {
 }
 
 static void room_looked_at(ctest_t *test, bool is_gone, uint64_t alerts) {
-    CHECK(test, room_live(CLUB_LIFE_TWINS_GOOGLE) && room_write_others() && club_life_twins_restart());
+    CHECK(test, room_live(CLUB_LIFE_TWINS_GOOGLE) && room_write_others(3u * CLUB_LIFE_DAY_S) && club_life_twins_restart());
     club_life_google.made[0].gone = is_gone;
     CHECK(test, club_life_twins_quiet(CLUB_LIFE_DAY_S) && club_life_pass(CLUB_LIFE_HOUR_S));
     CHECK_EQ_U64(test, club_life_twins_rows("alerts", "kind=post_gone"), alerts);
