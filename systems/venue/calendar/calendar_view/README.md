@@ -130,7 +130,7 @@ columns are `calendar_view_upcoming_table`: `event`, `id`, `title`, `day_words` 
 shown has "since 22:00" there, so that it is told from the one of the coming evening; `day_short` ("Today"/"Tonight" on the shown day,
 "Sat 16" in this and the next calendar week, "Fri 5 Feb" later, never "Tomorrow"); `title_short`, the title cut after a word at 40
 letters at most with "…" behind it, so that a list on a phone needs two lines for it; `end_words` (the state in words when there is one,
-else `start`); and the child lists `begins_this`, `begins_next` and `begins_later` (`text`: "This week", "Next week", "Later"), of which the first
+else `start`); and the child lists `begins_this`, `begins_next` and `begins_later` (with one column each, `this_week`, `next_week`, `later_week`: "This week", "Next week", "Later"), of which the first
 row of each group on a page has one; three lists, because a heading on a page is written in the page and never comes from the data. Both
 clocks are venue time. `id` is the event's id as text once more, under the name that the frame of a page looks for. It writes at most
 `rows` (1 to 50) of them, in the order of `list_upcoming_events`, and counts the rest.

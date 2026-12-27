@@ -65,11 +65,11 @@ static const rows_field calendar_view_upcoming_columns[UPCOMING_COLUMNS] = {
      .label = "Event", .rank = ROWS_RANK_THING, .class = ROWS_CLASS_OPEN},
     {.name = "end_words", .shape = CALENDAR_VIEW_SHAPE_UPCOMING, .key = CALENDAR_VIEW_KEY_END_WORDS, .kind = ROWS_COLUMN_WORDS,
      .label = "Starts or status", .rank = ROWS_RANK_THING, .class = ROWS_CLASS_OPEN},
-    {.name = "text", .shape = CALENDAR_VIEW_SHAPE_UPCOMING_THIS_WEEK, .key = CALENDAR_VIEW_KEY_TEXT, .kind = ROWS_COLUMN_WORDS,
+    {.name = "this_week", .shape = CALENDAR_VIEW_SHAPE_UPCOMING_THIS_WEEK, .key = CALENDAR_VIEW_KEY_THIS_WEEK, .kind = ROWS_COLUMN_WORDS,
      .label = "Week", .rank = ROWS_RANK_ALWAYS, .class = ROWS_CLASS_OPEN},
-    {.name = "text", .shape = CALENDAR_VIEW_SHAPE_UPCOMING_NEXT_WEEK, .key = CALENDAR_VIEW_KEY_TEXT, .kind = ROWS_COLUMN_WORDS,
+    {.name = "next_week", .shape = CALENDAR_VIEW_SHAPE_UPCOMING_NEXT_WEEK, .key = CALENDAR_VIEW_KEY_NEXT_WEEK, .kind = ROWS_COLUMN_WORDS,
      .label = "Week", .rank = ROWS_RANK_ALWAYS, .class = ROWS_CLASS_OPEN},
-    {.name = "text", .shape = CALENDAR_VIEW_SHAPE_UPCOMING_LATER, .key = CALENDAR_VIEW_KEY_TEXT, .kind = ROWS_COLUMN_WORDS,
+    {.name = "later_week", .shape = CALENDAR_VIEW_SHAPE_UPCOMING_LATER, .key = CALENDAR_VIEW_KEY_LATER_WEEK, .kind = ROWS_COLUMN_WORDS,
      .label = "Week", .rank = ROWS_RANK_ALWAYS, .class = ROWS_CLASS_OPEN},
 };
 
@@ -211,9 +211,14 @@ static uint8_t calendar_view_group_shape(uint8_t group) {
     return group == UPCOMING_GROUP_NEXT_WEEK ? CALENDAR_VIEW_SHAPE_UPCOMING_NEXT_WEEK : CALENDAR_VIEW_SHAPE_UPCOMING_LATER;
 }
 
+static uint8_t calendar_view_group_key(uint8_t group) {
+    if (group == UPCOMING_GROUP_THIS_WEEK) return CALENDAR_VIEW_KEY_THIS_WEEK;
+    return group == UPCOMING_GROUP_NEXT_WEEK ? CALENDAR_VIEW_KEY_NEXT_WEEK : CALENDAR_VIEW_KEY_LATER_WEEK;
+}
+
 static void calendar_view_put_begins(rows *builder, uint8_t group) {
     rows_begin(builder, calendar_view_group_shape(group));
-    rows_text_data(builder, CALENDAR_VIEW_KEY_TEXT, core_str_from_cstr(calendar_view_group_words(group)));
+    rows_text_data(builder, calendar_view_group_key(group), core_str_from_cstr(calendar_view_group_words(group)));
 }
 
 static uint8_t calendar_view_put_upcoming_row(rows *builder, const calendar_view_upcoming_read *read,
