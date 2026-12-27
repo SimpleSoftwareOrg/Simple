@@ -145,6 +145,16 @@ c_test(
 )
 
 c_test(
+    name = "posting_view_top_test",
+    srcs = ["tests/posting_view_top_test.c"],
+    deps = [
+        ":waiting_kit",
+        "//lib/view/rows:rows",
+        "//systems/posting/editorial/posting_columns:posting_columns",
+    ],
+)
+
+c_test(
     name = "posting_view_state_test",
     srcs = ["tests/posting_view_state_test.c"],
     deps = [":bench"],

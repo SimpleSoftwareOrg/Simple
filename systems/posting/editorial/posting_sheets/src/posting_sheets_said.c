@@ -250,7 +250,7 @@ static void put_reason(rows *builder, const posting_columns_item *item) {
 static void put_dropped_warning(rows *builder, const posting_columns_item *item, const posting_sheets_source *source, bool has_look) {
     const bool needs_doubt = item->state != POSTING_COLUMNS_STATE_NOT_SURE && (source->dropped_warnings & POSTING_PAGE_DROPPED_DOUBT) != 0u;
     const bool needs_online = item->state != POSTING_COLUMNS_STATE_STILL_ONLINE && !posting_sheets_old_is_online(item, source->content) &&
-                              (source->dropped_warnings & POSTING_PAGE_DROPPED_ONLINE) != 0u;
+                              !posting_sheets_unwanted_online(item, source) && (source->dropped_warnings & POSTING_PAGE_DROPPED_ONLINE) != 0u;
     if (needs_doubt) {
         put_line(builder, POSTING_SHEETS_SHAPE_WARNING, has_look ? "doubt" : "look", core_str_from_cstr(SAID_DOUBT[POSTING_SHEETS_DOUBT_POST]));
         has_look = true;
@@ -265,6 +265,7 @@ static void put_warning(rows *builder, const posting_columns_item *item, const p
     bool has_look = false;
     if (posting_sheets_old_is_online(item, source->content)) words = "The old text is still online.";
     else if (item->state == POSTING_COLUMNS_STATE_NOT_SURE) words = SAID_DOUBT[posting_sheets_doubt_of(item, source)];
+    else if (posting_sheets_unwanted_online(item, source)) words = posting_columns_state_long(POSTING_COLUMNS_STATE_STILL_ONLINE);
     else if (item->state != POSTING_COLUMNS_STATE_STILL_ONLINE) words = NULL;
     if (words != NULL) {
         put_line(builder, POSTING_SHEETS_SHAPE_WARNING, "look", core_str_from_cstr(words));
@@ -286,9 +287,11 @@ void posting_sheets_put_channel_line(rows *builder, core_str_t channel, bool sho
 static bool has_a_step(const posting_columns_item *item, const posting_sheets_source *source);
 
 static void posting_sheets_say_details(rows *builder, uint16_t shape, const posting_columns_waiting *row, const posting_sheets_source *source) {
+    const bool wants_warning = shape != POSTING_SHEETS_SHAPE_PLANNED || row->item.state == POSTING_COLUMNS_STATE_NOT_SURE ||
+                               posting_sheets_unwanted_online(&row->item, source);
     put_line(builder, POSTING_SHEETS_SHAPE_ABOUT, "about", about_of(source, row));
     if (shape == POSTING_SHEETS_SHAPE_NOT_SENT) put_hint(builder, &row->item, source);
-    if (shape != POSTING_SHEETS_SHAPE_PLANNED || row->item.state == POSTING_COLUMNS_STATE_NOT_SURE) put_warning(builder, &row->item, source);
+    if (wants_warning) put_warning(builder, &row->item, source);
     if (shape == POSTING_SHEETS_SHAPE_WAITING) put_reason(builder, &row->item);
     if (tells_what_holds(shape, row->item.state)) put_held(builder, &row->item, source);
 }

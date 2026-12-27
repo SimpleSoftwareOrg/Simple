@@ -42,6 +42,7 @@ until its function returns: it points into the scratch. The room for a post is t
 
 - `posting_view_collect_list`: up to `rows` rows of the waiting list, of the posts that go out by themselves, or of those that were not sent, behind the row `item`. If that number is unknown, broken or the last one, the list
   begins anew and `gone` says so. `before` is the number of rows above.
+- On the waiting list of the club (`POSTING_VIEW_LIST_WAITING`), `NOT_SURE` and `NEEDS_HELP` rows stand before all others, then taken-back posts still online (`POSTING_PAGE_ROW_LEFT`), then the remaining waiting rows, each group in its existing order. Claude's `waiting` tool uses `order_waiting` and stays unchanged.
 - `posting_view_collect_post`: one post. An unknown or broken number gives no bytes and is no error.
 - A post is planned when its state is scheduled, it is in no waiting group, and its publication is not on its way yet. Next first.
 - A post was not sent when its current text is approved or scheduled, the publication of that text failed, neither is in a waiting group, and the event is
@@ -55,6 +56,10 @@ Cost: every row looks through all posts for the next one. `posting_view_sheets_c
 index.
 Deduplication of waiting rows by post (`posting_page_dedup_list` in `../posting_page/src/posting_page_dedup.c`) uses an 8,192-slot open-addressed table inside `scratch->list_buf`
 (`POSTS_CAP + PUBLICATIONS_CAP < 8192`), probing at most 8,192 slots per row (1 probe when rows share a post).
+The left-post index (`posting_view_left_init` in `src/posting_view_left.c`) uses the 16,384 bytes of `scratch->list_buf` after the dedup table
+(`left_states[2048]`, a 4,096-slot open-addressed map, `best_pub[2048]`, `best_out[2048]`), making one pass over `POSTING_CONTENT_POSTS_CAP` (2,048) and one over
+`POSTING_CONTENT_PUBS_CAP` (4,096); `view_left_map_find` probes at most `VIEW_LEFT_MAP_SLOTS` (4,096) slots. `posting_view_left_consider` resumes from
+`cursor->stamp`, and `posting_view_left_offset` counts preceding left rows in one pass over `POSTING_CONTENT_POSTS_CAP`. Covered by `posting_view_top_test`.
 
 ## Small answers and blob references
 

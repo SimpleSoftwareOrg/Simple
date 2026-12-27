@@ -1,4 +1,5 @@
 #include <stdio.h>
+#include <stdlib.h>
 #include <string.h>
 
 #include "apps/club/clubd/tests/posts_kit.h"
@@ -149,9 +150,239 @@ static void t_who_may_not_approve_is_not_told_to(ctest_t *test) {
     CHECK(test, !page_kit_says("approve it again") && !page_kit_says("call schedule"));
 }
 
+static const char never_no_del[] = "\"action\":\"channel_desc_set\",\"channel\":1,\"mode\":1,\"outcome_class\":2,\"service\":1,\"enabled\":true,"
+                                   "\"text_max_chars\":2200,\"image_rule\":1,\"langs\":[\"en\"],\"name\":\"tg_main\",\"flags\":0";
+static const char never_can_del[] = "\"action\":\"channel_desc_set\",\"channel\":1,\"mode\":1,\"outcome_class\":2,\"service\":1,\"enabled\":true,"
+                                    "\"text_max_chars\":2200,\"image_rule\":1,\"langs\":[\"en\"],\"name\":\"tg_main\",\"flags\":3";
+static const char never_still_del[] = "Taken back, but still online. Somebody has to delete it on the channel.";
+static char never_ids[12][POSTS_KIT_DIGITS + 1];
+static char never_args[384];
+static char never_hash[65];
+static char never_rest[128];
+static char never_list_name[32];
+static char never_after[POSTS_KIT_DIGITS + 1];
+static char never_addr[96];
+
+static bool never_copy_hex(const char *mark, char out[POSTS_KIT_DIGITS + 1]) {
+    const char *place = strstr(keys_kit_reply, mark);
+    if (place == NULL || strspn(place + strlen(mark), "0123456789abcdef") < POSTS_KIT_DIGITS) return false;
+    memcpy(out, place + strlen(mark), POSTS_KIT_DIGITS);
+    out[POSTS_KIT_DIGITS] = '\0';
+    return true;
+}
+
+static bool never_compose_id(const char *key, int64_t day_off, const char *text, char out[POSTS_KIT_DIGITS + 1]) {
+    const long long start = (long long)(hostsim_wall_ms(&clubd_kit_sim) / 1000) + day_off * 86400;
+    (void)snprintf(never_args, sizeof never_args,
+                   "\"action\":\"compose\",\"key\":\"%s\",\"channel\":1,\"lang\":\"en\",\"brand\":1,\"start_utc\":%lld,\"text\":\"%s\"",
+                   key, start, text);
+    return keys_kit_call("caller01", "posting", never_args) && never_copy_hex("post: ", out);
+}
+
+static bool never_post_cmd(const char *action, const char *post_id, const char *rest) {
+    (void)snprintf(never_args, sizeof never_args, "\"action\":\"%s\",\"post_id\":\"%s\"%s", action, post_id, rest);
+    return keys_kit_call("caller01", "posting", never_args);
+}
+
+static bool never_approve_id(const char *post_id) {
+    const char *place;
+    if (!never_post_cmd("show", post_id, "")) return false;
+    place = strstr(keys_kit_reply, "content_hash: ");
+    if (place == NULL || strspn(place + 14, "0123456789abcdef") < 64) return false;
+    memcpy(never_hash, place + 14, 64);
+    never_hash[64] = '\0';
+    (void)snprintf(never_rest, sizeof never_rest, ",\"content_hash\":\"%s\"", never_hash);
+    return never_post_cmd("approve", post_id, never_rest);
+}
+
+static bool never_plan_id(const char *post_id, uint32_t after_s) {
+    if (!never_approve_id(post_id)) return false;
+    (void)snprintf(never_rest, sizeof never_rest, ",\"due_utc\":%lld", (long long)(hostsim_wall_ms(&clubd_kit_sim) / 1000) + after_s);
+    return never_post_cmd("schedule", post_id, never_rest);
+}
+
+static bool never_open_plain(const char *desc) {
+    static char lines[NEVER_LINES];
+    const int written = snprintf(lines, sizeof lines, "PAGE_BLOCKS=on\n%s", keys_kit_lines);
+    if (written <= 0 || (size_t)written >= sizeof lines || !page_kit_start(lines)) return false;
+    if (!page_kit_club() || !keys_kit_channel_ready()) return false;
+    return posts_kit_call("\"action\":\"rule_set\",\"kind\":\"zone\",\"std_offset_s\":7200,\"dst_offset_s\":10800,\"dst_start_month\":3,"
+                          "\"dst_start_hour_utc\":1,\"dst_end_month\":10,\"dst_end_hour_utc\":1") &&
+           posts_kit_call(desc) && keys_kit_change("PUT", "", keys_kit_first) == 200;
+}
+
+static bool never_parse_next(char list_out[32], char after_out[POSTS_KIT_DIGITS + 1], uint32_t *rest_out) {
+    const char *show = strstr(page_kit_reply, "\"Show ");
+    const char *list_at = strstr(page_kit_reply, "\"list\":\"");
+    const char *after_at = list_at == NULL ? NULL : strstr(list_at, "\"after\":\"");
+    size_t list_len;
+    if (show == NULL || list_at == NULL || after_at == NULL) return false;
+    *rest_out = (uint32_t)strtoul(show + 6, NULL, 10);
+    list_len = strcspn(list_at + 8, "\"");
+    if (list_len >= 32u || strspn(after_at + 9, "0123456789abcdef") < POSTS_KIT_DIGITS) return false;
+    memcpy(list_out, list_at + 8, list_len);
+    list_out[list_len] = '\0';
+    memcpy(after_out, after_at + 9, POSTS_KIT_DIGITS);
+    after_out[POSTS_KIT_DIGITS] = '\0';
+    return true;
+}
+
+static bool never_resolve_first(const char *outcome) {
+    char pub[POSTS_KIT_DIGITS + 1];
+    char args[160];
+    if (!keys_kit_call("caller01", "posting", "\"action\":\"alerts\"") || !never_copy_hex("action=resolve pub_id=", pub)) return false;
+    (void)snprintf(args, sizeof args, "\"action\":\"resolve\",\"pub_id\":\"%s\",\"outcome\":\"%s\"", pub, outcome);
+    return keys_kit_call("caller01", "posting", args);
+}
+
+static bool never_send_lost(const char *post_id) {
+    bool ran;
+    keys_kit_sent.lost = true;
+    ran = never_plan_id(post_id, NEVER_SOON_S) && posts_kit_run(12u, NEVER_MINUTE_MS);
+    keys_kit_sent.lost = false;
+    return ran;
+}
+
+static const char *never_first_open(void) {
+    return strstr(page_kit_reply, "\"open\":\"/posts/");
+}
+
+static bool never_first_is(const char *post_id) {
+    const char *first = never_first_open();
+    return first != NULL && strncmp(first + 15, post_id, POSTS_KIT_DIGITS) == 0;
+}
+
+static void never_collect_page_ids(ctest_t *test, uint32_t total, uint8_t *seen, uint32_t *got) {
+    const char *cursor = page_kit_reply;
+    while ((cursor = strstr(cursor, "\"open\":\"/posts/")) != NULL) {
+        cursor += 15;
+        for (uint32_t idx = 0u; idx < total; idx++) {
+            if (strncmp(cursor, never_ids[idx], POSTS_KIT_DIGITS) != 0) continue;
+            CHECK_EQ_U64(test, seen[idx], 0u);
+            seen[idx] = 1u;
+            *got += 1u;
+        }
+    }
+}
+
+static uint32_t never_count_open(void) {
+    uint32_t on_page = 0u;
+    const char *cursor = page_kit_reply;
+    while ((cursor = strstr(cursor, "\"open\":\"/posts/")) != NULL) {
+        cursor += 15;
+        on_page += 1u;
+    }
+    return on_page;
+}
+
+static void never_seed_waiting(ctest_t *test, uint32_t count) {
+    for (uint32_t idx = 0u; idx < count; idx++) {
+        (void)snprintf(never_rest, sizeof never_rest, "wait-%u", idx);
+        CHECK(test, never_compose_id(never_rest, (int64_t)idx + 2, "Waiting post here.", never_ids[idx]));
+    }
+}
+
+static void never_check_posts_says(ctest_t *test, const char *first, const char *second, bool want_second) {
+    CHECK(test, posts_kit_look("/posts", "page01"));
+    CHECK(test, page_kit_says(first));
+    CHECK(test, page_kit_says(second) == want_second);
+}
+
+static uint32_t never_step_page(ctest_t *test, uint32_t total, uint8_t *seen, uint32_t *got) {
+    uint32_t on_page;
+    CHECK(test, posts_kit_look(never_addr, "page01"));
+    on_page = never_count_open();
+    never_collect_page_ids(test, total, seen, got);
+    return on_page;
+}
+
+static bool never_after_turn(ctest_t *test, uint32_t turn, uint32_t *first_rest, bool resolve_first) {
+    uint32_t rest = 0u;
+    if (!never_parse_next(never_list_name, never_after, &rest)) return false;
+    if (turn == 0u) *first_rest = rest;
+    if (turn == 0u && resolve_first) CHECK(test, never_resolve_first("online"));
+    (void)snprintf(never_addr, sizeof never_addr, "/posts?after=%s.%s", never_list_name, never_after);
+    return true;
+}
+
+static void never_walk_all_pages(ctest_t *test, uint32_t total, const char *first_id, bool resolve_first) {
+    uint8_t seen[12] = {0};
+    uint32_t got = 0u;
+    uint32_t all_rows = 0u;
+    uint32_t first_rows = 0u;
+    uint32_t first_rest = 0u;
+    (void)snprintf(never_addr, sizeof never_addr, "/posts");
+    for (uint32_t turn = 0u; turn < 8u; turn++) {
+        const uint32_t on_page = never_step_page(test, total, seen, &got);
+        all_rows += on_page;
+        if (turn == 0u) {
+            CHECK(test, never_first_is(first_id));
+            first_rows = on_page;
+        }
+        if (!never_after_turn(test, turn, &first_rest, resolve_first)) break;
+    }
+    CHECK_EQ_U64(test, got, total);
+    if (!resolve_first) CHECK_EQ_U64(test, first_rest, all_rows - first_rows);
+}
+
+static void t_lost_post_with_moved_night_stands_first(ctest_t *test) {
+    CHECK(test, never_open_plain(never_no_del));
+    never_seed_waiting(test, 7u);
+    CHECK(test, never_compose_id("lost-far", 20, "Far lost post.", never_ids[7]));
+    CHECK(test, never_send_lost(never_ids[7]));
+    CHECK(test, never_compose_id("lost-mid", 15, "Mid lost post.", never_ids[8]));
+    CHECK(test, never_send_lost(never_ids[8]));
+    never_walk_all_pages(test, 9u, never_ids[8], false);
+}
+
+static void t_not_sure_becomes_sure_between_pages(ctest_t *test) {
+    CHECK(test, never_open_plain(never_no_del));
+    never_seed_waiting(test, 6u);
+    CHECK(test, never_compose_id("doubt-one", 14, "First doubt post.", never_ids[6]));
+    CHECK(test, never_send_lost(never_ids[6]));
+    CHECK(test, never_compose_id("doubt-two", 18, "Second doubt post.", never_ids[7]));
+    CHECK(test, never_send_lost(never_ids[7]));
+    never_walk_all_pages(test, 8u, never_ids[6], true);
+}
+
+static void never_prepare_sent(ctest_t *test, const char *desc, const char *key, char post_id[POSTS_KIT_DIGITS + 1]) {
+    CHECK(test, never_open_plain(desc));
+    CHECK(test, never_compose_id(key, 1, "First text.", post_id));
+    CHECK(test, never_plan_id(post_id, NEVER_SOON_S));
+    CHECK(test, posts_kit_run(12u, NEVER_MINUTE_MS));
+}
+
+static void t_taken_back_still_online_with_new_text(ctest_t *test) {
+    char post_id[POSTS_KIT_DIGITS + 1];
+    never_prepare_sent(test, never_no_del, "tb-1", post_id);
+    CHECK(test, never_post_cmd("withdraw", post_id, ""));
+    never_check_posts_says(test, never_still_del, never_still_del, true);
+    CHECK(test, never_post_cmd("edit", post_id, ",\"text\":\"Second text here.\""));
+    never_check_posts_says(test, "Needs a yes", never_still_del, true);
+    CHECK(test, never_approve_id(post_id));
+    never_check_posts_says(test, "No time yet", never_still_del, true);
+    CHECK(test, never_resolve_first("not_online"));
+    never_check_posts_says(test, "/posts", never_still_del, false);
+}
+
+static void t_channel_that_can_delete_says_nothing(ctest_t *test) {
+    char post_id[POSTS_KIT_DIGITS + 1];
+    never_prepare_sent(test, never_can_del, "cd-1", post_id);
+    CHECK(test, never_post_cmd("withdraw", post_id, ""));
+    CHECK(test, posts_kit_run(4u, NEVER_MINUTE_MS));
+    CHECK(test, never_post_cmd("edit", post_id, ",\"text\":\"Second text here.\""));
+    never_check_posts_says(test, "Needs a yes", never_still_del, false);
+    CHECK(test, never_approve_id(post_id));
+    never_check_posts_says(test, "No time yet", never_still_del, false);
+}
+
 CTEST_SUITE("clubd_page_posts_never", {"a_rewritten_answer_never_stands_there", t_a_rewritten_answer_never_stands_there},
             {"what_becomes_of_a_refused_post_repeats_nothing", t_what_becomes_of_a_refused_post_repeats_nothing},
             {"only_what_goes_out_says_so", t_only_what_goes_out_says_so},
             {"a_quiet_day_does_not_say_goes_out", t_a_quiet_day_does_not_say_goes_out},
             {"a_key_that_nobody_told_here_is_not_known", t_a_key_that_nobody_told_here_is_not_known},
-            {"who_may_not_approve_is_not_told_to", t_who_may_not_approve_is_not_told_to})
+            {"who_may_not_approve_is_not_told_to", t_who_may_not_approve_is_not_told_to},
+            {"lost_post_with_moved_night_stands_first", t_lost_post_with_moved_night_stands_first},
+            {"not_sure_becomes_sure_between_pages", t_not_sure_becomes_sure_between_pages},
+            {"taken_back_still_online_with_new_text", t_taken_back_still_online_with_new_text},
+            {"channel_that_can_delete_says_nothing", t_channel_that_can_delete_says_nothing})
