@@ -180,8 +180,9 @@ states total=<n> hashed=<n> fixed=<n>
 ```
 
 It prints no contents. `fixed` is a state without a fold: no event can change it, so it belongs to the program and not to the log.
-That comes only from the declarations (`fold_count` 0); in the club it is `declare.table` alone, whose addresses change from run to
-run. The last line counts them, and `only_the_declared_tables_are_fixed` pins the 17. Output without the last line is not complete.
+That comes only from the declarations (`fold_count` 0); in the club it is each `declare.table`, whose addresses change from run to
+run, and `press.settings`, the program's list of actions with a button, which holds none. The last line counts them, and
+`only_the_declared_tables_and_the_press_settings_are_fixed` pins the 22 and the one. Output without the last line is not complete.
 
 Exit codes: 0 every state printed; 2 usage (`usage: clubd states --dir D`); 1 otherwise, with one line on standard error:
 
@@ -237,7 +238,7 @@ transport; `tests/kit.c` stops the process on its first turn after it listens) a
 | `outside_test` | `page/outside.txt` has its eight lines; the server says its words for good and bad `PAGE_*` lines, takes each link name with 200 bytes and not with 201, and sends its policy |
 | `page_test` | the page and its script are the two files, whole; no inline style or script, no other address |
 | `status_newer_test` | `a_newer_log_is_read_and_the_skipped_records_are_said`: a served file with an added OPEN whose first catalog lists one more kind, and two records of that kind: exit 0, the line on standard error, the five lines on standard output; `the_states_of_a_newer_log_are_refused`: exit 1 and only the line |
-| `states_test` | `prints_every_declared_state_as_the_server_held_it` (each hash equals the one of the running server's own state, each line once, and the count), `only_the_declared_tables_are_fixed` (17, all `declare.table`), `the_working_memory_never_changes_a_hash`, `no_hashed_state_holds_a_memory_address`, `no_module_keeps_anything_outside_its_declared_states`; each failure exits 1 and says why: `an_unreadable_state_is_named`, `a_torn_end_is_a_failure_and_kept`, `a_failed_replay_is_a_failure`, `a_missing_event_file_is_a_failure_and_not_made`, `output_that_stops_is_a_failure` |
+| `states_test` | `prints_every_declared_state_as_the_server_held_it` (each hash equals the one of the running server's own state, each line once, and the count), `only_the_declared_tables_and_the_press_settings_are_fixed` (22 `declare.table` and one `press.settings`), `the_working_memory_never_changes_a_hash`, `no_hashed_state_holds_a_memory_address`, `no_module_keeps_anything_outside_its_declared_states`; each failure exits 1 and says why: `an_unreadable_state_is_named`, `a_torn_end_is_a_failure_and_kept`, `a_failed_replay_is_a_failure`, `a_missing_event_file_is_a_failure_and_not_made`, `output_that_stops_is_a_failure` |
 | `status_test` | `prints_each_systems_last_pull_as_the_server_folded_it` (a served file with the key fetch: each line equals the running server's own `outside.status`, `access` above 0, `pos` and `viva` 0), `never_writes_the_data_directory` (names, sizes and the file's bytes unchanged), `reports_a_torn_tail_and_keeps_it` (5 torn bytes reported, the file unchanged), `a_missing_event_file_is_a_failure` (exit 1, one error line, no file made), `a_sink_that_refuses_a_line_is_a_failure`, `odd_status_command_lines_are_usage` (exit 2), `a_missing_directory_is_a_failure_and_not_made` (exit 1), `the_read_only_table_refuses_every_change` (-30 for each changing call; `openat` and the read calls are libc's) |
 
 ## Refusals of today's `clubd` that this binary does not carry
