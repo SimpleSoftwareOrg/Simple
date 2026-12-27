@@ -227,6 +227,14 @@ static void t_correction_as_things_stand(ctest_t *test) { promise_check_all(test
 static void t_correction_switched_off(ctest_t *test) { promise_check_all(test, walk_switch_publishing, 12u); }
 static void t_correction_channel_disabled(ctest_t *test) { promise_check_all(test, promise_turn_disabled, 12u); }
 
+static void promise_ends_as_stale(ctest_t *test) {
+    CHECK(test, !promise_a_call_leaves());
+    CHECK(test, approval_kit_tool(test, POSTING_TOOL_ALERTS, "{}"));
+    CHECK(test, strstr(approval_kit_reply(), "kind=approval_lost") != NULL);
+    CHECK(test, approval_kit_tool(test, POSTING_TOOL_WAITING, "{}"));
+    CHECK(test, strstr(approval_kit_reply(), "state=stale") != NULL);
+}
+
 static void promise_forbidden_word_is_said(ctest_t *test, const char *story) {
     static const char WHY[] = "the club's rules do not allow a word or a price in this text now";
     CHECK(test, walk_play(test, story));
@@ -237,11 +245,7 @@ static void promise_forbidden_word_is_said(ctest_t *test, const char *story) {
     CHECK(test, strstr(approval_kit_reply(), WHY) != NULL);
     CHECK(test, walk_post_tool(test, POSTING_TOOL_SHOW, ""));
     CHECK(test, strstr(approval_kit_reply(), WHY) != NULL);
-    CHECK(test, !promise_a_call_leaves());
-    CHECK(test, approval_kit_tool(test, POSTING_TOOL_ALERTS, "{}"));
-    CHECK(test, strstr(approval_kit_reply(), "kind=approval_lost") != NULL);
-    CHECK(test, approval_kit_tool(test, POSTING_TOOL_WAITING, "{}"));
-    CHECK(test, strstr(approval_kit_reply(), "state=stale") != NULL);
+    promise_ends_as_stale(test);
 }
 
 static void t_a_word_forbidden_after_the_yes_is_said_at_once(ctest_t *test) {
