@@ -54,6 +54,7 @@ typedef struct loopwork {
     looppick_view state;
     looppick_list next;
     looppick_verdicts verdicts;
+    ports_kfs_dirent_t said[LOOPPICK_VERDICTS];
     loopissue issue;
     loopissue_pulls pulls;
     loopissue_needs needs;
@@ -74,6 +75,13 @@ typedef struct loopwork {
     int64_t beaten_ms;
     int64_t last_ms[LOOPBOOK_TICKETS];
     int64_t looked_ms[LOOPBOOK_TICKETS];
+    int64_t stuck_ms[LOOPBOOK_TICKETS];
+    bool said_stuck[LOOPBOOK_TICKETS];
+    int64_t hangs;
+    int64_t ask_closed_from;
+    bool rested;
+    bool quiet;
+    int64_t unknown_neighbour;
     loopwork_wait wait[LOOPWORK_LATER];
     core_arena_t arena[LOOPWORK_STORES];
     core_arena_t large;

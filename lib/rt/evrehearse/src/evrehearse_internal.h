@@ -1,0 +1,23 @@
+#ifndef LIB_RT_EVREHEARSE_SRC_EVREHEARSE_INTERNAL_H
+#define LIB_RT_EVREHEARSE_SRC_EVREHEARSE_INTERNAL_H
+
+#include "lib/rt/evrehearse/evrehearse.h"
+
+enum { EVREHEARSE_CRC_BYTES = 4 };
+
+unsigned char *evrehearse_tried(const evrehearse *run);
+unsigned char *evrehearse_made(const evrehearse *run);
+unsigned char *evrehearse_stored(const evrehearse *run);
+
+uint32_t evrehearse_index_of(const evrehearse *run, uint16_t system, uint16_t kind);
+evrehearse_row *evrehearse_at(const evrehearse *run, uint16_t system, uint16_t kind);
+
+bool evrehearse_version(evrehearse *run, uint32_t bytes);
+
+evrehearse_rc evrehearse_stop(evrehearse *run, evrehearse_rc result, const rawfile_record *record);
+evrehearse_rc evrehearse_try(evrehearse *run, const rawfile_record *record);
+void evrehearse_end_step(evrehearse *run);
+void evrehearse_compare(evrehearse *run);
+bool evrehearse_visit(void *context, const rawfile_record *record);
+
+#endif

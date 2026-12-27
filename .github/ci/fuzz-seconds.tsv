@@ -314,6 +314,7 @@ simple//lib/mod/notice/catalog:notice_book_fuzz	2.2
 simple//lib/mod/notice/keep:notice_keep_fuzz	620.0
 simple//lib/mod/outcall:outcall_fuzz	6.0
 simple//lib/mod/passkeys:passkeys_fuzz	8.3
+simple//lib/mod/relbook:relbook_fuzz	541.0
 simple//lib/mod/resilience/catalog:resilience_checks_fuzz	0.6
 simple//lib/mod/roll:roll_fuzz	2.4
 simple//lib/mod/signin/fetch:signin_fetch_answer_fuzz	2.5
