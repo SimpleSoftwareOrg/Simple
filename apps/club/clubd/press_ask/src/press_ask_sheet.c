@@ -9,6 +9,7 @@ static const char PRESS_ASK_NOT_HERE[] = "This post is not here.";
 static const char PRESS_ASK_CANNOT[] = "This post cannot be approved as it is now. Load the page again.";
 static const char PRESS_ASK_REFUSED_BEFORE[] = "A channel refused this post before. Look at it with Claude first.";
 static const char PRESS_ASK_NOT_WHOLE[] = "This post could not be read whole here. Look at it with Claude.";
+static const char PRESS_ASK_HAND_AND_TEST[] = "This channel is worked by hand and still marked for the TEST bot. Settle that with Claude first.";
 static const char PRESS_ASK_TWO_TEXTS[] = "There are two texts for this post. Choose one with Claude first.";
 static const char PRESS_ASK_OLDER[] = "This page was drawn from an older text. Load it again.";
 
@@ -18,6 +19,7 @@ static const char *press_ask_post_words(const posting_view_facts *facts, press_a
     if (face_posts_refused(facts, question->post_id)) return PRESS_ASK_REFUSED_BEFORE;
     if (!question->is_whole) return PRESS_ASK_NOT_WHOLE;
     if (!posting_content_approval_of(facts->content, question->post_id, &sheet->found)) return PRESS_ASK_NOT_WHOLE;
+    if (sheet->found.route.is_test != 0u && press_ask_bot_of(facts, sheet) == PRESS_ASK_BY_HAND) return PRESS_ASK_HAND_AND_TEST;
     return NULL;
 }
 
@@ -48,9 +50,12 @@ static bool press_ask_is_seen(const pageserve_press *press, const press_ask_shee
 
 static const char *press_ask_text_words(const pageserve_press *press, press_ask_sheet *sheet) {
     core_str_t value;
+    const char *words;
     if (sheet->question.text.len > POSTING_VIEW_QUESTION_TEXT_MAX) return press_ask_too_long;
     if (!press_ask_is_all_seen(sheet)) return press_ask_unseen;
     if (press_ask_find_row(sheet->question.rows, "choose: ", &value)) return PRESS_ASK_TWO_TEXTS;
+    words = press_ask_step_words(sheet->question.rows);
+    if (words != NULL) return words;
     return press_ask_is_seen(press, sheet) ? NULL : PRESS_ASK_OLDER;
 }
 

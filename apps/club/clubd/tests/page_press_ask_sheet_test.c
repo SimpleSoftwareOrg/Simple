@@ -19,7 +19,7 @@ typedef struct sheet_label {
 
 static const char sheet_usual_place[] =
     "Goes to: Tg main, goes to the channel's main place, no place is set for brand 1 (chat ending in 7776), "
-    "as a feed post (mark 9A5D)|Bot: the real one|"
+    "as a feed post (mark 9A5D)|Bot: the REAL bot|"
     "Destination: the same as for all 3 earlier approved posts on this channel.|";
 
 static const char sheet_hand_place[] =
@@ -28,7 +28,7 @@ static const char sheet_hand_place[] =
     "Destination: the same as for all 3 earlier approved posts on this channel.|";
 
 static const char sheet_live_place[] =
-    "Goes to: Tg main, changes the post that is live (mark 9A5D)|Bot: the real one|"
+    "Goes to: Tg main, changes the post that is live (mark 9A5D)|Bot: the REAL bot|"
     "Destination: the same as for all 4 earlier approved posts on this channel.|";
 
 static bool build_event(char out_id[POSTS_KIT_DIGITS + 1]) {
@@ -67,7 +67,7 @@ static const sheet_case sheet_cases[] = {
      "A quiet word about Fridays.|Language: en|Version: 1|State: draft|Button: none|Event date: 2027-01-20 10:25|Picture: none|"},
     {build_correction, "Channel: tg_main|Event: (written by a person)|After your yes: the change goes out by itself at once|"
      "Online now: this post is live. After the approval the message online changes to the text below; until the change has gone out, "
-     "it stays as it is. If the text online is right, refuse this one.|",
+     "it stays as it is. If the text online is right, do not approve this one.|",
      sheet_live_place,
      "Doors open at ten.|Language: en|Version: 2|State: draft|Button: none|Event date: 2027-01-20 10:25|Picture: none|"},
     {build_switched_off,
@@ -127,13 +127,15 @@ static bool sheet_is_left_out(const char *row) {
 }
 
 static bool sheet_row_is_said(char *row) {
+    char *step = strstr(row, "refuse this one.");
+    if (step != NULL) *step = '\0';
     for (size_t index = 0; index < sizeof sheet_labels / sizeof sheet_labels[0]; index++) {
         const sheet_label *label = &sheet_labels[index];
         if (strncmp(row, label->row, strlen(label->row)) != 0) continue;
         char *value = row + strlen(label->row);
         bool is_picture = strcmp(label->row, "image: ") == 0;
         if (is_picture && strchr(value, ' ') != NULL) *strchr(value, ' ') = '\0';
-        const char *tail = is_picture ? " (mark " : strcmp(label->row, "place: ") == 0 ? " (mark " : "|";
+        const char *tail = is_picture ? " (mark " : strcmp(label->row, "place: ") == 0 ? " (mark " : step != NULL ? "do not approve this one.|" : "|";
         return sheet_want(label->says, value, tail) && strstr(sheet_kit_lines, sheet_wanted) != NULL;
     }
     return sheet_want("|", row, "|") && strstr(sheet_kit_lines, sheet_wanted) != NULL;

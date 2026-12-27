@@ -110,43 +110,59 @@ static void press_ask_begin_rows(json_writer_t *writer, const char *name) {
     json_w_begin_array(writer);
 }
 
-static const char *press_ask_put_body(json_writer_t *writer, const press_ask_card *card) {
-    press_ask_sheet *sheet = card->sheet;
-    press_ask_out out = {.writer = writer, .room = sheet->line, .capacity = sizeof sheet->line};
-    press_ask_begin_rows(writer, "lines");
-    press_ask_rows_first(&out, sheet->question.rows);
-    press_ask_place(&out, card->facts, sheet);
-    json_w_end_array(writer);
-    press_ask_put_post_text(&out, sheet->question.text);
-    press_ask_begin_rows(writer, "more");
-    if (sheet->question.text.len == 0u) press_ask_line(&out, "Text: none", (core_str_t){0});
-    press_ask_rows(&out, sheet->question.rows);
-    json_w_end_array(writer);
-    if (out.changed) return press_ask_unseen;
-    return out.lost ? press_ask_too_long : NULL;
+static void press_ask_put_title(press_ask_out *out, const press_ask_card *card) {
+    static const char *const ends[PRESS_ASK_BOTS] = {", to be put up by hand?", " with the TEST bot?", " with the REAL bot?"};
+    json_w_key(out->writer, core_str_from_cstr("title"));
+    press_ask_add_words(out, "Approve this post for ");
+    press_ask_add(out, card->sheet->question.channel);
+    press_ask_add_words(out, ends[press_ask_bot_of(card->facts, card->sheet)]);
+    press_ask_end_line(out);
 }
 
-static void press_ask_put_buttons(json_writer_t *writer) {
-    press_ask_put_field(writer, "yes", core_str_from_cstr("Approve"));
-    press_ask_put_field(writer, "no", core_str_from_cstr("Not now"));
-    json_w_key(writer, core_str_from_cstr("wait_ms"));
-    json_w_u64(writer, SCREENASKS_WAIT_MS);
+static void press_ask_put_body(press_ask_out *out, const press_ask_card *card) {
+    const press_ask_sheet *sheet = card->sheet;
+    press_ask_begin_rows(out->writer, "lines");
+    press_ask_rows_first(out, sheet->question.rows);
+    press_ask_place(out, card->facts, sheet);
+    json_w_end_array(out->writer);
+    press_ask_put_post_text(out, sheet->question.text);
+    press_ask_begin_rows(out->writer, "more");
+    if (sheet->question.text.len == 0u) press_ask_line(out, "Text: none", (core_str_t){0});
+    press_ask_rows(out, sheet->question.rows);
+    json_w_end_array(out->writer);
+}
+
+static void press_ask_put_buttons(press_ask_out *out, const press_ask_card *card) {
+    static const char *const ends[PRESS_ASK_BOTS] = {", by hand", " with the TEST bot", " with the REAL bot"};
+    json_w_key(out->writer, core_str_from_cstr("yes"));
+    press_ask_add_words(out, "Approve for ");
+    press_ask_add(out, card->sheet->question.channel);
+    press_ask_add_words(out, ends[press_ask_bot_of(card->facts, card->sheet)]);
+    press_ask_end_line(out);
+    press_ask_put_field(out->writer, "no", core_str_from_cstr("Not now"));
+    json_w_key(out->writer, core_str_from_cstr("wait_ms"));
+    json_w_u64(out->writer, SCREENASKS_WAIT_MS);
+}
+
+static void press_ask_put_card(press_ask_out *out, const press_ask_card *card) {
+    json_w_begin_object(out->writer);
+    press_ask_put_field(out->writer, "outcome", core_str_from_cstr("ask"));
+    press_ask_put_field(out->writer, "number", card->number);
+    press_ask_put_title(out, card);
+    press_ask_put_body(out, card);
+    press_ask_put_buttons(out, card);
+    json_w_end_object(out->writer);
 }
 
 const char *press_ask_write_ask(press_ask_ready *ready, const press_ask_card *card) {
     core_buf_t buffer;
     json_writer_t writer;
-    const char *words;
     if (ready == NULL || card == NULL || !core_buf_init(&buffer, ready->bytes, sizeof ready->bytes)) return press_ask_too_long;
     if (!json_w_init(&writer, &buffer)) return press_ask_too_long;
-    json_w_begin_object(&writer);
-    press_ask_put_field(&writer, "outcome", core_str_from_cstr("ask"));
-    press_ask_put_field(&writer, "number", card->number);
-    press_ask_put_field(&writer, "title", core_str_from_cstr("Approve this post?"));
-    words = press_ask_put_body(&writer, card);
-    press_ask_put_buttons(&writer);
-    json_w_end_object(&writer);
-    if (words != NULL) return words;
+    press_ask_out out = {.writer = &writer, .room = card->sheet->line, .capacity = sizeof card->sheet->line};
+    press_ask_put_card(&out, card);
+    if (out.changed) return press_ask_unseen;
+    if (out.lost) return press_ask_too_long;
     if (!json_w_done(&writer) || core_buf_len(&buffer) > UINT32_MAX) return press_ask_too_long;
     ready->len = core_buf_len(&buffer) & UINT32_MAX;
     return NULL;

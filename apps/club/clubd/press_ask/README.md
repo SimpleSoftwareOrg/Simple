@@ -22,9 +22,12 @@ The first that fails answers; nothing is written.
 | the sheet says it can be approved | This post cannot be approved as it is now. Load the page again. |
 | no channel refused it before (`face_posts_refused`) | A channel refused this post before. Look at it with Claude first. |
 | the sheet was read whole (unread day and prices aside) | This post could not be read whole here. Look at it with Claude. |
+| the channel is not worked by hand and marked for the test bot at once | This channel is worked by hand and still marked for the TEST bot. Settle that with Claude first. |
 | the text is at most 8,192 bytes | This post is longer than the page shows whole. |
 | no `unseen:` row, and cleaning changes neither the text nor any row that is not left out | This post holds signs nobody can see. Look at it with Claude first. |
 | no `choose:` row | There are two texts for this post. Choose one with Claude first. |
+| a post that is online changes with this yes, and no other row about it is there | It is already online. Look at the post. |
+| no row names a step the question does not offer (see "No other step") | Something about this post has to be settled first. Look at the post. |
 | the hash is 64 signs and equals `seen` | This page was drawn from an older text. Load it again. |
 | the answer fits | This post is longer than the page shows whole. |
 
@@ -32,7 +35,11 @@ The writer is a second wall: when cleaning changed a piece of a line, nothing is
 
 ## The question
 
-`{"outcome":"ask","number":...,"title":"Approve this post?","lines":[...],"text":{"title":"The whole text of the post","words":"..."},"more":[...],"yes":"Approve","no":"Not now","wait_ms":1500}`
+`{"outcome":"ask","number":...,"title":"Approve this post for Tg main with the REAL bot?","lines":[...],"text":{"title":"The whole text of the post","words":"..."},"more":[...],"yes":"Approve for Tg main with the REAL bot","no":"Not now","wait_ms":1500}`
+
+Title and button name the channel and the bot: `with the TEST bot`, `with the REAL bot`, or for a channel that is not posted through its API
+`, to be put up by hand?` and `, by hand`; how the channel is posted is asked first, before the bot. They never say "test channel" or "real
+channel": Simple knows the bot and the place, not who reads there. A test bot can stand in a public channel, a real bot in a private one.
 
 `lines` holds what stands before the text, `more` what stands after it. Neither holds a byte of the text. A post without a text has no field `text`, and the first row of `more` is `Text: none`.
 
@@ -40,9 +47,18 @@ The writer is a second wall: when cleaning changed a piece of a line, nothing is
 
 1. `Channel:`, `Event:`, `After your yes:`, `Online now:` (rows `channel_name:`, `title:`, `after approve:`, `online:`). `online:` speaks of "the text
    below", so it stands above the text.
-2. `Goes to: NAME, ROW (mark XXXX)` (row `place:`); `Bot: the TEST bot` for a test channel, else `Bot: none, a person posts it by hand` when the channel is not posted through its API, else `Bot: the real one`; and, when the place is known, a `Destination:` line that compares it with every post of the channel that has a remembered place (every post approved before, this one too).
+2. `Goes to: NAME, ROW (mark XXXX)` (row `place:`); `Bot: none, a person posts it by hand` when the channel is not posted through its API, else `Bot: the TEST bot` or `Bot: the REAL bot`; and, when the place is known, a `Destination:` line that compares it with every post of the channel that has a remembered place (every post approved before, this one too).
 
-`more`: every other row of the sheet, in the sheet's order, up to `text:`. Labels: `Button`, `Starts`, `Ends`, `Event date`, `Language`, `Version`, `State`, `Needs`, `Proposed`, `Picture`; a row without a label is shown as it is, so a new row of posting is shown too. A picture is `Picture: NAME (mark XXXX)`, and a post without one says `Picture: none`.
+`more`: every other row of the sheet, in the sheet's order, up to `text:`. Labels: `Button`, `Starts`, `Ends`, `Event date`, `Language`, `Version`, `State`, `Needs`, `Proposed`, `Picture`; a row without a label is shown as it is, but a row this package does not know opens no question. A picture is `Picture: NAME (mark XXXX)`, and a post without one says `Picture: none`.
+
+### No other step
+
+The question offers yes and "Not now", so no sentence in it may name another step (`src/press_ask_steps.c`). Posting writes its rows for Claude too, and
+some name a tool. Rows with facts (names, times, button, pictures) stand as they are. Rows with posting's sentences stand only when they hold none
+of the words that name a step. Three hints at a tool ("`alerts` says why" and its like) are left out
+of such a row, and what is so stays: "nothing goes out while this channel is stopped; when it runs again in time, ...". Two rows lose their last sentence: the one about a post that changes online (instead: "do not approve this one") and
+the one about a picture that stays online. Everything else, a new row of posting too, opens no question. "It still has to be scheduled" stays: it
+says what the yes does not do.
 
 ### What the page has to do
 

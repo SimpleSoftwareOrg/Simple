@@ -8,6 +8,7 @@ c_library(
         "src/press_ask_rows.c",
         "src/press_ask_sheet.c",
         "src/press_ask_state.c",
+        "src/press_ask_steps.c",
         "src/press_ask_text.c",
     ],
     headers = [

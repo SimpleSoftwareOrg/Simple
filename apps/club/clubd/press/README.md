@@ -8,7 +8,7 @@ It never decides about a right: the tool that runs does.
 - A number that is known gets its real answer for `at_once` presses, also when the button is off by then. No refusal says that nothing was changed.
 - `is_on` is asked at each press. In the club it says no when the family is not in `PAGE_PRESS`, and when the page of the button is off (`PAGE_OFF`).
 - `knowhow.read` runs at once as `PRESS_KIND_AT_ONCE`.
-- `posting.approve` (when `posting` is on and `/posts` is not off) opens an in-memory question via `press_ask` (`outcome: "ask"`, `yes: "Approve"`, `no: "Not now"`, `wait_ms: 1500`) and writes nothing. `posting.schedule` and `notifications.mark_done` stay refused.
+- `posting.approve` (when `posting` is on and `/posts` is not off) opens an in-memory question via `press_ask` (`outcome: "ask"`, `yes: "Approve for CHANNEL with the REAL bot"`, `no: "Not now"`, `wait_ms: 1500`) and writes nothing. `posting.schedule` and `notifications.mark_done` stay refused.
 - On *Yes*, the fixed order is: switch and page on, person known, `press_person_waits`, `press_has_room`, then `screenasks_yes`, then `press.asked` (`kind = PRESS_KIND_ASKED`, question number, this request's person, held arguments and held `shown` hash). A push failure after the question is taken out answers `outcome: "unknown"`.
 - On *No*, an open question ends with `{"outcome":"closed"}` and nothing is written. `next` answers like a gone question.
 - One place for each place of the page server. The same number again is not posted again. A person whose last press still runs is asked to wait.

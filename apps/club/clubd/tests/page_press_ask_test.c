@@ -32,7 +32,8 @@ static bool page_ask_check_card_fields(ctest_t *test, const json_value_t *root) 
     int64_t wait_ms = 0;
     const json_value_t *lines = json_obj_get(root, core_str_from_cstr("lines"));
     page_ask_check_card_head(test, root);
-    CHECK(test, json_get_str(json_obj_get(root, core_str_from_cstr("yes")), &yes_word) && core_str_eq(yes_word, core_str_from_cstr("Approve")));
+    CHECK(test, json_get_str(json_obj_get(root, core_str_from_cstr("yes")), &yes_word));
+    CHECK(test, core_str_eq(yes_word, core_str_from_cstr("Approve for Tg main with the REAL bot")));
     CHECK(test, json_get_str(json_obj_get(root, core_str_from_cstr("no")), &no_word) && core_str_eq(no_word, core_str_from_cstr("Not now")));
     CHECK(test, json_get_i64(json_obj_get(root, core_str_from_cstr("wait_ms")), &wait_ms) && wait_ms == 1500);
     return lines != NULL && json_type(lines) == JSON_ARRAY && json_len(lines) == 6 &&

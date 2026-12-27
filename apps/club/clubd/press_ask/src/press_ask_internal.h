@@ -54,6 +54,14 @@ bool press_ask_load_facts(evhost *host, int64_t now_utc, posting_view_facts *fac
 bool press_ask_visible(evhost *host, uint32_t person);
 const char *press_ask_read_sheet(const posting_view_facts *facts, const pageserve_press *press, press_ask_sheet *sheet);
 const char *press_ask_judge_sheet(const posting_view_facts *facts, const pageserve_press *press, press_ask_sheet *sheet);
+typedef enum press_ask_bot { PRESS_ASK_BY_HAND = 0, PRESS_ASK_TEST_BOT, PRESS_ASK_REAL_BOT, PRESS_ASK_BOTS } press_ask_bot;
+
+press_ask_bot press_ask_bot_of(const posting_view_facts *facts, const press_ask_sheet *sheet);
+bool press_ask_starts(core_str_t row, const char *start, core_str_t *value);
+bool press_ask_cut_step(core_str_t row, core_str_t *kept, const char **instead);
+bool press_ask_is_said(core_str_t row);
+bool press_ask_next_piece(core_str_t *rest, core_str_t *piece);
+const char *press_ask_step_words(core_str_t rows);
 bool press_ask_is_left_out(core_str_t row);
 bool press_ask_next_row(core_str_t rows, size_t *place, core_str_t *row);
 bool press_ask_find_row(core_str_t rows, const char *start, core_str_t *value);

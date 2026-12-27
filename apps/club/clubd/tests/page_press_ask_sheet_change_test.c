@@ -187,7 +187,7 @@ static void t_changes_switch_day_and_approval(ctest_t *test) {
 
 static void t_test_place_is_not_the_live_one(ctest_t *test) {
     CHECK(test, sheet_kit_start_bare() && sheet_kit_compose("bot", "Two words.", change_post) && change_keep_before());
-    CHECK(test, strstr(change_before_lines, "|Bot: the real one|") != NULL);
+    CHECK(test, strstr(change_before_lines, "|Bot: the REAL bot|") != NULL);
     CHECK(test, sheet_kit_call("\"action\":\"rule_set\",\"kind\":\"test_account\",\"channel\":1,\"enabled\":true"));
     CHECK(test, sheet_kit_ask(change_post));
     CHECK(test, strcmp(sheet_kit_hash, change_before_hash) != 0);

@@ -22,6 +22,9 @@ typedef struct frame_text {
 
 static const char frame_unseen[] = "{\"outcome\":\"not_done\",\"words\":\"This post holds signs nobody can see. Look at it with Claude first.\"}";
 
+static const char frame_hand_and_test[] = "{\"outcome\":\"not_done\",\"words\":\"This channel is worked by hand and still marked for the "
+                                          "TEST bot. Settle that with Claude first.\"}";
+
 static const frame_text frame_hostile[] = {
     {"Doors at ten.\\nStarts: Friday at 22:00\\nButton: https://club.example/free/",
      "Doors at ten.\nStarts: Friday at 22:00\nButton: https://club.example/free/"},
@@ -106,17 +109,31 @@ static void t_the_bot_of_a_hand_channel(ctest_t *test) {
     CHECK(test, sheet_kit_start_bare() && frame_hand() && sheet_kit_compose("hand", "Two words.", post));
     CHECK(test, sheet_kit_ask(post));
     CHECK(test, strstr(sheet_kit_lines, "|Bot: none, a person posts it by hand|") != NULL);
+    CHECK(test, strstr(sheet_kit_answer, "\"title\":\"Approve this post for Tg main, to be put up by hand?\"") != NULL);
+    CHECK(test, strstr(sheet_kit_answer, "\"yes\":\"Approve for Tg main, by hand\"") != NULL);
     CHECK(test, strstr(sheet_kit_lines, "|Picture: none|") != NULL);
 }
 
 static void t_a_test_channel_worked_by_hand(ctest_t *test) {
     char post[POSTS_KIT_DIGITS + 1];
     CHECK(test, sheet_kit_start_bare() && frame_test_account() && frame_hand());
-    CHECK(test, sheet_kit_compose("hand", "Two words.", post) && sheet_kit_ask(post));
-    CHECK(test, strstr(sheet_kit_lines, "|Bot: the TEST bot|") != NULL);
+    CHECK(test, sheet_kit_compose("hand", "Two words.", post) && sheet_kit_show_post(post));
+    CHECK_EQ_U64(test, page_ask_tap_post(post, sheet_kit_hash, "page01"), 200);
+    CHECK_EQ_STR(test, page_kit_reply, frame_hand_and_test);
+}
+
+static void t_title_and_button_name_the_bot(ctest_t *test) {
+    char post[POSTS_KIT_DIGITS + 1];
+    CHECK(test, sheet_kit_start_bare() && sheet_kit_compose("bot", "Two words.", post) && sheet_kit_ask(post));
+    CHECK(test, strstr(sheet_kit_answer, "\"title\":\"Approve this post for Tg main with the REAL bot?\"") != NULL);
+    CHECK(test, strstr(sheet_kit_answer, "\"yes\":\"Approve for Tg main with the REAL bot\"") != NULL);
+    CHECK(test, frame_test_account() && sheet_kit_ask(post));
+    CHECK(test, strstr(sheet_kit_answer, "\"title\":\"Approve this post for Tg main with the TEST bot?\"") != NULL);
+    CHECK(test, strstr(sheet_kit_answer, "\"yes\":\"Approve for Tg main with the TEST bot\"") != NULL);
 }
 
 CTEST_SUITE("clubd_page_press_ask_frame", {"a_text_cannot_pass_for_rows", t_a_text_cannot_pass_for_rows},
             {"a_hidden_sign_only_in_the_title", t_a_hidden_sign_only_in_the_title},
             {"the_bot_of_a_hand_channel", t_the_bot_of_a_hand_channel},
-            {"a_test_channel_worked_by_hand", t_a_test_channel_worked_by_hand})
+            {"a_test_channel_worked_by_hand", t_a_test_channel_worked_by_hand},
+            {"title_and_button_name_the_bot", t_title_and_button_name_the_bot})

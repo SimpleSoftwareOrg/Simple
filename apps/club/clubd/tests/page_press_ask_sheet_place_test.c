@@ -44,7 +44,7 @@ static bool place_start(void) {
 static void t_first_yes(ctest_t *test) {
     CHECK(test, place_start() && place_asked());
     CHECK(test, place_says("|Destination: the first yes on this channel that Simple remembers. Check where it goes.|"));
-    CHECK(test, place_says("|Bot: the real one|"));
+    CHECK(test, place_says("|Bot: the REAL bot|"));
 }
 
 static void t_one_and_all_the_same(ctest_t *test) {
@@ -60,7 +60,7 @@ static void t_real_place_after_the_test_place(ctest_t *test) {
     CHECK(test, place_approved(3));
     CHECK(test, sheet_kit_call("\"action\":\"rule_set\",\"kind\":\"test_account\",\"channel\":1,\"enabled\":false"));
     CHECK(test, place_route("-1001118887776") && place_asked());
-    CHECK(test, place_says("(chat ending in 7776), as a feed post (mark 0221)|Bot: the real one|"));
+    CHECK(test, place_says("(chat ending in 7776), as a feed post (mark 0221)|Bot: the REAL bot|"));
     CHECK(test, place_says("|Destination: ANOTHER one than for all 3 earlier approved posts on this channel. Check where it goes.|"));
 }
 
@@ -96,10 +96,29 @@ static void t_withdrawn_and_live_count_a_draft_does_not(ctest_t *test) {
     CHECK(test, place_live());
     CHECK(test, place_new_post(draft) && place_asked());
     CHECK(test, place_says("|Destination: the same as for all 2 earlier approved posts on this channel.|"));
+    CHECK(test, place_says("|After your yes: nothing goes out while this channel is stopped; when it runs again in time, it still has to be scheduled|"));
+}
+
+static void t_a_live_post_whose_channel_moved_opens_no_question(ctest_t *test) {
+    CHECK(test, sheet_kit_start() && sheet_kit_live_correction(place_post));
+    CHECK(test, place_route("-1001118887776") && sheet_kit_show_post(place_post));
+    CHECK(test, strstr(sheet_kit_show, "after approve: Simple changes nothing online") != NULL);
+    CHECK_EQ_U64(test, page_ask_tap_post(place_post, sheet_kit_hash, "page01"), 200);
+    CHECK_EQ_STR(test, page_kit_reply, "{\"outcome\":\"not_done\",\"words\":\"It is already online. Look at the post.\"}");
+}
+
+static void t_a_post_that_leaves_by_itself_says_so(ctest_t *test) {
+    CHECK(test, sheet_kit_start() && sheet_kit_event(place_post));
+    CHECK(test, sheet_kit_call("\"action\":\"rule_set\",\"kind\":\"week_batch_add\",\"channel\":1"));
+    CHECK(test, sheet_kit_ask(place_post));
+    CHECK(test, place_says("|After your yes: it goes out by itself"));
+    CHECK(test, place_says("|Bot: the REAL bot|"));
 }
 
 CTEST_SUITE("clubd_page_press_ask_sheet_place", {"first_yes", t_first_yes},
             {"one_and_all_the_same", t_one_and_all_the_same},
             {"real_place_after_the_test_place", t_real_place_after_the_test_place},
             {"one_other_and_some_the_same", t_one_other_and_some_the_same},
-            {"withdrawn_and_live_count_a_draft_does_not", t_withdrawn_and_live_count_a_draft_does_not})
+            {"withdrawn_and_live_count_a_draft_does_not", t_withdrawn_and_live_count_a_draft_does_not},
+            {"a_live_post_whose_channel_moved_opens_no_question", t_a_live_post_whose_channel_moved_opens_no_question},
+            {"a_post_that_leaves_by_itself_says_so", t_a_post_that_leaves_by_itself_says_so})

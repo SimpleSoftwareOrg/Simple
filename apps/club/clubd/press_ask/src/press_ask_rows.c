@@ -26,7 +26,8 @@ static const press_ask_label PRESS_ASK_LABELS[] = {
     {.row = "button: ", .says = "Button: "},     {.row = "starts: ", .says = "Starts: "},     {.row = "ends: ", .says = "Ends: "},
     {.row = "date: ", .says = "Event date: "},   {.row = "lang: ", .says = "Language: "},     {.row = "revision: ", .says = "Version: "},
     {.row = "state: ", .says = "State: "},       {.row = "needs: ", .says = "Needs: "},       {.row = "proposed: ", .says = "Proposed: "},
-    {.row = "images: ", .says = "Picture: "},
+    {.row = "images: ", .says = "Picture: "},   {.row = "week: ", .says = "In the week: "},
+    {.row = "picture: ", .says = "Picture online: "},
 };
 
 static const press_ask_left PRESS_ASK_LEFT_OUT[] = {
@@ -45,7 +46,7 @@ static const press_ask_left PRESS_ASK_LEFT_OUT[] = {
     {.start = "cut: none", .exact = true},
 };
 
-static bool press_ask_starts(core_str_t row, const char *start, core_str_t *value) {
+bool press_ask_starts(core_str_t row, const char *start, core_str_t *value) {
     const size_t len = strlen(start);
     if (row.len < len || memcmp(row.ptr, start, len) != 0) return false;
     *value = (core_str_t){.ptr = row.ptr + len, .len = row.len - len};
@@ -80,12 +81,30 @@ bool press_ask_is_left_out(core_str_t row) {
     return false;
 }
 
+static void press_ask_add_pieces(press_ask_out *out, core_str_t value) {
+    core_str_t piece;
+    while (press_ask_next_piece(&value, &piece)) press_ask_add(out, piece);
+}
+
+static void press_ask_put_labelled(press_ask_out *out, core_str_t row, const press_ask_label *label) {
+    core_str_t kept = row;
+    core_str_t value = row;
+    const char *instead = "";
+    if (!press_ask_cut_step(row, &kept, &instead)) kept = row;
+    if (!press_ask_starts(kept, label->row, &value)) return;
+    press_ask_add_words(out, label->says);
+    if (press_ask_is_said(row)) press_ask_add_pieces(out, value);
+    else press_ask_add(out, value);
+    press_ask_add_words(out, instead);
+    press_ask_end_line(out);
+}
+
 static void press_ask_rows_of(press_ask_out *out, core_str_t rows, const press_ask_label *label) {
     size_t place = 0;
     core_str_t row;
     core_str_t value;
     while (press_ask_next_row(rows, &place, &row)) {
-        if (!press_ask_is_left_out(row) && press_ask_starts(row, label->row, &value)) press_ask_line(out, label->says, value);
+        if (!press_ask_is_left_out(row) && press_ask_starts(row, label->row, &value)) press_ask_put_labelled(out, row, label);
     }
 }
 
@@ -126,7 +145,7 @@ static void press_ask_put_row(press_ask_out *out, core_str_t row) {
     }
     for (size_t index = 0; index < sizeof PRESS_ASK_LABELS / sizeof PRESS_ASK_LABELS[0]; index++) {
         if (!press_ask_starts(row, PRESS_ASK_LABELS[index].row, &value)) continue;
-        press_ask_line(out, PRESS_ASK_LABELS[index].says, value);
+        press_ask_put_labelled(out, row, &PRESS_ASK_LABELS[index]);
         return;
     }
     press_ask_line(out, "", row);

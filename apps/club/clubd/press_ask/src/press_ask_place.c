@@ -81,17 +81,15 @@ static void press_ask_put_before(press_ask_out *out, press_ask_tally tally) {
     press_ask_end_line(out);
 }
 
-static const char *press_ask_bot_of(const posting_view_facts *facts, const press_ask_sheet *sheet) {
-    if (sheet->found.route.is_test != 0u) return "Bot: the TEST bot";
-    if (schedule_channel_mode(facts->schedule, sheet->question.channel_number) != EDITORIAL_MODE_API) {
-        return "Bot: none, a person posts it by hand";
-    }
-    return "Bot: the real one";
+press_ask_bot press_ask_bot_of(const posting_view_facts *facts, const press_ask_sheet *sheet) {
+    if (schedule_channel_mode(facts->schedule, sheet->question.channel_number) != EDITORIAL_MODE_API) return PRESS_ASK_BY_HAND;
+    return sheet->found.route.is_test != 0u ? PRESS_ASK_TEST_BOT : PRESS_ASK_REAL_BOT;
 }
 
 void press_ask_place(press_ask_out *out, const posting_view_facts *facts, const press_ask_sheet *sheet) {
+    static const char *const bots[PRESS_ASK_BOTS] = {"Bot: none, a person posts it by hand", "Bot: the TEST bot", "Bot: the REAL bot"};
     press_ask_put_goes(out, sheet);
-    press_ask_add_words(out, press_ask_bot_of(facts, sheet));
+    press_ask_add_words(out, bots[press_ask_bot_of(facts, sheet)]);
     press_ask_end_line(out);
     if (sheet->found.route.has_place == 0u) return;
     press_ask_put_before(out, press_ask_count_places(facts->content, sheet->question.channel_number, sheet->found.route.place));
