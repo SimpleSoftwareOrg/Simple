@@ -106,6 +106,7 @@ c_library(
         "//systems/venue/calendar/catalog:catalog",
         "//systems/venue/people/catalog:catalog",
     ],
+    visibility = ["//systems/posting/..."],
 )
 
 _TEST_DEPS = [
@@ -293,6 +294,7 @@ c_test(
 c_library(
     name = "kit_checks",
     headers = ["tests/posting_kit_checks.h", "tests/posting_kit_judge.h", "tests/posting_kit_type.h"],
+    visibility = ["//systems/posting/..."],
 )
 
 c_library(
@@ -327,6 +329,7 @@ c_library(
         "//systems/venue/people/catalog:catalog",
     ],
     exported_deps = [":kit_checks"] + _TEST_DEPS,
+    visibility = ["//systems/posting/..."],
 )
 
 c_library(
@@ -1429,307 +1432,6 @@ c_test(
     ] + _TEST_DEPS,
 )
 
-c_library(
-    name = "walk_kit",
-    srcs = [
-        "tests/posting_walk_acts.c",
-        "tests/posting_walk_kit.c",
-        "tests/posting_walk_place.c",
-        "tests/posting_walk_rules.c",
-        "tests/posting_walk_service.c",
-        "tests/posting_walk_steps.c",
-        "tests/posting_walk_story.c",
-        "tests/posting_walk_twin.c",
-        "tests/posting_walk_week.c",
-        "tests/posting_walk_wish.c",
-    ],
-    headers = [
-        "tests/posting_stand_names.h",
-        "tests/posting_walk_kit.h",
-        "tests/posting_walk_rules.h",
-    ],
-    deps = [
-        "//lib/mod/call/catalog:catalog",
-        "//lib/rt/rawfile:rawfile",
-        "//systems/posting/shared/posting_approval:posting_approval",
-    ],
-    exported_deps = [":e2e_helpers", "//systems/posting/editorial/post_step:post_step"],
-)
-
-c_test(
-    name = "posting_walk_hand_test",
-    srcs = ["tests/posting_kit_judge.c", "tests/posting_walk_hand_test.c"],
-    deps = [":e2e_helpers", ":walk_kit"] + _TEST_DEPS + [
-        "//lib/mod/call/catalog:catalog",
-        "//lib/view/rows:rows",
-        "//systems/posting/shared/posting_approval:posting_approval",
-    ],
-)
-
-c_test(
-    name = "posting_walk_system_test",
-    srcs = ["tests/posting_kit_judge.c", "tests/posting_walk_system_test.c"],
-    deps = [":e2e_helpers", ":walk_kit"] + _TEST_DEPS + [
-        "//lib/mod/call/catalog:catalog",
-        "//lib/view/rows:rows",
-        "//systems/posting/shared/posting_approval:posting_approval",
-    ],
-)
-
-c_test(
-    name = "posting_walk_approve_test",
-    srcs = ["tests/posting_kit_judge.c", "tests/posting_walk_approve_test.c"],
-    deps = [":e2e_helpers", ":walk_kit"] + _TEST_DEPS + [
-        "//lib/mod/call/catalog:catalog",
-        "//lib/view/rows:rows",
-        "//systems/posting/shared/posting_approval:posting_approval",
-    ],
-)
-
-c_test(
-    name = "posting_leaving_system_test",
-    srcs = ["tests/posting_kit_judge.c", "tests/posting_leaving_system_test.c"],
-    deps = [":e2e_helpers", ":walk_kit"] + _TEST_DEPS + [
-        "//lib/mod/call/catalog:catalog",
-        "//lib/view/rows:rows",
-        "//systems/posting/shared/posting_approval:posting_approval",
-    ],
-)
-
-c_test(
-    name = "posting_walk_batch_test",
-    srcs = ["tests/posting_kit_judge.c", "tests/posting_walk_batch_test.c"],
-    deps = [":e2e_helpers", ":walk_kit"] + _TEST_DEPS + [
-        "//lib/mod/call/catalog:catalog",
-        "//lib/view/rows:rows",
-        "//systems/posting/shared/posting_approval:posting_approval",
-    ],
-)
-
-c_test(
-    name = "posting_lists_test",
-    srcs = ["tests/posting_kit_judge.c", "tests/posting_lists_test.c"],
-    deps = [":e2e_helpers", ":walk_kit"] + _TEST_DEPS + [
-        "//lib/mod/call/catalog:catalog",
-        "//lib/view/rows:rows",
-        "//systems/posting/editorial/posting_setup:posting_setup",
-        "//systems/posting/editorial/posting_sheets:posting_sheets",
-        "//systems/posting/shared/posting_approval:posting_approval",
-    ],
-)
-
-c_test(
-    name = "posting_walk_first_test",
-    srcs = ["tests/posting_kit_judge.c", "tests/posting_walk_first_test.c"],
-    deps = [":e2e_helpers", ":walk_kit"] + _TEST_DEPS + [
-        "//lib/mod/call/catalog:catalog",
-        "//lib/view/rows:rows",
-        "//systems/posting/shared/posting_approval:posting_approval",
-    ],
-)
-
-c_test(
-    name = "posting_not_sent_test",
-    srcs = ["tests/posting_kit_judge.c", "tests/posting_not_sent_test.c"],
-    deps = [":e2e_helpers", ":walk_kit"] + _TEST_DEPS + [
-        "//lib/mod/call/catalog:catalog",
-        "//lib/view/rows:rows",
-        "//systems/posting/editorial/posting_facts:posting_facts",
-        "//systems/posting/shared/posting_approval:posting_approval",
-    ],
-)
-
-c_test(
-    name = "posting_walk_older_test",
-    srcs = ["tests/posting_kit_judge.c", "tests/posting_walk_older_test.c"],
-    deps = [":e2e_helpers", ":walk_kit"] + _TEST_DEPS + [
-        "//lib/mod/call/catalog:catalog",
-        "//lib/view/rows:rows",
-        "//systems/posting/shared/posting_approval:posting_approval",
-    ],
-)
-
-c_test(
-    name = "posting_being_sent_held_test",
-    srcs = ["tests/posting_being_sent_held_test.c", "tests/posting_kit_judge.c"],
-    deps = [":e2e_helpers", ":walk_kit"] + _TEST_DEPS + [
-        "//lib/mod/call/catalog:catalog",
-        "//lib/view/rows:rows",
-        "//systems/posting/shared/posting_approval:posting_approval",
-    ],
-)
-
-c_test(
-    name = "posting_being_sent_removed_test",
-    srcs = ["tests/posting_being_sent_removed_test.c", "tests/posting_kit_judge.c"],
-    deps = [":e2e_helpers", ":walk_kit"] + _TEST_DEPS + [
-        "//lib/mod/call/catalog:catalog",
-        "//lib/view/rows:rows",
-        "//systems/posting/shared/posting_approval:posting_approval",
-    ],
-)
-
-c_test(
-    name = "posting_being_sent_test",
-    srcs = ["tests/posting_being_sent_test.c", "tests/posting_kit_judge.c"],
-    deps = [":e2e_helpers", ":walk_kit"] + _TEST_DEPS + [
-        "//lib/mod/call/catalog:catalog",
-        "//lib/view/rows:rows",
-        "//systems/posting/shared/posting_approval:posting_approval",
-    ],
-)
-
-c_test(
-    name = "posting_step_alerts_system_test",
-    srcs = ["tests/posting_kit_judge.c", "tests/posting_step_alerts_system_test.c"],
-    deps = [":e2e_helpers", ":walk_kit"] + _TEST_DEPS + [
-        "//lib/mod/call/catalog:catalog",
-        "//lib/view/rows:rows",
-        "//systems/posting/shared/posting_approval:posting_approval",
-    ],
-)
-
-c_test(
-    name = "posting_step_accepted_system_test",
-    srcs = ["tests/posting_kit_judge.c", "tests/posting_step_accepted_system_test.c"],
-    deps = [":e2e_helpers", ":walk_kit"] + _TEST_DEPS + [
-        "//lib/mod/call/catalog:catalog",
-        "//lib/view/rows:rows",
-        "//systems/posting/shared/posting_approval:posting_approval",
-    ],
-)
-
-c_test(
-    name = "posting_stand_system_test",
-    srcs = ["tests/posting_kit_judge.c", "tests/posting_stand_system_test.c"],
-    deps = [":e2e_helpers", ":walk_kit"] + _TEST_DEPS + [
-        "//lib/mod/call/catalog:catalog",
-        "//lib/view/rows:rows",
-        "//systems/posting/editorial/posting_facts:posting_facts",
-        "//systems/posting/shared/posting_approval:posting_approval",
-    ],
-)
-
-c_test(
-    name = "posting_walk_out_test",
-    srcs = ["tests/posting_kit_judge.c", "tests/posting_walk_out_test.c"],
-    deps = [":e2e_helpers", ":walk_kit"] + _TEST_DEPS + [
-        "//lib/mod/call/catalog:catalog",
-        "//lib/view/rows:rows",
-        "//systems/posting/shared/posting_approval:posting_approval",
-    ],
-)
-
-c_test(
-    name = "posting_walk_same_answer_test",
-    srcs = ["tests/posting_kit_judge.c", "tests/posting_walk_same_answer_test.c"],
-    deps = [":e2e_helpers", ":walk_kit"] + _TEST_DEPS + [
-        "//lib/mod/call/catalog:catalog",
-        "//lib/view/rows:rows",
-        "//systems/posting/shared/posting_approval:posting_approval",
-    ],
-)
-
-c_test(
-    name = "posting_walk_reject_test",
-    srcs = ["tests/posting_kit_judge.c", "tests/posting_walk_reject_test.c"],
-    deps = [":e2e_helpers", ":walk_kit"] + _TEST_DEPS + [
-        "//lib/mod/call/catalog:catalog",
-        "//lib/view/rows:rows",
-        "//systems/posting/shared/posting_approval:posting_approval",
-    ],
-)
-
-c_test(
-    name = "posting_walk_withdrawn_test",
-    srcs = ["tests/posting_kit_judge.c", "tests/posting_walk_withdrawn_test.c"],
-    deps = [":e2e_helpers", ":walk_kit"] + _TEST_DEPS + [
-        "//lib/mod/call/catalog:catalog",
-        "//lib/view/rows:rows",
-        "//systems/posting/shared/posting_approval:posting_approval",
-    ],
-)
-
-c_test(
-    name = "posting_disabled_system_test",
-    srcs = ["tests/posting_disabled_system_test.c", "tests/posting_kit_judge.c"],
-    deps = [":e2e_helpers", ":walk_kit"] + _TEST_DEPS + [
-        "//lib/mod/call/catalog:catalog",
-        "//lib/view/rows:rows",
-        "//systems/posting/shared/posting_approval:posting_approval",
-    ],
-)
-
-c_test(
-    name = "posting_approver_gone_system_test",
-    srcs = ["tests/posting_approver_gone_system_test.c", "tests/posting_kit_judge.c"],
-    deps = [":e2e_helpers", ":walk_kit"] + _TEST_DEPS + [
-        "//lib/mod/call/catalog:catalog",
-        "//lib/view/rows:rows",
-        "//systems/posting/shared/posting_approval:posting_approval",
-    ],
-)
-
-c_test(
-    name = "posting_quiet_system_test",
-    srcs = ["tests/posting_kit_judge.c", "tests/posting_quiet_system_test.c"],
-    deps = [":e2e_helpers", ":walk_kit"] + _TEST_DEPS + [
-        "//lib/mod/call/catalog:catalog",
-        "//lib/view/rows:rows",
-        "//systems/posting/shared/posting_approval:posting_approval",
-    ],
-)
-
-c_test(
-    name = "posting_advice_followed_test",
-    srcs = ["tests/posting_advice_followed_test.c", "tests/posting_kit_judge.c"],
-    deps = [":e2e_helpers", ":walk_kit"] + _TEST_DEPS + [
-        "//lib/mod/call/catalog:catalog",
-        "//lib/view/rows:rows",
-        "//systems/posting/shared/posting_approval:posting_approval",
-    ],
-)
-
-c_test(
-    name = "posting_rule_hold_system_test",
-    srcs = ["tests/posting_kit_judge.c", "tests/posting_rule_hold_system_test.c"],
-    deps = [":e2e_helpers", ":walk_kit"] + _TEST_DEPS + [
-        "//lib/mod/call/catalog:catalog",
-        "//lib/view/rows:rows",
-        "//systems/posting/shared/posting_approval:posting_approval",
-    ],
-)
-
-c_test(
-    name = "posting_off_system_test",
-    srcs = ["tests/posting_kit_judge.c", "tests/posting_off_system_test.c"],
-    deps = [":e2e_helpers", ":walk_kit"] + _TEST_DEPS + [
-        "//lib/mod/call/catalog:catalog",
-        "//lib/view/rows:rows",
-        "//systems/posting/shared/posting_approval:posting_approval",
-    ],
-)
-
-c_test(
-    name = "posting_walk_google_test",
-    srcs = ["tests/posting_kit_judge.c", "tests/posting_walk_google_test.c"],
-    deps = [":e2e_helpers", ":walk_kit"] + _TEST_DEPS + [
-        "//lib/mod/call/catalog:catalog",
-        "//lib/view/rows:rows",
-        "//systems/posting/shared/posting_approval:posting_approval",
-    ],
-)
-
-c_test(
-    name = "posting_walk_facebook_test",
-    srcs = ["tests/posting_kit_judge.c", "tests/posting_walk_facebook_test.c"],
-    deps = [":e2e_helpers", ":walk_kit"] + _TEST_DEPS + [
-        "//lib/mod/call/catalog:catalog",
-        "//lib/view/rows:rows",
-        "//systems/posting/shared/posting_approval:posting_approval",
-    ],
-)
-
 c_test(
     name = "posting_builders_length_test",
     srcs = ["tests/posting_builders_length_test.c"],
@@ -1795,17 +1497,6 @@ c_test(
     deps = [":e2e_helpers"] + _TEST_DEPS + [
         "//systems/posting/shared/posting_approval:posting_approval",
         "//systems/posting/shared/posting_pictures:kit",
-    ],
-)
-
-c_test(
-    name = "posting_approve_truth_test",
-    srcs = ["tests/posting_approve_truth_test.c", "tests/posting_kit_judge.c"],
-    deps = [":e2e_helpers", ":walk_kit"] + _TEST_DEPS + [
-        "//lib/mod/call/catalog:catalog",
-        "//lib/view/rows:rows",
-        "//systems/posting/shared/posting_approval:posting_approval",
-        "//systems/venue/people/catalog:catalog",
     ],
 )
 
