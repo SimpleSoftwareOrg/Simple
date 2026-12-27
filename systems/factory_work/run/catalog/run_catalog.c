@@ -270,6 +270,7 @@ static const ev_entry *const run_entries[] = {
     &run_project_set_entry,
     &run_read_over_entry,
     &run_patch_guarded_entry,
+    &run_guard_check_entry,
 };
 
 static const ev_catalog *const run_libraries[] = {

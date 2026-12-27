@@ -54,15 +54,39 @@ void run_guard_on_ready(const ev_view *view, const ev_head *head, const run_patc
     ev_commit(out);
 }
 
-static bool is_list(const proc_output_stored *event) {
-    if (!steps_is(event->run_id, STEPS_GUARD, STEPS_GUARD) || event->stream != PROC_STREAM_STDOUT) return false;
-    return event->index == 0u && event->length <= RUN_GUARD_LIST_MAX;
+void run_guard_table_on_stored(run_guard_table *table, const ev_head *head, const proc_output_stored *event) {
+    uint64_t run_id = steps_run(event->run_id);
+    (void)head;
+    if (!steps_is(event->run_id, STEPS_GUARD, STEPS_GUARD) || event->stream != PROC_STREAM_STDOUT || event->index != 0u) return;
+    for (uint32_t index = 0; index < RUN_GUARD_SLOTS; index++) {
+        run_guard_slot *slot = &table->slots[index];
+        if (run_id == 0u || slot->run_id != run_id) continue;
+        slot->list_bytes = event->length;
+        memcpy(slot->list, event->hash, sizeof slot->list);
+    }
 }
 
-static void send_guarded(ev_out *out, const run_guard_slot *slot, const patch_guard_ask *ask, patch_guard_sum *sum) {
+static bool read_whole(const proc_exited *event) {
+    if (event->term_kind != PROC_TERM_EXITED || event->exit_code != 0) return false;
+    return event->stdout_chunks == 1u && event->output_truncated == 0u;
+}
+
+void run_guard_on_exited(const ev_view *view, const ev_head *head, const proc_exited *event, ev_out *out) {
+    const run_guard_slot *slot = run_guard_find(run_guard_read_table(view), steps_run(event->run_id));
+    run_guard_check check;
+    (void)head;
+    if (!steps_is(event->run_id, STEPS_GUARD, STEPS_GUARD) || slot == NULL || !read_whole(event)) return;
+    if (slot->list_bytes == 0u || slot->list_bytes > RUN_GUARD_LIST_MAX) return;
+    check = (run_guard_check){.run_id = slot->run_id, .length = slot->list_bytes};
+    memcpy(check.hash, slot->list, sizeof check.hash);
+    (void)run_guard_emit_check(out, &check);
+}
+
+static void send_guarded(ev_out *out, const run_guard_slot *slot, const patch_guard_ask *ask, patch_guard_room *room) {
     run_patch_guarded guarded = {.run_id = slot->run_id, .list_bytes = ask->list_len & UINT32_MAX};
+    const patch_guard_sum *sum = &room->sum;
     unsigned char *tail;
-    patch_guard(ask, sum);
+    patch_guard(ask, room);
     guarded.files = sum->files;
     guarded.owner_files = sum->owner_files;
     guarded.unread_files = sum->unread_files;
@@ -73,16 +97,16 @@ static void send_guarded(ev_out *out, const run_guard_slot *slot, const patch_gu
     ev_commit(out);
 }
 
-void run_guard_on_stored(const ev_view *view, const ev_head *head, const proc_output_stored *event, ev_out *out) {
-    const run_guard_slot *slot = run_guard_find(run_guard_read_table(view), steps_run(event->run_id));
+void run_guard_on_check(const ev_view *view, const ev_head *head, const run_guard_check *event, ev_out *out) {
+    const run_guard_slot *slot = run_guard_find(run_guard_read_table(view), event->run_id);
     uint32_t bytes = 0;
-    uint32_t room = 0;
-    patch_guard_sum *sum = ev_scratch(out, &room);
+    uint32_t scratch_bytes = 0;
+    patch_guard_room *room = ev_scratch(out, &scratch_bytes);
     const unsigned char *list;
     (void)head;
-    if (!is_list(event) || slot == NULL || sum == NULL || room < sizeof *sum) return;
+    if (slot == NULL || room == NULL || scratch_bytes < sizeof *room) return;
     list = ev_view_blob(view, event->hash, &bytes);
-    if (list == NULL || bytes != event->length || bytes == 0u || list[bytes - 1u] != '\n') return;
+    if (list == NULL || bytes != event->length) return;
     send_guarded(out, slot, &(patch_guard_ask){.rows = slot->rows, .rows_len = slot->rows_bytes, .list = (const char *)list,
-                                               .list_len = bytes, .file_count = slot->files}, sum);
+                                               .list_len = bytes, .file_count = slot->files}, room);
 }

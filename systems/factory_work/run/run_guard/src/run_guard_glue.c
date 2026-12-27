@@ -19,14 +19,28 @@ static void run_guard_thunk_ready(const ev_view *view, const ev_head *head, cons
     run_guard_on_ready(view, head, &event, out);
 }
 
-static void run_guard_thunk_stored(const ev_view *view, const ev_head *head, const unsigned char *payload, ev_out *out) {
+static void run_guard_table_thunk_stored(void *state, const ev_head *head, const unsigned char *payload) {
     proc_output_stored event;
     memcpy(&event, payload, sizeof event);
-    run_guard_on_stored(view, head, &event, out);
+    run_guard_table_on_stored(state, head, &event);
+}
+
+static void run_guard_thunk_exited(const ev_view *view, const ev_head *head, const unsigned char *payload, ev_out *out) {
+    proc_exited event;
+    memcpy(&event, payload, sizeof event);
+    run_guard_on_exited(view, head, &event, out);
+}
+
+static void run_guard_thunk_check(const ev_view *view, const ev_head *head, const unsigned char *payload, ev_out *out) {
+    run_guard_check event;
+    memcpy(&event, payload, sizeof event);
+    run_guard_on_check(view, head, &event, out);
 }
 
 static const ev_fold run_guard_table_folds[] = {
     {.kind = RUN_PATCH_READY, .least = sizeof(run_patch_ready), .entry = &run_patch_ready_entry, .fold = run_guard_table_thunk_ready},
+    {.kind = RUN_PROC_OUTPUT_STORED, .least = sizeof(proc_output_stored), .entry = &proc_output_stored_entry,
+     .fold = run_guard_table_thunk_stored},
 };
 
 static const ev_selector run_guard_selectors[] = {
@@ -40,7 +54,11 @@ static const ev_emit run_guard_ready_emits[] = {
     {.kind = RUN_WANTED, .most = 1, .entry = &run_wanted_entry},
 };
 
-static const ev_emit run_guard_stored_emits[] = {
+static const ev_emit run_guard_exited_emits[] = {
+    {.kind = RUN_GUARD_CHECK, .most = 1, .entry = &run_guard_check_entry},
+};
+
+static const ev_emit run_guard_check_emits[] = {
     {.kind = RUN_PATCH_GUARDED, .most = 1, .entry = &run_patch_guarded_entry},
 };
 
@@ -51,12 +69,18 @@ static const ev_handler run_guard_handlers[] = {
      .handle = run_guard_thunk_ready,
      .emits = run_guard_ready_emits,
      .emit_count = sizeof run_guard_ready_emits / sizeof run_guard_ready_emits[0]},
-    {.kind = RUN_PROC_OUTPUT_STORED,
-     .least = sizeof(proc_output_stored),
-     .entry = &proc_output_stored_entry,
-     .handle = run_guard_thunk_stored,
-     .emits = run_guard_stored_emits,
-     .emit_count = sizeof run_guard_stored_emits / sizeof run_guard_stored_emits[0]},
+    {.kind = RUN_PROC_EXITED,
+     .least = sizeof(proc_exited),
+     .entry = &proc_exited_entry,
+     .handle = run_guard_thunk_exited,
+     .emits = run_guard_exited_emits,
+     .emit_count = sizeof run_guard_exited_emits / sizeof run_guard_exited_emits[0]},
+    {.kind = RUN_GUARD_CHECK,
+     .least = sizeof(run_guard_check),
+     .entry = &run_guard_check_entry,
+     .handle = run_guard_thunk_check,
+     .emits = run_guard_check_emits,
+     .emit_count = sizeof run_guard_check_emits / sizeof run_guard_check_emits[0]},
 };
 
 static const ev_read run_guard_reads[] = {
@@ -89,6 +113,14 @@ unsigned char *run_guard_emit_wanted(ev_out *out, const run_wanted *event, uint3
     if (payload == NULL) return NULL;
     memcpy(payload, event, sizeof *event);
     return payload + sizeof *event;
+}
+
+bool run_guard_emit_check(ev_out *out, const run_guard_check *event) {
+    unsigned char *payload = ev_reserve(out, RUN_GUARD_CHECK, sizeof *event);
+    if (payload == NULL) return false;
+    memcpy(payload, event, sizeof *event);
+    ev_commit(out);
+    return true;
 }
 
 unsigned char *run_guard_emit_guarded(ev_out *out, const run_patch_guarded *event, uint32_t tail_bytes) {

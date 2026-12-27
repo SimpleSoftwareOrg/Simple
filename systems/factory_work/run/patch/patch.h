@@ -5,6 +5,8 @@
 #include <stddef.h>
 #include <stdint.h>
 
+#include "lib/ds/guardfiles/guardfiles.h"
+
 enum {
     PATCH_FILES_MAX = 64,
     PATCH_BYTES_MAX = 262144,
@@ -38,6 +40,13 @@ typedef struct patch_guard_sum {
     char rows[PATCH_GUARD_ROWS_BYTES];
 } patch_guard_sum;
 
+typedef struct patch_guard_room {
+    guardfiles_space space;
+    guardfiles_change changes[PATCH_FILES_MAX];
+    guardfiles_answer answers[PATCH_FILES_MAX];
+    patch_guard_sum sum;
+} patch_guard_room;
+
 typedef struct patch_sum {
     uint32_t added;
     uint32_t removed;
@@ -51,7 +60,7 @@ extern const char *const patch_agent_names[PATCH_AGENT_NAMES];
 
 extern const char patch_guard_list_path[];
 
-void patch_guard(const patch_guard_ask *ask, patch_guard_sum *sum);
+void patch_guard(const patch_guard_ask *ask, patch_guard_room *room);
 uint8_t patch_check(const unsigned char *bytes, size_t len, patch_sum *sum);
 bool patch_hunk(const char *line, size_t len, uint32_t *old_lines, uint32_t *new_lines);
 bool patch_path_ok(const char *path, size_t len);
