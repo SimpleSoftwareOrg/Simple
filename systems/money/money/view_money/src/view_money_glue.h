@@ -35,6 +35,11 @@ typedef struct view_money_subject {
     int64_t now_utc;
 } view_money_subject;
 
+typedef struct view_money_income_subject {
+    const money_answered_income *answered;
+    const money_sales_shared_sales *sales;
+} view_money_income_subject;
+
 typedef struct view_money_plan {
     rows_fill_fn fill;
     uint8_t is_error;
@@ -73,6 +78,9 @@ const forecast_nights *view_money_read_forecasts(const ev_view *view);
 
 void view_money_on_answered_money(const ev_view *view, const ev_head *head, const money_answered_money *event,
                                   ev_out *out);
+void view_money_on_answered_income(const ev_view *view, const ev_head *head, const money_answered_income *event,
+                                   ev_out *out);
+void view_money_send(ev_out *out, const rows_reply *reply, uint64_t conn);
 view_money_plan view_money_plan_for(const view_money_subject *subject, uint32_t tail_bytes);
 
 void view_money_fill_bad_arguments(rows *builder, const void *subject);

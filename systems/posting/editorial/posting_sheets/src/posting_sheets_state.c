@@ -39,7 +39,7 @@ static bool is_held_there(const posting_sheets_viewer *viewer, uint8_t channel) 
 static uint8_t state_of_wanted(const posting_content_state *content, const uint8_t post_id[EDITORIAL_ID_BYTES]) {
     const uint32_t slot = posting_book_find_post(content->posts, post_id);
     if (slot >= POSTING_CONTENT_POSTS_CAP) return POSTING_COLUMNS_STATE_NONE;
-    return content->posts[slot].state == EDITORIAL_POST_REJECTED_STATE ? POSTING_COLUMNS_STATE_POSTED : POSTING_COLUMNS_STATE_TAKEN_BACK;
+    return content->posts[slot].state == EDITORIAL_POST_REJECTED_STATE ? POSTING_COLUMNS_STATE_POSTED : POSTING_COLUMNS_STATE_STILL_ONLINE;
 }
 
 static uint8_t state_of_message(const posting_book_answer *found, const posting_content_state *content, const posting_sheets_viewer *viewer) {
@@ -78,7 +78,9 @@ static uint8_t state_seen(const posting_columns_item *item, const posting_sheets
     if (item->has_post_id == 0u || source->content == NULL) return POSTING_COLUMNS_STATE_NONE;
     state = state_of_calls(source->content, item->post_id);
     if (state != POSTING_COLUMNS_STATE_NONE) return state;
-    if (is_taken_back(item, source)) return posting_sheets_state_left(source->content, item->post_id, source->viewer);
+    state = posting_sheets_state_left(source->content, item->post_id, source->viewer);
+    if (state == POSTING_COLUMNS_STATE_NOT_SURE || is_taken_back(item, source)) return state;
+    state = POSTING_COLUMNS_STATE_NONE;
     return item->state == POSTING_COLUMNS_STATE_STOPPED ? state_of_stop(item, source) : state;
 }
 
@@ -113,13 +115,15 @@ posting_sheets_doubt posting_sheets_doubt_of(const posting_columns_item *item, c
     if (item->state != POSTING_COLUMNS_STATE_NOT_SURE || item->has_post_id == 0u || source->content == NULL) return POSTING_SHEETS_DOUBT_POST;
     if (state_of_calls(source->content, item->post_id) == POSTING_COLUMNS_STATE_NONE) {
         const bool is_deletion = posting_sheets_state_left(source->content, item->post_id, source->viewer) == POSTING_COLUMNS_STATE_NOT_SURE;
-        return is_deletion ? POSTING_SHEETS_DOUBT_DELETION : POSTING_SHEETS_DOUBT_POST;
+        if (!is_deletion) return POSTING_SHEETS_DOUBT_POST;
+        return is_taken_back(item, source) ? POSTING_SHEETS_DOUBT_DELETION : POSTING_SHEETS_DOUBT_OLDER;
     }
     return posting_book_online(source->content->pubs, item->post_id) != NULL ? POSTING_SHEETS_DOUBT_CHANGE : POSTING_SHEETS_DOUBT_POST;
 }
 
 bool posting_sheets_old_is_online(const posting_columns_item *item, const posting_content_state *content) {
-    if (item->state != POSTING_COLUMNS_STATE_NOT_SENT || item->has_post_id == 0u || content == NULL) return false;
+    if (item->state != POSTING_COLUMNS_STATE_NOT_SENT && item->state != POSTING_COLUMNS_STATE_SWITCHED_OFF) return false;
+    if (item->has_post_id == 0u || content == NULL) return false;
     return posting_book_online(content->pubs, item->post_id) != NULL;
 }
 

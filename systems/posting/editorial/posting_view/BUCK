@@ -49,6 +49,7 @@ c_library(
         "//systems/posting/editorial/posting_lines:posting_lines",
         "//systems/posting/editorial/posting_page:posting_page",
         "//systems/posting/editorial/posting_sheets:posting_sheets",
+        "//systems/posting/editorial/posting_waits:posting_waits",
         "//systems/posting/editorial/posting_words:posting_words",
         "//lib/mod/io/catalog:catalog",
         "//lib/rt/evdecl:evdecl",

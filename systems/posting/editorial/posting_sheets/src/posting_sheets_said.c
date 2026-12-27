@@ -36,7 +36,8 @@ static const said_way SAID_WAY[SAID_WAYS] = {
 
 static const char *const SAID_DOUBT[] = {[POSTING_SHEETS_DOUBT_POST] = "Not known whether it is online. Look at the channel first.",
                                          [POSTING_SHEETS_DOUBT_CHANGE] = "Not known whether the new text is online. Look at the channel first.",
-                                         [POSTING_SHEETS_DOUBT_DELETION] = "Taken back, but not known whether it is gone. Look at the channel first."};
+                                         [POSTING_SHEETS_DOUBT_DELETION] = "Taken back, but not known whether it is gone. Look at the channel first.",
+                                         [POSTING_SHEETS_DOUBT_OLDER] = "The old text was to be deleted, but it is not known whether it is gone. Look first."};
 
 static int32_t clock_of(const posting_page_wait_row *row, const posting_sheets_viewer *viewer) {
     return viewer == NULL ? row->base_offset_s : viewer->base_offset_s;
@@ -50,7 +51,8 @@ posting_sheets_source posting_sheets_source_of(const posting_page_wait_row *row,
                                    .start_utc = row->event_start_utc,
                                    .base_offset_s = clock_of(row, viewer),
                                    .post_state = row->post_state,
-                                   .channel = row->channel};
+                                   .channel = row->channel,
+                                   .dropped_warnings = row->dropped_warnings};
 }
 
 void posting_sheets_gather(const posting_page_wait_source *source, uint32_t index, posting_sheets_source *said, posting_columns_waiting *row) {
@@ -160,7 +162,8 @@ static bool waits_for_a_look(const posting_columns_item *item) {
 static size_t way_to_look(const posting_columns_item *item, const posting_sheets_source *source) {
     static const uint8_t ways[] = {[POSTING_SHEETS_DOUBT_POST] = SAID_WAY_LOOK,
                                    [POSTING_SHEETS_DOUBT_CHANGE] = SAID_WAY_NEW,
-                                   [POSTING_SHEETS_DOUBT_DELETION] = SAID_WAY_GONE};
+                                   [POSTING_SHEETS_DOUBT_DELETION] = SAID_WAY_GONE,
+                                   [POSTING_SHEETS_DOUBT_OLDER] = SAID_WAY_GONE};
     return ways[posting_sheets_doubt_of(item, source)];
 }
 
@@ -243,12 +246,30 @@ static void put_reason(rows *builder, const posting_columns_item *item) {
     posting_sheets_put_sentence(builder, POSTING_SHEETS_LINE_KEY_TEXT, reason);
 }
 
+static void put_dropped_warning(rows *builder, const posting_columns_item *item, const posting_sheets_source *source, bool has_look) {
+    const bool needs_doubt = item->state != POSTING_COLUMNS_STATE_NOT_SURE && (source->dropped_warnings & POSTING_PAGE_DROPPED_DOUBT) != 0u;
+    const bool needs_online = item->state != POSTING_COLUMNS_STATE_STILL_ONLINE && !posting_sheets_old_is_online(item, source->content) &&
+                              (source->dropped_warnings & POSTING_PAGE_DROPPED_ONLINE) != 0u;
+    if (needs_doubt) {
+        put_line(builder, POSTING_SHEETS_SHAPE_WARNING, has_look ? "doubt" : "look", core_str_from_cstr(SAID_DOUBT[POSTING_SHEETS_DOUBT_POST]));
+        has_look = true;
+    }
+    if (needs_online) {
+        put_line(builder, POSTING_SHEETS_SHAPE_WARNING, has_look ? "online" : "look", core_str_from_cstr("The old text is still online."));
+    }
+}
+
 static void put_warning(rows *builder, const posting_columns_item *item, const posting_sheets_source *source) {
     const char *words = posting_columns_state_long(item->state);
+    bool has_look = false;
     if (posting_sheets_old_is_online(item, source->content)) words = "The old text is still online.";
     else if (item->state == POSTING_COLUMNS_STATE_NOT_SURE) words = SAID_DOUBT[posting_sheets_doubt_of(item, source)];
-    else if (item->state != POSTING_COLUMNS_STATE_STILL_ONLINE) return;
-    put_line(builder, POSTING_SHEETS_SHAPE_WARNING, "look", core_str_from_cstr(words));
+    else if (item->state != POSTING_COLUMNS_STATE_STILL_ONLINE) words = NULL;
+    if (words != NULL) {
+        put_line(builder, POSTING_SHEETS_SHAPE_WARNING, "look", core_str_from_cstr(words));
+        has_look = true;
+    }
+    put_dropped_warning(builder, item, source, has_look);
 }
 
 static bool tells_what_holds(uint16_t shape, uint8_t state) {

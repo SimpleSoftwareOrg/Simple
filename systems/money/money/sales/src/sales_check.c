@@ -80,3 +80,13 @@ int64_t sales_total_in_range(int64_t cents) {
     if (cents < 0) return 0;
     return cents > MONEY_NIGHT_MAX_CENTS ? MONEY_NIGHT_MAX_CENTS : cents;
 }
+
+static bool income_amount_valid(int64_t cents) {
+    return cents >= 0 && cents <= MONEY_NIGHT_MAX_CENTS;
+}
+
+uint8_t sales_income_problem(const money_sales_night_income *income) {
+    if (income->night < MONEY_NIGHT_MIN || income->night > MONEY_NIGHT_MAX) return SALES_REJECT_BAD_NIGHT;
+    if (!income_amount_valid(income->bar_cents) || !income_amount_valid(income->door_cents)) return SALES_REJECT_BAD_AMOUNT;
+    return income->visitors <= MONEY_NIGHT_MAX_VISITORS ? SALES_VALID : SALES_REJECT_BAD_AMOUNT;
+}

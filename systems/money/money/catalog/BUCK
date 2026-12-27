@@ -6,12 +6,16 @@ c_library(
         "money_answered_entries.c",
         "money_catalog.c",
         "money_forecast_entries.c",
+        "money_income_entries.c",
         "money_ledger_facts.c",
         "money_ledger_requests.c",
         "money_sales_entries.c",
         "money_table.c",
     ],
-    headers = ["money_catalog.h"],
+    headers = [
+        "money_catalog.h",
+        "money_income.h",
+    ],
     deps = [
         "//lib/mod/clock/catalog:catalog",
         "//lib/mod/declare/catalog:catalog",

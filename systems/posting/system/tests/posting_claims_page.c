@@ -78,6 +78,7 @@ static void page_row_in(const posting_view_sheet_ask *ask, const posting_sheets_
     static const rows_table *const tables[PAGE_LISTS] = {&posting_sheets_waiting_table, &posting_sheets_planned_table, &posting_sheets_not_sent_table};
     static const char *const words[PAGE_LISTS] = {NULL, "planned", "not_sent"};
     char open[WALK_HEX + 5] = "post:";
+    uint32_t rows = 0u;
     rows_place place = {0};
     rows_data data;
     walk_name_post(open + 5);
@@ -85,6 +86,8 @@ static void page_row_in(const posting_view_sheet_ask *ask, const posting_sheets_
     while (rows_data_next(&data, &place)) {
         core_str_t cell = rows_data_text(&data, place, core_str_from_cstr("open"), page_digits);
         if (!core_str_eq(cell, core_str_from_cstr(open))) continue;
+        rows += 1u;
+        page->rows = rows > page->rows ? rows : page->rows;
         cell = words[ask->list] != NULL ? core_str_from_cstr(words[ask->list]) : rows_data_text(&data, place, core_str_from_cstr("state"), page_digits);
         (void)snprintf(page->row, sizeof page->row, "%.*s", (int)cell.len, cell.ptr);
         page_row_state(&data, tables[ask->list], place, page);
