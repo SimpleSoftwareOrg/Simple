@@ -5,6 +5,7 @@
 #include "lib/base/core/buf.h"
 #include "systems/posting/editorial/drafting_book/drafting_book.h"
 #include "systems/posting/editorial/posting_columns/posting_columns.h"
+#include "systems/posting/editorial/schedule/schedule.h"
 
 enum { PRESS_ASK_COUNT_BYTES = 24 };
 
@@ -84,9 +85,17 @@ static void press_ask_put_before(press_ask_out *out, press_ask_tally tally) {
     press_ask_end_line(out);
 }
 
+static const char *press_ask_bot_of(const posting_view_facts *facts, const press_ask_sheet *sheet) {
+    if (sheet->found.route.is_test != 0u) return "Bot: the TEST bot";
+    if (schedule_channel_mode(facts->schedule, sheet->entry->channel) != EDITORIAL_MODE_API) {
+        return "Bot: none, a person posts it by hand";
+    }
+    return "Bot: the real one";
+}
+
 void press_ask_place(press_ask_out *out, const posting_view_facts *facts, const press_ask_sheet *sheet) {
     press_ask_put_goes(out, facts, sheet);
-    press_ask_add_words(out, sheet->found.route.is_test != 0u ? "Bot: the TEST bot" : "Bot: the real one");
+    press_ask_add_words(out, press_ask_bot_of(facts, sheet));
     press_ask_end_line(out);
     if (sheet->found.route.has_place == 0u) return;
     press_ask_put_before(out, press_ask_count_places(facts->content, sheet->entry->channel, sheet->found.route.place));

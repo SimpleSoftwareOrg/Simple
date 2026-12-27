@@ -22,6 +22,11 @@ static const char sheet_usual_place[] =
     "as a feed post (mark 9A5D)|Bot: the real one|"
     "Destination: the same as for all 3 earlier approved posts on this channel.|";
 
+static const char sheet_hand_place[] =
+    "Goes to: Tg main, goes to the channel's main place, no place is set for brand 1 (chat ending in 7776), "
+    "as a feed post (mark 9A5D)|Bot: none, a person posts it by hand|"
+    "Destination: the same as for all 3 earlier approved posts on this channel.|";
+
 static const char sheet_live_place[] =
     "Goes to: Tg main, changes the post that is live (mark 9A5D)|Bot: the real one|"
     "Destination: the same as for all 4 earlier approved posts on this channel.|";
@@ -55,24 +60,24 @@ static const sheet_case sheet_cases[] = {
      "Paper Lanterns|Language: en|Version: 2|State: draft|"
      "Proposed: Sunday, 17 January 2027 at 10:30, when it is approved and then scheduled|"
      "Button: https://club.example/events/paper-lanterns-01-18/|Starts: Monday, 18 January 2027 at 21:30|"
-     "Ends: Tuesday, 19 January 2027 at 01:30|Date: 2027-01-18 21:30|Picture: poster (mark BED9)|"
+     "Ends: Tuesday, 19 January 2027 at 01:30|Event date: 2027-01-18 21:30|Picture: poster (mark BED9)|"
      "Picture: wide (mark 19D3)|"},
     {build_alone, "Channel: tg_main|Event: (written by a person)|After your yes: it still has to be scheduled|",
      sheet_usual_place,
-     "A quiet word about Fridays.|Language: en|Version: 1|State: draft|Button: none|Date: 2027-01-20 10:25|"},
+     "A quiet word about Fridays.|Language: en|Version: 1|State: draft|Button: none|Event date: 2027-01-20 10:25|Picture: none|"},
     {build_correction, "Channel: tg_main|Event: (written by a person)|After your yes: the change goes out by itself at once|",
      sheet_live_place,
      "Doors open at ten.|Language: en|Version: 2|State: draft|Button: none|"
      "online: this post is live and stays online as it is. Nothing has to be done unless the text online is wrong. "
-     "To correct it, approve this new text.|Date: 2027-01-20 10:25|"},
+     "To correct it, approve this new text.|Event date: 2027-01-20 10:25|Picture: none|"},
     {build_switched_off,
      "Channel: tg_main|Event: (written by a person)|After your yes: nothing goes out while publishing is switched off; "
      "when it is switched on in time, it still has to be scheduled|", sheet_usual_place,
-     "Cloakroom is free tonight.|Language: en|Version: 1|State: draft|Button: none|Date: 2027-01-20 10:25|"},
+     "Cloakroom is free tonight.|Language: en|Version: 1|State: draft|Button: none|Event date: 2027-01-20 10:25|Picture: none|"},
     {build_by_hand,
      "Channel: tg_main|Event: (written by a person)|After your yes: it still has to be scheduled; this channel is not "
-     "posted through its API, so somebody has to put it up there|", sheet_usual_place,
-     "Ask at the bar for the list.|Language: en|Version: 1|State: draft|Button: none|Date: 2027-01-20 10:25|"},
+     "posted through its API, so somebody has to put it up there|", sheet_hand_place,
+     "Ask at the bar for the list.|Language: en|Version: 1|State: draft|Button: none|Event date: 2027-01-20 10:25|Picture: none|"},
 };
 
 static const char *const sheet_left_out[] = {
@@ -82,9 +87,9 @@ static const char *const sheet_left_out[] = {
 static const sheet_label sheet_labels[] = {
     {"channel_name: ", "Channel: "}, {"title: ", "Event: "},   {"after approve: ", "After your yes: "},
     {"button: ", "Button: "},        {"starts: ", "Starts: "}, {"ends: ", "Ends: "},
-    {"date: ", "Date: "},            {"lang: ", "Language: "}, {"revision: ", "Version: "},
+    {"date: ", "Event date: "},      {"lang: ", "Language: "}, {"revision: ", "Version: "},
     {"state: ", "State: "},          {"needs: ", "Needs: "},   {"proposed: ", "Proposed: "},
-    {"place: ", ", "},               {"image: ", "|Picture: "},
+    {"place: ", ", "},               {"image: ", "|Picture: "}, {"images: ", "|Picture: "},
 };
 
 static char sheet_wanted[SHEET_KIT_SHOW_BYTES];
@@ -113,6 +118,7 @@ static void t_every_line_of_five_posts(ctest_t *test) {
 }
 
 static bool sheet_is_left_out(const char *row) {
+    if (strcmp(row, "images: none") == 0) return false;
     for (size_t index = 0; index < sizeof sheet_left_out / sizeof sheet_left_out[0]; index++) {
         if (strncmp(row, sheet_left_out[index], strlen(sheet_left_out[index])) == 0) return true;
     }

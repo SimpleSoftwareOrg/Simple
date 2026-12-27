@@ -8,12 +8,12 @@ typedef struct press_ask_taker {
 } press_ask_taker;
 
 const char press_ask_too_long[] = "This post is longer than the page shows whole.";
+const char press_ask_unseen[] = "This post holds signs nobody can see. Look at it with Claude first.";
 
 static const char PRESS_ASK_NOT_HERE[] = "This post is not here.";
 static const char PRESS_ASK_NOT_WAITING[] = "This post is not waiting for a yes.";
 static const char PRESS_ASK_REFUSED_BEFORE[] = "A channel refused this post before. Look at it with Claude first.";
 static const char PRESS_ASK_NOT_WHOLE[] = "This post could not be read whole here. Look at it with Claude.";
-static const char PRESS_ASK_UNSEEN[] = "The text holds signs nobody can see. Look at it with Claude first.";
 static const char PRESS_ASK_TWO_TEXTS[] = "There are two texts for this post. Choose one with Claude first.";
 static const char PRESS_ASK_OLDER[] = "This page was drawn from an older text. Load it again.";
 
@@ -44,9 +44,24 @@ static const char *press_ask_post_words(const posting_view_facts *facts, press_a
     return NULL;
 }
 
-static bool press_ask_is_clean(press_ask_sheet *sheet) {
-    const core_str_t cleaned = press_ask_clean_text(sheet->text, sheet->line, sizeof sheet->line, true);
-    return core_str_eq(cleaned, sheet->text);
+static bool press_ask_is_clean(press_ask_sheet *sheet, core_str_t piece, bool keep_lines) {
+    const core_str_t cleaned = press_ask_clean_text(piece, sheet->line, sizeof sheet->line, keep_lines);
+    return core_str_eq(cleaned, piece);
+}
+
+static bool press_ask_are_rows_clean(press_ask_sheet *sheet) {
+    size_t place = 0;
+    core_str_t row;
+    while (press_ask_next_row(sheet->rows, &place, &row)) {
+        if (!press_ask_is_left_out(row) && !press_ask_is_clean(sheet, row, false)) return false;
+    }
+    return true;
+}
+
+static bool press_ask_is_all_seen(press_ask_sheet *sheet) {
+    core_str_t value;
+    if (press_ask_find_row(sheet->rows, "unseen: ", &value)) return false;
+    return press_ask_is_clean(sheet, sheet->text, true) && press_ask_are_rows_clean(sheet);
 }
 
 static bool press_ask_is_seen(const pageserve_press *press, press_ask_sheet *sheet) {
@@ -57,7 +72,7 @@ static bool press_ask_is_seen(const pageserve_press *press, press_ask_sheet *she
 static const char *press_ask_text_words(const pageserve_press *press, press_ask_sheet *sheet) {
     core_str_t value;
     if (sheet->text.len > POSTING_COLUMNS_TEXT_MAX_BYTES) return press_ask_too_long;
-    if (press_ask_find_row(sheet->rows, "unseen: ", &value) || !press_ask_is_clean(sheet)) return PRESS_ASK_UNSEEN;
+    if (!press_ask_is_all_seen(sheet)) return press_ask_unseen;
     if (press_ask_find_row(sheet->rows, "choose: ", &value)) return PRESS_ASK_TWO_TEXTS;
     return press_ask_is_seen(press, sheet) ? NULL : PRESS_ASK_OLDER;
 }

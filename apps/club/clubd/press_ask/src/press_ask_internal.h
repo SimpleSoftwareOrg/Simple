@@ -31,7 +31,8 @@ typedef struct press_ask_out {
     size_t capacity;
     size_t used;
     bool lost;
-    uint8_t reserved[7];
+    bool changed;
+    uint8_t reserved[6];
 } press_ask_out;
 
 typedef struct press_ask_card {
@@ -54,11 +55,13 @@ typedef struct press_ask_desk {
 } press_ask_desk;
 
 extern const char press_ask_too_long[];
+extern const char press_ask_unseen[];
 
 bool press_ask_load_facts(evhost *host, int64_t now_utc, posting_view_facts *facts);
 bool press_ask_visible(evhost *host, uint32_t person);
 const char *press_ask_read_sheet(const posting_view_facts *facts, const pageserve_press *press, press_ask_sheet *sheet);
 const char *press_ask_judge_sheet(const posting_view_facts *facts, const pageserve_press *press, press_ask_sheet *sheet);
+bool press_ask_is_left_out(core_str_t row);
 bool press_ask_next_row(core_str_t rows, size_t *place, core_str_t *row);
 bool press_ask_find_row(core_str_t rows, const char *start, core_str_t *value);
 void press_ask_rows_first(press_ask_out *out, core_str_t rows);
@@ -72,6 +75,6 @@ void press_ask_end_line(press_ask_out *out);
 void press_ask_line(press_ask_out *out, const char *says, core_str_t value);
 bool press_ask_make_args(const uint8_t post_id[EDITORIAL_ID_BYTES], const uint8_t shown[EDITORIAL_HASH_BYTES],
                          screenasks_question *question);
-bool press_ask_write_ask(press_ask_ready *ready, const press_ask_card *card);
+const char *press_ask_write_ask(press_ask_ready *ready, const press_ask_card *card);
 
 #endif

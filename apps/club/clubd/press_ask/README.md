@@ -23,19 +23,29 @@ The first that fails answers; nothing is written.
 | no channel refused it before (`face_posts_refused`) | A channel refused this post before. Look at it with Claude first. |
 | the sheet was read whole (unread day and prices aside) | This post could not be read whole here. Look at it with Claude. |
 | the text is at most 8,192 bytes | This post is longer than the page shows whole. |
-| no `unseen:` row, and the cleaned text is the text | The text holds signs nobody can see. Look at it with Claude first. |
+| no `unseen:` row, and cleaning changes neither the text nor any row that is not left out | This post holds signs nobody can see. Look at it with Claude first. |
 | no `choose:` row | There are two texts for this post. Choose one with Claude first. |
 | the hash is 64 signs and equals `seen` | This page was drawn from an older text. Load it again. |
 | the answer fits | This post is longer than the page shows whole. |
 
-## Lines of the question
+The writer is a second wall: when cleaning changed a piece of a line, nothing is opened and the words are those of the hidden signs.
 
-The title is always `Approve this post?`. Lines, in order:
+## The question
+
+`{"outcome":"ask","number":...,"title":"Approve this post?","lines":[...],"text":{"title":"The whole text of the post","words":"..."},"more":[...],"yes":"Approve","no":"Not now","wait_ms":1500}`
+
+`lines` holds what stands before the text, `more` what stands after it. Neither holds a byte of the text. A post without a text has no field `text`, and the first row of `more` is `Text: none`.
+
+`lines`, in order:
 
 1. `Channel:`, `Event:`, `After your yes:` (rows `channel_name:`, `title:`, `after approve:`).
-2. `Goes to: NAME, ROW (mark XXXX)` (row `place:`), `Bot: the TEST bot` or `Bot: the real one`, and, when the place is known, a `Destination:` line that compares it with every post of the channel that has a remembered place (every post approved before, this one too).
-3. The post text whole, line breaks kept (no line when it is empty).
-4. Every other row of the sheet, in the sheet's order, up to `text:`. Labels: `Button`, `Starts`, `Ends`, `Date`, `Language`, `Version`, `State`, `Needs`, `Proposed`, `Picture`; a row without a label is shown as it is, so a new row of posting is shown too. A picture is `Picture: NAME (mark XXXX)`.
+2. `Goes to: NAME, ROW (mark XXXX)` (row `place:`); `Bot: the TEST bot` for a test channel, else `Bot: none, a person posts it by hand` when the channel is not posted through its API, else `Bot: the real one`; and, when the place is known, a `Destination:` line that compares it with every post of the channel that has a remembered place (every post approved before, this one too).
+
+`more`: every other row of the sheet, in the sheet's order, up to `text:`. Labels: `Button`, `Starts`, `Ends`, `Event date`, `Language`, `Version`, `State`, `Needs`, `Proposed`, `Picture`; a row without a label is shown as it is, so a new row of posting is shown too. A picture is `Picture: NAME (mark XXXX)`, and a post without one says `Picture: none`.
+
+### What the page has to do
+
+Show `text.words` in a box of its own under `text.title`. Never join it with rows. Keep its line breaks. Speak it as a named group. A page that does not know the field `text` must not offer Yes.
 
 A mark is the first two bytes, in hex, of the SHA-256 of a picture's address, or of the destination. Addresses and chat numbers are not shown.
 
@@ -47,7 +57,7 @@ A mark is the first two bytes, in hex, of the SHA-256 of a picture's address, or
 | button address | `Button` |
 | picture name, order, address | `Picture` |
 | event title | `Event` |
-| start, end, time zone | `Starts`, `Ends`, `Date` |
+| start, end, time zone | `Starts`, `Ends`, `Event date` |
 | channel name | `Channel` |
 | destination | `Goes to` mark, `Destination` |
 | test or live bot | `Bot` |
@@ -63,7 +73,7 @@ An approval that ended because the button changed leaves the post stale: no ques
 | `post:`, `event:`, `channel:`, `text_blob:`, `written:` | numbers, no words for a person |
 | `content_hash:` | the hash itself |
 | `do:` | says to approve |
-| `images:` | each picture has its own row |
+| `images:` with names | each picture has its own row (`images: none` is shown) |
 | `publications:`, `publications: `, `pub `, `more_publications=` | earlier sendings; posting's README lists them as free to differ |
 | `cut: none` | nothing was cut |
 
@@ -71,7 +81,7 @@ An approval that ended because the button changed leaves the post stale: no ques
 
 No allocation. The sheet is at most `POSTING_VIEW_SHOW_MAX` bytes.
 
-- Each of the 3 fixed rows is one pass over the sheet; all other rows are one more pass. A row is compared with at most 13 left-out starts, 3 fixed rows and 9 labels.
+- Each of the 3 fixed rows is one pass over the sheet; all other rows are one more pass. A row is compared with at most 13 left-out starts, 3 fixed rows and 10 labels.
 - `press_ask_count_places`: one pass over `POSTING_CONTENT_POSTS_CAP` posts.
 - `press_ask_clean_text`: one forward pass over its input; `place` advances by at least 1 byte on every step and stops at the input's end or at `capacity`.
 - `press_ask_is_owner`: scans at most `PEOPLE_OWNERS_MAX` entries.

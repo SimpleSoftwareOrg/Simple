@@ -11,6 +11,7 @@ enum { SHEET_KIT_ARENA_BYTES = 262144, SHEET_KIT_FEED_BYTES = 1024, SHEET_KIT_DU
 sheet_kit_feed sheet_kit_feed_now;
 char sheet_kit_show[SHEET_KIT_SHOW_BYTES];
 char sheet_kit_lines[SHEET_KIT_LINES_BYTES];
+char sheet_kit_answer[SHEET_KIT_LINES_BYTES];
 char sheet_kit_hash[PAGE_ASK_HASH_HEX + 1];
 
 static const char sheet_kit_club_lines[] =
@@ -154,15 +155,29 @@ bool sheet_kit_approve(const char *post) {
     return written > 0 && (size_t)written < sizeof more && sheet_kit_on_post("approve", post, more);
 }
 
-static bool sheet_kit_join(const json_value_t *lines) {
-    core_buf_t joined;
-    if (lines == NULL || !core_buf_init(&joined, sheet_kit_lines, sizeof sheet_kit_lines - 1u)) return false;
-    for (size_t index = 0; index < json_len(lines); index++) {
-        core_str_t line = {0};
-        if (!json_get_str(json_at(lines, index), &line)) return false;
-        core_buf_put_str(&joined, line);
-        core_buf_put_str(&joined, core_str_from_cstr("|"));
+static bool sheet_kit_put(core_buf_t *joined, const json_value_t *value) {
+    core_str_t line = {0};
+    if (!json_get_str(value, &line)) return false;
+    core_buf_put_str(joined, line);
+    core_buf_put_str(joined, core_str_from_cstr("|"));
+    return true;
+}
+
+static bool sheet_kit_put_all(core_buf_t *joined, const json_value_t *rows) {
+    if (rows == NULL) return false;
+    for (size_t index = 0; index < json_len(rows); index++) {
+        if (!sheet_kit_put(joined, json_at(rows, index))) return false;
     }
+    return true;
+}
+
+static bool sheet_kit_join(const json_value_t *root) {
+    core_buf_t joined;
+    const json_value_t *text = json_obj_get(root, core_str_from_cstr("text"));
+    if (!core_buf_init(&joined, sheet_kit_lines, sizeof sheet_kit_lines - 1u)) return false;
+    if (!sheet_kit_put_all(&joined, json_obj_get(root, core_str_from_cstr("lines")))) return false;
+    if (text != NULL && !sheet_kit_put(&joined, json_obj_get(text, core_str_from_cstr("words")))) return false;
+    if (!sheet_kit_put_all(&joined, json_obj_get(root, core_str_from_cstr("more")))) return false;
     sheet_kit_lines[core_buf_len(&joined)] = '\0';
     return !core_buf_overflow(&joined);
 }
@@ -172,8 +187,8 @@ bool sheet_kit_ask_seen(const char *post, const char *seen) {
     char number[PAGE_ASK_NUMBER_HEX + 1];
     sheet_kit_lines[0] = '\0';
     if (page_ask_tap_post(post, seen, "page01") != 200u) return false;
-    if (!sheet_kit_read_json(page_kit_reply, &root)) return false;
-    if (!sheet_kit_join(json_obj_get(root, core_str_from_cstr("lines")))) return false;
+    if (!sheet_kit_keep(core_str_from_cstr(page_kit_reply), sheet_kit_answer, sizeof sheet_kit_answer)) return false;
+    if (!sheet_kit_read_json(page_kit_reply, &root) || !sheet_kit_join(root)) return false;
     return page_ask_read_number(number) && page_ask_no(number, "page01") == 200u;
 }
 

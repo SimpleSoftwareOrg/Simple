@@ -60,7 +60,9 @@ void press_ask_add(press_ask_out *out, core_str_t piece) {
         out->lost = true;
         return;
     }
-    out->used += press_ask_clean_text(piece, out->room + out->used, out->capacity - out->used, false).len;
+    const core_str_t cleaned = press_ask_clean_text(piece, out->room + out->used, out->capacity - out->used, false);
+    if (!core_str_eq(cleaned, piece)) out->changed = true;
+    out->used += cleaned.len;
 }
 
 void press_ask_add_words(press_ask_out *out, const char *words) {
@@ -90,27 +92,39 @@ void press_ask_line(press_ask_out *out, const char *says, core_str_t value) {
     press_ask_end_line(out);
 }
 
-static void press_ask_put_post_text(press_ask_out *out, core_str_t text) {
-    if (text.len == 0u) return;
-    json_w_string(out->writer, press_ask_clean_text(text, out->room, out->capacity, true));
-}
-
 static void press_ask_put_field(json_writer_t *writer, const char *name, core_str_t value) {
     json_w_key(writer, core_str_from_cstr(name));
     json_w_string(writer, value);
 }
 
-static bool press_ask_put_lines(json_writer_t *writer, const press_ask_card *card) {
+static void press_ask_put_post_text(press_ask_out *out, core_str_t text) {
+    if (text.len == 0u) return;
+    json_w_key(out->writer, core_str_from_cstr("text"));
+    json_w_begin_object(out->writer);
+    press_ask_put_field(out->writer, "title", core_str_from_cstr("The whole text of the post"));
+    press_ask_put_field(out->writer, "words", press_ask_clean_text(text, out->room, out->capacity, true));
+    json_w_end_object(out->writer);
+}
+
+static void press_ask_begin_rows(json_writer_t *writer, const char *name) {
+    json_w_key(writer, core_str_from_cstr(name));
+    json_w_begin_array(writer);
+}
+
+static const char *press_ask_put_body(json_writer_t *writer, const press_ask_card *card) {
     press_ask_sheet *sheet = card->sheet;
     press_ask_out out = {.writer = writer, .room = sheet->line, .capacity = sizeof sheet->line};
-    json_w_key(writer, core_str_from_cstr("lines"));
-    json_w_begin_array(writer);
+    press_ask_begin_rows(writer, "lines");
     press_ask_rows_first(&out, sheet->rows);
     press_ask_place(&out, card->facts, sheet);
+    json_w_end_array(writer);
     press_ask_put_post_text(&out, sheet->text);
+    press_ask_begin_rows(writer, "more");
+    if (sheet->text.len == 0u) press_ask_line(&out, "Text: none", (core_str_t){0});
     press_ask_rows(&out, sheet->rows);
     json_w_end_array(writer);
-    return !out.lost;
+    if (out.changed) return press_ask_unseen;
+    return out.lost ? press_ask_too_long : NULL;
 }
 
 static void press_ask_put_buttons(json_writer_t *writer) {
@@ -120,22 +134,23 @@ static void press_ask_put_buttons(json_writer_t *writer) {
     json_w_u64(writer, SCREENASKS_WAIT_MS);
 }
 
-bool press_ask_write_ask(press_ask_ready *ready, const press_ask_card *card) {
+const char *press_ask_write_ask(press_ask_ready *ready, const press_ask_card *card) {
     core_buf_t buffer;
     json_writer_t writer;
-    bool is_whole;
-    if (ready == NULL || card == NULL || !core_buf_init(&buffer, ready->bytes, sizeof ready->bytes)) return false;
-    if (!json_w_init(&writer, &buffer)) return false;
+    const char *words;
+    if (ready == NULL || card == NULL || !core_buf_init(&buffer, ready->bytes, sizeof ready->bytes)) return press_ask_too_long;
+    if (!json_w_init(&writer, &buffer)) return press_ask_too_long;
     json_w_begin_object(&writer);
     press_ask_put_field(&writer, "outcome", core_str_from_cstr("ask"));
     press_ask_put_field(&writer, "number", card->number);
     press_ask_put_field(&writer, "title", core_str_from_cstr("Approve this post?"));
-    is_whole = press_ask_put_lines(&writer, card);
+    words = press_ask_put_body(&writer, card);
     press_ask_put_buttons(&writer);
     json_w_end_object(&writer);
-    if (!is_whole || !json_w_done(&writer) || core_buf_len(&buffer) > UINT32_MAX) return false;
+    if (words != NULL) return words;
+    if (!json_w_done(&writer) || core_buf_len(&buffer) > UINT32_MAX) return press_ask_too_long;
     ready->len = core_buf_len(&buffer) & UINT32_MAX;
-    return true;
+    return NULL;
 }
 
 bool press_ask_make_args(const uint8_t post_id[EDITORIAL_ID_BYTES], const uint8_t shown[EDITORIAL_HASH_BYTES],

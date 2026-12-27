@@ -61,8 +61,10 @@ static void t_special_signs_and_cyrillic_roundtrip_as_sound_json(ctest_t *test) 
     core_arena_init(&arena, page_ask_edge_arena, sizeof page_ask_edge_arena);
     CHECK_EQ_I64(test, json_parse(&arena, core_str_from_cstr(page_kit_reply), NULL, &root, NULL), JSON_OK);
     lines = json_obj_get(root, core_str_from_cstr("lines"));
-    CHECK(test, lines != NULL && json_type(lines) == JSON_ARRAY && json_len(lines) == 12);
-    CHECK(test, json_get_str(json_at(lines, 6), &body_text));
+    CHECK(test, lines != NULL && json_type(lines) == JSON_ARRAY && json_len(lines) == 6);
+    CHECK_EQ_U64(test, json_len(json_obj_get(root, core_str_from_cstr("more"))), 6);
+    const json_value_t *text = json_obj_get(root, core_str_from_cstr("text"));
+    CHECK(test, json_get_str(json_obj_get(text, core_str_from_cstr("words")), &body_text));
     CHECK_EQ_MEM(test, body_text.ptr, body_text.len, want, strlen(want));
     CHECK_EQ_U64(test, page_ask_in_log(MCP_PRESS_ASKED), 0);
 }

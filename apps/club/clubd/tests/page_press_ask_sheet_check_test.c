@@ -51,8 +51,7 @@ static void t_signs_nobody_can_see(ctest_t *test) {
     sheet_kit_feed_now.to = "Paper\xe2\x80\x8bLanter";
     CHECK(test, keys_kit_call("caller01", "sync", "\"action\":\"run\"") && sheet_kit_run(SHEET_KIT_HOUR_MS));
     CHECK(test, sheet_kit_show_post(check_post));
-    printf("UNSEEN %.2000s\n", sheet_kit_show);
-    CHECK(test, check_refused(test, "The text holds signs nobody can see. Look at it with Claude first."));
+    CHECK(test, check_refused(test, "This post holds signs nobody can see. Look at it with Claude first."));
 }
 
 static void t_two_texts_are_refused_as_not_waiting(ctest_t *test) {

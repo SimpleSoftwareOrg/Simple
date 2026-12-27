@@ -24,6 +24,7 @@ typedef struct sheet_kit_feed {
 extern sheet_kit_feed sheet_kit_feed_now;
 extern char sheet_kit_show[SHEET_KIT_SHOW_BYTES];
 extern char sheet_kit_lines[SHEET_KIT_LINES_BYTES];
+extern char sheet_kit_answer[SHEET_KIT_LINES_BYTES];
 extern char sheet_kit_hash[PAGE_ASK_HASH_HEX + 1];
 
 bool sheet_kit_start(void);

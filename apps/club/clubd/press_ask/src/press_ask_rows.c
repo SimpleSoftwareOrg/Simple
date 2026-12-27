@@ -23,8 +23,9 @@ static const press_ask_label PRESS_ASK_FIRST[] = {
 
 static const press_ask_label PRESS_ASK_LABELS[] = {
     {.row = "button: ", .says = "Button: "},     {.row = "starts: ", .says = "Starts: "},     {.row = "ends: ", .says = "Ends: "},
-    {.row = "date: ", .says = "Date: "},         {.row = "lang: ", .says = "Language: "},     {.row = "revision: ", .says = "Version: "},
+    {.row = "date: ", .says = "Event date: "},   {.row = "lang: ", .says = "Language: "},     {.row = "revision: ", .says = "Version: "},
     {.row = "state: ", .says = "State: "},       {.row = "needs: ", .says = "Needs: "},       {.row = "proposed: ", .says = "Proposed: "},
+    {.row = "images: ", .says = "Picture: "},
 };
 
 static const press_ask_left PRESS_ASK_LEFT_OUT[] = {
@@ -68,8 +69,9 @@ bool press_ask_find_row(core_str_t rows, const char *start, core_str_t *value) {
     return false;
 }
 
-static bool press_ask_is_left_out(core_str_t row) {
+bool press_ask_is_left_out(core_str_t row) {
     core_str_t value;
+    if (core_str_eq(row, core_str_from_cstr("images: none"))) return false;
     for (size_t index = 0; index < sizeof PRESS_ASK_LEFT_OUT / sizeof PRESS_ASK_LEFT_OUT[0]; index++) {
         const press_ask_left *left = &PRESS_ASK_LEFT_OUT[index];
         if (press_ask_starts(row, left->start, &value) && (!left->exact || value.len == 0u)) return true;

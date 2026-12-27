@@ -63,7 +63,8 @@ static press_ask_tap_status press_ask_open_one(press_ask_tap_ask *ask, const pos
     }
     posting_fields_format_hex(number.bytes, sizeof number.bytes, ask_desk.number_hex);
     card.number = (core_str_t){.ptr = ask_desk.number_hex, .len = sizeof ask_desk.number_hex};
-    if (!press_ask_write_ask(ask->ready, &card)) return press_ask_refuse(ask, press_ask_too_long);
+    const char *words = press_ask_write_ask(ask->ready, &card);
+    if (words != NULL) return press_ask_refuse(ask, words);
     return press_ask_finish_open(ask, &number);
 }
 

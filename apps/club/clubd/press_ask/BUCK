@@ -29,6 +29,7 @@ c_library(
         "//systems/posting/editorial/posting_page:posting_page",
         "//systems/posting/editorial/posting_view:posting_view",
         "//systems/posting/editorial/posts_book:posts_book",
+        "//systems/posting/editorial/schedule:schedule",
         "//systems/posting/shared/posting_content:posting_content",
         "//systems/venue/people/people:people",
         "//systems/venue/shared/venue_people:venue_people",
