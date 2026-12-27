@@ -136,7 +136,7 @@ static bool posting_watch_append_alert(posting_view_buf *buf, const posting_watc
     if (slot < POSTING_ALERTS_CAP) posting_watch_format_alert(buf, ctx, &ctx->facts.alerts->records[slot]);
     else posting_watch_more_put(buf, ctx, slot);
     buf->shut = 0u;
-    buf->unread = NULL;
+    posting_view_buf_drop_unread(buf);
     if (!buf->overflow) return true;
     buf->used = mark;
     return false;

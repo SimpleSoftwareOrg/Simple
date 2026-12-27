@@ -118,9 +118,10 @@ uint8_t posting_watch_opens_first(const posting_view_facts *facts, const posts_e
 void posting_watch_shut_row(posting_view_buf *buf, const posting_view_facts *facts, const posts_entry *entry, uint8_t channel) {
     buf->shut = posting_watch_opens_first(facts, entry, channel);
     posting_facts_mark_unread(buf, facts, channel);
-    if (buf->unread == NULL || entry == NULL || memcmp(entry->post_id, buf->unread, EDITORIAL_ID_BYTES) != 0) return;
+    const uint8_t *unread = posting_view_buf_unread(buf);
+    if (unread == NULL || entry == NULL || memcmp(entry->post_id, unread, EDITORIAL_ID_BYTES) != 0) return;
     buf->shut = 0u;
-    buf->unread = NULL;
+    posting_view_buf_drop_unread(buf);
 }
 
 bool posting_watch_is_held_item(const posting_view_facts *facts, const publications_record *rec) {

@@ -206,9 +206,32 @@ static void put_words_of(posting_view_buf *buf, uint8_t closed) {
     }
 }
 
+const uint8_t *posting_view_buf_unread(const posting_view_buf *buf) {
+    if (buf == NULL || buf->has_unread == 0u) return NULL;
+    return (const uint8_t *)buf->data + buf->cap;
+}
+
+void posting_view_buf_keep_unread(posting_view_buf *buf, const uint8_t *post_id, uint8_t more) {
+    if (buf == NULL || buf->has_unread != 0u) return;
+    if (buf->data == NULL || buf->cap < buf->used + EDITORIAL_ID_BYTES) {
+        buf->overflow = true;
+        return;
+    }
+    buf->cap -= EDITORIAL_ID_BYTES;
+    memcpy(buf->data + buf->cap, post_id, EDITORIAL_ID_BYTES);
+    buf->has_unread = 1u;
+    buf->unread_more = more;
+}
+
+void posting_view_buf_drop_unread(posting_view_buf *buf) {
+    if (buf == NULL || buf->has_unread == 0u) return;
+    buf->cap += EDITORIAL_ID_BYTES;
+    buf->has_unread = 0u;
+}
+
 static void put_unread_post(posting_view_buf *buf) {
     posting_view_buf_cstr(buf, "post ");
-    posting_view_buf_hex(buf, buf->unread, EDITORIAL_ID_BYTES);
+    posting_view_buf_hex(buf, posting_view_buf_unread(buf), EDITORIAL_ID_BYTES);
     if (buf->unread_more == 0u) return;
     posting_view_buf_cstr(buf, " (and ");
     posting_view_buf_u64(buf, buf->unread_more);
@@ -221,7 +244,7 @@ void posting_view_buf_put_closed(posting_view_buf *buf) {
 
 void posting_view_buf_put_shut(posting_view_buf *buf, uint8_t sends) {
     if (buf == NULL || buf->shut == 0u || sends == 0u) return;
-    if (buf->unread != NULL) {
+    if (buf->has_unread != 0u) {
         posting_view_buf_cstr(buf, "; nothing goes out there yet, and ");
         put_unread_post(buf);
         posting_view_buf_cstr(buf, " has to be read before it does: see its row");
@@ -234,10 +257,10 @@ void posting_view_buf_put_shut(posting_view_buf *buf, uint8_t sends) {
 }
 
 bool posting_view_buf_put_read_step(posting_view_buf *buf) {
-    if (buf == NULL || buf->unread == NULL) return false;
+    if (buf == NULL || buf->has_unread == 0u) return false;
     posting_view_buf_part_cstr(buf, POSTING_PART_ACTION, " action=", "show");
     posting_view_buf_part(buf, POSTING_PART_OTHER, " post_id=");
-    posting_view_buf_hex(buf, buf->unread, EDITORIAL_ID_BYTES);
+    posting_view_buf_hex(buf, posting_view_buf_unread(buf), EDITORIAL_ID_BYTES);
     posting_view_buf_part(buf, POSTING_PART_DO, " do=");
     posting_view_buf_cstr(buf, "first read ");
     put_unread_post(buf);

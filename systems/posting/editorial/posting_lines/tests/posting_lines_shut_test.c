@@ -48,7 +48,8 @@ static void t_shut_words_stand_behind_the_step(ctest_t *test) {
 static const char *shut_unread(uint8_t more, bool is_step) {
     static const uint8_t post[EDITORIAL_ID_BYTES] = {0x30u};
     memset(shut_room, 0, sizeof shut_room);
-    posting_view_buf buf = {.data = shut_room, .cap = sizeof shut_room - 1u, .shut = POSTING_SHUT_OFF, .unread = post, .unread_more = more};
+    posting_view_buf buf = {.data = shut_room, .cap = sizeof shut_room - 1u, .shut = POSTING_SHUT_OFF};
+    posting_view_buf_keep_unread(&buf, post, more);
     if (is_step) (void)posting_view_buf_put_read_step(&buf);
     else posting_lines_put_todo(&buf, (core_str_t){0}, "call withdraw", POSTING_SENDS);
     return shut_room;

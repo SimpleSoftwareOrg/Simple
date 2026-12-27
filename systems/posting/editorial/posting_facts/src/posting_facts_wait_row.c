@@ -160,7 +160,7 @@ static void put_run_again(posting_view_buf *buf, const posting_view_facts *facts
     posting_facts_mark_unread(buf, facts, rec->channel);
     stopped_words_put_step(buf, &item);
     buf->shut = 0u;
-    buf->unread = NULL;
+    posting_view_buf_drop_unread(buf);
     posting_view_buf_mark_step(buf, "none");
 }
 

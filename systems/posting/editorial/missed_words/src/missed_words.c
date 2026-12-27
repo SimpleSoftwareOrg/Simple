@@ -172,7 +172,6 @@ static void missed_words_put_open_step(posting_view_buf *buf, const missed_words
     if (held->no_key) put_step_channel(buf, "show", held->channel);
     else put_step_channel(buf, held->is_disabled ? "channel_set" : "switch_set", held->channel);
     posting_view_buf_cstr(buf, " do=");
-    if (held->late != 0u) posting_view_buf_cstr(buf, "look at waiting and withdraw what is no longer wanted; then ");
     if (buf->shut != 0u) posting_view_buf_put_closed(buf);
     else if (held->no_key) posting_view_buf_cstr(buf, "put the key for this channel in place on the server");
     else posting_view_buf_cstr(buf, held->is_disabled ? "switch the channel on in its settings" : "switch publishing on with switch_set");
@@ -184,8 +183,12 @@ static void missed_words_put_held_step(posting_view_buf *buf, const missed_words
         return;
     }
     if ((missed_words_asks_to_open(held) || held->ahead != 0u) && posting_view_buf_put_read_step(buf)) return;
-    if (missed_words_asks_to_open(held)) missed_words_put_open_step(buf, held);
-    else posting_view_buf_cstr(buf, " action=waiting do=look at waiting and withdraw what is no longer wanted");
+    if (missed_words_asks_to_open(held)) {
+        missed_words_put_open_step(buf, held);
+        if (held->late != 0u) posting_view_buf_cstr(buf, "; look at waiting and withdraw what is no longer wanted");
+    } else {
+        posting_view_buf_cstr(buf, " action=waiting do=look at waiting and withdraw what is no longer wanted");
+    }
     missed_words_put_held_ahead(buf, held->ahead);
 }
 

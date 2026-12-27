@@ -28,5 +28,5 @@ void posting_facts_put_leaving_wait(posting_view_buf *buf, const posting_view_fa
     posting_facts_mark_unread(buf, facts, rec->channel);
     posting_answer_lines_leaving_notice(buf, &wait);
     buf->shut = 0u;
-    buf->unread = NULL;
+    posting_view_buf_drop_unread(buf);
 }

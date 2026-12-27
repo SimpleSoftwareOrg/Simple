@@ -109,8 +109,8 @@ typedef struct posting_view_buf {
     bool overflow;
     uint8_t shut;
     uint8_t unread_more;
-    uint8_t pad[5];
-    const uint8_t *unread;
+    uint8_t has_unread;
+    uint8_t pad[4];
     posting_parts *parts;
 } posting_view_buf;
 
@@ -145,6 +145,9 @@ typedef struct posting_lines_pictures {
 void posting_view_buf_put_shut(posting_view_buf *buf, uint8_t sends);
 void posting_view_buf_put_closed(posting_view_buf *buf);
 bool posting_view_buf_put_read_step(posting_view_buf *buf);
+void posting_view_buf_keep_unread(posting_view_buf *buf, const uint8_t *post_id, uint8_t more);
+void posting_view_buf_drop_unread(posting_view_buf *buf);
+const uint8_t *posting_view_buf_unread(const posting_view_buf *buf);
 void posting_view_buf_raw(posting_view_buf *buf, const char *text, size_t len);
 void posting_view_buf_cstr(posting_view_buf *buf, const char *text);
 void posting_view_buf_hex(posting_view_buf *buf, const uint8_t *bytes, size_t len);

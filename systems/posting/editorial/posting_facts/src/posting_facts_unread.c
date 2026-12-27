@@ -42,7 +42,7 @@ static bool can_be_asked(const posting_view_facts *facts) {
 void posting_facts_mark_unread(posting_view_buf *buf, const posting_view_facts *facts, uint8_t channel) {
     const posts_entry *first = NULL;
     uint32_t found = 0u;
-    buf->unread = NULL;
+    posting_view_buf_drop_unread(buf);
     if (buf->shut == 0u || !can_be_asked(facts)) return;
     for (uint32_t slot = 0; slot < facts->posts->count && slot < POSTS_CAP; slot++) {
         const posts_entry *entry = &facts->posts->entries[slot];
@@ -51,6 +51,5 @@ void posting_facts_mark_unread(posting_view_buf *buf, const posting_view_facts *
         if (first == NULL || entry->due_utc < first->due_utc) first = entry;
     }
     if (first == NULL) return;
-    buf->unread = first->post_id;
-    buf->unread_more = (uint8_t)((found - 1u) & UINT8_MAX);
+    posting_view_buf_keep_unread(buf, first->post_id, (uint8_t)((found - 1u) & UINT8_MAX));
 }

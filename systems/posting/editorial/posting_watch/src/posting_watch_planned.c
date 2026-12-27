@@ -199,7 +199,8 @@ static void planned_put_action(posting_view_buf *buf, const posting_view_facts *
     const planned_step *step = &PLANNED_STEPS[reason];
     posting_alert_step kind = step->step;
     if (planned_asks_to_open(reason) && posting_view_buf_put_read_step(buf)) return;
-    if (buf->unread != NULL && memcmp(entry->post_id, buf->unread, EDITORIAL_ID_BYTES) == 0) buf->shut = 0u;
+    const uint8_t *unread = posting_view_buf_unread(buf);
+    if (unread != NULL && memcmp(entry->post_id, unread, EDITORIAL_ID_BYTES) == 0) buf->shut = 0u;
     posting_view_buf_part_cstr(buf, POSTING_PART_ACTION, " action=",
                                kind != POSTING_ALERT_STEP_NONE ? posting_alerts_step_name(kind) : "show");
     if (step->by_channel != 0u) {
