@@ -23,7 +23,9 @@ A press that is still under way when the person leaves the page must not be lost
 
 This does not exist yet. Today `page/club.js` drops the answer when the person is on another page by then (`if (top() !== here) return`). It drops it too when a look of the same page finishes while the press is under way, for example after a locked phone comes back. For `knowhow.read` that is harmless, because the article still shows its button.
 
-Until this is built and tested, `posting` does not go into `PAGE_PRESS` on a server that real people use.
+The state dump must know the book of presses. The page says "Done." from that book alone, so before a post is approved by a press, `press.book` becomes a compared class of `tools/dump/new` (number, person, outcome). Until then the dump only says that the book starts empty and compares nothing in it.
+
+Until both are built and tested, `posting` does not go into `PAGE_PRESS` on a server that real people use.
 
 The page needs a source for it that survives a reload. What the page may ask the book of presses (`lib/mod/press`) for is still to be decided. What the book holds today:
 
