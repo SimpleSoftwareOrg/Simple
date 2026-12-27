@@ -86,8 +86,8 @@ static void t_shut_the_page_part_holds_the_words_of_the_row(ctest_t *test) {
 static const uint8_t SHUT_ID[EDITORIAL_ID_BYTES] = {'i', 'd', ' ', 'm', 'u', 's', 't', ' ', 's', 't', 'a', 'y', ' ', 'i', 'n', '!'};
 
 static bool shut_shows_the_raw_id(const posting_view_buf *buf) {
-    for (size_t at = 0u; at + EDITORIAL_ID_BYTES <= buf->used; at++) {
-        if (memcmp(buf->data + at, SHUT_ID, EDITORIAL_ID_BYTES) == 0) return true;
+    for (size_t offset = 0u; offset + EDITORIAL_ID_BYTES <= buf->used; offset++) {
+        if (memcmp(buf->data + offset, SHUT_ID, EDITORIAL_ID_BYTES) == 0) return true;
     }
     return false;
 }
