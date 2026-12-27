@@ -1,0 +1,21 @@
+load("@gate//rules:c.bzl", "c_library", "c_test")
+
+c_library(
+    name = "outside_patience",
+    srcs = ["src/outside_patience.c"],
+    headers = ["outside_patience.h"],
+    visibility = ["//systems/outside/..."],
+)
+
+c_test(
+    name = "outside_patience_test",
+    srcs = ["tests/outside_patience_test.c"],
+    deps = [":outside_patience", ":patiencefx", "//lib/mod/outcall/catalog:catalog"],
+)
+
+c_library(
+    name = "patiencefx",
+    srcs = ["tests/patiencefx.c"],
+    headers = ["tests/patiencefx.h"],
+    visibility = ["//systems/outside/..."],
+)

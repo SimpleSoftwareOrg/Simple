@@ -1,7 +1,7 @@
 #!/usr/bin/env bash
 set -euo pipefail
 case "${0##*/}" in
-  docker) ;;
+  docker) [ "$1 ${2:-}" != "image inspect" ] || [ "$3" != "${STAND_IN_NO_IMAGE:-}" ] || exit 1 ;;
   stand_in)
     [ "$1" != --kind ] || exec "$STAND_IN_FORMS" "$@"
     if [ "$#" = 3 ] && [ "$2" = --plain ]; then

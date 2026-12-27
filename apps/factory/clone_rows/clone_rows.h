@@ -10,6 +10,7 @@ enum {
     CLONE_ROWS_PIECES_MAX = 26,
     CLONE_ROWS_TEXT_BYTES = 1024,
     CLONE_ROWS_PATH_MAX = 256,
+    CLONE_ROWS_REPOSITORY_MAX = 140,
     CLONE_ROWS_ENV_COUNT = 5,
     CLONE_ROWS_PIECE_RESERVED = 7
 };
@@ -54,6 +55,7 @@ extern const char *const clone_rows_programs[CLONE_ROWS_STEPS];
 extern const char *const clone_rows_environment[CLONE_ROWS_ENV_COUNT];
 
 bool clone_rows_path_ok(const char *path);
+bool clone_rows_repository_ok(const char *repository);
 bool clone_rows_spec_ok(const clone_rows_spec *spec);
 bool clone_rows_build(const clone_rows_spec *spec, uint8_t step, clone_rows_list *list);
 

@@ -96,7 +96,6 @@ static const view_agree_word_pair view_agree_table[] = {
     {"live", "posted"},
     {"failed", "not_sent"},
     {"unknown", "not_sure"},
-    {"waits_person", "by_hand"},
     {"scheduled", "planned"},
     {"approved", "no_time_yet"},
 };
@@ -222,10 +221,25 @@ static bool view_agree_not_found(size_t place) {
     return false;
 }
 
+static const char *view_agree_wait_cell(size_t place) {
+    const uint8_t reason = posting_view_bench_pubs()->records[place].reason;
+    if (reason == EDITORIAL_WAIT_MANUAL) return "by_hand";
+    return reason == EDITORIAL_WAIT_UNKNOWN || reason == 0u ? "not_sure" : "needs_help";
+}
+
 static bool view_agree_place_ok(size_t place, core_str_t word, core_str_t cell) {
     bool typed = posting_view_bench_pubs()->records[place].is_number_typed != 0u;
+    if (view_agree_starts(word, "waits_person")) return core_str_eq(cell, core_str_from_cstr(view_agree_wait_cell(place)));
     if (!view_agree_starts(word, "live ") || !view_agree_not_found(place)) return view_agree_state_ok(word, cell);
     return core_str_eq(cell, core_str_from_cstr(typed ? "not_sure" : "gone"));
+}
+
+static bool view_agree_post_ok(core_str_t word, core_str_t cell) {
+    if (!view_agree_starts(word, "waits_person")) return view_agree_state_ok(word, cell);
+    for (size_t place = 0u; place < posting_view_bench_pubs()->count; place++) {
+        if (core_str_eq(cell, core_str_from_cstr(view_agree_wait_cell(place)))) return true;
+    }
+    return false;
 }
 
 static void view_agree_check_places(ctest_t *test, const view_said_row_info *info) {
@@ -271,8 +285,7 @@ static void view_agree_check_one(ctest_t *test) {
     CHECK(test, posting_view_show_sheet(&facts, &view_agree_scratch, post_id, &sheet));
     view_agree_sheet[sheet.used] = '\0';
     CHECK(test, view_said_oracle_render(&view_agree_bench, &view_agree_arena, &view_agree_info));
-    CHECK(test, view_agree_state_ok(posting_view_buf_part_of(&sheet, POSTING_PART_STATE),
-                                    view_said_oracle_cell(&view_agree_info, "state")));
+    CHECK(test, view_agree_post_ok(posting_view_buf_part_of(&sheet, POSTING_PART_STATE), view_said_oracle_cell(&view_agree_info, "state")));
     view_agree_check_places(test, &view_agree_info);
     view_agree_check_approve(test, &view_agree_info);
 }

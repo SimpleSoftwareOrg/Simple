@@ -69,6 +69,7 @@ typedef struct posting_page_wait_row {
     uint8_t can_approve;
     uint8_t step_is_general;
     uint8_t post_state;
+    uint8_t wait_reason;
 } posting_page_wait_row;
 
 typedef struct posting_page_room {
@@ -117,6 +118,7 @@ typedef struct posting_page_show_place {
     uint8_t group;
     uint8_t pub_state;
     uint8_t word_kind;
+    uint8_t wait_reason;
 } posting_page_show_place;
 
 typedef struct posting_page_show_input {
@@ -185,7 +187,8 @@ void posting_page_gather_and_build(const posting_page_wait_source *src, uint32_t
                                    posting_view_buf *text_buf, posting_columns_waiting *dest);
 void posting_page_fill_wait(rows *builder, const void *subject);
 
-uint8_t posting_page_state_of_pub(uint8_t pub_state);
+uint8_t posting_page_state_of_pub(uint8_t pub_state, uint8_t wait_reason);
+uint8_t posting_page_state_of_group(uint8_t group, uint8_t wait_reason);
 uint8_t posting_page_state_of_post(uint8_t post_state, size_t text_len);
 void posting_page_build_show(const posting_page_show_input *input, const posting_view_buf *sheet,
                              posting_page_show_room *room, posting_columns_show *dest);

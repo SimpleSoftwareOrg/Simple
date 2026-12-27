@@ -10,6 +10,11 @@ the rows of the process driver the factory may start, among them `docker` (`dock
 the second place). The rows point into the `factory_programs` object, which the
 caller keeps in place. Wiring the driver into the app is not done yet.
 
+The first project has the 40 rows of `enum factory_program`, always the same. For each further project (`more`, at most four) `factory_more.c`
+adds 14 rows: those that name a repository, a mirror or an image. They have the same words with the values of their project, and the name ends in `-pN`
+(`lib/fmt/project_rows`). All other rows serve every project. `factory_more_test` holds the digest of the first 40 rows from before
+there was a second project, and that no row names what belongs to another project.
+
 ## Where new rows go
 
 The arrays hold only includes, in a fixed order. The rows stand in files of their own, `factory_NAME_KIND.h`, so that two changes with

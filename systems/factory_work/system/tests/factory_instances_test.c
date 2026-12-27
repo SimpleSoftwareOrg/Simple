@@ -1,6 +1,7 @@
 #include "ctest/ctest.h"
 #include "lib/mod/call/call.h"
 #include "lib/mod/declare/declare.h"
+#include "systems/factory_work/projects/projects_keep/projects_keep.h"
 #include "systems/factory_work/run/run_agent/run_agent.h"
 #include "systems/factory_work/run/run_brief/run_brief.h"
 #include "systems/factory_work/run/run_clone/run_clone.h"
@@ -27,7 +28,7 @@
 static void t_factory_system_shape(ctest_t *test) {
     const ev_subsystem *subsystem = &factory_system.subsystems[0];
     CHECK_EQ_STR(test, factory_system.name, "factory");
-    CHECK_EQ_U64(test, factory_system.subsystem_count, 3);
+    CHECK_EQ_U64(test, factory_system.subsystem_count, 4);
     CHECK_EQ_STR(test, factory_system.subsystems[1].name, "screen");
     CHECK_EQ_U64(test, factory_system.subsystems[1].instance_count, 2u);
     CHECK(test, factory_system.subsystems[1].instances[0].module == &screen_press_module);
@@ -57,6 +58,14 @@ static void t_the_run_subsystem_has_its_modules_in_order(ctest_t *test) {
     }
 }
 
+static void t_the_projects_subsystem_keeps_the_book(ctest_t *test) {
+    const ev_subsystem *subsystem = &factory_system.subsystems[3];
+    CHECK_EQ_STR(test, subsystem->name, "projects");
+    CHECK_EQ_U64(test, subsystem->instance_count, 1);
+    CHECK(test, subsystem->instances[0].module == &projects_keep_module);
+}
+
 CTEST_SUITE("factory_instances",
             {"factory_system_shape", t_factory_system_shape},
-            {"the_run_subsystem_has_its_modules_in_order", t_the_run_subsystem_has_its_modules_in_order})
+            {"the_run_subsystem_has_its_modules_in_order", t_the_run_subsystem_has_its_modules_in_order},
+            {"the_projects_subsystem_keeps_the_book", t_the_projects_subsystem_keeps_the_book})

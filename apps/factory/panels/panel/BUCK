@@ -1,0 +1,32 @@
+load("@gate//rules:c.bzl", "c_library", "c_test")
+
+c_library(
+    name = "panel",
+    srcs = [
+        "src/panel_says.c",
+        "src/panel_table.c",
+        "src/panel_words.c",
+    ],
+    headers = [
+        "panel.h",
+        "panel_facts.h",
+    ],
+    deps = ["//lib/fmt/jutf8:jutf8"],
+    exported_deps = ["//lib/base/core:core"],
+    visibility = ["PUBLIC"],
+)
+
+c_library(
+    name = "panel_kit",
+    srcs = ["tests/panel_kit.c"],
+    headers = ["tests/panel_kit.h"],
+    exported_deps = [
+        ":panel",
+        "//lib/view/panels:panels",
+    ],
+    visibility = ["PUBLIC"],
+)
+
+c_test(name = "panel_says_test", srcs = ["tests/panel_says_test.c"], deps = [":panel"])
+
+c_test(name = "panel_table_test", srcs = ["tests/panel_table_test.c"], deps = [":panel"])

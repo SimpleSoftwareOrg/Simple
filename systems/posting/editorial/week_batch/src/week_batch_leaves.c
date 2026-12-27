@@ -24,6 +24,16 @@ static posting_when_plan rhythm_plan(const posting_view_plan_facts *facts, const
     return plan;
 }
 
+int64_t posting_view_latest_for(const posting_view_plan_facts *facts, const posts_entry *entry) {
+    const week_batch_query query = {.posts = facts->posts, .rules = facts->rules, .batch = facts->week_batch,
+                                    .content = facts->content, .post_id = entry->post_id};
+    const week_batch_approvals approvals = {.room = facts->room, .now_us = facts->now_us};
+    week_batch_outlook outlook;
+    if (entry->state != EDITORIAL_POST_APPROVED_STATE) return 0;
+    week_batch_outlook_of(&query, &approvals, &outlook);
+    return outlook.kind == WEEK_BATCH_OUTLOOK_HELD ? outlook.latest_utc : 0;
+}
+
 posting_when_plan posting_view_plan_for(const posting_view_plan_facts *facts, const posts_entry *entry) {
     week_batch_query query = {.posts = facts->posts, .rules = facts->rules, .batch = facts->week_batch,
                               .content = facts->content, .post_id = entry->post_id};
