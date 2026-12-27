@@ -26,6 +26,8 @@ static const face_state posting_columns_state_rows[] = {
     {.word = "switched_off", .shown = "Switched off", .tone = FACE_NEEDED},
     {.word = "quiet_day", .shown = "Quiet day", .tone = FACE_NEEDED},
     {.word = "gone", .shown = "Gone", .tone = FACE_BROKEN},
+    {.word = "needs_help", .shown = "Needs help", .tone = FACE_BROKEN},
+    {.word = "still_online", .shown = "Taken back, but still online", .tone = FACE_BROKEN},
 };
 
 static const char *const posting_columns_state_longs[] = {
@@ -35,7 +37,7 @@ static const char *const posting_columns_state_longs[] = {
     "Planned",
     "Is being sent",
     "Posted",
-    "Not sure whether it is out",
+    "Not known whether it is online. Look at the channel first.",
     "Was not sent",
     "The channel is stopped",
     "Missed its time",
@@ -51,6 +53,8 @@ static const char *const posting_columns_state_longs[] = {
     "The channel is switched off",
     "Its day is a quiet day now",
     "The message is no longer on the channel",
+    "The sending stopped and waits for help",
+    "Taken back, but still online. Somebody has to delete it on the channel.",
 };
 
 static const uint8_t posting_columns_group_states[] = {
@@ -59,7 +63,7 @@ static const uint8_t posting_columns_group_states[] = {
     POSTING_COLUMNS_STATE_NEEDS_YES,
     POSTING_COLUMNS_STATE_TEXT_OLD,
     POSTING_COLUMNS_STATE_WAITS_OTHERS,
-    POSTING_COLUMNS_STATE_BY_HAND,
+    POSTING_COLUMNS_STATE_NEEDS_HELP,
     POSTING_COLUMNS_STATE_NOT_SURE,
     POSTING_COLUMNS_STATE_BY_HAND,
     POSTING_COLUMNS_STATE_STOPPED,
@@ -86,9 +90,9 @@ static const posting_columns_channel_pair posting_columns_channel_rows[] = {
 };
 
 _Static_assert(sizeof posting_columns_state_rows / sizeof posting_columns_state_rows[0] == POSTING_COLUMNS_STATE_COUNT,
-               "posting_columns_state_rows holds 22 entries");
+               "posting_columns_state_rows holds 23 entries");
 _Static_assert(sizeof posting_columns_state_longs / sizeof posting_columns_state_longs[0] == POSTING_COLUMNS_STATE_COUNT,
-               "posting_columns_state_longs holds 22 entries");
+               "posting_columns_state_longs holds 23 entries");
 _Static_assert(sizeof posting_columns_group_states / sizeof posting_columns_group_states[0] == POSTING_COLUMNS_GROUPS,
                "posting_columns_group_states holds 21 entries");
 _Static_assert(sizeof posting_columns_channel_rows / sizeof posting_columns_channel_rows[0] == POSTING_COLUMNS_CHANNEL_DISABLED,

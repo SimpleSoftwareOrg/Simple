@@ -56,6 +56,7 @@ typedef struct goes_out_plan {
     uint8_t reserved[6];
 } goes_out_plan;
 
+bool goes_out_is_change(const goes_out_facts *facts, const goes_out_plan *plan);
 goes_out_why goes_out_as_things_stand(const goes_out_facts *facts, const goes_out_plan *plan);
 goes_out_key goes_out_key_of(const goes_out_facts *facts, uint8_t channel);
 uint32_t goes_out_keys_gone(const posting_alerts_state *alerts);

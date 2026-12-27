@@ -17,6 +17,8 @@ static const rows_field page_columns[] = {
      .kind = ROWS_COLUMN_WORDS, .rank = ROWS_RANK_ALWAYS, .class = ROWS_CLASS_OPEN, .label = "Note"},
     {.name = "words", .shape = VIEW_PRODUCTS_SHAPE_PAGE_WAIT, .key = VIEW_PRODUCTS_PAGE_KEY_WORDS,
      .kind = ROWS_COLUMN_WORDS, .rank = ROWS_RANK_ALWAYS, .class = ROWS_CLASS_MONEY, .label = "What waits"},
+    {.name = "end_words", .shape = VIEW_PRODUCTS_SHAPE_PAGE, .key = VIEW_PRODUCTS_PAGE_KEY_END_WORDS,
+     .kind = ROWS_COLUMN_WORDS, .rank = ROWS_RANK_ALWAYS, .class = ROWS_CLASS_OPEN, .label = "Status"},
 };
 
 static const rows_list page_lists[] = {
@@ -65,6 +67,30 @@ static void page_notes(rows *builder, const view_products_read *read, const item
     if (read->owner && in_till && (waiting & POS_FIELD_PRICE) != 0) page_line(builder, VIEW_PRODUCTS_SHAPE_PAGE_WAIT, "New price waiting");
 }
 
+static void view_products_page_price_end(view_products_end *end, int32_t cents) {
+    char storage[WORDS_CENTS_BYTES + 8];
+    char digits[WORDS_CENTS_BYTES];
+    core_buf_t price;
+    if (!core_buf_init(&price, storage, sizeof storage)) return;
+    core_buf_put(&price, digits, words_cents_text(cents, digits, sizeof digits));
+    core_buf_put_str(&price, core_str_from_cstr(" \xe2\x82\xac"));
+    view_products_end_add(end, core_buf_str(&price));
+}
+
+static void view_products_page_put_end(rows *builder, const items_menu *menu, const items_view *shown, int32_t cents) {
+    view_products_end end = {0};
+    bool in_till = items_till_price(menu, shown->key, &cents);
+    uint8_t waiting = page_waiting(menu, shown->key);
+    const char *sale = page_sale(menu, shown, in_till);
+    if (sale != NULL) view_products_end_add(&end, core_str_from_cstr(sale));
+    if (!in_till) view_products_end_add(&end, core_str_from_cstr("Not in the till yet"));
+    if (in_till && (waiting & (POS_FIELD_NAME | POS_FIELD_GROUP)) != 0) {
+        view_products_end_add(&end, core_str_from_cstr("Change not in the till yet"));
+    }
+    if (in_till && !page_left(shown)) view_products_page_price_end(&end, cents);
+    view_products_end_emit(builder, VIEW_PRODUCTS_PAGE_KEY_END_WORDS, &end);
+}
+
 void view_products_page_row(rows *builder, const view_products_read *read, uint32_t key) {
     items_view shown;
     int32_t cents;
@@ -78,5 +104,6 @@ void view_products_page_row(rows *builder, const view_products_read *read, uint3
         view_products_put_user(builder, VIEW_PRODUCTS_PAGE_KEY_NAME, shown.name);
     }
     if (in_till && !page_left(&shown)) rows_cents(builder, VIEW_PRODUCTS_PAGE_KEY_PRICE, cents);
+    view_products_page_put_end(builder, read->menu, &shown, cents);
     page_notes(builder, read, &shown, in_till);
 }

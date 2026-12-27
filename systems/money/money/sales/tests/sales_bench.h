@@ -33,9 +33,13 @@ void sales_bench_refusing(bool value);
 
 evtest_rc sales_bench_put(const money_sales_receipt *receipt);
 evtest_rc sales_bench_put_at(const money_sales_receipt *receipt, int64_t time_us);
+money_sales_night_income bench_income(int32_t night, int64_t bar, int64_t door, uint32_t visitors);
+evtest_rc bench_put_income(const money_sales_night_income *income);
+evtest_rc bench_put_income_at(const money_sales_night_income *income, int64_t time_us);
 evtest_rc sales_bench_mark(int64_t up_to_utc);
 evtest_rc bench_store_receipt(const money_sales_receipt *receipt);
 evtest_rc bench_store_totals(int32_t night, int64_t bar, int64_t door);
+evtest_rc bench_store_visitors(int32_t night, uint32_t visitors);
 evtest_rc bench_store_mark(int64_t up_to_utc);
 bool bench_fill_nights(int32_t first, uint32_t count);
 
@@ -44,6 +48,7 @@ uint16_t sales_bench_kind(uint32_t index);
 bool sales_bench_output(uint32_t index, void *bytes, uint32_t length);
 money_sales_rejected bench_rejected_at(uint32_t index);
 bool bench_refused_with(uint8_t reason);
+money_answered_income bench_income_answer_at(uint32_t index);
 bool bench_figures_at(uint32_t index, sales_figures *figures);
 bool bench_figures_follow(uint32_t index, int32_t night);
 uint32_t sales_bench_count_of(uint16_t kind);

@@ -6,7 +6,16 @@
 #include "systems/posting/editorial/posting_values/posting_values.h"
 #include "systems/posting/shared/posting_approval/posting_approval.h"
 
-enum { SAID_LINE_LEAST = 8, SAID_MORE_BYTES = 3, SAID_SENTENCE_BYTES = 256, SAID_WAY_YES = FAILED_WORDS_SEND_AGAIN_ONLINE + 1, SAID_WAYS = SAID_WAY_YES + 1 };
+enum {
+    SAID_LINE_LEAST = 8,
+    SAID_MORE_BYTES = 3,
+    SAID_SENTENCE_BYTES = 256,
+    SAID_WAY_YES = FAILED_WORDS_SEND_AGAIN_ONLINE + 1,
+    SAID_WAY_LOOK = SAID_WAY_YES + 1,
+    SAID_WAY_GONE = SAID_WAY_LOOK + 1,
+    SAID_WAY_NEW = SAID_WAY_GONE + 1,
+    SAID_WAYS = SAID_WAY_NEW + 1
+};
 
 typedef struct said_way {
     const char *lead;
@@ -19,20 +28,42 @@ static const said_way SAID_WAY[SAID_WAYS] = {
                                  "Claude takes it back, shows you the text again and asks for your yes."},
     [FAILED_WORDS_SEND_AGAIN_ONLINE] = {"To send the new text after all, tell Claude: \"Send the new text of the post", " after all.\"",
                                         "The old post is still online. Claude tells you what is possible, shows you the text again and asks for your yes."},
-    [SAID_WAY_YES] = {"Read the text. If it is right, tell Claude: \"Show me the post", ", I want to approve it.\"", ""}};
+    [SAID_WAY_YES] = {"Read the text. If it is right, tell Claude: \"Show me the post", ", I want to approve it.\"", ""},
+    [SAID_WAY_LOOK] = {"Open the channel and look. Then tell Claude: \"The post", " is online.\" Or: \"It is not online.\"",
+                       "Do not post it by hand before that: it would be there twice."},
+    [SAID_WAY_GONE] = {"Open the channel. If the post is still there, delete it. Then tell Claude: \"The post", " is gone.\"", ""},
+    [SAID_WAY_NEW] = {"Open the channel and look. Then tell Claude: \"The new text of the post", " is online.\" Or: \"It is not online.\"", ""}};
 
-posting_sheets_source posting_sheets_source_of(const posting_page_wait_row *row) {
-    return (posting_sheets_source){.content = row->content, .event_id = row->event_id, .text = row->text, .start_utc = row->event_start_utc,
-                                   .base_offset_s = row->base_offset_s, .post_state = row->post_state, .channel = row->channel};
+static const char *const SAID_DOUBT[] = {[POSTING_SHEETS_DOUBT_POST] = "Not known whether it is online. Look at the channel first.",
+                                         [POSTING_SHEETS_DOUBT_CHANGE] = "Not known whether the new text is online. Look at the channel first.",
+                                         [POSTING_SHEETS_DOUBT_DELETION] = "Taken back, but not known whether it is gone. Look at the channel first."};
+
+static int32_t clock_of(const posting_page_wait_row *row, const posting_sheets_viewer *viewer) {
+    return viewer == NULL ? row->base_offset_s : viewer->base_offset_s;
+}
+
+posting_sheets_source posting_sheets_source_of(const posting_page_wait_row *row, const posting_sheets_viewer *viewer) {
+    return (posting_sheets_source){.viewer = viewer,
+                                   .content = row->content,
+                                   .event_id = row->event_id,
+                                   .text = row->text,
+                                   .start_utc = row->event_start_utc,
+                                   .base_offset_s = clock_of(row, viewer),
+                                   .post_state = row->post_state,
+                                   .channel = row->channel};
 }
 
 void posting_sheets_gather(const posting_page_wait_source *source, uint32_t index, posting_sheets_source *said, posting_columns_waiting *row) {
     posting_view_buf words = {.data = source->room->row_text, .cap = source->room->row_text_cap, .parts = source->room->parts};
     posting_page_wait_row input = {0};
+    const posting_sheets_viewer *viewer = said->viewer;
     *source->room->parts = (posting_parts){0};
     source->gather(source->ctx, &source->chosen[index], &input, &words);
+    input.base_offset_s = clock_of(&input, viewer);
     posting_page_build_wait(&input, &words, source->room, row);
-    *said = posting_sheets_source_of(&input);
+    *said = posting_sheets_source_of(&input, viewer);
+    posting_sheets_hide_row(&row->item, viewer);
+    (void)posting_sheets_note_state(&row->item, said);
 }
 
 static bool is_same_sign(char byte) {
@@ -121,10 +152,31 @@ static bool is_for_a_yes(const posting_columns_item *item) {
     return item->can_approve != 0u && (item->state == POSTING_COLUMNS_STATE_NEEDS_YES || item->state == POSTING_COLUMNS_STATE_NEEDS_NEW_YES);
 }
 
+static bool waits_for_a_look(const posting_columns_item *item) {
+    if (item->state != POSTING_COLUMNS_STATE_NOT_SURE) return false;
+    return item->step.len == 0u || core_str_find(item->step, core_str_from_cstr("resolve")) != CORE_NPOS;
+}
+
+static size_t way_to_look(const posting_columns_item *item, const posting_sheets_source *source) {
+    static const uint8_t ways[] = {[POSTING_SHEETS_DOUBT_POST] = SAID_WAY_LOOK,
+                                   [POSTING_SHEETS_DOUBT_CHANGE] = SAID_WAY_NEW,
+                                   [POSTING_SHEETS_DOUBT_DELETION] = SAID_WAY_GONE};
+    return ways[posting_sheets_doubt_of(item, source)];
+}
+
 static size_t way_of(const posting_columns_item *item, const posting_sheets_source *source) {
     if (is_for_a_yes(item)) return SAID_WAY_YES;
+    if (waits_for_a_look(item)) return way_to_look(item, source);
+    if (item->state == POSTING_COLUMNS_STATE_STILL_ONLINE) return SAID_WAY_GONE;
     if (item->state != POSTING_COLUMNS_STATE_NOT_SENT || item->has_post_id == 0u || source->content == NULL) return FAILED_WORDS_OTHER_WAY;
     return (size_t)failed_words_way_of(source->content, item->post_id, source->post_state, item->step);
+}
+
+static uint8_t lacks_of(size_t way, const posting_columns_item *item, const posting_sheets_source *source) {
+    if (way == SAID_WAY_YES) return posting_sheets_lacks_to_approve(source->viewer);
+    if (way >= SAID_WAY_LOOK) return posting_sheets_lacks_for_step(source->viewer, core_str_from_cstr("resolve"));
+    if (way == FAILED_WORDS_OTHER_WAY) return posting_sheets_lacks_for_step(source->viewer, item->step);
+    return posting_sheets_lacks_to_send_again(source->viewer);
 }
 
 static void put_line(rows *builder, uint16_t shape, const char *name, core_str_t text) {
@@ -134,24 +186,44 @@ static void put_line(rows *builder, uint16_t shape, const char *name, core_str_t
     rows_text_masked(builder, POSTING_SHEETS_LINE_KEY_TEXT, text, ROWS_MASK_SPACE);
 }
 
+static void put_missing_right(posting_view_buf *buf, size_t way, uint8_t lacks, const posting_sheets_viewer *viewer) {
+    static const char *const why[SAID_WAYS] = {"For the next step", "To send it after all", "To send the new text after all", "",
+                                               "To tell what you have seen", "To tell that it is gone", "To tell what you have seen"};
+    if (viewer != NULL && viewer->only_looks) posting_view_buf_cstr(buf, "This login only looks.");
+    else if (way == SAID_WAY_YES) posting_sheets_put_no_yes(buf);
+    else posting_sheets_put_lacking(buf, why[way], lacks);
+}
+
 static void put_way(rows *builder, uint8_t key, const posting_columns_item *item, const posting_sheets_source *source) {
-    const said_way *way = &SAID_WAY[way_of(item, source)];
+    const size_t way = way_of(item, source);
+    const uint8_t lacks = lacks_of(way, item, source);
     char room[SAID_SENTENCE_BYTES];
     posting_view_buf buf = {.data = room, .cap = sizeof room};
-    if (way->lead == NULL) {
+    if (lacks == 0u && SAID_WAY[way].lead == NULL) {
         posting_sheets_put_sentence(builder, key, posting_sheets_or_ask(posting_sheets_told(item->step, POSTING_COLUMNS_STATE_NONE), item));
         return;
     }
-    posting_view_buf_cstr(&buf, way->lead);
-    posting_sheets_call(&buf, item, source);
-    posting_view_buf_cstr(&buf, way->end);
+    if (lacks != 0u) {
+        put_missing_right(&buf, way, lacks, source->viewer);
+    } else {
+        posting_view_buf_cstr(&buf, SAID_WAY[way].lead);
+        posting_sheets_call(&buf, item, source);
+        posting_view_buf_cstr(&buf, SAID_WAY[way].end);
+    }
     rows_text(builder, key, (core_str_t){room, buf.used});
 }
 
 static void put_hint(rows *builder, const posting_columns_item *item, const posting_sheets_source *source) {
-    const char *hint = SAID_WAY[way_of(item, source)].hint;
+    const size_t way = way_of(item, source);
+    const char *hint = SAID_WAY[way].hint;
+    if (lacks_of(way, item, source) != 0u) return;
     if (hint == NULL) hint = item->step.len > 0u ? "These are words for Claude." : "";
     put_line(builder, POSTING_SHEETS_SHAPE_MORE, "hint", core_str_from_cstr(hint));
+}
+
+static void put_held(rows *builder, const posting_columns_item *item, const posting_sheets_source *source) {
+    char room[POSTING_SHEETS_HELD_BYTES];
+    put_line(builder, POSTING_SHEETS_SHAPE_MORE, "held", posting_sheets_held_words(item, source, room));
 }
 
 static bool says_no_more(core_str_t needs, uint8_t state) {
@@ -165,10 +237,25 @@ static bool says_no_more(core_str_t needs, uint8_t state) {
 
 static void put_reason(rows *builder, const posting_columns_item *item) {
     const core_str_t reason = posting_sheets_or_ask(posting_sheets_told(item->needs, item->state), item);
-    if (reason.len == 0u || says_no_more(item->needs, item->state)) return;
+    const bool is_warned = item->state == POSTING_COLUMNS_STATE_NOT_SURE || item->state == POSTING_COLUMNS_STATE_STILL_ONLINE;
+    if (reason.len == 0u || is_warned || says_no_more(item->needs, item->state)) return;
     rows_begin(builder, POSTING_SHEETS_SHAPE_MORE);
     rows_text(builder, POSTING_SHEETS_LINE_KEY_ID, core_str_from_cstr("reason"));
     posting_sheets_put_sentence(builder, POSTING_SHEETS_LINE_KEY_TEXT, reason);
+}
+
+static void put_warning(rows *builder, const posting_columns_item *item, const posting_sheets_source *source) {
+    const char *words = posting_columns_state_long(item->state);
+    if (posting_sheets_old_is_online(item, source->content)) words = "The old text is still online.";
+    else if (item->state == POSTING_COLUMNS_STATE_NOT_SURE) words = SAID_DOUBT[posting_sheets_doubt_of(item, source)];
+    else if (item->state != POSTING_COLUMNS_STATE_STILL_ONLINE) return;
+    put_line(builder, POSTING_SHEETS_SHAPE_WARNING, "look", core_str_from_cstr(words));
+}
+
+static bool tells_what_holds(uint16_t shape, uint8_t state) {
+    static const uint8_t told[] = {POSTING_COLUMNS_STATE_SENDING, POSTING_COLUMNS_STATE_WAITS_OTHERS, POSTING_COLUMNS_STATE_PLANNED};
+    if (state == POSTING_COLUMNS_STATE_NOT_SURE || shape == POSTING_SHEETS_SHAPE_POST) return false;
+    return shape == POSTING_SHEETS_SHAPE_PLANNED || memchr(told, state, sizeof told) != NULL;
 }
 
 void posting_sheets_say_row(rows *builder, uint16_t shape, const posting_columns_waiting *row, const posting_sheets_source *source) {
@@ -180,7 +267,9 @@ void posting_sheets_say_row(rows *builder, uint16_t shape, const posting_columns
     if (shape == POSTING_SHEETS_SHAPE_NOT_SENT) put_way(builder, POSTING_SHEETS_KEY_WAY, &row->item, source);
     put_line(builder, POSTING_SHEETS_SHAPE_ABOUT, "about", about_of(source, row));
     if (shape == POSTING_SHEETS_SHAPE_NOT_SENT) put_hint(builder, &row->item, source);
+    if (shape != POSTING_SHEETS_SHAPE_PLANNED || row->item.state == POSTING_COLUMNS_STATE_NOT_SURE) put_warning(builder, &row->item, source);
     if (shape == POSTING_SHEETS_SHAPE_WAITING) put_reason(builder, &row->item);
+    if (tells_what_holds(shape, row->item.state)) put_held(builder, &row->item, source);
 }
 
 static bool has_a_step(const posting_columns_item *item, const posting_sheets_source *source) {

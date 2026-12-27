@@ -42,12 +42,19 @@ static void data_head(blockpage_work *work, uint32_t source) {
     core_buf_truncate(&work->words, 0);
     frame_place_words(&work->words, rows, work->feed.rows[source]);
     data_words(work, source, "head");
-    if (rows->before > 0) {
-        data_press(work, source, "first");
-        frame_put(&work->data, "}]}]", work->key);
-    } else {
+    if (rows->before == 0) {
         frame_put(&work->data, ",'first':[]}]", work->key);
+        return;
     }
+    data_press(work, source, "first");
+    frame_put(&work->data, "}]}]", work->key);
+}
+
+static void data_next_words(core_buf_t *out, uint64_t count, bool known) {
+    core_buf_put_str(out, core_str_from_cstr(!known || count > SCREENDOC_ROWS_MAX ? "Show the next 40" : "Show "));
+    if (!known || count > SCREENDOC_ROWS_MAX) return;
+    core_buf_put_u64(out, count);
+    core_buf_put_str(out, core_str_from_cstr(" more"));
 }
 
 static void data_more_words(blockpage_work *work, uint32_t source, bool next) {
@@ -55,10 +62,19 @@ static void data_more_words(blockpage_work *work, uint32_t source, bool next) {
     uint64_t count = json_len(rows->rows) - work->feed.rows[source] + (uint64_t)rows->rest;
     bool known = !rows->cut || rows->rest > 0;
     core_buf_truncate(&work->words, 0);
+    if (next) {
+        data_next_words(&work->words, count, known);
+        return;
+    }
     if (known) core_buf_put_u64(&work->words, count);
     core_buf_put_str(&work->words, core_str_from_cstr(known ? " more " : "There are more "));
     core_buf_put_str(&work->words, known && count == 1 ? rows->one : rows->many);
-    core_buf_put_str(&work->words, core_str_from_cstr(next ? "." : ". Ask Claude for the whole list."));
+    core_buf_put_str(&work->words, core_str_from_cstr(". Ask Claude for the whole list."));
+}
+
+static void data_put_field(core_buf_t *out, const char *key, core_str_t value) {
+    frame_put(out, key, (core_str_t){0});
+    frame_put_string(out, value);
 }
 
 static void data_rest(blockpage_work *work, uint32_t source, core_str_t last) {
@@ -66,12 +82,14 @@ static void data_rest(blockpage_work *work, uint32_t source, core_str_t last) {
     data_more_words(work, source, next);
     data_words(work, source, "more");
     if (!next) {
-        frame_put(&work->data, ",'next':[]}]", work->key);
+        data_put_field(&work->data, ",'note':[{'words':", core_buf_str(&work->words));
+        frame_put(&work->data, "}],'next':[]}]", work->key);
         return;
     }
+    frame_put(&work->data, ",'note':[]", work->key);
     data_press(work, source, "next");
-    frame_put(&work->data, ",'after':", work->key);
-    frame_put_string(&work->data, last);
+    data_put_field(&work->data, ",'after':", last);
+    data_put_field(&work->data, ",'words':", core_buf_str(&work->words));
     frame_put(&work->data, "}]}]", work->key);
 }
 
@@ -87,11 +105,8 @@ static core_str_t data_last(blockpage_work *work, const json_value_t *row) {
 static void data_more(blockpage_work *work, uint32_t source) {
     const screenframe_source *rows = &work->block->sources[source];
     uint32_t shown = work->feed.rows[source];
-    if (shown == 0 || (!rows->cut && json_len(rows->rows) <= shown)) {
-        frame_put(&work->data, ",'more':[]", work->key);
-    } else {
-        data_rest(work, source, data_last(work, json_at(rows->rows, shown - 1)));
-    }
+    if (shown == 0 || (!rows->cut && json_len(rows->rows) <= shown)) frame_put(&work->data, ",'more':[]", work->key);
+    else data_rest(work, source, data_last(work, json_at(rows->rows, shown - 1)));
 }
 
 static bool data_pictures(blockpage_work *work, const json_value_t *row) {
@@ -106,8 +121,7 @@ static bool data_pictures(blockpage_work *work, const json_value_t *row) {
 static void data_calm(blockpage_work *work, const screenframe_source *rows) {
     frame_put(&work->data, "],'none':[", work->key);
     if (frame_state(rows) != SCREENFRAME_NONE) return;
-    frame_put(&work->data, "{'text':", work->key);
-    frame_put_string(&work->data, rows->calm);
+    data_put_field(&work->data, "{'text':", rows->calm);
     core_buf_put_char(&work->data, '}');
 }
 

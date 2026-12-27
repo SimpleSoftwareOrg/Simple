@@ -14,6 +14,10 @@ static const char *const menu_icons[] = {
 
 static const char menu_bar[] = "'@catalogId':'io.github.simplesoftwareorg.jui.nav.v1','route':{'@path':'/nav/route'},'children':[";
 
+static const char menu_side[] =
+    ",{'id':'_side','component':'Column','children':['_side__all','_who']}"
+    ",{'id':'_side__all','component':'List','weight':1,'children':['_menu']}";
+
 static const blockpage_entry *menu_entry(const blockpage_page *page, uint32_t wanted) {
     uint32_t sound = 0;
     for (uint32_t index = 0; page->entries != NULL && index < page->entry_count; index++) {
@@ -90,8 +94,8 @@ void blockpage_menu_parts(blockpage_work *work) {
     bool narrow = page->wide < BLOCKPAGE_NARROW_BELOW;
     blockpage_entry more = {.address = core_str_from_cstr("/menu"), .icon = core_str_from_cstr("moreHoriz")};
     more.title = core_str_from_cstr(narrow ? "More" : "All pages");
-    if (!narrow) frame_put(out, ",{'id':'_side','component':'List','children':['_menu']}", menu_none);
-    frame_put(out, narrow ? ",{'id':'_menu','component':'NavBar'," : ",{'id':'_menu','component':'Drawer','variant':'permanent',", menu_none);
+    if (!narrow) frame_put(out, menu_side, menu_none);
+    frame_put(out, narrow ? ",{'id':'_menu','component':'NavBar'," : ",{'id':'_menu','component':'Drawer','variant':'permanent','dense':true,", menu_none);
     frame_put(out, menu_bar, menu_none);
     for (uint32_t index = 0; index < shown; index++) {
         menu_id(out, index);
@@ -104,11 +108,16 @@ void blockpage_menu_parts(blockpage_work *work) {
 }
 
 bool blockpage_lists_pages(const blockpage *build) {
-    return build->page.lists_pages && !build->has_body && menu_count(&build->page) > 0;
+    uint32_t from = blockpage_has_menu(build) ? menu_shown(&build->page) : 0;
+    return build->page.lists_pages && !build->has_body && menu_count(&build->page) > from;
+}
+
+bool blockpage_has_side(const blockpage *build) {
+    return blockpage_has_menu(build) && build->page.wide >= BLOCKPAGE_NARROW_BELOW;
 }
 
 bool blockpage_names_who(const blockpage *build) {
-    return !blockpage_has_menu(build) || blockpage_lists_pages(build);
+    return !blockpage_has_menu(build) || blockpage_has_side(build) || build->page.lists_pages;
 }
 
 static void menu_page(blockpage_work *work, const blockpage_entry *entry, uint32_t index) {
@@ -130,15 +139,16 @@ static void menu_page(blockpage_work *work, const blockpage_entry *entry, uint32
 void blockpage_pages_parts(blockpage_work *work) {
     const blockpage_page *page = &work->build->page;
     core_buf_t *out = &work->parts;
+    uint32_t from = blockpage_has_menu(work->build) ? menu_shown(page) : 0;
     uint32_t count = menu_count(page);
-    frame_put(out, ",{'id':'_pages','component':'Column','children':[", menu_none);
-    for (uint32_t index = 0; index < count; index++) {
-        frame_put(out, index == 0 ? "'_page__" : ",'_page__", menu_none);
-        core_buf_put_u64(out, index);
+    frame_put(out, ",{'id':'_pages','component':'Column','juiRows':true,'children':[", menu_none);
+    for (uint32_t index = from; index < count; index++) {
+        frame_put(out, index == from ? "'_page__" : ",'_page__", menu_none);
+        core_buf_put_u64(out, index - from);
         core_buf_put_char(out, '"');
     }
     frame_put(out, "]}", menu_none);
-    for (uint32_t index = 0; index < count; index++) menu_page(work, menu_entry(page, index), index);
+    for (uint32_t index = from; index < count; index++) menu_page(work, menu_entry(page, index), index - from);
 }
 
 void blockpage_menu_words(blockpage_work *work) {

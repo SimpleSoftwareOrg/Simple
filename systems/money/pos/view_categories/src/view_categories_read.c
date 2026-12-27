@@ -17,6 +17,8 @@ static const rows_field page_columns[] = {
      .kind = ROWS_COLUMN_NUMBER, .rank = ROWS_RANK_ALWAYS, .class = ROWS_CLASS_OPEN, .label = "On sale"},
     {.name = "words", .shape = VIEW_CATEGORIES_SHAPE_PAGE_NOTE, .key = VIEW_CATEGORIES_PAGE_KEY_WORDS,
      .kind = ROWS_COLUMN_WORDS, .rank = ROWS_RANK_ALWAYS, .class = ROWS_CLASS_OPEN, .label = "Note"},
+    {.name = "end_words", .shape = VIEW_CATEGORIES_SHAPE_PAGE, .key = VIEW_CATEGORIES_PAGE_KEY_END_WORDS,
+     .kind = ROWS_COLUMN_WORDS, .rank = ROWS_RANK_ALWAYS, .class = ROWS_CLASS_OPEN, .label = "Status"},
 };
 
 static const rows_list page_lists[] = {{.name = "notes", .shape = VIEW_CATEGORIES_SHAPE_PAGE_NOTE, .parent = VIEW_CATEGORIES_SHAPE_PAGE}};
@@ -67,12 +69,26 @@ static const char *read_note(const items_category_info *info) {
     return NULL;
 }
 
+static void view_categories_read_put_end(rows *builder, const items_category_info *info, const char *note) {
+    char storage[32];
+    core_buf_t buffer;
+    if (note != NULL) {
+        rows_text(builder, VIEW_CATEGORIES_PAGE_KEY_END_WORDS, core_str_from_cstr(note));
+        return;
+    }
+    if (!core_buf_init(&buffer, storage, sizeof storage)) return;
+    core_buf_put_u64(&buffer, info->on_sale);
+    core_buf_put_str(&buffer, core_str_from_cstr(" on sale"));
+    rows_text(builder, VIEW_CATEGORIES_PAGE_KEY_END_WORDS, core_buf_str(&buffer));
+}
+
 static void read_row(rows *builder, const items_menu *menu, uint32_t group) {
     items_category_info info;
     if (!items_category_describe(menu, group, &info)) return;
     rows_begin(builder, VIEW_CATEGORIES_SHAPE_PAGE);
     view_categories_data_put_head(builder, &info);
     const char *note = read_note(&info);
+    view_categories_read_put_end(builder, &info, note);
     if (note == NULL) return;
     rows_begin(builder, VIEW_CATEGORIES_SHAPE_PAGE_NOTE);
     rows_text(builder, VIEW_CATEGORIES_PAGE_KEY_WORDS, core_str_from_cstr(note));

@@ -72,6 +72,7 @@ static const screendoc_setting column_settings[] = {
     {.name = "justify", .kind = SCREENDOC_CHOICE, .choices = column_justify, .choice_count = 4},
     {.name = "align", .kind = SCREENDOC_CHOICE, .choices = column_align, .choice_count = 4},
     {.name = "weight", .kind = SCREENDOC_NUMBER, .least = 1, .most = 9},
+    {.name = "juiRows", .kind = SCREENDOC_FLAG},
 };
 
 static const screendoc_setting card_settings[] = {
@@ -109,7 +110,7 @@ const screendoc_kind screendoc_kinds[] = {
     {.name = "Image", .settings = image_settings, .setting_count = 5},
     {.name = "Icon", .settings = icon_settings, .setting_count = 3},
     {.name = "Row", .settings = row_settings, .setting_count = 4},
-    {.name = "Column", .settings = column_settings, .setting_count = 4},
+    {.name = "Column", .settings = column_settings, .setting_count = 5},
     {.name = "Card", .settings = card_settings, .setting_count = 2},
     {.name = "Divider", .settings = divider_settings, .setting_count = 1},
     {.name = "Button", .settings = button_settings, .setting_count = 4},

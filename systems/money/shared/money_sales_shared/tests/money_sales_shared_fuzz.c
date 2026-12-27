@@ -102,6 +102,14 @@ static void run_totals(const step_record *step, uint16_t kind) {
     else model_totals_dropped(&fact);
 }
 
+static void run_visitors(const step_record *step) {
+    static const uint32_t counts[] = {0, 1, 120, 100000, 100001, UINT32_MAX};
+    money_sales_night_visitors fact = {.night = pick_night(step->bytes[1], read_u32(step->bytes + 2)),
+                                       .visitors = counts[step->bytes[6] % 6u]};
+    apply_fact(step, MONEY_SALES_NIGHT_VISITORS_SET, &fact, sizeof fact);
+    model_visitors(&fact);
+}
+
 static void run_mark(const step_record *step) {
     static const int64_t marks[] = {INT64_MIN, -1, 0, 1, INT64_MAX, 5};
     uint32_t raw = read_u32(step->bytes + 2);
@@ -126,6 +134,7 @@ static void apply(const step_record *step) {
     else if (kind == 4u) run_totals(step, MONEY_SALES_NIGHT_TOTALS_DROPPED);
     else if (kind == 5u) run_mark(step);
     else if (kind == 6u) run_rejected(step);
+    else run_visitors(step);
 }
 
 static void compare(const money_sales_shared_sales *actual) {

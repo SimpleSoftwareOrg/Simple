@@ -111,7 +111,7 @@ static void t_a_source_holds_1000_values_at_most(ctest_t *test) {
     CHECK(test, blocks_kit_says("Reader Moss") && !kit->cut);
     kit->reads[BLOCKS_LOANS].count = 39;
     CHECK_EQ_U64(test, blocks_kit_run(kit), PAGEBLOCKS_DONE);
-    CHECK(test, blocks_kit_says("Reader Moss") && kit->cut && blocks_kit_says(" more loan"));
+    CHECK(test, blocks_kit_says("Reader Moss") && kit->cut && blocks_kit_says("\"Show "));
     kit->reads[BLOCKS_LOANS].readers = 1001;
     kit->reads[BLOCKS_LOANS].count = 1;
     CHECK_EQ_U64(test, blocks_kit_run(kit), PAGEBLOCKS_DONE);
@@ -128,7 +128,7 @@ static void t_a_source_keeps_16384_bytes_at_most(ctest_t *test) {
     CHECK(test, blocks_kit_says("abcdefghi ") && !kit->cut);
     kit->reads[BLOCKS_LOANS].title_repeat = 40;
     CHECK_EQ_U64(test, blocks_kit_run(kit), PAGEBLOCKS_DONE);
-    CHECK(test, blocks_kit_says("abcdefghi ") && kit->cut && blocks_kit_says(" more loan"));
+    CHECK(test, blocks_kit_says("abcdefghi ") && kit->cut && blocks_kit_says("\"Show "));
 }
 
 static void t_a_long_neighbour_takes_no_room_from_a_short_one(ctest_t *test) {

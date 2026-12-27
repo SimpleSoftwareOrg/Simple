@@ -82,6 +82,7 @@ c_library(
         "//lib/view/may:may",
         "//lib/view/pageblocks:pageblocks",
         "//lib/view/pagelook:pagelook",
+        "//lib/view/pageswitch:pageswitch",
         "//lib/view/screenmerge:screenmerge",
         "//lib/view/words:words",
         "//systems/front/system:needs",
@@ -251,6 +252,45 @@ c_library(
 )
 
 c_library(
+    name = "posts_kit",
+    srcs = ["tests/posts_kit.c"],
+    headers = ["tests/posts_kit.h"],
+    exported_deps = [":page_kit"],
+)
+
+c_test(
+    name = "page_viewer_all_test",
+    srcs = ["tests/page_viewer_all_test.c"],
+    deps = [
+        ":page",
+        ":posts_kit",
+        ":till_kit",
+        "//lib/base/core:core",
+        "//lib/fmt/jdom:jdom",
+        "//lib/view/may:may",
+        "//lib/view/pageaddress:pageaddress",
+        "//lib/view/pageblocks:pageblocks",
+        "//lib/view/pagelook:pagelook",
+        "//systems/venue/people/people:people",
+        "//systems/venue/shared/venue_people:venue_people",
+        "//systems/house/knowhow/knowhow_keep:knowhow_keep",
+    ],
+)
+
+c_test(name = "page_posts_test", srcs = ["tests/page_posts_test.c"], deps = [":posts_kit"])
+
+c_test(name = "page_posts_held_test", srcs = ["tests/page_posts_held_test.c"], deps = [":posts_kit"])
+
+c_test(name = "page_posts_clock_test", srcs = ["tests/page_posts_clock_test.c"], deps = [":posts_kit"])
+
+c_test(name = "page_posts_way_test", srcs = ["tests/page_posts_way_test.c"], deps = [":posts_kit"])
+
+c_test(name = "page_posts_never_test", srcs = ["tests/page_posts_never_test.c"], deps = [":posts_kit"])
+
+c_test(name = "page_posts_truth_test", srcs = ["tests/page_posts_truth_test.c"],
+       deps = [":posts_kit", "//systems/posting/editorial/posting_sheets:claims_words"])
+
+c_library(
     name = "look_kit",
     srcs = ["tests/look_kit.c"],
     headers = ["tests/look_kit.h"],
@@ -266,6 +306,7 @@ c_test(
         "//apps/club/face:addresses",
         "//lib/view/pageaddress:pageaddress",
         "//lib/view/pageblocks:pageblocks",
+        "//lib/mod/call/catalog:catalog",
         "//lib/view/may:may",
         "//lib/view/pagelook:pagelook",
         "//systems/venue/people/people:people",
@@ -321,6 +362,12 @@ c_test(
     name = "page_blocks_same_test",
     srcs = ["tests/page_blocks_same_test.c"],
     deps = [":page", ":page_kit"],
+)
+
+c_test(
+    name = "page_switch_test",
+    srcs = ["tests/page_switch_test.c"],
+    deps = [":page", ":page_kit", "//apps/club/face:addresses", "//lib/view/pageblocks:pageblocks"],
 )
 
 c_test(
