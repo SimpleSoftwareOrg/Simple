@@ -1,4 +1,5 @@
 #include "systems/outside/d1/d1_sync/src/d1_sync_part.h"
+#include "systems/outside/shared/outside_patience/outside_patience.h"
 
 enum { MICROS_PER_SECOND = 1000000 };
 
@@ -91,6 +92,7 @@ int64_t d1_sync_wait_s(uint8_t streak, uint32_t retry_after_s) {
     return asked > retry ? asked : retry;
 }
 
-uint32_t d1_sync_budget_of(uint16_t operation) {
-    return operation == D1_OP_PUSH ? (uint32_t)D1_SYNC_BUDGET_WRITE_MS : (uint32_t)D1_SYNC_BUDGET_READ_MS;
+uint32_t d1_sync_budget_of(const d1_sync_sync *sync, uint16_t operation) {
+    if (operation == D1_OP_PUSH) return D1_SYNC_BUDGET_WRITE_MS;
+    return outside_patience_ms(sync->late, operation, D1_SYNC_BUDGET_READ_MS);
 }

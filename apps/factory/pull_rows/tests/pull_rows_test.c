@@ -7,7 +7,7 @@
 #include "ctest/ctest.h"
 
 static const pull_rows_spec good_spec = {.program = "/usr/bin/gh", .home = "/srv/factory/home",
-                                         .config = "/srv/factory/gh-config"};
+                                         .config = "/srv/factory/gh-config", .repository = "someone/clock"};
 static pull_rows rows;
 
 static bool template_is(const procd_template *item, const char *prefix, uint8_t slot) {
@@ -36,7 +36,7 @@ static void t_the_command_words_are_the_first_eight_arguments(ctest_t *test) {
     CHECK(test, template_is(&templates[1], "view", PROCD_SLOT_NONE));
     CHECK(test, template_is(&templates[2], NULL, PROCD_SLOT_UINT));
     CHECK(test, template_is(&templates[3], "--repo", PROCD_SLOT_NONE));
-    CHECK(test, template_is(&templates[4], "SimpleSoftwareOrg/jui", PROCD_SLOT_NONE));
+    CHECK(test, template_is(&templates[4], "someone/clock", PROCD_SLOT_NONE));
     CHECK(test, template_is(&templates[5], "--json", PROCD_SLOT_NONE));
     CHECK(test, template_is(&templates[6], "state,statusCheckRollup,mergeable", PROCD_SLOT_NONE));
     CHECK(test, template_is(&templates[7], "--jq", PROCD_SLOT_NONE));
@@ -98,7 +98,16 @@ static void t_a_relative_or_bad_path_is_refused(ctest_t *test) {
     CHECK(test, !pull_rows_build(&good_spec, NULL));
 }
 
+static void t_a_repository_that_is_not_plain_is_refused(ctest_t *test) {
+    pull_rows_spec bad = good_spec;
+    bad.repository = "someone/clock --web";
+    memset(&rows, 0x5a, sizeof rows);
+    CHECK(test, !pull_rows_build(&bad, &rows));
+    CHECK(test, all_zero(&rows));
+}
+
 CTEST_SUITE("pull_rows",
+            {"a_repository_that_is_not_plain_is_refused", t_a_repository_that_is_not_plain_is_refused},
             {"the_row_names_the_gh_pull_program", t_the_row_names_the_gh_pull_program},
             {"the_command_words_are_the_first_eight_arguments", t_the_command_words_are_the_first_eight_arguments},
             {"the_ninth_argument_is_the_expression", t_the_ninth_argument_is_the_expression},

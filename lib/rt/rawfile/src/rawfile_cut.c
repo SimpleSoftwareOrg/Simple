@@ -31,8 +31,10 @@ static uint64_t side_limit(uint32_t group_max) {
     return (uint64_t)RAWFILE_CUT_LIMIT_GROUPS * ((uint64_t)group_max + RAWFILE_CUT_HEAD_BYTES + RAWFILE_COMMIT_BYTES);
 }
 
-static bool side_has_room(const rawfile_walk_state *walk, core_str_t side, uint64_t length, uint64_t *size) {
+bool rawfile_side_has_room(const rawfile_walk_state *walk, uint64_t length, uint64_t *size) {
     const ports_kfs_t *files = &walk->args->files;
+    char name[RAWFILE_MARK_NAME_BYTES];
+    core_str_t side = side_name(walk->args->name, name);
     uint64_t limit = side_limit(walk->file->group_max);
     size_t bytes = 0;
     ports_kfs_err_t err = files->ops->read_all(files->ctx, side, NULL, 0, &bytes);
@@ -56,27 +58,30 @@ static void put_head(unsigned char *head, const rawfile_walk_state *walk, const 
     rawfile_store32(head + RAWFILE_CUT_CRC_AT, rawfile_crc32c(pair, sizeof pair));
 }
 
-static bool save_cut(const rawfile_walk_state *walk, core_str_t side, const unsigned char *tail, uint64_t length) {
+bool rawfile_side_save(const rawfile_walk_state *walk, const unsigned char *tail, uint64_t length) {
     const ports_kfs_t *files = &walk->args->files;
+    char name[RAWFILE_MARK_NAME_BYTES];
+    core_str_t side = side_name(walk->args->name, name);
     unsigned char head[RAWFILE_CUT_HEAD_BYTES];
     put_head(head, walk, tail, length);
     if (files->ops->append_sync(files->ctx, side, head, sizeof head) != PORTS_KFS_OK) return false;
     return files->ops->append_sync(files->ctx, side, tail, (size_t)length) == PORTS_KFS_OK;
 }
 
-rawfile_rc rawfile_cut(const rawfile_walk_state *walk, const unsigned char *tail, uint64_t length) {
+rawfile_rc rawfile_cut_back(const rawfile_walk_state *walk) {
     const rawfile_open_args *args = walk->args;
-    char name[RAWFILE_MARK_NAME_BYTES];
-    core_str_t side = side_name(args->name, name);
-    uint64_t saved_at = 0;
-    ports_kfs_err_t err;
-    if (!side_has_room(walk, side, length, &saved_at)) return RAWFILE_UNSAVED;
-    if (!save_cut(walk, side, tail, length)) return RAWFILE_UNSAVED;
-    walk->opened->saved = true;
-    walk->opened->saved_at = saved_at;
-    err = args->files.ops->truncate(args->files.ctx, args->name, walk->start);
+    ports_kfs_err_t err = args->files.ops->truncate(args->files.ctx, args->name, walk->start);
     if (err == PORTS_KFS_OK) return RAWFILE_OK;
     args->guard->poisoned = true;
     rawfile_mark_write(args->files, args->name, walk->start);
     return rawfile_rc_of(err);
+}
+
+rawfile_rc rawfile_cut(const rawfile_walk_state *walk, const unsigned char *tail, uint64_t length) {
+    uint64_t saved_at = 0;
+    if (!rawfile_side_has_room(walk, length, &saved_at)) return RAWFILE_UNSAVED;
+    if (!rawfile_side_save(walk, tail, length)) return RAWFILE_UNSAVED;
+    walk->opened->saved = true;
+    walk->opened->saved_at = saved_at;
+    return rawfile_cut_back(walk);
 }

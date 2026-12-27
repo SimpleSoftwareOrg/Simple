@@ -1,0 +1,150 @@
+#include "apps/factory/loop/read/loopevent.h"
+#include "apps/factory/loop/read/loopread.h"
+#include "apps/factory/loop/read/looprules.h"
+#include "apps/factory/loop/read/looptext.h"
+#include "ctest/ctest.h"
+
+enum { LOOPREAD_TEST_ARENA = 65536, LOOPREAD_TEST_TEXT = 1024, LOOPREAD_TEST_TURNS = 50 };
+
+static loopread_rows loopread_test_rows;
+static char loopread_test_text[LOOPREAD_TEST_TEXT];
+static _Alignas(64) unsigned char loopread_test_memory[LOOPREAD_TEST_ARENA];
+
+static looprules_kind loopread_test_ending(const char *text) {
+    loopread_view view;
+    loopread_run(core_str_from_cstr(text), &view);
+    return looprules_ending(&view);
+}
+
+static void real_lines_of_the_factory(ctest_t *test) {
+    static const char text[] =
+        "run 84782: issue 1308, discarded after the merge, success, 2 files +57 -0, 532 s, #1359 merged 23/23\n"
+        "run 51679: issue 614, discarded, success, 46 files +1135 -37, 1814 s, #1065 open, conflicts with main\n"
+        "run 9: issue 5, running, 0 files +0 -0, 4 s\n(14 older runs not shown)";
+    const loopread_row *row = loopread_test_rows.row;
+    CHECK(test, loopread_runs(core_str_from_cstr(text), LOOPREAD_FIRST_PROJECT, &loopread_test_rows));
+    CHECK_EQ_U64(test, loopread_test_rows.count, 3);
+    CHECK_EQ_U64(test, row[0].run, 84782);
+    CHECK_EQ_U64(test, row[0].issue, 1308);
+    CHECK_EQ_U64(test, row[0].pull, 1359);
+    CHECK(test, looptext_is(row[0].pull_state, "merged") && !row[0].conflict && !row[0].works);
+    CHECK_EQ_U64(test, row[1].pull, 1065);
+    CHECK(test, looptext_is(row[1].pull_state, "open") && row[1].conflict && !row[1].works);
+    CHECK_EQ_U64(test, row[2].run, 9);
+    CHECK(test, row[2].pull == 0 && row[2].works);
+}
+
+static void only_the_runs_of_one_project_are_taken(ctest_t *test) {
+    const core_str_t text = core_str_from_cstr("run 9: issue 12 of project 2, running, 4 s\nrun 8: issue 7, running, 4 s\n"
+                                               "run 7: issue 5 of project x, running, 1 s");
+    CHECK(test, loopread_runs(text, LOOPREAD_FIRST_PROJECT, &loopread_test_rows));
+    CHECK_EQ_U64(test, loopread_test_rows.count, 1);
+    CHECK_EQ_U64(test, loopread_test_rows.row[0].issue, 7);
+    CHECK(test, loopread_runs(text, 2, &loopread_test_rows));
+    CHECK_EQ_U64(test, loopread_test_rows.count, 1);
+    CHECK_EQ_U64(test, loopread_test_rows.row[0].issue, 12);
+    CHECK(test, loopread_test_rows.row[0].works);
+}
+
+static void one_run_is_read_field_by_field(ctest_t *test) {
+    static const char text[] =
+        "run: 30\nissue: 7\nstate: ready\ntime: 5 s of at most 60 s\noutcome: success\ncause: none\nbase: abc\n"
+        "patch: 1 file +1 -0, 120 bytes, hash 0123abcd\npull request: #17 open\npossible now: publish, discard, retry";
+    loopread_view view;
+    loopread_run(core_str_from_cstr(text), &view);
+    CHECK(test, looptext_is(view.state, "ready") && looptext_is(view.base, "abc") && looptext_is(view.hash, "0123abcd"));
+    CHECK_EQ_U64(test, view.bytes, 120);
+    CHECK_EQ_U64(test, view.seconds, 5);
+    CHECK_EQ_U64(test, view.pull, 17);
+    CHECK(test, view.can_discard);
+    CHECK_EQ_I64(test, looprules_ending(&view), LOOPRULES_GOOD);
+}
+
+static void a_pull_request_is_open_unless_it_is_said_to_be_over(ctest_t *test) {
+    static const char *const over[] = {"pull request: #17 merged, checks: 3 of 3 passed", "pull request: #17 closed", "pull request: none", "state: ready"};
+    static const char *const open[] = {"pull request: #17 open", "pull request: #17 unknown", "pull request: #17"};
+    loopread_view view;
+    for (size_t index = 0; index < sizeof over / sizeof over[0]; index++) {
+        loopread_run(core_str_from_cstr(over[index]), &view);
+        CHECK(test, !view.pull_open);
+    }
+    for (size_t index = 0; index < sizeof open / sizeof open[0]; index++) {
+        loopread_run(core_str_from_cstr(open[index]), &view);
+        CHECK(test, view.pull_open);
+    }
+}
+
+static void every_word_has_a_rule(ctest_t *test) {
+    for (looprules_kind kind = LOOPRULES_GOOD; kind < LOOPRULES_KINDS; kind++) {
+        CHECK_EQ_I64(test, looprules_kind_of(core_str_from_cstr(looprules_name(kind))), kind);
+        for (uint32_t before = 0; before < LOOPREAD_TEST_TURNS; before++) {
+            CHECK(test, looprules_rule(kind, before).then <= LOOPRULES_STOP);
+        }
+    }
+    CHECK_EQ_I64(test, looprules_rule(LOOPRULES_NETWORK, 0).wait, 300);
+    CHECK_EQ_I64(test, looprules_rule(LOOPRULES_NETWORK, 1).wait, 600);
+    CHECK_EQ_I64(test, looprules_rule(LOOPRULES_NETWORK, 2).wait, 1200);
+    CHECK_EQ_I64(test, looprules_rule(LOOPRULES_LOGIN, 3).then, LOOPRULES_STOP);
+    CHECK_EQ_I64(test, looprules_rule(LOOPRULES_LIMIT, 39).then, LOOPRULES_AGAIN);
+    CHECK_EQ_I64(test, looprules_rule(LOOPRULES_LIMIT, 40).then, LOOPRULES_ASIDE);
+}
+
+static void each_state_has_its_ending(ctest_t *test) {
+    static const struct {
+        const char *text;
+        looprules_kind kind;
+    } rows[] = {
+        {"state: running", LOOPRULES_WORKS},
+        {"state: published\noutcome: success", LOOPRULES_PUBLISHED},
+        {"state: discarded after the merge", LOOPRULES_PUBLISHED},
+        {"state: failed at publish: no answer", LOOPRULES_PUBLISH},
+        {"state: failed at harvest: a key or a login token is in the patch", LOOPRULES_SECRET},
+        {"state: failed at prepare: no Done-when list", LOOPRULES_UNFIT},
+        {"state: failed at start: no free place", LOOPRULES_NETWORK},
+        {"state: failed at something new", LOOPRULES_UNKNOWN},
+        {"state: agent failed\ncause: sign-in failed", LOOPRULES_LOGIN},
+        {"state: agent failed\ncause: limit reached", LOOPRULES_LIMIT},
+        {"state: agent failed\ncause: none", LOOPRULES_FAILED},
+        {"state: ended without changes\ncause: none", LOOPRULES_EMPTY},
+        {"state: discarded\noutcome: success", LOOPRULES_PERSON},
+        {"state: ready\noutcome: success\npatch: none", LOOPRULES_UNKNOWN},
+        {"state: crashed: the factory was restarted\ncause: none", LOOPRULES_LOST},
+    };
+    for (size_t index = 0; index < sizeof rows / sizeof rows[0]; index++) {
+        CHECK_EQ_I64(test, loopread_test_ending(rows[index].text), rows[index].kind);
+    }
+}
+
+static void an_event_keeps_its_form(ctest_t *test) {
+    static const char line[] =
+        "{\"at\": 5, \"what\": \"ended\", \"issue\": 7, \"run\": 20, \"kind\": \"lost\", \"then\": \"again\", \"wait\": 0, "
+        "\"bad\": false, \"seconds\": 4, \"state\": \"x\", \"cause\": \"\", \"later key\": [1]}";
+    core_arena_t arena;
+    core_buf_t into;
+    loopevent event;
+    CHECK(test, core_arena_init(&arena, loopread_test_memory, sizeof loopread_test_memory));
+    CHECK(test, core_buf_init(&into, loopread_test_text, sizeof loopread_test_text));
+    CHECK(test, loopevent_read(&arena, core_str_from_cstr(line), &event));
+    CHECK(test, loopevent_write(&event, &into));
+    CHECK_EQ_STR(test, core_buf_cstr(&into),
+                 "{\"at\":5,\"what\":\"ended\",\"issue\":7,\"run\":20,\"wait\":0,\"seconds\":4,\"kind\":\"lost\",\"then\":\"again\","
+                 "\"state\":\"x\",\"cause\":\"\",\"bad\":false}");
+    CHECK(test, !loopevent_read(&arena, core_str_from_cstr("{\"at\":5,\"what\":\"started\",\"issue\":7}"), &event));
+    CHECK(test, !loopevent_read(&arena, core_str_from_cstr("{\"what\":\"go\"}"), &event));
+    CHECK(test, loopevent_read_order(&arena, core_str_from_cstr("{\"what\":\"go\"}"), &event));
+}
+
+static void a_cut_keeps_whole_characters(ctest_t *test) {
+    char text[4];
+    CHECK_EQ_U64(test, looptext_cut(core_str_from_cstr("a\xc3\xa9z"), 2).len, 3);
+    looptext_fit(text, sizeof text, core_str_from_cstr("ab\xc3\xa9"));
+    CHECK_EQ_STR(test, text, "ab");
+}
+
+CTEST_SUITE("loopread", {"real_lines_of_the_factory", real_lines_of_the_factory},
+            {"only_the_runs_of_one_project_are_taken", only_the_runs_of_one_project_are_taken},
+            {"one_run_is_read_field_by_field", one_run_is_read_field_by_field},
+            {"a_pull_request_is_open_unless_it_is_said_to_be_over", a_pull_request_is_open_unless_it_is_said_to_be_over},
+            {"every_word_has_a_rule", every_word_has_a_rule},
+            {"each_state_has_its_ending", each_state_has_its_ending}, {"an_event_keeps_its_form", an_event_keeps_its_form},
+            {"a_cut_keeps_whole_characters", a_cut_keeps_whole_characters})

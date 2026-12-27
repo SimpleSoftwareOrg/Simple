@@ -3,6 +3,7 @@
 #include <string.h>
 
 #include "systems/outside/icash/icash_sync/tests/icash_sync_fuzz.h"
+#include "systems/outside/shared/outside_patience/tests/patiencefx.h"
 
 enum { MODEL_LIST_CAP = ICASH_SYNC_QUEUE_CAP + ICASH_LISTED_IDS, CALL_BIT = 1 };
 
@@ -72,20 +73,24 @@ static bool started_holds(const icash_sync_sync *before, const icash_sync_sync *
 }
 
 static bool ended_holds(const icash_sync_sync *before, const icash_sync_sync *after, const unsigned char *payload) {
+    uint32_t late;
     icash_ended ended;
     memcpy(&ended, payload, sizeof ended);
     if (!icash_sync_fuzz_known(before->operation) || ended.call != before->call) {
         expected = *before;
         return same(after);
     }
+    late = patiencefx_next(before->late, before->operation, ended.outcome);
     if (backfill_op(before->operation)) {
         expected = *before;
         expected.operation = 0;
         expected.reason_set = 0;
+        expected.late = late;
         fuzz_backfill_end(&expected.backfill, before, &ended);
         return same(after);
     }
-    return after->operation == 0 && after->reason_set == 0 && after->call == before->call && backfill_kept(before, after);
+    return after->operation == 0 && after->reason_set == 0 && after->late == late && after->call == before->call &&
+           backfill_kept(before, after);
 }
 
 static bool text_holds(const icash_sync_sync *before, const icash_sync_sync *after, const unsigned char *payload) {

@@ -22,6 +22,8 @@ the folder of a built window; its files become parts below `window/`.
 
 `parts.txt` says which parts there are: the name in the version, then `tree` (a file of the checkout), `program` (a built one) or `given`. The way out
 (`apps/factory/out`) is among them, and so are `factory-check`, `factory-handback` and `factory-call`, with which `apps/factory/releaser` judges it.
+`loop/` holds the program that takes tickets and brings changes to main (`apps/factory/loop`) and `tools/guard`, which it asks. They come with the
+version, but the version does not start them.
 To copy a version to another machine, copy its parts first and its start file last.
 
 ## The start file

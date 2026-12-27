@@ -14,7 +14,7 @@ static const clone_rows_spec clone_spec = {.git = "/usr/bin/git", .usage = "/usr
                                            .gate = "/srv/factory/work/gate-mirror", .blobs = "/srv/factory/blobs"};
 static const publish_rows_spec publish_spec = {.git = "/usr/bin/git", .hub = "/usr/bin/gh",
                                                .blobs = "/srv/factory/blobs", .home = "/srv/factory/work/gh",
-                                               .config = "/srv/settings/gh"};
+                                               .config = "/srv/settings/gh", .repository = "someone/clock"};
 static clone_rows_list list;
 static publish_rows published;
 

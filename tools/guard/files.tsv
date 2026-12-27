@@ -7,6 +7,7 @@ tools/checks/stage.tsv	sealed
 tools/checks/gone.tsv	sealed
 tools/guard/files.tsv	lines_shut
 gate	judge
+.buckconfig	sealed
 apps/factory/container	sealed
 apps/factory/image	sealed
 apps/factory/leaks	sealed
@@ -29,6 +30,7 @@ tools/guard/src	sealed
 .github/ci/local.buckconfig	sealed
 .github/ci/worker-image	sealed
 .github/workflows	sealed
+.github/factory	sealed
 .github/runner-budget.jq	sealed
 .github/runner-budget.sh	sealed
 .github/ci/addresses.sh	sealed

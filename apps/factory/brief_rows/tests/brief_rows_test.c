@@ -14,7 +14,7 @@ static brief_rows rows;
 static brief_rows_spec good_spec(void) {
     brief_rows_spec spec = {.github = "/usr/bin/gh", .git = "/usr/bin/git", .install = "/usr/bin/install",
                             .home = "/srv/factory/work/gh", .config = "/data/settings/gh",
-                            .blobs = "/srv/factory/blobs"};
+                            .blobs = "/srv/factory/blobs", .repository = "someone/clock"};
     return spec;
 }
 
@@ -116,7 +116,7 @@ static void t_the_issue_row_asks_one_question(ctest_t *test) {
 static void t_the_question_names_the_people_of_the_repository(ctest_t *test) {
     brief_rows_spec spec = good_spec();
     const procd_program *issue = &rows.rows[BRIEF_ROWS_ISSUE];
-    const char *question = "query=query($number:Int!){repository(owner:\"SimpleSoftwareOrg\",name:\"jui\"){"
+    const char *question = "query=query($number:Int!){repository(owner:\"someone\",name:\"clock\"){"
                            "assignableUsers(first:100){nodes{login}}issueOrPullRequest(number:$number){__typename "
                            "...on Issue{title body authorAssociation author{...on User{login}}labels(first:100){nodes{name}}}"
                            "...on PullRequest{title authorAssociation author{...on User{login}}}}}}";
@@ -129,7 +129,24 @@ static void t_the_question_names_the_people_of_the_repository(ctest_t *test) {
     CHECK_EQ_STR(test, issue->templates[7].prefix, card);
 }
 
+static void t_a_repository_is_plain_and_the_longest_one_fits(ctest_t *test) {
+    static char repository[CLONE_ROWS_REPOSITORY_MAX + 2];
+    brief_rows_spec spec = good_spec();
+    spec.repository = "someone/clock\"){x";
+    CHECK(test, !brief_rows_build(&spec, &rows));
+    spec.repository = NULL;
+    CHECK(test, !brief_rows_build(&spec, &rows));
+    memset(repository, 'a', sizeof repository - 1u);
+    repository[1] = '/';
+    spec.repository = repository;
+    CHECK(test, !brief_rows_build(&spec, &rows));
+    repository[CLONE_ROWS_REPOSITORY_MAX] = '\0';
+    CHECK(test, brief_rows_build(&spec, &rows));
+    CHECK(test, strstr(rows.question, "author{...on User{login}}}}}}") != NULL);
+}
+
 CTEST_SUITE("brief_rows",
+            {"a_repository_is_plain_and_the_longest_one_fits", t_a_repository_is_plain_and_the_longest_one_fits},
             {"the_rows_name_the_brief_steps", t_the_rows_name_the_brief_steps},
             {"the_gh_and_git_rows", t_the_gh_and_git_rows},
             {"the_issue_row_asks_one_question", t_the_issue_row_asks_one_question},

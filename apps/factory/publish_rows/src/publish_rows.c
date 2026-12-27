@@ -20,9 +20,14 @@ typedef struct publish_rows_text {
 const char *const publish_rows_programs[PUBLISH_ROWS_COUNT] = {"git-remote-ref", "git-apply", "git-commit",
                                                                "git-push", "gh-pull-find", "gh-pull-make", "git-diff",
                                                                "git-fetch", "git-fetched"};
-const char publish_rows_url[] = "https://github.com/SimpleSoftwareOrg/jui.git";
 
 static const char publish_rows_empty[] = "";
+static const char publish_rows_forge[] = "https://github.com/";
+static const char publish_rows_git[] = ".git";
+static const char publish_rows_repos[] = "repos/";
+static const char publish_rows_pulls[] = "/pulls";
+static const char publish_rows_head[] = "head=";
+static const char publish_rows_agent[] = ":agent/";
 static const char publish_rows_helper[] = "credential.helper=!";
 static const char publish_rows_ask[] = " auth git-credential";
 static const char publish_rows_slash[] = "/";
@@ -48,14 +53,6 @@ static const publish_rows_word diff_words[] = {
     {.prefix = "", .slot = PROCD_SLOT_IDENT}, {.prefix = "", .slot = PROCD_SLOT_IDENT}, {.prefix = "--"}};
 static const publish_rows_word fetched_words[] = {
     {.prefix = "--no-replace-objects"}, {.prefix = "rev-parse"}, {.prefix = "FETCH_HEAD"}, {.prefix = "FETCH_HEAD^@"}};
-static const publish_rows_word find_words[] = {
-    {.prefix = "api"}, {.prefix = "--method"}, {.prefix = "GET"}, {.prefix = "repos/SimpleSoftwareOrg/jui/pulls"},
-    {.prefix = "-f"}, {.prefix = "state=all"}, {.prefix = "-f"},
-    {.prefix = "head=SimpleSoftwareOrg:agent/", .slot = PROCD_SLOT_IDENT},
-    {.prefix = "--jq"}, {.prefix = ".[0].number // 0"}};
-static const publish_rows_word make_words[] = {
-    {.prefix = "api"}, {.prefix = "--method"}, {.prefix = "POST"}, {.prefix = "repos/SimpleSoftwareOrg/jui/pulls"},
-    {.prefix = "--input"}};
 static const publish_rows_word make_end[] = {{.prefix = "--jq"}, {.prefix = ".number"}};
 
 static bool join(const publish_rows_text *text) {
@@ -127,6 +124,12 @@ static void local_rows(const publish_rows_spec *spec, publish_rows *rows) {
 }
 
 static void hub_rows(const publish_rows_spec *spec, publish_rows *rows) {
+    const publish_rows_word find_words[] = {
+        {.prefix = "api"}, {.prefix = "--method"}, {.prefix = "GET"}, {.prefix = rows->pulls},
+        {.prefix = "-f"}, {.prefix = "state=all"}, {.prefix = "-f"}, {.prefix = rows->branch, .slot = PROCD_SLOT_IDENT},
+        {.prefix = "--jq"}, {.prefix = ".[0].number // 0"}};
+    const publish_rows_word make_words[] = {
+        {.prefix = "api"}, {.prefix = "--method"}, {.prefix = "POST"}, {.prefix = rows->pulls}, {.prefix = "--input"}};
     open_row(rows, PUBLISH_ROWS_FIND, spec->hub);
     put_words(rows, PUBLISH_ROWS_FIND, find_words, sizeof find_words / sizeof find_words[0]);
     open_row(rows, PUBLISH_ROWS_MAKE, spec->hub);
@@ -159,22 +162,35 @@ static bool texts(const publish_rows_spec *spec, publish_rows *rows) {
     return join(&blobs) && join(&helper) && join(&home) && join(&config);
 }
 
+static bool addresses(const publish_rows_spec *spec, publish_rows *rows) {
+    const publish_rows_text url = {rows->url, publish_rows_forge, spec->repository, publish_rows_git};
+    const publish_rows_text pulls = {rows->pulls, publish_rows_repos, spec->repository, publish_rows_pulls};
+    const publish_rows_text branch = {rows->branch, publish_rows_head, spec->repository, publish_rows_empty};
+    char *slash;
+    if (!join(&url) || !join(&pulls) || !join(&branch)) return false;
+    slash = strchr(rows->branch, '/');
+    if (slash == NULL || PUBLISH_ROWS_TEXT_BYTES - strlen(rows->branch) < sizeof publish_rows_agent) return false;
+    memcpy(slash, publish_rows_agent, sizeof publish_rows_agent);
+    return true;
+}
+
 static bool spec_ok(const publish_rows_spec *spec) {
     if (spec == NULL || !clone_rows_path_ok(spec->git) || !clone_rows_path_ok(spec->hub)) return false;
     if (!clone_rows_path_ok(spec->blobs) || !clone_rows_path_ok(spec->home)) return false;
+    if (!clone_rows_repository_ok(spec->repository)) return false;
     return clone_rows_path_ok(spec->config) && (spec->bare == NULL || clone_rows_path_ok(spec->bare));
 }
 
 bool publish_rows_build(const publish_rows_spec *spec, publish_rows *rows) {
     if (rows == NULL) return false;
     memset(rows, 0, sizeof *rows);
-    if (!spec_ok(spec) || !texts(spec, rows)) {
+    if (!spec_ok(spec) || !texts(spec, rows) || !addresses(spec, rows)) {
         memset(rows, 0, sizeof *rows);
         return false;
     }
     environments(rows);
-    remote_rows(spec, rows, spec->bare == NULL ? publish_rows_url : spec->bare);
-    there_rows(spec, rows, spec->bare == NULL ? publish_rows_url : spec->bare);
+    remote_rows(spec, rows, spec->bare == NULL ? rows->url : spec->bare);
+    there_rows(spec, rows, spec->bare == NULL ? rows->url : spec->bare);
     local_rows(spec, rows);
     hub_rows(spec, rows);
     return true;
