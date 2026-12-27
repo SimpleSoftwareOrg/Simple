@@ -9,8 +9,6 @@
 
 enum { MONEY_ARENA_BYTES = 4096 };
 
-#define EURO "\xC2\xA0\xE2\x82\xAC"
-
 static face_day_kit *money_kit(uint32_t shifts, uint8_t flags, uint32_t width) {
     face_day_kit *kit = face_day_kit_begin("night_money");
     if (!face_money_stage_begin(shifts)) return NULL;
@@ -24,8 +22,8 @@ static face_day_kit *money_kit(uint32_t shifts, uint8_t flags, uint32_t width) {
 }
 
 static void t_both_blocks_are_drawn_wide_and_narrow(ctest_t *test) {
-    static const char *const says[] = {"4,310.50" EURO, "Income, VAT included. All receipts are in.", "Tips on the card terminal",
-                                       "Pay of the shifts", "Ivo Example", "22:00 to 05:00", "77.77" EURO, "Remains after pay",
+    static const char *const says[] = {"4,310.50\xC2\xA0\xE2\x82\xAC", "Income, VAT included. All receipts are in.", "Tips on the card terminal",
+                                       "Pay of the shifts", "Ivo Example", "22:00 to 05:00", "77.77\xC2\xA0\xE2\x82\xAC", "Remains after pay",
                                        "Before goods, rent and VAT."};
     for (uint32_t width = 0; width < DAY_KIT_WIDTHS; width++) {
         face_day_kit *kit = money_kit(2, MAY_IS_ACTIVE | MAY_IS_OWNER, face_day_kit_widths[width]);

@@ -9,7 +9,7 @@ static bool stage_shifts(uint32_t shifts) {
         uint32_t event = 1 + index / NIGHT_SHEET_SHIFTS_PER_EVENT;
         if (index % NIGHT_SHEET_SHIFTS_PER_EVENT == 0 && !kit_event(event, KIT_NIGHT)) return false;
         const kit_shift_spec spec = {.event = event, .position = KIT_POSITION_BAR,
-                                     .slot = (uint8_t)(1 + index % NIGHT_SHEET_SHIFTS_PER_EVENT), .person = KIT_PERSON_IVO,
+                                     .slot = (1 + index % NIGHT_SHEET_SHIFTS_PER_EVENT) & UINT8_MAX, .person = KIT_PERSON_IVO,
                                      .pay_cents = MONEY_STAGE_PAY};
         if (!kit_shift(&spec)) return false;
     }

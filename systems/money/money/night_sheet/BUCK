@@ -43,7 +43,7 @@ c_test(
 c_test(
     name = "night_sheet_shifts_test",
     srcs = ["tests/night_sheet_shifts_test.c"],
-    deps = [":kit", "//lib/fmt/eutime:eutime", "//systems/money/books/monthcheck:monthcheck"],
+    deps = [":kit"],
 )
 
 c_fuzz(

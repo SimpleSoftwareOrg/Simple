@@ -72,10 +72,10 @@ bool kit_position(uint8_t number, const char *name, int32_t pay_cents) {
 
 bool kit_person(uint32_t person, const char *name) {
     static _Alignas(8) unsigned char bytes[KIT_FIXED_BYTES + KIT_TEXT_BYTES];
-    people_added added = {.person = person, .name_bytes = (uint16_t)strlen(name)};
+    people_added added = {.person = person, .name_bytes = strlen(name) & UINT16_MAX};
     memcpy(bytes, &added, sizeof added);
     memcpy(bytes + sizeof added, name, added.name_bytes);
-    return fold(MONEY_FOREIGN_PEOPLE_ADDED, bytes, (uint32_t)(sizeof added + added.name_bytes)) &&
+    return fold(MONEY_FOREIGN_PEOPLE_ADDED, bytes, (sizeof added + added.name_bytes) & UINT32_MAX) &&
            money_venue_person_name(&venue_state.venue, person).len > 0;
 }
 
@@ -109,7 +109,8 @@ void kit_taken_up_to(int32_t night) {
 }
 
 void kit_terminal(int32_t night, int64_t tip_cents) {
-    bank_state.night[bank_state.n_nights++] = (money_bank_night){.night = night, .tip_cents = tip_cents};
+    bank_state.night[bank_state.n_nights] = (money_bank_night){.night = night, .tip_cents = tip_cents};
+    bank_state.n_nights++;
 }
 
 night_sheet_read kit_asked(int32_t night) {
