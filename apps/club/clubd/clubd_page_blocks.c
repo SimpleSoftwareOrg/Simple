@@ -2,6 +2,7 @@
 
 #include <stdbool.h>
 #include <stddef.h>
+#include <string.h>
 
 #include "apps/club/app/club_app.h"
 #include "apps/club/clubd/club_page.h"
@@ -14,6 +15,7 @@
 #include "apps/club/face/face_collect_day.h"
 #include "apps/club/face/face_collect_posts.h"
 #include "lib/mod/call/catalog/call_catalog.h"
+#include "lib/view/pageswitch/pageswitch.h"
 #include "systems/venue/shared/venue_calendar/venue_calendar.h"
 
 enum { BLOCKS_MICROS = 1000, BLOCKS_KEPT_BYTES = PAGESERVE_AT_BYTES + PAGESERVE_HOLDS_BYTES + EDGETOKEN_EMAIL_BYTES };
@@ -34,6 +36,7 @@ typedef struct blocks_seat {
 
 typedef struct blocks_desk {
     clubd_plan_facts facts;
+    uint64_t press_bits;
     uint32_t seated;
     uint32_t reads;
     bool bound;
@@ -44,6 +47,7 @@ typedef struct blocks_desk {
 } blocks_desk;
 
 static const char BLOCKS_AREA[] = "/?area=";
+static const char *const blocks_press_names[CLUBD_PRESS_COUNT] = {"knowhow", "posting", "notifications"};
 static blocks_desk blocks_place;
 
 static const pageserve_asks *blocks_first(void) {
@@ -58,6 +62,8 @@ static void blocks_told(void *context, const root_page_facts *facts) {
     blocks_desk *desk = context;
     clubd_page_told(blocks_first()->context, facts);
     desk->facts = (clubd_plan_facts){.memory = facts->memory, .links = facts->links, .link_count = facts->link_count, .note = facts->note};
+    desk->press_bits = facts->press;
+    clubd_plan_off_set(facts->off);
     desk->seated = 0;
     desk->bound = clubd_plan_bind(desk->arena, sizeof desk->arena);
     for (uint32_t place = 0; place < PAGESERVE_CONNECTIONS; place++) {
@@ -300,6 +306,35 @@ bool clubd_blocks_free(void) {
     return true;
 }
 
+static bool blocks_read_switch(core_str_t line, uint64_t *bits, char *bad, bool is_off) {
+    pageswitch_result result;
+    const char *const *names = is_off ? clubd_plan_off_names : blocks_press_names;
+    size_t count = is_off ? CLUBD_PLAN_OFF_NAMES : CLUBD_PRESS_COUNT;
+    if (pageswitch_read(line, names, count, &result)) {
+        *bits = result.bits;
+        return true;
+    }
+    memcpy(bad, result.bad, result.bad_len);
+    bad[result.bad_len] = '\0';
+    return false;
+}
+
+static bool blocks_read_off(core_str_t line, uint64_t *bits, char *bad, size_t bad_cap) {
+    if (bad == NULL || bad_cap <= PAGESWITCH_BAD_BYTES) return false;
+    return blocks_read_switch(line, bits, bad, true);
+}
+
+static bool blocks_read_press(core_str_t line, uint64_t *bits, char *bad, size_t bad_cap) {
+    if (bad == NULL || bad_cap <= PAGESWITCH_BAD_BYTES) return false;
+    return blocks_read_switch(line, bits, bad, false);
+}
+
+bool clubd_page_press_on(clubd_press_family family) {
+    uint32_t bit = (uint32_t)family;
+    if (bit >= CLUBD_PRESS_COUNT) return false;
+    return (blocks_place.press_bits & (UINT64_C(1) << bit)) != 0;
+}
+
 static const pageserve_file blocks_files[] = {
     {.name = "club.js", .type = "text/javascript; charset=utf-8", .bytes = clubd_club_script, .len = CLUBD_CLUB_SCRIPT_BYTES},
     {.name = "club.css", .type = "text/css; charset=utf-8", .bytes = clubd_club_style_wide, .len = CLUBD_CLUB_WIDE_BYTES},
@@ -311,6 +346,8 @@ const root_club_page clubd_blocks_page = {
     .told = blocks_told,
     .owned = blocks_owned,
     .need_of = clubd_page_need_of,
+    .read_off = blocks_read_off,
+    .read_press = blocks_read_press,
     .shell = {.bytes = clubd_club_page, .len = CLUBD_CLUB_SHELL_BYTES},
     .files = blocks_files,
     .file_count = sizeof blocks_files / sizeof blocks_files[0],

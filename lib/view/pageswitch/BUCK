@@ -1,0 +1,21 @@
+load("@gate//rules:c.bzl", "c_fuzz", "c_library", "c_test")
+
+c_library(
+    name = "pageswitch",
+    srcs = ["src/pageswitch.c"],
+    headers = ["pageswitch.h"],
+    exported_deps = ["//lib/base/core:core"],
+    visibility = ["PUBLIC"],
+)
+
+c_test(
+    name = "pageswitch_test",
+    srcs = ["tests/pageswitch_test.c"],
+    deps = [":pageswitch"],
+)
+
+c_fuzz(
+    name = "pageswitch_fuzz",
+    srcs = ["tests/pageswitch_fuzz.c"],
+    deps = [":pageswitch"],
+)

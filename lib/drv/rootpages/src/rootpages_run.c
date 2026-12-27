@@ -49,7 +49,8 @@ static pageserve_config root_pages_config(const root_crew *crew, const signin_st
 void root_pages_start(const root_crew *crew, const signin_store *(*signin_keys)(void *context)) {
     root_memory *memory = crew->memory;
     root_pages *pages = &memory->pages;
-    root_page_facts facts = {.memory = memory, .links = pages->links, .link_count = pages->link_count, .note = pages->note};
+    root_page_facts facts = {.memory = memory, .links = pages->links, .link_count = pages->link_count, .note = pages->note,
+                             .off = pages->off, .press = pages->press};
     pageserve_config config;
     if (!pages->planned) return;
     memory->crew = *crew;

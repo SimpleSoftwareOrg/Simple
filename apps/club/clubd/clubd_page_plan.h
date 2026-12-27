@@ -3,6 +3,7 @@
 
 #include <stdbool.h>
 #include <stddef.h>
+#include <stdint.h>
 
 #include "lib/base/core/arena.h"
 #include "lib/drv/rootsetup/rootsetup.h"
@@ -17,8 +18,13 @@ typedef struct clubd_plan_facts {
     bool works_tonight;
 } clubd_plan_facts;
 
-extern const pageblocks_rules clubd_plan_rules;
+enum { CLUBD_PLAN_OFF_NAMES = 5 };
 
+extern const pageblocks_rules clubd_plan_rules;
+extern const char *const clubd_plan_off_names[CLUBD_PLAN_OFF_NAMES];
+
+void clubd_plan_off_set(uint64_t off_bits);
+bool clubd_plan_page_off(const char *page);
 bool clubd_plan_bind(unsigned char *bytes, size_t capacity);
 core_str_t clubd_plan_name(core_str_t address);
 
