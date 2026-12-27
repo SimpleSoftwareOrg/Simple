@@ -7,7 +7,7 @@
 #include "apps/factory/clone_rows/clone_rows.h"
 #include "lib/base/core/parse.h"
 
-const char *const brief_rows_names[BRIEF_ROWS_COUNT] = {"gh-issue", "git-head", "git-rules", "install-brief"};
+const char *const brief_rows_names[BRIEF_ROWS_COUNT] = {"gh-issue", "git-head", "git-rules", "install-brief", "git-guard"};
 const char *const brief_rows_gh_environment[BRIEF_ROWS_GH_FIXED] = {
     "LC_ALL=C", "PATH=/usr/bin:/bin", "GH_PROMPT_DISABLED=1", "GH_NO_UPDATE_NOTIFIER=1", "NO_COLOR=1"};
 const char *const brief_rows_install_environment[BRIEF_ROWS_INSTALL_ENV] = {"LC_ALL=C", "PATH=/usr/bin:/bin"};
@@ -51,6 +51,8 @@ static const procd_template brief_rows_rules[BRIEF_ROWS_RULES_TEMPLATES] = {
     {.prefix = "show"}, {.prefix = "--no-textconv"}, {.suffix = ":AGENTS.md", .slot = PROCD_SLOT_IDENT},
     {.prefix = "4b825dc642cb6eb9a060e54bf8d69288fbee4904"},
     {.suffix = ":.github/factory/brief.md", .slot = PROCD_SLOT_IDENT}};
+static const procd_template brief_rows_guard[BRIEF_ROWS_GUARD_TEMPLATES] = {
+    {.prefix = "show"}, {.prefix = "--no-textconv"}, {.suffix = ":tools/guard/files.tsv", .slot = PROCD_SLOT_IDENT}};
 static const procd_template brief_rows_put[BRIEF_ROWS_PUT_TEMPLATES] = {
     {.prefix = "-m"}, {.prefix = "0444"}, {.slot = PROCD_SLOT_IDENT}, {.prefix = brief_rows_file}};
 
@@ -132,6 +134,10 @@ static void git_rows(const brief_rows_spec *spec, brief_rows *rows) {
     rows->rows[BRIEF_ROWS_RULES] = (procd_program){
         .name = brief_rows_names[BRIEF_ROWS_RULES], .path = spec->git, .templates = brief_rows_rules,
         .environment = clone_rows_environment, .template_count = BRIEF_ROWS_RULES_TEMPLATES,
+        .env_count = CLONE_ROWS_ENV_COUNT};
+    rows->rows[BRIEF_ROWS_GUARD] = (procd_program){
+        .name = brief_rows_names[BRIEF_ROWS_GUARD], .path = spec->git, .templates = brief_rows_guard,
+        .environment = clone_rows_environment, .template_count = BRIEF_ROWS_GUARD_TEMPLATES,
         .env_count = CLONE_ROWS_ENV_COUNT};
 }
 

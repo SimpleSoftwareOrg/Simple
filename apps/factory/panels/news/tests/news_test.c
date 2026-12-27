@@ -5,10 +5,10 @@
 #include "apps/factory/panels/panel/tests/panel_kit.h"
 #include "ctest/ctest.h"
 
-enum { NEWS_LIMIT = NEWS_PARTS + 1, NEWS_COPY = 4096, NEWS_SAVED = 256 };
+enum { NEWS_LIMIT = NEWS_PARTS + 1, NEWS_COPY = 4096 };
 
 static news_facts news_sample;
-static char news_saved[NEWS_SAVED];
+static const char news_open[] = "{\"event\":{\"name\":\"news.open\",\"context\":{\"row\":{\"@path\":\"id\"}}}}";
 static char news_rows_copy[NEWS_COPY];
 static char news_long_text[PANEL_WORDS_MOST + 1];
 static char news_long_proj[PANEL_PROJECT_MOST + 1];
@@ -77,6 +77,10 @@ static void t_news_none_one_most(ctest_t *test) {
     CHECK(test, news_shows());
     CHECK_EQ_U64(test, news_drawn, 1 + PARTS_HEAD);
     CHECK_EQ_STR(test, panel_kit_prop("newsC_Body", "children"), "[\"newsC_head\"]");
+    news_reset(0, 5);
+    CHECK(test, news_shows());
+    CHECK_EQ_STR(test, panel_kit_prop("newsC_Body", "children"), "[\"newsC_head\"]");
+    CHECK_EQ_STR(test, panel_kit_prop("newsC_more", "text"), "none");
     news_reset(1, 1);
     news_set_entry(0, 10, "Quince", "One item");
     CHECK(test, news_shows());
@@ -153,12 +157,12 @@ static void t_news_clock(ctest_t *test) {
     news_set_entry(0, 201, "Quince", "Alpha");
     news_set_entry(1, 202, "Medlar", "Beta");
     CHECK(test, news_shows());
-    strncpy(news_saved, panel_kit_prop("newsC_row", "action"), NEWS_SAVED - 1);
+    CHECK_EQ_STR(test, panel_kit_prop("newsC_row", "action"), news_open);
     strncpy(news_rows_copy, panel_kit_data("/newsC/rows"), NEWS_COPY - 1);
     CHECK(test, strstr(news_rows_copy, "\"id\":\"201\"") < strstr(news_rows_copy, "\"id\":\"202\""));
     news_sample.head.now_s += 61;
     CHECK(test, news_shows());
-    CHECK_EQ_STR(test, panel_kit_prop("newsC_row", "action"), news_saved);
+    CHECK_EQ_STR(test, panel_kit_prop("newsC_row", "action"), news_open);
     strncpy(news_rows_copy, panel_kit_data("/newsC/rows"), NEWS_COPY - 1);
     CHECK(test, strstr(news_rows_copy, "\"id\":\"201\"") < strstr(news_rows_copy, "\"id\":\"202\""));
     CHECK(test, strstr(news_rows_copy, "13 min ago") != NULL);

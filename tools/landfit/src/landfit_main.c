@@ -153,6 +153,7 @@ static int run_loaded(landfit_options *options, core_str_t order_text) {
     }
     if (!open_order_repo(options)) return give_answer();
     (void)landfit_run(&main_room, options, landfit_git_table(), &main_git);
+    landfit_temp_end();
     return give_answer();
 }
 

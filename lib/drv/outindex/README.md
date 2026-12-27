@@ -34,6 +34,9 @@ A write takes the lock itself when the caller does not hold it. Give many rows i
 ## The rules
 
 - **A row is read after the lock is taken**, never before. So a slot always comes with the row that its last user wrote.
+- **Told `TAKEN`, do not ask again at once.** Each question takes the lock of the file for a moment, and the one that has the slot needs that
+  lock to write its row; it looks for it every 10 ms. Eight programs that asked without a pause slowed each other down many times over.
+  Wait until somebody has left a slot, or take another one.
 - **Pin first, then open.** Who drops outputs holds the file and asks all 64 places first. A pin that comes later waits, and its
   program then finds that the output is missing.
 - **Every row has a sum.** Reading ends at the first row that is not right. What followed is not known. That costs work and gives no
@@ -75,7 +78,7 @@ depends on the disk, and the lock is held for it.
 
 | Test | What it shows |
 |---|---|
-| `outindex_process_test` | Real processes, files and locks: a result found by another one, 1,000 visits of two slots by 8 processes, pins of a killed and of a living one, a lock that stays taken |
+| `outindex_process_test` | Real processes, files and locks: a result found by another one, 1,000 visits of two slots by 8 processes, and during each visit a ninth one is refused, pins of a killed and of a living one, a lock that stays taken |
 | `outindex_damage_test` | The file cut at every length and changed at every byte; a running program after each row was damaged and another one cut the file; a stop at every file step; writing anew, also without room |
 | `outindex_result_test`, `outindex_slot_test`, `outindex_pin_test` | Each call and each refusal, over the simulated disk |
 | `outindex_full_test` | 262,144 keys and one more; 100,000 rows |

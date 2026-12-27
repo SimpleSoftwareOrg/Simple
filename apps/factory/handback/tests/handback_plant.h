@@ -13,5 +13,6 @@ void handback_plant_reopen(handback_plan *plan);
 void handback_plant_before(handback_plan *plan);
 void handback_plant_bookless(handback_plan *plan);
 void handback_plant_guarded(handback_plan *plan);
+void handback_plant_list(handback_plan *plan);
 
 #endif

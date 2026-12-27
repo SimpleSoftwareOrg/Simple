@@ -100,7 +100,7 @@ static void t_an_unknown_kind_is_named(ctest_t *test) {
     CHECK(test, recorded(check_plant_new_kind(), &check_plant_new, 1));
     CHECK_EQ_I64(test, replayed(&factory_host, 0), CHECK_DIFFERENT);
     CHECK(test, report.place.found && report.place.unknown_kind);
-    CHECK_EQ_U64(test, report.place.kind, SCREEN_PRESSED + 1);
+    CHECK_EQ_U64(test, report.place.kind, SCREEN_UI_VIEWER + 1);
     CHECK(test, report.place.offset > report.replay.offset);
     CHECK(test, says("it has more of them, or other ones") && says("a kind that this version does not know (kind "));
     CHECK_EQ_I64(test, replayed(check_plant_new_kind(), 0), CHECK_SAME);

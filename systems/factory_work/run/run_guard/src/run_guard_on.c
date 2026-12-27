@@ -26,16 +26,23 @@ const run_guard_slot *run_guard_find(const run_guard_table *table, uint64_t run_
     return NULL;
 }
 
+static run_guard_slot *place_for(run_guard_table *table, uint64_t run_id) {
+    for (uint32_t index = 0; index < RUN_GUARD_SLOTS; index++) {
+        if (run_id != 0u && table->slots[index].run_id == run_id) return &table->slots[index];
+    }
+    return &table->slots[table->next++ % RUN_GUARD_SLOTS];
+}
+
 void run_guard_table_on_ready(run_guard_table *table, const ev_head *head, const run_patch_ready *event, ev_bytes rows) {
-    run_guard_slot *slot = &table->slots[table->next % RUN_GUARD_SLOTS];
+    run_guard_slot *slot;
     (void)head;
     if (event->verdict != RUN_PATCH_GOOD || rows.len != event->rows_bytes || rows.len > sizeof slot->rows) return;
+    slot = place_for(table, event->run_id);
     memset(slot, 0, sizeof *slot);
     slot->run_id = event->run_id;
     slot->rows_bytes = rows.len;
     slot->files = event->files;
     if (rows.len > 0u) memcpy(slot->rows, rows.bytes, rows.len);
-    table->next++;
 }
 
 void run_guard_on_ready(const ev_view *view, const ev_head *head, const run_patch_ready *event, ev_out *out) {

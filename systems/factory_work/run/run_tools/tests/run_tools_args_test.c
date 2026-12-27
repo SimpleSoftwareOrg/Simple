@@ -23,6 +23,8 @@ typedef struct start_case {
     run_start_asked want;
 } start_case;
 
+static run_issues_book first_list;
+static run_lists_table lists;
 static const char not_object[] = "the arguments must be a JSON object";
 static const char issue_wrong[] = "issue must be an integer from 1 to 99999999";
 static const char minutes_wrong[] = "minutes must be an integer from 1 to 60";
@@ -60,7 +62,7 @@ static const args_case bad_cases[] = {
     {RUN_TOOLS_DISCARD, "{\"issue\":1}", only_run},
     {RUN_TOOLS_RETRY, "{\"run\":null}", run_wrong},
     {RUN_TOOLS_RUN, "{\"run\":9223372036854775808}", run_wrong},
-    {RUN_TOOLS_ISSUES, "{\"label\":\"x\"}", no_arguments},
+    {RUN_TOOLS_ISSUES, "{\"label\":\"x\"}", "unknown argument; the only argument is project"},
     {RUN_TOOLS_RUNS, "{\"run\":1}", no_arguments},
     {RUN_TOOLS_LOG, "nope", not_object},
     {RUN_TOOLS_LOG, "{\"lines\":9}", only_run},
@@ -144,6 +146,40 @@ static void t_a_start_carries_only_the_limits_given(ctest_t *test) {
     }
 }
 
+static void t_the_issues_of_another_project_are_asked_for(ctest_t *test) {
+    CHECK(test, run_tools_bench_open(false) && run_tools_bench_project(SECOND, "Kettle", "someone/kettle"));
+    CHECK_EQ_I64(test, run_tools_bench_call(RUN_TOOLS_ISSUES, 1, "{\"project\":\"Kettle\"}"), EVTEST_OK);
+    CHECK(test, run_tools_bench_says(1, 0, "project 2 (someone/kettle): the issues are not read yet\nrefreshing, ask again"));
+    CHECK_EQ_U64(test, run_tools_bench_count(RUN_LIST_ASKED), 1);
+    CHECK_EQ_U64(test, run_tools_bench_count(RUN_ASKED), 0);
+    CHECK_EQ_I64(test, run_tools_bench_call(RUN_TOOLS_ISSUES, 1, "{\"project\":\"Kettle\"}"), EVTEST_OK);
+    CHECK_EQ_U64(test, run_tools_bench_count(RUN_LIST_ASKED), 0);
+    CHECK_EQ_I64(test, run_tools_bench_call(RUN_TOOLS_ISSUES, 1, "{\"project\":\"Cup\"}"), EVTEST_OK);
+    CHECK(test, run_tools_bench_says(1, 1, "there is no such project; the projects are: Kettle (2)"));
+}
+
+static void hold_list(run_issues_book *book, const char *rows) {
+    memset(book, 0, sizeof *book);
+    book->at_us = run_tools_bench_now() - RUN_TOOLS_BENCH_SECOND;
+    book->count = 1;
+    book->text_bytes = strlen(rows) & UINT32_MAX;
+    memcpy(book->text, rows, book->text_bytes);
+}
+
+static void t_each_project_shows_its_own_issues(ctest_t *test) {
+    CHECK(test, run_tools_bench_open(false));
+    memset(&lists, 0, sizeof lists);
+    hold_list(&first_list, "12\tOf the first\n");
+    hold_list(&lists.slots[1].book, "12\tOf the second\n");
+    lists.slots[1].project = SECOND;
+    CHECK(test, run_tools_bench_issues(&first_list) && run_tools_bench_lists(&lists));
+    CHECK_EQ_I64(test, run_tools_bench_call(RUN_TOOLS_ISSUES, 1, "{}"), EVTEST_OK);
+    CHECK(test, run_tools_bench_says(1, 0, "1 open issue with the factory's label, read 1 s ago\nissue 12: Of the first"));
+    CHECK(test, run_tools_bench_project(SECOND, "Kettle", "someone/kettle"));
+    CHECK_EQ_I64(test, run_tools_bench_call(RUN_TOOLS_ISSUES, 1, "{\"project\":2}"), EVTEST_OK);
+    CHECK(test, run_tools_bench_says(1, 0, "project 2 (someone/kettle): 1 open issue with the factory's label, read 1 s ago\nissue 12: Of the second"));
+}
+
 static void t_a_project_can_be_named(ctest_t *test) {
     run_project_asked asked = {.call_seq = 0};
     CHECK(test, run_tools_bench_open(false) && run_tools_bench_project(SECOND, "Kettle", "someone/kettle"));
@@ -213,6 +249,8 @@ CTEST_SUITE("run_tools_args",
             {"bad_arguments_are_refused_in_words", t_bad_arguments_are_refused_in_words},
             {"good_arguments_become_one_order", t_good_arguments_become_one_order},
             {"a_start_carries_only_the_limits_given", t_a_start_carries_only_the_limits_given},
+            {"the_issues_of_another_project_are_asked_for", t_the_issues_of_another_project_are_asked_for},
+            {"each_project_shows_its_own_issues", t_each_project_shows_its_own_issues},
             {"a_project_can_be_named", t_a_project_can_be_named},
             {"hold_and_open_are_left_to_the_projects", t_hold_and_open_are_left_to_the_projects},
             {"a_start_in_another_project_names_it", t_a_start_in_another_project_names_it},

@@ -78,7 +78,7 @@ static void t_a_restart_while_the_agent_works_starts_no_second_one(ctest_t *test
     CHECK(test, first_ready(AGAIN_AGY) && pressed());
     CHECK(test, again_bench_until('A'));
     CHECK(test, again_bench_crash());
-    CHECK_EQ_STR(test, again_watch_steps(), "irnbCpwuhsgaDAXHS");
+    CHECK_EQ_STR(test, again_watch_steps(), "irnbCpwuhsgaDAXHSG");
     check_ended(test, RUN_PHASE_READY, "restarted");
 }
 
