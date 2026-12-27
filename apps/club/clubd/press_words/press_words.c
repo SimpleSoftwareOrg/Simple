@@ -72,8 +72,10 @@ static const char APPROVE_CHANGED[] = "Not approved: something changed. Look at 
 static const char PLAN_CHANGED[] = "Not planned: something changed. Look at the post and approve it again.";
 static const char APPROVE_NOT_YET[] = "Not approved: nobody has approved this post yet. Look at the post and approve it.";
 static const char PLAN_NOT_YET[] = "Not planned: this post is not approved yet. Approve it first.";
-static const char APPROVE_OLD_CAME[] = "Not approved: an older post turned out to be online, so this text is not sent as a new one. "
-                                       "Look at the post.";
+static const char APPROVE_OLD_CAME[] = "Not approved: an older post turned out to be online. Look at the post and approve it again: "
+                                       "the text then changes that one.";
+static const char PLAN_OLD_CAME[] = "Not planned: an older post turned out to be online. Look at the post and approve it again: "
+                                    "the text then changes that one.";
 static const char APPROVE_WHERE[] = "Not approved: where or how it goes out has changed. Look at the post again.";
 static const char PLAN_WHERE[] = "Not planned: where or how it goes out has changed. Look at the post again.";
 static const char APPROVE_DAY[] = "Not approved: the day it would go out has changed. Look at the post again.";
@@ -176,7 +178,7 @@ static const press_words_row cause_rows[] = {
     {"a picture, the event's title", NULL, {APPROVE_CHANGED, PLAN_CHANGED}},
     {"this approval was given to change", NULL, {APPROVE_CHANGED, PLAN_CHANGED}},
     {"this text was approved as a new post, and an older message", NULL, {NULL, PLAN_OLDER_ONLINE}},
-    {"this text was approved as a new post, and then an older message", NULL, {APPROVE_OLD_CAME, PLAN_OLDER_ONLINE}},
+    {"this text was approved as a new post, and then an older message", NULL, {APPROVE_OLD_CAME, PLAN_OLD_CAME}},
     {"this text was approved as a new post", NULL, {APPROVE_CHANGED, PLAN_CHANGED}},
     {"this post is not approved yet", NULL, {APPROVE_NOT_YET, PLAN_NOT_YET}},
     {"the text or the pictures are not the ones", NULL, {APPROVE_CHANGED, PLAN_CHANGED}},
