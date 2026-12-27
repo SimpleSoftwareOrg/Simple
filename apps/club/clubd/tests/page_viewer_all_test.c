@@ -142,16 +142,15 @@ static const char all_article_columns[] = "_.title _.as_of _.again nav.route b27
     "b27.article.rows.notes.words b27.article.rows.text.words";
 static const all_page all_posts[] = {{"/posts",
      "_.title _.as_of _.again nav.route b84._title b84.posts.rows.id b84.posts.rows.open b84.posts.rows.night "
-     "b84.posts.rows.channel b84.posts.rows.needs b84.posts.rows.heading b84.posts.rows.way b84.posts.rows.about.id "
-     "b84.posts.rows.about.text b81._title b81.posts.rows.id b81.posts.rows.open b81.posts.rows.night "
-     "b81.posts.rows.channel b81.posts.rows.state_words b81.posts.rows.heading b81.posts.rows.about.id "
-     "b81.posts.rows.about.text b81.posts.more.id b81.posts.more.words b81.posts.more.next.id b81.posts.more.next.list "
-     "b81.posts.more.next.after b81.posts.more.next.words b82._title b82.posts.rows.id b82.posts.rows.open "
-     "b82.posts.rows.channel b82.posts.rows.leaves b82.posts.rows.heading b82.posts.rows.about.id b82.posts.rows.about.text"}, {"",
-     "_.title _.as_of _.again nav.route b83.post.rows.id b83.post.rows.state_words b83.post.rows.text "
-     "b83.post.rows.where b83.post.rows.about.id b83.post.rows.about.text b83.post.rows.facts.id "
-     "b83.post.rows.facts.label b83.post.rows.facts.words b83.post.rows.times.id b83.post.rows.times.label "
-     "b83.post.rows.times.at"}};
+     "b84.posts.rows.title_short b84.posts.rows.state_bad.id b84.posts.rows.state_bad.text b81._title "
+     "b81.posts.rows.id b81.posts.rows.open b81.posts.rows.night b81.posts.rows.title_short "
+     "b81.posts.rows.state_asks.id b81.posts.rows.state_asks.text b81.posts.more.id b81.posts.more.words "
+     "b81.posts.more.next.id b81.posts.more.next.list b81.posts.more.next.after b81.posts.more.next.words b82._title "
+     "b82.posts.rows.id b82.posts.rows.open b82.posts.rows.night b82.posts.rows.leaves b82.posts.rows.title_short"}, {"",
+     "_.title _.as_of _.again nav.route b83.post.rows.id b83.post.rows.text b83.post.rows.where b83.post.rows.way "
+     "b83.post.rows.about.id b83.post.rows.about.text b83.post.rows.facts.id b83.post.rows.facts.label "
+     "b83.post.rows.facts.words b83.post.rows.times.id b83.post.rows.times.label b83.post.rows.times.at "
+     "b83.post.rows.state_asks.id b83.post.rows.state_asks.text"}};
 
 static void t_the_days_with_exactly_these_columns(ctest_t *test) {
     CHECK(test, page_kit_start(ALL_VIEWED) && page_kit_club());
@@ -267,11 +266,11 @@ static const all_page all_drawn[] = {
     {"/knowhow/1",
      "article: id title tags words words words open id title open id title; "},
     {"/posts",
-     "posts_not_sent: id open night channel needs heading way id text id text id text; posts_waiting: id open night channel "
-     "state_words heading id text id text id text; posts_planned: id open channel leaves heading id text id text id text; "},
+     "posts_not_sent: id open night title_short id text id text id text; posts_waiting: id open night title_short id "
+     "text id text id text id text id text; posts_planned: id open night leaves title_short id text id text id text; "},
     {"/posts/10000000000000000000000000000001",
-     "post: id state_words text id name id channel state_words since id text id text id label words id label at where id "
-     "text id text id text; "},
+     "post: id text id name id channel state_words since id text id text id label words id label at where way id text "
+     "id text id text id text id text id text; "},
     {"/menu",
      ""}};
 
