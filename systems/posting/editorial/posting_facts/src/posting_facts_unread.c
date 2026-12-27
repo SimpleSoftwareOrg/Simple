@@ -64,6 +64,6 @@ void posting_facts_mark_unread(posting_view_buf *buf, const posting_view_facts *
     if ((buf->shut == 0u && !is_stopped) || !can_be_asked(facts)) return;
     const posts_entry *first = first_unread(facts, channel, &found);
     if (first == NULL) return;
-    posting_view_buf_keep_unread(buf, first->post_id, (uint8_t)((found - 1u) & UINT8_MAX));
-    if (is_stopped) buf->shut = (uint8_t)(buf->shut | POSTING_SHUT_STOPPED);
+    posting_view_buf_keep_unread(buf, first->post_id, found > UINT8_MAX ? UINT8_MAX : (found - 1u) & UINT8_MAX);
+    if (is_stopped) buf->shut |= POSTING_SHUT_STOPPED;
 }

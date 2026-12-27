@@ -252,7 +252,7 @@ void posting_view_buf_put_shut(posting_view_buf *buf, uint8_t sends) {
     }
     if ((buf->shut & sends) == 0u) return;
     posting_view_buf_cstr(buf, "; at the end ");
-    put_words_of(buf, (uint8_t)(buf->shut & sends));
+    put_words_of(buf, buf->shut & sends);
     posting_view_buf_cstr(buf, ", until then nothing goes out there");
 }
 
@@ -342,7 +342,7 @@ void posting_view_buf_put_again(posting_view_buf *buf) {
     if (buf->has_unread != 0u) {
         put_read_words(buf);
         posting_view_buf_drop_unread(buf);
-        buf->shut = (uint8_t)(buf->shut & ~(uint32_t)POSTING_SHUT_STOPPED);
+        buf->shut &= (uint8_t)~POSTING_SHUT_STOPPED;
     }
     posting_view_buf_cstr(buf, "switch the channel on again");
 }
