@@ -141,6 +141,9 @@ publisher. What Simple itself sent or held back is not looked at.
 | `4` | No other difference, but something was left over, also a record of a post that a person closed here: a line says what. |
 | `5` | The log holds no time zone of the venue. |
 
+Compare a trial week always with `--week`. Without it the records alone tell which days are meant, so a week in which the
+other publisher sent nothing at all ends with `3` and not with an `extra` for each planned post.
+
 No post text is printed unless `--show-text` is passed, which adds `  draft: ...` and `  published: ...` lines for the
 first differing line of each text mismatch (escaped with `\\`, `\t`, `\r`, `\xHH`).
 
