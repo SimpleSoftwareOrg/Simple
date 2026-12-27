@@ -145,14 +145,17 @@ static void postshadow_update_range(postshadow_scope_range *range, int64_t stamp
     range->total_count += 1u;
 }
 
+static void postshadow_open_range(const postshadow_options *options, postshadow_scope_range *range) {
+    memset(range, 0, sizeof *range);
+    if (!options->has_filter_week) return;
+    range->is_one_week = 1u;
+    range->min_week = options->filter_week_day;
+    range->max_week = options->filter_week_day;
+}
+
 static void postshadow_build_scope(const postshadow_log_view *log_view, const postshadow_options *options,
                                    postshadow_work *work, postshadow_scope_range *range) {
-    memset(range, 0, sizeof *range);
-    if (options->has_filter_week) {
-        range->is_one_week = 1u;
-        range->min_week = options->filter_week_day;
-        range->max_week = options->filter_week_day;
-    }
+    postshadow_open_range(options, range);
     for (uint32_t index = 0; index < work->exported.count; index++) {
         const postshadow_export_record *rec = &work->exported.records[index];
         int32_t week_day = 0;
