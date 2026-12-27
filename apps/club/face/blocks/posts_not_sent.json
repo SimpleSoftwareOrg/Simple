@@ -30,5 +30,11 @@
     {"id": "warning", "component": "Row", "align": "center", "children": ["warning_sign", "warning_words"]},
     {"id": "warning_sign", "component": "Icon", "name": "warning", "juiTone": "error"},
     {"id": "warning_words", "component": "Text", "juiVerbatim": true, "juiTone": "error", "weight": 1, "text": {"@path": "text"}}
+  ],
+  "narrow": [
+    {"id": "post_line", "component": "Column", "children": ["post_title", "post_under", "post_channels"]},
+    {"id": "post_under", "component": "Row", "children": ["post_night", "post_dot", "post_state"]},
+    {"id": "post_dot", "component": "Text", "juiTone": "quiet", "@accessibility": {"hidden": true}, "text": "\u00b7"},
+    {"id": "post_title", "component": "Text", "juiVerbatim": true, "text": {"@path": "title_short"}}
   ]
 }

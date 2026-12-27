@@ -26,5 +26,12 @@
     {"id": "night_day", "component": "Text", "juiVerbatim": true, "juiTone": "quiet", "weight": 2, "text": {"@path": "day_short"}},
     {"id": "night_title", "component": "Text", "juiVerbatim": true, "weight": 7, "text": {"@path": "title_short"}},
     {"id": "night_end", "component": "Text", "juiVerbatim": true, "juiTone": "quiet", "text": {"@path": "end_words"}}
+  ],
+  "narrow": [
+    {"id": "night_line", "component": "Column", "children": ["night_title", "night_under"]},
+    {"id": "night_under", "component": "Row", "children": ["night_day", "night_dot", "night_end"]},
+    {"id": "night_day", "component": "Text", "juiVerbatim": true, "juiTone": "quiet", "text": {"@path": "day_short"}},
+    {"id": "night_dot", "component": "Text", "juiTone": "quiet", "@accessibility": {"hidden": true}, "text": "\u00b7"},
+    {"id": "night_title", "component": "Text", "juiVerbatim": true, "text": {"@path": "title_short"}}
   ]
 }
