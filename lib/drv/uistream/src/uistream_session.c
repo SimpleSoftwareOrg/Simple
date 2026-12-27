@@ -59,7 +59,7 @@ bool uistream_same_viewer(uistream *stream, uint32_t slot) {
     const uistream_who *was = &stream->slots[slot].who;
     uistream_who who = ask_viewer(stream, slot);
     if (who.person == was->person && who.session == was->session && who.how == was->how) return true;
-    uistream_close(stream, slot, who.person == 0u ? UI_CLOSED_SIGNIN_ENDED : UI_CLOSED_OTHER_SIGNIN);
+    uistream_close(stream, slot, UI_CLOSED_UNKNOWN);
     return false;
 }
 

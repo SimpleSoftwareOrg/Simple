@@ -6,7 +6,8 @@ brief=/work/brief/brief.md
 keyfile=/run/factory/model.key
 login=/run/factory/agy-login
 out=/run/factory/out
-tools=/work/repo/gate/toolchains/prefetched/jui-tools
+store=/work/repo/gate/toolchains/prefetched
+tools=$store/jui-tools
 token=antigravity-cli/antigravity-oauth-token-unified
 claude_login=/run/factory/claude-token
 answers=oauth2.googleapis.com
@@ -47,10 +48,15 @@ jui_tools() {
     [ ! -x "$program" ] || ln -sfn "$folder" "$JUI_TOOLS_CACHE/${folder##*/}"
   done
 }
+downloads() {
+  [ -d "$store" ] || return 0
+  factory-downloads serve /work/repo/gate "$store" || fail 66 "the stored downloads cannot be offered"
+}
 places() {
   mkdir -p "$HOME" /cache/tmp /cache/buck2-client /cache/data /cache/state /cache/xdg-cache /work/repo/.git/factory
   chmod 700 /cache/buck2-client
   jui_tools
+  downloads
   export TMPDIR=/cache/tmp XDG_DATA_HOME=/cache/data XDG_STATE_HOME=/cache/state XDG_CACHE_HOME=/cache/xdg-cache
   cd /work/repo
 }

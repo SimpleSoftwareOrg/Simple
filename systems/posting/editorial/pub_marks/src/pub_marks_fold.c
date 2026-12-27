@@ -4,6 +4,7 @@
 
 static const uint32_t PUB_MARKS_HASH_OFFSET = 2166136261u;
 static const uint32_t PUB_MARKS_HASH_PRIME = 16777619u;
+static const int64_t PUB_MARKS_US_PER_S = 1000000;
 
 static bool pub_marks_zero(const void *bytes, size_t count) {
     const unsigned char *place = bytes;
@@ -77,10 +78,16 @@ static void pub_marks_note_ignored(pub_marks_state *state) {
     if (state->ignored < UINT32_MAX) state->ignored += 1u;
 }
 
+static void pub_marks_restore_record(pub_marks_record *record, const channels_gone *event) {
+    if (record->seen_live == 0u) return;
+    record->gone_utc = event->gone_utc;
+    record->is_certain = event->absent_count >= CHANNELS_GONE_CERTAIN_CHECKS ? 1u : 0u;
+    record->seen_live = 0u;
+}
+
 static void pub_marks_add_record(pub_marks_state *state, const channels_gone *event) {
     uint32_t next = state->count;
     pub_marks_record *record;
-    if (pub_marks_find_slot(state, event->pub_id, event->channel) != PUB_MARKS_NO_SLOT) return;
     if (next >= PUB_MARKS_CAP) {
         pub_marks_note_ignored(state);
         return;
@@ -98,12 +105,44 @@ static void pub_marks_add_record(pub_marks_state *state, const channels_gone *ev
 }
 
 void pub_marks_book_on_gone(pub_marks_state *state, const ev_head *head, const channels_gone *event) {
+    uint32_t existing;
     if (state == NULL) return;
     if (!pub_marks_fields_valid(head, event)) {
         pub_marks_note_ignored(state);
         return;
     }
+    existing = pub_marks_find_slot(state, event->pub_id, event->channel);
+    if (existing != PUB_MARKS_NO_SLOT) {
+        pub_marks_restore_record(&state->records[existing], event);
+        return;
+    }
     pub_marks_add_record(state, event);
+}
+
+static bool pub_marks_live_fields_valid(const ev_head *head, const editorial_pub_live *event) {
+    uint32_t tail_bytes;
+    if (head == NULL || event == NULL || head->kind != EDITORIAL_PUB_LIVE) return false;
+    if (head->len < EDITORIAL_PUB_LIVE_BYTES) return false;
+    tail_bytes = (uint32_t)event->remote_id_bytes + (uint32_t)event->url_bytes;
+    if (tail_bytes > EDITORIAL_LIVE_TAIL_MAX || head->len - EDITORIAL_PUB_LIVE_BYTES != tail_bytes) return false;
+    if (event->channel == 0u || event->channel > EDITORIAL_CHANNELS_MAX) return false;
+    if (!pub_marks_zero(event->reserved, sizeof event->reserved)) return false;
+    return !pub_marks_zero(event->pub_id, EDITORIAL_ID_BYTES);
+}
+
+void pub_marks_book_on_pub_live(pub_marks_state *state, const ev_head *head, const editorial_pub_live *event) {
+    uint32_t slot;
+    if (state == NULL) return;
+    if (!pub_marks_live_fields_valid(head, event)) {
+        pub_marks_note_ignored(state);
+        return;
+    }
+    if (event->actor != EDITORIAL_PUB_ACTOR_PERSON) return;
+    slot = pub_marks_find_slot(state, event->pub_id, event->channel);
+    if (slot == PUB_MARKS_NO_SLOT || slot >= pub_marks_count(state)) return;
+    state->records[slot].seen_live = 1u;
+    state->records[slot].seen_by = event->person;
+    state->records[slot].seen_utc = head->time_us / PUB_MARKS_US_PER_S;
 }
 
 void pub_marks_init(pub_marks_state *state) {
@@ -111,16 +150,30 @@ void pub_marks_init(pub_marks_state *state) {
     memset(state, 0, sizeof *state);
 }
 
-bool pub_marks_fold(pub_marks_state *state, const ev_head *head, const void *payload) {
+static bool pub_marks_fold_gone(pub_marks_state *state, const ev_head *head, const void *payload) {
     channels_gone event;
-    uint32_t before;
-    if (state == NULL || head == NULL || payload == NULL) return false;
-    if (head->kind != CHANNELS_GONE || head->len != CHANNELS_GONE_BYTES) {
-        pub_marks_note_ignored(state);
-        return false;
-    }
-    before = state->ignored;
+    uint32_t before = state->ignored;
     memcpy(&event, payload, sizeof event);
     pub_marks_book_on_gone(state, head, &event);
     return state->ignored == before;
+}
+
+static bool pub_marks_fold_live(pub_marks_state *state, const ev_head *head, const void *payload) {
+    editorial_pub_live event;
+    uint32_t before = state->ignored;
+    memcpy(&event, payload, sizeof event);
+    pub_marks_book_on_pub_live(state, head, &event);
+    return state->ignored == before;
+}
+
+bool pub_marks_fold(pub_marks_state *state, const ev_head *head, const void *payload) {
+    if (state == NULL || head == NULL || payload == NULL) return false;
+    if (head->kind == CHANNELS_GONE && head->len == CHANNELS_GONE_BYTES) {
+        return pub_marks_fold_gone(state, head, payload);
+    }
+    if (head->kind == EDITORIAL_PUB_LIVE && head->len >= EDITORIAL_PUB_LIVE_BYTES) {
+        return pub_marks_fold_live(state, head, payload);
+    }
+    pub_marks_note_ignored(state);
+    return false;
 }

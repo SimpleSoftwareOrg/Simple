@@ -14,3 +14,4 @@ inside its size limit. It holds no state, makes no call and depends on no module
 | `resolve_case_to_a_person`, `resolve_case_closed` | The events that leave a message to a person, and that close it on a person's word. |
 | `resolve_case_note_post` | What the words need from the post: its next step, whether its event has begun, whether its text is newer or withdrawn, and whether the destination still stands. |
 | `resolve_case_is_held`, `resolve_case_note_held`, `resolve_case_put_held` | Whether the deletion of a message waits because its channel holds it (`../change_held`), and what the words say of it. |
+| `resolve_case_init_words`, `resolve_case_is_changed`, `resolve_case_time_over`, `resolve_case_read_number` | Pure setup for `resolve_words_case`, refused-edit change check, late/after-start answer check, and message number parsing. |

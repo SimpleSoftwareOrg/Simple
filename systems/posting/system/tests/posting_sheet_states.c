@@ -89,9 +89,54 @@ static bool sheet_states_starts(const char *line, const char *with) {
     return strncmp(line, with, strlen(with)) == 0;
 }
 
+static const char STATES_SETTLE_HEAD[] =
+    "settle first: an earlier change of this post has no answer yet; call resolve with pub_id=";
+static const char STATES_SETTLE_TAIL[] = ", then decide about the new text";
+static const char STATES_LOOK_REJECTED[] =
+    "look first: the channel has rejected the message that is online "
+    "and does not say whether an older version is there; "
+    "open the channel and look, then decide about the new text";
+static const char STATES_LOOK_CLOSED[] =
+    "look first: the service says that it no longer has the message, and Simple has closed it; "
+    "the new text goes out as a new post; "
+    "if you see the message on the channel all the same, delete it there by hand before you approve";
+static const char STATES_LOOK_CLOSED_BEGUN[] =
+    "look first: the service says that it no longer has the message, and Simple has closed it; "
+    "if you see the message on the channel all the same, delete it there by hand";
+
+static bool sheet_states_is_hex_id(const char *text) {
+    for (size_t idx = 0u; idx < 32u; idx++) {
+        char symbol = text[idx];
+        bool is_digit = symbol >= '0' && symbol <= '9';
+        bool is_lower = symbol >= 'a' && symbol <= 'f';
+        if (!is_digit && !is_lower) return false;
+    }
+    return true;
+}
+
+static bool sheet_states_is_end(const char *text) {
+    return text[0] == '\0' || (text[0] == '\n' && text[1] == '\0');
+}
+
+static bool sheet_states_exact(const char *line, const char *sentence) {
+    size_t len = strlen(sentence);
+    return strncmp(line, sentence, len) == 0 && sheet_states_is_end(line + len);
+}
+
+static bool sheet_states_with_id(const char *line, const char *head, const char *tail) {
+    size_t head_len = strlen(head);
+    size_t tail_len = strlen(tail);
+    if (strncmp(line, head, head_len) != 0) return false;
+    if (!sheet_states_is_hex_id(line + head_len)) return false;
+    if (strncmp(line + head_len + 32u, tail, tail_len) != 0) return false;
+    return sheet_states_is_end(line + head_len + 32u + tail_len);
+}
+
 bool sheet_states_tells_of_the_older_message(const char *line) {
-    return sheet_states_starts(line, "settle first: an earlier change of this post has no answer yet; ") ||
-           sheet_states_starts(line, "look first: the channel has rejected the message that is online ");
+    if (sheet_states_with_id(line, STATES_SETTLE_HEAD, STATES_SETTLE_TAIL)) return true;
+    if (sheet_states_exact(line, STATES_LOOK_REJECTED)) return true;
+    if (sheet_states_exact(line, STATES_LOOK_CLOSED)) return true;
+    return sheet_states_exact(line, STATES_LOOK_CLOSED_BEGUN);
 }
 
 static bool sheet_states_only_reports(const char *line) {

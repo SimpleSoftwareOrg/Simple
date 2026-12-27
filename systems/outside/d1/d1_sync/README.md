@@ -27,7 +27,7 @@ the same order. `RESV_CHANGED` reads from two minutes before the cursor; `RESV_M
 of `outside.venue`; `EVENT_CONTENT` re-reads upcoming events every 600 s with page size 5 and no sweep gap;
 an empty calendar lets an empty listing sweep (`D1_PAGE_EMPTY_OK`).
 
-The tick emits `d1.started` and `outcall.want` (service 1, one attempt, 10 s; a `PUSH` 15 s). The fold of
+The tick emits `d1.started` and `outcall.want` (service 1, one attempt; a read 5 s, after two late tries of a list every page of its next try 10 s, see `shared/outside_patience`; a `PUSH` 15 s). The fold of
 `d1.started` opens the call, sets the give-up count (120) and adds 6 s to the hold. `outcall.done` of the open call
 (same call, operation and service) becomes `d1.ended`, after `resv.apply` (verdict `APPLIED`) or `resv.fail`
 (verdict `FAILED`, the reason from the answer's tail) of a `CHECK` or `PUSH` answered `OK`. A call with no answer is

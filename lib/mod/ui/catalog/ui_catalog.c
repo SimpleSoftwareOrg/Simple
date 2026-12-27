@@ -21,7 +21,7 @@ static const ev_field ui_closed_fields[] = {
     {.name = "drop_bytes", .scalar = EV_U32, .offset = offsetof(ui_closed, drop_bytes), .count = 1,
      .bounded = true, .low = 0, .high = UI_DROP_MAX},
     {.name = "reason", .scalar = EV_U8, .offset = offsetof(ui_closed, reason), .count = 1,
-     .bounded = true, .low = UI_CLOSED_PEER_GONE, .high = UI_CLOSED_OTHER_SIGNIN},
+     .bounded = true, .low = UI_CLOSED_PEER_GONE, .high = UI_CLOSED_STALE_TIMEOUT},
     {.name = "skipped", .scalar = EV_U8, .offset = offsetof(ui_closed, skipped), .count = 1},
     {.name = "reserved", .scalar = EV_U8, .role = EV_RESERVED, .offset = offsetof(ui_closed, reserved),
      .count = UI_CLOSED_RESERVED_BYTES},

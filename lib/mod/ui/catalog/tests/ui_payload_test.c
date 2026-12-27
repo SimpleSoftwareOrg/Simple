@@ -44,7 +44,7 @@ static void expect_reserved_zero(ctest_t *test, const ev_entry *entry, uint32_t 
 }
 
 static ui_closed closed_fixed(void) {
-    ui_closed fixed = {.conn = 4, .sent = UINT64_MAX, .drop_bytes = UI_DROP_MAX, .reason = UI_CLOSED_OTHER_SIGNIN,
+    ui_closed fixed = {.conn = 4, .sent = UINT64_MAX, .drop_bytes = UI_DROP_MAX, .reason = UI_CLOSED_STALE_TIMEOUT,
                        .skipped = 255};
     return fixed;
 }
@@ -104,16 +104,16 @@ static void t_closed_values_out_of_range_are_refused(ctest_t *test) {
     ui_closed fixed = closed_fixed();
     fixed.reason = 0;
     CHECK_EQ_I64(test, verdict(&ui_closed_entry, finish(&fixed, sizeof fixed, 0)), EVCAT_OUT_OF_RANGE);
-    fixed.reason = UI_CLOSED_OTHER_SIGNIN + 1;
+    fixed.reason = UI_CLOSED_STALE_TIMEOUT + 1;
     CHECK_EQ_I64(test, verdict(&ui_closed_entry, finish(&fixed, sizeof fixed, 0)), EVCAT_OUT_OF_RANGE);
     fixed = closed_fixed();
     fixed.drop_bytes = UI_DROP_MAX + 1;
     CHECK_EQ_I64(test, verdict(&ui_closed_entry, finish(&fixed, sizeof fixed, 0)), EVCAT_OUT_OF_RANGE);
 }
 
-static void t_closed_takes_every_reason_from_one_to_thirteen(ctest_t *test) {
+static void t_closed_takes_every_reason_from_one_to_nine(ctest_t *test) {
     ui_closed fixed = closed_fixed();
-    for (uint8_t reason = 1; reason <= 13; reason++) {
+    for (uint8_t reason = 1; reason <= 9; reason++) {
         fixed.reason = reason;
         CHECK_EQ_I64(test, verdict(&ui_closed_entry, finish(&fixed, sizeof fixed, 0)), EVCAT_VALID);
     }
@@ -170,7 +170,7 @@ CTEST_SUITE("ui_payload",
             {"action_reserved_is_zero", t_action_reserved_is_zero},
             {"closed_is_fixed_and_reserved_is_zero", t_closed_is_fixed_and_reserved_is_zero},
             {"closed_values_out_of_range_are_refused", t_closed_values_out_of_range_are_refused},
-            {"closed_takes_every_reason_from_one_to_thirteen", t_closed_takes_every_reason_from_one_to_thirteen},
+            {"closed_takes_every_reason_from_one_to_nine", t_closed_takes_every_reason_from_one_to_nine},
             {"viewer_is_fixed", t_viewer_is_fixed},
             {"person_zero_is_refused", t_person_zero_is_refused},
             {"viewer_slot_way_and_how_out_of_range_are_refused", t_viewer_slot_way_and_how_out_of_range_are_refused},

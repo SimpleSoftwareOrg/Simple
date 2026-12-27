@@ -3,6 +3,7 @@
 #include <string.h>
 
 #include "systems/outside/viva/viva_sync/tests/viva_sync_fuzz.h"
+#include "systems/outside/shared/outside_patience/tests/patiencefx.h"
 
 enum { MICROS = 1000000, HTTP_TOP = 599, RETRY_TOP = 3600, MARGIN = 120, WINDOW_TOP = 86400, FAILING_AGE = 86400 };
 
@@ -45,9 +46,10 @@ static bool arg_holds(const viva_sync_sync *sync, uint16_t operation, const viva
     return (uint64_t)arg->to_utc - (uint64_t)arg->from_utc <= WINDOW_TOP;
 }
 
-static bool want_holds(const viva_started *started, const outcall_want *want) {
+static bool want_holds(const viva_sync_sync *sync, const viva_started *started, const outcall_want *want) {
     if (want->call != started->call || want->operation != started->operation) return false;
-    if (want->service != VIVA_SYNC_SERVICE || want->budget_ms != VIVA_SYNC_BUDGET_MS) return false;
+    if (want->service != VIVA_SYNC_SERVICE) return false;
+    if (want->budget_ms != patiencefx_limit(sync->late, started->operation, VIVA_SYNC_BUDGET_MS)) return false;
     return want->attempts_max == VIVA_SYNC_ATTEMPTS && memcmp(want->arg, started->arg, sizeof want->arg) == 0;
 }
 
@@ -62,7 +64,7 @@ static bool started_holds(const viva_sync_sync *sync, uint32_t step, int64_t tim
     if (!fuzz_known(started.operation) || started.call != fuzz_next(sync->call) || arg.now_utc != time_us / MICROS) {
         return false;
     }
-    return want_holds(&started, &want) && arg_holds(sync, started.operation, &arg, step);
+    return want_holds(sync, &started, &want) && arg_holds(sync, started.operation, &arg, step);
 }
 
 static bool tick_outputs_hold(const viva_sync_sync *sync, const fuzz_record *record) {

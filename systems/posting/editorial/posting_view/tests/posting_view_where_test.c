@@ -140,6 +140,46 @@ static void t_waiting_counts_posts_that_nobody_has_seen_yet(ctest_t *test) {
     CHECK(test, !posting_view_where_waiting_says(test, POSTING_TOOL_WAITING_ALL, "not_seen_online"));
 }
 
+static void posting_view_where_seed_word(ctest_t *test, uint32_t index, uint32_t person) {
+    const publications_record *pub = &posting_view_bench_pubs()->records[index];
+    editorial_pub_live live = {.live_utc = 1, .person = person, .channel = pub->channel, .actor = EDITORIAL_PUB_ACTOR_PERSON};
+    const ev_head head = {.kind = EDITORIAL_PUB_LIVE, .len = sizeof live, .time_us = POSTING_VIEW_BENCH_BASE_US};
+    memcpy(live.pub_id, pub->pub_id, EDITORIAL_ID_BYTES);
+    posting_view_where_seed_gone(test, pub->pub_id, pub->channel, 12345);
+    CHECK(test, pub_marks_fold(posting_view_bench_marks(), &head, &live));
+}
+
+static void t_the_word_of_a_person_says_who_and_when(ctest_t *test) {
+    editorial_posting_answered ans;
+    posting_view_where_seed_unseen(test, &ans);
+    posting_view_where_seed_word(test, 0u, 7u);
+    posting_view_where_render(test, &ans);
+    CHECK_EQ_U64(test, posting_view_where_count_text(" note=a look did not find it, but person 7 saw it online, said on "), 1u);
+    CHECK_EQ_U64(test, posting_view_where_count_text("in review by Google"), 0u);
+    CHECK_EQ_U64(test, posting_view_where_count_text("note=not yet seen online"), 1u);
+    CHECK(test, posting_view_where_waiting_says(test, POSTING_TOOL_WAITING, "\nnot_seen_online count=1 in_review_by_google=0 "));
+    CHECK_EQ_U64(test, posting_view_where_count_text("\nseen_by_person post="), 1u);
+    CHECK_EQ_U64(test, posting_view_where_count_text(" ch=1 action=none: a look did not find it, but person 7 saw it online, said on "), 1u);
+    CHECK(test, posting_view_where_waiting_says(test, POSTING_TOOL_WAITING_ALL, "\nseen_by_person post="));
+    CHECK_EQ_U64(test, posting_view_where_count_text("more="), 0u);
+    posting_view_bench_posts()->entries[0].state = EDITORIAL_POST_WITHDRAWN_STATE;
+    CHECK(test, !posting_view_where_waiting_says(test, POSTING_TOOL_WAITING, "seen_by_person"));
+}
+
+static void t_waiting_names_five_words_and_counts_the_rest(ctest_t *test) {
+    editorial_posting_answered ans;
+    posting_view_where_open(test, &ans, 54u);
+    posting_view_where_seed_channel(1u, EDITORIAL_CLASS_LISTING, CHANNELS_SERVICE_BUSINESS);
+    for (uint8_t num = 1u; num <= 7u; num++) {
+        posting_view_where_seed_post(num, 1u, 3u, ans.event_id);
+        posting_view_where_seed_pub(num, 1u, EDITORIAL_PUB_LIVE_STATE, NULL);
+        posting_view_where_seed_word(test, num - 1u, 7u);
+    }
+    CHECK(test, posting_view_where_waiting_says(test, POSTING_TOOL_WAITING_ALL, "\nseen_by_person more=2 action=none (show says who and when)\n"));
+    CHECK_EQ_U64(test, posting_view_where_count_text("\nseen_by_person post="), 5u);
+    CHECK(test, !posting_view_where_waiting_says(test, POSTING_TOOL_WAITING_ALL, "not_seen_online"));
+}
+
 static void t_a_post_of_an_event_that_is_over_is_not_looked_for(ctest_t *test) {
     editorial_posting_answered ans;
     posts_entry *entries = posting_view_bench_posts()->entries;
@@ -417,6 +457,8 @@ static void t_a_long_where_list_says_it_too(ctest_t *test) {
 }
 
 CTEST_SUITE("posting_view_where",
+            {"the_word_of_a_person_says_who_and_when", t_the_word_of_a_person_says_who_and_when},
+            {"waiting_names_five_words_and_counts_the_rest", t_waiting_names_five_words_and_counts_the_rest},
             {"says_who_has_not_seen_the_post_yet", t_where_says_who_has_not_seen_the_post_yet},
             {"says_nothing_about_a_channel_that_is_run_by_hand", t_where_says_nothing_about_a_channel_that_is_run_by_hand},
             {"still_looks_for_a_post_while_its_event_runs", t_where_still_looks_for_a_post_while_its_event_runs},

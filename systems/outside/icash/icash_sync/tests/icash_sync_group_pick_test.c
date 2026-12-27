@@ -5,7 +5,7 @@
 #include "ctest/ctest.h"
 #include "systems/outside/icash/icash_sync/tests/icash_sync_bench.h"
 
-enum { CATEGORY_KEY = 1, LOCAL_ITEM_KEY = 2, LOCAL_ITEM_CHANGE = 9, NOTE_MISSING = 0xFF };
+enum { CATEGORY_KEY = 1, LOCAL_ITEM_KEY = 2, LOCAL_ITEM_CHANGE = 9, NOTE_MISSING = 0xFF, SHORT_MS = 5000 };
 
 static icash_sync_sync image;
 static icash_started chosen;
@@ -47,7 +47,7 @@ static void t_the_first_tick_from_a_zeroed_slice_asks_for_the_group_list(ctest_t
     CHECK(test, want_of_tick(&want));
     memcpy(&arg, want.arg, sizeof arg);
     CHECK_EQ_U64(test, want.operation, ICASH_OP_GROUPS);
-    CHECK_EQ_U64(test, want.budget_ms, ICASH_SYNC_BUDGET_LIST_MS);
+    CHECK_EQ_U64(test, want.budget_ms, SHORT_MS);
     CHECK_EQ_U64(test, arg.offset, 0);
     CHECK_EQ_U64(test, arg.prev_id, 0);
     CHECK_EQ_U64(test, arg.count, 0);

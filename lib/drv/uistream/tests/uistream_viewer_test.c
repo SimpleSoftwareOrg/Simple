@@ -192,14 +192,14 @@ static void expect_change(ctest_t *test, uistream_who next, uint64_t reason) {
     CHECK_EQ_I64(test, seen().count, 1);
 }
 
-static void t_a_sign_in_that_ended_closes_with_ten(ctest_t *test) {
-    expect_change(test, (uistream_who){.person = 0}, UI_CLOSED_SIGNIN_ENDED);
+static void t_a_sign_in_that_ended_closes(ctest_t *test) {
+    expect_change(test, (uistream_who){.person = 0}, UI_CLOSED_UNKNOWN);
 }
 
-static void t_another_person_session_or_how_closes_with_thirteen(ctest_t *test) {
-    expect_change(test, (uistream_who){.person = 4, .session = 5, .how = UI_HOW_OUTSIDE}, UI_CLOSED_OTHER_SIGNIN);
-    expect_change(test, (uistream_who){.person = 3, .session = 6, .how = UI_HOW_OUTSIDE}, UI_CLOSED_OTHER_SIGNIN);
-    expect_change(test, (uistream_who){.person = 3, .session = 5, .how = UI_HOW_SESSION}, UI_CLOSED_OTHER_SIGNIN);
+static void t_another_person_session_or_how_closes(ctest_t *test) {
+    expect_change(test, (uistream_who){.person = 4, .session = 5, .how = UI_HOW_OUTSIDE}, UI_CLOSED_UNKNOWN);
+    expect_change(test, (uistream_who){.person = 3, .session = 6, .how = UI_HOW_OUTSIDE}, UI_CLOSED_UNKNOWN);
+    expect_change(test, (uistream_who){.person = 3, .session = 5, .how = UI_HOW_SESSION}, UI_CLOSED_UNKNOWN);
 }
 
 static void t_the_next_connection_has_the_new_person(ctest_t *test) {
@@ -223,7 +223,7 @@ static void t_a_window_without_a_person_that_gets_one_closes(ctest_t *test) {
     CHECK_EQ_U64(test, seen().opened, 1);
     name_all((uistream_who){.person = 4, .how = UI_HOW_SETTINGS});
     CHECK(test, uistreamkit_go(SETTLE_MS));
-    CHECK_EQ_U64(test, seen().last_reason, UI_CLOSED_OTHER_SIGNIN);
+    CHECK_EQ_U64(test, seen().last_reason, UI_CLOSED_UNKNOWN);
 }
 
 static void t_a_person_known_in_no_known_way_is_nobody(ctest_t *test) {
@@ -268,8 +268,8 @@ CTEST_SUITE("uistream_viewer",
             {"without_the_call_the_stored_bytes_are_the_old_ones", t_without_the_call_the_stored_bytes_are_the_old_ones},
             {"a_viewer_that_had_to_wait_is_stored_once", t_a_viewer_that_had_to_wait_is_stored_once},
             {"the_counter_never_reaches_the_way", t_the_counter_never_reaches_the_way},
-            {"a_sign_in_that_ended_closes_with_ten", t_a_sign_in_that_ended_closes_with_ten},
-            {"another_person_session_or_how_closes_with_thirteen", t_another_person_session_or_how_closes_with_thirteen},
+            {"a_sign_in_that_ended_closes", t_a_sign_in_that_ended_closes},
+            {"another_person_session_or_how_closes", t_another_person_session_or_how_closes},
             {"the_next_connection_has_the_new_person", t_the_next_connection_has_the_new_person},
             {"a_window_without_a_person_that_gets_one_closes", t_a_window_without_a_person_that_gets_one_closes},
             {"a_person_known_in_no_known_way_is_nobody", t_a_person_known_in_no_known_way_is_nobody},

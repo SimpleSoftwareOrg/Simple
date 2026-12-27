@@ -1,13 +1,13 @@
 # `ui` catalog
 
-The four events of a page. `docs/ui-stream.md` is the first design, with three events and the reasons 1 to 9; what stands here is newer. A driver pushes them (`lib/drv/uistream` for a window on the same machine), and the application's
+The four events of a page. `docs/ui-stream.md` is the first design, with three events; what stands here is newer. A driver pushes them (`lib/drv/uistream` for a window on the same machine), and the application's
 folds and handlers consume them.
 
 | Entry | Fixed | Fields | Tail |
 |---|---|---|---|
 | `ui.opened` | 16 B | `conn` u64, `slot` u8 (0..3), 7 reserved bytes | none |
 | `ui.action` | 16 B | `conn` u64, `bytes` u32 (1..16384, the tail length), 4 reserved bytes | the client line as received, without `\n` |
-| `ui.closed` | 24 B | `conn` u64, `sent` u64, `drop_bytes` u32 (0..16385), `reason` u8 (1..13), `skipped` u8, 2 reserved bytes | none |
+| `ui.closed` | 24 B | `conn` u64, `sent` u64, `drop_bytes` u32 (0..16385), `reason` u8 (1..9), `skipped` u8, 2 reserved bytes | none |
 | `ui.viewer` | 24 B | `conn` u64, `person` u32 (not 0), `session` u32 (0: none), `slot` u8 (0..15), `way` u8 (1..2), `how` u8 (1..3), `spare_byte` u8 (0), `spare_word` u32 (0) | none |
 
 ## Who looks
@@ -42,24 +42,18 @@ may come twice is known by its person and the number that the page gave it (#173
 | 3 | a line too long | `uistream` |
 | 4 | no progress in writing | `uistream` |
 | 5 | the server stopped, or the event file was opened again | `uistream`, only the second |
-| 6 | not known | nobody yet |
+| 6 | not known | `uistream`, when the person of a window changed or is gone |
 | 7 | a bad frame (an empty line) | `uistream` |
 | 8 | a page too large to draw | nobody yet |
 | 9 | stale for too long | `uistream` |
-| 10 | the sign-in ended | `uistream`, when the application names a person |
-| 11 | the same person opened a newer page and has no more room | nobody yet |
-| 12 | the same page came again | nobody yet |
-| 13 | another person or sign-in is there now | `uistream`, when the application names a person |
 
 ## The order of release
 
-First comes a release whose front system has `ui.viewer` as an input, reads the person from it and knows the reasons up to 13. Only a later release gives
-`uistream` a person. An older program takes a reason above 9 from the file without checking it, so its folds meet a number they do
-not know. It skips `ui.viewer`, whose kind it does not know, but still reads the presses after it, so it would see presses without a person.
+First comes a release whose front system has `ui.viewer` as an input and reads the person from it. Only a later release gives `uistream` a person.
+An older program skips `ui.viewer`, whose kind it does not know, but still reads the presses after it, so it would see presses without a person.
 
 ## The lock
 
 `ui.lock` holds the hashes and ranges; regenerate it with
 `python3 -I -B tools/evlock.py --root . write lib/mod/ui/catalog > lib/mod/ui/catalog/ui.lock` after any change.
-Never change an entry that has shipped. One thing may: a range can grow wider, never narrower. `ui.closed.reason` did, from 9 to 13; the bytes and the hash
-of the entry are the same.
+Never change an entry that has shipped.

@@ -74,7 +74,33 @@ static void t_a_new_deletion_names_the_same_change(ctest_t *test) {
     CHECK_EQ_U64(test, event.remote_id_bytes, 3u);
 }
 
+static char resolve_case_room[256];
+static sent_words_event resolve_case_event;
+static resolve_words_case resolve_case_words;
+static posting_when_answer resolve_case_answer;
+
+static void t_base_words_and_time_over(ctest_t *test) {
+    const publications_record record = case_record();
+    const posting_when_moment due = {.utc = 1800000000};
+    posting_view_buf buf = {.data = resolve_case_room, .cap = sizeof resolve_case_room - 1u};
+    uint8_t event_id[EDITORIAL_ID_BYTES] = {1u};
+    resolve_case_clock clock = {.event_id = event_id, .missed_limit = 3600u};
+    resolve_case_answer = (posting_when_answer){.due = due, .now_utc = 1800000500, .start = {.utc = 1800000100}};
+    memset(&resolve_case_event, 0, sizeof resolve_case_event);
+    resolve_case_init_words(&record, 1800000500, &due, &resolve_case_words);
+    resolve_case_words.event = &resolve_case_event;
+    CHECK_EQ_U64(test, resolve_case_words.is_edit, 0u);
+    CHECK_EQ_U64(test, resolve_case_words.is_withdrawn, 1u);
+    CHECK_EQ_U64(test, resolve_case_words.is_newer, 1u);
+    CHECK(test, resolve_case_time_over(&buf, &resolve_case_words, &clock, &resolve_case_answer));
+    CHECK_EQ_U64(test, resolve_case_answer.outcome, POSTING_WHEN_AFTER_START);
+    resolve_case_answer = (posting_when_answer){.due = due, .now_utc = 1800000500, .start = {.utc = 1800005000}};
+    buf = (posting_view_buf){.data = resolve_case_room, .cap = sizeof resolve_case_room - 1u};
+    CHECK(test, !resolve_case_time_over(&buf, &resolve_case_words, &clock, &resolve_case_answer));
+}
+
 CTEST_SUITE("resolve_case",
+            {"base_words_and_time_over", t_base_words_and_time_over},
             {"the_state_names_the_next_step", t_the_state_names_the_next_step},
             {"a_second_send_is_refused_with_its_reason", t_a_second_send_is_refused_with_its_reason},
             {"the_events_name_the_same_send", t_the_events_name_the_same_send},

@@ -47,7 +47,7 @@ knows them is its own matter, for example one person whom the settings name (`ho
 - With a person, `ui.viewer` is stored in place of `ui.opened`, way 1. The low half of `conn` is then the way in its top three bits and a counter from 1.
 - Without the call, with person 0 or with a `how` outside of 1 to 3: `ui.opened`, byte for byte as before.
 - The call is asked when a client connects, and in each turn for each open connection before anything is read, so it must be cheap. When its answer
-  changes, the driver closes: nobody (person 0 or an unknown `how`) now means 10, everything else 13. A line that came with the change is not stored. The window connects again by itself.
+  changes, the driver closes with 6. A line that came with the change is not stored. The window connects again by itself.
 - `kinds.viewer` is looked at only with the call. The entry must then be an input of the front system.
 
 ## Each turn
@@ -58,7 +58,7 @@ knows them is its own matter, for example one person whom the settings name (`ho
 | again | when the event file was opened again (another `starts`), each connection is closed (5) |
 | notices | a `ui.closed` that could not be pushed is pushed |
 | refresh | when the synced end of the event file moved, or live figures are due: read the selector state and ask `REFRESH` |
-| person | ask `person`; a changed answer closes the connection (10 or 13) |
+| person | ask `person`; a changed answer closes the connection (6) |
 | read | up to four receives per slot; each complete line is pushed as `ui.action` |
 | fill | ask `NEXT` until nothing is left or the 64 KiB queue has no room (then the slot is stale) |
 | flush | up to four sends per slot |
@@ -66,7 +66,7 @@ knows them is its own matter, for example one person whom the settings name (`ho
 | accept | one new client when a slot is free, no notice waits and nothing is held; push `ui.opened` or `ui.viewer` |
 
 Close reasons written: 1 peer gone, 2 send failed, 3 line too long (16385 bytes with no newline), 4 stalled
-write, 5 the event file was opened again, 7 bad frame (empty line), 9 stale timeout, 10 the sign-in ended, 13 another person or sign-in. The driver polls every 50 ms (`idle_ms`), is never busy and
+write, 5 the event file was opened again, 6 the person of a window changed, 7 bad frame (empty line), 9 stale timeout. The driver polls every 50 ms (`idle_ms`), is never busy and
 takes no deliveries.
 
 ## Known limits

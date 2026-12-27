@@ -11,7 +11,7 @@ static const char *const range_lines[] = {
     "range field slot 0 3\n",
     "range field bytes 1 16384\n",
     "range field drop_bytes 0 16385\n",
-    "range field reason 1 13\n",
+    "range field reason 1 9\n",
     "range field person 1 4294967295\n",
     "range field slot 0 15\n",
     "range field way 1 2\n",

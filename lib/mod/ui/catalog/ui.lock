@@ -5,7 +5,7 @@ range field slot 0 3
 range field bytes 1 16384
 2 ui.closed 9fb308b7f727a1e30e301bccd680aa9ded7a4f19e1160bc5c1ec003272e43789
 range field drop_bytes 0 16385
-range field reason 1 13
+range field reason 1 9
 3 ui.viewer 6ee1185f1190af64e6dfe0123a7d50b2082a24e31ba6f7e5489aee4fb4eedb05
 range field person 1 4294967295
 range field slot 0 15

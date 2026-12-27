@@ -3,16 +3,17 @@
 The process-driver row the factory uses to read a pull request's checks (#308), and the checks it rests on.
 Pure: no I/O, no allocation. `pull_rows_build` fills one `procd_program` row named `gh-pull`.
 
-- `pull_rows_spec {program, home, config}`: the `gh` program path, the home directory and the existing GH config
+- `pull_rows_spec {program, home, config, repository}`: the `gh` program path, the home directory and the existing GH config
   directory. Each is an absolute plain path of at most 256 bytes, checked by `clone_rows_path_ok`: segments of
   `A-Z a-z 0-9 . _ -`, never empty, `.` or `..`. Nothing is read or copied from `config`.
+  `repository` is `OWNER/NAME` (`clone_rows_repository_ok`).
 - `pull_rows_build(spec, rows)`: writes `HOME=<home>` and `GH_CONFIG_DIR=<config>` into `rows->home` and
-  `rows->config`, lists the seven environment entries (nothing is inherited), and fills the row with program
+  `rows->config`, copies the templates into `rows->templates`, lists the seven environment entries (nothing is inherited), and fills the row with program
   `gh-pull`, path `spec->program`, nine templates and that environment. A bad spec or NULL argument returns false and
   leaves a cleared struct.
 
 The nine templates are the arguments `pr`, `view`, the pull number (`PROCD_SLOT_UINT` from the request), `--repo`,
-`SimpleSoftwareOrg/jui`, `--json`, `state,statusCheckRollup,mergeable`, `--jq` and `pull_rows_expression`. The expression is
+the repository, `--json`, `state,statusCheckRollup,mergeable`, `--jq` and `pull_rows_expression`. The expression is
 one string:
 
 ```

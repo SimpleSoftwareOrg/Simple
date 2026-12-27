@@ -33,7 +33,7 @@ static const row_expect closed_rows[] = {
     {"conn", EV_U64, EV_PLAIN, 0, 1, false, 0, 0},
     {"sent", EV_U64, EV_PLAIN, 8, 1, false, 0, 0},
     {"drop_bytes", EV_U32, EV_PLAIN, 16, 1, true, 0, UI_DROP_MAX},
-    {"reason", EV_U8, EV_PLAIN, 20, 1, true, UI_CLOSED_PEER_GONE, UI_CLOSED_OTHER_SIGNIN},
+    {"reason", EV_U8, EV_PLAIN, 20, 1, true, UI_CLOSED_PEER_GONE, UI_CLOSED_STALE_TIMEOUT},
     {"skipped", EV_U8, EV_PLAIN, 21, 1, false, 0, 0},
     {"reserved", EV_U8, EV_RESERVED, 22, UI_CLOSED_RESERVED_BYTES, false, 0, 0},
 };
@@ -129,15 +129,13 @@ static void t_every_entry_passes_the_layout_rules(ctest_t *test) {
 static void t_close_reasons_keep_their_values(ctest_t *test) {
     const int64_t reasons[] = {UI_CLOSED_PEER_GONE,     UI_CLOSED_SEND_FAILED, UI_CLOSED_LINE_TOO_LONG,
                                UI_CLOSED_STALLED_WRITE, UI_CLOSED_SERVER_STOP, UI_CLOSED_UNKNOWN,
-                               UI_CLOSED_BAD_FRAME,     UI_CLOSED_RENDER_OVERFLOW, UI_CLOSED_STALE_TIMEOUT,
-                               UI_CLOSED_SIGNIN_ENDED,  UI_CLOSED_NEWER_PAGE, UI_CLOSED_SAME_PAGE,
-                               UI_CLOSED_OTHER_SIGNIN};
+                               UI_CLOSED_BAD_FRAME,     UI_CLOSED_RENDER_OVERFLOW, UI_CLOSED_STALE_TIMEOUT};
     int64_t want = 1;
     for (size_t index = 0; index < sizeof reasons / sizeof reasons[0]; index++) {
         CHECK_EQ_I64(test, reasons[index], want);
         want++;
     }
-    CHECK_EQ_I64(test, want, 14);
+    CHECK_EQ_I64(test, want, 10);
     CHECK_EQ_U64(test, UI_MAX_CONN, 4);
 }
 
