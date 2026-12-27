@@ -1,6 +1,7 @@
 #include <stdio.h>
 #include <string.h>
 
+#include "ctest/ctest.h"
 #include "systems/posting/system/tests/posting_approval_kit.h"
 
 enum { WAY_BOT = 1, WAY_STORY = 32, WAY_NAME = 24, WAY_STEPS = 12, WAY_SUBJECT = 32, WAY_ROW = 1024,

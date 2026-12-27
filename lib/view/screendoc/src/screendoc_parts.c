@@ -60,8 +60,15 @@ static void parts_catalog(const screendoc_spot *spot, const screendoc_kind *kind
     screendoc_refuse(spot->judge, spot->where, &reason);
 }
 
+static bool parts_hides(const json_value_t *part, const json_value_t *given) {
+    bool hidden = false;
+    if (json_len(given) != 1 || !json_get_bool(screendoc_get(given, "hidden"), &hidden) || !hidden) return false;
+    return screendoc_is(part, "Text") && json_type(screendoc_get(part, "text")) == JSON_STRING;
+}
+
 static void parts_label(const screendoc_spot *spot, const json_value_t *given) {
     static const char *const keys[] = {"label", "description"};
+    if (parts_hides(spot->part->value, given)) return;
     if (!screendoc_only(spot->judge, spot->where, given, screendoc_names_text(keys, 2))) return;
     for (uint32_t index = 0; index < 2; index++) {
         const json_value_t *words = screendoc_get(given, keys[index]);

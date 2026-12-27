@@ -9,12 +9,15 @@
 #include "systems/posting/editorial/catalog/editorial_catalog.h"
 #include "systems/posting/editorial/drafting_book/drafting_book.h"
 #include "systems/posting/editorial/live_words/live_words.h"
+#include "systems/posting/editorial/lost_words/lost_words.h"
 #include "systems/posting/editorial/posting_lines/posting_lines.h"
 #include "systems/posting/editorial/posts_book/posts_book.h"
 #include "systems/posting/editorial/pub_follow_book/pub_follow_book.h"
 #include "systems/posting/editorial/publications_book/publications_book.h"
 #include "systems/posting/editorial/stand_words/stand_words.h"
 #include "systems/posting/shared/posting_content/posting_content.h"
+
+typedef bool (*post_known_rule_fn)(const void *context, const posts_entry *entry, lost_words_rule *rule);
 
 typedef struct post_known_books {
     const posting_content_state *content;
@@ -23,9 +26,13 @@ typedef struct post_known_books {
     const pub_follow_state *follow;
     const posting_alerts_state *alerts;
     const drafting_state *drafting;
+    post_known_rule_fn rule_check;
+    const void *rule_context;
 } post_known_books;
 
 void post_known_put_why(const post_known_books *books, posting_view_buf *buf, const posting_alert_record *lost);
+bool post_known_put_rule_why(const post_known_books *books, posting_view_buf *buf, const posts_entry *entry);
+bool post_known_put_rule_parts(const post_known_books *books, posting_view_buf *buf, const posts_entry *entry);
 const uint8_t *post_known_lost_change(const post_known_books *books, const uint8_t post_id[EDITORIAL_ID_BYTES]);
 void post_known_note_rights(const post_known_books *books, live_words_case *item, const posting_alert_record *record);
 uint8_t post_known_change_is_ended(const post_known_books *books, const posts_entry *entry, uint8_t channel);

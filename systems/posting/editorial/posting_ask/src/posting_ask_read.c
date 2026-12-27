@@ -1,8 +1,6 @@
-#include <string.h>
-
 #include "systems/posting/editorial/posting_ask/src/posting_ask_internal.h"
 
-static void answer_page(const posting_ask_run *run) {
+void posting_ask_do_waiting(const posting_ask_run *run) {
     posting_request_page page = {0};
     posting_ask_answer_spec spec;
     if (!posting_request_read_page(run->reader, &page)) {
@@ -12,10 +10,6 @@ static void answer_page(const posting_ask_run *run) {
     spec = (posting_ask_answer_spec){.revision = page.offset, .count = page.limit,
                                      .outcome = POSTING_OUTCOME_OK, .audit_outcome = POSTING_AUDIT_ALLOWED};
     posting_ask_emit_reply(run, &spec);
-}
-
-void posting_ask_do_waiting(const posting_ask_run *run) {
-    answer_page(run);
 }
 
 void posting_ask_do_show(const posting_ask_run *run) {
@@ -52,10 +46,6 @@ void posting_ask_do_where(const posting_ask_run *run) {
     spec = (posting_ask_answer_spec){.event_id = event_id, .count = shown,
                                      .outcome = POSTING_OUTCOME_OK, .audit_outcome = POSTING_AUDIT_ALLOWED};
     posting_ask_emit_reply(run, &spec);
-}
-
-void posting_ask_do_alerts(const posting_ask_run *run) {
-    answer_page(run);
 }
 
 void posting_ask_do_waiting_all(const posting_ask_run *run) {

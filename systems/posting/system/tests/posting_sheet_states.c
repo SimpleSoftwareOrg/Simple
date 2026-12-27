@@ -3,6 +3,7 @@
 #include <string.h>
 
 #include "systems/posting/system/tests/posting_approval_kit.h"
+#include "systems/posting/system/tests/posting_kit_checks.h"
 #include "systems/posting/system/tests/posting_sheet_kit.h"
 #include "systems/posting/system/tests/posting_sheet_rows.h"
 #include "systems/posting/system/tests/posting_sheet_states.h"
@@ -42,31 +43,31 @@ static void sheet_states_withdrawn(ctest_t *test, uint16_t state) {
         approval_kit_answer(test, sheet_rows_live_answer());
         approval_kit_run_to_call(test);
     }
-    CHECK(test, approval_kit_post_tool(test, POSTING_TOOL_WITHDRAW, ""));
+    posting_kit_true(test, approval_kit_post_tool(test, POSTING_TOOL_WITHDRAW, ""), __LINE__);
     if (state == SHEET_ROWS_TAKING) approval_kit_run_to_call(test);
-    CHECK(test, approval_kit_post_tool(test, POSTING_TOOL_EDIT, ",\"text\":\"Come and dance till late\""));
+    posting_kit_true(test, approval_kit_post_tool(test, POSTING_TOOL_EDIT, ",\"text\":\"Come and dance till late\""), __LINE__);
 }
 
 static void sheet_states_live(ctest_t *test) {
     sheet_states_sent(test);
     approval_kit_answer(test, sheet_rows_live_answer());
     approval_kit_run_to_call(test);
-    CHECK(test, approval_kit_post_tool(test, POSTING_TOOL_EDIT, ",\"text\":\"Come and dance till late\""));
+    posting_kit_true(test, approval_kit_post_tool(test, POSTING_TOOL_EDIT, ",\"text\":\"Come and dance till late\""), __LINE__);
 }
 
 static void sheet_states_again(ctest_t *test) {
     char more[64];
     (void)snprintf(more, sizeof more, ",\"due_utc\":%lld", (long long)STATES_SOON);
-    CHECK(test, approval_kit_approve(test) && approval_kit_post_tool(test, POSTING_TOOL_SCHEDULE, more));
+    posting_kit_true(test, approval_kit_approve(test) && approval_kit_post_tool(test, POSTING_TOOL_SCHEDULE, more), __LINE__);
     sheet_kit_chat(test, STATES_BOT);
     for (uint32_t round = 0; round < 3u; round++) approval_kit_run_to_call(test);
-    CHECK_EQ_U64(test, approval_kit_post()->state, EDITORIAL_POST_STALE_STATE);
+    posting_kit_u64(test, approval_kit_post()->state, EDITORIAL_POST_STALE_STATE, __LINE__);
 }
 
 static void sheet_states_changing(ctest_t *test) {
-    CHECK(test, approval_kit_approve(test));
+    posting_kit_true(test, approval_kit_approve(test), __LINE__);
     approval_kit_run_to_call(test);
-    CHECK(test, approval_kit_post_tool(test, POSTING_TOOL_EDIT, ",\"text\":\"Come and dance till morning\""));
+    posting_kit_true(test, approval_kit_post_tool(test, POSTING_TOOL_EDIT, ",\"text\":\"Come and dance till morning\""), __LINE__);
 }
 
 void sheet_states_open(ctest_t *test, uint16_t state) {
@@ -106,7 +107,7 @@ static const char STATES_LOOK_CLOSED_BEGUN[] =
 
 static bool sheet_states_is_hex_id(const char *text) {
     for (size_t idx = 0u; idx < 32u; idx++) {
-        char symbol = text[idx];
+        const unsigned char symbol = (unsigned char)text[idx];
         bool is_digit = symbol >= '0' && symbol <= '9';
         bool is_lower = symbol >= 'a' && symbol <= 'f';
         if (!is_digit && !is_lower) return false;
@@ -236,7 +237,7 @@ static int64_t sheet_states_left_s(void) {
 static void sheet_states_wait(ctest_t *test) {
     approval_kit_run_to_call(test);
     while (sheet_states_left_s() > 0) {
-        const uint32_t step = sheet_states_left_s() < STATES_WAIT_S ? (uint32_t)sheet_states_left_s() : STATES_WAIT_S;
+        const uint32_t step = sheet_states_left_s() < STATES_WAIT_S ? posting_kit_seconds(sheet_states_left_s()) : STATES_WAIT_S;
         sheet_kit_done(test, e2e_tick_kind(approval_kit_bench(), EDITORIAL_CLOCK_TICK, step));
         sheet_kit_done(test, e2e_tick_channels(approval_kit_bench(), 1));
     }
@@ -247,10 +248,10 @@ static void sheet_states_goes_as_read(ctest_t *test, uint32_t promise) {
     const uint32_t alone = promise == STATES_BY_ITSELF ? 1u : 0u;
     bool is_planned;
     sheet_states_wait(test);
-    CHECK_EQ_U64(test, sheet_states_calls() - calls, alone);
+    posting_kit_u64(test, sheet_states_calls() - calls, alone, __LINE__);
     is_planned = approval_kit_post_tool(test, POSTING_TOOL_SCHEDULE, ",\"at\":\"now\"");
     for (uint32_t round = 0; round < STATES_ROUNDS; round++) approval_kit_run_to_call(test);
-    CHECK_EQ_U64(test, sheet_states_calls() - calls, promise == STATES_AFTER_SCHEDULE && is_planned ? 1u : alone);
+    posting_kit_u64(test, sheet_states_calls() - calls, promise == STATES_AFTER_SCHEDULE && is_planned ? 1u : alone, __LINE__);
 }
 
 void sheet_states_show(ctest_t *test) {

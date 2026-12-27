@@ -26,7 +26,11 @@ enum {
     POSTING_SHEETS_SHAPE_TIME = 10,
     POSTING_SHEETS_SHAPE_ABOUT = 11,
     POSTING_SHEETS_SHAPE_MORE = 12,
-    POSTING_SHEETS_SHAPE_WARNING = 13
+    POSTING_SHEETS_SHAPE_WARNING = 13,
+    POSTING_SHEETS_SHAPE_STATE_BAD = 14,
+    POSTING_SHEETS_SHAPE_STATE_ASKS = 15,
+    POSTING_SHEETS_SHAPE_STATE_CALM = 16,
+    POSTING_SHEETS_SHAPE_CHANNEL = 17
 };
 
 typedef bool (*posting_sheets_refused_fn)(const void *context, const uint8_t number[EDITORIAL_ID_BYTES]);
@@ -74,5 +78,6 @@ void posting_sheets_collect_waiting(const posting_page_wait_source *source, cons
 void posting_sheets_collect_planned(const posting_page_wait_source *source, const void *user);
 void posting_sheets_collect_not_sent(const posting_page_wait_source *source, const void *user);
 void posting_sheets_collect_post(const posting_page_show_source *source, const void *user);
+bool posting_sheets_is_left_post(const uint8_t post_id[EDITORIAL_ID_BYTES], const posting_sheets_viewer *viewer);
 
 #endif

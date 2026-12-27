@@ -46,6 +46,9 @@ colour depends on its state is a short list for each state.
 column of the row, its message is written. The button keeps its place and its height while it cannot be pressed. This is only what a person sees:
 the server refuses the press by itself.
 
+**What a reader does not hear.** `"@accessibility": {"hidden": true}` is taken only on a `Text` with fixed words, such as the dot between two
+values. A value is never hidden from a screen reader, and `hidden` stands alone.
+
 Written words can still say something wrong, and the `label` for screen readers can differ from the text. That is acceptable only because
 the server asks on a page of its own before anything happens. An application must not start an action from a screen without that page.
 The lists above lean on it too: endings such as `evil.top` or `evil.fr` are not in them and pass. **Whoever wants to remove the question page or

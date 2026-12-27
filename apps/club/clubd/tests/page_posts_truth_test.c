@@ -179,7 +179,7 @@ static void see_row(void) {
     seen.promises = page_kit_says("\"holds\":[]") && !says_doubt();
     seen.row_stands = page_kit_says(posts_kit_numbers[POSTS_KIT_WAITING]);
     seen.row_doubts = says_doubt();
-    seen.row_not_sent = page_kit_says("\"state_words\":\"Not sent\"");
+    seen.row_not_sent = page_kit_says("\"text\":\"Not sent\"");
     seen.row_online = says_online();
 }
 
@@ -187,7 +187,7 @@ static void see_page(void) {
     see_either();
     seen.promises = seen.promises || page_kit_says("\"Goes out\"");
     seen.page_doubts = says_doubt();
-    seen.page_not_sent = page_kit_says("\"state_words\":\"Not sent\"");
+    seen.page_not_sent = page_kit_says("\"text\":\"Not sent\"");
     seen.page_online = says_online();
 }
 

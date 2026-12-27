@@ -7,7 +7,7 @@
 #include "apps/club/clubd/press/clubd_press.h"
 #include "lib/drv/rootsetup/rootsetup.h"
 
-enum { CLUBD_CLUB_WIDE_BYTES = 1884, CLUBD_BLOCKS_WIDEST = 1440 };
+enum { CLUBD_CLUB_WIDE_BYTES = 1946, CLUBD_BLOCKS_WIDEST = 1440 };
 
 extern const root_club_page clubd_blocks_page;
 

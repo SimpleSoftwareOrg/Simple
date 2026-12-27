@@ -63,6 +63,9 @@ source.
   also `document` (its parts), `weight` (parts, kept bytes, drawn parts), and `join` when several reads become one list. A source of a joined block takes
   its values by `given` (`[["days", "days"]]`: argument, name of the value), any other one by `arguments`; the document of a joined block sees one
   source, `name` and `read` of `join`.
+- **`narrow`** beside `document` is for a window below 600 points: its parts take the place of those with the same `id`, or are new; a part that
+  then stands nowhere is left out. It must show the same columns as `document`, so the rights and the reads of a block never depend on the
+  window. A row of a night or a post has two lines there: the name, and under it the day and the state. `weight` is that of the heavier one.
 - **A setting** has `key`, `title`, `counts` (the counted things: "nights"), `first`, and `least`, `most`, `step`, or `choices`, or `read`.
 - **A source** has `name`, `read`, and when needed `arguments`, `rows`, `from` (argument, source, column), `also`, `only`. The row of a read `a.b` is
   `club_look_a_b` in `looks.h`.
@@ -185,7 +188,9 @@ Posting has roles of its own. An owner without one gets an empty answer, never a
 so in one sentence. A state that is missing is `false`, also the one of the roles. What is left out of the rows stands in `posting_sheets`. The scratch of these reads
 is 343 KB, the largest one in `face_day_scratch`.
 
-The pages: `posts` has the blocks `posts_not_sent` (quiet, first), `posts_waiting` and `posts_planned`; `post` has the block `post`. They only show; nothing
+The pages: `posts` has the blocks `posts_not_sent` (quiet, first), `posts_waiting` and `posts_planned`, each as one borderless `juiRows` line per row
+(night and optional channel when more than one channel is present, `title_short`, toned state or planned time, plus warnings when present); `post` has
+the block `post` (state with icon and tone, warnings, what to do and hints, text, times, facts, places, notes, about and channel). They only show; nothing
 on them approves or changes a post, and the words for Claude stand beside. `face_posts_words_of` gives a block its words, for somebody who
 reads the posts and for an owner without a role in posting, who gets the sentence how to get it. `face_reads_posts` tells which. For
 that owner the page `posts` keeps only `posts_waiting`, so that no empty list says something that is not known (`clubd_plan_posts`).

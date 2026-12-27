@@ -1,3 +1,4 @@
+#include "systems/posting/system/tests/posting_kit_checks.h"
 #include "systems/posting/system/tests/posting_sheet_kit.h"
 
 #include <stdio.h>
@@ -28,7 +29,7 @@ const char *sheet_kit_hash(void) {
 }
 
 void sheet_kit_done(ctest_t *test, evstep_rc code) {
-    CHECK_EQ_I64(test, code, EVSTEP_DONE);
+    posting_kit_i64(test, code, EVSTEP_DONE, __LINE__);
 }
 
 void sheet_kit_chat(ctest_t *test, uint8_t channel) {
@@ -160,7 +161,7 @@ void sheet_kit_name(ctest_t *test, uint8_t channel) {
 
 void sheet_kit_text(ctest_t *test, uint8_t channel) {
     (void)channel;
-    CHECK(test, approval_kit_post_tool(test, POSTING_TOOL_EDIT, ",\"text\":\"Come and sing\""));
+    posting_kit_true(test, approval_kit_post_tool(test, POSTING_TOOL_EDIT, ",\"text\":\"Come and sing\""), __LINE__);
 }
 
 void sheet_kit_event_gone(ctest_t *test, uint8_t channel) {
@@ -171,7 +172,7 @@ void sheet_kit_event_gone(ctest_t *test, uint8_t channel) {
 bool sheet_kit_look(ctest_t *test, char *text) {
     static const char label[] = "content_hash: ";
     char *found;
-    CHECK(test, approval_kit_post_tool(test, POSTING_TOOL_SHOW, ""));
+    posting_kit_true(test, approval_kit_post_tool(test, POSTING_TOOL_SHOW, ""), __LINE__);
     (void)snprintf(text, SHEET_KIT_TEXT, "%s", approval_kit_reply());
     found = strstr(text, label);
     if (found == NULL || strlen(found) <= sizeof label + SHEET_KIT_HEX) return false;
@@ -181,7 +182,7 @@ bool sheet_kit_look(ctest_t *test, char *text) {
 }
 
 void sheet_kit_read(ctest_t *test, char *text) {
-    CHECK(test, sheet_kit_look(test, text));
+    posting_kit_true(test, sheet_kit_look(test, text), __LINE__);
 }
 
 bool sheet_kit_give_back(ctest_t *test, const char *hash, bool in_period) {

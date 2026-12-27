@@ -1,6 +1,7 @@
 #include <string.h>
 
 #include "lib/fmt/sha256/sha256.h"
+#include "systems/posting/editorial/answer_words/answer_words.h"
 #include "systems/posting/editorial/drafting/drafting.h"
 #include "systems/posting/editorial/posting_compose/src/posting_compose_internal.h"
 #include "systems/posting/editorial/posting_length/posting_length.h"
@@ -17,6 +18,16 @@ static bool address_ours(const ev_view *view, const call_request *event) {
     return event->address.slot == ev_view_base(view) / EV_SCOPE_KINDS;
 }
 
+static bool load_run_books_ready(const posting_compose_run *run) {
+    const void *const books[] = {run->access, run->posts, run->rules, run->content,
+                                 run->publications, run->drafting, run->alerts,
+                                 run->follow, run->marks};
+    for (size_t index = 0u; index < sizeof books / sizeof books[0]; index++) {
+        if (books[index] == NULL) return false;
+    }
+    return true;
+}
+
 static bool load_run(const ev_view *view, posting_compose_run *run) {
     uint32_t room = 0;
     run->scratch = ev_scratch(run->out, &room);
@@ -27,9 +38,11 @@ static bool load_run(const ev_view *view, posting_compose_run *run) {
     run->publications = posting_compose_read_publications(view);
     run->drafting = posting_compose_read_drafting(view);
     run->alerts = posting_compose_read_alerts(view);
+    run->follow = posting_compose_read_follow(view);
+    run->marks = posting_compose_read_marks(view);
     if (run->scratch == NULL || room < sizeof *run->scratch) return false;
-    return run->access != NULL && run->posts != NULL && run->rules != NULL && run->content != NULL &&
-           run->publications != NULL && run->drafting != NULL && run->alerts != NULL;
+    posting_approve_reset(&run->scratch->approve_ask);
+    return load_run_books_ready(run);
 }
 
 bool posting_compose_caller_may(const posting_compose_run *run) {
@@ -55,18 +68,35 @@ static bool channel_takes_drafts(const posting_compose_run *run, uint8_t channel
     return false;
 }
 
+static void posting_compose_refuse_quote(const posting_compose_run *run, const posting_compose_input *input,
+                                         const rules_text_answer *answer) {
+    uint8_t reason = rules_posting_reason(answer->reason);
+    posting_view_buf words = {.data = run->scratch->words, .cap = sizeof run->scratch->words - 1u};
+    answer_words_refusal refusal = {.text = input->text, .match_offset = answer->match_offset,
+                                    .match_len = answer->match_len, .reason = reason};
+    posting_compose_answer reply = {.audit_outcome = POSTING_AUDIT_REFUSED, .reason = reason};
+    answer_words_text_refusal(&words, &refusal);
+    if (words.overflow || words.used == 0u) {
+        const char *fallback = reason == POSTING_REASON_RESTRICTED_TERM
+                                   ? "Refused: post text contains a restricted term.\n"
+                                   : "Refused: post text contains a forbidden price.\n";
+        posting_compose_refuse(run, POSTING_AUDIT_REFUSED, reason, fallback);
+        return;
+    }
+    words.cap = sizeof run->scratch->words;
+    posting_view_buf_raw(&words, "\n", 1u);
+    reply.words = (core_str_t){words.data, words.used};
+    posting_compose_answer_call(run, &reply);
+}
+
 static bool rules_allow_text(const posting_compose_run *run, const posting_compose_input *input) {
     rules_text_answer *answer = &run->scratch->text_answer;
     rules_post_text_req req = {.bytes = (const uint8_t *)input->text.ptr, .length = input->text.len,
                                .channel = input->channel};
     rules_check_post_text(run->rules, &req, answer);
     if (answer->allowed == 1u) return true;
-    if (answer->reason == RULES_REFUSE_RESTRICTED_TERM) {
-        posting_compose_refuse(run, POSTING_AUDIT_REFUSED, POSTING_REASON_RESTRICTED_TERM,
-                               "Refused: post text contains a restricted term.\n");
-    } else if (answer->reason == RULES_REFUSE_PRICE) {
-        posting_compose_refuse(run, POSTING_AUDIT_REFUSED, POSTING_REASON_FORBIDDEN_PRICE,
-                               "Refused: post text contains a forbidden price.\n");
+    if (answer->reason == RULES_REFUSE_RESTRICTED_TERM || answer->reason == RULES_REFUSE_PRICE) {
+        posting_compose_refuse_quote(run, input, answer);
     } else {
         posting_compose_refuse(run, POSTING_AUDIT_REFUSED, POSTING_REASON_INVALID_UTF8,
                                "Refused: post text is not valid UTF-8.\n");

@@ -14,6 +14,7 @@ c_library(
         "//systems/posting/editorial/posting_columns:posting_columns",
         "//systems/posting/editorial/posting_lines:posting_lines",
         "//systems/posting/editorial/posting_values:posting_values",
+        "//systems/posting/editorial/short_title:short_title",
         "//systems/posting/shared/posting_approval:posting_approval",
         "//systems/posting/shared/posting_content:posting_content",
         "//systems/posting/shared/posting_picture_form:posting_picture_form",
@@ -57,6 +58,12 @@ c_test(
 c_test(
     name = "posting_sheets_list_test",
     srcs = ["tests/posting_sheets_kit.c", "tests/posting_sheets_list_test.c"],
+    deps = [":kit", "//systems/posting/editorial/posting_view:waiting_kit"],
+)
+
+c_test(
+    name = "posting_sheets_tone_test",
+    srcs = ["tests/posting_sheets_kit.c", "tests/posting_sheets_tone_test.c"],
     deps = [":kit", "//systems/posting/editorial/posting_view:waiting_kit"],
 )
 

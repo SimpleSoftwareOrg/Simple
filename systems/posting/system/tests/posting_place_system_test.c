@@ -1,3 +1,4 @@
+#include "ctest/ctest.h"
 #include "systems/posting/system/tests/posting_place_kit.h"
 
 enum { PLACE_BRAND = 3, PLACE_BRAND_BIT = 4 };

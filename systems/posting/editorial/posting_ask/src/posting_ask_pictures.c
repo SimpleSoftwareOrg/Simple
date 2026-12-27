@@ -11,13 +11,9 @@ posting_when_place posting_ask_place_of(const posting_ask_facts *facts, const po
 void posting_ask_refuse_pictures(const posting_ask_run *run, const uint8_t post_id[EDITORIAL_ID_BYTES]) {
     posting_view_buf words = {.data = run->scratch->answer_tail, .cap = sizeof run->scratch->answer_tail};
     const posts_entry *entry = posts_find(run->facts.posts, post_id);
-    posting_when_place place;
-    uint8_t least = 0u;
-    if (entry == NULL || !need_words_pictures_missing(run->facts.content, entry, &least)) {
-        return;
+    if (entry == NULL) return;
+    const posting_when_place place = posting_ask_place_of(&run->facts, entry);
+    if (need_words_refuse_entry(&words, run->facts.content, entry, &place)) {
+        posting_ask_refuse_saying(run, post_id, POSTING_REASON_TOO_FEW_PICTURES, &words);
     }
-    place = posting_ask_place_of(&run->facts, entry);
-    need_words_refuse_pictures(&words, &(need_words_post){.state = entry->state, .pictures = entry->image_count, .pictures_least = least,
-                               .no_event = posting_lines_event(run->facts.content, entry->event_id) == NULL ? 1u : 0u}, &place);
-    posting_ask_refuse_saying(run, post_id, POSTING_REASON_TOO_FEW_PICTURES, &words);
 }

@@ -1,3 +1,4 @@
+#include "systems/posting/channels/catalog/channels_catalog.h"
 #include "systems/posting/editorial/posting_ask/src/posting_ask_internal.h"
 #include "systems/posting/shared/posting_missed/posting_missed.h"
 
@@ -12,28 +13,15 @@ static week_batch_outlook leaves_of(const posting_ask_run *run, const posts_entr
 
 static uint8_t waits_for(const posting_ask_run *run, const posts_entry *entry) {
     const publications_channel *channel = publications_channel_of(run->facts.pubs, entry->channel);
-    uint8_t waits = APPROVAL_WORDS_WAITS_NOT;
-    if (channel == NULL || channel->enabled == 0) waits |= APPROVAL_WORDS_WAITS_CHANNEL;
-    if (posting_alerts_stop_of(run->facts.alerts, entry->channel) != NULL) waits |= APPROVAL_WORDS_WAITS_STOPPED;
-    if (posting_alerts_switched_off(run->facts.alerts, entry->channel)) waits |= APPROVAL_WORDS_WAITS_SWITCH;
-    return waits;
-}
-
-static bool cannot_change(const posting_content_channel *channel) {
-    return channel->desc.service == CHANNELS_SERVICE_BROADCAST || channel->desc.service == CHANNELS_SERVICE_PHOTO_NET;
-}
-
-static approval_words_will will_change(const posting_ask_run *run, const posts_entry *entry, pub_follow_hold hold) {
-    if (cannot_change(&run->facts.content->channels[entry->channel - 1u])) hold = PUB_FOLLOW_HOLD_CHANNEL;
-    if (hold != PUB_FOLLOW_HOLD_NONE) return (approval_words_will){.kind = APPROVAL_WORDS_DOES_NOTHING, .hold = hold};
-    return (approval_words_will){.kind = APPROVAL_WORDS_CHANGES, .waits = waits_for(run, entry)};
+    return approval_words_waits_flags(channel == NULL || channel->enabled == 0,
+                                      posting_alerts_stop_of(run->facts.alerts, entry->channel) != NULL,
+                                      posting_alerts_switched_off(run->facts.alerts, entry->channel));
 }
 
 static void note_pause(const posting_ask_run *run, const posts_entry *entry, posting_ask_outlook *found) {
     const int64_t now_utc = run->now_us / 1000000;
     const uint64_t left_s = posting_stops_pause_left_s(&run->facts.alerts->stops, entry->channel, now_utc);
-    if (left_s == 0 || found->post.will.kind != APPROVAL_WORDS_CHANGES) return;
-    found->post.will.waits |= APPROVAL_WORDS_WAITS_PAUSE;
+    if (!approval_words_note_pause(&found->post.will, left_s)) return;
     found->leaves = (week_batch_outlook){.kind = WEEK_BATCH_OUTLOOK_PLANNED, .due_utc = now_utc + (int64_t)left_s};
 }
 
@@ -71,16 +59,18 @@ static void hold_rules(const posting_ask_run *run, const posts_entry *entry, app
 static void will_send(const posting_ask_run *run, const posts_entry *entry, posting_ask_outlook *found) {
     const uint8_t leaves = found->leaves.kind;
     uint16_t route_id = 0;
-    const bool by_itself = leaves == WEEK_BATCH_OUTLOOK_HELD || leaves == WEEK_BATCH_OUTLOOK_PLANNED;
-    approval_words_will will = {.kind = by_itself ? APPROVAL_WORDS_GOES_OUT : APPROVAL_WORDS_NEEDS_SCHEDULE, .waits = APPROVAL_WORDS_WAITS_PERSON};
-    if (leaves == WEEK_BATCH_OUTLOOK_NO_TIME) will.time = POSTING_WHEN_NO_TIME_LEFT;
-    if (leaves == WEEK_BATCH_OUTLOOK_NONE) will.time = entry->state == EDITORIAL_POST_DRAFT ? time_of(run, entry) : POSTING_WHEN_NO_CLOCK;
-    if (schedule_channel_mode(run->facts.schedule, entry->channel) == EDITORIAL_MODE_API) {
-        will.waits = waits_for(run, entry);
-        if (posting_content_has_no_place(run->facts.content, entry->post_id, &route_id)) will.waits |= APPROVAL_WORDS_WAITS_PLACE;
-    }
-    if (run->scratch->approval.older_live == POSTING_CONTENT_LIVE_LEAVING) will.waits |= APPROVAL_WORDS_WAITS_OLD;
-    found->post.will = will;
+    const approval_words_send send = {
+        .by_itself = leaves == WEEK_BATCH_OUTLOOK_HELD || leaves == WEEK_BATCH_OUTLOOK_PLANNED ? 1u : 0u,
+        .no_time = leaves == WEEK_BATCH_OUTLOOK_NO_TIME ? 1u : 0u,
+        .no_leaves = leaves == WEEK_BATCH_OUTLOOK_NONE ? 1u : 0u,
+        .entry_state = entry->state,
+        .time_outcome = leaves == WEEK_BATCH_OUTLOOK_NONE && entry->state == EDITORIAL_POST_DRAFT ? time_of(run, entry) : 0u,
+        .is_api = schedule_channel_mode(run->facts.schedule, entry->channel) == EDITORIAL_MODE_API ? 1u : 0u,
+        .waits = waits_for(run, entry),
+        .no_place = posting_content_has_no_place(run->facts.content, entry->post_id, &route_id) ? 1u : 0u,
+        .older_live = run->scratch->gate.approval.older_live,
+    };
+    found->post.will = approval_words_will_send(&send);
     find_due(run, found);
     hold_rules(run, entry, &found->post.will);
 }
@@ -91,16 +81,16 @@ static void see_week(const posting_ask_run *run, const posts_entry *entry, posti
     found->post.week_sum = found->week_sum;
 }
 
-static approval_words_will will_keep(const approval_words_post *post) {
-    const bool is_posted = post->next.hold == PUB_FOLLOW_HOLD_POSTED;
-    return (approval_words_will){.kind = APPROVAL_WORDS_DOES_NOTHING, .hold = is_posted ? PUB_FOLLOW_HOLD_POSTED : PUB_FOLLOW_HOLD_CHANNEL};
+static bool channel_holds_edit(const posting_ask_run *run, uint8_t channel) {
+    uint8_t service = run->facts.content->channels[channel - 1u].desc.service;
+    return service == CHANNELS_SERVICE_BROADCAST || service == CHANNELS_SERVICE_PHOTO_NET;
 }
 
 static void judge(const posting_ask_run *run, const posts_entry *entry, posting_ask_outlook *found) {
-    posting_content_approval *approval = &run->scratch->approval;
+    posting_content_approval *approval = &run->scratch->gate.approval;
     uint8_t why = POSTING_REASON_APPROVAL_REFUSED;
     bool may;
-    *found = (posting_ask_outlook){.post = posting_ask_words_post(run, entry), .leaves = leaves_of(run, entry)};
+    *found = (posting_ask_outlook){.post = posting_ask_words_post_of(&run->facts, entry), .leaves = leaves_of(run, entry)};
     see_week(run, entry, found);
     may = approval_words_may_approve(&found->post, approval);
     if (entry->state != EDITORIAL_POST_DRAFT && approval->approve_again == 0) return;
@@ -108,10 +98,10 @@ static void judge(const posting_ask_run *run, const posts_entry *entry, posting_
     if (why != POSTING_REASON_OK) {
         found->post.will = (approval_words_will){.kind = APPROVAL_WORDS_CANNOT, .why = why, .is_lost = may && why == POSTING_REASON_APPROVAL_REFUSED ? 1u : 0u};
     } else if (approval->edits_live != 0) {
-        found->post.will = will_change(run, entry, found->post.next.hold);
+        found->post.will = approval_words_will_change(channel_holds_edit(run, entry->channel), found->post.next.hold, waits_for(run, entry));
         note_pause(run, entry, found);
     } else if (approval->older_live != 0 && approval->older_live != POSTING_CONTENT_LIVE_LEAVING) {
-        found->post.will = will_keep(&found->post);
+        found->post.will = approval_words_will_keep(&found->post);
     } else {
         will_send(run, entry, found);
     }
@@ -122,7 +112,7 @@ const posting_ask_outlook *posting_ask_judge(const posting_ask_run *run, const p
     posting_ask_outlook *found = &run->scratch->after;
     judge(run, entry, found);
     found->post.will.takes_back = pub_follow_left_deletion(&facts, entry);
-    found->post.will.is_missing = posting_ask_correction_is_lost(run, entry) ? 1u : 0u;
+    found->post.will.is_missing = posting_ask_correction_lost_of(&run->facts, &run->scratch->gate.approval, entry) ? 1u : 0u;
     return found;
 }
 
@@ -132,12 +122,4 @@ const posting_ask_outlook *posting_ask_after_approve(const posting_ask_facts *fa
                                                      int64_t now_us) {
     const posting_ask_run run = {.call = &SOMEBODY, .now_us = now_us, .facts = *facts, .scratch = scratch};
     return posting_ask_judge(&run, entry);
-}
-
-bool posting_ask_refuses(const posting_ask_facts *facts, posting_ask_scratch *scratch, const posts_entry *entry, int64_t now_us) {
-    const posting_ask_run run = {.call = &SOMEBODY, .now_us = now_us, .facts = *facts, .scratch = scratch};
-    const approval_words_post post = posting_ask_words_post(&run, entry);
-    uint8_t hash[EDITORIAL_HASH_BYTES];
-    if (!approval_words_may_approve(&post, &scratch->approval)) return true;
-    return posting_ask_gates(&run, entry) != POSTING_REASON_OK || !approval_words_sheet_hash(&post, &scratch->approval, hash);
 }

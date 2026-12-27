@@ -10,6 +10,7 @@
 #include "lib/rt/evcontract/evcontract.h"
 #include "lib/view/args/args.h"
 #include "systems/posting/editorial/answer_fact/answer_fact.h"
+#include "systems/posting/editorial/answer_words/answer_words.h"
 #include "systems/posting/editorial/change_held/change_held.h"
 #include "systems/posting/editorial/need_words/need_words.h"
 #include "systems/posting/editorial/posting_ask/posting_ask.h"
@@ -77,24 +78,18 @@ void posting_ask_refuse_saying(const posting_ask_run *run, const uint8_t *post_i
                                const posting_view_buf *words);
 posting_when_place posting_ask_place_of(const posting_ask_facts *facts, const posts_entry *entry);
 void posting_ask_refuse_pictures(const posting_ask_run *run, const uint8_t post_id[EDITORIAL_ID_BYTES]);
-approval_words_post posting_ask_words_post(const posting_ask_run *run, const posts_entry *entry);
+approval_words_post posting_ask_words_post_of(const posting_ask_facts *facts, const posts_entry *entry);
 schedule_choice_facts posting_ask_choice_facts(const posting_ask_run *run);
-bool posting_ask_may_plan(const posting_ask_run *run, const posts_entry *entry);
-bool posting_ask_event_hidden(const posting_ask_run *run, const posts_entry *entry);
-bool posting_ask_put_approval(const posting_ask_run *run, const posts_entry *entry, const char *lead, posting_view_buf *words);
-bool posting_ask_correction_is_lost(const posting_ask_run *run, const posts_entry *entry);
-posting_lines_moved posting_ask_moved(const posting_ask_run *run, const posts_entry *entry, const uint8_t asked[EDITORIAL_HASH_BYTES]);
-void posting_ask_refuse_day(const posting_ask_run *run, const posting_request_pair *pair);
-void posting_ask_refuse_place(const posting_ask_run *run, const posting_request_pair *pair);
+correct_words_case posting_ask_correction_of(const posting_ask_facts *facts, const posts_entry *entry);
+uint8_t posting_ask_may_edit_flag(const posting_ask_run *run, const posts_entry *entry);
+bool posting_ask_correction_lost_of(const posting_ask_facts *facts, const posting_content_approval *approval,
+                                    const posts_entry *entry);
 bool posting_ask_say_approval(const posting_ask_run *run, const posts_entry *entry, const char *lead);
 const posting_ask_outlook *posting_ask_judge(const posting_ask_run *run, const posts_entry *entry);
 uint8_t posting_ask_check_pair(const posting_ask_run *run, const posting_request_pair *pair);
+answer_words_refusal posting_ask_refused_text(const posting_ask_run *run, const uint8_t post_id[EDITORIAL_ID_BYTES], uint8_t reason);
 uint8_t posting_ask_gates(const posting_ask_run *run, const posts_entry *entry);
 bool posting_ask_refuse_out_of_reach(const posting_ask_run *run, const posts_entry *entry, const char *lead);
-
-correct_words_case posting_ask_correction(const posting_ask_run *run, const posts_entry *entry);
-bool posting_ask_is_being_sent(const posting_ask_run *run, const posts_entry *entry);
-bool posting_ask_edit_is_open(const posting_ask_run *run, const posts_entry *entry);
 bool posting_ask_emit_post_stale(ev_out *out, const editorial_post_stale *event);
 const pub_marks_state *posting_ask_read_marks(const ev_view *view);
 const posting_alerts_state *posting_ask_read_alerts(const ev_view *view);
@@ -112,7 +107,6 @@ void posting_ask_do_approve_period(const posting_ask_run *run);
 void posting_ask_do_reject(const posting_ask_run *run);
 void posting_ask_do_withdraw(const posting_ask_run *run);
 void posting_ask_do_schedule(const posting_ask_run *run);
-void posting_ask_do_alerts(const posting_ask_run *run);
 void posting_ask_do_waiting_all(const posting_ask_run *run);
 void posting_ask_do_clear(const posting_ask_run *run);
 typedef struct posting_ask_unclear {

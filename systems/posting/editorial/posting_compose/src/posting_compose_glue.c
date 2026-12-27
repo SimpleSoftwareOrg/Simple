@@ -30,6 +30,8 @@ static const ev_read posting_compose_reads[] = {
     {.selector = "editorial.publications", .bytes = sizeof(publications_book)},
     {.selector = "editorial.drafting", .bytes = sizeof(drafting_state)},
     {.selector = "editorial.posting_alerts", .bytes = sizeof(posting_alerts_state)},
+    {.selector = "editorial.pub_follow", .bytes = sizeof(pub_follow_state)},
+    {.selector = "editorial.pub_marks", .bytes = sizeof(pub_marks_state)},
 };
 
 const ev_module posting_compose_module = {
@@ -82,6 +84,14 @@ unsigned char *posting_compose_emit_draft_wanted(ev_out *out, const editorial_dr
 
 const drafting_state *posting_compose_read_drafting(const ev_view *view) {
     return ev_view_state(view, 5, sizeof(drafting_state));
+}
+
+const pub_follow_state *posting_compose_read_follow(const ev_view *view) {
+    return ev_view_state(view, 7, sizeof(pub_follow_state));
+}
+
+const pub_marks_state *posting_compose_read_marks(const ev_view *view) {
+    return ev_view_state(view, 8, sizeof(pub_marks_state));
 }
 
 bool posting_compose_emit_audited(ev_out *out, const editorial_posting_audited *event) {

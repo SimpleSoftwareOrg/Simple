@@ -4,8 +4,8 @@
 #include <stdbool.h>
 #include <stdint.h>
 
-#include "ctest/ctest.h"
 #include "systems/posting/system/tests/posting_e2e_helpers.h"
+#include "systems/posting/system/tests/posting_kit_type.h"
 
 enum {
     SHEET_KIT_TEXT = 8192,

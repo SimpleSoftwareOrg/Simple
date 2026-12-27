@@ -67,7 +67,7 @@ static bool put_period_list(const posting_view_ctx *ctx, posting_view_buf *reply
     uint32_t list_len = 0;
     put_period_lines(&list, ctx);
     if (!posting_view_narrow_u32(list.used, &list_len)) return false;
-    (void)posting_view_emit_blob(ctx, ctx->scratch->list_buf, list_len, ctx->scratch->blob_hash);
+    (void)posting_reply_pages_emit_blob(ctx->reply_io, ctx->scratch->list_buf, list_len, ctx->scratch->blob_hash);
     posting_lines_put_blob_ref(reply, "list_blob", ctx->scratch->blob_hash, list_len);
     posting_view_buf_raw(reply, "\n", 1u);
     return true;
@@ -87,7 +87,7 @@ void posting_view_render_period(const posting_view_ctx *ctx) {
         reply.overflow = false;
         if (!put_period_list(ctx, &reply)) return;
     }
-    posting_view_send_text(ctx, (core_str_t){reply.data, reply.used}, is_error);
+    posting_reply_pages_send_text(ctx->reply_io, (core_str_t){reply.data, reply.used}, is_error);
 }
 
 static approval_words_post answered_post(const posting_view_ctx *ctx) {
@@ -130,22 +130,30 @@ static bool is_sent_right_now(const posting_view_ctx *ctx) {
     return approval_words_is_being_sent(ctx->facts.content, ctx->answer->post_id, EDITORIAL_POST_DRAFT, ctx->answer->revision);
 }
 
+_Static_assert((int)POSTING_APPROVE_NOT_ASKED == (int)ANSWER_WORDS_APPROVE_NOT_ASKED &&
+               (int)POSTING_APPROVE_TAKES == (int)ANSWER_WORDS_APPROVE_TAKES &&
+               (int)POSTING_APPROVE_REFUSES == (int)ANSWER_WORDS_APPROVE_REFUSES, "edited verdicts match");
+
+static posting_view_buf render_edit_answer(const posting_view_ctx *ctx) {
+    const posts_entry *entry = posts_find(ctx->facts.posts, ctx->answer->post_id);
+    posting_view_buf reply = {.data = ctx->scratch->show_buf, .cap = POSTING_VIEW_SHOW_MAX};
+    uint8_t verdict = entry != NULL && entry->revision == ctx->answer->revision
+                          ? posting_facts_may_approve(&ctx->facts, entry)
+                          : POSTING_APPROVE_NOT_ASKED;
+    if (is_sent_right_now(ctx)) verdict = ANSWER_WORDS_APPROVE_BEING_SENT;
+    answer_words_edited(&reply, ctx->answer, ctx->tail, verdict);
+    posting_answer_lines_put_replaced(&reply, ctx->facts.content, ctx->facts.posts, ctx->answer);
+    answer_words_changed_text(&reply, ctx->answer, ctx->tail);
+    return reply;
+}
+
 void posting_view_render_simple(const posting_view_ctx *ctx) {
     posting_view_buf reply = {.data = ctx->scratch->reply_buf, .cap = POSTING_VIEW_REPLY_MAX};
     uint8_t action = ctx->answer->action;
-    if (action == POSTING_TOOL_EDIT) {
-        reply = (posting_view_buf){.data = ctx->scratch->show_buf, .cap = POSTING_VIEW_SHOW_MAX};
-        answer_words_edited(&reply, ctx->answer, ctx->tail, is_sent_right_now(ctx));
-        posting_answer_lines_put_replaced(&reply, ctx->facts.content, ctx->facts.posts, ctx->answer);
-        answer_words_changed_text(&reply, ctx->answer, ctx->tail);
-    } else if (action == POSTING_TOOL_SCHEDULE) {
-        render_schedule(&reply, ctx);
-    } else if (action == POSTING_TOOL_RESOLVE) {
-        posting_page_put_answer_words(&reply, ctx->tail);
-    } else if (action == POSTING_TOOL_CLEAR) {
-        answer_words_cleared(&reply, ctx->answer);
-    } else {
-        render_decision(&reply, ctx);
-    }
-    posting_view_send_text(ctx, (core_str_t){reply.data, reply.used}, 0);
+    if (action == POSTING_TOOL_EDIT) reply = render_edit_answer(ctx);
+    else if (action == POSTING_TOOL_SCHEDULE) render_schedule(&reply, ctx);
+    else if (action == POSTING_TOOL_RESOLVE) posting_page_put_answer_words(&reply, ctx->tail);
+    else if (action == POSTING_TOOL_CLEAR) answer_words_cleared(&reply, ctx->answer);
+    else render_decision(&reply, ctx);
+    posting_reply_pages_send_text(ctx->reply_io, (core_str_t){reply.data, reply.used}, 0);
 }

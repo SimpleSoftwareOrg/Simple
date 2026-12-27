@@ -3,8 +3,8 @@
 
 #include <stddef.h>
 #include <stdint.h>
+#include "systems/posting/system/tests/posting_kit_type.h"
 
-#include "ctest/ctest.h"
 
 enum {
     SHEET_ROWS_NEW = 1,

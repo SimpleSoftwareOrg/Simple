@@ -21,6 +21,8 @@ static void init_ctx(drafting_emit_ctx *ctx, const ev_view *view, const ev_head 
     memset(ctx, 0, sizeof *ctx);
     ctx->state = drafting_read_state(view);
     ctx->content = drafting_read_content(view);
+    ctx->rules = drafting_read_rules(view);
+    ctx->posts = drafting_read_posts(view);
     ctx->room = get_scratch(out);
     ctx->out = out;
     ctx->now_utc = head != NULL ? drafting_time_us_to_utc(head->time_us) : 0;
@@ -433,15 +435,15 @@ void drafting_on_pub_live(const ev_view *view, const ev_head *head, const editor
     ctx.need_wake = true;
     emit_wake_step(&ctx);
 }
-static void look_after_setup(const ev_view *view, const ev_head *head, ev_out *out) {
+void drafting_look_after_setup(const ev_view *view, const ev_head *head, ev_out *out) {
     drafting_emit_ctx ctx; init_ctx(&ctx, view, head, out);
     if (ctx.state != NULL && ctx.room != NULL) emit_check_step(&ctx, NULL);
 }
 void drafting_on_ids(const ev_view *view, const ev_head *head, const editorial_route_ids_set *event, ev_out *out) {
-    if (event != NULL) look_after_setup(view, head, out);
+    if (event != NULL) drafting_look_after_setup(view, head, out);
 }
 void drafting_on_account(const ev_view *view, const ev_head *head, const editorial_channel_account *event, ev_out *out) {
-    if (event != NULL) look_after_setup(view, head, out);
+    if (event != NULL) drafting_look_after_setup(view, head, out);
 }
 static void look_after_drafts(const ev_view *view, const ev_head *head, ev_out *out) {
     drafting_emit_ctx ctx; init_ctx(&ctx, view, head, out);
@@ -454,10 +456,10 @@ void drafting_on_desc(const ev_view *view, const ev_head *head, const editorial_
     if (event != NULL) look_after_drafts(view, head, out);
 }
 void drafting_on_base(const ev_view *view, const ev_head *head, const editorial_image_base_set *event, ev_out *out) {
-    if (event != NULL) look_after_setup(view, head, out);
+    if (event != NULL) drafting_look_after_setup(view, head, out);
 }
 void drafting_on_prefix(const ev_view *view, const ev_head *head, const editorial_image_form_set *event, ev_out *out) {
-    if (event != NULL) look_after_setup(view, head, out);
+    if (event != NULL) drafting_look_after_setup(view, head, out);
 }
 void drafting_on_window(const ev_view *view, const ev_head *head, const editorial_planning_window_set *event, ev_out *out) {
     drafting_emit_ctx ctx; init_ctx(&ctx, view, head, out);

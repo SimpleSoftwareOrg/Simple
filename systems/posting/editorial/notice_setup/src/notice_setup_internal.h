@@ -31,6 +31,7 @@ typedef struct notice_setup_scratch {
     _Alignas(16) unsigned char arena[NOTICE_SETUP_ARENA_BYTES];
     notice_words_list list;
     notice_words_room room;
+    posting_approve_ask approve_ask;
     char text[NOTICE_SETUP_TEXT_BYTES];
     char reply[NOTICE_SETUP_REPLY_BYTES];
 } notice_setup_scratch;
