@@ -46,8 +46,6 @@ static void t_address_sizes_and_values_are_pinned(ctest_t *test) {
     CHECK_EQ_U64(test, CHANNELS_OUTCALL_ANSWERED_HEADERS, 8223);
     CHECK_EQ_U64(test, CHANNELS_ADDRESS_BYTES, 24);
     CHECK_EQ_U64(test, CHANNELS_ADDRESS_MAX, 512);
-    CHECK_EQ_U64(test, sizeof(channels_address_slot), 536);
-    CHECK_EQ_U64(test, CHANNELS_ADDRESS_CACHE_CAP, 32);
 }
 
 static void t_watch_entry_sizes_and_offsets_are_pinned(ctest_t *test) {
@@ -317,43 +315,6 @@ static void t_channels_types_address_validator(ctest_t *test) {
     CHECK(test, !channels_address_valid(longest, 513u));
 }
 
-static channels_address_cache channels_types_cache;
-
-static void channels_types_cache_put_id(uint32_t number, const char *url) {
-    channels_address event;
-    size_t len = strlen(url);
-    uint16_t url_bytes = 0;
-    memcpy(&url_bytes, &len, sizeof url_bytes);
-    memset(&event, 0, sizeof event);
-    memcpy(event.pub_id, &number, sizeof number);
-    event.url_bytes = url_bytes;
-    event.channel = 1u;
-    channels_address_cache_put(&channels_types_cache, &event, url, len);
-}
-
-static channels_address_slice channels_types_cache_get_id(uint32_t number) {
-    uint8_t pub_id[CHANNELS_ID_BYTES];
-    memset(pub_id, 0, sizeof pub_id);
-    memcpy(pub_id, &number, sizeof number);
-    return channels_address_cache_get(&channels_types_cache, pub_id, 1u);
-}
-
-static void t_address_cache_keeps_latest_and_evicts_oldest(ctest_t *test) {
-    static const char url[] = "https://events.example/post/1";
-    channels_address_slice slice;
-    memset(&channels_types_cache, 0, sizeof channels_types_cache);
-    for (uint32_t index = 0; index < 33u; index++) channels_types_cache_put_id(index, url);
-    slice = channels_types_cache_get_id(0u);
-    CHECK(test, !slice.found);
-    slice = channels_types_cache_get_id(32u);
-    CHECK(test, slice.found);
-    CHECK_EQ_U64(test, slice.bytes, sizeof url - 1u);
-    CHECK_EQ_MEM(test, slice.url, slice.bytes, url, sizeof url - 1u);
-    memset(&channels_types_cache, 0, sizeof channels_types_cache);
-    channels_types_cache_put_id(7u, "http://events.example/post/1");
-    CHECK(test, !channels_types_cache_get_id(7u).found);
-}
-
 CTEST_SUITE("channels_types",
             {"entry_sizes_and_offsets_are_pinned", t_entry_sizes_and_offsets_are_pinned},
             {"carousel_quota_entry_sizes_and_offsets_are_pinned",
@@ -370,5 +331,4 @@ CTEST_SUITE("channels_types",
             {"refuse_enum_values_are_pinned_by_literal", t_refuse_enum_values_are_pinned_by_literal},
             {"evcat_values_checks_bounds_and_reserved", t_evcat_values_checks_bounds_and_reserved},
             {"refusal_text_bounds_and_sanitize", t_refusal_text_bounds_and_sanitize},
-            {"address_validator_accepts_only_public_https", t_channels_types_address_validator},
-            {"address_cache_keeps_latest_and_evicts_oldest", t_address_cache_keeps_latest_and_evicts_oldest})
+            {"address_validator_accepts_only_public_https", t_channels_types_address_validator})

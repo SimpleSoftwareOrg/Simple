@@ -1,0 +1,151 @@
+#include "apps/factory/loop/loopcli.h"
+
+#include <string.h>
+
+#include "apps/factory/loop/work/tests/loopstage.h"
+#include "ctest/ctest.h"
+
+enum { LOOPCLI_TEST_TEXT = 4096, LOOPCLI_TEST_WORDS = 7 };
+
+static loopwork loopcli_test_work;
+static loopstage loopcli_test_stage;
+static char loopcli_test_text[LOOPCLI_TEST_TEXT];
+static bool loopcli_test_locked;
+
+static bool loopcli_test_lock(void *context) {
+    const bool *locked = context;
+    return !*locked;
+}
+
+static loopcli_end loopcli_test_do(const char *what, const char *const *words, uint32_t count) {
+    const loopcli cli = {.work = &loopcli_test_work,
+                         .world = &loopcli_test_stage.world,
+                         .lock = loopcli_test_lock,
+                         .context = &loopcli_test_locked};
+    const loopcli_words more = {words, count};
+    return loopcli_run(&cli, what, &more);
+}
+
+static const char *loopcli_test_file(const ports_kfs_t *files, const char *name) {
+    size_t length = 0;
+    if (files->ops->read_all(files->ctx, core_str_from_cstr(name), loopcli_test_text, sizeof loopcli_test_text - 1u, &length) != PORTS_KFS_OK) {
+        return "no file";
+    }
+    loopcli_test_text[length] = '\0';
+    return loopcli_test_text;
+}
+
+static const char *loopcli_test_home(const char *name) {
+    const ports_kfs_t home = simfs_port(&loopcli_test_stage.home.files);
+    return loopcli_test_file(&home, name);
+}
+
+static void a_stop_says_its_words_and_go_takes_it_away(ctest_t *test) {
+    static const char *const words[] = {"until", "noon"};
+    static const char *const runs[] = {"--runs", "now"};
+    loopstage_init(&loopcli_test_stage);
+    CHECK_EQ_I64(test, loopcli_test_do("stop", words, 2), LOOPCLI_DONE);
+    CHECK_EQ_STR(test, loopcli_test_home("STOP"), "until noon");
+    CHECK_EQ_I64(test, loopcli_test_do("stop", words, 0), LOOPCLI_DONE);
+    CHECK_EQ_STR(test, loopcli_test_home("STOP"), "stop");
+    CHECK_EQ_I64(test, loopcli_test_do("stop", runs, 2), LOOPCLI_DONE);
+    CHECK_EQ_STR(test, loopcli_test_home("STOP"), "runs");
+    CHECK_EQ_I64(test, loopcli_test_do("go", words, 0), LOOPCLI_DONE);
+    CHECK_EQ_STR(test, loopcli_test_home("STOP"), "no file");
+    CHECK_EQ_STR(test, loopcli_test_home("orders"), "{\"what\":\"go\"}\n");
+}
+
+static void words_become_orders(ctest_t *test) {
+    static const char *const words[] = {"7"};
+    static const char *const wrong[] = {"7x"};
+    loopstage_init(&loopcli_test_stage);
+    CHECK_EQ_I64(test, loopcli_test_do("retry", words, 1), LOOPCLI_DONE);
+    CHECK_EQ_I64(test, loopcli_test_do("first", words, 1), LOOPCLI_DONE);
+    CHECK_EQ_I64(test, loopcli_test_do("free", words, 1), LOOPCLI_DONE);
+    CHECK_EQ_STR(test, loopcli_test_home("orders"),
+                 "{\"what\":\"retry\",\"issue\":7}\n{\"what\":\"word\",\"for\":7,\"word\":\"first\"}\n{\"what\":\"word\",\"for\":7,\"word\":\"free\"}\n");
+    CHECK_EQ_I64(test, loopcli_test_do("retry", wrong, 1), LOOPCLI_USAGE);
+    CHECK_EQ_I64(test, loopcli_test_do("later", words, 0), LOOPCLI_USAGE);
+    CHECK_EQ_I64(test, loopcli_test_do("what", words, 1), LOOPCLI_USAGE);
+}
+
+static void loopcli_test_ask(ports_kfs_t *files) {
+    static const char request[] = "{\"digest\": \"aa\"}";
+    loopstage_init(&loopcli_test_stage);
+    *files = simfs_port(&loopcli_test_stage.readings[0].files);
+    (void)files->ops->replace(files->ctx, core_str_from_cstr("request.json"), request, strlen(request), 0600);
+}
+
+static void a_verdict_is_only_for_the_digest_that_was_asked(ctest_t *test) {
+    static const char *const yes[LOOPCLI_TEST_WORDS] = {"20", "aa", "yes", "--reader", "anna", "--closes", "--second"};
+    static const char *const other[LOOPCLI_TEST_WORDS] = {"20", "ab", "yes", "--reader", "anna"};
+    static const char *const bare[LOOPCLI_TEST_WORDS] = {"20", "aa", "no"};
+    static const char *const maybe[LOOPCLI_TEST_WORDS] = {"20", "aa", "maybe", "--reader", "ben"};
+    static const char *const noted[LOOPCLI_TEST_WORDS] = {"20", "aa", "no", "note"};
+    ports_kfs_t files;
+    loopstage_init(&loopcli_test_stage);
+    CHECK_EQ_I64(test, loopcli_test_do("verdict", yes, 7), LOOPCLI_WRONG);
+    loopcli_test_ask(&files);
+    CHECK_EQ_I64(test, loopcli_test_do("verdict", other, 5), LOOPCLI_WRONG);
+    CHECK_EQ_I64(test, loopcli_test_do("verdict", bare, 3), LOOPCLI_WRONG);
+    CHECK_EQ_I64(test, loopcli_test_do("verdict", maybe, 5), LOOPCLI_WRONG);
+    CHECK_EQ_I64(test, loopcli_test_do("verdict", yes, 2), LOOPCLI_USAGE);
+    CHECK_EQ_STR(test, loopcli_test_file(&files, "verdict.json"), "no file");
+    CHECK_EQ_I64(test, loopcli_test_do("verdict", yes, 7), LOOPCLI_DONE);
+    CHECK_EQ_STR(test, loopcli_test_file(&files, "verdict-second.json"),
+                 "{\"digest\":\"aa\",\"verdict\":\"yes\",\"closes\":true,\"reader\":\"anna\",\"note\":\"\"}");
+    CHECK_EQ_I64(test, loopcli_test_do("verdict", noted, 4), LOOPCLI_DONE);
+    CHECK_EQ_STR(test, loopcli_test_file(&files, "verdict.json"),
+                 "{\"digest\":\"aa\",\"verdict\":\"no\",\"closes\":false,\"note\":\"gate judge\"}");
+}
+
+static void a_yes_names_its_reader_and_one_name_answers_once(ctest_t *test) {
+    static const char *const nameless[LOOPCLI_TEST_WORDS] = {"20", "aa", "yes"};
+    static const char *const cut[LOOPCLI_TEST_WORDS] = {"20", "aa", "yes", "--reader"};
+    static const char *const loud[LOOPCLI_TEST_WORDS] = {"20", "aa", "yes", "--reader", "--closes"};
+    static const char *const second[LOOPCLI_TEST_WORDS] = {"20", "aa", "yes", "--reader", "anna", "--second"};
+    static const char *const same[LOOPCLI_TEST_WORDS] = {"20", "aa", "yes", "--person", "anna"};
+    static const char *const person[LOOPCLI_TEST_WORDS] = {"20", "aa", "yes", "--person", "ben"};
+    ports_kfs_t files;
+    loopcli_test_ask(&files);
+    CHECK_EQ_I64(test, loopcli_test_do("verdict", nameless, 3), LOOPCLI_WRONG);
+    CHECK_EQ_I64(test, loopcli_test_do("verdict", cut, 4), LOOPCLI_WRONG);
+    CHECK_EQ_I64(test, loopcli_test_do("verdict", loud, 5), LOOPCLI_WRONG);
+    CHECK_EQ_STR(test, loopcli_test_file(&files, "verdict.json"), "no file");
+    CHECK_EQ_I64(test, loopcli_test_do("verdict", second, 6), LOOPCLI_DONE);
+    CHECK_EQ_I64(test, loopcli_test_do("verdict", same, 5), LOOPCLI_WRONG);
+    CHECK_EQ_STR(test, loopcli_test_file(&files, "verdict.json"), "no file");
+    CHECK_EQ_I64(test, loopcli_test_do("verdict", person, 5), LOOPCLI_DONE);
+    CHECK_EQ_STR(test, loopcli_test_file(&files, "verdict.json"),
+                 "{\"digest\":\"aa\",\"verdict\":\"yes\",\"closes\":false,\"reader\":\"ben\",\"person\":true,\"note\":\"\"}");
+}
+
+static void a_locked_folder_and_broken_settings_are_refused(ctest_t *test) {
+    static const char *const none[] = {""};
+    loopstage_init(&loopcli_test_stage);
+    loopcli_test_locked = true;
+    CHECK_EQ_I64(test, loopcli_test_do("once", none, 0), LOOPCLI_LOCKED);
+    CHECK_EQ_I64(test, loopcli_test_do("status", none, 0), LOOPCLI_DONE);
+    loopcli_test_locked = false;
+    CHECK_EQ_I64(test, loopcli_test_do("once", none, 0), LOOPCLI_DONE);
+    CHECK_EQ_U64(test, loopcli_test_stage.counts.starts, 1);
+    loopstage_put(&loopcli_test_stage, "conf.json", "{}");
+    CHECK_EQ_I64(test, loopcli_test_do("once", none, 0), LOOPCLI_WRONG);
+    loopstage_put(&loopcli_test_stage, "conf.json", "");
+    CHECK_EQ_I64(test, loopcli_test_do("status", none, 0), LOOPCLI_WRONG);
+}
+
+static void a_broken_line_in_the_journal_is_refused(ctest_t *test) {
+    static const char *const none[] = {""};
+    loopstage_init(&loopcli_test_stage);
+    loopstage_put(&loopcli_test_stage, "journal.jsonl", "{\"at\":1,\"what\":\"asked\",\"issue\":7}\n{\"at\":1,\"wh\n");
+    CHECK_EQ_I64(test, loopcli_test_do("once", none, 0), LOOPCLI_WRONG);
+    CHECK_EQ_U64(test, loopcli_test_stage.steps, 0);
+}
+
+CTEST_SUITE("loopcli", {"a_stop_says_its_words_and_go_takes_it_away", a_stop_says_its_words_and_go_takes_it_away},
+            {"words_become_orders", words_become_orders},
+            {"a_verdict_is_only_for_the_digest_that_was_asked", a_verdict_is_only_for_the_digest_that_was_asked},
+            {"a_yes_names_its_reader_and_one_name_answers_once", a_yes_names_its_reader_and_one_name_answers_once},
+            {"a_locked_folder_and_broken_settings_are_refused", a_locked_folder_and_broken_settings_are_refused},
+            {"a_broken_line_in_the_journal_is_refused", a_broken_line_in_the_journal_is_refused})

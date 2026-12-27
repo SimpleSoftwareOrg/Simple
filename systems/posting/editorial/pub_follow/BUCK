@@ -56,6 +56,12 @@ c_test(
 )
 
 c_test(
+    name = "pub_follow_seen_test",
+    srcs = ["tests/pub_follow_seen_test.c"],
+    deps = [":bench"],
+)
+
+c_test(
     name = "pub_follow_actions_test",
     srcs = ["tests/pub_follow_actions_test.c"],
     deps = [":bench"],

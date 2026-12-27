@@ -12,6 +12,8 @@ enum {
     BRIEF_ROWS_PUT = 3,
     BRIEF_ROWS_COUNT = 4,
     BRIEF_ROWS_TEXT_BYTES = 288,
+    BRIEF_ROWS_QUESTION_BYTES = 576,
+    BRIEF_ROWS_QUESTION = 5,
     BRIEF_ROWS_GH_FIXED = 5,
     BRIEF_ROWS_GH_ENV = 7,
     BRIEF_ROWS_INSTALL_ENV = 2,
@@ -29,13 +31,16 @@ typedef struct brief_rows_spec {
     const char *home;
     const char *config;
     const char *blobs;
+    const char *repository;
 } brief_rows_spec;
 
 typedef struct brief_rows {
     char home[BRIEF_ROWS_TEXT_BYTES];
     char config[BRIEF_ROWS_TEXT_BYTES];
     char blob_prefix[BRIEF_ROWS_TEXT_BYTES];
+    char question[BRIEF_ROWS_QUESTION_BYTES];
     const char *environment[BRIEF_ROWS_GH_ENV];
+    procd_template issue[BRIEF_ROWS_ISSUE_TEMPLATES];
     procd_template put[BRIEF_ROWS_PUT_TEMPLATES];
     procd_program rows[BRIEF_ROWS_COUNT];
 } brief_rows;

@@ -85,7 +85,7 @@ take_words() {
       shift
     fi
   done
-  [ -r "$settings" ] || die "give --settings FILE, a file that can be read; the other words go to launch"
+  [ -r "$settings" ] || die "give --settings FILE, a file that can be read; the other words go to keep"
 }
 
 join_settings() {
@@ -108,7 +108,7 @@ run() {
   end_if_wrong
   lay_out
   join_settings "$place.settings"
-  exec "$place/launch" "${words[@]}" --factory "$place/factory" --settings "$place.settings"
+  exec "$place/keep" "${words[@]}" --factory "$place/factory" --settings "$place.settings"
 }
 
 look() {

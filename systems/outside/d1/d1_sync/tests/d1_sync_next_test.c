@@ -5,7 +5,7 @@
 #include "ctest/ctest.h"
 #include "systems/outside/d1/d1_sync/tests/d1_sync_bench.h"
 
-enum { HEAD_TAG = 3, HEAD_PARTY = 4, STEADY_TICKS = 60 };
+enum { HEAD_TAG = 3, HEAD_PARTY = 4, STEADY_TICKS = 60, SHORT_MS = 5000 };
 
 static d1_sync_sync image;
 
@@ -59,7 +59,7 @@ static void t_the_first_call_after_a_start_reads_from_the_table_start(ctest_t *t
     CHECK_EQ_U64(test, want.call, 1);
     CHECK_EQ_U64(test, want.service, D1_SYNC_SERVICE);
     CHECK_EQ_U64(test, want.operation, D1_OP_RESV_CHANGED);
-    CHECK_EQ_U64(test, want.budget_ms, D1_SYNC_BUDGET_READ_MS);
+    CHECK_EQ_U64(test, want.budget_ms, SHORT_MS);
     CHECK_EQ_U64(test, want.attempts_max, D1_SYNC_ATTEMPTS);
     CHECK(test, memcmp(want.arg, started.arg, sizeof started.arg) == 0);
 }
