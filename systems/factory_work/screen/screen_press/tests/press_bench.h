@@ -16,6 +16,7 @@ bool press_bench_open(void);
 evtest *press_bench_get(void);
 evtest_rc press_bench_line(uint64_t conn, core_str_t line);
 evtest_rc press_bench_opened(uint64_t conn);
+evtest_rc press_bench_viewer(uint64_t conn, uint32_t person);
 evtest_rc press_bench_closed(uint64_t conn);
 evtest_rc press_bench_refold(void);
 bool press_bench_count(screen_count *count);

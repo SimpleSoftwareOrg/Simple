@@ -131,6 +131,19 @@ static int32_t loopstage_discard(loopstage *stage, loopstage_run *run) {
     return 0;
 }
 
+static int32_t loopstage_again(loopstage *stage, const loopstage_run *run, core_buf_t *into) {
+    stage->counts.agains++;
+    if (stage->again_refused == NULL) return loopstage_begin(stage, run->issue, into);
+    looptext_put(into, stage->again_refused);
+    return 1;
+}
+
+static int32_t loopstage_stop(const loopstage *stage, loopstage_run *run) {
+    if (stage->stop_refused) return 1;
+    run->state = LOOPSTAGE_GONE;
+    return 0;
+}
+
 static int32_t loopstage_unknown(core_buf_t *into) {
     looptext_put(into, "no such run");
     return 1;
@@ -145,10 +158,10 @@ static void loopstage_act(loopstage *stage, const loopcommand *command, loopworl
     else if (looptext_is(action, "start")) answer->code = loopstage_begin_wish(stage, command, &into);
     else if (run == NULL) answer->code = loopstage_unknown(&into);
     else if (looptext_is(action, "run")) loopstage_say_run(stage, run, &into);
-    else if (looptext_is(action, "again")) answer->code = loopstage_begin(stage, run->issue, &into);
+    else if (looptext_is(action, "again")) answer->code = loopstage_again(stage, run, &into);
     else if (looptext_is(action, "publish")) answer->code = loopstage_publish(stage, run);
     else if (looptext_is(action, "discard")) answer->code = loopstage_discard(stage, run);
-    else run->state = LOOPSTAGE_GONE;
+    else answer->code = loopstage_stop(stage, run);
     answer->out = core_buf_str(&into);
 }
 

@@ -84,6 +84,7 @@ c_test(
         "//lib/rt/evwire:evwire",
         "//systems/factory_work/projects/catalog:catalog",
         "//systems/factory_work/run/catalog:catalog",
+        "//systems/factory_work/screen/catalog:catalog",
     ],
 )
 
@@ -96,6 +97,7 @@ c_test(
         "//lib/io/posix_fs:posix_fs",
         "//systems/factory_work/projects/catalog:catalog",
         "//systems/factory_work/run/catalog:catalog",
+        "//systems/factory_work/screen/catalog:catalog",
     ],
 )
 

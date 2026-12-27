@@ -1,4 +1,4 @@
-load("@gate//rules:c.bzl", "c_embed", "c_test")
+load("@gate//rules:c.bzl", "c_binary", "c_embed", "c_library", "c_test")
 
 c_embed(name = "image_dockerignore", src = ".dockerignore", symbol = "factory_image_dockerignore_bytes", max_bytes = 65536)
 
@@ -56,3 +56,14 @@ c_test(
         "//lib/fmt/agentrow:agentrow",
     ],
 )
+
+c_library(
+    name = "imagesigns",
+    srcs = ["src/imagesigns.c"],
+    headers = ["src/imagesigns.h"],
+    exported_deps = ["//lib/fmt/agentrow:agentrow"],
+)
+
+c_binary(name = "image-signs", srcs = ["src/imagesigns_main.c"], deps = [":imagesigns"])
+
+c_test(name = "imagesigns_test", srcs = ["tests/imagesigns_test.c"], deps = [":imagesigns"])

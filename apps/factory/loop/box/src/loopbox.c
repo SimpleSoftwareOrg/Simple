@@ -2,7 +2,7 @@
 #include "apps/factory/loop/box/src/loopbox_parts.h"
 #include "apps/factory/loop/read/looptext.h"
 
-enum { LOOPBOX_SECONDS = 60, LOOPBOX_TROUBLE_SAID = 200, LOOPBOX_LINE_SAID = 400, LOOPBOX_LAST_ROOM = LOOPBOX_LINE_SAID + 3 };
+enum { LOOPBOX_SECONDS = 60, LOOPBOX_TROUBLE_SAID = 200 };
 
 static const char loopbox_script[] = ".github/factory/check.sh";
 static const char *const loopbox_name[] = {[LOOPBOX_PATCH] = "loop-check-", [LOOPBOX_BASE] = "loop-base-"};
@@ -175,57 +175,6 @@ static bool loopbox_look_at(loopbox *box, loopbox_which which, loopbox_state *st
     return true;
 }
 
-static bool loopbox_is_told(core_str_t line, loopbox_state state) {
-    return state != LOOPBOX_RED || core_str_find(line, core_str_from_cstr(": exit 0 |")) == CORE_NPOS;
-}
-
-static bool loopbox_next_told(core_str_t *said, core_str_t *line, loopbox_state state) {
-    while (looptext_line(said, line)) {
-        if (line->len == 0 || !loopbox_is_told(*line, state)) continue;
-        *line = looptext_cut_bytes(*line, LOOPBOX_LINE_SAID);
-        return true;
-    }
-    return false;
-}
-
-static size_t loopbox_told_bytes(core_str_t said, loopbox_state state) {
-    size_t bytes = 1;
-    core_str_t line;
-    while (loopbox_next_told(&said, &line, state)) bytes += line.len + 1u;
-    return bytes;
-}
-
-static void loopbox_put_line(core_buf_t *into, core_str_t line) {
-    for (size_t place = 0; place < line.len; place++) {
-        char letter = line.ptr[place];
-        if (letter == '\0') letter = ' ';
-        core_buf_put_char(into, letter);
-    }
-    core_buf_put_char(into, '\n');
-}
-
-static void loopbox_keep_said(loopbox *box, core_str_t said, loopbox_state state) {
-    size_t left = loopbox_told_bytes(said, state);
-    core_buf_t into;
-    core_str_t line;
-    (void)core_buf_init(&into, box->said, sizeof box->said);
-    while (loopbox_next_told(&said, &line, state)) {
-        const bool names = looptext_begins(line, "CHECKS RED:");
-        const size_t needs = names && left > line.len + LOOPBOX_LAST_ROOM ? line.len + LOOPBOX_LAST_ROOM : left;
-        left -= line.len + 1u;
-        if (core_buf_len(&into) + needs > sizeof box->said) continue;
-        loopbox_put_line(&into, line);
-    }
-}
-
-core_str_t loopbox_last_line(core_str_t said) {
-    core_str_t line;
-    core_str_t last = {NULL, 0};
-    said = core_str_trim(said);
-    while (looptext_line(&said, &line)) last = line;
-    return last;
-}
-
 static bool loopbox_is_green(core_str_t last, loopbox_which which) {
     return looptext_begins(last, "CHECKS GREEN: ") && (which == LOOPBOX_PATCH || !looptext_is(last, "CHECKS GREEN: 0"));
 }
@@ -239,7 +188,7 @@ static bool loopbox_hear(loopbox *box, loopbox_which which, loopbox_state *state
     last = loopbox_last_line(box->answer.out);
     if (*state == LOOPBOX_GREEN && !loopbox_is_green(last, which)) *state = LOOPBOX_BROKEN;
     if (*state == LOOPBOX_RED && !looptext_begins(last, "CHECKS RED: ")) *state = LOOPBOX_BROKEN;
-    loopbox_keep_said(box, box->answer.out, *state);
+    loopbox_keep_said(box, box->answer.out, *state == LOOPBOX_RED);
     return true;
 }
 

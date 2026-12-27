@@ -18,6 +18,7 @@ typedef enum looprules_kind {
     LOOPRULES_EMPTY,
     LOOPRULES_REFUSED,
     LOOPRULES_CONFLICT,
+    LOOPRULES_STEPS,
     LOOPRULES_SECRET,
     LOOPRULES_UNFIT,
     LOOPRULES_PERSON,
@@ -28,13 +29,16 @@ typedef enum looprules_kind {
     LOOPRULES_PUBLISHED
 } looprules_kind;
 
-typedef enum looprules_then { LOOPRULES_READ = 0, LOOPRULES_AGAIN, LOOPRULES_ASIDE, LOOPRULES_STOP } looprules_then;
+typedef enum looprules_then { LOOPRULES_READ = 0, LOOPRULES_AGAIN, LOOPRULES_ON, LOOPRULES_ASIDE, LOOPRULES_STOP } looprules_then;
 
 typedef struct looprules_next {
     looprules_then then;
     bool bad;
     int64_t wait;
 } looprules_next;
+
+extern const char looprules_only_starts[];
+extern const char looprules_ends_runs[];
 
 const char *looprules_name(looprules_kind kind);
 looprules_kind looprules_kind_of(core_str_t name);

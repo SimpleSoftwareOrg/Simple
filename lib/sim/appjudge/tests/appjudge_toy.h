@@ -27,7 +27,8 @@ enum {
     JUDGETOY_DUE,
     JUDGETOY_LOST,
     JUDGETOY_NOT_KNOWN,
-    JUDGETOY_SEND
+    JUDGETOY_SEND,
+    JUDGETOY_UI_VIEWER
 };
 
 enum {
@@ -58,6 +59,7 @@ typedef struct judgetoy_plan {
     bool counts_visits;
     bool shows_guests;
     bool hides_nothing;
+    bool names_person;
 } judgetoy_plan;
 
 typedef struct judgetoy_view {
