@@ -40,7 +40,7 @@ static uint16_t press_play(const char *body, const char *token_name) {
 
 static bool press_start(const char *lines) {
     return page_kit_start(lines) && page_kit_club() &&
-           keys_kit_call("page01", "create_knowhow_article", "\"title\":\"Closing the bar\",\"body\":\"Count the till.\"");
+           keys_kit_call("caller01", "knowhow", "\"action\":\"create\",\"title\":\"Closing the bar\",\"body\":\"Count the till.\"");
 }
 
 static uint32_t press_in_log(uint16_t kind) {
@@ -91,7 +91,7 @@ static void t_the_same_number_again_does_nothing_new(ctest_t *test) {
 
 static void t_a_changed_article_takes_no_yes(ctest_t *test) {
     CHECK(test, press_start(PRESS_ON));
-    CHECK(test, keys_kit_call("page01", "update_knowhow_article", "\"article\":1,\"body\":\"Count the till twice.\""));
+    CHECK(test, keys_kit_call("caller01", "knowhow", "\"action\":\"update\",\"article\":1,\"body\":\"Count the till twice.\""));
     CHECK_EQ_U64(test, press_play(PRESS_READ, "page02"), 200);
     CHECK_EQ_STR(test, page_kit_reply, "{\"outcome\":\"refused\",\"words\":\"Not done. It may have changed meanwhile: load the page again.\"}");
     CHECK(test, !press_has_read(1, 2));
