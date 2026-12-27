@@ -1,6 +1,7 @@
 #include <stdio.h>
 #include <string.h>
 
+#include "ctest/ctest.h"
 #include "systems/posting/system/tests/posting_approval_kit.h"
 
 enum { ONCE_BOT = 1, ONCE_CAN_BOTH = 3, ONCE_LIMIT_S = 120, ONCE_TURNS = 5 };

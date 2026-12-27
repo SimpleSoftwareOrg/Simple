@@ -1,10 +1,10 @@
 #include "systems/posting/system/tests/posting_sheet_rows.h"
 
 #include <stdio.h>
-#include <string.h>
 
 #include "systems/posting/editorial/editorial_rules/rules.h"
 #include "systems/posting/system/tests/posting_approval_kit.h"
+#include "systems/posting/system/tests/posting_kit_checks.h"
 #include "systems/posting/system/tests/posting_sheet_kit.h"
 
 enum { ROWS_BOT = 1, ROWS_DAY_S = 86400, ROWS_DAYS = 9, ROWS_LAST_S = 100, ROWS_SOON_S = 600, ROWS_ROUNDS = 3, ROWS_TAIL = 256, ROWS_OTHER_PERSON = 33,
@@ -33,8 +33,8 @@ static void rows_step(ctest_t *test, uint16_t kind, const void *event, uint32_t 
 
 static void rows_step_text(ctest_t *test, const rows_fact *fact, const char *text) {
     static _Alignas(8) unsigned char room[ROWS_TAIL];
-    const uint32_t bytes = fact->bytes + (uint32_t)strlen(text);
-    CHECK(test, bytes <= sizeof room);
+    const uint32_t bytes = fact->bytes + posting_kit_u32(strlen(text));
+    posting_kit_true(test, bytes <= sizeof room, __LINE__);
     memcpy(room, fact->head, fact->bytes);
     memcpy(room + fact->bytes, text, strlen(text));
     if (fact->is_foreign) sheet_kit_done(test, posting_bench_routed(approval_kit_bench(), fact->kind, room, bytes));
@@ -76,28 +76,28 @@ static void rows_other_approved(ctest_t *test) {
     char more[ROWS_TAIL];
     const char *found;
     sheet_rows_other_draft(test);
-    CHECK(test, rows_other_tool(test, POSTING_TOOL_SHOW, ""));
+    posting_kit_true(test, rows_other_tool(test, POSTING_TOOL_SHOW, ""), __LINE__);
     found = strstr(approval_kit_reply(), label);
-    CHECK(test, found != NULL);
+    posting_kit_true(test, found != NULL, __LINE__);
     if (found == NULL) return;
     (void)snprintf(more, sizeof more, ",\"content_hash\":\"%.64s\"", found + strlen(label));
-    CHECK(test, rows_other_tool(test, POSTING_TOOL_APPROVE, more));
+    posting_kit_true(test, rows_other_tool(test, POSTING_TOOL_APPROVE, more), __LINE__);
 }
 
 static void rows_other_planned(ctest_t *test) {
     char more[ROWS_TAIL];
     rows_other_approved(test);
     (void)snprintf(more, sizeof more, ",\"due_utc\":%lld", (long long)SHEET_ROWS_START - ROWS_LAST_S);
-    CHECK(test, rows_other_tool(test, POSTING_TOOL_SCHEDULE, more));
+    posting_kit_true(test, rows_other_tool(test, POSTING_TOOL_SCHEDULE, more), __LINE__);
 }
 
 static void rows_other_withdrawn(ctest_t *test) {
-    CHECK(test, rows_other_tool(test, POSTING_TOOL_WITHDRAW, ""));
+    posting_kit_true(test, rows_other_tool(test, POSTING_TOOL_WITHDRAW, ""), __LINE__);
 }
 
 static void rows_other_rejected(ctest_t *test) {
     sheet_rows_other_draft(test);
-    CHECK(test, rows_other_tool(test, POSTING_TOOL_REJECT, ",\"note\":\"no\""));
+    posting_kit_true(test, rows_other_tool(test, POSTING_TOOL_REJECT, ",\"note\":\"no\""), __LINE__);
 }
 
 static void rows_other_stale(ctest_t *test) {
@@ -191,7 +191,8 @@ static void rows_chat_back(ctest_t *test) {
 }
 
 static void rows_no_place(ctest_t *test) {
-    const editorial_route_ids_set ids = {.channel = ROWS_BOT, .id_count = 1, .kinds = {EDITORIAL_ROUTE_ID_OTHER}, .len_0 = (uint8_t)strlen(APPROVAL_KIT_BASE)};
+    const editorial_route_ids_set ids = {.channel = ROWS_BOT, .id_count = 1, .kinds = {EDITORIAL_ROUTE_ID_OTHER},
+                                        .len_0 = posting_kit_u8(strlen(APPROVAL_KIT_BASE))};
     rows_step_text(test, &(rows_fact){.head = &ids, .bytes = sizeof ids, .kind = EDITORIAL_ROUTE_IDS_SET}, APPROVAL_KIT_BASE);
 }
 
@@ -238,8 +239,8 @@ static void rows_hour_back(ctest_t *test) {
 
 static void rows_quiet(ctest_t *test, uint16_t kind) {
     editorial_rule_quiet_date quiet = {0};
-    CHECK(test, rules_day_from_ymd(2027, 1, 15, &quiet.local_day));
-    for (uint32_t day = 0; day < ROWS_DAYS; day++, quiet.local_day++) rows_step(test, kind, &quiet, sizeof quiet);
+    posting_kit_true(test, rules_day_from_ymd(2027, 1, 15, &quiet.local_day), __LINE__);
+    for (const int32_t end = quiet.local_day + ROWS_DAYS; quiet.local_day < end; quiet.local_day++) rows_step(test, kind, &quiet, sizeof quiet);
 }
 
 static void rows_quiet_days(ctest_t *test) {

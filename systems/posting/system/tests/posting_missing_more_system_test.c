@@ -1,6 +1,7 @@
 #include <stdio.h>
 #include <string.h>
 
+#include "ctest/ctest.h"
 #include "lib/mod/call/catalog/call_catalog.h"
 #include "lib/view/rows/rows.h"
 #include "systems/posting/editorial/catalog/editorial_catalog.h"

@@ -1,6 +1,7 @@
 #include <stdio.h>
 #include <string.h>
 
+#include "ctest/ctest.h"
 #include "systems/posting/system/tests/posting_approval_kit.h"
 
 enum { OLD_YES_GOOGLE = 3, OLD_YES_CAN_BOTH = 3, OLD_YES_SOON = POSTING_BENCH_START_UTC + 50, OLD_YES_HASH = 65 };

@@ -57,16 +57,16 @@ static void t_view_words_of_an_edit(ctest_t *test) {
     view_words_check(test, &ans, HASH,
                      "Edited post 10000000000000000000000000000001 revision=2 text_blob="
                      "aaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaa bytes=3\n"
-                     "Nothing goes out before it is approved: call show, then approve.\n");
+                     "Nothing goes out before it is approved: look at it with show.\n");
     ans.has_blob = 0u;
     CHECK_EQ_U64(test, sizeof CHANGED - 1u, 66u);
     view_words_check(test, &ans, CHANGED,
                      "Edited post 10000000000000000000000000000001 revision=2\n"
-                     "Nothing goes out before it is approved: call show, then approve.\n"
+                     "Nothing goes out before it is approved: look at it with show.\n"
                      "changed: 1 tab became a space.\nThe text as stored:\nDoors 22:00\nnow");
     view_words_check(test, &ans, CHANGED + 2,
                      "Edited post 10000000000000000000000000000001 revision=2\n"
-                     "Nothing goes out before it is approved: call show, then approve.\n"
+                     "Nothing goes out before it is approved: look at it with show.\n"
                      "anged: 1 tab became a space.\nThe text as stored:\nDoors 22:00\nnow");
     CHECK_EQ_U64(test, view_words_bench.is_error, 0);
 }

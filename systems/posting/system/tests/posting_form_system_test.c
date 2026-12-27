@@ -1,6 +1,7 @@
 #include <stdio.h>
 #include <string.h>
 
+#include "ctest/ctest.h"
 #include "systems/posting/system/tests/posting_composed_kit.h"
 
 enum { FORM_SOON = POSTING_BENCH_START_UTC + 50, FORM_CHANNELS = 5, FORM_TWO_STEPS = 8 | 32 };

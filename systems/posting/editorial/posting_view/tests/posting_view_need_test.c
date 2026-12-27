@@ -286,7 +286,9 @@ static void t_view_need_many_drafts_are_one_alert(ctest_t *test) {
         need_draft(num, num == 3u ? 0u : 1u, (int64_t)(20u - num) * NEED_DAY);
     }
     CHECK(test, need_says(test, POSTING_TOOL_ALERTS, 0u, "alerts: 1 dropped=0\nalert kind=drafts_wait channel=1 severity=person count=9 "));
-    CHECK(test, strstr(need_bench.rendered, "9 drafts wait for approval, a picture is missing for 1 of them action=waiting") != NULL);
+    CHECK(test, strstr(need_bench.rendered,
+                       "9 drafts wait for approval, a picture is missing for 1 of them, "
+                       "approve refuses 8 of them action=waiting") != NULL);
     CHECK(test, strstr(need_bench.rendered, "the first of them: date=2027-01-26 08:00Z") != NULL);
     CHECK(test, strstr(need_bench.rendered, "kind=draft_wait ") == NULL);
 }

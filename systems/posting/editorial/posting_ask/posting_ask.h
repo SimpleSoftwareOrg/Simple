@@ -56,28 +56,32 @@ typedef struct posting_ask_outlook {
     uint8_t week_sum[EDITORIAL_HASH_BYTES];
 } posting_ask_outlook;
 
+typedef struct posting_ask_refuse_room {
+    posting_content_approval approval;
+    editorial_rejected rejected;
+    editorial_approve_wanted wanted;
+    rules_text_answer text_answer;
+    char desk_work[POSTING_DESK_JSON_TEXT_MAX];
+    posting_desk_json_ticket desk_tickets[POSTING_DESK_JSON_TICKETS_MAX];
+    posting_desk_json_result desk_result;
+} posting_ask_refuse_room;
+
 typedef struct posting_ask_scratch {
     _Alignas(16) unsigned char arena[POSTING_ASK_ARENA_BYTES];
     char text[POSTING_ASK_TEXT_BYTES];
     posts_draft_req draft_req;
     editorial_post_drafted draft_fact;
-    editorial_rejected rejected;
-    rules_text_answer text_answer;
     posting_request_pair pairs[POSTING_APPROVE_PERIOD_MAX];
     unsigned char edit_buf[EDITORIAL_DRAFT_WANTED_BYTES + EDITORIAL_TEXT_MAX];
     text_signs_found signs;
     editorial_posting_edit_blob edit_event;
     char answer_tail[EDITORIAL_POSTING_TAIL_MAX];
-    posting_content_approval approval;
+    posting_ask_refuse_room gate;
     sent_words_event event;
     char note_buf[EDITORIAL_NOTE_MAX];
-    char desk_work[POSTING_DESK_JSON_TEXT_MAX];
-    posting_desk_json_ticket desk_tickets[POSTING_DESK_JSON_TICKETS_MAX];
-    posting_desk_json_result desk_result;
     rules_state when_room;
     posting_when_answer when_answer;
     posting_ask_outlook after;
-    editorial_approve_wanted wanted;
     week_batch_turn turns[POSTING_APPROVE_PERIOD_MAX];
     uint8_t turn_ids[POSTING_APPROVE_PERIOD_MAX][EDITORIAL_ID_BYTES];
     uint8_t reasons[POSTING_APPROVE_PERIOD_MAX];
@@ -89,6 +93,6 @@ extern const ev_module posting_ask_module;
 
 const posting_ask_outlook *posting_ask_after_approve(const posting_ask_facts *facts, posting_ask_scratch *scratch, const posts_entry *entry,
                                               int64_t now_us);
-bool posting_ask_refuses(const posting_ask_facts *facts, posting_ask_scratch *scratch, const posts_entry *entry, int64_t now_us);
+bool posting_ask_refuses(const posting_ask_facts *facts, posting_ask_refuse_room *room, const posts_entry *entry);
 
 #endif

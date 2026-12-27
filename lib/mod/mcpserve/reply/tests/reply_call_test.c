@@ -41,6 +41,20 @@ static void t_a_reply_is_answered_as_today(ctest_t *test) {
     check_reply(test, &spec, add_body, &failing);
 }
 
+static void t_a_reply_to_somebody_else_leaves_an_open_call_alone(ctest_t *test) {
+    static const uint64_t mine = UINT64_C(7) << 32 | 81u;
+    static const uint64_t others[] = {UINT64_C(1) << 63 | UINT64_C(7) << 32 | 81u, UINT64_C(1) << 63 | 81u, 81u, UINT64_C(1) << 63, UINT64_MAX};
+    bench_pending spec = reply_bench_sent(mine);
+    menu_oracle_mode plain = {MENU_ORACLE_ADMIT, 0, {0}, added_text};
+    open_call(test, &spec);
+    for (size_t index = 0; index < sizeof others / sizeof others[0]; index++) {
+        CHECK_EQ_I64(test, bench_reply(others[index], added_text, 0), EVTEST_OK);
+        CHECK_EQ_U64(test, reply_bench_outputs(), 0);
+        CHECK(test, reply_bench_call_of(mine) != NULL && reply_bench_used() == 1u);
+    }
+    check_reply(test, &spec, add_body, &plain);
+}
+
 static void t_a_reply_with_a_string_id_is_answered_as_today(ctest_t *test) {
     bench_pending spec = reply_bench_sent(83);
     menu_oracle_mode plain = {MENU_ORACLE_ADMIT, 0, {0}, "pong"};
@@ -112,6 +126,7 @@ static void t_the_largest_reply_is_answered_in_four_parts(ctest_t *test) {
 }
 
 CTEST_SUITE("reply_call", {"a_reply_is_answered_as_today", t_a_reply_is_answered_as_today},
+            {"a_reply_to_somebody_else_leaves_an_open_call_alone", t_a_reply_to_somebody_else_leaves_an_open_call_alone},
             {"a_reply_with_a_string_id_is_answered_as_today", t_a_reply_with_a_string_id_is_answered_as_today},
             {"a_reply_to_a_modern_call_is_answered_as_today", t_a_reply_to_a_modern_call_is_answered_as_today},
             {"an_empty_version_header_is_answered_as_today", t_an_empty_version_header_is_answered_as_today},

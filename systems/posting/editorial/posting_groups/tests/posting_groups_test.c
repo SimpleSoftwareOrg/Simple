@@ -41,7 +41,7 @@ static void t_groups_say_what_to_do_first(ctest_t *test) {
                                          "manual_packs", "posts_stopped", "channels_disabled", "no_destination", "held_back", "quiet_days",
                                          "changes_paused", "no_time", "posts_missed", "plans_lost", "posts_failed",
                                          "posts_not_sent", "event_begun"};
-    static const char *const actions[] = {"show", "approve", "show", "show", "approve", "by reason", "resolve", "manual_posted", "switch_set", "channel_set",
+    static const char *const actions[] = {"show", "show", "show", "show", "show", "by reason", "resolve", "manual_posted", "switch_set", "channel_set",
                                           "route_ids_set", "show", "withdraw", "none", "schedule", "schedule", "show", "show", "show", "show"};
     uint32_t kinds = 0u;
     for (uint32_t index = 0; index < POSTING_VIEW_GROUPS - 1u; index++) {

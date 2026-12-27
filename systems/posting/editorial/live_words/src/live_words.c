@@ -18,7 +18,8 @@ static bool is_open_refusal(const live_words_case *item) {
 }
 
 static bool version_approves(const live_words_case *item) {
-    return item->is_typed == 0 && item->post_state == EDITORIAL_POST_DRAFT;
+    return item->is_typed == 0 && item->post_state == EDITORIAL_POST_DRAFT &&
+           item->approve_verdict == LIVE_WORDS_APPROVE_TAKES;
 }
 
 const char *live_words_action(const live_words_case *item) {
@@ -31,14 +32,20 @@ const char *live_words_mark(const live_words_case *item) {
     if (item->reason == POSTING_ALERT_REASON_EVENT && item->can_edit != 0 && version_approves(item)) {
         return "approve";
     }
-    if (is_open_refusal(item) && item->post_state == EDITORIAL_POST_DRAFT) {
+    if (is_open_refusal(item) && version_approves(item)) {
         return "approve";
     }
     return live_words_action(item);
 }
 
-static const char *new_version_step(uint8_t post_state, bool is_kept) {
-    if (post_state == EDITORIAL_POST_DRAFT) return "a new version is ready: look at it with show, then approve it";
+static const char *new_version_step(uint8_t post_state, bool is_kept, uint8_t approve_verdict) {
+    if (post_state == EDITORIAL_POST_DRAFT) {
+        if (approve_verdict == LIVE_WORDS_APPROVE_TAKES) return "a new version is ready: look at it with show, then approve it";
+        if (approve_verdict == LIVE_WORDS_APPROVE_REFUSES) {
+            return "look at it with show; `approve` refuses this post now, and show says why";
+        }
+        return "a new version is ready: look at it with show";
+    }
     if (is_approved(post_state)) {
         return "nothing, the new version is approved and replaces the old text by itself";
     }
@@ -52,7 +59,8 @@ void live_words_typed_step(posting_view_buf *buf, const live_words_case *item, c
 }
 
 static void put_retry_step(posting_view_buf *buf, const live_words_case *item) {
-    posting_view_buf_cstr(buf, new_version_step(is_approved(item->post_state) ? EDITORIAL_POST_STALE_STATE : item->post_state, item->is_kept != 0));
+    uint8_t state = is_approved(item->post_state) ? EDITORIAL_POST_STALE_STATE : item->post_state;
+    posting_view_buf_cstr(buf, new_version_step(state, item->is_kept != 0, item->approve_verdict));
 }
 
 static void put_version_step(posting_view_buf *buf, const live_words_case *item) {
@@ -61,11 +69,11 @@ static void put_version_step(posting_view_buf *buf, const live_words_case *item)
         return;
     }
     if (item->is_typed == 0) {
-        posting_view_buf_cstr(buf, new_version_step(item->post_state, item->is_kept != 0));
+        posting_view_buf_cstr(buf, new_version_step(item->post_state, item->is_kept != 0, item->approve_verdict));
         return;
     }
     if (is_approved(item->post_state)) posting_view_buf_cstr(buf, "nothing yet; when the other posts of the week are approved");
-    else posting_view_buf_cstr(buf, new_version_step(item->post_state, item->is_kept != 0));
+    else posting_view_buf_cstr(buf, new_version_step(item->post_state, item->is_kept != 0, item->approve_verdict));
     posting_view_buf_cstr(buf, ", ");
     live_words_typed_step(buf, item, "change the message there by hand: Simple does not change it");
 }

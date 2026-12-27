@@ -22,7 +22,7 @@ static posting_view_facts lstep_facts(int64_t now_utc) {
         .marks = posting_view_bench_marks(), .content = posting_view_bench_content(),
         .follow = posting_view_bench_follow(), .rules = posting_view_bench_rules(),
         .week_batch = posting_view_bench_week_batch(), .schedule = posting_view_bench_schedule(),
-        .order = &lstep_order, .now_utc = now_utc};
+        .order = &lstep_order, .approve_ask = &lstep_scratch.approve_ask, .now_utc = now_utc};
 }
 
 static bool lstep_extract_action(const char *line, char out[64]) {
@@ -97,10 +97,13 @@ static void lstep_check_rendered(ctest_t *test, int64_t now_utc, uint8_t action_
         .action = action_tool, .outcome = 1u, .count = 16u};
     posting_view_facts facts = lstep_facts(now_utc);
     lstep_ctx = (posting_view_ctx){.facts = facts, .scratch = &lstep_scratch, .now_us = now_utc * 1000000};
+    posting_approve_reset(&lstep_scratch.approve_ask);
     posting_view_note_waiting(&facts);
     CHECK_EQ_I64(test, posting_view_bench_render(&lstep_bench, &wait_ans, NULL, 0u), EVTEST_OK);
     for (uint32_t slot = 0u; slot < POSTS_CAP; slot++) {
-        posting_view_note_refused(&lstep_ctx, &facts.posts->entries[slot]);
+        if (facts.order->post_waits[slot] != POSTING_VIEW_GROUP_NONE) {
+            posting_view_note_refused(&lstep_ctx, &facts.posts->entries[slot]);
+        }
         lstep_check_post(test, &facts, slot, lstep_bench.rendered);
     }
 }

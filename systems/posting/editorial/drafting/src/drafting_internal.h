@@ -6,6 +6,8 @@
 #include "systems/posting/editorial/draft_text/draft_event_checks.h"
 #include "systems/posting/editorial/draft_text/draft_text.h"
 #include "systems/posting/editorial/drafting_book/drafting_book_fold.h"
+#include "systems/posting/editorial/editorial_rules/rules.h"
+#include "systems/posting/editorial/posts_book/posts_book.h"
 #include "systems/posting/shared/posting_content/posting_content.h"
 #include "systems/posting/shared/posting_pub_derive/posting_pub_derive.h"
 
@@ -26,6 +28,8 @@ typedef struct drafting_emit_ctx {
     bool late;
     bool need_wake;
     const posting_content_state *content;
+    const rules_state *rules;
+    const posts_state *posts;
     const posting_zone_setting *zone;
     posting_route_change change;
     bool by_setting;
@@ -41,6 +45,7 @@ bool drafting_tick_leaves(const drafting_state *state, const posting_content_sta
 void drafting_ask_stale(drafting_emit_ctx *ctx, const drafting_post *post, uint8_t reason);
 void drafting_notify_live(drafting_emit_ctx *ctx, const uint8_t post_id[EDITORIAL_ID_BYTES], uint8_t reason);
 void drafting_check_approvals(drafting_emit_ctx *ctx);
+void drafting_look_after_setup(const ev_view *view, const ev_head *head, ev_out *out);
 
 void drafting_mark_off(drafting_state *data);
 void drafting_state_on_zone(void *state, const ev_head *head, const editorial_rule_zone_set *event);
@@ -94,10 +99,15 @@ void drafting_on_desc(const ev_view *view, const ev_head *head, const editorial_
 void drafting_on_story(const ev_view *view, const ev_head *head, const editorial_route_story_set *event, ev_out *out);
 void drafting_on_base(const ev_view *view, const ev_head *head, const editorial_image_base_set *event, ev_out *out);
 void drafting_on_prefix(const ev_view *view, const ev_head *head, const editorial_image_form_set *event, ev_out *out);
+void drafting_on_term_added(const ev_view *view, const ev_head *head, const editorial_rule_term *event, ev_out *out);
+void drafting_on_cadence(const ev_view *view, const ev_head *head, const editorial_rule_cadence_set *event, ev_out *out);
+void drafting_on_started(const ev_view *view, const ev_head *head, const ev_started *event, ev_out *out);
 void drafting_on_tick(const ev_view *view, const ev_head *head, const clock_tick *event, ev_out *out);
 
 const drafting_state *drafting_read_state(const ev_view *view);
 const posting_content_state *drafting_read_content(const ev_view *view);
+const rules_state *drafting_read_rules(const ev_view *view);
+const posts_state *drafting_read_posts(const ev_view *view);
 unsigned char *drafting_emit_draft(ev_out *out, const editorial_draft_wanted *event, uint32_t tail_bytes);
 unsigned char *drafting_emit_edit(ev_out *out, const editorial_draft_wanted *event, uint32_t tail_bytes);
 bool drafting_emit_stale(ev_out *out, const editorial_stale_wanted *event);

@@ -12,10 +12,44 @@
 
 _Static_assert((uint32_t)POSTING_PLANS_CAP >= (uint32_t)POSTS_CAP, "every post has room for its plan");
 
+static bool posting_facts_name_has_term(const posting_view_facts *facts, const posts_entry *entry,
+                                        const rules_text_answer *found) {
+    const posting_content_event *event = posting_lines_event(facts->content, entry->event_id);
+    uint8_t name_bytes[sizeof event->name];
+    if (event == NULL || event->has_name == 0u || event->name_len > sizeof name_bytes) return false;
+    memcpy(name_bytes, event->name, event->name_len);
+    return rules_found_in_text(facts->rules, name_bytes, event->name_len, found);
+}
+
+static bool posting_facts_fill_rule(const posting_view_facts *facts, const posts_entry *entry,
+                                    const rules_text_answer *answer, lost_words_rule *rule) {
+    core_str_t text = posts_text_of(facts->posts, entry->post_id);
+    if (answer->allowed != 0u) return false;
+    if (answer->reason != RULES_REFUSE_RESTRICTED_TERM && answer->reason != RULES_REFUSE_PRICE) return false;
+    *rule = (lost_words_rule){.text = text.ptr, .text_len = text.len, .match_offset = answer->match_offset,
+                              .match_len = answer->match_len, .reason = rules_posting_reason(answer->reason),
+                              .in_event_name = posting_facts_name_has_term(facts, entry, answer) ? 1u : 0u};
+    return true;
+}
+
+static bool posting_facts_rule_check(const void *context, const posts_entry *entry, lost_words_rule *rule) {
+    const posting_view_facts *facts = context;
+    core_str_t text;
+    rules_post_text_req request;
+    rules_text_answer answer;
+    if (facts == NULL || facts->rules == NULL || facts->posts == NULL || entry == NULL) return false;
+    text = posts_text_of(facts->posts, entry->post_id);
+    if (text.ptr == NULL || text.len == 0u) return false;
+    request = (rules_post_text_req){.bytes = (const uint8_t *)text.ptr, .length = text.len, .channel = entry->channel};
+    rules_check_post_text(facts->rules, &request, &answer);
+    return posting_facts_fill_rule(facts, entry, &answer, rule);
+}
+
 post_known_books posting_facts_books(const posting_view_facts *facts) {
     if (facts == NULL) return (post_known_books){0};
     return (post_known_books){.content = facts->content, .posts = facts->posts, .pubs = facts->pubs,
-                              .follow = facts->follow, .alerts = facts->alerts, .drafting = facts->drafting};
+                              .follow = facts->follow, .alerts = facts->alerts, .drafting = facts->drafting,
+                              .rule_check = posting_facts_rule_check, .rule_context = facts};
 }
 
 static void put_failed(posting_view_buf *buf, const posting_view_facts *facts, const posting_alert_record *failed) {
@@ -44,6 +78,21 @@ static uint8_t has_begun(const posting_view_facts *facts, const posts_entry *ent
     return posting_rows_ahead(facts, entry) ? 0u : 1u;
 }
 
+_Static_assert((int)POSTING_APPROVE_NOT_ASKED == (int)LIVE_WORDS_APPROVE_NOT_ASKED &&
+               (int)POSTING_APPROVE_TAKES == (int)LIVE_WORDS_APPROVE_TAKES &&
+               (int)POSTING_APPROVE_REFUSES == (int)LIVE_WORDS_APPROVE_REFUSES, "approve verdicts match");
+_Static_assert((int)POSTING_APPROVE_NOT_ASKED == (int)POSTING_ANSWER_LINES_APPROVE_NOT_ASKED &&
+               (int)POSTING_APPROVE_TAKES == (int)POSTING_ANSWER_LINES_APPROVE_TAKES &&
+               (int)POSTING_APPROVE_REFUSES == (int)POSTING_ANSWER_LINES_APPROVE_REFUSES, "line verdicts match");
+
+static uint8_t live_case_verdict(const posting_view_facts *facts, const posts_entry *entry,
+                                 const live_words_case *item) {
+    if (entry == NULL || entry->state != EDITORIAL_POST_DRAFT || item->can_edit == 0) {
+        return POSTING_APPROVE_NOT_ASKED;
+    }
+    return posting_facts_may_approve(facts, entry);
+}
+
 live_words_case posting_facts_live_case(const posting_view_facts *facts, const posting_alert_record *record) {
     const post_known_books books = posting_facts_books(facts);
     const posts_entry *entry = posts_find(facts->posts, record->post_id);
@@ -56,6 +105,7 @@ live_words_case posting_facts_live_case(const posting_view_facts *facts, const p
     item.is_withdrawn = post_known_tells_withdrawal(&books, record) ? 1u : 0u;
     item.is_apart = item.is_withdrawn != 0 && posting_answer_lines_is_for_a_new_post(facts->content, entry) ? 1u : 0u;
     post_known_note_rights(&books, &item, record);
+    item.approve_verdict = live_case_verdict(facts, entry, &item);
     return item;
 }
 
@@ -134,7 +184,7 @@ static void put_looks(posting_view_buf *buf, const posting_view_facts *facts, co
 
 static bool put_not_deleted(posting_view_buf *buf, const posting_view_facts *facts, const posting_alert_record *record) {
     if (posting_content_by_hand(facts->content, record->channel) || posting_facts_live_case(facts, record).can_delete == 0) return false;
-    posting_view_buf_cstr(buf, "still online: Simple has deleted nothing, delete it there by hand");
+    posting_answer_lines_put_not_deleted(buf);
     return true;
 }
 
@@ -266,9 +316,7 @@ static bool put_dropped_action(posting_view_buf *buf, const posting_view_facts *
 static bool put_no_action(posting_view_buf *buf, const posting_view_facts *facts, const posting_alert_record *record) {
     const char *no_step = posting_rows_no_step(facts, record);
     if (no_step == NULL) return false;
-    posting_view_buf_part_cstr(buf, POSTING_PART_ACTION, " action=", "none");
-    posting_view_buf_part_cstr(buf, POSTING_PART_DO, " do=", no_step);
-    posting_view_buf_mark_step(buf, "none");
+    posting_answer_lines_put_no_action(buf, no_step);
     return true;
 }
 

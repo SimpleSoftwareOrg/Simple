@@ -36,10 +36,13 @@ static bool send_told(const sending *item, uint32_t number) {
 
 static bool send_text(const sending *item, uint32_t number) {
     posting_view_buf text = {.data = item->room->text, .cap = sizeof item->room->text};
+    posting_view_facts words = item->facts->words;
     notices_moment now = notices_now(item->facts);
     editorial_notice_wanted wanted = {.number = number, .local_day = now.local_day, .is_daily = item->is_daily};
     unsigned char *tail;
-    notice_words_write(&text, &item->facts->words, &item->room->list, &item->room->room);
+    posting_approve_reset(&item->room->approve_ask);
+    words.approve_ask = &item->room->approve_ask;
+    notice_words_write(&text, &words, &item->room->list, &item->room->room);
     wanted.alerts = small_count(item->room->list.count);
     wanted.text_bytes = small_count(text.used <= sizeof item->room->text ? text.used : 0u);
     tail = notices_emit_notice_wanted(item->out, &wanted, wanted.text_bytes);

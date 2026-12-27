@@ -2,7 +2,6 @@
 
 #include "apps/factory/loop/read/looptext.h"
 #include "apps/factory/loop/work/src/loopwork_parts.h"
-#include "lib/fmt/jdom/jdom.h"
 #include "lib/fmt/jw/jw.h"
 
 enum { LOOPWORK_READ_SAID = 200, LOOPWORK_ASK_SAID = 300, LOOPWORK_NOTE_BYTES = 2000, LOOPWORK_FILE_MODE = 0644 };
@@ -145,26 +144,6 @@ bool loopwork_ask_reading(loopwork *work, loopbook_ticket *ticket) {
     return loopwork_readers(work) == 0 ? loopwork_ask_person(work, ticket) : loopwork_ask_readers(work, ticket);
 }
 
-static bool loopwork_read_verdict(loopwork *work, const ports_kfs_t *files, const char *name) {
-    looppick_verdict *verdict = &work->verdicts.verdict[work->verdicts.count];
-    const json_value_t *root = NULL;
-    core_str_t text;
-    if (!loopwork_file(work, files, name, &text)) return false;
-    if (text.ptr == NULL) return true;
-    if (json_parse(&work->arena[LOOPWORK_SMALL], text, NULL, &root, NULL) != JSON_OK || json_type(root) != JSON_OBJECT) {
-        return loopwork_fail(work, "cannot be read", core_str_from_cstr(name));
-    }
-    *verdict = (looppick_verdict){0};
-    (void)json_get_str(json_obj_get(root, core_str_from_cstr("digest")), &verdict->digest);
-    (void)json_get_str(json_obj_get(root, core_str_from_cstr("verdict")), &verdict->word);
-    (void)json_get_str(json_obj_get(root, core_str_from_cstr("note")), &verdict->note);
-    (void)json_get_str(json_obj_get(root, core_str_from_cstr("reader")), &verdict->reader);
-    (void)json_get_bool(json_obj_get(root, core_str_from_cstr("closes")), &verdict->closes);
-    (void)json_get_bool(json_obj_get(root, core_str_from_cstr("person")), &verdict->person);
-    work->verdicts.count++;
-    return true;
-}
-
 static loopevent *loopwork_answer(loopwork *work, loopevent_what what, const loopbook_ticket *ticket) {
     loopevent *event = loopwork_event(work, what, ticket);
     loopwork_begin_words(work, "");
@@ -199,10 +178,16 @@ static bool loopwork_say_no(loopwork *work, const loopbook_ticket *ticket) {
     return loopwork_tell(work);
 }
 
+bool loopwork_late_no(loopwork *work, const loopbook_ticket *ticket) {
+    ports_kfs_t files;
+    if (!loopwork_open_reading(work, ticket->run, &files) || !loopwork_read_verdicts(work, ticket, &files)) return false;
+    return looppick_verdict_step(ticket, &work->verdicts) != LOOPPICK_NO || loopwork_say_no(work, ticket);
+}
+
 static bool loopwork_without_verdict(loopwork *work, loopbook_ticket *ticket) {
     looprules_kind kind;
     if (!loopwork_look_at(work, ticket->run)) return false;
-    if (!work->seen) return true;
+    if (!work->seen) return loopwork_fail(work, "the factory does not know the run", (core_str_t){NULL, 0});
     kind = loopwork_ending(work);
     if (kind == LOOPRULES_PUBLISHED) return loopwork_at_published(work, ticket);
     if (kind == LOOPRULES_GOOD || kind == LOOPRULES_PUBLISH || kind == LOOPRULES_WORKS) return true;
@@ -211,10 +196,7 @@ static bool loopwork_without_verdict(loopwork *work, loopbook_ticket *ticket) {
 
 bool loopwork_at_reading(loopwork *work, loopbook_ticket *ticket) {
     ports_kfs_t files;
-    (void)loopwork_arena(work, LOOPWORK_SMALL);
-    work->verdicts.count = 0;
-    if (!loopwork_open_reading(work, ticket->run, &files)) return false;
-    if (!loopwork_read_verdict(work, &files, "verdict.json") || !loopwork_read_verdict(work, &files, "verdict-second.json")) return false;
+    if (!loopwork_open_reading(work, ticket->run, &files) || !loopwork_read_verdicts(work, ticket, &files)) return false;
     if (work->verdicts.count == 0) return loopwork_without_verdict(work, ticket);
     switch (looppick_verdict_step(ticket, &work->verdicts)) {
         case LOOPPICK_YES: return loopwork_say_yes(work, ticket);
