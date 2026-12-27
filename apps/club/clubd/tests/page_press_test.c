@@ -341,6 +341,7 @@ static void t_a_long_article_is_confirmed_on_its_last_page(ctest_t *test) {
     CHECK(test, press_to_the_last_page(path, sizeof path));
     CHECK_EQ_U64(test, press_look(path, "page02"), 200);
     CHECK(test, page_kit_says("Lock the safe.") && press_row_body(body, sizeof body) && strstr(body, "\"seen\":\"2\"") != NULL);
+    CHECK_EQ_STR(test, path + strlen("/knowhow/") + strlen(press_article_words), ".40.2");
     CHECK_EQ_U64(test, press_play(body, "page02"), 200);
     CHECK(test, press_has_read(2, 2));
     CHECK_EQ_U64(test, press_look(path, "page02"), 200);
