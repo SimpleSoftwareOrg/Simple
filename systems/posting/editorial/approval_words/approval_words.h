@@ -141,6 +141,15 @@ int64_t approval_words_start(const approval_words_post *post);
 void approval_words_show(posting_view_buf *buf, const approval_words_post *post, core_str_t text);
 void approval_words_show_look(posting_view_buf *buf, const approval_words_post *post, core_str_t text,
                               text_look_out *look_room);
+typedef struct approval_words_look {
+    const text_look_out *found;
+    core_str_t text;
+    core_str_t own_address;
+} approval_words_look;
+
+uint32_t approval_words_look_places(const text_look_out *found);
+uint32_t approval_words_look_lines(const approval_words_look *look);
+uint32_t approval_words_look_line(const approval_words_look *look, uint32_t index, posting_view_buf *buf);
 void approval_words_moved_button(posting_view_buf *buf, const posting_content_state *content,
                                  const uint8_t post_id[EDITORIAL_ID_BYTES]);
 

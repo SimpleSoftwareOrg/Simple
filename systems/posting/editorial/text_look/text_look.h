@@ -23,7 +23,6 @@ enum {
 
 typedef struct text_look_ask {
     core_str_t text;
-    core_str_t title;
 } text_look_ask;
 
 typedef struct text_look_hit {

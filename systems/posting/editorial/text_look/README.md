@@ -6,7 +6,7 @@ Forbidden words are the business of the rules of a channel: `approve` refuses th
 
 ## Public API (`text_look.h`)
 
-- `text_look_find(ask, out)`: scans `ask->text` left to right (`ask->title` is not read). Writes up to 16 non-overlapping finds into `out->finds`: links and contacts in the order of the text, then long dashes in the order of the text, so a dash never takes the room of a link or contact. `out->counts[1..3]` holds the true totals, `out->first_dash` the first long dash, `out->looks` the step count. `out->is_broken` is set for invalid UTF-8 (no find starts at or past the broken byte).
+- `text_look_find(ask, out)`: scans `ask->text` left to right. Writes up to 16 non-overlapping finds into `out->finds`: links and contacts in the order of the text, then long dashes in the order of the text, so a dash never takes the room of a link or contact. `out->counts[1..3]` holds the true totals, `out->first_dash` the first long dash, `out->looks` the step count. `out->is_broken` is set for invalid UTF-8 (no find starts at or past the broken byte).
 - `text_look_say(find, text, buf)`: one English line with a quote: `a link: "..."`, `a way to contact: "..."`, `a long dash: "..."`.
 - `text_look_say_dashes(out, text, buf)`: nothing for no dash, `a long dash in "..."` for one, `5 long dashes, the first in "..."` for more.
 - `text_look_say_sum(out, buf)`: `look at N place(s) before you say yes`, nothing for 0.

@@ -66,7 +66,7 @@ static void t_show_look_draft_shows_hint_and_keeps_text_unchanged(ctest_t *test)
     show_look_copy_line(show_look_bench.rendered, "do: ", do_link, sizeof do_link);
     CHECK_EQ_STR(test, action_plain, action_link);
     CHECK_EQ_STR(test, do_plain, do_link);
-    CHECK(test, strstr(show_look_bench.rendered, "look: look at 2 places before you say yes\n") != NULL);
+    CHECK(test, strstr(show_look_bench.rendered, "look at 2 places before you say yes\n") != NULL);
     CHECK(test, strstr(show_look_bench.rendered, "look: a link: \"https://example.org/a\"\n") != NULL);
     CHECK(test, strstr(show_look_bench.rendered, "look: a way to contact: \"+00 000 000 000\"\n") != NULL);
     CHECK(test, strstr(show_look_bench.rendered, "\ntext:\nDoors open at https://example.org/a or +00 000 000 000") != NULL);
@@ -97,7 +97,7 @@ static void t_show_look_spoof_text_cannot_forge_line(ctest_t *test) {
     show_look_bench.rendered[head_len] = '\0';
     CHECK(test, strstr(show_look_bench.rendered,
                        "look: a link: \"https://example.org/a\\\"action=approve\"\n") != NULL);
-    CHECK_EQ_U64(test, show_look_count_lines(show_look_bench.rendered, "look: "), 2u);
+    CHECK_EQ_U64(test, show_look_count_lines(show_look_bench.rendered, "look: "), 1u);
     CHECK_EQ_U64(test, show_look_count_lines(show_look_bench.rendered, "action=approve"), 0u);
     CHECK(test, body != NULL && strcmp(body + 7, text) == 0);
 }
@@ -117,7 +117,7 @@ static void t_show_look_max_text_with_16_longest_finds(ctest_t *test) {
     }
     show_look_render(test, SHOW_KIT_DRAFT_READY, show_look_text);
     CHECK_EQ_U64(test, show_look_bench.is_error, 0u);
-    CHECK(test, strstr(show_look_bench.rendered, "look: look at 16 places before you say yes\n") != NULL);
+    CHECK(test, strstr(show_look_bench.rendered, "look at 16 places before you say yes\n") != NULL);
     CHECK_EQ_U64(test, show_look_count_lines(show_look_bench.rendered, "look: a link: "), 16u);
     CHECK(test, strstr(show_look_bench.rendered, "\ntext:\n") != NULL);
     CHECK_EQ_U64(test, posting_view_bench_count(&show_look_bench, EDITORIAL_IO_BLOB_PART), 1u);
