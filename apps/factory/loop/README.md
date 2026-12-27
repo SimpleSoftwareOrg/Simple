@@ -3,7 +3,7 @@
 The loop takes one ticket after the other through the factory without a person beside it: start a run, follow it, have the patch read, publish it, bring
 the pull request into the merge queue. It talks to the factory only through the tools a person has too (`apps/factory/launch/factory-call`).
 
-This page is the contract. The program comes with the next change; until then a script outside of the repository does the work by the same table.
+This page is the contract, and `factory-loop` is the program that does it.
 
 ## What it does with each ending
 
@@ -26,8 +26,80 @@ This page is the contract. The program comes with the next change; until then a 
 ## What always holds
 
 - **A reader's yes counts for one digest.** Before the press the patch is looked at again; another one is never published.
+- **Who answered stands in the journal** (`by`). Where two readers are asked, two different names have to say yes. The name is what the caller says; the loop
+  cannot prove it.
+- **A press on Publish by a person opens the pull request and nothing more.** The ticket goes on waiting for its reader, `status` says so, and only a yes
+  for this run and patch brings the pull request into the merge queue. After a no it stays out, and the loop
+  looks at it before the next try: merged or closed, there is none. A person who wants no reader merges it on GitHub or says
+  `verdict RUN DIGEST yes --person NAME`, which the journal keeps as theirs. Merged or closed on GitHub, the ticket is done or set aside.
 - **A change of a protected file is never published by the loop.** `tools/guard` says which files these are, by the list from before the change.
 - **It starts nothing** while a stop is set, below the limits for disk and memory, over its number of runs in 24 hours, when four finished patches wait, or
   when an issue has the mark of somebody else.
 - **It stops by itself** when four of the last six pieces failed. Only a person lets it go on.
+- **No answer is never an answer.** `factory-call` answers with exit 0 or 1, the guard with its four codes, all others with 0. Anything else, also a
+  program that was killed, changes nothing and is asked again.
+- **A start the factory refuses is taken back** (`refused`): the ticket is as it was before and waits six pauses. A run a person starts for it is theirs.
 - **A restart starts nothing twice:** what it wants is written down before it asks, and after a start it looks at the factory's own list of runs first.
+
+## What it clears away
+
+A run leaves its build output behind, and that is large. When a run has ended, and its ticket is not on its way to publishing, the loop removes the folder
+`buck-out` of that run and nothing else, and writes one line `tidied` with the bytes into the journal. It does so only when all of this holds:
+
+- The loop started the run itself. A run it only found in the factory (`found` in its line `started`) belongs to somebody else.
+- `buck-out` is a plain folder. A link or another file system on the way below the folder of the runs is refused and never followed.
+- No running container shows the folder, and no process that can be looked into has a file in it open. No answer from the container program counts as in use.
+  One exception: a container that shows the whole disk or all of `factory_dir`, as one that measures the machine does, does not count.
+
+What is in use is asked for again in the next round. A folder that cannot be cleared is named in `alive.json` and does not hold the others. The
+settings `runs` (the folder of the runs), `docker` (the container program) and `factory_dir` belong to this; without `runs` or `docker` nothing is
+cleared away, and `alive.json` says so.
+
+## The command
+
+One folder, HOME, holds all of it. One program at a time works in it (`HOME/lock`); the other words may be said at any time.
+
+| Command | What it does |
+|---|---|
+| `factory-loop HOME run` | works round after round until it is ended |
+| `factory-loop HOME once` | one round |
+| `factory-loop HOME status` | what it does now, and each ticket with its state |
+| `factory-loop HOME stop [WORDS]` | nothing new is started, published or queued; `stop --runs` ends its runs at work too |
+| `factory-loop HOME go` | takes the stop away, also one the loop gave itself |
+| `factory-loop HOME verdict RUN DIGEST yes\|no --reader\|--person NAME [--closes] [--second] [NOTEFILE]` | the answer of a reader, or of a person; a yes without a name is refused, a no needs a note of 1 to 2,000 bytes; `--second` is the other one of two readers, and never the same name twice |
+| `factory-loop HOME retry ISSUE` | a ticket that was set aside is new again |
+| `factory-loop HOME first\|later\|free ISSUE` | before all others, also when it is not on the list; not now; or no word any more |
+
+It ends with 0 when all went well, 1 when something was refused or cannot be read, 2 for a command it does not know, 3 when another one holds the lock.
+
+| File in HOME | What it holds |
+|---|---|
+| `conf.json`, `tickets.json` | the settings and the list of tickets in their order; both are read again in each round |
+| `journal.jsonl` | one event a line, only ever added to; all that the loop knows about a ticket comes from here |
+| `alive.json`, `asks.log` | what it does now (`on`, `hold`, stopped, or `late` when a patch waits longer than `reading_minutes`, 20 by itself), and a line for each thing a person or a reader has to do |
+| `readings/RUN/` | `patch`, `issue.md` (the issue, and later comments of its own account that are marked as a decision) and `request.json` for the reader, `verdict.json` and `verdict-second.json` from them |
+| `STOP`, `orders` | the stop, and what a person said since the last round |
+
+`open_at_once` is the number of finished pieces that may wait at the same time, from the reading to main; `unread_at_once` is the number of them that may
+wait for their reading, `open_at_once` by itself. A ticket that names a file waits while a run whose ticket names the same file is at work, while a patch
+that touches it is on its way, and while an open pull request changes it. Files below `docs/` and every `README.md` do not count.
+
+The factory works on several projects. The setting `project` (1 by itself) says whose tickets these are: runs of other projects are not looked at.
+
+Keys it does not know are ignored in every file. A last line of the journal without its end, left by a loss of power, is cut off at the next start. Any
+other line that cannot be read ends the program before it does anything.
+
+## Where it is
+
+| Folder | What is in it |
+|---|---|
+| `read` | the texts of the factory (`loopread`), the table above (`looprules`), one event of the journal (`loopevent`) |
+| `issue` | settings and list (`loopconf`), what an issue asks for and waits for (`loopissue`), the answers of GitHub (`loopgithub`) |
+| `book` | the state of all tickets out of the journal (`loopbook`), and what may start, land or be published (`looppick`) |
+| `change` | the tree of a patch and the question to `tools/guard` (`loopchange`), the table of all that is outside (`loopworld`) |
+| `clean` | whether build output may go (`loopclean`), and its removal by folder descriptors (`looptree`) |
+| `work` | one round, step by step (`loopwork`) |
+| here | the command line (`loopcli`), and files, clock and programs of the machine behind `loopworld` (`loopsys`) |
+
+`read`, `issue` and `book` only compute. `work`, `change` and `loopclean` reach the outside through `loopworld` alone, so their tests run in a made-up
+world that ends the program after each command and in each write, and count what the factory was asked for.

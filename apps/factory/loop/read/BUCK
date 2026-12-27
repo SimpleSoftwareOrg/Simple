@@ -1,0 +1,36 @@
+load("@gate//rules:c.bzl", "c_fuzz", "c_library", "c_test")
+
+c_library(
+    name = "read",
+    srcs = [
+        "src/loopevent.c",
+        "src/loopread.c",
+        "src/looprules.c",
+        "src/looptext.c",
+    ],
+    headers = [
+        "loopevent.h",
+        "loopread.h",
+        "looprules.h",
+        "looptext.h",
+    ],
+    deps = [
+        "//lib/fmt/jdom:jdom",
+        "//lib/fmt/jutf8:jutf8",
+        "//lib/fmt/jw:jw",
+    ],
+    exported_deps = ["//lib/base/core:core"],
+    visibility = ["PUBLIC"],
+)
+
+c_test(
+    name = "loopread_test",
+    srcs = ["tests/loopread_test.c"],
+    deps = [":read"],
+)
+
+c_fuzz(
+    name = "loopread_fuzz",
+    srcs = ["tests/loopread_fuzz.c"],
+    deps = [":read"],
+)
