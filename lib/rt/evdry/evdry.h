@@ -121,6 +121,8 @@ typedef struct evdry {
 evdry_rc evdry_need(const evdry_need_args *args, evdry_need_bytes *need, evdry_report *report);
 evdry_rc evdry_open(evdry *dry, const evdry_config *config, evdry_report *report);
 evdry_rc evdry_take(evdry *dry, const rawfile_record *record);
+evdry_rc evdry_skip(evdry *dry, const rawfile_record *record);
+evdry_rc evdry_add(evdry *dry, const rawfile_record *record);
 evdry_rc evdry_try(evdry *dry, const evstep_input *input, evstep_area *area, evstep_result *result);
 evdry_rc evdry_clear(evdry *dry);
 void evdry_close(evdry *dry);

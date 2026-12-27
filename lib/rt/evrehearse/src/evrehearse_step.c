@@ -71,11 +71,20 @@ static void step_places(evrehearse *run, bool wanted) {
     report->after_wrong = 0;
 }
 
+static bool step_asks(const evrehearse *run) {
+    evrehearse_why why = run->step.place.why;
+    return run->config.judge != NULL && why != EVREHEARSE_SAME && why != EVREHEARSE_NO_ANSWER;
+}
+
 static void step_judge(evrehearse *run) {
     evrehearse_row *row = evrehearse_at(run, run->step.place.system, run->step.place.kind);
     bool wanted = false;
     evrehearse_compare(run);
-    if (run->step.place.why != EVREHEARSE_SAME && run->config.judge != NULL) wanted = run->config.judge(run->config.judge_context, &run->step);
+    if (!evrehearse_talk(run)) {
+        run->report.unanswered++;
+        if (run->step.place.why != EVREHEARSE_SAME) run->step.place.why = EVREHEARSE_NO_ANSWER;
+    }
+    if (step_asks(run)) wanted = run->config.judge(run->config.judge_context, &run->step);
     step_places(run, wanted);
     step_count(&run->report.counts, run, wanted);
     step_count(&row->counts, run, wanted);
@@ -84,8 +93,9 @@ static void step_judge(evrehearse *run) {
 
 void evrehearse_end_step(evrehearse *run) {
     if (!run->in_step) return;
-    if (run->judged) step_judge(run);
     memset(evrehearse_tried(run), 0, run->tried_bytes);
-    run->in_step = false;
     run->tried_bytes = 0;
+    if (run->judged) step_judge(run);
+    run->in_step = false;
+    run->asker = 0;
 }

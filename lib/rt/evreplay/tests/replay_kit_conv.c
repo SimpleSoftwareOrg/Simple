@@ -67,7 +67,7 @@ static bool put(const rawfile_event *event, ev_bytes payload) {
 static rawfile_event event_of(uint16_t system, uint16_t kind, uint64_t cause, uint32_t len) {
     rawfile_event event;
     memset(&event, 0, sizeof event);
-    event.system = (uint16_t)(system + 1u);
+    event.system = (system + 1u) & UINT16_MAX;
     event.head.len = len;
     event.head.kind = kind;
     event.head.seq = host.conv_seq[system];
@@ -110,11 +110,11 @@ bool conv_end_import(uint16_t systems) {
     uint16_t system;
     uint32_t index;
     memset(bytes, 0, sizeof bytes);
-    bytes[0] = (unsigned char)systems;
+    bytes[0] = systems & UINT8_MAX;
     bytes[2] = 2;
     for (system = 0; system < systems && system < EV_MAX_SYSTEMS; system++) {
         uint64_t last = host.conv_seq[system] - 1u;
-        for (index = 0; index < 8; index++) bytes[8u + 8u * system + index] = (unsigned char)(last >> (8u * index));
+        for (index = 0; index < 8; index++) bytes[8u + 8u * system + index] = (last >> (8u * index)) & UINT8_MAX;
     }
     if (!conv_commit()) return false;
     if (!conv_body(RAWFILE_IMPORT, bytes, 8u + 8u * systems)) return false;

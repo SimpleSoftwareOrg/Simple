@@ -39,7 +39,7 @@ static void reply_blob(const ev_view *view, const desk_ask *ask, ev_out *out) {
 static void forward(const ev_view *view, const desk_ask *ask, ev_out *out) {
     const desk_book *book = book_of(view);
     count_add add = {ask->key, ask->amount, ask->mode, 0};
-    if (book != NULL) add.serial = (uint16_t)(book->asks & 0xFFFFu);
+    if (book != NULL) add.serial = book->asks & UINT16_MAX;
     emit_bytes(out, FRONT_ADD, &add, sizeof add);
 }
 
