@@ -63,13 +63,13 @@ case "${0##*/}" in
       [ "$1" != --dir ] || dir="$2"
       shift
     done
-    sleep 1
+    sleep 0.3
     exec python3 -I -c '
 import os, signal, socket, sys
 os.umask(0o177)
 server = socket.socket(socket.AF_UNIX)
-server.bind(sys.argv[1])
 signal.signal(signal.SIGTERM, lambda *given: sys.exit(0))
+server.bind(sys.argv[1])
 while True:
     signal.pause()
 ' "$dir/ui.sock"
