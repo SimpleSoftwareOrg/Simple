@@ -77,7 +77,7 @@ static void blocks_told(void *context, const root_page_facts *facts) {
     clubd_press_told(facts->host, &blocks_press_rules);
     clubd_plan_off_set(facts->off);
     desk->seated = 0;
-    desk->bound = clubd_plan_bind(desk->arena, sizeof desk->arena);
+    desk->bound = clubd_plan_bind(desk->arena, sizeof desk->arena, clubd_page_press_on(CLUBD_PRESS_KNOWHOW));
     for (uint32_t place = 0; place < PAGESERVE_CONNECTIONS; place++) {
         desk->seats[place].turn = SEAT_FREE;
         desk->bound = pageblocks_open(&desk->seats[place].look, desk->arena, sizeof desk->arena) && desk->bound;

@@ -322,6 +322,18 @@ static const char face_block_must_read_document[] =
     "tion\":{\"event\":{\"name\":\"_go\",\"context\":{\"to\":{\"@path\":\"open\"}}}}},{\"id\":\"article_line\",\"component\":"
     "\"Row\",\"children\":[\"article_title\"]},{\"id\":\"article_title\",\"component\":\"Text\",\"juiVerbatim\":true,\"weight"
     "\":1,\"text\":{\"@path\":\"title\"}},{\"id\":\"foot\",\"component\":\"Text\",\"variant\":\"caption\",\"text\":\"An artic"
+    "le stays here until you tell Claude that you have read it.\"}]}";
+static const char face_block_must_read_pressed[] =
+    "{\"surfaceId\":\"must_read\",\"catalogId\":\"https://a2ui.org/specification/v1_0/catalogs/basic/catalog.json\",\"metadat"
+    "a\":{\"extensions\":{\"simple_screen\":{\"title\":\"Please read\",\"icon\":\"warning\",\"sources\":{\"unread\":{\"read\""
+    ":\"knowhow.list\",\"args\":{\"to_read\":1}}}}}},\"components\":[{\"id\":\"root\",\"component\":\"Column\",\"children\":["
+    "\"calm\",\"unread\",\"foot\"]},{\"id\":\"calm\",\"component\":\"Column\",\"children\":{\"path\":\"/unread/none\",\"compo"
+    "nentId\":\"calm_words\"}},{\"id\":\"calm_words\",\"component\":\"Text\",\"juiVerbatim\":true,\"text\":{\"@path\":\"text"
+    "\"}},{\"id\":\"unread\",\"component\":\"Column\",\"juiRows\":true,\"children\":{\"path\":\"/unread/rows\",\"componentId"
+    "\":\"article\"}},{\"id\":\"article\",\"component\":\"Button\",\"variant\":\"borderless\",\"child\":\"article_line\",\"ac"
+    "tion\":{\"event\":{\"name\":\"_go\",\"context\":{\"to\":{\"@path\":\"open\"}}}}},{\"id\":\"article_line\",\"component\":"
+    "\"Row\",\"children\":[\"article_title\"]},{\"id\":\"article_title\",\"component\":\"Text\",\"juiVerbatim\":true,\"weight"
+    "\":1,\"text\":{\"@path\":\"title\"}},{\"id\":\"foot\",\"component\":\"Text\",\"variant\":\"caption\",\"text\":\"An artic"
     "le stays here until you have said that you have read it.\"}]}";
 static const char *const face_block_must_read_unread_also[] = {"id"};
 static const face_source face_block_must_read_sources[] = {
@@ -343,5 +355,6 @@ const screenblock_drawn face_blocks_1[FACE_BLOCKS_1] = {
     {.name = "product", .document = face_block_product_document, .sources = face_block_product_sources, .number = 23, .source_count = 2},
     {.name = "till_changes", .document = face_block_till_changes_document, .sources = face_block_till_changes_sources, .number = 24, .source_count = 2},
     {.name = "articles", .document = face_block_articles_document, .sources = face_block_articles_sources, .number = 25, .source_count = 1},
-    {.name = "must_read", .document = face_block_must_read_document, .sources = face_block_must_read_sources, .number = 26, .source_count = 1},
+    {.name = "must_read", .document = face_block_must_read_document, .pressed = face_block_must_read_pressed, .sources = face_block_must_read_sources,
+     .number = 26, .source_count = 1},
 };

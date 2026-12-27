@@ -57,6 +57,7 @@ const char *const clubd_plan_off_names[CLUBD_PLAN_OFF_NAMES] = {"/nights", "/shi
 static plan_bound plan_blocks[FACE_BLOCKS_ALL];
 static plan_bound plan_narrow[FACE_BLOCKS_ALL];
 static screenblock_drawn plan_narrow_drawn[FACE_BLOCKS_ALL];
+static screenblock_drawn plan_pressed_drawn[FACE_BLOCKS_ALL];
 static plan_room plan_now;
 static uint64_t plan_off_pages;
 
@@ -127,8 +128,15 @@ static const screenblock_row *plan_row_of(const char *block) {
     return NULL;
 }
 
-static bool plan_bind_one(uint32_t index, core_arena_t *arena) {
+static const screenblock_drawn *plan_drawn_of(uint32_t index, bool knowhow_pressed) {
     const screenblock_drawn *drawn = face_block_at(index);
+    if (!knowhow_pressed || drawn->pressed == NULL) return drawn;
+    plan_pressed_drawn[index] = *drawn;
+    plan_pressed_drawn[index].document = drawn->pressed;
+    return &plan_pressed_drawn[index];
+}
+
+static bool plan_bind_one(uint32_t index, const screenblock_drawn *drawn, core_arena_t *arena) {
     const screenblock_row *row = plan_row_of(drawn->name);
     if (row == NULL) return false;
     plan_blocks[index].part = (pageblocks_part){.drawn = drawn, .words = plan_words_of(drawn->name), .settings = row->settings,
@@ -146,11 +154,11 @@ static bool plan_bind_narrow(uint32_t index, core_arena_t *arena) {
     return pageblocks_bind(&plan_narrow[index].bound, &plan_narrow[index].part, &club_documents, arena);
 }
 
-bool clubd_plan_bind(unsigned char *bytes, size_t capacity) {
+bool clubd_plan_bind(unsigned char *bytes, size_t capacity, bool knowhow_pressed) {
     bool whole = true;
     for (uint32_t index = 0; index < FACE_BLOCKS_ALL; index++) {
         core_arena_t arena;
-        whole = core_arena_init(&arena, bytes, capacity) && plan_bind_one(index, &arena) && whole;
+        whole = core_arena_init(&arena, bytes, capacity) && plan_bind_one(index, plan_drawn_of(index, knowhow_pressed), &arena) && whole;
         whole = core_arena_init(&arena, bytes, capacity) && plan_bind_narrow(index, &arena) && whole;
     }
     return whole;

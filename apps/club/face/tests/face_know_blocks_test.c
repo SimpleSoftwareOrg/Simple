@@ -66,7 +66,7 @@ static bool know_unread_are(face_day_kit *kit, bool closing, bool barrel) {
 static void t_what_must_be_read_leaves_the_list_once_it_is_confirmed(ctest_t *test) {
     face_day_kit *kit = know_kit("must_read", "", KNOW_STAGE_STAFF);
     CHECK(test, face_know_stage_begin(kit->stage, INVENTED_SHORT) && know_unread_are(kit, true, true));
-    CHECK(test, face_day_kit_says("An article stays here until you have said that you have read it.") && !face_day_kit_says("\"_seen\":[]"));
+    CHECK(test, face_day_kit_says("An article stays here until you tell Claude that you have read it.") && !face_day_kit_says("\"_seen\":[]"));
     CHECK(test, face_know_stage_read(INVENTED_ART_CLOSING, KNOW_STAGE_STAFF) && know_unread_are(kit, false, true));
     CHECK(test, face_know_stage_read(INVENTED_ART_BARREL, KNOW_STAGE_STAFF) && know_unread_are(kit, false, false));
     CHECK(test, face_day_kit_says("\"_seen\":[]"));
@@ -239,6 +239,9 @@ static void t_an_article_shows_the_read_button_only_when_allowed(ctest_t *test) 
     CHECK(test, face_day_kit_says("You are asked to read this.") && face_day_kit_says("I have read this"));
     CHECK(test, face_day_kit_says("\"_press\"") && face_day_kit_says("\"tap\":\"knowhow.read\"") && face_day_kit_says("\"waits\":true"));
     CHECK(test, !face_day_kit_says("tell Claude"));
+}
+
+static void t_a_read_article_says_done(ctest_t *test) {
     CHECK(test, know_run_press(KNOW_STAGE_READ));
     CHECK(test, face_day_kit_says("You have read this version.") && !face_day_kit_says("I have read this"));
     CHECK(test, face_day_kit_says("\"words\":\"Done\"") && face_day_kit_says("\"waits\":false"));
@@ -271,6 +274,7 @@ static void t_the_article_block_weight_is_true(ctest_t *test) {
 
 CTEST_SUITE("face_know_blocks",
             {"the_article_block_weight_is_true", t_the_article_block_weight_is_true},
+            {"a_read_article_says_done", t_a_read_article_says_done},
             {"an_article_shows_the_read_button_only_when_allowed", t_an_article_shows_the_read_button_only_when_allowed},
             {"a_person_sees_the_articles_for_them_and_no_trace_of_others", t_a_person_sees_the_articles_for_them_and_no_trace_of_others},
             {"what_must_be_read_leaves_the_list_once_it_is_confirmed", t_what_must_be_read_leaves_the_list_once_it_is_confirmed},

@@ -380,6 +380,22 @@ c_test(
 )
 
 c_test(
+    name = "page_press_off_test",
+    srcs = ["tests/page_press_off_test.c"],
+    deps = [
+        ":page",
+        ":posts_kit",
+        ":till_kit",
+        "//lib/base/core:core",
+        "//lib/view/may:may",
+        "//lib/view/pagelook:pagelook",
+        "//systems/house/knowhow/knowhow_keep:knowhow_keep",
+        "//systems/venue/people/people:people",
+        "//systems/venue/shared/venue_people:venue_people",
+    ],
+)
+
+c_test(
     name = "page_switch_test",
     srcs = ["tests/page_switch_test.c"],
     deps = [":page", ":page_kit", "//apps/club/face:addresses", "//lib/view/pageblocks:pageblocks"],
