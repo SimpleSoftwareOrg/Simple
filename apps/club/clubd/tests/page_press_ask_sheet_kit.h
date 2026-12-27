@@ -9,6 +9,7 @@
 enum {
     SHEET_KIT_LINES_BYTES = 16384,
     SHEET_KIT_SHOW_BYTES = 16384,
+    SHEET_KIT_ANSWER_BYTES = 65536,
     SHEET_KIT_ARGS_BYTES = 4096,
     SHEET_KIT_HOUR_MS = 3600000,
     SHEET_KIT_TWO_MINUTES_MS = 120000
@@ -24,7 +25,7 @@ typedef struct sheet_kit_feed {
 extern sheet_kit_feed sheet_kit_feed_now;
 extern char sheet_kit_show[SHEET_KIT_SHOW_BYTES];
 extern char sheet_kit_lines[SHEET_KIT_LINES_BYTES];
-extern char sheet_kit_answer[SHEET_KIT_LINES_BYTES];
+extern char sheet_kit_answer[SHEET_KIT_ANSWER_BYTES];
 extern char sheet_kit_hash[PAGE_ASK_HASH_HEX + 1];
 
 bool sheet_kit_start(void);

@@ -11,7 +11,7 @@ enum { SHEET_KIT_ARENA_BYTES = 262144, SHEET_KIT_FEED_BYTES = 1024, SHEET_KIT_DU
 sheet_kit_feed sheet_kit_feed_now;
 char sheet_kit_show[SHEET_KIT_SHOW_BYTES];
 char sheet_kit_lines[SHEET_KIT_LINES_BYTES];
-char sheet_kit_answer[SHEET_KIT_LINES_BYTES];
+char sheet_kit_answer[SHEET_KIT_ANSWER_BYTES];
 char sheet_kit_hash[PAGE_ASK_HASH_HEX + 1];
 
 static const char sheet_kit_club_lines[] =
