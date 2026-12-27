@@ -1,4 +1,4 @@
-#include "apps/club/face/deeds_all.h"
+#include "apps/club/face/deeds/deeds_all.h"
 
 const face_deed club_deeds_rest[CLUB_DEEDS_REST] = {
     {.action = "people.add", .verb = "Add the person", .danger = FACE_TYPED_FIRST, .twice = FACE_BOOKS_TWICE, .finish = FACE_AT_ONCE,

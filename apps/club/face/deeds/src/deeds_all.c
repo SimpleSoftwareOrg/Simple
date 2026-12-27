@@ -1,4 +1,4 @@
-#include "apps/club/face/deeds_all.h"
+#include "apps/club/face/deeds/deeds_all.h"
 
 const face_deed_exact club_deeds_exact[CLUB_DEEDS_EXACT] = {
     {.action = "inbox.dismiss", .argument = "thread_id"}, {.action = "inbox.dismiss", .argument = "message_id"},
