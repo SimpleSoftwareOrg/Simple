@@ -61,7 +61,7 @@ static bool dirs_make_cache(factory_dirs *dirs, const char *handle, size_t len) 
 
 static void dirs_make_mountpoint(factory_dirs *dirs) {
     size_t len = strlen(dirs->path);
-    if (dirs->toolchains == NULL || dirs->toolchains[0] == 0) return;
+    if (!dirs->other_tools && (dirs->toolchains == NULL || dirs->toolchains[0] == 0)) return;
     memcpy(dirs->path + len, dirs_mountpoint, sizeof dirs_mountpoint);
     (void)dirs->sys->mkdir(dirs->sys_ctx, dirs->path, FACTORY_DIRS_MODE);
     dirs->path[len] = 0;

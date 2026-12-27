@@ -52,6 +52,14 @@ typedef struct factory_agent {
     bool agy;
 } factory_agent;
 
+typedef struct factory_agent_box {
+    const char *image;
+    container_mount mounts[CONTAINER_MOUNTS_MAX];
+    container_mount second_mounts[CONTAINER_MOUNTS_MAX];
+    uint32_t mount_count;
+    uint32_t reserved;
+} factory_agent_box;
+
 extern const char factory_agent_image_setting[];
 extern const char factory_agent_key_setting[];
 extern const char factory_agent_toolchains_setting[];
@@ -65,6 +73,9 @@ const char *factory_agent_refusal(factory_agent *agent, const factory_agent_sett
                                   const factory_agent_places *places);
 container_spec factory_agent_spec(const factory_agent *agent);
 container_spec factory_agent_second(const factory_agent *agent);
+void factory_agent_box_of(const factory_agent *agent, const char *image, const char *tools, factory_agent_box *box);
+container_spec factory_agent_box_spec(const factory_agent *agent, const factory_agent_box *box);
+container_spec factory_agent_box_second(const factory_agent *agent, const factory_agent_box *box);
 scan_rows_spec factory_agent_scan(const factory_agent *agent, const char *blobs);
 said_rows_spec factory_agent_said(const factory_agent *agent, const char *blobs);
 disk_rows_spec factory_agent_disk(const factory_agent *agent, const char *work, const char *roots);
