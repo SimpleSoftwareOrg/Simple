@@ -55,6 +55,28 @@ static void a_stop_says_its_words_and_go_takes_it_away(ctest_t *test) {
     CHECK_EQ_STR(test, loopcli_test_home("orders"), "{\"what\":\"go\"}\n");
 }
 
+static void a_stop_has_three_kinds(ctest_t *test) {
+    static const struct {
+        const char *word[3];
+        uint32_t count;
+        const char *file;
+    } rows[] = {
+        {{"--starts"}, 1, "starts:"},
+        {{"--starts", "a", "release"}, 3, "starts: a release"},
+        {{"--starts", "runs"}, 2, "starts: runs"},
+        {{"starts:", "a", "release"}, 3, "stop: starts: a release"},
+        {{" starts: a release"}, 1, "stop: starts: a release"},
+        {{"runs"}, 1, "stop: runs"},
+        {{" "}, 1, "stop"},
+        {{"--start"}, 1, "--start"},
+    };
+    for (size_t index = 0; index < sizeof rows / sizeof rows[0]; index++) {
+        loopstage_init(&loopcli_test_stage);
+        CHECK_EQ_I64(test, loopcli_test_do("stop", rows[index].word, rows[index].count), LOOPCLI_DONE);
+        CHECK_EQ_STR(test, loopcli_test_home("STOP"), rows[index].file);
+    }
+}
+
 static void words_become_orders(ctest_t *test) {
     static const char *const words[] = {"7"};
     static const char *const wrong[] = {"7x"};
@@ -164,6 +186,7 @@ static void a_broken_line_in_the_journal_is_refused(ctest_t *test) {
 }
 
 CTEST_SUITE("loopcli", {"a_stop_says_its_words_and_go_takes_it_away", a_stop_says_its_words_and_go_takes_it_away},
+            {"a_stop_has_three_kinds", a_stop_has_three_kinds},
             {"words_become_orders", words_become_orders},
             {"a_verdict_is_only_for_the_digest_that_was_asked", a_verdict_is_only_for_the_digest_that_was_asked},
             {"a_yes_names_its_reader_and_a_no_is_kept_beside_it", a_yes_names_its_reader_and_a_no_is_kept_beside_it},

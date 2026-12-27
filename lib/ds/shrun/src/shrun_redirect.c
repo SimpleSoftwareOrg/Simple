@@ -52,6 +52,13 @@ static core_str_t parent_of(core_str_t path) {
     return (core_str_t){NULL, 0};
 }
 
+static bool save_input_path(shrun *run, shrun_frame *frame, core_str_t path) {
+    if (path.len >= TREEROWS_PATH_ROOM) return shrun_other(run);
+    memcpy(frame->own.path, path.ptr, path.len);
+    frame->own.path[path.len] = 0;
+    return true;
+}
+
 static bool redirect_input(shrun *run, shrun_frame *frame, core_str_t name, core_str_t path) {
     treerows_entry entry = {0};
     core_str_t bytes = {0};
@@ -62,7 +69,8 @@ static bool redirect_input(shrun *run, shrun_frame *frame, core_str_t name, core
     if (found && entry.row == NULL) return shrun_other(run);
     if (!found) return say_missing(run, frame, name, path);
     if (!shrun_tree_bytes(run, entry.row, &bytes)) return shrun_other(run);
-    return shrun_take_input(run, frame, bytes, true);
+    if (!shrun_take_input(run, frame, bytes, true)) return false;
+    return save_input_path(run, frame, path);
 }
 
 static bool check_write_target(shrun *run, core_str_t name, core_str_t path, treerows_entry *entry) {

@@ -11,6 +11,7 @@ c_library(
     ],
     headers = ["resolve_words.h", "src/resolve_words_internal.h"],
     deps = [
+        "//systems/posting/editorial/alert_words:alert_words",
         "//systems/posting/editorial/sent_place:sent_place",
         "//systems/posting/shared/posting_utf8:posting_utf8",
     ],

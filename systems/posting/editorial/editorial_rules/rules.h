@@ -5,6 +5,7 @@
 #include <stddef.h>
 #include <stdint.h>
 
+#include "lib/base/core/str.h"
 #include "lib/rt/evdecl/evdecl.h"
 #include "systems/posting/editorial/catalog/editorial_catalog.h"
 
@@ -206,6 +207,7 @@ typedef struct rules_state editorial_rules_state;
 extern const ev_module editorial_rules_module;
 
 void rules_state_init(rules_state *state);
+bool rules_refuse_text(const void *rules, core_str_t text, uint8_t channel);
 bool rules_fold(rules_state *state, const ev_head *head, const void *payload);
 
 uint8_t rules_apply_zone(rules_state *state, const rules_zone_set *zone);

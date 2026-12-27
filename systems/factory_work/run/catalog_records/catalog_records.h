@@ -7,6 +7,7 @@
 #include "systems/factory_work/run/catalog_records/run_follow_records.h"
 #include "systems/factory_work/run/catalog_records/run_guard_records.h"
 #include "systems/factory_work/run/catalog_records/run_limit_records.h"
+#include "systems/factory_work/run/catalog_records/run_list_records.h"
 #include "systems/factory_work/run/catalog_records/run_order_records.h"
 #include "systems/factory_work/run/catalog_records/run_project_records.h"
 #include "systems/factory_work/run/catalog_records/run_result_records.h"

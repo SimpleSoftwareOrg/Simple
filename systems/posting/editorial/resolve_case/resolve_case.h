@@ -4,6 +4,7 @@
 #include <stdbool.h>
 #include <stdint.h>
 
+#include "systems/posting/editorial/alert_book/alert_book.h"
 #include "systems/posting/editorial/change_held/change_held.h"
 #include "systems/posting/editorial/catalog/editorial_catalog.h"
 #include "systems/posting/editorial/posts_book/posts_book.h"
@@ -58,5 +59,9 @@ void resolve_case_note_why(resolve_words_deletion *told, change_held_why why, co
 bool resolve_case_is_held(const change_held_facts *held, const publications_record *record);
 bool resolve_case_note_held(const change_held_facts *held, const publications_record *record, resolve_words_deletion *told);
 void resolve_case_put_held(const change_held_facts *held, const publications_record *record, posting_view_buf *buf);
+bool resolve_case_seen_not_found(const pub_follow_state *follow, const posting_alerts_state *alerts,
+                                 const uint8_t pub_id[EDITORIAL_ID_BYTES], uint8_t channel);
+bool resolve_case_put_not_found(posting_view_buf *buf, const change_held_facts *held,
+                                const publications_record *record, bool is_beside);
 
 #endif

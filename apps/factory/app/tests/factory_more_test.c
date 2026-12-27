@@ -14,7 +14,7 @@ static const container_mount more_mounts[] = {
     {.source = "/srv/factory/work/runs", .target = "/work/repo", .per_run = true},
     {.source = "/srv/factory/work/cache", .target = "/cache", .per_run = true},
     {.source = "/srv/factory/work/briefs", .target = "/work/brief", .per_run = true, .read_only = true}};
-static const char more_rows_of_before[] = "f4ddfc1b8499ca1fc750cf28dff0bc90664711794827edc94c0a5901b0d9dfac";
+static const char more_rows_of_before[] = "631aaadfebfac5ef3cbf0a09d8b6ee4ee2f7918d15dd7217836ea90f232e4fce";
 
 static factory_programs more_programs;
 static char more_text[MORE_TEXT_BYTES];

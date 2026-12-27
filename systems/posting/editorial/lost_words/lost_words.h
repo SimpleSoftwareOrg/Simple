@@ -22,7 +22,8 @@ typedef struct lost_words_rule {
     uint32_t match_len;
     uint8_t reason;
     uint8_t in_event_name;
-    uint8_t reserved[6];
+    uint8_t is_online;
+    uint8_t reserved[5];
 } lost_words_rule;
 
 typedef struct lost_words_step {
@@ -35,6 +36,7 @@ typedef struct lost_words_step {
 void lost_words_why(posting_view_buf *buf, const lost_words_plan *plan);
 bool lost_words_rule_why(posting_view_buf *buf, const lost_words_rule *rule);
 bool lost_words_rule_parts(posting_view_buf *buf, const lost_words_rule *rule);
+bool lost_words_rule_todo_of(const lost_words_rule *rule, const char **out_todo);
 lost_words_step lost_words_settle(const posting_content_state *content, const uint8_t post_id[EDITORIAL_ID_BYTES]);
 lost_words_step lost_words_next(const posting_content_state *content, const uint8_t post_id[EDITORIAL_ID_BYTES], uint8_t post_state);
 void lost_words_put_action(posting_view_buf *buf, const lost_words_step *step, const uint8_t post_id[EDITORIAL_ID_BYTES]);

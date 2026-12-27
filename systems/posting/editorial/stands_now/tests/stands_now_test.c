@@ -1,6 +1,7 @@
 #include <string.h>
 
 #include "ctest/ctest.h"
+#include "systems/posting/editorial/editorial_rules/rules.h"
 #include "systems/posting/editorial/alert_book/alert_book_write.h"
 #include "systems/posting/editorial/stands_now/stands_now.h"
 #include "systems/posting/shared/posting_content/tests/posting_content_kit.h"
@@ -21,6 +22,7 @@ static posting_content_state stands_content;
 static posting_alerts_state stands_alerts;
 static publications_channel stands_channels[EDITORIAL_CHANNELS_MAX];
 static goes_out_facts stands_facts;
+static rules_state stands_rules;
 static goes_out_plan stands_plan;
 static char stands_out[1024];
 static char stands_where_out[1024];
@@ -50,7 +52,7 @@ static const char *const STANDS_EXPECTED[GOES_OUT_WHYS] = {
     [GOES_OUT_NO_YES] = "",
     [GOES_OUT_TOO_LONG] =
         "nothing goes out: the text is longer than this channel takes now; "
-        "call `edit`, then `approve` and `schedule`",
+        "call `withdraw`, then `edit` with a shorter text, then `approve` and `schedule`",
     [GOES_OUT_NO_KEY] =
         "nothing goes out while the key of this channel is missing on the server; "
         "when it is set in time, it goes out by itself on Saturday, 16 January 2027 at 10:00",
@@ -58,8 +60,13 @@ static const char *const STANDS_EXPECTED[GOES_OUT_WHYS] = {
         "this channel is not posted through its API, so somebody has to put it up there",
     [GOES_OUT_AT_THE_DESK] =
         "this channel is not posted through its API, so somebody has to put it up there",
+    [GOES_OUT_NOT_ALLOWED] =
+        "nothing goes out: the club's rules do not allow a word or a price in this text now; "
+        "call `edit` with another text, then `approve` and `schedule`",
     [GOES_OUT_LATER] =
-        "it goes out later than planned: this channel asked for a pause until Friday, 15 January 2027 at 11:00"};
+        "it goes out later than planned: this channel asked for a pause until Friday, 15 January 2027 at 11:00",
+    [GOES_OUT_HANDED_OVER] =
+        "nothing goes out: this channel was set to be worked by hand before it left, `alerts` says in a moment what to do"};
 
 static const char *const STANDS_SCHED_EXPECTED[GOES_OUT_WHYS] = {
     [GOES_OUT_BY_ITSELF] = "",
@@ -86,7 +93,7 @@ static const char *const STANDS_SCHED_EXPECTED[GOES_OUT_WHYS] = {
     [GOES_OUT_NO_YES] = "",
     [GOES_OUT_TOO_LONG] =
         "nothing goes out: the text is longer than this channel takes now; "
-        "call `edit`, then `approve` and `schedule`",
+        "call `withdraw`, then `edit` with a shorter text, then `approve` and `schedule`",
     [GOES_OUT_NO_KEY] =
         "nothing goes out while the key of this channel is missing on the server; "
         "when it is set in time, it goes out by itself at that time.",
@@ -94,8 +101,12 @@ static const char *const STANDS_SCHED_EXPECTED[GOES_OUT_WHYS] = {
         "this channel is not posted through its API, so somebody has to put it up there",
     [GOES_OUT_AT_THE_DESK] =
         "this channel is not posted through its API, so somebody has to put it up there",
+    [GOES_OUT_NOT_ALLOWED] =
+        "nothing goes out: the club's rules do not allow a word or a price in this text now; "
+        "call `edit` with another text, then `approve` and `schedule`",
     [GOES_OUT_LATER] =
-        "it goes out later than planned: this channel asked for a pause until Friday, 15 January 2027 at 11:00"};
+        "it goes out later than planned: this channel asked for a pause until Friday, 15 January 2027 at 11:00",
+    [GOES_OUT_HANDED_OVER] = ""};
 
 static void stands_open(ctest_t *test) {
     static const posting_route_ids place = {.present = 1u, .count = 1u, .channel = STANDS_CHANNEL,
@@ -137,6 +148,19 @@ static void stands_check_buf(ctest_t *test, const posting_view_buf *buf, const c
     CHECK_EQ_MEM(test, buf->data, buf->used, want, want_len);
 }
 
+static void stands_forbid_the_text(void) {
+    rules_state_init(&stands_rules);
+    (void)rules_apply_term_add(&stands_rules, (const uint8_t *)"text", 4u);
+    stands_facts.rules = &stands_rules;
+    stands_facts.refuses = rules_refuse_text;
+}
+
+static void stands_hand_it_over(void) {
+    stands_content.pubs[0] = (posting_content_pub){.pub_id = {4}, .post_id = {9}, .revision = 1u,
+                                                   .channel = STANDS_CHANNEL, .used = 1u, .is_handed = 1u,
+                                                   .mode = EDITORIAL_MODE_API, .state = POSTING_BOOK_PUB_DUE};
+}
+
 static void stands_make_more(goes_out_why why) {
     if (why == GOES_OUT_PAUSED || why == GOES_OUT_LATER) {
         posting_stops_pause(&stands_alerts.stops, STANDS_CHANNEL, (int64_t)STANDS_NOW * 1000000, STANDS_PAUSE_S);
@@ -146,6 +170,8 @@ static void stands_make_more(goes_out_why why) {
         stands_content.posts[0].has_approval = 0u;
     } else if (why == GOES_OUT_TOO_LONG) {
         stands_content.channels[STANDS_CHANNEL - 1u].desc.text_max_chars = 3u;
+    } else if (why == GOES_OUT_NOT_ALLOWED) {
+        stands_forbid_the_text();
     } else if (why == GOES_OUT_NO_KEY) {
         stands_facts.keys_gone = goes_out_key_bit(STANDS_LIVE_KEY);
     } else if (why == GOES_OUT_BY_HAND) {
@@ -157,6 +183,7 @@ static void stands_make_more(goes_out_why why) {
 
 static void stands_make_reason(ctest_t *test, goes_out_why why) {
     stands_open(test);
+    if (why == GOES_OUT_HANDED_OVER) stands_hand_it_over();
     if (why == GOES_OUT_DISABLED) {
         stands_channels[STANDS_CHANNEL - 1u].enabled = 0u;
     } else if (why == GOES_OUT_OFF) {
@@ -181,7 +208,7 @@ static void stands_make_reason(ctest_t *test, goes_out_why why) {
     }
 }
 
-static void t_all_fourteen_reasons_are_accounted_for(ctest_t *test) {
+static void t_all_reasons_are_accounted_for(ctest_t *test) {
     for (uint32_t why = 0u; why < GOES_OUT_WHYS; why++) {
         posting_view_buf buf = stands_reset();
         stands_now_outcome outcome;
@@ -191,7 +218,7 @@ static void t_all_fourteen_reasons_are_accounted_for(ctest_t *test) {
         CHECK_EQ_U64(test, outcome, STANDS_EXPECTED[why][0] != '\0' ? STANDS_NOW_WRITTEN : STANDS_NOW_NONE);
         stands_check_buf(test, &buf, STANDS_EXPECTED[why]);
     }
-    CHECK_EQ_U64(test, GOES_OUT_WHYS, 14u);
+    CHECK_EQ_U64(test, GOES_OUT_WHYS, 16u);
 }
 
 static void stands_check_show_and_where(ctest_t *test, goes_out_why why) {
@@ -226,7 +253,7 @@ static void stands_set_key_state(uint8_t state, bool is_bot) {
     }
 }
 
-static void t_all_fourteen_compare_show_where_and_schedule(ctest_t *test) {
+static void t_all_compare_show_where_and_schedule(ctest_t *test) {
     for (uint32_t why = 0u; why < GOES_OUT_WHYS; why++) {
         posting_view_buf sched_buf;
         stands_now_outcome sched_res;
@@ -238,7 +265,7 @@ static void t_all_fourteen_compare_show_where_and_schedule(ctest_t *test) {
         CHECK_EQ_U64(test, sched_res, STANDS_SCHED_EXPECTED[why][0] != '\0' ? STANDS_NOW_WRITTEN : STANDS_NOW_NONE);
         stands_check_buf(test, &sched_buf, STANDS_SCHED_EXPECTED[why]);
     }
-    CHECK_EQ_U64(test, GOES_OUT_WHYS, 14u);
+    CHECK_EQ_U64(test, GOES_OUT_WHYS, 16u);
 }
 
 static void t_key_states_drive_promise_and_words(ctest_t *test) {
@@ -442,8 +469,8 @@ static void t_full_pubs_table_stays_bounded(ctest_t *test) {
 }
 
 CTEST_SUITE("stands_now",
-            {"all_fourteen_reasons_are_accounted_for", t_all_fourteen_reasons_are_accounted_for},
-            {"all_fourteen_compare_show_where_and_schedule", t_all_fourteen_compare_show_where_and_schedule},
+            {"all_reasons_are_accounted_for", t_all_reasons_are_accounted_for},
+            {"all_compare_show_where_and_schedule", t_all_compare_show_where_and_schedule},
             {"key_states_drive_promise_and_words", t_key_states_drive_promise_and_words},
             {"what_was_not_checked_is_no_promise", t_what_was_not_checked_is_no_promise},
             {"show_and_where_wrappers_and_non_scheduled", t_show_and_where_wrappers_and_non_scheduled},

@@ -191,7 +191,50 @@ static void t_marks_only_a_send_on_its_way_is_noted_as_withdrawn(ctest_t *test) 
     CHECK_EQ_U64(test, marks_after_withdrawal((posting_book_pub){.used = 1, .post_id = {8}, .due_utc = 100, .revision = 2}), 0);
 }
 
+static uint8_t marks_handed(const posting_book_pub *row, uint8_t channel) {
+    marks_fill();
+    marks_pubs[7] = *row;
+    posting_book_note_handed(marks_pubs, channel);
+    return marks_pubs[7].is_handed;
+}
+
+static void t_marks_what_waits_at_the_switch_is_handed_over(ctest_t *test) {
+    static const posting_book_pub ROWS[] = {{.used = 1, .channel = 3, .state = POSTING_BOOK_PUB_DUE},
+                                            {.used = 1, .channel = 3, .state = POSTING_BOOK_PUB_IN_FLIGHT},
+                                            {.used = 1, .channel = 3, .state = POSTING_BOOK_PUB_LIVE},
+                                            {.used = 1, .channel = 2, .state = POSTING_BOOK_PUB_DUE},
+                                            {.used = 0, .channel = 3, .state = POSTING_BOOK_PUB_DUE}};
+    const posting_book_new_pub again = {.pub_id = MARKS_PUB, .post_id = MARKS_POST, .due_utc = 200, .revision = 2, .channel = 3, .mode = POSTING_BOOK_MODE_API};
+    for (uint32_t index = 0; index < sizeof ROWS / sizeof ROWS[0]; index++) CHECK_EQ_U64(test, marks_handed(&ROWS[index], 3), index < 2u);
+    (void)marks_handed(&ROWS[0], 3);
+    (void)posting_book_start_pub(&marks_pubs[7], &again);
+    CHECK_EQ_U64(test, marks_pubs[7].is_handed, 0);
+}
+
+static void t_marks_a_plan_whose_time_came_by_hand_is_kept_back(ctest_t *test) {
+    const posting_channel_mode_change back = {.now_utc = 100, .was = POSTING_CHANNEL_MODE_MANUAL, .now = POSTING_CHANNEL_MODE_API};
+    posting_book_post *post = &marks_posts[3];
+    marks_fill();
+    post->channel = 2;
+    posting_book_plan(post, 101);
+    CHECK_EQ_U64(test, post->state, POSTING_BOOK_POST_SCHEDULED);
+    posting_book_keep_back(marks_posts, 2, &back);
+    CHECK_EQ_U64(test, post->is_kept_back, 0);
+    posting_book_plan(post, 100);
+    posting_book_keep_back(marks_posts, 1, &back);
+    CHECK_EQ_U64(test, post->is_kept_back, 0);
+    posting_book_keep_back(marks_posts, 2, &back);
+    CHECK_EQ_U64(test, post->is_kept_back, 1);
+    posting_book_plan(post, 100);
+    CHECK_EQ_U64(test, post->is_kept_back, 0);
+    post->state = POSTING_BOOK_POST_WITHDRAWN;
+    posting_book_keep_back(marks_posts, 2, &back);
+    CHECK_EQ_U64(test, post->is_kept_back, 0);
+}
+
 CTEST_SUITE("posting_book_marks",
+            {"a_plan_whose_time_came_by_hand_is_kept_back", t_marks_a_plan_whose_time_came_by_hand_is_kept_back},
+            {"what_waits_at_the_switch_is_handed_over", t_marks_what_waits_at_the_switch_is_handed_over},
             {"only_a_send_on_its_way_is_noted_as_withdrawn", t_marks_only_a_send_on_its_way_is_noted_as_withdrawn},
             {"a_withdrawn_post_stays_where_nothing_can_be_deleted", t_marks_a_withdrawn_post_stays_where_nothing_can_be_deleted},
             {"a_message_on_the_way_out_counts_until_it_is_gone", t_marks_a_message_on_the_way_out_counts_until_it_is_gone},

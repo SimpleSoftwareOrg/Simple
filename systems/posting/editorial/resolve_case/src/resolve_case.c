@@ -159,3 +159,34 @@ void resolve_case_put_held(const change_held_facts *held, const publications_rec
     resolve_words_deletion told = {0};
     if (resolve_case_note_held(held, record, &told)) resolve_words_put_deletion(buf, &told);
 }
+
+static const posting_alert_record *resolve_case_attention_of(const posting_alerts_state *alerts,
+                                                             const uint8_t pub_id[EDITORIAL_ID_BYTES]) {
+    if (alerts == NULL) return NULL;
+    for (uint32_t slot = 0u; slot < POSTING_ALERTS_CAP; slot++) {
+        const posting_alert_record *record = &alerts->records[slot];
+        if (record->active == 0u || record->kind != POSTING_ALERT_PUB_ATTENTION) continue;
+        if (memcmp(record->subject, pub_id, EDITORIAL_ID_BYTES) == 0) return record;
+    }
+    return NULL;
+}
+
+bool resolve_case_seen_not_found(const pub_follow_state *follow, const posting_alerts_state *alerts,
+                                 const uint8_t pub_id[EDITORIAL_ID_BYTES], uint8_t channel) {
+    const posting_alert_record *alert;
+    if (!pub_follow_deletion_refused(follow, pub_id, channel)) return false;
+    if (!pub_follow_seen_by_person(follow, pub_id, channel)) return false;
+    alert = resolve_case_attention_of(alerts, pub_id);
+    return alert != NULL && alert->reason == EDITORIAL_FOLLOW_ALERT_PERSON;
+}
+
+bool resolve_case_put_not_found(posting_view_buf *buf, const change_held_facts *held,
+                                const publications_record *record, bool is_beside) {
+    resolve_words_old old;
+    if (held == NULL || record == NULL) return false;
+    if (!resolve_case_seen_not_found(held->follow, held->alerts, record->pub_id, record->channel)) return false;
+    old = (resolve_words_old){.pub_id = record->pub_id, .why = RESOLVE_WORDS_STAY_NOT_FOUND,
+                              .is_beside = is_beside ? 1u : 0u};
+    resolve_words_stays(buf, &old);
+    return true;
+}

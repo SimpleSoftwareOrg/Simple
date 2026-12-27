@@ -48,6 +48,10 @@ COMMANDS = [
     "for f in 1 2; do echo $f > n; done; cat n", "for f in 1 2; do echo $f >> n; done; cat n",
     "for f in *.txt; do if cat $f | false; then echo a; else echo \"$f\" | upper; fi; done", "LC_ALL=C echo a",
     "echo a b | cat | cat | cat | upper", "cat 'with space'", "for f in with*; do cat \"$f\"; cat $f; done",
+    "A=0; A=1 > nope/x; echo $A $?", "A=x; A=y > $A; echo $A", "A=0; > nope/x A=1; echo $A $?",
+    "A=0; A=1 >> nope/x; echo $A $?", "A=0; (A=1 > nope/x); echo $A $?", "A=0; (A=1 > nope/x; echo $A); echo $A $?",
+    "A=0; for f in a; do A=1 > nope/x; echo $A; done; echo $A $?", "A=0; A=1 > nope/x | cat; echo $A $?",
+    "A=0; A=1 >> x1; echo $A $?",
 ]
 
 

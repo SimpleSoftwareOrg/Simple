@@ -69,11 +69,21 @@ bool shrun_tree_add_folder(shrun *run, core_str_t path) {
     return true;
 }
 
+static bool open_input_has(const shrun *run, core_str_t path) {
+    for (size_t index = 0; index < run->depth; index++) {
+        const shrun_input *input = &run->frames[index].own;
+        if (input->is_file && input->path[0] != 0 && core_str_eq(path, core_str_from_cstr(input->path))) {
+            return true;
+        }
+    }
+    return false;
+}
+
 bool shrun_tree_open_has(const shrun *run, core_str_t path) {
     for (size_t index = 0; index < run->capture_count; index++) {
         if (run->captures[index].is_file && core_str_eq(path, core_str_from_cstr(run->captures[index].path))) return true;
     }
-    return false;
+    return open_input_has(run, path);
 }
 
 static bool is_spoken_to(const shrun *run, size_t capture) {

@@ -82,9 +82,10 @@ static void compose_fuzz_check(bool may_edit) {
     compose_fuzz_require(posting_compose_bench_reply(compose_fuzz_words, &is_error));
     compose_fuzz_require(posting_compose_bench_audit(&audit));
     compose_fuzz_require(audit.action == 2u);
-    compose_fuzz_require((audit.outcome == 1u) == (drafts == 1u));
-    compose_fuzz_require((is_error == 0u) == (drafts == 1u));
-    compose_fuzz_require(may_edit || drafts == 0u);
+    compose_fuzz_require((audit.outcome == 1u) == (is_error == 0u));
+    compose_fuzz_require(may_edit || (drafts == 0u && is_error != 0u));
+    compose_fuzz_require(drafts == 1u || is_error != 0u || strstr(compose_fuzz_words, "\nnext: nothing is stored. ") != NULL);
+    compose_fuzz_require(drafts == 0u || strstr(compose_fuzz_words, "nothing is stored") == NULL);
     if (drafts == 1u) compose_fuzz_accepted();
 }
 
@@ -117,9 +118,24 @@ static void compose_fuzz_again(const posting_compose_bench_call *call) {
     compose_fuzz_require(posting_compose_bench_count(EDITORIAL_DRAFT_WANTED) == 0u);
 }
 
+static size_t compose_fuzz_week(const uint8_t *data, size_t size) {
+    static const char lead[] = "{\"week\":\"1970-01-05\",\"channel\":1,\"lang\":\"en\"";
+    size_t body = size < 300u ? size : 300u;
+    size_t used = sizeof lead - 1u;
+    memcpy(compose_fuzz_args, lead, used);
+    if (body > 0) memcpy(compose_fuzz_args + used, data, body);
+    if (body == 0 || data[0] % 2u == 0u) {
+        memcpy(compose_fuzz_args + used + body, "}", 1);
+        return used + body + 1u;
+    }
+    return used + body;
+}
+
 static size_t compose_fuzz_args_of(uint8_t shape, const uint8_t *data, size_t size) {
-    if (shape % 3u == 0u) return compose_fuzz_raw(data, size);
-    return shape % 3u == 1u ? compose_fuzz_wrap(data, size) : compose_fuzz_pictured(data, size);
+    uint8_t pick = shape % 4u;
+    if (pick == 0u) return compose_fuzz_raw(data, size);
+    if (pick == 1u) return compose_fuzz_wrap(data, size);
+    return pick == 2u ? compose_fuzz_pictured(data, size) : compose_fuzz_week(data, size);
 }
 
 int LLVMFuzzerTestOneInput(const uint8_t *data, size_t size) {

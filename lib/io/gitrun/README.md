@@ -36,6 +36,7 @@ Limits: 60 s (`GITRUN_TIME_MS`) for each start of git (`gitrun_lay` starts it tw
 - A name is moved only when it still has the expected id. After `SAID_NO` ask `gitrun_id_of` who was faster.
 - To take back landing L on latest: `gitrun_join` with ours = latest, theirs = the commit before L, ancestor = L.
 - The list of paths can be empty: a conflict about a renamed folder that was split into two names no file. Go by the result `GITRUN_CONFLICT`, never by the number of paths.
-- `lay` gives the bytes as they are stored: no change of line ends. A submodule is an empty folder. After a failure the caller throws the folder away.
+- `lay` gives the bytes as they are stored: no change of line ends, whatever `.gitattributes` in the tree says. A submodule is an empty folder; which
+  commit it names is not seen. After a failure the caller throws the folder away.
 - A commit counts as before itself. Same order, same id: nothing comes from the clock.
 - Paths and the text of git hold until the next call. One thread, one call at a time. Needs git 2.45 and Linux 5.9.

@@ -1,7 +1,7 @@
 #include <string.h>
 
 #include "apps/factory/loop/read/looptext.h"
-#include "apps/factory/loop/work/src/loopwork_parts.h"
+#include "apps/factory/loop/work/desk/loopdesk.h"
 
 enum { LOOPWORK_GITHUB_SECONDS = 45 };
 

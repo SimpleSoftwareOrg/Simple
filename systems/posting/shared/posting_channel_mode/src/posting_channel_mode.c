@@ -1,7 +1,5 @@
 #include "systems/posting/shared/posting_channel_mode/posting_channel_mode.h"
 
-#include <stdbool.h>
-
 enum { SAID_SETTING = 0x03, SAID_DESCRIPTOR = 0x0c, SAID_DESCRIPTOR_LAST = 0x10, SAID_ALL = 0x1f, SAID_DESCRIPTOR_SHIFT = 2 };
 
 static uint8_t setting_of(uint8_t said) {
@@ -46,4 +44,12 @@ posting_channel_mode_side posting_channel_mode_held_by(uint8_t said) {
     if (is_by_hand(setting_of(said)) && descriptor_of(said) == POSTING_CHANNEL_MODE_API) return POSTING_CHANNEL_MODE_SETTING;
     if (is_by_hand(descriptor_of(said)) && setting_of(said) == POSTING_CHANNEL_MODE_API) return POSTING_CHANNEL_MODE_DESCRIPTOR;
     return POSTING_CHANNEL_MODE_NO_SIDE;
+}
+
+bool posting_channel_mode_hands_over(uint8_t mode) {
+    return is_by_hand(mode);
+}
+
+bool posting_channel_mode_keeps_back(const posting_channel_mode_change *change, int64_t due_utc) {
+    return is_by_hand(change->was) && !is_by_hand(change->now) && due_utc <= change->now_utc;
 }

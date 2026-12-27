@@ -13,5 +13,6 @@ bool loopbox_look(loopbox *box, loopbox_which which, loopbox_state *state);
 bool loopbox_list(loopbox *box, core_str_t *runs);
 bool loopbox_drop(loopbox *box);
 core_str_t loopbox_last_line(core_str_t said);
+void loopbox_keep_said(loopbox *box, core_str_t said, bool only_red);
 
 #endif
