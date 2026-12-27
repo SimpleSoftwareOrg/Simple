@@ -28,6 +28,11 @@ typedef struct press_ask_out {
     uint8_t reserved[6];
 } press_ask_out;
 
+typedef struct press_ask_piece {
+    core_str_t words;
+    const char *instead;
+} press_ask_piece;
+
 typedef struct press_ask_card {
     core_str_t number;
     const posting_view_facts *facts;
@@ -58,9 +63,7 @@ typedef enum press_ask_bot { PRESS_ASK_BY_HAND = 0, PRESS_ASK_TEST_BOT, PRESS_AS
 
 press_ask_bot press_ask_bot_of(const posting_view_facts *facts, const press_ask_sheet *sheet);
 bool press_ask_starts(core_str_t row, const char *start, core_str_t *value);
-bool press_ask_cut_step(core_str_t row, core_str_t *kept, const char **instead);
-bool press_ask_is_said(core_str_t row);
-bool press_ask_next_piece(core_str_t *rest, core_str_t *piece);
+bool press_ask_next_piece(core_str_t row, size_t *place, press_ask_piece *piece);
 const char *press_ask_step_words(core_str_t rows);
 bool press_ask_is_left_out(core_str_t row);
 bool press_ask_next_row(core_str_t rows, size_t *place, core_str_t *row);

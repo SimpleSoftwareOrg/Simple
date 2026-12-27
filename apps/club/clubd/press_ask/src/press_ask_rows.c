@@ -27,7 +27,8 @@ static const press_ask_label PRESS_ASK_LABELS[] = {
     {.row = "date: ", .says = "Event date: "},   {.row = "lang: ", .says = "Language: "},     {.row = "revision: ", .says = "Version: "},
     {.row = "state: ", .says = "State: "},       {.row = "needs: ", .says = "Needs: "},       {.row = "proposed: ", .says = "Proposed: "},
     {.row = "images: ", .says = "Picture: "},   {.row = "week: ", .says = "In the week: "},
-    {.row = "picture: ", .says = "Picture online: "},
+    {.row = "picture: ", .says = "Picture online: "}, {.row = "plan lost", .says = "Plan lost"}, {.row = "hidden: ", .says = "Hidden: "},
+    {.row = "", .says = ""},
 };
 
 static const press_ask_left PRESS_ASK_LEFT_OUT[] = {
@@ -81,21 +82,14 @@ bool press_ask_is_left_out(core_str_t row) {
     return false;
 }
 
-static void press_ask_add_pieces(press_ask_out *out, core_str_t value) {
-    core_str_t piece;
-    while (press_ask_next_piece(&value, &piece)) press_ask_add(out, piece);
-}
-
 static void press_ask_put_labelled(press_ask_out *out, core_str_t row, const press_ask_label *label) {
-    core_str_t kept = row;
-    core_str_t value = row;
-    const char *instead = "";
-    if (!press_ask_cut_step(row, &kept, &instead)) kept = row;
-    if (!press_ask_starts(kept, label->row, &value)) return;
+    press_ask_piece piece;
+    size_t place = strlen(label->row);
     press_ask_add_words(out, label->says);
-    if (press_ask_is_said(row)) press_ask_add_pieces(out, value);
-    else press_ask_add(out, value);
-    press_ask_add_words(out, instead);
+    while (press_ask_next_piece(row, &place, &piece)) {
+        press_ask_add(out, piece.words);
+        press_ask_add_words(out, piece.instead);
+    }
     press_ask_end_line(out);
 }
 
@@ -148,7 +142,6 @@ static void press_ask_put_row(press_ask_out *out, core_str_t row) {
         press_ask_put_labelled(out, row, &PRESS_ASK_LABELS[index]);
         return;
     }
-    press_ask_line(out, "", row);
 }
 
 void press_ask_rows(press_ask_out *out, core_str_t rows) {

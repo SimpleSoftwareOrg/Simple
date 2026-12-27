@@ -2,38 +2,86 @@
 
 #include <string.h>
 
-typedef struct press_ask_note {
+typedef struct press_ask_cut {
     const char *row;
-    const char *step;
+    const char *words;
     const char *instead;
-} press_ask_note;
+} press_ask_cut;
 
-static const char PRESS_ASK_ONLINE[] = "It is already online. Look at the post.";
+typedef struct press_ask_closed {
+    const char *row;
+    const char *words;
+} press_ask_closed;
+
 static const char PRESS_ASK_SETTLE[] = "Something about this post has to be settled first. Look at the post.";
+static const char PRESS_ASK_KEEP_ONLINE[] = " If the text online is right, do not approve this one.";
 
-static const press_ask_note PRESS_ASK_NOTES[] = {
-    {.row = "online: this post is live. After the approval the message online changes to the text below; ",
-     .step = " If the text online is right, ",
-     .instead = " If the text online is right, do not approve this one."},
-    {.row = "picture: stays as it is online", .step = " To replace the picture too, ", .instead = ""},
+static const press_ask_cut PRESS_ASK_CUTS[] = {
+    {.row = "online: ", .words = " If the text online is right, refuse this one.", .instead = PRESS_ASK_KEEP_ONLINE},
+    {.row = "online: ", .words = PRESS_ASK_KEEP_ONLINE, .instead = PRESS_ASK_KEEP_ONLINE},
+    {.row = "online: ", .words = " To take it down after all, call withdraw.", .instead = ""},
+    {.row = "hidden: ", .words = " To take it down, call withdraw.", .instead = ""},
+    {.row = "picture: ", .words = " To replace the picture too, write a new post with compose.", .instead = ""},
+    {.row = "picture: ", .words = " To replace the picture too, withdraw the post and send it as a new one.", .instead = ""},
+    {.row = "proposed: ", .words = "; after the approval, call schedule with at \"now\"", .instead = ""},
+    {.row = "week: ", .words = ", not watched any more: look at it in the calendar", .instead = ", not watched any more"},
+    {.row = "after approve: ", .words = ", `alerts` says what to do", .instead = ""},
+    {.row = "after approve: ", .words = ", `alerts` says why", .instead = ""},
+    {.row = "after approve: ", .words = ", `route_ids_set` sets one", .instead = ""},
 };
 
-static const char *const PRESS_ASK_SAID[] = {"after approve: ", "state: ", "needs: ", "proposed: ", "place: ", "week: ",
-                                             "This post has no text, as the form of its route says: "};
-
 static const char *const PRESS_ASK_FACTS[] = {"channel_name: ", "title: ", "button: ", "starts: ", "ends: ", "date: ",
-                                              "lang: ", "revision: ", "images: ", "image: "};
+                                              "lang: ", "revision: ", "images: ", "image: ", "week: "};
 
-static const char *const PRESS_ASK_STEPS[] = {"`", "call ", "withdraw", "reject", "refuse", "look at", "look first", "approve this"};
+static const char *const PRESS_ASK_SAID[] = {
+    "after approve: ",
+    "state: ",
+    "needs: ",
+    "proposed: ",
+    "place: ",
+    "plan lost, ",
+    "plan lost: ",
+    "hidden: ",
+    "picture: stays as it is online",
+    "This post has no text, as the form of its route says: ",
+    "online: this post is live. After the approval the message online changes to the text below; ",
+    "online: the post was withdrawn and its message is being taken down.",
+    "online: this post was withdrawn and is wanted again ",
+    "online: this post was to be taken down and is wanted again ",
+};
 
-static const char *const PRESS_ASK_ASIDES[] = {", `alerts` says what to do", ", `alerts` says why", ", `route_ids_set` sets one"};
+static const char *const PRESS_ASK_STEPS[] = {"`",          "call",         "withdraw", "reject", "refuse",  "look at",
+                                              "look first", "approve this", "compose",  "edit",   "resolve", "settle"};
 
-static bool press_ask_holds(core_str_t row, const char *words, size_t *place) {
+static const press_ask_closed PRESS_ASK_CLOSED[] = {
+    {.row = "online: ", .words = "It is already online. Look at the post."},
+    {.row = "picture: the format of a picture could not be judged", .words = "Look at the picture with Claude first."},
+};
+
+static size_t press_ask_find_from(core_str_t row, size_t from, const char *words) {
     const size_t len = strlen(words);
-    for (size_t index = 0; index + len <= row.len; index++) {
-        if (memcmp(row.ptr + index, words, len) != 0) continue;
-        *place = index;
-        return true;
+    for (size_t place = from; place + len <= row.len; place++) {
+        if (memcmp(row.ptr + place, words, len) == 0) return place;
+    }
+    return SIZE_MAX;
+}
+
+static bool press_ask_is_letter(core_str_t row, size_t place) {
+    const unsigned char sign = (unsigned char)row.ptr[place];
+    return (sign >= 'a' && sign <= 'z') || (sign >= 'A' && sign <= 'Z');
+}
+
+static bool press_ask_is_one_word(core_str_t row, size_t place, size_t len) {
+    const size_t end = place + len;
+    if (place > 0u && press_ask_is_letter(row, place - 1u) && press_ask_is_letter(row, place)) return false;
+    return end >= row.len || !press_ask_is_letter(row, end - 1u) || !press_ask_is_letter(row, end);
+}
+
+static bool press_ask_holds_word(core_str_t row, const char *word) {
+    size_t place = press_ask_find_from(row, 0, word);
+    while (place != SIZE_MAX) {
+        if (press_ask_is_one_word(row, place, strlen(word))) return true;
+        place = press_ask_find_from(row, place + 1u, word);
     }
     return false;
 }
@@ -46,86 +94,66 @@ static bool press_ask_begins(core_str_t row, const char *const *starts, size_t c
     return false;
 }
 
-static bool press_ask_names_step(core_str_t row) {
-    size_t place;
+static bool press_ask_names_step(core_str_t words) {
     for (size_t index = 0; index < sizeof PRESS_ASK_STEPS / sizeof PRESS_ASK_STEPS[0]; index++) {
-        if (press_ask_holds(row, PRESS_ASK_STEPS[index], &place)) return true;
+        if (press_ask_holds_word(words, PRESS_ASK_STEPS[index])) return true;
     }
     return false;
 }
 
-static size_t press_ask_find_aside(core_str_t row, size_t *place) {
-    size_t skipped = 0;
-    size_t found;
-    *place = row.len;
-    for (size_t index = 0; index < sizeof PRESS_ASK_ASIDES / sizeof PRESS_ASK_ASIDES[0]; index++) {
-        if (!press_ask_holds(row, PRESS_ASK_ASIDES[index], &found) || found >= *place) continue;
-        *place = found;
-        skipped = strlen(PRESS_ASK_ASIDES[index]);
+bool press_ask_next_piece(core_str_t row, size_t *place, press_ask_piece *piece) {
+    size_t end = row.len;
+    size_t next = row.len;
+    core_str_t value;
+    if (*place >= row.len) return false;
+    piece->instead = "";
+    for (size_t index = 0; index < sizeof PRESS_ASK_CUTS / sizeof PRESS_ASK_CUTS[0]; index++) {
+        const press_ask_cut *cut = &PRESS_ASK_CUTS[index];
+        const size_t found = press_ask_starts(row, cut->row, &value) ? press_ask_find_from(row, *place, cut->words) : SIZE_MAX;
+        if (found >= end) continue;
+        end = found;
+        next = found + strlen(cut->words);
+        piece->instead = cut->instead;
     }
-    return skipped;
-}
-
-bool press_ask_is_said(core_str_t row) {
-    return press_ask_begins(row, PRESS_ASK_SAID, sizeof PRESS_ASK_SAID / sizeof PRESS_ASK_SAID[0]);
-}
-
-bool press_ask_next_piece(core_str_t *rest, core_str_t *piece) {
-    size_t place;
-    if (rest->len == 0u) return false;
-    const size_t skipped = press_ask_find_aside(*rest, &place);
-    *piece = (core_str_t){.ptr = rest->ptr, .len = place};
-    *rest = (core_str_t){.ptr = rest->ptr + place + skipped, .len = rest->len - place - skipped};
+    piece->words = (core_str_t){.ptr = row.ptr + *place, .len = end - *place};
+    *place = next;
     return true;
 }
 
 static bool press_ask_is_said_plain(core_str_t row) {
-    core_str_t rest = row;
-    core_str_t piece;
-    while (press_ask_next_piece(&rest, &piece)) {
-        if (press_ask_names_step(piece)) return false;
+    press_ask_piece piece;
+    size_t place = 0;
+    while (press_ask_next_piece(row, &place, &piece)) {
+        if (press_ask_names_step(piece.words)) return false;
     }
     return true;
 }
 
-static bool press_ask_is_one_step(core_str_t row, size_t from) {
-    const core_str_t step = {.ptr = row.ptr + from, .len = row.len - from};
-    size_t place;
-    return !press_ask_holds(step, ". ", &place);
-}
-
-bool press_ask_cut_step(core_str_t row, core_str_t *kept, const char **instead) {
-    core_str_t value;
-    size_t place;
-    for (size_t index = 0; index < sizeof PRESS_ASK_NOTES / sizeof PRESS_ASK_NOTES[0]; index++) {
-        const press_ask_note *note = &PRESS_ASK_NOTES[index];
-        if (!press_ask_starts(row, note->row, &value) || !press_ask_holds(row, note->step, &place)) continue;
-        if (!press_ask_is_one_step(row, place)) return false;
-        *kept = (core_str_t){.ptr = row.ptr, .len = place};
-        *instead = note->instead;
-        return !press_ask_names_step(*kept);
-    }
-    return false;
-}
-
 static bool press_ask_may_stand(core_str_t row) {
-    core_str_t kept;
-    const char *instead;
     if (row.len == 0u || press_ask_is_left_out(row)) return true;
     if (press_ask_begins(row, PRESS_ASK_FACTS, sizeof PRESS_ASK_FACTS / sizeof PRESS_ASK_FACTS[0])) return true;
-    if (press_ask_is_said(row)) return press_ask_is_said_plain(row);
-    return press_ask_cut_step(row, &kept, &instead);
+    if (!press_ask_begins(row, PRESS_ASK_SAID, sizeof PRESS_ASK_SAID / sizeof PRESS_ASK_SAID[0])) return false;
+    return press_ask_is_said_plain(row);
+}
+
+static const char *press_ask_why_closed(core_str_t row) {
+    core_str_t value;
+    for (size_t index = 0; index < sizeof PRESS_ASK_CLOSED / sizeof PRESS_ASK_CLOSED[0]; index++) {
+        if (press_ask_starts(row, PRESS_ASK_CLOSED[index].row, &value)) return PRESS_ASK_CLOSED[index].words;
+    }
+    return NULL;
 }
 
 const char *press_ask_step_words(core_str_t rows) {
     size_t place = 0;
     core_str_t row;
-    core_str_t value;
-    const char *words = NULL;
+    const char *first = NULL;
+    bool is_closed = false;
     while (press_ask_next_row(rows, &place, &row)) {
         if (press_ask_may_stand(row)) continue;
-        if (press_ask_starts(row, "online: ", &value)) return PRESS_ASK_ONLINE;
-        words = PRESS_ASK_SETTLE;
+        is_closed = true;
+        if (first == NULL) first = press_ask_why_closed(row);
     }
-    return words;
+    if (!is_closed) return NULL;
+    return first != NULL ? first : PRESS_ASK_SETTLE;
 }

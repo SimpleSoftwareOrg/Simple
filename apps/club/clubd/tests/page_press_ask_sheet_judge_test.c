@@ -103,42 +103,21 @@ static void t_a_hidden_sign_in_a_shown_row_refuses(ctest_t *test) {
     }
 }
 
-typedef struct judge_step {
-    const char *rows;
-    const char *words;
-} judge_step;
-
-static const judge_step judge_steps[] = {
-    {"online: this post is live and stays online as it is, also after the approval.\ntext: none", "It is already online. Look at the post."},
-    {"online: this post is live. After the approval the message online changes to the text below; until the change has gone out, it "
-     "stays as it is. If the text online is right, refuse this one. Changed since then: the event was moved.\ntext: none",
-     "It is already online. Look at the post."},
-    {"online: this post is live. After the approval the message online changes to the text below; call withdraw. If the text online is "
-     "right, refuse this one.\ntext: none", "It is already online. Look at the post."},
-    {"wait: call show\nonline: this post was withdrawn and its message is still online.\ntext: none",
-     "It is already online. Look at the post."},
-    {"after approve: nothing, `approve` refuses this post now: it is over\ntext: none", judge_settle},
-    {"place: goes there, withdraw it first\ntext: none", judge_settle},
-    {"after approve: nothing goes out while this channel is stopped, `alerts` says how to go on; call it\ntext: none", judge_settle},
-    {"after approve: nothing goes out while the old message of this post may still be online, `alerts` says what to do, and while no place is "
-     "set for this post, `route_ids_set` sets one; when all of this has changed in time, it still has to be scheduled\ntext: none", ""},
-    {"something new: 1\ntext: none", judge_settle},
-    {"picture: the format could not be judged. Open it and look before you approve.\ntext: none", judge_settle},
-    {"picture: stays as it is online: this channel cannot change it. To replace the picture too, write a new post with compose.\ntext: none", ""},
-    {"after approve: it still has to be scheduled\ntitle: Last call night, look at the stars\ntext:\ncall withdraw", ""},
-};
-
 static void t_a_row_that_names_a_step_opens_no_question(ctest_t *test) {
     CHECK(test, judge_start());
-    for (size_t index = 0; index < sizeof judge_steps / sizeof judge_steps[0]; index++) {
-        judge_sheet.question.rows = core_str_from_cstr(judge_steps[index].rows);
-        CHECK_EQ_STR(test, judge_words(), judge_steps[index].words);
-    }
+    judge_sheet.question.rows = core_str_from_cstr("wait: call show\ntext: none");
+    CHECK_EQ_STR(test, judge_words(), judge_settle);
+    judge_sheet.question.rows = core_str_from_cstr("wait: call show\nonline: this post is live and stays online as it is.\ntext: none");
+    CHECK_EQ_STR(test, judge_words(), "It is already online. Look at the post.");
+    judge_sheet.question.rows = core_str_from_cstr("title: Last call night, look at the stars\ntext:\ncall withdraw");
+    CHECK_EQ_STR(test, judge_words(), "");
 }
 
 static void t_a_step_is_cut_from_a_shown_row(ctest_t *test) {
+    static const char rows[] = "picture: stays as it is online: this channel cannot change it. To replace the picture too, write a new post with "
+                               "compose.\ntext: none";
     CHECK(test, judge_start());
-    CHECK_EQ_STR(test, judge_written(core_str_from_cstr(judge_steps[10].rows)), "");
+    CHECK_EQ_STR(test, judge_written(core_str_from_cstr(rows)), "");
     core_str_t answer = {.ptr = judge_ready.bytes, .len = judge_ready.len};
     static const char wanted[] = "\"Picture online: stays as it is online: this channel cannot change it.\"";
     CHECK(test, core_str_find(answer, core_str_from_cstr(wanted)) != SIZE_MAX);

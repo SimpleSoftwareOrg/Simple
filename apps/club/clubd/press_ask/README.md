@@ -27,6 +27,7 @@ The first that fails answers; nothing is written.
 | no `unseen:` row, and cleaning changes neither the text nor any row that is not left out | This post holds signs nobody can see. Look at it with Claude first. |
 | no `choose:` row | There are two texts for this post. Choose one with Claude first. |
 | a post that is online changes with this yes, and no other row about it is there | It is already online. Look at the post. |
+| the format of every picture is known | Look at the picture with Claude first. |
 | no row names a step the question does not offer (see "No other step") | Something about this post has to be settled first. Look at the post. |
 | the hash is 64 signs and equals `seen` | This page was drawn from an older text. Load it again. |
 | the answer fits | This post is longer than the page shows whole. |
@@ -54,11 +55,24 @@ channel": Simple knows the bot and the place, not who reads there. A test bot ca
 ### No other step
 
 The question offers yes and "Not now", so no sentence in it may name another step (`src/press_ask_steps.c`). Posting writes its rows for Claude too, and
-some name a tool. Rows with facts (names, times, button, pictures) stand as they are. Rows with posting's sentences stand only when they hold none
-of the words that name a step. Three hints at a tool ("`alerts` says why" and its like) are left out
-of such a row, and what is so stays: "nothing goes out while this channel is stopped; when it runs again in time, ...". Two rows lose their last sentence: the one about a post that changes online (instead: "do not approve this one") and
-the one about a picture that stays online. Everything else, a new row of posting too, opens no question. "It still has to be scheduled" stays: it
-says what the yes does not do.
+some name a tool. A post a yes would act on must still get its question, so the step is cut and what is so stays:
+
+- Rows with facts (names, times, button, pictures, `week:`) stand as they are. They hold names of events, so they are never searched for step words.
+- `PRESS_ASK_CUTS` holds the exact sentences that name a step, each with its row. They are left out, or "refuse this one" becomes "do not approve this one".
+- `PRESS_ASK_SAID` holds the starts of the rows with posting's own sentences that may be shown. What is left of such a row must hold none of the step
+  words, as whole words: "withdrawn" and "refused" say what was, "withdraw" and "refuse" say what to do.
+- Everything else opens no question, a new row of posting too.
+
+What stays closed on purpose, although posting would take the approval:
+
+| Row | Why |
+|---|---|
+| `refused:` | a channel refused this post; a person has to look at that first |
+| `online:` about a post that stays as it is, or that was withdrawn and is still there | the yes changes nothing there |
+| `picture: the format of a picture could not be judged` | somebody has to open the picture first |
+
+`tests/page_press_ask_rows_test.c` holds one row of every kind that posting's walks wrote on a sheet with a yes that acts. "It still has to be
+scheduled" stays: it says what the yes does not do.
 
 ### What the page has to do
 
@@ -98,7 +112,7 @@ An approval that ended because the button changed leaves the post stale: no ques
 
 No allocation. The sheet is at most `POSTING_VIEW_SHOW_MAX` bytes.
 
-- Each of the 3 fixed rows is one pass over the sheet; all other rows are one more pass. A row is compared with at most 13 left-out starts, 3 fixed rows and 10 labels.
+- Each of the 3 fixed rows is one pass over the sheet; all other rows are one more pass. A row is compared with at most 13 left-out starts, 3 fixed rows and 13 labels.
 - `press_ask_count_places`: one pass over `POSTING_CONTENT_POSTS_CAP` posts.
 - `press_ask_clean_text`: one forward pass over its input; `place` advances by at least 1 byte on every step and stops at the input's end or at `capacity`.
 - `press_ask_is_owner`: scans at most `PEOPLE_OWNERS_MAX` entries.
