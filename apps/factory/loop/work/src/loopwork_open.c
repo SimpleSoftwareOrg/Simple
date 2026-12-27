@@ -8,6 +8,9 @@ bool loopwork_open(loopwork *work, const loopworld *world) {
     work->beaten_ms = 0;
     memset(work->ended, 0, sizeof work->ended);
     memset(work->missed, 0, sizeof work->missed);
+    memset(work->anew, 0, sizeof work->anew);
+    memset(work->dropping, 0, sizeof work->dropping);
+    memset(work->said_stays, 0, sizeof work->said_stays);
     loopbook_empty(&work->book);
     if (!core_arena_init(&work->large, work->big, sizeof work->big)) return false;
     for (size_t index = 0; index < LOOPWORK_STORES; index++) {

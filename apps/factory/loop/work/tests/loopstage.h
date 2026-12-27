@@ -121,6 +121,10 @@ typedef struct loopstage {
     bool list_refused;
     bool tree_is_shut;
     bool tree_stays;
+    bool all_trees_stay;
+    bool patch_tree_stays;
+    bool stop_box_refused;
+    bool full_until_drop;
     uint32_t lists;
     char did[LOOPSTAGE_TEXT];
     int32_t look_code;

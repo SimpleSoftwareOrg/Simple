@@ -65,4 +65,10 @@ step="the prefetched programs"
 factory-downloads serve "$repo/gate" "$tools"
 step="the script of the checks"
 check="$(git show "$base:.github/factory/check.sh")"
-exec timeout -k 30 "$seconds" bash -c "$check" "$repo/.github/factory/check.sh" "$base"
+code=0
+timeout -k 30 "$seconds" bash -c "$check" "$repo/.github/factory/check.sh" "$base" || code=$?
+if [ "$code" = 255 ]; then # that code says that the machine was cut off, and the checks cannot say it
+  echo "check-box: the checks ended with 255, which is no answer"
+  code=70
+fi
+exit "$code"

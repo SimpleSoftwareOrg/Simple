@@ -98,7 +98,7 @@ static void red_checks_go_back_when_the_base_is_green(ctest_t *test) {
 
 static void a_base_that_is_not_green_goes_to_a_person(ctest_t *test) {
     static const char *const boxes[] = {"exited:Exited (1) 1 second ago", "exited:Exited (0) 1 second ago", "exited:Exited (124) 1 second ago",
-                                        "created:Created"};
+                                        "dead:Dead"};
     static const char *const said[] = {"CHECKS RED: the runner does not build\n", "", "", ""};
     for (size_t index = 0; index < sizeof boxes / sizeof boxes[0]; index++) {
         CHECK(test, loopwork_check_begin());
@@ -133,7 +133,7 @@ static void a_long_red_line_is_cut_and_the_names_stay(ctest_t *test) {
 static void a_box_is_thrown_away_also_while_it_works(ctest_t *test) {
     CHECK(test, loopwork_check_begin());
     loopwork_check_rounds(LOOPWORK_CHECK_ROUNDS);
-    (void)loopwork_check_ends("exited:Exited (137) 1 second ago", "");
+    (void)loopwork_check_ends("exited:Exited (124) 1 second ago", "");
     loopwork_check_stage.check_box = "running:Up 3 seconds";
     loopwork_check_stage.drop_refused = true;
     loopwork_check_rounds(2);
@@ -146,6 +146,12 @@ static void a_box_is_thrown_away_also_while_it_works(ctest_t *test) {
     CHECK_EQ_U64(test, loopwork_check_stage.counts.clears, 1);
 }
 
+static loopbook_state loopwork_check_ends_twice(const char *box, const char *said) {
+    if (loopwork_check_ends(box, said) != LOOPBOOK_WORKS) return loopwork_check_state();
+    loopwork_check_rounds(1);
+    return loopwork_check_ends(box, said);
+}
+
 static void checks_without_an_end_are_no_green(ctest_t *test) {
     static const char *const boxes[] = {"exited:Exited (0) 1 second ago", "exited:Exited (1) 1 second ago", "exited:Exited (124) 1 second ago",
                                         "exited:Exited (137) 1 second ago", "exited:Exited (137) 1 second ago", "created:Created", "dead:Dead"};
@@ -154,7 +160,7 @@ static void checks_without_an_end_are_no_green(ctest_t *test) {
     for (size_t index = 0; index < sizeof boxes / sizeof boxes[0]; index++) {
         CHECK(test, loopwork_check_begin());
         loopwork_check_rounds(LOOPWORK_CHECK_ROUNDS);
-        CHECK_EQ_I64(test, loopwork_check_ends(boxes[index], said[index]), LOOPBOOK_ASIDE);
+        CHECK_EQ_I64(test, loopwork_check_ends_twice(boxes[index], said[index]), LOOPBOOK_ASIDE);
         CHECK(test, loopwork_check_has(&loopwork_check_stage.home, "asks.log", "PERSON"));
         CHECK(test, !loopwork_check_has(&loopwork_check_stage.home, "asks.log", "READ"));
     }

@@ -37,16 +37,19 @@ This page is the contract, and `factory-loop` is the program that does it.
   into the request to the reader. Red needs the end code 1 and `CHECKS RED: names`. Before red goes back to the coder, the base alone has to be green in
   the same kind of box (`loop-base-RUN`), with the files that the patch changes altered only so far that the same checks are picked; `CHECKS GREEN: 0`
   of the base proves nothing. Is the base not green, the box or main is at fault, and a person looks. Everything else, also more than
-  `check_minutes` (20), is neither green nor red: a person looks at it. The coder and the person get 2,000 bytes of what the box said:
+  `check_minutes` (20), is neither green nor red: a person looks at it. Only a box that never began, or was cut off with the machine
+  (code 255, which `check-box` never lets the checks end with), is thrown away and begun once more, the base's box alone when that one was cut: a red of the patch stays.
+  `asks.log` (`AGAIN`) and the request (`checks_again`) say so. The second time in a run a person looks too. A loop that is started anew forgets the first.
+  The coder and the person get 2,000 bytes of what the box said:
   the last line, and for each red check a share with its name, its `FAIL` lines and as much of its end as fits; what one leaves over goes to the next.
 - **One check works at a time**, in the order of the tickets. None begins while `STOP` or a halt stands, below `memory_floor_gb`, or with less than
   10 GB above `disk_floor_gb`. One that works is ended when a round finds the disk below that floor: no answer, the ticket is set aside, a person is told.
   The disk is looked at once a round, so a patch can still take what it writes in that time.
-  `alive.json` says how many finished runs wait for their checks. A ticket keeps its place meanwhile: it counts as a patch that waits for its
+  `alive.json` says how many finished runs wait for their checks, and why. A ticket keeps its place meanwhile: it counts as a patch that waits for its
   reading (`unread_at_once`, `open_at_once`), and holds no place among the runs at work. Checks that have not ended after twice `check_minutes` and 10 minutes
   more, the wait for a place not counted, also a box that vanishes again and again, are named in `alive.json` and then said as `HANG`.
   Boxes whose run is not at work any more are thrown away, also after `stop --runs`: first the box is ended, then its tree goes, and the box last, so that
-  a tree that cannot go is tried again in every round. It stops no other, stays in `alive.json`, and is said once in `asks.log` (`CLEAN`).
+  a tree that cannot go is tried again in every round. It stops no other, stays in `alive.json`, and each such run is said once in `asks.log` (`CLEAN`).
   What a person published is not checked.
 - **Nothing that a run could write judges it.** Neither the clone of the run nor its cache is in the box. `box/check-box` makes a new tree there: the base
   from `mirror`, the gate that this base names from `gate_mirror`, and on it the stored patch, found by its SHA-256. `check.sh` is the base's, also when the

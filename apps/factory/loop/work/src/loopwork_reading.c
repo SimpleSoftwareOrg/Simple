@@ -7,6 +7,7 @@
 enum { LOOPWORK_READ_SAID = 200, LOOPWORK_ASK_SAID = 300, LOOPWORK_NOTE_BYTES = 2000, LOOPWORK_FILE_MODE = 0644 };
 
 static const char loopwork_judge[] = "it changes a judge: ";
+static const char loopwork_again[] = "a box of the checks never began or was ended from outside and was begun once more; these are the words of the last one";
 
 static uint32_t loopwork_readers(const loopwork *work) {
     if (work->change.who == LOOPCHANGE_NOBODY) return 1;
@@ -57,6 +58,7 @@ static bool loopwork_write_request(const loopwork *work, const loopbook_ticket *
     loopwork_put_text(&writer, "tokens", work->view.tokens);
     loopwork_put_number(&writer, "try", ticket->tries);
     if (work->box.said[0] != '\0') loopwork_put_text(&writer, "checks", core_str_from_cstr(work->box.said));
+    if (work->anew[ticket - work->book.ticket] == ticket->run) loopwork_put_text(&writer, "checks_again", core_str_from_cstr(loopwork_again));
     json_w_end_object(&writer);
     return json_w_done(&writer);
 }

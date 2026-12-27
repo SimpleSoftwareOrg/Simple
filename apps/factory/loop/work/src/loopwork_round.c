@@ -342,6 +342,9 @@ static void loopwork_put_unchecked(const loopwork *work, core_buf_t *into) {
     if (work->unchecked == 0) return;
     looptext_put(into, "; finished runs that wait for their checks: ");
     core_buf_put_u64(into, work->unchecked);
+    looptext_put(into, " (");
+    looptext_put(into, work->box.waits);
+    looptext_put(into, ")");
 }
 
 static void loopwork_finish(loopwork *work, core_str_t troubles) {

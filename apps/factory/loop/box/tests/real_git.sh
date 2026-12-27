@@ -37,6 +37,7 @@ echo "tools $JUI_TOOLS_CACHE"
 echo "words beside" >&2
 if grep -q slow tool; then sleep 30; fi
 if grep -q red tool; then echo "CHECKS RED: tool"; exit 1; fi
+if grep -q odd tool; then exit 255; fi
 echo "CHECKS GREEN: 1"
 CHECK
 echo "tool of the base" > "$work/source/tool"
@@ -165,6 +166,11 @@ for place in .buckconfig .buckroot parts/.buckconfig.local; do
   judged patch
   check "$place is judged and seen" "0 $place " "$code $(said changed)"
 done
+
+echo "odd tool" > "$work/source/tool"
+taken
+judged patch
+check "checks that end with 255 cannot look like a machine that was cut off" "70 check-box: the checks ended with 255, which is no answer" "$code $(last)"
 
 echo "slow tool" > "$work/source/tool"
 taken

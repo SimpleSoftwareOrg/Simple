@@ -156,11 +156,16 @@ static void loopbox_add_steps(loopbox *box, loopbox_which which) {
     loopcommand_add_words(&box->command, loopbox_word[which]);
 }
 
+static bool loopbox_is_cut(core_str_t said) {
+    return looptext_begins(said, "created:") || looptext_begins(said, "exited:Exited (255)");
+}
+
 static loopbox_state loopbox_state_of(core_str_t said) {
     if (said.len == 0) return LOOPBOX_NONE;
     if (looptext_begins(said, "running:")) return LOOPBOX_WORKS;
     if (looptext_begins(said, "exited:Exited (0)")) return LOOPBOX_GREEN;
-    return looptext_begins(said, "exited:Exited (1)") ? LOOPBOX_RED : LOOPBOX_BROKEN;
+    if (looptext_begins(said, "exited:Exited (1)")) return LOOPBOX_RED;
+    return loopbox_is_cut(said) ? LOOPBOX_CUT : LOOPBOX_BROKEN;
 }
 
 static bool loopbox_look_at(loopbox *box, loopbox_which which, loopbox_state *state) {
@@ -234,4 +239,8 @@ bool loopbox_list(loopbox *box, core_str_t *runs) {
 bool loopbox_drop(loopbox *box) {
     const bool patch = loopbox_drop_whole(box, LOOPBOX_PATCH);
     return loopbox_drop_whole(box, LOOPBOX_BASE) && patch;
+}
+
+bool loopbox_drop_cut(loopbox *box) {
+    return loopbox_drop_whole(box, box->base_is_cut ? LOOPBOX_BASE : LOOPBOX_PATCH);
 }

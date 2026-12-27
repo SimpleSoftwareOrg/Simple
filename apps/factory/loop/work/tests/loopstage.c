@@ -234,7 +234,7 @@ static void loopstage_look_box(loopstage *stage, const loopcommand *command, loo
 
 static void loopstage_stop_box(loopstage *stage, const loopcommand *command, loopworld_answer *answer) {
     const char **box = loopstage_is_base(command) ? &stage->base_box : &stage->check_box;
-    answer->code = (*box)[0] == '\0' || stage->drop_refused ? 1 : 0;
+    answer->code = (*box)[0] == '\0' || stage->drop_refused || stage->stop_box_refused ? 1 : 0;
     answer->err = core_str_from_cstr((*box)[0] == '\0' ? "Error response from daemon: No such container: x\n" : "no");
     if (answer->code == 0 && looptext_begins(core_str_from_cstr(*box), "running:")) *box = "exited:Exited (137) 1 second ago";
     if (answer->code == 0) loopstage_note(stage, "ended", core_str_from_cstr(command->word[command->words - 1u]));
@@ -250,7 +250,8 @@ static void loopstage_list_all(loopstage *stage, const loopcommand *command, loo
 
 static bool loopstage_keeps(const loopstage *stage, core_str_t path) {
     if (stage->tree_is_shut && looptext_has(path, "/check-")) return true;
-    return stage->tree_stays && looptext_has(path, "-20");
+    if (stage->patch_tree_stays && looptext_has(path, "/check-20")) return true;
+    return stage->all_trees_stay || (stage->tree_stays && looptext_has(path, "-20"));
 }
 
 static void loopstage_open_tree(loopstage *stage, core_str_t path) {
@@ -259,6 +260,8 @@ static void loopstage_open_tree(loopstage *stage, core_str_t path) {
 }
 
 static void loopstage_drop_tree(loopstage *stage, core_str_t path, loopworld_answer *answer) {
+    const simfs_fault_t none = {.kind = SIMFS_FAULT_NONE};
+    if (stage->full_until_drop) (void)simfs_fault(&stage->home.files, &none);
     const bool keeps = loopstage_keeps(stage, path);
     answer->code = keeps ? 1 : 0;
     if (keeps) answer->err = core_str_from_cstr("Permission denied");

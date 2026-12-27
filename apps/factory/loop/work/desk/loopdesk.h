@@ -20,6 +20,7 @@
 
 enum {
     LOOPWORK_LATER = 1024,
+    LOOPWORK_STAYS = 64,
     LOOPWORK_WHY_BYTES = 1024,
     LOOPWORK_TROUBLE_BYTES = 4096,
     LOOPWORK_TEXT_BYTES = 65536,
@@ -98,7 +99,10 @@ typedef struct loopwork {
     bool quiet;
     int64_t unknown_neighbour;
     uint32_t unchecked;
-    int64_t said_stays;
+    int64_t said_stays[LOOPWORK_STAYS];
+    uint32_t stays;
+    int64_t anew[LOOPBOOK_TICKETS];
+    int64_t dropping[LOOPBOOK_TICKETS];
     loopwork_wait wait[LOOPWORK_LATER];
     core_arena_t arena[LOOPWORK_STORES];
     core_arena_t large;

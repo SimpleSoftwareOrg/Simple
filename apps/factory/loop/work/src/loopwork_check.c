@@ -4,6 +4,7 @@
 enum {
     LOOPWORK_CHECK_BOXES = 2,
     LOOPWORK_CHECK_MORE = 10,
+    LOOPWORK_CHECK_SWEPT = 8,
     LOOPWORK_CHECK_MINUTE_MS = 60000
 };
 
@@ -35,6 +36,33 @@ static bool loopwork_checks_broke(loopwork *work, const loopbook_ticket *ticket,
     return loopwork_ask(work);
 }
 
+static bool loopwork_end_checks(loopwork *work, const loopbook_ticket *ticket) {
+    const bool told = loopwork_checks_broke(work, ticket, LOOPBOX_STEP_ENDED);
+    (void)loopbox_drop(&work->box);
+    return told || loopwork_checks_broke(work, ticket, LOOPBOX_STEP_ENDED);
+}
+
+static bool loopwork_mark_anew(loopwork *work, const loopbook_ticket *ticket, size_t place) {
+    loopwork_begin_ask(work, "AGAIN", ticket);
+    loopbox_put_again(&work->box, &work->asks);
+    if (!loopwork_ask(work)) return false;
+    work->anew[place] = ticket->run;
+    work->dropping[place] = ticket->run;
+    return true;
+}
+
+static bool loopwork_check_anew(loopwork *work, const loopbook_ticket *ticket) {
+    const size_t place = (size_t)(ticket - work->book.ticket);
+    if (work->dropping[place] != ticket->run) {
+        if (work->anew[place] == ticket->run) return loopwork_checks_broke(work, ticket, LOOPBOX_STEP_CUT);
+        if (!loopwork_mark_anew(work, ticket, place)) return false;
+    }
+    if (!loopbox_drop_cut(&work->box)) return loopwork_fail(work, work->box.trouble, (core_str_t){NULL, 0});
+    work->dropping[place] = 0;
+    work->ended[place].run = 0;
+    return true;
+}
+
 static bool loopwork_wait_for_room(loopwork *work, const loopbook_ticket *ticket) {
     work->unchecked++;
     loopwork_wait_on(work, ticket);
@@ -42,11 +70,14 @@ static bool loopwork_wait_for_room(loopwork *work, const loopbook_ticket *ticket
 }
 
 static bool loopwork_after_step(loopwork *work, loopbook_ticket *ticket, loopbox_next next) {
+    if (next != LOOPBOX_STEP_CUT && next != LOOPBOX_STEP_FAILED) work->dropping[ticket - work->book.ticket] = 0;
     switch (next) {
         case LOOPBOX_STEP_WAITS: return loopwork_in_time(work, ticket);
         case LOOPBOX_STEP_NO_ROOM: return loopwork_wait_for_room(work, ticket);
         case LOOPBOX_STEP_READ: return loopwork_ask_reading(work, ticket);
         case LOOPBOX_STEP_SAYS_NO: return loopwork_checks_say_no(work, ticket);
+        case LOOPBOX_STEP_ENDED: return loopwork_end_checks(work, ticket);
+        case LOOPBOX_STEP_CUT: return loopwork_check_anew(work, ticket);
         case LOOPBOX_STEP_FAILED: return loopwork_fail(work, work->box.trouble, (core_str_t){NULL, 0});
         default: return loopwork_checks_broke(work, ticket, next);
     }
@@ -68,18 +99,32 @@ static bool loopwork_is_checked(const void *context, int64_t run) {
     return false;
 }
 
+static bool loopwork_has_said_stays(const loopwork *work, int64_t run) {
+    for (uint32_t index = 0; index < LOOPWORK_STAYS; index++) {
+        if (work->said_stays[index] == run) return true;
+    }
+    return false;
+}
+
 static void loopwork_say_stays(loopwork *work) {
-    if (work->box.stays == 0 || work->box.stays == work->said_stays) return;
+    if (loopwork_has_said_stays(work, work->box.run)) return;
     loopwork_begin_plain(work, "CLEAN");
     loopbox_put_stays(&work->box, &work->asks);
-    if (loopwork_ask(work)) work->said_stays = work->box.stays;
+    if (!loopwork_ask(work)) return;
+    work->said_stays[work->stays % LOOPWORK_STAYS] = work->box.run;
+    work->stays++;
 }
 
 bool loopwork_drop_checks(loopwork *work) {
-    if (!loopbox_sweep(loopwork_box(work, 0), loopwork_is_checked, work)) {
-        loopwork_say_stays(work);
-        return loopwork_fail(work, work->box.trouble, (core_str_t){NULL, 0});
+    loopbox_swept swept = LOOPBOX_SWEEP_GONE;
+    bool clean = true;
+    if (!loopbox_is_on(&work->conf)) return true;
+    (void)loopwork_box(work, 0);
+    for (uint32_t count = 0; count < LOOPWORK_CHECK_SWEPT && swept != LOOPBOX_SWEEP_NONE; count++) {
+        swept = loopbox_sweep(&work->box, loopwork_is_checked, work);
+        clean = clean && swept != LOOPBOX_SWEEP_STAYS;
+        if (swept == LOOPBOX_SWEEP_STAYS) loopwork_say_stays(work);
+        if (swept == LOOPBOX_SWEEP_FAILED) return loopwork_fail(work, work->box.trouble, (core_str_t){NULL, 0});
     }
-    work->said_stays = 0;
-    return true;
+    return clean || loopwork_fail(work, work->box.trouble, (core_str_t){NULL, 0});
 }
