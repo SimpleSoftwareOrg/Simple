@@ -8,6 +8,7 @@
 #include "lib/base/core/arena.h"
 #include "lib/base/core/buf.h"
 #include "lib/base/core/str.h"
+#include "lib/view/blockpage/words/blockpage_sound.h"
 #include "lib/view/blockpage/words/blockpage_words.h"
 #include "lib/view/screendoc/screendoc.h"
 #include "lib/view/screenframe/screenframe.h"
@@ -26,9 +27,7 @@ enum {
     BLOCKPAGE_ROOM_LEAST = 200,
     BLOCKPAGE_ROOM_STEP = 40,
     BLOCKPAGE_ROOM_MOST = 840,
-    BLOCKPAGE_KEY = 8,
     BLOCKPAGE_TITLE_BYTES = 160,
-    BLOCKPAGE_ADDRESS_BYTES = 200,
     BLOCKPAGE_WORDS_BYTES = 512,
     BLOCKPAGE_ACTION_BYTES = 64,
     BLOCKPAGE_NAME_BYTES = 32,

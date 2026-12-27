@@ -91,25 +91,24 @@ static void t_a_sixteenth_entry_is_left_out_with_a_word(ctest_t *test) {
     CHECK_EQ_STR(test, blockpage_kit_words(kit, "_/quiet/0/text"), "Left out here: 1 entry of the menu.");
 }
 
-static void menu_lights(ctest_t *test, const char *route, const char *back, uint32_t wide, const char *lit) {
+static const char *menu_lit(const char *route, const char *back, uint32_t wide) {
     blockpage_kit *kit = menu_page(6, wide);
     kit->page.route = menu_str(route);
     if (back[0] != '\0') kit->page.back = (blockpage_way){.address = menu_str(back), .says = menu_str("Back")};
-    CHECK(test, blockpage_kit_write(kit));
-    CHECK_EQ_STR(test, blockpage_kit_words(kit, "nav/route"), lit);
+    return blockpage_kit_write(kit) ? blockpage_kit_words(kit, "nav/route") : "not written";
 }
 
 static void t_a_page_outside_the_menu_lights_where_it_belongs(ctest_t *test) {
-    menu_lights(test, "/nights", "", 390, "/nights");
-    menu_lights(test, "/night/2027-01-16", "/nights", 390, "/nights");
-    menu_lights(test, "/night/2027-01-16", "/nights?after=3", 390, "/nights");
-    menu_lights(test, "/team", "", 390, "/menu");
-    menu_lights(test, "/team", "", 1280, "/team");
-    menu_lights(test, "/team/3", "/team", 390, "/menu");
-    menu_lights(test, "/team/3", "/team", 1280, "/team");
-    menu_lights(test, "/bar", "/nights", 320, "/nights");
-    menu_lights(test, "/menu", "", 390, "/menu");
-    menu_lights(test, "/nowhere", "/nowhere/else", 1280, "/menu");
+    CHECK_EQ_STR(test, menu_lit("/nights", "", 390), "/nights");
+    CHECK_EQ_STR(test, menu_lit("/night/2027-01-16", "/nights", 390), "/nights");
+    CHECK_EQ_STR(test, menu_lit("/night/2027-01-16", "/nights?after=3", 390), "/nights");
+    CHECK_EQ_STR(test, menu_lit("/team", "", 390), "/menu");
+    CHECK_EQ_STR(test, menu_lit("/team", "", 1280), "/team");
+    CHECK_EQ_STR(test, menu_lit("/team/3", "/team", 390), "/menu");
+    CHECK_EQ_STR(test, menu_lit("/team/3", "/team", 1280), "/team");
+    CHECK_EQ_STR(test, menu_lit("/bar", "/nights", 320), "/nights");
+    CHECK_EQ_STR(test, menu_lit("/menu", "", 390), "/menu");
+    CHECK_EQ_STR(test, menu_lit("/nowhere", "/nowhere/else", 1280), "/menu");
 }
 
 static void t_an_entry_that_is_not_sound_is_left_out(ctest_t *test) {

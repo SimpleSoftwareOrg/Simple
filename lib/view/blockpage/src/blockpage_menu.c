@@ -3,14 +3,6 @@
 enum { MENU_BADGE_MOST = 99 };
 
 static const core_str_t menu_none = {0};
-static const char *const menu_icons[] = {
-    "accountCircle", "add", "arrowBack", "arrowForward", "attachFile", "calendarToday", "call", "camera", "check",
-    "close", "delete", "download", "edit", "event", "error", "fastForward", "favorite", "favoriteOff", "folder", "help",
-    "home", "info", "locationOn", "lock", "lockOpen", "mail", "menu", "moreVert", "moreHoriz", "notificationsOff",
-    "notifications", "pause", "payment", "person", "phone", "photo", "play", "print", "refresh", "rewind", "search",
-    "send", "settings", "share", "shoppingCart", "skipNext", "skipPrevious", "star", "starHalf", "starOff", "stop",
-    "upload", "visibility", "visibilityOff", "volumeDown", "volumeMute", "volumeOff", "volumeUp", "warning",
-};
 
 static const char menu_bar[] = "'@catalogId':'io.github.simplesoftwareorg.jui.nav.v1','route':{'@path':'/nav/route'},'children':[";
 
@@ -72,13 +64,6 @@ core_str_t blockpage_menu_lit(const blockpage *build) {
     return menu_shows(page, from) ? from : core_str_from_cstr("/menu");
 }
 
-static bool menu_icon_known(core_str_t icon) {
-    for (size_t index = 0; index < sizeof menu_icons / sizeof *menu_icons; index++) {
-        if (core_str_eq(icon, core_str_from_cstr(menu_icons[index]))) return true;
-    }
-    return false;
-}
-
 static void menu_id(core_buf_t *out, uint32_t index) {
     frame_put(out, "'_go__", menu_none);
     core_buf_put_u64(out, index);
@@ -95,7 +80,7 @@ static void menu_item(blockpage_work *work, const blockpage_entry *entry, uint32
     core_buf_truncate(&work->words, 0);
     blockpage_clean(&work->words, entry->title, BLOCKPAGE_TITLE_BYTES);
     frame_put_string(out, core_buf_str(&work->words));
-    if (menu_icon_known(entry->icon)) frame_put(out, ",'icon':'~'", entry->icon);
+    if (blockpage_icon_known(entry->icon)) frame_put(out, ",'icon':'~'", entry->icon);
     if (entry->counts) {
         frame_put(out, ",'badge':{'@path':'/_/badge__", menu_none);
         core_buf_put_u64(out, index);
