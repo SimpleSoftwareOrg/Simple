@@ -24,7 +24,7 @@ enum {
     POSTSHADOW_DRAFT_HASH_SLOTS = 4096,
     POSTSHADOW_EXPORT_LINE_MAX = 20480,
     POSTSHADOW_EXPORT_FILE_MAX = 67108864,
-    POSTSHADOW_DEFAULT_TOLERANCE_S = 3600,
+    POSTSHADOW_DEFAULT_TOLERANCE_S = 1800,
     POSTSHADOW_CHANNEL_NAME_MAX = 16,
     POSTSHADOW_CHANNEL_LABEL_MAX = 40,
     POSTSHADOW_DATE_TEXT_BYTES = 11,
@@ -186,7 +186,7 @@ typedef struct postshadow_report {
     uint32_t pair_count;
     uint32_t non_matching;
     uint32_t weekly_compared;
-    uint32_t reserved;
+    uint32_t not_planned;
 } postshadow_report;
 
 typedef struct postshadow_sink {

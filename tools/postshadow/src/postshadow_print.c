@@ -249,9 +249,18 @@ static bool postshadow_emit_weekly_note(const postshadow_print_ctx *ctx) {
     return postshadow_emit_cstr(ctx->out_sink, reminder);
 }
 
+static bool postshadow_emit_unplanned(const postshadow_print_ctx *ctx) {
+    char buf[128];
+    print_writer writer = {buf, sizeof buf, 0, false};
+    if (ctx->report->not_planned == 0) return true;
+    writer_put_u64(&writer, ctx->report->not_planned);
+    writer_put_cstr(&writer, " of the compared posts are not planned: only the words agree or differ, Simple would send nothing");
+    return !writer.overflow && ctx->out_sink.write_line(ctx->out_sink.context, (core_str_t){buf, writer.len});
+}
+
 bool postshadow_print_report(const postshadow_print_ctx *ctx) {
     if (ctx == NULL || ctx->report == NULL || ctx->out_sink.write_line == NULL) return false;
-    if (!print_table(ctx->report, ctx->out_sink)) return false;
+    if (!print_table(ctx->report, ctx->out_sink) || !postshadow_emit_unplanned(ctx)) return false;
     if (ctx->options != NULL && ctx->options->counts_only) return true;
     if (!postshadow_emit_weekly_note(ctx)) return false;
     for (uint32_t index = 0; index < ctx->report->pair_count; index++) {

@@ -10,7 +10,7 @@ postshadow [options] <log-file> <export-file>
 ```
 
 Options:
-- `--tolerance <seconds>`: maximum allowed difference between scheduled time and published time (default `3600`).
+- `--tolerance <seconds>`: maximum allowed difference between scheduled time and published time (default `1800`; a whole hour, the usual fault of a wrong time zone, is therefore a difference).
 - `--as <log-channel>=<export-channel>`: map a log channel (`1..16`) to an export channel (`1..16`). May be repeated up to
   `16` times; each log channel may appear once. An unmapped log channel whose number is claimed as another channel's
   export target does not compete for that export channel. Output labels mapped channels as `<log>-><export>`.
@@ -108,6 +108,10 @@ One pair may carry multiple difference kinds at once.
 
 First, a table of counts per channel with activity and a `total` row:
 `channel`, `match`, `text_differs`, `time_differs`, `images_differ`, `missing`, `extra`.
+
+When a compared post is not planned (no approval or no time), one line follows, also with `--counts-only`:
+`<n> of the compared posts are not planned: only the words agree or differ, Simple would send nothing`. Such a post still
+counts as `match` when its words agree, because a trial week may be compared before anybody plans it.
 
 Unless `--counts-only` is given:
 - When at least one `-` record was compared, one line follows the counts table:

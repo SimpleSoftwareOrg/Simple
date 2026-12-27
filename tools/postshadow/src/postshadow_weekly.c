@@ -199,6 +199,7 @@ static void postshadow_emit_export_match(uint32_t exp_index, int32_t draft_idx,
         postshadow_draft_item *draft = &work->drafts[slot];
         postshadow_diff_outcome outcome = postshadow_diff_matched_pair(draft, exp_index, options, work);
         work->matched_drafts[slot] = true;
+        if (draft->entry->state != EDITORIAL_POST_SCHEDULED_STATE) work->report.not_planned += 1u;
         memcpy(pair.post_id, draft->entry->post_id, EDITORIAL_ID_BYTES);
         pair.channel = draft->entry->channel;
         pair.draft_slot = draft->slot;

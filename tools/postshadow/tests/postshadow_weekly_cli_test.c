@@ -114,6 +114,25 @@ static void postshadow_wcli_event_posted_the_week_before(ctest_t *test) {
     CHECK_EQ_U64(test, postshadow_kit_work()->report.total.extra, 0u);
 }
 
+static void postshadow_wcli_says_what_is_not_planned(ctest_t *test) {
+    static const char NOT_PLANNED[] = "1 of the compared posts are not planned";
+    postshadow_options opts;
+    postshadow_kit_draft draft = {.event_tag = 1u, .channel = 1u, .lang = {'e', 'n'}, .event_start_utc = 1800439200, .text = "Night show"};
+    const char *posted = "telegram\t20000000000000000000000000000001\t2027-01-15T10:00:00Z\ten\tNight show\t\n";
+    for (uint32_t round = 0u; round < 2u; round++) {
+        draft.schedule = round == 1u;
+        draft.due_utc = round == 1u ? 1800007200 : 0;
+        CHECK(test, postshadow_kit_open());
+        CHECK(test, postshadow_kit_add_draft(&draft));
+        CHECK(test, postshadow_kit_finish_log());
+        postshadow_default_options(&opts);
+        opts.counts_only = true;
+        CHECK_EQ_I64(test, postshadow_wcli_run(posted, &opts), POSTSHADOW_OK);
+        CHECK_EQ_U64(test, postshadow_kit_work()->report.total.match, 1u);
+        CHECK(test, postshadow_kit_lines_contain(&wcli_out, NOT_PLANNED) == (round == 0u));
+    }
+}
+
 static void postshadow_wcli_week_where_the_other_was_silent(ctest_t *test) {
     postshadow_options opts;
     postshadow_wcli_seed_log(test);
@@ -157,6 +176,7 @@ CTEST_SUITE("postshadow_weekly_cli",
             {"match_and_diffs", postshadow_wcli_match_and_diffs},
             {"no_record_and_inputs_unchanged", postshadow_wcli_no_record_and_inputs_unchanged},
             {"event_posted_the_week_before", postshadow_wcli_event_posted_the_week_before},
+            {"says_what_is_not_planned", postshadow_wcli_says_what_is_not_planned},
             {"week_where_the_other_was_silent", postshadow_wcli_week_where_the_other_was_silent},
             {"no_zone_is_said", postshadow_wcli_no_zone_is_said},
             {"parse_args_as_and_week", postshadow_wcli_parse_args_as_and_week})
