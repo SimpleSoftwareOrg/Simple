@@ -377,7 +377,8 @@ static void the_words_of_a_state_are_no_reason_only_where_it_is_shown(ctest_t *t
                                      POSTING_COLUMNS_STATE_SENDING,
                                      POSTING_COLUMNS_STATE_STOPPED, POSTING_COLUMNS_STATE_NO_ADDRESS, POSTING_COLUMNS_STATE_NEEDS_NEW_YES,
                                      POSTING_COLUMNS_STATE_NO_TIME_YET, POSTING_COLUMNS_STATE_HAS_BEGUN, POSTING_COLUMNS_STATE_OUT_OF_DATE,
-                                     POSTING_COLUMNS_STATE_WAITS, POSTING_COLUMNS_STATE_SWITCHED_OFF, POSTING_COLUMNS_STATE_GONE, POSTING_COLUMNS_STATE_TOO_LONG,
+                                     POSTING_COLUMNS_STATE_WAITS, POSTING_COLUMNS_STATE_SWITCHED_OFF, POSTING_COLUMNS_STATE_GONE,
+                                     POSTING_COLUMNS_STATE_TOO_LONG,
                                      POSTING_COLUMNS_STATE_NO_KEY};
     said_named("Quiz night");
     for (uint8_t state = 1u; state <= POSTING_COLUMNS_STATE_COUNT; state++) {
