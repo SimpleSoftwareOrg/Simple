@@ -27,11 +27,16 @@ static void ask_date_day(char *out, int32_t day_number) {
 }
 
 bool posting_picture_ask_date(int64_t utc_s, char out[POSTING_PICTURE_ASK_DATE_BYTES]) {
+    const int64_t days = utc_s / POSTING_ZONE_SECONDS_PER_DAY;
+    const int64_t rest = utc_s % POSTING_ZONE_SECONDS_PER_DAY;
     uint32_t second;
+    int32_t day_number;
     if (utc_s < 0 || utc_s >= ask_date_end_utc) return false;
-    second = (uint32_t)(utc_s % POSTING_ZONE_SECONDS_PER_DAY);
+    if (days < 0 || days > INT32_MAX || rest < 0 || rest > INT32_MAX) return false;
+    second = (uint32_t)rest;
+    day_number = (int32_t)days;
     memcpy(out, "Ddd, 00 Mmm 0000 00:00:00 GMT", POSTING_PICTURE_ASK_DATE_BYTES);
-    ask_date_day(out, (int32_t)(utc_s / POSTING_ZONE_SECONDS_PER_DAY));
+    ask_date_day(out, day_number);
     ask_date_digits(out + 17, second / POSTING_ZONE_SECONDS_PER_HOUR, 2u);
     ask_date_digits(out + 20, (second / POSTING_ZONE_SECONDS_PER_MINUTE) % 60u, 2u);
     ask_date_digits(out + 23, second % POSTING_ZONE_SECONDS_PER_MINUTE, 2u);

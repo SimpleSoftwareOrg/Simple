@@ -7,7 +7,7 @@
 
 enum { PIC_BENCH_STEP = 16384, PIC_BENCH_JOURNAL = 1048576, PIC_BENCH_NOON = 1800014400, PIC_BENCH_TEXT = 4096 };
 
-extern const char PIC_BENCH_BASE[];
+extern const char PIC_BENCH_STORE[];
 
 typedef struct pic_bench {
     evtest_kit kit;

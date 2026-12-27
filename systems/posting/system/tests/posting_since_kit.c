@@ -202,10 +202,10 @@ static const char *since_next_body(uint32_t call) {
 }
 
 static void since_answer_call(ctest_t *test, uint64_t *last_go, uint32_t *calls) {
-    const uint64_t go = e2e_latest_go_seq(approval_kit_bench(), 0);
+    const uint64_t latest = e2e_latest_go_seq(approval_kit_bench(), 0);
     e2e_answer_spec answer = {.status = 200u, .exchanged = 1u};
-    if (go == *last_go) return;
-    *last_go = go;
+    if (latest == *last_go) return;
+    *last_go = latest;
     if (since_count("bytes=0-0") != since_answered) {
         since_answer(test);
         return;

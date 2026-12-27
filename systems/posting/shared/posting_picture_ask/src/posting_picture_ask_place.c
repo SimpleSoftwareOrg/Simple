@@ -25,7 +25,8 @@ static size_t ask_once_text(char out[ASK_ONCE_MAX], char joint, uint64_t once) {
     size_t count = 0;
     uint64_t rest = once;
     do {
-        digits[count++] = "0123456789"[rest % 10u];
+        digits[count] = "0123456789"[rest % 10u];
+        count += 1u;
         rest /= 10u;
     } while (rest > 0u);
     out[0] = joint;
@@ -38,10 +39,11 @@ static bool ask_path_put(core_str_t path, uint64_t once, posting_picture_place *
     char tail[ASK_ONCE_MAX];
     char joint = memchr(path.ptr, '?', path.len) != NULL ? '&' : '?';
     size_t added = ask_once_text(tail, joint, once);
-    if (path.len > POSTING_PICTURE_ASK_PATH_MAX - added) return false;
+    size_t total = path.len + added;
+    if (path.len > POSTING_PICTURE_ASK_PATH_MAX || total > POSTING_PICTURE_ASK_PATH_MAX) return false;
     memcpy(out->path, path.ptr, path.len);
     memcpy(out->path + path.len, tail, added);
-    out->path_bytes = (uint32_t)(path.len + added);
+    out->path_bytes = (uint32_t)total;
     return true;
 }
 

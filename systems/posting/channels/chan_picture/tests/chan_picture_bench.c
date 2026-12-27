@@ -10,7 +10,9 @@ enum { PIC_BENCH_AREA = 262144, PIC_BENCH_POST = 9, PIC_BENCH_BASE_ROOM = 64 };
 
 static uint64_t pic_content_seq;
 
-const char PIC_BENCH_BASE[] = "https://media.example.test/";
+const char PIC_BENCH_STORE[] = "https://media.example.test/";
+
+static const char PIC_NAMES[] = "abcdefgh";
 
 static chan_picture_state pic_state;
 static posting_content_state pic_content;
@@ -74,24 +76,13 @@ static void pic_post(const uint8_t event_id[EDITORIAL_ID_BYTES], uint8_t count) 
     editorial_post_drafted fact = {.revision = 1u, .text_bytes = 7, .channel = 1, .brand = 1, .image_count = count, .lang = {'e', 'n'}};
     memset(fact.post_id, PIC_BENCH_POST, sizeof fact.post_id);
     memcpy(fact.event_id, event_id, sizeof fact.event_id);
-    for (uint8_t slot = 0; slot < count; slot++) fact.images[(size_t)slot * EDITORIAL_IMAGE_NAME_BYTES] = (char)('a' + slot);
+    for (uint8_t slot = 0; slot < count; slot++) fact.images[(size_t)slot * EDITORIAL_IMAGE_NAME_BYTES] = PIC_NAMES[slot];
     memcpy(room, &fact, sizeof fact);
     memcpy(room + sizeof fact, "Evening", 7);
     pic_fold(EDITORIAL_POST_DRAFTED, room, sizeof room);
 }
 
-void pic_bench_pictures(const char *const *addresses, uint8_t count) {
-    static pictures_kit_list list;
-    uint8_t event_id[EDITORIAL_ID_BYTES];
-    pictures_kit_id(event_id, 1, false);
-    pic_bench_base(PIC_BENCH_BASE);
-    pic_post(event_id, count);
-    pictures_kit_start(&list, event_id);
-    for (uint8_t index = 0; index < count; index++) {
-        const char name[2] = {(char)('a' + index), 0};
-        pictures_kit_add(&list, name, addresses[index]);
-    }
-    pic_fold(EDITORIAL_POST_IMAGES_SET, list.bytes, list.len);
+static void pic_messages(void) {
     for (uint8_t slot = 0; slot < CHANNELS_CHANNELS_MAX; slot++) {
         posting_book_pub *pub = &pic_content.pubs[slot];
         pub->used = 1u;
@@ -100,6 +91,21 @@ void pic_bench_pictures(const char *const *addresses, uint8_t count) {
         memset(pub->pub_id, slot + 1, sizeof pub->pub_id);
         memset(pub->post_id, PIC_BENCH_POST, sizeof pub->post_id);
     }
+}
+
+void pic_bench_pictures(const char *const *addresses, uint8_t count) {
+    static pictures_kit_list list;
+    uint8_t event_id[EDITORIAL_ID_BYTES];
+    pictures_kit_id(event_id, 1, false);
+    pic_bench_base(PIC_BENCH_STORE);
+    pic_post(event_id, count);
+    pictures_kit_start(&list, event_id);
+    for (uint8_t index = 0; index < count; index++) {
+        const char name[2] = {PIC_NAMES[index], 0};
+        pictures_kit_add(&list, name, addresses[index]);
+    }
+    pic_fold(EDITORIAL_POST_IMAGES_SET, list.bytes, list.len);
+    pic_messages();
 }
 
 static void pic_take_request(pic_bench *bench, const ev_head *head, const unsigned char *payload) {
