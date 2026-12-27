@@ -136,7 +136,8 @@ Left out on purpose (no column): stand name and number, tax group, unit, count o
 refused new name stands there and nowhere else: the group itself keeps the name of the till. Its table is `view_categories_waiting_table`,
 which also carries `end_words` (class `open`, at most 120 bytes): state first when not waiting (reason included when present;
 "Not in the till yet" omitted under the waiting heading), then "New group" or "New name <name>" without colons ("Place in the till"
-stays in `asked`), cut in one forward UTF-8 pass at a blank before byte 117 with `…`.
+stays in `asked`); when a rename has a group name in the till, `asked` always carries ` (now ...)` (`(no name)` when empty), and
+`end_words` drops the bracket if it would exceed 120 bytes; cut in one forward UTF-8 pass at a blank before byte 117 with `…`.
 `_before` finds the place after the last row a reader has seen. `view_categories_page_table` holds number, link, name, how many
 products are on sale, a note ("Not in the till yet" for a category the till
 does not have, "Change not in the till yet" for one whose new name waits), and `end_words` (the note, or `<n> on sale`).
