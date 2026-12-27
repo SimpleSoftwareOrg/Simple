@@ -17,8 +17,6 @@ char sheet_kit_hash[PAGE_ASK_HASH_HEX + 1];
 static const char sheet_kit_club_lines[] =
     "PAGE_BLOCKS=on\nPAGE_PRESS=knowhow,posting\nD1_IMAGE_BASE=https://images.example/club/\n";
 
-static hostsim_serve_fn sheet_kit_served;
-static void *sheet_kit_served_context;
 static char sheet_kit_args[SHEET_KIT_ARGS_BYTES];
 static _Alignas(16) unsigned char sheet_kit_arena[SHEET_KIT_ARENA_BYTES];
 
@@ -40,7 +38,7 @@ static https_outcome sheet_kit_pictures(const https_exchange *given, https_reply
 static void sheet_kit_patch(unsigned char *answer, size_t len) {
     const size_t span = sheet_kit_feed_now.from == NULL ? 0 : strlen(sheet_kit_feed_now.from);
     for (size_t place = 0; span > 0 && place + span <= len; place++) {
-        if (memcmp(answer + place, sheet_kit_feed_now.from, span) == 0) memcpy(answer + place, sheet_kit_feed_now.to, span);
+        if (memcmp(answer + place, sheet_kit_feed_now.from, span) == 0) memcpy(answer + place, sheet_kit_feed_now.other, span);
     }
 }
 
@@ -48,7 +46,7 @@ static https_outcome sheet_kit_serve(void *context, const https_exchange *given,
     https_outcome outcome;
     (void)context;
     if (core_str_find(given->wire->body, core_str_from_cstr("FROM q")) != CORE_NPOS) return sheet_kit_pictures(given, reply);
-    outcome = sheet_kit_served(sheet_kit_served_context, given, reply);
+    outcome = keys_kit_serve(&keys_kit_sent, given, reply);
     if (outcome == HTTPS_ANSWERED && core_str_find(given->wire->body, core_str_from_cstr("FROM event)")) != CORE_NPOS) {
         sheet_kit_patch(given->answer, reply->body_len);
     }
@@ -70,8 +68,6 @@ bool sheet_kit_run(uint64_t milliseconds) {
 
 static bool sheet_kit_watch(void) {
     sheet_kit_feed_now = (sheet_kit_feed){.variant = "wide", .path = "a.jpg"};
-    sheet_kit_served = clubd_kit_sim.config.serve;
-    sheet_kit_served_context = clubd_kit_sim.config.serve_context;
     clubd_kit_sim.config.serve = sheet_kit_serve;
     return sheet_kit_call("\"action\":\"channel_desc_set\",\"channel\":1,\"mode\":1,\"outcome_class\":2,\"service\":1,"
                           "\"enabled\":true,\"text_max_chars\":8192,\"image_rule\":1,\"flags\":3,\"langs\":[\"en\"],\"name\":\"tg_main\"");
@@ -119,12 +115,22 @@ bool sheet_kit_show_post(const char *post) {
     return sheet_kit_keep((core_str_t){mark + strlen("content_hash: "), PAGE_ASK_HASH_HEX}, sheet_kit_hash, sizeof sheet_kit_hash);
 }
 
+static const char *sheet_kit_last_post(const char *end) {
+    const char *last = NULL;
+    const char *found = strstr(keys_kit_reply, "post ");
+    while (found != NULL && found < end) {
+        last = found;
+        found = strstr(found + 1, "post ");
+    }
+    return last;
+}
+
 bool sheet_kit_find(const char *title, char out_id[POSTS_KIT_DIGITS + 1]) {
     const char *end;
-    const char *last = NULL;
+    const char *last;
     if (!sheet_kit_call("\"action\":\"waiting\"")) return false;
     end = strstr(keys_kit_reply, title);
-    for (const char *at = keys_kit_reply; end != NULL && (at = strstr(at, "post ")) != NULL && at < end; at++) last = at;
+    last = end == NULL ? NULL : sheet_kit_last_post(end);
     if (last == NULL) return false;
     return sheet_kit_keep((core_str_t){last + strlen("post "), POSTS_KIT_DIGITS}, out_id, POSTS_KIT_DIGITS + 1);
 }

@@ -64,20 +64,36 @@ static void t_real_place_after_the_test_place(ctest_t *test) {
     CHECK(test, place_says("|Destination: ANOTHER one than for all 3 earlier approved posts on this channel. Check where it goes.|"));
 }
 
+static bool place_one_other(void) {
+    return place_start() && place_approved(1) && place_route("-1001118887776") && place_asked();
+}
+
+static bool place_two_more(void) {
+    return place_approved(1) && place_route("-1009998887776") && place_approved(1) && place_asked();
+}
+
 static void t_one_other_and_some_the_same(ctest_t *test) {
-    CHECK(test, place_start() && place_approved(1) && place_route("-1001118887776") && place_asked());
+    CHECK(test, place_one_other());
     CHECK(test, place_says("|Destination: ANOTHER one than for the one earlier approved post on this channel. Check where it goes.|"));
-    CHECK(test, place_approved(1) && place_route("-1009998887776") && place_approved(1) && place_asked());
+    CHECK(test, place_two_more());
     CHECK(test, place_says("|Destination: 2 of 3 earlier approved posts on this channel have the same one.|"));
 }
 
-static void t_withdrawn_and_live_count_a_draft_does_not(ctest_t *test) {
+static bool place_live(void) {
     char more[64];
-    char draft[POSTS_KIT_DIGITS + 1];
-    CHECK(test, place_start() && place_approved(1) && sheet_kit_on_post("withdraw", place_post, ""));
-    CHECK(test, place_approved(1));
     int written = snprintf(more, sizeof more, ",\"due_utc\":%lld", (long long)(hostsim_wall_ms(&clubd_kit_sim) / 1000 + 600));
-    CHECK(test, written > 0 && sheet_kit_on_post("schedule", place_post, more) && sheet_kit_run(SHEET_KIT_HOUR_MS));
+    return written > 0 && sheet_kit_on_post("schedule", place_post, more) && sheet_kit_run(SHEET_KIT_HOUR_MS);
+}
+
+static bool place_one_withdrawn(void) {
+    return place_start() && place_approved(1) && sheet_kit_on_post("withdraw", place_post, "");
+}
+
+static void t_withdrawn_and_live_count_a_draft_does_not(ctest_t *test) {
+    char draft[POSTS_KIT_DIGITS + 1];
+    CHECK(test, place_one_withdrawn());
+    CHECK(test, place_approved(1));
+    CHECK(test, place_live());
     CHECK(test, place_new_post(draft) && place_asked());
     CHECK(test, place_says("|Destination: the same as for all 2 earlier approved posts on this channel.|"));
 }

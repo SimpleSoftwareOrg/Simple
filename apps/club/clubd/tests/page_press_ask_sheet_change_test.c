@@ -54,9 +54,9 @@ static bool change_picture_address(const char *post) {
     return change_sync();
 }
 
-static bool change_feed(const char *from, const char *to) {
+static bool change_feed(const char *from, const char *other) {
     sheet_kit_feed_now.from = from;
-    sheet_kit_feed_now.to = to;
+    sheet_kit_feed_now.other = other;
     return change_sync();
 }
 
@@ -148,16 +148,20 @@ static void t_time_alone_changes_no_line(ctest_t *test) {
 
 _Static_assert(sizeof change_cases / sizeof change_cases[0] == CHANGE_GROUPS * CHANGE_GROUP, "every case is in a group");
 
+static void change_check(ctest_t *test, const change_case *one) {
+    CHECK(test, strcmp(sheet_kit_hash, change_before_hash) != 0);
+    CHECK(test, strcmp(sheet_kit_lines, change_before_lines) != 0);
+    CHECK(test, strstr(sheet_kit_lines, one->line) != NULL);
+    if (strstr(sheet_kit_lines, one->line) == NULL) printf("failed case: %s\n", one->name);
+}
+
 static void change_group(ctest_t *test, size_t group) {
     for (size_t index = group * CHANGE_GROUP; index < (group + 1u) * CHANGE_GROUP; index++) {
         const change_case *one = &change_cases[index];
         CHECK(test, sheet_kit_start() && sheet_kit_event(change_post) && change_keep_before());
         CHECK(test, strstr(change_before_lines, one->line) == NULL);
         CHECK(test, one->apply(change_post) && sheet_kit_ask(change_post));
-        CHECK(test, strcmp(sheet_kit_hash, change_before_hash) != 0);
-        CHECK(test, strcmp(sheet_kit_lines, change_before_lines) != 0);
-        CHECK(test, strstr(sheet_kit_lines, one->line) != NULL);
-        if (strstr(sheet_kit_lines, one->line) == NULL) printf("failed case: %s\n", one->name);
+        change_check(test, one);
     }
 }
 

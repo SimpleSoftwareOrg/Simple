@@ -83,7 +83,7 @@ static void t_a_hidden_sign_only_in_the_title(ctest_t *test) {
     char post[POSTS_KIT_DIGITS + 1];
     CHECK(test, sheet_kit_start() && sheet_kit_event(post));
     sheet_kit_feed_now.from = "Paper Lanterns";
-    sheet_kit_feed_now.to = "Paper\xe2\x80\x8bLanter";
+    sheet_kit_feed_now.other = "Paper\xe2\x80\x8bLanter";
     CHECK(test, keys_kit_call("caller01", "sync", "\"action\":\"run\"") && sheet_kit_run(SHEET_KIT_HOUR_MS));
     CHECK(test, sheet_kit_on_post("edit", post, ",\"text\":\"Written by a person.\""));
     CHECK(test, sheet_kit_show_post(post));

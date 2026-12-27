@@ -17,7 +17,7 @@ enum {
 
 typedef struct sheet_kit_feed {
     const char *from;
-    const char *to;
+    const char *other;
     const char *variant;
     const char *path;
 } sheet_kit_feed;
