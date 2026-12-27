@@ -18,7 +18,7 @@
     {"id": "n", "component": "Column", "children": ["a", "b", "c", "d", "e"]},
     {"id": "a", "component": "Column", "children": {"path": "lead", "componentId": "a1"}},
     {"id": "a1", "component": "Column", "children": ["a2", "a3"]},
-    {"id": "a2", "component": "Column", "children": {"path": "open_rows", "componentId": "a4"}},
+    {"id": "a2", "component": "Column", "juiRows": true, "children": {"path": "open_rows", "componentId": "a4"}},
     {"id": "a4", "component": "Button", "variant": "borderless", "child": "a7", "action": {"event": {"name": "_go", "context": {"to": {"@path": "to"}}}}},
     {"id": "a7", "component": "Row", "children": ["a5"]},
     {"id": "a5", "component": "Text", "juiVerbatim": true, "text": {"@path": "text"}, "weight": 1},

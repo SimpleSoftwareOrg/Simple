@@ -5,7 +5,7 @@ static const char own_shared[] =
     ",{'id':'_more','component':'Column','align':'start','children':['_more__n','_more__s']}"
     ",{'id':'_more__t','component':'Text','variant':'caption','juiVerbatim':true,'text':{'@path':'words'}}"
     ",{'id':'_more__s','component':'Column','children':{'path':'note','componentId':'_more__t'}}"
-    ",{'id':'_more__n','component':'Column','children':{'path':'next','componentId':'_next'}}"
+    ",{'id':'_more__n','component':'Column','juiRows':true,'children':{'path':'next','componentId':'_next'}}"
     ",{'id':'_next','component':'Button','variant':'borderless','child':'_next__t','action':{'event':{'name':'_next','context':"
     "{'list':{'@path':'list'},'after':{'@path':'after'}}}}},{'id':'_next__t','component':'Text','juiVerbatim':true,'text':{'@path':'words'}}"
     ",{'id':'_place','component':'Column','align':'start','children':['_more__t','_place__n']}"

@@ -1,6 +1,7 @@
 #include "lib/view/blockpage/src/blockpage_internal.h"
 
 static const char head_again[] =
+    ",{'id':'_again_row','component':'Column','juiRows':true,'children':['_again']}"
     ",{'id':'_again','component':'Button','variant':'borderless','child':'_again__t','action':{'event':{'name':'_again','context':{}}}"
     ",'@accessibility':{'label':{'@path':'/_/again'}}}"
     ",{'id':'_again__t','component':'Text','variant':'caption','juiTone':'quiet','juiVerbatim':true,'text':{'@path':'/_/as_of'}}";
@@ -48,7 +49,7 @@ static void head_button(blockpage_work *work, const char *name, const blockpage_
 static void head_one(blockpage_work *work) {
     const blockpage_page *page = &work->build->page;
     frame_put(&work->parts, ",{'id':'_head','component':'Row','align':'center','children':['_title'", (core_str_t){0});
-    frame_put(&work->parts, page->as_of.len > 0 ? ",'_again']}" : "]}", (core_str_t){0});
+    frame_put(&work->parts, page->as_of.len > 0 ? ",'_again_row']}" : "]}", (core_str_t){0});
 }
 
 static void head_two(blockpage_work *work) {
@@ -62,7 +63,7 @@ static void head_two(blockpage_work *work) {
     if (first) {
         frame_put(out, ",{'id':'_head__top','component':'Row','align':'center','justify':'spaceBetween','children':[", none);
         if (back) frame_put(out, "'_back'", none);
-        if (page->as_of.len > 0) frame_put(out, back ? ",'_again'" : "'_again'", none);
+        if (page->as_of.len > 0) frame_put(out, back ? ",'_again_row'" : "'_again_row'", none);
         frame_put(out, "]}", none);
     }
     frame_put(out, ",{'id':'_head__day','component':'Row','align':'center','children':[", none);

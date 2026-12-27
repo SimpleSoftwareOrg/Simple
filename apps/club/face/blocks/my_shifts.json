@@ -19,7 +19,7 @@
     {"id": "calm_words", "component": "Text", "juiVerbatim": true, "text": {"@path": "text"}},
     {"id": "shifts", "component": "Column", "juiRows": true, "children": {"path": "/shifts/rows", "componentId": "turn"}},
     {"id": "turn", "component": "Column", "children": ["open", "gone"]},
-    {"id": "open", "component": "Column", "children": {"path": "open", "componentId": "shift"}},
+    {"id": "open", "component": "Column", "juiRows": true, "children": {"path": "open", "componentId": "shift"}},
     {"id": "shift", "component": "Button", "variant": "borderless", "child": "shift_line", "action": {"event": {"name": "_go", "context": {"to": {"@path": "to"}}}}},
     {"id": "shift_line", "component": "Row", "align": "center", "children": ["shift_what"]},
     {"id": "shift_what", "component": "Column", "weight": 1, "children": ["shift_day", "shift_when", "shift_title", "notes"]},
