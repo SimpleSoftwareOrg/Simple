@@ -5,6 +5,7 @@
 
 typedef enum run_screen_live {
     RUN_SCREEN_FIXED = 0,
+    RUN_SCREEN_LIVE_ROOT,
     RUN_SCREEN_LIVE_PAGE,
     RUN_SCREEN_LIVE_HEAD,
     RUN_SCREEN_LIVE_FREE,

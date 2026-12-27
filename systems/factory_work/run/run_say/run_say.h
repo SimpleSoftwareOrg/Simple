@@ -25,6 +25,7 @@ typedef struct run_screen_sight {
     const run_issues_book *issues;
     const disk_words_view *disk;
     const project_book *projects;
+    const char *front;
 } run_screen_sight;
 
 const run_ledger_row *run_screen_row(const run_screen_sight *sight);
@@ -51,6 +52,7 @@ void run_screen_say_earlier(core_buf_t *into, const run_screen_sight *sight, con
 bool run_screen_unpublished(const run_ledger_row *row);
 void run_screen_say_unpublished(core_buf_t *into, const run_ledger_row *row);
 void run_screen_put_state(core_buf_t *into, const run_ledger_row *row);
+const char *run_screen_unfinished_words(const run_ledger_row *row);
 bool run_screen_full(const run_screen_sight *sight);
 void run_screen_say_other(core_buf_t *into, const run_screen_sight *sight, const run_ledger_row *row);
 void run_screen_put_project(core_buf_t *into, const run_screen_sight *sight, const run_ledger_row *row);

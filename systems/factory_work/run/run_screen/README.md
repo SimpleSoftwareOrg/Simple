@@ -67,6 +67,13 @@ before Stop, so that it does not take the place of Stop when the run ends.
 
 The components and their fixed properties are the table of `../run_parts`.
 
+`sight.front` names a component that a page around this one draws itself; it stands in `root` instead of `run_page` while no patch, log, report or disk
+page is open (`run_screen_in_front`). NULL draws the page as it is.
+
+`run_screen_say_first(into, stored)` writes the first sentence of a stored agent's report, and the second one too when the first is shorter
+than 40 bytes ("Done.", "Not done."), with a full stop between them when the first has none: no heading and no table, of a link only its words, at most about 240 bytes. Keys and paths are looked for in the
+whole message, before a sentence is cut out of it. Known limit: a heading is skipped, so what only a heading says ("## Not met") is not in the sentence. Nothing for a report without a message.
+
 The page is a card, for a margin at the window's edge; the current run is a card of its own inside it. From the top: the other
 run's row, the run's card, then the heading with the form, the open issues and the earlier runs; what comes and goes stands below, so
 neither the row nor the card's buttons move when the form comes back. All components are always
