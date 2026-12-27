@@ -141,7 +141,7 @@ uint32_t posts_kit_rest(void) {
     static const char some[] = "\"Show ";
     const char *place = strstr(page_kit_reply, all);
     if (place != NULL) place = strstr(place, " of ");
-    if (place != NULL) return (uint32_t)strtoul(place + strlen(" of "), NULL, 10);
+    if (place != NULL) return strtoul(place + strlen(" of "), NULL, 10) & UINT32_MAX;
     place = strstr(page_kit_reply, some);
-    return place == NULL ? 0u : (uint32_t)strtoul(place + strlen(some), NULL, 10);
+    return place == NULL ? 0u : strtoul(place + strlen(some), NULL, 10) & UINT32_MAX;
 }
