@@ -81,11 +81,18 @@ static posting_watch_held_kind posting_watch_held_post_kind(const posting_view_f
     return posting_watch_held_if_open(facts, entry, POSTING_WATCH_HELD_WAIT);
 }
 
+static bool posting_watch_has_newer_version(const posting_view_facts *facts, const publications_record *rec) {
+    const posts_entry *entry = posts_find(facts->posts, rec->post_id);
+    return entry != NULL && entry->revision != rec->revision;
+}
+
 static posting_watch_held_kind posting_watch_held_kind_of(const posting_view_facts *facts, const publications_record *rec) {
     uint8_t gate;
     if (rec->channel == 0u || rec->channel > EDITORIAL_CHANNELS_MAX) return POSTING_WATCH_HELD_NONE;
     if (rec->state == EDITORIAL_PUB_LIVE_STATE || rec->mode != EDITORIAL_MODE_API) return POSTING_WATCH_HELD_NONE;
-    if (posting_alerts_stop_of(facts->alerts, rec->channel) != NULL) return POSTING_WATCH_HELD_NONE;
+    if (posting_alerts_stop_of(facts->alerts, rec->channel) != NULL || posting_watch_has_newer_version(facts, rec)) {
+        return POSTING_WATCH_HELD_NONE;
+    }
     if (rec->due_utc != 0) return posting_watch_held_post_kind(facts, rec);
     gate = posting_watch_send_gate(facts, rec->channel);
     if (gate == 0u || !posting_watch_edit_waits(facts, rec)) return POSTING_WATCH_HELD_NONE;

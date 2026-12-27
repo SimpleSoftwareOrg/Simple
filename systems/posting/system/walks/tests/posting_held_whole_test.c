@@ -52,5 +52,18 @@ static void t_the_switch_is_named_before_a_pause(ctest_t *test) {
     CHECK_EQ_U64(test, approval_kit_calls(), calls);
 }
 
+static void t_a_post_is_held_once_by_its_newest_version(ctest_t *test) {
+    CHECK(test, walk_play(test, "leaeseae"));
+    CHECK(test, !held_says(test, POSTING_TOOL_ALERTS, "alert kind=posts_held "));
+    CHECK(test, walk_act(test, 'a'));
+    CHECK(test, held_says(test, POSTING_TOOL_ALERTS, " severity=info count=1 reason="));
+    const uint32_t calls = approval_kit_calls();
+    CHECK(test, walk_act(test, 's'));
+    walk_run();
+    walk_pass(1000u);
+    CHECK_EQ_U64(test, approval_kit_calls(), calls + 1u);
+}
+
 CTEST_SUITE("posting_held_whole", {"a_missing_key_is_named_before_a_pause", t_a_missing_key_is_named_before_a_pause},
-            {"the_switch_is_named_before_a_pause", t_the_switch_is_named_before_a_pause})
+            {"the_switch_is_named_before_a_pause", t_the_switch_is_named_before_a_pause},
+            {"a_post_is_held_once_by_its_newest_version", t_a_post_is_held_once_by_its_newest_version})
