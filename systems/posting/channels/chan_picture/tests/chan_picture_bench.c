@@ -6,7 +6,7 @@
 #include "systems/posting/foreign/posting_foreign.h"
 #include "systems/posting/shared/posting_pictures/tests/posting_pictures_kit.h"
 
-enum { PIC_BENCH_AREA = 262144, PIC_BENCH_POST = 9 };
+enum { PIC_BENCH_AREA = 262144, PIC_BENCH_POST = 9, PIC_BENCH_BASE_ROOM = 64 };
 
 static uint64_t pic_content_seq;
 
@@ -58,12 +58,15 @@ static void pic_fold(uint16_t kind, const void *payload, uint32_t len) {
     }
 }
 
-static void pic_base(void) {
-    static _Alignas(8) unsigned char room[sizeof(editorial_image_base_set) + sizeof PIC_BENCH_BASE - 1u];
-    editorial_image_base_set fact = {.base_bytes = sizeof PIC_BENCH_BASE - 1u};
+void pic_bench_base(const char *base) {
+    static _Alignas(8) unsigned char room[sizeof(editorial_image_base_set) + PIC_BENCH_BASE_ROOM];
+    size_t bytes = strlen(base);
+    editorial_image_base_set fact = {0};
+    if (bytes > PIC_BENCH_BASE_ROOM) abort();
+    memcpy(&fact.base_bytes, &bytes, sizeof fact.base_bytes);
     memcpy(room, &fact, sizeof fact);
-    memcpy(room + sizeof fact, PIC_BENCH_BASE, sizeof PIC_BENCH_BASE - 1u);
-    pic_fold(EDITORIAL_IMAGE_BASE_SET, room, sizeof room);
+    memcpy(room + sizeof fact, base, bytes);
+    pic_fold(EDITORIAL_IMAGE_BASE_SET, room, (uint32_t)(sizeof fact + bytes));
 }
 
 static void pic_post(const uint8_t event_id[EDITORIAL_ID_BYTES], uint8_t count) {
@@ -81,7 +84,7 @@ void pic_bench_pictures(const char *const *addresses, uint8_t count) {
     static pictures_kit_list list;
     uint8_t event_id[EDITORIAL_ID_BYTES];
     pictures_kit_id(event_id, 1, false);
-    pic_base();
+    pic_bench_base(PIC_BENCH_BASE);
     pic_post(event_id, count);
     pictures_kit_start(&list, event_id);
     for (uint8_t index = 0; index < count; index++) {

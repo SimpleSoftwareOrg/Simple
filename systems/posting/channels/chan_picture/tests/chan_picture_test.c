@@ -67,10 +67,11 @@ static void t_picture_too_many_requests_is_silent_and_limited(ctest_t *test) {
 }
 
 static void t_picture_outside_the_store_nothing_leaves(ctest_t *test) {
-    static const char *const outside[] = {"https://media.example.test.other.invalid/one.jpg", "http://media.example.test/one.jpg",
-                                          "https://other.example.test/one.jpg", "https://media.example.test:444/one.jpg"};
-    for (uint32_t index = 0; index < 4; index++) {
-        pic_start(&outside[index], 1);
+    static const char *const outside[] = {"https://media.example.test.other.invalid/", "https://other.example.test/",
+                                          "https://media.example.test/another/"};
+    for (uint32_t index = 0; index < 3; index++) {
+        pic_start(PIC_SET, 1);
+        pic_bench_base(outside[index]);
         pic_bench_tick(&pic, 1u);
         CHECK_EQ_U64(test, pic.wants, 0);
         pic_check_said(test, CHANNELS_PICTURE_SILENT, 0);
@@ -78,11 +79,10 @@ static void t_picture_outside_the_store_nothing_leaves(ctest_t *test) {
 }
 
 static void t_picture_a_base_moved_before_the_call_is_refused(ctest_t *test) {
-    static const char *const outside = "https://other.example.test/one.jpg";
     pic_start(PIC_SET, 1);
     pic_bench_tick(&pic, 1u);
     CHECK_EQ_U64(test, pic.wants, 1);
-    pic_bench_pictures(&outside, 1);
+    pic_bench_base("https://other.example.test/");
     pic_bench_go(&pic, &pic.want);
     CHECK_EQ_U64(test, pic.requests, 0);
     CHECK_EQ_U64(test, pic.result.outcome, OUTCALL_OUTCOME_REFUSED);

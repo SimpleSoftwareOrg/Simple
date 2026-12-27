@@ -26,6 +26,7 @@ typedef struct pic_bench {
 
 void pic_bench_open(pic_bench *bench);
 void pic_bench_restart(pic_bench *bench);
+void pic_bench_base(const char *base);
 void pic_bench_pictures(const char *const *addresses, uint8_t count);
 void pic_bench_wanted(pic_bench *bench, uint8_t channel, uint8_t pub);
 void pic_bench_tick(pic_bench *bench, uint32_t advance_s);
