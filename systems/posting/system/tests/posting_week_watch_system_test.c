@@ -359,7 +359,6 @@ static void t_the_row_names_edit_only_where_the_post_can_be_changed(ctest_t *tes
 }
 
 typedef enum weekly_shut { WEEKLY_SWITCH = 0, WEEKLY_DISABLED = 1, WEEKLY_NO_KEY = 2 } weekly_shut;
-
 static void weekly_key(ctest_t *test, uint32_t change, bool is_there) {
     channels_key_changed event = {.at_utc = APPROVAL_KIT_START + (int64_t)change, .change = change,
                                   .key = POSTING_KEYS_TELEGRAM_BOT_LIVE, .person = 1u,
@@ -426,8 +425,9 @@ static uint32_t weekly_every_row_reads_first(ctest_t *test, uint16_t tool) {
 
 static void weekly_two_posts(ctest_t *test, weekly_shut how, const char *when) {
     weekly_publish(test);
-    weekly_close(test, how);
+    if (how != WEEKLY_DISABLED) weekly_close(test, how);
     weekly_second(test, when);
+    if (how == WEEKLY_DISABLED) weekly_close(test, how);
     approval_kit_event(test, WEEKLY_LATER, WEEKLY_PUBLISHED);
 }
 
@@ -446,7 +446,7 @@ static void t_the_switch_waits_for_the_unread_post(ctest_t *test) {
 }
 
 static void t_a_disabled_channel_waits_for_the_unread_post(ctest_t *test) {
-    weekly_nothing_leaves_unread(test, WEEKLY_DISABLED, ",\"at\":\"now\"");
+    weekly_nothing_leaves_unread(test, WEEKLY_DISABLED, ",\"at\":\"2027-01-16 10:00\"");
 }
 
 static void t_a_missing_key_waits_for_the_unread_post(ctest_t *test) {
@@ -454,7 +454,7 @@ static void t_a_missing_key_waits_for_the_unread_post(ctest_t *test) {
 }
 
 static void t_a_post_planned_for_later_is_waited_for(ctest_t *test) {
-    weekly_nothing_leaves_unread(test, WEEKLY_SWITCH, ",\"at\":\"2027-01-12 18:00\"");
+    weekly_nothing_leaves_unread(test, WEEKLY_SWITCH, ",\"at\":\"2027-01-16 10:00\"");
 }
 
 static void t_the_weeks_row_of_a_waiting_post_is_walked_to_the_end(ctest_t *test) {
