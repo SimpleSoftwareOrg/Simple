@@ -41,6 +41,7 @@ void press_bench_default_settings(press_settings *settings);
 bool press_bench_open(const press_settings *settings);
 evtest_kit *press_bench_kit(void);
 const press_book *press_bench_book(void);
+press_status press_bench_status(const press_asked *event, uint32_t person);
 uint64_t press_bench_conn(uint64_t starts, uint32_t counter);
 void press_bench_number(uint8_t number[PRESS_NUMBER_BYTES], uint32_t value);
 press_asked press_bench_asked(uint32_t number_val, uint64_t starts, uint32_t counter, uint32_t person);

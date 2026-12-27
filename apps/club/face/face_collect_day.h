@@ -41,7 +41,8 @@ typedef struct face_day_ask {
     bool tonight_drawn;
     bool owner;
     bool viewer;
-    uint8_t reserved[5];
+    bool may_press;
+    uint8_t reserved[4];
 } face_day_ask;
 
 typedef struct face_day_answer {

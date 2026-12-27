@@ -4,16 +4,10 @@
 #include <stdbool.h>
 #include <stdint.h>
 
+#include "apps/club/clubd/press/clubd_press.h"
 #include "lib/drv/rootsetup/rootsetup.h"
 
 enum { CLUBD_CLUB_WIDE_BYTES = 1946, CLUBD_BLOCKS_WIDEST = 1440 };
-
-typedef enum clubd_press_family {
-    CLUBD_PRESS_KNOWHOW = 0,
-    CLUBD_PRESS_POSTING,
-    CLUBD_PRESS_NOTIFICATIONS,
-    CLUBD_PRESS_COUNT
-} clubd_press_family;
 
 extern const root_club_page clubd_blocks_page;
 

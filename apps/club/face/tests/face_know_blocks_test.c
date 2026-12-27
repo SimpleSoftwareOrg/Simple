@@ -1,9 +1,11 @@
 #include <stdio.h>
 #include <string.h>
 
+#include "apps/club/face/face_collect_knowhow.h"
 #include "apps/club/face/tests/face_day_kit.h"
 #include "apps/club/face/tests/face_know_stage.h"
 #include "ctest/ctest.h"
+#include "lib/view/screenweight/screenweight.h"
 
 enum { KNOW_KEPT_BYTES = 65536, KNOW_THING_BYTES = 24, KNOW_LINES = 200, KNOW_VISITS = 12, KNOW_LONG = 300, KNOW_WORDS_BYTES = 40 };
 
@@ -11,6 +13,7 @@ static const char know_lost[] = "There is no such page for you.";
 static char know_kept[KNOW_KEPT_BYTES];
 static char know_body[KNOW_KEPT_BYTES];
 static char know_thing[KNOW_THING_BYTES];
+static face_day_scratch know_scratch;
 
 static face_day_kit *know_kit(const char *block, const char *thing, uint32_t person) {
     face_day_kit *kit = face_day_kit_begin(block);
@@ -97,7 +100,7 @@ static void t_see_also_stands_once_and_only_above_links(ctest_t *test) {
     CHECK(test, know_shows("article", "102", KNOW_STAGE_OWNER));
     CHECK_EQ_U64(test, face_day_kit_count("\"See also\""), 1);
     CHECK_EQ_U64(test, face_day_kit_count("\"open\":\"/knowhow/"), 2);
-    CHECK(test, know_shows("article", "101", KNOW_STAGE_STAFF) && !face_day_kit_says("See also"));
+    CHECK(test, know_shows("article", "101", KNOW_STAGE_STAFF) && !face_day_kit_says("\"See also\""));
 }
 
 static void t_the_list_of_what_must_be_read_does_not_say_it_again(ctest_t *test) {
@@ -209,7 +212,10 @@ static void t_a_text_that_is_lost_is_said(ctest_t *test) {
     face_day_kit *kit = know_kit("article", "101", KNOW_STAGE_STAFF);
     CHECK(test, face_know_stage_begin(kit->stage, INVENTED_SHORT));
     face_know_stage_lose_text(INVENTED_ART_CLOSING);
-    CHECK(test, know_run(kit) && face_day_kit_says("(text not available)"));
+    const face_day_from from = {.context = kit->stage, .state = face_day_stage_state, .scratch = &know_scratch};
+    const face_day_ask ask = {.person = KNOW_STAGE_STAFF, .after = core_str_from_cstr("101")};
+    CHECK(test, know_run(kit));
+    CHECK(test, core_str_eq(face_knowhow_title(&from, &ask), core_str_from_cstr("(text not available)")));
 }
 
 static void t_a_removed_and_an_unknown_person_read_nothing(ctest_t *test) {
@@ -222,7 +228,54 @@ static void t_a_removed_and_an_unknown_person_read_nothing(ctest_t *test) {
     }
 }
 
+static bool know_run_press(uint32_t person) {
+    face_day_kit *kit = know_kit("article", "101", person);
+    kit->may_press = true;
+    return face_know_stage_begin(kit->stage, INVENTED_SHORT) && know_run(kit);
+}
+
+static void t_an_article_shows_the_read_button_only_when_allowed(ctest_t *test) {
+    CHECK(test, know_run_press(KNOW_STAGE_STAFF));
+    CHECK(test, face_day_kit_says("You are asked to read this.") && face_day_kit_says("I have read this"));
+    CHECK(test, face_day_kit_says("\"_press\"") && face_day_kit_says("\"tap\":\"knowhow.read\"") && face_day_kit_says("\"waits\":true"));
+    CHECK(test, !face_day_kit_says("tell Claude"));
+}
+
+static void t_a_read_article_says_done(ctest_t *test) {
+    CHECK(test, know_run_press(KNOW_STAGE_READ));
+    CHECK(test, face_day_kit_says("You have read this version.") && !face_day_kit_says("I have read this"));
+    CHECK(test, face_day_kit_says("\"words\":\"Done\"") && face_day_kit_says("\"waits\":false"));
+}
+
+static void t_the_article_block_weight_is_true(ctest_t *test) {
+    static _Alignas(CORE_ARENA_MAX_ALIGN) unsigned char bytes[262144];
+    static screendoc doc;
+    static char reasons[SCREENDOC_REASONS_BYTES];
+    static const char sample[] =
+        "{\"article\":{\"none\":[],\"rows\":[{\"notes\":[{},{}],\"text\":[{},{},{}],\"asked\":[{}],\"mine\":[{}],"
+        "\"ways\":[{}],\"also\":[{}],\"links\":[{},{}]}]}}";
+    core_arena_t arena;
+    core_buf_t out;
+    screenweight weight = {0};
+    const json_value_t *data = NULL;
+    const screenblock_drawn *drawn = face_day_kit_drawn("article");
+    const screenblock_row *row = face_day_kit_row("article");
+    CHECK(test, drawn != NULL && row != NULL && core_arena_init(&arena, bytes, sizeof bytes) && core_buf_init(&out, reasons, sizeof reasons));
+    screendoc_input input = {.text = core_str_from_cstr(drawn->document), .screen = core_str_from_cstr(drawn->name),
+                             .rules = &club_documents, .arena = &arena};
+    CHECK(test, screendoc_check(&doc, &input, &out));
+    CHECK(test, json_parse(&arena, core_str_from_cstr(sample), NULL, &data, NULL) == JSON_OK);
+    for (uint32_t part = 0; part < doc.part_count; part++) CHECK(test, screenweight_add(&weight, doc.parts[part].value));
+    const screendoc_feed feed = {.data = data, .rows = {1}};
+    CHECK_EQ_U64(test, ((doc.part_count + 4u) / 5u) * 5u, row->weight.parts);
+    CHECK_EQ_U64(test, ((weight.kept + 63u) / 64u) * 64u, row->weight.kept);
+    CHECK_EQ_U64(test, ((screendoc_drawn(&doc, &feed) + 4u) / 5u) * 5u, row->weight.drawn);
+}
+
 CTEST_SUITE("face_know_blocks",
+            {"the_article_block_weight_is_true", t_the_article_block_weight_is_true},
+            {"a_read_article_says_done", t_a_read_article_says_done},
+            {"an_article_shows_the_read_button_only_when_allowed", t_an_article_shows_the_read_button_only_when_allowed},
             {"a_person_sees_the_articles_for_them_and_no_trace_of_others", t_a_person_sees_the_articles_for_them_and_no_trace_of_others},
             {"what_must_be_read_leaves_the_list_once_it_is_confirmed", t_what_must_be_read_leaves_the_list_once_it_is_confirmed},
             {"one_persons_reading_does_not_count_for_another", t_one_persons_reading_does_not_count_for_another},

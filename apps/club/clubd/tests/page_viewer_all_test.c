@@ -135,10 +135,11 @@ static const all_page all_bar[] = {{"/bar",
      "_.title _.as_of _.again nav.route b23.drink.rows.name b23.drink.rows.price b23.recipe.rows.id "
      "b23.recipe.rows.parts.id b23.recipe.rows.parts.open b23.recipe.rows.parts.amount b23.recipe.rows.parts.name"}, {"/bar/501",
      "_.title _.as_of _.again nav.route b23.drink.rows.name b23.drink.rows.price b23.drink.rows.notes.words "
-     "b23.recipe.rows.id b23.recipe.rows.notes.words"}, {"/knowhow",
+     "b23.recipe.rows.id b23.recipe.rows.notes.words"}, {"/bar/999",
+     "_.title _.as_of _.again nav.route b23.drink.none.text b23.recipe.none.text"}, {"/knowhow",
      "_.title _.as_of _.again _.quiet.text nav.route b26._title b26.unread.none.text b25._title b25.articles.rows.id "
      "b25.articles.rows.open b25.articles.rows.title b25.articles.rows.end_words"}};
-static const char all_article_columns[] = "_.title _.as_of _.again nav.route b27.article.rows.id b27.article.rows.title "
+static const char all_article_columns[] = "_.title _.as_of _.again nav.route b27.article.rows.id "
     "b27.article.rows.notes.words b27.article.rows.text.words";
 static const all_page all_posts[] = {{"/posts",
      "_.title _.as_of _.again nav.route b84._title b84.posts.rows.id b84.posts.rows.open b84.posts.rows.night "
@@ -150,7 +151,10 @@ static const all_page all_posts[] = {{"/posts",
      "_.title _.as_of _.again nav.route b83.post.rows.id b83.post.rows.text b83.post.rows.where b83.post.rows.way "
      "b83.post.rows.about.id b83.post.rows.about.text b83.post.rows.facts.id b83.post.rows.facts.label "
      "b83.post.rows.facts.words b83.post.rows.times.id b83.post.rows.times.label b83.post.rows.times.at "
-     "b83.post.rows.state_asks.id b83.post.rows.state_asks.text"}};
+     "b83.post.rows.state_asks.id b83.post.rows.state_asks.text"}, {"",
+     "_.title _.as_of _.again nav.route b83.post.rows.id b83.post.rows.text b83.post.rows.where b83.post.rows.about.id "
+     "b83.post.rows.about.text b83.post.rows.times.id b83.post.rows.times.label b83.post.rows.times.at "
+     "b83.post.rows.state_calm.id b83.post.rows.state_calm.text"}};
 
 static void t_the_days_with_exactly_these_columns(ctest_t *test) {
     CHECK(test, page_kit_start(ALL_VIEWED) && page_kit_club());
@@ -200,6 +204,8 @@ static void t_the_posts_with_exactly_these_columns(ctest_t *test) {
     all_see(test, &all_posts[0]);
     (void)snprintf(link, sizeof link, "/posts/%s", posts_kit_numbers[POSTS_KIT_WAITING]);
     all_see(test, &(all_page){.address = link, .columns = all_posts[1].columns});
+    (void)snprintf(link, sizeof link, "/posts/%s", posts_kit_numbers[POSTS_KIT_PLANNED]);
+    all_see(test, &(all_page){.address = link, .columns = all_posts[2].columns});
 }
 
 static bool all_run(uint32_t looks, page_kit_record *record) {
@@ -264,7 +270,7 @@ static const all_page all_drawn[] = {
     {"/knowhow",
      "must_read: id open title; articles: id open title end_words; "},
     {"/knowhow/1",
-     "article: id title tags words words words open id title open id title; "},
+     "article: id tags words words words id words tap thing seen waits words open id title open id title; "},
     {"/posts",
      "posts_not_sent: id open night title_short id text id text id text; posts_waiting: id open night title_short id "
      "text id text id text id text id text; posts_planned: id open night leaves title_short id text id text id text; "},

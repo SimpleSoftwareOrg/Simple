@@ -38,6 +38,7 @@ static pageserve_config root_pages_config(const root_crew *crew, const signin_st
                                          .context = memory,
                                          .keys = signin_keys},
                               .asks = page->asks,
+                              .presses = memory->pages.press != 0 ? page->presses : (pageserve_presses){0},
                               .sink = {.context = &memory->crew, .say = root_pages_say},
                               .shell = page->shell,
                               .files = page->files,
@@ -46,21 +47,29 @@ static pageserve_config root_pages_config(const root_crew *crew, const signin_st
                               .base_offset_s = page->base_offset_s};
 }
 
+static bool root_pages_serve(const root_crew *crew, const signin_store *(*signin_keys)(void *context)) {
+    const pageserve_config config = root_pages_config(crew, signin_keys);
+    return pageserve_init(&crew->memory->pages.server, &config);
+}
+
+static void root_pages_tell(root_memory *memory) {
+    const root_pages *pages = &memory->pages;
+    const root_page_facts facts = {.memory = memory, .host = &memory->host, .links = pages->links, .link_count = pages->link_count, .note = pages->note,
+                                   .off = pages->off, .press = pages->press};
+    if (pages->page->told != NULL) pages->page->told(pages->page->asks.context, &facts);
+}
+
 void root_pages_start(const root_crew *crew, const signin_store *(*signin_keys)(void *context)) {
     root_memory *memory = crew->memory;
     root_pages *pages = &memory->pages;
-    root_page_facts facts = {.memory = memory, .links = pages->links, .link_count = pages->link_count, .note = pages->note,
-                             .off = pages->off, .press = pages->press};
-    pageserve_config config;
     if (!pages->planned) return;
     memory->crew = *crew;
-    config = root_pages_config(crew, signin_keys);
-    pages->served = pageserve_init(&pages->server, &config);
+    pages->served = root_pages_serve(crew, signin_keys);
     if (!pages->served) {
         root_pages_say_off(crew, NOT_STARTED);
         return;
     }
-    if (pages->page->told != NULL) pages->page->told(pages->page->asks.context, &facts);
+    root_pages_tell(memory);
 }
 
 static void root_pages_wipe(void *bytes, size_t len) {

@@ -159,6 +159,18 @@ static void knowhow_keep_fill_links(rows *builder, const knowhow_keep_shown *sho
     }
 }
 
+static bool knowhow_keep_receipts_full(const knowhow_receipts *receipts, uint32_t article, uint32_t person) {
+    if (receipts == NULL || !knowhow_keep_reader_room(receipts, person)) return true;
+    return knowhow_keep_receipt(receipts, article) == NULL && receipts->count >= KNOWHOW_KEEP_ARTICLES;
+}
+
+static bool knowhow_keep_may_press(const knowhow_keep_read *read, const knowhow_keep_article *article, const knowhow_columns_article *row) {
+    const knowhow_keep_version *version = knowhow_keep_latest(article);
+    if (!read->may_press || read->looks || read->person == 0u) return false;
+    if (row->has_text == 0u || version == NULL || version->number != article->latest || article->latest == 0u) return false;
+    return !knowhow_keep_receipts_full(read->receipts, article->article, read->person);
+}
+
 static void knowhow_keep_fill_article(rows *builder, const void *subject) {
     const knowhow_keep_shown *shown = subject;
     knowhow_columns_article row;
@@ -167,6 +179,9 @@ static void knowhow_keep_fill_article(rows *builder, const void *subject) {
     knowhow_columns_page page = {.article = &row, .steps = parts.parts[KNOWHOW_PART_STEPS], .body = parts.parts[KNOWHOW_PART_BODY],
                                  .plain = shown->read->scratch->plain, .plain_room = sizeof shown->read->scratch->plain,
                                  .line = shown->read->line, .archived = shown->article->marks.archived};
+    page.may_press = knowhow_keep_flag(knowhow_keep_may_press(shown->read, shown->article, &row));
+    page.has_read = knowhow_keep_flag(knowhow_keep_has_read(shown->read->receipts, shown->article->article,
+                                                            shown->article->latest, shown->read->person));
     knowhow_columns_put_page(builder, &page);
     knowhow_keep_fill_links(builder, shown);
 }
@@ -189,6 +204,15 @@ bool knowhow_keep_article_collect(const knowhow_keep_read *read, unsigned char *
 bool knowhow_keep_sees(const knowhow_keep_read *read) {
     house_caller caller;
     return knowhow_keep_opens(read, &caller) && knowhow_keep_seen_by(read, &caller) != NULL;
+}
+
+core_str_t knowhow_keep_title(const knowhow_keep_read *read) {
+    house_caller caller;
+    knowhow_keep_parts parts = {0};
+    const knowhow_keep_article *article = knowhow_keep_opens(read, &caller) ? knowhow_keep_seen_by(read, &caller) : NULL;
+    if (article == NULL) return (core_str_t){0};
+    const bool has_text = knowhow_keep_text_of(read->text, article->article, knowhow_keep_latest(article), &parts);
+    return has_text && parts.parts[KNOWHOW_PART_TITLE].len > 0u ? parts.parts[KNOWHOW_PART_TITLE] : core_str_from_cstr("(text not available)");
 }
 
 static bool knowhow_keep_number(core_str_t text, uint32_t *value) {

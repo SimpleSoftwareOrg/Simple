@@ -12,7 +12,9 @@
 #include "apps/club/clubd/clubd_page_need.h"
 #include "apps/club/clubd/clubd_page_plan.h"
 #include "apps/club/clubd/clubd_page_reads.h"
+#include "apps/club/clubd/press/clubd_press.h"
 #include "apps/club/face/face_collect_day.h"
+#include "apps/club/face/face_collect_knowhow.h"
 #include "apps/club/face/face_collect_posts.h"
 #include "lib/mod/call/catalog/call_catalog.h"
 #include "lib/view/pageswitch/pageswitch.h"
@@ -53,8 +55,10 @@ typedef struct blocks_desk {
 
 static const char BLOCKS_AREA[] = "/?area=";
 static const char *const blocks_press_names[CLUBD_PRESS_COUNT] = {"knowhow", "posting", "notifications"};
+static const char *const blocks_press_pages[CLUBD_PRESS_COUNT] = {"knowhow", "posts", NULL};
 _Static_assert(CALENDAR_VIEW_NAME_BYTES <= POSTING_SHEETS_TITLE_BYTES, "a night's name has room in the title");
 
+static const clubd_press_rules blocks_press_rules = {.is_on = clubd_page_press_on};
 static blocks_desk blocks_place;
 
 static const pageserve_asks *blocks_first(void) {
@@ -70,9 +74,10 @@ static void blocks_told(void *context, const root_page_facts *facts) {
     clubd_page_told(blocks_first()->context, facts);
     desk->facts = (clubd_plan_facts){.memory = facts->memory, .links = facts->links, .link_count = facts->link_count, .note = facts->note};
     desk->press_bits = facts->press;
+    clubd_press_told(facts->host, &blocks_press_rules);
     clubd_plan_off_set(facts->off);
     desk->seated = 0;
-    desk->bound = clubd_plan_bind(desk->arena, sizeof desk->arena);
+    desk->bound = clubd_plan_bind(desk->arena, sizeof desk->arena, clubd_page_press_on(CLUBD_PRESS_KNOWHOW));
     for (uint32_t place = 0; place < PAGESERVE_CONNECTIONS; place++) {
         desk->seats[place].turn = SEAT_FREE;
         desk->bound = pageblocks_open(&desk->seats[place].look, desk->arena, sizeof desk->arena) && desk->bound;
@@ -166,13 +171,18 @@ static bool blocks_reads_posts(blocks_desk *desk, const pageblocks_ask *ask) {
     return face_reads_posts(&from, &asker);
 }
 
-static void blocks_name_post(blocks_desk *desk, const pageaddress *address, const pageblocks_ask *ask, pageblocks_plan *plan) {
+static bool blocks_is_article(const pageaddress *address) {
+    return core_str_eq(core_str_from_cstr(address->row->name), core_str_from_cstr("article"));
+}
+
+static void blocks_name_thing(blocks_desk *desk, const pageaddress *address, const pageblocks_ask *ask, pageblocks_plan *plan) {
     const face_day_from from = {.context = desk, .state = blocks_state, .scratch = &desk->scratch};
     face_day_ask asker = blocks_asker(ask);
     core_str_t title;
-    if (address->path_count != 1) return;
+    bool is_article = blocks_is_article(address);
+    if (address->path_count != 1 || (!is_article && !clubd_plan_shows_posts(ask->address))) return;
     asker.after = address->path[0];
-    title = face_posts_title(&from, &asker, desk->title);
+    title = is_article ? face_knowhow_title(&from, &asker) : face_posts_title(&from, &asker, desk->title);
     if (title.len != 0) plan->page.title = title;
 }
 
@@ -182,9 +192,9 @@ static pageblocks_found blocks_plan(void *context, const pageaddress *address, c
     desk->facts.works_tonight = blocks_works_tonight(desk, ask);
     desk->facts.lead_title = blocks_tonight_title(desk, ask);
     pageblocks_found found = clubd_plan_page(&desk->facts, address, ask, plan);
-    if (found != PAGEBLOCKS_PAGE || !clubd_plan_shows_posts(ask->address)) return found;
-    clubd_plan_posts(plan, blocks_reads_posts(desk, ask));
-    blocks_name_post(desk, address, ask, plan);
+    if (found != PAGEBLOCKS_PAGE) return found;
+    if (clubd_plan_shows_posts(ask->address)) clubd_plan_posts(plan, blocks_reads_posts(desk, ask));
+    blocks_name_thing(desk, address, ask, plan);
     return found;
 }
 
@@ -213,6 +223,7 @@ static pageblocks_state blocks_read(void *context, const pageblocks_ask *ask, co
     day.now_utc = ask->now_utc;
     day.rows = source->rows;
     day.tonight_drawn = clubd_plan_shows_tonight(ask->address);
+    day.may_press = clubd_page_press_on(CLUBD_PRESS_KNOWHOW) && !day.viewer;
     bool whole = source->only.len == 0 && face_collect_day(&from, &day, &read);
     blocks_timed(desk, source->look->read, since);
     answer->bytes = read.bytes;
@@ -375,7 +386,7 @@ static bool blocks_read_press(core_str_t line, uint64_t *bits, char *bad, size_t
 
 bool clubd_page_press_on(clubd_press_family family) {
     uint32_t bit = (uint32_t)family;
-    if (bit >= CLUBD_PRESS_COUNT) return false;
+    if (bit >= CLUBD_PRESS_COUNT || clubd_plan_page_off(blocks_press_pages[bit])) return false;
     return (blocks_place.press_bits & (UINT64_C(1) << bit)) != 0;
 }
 
@@ -392,6 +403,7 @@ const root_club_page clubd_blocks_page = {
     .need_of = clubd_page_need_of,
     .read_off = blocks_read_off,
     .read_press = blocks_read_press,
+    .presses = {.context = NULL, .begin = clubd_press_begin, .step = clubd_press_step, .drop = clubd_press_drop},
     .shell = {.bytes = clubd_club_page, .len = CLUBD_CLUB_SHELL_BYTES},
     .files = blocks_files,
     .file_count = sizeof blocks_files / sizeof blocks_files[0],

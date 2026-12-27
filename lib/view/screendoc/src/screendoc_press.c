@@ -7,6 +7,7 @@ static const char *const press_event[] = {"name", "context"};
 static const char *const press_binding[] = {"@path"};
 
 static const char *const press_goes_to[] = {"to"};
+static const char *const press_tap_takes[] = {"tap", "thing", "seen"};
 
 const screendoc_press screendoc_moves[] = {
     {.name = "_go", .takes = press_goes_to, .take_count = 1},
@@ -14,6 +15,7 @@ const screendoc_press screendoc_moves[] = {
     {.name = "_again"},
     {.name = "_next"},
     {.name = "_first"},
+    {.name = "_press", .takes = press_tap_takes, .take_count = 3},
 };
 const uint32_t screendoc_move_count = sizeof screendoc_moves / sizeof screendoc_moves[0];
 
@@ -118,4 +120,25 @@ void screendoc_press_judge(const screendoc_spot *spot, const json_value_t *given
     }
     if (context != NULL && !screendoc_only(spot->judge, spot->where, context, screendoc_names_text(press->takes, press->take_count))) return;
     press_context(spot, press, context);
+}
+
+static bool press_is_switch(const screendoc_spot *spot, const json_value_t *given) {
+    core_str_t path = screendoc_text(screendoc_get(given, press_binding[0]));
+    if (path.ptr == NULL || json_len(given) != 1) return false;
+    screendoc_column column = screendoc_column_named(spot, path);
+    return !column.known || column.kind == ROWS_COLUMN_SWITCH;
+}
+
+void screendoc_checks_judge(const screendoc_spot *spot, const json_value_t *given) {
+    static const char *const keys[] = {"condition", "message"};
+    const json_value_t *check = json_at(given, 0);
+    const json_value_t *message = screendoc_get(check, keys[1]);
+    if (json_type(given) != JSON_ARRAY || json_len(given) != 1 || json_type(message) != JSON_STRING) {
+        screendoc_say(spot->judge, spot->where, "is a list of one check: a condition from the data and a written message.");
+        return;
+    }
+    if (!screendoc_only(spot->judge, spot->where, check, screendoc_names_text(keys, 2))) return;
+    screendoc_words(spot, message);
+    if (press_is_switch(spot, screendoc_get(check, keys[0]))) return;
+    screendoc_say(spot->judge, spot->where, "its condition must be a switch of the row.");
 }
