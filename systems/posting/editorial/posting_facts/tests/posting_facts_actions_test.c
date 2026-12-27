@@ -19,6 +19,7 @@ static rules_state facts_act_rules;
 static schedule_state facts_act_schedule;
 static week_batch_state facts_act_batch;
 static posting_view_order facts_act_order;
+static posting_approve_ask facts_act_ask;
 static posting_parts facts_act_parts;
 static posting_alert_record facts_act_alert;
 static char facts_act_text[1024];
@@ -226,7 +227,7 @@ static void t_facts_act_kept_held_quiet_hand(ctest_t *test) {
     facts_act_reset(EDITORIAL_POST_DRAFT);
     facts_act_alert = (posting_alert_record){.active = 1u, .channel = 1u,
                                              .kind = POSTING_ALERT_PUB_ATTENTION};
-    facts_act_check_name(test, posting_facts_quiet_step().action);
+    facts_act_check_name(test, posting_answer_lines_quiet_step().action);
     facts_act_check_name(test, posting_facts_missing_beside(&facts, &facts_act_posts.entries[0]).step.action);
     facts_act_posts.entries[0].revision = 2u;
     facts_act_content.posts[0].revision = 2u;
@@ -376,6 +377,47 @@ static void t_facts_act_nowhere_change_mark(ctest_t *test) {
     CHECK(test, (buf.parts->flags & POSTING_PARTS_FLAG_UNKNOWN_ACTION) == 0u);
 }
 
+static void facts_act_seed_week_pair(const char *neighbour_text, uint16_t text_len) {
+    static const uint8_t other_id[EDITORIAL_ID_BYTES] = {0x15u};
+    const int64_t start_utc = 1800864000;
+    facts_act_reset(EDITORIAL_POST_APPROVED_STATE);
+    facts_act_posts.count = 2u;
+    facts_act_posts.entries[0].event_start_utc = start_utc;
+    facts_act_posts.entries[1] = (posts_entry){.channel = 1u, .revision = 1u, .state = EDITORIAL_POST_DRAFT,
+        .event_start_utc = start_utc, .text_bytes = text_len};
+    memcpy(facts_act_posts.entries[1].post_id, other_id, EDITORIAL_ID_BYTES);
+    memcpy(facts_act_posts.entries[1].event_id, facts_act_event_id, EDITORIAL_ID_BYTES);
+    if (text_len > 0u) memcpy(facts_act_posts.texts[1], neighbour_text, text_len);
+    facts_act_content.posts[0].event_start_utc = start_utc;
+    facts_act_content.posts[1] = (posting_content_post){.used = 1u, .channel = 1u, .revision = 1u,
+        .state = EDITORIAL_POST_DRAFT, .event_start_utc = start_utc, .text_bytes = text_len};
+    memcpy(facts_act_content.posts[1].post_id, other_id, EDITORIAL_ID_BYTES);
+    memcpy(facts_act_content.posts[1].event_id, facts_act_event_id, EDITORIAL_ID_BYTES);
+    if (text_len > 0u) memcpy(facts_act_content.posts[1].text, neighbour_text, text_len);
+    rules_state_init(&facts_act_rules);
+    facts_act_rules.zone_set = 1u;
+    facts_act_rules.channels[0] = (rules_cadence_set){.channel = 1u, .max_per_day = 2u};
+    facts_act_rules.week_batch[0] = 1u;
+    posting_approve_reset(&facts_act_ask);
+}
+
+static void t_facts_act_neighbour_forbidden_word_and_empty_text(ctest_t *test) {
+    static const char forbidden[] = "ban";
+    posting_view_facts facts = facts_act_facts();
+    posting_facts_missing missing;
+    facts.approve_ask = &facts_act_ask;
+    facts_act_seed_week_pair("bad ban text", 12u);
+    facts_act_rules.terms[0] = (rules_term_entry){.used = 1u, .length = 3u};
+    memcpy(facts_act_rules.terms[0].bytes, forbidden, 3u);
+    CHECK_EQ_U64(test, posting_facts_may_approve(&facts, &facts_act_posts.entries[1]), POSTING_APPROVE_REFUSES);
+    missing = posting_facts_missing_beside(&facts, &facts_act_posts.entries[0]);
+    CHECK_EQ_STR(test, missing.step.action, "edit");
+    facts_act_seed_week_pair("", 0u);
+    CHECK_EQ_U64(test, posting_facts_may_approve(&facts, &facts_act_posts.entries[1]), POSTING_APPROVE_REFUSES);
+    missing = posting_facts_missing_beside(&facts, &facts_act_posts.entries[0]);
+    CHECK_EQ_STR(test, missing.step.action, "edit");
+}
+
 CTEST_SUITE("posting_facts_actions",
             {"settle_and_answer_lines", t_facts_act_settle_and_answer_lines},
             {"wait_and_group_steps", t_facts_act_wait_and_group_steps},
@@ -384,4 +426,5 @@ CTEST_SUITE("posting_facts_actions",
             {"nowhere_begun_no_action", t_facts_act_nowhere_begun_no_action},
             {"null_books_safe", t_facts_act_null_books_safe},
             {"double_left_and_missed_mark", t_facts_act_double_left_and_missed_mark},
-            {"nowhere_change_mark", t_facts_act_nowhere_change_mark})
+            {"nowhere_change_mark", t_facts_act_nowhere_change_mark},
+            {"neighbour_forbidden_word_and_empty_text", t_facts_act_neighbour_forbidden_word_and_empty_text})

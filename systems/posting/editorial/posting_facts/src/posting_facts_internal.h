@@ -14,6 +14,7 @@ bool posting_facts_left_online(const posting_view_facts *facts, const posting_al
 bool posting_rows_is_event_news(const posting_view_facts *facts, const posting_alert_record *record);
 bool posting_facts_is_gone(const posting_view_facts *facts, const uint8_t post_id[EDITORIAL_ID_BYTES]);
 const char *posting_facts_unsent_text(const posting_view_facts *facts, const posts_entry *entry);
+bool posting_facts_failed_too_long(const posting_view_facts *facts, const publications_record *rec);
 bool posting_facts_text_ends(const posting_view_facts *facts, const posting_alert_record *record, uint8_t phase);
 bool posting_facts_text_is_moot(const posting_view_facts *facts, const posting_alert_record *record);
 bool posting_facts_put_settle_first(posting_view_buf *buf, const posting_view_facts *facts, const posting_alert_record *record,
@@ -30,7 +31,6 @@ lost_words_step posting_facts_deletion_step(const posting_view_facts *facts, con
 void posting_facts_put_why_missed(posting_view_buf *buf, const posting_view_facts *facts, const posting_alert_record *missed);
 bool posting_facts_goes_out_on_a_quiet_day(const posting_view_facts *facts, const publications_record *rec);
 bool posting_facts_day_turned_quiet(const posting_view_facts *facts, const uint8_t post_id[EDITORIAL_ID_BYTES]);
-lost_words_step posting_facts_quiet_step(void);
 lost_words_step posting_facts_missed_step(const posting_view_facts *facts, const posts_entry *entry);
 void posting_facts_put_quiet_row(posting_view_buf *buf, const posting_view_facts *facts, const posts_entry *entry);
 void posting_facts_put_nowhere_note(posting_view_buf *buf, const posting_view_facts *facts, const posts_entry *entry);

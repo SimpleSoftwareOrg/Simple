@@ -91,7 +91,7 @@ static void t_weekly_nle_switch_pub(ctest_t *test) {
 }
 
 static void t_weekly_nle_short_lim(ctest_t *test) {
-    const posting_walk_weekly_slice slice = {"nle", 19u, 21u, '<', {0}};
+    const posting_walk_weekly_slice slice = {"nle", 18u, 22u, '<', {0}};
     posting_walk_weekly_run_slice(test, &slice);
 }
 

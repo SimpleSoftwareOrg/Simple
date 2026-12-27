@@ -96,13 +96,20 @@ static bool went_with_its_event(const approval_words_post *post) {
     return post->reason == EDITORIAL_WITHDRAW_EVENT_CANCELLED || post->reason == EDITORIAL_WITHDRAW_EVENT_REMOVED;
 }
 
+static uint8_t late_why(const approval_words_post *post, const posting_content_approval *found) {
+    const uint8_t late = approval_words_too_late(found);
+    if ((post->state == EDITORIAL_POST_WITHDRAWN_STATE || post->state == EDITORIAL_POST_REJECTED_STATE) &&
+        late != POSTING_APPROVAL_OK) return late;
+    return post->for_send != 0 ? approval_words_send_why(found) : approval_words_why(found, post->state);
+}
+
 static uint8_t post_why(const approval_words_post *post, const posting_content_approval *found) {
     if (!may_go_out(post) && blocked_by(post) != NULL) return POSTING_APPROVAL_UNCLEAR;
     if (is_being_sent(post)) return APPROVAL_WORDS_BEING_SENT;
     if (found->without_number != 0) return POSTING_APPROVAL_NO_NUMBER;
     if (lacks_room(post, found)) return APPROVAL_WORDS_NO_ROOM;
-    if (!went_with_its_event(post)) return post->for_send != 0 ? approval_words_send_why(found) : approval_words_why(found, post->state);
-    return found->event_why != POSTING_APPROVAL_OK ? found->event_why : POSTING_APPROVAL_NOT_APPROVED;
+    if (went_with_its_event(post)) return found->event_why != POSTING_APPROVAL_OK ? found->event_why : POSTING_APPROVAL_NOT_APPROVED;
+    return late_why(post, found);
 }
 
 static approval_words_case case_of(const approval_words_post *post, posting_content_approval *found) {
@@ -110,6 +117,7 @@ static approval_words_case case_of(const approval_words_post *post, posting_cont
                                 .typed_number = post->next.typed, .will = post->will};
     if (look_up(post, found)) item.why = post_why(post, found);
     item.composed = composed_with_one_picture(post);
+    item.is_sending = is_being_sent(post) ? 1u : 0u;
     item.settle_pub = item.why == POSTING_APPROVAL_NO_NUMBER ? posting_content_without_number(post->content, post->post_id) : blocked_by(post);
     item.form = approval_words_picture_form(post->content, post->post_id);
     item.too_long = approval_words_picture_too_long(post->content, post->post_id) ? 1u : 0u;
@@ -135,6 +143,11 @@ bool approval_words_event_hidden(const approval_words_post *post) {
     return look_up(post, &found) && found.event_why == POSTING_APPROVAL_EVENT_NOT_PUBLIC;
 }
 
+bool approval_words_is_closed_event(const approval_words_post *post) {
+    posting_content_approval found;
+    return look_up(post, &found) && approval_words_too_late(&found) != POSTING_APPROVAL_OK;
+}
+
 int64_t approval_words_start(const approval_words_post *post) {
     const posting_content_event *event = posting_lines_event(post->content, post->event_id);
     return event != NULL && event->has_core != 0 ? event->start_utc : post->event_start_utc;
@@ -151,7 +164,8 @@ static const char *lead_of(const approval_words_case *item) {
 }
 
 static bool is_rejected_change(const approval_words_post *post, const posting_content_approval *found) {
-    return post->state == EDITORIAL_POST_REJECTED_STATE && found->edits_live != 0;
+    return post->state == EDITORIAL_POST_REJECTED_STATE &&
+           (found->edits_live != 0 || posting_content_stays_online(found));
 }
 
 static void say_online(posting_view_buf *buf, const approval_words_case *item) {

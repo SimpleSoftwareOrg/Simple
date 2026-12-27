@@ -12,6 +12,7 @@
 #include "systems/posting/editorial/lost_words/lost_words.h"
 #include "systems/posting/editorial/post_stand/post_stand.h"
 #include "systems/posting/editorial/posting_alerts/posting_alerts.h"
+#include "systems/posting/editorial/posting_answer_lines/posting_answer_lines.h"
 #include "systems/posting/editorial/posting_groups/posting_groups.h"
 #include "systems/posting/editorial/posting_lines/posting_lines.h"
 #include "systems/posting/editorial/posting_order/posting_order.h"
@@ -80,12 +81,7 @@ typedef struct posting_facts_missing {
     lost_words_step step;
 } posting_facts_missing;
 
-typedef struct posting_view_labels {
-    const char *why;
-    const char *step;
-    const char *end;
-    bool is_show;
-} posting_view_labels;
+typedef posting_answer_lines_labels posting_view_labels;
 
 _Static_assert(sizeof(posting_facts_state) == 16, "posting_facts_state is 16 bytes");
 

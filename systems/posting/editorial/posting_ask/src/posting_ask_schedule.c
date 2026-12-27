@@ -99,7 +99,9 @@ static void refuse_state(const posting_ask_run *run, const posts_entry *entry) {
     const uint8_t reason = run->scratch->gate.rejected.reason;
     bool closed = entry->state == EDITORIAL_POST_DRAFT || entry->state == EDITORIAL_POST_WITHDRAWN_STATE;
     run->scratch->after.post = posting_ask_words_post_of(&run->facts, entry);
-    if (entry->state == EDITORIAL_POST_WITHDRAWN_STATE && approval_words_event_hidden(&run->scratch->after.post)) closed = false;
+    if (entry->state == EDITORIAL_POST_WITHDRAWN_STATE &&
+        (approval_words_event_hidden(&run->scratch->after.post) ||
+         approval_words_is_closed_event(&run->scratch->after.post))) closed = false;
     if (!closed && posting_ask_say_approval(run, entry, "Not planned: ")) return;
     posting_when_say_state(&words, entry->state, entry->reason);
     posting_ask_refuse_saying(run, entry->post_id, reason, &words);

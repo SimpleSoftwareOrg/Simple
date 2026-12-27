@@ -89,7 +89,12 @@ static bool walk_line_changed(const char *label, const char *now) {
 
 uint32_t walk_shown_text(const char *shown) {
     const char *found = strstr(shown, "\ntext:\nText number ");
-    return found == NULL ? 0 : posting_kit_u32(strtoul(found + strlen("\ntext:\nText number "), NULL, 10));
+    size_t skip = strlen("\ntext:\nText number ");
+    if (found == NULL) {
+        found = strstr(shown, "\ntext:\nOk ");
+        skip = strlen("\ntext:\nOk ");
+    }
+    return found == NULL ? 0 : posting_kit_u32(strtoul(found + skip, NULL, 10));
 }
 
 static const char *walk_other_than_shown(ctest_t *test) {
@@ -120,10 +125,19 @@ static bool walk_approve(ctest_t *test) {
     return walk_show(test) && walk_approve_shown(test);
 }
 
+static bool walk_needs_short_text(void) {
+    const walk_world *world = walk_now();
+    return (world->text_max != 0u && world->text_max < 16u) || walk_rule_word_is_set("number");
+}
+
 static bool walk_edit(ctest_t *test) {
     char more[64];
     walk_world *world = walk_now();
-    (void)snprintf(more, sizeof more, ",\"text\":\"Text number %u\"", (unsigned)world->texts + 1u);
+    if (walk_needs_short_text()) {
+        (void)snprintf(more, sizeof more, ",\"text\":\"Ok %u\"", (unsigned)world->texts + 1u);
+    } else {
+        (void)snprintf(more, sizeof more, ",\"text\":\"Text number %u\"", (unsigned)world->texts + 1u);
+    }
     if (!walk_post_tool(test, POSTING_TOOL_EDIT, more)) return false;
     world->texts += 1u;
     world->draft_text = world->texts;
@@ -133,9 +147,20 @@ static bool walk_edit(ctest_t *test) {
     return true;
 }
 
+static bool walk_says_old_stays(const char *reply) {
+    return strstr(reply, "stays online") != NULL || strstr(reply, "stays as it is") != NULL;
+}
+
 static bool walk_reject(ctest_t *test) {
+    const uint32_t before = walk_now()->approved_text;
     if (!walk_post_tool(test, POSTING_TOOL_REJECT, ",\"note\":\"no\"")) return false;
     walk_give_up_what_waits();
+    if (walk_now()->approved_text != before && !walk_is_to_go()) {
+        if (!walk_says_old_stays(approval_kit_reply())) {
+            walk_note(WALK_RULE_LOST_POST, "reject dropped a waiting text without saying the old text stays online", "");
+        }
+        walk_now()->check_reject_show = 1u;
+    }
     walk_now()->is_rejected = 1;
     walk_now()->is_unapproved = 0;
     return true;
@@ -256,8 +281,9 @@ static bool walk_worked_by_hand(ctest_t *test) {
 }
 
 static bool walk_back_at_the_api(ctest_t *test) {
-    if (walk_now()->is_by_hand == 0 || !walk_switch_back(test)) return false;
-    return walk_goes_by_mode(test, 0);
+    if (walk_now()->is_by_hand == 0) return false;
+    walk_set_descriptor(test, 0);
+    return walk_switch_back(test);
 }
 
 static bool walk_loses_its_edit(ctest_t *test) {
@@ -356,6 +382,7 @@ static bool walk_do(ctest_t *test, const walk_letter *step) {
     if (!is_done || (strchr(WALK_SETTINGS, letter) != NULL && !walk_has_arrived(letter))) return false;
     walk_read_log();
     if (strchr("ab", letter) != NULL) walk_now()->has_pack = 0;
+    if (strchr("eabw", letter) != NULL) walk_now()->check_reject_show = 0;
     if (walk_now()->is_by_hand == 0 && strchr("aberwpLmRHPkz", letter) != NULL) walk_now()->is_left_alone = 0;
     return true;
 }

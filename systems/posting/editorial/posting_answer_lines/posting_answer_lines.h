@@ -9,9 +9,12 @@
 #include "lib/mod/io/catalog/io_catalog.h"
 #include "lib/view/args/args.h"
 #include "systems/posting/editorial/alert_book/alert_book.h"
+#include "systems/posting/editorial/answer_words/answer_words.h"
+#include "systems/posting/editorial/approval_words/approval_words.h"
 #include "systems/posting/editorial/catalog/editorial_catalog.h"
 #include "systems/posting/editorial/change_held/change_held.h"
 #include "systems/posting/editorial/drafting_book/drafting_book.h"
+#include "systems/posting/editorial/failed_words/failed_words.h"
 #include "systems/posting/editorial/live_words/live_words.h"
 #include "systems/posting/editorial/lost_words/lost_words.h"
 #include "systems/posting/editorial/need_words/need_words.h"
@@ -222,5 +225,90 @@ void posting_answer_lines_put_no_action(posting_view_buf *buf, const char *no_st
 void posting_answer_lines_put_not_deleted(posting_view_buf *buf);
 void posting_answer_lines_put_show_channel(posting_view_buf *buf, core_str_t channel);
 bool posting_answer_lines_setup_is_other_rule(core_str_t kind);
+const char *posting_answer_lines_too_long_why(void);
+lost_words_step posting_answer_lines_too_long_step(uint8_t state);
+bool posting_answer_lines_text_too_long(const posting_content_state *content, const posts_entry *entry,
+                                        core_str_t text, uint8_t pub_mode);
+void posting_answer_lines_refuse_too_long(posting_view_buf *buf, const posting_content_state *content,
+                                          const posts_entry *entry, core_str_t text);
+void posting_answer_lines_put_too_long_row(posting_view_buf *buf, const posts_entry *entry);
+lost_words_step posting_answer_lines_plan_step(const posting_content_state *content, const posts_entry *entry,
+                                               posting_content_approval *found, lost_words_step step);
+approval_words_will posting_answer_lines_refuse_will(uint8_t why, bool may, bool is_too_long);
+typedef struct posting_answer_lines_wait_head {
+    const uint8_t *pub_id;
+    const uint8_t *post_id;
+    const char *state;
+    uint32_t revision;
+    uint8_t channel;
+    uint8_t reserved[3];
+} posting_answer_lines_wait_head;
+
+typedef struct posting_answer_lines_leaving_wait {
+    const uint8_t *pub_id;
+    change_held_why why;
+    uint8_t asks_nothing;
+    uint8_t goes_alone;
+    uint8_t reserved[2];
+} posting_answer_lines_leaving_wait;
+
+void posting_answer_lines_put_text_refusal(posting_view_buf *buf, const posting_content_state *content,
+                                           const posts_entry *entry, const answer_words_refusal *refusal);
+void posting_answer_lines_put_quiet_row(posting_view_buf *buf, uint8_t state,
+                                        const uint8_t post_id[EDITORIAL_ID_BYTES], const lost_words_step *step);
+const char *posting_answer_lines_alert_action_step(posting_view_buf *buf, const posting_parts *parts,
+                                                   const posting_alert_record *refused);
+bool posting_answer_lines_is_text_reason(uint8_t reason);
+void posting_answer_lines_put_wait_head(posting_view_buf *buf, const posting_answer_lines_wait_head *head);
+void posting_answer_lines_leaving_notice(posting_view_buf *buf, const posting_answer_lines_leaving_wait *wait);
+bool posting_answer_lines_put_edit_tail(posting_view_buf *buf, const text_signs_found *signs,
+                                        const editorial_posting_edit_blob *event, core_str_t text);
+void posting_answer_lines_put_wait_missing(posting_view_buf *buf, const lost_words_step *step,
+                                           const uint8_t post_id[EDITORIAL_ID_BYTES], uint32_t count);
+void posting_answer_lines_put_lost_do(posting_view_buf *buf, const lost_words_step *step);
+uint8_t posting_answer_lines_refuse_edit_head(posting_view_buf *buf, const posting_content_state *content,
+                                              const editorial_post_drafted *fact, core_str_t text);
+void posting_answer_lines_put_not_sent_head(posting_view_buf *buf, const posting_alert_record *record,
+                                            bool is_lost);
+void posting_answer_lines_append_stamp(posting_view_buf *buf, int64_t stamp_us);
+void posting_answer_lines_fill_need_pictures(const posting_content_state *content, const posts_entry *entry,
+                                             need_words_post *post);
+bool posting_answer_lines_is_kept(const drafting_state *drafting, const posts_entry *entry);
+void posting_answer_lines_pack_instruction(posting_view_buf *buf, bool is_ahead);
+void posting_answer_lines_put_held_reason_head(posting_view_buf *buf, uint32_t approved, uint32_t total);
+void posting_answer_lines_halted_deletion_row(posting_view_buf *buf, const posting_content_state *content,
+                                              const posting_alert_record *record);
+bool posting_answer_lines_put_wait_step_part(posting_view_buf *buf, const lost_words_step *step,
+                                             const posts_entry *entry);
+bool posting_answer_lines_put_begun_step(posting_view_buf *buf, const posting_alert_record *record,
+                                         bool is_ahead, lost_words_step *step);
+typedef struct posting_answer_lines_labels {
+    const char *why;
+    const char *step;
+    const char *end;
+    bool is_show;
+} posting_answer_lines_labels;
+
+posting_answer_lines_need_out posting_answer_lines_need_out_of(const need_words_post *post,
+                                                               const posting_answer_lines_labels *labels,
+                                                               uint8_t need);
+void posting_answer_lines_put_not_changed_words(posting_view_buf *buf, bool is_by_hand);
+lost_words_step posting_answer_lines_quiet_step(void);
+uint8_t posting_answer_lines_after_live_state(const posting_alert_record *after, bool has_typed,
+                                              const uint8_t **out_gone);
+const posting_answer_lines_labels *posting_answer_lines_need_labels(bool is_picture);
+void posting_answer_lines_failed_show(posting_view_buf *buf, const failed_words_case *item,
+                                      uint8_t state, bool is_too_long);
+lost_words_step posting_answer_lines_hand_step(const posting_content_state *content,
+                                               const uint8_t post_id[EDITORIAL_ID_BYTES],
+                                               const uint8_t pub_id[EDITORIAL_ID_BYTES], bool is_unsent);
+void posting_answer_lines_side_note(posting_view_buf *buf, const posting_content_state *content, uint8_t channel);
+bool posting_answer_lines_state_closed(uint8_t state, bool has_missed, uint8_t phase);
+bool posting_answer_lines_state_too_late(const posts_entry *entry, bool can_correct, uint8_t phase);
+lost_words_step posting_answer_lines_missed_default(void);
+uint8_t posting_answer_lines_entry_phase(const posting_content_state *content, const posts_entry *entry,
+                                         int64_t now_utc);
+int64_t posting_answer_lines_entry_rank(const posting_content_state *content, const posts_entry *entry,
+                                        int64_t now_utc);
 
 #endif

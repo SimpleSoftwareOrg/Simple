@@ -226,7 +226,9 @@ static const char *form_advice(const approval_words_case *item) {
 }
 
 static const char *begun_advice(const approval_words_case *item) {
-    if (item->found == NULL || !post_moves_is_online(item->found)) return CLOSE_IT;
+    if (item->found == NULL || !post_moves_is_online(item->found)) {
+        return item->state == EDITORIAL_POST_WITHDRAWN_STATE ? NOTHING : CLOSE_IT;
+    }
     return item->state == EDITORIAL_POST_DRAFT ? REJECT_IT : LEAVE_IT;
 }
 
@@ -269,7 +271,10 @@ static const char *advice_of(const approval_words_case *item) {
 
 static const char *plain_words_of(const approval_words_case *item) {
     if (is_leaving(item)) return OLD_LEAVING;
-    if (item->why == POSTING_APPROVAL_EVENT_NOT_PUBLIC && item->found != NULL && item->found->event_why == POSTING_APPROVAL_OK) return WAS_HIDDEN;
+    if (item->why == POSTING_APPROVAL_EVENT_NOT_PUBLIC && item->found != NULL) {
+        if (item->found->phase != POSTING_PHASE_AHEAD) return "the event is not published in the calendar.";
+        if (item->found->event_why == POSTING_APPROVAL_OK) return WAS_HIDDEN;
+    }
     return item->why == POSTING_APPROVAL_PICTURE_UNUSABLE && item->too_long != 0 ? TOO_LONG : PLAIN_WORDS[item->why];
 }
 
@@ -299,15 +304,23 @@ void approval_words_put_why(posting_view_buf *buf, const approval_words_case *it
     if (plain_words_of(item) != NULL) posting_view_buf_cstr(buf, plain_words_of(item));
 }
 
-static bool is_settled_first(const approval_words_case *item) {
-    return item->settle_pub != NULL && (item->why == POSTING_APPROVAL_UNCLEAR || item->why == POSTING_APPROVAL_NO_NUMBER);
+static bool needs_wait_or_settle(posting_view_buf *buf, const approval_words_case *item) {
+    if (item->why == APPROVAL_WORDS_BEING_SENT || item->is_sending != 0) {
+        posting_view_buf_cstr(buf, WAIT_FOR_ANSWER);
+        return true;
+    }
+    if (item->settle_pub != NULL) {
+        resolve_words_settle(buf, item->settle_pub);
+        return true;
+    }
+    return false;
 }
 
 void approval_words_say(posting_view_buf *buf, const approval_words_case *item) {
     if (item->why == POSTING_APPROVAL_OK || item->why >= APPROVAL_WORDS_WHYS) return;
     posting_view_buf_cstr(buf, item->lead);
     approval_words_put_why(buf, item);
-    if (is_settled_first(item)) resolve_words_settle(buf, item->settle_pub);
-    else if (item->online != 0 && !is_leaving(item) && item->why != APPROVAL_WORDS_BEING_SENT) approval_words_online(buf, item);
+    if (needs_wait_or_settle(buf, item)) return;
+    if (item->online != 0 && !is_leaving(item)) approval_words_online(buf, item);
     else posting_view_buf_cstr(buf, advice_of(item));
 }

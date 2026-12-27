@@ -42,7 +42,7 @@ static bool walk_may_be_the_text_online(uint32_t text) {
 
 void walk_give_up_what_waits(void) {
     walk_world *world = walk_now();
-    if (world->draft_text != world->approved_text || world->has_yes_before == 0) return;
+    if (world->has_yes_before == 0) return;
     if (walk_online() == 0 || walk_may_be_the_text_online(world->approved_text)) return;
     world->approved_text = world->text_before;
     world->approved_version = world->version_before;

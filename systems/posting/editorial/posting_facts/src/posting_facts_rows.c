@@ -1,6 +1,7 @@
 #include <string.h>
 
 #include "systems/posting/editorial/missed_words/missed_words.h"
+#include "systems/posting/editorial/posting_answer_lines/posting_answer_lines.h"
 #include "systems/posting/editorial/posting_facts/posting_facts.h"
 #include "systems/posting/editorial/posting_facts/src/posting_facts_internal.h"
 #include "systems/posting/shared/posting_missed/posting_missed.h"
@@ -28,15 +29,11 @@ bool posting_rows_closed(const posting_view_facts *facts, const posts_entry *ent
     uint8_t phase = phase_of(facts, entry);
     if (phase == POSTING_PHASE_AHEAD || can_be_corrected(facts, entry)) return false;
     if (rec != NULL) return phase == POSTING_PHASE_OVER && pub_never_left(facts, rec);
-    if (posting_alerts_missed_of(facts->alerts, entry->post_id) != NULL) return phase == POSTING_PHASE_OVER;
-    return entry->state == EDITORIAL_POST_DRAFT || entry->state == EDITORIAL_POST_STALE_STATE ||
-           entry->state == EDITORIAL_POST_APPROVED_STATE;
+    return posting_answer_lines_state_closed(entry->state, posting_alerts_missed_of(facts->alerts, entry->post_id) != NULL, phase);
 }
 
 bool posting_rows_too_late(const posting_view_facts *facts, const posts_entry *entry) {
-    if (entry->state != EDITORIAL_POST_APPROVED_STATE && entry->state != EDITORIAL_POST_STALE_STATE) return false;
-    if (entry->wanted_revision != entry->revision || can_be_corrected(facts, entry)) return false;
-    return phase_of(facts, entry) == POSTING_PHASE_BEGUN;
+    return posting_answer_lines_state_too_late(entry, can_be_corrected(facts, entry), phase_of(facts, entry));
 }
 
 static bool ends_now(const posting_view_facts *facts, const posting_alert_record *record) {

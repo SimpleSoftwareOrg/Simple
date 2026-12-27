@@ -2,6 +2,7 @@
 
 #include "lib/fmt/sha256/sha256.h"
 #include "systems/posting/editorial/edit_fact/edit_fact.h"
+#include "systems/posting/editorial/posting_answer_lines/posting_answer_lines.h"
 #include "systems/posting/editorial/posting_ask/src/posting_ask_internal.h"
 #include "systems/posting/editorial/posting_length/posting_length.h"
 #include "systems/posting/shared/posting_utf8/posting_utf8.h"
@@ -142,19 +143,13 @@ static bool leave_approval(const posting_ask_run *run, const posts_entry *entry)
 }
 
 static void answer_edited(const posting_ask_run *run, const editorial_posting_edit_blob *event, const posts_entry *entry, const char *text) {
-    const text_signs_found *signs = &run->scratch->signs;
     posting_view_buf words = {.data = run->scratch->answer_tail, .cap = sizeof run->scratch->answer_tail};
+    const bool is_hash = posting_answer_lines_put_edit_tail(&words, &run->scratch->signs, event, (core_str_t){text, event->text_bytes});
     posting_ask_answer_spec spec = {.post_id = event->post_id, .event_id = entry->event_id,
                                     .revision = event->revision, .count = event->text_bytes,
                                     .outcome = POSTING_OUTCOME_OK, .audit_outcome = POSTING_AUDIT_ALLOWED,
-                                    .has_blob = 1u, .tail = run->scratch->answer_tail, .tail_bytes = 64u};
-    if (signs->tabs + signs->breaks == 0u) {
-        posting_fields_format_hex(event->blob_hash, SHA256_BYTES, run->scratch->answer_tail);
-    } else {
-        approval_words_put_changed_text(&words, signs, (core_str_t){text, event->text_bytes});
-        spec.has_blob = 0u;
-        if (!posting_values_narrow_u16(words.used, &spec.tail_bytes)) return;
-    }
+                                    .has_blob = is_hash ? 1u : 0u, .tail = run->scratch->answer_tail};
+    if (!posting_values_narrow_u16(words.used, &spec.tail_bytes)) return;
     posting_ask_emit_reply(run, &spec);
 }
 
@@ -171,21 +166,6 @@ static void emit_edit_ok(const posting_ask_run *run, const editorial_posting_edi
     answer_edited(run, event, entry, text);
 }
 
-static bool caption_refused(const posting_ask_run *run, const uint8_t post_id[EDITORIAL_ID_BYTES]) {
-    const posts_draft_req *req = &run->scratch->draft_req;
-    posting_view_buf words = {.data = run->scratch->answer_tail, .cap = sizeof run->scratch->answer_tail};
-    if (!posting_length_caption_over(run->facts.content, &req->fact, req->text, &words)) return false;
-    posting_ask_refuse_saying(run, post_id, POSTING_REASON_TOO_LONG, &words);
-    return true;
-}
-
-static bool new_picture_refused(const posting_ask_run *run, const uint8_t post_id[EDITORIAL_ID_BYTES]) {
-    posting_view_buf words = {.data = run->scratch->answer_tail, .cap = sizeof run->scratch->answer_tail};
-    if (!approval_words_no_new_picture(&words, run->facts.content, post_id)) return false;
-    posting_ask_refuse_saying(run, post_id, POSTING_REASON_APPROVAL_REFUSED, &words);
-    return true;
-}
-
 static bool signs_are_refused(const posting_ask_run *run, core_str_t *text) {
     posting_view_buf words = {.data = run->scratch->answer_tail, .cap = sizeof run->scratch->answer_tail};
     text_signs_found *signs = &run->scratch->signs;
@@ -200,9 +180,12 @@ static bool signs_are_refused(const posting_ask_run *run, core_str_t *text) {
 }
 
 static void store_edit(const posting_ask_run *run, const posts_entry *entry, const editorial_posting_edit_blob *event, const char *text) {
-    if (event->has_images != 0 && new_picture_refused(run, event->post_id)) return;
+    posting_view_buf words = {.data = run->scratch->answer_tail, .cap = sizeof run->scratch->answer_tail};
+    uint8_t head_why;
     build_edit_req(run, event, entry, text);
-    if (caption_refused(run, event->post_id)) return;
+    head_why = posting_answer_lines_refuse_edit_head(&words, run->facts.content, &run->scratch->draft_req.fact,
+                                                     core_str_from_cstr(run->scratch->draft_req.text));
+    if (head_why != POSTING_REASON_OK) { posting_ask_refuse_saying(run, event->post_id, head_why, &words); return; }
     if (!posts_edit(run->facts.posts, &run->scratch->draft_req, &run->scratch->draft_fact, &run->scratch->gate.rejected)) {
         posting_ask_refuse(run, event->post_id, POSTING_OUTCOME_REFUSED, run->scratch->gate.rejected.reason);
         return;

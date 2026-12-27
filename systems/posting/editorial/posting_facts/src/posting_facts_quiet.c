@@ -1,5 +1,7 @@
 #include "systems/posting/editorial/posting_answer_lines/posting_answer_lines.h"
 #include "systems/posting/editorial/posting_facts/src/posting_facts_internal.h"
+#include "systems/posting/editorial/schedule/schedule_choice.h"
+#include "systems/posting/editorial/stands_now/stands_now.h"
 
 bool posting_facts_day_turned_quiet(const posting_view_facts *facts, const uint8_t post_id[EDITORIAL_ID_BYTES]) {
     const schedule_entry *plan = facts->schedule == NULL ? NULL : schedule_find(facts->schedule, post_id);
@@ -14,21 +16,22 @@ bool posting_facts_goes_out_on_a_quiet_day(const posting_view_facts *facts, cons
     return rules_quiet_at(facts->rules, rec->channel, today) > schedule_planned_at(facts->schedule, rec->post_id);
 }
 
+static bool is_quiet_today(const posting_view_facts *facts, const posts_entry *entry) {
+    if (entry->state != EDITORIAL_POST_APPROVED_STATE || facts->rules == NULL || facts->rules->zone_set == 0u) return false;
+    return schedule_choice_day_refusal(facts->rules, entry->channel,
+                                       rules_local_day(&facts->rules->zone, facts->now_utc)) == POSTING_WHEN_QUIET_DAY;
+}
+
 bool posting_facts_waits_for_its_day(const posting_view_facts *facts, const posts_entry *entry) {
     int64_t due_utc = 0;
+    if (is_quiet_today(facts, entry)) return true;
     if (entry->state != EDITORIAL_POST_SCHEDULED_STATE || facts->schedule == NULL) return false;
     return schedule_due_utc(facts->schedule, entry->post_id, &due_utc) && posting_facts_day_turned_quiet(facts, entry->post_id);
 }
 
-lost_words_step posting_facts_quiet_step(void) {
-    return (lost_words_step){.action = "withdraw", .todo = "withdraw it, or schedule it for a day that is not quiet"};
-}
-
 void posting_facts_put_quiet_row(posting_view_buf *buf, const posting_view_facts *facts, const posts_entry *entry) {
-    const lost_words_step step = posting_facts_quiet_step();
-    posting_view_buf_part_cstr(buf, POSTING_PART_REASON, " reason=",
-                               "its day became a quiet day after its time was set, so it does not go out on that day");
-    posting_answer_lines_put_step(buf, &step, entry->post_id);
+    const lost_words_step step = posting_answer_lines_quiet_step();
+    posting_answer_lines_put_quiet_row(buf, entry->state, entry->post_id, &step);
     posting_facts_stands(buf, facts, entry, STANDS_NOW_WHERE);
     posting_names_append_tail(buf, facts, entry, " channel=");
     posting_lines_put_row_end(buf);

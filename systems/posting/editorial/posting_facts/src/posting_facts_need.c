@@ -4,40 +4,35 @@
 #include "systems/posting/editorial/need_words/need_words.h"
 #include "systems/posting/editorial/posting_answer_lines/posting_answer_lines.h"
 #include "systems/posting/editorial/posting_facts/posting_facts.h"
-#include "systems/posting/shared/posting_picture_form/posting_picture_form.h"
 #include "systems/posting/editorial/posting_facts/src/posting_facts_internal.h"
 
 static uint8_t posting_facts_after_live_of(const posting_view_facts *facts, const posts_entry *entry,
                                              const uint8_t **out_gone) {
-    const posting_alert_record *after;
-    if (facts->alerts == NULL || entry == NULL) return NEED_WORDS_MESSAGE_FINE;
-    after = posting_alerts_after_live(facts->alerts, entry->post_id);
-    if (after == NULL) return NEED_WORDS_MESSAGE_FINE;
-    if (out_gone != NULL && after->kind == POSTING_ALERT_POST_GONE) *out_gone = after->subject;
-    if (after->kind == POSTING_ALERT_POST_GONE && posting_facts_typed_number(facts, after->subject).len > 0u) return NEED_WORDS_MESSAGE_FINE;
-    return after->kind == POSTING_ALERT_POST_GONE ? NEED_WORDS_MESSAGE_GONE : NEED_WORDS_MESSAGE_REJECTED;
+    const posting_alert_record *after = facts->alerts == NULL || entry == NULL ? NULL : posting_alerts_after_live(facts->alerts, entry->post_id);
+    const bool has_typed = after != NULL && after->kind == POSTING_ALERT_POST_GONE && posting_facts_typed_number(facts, after->subject).len > 0u;
+    return posting_answer_lines_after_live_state(after, has_typed, out_gone);
 }
 
 static uint8_t message_of(const posting_view_facts *facts, const posts_entry *entry) {
     return entry->state == EDITORIAL_POST_SCHEDULED_STATE ? posting_facts_after_live_of(facts, entry, NULL) : NEED_WORDS_MESSAGE_FINE;
 }
 
+static bool is_too_long(const posting_view_facts *facts, const posts_entry *entry) {
+    const publications_channel *channel = facts == NULL || facts->pubs == NULL || entry == NULL ? NULL : publications_channel_of(facts->pubs, entry->channel);
+    if (facts == NULL || entry == NULL || facts->posts == NULL) return false;
+    return posting_answer_lines_text_too_long(facts->content, entry, posts_text_of(facts->posts, entry->post_id), channel == NULL ? 0u : channel->mode);
+}
+
 static need_words_post look_at(const posting_view_facts *facts, const posts_entry *entry) {
     const post_known_books books = posting_facts_books(facts);
-    posting_content_channel channel;
-    posting_picture_form_text refused;
+    const publications_record *own = posting_facts_own_pub(facts, entry);
     need_words_post post = {.state = entry->state, .pictures = entry->image_count, .message = message_of(facts, entry),
                             .has_begun = posting_rows_ahead(facts, entry) ? 0u : 1u};
-    if (entry->state == EDITORIAL_POST_DRAFT) post.no_text = post_known_lacks_text(&books, entry) ? 1u : 0u;
-    if (posting_answer_lines_changes_a_live_post(facts->content, entry)) return post;
-    if (posting_content_channel_of(facts->content, entry->channel, &channel) && channel.has_desc != 0) {
-        post.pictures_least = channel.desc.image_min;
+    if (entry->state == EDITORIAL_POST_DRAFT && (own == NULL || own->state != EDITORIAL_PUB_LIVE_STATE)) {
+        post.too_long = is_too_long(facts, entry) ? 1u : 0u;
     }
-    if (post.pictures < post.pictures_least && posting_lines_event(facts->content, entry->event_id) == NULL) post.no_event = 1u;
-    if (entry->state != EDITORIAL_POST_DRAFT) return post;
-    refused = posting_picture_form_words(approval_words_picture_form(facts->content, entry->post_id));
-    post.picture_refused = refused.start;
-    post.picture_format = refused.rest;
+    if (entry->state == EDITORIAL_POST_DRAFT) post.no_text = post_known_lacks_text(&books, entry) ? 1u : 0u;
+    posting_answer_lines_fill_need_pictures(facts->content, entry, &post);
     return post;
 }
 
@@ -59,9 +54,24 @@ bool posting_view_lacks_part(const posting_view_facts *facts, const posts_entry 
     return need_words_lacks_part(need_of(facts, entry, &post));
 }
 
+static bool needs_shorter_text(const posting_view_facts *facts, const posts_entry *entry,
+                               const lost_words_step *step) {
+    const publications_record *own = posting_facts_own_pub(facts, entry);
+    if (own != NULL && own->state == EDITORIAL_PUB_LIVE_STATE) return false;
+    if (posting_facts_goes_nowhere(facts, entry)) return false;
+    if (step->action != NULL && strcmp(step->action, "route_ids_set") == 0) return false;
+    return is_too_long(facts, entry);
+}
+
 lost_words_step posting_facts_text_next(const posting_view_facts *facts, const posts_entry *entry) {
     lost_words_step step = lost_words_next(facts->content, entry->post_id, entry->state);
     uint8_t verdict = POSTING_APPROVE_NOT_ASKED;
+    if (needs_shorter_text(facts, entry, &step)) {
+        uint8_t state = posting_facts_is_online(facts, entry->post_id) ? EDITORIAL_POST_STALE_STATE : entry->state;
+        return posting_answer_lines_too_long_step(state);
+    }
+    step = posting_answer_lines_plan_step(facts->content, entry,
+                                          facts->approve_ask == NULL ? NULL : &facts->approve_ask->room.approval, step);
     if (step.action != NULL && strcmp(step.action, "approve") == 0) {
         verdict = posting_facts_may_approve(facts, entry);
     }
@@ -82,9 +92,7 @@ lost_words_step posting_facts_next(const posting_view_facts *facts, const posts_
 
 void posting_facts_put_need_wait(posting_view_buf *buf, const posting_view_facts *facts, const posts_entry *entry,
                                  bool is_picture) {
-    static const posting_view_labels wait_labels = {.why = " reason=", .step = " do="};
-    static const posting_view_labels picture_labels = {.why = " do=", .step = "; "};
-    posting_view_put_need(buf, facts, entry, is_picture ? &picture_labels : &wait_labels);
+    posting_view_put_need(buf, facts, entry, posting_answer_lines_need_labels(is_picture));
     if (!is_picture) posting_answer_lines_deny_do(buf, posting_facts_next(facts, entry));
 }
 
@@ -107,16 +115,7 @@ void posting_view_put_need(posting_view_buf *buf, const posting_view_facts *fact
                            const posting_view_labels *labels) {
     need_words_post post;
     uint8_t need = need_of(facts, entry, &post);
-    posting_answer_lines_need_out need_out = {
-        .post = &post,
-        .why_label = labels->why,
-        .step_label = labels->step,
-        .end = labels->end,
-        .why_part = posting_answer_lines_label_part(labels->why),
-        .step_part = posting_answer_lines_label_part(labels->step),
-        .need = need,
-        .is_show = labels->is_show ? 1u : 0u,
-    };
+    posting_answer_lines_need_out need_out = posting_answer_lines_need_out_of(&post, labels, need);
     posting_facts_fill_older(facts, entry, &need_out);
     if (posting_answer_lines_put_need_or_older(buf, &need_out)) {
         posting_view_buf_mark_step(buf, need_words_action(need));

@@ -22,27 +22,27 @@ static bool posting_facts_name_has_term(const posting_view_facts *facts, const p
 }
 
 static bool posting_facts_fill_rule(const posting_view_facts *facts, const posts_entry *entry,
-                                    const rules_text_answer *answer, lost_words_rule *rule) {
-    core_str_t text = posts_text_of(facts->posts, entry->post_id);
-    if (answer->allowed != 0u) return false;
-    if (answer->reason != RULES_REFUSE_RESTRICTED_TERM && answer->reason != RULES_REFUSE_PRICE) return false;
-    *rule = (lost_words_rule){.text = text.ptr, .text_len = text.len, .match_offset = answer->match_offset,
-                              .match_len = answer->match_len, .reason = rules_posting_reason(answer->reason),
-                              .in_event_name = posting_facts_name_has_term(facts, entry, answer) ? 1u : 0u};
+                                    const rules_text_answer *ans, lost_words_rule *rule) {
+    const core_str_t text = posts_text_of(facts->posts, entry->post_id);
+    if (ans->allowed != 0u) return false;
+    if (ans->reason != RULES_REFUSE_RESTRICTED_TERM && ans->reason != RULES_REFUSE_PRICE) return false;
+    *rule = (lost_words_rule){.text = text.ptr, .text_len = text.len, .match_offset = ans->match_offset,
+                              .match_len = ans->match_len, .reason = rules_posting_reason(ans->reason),
+                              .in_event_name = posting_facts_name_has_term(facts, entry, ans) ? 1u : 0u};
     return true;
 }
 
 static bool posting_facts_rule_check(const void *context, const posts_entry *entry, lost_words_rule *rule) {
     const posting_view_facts *facts = context;
     core_str_t text;
-    rules_post_text_req request;
-    rules_text_answer answer;
+    rules_post_text_req req;
+    rules_text_answer ans;
     if (facts == NULL || facts->rules == NULL || facts->posts == NULL || entry == NULL) return false;
     text = posts_text_of(facts->posts, entry->post_id);
     if (text.ptr == NULL || text.len == 0u) return false;
-    request = (rules_post_text_req){.bytes = (const uint8_t *)text.ptr, .length = text.len, .channel = entry->channel};
-    rules_check_post_text(facts->rules, &request, &answer);
-    return posting_facts_fill_rule(facts, entry, &answer, rule);
+    req = (rules_post_text_req){.bytes = (const uint8_t *)text.ptr, .length = text.len, .channel = entry->channel};
+    rules_check_post_text(facts->rules, &req, &ans);
+    return posting_facts_fill_rule(facts, entry, &ans, rule);
 }
 
 post_known_books posting_facts_books(const posting_view_facts *facts) {
@@ -57,6 +57,7 @@ static void put_failed(posting_view_buf *buf, const posting_view_facts *facts, c
     const posting_plan *plan = posting_plans_of(&facts->alerts->plans, failed->post_id);
     const publications_record *rec = plan == NULL ? NULL : publications_by_id(facts->pubs, plan->pub_id);
     if (rec == NULL) posting_alerts_put_reason(buf, failed);
+    else if (posting_facts_failed_too_long(facts, rec)) posting_view_buf_cstr(buf, posting_answer_lines_too_long_why());
     else post_known_put_failed_why(&books, buf, rec);
 }
 
@@ -295,9 +296,7 @@ static bool put_known_step(posting_view_buf *buf, const posting_view_facts *fact
 static bool put_waiting_deletion(posting_view_buf *buf, const posting_view_facts *facts, const posting_alert_record *record) {
     const post_known_books books = posting_facts_books(facts);
     if (!post_known_halted_deletion(&books, record)) return false;
-    posting_alerts_put_halted_deletion(buf, record);
-    posting_answer_lines_put_halted_bot(buf, facts->content, record);
-    posting_view_buf_mark_action(buf, posting_alerts_action(record->kind, record->reason, posting_alerts_has_post(record)).name);
+    posting_answer_lines_halted_deletion_row(buf, facts->content, record);
     return true;
 }
 
@@ -342,13 +341,16 @@ static bool put_own_action(posting_view_buf *buf, const posting_view_facts *fact
 }
 
 static bool put_begun_step(posting_view_buf *buf, const posting_view_facts *facts, const posting_alert_record *record) {
-    const bool is_gone = record->kind == POSTING_ALERT_POST_GONE;
-    lost_words_step step = {.action = "show"};
-    if (!is_gone && record->kind != POSTING_ALERT_REJECTED_AFTER) return false;
-    if (posting_rows_ahead(facts, posts_find(facts->posts, record->post_id))) return false;
-    step.todo = need_words_do(need_words_after_live(is_gone, true));
+    lost_words_step step;
+    if (!posting_answer_lines_put_begun_step(buf, record, posting_rows_ahead(facts, posts_find(facts->posts, record->post_id)), &step)) return false;
     lost_put_step(buf, facts, record, &step);
     return true;
+}
+
+static lost_words_step failed_or_text_step(const posting_view_facts *facts, const posts_entry *entry) {
+    return posting_facts_failed_too_long(facts, posting_facts_own_pub(facts, entry))
+               ? posting_answer_lines_too_long_step(entry->state)
+               : failed_words_next(facts->content, entry->post_id, entry->state);
 }
 
 static lost_words_step text_step(const posting_view_facts *facts, const posting_alert_record *record, const posts_entry *entry) {
@@ -358,7 +360,7 @@ static lost_words_step text_step(const posting_view_facts *facts, const posting_
     if (step.action == NULL && record->kind == POSTING_ALERT_POST_FAILED) step = posting_facts_hand_step(facts, entry);
     if (step.action == NULL) step = posting_facts_held_step(facts, entry);
     if (step.action != NULL || record->kind == POSTING_ALERT_POST_MISSED) return step;
-    if (record->kind == POSTING_ALERT_POST_FAILED) return failed_words_next(facts->content, entry->post_id, entry->state);
+    if (record->kind == POSTING_ALERT_POST_FAILED) return failed_or_text_step(facts, entry);
     step = posting_facts_text_next(facts, entry);
     return posting_answer_lines_is_waiting_draft(record, entry) && strcmp(step.action, "approve") == 0
                ? (lost_words_step){0} : step;
@@ -370,7 +372,7 @@ lost_words_step posting_facts_missed_step(const posting_view_facts *facts, const
     if (step.action != NULL && post_known_settle_shows(&books, step.pub_id)) step.action = "show";
     if (step.action == NULL) step = posting_facts_held_step(facts, entry);
     if (step.action != NULL) return step;
-    return (lost_words_step){.action = "schedule", .todo = posting_alerts_advice(POSTING_ALERT_POST_MISSED)};
+    return posting_answer_lines_missed_default();
 }
 
 void posting_view_put_alert_action(posting_view_buf *buf, const posting_view_facts *facts, const posting_alert_record *shown) {
@@ -394,9 +396,7 @@ void posting_view_put_alert_action(posting_view_buf *buf, const posting_view_fac
 static void put_lost_do(posting_view_buf *buf, const posting_view_facts *facts,
                         const posting_alert_record *record, const posts_entry *entry) {
     const lost_words_step step = text_step(facts, record, entry);
-    posting_lines_put_row_end(buf);
-    posting_view_buf_part_cstr(buf, POSTING_PART_DO, "do: ", step.todo);
-    posting_view_buf_mark_step(buf, step.action);
+    posting_answer_lines_put_lost_do(buf, &step);
 }
 
 void posting_view_put_lost_plan(posting_view_buf *buf, const posting_view_facts *facts, const posts_entry *entry) {

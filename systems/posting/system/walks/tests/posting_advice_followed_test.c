@@ -40,7 +40,8 @@ static const char *const ADVICE_WORDS[ADVICE_STEPS] = {
 static const advice_known ADVICE_KNOWN[] = {
     {.step = ADVICE_EDIT, .answer = "Remove it there by hand, call withdraw and do what its answer says, then edit, approve and schedule"},
     {.step = ADVICE_SCHEDULE, .answer = "has another destination since then, so Simple cannot change the old post. What to do:"},
-    {.step = ADVICE_APPROVE, .answer = "Not approved: the event is over."}};
+    {.step = ADVICE_APPROVE, .answer = "Not approved: the event is over."},
+    {.step = ADVICE_SCHEDULE, .answer = "No other time before the start works."}};
 
 static advice_story advice_now;
 static char advice_answer[ADVICE_ANSWER];
@@ -91,9 +92,12 @@ static void advice_keep_all_ways(ctest_t *test, const char *advice) {
     while (start != NULL) {
         const char *rest = strncmp(start, "Publish it there first. ", 24u) == 0 ? start + 24 : start;
         const size_t length = (size_t)(rest - start) + strcspn(rest, ";.\n");
-        const bool has_other = strncmp(start + length, "; or ", 5u) == 0;
-        advice_keep_way(test, start, length);
-        start = has_other ? start + length + 5u : NULL;
+        const char *comma_or = strstr(rest, ", or ");
+        const bool has_comma = comma_or != NULL && (size_t)(comma_or - start) < length;
+        const size_t cut = has_comma ? (size_t)(comma_or - start) : length;
+        const bool has_other = has_comma || strncmp(start + length, "; or ", 5u) == 0;
+        advice_keep_way(test, start, cut);
+        start = has_other ? start + cut + 5u : NULL;
     }
 }
 
@@ -159,7 +163,9 @@ static void advice_same_text(core_str_t old) {
 static bool advice_edit(ctest_t *test) {
     const posts_entry *entry = advice_post();
     const core_str_t old = entry == NULL ? (core_str_t){NULL, 0} : posts_text_of(posting_bench_posts(approval_kit_bench()), entry->post_id);
-    if (advice_now.keeps_text != 0 && old.ptr != NULL) advice_same_text(old);
+    const bool needs_short = walk_now()->text_max != 0u && walk_now()->text_max < 21u;
+    if (needs_short) (void)snprintf(advice_args, sizeof advice_args, ",\"text\":\"Ok\"");
+    else if (advice_now.keeps_text != 0 && old.ptr != NULL) advice_same_text(old);
     else (void)snprintf(advice_args, sizeof advice_args, ",\"text\":\"Quiet music all night\"");
     return walk_post_tool(test, POSTING_TOOL_EDIT, advice_args);
 }
@@ -187,7 +193,13 @@ static bool advice_withdraw(ctest_t *test) {
 
 static bool advice_schedule(ctest_t *test) {
     for (uint32_t turn = 0; turn < ADVICE_TURNS; turn++) {
+        const char *suggested;
         if (walk_post_tool(test, POSTING_TOOL_SCHEDULE, ",\"at\":\"now\"")) return true;
+        suggested = strstr(approval_kit_reply(), "call schedule with at \"");
+        if (suggested != NULL) {
+            (void)snprintf(advice_args, sizeof advice_args, ",\"at\":\"%.16s\"", suggested + strlen("call schedule with at \""));
+            return walk_post_tool(test, POSTING_TOOL_SCHEDULE, advice_args);
+        }
         if (!approval_kit_says("wait until it is deleted")) return false;
         walk_settle(test);
         if (walk_online() > 0) (void)walk_take_first(test);
@@ -259,7 +271,7 @@ static void advice_check(ctest_t *test, const char *story) {
 }
 
 static void advice_check_pairs(ctest_t *test, const char *start, const char *firsts) {
-    static const char SECONDS[] = "qmRHPVdUFwerS";
+    static const char SECONDS[] = "qmRHPVdUFwerSs~<";
     char story[WALK_STORY];
     advice_followed = 0;
     for (const char *one = firsts; *one != '\0'; one++) {
@@ -291,6 +303,9 @@ static void t_online_rules(ctest_t *test) { advice_check_pairs(test, "le", "aqF"
 static void t_online_event(ctest_t *test) { advice_check_pairs(test, "l", "mR"); }
 static void t_online_event_late(ctest_t *test) { advice_check_pairs(test, "l", "He"); }
 static void t_online_place(ctest_t *test) { advice_check_pairs(test, "l", "VdCw"); }
+static void t_weekly_plain(ctest_t *test) { advice_check_pairs(test, "Q", "s~<qVd"); }
+static void t_weekly_neighbour(ctest_t *test) { advice_check_pairs(test, "QN", "s~<qVd"); }
+static void t_weekly_batch(ctest_t *test) { advice_check_pairs(test, "QB", "s~<qVd"); }
 
 CTEST_SUITE("posting_advice_followed",
             {"the_histories_a_reader_found", t_the_histories_a_reader_found},
@@ -304,4 +319,7 @@ CTEST_SUITE("posting_advice_followed",
             {"online_rules", t_online_rules},
             {"online_event", t_online_event},
             {"online_event_late", t_online_event_late},
-            {"online_place", t_online_place})
+            {"online_place", t_online_place},
+            {"weekly_plain", t_weekly_plain},
+            {"weekly_neighbour", t_weekly_neighbour},
+            {"weekly_batch", t_weekly_batch})

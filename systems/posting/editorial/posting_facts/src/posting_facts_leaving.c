@@ -1,5 +1,6 @@
 #include <string.h>
 
+#include "systems/posting/editorial/posting_answer_lines/posting_answer_lines.h"
 #include "systems/posting/editorial/posting_facts/posting_facts.h"
 #include "systems/posting/editorial/posting_facts/src/posting_facts_internal.h"
 
@@ -53,7 +54,9 @@ bool posting_facts_deletion_needs_person(const posting_view_facts *facts, const 
 }
 
 void posting_facts_put_leaving_wait(posting_view_buf *buf, const posting_view_facts *facts, const publications_record *rec) {
-    posting_view_buf_cstr(buf, "the message is still online, its deletion waits: ");
-    posting_view_buf_cstr(buf, change_held_words(posting_facts_held_deletion(facts, rec)));
-    posting_lines_put_leaving_step(buf, rec->pub_id, asks_for_nothing(facts, rec), goes_by_itself(facts, rec));
+    const posting_answer_lines_leaving_wait wait = {.pub_id = rec->pub_id,
+                                                    .why = posting_facts_held_deletion(facts, rec),
+                                                    .asks_nothing = asks_for_nothing(facts, rec) ? 1u : 0u,
+                                                    .goes_alone = goes_by_itself(facts, rec) ? 1u : 0u};
+    posting_answer_lines_leaving_notice(buf, &wait);
 }

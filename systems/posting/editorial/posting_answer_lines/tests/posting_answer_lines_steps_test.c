@@ -190,6 +190,30 @@ static void t_steps_right_event_and_changes_live(ctest_t *test) {
     CHECK(test, posting_answer_lines_changes_a_live_post(&steps_content, &steps_entry));
 }
 
+static void t_steps_too_long_limit_and_modes(ctest_t *test) {
+    posting_view_buf buf = {.data = steps_room, .cap = sizeof steps_room - 1u};
+    const core_str_t long_text = core_str_from_cstr("abcdef");
+    const core_str_t fit_text = core_str_from_cstr("abcde");
+    steps_reset_content();
+    steps_entry = (posts_entry){.channel = 1u, .state = EDITORIAL_POST_DRAFT};
+    steps_content.channels[0] = (posting_content_channel){
+        .has_desc = 1u, .mode = EDITORIAL_MODE_API,
+        .desc = {.channel = 1u, .mode = EDITORIAL_MODE_API, .service = 1u, .text_max_chars = 5u}};
+    CHECK(test, posting_answer_lines_text_too_long(&steps_content, &steps_entry, long_text, EDITORIAL_MODE_API));
+    CHECK(test, !posting_answer_lines_text_too_long(&steps_content, &steps_entry, fit_text, EDITORIAL_MODE_API));
+    CHECK(test, !posting_answer_lines_text_too_long(&steps_content, &steps_entry, long_text, EDITORIAL_MODE_MANUAL));
+    CHECK(test, !posting_answer_lines_text_too_long(&steps_content, &steps_entry, long_text, EDITORIAL_MODE_DESK));
+    memset(steps_room, 0, sizeof steps_room);
+    posting_answer_lines_refuse_too_long(&buf, &steps_content, &steps_entry, long_text);
+    CHECK(test, strstr(steps_room, "6 characters, the channel takes 5") != NULL);
+    CHECK(test, strstr(steps_room, "Call edit with a shorter text.") != NULL);
+    CHECK_EQ_STR(test, posting_answer_lines_too_long_step(EDITORIAL_POST_DRAFT).action, "edit");
+    CHECK_EQ_STR(test, posting_answer_lines_too_long_step(EDITORIAL_POST_STALE_STATE).action, "edit");
+    CHECK_EQ_STR(test, posting_answer_lines_too_long_step(EDITORIAL_POST_APPROVED_STATE).action, "withdraw");
+    CHECK_EQ_U64(test, posting_answer_lines_refuse_will(POSTING_REASON_TOO_LONG, true, true).is_channel_too_long, 1u);
+    CHECK_EQ_U64(test, posting_answer_lines_refuse_will(POSTING_REASON_TOO_LONG, true, false).is_channel_too_long, 0u);
+}
+
 CTEST_SUITE("posting_answer_lines_steps",
             {"put_step_and_missed_mark", t_steps_put_step_and_missed_mark},
             {"message_and_refused_predicates", t_steps_message_and_refused_predicates},
@@ -197,4 +221,5 @@ CTEST_SUITE("posting_answer_lines_steps",
             {"put_proposed", t_steps_put_proposed},
             {"on_its_way_and_may_change", t_steps_on_its_way_and_may_change},
             {"can_go_out_beside_and_new_post", t_steps_can_go_out_beside_and_new_post},
-            {"right_event_and_changes_live", t_steps_right_event_and_changes_live})
+            {"right_event_and_changes_live", t_steps_right_event_and_changes_live},
+            {"too_long_limit_and_modes", t_steps_too_long_limit_and_modes})

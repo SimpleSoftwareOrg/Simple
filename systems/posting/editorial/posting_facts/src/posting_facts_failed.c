@@ -38,17 +38,29 @@ void posting_facts_put_name_tail(posting_view_buf *buf, const posting_view_facts
     posting_lines_put_row_end(buf);
 }
 
+bool posting_facts_failed_too_long(const posting_view_facts *facts, const publications_record *rec) {
+    const posts_entry *entry = rec == NULL ? NULL : posts_find(facts->posts, rec->post_id);
+    const publications_channel *channel = entry == NULL || facts->pubs == NULL ? NULL : publications_channel_of(facts->pubs, entry->channel);
+    if (rec == NULL || rec->state != EDITORIAL_PUB_FAILED_STATE || entry == NULL) return false;
+    if (posting_content_held_why(facts->content, rec->pub_id) == POSTING_CONTENT_NOT_HELD) return false;
+    return posting_answer_lines_text_too_long(facts->content, entry, posts_text_of(facts->posts, entry->post_id),
+                                              channel == NULL ? 0u : channel->mode);
+}
+
 void posting_facts_put_not_sent_row(posting_view_buf *buf, const posting_view_facts *facts, const posts_entry *entry) {
     const posting_alert_record *refused = posting_facts_refused_of(facts, entry);
+    const publications_record *own = posting_facts_own_pub(facts, entry);
+    const post_known_books books = posting_facts_books(facts);
     posting_view_buf_part(buf, POSTING_PART_REASON, " reason=");
-    if (refused == NULL) {
-        const post_known_books books = posting_facts_books(facts);
-        const lost_words_step step = failed_words_next(facts->content, entry->post_id, entry->state);
-        post_known_put_failed_why(&books, buf, posting_facts_own_pub(facts, entry));
-        posting_answer_lines_put_step(buf, &step, entry->post_id);
-    } else {
+    if (refused != NULL) {
         posting_view_put_alert_reason(buf, facts, refused);
         posting_view_put_alert_action(buf, facts, refused);
+    } else if (posting_facts_failed_too_long(facts, own)) {
+        posting_answer_lines_put_too_long_row(buf, entry);
+    } else {
+        const lost_words_step step = failed_words_next(facts->content, entry->post_id, entry->state);
+        post_known_put_failed_why(&books, buf, own);
+        posting_answer_lines_put_step(buf, &step, entry->post_id);
     }
     posting_facts_put_name_tail(buf, facts, entry);
 }
@@ -57,10 +69,13 @@ void posting_facts_put_not_sent_show(posting_view_buf *buf, const posting_view_f
     const publications_record *rec;
     if (!posting_facts_not_sent(facts, entry) || posting_facts_refused_of(facts, entry) != NULL) return;
     rec = posting_facts_own_pub(facts, entry);
-    const lost_words_step step = failed_words_next_shown(facts->content, entry->post_id, entry->state);
     const failed_words_case item = {.told = publications_text(facts->pubs, rec), .http_status = rec->http_status,
-                                    .actor = rec->actor,
-                                    .held_why = posting_content_held_why(facts->content, rec->pub_id)};
+                                    .actor = rec->actor, .held_why = posting_content_held_why(facts->content, rec->pub_id)};
+    if (posting_facts_failed_too_long(facts, rec)) {
+        posting_answer_lines_failed_show(buf, &item, entry->state, true);
+        return;
+    }
+    const lost_words_step step = failed_words_next_shown(facts->content, entry->post_id, entry->state);
     failed_words_put_show(buf, &item, &step);
 }
 
@@ -69,41 +84,32 @@ lost_words_step posting_facts_not_sent_step(const posting_view_facts *facts, con
     posting_parts parts = {0};
     char text[64] = {0};
     posting_view_buf buf = {.data = text, .cap = sizeof text - 1u, .parts = &parts};
-    core_str_t action;
+    if (refused == NULL && posting_facts_failed_too_long(facts, posting_facts_own_pub(facts, entry))) {
+        return posting_answer_lines_too_long_step(entry->state);
+    }
     if (refused == NULL) return failed_words_next(facts->content, entry->post_id, entry->state);
     posting_view_put_alert_action(&buf, facts, refused);
-    posting_view_buf_part_end(&buf);
-    action = posting_view_buf_part_of(&buf, POSTING_PART_ACTION);
-    if (action.len == 0u && (parts.flags & POSTING_PARTS_FLAG_ACTION_MARKED) != 0u) {
-        const char *name = posting_alerts_action(refused->kind, refused->reason, posting_alerts_has_post(refused)).name;
-        if (name != NULL) action = core_str_from_cstr(name);
-    }
-    return (lost_words_step){.action = posting_lines_action_named(action)};
+    return (lost_words_step){.action = posting_answer_lines_alert_action_step(&buf, &parts, refused)};
 }
 
 lost_words_step posting_facts_hand_step(const posting_view_facts *facts, const posts_entry *entry) {
     const publications_record *record = posting_facts_own_pub(facts, entry);
     const pub_follow_left left = {.facts = {.follow = facts->follow, .pubs = facts->pubs, .content = facts->content},
                                   .entry = entry, .record = record};
-    const bool is_for_a_hand = record != NULL && pub_follow_left_unsent(&left) && posting_out_way_is_free(facts->content, entry->post_id);
-    if (!is_for_a_hand) return (lost_words_step){0};
-    return (lost_words_step){.action = "resolve", .pub_id = record->pub_id,
-                             .todo = "post it there by hand, show has the text and the pictures; then call resolve with outcome"
-                                     " \"online\"; or call withdraw if nobody shall post it"};
+    const bool is_unsent = record != NULL && pub_follow_left_unsent(&left);
+    return posting_answer_lines_hand_step(facts->content, entry->post_id, record == NULL ? NULL : record->pub_id, is_unsent);
 }
 
 void posting_facts_put_side(posting_view_buf *buf, const posting_view_facts *facts, const posts_entry *entry) {
     const publications_record *record = entry == NULL ? NULL : posting_facts_own_pub(facts, entry);
     if (record == NULL || record->state == EDITORIAL_PUB_LIVE_STATE) return;
-    posting_view_buf_part_end(buf);
-    channel_side_put_note(buf, facts->content->channels[entry->channel - 1u].mode_said, entry->channel);
+    posting_answer_lines_side_note(buf, facts->content, entry->channel);
 }
 
 bool posting_facts_put_not_changed(posting_view_buf *buf, const posting_view_facts *facts, const posting_alert_record *record) {
     const post_known_books books = posting_facts_books(facts);
     const bool is_by_hand = posting_content_by_hand(facts->content, record->channel);
     if (!is_by_hand && !post_known_change_was_not_sent(&books, record)) return false;
-    if (is_by_hand) posting_view_buf_cstr(buf, "this channel is worked by hand, so ");
-    posting_view_buf_cstr(buf, "Simple did not change this post: the old text is still online, unless the message is gone");
+    posting_answer_lines_put_not_changed_words(buf, is_by_hand);
     return true;
 }
