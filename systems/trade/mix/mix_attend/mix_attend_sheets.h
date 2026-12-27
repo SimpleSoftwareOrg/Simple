@@ -1,0 +1,52 @@
+#ifndef SYSTEMS_TRADE_MIX_MIX_ATTEND_MIX_ATTEND_SHEETS_H
+#define SYSTEMS_TRADE_MIX_MIX_ATTEND_MIX_ATTEND_SHEETS_H
+
+#include <stdbool.h>
+#include <stdint.h>
+
+#include "lib/view/rows/rows.h"
+#include "systems/trade/mix/mix_attend/mix_attend.h"
+
+enum { MIX_ATTEND_SHEET_PRICES = 256, MIX_ATTEND_SHEET_TICKETS = 40 };
+
+typedef struct mix_attend_door_sums {
+    int64_t income_cents;
+    int64_t discount_cents;
+    int64_t above_cents;
+    int64_t other_lines_cents;
+    int64_t rest_cents;
+    int64_t rest_milli;
+    int64_t paid_low_milli;
+    int64_t paid_high_milli;
+    int64_t free_low_milli;
+    int64_t free_high_milli;
+    int64_t bar_cents;
+    int64_t bar_milli;
+    uint32_t receipts_with_lines;
+    uint32_t rest_lines;
+} mix_attend_door_sums;
+
+typedef struct mix_attend_door_scratch {
+    mix_attend_price prices[MIX_ATTEND_SHEET_PRICES];
+    mix_attend_door_sums sums;
+    mix_scheme_pick pick;
+    uint32_t price_count;
+    uint32_t reserved;
+    uint8_t entry[MIX_SALES_ITEMS + 1];
+} mix_attend_door_scratch;
+
+typedef struct mix_attend_door_read {
+    const mix_sales_book *book;
+    const mix_attend_book *entries;
+    const mix_scheme_book *schemes;
+    mix_attend_door_scratch *scratch;
+    int64_t door_cents;
+    int32_t night;
+    uint32_t reserved;
+} mix_attend_door_read;
+
+extern const rows_table mix_attend_door_table;
+
+bool mix_attend_door_collect(const mix_attend_door_read *read, unsigned char *place, uint32_t capacity, uint32_t *bytes);
+
+#endif

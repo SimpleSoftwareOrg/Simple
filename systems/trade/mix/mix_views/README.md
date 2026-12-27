@@ -67,6 +67,22 @@ All sales detail is read through the connector's `sales` actions; only `backfill
   series. It changes the visitors counted, on past nights too, and no sales figure. Two rows with the same price and no
   product cannot be told apart, so the count is a range: give each its own product. Without a scheme a ticket is 1 visitor.
 
+## The bar table of one night (`mix_views_sheets.h`)
+
+`mix_views_bar_collect` writes `mix_views_bar_table` for a page: one row (`id` is the night) with the lists `groups`,
+`products`, `gaps` and `notes`. Every column but `id` is of the money class. The caller gives a scratch of its own,
+the figure Money has for the bar without tips (`bar_cents`) and how many groups and products to list (1 to 40 each).
+It is apart from the tools above, which keep their texts and sum all tills.
+
+- Only bar-till receipts with lines, status normal, count; tip lines and deleted lines do not.
+- `groups` at line prices, by amount then name; more than asked end in `Other groups`. `products` by amount, then by the
+  product's place in the menu; those past the number asked are not listed.
+- `gaps`, each only when not 0: `Discounts`, `Receipts above their lines`, and `Not broken down` (the bar figure minus
+  the income by receipt totals counted here: receipts without lines, or whose lines have left the ring).
+- **All `groups` plus all `gaps` equal `bar_cents`**, also when nothing is known of the night: then `notes` says so and
+  `gaps` holds the whole figure. Only a figure within 2^56 of the ends of int64 saturates and breaks this.
+- False for a missing book or scratch, a night outside 2000-01-01..2099-12-31, a number out of range, or no room.
+
 ## Files
 
 | File | Content |
@@ -82,3 +98,5 @@ All sales detail is read through the connector's `sales` actions; only `backfill
 | `tests/mix_views_receipts_test.c` | the receipts answer by value, filters, offset, pages, lines out of the ring, other tools |
 | `tests/mix_views_sums_test.c` | products, categories and hours by value, a category filter, the mismatch line, an empty night |
 | `tests/mix_views_args_test.c` | every refusal with its text; 62 nights allowed |
+| `mix_views_sheets.h`, `src/mix_views_sheet*.c` | the bar table of one night: the columns, the sums, the rows |
+| `tests/mix_views_sheet_test.c`, `tests/mix_views_sheet_fuzz.c` | the bar table by value; the sum rule over wild books |
