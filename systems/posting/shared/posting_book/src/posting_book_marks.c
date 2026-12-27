@@ -12,6 +12,7 @@ void posting_book_start_post(posting_book_post *post, const posting_book_new_pos
     memcpy(post->event_id, draft->event_id, POSTING_BOOK_ID_BYTES);
     post->order = draft->order;
     post->revision = draft->revision;
+    post->revision_utc = draft->revision_utc;
     post->text_bytes = draft->text_bytes;
     post->channel = draft->channel;
     post->brand = draft->brand;

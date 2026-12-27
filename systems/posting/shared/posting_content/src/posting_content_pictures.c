@@ -1,7 +1,11 @@
 #include <string.h>
 
+#include "systems/posting/shared/posting_approval/posting_approval.h"
 #include "systems/posting/shared/posting_content/src/posting_content_glue.h"
 #include "systems/posting/shared/posting_content/src/posting_content_internal.h"
+#include "systems/posting/shared/posting_zone/posting_zone.h"
+
+enum { PICTURES_MICROS_PER_S = 1000000 };
 
 _Static_assert(sizeof(calendar_image_row) == sizeof(posting_pictures_image), "the calendar's rows are pictures");
 _Static_assert(sizeof(calendar_event_images_set) == offsetof(posting_pictures_change, images), "both lists have one head");
@@ -45,13 +49,48 @@ static posting_pictures_held pc_held_pictures(const posting_content_state *state
     return held;
 }
 
+int64_t pc_seconds_of(int64_t time_us) {
+    return posting_zone_floor_div(time_us, PICTURES_MICROS_PER_S);
+}
+
+bool pc_same_pictures(posting_pictures_list held, const posting_pictures_change *change) {
+    if (held.count != change->count) return false;
+    return change->count == 0 || memcmp(held.images, change->images, change->bytes) == 0;
+}
+
 void posting_content_book_on_pics(void *raw, const ev_head *head, const editorial_post_images_set *event, ev_bytes tail) {
     posting_content_state *state = raw;
     posting_pictures_held held = pc_held_pictures(state);
     posting_pictures_change change = posting_pictures_change_of(event, tail.bytes, tail.len);
-    (void)head;
+    bool is_same = pc_same_pictures(posting_pictures_of(&state->pictures, change.event_id), &change);
+    uint32_t slot;
     if (posting_pictures_set(&state->pictures, &change, &held) != POSTING_PICTURES_OK) pc_bump_unapplied(state);
+    else if (!is_same) {
+        slot = posting_pictures_find(&state->pictures, change.event_id);
+        if (slot < POSTING_PICTURES_ROWS) state->composed_listed_utc[slot] = pc_seconds_of(head->time_us);
+    }
     pc_keep_hashes_without_event(state);
+}
+
+static int64_t pc_listed_utc(const posting_content_state *state, const uint8_t event_id[EDITORIAL_ID_BYTES]) {
+    uint32_t slot;
+    if (posting_approval_has_no_event(event_id)) {
+        slot = posting_pictures_find(&state->pictures, event_id);
+        return slot < POSTING_PICTURES_ROWS ? state->composed_listed_utc[slot] : 0;
+    }
+    slot = pc_find_event(state, event_id);
+    return slot < POSTING_CONTENT_EVENTS_CAP ? state->event_listed_utc[slot] : 0;
+}
+
+int64_t posting_content_since(const posting_content_state *state, const uint8_t post_id[EDITORIAL_ID_BYTES]) {
+    uint32_t slot = pc_find_post(state, post_id);
+    int64_t written;
+    int64_t listed;
+    if (slot == PC_NO_SLOT) return 0;
+    written = state->posts[slot].revision_utc;
+    if (written <= 0) return 0;
+    listed = pc_listed_utc(state, state->posts[slot].event_id);
+    return (listed > written ? listed : written) - 1;
 }
 
 posting_pictures_why posting_content_pictures_check(const posting_content_state *state, const editorial_post_images_set *event,

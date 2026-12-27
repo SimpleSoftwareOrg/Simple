@@ -96,6 +96,7 @@ void posting_content_book_on_draft(void *raw, const ev_head *head, const editori
     if (!draft_valid(event, tail)) { pc_bump_unapplied(state); return; }
     slot = pc_alloc_post(state, event->post_id, event->revision);
     if (slot == PC_NO_SLOT) return;
+    draft.revision_utc = pc_seconds_of(head->time_us);
     draft.order = pc_take_order(state);
     posting_book_start_post(&state->posts[slot], &draft);
 }

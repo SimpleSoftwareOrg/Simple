@@ -109,6 +109,7 @@ typedef struct posting_book_post {
     uint64_t order;
     int64_t event_start_utc;
     int64_t due_utc;
+    int64_t revision_utc;
     uint32_t revision;
     uint16_t text_bytes;
     uint8_t channel;
@@ -214,6 +215,7 @@ typedef struct posting_book_new_post {
     const char *lang;
     const unsigned char *text;
     int64_t event_start_utc;
+    int64_t revision_utc;
     uint64_t order;
     uint32_t revision;
     uint16_t text_bytes;

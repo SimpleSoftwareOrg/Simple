@@ -100,6 +100,15 @@ c_library(
 )
 
 c_test(
+    name = "posting_content_since_test",
+    srcs = ["tests/posting_content_since_test.c"],
+    deps = _TEST_DEPS + [
+        "//systems/posting/shared/posting_approval:posting_approval",
+        "//systems/posting/shared/posting_pictures:kit",
+    ],
+)
+
+c_test(
     name = "posting_content_kept_test",
     srcs = ["tests/posting_content_kept_test.c"],
     deps = [
