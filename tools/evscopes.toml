@@ -99,6 +99,7 @@ checked = [
     "tools/machinewatch",
     "tools/measure",
     "tools/mockupplaces",
+    "tools/nightfind",
     "tools/nodelab",
     "tools/outsidemark",
     "tools/postshadow",
