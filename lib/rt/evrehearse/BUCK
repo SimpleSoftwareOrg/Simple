@@ -4,6 +4,7 @@ c_library(
     name = "evrehearse",
     srcs = [
         "src/evrehearse_compare.c",
+        "src/evrehearse_fresh.c",
         "src/evrehearse_rows.c",
         "src/evrehearse_run.c",
         "src/evrehearse_step.c",
@@ -30,8 +31,14 @@ c_library(
 
 c_library(
     name = "rehearse_kit",
-    srcs = ["tests/rehearse_kit.c"],
-    headers = ["tests/rehearse_kit.h"],
+    srcs = [
+        "tests/rehearse_kit.c",
+        "tests/rehearse_sign.c",
+    ],
+    headers = [
+        "tests/rehearse_kit.h",
+        "tests/rehearse_sign.h",
+    ],
     exported_deps = [
         ":evrehearse",
         "//lib/rt/evreplay:replay_kit",
@@ -39,6 +46,8 @@ c_library(
 )
 
 _TEST_DEPS = [":evrehearse", ":rehearse_kit"]
+
+c_test(name = "evrehearse_fresh_test", srcs = ["tests/evrehearse_fresh_test.c"], deps = _TEST_DEPS)
 
 c_test(name = "evrehearse_judge_test", srcs = ["tests/evrehearse_judge_test.c"], deps = _TEST_DEPS)
 

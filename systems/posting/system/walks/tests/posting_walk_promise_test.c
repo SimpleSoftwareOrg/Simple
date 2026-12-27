@@ -265,9 +265,48 @@ static void t_a_correction_forbidden_after_the_yes_is_said_at_once(ctest_t *test
     CHECK(test, strstr(approval_kit_reply(), "nothing changes online: the club's rules do not allow a word or a price in the new text now") != NULL);
 }
 
+static void promise_is_not_made(ctest_t *test, const char *words) {
+    CHECK(test, strstr(approval_kit_reply(), words) != NULL);
+    CHECK(test, strstr(approval_kit_reply(), "goes out") == NULL && strstr(approval_kit_reply(), "as_things_stand") == NULL);
+    CHECK(test, strstr(approval_kit_reply(), "as things stand") == NULL);
+}
+
+static void promise_nowhere(ctest_t *test, const char *story, const char *follow) {
+    CHECK(test, walk_play(test, story));
+    promise_key_is_there(test);
+    CHECK_EQ_U64(test, promise_of_the_page(), GOES_OUT_SAY_NOT);
+    CHECK(test, walk_post_tool(test, POSTING_TOOL_SHOW, ""));
+    promise_is_not_made(test, follow);
+    CHECK(test, approval_kit_tool(test, POSTING_TOOL_WHERE, "{\"event_id\":\"20000000000000000000000000000029\"}"));
+    promise_is_not_made(test, follow);
+}
+
+static void t_correction_that_has_left_is_not_promised(ctest_t *test) {
+    static const char *const STORIES[] = {"leac", "leacS"};
+    static const char *const FOLLOWS[] = {"follow=edit_in_flight", "follow=edit_unknown"};
+    for (size_t index = 0; index < sizeof STORIES / sizeof STORIES[0]; index++) {
+        promise_nowhere(test, STORIES[index], FOLLOWS[index]);
+        CHECK(test, !walk_act(test, 'a'));
+        promise_is_not_made(test, "Nothing was changed: this post is approved already.");
+    }
+}
+
+static void t_correction_that_has_left_while_off_is_not_promised(ctest_t *test) {
+    promise_nowhere(test, "leacs", "follow=edit_in_flight");
+    promise_nowhere(test, "leacSs", "follow=edit_unknown");
+}
+
+static void t_correction_closed_unsent_is_not_promised(ctest_t *test) {
+    promise_nowhere(test, "leaRST", "follow=edit_failed");
+    promise_nowhere(test, "leaOsS", "follow=edit_failed");
+}
+
 CTEST_SUITE("posting_walk_promise",
             {"a_word_forbidden_after_the_yes_is_said_at_once", t_a_word_forbidden_after_the_yes_is_said_at_once},
             {"a_correction_forbidden_after_the_yes_is_said_at_once", t_a_correction_forbidden_after_the_yes_is_said_at_once},
+            {"a_correction_that_has_left_is_not_promised", t_correction_that_has_left_is_not_promised},
+            {"a_correction_that_has_left_while_off_is_not_promised", t_correction_that_has_left_while_off_is_not_promised},
+            {"a_correction_closed_unsent_is_not_promised", t_correction_closed_unsent_is_not_promised},
             {"a_correction_approved_while_off_says_what_holds_it", t_correction_approved_while_off_says_what_holds_it},
             {"a_correction_too_long_says_what_to_do", t_correction_too_long_says_what_to_do},
             {"a_correction_for_a_person_is_not_planned", t_correction_for_a_person_is_not_planned},

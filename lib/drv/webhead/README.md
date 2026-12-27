@@ -11,6 +11,7 @@ It gives:
 - the single-field rule: no `Transfer-Encoding`, no `Expect`, no repeated field. `Range`, `If-Range`, `Host` and `Cookie` may repeat (a caller that reads `Host` counts it itself), and `Sec-Fetch-Site` may when reading;
 - the person check: the origin rule and then the token, both against one site. It gives a person's e-mail, or the viewer, or 401, or 403;
 - the decimal length rule: 400 for anything but plain digits without a leading zero, 413 above the caller's limit. `0` passes only if the caller says so;
+- the writing-request rule (`webhead_write_check`): no `Transfer-Encoding`, no `Expect`, no repeated single fields, exact `Origin`, exact `Sec-Fetch-Site: same-origin`, method `POST`, case-folded `Content-Type: application/json` without parameters, and `Content-Length` from 1 to the caller's limit;
 - the wipe of the head bytes and the token result, which the caller calls when it has finished with the fields.
 
 Every check returns 0 to pass, or the status to answer with, and the compiler refuses a caller that ignores it. A refusal leaves the outputs empty.

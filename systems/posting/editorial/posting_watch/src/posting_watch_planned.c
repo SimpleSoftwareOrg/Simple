@@ -76,6 +76,11 @@ static bool planned_is_suppressed(const posting_view_facts *facts, const posts_e
     return false;
 }
 
+static bool planned_is_said_elsewhere(goes_out_why why) {
+    return why == GOES_OUT_QUIET_DAY || why == GOES_OUT_BY_HAND || why == GOES_OUT_NO_PLACE || why == GOES_OUT_OLD_ONLINE ||
+           why == GOES_OUT_HANDED_OVER;
+}
+
 static bool planned_reason_of(const posting_view_facts *facts, const posts_entry *entry,
                               const stands_now_answer *answer, uint8_t *out_reason) {
     if (answer->promise == GOES_OUT_SAY_GOES || answer->promise == GOES_OUT_SAY_UNCHECKED) return false;
@@ -83,8 +88,7 @@ static bool planned_reason_of(const posting_view_facts *facts, const posts_entry
         *out_reason = POSTING_WATCH_PLANNED_KEY_UNKNOWN;
         return true;
     }
-    if (answer->why == GOES_OUT_QUIET_DAY || answer->why == GOES_OUT_BY_HAND) return false;
-    if (answer->why == GOES_OUT_NO_PLACE || answer->why == GOES_OUT_OLD_ONLINE) return false;
+    if (planned_is_said_elsewhere(answer->why)) return false;
     if (answer->why == GOES_OUT_NO_YES && posting_alerts_lost_of(facts->alerts, entry->post_id) != NULL) return false;
     *out_reason = planned_byte(answer->why);
     return true;
@@ -144,7 +148,7 @@ bool posting_watch_planned_is_unknown(uint32_t group) {
 
 posting_alert_step posting_watch_planned_step(uint32_t group) {
     const uint32_t reason = group % POSTING_WATCH_PLANNED_REASONS;
-    return (posting_alert_step)PLANNED_STEPS[reason].step;
+    return PLANNED_STEPS[reason].step;
 }
 
 static void planned_put_reason(posting_view_buf *buf, const posting_watch_ctx *ctx,
@@ -156,7 +160,7 @@ static void planned_put_reason(posting_view_buf *buf, const posting_watch_ctx *c
     }
     planned_fill_answer(&ctx->facts, entry, ctx->work.planned->words, &answer);
     if (answer.words.len > 0u) posting_view_buf_raw(buf, answer.words.ptr, answer.words.len);
-    else posting_view_buf_cstr(buf, goes_out_words((goes_out_why)reason));
+    else posting_view_buf_cstr(buf, goes_out_words(reason));
 }
 
 static const char *planned_todo_of(const posting_view_facts *facts, const posts_entry *entry, uint8_t reason) {
@@ -170,7 +174,7 @@ static const char *planned_todo_of(const posting_view_facts *facts, const posts_
 static void planned_put_action(posting_view_buf *buf, const posting_view_facts *facts,
                                const posts_entry *entry, uint8_t reason) {
     const planned_step *step = &PLANNED_STEPS[reason];
-    posting_alert_step kind = (posting_alert_step)step->step;
+    posting_alert_step kind = step->step;
     posting_view_buf_part_cstr(buf, POSTING_PART_ACTION, " action=",
                                kind != POSTING_ALERT_STEP_NONE ? posting_alerts_step_name(kind) : "show");
     if (step->by_channel != 0u) {

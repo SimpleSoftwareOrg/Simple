@@ -1,6 +1,8 @@
 #!/usr/bin/env bash
 set -euo pipefail
-tag="${1:?usage: image_test.sh TAG}"
+tag="${1:?usage: image_test.sh TAG SIGNS}"
+signs="${2:?usage: image_test.sh TAG SIGNS}"
+[ -x "$signs" ] || { echo "image_test: $signs is no program: b2 build //apps/factory/image:image-signs" >&2; exit 2; }
 docker version > /dev/null 2>&1 || { echo "image_test: no docker here, so nothing was checked" >&2; exit 2; }
 here="$(cd "$(dirname "${BASH_SOURCE[0]}")" && pwd)"
 work="$(mktemp -d "${TMPDIR:-/tmp}/factory-image.XXXXXX")"
@@ -49,6 +51,9 @@ base="$(cat "$work/base")"
 
 check "OpenCode is the version the Dockerfile names" "opencode v$(inside "$tag" printenv FACTORY_OPENCODE_VERSION)" \
   "$(inside "$tag" opencode --version)"
+agy_version="$(inside "$tag" printenv FACTORY_AGY_VERSION || true)"
+check "the Dockerfile names a version of agy" 0 "$([[ "$agy_version" =~ ^[0-9]+\.[0-9]+\.[0-9]+$ ]]; echo $?)"
+check "agy is that version" "$agy_version" "$(inside "$tag" agy --version)"
 check "CHROME names the wrapper" /opt/google/chrome/factory-chrome "$(inside "$tag" printenv CHROME)"
 check "Chrome starts through CHROME" 1 "$(inside "$tag" bash -c '"$CHROME" --headless=new --dump-dom "data:text/html,<p>drawn</p>" 2> /dev/null' | grep -c '<p>drawn</p>')"
 
@@ -67,16 +72,19 @@ for keyfile in key raw-key; do
   check "stdout is the event stream, untouched ($keyfile)" "$(cat "$here/events.jsonl")" "$(cat "$work/out")"
   check "stderr has one readable line per event ($keyfile)" "$(cat "$here/events.log")" "$(cat "$work/err")"
 done
-mkdir -p "$work/repo/gate/toolchains/prefetched" "$work/toolchains/jui-tools/esbuild-1.2.3/package/bin" "$work/toolchains/jui-tools/esbuild-1.2.2"
+mkdir -p "$work/repo/gate/toolchains/prefetched" "$work/toolchains/jui-tools/esbuild-1.2.3/package/bin" "$work/toolchains/jui-tools/esbuild-1.2.2" \
+  "$work/toolchains/jui-tools/wide-1/bin"
+printf '#!/bin/sh\n' > "$work/toolchains/jui-tools/wide-1/bin/wide"
 printf '#!/bin/sh\necho 1.2.3\n' > "$work/toolchains/jui-tools/esbuild-1.2.3/package/bin/esbuild"
-chmod 755 "$work/toolchains/jui-tools/esbuild-1.2.3/package/bin/esbuild"
+chmod 755 "$work/toolchains/jui-tools/esbuild-1.2.3/package/bin/esbuild" "$work/toolchains/jui-tools/wide-1/bin/wide"
 with_tools=(--volume="$work/toolchains:/work/repo/gate/toolchains/prefetched:ro" --env=STUB_TOOLS=1.2.3)
 tools_left() { (cd "$work/cache/jui-tools" && find . -mindepth 1 -maxdepth 1 -printf '%P %y %l\n' | sort); }
 left="esbuild-1.2.3 l /work/repo/gate/toolchains/prefetched/jui-tools/esbuild-1.2.3
-esbuild-9.9.9 d "
+esbuild-9.9.9 d 
+wide-1 l /work/repo/gate/toolchains/prefetched/jui-tools/wide-1"
 check "OpenCode finds the tool that is there, makes another beside it and changes none" 7 "$(status inside "${with_tools[@]}" \
   --volume="$work/key:/run/factory/model.key:ro" --volume="$work/opencode:/usr/local/bin/opencode:ro" "$tag" factory-agent)"
-check "only a folder with its program is linked" "$left" "$(tools_left)"
+check "every folder with a program is linked, and no other" "$left" "$(tools_left)"
 rm -r "$work/cache/jui-tools"
 printf '#!/bin/sh\nexit 69\n' > "$work/ends"
 chmod 755 "$work/ends"
@@ -293,6 +301,7 @@ real_program > "$work/nobody"
 real_program --env=CLAUDE_CODE_OAUTH_TOKEN="$made" --env=ANTHROPIC_BASE_URL=http://127.0.0.1:9 --env=CLAUDE_CODE_MAX_RETRIES=0 > "$work/somebody"
 check "without a login and a network it says so" '["assistant","authentication_failed",null] ["result",null,true]' \
   "$(jq -c 'select(.type == "assistant" or .type == "result") | [.type, .error, .is_error]' "$work/nobody" | paste -sd ' ')"
+check "and agentrow reads a missing login in it" "login failed " "$("$signs" claude < "$work/nobody")"
 listed="$(sed -n 's/^Tools of Claude Code: //p' "$here/../README.md" | tr -d '`.,')"
 check "the settings allow the tools of the README" "$listed" "$(jq -r '.permissions.allow | sort | join(" ")' "$here/../claude.json")"
 for who in nobody somebody; do

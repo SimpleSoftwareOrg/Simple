@@ -52,7 +52,7 @@ await() {
 }
 gone() { ! kill -0 "$(cat "$work/$1.pid")" 2> /dev/null; }
 run() {
-  rm -f "$work/factory.pid" "$work/jui.pid"
+  rm -f "$work/factory.pid" "$work/jui.pid" "$work/out"
   "$launch" --dir "$work/dir" --factory "$work/bin/factory" --jui "$work/bin/jui" --settings "$work/settings" "$@" \
     > "$work/out" 2>&1 &
   runner=$!
@@ -502,6 +502,6 @@ kill -TERM "$runner"
 ended
 
 source "$here/projects_cases.sh"
-source "$here/esbuild_cases.sh"
+source "$here/tools_cases.sh"
 echo "launch_test: ok"
 "$here/tools_folder_test.sh"

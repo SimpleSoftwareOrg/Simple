@@ -13,7 +13,8 @@ enum {
     PROJECTS_FIRST = 1,
     PROJECTS_FILE_MOST = 8192,
     PROJECTS_PATH_MOST = 256,
-    PROJECTS_IMAGE_MOST = 256
+    PROJECTS_IMAGE_MOST = 256,
+    PROJECTS_PEOPLE_MOST = 319
 };
 
 typedef struct projects_row {
@@ -31,6 +32,7 @@ typedef struct projects_row {
     char image[PROJECTS_IMAGE_MOST + 1];
     char tools[PROJECTS_PATH_MOST + 1];
     char checks[PROJECTS_PATH_MOST + 1];
+    char people[PROJECTS_PEOPLE_MOST + 1];
 } projects_row;
 
 typedef struct projects_list {

@@ -37,6 +37,9 @@ typedef struct loopread_view {
     uint64_t seconds;
     bool can_discard;
     bool pull_open;
+    bool not_ready;
+    bool untold;
+    bool agent;
 } loopread_view;
 
 bool loopread_working(core_str_t word);

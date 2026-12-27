@@ -31,32 +31,42 @@ static const char *pages_sum(const blockpage_kit *kit) {
 }
 
 static void t_every_page_of_the_menu_has_a_button_at_every_width(ctest_t *test) {
-    static const uint32_t widths[] = {320, 390, 600, 1280};
-    for (size_t index = 0; index < sizeof widths / sizeof *widths; index++) {
-        blockpage_kit *kit = pages_kit(1, widths[index]);
+    static const struct {
+        uint32_t wide;
+        const char *scroll;
+        const char *pages;
+    } cases[] = {
+        {320, "_head _notes _pages _b1 _quiet _who _answers", "_page__0 _page__1"},
+        {359, "_head _notes _pages _b1 _quiet _who _answers", "_page__0 _page__1"},
+        {360, "_head _notes _pages _b1 _quiet _who _answers", "_page__0"},
+        {599, "_head _notes _pages _b1 _quiet _who _answers", "_page__0"},
+        {600, "_head _notes _b1 _quiet _answers", NULL},
+        {1280, "_head _notes _b1 _quiet _answers", NULL},
+    };
+    for (size_t index = 0; index < sizeof cases / sizeof *cases; index++) {
+        blockpage_kit *kit = pages_kit(1, cases[index].wide);
         CHECK(test, blockpage_kit_write(kit));
-        CHECK_EQ_STR(test, blockpage_kit_children(kit, "_scroll"), "_head _notes _pages _b1 _quiet _who _answers");
-        CHECK_EQ_STR(test, blockpage_kit_children(kit, "_pages"), "_page__0 _page__1 _page__2 _page__3 _page__4");
-        CHECK(test, blockpage_kit_shows(kit, "{\"id\":\"_pages\",\"component\":\"Column\",\"children\":["));
-        CHECK(test, core_str_eq(blockpage_kit_setting(kit, "_page__4__t", "text"), pages_str("Know-how")));
-        CHECK(test, core_str_eq(blockpage_kit_setting(kit, "_page__0__t", "text"), pages_str("Tonight")));
-        CHECK(test, blockpage_kit_shows(kit, "{\"id\":\"_page__4\",\"component\":\"Button\",\"variant\":\"borderless\",\"child\":\"_page__4__in\","
-                                             "\"action\":{\"event\":{\"name\":\"_go./knowhow\",\"context\":{}}}}"));
+        CHECK_EQ_STR(test, blockpage_kit_children(kit, "_scroll"), cases[index].scroll);
+        if (cases[index].pages == NULL) {
+            CHECK(test, blockpage_kit_part(kit, "_pages") == NULL && blockpage_kit_part(kit, "_who") != NULL);
+            continue;
+        }
+        CHECK_EQ_STR(test, blockpage_kit_children(kit, "_pages"), cases[index].pages);
+        CHECK(test, core_str_eq(blockpage_kit_setting(kit, "_page__0__t", "text"),
+                                pages_str(cases[index].wide < 360 ? "Bar" : "Know-how")));
     }
 }
 
 static void t_a_page_that_does_not_ask_is_as_it_was(ctest_t *test) {
     static const uint32_t widths[] = {390, 1280, 390, 1280};
-    char sums[80] = "";
+    static const char *const wanted[] = {"2e69bee9ef2e1a03", "767a6e28f25ee92f", "fcf0674ce2b617b7", "cbf3c6ff8d8d30bb"};
     for (uint32_t index = 0; index < sizeof widths / sizeof *widths; index++) {
         blockpage_kit *kit = pages_kit(index / 2, widths[index]);
         kit->page.lists_pages = false;
         kit->page.empty = pages_str("No other pages are set here yet.");
         CHECK(test, blockpage_kit_write(kit) && blockpage_kit_part(kit, "_pages") == NULL);
-        strncat(sums, pages_sum(kit), 17);
-        strncat(sums, " ", 2);
+        CHECK_EQ_STR(test, pages_sum(kit), wanted[index]);
     }
-    CHECK_EQ_STR(test, sums, "9dba23a9fb3f1d81 f44199665d651228 06ac23adf2d65268 e0742a728d5f4c8f ");
 }
 
 static void t_a_page_with_pages_does_not_say_there_are_none(ctest_t *test) {
@@ -77,16 +87,43 @@ static void t_one_page_is_listed_though_it_makes_no_menu(ctest_t *test) {
     CHECK_EQ_STR(test, blockpage_kit_children(kit, "_pages"), "_page__0");
 }
 
+static void t_three_and_twelve_pages_leave_every_page_reachable(ctest_t *test) {
+    static const char *const names[] = {"/p0", "/p1", "/p2", "/p3", "/p4", "/p5", "/p6", "/p7", "/p8", "/p9", "/p10", "/p11"};
+    static const uint32_t widths[] = {320, 359, 360, 599, 600};
+    for (size_t wide_idx = 0; wide_idx < sizeof widths / sizeof *widths; wide_idx++) {
+        uint32_t wide = widths[wide_idx];
+        blockpage_kit *kit = blockpage_kit_begin(0);
+        for (uint32_t index = 0; index < 3; index++) {
+            kit->entries[index] = (blockpage_entry){.address = pages_str(names[index]), .title = pages_str("Page")};
+        }
+        kit->page.entry_count = 3;
+        kit->page.wide = wide;
+        kit->page.lists_pages = true;
+        CHECK(test, blockpage_kit_write(kit) && blockpage_kit_part(kit, "_pages") == NULL);
+        for (uint32_t index = 0; index < 12; index++) {
+            kit->entries[index] = (blockpage_entry){.address = pages_str(names[index]), .title = pages_str("Page")};
+        }
+        kit->page.entry_count = 12;
+        CHECK(test, blockpage_kit_write(kit));
+        for (uint32_t index = 0; index < 12; index++) {
+            char action[32];
+            (void)snprintf(action, sizeof action, "\"_go.%s\"", names[index]);
+            CHECK(test, blockpage_kit_shows(kit, action));
+        }
+        CHECK(test, (wide >= 600) == (blockpage_kit_part(kit, "_pages") == NULL));
+    }
+}
+
 static void t_only_sound_entries_are_listed_and_their_words_are_clean(ctest_t *test) {
     blockpage_kit *kit = pages_kit(0, 390);
     kit->entries[0].address = pages_str("nights");
     kit->entries[1].title = pages_str("\n");
     kit->entries[2].title = pages_str("My\nshi\u202efts [here](/bar)");
     CHECK(test, blockpage_kit_write(kit));
-    CHECK_EQ_STR(test, blockpage_kit_children(kit, "_pages"), "_page__0 _page__1 _page__2");
-    CHECK(test, core_str_eq(blockpage_kit_setting(kit, "_page__0__t", "text"), pages_str("My shifts [here](/bar)")));
-    CHECK(test, blockpage_kit_shows(kit, "{\"id\":\"_page__0__t\",\"component\":\"Text\",\"weight\":1,\"juiVerbatim\":true,"));
-    CHECK_EQ_STR(test, blockpage_kit_words(kit, "_/quiet/0/text"), "Left out here: 2 entries of the menu.");
+    CHECK(test, blockpage_kit_part(kit, "_pages") == NULL);
+    CHECK(test, core_str_eq(blockpage_kit_setting(kit, "_go__0", "label"), pages_str("My shifts [here](/bar)")));
+    CHECK_EQ_STR(test, blockpage_kit_words(kit, "_/quiet/0/text"), "There is nothing on this page yet.");
+    CHECK_EQ_STR(test, blockpage_kit_words(kit, "_/quiet/1/text"), "Left out here: 2 entries of the menu.");
 }
 
 static void t_fifteen_pages_are_listed_and_the_sixteenth_is_told(ctest_t *test) {
@@ -94,7 +131,7 @@ static void t_fifteen_pages_are_listed_and_the_sixteenth_is_told(ctest_t *test) 
     for (uint32_t index = 0; index < BLOCKPAGE_KIT_ENTRIES; index++) kit->entries[index] = kit->entries[3];
     kit->page.entry_count = 16;
     CHECK(test, blockpage_kit_write(kit));
-    CHECK(test, blockpage_kit_part(kit, "_page__14") != NULL && blockpage_kit_part(kit, "_page__15") == NULL);
+    CHECK(test, blockpage_kit_part(kit, "_page__10") != NULL && blockpage_kit_part(kit, "_page__11") == NULL);
     CHECK_EQ_STR(test, blockpage_kit_words(kit, "_/quiet/0/text"), "Left out here: 1 entry of the menu.");
 }
 
@@ -103,5 +140,6 @@ CTEST_SUITE("blockpage_pages",
             {"a_page_that_does_not_ask_is_as_it_was", t_a_page_that_does_not_ask_is_as_it_was},
             {"a_page_with_pages_does_not_say_there_are_none", t_a_page_with_pages_does_not_say_there_are_none},
             {"one_page_is_listed_though_it_makes_no_menu", t_one_page_is_listed_though_it_makes_no_menu},
+            {"three_and_twelve_pages_leave_every_page_reachable", t_three_and_twelve_pages_leave_every_page_reachable},
             {"only_sound_entries_are_listed_and_their_words_are_clean", t_only_sound_entries_are_listed_and_their_words_are_clean},
             {"fifteen_pages_are_listed_and_the_sixteenth_is_told", t_fifteen_pages_are_listed_and_the_sixteenth_is_told})

@@ -14,6 +14,8 @@ static const char STANDS_CHANGE_NOT_ALLOWED[] =
     "nothing changes online: the club's rules do not allow a word or a price in the new text now; call `edit` with another text, then `approve`";
 static const char STANDS_QUIET[] =
     "nothing goes out: its day became a quiet day after its time was set, so it does not go out on that day";
+static const char STANDS_HANDED[] =
+    "nothing goes out: this channel was set to be worked by hand before it left, `alerts` says in a moment what to do";
 static const char STANDS_PAUSE_LATER[] =
     "it goes out later than planned: this channel asked for a pause until ";
 static const char STANDS_PAUSE_LATE[] =
@@ -97,6 +99,8 @@ static void stands_now_put_body(posting_view_buf *buf, const goes_out_facts *fac
         posting_view_buf_cstr(buf, STANDS_NOT_ALLOWED);
     } else if (why == GOES_OUT_QUIET_DAY) {
         posting_view_buf_cstr(buf, STANDS_QUIET);
+    } else if (why == GOES_OUT_HANDED_OVER) {
+        posting_view_buf_cstr(buf, STANDS_HANDED);
     }
 }
 
@@ -194,6 +198,7 @@ static const posting_content_post *stands_now_target_post(const posting_content_
 static bool stands_now_may_write(const stands_now_ask *ask) {
     const posting_content_post *post;
     if (ask == NULL || !stands_now_valid_ask(ask->facts, ask->plan)) return false;
+    if (!ask->for_schedule && goes_out_is_handed_over(ask->facts, ask->plan)) return true;
     if (ask->is_change) return stands_now_edits_live(ask);
     post = stands_now_target_post(ask->facts->content, ask->plan->post_id, ask->for_schedule);
     if (post == NULL) return false;

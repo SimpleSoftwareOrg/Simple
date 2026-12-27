@@ -72,6 +72,8 @@ typedef struct approval_words_case {
     uint8_t form;
     uint8_t is_sending;
     uint8_t all_quiet;
+    uint8_t said_change;
+    uint8_t reserved[3];
     approval_words_will will;
 } approval_words_case;
 
@@ -159,6 +161,7 @@ void approval_words_beside(posting_view_buf *buf, const pub_follow_next *next);
 void approval_words_moved(posting_view_buf *buf, const pub_follow_next *next);
 void approval_words_times(posting_view_buf *buf, const posting_content_state *content, const uint8_t *event_id);
 void approval_words_online(posting_view_buf *buf, const approval_words_case *item);
+void approval_words_after_the_yes(posting_view_buf *buf, approval_words_case *item);
 void approval_words_picture_stays(posting_view_buf *buf, const posting_content_state *content,
                                   const uint8_t post_id[EDITORIAL_ID_BYTES]);
 void approval_words_bare(posting_view_buf *buf, const posting_content_state *content, const uint8_t post_id[EDITORIAL_ID_BYTES]);

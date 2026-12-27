@@ -359,7 +359,7 @@ static void t_empty_duplicate_and_forty_drafts(ctest_t *test) {
     CHECK_EQ_U64(test, out.alert_steps, 512u);
     CHECK_EQ_U64(test, out.post_steps, 2048u);
     CHECK_EQ_U64(test, out.pub_steps, 4096u);
-    CHECK_EQ_U64(test, out.planned_steps, 256u);
+    CHECK_EQ_U64(test, out.planned_steps, POSTING_WATCH_PLANNED_GROUPS);
     watch_seed_post(1u, EDITORIAL_POST_DRAFT, WATCH_TEST_CHANNEL, WATCH_NOW_UTC + 86400);
     (void)watch_put_alert(0u, POSTING_ALERT_DRAFT_WAIT, 1u, 0);
     (void)watch_put_alert(1u, POSTING_ALERT_WEEK_CHANGED, 1u, WATCH_NOW_UTC + 3600);
@@ -409,7 +409,7 @@ static void t_full_512_alerts_and_cost(ctest_t *test) {
     CHECK_EQ_U64(test, out.alert_steps, 512u);
     CHECK_EQ_U64(test, out.post_steps, 2048u);
     CHECK_EQ_U64(test, out.pub_steps, 4096u);
-    CHECK_EQ_U64(test, out.planned_steps, 256u);
+    CHECK_EQ_U64(test, out.planned_steps, POSTING_WATCH_PLANNED_GROUPS);
 }
 
 static void watch_say_text(const posting_watch_needs_out *out, const posting_when_moment *moment, char room[160]) {

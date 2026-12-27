@@ -121,9 +121,11 @@ wider keeps its page. A finished body has the whole width.
 `blockpage_room` says what a block has beside the menu: 256 less with the menu at the side, at most 840 (one column),
 rounded down to 40, at least 200.
 
+One entry is always lit: the page itself; else the page its way back leads to, such as *Nights* for a single night; else *More* or *All pages*.
 *More* and *All pages* lead to `/menu`. With one entry or none there is no menu. A sign that the renderer's menu does not know is left out.
-With `page.lists_pages` a button for every entry stands above the blocks, at every width: for the page behind *More*, because the bar of a phone shows only the first entries. It is the
-same list as the menu's, so it shows what the caller put into the menu for this person and nothing else. Such a page does not say that there is nothing on it.
+- **Head and menu**: "As of 23:40" uses `"variant": "caption"` and `"juiTone": "quiet"`, keeping `"As of 23:40. Read again"` for screen readers.
+- **More rows**: When the page can fetch more rows (`next_answered`), `_more` draws a single borderless button: `"Show <N> more"` for 1 to 40 left, or `"Show the next 40"` when more than 40 (or an unknown count) remain. When it cannot fetch more, it keeps the caption sentence (`"<N> more <one|many>. Ask Claude for the whole list."` or `"There are more <many>. Ask Claude for the whole list."`).
+- **All pages**: With `page.lists_pages`, only entries not already shown in the bar or side menu are listed above the blocks; on a wide window (`>= BLOCKPAGE_NARROW_BELOW`), the side menu holds all entries so none are repeated, and `"Signed in as"` stays shown. When nothing is left to list and there are no blocks, `page.empty` is shown.
 
 ## What a page can send
 

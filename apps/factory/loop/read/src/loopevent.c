@@ -30,6 +30,9 @@ static const char *const loopevent_whats[LOOPEVENT_WHATS] = {
     [LOOPEVENT_REFUSED] = "refused",
     [LOOPEVENT_PUBLISHED] = "published",
     [LOOPEVENT_DISCARDED] = "discarded",
+    [LOOPEVENT_RED] = "red",
+    [LOOPEVENT_LEAVES] = "leaves",
+    [LOOPEVENT_LEFT] = "left",
 };
 
 static const char *const loopevent_texts[LOOPEVENT_TEXTS] = {
@@ -46,7 +49,7 @@ static const char *const loopevent_numbers[LOOPEVENT_NUMBERS] = {
 };
 
 static const char *const loopevent_flags[LOOPEVENT_FLAGS] = {
-    [LOOPEVENT_BAD] = "bad", [LOOPEVENT_CLOSES] = "closes", [LOOPEVENT_ON] = "on", [LOOPEVENT_FOUND] = "found"};
+    [LOOPEVENT_BAD] = "bad", [LOOPEVENT_CLOSES] = "closes", [LOOPEVENT_ON] = "on", [LOOPEVENT_FOUND] = "found", [LOOPEVENT_AGENT] = "agent"};
 
 static const uint32_t loopevent_needs[LOOPEVENT_WHATS] = {
     [LOOPEVENT_ASKED] = 1u << LOOPEVENT_ISSUE,
@@ -70,6 +73,9 @@ static const uint32_t loopevent_needs[LOOPEVENT_WHATS] = {
     [LOOPEVENT_REFUSED] = 1u << LOOPEVENT_ISSUE,
     [LOOPEVENT_PUBLISHED] = 1u << LOOPEVENT_ISSUE | 1u << LOOPEVENT_PULL_NUMBER,
     [LOOPEVENT_DISCARDED] = 1u << LOOPEVENT_RUN,
+    [LOOPEVENT_RED] = 1u << LOOPEVENT_ISSUE | 1u << LOOPEVENT_PULL_NUMBER,
+    [LOOPEVENT_LEAVES] = 1u << LOOPEVENT_ISSUE | 1u << LOOPEVENT_PULL_NUMBER,
+    [LOOPEVENT_LEFT] = 1u << LOOPEVENT_ISSUE | 1u << LOOPEVENT_PULL_NUMBER,
 };
 
 const char *loopevent_name(loopevent_what what) {

@@ -276,7 +276,7 @@ static bool post_target_kind(uint8_t kind) {
 
 static posting_alert_step changed_step(uint8_t reason) {
     if (reason == POSTING_ALERT_REASON_ADDRESS) return POSTING_ALERT_STEP_EDIT;
-    return reason == POSTING_ALERT_REASON_EVENT ? POSTING_ALERT_STEP_SHOW : (posting_alert_step)KINDS[POSTING_ALERT_PUB_ATTENTION].step;
+    return reason == POSTING_ALERT_REASON_EVENT ? POSTING_ALERT_STEP_SHOW : KINDS[POSTING_ALERT_PUB_ATTENTION].step;
 }
 
 posting_alert_step posting_alerts_step_of(uint8_t kind, uint8_t reason, bool has_post) {
@@ -284,7 +284,7 @@ posting_alert_step posting_alerts_step_of(uint8_t kind, uint8_t reason, bool has
     if (post_target_kind(kind) && !has_post) return POSTING_ALERT_STEP_REVIEW;
     if (kind == 0u || kind > POSTING_ALERT_MAX) return POSTING_ALERT_STEP_REVIEW;
     if (kind == POSTING_ALERT_PUB_ATTENTION) return changed_step(reason);
-    return (posting_alert_step)KINDS[kind].step;
+    return KINDS[kind].step;
 }
 
 posting_alert_action posting_alerts_action(uint8_t kind, uint8_t reason, bool has_post) {

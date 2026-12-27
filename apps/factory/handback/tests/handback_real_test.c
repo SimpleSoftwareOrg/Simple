@@ -6,9 +6,13 @@
 
 #include "apps/factory/app/factory_app.h"
 #include "apps/factory/handback/handback.h"
+#include "apps/factory/handback/tests/handback_older.h"
 #include "apps/factory/handback/tests/handback_plant.h"
 #include "ctest/ctest.h"
 #include "lib/io/posix_fs/posix_fs.h"
+#include "systems/factory_work/projects/catalog/projects_kinds.h"
+#include "systems/factory_work/run/catalog/run_catalog.h"
+#include "systems/factory_work/screen/catalog/screen_catalog.h"
 
 extern char *mkdtemp(char *template_name);
 
@@ -21,6 +25,8 @@ typedef struct real_place {
 } real_place;
 
 static const char old_words[] = "/proc/self/exe";
+enum { VIEWERS_IN_THE_RECORDED_FILE = 1, VIEWERS_GIVEN_BY_THE_CHECK = 1 };
+
 static real_place place;
 static handback_side seed;
 static uint64_t seeded[HANDBACK_QUESTIONS + 1];
@@ -83,6 +89,14 @@ static evhandback_verdict check_with(const char *old_program, uint64_t least_rec
     return handback_check(&plan, &paths, &report);
 }
 
+static bool mark_work(const char *name) {
+    char path[REAL_PATH + REAL_PATH];
+    FILE *file;
+    (void)snprintf(path, sizeof path, "%s/%s", place.work, name);
+    file = fopen(path, "w");
+    return file != NULL && fclose(file) == 0;
+}
+
 static void inputs_do_work(ctest_t *test) {
     CHECK(test, make_place());
     CHECK_EQ_U64(test, seeded[HANDBACK_LEDGER], 1);
@@ -131,6 +145,114 @@ static void other_answer(ctest_t *test) {
     CHECK_EQ_U64(test, report.new_value, report.old_value + 1);
 }
 
+static void older_with_open_projects(ctest_t *test) {
+    CHECK(test, make_place() && mark_work("before"));
+    plan = handback_today;
+    CHECK_EQ_I64(test, check_with(old_words, REAL_LINES), EVHANDBACK_CAN_GO_BACK);
+}
+
+static evhandback_verdict stopped(bool held, bool before) {
+    if (!make_place() || (before && !mark_work("before"))) return EVHANDBACK_ARG;
+    handback_plant_stop(&plan, held);
+    return check_with(old_words, REAL_LINES);
+}
+
+static void older_with_a_closed_project(ctest_t *test) {
+    CHECK_EQ_I64(test, stopped(false, true), EVHANDBACK_DIFFERENT);
+    CHECK_EQ_U64(test, report.question, HANDBACK_LEDGER);
+}
+
+static void older_with_a_held_project(ctest_t *test) {
+    CHECK_EQ_I64(test, stopped(true, true), EVHANDBACK_DIFFERENT);
+    CHECK_EQ_U64(test, report.question, HANDBACK_LEDGER);
+}
+
+static void older_with_a_project_opened_again(ctest_t *test) {
+    CHECK(test, make_place() && mark_work("before"));
+    handback_plant_reopen(&plan);
+    CHECK_EQ_I64(test, check_with(old_words, REAL_LINES), EVHANDBACK_CAN_GO_BACK);
+}
+
+static void same_with_a_closed_project(ctest_t *test) {
+    CHECK_EQ_I64(test, stopped(false, false), EVHANDBACK_CAN_GO_BACK);
+}
+
+static void same_with_a_held_project(ctest_t *test) {
+    CHECK_EQ_I64(test, stopped(true, false), EVHANDBACK_CAN_GO_BACK);
+}
+
+static uint64_t skipped_of(uint16_t kind) {
+    for (uint32_t row = 0; row < report.skipped_kind_count; row++) {
+        if (report.skipped_kinds[row].kind == kind) return report.skipped_kinds[row].count;
+    }
+    return 0;
+}
+
+static uint64_t given_today(uint16_t kind) {
+    uint64_t count = 0;
+    for (uint32_t index = 0; index < handback_today.input_count; index++) count += handback_today.inputs[index].kind == kind ? 1u : 0u;
+    return count;
+}
+
+static void missing_book(ctest_t *test) {
+    evhandback_program program;
+    evhandback_answer answer;
+    evhandback_open_result opened;
+    evhandback_open_args args = {.files = posix_fs_port(&seed_files), .file_name = core_str_from_cstr("events.raw"),
+                                 .skip_rule = EVHOST_SKIP_NONE};
+    CHECK(test, make_place());
+    handback_plant_bookless(&plan);
+    CHECK(test, handback_side_init(&seed, plan.host));
+    program = handback_side_program(&seed);
+    CHECK_EQ_I64(test, program.open(program.context, &args, &opened), EVHOST_OK);
+    CHECK(test, run_all(&program));
+    CHECK(test, program.look(program.context, HANDBACK_TASKS, &answer));
+    CHECK(test, !program.look(program.context, HANDBACK_LEDGER, &answer));
+    program.close(program.context);
+}
+
+static void older_without_holds_and_a_hold(ctest_t *test) {
+    CHECK(test, make_place() && mark_work("older"));
+    handback_plant_stop(&plan, true);
+    CHECK_EQ_I64(test, check_with(old_words, REAL_LINES), EVHANDBACK_DIFFERENT);
+    CHECK_EQ_U64(test, report.question, HANDBACK_LEDGER);
+    CHECK_EQ_U64(test, skipped_of(PROJECTS_HELD), 5);
+    CHECK(test, strstr(handback_held_words(), "is held by a person") != NULL);
+}
+
+static void older_without_holds_and_a_lifted_hold(ctest_t *test) {
+    CHECK(test, make_place() && mark_work("older"));
+    handback_plant_lift(&plan);
+    CHECK_EQ_I64(test, check_with(old_words, REAL_LINES), EVHANDBACK_CAN_GO_BACK);
+    CHECK_EQ_U64(test, skipped_of(PROJECTS_HELD), 6);
+}
+
+static void older_with_a_run_of_today(ctest_t *test) {
+    CHECK(test, make_place() && mark_work("older"));
+    handback_plant_guarded(&plan);
+    CHECK_EQ_I64(test, check_with(old_words, REAL_LINES), EVHANDBACK_CAN_GO_BACK);
+    CHECK_EQ_U64(test, report.skipped_kind_count, 3);
+    CHECK_EQ_U64(test, skipped_of(RUN_PATCH_GUARDED), 1);
+    CHECK_EQ_U64(test, given_today(SCREEN_UI_VIEWER), VIEWERS_GIVEN_BY_THE_CHECK);
+    CHECK_EQ_U64(test, skipped_of(SCREEN_UI_VIEWER), VIEWERS_IN_THE_RECORDED_FILE + VIEWERS_GIVEN_BY_THE_CHECK);
+}
+
+static void older_with_a_list_of_a_later_project(ctest_t *test) {
+    CHECK(test, make_place() && mark_work("older"));
+    handback_plant_list(&plan);
+    CHECK_EQ_I64(test, check_with(old_words, REAL_LINES), EVHANDBACK_CAN_GO_BACK);
+    CHECK_EQ_U64(test, report.skipped_kind_count, 3);
+    CHECK_EQ_U64(test, skipped_of(RUN_PROJECT_ISSUES), 1);
+}
+
+static void older_without_the_row(ctest_t *test) {
+    CHECK(test, make_place() && mark_work("older"));
+    handback_plant_guarded(&plan);
+    plan.skip_count = 2;
+    CHECK_EQ_I64(test, check_with(old_words, REAL_LINES), EVHANDBACK_CANNOT_READ);
+    CHECK_EQ_U64(test, skipped_of(RUN_PATCH_GUARDED), 1);
+}
+
 static void short_file(ctest_t *test) {
     CHECK(test, make_place());
     plan = handback_today;
@@ -172,14 +294,6 @@ static int32_t next_descriptor(void) {
     int32_t descriptor = dup(STDERR_FILENO);
     (void)close(descriptor);
     return descriptor;
-}
-
-static bool mark_work(const char *name) {
-    char path[REAL_PATH + REAL_PATH];
-    FILE *file;
-    (void)snprintf(path, sizeof path, "%s/%s", place.work, name);
-    file = fopen(path, "w");
-    return file != NULL && fclose(file) == 0;
 }
 
 static void nothing_left(ctest_t *test) {
@@ -231,6 +345,18 @@ static const ctest_case_t cases[] = {
     {"a_planted_kind_the_old_program_cannot_read_is_red_and_named", planted_kind},
     {"a_kind_that_may_be_skipped_is_counted_and_passes", listed_kind},
     {"a_skipped_kind_that_changes_an_answer_is_different", other_answer},
+    {"without_the_book_of_projects_there_is_no_answer_about_the_ledger", missing_book},
+    {"before_the_holds_it_is_refused_while_a_project_is_held", older_without_holds_and_a_hold},
+    {"before_the_holds_it_goes_on_when_the_hold_is_lifted", older_without_holds_and_a_lifted_hold},
+    {"before_the_marks_it_goes_on_after_a_run_of_today", older_with_a_run_of_today},
+    {"the_list_of_a_later_project_may_be_skipped", older_with_a_list_of_a_later_project},
+    {"before_the_marks_it_is_refused_without_their_row", older_without_the_row},
+    {"an_older_program_may_come_back_while_every_project_is_open", older_with_open_projects},
+    {"an_older_program_is_refused_when_a_project_is_closed", older_with_a_closed_project},
+    {"an_older_program_is_refused_when_a_project_is_held", older_with_a_held_project},
+    {"an_older_program_may_come_back_when_a_project_is_open_again", older_with_a_project_opened_again},
+    {"a_program_that_obeys_may_come_back_to_a_closed_project", same_with_a_closed_project},
+    {"a_program_that_obeys_may_come_back_to_a_held_project", same_with_a_held_project},
     {"a_file_with_too_few_records_proves_nothing", short_file},
     {"an_old_program_that_cannot_answer_is_never_a_yes", no_old_program},
     {"the_work_folder_is_never_the_recorded_one", no_folder_twice},
@@ -248,8 +374,11 @@ static bool marked(const char *work, const char *name) {
 
 static int32_t serve_as_old(const char *work) {
     int32_t result;
+    handback_plan old_plan = handback_today;
+    if (marked(work, "before")) handback_plant_before(&old_plan);
+    if (marked(work, "older")) handback_older_make(&old_plan);
     while (marked(work, "hang")) (void)pause();
-    result = handback_serve(&handback_today, work);
+    result = handback_serve(&old_plan, work);
     return marked(work, "fail") ? HANDBACK_CANNOT : result;
 }
 

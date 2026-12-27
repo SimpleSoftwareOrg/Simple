@@ -2,6 +2,7 @@
 
 #include <string.h>
 
+#include "apps/factory/handback/src/handback_facts.h"
 #include "lib/io/posix_rand/posix_rand.h"
 
 enum { HANDBACK_REFUSALS = 8 };
@@ -115,7 +116,8 @@ static bool restart(handback_side *side) {
 
 static bool side_look(void *context, uint16_t question, evhandback_answer *answer) {
     handback_side *side = context;
-    return restart(side) && handback_answer(&side->host, question, answer);
+    if (!restart(side) || !handback_answer(&side->host, question, answer)) return false;
+    return question != HANDBACK_LEDGER || handback_held(handback_projects(&side->host), side->held, sizeof side->held);
 }
 
 static void side_close(void *context) {

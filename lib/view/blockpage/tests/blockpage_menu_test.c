@@ -91,6 +91,26 @@ static void t_a_sixteenth_entry_is_left_out_with_a_word(ctest_t *test) {
     CHECK_EQ_STR(test, blockpage_kit_words(kit, "_/quiet/0/text"), "Left out here: 1 entry of the menu.");
 }
 
+static const char *menu_lit(const char *route, const char *back, uint32_t wide) {
+    blockpage_kit *kit = menu_page(6, wide);
+    kit->page.route = menu_str(route);
+    if (back[0] != '\0') kit->page.back = (blockpage_way){.address = menu_str(back), .says = menu_str("Back")};
+    return blockpage_kit_write(kit) ? blockpage_kit_words(kit, "nav/route") : "not written";
+}
+
+static void t_a_page_outside_the_menu_lights_where_it_belongs(ctest_t *test) {
+    CHECK_EQ_STR(test, menu_lit("/nights", "", 390), "/nights");
+    CHECK_EQ_STR(test, menu_lit("/night/2027-01-16", "/nights", 390), "/nights");
+    CHECK_EQ_STR(test, menu_lit("/night/2027-01-16", "/nights?after=3", 390), "/nights");
+    CHECK_EQ_STR(test, menu_lit("/team", "", 390), "/menu");
+    CHECK_EQ_STR(test, menu_lit("/team", "", 1280), "/team");
+    CHECK_EQ_STR(test, menu_lit("/team/3", "/team", 390), "/menu");
+    CHECK_EQ_STR(test, menu_lit("/team/3", "/team", 1280), "/team");
+    CHECK_EQ_STR(test, menu_lit("/bar", "/nights", 320), "/nights");
+    CHECK_EQ_STR(test, menu_lit("/menu", "", 390), "/menu");
+    CHECK_EQ_STR(test, menu_lit("/nowhere", "/nowhere/else", 1280), "/menu");
+}
+
 static void t_an_entry_that_is_not_sound_is_left_out(ctest_t *test) {
     blockpage_kit *kit = menu_page(4, 390);
     kit->entries[0].address = menu_str("nights");
@@ -164,10 +184,12 @@ static void t_a_page_without_ways_has_one_line_at_its_head(ctest_t *test) {
     CHECK(test, strcmp(blockpage_kit_words(kit, "_/title"), "# Tonight") == 0);
     kit->page.as_of = menu_str("23:40");
     CHECK(test, blockpage_kit_write(kit));
-    CHECK_EQ_STR(test, blockpage_kit_children(kit, "_head"), "_title _again");
+    CHECK_EQ_STR(test, blockpage_kit_children(kit, "_head"), "_title _again_row");
     CHECK_EQ_STR(test, blockpage_kit_words(kit, "_/as_of"), "As of 23:40");
     CHECK_EQ_STR(test, blockpage_kit_words(kit, "_/again"), "As of 23:40. Read again");
     CHECK(test, blockpage_kit_shows(kit, "\"event\":{\"name\":\"_again\""));
+    CHECK(test, core_str_eq(blockpage_kit_setting(kit, "_again__t", "variant"), menu_str("caption")));
+    CHECK(test, core_str_eq(blockpage_kit_setting(kit, "_again__t", "juiTone"), menu_str("quiet")));
 }
 
 static void t_a_page_below_leads_back_and_from_day_to_day(ctest_t *test) {
@@ -176,7 +198,7 @@ static void t_a_page_below_leads_back_and_from_day_to_day(ctest_t *test) {
     kit->page.back = (blockpage_way){.address = menu_str("/nights"), .says = menu_str("Nights")};
     CHECK(test, blockpage_kit_write(kit));
     CHECK_EQ_STR(test, blockpage_kit_children(kit, "_head"), "_head__top _head__day");
-    CHECK_EQ_STR(test, blockpage_kit_children(kit, "_head__top"), "_back _again");
+    CHECK_EQ_STR(test, blockpage_kit_children(kit, "_head__top"), "_back_row _again_row");
     CHECK_EQ_STR(test, blockpage_kit_children(kit, "_head__day"), "_title");
     CHECK(test, blockpage_kit_shows(kit, "{\"label\":\"Back to Nights\"}") && blockpage_kit_shows(kit, "\"name\":\"_back./nights\""));
     kit->page.earlier = (blockpage_way){.address = menu_str("/nights/25"), .says = menu_str("Friday 25 December")};
@@ -264,6 +286,7 @@ CTEST_SUITE("blockpage_menu", {"the_bar_has_room_for_the_width", t_the_bar_has_r
             {"a_wide_page_has_its_menu_at_the_side", t_a_wide_page_has_its_menu_at_the_side},
             {"a_wide_page_is_one_column_of_840_beside_the_menu", t_a_wide_page_is_one_column_of_840_beside_the_menu},
             {"a_sixteenth_entry_is_left_out_with_a_word", t_a_sixteenth_entry_is_left_out_with_a_word},
+            {"a_page_outside_the_menu_lights_where_it_belongs", t_a_page_outside_the_menu_lights_where_it_belongs},
             {"an_entry_that_is_not_sound_is_left_out", t_an_entry_that_is_not_sound_is_left_out},
             {"one_entry_makes_no_menu", t_one_entry_makes_no_menu}, {"a_number_stands_on_its_entry", t_a_number_stands_on_its_entry},
             {"a_sign_the_menu_does_not_know_is_left_out", t_a_sign_the_menu_does_not_know_is_left_out},

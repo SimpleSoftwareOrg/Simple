@@ -130,10 +130,14 @@ static goes_out_why why_by_message(const goes_out_facts *facts, const goes_out_p
     return channel->desc.service == GOES_OUT_SERVICE_BOT && lacks_its_key(facts, plan) ? GOES_OUT_NO_KEY : GOES_OUT_BY_ITSELF;
 }
 
+static bool may_still_leave(const posting_out_text *text) {
+    return text->own == POSTING_OUT_OWN_NONE || text->own == POSTING_OUT_OWN_OPEN;
+}
+
 static goes_out_why why_by_change(const goes_out_facts *facts, const goes_out_plan *plan, uint8_t edit_why, goes_out_why held) {
     const goes_out_why why = why_by_message(facts, plan);
     const posting_out_text text = posting_out_text_of(facts->content, plan->post_id);
-    if (!may_change_it(facts, plan, &text)) return GOES_OUT_OLD_ONLINE;
+    if (!may_still_leave(&text) || !may_change_it(facts, plan, &text)) return GOES_OUT_OLD_ONLINE;
     if (why != GOES_OUT_BY_ITSELF) return why;
     if (edit_why != POSTING_APPROVAL_OK) return GOES_OUT_NO_YES;
     return held == GOES_OUT_PAUSED ? GOES_OUT_LATER : held;
@@ -176,7 +180,12 @@ goes_out_why goes_out_as_things_stand(const goes_out_facts *facts, const goes_ou
     if (channel != NULL && (channel->mode == EDITORIAL_MODE_MANUAL || channel->mode == EDITORIAL_MODE_DESK)) {
         return why_by_person(facts, plan, channel->mode);
     }
+    if (posting_out_is_handed(facts->content, plan->post_id)) return GOES_OUT_HANDED_OVER;
     return why_by_service(facts, plan, &facts->content->posts[slot]);
+}
+
+bool goes_out_is_handed_over(const goes_out_facts *facts, const goes_out_plan *plan) {
+    return goes_out_as_things_stand(facts, plan) == GOES_OUT_HANDED_OVER;
 }
 
 const char *goes_out_words(goes_out_why why) {
@@ -194,6 +203,7 @@ const char *goes_out_words(goes_out_why why) {
                                                      "somebody has to post it by hand",
                                                      "somebody has to post it at the desk",
                                                      "the channel asked for a pause",
-                                                     "the club's rules do not allow its text now"};
+                                                     "the club's rules do not allow its text now",
+                                                     "the channel was set to be worked by hand before it left"};
     return (size_t)why < GOES_OUT_WHYS ? WORDS[why] : "";
 }

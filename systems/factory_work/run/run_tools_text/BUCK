@@ -15,6 +15,7 @@ c_library(
     ],
     exported_deps = [
         "//lib/base/core:core",
+        "//lib/mod/project/catalog:book",
         "//systems/factory_work/run/catalog:catalog",
         "//systems/factory_work/run/hide:hide",
         "//systems/factory_work/run/run_book:run_book",
@@ -33,8 +34,20 @@ c_test(
 )
 
 c_test(
+    name = "run_tools_guard_test",
+    srcs = ["tests/run_tools_guard_test.c"],
+    deps = [":run_tools_text"],
+)
+
+c_test(
     name = "run_tools_log_test",
     srcs = ["tests/run_tools_log_test.c"],
+    deps = [":run_tools_text"],
+)
+
+c_test(
+    name = "run_tools_project_test",
+    srcs = ["tests/run_tools_project_test.c"],
     deps = [":run_tools_text"],
 )
 

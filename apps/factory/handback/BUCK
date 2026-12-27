@@ -5,6 +5,7 @@ c_library(
     srcs = [
         "src/handback_check.c",
         "src/handback_facts.c",
+        "src/handback_held.c",
         "src/handback_main.c",
         "src/handback_peer.c",
         "src/handback_plan.c",
@@ -36,6 +37,7 @@ c_library(
         "//apps/factory/app:app",
         "//lib/io/posix_clock:posix_clock",
         "//lib/io/posix_proc:posix_proc",
+        "//lib/mod/project/catalog:book",
         "//lib/rt/evhandback:evhandback",
         "//lib/rt/evhost:evhost",
         "//systems/factory_work/run/run_ledger:run_ledger",
@@ -52,9 +54,19 @@ c_binary(
 
 c_library(
     name = "plant",
-    srcs = ["tests/handback_plant.c"],
-    headers = ["tests/handback_plant.h"],
+    srcs = [
+        "tests/handback_older.c",
+        "tests/handback_plant.c",
+    ],
+    headers = [
+        "tests/handback_older.h",
+        "tests/handback_plant.h",
+    ],
     deps = [
+        "//lib/mod/project/catalog:catalog",
+        "//systems/factory_work/projects/catalog:catalog",
+        "//systems/factory_work/projects/projects_keep:projects_keep",
+        "//systems/factory_work/run/catalog:catalog",
         "//systems/factory_work/screen/catalog:catalog",
         "//systems/factory_work/screen/screen_press:screen_press",
         "//systems/factory_work/system:system",
@@ -67,8 +79,12 @@ c_test(
     srcs = ["tests/handback_plan_test.c"],
     deps = [
         ":handback",
+        ":plant",
         "//lib/mod/project/catalog:book",
+        "//lib/rt/evwire:evwire",
         "//systems/factory_work/projects/catalog:catalog",
+        "//systems/factory_work/run/catalog:catalog",
+        "//systems/factory_work/screen/catalog:catalog",
     ],
 )
 
@@ -79,6 +95,9 @@ c_test(
         ":handback",
         ":plant",
         "//lib/io/posix_fs:posix_fs",
+        "//systems/factory_work/projects/catalog:catalog",
+        "//systems/factory_work/run/catalog:catalog",
+        "//systems/factory_work/screen/catalog:catalog",
     ],
 )
 

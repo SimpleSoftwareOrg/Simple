@@ -14,40 +14,42 @@ static const char golden_simple[] =
     "\"earlier\":\"night:2026-12-03\",\"later\":\"night:2026-12-05\","
     "\"earlier_words\":\"Thu 3 Dec\",\"later_words\":\"Sat 5 Dec\","
     "\"calm\":[],\"troubles\":[],\"before\":[],"
-    "\"events\":[{\"id\":\"e1000000-0000-0000-0000-000000000001\",\"title\":\"Velvet\","
-    "\"time_words\":\"22:00 to 06:00\",\"line_up\":\"DJ Alpha\",\"beginning\":\"Short EN\","
-    "\"dress\":\"Black\",\"to\":\"event:e1000000-0000-0000-0000-000000000001\","
+    "\"events\":[{\"id\":\"e1000000-0000-0000-0000-000000000001\","
+    "\"to\":\"event:e1000000-0000-0000-0000-000000000001\","
+    "\"head\":[{\"title\":\"Velvet\",\"time_words\":\"22:00 to 06:00\"}],"
+    "\"facts\":[{\"text\":\"Line-up: DJ Alpha\"},{\"text\":\"Dress: Black\"}],"
+    "\"miss\":[],\"about\":[{\"text\":\"Short EN\"}],"
     "\"tickets\":[{\"id\":\"e1000000-0000-0000-0000-000000000001.1\",\"name\":\"Single\","
     "\"price_words\":\"15.00\xC2\xA0\xE2\x82\xAC\"},"
     "{\"id\":\"e1000000-0000-0000-0000-000000000001.2\",\"name\":\"Couple\","
     "\"price_words\":\"25.00\xC2\xA0\xE2\x82\xAC for two\"}],"
     "\"notes\":[],\"state_rows\":[],"
     "\"mine\":[{\"id\":\"e1000000-0000-0000-0000-000000000001.1.1\","
-    "\"text\":\"You work: barman, 22:00 to 06:00\"}],\"mine_notes\":[]}],\"ways\":[{\"id\":\"night\",\"to\":\"night:2026-12-04\"}]}]";
+    "\"text\":\"You work: barman, 22:00 to 06:00\"}],\"mine_notes\":[]}],\"ways\":[{\"id\":\"night\",\"to\":\"night:2026-12-04\"}],\"lead\":[]}]";
 
 static const char golden_two[] =
     "[{\"id\":\"night\",\"night\":20791,\"day_words\":\"Today, Fri 4 Dec\",\"count\":2,"
     "\"earlier\":\"night:2026-12-03\",\"later\":\"night:2026-12-05\","
     "\"earlier_words\":\"Thu 3 Dec\",\"later_words\":\"Sat 5 Dec\","
     "\"calm\":[],\"troubles\":[],\"before\":[],"
-    "\"events\":[{\"id\":\"e1000000-0000-0000-0000-000000000001\",\"title\":\"First\","
-    "\"time_words\":\"20:00 to 23:00\",\"line_up\":\"Not in the calendar yet\","
-    "\"beginning\":\"No text yet\",\"dress\":\"Not said\","
+    "\"events\":[{\"id\":\"e1000000-0000-0000-0000-000000000001\","
     "\"to\":\"event:e1000000-0000-0000-0000-000000000001\","
-    "\"tickets\":[],\"notes\":[{\"text\":\"The website's texts for this event have not arrived here.\"}],"
+    "\"head\":[{\"title\":\"First\",\"time_words\":\"20:00 to 23:00\"}],"
+    "\"facts\":[{\"text\":\"The website's texts for this event have not arrived here.\"}],"
+    "\"miss\":[],\"about\":[],\"tickets\":[],\"notes\":[],"
     "\"state_rows\":[],\"mine\":[],\"mine_notes\":[]},"
-    "{\"id\":\"e1000000-0000-0000-0000-000000000002\",\"title\":\"Second\","
-    "\"time_words\":\"23:00 to 06:00\",\"line_up\":\"Not in the calendar yet\","
-    "\"beginning\":\"No text yet\",\"dress\":\"Not said\","
+    "{\"id\":\"e1000000-0000-0000-0000-000000000002\","
     "\"to\":\"event:e1000000-0000-0000-0000-000000000002\","
-    "\"tickets\":[],\"notes\":[{\"text\":\"The website's texts for this event have not arrived here.\"}],"
+    "\"head\":[{\"title\":\"Second\",\"time_words\":\"23:00 to 06:00\"}],"
+    "\"facts\":[{\"text\":\"The website's texts for this event have not arrived here.\"}],"
+    "\"miss\":[],\"about\":[],\"tickets\":[],\"notes\":[],"
     "\"state_rows\":[],"
     "\"mine\":[{\"id\":\"e1000000-0000-0000-0000-000000000002.2.1\","
-    "\"text\":\"You work: host, 23:00 to 06:00\"}],\"mine_notes\":[]}],\"ways\":[{\"id\":\"night\",\"to\":\"night:2026-12-04\"}]}]";
+    "\"text\":\"You work: host, 23:00 to 06:00\"}],\"mine_notes\":[]}],\"ways\":[{\"id\":\"night\",\"to\":\"night:2026-12-04\"}],\"lead\":[]}]";
 
 static const char golden_failed[] =
     "[{\"id\":\"night\",\"calm\":[],\"troubles\":[{\"id\":\"trouble-1\","
-    "\"text\":\"The events of this night could not be read just now.\"}],\"before\":[],\"events\":[],\"ways\":[]}]";
+    "\"text\":\"The events of this night could not be read just now.\"}],\"before\":[],\"events\":[],\"ways\":[],\"lead\":[]}]";
 
 static const char join_undated[] = "You have a shift whose event is no longer in the calendar. Its day is not known here.";
 
@@ -254,7 +256,7 @@ static void t_open_shifts_skip_tomorrow_and_keep_running_overnight(ctest_t *test
     CHECK(test, join_run(false));
     json = night_kit_to_json(&join_out);
     CHECK(test, night_kit_json_has(json, "\"troubles\":[]"));
-    CHECK(test, night_kit_json_has(json, "You work: barman, 22:00 to 10:00"));
+    CHECK(test, night_kit_json_has(json, "\"text\":\"You: barman, 22:00 to 10:00.\""));
     CHECK(test, !night_kit_json_has(json, "Tomorrow"));
     CHECK(test, !night_kit_json_has(json, "host"));
 }
@@ -300,6 +302,50 @@ static void t_nine_events_forward_rest_and_report_ninth_shift(ctest_t *test) {
                                    "You also work at another event of this night: Event 9"));
 }
 
+static const char *join_run_at(const char *now_text, bool one_night) {
+    rows_data cal_data;
+    rows_data shift_data;
+    if (!night_kit_open_cal(&join_cal, &cal_data) || !night_kit_open_shifts(&join_shifts, &shift_data)) return "";
+    night_ask ask = {.calendar = &cal_data, .shifts = &shift_data, .calendar_state = NIGHT_READ, .shifts_state = NIGHT_READ,
+                     .one_night = one_night, .has_now = true, .now_utc = night_kit_local(now_text)};
+    if (!night_kit_run_join(&ask, &join_out) || !night_kit_check_sound(&join_out)) return "";
+    return night_kit_to_json(&join_out);
+}
+
+static void t_line_up_missing_boundaries(ctest_t *test) {
+    static const struct {
+        const char *now_text;
+        bool missing;
+    } cases[] = {
+        {"2026-12-04 23:00:00", true},  {"2026-12-04 22:00:00", true},  {"2026-12-04 21:59:00", false},
+        {"2026-12-11 12:00:00", true},  {"2026-12-11 23:00:00", true},  {"2026-12-12 12:00:00", false},
+    };
+    night_kit_event_spec event = {1, "2026-12-11 22:00:00", "2026-12-12 04:00:00", "Winter Set", 1, 0, {0}};
+    night_kit_reset();
+    night_kit_add_event(&event);
+    for (size_t index = 0; index < sizeof cases / sizeof cases[0]; index++) {
+        const char *json = NULL;
+        CHECK(test, night_kit_collect_cal("2026-12-11", cases[index].now_text, &join_cal));
+        CHECK(test, night_kit_collect_shifts(NIGHT_KIT_PERSON_SAM, "2026-12-11", cases[index].now_text, &join_shifts));
+        json = join_run_at(cases[index].now_text, true);
+        CHECK(test, night_kit_json_has(json, "\"miss\":[{\"text\":\"Line-up missing\"}]") == cases[index].missing);
+        CHECK(test, !night_kit_json_has(json, "Not") && !night_kit_json_has(json, "yet"));
+    }
+}
+
+static void t_unknown_facts_are_omitted(ctest_t *test) {
+    night_kit_event_spec event = {1, "2026-12-20 22:00:00", "2026-12-21 04:00:00", "Quiet Set", 1, 0, {0}};
+    const char *json = NULL;
+    night_kit_reset();
+    night_kit_add_event(&event);
+    CHECK(test, night_kit_collect_cal("2026-12-20", "2026-12-04 12:00:00", &join_cal));
+    CHECK(test, night_kit_collect_shifts(NIGHT_KIT_PERSON_SAM, "2026-12-20", "2026-12-04 12:00:00", &join_shifts));
+    json = join_run_at("2026-12-04 12:00:00", true);
+    CHECK(test, night_kit_json_has(json, "\"miss\":[]") && night_kit_json_has(json, "\"about\":[]"));
+    CHECK(test, !night_kit_json_has(json, "Not") && !night_kit_json_has(json, "yet"));
+    CHECK(test, !night_kit_json_has(json, "Dress:") && !night_kit_json_has(json, "Line-up:"));
+}
+
 CTEST_SUITE("night_join",
             {"shift_under_event_golden", t_a_shift_under_its_event_matches_the_simple_golden},
             {"two_events_golden", t_two_events_with_a_shift_at_the_second_match_golden},
@@ -314,4 +360,6 @@ CTEST_SUITE("night_join",
             {"missing_parent_cal_missing_shift_planned", t_missing_parent_cal_without_event_while_shift_is_planned},
             {"open_shifts_tomorrow_and_overnight", t_open_shifts_skip_tomorrow_and_keep_running_overnight},
             {"cancelled_state_and_shift_note", t_cancelled_event_puts_state_and_shift_note},
+            {"line_up_missing_boundaries", t_line_up_missing_boundaries},
+            {"unknown_facts_are_omitted", t_unknown_facts_are_omitted},
             {"nine_events_rest_and_ninth_shift", t_nine_events_forward_rest_and_report_ninth_shift})

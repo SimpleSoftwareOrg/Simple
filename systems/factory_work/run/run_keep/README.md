@@ -12,9 +12,9 @@ adds the instance and binds the two requests to the process driver.
 | module name | `run.keep`; descriptor `run_keep_module` |
 | handles | `run.wanted`, `clock.tick`, `rt.started` |
 | emits | `proc.start_wanted` or `run.refused` (1 per want), `proc.kill_wanted` and `run.lost` (at most 4 of each per tick), `run.lost` (at most 4 per start), `clock.wake` (at most 1 per step) |
-| folds | `run.refused`, `run.lost`, all nine `proc` entries, `clock.tick`, `clock.wake`, `rt.started` into `run.table` |
-| state | `run_table`, 2,104 bytes: 32 slots of 64 bytes, `starts`, `wake_s`, the counters `refused`, `strays`, `dropped` and `counts[8]` |
-| scratch | 2,144 bytes: a copy of the table that the handler folds its input and its own records into, to compute the wake |
+| folds | `run.refused`, `run.project.set`, `run.lost`, all nine `proc` entries, `clock.tick`, `clock.wake`, `rt.started` into `run.table` |
+| state | `run_table`, 4,168 bytes: 32 slots of 64 bytes, the last 128 runs of other projects, `starts`, `wake_s`, the counters `refused`, `strays`, `dropped` and `counts[8]` |
+| scratch | 4,208 bytes: a copy of the table that the handler folds its input and its own records into, to compute the wake |
 
 ## The state machine
 
@@ -37,6 +37,19 @@ A handler decides on the table as it was before its record; only folds change th
 "Live" is requested or started. "Ended" is exited, killed, timed out, unknown or refused. A run is in exactly one
 slot. No run is ever started twice: only a want emits a start, and a want for a `run_id` still in the table is
 refused.
+
+## The project
+
+The modules of a run ask for a program by its plain name (`gh-issue`, `git-push`) and for the folder `mirror`. `run.keep` is
+the only one that starts programs, so it alone turns them into those of the run's project (`lib/fmt/project_rows`:
+`gh-issue-p2`, `mirror-p2`), and no module can forget it. `run.wanted` keeps the plain words, `proc.start_wanted` has those of
+the project. A program that all projects share keeps its name.
+
+`run.project.set` says which project a run belongs to. A step names its run in its id. The steps of a publish and the
+question about a pull request count by themselves, so there `task_id` is the run. The table keeps the last 128 runs that are
+not of project 1; a run it does not know is of project 1. When a run leaves the table, `projects.dropped` keeps its number:
+a run up to that number that is not in the table may be of any project, so a program or a mirror of a project is refused
+for it (reason 1). The shared programs, such as those that remove files, still start.
 
 ## Deadlines in seconds
 

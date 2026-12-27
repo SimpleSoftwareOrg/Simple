@@ -89,6 +89,7 @@ bool shrun_change_file(shrun *run, core_str_t path, treerows_mode mode, core_str
 bool shrun_change_append(shrun *run, core_str_t path, treerows_mode mode, core_str_t added);
 bool shrun_change_gone(shrun *run, core_str_t path, treerows_mode mode);
 bool shrun_change_take(shrun *run, const shrun_change *change, core_str_t word);
+void shrun_change_drop_unused(shrun *run);
 bool shrun_change_close_capture(shrun *run, const shrun_capture *capture);
 
 #endif

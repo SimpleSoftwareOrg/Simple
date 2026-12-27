@@ -147,7 +147,18 @@ static void t_bad_tools_of_a_second_project_stop_the_start(ctest_t *test) {
     check_bad_tools(test, "/srv/no-such-folder/tools", "factory: projects.conf: the tools of project 2 must be an existing directory");
 }
 
+static void t_a_closed_project_needs_no_tools(ctest_t *test) {
+    CHECK(test, begin());
+    tell(wired_first);
+    tell(wired_second);
+    tell_tools("/srv/no-such-folder/tools");
+    tell("state=closed\n");
+    CHECK(test, starts());
+    again_files_remove();
+}
+
 CTEST_SUITE("factory_wired", {"the_first_project_is_what_the_file_says", t_the_first_project_is_what_the_file_says},
             {"the_tools_of_the_first_project_come_from_the_file", t_the_tools_of_the_first_project_come_from_the_file},
             {"a_second_project_gets_its_rows_and_its_tools", t_a_second_project_gets_its_rows_and_its_tools},
-            {"bad_tools_of_a_second_project_stop_the_start", t_bad_tools_of_a_second_project_stop_the_start})
+            {"bad_tools_of_a_second_project_stop_the_start", t_bad_tools_of_a_second_project_stop_the_start},
+            {"a_closed_project_needs_no_tools", t_a_closed_project_needs_no_tools})

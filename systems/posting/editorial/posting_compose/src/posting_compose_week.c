@@ -1,6 +1,7 @@
 #include <string.h>
 
 #include "systems/posting/editorial/posting_compose/src/posting_compose_internal.h"
+#include "systems/posting/editorial/posting_values/posting_values.h"
 #include "systems/posting/editorial/posting_when/posting_when.h"
 #include "systems/posting/shared/posting_phase/posting_phase.h"
 #include "systems/posting/shared/posting_zone/posting_zone.h"
@@ -36,8 +37,7 @@ static posting_zone_setting posting_compose_week_zone(const posting_compose_run 
 
 static bool posting_compose_week_year_u16(int32_t year, uint16_t *out) {
     if (year < POSTING_ZONE_FIRST_YEAR || year > POSTING_ZONE_LAST_YEAR) return false;
-    *out = (uint16_t)year;
-    return true;
+    return posting_values_narrow_u16((size_t)year, out);
 }
 
 static posting_when_moment posting_compose_week_moment(int32_t local_day) {

@@ -4,10 +4,12 @@
 
 #include "systems/factory_work/run/run_say/src/run_say_internal.h"
 
-void run_screen_say_log_title(core_buf_t *into, uint64_t run_id, const run_ledger_row *row) {
+void run_screen_say_log_title(core_buf_t *into, const run_screen_sight *sight, uint64_t run_id, const run_ledger_row *row) {
     run_words_count(into, "Log of run ", run_id, "");
     if (row == NULL) return;
-    run_words_count(into, ", #", row->issue, ": ");
+    run_words_count(into, ", #", row->issue, "");
+    run_screen_put_project(into, sight, row);
+    run_words_put(into, ": ");
     run_screen_put_other_state(into, row);
 }
 

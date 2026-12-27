@@ -42,7 +42,7 @@ NUMBER_MOST, ROWS_MOST = 65535, 100
 READ = re.compile(r"[a-z][a-z0-9_]*(\.[a-z][a-z0-9_]*)*")
 BLOCK_KEYS = {"name": str, "title": str, "says": str, "family": str, "need": list, "pages": list, "needs_place": str,
               "self_titled": bool, "quiet": bool, "settings": list, "sources": list}
-BLOCK_MAY = {"any": bool, "weight": list, "join": dict, "document": list, "icon": str}
+BLOCK_MAY = {"any": bool, "weight": list, "join": dict, "document": list, "narrow": list, "icon": str}
 PAGE_KEYS = {"name": str, "title": str, "family": str, "need": list, "most": int, "sheet": list}
 SETTING_KEYS = {"key": str, "title": str, "counts": str, "first": str}
 SETTING_MAY = {"least": int, "most": int, "step": int, "choices": list, "read": str}
@@ -141,6 +141,8 @@ def check_source(source, joined, where):
 
 
 def check_drawing(block, where):
+    if "narrow" in block:
+        narrow_parts(block)
     if "weight" in block or "document" in block:
         if len(block.get("weight", [])) != 3:
             raise InputError(f"{where}: a block with a document has a 'weight' of three numbers")
@@ -404,7 +406,45 @@ def words_file(blocks, pages, gone, lock):
     return "".join(line + "\n" for line in lines)
 
 
-def document_of(block):
+def parts_named(part):
+    """The parts a part draws: its child, its children, the form of its rows."""
+    children = part.get("children", [])
+    named = [children["componentId"]] if isinstance(children, dict) else list(children)
+    return named + ([part["child"]] if "child" in part else [])
+
+
+def paths_of(value):
+    if isinstance(value, list):
+        return set().union(*map(paths_of, value))
+    if not isinstance(value, dict):
+        return set()
+    own = {value[key] for key in ("@path", "path") if isinstance(value.get(key), str)}
+    return own | set().union(*map(paths_of, value.values()))
+
+
+def narrow_parts(block):
+    """The document of a narrow window: the parts of `narrow` in place of those with the same id, without what then stands nowhere."""
+    where = f"{BLOCKS}/{block['name']}.json: 'narrow'"
+    if "document" not in block:
+        raise InputError(f"{where} needs a 'document'")
+    parts = {part["id"]: part for part in block["document"] + block["narrow"]}
+    standing, open_names = [], ["root"]
+    while open_names:
+        name = open_names.pop(0)
+        if name not in parts or name in standing:
+            raise InputError(f"{where}: the part \"{name}\" is missing, or stands twice")
+        standing.append(name)
+        open_names += parts_named(parts[name])
+    unused = [part["id"] for part in block["narrow"] if part["id"] not in standing]
+    if unused:
+        raise InputError(f"{where}: {', '.join(unused)} stands nowhere")
+    kept = [part for name, part in parts.items() if name in standing]
+    if paths_of(kept) != paths_of(block["document"]):
+        raise InputError(f"{where}: shows other columns than the document")
+    return kept
+
+
+def document_of(block, components):
     sources = {}
     for source in [block["join"]] if "join" in block else block["sources"]:
         sources[source["name"]] = {"read": source["read"]}
@@ -414,10 +454,10 @@ def document_of(block):
             sources[source["name"]]["rows"] = source["rows"]
     screen = {"title": block["title"], "icon": block.get("icon", "home"), "sources": sources}
     whole = {"surfaceId": block["name"], "catalogId": CATALOG, "metadata": {"extensions": {"simple_screen": screen}},
-             "components": block["document"]}
+             "components": components}
     text = json.dumps(whole, ensure_ascii=False, separators=(",", ":"))
-    if len(text.encode()) > DOCUMENT_BYTES or len(block["document"]) > DOCUMENT_PARTS:
-        raise InputError(f"{BLOCKS}/{block['name']}.json: the document has {len(text.encode())} bytes and {len(block['document'])} parts, "
+    if len(text.encode()) > DOCUMENT_BYTES or len(components) > DOCUMENT_PARTS:
+        raise InputError(f"{BLOCKS}/{block['name']}.json: the document has {len(text.encode())} bytes and {len(components)} parts, "
                          f"at most {DOCUMENT_BYTES} and {DOCUMENT_PARTS}")
     return text
 
@@ -466,7 +506,10 @@ def source_lines(block, name):
 
 
 def drawn_row(block, lock, name):
-    parts = [f".name = {literal(block['name'])}", f".document = {name}_document", f".sources = {name}_sources" if block["sources"] else ".sources = NULL"]
+    parts = [f".name = {literal(block['name'])}", f".document = {name}_document"]
+    if "narrow" in block:
+        parts.append(f".narrow = {name}_narrow")
+    parts.append(f".sources = {name}_sources" if block["sources"] else ".sources = NULL")
     if "join" in block:
         parts += [f".join = {block['join']['fill']}", f".joined = &{block['join']['table']}"]
     return laid_out(parts + [f".number = {lock.numbers['block'][block['name']]}", f".source_count = {len(block['sources'])}"])
@@ -479,8 +522,11 @@ def drawn_parts(blocks, lock):
         if "document" not in block:
             continue
         name = f"face_block_{block['name']}"
-        text = [f"static const char {name}_document[] ="] + literal_lines(document_of(block))
+        text = [f"static const char {name}_document[] ="] + literal_lines(document_of(block, block["document"]))
         text[-1] += ";"
+        if "narrow" in block:
+            text += [f"static const char {name}_narrow[] ="] + literal_lines(document_of(block, narrow_parts(block)))
+            text[-1] += ";"
         text += source_lines(block, name) + [""]
         if used + len(text) + 2 > FILE_LINES:
             parts.append([])

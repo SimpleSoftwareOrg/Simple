@@ -254,8 +254,8 @@ static void t_show_parts_change_can_edit(ctest_t *test) {
         .place = "changes the post that is live",
         .written = NULL,
         .online =
-            "this post is live and stays online as it is. Nothing has to be done unless the text online is wrong. To correc"
-            "t it, approve this new text.",
+            "this post is live and stays online as it is, also after the approval. Nothing has to be done unless the text online is"
+            " wrong. To correct it, approve this new text, then change it there by hand.",
         .want_twice = 0u};
     show_parts_run(test, SHOW_KIT_CHANGE_CAN_EDIT, &expect);
 }
@@ -272,8 +272,8 @@ static void t_show_parts_change_no_edit(ctest_t *test) {
         .place = "is not sent while the old post is online, because this channel cannot change that one",
         .written = NULL,
         .online =
-            "this post is live and stays online as it is. Nothing has to be done unless the text online is wrong. To correc"
-            "t it, change it by hand in the channel, or call withdraw, then edit, approve and schedule to send a new one.",
+            "this post is live and stays online as it is, also after the approval. Nothing has to be done unless the text online is"
+            " wrong. To correct it, change it by hand in the channel, or call withdraw, then edit, approve and schedule to send a new one.",
         .want_twice = 0u};
     show_parts_run(test, SHOW_KIT_CHANGE_NO_EDIT, &expect);
 }

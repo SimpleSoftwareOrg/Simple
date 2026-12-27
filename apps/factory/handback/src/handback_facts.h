@@ -3,11 +3,14 @@
 
 #include <stdbool.h>
 
+#include "lib/mod/project/catalog/project_book.h"
 #include "lib/rt/evhandback/evhandback.h"
 #include "systems/factory_work/run/run_ledger/run_ledger.h"
 #include "systems/factory_work/task/task_keep/task_keep.h"
 
-bool handback_ledger(const run_ledger_book *book, evhandback_answer *answer);
+const project_book *handback_projects(const evhost *host);
+bool handback_held(const project_book *book, char *into, size_t bytes);
+bool handback_ledger(const run_ledger_book *book, const project_book *projects, evhandback_answer *answer);
 bool handback_tasks(const task_book *book, evhandback_answer *answer);
 
 #endif

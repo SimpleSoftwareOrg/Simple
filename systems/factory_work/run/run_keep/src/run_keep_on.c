@@ -53,14 +53,18 @@ static void post_step(const ev_view *view, ev_out *out) {
 
 void run_keep_on_wanted(const ev_view *view, const ev_head *head, const run_wanted *event, ev_out *out) {
     run_after *after = run_keep_begin(view, head, out);
-    uint32_t tail_bytes = 0;
-    const unsigned char *tail = ev_view_tail(view, &tail_bytes);
+    ev_bytes bytes = {.bytes = NULL, .len = 0};
+    run_keep_tail tail;
     uint8_t reason;
+    bytes.bytes = ev_view_tail(view, &bytes.len);
     if (after == NULL) return;
     reason = refusal_of(&after->table, event->run_id);
+    if (reason == 0u && !run_keep_tail_of(&after->table, event, bytes, &tail)) reason = RUN_REFUSED_AT_CAPACITY;
     if (reason == 0u) {
         proc_start_wanted start = start_of(&after->table, head, event);
-        (void)run_keep_send_start(out, &start, tail, tail_bytes);
+        start.program_bytes = tail.name_bytes & UINT16_MAX;
+        start.cwd_bytes = tail.folder_bytes & UINT16_MAX;
+        (void)run_keep_send_start(out, &start, &tail);
     } else {
         run_refused refused = {.run_id = event->run_id, .task_id = event->task_id, .reason = reason};
         (void)run_keep_send_refused(out, &refused);

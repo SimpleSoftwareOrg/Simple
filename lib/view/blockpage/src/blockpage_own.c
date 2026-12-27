@@ -2,11 +2,12 @@
 
 static const core_str_t own_none = {0};
 static const char own_shared[] =
-    ",{'id':'_more','component':'Column','align':'start','children':['_more__t','_more__n']}"
+    ",{'id':'_more','component':'Column','align':'start','children':['_more__n','_more__s']}"
     ",{'id':'_more__t','component':'Text','variant':'caption','juiVerbatim':true,'text':{'@path':'words'}}"
-    ",{'id':'_more__n','component':'Column','children':{'path':'next','componentId':'_next'}}"
-    ",{'id':'_next','component':'Button','child':'_next__t','action':{'event':{'name':'_next','context':"
-    "{'list':{'@path':'list'},'after':{'@path':'after'}}}}},{'id':'_next__t','component':'Text','text':'Show the next ones'}"
+    ",{'id':'_more__s','component':'Column','children':{'path':'note','componentId':'_more__t'}}"
+    ",{'id':'_more__n','component':'Column','juiRows':true,'children':{'path':'next','componentId':'_next'}}"
+    ",{'id':'_next','component':'Button','variant':'borderless','child':'_next__t','action':{'event':{'name':'_next','context':"
+    "{'list':{'@path':'list'},'after':{'@path':'after'}}}}},{'id':'_next__t','component':'Text','juiVerbatim':true,'text':{'@path':'words'}}"
     ",{'id':'_place','component':'Column','align':'start','children':['_more__t','_place__n']}"
     ",{'id':'_place__n','component':'Column','children':{'path':'first','componentId':'_first'}}"
     ",{'id':'_first','component':'Button','child':'_first__t','action':{'event':{'name':'_first','context':"
@@ -17,13 +18,13 @@ static const char own_foot[] =
     ",{'id':'_quiet','component':'Column','children':{'path':'/_/quiet','componentId':'_state'}}";
 
 static const char own_who[] =
-    ",{'id':'_who','component':'Text','variant':'caption','juiVerbatim':true,'text':{'@path':'/_/who'}}";
+    ",{'id':'_who','component':'Text','variant':'caption','juiTone':'quiet','juiVerbatim':true,'text':{'@path':'/_/who'}}";
 
 static void own_root(blockpage_work *work) {
     const blockpage *build = work->build;
     core_buf_t *out = &work->parts;
     bool menu = blockpage_has_menu(build);
-    if (menu && build->page.wide >= BLOCKPAGE_NARROW_BELOW) {
+    if (blockpage_has_side(build)) {
         frame_put(out, ",{'id':'root','component':'Row','align':'stretch','children':['_side','_middle']}", own_none);
     } else {
         frame_put(out, ",{'id':'root','component':'Column','children':['_middle'", own_none);
@@ -37,7 +38,7 @@ static void own_root(blockpage_work *work) {
 static uint32_t own_spare(const blockpage *build) {
     uint32_t room = build->page.wide;
     if (build->has_body) return 0;
-    if (room >= BLOCKPAGE_NARROW_BELOW && blockpage_has_menu(build)) room -= BLOCKPAGE_SIDE;
+    if (blockpage_has_side(build)) room -= BLOCKPAGE_SIDE;
     return room > BLOCKPAGE_ROOM_MOST ? (room - BLOCKPAGE_ROOM_MOST) / BLOCKPAGE_ROOM_STEP : 0;
 }
 
@@ -60,7 +61,7 @@ static void own_scroll(blockpage_work *work) {
         frame_put(out, ",'_~'", (core_str_t){.ptr = build->pieces[index].key, .len = build->pieces[index].key_bytes});
     }
     if (build->has_body) frame_put(out, ",'c_body'", own_none);
-    frame_put(out, blockpage_names_who(build) ? ",'_quiet','_who','_answers']}" : ",'_quiet','_answers']}", own_none);
+    frame_put(out, blockpage_names_who(build) && !blockpage_has_side(build) ? ",'_quiet','_who','_answers']}" : ",'_quiet','_answers']}", own_none);
 }
 
 static void own_parts(blockpage_work *work) {
@@ -130,11 +131,6 @@ static void own_quiet(blockpage_work *work) {
     core_buf_put_char(&work->data, ']');
 }
 
-static core_str_t own_from(const blockpage_work *work, size_t from) {
-    core_str_t all = core_buf_str(&work->data);
-    return (core_str_t){.ptr = all.ptr + from, .len = all.len - from};
-}
-
 static void own_data(blockpage_work *work) {
     core_buf_t *out = &work->data;
     frame_put(out, "{'_':", own_none);
@@ -145,13 +141,13 @@ static void own_data(blockpage_work *work) {
     blockpage_notes_words(work);
     own_quiet(work);
     core_buf_put_char(out, '}');
-    work->top = own_from(work, from);
+    work->top = (core_str_t){.ptr = core_buf_str(out).ptr + from, .len = core_buf_len(out) - from};
     frame_put(out, ",'nav':", own_none);
     from = core_buf_len(out);
     frame_put(out, "{'route':", own_none);
-    frame_put_string(out, work->build->page.route);
+    frame_put_string(out, blockpage_menu_lit(work->build));
     core_buf_put_char(out, '}');
-    work->route = own_from(work, from);
+    work->route = (core_str_t){.ptr = core_buf_str(out).ptr + from, .len = core_buf_len(out) - from};
     frame_put(out, ",'~':[]}", core_str_from_cstr(screendoc_answers));
 }
 

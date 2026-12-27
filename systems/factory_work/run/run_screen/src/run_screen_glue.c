@@ -59,6 +59,12 @@ static void run_screen_view_thunk_answered(void *state, const ev_head *head, con
     run_screen_view_on_answered(state, head, &event);
 }
 
+static void run_screen_view_thunk_asked(void *state, const ev_head *head, const unsigned char *payload) {
+    run_asked event;
+    memcpy(&event, payload, sizeof event);
+    run_screen_view_on_asked(state, head, &event);
+}
+
 static void run_screen_view_thunk_again_asked(void *state, const ev_head *head, const unsigned char *payload) {
     run_again_asked event;
     memcpy(&event, payload, sizeof event);
@@ -71,6 +77,14 @@ static void run_screen_view_thunk_patch_ready(void *state, const ev_head *head, 
     uint32_t fixed = sizeof event;
     ev_bytes tail = {.bytes = payload + fixed, .len = head->len - fixed};
     run_screen_view_on_patch_ready(state, head, &event, tail);
+}
+
+static void run_screen_view_thunk_guarded(void *state, const ev_head *head, const unsigned char *payload) {
+    run_patch_guarded event;
+    memcpy(&event, payload, sizeof event);
+    uint32_t fixed = sizeof event;
+    ev_bytes tail = {.bytes = payload + fixed, .len = head->len - fixed};
+    run_screen_view_on_guarded(state, head, &event, tail);
 }
 
 static void run_screen_view_thunk_window(void *state, const ev_head *head, const unsigned char *payload) {
@@ -190,10 +204,13 @@ static const ev_handler run_screen_handlers[] = {
 static const ev_fold run_screen_view_folds[] = {
     {.kind = RUN_ANSWERED, .least = sizeof(run_answered), .entry = &run_answered_entry,
      .fold = run_screen_view_thunk_answered},
+    {.kind = RUN_ASKED, .least = sizeof(run_asked), .entry = &run_asked_entry, .fold = run_screen_view_thunk_asked},
     {.kind = RUN_AGAIN_ASKED, .least = sizeof(run_again_asked), .entry = &run_again_asked_entry,
      .fold = run_screen_view_thunk_again_asked},
     {.kind = RUN_PATCH_READY, .least = sizeof(run_patch_ready), .entry = &run_patch_ready_entry,
      .fold = run_screen_view_thunk_patch_ready},
+    {.kind = RUN_PATCH_GUARDED, .least = sizeof(run_patch_guarded), .entry = &run_patch_guarded_entry,
+     .fold = run_screen_view_thunk_guarded},
     {.kind = RUN_OUTPUT_WINDOW, .least = sizeof(run_output_window), .entry = &run_output_window_entry,
      .fold = run_screen_view_thunk_window},
     {.kind = RUN_CLOCK_TICK, .least = sizeof(clock_tick), .entry = &clock_tick_entry, .fold = run_screen_view_thunk_tick},

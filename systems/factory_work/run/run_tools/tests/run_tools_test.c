@@ -162,6 +162,21 @@ static void t_a_run_shows_its_files(ctest_t *test) {
     CHECK(test, shows(2, "run: 20\nissue: 2\nstate: failed at clone (unknown reason)\n"));
 }
 
+static void t_a_run_names_its_protected_files(ctest_t *test) {
+    CHECK(test, run_tools_bench_open(false));
+    memset(&book, 0, sizeof book);
+    memset(&screen, 0, sizeof screen);
+    book.used = 1;
+    book.rows[0] = (run_ledger_row){.run_id = 10, .issue = 1, .phase = RUN_PHASE_READY, .files = 1, .patch_bytes = 9, .patch = {1}};
+    CHECK(test, run_tools_bench_rows(&book));
+    CHECK_EQ_I64(test, run_tools_bench_call(RUN_TOOLS_RUN, 1, "{\"run\":10}"), EVTEST_OK);
+    CHECK(test, shows(1, "\nprotected files: not known here"));
+    screen.guards[0].run_id = 10;
+    CHECK(test, run_tools_bench_screen(&screen));
+    CHECK_EQ_I64(test, run_tools_bench_call(RUN_TOOLS_RUN, 2, "{\"run\":10}"), EVTEST_OK);
+    CHECK(test, shows(2, "\nprotected files: none"));
+}
+
 static void hold_long_log(const char *leak) {
     memset(&screen, 0, sizeof screen);
     memset(&book, 0, sizeof book);
@@ -237,8 +252,8 @@ static bool may_handle(uint16_t kind) {
 }
 
 static bool may_emit(uint16_t kind) {
-    return kind == RUN_CALL_REPLY || kind == RUN_ASKED || kind == RUN_START_ASKED || kind == RUN_AGAIN_ASKED || kind == RUN_SHOW_READ ||
-           kind == RUN_SAID_READ;
+    return kind == RUN_CALL_REPLY || kind == RUN_ASKED || kind == RUN_START_ASKED || kind == RUN_PROJECT_ASKED || kind == RUN_AGAIN_ASKED ||
+           kind == RUN_SHOW_READ || kind == RUN_SAID_READ || kind == RUN_LIST_ASKED;
 }
 
 static void t_the_module_cannot_reach_the_raw_output(ctest_t *test) {
@@ -263,6 +278,7 @@ CTEST_SUITE("run_tools",
             {"an_empty_list_is_asked_for_once", t_an_empty_list_is_asked_for_once},
             {"runs_are_read_from_the_ledger", t_runs_are_read_from_the_ledger},
             {"a_run_shows_its_files", t_a_run_shows_its_files},
+            {"a_run_names_its_protected_files", t_a_run_names_its_protected_files},
             {"the_longest_log_is_cut_and_hidden", t_the_longest_log_is_cut_and_hidden},
             {"only_the_newest_log_can_be_read", t_only_the_newest_log_can_be_read},
             {"the_raw_output_is_in_no_reply", t_the_raw_output_is_in_no_reply},
