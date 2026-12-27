@@ -31,6 +31,11 @@ static bool loopwork_ask_aside(loopwork *work, const loopbook_ticket *ticket, lo
     looptext_put(&work->asks, " (");
     core_buf_put_str(&work->asks, loopwork_run_state(work));
     looptext_put(&work->asks, ")");
+    if (ticket->ends > LOOPBOOK_ENDS) {
+        looptext_put(&work->asks, ", ");
+        core_buf_put_u64(&work->asks, ticket->ends);
+        looptext_put(&work->asks, " runs of this ticket have ended, whatever their reasons");
+    }
     return loopwork_ask(work);
 }
 
@@ -61,7 +66,8 @@ static bool loopwork_ask_machine(loopwork *work, const loopbook_ticket *ticket) 
 }
 
 static bool loopwork_after_66(loopwork *work, const loopbook_ticket *ticket, looprules_then then) {
-    if (then == LOOPRULES_ASIDE && !loopwork_ask_machine(work, ticket)) return false;
+    const bool machine = looprules_rule(LOOPRULES_MACHINE, ticket->machines - 1u).then == LOOPRULES_ASIDE;
+    if (then == LOOPRULES_ASIDE && !(machine ? loopwork_ask_machine(work, ticket) : loopwork_ask_aside(work, ticket, LOOPRULES_MACHINE))) return false;
     return !loopbook_machine_is_down(&work->book) || loopwork_say_not_ready(work, ticket);
 }
 
