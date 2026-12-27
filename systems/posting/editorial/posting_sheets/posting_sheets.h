@@ -72,5 +72,6 @@ void posting_sheets_collect_waiting(const posting_page_wait_source *source, cons
 void posting_sheets_collect_planned(const posting_page_wait_source *source, const void *user);
 void posting_sheets_collect_not_sent(const posting_page_wait_source *source, const void *user);
 void posting_sheets_collect_post(const posting_page_show_source *source, const void *user);
+bool posting_sheets_is_left_post(const uint8_t post_id[EDITORIAL_ID_BYTES], const posting_sheets_viewer *viewer);
 
 #endif

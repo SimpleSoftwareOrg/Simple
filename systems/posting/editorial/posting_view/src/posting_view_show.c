@@ -68,11 +68,6 @@ static void append_show_head(posting_view_buf *buf, const posting_view_ctx *ctx,
     posting_view_put_no_step(buf, "do: ", posting_view_no_step(facts, entry), "\n");
 }
 
-static void append_wanted_again(posting_view_buf *buf, const posting_view_facts *facts, const posts_entry *entry) {
-    posting_answer_lines_put_wanted_again(buf, facts->content, posting_facts_wanted_since_us(facts, entry->post_id),
-                                          posting_facts_withdrawn_for(facts, entry->post_id));
-}
-
 static void append_show_approval(const posting_view_ctx *ctx, const posts_entry *entry, posting_view_buf *reply) {
     static const posting_view_labels labels = {"needs: ", "\ndo: ", "\n", true};
     const posting_ask_outlook *after;
@@ -82,7 +77,8 @@ static void append_show_approval(const posting_view_ctx *ctx, const posts_entry 
     posting_view_say_proposed(reply, ctx, entry, after);
     approval_words_show(reply, &after->post, posts_text_of(ctx->facts.posts, entry->post_id));
     posting_page_put_taken_down(reply, &after->post);
-    append_wanted_again(reply, &ctx->facts, entry);
+    posting_answer_lines_put_wanted_again(reply, ctx->facts.content, posting_facts_wanted_since_us(&ctx->facts, entry->post_id),
+                                          posting_facts_withdrawn_for(&ctx->facts, entry->post_id));
 }
 
 static void append_show_pictures(const posting_view_ctx *ctx, const posts_entry *entry, posting_view_buf *reply) {
@@ -148,11 +144,6 @@ void posting_view_visit_show_page(const posting_view_ctx *ctx, posting_view_buf 
                                   const posting_page_show_input *input, const posting_view_show_cbs *cbs) {
     posting_view_scratch *scratch = ctx->scratch;
     posting_page_show_room room = {
-        .wait = {.row_text = scratch->wait_text, .row_text_cap = sizeof scratch->wait_text,
-                 .channel = scratch->wait_channel, .channel_cap = sizeof scratch->wait_channel,
-                 .beginning = scratch->wait_beginning, .beginning_cap = sizeof scratch->wait_beginning,
-                 .moment = scratch->wait_moment, .moment_cap = sizeof scratch->wait_moment,
-                 .lang = scratch->wait_lang, .picture = &scratch->wait_picture, .parts = &scratch->wait_parts},
         .place_ctx = ctx, .get_place = cbs->get_place, .get_ticket = cbs->get_ticket,
         .prices = ctx->show_prices, .prices_cap = POSTING_PAGE_PRICES_MAX,
         .ticket = scratch->show_ticket, .ticket_cap = sizeof scratch->show_ticket,
@@ -160,6 +151,7 @@ void posting_view_visit_show_page(const posting_view_ctx *ctx, posting_view_buf 
         .place_chan = scratch->show_place_chan[0], .place_chan_cap = sizeof scratch->show_place_chan[0],
         .work = ctx->show_work};
     posting_page_show_source src = {.input = input, .sheet = sheet, .room = &room};
+    posting_view_wait_room(scratch, &room.wait);
     cbs->visit(&src, cbs->user);
 }
 

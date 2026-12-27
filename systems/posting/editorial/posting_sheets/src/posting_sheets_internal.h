@@ -18,7 +18,8 @@ typedef struct posting_sheets_source {
     int32_t base_offset_s;
     uint8_t post_state;
     uint8_t channel;
-    uint8_t reserved[2];
+    uint8_t dropped_warnings;
+    uint8_t reserved;
 } posting_sheets_source;
 
 enum {
