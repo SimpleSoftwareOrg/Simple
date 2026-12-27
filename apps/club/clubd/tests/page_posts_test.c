@@ -128,15 +128,16 @@ static void t_staff_with_a_posting_role_learn_nothing_either(ctest_t *test) {
     CHECK(test, posts_kit_look("/posts", "page01") && page_kit_says("Quiz night"));
 }
 
-static void t_the_viewer_sees_the_same_as_before(ctest_t *test) {
+static void t_the_viewer_reads_the_posts_and_no_name(ctest_t *test) {
     CHECK(test, page_posts_open("PAGE_VIEWER_CLIENT_ID=0123456789abcdef0123456789abcdef.access\n"));
     clubd_kit_sim.memory.pages.viewer = hostsim_setting("reader_client_id");
     clubd_kit_sim.memory.pages.server.config.signin.site.token.audience = hostsim_setting("audience");
-    for (uint32_t index = POSTS_KIT_NOT_SENT; index < PAGE_POSTS_ADDRESSES; index++) {
-        CHECK(test, page_posts_like_a_missing_one(page_posts_address(index), "service_reader"));
-    }
-    CHECK(test, posts_kit_look("/menu", "service_reader") && !page_kit_says("_go./posts"));
-    CHECK_EQ_STR(test, page_posts_text(), "");
+    CHECK(test, posts_kit_look("/posts", "service_reader") && page_kit_says(page_posts_link(POSTS_KIT_WAITING)));
+    CHECK_EQ_STR(test, page_posts_told(), "");
+    CHECK(test, posts_kit_look(page_posts_link(POSTS_KIT_WAITING), "service_reader") && page_kit_says(posts_kit_texts[POSTS_KIT_WAITING]));
+    CHECK(test, page_kit_says("but not approve them yet"));
+    CHECK_EQ_STR(test, page_posts_told(), "");
+    CHECK(test, posts_kit_look("/menu", "service_reader") && page_kit_says("_go./posts"));
 }
 
 static bool page_posts_shut(const char *address, const char *token) {
@@ -213,7 +214,7 @@ CTEST_SUITE("clubd_page_posts", {"an_owner_with_a_role_sees_the_three_lists", t_
             {"each_post_has_its_page_and_the_way_back", t_each_post_has_its_page_and_the_way_back},
             {"nobody_else_learns_that_the_page_is_there", t_nobody_else_learns_that_the_page_is_there},
             {"staff_with_a_posting_role_learn_nothing_either", t_staff_with_a_posting_role_learn_nothing_either},
-            {"the_viewer_sees_the_same_as_before", t_the_viewer_sees_the_same_as_before},
+            {"the_viewer_reads_the_posts_and_no_name", t_the_viewer_reads_the_posts_and_no_name},
             {"a_list_of_unsent_posts_without_a_post_is_not_spoken_of", t_a_list_of_unsent_posts_without_a_post_is_not_spoken_of},
             {"an_unknown_number_is_no_post", t_an_unknown_number_is_no_post},
             {"an_owner_without_the_role_reads_nothing", t_an_owner_without_the_role_reads_nothing},

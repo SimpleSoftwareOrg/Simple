@@ -186,10 +186,11 @@ static void put_line(rows *builder, uint16_t shape, const char *name, core_str_t
     rows_text_masked(builder, POSTING_SHEETS_LINE_KEY_TEXT, text, ROWS_MASK_SPACE);
 }
 
-static void put_missing_right(posting_view_buf *buf, size_t way, uint8_t lacks) {
+static void put_missing_right(posting_view_buf *buf, size_t way, uint8_t lacks, const posting_sheets_viewer *viewer) {
     static const char *const why[SAID_WAYS] = {"For the next step", "To send it after all", "To send the new text after all", "",
                                                "To tell what you have seen", "To tell that it is gone", "To tell what you have seen"};
-    if (way == SAID_WAY_YES) posting_sheets_put_no_yes(buf);
+    if (viewer != NULL && viewer->only_looks) posting_view_buf_cstr(buf, "This login only looks.");
+    else if (way == SAID_WAY_YES) posting_sheets_put_no_yes(buf);
     else posting_sheets_put_lacking(buf, why[way], lacks);
 }
 
@@ -203,7 +204,7 @@ static void put_way(rows *builder, uint8_t key, const posting_columns_item *item
         return;
     }
     if (lacks != 0u) {
-        put_missing_right(&buf, way, lacks);
+        put_missing_right(&buf, way, lacks, source->viewer);
     } else {
         posting_view_buf_cstr(&buf, SAID_WAY[way].lead);
         posting_sheets_call(&buf, item, source);

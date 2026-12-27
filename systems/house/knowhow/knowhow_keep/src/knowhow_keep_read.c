@@ -19,19 +19,25 @@ typedef struct knowhow_keep_shown {
 static bool knowhow_keep_opens(const knowhow_keep_read *read, house_caller *caller) {
     if (read == NULL || read->roles == NULL || read->book == NULL || read->text == NULL) return false;
     if (read->receipts == NULL || read->scratch == NULL) return false;
+    if (read->looks) return read->person == 0u;
     call_ticket ticket = {.person = read->person, .caller = CALL_CALLER_PERSON};
     *caller = house_roles_caller(read->roles, &ticket);
     return house_access_knowhow_opens(caller);
 }
 
-static bool knowhow_keep_may_see(const house_caller *caller, const knowhow_keep_article *article) {
+static bool knowhow_keep_may_see(const knowhow_keep_read *read, const house_caller *caller, const knowhow_keep_article *article) {
+    if (read->looks) return article->access == KNOWHOW_ACCESS_STAFF || article->access == KNOWHOW_ACCESS_OWNERS;
     house_article_facts facts = {.access = article->access};
     house_knowhow_ask ask = {.article = &facts, .action = HOUSE_KNOWHOW_GET};
     return house_access_knowhow(caller, &ask).answer == HOUSE_ALLOWED;
 }
 
+static bool knowhow_keep_asks(const knowhow_keep_read *read, const knowhow_keep_article *article) {
+    return !read->looks && knowhow_keep_asked_of(article, read->person);
+}
+
 static bool knowhow_keep_unread(const knowhow_keep_read *read, const knowhow_keep_article *article) {
-    if (!knowhow_keep_asked_of(article, read->person)) return false;
+    if (!knowhow_keep_asks(read, article)) return false;
     return !knowhow_keep_has_read(read->receipts, article->article, article->latest, read->person);
 }
 
@@ -57,7 +63,7 @@ static uint32_t knowhow_keep_select(const knowhow_keep_read *read, const house_c
     uint32_t count = 0;
     for (uint32_t index = 0; index < total && count < KNOWHOW_KEEP_ARTICLES; index++) {
         const knowhow_keep_article *article = &read->book->articles[index];
-        if (article->marks.archived != 0u || !knowhow_keep_may_see(caller, article)) continue;
+        if (article->marks.archived != 0u || !knowhow_keep_may_see(read, caller, article)) continue;
         if (read->to_read && !knowhow_keep_unread(read, article)) continue;
         read->scratch->matches[count] = index & UINT16_MAX;
         count++;
@@ -80,7 +86,7 @@ static void knowhow_keep_describe(const knowhow_keep_read *read, const knowhow_k
     row->tags = parts->parts[KNOWHOW_PART_TAGS];
     row->changed_day = knowhow_columns_today(article->changed_us);
     row->owners_only = knowhow_keep_flag(article->access == KNOWHOW_ACCESS_OWNERS);
-    row->asked = knowhow_keep_flag(knowhow_keep_asked_of(article, read->person));
+    row->asked = knowhow_keep_flag(knowhow_keep_asks(read, article));
     row->read = knowhow_keep_flag(!knowhow_keep_unread(read, article));
     row->everyone = knowhow_keep_flag(article->marks.everyone != 0u);
     row->you = knowhow_keep_flag(knowhow_keep_named(article, read->person));
@@ -142,7 +148,7 @@ static void knowhow_keep_fill_links(rows *builder, const knowhow_keep_shown *sho
     for (uint32_t place = 0; place < count; place++) {
         const knowhow_keep_article *target = knowhow_keep_find(shown->read->book, shown->article->marks.links[place]);
         knowhow_keep_parts parts = {0};
-        if (target == NULL || target->marks.archived != 0u || !knowhow_keep_may_see(&shown->caller, target)) continue;
+        if (target == NULL || target->marks.archived != 0u || !knowhow_keep_may_see(shown->read, &shown->caller, target)) continue;
         knowhow_columns_link_item item = {.article = target->article};
         const knowhow_keep_version *version = knowhow_keep_latest(target);
         item.has_text = knowhow_keep_flag(version != NULL && knowhow_keep_text_of(shown->read->text, target->article, version, &parts));
@@ -167,7 +173,7 @@ static void knowhow_keep_fill_article(rows *builder, const void *subject) {
 
 static const knowhow_keep_article *knowhow_keep_seen_by(const knowhow_keep_read *read, const house_caller *caller) {
     const knowhow_keep_article *article = knowhow_keep_find(read->book, read->article);
-    return article != NULL && knowhow_keep_may_see(caller, article) ? article : NULL;
+    return article != NULL && knowhow_keep_may_see(read, caller, article) ? article : NULL;
 }
 
 bool knowhow_keep_article_collect(const knowhow_keep_read *read, unsigned char *place, uint32_t capacity, uint32_t *bytes) {

@@ -39,6 +39,8 @@ typedef struct posting_sheets_viewer {
     goes_out_facts goes;
     uint32_t person;
     int32_t base_offset_s;
+    bool only_looks;
+    uint8_t reserved[7];
 } posting_sheets_viewer;
 
 typedef struct posting_sheets_page {

@@ -9,6 +9,7 @@
 #include "apps/club/clubd/tests/till_kit.h"
 #include "apps/club/face/addresses.h"
 #include "ctest/ctest.h"
+#include "lib/mod/call/catalog/call_catalog.h"
 #include "systems/house/knowhow/knowhow_keep/knowhow_keep.h"
 
 enum { PEOPLE_FACTS = 18, PEOPLE_PAGES = 12, PEOPLE_CALLS = 13, PEOPLE_ARTICLES = 4, PEOPLE_TARGET_BYTES = 128, PEOPLE_WORDS_BYTES = 1024 };
@@ -156,18 +157,25 @@ static void t_an_unknown_person_gets_nothing_until_claude_has_added_them(ctest_t
     CHECK_EQ_STR(test, people_facts_where(false, false), "The safe, Behind the mirror.");
 }
 
-static void t_the_viewer_gets_nothing_new(ctest_t *test) {
-    static const uint32_t asked[] = {0, 1, 5, 7, 8};
+static void t_the_viewer_sees_what_an_owner_sees(ctest_t *test) {
+    static const uint32_t asked[] = {0, 1, 2, 4, 5, 7, 8, 9};
+    static bool owner_sees[PEOPLE_FACTS];
     CHECK(test, people_club(PEOPLE_VIEWED));
+    memset(owner_sees, 0, sizeof owner_sees);
+    for (uint32_t index = 0; index < sizeof asked / sizeof asked[0]; index++) {
+        CHECK(test, people_get(&people_pages[asked[index]], "page01"));
+        people_note(owner_sees, page_kit_reply);
+    }
     clubd_kit_sim.memory.pages.viewer = hostsim_setting("reader_client_id");
     clubd_kit_sim.memory.pages.server.config.signin.site.token.audience = hostsim_setting("audience");
     memset(people_on_page, 0, sizeof people_on_page);
     for (uint32_t index = 0; index < sizeof asked / sizeof asked[0]; index++) {
         CHECK(test, people_get(&people_pages[asked[index]], "service_reader"));
         people_note(people_on_page, page_kit_reply);
-        CHECK(test, page_kit_says("\"surface\":\"page\"") && !page_kit_says("_go./bar") && !page_kit_says("_go./knowhow"));
+        CHECK(test, !page_kit_says("There is no such page") && !page_kit_says("Must read") && !page_kit_says("Not for this login"));
     }
-    for (uint32_t index = 0; index < PEOPLE_FACTS; index++) CHECK(test, !people_on_page[index]);
+    CHECK_EQ_MEM(test, people_on_page, sizeof people_on_page, owner_sees, sizeof owner_sees);
+    CHECK(test, people_on_page[3] && people_on_page[13]);
 }
 
 static void t_staff_cannot_tell_that_a_new_price_waits(ctest_t *test) {
@@ -191,6 +199,11 @@ static void t_only_an_owner_is_told_that_changes_wait(ctest_t *test) {
     CHECK(test, !page_kit_says("Waiting for the till") && !page_kit_says("b24"));
 }
 
+static bool people_led(const may_person *person, const pageaddress_row *row) {
+    const may_asking asking = {.person = person, .caller = CALL_CALLER_PERSON, .door = MAY_DOOR_PAGE};
+    return clubd_plan_leads(&asking, row);
+}
+
 static void t_no_page_is_for_somebody_who_is_not_active(ctest_t *test) {
     static const may_person active = {.person = 2, .flags = MAY_IS_ACTIVE};
     static const may_person owner = {.person = 1, .flags = MAY_IS_ACTIVE | MAY_IS_OWNER};
@@ -199,9 +212,9 @@ static void t_no_page_is_for_somebody_who_is_not_active(ctest_t *test) {
     for (uint32_t index = 0; index < CLUB_ADDRESSES; index++) {
         const pageaddress_row *row = &club_addresses[index];
         const bool is_of_posts = strcmp(row->name, "posts") == 0 || strcmp(row->name, "post") == 0;
-        CHECK_EQ_STR(test, clubd_plan_leads(&owner, row) ? row->name : "", row->name);
-        CHECK_EQ_STR(test, clubd_plan_leads(&active, row) ? row->name : "", is_of_posts ? "" : row->name);
-        CHECK(test, !clubd_plan_leads(&former, row) && !clubd_plan_leads(&former_owner, row) && !clubd_plan_leads(NULL, row));
+        CHECK_EQ_STR(test, people_led(&owner, row) ? row->name : "", row->name);
+        CHECK_EQ_STR(test, people_led(&active, row) ? row->name : "", is_of_posts ? "" : row->name);
+        CHECK(test, !people_led(&former, row) && !people_led(&former_owner, row) && !people_led(NULL, row));
     }
 }
 
@@ -236,7 +249,7 @@ CTEST_SUITE("clubd_page_people",
             {"an_owner_gets_no_more_than_from_claude_but_the_tills_price", t_an_owner_gets_no_more_than_from_claude_but_the_tills_price},
             {"a_removed_person_gets_nothing_on_either_way", t_a_removed_person_gets_nothing_on_either_way},
             {"an_unknown_person_gets_nothing_until_claude_has_added_them", t_an_unknown_person_gets_nothing_until_claude_has_added_them},
-            {"the_viewer_gets_nothing_new", t_the_viewer_gets_nothing_new},
+            {"the_viewer_sees_what_an_owner_sees", t_the_viewer_sees_what_an_owner_sees},
             {"staff_cannot_tell_that_a_new_price_waits", t_staff_cannot_tell_that_a_new_price_waits},
             {"only_an_owner_is_told_that_changes_wait", t_only_an_owner_is_told_that_changes_wait},
             {"no_page_is_for_somebody_who_is_not_active", t_no_page_is_for_somebody_who_is_not_active},

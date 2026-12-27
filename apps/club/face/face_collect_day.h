@@ -40,7 +40,8 @@ typedef struct face_day_ask {
     uint32_t rows;
     bool tonight_drawn;
     bool owner;
-    uint8_t reserved[6];
+    bool viewer;
+    uint8_t reserved[5];
 } face_day_ask;
 
 typedef struct face_day_answer {

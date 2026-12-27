@@ -63,48 +63,25 @@ static void t_the_first_page_stays_the_same_while_the_setting_is_off(ctest_t *te
     }
 }
 
-static const char *const same_viewer_targets[] = {
-    "/look?at=/&wide=412&line=38", "/look?at=/&wide=359&line=30", "/look?at=/?area=door&wide=412&line=38", "/look?at=/nights&wide=412&line=38",
-    "/look?at=/night/2027-01-16&wide=412&line=38", "/look?at=/shifts&wide=412&line=38", "/look?at=/menu&wide=412&line=38",
-    "/look?at=/&holds=page.1614d944992c3898.71.40.1004&wide=412&line=38"};
-enum { SAME_VIEWER_TARGETS = sizeof same_viewer_targets / sizeof same_viewer_targets[0] };
-static const char *const same_bar_targets[] = {"/look?at=/&wide=412&line=38", "/look?at=/bar&wide=412&line=38", "/look?at=/bar/group/10&wide=412&line=38",
-                                               "/look?at=/bar/101&wide=412&line=38", "/look?at=/knowhow&wide=412&line=38",
-                                               "/look?at=/knowhow/7&wide=412&line=38"};
-enum { SAME_BAR_TARGETS = sizeof same_bar_targets / sizeof same_bar_targets[0] };
-
-static void same_viewer(ctest_t *test, bool keep) {
-    same_admit_viewer();
-    for (size_t index = 0; index < SAME_VIEWER_TARGETS; index++) {
-        CHECK_EQ_U64(test, same_ask_once(same_viewer_targets[index], "service_reader"), 200);
-        if (keep) memcpy(same_kept[index], page_kit_reply, sizeof page_kit_reply);
-        CHECK_EQ_STR(test, page_kit_reply, same_kept[index]);
+static void t_the_standard_page_of_an_area_is_the_same_for_the_viewer(ctest_t *test) {
+    static const char *const lines[] = {"", "PAGE_BLOCKS=on\n"};
+    for (size_t index = 0; index < sizeof lines / sizeof lines[0]; index++) {
+        CHECK(test, same_club(lines[index]));
+        same_admit_viewer();
+        CHECK_EQ_U64(test, same_ask_once("/look?at=/?area=door&wide=412&line=38", "service_reader"), 200);
+        if (index == 0) memcpy(same_kept[0], page_kit_reply, sizeof page_kit_reply);
+        CHECK_EQ_STR(test, page_kit_reply, same_kept[0]);
+        CHECK_EQ_U64(test, same_ask_once("/look?at=/?area=pay&wide=412&line=38", "service_reader"), index == 0 ? 400 : 503);
     }
-    CHECK_EQ_U64(test, same_ask_once("/look?at=/?area=pay&wide=412&line=38", "service_reader"), 503);
 }
 
-static void t_the_viewer_sees_the_same_with_the_new_pages_on(ctest_t *test) {
+static void t_the_viewer_stays_on_the_first_page_while_the_new_ones_are_off(ctest_t *test) {
     CHECK(test, same_club(""));
     same_admit_viewer();
-    for (size_t index = 0; index < SAME_VIEWER_TARGETS; index++) {
-        CHECK_EQ_U64(test, same_ask_once(same_viewer_targets[index], "service_reader"), 200);
-        memcpy(same_kept[index], page_kit_reply, sizeof page_kit_reply);
-    }
-    CHECK(test, same_club("PAGE_BLOCKS=on\n"));
-    CHECK(test, clubd_kit_sim.memory.pages.page == &clubd_blocks_page);
-    same_viewer(test, false);
-}
-
-static void t_the_viewer_sees_the_same_at_the_new_addresses(ctest_t *test) {
-    static const char *const lines[] = {"", "PAGE_BLOCKS=on\n"};
-    for (size_t index = 0; index < SAME_BAR_TARGETS * 2; index++) {
-        size_t place = index % SAME_BAR_TARGETS;
-        if (place == 0) CHECK(test, same_club(lines[index / SAME_BAR_TARGETS]));
-        same_admit_viewer();
-        CHECK_EQ_U64(test, same_ask_once(same_bar_targets[place], "service_reader"), 200);
-        if (index < SAME_BAR_TARGETS) memcpy(same_kept[place], page_kit_reply, sizeof page_kit_reply);
-        CHECK_EQ_STR(test, page_kit_reply, same_kept[place]);
-    }
+    CHECK_EQ_U64(test, same_ask_once("/look?at=/bar&wide=412&line=38", "service_reader"), 200);
+    CHECK(test, page_kit_says("There is no such page for you."));
+    CHECK_EQ_U64(test, same_ask_once("/look?at=/&wide=412&line=38", "service_reader"), 200);
+    CHECK(test, page_kit_says("Not for this login: the shifts."));
 }
 
 static void same_all_at_once(ctest_t *test, const char *const *targets, const char *const *tokens) {
@@ -153,7 +130,7 @@ static void t_looks_leave_no_event_and_no_state(ctest_t *test) {
 }
 
 CTEST_SUITE("clubd_page_blocks_same", {"the_first_page_stays_the_same_while_the_setting_is_off", t_the_first_page_stays_the_same_while_the_setting_is_off},
-            {"the_viewer_sees_the_same_with_the_new_pages_on", t_the_viewer_sees_the_same_with_the_new_pages_on},
-            {"the_viewer_sees_the_same_at_the_new_addresses", t_the_viewer_sees_the_same_at_the_new_addresses},
+            {"the_standard_page_of_an_area_is_the_same_for_the_viewer", t_the_standard_page_of_an_area_is_the_same_for_the_viewer},
+            {"the_viewer_stays_on_the_first_page_while_the_new_ones_are_off", t_the_viewer_stays_on_the_first_page_while_the_new_ones_are_off},
             {"eight_looks_at_once_are_not_mixed_up", t_eight_looks_at_once_are_not_mixed_up},
             {"looks_leave_no_event_and_no_state", t_looks_leave_no_event_and_no_state})
