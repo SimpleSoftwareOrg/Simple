@@ -1,6 +1,7 @@
 #include <string.h>
 
 #include "systems/posting/editorial/answer_words/answer_words.h"
+#include "systems/posting/editorial/goes_out/goes_out.h"
 #include "systems/posting/editorial/posting_fields/posting_fields.h"
 #include "systems/posting/editorial/posting_words/posting_words.h"
 
@@ -59,6 +60,27 @@ static void format_period_pictures(posting_view_buf *buf, const unsigned char *r
     posting_view_buf_cstr(buf, ".\n");
 }
 
+void answer_words_too_long(posting_view_buf *buf, uint32_t count, uint32_t most) {
+    posting_view_buf_cstr(buf, goes_out_words(GOES_OUT_TOO_LONG));
+    if (count > most) {
+        posting_view_buf_cstr(buf, " (");
+        posting_view_buf_u64(buf, count - most);
+        posting_view_buf_cstr(buf, " too many: ");
+        posting_view_buf_u64(buf, count);
+        posting_view_buf_cstr(buf, " characters, the channel takes ");
+        posting_view_buf_u64(buf, most);
+        posting_view_buf_cstr(buf, ")");
+    }
+    posting_view_buf_cstr(buf, ". Call edit with a shorter text.");
+}
+
+static void format_period_too_long(posting_view_buf *buf, const unsigned char *rest, size_t len) {
+    const size_t split = find_space(rest, len);
+    const uint32_t most = split + 1u < len ? parse_decimal_u32(rest + split + 1u, len - split - 1u) : 0u;
+    answer_words_too_long(buf, parse_decimal_u32(rest, split), most);
+    posting_view_buf_raw(buf, "\n", 1u);
+}
+
 uint32_t answer_words_approved(ev_bytes tail, uint8_t *post_ids) {
     uint32_t approved = 0u;
     size_t start = 0;
@@ -95,15 +117,16 @@ static void put_other_refusal(posting_view_buf *buf, uint8_t reason) {
     posting_view_buf_raw(buf, "\n", 1u);
 }
 
+static bool put_period_numbers(posting_view_buf *buf, uint8_t reason, const unsigned char *rest, size_t len) {
+    if (reason == POSTING_REASON_DESK_UNTYPEABLE) format_period_desk_refusal(buf, rest, len);
+    else if (reason == POSTING_REASON_TOO_FEW_PICTURES) format_period_pictures(buf, rest, len);
+    else if (reason == POSTING_REASON_TOO_LONG) format_period_too_long(buf, rest, len);
+    else return false;
+    return true;
+}
+
 static void put_period_refusal(posting_view_buf *buf, uint8_t reason, const unsigned char *rest, size_t len) {
-    if (reason == POSTING_REASON_DESK_UNTYPEABLE && len > 0u) {
-        format_period_desk_refusal(buf, rest, len);
-        return;
-    }
-    if (reason == POSTING_REASON_TOO_FEW_PICTURES && len > 0u) {
-        format_period_pictures(buf, rest, len);
-        return;
-    }
+    if (len > 0u && put_period_numbers(buf, reason, rest, len)) return;
     if ((reason == POSTING_REASON_RESTRICTED_TERM || reason == POSTING_REASON_FORBIDDEN_PRICE) && len > 0u) {
         if (buf->cap > 0u && !buf->overflow) {
             buf->cap -= 1u;

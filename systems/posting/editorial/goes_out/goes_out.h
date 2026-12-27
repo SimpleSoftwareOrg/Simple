@@ -66,6 +66,7 @@ goes_out_key goes_out_key_of(const goes_out_facts *facts, uint8_t channel);
 uint32_t goes_out_keys_gone(const posting_alerts_state *alerts);
 goes_out_say goes_out_promise(const goes_out_facts *facts, const goes_out_plan *plan);
 int64_t goes_out_pause_end(const goes_out_facts *facts, const goes_out_plan *plan);
+uint32_t goes_out_text_limit(const editorial_channel_desc *desc, bool has_picture);
 bool goes_out_text_fits(const editorial_channel_desc *desc, core_str_t text, bool has_picture);
 uint32_t goes_out_key_bit(uint32_t number);
 const char *goes_out_words(goes_out_why why);

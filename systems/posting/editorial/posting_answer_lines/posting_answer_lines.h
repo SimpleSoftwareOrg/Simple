@@ -8,6 +8,8 @@
 #include "lib/base/core/str.h"
 #include "lib/mod/io/catalog/io_catalog.h"
 #include "lib/view/args/args.h"
+#include "systems/posting/editorial/answer_words/answer_words.h"
+#include "systems/posting/editorial/approval_words/approval_words.h"
 #include "systems/posting/editorial/alert_book/alert_book.h"
 #include "systems/posting/editorial/catalog/editorial_catalog.h"
 #include "systems/posting/editorial/change_held/change_held.h"
@@ -227,5 +229,27 @@ void posting_answer_lines_put_no_action(posting_view_buf *buf, const char *no_st
 void posting_answer_lines_put_not_deleted(posting_view_buf *buf);
 void posting_answer_lines_put_show_channel(posting_view_buf *buf, core_str_t channel);
 bool posting_answer_lines_setup_is_other_rule(core_str_t kind);
+
+typedef struct posting_answer_lines_edit {
+    const editorial_post_drafted *fact;
+    const char *text;
+    bool is_new_picture;
+    uint8_t reserved[7];
+} posting_answer_lines_edit;
+
+bool posting_answer_lines_text_too_long(const posting_content_state *content, const posts_entry *entry,
+                                        core_str_t text, uint8_t pub_mode);
+void posting_answer_lines_fill_too_long(const posting_content_state *content, const posts_entry *entry, core_str_t text,
+                                        answer_words_item *item);
+void posting_answer_lines_refuse_too_long(posting_view_buf *buf, const posting_content_state *content,
+                                          const posts_entry *entry, core_str_t text);
+approval_words_will posting_answer_lines_refuse_will(uint8_t why, bool may, bool is_too_long);
+void posting_answer_lines_put_text_refusal(posting_view_buf *buf, const posting_content_state *content,
+                                           const posts_entry *entry, const answer_words_refusal *refusal);
+bool posting_answer_lines_is_text_reason(uint8_t reason);
+bool posting_answer_lines_put_edit_tail(posting_view_buf *buf, const text_signs_found *signs,
+                                        const editorial_posting_edit_blob *event, core_str_t text);
+uint8_t posting_answer_lines_refuse_edit_head(posting_view_buf *buf, const posting_content_state *content,
+                                              const posting_answer_lines_edit *edit);
 
 #endif
