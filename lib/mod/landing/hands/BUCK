@@ -28,6 +28,7 @@ c_library(
         "//lib/mod/landing/catalog:catalog",
         "//lib/mod/proc/catalog:catalog",
         "//lib/rt/evdecl:evdecl",
+        "//lib/view/landing:landing",
     ],
     visibility = ["PUBLIC"],
 )

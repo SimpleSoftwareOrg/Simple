@@ -22,6 +22,7 @@ c_library(
         "//lib/mod/clock/catalog:wake",
         "//lib/mod/landing/catalog:catalog",
         "//lib/rt/evdecl:evdecl",
+        "//lib/view/landing:landing",
     ],
     visibility = ["PUBLIC"],
 )
@@ -38,6 +39,7 @@ c_test(name = "intake_orders_test", srcs = ["tests/intake_orders_test.c"], deps 
 c_test(name = "intake_yes_test", srcs = ["tests/intake_yes_test.c"], deps = [":intake_kit"])
 c_test(name = "intake_back_test", srcs = ["tests/intake_back_test.c"], deps = [":intake_kit"])
 c_test(name = "intake_hold_test", srcs = ["tests/intake_hold_test.c"], deps = [":intake_kit"])
+c_test(name = "intake_witness_test", srcs = ["tests/intake_witness_test.c"], deps = [":intake_kit"])
 c_test(name = "intake_line_test", srcs = ["tests/intake_line_test.c"], deps = [":intake_kit"])
 c_test(name = "intake_offer_test", srcs = ["tests/intake_offer_test.c"], deps = [":intake_kit"])
 c_test(name = "intake_clock_test", srcs = ["tests/intake_clock_test.c"], deps = [":intake_kit"])

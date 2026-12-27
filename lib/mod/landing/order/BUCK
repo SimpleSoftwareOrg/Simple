@@ -1,0 +1,50 @@
+load("@gate//rules:c.bzl", "c_fuzz", "c_library", "c_test")
+
+c_library(
+    name = "order",
+    srcs = [
+        "src/order_answer.c",
+        "src/order_ask.c",
+        "src/order_book.c",
+        "src/order_fold.c",
+        "src/order_glue.c",
+        "src/order_lists.c",
+        "src/order_on.c",
+        "src/order_rules.c",
+        "src/order_step.c",
+    ],
+    headers = ["order.h", "src/order_part.h"],
+    deps = [
+        "//lib/fmt/sha256:sha256",
+        "//lib/rt/evcontract:evcontract",
+    ],
+    exported_deps = [
+        "//lib/base/core:core",
+        "//lib/ds/landproof:landproof",
+        "//lib/fmt/buildask:buildask",
+        "//lib/fmt/landask:landask",
+        "//lib/fmt/landquestion:landquestion",
+        "//lib/mod/clock/catalog:catalog",
+        "//lib/mod/clock/catalog:wake",
+        "//lib/mod/landing/catalog:catalog",
+        "//lib/rt/evdecl:evdecl",
+        "//lib/view/landing:landing",
+    ],
+    visibility = ["PUBLIC"],
+)
+
+c_library(
+    name = "order_kit",
+    srcs = ["tests/order_kit.c", "tests/order_kit_say.c"],
+    headers = ["tests/order_kit.h"],
+    deps = ["//lib/fmt/sha256:sha256", "//lib/mod/landing/catalog:checks"],
+    exported_deps = [":order", "//lib/rt/evtest:evtest", "//lib/sim/landline:app"],
+)
+
+c_test(name = "order_step_test", srcs = ["tests/order_step_test.c"], deps = [":order_kit"])
+c_test(name = "order_words_test", srcs = ["tests/order_words_test.c"], deps = [":order_kit", "//lib/fmt/sha256:sha256"])
+c_test(name = "order_answer_test", srcs = ["tests/order_answer_test.c"], deps = [":order_kit", "//lib/fmt/sha256:sha256"])
+c_test(name = "order_clock_test", srcs = ["tests/order_clock_test.c"], deps = [":order_kit"])
+c_test(name = "order_lost_test", srcs = ["tests/order_lost_test.c"], deps = [":order_kit"])
+c_test(name = "order_fold_test", srcs = ["tests/order_fold_test.c"], deps = [":order"])
+c_fuzz(name = "order_fuzz", srcs = ["tests/order_fuzz.c"], deps = [":order_kit"])
