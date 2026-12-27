@@ -26,7 +26,7 @@ static const planned_step PLANNED_STEPS[POSTING_WATCH_PLANNED_REASONS] = {
     [GOES_OUT_TOO_LONG] = {"withdraw it, shorten the text with edit, then approve and schedule it", POSTING_ALERT_STEP_WITHDRAW, 0u, {0}},
     [GOES_OUT_NO_KEY] = {"put the key for this channel in place on the server", POSTING_ALERT_STEP_SHOW, 0u, {0}},
     [GOES_OUT_AT_THE_DESK] = {"post it at the desk", POSTING_ALERT_STEP_SHOW, 0u, {0}},
-    [GOES_OUT_NOT_ALLOWED] = {"change the text with edit, then approve and schedule it", POSTING_ALERT_STEP_EDIT, 0u, {0}},
+    [GOES_OUT_NOT_ALLOWED] = {"withdraw it, change the text with edit, then approve and schedule it", POSTING_ALERT_STEP_WITHDRAW, 0u, {0}},
     [POSTING_WATCH_PLANNED_KEY_UNKNOWN] = {"check whether the key for this channel is set on the server", POSTING_ALERT_STEP_SHOW, 0u, {0}},
 };
 

@@ -10,12 +10,6 @@ static const char WEEKLY_WHY_OFF[] = "waiting omits switched off for failed, wai
 static const char WEEKLY_EXP_QUIET[] = "the day of the plan is quiet and waiting does not say so";
 static const char WEEKLY_WHY_QUIET[] = "waiting omits the quiet-day row when channel is on and pub is due";
 
-static const char WEEKLY_EXP_SHORT_DRAFT[] = "the alerts never end; the last row: alert kind=draft_wait";
-static const char WEEKLY_WHY_SHORT_DRAFT[] = "short text limit loops approve and edit without ending draft_wait";
-
-static const char WEEKLY_EXP_SHORT_EDIT[] = "the alerts never end; the last row: alert kind=pub_attention";
-static const char WEEKLY_WHY_SHORT_EDIT[] = "short text limit loops edit and approve on live post change";
-
 static const char WEEKLY_EXP_QBL[] = "at the end: it is wanted and not online";
 static const char WEEKLY_EXP_QBL_SWITCH[] = "after switch_set and the steps that follow: it is wanted and not online";
 static const char WEEKLY_WHY_QBL[] = "reschedule after incomplete batch lands past start_utc and never sends";
@@ -31,7 +25,6 @@ static const char WEEKLY_WHY_Q_QUIET[] = "waiting names action=schedule for appr
 static const char WEEKLY_EXP_Q_PLACE[] = "the place this post goes to was changed";
 static const char WEEKLY_WHY_Q_PLACE[] = "waiting names action=schedule after destination changed on approved post";
 
-
 static const char WEEKLY_EXP_BAN_STAYS[] = "a row stays after edit: alert kind=draft_wait";
 static const char WEEKLY_WHY_BAN_STAYS[] = "draft_wait keeps action=show after edit when text is kept";
 
@@ -41,7 +34,22 @@ static const char WEEKLY_WHY_QIA[] = "channel_set reply omits held week post whe
 static const char WEEKLY_EXP_EDIT_ONLY[] = "this approval was given to change the post that is live, not to send a new one";
 static const char WEEKLY_WHY_EDIT_ONLY[] = "waiting names action=schedule for edit-only approval after place change";
 
+static const char WEEKLY_WHY_PLAYED_LONG[] = "the player writes no shorter text, so approve refuses it again and the row is right to stay";
+static const char WEEKLY_EXP_REFUSED_EDIT[] = "a row stays after edit: alert kind=pub_attention";
+static const char WEEKLY_EXP_DRAFT_SWITCH[] = "a row stays after switch_set: alert kind=draft_wait";
+static const char WEEKLY_EXP_REFUSED_SWITCH[] = "a row stays after switch_set: alert kind=pub_attention";
+static const char WEEKLY_EXP_DRAFT_RESOLVE[] = "a row stays after resolve: alert kind=draft_wait";
+
 static const posting_walk_weekly_known WEEKLY_KNOWN[] = {
+    {"nlea<O", WEEKLY_EXP_BAN_STAYS, WEEKLY_WHY_PLAYED_LONG, WALK_RULE_NO_END, 0u},
+    {"nlea<O", WEEKLY_EXP_REFUSED_EDIT, WEEKLY_WHY_PLAYED_LONG, WALK_RULE_NO_END, 0u},
+    {"nlea<T", WEEKLY_EXP_BAN_STAYS, WEEKLY_WHY_PLAYED_LONG, WALK_RULE_NO_END, 0u},
+    {"nlea<T", WEEKLY_EXP_REFUSED_EDIT, WEEKLY_WHY_PLAYED_LONG, WALK_RULE_NO_END, 0u},
+    {"nlea<s", WEEKLY_EXP_DRAFT_SWITCH, WEEKLY_WHY_PLAYED_LONG, WALK_RULE_NO_END, 0u},
+    {"nlea<s", WEEKLY_EXP_REFUSED_SWITCH, WEEKLY_WHY_PLAYED_LONG, WALK_RULE_NO_END, 0u},
+    {"nleas<", WEEKLY_EXP_DRAFT_SWITCH, WEEKLY_WHY_PLAYED_LONG, WALK_RULE_NO_END, 0u},
+    {"nleas<", WEEKLY_EXP_REFUSED_SWITCH, WEEKLY_WHY_PLAYED_LONG, WALK_RULE_NO_END, 0u},
+    {"nleax<", WEEKLY_EXP_DRAFT_RESOLVE, WEEKLY_WHY_PLAYED_LONG, WALK_RULE_NO_END, 0u},
     {"QBNs", WEEKLY_EXP_OFF, WEEKLY_WHY_OFF, WALK_RULE_LOST_POST, 0u},
     {"QBXs", WEEKLY_EXP_OFF, WEEKLY_WHY_OFF, WALK_RULE_LOST_POST, 0u},
     {"QBsN", WEEKLY_EXP_OFF, WEEKLY_WHY_OFF, WALK_RULE_LOST_POST, 0u},
@@ -158,41 +166,6 @@ static const posting_walk_weekly_known WEEKLY_KNOWN[] = {
     {"QBvL", WEEKLY_EXP_QBL, WEEKLY_WHY_QBL, WALK_RULE_LOST_POST, 0u},
     {"QB~L", WEEKLY_EXP_QBL, WEEKLY_WHY_QBL, WALK_RULE_LOST_POST, 0u},
     {"QOL", WEEKLY_EXP_QBL, WEEKLY_WHY_QBL, WALK_RULE_LOST_POST, 0u},
-    {"Qpl<J", WEEKLY_EXP_SHORT_DRAFT, WEEKLY_WHY_SHORT_DRAFT, WALK_RULE_NO_END, 0u},
-    {"Qpl<e", WEEKLY_EXP_SHORT_DRAFT, WEEKLY_WHY_SHORT_DRAFT, WALK_RULE_NO_END, 0u},
-    {"QplJ<", WEEKLY_EXP_SHORT_DRAFT, WEEKLY_WHY_SHORT_DRAFT, WALK_RULE_NO_END, 0u},
-    {"Qple<", WEEKLY_EXP_SHORT_DRAFT, WEEKLY_WHY_SHORT_DRAFT, WALK_RULE_NO_END, 0u},
-    {"nl<J", WEEKLY_EXP_SHORT_DRAFT, WEEKLY_WHY_SHORT_DRAFT, WALK_RULE_NO_END, 0u},
-    {"nl<e", WEEKLY_EXP_SHORT_DRAFT, WEEKLY_WHY_SHORT_DRAFT, WALK_RULE_NO_END, 0u},
-    {"nlJ<", WEEKLY_EXP_SHORT_DRAFT, WEEKLY_WHY_SHORT_DRAFT, WALK_RULE_NO_END, 0u},
-    {"nle<", WEEKLY_EXP_SHORT_DRAFT, WEEKLY_WHY_SHORT_DRAFT, WALK_RULE_NO_END, 0u},
-    {"nle<D", WEEKLY_EXP_SHORT_DRAFT, WEEKLY_WHY_SHORT_DRAFT, WALK_RULE_NO_END, 0u},
-    {"nle<F", WEEKLY_EXP_SHORT_DRAFT, WEEKLY_WHY_SHORT_DRAFT, WALK_RULE_NO_END, 0u},
-    {"nle<J", WEEKLY_EXP_SHORT_DRAFT, WEEKLY_WHY_SHORT_DRAFT, WALK_RULE_NO_END, 0u},
-    {"nle<O", WEEKLY_EXP_SHORT_DRAFT, WEEKLY_WHY_SHORT_DRAFT, WALK_RULE_NO_END, 0u},
-    {"nle<S", WEEKLY_EXP_SHORT_DRAFT, WEEKLY_WHY_SHORT_DRAFT, WALK_RULE_NO_END, 0u},
-    {"nle<T", WEEKLY_EXP_SHORT_DRAFT, WEEKLY_WHY_SHORT_DRAFT, WALK_RULE_NO_END, 0u},
-    {"nle<e", WEEKLY_EXP_SHORT_DRAFT, WEEKLY_WHY_SHORT_DRAFT, WALK_RULE_NO_END, 0u},
-    {"nle<v", WEEKLY_EXP_SHORT_DRAFT, WEEKLY_WHY_SHORT_DRAFT, WALK_RULE_NO_END, 0u},
-    {"nle<~", WEEKLY_EXP_SHORT_DRAFT, WEEKLY_WHY_SHORT_DRAFT, WALK_RULE_NO_END, 0u},
-    {"nleD<", WEEKLY_EXP_SHORT_DRAFT, WEEKLY_WHY_SHORT_DRAFT, WALK_RULE_NO_END, 0u},
-    {"nleF<", WEEKLY_EXP_SHORT_DRAFT, WEEKLY_WHY_SHORT_DRAFT, WALK_RULE_NO_END, 0u},
-    {"nleJ<", WEEKLY_EXP_SHORT_DRAFT, WEEKLY_WHY_SHORT_DRAFT, WALK_RULE_NO_END, 0u},
-    {"nleO<", WEEKLY_EXP_SHORT_DRAFT, WEEKLY_WHY_SHORT_DRAFT, WALK_RULE_NO_END, 0u},
-    {"nleS<", WEEKLY_EXP_SHORT_DRAFT, WEEKLY_WHY_SHORT_DRAFT, WALK_RULE_NO_END, 0u},
-    {"nleT<", WEEKLY_EXP_SHORT_DRAFT, WEEKLY_WHY_SHORT_DRAFT, WALK_RULE_NO_END, 0u},
-    {"nlea<J", WEEKLY_EXP_SHORT_DRAFT, WEEKLY_WHY_SHORT_DRAFT, WALK_RULE_NO_END, 0u},
-    {"nlea<e", WEEKLY_EXP_SHORT_DRAFT, WEEKLY_WHY_SHORT_DRAFT, WALK_RULE_NO_END, 0u},
-    {"nlea<s", WEEKLY_EXP_SHORT_DRAFT, WEEKLY_WHY_SHORT_DRAFT, WALK_RULE_NO_END, 0u},
-    {"nleaJ<", WEEKLY_EXP_SHORT_DRAFT, WEEKLY_WHY_SHORT_DRAFT, WALK_RULE_NO_END, 0u},
-    {"nleae<", WEEKLY_EXP_SHORT_DRAFT, WEEKLY_WHY_SHORT_DRAFT, WALK_RULE_NO_END, 0u},
-    {"nleas<", WEEKLY_EXP_SHORT_DRAFT, WEEKLY_WHY_SHORT_DRAFT, WALK_RULE_NO_END, 0u},
-    {"nleax<", WEEKLY_EXP_SHORT_DRAFT, WEEKLY_WHY_SHORT_DRAFT, WALK_RULE_NO_END, 0u},
-    {"nlee<", WEEKLY_EXP_SHORT_DRAFT, WEEKLY_WHY_SHORT_DRAFT, WALK_RULE_NO_END, 0u},
-    {"nlev<", WEEKLY_EXP_SHORT_DRAFT, WEEKLY_WHY_SHORT_DRAFT, WALK_RULE_NO_END, 0u},
-    {"nle~<", WEEKLY_EXP_SHORT_DRAFT, WEEKLY_WHY_SHORT_DRAFT, WALK_RULE_NO_END, 0u},
-    {"nlea<O", WEEKLY_EXP_SHORT_EDIT, WEEKLY_WHY_SHORT_EDIT, WALK_RULE_NO_END, 0u},
-    {"nlea<T", WEEKLY_EXP_SHORT_EDIT, WEEKLY_WHY_SHORT_EDIT, WALK_RULE_NO_END, 0u},
     {"nleaqO", WEEKLY_EXP_BAN_STAYS, WEEKLY_WHY_BAN_STAYS, WALK_RULE_NO_END, 0u},
     {"nleaqT", WEEKLY_EXP_BAN_STAYS, WEEKLY_WHY_BAN_STAYS, WALK_RULE_NO_END, 0u},
     {"nleaJC", WEEKLY_EXP_REJECT_AFTER, WEEKLY_WHY_REJECT, WALK_RULE_LOST_POST, 0u},
