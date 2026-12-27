@@ -62,6 +62,11 @@ static void states_check_reason(ctest_t *test, const states_story *story, const 
     CHECK_EQ_STR(test, states_page.needs, reason);
 }
 
+static void states_check_places(ctest_t *test, const states_story *story, const char *places) {
+    CHECK(test, states_play(test, story));
+    CHECK_EQ_STR(test, states_page.place, places);
+}
+
 static void states_check_both(ctest_t *test, const states_story *story, const char *state) {
     CHECK(test, states_play(test, story));
     CHECK_EQ_STR(test, states_page.state, state);
@@ -99,7 +104,30 @@ static void t_the_list_says_not_sent_like_the_page(ctest_t *test) {
     }
 }
 
+static void t_a_place_of_a_switched_off_channel_says_so(ctest_t *test) {
+    static const states_story only = {"nss", "o", "", false};
+    static const states_story change = {"l", "o", "ea", false};
+    states_check_places(test, &only, "Switched off / ");
+    states_check_places(test, &change, "Posted / Switched off / ");
+}
+
+static void t_a_place_without_a_key_says_so(ctest_t *test) {
+    static const states_story only = {"nss", "k", "^", true};
+    static const states_story change = {"l", "k", "ea^", true};
+    states_check_places(test, &only, "No key / ");
+    states_check_places(test, &change, "Posted / No key / ");
+}
+
+static void t_a_place_behind_a_pause_says_planned(ctest_t *test) {
+    static const states_story story = {"nss", "", "^", true};
+    states_check_places(test, &story, "Planned / ");
+    CHECK_EQ_STR(test, states_page.state, "planned");
+}
+
 CTEST_SUITE("posting_states_page", {"a_freed_post_says_why_it_waits", t_a_freed_post_says_why_it_waits},
             {"a_post_too_long_says_why_it_was_not_sent", t_a_post_too_long_says_why_it_was_not_sent},
             {"a_change_that_did_not_arrive_says_why", t_a_change_that_did_not_arrive_says_why},
-            {"the_list_says_not_sent_like_the_page", t_the_list_says_not_sent_like_the_page})
+            {"the_list_says_not_sent_like_the_page", t_the_list_says_not_sent_like_the_page},
+            {"a_place_of_a_switched_off_channel_says_so", t_a_place_of_a_switched_off_channel_says_so},
+            {"a_place_without_a_key_says_so", t_a_place_without_a_key_says_so},
+            {"a_place_behind_a_pause_says_planned", t_a_place_behind_a_pause_says_planned})

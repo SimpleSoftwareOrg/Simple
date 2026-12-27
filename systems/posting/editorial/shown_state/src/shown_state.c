@@ -136,11 +136,22 @@ void shown_state_put_reason(posting_columns_item *item, const shown_state_facts 
     if (row != HELD_WORDS_NOTHING) item->needs = core_str_from_cstr(held_words_step_of(row).reason);
 }
 
-void shown_state_note_place(posting_columns_place *place, const posting_content_state *content) {
+static uint8_t state_of_stopped_place(const posting_content_pub *pub, const posting_content_state *content, const goes_out_facts *goes) {
+    posting_columns_item item = {.has_post_id = 1u, .leaves = pub->due_utc};
+    const shown_state_facts facts = {.goes = goes, .content = content, .channel = pub->channel};
+    memcpy(item.post_id, pub->post_id, EDITORIAL_ID_BYTES);
+    if (shown_state_way_out(&item, &facts) == GOES_OUT_TOO_LONG) return POSTING_COLUMNS_STATE_TOO_LONG;
+    return state_of_stop(&item, &facts);
+}
+
+void shown_state_note_place(posting_columns_place *place, const posting_content_state *content, const goes_out_facts *goes) {
     const uint32_t slot = content == NULL ? POSTING_CONTENT_PUBS_CAP : posting_book_find_pub(content->pubs, place->item_id);
     uint8_t state;
     if (slot >= POSTING_CONTENT_PUBS_CAP) return;
     state = state_of_call(content, &content->pubs[slot]);
+    if (state == POSTING_COLUMNS_STATE_NONE && place->state == POSTING_COLUMNS_STATE_STOPPED) {
+        state = state_of_stopped_place(&content->pubs[slot], content, goes);
+    }
     if (state == POSTING_COLUMNS_STATE_NONE || state == place->state) return;
     place->state = state;
     place->says = (core_str_t){0};

@@ -301,6 +301,7 @@ void posting_sheets_fill_post(rows *builder, const posting_page_show_source *sou
     posting_page_show_work *work = source->room->work;
     posting_sheets_source said = posting_sheets_source_of(&source->input->base, viewer);
     posting_page_fill_plan plan;
+    shown_state_facts facts;
     posting_page_plan_show(source, &plan);
     if (work->show.item.has_item_id == 0u) return;
     posting_sheets_hide_post(work, &plan, viewer);
@@ -308,7 +309,8 @@ void posting_sheets_fill_post(rows *builder, const posting_page_show_source *sou
     if (posting_sheets_says(work->show.state_says, work->show.item.state).len == 0u)
         work->show.state_says = core_str_from_cstr(posting_sheets_says_left(&work->show.item, &said));
     put_reason_of_post(work, &plan, &said);
-    for (uint32_t index = 0u; index < plan.places_fit; index++) shown_state_note_place(&work->places[index], said.content);
+    facts = posting_sheets_facts_of(&said);
+    for (uint32_t index = 0u; index < plan.places_fit; index++) shown_state_note_place(&work->places[index], said.content, facts.goes);
     posting_sheets_put_post(builder, &work->show);
     put_post_words(builder, work, &said, &plan);
     put_places(builder, source, plan.places_fit);

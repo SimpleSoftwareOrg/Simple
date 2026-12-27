@@ -32,7 +32,7 @@ bool shown_state_unwanted_online(const posting_columns_item *item, const shown_s
 bool shown_state_is_taken_back(const posting_columns_item *item, const shown_state_facts *facts);
 void shown_state_put_reason(posting_columns_item *item, const shown_state_facts *facts);
 bool shown_state_note(posting_columns_item *item, const shown_state_facts *facts);
-void shown_state_note_place(posting_columns_place *place, const posting_content_state *content);
+void shown_state_note_place(posting_columns_place *place, const posting_content_state *content, const goes_out_facts *goes);
 shown_state_doubt shown_state_doubt_of(const posting_columns_item *item, const shown_state_facts *facts);
 bool shown_state_old_is_online(const posting_columns_item *item, const posting_content_state *content);
 
