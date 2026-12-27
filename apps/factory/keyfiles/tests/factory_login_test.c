@@ -6,7 +6,7 @@
 #include <sys/stat.h>
 #include <unistd.h>
 
-#include "apps/factory/root/factory_login.h"
+#include "apps/factory/keyfiles/factory_login.h"
 #include "ctest/ctest.h"
 
 enum { NAME_ROOM = 64, SAID_ROOM = 256, OPEN_DIR = 0775 };

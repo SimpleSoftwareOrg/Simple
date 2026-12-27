@@ -41,6 +41,8 @@ that the agent reports may repeat it: they are shown by `factory_said` before Pu
 started, with all its arguments, as one letter each, so a test compares the whole order at once. A key in a note is refused, but the question with
 the note is in the event file by then: such a key has to be replaced.
 
+The files that are looked at before a start because a key or a login lies in them are read by `apps/factory/keyfiles`.
+
 ## The projects
 
 `projects.conf` in the data directory names the projects that the factory works on (`apps/factory/projects/README.md` has its lines). It is read
