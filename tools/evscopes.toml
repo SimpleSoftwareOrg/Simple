@@ -108,8 +108,11 @@ checked = [
 ]
 exempt = ["gate", "lib/base", "lib/ds", "lib/fmt", "lib/io", "lib/sim", "tools/tests/fixtures",
           "lib/io/posix_proc/os"]
-# The append-only extension points of F502: headers of initializer rows included inside an array, never parsed alone.
-# Their rows are checked by the tests of the arrays that include them and by each fragment's own pin test (F502f).
+# The append-only extension points of F502: headers of initializer rows, which another file includes between the braces
+# of an array and which are no C on their own. The limits check reads them as such rows: comments, macros, line and file
+# length are held to the same limits as in every file, and a declaration or a type or function with a body stops it. Names
+# inside the rows are not looked at, as in every initializer. A header that is C on its own needs no line here. The meaning
+# of the rows is checked by the tests of the arrays that include them and by each fragment's own pin test (F502f).
 fragments = [
     "apps/club/app/club_house_bindings.h",
     "apps/club/app/club_inbox_bindings.h",
@@ -121,7 +124,6 @@ fragments = [
     "apps/club/app/club_trade_routes.h",
     "apps/club/app/club_trade_systems.h",
     "apps/club/app/club_trade_tables.h",
-    "apps/factory/app/factory_binding_rows.h",
     "apps/factory/app/factory_first_bindings.h",
     "apps/factory/app/factory_front_routes.h",
     "apps/factory/app/factory_front_systems.h",
