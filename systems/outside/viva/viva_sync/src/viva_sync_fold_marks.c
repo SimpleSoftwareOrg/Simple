@@ -61,6 +61,7 @@ void viva_sync_sync_on_rt_started(viva_sync_sync *state, const ev_head *head, co
     keep(state, &kept);
     memset(state, 0, offsetof(viva_sync_sync, asked));
     state->wake_s = 0;
+    state->late = 0;
     state->call = kept.call;
     state->n_raised = kept.n_raised;
     state->n_ignored = kept.n_ignored;
