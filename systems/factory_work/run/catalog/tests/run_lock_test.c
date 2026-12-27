@@ -25,7 +25,7 @@ static void t_factory_run_lock_matches_catalog(ctest_t *test) {
 
 static void t_the_entries_keep_their_kinds(ctest_t *test) {
     const uint32_t base = RUN_SCOPE * EV_SCOPE_KINDS;
-    CHECK_EQ_U64(test, factory_run_catalog.entry_count, 81u);
+    CHECK_EQ_U64(test, factory_run_catalog.entry_count, 82u);
     CHECK(test, factory_run_catalog.entries[RUN_BRIEF_TITLED - base] == &run_brief_titled_entry);
     CHECK_EQ_U64(test, RUN_SCREEN_PRESSED, 12309u);
     CHECK(test, factory_run_catalog.entries[RUN_SCREEN_PRESSED - base] == &run_screen_pressed_entry);
@@ -290,6 +290,9 @@ static void t_the_guarded_entry_follows(ctest_t *test) {
     CHECK_EQ_U64(test, RUN_PATCH_GUARDED, 12368u);
     CHECK(test, factory_run_catalog.entries[RUN_PATCH_GUARDED - RUN_SCOPE * EV_SCOPE_KINDS] == &run_patch_guarded_entry);
     CHECK_EQ_I64(test, agent_values(&run_patch_guarded_entry, &guarded, sizeof guarded), EVCAT_VALID);
+    CHECK_EQ_U64(test, RUN_GUARD_CHECK, 12369u);
+    CHECK(test, factory_run_catalog.entries[RUN_GUARD_CHECK - RUN_SCOPE * EV_SCOPE_KINDS] == &run_guard_check_entry);
+    CHECK(test, run_guard_check_entry.border == EV_INTERNAL);
     guarded.spare_count = 1u;
     CHECK_EQ_I64(test, agent_values(&run_patch_guarded_entry, &guarded, sizeof guarded), EVCAT_OUT_OF_RANGE);
 }
