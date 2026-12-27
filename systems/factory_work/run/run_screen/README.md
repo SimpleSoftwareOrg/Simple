@@ -2,10 +2,10 @@
 
 The run screen's module of the `run` subsystem of the `factory` system (#294, #302, #309). It is pure: no I/O, no allocation. It
 decides nothing: a press becomes `run.asked` in `screen.run`, and `run.order` answers it. What a run is doing is in
-`run.ledger`; this module keeps only what the ledger has not: selector `run.screen` (63,792 bytes) with the screen's run, the last
+`run.ledger`; this module keeps only what the ledger has not: selector `run.screen` (64,944 bytes) with the screen's run, the last
 48 lines of the stderr of the run it follows, the rows of its patch (whole lines, at most 2,048 bytes), the last refused press, the time of the last
 tick, the open part of a patch or of the agent's words, and the
-notes of the four newest follow-ups.
+notes of the four newest follow-ups, and the protected files of the four newest patches.
 
 | Handles | Emits | When |
 |---|---|---|

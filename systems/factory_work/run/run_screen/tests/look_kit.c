@@ -39,6 +39,7 @@ run_ledger_row *look_kit_open(uint8_t phase) {
     *row = (run_ledger_row){.run_id = LOOK_KIT_RUN, .issue = LOOK_KIT_ISSUE, .phase = phase, .asked_us = LOOK_KIT_SECOND};
     look_kit_view.run_id = LOOK_KIT_RUN;
     look_kit_view.now_us = LOOK_KIT_SECOND;
+    look_kit_view.guards[0].run_id = LOOK_KIT_RUN;
     return row;
 }
 

@@ -243,4 +243,7 @@ range field commit_bytes 20 32
 range field program 0 32
 range field reader 1 2
 range field spare_number 0 0
-head 80 878c419f58bd8e2f392289e5b6464871bd735679f8b5fc96456caaa34acd6061
+80 run.patch.guarded 8c22ddc0354fb8a7a53572048deeb2dd97d0ca4cca89cfab82cf00dbb677a8d5
+range field rows_bytes 0 2048
+range field spare_count 0 0
+head 81 b541724f12be4f1b97500adb5f014375937f015d3db390951e5d9746d19df1ff

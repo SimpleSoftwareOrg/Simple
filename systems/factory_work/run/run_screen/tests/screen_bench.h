@@ -29,6 +29,7 @@ evtest_rc screen_bench_begin(uint64_t run_id);
 evtest_rc screen_bench_started(uint64_t run_id);
 evtest_rc screen_bench_ended(uint64_t run_id);
 evtest_rc screen_bench_ready(uint64_t run_id, const char *rows);
+evtest_rc screen_bench_guarded(uint64_t run_id, uint32_t files, const char *rows);
 evtest_rc screen_bench_patch(uint64_t run_id, const char *text);
 evtest_rc screen_bench_said(uint64_t run_id, core_str_t text);
 void screen_bench_tamper(const char *text);

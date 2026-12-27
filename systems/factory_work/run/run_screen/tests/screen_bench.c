@@ -45,6 +45,7 @@ static const ev_kind_ref bench_inputs[] = {
     {RUN_AGENT_USAGE, &run_agent_usage_entry},
     {RUN_AGENT_ENDED, &run_agent_ended_entry},
     {RUN_PATCH_READY, &run_patch_ready_entry},
+    {RUN_PATCH_GUARDED, &run_patch_guarded_entry},
     {RUN_PATCH_FAILED, &run_patch_failed_entry},
     {RUN_PUBLISH_WANTED, &run_publish_wanted_entry},
     {RUN_PUBLISHED, &run_published_entry},
@@ -192,6 +193,14 @@ evtest_rc screen_bench_ready(uint64_t run_id, const char *rows) {
     memcpy(payload, &ready, sizeof ready);
     memcpy(payload + sizeof ready, rows, ready.rows_bytes);
     return bench_step(RUN_PATCH_READY, payload, (sizeof ready + ready.rows_bytes) & UINT32_MAX);
+}
+
+evtest_rc screen_bench_guarded(uint64_t run_id, uint32_t files, const char *rows) {
+    static unsigned char payload[sizeof(run_patch_guarded) + RUN_PATCH_GUARDED_ROWS_MAX];
+    run_patch_guarded guarded = {.run_id = run_id, .files = files, .owner_files = files, .unread_files = 1, .rows_bytes = strlen(rows) & UINT32_MAX};
+    memcpy(payload, &guarded, sizeof guarded);
+    memcpy(payload + sizeof guarded, rows, guarded.rows_bytes);
+    return bench_step(RUN_PATCH_GUARDED, payload, (sizeof guarded + guarded.rows_bytes) & UINT32_MAX);
 }
 
 evtest_rc screen_bench_patch(uint64_t run_id, const char *text) {
