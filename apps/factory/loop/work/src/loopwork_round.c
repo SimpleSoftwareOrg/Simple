@@ -282,21 +282,27 @@ static void loopwork_watch(loopwork *work, uint32_t index, bool goes_on) {
     if (!work->said_stuck[index]) work->said_stuck[index] = loopwork_ask_hang(work, &work->book.ticket[index]);
 }
 
+static bool loopwork_go_on(loopwork *work, loopbook_ticket *ticket) {
+    loopwork_step step;
+    if (!loopwork_leave_pull(work, ticket)) return false;
+    step = loopwork_steps[ticket->state];
+    return step == NULL || step(work, ticket);
+}
+
 static void loopwork_walk(loopwork *work, core_buf_t *troubles) {
     const uint32_t count = work->book.tickets;
     work->hangs = 0;
     work->unchecked = 0;
     for (uint32_t index = 0; index < count; index++) {
         loopbook_ticket *ticket = &work->book.ticket[index];
-        const loopwork_step step = loopwork_steps[ticket->state];
         bool goes_on;
         work->held = false;
         work->rested = false;
         work->quiet = false;
         work->box.said[0] = '\0';
-        if (step == NULL) continue;
+        if (loopwork_steps[ticket->state] == NULL) continue;
         loopwork_say_looks(work, ticket->issue);
-        goes_on = step(work, ticket) || work->held;
+        goes_on = loopwork_go_on(work, ticket) || work->held;
         if (!goes_on) loopwork_add_trouble(work, troubles, ticket->issue);
         loopwork_watch(work, index, goes_on);
     }

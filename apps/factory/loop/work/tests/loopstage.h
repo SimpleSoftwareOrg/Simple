@@ -41,6 +41,7 @@ typedef struct loopstage_run {
     bool merged;
     bool closed;
     bool queued;
+    bool moved;
     bool tree;
     int64_t project;
 } loopstage_run;
@@ -58,6 +59,10 @@ typedef struct loopstage_counts {
     uint32_t bases;
     uint32_t drops;
     uint32_t agains;
+    uint32_t leaves;
+    uint32_t logs;
+    uint32_t tells;
+    uint32_t reruns;
 } loopstage_counts;
 
 typedef struct loopstage {
@@ -84,6 +89,12 @@ typedef struct loopstage {
     bool issue_closed;
     bool red;
     bool conflicts;
+    bool base_red;
+    uint32_t reds;
+    uint32_t others;
+    bool close_refused;
+    bool queue_waits;
+    const char *log;
     const char *again_refused;
     bool mounted;
     bool refuses;

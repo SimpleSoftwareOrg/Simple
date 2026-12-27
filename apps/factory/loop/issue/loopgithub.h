@@ -6,6 +6,7 @@
 
 #include "apps/factory/loop/issue/loopissue.h"
 #include "lib/base/core/arena.h"
+#include "lib/base/core/buf.h"
 #include "lib/base/core/str.h"
 
 enum { LOOPGITHUB_CHECKS = 100, LOOPGITHUB_PARENTS = 3 };
@@ -21,6 +22,8 @@ typedef struct loopgithub_pull {
     core_str_t parent[LOOPGITHUB_PARENTS];
     core_str_t bad[LOOPGITHUB_CHECKS];
     int64_t run[LOOPGITHUB_CHECKS];
+    core_str_t failed;
+    int64_t job;
     uint32_t parents;
     uint32_t bads;
     uint32_t runs;
@@ -35,5 +38,6 @@ bool loopgithub_read_state(core_arena_t *arena, core_str_t text, core_str_t *sta
 bool loopgithub_read_deploy(core_arena_t *arena, core_str_t text, core_str_t *conclusion);
 bool loopgithub_read_pulls(core_arena_t *arena, core_str_t text, loopissue_pulls *pulls);
 bool loopgithub_read_pull(core_arena_t *arena, core_str_t text, core_str_t required, loopgithub_pull *pull);
+void loopgithub_put_log(core_str_t log, size_t most, core_buf_t *into);
 
 #endif

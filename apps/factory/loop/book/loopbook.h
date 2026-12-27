@@ -46,6 +46,7 @@ typedef struct loopbook_ticket {
     int64_t issue;
     int64_t run;
     int64_t pull;
+    int64_t leaves;
     int64_t readers;
     int64_t rerun_at;
     int64_t since;
@@ -69,10 +70,13 @@ typedef struct loopbook_ticket {
     bool closes;
     bool stopping;
     bool read;
+    bool red;
+    bool leaving;
     char digest[LOOPBOOK_ID_BYTES];
     char tree[LOOPBOOK_ID_BYTES];
     char base[LOOPBOOK_ID_BYTES];
     char head[LOOPBOOK_ID_BYTES];
+    char leaves_head[LOOPBOOK_ID_BYTES];
     char why[LOOPBOOK_WHY_BYTES];
     char note[LOOPBOOK_NOTE_BYTES];
     char wish[LOOPBOOK_WISH_BYTES];
