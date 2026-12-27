@@ -63,7 +63,9 @@ static void loopstage_say_pull(const loopstage *stage, loopstage_run *run, core_
     core_buf_put_u64(into, (uint64_t)(LOOPSTAGE_PULL_BASE + run->run));
     looptext_put(into, "\",\"state\":\"");
     looptext_put(into, loopstage_pull_state(run));
-    looptext_put(into, "\",\"headRefOid\":\"head\",\"mergeable\":\"MERGEABLE\",\"isInMergeQueue\":");
+    looptext_put(into, "\",\"headRefOid\":\"head\",\"mergeable\":\"");
+    looptext_put(into, stage->conflicts ? "CONFLICTING" : "MERGEABLE");
+    looptext_put(into, "\",\"isInMergeQueue\":");
     looptext_put(into, run->queued ? "true" : "false");
     looptext_put(into, ",\"commits\":{\"nodes\":[{\"commit\":{\"tree\":{\"oid\":\"tree\"},\"parents\":{\"nodes\":[{\"oid\":\"base\"}]},");
     looptext_put(into, "\"statusCheckRollup\":{\"contexts\":{\"nodes\":[{\"name\":\"ci green\",\"status\":\"COMPLETED\",\"conclusion\":\"");

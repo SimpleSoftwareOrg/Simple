@@ -82,6 +82,7 @@ typedef struct loopstage {
     bool marked;
     bool issue_closed;
     bool red;
+    bool conflicts;
     bool mounted;
     bool refuses;
     bool loses_publish;

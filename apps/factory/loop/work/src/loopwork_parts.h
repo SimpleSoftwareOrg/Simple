@@ -16,6 +16,7 @@ void loopwork_wait_on(loopwork *work, const loopbook_ticket *ticket);
 bool loopwork_fail(loopwork *work, const char *step, core_str_t said);
 bool loopwork_held(loopwork *work);
 bool loopwork_free(loopwork *work);
+bool loopwork_free_to_queue(loopwork *work);
 bool loopwork_read_hold(loopwork *work);
 int64_t loopwork_now(const loopwork *work);
 core_arena_t *loopwork_arena(loopwork *work, loopwork_store store);

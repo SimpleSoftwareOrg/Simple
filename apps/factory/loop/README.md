@@ -58,7 +58,9 @@ This page is the contract, and `factory-loop` is the program that does it.
   patch is green too: no check was made for what it changes, and the reader sees that line.
   The settings `check_image` (the factory's image), `check_tools` (its folder of prefetched tools) and `gate_mirror` switch the checks on; one or two of
   the three are refused, and all three without `docker`. Switched off, Docker is not asked about them: a box that still stands goes when they are on again,
-  or by hand. Without them, or with a base that has no such script, the reader is asked at once.
+  or by hand. Without them, or with a base that has no such script, the reader is asked at once. A program from before these checks reads the same HOME
+  and asks the reader at once too; the boxes of checks that were at work then stay behind: `docker ps -a --filter name=^loop-` lists them,
+  `docker rm -f NAME` takes one away.
 - **A no stands.** Each answer has a file of its own, by word, digest and reader; nothing is written over. A no for the digest that was asked for wins,
   whoever says yes before or after it. The answers are read once more directly before the press, so a no that comes after the yes still stops it.
   From then on `verdict` ends with 4 and says that it is too late; the no then only stops a press that has to be repeated.
@@ -73,6 +75,11 @@ This page is the contract, and `factory-loop` is the program that does it.
 - **A change of a protected file is never published by the loop.** `tools/guard` says which files these are, by the list from before the change.
 - **It starts nothing** while a stop is set, below the limits for disk and memory, over its number of runs in 24 hours, when four finished patches wait, or
   when an issue has the mark of somebody else.
+- **There are two holds**, and `alive.json` says `hold` with the words for both. `stop` is for everything: nothing is started, published, asked again or
+  queued. `stop --starts` is for a release of the factory, or to keep a place free: whatever would write into the factory waits (a start, another try, a
+  publish, a discard), while open pull requests go on, because their checks and the merge queue are asked of GitHub alone; one that conflicts with main
+  is closed, and its new run waits for `go`. Under both, answers of readers are taken. No checks before the reading begin, so with these switched on a
+  finished patch waits for them; without them it is laid out for its reader. A program that does not know the second hold takes it for the first.
 - **It stops by itself** when four of the last six pieces failed. Only a person lets it go on.
 - **No answer is never an answer.** `factory-call` answers with exit 0 or 1, the guard with its four codes, all others with 0. Anything else, also a
   program that was killed, changes nothing and is asked again.
@@ -112,6 +119,7 @@ One folder, HOME, holds all of it. One program at a time works in it (`HOME/lock
 | `factory-loop HOME once` | one round |
 | `factory-loop HOME status` | what it does now, and each ticket with its state |
 | `factory-loop HOME stop [WORDS]` | nothing new is started, published or queued; `stop --runs` ends its runs at work too |
+| `factory-loop HOME stop --starts [WORDS]` | nothing new is asked of the factory; open pull requests go on |
 | `factory-loop HOME go` | takes the stop away, also one the loop gave itself |
 | `factory-loop HOME verdict RUN DIGEST yes\|no --reader\|--person NAME [--closes] [NOTEFILE]` | the answer of a reader, or of a person; a yes without a name is refused, a no needs a note of 1 to 2,000 bytes |
 | `factory-loop HOME retry ISSUE` | a ticket that was set aside is new again |

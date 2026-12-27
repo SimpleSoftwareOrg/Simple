@@ -36,6 +36,9 @@ typedef struct looprules_next {
     int64_t wait;
 } looprules_next;
 
+extern const char looprules_only_starts[];
+extern const char looprules_ends_runs[];
+
 const char *looprules_name(looprules_kind kind);
 looprules_kind looprules_kind_of(core_str_t name);
 bool looprules_together(looprules_kind kind);

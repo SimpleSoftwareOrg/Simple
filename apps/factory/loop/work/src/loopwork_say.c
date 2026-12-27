@@ -56,6 +56,11 @@ bool loopwork_free(loopwork *work) {
     return loopwork_read_hold(work) || work->book.halt[0] != '\0' ? loopwork_held(work) : true;
 }
 
+bool loopwork_free_to_queue(loopwork *work) {
+    const bool holds = loopwork_read_hold(work) && !looptext_begins(core_str_from_cstr(work->hold), looprules_only_starts);
+    return holds || work->book.halt[0] != '\0' ? loopwork_held(work) : true;
+}
+
 loopevent *loopwork_event(loopwork *work, loopevent_what what, const loopbook_ticket *ticket) {
     work->event = (loopevent){.what = what};
     if (ticket != NULL) work->event.number[LOOPEVENT_ISSUE] = ticket->issue;
