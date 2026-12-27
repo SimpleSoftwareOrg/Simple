@@ -14,6 +14,7 @@ enum {
     LOOPSTAGE_STORAGE = LOOPSTAGE_FILES * 512 + LOOPSTAGE_FILE_BYTES + 4096,
     LOOPSTAGE_TEXT = 65536,
     LOOPSTAGE_NOTE = 8192,
+    LOOPSTAGE_LIST = 64,
     LOOPSTAGE_FIRST_RUN = 20,
     LOOPSTAGE_ISSUE = 7
 };
@@ -61,11 +62,16 @@ typedef struct loopstage {
     const char *issue_body;
     const char *issue_comments;
     const char *note;
+    const char *local;
+    const char *deploy;
+    char guard_list[LOOPSTAGE_LIST];
     bool marked;
     bool issue_closed;
     bool red;
     bool mounted;
     bool refuses;
+    bool loses_publish;
+    bool base_has_no_list;
     bool too_long;
     int32_t factory_code;
     ports_kfs_t opened;
@@ -73,7 +79,7 @@ typedef struct loopstage {
 } loopstage;
 
 void loopstage_init(loopstage *stage);
-void loopstage_take_project(loopstage *stage, const char *project);
+void loopstage_add_settings(loopstage *stage, const char *settings);
 void loopstage_put(loopstage *stage, const char *name, const char *text);
 void loopstage_say(loopstage *stage, int64_t run, const char *digest, const char *word);
 bool loopstage_step(loopstage *stage);

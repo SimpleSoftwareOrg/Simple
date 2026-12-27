@@ -115,6 +115,7 @@ static int32_t loopstage_begin_wish(loopstage *stage, const loopcommand *command
 
 static int32_t loopstage_publish(loopstage *stage, loopstage_run *run) {
     if (run->state != LOOPSTAGE_READY) return 1;
+    if (stage->loses_publish) return 0;
     run->state = LOOPSTAGE_PUBLISHED;
     stage->counts.publishes++;
     return 0;

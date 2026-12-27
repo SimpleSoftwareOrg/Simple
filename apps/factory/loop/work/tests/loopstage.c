@@ -57,9 +57,9 @@ static int64_t loopstage_now_ms(void *context) {
 }
 
 static bool loopstage_local(void *context, const char *form, core_buf_t *into) {
-    (void)context;
+    const loopstage *stage = context;
     (void)form;
-    looptext_put(into, "2026-05-01T12:00");
+    looptext_put(into, stage->local);
     return true;
 }
 
@@ -79,7 +79,10 @@ static bool loopstage_read(void *context, core_str_t path, core_buf_t *into) {
 
 static bool loopstage_lay(void *context, core_str_t path, core_str_t bytes) {
     static const char alive[] = "/home/alive.json.new";
+    static const char list[] = "/work/change.loop/old/tools/guard/files.tsv";
+    loopstage *stage = context;
     const ports_kfs_t home = loopstage_home(context);
+    if (looptext_is(path, list)) looptext_fit(stage->guard_list, sizeof stage->guard_list, bytes);
     if (!looptext_is(path, alive)) return !loopstage_is_dead(context);
     return home.ops->replace(home.ctx, core_str_from_cstr("alive.json.new"), bytes.ptr, bytes.len, 0600) == PORTS_KFS_OK;
 }
@@ -154,13 +157,25 @@ static bool loopstage_rest(void *context, int64_t milliseconds) {
     return !loopstage_is_dead(stage);
 }
 
-static void loopstage_git(const loopcommand *command, loopworld_answer *answer) {
-    static const char list[] = "100644 blob abc\tnotes.txt";
+static core_str_t loopstage_entry(const loopstage *stage, const char *tree, const char *path) {
+    static char text[LOOPSTAGE_NOTE];
+    core_buf_t into;
+    if (stage->base_has_no_list && strcmp(tree, "base") == 0 && strcmp(path, "tools/guard/files.tsv") == 0) return core_str_from_cstr("");
+    (void)core_buf_init(&into, text, sizeof text);
+    looptext_put(&into, "100644 blob ");
+    looptext_put(&into, tree);
+    looptext_put(&into, "\t");
+    looptext_put(&into, path);
+    core_buf_put_char(&into, '\0');
+    return core_buf_str(&into);
+}
+
+static void loopstage_git(const loopstage *stage, const loopcommand *command, loopworld_answer *answer) {
     const core_str_t word = core_str_from_cstr(command->word[3]);
     if (looptext_is(word, "write-tree")) answer->out = core_str_from_cstr("tree\n");
     if (looptext_is(word, "diff-tree")) answer->out = (core_str_t){"notes.txt", sizeof "notes.txt"};
-    if (looptext_is(word, "ls-tree")) answer->out = (core_str_t){list, sizeof list};
-    if (looptext_is(word, "cat-file")) answer->out = core_str_from_cstr("text\n");
+    if (looptext_is(word, "ls-tree")) answer->out = loopstage_entry(stage, command->word[5], command->word[7]);
+    if (looptext_is(word, "cat-file")) answer->out = core_str_from_cstr(command->word[5]);
 }
 
 static bool loopstage_run_command(void *context, const loopcommand *command, loopworld_answer *answer) {
@@ -169,7 +184,7 @@ static bool loopstage_run_command(void *context, const loopcommand *command, loo
     if (!loopstage_step(stage)) return false;
     if (looptext_is(name, "factory-call")) (void)loopstage_factory(stage, command, answer);
     if (looptext_is(name, "gh")) (void)loopstage_github(stage, command, answer);
-    if (looptext_is(name, "git")) loopstage_git(command, answer);
+    if (looptext_is(name, "git")) loopstage_git(stage, command, answer);
     if (looptext_is(name, "docker")) loopstage_docker(stage, command, answer);
     if (looptext_is(name, "guard")) {
         answer->code = stage->guard_code;
@@ -211,6 +226,8 @@ void loopstage_init(loopstage *stage) {
     for (size_t index = 0; index < LOOPSTAGE_RUNS; index++) loopstage_empty(&stage->readings[index]);
     stage->now = 1777636800000;
     stage->note = "do it";
+    stage->local = "2026-05-01T12:00";
+    stage->deploy = "success";
     stage->issue_comments = "";
     stage->issue_body = "## Done when\\n- [ ] it works\\n";
     stage->world = (loopworld){.ops = &loopstage_ops, .context = stage, .process = 1};
@@ -220,12 +237,12 @@ void loopstage_init(loopstage *stage) {
     loopstage_put(stage, "tickets.json", "[{\"issue\": 7, \"why\": \"test\"}]");
 }
 
-void loopstage_take_project(loopstage *stage, const char *project) {
+void loopstage_add_settings(loopstage *stage, const char *settings) {
     static char text[LOOPSTAGE_NOTE];
     core_buf_t into;
     (void)core_buf_init(&into, text, sizeof text);
-    looptext_put(&into, "{\"project\":");
-    looptext_put(&into, project);
+    looptext_put(&into, "{");
+    looptext_put(&into, settings);
     looptext_put(&into, ",");
     looptext_put(&into, loopstage_conf + 1);
     loopstage_put(stage, "conf.json", core_buf_cstr(&into));

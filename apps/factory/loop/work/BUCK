@@ -64,3 +64,12 @@ c_test(
         ":work",
     ],
 )
+
+c_test(
+    name = "loopwork_hold_test",
+    srcs = ["tests/loopwork_hold_test.c"],
+    deps = [
+        ":loopstage",
+        ":work",
+    ],
+)
