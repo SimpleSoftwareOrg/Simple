@@ -6,6 +6,7 @@ c_library(
     headers = ["stands_now.h"],
     deps = [
         "//systems/posting/editorial/approval_words:approval_words",
+        "//systems/posting/editorial/posting_out:posting_out",
         "//systems/posting/shared/posting_zone:posting_zone",
     ],
     exported_deps = [

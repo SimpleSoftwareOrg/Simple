@@ -152,6 +152,7 @@ goes_out_why goes_out_as_things_stand(const goes_out_facts *facts, const goes_ou
     if (channel != NULL && (channel->mode == EDITORIAL_MODE_MANUAL || channel->mode == EDITORIAL_MODE_DESK)) {
         return why_by_person(facts, plan, channel->mode);
     }
+    if (posting_out_is_handed(facts->content, plan->post_id)) return GOES_OUT_HANDED_OVER;
     return why_by_service(facts, plan, &facts->content->posts[slot]);
 }
 
@@ -169,6 +170,7 @@ const char *goes_out_words(goes_out_why why) {
                                                      "the key of the channel's bot is missing",
                                                      "somebody has to post it by hand",
                                                      "somebody has to post it at the desk",
-                                                     "the channel asked for a pause"};
+                                                     "the channel asked for a pause",
+                                                     "the channel was set to be worked by hand before it left"};
     return (size_t)why < GOES_OUT_WHYS ? WORDS[why] : "";
 }

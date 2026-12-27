@@ -1,6 +1,7 @@
 #include <string.h>
 
 #include "systems/posting/editorial/approval_words/approval_words.h"
+#include "systems/posting/editorial/posting_out/posting_out.h"
 #include "systems/posting/editorial/stands_now/stands_now.h"
 #include "systems/posting/shared/posting_zone/posting_zone.h"
 
@@ -8,6 +9,8 @@ static const char STANDS_TOO_LONG[] =
     "nothing goes out: the text is longer than this channel takes now; call `edit`, then `approve` and `schedule`";
 static const char STANDS_QUIET[] =
     "nothing goes out: its day became a quiet day after its time was set, so it does not go out on that day";
+static const char STANDS_HANDED[] =
+    "nothing goes out: this channel was set to be worked by hand before it left, `alerts` says in a moment what to do";
 static const char STANDS_PAUSE_LATER[] =
     "it goes out later than planned: this channel asked for a pause until ";
 static const char STANDS_PAUSE_LATE[] =
@@ -73,6 +76,8 @@ static void stands_now_put_body(posting_view_buf *buf, const goes_out_facts *fac
         posting_view_buf_cstr(buf, STANDS_TOO_LONG);
     } else if (why == GOES_OUT_QUIET_DAY) {
         posting_view_buf_cstr(buf, STANDS_QUIET);
+    } else if (why == GOES_OUT_HANDED_OVER) {
+        posting_view_buf_cstr(buf, STANDS_HANDED);
     }
 }
 
@@ -151,6 +156,7 @@ static bool stands_now_may_write(const goes_out_facts *facts, const goes_out_pla
                                  const stands_now_format *format) {
     const posting_content_post *post;
     if (!stands_now_valid_ask(facts, plan, format)) return false;
+    if (!format->for_schedule && posting_out_is_handed(facts->content, plan->post_id)) return true;
     post = stands_now_target_post(facts->content, plan->post_id, format->for_schedule);
     return post != NULL && !stands_now_own_pub_exists(facts->content, post);
 }

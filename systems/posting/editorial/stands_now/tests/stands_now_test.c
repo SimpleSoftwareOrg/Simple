@@ -59,7 +59,9 @@ static const char *const STANDS_EXPECTED[GOES_OUT_WHYS] = {
     [GOES_OUT_AT_THE_DESK] =
         "this channel is not posted through its API, so somebody has to put it up there",
     [GOES_OUT_LATER] =
-        "it goes out later than planned: this channel asked for a pause until Friday, 15 January 2027 at 11:00"};
+        "it goes out later than planned: this channel asked for a pause until Friday, 15 January 2027 at 11:00",
+    [GOES_OUT_HANDED_OVER] =
+        "nothing goes out: this channel was set to be worked by hand before it left, `alerts` says in a moment what to do"};
 
 static const char *const STANDS_SCHED_EXPECTED[GOES_OUT_WHYS] = {
     [GOES_OUT_BY_ITSELF] = "",
@@ -89,7 +91,8 @@ static const char *const STANDS_SCHED_EXPECTED[GOES_OUT_WHYS] = {
     [GOES_OUT_AT_THE_DESK] =
         "As things stand, this channel is not posted through its API, so somebody has to put it up there",
     [GOES_OUT_LATER] =
-        "As things stand, it goes out later than planned: this channel asked for a pause until Friday, 15 January 2027 at 11:00"};
+        "As things stand, it goes out later than planned: this channel asked for a pause until Friday, 15 January 2027 at 11:00",
+    [GOES_OUT_HANDED_OVER] = ""};
 
 static void stands_open(ctest_t *test) {
     static const posting_route_ids place = {.present = 1u, .count = 1u, .channel = STANDS_CHANNEL,
@@ -146,6 +149,10 @@ static void stands_make_more(goes_out_why why) {
         stands_channels[STANDS_CHANNEL - 1u].mode = EDITORIAL_MODE_MANUAL;
     } else if (why == GOES_OUT_AT_THE_DESK) {
         stands_channels[STANDS_CHANNEL - 1u].mode = EDITORIAL_MODE_DESK;
+    } else if (why == GOES_OUT_HANDED_OVER) {
+        stands_content.pubs[0] = (posting_content_pub){.pub_id = {4}, .post_id = {9}, .revision = 1u,
+                                                       .channel = STANDS_CHANNEL, .used = 1u, .is_handed = 1u,
+                                                       .mode = EDITORIAL_MODE_API, .state = POSTING_BOOK_PUB_DUE};
     }
 }
 
@@ -175,7 +182,7 @@ static void stands_make_reason(ctest_t *test, goes_out_why why) {
     }
 }
 
-static void t_all_fourteen_reasons_are_accounted_for(ctest_t *test) {
+static void t_all_reasons_are_accounted_for(ctest_t *test) {
     for (uint32_t why = 0u; why < GOES_OUT_WHYS; why++) {
         posting_view_buf buf = stands_reset();
         stands_now_outcome outcome;
@@ -185,7 +192,7 @@ static void t_all_fourteen_reasons_are_accounted_for(ctest_t *test) {
         CHECK_EQ_U64(test, outcome, STANDS_EXPECTED[why][0] != '\0' ? STANDS_NOW_WRITTEN : STANDS_NOW_NONE);
         stands_check_buf(test, &buf, STANDS_EXPECTED[why]);
     }
-    CHECK_EQ_U64(test, GOES_OUT_WHYS, 14u);
+    CHECK_EQ_U64(test, GOES_OUT_WHYS, 15u);
 }
 
 static void stands_check_show_and_where(ctest_t *test, goes_out_why why) {
@@ -208,7 +215,7 @@ static void stands_check_show_and_where(ctest_t *test, goes_out_why why) {
     CHECK_EQ_MEM(test, where_buf.data + 17u, body_len, body, body_len);
 }
 
-static void t_all_fourteen_compare_show_where_and_schedule(ctest_t *test) {
+static void t_all_compare_show_where_and_schedule(ctest_t *test) {
     for (uint32_t why = 0u; why < GOES_OUT_WHYS; why++) {
         posting_view_buf sched_buf;
         stands_now_outcome sched_res;
@@ -219,7 +226,7 @@ static void t_all_fourteen_compare_show_where_and_schedule(ctest_t *test) {
         CHECK_EQ_U64(test, sched_res, STANDS_SCHED_EXPECTED[why][0] != '\0' ? STANDS_NOW_WRITTEN : STANDS_NOW_NONE);
         stands_check_buf(test, &sched_buf, STANDS_SCHED_EXPECTED[why]);
     }
-    CHECK_EQ_U64(test, GOES_OUT_WHYS, 14u);
+    CHECK_EQ_U64(test, GOES_OUT_WHYS, 15u);
 }
 
 static void t_keys_gone_is_zero_across_all_channels(ctest_t *test) {
@@ -406,8 +413,8 @@ static void t_full_pubs_table_stays_bounded(ctest_t *test) {
 }
 
 CTEST_SUITE("stands_now",
-            {"all_fourteen_reasons_are_accounted_for", t_all_fourteen_reasons_are_accounted_for},
-            {"all_fourteen_compare_show_where_and_schedule", t_all_fourteen_compare_show_where_and_schedule},
+            {"all_reasons_are_accounted_for", t_all_reasons_are_accounted_for},
+            {"all_compare_show_where_and_schedule", t_all_compare_show_where_and_schedule},
             {"keys_gone_is_zero_across_all_channels", t_keys_gone_is_zero_across_all_channels},
             {"show_and_where_wrappers_and_non_scheduled", t_show_and_where_wrappers_and_non_scheduled},
             {"own_pub_and_overflow_suppress_output", t_own_pub_and_overflow_suppress_output},

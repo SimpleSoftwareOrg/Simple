@@ -327,10 +327,12 @@ void posting_content_book_on_pwait(void *raw, const ev_head *head, const editori
     state->pubs[slot].is_final = 0;
 }
 
-static void count_mode(posting_content_channel *slot, uint8_t said) {
+static void count_mode(posting_content_state *state, uint8_t channel, uint8_t said) {
+    posting_content_channel *slot = &state->channels[channel - 1u];
     slot->mode_said = said;
     slot->mode = posting_channel_mode_of(said);
     if (slot->has_desc != 0) slot->desc.mode = slot->mode;
+    if (slot->mode != EDITORIAL_MODE_API) posting_book_note_handed(state->pubs, channel);
 }
 
 void posting_content_book_on_cset(void *raw, const ev_head *head, const editorial_channel_set *event,
@@ -345,7 +347,7 @@ void posting_content_book_on_cset(void *raw, const ev_head *head, const editoria
     }
     slot = &state->channels[event->channel - 1u];
     slot->has_set = 1;
-    count_mode(slot, posting_channel_mode_by_setting(slot->mode_said, event->mode));
+    count_mode(state, event->channel, posting_channel_mode_by_setting(slot->mode_said, event->mode));
     slot->enabled = event->enabled;
     posting_last_look_enabled(&state->last_look, event->channel, event->enabled != 0);
 }
@@ -363,7 +365,7 @@ void posting_content_book_on_cdesc(void *raw, const ev_head *head, const editori
     slot = &state->channels[event->channel - 1u];
     slot->desc = *event;
     slot->has_desc = 1;
-    count_mode(slot, posting_channel_mode_by_descriptor(slot->mode_said, event->mode));
+    count_mode(state, event->channel, posting_channel_mode_by_descriptor(slot->mode_said, event->mode));
     if (slot->has_set == 0) slot->enabled = event->enabled;
     posting_last_look_enabled(&state->last_look, event->channel, event->enabled != 0);
     pc_keep_hashes_of_channel(state, event->channel);

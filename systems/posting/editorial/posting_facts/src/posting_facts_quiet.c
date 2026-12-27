@@ -1,5 +1,6 @@
 #include "systems/posting/editorial/posting_answer_lines/posting_answer_lines.h"
 #include "systems/posting/editorial/posting_facts/src/posting_facts_internal.h"
+#include "systems/posting/editorial/posting_out/posting_out.h"
 #include "systems/posting/editorial/stands_now/stands_now.h"
 
 bool posting_facts_day_turned_quiet(const posting_view_facts *facts, const uint8_t post_id[EDITORIAL_ID_BYTES]) {
@@ -40,5 +41,6 @@ void posting_facts_stands(posting_view_buf *buf, const posting_view_facts *facts
         .channels = facts->pubs->channels, .now_utc = facts->now_utc}};
     const goes_out_plan plan = {.post_id = entry->post_id, .due_utc = entry->due_utc,
         .channel = entry->channel, .is_quiet = posting_facts_waits_for_its_day(facts, entry) ? 1u : 0u};
-    if (posting_facts_own_pub(facts, entry) == NULL && stands_now_put(buf, &goes, &plan, where) == STANDS_NOW_NO_ROOM) buf->overflow = true;
+    if (posting_facts_own_pub(facts, entry) != NULL && !posting_out_is_handed(facts->content, entry->post_id)) return;
+    if (stands_now_put(buf, &goes, &plan, where) == STANDS_NOW_NO_ROOM) buf->overflow = true;
 }

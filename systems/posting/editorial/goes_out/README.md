@@ -15,6 +15,8 @@ one that holds is the answer. It holds no state. It is meant for the pages of th
 | `goes_out_key_bit` | The bit of `keys_gone` for a key number of `posting_keys`. |
 | `goes_out_words` | The answer in words. |
 
+`GOES_OUT_HANDED_OVER`: the sending waited when its channel was set to be worked by hand. The next tick takes it out of the queue and tells a person,
+also when the channel is back at its API before that, so nothing promises that it goes out.
 `GOES_OUT_BY_HAND` and `GOES_OUT_AT_THE_DESK` are no faults: Simple does not send such a post, somebody has to.
 
 ## Promise to the reader
@@ -27,6 +29,7 @@ but the key is unknown ("Planned for", never "Goes out"); `GOES_OUT_SAY_NOT` mea
 |---|---|---|---|---|
 | `GOES_OUT_BY_ITSELF` | `PLANNED` | `GOES` | `NOT` | `GOES` |
 | `GOES_OUT_LATER` | `PLANNED` | `GOES` | `NOT` | `GOES` |
+| `GOES_OUT_HANDED_OVER` | `NOT` | `NOT` | `NOT` | `NOT` |
 | `GOES_OUT_DISABLED` | `NOT` | `NOT` | `NOT` | `NOT` |
 | `GOES_OUT_OFF` | `NOT` | `NOT` | `NOT` | `NOT` |
 | `GOES_OUT_STOPPED` | `NOT` | `NOT` | `NOT` | `NOT` |

@@ -190,6 +190,7 @@ typedef struct posting_book_pub {
     uint8_t deletion;
     uint8_t is_replaced;
     uint8_t change;
+    uint8_t is_handed;
     char remote_id[POSTING_BOOK_REMOTE_ID_MAX];
     posting_book_sent sent;
 } posting_book_pub;
@@ -268,6 +269,7 @@ void posting_book_note_settled(posting_book_pub *pub);
 void posting_book_note_arrived(posting_book_pub *pub);
 void posting_book_note_deletion(posting_book_pub *pub, posting_book_deletion deletion);
 void posting_book_note_unwanted(posting_book_pub *pubs, const uint8_t post_id[POSTING_BOOK_ID_BYTES], bool can_delete);
+void posting_book_note_handed(posting_book_pub *pubs, uint8_t channel);
 void posting_book_note_late_change(posting_book_pub *pubs, posting_book_pub *change);
 void posting_book_note_change(posting_book_pub *pub, posting_book_change change);
 void posting_book_note_given_up(posting_book_pub *pub);
