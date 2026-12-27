@@ -362,6 +362,14 @@ OPEN carried. The root server prints one more line, `newer build: <s> systems, <
 skipped`, only when `skipped` is above 0; the start line is unchanged, so the deploy gate's comparison of start lines
 still holds.
 
+**A route before its handler.** A known kind that is newly routed into a known system cannot go back
+(`docs/architecture.md` 6.4), so a route comes with the build that links the later one of its two systems, also when
+its handler comes only in a later build. A route whose kind nobody in the target reads is refused at the open (`WIRING`, `event-without-subscriber`),
+and nothing is written. It opens when a selector of the target folds the kind, when the target sends it to a driver
+or on to another system, or when the entry is `EV_RECORDED_ONLY`.
+A later build may add the handler, and the build before still opens the file. The handler sees only what is delivered
+from then on; a fold sees all records of the kind in the file (`evhost_early_route_test`).
+
 **Named kinds.** The report also names what was skipped: `report.skipped_kinds` points at
 `report.skipped_kind_count` rows, at most `EVHOST_MAX_SKIPPED_KINDS` (16), in the order first seen. A row has the
 system's index and name, the kind's number and the count of its records. `report.more_skipped_kinds` says that there

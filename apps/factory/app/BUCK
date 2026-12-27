@@ -128,8 +128,8 @@ c_test(
 )
 c_library(
     name = "programs",
-    srcs = ["factory_programs.c"],
-    headers = ["factory_programs.h"],
+    srcs = ["factory_more.c", "factory_programs.c"],
+    headers = ["factory_programs.h", "factory_programs_inner.h"],
     exported_deps = [
         "//apps/factory/brief_rows:brief_rows",
         "//apps/factory/clone_rows:clone_rows",
@@ -146,8 +146,15 @@ c_library(
         "//systems/factory_work/run/run_discard:run_discard",
         "//systems/factory_work/run/run_keep:run_keep",
         "//systems/factory_work/run/run_publish:run_publish",
+        "//lib/fmt/project_rows:project_rows",
     ],
     visibility = ["PUBLIC"],
+)
+
+c_test(
+    name = "factory_more_test",
+    srcs = ["tests/factory_more_test.c"],
+    deps = [":programs", "//lib/fmt/sha256:sha256"],
 )
 
 c_test(

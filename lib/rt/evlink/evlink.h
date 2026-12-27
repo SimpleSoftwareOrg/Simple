@@ -8,7 +8,13 @@
 #include "lib/rt/evplan/evplan.h"
 #include "lib/rt/rawfile/rawfile.h"
 
-enum { EVLINK_FUTURE_BYTES = 19456, EVLINK_AHEAD_MAX = 64, EVLINK_HEAD_BYTES = 32 };
+enum {
+    EVLINK_FUTURE_BYTES = 19456,
+    EVLINK_AHEAD_MAX = 64,
+    EVLINK_HEAD_BYTES = 32,
+    EVLINK_SAVED_VERSION = 1,
+    EVLINK_SAVED_MOST = 33088
+};
 
 typedef enum {
     EVLINK_OK = 0,
@@ -101,7 +107,8 @@ typedef struct evlink {
     uint64_t dropped_offset;
     uint16_t dropped_route;
     bool dropped;
-    uint8_t dropped_reserved[5];
+    bool begun;
+    uint8_t dropped_reserved[4];
     evlink_future future;
     evlink_ahead ahead[EVLINK_AHEAD_MAX];
     uint16_t ahead_count;
@@ -120,6 +127,8 @@ bool evlink_init(evlink *links, const evlink_args *args);
 evlink_rc evlink_apply(evlink *links, const rawfile_record *record);
 evlink_rc evlink_begin(evlink *links);
 uint32_t evlink_body(const evlink *links, unsigned char *body, uint32_t cap);
+uint32_t evlink_save(const evlink *links, unsigned char *bytes, uint32_t cap);
+evlink_rc evlink_load(evlink *links, const unsigned char *bytes, uint32_t count);
 evlink_rc evlink_peek(evlink *links, uint16_t target, evlink_delivery *delivery);
 void evlink_take(evlink *links, uint16_t target);
 bool evlink_routed(const evlink *links, const rawfile_record *record, uint16_t target, uint16_t *kind);

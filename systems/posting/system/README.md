@@ -63,6 +63,8 @@ subsystem's event into a bounded queue and posts its own subsystem's `clock.wake
 
 - `tests/posting_system_test.c` — declaration and budgets by value, strict and bench plan builds, step bounds,
   every allowed move and every refused move of the Post and Publication state tables.
+- `walks/tests/posting_claims_test.c` — what the posts pages say, compared with what then happens: after each story of the walk kit and of the lost
+  server the time runs on, and every sentence of the page and of the lists has to hold. A sentence that may be wrong stands in `CLAIMS_EXCUSES` with its reason.
 - `tests/posting_flow_test.c` — drafting, approval, scheduling, simulated ticks, overdue, and restart refolds.
 - `tests/posting_token_system_test.c` — the Google channel fetches its token: the post, a change meanwhile, a side that is down,
   a restart, a lost answer, and the alert for each wrong key.

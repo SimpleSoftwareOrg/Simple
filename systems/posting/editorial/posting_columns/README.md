@@ -10,7 +10,7 @@ Shapes: `POSTING_COLUMNS_SHAPE_WAITING` (2), `POSTING_COLUMNS_SHAPE_SHOW` (3), `
 
 ## States (`posting_columns_states`)
 
-22 states (1..22) and `POSTING_COLUMNS_GROUPS` (21). `posting_columns_state_of_group` returns 0 for group 0 and for
+24 states (1..24) and `POSTING_COLUMNS_GROUPS` (21). `posting_columns_state_of_group` returns 0 for group 0 and for
 every group >= 21. `posting_columns_state_word`, `_short`, `_long`, `_tone` return `NULL` / `0` for unknown numbers.
 `face_states_check(&posting_columns_states, ...)` returns `FACE_SOUND`.
 
@@ -22,12 +22,12 @@ every group >= 21. `posting_columns_state_word`, `_short`, `_long`, `_tone` retu
 | 4 | PLANNED | `planned` | Planned | Planned | normal (1) |
 | 5 | SENDING | `being_sent` | Being sent | Is being sent | normal (1) |
 | 6 | POSTED | `posted` | Posted | Posted | normal (1) |
-| 7 | 6 | `not_sure` | Not sure | Not sure whether it is out | broken (3) |
+| 7 | 6 | `not_sure` | Not sure | Not known whether it is online. Look at the channel first. | broken (3) |
 | 8 | 11, 20 | `not_sent` | Not sent | Was not sent | broken (3) |
 | 9 | 8, 16 | `stopped` | Stopped | The channel is stopped | broken (3) |
 | 10 | 9 | `too_late` | Too late | Missed its time | broken (3) |
 | 11 | TAKEN_BACK | `taken_back` | Taken back | Taken back | normal (1) |
-| 12 | 5, 7 | `by_hand` | By hand | To be posted by hand | needed (2) |
+| 12 | 7 | `by_hand` | By hand | To be posted by hand | needed (2) |
 | 13 | 15 | `no_address` | No address | Nobody has said where it goes | broken (3) |
 | 14 | 10 | `needs_a_new_yes` | Needs a new yes | Its approval no longer counts | broken (3) |
 | 15 | 12 | `no_time_yet` | No time yet | Approved, no time yet | needed (2) |
@@ -38,6 +38,11 @@ every group >= 21. `posting_columns_state_word`, `_short`, `_long`, `_tone` retu
 | 20 | 18 | `switched_off` | Switched off | The channel is switched off | needed (2) |
 | 21 | 19 | `quiet_day` | Quiet day | Its day is a quiet day now | needed (2) |
 | 22 | GONE | `gone` | Gone | The message is no longer on the channel | broken (3) |
+| 23 | 5 | `needs_help` | Needs help | The sending stopped and waits for help | broken (3) |
+| 24 | none | `still_online` | Taken back, but still online | Taken back, but still online. Somebody has to delete it on the channel. | broken (3) |
+
+Group 5 is every sending that waits for a person. `posting_page` tells them apart by why they wait: a lost answer is state 7, and only a post that
+somebody has to post is state 12.
 
 `posting_columns_channel_state_word` maps 1..5 to `on`, `off`, `stopped`, `by_hand`, `disabled`, and returns `NULL`
 for any other value (both `channel_state` and `channel_state_words` omitted). `channel_state_words` carries `On`,

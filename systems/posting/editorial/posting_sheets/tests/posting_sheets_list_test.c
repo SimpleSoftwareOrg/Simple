@@ -81,7 +81,7 @@ static void gather_only_the_first(const void *raw, const posting_order_key *item
 }
 
 static void fill_gathered(rows *builder, const void *subject) {
-    posting_sheets_fill_waiting(builder, subject);
+    posting_sheets_fill_waiting(builder, subject, &posting_sheets_kit_viewer);
 }
 
 static void fill_gathered_claude(rows *builder, const void *subject) {

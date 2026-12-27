@@ -46,6 +46,7 @@ c_test(
     srcs = ["tests/posting_page_show_test.c"],
     deps = [
         ":posting_page",
+        "//systems/posting/editorial/posting_groups:posting_groups",
         "//systems/posting/editorial/posting_page_said:posting_page_said",
         "//systems/posting/shared/posting_approval:posting_approval",
         "//systems/posting/shared/posting_content:kit",

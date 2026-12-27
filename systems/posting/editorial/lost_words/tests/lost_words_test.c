@@ -40,7 +40,7 @@ static void t_lost_words_name_the_approved_and_the_new_time(ctest_t *test) {
     lost_open(LOST_MOVED);
     lost_event(1800093600);
     CHECK_EQ_STR(test, lost_says(EDITORIAL_STALE_EVENT_CHANGED),
-                 "the event was moved from start_utc 1800007200 to start_utc 1800093600 after this post was written.");
+                 "the event was moved from Friday, 15 January 2027 at 10:00 UTC to Saturday, 16 January 2027 at 10:00 UTC after this post was written.");
 }
 
 static void t_lost_words_say_why_without_what_to_do(ctest_t *test) {
@@ -156,7 +156,7 @@ static void t_lost_words_lead_a_draft_of_another_date_to_edit(ctest_t *test) {
     lost_content.events[0].status = POSTING_CONTENT_STATUS_PUBLISHED;
     CHECK(test, lost_step(EDITORIAL_POST_DRAFT, "edit", "call edit, approve it"));
     CHECK_EQ_STR(test, lost_says(EDITORIAL_STALE_EVENT_CHANGED),
-                 "the event was moved from start_utc 1800093600 to start_utc 1800007200 after this post was written.");
+                 "the event was moved from Saturday, 16 January 2027 at 10:00 UTC to Friday, 15 January 2027 at 10:00 UTC after this post was written.");
     lost_event(1800093600);
     CHECK(test, lost_step(EDITORIAL_POST_DRAFT, "approve", "approve it and schedule it again"));
 }

@@ -22,7 +22,7 @@ static bool count_sealed(const rawfile *file, const unsigned char *group, uint32
     return true;
 }
 
-static rawfile_rc commit_failed(rawfile *file, ports_kfs_err_t cause) {
+rawfile_rc rawfile_commit_failed(rawfile *file, ports_kfs_err_t cause) {
     ports_kfs_err_t cut = file->files.ops->truncate(file->files.ctx, file->name, file->synced_end);
     file->open = false;
     if (cut != PORTS_KFS_OK) {
@@ -39,7 +39,7 @@ static rawfile_rc commit_write(rawfile *file, unsigned char *group, uint32_t use
         rawfile_put_commit(group + used, &fields);
         err = file->files.ops->append_sync(file->files.ctx, file->name, group + used, RAWFILE_COMMIT_BYTES);
     }
-    if (err != PORTS_KFS_OK) return commit_failed(file, err);
+    if (err != PORTS_KFS_OK) return rawfile_commit_failed(file, err);
     file->synced_end += (uint64_t)used + RAWFILE_COMMIT_BYTES;
     file->next_group++;
     return RAWFILE_OK;

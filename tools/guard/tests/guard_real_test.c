@@ -115,7 +115,8 @@ static void t_who_judges_an_agent_changes_only_with_the_owner(ctest_t *test) {
                                         "apps/factory/scan/scan.h", "apps/factory/leaks/leaks.toml", "apps/factory/loop/README.md",
                                         "apps/factory/scan_rows/scan_rows.h", "lib/ds/guardfiles/guardfiles.h", "lib/ds/judgechange/judgechange.h",
                                         "lib/ds/readers/readers.h", "tools/guard/guard.h", "tools/guard/BUCK",
-                                        "systems/factory_work/run/patch/patch.h", "tools/guard/src/guard_look.c"};
+                                        "systems/factory_work/run/patch/patch.h", "tools/guard/src/guard_look.c",
+                                        ".github/factory/brief.md", ".github/factory/more.md"};
     for (size_t index = 0; index < sizeof paths / sizeof paths[0]; index++) {
         CHECK_EQ_I64(test, changed(test, paths[index], "one\n", "two\n"), GUARD_OWNER);
     }

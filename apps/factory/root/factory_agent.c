@@ -7,7 +7,8 @@ enum {
     FACTORY_MIB = 1048576,
     FACTORY_CPU_MILLIS = 6000,
     FACTORY_PIDS = 2048,
-    FACTORY_COMMAND_WORDS = 2
+    FACTORY_COMMAND_WORDS = 2,
+    FACTORY_RUN_MOUNTS = 3
 };
 
 const char factory_agent_image_setting[] = "FACTORY_AGENT_IMAGE";
@@ -46,6 +47,7 @@ static const char FACTORY_PREFIX[] = "factory";
 static const char FACTORY_PLACEHOLDER[] =
     "busybox@sha256:d08c8fa1bd2ff48a2e28bab531d5076edf66eed42730a526557206210ebe529c";
 static const char agent_program[] = "factory-agent";
+static const char agent_tools_place[] = "/work/repo/gate/toolchains/prefetched";
 static const char agent_opencode_model[] = "opencode-go/deepseek-v4.1-flash";
 static const char agent_opencode_names[] = "opencode-go/";
 static const char agent_agy_model[] = "gemini-helium-high";
@@ -77,7 +79,7 @@ static void agent_mounts(factory_agent *agent, const factory_agent_places *place
     agent_mount(agent, (container_mount){.source = places->caches, .target = "/cache", .per_run = true});
     agent_mount(agent, (container_mount){.source = places->briefs, .target = "/work/brief", .per_run = true, .read_only = true});
     if (agent->toolchains[0] != 0) {
-        agent_mount(agent, (container_mount){.source = agent->toolchains, .target = "/work/repo/gate/toolchains/prefetched",
+        agent_mount(agent, (container_mount){.source = agent->toolchains, .target = agent_tools_place,
                                              .read_only = true});
     }
     if (agent->agy) {
@@ -212,6 +214,38 @@ container_spec factory_agent_spec(const factory_agent *agent) {
 container_spec factory_agent_second(const factory_agent *agent) {
     container_spec spec = factory_agent_spec(agent);
     spec.mounts = agent->second_mounts;
+    spec.place = CONTAINER_SECOND_PLACE;
+    return spec;
+}
+
+static void box_mount(factory_agent_box *box, const container_mount *first, const container_mount *second) {
+    box->mounts[box->mount_count] = *first;
+    box->second_mounts[box->mount_count] = *second;
+    box->mount_count++;
+}
+
+void factory_agent_box_of(const factory_agent *agent, const char *image, const char *tools, factory_agent_box *box) {
+    const container_mount prefetched = {.source = tools, .target = agent_tools_place, .read_only = true};
+    memset(box, 0, sizeof *box);
+    box->image = agent->real ? image : agent->image;
+    for (uint32_t index = 0; index < agent->mount_count; index++) {
+        if (index == FACTORY_RUN_MOUNTS && tools[0] != 0) box_mount(box, &prefetched, &prefetched);
+        if (agent->mounts[index].source == agent->toolchains) continue;
+        box_mount(box, &agent->mounts[index], &agent->second_mounts[index]);
+    }
+}
+
+container_spec factory_agent_box_spec(const factory_agent *agent, const factory_agent_box *box) {
+    container_spec spec = factory_agent_spec(agent);
+    spec.image = box->image;
+    spec.mounts = box->mounts;
+    spec.mount_count = box->mount_count;
+    return spec;
+}
+
+container_spec factory_agent_box_second(const factory_agent *agent, const factory_agent_box *box) {
+    container_spec spec = factory_agent_box_spec(agent, box);
+    spec.mounts = box->second_mounts;
     spec.place = CONTAINER_SECOND_PLACE;
     return spec;
 }

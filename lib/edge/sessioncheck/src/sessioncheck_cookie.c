@@ -22,7 +22,7 @@ static core_str_t without_blanks_before(core_str_t text) {
     return start == 0 ? text : (core_str_t){text.ptr + start, text.len - start};
 }
 
-static bool door_cookie(core_str_t pair, core_str_t *rest) {
+bool sessioncheck_door_cookie(core_str_t pair, core_str_t *rest) {
     core_str_t name = sessioncheck_cookie_name();
     core_str_t text = without_blanks_before(pair);
     if (!core_str_starts_with(text, name)) {
@@ -44,7 +44,7 @@ static uint32_t door_cookies(core_str_t line, core_str_t *rest) {
     bool more = true;
     while (more) {
         more = core_str_split_once(tail, mark, &pair, &tail);
-        if (door_cookie(pair, rest)) {
+        if (sessioncheck_door_cookie(pair, rest)) {
             count++;
         }
     }

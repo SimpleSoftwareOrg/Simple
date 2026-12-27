@@ -74,6 +74,30 @@ static void t_each_line_has_its_own_kind_of_build(ctest_t *test) {
     }
 }
 
+static void t_the_order_names_the_tree_by_its_git_id(ctest_t *test) {
+    static const uint8_t start[] = {0x01, 0x23, 0x45, 0x67, 0x89, 0xab, 0xcd, 0xef};
+    static const uint8_t ahead[] = {0x89, 0xab, 0xcd, 0xef, 0x01, 0x23, 0x45, 0x67};
+    static const uint8_t none[12];
+    landproof_kit_begin(&g_kit);
+    const buildask_question *build = &g_kit.order.question;
+    CHECK_EQ_U64(test, memcmp(build->tree.bytes, start, sizeof start), 0);
+    CHECK_EQ_U64(test, build->tree.bytes[19], 0x67);
+    CHECK_EQ_U64(test, memcmp(build->tree.bytes + 20, none, sizeof none), 0);
+    CHECK_EQ_U64(test, memcmp(build->against.bytes, ahead, sizeof ahead), 0);
+}
+
+static void t_a_tree_of_another_form_has_no_order(ctest_t *test) {
+    static const char *const names[] = {"hg:0123456789abcdef0123456789abcdef01234567", "git:0123456789abcdef0123456789abcdef0123456",
+                                        "git:0123456789abcdef0123456789abcdef0123456g", "0123456789abcdef0123456789abcdef01234567"};
+    for (size_t index = 0; index < sizeof names / sizeof names[0]; index++) {
+        landproof_kit_begin(&g_kit);
+        g_kit.question.tree = core_str_from_cstr(names[index]);
+        CHECK_EQ_U64(test, landproof_same(&g_kit.order, &g_kit.question), false);
+        landproof_kit_order(&g_kit);
+        CHECK_EQ_U64(test, g_kit.ready, false);
+    }
+}
+
 static void t_the_order_is_written_and_read_again(ctest_t *test) {
     core_buf_t into;
     landproof_kit_begin(&g_kit);
@@ -114,6 +138,8 @@ CTEST_SUITE("landproof_order",
             {"an_order_for_something_else_with_the_right_digest_is_refused", t_an_order_for_something_else_with_the_right_digest_is_refused},
             {"a_thinner_order_is_refused", t_a_thinner_order_is_refused},
             {"each_line_has_its_own_kind_of_build", t_each_line_has_its_own_kind_of_build},
+            {"the_order_names_the_tree_by_its_git_id", t_the_order_names_the_tree_by_its_git_id},
+            {"a_tree_of_another_form_has_no_order", t_a_tree_of_another_form_has_no_order},
             {"the_order_is_written_and_read_again", t_the_order_is_written_and_read_again},
             {"another_time_limit_is_the_same_question", t_another_time_limit_is_the_same_question},
             {"what_cannot_be_written_is_no_order", t_what_cannot_be_written_is_no_order})

@@ -1,0 +1,58 @@
+load("@gate//rules:c.bzl", "c_binary", "c_fuzz", "c_library", "c_test")
+
+c_library(
+    name = "landmove_lib",
+    srcs = [
+        "src/landmove_agreed.c",
+        "src/landmove_commits.c",
+        "src/landmove_git.c",
+        "src/landmove_guarded.c",
+        "src/landmove_parse.c",
+        "src/landmove_proof.c",
+        "src/landmove_run.c",
+        "src/landmove_say.c",
+    ],
+    headers = [
+        "landmove.h",
+        "src/landmove_internal.h",
+    ],
+    deps = ["//lib/fmt/sha256:sha256"],
+    exported_deps = [
+        "//lib/base/core:core",
+        "//lib/ds/guardfiles:guardfiles",
+        "//lib/ds/landproof:landproof",
+        "//lib/fmt/landmark:landmark",
+        "//lib/fmt/landorder:landorder",
+        "//tools/landfit:landfit_lib",
+    ],
+    visibility = ["PUBLIC"],
+)
+
+c_binary(name = "landmove", srcs = ["src/landmove_main.c"], deps = [":landmove_lib"])
+
+c_library(
+    name = "landmove_kit",
+    srcs = [
+        "tests/landmove_kit.c",
+        "tests/landmove_kit_git.c",
+    ],
+    headers = ["tests/landmove_kit.h"],
+    deps = ["//lib/fmt/sha256:sha256"],
+    exported_deps = [":landmove_lib"],
+)
+
+c_binary(name = "landmove_sample", srcs = ["tests/landmove_sample.c"], deps = [":landmove_kit"])
+
+c_test(name = "landmove_move_test", srcs = ["tests/landmove_move_test.c"], deps = [":landmove_kit"])
+
+c_test(name = "landmove_proof_test", srcs = ["tests/landmove_proof_test.c"], deps = [":landmove_kit"])
+
+c_test(name = "landmove_commits_test", srcs = ["tests/landmove_commits_test.c"], deps = [":landmove_kit"])
+
+c_test(name = "landmove_agreed_test", srcs = ["tests/landmove_agreed_test.c"], deps = [":landmove_kit"])
+
+c_test(name = "landmove_guarded_test", srcs = ["tests/landmove_guarded_test.c"], deps = [":landmove_kit"])
+
+c_test(name = "landmove_parse_test", srcs = ["tests/landmove_parse_test.c"], deps = [":landmove_kit"])
+
+c_fuzz(name = "landmove_fuzz", srcs = ["tests/landmove_fuzz.c"], deps = [":landmove_kit"])

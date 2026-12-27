@@ -6,13 +6,24 @@
 #include "systems/posting/shared/posting_approval/posting_approval.h"
 #include "systems/posting/shared/posting_pictures/posting_pictures.h"
 
-uint8_t posting_page_state_of_pub(uint8_t pub_state) {
+static uint8_t posting_page_state_of_wait(uint8_t wait_reason) {
+    if (wait_reason == EDITORIAL_WAIT_MANUAL) return POSTING_COLUMNS_STATE_BY_HAND;
+    if (wait_reason == EDITORIAL_WAIT_UNKNOWN || wait_reason == 0u) return POSTING_COLUMNS_STATE_NOT_SURE;
+    return POSTING_COLUMNS_STATE_NEEDS_HELP;
+}
+
+uint8_t posting_page_state_of_group(uint8_t group, uint8_t wait_reason) {
+    const uint8_t state = posting_columns_state_of_group(group);
+    return state == POSTING_COLUMNS_STATE_NEEDS_HELP ? posting_page_state_of_wait(wait_reason) : state;
+}
+
+uint8_t posting_page_state_of_pub(uint8_t pub_state, uint8_t wait_reason) {
     if (pub_state == EDITORIAL_PUB_DUE_STATE) return POSTING_COLUMNS_STATE_PLANNED;
     if (pub_state == EDITORIAL_PUB_IN_FLIGHT_STATE) return POSTING_COLUMNS_STATE_SENDING;
     if (pub_state == EDITORIAL_PUB_LIVE_STATE) return POSTING_COLUMNS_STATE_POSTED;
     if (pub_state == EDITORIAL_PUB_FAILED_STATE) return POSTING_COLUMNS_STATE_NOT_SENT;
     if (pub_state == EDITORIAL_PUB_UNKNOWN_STATE) return POSTING_COLUMNS_STATE_NOT_SURE;
-    if (pub_state == EDITORIAL_PUB_WAITS_PERSON_STATE) return POSTING_COLUMNS_STATE_BY_HAND;
+    if (pub_state == EDITORIAL_PUB_WAITS_PERSON_STATE) return posting_page_state_of_wait(wait_reason);
     return POSTING_COLUMNS_STATE_NONE;
 }
 
@@ -41,9 +52,9 @@ static uint8_t posting_page_state_of_word(uint8_t word_kind) {
 static uint8_t posting_page_show_state(const posting_page_show_input *input) {
     uint8_t state = posting_page_state_of_word(input->pub_word_kind);
     if (state != POSTING_COLUMNS_STATE_NONE) return state;
-    state = posting_columns_state_of_group(input->base.group);
+    state = posting_page_state_of_group(input->base.group, input->base.wait_reason);
     if (state != POSTING_COLUMNS_STATE_NONE) return state;
-    state = posting_page_state_of_pub(input->pub_state);
+    state = posting_page_state_of_pub(input->pub_state, input->base.wait_reason);
     if (state != POSTING_COLUMNS_STATE_NONE) return state;
     return posting_page_state_of_post(input->post_state, input->base.text.len);
 }
@@ -301,11 +312,11 @@ static void posting_page_build_one_place(const posting_page_show_input *input, u
     if (room->get_place != NULL) room->get_place(room->place_ctx, index, &local_place);
     else if (input->places != NULL) src = &input->places[index];
     state = posting_page_state_of_word(src->word_kind);
-    if (state == POSTING_COLUMNS_STATE_NONE) state = posting_columns_state_of_group(src->group);
+    if (state == POSTING_COLUMNS_STATE_NONE) state = posting_page_state_of_group(src->group, src->wait_reason);
     *dest = (posting_columns_place){.has_item_id = 1u, .since = src->since,
                                     .address = src->address, .version = src->version};
     memcpy(dest->item_id, src->pub_id, EDITORIAL_ID_BYTES);
-    dest->state = state != POSTING_COLUMNS_STATE_NONE ? state : posting_page_state_of_pub(src->pub_state);
+    dest->state = state != POSTING_COLUMNS_STATE_NONE ? state : posting_page_state_of_pub(src->pub_state, src->wait_reason);
     if (src->channel_name.len > 0u || src->channel > 0u) {
         dest->channel = posting_columns_channel_words(src->channel_name, src->channel, chan_dst, room->place_chan_cap);
     }

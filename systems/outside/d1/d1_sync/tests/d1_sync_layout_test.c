@@ -44,6 +44,7 @@ static void t_selector_sizes_and_offsets_are_pinned(ctest_t *test) {
     CHECK_EQ_U64(test, offsetof(d1_sync_sync, book), 144);
     CHECK_EQ_U64(test, offsetof(d1_sync_sync, stream), 272);
     CHECK_EQ_U64(test, offsetof(d1_sync_sync, wake_s), 656);
+    CHECK_EQ_U64(test, offsetof(d1_sync_sync, late), 660);
     CHECK_EQ_U64(test, offsetof(d1_sync_stream, pages), 56);
 }
 

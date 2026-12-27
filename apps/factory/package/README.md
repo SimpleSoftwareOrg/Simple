@@ -21,19 +21,24 @@ the folder of a built window; its files become parts below `window/`.
 | `lowest` | the lowest version number that may run here; made by `settle` |
 
 `parts.txt` says which parts there are: the name in the version, then `tree` (a file of the checkout), `program` (a built one) or `given`. The way out
-(`apps/factory/out`) is among them. To copy a version to another machine, copy its parts first and its start file last.
+(`apps/factory/out`) is among them, and so are `factory-check`, `factory-handback` and `factory-call`, with which `apps/factory/releaser` judges it.
+`loop/` holds the program that takes tickets and brings changes to main (`apps/factory/loop`) and `tools/guard`, which it asks. They come with the
+version, but the version does not start them.
+To copy a version to another machine, copy its parts first and its start file last.
 
 ## The start file
 
 ```
-app/DIGEST --settings FILE WORDS...    checks all, then becomes `launch` of this version
+app/DIGEST --settings FILE WORDS...    checks all, then becomes `keep` of this version
 app/DIGEST look                        checks all and the image, starts nothing, prints commit, number, lowest, image and parts
 app/DIGEST settle                      from now on no version below this one's `lowest` runs in this folder
 ```
 
 - It reads itself and every part at each start. When one is damaged or missing it names each of them, starts nothing and ends with 2.
+- `keep` (`apps/factory/keep`) starts `launch` with these words, but keeps `--haproxy TREE` for itself, and tells the
+  starter when the factory answers.
 - `launch` gets the settings of `FILE`, but agent image and scan always come from the version, never from the file.
-- The process stays the same one (`exec`), so its pipe and its signals are those of `launch`.
+- The process stays the same one (`exec`), so its pipe and its signals are those of `keep`.
 - The words for `launch` need `--no-window`, or a `--jui` of their own. A `--factory` among them is overruled by the version's.
 - It expects to be the only start in `FOLDER`, as under the starter: a second one would lay out the same folder anew.
 - A start file that is empty or cut off before its last lines ends with 0, as any such script; the starter's store refuses such a file.
