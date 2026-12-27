@@ -110,7 +110,7 @@ static bool change_plan_day(const char *post) {
 
 static bool change_approval_ended(const char *post) {
     if (!sheet_kit_approve(post) || !change_button(post)) return false;
-    if (sheet_kit_ask(post) || strstr(page_kit_reply, "not waiting for a yes") == NULL) return false;
+    if (sheet_kit_ask(post) || strstr(page_kit_reply, "cannot be approved as it is now") == NULL) return false;
     return sheet_kit_on_post("edit", post, ",\"text\":\"Paper Lanterns\"");
 }
 

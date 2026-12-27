@@ -19,7 +19,7 @@ The first that fails answers; nothing is written.
 | Needed | Words when it is not so |
 |---|---|
 | the person may see it and the post exists | This post is not here. |
-| the sheet says it can be approved | This post is not waiting for a yes. |
+| the sheet says it can be approved | This post cannot be approved as it is now. Load the page again. |
 | no channel refused it before (`face_posts_refused`) | A channel refused this post before. Look at it with Claude first. |
 | the sheet was read whole (unread day and prices aside) | This post could not be read whole here. Look at it with Claude. |
 | the text is at most 8,192 bytes | This post is longer than the page shows whole. |

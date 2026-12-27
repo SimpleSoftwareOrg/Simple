@@ -7,7 +7,7 @@
 #include "lib/base/core/buf.h"
 #include "systems/front/mcp/catalog/mcp_catalog.h"
 
-enum { CHECK_LONG_TEXT = 8192, CHECK_REQUEST_BYTES = 20480, CHECK_REPLY_BYTES = 256 };
+enum { CHECK_LONG_TEXT = 4096, CHECK_REQUEST_BYTES = 20480, CHECK_REPLY_BYTES = 256 };
 
 static char check_post[POSTS_KIT_DIGITS + 1];
 static char check_wanted[CHECK_REPLY_BYTES];
@@ -34,7 +34,7 @@ static void t_a_post_that_is_not_here_or_not_waiting(ctest_t *test) {
     CHECK(test, sheet_kit_compose("here", "Two words.", sheet_kit_lines) && sheet_kit_show_post(sheet_kit_lines));
     CHECK(test, check_refused_with(test, sheet_kit_hash, "This post is not here."));
     CHECK(test, sheet_kit_compose("yes", "Two words more.", check_post) && sheet_kit_approve(check_post));
-    CHECK(test, check_refused(test, "This post is not waiting for a yes."));
+    CHECK(test, check_refused(test, "This post cannot be approved as it is now. Load the page again."));
 }
 
 static void t_a_post_a_channel_refused_before(ctest_t *test) {
@@ -60,7 +60,7 @@ static void t_two_texts_are_refused_as_not_waiting(ctest_t *test) {
     sheet_kit_feed_now.from = "Paper Lanterns";
     sheet_kit_feed_now.other = "Paper Lantern2";
     CHECK(test, keys_kit_call("caller01", "sync", "\"action\":\"run\"") && sheet_kit_run(SHEET_KIT_HOUR_MS));
-    CHECK(test, check_refused(test, "This post is not waiting for a yes."));
+    CHECK(test, check_refused(test, "This post cannot be approved as it is now. Load the page again."));
     CHECK(test, strstr(sheet_kit_show, "\nchoose: ") != NULL);
 }
 

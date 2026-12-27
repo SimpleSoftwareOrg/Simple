@@ -6,7 +6,7 @@ const char press_ask_too_long[] = "This post is longer than the page shows whole
 const char press_ask_unseen[] = "This post holds signs nobody can see. Look at it with Claude first.";
 
 static const char PRESS_ASK_NOT_HERE[] = "This post is not here.";
-static const char PRESS_ASK_NOT_WAITING[] = "This post is not waiting for a yes.";
+static const char PRESS_ASK_CANNOT[] = "This post cannot be approved as it is now. Load the page again.";
 static const char PRESS_ASK_REFUSED_BEFORE[] = "A channel refused this post before. Look at it with Claude first.";
 static const char PRESS_ASK_NOT_WHOLE[] = "This post could not be read whole here. Look at it with Claude.";
 static const char PRESS_ASK_TWO_TEXTS[] = "There are two texts for this post. Choose one with Claude first.";
@@ -14,7 +14,7 @@ static const char PRESS_ASK_OLDER[] = "This page was drawn from an older text. L
 
 static const char *press_ask_post_words(const posting_view_facts *facts, press_ask_sheet *sheet) {
     const posting_view_question_post *question = &sheet->question;
-    if (!question->can_approve) return PRESS_ASK_NOT_WAITING;
+    if (!question->can_approve) return PRESS_ASK_CANNOT;
     if (face_posts_refused(facts, question->post_id)) return PRESS_ASK_REFUSED_BEFORE;
     if (!question->is_whole) return PRESS_ASK_NOT_WHOLE;
     if (!posting_content_approval_of(facts->content, question->post_id, &sheet->found)) return PRESS_ASK_NOT_WHOLE;

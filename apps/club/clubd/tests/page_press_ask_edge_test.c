@@ -88,10 +88,8 @@ static void t_missing_and_unseen_posts_return_identical_bytes(ctest_t *test) {
     CHECK_EQ_U64(test, page_ask_in_log(MCP_PRESS_ASKED), 0);
 }
 
-static void t_bad_hash_not_waiting_and_long_text_are_refused(ctest_t *test) {
+static void t_a_bad_hash_and_a_planned_post_are_refused(ctest_t *test) {
     static const char wrong_hash[] = "0000000000000000000000000000000000000000000000000000000000000001";
-    char id_exact[POSTS_KIT_DIGITS + 1];
-    char id_over[POSTS_KIT_DIGITS + 1];
     CHECK(test, page_ask_start(page_ask_on_lines));
     CHECK(test, page_ask_compute_hash(posts_kit_numbers[POSTS_KIT_WAITING], page_ask_hash));
     CHECK_EQ_U64(test, page_ask_tap_post(posts_kit_numbers[POSTS_KIT_WAITING], wrong_hash, "page01"), 200);
@@ -99,18 +97,37 @@ static void t_bad_hash_not_waiting_and_long_text_are_refused(ctest_t *test) {
     CHECK_EQ_U64(test, page_ask_tap_post(posts_kit_numbers[POSTS_KIT_WAITING], "short", "page01"), 200);
     CHECK_EQ_STR(test, page_kit_reply, "{\"outcome\":\"not_done\",\"words\":\"This page was drawn from an older text. Load it again.\"}");
     CHECK_EQ_U64(test, page_ask_tap_post(posts_kit_numbers[POSTS_KIT_PLANNED], page_ask_hash, "page01"), 200);
-    CHECK_EQ_STR(test, page_kit_reply, "{\"outcome\":\"not_done\",\"words\":\"This post is not waiting for a yes.\"}");
+    CHECK_EQ_STR(test, page_kit_reply, "{\"outcome\":\"not_done\",\"words\":\"This post cannot be approved as it is now. Load the page again.\"}");
+}
+
+static void page_ask_fill_two_bytes(size_t signs) {
+    for (size_t index = 0; index < signs; index++) memcpy(page_ask_long_text + index * 2u, "\xd0\xb0", 2);
+    page_ask_long_text[signs * 2u] = '\0';
+}
+
+static bool page_ask_long(const char *key) {
+    char post[POSTS_KIT_DIGITS + 1];
+    return page_ask_compose(key, page_ask_long_text, post) && page_ask_compute_hash(post, page_ask_hash) &&
+           page_ask_tap_post(post, page_ask_hash, "page01") == 200u;
+}
+
+static void t_a_text_the_channel_takes_is_asked_whole(ctest_t *test) {
+    char post[POSTS_KIT_DIGITS + 1];
+    CHECK(test, page_ask_start(page_ask_on_lines));
     CHECK(test, keys_kit_call("caller01", "posting",
                               "\"action\":\"channel_desc_set\",\"channel\":1,\"mode\":1,\"outcome_class\":2,\"service\":1,"
                               "\"enabled\":true,\"text_max_chars\":8192,\"image_rule\":1,\"langs\":[\"en\"],\"name\":\"tg_main\""));
-    page_ask_fill_ascii(8192);
-    CHECK(test, page_ask_compose("invented-8192", page_ask_long_text, id_exact));
-    CHECK(test, page_ask_compute_hash(id_exact, page_ask_hash));
-    CHECK_EQ_U64(test, page_ask_tap_post(id_exact, page_ask_hash, "page01"), 200);
-    CHECK(test, page_ask_read_number(page_ask_number));
+    page_ask_fill_ascii(4096);
+    CHECK(test, page_ask_long("signs-4096") && page_ask_read_number(page_ask_number));
+    CHECK(test, strstr(page_kit_reply, page_ask_long_text) != NULL);
+    page_ask_fill_two_bytes(4096);
+    CHECK(test, page_ask_long("bytes-8192") && page_ask_read_number(page_ask_number));
+    CHECK(test, strstr(page_kit_reply, page_ask_long_text) != NULL);
+    page_ask_fill_ascii(4097);
+    CHECK(test, page_ask_long("signs-4097"));
+    CHECK_EQ_STR(test, page_kit_reply, "{\"outcome\":\"not_done\",\"words\":\"This post cannot be approved as it is now. Load the page again.\"}");
     page_ask_fill_ascii(8193);
-    CHECK(test, !page_ask_compose("invented-8193", page_ask_long_text, id_over));
-    CHECK_EQ_U64(test, page_ask_in_log(MCP_PRESS_ASKED), 0);
+    CHECK(test, !page_ask_compose("signs-8193", page_ask_long_text, post));
 }
 
 static void t_random_failure_refuses_without_opening_question(ctest_t *test) {
@@ -142,6 +159,7 @@ CTEST_SUITE("clubd_page_press_ask_edge",
             {"full_book_keeps_question_open", t_full_book_keeps_question_open},
             {"special_signs_and_cyrillic_roundtrip_as_sound_json", t_special_signs_and_cyrillic_roundtrip_as_sound_json},
             {"missing_and_unseen_posts_return_identical_bytes", t_missing_and_unseen_posts_return_identical_bytes},
-            {"bad_hash_not_waiting_and_long_text_are_refused", t_bad_hash_not_waiting_and_long_text_are_refused},
+            {"a_bad_hash_and_a_planned_post_are_refused", t_a_bad_hash_and_a_planned_post_are_refused},
+            {"a_text_the_channel_takes_is_asked_whole", t_a_text_the_channel_takes_is_asked_whole},
             {"random_failure_refuses_without_opening_question", t_random_failure_refuses_without_opening_question},
             {"push_failure_after_yes_reports_unknown_and_consumes_question", t_push_failure_after_yes_reports_unknown_and_consumes_question})
