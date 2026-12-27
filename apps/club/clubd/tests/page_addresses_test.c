@@ -16,7 +16,7 @@ typedef struct addresses_kind {
 
 static const addresses_kind addresses_kinds[] = {{"{night}", "20\\d\\d-(?:0[1-9]|1[0-2])-(?:0[1-9]|[12]\\d|3[01])"},
                                                  {"{till}", "(?:new-)?\\d{1,10}"},
-                                                 {"{line}", "[1-9]\\d{0,9}(?:\\.[1-9]\\d{0,9})?"},
+                                                 {"{line}", "[1-9]\\d{0,9}(?:\\.[1-9]\\d{0,9}){0,2}"},
                                                  {"{form}", "[0-9a-f]{32}"}};
 
 static bool addresses_thing(core_buf_t *line, core_str_t word) {
@@ -61,6 +61,18 @@ static void page_addresses_the_table_is_sound(ctest_t *test) {
     CHECK_EQ_U64(test, bad, 0);
 }
 
+static void page_addresses_an_article_has_up_to_three_numbers(ctest_t *test) {
+    static const char *const good[] = {"/knowhow/105", "/knowhow/105.41", "/knowhow/105.41.2", "/knowhow/4294967295.4294967295.4294967295"};
+    static const char *const bad[] = {"/knowhow/105.0.2", "/knowhow/105.41.02", "/knowhow/105.41.", "/knowhow/105.41.2.3"};
+    pageaddress address = {0};
+    for (size_t index = 0; index < sizeof good / sizeof good[0]; index++) {
+        CHECK(test, pageaddress_read(club_addresses, CLUB_ADDRESSES, core_str_from_cstr(good[index]), &address));
+    }
+    for (size_t index = 0; index < sizeof bad / sizeof bad[0]; index++) {
+        CHECK(test, !pageaddress_read(club_addresses, CLUB_ADDRESSES, core_str_from_cstr(bad[index]), &address));
+    }
+}
+
 static void page_addresses_a_thing_has_one_page(ctest_t *test) {
     for (uint32_t index = 0; index < CLUB_ADDRESSES; index++) {
         for (uint32_t other = 0; other < index && club_addresses[index].thing[0] != '\0'; other++) {
@@ -82,5 +94,6 @@ static void page_addresses_the_script_knows_the_same_ones(ctest_t *test) {
 }
 
 CTEST_SUITE("page_addresses", {"the_table_is_sound", page_addresses_the_table_is_sound},
+            {"an_article_has_up_to_three_numbers", page_addresses_an_article_has_up_to_three_numbers},
             {"a_thing_has_one_page", page_addresses_a_thing_has_one_page},
             {"the_script_knows_the_same_ones", page_addresses_the_script_knows_the_same_ones})

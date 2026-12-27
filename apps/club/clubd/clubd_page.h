@@ -3,7 +3,7 @@
 
 #include "lib/drv/rootsetup/rootsetup.h"
 
-enum { CLUBD_CLUB_SHELL_BYTES = 961, CLUBD_CLUB_SCRIPT_BYTES = 18567, CLUBD_CLUB_STYLE_BYTES = 1855 };
+enum { CLUBD_CLUB_SHELL_BYTES = 961, CLUBD_CLUB_SCRIPT_BYTES = 18571, CLUBD_CLUB_STYLE_BYTES = 1855 };
 
 extern const root_club_page clubd_app_page;
 

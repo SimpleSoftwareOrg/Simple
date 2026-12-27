@@ -106,10 +106,11 @@ static void t_a_field_is_a_name_or_a_name_and_a_row_number(ctest_t *test) {
 }
 
 static void t_a_line_is_a_number_or_a_number_and_a_line_number(ctest_t *test) {
-    static const char *const good[] = {"105", "105.17", "1.1", "4294967295.4294967295"};
-    static const char *const bad[] = {"0", "105.", ".17", "105.0", "105.017", "0105.17", "105.17.1", "105,17", "a.1", "105.4294967296", "new-1"};
-    address_check_all(test, "{line}", good, 4);
-    address_check_none(test, "{line}", bad, 11);
+    static const char *const good[] = {"105", "105.17", "1.1", "4294967295.4294967295", "105.17.1", "4294967295.4294967295.4294967295"};
+    static const char *const bad[] = {"0",        "105.",        ".17",         "105.0",         "105.017",    "0105.17",          "105,17", "a.1",
+                                      "105.17.0", "105.4294967296", "105.17.01", "105.17.", "105..1", "105.17.1.1", "105.17.4294967296", "new-1"};
+    address_check_all(test, "{line}", good, 6);
+    address_check_none(test, "{line}", bad, 16);
 }
 
 CTEST_SUITE("pageaddress_values",
