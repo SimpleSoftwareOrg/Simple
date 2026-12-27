@@ -65,6 +65,9 @@ static bool posting_setup_check_desc_rules(const editorial_channel_desc *item, p
     if (item->service == CHANNELS_SERVICE_NOTICE) {
         return posting_setup_fail_chan(run, "Refused: service 6 is for the messages about alerts (kind notices), not for a channel.\n");
     }
+    if (item->service == CHANNELS_SERVICE_PICTURE) {
+        return posting_setup_fail_chan(run, "Refused: service 7 is for the question about replaced pictures, not for a channel.\n");
+    }
     if (item->mode != EDITORIAL_MODE_API && item->service != 0u) {
         return posting_setup_fail_chan(run, "Refused: non-API channel descriptor requires service 0.\n");
     }

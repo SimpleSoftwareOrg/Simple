@@ -99,6 +99,21 @@ static bool quota_gate(chan_sync_after *after, const chan_sync_channel *chan, ui
     return false;
 }
 
+static void ask_picture(chan_sync_after *after, const chan_sync_item *item, ev_out *out) {
+    channels_picture_wanted wanted = {.since_utc = posting_content_since(after->content, item->post_id), .channel = item->channel};
+    memcpy(wanted.pub_id, item->pub_id, CHANNELS_ID_BYTES);
+    if (!chan_sync_emit_picture_wanted(out, &wanted)) return;
+    chan_sync_book_on_picture_wanted(&after->book, &after->head, &wanted);
+}
+
+static uint32_t pick_past_picture(chan_sync_after *after, uint8_t channel, uint32_t index, ev_out *out) {
+    const chan_sync_item *item = &after->book.items[index];
+    const chan_sync_picture_step step = chan_sync_picture_of(after, item);
+    if (step == CHAN_PICTURE_GO) return index;
+    if (step == CHAN_PICTURE_ASK) ask_picture(after, item, out);
+    return chan_sync_pick_follow(&after->book, channel);
+}
+
 static void pick_ready_call(chan_sync_after *after, const chan_sync_channel *chan, uint8_t channel, ev_out *out) {
     uint16_t operation;
     uint32_t index = chan_sync_pick_check(&after->book, channel);
@@ -109,6 +124,8 @@ static void pick_ready_call(chan_sync_after *after, const chan_sync_channel *cha
     if (chan->switch_on == 0) return;
     if (!quota_gate(after, chan, channel, out)) return;
     index = chan_sync_pick_due(&after->book, channel, posting_media_time_utc(after->head.time_us));
+    if (index == CHAN_SYNC_QUEUE_CAP) return;
+    index = pick_past_picture(after, channel, index, out);
     if (index == CHAN_SYNC_QUEUE_CAP) return;
     operation = after->book.items[index].operation;
     start_with_token(after, index, operation, out);
