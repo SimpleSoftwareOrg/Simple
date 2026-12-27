@@ -46,7 +46,8 @@ static void t_the_files_of_the_club_page_stay_small(ctest_t *test) {
 }
 
 static const char *const club_never[] = {"http:", "https:", "\"//", "url(", "@import", "<style", "style=", "onclick", "onload", "innerHTML",
-                                         "outerHTML", "insertAdjacentHTML", "document.write", "eval(", "new Function", "sessionStorage", "indexedDB", "document.cookie", "serviceWorker", "caches", "clipboard", "console."};
+                                         "outerHTML", "insertAdjacentHTML", "document.write", "eval(", "new Function",
+                                         "sessionStorage", "indexedDB", "document.cookie", "serviceWorker", "caches", "clipboard", "console."};
 
 static void t_the_club_page_names_no_other_address_and_keeps_nothing(ctest_t *test) {
     for (size_t index = 0; index < sizeof club_never / sizeof club_never[0]; index++) {
