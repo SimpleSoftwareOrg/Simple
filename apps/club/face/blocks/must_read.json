@@ -17,8 +17,9 @@
     {"id": "calm", "component": "Column", "children": {"path": "/unread/none", "componentId": "calm_words"}},
     {"id": "calm_words", "component": "Text", "juiVerbatim": true, "text": {"@path": "text"}},
     {"id": "unread", "component": "Column", "juiRows": true, "children": {"path": "/unread/rows", "componentId": "article"}},
-    {"id": "article", "component": "Button", "variant": "borderless", "child": "article_title", "action": {"event": {"name": "_go", "context": {"to": {"@path": "open"}}}}},
-    {"id": "article_title", "component": "Text", "juiVerbatim": true, "text": {"@path": "title"}},
+    {"id": "article", "component": "Button", "variant": "borderless", "child": "article_line", "action": {"event": {"name": "_go", "context": {"to": {"@path": "open"}}}}},
+    {"id": "article_line", "component": "Row", "children": ["article_title"]},
+    {"id": "article_title", "component": "Text", "juiVerbatim": true, "weight": 1, "text": {"@path": "title"}},
     {"id": "foot", "component": "Text", "variant": "caption", "text": "An article stays here until you tell Claude that you have read it."}
   ]
 }

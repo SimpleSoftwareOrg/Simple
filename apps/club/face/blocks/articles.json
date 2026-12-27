@@ -19,7 +19,7 @@
     {"id": "articles", "component": "Column", "juiRows": true, "children": {"path": "/articles/rows", "componentId": "article"}},
     {"id": "article", "component": "Button", "variant": "borderless", "child": "article_line", "action": {"event": {"name": "_go", "context": {"to": {"@path": "open"}}}}},
     {"id": "article_line", "component": "Row", "align": "center", "children": ["article_title", "article_end"]},
-    {"id": "article_title", "component": "Text", "juiVerbatim": true, "weight": 3, "text": {"@path": "title"}},
-    {"id": "article_end", "component": "Text", "juiVerbatim": true, "juiTone": "quiet", "weight": 2, "text": {"@path": "end_words"}}
+    {"id": "article_title", "component": "Text", "juiVerbatim": true, "weight": 1, "text": {"@path": "title"}},
+    {"id": "article_end", "component": "Text", "juiVerbatim": true, "juiTone": "quiet", "text": {"@path": "end_words"}}
   ]
 }
