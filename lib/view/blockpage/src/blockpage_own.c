@@ -145,7 +145,7 @@ static void own_data(blockpage_work *work) {
     frame_put(out, ",'nav':", own_none);
     from = core_buf_len(out);
     frame_put(out, "{'route':", own_none);
-    frame_put_string(out, work->build->page.route);
+    frame_put_string(out, blockpage_menu_lit(work->build));
     core_buf_put_char(out, '}');
     work->route = (core_str_t){.ptr = core_buf_str(out).ptr + from, .len = core_buf_len(out) - from};
     frame_put(out, ",'~':[]}", core_str_from_cstr(screendoc_answers));

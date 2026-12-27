@@ -55,6 +55,23 @@ static uint32_t menu_shown(const blockpage_page *page) {
     return count < most ? count : most;
 }
 
+static bool menu_shows(const blockpage_page *page, core_str_t address) {
+    uint32_t shown = menu_shown(page);
+    for (uint32_t index = 0; index < shown; index++) {
+        if (core_str_eq(menu_entry(page, index)->address, address)) return true;
+    }
+    return false;
+}
+
+core_str_t blockpage_menu_lit(const blockpage *build) {
+    const blockpage_page *page = &build->page;
+    core_str_t from = page->back.address;
+    core_str_t rest = {0};
+    if (!blockpage_has_menu(build) || menu_shows(page, page->route)) return page->route;
+    (void)core_str_split_once(page->back.address, core_str_from_cstr("?"), &from, &rest);
+    return menu_shows(page, from) ? from : core_str_from_cstr("/menu");
+}
+
 static bool menu_icon_known(core_str_t icon) {
     for (size_t index = 0; index < sizeof menu_icons / sizeof *menu_icons; index++) {
         if (core_str_eq(icon, core_str_from_cstr(menu_icons[index]))) return true;

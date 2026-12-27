@@ -96,6 +96,7 @@ void blockpage_ways_keep(blockpage *build);
 void blockpage_head_parts(blockpage_work *work);
 void blockpage_head_words(blockpage_work *work);
 bool blockpage_has_menu(const blockpage *build);
+core_str_t blockpage_menu_lit(const blockpage *build);
 void blockpage_menu_parts(blockpage_work *work);
 void blockpage_menu_words(blockpage_work *work);
 bool blockpage_lists_pages(const blockpage *build);
