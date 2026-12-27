@@ -86,6 +86,8 @@ static void every_word_has_a_rule(ctest_t *test) {
     CHECK_EQ_I64(test, looprules_rule(LOOPRULES_NETWORK, 2).wait, 1200);
     CHECK_EQ_I64(test, looprules_rule(LOOPRULES_LOGIN, 3).then, LOOPRULES_STOP);
     CHECK_EQ_I64(test, looprules_rule(LOOPRULES_LIMIT, 39).then, LOOPRULES_AGAIN);
+    CHECK_EQ_I64(test, looprules_rule(LOOPRULES_STEPS, 0).then, LOOPRULES_ON);
+    CHECK_EQ_I64(test, looprules_rule(LOOPRULES_STEPS, 1).then, LOOPRULES_ASIDE);
     CHECK_EQ_I64(test, looprules_rule(LOOPRULES_LIMIT, 40).then, LOOPRULES_ASIDE);
 }
 
@@ -109,6 +111,23 @@ static void each_state_has_its_ending(ctest_t *test) {
         {"state: discarded\noutcome: success", LOOPRULES_PERSON},
         {"state: ready\noutcome: success\npatch: none", LOOPRULES_UNKNOWN},
         {"state: crashed: the factory was restarted\ncause: none", LOOPRULES_LOST},
+    };
+    for (size_t index = 0; index < sizeof rows / sizeof rows[0]; index++) {
+        CHECK_EQ_I64(test, loopread_test_ending(rows[index].text), rows[index].kind);
+    }
+}
+
+static void the_limit_of_steps_is_an_ending_of_its_own(ctest_t *test) {
+    static const struct {
+        const char *text;
+        looprules_kind kind;
+    } rows[] = {
+        {"state: ready\nnot finished: the agent was stopped\ncause: the limit of 150 steps was reached\n"
+         "patch: 1 file, 9 bytes, hash 0123abcd", LOOPRULES_STEPS},
+        {"state: ready\nnot finished: the agent was stopped\ncause: the limit of 150 steps was reached\npatch: none", LOOPRULES_PERSON},
+        {"state: discarded\nnot finished: the agent was stopped\ncause: the limit of 150 steps was reached\n"
+         "patch: 1 file, 9 bytes, hash 0123abcd", LOOPRULES_PERSON},
+        {"state: ready\nnot finished: the agent was stopped\ncause: the limit of money was reached\npatch: 1 file, 9 bytes, hash 0123abcd", LOOPRULES_PERSON},
     };
     for (size_t index = 0; index < sizeof rows / sizeof rows[0]; index++) {
         CHECK_EQ_I64(test, loopread_test_ending(rows[index].text), rows[index].kind);
@@ -204,7 +223,8 @@ CTEST_SUITE("loopread", {"real_lines_of_the_factory", real_lines_of_the_factory}
             {"one_run_is_read_field_by_field", one_run_is_read_field_by_field},
             {"a_pull_request_is_open_unless_it_is_said_to_be_over", a_pull_request_is_open_unless_it_is_said_to_be_over},
             {"every_word_has_a_rule", every_word_has_a_rule},
-            {"each_state_has_its_ending", each_state_has_its_ending}, {"an_event_keeps_its_form", an_event_keeps_its_form},
+            {"each_state_has_its_ending", each_state_has_its_ending},
+            {"the_limit_of_steps_is_an_ending_of_its_own", the_limit_of_steps_is_an_ending_of_its_own}, {"an_event_keeps_its_form", an_event_keeps_its_form},
             {"only_66_without_tokens_and_patch_is_the_machine", only_66_without_tokens_and_patch_is_the_machine},
             {"words_that_are_still_to_come_are_waited_for", words_that_are_still_to_come_are_waited_for},
             {"a_cut_keeps_whole_characters", a_cut_keeps_whole_characters})

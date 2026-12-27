@@ -1,4 +1,6 @@
+#include <stdint.h>
 #include <string.h>
+#include <sys/random.h>
 
 #include "ctest/ctest.h"
 #include "tls_peer.h"
@@ -6,6 +8,9 @@
 #include "lib/io/tls_stream/tests/split_cut_kit.h"
 
 #define SPLIT_MAX_SPAN 64u
+#define SPLIT_RANDOM_SEED UINT64_C(9)
+
+static uint64_t g_split_random;
 
 static tls_stream_t g_split_stream;
 static size_t g_split_hits[SPLIT_MAX_SPAN];
@@ -22,6 +27,26 @@ typedef struct split_run_t {
     size_t cut_pos;
     bool cut_short;
 } split_run_t;
+
+static unsigned char next_random_byte(void)
+{
+    uint64_t mixed;
+    g_split_random += UINT64_C(0x9E3779B97F4A7C15);
+    mixed = (g_split_random ^ (g_split_random >> 30)) * UINT64_C(0xBF58476D1CE4E5B9);
+    mixed = (mixed ^ (mixed >> 27)) * UINT64_C(0x94D049BB133111EB);
+    return (unsigned char) (mixed >> 56);
+}
+
+ssize_t getrandom(void *buf, size_t len, unsigned int flags)
+{
+    unsigned char *out = buf;
+    size_t pos;
+    (void) flags;
+    for (pos = 0; pos < len; pos++) {
+        out[pos] = next_random_byte();
+    }
+    return (ssize_t) len;
+}
 
 static void observe_io(bool is_send, size_t ask, size_t got)
 {
@@ -76,6 +101,7 @@ static ports_stream_err_t open_split_wrapped(ports_stream_t *prt, const tls_stre
 {
     tls_stream_config_t stream_cfg;
     tls_stream_kit_reset();
+    g_split_random = SPLIT_RANDOM_SEED;
     g_split_track = true;
     g_split_cut_send = cfg->cut_send;
     g_split_target = cut;
@@ -182,6 +208,7 @@ static void split_check_range_impl(ctest_t *tst, const tls_stream_split_cfg_t *c
             shorts++;
         }
     }
+    CHECK_EQ_U64(tst, max_total, min_total);
     if (!cfg->is_past_end) {
         CHECK(tst, shorts >= 1u);
     }
