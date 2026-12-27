@@ -625,6 +625,16 @@ c_test(
 )
 
 c_test(
+    name = "posting_view_list_agree_test",
+    srcs = ["tests/posting_view_list_agree_test.c"],
+    deps = [
+        ":a1_kit",
+        ":said_kit",
+        "//lib/view/rows:rows",
+    ],
+)
+
+c_test(
     name = "posting_view_list_step_test",
     srcs = ["tests/posting_view_list_step_test.c"],
     deps = [

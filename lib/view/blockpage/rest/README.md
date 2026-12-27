@@ -2,7 +2,7 @@
 
 A pure helper package for `lib/view/blockpage`. It writes the shared `_more` and `_next` parts and the data entry at the end of a list source:
 
-- With `next_answered` and a known count of remaining rows: one borderless `Button` (`_next`) whose data-bound words are `Show <N> more` when `N <= rows`, or `Show the next <rows> of <N>` when `N > rows`. The action stays `_next` with `list` and `after`.
+- With `next_answered` and a known count of remaining rows: one borderless `Button` (`_next`) whose data-bound words are `Show <N> more` when `N <= rows`, or `Show the next <rows> of <N>` when `N > rows`. The words of the button have the tone `accent`, the sentence has none. The action stays `_next` with `list` and `after`.
 - `rows` in the two words above is what one press brings: the `rows` of the document (1 to 40, else 40), or fewer when the list is asked with a smaller `limit` (`screenframe_source.batch`, 0 when it has none).
 - With `next_answered` and an unknown count (`cut` with `rest == 0`): one borderless `Button` whose words are `Show the next ones`, with no sentence beside it (`note: []`).
 - Without `next_answered` (or when `ends_here`, the source name exceeds 15 bytes, or the last row id fits no address): no button (`next: []`) and the caption sentence (`<N> more <one|many>. Ask Claude for the whole list.` or `There are more <many>. Ask Claude for the whole list.`).

@@ -10,7 +10,7 @@
 #include "systems/venue/calendar/calendar_view/calendar_view.h"
 #include "systems/venue/staff/view_shifts/view_shifts.h"
 
-enum { PAGES_READS = 17, PAGES_PARAMETERS = 5, PAGES_LINKS = 4, PAGES_THING_BYTES = 24, PAGES_POST_BYTES = 32 };
+enum { PAGES_READS = 17, PAGES_PARAMETERS = 5, PAGES_LINKS = 4, PAGES_THING_BYTES = 24, PAGES_LONG_THING_BYTES = 32 };
 
 const club_area club_areas[CLUB_AREAS] = {
     {.page = "tonight", .icon = "home"},
@@ -36,9 +36,9 @@ static const screendoc_argument pages_category_asks[] = {{.name = "category", .l
 static const screendoc_argument pages_product_asks[] = {{.name = "product", .least = 1, .most = PAGES_THING_BYTES, .kind = SCREENDOC_ARGUMENT_PICK}};
 
 static const screendoc_argument pages_knowhow_asks[] = {{.name = "to_read", .least = 0, .most = 1, .kind = SCREENDOC_ARGUMENT_NUMBER}};
-static const screendoc_argument pages_article_asks[] = {{.name = "article", .least = 1, .most = PAGES_THING_BYTES, .kind = SCREENDOC_ARGUMENT_PICK}};
+static const screendoc_argument pages_article_asks[] = {{.name = "article", .least = 1, .most = PAGES_LONG_THING_BYTES, .kind = SCREENDOC_ARGUMENT_PICK}};
 static const screendoc_argument pages_posts_asks[] = {{.name = "limit", .least = 1, .most = ROWS_PAGE_ROWS, .kind = SCREENDOC_ARGUMENT_NUMBER}};
-static const screendoc_argument pages_post_asks[] = {{.name = "post", .least = 1, .most = PAGES_POST_BYTES, .kind = SCREENDOC_ARGUMENT_PICK}};
+static const screendoc_argument pages_post_asks[] = {{.name = "post", .least = 1, .most = PAGES_LONG_THING_BYTES, .kind = SCREENDOC_ARGUMENT_PICK}};
 
 static const screendoc_read pages_reads[PAGES_READS] = {
     {.name = "calendar.upcoming", .table = &calendar_view_upcoming_table, .says = "title", .arguments = pages_upcoming_asks, .argument_count = 2},
