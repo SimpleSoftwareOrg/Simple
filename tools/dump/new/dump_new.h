@@ -7,6 +7,7 @@
 
 #include "lib/base/core/str.h"
 #include "lib/base/ports/ports.h"
+#include "lib/mod/press/press.h"
 #include "lib/rt/evdecl/evdecl.h"
 #include "lib/rt/evplan/evplan.h"
 #include "lib/rt/evreplay/evreplay.h"
@@ -14,7 +15,7 @@
 
 enum { DUMP_NEW_LINE_BYTES = 8192, DUMP_NEW_SYNC_ROWS = 4, DUMP_NEW_QUALIFIED_BYTES = 112 };
 
-enum { DUMP_NEW_PHASE3 = 0, DUMP_NEW_VENUE = 1, DUMP_NEW_NOTIFY = 2, DUMP_NEW_MONEY = 4, DUMP_NEW_OUTSIDE = 8 };
+enum { DUMP_NEW_PHASE3 = 0, DUMP_NEW_VENUE = 1, DUMP_NEW_NOTIFY = 2, DUMP_NEW_MONEY = 4, DUMP_NEW_OUTSIDE = 8, DUMP_NEW_PRESS = 16 };
 
 typedef enum {
     DUMP_NEW_OK = 0,
@@ -143,6 +144,8 @@ void dump_new_outside_money(dump_new_writer *writer);
 void dump_new_d1_seen(dump_new_writer *writer);
 void dump_new_notify(dump_new_writer *writer);
 void dump_new_front_people(dump_new_writer *writer);
+void dump_new_press(dump_new_writer *writer);
+void dump_new_press_book(dump_new_writer *writer, const press_book *book);
 void dump_new_money(dump_new_writer *writer);
 void dump_new_sync(dump_new_writer *writer);
 void dump_new_starting_empty(dump_new_writer *writer, const ev_application *application);
