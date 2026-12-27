@@ -34,7 +34,8 @@ static posting_view_facts page_facts(void) {
 static posting_sheets_viewer page_viewer(const posting_view_facts *facts) {
     const change_held_facts held = {.alerts = facts->alerts, .follow = facts->follow, .channels = facts->pubs->channels, .now_utc = facts->now_utc};
     return (posting_sheets_viewer){.access = page_state("editorial.posting_access"), .person = APPROVAL_KIT_PERSON, .names = facts->drafting,
-                                   .goes = {.content = facts->content, .keys_gone = goes_out_keys_gone(facts->alerts), .held = held}};
+                                   .goes = {.content = facts->content, .keys_gone = goes_out_keys_gone(facts->alerts), .held = held,
+                                            .rules = facts->rules, .refuses = rules_refuse_text}};
 }
 
 static void page_cell(const posting_sheets_page *sheet, uint16_t shape, const char *const names[2], char *out) {

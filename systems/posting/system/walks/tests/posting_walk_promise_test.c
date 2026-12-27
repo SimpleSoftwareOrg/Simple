@@ -177,7 +177,7 @@ static goes_out_say promise_of_the_page(void) {
     const posts_entry *entry = promise_entry();
     const posting_bench *bench = approval_kit_bench();
     const goes_out_facts facts = {.content = posting_bench_content(bench), .held = {.alerts = posting_bench_alerts(bench),
-        .channels = posting_bench_pubs(bench)->channels, .now_utc = walk_clock()}};
+        .channels = posting_bench_pubs(bench)->channels, .now_utc = walk_clock()}, .rules = posting_bench_rules(bench), .refuses = rules_refuse_text};
     if (entry == NULL) return GOES_OUT_SAY_UNCHECKED;
     return goes_out_promise(&facts, &(goes_out_plan){.post_id = entry->post_id, .channel = entry->channel});
 }
@@ -227,7 +227,41 @@ static void t_correction_as_things_stand(ctest_t *test) { promise_check_all(test
 static void t_correction_switched_off(ctest_t *test) { promise_check_all(test, walk_switch_publishing, 12u); }
 static void t_correction_channel_disabled(ctest_t *test) { promise_check_all(test, promise_turn_disabled, 12u); }
 
+static void promise_forbidden_word_is_said(ctest_t *test, const char *story) {
+    static const char WHY[] = "the club's rules do not allow a word or a price in this text now";
+    CHECK(test, walk_play(test, story));
+    promise_key_is_there(test);
+    CHECK_EQ_U64(test, promise_of_the_page(), GOES_OUT_SAY_NOT);
+    CHECK(test, walk_post_tool(test, POSTING_TOOL_SCHEDULE, ",\"at\":\"now\""));
+    CHECK(test, strstr(approval_kit_reply(), "as things stand it will not go out: ") != NULL);
+    CHECK(test, strstr(approval_kit_reply(), WHY) != NULL);
+    CHECK(test, walk_post_tool(test, POSTING_TOOL_SHOW, ""));
+    CHECK(test, strstr(approval_kit_reply(), WHY) != NULL);
+    CHECK(test, !promise_a_call_leaves());
+    CHECK(test, approval_kit_tool(test, POSTING_TOOL_ALERTS, "{}"));
+    CHECK(test, strstr(approval_kit_reply(), "kind=approval_lost") != NULL);
+    CHECK(test, approval_kit_tool(test, POSTING_TOOL_WAITING, "{}"));
+    CHECK(test, strstr(approval_kit_reply(), "state=stale") != NULL);
+}
+
+static void t_a_word_forbidden_after_the_yes_is_said_at_once(ctest_t *test) {
+    static const char *const STORIES[] = {"Zq", "Qq", "Wq", "WqX"};
+    for (size_t index = 0; index < sizeof STORIES / sizeof STORIES[0]; index++) promise_forbidden_word_is_said(test, STORIES[index]);
+}
+
+static void t_a_correction_forbidden_after_the_yes_is_said_at_once(ctest_t *test) {
+    CHECK(test, walk_play(test, "le"));
+    promise_key_is_there(test);
+    CHECK(test, promise_turn_key_gone(test));
+    CHECK(test, walk_act(test, 'a'));
+    CHECK(test, walk_act(test, 'q'));
+    CHECK(test, walk_post_tool(test, POSTING_TOOL_SHOW, ""));
+    CHECK(test, strstr(approval_kit_reply(), "nothing changes online: the club's rules do not allow a word or a price in the new text now") != NULL);
+}
+
 CTEST_SUITE("posting_walk_promise",
+            {"a_word_forbidden_after_the_yes_is_said_at_once", t_a_word_forbidden_after_the_yes_is_said_at_once},
+            {"a_correction_forbidden_after_the_yes_is_said_at_once", t_a_correction_forbidden_after_the_yes_is_said_at_once},
             {"a_correction_approved_while_off_says_what_holds_it", t_correction_approved_while_off_says_what_holds_it},
             {"a_correction_too_long_says_what_to_do", t_correction_too_long_says_what_to_do},
             {"a_correction_for_a_person_is_not_planned", t_correction_for_a_person_is_not_planned},

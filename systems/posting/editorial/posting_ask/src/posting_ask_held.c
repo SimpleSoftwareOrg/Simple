@@ -7,8 +7,8 @@ change_held_facts posting_ask_held_facts(const posting_ask_run *run) {
 }
 
 const posting_when_promise *posting_ask_promise_of(const posting_ask_run *run, const goes_out_plan *plan) {
-    const goes_out_facts goes = {.content = run->facts.content, .held = posting_ask_held_facts(run),
-                                 .keys_gone = goes_out_keys_gone(run->facts.alerts)};
+    const goes_out_facts goes = {.content = run->facts.content, .rules = run->facts.rules, .refuses = rules_refuse_text,
+                                 .held = posting_ask_held_facts(run), .keys_gone = goes_out_keys_gone(run->facts.alerts)};
     const stands_now_ask ask = {.facts = &goes, .plan = plan, .for_schedule = true, .allow_own_pub = true};
     posting_view_buf room = {.data = run->scratch->note_buf, .cap = sizeof run->scratch->note_buf};
     return stands_now_promise_of(&room, &ask, &run->scratch->when_promise) ? &run->scratch->when_promise : NULL;

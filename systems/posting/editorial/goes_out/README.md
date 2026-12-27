@@ -15,6 +15,8 @@ one that holds is the answer. It holds no state. It is meant for the pages of th
 | `goes_out_key_bit` | The bit of `keys_gone` for a key number of `posting_keys`. |
 | `goes_out_words` | The answer in words. |
 
+`GOES_OUT_NOT_ALLOWED`: a word or a price was forbidden after the yes. The post loses its yes at the next tick; until then only this says it.
+`refuses` asks it, with `rules` (`rules_refuse_text` and the state of `editorial.rules`); it may be `NULL`, then this is not asked.
 `GOES_OUT_BY_HAND` and `GOES_OUT_AT_THE_DESK` are no faults: Simple does not send such a post, somebody has to.
 
 ## Promise to the reader
@@ -39,6 +41,7 @@ but the key is unknown ("Planned for", never "Goes out"); `GOES_OUT_SAY_NOT` mea
 | `GOES_OUT_NO_KEY` | `NOT` | `NOT` | `NOT` | `NOT` |
 | `GOES_OUT_BY_HAND` | `NOT` | `NOT` | `NOT` | `NOT` |
 | `GOES_OUT_AT_THE_DESK` | `NOT` | `NOT` | `NOT` | `NOT` |
+| `GOES_OUT_NOT_ALLOWED` | `NOT` | `NOT` | `NOT` | `NOT` |
 
 Not asked, because it needs the call itself: an address or a picture that the service refuses, too many hashtags, a key that is there but wrong
 and was not tried yet.

@@ -26,6 +26,7 @@ static const planned_step PLANNED_STEPS[POSTING_WATCH_PLANNED_REASONS] = {
     [GOES_OUT_TOO_LONG] = {"withdraw it, shorten the text with edit, then approve and schedule it", POSTING_ALERT_STEP_WITHDRAW, 0u, {0}},
     [GOES_OUT_NO_KEY] = {"put the key for this channel in place on the server", POSTING_ALERT_STEP_SHOW, 0u, {0}},
     [GOES_OUT_AT_THE_DESK] = {"post it at the desk", POSTING_ALERT_STEP_SHOW, 0u, {0}},
+    [GOES_OUT_NOT_ALLOWED] = {"change the text with edit, then approve and schedule it", POSTING_ALERT_STEP_EDIT, 0u, {0}},
     [POSTING_WATCH_PLANNED_KEY_UNKNOWN] = {"check whether the key for this channel is set on the server", POSTING_ALERT_STEP_SHOW, 0u, {0}},
 };
 
@@ -54,7 +55,8 @@ static void planned_fill_answer(const posting_view_facts *facts, const posts_ent
                                 char room[256], stands_now_answer *out) {
     posting_view_buf buf = {.data = room, .cap = 255u};
     const goes_out_facts goes = {.content = facts->content,
-                                 .held = {.alerts = facts->alerts, .channels = facts->pubs->channels, .now_utc = facts->now_utc}};
+                                 .held = {.alerts = facts->alerts, .channels = facts->pubs->channels, .now_utc = facts->now_utc},
+                                 .rules = facts->rules, .refuses = rules_refuse_text};
     const goes_out_plan plan = {.post_id = entry->post_id, .due_utc = entry->due_utc, .channel = entry->channel,
                                 .is_quiet = posting_facts_waits_for_its_day(facts, entry) ? 1u : 0u};
     const stands_now_ask ask = {.facts = &goes, .plan = &plan, .for_schedule = true, .allow_own_pub = true};

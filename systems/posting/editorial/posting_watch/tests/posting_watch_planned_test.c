@@ -130,6 +130,7 @@ static void planned_apply_channel_state(const planned_case *item) {
     if (item->why == GOES_OUT_OFF) posting_alerts_note_switch(posting_view_bench_alerts(), 1u, false);
     if (item->why == GOES_OUT_STOPPED) planned_seed_stop(1u, POSTING_HALT_REPEATED_FAILURE);
     if (item->why == GOES_OUT_NO_PLACE) memset(&posting_view_bench_content()->places, 0, sizeof posting_view_bench_content()->places);
+    if (item->why == GOES_OUT_NOT_ALLOWED) (void)rules_apply_term_add(posting_view_bench_rules(), (const uint8_t *)"hello", 5u);
     if (item->why == GOES_OUT_TOO_LONG) planned_channel(1u, EDITORIAL_MODE_API, 1u, PLANNED_MAX_TEXT);
 }
 
@@ -193,6 +194,7 @@ static void t_planned_table_over_every_goes_out_reason(ctest_t *test) {
         {GOES_OUT_PAUSED, POSTING_ALERTS_KEY_THERE, 0u, 1u, 0u, "kind=planned_not_going", "asked for a pause"},
         {GOES_OUT_NO_YES, POSTING_ALERTS_KEY_THERE, 0u, 1u, 0u, "kind=planned_not_going", "needs a new yes"},
         {GOES_OUT_TOO_LONG, POSTING_ALERTS_KEY_THERE, 0u, 1u, 0u, "kind=planned_not_going", "longer than this channel takes"},
+        {GOES_OUT_NOT_ALLOWED, POSTING_ALERTS_KEY_THERE, 0u, 1u, 0u, "kind=planned_not_going", "do not allow a word or a price"},
         {GOES_OUT_NO_KEY, POSTING_ALERTS_KEY_MISSING, 0u, 1u, 0u, "kind=planned_not_going", "key of this channel is missing"},
         {GOES_OUT_NO_KEY, POSTING_ALERTS_KEY_MISSING, 1u, 1u, 0u, "kind=channel_halted", "planned_posts=1"},
         {GOES_OUT_BY_HAND, POSTING_ALERTS_KEY_THERE, 0u, 0u, 0u, "alerts: 0 ", ""},

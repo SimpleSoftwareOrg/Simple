@@ -8,6 +8,10 @@ static const char STANDS_TOO_LONG[] =
     "nothing goes out: the text is longer than this channel takes now; call `withdraw`, then `edit` with a shorter text, then `approve` and `schedule`";
 static const char STANDS_CHANGE_TOO_LONG[] =
     "nothing changes online: the new text is longer than this channel takes now; call `edit` with a shorter text, then `approve`";
+static const char STANDS_NOT_ALLOWED[] =
+    "nothing goes out: the club's rules do not allow a word or a price in this text now; call `edit` with another text, then `approve` and `schedule`";
+static const char STANDS_CHANGE_NOT_ALLOWED[] =
+    "nothing changes online: the club's rules do not allow a word or a price in the new text now; call `edit` with another text, then `approve`";
 static const char STANDS_QUIET[] =
     "nothing goes out: its day became a quiet day after its time was set, so it does not go out on that day";
 static const char STANDS_PAUSE_LATER[] =
@@ -89,6 +93,8 @@ static void stands_now_put_body(posting_view_buf *buf, const goes_out_facts *fac
         posting_view_buf_cstr(buf, approval_words_by_person());
     } else if (why == GOES_OUT_TOO_LONG) {
         posting_view_buf_cstr(buf, STANDS_TOO_LONG);
+    } else if (why == GOES_OUT_NOT_ALLOWED) {
+        posting_view_buf_cstr(buf, STANDS_NOT_ALLOWED);
     } else if (why == GOES_OUT_QUIET_DAY) {
         posting_view_buf_cstr(buf, STANDS_QUIET);
     }
@@ -123,6 +129,8 @@ static void stands_now_put_held_change(posting_view_buf *buf, const stands_now_a
         approval_words_put_change_waits(buf, bit);
     } else if (answer->why == GOES_OUT_TOO_LONG) {
         posting_view_buf_cstr(buf, STANDS_CHANGE_TOO_LONG);
+    } else if (answer->why == GOES_OUT_NOT_ALLOWED) {
+        posting_view_buf_cstr(buf, STANDS_CHANGE_NOT_ALLOWED);
     }
 }
 

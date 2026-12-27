@@ -37,7 +37,7 @@ void posting_facts_put_quiet_row(posting_view_buf *buf, const posting_view_facts
 static stands_now_outcome put_stands(posting_view_buf *buf, const posting_view_facts *facts, const posts_entry *entry, stands_now_place place) {
     const publications_record *own = posting_facts_own_pub(facts, entry);
     const goes_out_facts goes = {.content = facts->content, .held = {.alerts = facts->alerts,
-        .channels = facts->pubs->channels, .now_utc = facts->now_utc}};
+        .channels = facts->pubs->channels, .now_utc = facts->now_utc}, .rules = facts->rules, .refuses = rules_refuse_text};
     const goes_out_plan plan = {.post_id = entry->post_id, .due_utc = entry->due_utc,
         .channel = entry->channel, .is_quiet = posting_facts_waits_for_its_day(facts, entry) ? 1u : 0u};
     if (own != NULL && own->state != EDITORIAL_PUB_DUE_STATE) return STANDS_NOW_NONE;
