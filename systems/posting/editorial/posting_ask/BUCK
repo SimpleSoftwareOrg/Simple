@@ -121,6 +121,26 @@ c_test(
 )
 
 c_test(
+    name = "posting_approve_errors_change_nothing_test",
+    srcs = ["tests/posting_approve_errors_change_nothing_test.c"],
+    deps = [
+        ":bench",
+        "//lib/rt/evcontract:evcontract",
+        "//systems/posting/editorial/posting_view:posting_view",
+    ],
+)
+
+c_test(
+    name = "posting_schedule_errors_change_nothing_test",
+    srcs = ["tests/posting_schedule_errors_change_nothing_test.c"],
+    deps = [
+        ":bench",
+        "//lib/rt/evcontract:evcontract",
+        "//systems/posting/editorial/posting_view:posting_view",
+    ],
+)
+
+c_test(
     name = "posting_ask_resolve_test",
     srcs = ["tests/posting_ask_resolve_test.c"],
     deps = [":bench"],

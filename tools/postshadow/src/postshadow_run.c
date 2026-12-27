@@ -280,7 +280,7 @@ static bool parse_one_arg(arg_cursor *cursor) {
     return false;
 }
 
-bool postshadow_parse_args(int count, char **arguments, postshadow_cli_args *parsed, postshadow_sink error_sink) {
+bool postshadow_parse_args(int32_t count, char **arguments, postshadow_cli_args *parsed, postshadow_sink error_sink) {
     arg_cursor cursor = {count, 1, 0, false, arguments, parsed, error_sink};
     if (parsed == NULL || (count > 0 && arguments == NULL)) return false;
     memset(parsed, 0, sizeof *parsed);

@@ -85,8 +85,7 @@ static const char *may_refusal(const may_areas *areas, const may_asking *asking,
 
 static bool may_viewer_looks(const may_needs *needs, const may_asking *asking, const may_need *need) {
     if (asking->door != MAY_DOOR_PAGE || asking->person != NULL) return false;
-    if (need->kind != MAY_BASIC || need->writes != 0) return false;
-    return may_viewer_named(needs, core_str_from_cstr(need->action));
+    return need->writes == 0 && may_viewer_named(needs, core_str_from_cstr(need->action));
 }
 
 static const char *may_answer(const may_needs *needs, const may_asking *asking, const may_need *need) {

@@ -84,6 +84,16 @@ c_test(
 )
 
 c_test(
+    name = "knowhow_read_errors_change_nothing_test",
+    srcs = ["tests/knowhow_read_errors_change_nothing_test.c"],
+    deps = [
+        ":bench",
+        "//lib/rt/evcontract:evcontract",
+        "//lib/view/rows:rows",
+    ],
+)
+
+c_test(
     name = "knowhow_ask_golden_test",
     srcs = ["tests/knowhow_ask_golden_test.c"],
     deps = [":bench"],

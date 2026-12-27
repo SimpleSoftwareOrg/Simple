@@ -164,7 +164,7 @@ postshadow_status postshadow_status_of(const postshadow_report *report) {
     return POSTSHADOW_OK;
 }
 
-int postshadow_exit_of(postshadow_status status) {
+int32_t postshadow_exit_of(postshadow_status status) {
     if (status == POSTSHADOW_OK) return POSTSHADOW_EXIT_MATCH;
     if (status == POSTSHADOW_DIFF) return POSTSHADOW_EXIT_DIFF;
     if (status == POSTSHADOW_NOTHING) return POSTSHADOW_EXIT_NOTHING;
