@@ -9,6 +9,7 @@
 #include "apps/club/face/face_blocks_at.h"
 #include "apps/club/face/face_day_words.h"
 #include "apps/club/face/face_knowhow_words.h"
+#include "apps/club/face/face_money_words.h"
 #include "apps/club/face/face_posts_words.h"
 #include "apps/club/face/face_states.h"
 #include "apps/club/face/pages.h"
@@ -107,6 +108,7 @@ bool clubd_plan_page_off(const char *page) {
 static const pageblocks_words *plan_know_words_of(const char *block) {
     if (plan_named(block, "articles")) return face_words_articles;
     if (plan_named(block, "must_read")) return face_words_must_read;
+    if (face_money_words_of(block) != NULL) return face_money_words_of(block);
     return plan_named(block, "article") ? face_words_article : face_posts_words_of(block, false);
 }
 

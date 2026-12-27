@@ -50,3 +50,5 @@ block posting 84 posts_not_sent
 source posting 84 posting.not_sent_posts
 page posting 81 posts
 page posting 82 post
+block money 41 night_money
+source money 41 money.night

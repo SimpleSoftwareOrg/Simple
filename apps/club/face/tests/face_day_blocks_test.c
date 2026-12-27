@@ -12,7 +12,8 @@ enum { TEST_ARENA_BYTES = 1048576, TEST_WORDS_BYTES = 4096, TEST_COLUMN_BYTES = 
 static const char *const test_blocks[] = {"tonight", "night_plan", "my_shifts", "coming", "links",
                                           "categories", "products", "product", "till_changes",
                                           "must_read", "articles",
-                                          "posts_waiting", "posts_planned", "posts_not_sent", "post"};
+                                          "posts_waiting", "posts_planned", "posts_not_sent", "post",
+                                          "night_money"};
 enum { TEST_BLOCKS = sizeof test_blocks / sizeof test_blocks[0] };
 static const char test_night[] =
     "{\"night\":{\"none\":[],\"rows\":[{\"calm\":[{},{},{}],\"troubles\":[{},{},{}],"
@@ -45,7 +46,8 @@ static const char *const test_three[TEST_BLOCKS] = {
     "{\"articles\":{\"none\":[],\"rows\":[{},{},{}]}}",
     "{\"posts\":{\"none\":[],\"rows\":[{},{},{}]}}", "{\"posts\":{\"none\":[],\"rows\":[{},{},{}]}}", "{\"posts\":{\"none\":[],\"rows\":[{},{},{}]}}",
     "{\"post\":{\"none\":[],\"rows\":[{\"facts\":[{},{},{}],\"pictures\":[{},{},{}],\"times\":[{},{},{}],"
-    "\"places\":[{},{},{}],\"notes\":[{},{},{}],\"unread\":[{},{},{}]}]}}"};
+    "\"places\":[{},{},{}],\"notes\":[{},{},{}],\"unread\":[{},{},{}]}]}}",
+    "{\"money\":{\"rows\":[{\"total\":[{}],\"parts\":[{},{},{}],\"paid\":[{}],\"tips\":[{},{}],\"notes\":[{},{},{}]}]}}"};
 
 static _Alignas(CORE_ARENA_MAX_ALIGN) unsigned char test_bytes[TEST_ARENA_BYTES];
 static core_arena_t test_arena;
@@ -141,7 +143,8 @@ static void t_the_weight_of_every_block_is_that_of_its_heavier_document(ctest_t 
 
 static const char *const test_quiet[] = {"tonight", "night_plan", "my_shifts", "coming", "links", "categories",
                                          "products", "product", "till_changes", "articles", "article", "must_read",
-                                         "posts_waiting", "posts_planned", "posts_not_sent", "post"};
+                                         "posts_waiting", "posts_planned", "posts_not_sent", "post",
+                                         "night_money"};
 
 static bool test_is(const json_value_t *part, const char *key, const char *word) {
     core_str_t found = {0};
@@ -307,7 +310,8 @@ static const face_look *const page_looks[] = {&club_look_calendar_upcoming,   &c
                                               &club_look_pos_check_changes,   &club_look_recipes_get,
                                               &club_look_knowhow_list,        &club_look_knowhow_get,
                                               &club_look_posting_waiting_posts, &club_look_posting_planned_posts,
-                                              &club_look_posting_not_sent_posts, &club_look_posting_one_post};
+                                              &club_look_posting_not_sent_posts, &club_look_posting_one_post,
+                                              &club_look_money_night};
 
 static const face_argument *look_takes(const face_look *look, const char *name) {
     for (uint32_t index = 0; index < look->argument_count; index++) {
@@ -336,7 +340,7 @@ static void t_a_page_may_ask_what_the_look_takes(ctest_t *test) {
             CHECK_EQ_I64(test, asked->most, taken->kind == FACE_ARGUMENT_PICK ? taken->byte_limit : taken->most);
         }
     }
-    CHECK_EQ_U64(test, compared, 15);
+    CHECK_EQ_U64(test, compared, 16);
 }
 
 CTEST_SUITE("face_day_blocks",
