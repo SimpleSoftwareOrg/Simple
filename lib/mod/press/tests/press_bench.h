@@ -12,6 +12,7 @@ enum {
     PRESS_BENCH_ANSWERED = EV_SCOPE_FIRST_SUBSYSTEM * EV_SCOPE_KINDS + 1,
     PRESS_BENCH_REPLY = EV_SCOPE_FIRST_SUBSYSTEM * EV_SCOPE_KINDS + 2,
     PRESS_BENCH_TICK = EV_SCOPE_FIRST_SUBSYSTEM * EV_SCOPE_KINDS + 3,
+    PRESS_BENCH_WAKE = EV_SCOPE_FIRST_SUBSYSTEM * EV_SCOPE_KINDS + 4,
     PRESS_BENCH_REQUEST_1 = EV_SCOPE_FOREIGN * EV_SCOPE_KINDS + 0,
     PRESS_BENCH_REQUEST_2 = EV_SCOPE_FOREIGN * EV_SCOPE_KINDS + 1
 };
@@ -47,6 +48,7 @@ evtest_rc press_bench_send_asked(const press_asked *event, const void *tail, uin
 evtest_rc press_bench_send_reply(uint64_t conn, uint8_t is_error, bool stored);
 evtest_rc press_bench_fold_answered(const press_answered *event);
 evtest_rc press_bench_tick(uint32_t missed);
+evtest_rc press_bench_tick_at(int64_t time_us, uint32_t missed);
 evtest_rc press_bench_start(uint64_t starts);
 uint32_t press_bench_count_kind(uint16_t kind);
 bool press_bench_get_output(uint16_t kind, uint32_t nth, ev_head *head, const unsigned char **payload);

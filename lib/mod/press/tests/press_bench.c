@@ -17,6 +17,7 @@ static press_state press_bench_state;
 static press_state press_bench_initial;
 static evtest_kit press_bench_kit_inst;
 static int64_t press_bench_now;
+static int64_t press_bench_step_time;
 static press_direct_out press_bench_direct;
 
 static const ev_entry *const press_bench_entries[] = {
@@ -24,11 +25,12 @@ static const ev_entry *const press_bench_entries[] = {
     &press_answered_entry,
     &call_reply_entry,
     &clock_tick_entry,
+    &clock_wake_entry,
 };
 static const ev_catalog *const press_bench_libs[] = {&press_library, &call_library, &clock_library};
 static const ev_catalog press_bench_catalog = {
     .name = "bench.page", .scope = EV_SCOPE_FIRST_SUBSYSTEM, .entries = press_bench_entries,
-    .entry_count = 4, .libraries = press_bench_libs, .library_count = 3};
+    .entry_count = 5, .libraries = press_bench_libs, .library_count = 3};
 
 static const ev_entry *const press_bench_foreign_entries[] = {&call_request_1_entry, &call_request_2_entry};
 static const ev_catalog press_bench_foreign = {
@@ -53,6 +55,23 @@ static const ev_kind_ref press_bench_inputs[] = {
     {PRESS_BENCH_TICK, &clock_tick_entry},
 };
 
+static evtest_need press_bench_need(const evtest *bench, void *context, bool time_known) {
+    const int64_t *step_time = context;
+    clockwake_need need = press_need(press_bench_book(), time_known ? *step_time : INT64_MIN);
+    evtest_need judged = {.seconds = need.seconds, .data_time = need.data_time};
+    (void)bench;
+    return judged;
+}
+
+static const evtest_need_config press_bench_need_config = {
+    .need = press_bench_need, .context = &press_bench_step_time, .wake_selector = "press.book",
+    .wake_offset = offsetof(press_book, wake_s), .tick_kind = PRESS_BENCH_TICK, .wake_kind = PRESS_BENCH_WAKE};
+
+static evtest_rc press_bench_step(const evtest_event *event) {
+    press_bench_step_time = event->time_us;
+    return evtest_kit_step(&press_bench_kit_inst, event);
+}
+
 void press_bench_default_settings(press_settings *settings) {
     press_rule create_rule = {.address = {1, 2}, .family = PRESS_BENCH_FAM_BOOK,
                               .action = PRESS_BENCH_ACT_CREATE, .tool = 5, .at_once = 0};
@@ -74,7 +93,7 @@ bool press_bench_open(const press_settings *settings) {
                             .module = "press.book", .area = press_bench_area, .area_bytes = sizeof press_bench_area,
                             .system_number = 1};
     evtest_kit_config extra = {.journal = press_bench_journal, .journal_bytes = sizeof press_bench_journal,
-                               .step_bytes = PRESS_BENCH_STEP_BYTES, .inputs = press_bench_inputs, .input_count = 3};
+                               .step_bytes = PRESS_BENCH_STEP_BYTES, .inputs = press_bench_inputs, .input_count = 3, .need = &press_bench_need_config};
     press_bench_now = press_bench_base_time;
     if (!press_state_init(&press_bench_initial, settings)) return false;
     return evtest_kit_open(&press_bench_kit_inst, &config, &extra, NULL) == EVTEST_OK;
@@ -89,7 +108,7 @@ const press_book *press_bench_book(void) {
 }
 
 uint64_t press_bench_conn(uint64_t starts, uint32_t counter) {
-    return (UINT64_C(1) << 63) | ((starts & UINT64_C(0x7FFFFFFF)) << 32) | (uint64_t)counter;
+    return (UINT64_C(1) << 63) | ((starts & UINT64_C(0x3FFFFFFF)) << 32) | (uint64_t)counter;
 }
 
 void press_bench_number(uint8_t number[PRESS_NUMBER_BYTES], uint32_t value) {
@@ -116,7 +135,7 @@ evtest_rc press_bench_send_asked(const press_asked *event, const void *tail, uin
     memcpy(press_bench_wire_buf, event, sizeof *event);
     if (tail_bytes > 0u && tail != NULL) memcpy(press_bench_wire_buf + sizeof *event, tail, tail_bytes);
     press_bench_now += 1000;
-    return evtest_kit_step(&press_bench_kit_inst, &wrapped);
+    return press_bench_step(&wrapped);
 }
 
 evtest_rc press_bench_send_reply(uint64_t conn, uint8_t is_error, bool stored) {
@@ -124,7 +143,7 @@ evtest_rc press_bench_send_reply(uint64_t conn, uint8_t is_error, bool stored) {
     evtest_event wrapped = {.kind = PRESS_BENCH_REPLY, .len = sizeof reply, .payload = &reply,
                             .time_us = press_bench_now, .stored = stored};
     press_bench_now += 1000;
-    return evtest_kit_step(&press_bench_kit_inst, &wrapped);
+    return press_bench_step(&wrapped);
 }
 
 evtest_rc press_bench_fold_answered(const press_answered *event) {
@@ -134,16 +153,20 @@ evtest_rc press_bench_fold_answered(const press_answered *event) {
     return evtest_kit_fold(&press_bench_kit_inst, &wrapped);
 }
 
+evtest_rc press_bench_tick_at(int64_t time_us, uint32_t missed) {
+    clock_tick tick = {.missed = missed};
+    evtest_event wrapped = {.kind = PRESS_BENCH_TICK, .len = sizeof tick, .payload = &tick, .time_us = time_us, .stored = false};
+    return press_bench_step(&wrapped);
+}
+
 evtest_rc press_bench_tick(uint32_t missed) {
-    clock_tick tick = {.missed = missed, .reserved = 0};
-    evtest_event wrapped = {.kind = PRESS_BENCH_TICK, .len = sizeof tick, .payload = &tick,
-                            .time_us = press_bench_now, .stored = false};
     press_bench_now += press_bench_second * (int64_t)(1u + missed);
-    return evtest_kit_step(&press_bench_kit_inst, &wrapped);
+    return press_bench_tick_at(press_bench_now, missed);
 }
 
 evtest_rc press_bench_start(uint64_t starts) {
     press_bench_now += press_bench_second;
+    press_bench_step_time = press_bench_now;
     return evtest_kit_start(&press_bench_kit_inst, starts, press_bench_now);
 }
 

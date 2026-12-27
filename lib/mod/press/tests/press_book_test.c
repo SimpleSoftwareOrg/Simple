@@ -72,7 +72,7 @@ static void t_press_late_answer_never_done(ctest_t *test) {
     press_bench_default_settings(&press_book_settings);
     CHECK(test, press_bench_open(&press_book_settings));
     CHECK_EQ_I64(test, press_bench_send_asked(&event, NULL, 0, false), EVTEST_OK);
-    for (uint32_t tick = 0; tick < 60; tick++) {
+    for (uint32_t tick = 0; tick < 59; tick++) {
         CHECK_EQ_I64(test, press_bench_tick(0), EVTEST_OK);
         CHECK_EQ_U64(test, press_bench_count_kind(PRESS_BENCH_ANSWERED), 0);
     }
@@ -81,6 +81,38 @@ static void t_press_late_answer_never_done(ctest_t *test) {
     CHECK_EQ_I64(test, press_lookup(press_bench_book(), event.number, 10), PRESS_STATUS_NOT_KNOWN);
     CHECK_EQ_I64(test, press_bench_send_reply(event.conn, 0, false), EVTEST_OK);
     CHECK_EQ_U64(test, press_bench_count_kind(PRESS_BENCH_ANSWERED), 0);
+    CHECK_EQ_I64(test, press_lookup(press_bench_book(), event.number, 10), PRESS_STATUS_NOT_KNOWN);
+}
+
+static void t_press_quiet_house_ends_the_wait(ctest_t *test) {
+    press_asked first = press_bench_asked(1, 1, 1, 10);
+    press_asked second = press_bench_asked(2, 1, 2, 10);
+    press_bench_default_settings(&press_book_settings);
+    CHECK(test, press_bench_open(&press_book_settings));
+    CHECK_EQ_I64(test, press_bench_send_asked(&first, NULL, 0, false), EVTEST_OK);
+    CHECK_EQ_U64(test, press_bench_book()->wake_s, 60);
+    CHECK_EQ_I64(test, press_bench_tick(9), EVTEST_OK);
+    CHECK_EQ_U64(test, press_bench_book()->wake_s, 50);
+    CHECK_EQ_I64(test, press_bench_send_asked(&second, NULL, 0, false), EVTEST_OK);
+    CHECK_EQ_U64(test, press_bench_book()->wake_s, 50);
+    CHECK_EQ_I64(test, press_bench_tick(49), EVTEST_OK);
+    CHECK_EQ_I64(test, press_lookup(press_bench_book(), first.number, 10), PRESS_STATUS_NOT_KNOWN);
+    CHECK_EQ_I64(test, press_lookup(press_bench_book(), second.number, 10), PRESS_STATUS_OPEN);
+    CHECK_EQ_U64(test, press_bench_book()->wake_s, 10);
+    CHECK_EQ_I64(test, press_bench_tick(9), EVTEST_OK);
+    CHECK_EQ_I64(test, press_lookup(press_bench_book(), second.number, 10), PRESS_STATUS_NOT_KNOWN);
+    CHECK_EQ_U64(test, press_bench_book()->wake_s, 0);
+}
+
+static void t_press_without_a_clock_the_wait_goes_on(ctest_t *test) {
+    press_asked event = press_bench_asked(1, 1, 1, 10);
+    press_bench_default_settings(&press_book_settings);
+    CHECK(test, press_bench_open(&press_book_settings));
+    CHECK_EQ_I64(test, press_bench_send_asked(&event, NULL, 0, false), EVTEST_OK);
+    CHECK_EQ_I64(test, press_bench_tick_at(INT64_MIN, 100), EVTEST_OK);
+    CHECK_EQ_I64(test, press_lookup(press_bench_book(), event.number, 10), PRESS_STATUS_OPEN);
+    CHECK_EQ_U64(test, press_bench_book()->wake_s, 60);
+    CHECK_EQ_I64(test, press_bench_tick(59), EVTEST_OK);
     CHECK_EQ_I64(test, press_lookup(press_bench_book(), event.number, 10), PRESS_STATUS_NOT_KNOWN);
 }
 
@@ -219,6 +251,8 @@ CTEST_SUITE("press_book",
             {"a_connection_of_another_press_is_not_taken", t_press_connection_of_another_press},
             {"a_number_belongs_to_its_person", t_press_number_belongs_to_person},
             {"a_late_answer_is_never_done", t_press_late_answer_never_done},
+            {"a_quiet_house_ends_the_wait_after_sixty_seconds", t_press_quiet_house_ends_the_wait},
+            {"without_a_clock_the_wait_goes_on", t_press_without_a_clock_the_wait_goes_on},
             {"a_restart_sends_nothing_again", t_press_restart_sends_nothing_again},
             {"the_65th_open_press_is_refused", t_press_65th_open_refused},
             {"waits_do_not_fill_the_book", t_press_waits_do_not_fill_book},

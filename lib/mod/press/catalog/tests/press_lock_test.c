@@ -23,7 +23,7 @@ static const press_row_expect press_asked_rows[] = {
     {"number", EV_U8, EV_PLAIN, 0, 16, false, 0, 0},
     {"shown", EV_U8, EV_PLAIN, 16, 32, false, 0, 0},
     {"conn", EV_U64, EV_PLAIN, 48, 1, false, 0, 0},
-    {"starts", EV_U64, EV_PLAIN, 56, 1, true, 1, 2147483647},
+    {"starts", EV_U64, EV_PLAIN, 56, 1, true, 1, 1073741823},
     {"page", EV_U64, EV_PLAIN, 64, 1, false, 0, 0},
     {"person", EV_U32, EV_PLAIN, 72, 1, true, 1, 4294967295LL},
     {"project", EV_U32, EV_PLAIN, 76, 1, true, 0, 4294967295LL},

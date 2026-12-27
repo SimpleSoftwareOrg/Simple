@@ -16,12 +16,11 @@ static uint32_t press_pick_slot(const press_book *book) {
 
 static void press_close_row(press_book *book, press_row *row, uint8_t outcome) {
     row->outcome = outcome;
-    row->left_s = 0u;
-    row->fresh = 0u;
+    row->end_s = 0u;
     if (book->open_count > 0u) book->open_count--;
 }
 
-static void press_write_row(press_book *book, press_row *row, const press_asked *event) {
+static void press_write_row(press_book *book, press_row *row, const press_asked *event, int64_t time_us) {
     if (row->born == 0u) book->used_count++;
     memset(row, 0, sizeof *row);
     memcpy(row->number, event->number, PRESS_NUMBER_BYTES);
@@ -29,20 +28,18 @@ static void press_write_row(press_book *book, press_row *row, const press_asked 
     book->next_order++;
     row->born = book->next_order;
     row->person = event->person;
-    row->left_s = book->timeout_s;
-    row->fresh = 1u;
+    row->end_s = clockwake_end(time_us, book->timeout_s);
     book->open_count++;
 }
 
 void press_book_on_asked(press_book *state, const ev_head *head, const press_asked *event, ev_bytes tail) {
     uint32_t slot;
-    (void)head;
     if (!press_book_configured(state) || !press_asked_sound(event, tail.bytes, tail.len)) return;
     if (state->open_count >= state->open_cap || state->next_order == UINT64_MAX) return;
     if (press_taken(state, event)) return;
     slot = press_pick_slot(state);
     if (slot >= state->book_cap) return;
-    press_write_row(state, &state->rows[slot], event);
+    press_write_row(state, &state->rows[slot], event, head->time_us);
 }
 
 void press_book_on_answered(press_book *state, const ev_head *head, const press_answered *event) {
@@ -57,25 +54,21 @@ void press_book_on_answered(press_book *state, const ev_head *head, const press_
     press_close_row(state, row, event->outcome);
 }
 
-static uint32_t press_left_after(uint32_t left_s, uint32_t missed) {
-    if (missed >= left_s) return 0u;
-    return left_s - missed - 1u;
-}
-
 void press_book_on_tick(press_book *state, const ev_head *head, const clock_tick *event) {
     (void)head;
-    if (!press_book_configured(state)) return;
-    for (uint32_t index = 0; index < state->book_cap; index++) {
-        press_row *row = &state->rows[index];
-        if (row->born == 0u || row->outcome != 0u) continue;
-        if (row->fresh != 0u) row->fresh = 0u;
-        else row->left_s = press_left_after(row->left_s, event->missed);
-    }
+    (void)event;
+    state->wake_s = 0u;
+}
+
+void press_book_on_wake(press_book *state, const ev_head *head, const clock_wake *event) {
+    (void)head;
+    state->wake_s = clockwake_fold(state->wake_s, event);
 }
 
 void press_book_on_started(press_book *state, const ev_head *head, const ev_started *event) {
     (void)head;
     (void)event;
+    state->wake_s = 0u;
     if (!press_book_configured(state)) return;
     for (uint32_t index = 0; index < state->book_cap; index++) {
         press_row *row = &state->rows[index];
