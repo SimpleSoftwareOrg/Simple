@@ -63,7 +63,7 @@ static void put_goes_to(posting_view_buf *buf, const posting_content_state *cont
     posting_view_buf_cstr(buf, verb);
     put_place(buf, content, found);
     posting_view_buf_cstr(buf, found->route.is_story != 0 ? ", as a story" : ", as a feed post");
-    if (found->route.is_test != 0) posting_view_buf_cstr(buf, ", with the TEST bot");
+    if (found->route.is_test != 0 && !posting_content_by_hand(content, found->subject.channel)) posting_view_buf_cstr(buf, ", with the TEST bot");
 }
 
 void approval_words_goes_to(posting_view_buf *buf, const posting_content_state *content, const posting_content_approval *found) {

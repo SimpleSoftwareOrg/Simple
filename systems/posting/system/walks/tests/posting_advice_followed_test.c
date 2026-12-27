@@ -35,9 +35,15 @@ static void t_online_rules(ctest_t *test) { advice_followed_run_pairs(test, "le"
 static void t_online_event(ctest_t *test) { advice_followed_run_pairs(test, "l", "mR"); }
 static void t_online_event_late(ctest_t *test) { advice_followed_run_pairs(test, "l", "He"); }
 static void t_online_place(ctest_t *test) { advice_followed_run_pairs(test, "l", "VdCw"); }
-static void t_weekly_plain(ctest_t *test) { advice_followed_run_pairs(test, "Q", "s~<qVd"); }
-static void t_weekly_neighbour(ctest_t *test) { advice_followed_run_pairs(test, "QN", "s~<qVd"); }
-static void t_weekly_batch(ctest_t *test) { advice_followed_run_pairs(test, "QB", "s~<qVd"); }
+static void t_weekly_plain_held(ctest_t *test) { advice_followed_run_pairs(test, "Q", "s~"); }
+static void t_weekly_plain_rules(ctest_t *test) { advice_followed_run_pairs(test, "Q", "<q"); }
+static void t_weekly_plain_place(ctest_t *test) { advice_followed_run_pairs(test, "Q", "Vd"); }
+static void t_weekly_neighbour_held(ctest_t *test) { advice_followed_run_pairs(test, "QN", "s~"); }
+static void t_weekly_neighbour_rules(ctest_t *test) { advice_followed_run_pairs(test, "QN", "<q"); }
+static void t_weekly_neighbour_place(ctest_t *test) { advice_followed_run_pairs(test, "QN", "Vd"); }
+static void t_weekly_batch_held(ctest_t *test) { advice_followed_run_pairs(test, "QB", "s~"); }
+static void t_weekly_batch_rules(ctest_t *test) { advice_followed_run_pairs(test, "QB", "<q"); }
+static void t_weekly_batch_place(ctest_t *test) { advice_followed_run_pairs(test, "QB", "Vd"); }
 
 CTEST_SUITE("posting_advice_followed",
             {"the_histories_a_reader_found", t_the_histories_a_reader_found},
@@ -52,6 +58,12 @@ CTEST_SUITE("posting_advice_followed",
             {"online_event", t_online_event},
             {"online_event_late", t_online_event_late},
             {"online_place", t_online_place},
-            {"weekly_plain", t_weekly_plain},
-            {"weekly_neighbour", t_weekly_neighbour},
-            {"weekly_batch", t_weekly_batch})
+            {"weekly_plain_held", t_weekly_plain_held},
+            {"weekly_plain_rules", t_weekly_plain_rules},
+            {"weekly_plain_place", t_weekly_plain_place},
+            {"weekly_neighbour_held", t_weekly_neighbour_held},
+            {"weekly_neighbour_rules", t_weekly_neighbour_rules},
+            {"weekly_neighbour_place", t_weekly_neighbour_place},
+            {"weekly_batch_held", t_weekly_batch_held},
+            {"weekly_batch_rules", t_weekly_batch_rules},
+            {"weekly_batch_place", t_weekly_batch_place})
