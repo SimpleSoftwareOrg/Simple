@@ -105,6 +105,7 @@ checked = [
     "tools/postshadow",
     "tools/quietpush",
     "tools/screenparts",
+    "tools/startcopy",
     "tools/whatships",
 ]
 exempt = ["gate", "lib/base", "lib/ds", "lib/fmt", "lib/io", "lib/sim", "tools/tests/fixtures",
