@@ -16,13 +16,17 @@ static void t_a_longer_list_offers_the_next_rows(ctest_t *test) {
     kit->rows.cut = true;
     CHECK(test, blockpage_kit_write(kit));
     CHECK_EQ_U64(test, json_len(blockpage_kit_at(kit, "b1/nights/rows")), 40);
-    CHECK_EQ_STR(test, blockpage_kit_words(kit, "b1/nights/more/0/words"), "There are more nights.");
+    CHECK_EQ_STR(test, blockpage_kit_words(kit, "b1/nights/more/0/next/0/words"), "Show the next 40");
     CHECK_EQ_STR(test, blockpage_kit_words(kit, "b1/nights/more/0/next/0/list"), "b1");
     CHECK_EQ_STR(test, blockpage_kit_words(kit, "b1/nights/more/0/next/0/after"), "n39");
-    CHECK(test, blockpage_kit_shows(kit, "{\"name\":\"_next\",\"context\":{\"list\":{\"@path\":\"list\"}"));
+    CHECK_EQ_U64(test, json_len(blockpage_kit_at(kit, "b1/nights/more/0/note")), 0);
+    CHECK(test, blockpage_kit_shows(kit, "\"id\":\"_next\",\"component\":\"Button\",\"variant\":\"borderless\",\"child\":\"_next__t\","
+                                         "\"action\":{\"event\":{\"name\":\"_next\",\"context\":"
+                                         "{\"list\":{\"@path\":\"list\"},\"after\":{\"@path\":\"after\"}}}}"));
     kit->page.next_answered = false;
     CHECK(test, blockpage_kit_write(kit));
     CHECK_EQ_STR(test, blockpage_kit_words(kit, "b1/nights/more/0/words"), "There are more nights. Ask Claude for the whole list.");
+    CHECK_EQ_STR(test, blockpage_kit_words(kit, "b1/nights/more/0/note/0/words"), "There are more nights. Ask Claude for the whole list.");
     CHECK_EQ_U64(test, json_len(blockpage_kit_at(kit, "b1/nights/more/0/next")), 0);
     kit->rows.cut = false;
     CHECK(test, blockpage_kit_write(kit));
@@ -35,24 +39,43 @@ static void t_a_known_rest_is_said_as_a_number(ctest_t *test) {
     kit->rows.cut = true;
     kit->rows.rest = 17;
     CHECK(test, blockpage_kit_write(kit));
-    CHECK_EQ_STR(test, blockpage_kit_words(kit, "b1/nights/more/0/words"), "17 more nights.");
+    CHECK_EQ_STR(test, blockpage_kit_words(kit, "b1/nights/more/0/next/0/words"), "Show 17 more");
     kit->rows.rest = 1;
     kit->page.next_answered = false;
     CHECK(test, blockpage_kit_write(kit));
     CHECK_EQ_STR(test, blockpage_kit_words(kit, "b1/nights/more/0/words"), "1 more night. Ask Claude for the whole list.");
+    CHECK_EQ_STR(test, blockpage_kit_words(kit, "b1/nights/more/0/note/0/words"), "1 more night. Ask Claude for the whole list.");
 }
 
 static void t_rows_left_out_here_count_with_the_rest(ctest_t *test) {
     blockpage_kit *kit = blockpage_kit_begin(12);
-    char words[LISTS_WORDS_BYTES];
     kit->rows.cut = true;
     kit->rows.rest = 60;
     kit->count = 40;
     CHECK(test, blockpage_kit_write(kit));
     size_t shown = json_len(blockpage_kit_at(kit, "b1/nights/rows"));
     CHECK(test, shown < 40);
-    (void)snprintf(words, sizeof words, "%zu more nights.", 100 - shown);
-    CHECK_EQ_STR(test, blockpage_kit_words(kit, "b1/nights/more/0/words"), words);
+    CHECK_EQ_STR(test, blockpage_kit_words(kit, "b1/nights/more/0/next/0/words"), "Show the next 40");
+}
+
+static void t_more_button_counts_zero_one_two_twelve_forty_and_forty_one(ctest_t *test) {
+    static const struct {
+        uint32_t rest;
+        const char *words;
+    } cases[] = {{1, "Show 1 more"}, {2, "Show 2 more"}, {12, "Show 12 more"}, {40, "Show 40 more"}, {41, "Show the next 40"}};
+    blockpage_kit *kit = blockpage_kit_begin(1);
+    kit->count = 5;
+    kit->rows.cut = false;
+    CHECK(test, blockpage_kit_write(kit));
+    CHECK_EQ_U64(test, json_len(blockpage_kit_at(kit, "b1/nights/more")), 0);
+    kit->rows.cut = true;
+    for (size_t index = 0; index < sizeof cases / sizeof cases[0]; index++) {
+        kit->rows.rest = cases[index].rest;
+        CHECK(test, blockpage_kit_write(kit));
+        CHECK_EQ_STR(test, blockpage_kit_words(kit, "b1/nights/more/0/next/0/words"), cases[index].words);
+        CHECK_EQ_STR(test, blockpage_kit_words(kit, "b1/nights/more/0/next/0/list"), "b1");
+        CHECK_EQ_STR(test, blockpage_kit_words(kit, "b1/nights/more/0/next/0/after"), "n4");
+    }
 }
 
 static void t_an_id_that_fits_no_address_has_no_button(ctest_t *test) {
@@ -256,6 +279,7 @@ static void t_a_list_made_shorter_goes_on_though_its_end_is_here(ctest_t *test) 
 
 CTEST_SUITE("blockpage_lists", {"a_list_nobody_can_go_on_with_has_no_button", t_a_list_nobody_can_go_on_with_has_no_button},
             {"a_known_rest_is_said_as_a_number", t_a_known_rest_is_said_as_a_number},
+            {"more_button_counts_zero_one_two_twelve_forty_and_forty_one", t_more_button_counts_zero_one_two_twelve_forty_and_forty_one},
             {"rows_left_out_here_count_with_the_rest", t_rows_left_out_here_count_with_the_rest},
             {"a_longer_list_offers_the_next_rows", t_a_longer_list_offers_the_next_rows},
             {"an_id_that_fits_no_address_has_no_button", t_an_id_that_fits_no_address_has_no_button},

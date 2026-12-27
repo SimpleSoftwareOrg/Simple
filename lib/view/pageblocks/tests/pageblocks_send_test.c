@@ -176,7 +176,7 @@ static void t_a_page_too_long_is_shortened_and_still_whole(ctest_t *test) {
     kit->reads[BLOCKS_LOANS].count = 40;
     kit->reads[BLOCKS_LOANS].title_repeat = SEND_TITLE / 12;
     CHECK_EQ_U64(test, blocks_kit_run(kit), PAGEBLOCKS_DONE);
-    CHECK(test, blocks_kit_sound() && blocks_kit_says(" more loans"));
+    CHECK(test, blocks_kit_sound() && blocks_kit_says("\"Show "));
     CHECK(test, kit->steps > 2 + 13 + 12);
     CHECK(test, blocks_kit_says("\"b12\"") && blocks_kit_says("Winter Hours"));
 }
