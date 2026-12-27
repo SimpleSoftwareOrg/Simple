@@ -317,6 +317,17 @@ part_forgets_nobody() {
   not_known "nobody could be asked"
 }
 
+part_forgets_gone() {
+  local file
+  begin_with_old
+  need good
+  file="$home/parts/$(sed -n 's/^#: part \([0-9a-f]*\) factory-handback$/\1/p' "$home/app/${version[good]}")"
+  command mv "$file" "$work/gone"
+  asks_on_the_way_back good "a version that is left and its check is named but gone"
+  command mv "$work/gone" "$file"
+  not_known "nobody could be asked"
+}
+
 part_forgets_otherwise() {
   forgets 'echo "way back: different"; exit 1' "is left and the old one answers otherwise" ".* THE OLD VERSION tells the runs, the tasks or the presses otherwise\. it runs but does not answer$"
 }
@@ -531,7 +542,7 @@ else
   part_good
   for name in ends mute silent; do part_bad "$name"; done
   for name in eater biter; do part_changes "$name"; done
-  for part in late lost_take lost_row broken_off asks tells_no_runs falls_silent forgets forgets_nothing forgets_unknown forgets_nobody forgets_otherwise forgets_again forgets_hangs misses_some failed_back person settle hold refuses_versions refuses_torn refuses_runs refuses_publish refuses_copy refuses_folder refuses_way past_unproven old_on_trial; do "part_$part"; done
+  for part in late lost_take lost_row broken_off asks tells_no_runs falls_silent forgets forgets_nothing forgets_unknown forgets_nobody forgets_gone forgets_otherwise forgets_again forgets_hangs misses_some failed_back person settle hold refuses_versions refuses_torn refuses_runs refuses_publish refuses_copy refuses_folder refuses_way past_unproven old_on_trial; do "part_$part"; done
   for name in good ends; do
     for at in {1..18}; do part_killed "$name" "$at"; done
   done
