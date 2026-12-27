@@ -42,7 +42,8 @@ NUMBER_MOST, ROWS_MOST = 65535, 100
 READ = re.compile(r"[a-z][a-z0-9_]*(\.[a-z][a-z0-9_]*)*")
 BLOCK_KEYS = {"name": str, "title": str, "says": str, "family": str, "need": list, "pages": list, "needs_place": str,
               "self_titled": bool, "quiet": bool, "settings": list, "sources": list}
-BLOCK_MAY = {"any": bool, "weight": list, "join": dict, "document": list, "narrow": list, "pressed": list, "icon": str}
+BLOCK_MAY = {"any": bool, "weight": list, "join": dict, "document": list, "narrow": list, "pressed": list, "icon": str,
+             "card": bool, "beside": bool}
 PAGE_KEYS = {"name": str, "title": str, "family": str, "need": list, "most": int, "sheet": list}
 SETTING_KEYS = {"key": str, "title": str, "counts": str, "first": str}
 SETTING_MAY = {"least": int, "most": int, "step": int, "choices": list, "read": str}
@@ -341,6 +342,11 @@ def lists_of(block, name):
     return lines + [""] if lines else []
 
 
+def look_words(block):
+    """How the block stands on its page; only what is true is written, so the row of any other block keeps its bytes."""
+    return "".join(f" .{word} = true," for word in ("card", "beside") if block.get(word))
+
+
 def row_lines(block, lock, name):
     where = f"{BLOCKS}/{block['name']}.json"
     weight = "{" + ", ".join(f".{key} = {value}" for key, value in zip(MOST, block.get("weight", [0, 0, 0]))) + "}"
@@ -350,7 +356,7 @@ def row_lines(block, lock, name):
             f"     .says = {literal(block['says'])},",
             f"     .number = {lock.numbers['block'][block['name']]}, .since = {lock.places['block', block['name']]}, "
             f".reads = {len(block['sources'])}, .self_titled = {str(block['self_titled']).lower()}, "
-            f".quiet = {str(block['quiet']).lower()},",
+            f".quiet = {str(block['quiet']).lower()},{look_words(block)}",
             f"     .need = {need_words(block['need'], block.get('any', False), where)},",
             f"     .weight = {weight}, .needs_place = {literal(block['needs_place'])},",
             f"     .pages = {pages}, .page_count = {len(block['pages'])}, .settings = {settings}, "

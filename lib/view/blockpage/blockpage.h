@@ -63,7 +63,9 @@ typedef struct blockpage_block {
     bool self_titled;
     uint8_t quiet;
     bool counts;
-    uint8_t reserved[3];
+    bool card;
+    bool beside;
+    uint8_t reserved[1];
 } blockpage_block;
 
 typedef struct blockpage_entry {

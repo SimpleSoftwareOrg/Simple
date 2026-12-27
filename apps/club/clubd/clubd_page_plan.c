@@ -416,6 +416,8 @@ static void plan_put_block(pageblocks_plan *plan, const screenmerge_block *laid,
     block->key = plan_key(place, laid->row->number);
     block->title = core_str_from_cstr(laid->row->title);
     block->self_titled = laid->row->self_titled || plan_named(laid->row->name, plan_now.alone);
+    block->card = laid->row->card;
+    block->beside = laid->row->beside;
     block->counts = clubd_plan_has_count(laid->row->name);
     if (laid->row->quiet) block->quiet = plan_named(laid->row->name, "posts_not_sent") ? BLOCKPAGE_QUIET_UNNAMED : BLOCKPAGE_QUIET_NAMED;
     for (uint32_t index = 0; index < laid->value_count && index < PAGEBLOCKS_SETTINGS; index++) {
