@@ -56,6 +56,7 @@ static bool loopwork_write_request(const loopwork *work, const loopbook_ticket *
     loopwork_put_number(&writer, "seconds", work->view.seconds);
     loopwork_put_text(&writer, "tokens", work->view.tokens);
     loopwork_put_number(&writer, "try", ticket->tries);
+    if (work->box.said[0] != '\0') loopwork_put_text(&writer, "checks", core_str_from_cstr(work->box.said));
     json_w_end_object(&writer);
     return json_w_done(&writer);
 }

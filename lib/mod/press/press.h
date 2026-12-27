@@ -1,0 +1,98 @@
+#ifndef LIB_MOD_PRESS_PRESS_H
+#define LIB_MOD_PRESS_PRESS_H
+
+#include <stdbool.h>
+#include <stddef.h>
+#include <stdint.h>
+
+#include "lib/mod/call/catalog/call_catalog.h"
+#include "lib/mod/clock/catalog/clockwake.h"
+#include "lib/mod/press/catalog/press_catalog.h"
+#include "lib/rt/evdecl/evdecl.h"
+
+enum {
+    PRESS_BOOK_MAX = 256,
+    PRESS_OPEN_MAX = 64,
+    PRESS_TABLE_MAX = 256,
+    PRESS_DEFAULT_TIMEOUT_S = 60,
+    PRESS_ROW_RESERVED_BYTES = 7
+};
+
+typedef enum press_status {
+    PRESS_STATUS_UNKNOWN = 0,
+    PRESS_STATUS_DONE = 1,
+    PRESS_STATUS_REFUSED = 2,
+    PRESS_STATUS_NOT_KNOWN = 3,
+    PRESS_STATUS_WAITS = 4,
+    PRESS_STATUS_OPEN = 5
+} press_status;
+
+typedef struct press_rule {
+    call_address address;
+    uint16_t family;
+    uint16_t action;
+    uint16_t tool;
+    uint8_t at_once;
+    uint8_t reserved;
+} press_rule;
+
+typedef struct press_settings {
+    uint32_t row_count;
+    uint32_t book_cap;
+    uint32_t open_cap;
+    uint32_t timeout_s;
+    press_rule rows[PRESS_TABLE_MAX];
+} press_settings;
+
+typedef struct press_row {
+    uint8_t number[PRESS_NUMBER_BYTES];
+    uint64_t conn;
+    uint64_t born;
+    uint32_t person;
+    uint32_t end_s;
+    uint8_t outcome;
+    uint8_t reserved[PRESS_ROW_RESERVED_BYTES];
+} press_row;
+
+typedef struct press_book {
+    uint64_t next_order;
+    uint32_t open_count;
+    uint32_t used_count;
+    uint32_t book_cap;
+    uint32_t open_cap;
+    uint32_t timeout_s;
+    uint32_t wake_s;
+    press_row rows[PRESS_BOOK_MAX];
+} press_book;
+
+typedef struct press_state {
+    press_settings settings;
+    press_book book;
+} press_state;
+
+_Static_assert(PRESS_OPEN_MAX == EV_MAX_MOST, "open cap matches EV_MAX_MOST");
+_Static_assert(PRESS_OPEN_MAX <= PRESS_BOOK_MAX, "open cap fits inside book cap");
+_Static_assert(sizeof(press_rule) == 12, "press_rule is 12 bytes");
+_Static_assert(sizeof(press_settings) == 3088, "press_settings is 3088 bytes");
+_Static_assert(sizeof(press_row) == 48, "press_row is 48 bytes");
+_Static_assert(offsetof(press_row, conn) == 16, "press_row.conn is at 16");
+_Static_assert(offsetof(press_row, born) == 24, "press_row.born is at 24");
+_Static_assert(offsetof(press_row, person) == 32, "press_row.person is at 32");
+_Static_assert(offsetof(press_row, end_s) == 36, "press_row.end_s is at 36");
+_Static_assert(offsetof(press_row, outcome) == 40, "press_row.outcome is at 40");
+_Static_assert(sizeof(press_book) == 12320, "press_book is 12320 bytes");
+_Static_assert(sizeof(press_state) == 15408, "press_state is 15408 bytes");
+
+bool press_settings_init(press_settings *settings, uint32_t book_cap, uint32_t open_cap, uint32_t timeout_s);
+bool press_settings_add(press_settings *settings, const press_rule *rule);
+bool press_state_init(press_state *state, const press_settings *settings);
+bool press_conn_valid(uint64_t conn, uint64_t starts);
+clockwake_need press_need(const press_book *book, int64_t time_us);
+bool press_has_room(const press_book *book);
+press_status press_lookup(const press_book *book, const uint8_t number[PRESS_NUMBER_BYTES], uint32_t person);
+const char *press_full_message(void);
+
+extern const ev_module press_module;
+extern const clockwake_probe press_clock_probe;
+
+#endif

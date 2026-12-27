@@ -111,7 +111,8 @@ static const ev_fold folds[] = {
     {KIT_REFUSED, sizeof(line_refused), &line_refused_entry, fold_refused},
 };
 
-static const ev_selector selectors[] = {{"talk.log", 0, sizeof(kit_log), folds, sizeof folds / sizeof folds[0]}};
+static const ev_selector selectors[] = {{.name = "talk.log", .offset = 0, .bytes = sizeof(kit_log), .folds = folds,
+                                         .fold_count = sizeof folds / sizeof folds[0]}};
 
 static linebook_state book;
 

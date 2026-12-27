@@ -73,6 +73,7 @@ typedef struct resolve_words_case {
     uint8_t is_by_hand;
     uint8_t is_old_out;
     uint8_t reserved[2];
+    const posting_when_promise *promise;
 } resolve_words_case;
 
 typedef struct resolve_words_deletion {

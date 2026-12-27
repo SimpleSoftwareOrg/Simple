@@ -45,7 +45,7 @@ static uint16_t pageserve_look_status(pageserve *driver, pageserve_slot *slot, w
     const pageserve_asks *asks = &driver->config.asks;
     size_t front = pageserve_path_part(target).len + 1u;
     webhead_bytes query = {.bytes = target.bytes + front, .len = target.len - front};
-    if (target.len <= front || !pageserve_target_read(query, &slot->target)) return PAGESERVE_BAD_REQUEST;
+    if (target.len <= front || !pageserve_query_read(query, &slot->target)) return PAGESERVE_BAD_REQUEST;
     if (pageserve_viewing(slot)) {
         slot->target.trouble_count = 0;
         return 0;
@@ -61,38 +61,68 @@ static uint16_t pageserve_route_status(const webhead_fields *fields, const pages
     return fields->field[WEBHEAD_FIELD_LENGTH].count == 0 ? 0 : PAGESERVE_BAD_REQUEST;
 }
 
-static uint16_t pageserve_head_status(pageserve *driver, pageserve_slot *slot, size_t head_bytes, pageserve_place *place) {
+typedef struct pageserve_head_out {
+    pageserve_place place;
+    size_t head_bytes;
+    size_t body_len;
+    uint16_t status;
+    uint8_t reserved[6];
+} pageserve_head_out;
+
+static uint16_t pageserve_head_after_signin(pageserve *driver, pageserve_slot *slot, const webhead_fields *fields,
+                                            pageserve_head_out *out) {
+    uint16_t status;
+    pageserve_tally_roll(driver, slot->now_utc);
+    if (out->place.route == PAGESERVE_ROUTE_PRESS) {
+        return pageserve_viewing(slot) ? pageserve_viewer_status(driver, slot, out->place.route, 0)
+                                       : pageserve_press_status(driver, slot, fields, &out->body_len);
+    }
+    status = pageserve_route_status(fields, &out->place);
+    if (status == 0 && out->place.route == PAGESERVE_ROUTE_LOOK) status = pageserve_look_status(driver, slot, fields->target);
+    if (pageserve_viewing(slot)) return pageserve_viewer_status(driver, slot, out->place.route, status);
+    if (status != 0 && out->place.route == PAGESERVE_ROUTE_LOOK) pageserve_tally_refused(driver, status);
+    return status;
+}
+
+static uint16_t pageserve_head_status(pageserve *driver, pageserve_slot *slot, pageserve_head_out *out) {
     webhead_fields fields;
-    uint16_t status = webhead_scan(slot->head, head_bytes, &fields);
+    uint16_t status = webhead_scan(slot->head, out->head_bytes, &fields);
     if (status != 0) return status;
     status = webhead_single_check(&fields, webhead_equal(fields.method, core_str_from_cstr(PAGESERVE_READING)));
     if (status != 0) return status;
-    *place = pageserve_place_of(driver, fields.target);
-    status = pageserve_token_status(driver, slot, &fields, place);
+    out->place = pageserve_place_of(driver, fields.target);
+    status = pageserve_token_status(driver, slot, &fields, &out->place);
     if (status != 0) return status;
-    pageserve_tally_roll(driver, slot->now_utc);
-    status = pageserve_route_status(&fields, place);
-    if (status == 0 && place->route == PAGESERVE_ROUTE_LOOK) status = pageserve_look_status(driver, slot, fields.target);
-    if (pageserve_viewing(slot)) return pageserve_viewer_status(driver, slot, place->route, status);
-    if (status != 0 && place->route == PAGESERVE_ROUTE_LOOK) pageserve_tally_refused(driver, status);
-    return status;
+    return pageserve_head_after_signin(driver, slot, &fields, out);
+}
+
+static void pageserve_head_dispatch(pageserve *driver, uint32_t index, const pageserve_head_out *out) {
+    pageserve_slot *slot = &driver->slots[index];
+    if (out->place.route == PAGESERVE_ROUTE_PRESS && out->status != 0) {
+        pageserve_refuse_press(driver, index, out->status);
+    } else if (out->place.route == PAGESERVE_ROUTE_PRESS && slot->head_len - out->head_bytes > out->body_len) {
+        pageserve_refuse_press(driver, index, PAGESERVE_BAD_REQUEST);
+    } else if (out->place.route == PAGESERVE_ROUTE_PRESS) {
+        pageserve_press_enter(driver, index, out->head_bytes, out->body_len);
+    } else if (out->status != 0) {
+        pageserve_refuse(driver, index, out->status);
+    } else if (out->place.route == PAGESERVE_ROUTE_LOOK) {
+        pageserve_look_enter(driver, index);
+    } else {
+        pageserve_answer(driver, index, &out->place);
+    }
 }
 
 static bool pageserve_head_done(pageserve *driver, uint32_t index) {
     pageserve_slot *slot = &driver->slots[index];
-    pageserve_place place = {.route = PAGESERVE_ROUTE_NONE, .kept = false, .file = NULL};
-    size_t head_bytes = 0;
-    webhead_end_rc end = webhead_end(slot->head, slot->head_len, &head_bytes);
-    uint16_t status = PAGESERVE_HEAD_TOO_LARGE;
+    pageserve_head_out out = {.place = {.route = PAGESERVE_ROUTE_NONE, .kept = false, .file = NULL},
+                              .head_bytes = 0,
+                              .body_len = 0,
+                              .status = PAGESERVE_HEAD_TOO_LARGE};
+    webhead_end_rc end = webhead_end(slot->head, slot->head_len, &out.head_bytes);
     if (end == WEBHEAD_END_MORE) return false;
-    if (end == WEBHEAD_END_FOUND) status = pageserve_head_status(driver, slot, head_bytes, &place);
-    if (status != 0) {
-        pageserve_refuse(driver, index, status);
-    } else if (place.route == PAGESERVE_ROUTE_LOOK) {
-        pageserve_look_enter(driver, index);
-    } else {
-        pageserve_answer(driver, index, &place);
-    }
+    if (end == WEBHEAD_END_FOUND) out.status = pageserve_head_status(driver, slot, &out);
+    pageserve_head_dispatch(driver, index, &out);
     return true;
 }
 

@@ -244,7 +244,34 @@ static void t_hand_switch_a_correction_never_promises_to_go(ctest_t *test) {
     CHECK_EQ_U64(test, approval_kit_calls(), 2);
 }
 
+static void t_hand_switch_a_time_that_came_by_hand_never_promises_to_go(ctest_t *test) {
+    hand_planned(test, HAND_LATER);
+    approval_kit_mode(test, EDITORIAL_MODE_MANUAL);
+    CHECK(test, !hand_shows(test, HAND_STAYS));
+    simclock_advance(&approval_kit_bench()->clock, (uint64_t)(HAND_LATER - POSTING_BENCH_START_UTC) * 1000u);
+    approval_kit_mode(test, EDITORIAL_MODE_API);
+    CHECK(test, hand_shows(test, HAND_STAYS));
+    CHECK_EQ_I64(test, e2e_tick_kind(approval_kit_bench(), EDITORIAL_CLOCK_TICK, 5), EVSTEP_DONE);
+    hand_run(test, 0);
+    CHECK(test, !hand_shows(test, HAND_STAYS));
+    CHECK(test, hand_alert(test, "alert kind=post_missed") && approval_kit_says("its time came while the channel was worked by hand"));
+}
+
+static void t_hand_switch_a_withdrawn_post_gets_no_such_word(ctest_t *test) {
+    hand_planned(test, HAND_NOW);
+    CHECK_EQ_I64(test, e2e_tick_kind(approval_kit_bench(), EDITORIAL_CLOCK_TICK, 5), EVSTEP_DONE);
+    hand_and_back(test);
+    CHECK(test, approval_kit_post_tool(test, POSTING_TOOL_WITHDRAW, "") && !hand_shows(test, HAND_STAYS));
+    hand_live(test);
+    hand_write_anew(test);
+    CHECK(test, approval_kit_approve(test));
+    hand_and_back(test);
+    CHECK(test, approval_kit_post_tool(test, POSTING_TOOL_WITHDRAW, "") && !hand_shows(test, HAND_STAYS));
+}
+
 CTEST_SUITE("posting_hand_switch",
+            {"a_time_that_came_by_hand_never_promises_to_go", t_hand_switch_a_time_that_came_by_hand_never_promises_to_go},
+            {"a_withdrawn_post_gets_no_such_word", t_hand_switch_a_withdrawn_post_gets_no_such_word},
             {"a_due_post_never_promises_to_go", t_hand_switch_a_due_post_never_promises_to_go},
             {"a_correction_never_promises_to_go", t_hand_switch_a_correction_never_promises_to_go},
             {"and_back_before_its_time_the_plan_holds", t_hand_switch_and_back_before_its_time_the_plan_holds},

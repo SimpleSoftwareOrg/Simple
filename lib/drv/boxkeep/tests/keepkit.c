@@ -3,7 +3,7 @@
 #include <errno.h>
 #include <string.h>
 
-enum { KEEPKIT_FILES = 16, KEEPKIT_STORAGE_BYTES = KEEPKIT_DISK_BYTES + 65536, KEEPKIT_TURNS = 200, KEEPKIT_PIECE = 65536 };
+enum { KEEPKIT_FILES = 16, KEEPKIT_STORAGE_BYTES = KEEPKIT_DISK_BYTES + 65536, KEEPKIT_TURNS = 600, KEEPKIT_PIECE = 65536 };
 
 const attemptfile_key keepkit_key = {7, 1, 1};
 
@@ -36,6 +36,14 @@ static const simproc_program kit_programs[] = {
     {.path = "/sim/hangs", .chunks = kit_talk, .chunk_count = 1, .end = SIMPROC_HANGS},
     {.path = "/sim/slow", .chunks = kit_steps, .chunk_count = 2, .code = 5, .end_ms = 4000, .ignores_term = true},
     {.path = "/sim/broken", .exec_error = ENOEXEC},
+};
+
+static const simproc_program kit_clears[] = {
+    {.path = "/sim/clear", .chunks = kit_flood, .chunk_count = 2, .end = SIMPROC_EXITS, .end_ms = 40},
+    {.path = "/sim/clear-fails", .end = SIMPROC_EXITS, .code = 1},
+    {.path = "/sim/clear-dies", .end = SIMPROC_DIES, .code = 9},
+    {.path = "/sim/clear-late", .end = SIMPROC_EXITS, .end_ms = KEEPKIT_CLEAR_LIMIT_MS + 2000, .ignores_term = true},
+    {.path = "/sim/clear-hangs", .end = SIMPROC_HANGS, .ignores_term = true},
 };
 
 static ports_lock_err_t kit_acquire(void *ctx, core_str_t path, uint64_t deadline_ms) {
@@ -82,6 +90,34 @@ static int64_t kit_open(void *ctx, const char *path, int32_t flags, int32_t mode
     return KEEPKIT_CWD_FD;
 }
 
+bool keepkit_box_is_there(void) {
+    return kit.box.there || (kit.box.appears_ms > 0u && keepkit_time() >= kit.box.appears_ms);
+}
+
+static bool kit_only(char *const words[], const char *word) {
+    return words[0] != NULL && strcmp(words[0], word) == 0 && words[1] == NULL;
+}
+
+static int64_t kit_execve(void *ctx, const char *path, char *const argv[], char *const envp[]) {
+    keepkit_box *box = &kit.box;
+    if (box->command == NULL || strcmp(path, box->command) != 0) {
+        return simproc_sys_execve(ctx, path, argv, envp);
+    }
+    if (box->clears < KEEPKIT_CLEARS) {
+        box->at_ms[box->clears] = keepkit_time();
+    }
+    box->clears++;
+    box->strange += kit_only(argv, box->command) && kit_only(envp, "HOME=/work") ? 0u : 1u;
+    if (box->clears <= box->fails) {
+        return simproc_sys_execve(ctx, "/sim/clear-fails", argv, envp);
+    }
+    if (keepkit_box_is_there()) {
+        box->there = false;
+        box->appears_ms = 0;
+    }
+    return simproc_sys_execve(ctx, path, argv, envp);
+}
+
 keepkit *keepkit_now(void) {
     return &kit;
 }
@@ -105,7 +141,7 @@ void keepkit_remove(const char *name) {
 }
 
 void keepkit_order(const char *cwd, const char *program) {
-    static char words[3][64];
+    static char words[4][64];
     static char text[BOXORDER_TEXT_BYTES];
     static boxorder order;
     size_t len;
@@ -113,10 +149,19 @@ void keepkit_order(const char *cwd, const char *program) {
     (void)strncpy(words[1], program, sizeof words[1] - 1u);
     memcpy(words[2], "HOME=/work", sizeof "HOME=/work");
     order = (boxorder){.cwd = words[0], .environment = {words[2]}, .arguments = {words[1], words[1]}};
+    if (kit.box.command != NULL) {
+        (void)strncpy(words[3], kit.box.command, sizeof words[3] - 1u);
+        order.clear[0] = words[3];
+    }
     len = boxorder_write(text, &order);
     (void)sha256_of(text, len, kit_digest);
     keepkit_put("c1-e1-a7.order", text, len);
     keepkit_wall(KEEPKIT_WALL_MS);
+}
+
+void keepkit_clear(const char *command) {
+    kit.box.command = command;
+    keepkit_order("/work/box", kit.program);
 }
 
 void keepkit_wall(uint64_t wall_limit_ms) {
@@ -131,6 +176,15 @@ void keepkit_stop(void) {
     keepkit_put("c1-e1-a7.stop", "", 0);
 }
 
+static void kit_add_programs(void) {
+    for (size_t place = 0; place < sizeof kit_programs / sizeof kit_programs[0]; place++) {
+        (void)simproc_program_add(&kit.world, &kit_programs[place]);
+    }
+    for (size_t place = 0; place < sizeof kit_clears / sizeof kit_clears[0]; place++) {
+        (void)simproc_program_add(&kit.world, &kit_clears[place]);
+    }
+}
+
 keepkit *keepkit_begin_world(const char *program, uint64_t seed) {
     memset(&kit, 0, sizeof kit);
     for (size_t place = 0; place < sizeof kit_flood_bytes; place++) {
@@ -138,14 +192,14 @@ keepkit *keepkit_begin_world(const char *program, uint64_t seed) {
     }
     kit_sys = *simproc_table();
     kit_sys.open = kit_open;
+    kit_sys.execve = kit_execve;
+    kit.program = program;
     kit.boot = KEEPKIT_BOOT;
     kit.holder = -1;
     (void)simfs_init(&kit.disk, kit_storage, sizeof kit_storage, KEEPKIT_FILES, KEEPKIT_DISK_BYTES);
     simclock_init(&kit.clock, KEEPKIT_START_MS);
     (void)simproc_init(&kit.world, simclock_port(&kit.clock), seed);
-    for (size_t place = 0; place < sizeof kit_programs / sizeof kit_programs[0]; place++) {
-        (void)simproc_program_add(&kit.world, &kit_programs[place]);
-    }
+    kit_add_programs();
     keepkit_order("/work/box", program);
     return &kit;
 }
@@ -156,12 +210,19 @@ boxkeep_config keepkit_config(int32_t who) {
                             .sys = &kit_sys, .sys_ctx = &kit.world, .lock_folder = core_str_from_cstr("/keep"), .boot = kit.boot,
                             .limits = {KEEPKIT_DISK_BYTES, KEEPKIT_DISK_BYTES}, .lock_wait_ms = KEEPKIT_LOCK_WAIT_MS, .output_wait_ms = 2000,
                             .start_wait_ms = 10, .turn_wait_ms = KEEPKIT_TURN_MS, .drain_ms = KEEPKIT_DRAIN_MS, .retry_ms = KEEPKIT_RETRY_MS,
-                            .stop_look_ms = KEEPKIT_LOOK_MS, .term_wait_ms = KEEPKIT_TERM_MS};
+                            .stop_look_ms = KEEPKIT_LOOK_MS, .term_wait_ms = KEEPKIT_TERM_MS, .clear_limit_ms = KEEPKIT_CLEAR_LIMIT_MS,
+                            .clear_again_ms = KEEPKIT_CLEAR_AGAIN_MS, .clear_retry_ms = KEEPKIT_CLEAR_RETRY_MS,
+                            .clear_gap_ms = KEEPKIT_CLEAR_GAP_MS};
 }
 
 boxkeep_rc keepkit_start(int32_t who) {
     boxkeep_config config = keepkit_config(who);
     return boxkeep_begin(&kit.keepers[who], &config, &keepkit_key);
+}
+
+boxkeep_rc keepkit_settle(int32_t who) {
+    boxkeep_config config = keepkit_config(who);
+    return boxkeep_settle(&kit.keepers[who], &config, &keepkit_key);
 }
 
 boxkeep_rc keepkit_turn(int32_t who) {

@@ -6,10 +6,14 @@ static void loopwork_beat_clean(void *context) {
     loopwork_beat(work, core_buf_str(&work->words));
 }
 
+static bool loopwork_needs_output(loopbook_state state) {
+    return state == LOOPBOOK_WORKS || state == LOOPBOOK_YES || state == LOOPBOOK_PRESSED;
+}
+
 static bool loopwork_may_clean(const loopwork *work, int64_t run) {
     for (uint32_t index = 0; index < work->book.tickets; index++) {
         const loopbook_ticket *ticket = &work->book.ticket[index];
-        if (ticket->run == run && (ticket->state == LOOPBOOK_YES || ticket->state == LOOPBOOK_PRESSED)) return false;
+        if (ticket->run == run && loopwork_needs_output(ticket->state)) return false;
     }
     return work->seen && loopwork_ending(work) != LOOPRULES_WORKS;
 }
@@ -58,7 +62,7 @@ static bool loopwork_clean_run(loopwork *work, int64_t run) {
 
 bool loopwork_clean(loopwork *work) {
     uint32_t index = 0;
-    work->unclean = false;
+    work->unclean = !loopwork_drop_checks(work);
     while (index < work->book.trees) {
         const int64_t run = work->book.tree[index];
         if (!loopwork_clean_run(work, run)) return false;

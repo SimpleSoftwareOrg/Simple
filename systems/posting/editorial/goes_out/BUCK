@@ -29,6 +29,7 @@ c_test(
     deps = [
         ":goes_out",
         "//systems/posting/editorial/alert_book:alert_book",
+        "//systems/posting/editorial/posting_out:posting_out",
         "//systems/posting/shared/posting_content:kit",
     ],
 )

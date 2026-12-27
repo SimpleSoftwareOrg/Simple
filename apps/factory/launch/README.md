@@ -60,20 +60,25 @@ The two must be two folders with two different `ca.crt`. A setting that names th
 
 ## The toolchains folder for agy
 
-JUI's checks start programs that they download, and agy's container has no network. This makes a folder that brings them along:
+JUI's builds and checks start programs that they download, and agy's container has no network. This makes a folder that brings them along:
 
 ```
-apps/factory/launch/tools-folder TREE TOOLCHAINS PACKAGE OUT
+apps/factory/launch/tools-folder TREE TOOLCHAINS ARCHIVES OUT
 ```
 
-`TREE` is JUI's main, checked out by you and never an agent's tree: the esbuild version and SHA-512 in its `tools/web/minify.sh`, read
-as text, decide what is taken. `PACKAGE` is npm's `@esbuild/linux-x64` package of that version, which you download. `TOOLCHAINS` is
-the folder of prefetched toolchain trees; `OUT` is a new folder with copies of them and `jui-tools/`, and `FACTORY_TOOLCHAINS` names it.
-The script downloads nothing, and when the sum is wrong or `OUT` exists, it makes nothing. When JUI raises its esbuild version, make the
-folder anew from the new main. The launcher says when that is due: at each start, as its last line, and once more when it changes while the factory
-runs (it looks after each refresh, one minute apart). It reads JUI's pinned version from its own local mirror, asks no network for it and refuses
-nothing; without a version there it says "could not be compared". The line goes to the launcher's stderr. An operator's script that starts the
-launcher as a service has to show the end of that output, or nobody reads it; later warnings can push the line out of a short end.
+`TREE` is JUI's main, checked out by you and never an agent's tree: its `tools/outside/programs.tsv` names every such program, one row for
+each, with its place below `jui-tools/`, its SHA-256, the address of its archive, the archive's own sum and the program's name there. A new
+program or version is a row there and needs no change here. `ARCHIVES` is a folder with those archives, which you download, each under the last part of its address.
+`TOOLCHAINS` is the folder of prefetched toolchain trees, of which `jui-tools/` is left out; its links are kept when they stay inside it. `OUT`
+is a new folder with copies of the trees and `jui-tools/`, and `FACTORY_TOOLCHAINS` names it. The script downloads nothing. When an archive is
+missing it names each one, and then, or when a sum is wrong, a link leads out or `OUT` exists, it makes nothing. An archive is held to its sum before
+anything is unpacked, and a program has at most 256 MiB.
+
+The launcher compares that list, from its own local mirror and without a network, with the programs in `FACTORY_TOOLCHAINS`: each must be there with
+its sum. It says which are missing at each start, as its last line, and once more when that changes while the factory runs (it looks after each
+refresh, one minute apart). It refuses nothing, because other projects need none of these programs; without a list in the mirror it says "could not
+be compared". The line goes to the launcher's stderr. An operator's script that starts the launcher as a service has to show the end of that output,
+or nobody reads it; later warnings can push the line out of a short end.
 
 ## Start and stop
 

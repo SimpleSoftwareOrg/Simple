@@ -16,6 +16,7 @@ enum {
     STREAM_UI_OPENED = EV_SCOPE_KINDS + 4,
     STREAM_UI_ACTION = EV_SCOPE_KINDS + 5,
     STREAM_UI_CLOSED = EV_SCOPE_KINDS + 6,
+    STREAM_UI_VIEWER = EV_SCOPE_KINDS + 7,
     STREAM_DRIVER_ID = 9,
     STREAM_DRIVER_SLOT = 7,
     STREAM_SOCKET_SLOT = 8,
@@ -33,10 +34,17 @@ typedef struct stream_view {
     uint64_t last_sent;
     uint64_t last_skipped;
     uint64_t last_drop;
+    uint64_t viewers;
+    ui_opened last_opened;
+    ui_closed last_closed;
+    ui_viewer last_viewer;
+    uint64_t last_action_conn;
+    uint64_t actions_before;
 } stream_view;
 
 typedef struct stream_setup {
     uistream_screens screens;
+    uistream_viewer viewer;
     uint32_t pad;
     uint32_t twice;
 } stream_setup;

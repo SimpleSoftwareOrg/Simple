@@ -210,7 +210,29 @@ static void t_marks_what_waits_at_the_switch_is_handed_over(ctest_t *test) {
     CHECK_EQ_U64(test, marks_pubs[7].is_handed, 0);
 }
 
+static void t_marks_a_plan_whose_time_came_by_hand_is_kept_back(ctest_t *test) {
+    const posting_channel_mode_change back = {.now_utc = 100, .was = POSTING_CHANNEL_MODE_MANUAL, .now = POSTING_CHANNEL_MODE_API};
+    posting_book_post *post = &marks_posts[3];
+    marks_fill();
+    post->channel = 2;
+    posting_book_plan(post, 101);
+    CHECK_EQ_U64(test, post->state, POSTING_BOOK_POST_SCHEDULED);
+    posting_book_keep_back(marks_posts, 2, &back);
+    CHECK_EQ_U64(test, post->is_kept_back, 0);
+    posting_book_plan(post, 100);
+    posting_book_keep_back(marks_posts, 1, &back);
+    CHECK_EQ_U64(test, post->is_kept_back, 0);
+    posting_book_keep_back(marks_posts, 2, &back);
+    CHECK_EQ_U64(test, post->is_kept_back, 1);
+    posting_book_plan(post, 100);
+    CHECK_EQ_U64(test, post->is_kept_back, 0);
+    post->state = POSTING_BOOK_POST_WITHDRAWN;
+    posting_book_keep_back(marks_posts, 2, &back);
+    CHECK_EQ_U64(test, post->is_kept_back, 0);
+}
+
 CTEST_SUITE("posting_book_marks",
+            {"a_plan_whose_time_came_by_hand_is_kept_back", t_marks_a_plan_whose_time_came_by_hand_is_kept_back},
             {"what_waits_at_the_switch_is_handed_over", t_marks_what_waits_at_the_switch_is_handed_over},
             {"only_a_send_on_its_way_is_noted_as_withdrawn", t_marks_only_a_send_on_its_way_is_noted_as_withdrawn},
             {"a_withdrawn_post_stays_where_nothing_can_be_deleted", t_marks_a_withdrawn_post_stays_where_nothing_can_be_deleted},

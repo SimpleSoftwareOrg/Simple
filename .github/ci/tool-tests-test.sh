@@ -41,6 +41,7 @@ printf '#!/bin/sh\necho "a stand-in for this test"\n' > .github/ci/tool-tests-te
 printf '# invented\n%s  needs a program that is not here\n' "$listed" > "$list"
 python_test "$good" 'self.assertTrue(True)'
 python_test "$reads" 'self.assertTrue(True)'
+python_test tools/buildhand/tests/test_hand.py 'self.assertTrue(True)'
 sed -i '1a # reads: lib/read *.table' "$reads"
 echo 'raise RuntimeError("a program is missing")' | write "$listed"
 echo 1 | write lib/read/deep/words.txt
@@ -54,11 +55,11 @@ is a_change_elsewhere_starts_nothing 0 '^tool tests: 0 files in ' "not run: $lis
 
 fresh && python_test tools/crew/new/deep/tests/test_new.py 'self.assertTrue(True)' && look
 is a_new_test_is_found_without_a_new_line 0 'new/deep/tests/test_new.py: Ran 1 test in .*, OK$' "$good: Ran 1 test in " "$reads: Ran 1 test in " \
-  '^tool tests: 3 files in ' "!$listed failed" '!stand-in'
+  '^tool tests: 4 files in ' "!$listed failed" '!stand-in'
 
-for folder in tools/crew tools/graphask tools/lake; do
+for folder in tools/crew tools/graphask tools/lake tools/buildhand; do
   fresh && echo 1 | write "$folder/words.txt" && look
-  is a_change_below_each_folder_starts_all 0 "$good: Ran 1 test in " "$reads: Ran 1 test in " '^tool tests: 2 files in '
+  is a_change_below_each_folder_starts_all 0 "$good: Ran 1 test in " "$reads: Ran 1 test in " '^tool tests: 3 files in '
 done
 
 fresh && python_test tools/lake/red/tests/test_red.py 'self.fail("an invented failure")' && look
@@ -86,7 +87,7 @@ fresh && git rm -q "$reads" && look
 is a_folder_without_a_test_is_red 1 '^tool tests: git knows no tests/test_\*.py below tools/graphask$' "$good: Ran 1 test in "
 
 fresh && echo 'tools/lake/two/tests/test_gone.py  needs much' >> "$list" && look
-is each_line_of_the_list_exists 1 'test_gone.py is no test below tools/crew tools/graphask tools/lake$' "not run: $listed: "
+is each_line_of_the_list_exists 1 'test_gone.py is no test below tools/crew tools/graphask tools/lake tools/buildhand$' "not run: $listed: "
 
 fresh && echo "$good" >> "$list" && look
 is a_line_without_a_reason_is_red 1 '^a stand-in for this test$' "$good has no reason or stands twice$"
@@ -96,6 +97,15 @@ is a_line_that_stands_twice_is_red 1 "$listed has no reason or stands twice$"
 
 fresh && echo '# nothing' > "$list" && look
 is a_test_that_cannot_start_and_is_not_listed_is_red 1 "$listed failed \(exit 1\)$" 'a program is missing'
+
+fresh && mkdir gate && python_test tools/tests/test_checker.py 'self.assertTrue(True)' && sed -i '1a # reads: gate' "$reads"
+printf '[submodule "gate"]\n\tpath = gate\n\turl = gate\n\tignore = all\n' > .gitmodules
+git update-index --add --cacheinfo 160000,1111111111111111111111111111111111111111,gate && git add -A && git commit -qm "a setting for the submodule"
+base="$(git rev-parse HEAD)"
+git update-index --cacheinfo 160000,2222222222222222222222222222222222222222,gate && look
+is a_moved_submodule_starts_the_checkers_whatever_a_setting_says 0 '^tool tests: tools/tests/test_checker.py: Ran 1 test in ' "$reads: Ran 1 test in " "!$good: "
+fresh && git config --file .gitmodules submodule.gate.url other && look
+is a_change_of_gitmodules_starts_the_checkers 0 '^tool tests: tools/tests/test_checker.py: Ran 1 test in ' "!$good: "
 
 echo "tool-tests-test: $n looks, $([ "$bad" = 0 ] && echo all right || echo "something is wrong")"
 exit "$bad"

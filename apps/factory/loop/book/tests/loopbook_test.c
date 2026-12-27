@@ -139,7 +139,12 @@ static void a_start_has_its_limits(ctest_t *test) {
     loopbook_test_started(7, 20);
     loopbook_test_rows.count = 1;
     loopbook_test_rows.row[0] = (loopread_row){.run = 20, .issue = 7};
+    CHECK_EQ_STR(test, loopbook_test_start(&view), "1 patches wait for their reading");
+    loopbook_test_conf.unread_at_once = 2;
+    CHECK_EQ_STR(test, loopbook_test_start(&view), "1 finished pieces wait to be read or to land");
+    loopbook_test_conf.number[LOOPCONF_OPEN_AT_ONCE] = 2;
     CHECK_EQ_STR(test, loopbook_test_start(&view), "");
+    loopbook_test_conf.number[LOOPCONF_OPEN_AT_ONCE] = 1;
     loopbook_test_plain(LOOPEVENT_PULL, 7);
     CHECK_EQ_STR(test, loopbook_test_start(&view), "1 finished pieces wait to be read or to land");
     loopbook_test_started(7, 30);
@@ -310,12 +315,42 @@ static void a_refused_start_goes_back_to_the_state_before(ctest_t *test) {
 
 static void a_run_not_yet_on_the_list_takes_its_place(ctest_t *test) {
     const looppick_view view = loopbook_test_view();
+    loopbook_test_conf.number[LOOPCONF_OPEN_AT_ONCE] = 2;
+    loopbook_test_conf.unread_at_once = 2;
     CHECK_EQ_STR(test, loopbook_test_start(&view), "");
     loopbook_test_started(7, 20);
     CHECK_EQ_STR(test, loopbook_test_start(&view), "all places are taken: 1");
     loopbook_test_rows.count = 1;
     loopbook_test_rows.row[0] = (loopread_row){.run = 20, .issue = 7};
     CHECK_EQ_STR(test, loopbook_test_start(&view), "");
+    loopbook_test_conf.number[LOOPCONF_RUNS_AT_ONCE] = 2;
+    loopbook_test_conf.unread_at_once = 1;
+    CHECK_EQ_STR(test, loopbook_test_start(&view), "1 patches wait for their reading");
+    loopbook_test_rows.row[0].works = true;
+    CHECK_EQ_STR(test, loopbook_test_start(&view), "");
+}
+
+static void only_a_run_that_worked_sets_the_count_of_66_back(ctest_t *test) {
+    static const struct {
+        loopevent_what what;
+        uint32_t left;
+    } rows[] = {{LOOPEVENT_ASKED_READING, 0}, {LOOPEVENT_NO, 0}, {LOOPEVENT_ASIDE, 0}, {LOOPEVENT_GO, 0}, {LOOPEVENT_QUEUED, 1}};
+    for (size_t index = 0; index < sizeof rows / sizeof rows[0]; index++) {
+        (void)loopbook_test_view();
+        loopbook_test_started(7, 20);
+        loopbook_test_ended("machine", "again", false);
+        loopbook_test_started(8, 30);
+        loopbook_test_plain(rows[index].what, 8);
+        CHECK_EQ_U64(test, loopbook_test_book.not_ready, rows[index].left);
+    }
+    (void)loopbook_test_view();
+    loopbook_test_started(8, 10);
+    loopbook_test_plain(LOOPEVENT_ASKED_READING, 8);
+    loopbook_test_started(7, 20);
+    loopbook_test_ended("machine", "again", false);
+    loopbook_test_plain(LOOPEVENT_NO, 8);
+    loopbook_test_ended("lost", "again", false);
+    CHECK_EQ_U64(test, loopbook_test_book.not_ready, 1);
 }
 
 CTEST_SUITE("loopbook", {"failures_count_together", failures_count_together}, {"four_of_six_are_too_many", four_of_six_are_too_many},
@@ -329,4 +364,5 @@ CTEST_SUITE("loopbook", {"failures_count_together", failures_count_together}, {"
             {"only_trees_of_own_runs_are_kept_until_tidied", only_trees_of_own_runs_are_kept_until_tidied},
             {"a_refused_start_goes_back_to_the_state_before", a_refused_start_goes_back_to_the_state_before},
             {"a_run_not_yet_on_the_list_takes_its_place", a_run_not_yet_on_the_list_takes_its_place},
+            {"only_a_run_that_worked_sets_the_count_of_66_back", only_a_run_that_worked_sets_the_count_of_66_back},
             {"patches_that_wait_for_a_reading_have_their_own_limit", patches_that_wait_for_a_reading_have_their_own_limit})

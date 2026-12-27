@@ -3,7 +3,7 @@
 
 #include "apps/factory/projects/projects.h"
 
-enum { PROJECTS_KEYS = 13, PROJECTS_KEY_NUMBER = 0 };
+enum { PROJECTS_KEYS = 14, PROJECTS_KEY_NUMBER = 0 };
 
 typedef enum projects_key_index {
     PROJECTS_NAME = 1,
@@ -17,7 +17,8 @@ typedef enum projects_key_index {
     PROJECTS_STATE,
     PROJECTS_GATE_REPOSITORY,
     PROJECTS_GATE_BRANCH,
-    PROJECTS_TOOLS
+    PROJECTS_TOOLS,
+    PROJECTS_PEOPLE
 } projects_key_index;
 
 typedef struct projects_word {

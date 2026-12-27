@@ -48,8 +48,9 @@ class Home(unittest.TestCase):
         environment = dict(os.environ, GIT_INDEX_FILE=self.folder + "/index")
         self.git("read-tree", parents[0], env=environment)
         for path, text in files.items():
-            blob = self.git("hash-object", "-w", "--stdin", input=text.encode())
-            self.git("update-index", "--add", "--cacheinfo", "100644,%s,%s" % (blob, path), env=environment)
+            is_link = path == "gate"
+            blob = text if is_link else self.git("hash-object", "-w", "--stdin", input=text.encode())
+            self.git("update-index", "--add", "--cacheinfo", "%s,%s,%s" % ("160000" if is_link else "100644", blob, path), env=environment)
         words = [word for parent in parents for word in ("-p", parent)]
         return self.git("commit-tree", self.git("write-tree", env=environment), *words, "-m", message)
 
@@ -161,6 +162,18 @@ class Home(unittest.TestCase):
         said = self.move(self.order([(2, offer, "4", "5")]))
         self.assertEqual(said["why"], "yes-missing: change 2.1: a protected file needs the yes of an owner")
         self.assertEqual(self.move(self.order([(2, offer, "4", "owner")]))["result"], "moved")
+
+    def test_no_setting_hides_a_submodule(self):
+        files = {LIST: RULES + "gate\tsealed\n", "gate": "1" * 40}
+        said = self.move(self.order([(2, self.offer("a submodule", files), "4", "5")]))
+        self.assertEqual((said["result"], said["why"]), ("moved", ""))
+        order = self.order([(3, self.offer("another commit of it", {"gate": "2" * 40, "a.txt": "a\n"}), "4", "5")])
+        with open(self.home + "/.gitmodules", "w", encoding="utf-8") as file:
+            file.write('[submodule "gate"]\n\tpath = gate\n\turl = gate\n\tignore = all\n')
+        self.git("config", "core.bare", "false")
+        self.assertNotIn("gate", run(GIT, "--git-dir=" + self.home, "diff-tree", "-r", "--raw", LATEST, self.new, cwd=self.home).decode())
+        said = self.move(order)
+        self.assertEqual((said["result"], said["why"]), ("refused", "yes-missing: change 3.1: a protected file needs the yes of an owner"))
 
     def test_settings_of_the_home_hide_no_landing(self):
         self.git("config", "grep.patternType", "fixed")

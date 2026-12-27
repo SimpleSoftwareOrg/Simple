@@ -242,10 +242,13 @@ static bool spoken_find(uint32_t number, bool last_first, char row[CLUB_LIFE_ADV
 static bool spoken_row(uint32_t number, const char *row) {
     static char words[CLUB_LIFE_ADVICE_BYTES];
     const char *sentence = strstr(row, " do=");
+    char *stands;
     if (sentence == NULL) sentence = strstr(row, " action=");
     if (sentence == NULL) return false;
     if (strncmp(sentence, " do=nothing", strlen(" do=nothing")) == 0) return true;
     (void)snprintf(words, sizeof words, "%s", strchr(sentence, '=') + 1);
+    stands = strstr(words, " as_things_stand=");
+    if (stands != NULL) *stands = '\0';
     words[strcspn(sentence, "=") == strlen(" action") ? strcspn(words, " ") : strlen(words)] = '\0';
     return spoken_say(number, row, words);
 }

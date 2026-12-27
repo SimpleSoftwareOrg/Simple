@@ -115,13 +115,16 @@ void loopwork_begin_words(loopwork *work, const char *words) {
     looptext_put(&work->words, words);
 }
 
+void loopwork_begin_plain(loopwork *work, const char *word) {
+    (void)core_buf_init(&work->asks, work->asks_text, sizeof work->asks_text);
+    (void)work->world->ops->local(work->world->context, "%d %b %H:%M ", &work->asks);
+    looptext_put(&work->asks, word);
+}
+
 void loopwork_begin_ask(loopwork *work, const char *word, const loopbook_ticket *ticket) {
-    core_buf_t *asks = &work->asks;
-    (void)core_buf_init(asks, work->asks_text, sizeof work->asks_text);
-    (void)work->world->ops->local(work->world->context, "%d %b %H:%M ", asks);
-    looptext_put(asks, word);
-    looptext_put(asks, " #");
-    core_buf_put_u64(asks, (uint64_t)ticket->issue);
+    loopwork_begin_plain(work, word);
+    looptext_put(&work->asks, " #");
+    core_buf_put_u64(&work->asks, (uint64_t)ticket->issue);
 }
 
 bool loopwork_ask(loopwork *work) {

@@ -8,6 +8,7 @@
 #include "lib/mod/ui/catalog/ui_catalog.h"
 #include "systems/factory_work/foreign/factory_foreign.h"
 #include "systems/factory_work/projects/catalog/projects_kinds.h"
+#include "systems/factory_work/projects/projects_hold/projects_hold.h"
 #include "systems/factory_work/projects/projects_keep/projects_keep.h"
 #include "systems/factory_work/run/catalog/run_catalog.h"
 #include "systems/factory_work/run/run_agent/run_agent.h"
@@ -30,6 +31,7 @@
 #include "systems/factory_work/screen/catalog/screen_catalog.h"
 #include "systems/factory_work/screen/screen_press/screen_press.h"
 #include "systems/factory_work/screen/screen_run/screen_run.h"
+#include "systems/factory_work/shared/factory_projects/factory_projects.h"
 #include "systems/factory_work/task/catalog/task_catalog.h"
 #include "systems/factory_work/task/task_ask/task_ask.h"
 #include "systems/factory_work/task/task_keep/task_keep.h"
@@ -58,6 +60,7 @@ static call_state factory_run_calls;
 static declare_state factory_run_declares;
 static run_tools_state factory_run_tools;
 static projects_keep_state factory_projects_book;
+static factory_projects_state factory_shared_projects;
 
 static const declare_state factory_declare_initial = {
     .table = {.tools = task_ask_rows, .tool_count = TASK_ASK_TOOLS},
@@ -111,6 +114,11 @@ static const ev_instance factory_run_instances[FACTORY_RUN_INSTANCES] = {
 
 static const ev_instance factory_projects_instances[FACTORY_PROJECTS_INSTANCES] = {
     {.module = &projects_keep_module, .state = &factory_projects_book, .state_bytes = sizeof factory_projects_book},
+    {.module = &projects_hold_module},
+};
+
+static const ev_instance factory_shared[FACTORY_SHARED_INSTANCES] = {
+    {.module = &factory_projects_module, .state = &factory_shared_projects, .state_bytes = sizeof factory_shared_projects},
 };
 
 static const ev_subsystem factory_subsystems[] = {
@@ -164,6 +172,8 @@ const ev_system factory_system = {
     .name = "factory",
     .subsystems = factory_subsystems,
     .subsystem_count = sizeof factory_subsystems / sizeof factory_subsystems[0],
+    .shared = factory_shared,
+    .shared_count = FACTORY_SHARED_INSTANCES,
     .foreign = &factory_foreign,
     .inputs = factory_inputs,
     .input_count = sizeof factory_inputs / sizeof factory_inputs[0],

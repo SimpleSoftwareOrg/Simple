@@ -58,6 +58,9 @@ static posting_out_own own_of(const posting_content_pub *own) {
 bool posting_out_is_handed(const posting_content_state *state, const uint8_t post_id[EDITORIAL_ID_BYTES]) {
     const posting_content_post *post = row_of(state, post_id);
     const posting_content_pub *own = post == NULL ? NULL : own_message(state, post);
+    if (post == NULL || post->missed != 0) return false;
+    if (post->state != EDITORIAL_POST_APPROVED_STATE && post->state != EDITORIAL_POST_SCHEDULED_STATE) return false;
+    if (own == NULL) return post->is_kept_back != 0;
     return own_of(own) == POSTING_OUT_OWN_OPEN && (own->is_handed != 0 || own->mode != POSTING_BOOK_MODE_API);
 }
 

@@ -4,6 +4,7 @@ c_library(
     name = "work",
     srcs = [
         "src/loopwork_begin.c",
+        "src/loopwork_check.c",
         "src/loopwork_clean.c",
         "src/loopwork_factory.c",
         "src/loopwork_github.c",
@@ -30,6 +31,7 @@ c_library(
     ],
     exported_deps = [
         "//apps/factory/loop/book:book",
+        "//apps/factory/loop/box:box",
         "//apps/factory/loop/change:change",
         "//apps/factory/loop/clean:clean",
         "//apps/factory/loop/issue:issue",
@@ -98,6 +100,42 @@ c_test(
 c_test(
     name = "loopwork_hang_test",
     srcs = ["tests/loopwork_hang_test.c"],
+    deps = [
+        ":loopstage",
+        ":work",
+    ],
+)
+
+c_test(
+    name = "loopwork_check_test",
+    srcs = ["tests/loopwork_check_test.c"],
+    deps = [
+        ":loopstage",
+        ":work",
+    ],
+)
+
+c_test(
+    name = "loopwork_box_test",
+    srcs = ["tests/loopwork_box_test.c"],
+    deps = [
+        ":loopstage",
+        ":work",
+    ],
+)
+
+c_test(
+    name = "loopwork_tree_test",
+    srcs = ["tests/loopwork_tree_test.c"],
+    deps = [
+        ":loopstage",
+        ":work",
+    ],
+)
+
+c_test(
+    name = "loopwork_machine_test",
+    srcs = ["tests/loopwork_machine_test.c"],
     deps = [
         ":loopstage",
         ":work",

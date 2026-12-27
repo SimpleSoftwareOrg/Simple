@@ -48,6 +48,26 @@ static void t_a_lost_answer_to_take(ctest_t *test) {
     CHECK_EQ_STR(test, trialkit_run(&trial, &part), "ok");
 }
 
+static void t_one_that_is_asked_seldom(ctest_t *test) {
+    static const trialkit_part part = {{"asks"}};
+    CHECK_EQ_STR(test, trialkit_run(&trial, &part), "ok");
+}
+
+static void t_one_that_tells_no_runs(ctest_t *test) {
+    static const trialkit_part part = {{"tells_no_runs"}};
+    CHECK_EQ_STR(test, trialkit_run(&trial, &part), "ok");
+}
+
+static void t_one_that_goes_silent_in_the_middle(ctest_t *test) {
+    static const trialkit_part part = {{"falls_silent"}};
+    CHECK_EQ_STR(test, trialkit_run(&trial, &part), "ok");
+}
+
+static void t_one_that_misses_some_questions(ctest_t *test) {
+    static const trialkit_part part = {{"misses_some"}};
+    CHECK_EQ_STR(test, trialkit_run(&trial, &part), "ok");
+}
+
 static void t_a_going_back_that_fails_once(ctest_t *test) {
     static const trialkit_part part = {{"failed_back"}};
     CHECK_EQ_STR(test, trialkit_run(&trial, &part), "ok");
@@ -82,6 +102,10 @@ static const ctest_case_t cases[] = {
     {"one_that_changes_old_events", t_one_that_changes_old_events},
     {"one_that_changes_old_events_and_ends", t_one_that_changes_old_events_and_ends},
     {"a_lost_answer_to_take", t_a_lost_answer_to_take},
+    {"one_that_is_asked_seldom", t_one_that_is_asked_seldom},
+    {"one_that_tells_no_runs", t_one_that_tells_no_runs},
+    {"one_that_goes_silent_in_the_middle", t_one_that_goes_silent_in_the_middle},
+    {"one_that_misses_some_questions", t_one_that_misses_some_questions},
     {"a_going_back_that_fails_once", t_a_going_back_that_fails_once},
     {"a_person_in_between", t_a_person_in_between},
     {"a_row_that_is_not_written", t_a_row_that_is_not_written},
