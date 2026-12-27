@@ -67,7 +67,7 @@ static const sheet_case sheet_cases[] = {
      "A quiet word about Fridays.|Language: en|Version: 1|State: draft|Button: none|Event date: 2027-01-20 10:25|Picture: none|"},
     {build_correction, "Channel: tg_main|Event: (written by a person)|After your yes: the change goes out by itself at once|"
      "Online now: this post is live. After the approval the message online changes to the text below; until the change has gone out, "
-     "it stays as it is. If the text online is right, call reject.|",
+     "it stays as it is. If the text online is right, refuse this one.|",
      sheet_live_place,
      "Doors open at ten.|Language: en|Version: 2|State: draft|Button: none|Event date: 2027-01-20 10:25|Picture: none|"},
     {build_switched_off,
