@@ -273,7 +273,7 @@ static void t_show_parts_change_no_edit(ctest_t *test) {
         .written = NULL,
         .online =
             "this post is live and stays online as it is, also after the approval. Nothing has to be done unless the text online is"
-            " wrong. To correct it, change it by hand in the channel, or call withdraw, then edit, approve and schedule to send a new one.",
+            " wrong. To correct it, change it by hand in the channel, or withdraw this post, then edit, approve and schedule it to send a new one.",
         .want_twice = 0u};
     show_parts_run(test, SHOW_KIT_CHANGE_NO_EDIT, &expect);
 }
