@@ -158,6 +158,12 @@ static void failed(model_turn *turn, uint8_t outcome, uint32_t retry_after_s) {
     }
 }
 
+static void count_late(model_turn *turn, uint8_t outcome) {
+    d1_sync_sync *sync = turn->sync;
+    if (turn->stream < D1_SYNC_STREAMS && sync->stream[turn->stream].going != D1_SYNC_GOING_NO) return;
+    sync->late = patiencefx_next(sync->late, sync->operation, outcome);
+}
+
 void fuzz_end_model(d1_sync_sync *expected, const d1_ended *ended) {
     model_turn turn = {.sync = expected, .stream = fuzz_stream_of(expected->operation)};
     uint8_t outcome = ended->outcome > OUTCALL_OUTCOME_LOST ? (uint8_t)OUTCALL_OUTCOME_UNKNOWN : ended->outcome;
@@ -173,9 +179,7 @@ void fuzz_end_model(d1_sync_sync *expected, const d1_ended *ended) {
     } else {
         failed(&turn, outcome, ended->retry_after_s);
     }
-    if (!(turn.stream < D1_SYNC_STREAMS && expected->stream[turn.stream].going != D1_SYNC_GOING_NO)) {
-        expected->late = patiencefx_next(expected->late, expected->operation, ended->outcome);
-    }
+    count_late(&turn, ended->outcome);
     expected->operation = D1_SYNC_OPERATION_NONE;
     expected->left_s[D1_SYNC_COUNT_CALL] = 0;
 }
