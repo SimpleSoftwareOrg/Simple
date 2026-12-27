@@ -168,9 +168,18 @@ void pageserve_tally_roll(pageserve *driver, int64_t now_utc) {
         driver->hour.number = number;
     }
     if (night == driver->night.number) return;
-    if (driver->night.phone > 0 || driver->night.wide > 0) pagetally_night_write(driver);
+    if (driver->night.phone > 0 || driver->night.wide > 0 || driver->night.presses > 0) pagetally_night_write(driver);
     memset(&driver->night, 0, sizeof driver->night);
     driver->night.number = night;
+}
+
+void pageserve_tally_press(pageserve *driver) {
+    driver->night.presses++;
+}
+
+void pageserve_tally_press_strange(pageserve *driver) {
+    static const char strange[] = "pageserve: a press got the answer of another one, and it was not sent";
+    driver->config.sink.say(driver->config.sink.context, true, core_str_from_cstr(strange));
 }
 
 void pageserve_tally_viewer(pageserve *driver) {
