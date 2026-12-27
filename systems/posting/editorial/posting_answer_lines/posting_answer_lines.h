@@ -15,6 +15,7 @@
 #include "systems/posting/editorial/change_held/change_held.h"
 #include "systems/posting/editorial/drafting_book/drafting_book.h"
 #include "systems/posting/editorial/failed_words/failed_words.h"
+#include "systems/posting/editorial/held_words/held_words.h"
 #include "systems/posting/editorial/live_words/live_words.h"
 #include "systems/posting/editorial/lost_words/lost_words.h"
 #include "systems/posting/editorial/need_words/need_words.h"
@@ -307,7 +308,8 @@ void posting_answer_lines_put_not_changed_words(posting_view_buf *buf, bool is_b
 lost_words_step posting_answer_lines_quiet_step(void);
 lost_words_step posting_answer_lines_quiet_all_step(void);
 const char *posting_answer_lines_planned_all_quiet_todo(bool is_too_long);
-const char *posting_answer_lines_all_quiet_todo(const char *action, const char *todo);
+bool posting_answer_lines_held_names_a_day(held_words_row row);
+const char *posting_answer_lines_all_quiet_todo(const lost_words_step *step);
 uint8_t posting_answer_lines_after_live_state(const posting_alert_record *after, bool has_typed,
                                               const uint8_t **out_gone);
 const posting_answer_lines_labels *posting_answer_lines_need_labels(bool is_picture);

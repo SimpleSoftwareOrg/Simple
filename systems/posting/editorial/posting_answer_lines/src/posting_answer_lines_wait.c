@@ -86,7 +86,7 @@ void posting_answer_lines_put_not_changed_words(posting_view_buf *buf, bool is_b
 }
 
 lost_words_step posting_answer_lines_quiet_step(void) {
-    return (lost_words_step){.action = "withdraw", .todo = "withdraw it, or schedule it for a day that is not quiet"};
+    return (lost_words_step){.action = "withdraw", .names_a_day = 1u, .todo = "withdraw it, or schedule it for a day that is not quiet"};
 }
 
 lost_words_step posting_answer_lines_quiet_all_step(void) {
@@ -101,8 +101,14 @@ const char *posting_answer_lines_planned_all_quiet_todo(bool is_too_long) {
     return "withdraw it, change the text with edit, then approve it; every day left before the event is a quiet day";
 }
 
-const char *posting_answer_lines_all_quiet_todo(const char *action, const char *todo) {
-    if (action == NULL || todo == NULL || strstr(todo, "schedule") == NULL) return todo;
+bool posting_answer_lines_held_names_a_day(held_words_row row) {
+    return row == HELD_WORDS_NO_CHANGE || row == HELD_WORDS_NO_WAY || row == HELD_WORDS_BY_A_PERSON || row == HELD_WORDS_HIDDEN ||
+           row == HELD_WORDS_SEND_REFUSED || row == HELD_WORDS_FREE || row == HELD_WORDS_STALE_PUBLIC;
+}
+
+const char *posting_answer_lines_all_quiet_todo(const lost_words_step *step) {
+    const char *action = step->action;
+    if (action == NULL || step->todo == NULL || step->names_a_day == 0u) return step->todo;
     if (strcmp(action, "edit") == 0) {
         return "look at it with show, then call edit and approve it; every day left before the event is a quiet day; or withdraw it";
     }
@@ -164,7 +170,7 @@ bool posting_answer_lines_state_too_late(const posts_entry *entry, bool can_corr
 }
 
 lost_words_step posting_answer_lines_missed_default(void) {
-    return (lost_words_step){.action = "schedule", .todo = posting_alerts_advice(POSTING_ALERT_POST_MISSED)};
+    return (lost_words_step){.action = "schedule", .names_a_day = 1u, .todo = posting_alerts_advice(POSTING_ALERT_POST_MISSED)};
 }
 
 uint8_t posting_answer_lines_entry_phase(const posting_content_state *content, const posts_entry *entry,

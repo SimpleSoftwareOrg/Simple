@@ -2,6 +2,7 @@
 
 #include "ctest/ctest.h"
 #include "systems/posting/editorial/alert_book/alert_book.h"
+#include "systems/posting/editorial/held_words/held_words.h"
 #include "systems/posting/editorial/lost_words/lost_words.h"
 #include "systems/posting/editorial/posting_answer_lines/posting_answer_lines.h"
 #include "systems/posting/editorial/posting_lines/posting_lines.h"
@@ -214,6 +215,15 @@ static void t_steps_too_long_limit_and_modes(ctest_t *test) {
     CHECK_EQ_U64(test, posting_answer_lines_refuse_will(POSTING_REASON_TOO_LONG, true, false).is_channel_too_long, 0u);
 }
 
+static void t_steps_held_day_mark_matches_the_sentence(ctest_t *test) {
+    for (uint32_t index = 0u; index < HELD_WORDS_ROWS; index++) {
+        const held_words_row row = (held_words_row)index;
+        const held_words_step held = held_words_step_of(row);
+        const bool names_a_day = held.todo != NULL && strstr(held.todo, "schedule") != NULL;
+        CHECK(test, posting_answer_lines_held_names_a_day(row) == names_a_day);
+    }
+}
+
 CTEST_SUITE("posting_answer_lines_steps",
             {"put_step_and_missed_mark", t_steps_put_step_and_missed_mark},
             {"message_and_refused_predicates", t_steps_message_and_refused_predicates},
@@ -222,4 +232,5 @@ CTEST_SUITE("posting_answer_lines_steps",
             {"on_its_way_and_may_change", t_steps_on_its_way_and_may_change},
             {"can_go_out_beside_and_new_post", t_steps_can_go_out_beside_and_new_post},
             {"right_event_and_changes_live", t_steps_right_event_and_changes_live},
-            {"too_long_limit_and_modes", t_steps_too_long_limit_and_modes})
+            {"too_long_limit_and_modes", t_steps_too_long_limit_and_modes},
+            {"held_day_mark_matches_the_sentence", t_steps_held_day_mark_matches_the_sentence})

@@ -29,8 +29,8 @@ static const char *gone_todo(const posting_view_facts *facts, const publications
 
 static lost_words_step gone_step(const posting_view_facts *facts, const publications_record *left, const posts_entry *entry) {
     const post_known_books books = posting_facts_books(facts);
-    return (lost_words_step){.action = "resolve", .pub_id = left->pub_id, .typed_number = post_known_typed_number(&books, left->pub_id),
-                             .todo = gone_todo(facts, left, entry)};
+    return lost_words_with_number((lost_words_step){.action = "resolve", .pub_id = left->pub_id, .todo = gone_todo(facts, left, entry)},
+                                  post_known_typed_number(&books, left->pub_id));
 }
 
 lost_words_step posting_facts_gone_step(const posting_view_facts *facts, const posting_alert_record *record) {

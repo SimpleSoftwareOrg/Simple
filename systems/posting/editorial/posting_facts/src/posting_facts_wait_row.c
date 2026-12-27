@@ -88,7 +88,7 @@ static bool put_rule_wait(const posting_view_facts *facts, posting_view_buf *buf
 static bool put_what_it_waits_for(posting_view_buf *buf, const posting_view_facts *facts, const posts_entry *entry) {
     const lost_words_step kept = posting_facts_kept_step(facts, entry);
     if (kept.action == NULL) return false;
-    posting_lines_put_todo(buf, kept.typed_number, kept.todo);
+    posting_lines_put_todo(buf, lost_words_number(&kept), kept.todo);
     posting_view_buf_mark_step(buf, kept.action);
     return true;
 }
