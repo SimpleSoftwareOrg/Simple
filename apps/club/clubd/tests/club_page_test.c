@@ -354,7 +354,7 @@ static const char *const club_press_pieces[] = {
     "if (end === \"done\") await look(goal);",
     "else if ([401, 429].includes(status)) refused(status);",
     "else if ([403, 404].includes(status)) say(\"refused\", NO_BUTTON, \"Load again\", reload);",
-    "else say(\"refused\", words || ASKING, \"OK\", () => say(\"refused\", \"\"));",
+    "else say(\"refused\", (end ? \"\" : words) || ASKING, \"OK\", () => say(\"refused\", \"\"));",
     "return release(here, tag, end === \"done\");",
     "if (asking || notes.cannot || top()?.at !== here.at) return;",
     "const out = done ? [] : [`{\"version\":\"1.0\",\"updateDataModel\":{\"surfaceId\":\"${here.surface}\",\"path\":\"/answers\",\"value\":[]}}`];",
