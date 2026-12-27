@@ -11,15 +11,14 @@
 
 enum { LOOPBOX_SAID_BYTES = 2000, LOOPBOX_TROUBLE_BYTES = 1024, LOOPBOX_WORDS_BYTES = 4096 };
 
-typedef enum loopbox_state { LOOPBOX_NONE = 0, LOOPBOX_WORKS, LOOPBOX_GREEN, LOOPBOX_RED, LOOPBOX_BROKEN } loopbox_state;
-
-typedef enum loopbox_which { LOOPBOX_PATCH = 0, LOOPBOX_BASE } loopbox_which;
-
 typedef struct loopbox {
     const loopworld *world;
     const loopconf *conf;
     core_str_t base;
+    core_str_t patch;
     int64_t run;
+    int64_t swept;
+    int64_t stays;
     loopcommand command;
     loopworld_answer answer;
     core_buf_t words;
@@ -29,12 +28,31 @@ typedef struct loopbox {
     char said[LOOPBOX_SAID_BYTES];
 } loopbox;
 
+typedef struct loopbox_space {
+    int64_t disk_gb;
+    int64_t memory_gb;
+    bool stopped;
+} loopbox_space;
+
+typedef enum loopbox_next {
+    LOOPBOX_STEP_FAILED = 0,
+    LOOPBOX_STEP_WAITS,
+    LOOPBOX_STEP_NO_ROOM,
+    LOOPBOX_STEP_READ,
+    LOOPBOX_STEP_SAYS_NO,
+    LOOPBOX_STEP_NO_ANSWER,
+    LOOPBOX_STEP_ENDED,
+    LOOPBOX_STEP_BASE_NOT_GREEN
+} loopbox_next;
+
+typedef bool (*loopbox_needed)(const void *context, int64_t run);
+
 bool loopbox_is_on(const loopconf *conf);
 void loopbox_open(loopbox *box, const loopworld *world, const loopconf *conf);
-bool loopbox_base_has_check(loopbox *box, bool *has);
-bool loopbox_start(loopbox *box, loopbox_which which);
-bool loopbox_look(loopbox *box, loopbox_which which, loopbox_state *state);
-core_str_t loopbox_last_line(core_str_t said);
-bool loopbox_drop(loopbox *box);
+loopbox_next loopbox_step(loopbox *box, const loopbox_space *space);
+bool loopbox_sweep(loopbox *box, loopbox_needed needed, const void *context);
+const char *loopbox_why(loopbox_next next);
+void loopbox_put_stays(const loopbox *box, core_buf_t *into);
+void loopbox_put_person(const loopbox *box, loopbox_next next, int64_t issue, core_buf_t *into);
 
 #endif

@@ -1,17 +1,18 @@
 #include "apps/factory/loop/read/looptext.h"
 #include "apps/factory/loop/work/src/loopwork_parts.h"
 
-enum { LOOPWORK_CHECK_SAID = 200, LOOPWORK_CHECK_BOXES = 2, LOOPWORK_CHECK_MORE = 10, LOOPWORK_CHECK_MINUTE_MS = 60000 };
+enum {
+    LOOPWORK_CHECK_BOXES = 2,
+    LOOPWORK_CHECK_MORE = 10,
+    LOOPWORK_CHECK_MINUTE_MS = 60000
+};
 
 static loopbox *loopwork_box(loopwork *work, int64_t run) {
     loopbox_open(&work->box, work->world, &work->conf);
     work->box.base = work->view.base;
     work->box.run = run;
+    work->box.patch = core_str_from_cstr(work->digest);
     return &work->box;
-}
-
-static bool loopwork_boxed(loopwork *work, bool good) {
-    return good || loopwork_fail(work, work->box.trouble, (core_str_t){NULL, 0});
 }
 
 static bool loopwork_in_time(loopwork *work, const loopbook_ticket *ticket) {
@@ -27,53 +28,58 @@ static bool loopwork_checks_say_no(loopwork *work, const loopbook_ticket *ticket
     return loopwork_tell(work);
 }
 
-static bool loopwork_checks_broke(loopwork *work, const loopbook_ticket *ticket, const char *why) {
-    if (!loopwork_aside(work, ticket, core_str_from_cstr(why), false)) return false;
+static bool loopwork_checks_broke(loopwork *work, const loopbook_ticket *ticket, loopbox_next next) {
+    if (!loopwork_aside(work, ticket, core_str_from_cstr(loopbox_why(next)), false)) return false;
     loopwork_begin_ask(work, "PERSON", ticket);
-    looptext_put(&work->asks, " run ");
-    core_buf_put_u64(&work->asks, (uint64_t)ticket->run);
-    looptext_put(&work->asks, ": ");
-    looptext_put(&work->asks, why);
-    looptext_put(&work->asks, "; the last words: ");
-    core_buf_put_str(&work->asks, looptext_cut(loopbox_last_line(core_str_from_cstr(work->box.said)), LOOPWORK_CHECK_SAID));
-    looptext_put(&work->asks, "; see whether main or the box is at fault, then `retry ");
-    core_buf_put_u64(&work->asks, (uint64_t)ticket->issue);
-    looptext_put(&work->asks, "` starts it anew without this patch");
+    loopbox_put_person(&work->box, next, ticket->issue, &work->asks);
     return loopwork_ask(work);
 }
 
-static bool loopwork_after_red(loopwork *work, const loopbook_ticket *ticket) {
-    loopbox *box = &work->box;
-    loopbox_state state = LOOPBOX_NONE;
-    if (!loopwork_boxed(work, loopbox_look(box, LOOPBOX_BASE, &state))) return false;
-    if (state == LOOPBOX_NONE) return loopwork_boxed(work, loopbox_start(box, LOOPBOX_BASE)) && loopwork_in_time(work, ticket);
-    if (state == LOOPBOX_WORKS) return loopwork_in_time(work, ticket);
-    if (state != LOOPBOX_GREEN) return loopwork_checks_broke(work, ticket, "the checks are not green on the base alone, the patch is not judged");
-    if (!loopwork_boxed(work, loopbox_look(box, LOOPBOX_PATCH, &state))) return false;
-    return state == LOOPBOX_RED ? loopwork_checks_say_no(work, ticket) : loopwork_fail(work, "the box of the checks changed", (core_str_t){NULL, 0});
+static bool loopwork_wait_for_room(loopwork *work, const loopbook_ticket *ticket) {
+    work->unchecked++;
+    loopwork_wait_on(work, ticket);
+    return true;
 }
 
-static bool loopwork_before_check(loopwork *work, loopbook_ticket *ticket) {
-    bool has = false;
-    if (!loopwork_boxed(work, loopbox_base_has_check(&work->box, &has))) return false;
-    if (!has) return loopwork_ask_reading(work, ticket);
-    return loopwork_boxed(work, loopbox_start(&work->box, LOOPBOX_PATCH)) && loopwork_in_time(work, ticket);
-}
-
-bool loopwork_check(loopwork *work, loopbook_ticket *ticket) {
-    loopbox *box = loopwork_box(work, ticket->run);
-    loopbox_state state = LOOPBOX_NONE;
-    if (!loopbox_is_on(&work->conf)) return loopwork_ask_reading(work, ticket);
-    if (!loopwork_boxed(work, loopbox_look(box, LOOPBOX_PATCH, &state))) return false;
-    switch (state) {
-        case LOOPBOX_NONE: return loopwork_before_check(work, ticket);
-        case LOOPBOX_WORKS: return loopwork_in_time(work, ticket);
-        case LOOPBOX_GREEN: return loopwork_ask_reading(work, ticket);
-        case LOOPBOX_RED: return loopwork_after_red(work, ticket);
-        default: return loopwork_checks_broke(work, ticket, "the checks before the reading did not come to an end");
+static bool loopwork_after_step(loopwork *work, loopbook_ticket *ticket, loopbox_next next) {
+    switch (next) {
+        case LOOPBOX_STEP_WAITS: return loopwork_in_time(work, ticket);
+        case LOOPBOX_STEP_NO_ROOM: return loopwork_wait_for_room(work, ticket);
+        case LOOPBOX_STEP_READ: return loopwork_ask_reading(work, ticket);
+        case LOOPBOX_STEP_SAYS_NO: return loopwork_checks_say_no(work, ticket);
+        case LOOPBOX_STEP_FAILED: return loopwork_fail(work, work->box.trouble, (core_str_t){NULL, 0});
+        default: return loopwork_checks_broke(work, ticket, next);
     }
 }
 
-bool loopwork_drop_check(loopwork *work, int64_t run) {
-    return !loopbox_is_on(&work->conf) || loopwork_boxed(work, loopbox_drop(loopwork_box(work, run)));
+bool loopwork_check(loopwork *work, loopbook_ticket *ticket) {
+    const loopbox_space space = {work->state.disk_gb, work->state.memory_gb, work->state.hold.len > 0 || work->book.halt[0] != '\0'};
+    if (!loopbox_is_on(&work->conf)) return loopwork_ask_reading(work, ticket);
+    if (!loopwork_find_patch(work)) return false;
+    if (work->digest[0] == '\0') return loopwork_fail(work, "the stored patch is not there", work->view.patch);
+    return loopwork_after_step(work, ticket, loopbox_step(loopwork_box(work, ticket->run), &space));
+}
+
+static bool loopwork_is_checked(const void *context, int64_t run) {
+    const loopwork *work = context;
+    for (uint32_t index = 0; index < work->book.tickets; index++) {
+        if (work->book.ticket[index].run == run && work->book.ticket[index].state == LOOPBOOK_WORKS) return true;
+    }
+    return false;
+}
+
+static void loopwork_say_stays(loopwork *work) {
+    if (work->box.stays == 0 || work->box.stays == work->said_stays) return;
+    loopwork_begin_plain(work, "CLEAN");
+    loopbox_put_stays(&work->box, &work->asks);
+    if (loopwork_ask(work)) work->said_stays = work->box.stays;
+}
+
+bool loopwork_drop_checks(loopwork *work) {
+    if (!loopbox_sweep(loopwork_box(work, 0), loopwork_is_checked, work)) {
+        loopwork_say_stays(work);
+        return loopwork_fail(work, work->box.trouble, (core_str_t){NULL, 0});
+    }
+    work->said_stays = 0;
+    return true;
 }
