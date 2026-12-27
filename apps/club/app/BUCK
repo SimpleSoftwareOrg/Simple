@@ -2171,6 +2171,7 @@ c_library(
     name = "hand_matrix_kit",
     srcs = [
         "tests/club_hand_matrix_judge.c",
+        "tests/club_hand_matrix_left.c",
         "tests/club_hand_matrix_read.c",
         "tests/club_hand_matrix_run.c",
         "tests/club_hand_matrix_setup.c",

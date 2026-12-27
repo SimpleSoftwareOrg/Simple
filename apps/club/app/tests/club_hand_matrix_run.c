@@ -142,14 +142,21 @@ static uint32_t run_play_moments(const hand_matrix_cell *cell) {
     uint32_t faults = 0u;
     if (!hand_matrix_prepare(cell, &run_world)) return run_setup_fail(cell, "prepare");
     if (!run_take_both(cell)) return run_setup_fail(cell, "take");
+    hand_matrix_left_mark_held();
     if (!hand_matrix_wait_until_back(cell, &run_world)) return run_setup_fail(cell, "wait");
+    faults |= hand_matrix_left_judge_held(cell);
+    hand_matrix_left_mark_back(cell, &run_world);
     if (!run_give_both(cell)) return run_setup_fail(cell, "give");
     run_clear_initial_429(cell);
     faults |= run_observe(cell, "after", true);
     if (!hand_matrix_pass(HAND_MATRIX_TICK_S)) return faults | run_setup_fail(cell, "pass_tick");
     faults |= run_observe(cell, "tick", false);
     if (!hand_matrix_pass(HAND_MATRIX_HOUR_S)) return faults | run_setup_fail(cell, "pass_hour");
-    faults |= run_observe(cell, "hour", false);
+    faults |= run_observe(cell, "hour", false) | hand_matrix_left_judge(&run_world);
+    if (cell->back_when == HAND_BACK_NEVER) faults |= hand_matrix_left_judge_held(cell);
+    if ((faults & (HAND_FAULT_LEFT_WHILE_HELD | HAND_FAULT_LEFT_AFTER_HAND | HAND_FAULT_LEFT_AFTER_WITHDRAW | HAND_FAULT_SENT_TWICE)) != 0u) {
+        run_dump(cell, "left", faults);
+    }
     return faults;
 }
 

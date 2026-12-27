@@ -76,7 +76,11 @@ typedef enum hand_matrix_fault {
     HAND_FAULT_WITHDRAWN_SEND_WORD = 16,
     HAND_FAULT_WITHDRAWN_NO_DELETE = 32,
     HAND_FAULT_ALERT_STEP_FAILED = 64,
-    HAND_FAULT_SETUP_FAILED = 128
+    HAND_FAULT_SETUP_FAILED = 128,
+    HAND_FAULT_LEFT_WHILE_HELD = 256,
+    HAND_FAULT_LEFT_AFTER_HAND = 512,
+    HAND_FAULT_LEFT_AFTER_WITHDRAW = 1024,
+    HAND_FAULT_SENT_TWICE = 2048
 } hand_matrix_fault;
 
 typedef struct hand_matrix_cell {
@@ -174,6 +178,11 @@ bool hand_matrix_pass(uint64_t seconds);
 
 bool hand_matrix_read_snap(const hand_matrix_world *world, hand_matrix_snap *snap);
 void hand_matrix_probe_approve(const hand_matrix_world *world, hand_matrix_snap *snap);
+
+void hand_matrix_left_mark_held(void);
+uint32_t hand_matrix_left_judge_held(const hand_matrix_cell *cell);
+void hand_matrix_left_mark_back(const hand_matrix_cell *cell, const hand_matrix_world *world);
+uint32_t hand_matrix_left_judge(const hand_matrix_world *world);
 
 uint32_t hand_matrix_judge_moment(const hand_matrix_world *world, const hand_matrix_snap *before,
                                   const hand_matrix_snap *after, const char *moment);
