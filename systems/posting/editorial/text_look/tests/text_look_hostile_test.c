@@ -79,6 +79,19 @@ static void text_look_test_hostile_runs(ctest_t *test) {
     }
 }
 
+static void text_look_test_hostile_words_mismatch(ctest_t *test) {
+    memset(text_look_hostile_buf, ' ', TEXT_LOOK_HOSTILE_LEN);
+    for (size_t idx = 0u; idx + 65u <= TEXT_LOOK_HOSTILE_LEN; idx += 65u) {
+        memset(text_look_hostile_buf + idx, 'a', 63u);
+        text_look_hostile_buf[idx + 63u] = 'z';
+    }
+    text_look_test_check_bound(test, (core_str_t){text_look_hostile_buf, TEXT_LOOK_HOSTILE_LEN});
+}
+
+static void text_look_test_hostile_title_overlap(ctest_t *test) {
+    text_look_test_check_repeat(test, "a ");
+}
+
 static void text_look_test_empty_and_broken_utf8(ctest_t *test) {
     text_look_ask ask = {.text = (core_str_t){"", 0u}};
     const char broken[] = "see example.org \xFF https://example.com";
@@ -122,6 +135,8 @@ CTEST_SUITE(
     {"hostile_words", text_look_test_hostile_words},
     {"hostile_prices", text_look_test_hostile_prices},
     {"hostile_runs", text_look_test_hostile_runs},
+    {"hostile_words_mismatch", text_look_test_hostile_words_mismatch},
+    {"hostile_title_overlap", text_look_test_hostile_title_overlap},
     {"empty_and_broken_utf8", text_look_test_empty_and_broken_utf8},
     {"truncated_utf8", text_look_test_truncated_utf8},
     {"cut_off_ends", text_look_test_cut_off_ends}
