@@ -395,6 +395,13 @@ Use it for a message that no single calendar event makes, for example a weekly r
 
 Example: `{"key":"week-2030-01-07","channel":1,"lang":"en","brand":1,"start_utc":1893974400,"text":"This week: ..."}`.
 
+To get a draft text for a weekly round-up from the calendar without storing, planning or sending anything, call
+`compose` with `week` (`YYYY-MM-DD`, the first of seven nights), `channel`, `lang` (`en` or `bg`), and optional
+`brand`, `links` (default `true`) and `with_picture` (default `false`). It lists events of the week left out of the
+text (up to 16), notes when the 64-event table could not keep all calendar records, checks the club's text rules and
+prints the proposed text last under `text:`; edit it as needed and call `compose` with `key`, `channel`, `lang`,
+`brand`, `start_utc` and `text` to save it.
+
 The answer gives the post id. Then call `show`, `approve` with the `content_hash` shown, and `schedule`. The post has the
 start its author gave; when the channel's rhythm finds no time before it, `schedule` asks for `at`.
 One key makes one post for a brand, channel and language, for good. To change the text, use `edit`, not a new key:

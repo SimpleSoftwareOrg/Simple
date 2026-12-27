@@ -1,0 +1,36 @@
+load("@gate//rules:c.bzl", "c_library", "c_test")
+
+c_library(
+    name = "needs_you",
+    srcs = [
+        "src/needs_you.c",
+        "src/needs_you_say.c",
+    ],
+    headers = ["needs_you.h"],
+    deps = [
+        "//systems/posting/editorial/alert_lines:alert_lines",
+        "//systems/posting/editorial/change_held:change_held",
+        "//systems/posting/editorial/pub_follow:pub_follow",
+        "//systems/posting/editorial/week_batch:week_batch",
+    ],
+    exported_deps = [
+        "//systems/posting/editorial/posting_facts:posting_facts",
+        "//systems/posting/editorial/posting_lines:posting_lines",
+        "//systems/posting/editorial/posting_rights:posting_rights",
+        "//systems/posting/editorial/posting_when:posting_when",
+    ],
+    visibility = ["PUBLIC"],
+)
+
+c_test(
+    name = "needs_you_test",
+    srcs = ["tests/needs_you_test.c"],
+    deps = [
+        ":needs_you",
+        "//systems/posting/editorial/alert_book:alert_book",
+        "//systems/posting/editorial/missed_words:missed_words",
+        "//systems/posting/editorial/posting_view:bench",
+        "//systems/posting/editorial/schedule:choice_bench",
+        "//systems/posting/shared/posting_content:kit",
+    ],
+)
