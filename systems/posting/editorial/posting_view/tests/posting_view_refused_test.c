@@ -8,6 +8,8 @@
 #include "systems/posting/editorial/posting_view/tests/posting_view_a1_kit.h"
 #include "systems/posting/editorial/posting_view/tests/posting_view_said_kit.h"
 
+_Static_assert(A1_KIND_COUNT == 29, "every kind has its case below");
+
 static const char pvref_refuses[] = "after approve: nothing, `approve` refuses";
 static const char pvref_deny_do[] =
     " do=look at it with show; `approve` refuses this post now, and show says why";

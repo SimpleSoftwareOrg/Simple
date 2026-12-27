@@ -6,6 +6,8 @@
 
 enum { SHOWN_PHASES = 3, SHOWN_REASONS = 5, SHOWN_HOUR = 3600 };
 
+_Static_assert(SHOWN_REASONS == 5, "every reason has its case below");
+
 static notices_bench shown_bench;
 static notice_words_list shown_list;
 

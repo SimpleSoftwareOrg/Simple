@@ -6,7 +6,7 @@
 #include "ctest/ctest.h"
 #include "systems/posting/shared/posting_content/posting_content.h"
 
-enum { ROOM_OTHERS = 130, ROOM_PASS_S = 600, ROOM_LATER_S = 3600, ROOM_SOON_S = 300, ROOM_WORDS = 96 };
+enum { ROOM_OTHERS = 130, ROOM_EARLY = 20, ROOM_PASS_S = 600, ROOM_LATER_S = 3600, ROOM_SOON_S = 300, ROOM_WORDS = 96 };
 
 static char room_post[CLUB_LIFE_POST_CHARS];
 static const char room_full[] = "list of posts is full and does not hold this one";
@@ -17,12 +17,12 @@ static bool room_open(uint8_t channel) {
     return club_life_twins_open(channel);
 }
 
-static bool room_write_others(uint32_t start_s) {
+static bool room_write_others(uint32_t late_s) {
     char key[CLUB_LIFE_POST_CHARS];
     char other[CLUB_LIFE_POST_CHARS];
     for (uint32_t number = 0; number < ROOM_OTHERS; number++) {
         (void)snprintf(key, sizeof key, "other-%u", (unsigned)number);
-        if (!club_life_compose(key, start_s, other)) return false;
+        if (!club_life_compose(key, number < ROOM_EARLY ? CLUB_LIFE_DAY_S : late_s, other)) return false;
     }
     return true;
 }
