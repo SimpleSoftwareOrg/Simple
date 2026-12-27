@@ -56,3 +56,9 @@ c_fuzz(
         "//lib/fmt/jutf8:jutf8",
     ],
 )
+
+c_test(
+    name = "text_look_reader_test",
+    srcs = ["tests/text_look_reader_test.c"],
+    deps = [":text_look"],
+)
