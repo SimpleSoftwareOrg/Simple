@@ -126,6 +126,7 @@ static void t_a_disabled_description_sends_nothing(ctest_t *test) {
 
 static const char held_no_del[] = "\"action\":\"channel_desc_set\",\"channel\":1,\"mode\":1,\"outcome_class\":2,\"service\":1,\"enabled\":true,"
                                   "\"text_max_chars\":2200,\"image_rule\":1,\"langs\":[\"en\"],\"name\":\"tg_main\",\"flags\":0";
+static const char *const HELD_NAMES[] = {"Owner Example", "Bar Example", "Door Example", "Coat Example", "caller0", "page01"};
 static char held_ids[12][POSTS_KIT_DIGITS + 1];
 static char held_saved[PAGE_KIT_REPLY_BYTES];
 static char held_args[384];
@@ -283,7 +284,7 @@ static void t_staff_and_viewer_and_repeat_looks(ctest_t *test) {
     clubd_kit_sim.memory.pages.server.config.signin.site.token.audience = hostsim_setting("audience");
     CHECK(test, posts_kit_look("/posts", "service_reader"));
     CHECK(test, page_kit_says("Taken back, but still online"));
-    CHECK(test, !page_kit_says("caller01"));
+    for (size_t index = 0; index < sizeof HELD_NAMES / sizeof HELD_NAMES[0]; index++) CHECK(test, !page_kit_says(HELD_NAMES[index]));
 }
 
 CTEST_SUITE("clubd_page_posts_held", {"who_may_not_approve_is_told_so_and_is_refused", t_who_may_not_approve_is_told_so_and_is_refused},
